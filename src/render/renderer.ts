@@ -3,7 +3,6 @@ import { computeEnv, LightMap, lerp, poseBetween } from './lighting';
 import type { Env } from './lighting';
 import { Viewport } from './viewport';
 import { TerrainLod } from './raycaster/terrainLod';
-import { CloudShadow } from './raycaster/cloudShadow';
 import { project } from './raycaster/camera';
 import type { Camera, Projection } from './raycaster/camera';
 import { SpriteRenderer } from './entities/spriteRenderer';
@@ -12,6 +11,7 @@ import type { Surface } from './vfx/glow';
 import { ViewGlider } from './entities/viewGlider';
 import { Particles } from './vfx/particles';
 import { Crumble } from './vfx/crumble';
+import { Breaks } from './vfx/breaks';
 import { GpuRenderer } from './gpu/gpuRenderer';
 import { LIGHT_DEFAULT, type LightQuality } from './gpu/gpuLight';
 
@@ -41,12 +41,12 @@ export class Renderer {
   /** Cached far land (LOD pyramid) the GPU terrain reads. */
   readonly lod: TerrainLod;
   /** Where clouds keep the sun off the land. */
-  private readonly shadow = new CloudShadow();
   private realm = 'overworld';
   private sprites = new SpriteRenderer();
   readonly particles = new Particles();
   /** Dying bodies falling apart into their pixels. */
   private readonly crumble = new Crumble();
+  private readonly breaks = new Breaks();
   private readonly world: ReadonlyTiles;
   private lightmap = new LightMap();
   private viewModel = new ViewModel();
@@ -84,10 +84,8 @@ export class Renderer {
 
   onEvent(e: SimEvent, state: SimState, localId: number | null): void {
     this.particles.onEvent(e, state);
-    if (e.type === 'death' && this.lastProjection) {
-      const b = this.sprites.lastDrawn(e.entity, this.time);
-      if (b) this.crumble.spawn(b, this.lastProjection.cam.x, this.lastProjection.cam.y, this.world, state.volume);
-    }
+    const cam = this.lastProjection?.cam;
+    if (cam) this.breaks.onEvent(e, state, this.sprites, this.crumble, cam.x, cam.y, this.time, this.world, state.volume);
     this.viewModel.onEvent(e, state, localId);
     if (e.type === 'thunder') this.flash = 1;
     const by = e.type === 'thrown' ? state.entities.get(e.entity)?.thrownBy : null;
@@ -185,14 +183,13 @@ export class Renderer {
     const billboards = this.sprites.collect(p, state, tiles, f.localId, alphaOf, this.time, this.hitFlash);
     const wl = tiles.waterLevel(cx, cy);
     const underwater = me && cz < wl && tiles.ground(cx, cy) < wl ? Math.min(1, (wl - cz) * 2) : 0;
-    this.shadow.update(state.weather, cx, cy);
     this.particles.emit(state, tiles, cx, cy, f.dt, env);
     this.particles.update(f.dt);
     const wind = state.weather.wind;
     this.crumble.update(f.dt, wind, tiles, state.volume);
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.options.fovDegrees,
-      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, crumbs: this.crumble, shadow: this.shadow, shadowOn: this.shadow.active && env.open, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind }) : null, realm: state.realm, time: this.time,
+      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, crumbs: this.crumble, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind }) : null, realm: state.realm, time: this.time,
       post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : 0, levels: this.options.colourLevels },
     });
     return true;

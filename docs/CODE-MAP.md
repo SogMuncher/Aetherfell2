@@ -12,7 +12,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `dataSmoke.ts` (140) Data-friendliness checks: one day clock, tile numbers from the ledger, effects and
 - `fireBench.ts` (30) Benchmark (manual): lights a big brush field, prints burning count, burn-out time and tick cost.
 - `fireSmoke.ts` (21) Headless check that a grass/brush fire spreads with wind and stops in rain.
-- `gearSmoke.ts` (269) check: gear (weapons, armour, enchantments), hand slot, wear/break on ground and 3D cell, G throw
+- `gearSmoke.ts` (274) check: gear (weapons, armour, enchantments), hand slot, wear/break on ground and 3D cell, G throw
 - `matterSmoke.ts` (245) MATTER: ground tiles and cells of the 3D layer obey the same rules. A timber wall burns like brush,
 - `mechanicsSmoke.ts` (525) check: core mechanics (combat, items, fire, traps, statuses) on ground and cells
 - `realmSmoke.ts` (239) REALMS: the underworld is a second set of tiles, cells and things swapped in for the surface; every
@@ -20,7 +20,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `settlementSmoke.ts` (232) Settlements and cities in the 3D layer: villages raise real buildings with furniture inside,
 - `simSmoke.ts` (26) Headless smoke test: run the sim for a while and report what happened.
 - `bootSmoke.mjs` (46) Boots the bundled game in a real browser (`npm run check:boot`, needs Playwright): no load errors, journey starts, a world swap keeps one view canvas
-- `skySmoke.ts` (301) Sky checks: cloud layers as data, rain only under storm cells, clouds drifting with the wind,
+- `skySmoke.ts` (285) Sky checks: cloud layers as data, rain only under storm cells, clouds drifting with the wind,
 - `torchSmoke.ts` (94) Headless checks for torches: the wall-mounted kind in buildings and halls, and the one you hold
 - `viewmodelShot.ts` (150) renders held-weapon PNGs (owned by the viewmodel thread)
 - `volumeSmoke.ts` (295) The 3D layer: shapes, the brick store, standing on stairs and ramps, bumping heads, buildings
@@ -99,7 +99,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `biomes.ts` (102) Kinds of landscape. Each point of land takes the first biome (in this order) whose `when` fits
 - `cheats.ts` (72) Every debug cheat, as data. The Debug cheats menu builds one row per entry (in this order, under
 - `day.ts` (41) The one day-and-night clock. Times are a share of the day: 0 is midnight, 0.25 six in the
-- `effects.ts` (42) Bursts of motes for things that happen in the world (not spells: those have their own look in
+- `effects.ts` (40) Bursts of motes for things that happen in the world (not spells: those have their own look in
 - `forms.ts` (187) trees, bushes, rocks, stones, plants as pieces (D)
 - `gear.ts` (63) gear as data: body parts, hand slot, forms (garments + weapons), materials, qualities, enchantments
 - `gearItems.ts` (164) gear ids -> item definitions, random rolls, outfits, which body part a blow lands on
@@ -107,7 +107,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `itemDefs.ts` (117) itemDef for every id (wear `@N`, durability), held-item weapon stats, break reactions, wear helpers
 - `helpers.ts` (124) content lookups: thingDef, weaponStats, rollLoot, fillText, isDisabled...
 - `hud.ts` (45) Colours of the screen furniture (bars, panels, menus, map marks). The interface turns each into a
-- `index.ts` (97) collects every table into CONTENT, re-exports helpers, runs validation
+- `index.ts` (98) collects every table into CONTENT, re-exports helpers, runs validation
 - `items.ts` (112) Inventory goods. A new potion, food, throwable or weapon is just a new entry here.
 - `living.ts` (147) Creature minds. Each brain lists behaviours from the shared library (sim/ai/behaviours.ts) in
 - `looks.ts` (175) creature looks as solid parts (D)
@@ -121,8 +121,8 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `runes.ts` (254) Runes, the syllables of magic. Up to three make a spell in the runebook:
 - `shapes.ts` (268) The simple shapes every 3D structure is snapped together from. A shape is one or more convex
 - `sites.ts` (289) named places: odds, layout, population (D)
-- `sky.ts` (38) The sky and air. Each cloud/mist layer is a sheet of drifting shapes at its own height, size and speed, and
-- `skyField.ts` (293) Where the clouds are (`airColumn`: every layer into air cells). One pure function of the sky data, the weather (cover, storminess, how far
+- `sky.ts` (41) The sky and air. Each cloud/mist layer is a sheet of drifting shapes at its own height, size and speed, and
+- `skyField.ts` (262) Where the clouds are (`airColumn`: every layer into air cells). One pure function of the sky data, the weather (cover, storminess, how far
 - `spellcraft.ts` (286) composes a spell from up to 3 runes; spell descriptions
 - `matterStates.ts` (20) How soot, wet, oil, frost and fire look blended over the stuff they are on (never replacing it).
 - `statuses.ts` (38) Ongoing conditions. Each one can cancel or block others, tick effects and change movement.
@@ -131,7 +131,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `things.ts` (300) entity archetypes by trait (D)
 - `tileCodes.ts` (22) The tile ledger: the lasting number of each tile kind, which chunks and saves store.
 - `tiles.ts` (229) all tile kinds + code assignment from the ledger
-- `validate.ts` (283) validateContent: every reference must point at something that exists
+- `validate.ts` (288) validateContent: every reference must point at something that exists
 - `viewmodel.ts` (36) held-item hand poses (viewmodel thread)
 - `world.ts` (55) World-wide generation choices. The land is the sum of its layers (continents, hills, ridged
 - `artCheck.ts` (41) Checks every art recipe (creatures, trees, props): known colour slots, parents and features, sane gait
@@ -159,6 +159,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `barks.ts` (56) Bark lines of townsfolk (and the folk hired into the party), by moment (see BarkSet in types/defs/speech.ts)
 - `barksFoes.ts` (65) Bark lines of raiders and hexers, by moment (see BarkSet in types/defs/speech.ts)
 - `speech.ts` (43) Speaking voices (ranges each person picks from) and how often talkers bark; the lines are in barks*.ts
+- `airWet.ts` (77) How damp the air is over a map spot: the land's moisture (coarse) and open water close by (fine), which clouds
 - `rolesTown.ts` (77) Town trades: the people who keep the inns, workshops and the watch (content/structures.ts `staff` puts them to
 - `thingsTown.ts` (23) Town furniture as things: signposts at crossings and the signs hung by shop doors (each reads its own `label`)
 
@@ -182,18 +183,19 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `env.ts` (144) the light and air of the moment (Env): sun path, sky colours, cloud light, fog = sky at the horizon or the cloud you stand in
 - `lighting.ts` (136) gathers every light from shared data (`LightMap.lights`; fire from the `fire` matter state); lights the held item in 3D (`sample`); `poseBetween` = a craft drawn between ticks; re-exports Env
 - `airSmoke.ts` (170) smoke: the live level of the air cells; burning spots feed it, it rises, spreads and thins in steps
-- `airCells.ts` (253) ONE grid of air cells around the eye that every sky layer writes into; LOD levels, wrapped storage (moving fills only new cells)
 - `stateLooks.ts` (70) matter-state looks flattened for the GPU uniforms and far-land tint (`tintFar`)
 - `palette.ts` (82) Turns colour choices ('#rrggbb' or '@palette', see types/palettes.ts) into packed pixels, and
 - `adaptiveRes.ts` (50) adaptive pixel size from frame time
-- `renderer.ts` (221) frame orchestration: camera, env, lights, billboards, particles, then the GPU frame
+- `renderer.ts` (218) frame orchestration: camera, env, lights, billboards, particles, then the GPU frame
 - `viewport.ts` (33) the low-resolution frame size; the GPU canvas lies over it
+- `airGrids.ts` (45) A square grid of map cells round the eye, stored wrapped and filled nearest first within a time budget (moistu
+- `airLevels.ts` (89) Plans the air cells round the eye: LOD levels (each twice as wide), where each sits and which to rebuild this
 
 ## src/render/entities/
 - `bodyMath.ts` (49) 3x3 matrix helpers for posing parts
 - `bodyPaint.ts` (294) ray-intersect solids into colour-region pixels
 - `itemArt.ts` (165) paints an item: its parts in order (one picture per item), other base forms, world size
-- `spriteRenderer.ts` (224) gathers billboards (trees, creatures, props, items) for the GPU
+- `spriteRenderer.ts` (234) gathers billboards (trees, creatures, props, items) for the GPU
 - `sprites.ts` (55) sprite type and registry
 - `viewModel.ts` (272) held weapon as small 3D scene (being replaced by sprites)
 - `spriteWarp.ts` (168) Flat sprites made to read as 3D motion. A held item is just its item picture (itemArt.ts); a
@@ -209,7 +211,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `viewGlider.ts` (235) Your own open glider in first person: a cloth canopy that snaps open overhead, ripples with your speed and ban
 
 ## src/render/gpu/
-- `gpuRenderer.ts` (217) GPU pipeline orchestration: one WebGL2 canvas, passes sky, terrain, air, post (docs/GPU-RENDER.md)
+- `gpuRenderer.ts` (220) GPU pipeline orchestration: one WebGL2 canvas, passes sky, terrain, air, post (docs/GPU-RENDER.md)
 - `gpuTerrain.ts` (278) LOD clipmap: height/colour textures from `TerrainLod` blocks, displaced grids, tile edge blend, far lift + canopy, depth fog
 - `gpuTerrainState.ts` (54) every matter state of live ground cells as a texture array for the finest levels
 - `gpuStates.ts` (65) STATE_SHADER `blendStates` + uniform looks + packing; used by terrain, tile blocks, structures
@@ -219,13 +221,13 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `gpuSprites.ts` (256) billboards: sprite atlas + instanced quads
 - `gpuLight.ts` (253) THE light pass: every pixel's sky light + AO, sun/moon and nearest point lights, each with shadow rays
 - `gpuCasters.ts` (125) every drawn sprite as a shadow-casting card of its own shape, filed per 1 m column
-- `gpuFarShade.ts` (86) cloud shade + sun rays over terrain height levels far from the eye
+- `gpuFarShade.ts` (70) cloud shade + sun rays over terrain height levels far from the eye
 - `gpuSolid.ts` (243) 1 m solid field + ground heights around the eye for shadow rays (`shadowRay` GLSL)
 - `gpuSurfaces.ts` (116) shared tile surface atlas (+ the surfaces matter states cover things with); `SURFACE_OUT` for the light pass
 - `gpuParticles.ts` (169) motes as point sprites and rain streaks
 - `gpuOverlay.ts` (61) held item buffer composited on top
 - `gpuSky.ts` (82) full-screen sky: gradient, sun, moon, stars, aurora
-- `gpuClouds.ts` (312) air cells in a texture array, walked nearest first per pixel; each clump one solid shape (look set at its entry face, no inside faces), cut at the scene depth
+- `gpuClouds.ts` (255) air cells in a texture array, walked nearest first per pixel; each clump one solid shape (look set at its entry face, no inside faces), cut at the scene depth
 - `gpuPost.ts` (142) low-res colour+depth target and the dither/vignette/tint finish
 - `gpuAir.ts` (65) floating air motes from `AirDef` (biome/realm data)
 - `glUtil.ts` (96) shader/texture helpers, camera basis and view-projection
@@ -233,17 +235,19 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `gpuSpeedLines.ts` (81) Speed lines: thin streaks hanging still in the air around the eye, each drawn stretched along how fast the eye
 - `gpuLightSpread.ts` (105) Smoothed lighting: light worked out at half or quarter resolution, spread to every pixel only from samples on
 - `gpuReflect.ts` (134) Reflections: shiny surfaces (shine from surface and matter-state data, written beside each pixel's normal) mir
+- `gpuAirFill.ts` (215) Fills the air cells on the graphics card: every sky layer into one stack of 3D cell levels, by the skyField ru
+- `gpuCloudShade.ts` (129) Cloud shadows: sun light walked up through the air cells into two maps round the eye, which the light pass rea
+- `gpuGodRays.ts` (126) Sun rays (god rays): light streaming past clouds, hills, trees and walls toward the eye, from the depth and cl
 
 ## src/render/materials/
 - `textures.ts` (197) tileable procedural textures from surface layers
 
 ## src/render/raycaster/
 - `camera.ts` (69) per-frame projection values
-- `cloudShadow.ts` (78) cloud shadows on the land
 - `lodLooks.ts` (57) far colours of biomes
 - `terrainLod.ts` (187) cached LOD pyramid for far land (C)
 - `terrainLodPaint.ts` (184) paints changed chunks (tiles, matter states) over a LOD block's seed picture
-- `tileBillboards.ts` (169) tree/rock billboards from tiles
+- `tileBillboards.ts` (179) tree/rock billboards from tiles
 - `terrainLodBuild.ts` (145) Builds one far-land block a row at a time (seed samples first, then colours), so a block never stalls a frame.
 
 ## src/render/ui/
@@ -262,13 +266,14 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 
 ## src/render/vfx/
 - `particleKinds.ts` (90) particle kinds, physics, mote look tables
-- `particles.ts` (280) Particles: visual effects from events and state (C)
+- `particles.ts` (257) Particles: visual effects from events and state (C)
 - `fireEmitter.ts` (47) Where fire's motes go: the particle system draws them from the palette in the fire rules.
 - `glow.ts` (86) Light painted straight over the frame: glows, lines, specks. Shared by the held item and its sparks.
 - `spellEmitters.ts` (161) Spell motes: the bloom of a bolt bursting, cones, novas, wards, the casting hand and a bolt's trail, all from
 - `thingEmitters.ts` (63) Motes things give off every frame: flames on what burns with firelight, smoke and trails, a held torch, burnin
 - `glideTrails.ts` (44) Light trails behind open gliders: a line of glowing motes left hanging in the air from each wingtip (the glide
-- `crumble.ts` (178) Death crumble: a dying body's picture falls apart into its own pixels, which tumble down, blow about, settle a
+- `crumble.ts` (227) Crumble, the one break look: whatever breaks or dies falls apart into its picture's own pixels, which fly, settle and f
+- `breaks.ts` (87) What crumbles when something breaks: the very picture of a body, prop, item or tile, knocked along the blow th
 
 ## src/settings/
 - `settings.ts` (184) settings as data + localStorage store
@@ -290,7 +295,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 
 ## src/sim/effects/
 - `effectsSystem.ts` (87) effect queue loop
-- `entityEffects.ts` (278) effects on bodies: guard, armour, reactions, death
+- `entityEffects.ts` (282) effects on bodies: guard, armour, reactions, death
 - `spotEffects.ts` (127) effects on tiles/cells: ignite, strike, soak, coat
 - `temperature.ts` (107) temperature of tiles/cells: heat dries then burns, cold freezes wet, spots settle back
 - `touch.ts` (53) What bodies get from what they stand in or on: one data-driven pass over ground tiles and 3D cells alike
@@ -298,7 +303,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 ## src/sim/
 - `breakage.ts` (18) ctx.breakItem: an item's onBreak burst + what it breaks into
 - `inputQueue.ts` (142) queueing/folding of guest inputs
-- `simLoop.ts` (359) Simulation class: step order, commands, realm travel, wipe check, prediction (C)
+- `simLoop.ts` (362) Simulation class: step order, commands, realm travel, wipe check, prediction (C)
 - `simState.ts` (95) rng, createState, newPlayer
 - `templates.ts` (67) Builds an entity from its definition. Only instance data lives on the entity.
 - `foresight.ts` (44) A guest's foresight: one tick of its own traveller (and the crafts it may stand on) by the host's rules, touch
@@ -406,7 +411,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `matter.ts` (104) MATTER — one way to talk about "the stuff at a place", whatever holds it.
 - `net.ts` (53) co-op message types
 - `palettes.ts` (22) Colour as data. Pictures are never painted in fixed colours: every part of a creature, tree,
-- `sky.ts` (96) RGB, 0..255.
+- `sky.ts` (109) RGB, 0..255.
 - `state.ts` (138) SimState and queues
 - `structures.ts` (185) StructureDef, planned structures, house geometry
 - `tiles.ts` (219) tile/chunk types, TileInfo, keys

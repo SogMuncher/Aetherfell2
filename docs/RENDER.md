@@ -8,7 +8,7 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
 - `viewport.ts` low-res frame size scaled cleanly. `lighting.ts` gathers the lights (and a 1 m grid for the held item). A thing's light sits `LightDef.at` m above it, its height
   interpolated like its sprite; `flame: false` = no flame motes. `vfx/`: `particles.ts` + `thingEmitters.ts` (motes things give off) + `spellEmitters.ts`.
 - `raycaster/` (CPU helpers the GPU reads): far cached LOD blocks (`terrainLod.ts`, `lodLooks.ts`, ~7 km), `tileBillboards.ts`,
-  `cloudShadow.ts`, `camera.ts`. Clouds and ground mist follow the world's moisture (`airMoisture` in `content/skyField.ts`, set by `Simulation`; layer `wet`). Stepping sideways leans the view gently into the step (`LEAN` in renderer.ts, setting "Strafe tilt"): `Camera.roll` turns the GPU camera basis (`camBasis` roll) and `toScreen`; billboards stay upright.
+  `camera.ts`. Clouds and ground mist follow the world's moisture (`airMoisture`, `airWater` in `content/airWet.ts`, set by `Simulation`; layer `wet`). Stepping sideways leans the view gently into the step (`LEAN` in renderer.ts, setting "Strafe tilt"): `Camera.roll` turns the GPU camera basis (`camBasis` roll) and `toScreen`; billboards stay upright.
 - LOD blocks of every level (incl. the 1 m one the GPU textured levels fade into) get changed tiles painted over them (`terrainLodPaint.paintChunk`); the GPU refills its fine levels when `lod.painted` moves.
 - Blocks are never built inside a draw: a missing one is wanted and built a row at a time (`terrainLodBuild.blockRows`) in `beginFrame`'s budget, finest first; the top level around the eye is wanted ahead. A level drawn on coarse stand-ins refills only once `lod.built` moves (was a timed retry that built a whole block in one frame: the 2-3 s hitch).
 - `materials/` paints surfaces into textures.
@@ -18,9 +18,13 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
 - Surfaces are TEX = 16 texels a side, 16 to the metre on ground, tile walls and 3D cells. A surface (`content/surfaces.ts`) is a base colour plus layers, the reusable components; a layer that covers only some texels (speckle, lines, mortar, seams, patches) is its own region (atlas alpha), and the shader's `surf(..., key)` drifts each region's hue/richness/lightness per placed cell by the surface's `drift` (default `SURFACE_DRIFT`; packed in a row under the atlas). Randoms come from an integer hash of the cell (`surfRand`), never `sin`, so nothing bands far from the origin. A surface with `spin` turns/mirrors per cell; a layer's `turn` paints it crosswise; wave frequencies snap to whole waves per tile so every surface tiles. Far away the atlas mips (`SURFACE_MIX.lods`, picked per pixel by `surfLodFrom`) replace texels that would shimmer; near each switch the next mip fades in (`surfLodT`), so levels never meet in a line. Noise octaves and `noise`/`patches` cells stay 4 texels or finer (a tile-sized blob repeats per tile and reads as a grid or stripes; `validateContent` enforces it). The atlas height is padded to whole slots so every mip halves exactly (an odd height bled slots into each other on Windows GPUs: a line along every tile edge far off).
 - Matter states (soot, wet, oil, frost, fire) are never drawn by swapping materials: `content/matterStates.ts` says how each blends (shade, cover colour or surface, glint, glow, rain), `gpu/gpuStates.ts` `blendStates` draws them on ground, tile walls and 3D cells; far land gets `stateLooks.tintFar`.
 - `vfx/particles.ts` + `particleKinds.ts`: spell/effect looks come from rune `look` data.
-- `vfx/crumble.ts`: a dying creature's last drawn picture (`SpriteRenderer.lastDrawn`) falls apart 1:1 into its pixels:
-  flat typed arrays in the motes' vertex layout, drawn in the motes' call as solid squares; gravity, wind while airborne,
-  land on ground or 3D floors (`floorBelow`), stop at walls, then dither out. Numbers in `CRUMBLE`.
+- `vfx/crumble.ts`: THE break look. A thing's last drawn picture (`SpriteRenderer.takeDrawn`, any entity) falls apart 1:1
+  into its pixels: flat typed arrays in the motes' vertex layout, drawn in the motes' call as solid squares; gravity, wind
+  while airborne, land on ground or 3D floors (`floorBelow`), stop at walls, then dither out. Crumbs carry the thing's
+  velocity; a weapon hit (`hit.knock`, `dir`, `power`) knocks the pixels in its path (sweep: middle band, overhead: vertical
+  band, thrust: centre hole; size by charge). Numbers in `CRUMBLE`.
+- `vfx/breaks.ts`: routes every break event (death, shatter, itemBroke, tileBroken) to the crumble, no per-thing code:
+  items broken in hands use their bag picture, tiles their billboard or a panel of their wall surface. No dust bursts.
 
 ## Add / change
 - New creature/plant/prop look: one `ArtDef` entry (`content/looks.ts`, `forms.ts`, `smallForms.ts`, `props.ts` all feed `CONTENT.art`; colours in `palettes.ts`), no render code.
