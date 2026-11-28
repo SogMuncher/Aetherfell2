@@ -196,22 +196,24 @@ for (const onCell of [false, true]) {
   const c = new Crumble();
   c.spawn({ x: wallX - 0.3, y, z: fz + 0.6, sprite, scale: 1, flip: false, colours: null, vx: 9, vy: 0, vz: -1 }, x - 6, y, sim.state.volume, null, true);
   let topZ = 0;
+  let back = 0;
   for (let t = 0; t < 240; t++) {
     c.update(1 / 60, { x: 0, y: 0 }, sim.tiles, sim.state.volume);
     for (let n = 0; n < c.count; n++) topZ = Math.max(topZ, c.data[n * 12 + 2] ?? 0);
+    // One second on, before any fade: how many came back off the wall.
+    if (t === 59) for (let n = 0; n < c.count; n++) if ((c.data[n * 12] ?? 0) < wallX - 1) back++;
   }
-  let past = 0, back = 0, y0 = Infinity, y1 = -Infinity, off = 0;
+  let past = 0, y0 = Infinity, y1 = -Infinity, off = 0;
   for (let n = 0; n < c.count; n++) {
     const cx = c.data[n * 12] ?? 0, cy = c.data[n * 12 + 1] ?? 0, cz = c.data[n * 12 + 2] ?? 0;
     if (cx > wallX && Math.abs(cy - y) < 3) past++;
-    if (cx < wallX - 1) back++;
     y0 = Math.min(y0, cy);
     y1 = Math.max(y1, cy);
     if (Math.abs(cz - Math.max(sim.tiles.ground(cx, cy), sim.state.volume.floorBelow(cx, cy, cz + 0.1))) > 0.05) off++;
   }
   const at = onCell ? ' (3D cell)' : '';
   check(`crumbs of a thing thrown into a wall stay this side of it${at}`, c.count > 0 && past === 0, `${past} past of ${c.count}`);
-  check(`they burst back off the wall and spread out${at}`, back > 8 && y1 - y0 > 0.6, `${back} back, spread ${(y1 - y0).toFixed(2)} m`);
+  check(`they burst back off the wall and spread out${at}`, back > 10 && y1 - y0 > 0.6, `${back} back, spread ${(y1 - y0).toFixed(2)} m`);
   check(`they bounce, then most lie on the floor${at}`, topZ > fz + 0.7 && off * 5 < c.count, `top ${(topZ - fz).toFixed(2)} m, ${off} of ${c.count} still tumbling`);
 }
 

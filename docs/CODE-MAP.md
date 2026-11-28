@@ -6,7 +6,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 
 ## scripts/
 - `buildPlay.mjs` (24) `npm run build`: typecheck + one-file play.html (CI also runs it; see docs/PIPELINE.md)
-- `artSmoke.ts` (219) check: every picture is built from parts, none hand-drawn
+- `artSmoke.ts` (221) check: every picture is built from parts, none hand-drawn
 - `cheatsSmoke.ts` (182) Headless checks for the settings list and the debug cheats (which travel as sim commands).
 - `coopSmoke.ts` (385) check: host/guest inputs, snapshots, prediction, shared record
 - `dataSmoke.ts` (140) Data-friendliness checks: one day clock, tile numbers from the ledger, effects and
