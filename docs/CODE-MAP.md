@@ -35,7 +35,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `matterFireSmoke.ts` (89) MATTER and fire: a timber wall burns like brush, thatch catches from burning grass, fire climbs, and fire
 - `matterKit.ts` (69) Shared helpers for the matter checks: a calm world, flat ground, stepping, PASS/FAIL counting, common cells
 - `handsSmoke.ts` (96) Headless checks: creatures carry a bag (players' own kind), spill all of it when they die, and their brains
-- `musicSmoke.ts` (188) Music checks (no WebAudio needed): cues land on the beat in the key, events pick the right cue, combos climb,
+- `musicSmoke.ts` (210) Music checks (no WebAudio needed): cues land on the beat in the key, events pick the right cue, combos climb,
 - `craftSmoke.ts` (253) CRAFTS: the airship is cells of the 3D layer flown as one frame: decks hold you up and carry you, stations, fu
 - `fineSmoke.ts` (64) FINE CELLS: a 3D cell split into 2 x 2 x 2 half-metre cells; the shape palette, splitting, standing, saving, f
 - `doorSmoke.ts` (70) DOORS: one rule for a door tile on the ground and a door leaf in a wall of the 3D layer: open, shut, burn, fre
@@ -48,11 +48,11 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `partySmoke.ts` (99) Party: townsfolk join for a fee, follow and fight with the travellers, and carry and wear what they are given
 - `underSmoke.ts` (133) UNDERWORLD BIOMES: regions dug their own way, rooms, galleries, pits and pools, dark rivers, doors and locks,
 - `barkSmoke.ts` (63) Barks: talkers say a line from their bark set when hurt or when their plan changes, keep quiet a while after,
-- `limbSmoke.ts` (97) Headless checks: limbs take their own share of blows; overkill past a limb's end cuts it off (more overkill, m
+- `limbSmoke.ts` (135) Headless checks: limbs take their own share of blows; overkill past a limb's end cuts it off (more overkill, m
 
 ## src/audio/
-- `engine.ts` (268) Sound building blocks. Every sound in the game is made from three things: an oscillator,
-- `gameAudio.ts` (243) GameAudio class: reacts to sim events/state, owns ambience, steps, voices, spells, music hookup (C)
+- `engine.ts` (269) Sound building blocks. Every sound in the game is made from three things: an oscillator,
+- `gameAudio.ts` (248) GameAudio class: reacts to sim events/state, owns ambience, steps, voices, spells, music hookup (C)
 - `ambience.ts` (187) The ambient bed: wind, rain, fire, water and cave air that follow your surroundings, plus one-shots from ambie
 - `ambientSounds.ts` (77) Ambient one-shots as data: birds, owls, frogs, drips, rumbles… each says where it belongs (under open sky or d
 - `bodySounds.ts` (210) Sounds of bodies and blows: steps, swings, strikes, hits, deaths, voices, spells, traps, frost, breakage, gear
@@ -60,31 +60,32 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `worldSounds.ts` (163) Sounds of things in the world: statuses, doors, throws, impacts, fire, water, jumps, pickups, chests, speech,
 
 ## src/audio/music/
-- `composer.ts` (237) The composer writes sections: a key, a tempo, a meter, a chord progression, a melody motif
+- `composer.ts` (240) The composer writes sections: a key, a tempo, a meter, a chord progression, a melody motif
 - `conductor.ts` (299) MusicEngine: picks the style that fits the mood and plays it bar by bar (C)
 - `instruments.ts` (90) INSTRUMENTS table collecting the patches
-- `mixer.ts` (188) The music mixing desk: one bus per style (with its own tone filter and reverb sends), one
+- `mixer.ts` (193) The music mixing desk: one bus per style (with its own tone filter and reverb sends), one
 - `patchesPercussion.ts` (198) drum, noise and effect patches (taiko, snare, swell, rise...)
 - `patchesSustained.ts` (141) winds, bowed, choir and pad patches
 - `patchesTuned.ts` (69) Plucked and bell-like patches: harp, lute, celesta, bell, glass, pluck bass.
 - `signalProbes.ts` (199) probes that read the game into mood signals, smoothing constants
 - `signals.ts` (221) MoodSignals types, event impulses, MoodTracker
-- `styleTypes.ts` (155) Meter/Layer/StyleDef types, METERS, shared rhythm cells
+- `styleTypes.ts` (157) Meter/Layer/StyleDef types, METERS, shared rhythm cells
 - `styles.ts` (56) collects the style tables into STYLES / StyleId
 - `stylesDanger.ts` (187) Moods of danger and loss: tension … lament.
 - `stylesDay.ts` (234) Moods of daylight, travel and rest: wander … aurora.
 - `stylesPlaces.ts` (135) Moods of settlements and seasons: village … hearth.
 - `synth.ts` (136) Synth: oscillators, noise, FM voices; Note and Patch types
 - `theory.ts` (182) Music theory helpers: scales and modes, chords stacked inside a mode, voice leading, Euclidean
-- `band.ts` (286) The band: turns one step of the current section into notes for every active layer (read by the conductor).
+- `band.ts` (287) The band: turns one step of the current section into notes for every active layer (read by the conductor).
 - `cuePlayer.ts` (233) Plays cues on the music's grid: next step/eighth/beat/bar, in the current key, chord and band.
-- `cues.ts` (187) Cues as data: stingers, style changes and on-beat reactions, each a few notes in the current key and band.
+- `cues.ts` (219) Cues as data: stingers, style changes and on-beat reactions, each a few notes in the current key and band.
 - `modulators.ts` (49) Generic mood -> music dials: every signal may nudge tempo, energy and brightness (data, read by the conductor)
 - `patchesExtra.ts` (125) More instruments: wooden mallets, hammered strings, reeds, low brass, organ, gong and small hand percussion.
 - `reactions.ts` (42) Which game events the music answers on the beat, and with which cue (one rule per event type).
-- `chaos.ts` (46) A little chaos in the music, as data: nothing ever plays for sure, and now and then a bar strays.
+- `chaos.ts` (83) A little chaos in the music, as data: nothing ever plays for sure, and now and then a bar strays.
 - `patchesDark.ts` (120) Dark-fantasy voices: hurdy-gurdy, duduk, bone flute, wraith, monks, music box, lyre, war horn, bowed bass, dar
 - `patchesDrones.ts` (76) Drones that fill the air between sparse notes: tuned wind, a hollow cave moan and a low choir, each fading slo
+- `twists.ts` (97) Arrangement twists: a section reworks its style a little (swap, guest, octave, strip, feel, borrow, haze, shin
 
 ## src/audio/sfx/
 - `materials.ts` (128) What stuff sounds like when it is struck, dropped, broken or walked on, as one small recipe per
@@ -118,7 +119,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `props.ts` (257) Props as forms: barrels, crates, chests, urns, torches, campfires and trap plates are put
 - `realms.ts` (66) The spaces the world is made of. A realm is a place with its own ground, light and sky; the whole
 - `roles.ts` (125) Villager jobs: what they add to a greeting, what they keep on the rack, the trouble they ask
-- `rules.ts` (133) World-wide rules that are not one definition: how bodies react to heat, water and cold, how
+- `rules.ts` (134) World-wide rules that are not one definition: how bodies react to heat, water and cold, how
 - `runes.ts` (254) Runes, the syllables of magic. Up to three make a spell in the runebook:
 - `shapes.ts` (268) The simple shapes every 3D structure is snapped together from. A shape is one or more convex
 - `sites.ts` (289) named places: odds, layout, population (D)
@@ -194,17 +195,17 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 
 ## src/render/entities/
 - `bodyMath.ts` (49) 3x3 matrix helpers for posing parts
-- `bodyPaint.ts` (294) ray-intersect solids into colour-region pixels
+- `bodyPaint.ts` (300) ray-intersect solids into colour-region pixels
 - `itemArt.ts` (165) paints an item: its parts in order (one picture per item), other base forms, world size
 - `spriteRenderer.ts` (240) gathers billboards (trees, creatures, props, items) for the GPU
 - `sprites.ts` (55) sprite type and registry
 - `viewModel.ts` (265) held item in first person: warped picture on swing paths, sheathing, trail, flash
 - `spriteWarp.ts` (168) Flat sprites made to read as 3D motion. A held item is just its item picture (itemArt.ts); a
-- `artGrow.ts` (264) Builds one individual of any art recipe into placed solids: fixed parts at their spots (joints), grown parts b
+- `artGrow.ts` (265) Builds one individual of any art recipe into placed solids: fixed parts at their spots (joints), grown parts b
 - `artSprites.ts` (189) Picks the picture for any entity drawn from art (creature, person, prop): which individual, pose, frame and si
 - `assembler.ts` (247) The one sprite assembler: builds any art recipe (creature, tree, prop), poses it and paints it from 8 sides, o
 - `itemLook.ts` (93) What an item looks like, worked out from its definition: base shape, colours, size, gear parts (no item ids)
-- `gearArt.ts` (105) Worn armour and the held item laid onto any creature's art recipe: shells over the parts each slot covers, the
+- `gearArt.ts` (142) Worn armour and the held item laid onto any creature's art recipe: shells over the parts each slot covers, the
 - `viewFx.ts` (109) Motes over the held item: flames at a burning head, sparks, drops and puffs, advanced and painted each frame.
 - `viewPose.ts` (152) Held-item motion: poses as a hand position + blade direction, swing paths along arcs, and smooth settling betw
 - `itemCard.ts` (46) An item's bag picture as a card a body holds: where its grip is and which way it points on the picture
@@ -221,23 +222,23 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `gpuStructures.ts` (286) 3D bricks in an atlas texture; each brick box is rasterised, pixels walk its cells, shared depth
 - `gpuStructShader.ts` (165) shader text for structures: shapes, DDA, surface textures, sun/cover light
 - `gpuTileBlocks.ts` (159) tile walls/doors/windows as boxes from tile data, with their matter states
-- `gpuSprites.ts` (256) billboards: sprite atlas + instanced quads
+- `gpuSprites.ts` (262) billboards: sprite atlas + instanced quads
 - `gpuLight.ts` (253) THE light pass: every pixel's sky light + AO, sun/moon and nearest point lights, each with shadow rays
-- `gpuCasters.ts` (125) every drawn sprite as a shadow-casting card of its own shape, filed per 1 m column
+- `gpuCasters.ts` (139) every drawn sprite as a shadow-casting card of its own shape, filed per 1 m column
 - `gpuFarShade.ts` (70) cloud shade + sun rays over terrain height levels far from the eye
-- `gpuSolid.ts` (243) 1 m solid field + ground heights around the eye for shadow rays (`shadowRay` GLSL)
+- `gpuSolid.ts` (244) 1 m solid field + ground heights around the eye for shadow rays (`shadowRay` GLSL)
 - `gpuSurfaces.ts` (116) shared tile surface atlas (+ the surfaces matter states cover things with); `SURFACE_OUT` for the light pass
 - `gpuParticles.ts` (163) motes as point sprites and rain streaks
 - `gpuOverlay.ts` (61) held item buffer composited on top
 - `gpuSky.ts` (82) full-screen sky: gradient, sun, moon, stars, aurora
-- `gpuClouds.ts` (255) air cells in a texture array, walked nearest first per pixel; each clump one solid shape (look set at its entry face, no inside faces), cut at the scene depth
+- `gpuClouds.ts` (260) air cells in a texture array, walked nearest first per pixel; each clump one solid shape (look set at its entry face, no inside faces), cut at the scene depth
 - `gpuPost.ts` (142) low-res colour+depth target and the dither/vignette/tint finish
 - `gpuAir.ts` (65) floating air motes from `AirDef` (biome/realm data)
 - `glUtil.ts` (96) shader/texture helpers, camera basis and view-projection
 - `gpuFrameShade.ts` (125) Shadows of moving frames (an airship): each frame's cells as a small 1 m grid the light rays march through, tu
 - `gpuSpeedLines.ts` (81) Speed lines: thin streaks hanging still in the air around the eye, each drawn stretched along how fast the eye
 - `gpuLightSpread.ts` (105) Smoothed lighting: light worked out at half or quarter resolution, spread to every pixel only from samples on
-- `gpuReflect.ts` (134) Reflections: shiny surfaces (shine from surface and matter-state data, written beside each pixel's normal) mir
+- `gpuReflect.ts` (153) Reflections: shiny surfaces (shine from surface and matter-state data, written beside each pixel's normal) mir
 - `gpuAirFill.ts` (215) Fills the air cells on the graphics card: every sky layer into one stack of 3D cell levels, by the skyField ru
 - `gpuCloudShade.ts` (129) Cloud shadows: sun light walked up through the air cells into two maps round the eye, which the light pass rea
 - `gpuGodRays.ts` (126) Sun rays (god rays): light streaming past clouds, hills, trees and walls toward the eye, from the depth and cl
@@ -299,11 +300,11 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 
 ## src/sim/effects/
 - `effectsSystem.ts` (87) effect queue loop
-- `entityEffects.ts` (294) effects on bodies: guard, armour, reactions, death
+- `entityEffects.ts` (297) effects on bodies: guard, armour, reactions, death
 - `spotEffects.ts` (127) effects on tiles/cells: ignite, strike, soak, coat
 - `temperature.ts` (107) temperature of tiles/cells: heat dries then burns, cold freezes wet, spots settle back
 - `touch.ts` (53) What bodies get from what they stand in or on: one data-driven pass over ground tiles and 3D cells alike
-- `limbs.ts` (56) Limbs: a blow's harm also lands on the limb it struck; harm past what that limb has left (overkill) may cut it
+- `limbs.ts` (68) Limbs: a blow's harm also lands on the limb it struck; harm past what that limb has left (overkill) may cut it
 
 ## src/sim/
 - `breakage.ts` (18) ctx.breakItem: an item's onBreak burst + what it breaks into
@@ -424,7 +425,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `volume.ts` (200) 3D layer brick/volume types
 - `world.ts` (72) A named place in the world. Registered by the world system as players come near.
 - `worldgen.ts` (206) surface, biome, water and world-generation defs
-- `art.ts` (203) One recipe type for every picture built from parts: creatures, people, trees, rocks, plants, props (one assemb
+- `art.ts` (205) One recipe type for every picture built from parts: creatures, people, trees, rocks, plants, props (one assemb
 - `craft.ts` (120) Crafts (an airship): a box of 3D cells flown as one body, worked from stations by named control channels
 
 ## src/types/defs/
@@ -432,7 +433,7 @@ Grep this (`grep -i <word> docs/CODE-MAP.md`), then open only the file you need.
 - `ids.ts` (23) id string types
 - `items.ts` (116) ItemDef, ItemLook
 - `magic.ts` (198) SpellDef, RuneDef, StatusDef and spell look
-- `rules.ts` (241) RulesDef, SwingDef, DayRules, HudTheme
+- `rules.ts` (242) RulesDef, SwingDef, DayRules, HudTheme
 - `sites.ts` (166) SiteDef, layouts, city, districts
 - `social.ts` (106) quests, trade, roles, factions
 - `things.ts` (225) MaterialDef, ThingDef, RealmDef, light, weapon stats
