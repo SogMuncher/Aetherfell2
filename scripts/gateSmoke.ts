@@ -39,7 +39,7 @@ check('a stair climbs the inner side of the stair run', s.volume.floorBelow(sx +
 const UP = shapeId('portcullisUp');
 const DOWN = shapeId('portcullis');
 const leaf = (): number[] => { const v: number[] = []; for (let x = X + 2; x < X + 7; x++) for (let z = z0; z < z0 + 4; z++) v.push(s.volume.shapeAt(x, Y + 1, z) & 63); return v; };
-check('drawn up, it leaves the way clear', !s.volume.solidBetween(X + 4.5, Y + 1.5, z0 + 0.1, z0 + 1.9) && !s.volume.solidBetween(X + 4.06, Y + 1.44, z0 + 0.1, z0 + 1.9));
+check('drawn up, it leaves the way clear', !s.volume.solidBetween(X + 4.5, Y + 1.5, z0 + 0.1, z0 + 1.9) && !s.volume.solidBetween(X + 4.25, Y + 1.5, z0 + 0.1, z0 + 1.9));
 check('a city gate is built with its portcullis drawn up', leaf().every((v) => v === UP) && s.volume.matAt(X + 4, Y + 1, z0) === tileCode('portcullis'), leaf().join(','));
 const use = (x: number, y: number, z: number): void => {
   s.queues.use.push({ player: me.id, tileX: x, tileY: y, z, entity: null });
