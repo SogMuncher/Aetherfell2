@@ -40,6 +40,11 @@ export function formRoll(def: StructureDef, rng: Rng, W: number, D: number): num
   return W >= 6 && D >= 5 ? s : 1;
 }
 
+/** A wall's tower rise after its height roll (`rise`, at least 4 m), or 0. */
+export function wallRise(def: StructureDef, rng: Rng): number {
+  return def.form === 'wall' && def.rise ? Math.max(4, def.rise[0] + rng.int(def.rise[1] - def.rise[0] + 1)) : 0;
+}
+
 /** A planned building as seen from afar: wall top and roof peak (m over its floor), roof kind, and materials. */
 export interface FarForm {
   top: number;
@@ -57,7 +62,7 @@ export function farForm(def: StructureDef, p: PlannedStructure): FarForm {
   const n = formRoll(def, rng, p.w, p.d);
   const kind = def.form !== 'house' ? 2 : def.roof === 'flat' ? 2 : def.roof === 'hip' ? 1 : 0;
   // Walls and arches: a walkway with merlons; houses: storeys, then a roof rising a metre a metre in from the eaves.
-  const top = def.form === 'wall' ? n : def.form === 'arch' ? n + 2 : n * STOREY;
+  const top = def.form === 'wall' ? n + wallRise(def, rng) : def.form === 'arch' ? n + 2 : n * STOREY;
   const peak = kind === 2 ? top + 1 : top + Math.floor(Math.min(p.w, p.d) / 2) + 1;
   return { top, peak, roof: kind, wall: look.wall, roofMat: kind === 2 ? look.wall : look.roof };
 }
