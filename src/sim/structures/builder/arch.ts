@@ -1,13 +1,14 @@
 // The arch and wall forms (gateways, ramparts) and the decay that turns any structure into a ruin
-import { ARCH, type Info, type Mats, PARAPET, Placer, SLAB, STAIR_FINE, between, hash2, plinth } from './placer';
+import { ARCH, type Info, type Mats, PARAPET, Placer, SLAB, STAIR_FINE, hash2, plinth } from './placer';
 import type { Rng, StructureDef } from '../../../types';
+import { formRoll } from '../../buildRolls';
 
 
 /** A passage through a pair of thick piers with an arched ceiling, and a walkway over the top. */
 export function buildArch(def: StructureDef, p: Placer, rng: Rng, m: { wall: number; floor: number; roof: number; base: number }): Info {
   const { W, D } = p;
   const pier = def.pier ?? 2;
-  const H = def.opening ? between(rng, def.opening) : 4;
+  const H = formRoll(def, rng, W, D);
   for (let ly = 0; ly < D; ly++) {
     for (let lx = 0; lx < W; lx++) {
       const inPier = lx < pier || lx >= W - pier;
@@ -53,7 +54,7 @@ export function buildArch(def: StructureDef, p: Placer, rng: Rng, m: { wall: num
 /** A rampart: a thick wall with a walkway on top, merlons along the outer edge and, if asked, a stair up the inner side. */
 export function buildWall(def: StructureDef, p: Placer, rng: Rng, m: Mats): Info {
   const { W, D } = p;
-  const H = def.height ? between(rng, def.height) : 6;
+  const H = formRoll(def, rng, W, D);
   const thick = def.stairs ? D - 1 : D;
   for (let lx = 0; lx < W; lx++) {
     for (let ly = 0; ly < thick; ly++) {
