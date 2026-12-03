@@ -23,6 +23,9 @@ const SLOTS = STATE_SURFACE_BASE + STATE_SURFACES.length;
 /** Rows of drift texels; a second set of as many rows below holds each surface's gloss (1 - soak) in red. */
 const DRIFT_ROWS = Math.ceil(SLOTS / DRIFT_W);
 
+/** How shiny the shiniest liquid tile's surface is (far water, which knows no tile of its own). */
+export const LIQUID_SHINE = Math.min(1, Math.max(0, ...Object.values(TILES).filter((t) => t.liquid).map((t) => SURFACES[t.floor]?.shine ?? 0)));
+
 /** How much of a film's shine (wet, oil, frost) shows on a surface: what does not soak in. */
 export function surfaceGloss(id: string): number {
   return 1 - Math.min(1, Math.max(0, SURFACES[id]?.soak ?? SURFACE_SOAK));

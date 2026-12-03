@@ -13,22 +13,17 @@ import type { ReadonlyTiles } from '../../types';
 import { refreshGroundState } from './gpuTerrainState';
 import { CANOPY_FULL, FLORA_FADE } from '../raycaster/tileBillboards';
 import { GPU_STRUCT } from './gpuStructures';
-import { SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
-import { TILES } from '../../content/tiles';
-import { SURFACES } from '../../content/surfaces';
+import { CANOPY_SHADER, FarTrees, GPU_CANOPY } from './gpuCanopy';
+import { LIQUID_SHINE, SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
 
 /** All numbers live here. */
 export const GPU_TERRAIN = { cells: 128, snapCells: 16, levels: LEVEL_CELL.length, refillEvery: 10, recolourEvery: 15, texLevels: 2, texFade: [30, 90], sink: 0.03, farSoak: 0.75 } as const;
-/** Far land has no surface per spot: its films shine like `farSoak` ground; far water like the shiniest liquid tile's surface. */
-const FAR_GLOSS = 1 - GPU_TERRAIN.farSoak;
-const liquids = Object.values(TILES).filter((t) => t.liquid);
-const WATER_SHINE = Math.min(1, Math.max(0, ...liquids.map((t) => SURFACES[t.floor]?.shine ?? 0)));
 const N = GPU_TERRAIN.cells;
 const V = N + 1;
 
 const VS = `#version 300 es
 uniform mat4 uVP; uniform sampler2D uH; uniform sampler2D uC; uniform vec3 uEye; uniform vec2 uCanopy; uniform vec2 uLift; uniform vec2 uOrigin; uniform float uCell; uniform float uSink;
-out vec3 vPos; out vec3 vCol; flat out float vA;
+out vec3 vPos; out vec3 vCol; out float vCov; flat out float vA;
 void main(){
   int i = gl_VertexID % ${V}; int j = gl_VertexID / ${V};
   vec3 hc = texelFetch(uH, ivec2(i, j), 0).rgb;
@@ -36,7 +31,9 @@ void main(){
   // Treetops rise in with distance while the tree pictures fade out, so forests never pop.
   float dd = length(xy - uEye.xy);
   // Building and wall blocks rise exactly where the real structures dissolve (gpuStructures fade).
-  float h = hc.r + hc.g * smoothstep(uCanopy.x, uCanopy.y, dd) + hc.b * smoothstep(uLift.x, uLift.y, dd) - uSink;
+  float rise = smoothstep(uCanopy.x, uCanopy.y, dd);
+  vCov = clamp(hc.g * rise / ${GPU_CANOPY.fullAt.toFixed(2)}, 0.0, 1.0); // far woods (gpuCanopy)
+  float h = hc.r + hc.g * rise + hc.b * smoothstep(uLift.x, uLift.y, dd) - uSink;
   vec3 p = vec3(xy, h);
   vec4 cc = texelFetch(uC, ivec2(i, j), 0); vCol = cc.rgb; vA = cc.a; // alpha (water, fire glow) is per triangle: it must never blend, or water edges glow like fire
   vPos = p; gl_Position = uVP * vec4(p, 1.0);
@@ -46,10 +43,11 @@ precision highp float; precision highp usampler2D;
 ${SURFACE_SHADER}
 ${SURFACE_OUT}
 ${STATE_SHADER}
+${CANOPY_SHADER}
 uniform vec3 uEye; uniform vec3 uFog; uniform float uFogDist;
 uniform vec4 uHole; uniform usampler2D uCode; uniform vec2 uOrigin; uniform float uCell; uniform float uTexOn; uniform vec2 uTexFade;
-uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay, uTime, uFarGloss, uWaterShine;
-in vec3 vPos; in vec3 vCol; flat in float vA; layout(location = 0) out vec4 o;
+uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay, uTime; uniform vec2 uFarFilm;
+in vec3 vPos; in vec3 vCol; in float vCov; flat in float vA; layout(location = 0) out vec4 o;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // A cell's floor at this texel, drifted for that cell (this tile's surface if the cell is colour only).
@@ -76,12 +74,13 @@ void main(){
     }
   }
   // How much a film shines on this ground: its own surface's, fading to far land's (no surface known there) with the detail.
-  surfGloss = mix(surfGloss < 0.0 ? uFarGloss : surfGloss, uFarGloss, uTexOn > 0.5 ? smoothstep(uTexFade.x, uTexFade.y, d) : 1.0);
+  surfGloss = mix(surfGloss < 0.0 ? uFarFilm.x : surfGloss, uFarFilm.x, uTexOn > 0.5 ? smoothstep(uTexFade.x, uTexFade.y, d) : 1.0);
   // Soft patches across the land (the near ground never looks flat).
   base = surfPatches(base, vPos.xy, d);
+  if (vCov > 0.0) base = canopyShade(base, vCol, vCov);
   // Lit later, per pixel, by the one light pass (gpuLight.ts): here only what it is, what glows, and the fog.
   vec3 glow = vec3(0.0);
-  if (vA > 0.99) surfShine = max(surfShine, uWaterShine); // far water mirrors like near water
+  if (vA > 0.99) surfShine = max(surfShine, uFarFilm.y); // far water mirrors like near water
   else if (uTexOn < 0.5) base = rainStates(base, vPos.xy * 16.0, uRainWet); // far land gets wet in the rain too
   if (uTexOn > 0.5 && vA <= 0.99) base = blendStates(base, ivec2(floor((vPos.xy - uOrigin) / uCell)), vPos.xy * 16.0, uRainWet, 0.7 + 0.3 * sin(uTime * 20.0 + vPos.x * 3.0), glow);
   vec3 emit = base * glow;
@@ -118,6 +117,7 @@ interface Level {
 
 export class GpuTerrain {
   private readonly prog: WebGLProgram;
+  private readonly trees: FarTrees;
   private readonly indexCount: number;
   private readonly vao: WebGLVertexArrayObject;
   private readonly levels: Level[] = [];
@@ -126,6 +126,7 @@ export class GpuTerrain {
 
   constructor(private readonly gl: WebGL2RenderingContext, private readonly lod: TerrainLod, private readonly tiles: ReadonlyTiles, private readonly surf: WebGLTexture) {
     this.prog = compile(gl, VS, FS);
+    this.trees = new FarTrees(gl, N);
     const idx = new Uint32Array(N * N * 6);
     let k = 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -268,8 +269,8 @@ export class GpuTerrain {
     bindStateLooks(gl, p, 6);
     gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain > 0 ? 0.5 : 0);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
-    gl.uniform1f(loc(gl, p, 'uFarGloss'), FAR_GLOSS);
-    gl.uniform1f(loc(gl, p, 'uWaterShine'), WATER_SHINE);
+    // Far land has no surface per spot: its films shine like `farSoak` ground, its water like the liquid tiles' surfaces.
+    gl.uniform2f(loc(gl, p, 'uFarFilm'), 1 - GPU_TERRAIN.farSoak, LIQUID_SHINE);
     for (let L = 0; L < this.levels.length; L++) {
       const l = this.levels[L];
       if (L > this.lod.reach) break;
@@ -294,6 +295,6 @@ export class GpuTerrain {
       gl.uniform1f(loc(gl, p, 'uTexOn'), L < GPU_TERRAIN.texLevels ? 1 : 0);
       gl.drawElements(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_INT, 0);
     }
-    gl.activeTexture(gl.TEXTURE0);
+    this.trees.draw(vp, eye, env, this.levels, this.lod.reach);
   }
 }
