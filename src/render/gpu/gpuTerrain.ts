@@ -14,9 +14,15 @@ import { refreshGroundState } from './gpuTerrainState';
 import { CANOPY_FULL, FLORA_FADE } from '../raycaster/tileBillboards';
 import { GPU_STRUCT } from './gpuStructures';
 import { SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
+import { TILES } from '../../content/tiles';
+import { SURFACES } from '../../content/surfaces';
 
 /** All numbers live here. */
-export const GPU_TERRAIN = { cells: 128, snapCells: 16, levels: LEVEL_CELL.length, refillEvery: 10, recolourEvery: 15, texLevels: 2, texFade: [30, 90], sink: 0.03 } as const;
+export const GPU_TERRAIN = { cells: 128, snapCells: 16, levels: LEVEL_CELL.length, refillEvery: 10, recolourEvery: 15, texLevels: 2, texFade: [30, 90], sink: 0.03, farSoak: 0.75 } as const;
+/** Far land has no surface per spot: its films shine like `farSoak` ground; far water like the shiniest liquid tile's surface. */
+const FAR_GLOSS = 1 - GPU_TERRAIN.farSoak;
+const liquids = Object.values(TILES).filter((t) => t.liquid);
+const WATER_SHINE = Math.min(1, Math.max(0, ...liquids.map((t) => SURFACES[t.floor]?.shine ?? 0)));
 const N = GPU_TERRAIN.cells;
 const V = N + 1;
 
@@ -42,7 +48,7 @@ ${SURFACE_OUT}
 ${STATE_SHADER}
 uniform vec3 uEye; uniform vec3 uFog; uniform float uFogDist;
 uniform vec4 uHole; uniform usampler2D uCode; uniform vec2 uOrigin; uniform float uCell; uniform float uTexOn; uniform vec2 uTexFade;
-uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay, uTime;
+uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay, uTime, uFarGloss, uWaterShine;
 in vec3 vPos; in vec3 vCol; flat in float vA; layout(location = 0) out vec4 o;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -69,10 +75,14 @@ void main(){
       base = mix(t, base, smoothstep(uTexFade.x, uTexFade.y, d));
     }
   }
+  // How much a film shines on this ground: its own surface's, fading to far land's (no surface known there) with the detail.
+  surfGloss = mix(surfGloss < 0.0 ? uFarGloss : surfGloss, uFarGloss, uTexOn > 0.5 ? smoothstep(uTexFade.x, uTexFade.y, d) : 1.0);
   // Soft patches across the land (the near ground never looks flat).
   base = surfPatches(base, vPos.xy, d);
   // Lit later, per pixel, by the one light pass (gpuLight.ts): here only what it is, what glows, and the fog.
   vec3 glow = vec3(0.0);
+  if (vA > 0.99) surfShine = max(surfShine, uWaterShine); // far water mirrors like near water
+  else if (uTexOn < 0.5) base = rainStates(base, vPos.xy * 16.0, uRainWet); // far land gets wet in the rain too
   if (uTexOn > 0.5 && vA <= 0.99) base = blendStates(base, ivec2(floor((vPos.xy - uOrigin) / uCell)), vPos.xy * 16.0, uRainWet, 0.7 + 0.3 * sin(uTime * 20.0 + vPos.x * 3.0), glow);
   vec3 emit = base * glow;
   if (vA > 0.99) {
@@ -258,6 +268,8 @@ export class GpuTerrain {
     bindStateLooks(gl, p, 6);
     gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain > 0 ? 0.5 : 0);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
+    gl.uniform1f(loc(gl, p, 'uFarGloss'), FAR_GLOSS);
+    gl.uniform1f(loc(gl, p, 'uWaterShine'), WATER_SHINE);
     for (let L = 0; L < this.levels.length; L++) {
       const l = this.levels[L];
       if (L > this.lod.reach) break;
