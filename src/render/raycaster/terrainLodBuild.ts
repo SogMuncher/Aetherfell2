@@ -34,6 +34,8 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
   const paved = new Float32Array(HW * HW);
   /** How far a river's or lake's surface lies over the bed at each corner (0 = none; the sea is told by the ground sinking under 0). */
   const wdep = new Float32Array(HW * HW);
+  /** Corners under water (a river or lake over its bed, or the sea). */
+  const wet = new Uint8Array(HW * HW);
   const farW = CONTENT.world.far;
   const far = farColours();
   let maxH = -Infinity;
@@ -54,6 +56,7 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
         top = s.water;
         wdep[k] = s.water - g;
       }
+      if (top !== g || g < 0) wet[k] = 1;
       h[k] = top;
       if (top > maxH) maxH = top;
       // Far samples are costly (rivers, lakes and far roads widened over big cells): a step is a quarter row.
@@ -158,6 +161,17 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
     }
     yield;
   }
+  // Shores: each dry corner of a water cell takes the water's height, so the bank meets the water on one line (no water
+  // sheet climbing the bank or hanging down beside a lower one). The lowest water touching it wins.
+  const shore = new Float32Array(HW * HW).fill(Infinity);
+  for (let j = 0; j < BLOCK; j++) {
+    for (let i = 0; i < BLOCK; i++) {
+      if (!water[j * BLOCK + i]) continue;
+      const lv = h[j * HW + i] ?? 0;
+      for (const k of [j * HW + i + 1, (j + 1) * HW + i, (j + 1) * HW + i + 1]) if (!wet[k]) shore[k] = Math.min(shore[k] ?? Infinity, lv);
+    }
+  }
+  for (let k = 0; k < HW * HW; k++) if ((shore[k] ?? Infinity) < Infinity) h[k] = shore[k] ?? 0;
   const block: LodBlock = { level, cs, ox, oy, h, col, nrm, water, canopy, lift, glow, maxH, used: 0, base };
   return block;
 }

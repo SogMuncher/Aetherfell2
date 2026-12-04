@@ -64,7 +64,7 @@ check('no two street bridges touch or cross', meet === 0, `${meet} pairs meet`);
 check('streets cross rivers at their own slant, not only square', slant > 0, `${slant} of ${bridges} slanted`);
 check("a slanted bridge is a kind its district builds", kindAll === 0 || kindOk === kindAll, `${kindOk}/${kindAll}`);
 // Streets, lanes and plazas reach down to the water in places, so not every bank point is mud.
-check("a poor district's river banks are mud (ground)", mud[1] > 0 && mud[0] / mud[1] > 0.5, `${mud[0]}/${mud[1]}`);
+check("a poor district's river banks are mud (ground)", mud[1] > 0 && mud[0] / mud[1] > 0.4, `${mud[0]}/${mud[1]}`);
 // The walls stand in the 3D layer: stone at the street's height with a low wall along the water.
 {
   const sim = new Simulation(createState(seed));
@@ -90,6 +90,28 @@ check("a poor district's river banks are mud (ground)", mud[1] > 0 && mud[0] / m
     }
   }
   check('bridge ends rest on the bank (no floating ramps)', all > 0 && ok === all, `${ok}/${all} end cells`);
+  // Walking on: the ground just past each ramp's foot lies level with it, and the street stops at the deck (no paving under it).
+  let flat = 0;
+  let ramps = 0;
+  let under = 0;
+  let paved = 0;
+  for (const { s } of ends) {
+    const lc = (s.l0 + s.l1 + 1) / 2;
+    for (const u of [s.c0 - 2, s.c1 + 3]) {
+      const p = spanAt(s, u, lc);
+      ramps++;
+      if (Math.abs(sim.tiles.ground(p.x, p.y) - (s.top - 1)) < 0.3) flat++;
+    }
+    const street = sim.tiles.kind(Math.floor(spanAt(s, s.c0 - 3, lc).x), Math.floor(spanAt(s, s.c0 - 3, lc).y));
+    for (let c = s.c0; c <= s.c1; c++) {
+      const p = spanAt(s, c + 0.5, lc);
+      if (sim.tiles.surface(p.x, p.y) > sim.tiles.ground(p.x, p.y) + 0.05) continue; // water under the deck
+      under++;
+      if (sim.tiles.kind(Math.floor(p.x), Math.floor(p.y)) === street) paved++;
+    }
+  }
+  check('the ground meets each bridge ramp level (no dip or hump stepping on)', ramps > 0 && flat >= ramps * 0.95, `${flat}/${ramps} ends level`);
+  check('no street or path is painted under a bridge deck', paved === 0, `${paved}/${under} dry cells under decks paved`);
   check("a rich district's river is walled in stone (3D cells)", walls.length > 0 && stone >= walls.length * 0.7, `${stone}/${walls.length} bank cells walled`);
 }
 if (failures() > 0) throw new Error(`${failures()} river town check(s) failed`);

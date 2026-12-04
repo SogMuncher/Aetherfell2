@@ -38,7 +38,11 @@ void main(){
   vCov = clamp(hc.g * rise / ${GPU_CANOPY.fullAt.toFixed(2)}, 0.0, 1.0); // far woods (gpuCanopy)
   float h = hc.r + hc.g * rise + hc.b * smoothstep(uLift.x, uLift.y, dd) - uSink;
   vec4 cc = texelFetch(uC, ivec2(i, j), 0); vCol = cc.rgb; vA = cc.a; // alpha (water, fire glow) is per triangle: it must never blend, or water edges glow like fire
-  vec3 fl = waterFlow(uH, uC, ivec2(i, j), uCell); vFlow = fl.xy; vRush = fl.z; if (cc.a > 0.99) h += waterLift(xy, vFlow, dd); // rivers run downhill, steep water rushes; waves (gpuWater)
+  vec3 fl = waterFlow(uH, uC, ivec2(i, j), uCell); vFlow = fl.xy; vRush = fl.z;
+  // Only a corner with water on all four cells heaves with waves and ripples: one on the shore stays put with its bank.
+  ivec2 w0 = max(ivec2(i, j) - 1, ivec2(0));
+  bool inner = cc.a > 0.99 && texelFetch(uC, ivec2(w0.x, j), 0).a > 0.99 && texelFetch(uC, ivec2(i, w0.y), 0).a > 0.99 && texelFetch(uC, w0, 0).a > 0.99;
+  if (inner) h += waterLift(xy, vFlow, dd); // rivers run downhill, steep water rushes; waves (gpuWater)
   vec3 p = vec3(xy, h);
   vPos = p; gl_Position = uVP * vec4(p, 1.0);
 }`;
