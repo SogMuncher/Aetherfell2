@@ -18,18 +18,22 @@ function check(name: string, ok: boolean, detail = ''): void {
 type Splash = Extract<SimEvent, { type: 'splash' }>;
 
 function findRiver(seed: number): { x: number; y: number; level: number } | null {
+  // The deepest stretch of running river near the start (wide enough to swim and swing in).
   const land = landOf(seed);
+  let best: { x: number; y: number; level: number } | null = null;
+  let most = 1.5;
   for (let y = -2400; y < 2400; y += 7) {
     for (let x = -2400; x < 2400; x += 7) {
       const s = land.waterSpotAt(x, y);
-      if (!s || s.edge > -s.span * 0.5 || s.level < 5 || s.span < 6) continue;
+      if (!s || !s.flows || s.edge > -s.span * 0.5 || s.level < 5 || s.span < 4) continue;
       const cx = Math.floor(x) + 0.5;
       const cy = Math.floor(y) + 0.5;
       const c = land.waterSpotAt(cx, cy);
-      if (c && c.edge < -2 && land.rawGround(cx, cy, 3) < c.level - 1.5) return { x: cx, y: cy, level: c.level };
+      const deep = c && c.edge < -2 ? c.level - land.ground(cx, cy) : 0;
+      if (c && deep > most) (most = deep), (best = { x: cx, y: cy, level: c.level });
     }
   }
-  return null;
+  return best;
 }
 
 const r = findRiver(1);

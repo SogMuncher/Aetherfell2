@@ -6,6 +6,7 @@ import { AIRSHIP, ENVELOPE_SWEEP, HULL_SWEEP } from '../src/content/crafts';
 import { CONTENT, thingDef } from '../src/content';
 import type { Entity, InputSnapshot } from '../src/types';
 import { emptyInput } from '../src/types';
+import { TILES } from '../src/content/tiles';
 
 const hull = leaks(HULL_SWEEP);
 const env = leaks(ENVELOPE_SWEEP);
@@ -172,7 +173,10 @@ run(3, () => ({ yaw: up }));
 run(1, () => ({ grab: true, yaw: up }));
 check('on the ground you can pick the anchor up again', anchor.heldBy === me.id);
 const tt = anchor.tether?.top ?? { x: 0, y: 0 };
-const far = Math.atan2(me.pos.y - tt.y, me.pos.x - tt.x);
+// Out to open ground (a tree beside the spot would stop the anchor coming along in your hands).
+const open = (a: number): boolean => [0, 1, 2, 3].every((k) => !TILES[sim.tiles.kind(Math.floor(tt.x + Math.cos(a) * (len + 8 + k)), Math.floor(tt.y + Math.sin(a) * (len + 8 + k)))]?.solid);
+let far = Math.atan2(me.pos.y - tt.y, me.pos.x - tt.x);
+for (let k = 1; k < 24 && !open(far); k++) far += (k % 2 ? 1 : -1) * k * 0.13;
 me.pos.x = tt.x + Math.cos(far) * (len + 8);
 me.pos.y = tt.y + Math.sin(far) * (len + 8);
 me.z = sim.tiles.ground(me.pos.x, me.pos.y);

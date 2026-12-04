@@ -29,7 +29,10 @@ for (const seed of [1, 7]) {
   const uphill = runs.filter((p) => p.lb > p.la + 1e-6).length;
   check(`seed ${seed}: no river surface ever rises along its course`, uphill === 0, `${uphill} pieces rise`);
   let over = 0;
-  for (const p of runs) if ((p.la + p.lb) / 2 > land.rawGround((p.ax + p.bx) / 2, (p.ay + p.by) / 2) + 2) over++;
+  for (const p of runs) {
+    const g = land.rawGround((p.ax + p.bx) / 2, (p.ay + p.by) / 2);
+    if (g >= 0 && (p.la + p.lb) / 2 > g + 2) over++; // out at sea the sea is the water
+  }
   check(`seed ${seed}: rivers never stand over the land they run through (no river over a hill)`, over <= runs.length * 0.002, `${over} of ${runs.length}`);
   // Forked arms start mid-river (not at a spring), so some springs lie on another course: count those as forks.
   const highSprings = springs.filter((p) => land.rawGround(p.ax, p.ay, D.octaves) >= D.source - 1).length;
@@ -40,6 +43,29 @@ for (const seed of [1, 7]) {
   const halves = runs.map((p) => p.ha);
   check(`seed ${seed}: widths vary from streams to broad rivers`, Math.min(...halves) * 2 < 4 && Math.max(...halves) * 2 > 16, `${(Math.min(...halves) * 2).toFixed(1)}..${(Math.max(...halves) * 2).toFixed(1)} m`);
   check(`seed ${seed}: some rivers fork`, springs.length - highSprings > 0 || springs.some((p) => land.rawGround(p.ax, p.ay, D.octaves) < D.source - 1));
+  // Meeting rivers join: no stretch runs alongside another river at another height (water standing beside water).
+  let beside = 0;
+  for (const p of runs) {
+    const mx = (p.ax + p.bx) / 2, my = (p.ay + p.by) / 2, lv = (p.la + p.lb) / 2;
+    for (const q of riverPieces(land, noLake, mx, my, 0, buf)) {
+      if (q.pool || q === p) continue;
+      const vx = q.bx - q.ax, vy = q.by - q.ay, l2 = vx * vx + vy * vy;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, ((mx - q.ax) * vx + (my - q.ay) * vy) / l2)) : 0;
+      const d = Math.hypot(mx - q.ax - vx * t, my - q.ay - vy * t);
+      if (d < (p.ha + p.hb) / 2 + (q.ha + q.hb) / 2 && Math.abs(q.la + (q.lb - q.la) * t - lv) > 1.5) { beside++; break; }
+    }
+  }
+  check(`seed ${seed}: meeting rivers join into one (no water beside water at another height)`, beside <= runs.length * 0.012, `${beside} of ${runs.length} (old side-by-side courses had ~8%)`);
+  // Smooth surfaces: the slope changes gently from one stretch to the next (no flat-then-drop stairs; mountain streams may be steep).
+  const slope = (p: RiverPiece): number => (p.la - p.lb) / Math.max(1, Math.hypot(p.bx - p.ax, p.by - p.ay));
+  const after = new Map<string, RiverPiece>();
+  for (const p of runs) after.set(k(p.ax, p.ay), p);
+  let stairs = 0;
+  for (const p of runs) {
+    const q = after.get(k(p.bx, p.by));
+    if (q && Math.abs(slope(p) - slope(q)) > 0.08) stairs++;
+  }
+  check(`seed ${seed}: river surfaces slope smoothly, no stair steps`, stairs <= runs.length * 0.04, `${stairs} of ${runs.length} kinks (old stepped courses had ~10%)`);
   // The water function sees the courses: the middle of a piece is wet at the piece's height (or a lower meeting river).
   let dry = 0;
   for (const p of runs.slice(0, 400)) {

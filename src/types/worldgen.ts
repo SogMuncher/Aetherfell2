@@ -170,13 +170,13 @@ export interface WaterGenDef {
     readonly chance: number;
     /** Longest course (m); also how far round a spot courses are traced. */
     readonly reach: number;
-    /** Metres a step; `fan` headings tried within `turn` radians each side; `bend` m of height a full turn costs; `jitter` m of seeded wander. */
+    /** Metres between network nodes; `jitter` = share of seeded wander in which neighbour is steepest. */
     readonly step: number;
-    readonly fan: number;
-    readonly turn: number;
-    readonly bend: number;
     readonly jitter: number;
-    /** Highest rise a river cuts through; behind a higher one it looks for lower ground `escape` m away (step, farthest), else fills a pool. */
+    /** Drawn surfaces are the mean over the `ease` m below, so drops become even slopes; never under `mouth` m (sea level). */
+    readonly ease: number;
+    readonly mouth: number;
+    /** From a hollow a river spills over the lowest saddle `escape` m away (nearest, farthest); one over `climb` m fills a pool first. */
     readonly climb: number;
     readonly escape: readonly [number, number];
     /** Deepest a river fills a hollow (m over its surface) to run on over the lowest saddle. */
@@ -198,10 +198,10 @@ export interface WaterGenDef {
     readonly pool: readonly [number, number];
     /** Moisture band over which springs grow common. */
     readonly wet: { readonly from: number; readonly to: number };
-    /** Forks: after `after` m, `chance` a step (`deltaChance` on land under `delta` m), turning `angle` rad, arm `share` of the size, at most `most`, holding its heading `stiff` steps. */
+    /** Forks: after `after` m, `chance` a node (`deltaChance` on land under `delta` m) to its second-best way, arm `share` of the size, at most `most`. */
     readonly branch: {
       readonly after: number; readonly chance: number; readonly delta: number; readonly deltaChance: number;
-      readonly angle: number; readonly share: number; readonly most: number; readonly stiff: number;
+      readonly share: number; readonly most: number;
     };
   };
   readonly lakes: {
@@ -224,6 +224,8 @@ export interface WaterGenDef {
   /** Where a bank sits above the waterline (metres) and the longest bridge. */
   readonly lip: number;
   readonly span: number;
+  /** Ground at a bridge's ends lies level with its ramp's foot under the ramp, `flat` m out and a metre past each side, easing back over `blend` m. */
+  readonly approach: { readonly flat: number; readonly blend: number };
   /** Ports: places of these kinds with water within `reach` metres of their edge get a quay and piers. */
   readonly harbour: {
     readonly sites: readonly string[];

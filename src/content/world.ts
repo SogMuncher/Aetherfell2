@@ -54,10 +54,10 @@ export const WORLD: WorldGenDef = {
     // Rivers are traced from springs downhill (sim/world/rivers.ts); widths are full widths in metres.
     rivers: {
       salt: 610, octaves: 2, cell: 1000, tries: 10, source: 65, chance: 0.9, reach: 9000,
-      step: 22, fan: 7, turn: 0.9, bend: 0.8, jitter: 0.6, climb: 4, escape: [40, 320], fill: 50, below: 1, lip: 0.45, gorge: 0.9,
-      width: [2.5, 24], size: [0.3, 1.7], spring: 1, grow: 2.2, wobble: 500, depth: 3.2, bank: 16, pool: [22, 80],
+      step: 22, jitter: 0.6, ease: 300, mouth: -0.3, climb: 4, escape: [40, 320], fill: 50, below: 1, lip: 0.45, gorge: 0.9,
+      width: [2.5, 24], size: [0.3, 1.7], spring: 1, grow: 2.8, wobble: 500, depth: 3.2, bank: 16, pool: [22, 80],
       wet: { from: 0.22, to: 0.42 },
-      branch: { after: 1500, chance: 0.004, delta: 14, deltaChance: 0.05, angle: 0.75, share: 0.6, most: 3, stiff: 10 },
+      branch: { after: 1500, chance: 0.004, delta: 14, deltaChance: 0.05, share: 0.6, most: 3 },
     },
     lakes: { salt: 640, cell: 700, chance: 0.38, radius: [45, 150], depth: [3, 6], bank: 20, lowest: 1.2, highest: 95, rimDrop: 22, wetter: 0.42 },
     town: { sink: 1.5, bank: 5, bridge: [
@@ -73,6 +73,7 @@ export const WORLD: WorldGenDef = {
     ],
     lip: 0.45,
     span: 34,
+    approach: { flat: 3, blend: 6 },
     harbour: {
       sites: ['megacity', 'city', 'village'],
       reach: 150,

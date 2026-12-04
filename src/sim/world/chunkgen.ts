@@ -9,6 +9,7 @@ import { structuresIn } from './sites';
 import type { SiteLayout } from './sites';
 import type { WaterSpot } from './water';
 import { harbourTile, harboursNear } from './crossings';
+import { approachGround, spansNear, underDeck } from './bridgeEnds';
 
 export function emptyChunk(cx: number, cy: number): Chunk {
   return {
@@ -43,8 +44,13 @@ export function* chunkRows(terrain: Terrain, cx: number, cy: number): Generator<
   const ox = cx * CHUNK_SIZE;
   const oy = cy * CHUNK_SIZE;
   const W = CHUNK_SIZE + 1;
+  // Bridge ends lie level with their ramps (decks.ts approachGround): the very same ground the renderer draws.
+  const spans = spansNear(terrain, ox + CHUNK_SIZE / 2, oy + CHUNK_SIZE / 2);
   for (let j = 0; j <= CHUNK_SIZE; j++) {
-    for (let i = 0; i <= CHUNK_SIZE; i++) c.height[j * W + i] = terrain.ground(ox + i, oy + j);
+    for (let i = 0; i <= CHUNK_SIZE; i++) {
+      const g = terrain.ground(ox + i, oy + j);
+      c.height[j * W + i] = spans.length ? approachGround(spans, ox + i, oy + j, g) : g;
+    }
     yield;
   }
   const sites = terrain.sitesNear(ox + CHUNK_SIZE / 2, oy + CHUNK_SIZE / 2);
@@ -63,6 +69,13 @@ export function* chunkRows(terrain: Terrain, cx: number, cy: number): Generator<
         c.level[k] = ws.level;
         c.kind[k] = Tile.Water;
         c.fuel[k] = TILES[Tile.Water].fuel;
+        continue;
+      }
+      // Under a bridge's deck lies bare bank: no way, paving or trees.
+      if (spans.length && underDeck(spans, x + 0.5, y + 0.5)) {
+        const kind = shoreTile(ws, seed, x, y) ?? tileCode(terrain.biome(terrain.biomeAt(x, y, g))?.ground ?? 'grass');
+        c.kind[k] = kind;
+        c.fuel[k] = TILES[kind].fuel;
         continue;
       }
       // Ways come next: a road clears the trees off its line, and crosses the plain ground of a place (not its walls or buildings).

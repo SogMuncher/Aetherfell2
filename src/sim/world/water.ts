@@ -56,7 +56,9 @@ const lakeTest = (land: LandShape): InLake => (x, y) => {
 function riverSpot(land: LandShape, x: number, y: number, spread: number): WaterSpot | null {
   const D = W().rivers;
   let best: WaterSpot | null = null;
-  let wetLevel = Infinity;
+  // Where pieces overlap (bends, joins) the surface blends their levels by how deep inside each the point lies, so it never steps.
+  let wetSum = 0;
+  let wetW = 0;
   for (const p of riverPieces(land, lakeTest(land), x, y, spread, pieces)) {
     let d: number, t = 0, half: number;
     if (p.pool) {
@@ -75,13 +77,13 @@ function riverSpot(land: LandShape, x: number, y: number, spread: number): Water
     const bank = p.ka + (p.kb - p.ka) * t;
     if (edge >= bank) continue;
     const level = p.la + (p.lb - p.la) * t;
-    if (edge < 0) wetLevel = Math.min(wetLevel, level);
+    if (edge < 0) (wetSum += level * -edge), (wetW += -edge);
     if (best === null || edge < best.edge) {
       const deep = D.depth * Math.min(1.6, 0.45 + half / 8);
       best = { level, edge, span: Math.max(1, Math.min(half, p.pool ? half * 0.55 : half)), depth: deep, bank, flows: !p.pool };
     }
   }
-  if (best && wetLevel < best.level) best.level = wetLevel;
+  if (best && wetW > 0) best.level = wetSum / wetW;
   return best;
 }
 

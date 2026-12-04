@@ -78,13 +78,17 @@ for (const seed of SEEDS) {
         const s = land.waterSpotAt(x, y);
         if (!s || s.edge >= -1.5 || land.rawGround(x, y, 3) < 4) continue;
         found++;
-        for (const [dx, dy] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]] as const) {
-          const o = land.waterSpotAt(x + dx, y + dy);
-          if (o && o.edge < 0) {
-            across++;
-            if (Math.abs(o.level - s.level) < 0.8) acrossOk++;
+        // Across the river (whichever axis is nearer square to the flow) the surface is level; along it, it may run downhill.
+        const tilt = (dx: number, dy: number): number => {
+          let t = 0;
+          for (const k of [1, -1]) {
+            const o = land.waterSpotAt(x + dx * k, y + dy * k);
+            if (o && o.edge < 0) t = Math.max(t, Math.abs(o.level - s.level));
           }
-        }
+          return t;
+        };
+        across++;
+        if (Math.min(tilt(1.5, 0), tilt(0, 1.5), tilt(1.06, 1.06), tilt(1.06, -1.06)) < 0.8) acrossOk++;
         const cx = Math.floor(x / CHUNK_SIZE);
         const cy = Math.floor(y / CHUNK_SIZE);
         const key = (seed * 7919 + cx) * 100003 + cy;

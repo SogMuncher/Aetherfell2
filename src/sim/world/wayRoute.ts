@@ -1,8 +1,8 @@
 import { CONTENT } from '../../content';
 import { SPAN, type Land, type Way, centre, dist, gradeOf, mouth, netOf, siteKey, shapesAround } from './wayParts';
 import type { Pt, SiteSpot } from './sites';
-import type { SiteShape } from './siteShape';
-import { type Span, planBridge, spanAt } from './decks';
+import { type SiteShape, shapesNear } from './siteShape';
+import { type Span, planBridge, spanAt, spanBox } from './decks';
 import type { WayGradeDef } from '../../types';
 import { hash2 } from './noise';
 
@@ -92,7 +92,12 @@ export function bridgeUp(land: Land, pts: Pt[], key: string, def: WayGradeDef): 
       const pa = samples[Math.max(0, i - 1)] as Sample;
       const pb = samples[Math.min(samples.length - 1, e + 1)] as Sample;
       const span = planBridge(wet, `${key}#${spans.length}`, mid, { x: pb.x - pa.x, y: pb.y - pa.y }, def.width, look);
-      if (span) {
+      // A bridge never lands inside a place (its buildings would stand on the deck): that bend is no way across.
+      const inPlace = span !== null && shapesNear(land.seed, mid.x, mid.y, (x, y) => land.rawGround(x, y, 3)).some((p) => {
+        const b = spanBox(span);
+        return Math.hypot(Math.max(b.x0 - p.cx, 0, p.cx - b.x1), Math.max(b.y0 - p.cy, 0, p.cy - b.y1)) < p.radius;
+      });
+      if (span && !inPlace) {
         for (let k = keep; k <= before; k++) out.push(pts[k] as Pt);
         const lat = (span.l0 + span.l1 + 1) / 2;
         const A = spanAt(span, span.c0 + 0.5, lat);

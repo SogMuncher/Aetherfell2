@@ -226,7 +226,8 @@ export function buildSpan(volume: Volume, land: Wet, s: Span, box: { x0: number;
       if (!s.ramps[lowEnd ? 0 : 1]) continue;
       const out = spanLocal(s, x + 0.5, y + 0.5);
       const past = spanAt(s, out.u + (lowEnd ? -1 : 1), out.v);
-      const flat = land.groundAt(past.x, past.y) >= s.top - 0.5;
+      // (A bridge's own approach is levelled to the ramp's foot, bridgeEnds.ts, so only a pier ends on a level slab.)
+      const flat = s.kind === 'pier' && land.groundAt(past.x, past.y) >= s.top - 0.5;
       volume.set(x, y, s.top - 1, flat ? sh('slabHigh') : sh('ramp', up[lowEnd ? 0 : 1]), deck);
       const g = land.groundAt(x + 0.5, y + 0.5);
       for (let z = s.top - 2; z >= s.top - 5 && z + 1 > g + 0.05; z--) volume.set(x, y, z, sh('cube'), pole);
@@ -273,3 +274,4 @@ export function buildSpan(volume: Volume, land: Wet, s: Span, box: { x0: number;
     }
   }
 }
+
