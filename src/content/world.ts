@@ -51,7 +51,14 @@ export const WORLD: WorldGenDef = {
   // Rivers and lakes carve their beds out of the land (sim/world/water.ts); ways cross them on bridges, ports grow piers (sim/world/crossings.ts).
   water: {
     farthest: 256,
-    rivers: { salt: 610, scale: 850, octaves: 3, reject: 0.09, width: [6, 16], widthScale: 450, depth: 3.2, bank: 16, below: 1, lowest: 0.7, highest: 140, wet: { from: 0.22, to: 0.42 } },
+    // Rivers are traced from springs downhill (sim/world/rivers.ts); widths are full widths in metres.
+    rivers: {
+      salt: 610, octaves: 2, cell: 1000, tries: 10, source: 65, chance: 0.9, reach: 9000,
+      step: 22, fan: 7, turn: 0.9, bend: 0.8, jitter: 0.6, climb: 4, escape: [40, 320], fill: 50, below: 1, lip: 0.45, gorge: 0.9,
+      width: [2.5, 24], size: [0.3, 1.7], spring: 1, grow: 2.2, wobble: 500, depth: 3.2, bank: 16, pool: [22, 80],
+      wet: { from: 0.22, to: 0.42 },
+      branch: { after: 1500, chance: 0.004, delta: 14, deltaChance: 0.05, angle: 0.75, share: 0.6, most: 3, stiff: 10 },
+    },
     lakes: { salt: 640, cell: 700, chance: 0.38, radius: [45, 150], depth: [3, 6], bank: 20, lowest: 1.2, highest: 95, rimDrop: 22, wetter: 0.42 },
     town: { sink: 1.5, bank: 5, bridge: [
       { deck: 'flagstone', rail: 'stoneSill', post: 'stoneWall', edge: 'parapet', newel: 'pillarCorner', pier: 'cube', arches: true, every: 3, lift: 1 },

@@ -56,7 +56,8 @@ check('content validates (realms, portals, habitats)', validateContent(CONTENT).
   const sites: SiteLayout[] = [];
   for (let y = -3000; y <= 3000; y += 512) for (let x = -3000; x <= 3000; x += 512) for (const t of land.sitesNear(x, y)) if (!sites.includes(t)) sites.push(t);
   const caved = sites.filter((t) => CONTENT.sites[t.kind]?.under?.cavern);
-  const opened = caved.filter((t) => { const u = underAt(seed, Math.floor(t.cx), Math.floor(t.cy)); return u.spot === 'cavern' && u.ceil >= (CONTENT.sites[t.kind]?.under?.cavern?.height[0] ?? 99); });
+  // A river may run through a place's middle (its water shows below too), so the cave is looked for round the middle.
+  const opened = caved.filter((t) => [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16], [28, 28], [-28, -28], [28, -28], [-28, 28]].some(([ox, oy]) => { const u = underAt(seed, Math.floor(t.cx + ox), Math.floor(t.cy + oy)); return u.spot === 'cavern' && u.ceil >= (CONTENT.sites[t.kind]?.under?.cavern?.height[0] ?? 99); }));
   check('a tall cave opens under every place that has one', caved.length > 3 && opened.length === caved.length, `${opened.length}/${caved.length}`);
   // Water under water, and where a way crosses it, a deck in the 3D layer (the way's own bridge deck) flush with the floor.
   let wet = 0, under = 0, crossings = 0, decked = 0;

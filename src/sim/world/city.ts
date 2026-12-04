@@ -56,7 +56,8 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
     const ax = outward(g.side);
     const mouth = { x: g.x + ax.x * OUT, y: g.y + ax.y * OUT };
     let dry = true;
-    for (let d = 1; d <= OUT; d += 2) if (wet(g.x + ax.x * d, g.y + ax.y * d)) dry = false;
+    // The gate itself (it stands across the wall line) and the way out must both be dry, or a river would run through the gateway.
+    for (let d = -8; d <= OUT; d += 2) if (wet(g.x + ax.x * d, g.y + ax.y * d)) dry = false;
     const used = !open || open.some((p) => Math.abs(p.x - mouth.x) < 2 && Math.abs(p.y - mouth.y) < 2);
     return { th, g, ax, mouth, open: dry && used };
   });

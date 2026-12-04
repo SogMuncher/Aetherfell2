@@ -224,7 +224,7 @@ check('most places that keep a way are linked to another', wayPlaces === 0 || re
   // Far and near are one route: every point of every routed way here lies on the far line of that same way.
   let off = 0;
   let pts = 0;
-  for (let ry = -3; ry < 3; ry++) for (let rx = -3; rx < 3; rx++) for (const w of waysTouching(land, rx, ry)) for (const p of w.pts) {
+  for (let ry = -4; ry < 4; ry++) for (let rx = -4; rx < 4; rx++) for (const w of waysTouching(land, rx, ry)) for (const p of w.pts) {
     pts++;
     const h = farWayHit(land, p.x, p.y, 0);
     if (!h || h.d > 0.01 || h.rank < w.def.rank) off++;

@@ -12,7 +12,7 @@ import { readdirSync } from 'node:fs';
 const AREAS = {
   combat: ['mechanicsSmoke', 'runebookSmoke', 'fireSmoke', 'gearSmoke', 'outfitSmoke', 'limbSmoke', 'fightSmoke', 'torchSmoke', 'senseSmoke', 'wilesSmoke'],
   realms: ['volumeSmoke', 'fineSmoke', 'doorSmoke', 'realmSmoke', 'underSmoke', 'matterSmoke', 'matterFireSmoke', 'craftSmoke', 'shipSmoke'],
-  world: ['worldSmoke', 'settlementSmoke', 'riverTownSmoke', 'citySmoke', 'gateSmoke', 'waysSmoke', 'waterSmoke', 'matterSmoke', 'matterFireSmoke'],
+  world: ['worldSmoke', 'settlementSmoke', 'riverTownSmoke', 'citySmoke', 'gateSmoke', 'waysSmoke', 'waterSmoke', 'riverSmoke', 'matterSmoke', 'matterFireSmoke'],
   render: ['artSmoke', 'skySmoke', 'weatherSmoke', 'splashSmoke'],
   rpg: ['fightSmoke', 'townSmoke', 'barkSmoke', 'partySmoke', 'mechanicsSmoke', 'simSmoke', 'cheatsSmoke', 'dataSmoke', 'gearSmoke', 'outfitSmoke', 'senseSmoke', 'handsSmoke', 'glideSmoke', 'wilesSmoke'],
   content: ['dataSmoke', 'mechanicsSmoke'],

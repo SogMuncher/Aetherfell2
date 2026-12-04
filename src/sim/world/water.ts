@@ -2,23 +2,19 @@ import type { WaterGenDef } from '../../types';
 import { CONTENT } from '../../content';
 import { fbm, hash2 } from './noise';
 import { landOf } from './terrain';
+import { riverPieces, warmRivers, type InLake, type LandShape, type RiverPiece } from './rivers';
+
+export type { LandShape } from './rivers';
 
 /**
  * Rivers and lakes: a pure function of the seed that reads no places (cities and roads read it, never the other way).
  *
- * A river follows one contour of a smooth noise field, so it is a single unbroken line that bends and loops like a real
- * one. Its surface at any point is the smoothed land at the river's middle, minus a little, which makes the water run
- * level across the river and lean down the slope along it, with no steps. A lake sits in a basin: a jittered blob whose
+ * A river is a traced course (rivers.ts): it springs high up, only ever runs downhill, may fork, and ends in the sea, a
+ * lake or a pool it fills; its surface runs level across it and never rises along it. A lake sits in a basin: a jittered blob whose
  * surface lies just under its lowest rim. Both cut their beds out of the land and lift a small bank at the edge, so any
  * ground height passes through `carveGround` and the rest of the game (tiles, renderer, physics) sees ordinary terrain
  * with a water surface at some height. Everything numeric is in content/world.ts `water`.
  */
-
-/** The little the water needs to know of the land. */
-export interface LandShape {
-  readonly seed: number;
-  rawGround(x: number, y: number, octaves?: number): number;
-}
 
 /** A point near water. `edge` is metres past the waterline (negative = in the water). */
 export interface WaterSpot {
@@ -39,44 +35,54 @@ function smoothstep(a: number, b: number, x: number): number {
 
 const W = (): WaterGenDef => CONTENT.world.water;
 
+/** Traces the river courses under a box a few at a time (far ground asks first); true once all are there. */
+export function warmWater(land: LandShape, x0: number, y0: number, x1: number, y1: number): boolean {
+  return warmRivers(land, lakeTest(land), x0, y0, x1, y1, 4);
+}
+
 function dampness(land: LandShape, x: number, y: number): number {
   const m = CONTENT.world.moisture;
   return fbm(land.seed + m.salt, x / m.scale, y / m.scale, m.octaves);
 }
 
+const pieces: RiverPiece[] = [];
+/** Rivers end where they meet a seeded lake. */
+const lakeTest = (land: LandShape): InLake => (x, y) => {
+  const l = lakeSpot(land, x, y, 0);
+  return l !== null && l.edge < 0;
+};
+
+/** The river at a point: the nearest course piece; where courses overlap (a fork or a meeting) the lowest surface wins. */
 function riverSpot(land: LandShape, x: number, y: number, spread: number): WaterSpot | null {
-  const R = W().rivers;
-  const s = land.seed + R.salt;
-  const n0 = fbm(s, x / R.scale, y / R.scale, R.octaves);
-  const dn = n0 - 0.5;
-  if (Math.abs(dn) > R.reject) return null;
-  const h = 6;
-  const gx = (fbm(s, (x + h) / R.scale, y / R.scale, R.octaves) - n0) / h;
-  const gy = (fbm(s, x / R.scale, (y + h) / R.scale, R.octaves) - n0) / h;
-  const g2 = gx * gx + gy * gy;
-  if (g2 < 1e-12) return null;
-  const dist = Math.abs(dn) / Math.sqrt(g2);
-  if (dist > R.width[1] + R.bank + spread + 2) return null;
-  // The middle of the river nearest this point (one step along the field's slope).
-  const cx = x - (gx * dn) / g2;
-  const cy = y - (gy * dn) / g2;
-  const damp = smoothstep(R.wet.from, R.wet.to, dampness(land, cx, cy));
-  if (damp <= 0) return null;
-  // The land the river finds its way through: the lowest of the middle and a ring round it, so valleys never end up under a dam.
-  let land2 = land.rawGround(cx, cy, 4);
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2;
-    land2 = Math.min(land2, land.rawGround(cx + Math.cos(a) * 26, cy + Math.sin(a) * 26, 4));
+  const D = W().rivers;
+  let best: WaterSpot | null = null;
+  let wetLevel = Infinity;
+  for (const p of riverPieces(land, lakeTest(land), x, y, spread, pieces)) {
+    let d: number, t = 0, half: number;
+    if (p.pool) {
+      const dx = x - p.ax, dy = y - p.ay;
+      const a = Math.atan2(dy, dx);
+      d = Math.hypot(dx, dy);
+      half = p.ha * (1 + 0.22 * Math.sin(3 * a + p.p) + 0.12 * Math.sin(5 * a + p.p * 2));
+    } else {
+      const vx = p.bx - p.ax, vy = p.by - p.ay;
+      const l2 = vx * vx + vy * vy;
+      t = l2 > 0 ? Math.max(0, Math.min(1, ((x - p.ax) * vx + (y - p.ay) * vy) / l2)) : 0;
+      d = Math.hypot(x - p.ax - vx * t, y - p.ay - vy * t);
+      half = p.ha + (p.hb - p.ha) * t;
+    }
+    const edge = d - half - spread;
+    const bank = p.ka + (p.kb - p.ka) * t;
+    if (edge >= bank) continue;
+    const level = p.la + (p.lb - p.la) * t;
+    if (edge < 0) wetLevel = Math.min(wetLevel, level);
+    if (best === null || edge < best.edge) {
+      const deep = D.depth * Math.min(1.6, 0.45 + half / 8);
+      best = { level, edge, span: Math.max(1, Math.min(half, p.pool ? half * 0.55 : half)), depth: deep, bank, flows: !p.pool };
+    }
   }
-  if (land2 > R.highest) return null;
-  // Near the coast the river's surface settles at the lowest it may stand and the bed runs out under the sea.
-  const level = Math.max(R.lowest, land2 - R.below);
-  // Wider in damp land, thinning to a spring high up.
-  const wn = fbm(s + 97, cx / R.widthScale, cy / R.widthScale, 2);
-  const spring = 1 - smoothstep(R.highest * 0.55, R.highest, land2);
-  const half = ((R.width[0] + (R.width[1] - R.width[0]) * wn) * (0.4 + 0.6 * damp) * (0.25 + 0.75 * spring)) / 2;
-  if (half < 0.7) return null;
-  return { level, edge: dist - half - spread, span: half, depth: R.depth * (0.5 + 0.5 * damp), bank: R.bank, flows: true };
+  if (best && wetLevel < best.level) best.level = wetLevel;
+  return best;
 }
 
 interface Lake {

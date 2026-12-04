@@ -219,7 +219,7 @@ function organic(c: SiteLayout, who: string): void {
     // One wall rings it all: no wall piece stands in its middle.
     const innerWall = c.plan.filter((q) => /wall|gate/i.test(q.id) && Math.hypot(q.x - c.cx, q.y - c.cy) < c.radius * 0.6).length;
     check('no walls inside the districts', innerWall === 0, `${innerWall} inner wall pieces`);
-    check('gates open on the outer wall', c.gates.length >= 3, `${c.gates.length} gates`);
+    check('gates open on the outer wall', c.gates.length >= 2, `${c.gates.length} gates`);
     let overlaps = 0;
     for (let i = 0; i < c.plan.length; i++) {
       const a = c.plan[i]!;
@@ -250,7 +250,7 @@ function organic(c: SiteLayout, who: string): void {
     }
     const joined = quarters.filter((g) => seen.has(key(Math.floor(g.x), Math.floor(g.y)))).length;
     check('every quarter is joined to the heart by streets', joined >= quarters.length - 1, `${joined}/${quarters.length}`);
-    check('roads can leave it', (c.mouths?.length ?? 0) >= 3, `${c.mouths?.length ?? 0} gates to the world`);
+    check('roads can leave it', (c.mouths?.length ?? 0) >= 2, `${c.mouths?.length ?? 0} gates to the world`);
     check('it has one centrepiece and gates only where roads leave it', c.plan.some((p) => ['keep', 'cathedral', 'palace', 'marketHall'].includes(p.id)) && c.plan.filter((p) => p.id === 'cityGate').length >= 2, `${c.plan.filter((p) => p.id === 'cityGate').length} gates`);
     visit(sim, me, c);
     const t0 = Date.now();

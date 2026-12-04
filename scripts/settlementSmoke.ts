@@ -212,8 +212,8 @@ check('content validates', validateContent(CONTENT).length === 0, validateConten
     if (land.waterSpotAt(x, y)) overSea++;
   }
   check('no river or lake lies over the sea', sea > 100 && overSea === 0, `${overSea} of ${sea} sea points`);
-  // Seed 1 has a city with a river through it near (-897, 1111).
-  const town = land.sitesNear(-897, 1111).find((s) => s.layout.shape === 'city');
+  // Seed 1 has a city with a river through it near (3185, -3650).
+  const town = land.sitesNear(3185, -3650).find((s) => s.layout.shape === 'city');
   let wet = 0;
   let off = 0;
   if (town) {

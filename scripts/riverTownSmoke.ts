@@ -15,9 +15,9 @@ import { isWater } from '../src/sim/world/water';
 validateContent(CONTENT);
 const seed = 1;
 const land = landOf(seed);
-// Seed 1 has a city with a river through it near (-897, 1111); a few more cities are looked for round it.
+// Seed 1 has a city with a river through it near (3185, -3650); a few more cities are looked for round it.
 const towns: SiteLayout[] = [];
-for (const [x, y] of [[-897, 1111], [-1500, 900], [600, -900], [1600, 1600], [-2200, -1800]] as const) {
+for (const [x, y] of [[3185, -3650], [-3224, -1185], [600, -900], [1600, 1600], [-2200, -1800]] as const) {
   for (const s of land.sitesNear(x, y)) if (s.layout.shape === 'city' && s.districtAt && !towns.includes(s)) towns.push(s);
 }
 let bridges = 0;
@@ -63,7 +63,8 @@ check('no house door opens onto water', wetDoors === 0, `${wetDoors} doors over 
 check('no two street bridges touch or cross', meet === 0, `${meet} pairs meet`);
 check('streets cross rivers at their own slant, not only square', slant > 0, `${slant} of ${bridges} slanted`);
 check("a slanted bridge is a kind its district builds", kindAll === 0 || kindOk === kindAll, `${kindOk}/${kindAll}`);
-check("a poor district's river banks are mud (ground)", mud[1] > 0 && mud[0] / mud[1] > 0.8, `${mud[0]}/${mud[1]}`);
+// Streets, lanes and plazas reach down to the water in places, so not every bank point is mud.
+check("a poor district's river banks are mud (ground)", mud[1] > 0 && mud[0] / mud[1] > 0.5, `${mud[0]}/${mud[1]}`);
 // The walls stand in the 3D layer: stone at the street's height with a low wall along the water.
 {
   const sim = new Simulation(createState(seed));
