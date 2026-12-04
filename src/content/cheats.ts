@@ -18,7 +18,7 @@ const WHOLE_TUNES = [
   { key: 'hitstun', name: 'Hitstun', help: 'How long the one hit flinches.', max: 5, step: 0.1 },
   { key: 'thrown', name: 'Thrown damage', help: 'Damage when thrown.', max: 5, step: 0.1 },
 ] as const;
-const ANGLE_NAMES: Record<SwingDir, string> = { left: 'Sweep left', right: 'Sweep right', thrust: 'Thrust', overhead: 'Overhead chop' };
+const ANGLE_NAMES: Record<SwingDir, string> = { right: 'Sweep right', downRight: 'Slash down right', overhead: 'Overhead chop', downLeft: 'Slash down left', left: 'Sweep left', upLeft: 'Rising cut left', thrust: 'Thrust', upRight: 'Rising cut right' };
 const HELD_NOTE = ' Slider starts at the held item\'s value; changes every item of that kind until you reload.';
 const tuneRow = (id: string, group: string, name: string, help: string, max: number, step: number, tune: HandlingTune): CheatDef => {
   const arg: CheatArg = { kind: 'number', min: 0, max, step, value: 1, unit: '×' };

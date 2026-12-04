@@ -1,6 +1,7 @@
 // What crumbles when something breaks: the very picture of a body, prop, item or tile, knocked along the blow that broke it
 import { type Entity, GROUND_Z, type ItemId, type ReadonlyTiles, type ReadonlyVolume, type SimEvent, type SimState } from '../../types';
 import { TILES } from '../../content/tiles';
+import { dirAngle } from '../../content/swingAngle';
 import { itemSprite, type Sprite } from '../entities/sprites';
 import { surfaceTexture, TEX } from '../materials/textures';
 import type { Crumble, CrumbleBlow, DrawnBody } from './crumble';
@@ -27,7 +28,7 @@ export class Breaks {
     };
     switch (e.type) {
       case 'hit':
-        if (e.dir && e.knock) this.blows.set(e.target, { dir: e.dir, power: e.power ?? 0, kx: e.knock.x, ky: e.knock.y, at: time });
+        if (e.dir && e.knock) this.blows.set(e.target, { dir: e.dir, angle: e.angle ?? dirAngle(e.dir), power: e.power ?? 0, kx: e.knock.x, ky: e.knock.y, at: time });
         if (this.blows.size > 200) for (const [k, o] of this.blows) if (time - o.at > 1) this.blows.delete(k);
         break;
       // A death keeps the body's motion and the killing blow's cut; only a thrown thing shattering bursts off what it hit.

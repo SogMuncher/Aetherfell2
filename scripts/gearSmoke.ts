@@ -1,7 +1,7 @@
 // Headless checks for gear: generated pieces, the paperdoll requests, protection and wear, weapons, breaking, G throw.
 // (Creatures found with gear: outfitSmoke.ts.) Prints PASS/FAIL per check.
 import type { Simulation } from '../src/sim';
-import { CONTENT, gearItem, handlingOf, itemDef, parseGear, rollGear, thrownDamage, validateContent, weaponStats } from '../src/content';
+import { CONTENT, dirAngle, gearItem, handlingOf, itemDef, parseGear, rollGear, thrownDamage, validateContent, weaponStats } from '../src/content';
 import { ITEM_FORMS } from '../src/render/entities/itemArt';
 import type { MatterAccess } from '../src/types';
 import { shapeId } from '../src/content/shapes';
@@ -157,7 +157,7 @@ import { check, failures, hit, makeRng, nextSeq, run, spawner, world } from './s
   const y = 18000;
   const swingAt = (): boolean => {
     for (let i = 0; i < 80 && me.actor?.weapon; i++) {
-      run(sim, 1, { attack: i % 20 < 2, swingDir: 'thrust' });
+      run(sim, 1, { attack: i % 20 < 2, swing: dirAngle('thrust') });
       if (me.player) me.player.stamina = 100;
     }
     return me.actor?.weapon === null;
@@ -180,7 +180,7 @@ import { check, failures, hit, makeRng, nextSeq, run, spawner, world } from './s
   for (let k = 0; k <= 3; k++) b.sim.state.volume.set(vx + 2, vy, z0 + k, shapeByte(shapeId('cube'), 0), tileCode('stoneWall'));
   if (b.me.actor) b.me.actor.weapon = 'oilFlask';
   b.me.angle = 0;
-  for (let i = 0; i < 80 && b.me.actor?.weapon; i++) run(b.sim, 1, { attack: i % 20 < 2, swingDir: 'thrust' });
+  for (let i = 0; i < 80 && b.me.actor?.weapon; i++) run(b.sim, 1, { attack: i % 20 < 2, swing: dirAngle('thrust') });
   let cellOil = 0;
   for (let k = 0; k <= 3; k++) cellOil += matter(b.sim).get('oil', vx + 2, vy, z0 + k);
   check('a flask swung at a 3D wall breaks and oils it', b.me.actor?.weapon === null && cellOil > 0, `held ${b.me.actor?.weapon} oil ${cellOil}`);
@@ -189,7 +189,7 @@ import { check, failures, hit, makeRng, nextSeq, run, spawner, world } from './s
   c.sim.tiles.setKind(x + 2, y, Tile.StoneWall as 0);
   if (c.me.actor) c.me.actor.weapon = 'gear:sword:iron:common';
   c.me.angle = 0;
-  for (let i = 0; i < 40; i++) run(c.sim, 1, { attack: i % 20 < 2, swingDir: 'thrust' });
+  for (let i = 0; i < 40; i++) run(c.sim, 1, { attack: i % 20 < 2, swing: dirAngle('thrust') });
   check('a weapon wears with blows (its id carries how worn)', !!c.me.actor?.weapon?.startsWith('gear:sword:iron:common@'), c.me.actor?.weapon ?? 'none');
 }
 
@@ -225,7 +225,7 @@ import { check, failures, hit, makeRng, nextSeq, run, spawner, world } from './s
     me.angle = 0;
     let hold = 0;
     for (let i = 0; i < 30 && hold === 0; i++) {
-      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(nextSeq(), 0), attack: i < 2, swingDir: 'left' } });
+      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(nextSeq(), 0), attack: i < 2, swing: dirAngle('left') } });
       for (const ev of sim.step() as SimEvent[]) if (ev.type === 'hit' && ev.target === foe.id && !ev.blocked) {
         hold = ev.hold ?? 0;
         knock = Math.hypot(ev.knock?.x ?? 0, ev.knock?.y ?? 0);

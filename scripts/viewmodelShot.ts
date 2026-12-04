@@ -5,6 +5,7 @@ import { ViewModel } from '../src/render/entities/viewModel';
 import { computeEnv, LightMap } from '../src/render/lighting';
 import type { Surface } from '../src/render/vfx/glow';
 import type { Entity, SwingDir } from '../src/types';
+import { dirAngle } from '../src/content';
 
 declare const process: { env: Record<string, string | undefined> };
 const fsName = 'node:fs';
@@ -103,7 +104,7 @@ function pose(weapon: string | null, kind: 'rest' | 'guard' | SwingDir, t: numbe
   a.charge = null;
   a.guard = null;
   if (kind === 'guard') a.guard = 'left';
-  else if (kind !== 'rest') a.swing = { dir: kind, t: Math.floor(t * 20), strikeAt: 10, recover: 28, struck: false, power };
+  else if (kind !== 'rest') a.swing = { dir: kind, angle: dirAngle(kind), t: Math.floor(t * 20), strikeAt: 10, recover: 28, struck: false, power };
   return me;
 }
 
@@ -130,7 +131,7 @@ for (const w of weapons) {
   check(`${w ?? 'fist'} draws at rest`, n > 400, `${n} edges`);
 }
 for (const w of ['gear:sword:iron:common', 'torch']) {
-  for (const dirn of ['left', 'right', 'thrust', 'overhead'] as const) {
+  for (const dirn of ['left', 'right', 'thrust', 'overhead', 'downRight', 'upLeft'] as const) {
     // A run of frames through one swing so the ribbon builds up.
     const vm = new ViewModel();
     pose(w, dirn, 0);

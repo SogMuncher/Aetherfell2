@@ -2,6 +2,7 @@ import type {
   ArmourStats, BodyRegionId, DamageKind, EnchantDef, GearFormDef, GearMaterialDef, GearQualityDef, GearRoll, GearTables, ItemDef, ItemId, OutfitEntry, Rng, WeaponStats,
 } from '../types';
 import { HAND_SLOT, joinWear } from '../types';
+import { valueAt } from './swingAngle';
 
 /** Pieces of gear made from their ids: one generic recipe for weapons and armour alike (tables in content/gear.ts). */
 
@@ -159,6 +160,6 @@ export function rollOutfit(t: GearTables, rng: Rng, outfit: readonly OutfitEntry
 }
 
 /** Which part of the body a blow lands on: by how much of the fight lands there, leaning with the way it was swung. */
-export function pickRegion(t: GearTables, regions: readonly BodyRegionId[], swing: string | null, rng: Rng): BodyRegionId | null {
-  return weighted(rng, regions.filter((r) => t.regions[r]), (r) => (t.regions[r]?.cover ?? 0) * (swing ? (t.regions[r]?.aim?.[swing] ?? 1) : 1)) ?? null;
+export function pickRegion(t: GearTables, regions: readonly BodyRegionId[], angle: number | null, rng: Rng): BodyRegionId | null {
+  return weighted(rng, regions.filter((r) => t.regions[r]), (r) => (t.regions[r]?.cover ?? 0) * (angle !== null ? valueAt(t.regions[r]?.aim, angle, 1) : 1)) ?? null;
 }

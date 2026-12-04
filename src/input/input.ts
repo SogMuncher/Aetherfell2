@@ -137,8 +137,9 @@ export class InputSystem {
     const str = (k.isDown('KeyD') ? 1 : 0) - (k.isDown('KeyA') ? 1 : 0);
     if (k.isDown('ArrowLeft')) m.yaw -= 0.08 * this.turnSpeed;
     if (k.isDown('ArrowRight')) m.yaw += 0.08 * this.turnSpeed;
-    const sweep = m.sweep;
-    const chop = m.sweepV > 6 && m.sweepV > Math.abs(sweep) * 0.9;
+    // The way the mouse has been moving is the swing's analog angle (screen space, down = PI/2); held still, or pushed
+    // up, it is the thrust.
+    const still = Math.hypot(m.sweep, m.sweepV) < 6;
     // Motion fades between ticks, so holding still goes back to a straight thrust.
     m.sweep *= 0.85;
     m.sweepV *= 0.85;
@@ -152,7 +153,7 @@ export class InputSystem {
       jump: this.latched.jump,
       jumpHeld: k.isDown('Space'),
       attack: m.isDown(0),
-      swingDir: chop ? 'overhead' : sweep > 6 ? 'right' : sweep < -6 ? 'left' : 'thrust',
+      swing: still ? Math.PI * 1.5 : Math.atan2(m.sweepV, m.sweep),
       block: m.isDown(2),
       interact: this.latched.interact,
       grab: this.latched.grab,

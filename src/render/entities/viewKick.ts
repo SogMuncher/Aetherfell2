@@ -1,6 +1,7 @@
 // Jolts of the held item: one spring rung by blows you land and by blows caught on your guard (from the strike's own data).
-import type { HandPose, SimEvent } from '../../types';
-import { CONTENT } from '../../content';
+import type { HandPose, SimEvent, SwingDir } from '../../types';
+import { SWING_DIRS } from '../../types/input';
+import { CONTENT, dirAngle, valueAt } from '../../content';
 
 type Hit = Extract<SimEvent, { type: 'hit' }>;
 
@@ -27,8 +28,17 @@ export class ViewKick {
   /** A blow caught on your guard (or parried), seen from `yaw`: thrown the way it came. */
   caught(h: Hit, yaw: number): void {
     const b = CONTENT.viewmodel.block;
-    const j = b.dirs[h.dir ?? 'thrust'] ?? b.dirs['thrust'];
-    if (!j) return;
+    // The jolt at the blow's analog angle (a diagonal the data leaves out mixes its neighbours).
+    const ang = h.angle ?? dirAngle(h.dir ?? 'thrust');
+    const at = (k: 'x' | 'y' | 'z' | 'roll'): number => {
+      const tab: Partial<Record<SwingDir, number>> = {};
+      for (const d of SWING_DIRS) {
+        const v = b.dirs[d]?.[k];
+        if (v !== undefined) tab[d] = v;
+      }
+      return valueAt(tab, ang, 0);
+    };
+    const j = { x: at('x'), y: at('y'), z: at('z'), roll: at('roll') };
     const s = (b.base + (h.power ?? 0) * b.charge + Math.min(b.cap, h.damage / b.damage)) * (h.parried ? b.parry : 1);
     // The blow's shove (world, along the ground) as screen sideways and depth.
     const kx = h.knock?.x ?? 0;

@@ -203,14 +203,13 @@ export function validateContent(c: Content): string[] {
     if (r.longerWhile) need(r.longerWhile.status in c.statuses, 'rules.reactions', `status '${r.longerWhile.status}'`);
   }
   for (const s of [ru.combat.parry.status, ru.combat.block.status, ru.combat.heavyHit.status]) need(s in c.statuses, 'rules.combat', `status '${s}'`);
-  // Swings: every direction is defined and falls back to directions that exist.
+  // Swings: every direction is defined.
   for (const d of SWING_DIRS) {
     const sw = ru.combat.swings[d];
     if (!sw) {
       out.push(`rules.combat.swings: missing '${d}'`);
       continue;
     }
-    for (const f of sw.else) need((SWING_DIRS as readonly string[]).includes(f), `rules.combat.swings.${d}`, `fallback '${f}'`);
     if (sw.windup < 1 || sw.recover < 1) out.push(`rules.combat.swings.${d}: windup and recover must be at least 1 tick`);
   }
   if (ru.combat.charge.full <= ru.combat.charge.tap) out.push('rules.combat.charge: full must be later than tap');
@@ -226,9 +225,6 @@ export function validateContent(c: Content): string[] {
         for (const sp of b.spells) if (!spellFor(c, spellKey(sp.runes))) out.push(`${w}: brain '${t.brain}' casts '${spellKey(sp.runes)}' which is not a valid spell`);
       }
     }
-  }
-  for (const d of SWING_DIRS) {
-    need(!!c.viewmodel.arcs[d], 'viewmodel', `arc for swing '${d}'`);
   }
   for (const [id, it] of Object.entries(c.items)) if (it.light && !(it.light.radius > 0)) out.push(`item '${id}': a light needs a radius`);
   for (const [id, t] of Object.entries(c.things)) if (t.mount && !(t.mount.height >= 0 && t.mount.flush >= 0 && t.mount.flush <= 0.5)) out.push(`thing '${id}': mount height must be 0 or more and flush between 0 and 0.5`);

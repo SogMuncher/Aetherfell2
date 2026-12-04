@@ -71,8 +71,6 @@ export interface SwingDef {
   pierce: number;
   /** Multiplies the damage dealt to walls, doors and other things that can be broken. */
   breaking: number;
-  /** When the weapon cannot swing this way, the first of these it can. */
-  else: SwingDir[];
   /** Words for the controls help. */
   help: string;
 }

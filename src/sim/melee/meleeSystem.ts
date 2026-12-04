@@ -1,5 +1,5 @@
-import type { Entity, Handling, SimContext, SimSystem, SwingDir, SwingState, WeaponStats } from '../../types';
-import { actorHandling, chargeTicks, isDisabled, itemDef, thingDef, weaponStats } from '../../content';
+import type { Entity, Handling, SimContext, SimSystem, SwingState, WeaponStats } from '../../types';
+import { actorHandling, aimAngle, chargeTicks, dirAngle, feelAt, isDisabled, itemDef, nearestDir, rowAt, thingDef, weaponStats } from '../../content';
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld } from './meleeSurface';
 
@@ -15,6 +15,7 @@ const KNOCK = 2.2;
  *   hit, blocked      → hitstop freezes both for a moment (effects/ sets `freeze`, handled here by
  *                       holding the swing still)
  *
+ * A swing's direction is an analog angle: everything it does is the two named ways beside it, blended.
  * What each direction does (reach, arc, damage, where it throws foes, hitstun) and how charging
  * scales a blow is data: content/rules.ts, `combat`; each weapon's handling (content/handling.ts)
  * scales that per angle (timing, damage, knockback, stamina) and for charging, impact and stamina. Creatures use the very same machinery: the AI
@@ -37,14 +38,14 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
     let held = false;
     let pressed = false;
     let guard = false;
-    let aim: SwingDir = 'thrust';
-    let want: SwingDir | null = null;
+    let aim = dirAngle('thrust');
+    let want: number | null = null;
     if (p) {
       held = p.input.attack;
       pressed = held && !p.prevAttack;
       p.prevAttack = held;
       guard = p.input.block && a.holding === null;
-      aim = allowed(rules.swings, weapon, p.input.swingDir);
+      aim = aimAngle(p.input.swing, weapon?.swings);
     } else {
       want = a.wantSwing;
       guard = a.wantGuard;
@@ -72,11 +73,12 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
     if (!a.swing && !a.charge && !disabled) {
       if (p) {
         if (pressed && a.holding === null && !guard && (p.stamina >= ch.begin || p.cheats?.endless)) {
-          a.charge = { dir: aim, t: 0, hold: 0, full: false };
+          a.charge = { dir: nearestDir(aim), angle: aim, t: 0, hold: 0, full: false };
           ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });
         }
-      } else if (want) {
-        a.charge = { dir: allowed(rules.swings, weapon, want), t: 0, hold: Math.max(0, Math.round(a.wantCharge ?? 0)), full: false };
+      } else if (want !== null) {
+        const ang = aimAngle(want, weapon?.swings);
+        a.charge = { dir: nearestDir(ang), angle: ang, t: 0, hold: Math.max(0, Math.round(a.wantCharge ?? 0)), full: false };
         if (a.charge.hold > 0) ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });
       }
     }
@@ -88,7 +90,8 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
       const hd = actorHandling(content, def, a.weapon);
       let release = false;
       if (p) {
-        c.dir = aim;
+        c.angle = aim;
+        c.dir = nearestDir(aim);
         if (held) {
           if (c.t >= ch.tap && !p.cheats?.endless) p.stamina = Math.max(0, p.stamina - ch.stamina * (hd?.stamina ?? 1));
           c.t++;
@@ -101,11 +104,11 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
       } else {
         c.t++;
       }
-      if (!c.full && c.t >= chargeTicks(ctx.content, hd, c.dir)) {
+      if (!c.full && c.t >= chargeTicks(ctx.content, hd, c.angle)) {
         c.full = true;
         ctx.emit({ type: 'charge', entity: e.id, stage: 'full', x: e.pos.x, y: e.pos.y });
       }
-      if (release) launch(ctx, e, c.dir, c.t, weapon, hd);
+      if (release) launch(ctx, e, c.angle, c.t, weapon, hd);
     }
 
     const sw = a.swing;
@@ -119,37 +122,30 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
   }
 };
 
-/** The direction the weapon can actually swing nearest to the one asked for. */
-export function allowed(swings: Record<SwingDir, { else: SwingDir[] }>, w: WeaponStats | null, want: SwingDir): SwingDir {
-  const ok = w?.swings;
-  if (!ok || ok.length === 0 || ok.includes(want)) return want;
-  for (const d of swings[want].else) if (ok.includes(d)) return d;
-  return ok[0] ?? want;
-}
-
 /** How wound up a blow held for `t` ticks is, 0 (a tap) .. 1 (full strength). */
-export function chargeFraction(ctx: SimContext, t: number, hd: Handling | null, dir: SwingDir): number {
+export function chargeFraction(ctx: SimContext, t: number, hd: Handling | null, angle: number): number {
   const ch = ctx.content.rules.combat.charge;
   if (t <= ch.tap) return 0;
-  return Math.min(1, (t - ch.tap) / Math.max(1, chargeTicks(ctx.content, hd, dir) - ch.tap));
+  return Math.min(1, (t - ch.tap) / Math.max(1, chargeTicks(ctx.content, hd, angle) - ch.tap));
 }
 
 /** Lets a wound-up blow go: sets the swing in motion. A quick tap still has most of its windup ahead; a charged blow snaps out. */
-function launch(ctx: SimContext, e: Entity, dir: SwingDir, held: number, weapon: WeaponStats | null, hd: Handling | null): void {
+function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon: WeaponStats | null, hd: Handling | null): void {
   const a = e.actor;
   if (!a) return;
   const rules = ctx.content.rules.combat;
-  const sh = rules.swings[dir];
-  const frac = chargeFraction(ctx, held, hd, dir);
+  const sh = rowAt(rules.swings, angle);
+  const frac = chargeFraction(ctx, held, hd, angle);
   const slow = weapon?.speed ?? 1;
-  const ang = hd?.angles[dir];
+  const ang = hd ? feelAt(hd, angle) : undefined;
+  const dir = nearestDir(angle);
   const strikeAt = frac > 0 ? Math.max(1, Math.round(rules.charge.snap * (ang?.swing ?? 1))) : Math.max(1, Math.round(sh.windup * slow * (ang?.windup ?? 1)) - held);
   const recover = strikeAt + Math.round(sh.recover * slow * (ang?.swing ?? 1) * (1 + frac * 0.35));
   const p = e.player;
   if (p && !p.cheats?.endless) p.stamina = Math.max(0, p.stamina - sh.stamina * (1 + frac * 0.5) * (hd?.stamina ?? 1) * (ang?.stamina ?? 1));
   a.charge = null;
-  a.swing = { dir, t: 0, strikeAt, recover, struck: false, power: frac };
-  ctx.emit({ type: 'swing', entity: e.id, dir, x: e.pos.x, y: e.pos.y, power: frac });
+  a.swing = { dir, angle, t: 0, strikeAt, recover, struck: false, power: frac };
+  ctx.emit({ type: 'swing', entity: e.id, dir, angle, x: e.pos.x, y: e.pos.y, power: frac });
 }
 
 /**
@@ -157,7 +153,7 @@ function launch(ctx: SimContext, e: Entity, dir: SwingDir, held: number, weapon:
  * and the weapon's weight, reach and pace: a sweep sprays sideways, a chop slaps down, a slow heavy blade heaves more.
  */
 function stirWater(ctx: SimContext, e: Entity, sw: SwingState, reach: number, side: number, pace: number): void {
-  const sh = ctx.content.rules.combat.swings[sw.dir];
+  const sh = rowAt(ctx.content.rules.combat.swings, sw.angle);
   const cos = Math.cos(e.angle);
   const sin = Math.sin(e.angle);
   const x = e.pos.x + cos * reach * 0.75;
@@ -191,10 +187,10 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
   const base = weaponStats(content, def, a.weapon);
   const hd = actorHandling(content, def, a.weapon);
   if (!base || !hd) return;
-  const ang = hd.angles[sw.dir];
+  const ang = feelAt(hd, sw.angle);
   // This angle may hit with another part of it (the back of an axe).
   const w = ang.kind && ang.kind !== base.kind ? { ...base, kind: ang.kind } : base;
-  const sh = rules.swings[sw.dir];
+  const sh = rowAt(rules.swings, sw.angle);
   const frac = sw.power;
   const reach = w.reach * sh.reach * (1 + frac * (rules.charge.reach - 1));
   const might = e.player?.stats.might ?? 4;
@@ -203,8 +199,9 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
   const skill = prowess * (1 + frac * (hd.chargeDamage - 1));
   const cos = Math.cos(e.angle);
   const sin = Math.sin(e.angle);
-  // Which way "to the right" is from where this one faces; a left sweep throws foes to the left.
-  const side = sw.dir === 'left' ? -1 : sw.dir === 'right' ? 1 : 0;
+  // Which way "to the right" is from where this one faces; a blade moving left throws foes to the left (a chop or thrust: neither).
+  const across = Math.cos(sw.angle);
+  const side = Math.abs(across) < 0.05 ? 0 : Math.sign(across);
   stirWater(ctx, e, sw, reach, side, base.speed ?? 1);
 
   const caught: { o: Entity; d: number; dx: number; dy: number }[] = [];
@@ -224,7 +221,7 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
   caught.sort((x, y) => x.d - y.d);
   let landed = 0;
   for (const { o, d, dx, dy } of caught) {
-    if (landed >= sh.targets) break;
+    if (landed >= Math.round(sh.targets)) break;
     const ux = dx / (d || 1);
     const uy = dy / (d || 1);
     // Away from you, plus along the sweep: that is where the blow throws them.
@@ -245,6 +242,7 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
       source: e.id,
       from: { x: e.pos.x, y: e.pos.y },
       swing: sw.dir,
+      angle: sw.angle,
       charge: frac,
       hitstop: hd.hitstop,
       hitstun: hd.hitstun,

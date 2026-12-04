@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SwingState, WeaponStats } from '../../types';
 import { GROUND_Z } from '../../types';
-import { takeBlows } from '../../content';
+import { rowAt, takeBlows } from '../../content';
 
 /**
  * What is in the hands takes `loss` blows. Any item can be swung, so any item wears: when nothing
@@ -23,7 +23,7 @@ export function strikeSurface(ctx: SimContext, e: Entity, sw: SwingState, w: Wea
   if (!a) return;
   const { content, tiles } = ctx;
   const rules = content.rules.combat;
-  const sh = rules.swings[sw.dir];
+  const sh = rowAt(rules.swings, sw.angle);
   const frac = sw.power;
   const offsets = [0, -0.5, 0.5, -1, 1];
   let hit: { x: number; y: number; tx: number; ty: number; tz: number } | null = null;

@@ -1,4 +1,5 @@
 /** World motes that are not spells: fire, smoke, sparks, splashes, blood, dust, frost glitter. */
+import type { SwingDir } from './input';
 export type ParticleKind = 'flame' | 'smoke' | 'spark' | 'water' | 'magic' | 'blood' | 'dust' | 'leaf' | 'frost';
 
 export const PARTICLE_KINDS: readonly ParticleKind[] = ['flame', 'smoke', 'spark', 'water', 'magic', 'blood', 'dust', 'leaf', 'frost'];
@@ -64,15 +65,32 @@ export interface ViewmodelDef {
   warp: { side: number; flat: number; shear: number; taper: number };
   rest: HandPose;
   guard: HandPose;
-  /** The path of each way of swinging (render/entities/viewPose.ts). */
-  arcs: Readonly<Record<string, SwingArcDef>>;
+  /** The thrust's path (render/entities/viewPose.ts): the neutral blow, and the wind-up held while the view is still. */
+  thrust: SwingArcDef;
+  /**
+   * Every cut is made from this, at any analog angle, by the way the blade moves on screen (render/entities/viewArc.ts):
+   * the hand at the hit (`hit`), travelling `travel` m along the cut either side and pulled in `sink` m at both ends,
+   * curving about a pivot `back` m behind it (and `drop` m below it for a chop). The blade points [along the cut, ahead,
+   * up] at drawn back, hit and follow-through (`up` counts only for downward cuts, which hold the blade up longer), its
+   * flat twisted `roll.side` by sideways motion and `roll.down` by up/down motion. Angles near up blend into the thrust.
+   */
+  cut: {
+    hit: readonly [number, number, number];
+    travel: number;
+    sink: number;
+    back: number;
+    drop: number;
+    blade: { from: readonly [number, number, number]; hit: readonly [number, number, number]; to: readonly [number, number, number] };
+    roll: { side: number; down: number };
+  };
   /**
    * How it moves between poses: `aim` and `home` are how fast (1/s) it settles on the wound-up pose while you
    * turn the mouse, and back to rest after a blow; `draw` = how much further back (share of the arc) a full
-   * charge draws it; `lag` = how far the tip trails the hand into the blow and whips past it after;
+   * charge draws it; `windSpeed` = how fast the view must turn (radians/s) to wind fully into a cut (slower turns wind
+   * partway, still = the thrust's wind-up); `lag` = how far the tip trails the hand into the blow and whips past it after;
    * `through` = share of the recovery spent following through; `tapWind` = share of a quick tap spent drawing back.
    */
-  motion: { aim: number; home: number; draw: number; lag: number; through: number; tapWind: number };
+  motion: { aim: number; home: number; draw: number; lag: number; through: number; tapWind: number; windSpeed: number };
   /** The hand dips when carrying something in the other. */
   carry: { y: number };
   /** Walking, breathing and turning move the weapon: metres of travel, and how fast it catches up with the view. */
@@ -84,7 +102,7 @@ export interface ViewmodelDef {
    * (m/s on screen x / y / depth, rad/s of roll), times base + charge x `charge` + damage / `damage` (at most `cap`);
    * `shove` adds the blow's own push turned into the view. A parry jolts `parry` times as hard; flashes scale by `flash`/`parryFlash`.
    */
-  block: { dirs: Readonly<Record<string, { x: number; y: number; z: number; roll: number }>>; base: number; charge: number; damage: number; cap: number; shove: number; parry: number; flash: number; parryFlash: number };
+  block: { dirs: Readonly<Partial<Record<SwingDir, { x: number; y: number; z: number; roll: number }>>>; base: number; charge: number; damage: number; cap: number; shove: number; parry: number; flash: number; parryFlash: number };
   /** Sheathing and drawing (R): seconds for the whole move, and the pose at the hip the item dips to between. */
   stow: { time: number; pose: HandPose };
   /** A fast sweep leaves a ribbon: how many frames it remembers, the tip speed (screen heights per second) it begins at, and its strength. */

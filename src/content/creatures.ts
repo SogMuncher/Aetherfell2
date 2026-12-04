@@ -1,6 +1,7 @@
 // Creatures and people as thing definitions: bodies, natural weapons, brains, and the outfit (real gear) they are found with
 import { FOLK_VOICE, HEXER_VOICE, RAIDER_VOICE, TRAVELLER_VOICE } from './speech';
 import type { BodyRegionId, ThingDef, ThingId, WeaponStats } from '../types';
+import { SWING_DIRS } from '../types/input';
 
 /** The body parts that people (and anything else built like them) can wear armour on. */
 const HUMANOID: BodyRegionId[] = ['head', 'torso', 'arms', 'legs', 'back'];
@@ -11,7 +12,7 @@ export function natural(name: string, damage: number, kind: WeaponStats['kind'],
 }
 
 /** Bare hands, the same for everyone built like a person; what they hold comes from their outfit (real gear). */
-const FISTS = natural('Fists', 5, 'blunt', 1.4, { swings: ['left', 'right', 'thrust', 'overhead'] });
+const FISTS = natural('Fists', 5, 'blunt', 1.4, { swings: [...SWING_DIRS] });
 
 /** Everything that walks and fights: travellers, people, animals, monsters. */
 export const CREATURES: Record<ThingId, ThingDef> = {
