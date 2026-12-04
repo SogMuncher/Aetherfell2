@@ -10,7 +10,7 @@ export const MATTER_STATES: Readonly<Record<ShownState, StateLookDef>> = {
   // Scorch marks left by fire on whatever did not burn away.
   soot: { shade: [0.3, 0.3, 0.3] },
   // Puddles, splashes and rain: darker and a touch cooler.
-  wet: { shade: [0.72, 0.72, 0.75], rain: 1, shine: 0.55 },
+  wet: { shade: [0.72, 0.72, 0.75], rain: 1, shine: 0.7 },
   // Lamp oil: a brown film with a sheen.
   oil: { cover: { amount: 0.6, colour: '#43321e' }, glint: { share: 0.1, amount: 0.24 }, shine: 0.4 },
   // The wetness in it, frozen: rime over the stuff, glittering, and slick underfoot.

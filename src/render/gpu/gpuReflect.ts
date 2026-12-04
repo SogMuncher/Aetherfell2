@@ -12,14 +12,16 @@ import { SPRITE_COLOUR } from './gpuSprites';
  * Runs after the light pass on a copy of the lit scene. Screen space walks the mirrored ray across the depth buffer and
  * takes the colour where it goes behind a surface. Ray traced walks it through the same solid field the shadow rays use
  * (`rayHit`), so it knows what it really hits: seen on screen, that pixel's colour; hidden or off screen, dim unseen
- * stuff; nothing, the sky. Strength = shine x Fresnel (`base` looking straight down, rising to full at grazing angles).
- * Less shiny means rougher: the mirrored ray bends by up to `rough` x (1 - shine) in a smooth wobble across the surface and the grazing rise
- * weakens, so wet dirt only darkens and blurs while polished stone or calm water mirror cleanly. The traced ray meets sprites too
+ * stuff; nothing, the sky. Strength = shine x Fresnel (`base` looking straight down, rising to full at grazing angles);
+ * the shiniest surfaces (shine near 1: ice) are true mirrors, reflecting `mirror` even straight down. Less shiny means
+ * rougher: the mirrored ray bends by `rough` x (1 - shine)^1.5 in a slow, smooth wobble (shapes stay recognisable,
+ * never speckled) and what it finds is blurred over up to `blur` pixels, wider the farther the reflected thing stands
+ * off the surface, so wet flagstones show soft but clear shapes, wet dirt only a dull smear, and ice a crisp image. The traced ray meets sprites too
  * (the shadow casters' cards): seen on screen, their pixel; hidden, their own picture lit by sky and sun. Two cheap extras
  * from the same ray: a mirrored ray that reaches open sky near the sun or moon makes a bright glint (`glint` sharpness,
  * `glintGain`), and hits fade into the sky over the last `fade` share of the ray, so the end of its reach never pops.
  */
-export const GPU_REFLECT = { ssrSteps: 20, ssrStart: 0.3, ssrGrow: 1.28, rayLen: 48, raySteps: 48, max: 0.85, unseen: 0.45, edge: 0.08, glint: 900, glintGain: 3, fade: 0.35, base: 0.1, rough: 0.45 } as const;
+export const GPU_REFLECT = { ssrSteps: 20, ssrStart: 0.3, ssrGrow: 1.28, rayLen: 48, raySteps: 48, max: 0.85, unseen: 0.45, edge: 0.08, glint: 900, glintGain: 3, fade: 0.35, base: 0.15, mirror: 0.8, mirrorMax: 0.93, rough: 0.3, blur: 9 } as const;
 
 const VS = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
@@ -33,6 +35,15 @@ out vec4 o;
 float lin(ivec2 q){ float zn = texelFetch(uDepth, q, 0).r * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - zn * (uFar - uNear)); }
 vec3 skyCol(vec3 d){ return uOpen > 0.5 ? mix(uHorizon, uZenith, clamp(d.z * 1.5, 0.0, 1.0)) : uAmb * ${GPU_REFLECT.unseen.toFixed(2)}; }
 // Where a world point lands on screen (false: off it or behind the eye); w = its view depth.
+// The lit scene around sp, blurred over rad pixels (a rough mirror's soft image).
+vec3 sceneAt(ivec2 sp, float rad){
+  ivec2 hi = ivec2(uSize) - 1; vec3 c = texelFetch(uScene, sp, 0).rgb;
+  if (rad < 0.7) return c;
+  int r = int(rad), h = int(rad * 0.5);
+  c += texelFetch(uScene, clamp(sp + ivec2(r, h), ivec2(0), hi), 0).rgb + texelFetch(uScene, clamp(sp + ivec2(-h, r), ivec2(0), hi), 0).rgb;
+  c += texelFetch(uScene, clamp(sp + ivec2(-r, -h), ivec2(0), hi), 0).rgb + texelFetch(uScene, clamp(sp + ivec2(h, -r), ivec2(0), hi), 0).rgb;
+  return c * 0.2;
+}
 bool onScreen(vec3 q, out ivec2 sp, out float w, out float edge){
   vec4 c = uVP * vec4(q, 1.0); w = c.w; if (w <= uNear) return false;
   vec2 uv = c.xy / w * 0.5 + 0.5; if (any(lessThan(uv, vec2(0.0))) || any(greaterThanEqual(uv, vec2(1.0)))) return false;
@@ -45,11 +56,14 @@ void main(){
   vec3 n = normalize(nr.xyz * 2.0 - 1.0);
   vec2 nd = (vec2(px) + 0.5) / uSize * 2.0 - 1.0; vec3 r = uFwd + uRight * nd.x * uTan.x + uUp * nd.y * uTan.y;
   vec3 p = uEye + r * lin(px); vec3 v = normalize(r); vec3 R = reflect(v, n);
-  float rough = (1.0 - nr.a) * ${GPU_REFLECT.rough.toFixed(2)};
-  vec3 jit = sin(p * vec3(5.3, 4.7, 6.1) + 2.0 * sin(p.yzx * vec3(3.1, 3.7, 2.9))); // smooth: a rough mirror wobbles, it never speckles
+  float rough = pow(1.0 - nr.a, 1.5) * ${GPU_REFLECT.rough.toFixed(2)}, mirror = smoothstep(0.88, 1.0, nr.a);
+  vec3 jit = sin(p * vec3(1.9, 1.7, 2.1) + 1.5 * sin(p.yzx * vec3(1.1, 1.3, 0.9))); // slow and smooth: a rough mirror warps, it never speckles
   R = normalize(R + jit * rough); if (dot(R, n) < 0.02) R = normalize(R - n * (dot(R, n) - 0.02));
   float fres = pow(1.0 - max(0.0, dot(-v, n)), 5.0);
-  float k = min(${GPU_REFLECT.max.toFixed(2)}, nr.a * (${GPU_REFLECT.base.toFixed(2)} + (1.0 - ${GPU_REFLECT.base.toFixed(2)}) * fres * (1.0 - rough)));
+  float b0 = mix(${GPU_REFLECT.base.toFixed(2)}, ${GPU_REFLECT.mirror.toFixed(2)}, mirror);
+  float k = min(mix(${GPU_REFLECT.max.toFixed(2)}, ${GPU_REFLECT.mirrorMax.toFixed(2)}, mirror), nr.a * (b0 + (1.0 - b0) * fres * (1.0 - rough)));
+  // Blur: pixels per metre the reflected thing stands off the surface, over its view depth.
+  float blurK = rough / ${GPU_REFLECT.rough.toFixed(2)} * uSize.y * 0.25 / uTan.y;
   vec3 from = p + n * 0.08; vec3 col = skyCol(R); ivec2 sp; float w, edge;
   // Sun or moon glint: the mirrored ray points at it (open sky only). Screen space can't trace it, so it asks the lit
   // scene whether this pixel stands in the sun (its light over its albedo, past the ambient).
@@ -63,7 +77,7 @@ void main(){
     // A sprite: its own picture, lit by sky and sun the way the light pass lights sprites (no shadow).
     if (gCastK >= 0) col = spriteColour(texelFetch(uAtlas, gCastTx, 0), castPal(gCastK)) * (uAmb + uSun * uOpen * (0.25 + 0.55 * max(0.0, sd.z)));
     vec3 h = from + R * t;
-    if (onScreen(h, sp, w, edge) && abs(lin(sp) - w) < 0.4 + 0.04 * w) col = mix(col, texelFetch(uScene, sp, 0).rgb, edge);
+    if (onScreen(h, sp, w, edge) && abs(lin(sp) - w) < 0.4 + 0.04 * w) col = mix(col, sceneAt(sp, min(${GPU_REFLECT.blur.toFixed(1)}, blurK * t / max(w, 1.0))), edge);
     col = mix(col, miss, smoothstep(${(GPU_REFLECT.rayLen * (1 - GPU_REFLECT.fade)).toFixed(1)}, ${GPU_REFLECT.rayLen.toFixed(1)}, t));
     glint = 0.0;
   } else if (R.z < 0.0) { col = uHorizon; glint = 0.0; } // down past the near field: the far land, faded into the horizon
@@ -72,7 +86,7 @@ void main(){
   for (int i = 0; i < ${GPU_REFLECT.ssrSteps}; i++){
     if (!onScreen(from + R * t, sp, w, edge)) break;
     float dz = w - lin(sp);
-    if (dz > 0.0 && dz < 0.5 + t * 0.25) { col = mix(col, texelFetch(uScene, sp, 0).rgb, edge); hit = true; break; }
+    if (dz > 0.0 && dz < 0.5 + t * 0.25) { col = mix(col, sceneAt(sp, min(${GPU_REFLECT.blur.toFixed(1)}, blurK * t / max(w, 1.0))), edge); hit = true; break; }
     t = t * ${GPU_REFLECT.ssrGrow.toFixed(2)} + 0.1;
   }
   if (!hit && R.z < 0.05) k = 0.0; // a ray down that left the screen: nothing known to mirror

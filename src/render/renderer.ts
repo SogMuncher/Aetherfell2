@@ -91,7 +91,7 @@ export class Renderer {
 
   onEvent(e: SimEvent, state: SimState, localId: number | null): void {
     this.particles.onEvent(e, state);
-    if (e.type === 'splash' || (e.type === 'footstep' && e.surface === 'water')) this.ripples.add(e.x, e.y, e.type === 'splash' ? 0.4 + e.size : 0.2, this.time);
+    if (e.type === 'splash') this.ripples.add(e.x, e.y, e.force, e.r, e.vx, e.vy, this.time);
     const cam = this.lastProjection?.cam;
     if (cam) this.breaks.onEvent(e, state, this.sprites, this.crumble, cam.x, cam.y, this.time, this.world, state.volume);
     this.viewModel.onEvent(e, state, localId);

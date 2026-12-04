@@ -15,7 +15,8 @@ import { CANOPY_FULL, FLORA_FADE } from '../raycaster/tileBillboards';
 import { GPU_STRUCT } from './gpuStructures';
 import { CANOPY_SHADER, FarTrees, GPU_CANOPY } from './gpuCanopy';
 import { WATER_SHADER, type Ripples } from './gpuWater';
-import { LIQUID_SHINE, SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
+import { TERRAIN_PICTURE } from './gpuTerrainPicture';
+import { LIQUID_SHINE, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
 
 /** All numbers live here. */
 export const GPU_TERRAIN = { cells: 128, snapCells: 16, levels: LEVEL_CELL.length, refillEvery: 10, recolourEvery: 15, texLevels: 2, texFade: [30, 90], sink: 0.03, farSoak: 0.75 } as const;
@@ -52,31 +53,16 @@ uniform vec3 uEye; uniform vec3 uFog; uniform float uFogDist;
 uniform vec4 uHole; uniform usampler2D uCode; uniform vec2 uOrigin; uniform float uCell; uniform float uTexOn; uniform vec2 uTexFade;
 uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay; uniform vec2 uFarFilm;
 in vec3 vPos; in vec3 vCol; in float vCov; in vec2 vFlow; flat in float vA; layout(location = 0) out vec4 o;
+${TERRAIN_PICTURE}
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-// A cell's floor at this texel, drifted for that cell (this tile's surface if the cell is colour only).
-vec3 floorAt(ivec2 c, uint own, vec2 uv){ uint k = texelFetch(uCode, clamp(c, ivec2(0), textureSize(uCode, 0) - 1), 0).r;
-  return surf(int(k == 255u ? own : k), false, uv, ivec3(ivec2(floor(uOrigin / uCell + 0.5)) + c, 0)); }
 void main(){
   surfLodFrom(fwidth(vPos.xy * 16.0)); // before any branch: screen derivatives
   if (vPos.x > uHole.x && vPos.x < uHole.z && vPos.y > uHole.y && vPos.y < uHole.w) discard;
   vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); if (n.z < 0.0) n = -n;
   float d = length(vPos - uEye);
   vec3 base = vCol;
-  if (uTexOn > 0.5) {
-    // Every two neighbour tiles meet by the one edge rule (edgeLean), same kind too, so each tile's colour drift fades into the next.
-    vec2 uv = vPos.xy * 16.0, tuv = vA > 0.99 ? uv - waterDrift(vPos.xy, vFlow) * 16.0 : uv, cf = ((floor(uv) + 0.5) / 16.0 - uOrigin) / uCell, f = fract(cf);
-    ivec2 ci = ivec2(floor(cf)); uint code = texelFetch(uCode, ci, 0).r;
-    if (code != 255u) {
-      vec3 t = floorAt(ci, code, tuv);
-      vec2 w = edgeLean(f, vec2(uCell * 16.0), ${SURFACE_MIX.blend.toFixed(1)});
-      if (w.x + w.y > 0.0) {
-        ivec2 s = ivec2(f.x < 0.5 ? -1 : 1, f.y < 0.5 ? -1 : 1);
-        t = mix(mix(t, floorAt(ci + ivec2(s.x, 0), code, tuv), w.x), mix(floorAt(ci + ivec2(0, s.y), code, tuv), floorAt(ci + s, code, tuv), w.x), w.y);
-      }
-      base = mix(t, base, smoothstep(uTexFade.x, uTexFade.y, d));
-    }
-  }
+  if (uTexOn > 0.5) base = terrainPicture(base, d);
   // How much a film shines on this ground: its own surface's, fading to far land's (no surface known there) with the detail.
   surfGloss = mix(surfGloss < 0.0 ? uFarFilm.x : surfGloss, uFarFilm.x, uTexOn > 0.5 ? smoothstep(uTexFade.x, uTexFade.y, d) : 1.0);
   // Soft patches across the land (the near ground never looks flat).

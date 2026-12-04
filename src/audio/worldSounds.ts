@@ -86,10 +86,12 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       break;
     }
     case 'splash': {
-      const out = a.at(ev.x, ev.y, 40);
+      // A wake (nothing going down into the water) is heard in the wader's own footsteps.
+      const out = ev.vz > -1 ? null : a.at(ev.x, ev.y, 40);
       if (!out) break;
-      e.burst(out, t, jit(0.3 + ev.size * 0.4, 0.15), 0.14 + ev.size * 0.15, 'bandpass', jit(900, 0.12) / (0.8 + ev.size * 0.4), { q: 0.8, to: jit(250, 0.15) });
-      for (let i = 2 + Math.floor(Math.random() * (3 + ev.size * 4)); i > 0; i--) e.tone(out, 'sine', rnd(600, 1400), t + rnd(0.05, 0.3 + ev.size * 0.2), 0.06, 0.03, { to: rnd(1600, 2400) });
+      const size = ev.force;
+      e.burst(out, t, jit(0.3 + size * 0.4, 0.15), 0.14 + size * 0.15, 'bandpass', jit(900, 0.12) / (0.8 + size * 0.4), { q: 0.8, to: jit(250, 0.15) });
+      for (let i = 2 + Math.floor(Math.random() * (3 + size * 4)); i > 0; i--) e.tone(out, 'sine', rnd(600, 1400), t + rnd(0.05, 0.3 + size * 0.2), 0.06, 0.03, { to: rnd(1600, 2400) });
       break;
     }
     case 'jump':

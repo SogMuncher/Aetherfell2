@@ -1,5 +1,6 @@
 import type { Entity, Handling, SimContext, SimSystem, SwingDir, SwingState, WeaponStats } from '../../types';
-import { actorHandling, chargeTicks, isDisabled, thingDef, weaponStats } from '../../content';
+import { actorHandling, chargeTicks, isDisabled, itemDef, thingDef, weaponStats } from '../../content';
+import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld } from './meleeSurface';
 
 /** How hard a shove of weight 1 pushes, in m/s (the weapon's own push and the swing's knock scale it). */
@@ -151,6 +152,26 @@ function launch(ctx: SimContext, e: Entity, dir: SwingDir, held: number, weapon:
   ctx.emit({ type: 'swing', entity: e.id, dir, x: e.pos.x, y: e.pos.y, power: frac });
 }
 
+/**
+ * A blow whose tip passes under the water's surface throws it about, by the swing's path (`tip` in the swing rules)
+ * and the weapon's weight, reach and pace: a sweep sprays sideways, a chop slaps down, a slow heavy blade heaves more.
+ */
+function stirWater(ctx: SimContext, e: Entity, sw: SwingState, reach: number, side: number, pace: number): void {
+  const sh = ctx.content.rules.combat.swings[sw.dir];
+  const cos = Math.cos(e.angle);
+  const sin = Math.sin(e.angle);
+  const x = e.pos.x + cos * reach * 0.75;
+  const y = e.pos.y + sin * reach * 0.75;
+  const lvl = openWater(ctx.tiles, x, y);
+  if (lvl === null || e.z + sh.tip.low >= lvl) return;
+  const v = (reach * sh.tip.speed * (1 + sw.power * 0.5)) / Math.max(0.3, pace);
+  const kx = cos * sh.knock.along - sin * side * sh.knock.side;
+  const ky = sin * sh.knock.along + cos * side * sh.knock.side;
+  const h = (v * (1 - sh.tip.dive)) / (Math.hypot(kx, ky) || 1);
+  const mass = (e.actor?.weapon ? itemDef(ctx.content, e.actor.weapon)?.weight : undefined) ?? thingDef(ctx.content, e.def).body.mass * 0.03;
+  splash(ctx, x, y, lvl, mass, 0.1 + reach * 0.1, kx * h, ky * h, -v * sh.tip.dive);
+}
+
 /** Whether a swing may hit this body: not itself, nobody carried, nothing without health, not a friend. */
 function hittable(ctx: SimContext, e: Entity, o: Entity): boolean {
   if (o === e || o.dead || o.heldBy !== null) return false;
@@ -184,6 +205,7 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
   const sin = Math.sin(e.angle);
   // Which way "to the right" is from where this one faces; a left sweep throws foes to the left.
   const side = sw.dir === 'left' ? -1 : sw.dir === 'right' ? 1 : 0;
+  stirWater(ctx, e, sw, reach, side, base.speed ?? 1);
 
   const caught: { o: Entity; d: number; dx: number; dy: number }[] = [];
   for (const o of ctx.query.near(e.pos.x, e.pos.y, reach + 1)) {
