@@ -1,0 +1,54 @@
+// Running water: which way and how fast the water runs at a spot and how white it is, from the lean of its surface (physics, picture and spray share it).
+import type { CurrentRules } from './defs';
+import type { ReadonlyTiles } from './tiles';
+
+/** The current at a spot: velocity (m/s), white water 0..1 (rapids, falls) and the surface's lean (m per m). */
+export interface Current {
+  x: number;
+  y: number;
+  rush: number;
+  drop: number;
+}
+
+const ease = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** The open, unfrozen water surface here, or NaN. */
+function surfaceAt(tiles: ReadonlyTiles, x: number, y: number): number {
+  const lvl = tiles.waterLevel(x, y);
+  if (tiles.ground(x, y) >= lvl) return Number.NaN;
+  const info = tiles.info(x, y);
+  return info.level && !info.liquid ? Number.NaN : lvl;
+}
+
+/** Lean of the surface between two neighbours `k` m either side, or one side where the other is bank. */
+function lean(hi: number, lo: number, h0: number, k: number): number {
+  if (!Number.isNaN(hi) && !Number.isNaN(lo)) return (hi - lo) / (2 * k);
+  if (!Number.isNaN(hi)) return (hi - h0) / k;
+  if (!Number.isNaN(lo)) return (h0 - lo) / k;
+  return 0;
+}
+
+/**
+ * Fills `out` with the current at (x, y) and returns true, or false off open water. The water runs down its surface's
+ * lean, read 2 m either way (the terrain shader reads the same neighbours, so what you see is what carries you):
+ * lakes are level and still, a river runs at `speed`, its steep stretches rush white and faster.
+ */
+export function waterCurrent(tiles: ReadonlyTiles, c: CurrentRules, x: number, y: number, out: Current): boolean {
+  out.x = out.y = out.rush = out.drop = 0;
+  const h0 = surfaceAt(tiles, x, y);
+  if (Number.isNaN(h0)) return false;
+  const K = 2;
+  const dx = lean(surfaceAt(tiles, x + K, y), surfaceAt(tiles, x - K, y), h0, K);
+  const dy = lean(surfaceAt(tiles, x, y + K), surfaceAt(tiles, x, y - K), h0, K);
+  const m = Math.hypot(dx, dy);
+  if (m < 1e-5) return true;
+  out.drop = m;
+  out.rush = ease(c.rush[0], c.rush[1], m);
+  const v = (c.speed * ease(c.steep[0], c.steep[1], m) * (1 + out.rush * (c.rushSpeed - 1))) / m;
+  out.x = -dx * v;
+  out.y = -dy * v;
+  return true;
+}

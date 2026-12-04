@@ -354,7 +354,9 @@ function findRiver(seed: number, minLevel: number): { x: number; y: number; leve
       sim.enqueue({ type: 'input', playerId: 'local', input: emptyInput(i, 0) });
       sim.step();
     }
-    check('a body dropped in a river high in the hills floats at its surface (not on the bed, not through it)', me.z > r.level - 1.6 && me.z < r.level + 0.3, `z ${me.z.toFixed(2)}, river ${r.level.toFixed(2)}, ground ${sim.tiles.ground(r.x, r.y).toFixed(2)}`);
+    // The current carries it downstream meanwhile: it floats at the surface where it ends up.
+    const lv = sim.tiles.waterLevel(me.pos.x, me.pos.y);
+    check('a body dropped in a river high in the hills floats at its surface (not on the bed, not through it)', lv > 5 && me.z > lv - 1.6 && me.z < lv + 0.3, `z ${me.z.toFixed(2)}, river ${lv.toFixed(2)} (dropped at ${r.level.toFixed(2)}), ground ${sim.tiles.ground(me.pos.x, me.pos.y).toFixed(2)}`);
     check('the river\'s height is what the tiles say', Math.abs(sim.tiles.waterLevel(r.x, r.y) - r.level) < 0.01 && sim.tiles.kind(r.x, r.y) === Tile.Water);
     // Fire on water goes out; the same fire on a plank deck (a 3D cell) burns.
     sim.tiles.setFire(Math.floor(r.x), Math.floor(r.y), 200);

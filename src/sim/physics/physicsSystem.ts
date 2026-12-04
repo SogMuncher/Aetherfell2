@@ -1,8 +1,9 @@
+// Moves everything: gravity, ground, ice and water (floating, carried by the current), collisions with sliding, bodies pushed apart.
 import type { Entity, ReadonlyTiles, ReadonlyVolume, SimContext, SimSystem, ThingDef, TileInfo } from '../../types';
 import { GROUND_Z, SHOWN_STATES } from '../../types';
 import { thingDef } from '../../content';
 import { impacts } from './impacts';
-import { openWater, splash } from '../splash';
+import { drift, stirWater } from '../splash';
 
 const MAX_STEP = 0.55;
 /** Knockback left after each tick (it fades in about a third of a second). */
@@ -44,18 +45,6 @@ function slideAt(ctx: SimContext, x: number, y: number, z: number): number {
     if (w > 0 && to > slide) slide += (to - slide) * w;
   }
   return slide;
-}
-
-/** Falling through the water's surface splashes; walking or swimming in it leaves a wake now and then (any body, by its own mass and size). */
-function stirWater(ctx: SimContext, e: Entity, d: ThingDef, z0: number): void {
-  const lvl = openWater(ctx.tiles, e.pos.x, e.pos.y);
-  if (lvl === null || e.z >= lvl) return;
-  const rules = ctx.content.rules.splash;
-  const b = d.body;
-  if (z0 >= lvl && e.vz < -rules.fall) splash(ctx, e.pos.x, e.pos.y, lvl, b.mass, b.radius, e.vel.x, e.vel.y, e.vz);
-  else if (e.z + b.height > lvl && Math.hypot(e.vel.x, e.vel.y) > rules.wade && (ctx.state.tick + e.id) % rules.every === 0) {
-    splash(ctx, e.pos.x, e.pos.y, lvl, b.mass, b.radius, e.vel.x, e.vel.y, 0);
-  }
 }
 
 function standsOnWater(info: TileInfo): boolean {
@@ -163,8 +152,10 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     const clear = e.z + (e.actor ? MAX_STEP : 0.05);
     // Horizontal movement with sliding along walls.
     // Knockback rides on top of the body's own velocity.
-    const kx = e.kb?.x ?? 0;
-    const ky = e.kb?.y ?? 0;
+    // So does the current of running water (things it carries keep its speed in their own).
+    const flow = drift(ctx, e, d, dt);
+    const kx = (e.kb?.x ?? 0) + flow.x;
+    const ky = (e.kb?.y ?? 0) + flow.y;
     const nx = e.pos.x + (e.vel.x + kx) * dt;
     if (!(topAt(tiles, nx, e.pos.y, r) > clear) && !volumeBlocked(vol, nx, e.pos.y, r * 0.8, clear, e.z + d.body.height) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
       e.pos.x = nx;
@@ -212,8 +203,8 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
       e.z = floor;
       e.vz = 0;
       if (!e.actor) {
-        // Things slide a long way on slick ground (ice, frost).
-        const f = Math.pow(slideAt(ctx, e.pos.x, e.pos.y, e.z), dt);
+        // Things slide a long way on slick ground (ice, frost); afloat, the water's drag (drift) slows them instead.
+        const f = flow.wet ? 1 : Math.pow(slideAt(ctx, e.pos.x, e.pos.y, e.z), dt);
         e.vel.x *= f;
         e.vel.y *= f;
         if (Math.abs(e.vel.x) + Math.abs(e.vel.y) < 0.05) {

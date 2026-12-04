@@ -1,5 +1,7 @@
-// Splashes: a crown of drops, a jet for things that plunge, and spray thrown along whatever swept through (all from the splash's force, size and velocity).
-import type { SimEvent } from '../../types';
+// Splashes: a crown of drops, a jet for things that plunge, and spray thrown along whatever swept through (all from the splash's force, size and velocity); rapids and falls throw the same.
+import type { Current, ReadonlyTiles, SimEvent } from '../../types';
+import { waterCurrent } from '../../types';
+import { CONTENT } from '../../content';
 import type { MoteSink } from './thingEmitters';
 import { fx } from './particleKinds';
 
@@ -43,5 +45,35 @@ export function emitSplash(out: Pick<MoteSink, 'one'>, e: Splash): void {
       const s = vh * (0.45 + Math.random() * 0.5);
       out.one(d, e.x - uy * k, e.y + ux * k, e.z + 0.05, ux * s - uy * k * 2, uy * s + ux * k * 2, 1 + Math.random() * (1.5 + F * 3), 0.6 + Math.random() * 0.5, big * (0.5 + Math.random() * 0.6));
     }
+  }
+}
+
+const cur: Current = { x: 0, y: 0, rush: 0, drop: 0 };
+const rapid: Splash = { type: 'splash', x: 0, y: 0, z: 0, force: 0, r: 0, vx: 0, vy: 0, vz: 0 };
+
+/**
+ * White water near the eye throws splashes of its own (`rules.current.spray`): spots are tried at random, and the
+ * whiter the water there the likelier it splashes, running with the current and falling as steeply as the water does,
+ * so a fall's foot plunges and jets where rapids only spit. The same splash as a body's, from the water's own data.
+ */
+export function emitRapids(out: Pick<MoteSink, 'one'>, tiles: ReadonlyTiles, camX: number, camY: number, dt: number): void {
+  const c = CONTENT.rules.current;
+  const tries = c.spray.tries * dt;
+  for (let i = 0; i < tries; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const d = 2 + Math.sqrt(Math.random()) * c.spray.reach;
+    const x = camX + Math.cos(a) * d;
+    const y = camY + Math.sin(a) * d;
+    if (!tiles.loaded(x, y) || !waterCurrent(tiles, c, x, y, cur) || Math.random() >= cur.rush) continue;
+    const v = Math.hypot(cur.x, cur.y);
+    rapid.x = x;
+    rapid.y = y;
+    rapid.z = tiles.waterLevel(x, y);
+    rapid.force = cur.rush * (0.15 + Math.random() * 0.35);
+    rapid.r = 0.15 + Math.random() * 0.25;
+    rapid.vx = cur.x;
+    rapid.vy = cur.y;
+    rapid.vz = -v * Math.min(2, cur.drop * 2);
+    emitSplash(out, rapid);
   }
 }

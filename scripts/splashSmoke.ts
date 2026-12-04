@@ -1,10 +1,14 @@
-// SPLASHES: falling, wading and swinging into water stir it by the body's or weapon's own data; a 3D floor over it keeps it calm.
+// SPLASHES AND CURRENTS: falling, wading and swinging into water stir it by the body's or weapon's own data; running water carries what is in it downstream; a 3D floor over it keeps both off.
 import { Simulation, createState } from '../src/sim';
 import { tileCode } from '../src/content/tiles';
 import { emptyInput, shapeByte } from '../src/types';
 import type { Entity, InputSnapshot, SimEvent } from '../src/types';
 import { shapeId } from '../src/content/shapes';
 import { landOf } from '../src/sim/world/terrain';
+import { waterCurrent } from '../src/types';
+import type { Current } from '../src/types';
+import { spawner } from './smokeKit';
+import { CONTENT } from '../src/content';
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -71,11 +75,42 @@ else {
   const sweep = swing('right');
   check('a chop into the water slaps down into it', !!chop && -chop.vz > Math.hypot(chop.vx, chop.vy), chop ? `down ${(-chop.vz).toFixed(1)} across ${Math.hypot(chop.vx, chop.vy).toFixed(1)}` : 'none');
   check('a sweep through the water sprays across it', !!sweep && Math.hypot(sweep.vx, sweep.vy) > -sweep.vz, sweep ? `down ${(-sweep.vz).toFixed(1)} across ${Math.hypot(sweep.vx, sweep.vy).toFixed(1)}` : 'none');
+  // Running water carries things downstream: a floating crate goes with it, a swimmer is pushed along.
+  const cr = CONTENT.rules.current;
+  const cur: Current = { x: 0, y: 0, rush: 0, drop: 0 };
+  let spot: { x: number; y: number; ux: number; uy: number } | null = null;
+  for (let k = 0; k < 4000 && !spot; k++) {
+    const x = Math.floor(r.x + ((k * 37) % 121) - 60) + 0.5;
+    const y = Math.floor(r.y + Math.floor(k / 121) * 3 - 60) + 0.5;
+    if (!waterCurrent(sim.tiles, cr, x, y, cur) || sim.tiles.ground(x, y) > sim.tiles.waterLevel(x, y) - 1.5) continue;
+    const v = Math.hypot(cur.x, cur.y);
+    if (v > cr.speed * 0.6) spot = { x, y, ux: cur.x / v, uy: cur.y / v };
+  }
+  if (!spot) check('a running stretch of river near the deep spot', false);
+  else {
+    const s0 = spot;
+    const along = (e: Entity): number => (e.pos.x - s0.x) * s0.ux + (e.pos.y - s0.y) * s0.uy;
+    const crate = spawner(sim).spawn('crate', s0.x, s0.y, { z: sim.tiles.waterLevel(s0.x, s0.y) - 0.1 });
+    me.pos.x = me.prev.x = s0.x - s0.uy * 1.5;
+    me.pos.y = me.prev.y = s0.y + s0.ux * 1.5;
+    me.z = me.prevZ = sim.tiles.waterLevel(me.pos.x, me.pos.y) - 0.6;
+    me.vel.x = me.vel.y = me.vz = 0;
+    const meFrom = (me.pos.x - s0.x) * s0.ux + (me.pos.y - s0.y) * s0.uy;
+    run(40);
+    check('a crate afloat in running water drifts downstream', along(crate) > 1, `${along(crate).toFixed(2)} m along the current`);
+    const meGone = (me.pos.x - s0.x) * s0.ux + (me.pos.y - s0.y) * s0.uy - meFrom;
+    check('a swimmer is carried downstream, less than a light crate', meGone > 0.3 && meGone < along(crate), `${meGone.toFixed(2)} m`);
+    sim.state.entities.delete(crate.id);
+  }
   // A 3D floor (a deck, a raft) over the water: landing on it is landing on a floor, no splash.
   const z0 = Math.floor(r.level) + 1;
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) sim.state.volume.set(Math.floor(r.x) + i, Math.floor(r.y) + j, z0, shapeByte(shapeId('cube'), 0), tileCode('stoneWall'));
   const onDeck = drop(z0 + 4 - r.level);
   check('a body landing on a 3D floor over the water makes no splash', onDeck.length === 0 && me.z > r.level, `${onDeck.length} splashes, z ${me.z.toFixed(2)}`);
+  const x0 = me.pos.x;
+  const y0 = me.pos.y;
+  run(40);
+  check('on the 3D floor over the water no current carries you', Math.hypot(me.pos.x - x0, me.pos.y - y0) < 0.01);
 }
 if (failed) throw new Error(`${failed} splash check(s) failed`);
 console.log('all splash checks passed');

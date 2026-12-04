@@ -24,12 +24,13 @@ vec3 terrainPicture(vec3 base, float d){
   vec2 uv = vPos.xy * 16.0, cf = ((floor(uv) + 0.5) / 16.0 - uOrigin) / uCell, f = fract(cf);
   ivec2 ci = ivec2(floor(cf)); uint code = texelFetch(uCode, ci, 0).r;
   if (code != 255u) {
-    // Water's picture drifts with the flow in two phases (gpuWater), so it never smears into streaks.
+    // Water's picture drifts with the flow in two phases (gpuWater), so it never smears into streaks (still water too:
+    // the phases' jump is the same everywhere, so lakes and rivers meet without a seam).
     vec3 t;
-    if (vA > 0.99 && dot(vFlow, vFlow) > 1e-8) {
+    if (vA > 0.99) {
       vec2 sw = waterSway(vPos.xy); float fw = flowWeight();
       t = groundTex(uv - (flowShift(vFlow, 0.0) + sw) * 16.0, ci, code, f) * fw + groundTex(uv - (flowShift(vFlow, 0.5) + sw) * 16.0, ci, code, f) * (1.0 - fw);
-    } else t = groundTex(vA > 0.99 ? uv - waterSway(vPos.xy) * 16.0 : uv, ci, code, f);
+    } else t = groundTex(uv, ci, code, f);
     base = mix(t, base, smoothstep(uTexFade.x, uTexFade.y, d));
   }
   return base;

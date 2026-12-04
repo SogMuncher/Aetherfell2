@@ -192,6 +192,8 @@ export interface RulesDef {
    * biggest splash (force 1). Ripples, spray and sound all read the splash's force, size and velocity.
    */
   splash: { fall: number; wade: number; every: number; full: number };
+  /** Running water (types/water.ts): physics, the water's picture and its spray all read it. */
+  current: CurrentRules;
   /** Rules every item follows, whatever it is. */
   items: ItemRules;
   /**
@@ -263,4 +265,21 @@ export interface ItemRules {
   dropPitch: number;
   /** A thrown item flying into something at least this fast (m/s) takes a blow. */
   impactSpeed: number;
+}
+
+/**
+ * Running water. A river's surface leans downhill: from `steep[0]` (m per m) it starts to run, by `steep[1]` it runs at
+ * `speed` (m/s). Steeper still, from `rush[0]` to `rush[1]`, it turns to white water running up to `rushSpeed` times as
+ * fast: rapids, and falls at the top end (the same rule, only steeper). Everything in it is carried toward the water's
+ * speed at `grip` x radius² / √mass per second (bigger and lighter things go sooner); a swimmer steering against it
+ * keeps that rate's share (rate / (1 + rate)). `spray`: tries per second to find white water within `reach` m of the eye
+ * and throw a splash there (one in `rush` of them do).
+ */
+export interface CurrentRules {
+  steep: readonly [number, number];
+  speed: number;
+  rush: readonly [number, number];
+  rushSpeed: number;
+  grip: number;
+  spray: { tries: number; reach: number };
 }
