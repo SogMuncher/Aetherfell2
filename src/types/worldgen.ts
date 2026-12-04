@@ -157,24 +157,52 @@ export interface ShoreRule {
 export interface WaterGenDef {
   /** The coarsest far ground cell (m) that still shows rivers and lakes (widened to show); coarser ground is dry. */
   readonly farthest: number;
+  /** River courses (sim/world/rivers.ts): one spring at most per `cell`, traced downhill. */
   readonly rivers: {
     readonly salt: number;
-    readonly scale: number;
+    /** Octaves of the land a course finds its way by (finer ridges it cuts through; the surface stays under the real land). */
     readonly octaves: number;
-    /** How far the field may be from its contour (noise units) before a point is far from any river. */
-    readonly reject: number;
-    /** Narrowest and widest river (metres, in damp land); dry land narrows them to nothing. */
+    /** Source cell size (m); its spring is the highest of `tries` seeded spots, needing at least `source` m of height. */
+    readonly cell: number;
+    readonly tries: number;
+    readonly source: number;
+    /** Share of cells with a spring (in damp land; dry land has about a third as many). */
+    readonly chance: number;
+    /** Longest course (m); also how far round a spot courses are traced. */
+    readonly reach: number;
+    /** Metres a step; `fan` headings tried within `turn` radians each side; `bend` m of height a full turn costs; `jitter` m of seeded wander. */
+    readonly step: number;
+    readonly fan: number;
+    readonly turn: number;
+    readonly bend: number;
+    readonly jitter: number;
+    /** Highest rise a river cuts through; behind a higher one it looks for lower ground `escape` m away (step, farthest), else fills a pool. */
+    readonly climb: number;
+    readonly escape: readonly [number, number];
+    /** Deepest a river fills a hollow (m over its surface) to run on over the lowest saddle. */
+    readonly fill: number;
+    /** The surface lies this far under the land it runs over. */
+    readonly below: number;
+    /** Where a river cuts below the land, its banks widen by `gorge` m per metre cut (from `lip` up), at most 4x `bank`. */
+    readonly lip: number;
+    readonly gorge: number;
+    /** Narrowest and widest river (m). Half width = size x (spring + grow x sqrt(km run)) x a slow wobble (`wobble` m). */
     readonly width: readonly [number, number];
-    readonly widthScale: number;
+    readonly size: readonly [number, number];
+    readonly spring: number;
+    readonly grow: number;
+    readonly wobble: number;
     readonly depth: number;
     readonly bank: number;
-    /** The surface lies this far under the smoothed land at the middle. */
-    readonly below: number;
-    /** Water below this height is just the sea; above `highest` the land is too high for a river (it thins to a spring first). */
-    readonly lowest: number;
-    readonly highest: number;
-    /** Moisture band in which rivers appear (none below `from`, full from `to`). */
+    /** Radius range (m) of the pool a river fills where it can run no further. */
+    readonly pool: readonly [number, number];
+    /** Moisture band over which springs grow common. */
     readonly wet: { readonly from: number; readonly to: number };
+    /** Forks: after `after` m, `chance` a step (`deltaChance` on land under `delta` m), turning `angle` rad, arm `share` of the size, at most `most`, holding its heading `stiff` steps. */
+    readonly branch: {
+      readonly after: number; readonly chance: number; readonly delta: number; readonly deltaChance: number;
+      readonly angle: number; readonly share: number; readonly most: number; readonly stiff: number;
+    };
   };
   readonly lakes: {
     readonly salt: number;

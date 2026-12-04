@@ -58,7 +58,7 @@ export function openSpot(sim: Simulation, x0: number, y0: number): { x: number; 
     for (let dy = -56; dy <= 56; dy += 4) for (let dx = -56; dx <= 56; dx += 4) if (Math.abs(sim.terrain.ground(x + dx, y + dy) - g) > 2) return false;
     return true;
   };
-  for (let r = 0; r < 400; r += 6) {
+  for (let r = 0; r < 1500; r += 6) {
     for (let a = 0; a < 6.28; a += 0.5) {
       const x = Math.floor(x0 + Math.cos(a) * r) + 0.5;
       const y = Math.floor(y0 + Math.sin(a) * r) + 0.5;

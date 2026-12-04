@@ -73,7 +73,8 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   run(sim, 2);
   check('frost freezes water', sim.tiles.kind(wx, wy) === Tile.Ice, `ground ${sim.tiles.ground(wx, wy).toFixed(1)}`);
   run(sim, 20);
-  check('you stand on the ice', Math.abs(me.z) < 0.05, `z ${me.z.toFixed(2)}`);
+  // Ice lies at the water's own height (the sea's 0, a river's or lake's above it).
+  check('you stand on the ice', Math.abs(me.z - sim.tiles.waterLevel(wx, wy)) < 0.05, `z ${me.z.toFixed(2)} ice ${sim.tiles.waterLevel(wx, wy).toFixed(2)}`);
   check('chill makes you cold', (me.status.chilled ?? 0) > 0);
   run(sim, 20 * 70);
   check('ice thaws back to water', sim.tiles.kind(wx, wy) === Tile.Water);
@@ -319,6 +320,8 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
     let bog = 0;
     for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
       if (Math.hypot(dx, dy) > 8) continue;
+      // A stream may wind through the fen: judge only its ground.
+      if (sim.tiles.kind(fen.cx + dx, fen.cy + dy) === Tile.Water) continue;
       bog++;
       if (sim.tiles.kind(fen.cx + dx, fen.cy + dy) === Tile.Peat) peat++;
     }

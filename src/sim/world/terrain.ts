@@ -11,7 +11,7 @@ import { warmLand } from './landWarm';
 import { farBuiltAt, farFormsIn, printsMade, warmPrints } from './farPlaces';
 import { landsBySeed } from './wayParts';
 import type { WayHit } from './roads';
-import { carve, waterSpot } from './water';
+import { carve, warmWater, waterSpot } from './water';
 import { shapesNear, terraceLift } from './siteShape';
 import type { WaterSpot } from './water';
 
@@ -226,6 +226,8 @@ export class Terrain implements WorldSampler {
     // Far ground reads place shapes (water), routed ways and town prints (farPlaces.ts), each made a piece at a time first.
     const places = detail > 16 && detail <= CONTENT.world.places.sight;
     if (detail > Math.max(r.sight, CONTENT.world.water.farthest) && !places) return true;
+    // River courses under the box are traced a few at a time before it is sampled.
+    if (detail <= CONTENT.world.water.farthest && !warmWater(this, x0, y0, x1, y1)) return false;
     const ways = detail > Math.max(r.sight, CONTENT.world.water.farthest) || (detail > r.farthest ? warmFar(this, x0, y0, x1, y1) : warmLand(this, x0, y0, x1, y1, detail <= 16));
     return ways && (!places || warmPrints(this, x0, y0, x1, y1));
   }

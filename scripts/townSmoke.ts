@@ -1,5 +1,6 @@
 // Townsfolk: they find their way round walls and in through doors (ground and 3D cells), keep routines, and answer "where is" topics.
 import { CUBE, STONE, check, failures, flatten, gz, run, world } from './matterKit';
+import { siteInRegion } from '../src/sim/world/sites';
 import { spawner } from './smokeKit';
 import { CONTENT, hauntNow } from '../src/content';
 import { tileCode } from '../src/content/tiles';
@@ -131,6 +132,19 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
 {
   const real = world();
   const rs = real.sim.state;
+  // The start may lie away from any village (spawns keep off water): walk to the nearest one first.
+  if (!rs.locations.some((l) => l.kind === 'village')) {
+    let best: { x: number; y: number } | null = null;
+    for (let ry = -8; ry <= 8; ry++) for (let rx = -8; rx <= 8; rx++) {
+      const v = siteInRegion(rs.seed, rx, ry, (x, y) => real.sim.terrain.rawGround(x, y, 3));
+      if (v?.kind === 'village' && (!best || Math.hypot(v.cx - real.me.pos.x, v.cy - real.me.pos.y) < Math.hypot(best.x - real.me.pos.x, best.y - real.me.pos.y))) best = { x: v.cx, y: v.cy };
+    }
+    if (best) {
+      real.me.pos.x = real.me.prev.x = best.x + 3;
+      real.me.pos.y = real.me.prev.y = best.y + 3;
+      run(real.sim, 5);
+    }
+  }
   const town = rs.locations.filter((l) => l.kind === 'village').sort((a, b) => Math.hypot(a.pos.x - real.me.pos.x, a.pos.y - real.me.pos.y) - Math.hypot(b.pos.x - real.me.pos.x, b.pos.y - real.me.pos.y))[0];
   if (town) {
     real.me.pos.x = town.pos.x + 3;

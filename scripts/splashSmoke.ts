@@ -18,7 +18,7 @@ function findRiver(seed: number): { x: number; y: number; level: number } | null
   for (let y = -2400; y < 2400; y += 7) {
     for (let x = -2400; x < 2400; x += 7) {
       const s = land.waterSpotAt(x, y);
-      if (!s || s.edge > -s.span * 0.5 || s.level < 5) continue;
+      if (!s || s.edge > -s.span * 0.5 || s.level < 5 || s.span < 6) continue;
       const cx = Math.floor(x) + 0.5;
       const cy = Math.floor(y) + 0.5;
       const c = land.waterSpotAt(cx, cy);

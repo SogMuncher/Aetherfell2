@@ -30,8 +30,12 @@
   baked once into `world.places.cell` m squares (built area + main far tile), one place a step (`warmPrints`, in
   `prepare`; the far drawers ask them as background jobs, `src/jobs`), and far cells over 16 m up to `places.sight` add them up: colour blended and lifted by the share built
   (`WorldSample.cover`). Near cells (<= 16 m) still read the full plan. Checked in citySmoke.
-- Water: `water.ts` (rivers = one contour of a noise field, lakes = blobs; every water tile has its own height,
-  `Chunk.level`, never saved). `decks.ts` + `crossings.ts` build bridges/piers/harbours as 3D cells; each way grade (and towns) lists bridge kinds (`DeckLook`: edge/newel/pier shapes, pier spacing, stone arches, lift, width), one picked per crossing by position; piers always meet a solid cross beam. A span follows the way's heading: a slanted crossing is a skewed deck (`Span.turn`: sides slant up to 45 degrees, ends and ramps stay whole rows of cells so a body walks on smoothly; square when nearly straight). Each ramp cell meets its bank: level slab where the ground past it is near deck height, an abutment filled down to the ground beneath (a quay's fill stops under the ramp); riverTownSmoke checks. A house is never set with its door (and the few metres out) over water (`doorOnLand`, cities and villages). `spanCells` finds its cells; rails go on every side that looks off the deck (`<edge>L` corner pieces where a slanted side steps).
+- Water: `water.ts` (lakes = blobs; every water tile has its own height, `Chunk.level`, never saved). Rivers are traced
+  courses (`rivers.ts`): a spring on high ground per source cell, stepping to the lowest ground ahead on the broad land
+  (`rivers.octaves`), surface only ever falling and kept under the real land (cuts a low rise as a gorge with wider banks, fills
+  a hollow as a pool to spill over a higher saddle), ending at the sea, a lake or a pool; width grows with length x a per-river
+  size; forks (deltas near the coast). Courses are cached per seed in 128 m buckets, traced lazily (far ground warms them a few a
+  step in `prepare`); where courses overlap the lowest surface wins. Checked in riverSmoke. `decks.ts` + `crossings.ts` build bridges/piers/harbours as 3D cells; each way grade (and towns) lists bridge kinds (`DeckLook`: edge/newel/pier shapes, pier spacing, stone arches, lift, width), one picked per crossing by position; piers always meet a solid cross beam. A span follows the way's heading: a slanted crossing is a skewed deck (`Span.turn`: sides slant up to 45 degrees, ends and ramps stay whole rows of cells so a body walks on smoothly; square when nearly straight). Each ramp cell meets its bank: level slab where the ground past it is near deck height, an abutment filled down to the ground beneath (a quay's fill stops under the ramp); riverTownSmoke checks. A house is never set with its door (and the few metres out) over water (`doorOnLand`, cities and villages). `spanCells` finds its cells; rails go on every side that looks off the deck (`<edge>L` corner pieces where a slanted side steps).
   Tunables are in `content/world.ts` `water`.
 - Realms and the 3D layer: see `REALMS.md`.
 
@@ -48,7 +52,7 @@
 - Anything that must be the same on host and guest uses `ctx.rng` or seed hashes, never `Math.random()`.
 
 ## Checks
-`scripts/worldSmoke.ts` (terrain, far view), `settlementSmoke.ts` (villages), `citySmoke.ts` (cities; both use `siteKit.ts`), `waysSmoke.ts`, `waterSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`.
+`scripts/worldSmoke.ts` (terrain, far view), `settlementSmoke.ts` (villages), `citySmoke.ts` (cities; both use `siteKit.ts`), `waysSmoke.ts`, `waterSmoke.ts`, `riverSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`.
 
 - Gates and roads agree: ways are routed from the all-gates layout (`rawSiteInRegion`); `siteInRegion` then returns a walled city with gates only where a way leaves (`setGateRule` in roads.ts; a shut gate is walled across), so no gate leads nowhere. A city's `footprint` is 8 m strips covering its wall. A route that would run through a city wall is dropped (`crossesWall` in wayRoute.ts). Checked in waysSmoke.
 - Town features (`siteFeatures.ts`, from recipe data): a recipe's `mound` raises it on a flat-topped hill (`SiteLayout.mounds`,
