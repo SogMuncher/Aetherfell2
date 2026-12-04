@@ -2,6 +2,7 @@ import type { Entity, ReadonlyTiles, ReadonlyVolume, SimContext, SimSystem, Thin
 import { GROUND_Z, SHOWN_STATES } from '../../types';
 import { thingDef } from '../../content';
 import { impacts } from './impacts';
+import { openWater, splash } from '../splash';
 
 const MAX_STEP = 0.55;
 /** Knockback left after each tick (it fades in about a third of a second). */
@@ -43,6 +44,18 @@ function slideAt(ctx: SimContext, x: number, y: number, z: number): number {
     if (w > 0 && to > slide) slide += (to - slide) * w;
   }
   return slide;
+}
+
+/** Falling through the water's surface splashes; walking or swimming in it leaves a wake now and then (any body, by its own mass and size). */
+function stirWater(ctx: SimContext, e: Entity, d: ThingDef, z0: number): void {
+  const lvl = openWater(ctx.tiles, e.pos.x, e.pos.y);
+  if (lvl === null || e.z >= lvl) return;
+  const rules = ctx.content.rules.splash;
+  const b = d.body;
+  if (z0 >= lvl && e.vz < -rules.fall) splash(ctx, e.pos.x, e.pos.y, lvl, b.mass, b.radius, e.vel.x, e.vel.y, e.vz);
+  else if (e.z + b.height > lvl && Math.hypot(e.vel.x, e.vel.y) > rules.wade && (ctx.state.tick + e.id) % rules.every === 0) {
+    splash(ctx, e.pos.x, e.pos.y, lvl, b.mass, b.radius, e.vel.x, e.vel.y, 0);
+  }
 }
 
 function standsOnWater(info: TileInfo): boolean {
@@ -176,7 +189,9 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     const floor = floorUnder(tiles, vol, e, d);
     // Gliders, climbers (on a chain) and flyers (a debug cheat) steer their own climb and fall.
     if (!e.player?.gliding && !e.player?.climbing && !e.player?.cheats?.fly) e.vz -= ctx.content.rules.gravity * dt;
+    const z0 = e.z;
     e.z += e.vz * dt;
+    stirWater(ctx, e, d, z0);
     if (e.vz > 0 && vol.bricks.size > 0) {
       // Heads bump on ceilings, rafters and the undersides of floors above.
       const rr = r * 0.8;
@@ -192,9 +207,6 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
         ctx.emit({ type: 'land', entity: e.id, speed: -e.vz });
         if (!e.actor && d.body.mass >= 1) ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, strength: Math.min(1, (-e.vz * d.body.mass) / 300) });
         if (e.actor && e.vz < -14) hurt(ctx, e.id, e.id, Math.round((-e.vz - 14) * 4), 'fall');
-      }
-      if (e.vz < -3 && tiles.ground(e.pos.x, e.pos.y) < tiles.waterLevel(e.pos.x, e.pos.y) && floor < tiles.waterLevel(e.pos.x, e.pos.y) && !standsOnWater(tiles.info(e.pos.x, e.pos.y))) {
-        ctx.emit({ type: 'splash', x: e.pos.x, y: e.pos.y, size: Math.min(1, d.body.mass / 60) });
       }
       if (e.vz < -3 && e.thrownBy !== null) struck = true;
       e.z = floor;

@@ -162,7 +162,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
   },
   ice: {
     base: [150, 196, 222],
-    shine: 0.45,
+    shine: 1,
     layers: [
       { kind: 'grain', salt: 23, amount: [26, 22, 16] },
       { kind: 'waves', freq: 0.45, tilt: 0.12, warp: { salt: 24, cells: 3, amount: 14 }, amount: [50, 50, 25], line: 0.06 },

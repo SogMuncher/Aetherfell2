@@ -55,6 +55,10 @@
   the row's effects. New "standing in" rule = a data row, never a check in another system.
 - Factions decide who may hurt whom (`friendlyFire`): a swing skips its own side, and `applyToEntity` drops harmful
   effects (damage, push, heat, chill, holding/slowing/wounding statuses) a same-side source sends (blasts, bolts, thrown things).
+- Water stirred (`sim/splash.ts`, `rules.splash`): one `splash` event (surface z, force from ½·mass·speed², size, velocity)
+  for a body falling through the surface, any body wading or swimming (a wake every `every` ticks), and a blow whose tip
+  path (`swings[dir].tip`: lowest point, dive share, tip speed) passes under it (weapon weight, reach, pace, charge).
+  Ripples, spray (`render/vfx/splashEmitter.ts`) and sound read only the event. Check: `splashSmoke.ts`.
 
 ## Add / change
 - New swing: row in `combat.swings` (+ `SWING_DIRS`). Breakable: tile `durability`/`breaksInto`. Hard material:

@@ -34,25 +34,25 @@ export const RULES: RulesDef = {
     swings: {
       left: {
         windup: 7, recover: 12, arc: 1.25, reach: 1, damage: 0.9, stamina: 11, targets: 4,
-        knock: { along: 0.35, side: 1.0, lift: 0 }, stun: 0, pierce: 0, breaking: 0.9,
+        knock: { along: 0.35, side: 1.0, lift: 0 }, tip: { low: 0.55, dive: 0.15, speed: 9 }, stun: 0, pierce: 0, breaking: 0.9,
         else: ['right', 'overhead', 'thrust'],
         help: 'sweep left: wide, hits several foes and throws them to the left',
       },
       right: {
         windup: 7, recover: 12, arc: 1.25, reach: 1, damage: 0.9, stamina: 11, targets: 4,
-        knock: { along: 0.35, side: 1.0, lift: 0 }, stun: 0, pierce: 0, breaking: 0.9,
+        knock: { along: 0.35, side: 1.0, lift: 0 }, tip: { low: 0.55, dive: 0.15, speed: 9 }, stun: 0, pierce: 0, breaking: 0.9,
         else: ['left', 'overhead', 'thrust'],
         help: 'sweep right: wide, hits several foes and throws them to the right',
       },
       thrust: {
         windup: 5, recover: 11, arc: 0.4, reach: 1.2, damage: 1.2, stamina: 9, targets: 1,
-        knock: { along: 1.3, side: 0, lift: 0 }, stun: 1, pierce: 0.5, breaking: 0.6,
+        knock: { along: 1.3, side: 0, lift: 0 }, tip: { low: 0.8, dive: 0.1, speed: 7 }, stun: 1, pierce: 0.5, breaking: 0.6,
         else: ['overhead', 'left', 'right'],
         help: 'thrust (hold the mouse still): long reach, slips past armour, drives foes straight back',
       },
       overhead: {
         windup: 10, recover: 15, arc: 0.55, reach: 0.95, damage: 1.45, stamina: 15, targets: 2,
-        knock: { along: 0.25, side: 0, lift: 0 }, stun: 4, pierce: 0.15, breaking: 1.6,
+        knock: { along: 0.25, side: 0, lift: 0 }, tip: { low: -0.7, dive: 0.9, speed: 10 }, stun: 4, pierce: 0.15, breaking: 1.6,
         else: ['thrust', 'left', 'right'],
         help: 'chop (pull the mouse down): slow and heavy, staggers foes and smashes doors',
       },
@@ -124,6 +124,7 @@ export const RULES: RulesDef = {
   },
   pickReach: 4.5,
   gravity: 22,
+  splash: { fall: 2, wade: 0.7, every: 8, full: 6000 },
   sites: { fill: 180, keep: 280, stage: 360 },
   chunks: { ahead: 4, rows: 32, lead: 4 },
   hireFee: 50,

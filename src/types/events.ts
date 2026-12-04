@@ -37,7 +37,11 @@ export type SimEvent =
   | { type: 'footstep'; entity: number; x: number; y: number; surface: string }
   | { type: 'jump'; entity: number }
   | { type: 'land'; entity: number; speed: number }
-  | { type: 'splash'; x: number; y: number; size: number }
+  /**
+   * Water stirred: something fell, waded or swung through it. `z` is the surface; `force` 0..1 its energy against
+   * `rules.splash.full`; `r` the size of what stirred it (m); `vx, vy, vz` its velocity there (m/s, vz < 0 = into it).
+   */
+  | { type: 'splash'; x: number; y: number; z: number; force: number; r: number; vx: number; vy: number; vz: number }
   | { type: 'say'; speaker: number; text: string }
   | { type: 'growl'; entity: number; x: number; y: number }
   | { type: 'discovered'; locationId: number; name: string; x: number; y: number }

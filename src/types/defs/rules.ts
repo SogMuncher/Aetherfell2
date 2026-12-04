@@ -59,6 +59,12 @@ export interface SwingDef {
    * `lift` up in the air.
    */
   knock: { along: number; side: number; lift: number };
+  /**
+   * The weapon tip's path, which water (and anything else on the way) feels: `low` is the lowest it passes (metres
+   * above the feet; a chop reaches below them), `dive` the share of its speed going down into what it passes, `speed`
+   * metres per second per metre of reach at a normal weapon's pace (slow weapons scale it down).
+   */
+  tip: { low: number; dive: number; speed: number };
   /** Extra ticks of hitstun on top of the usual. */
   stun: number;
   /** 0..1: share of armour a blow ignores. */
@@ -180,6 +186,12 @@ export interface RulesDef {
   pickReach: number;
   /** How fast everything falls (m/s²): physics uses it, and so does anyone aiming a throw. */
   gravity: number;
+  /**
+   * Water stirred by bodies and blows. `fall`: slowest drop (m/s) through the surface that splashes; `wade`: slowest
+   * walk or swim (m/s) that leaves a wake, one every `every` ticks; `full`: the energy (joules, ½·mass·speed²) of the
+   * biggest splash (force 1). Ripples, spray and sound all read the splash's force, size and velocity.
+   */
+  splash: { fall: number; wade: number; every: number; full: number };
   /** Rules every item follows, whatever it is. */
   items: ItemRules;
   /**

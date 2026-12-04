@@ -4,6 +4,7 @@ import type { Env } from '../lighting';
 import { emitFire, type FireSink } from './fireEmitter';
 import { emitThings, type MoteSink } from './thingEmitters';
 import { emitGlideTrails } from './glideTrails';
+import { emitSplash } from './splashEmitter';
 import { spellBurst, spellCone, spellHand, spellNova, spellTrail, spellWard, type SpellSink } from './spellEmitters';
 import { KINDS, type KindMote, MAX, type Particle, TAU, fx } from './particleKinds';
 
@@ -175,7 +176,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         if (Math.random() < 0.35) this.play(fx('frostCreep'), e.x + 0.5, e.y + 0.5, e.z !== undefined && e.z !== GROUND_Z ? e.z + 0.5 : 0.1);
         break;
       case 'splash':
-        this.play(fx('splash'), e.x, e.y, 0.1, 1 + e.size * 3, 1 + e.size);
+        emitSplash(this, e);
         break;
       case 'ignited':
         this.play(fx('ignite'), e.x + 0.5, e.y + 0.5, e.z !== undefined && e.z !== GROUND_Z ? e.z + 0.5 : 0.3);
