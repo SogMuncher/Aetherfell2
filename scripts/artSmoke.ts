@@ -1,7 +1,7 @@
 // Headless checks that every picture is built, not hand-drawn: props grow from forms, colour
 // regions survive painting, and each individual wears its own colours over a shared shape.
 // Prints PASS/FAIL per check.
-import { CONTENT, validateContent } from '../src/content';
+import { CONTENT, dirAngle, validateContent } from '../src/content';
 import { ArtBank, artPaintBudget, assemble } from '../src/render/entities/assembler';
 import { artColours } from '../src/render/entities/artGrow';
 import { swatch } from '../src/render/palette';
@@ -12,7 +12,7 @@ import { SpriteRenderer } from '../src/render/entities/spriteRenderer';
 import { moveFrame } from '../src/render/entities/artSprites';
 import { project, type Camera } from '../src/render/raycaster/camera';
 import { spawner, world } from './smokeKit';
-import { Crumble, CRUMBLE, type DrawnBody } from '../src/render/vfx/crumble';
+import { Crumble, CRUMBLE, inCut, type DrawnBody } from '../src/render/vfx/crumble';
 import { Breaks } from '../src/render/vfx/breaks';
 import { Tile, shapeByte } from '../src/types';
 import { shapeId } from '../src/content/shapes';
@@ -243,13 +243,13 @@ for (const onCell of [false, true]) {
     // The eye looks along +x, so the picture's sideways axis is +y and the shove (+x) is straight away from it.
     const drawn = { takeDrawn: () => body(0.5), tileDrawn: () => null, limbDrawn: () => null };
     const ev = (e: Parameters<Breaks['onEvent']>[0]): void => b.onEvent(e, sim.state, drawn, c, x - 6, y, 1, sim.tiles, sim.state.volume);
-    ev({ type: 'hit', target: 7, source: 1, damage: 9, blocked: false, parried: false, x, y, z, dir, power, killed: true, knock: { x: kx, y: 0 } });
+    ev({ type: 'hit', target: 7, source: 1, damage: 9, blocked: false, parried: false, x, y, z, dir, angle: dirAngle(dir), power, killed: true, knock: { x: kx, y: 0 } });
     ev({ type: 'death', entity: 7, def: me.def, x, y });
     const reach = dir === 'thrust' ? CRUMBLE.hole[0] + (CRUMBLE.hole[1] - CRUMBLE.hole[0]) * power : CRUMBLE.cut[0] + (CRUMBLE.cut[1] - CRUMBLE.cut[0]) * power;
     let cut = 0, wrong = 0, tooFast = 0;
     for (let n = 0; n < c.count; n++) {
       const u = (c.data[n * 12 + 1] ?? 0) - y, v = (c.data[n * 12 + 2] ?? 0) - z - 0.5;
-      const inside = dir === 'thrust' ? u * u + v * v < reach * reach : dir === 'overhead' ? Math.abs(u) < reach : Math.abs(v) < reach;
+      const inside = inCut(dirAngle(dir), u, v, reach);
       const knocked = (c.vel[n * 3] ?? 0) > 0.5 * Math.min(CRUMBLE.knockMax, kx * CRUMBLE.knock);
       if (knocked) cut++;
       if (knocked !== inside) wrong++;
@@ -257,7 +257,7 @@ for (const onCell of [false, true]) {
     }
     return { cut, wrong, tooFast };
   };
-  for (const dir of ['left', 'overhead', 'thrust'] as const) {
+  for (const dir of ['left', 'overhead', 'thrust', 'downRight', 'upLeft'] as const) {
     const tap = cuts(dir, 0), full = cuts(dir, 1);
     check(`a ${dir} kill knocks off only the pixels in its path, more when charged${at}`, tap.cut > 0 && full.cut > tap.cut && tap.wrong + full.wrong === 0, `cut ${tap.cut} -> ${full.cut}, ${tap.wrong + full.wrong} wrong`);
     check(`  ... no faster than the blow shoved${at}`, tap.tooFast + full.tooFast === 0, `${tap.tooFast + full.tooFast} too fast`);

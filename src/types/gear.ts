@@ -1,5 +1,6 @@
 import type { DamageKind, Effect } from './effects';
 import type { HandlingDef } from './defs/handling';
+import type { SwingDir } from './input';
 import type { MaterialId } from './defs';
 import type { ItemId } from './defs';
 import type { Surface, Vec3 } from './art';
@@ -27,7 +28,7 @@ export interface BodyRegionDef {
   /** How much of the fighting lands here (relative weights). */
   cover: number;
   /** Swing directions that favour it, as multipliers on `cover` (missing = ×1). Keys are swing directions. */
-  aim?: Readonly<Record<string, number>>;
+  aim?: Readonly<Partial<Record<SwingDir, number>>>;
   /** Boxes on the paperdoll figure. Arms and legs have two. */
   at: readonly DollBox[];
   /**
@@ -74,7 +75,7 @@ export interface GearWeaponBase {
   reach: number;
   speed?: number;
   push?: number;
-  swings?: readonly ('left' | 'right' | 'thrust' | 'overhead')[];
+  swings?: readonly SwingDir[];
   charge?: number;
   /** How it handles where that differs from its kind and weight (types/defs/handling.ts). */
   handling?: HandlingDef;

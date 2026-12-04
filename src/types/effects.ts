@@ -49,6 +49,8 @@ export interface EffectRequest {
   from: Vec2 | null;
   /** Melee swing direction, so guards and parries can match it. */
   swing?: SwingDir | null;
+  /** The melee swing's analog angle (radians, see SwingDir): what it blends by (hitstun, where it lands). */
+  angle?: number;
   /** How wound-up a melee blow was, 0 (a tap) .. 1 (fully charged): more hitstop, hitstun and guard-breaking. */
   charge?: number;
   /** Multiplies the hitstop and hitstun a melee blow causes (the weapon's heft). Default 1. */

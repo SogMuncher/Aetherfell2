@@ -1,6 +1,6 @@
 import type { Creature, SimContext, SimSystem, Vec2 } from '../../types';
 import { SWING_DIRS } from '../../types';
-import { isCreature, isDark, isDisabled, isPanicking, moveFactor, thingDef, weaponStats } from '../../content';
+import { dirAngle, isCreature, isDark, isDisabled, isPanicking, moveFactor, thingDef, weaponStats } from '../../content';
 import { decide } from './behaviours';
 import { sense } from './senses';
 import { tendDoors } from './watch';
@@ -162,18 +162,22 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       if (target && (ai.mode === 'chase' || ai.mode === 'attack') && d < reach + tr && !a.swing && !a.charge && a.holding === null) {
         const wp = weaponStats(ctx.content, def, a.weapon);
         const dirs = wp?.swings && wp.swings.length ? wp.swings : SWING_DIRS;
-        // Far reach favours the thrust, close quarters the sweeps; now and then an overhead chop.
-        const w = dirs.map((s) => (s === 'thrust' ? (d > reach * 0.75 ? 3 : 1) : s === 'overhead' ? 1.2 : 2.5));
+        // Far reach favours the thrust, close quarters the sweeps; now and then a chop or a slash between.
+        const w = dirs.map((s) => (s === 'thrust' ? (d > reach * 0.75 ? 3 : 1) : s === 'overhead' ? 1.2 : s === 'left' || s === 'right' ? 2.5 : 1));
         let roll = rng.range(0, w.reduce((x, y) => x + y, 0));
         let pick = dirs[0] ?? 'thrust';
+        // Where the roll fell inside the chosen way (0..1) also sets how far off its exact angle the blow leans.
+        let lean = 0.5;
         for (let i = 0; i < dirs.length; i++) {
           roll -= w[i] ?? 0;
           if (roll <= 0) {
             pick = dirs[i] ?? pick;
+            lean = -roll / Math.max(1e-6, w[i] ?? 1);
             break;
           }
         }
-        a.wantSwing = pick;
+        // Never quite the same angle twice: up to half-way to the next way (melee keeps it to what the weapon can do).
+        a.wantSwing = dirAngle(pick) + (lean - 0.5) * 0.7;
         const ch = ctx.content.rules.combat.charge;
         if (wp?.charge && rng.chance(wp.charge)) a.wantCharge = ch.tap + 3 + rng.int(Math.max(1, ch.full - ch.tap - 2));
         e.vel.x *= 0.5;

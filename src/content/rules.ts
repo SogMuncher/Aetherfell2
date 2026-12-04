@@ -29,32 +29,49 @@ export const RULES: RulesDef = {
     sever: { chance: 1, curve: 0.55, core: 0.2, shock: 0.12, kinds: { cut: 1, blunt: 0.5, pierce: 0.4 } },
     // Armour takes the sting out of blows: a cuirass (3.5) soaks about a fifth of a blow on top of its flat points.
     armour: { flat: 1, share: 0.06, most: 0.6 },
-    // Four ways to swing (all lengths in 20 Hz ticks). The mouse picks one as you let go: sweep it
-    // left or right, pull it down for a chop, or hold it still for a thrust.
+    // Eight ways to swing, by the way the blade moves (all lengths in 20 Hz ticks). The mouse's motion as you let go is
+    // an analog angle that blends the two rows beside it: sweep left or right, pull down for a chop, diagonals between,
+    // push up or hold still for a thrust.
     swings: {
-      left: {
-        windup: 7, recover: 12, arc: 1.25, reach: 1, damage: 0.9, stamina: 11, targets: 4,
-        knock: { along: 0.35, side: 1.0, lift: 0 }, tip: { low: 0.55, dive: 0.15, speed: 9 }, stun: 0, pierce: 0, breaking: 0.9,
-        else: ['right', 'overhead', 'thrust'],
-        help: 'sweep left: wide, hits several foes and throws them to the left',
-      },
       right: {
         windup: 7, recover: 12, arc: 1.25, reach: 1, damage: 0.9, stamina: 11, targets: 4,
         knock: { along: 0.35, side: 1.0, lift: 0 }, tip: { low: 0.55, dive: 0.15, speed: 9 }, stun: 0, pierce: 0, breaking: 0.9,
-        else: ['left', 'overhead', 'thrust'],
         help: 'sweep right: wide, hits several foes and throws them to the right',
       },
-      thrust: {
-        windup: 5, recover: 11, arc: 0.4, reach: 1.2, damage: 1.2, stamina: 9, targets: 1,
-        knock: { along: 1.3, side: 0, lift: 0 }, tip: { low: 0.8, dive: 0.1, speed: 7 }, stun: 1, pierce: 0.5, breaking: 0.6,
-        else: ['overhead', 'left', 'right'],
-        help: 'thrust (hold the mouse still): long reach, slips past armour, drives foes straight back',
+      downRight: {
+        windup: 8, recover: 13, arc: 0.95, reach: 0.97, damage: 1.15, stamina: 13, targets: 3,
+        knock: { along: 0.3, side: 0.7, lift: 0 }, tip: { low: -0.1, dive: 0.55, speed: 9.5 }, stun: 2, pierce: 0.08, breaking: 1.25,
+        help: 'slash down to the right: between a sweep and a chop',
       },
       overhead: {
         windup: 10, recover: 15, arc: 0.55, reach: 0.95, damage: 1.45, stamina: 15, targets: 2,
         knock: { along: 0.25, side: 0, lift: 0 }, tip: { low: -0.7, dive: 0.9, speed: 10 }, stun: 4, pierce: 0.15, breaking: 1.6,
-        else: ['thrust', 'left', 'right'],
         help: 'chop (pull the mouse down): slow and heavy, staggers foes and smashes doors',
+      },
+      downLeft: {
+        windup: 8, recover: 13, arc: 0.95, reach: 0.97, damage: 1.15, stamina: 13, targets: 3,
+        knock: { along: 0.3, side: 0.7, lift: 0 }, tip: { low: -0.1, dive: 0.55, speed: 9.5 }, stun: 2, pierce: 0.08, breaking: 1.25,
+        help: 'slash down to the left: between a sweep and a chop',
+      },
+      left: {
+        windup: 7, recover: 12, arc: 1.25, reach: 1, damage: 0.9, stamina: 11, targets: 4,
+        knock: { along: 0.35, side: 1.0, lift: 0 }, tip: { low: 0.55, dive: 0.15, speed: 9 }, stun: 0, pierce: 0, breaking: 0.9,
+        help: 'sweep left: wide, hits several foes and throws them to the left',
+      },
+      upLeft: {
+        windup: 6, recover: 12, arc: 0.9, reach: 1.05, damage: 0.95, stamina: 10, targets: 3,
+        knock: { along: 0.5, side: 0.7, lift: 0.35 }, tip: { low: 0.7, dive: 0.05, speed: 8.5 }, stun: 1, pierce: 0.1, breaking: 0.7,
+        help: 'rising cut to the left: quick, lifts foes off their feet',
+      },
+      thrust: {
+        windup: 5, recover: 11, arc: 0.4, reach: 1.2, damage: 1.2, stamina: 9, targets: 1,
+        knock: { along: 1.3, side: 0, lift: 0 }, tip: { low: 0.8, dive: 0.1, speed: 7 }, stun: 1, pierce: 0.5, breaking: 0.6,
+        help: 'thrust (push the mouse up or hold it still): long reach, slips past armour, drives foes straight back',
+      },
+      upRight: {
+        windup: 6, recover: 12, arc: 0.9, reach: 1.05, damage: 0.95, stamina: 10, targets: 3,
+        knock: { along: 0.5, side: 0.7, lift: 0.35 }, tip: { low: 0.7, dive: 0.05, speed: 8.5 }, stun: 1, pierce: 0.1, breaking: 0.7,
+        help: 'rising cut to the right: quick, lifts foes off their feet',
       },
     },
     // Hold the button to wind up: it costs stamina every moment, hits harder and shoves further.

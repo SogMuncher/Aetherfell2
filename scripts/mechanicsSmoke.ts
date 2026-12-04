@@ -1,10 +1,10 @@
 // Headless checks for the core mechanics: content validation, frost and ice, throwables, glider,
 // weapons, keys and locked chests, fire traps, and status rules. Prints PASS/FAIL per check.
 import { Simulation, createState } from '../src/sim';
-import { CONTENT, fillText, itemDef, siteBaseName, spellFor, validateContent } from '../src/content';
+import { CONTENT, aimAngle, dirAngle, feelAt, handlingOf, rowAt, fillText, itemDef, siteBaseName, spellFor, validateContent } from '../src/content';
 import { siteInRegion } from '../src/sim/world/sites';
 import { ITEM_FORMS, paintItem } from '../src/render/entities/itemArt';
-import type { Entity, InputSnapshot } from '../src/types';
+import type { Entity, InputSnapshot, SwingDir } from '../src/types';
 import { Tile, emptyInput } from '../src/types';
 
 let failed = 0;
@@ -134,7 +134,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   const c = spawner(sim).spawn('crate', x + 1.8, y + 0.5, { z: sim.tiles.ground(x + 1.8, y + 0.5) });
   const heldWear = (): number => (me.actor?.weapon ? (itemDef(CONTENT, me.actor.weapon)?.wear ?? 0) : 0);
   const wear0 = heldWear();
-  const ev = run(sim, 60, (i) => ({ attack: i % 30 < 2, swingDir: 'thrust' }));
+  const ev = run(sim, 60, (i) => ({ attack: i % 30 < 2, swing: dirAngle('thrust') }));
   check('hammer smashes a crate', c.dead || c.hp < c.maxHp, `crate hp ${c.hp}/${c.maxHp}`);
   check('weapon wears with use', heldWear() < wear0, `${wear0} → ${heldWear()}`);
   check('crate breaks noisily', ev.includes('propBroken') || !c.dead);
@@ -436,7 +436,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   const x = 21000;
   const y = 21000;
   /** Holds the button for `hold` ticks, lets go, and reports what the first hit did. */
-  const duel = (dir: 'left' | 'right' | 'thrust' | 'overhead', hold: number, weapon = 'gear:sword:iron:common'): { dmg: number; kb: { x: number; y: number }; stamina: number; frozen: number; them: Entity; me: Entity; sim: Simulation } => {
+  const duel = (dir: SwingDir, hold: number, weapon = 'gear:sword:iron:common'): { dmg: number; kb: { x: number; y: number }; stamina: number; frozen: number; them: Entity; me: Entity; sim: Simulation } => {
     const { sim, me } = world();
     arena(sim, x, y);
     put(me, sim, x + 0.5, y + 0.5);
@@ -454,7 +454,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
         them.ai.think = 50;
       }
       them.vel.x = them.vel.y = 0;
-      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i < hold + 1, swingDir: dir } });
+      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i < hold + 1, swing: dirAngle(dir) } });
       const evs = sim.step();
       spent = Math.max(spent, stamina0 - (me.player?.stamina ?? 0));
       if (evs.some((e) => e.type === 'hit' && e.target === them.id)) {
@@ -475,6 +475,17 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   check('left and right sweeps throw foes opposite ways', L.kb.y * Rr.kb.y < 0, `left ${L.kb.y.toFixed(2)}, right ${Rr.kb.y.toFixed(2)}`);
   check('a thrust drives straight back', tap.kb.x > Math.abs(tap.kb.y) * 2 && tap.kb.x > L.kb.x, `thrust ${tap.kb.x.toFixed(2)} sweep ${L.kb.x.toFixed(2)}`);
   check('a solid hit holds both bodies still (hitstop)', tap.frozen > 0, `${tap.frozen} ticks`);
+  // Analog swings: any angle, its numbers blended from the two named ways beside it.
+  const D = duel('downRight', 1);
+  check('a diagonal slash lands and throws the way it cuts, less sideways than a sweep', D.dmg > 0 && D.kb.y * Rr.kb.y > 0 && Math.abs(D.kb.y) < Math.abs(Rr.kb.y), `slash ${D.kb.y.toFixed(2)} sweep ${Rr.kb.y.toFixed(2)}`);
+  const sws = CONTENT.rules.combat.swings;
+  const mid = rowAt(sws, Math.PI / 8);
+  check('a swing between two ways blends their numbers', Math.abs(mid.damage - (sws.right.damage + sws.downRight.damage) / 2) < 1e-6 && Math.abs(mid.windup - (sws.right.windup + sws.downRight.windup) / 2) < 1e-6);
+  const axe = itemDef(CONTENT, 'gear:axe:iron:common');
+  const ah = axe?.weapon ? handlingOf(CONTENT, axe.weapon, axe.weight) : null;
+  check('a diagonal a weapon leaves out handles as the mix of its neighbours', !!ah && Math.abs(ah.angles.downRight.knock - (ah.angles.right.knock + ah.angles.overhead.knock) / 2) < 1e-6 && feelAt(ah, Math.PI / 8).knock > ah.angles.downRight.knock, ah ? `${ah.angles.right.knock} / ${ah.angles.downRight.knock} / ${ah.angles.overhead.knock}` : 'no axe');
+  check('a weapon swung a way it cannot snaps to the nearest way it can', aimAngle(0, ['thrust', 'overhead']) === dirAngle('thrust') || aimAngle(0.2, ['thrust', 'overhead']) === dirAngle('overhead'));
+  check('a weapon that can swing any way keeps the exact angle', aimAngle(0.3, undefined) === 0.3 && aimAngle(0.3, ['right', 'downRight']) === 0.3 && aimAngle(0.3, ['right']) === 0);
   const stun = duel('overhead', 1, 'gear:hammer:iron:common');
   check('a heavy blow staggers (hitstun)', (stun.them.status[CONTENT.rules.combat.hitstun.status] ?? 0) > 0);
   check('wild creatures do not hurt their own kind', CONTENT.factions.wild?.friendlyFire === true);
@@ -490,7 +501,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
     const w0 = wearNow();
     let n = 0;
     for (let i = 0; i < hits * 40; i++) {
-      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i % 40 < 2, swingDir: 'thrust' } });
+      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i % 40 < 2, swing: dirAngle('thrust') } });
       for (const ev of sim.step()) if (ev.type === 'strike') n++;
       if (me.player) me.player.stamina = 100;
       if (sim.tiles.kind(x + 2, y + 40) !== kind) break;

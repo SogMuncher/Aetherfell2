@@ -2,13 +2,13 @@
 import { Simulation, createState } from '../src/sim';
 import { tileCode } from '../src/content/tiles';
 import { emptyInput, shapeByte } from '../src/types';
-import type { Entity, InputSnapshot, SimEvent } from '../src/types';
+import type { Entity, InputSnapshot, SimEvent, SwingDir } from '../src/types';
 import { shapeId } from '../src/content/shapes';
 import { landOf } from '../src/sim/world/terrain';
 import { waterCurrent } from '../src/types';
 import type { Current } from '../src/types';
 import { spawner } from './smokeKit';
-import { CONTENT } from '../src/content';
+import { CONTENT, dirAngle } from '../src/content';
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -67,9 +67,9 @@ else {
   const wake = run(40, () => ({ forward: 1 })).filter((s) => s.vz === 0);
   check('swimming along leaves a wake now and then, running the way it moves', wake.length >= 2 && wake.length <= 10 && Math.hypot(wake[0]?.vx ?? 0, wake[0]?.vy ?? 0) > 0.5, `${wake.length} wakes`);
   run(30);
-  const swing = (dir: InputSnapshot['swingDir']): Splash | undefined => {
+  const swing = (dir: SwingDir): Splash | undefined => {
     if (me.player) me.player.stamina = 100;
-    return [...run(2, () => ({ attack: true, swingDir: dir })), ...run(30, () => ({ swingDir: dir }))].find((s) => s.vz <= 0 && Math.hypot(s.vx, s.vy) + Math.abs(s.vz) > 3);
+    return [...run(2, () => ({ attack: true, swing: dirAngle(dir) })), ...run(30, () => ({ swing: dirAngle(dir) }))].find((s) => s.vz <= 0 && Math.hypot(s.vx, s.vy) + Math.abs(s.vz) > 3);
   };
   const chop = swing('overhead');
   const sweep = swing('right');

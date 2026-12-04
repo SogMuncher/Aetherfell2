@@ -2,6 +2,7 @@
 import type { ReadonlyTiles, ReadonlyVolume, SwingDir, Vec2 } from '../../types';
 import type { Sprite } from '../entities/sprites';
 import { SHADE_ONE } from '../palette';
+import { thrustShare } from '../../content/swingAngle';
 
 /** All numbers live here. */
 export const CRUMBLE = {
@@ -20,7 +21,7 @@ export const CRUMBLE = {
   /** A weapon's cut: half its band (sweep, chop) or its hole's radius (thrust), as a share of the picture, from a tap to full charge. */
   cut: [0.07, 0.24], hole: [0.1, 0.3],
   /** Crumbs in the cut fly off at the blow's shove times this (random spread `knockSpread`), and a little up. */
-  knock: 0.12, knockSpread: 0.6, knockLift: 0.25, knockMax: 2,
+  knock: 0.15, knockSpread: 0.6, knockLift: 0.25, knockMax: 2.5,
 } as const;
 /** Floats per pixel in `data`, laid out as the motes' vertex (gpuParticles.ts): x y z size, r g b glow, life soft palette solid. */
 export const CRUMB_STRIDE = 12;
@@ -43,6 +44,8 @@ export interface DrawnBody {
 /** The weapon blow that broke it: its swing, charge (0..1) and shove (m/s along the ground). */
 export interface CrumbleBlow {
   dir: SwingDir;
+  /** The swing's analog angle (radians, screen space, see SwingDir): the band runs along it. */
+  angle: number;
   power: number;
   kx: number;
   ky: number;
@@ -80,7 +83,7 @@ export class Crumble {
     const speed = Math.hypot(bvx, bvy, bvz);
     const hold = impact ? 0 : CRUMBLE.hold * Math.max(0, 1 - speed / CRUMBLE.carry);
     const ch = Math.min(1, Math.max(0, blow?.power ?? 0));
-    const cut = blow ? (blow.dir === 'thrust' ? CRUMBLE.hole : CRUMBLE.cut) : null;
+    const cut = blow ? (isHole(blow.angle) ? CRUMBLE.hole : CRUMBLE.cut) : null;
     const reach = cut ? cut[0] + (cut[1] - cut[0]) * ch : 0;
     const kn = blow ? Math.min(CRUMBLE.knockMax, Math.hypot(blow.kx, blow.ky) * CRUMBLE.knock) : 0;
     const kl = kn > 0 && blow ? Math.hypot(blow.kx, blow.ky) : 1;
@@ -126,7 +129,7 @@ export class Crumble {
         this.vel[n * 3 + 2] = bvz + Math.random() * CRUMBLE.hop;
         this.hold[n] = Math.random() * hold + qy * hold;
         // In the weapon's path: knocked away at once, as fast as the blow shoved.
-        if (blow && kn > 0 && inCut(blow.dir, qx, qy - 0.5, reach)) {
+        if (blow && kn > 0 && inCut(blow.angle, qx, qy - 0.5, reach)) {
           const sp = kn * (1 - CRUMBLE.knockSpread * 0.5 + Math.random() * CRUMBLE.knockSpread);
           this.vel[n * 3] = bvx + kux * sp + (Math.random() - 0.5) * 0.15;
           this.vel[n * 3 + 1] = bvy + kuy * sp + (Math.random() - 0.5) * 0.15;
@@ -269,11 +272,18 @@ function solidAt(tiles: ReadonlyTiles, volume: ReadonlyVolume, x: number, y: num
   return tiles.blocked(Math.floor(x), Math.floor(y)) || volume.solidBetween(x, y, z, z + 0.05);
 }
 
-/** Whether a pixel at (u, v) from the picture's middle (each -0.5..0.5) lies in the weapon's path. */
-function inCut(dir: SwingDir, u: number, v: number, reach: number): boolean {
-  if (dir === 'thrust') return u * u + v * v < reach * reach;
-  if (dir === 'overhead') return Math.abs(u) < reach;
-  return Math.abs(v) < reach;
+/** A blow mostly a thrust leaves a hole; any other cuts a band. */
+function isHole(angle: number): boolean {
+  return thrustShare(angle) > 0.5;
+}
+
+/**
+ * Whether a pixel at (u, v) from the picture's middle (each -0.5..0.5, v up) lies in the weapon's path: a hole for a
+ * thrust, else a band through the middle along the blade's analog angle (a sweep: across, a chop: down, any between).
+ */
+export function inCut(angle: number, u: number, v: number, reach: number): boolean {
+  if (isHole(angle)) return u * u + v * v < reach * reach;
+  return Math.abs(Math.cos(angle) * v + Math.sin(angle) * u) < reach;
 }
 
 /** The colour (0xAABBGGRR) a body's pixel was drawn in, or -1 where the picture is empty. */

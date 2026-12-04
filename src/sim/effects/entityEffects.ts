@@ -1,7 +1,7 @@
 import { type ArmourStats, type Effect, type ItemDef, type EffectRequest, type Entity, GROUND_Z, type MaterialDef, type ReactionDef, type SimContext } from '../../types';
 import { applyToSpot } from './spotEffects';
 import { hurtLimb, limbGone, limbSpot } from './limbs';
-import { gearEffect, itemDef, pickRegion, rollLoot, takeBlows, thingDef } from '../../content';
+import { dirAngle, gearEffect, itemDef, pickRegion, rollLoot, rowAt, takeBlows, thingDef } from '../../content';
 
 
 export const DOWNED_TICKS = 20 * 30;
@@ -61,7 +61,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   // Armour and limbs: each request's blow lands on one part of the body still there (by how much of the fight lands
   // there, leaning with the way it was swung); whatever is worn there turns it, and wears; a limb there takes the harm.
   let part: string | null | undefined;
-  const struck = (): string | null => (part ??= def.wears ? pickRegion(content.gear, def.wears.filter((g) => !limbGone(ctx, def, e, g)), r.swing ?? null, ctx.rng) : null);
+  const struck = (): string | null => (part ??= def.wears ? pickRegion(content.gear, def.wears.filter((g) => !limbGone(ctx, def, e, g)), r.swing ? (r.angle ?? dirAngle(r.swing)) : null, ctx.rng) : null);
   let guard: Guard | null | undefined;
   const piece = (): Guard | null => {
     if (guard !== undefined) return guard;
@@ -189,7 +189,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
       parried,
       ...at,
       ...(region ? { region } : {}),
-      ...(r.swing ? { dir: r.swing, power: r.charge ?? 0, hold, killed, knock: { x: Math.cos(ka) * kf, y: Math.sin(ka) * kf } } : {}),
+      ...(r.swing ? { dir: r.swing, angle: r.angle ?? dirAngle(r.swing), power: r.charge ?? 0, hold, killed, knock: { x: Math.cos(ka) * kf, y: Math.sin(ka) * kf } } : {}),
     });
   }
   if (dmg <= 0) return;
@@ -199,7 +199,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   // Hitstun: whoever takes a clean blow flinches (more for a hard, wound-up or chopping one), which also breaks their own swing.
   if (r.swing && !blocked && !parried && e.actor && !killed) {
     const hu = combat.hitstun;
-    const ticks = Math.min(hu.max, hu.base + dmg * hu.perDamage + combat.swings[r.swing].stun + hu.charged * (r.charge ?? 0)) * (r.hitstun ?? 1);
+    const ticks = Math.min(hu.max, hu.base + dmg * hu.perDamage + rowAt(combat.swings, r.angle ?? dirAngle(r.swing)).stun + hu.charged * (r.charge ?? 0)) * (r.hitstun ?? 1);
     addStatus(ctx, e, hu.status, Math.round(ticks));
   }
   e.invuln = Math.max(e.invuln, 2);

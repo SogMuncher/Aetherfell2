@@ -10,7 +10,12 @@
   Their look is data on `StatusDef`: `tint`, `light`, `motes` (drips, flames, frost glints shed by the body), `still` (frozen pose).
 - Order for every source: guard/parry -> material reaction (resistances, burning/soaked via `rules.reactions`) ->
   status rules (cancels/blocks) -> death (`onDestroy`, loot, credit).
-- Melee (`sim/melee`): swings, charge, hitstop, knockback, all numbers in `content/rules.ts` `combat`. Knockback is modest by default; big
+- Melee (`sim/melee`): swings, charge, hitstop, knockback, all numbers in `content/rules.ts` `combat`. A swing's direction is an
+  analog angle (input `swing`, radians on screen, 0 right, PI/2 down; still or up = thrust). Every per-way table (`combat.swings`,
+  handling `angles`, region `aim`, viewmodel `block.dirs`) is keyed by the 8 named ways (`SWING_DIRS`) and read at the angle by
+  `content/swingAngle.ts` (`rowAt`, `valueAt`, `feelAt`: the two ways beside it blended; a diagonal data leaves out = its neighbours
+  mixed). `aimAngle` keeps it to the ways a weapon's `swings` allows. Swing/charge state, effect requests and hit events carry `angle`
+  and the nearest named `dir` (which body move plays). Knockback is modest by default; big
   shoves come from gear data (`EnchantDef.push`, e.g. "of thunder"). Ground tiles and
   3D cells are hit by the same `strikeSpot`. Wear lives in `SimState.tileWear`.
 - Gear (`content/gear.ts`, made by `gearItems.ts`): weapons and armour are one table of forms x materials x qualities x
@@ -61,7 +66,7 @@
   Ripples, spray (`render/vfx/splashEmitter.ts`) and sound read only the event. Check: `splashSmoke.ts`.
 
 ## Add / change
-- New swing: row in `combat.swings` (+ `SWING_DIRS`). Breakable: tile `durability`/`breaksInto`. Hard material:
+- Swing feel: edit a row of `combat.swings` or a weapon's handling `angles` (diagonals optional). Breakable: tile `durability`/`breaksInto`. Hard material:
   `hardness` + `debris`. Caster: `actor.caster` + brain with `cast`. New effect kind: extend the vocabulary once, handle in
   `spotEffects`/`entityEffects` for tiles *and* bodies.
 - The first-person weapon picture is render-side (see RENDER.md); combat never reads it.

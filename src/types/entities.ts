@@ -21,7 +21,10 @@ export interface Stats {
 }
 
 export interface SwingState {
+  /** The named way nearest `angle` (which picture the body plays). */
   dir: SwingDir;
+  /** The swing's analog angle (radians, screen space, see SwingDir); its numbers blend the two ways beside it. */
+  angle: number;
   /** Ticks since the swing started. */
   t: number;
   /** Tick on which the blow lands. */
@@ -35,8 +38,9 @@ export interface SwingState {
 
 /** A blow being wound up: the button is held (or the creature is gathering itself) before the swing is let go. */
 export interface ChargeState {
-  /** Direction the swing will take (follows the mouse until it is let go). */
+  /** Direction the swing will take (follows the mouse until it is let go): the nearest named way and the analog angle. */
   dir: SwingDir;
+  angle: number;
   /** Ticks held so far. */
   t: number;
   /** Creatures let go by themselves after this many ticks (players: 0, they let go with the button). */
@@ -63,8 +67,8 @@ export interface ActorData {
   /** Things that want this actor dead stay mad for a while. */
   lastAttacker: number | null;
   onGround: boolean;
-  /** Set by a controller (AI) to ask for a swing; melee consumes it. */
-  wantSwing: SwingDir | null;
+  /** Set by a controller (AI) to ask for a swing at this analog angle (see SwingDir); melee consumes it. */
+  wantSwing: number | null;
   /** Set by a controller to raise or lower a guard. */
   wantGuard: boolean;
   /** Set by a controller together with `wantSwing`: ticks to wind the blow up before letting it go (0 = a quick one). */

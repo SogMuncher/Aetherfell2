@@ -82,6 +82,22 @@ check('content still validates', validateContent(CONTENT).length === 0, validate
   check('and the oil burns off, leaving the stone standing and sooty', sim.state.volume.shapeAt(X, Y, z) !== 0 && sim.matter.get('oil', X, Y, z) === 0);
 }
 
+// ---- An analog swing (a slash between the named ways) strikes a 3D wall like any blow ------------------
+{
+  const { sim, me } = world();
+  const X = 6600;
+  const Y = 6500;
+  flatten(sim, X, Y, 10, Tile.Flagstone);
+  const z = gz(sim, X, Y);
+  for (let k = 0; k < 6; k++) for (let j = -1; j <= 1; j++) sim.state.volume.set(X + 2, Y + j, z + k, CUBE, STONE);
+  me.pos.x = me.prev.x = X + 0.5;
+  me.pos.y = me.prev.y = Y + 0.5;
+  me.z = me.prevZ = sim.tiles.ground(X, Y);
+  const evs = run(sim, 30, (i) => ({ attack: i < 2, swing: 0.4 }));
+  const sw = evs.find((e) => e.type === 'swing');
+  check('a slash between two ways keeps its exact angle and strikes a 3D wall', sw?.type === 'swing' && Math.abs(sw.angle - 0.4) < 1e-6 && evs.some((e) => e.type === 'strike'), sw?.type === 'swing' ? `angle ${sw.angle.toFixed(2)}` : 'no swing');
+}
+
 // ---- Blows ---------------------------------------------------------------------------------------
 {
   const { sim } = world();

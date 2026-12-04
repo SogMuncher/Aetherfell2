@@ -6,10 +6,9 @@ const key = (at: [number, number, number], d: [number, number, number], roll: nu
 const arc = (pivot: [number, number, number], from: ArcKey, hit: ArcKey, to: ArcKey): SwingArcDef => ({ pivot, from, hit, to });
 
 /**
- * The item in your hand, in the first-person view. Each way of swinging is a path (see SwingArcDef):
- * the hand turns about a pivot while the blade turns from drawn back, through the hit, to the end of
- * its follow-through. One row per way of swinging, so a new swing is a new row here and in
- * content/rules.ts. The drawing code (render/entities/viewModel.ts) warps the item's own flat picture
+ * The item in your hand, in the first-person view. Each swing is a path (see SwingArcDef): the hand turns about a
+ * pivot while the blade turns from drawn back, through the hit, to the end of its follow-through. Cuts are made from
+ * one recipe at any analog angle (`cut`); the thrust has its own path. The drawing code (render/entities/viewModel.ts) warps the item's own flat picture
  * to the pose (tilt, foreshorten, slant, taper) for every held item alike.
  */
 export const VIEWMODEL: ViewmodelDef = {
@@ -17,21 +16,17 @@ export const VIEWMODEL: ViewmodelDef = {
   warp: { side: 0.36, flat: 0.3, shear: 0.35, taper: 0.5 },
   rest: pose(0.28, -0.28, 0.52, -0.3, 0.42, 0.5),
   guard: pose(0.1, -0.2, 0.55, -1.45, 0.5, 0.2),
-  arcs: {
-    // Sweep to the left: a level cut. Hand and blade stay at one height; drawn back out to the right, across the front, out to the left.
-    left: arc([0.02, -0.08, 0.15], key([0.2, -0.08, 0.48], [0.75, 0.02, 0.6], 1.4), key([0.02, -0.08, 0.6], [-0.7, -0.04, 0.7], 1.4), key([-0.2, -0.08, 0.5], [-0.95, -0.06, 0.3], 1.4)),
-    // Backhand to the right: the same level cut, mirrored.
-    right: arc([0.0, -0.08, 0.15], key([-0.18, -0.08, 0.48], [-0.75, 0.02, 0.6], -1.4), key([0.02, -0.08, 0.6], [0.7, -0.04, 0.7], -1.4), key([0.22, -0.08, 0.5], [0.95, -0.06, 0.3], -1.4)),
-    // Thrust: pulled back low and pointing ahead, driven straight out, held there.
-    thrust: arc([0.2, -0.3, -2], key([0.17, -0.23, 0.42], [-0.2, 0.6, 0.75], 0.4), key([0.07, -0.15, 0.62], [-0.1, 0.55, 0.83], 0.3), key([0.07, -0.16, 0.66], [-0.1, 0.52, 0.85], 0.3)),
-    // Chop: raised high over the right shoulder, brought down across the front, ends low on the left.
-    overhead: arc([0.08, -0.4, 0.3], key([0.16, 0.0, 0.45], [0.45, 0.8, -0.3], 0.5), key([0.04, -0.13, 0.62], [-0.25, 0.45, 0.85], 0.35), key([-0.04, -0.2, 0.52], [-0.6, -0.6, 0.5], 0.3)),
-  },
-  motion: { aim: 11, home: 7, draw: 0.3, lag: 0.35, through: 0.45, tapWind: 0.45 },
+  // Thrust: pulled back low and pointing ahead, driven straight out, held there.
+  thrust: arc([0.2, -0.3, -2], key([0.17, -0.23, 0.42], [-0.2, 0.6, 0.75], 0.4), key([0.07, -0.15, 0.62], [-0.1, 0.55, 0.83], 0.3), key([0.07, -0.16, 0.66], [-0.1, 0.52, 0.85], 0.3)),
+  // Any cut, at any angle: drawn back against the way it will move, across the front, out the other side. A level sweep
+  // stays level; a chop starts high and keeps the blade raised into the hit; diagonals are what lies between.
+  cut: { hit: [0.03, -0.1, 0.6], travel: 0.2, sink: 0.12, back: 0.45, drop: 0.28, blade: { from: [-0.75, 0.6, 0], hit: [0.7, 0.7, 1.1], to: [0.95, 0.3, 0] }, roll: { side: 1.4, down: 0.4 } },
+  motion: { aim: 11, home: 7, draw: 0.3, lag: 0.35, through: 0.45, tapWind: 0.45, windSpeed: 5 },
   carry: { y: -0.12 },
   sway: { walk: 0.012, breath: 0.004, turn: 0.35, follow: 9 },
   kick: { stiff: 260, damp: 14, push: 0.07, twist: 0.35 },
   // A caught blow pushes the guard the way it travelled: a sweep to the attacker's left comes from your left and shoves right, a chop drives it down, a thrust back at you.
+  // Diagonals left out are the mix of their neighbours, read at the blow's analog angle.
   block: {
     dirs: {
       left: { x: 1.3, y: -0.2, z: -0.3, roll: 4 },

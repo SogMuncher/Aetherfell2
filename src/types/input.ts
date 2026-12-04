@@ -15,13 +15,14 @@ export interface ThrowAim {
 }
 
 /**
- * The four ways to swing. Sweeps (left, right) are wide and throw foes sideways, a thrust reaches
- * far and drives straight in, an overhead chop is slow and heavy and smashes things down. What
- * each one does is data: content/rules.ts, `combat.swings`.
+ * The eight named ways to swing, around the screen by the way the blade moves. A swing's real direction is an analog
+ * angle (radians, screen space: 0 = to the right, PI/2 = down) that blends the two named ways beside it
+ * (content/swingAngle.ts). Straight up is the thrust, also the neutral blow when the mouse is still. What each one
+ * does is data: content/rules.ts, `combat.swings`. The order is the angle order, one every PI/4.
  */
-export type SwingDir = 'left' | 'right' | 'thrust' | 'overhead';
+export type SwingDir = 'right' | 'downRight' | 'overhead' | 'downLeft' | 'left' | 'upLeft' | 'thrust' | 'upRight';
 
-export const SWING_DIRS: readonly SwingDir[] = ['left', 'right', 'thrust', 'overhead'];
+export const SWING_DIRS: readonly SwingDir[] = ['right', 'downRight', 'overhead', 'downLeft', 'left', 'upLeft', 'thrust', 'upRight'];
 
 /** Everything one player asked for during one sim tick. Small and serialisable — sent over the network as-is. */
 export interface InputSnapshot {
@@ -41,8 +42,8 @@ export interface InputSnapshot {
   jumpHeld: boolean;
   /** Attack button held: press to start winding up, keep holding to charge, let go to swing. */
   attack: boolean;
-  /** Direction hint taken from recent mouse motion (read when the swing is let go). */
-  swingDir: SwingDir;
+  /** Swing angle from recent mouse motion (radians, screen space, see SwingDir; read when the swing is let go). */
+  swing: number;
   /** Block button held. */
   block: boolean;
   /** Edge-triggered actions (true for exactly one snapshot). */
@@ -80,7 +81,7 @@ export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
     jump: false,
     jumpHeld: false,
     attack: false,
-    swingDir: 'right',
+    swing: Math.PI * 1.5,
     block: false,
     interact: false,
     grab: false,

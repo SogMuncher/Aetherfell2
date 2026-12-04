@@ -1,5 +1,6 @@
 // Body moves seen from outside: how arms, torso, head (or a beast's neck) turn through each swing direction and the throw
 import type { MoveDef, MoveId } from '../types';
+import { blendShape } from './swingAngle';
 
 /**
  * Turns are [tilt, yaw, roll] degrees about each joint's pivot (see ArtPart), at wind-up, release
@@ -8,7 +9,7 @@ import type { MoveDef, MoveId } from '../types';
  * negative). Any body whose joints carry these roles (`act` in content/looks.ts) plays them; the
  * sim's timing sets the pace, so a slow axe and a quick knife play the same move at their own speed.
  */
-export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
+const BASE: Readonly<Record<'overhead' | 'thrust' | 'left' | 'right' | 'throw', MoveDef>> = {
   // Chop: raised high over the head, brought down in front.
   overhead: {
     roles: {
@@ -75,4 +76,16 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     body: [-0.3, 0.5, 0.5],
     time: 0.55,
   },
+};
+
+/**
+ * Every body move. The diagonal swings are the moves either side of them, half and half: a slash down-right lies
+ * between the sweep right and the chop, a rising cut between the sweep and the thrust (thrusts are the upward blow).
+ */
+export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
+  ...BASE,
+  downRight: blendShape<MoveDef>(BASE.right, BASE.overhead, 0.5),
+  downLeft: blendShape<MoveDef>(BASE.left, BASE.overhead, 0.5),
+  upRight: blendShape<MoveDef>(BASE.right, BASE.thrust, 0.5),
+  upLeft: blendShape<MoveDef>(BASE.left, BASE.thrust, 0.5),
 };

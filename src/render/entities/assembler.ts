@@ -16,7 +16,7 @@ import type { Sprite } from './sprites';
 
 /** What a thing is doing in a picture: standing, walking, knocked down, or one of the body moves (content/moves.ts). */
 export type Pose = 'idle' | 'walk' | 'down' | MoveId;
-export const POSES: readonly Pose[] = ['idle', 'walk', 'down', 'overhead', 'thrust', 'left', 'right', 'throw'];
+export const POSES: readonly Pose[] = ['idle', 'walk', 'down', 'overhead', 'thrust', 'left', 'right', 'downRight', 'downLeft', 'upLeft', 'upRight', 'throw'];
 /** Pictures along a move: half wound, wound up (held while charging), mid-swing, release, follow-through, settling back. */
 export const MOVE_FRAMES = 6;
 const POSE_FRAMES: Readonly<Record<'idle' | 'walk' | 'down', number>> = { idle: 4, walk: 8, down: 1 };
