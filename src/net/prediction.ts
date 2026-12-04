@@ -6,6 +6,7 @@
  * co-op checks can run it (scripts/coopSmoke.ts).
  */
 import type { EntitySnapshot, InputSnapshot, SimState } from '../types';
+import { foreseen } from '../sim/foresight';
 
 /** What the guest view needs from the replica simulation. */
 export interface Replica {
@@ -15,10 +16,21 @@ export interface Replica {
 
 /** Inputs kept for replaying at most (three seconds). */
 const KEEP = 60;
-/** A difference smaller than this is eased away; bigger ones (a respawn, a big shove) are taken at once. */
-const EASE_WITHIN = 2.5;
+/** A difference smaller than this (metres) is eased away; bigger ones (a respawn, a big shove) are taken at once. */
+const EASE_WITHIN = 4;
 /** How much of the difference is kept after each update (the rest is corrected). */
 const EASE_KEEP = 0.6;
+
+/** Where a foreseen thing was drawn before an update. */
+interface Shown {
+  x: number;
+  y: number;
+  z: number;
+  angle: number;
+  prev: { x: number; y: number };
+  prevZ: number;
+  prevYaw: number | undefined;
+}
 
 export class GuestView {
   /** Our inputs the host has not answered yet, oldest first. */
@@ -36,18 +48,27 @@ export class GuestView {
     if (this.unanswered.length > KEEP) this.unanswered.shift();
   }
 
-  /** A host update. Returns false when it was older than what we have (the fast road may reorder). */
-  adopt(sim: Replica, playerId: string, snap: EntitySnapshot): boolean {
+  /**
+   * A host update. Returns false when it was older than what we have (the fast road may reorder or lose them).
+   * `drawn` is how far between the last two updates things are being drawn now: each thing moves on from there, so
+   * an update that comes early or late never makes anything jump back or skip ahead.
+   */
+  adopt(sim: Replica, playerId: string, snap: EntitySnapshot, drawn = 1): boolean {
     if (snap.tick <= sim.state.tick) return false;
     const old = sim.state.entities;
     const myId = snap.players[playerId];
-    const mine = myId !== undefined ? old.get(myId) : undefined;
-    const shown = mine ? { x: mine.pos.x, y: mine.pos.y, z: mine.z, prev: { ...mine.prev }, prevZ: mine.prevZ } : null;
+    // Everything our foresight moves (we, what we hold, crafts and all aboard them), as drawn now.
+    const shown = new Map<number, Shown>();
+    for (const e of old.values()) {
+      if (e.id !== myId && !foreseen(e) && !(myId !== undefined && e.heldBy === myId)) continue;
+      shown.set(e.id, { x: e.pos.x, y: e.pos.y, z: e.z, angle: e.angle, prev: { ...e.prev }, prevZ: e.prevZ, prevYaw: e.craft?.prevYaw });
+    }
+    const t = Math.max(0, Math.min(1, drawn));
     const next = new Map<number, (typeof snap.entities)[number]>();
     for (const e of snap.entities) {
       const before = old.get(e.id);
-      e.prev = before ? { x: before.pos.x, y: before.pos.y } : { x: e.pos.x, y: e.pos.y };
-      e.prevZ = before ? before.z : e.z;
+      e.prev = before ? { x: before.prev.x + (before.pos.x - before.prev.x) * t, y: before.prev.y + (before.pos.y - before.prev.y) * t } : { x: e.pos.x, y: e.pos.y };
+      e.prevZ = before ? before.prevZ + (before.z - before.prevZ) * t : e.z;
       next.set(e.id, e);
     }
     sim.state.entities = next;
@@ -60,16 +81,26 @@ export class GuestView {
     const answered = me.player.input.seq;
     this.unanswered = this.unanswered.filter((s) => s.seq > answered);
     for (const s of this.unanswered) sim.predict(playerId, s);
-    if (!shown) return true;
-    const ex = shown.x - me.pos.x;
-    const ey = shown.y - me.pos.y;
-    const ez = shown.z - me.z;
-    if (Math.hypot(ex, ey) < EASE_WITHIN && Math.abs(ez) < 2) {
-      me.pos.x += ex * EASE_KEEP;
-      me.pos.y += ey * EASE_KEEP;
-      me.z += ez * EASE_KEEP;
-      me.prev = shown.prev;
-      me.prevZ = shown.prevZ;
+    // The host's truth plus our unanswered inputs is where things are now; small differences from what was drawn
+    // are eased away over a few updates, each thing by its own difference (a deck and its riders move as one).
+    for (const [id, was] of shown) {
+      const e = next.get(id);
+      if (!e) continue;
+      const ex = was.x - e.pos.x;
+      const ey = was.y - e.pos.y;
+      const ez = was.z - e.z;
+      if (Math.hypot(ex, ey) >= EASE_WITHIN || Math.abs(ez) >= EASE_WITHIN) continue;
+      e.pos.x += ex * EASE_KEEP;
+      e.pos.y += ey * EASE_KEEP;
+      e.z += ez * EASE_KEEP;
+      e.prev = was.prev;
+      e.prevZ = was.prevZ;
+      if (e.craft) {
+        let ea = was.angle - e.angle;
+        ea = Math.atan2(Math.sin(ea), Math.cos(ea));
+        e.angle += ea * EASE_KEEP;
+        if (was.prevYaw !== undefined) e.craft.prevYaw = was.prevYaw;
+      }
     }
     return true;
   }

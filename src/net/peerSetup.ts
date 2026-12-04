@@ -1,5 +1,5 @@
 // PeerJS setup for co-op: signalling server choice, host codes, this browser's lasting friend id, plain words for network problems
-import type { PeerOptions } from 'peerjs';
+import type { DataConnection, PeerOptions } from 'peerjs';
 
 export const PREFIX = 'aetherfell2-';
 
@@ -55,4 +55,39 @@ export function netProblem(type: string): string {
     default:
       return `Network problem (${type}). Try again.`;
   }
+}
+
+/** The fast road's channel number. Both ends open it on the sure road's own link, so it needs no handshake of its own. */
+const FAST_ID = 512;
+/**
+ * Nothing new goes on a road while more than this (bytes) still waits to leave: a snapshot is skipped (the next one
+ * replaces it) rather than queued, so a slow line never builds up seconds of old news.
+ */
+export const BACKLOG = 64 * 1024;
+
+/**
+ * The fast road: unordered, and a lost message is never sent again (PeerJS's own "unreliable" option still resends
+ * forever, which is what let delays grow without end). Both ends call this once the sure road is open.
+ */
+export function openFast(conn: DataConnection, onData: (data: unknown) => void): RTCDataChannel | null {
+  try {
+    const ch = conn.peerConnection.createDataChannel('fast', { negotiated: true, id: FAST_ID, ordered: false, maxRetransmits: 0 });
+    ch.binaryType = 'arraybuffer';
+    ch.onmessage = (ev: MessageEvent<unknown>) => onData(ev.data);
+    return ch;
+  } catch {
+    return null;
+  }
+}
+
+/** Sends packed bytes on the fast road if it is open and not backed up; false when it was not sent. */
+export function sendFast(ch: RTCDataChannel | null, bytes: Uint8Array): boolean {
+  if (!ch || ch.readyState !== 'open' || ch.bufferedAmount > BACKLOG) return false;
+  ch.send(bytes as Uint8Array<ArrayBuffer>);
+  return true;
+}
+
+/** The sure road has room: nothing waits in PeerJS's own queue and little in the channel's. */
+export function sureHasRoom(conn: DataConnection): boolean {
+  return conn.open && ((conn as { bufferSize?: number }).bufferSize ?? 0) === 0 && (conn.dataChannel?.bufferedAmount ?? 0) <= BACKLOG;
 }

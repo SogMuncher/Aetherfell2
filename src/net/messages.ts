@@ -12,8 +12,9 @@ export function isGuestMessage(v: unknown): v is GuestMessage {
   if (t === 'hello') return typeof (v as { name?: unknown }).name === 'string' && (v as { name: string }).name.length <= 64;
   if (t === 'ping') return true;
   if (t === 'input') {
-    const i = (v as { input?: unknown }).input;
-    return typeof i === 'object' && i !== null && !Array.isArray(i);
+    const { input, earlier } = v as { input?: unknown; earlier?: unknown };
+    const ok = (i: unknown): boolean => typeof i === 'object' && i !== null && !Array.isArray(i);
+    return ok(input) && (earlier === undefined || (Array.isArray(earlier) && earlier.length <= 4 && earlier.every(ok)));
   }
   if (t === 'cheat') {
     const c = v as { cheat?: unknown; value?: unknown };
