@@ -42,8 +42,6 @@ export interface InputSnapshot {
   jumpHeld: boolean;
   /** Attack button held: press to start winding up, keep holding to charge, let go to swing. */
   attack: boolean;
-  /** Swing angle from recent mouse motion (radians, screen space, see SwingDir; read when the swing is let go). */
-  swing: number;
   /** Block button held. */
   block: boolean;
   /** Edge-triggered actions (true for exactly one snapshot). */
@@ -81,7 +79,6 @@ export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
     jump: false,
     jumpHeld: false,
     attack: false,
-    swing: Math.PI * 1.5,
     block: false,
     interact: false,
     grab: false,

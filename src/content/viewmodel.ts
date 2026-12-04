@@ -21,7 +21,7 @@ export const VIEWMODEL: ViewmodelDef = {
   // Any cut, at any angle: drawn back against the way it will move, across the front, out the other side. A level sweep
   // stays level; a chop starts high and keeps the blade raised into the hit; diagonals are what lies between.
   cut: { hit: [0.03, -0.1, 0.6], travel: 0.2, sink: 0.12, back: 0.45, drop: 0.28, blade: { from: [-0.75, 0.6, 0], hit: [0.7, 0.7, 1.1], to: [0.95, 0.3, 0] }, roll: { side: 1.4, down: 0.4 } },
-  motion: { aim: 11, home: 7, draw: 0.3, lag: 0.35, through: 0.45, tapWind: 0.45, windSpeed: 5 },
+  motion: { aim: 11, home: 7, draw: 0.3, lag: 0.35, through: 0.45, tapWind: 0.45, windReach: 0.25, hold: 0.08 },
   carry: { y: -0.12 },
   sway: { walk: 0.012, breath: 0.004, turn: 0.35, follow: 9 },
   kick: { stiff: 260, damp: 14, push: 0.07, twist: 0.35 },

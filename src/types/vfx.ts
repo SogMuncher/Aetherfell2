@@ -86,11 +86,11 @@ export interface ViewmodelDef {
   /**
    * How it moves between poses: `aim` and `home` are how fast (1/s) it settles on the wound-up pose while you
    * turn the mouse, and back to rest after a blow; `draw` = how much further back (share of the arc) a full
-   * charge draws it; `windSpeed` = how fast the view must turn (radians/s) to wind fully into a cut (slower turns wind
-   * partway, still = the thrust's wind-up); `lag` = how far the tip trails the hand into the blow and whips past it after;
+   * charge draws it; `windReach` = how far (radians) past the thrust's radius the view must turn from where the blow began to
+   * wind fully into a cut; `hold` = how far (m) at most the hand reaches back toward where the blow began; `lag` = how far the tip trails the hand into the blow and whips past it after;
    * `through` = share of the recovery spent following through; `tapWind` = share of a quick tap spent drawing back.
    */
-  motion: { aim: number; home: number; draw: number; lag: number; through: number; tapWind: number; windSpeed: number };
+  motion: { aim: number; home: number; draw: number; lag: number; through: number; tapWind: number; windReach: number; hold: number };
   /** The hand dips when carrying something in the other. */
   carry: { y: number };
   /** Walking, breathing and turning move the weapon: metres of travel, and how fast it catches up with the view. */

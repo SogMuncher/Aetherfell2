@@ -130,6 +130,8 @@ export interface RulesDef {
       snap: number;
       /** Extra ticks a fully charged blow keeps a guard staggered. */
       guardBreak: number;
+      /** How far (radians) the view must turn from where a blow began before it becomes a cut instead of the thrust. */
+      aimRadius: number;
     };
     /**
      * How weapons handle unless they say otherwise (content/handling.ts): a profile per damage kind,

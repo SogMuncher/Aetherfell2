@@ -94,3 +94,28 @@ export function aimAngle(want: number, ok: readonly SwingDir[] | undefined): num
   const b = dirBlend(a);
   return ok.includes(b.a) && ok.includes(b.b) ? a : dirAngle(d);
 }
+
+/**
+ * How far the view has been dragged from where a blow began: `dist` = the angle between the two looks (radians) and
+ * `angle` = which way the new look lies on the start view's screen (0 = right, PI/2 = down), so a blow is drawn across
+ * a target like a line: start on one side, turn the view across, let go.
+ */
+export function lookDrag(yaw0: number, pitch0: number, yaw: number, pitch: number): { angle: number; dist: number } {
+  const c0 = Math.cos(pitch0);
+  const s0 = Math.sin(pitch0);
+  const fx = Math.cos(pitch) * Math.cos(yaw - yaw0);
+  const right = Math.cos(pitch) * Math.sin(yaw - yaw0);
+  const fz = Math.sin(pitch);
+  const up = fz * c0 - fx * s0;
+  return { angle: wrapAngle(Math.atan2(-up, right)), dist: Math.acos(Math.max(-1, Math.min(1, fx * c0 + fz * s0))) };
+}
+
+/** The swing angle of a drag: within `radius` of the start (or dragged straight up) it is the thrust. */
+export function dragAngle(d: { angle: number; dist: number }, radius: number): number {
+  return d.dist < radius ? dirAngle('thrust') : d.angle;
+}
+
+/** The look `dist` radians from a start look the way `angle` (the inverse of lookDrag for small drags). */
+export function dragLook(yaw0: number, pitch0: number, angle: number, dist: number): { yaw: number; pitch: number } {
+  return { yaw: yaw0 + (Math.cos(angle) * dist) / Math.max(0.2, Math.cos(pitch0)), pitch: pitch0 - Math.sin(angle) * dist };
+}

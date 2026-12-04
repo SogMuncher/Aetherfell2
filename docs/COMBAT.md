@@ -11,7 +11,7 @@
 - Order for every source: guard/parry -> material reaction (resistances, burning/soaked via `rules.reactions`) ->
   status rules (cancels/blocks) -> death (`onDestroy`, loot, credit).
 - Melee (`sim/melee`): swings, charge, hitstop, knockback, all numbers in `content/rules.ts` `combat`. A swing's direction is an
-  analog angle (input `swing`, radians on screen, 0 right, PI/2 down; still or up = thrust). Every per-way table (`combat.swings`,
+  analog angle (radians on screen, 0 right, PI/2 down): the way the view was dragged from where it looked when the button went down (`ChargeState.look`, `lookDrag`/`dragAngle` in content/swingAngle.ts; within `charge.aimRadius` or dragged up = thrust). Every per-way table (`combat.swings`,
   handling `angles`, region `aim`, viewmodel `block.dirs`) is keyed by the 8 named ways (`SWING_DIRS`) and read at the angle by
   `content/swingAngle.ts` (`rowAt`, `valueAt`, `feelAt`: the two ways beside it blended; a diagonal data leaves out = its neighbours
   mixed). `aimAngle` keeps it to the ways a weapon's `swings` allows. Swing/charge state, effect requests and hit events carry `angle`

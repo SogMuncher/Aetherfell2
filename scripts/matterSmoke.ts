@@ -1,7 +1,7 @@
 // MATTER: ground tiles and cells of the 3D layer obey the same rules. Rain wets what it reaches and a roof keeps it
 // off, frost and oil, blows break walls, a bolt does not fly through a house, saves and sends. (Fire: matterFireSmoke.ts.)
 import { Simulation } from '../src/sim';
-import { CONTENT, soakAt, validateContent } from '../src/content';
+import { CONTENT, dragLook, soakAt, validateContent } from '../src/content';
 import { VolumeStore } from '../src/sim/world/volume';
 import type { SimEvent } from '../src/types';
 import { GROUND_Z, Tile, brickKey, spotKey, unpackSpot } from '../src/types';
@@ -93,9 +93,9 @@ check('content still validates', validateContent(CONTENT).length === 0, validate
   me.pos.x = me.prev.x = X + 0.5;
   me.pos.y = me.prev.y = Y + 0.5;
   me.z = me.prevZ = sim.tiles.ground(X, Y);
-  const evs = run(sim, 30, (i) => ({ attack: i < 2, swing: 0.4 }));
+  const evs = run(sim, 30, (i) => ({ attack: i < 2, ...(i > 0 ? dragLook(0, 0, 0.4, 0.2) : {}) }));
   const sw = evs.find((e) => e.type === 'swing');
-  check('a slash between two ways keeps its exact angle and strikes a 3D wall', sw?.type === 'swing' && Math.abs(sw.angle - 0.4) < 1e-6 && evs.some((e) => e.type === 'strike'), sw?.type === 'swing' ? `angle ${sw.angle.toFixed(2)}` : 'no swing');
+  check('a slash between two ways keeps its angle and strikes a 3D wall', sw?.type === 'swing' && Math.abs(sw.angle - 0.4) < 0.02 && evs.some((e) => e.type === 'strike'), sw?.type === 'swing' ? `angle ${sw.angle.toFixed(2)}` : 'no swing');
 }
 
 // ---- Blows ---------------------------------------------------------------------------------------

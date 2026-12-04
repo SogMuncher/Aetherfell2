@@ -1,6 +1,6 @@
 // The held item in first person: its picture warped along the swing paths, sheathing, trail, impact flash and flame.
 import type { Entity, HandPose, SimEvent, SimState, SwingDir } from '../../types';
-import { CONTENT, actorHandling, chargeTicks, heldLight, itemDef, thingDef } from '../../content';
+import { CONTENT, actorHandling, chargeTicks, heldLight, itemDef, lookDrag, thingDef } from '../../content';
 import type { Env, LightMap } from '../lighting';
 import { glowDisc, glowLine, glowTriangle } from '../vfx/glow';
 import type { Surface } from '../vfx/glow';
@@ -44,8 +44,6 @@ export class ViewModel {
   private start: SwingStart | null = null;
   private swingAngle: number | null = null;
   /** While winding up: the way the blade leans (screen x / y) times how far into it, following the turning view smoothly. */
-  private windX = 0;
-  private windY = 0;
   private swingT = 0;
   /** While winding up: how far along the arc the hand is aiming (below 0 = drawn back past the start) and how drawn back it is (0..1). */
   private aimS = 0;
@@ -110,7 +108,7 @@ export class ViewModel {
 
     // --- Where the hand is: along the swing's arc (content/viewmodel.ts), settling smoothly between poses.
     const mo = vm.motion;
-    // How fast the view turns (radians/s): it sets how far a wind-up leans into a cut, and drags the item behind it.
+    // How fast the view turns (radians/s): it drags the item behind it.
     const dyaw = Math.atan2(Math.sin(f.yaw - this.lastYaw), Math.cos(f.yaw - this.lastYaw)) / dt;
     const dpit = (f.pitch - this.lastPitch) / dt;
     this.lastYaw = f.yaw;
@@ -133,31 +131,34 @@ export class ViewModel {
       else if (arc && after < mo.through) Object.assign(cur, swingOut(arc, after / mo.through, mo.lag));
       else settle(cur, rest, mo.home, dt);
       glow = sw.power * (1 - Math.min(1, sw.t / Math.max(1, sw.recover)));
-      this.windX = this.windY = 0;
     } else {
       this.start = null;
       this.aimS = 0;
       this.drawn = 0;
       if (c) {
-        // Winding up: drawn back along the arc (further the longer it is held). How far it leans into a cut follows
-        // how fast the view turns: still = the thrust's wind-up, a slow turn leans a little, a fast one all the way,
-        // and the lean glides with the view instead of jumping between poses.
-        const lean = Math.min(1, Math.hypot(dyaw, dpit) / Math.max(0.1, mo.windSpeed));
-        const k = 1 - Math.exp(-mo.aim * dt);
-        this.windX += (Math.cos(c.angle) * lean - this.windX) * k;
-        this.windY += (Math.sin(c.angle) * lean - this.windY) * k;
-        const wind = Math.min(1, Math.hypot(this.windX, this.windY));
-        const arc = arcFor(vm, wind > 1e-3 ? Math.atan2(this.windY, this.windX) : c.angle, wind);
+        // Winding up: the item stays pointed where the view looked when the blow began, so turning the view away
+        // draws it back into the cut that turn will make (drawn further the longer it is held). Near the start look
+        // (or turned straight up) it is the thrust's wind-up; turned further it leans all the way into the cut.
+        const d = c.look ? lookDrag(c.look.yaw, c.look.pitch, f.yaw, f.pitch) : null;
+        const wind = d ? Math.max(0, Math.min(1, (d.dist - ch.aimRadius) / Math.max(1e-3, mo.windReach))) : 0;
+        const arc = arcFor(vm, d && wind > 0 ? d.angle : c.angle, wind);
+        // Where the start look now is on screen, from the eye: the hand reaches back toward it.
+        const back = c.look ? lookDrag(f.yaw, f.pitch, c.look.yaw, c.look.pitch) : null;
+        const reach = back ? Math.min(mo.hold, Math.tan(Math.min(1.2, back.dist)) * mo.hold * 3) : 0;
         const hd = actorHandling(CONTENT, thingDef(CONTENT, e.def), a.weapon);
         const full = chargeTicks(CONTENT, hd, c.angle);
         const frac = c.t <= ch.tap ? 0 : Math.min(1, (c.t + al - ch.tap) / Math.max(1, full - ch.tap));
         this.drawn = smooth((c.t + al) / 6);
         this.aimS = -mo.draw * frac;
-        settle(cur, mix(rest, arcAt(arc, this.aimS), this.drawn), mo.aim, dt);
+        const goal = mix(rest, arcAt(arc, this.aimS), this.drawn);
+        if (back) {
+          goal.x += Math.cos(back.angle) * reach * this.drawn;
+          goal.y -= Math.sin(back.angle) * reach * this.drawn;
+        }
+        settle(cur, goal, mo.aim, dt);
         shake = frac * 0.006 + (c.full ? 0.004 : 0);
         glow = c.full ? 0.6 + 0.4 * Math.sin((c.t + al) * 0.9) : frac * 0.35;
       } else {
-        this.windX = this.windY = 0;
         settle(cur, rest, a.guard ? mo.aim : mo.home, dt);
       }
     }

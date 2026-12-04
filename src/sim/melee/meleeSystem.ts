@@ -1,5 +1,5 @@
 import type { Entity, Handling, SimContext, SimSystem, SwingState, WeaponStats } from '../../types';
-import { actorHandling, aimAngle, chargeTicks, dirAngle, feelAt, isDisabled, itemDef, nearestDir, rowAt, thingDef, weaponStats } from '../../content';
+import { actorHandling, aimAngle, chargeTicks, dirAngle, dragAngle, lookDrag, feelAt, isDisabled, itemDef, nearestDir, rowAt, thingDef, weaponStats } from '../../content';
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld } from './meleeSurface';
 
@@ -45,7 +45,9 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
       pressed = held && !p.prevAttack;
       p.prevAttack = held;
       guard = p.input.block && a.holding === null;
-      aim = aimAngle(p.input.swing, weapon?.swings);
+      // The way the view has been dragged since the blow began (still, barely moved or up = the thrust).
+      const look = a.charge?.look;
+      if (look) aim = aimAngle(dragAngle(lookDrag(look.yaw, look.pitch, p.input.yaw, p.input.pitch), ch.aimRadius), weapon?.swings);
     } else {
       want = a.wantSwing;
       guard = a.wantGuard;
@@ -73,7 +75,7 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
     if (!a.swing && !a.charge && !disabled) {
       if (p) {
         if (pressed && a.holding === null && !guard && (p.stamina >= ch.begin || p.cheats?.endless)) {
-          a.charge = { dir: nearestDir(aim), angle: aim, t: 0, hold: 0, full: false };
+          a.charge = { dir: nearestDir(aim), angle: aim, look: { yaw: p.input.yaw, pitch: p.input.pitch }, t: 0, hold: 0, full: false };
           ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });
         }
       } else if (want !== null) {

@@ -38,9 +38,11 @@ export interface SwingState {
 
 /** A blow being wound up: the button is held (or the creature is gathering itself) before the swing is let go. */
 export interface ChargeState {
-  /** Direction the swing will take (follows the mouse until it is let go): the nearest named way and the analog angle. */
+  /** Direction the swing will take (follows the view until it is let go): the nearest named way and the analog angle. */
   dir: SwingDir;
   angle: number;
+  /** Players: where the view looked when the blow began; the swing goes the way the view has been dragged from it. */
+  look?: { yaw: number; pitch: number };
   /** Ticks held so far. */
   t: number;
   /** Creatures let go by themselves after this many ticks (players: 0, they let go with the button). */

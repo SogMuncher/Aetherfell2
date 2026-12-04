@@ -8,10 +8,6 @@ export class Mouse {
   locked = false;
   private buttons = new Set<number>();
   private pressedButtons = new Set<number>();
-  /** Recent horizontal motion, decays — tells a swing which way to go. */
-  sweep = 0;
-  /** Same, vertical: positive = pulling the mouse toward you (a chop). */
-  sweepV = 0;
 
   constructor(element: HTMLElement) {
     element.addEventListener('click', () => {
@@ -27,8 +23,6 @@ export class Mouse {
       if (!this.locked) return;
       this.yaw += e.movementX * this.sensitivity;
       this.pitch = Math.max(-1, Math.min(1, this.pitch - e.movementY * this.sensitivity * 1.6 * (this.invertY ? -1 : 1)));
-      this.sweep = this.sweep * 0.8 + e.movementX;
-      this.sweepV = this.sweepV * 0.8 + e.movementY;
     });
     window.addEventListener('mousedown', (e) => {
       if (!this.locked) return;
