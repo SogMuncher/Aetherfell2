@@ -136,7 +136,7 @@ export class ArtSprites {
     if (!bank) {
       // Pictures are shared by every individual of the same shape; colours come per individual.
       if (this.banks.size > 800) this.banks.clear();
-      bank = new ArtBank(assemble(id, def, tr.variant, dress), hand, itemCard);
+      bank = new ArtBank(assemble(id, def, tr.variant, dress), hand, itemCard, !thingDef(CONTENT, e.def).craft);
       this.banks.set(bkey, bank);
     }
     const dt = Math.min(0.1, Math.max(0, time - tr.last));

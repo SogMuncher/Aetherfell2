@@ -1,0 +1,180 @@
+// A guest's link to its host: dial, two roads, keys sent, and rejoining by itself when the host goes quiet
+import Peer from 'peerjs';
+import type { DataConnection } from 'peerjs';
+import type { CheatValue, EntitySnapshot, GuestMessage, InputSnapshot, NetStatus, SharedLog, SimEvent } from '../types';
+import { inputHasPress, isHostMessage, packFast, unpackFast } from './messages';
+import { PREFIX, friendId, netProblem, peerOptions } from './peerSetup';
+
+/** A guest says "still here" this often (ms), even while its tab is in the background. */
+export const PING_MS = 2000;
+/** How often the guest checks for a silent host (ms). */
+const WATCH_MS = 1000;
+
+/** Co-op timings (seconds) and tries, set from `rules.coop`. */
+export interface CoopTimes {
+  /** A friend (or host) whose game sends nothing for this long is given up on. */
+  timeout: number;
+  /** Extra time a newly joined friend has before that, while their game builds the world. */
+  loadGrace: number;
+  /** How long a guest waits for the host's world before giving up. */
+  joinWait: number;
+  /** How many times a guest that was playing tries to rejoin after losing the host. */
+  retries: number;
+}
+
+export interface GuestHandlers {
+  welcome(playerId: string, save: Uint8Array): void;
+  snapshot(snap: EntitySnapshot): void;
+  events(events: SimEvent[]): void;
+  /** The party's journal, quests, places and faction feelings changed. */
+  shared(log: SharedLog): void;
+}
+
+/** What the link needs from the session that owns it. */
+export interface GuestOwner {
+  status: NetStatus;
+  coop: CoopTimes;
+}
+
+/**
+ * One guest's link to its host. A host that goes silent for `coop.timeout` (the same patience the host has with its
+ * guests) is redialled, waiting 1, 2, 4… up to 16 s between tries, `coop.retries` times.
+ */
+export class GuestLink {
+  private peer: Peer | null = null;
+  private host: DataConnection | null = null;
+  private hostFast: DataConnection | null = null;
+  private pinger: ReturnType<typeof setInterval> | null = null;
+  private watcher: ReturnType<typeof setInterval> | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  /** The host's world has arrived at least once (so a lost link is worth rejoining). */
+  private inGame = false;
+  private welcomed = false;
+  private tries = 0;
+  /** When the host was last heard from, and when the watchdog last ran (ms, performance.now). */
+  private heard = 0;
+  private watched = 0;
+
+  constructor(private readonly owner: GuestOwner) {}
+
+  get peerId(): string | null {
+    return this.peer?.id ?? null;
+  }
+
+  join(code: string, name: string, h: GuestHandlers): void {
+    this.end();
+    this.inGame = false;
+    this.tries = 0;
+    this.dial(code, name, h);
+  }
+
+  /** Let go of the host link, its timers and its peer. */
+  end(): void {
+    if (this.pinger) clearInterval(this.pinger);
+    if (this.watcher) clearInterval(this.watcher);
+    if (this.timer) clearTimeout(this.timer);
+    this.pinger = this.watcher = this.timer = null;
+    const peer = this.peer;
+    this.peer = this.host = this.hostFast = null;
+    peer?.destroy();
+  }
+
+  sendCheat(cheat: string, value: CheatValue): boolean {
+    if (!this.host?.open) return false;
+    const msg: GuestMessage = { t: 'cheat', cheat, value };
+    void this.host.send(msg);
+    return true;
+  }
+
+  /** Presses go by the sure road, plain movement by the fast one (a lost one is replaced 50 ms later). */
+  sendInput(input: InputSnapshot): void {
+    if (!this.host?.open) return;
+    const msg: GuestMessage = { t: 'input', input };
+    if (!inputHasPress(input) && this.hostFast?.open) void this.hostFast.send(packFast(msg));
+    else void this.host.send(msg);
+  }
+
+  private dial(code: string, name: string, h: GuestHandlers): void {
+    const coop = this.owner.coop;
+    this.owner.status = { role: 'guest', code, peers: 0, message: 'finding your friend…' };
+    this.welcomed = false;
+    const peer = new Peer(peerOptions());
+    this.peer = peer;
+    // Every way this attempt can end lands here once: retry if we were playing, else say why and stop.
+    const fail = (why: string): void => {
+      if (this.peer !== peer) return;
+      this.end();
+      if (this.inGame && this.tries < coop.retries) {
+        const wait = Math.min(16000, 1000 * 2 ** this.tries++);
+        this.owner.status = { role: 'guest', code, peers: 1, message: `${why} Rejoining in ${wait / 1000} s…` };
+        this.timer = setTimeout(() => this.dial(code, name, h), wait);
+        return;
+      }
+      this.owner.status = { role: this.inGame ? 'guest' : 'solo', code, peers: 0, message: this.inGame ? `${why} Reload and join again: your character waits for you.` : why };
+    };
+    this.timer = setTimeout(() => fail('Your friend did not answer in time. Check the code, and that their game is hosting, then try again.'), coop.joinWait * 1000);
+    peer.on('error', (err) => fail(netProblem(err.type)));
+    peer.on('open', () => this.open(code, name, h, peer, fail));
+  }
+
+  /** The sure road, then the fast one, once our own peer is known to the meeting server. */
+  private open(code: string, name: string, h: GuestHandlers, peer: Peer, fail: (why: string) => void): void {
+    const onData = (data: unknown): void => {
+      // Everything but the welcome (which carries the save) comes packed by packFast.
+      const raw = data instanceof Uint8Array || data instanceof ArrayBuffer ? unpackFast(data) : data;
+      if (!isHostMessage(raw)) return;
+      this.heard = performance.now();
+      if (raw.t === 'welcome') {
+        if (this.timer) clearTimeout(this.timer);
+        this.timer = null;
+        this.welcomed = this.inGame = true;
+        this.tries = 0;
+        this.owner.status.message = 'joined';
+        this.owner.status.peers = 1;
+        h.welcome(raw.playerId, raw.save instanceof Uint8Array ? raw.save : new Uint8Array(raw.save as ArrayBuffer));
+        return;
+      }
+      // Nothing from before the host's world arrives belongs to the world on screen.
+      if (!this.welcomed) return;
+      if (raw.t === 'snap') h.snapshot(raw.snap);
+      else if (raw.t === 'shared') h.shared(raw.log);
+      else h.events(raw.events);
+    };
+    const conn = peer.connect(PREFIX + code, { reliable: true });
+    this.host = conn;
+    conn.on('open', () => {
+      this.owner.status.message = 'found your friend, fetching their world…';
+      const hello: GuestMessage = { t: 'hello', name, id: friendId() };
+      void conn.send(hello);
+      // Timers keep running (slowly) in a background tab, unlike drawing: the host knows we are still here.
+      this.pinger = setInterval(() => {
+        if (!conn.open) return;
+        const ping: GuestMessage = { t: 'ping' };
+        void conn.send(ping);
+      }, PING_MS);
+      this.heard = this.watched = performance.now();
+      this.watcher = setInterval(() => this.watch(fail), WATCH_MS);
+      // The fast road, opened once the sure one is up.
+      const fast = peer.connect(PREFIX + code, { reliable: false, label: 'fast', serialization: 'raw' });
+      this.hostFast = fast;
+      fast.on('data', onData);
+      fast.on('close', () => {
+        if (this.hostFast === fast) this.hostFast = null;
+      });
+    });
+    conn.on('data', onData);
+    conn.on('close', () => fail(this.welcomed ? 'Lost touch with the host.' : 'Could not link up with your friend.'));
+  }
+
+  /**
+   * A link can die without PeerJS ever saying "close": rejoin once the host has been silent for `coop.timeout`.
+   * Our own stalls do not count: if this check itself was held up (our game busy building a city), whatever the host
+   * sent meanwhile is still queued unread, so the silence is measured afresh from now.
+   */
+  private watch(fail: (why: string) => void): void {
+    const now = performance.now();
+    if (now - this.watched > WATCH_MS * 3) this.heard = now;
+    this.watched = now;
+    if (this.welcomed && now - this.heard > this.owner.coop.timeout * 1000) fail('Lost touch with the host.');
+  }
+}

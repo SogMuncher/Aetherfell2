@@ -7,14 +7,15 @@ import { CONTENT, itemDef, soakAt } from './content';
 import { applySharedLog } from './net/messages';
 import { GuestView } from './net/prediction';
 import type { UiAction } from './input';
-import { Simulation, createState, loadFromBrowser, saveToBrowser } from './sim';
+import { Simulation, createState, saveToBrowser } from './sim';
+import { Autosave, hasSave, openSave } from './mainSave';
 import { NetSession } from './net';
 import { GameAudio } from './audio';
 import { Renderer, GameUI } from './render';
 import type { MenuAction } from './render';
 import { SettingsStore } from './settings';
 import { SettingsLink } from './settingsLink';
-import type { BodyRegionId, CheatValue, Command, EntitySnapshot, ItemId, RuneId, SimEvent, ThrowAim } from './types';
+import type { BodyRegionId, CheatValue, Command, EntitySnapshot, ItemId, RuneId, SimEvent, SimState, ThrowAim } from './types';
 import { startTicker } from './clock';
 import { JobPool } from './jobs/jobPool';
 import JobWorker from './jobs/jobWorker?worker&inline';
@@ -41,9 +42,6 @@ let localPlayerId = 'local';
 let running = false;
 let guestSnapAt = 0;
 net.coop = CONTENT.rules.coop;
-/** When the world was last saved by itself (ms). */
-let autosavedAt = performance.now();
-
 const ui = new GameUI(
   uiRoot,
   {
@@ -77,20 +75,18 @@ input.mouse.onUnlock = () => {
   ui.toggle('settings');
 };
 
-function hasSave(): boolean {
-  try {
-    return localStorage.getItem('aetherfell2.save') !== null;
-  } catch {
-    return false;
-  }
-}
-
 function replaceSim(next: Simulation): void {
   sim = next;
   renderer.dispose();
   renderer = new Renderer(canvas as HTMLCanvasElement, sim.sampler, sim.tiles, jobs);
   settingsLink.apply();
 }
+
+function startInto(state: SimState): void {
+  replaceSim(new Simulation(state));
+  sim.parkPlayers();
+}
+const autosave = new Autosave(settings, () => (running && net.status.role !== 'guest' ? sim.state : null), (l) => ui.line(l));
 
 const settingsLink = new SettingsLink(settings, audio, input, ui, () => renderer);
 settingsLink.apply();
@@ -145,14 +141,11 @@ function startGame(action: MenuAction, name: string, code: string): void {
     return;
   }
   if (action === 'continue') {
-    const s = loadFromBrowser((seed, cx, cy, realm) => Simulation.regenChunk(seed, cx, cy, realm), () => Simulation.newVolume());
-    if (s) {
-      replaceSim(new Simulation(s));
-      sim.parkPlayers();
-    }
+    // A missing or damaged save keeps the player on the menu, told why, never in a fresh world they did not ask for.
+    if (!openSave(startInto, (l) => ui.line(l))) return;
   }
   localPlayerId = 'local';
-  autosavedAt = performance.now();
+  autosave.restart();
   sim.enqueue({ type: 'join', playerId: 'local', name });
   if (action === 'host') net.startHost((c) => sim.enqueue(c), () => sim.save(), guestCheat);
   running = true;
@@ -184,13 +177,10 @@ function handleUi(actions: UiAction[]): void {
         ui.line('Loading is only possible in solo play.');
         continue;
       }
-      const s = loadFromBrowser((seed, cx, cy, realm) => Simulation.regenChunk(seed, cx, cy, realm), () => Simulation.newVolume());
-      if (s) {
-        replaceSim(new Simulation(s));
-        sim.parkPlayers();
+      if (openSave(startInto, (l) => ui.line(l))) {
         sim.enqueue({ type: 'join', playerId: localPlayerId, name: 'Wanderer' });
         ui.line('World loaded.');
-      } else ui.line('No save found.');
+      }
     } else if (a === 'host') {
       // reserved
     } else if (a === 'debug') {
@@ -205,19 +195,6 @@ function handleUi(actions: UiAction[]): void {
   }
 }
 
-/** Solo or host: save now and then, as the settings ask (never as a guest: the world is the host's). */
-function autosave(now: number): void {
-  if (!running || net.status.role === 'guest') return;
-  const minutes = Number(settings.str('autosave')) || 0;
-  if (minutes <= 0 || now - autosavedAt < minutes * 60_000) return;
-  autosavedAt = now;
-  if (saveToBrowser(sim.state)) ui.line('World saved.');
-  else ui.line('Could not save the world (browser storage may be full).');
-}
-// Closing or hiding the game saves too, so a closed tab never loses the session.
-window.addEventListener('pagehide', () => {
-  if (running && net.status.role !== 'guest' && (Number(settings.str('autosave')) || 0) > 0) saveToBrowser(sim.state);
-});
 
 let last = performance.now();
 let acc = 0;
@@ -275,7 +252,7 @@ function frame(now: number): void {
 
   stepWorld();
   if (running) {
-    autosave(now);
+    autosave.tick(now);
     if (net.status.role === 'guest' && now - trimmedAt > 5000) {
       trimmedAt = now;
       const id = localEntityId();

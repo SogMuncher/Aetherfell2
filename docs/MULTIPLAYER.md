@@ -10,11 +10,12 @@
 - Host input queue (`sim/inputQueue.ts` InputQueues): one input per tick; a tick with none holds the newest keys and stands in
   for the late input (numbered as it, so only its presses count when it lands), for up to 3 ticks. So the host moves a friend
   exactly one step per input and prediction matches (coopSmoke: uneven arrival).
-- Messages and validation: `net/messages.ts` (every incoming message is validated). Transport: `net/net.ts`.
+- Messages and validation: `net/messages.ts` (every incoming message is validated). Transport: `net/net.ts` (host), `net/guest.ts` (a guest's link).
 - Clock: `clock/ticker.ts` steps the sim in a hidden tab; `requestAnimationFrame` only draws.
 - Joining (`net.ts` dial): the menu stays up until the host's world arrives (nothing earlier is applied); the corner says how it
   goes, in plain words (`peerSetup.ts` netProblem), and gives up after `rules.coop.joinWait`. A guest that was playing
-  rejoins by itself up to `retries` times. The host reconnects to the meeting server when it drops.
+  rejoins by itself up to `retries` times (waits 1, 2, 4… 16 s), also when the host is silent for `rules.coop.timeout`
+  (a guest whose own game stalled measures afresh). A rejoining friend replaces its own silent old link, not a second character. The host reconnects to the meeting server when it drops.
 - Presence: guests `ping` every 2 s; silent ones let go after `rules.coop.timeout` (+ `loadGrace` just after joining). Characters wait in `state.absent` and
   return by `aetherfell2.friendId`.
 - Shared record (journal, quests, places, feelings) goes out as a `shared` message on change.
