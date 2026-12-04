@@ -27,7 +27,7 @@ export type { QuestTemplate, QuestWords, TradeDef, RoleDef, FactionDef, DayPart,
 export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/speech';
 export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/handling';
 export type { ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
-export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules } from './defs/rules';
+export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules } from './defs/rules';
 
 
 /** Every registry, collected by src/content/index.ts. Systems receive it as ctx.content. */

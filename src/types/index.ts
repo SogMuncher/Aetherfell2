@@ -3,6 +3,7 @@ export * from './defs';
 export * from './effects';
 export * from './tiles';
 export * from './items';
+export * from './water';
 export * from './input';
 export * from './entities';
 export * from './commands';
