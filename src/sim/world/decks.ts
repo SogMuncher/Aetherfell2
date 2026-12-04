@@ -219,9 +219,17 @@ export function buildSpan(volume: Volume, land: Wet, s: Span, box: { x0: number;
   const list = [...piers].sort((a, b) => a - b);
   for (const { x, y, c } of spanCells(s, box)) {
     if (c < s.c0 || c > s.c1) {
-      // Ramps from the shore, rising toward the deck (a whole row of cells, also on a skewed deck).
-      if (c < s.c0 && s.ramps[0]) volume.set(x, y, s.top - 1, sh('ramp', up[0]), deck);
-      if (c > s.c1 && s.ramps[1]) volume.set(x, y, s.top - 1, sh('ramp', up[1]), deck);
+      // Ramps from the shore, rising toward the deck (a whole row of cells, also on a skewed deck). Each cell meets the
+      // bank it lands on: where the ground past it stands near the deck a flat slab carries on level instead, and under
+      // it an abutment fills down to the ground, so no end floats or dips into the bank (a slanted bank differs across the width).
+      const lowEnd = c < s.c0;
+      if (!s.ramps[lowEnd ? 0 : 1]) continue;
+      const out = spanLocal(s, x + 0.5, y + 0.5);
+      const past = spanAt(s, out.u + (lowEnd ? -1 : 1), out.v);
+      const flat = land.groundAt(past.x, past.y) >= s.top - 0.5;
+      volume.set(x, y, s.top - 1, flat ? sh('slabHigh') : sh('ramp', up[lowEnd ? 0 : 1]), deck);
+      const g = land.groundAt(x + 0.5, y + 0.5);
+      for (let z = s.top - 2; z >= s.top - 5 && z + 1 > g + 0.05; z--) volume.set(x, y, z, sh('cube'), pole);
       continue;
     }
     const atPier = piers.has(c);

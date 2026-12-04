@@ -2,6 +2,7 @@
 import { type CompassSide, type DistrictDef, type PlannedStructure, type StructureDef, type TileKind, houseGeometry, turnToward } from '../../types';
 import type { House, Pt, Rect, Signpost, StreetRun } from './sites';
 import { structureSize } from '../../content/structures';
+import { CONTENT } from '../../content';
 
 
 /**
@@ -72,3 +73,13 @@ export const ROT_OUT: Record<CompassSide, number> = { n: 0, e: 1, s: 2, w: 3 };
 
 /** Front normals: rot0 faces north (-y), rot1 east, rot2 south, rot3 west. */
 export const ROT_OUT_FACE: Record<CompassSide, number> = { n: 0, e: 1, s: 2, w: 3 };
+
+/** Does a house's door open onto land? The cell outside it and the next few metres out (where its steps come down) must be dry. Other forms pass. */
+export function doorOnLand(s: PlannedStructure, wet: (x: number, y: number) => boolean): boolean {
+  if (CONTENT.structures[s.id]?.form !== 'house') return true;
+  const g = houseGeometry(s.x, s.y, s.w, s.d, s.rot);
+  const dx = (g.out.x - g.in.x) / 2;
+  const dy = (g.out.y - g.in.y) / 2;
+  for (let k = 0; k <= 3; k++) if (wet(g.out.x + 0.5 + dx * k, g.out.y + 0.5 + dy * k)) return false;
+  return true;
+}
