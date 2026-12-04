@@ -57,7 +57,6 @@ export function cleanInput(raw: unknown): InputSnapshot {
     jump: b(i.jump),
     jumpHeld: b(i.jumpHeld),
     attack: b(i.attack),
-    swing: n(i.swing, Math.PI * 1.5) % (Math.PI * 2),
     block: b(i.block),
     interact: b(i.interact),
     grab: b(i.grab),

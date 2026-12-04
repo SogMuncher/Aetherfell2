@@ -8,7 +8,7 @@ import { landOf } from '../src/sim/world/terrain';
 import { waterCurrent } from '../src/types';
 import type { Current } from '../src/types';
 import { spawner } from './smokeKit';
-import { CONTENT, dirAngle } from '../src/content';
+import { CONTENT, dirAngle, dragLook } from '../src/content';
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -69,7 +69,10 @@ else {
   run(30);
   const swing = (dir: SwingDir): Splash | undefined => {
     if (me.player) me.player.stamina = 100;
-    return [...run(2, () => ({ attack: true, swing: dirAngle(dir) })), ...run(30, () => ({ swing: dirAngle(dir) }))].find((s) => s.vz <= 0 && Math.hypot(s.vx, s.vy) + Math.abs(s.vz) > 3);
+    // Start the blow looking ahead, then turn the view the way it should cut.
+    const y0 = me.angle;
+    const to = dragLook(y0, 0, dirAngle(dir), 0.2);
+    return [...run(2, (i) => ({ attack: true, ...(i > 0 ? to : { yaw: y0 }) })), ...run(30, () => to)].find((s) => s.vz <= 0 && Math.hypot(s.vx, s.vy) + Math.abs(s.vz) > 3);
   };
   const chop = swing('overhead');
   const sweep = swing('right');

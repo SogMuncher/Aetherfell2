@@ -1,7 +1,7 @@
 // Headless checks for the core mechanics: content validation, frost and ice, throwables, glider,
 // weapons, keys and locked chests, fire traps, and status rules. Prints PASS/FAIL per check.
 import { Simulation, createState } from '../src/sim';
-import { CONTENT, aimAngle, dirAngle, feelAt, handlingOf, rowAt, fillText, itemDef, siteBaseName, spellFor, validateContent } from '../src/content';
+import { CONTENT, aimAngle, dirAngle, dragAngle, dragLook, lookDrag, feelAt, handlingOf, rowAt, fillText, itemDef, siteBaseName, spellFor, validateContent } from '../src/content';
 import { siteInRegion } from '../src/sim/world/sites';
 import { ITEM_FORMS, paintItem } from '../src/render/entities/itemArt';
 import type { Entity, InputSnapshot, SwingDir } from '../src/types';
@@ -134,7 +134,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   const c = spawner(sim).spawn('crate', x + 1.8, y + 0.5, { z: sim.tiles.ground(x + 1.8, y + 0.5) });
   const heldWear = (): number => (me.actor?.weapon ? (itemDef(CONTENT, me.actor.weapon)?.wear ?? 0) : 0);
   const wear0 = heldWear();
-  const ev = run(sim, 60, (i) => ({ attack: i % 30 < 2, swing: dirAngle('thrust') }));
+  const ev = run(sim, 60, (i) => ({ attack: i % 30 < 2 }));
   check('hammer smashes a crate', c.dead || c.hp < c.maxHp, `crate hp ${c.hp}/${c.maxHp}`);
   check('weapon wears with use', heldWear() < wear0, `${wear0} → ${heldWear()}`);
   check('crate breaks noisily', ev.includes('propBroken') || !c.dead);
@@ -435,6 +435,16 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
 {
   const x = 21000;
   const y = 21000;
+  // The swing is the line the view is dragged along since the button went down: a nudge or a turn up stays the thrust.
+  const r = CONTENT.rules.combat.charge.aimRadius;
+  const drag = (ang: number, dist: number, p0 = 0.3): number => {
+    const to = dragLook(1, p0, ang, dist);
+    return dragAngle(lookDrag(1, p0, to.yaw, to.pitch), r);
+  };
+  const off = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  check('a small turn of the view while winding up stays a thrust', drag(0, r * 0.5) === dirAngle('thrust'));
+  check('turning the view up from the start is still a thrust', off(drag(dirAngle('thrust'), 0.4), dirAngle('thrust')) < 0.02);
+  check('turning the view right cuts left to right, down chops', off(drag(0, 0.3), 0) < 0.05 && off(drag(dirAngle('overhead'), 0.3), dirAngle('overhead')) < 0.05);
   /** Holds the button for `hold` ticks, lets go, and reports what the first hit did. */
   const duel = (dir: SwingDir, hold: number, weapon = 'gear:sword:iron:common'): { dmg: number; kb: { x: number; y: number }; stamina: number; frozen: number; them: Entity; me: Entity; sim: Simulation } => {
     const { sim, me } = world();
@@ -454,7 +464,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
         them.ai.think = 50;
       }
       them.vel.x = them.vel.y = 0;
-      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i < hold + 1, swing: dirAngle(dir) } });
+      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i < hold + 1, ...(i > 0 ? dragLook(0, 0, dirAngle(dir), 0.2) : {}) } });
       const evs = sim.step();
       spent = Math.max(spent, stamina0 - (me.player?.stamina ?? 0));
       if (evs.some((e) => e.type === 'hit' && e.target === them.id)) {
@@ -501,7 +511,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
     const w0 = wearNow();
     let n = 0;
     for (let i = 0; i < hits * 40; i++) {
-      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i % 40 < 2, swing: dirAngle('thrust') } });
+      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i % 40 < 2 } });
       for (const ev of sim.step()) if (ev.type === 'strike') n++;
       if (me.player) me.player.stamina = 100;
       if (sim.tiles.kind(x + 2, y + 40) !== kind) break;
