@@ -4,8 +4,13 @@
 **Never:** put rules in net; send non-plain objects; rename released ids (saves and messages store them).
 
 - Join: host sends a compressed save, then 10 Hz entity snapshots (within 220 m of that friend plus all travellers) and events.
-- Two roads per friend: reliable/ordered (join, presses, events, shared record) and unreliable `fast` (movement, snapshots).
-  The fast road is PeerJS `raw` carrying `packFast` (JSON + deflate): PeerJS's own packer cost ~5 ms per snapshot per friend.
+- Two roads per friend on one PeerJS link: reliable/ordered (join, presses, events, shared record) and `fast` (movement, snapshots).
+  The fast road (`peerSetup.ts` openFast) is a negotiated RTCDataChannel with `maxRetransmits: 0` on the sure link's own
+  connection. PeerJS's `reliable: false` still resends forever, so old snapshots used to pile up into growing delay.
+  Messages are `packFast` (JSON + deflate). Backpressure: a friend's snapshot is skipped while their road has > `BACKLOG` waiting.
+- Each fast input carries the 3 before it (`earlier`); the host queue plays each `seq` once, so lost messages cost nothing.
+- Guest foresight (`sim/foresight.ts` foreseen) moves us, crafts, fittings and everything `aboard`; `GuestView.adopt` eases each
+  foreseen thing by its own error and starts others from where they are drawn (`drawn` alpha), so nothing jumps on early updates.
 - Prediction: `net/prediction.ts` + `Simulation.predict` run the host's own rules on the guest; replay unanswered inputs by `seq`.
 - Host input queue (`sim/inputQueue.ts` InputQueues): one input per tick; a tick with none holds the newest keys and stands in
   for the late input (numbered as it, so only its presses count when it lands), for up to 3 ticks. So the host moves a friend
@@ -26,4 +31,4 @@
 New message = type in `types/net.ts` + validator in `messages.ts` + handler in `net.ts`. New synced state belongs in `SimState`.
 
 ## Checks
-`scripts/coopSmoke.ts` (every mechanic that touches state should hold for a guest too).
+`scripts/coopSmoke.ts`, `scripts/netSmoke.ts` (lossy road, early updates, ship deck) (every mechanic that touches state should hold for a guest too).

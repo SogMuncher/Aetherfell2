@@ -3,7 +3,7 @@ import Peer from 'peerjs';
 import type { DataConnection } from 'peerjs';
 import type { CheatValue, Command, HostMessage, InputSnapshot, NetStatus, SimEvent, SimState } from '../types';
 import { SharedLogTracker, cleanCheatValue, cleanFriendId, cleanInput, isGuestMessage, packFast, snapshotFor, unpackFast } from './messages';
-import { PREFIX, makeCode, netProblem, peerOptions } from './peerSetup';
+import { PREFIX, makeCode, netProblem, BACKLOG, openFast, peerOptions, sendFast, sureHasRoom } from './peerSetup';
 import { GuestLink, PING_MS, type CoopTimes, type GuestHandlers } from './guest';
 
 export type { CoopTimes, GuestHandlers } from './guest';
@@ -16,8 +16,8 @@ const INTEREST = 220;
 interface Guest {
   /** The sure road: ordered and reliable. Joining, presses, events, the shared record. */
   sure: DataConnection;
-  /** The fast road: unordered and may drop messages. Movement and snapshots, so one late packet never holds the rest up. Packed by `packFast`. */
-  fast: DataConnection | null;
+  /** The fast road (`openFast`, on the sure road's own link): unordered, lost messages stay lost. Movement and snapshots. */
+  fast: RTCDataChannel | null;
   playerId: string;
   heard: number;
 }
@@ -25,15 +25,13 @@ interface Guest {
 /**
  * Peer-to-peer co-op. The host runs the one true simulation; guests send their input each tick and
  * receive a compressed copy of the world on joining, then a stream of entity snapshots and events.
- * Each friend has two connections: a sure one and a fast one (see Guest). Solo play never touches the network.
+ * Each friend has two roads on one link: a sure one and a fast one (see Guest). Solo play never touches the network.
  */
 export class NetSession {
   status: NetStatus = { role: 'solo', code: null, peers: 0, message: '' };
   private peer: Peer | null = null;
   /** Host: friends by connection id. */
   private guests = new Map<string, Guest>();
-  /** Host: fast roads that arrived before their friend said hello. */
-  private earlyFast = new Map<string, DataConnection>();
   private tickCount = 0;
   private shared = new SharedLogTracker();
   /** Host: tile changes gathered between snapshots; only the latest state of each tile is sent. */
@@ -68,19 +66,15 @@ export class NetSession {
       }, 3000);
     });
     peer.on('connection', (conn) => {
-      if (conn.label === 'fast') {
-        const g = this.guests.get(conn.peer);
-        if (g) g.fast = conn;
-        else this.earlyFast.set(conn.peer, conn);
-      }
-      conn.on('data', (data) => {
-        const raw = conn.label === 'fast' ? unpackFast(data) : data;
+      let fast: RTCDataChannel | null = null;
+      const hear = (data: unknown): void => {
+        const raw = data instanceof Uint8Array || data instanceof ArrayBuffer ? unpackFast(data) : data;
         if (!isGuestMessage(raw)) return;
         const g = this.guests.get(conn.peer);
         if (g) g.heard = performance.now();
         if (raw.t === 'ping') return;
         if (raw.t === 'hello') {
-          if (g || conn.label === 'fast') return;
+          if (g) return;
           // A friend's lasting id, unless someone connected already uses it (then this connection's own id).
           const wanted = cleanFriendId(raw.id);
           // The same friend rejoining before its old link was let go: that old link has stopped pinging, so drop it
@@ -88,8 +82,6 @@ export class NetSession {
           for (const [k, o] of this.guests) if (o.playerId === wanted && performance.now() - o.heard > PING_MS * 2) this.drop(k, o);
           const taken = [...this.guests.values()].some((o) => o.playerId === wanted);
           const playerId = wanted && !taken ? wanted : conn.peer;
-          const fast = this.earlyFast.get(conn.peer) ?? null;
-          this.earlyFast.delete(conn.peer);
           this.guests.set(conn.peer, { sure: conn, fast, playerId, heard: performance.now() + this.coop.loadGrace * 1000 });
           this.status.peers = this.guests.size;
           enqueue({ type: 'join', playerId, name: raw.name.slice(0, 16) || 'Friend' });
@@ -100,15 +92,15 @@ export class NetSession {
         }
         if (!g) return;
         if (raw.t === 'cheat') cheat({ type: 'cheat', playerId: g.playerId, cheat: raw.cheat, value: cleanCheatValue(raw.value) ?? null });
-        else enqueue({ type: 'input', playerId: g.playerId, input: cleanInput(raw.input) });
+        // Inputs the friend sent before (again, in case the fast road lost them): the queue plays each number once.
+        else for (const i of [...(raw.earlier ?? []), raw.input]) enqueue({ type: 'input', playerId: g.playerId, input: cleanInput(i) });
+      };
+      conn.on('open', () => {
+        fast = openFast(conn, hear);
       });
+      conn.on('data', hear);
       const gone = (): void => {
         const g = this.guests.get(conn.peer);
-        if (conn.label === 'fast') {
-          if (g?.fast === conn) g.fast = null;
-          this.earlyFast.delete(conn.peer);
-          return;
-        }
         if (!g || g.sure !== conn) return;
         this.drop(conn.peer, g);
       };
@@ -120,12 +112,11 @@ export class NetSession {
   private drop(key: string, g: Guest): void {
     this.guests.delete(key);
     this.status.peers = this.guests.size;
-    for (const c of [g.sure, g.fast]) {
-      try {
-        c?.close();
-      } catch {
-        // already closed
-      }
+    try {
+      g.fast?.close();
+      g.sure.close();
+    } catch {
+      // already closed
     }
     this.enqueueLeave(g.playerId);
   }
@@ -162,10 +153,12 @@ export class NetSession {
       for (const g of this.guests.values()) if (g.sure.open) void g.sure.send(msg);
     }
     if (!snapTick) return;
+    // A friend whose line is still busy with the last one skips this one: the next replaces it anyway.
     for (const g of this.guests.values()) {
-      const msg: HostMessage = { t: 'snap', snap: snapshotFor(state, g.playerId, INTEREST) };
-      if (g.fast?.open) void g.fast.send(packFast(msg));
-      else if (g.sure.open) void g.sure.send(msg);
+      const fastOpen = g.fast?.readyState === 'open';
+      if (fastOpen ? (g.fast?.bufferedAmount ?? 0) > BACKLOG : !sureHasRoom(g.sure)) continue;
+      const msg = packFast({ t: 'snap', snap: snapshotFor(state, g.playerId, INTEREST) });
+      if (!sendFast(g.fast, msg) && g.sure.open) void g.sure.send(msg);
     }
     const log = this.shared.next(state);
     if (log) {

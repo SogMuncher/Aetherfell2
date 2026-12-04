@@ -9,7 +9,8 @@ import type { CheatValue } from './cheats';
 export type GuestMessage =
   /** `id` is the friend's own lasting id (kept in their browser), so their character waits for them between sessions. */
   | { t: 'hello'; name: string; id?: string }
-  | { t: 'input'; input: InputSnapshot }
+  /** `earlier`: the few inputs before this one again, so one lost on the fast road costs nothing. */
+  | { t: 'input'; input: InputSnapshot; earlier?: InputSnapshot[] }
   /** "Still here": sent on a timer, so a friend whose game is in the background is not let go. */
   | { t: 'ping' }
   /** Asking the host to run a debug cheat; the host decides whether friends may. */

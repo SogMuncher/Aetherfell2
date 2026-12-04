@@ -3,7 +3,7 @@ import Peer from 'peerjs';
 import type { DataConnection } from 'peerjs';
 import type { CheatValue, EntitySnapshot, GuestMessage, InputSnapshot, NetStatus, SharedLog, SimEvent } from '../types';
 import { inputHasPress, isHostMessage, packFast, unpackFast } from './messages';
-import { PREFIX, friendId, netProblem, peerOptions } from './peerSetup';
+import { PREFIX, friendId, netProblem, openFast, peerOptions, sendFast } from './peerSetup';
 
 /** A guest says "still here" this often (ms), even while its tab is in the background. */
 export const PING_MS = 2000;
@@ -43,7 +43,9 @@ export interface GuestOwner {
 export class GuestLink {
   private peer: Peer | null = null;
   private host: DataConnection | null = null;
-  private hostFast: DataConnection | null = null;
+  private hostFast: RTCDataChannel | null = null;
+  /** Our last few inputs, sent again with each new one (see sendInput). */
+  private recent: InputSnapshot[] = [];
   private pinger: ReturnType<typeof setInterval> | null = null;
   private watcher: ReturnType<typeof setInterval> | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -75,7 +77,9 @@ export class GuestLink {
     if (this.timer) clearTimeout(this.timer);
     this.pinger = this.watcher = this.timer = null;
     const peer = this.peer;
+    this.hostFast?.close();
     this.peer = this.host = this.hostFast = null;
+    this.recent = [];
     peer?.destroy();
   }
 
@@ -86,12 +90,18 @@ export class GuestLink {
     return true;
   }
 
-  /** Presses go by the sure road, plain movement by the fast one (a lost one is replaced 50 ms later). */
+  /**
+   * Presses go by the sure road, plain movement by the fast one, which may lose a message: each carries the three
+   * before it again, so the host still plays every step we foresaw unless four in a row are lost.
+   */
   sendInput(input: InputSnapshot): void {
     if (!this.host?.open) return;
+    const earlier = this.recent.slice();
+    this.recent.push(input);
+    if (this.recent.length > 3) this.recent.shift();
+    if (!inputHasPress(input) && sendFast(this.hostFast, packFast({ t: 'input', input, earlier }))) return;
     const msg: GuestMessage = { t: 'input', input };
-    if (!inputHasPress(input) && this.hostFast?.open) void this.hostFast.send(packFast(msg));
-    else void this.host.send(msg);
+    void this.host.send(msg);
   }
 
   private dial(code: string, name: string, h: GuestHandlers): void {
@@ -154,13 +164,8 @@ export class GuestLink {
       }, PING_MS);
       this.heard = this.watched = performance.now();
       this.watcher = setInterval(() => this.watch(fail), WATCH_MS);
-      // The fast road, opened once the sure one is up.
-      const fast = peer.connect(PREFIX + code, { reliable: false, label: 'fast', serialization: 'raw' });
-      this.hostFast = fast;
-      fast.on('data', onData);
-      fast.on('close', () => {
-        if (this.hostFast === fast) this.hostFast = null;
-      });
+      // The fast road, on the same link, once the sure one is up.
+      this.hostFast = openFast(conn, onData);
     });
     conn.on('data', onData);
     conn.on('close', () => fail(this.welcomed ? 'Lost touch with the host.' : 'Could not link up with your friend.'));

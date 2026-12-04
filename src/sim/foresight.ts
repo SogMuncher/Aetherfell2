@@ -7,6 +7,14 @@ import { makeRng } from './simState';
 import { playerSystem } from './player';
 import { craftMotion } from './craft';
 
+/**
+ * Besides a guest's own traveller and what it holds, these move in its foresight: crafts, what is fixed aboard them,
+ * and whoever and whatever stands on one, so a deck and everything on it keep together and keep up with the guest.
+ */
+export function foreseen(o: Entity): boolean {
+  return !!o.craft || !!o.ride || o.aboard !== undefined;
+}
+
 export function foresee(base: SimContext, state: SimState, playerId: string, input: InputSnapshot): void {
   const real = state;
   const id = real.players[playerId];
@@ -15,8 +23,7 @@ export function foresee(base: SimContext, state: SimState, playerId: string, inp
   const own = new Map<number, Entity>([[e.id, e]]);
   const held = e.actor?.holding != null ? real.entities.get(e.actor.holding) : undefined;
   if (held) own.set(held.id, held);
-  // Crafts and what is fixed aboard them fly on in foresight too, so standing on a deck keeps up with it.
-  for (const o of real.entities.values()) if (o.craft || o.ride) own.set(o.id, o);
+  for (const o of real.entities.values()) if (foreseen(o)) own.set(o.id, o);
   const mini: SimState = { ...real, entities: own, players: { [playerId]: e.id }, queues: emptyQueues(), tileChanges: new Set() };
   const query = new SpatialHash();
   const ctx: SimContext = {

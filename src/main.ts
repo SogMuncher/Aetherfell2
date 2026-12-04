@@ -155,7 +155,8 @@ function startGame(action: MenuAction, name: string, code: string): void {
 
 /** Guest: adopt the host's entities (and replay our own unanswered inputs on top). */
 function applySnapshot(snap: EntitySnapshot): void {
-  if (view.adopt(sim, localPlayerId, snap)) guestSnapAt = performance.now();
+  const now = performance.now();
+  if (view.adopt(sim, localPlayerId, snap, (now - guestSnapAt) / SNAP_MS)) guestSnapAt = now;
 }
 
 function react(events: SimEvent[]): void {
