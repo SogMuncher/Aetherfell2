@@ -4,7 +4,7 @@ import type { CityLayout, PlannedStructure, TileKind } from '../../types';
 import type { CityPlan } from './cityParts';
 import type { House, Pt, Rect, Signpost, StreetRun } from './sites';
 import { hash2 } from './noise';
-import { houseFor, weighted } from './cityParts';
+import { doorOnLand, houseFor, weighted } from './cityParts';
 import { CellGrid, type Outline, at, bowed, depthIn, outline, pointAt, radiusAt } from './cityLines';
 import { cityWall, gateSpot, outward } from './cityWall';
 import { BUILD_IN, districtMap } from './cityQuarters';
@@ -65,7 +65,7 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
   const dry = (s: PlannedStructure): boolean =>
     !wet(s.x + s.fx / 2, s.y + s.fy / 2) && !wet(s.x, s.y) && !wet(s.x + s.fx - 1, s.y) && !wet(s.x, s.y + s.fy - 1) && !wet(s.x + s.fx - 1, s.y + s.fy - 1);
   const push = (s: PlannedStructure): boolean => {
-    if (!dry(s)) return false;
+    if (!dry(s) || !doorOnLand(s, wet)) return false;
     plan.push(s);
     return true;
   };

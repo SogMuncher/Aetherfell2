@@ -13,7 +13,7 @@ const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 /**
  * Builds, in the 3D layer, the retaining walls standing in the box: on a walled district's dry bank (within the town's
  * `bank` metres of a river) every cell lower than the street is filled with stone up to it, and the cells at the water's
- * edge carry a low wall facing the river. Bridges keep their ends clear. Safe to repeat: it writes the same cells.
+ * edge carry a low wall facing the river. By a bridge's end the fill stops under its ramp and no wall stands. Safe to repeat: it writes the same cells.
  */
 export function buildBanks(volume: Volume, land: Terrain, box: { x0: number; y0: number; x1: number; y1: number }, spans: readonly Span[]): void {
   const T = CONTENT.world.water.town;
@@ -28,13 +28,14 @@ export function buildBanks(volume: Volume, land: Terrain, box: { x0: number; y0:
       if (!wall) continue;
       const ws = land.waterSpotAt(x + 0.5, y + 0.5);
       if (!ws || !ws.flows || ws.edge < 0 || ws.edge >= T.bank) continue;
-      if (clear.some((b) => x >= b.x0 - 1 && x <= b.x1 + 1 && y >= b.y0 - 1 && y <= b.y1 + 1)) continue;
+      // At a bridge's end the fill stops under its ramp, so the bank meets the ramp instead of leaving a pit beside it.
+      const near = clear.flatMap((b, i) => (x >= b.x0 - 1 && x <= b.x1 + 1 && y >= b.y0 - 1 && y <= b.y1 + 1 ? [(spans[i] as Span).top - 1] : []));
       // The street's height: the river settles `sink` under the levelled ground of the place.
-      const top = Math.round(ws.level + T.sink);
+      const top = Math.min(Math.round(ws.level + T.sink), ...near);
       const g = land.ground(x + 0.5, y + 0.5);
       const mat = tileCode(wall.block);
       for (let z = Math.floor(g); z < top; z++) volume.set(x, y, z, cube, mat);
-      if (ws.edge >= 1 || g > top + 0.3) continue;
+      if (near.length || ws.edge >= 1 || g > top + 0.3) continue;
       // The low wall faces the nearest water.
       let side = 0;
       let low = Infinity;

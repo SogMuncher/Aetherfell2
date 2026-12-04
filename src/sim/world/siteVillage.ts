@@ -2,7 +2,7 @@
 import type { PlannedStructure, SiteLayoutDef, TileKind, VillageStyle } from '../../types';
 import { tileCode } from '../../content/tiles';
 import { CONTENT } from '../../content';
-import { structuredHouse } from './cityParts';
+import { doorOnLand, structuredHouse } from './cityParts';
 import { hash2 } from './noise';
 import type { House, Rect } from './sites';
 
@@ -58,7 +58,7 @@ export function villageLayout(seed: number, l: VillageDef, rx: number, ry: numbe
     const h = structuredHouse(id, sdef, (k) => hash2(salt + k, rx, ry), mx, my, fx, fy);
     // Leave room: nothing built on top of an earlier house, or in a river or lake.
     if (taken.some((o) => h.bounds.x0 <= o.x1 && h.bounds.x1 >= o.x0 && h.bounds.y0 <= o.y1 && h.bounds.y1 >= o.y0)) continue;
-    if (wet(mx, my) || wet(h.x0, h.y0) || wet(h.x1, h.y1)) continue;
+    if (wet(mx, my) || wet(h.x0, h.y0) || wet(h.x1, h.y1) || !doorOnLand(h.structure, wet)) continue;
     taken.push(h.bounds);
     plan.push(h.structure);
     placed++;
