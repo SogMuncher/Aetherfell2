@@ -3,7 +3,7 @@ import { SURFACE_MIX } from './gpuSurfaces';
 
 /**
  * GLSL for the terrain fragment shader, after its uniforms (uCode, uOrigin, uCell, uTexFade) and inputs (vPos, vFlow,
- * vA) and the surface, state and water shaders. `terrainPicture` mixes the tiles' picture into the far colour by distance.
+ * vA, the pixel's own cell) and the surface, state and water shaders. `terrainPicture` mixes the tiles' picture into the far colour by distance.
  */
 export const TERRAIN_PICTURE = `
 // A cell's floor at this texel, drifted for that cell (this tile's surface if the cell is colour only).

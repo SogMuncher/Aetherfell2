@@ -31,10 +31,18 @@ function lean(hi: number, lo: number, h0: number, k: number): number {
   return 0;
 }
 
+const RING: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]];
+/** About how far (m) the bank is, looked for in 1 m rings out to `reach` (the terrain shader looks the same way). */
+function bankDistance(tiles: ReadonlyTiles, reach: number, x: number, y: number): number {
+  for (let s = 1; s <= reach; s++) for (const [dx, dy] of RING) if (Number.isNaN(surfaceAt(tiles, x + dx * s, y + dy * s))) return s - 0.5;
+  return reach;
+}
+
 /**
  * Fills `out` with the current at (x, y) and returns true, or false off open water. The water runs down its surface's
  * lean, read 2 m either way (the terrain shader reads the same neighbours, so what you see is what carries you):
- * lakes are level and still, a river runs at `speed`, its steep stretches rush white and faster.
+ * lakes are level and still, a river runs at `speed`, its steep stretches rush white and faster; near the bank
+ * (`bank` m) it slows and calms.
  */
 export function waterCurrent(tiles: ReadonlyTiles, c: CurrentRules, x: number, y: number, out: Current): boolean {
   out.x = out.y = out.rush = out.drop = 0;
@@ -46,8 +54,9 @@ export function waterCurrent(tiles: ReadonlyTiles, c: CurrentRules, x: number, y
   const m = Math.hypot(dx, dy);
   if (m < 1e-5) return true;
   out.drop = m;
-  out.rush = ease(c.rush[0], c.rush[1], m);
-  const v = (c.speed * ease(c.steep[0], c.steep[1], m) * (1 + out.rush * (c.rushSpeed - 1))) / m;
+  const near = ease(0, c.bank, bankDistance(tiles, c.bank, x, y));
+  out.rush = ease(c.rush[0], c.rush[1], m) * near;
+  const v = (c.speed * ease(c.steep[0], c.steep[1], m) * (1 + out.rush * (c.rushSpeed - 1)) * near) / m;
   out.x = -dx * v;
   out.y = -dy * v;
   return true;

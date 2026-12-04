@@ -273,7 +273,8 @@ export interface ItemRules {
  * fast: rapids, and falls at the top end (the same rule, only steeper). Everything in it is carried toward the water's
  * speed at `grip` x radius² / √mass per second (bigger and lighter things go sooner); a swimmer steering against it
  * keeps that rate's share (rate / (1 + rate)). `spray`: tries per second to find white water within `reach` m of the eye
- * and throw a splash there (one in `rush` of them do).
+ * and throw a splash there (one in `rush` of them do). `bank`: within this many metres of the bank the water runs slower
+ * and less white, easing from still at the edge to full at `bank` m out (the middle of a river is its fastest).
  */
 export interface CurrentRules {
   steep: readonly [number, number];
@@ -282,4 +283,5 @@ export interface CurrentRules {
   rushSpeed: number;
   grip: number;
   spray: { tries: number; reach: number };
+  bank: number;
 }
