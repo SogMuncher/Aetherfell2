@@ -1,149 +1,12 @@
-import type { PartShape, Surface } from '../../types';
+// Paints a body's solids into a sprite: per-pixel ray cast (hits: bodyHit.ts), surface shading and outline
+import type { ArtDef, Surface } from '../../types';
+import { intersect, toUnit, type Prepared } from './bodyHit';
 import { SHADE_ONE } from '../palette';
 import type { Solid } from './artGrow';
 import type { Sprite } from './sprites';
 import { apply } from './bodyMath';
 import { pack, rhash } from '../color';
 import { type CardSource, outline, stampCards } from './paintFinish';
-
-
-export interface Prepared {
-  s: Solid;
-  /** Bounding circle on the picture (metres): pixels outside it cannot hit this solid. */
-  bx: number;
-  by: number;
-  br2: number;
-  /** Ray origin in unit-shape space = o0 + sx·ox + sy·oy; direction d. */
-  o0: [number, number, number];
-  ox: [number, number, number];
-  oy: [number, number, number];
-  d: [number, number, number];
-}
-
-/** Into the solid's unit space: inverse scale × transpose rotation. */
-export function toUnit(s: Solid, x: number, y: number, z: number): [number, number, number] {
-  const a = s.a;
-  const ux = ((a[0] ?? 0) * x + (a[3] ?? 0) * y + (a[6] ?? 0) * z) / s.size[0];
-  const uy = ((a[1] ?? 0) * x + (a[4] ?? 0) * y + (a[7] ?? 0) * z) / s.size[1];
-  const uz = ((a[2] ?? 0) * x + (a[5] ?? 0) * y + (a[8] ?? 0) * z) / s.size[2];
-  return [ux, uy, uz];
-}
-
-/** Ray hit distance against a unit shape, or -1. Writes the unit-space normal into n. */
-export function intersect(shape: PartShape, o: [number, number, number], d: [number, number, number], n: number[]): number {
-  const [ox, oy, oz] = o;
-  const [dx, dy, dz] = d;
-  if (shape === 'ball') {
-    const a = dx * dx + dy * dy + dz * dz;
-    const b = 2 * (ox * dx + oy * dy + oz * dz);
-    const c = ox * ox + oy * oy + oz * oz - 1;
-    const disc = b * b - 4 * a * c;
-    if (disc < 0) return -1;
-    const t = (-b - Math.sqrt(disc)) / (2 * a);
-    if (t < 0) return -1;
-    n[0] = ox + dx * t;
-    n[1] = oy + dy * t;
-    n[2] = oz + dz * t;
-    return t;
-  }
-  if (shape === 'box') {
-    let t0 = -Infinity;
-    let t1 = Infinity;
-    let axis = 0;
-    for (let k = 0; k < 3; k++) {
-      const ok = k === 0 ? ox : k === 1 ? oy : oz;
-      const dk = k === 0 ? dx : k === 1 ? dy : dz;
-      if (Math.abs(dk) < 1e-9) {
-        if (ok < -1 || ok > 1) return -1;
-        continue;
-      }
-      let ta = (-1 - ok) / dk;
-      let tb = (1 - ok) / dk;
-      if (ta > tb) [ta, tb] = [tb, ta];
-      if (ta > t0) {
-        t0 = ta;
-        axis = k;
-      }
-      if (tb < t1) t1 = tb;
-      if (t0 > t1) return -1;
-    }
-    if (t0 < 0) return -1;
-    n[0] = 0;
-    n[1] = 0;
-    n[2] = 0;
-    const dk = axis === 0 ? dx : axis === 1 ? dy : dz;
-    n[axis] = dk > 0 ? -1 : 1;
-    return t0;
-  }
-  if (shape === 'drum') {
-    // Upright cylinder: radius 1 across forward/side, from y = -1 to 1, with flat ends.
-    let best = -1;
-    const A = dx * dx + dz * dz;
-    if (A > 1e-12) {
-      const B = 2 * (ox * dx + oz * dz);
-      const C = ox * ox + oz * oz - 1;
-      const disc = B * B - 4 * A * C;
-      if (disc < 0) return -1;
-      const t = (-B - Math.sqrt(disc)) / (2 * A);
-      const y = oy + dy * t;
-      if (t >= 0 && y >= -1 && y <= 1) {
-        best = t;
-        n[0] = ox + dx * t;
-        n[1] = 0;
-        n[2] = oz + dz * t;
-      }
-    } else if (ox * ox + oz * oz > 1) return -1;
-    if (Math.abs(dy) > 1e-9) {
-      for (const cap of [-1, 1]) {
-        const t = (cap - oy) / dy;
-        if (t < 0 || (best >= 0 && t >= best)) continue;
-        const x = ox + dx * t;
-        const z = oz + dz * t;
-        if (x * x + z * z > 1) continue;
-        best = t;
-        n[0] = 0;
-        n[1] = cap;
-        n[2] = 0;
-      }
-    }
-    return best;
-  }
-  // Cone: base disc at y=0 (radius 1), tip at y=1.
-  let best = -1;
-  const w = 1 - oy;
-  const A = dx * dx + dz * dz - dy * dy;
-  const B = 2 * (ox * dx + oz * dz + w * dy);
-  const C = ox * ox + oz * oz - w * w;
-  const tryT = (t: number): void => {
-    if (t < 0 || (best >= 0 && t >= best)) return;
-    const y = oy + dy * t;
-    if (y < 0 || y > 1) return;
-    best = t;
-    n[0] = ox + dx * t;
-    n[1] = 1 - y;
-    n[2] = oz + dz * t;
-  };
-  if (Math.abs(A) > 1e-9) {
-    const disc = B * B - 4 * A * C;
-    if (disc >= 0) {
-      const sq = Math.sqrt(disc);
-      tryT((-B - sq) / (2 * A));
-      tryT((-B + sq) / (2 * A));
-    }
-  } else if (Math.abs(B) > 1e-9) tryT(-C / B);
-  if (Math.abs(dy) > 1e-9) {
-    const t = -oy / dy;
-    const x = ox + dx * t;
-    const z = oz + dz * t;
-    if (t >= 0 && x * x + z * z <= 1 && (best < 0 || t < best)) {
-      best = t;
-      n[0] = 0;
-      n[1] = -1;
-      n[2] = 0;
-    }
-  }
-  return best;
-}
 
 export function surfaceK(surface: Surface, lit: number, ux: number, uy: number, uz: number, spec: number): number {
   const h = rhash(Math.floor(ux), Math.floor(uy) * 7 + Math.floor(uz) * 13, 5);
@@ -188,17 +51,46 @@ export function surfaceK(surface: Surface, lit: number, ux: number, uy: number, 
   }
 }
 
+/** How far a still, flat-topped thing is viewed from above (radians), and the slab that earns it. */
+const LOW_VIEW = { lean: 0.22, area: 0.4, rise: 0.4 };
+
+/**
+ * How far to look down on a thing when painting it, from its own shape: a still thing built around a wide level slab
+ * high off its foot (a table, bed, chest, altar) only reads as that slab if its top face is in the picture, and a
+ * level view never sees a face pointing straight up. Creatures and anything upright keep 0.
+ */
+export function lowViewLean(def: ArtDef, solids: readonly Solid[]): number {
+  if (def.gait) return 0;
+  let foot = Infinity;
+  for (const s of solids) foot = Math.min(foot, s.c[1] - Math.abs(s.a[4] ?? 0) * s.size[1]);
+  for (const s of solids) {
+    const up = Math.abs(s.a[4] ?? 0);
+    if (s.shape !== 'box' || up < 0.9) continue;
+    const across = Math.hypot((s.a[0] ?? 0) * s.size[0], (s.a[6] ?? 0) * s.size[2]);
+    const along = Math.hypot((s.a[2] ?? 0) * s.size[0], (s.a[8] ?? 0) * s.size[2]);
+    if (4 * across * along >= LOW_VIEW.area && s.c[1] + up * s.size[1] - foot >= LOW_VIEW.rise) return LOW_VIEW.lean;
+  }
+  return 0;
+}
+
 /**
  * Ray-casts solids into a sprite seen from view angle `psi` (radians around the body; 0 = side-on
  * with its head to the viewer's right). `hand` is +1 or -1 to match the world's screen handedness.
+ * `lean` dips the view below level (and tilts the picture's up axis back with it, so the projection stays rigid):
+ * rows are still heights over the foot, so size, anchor and footprint are unchanged; only which faces show changes.
  */
-export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, hand: number, radius: number, top: number, cards?: CardSource): Sprite {
+export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, hand: number, radius: number, top: number, cards?: CardSource, lean = 0): Sprite {
   // Always even, so the foot sits on the same pixel grid however far a held item reaches (the body never shifts).
   const w = 2 * (Math.ceil(radius * ppm) + 1);
   const h = Math.max(2, Math.ceil(top * ppm) + 1);
   // View axes in the creature's [forward, up, side] space.
   const R: [number, number, number] = [Math.cos(psi), 0, Math.sin(psi)];
   const F: [number, number, number] = [-Math.sin(psi) * hand, 0, Math.cos(psi) * hand];
+  // The picture's up axis and the ray direction, both dipped by `lean` (at 0: straight up, and F).
+  const ca = Math.cos(lean);
+  const sa = Math.sin(lean);
+  const U: [number, number, number] = [F[0] * sa, ca, F[2] * sa];
+  const D: [number, number, number] = [F[0] * ca, -sa, F[2] * ca];
   // Light from above, a little left of and in front of the viewer.
   const lx = -0.45;
   const ly = 0.75;
@@ -221,12 +113,12 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
     return {
       s,
       bx: mx * R[0] + my * R[1] + mz * R[2],
-      by: my,
+      by: mx * U[0] + my * U[1] + mz * U[2],
       br2: (br + 1 / ppm) * (br + 1 / ppm),
-      o0: toUnit(s, -F[0] * back - s.c[0], -F[1] * back - s.c[1], -F[2] * back - s.c[2]),
+      o0: toUnit(s, -D[0] * back - s.c[0], -D[1] * back - s.c[1], -D[2] * back - s.c[2]),
       ox: toUnit(s, R[0], R[1], R[2]),
-      oy: toUnit(s, 0, 1, 0),
-      d: toUnit(s, F[0], F[1], F[2]),
+      oy: toUnit(s, U[0], U[1], U[2]),
+      d: toUnit(s, D[0], D[1], D[2]),
     };
   });
   const px = new Uint32Array(w * h);
@@ -264,7 +156,7 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
         const dot = (wn[0] * L[0] + wn[1] * L[1] + wn[2] * L[2]) / nl;
         const lit = 0.5 + 0.62 * Math.max(0, dot);
         // Highlight: light reflected toward the viewer.
-        const towardViewer = -(wn[0] * F[0] + wn[1] * F[1] + wn[2] * F[2]) / nl;
+        const towardViewer = -(wn[0] * D[0] + wn[1] * D[1] + wn[2] * D[2]) / nl;
         // Foliage: the edges that turn away from the viewer are full of gaps you see through.
         if (s.surface === 'leaves') {
           const edge = 1 - Math.abs(towardViewer);

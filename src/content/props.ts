@@ -1,5 +1,6 @@
 // Props (barrels, crates, chests, beds, torches, campfires, trap plates) as art data grown from parts
 import type { ArtDef, ArtId, ArtPart } from '../types';
+import { CHESTS, FURN_COLORS, FURNITURE } from './propsFurniture';
 
 /**
  * Props as forms: barrels, crates, chests, urns, torches, campfires and trap plates are put
@@ -16,38 +17,6 @@ import type { ArtDef, ArtId, ArtPart } from '../types';
 /** A band round a drum-shaped body: a hoop, a lip, a ring of runes. */
 function band(radius: number, at: number, thick: number, color: string, surface: ArtPart['surface'] = 'metal'): ArtPart {
   return { shape: 'drum', align: true, size: [radius, thick, 0], raise: at - thick, color, surface };
-}
-
-/**
- * A strong box with a lid that is shut or thrown open, iron bands and a lock. Its front (the lock)
- * faces forward; `w` is half its width across, `d` half its depth, `h` the height of the box.
- */
-function chest(o: { w: number; d: number; h: number; open: boolean; bands: number; lock: string }): ArtDef {
-  const lidH = o.h * 0.28;
-  const parts: ArtPart[] = [
-    // The box.
-    { shape: 'box', align: true, size: [o.d, o.h * 0.5, o.w], color: 'wood', surface: 'wood' },
-    // Iron bands wrapping the box (and the lid when it is shut), and a strip round the foot.
-    ...Array.from({ length: o.bands }, (_, i): ArtPart => ({
-      shape: 'box',
-      align: true,
-      size: [o.d + 0.012, (o.open ? o.h : o.h + lidH * 2) * 0.5 + 0.01, 0.025],
-      offset: [0, 0, o.w * 0.7 * (o.bands > 1 ? (i / (o.bands - 1)) * 2 - 1 : 0)],
-      color: 'band',
-      surface: 'metal',
-    })),
-    { shape: 'box', align: true, size: [o.d + 0.01, 0.025, o.w + 0.01], color: 'band', surface: 'metal' },
-  ];
-  if (o.open) {
-    // The lid thrown back on its hinges, the dark inside, and a heap of what it held.
-    parts.push({ shape: 'box', align: true, size: [0.03, lidH * 1.6, o.w], raise: o.h - 0.03, offset: [-o.d - 0.03, 0, 0], lean: -22, color: 'wood', surface: 'wood' });
-    parts.push({ shape: 'box', align: true, size: [o.d * 0.9, 0.01, o.w * 0.92], raise: o.h - 0.03, color: '#28180e' });
-    parts.push({ shape: 'ball', count: [6, 9], size: [[0.05, 0.07], [0.04, 0.06], 0], spread: [0, o.d * 0.7], raise: o.h - 0.06, color: 'treasure', surface: 'metal', shade: 0.15 });
-  } else {
-    parts.push({ shape: 'box', align: true, size: [o.d + 0.01, lidH, o.w + 0.01], raise: o.h, color: 'wood', surface: 'wood' });
-    parts.push({ shape: 'box', align: true, size: [0.02, 0.06, 0.05], raise: o.h - 0.08, offset: [o.d + 0.015, 0, 0], color: o.lock, surface: o.lock === 'rune' ? 'glow' : 'metal' });
-  }
-  return { ppm: 20, variants: 3, vary: 0.05, colors: { wood: ['@plank'], band: ['@iron'], treasure: ['@gold'], rune: ['@aether'], lockBrass: ['@brass'] }, parts };
 }
 
 function barrel(o: { tarred: boolean }): ArtDef {
@@ -82,8 +51,6 @@ function urn(o: { sealed: boolean }): ArtDef {
   }
   return { ppm: 22, variants: 3, vary: 0.08, colors: { clay: ['@clay'], paint: ['#2a1c14', '#e0d0b0', '#5a2a1a'], seal: ['@aether'] }, parts };
 }
-
-const FURN_COLORS = { wood: ['@plank'], dark: ['#2a1c12', '#241810'], sheet: ['#cfc7ae', '#bdb59c', '#d8d0b8'], blanket: ['#8a3a30', '#3a4a78', '#4a6a3a', '#7a5a2a'], brass: ['@brass'], stone: ['@stone'], ember: ['@ember'], log: ['@bark'] };
 
 export const PROPS: Record<ArtId, ArtDef> = {
   // Town signs (content/thingsTown.ts): a post with pointing boards, and a bracket with a painted board hung from it.
@@ -124,41 +91,8 @@ export const PROPS: Record<ArtId, ArtDef> = {
       { shape: 'box', align: true, size: [0.45, 0.04, 0.42], raise: 0.33, offset: [0.4, 0, 0], color: 'blanket', surface: 'cloth' },
     ],
   },
-  table: {
-    ppm: 20,
-    variants: 3,
-    vary: 0.05,
-    colors: FURN_COLORS,
-    parts: [
-      { shape: 'box', align: true, size: [0.46, 0.03, 0.46], raise: 0.7, color: 'wood', surface: 'wood' },
-      { shape: 'box', align: true, count: 4, spread: 0.62, turn: 45, size: [0.04, 0.35, 0.04], color: 'wood', surface: 'wood' },
-    ],
-  },
-  cupboard: {
-    ppm: 20,
-    variants: 3,
-    vary: 0.05,
-    colors: FURN_COLORS,
-    parts: [
-      { shape: 'box', align: true, size: [0.26, 0.52, 0.42], color: 'wood', surface: 'wood' },
-      { shape: 'box', align: true, size: [0.29, 0.03, 0.45], raise: 1.04, color: 'wood', surface: 'wood' },
-      { shape: 'box', align: true, size: [0.01, 0.4, 0.18], raise: 0.12, offset: [0.265, 0, 0.2], color: 'dark', surface: 'wood' },
-      { shape: 'box', align: true, size: [0.01, 0.4, 0.18], raise: 0.12, offset: [0.265, 0, -0.2], color: 'dark', surface: 'wood' },
-      { shape: 'ball', align: true, count: 2, spread: 0.04, size: [0.02, 0.02, 0], raise: 0.55, offset: [0.28, 0, 0], color: 'brass', surface: 'metal' },
-    ],
-  },
-  hearth: {
-    ppm: 20,
-    variants: 3,
-    vary: 0.05,
-    colors: FURN_COLORS,
-    parts: [
-      { shape: 'box', align: true, size: [0.4, 0.4, 0.5], color: 'stone', surface: 'stone', shade: 0.1 },
-      { shape: 'box', align: true, size: [0.02, 0.22, 0.3], raise: 0.1, offset: [0.4, 0, 0], color: 'dark' },
-      { shape: 'drum', count: [2, 3], size: [0.05, [0.22, 0.3], 0], spread: [0.08, 0.14], lean: [-80, -70], raise: 0.12, offset: [0.25, 0, 0], color: 'log', surface: 'bark' },
-      { shape: 'ball', count: [3, 4], size: [[0.06, 0.08], 0.05, 0], spread: [0, 0.1], raise: 0.12, offset: [0.28, 0, 0], color: 'ember', surface: 'glow' },
-    ],
-  },
+  // Tables, cupboards, chests and hearths: content/propsFurniture.ts.
+  ...FURNITURE,
   barrel: barrel({ tarred: false }),
   oilBarrel: barrel({ tarred: true }),
   crate: {
@@ -176,10 +110,7 @@ export const PROPS: Record<ArtId, ArtDef> = {
       { shape: 'box', align: true, size: [0.02, 0.03, 0.36], raise: 0.36, offset: [0.385, 0, 0], color: 'slat', surface: 'wood' },
     ],
   },
-  chest: chest({ w: 0.42, d: 0.28, h: 0.42, open: false, bands: 2, lock: 'lockBrass' }),
-  chestOpen: chest({ w: 0.42, d: 0.28, h: 0.42, open: true, bands: 2, lock: 'lockBrass' }),
-  ironChest: chest({ w: 0.5, d: 0.32, h: 0.46, open: false, bands: 3, lock: 'rune' }),
-  ironChestOpen: chest({ w: 0.5, d: 0.32, h: 0.46, open: true, bands: 3, lock: 'rune' }),
+  ...CHESTS,
   urn: urn({ sealed: false }),
   urnSealed: urn({ sealed: true }),
   torch: {

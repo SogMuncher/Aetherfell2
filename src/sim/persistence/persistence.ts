@@ -164,7 +164,11 @@ function isSaveFile(v: unknown): v is SaveFile {
     Array.isArray(o.entities) &&
     Array.isArray(o.chunks) &&
     typeof o.weather === 'object' &&
-    typeof o.players === 'object'
+    typeof o.players === 'object' &&
+    // Read straight into the world, so a save without them would build half a world: refuse it.
+    typeof o.rng === 'number' &&
+    typeof o.factions === 'object' &&
+    o.factions !== null
   );
 }
 
@@ -250,15 +254,20 @@ export function saveToBrowser(state: SimState): boolean {
   }
 }
 
-export function loadFromBrowser(regen: Regen, makeVolume: () => Volume): SimState | null {
+/** A load gives the world, or the plain sentence to show instead ("no save" and "damaged save" are different answers). */
+export type LoadResult = { state: SimState; failure: null } | { state: null; failure: string };
+
+export function loadFromBrowser(regen: Regen, makeVolume: () => Volume): LoadResult {
+  const bad: LoadResult = { state: null, failure: 'That save is damaged or from an older version, so it cannot be opened.' };
   try {
     const b64 = localStorage.getItem(SLOT);
-    if (!b64) return null;
+    if (!b64) return { state: null, failure: 'There is no save to continue from.' };
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return deserialize(bytes, regen, makeVolume);
+    const state = deserialize(bytes, regen, makeVolume);
+    return state ? { state, failure: null } : bad;
   } catch {
-    return null;
+    return bad;
   }
 }

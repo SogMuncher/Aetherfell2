@@ -1,32 +1,14 @@
-// Co-op transport over PeerJS: the host's gates and friends, a guest's link to its host, two roads per friend
+// Co-op transport over PeerJS: the host's gates and friends, two roads per friend (a guest's link: guest.ts)
 import Peer from 'peerjs';
 import type { DataConnection } from 'peerjs';
-import type { CheatValue, Command, EntitySnapshot, GuestMessage, HostMessage, InputSnapshot, NetStatus, SharedLog, SimEvent, SimState } from '../types';
-import { SharedLogTracker, cleanCheatValue, cleanFriendId, cleanInput, inputHasPress, isGuestMessage, isHostMessage, packFast, snapshotFor, unpackFast } from './messages';
-import { PREFIX, friendId, makeCode, netProblem, peerOptions } from './peerSetup';
+import type { CheatValue, Command, HostMessage, InputSnapshot, NetStatus, SimEvent, SimState } from '../types';
+import { SharedLogTracker, cleanCheatValue, cleanFriendId, cleanInput, isGuestMessage, packFast, snapshotFor, unpackFast } from './messages';
+import { PREFIX, makeCode, netProblem, peerOptions } from './peerSetup';
+import { GuestLink, PING_MS, type CoopTimes, type GuestHandlers } from './guest';
+
+export type { CoopTimes, GuestHandlers } from './guest';
 
 const SNAP_EVERY = 2;
-/** A guest says "still here" this often (ms), even while its tab is in the background. */
-const PING_MS = 2000;
-/** Co-op timings (seconds) and tries, set from `rules.coop`. */
-export interface CoopTimes {
-  /** A friend whose game sends nothing for this long is let go. */
-  timeout: number;
-  /** Extra time a newly joined friend has before that, while their game builds the world. */
-  loadGrace: number;
-  /** How long a guest waits for the host's world before giving up. */
-  joinWait: number;
-  /** How many times a guest that was playing tries to rejoin after losing the host. */
-  retries: number;
-}
-
-export interface GuestHandlers {
-  welcome(playerId: string, save: Uint8Array): void;
-  snapshot(snap: EntitySnapshot): void;
-  events(events: SimEvent[]): void;
-  /** The party's journal, quests, places and faction feelings changed. */
-  shared(log: SharedLog): void;
-}
 
 /** How far around each friend things are sent to them (metres). Things are drawn up to 160 m away. */
 const INTEREST = 220;
@@ -52,20 +34,14 @@ export class NetSession {
   private guests = new Map<string, Guest>();
   /** Host: fast roads that arrived before their friend said hello. */
   private earlyFast = new Map<string, DataConnection>();
-  private host: DataConnection | null = null;
-  private hostFast: DataConnection | null = null;
   private tickCount = 0;
   private shared = new SharedLogTracker();
   /** Host: tile changes gathered between snapshots; only the latest state of each tile is sent. */
   private tiles = new Map<string, SimEvent>();
-  private pinger: ReturnType<typeof setInterval> | null = null;
   private enqueueLeave: (playerId: string) => void = () => {};
-  coop: CoopTimes = { timeout: 20, loadGrace: 60, joinWait: 30, retries: 3 };
-  /** Guest: the host's world has arrived at least once (so a lost link is worth rejoining). */
-  private inGame = false;
-  private welcomed = false;
-  private retriesLeft = 0;
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  coop: CoopTimes = { timeout: 20, loadGrace: 60, joinWait: 30, retries: 8 };
+  /** Guest: the link to our host. */
+  private readonly guest = new GuestLink(this);
 
   /**
    * Become a host. Joining friends turn into commands for the sim via `enqueue`. A friend's cheat
@@ -107,6 +83,9 @@ export class NetSession {
           if (g || conn.label === 'fast') return;
           // A friend's lasting id, unless someone connected already uses it (then this connection's own id).
           const wanted = cleanFriendId(raw.id);
+          // The same friend rejoining before its old link was let go: that old link has stopped pinging, so drop it
+          // now rather than giving the friend a second character. (Two live tabs of one browser both ping, so stay apart.)
+          for (const [k, o] of this.guests) if (o.playerId === wanted && performance.now() - o.heard > PING_MS * 2) this.drop(k, o);
           const taken = [...this.guests.values()].some((o) => o.playerId === wanted);
           const playerId = wanted && !taken ? wanted : conn.peer;
           const fast = this.earlyFast.get(conn.peer) ?? null;
@@ -197,103 +176,20 @@ export class NetSession {
 
   /** Become a guest of a friend's world. The menu stays up until their world arrives; `status` says how it goes. */
   join(code: string, name: string, h: GuestHandlers): void {
-    this.endGuest();
-    this.inGame = false;
-    this.retriesLeft = this.coop.retries;
-    this.dial(code, name, h);
-  }
-
-  private dial(code: string, name: string, h: GuestHandlers): void {
-    this.status = { role: 'guest', code, peers: 0, message: 'finding your friend…' };
-    this.welcomed = false;
-    const peer = new Peer(peerOptions());
-    this.peer = peer;
-    // Every way this attempt can end lands here once: retry if we were playing, else say why and stop.
-    const fail = (why: string): void => {
-      if (this.peer !== peer) return;
-      this.endGuest();
-      if (this.inGame && this.retriesLeft-- > 0) {
-        this.status = { role: 'guest', code, peers: 1, message: `${why} Rejoining…` };
-        this.timer = setTimeout(() => this.dial(code, name, h), 3000);
-        return;
-      }
-      this.status = { role: this.inGame ? 'guest' : 'solo', code, peers: 0, message: this.inGame ? `${why} Reload and join again: your character waits for you.` : why };
-    };
-    this.timer = setTimeout(() => fail('Your friend did not answer in time. Check the code, and that their game is hosting, then try again.'), this.coop.joinWait * 1000);
-    peer.on('error', (err) => fail(netProblem(err.type)));
-    peer.on('open', () => {
-      const onData = (data: unknown): void => {
-        // Everything but the welcome (which carries the save) comes packed by packFast.
-        const raw = data instanceof Uint8Array || data instanceof ArrayBuffer ? unpackFast(data) : data;
-        if (!isHostMessage(raw)) return;
-        if (raw.t === 'welcome') {
-          if (this.timer) clearTimeout(this.timer);
-          this.timer = null;
-          this.welcomed = this.inGame = true;
-          this.retriesLeft = this.coop.retries;
-          this.status.message = 'joined';
-          this.status.peers = 1;
-          h.welcome(raw.playerId, raw.save instanceof Uint8Array ? raw.save : new Uint8Array(raw.save as ArrayBuffer));
-          return;
-        }
-        // Nothing from before the host's world arrives belongs to the world on screen.
-        if (!this.welcomed) return;
-        if (raw.t === 'snap') h.snapshot(raw.snap);
-        else if (raw.t === 'shared') h.shared(raw.log);
-        else h.events(raw.events);
-      };
-      const conn = peer.connect(PREFIX + code, { reliable: true });
-      this.host = conn;
-      conn.on('open', () => {
-        this.status.message = 'found your friend, fetching their world…';
-        const hello: GuestMessage = { t: 'hello', name, id: friendId() };
-        void conn.send(hello);
-        // Timers keep running (slowly) in a background tab, unlike drawing: the host knows we are still here.
-        this.pinger = setInterval(() => {
-          if (!conn.open) return;
-          const ping: GuestMessage = { t: 'ping' };
-          void conn.send(ping);
-        }, PING_MS);
-        // The fast road, opened once the sure one is up.
-        const fast = peer.connect(PREFIX + code, { reliable: false, label: 'fast', serialization: 'raw' });
-        this.hostFast = fast;
-        fast.on('data', onData);
-        fast.on('close', () => {
-          if (this.hostFast === fast) this.hostFast = null;
-        });
-      });
-      conn.on('data', onData);
-      conn.on('close', () => fail(this.welcomed ? 'Lost touch with the host.' : 'Could not link up with your friend.'));
-    });
-  }
-
-  /** Guest: let go of the host link, its timers and its peer. */
-  private endGuest(): void {
-    if (this.pinger) clearInterval(this.pinger);
-    if (this.timer) clearTimeout(this.timer);
-    this.pinger = this.timer = null;
-    const peer = this.peer;
-    this.peer = this.host = this.hostFast = null;
-    peer?.destroy();
+    this.guest.join(code, name, h);
   }
 
   get localPeerId(): string | null {
-    return this.peer?.id ?? null;
+    return this.peer?.id ?? this.guest.peerId;
   }
 
   /** Guest: ask the host to run a debug cheat for us. */
   sendCheat(cheat: string, value: CheatValue): boolean {
-    if (!this.host?.open) return false;
-    const msg: GuestMessage = { t: 'cheat', cheat, value };
-    void this.host.send(msg);
-    return true;
+    return this.guest.sendCheat(cheat, value);
   }
 
-  /** Guest: presses go by the sure road, plain movement by the fast one (a lost one is replaced 50 ms later). */
+  /** Guest: send this tick's keys to the host. */
   sendInput(input: InputSnapshot): void {
-    if (!this.host?.open) return;
-    const msg: GuestMessage = { t: 'input', input };
-    if (!inputHasPress(input) && this.hostFast?.open) void this.hostFast.send(packFast(msg));
-    else void this.host.send(msg);
+    this.guest.sendInput(input);
   }
 }

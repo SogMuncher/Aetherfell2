@@ -37,6 +37,7 @@ export class SpatialHash implements SpatialQuery {
   }
 
   near(x: number, y: number, r: number): Entity[] {
+    r = Math.abs(r); // a radius is a distance: -6 means within 6
     const out: Entity[] = [];
     const x0 = Math.floor((x - r) / CELL);
     const x1 = Math.floor((x + r) / CELL);
