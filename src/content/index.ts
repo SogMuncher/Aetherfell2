@@ -3,6 +3,7 @@ import { BIOMES } from './biomes';
 import { BRAINS, FACTIONS, HABITATS } from './living';
 import type { Content } from '../types';
 import { EFFECTS } from './effects';
+import { PARTICLES } from './particles';
 import { FORMS } from './forms';
 import { SMALL_FORMS } from './smallForms';
 import { ITEM_GEAR_ART } from './itemGearArt';
@@ -96,6 +97,7 @@ export const CONTENT: Content = {
   hud: HUD,
   ui: UI_LOOK,
   effects: EFFECTS,
+  particles: PARTICLES,
   viewmodel: VIEWMODEL,
   moves: MOVES,
 };

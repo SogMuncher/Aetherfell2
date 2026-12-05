@@ -1,4 +1,5 @@
-import { type BurstDef, GROUND_Z, type MoteLook, type ParticleKind, type ReadonlyTiles, type SimEvent, type SimState, type SpellLook } from '../../types';
+// Every effect's particles (blows, fire, splashes, spells, rain splashes) from events and emitters, into the one particle system
+import { type BurstDef, GROUND_Z, type MoteLook, type ParticleKind, type ReadonlyTiles, type ReadonlyVolume, type SimEvent, type SimState, type SpellLook, type Vec2 } from '../../types';
 import { CONTENT, heldLight, spellFor, thingDef } from '../../content';
 import type { Env } from '../lighting';
 import { emitFire, type FireSink } from './fireEmitter';
@@ -6,7 +7,9 @@ import { emitThings, type MoteSink } from './thingEmitters';
 import { emitGlideTrails } from './glideTrails';
 import { emitRapids, emitSplash } from './splashEmitter';
 import { spellBurst, spellCone, spellHand, spellNova, spellTrail, spellWard, type SpellSink } from './spellEmitters';
-import { KINDS, type KindMote, MAX, type Particle, TAU, fx } from './particleKinds';
+import { type KindMote, fx } from './particleKinds';
+import { Motes } from './motes';
+import { PARTICLE_RULES } from '../../content/particles';
 
 
 export type { ParticleKind };
@@ -21,13 +24,8 @@ export type { ParticleKind };
  * delivery (bolt, cone, nova, ward) and power into motes. A new rune needs no code here.
  */
 export class Particles implements FireSink, MoteSink, SpellSink {
-  private list: Particle[] = [];
-  /** The live motes (the GPU draws them). */
-  get motes(): readonly Particle[] {
-    return this.list;
-  }
-  /** Dead motes wait here to be reused, so a long fire makes no garbage. */
-  private pool: Particle[] = [];
+  /** The one particle system: every particle, the crumble's pixels included (gpu/gpuMotes.ts draws them). */
+  readonly motes = new Motes();
   private time = 0;
   get clock(): number {
     return this.time;
@@ -38,35 +36,28 @@ export class Particles implements FireSink, MoteSink, SpellSink {
 
   /** A world mote of one of the fixed kinds. */
   spawn(p: KindMote): void {
-    const k = KINDS[p.kind];
-    this.push(p.x, p.y, p.z, p.vx, p.vy, p.vz, p.life, p.size, k.grow, p.r, p.g, p.b, p.r * k.fade[0], p.g * k.fade[1], p.b * k.fade[2], p.glow ? 1 : 0, k.soft, k.lift, k.drag, 0, 0);
+    const dim = CONTENT.particles[p.kind].dim;
+    this.put(p.kind, p.x, p.y, p.z, p.vx, p.vy, p.vz, p.life, p.size, p.r, p.g, p.b, p.r * dim[0], p.g * dim[1], p.b * dim[2], p.glow ? 1 : 0);
   }
 
-  private push(x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, grow: number, r: number, g: number, b: number, r2: number, g2: number, b2: number, glow: number, soft: number, lift: number, drag: number, swirl: number, jitter: number): void {
-    if (this.list.length >= MAX || life <= 0) return;
-    const q = this.pool.pop();
-    if (q) {
-      Object.assign(q, { x, y, z, vx, vy, vz, life, max: life, size, grow, r, g, b, r2, g2, b2, glow, soft, lift, drag, swirl, jitter, pal: null });
-      this.list.push(q);
-    } else this.list.push({ x, y, z, vx, vy, vz, life, max: life, size, grow, r, g, b, r2, g2, b2, glow, soft, lift, drag, swirl, jitter, pal: null });
+  /** Every effect's particle goes in here: its size made whole pixels (as many as its kind allows), colours 0..255. */
+  private put(kind: ParticleKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, r: number, g: number, b: number, r2: number, g2: number, b2: number, glow: number, pal: readonly number[] | null = null, own?: { lift: number; drag?: number; swirl?: number; jitter?: number }): void {
+    const px = PARTICLE_RULES.pixel;
+    const n = Math.max(1, Math.min(CONTENT.particles[kind].pixels, Math.round(size / px)));
+    this.motes.add({ kind, x, y, z, vx, vy, vz, life, size: n * px, r: r / 255, g: g / 255, b: b / 255, r2: r2 / 255, g2: g2 / 255, b2: b2 / 255, glow, pal, ...own });
   }
 
-  /** A flame, smoke puff or ember of a blaze: hard pixels stepping through the palette in the fire rules. */
+  /** A flame, smoke puff or ember of a blaze: pixels stepping through the palette in the fire rules. */
   fire(kind: 'flame' | 'smoke' | 'ember', x: number, y: number, z: number, vx: number, vy: number, vz: number, heat: number, size: number): void {
     const v = CONTENT.rules.fire.vfx;
-    const n = this.list.length;
-    if (kind === 'flame') this.push(x, y, z, vx, vy, vz, 0.45 + Math.random() * 0.45 + heat * 0.2, size, -0.9, 255, 160, 60, 255, 60, 20, 1, 0, 0, 0, 0, 0.5);
-    else if (kind === 'smoke') this.push(x, y, z, vx, vy, vz, 2.5 + Math.random() * 1.5, size, 0.5, 90, 84, 80, 60, 56, 54, 0, 0, 0, 0, 0, 0.2);
-    else this.push(x, y, z, vx, vy, vz, 0.9 + Math.random() * 0.8, size, 0, 255, 190, 90, 255, 90, 30, 1, 0, -6, 0, 0, 0);
-    const p = this.list[n];
-    if (p && this.list.length > n) {
-      p.pal = kind === 'smoke' ? v.smoke : kind === 'flame' ? v.palette : null;
-    }
+    if (kind === 'flame') this.put('flame', x, y, z, vx, vy, vz, 0.45 + Math.random() * 0.45 + heat * 0.2, size, 255, 160, 60, 255, 60, 20, 1, v.palette);
+    else if (kind === 'smoke') this.put('smoke', x, y, z, vx, vy, vz, 2.5 + Math.random() * 1.5, size, 90, 84, 80, 60, 56, 54, 0, v.smoke);
+    else this.put('spark', x, y, z, vx, vy, vz, 0.9 + Math.random() * 0.8, size, 255, 190, 90, 255, 90, 30, 1, null, { lift: -6 });
   }
 
-  /** A spell mote in the given look, with a random 0.6–1.2 variation of its life. */
+  /** A spell mote in the given look (its own pull, drag, curl and flutter), with a random 0.6–1.2 variation of its life. */
   mote(m: MoteLook, x: number, y: number, z: number, vx: number, vy: number, vz: number, sizeMul = 1, lifeMul = 1): void {
-    this.push(x, y, z, vx, vy, vz, m.life * lifeMul * (0.6 + Math.random() * 0.6), m.size * sizeMul * (0.7 + Math.random() * 0.6), m.grow, m.core.r, m.core.g, m.core.b, m.edge.r, m.edge.g, m.edge.b, m.glow, m.soft, m.lift, m.drag, m.swirl, m.jitter);
+    this.put('magic', x, y, z, vx, vy, vz, m.life * lifeMul * (0.6 + Math.random() * 0.6), m.size * sizeMul * (0.7 + Math.random() * 0.6), m.core.r, m.core.g, m.core.b, m.edge.r, m.edge.g, m.edge.b, m.glow, null, { lift: m.lift, drag: m.drag, swirl: m.swirl, jitter: m.jitter });
   }
 
   /** A burst from content/effects.ts, with the count, speed and size scaled for this moment. */
@@ -215,45 +206,9 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     }
   }
 
-  update(dt: number): void {
+  /** Moves every particle one frame on (the wind in m/s; the ground and the 3D layer to land on). */
+  update(dt: number, wind: Vec2, tiles: ReadonlyTiles, volume: ReadonlyVolume): void {
     this.time += dt;
-    const list = this.list;
-    let w = 0;
-    for (let i = 0; i < list.length; i++) {
-      const p = list[i];
-      if (!p) continue;
-      p.life -= dt;
-      if (p.life <= 0) {
-        if (this.pool.length < MAX) this.pool.push(p);
-        continue;
-      }
-      if (p.drag > 0) {
-        const k = Math.exp(-p.drag * dt);
-        p.vx *= k;
-        p.vy *= k;
-        p.vz *= k;
-      }
-      if (p.swirl !== 0) {
-        const a = p.swirl * TAU * dt;
-        const c = Math.cos(a);
-        const s = Math.sin(a);
-        const vx = p.vx * c - p.vy * s;
-        p.vy = p.vx * s + p.vy * c;
-        p.vx = vx;
-      }
-      if (p.jitter > 0) {
-        const j = p.jitter * dt * 20;
-        p.vx += (Math.random() - 0.5) * j;
-        p.vy += (Math.random() - 0.5) * j;
-        p.vz += (Math.random() - 0.5) * j;
-      }
-      p.vz += p.lift * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.z += p.vz * dt;
-      if (p.grow !== 0) p.size *= Math.exp(p.grow * dt);
-      list[w++] = p;
-    }
-    list.length = w;
+    this.motes.update(dt, wind, tiles, volume);
   }
 }
