@@ -9,7 +9,7 @@
 - Local one-liners: `npm run check <area|script|all>` (tsc + checks, failures only, refreshes CODE-MAP),
   `npm run check:sim` (every check, no tsc), `npm run build` (typecheck + play.html). New `*Smoke.ts` files join `all`
   by themselves; add them to an area in `scripts/check.mjs`. Cloud sessions run `npm ci` at start (`.claude/settings.json`).
-- Threads: work on a branch, run tsc + the check for your area only, open a PR, let CI run the full check.
+- Threads: work on a branch, run tsc + the check for your area only, open a PR, let CI run the full check. CI also boots the built game in a browser (`npm run check:boot`): a shader that will not build fails the PR.
   Don't rebuild play.html yourself.
 - Merging: on a green PR press "Enable auto-merge" (squash); it merges itself when `check` passes.
 - One-time repo settings (Sock): Settings -> Actions -> allow actions; Settings -> General -> allow auto-merge;
