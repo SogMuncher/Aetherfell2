@@ -84,6 +84,11 @@ ${smooth ? `    // Steps the size of the cells at this distance, but never lined
     float cw = max(uCell, tp / uLod);
     float tn = min(tp + min(0.6 / max(max(abs(d.x), abs(d.y)) / cw, abs(d.z) / min(cw, uCapZ)), ts), t1);
     float tm = 0.5 * (tp + tn); vec3 pa = q0 + d * tm;
+    // Each pixel and step reads from a scattered spot within half a cell, so the cell lattice's creases never line up
+    // across the screen (lined up, they drew pale bands fixed in the sky, worst facing north, east, south or west).
+    vec2 jp = gl_FragCoord.xy + float(i) * 5.588;
+    vec3 jit = fract(52.9829189 * fract(vec3(dot(jp, vec2(0.06711056, 0.00583715)), dot(jp + 17.0, vec2(0.00583715, 0.06711056)), dot(jp + 41.0, vec2(0.0412, 0.0273)))));
+    pa += (jit - 0.5) * vec3(cw, cw, min(cw, uCapZ)) * 0.5;
     vec3 c; int k; float b; vec4 a = airView(pa, tm, c, k, b);` : `    // Blocky: whole cells, walked cell face to cell face.
     vec3 c; int k; float b; vec4 a = airView(p, t, c, k, b);
     vec3 tt = exitT(floor(p / c) * c, c, p, d);
