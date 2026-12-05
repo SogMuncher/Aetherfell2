@@ -3,7 +3,7 @@ on:
   pull_request:
 concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
 jobs:
-  check:
+  sim:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -12,6 +12,21 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: node scripts/check.mjs all
-      # boots the built game in a browser: a shader that will not build (black screen) fails the PR
-      - run: npm i -g playwright && playwright install --with-deps chromium
+  # boots the built game in a browser: a shader that will not build (black screen) fails the PR
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm i -g playwright && playwright install --with-deps --only-shell chromium
       - run: npm run check:boot
+  # the one required check: a skipped or failed job above must not count as passing
+  check:
+    if: always()
+    needs: [sim, boot]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.sim.result }}" = success && test "${{ needs.boot.result }}" = success
