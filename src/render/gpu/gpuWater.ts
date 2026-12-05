@@ -15,9 +15,12 @@ import { loc } from './glUtil';
  * Ripples: every `splash` event (falls, wading, blows) leaves rings built from its own data: force (`least`..1) sets
  * their height and how long they last, size their wavelength, speed and the hole punched at the middle, velocity which
  * way they run strongest. They lift and drop the near water's vertices (`ringLift` m at force 1), so the surface heaves.
+ * A splash also churns white water (`splashFoam`, over the first `churn` share of its life). The water's picture is
+ * tinted by drifting world-space patches and flow streaks (`tint`), never a repeating tile. Puddles (wet ground) take
+ * only fine rings (`puddle`: wave number, ring speed, slope), from splashes, steps (film-only, negative force) and rain.
  * Rain on open water draws little rings per half-metre cell. Everything fades with distance so far water stays calm.
  */
-export const GPU_WATER = { ripples: 32, life: [2.2, 5.5], least: 0.3, speed: 1.4, period: 2.2, lift: 1.2, ringLift: 0.7, slope: 1.6, ring: 0.06, rain: 0.0035, near: [25, 140], fine: [10, 45], foam: [0.86, 0.91, 0.95] } as const;
+export const GPU_WATER = { ripples: 32, life: [2.2, 5.5], least: 0.3, speed: 1.4, period: 2.2, lift: 1.2, ringLift: 0.7, slope: 1.6, ring: 0.06, rain: 0.0035, near: [25, 140], fine: [10, 45], foam: [0.86, 0.91, 0.95], tint: [0.2, 0.3], churn: 0.6, puddle: [28, 0.45, 0.025] } as const;
 
 const N = GPU_WATER.ripples;
 const C = CONTENT.rules.current;
@@ -85,23 +88,39 @@ vec3 waterWaves(vec2 p, vec2 flow, float px){
   return (wavesAt(p - flowShift(flow, 0.0), flow, px) * w + wavesAt(p - flowShift(flow, 0.5), flow, px) * (1.0 - w)) * inversesqrt(w * w + (1.0 - w) * (1.0 - w));
 }
 // Foam streaks: noise stretched along four fixed directions, weighted toward the flow's (never turned, as wavesAt).
-float foamAt(vec2 q, vec2 a){
+// fine (0..1): how much of the finest octaves this pixel can show (they fade to their mean when under a few pixels).
+float foamAt(vec2 q, vec2 a, float fine){
   float s = 0.0, ws = 1e-3;
   for (int i = 0; i < 4; i++) {
     float an = float(i) * 0.7854; vec2 d = vec2(cos(an), sin(an)); float c = dot(a, d), w = pow(c * c, 4.0) + 0.01;
     vec2 r = vec2(dot(q, d) * 0.7, dot(q, vec2(-d.y, d.x)) * 3.2);
-    s += (wNoise(r) * 0.65 + wNoise(r * 2.3 + 5.1) * 0.35) * w; ws += w;
+    s += (wNoise(r) * 0.45 + wNoise(r * 2.3 + 5.1) * 0.27 + mix(0.5, wNoise(r * 5.1 + 1.7), fine) * 0.17 + mix(0.5, wNoise(r * 11.3 + 8.4), fine) * 0.11) * w; ws += w;
   }
   return s / ws;
 }
+// How much fine detail a pixel px metres wide can show.
+float waterFine(float px){ return 1.0 - smoothstep(0.03, 0.12, px); }
 // White water 0..1 at p: rushing water churns white streaks running with it, more of it the steeper; far off, its share.
 float waterFoam(vec2 p, vec2 flow, float rush, float px){
   if (rush < 0.01) return 0.0;
   float fl = length(flow), w = flowWeight(); vec2 a = fl > 0.0 ? flow / fl : vec2(1.0, 0.0);
-  float n = (foamAt((p - flowShift(flow, 0.0)) * 1.6, a) - 0.5) * w + (foamAt((p - flowShift(flow, 0.5)) * 1.6 + 17.0, a) - 0.5) * (1.0 - w);
+  float fi = waterFine(px);
+  float n = (foamAt((p - flowShift(flow, 0.0)) * 1.6, a, fi) - 0.5) * w + (foamAt((p - flowShift(flow, 0.5)) * 1.6 + 17.0, a, fi) - 0.5) * (1.0 - w);
   n = 0.5 + n * inversesqrt(w * w + (1.0 - w) * (1.0 - w));
-  float edge = 1.0 - rush * 0.8, fo = smoothstep(edge, edge + 0.16, n);
-  return mix(fo, min(1.0, rush * 0.85), smoothstep(0.05, 0.2, px));
+  float edge = 1.0 - rush * 0.8, band = 0.06 + px * 0.8, fo = smoothstep(edge, edge + band, n);
+  return mix(fo, min(1.0, rush * 0.85), smoothstep(0.12, 0.45, px));
+}
+// The water's own picture over its surface colour (1 = as is): broad slow patches and, where it runs, faint streaks
+// along the flow, drifting downstream with it in the two phases, so you can read which way a river runs and no tile
+// repeats every metre.
+float tintAt(vec2 q, vec2 a, float fl, float fine){
+  float broad = wNoise(q * 0.3) * 0.6 + wNoise(q * 0.85 + 3.1) * 0.4;
+  return (broad - 0.5) * ${f(GPU_WATER.tint[0])} + (foamAt(q * 1.1, a, fine) - 0.5) * ${f(GPU_WATER.tint[1])} * min(1.0, fl * 1.5);
+}
+float waterTint(vec2 p, vec2 flow, float px){
+  float fl = length(flow), w = flowWeight(), fi = waterFine(px); vec2 a = fl > 0.0 ? flow / fl : vec2(1.0, 0.0);
+  float n = tintAt(p - flowShift(flow, 0.0), a, fl, fi) * w + tintAt(p - flowShift(flow, 0.5) + 9.0, a, fl, fi) * (1.0 - w);
+  return 1.0 + n * inversesqrt(w * w + (1.0 - w) * (1.0 - w)) * (1.0 - smoothstep(0.2, 1.0, px));
 }
 // Rings from splashes, plus the hole each punched: the heave's height (x, metres) and the surface slope (yz) of the
 // heave and the fine rings on it together, so lit normals follow the lifted vertices. Wave numbers scale with size;
@@ -121,10 +140,6 @@ vec3 waterRipples(vec2 p, float px){
   }
   return s;
 }
-// How far a water vertex rises or falls now (d: distance from the eye).
-float waterLift(vec2 p, vec2 flow, float d){
-  return (waterWaves(p, flow, 0.0).x * ${f(GPU_WATER.lift)} + waterRipples(p, 0.0).x) * (1.0 - smoothstep(30.0, 80.0, d));
-}
 // Rain rings: one drop per half-metre cell (two offset grids), each ring grows and fades, then the next drop falls.
 vec2 rainRings(vec2 p){
   vec2 g = vec2(0.0);
@@ -135,6 +150,40 @@ vec2 rainRings(vec2 p){
     g += dv / d * cos(x * 90.0) * exp(-x * x * 2500.0) * (1.0 - ph) * 90.0;
   }
   return g;
+}
+// White water a splash churns up (its own data, as the rings): a patch where it struck, spreading, and a broken crest
+// riding its first ring, both fizzing into bubbles and settling over the first part of its life.
+float splashFoam(vec2 p, float px){
+  float s = 0.0;
+  for (int i = 0; i < ${N}; i++) {
+    vec4 r = uRip[i], b = uRipB[i]; float age = uTime - r.z, life = 1.0 - age / (b.w * ${f(GPU_WATER.churn)});
+    if (r.w <= 0.0 || age < 0.0 || life <= 0.0) continue;
+    float d = length(p - r.xy), sz = 0.45 + b.x, x = d - b.x - age * ${f(GPU_WATER.speed)} * sqrt(sz / 0.6);
+    float spread = sz * sz * (1.0 + age * 2.0);
+    s += (exp(-d * d / spread) + 0.6 * exp(-x * x * 5.0 / sz) / (1.0 + d * 0.4)) * life * life * r.w;
+  }
+  if (s < 0.02) return 0.0;
+  s = min(1.0, s);
+  float fi = waterFine(px), n = wNoise(p * 6.0) * 0.55 + mix(0.5, wNoise(p * 14.0 + 3.3), fi) * 0.3 + mix(0.5, wNoise(p * 31.0 + 7.7), fi) * 0.15;
+  return mix(smoothstep(1.0 - s, 1.0 - s + 0.08 + px, n), s * 0.6, smoothstep(0.12, 0.45, px));
+}
+// Puddles: only the fine rings of every splash and step close by (a step is a film-only ripple, negative force), plus
+// rain's rings. Shallow, so nothing heaves and nothing churns white.
+vec2 puddleRings(vec2 p, float px, float rain){
+  vec2 g = vec2(0.0); const float kw = ${f(GPU_WATER.puddle[0])};
+  for (int i = 0; i < ${N}; i++) {
+    vec4 r = uRip[i], b = uRipB[i]; float age = uTime - r.z, F = abs(r.w);
+    if (F <= 0.0 || age < 0.0 || age > b.w) continue;
+    vec2 dv = p - r.xy; float d = length(dv) + 1e-3, x = d - b.x * 0.5 - age * ${f(GPU_WATER.puddle[1])};
+    g += dv / d * cos(x * kw) * exp(-x * x * 30.0) * (1.0 - age / b.w) * F / (1.0 + d * 1.5);
+  }
+  g *= kw * ${f(GPU_WATER.puddle[2])} * (1.0 - smoothstep(0.6, 1.4, kw * px));
+  if (rain > 0.0) g += rainRings(p) * ${f(GPU_WATER.rain)} * (1.0 - smoothstep(0.01, 0.03, px));
+  return g;
+}
+// How far a water vertex rises or falls now (d: distance from the eye).
+float waterLift(vec2 p, vec2 flow, float d){
+  return (waterWaves(p, flow, 0.0).x * ${f(GPU_WATER.lift)} + waterRipples(p, 0.0).x) * (1.0 - smoothstep(30.0, 80.0, d));
 }
 // The water surface's normal at p: waves, ripples and (in rain) rings, fading with distance and pixel size (px, m).
 vec3 waterNormal(vec2 p, vec2 flow, float d, float rain, float px){
@@ -153,12 +202,12 @@ export class Ripples {
   private readonly b = new Float32Array(N * 4);
   private next = 0;
 
-  /** A splash's force (0..1), size (m) and velocity across the surface (m/s), starting at `time`. */
-  add(x: number, y: number, force: number, size: number, vx: number, vy: number, time: number): void {
+  /** A splash's force (0..1), size (m) and velocity across the surface (m/s), starting at `time`; `film`: rings on puddles only. */
+  add(x: number, y: number, force: number, size: number, vx: number, vy: number, time: number, film = false): void {
     const i = (this.next++ % N) * 4;
     const [l0, l1] = GPU_WATER.life;
     const F = GPU_WATER.least + (1 - GPU_WATER.least) * force; // even a light touch leaves a ring you can see
-    this.a.set([x, y, time, F], i);
+    this.a.set([x, y, time, film ? -F : F], i);
     this.b.set([size, vx, vy, l0 + (l1 - l0) * F], i);
   }
 

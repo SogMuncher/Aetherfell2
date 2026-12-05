@@ -3,7 +3,7 @@ import { SURFACE_MIX } from './gpuSurfaces';
 
 /**
  * GLSL for the terrain fragment shader, after its uniforms (uCode, uOrigin, uCell, uTexFade) and inputs (vPos, vFlow,
- * vA, the pixel's own cell) and the surface, state and water shaders. `terrainPicture` mixes the tiles' picture into the far colour by distance.
+ * vCell, vA: the triangle's own cell) and the surface, state and water shaders. `terrainPicture` mixes the tiles' picture into the far colour by distance.
  */
 export const TERRAIN_PICTURE = `
 // A cell's floor at this texel, drifted for that cell (this tile's surface if the cell is colour only).
@@ -21,8 +21,9 @@ vec3 groundTex(vec2 tuv, ivec2 ci, uint code, vec2 f){
   return t;
 }
 vec3 terrainPicture(vec3 base, float d){
-  vec2 uv = vPos.xy * 16.0, cf = ((floor(uv) + 0.5) / 16.0 - uOrigin) / uCell, f = fract(cf);
-  ivec2 ci = ivec2(floor(cf)); uint code = texelFetch(uCode, ci, 0).r;
+  // The triangle's own cell (vCell), so a steep face over a cell edge never takes its neighbour's picture.
+  vec2 uv = vPos.xy * 16.0, cf = ((floor(uv) + 0.5) / 16.0 - uOrigin) / uCell, f = clamp(cf - vec2(vCell), 0.0, 1.0);
+  ivec2 ci = vCell; uint code = texelFetch(uCode, ci, 0).r;
   if (code != 255u) {
     // Water's picture drifts with the flow in two phases (gpuWater), so it never smears into streaks (still water too:
     // the phases' jump is the same everywhere, so lakes and rivers meet without a seam).

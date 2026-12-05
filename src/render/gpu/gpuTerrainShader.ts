@@ -1,0 +1,94 @@
+// The GPU terrain's shaders: a fixed grid displaced by height textures, each cell's picture, water, states and fog.
+import { STATE_SHADER } from './gpuStates';
+import { CANOPY_SHADER, GPU_CANOPY } from './gpuCanopy';
+import { GPU_WATER, WATER_SHADER } from './gpuWater';
+import { TERRAIN_PICTURE } from './gpuTerrainPicture';
+import { SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
+
+/** Vertex and fragment shaders for a grid of `v` x `v` vertices. */
+export const terrainShaders = (v: number): { vs: string; fs: string } => ({ vs: VS(v), fs: FS });
+
+
+const VS = (V: number): string => `#version 300 es
+uniform mat4 uVP; uniform sampler2D uH; uniform sampler2D uC; uniform vec3 uEye; uniform vec2 uCanopy; uniform vec2 uLift; uniform vec2 uOrigin; uniform float uCell; uniform float uSink;
+${WATER_SHADER}
+out vec3 vPos; out vec3 vCol; out float vCov; out vec2 vFlow; out float vRush; flat out ivec2 vCell;
+void main(){
+  int i = gl_VertexID % ${V}; int j = gl_VertexID / ${V};
+  vec3 hc = texelFetch(uH, ivec2(i, j), 0).rgb;
+  vec2 xy = uOrigin + vec2(i, j) * uCell;
+  // Treetops rise in with distance while the tree pictures fade out, so forests never pop.
+  float dd = length(xy - uEye.xy);
+  // Building and wall blocks rise exactly where the real structures dissolve (gpuStructures fade).
+  float rise = smoothstep(uCanopy.x, uCanopy.y, dd);
+  vCov = clamp(hc.g * rise / ${GPU_CANOPY.fullAt.toFixed(2)}, 0.0, 1.0); // far woods (gpuCanopy)
+  float h = hc.r + hc.g * rise + hc.b * smoothstep(uLift.x, uLift.y, dd) - uSink;
+  vec4 cc = texelFetch(uC, ivec2(i, j), 0); vCol = cc.rgb; // alpha (water, fire glow) is the triangle's own cell's (FS)
+  // Both triangles of cell (i, j) end on its corner (i, j + 1), the provoking vertex whose flat values they take, so
+  // every pixel knows its triangle's cell exactly, even on a steep bank face standing over a cell edge.
+  vCell = ivec2(i, max(j - 1, 0));
+  vec3 fl = waterFlow(uH, uC, ivec2(i, j), uCell); vFlow = fl.xy; vRush = fl.z;
+  // Only a corner with water on all four cells heaves with waves and ripples: one on the shore stays put with its bank.
+  ivec2 w0 = max(ivec2(i, j) - 1, ivec2(0));
+  bool inner = cc.a > 0.99 && texelFetch(uC, ivec2(w0.x, j), 0).a > 0.99 && texelFetch(uC, ivec2(i, w0.y), 0).a > 0.99 && texelFetch(uC, w0, 0).a > 0.99;
+  if (inner) h += waterLift(xy, vFlow, dd); // rivers run downhill, steep water rushes; waves (gpuWater)
+  vec3 p = vec3(xy, h);
+  vPos = p; gl_Position = uVP * vec4(p, 1.0);
+}`;
+const FS = `#version 300 es
+precision highp float; precision highp usampler2D;
+${SURFACE_SHADER}
+${SURFACE_OUT}
+${STATE_SHADER}
+${CANOPY_SHADER}
+${WATER_SHADER}
+uniform vec3 uEye; uniform vec3 uFog; uniform float uFogDist;
+uniform vec4 uHole; uniform usampler2D uCode; uniform vec2 uOrigin; uniform float uCell; uniform float uTexOn; uniform vec2 uTexFade;
+uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay; uniform vec2 uFarFilm;
+uniform sampler2D uC;
+in vec3 vPos; in vec3 vCol; in float vCov; in vec2 vFlow; in float vRush; flat in ivec2 vCell; layout(location = 0) out vec4 o;
+float vA; // this pixel's cell: water (1) or glow, set first in main (terrainPicture reads it)
+${TERRAIN_PICTURE}
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){
+  surfLodFrom(fwidth(vPos.xy * 16.0)); // before any branch: screen derivatives
+  float px = length(fwidth(vPos.xy)); // metres per pixel here: water detail finer than a few pixels fades out
+  if (vPos.x > uHole.x && vPos.x < uHole.z && vPos.y > uHole.y && vPos.y < uHole.w) discard;
+  vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); if (n.z < 0.0) n = -n;
+  // Water or glow is the triangle's own cell's (never blended, or water edges glow like fire). Read from the pixel's
+  // position it was ambiguous on steep faces over a cell edge: water climbed banks and walls and edges drew dark lines.
+  vA = texelFetch(uC, vCell, 0).a;
+  float d = length(vPos - uEye);
+  vec3 base = vCol;
+  if (uTexOn > 0.5) base = terrainPicture(base, d);
+  // How much a film shines on this ground: its own surface's, fading to far land's (no surface known there) with the detail.
+  surfGloss = mix(surfGloss < 0.0 ? uFarFilm.x : surfGloss, uFarFilm.x, uTexOn > 0.5 ? smoothstep(uTexFade.x, uTexFade.y, d) : 1.0);
+  // Soft patches across the land (the near ground never looks flat).
+  base = surfPatches(base, vPos.xy, d);
+  if (vCov > 0.0) base = canopyShade(base, vCol, vCov);
+  // Lit later, per pixel, by the one light pass (gpuLight.ts): here only what it is, what glows, and the fog.
+  vec3 glow = vec3(0.0);
+  float foam = 0.0;
+  if (vA > 0.99) { // far water mirrors like near water; waves, ripples, rain rings; rushing water churns white and dull
+    foam = max(waterFoam(vPos.xy, vFlow, vRush, px), splashFoam(vPos.xy, px));
+    base *= waterTint(vPos.xy, vFlow, px);
+    surfShine = max(surfShine, uFarFilm.y) * (1.0 - foam * 0.85);
+    n = normalize(mix(waterNormal(vPos.xy, vFlow, d, uRainWet, px), vec3(0.0, 0.0, 1.0), foam * 0.6));
+  }
+  else if (uTexOn < 0.5) base = rainStates(base, vPos.xy * 16.0, uRainWet); // far land gets wet in the rain too
+  if (uTexOn > 0.5 && vA <= 0.99) {
+    base = blendStates(base, vCell, vPos.xy * 16.0, uRainWet, 0.7 + 0.3 * sin(uTime * 20.0 + vPos.x * 3.0), glow);
+    // Puddles (films that ripple, as wet): fine rings from steps, splashes and rain; no heave, no white water.
+    float pw = smoothstep(0.55, 1.0, stateRipple(vCell, uRainWet)) * (1.0 - smoothstep(${GPU_WATER.fine[0]}.0, ${GPU_WATER.fine[1]}.0, d));
+    if (pw > 0.01) n = normalize(n + vec3(-puddleRings(vPos.xy, px, uRainWet) * pw, 0.0));
+  }
+  vec3 emit = base * glow;
+  if (vA > 0.99) {
+    float glint = d < 900.0 && h2(floor(vPos.xy * 0.5 + vec2(floor(uTime * 2.0), 0.0))) > 0.992 ? (1.4 * uDay + 0.3) * 0.31 : 0.0;
+    base = mix(base * 0.75 + uHorizon * 0.25 + glint, vec3(${GPU_WATER.foam.join(', ')}), foam); // a quarter sky, lit like the ground; foam white
+  } else if (vA > 0.0) emit += vec3(0.9, 0.38, 0.09) * vA * 2.0 * (0.75 + 0.25 * sin(uTime * 9.0 + vPos.x * 0.7 + vPos.y * 0.3));
+  surfaceOut(base, n, 1.0, surfShine);
+  float f = min(0.97, 1.0 - exp(-d / uFogDist));
+  o = vec4(emit * (1.0 - f) + uFog * f, 1.0);
+}`;

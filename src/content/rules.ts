@@ -142,7 +142,7 @@ export const RULES: RulesDef = {
   pickReach: 4.5,
   gravity: 22,
   splash: { fall: 2, wade: 0.7, every: 8, full: 6000 },
-  current: { steep: [0.001, 0.015], speed: 1.1, rush: [0.03, 0.2], rushSpeed: 3.5, grip: 50, spray: { tries: 240, reach: 24 }, bank: 3 },
+  current: { steep: [0.0002, 0.006], speed: 1.3, rush: [0.03, 0.2], rushSpeed: 3.5, grip: 50, spray: { tries: 240, reach: 24 }, bank: 3 },
   sites: { fill: 180, keep: 280, stage: 360 },
   chunks: { ahead: 4, rows: 32, lead: 4 },
   hireFee: 50,

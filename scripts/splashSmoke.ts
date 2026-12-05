@@ -124,5 +124,6 @@ else {
   run(40);
   check('on the 3D floor over the water no current carries you', Math.hypot(me.pos.x - x0, me.pos.y - y0) < 0.01);
 }
+check('puddles ripple: the wet state is a film that ripples, frost (a crust) does not', (CONTENT.matterStates.wet.ripple ?? 0) > 0 && !CONTENT.matterStates.frost.ripple);
 if (failed) throw new Error(`${failed} splash check(s) failed`);
 console.log('all splash checks passed');
