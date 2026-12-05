@@ -67,9 +67,12 @@ export interface SeedRivers {
 }
 const bySeed = new Map<number, SeedRivers>();
 
+/** Past this many traced nodes (~40 km of travel) a seed's rivers start afresh: they re-trace the same from the seed. */
+const MAX_NODES = 150000;
+
 export function riversOf(seed: number): SeedRivers {
   let s = bySeed.get(seed);
-  if (!s) {
+  if (!s || s.nodes.size > MAX_NODES) {
     if (bySeed.size > 4) bySeed.clear();
     s = { nodes: new Map(), long: new Set(), buckets: new Map(), traced: new Set(), ready: new Set() };
     bySeed.set(seed, s);
