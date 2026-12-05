@@ -1,6 +1,7 @@
 import type { Content, Effect, RuneId, SpellDef, StatusDef } from '../../types';
 import type { AudioEngine } from '../engine';
 import { clamp, hashString, jit, rint, rnd } from './vary';
+import { DELIVERY_SOUNDS, ELEMENT_SOUNDS, type Element, type SoundLayer } from './spellVoices';
 
 /**
  * Spell and status sounds, built from what the magic actually does.
@@ -13,9 +14,10 @@ import { clamp, hashString, jit, rint, rnd } from './vary';
  * On top, each rune sings its own note (from its spoken word), so a spell has a little melody
  * players learn by ear, tuned to the key the music is in.
  *
- * A new rune or status needs no audio code: its effects already say how it sounds.
+ * A new rune or status needs no audio code: its effects already say how it sounds. The recipes
+ * themselves are data in spellVoices.ts.
  */
-export type Element = 'flame' | 'water' | 'frost' | 'wind' | 'earth' | 'life' | 'venom' | 'blade' | 'arcane' | 'oil' | 'summon' | 'warmth' | 'daze';
+export type { Element };
 
 type Mix = Map<Element, number>;
 
@@ -146,96 +148,43 @@ function shapeOf(s: SpellDef): Shape {
   }
 }
 
+/** Plays a list of sound layers: pitch scale `P`, level `L`, length `D`, default attack, sweep direction and burst size. */
+function playLayers(e: AudioEngine, out: AudioNode, t: number, layers: readonly SoundLayer[], P: number, L: number, D: number, attack: number, sweep: number, big: number): void {
+  for (const ly of layers) {
+    if (ly.chance !== undefined && Math.random() >= ly.chance) continue;
+    const n = ly.chord ? ly.chord.length : ly.count ? rint(ly.count[0], ly.count[1]) : 1;
+    for (let i = 0; i < n; i++) {
+      let f = rnd(ly.hz[0], ly.hz[1]) * (ly.fixed ? 1 : P) * (ly.chord?.[i] ?? 1);
+      let to = ly.to === undefined ? undefined : f * ly.to;
+      // Inward spells run the sweep the other way.
+      if (to !== undefined && ly.follow && sweep < 0) [f, to] = [to, f];
+      const tt = t + (ly.delay ?? 0) * D + (ly.chord ? i * jit(ly.step ?? 0.06, 0.3) : rnd(0, (ly.scatter ?? 0) * D));
+      const dur = Math.max(0.01, jit(ly.dur * D, 0.1));
+      const lv = L * ly.level * Math.sqrt(big);
+      const att = ly.attack ?? attack;
+      if (ly.src === 'noise') e.burst(out, tt, dur, lv, ly.filter ?? 'bandpass', f, { q: ly.q ?? 0.7, to, attack: att, hold: ly.hold });
+      else {
+        e.tone(out, ly.src, f, tt, dur, lv, {
+          to,
+          from: ly.from === undefined ? undefined : f * ly.from,
+          glide: ly.glide,
+          attack: att,
+          hold: ly.hold,
+          vibrato: ly.vibrato,
+          vibratoRate: ly.rate,
+          tremolo: ly.tremolo,
+          tremoloRate: ly.trem,
+          band: ly.band ? { freq: f * ly.band.at, q: ly.band.q } : undefined,
+        });
+      }
+    }
+  }
+}
+
 /** One element's voice. `big` (0.3..1.6) scales size for bursts. */
 function playElement(e: AudioEngine, out: AudioNode, t: number, el: Element, w: number, sh: Shape, mode: 'cast' | 'burst', big = 1): void {
-  const P = sh.p * jit(1, 0.06);
-  const L = sh.level * w;
-  const dur = jit(mode === 'cast' ? sh.dur : 0.4 + big * 0.4, 0.15);
-  const a = mode === 'cast' ? sh.attack : 0.004;
-  switch (el) {
-    case 'flame':
-      if (mode === 'cast') {
-        e.burst(out, t, dur, L * 0.2, 'bandpass', 400 * P, { q: 1, to: (sh.sweep > 0 ? 2200 : 700) * P, attack: a });
-        e.tone(out, 'sawtooth', 660 * P, t, dur * 0.7, L * 0.04, { from: 220 * P, glide: dur * 0.5 });
-      } else {
-        e.burst(out, t, dur * 1.3, L * 0.3 * Math.sqrt(big), 'lowpass', 900 * P, { to: 120 });
-        e.tone(out, 'sine', 60 * P, t, 0.5, L * 0.18 * Math.sqrt(big), { from: 140 * P, glide: 0.1 });
-      }
-      for (let i = rint(3, 6); i > 0; i--) e.burst(out, t + rnd(0, dur), 0.02, L * 0.1, 'highpass', rnd(2000, 5000), { q: 1 });
-      break;
-    case 'wind':
-      e.burst(out, t, dur * 1.2, L * 0.26, 'bandpass', (sh.sweep > 0 ? 500 : 1900) * P, { q: rnd(0.7, 1.1), to: (sh.sweep > 0 ? 1800 : 350) * P, attack: Math.max(a, 0.04) });
-      if (Math.random() < 0.6) e.burst(out, t + rnd(0.05, 0.15), dur * 0.8, L * 0.1, 'bandpass', rnd(900, 1500) * P, { q: 2, to: 500 * P });
-      break;
-    case 'water':
-      e.burst(out, t, dur, L * (mode === 'burst' ? 0.25 * Math.sqrt(big) : 0.15), 'bandpass', 900 * P, { q: 0.8, to: 300 * P, attack: a });
-      for (let i = rint(4, 8); i > 0; i--) {
-        const f = rnd(450, 1100) * P;
-        e.tone(out, 'sine', f, t + rnd(0.02, dur), 0.06, L * 0.035, { to: f * rnd(1.4, 2) });
-      }
-      break;
-    case 'frost':
-      if (mode === 'cast') {
-        for (let i = rint(4, 7); i > 0; i--) e.tone(out, 'triangle', rnd(1800, 2600) * P, t + rnd(0, dur * 0.4), 0.2, L * 0.03, { to: rnd(2800, 3400) * P });
-        e.burst(out, t, dur * 0.8, L * 0.12, 'highpass', 4000, { to: 2000, attack: a });
-      } else {
-        // Crackle of water locking into ice.
-        for (let i = rint(7, 12); i > 0; i--) e.burst(out, t + rnd(0, 0.5 * big), 0.03, L * 0.12, 'highpass', rnd(2500, 5000), { q: 2 });
-        e.tone(out, 'sine', 140 * P, t, 0.6, L * 0.08, { to: 70 * P });
-      }
-      break;
-    case 'earth': {
-      // A deep shove through the ground, with grit rattling loose.
-      const s = mode === 'burst' ? Math.sqrt(big) : 1;
-      e.tone(out, 'sine', rnd(48, 60) * P, t, dur * 1.2, L * 0.12 * s, { from: rnd(100, 130) * P, glide: 0.12, attack: a });
-      e.burst(out, t, dur * 1.3, L * 0.16 * s, 'lowpass', 320 * P, { to: 90, attack: Math.max(0.01, a) });
-      for (let i = rint(4, 8); i > 0; i--) e.burst(out, t + rnd(0.03, dur), rnd(0.03, 0.07), L * 0.1, 'bandpass', rnd(200, 600), { q: 3 });
-      break;
-    }
-    case 'life': {
-      const root = 660 * P;
-      const ratios = [1, 1.25, 1.5, 2, 2.5];
-      const n = rint(3, 5);
-      for (let i = 0; i < n; i++) e.tone(out, 'sine', root * (ratios[i] ?? 2), t + i * jit(0.06, 0.3) + (mode === 'cast' ? a * 0.5 : 0), 0.5, L * 0.04, { attack: 0.01 });
-      break;
-    }
-    case 'venom':
-      e.tone(out, 'sawtooth', 140 * P, t, dur, L * 0.04, { to: 90 * P, vibrato: 0.15, vibratoRate: rnd(7, 11), band: { freq: 700 * P, q: 2 } });
-      e.burst(out, t, dur * 0.9, L * 0.12, 'bandpass', 600 * P, { q: 4, attack: a });
-      for (let i = rint(2, 5); i > 0; i--) {
-        const f = rnd(180, 320) * P;
-        e.tone(out, 'sine', f, t + rnd(0.05, dur), 0.08, L * 0.04, { to: f * 1.6 });
-      }
-      break;
-    case 'blade': {
-      const f = rnd(800, 1000) * P;
-      for (const m of [1, 2.76, 5.4]) e.tone(out, 'sine', f * m * jit(1, 0.02), t, 0.5 / m + 0.1, (L * 0.05) / m, { attack: 0.002 });
-      e.burst(out, t, 0.12, L * 0.12, 'highpass', 3000, { to: 6000 });
-      break;
-    }
-    case 'oil':
-      for (let i = rint(2, 3); i > 0; i--) {
-        const tt = t + rnd(0, dur * 0.6);
-        e.tone(out, 'sine', rnd(150, 210) * P, tt, 0.12, L * 0.08, { to: rnd(90, 120) * P });
-      }
-      e.burst(out, t, dur, L * 0.12, 'lowpass', 500, { to: 200 });
-      break;
-    case 'summon':
-      e.tone(out, 'sine', 1200 * P, t, dur * 1.3, L * 0.05, { from: 300 * P, glide: dur, attack: 0.05 });
-      e.burst(out, t, dur * 1.3, L * 0.08, 'bandpass', 600 * P, { q: 1, to: 3000 * P, attack: 0.1 });
-      break;
-    case 'warmth':
-      e.tone(out, 'triangle', 440 * P, t, dur * 1.4, L * 0.04, { from: 330 * P, glide: dur * 0.6, hold: 0.5, attack: 0.08 });
-      e.burst(out, t, dur * 1.4, L * 0.07, 'lowpass', 600, { attack: 0.1 });
-      break;
-    case 'daze':
-      e.tone(out, 'triangle', 600 * P, t, dur * 1.2, L * 0.04, { to: 380 * P, vibrato: 0.12, vibratoRate: rnd(4, 6) });
-      e.tone(out, 'triangle', 640 * P, t + 0.04, dur * 1.2, L * 0.025, { to: 360 * P, vibrato: 0.1, vibratoRate: rnd(3, 5) });
-      break;
-    case 'arcane':
-    default:
-      for (let i = rint(4, 7); i > 0; i--) e.tone(out, 'sine', rnd(500, 1200) * P, t + rnd(0, dur * 0.5), 0.12, L * 0.05, { to: rnd(1400, 2200) * P });
-  }
+  const cast = mode === 'cast';
+  playLayers(e, out, t, ELEMENT_SOUNDS[el][mode], sh.p * jit(1, 0.06), sh.level * w, cast ? sh.dur : 0.4 + big * 0.4, cast ? sh.attack : 0.004, sh.sweep, cast ? 1 : big);
 }
 
 const PENTATONIC = [0, 2, 4, 7, 9];
@@ -258,6 +207,7 @@ export function castSpell(e: AudioEngine, out: AudioNode, t: number, c: Content,
   const els = ranked(mix);
   if (els.length === 0) els.push(['arcane', 1]);
   for (const [el, w] of els) playElement(e, out, t + rnd(0, 0.02), el, w, sh, 'cast');
+  playLayers(e, out, t, DELIVERY_SOUNDS[s.delivery.type], sh.p, sh.level, sh.dur, sh.attack, sh.sweep, 1);
   // A lobbed orb leaves the hand with a soft thump.
   if (s.delivery.type === 'bolt' && s.delivery.gravity > 5) e.tone(out, 'sine', 90 * sh.p, t, 0.2, 0.08, { from: 160 * sh.p, glide: 0.08 });
   // Waves and novas strike at once, so they bloom where they land as part of the cast.

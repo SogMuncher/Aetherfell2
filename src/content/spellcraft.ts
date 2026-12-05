@@ -220,7 +220,7 @@ export function composeLook(essences: readonly EssencePart[], tweaks: readonly (
   }
   // Stronger spells are fuller and a little bigger.
   const p = Math.max(0.3, power);
-  motes = { ...motes, density: motes.density * Math.sqrt(p), size: motes.size * Math.pow(p, 0.25) };
+  motes = { ...motes, density: motes.density * Math.sqrt(p), size: motes.size * Math.pow(p, 0.25), streak: Math.min(10, motes.streak) };
   // The seed shifts the core colour slightly towards the edge colour or away from it.
   const shift = (seed - 0.5) * 0.3;
   motes = { ...motes, core: mixColor(motes.core, motes.edge, Math.max(0, shift)) };
@@ -233,7 +233,7 @@ export function essenceLook(e: EssencePart): EssenceLook {
   if (e.look) return e.look;
   const c = e.color;
   return {
-    motes: { core: mixColor(c, { r: 255, g: 255, b: 255 }, 0.4), edge: c, glow: 0.8, soft: 0.3, size: 0.12, grow: -0.4, life: 0.7, lift: 0, drag: 1, swirl: 0, jitter: 0.1, density: 24, spread: 3.5, upward: 0 },
+    motes: { core: mixColor(c, { r: 255, g: 255, b: 255 }, 0.4), edge: c, glow: 0.8, soft: 0.3, size: 0.12, grow: -0.4, life: 0.7, lift: 0, drag: 1, swirl: 0, jitter: 0.1, density: 24, spread: 3.5, upward: 0, streak: 0 },
     strands: 1,
   };
 }
@@ -256,6 +256,7 @@ function blendMotes(list: readonly MoteLook[], w: readonly number[]): MoteLook {
     density: sum((m) => m.density),
     spread: sum((m) => m.spread),
     upward: sum((m) => m.upward),
+    streak: sum((m) => m.streak),
   };
 }
 
@@ -268,6 +269,7 @@ function tweakMotes(m: MoteLook, t: LookTweak): MoteLook {
     life: m.life * (t.life ?? 1),
     swirl: m.swirl * (t.swirl ?? 1) + (t.swirl && t.swirl > 1 && m.swirl === 0 ? (t.swirl - 1) * 0.5 : 0),
     jitter: m.jitter * (t.jitter ?? 1),
+    streak: m.streak * (t.streak ?? 1),
   };
 }
 
