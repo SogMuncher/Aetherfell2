@@ -22,20 +22,24 @@ try {
   await new Promise((r) => setTimeout(r, 2500));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 800, height: 450 } });
+  p.setDefaultTimeout(180000); // the CI runner builds the world on a slow software GPU: the page can be busy for a while
+  const frames = (n) => p.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); // a caught failure (a shader that will not build) still shows a black screen
   await p.addInitScript(() => localStorage.setItem('aetherfell2.settings', JSON.stringify({})));
   await p.goto(`http://localhost:${PORT}/`);
   await p.waitForSelector('[data-a=solo]', { timeout: 15000 }).catch(() => fail('menu did not appear', b));
-  await p.click('[data-a=solo]');
+  await p.click('[data-a=solo]', { noWaitAfter: true });
   await p.waitForTimeout(3000);
+  await frames(30); // shaders are checked on the first drawn frames
   const canvases = () => p.evaluate(() => document.querySelectorAll('canvas').length);
   const before = await canvases();
   await p.keyboard.press('F5');
   await p.waitForTimeout(500);
   await p.keyboard.press('F9');
   await p.waitForTimeout(3000);
+  await frames(30);
   const after = await canvases();
   if (errs.length) await fail(`page errors: ${errs[0]}`, b);
   if (after !== before) await fail(`canvas count changed ${before} -> ${after} (a world swap left an old view behind)`, b);
