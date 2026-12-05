@@ -96,7 +96,7 @@ export class GameUI {
     new Tooltips(host);
     this.root = host;
     host.classList.add('prestart');
-    this.hud = new Hud(host, { book: () => this.toggle('runebook'), bag: () => this.toggle('inventory') });
+    this.hud = new Hud(host);
     this.prompt = el('div', 'prompt', host);
     el('div', 'cross', host);
     this.toastEl = el('div', 'toast', host);

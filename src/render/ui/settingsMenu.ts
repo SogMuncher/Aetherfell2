@@ -12,31 +12,29 @@ export interface SettingsMenuCallbacks {
 type Tab = SettingGroup | 'Debug cheats';
 
 const CSS = `
-#ui .settings { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(680px, calc(100vw - 32px)); height: min(560px, calc(100vh - 64px)); box-sizing: border-box; z-index: 20; background: var(--ink); display: flex; flex-direction: column; overflow: hidden; }
-#ui.prestart > .settings:not(.hidden) { display: flex !important; }
-#ui .settings h2 { flex: none; }
-#ui .settings .tabs { flex: none; display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; border-bottom: 1px solid var(--edge); padding-bottom: 8px; }
-#ui .settings .main { flex: 1; min-height: 0; display: flex; gap: 10px; }
-#ui .settings .subs { flex: none; width: 128px; display: flex; flex-direction: column; gap: 2px; overflow: auto; border-right: 1px solid var(--edge); padding-right: 8px; }
-#ui .settings .subs button { text-align: left; margin: 0; }
-#ui .settings .subs button.on::before { content: '▸ '; }
-#ui .settings .body { flex: 1; min-width: 0; overflow: auto; padding-right: 4px; }
-#ui .settings .opt label .q { color: var(--dim); font-size: 11px; margin-left: 4px; }
-@media (max-width: 540px) { #ui .settings .main { flex-direction: column; } #ui .settings .subs { width: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--edge); padding: 0 0 6px; } }
-#ui .settings .tabs button.cheat { color: var(--warn); }
-#ui .settings .opt { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(140px, 1.3fr); gap: 2px 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid #ffffff10; }
-#ui .settings .opt .help { grid-column: 1 / -1; font-size: 11px; color: var(--dim); }
+#ui .settings { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(940px, calc(100vw - 24px)); height: min(600px, calc(100vh - 40px)); box-sizing: border-box; z-index: 20; display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; }
+#ui.prestart > .settings:not(.hidden) { display: grid !important; }
+#ui .settings .leaf { min-height: 0; display: flex; flex-direction: column; }
+#ui .settings .tabs, #ui .settings .subs { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin-bottom: 10px; }
+#ui .settings .subs { margin-left: 14px; padding-left: 8px; border-left: 1px solid var(--edge); }
+#ui .settings .link { cursor: pointer; padding: 1px 2px; font-size: 18px; color: var(--text-soft); }
+#ui .settings .subs .link { font-size: 16px; }
+#ui .settings .link:hover, #ui .settings .link.on { color: var(--gold); }
+#ui .settings .link.on { text-decoration: underline; text-underline-offset: 3px; }
+#ui .settings .link.cheat { color: var(--warn); margin-top: 6px; }
+#ui .settings .body { flex: 1; min-height: 0; overflow: auto; padding-right: 6px; }
+#ui .settings .opt { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(150px, 1.2fr); gap: 2px 12px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--edge); font-size: 15px; }
 #ui .settings .opt .ctl { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
-#ui .settings .opt .val { min-width: 54px; text-align: right; color: var(--gold); }
-#ui .settings input[type=range] { flex: 1; accent-color: var(--brass); min-width: 0; }
-#ui .settings input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--brass); }
+#ui .settings .opt .val { min-width: 48px; text-align: right; color: var(--gold); }
+#ui .settings input[type=range] { flex: 1; accent-color: var(--gold); min-width: 0; background: none; box-shadow: none; padding: 0; }
+#ui .settings input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--gold); }
 #ui .settings .ctl button { white-space: nowrap; }
 #ui .settings select { min-width: 0; padding: 2px 4px; max-width: 100%; }
-#ui .settings h3 { margin: 12px 0 2px; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; }
-#ui .settings .note { margin: 4px 0 8px; padding: 6px 8px; background: var(--ink); border: 1px solid var(--edge); font-size: 12px; }
-#ui .settings .note.warn { border-color: var(--danger); }
+#ui .settings h3 { margin: 12px 0 2px; font-size: 13px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; }
+#ui .settings .note { margin: 4px 0 8px; padding: 6px 8px; border-left: 3px double var(--edge); font-size: 13px; }
+#ui .settings .note.warn { border-color: var(--warn); }
 #ui .settings button.go.on { color: var(--go); }
-#ui .settings .foot { flex: none; display: flex; justify-content: space-between; margin-top: 8px; border-top: 1px solid var(--edge); padding-top: 6px; }
+#ui .settings .foot { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 `;
 
 function esc(s: string): string {
@@ -76,7 +74,7 @@ export class SettingsMenu {
     style.textContent = CSS + CHEAT_CSS;
     document.head.appendChild(style);
     this.el = document.createElement('div');
-    this.el.className = 'panel settings hidden';
+    this.el.className = 'panel book settings hidden';
     host.appendChild(this.el);
     makeMovable(this.el, 'settings');
     // A reset or a change made elsewhere (F3) shows up in the open menu.
@@ -103,22 +101,22 @@ export class SettingsMenu {
 
   private build(state: SimState | null, role: NetRole, running: boolean, me: Entity | null = null): void {
     const tabs: Tab[] = [...SETTING_GROUPS, 'Debug cheats'];
-    const tabRow = tabs.map((t) => `<button data-tab="${esc(t)}" class="${t === this.tab ? 'on' : ''}${t === 'Debug cheats' ? ' cheat' : ''}">${esc(t)}</button>`).join('');
+    const tabRow = tabs.map((t) => `<a data-tab="${esc(t)}" class="link${t === this.tab ? ' on' : ''}${t === 'Debug cheats' ? ' cheat' : ''}">${esc(t)}</a>`).join('');
     const cheat = this.tab === 'Debug cheats';
     const secs = cheat ? [] : sectionsOf(this.tab as SettingGroup);
     const sub = secs.includes(this.sub.get(this.tab) ?? '') ? (this.sub.get(this.tab) ?? GENERAL) : (secs[0] ?? GENERAL);
-    const subs = secs.length > 1 ? `<div class="subs">${secs.map((x) => `<button data-sub="${esc(x)}" class="${x === sub ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : '';
+    const subs = secs.length > 1 ? `<div class="subs">${secs.map((x) => `<a data-sub="${esc(x)}" class="link${x === sub ? ' on' : ''}">${esc(x)}</a>`).join('')}</div>` : '';
     const body = cheat ? this.cheats.html(state, role, running, me, this.store.bool('allowGuestCheats')) : this.settingsHtml(this.tab as SettingGroup, sub);
-    this.el.innerHTML = `<h2>Settings</h2><div class="tabs">${tabRow}</div><div class="main">${subs}<div class="body">${body}</div></div>
-      <div class="foot">${this.tab === 'Debug cheats' ? '<span></span>' : `<button data-reset>Reset ${esc(this.tab.toLowerCase())}</button>`}${this.tab === 'Video' ? '<button data-apply class="go">Apply settings</button>' : ''}<button data-settings-close>Close <kbd>Esc</kbd></button></div>`;
-    this.el.querySelectorAll<HTMLButtonElement>('button[data-tab]').forEach((b) =>
+    this.el.innerHTML = `<div class="leaf"><h2>Settings</h2><div class="tabs">${tabRow}</div>${subs}
+      <div class="foot">${this.tab === 'Debug cheats' ? '<span></span>' : `<button data-reset>Reset ${esc(this.tab.toLowerCase())}</button>`}${this.tab === 'Video' ? '<button data-apply class="go">Apply settings</button>' : ''}<button data-settings-close>Close <kbd>Esc</kbd></button></div></div><div class="leaf"><div class="body">${body}</div></div>`;
+    this.el.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
         this.tab = (b.dataset.tab as Tab | undefined) ?? 'Sound';
         this.cheatKey = '';
         this.build(state, role, running, me);
       }),
     );
-    this.el.querySelectorAll<HTMLButtonElement>('button[data-sub]').forEach((b) =>
+    this.el.querySelectorAll<HTMLElement>('[data-sub]').forEach((b) =>
       b.addEventListener('click', () => {
         this.sub.set(this.tab, b.dataset.sub ?? GENERAL);
         this.build(state, role, running, me);
@@ -143,7 +141,7 @@ export class SettingsMenu {
 
   private settingsHtml(group: SettingGroup, section: string): string {
     return SETTINGS.filter((d) => d.group === group && (d.section ?? GENERAL) === section)
-      .map((d) => `<div class="opt" data-id="${esc(d.id)}"${d.help ? ` data-tip="${esc(`${d.label}\n${d.help}`)}"` : ''}><label for="set-${esc(d.id)}">${esc(d.label)}${d.help ? '<span class="q">(?)</span>' : ''}</label><div class="ctl">${this.control(d)}</div></div>`)
+      .map((d) => `<div class="opt" data-id="${esc(d.id)}"${d.help ? ` data-tip="${esc(`${d.label}\n${d.help}`)}"` : ''}><label for="set-${esc(d.id)}">${esc(d.label)}</label><div class="ctl">${this.control(d)}</div></div>`)
       .join('');
   }
 

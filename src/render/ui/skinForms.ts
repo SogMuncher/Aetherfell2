@@ -74,7 +74,8 @@ const sack: FormPainter = (f, x, y, t) => {
   const { W, H } = f;
   const m = 6;
   const mb = H - f.depth;
-  const body = inRound(x, y, 0, 2, W, H, Math.min(W / 3, f.depth * 0.9));
+  // Square-ish shoulders at the mouth, a full round bottom.
+  const body = y < H / 2 ? inRound(x, y, 0, 0, W, H, 7) : inRound(x, y, 0, 0, W, H, Math.min(W / 3, Math.max(14, f.depth * 0.9)));
   if (body < 0) return false;
   const dm = inRound(x, y, m, m, W - m, mb, 14);
   const lip = 4;

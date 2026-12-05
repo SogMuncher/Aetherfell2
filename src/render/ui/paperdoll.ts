@@ -4,7 +4,7 @@ import { HAND_SLOT } from '../../types';
 import { CONTENT, itemDef, skillXp } from '../../content';
 import { describe, iconUrl } from './bagParts';
 import { makeMovable } from './movable';
-import { dollStats, esc } from './paperdollStats';
+import { dollStats } from './paperdollStats';
 import { DollFigure } from './paperdollFigure';
 
 export interface PaperdollCallbacks {
@@ -46,13 +46,11 @@ export class PaperdollWindow {
   private readonly canvas: HTMLCanvasElement;
   private readonly figure: DollFigure;
   private readonly side: HTMLElement;
-  private readonly note: HTMLElement;
   private key = '';
   private figKey = '';
   private tipKey = '';
   private drag: Drag | null = null;
   private lastClick = { region: '', at: 0 };
-  private noteUntil = 0;
   private lastWorn: Readonly<Record<BodyRegionId, ItemId>> | undefined;
 
   constructor(
@@ -62,20 +60,17 @@ export class PaperdollWindow {
     this.host = host;
     this.el = document.createElement('div');
     this.el.className = 'panel doll hidden';
-    this.el.innerHTML = `<div class="doll-title grip"><h2>You</h2><button data-close title="Close (C)">×</button></div>
-      <div class="doll-body"><div class="doll-stage"><canvas></canvas><div class="doll-note"></div></div><div class="page doll-side"></div></div>
-      <div class="hint">Point at yourself to see what you wear · drag a piece from the bag onto the part that wears it, anything onto a hand to hold it · double-click or drag a piece off to remove it · wheel or drag beside the figure to turn</div>`;
+    this.el.innerHTML = `<div class="doll-title grip"><h2>You</h2><button data-close>×</button></div>
+      <div class="doll-body"><div class="doll-stage"><canvas></canvas></div><div class="page doll-side"></div></div>`;
     host.appendChild(this.el);
     makeMovable(this.el, 'doll');
     const canvas = this.el.querySelector<HTMLCanvasElement>('canvas');
     const side = this.el.querySelector<HTMLElement>('.doll-side');
-    const note = this.el.querySelector<HTMLElement>('.doll-note');
     const heading = this.el.querySelector<HTMLElement>('h2');
-    if (!canvas || !side || !note || !heading) throw new Error('paperdoll markup');
+    if (!canvas || !side || !heading) throw new Error('paperdoll markup');
     this.heading = heading;
     this.canvas = canvas;
     this.side = side;
-    this.note = note;
     canvas.width = FIG_W;
     canvas.height = FIG_H;
     canvas.style.width = `${FIG_W * SHOW}px`;
@@ -133,10 +128,6 @@ export class PaperdollWindow {
       this.tipKey = '';
     }
     this.figure.paint(e);
-    if (this.noteUntil && performance.now() > this.noteUntil) {
-      this.note.textContent = '';
-      this.noteUntil = 0;
-    }
     const p = e.player;
     if (!p) return;
     const a = e.actor;
@@ -163,14 +154,12 @@ export class PaperdollWindow {
     if (!region) {
       delete this.canvas.dataset.tip;
       this.canvas.style.cursor = '';
-      if (!this.noteUntil) this.note.textContent = '';
       return;
     }
     const id = this.wornId(region);
     const def = id ? itemDef(CONTENT, id) : undefined;
     this.canvas.dataset.tip = def ? [`${this.slotName(region)}: ${def.name}`, ...describe(def)].join('\n') : `${this.slotName(region)}\n${region === HAND_SLOT ? 'Empty. Drag anything here to hold it.' : 'Nothing worn. Drag armour here to wear it.'}`;
     this.canvas.style.cursor = id ? 'grab' : '';
-    if (!this.noteUntil) this.note.innerHTML = `<b>${esc(this.slotName(region))}</b> ${def ? esc(def.name) : '<span class="dim">bare</span>'}`;
   }
 
   private down(ev: PointerEvent): void {
@@ -256,9 +245,5 @@ export class PaperdollWindow {
       return;
     }
     this.lastClick = { region, at: now };
-    const id = this.wornId(region);
-    const def = id ? itemDef(CONTENT, id) : undefined;
-    this.note.innerHTML = def ? `<b>${esc(def.name)}</b> ${describe(def).map(esc).join(' ')}` : esc(`${this.slotName(region)}: ${region === HAND_SLOT ? 'empty' : 'nothing worn'}.`);
-    this.noteUntil = now + 6000;
   }
 }
