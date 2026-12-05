@@ -26,11 +26,11 @@ export const RUNES: Record<RuneId, RuneDef> = {
       light: { r: 1, g: 0.5, b: 0.15, radius: 6, flicker: 0.3 },
       color: { r: 255, g: 150, b: 50 },
       sound: 'fire',
-      // Licking flames that rise and shrink, crackle a little, and leave grey smoke behind.
+      // Tongues of flame that leap up and gutter out, sparks flicking off, grey smoke left hanging.
       look: {
-        motes: { core: { r: 255, g: 220, b: 120 }, edge: { r: 230, g: 70, b: 20 }, glow: 1, soft: 0.3, size: 0.24, grow: -1.1, life: 0.6, lift: 3, drag: 1.2, swirl: 0, jitter: 0.8, density: 28, spread: 4, upward: 0.45 },
-        wake: { core: { r: 90, g: 84, b: 80 }, edge: { r: 60, g: 58, b: 58 }, glow: 0, soft: 1, size: 0.35, grow: 0.5, life: 2.2, lift: 0.9, drag: 1.5, swirl: 0, jitter: 0.1, density: 8, spread: 1, upward: 0.8 },
-        strands: 0,
+        motes: { core: { r: 255, g: 230, b: 140 }, edge: { r: 220, g: 60, b: 15 }, glow: 1, soft: 0.2, size: 0.2, grow: -1, life: 0.55, lift: 4, drag: 1.6, swirl: 0, jitter: 1, density: 32, spread: 4, upward: 0.5, streak: 2 },
+        wake: { core: { r: 85, g: 80, b: 76 }, edge: { r: 50, g: 48, b: 48 }, glow: 0, soft: 1, size: 0.2, grow: 0.4, life: 1.8, lift: 1, drag: 1.8, swirl: 0.1, jitter: 0.15, density: 10, spread: 1.2, upward: 0.8, streak: 0 },
+        strands: 1,
       },
     },
   },
@@ -50,10 +50,10 @@ export const RUNES: Record<RuneId, RuneDef> = {
       light: { r: 0.7, g: 0.9, b: 1, radius: 3, flicker: 0 },
       color: { r: 210, g: 230, b: 255 },
       sound: 'wind',
-      // Pale streaks curling in eddies, barely there, gone in a breath.
+      // Long pale streaks of wind racing outward and curling at the ends, with dust whipped off the ground.
       look: {
-        motes: { core: { r: 235, g: 245, b: 255 }, edge: { r: 170, g: 200, b: 230 }, glow: 0.35, soft: 0.6, size: 0.08, grow: 0.2, life: 0.5, lift: 0.4, drag: 0.6, swirl: 1.4, jitter: 0.3, density: 34, spread: 6, upward: -0.4 },
-        wake: { core: { r: 190, g: 175, b: 150 }, edge: { r: 150, g: 140, b: 120 }, glow: 0, soft: 1, size: 0.18, grow: 0.8, life: 0.9, lift: 0.2, drag: 2, swirl: 0.8, jitter: 0.2, density: 6, spread: 2, upward: -0.6 },
+        motes: { core: { r: 225, g: 238, b: 255 }, edge: { r: 110, g: 135, b: 170 }, glow: 0.6, soft: 0.2, size: 0.08, grow: 0, life: 0.55, lift: 0.2, drag: 0.5, swirl: 0.25, jitter: 0.05, density: 40, spread: 7, upward: -0.1, streak: 6 },
+        wake: { core: { r: 175, g: 160, b: 135 }, edge: { r: 120, g: 110, b: 95 }, glow: 0, soft: 0.6, size: 0.1, grow: 0.3, life: 1, lift: -3, drag: 1.4, swirl: 0.35, jitter: 0.1, density: 12, spread: 3, upward: 0.4, streak: 0 },
         strands: 2,
       },
     },
@@ -73,10 +73,10 @@ export const RUNES: Record<RuneId, RuneDef> = {
       light: { r: 0.3, g: 0.6, b: 1, radius: 4, flicker: 0.1 },
       color: { r: 120, g: 170, b: 255 },
       sound: 'water',
-      // Heavy droplets that splash out in a crown and fall, with a fine spray.
+      // Heavy drops thrown out in a crown that fall and splash, with fine white spray.
       look: {
-        motes: { core: { r: 170, g: 210, b: 255 }, edge: { r: 70, g: 120, b: 220 }, glow: 0.15, soft: 0, size: 0.12, grow: 0, life: 0.8, lift: -9, drag: 0.2, swirl: 0, jitter: 0, density: 30, spread: 4.5, upward: 0.5 },
-        wake: { core: { r: 220, g: 235, b: 255 }, edge: { r: 180, g: 200, b: 230 }, glow: 0, soft: 1, size: 0.2, grow: 0.6, life: 0.8, lift: 0.3, drag: 2.5, swirl: 0, jitter: 0.1, density: 8, spread: 1.5, upward: 0.3 },
+        motes: { core: { r: 175, g: 215, b: 255 }, edge: { r: 50, g: 105, b: 210 }, glow: 0.2, soft: 0, size: 0.12, grow: 0, life: 0.85, lift: -9, drag: 0.2, swirl: 0, jitter: 0, density: 34, spread: 4.5, upward: 0.55, streak: 2 },
+        wake: { core: { r: 230, g: 242, b: 255 }, edge: { r: 170, g: 195, b: 230 }, glow: 0.3, soft: 0.8, size: 0.08, grow: 0.3, life: 0.7, lift: -1, drag: 2.2, swirl: 0, jitter: 0.2, density: 12, spread: 2.5, upward: 0.3, streak: 0 },
         strands: 1,
       },
     },
@@ -98,10 +98,10 @@ export const RUNES: Record<RuneId, RuneDef> = {
       light: { r: 0.6, g: 0.85, b: 1, radius: 5, flicker: 0.05 },
       color: { r: 190, g: 235, b: 255 },
       sound: 'ice',
-      // Glittering shards in every direction that drift down slowly, and a cold mist.
+      // Glittering shards flung out in every direction, settling slowly, with a cold mist creeping low.
       look: {
-        motes: { core: { r: 240, g: 252, b: 255 }, edge: { r: 140, g: 200, b: 255 }, glow: 0.8, soft: 0, size: 0.09, grow: -0.3, life: 0.9, lift: -2, drag: 1.4, swirl: 0.2, jitter: 0.05, density: 40, spread: 5, upward: 0 },
-        wake: { core: { r: 210, g: 235, b: 250 }, edge: { r: 180, g: 210, b: 235 }, glow: 0, soft: 1, size: 0.3, grow: 0.4, life: 1.6, lift: -0.3, drag: 2.5, swirl: 0, jitter: 0, density: 6, spread: 1, upward: -0.5 },
+        motes: { core: { r: 245, g: 253, b: 255 }, edge: { r: 120, g: 190, b: 255 }, glow: 0.85, soft: 0, size: 0.09, grow: -0.2, life: 1, lift: -2, drag: 1.5, swirl: 0.15, jitter: 0.05, density: 40, spread: 5.5, upward: 0, streak: 3 },
+        wake: { core: { r: 205, g: 232, b: 250 }, edge: { r: 160, g: 195, b: 225 }, glow: 0.3, soft: 1, size: 0.12, grow: 0.3, life: 1.8, lift: -0.4, drag: 2.5, swirl: 0.1, jitter: 0.05, density: 10, spread: 1.6, upward: -0.6, streak: 0 },
         strands: 2,
       },
     },
@@ -121,9 +121,10 @@ export const RUNES: Record<RuneId, RuneDef> = {
       light: { r: 0.6, g: 1, b: 0.6, radius: 4, flicker: 0.1 },
       color: { r: 150, g: 255, b: 160 },
       sound: 'life',
-      // Soft green-gold motes spiralling gently upwards.
+      // Green-gold motes rising in slow spirals, with a few bright sparkles drifting up through them.
       look: {
-        motes: { core: { r: 230, g: 255, b: 200 }, edge: { r: 90, g: 220, b: 120 }, glow: 0.9, soft: 0.4, size: 0.08, grow: -0.2, life: 1.1, lift: 1.4, drag: 1.6, swirl: 0.9, jitter: 0, density: 26, spread: 2.5, upward: 0.7 },
+        motes: { core: { r: 235, g: 255, b: 200 }, edge: { r: 70, g: 210, b: 110 }, glow: 0.9, soft: 0.3, size: 0.08, grow: -0.2, life: 1.2, lift: 1.5, drag: 1.6, swirl: 0.8, jitter: 0, density: 28, spread: 2.5, upward: 0.7, streak: 2 },
+        wake: { core: { r: 255, g: 250, b: 200 }, edge: { r: 200, g: 230, b: 120 }, glow: 1, soft: 0, size: 0.06, grow: 0, life: 1.6, lift: 0.8, drag: 1, swirl: 0.3, jitter: 0.3, density: 8, spread: 1.2, upward: 0.9, streak: 0 },
         strands: 3,
       },
     },
@@ -144,10 +145,10 @@ export const RUNES: Record<RuneId, RuneDef> = {
       light: { r: 0.6, g: 0.3, b: 0.8, radius: 3, flicker: 0.2 },
       color: { r: 160, g: 90, b: 200 },
       sound: 'venom',
-      // A slow, swelling sickly cloud that hangs where it lands, with buzzing specks in it.
+      // A slow sickly cloud that hangs where it lands, with glowing specks buzzing through it.
       look: {
-        motes: { core: { r: 190, g: 120, b: 220 }, edge: { r: 90, g: 120, b: 50 }, glow: 0, soft: 1, size: 0.22, grow: 0.7, life: 1.6, lift: 0.15, drag: 3, swirl: 0.15, jitter: 0.2, density: 26, spread: 2.4, upward: 0.1 },
-        wake: { core: { r: 200, g: 240, b: 120 }, edge: { r: 120, g: 160, b: 60 }, glow: 0.6, soft: 0, size: 0.05, grow: 0, life: 1, lift: 0, drag: 2, swirl: 0.6, jitter: 1.5, density: 10, spread: 1.5, upward: 0 },
+        motes: { core: { r: 165, g: 110, b: 200 }, edge: { r: 80, g: 105, b: 45 }, glow: 0, soft: 1, size: 0.18, grow: 0.5, life: 1.8, lift: 0.15, drag: 3, swirl: 0.15, jitter: 0.25, density: 30, spread: 2.6, upward: 0.1, streak: 0 },
+        wake: { core: { r: 210, g: 250, b: 120 }, edge: { r: 110, g: 160, b: 50 }, glow: 0.7, soft: 0, size: 0.05, grow: 0, life: 1.2, lift: 0, drag: 2, swirl: 0.7, jitter: 1.6, density: 12, spread: 1.5, upward: 0, streak: 0 },
         strands: 1,
       },
     },
@@ -167,12 +168,11 @@ export const RUNES: Record<RuneId, RuneDef> = {
       friendly: true,
       light: { r: 0.8, g: 0.6, b: 0.35, radius: 2, flicker: 0 },
       color: { r: 170, g: 130, b: 80 },
-      // No earthy sound exists yet, so it borrows the wind's. Its look is its own (below).
       sound: 'wind',
-      // Chunks of earth thrown up and falling hard, and dust rolling low along the ground.
+      // Clods of earth thrown up and falling hard, and a wall of dust rolling low along the ground.
       look: {
-        motes: { core: { r: 150, g: 115, b: 75 }, edge: { r: 95, g: 75, b: 55 }, glow: 0, soft: 0, size: 0.16, grow: 0, life: 0.9, lift: -12, drag: 0.1, swirl: 0, jitter: 0, density: 30, spread: 5, upward: 0.6 },
-        wake: { core: { r: 175, g: 150, b: 115 }, edge: { r: 140, g: 125, b: 100 }, glow: 0, soft: 1, size: 0.4, grow: 0.9, life: 1.4, lift: 0.1, drag: 2.2, swirl: 0, jitter: 0, density: 12, spread: 2.5, upward: -0.8 },
+        motes: { core: { r: 150, g: 115, b: 75 }, edge: { r: 85, g: 68, b: 50 }, glow: 0, soft: 0, size: 0.18, grow: 0, life: 1, lift: -12, drag: 0.1, swirl: 0, jitter: 0, density: 32, spread: 5.5, upward: 0.65, streak: 0 },
+        wake: { core: { r: 180, g: 155, b: 120 }, edge: { r: 130, g: 115, b: 95 }, glow: 0, soft: 1, size: 0.18, grow: 0.8, life: 1.5, lift: 0.1, drag: 2, swirl: 0.1, jitter: 0.05, density: 16, spread: 3, upward: -0.8, streak: 0 },
         strands: 0,
       },
     },
@@ -185,7 +185,7 @@ export const RUNES: Record<RuneId, RuneDef> = {
     glyph: 'ᛏ',
     cost: 2,
     text: 'Shape: a fast, straight bolt.',
-    shape: { delivery: { type: 'bolt', speed: 22, gravity: 0, life: 50 }, power: 1, cost: 1, radius: 0.8, noun: 'Lance', look: { size: 0.85, spread: 0.8, strands: -1 } },
+    shape: { delivery: { type: 'bolt', speed: 22, gravity: 0, life: 50 }, power: 1, cost: 1, radius: 0.8, noun: 'Lance', look: { size: 0.85, spread: 0.8, strands: -1, streak: 1.4 } },
   },
   arc: {
     name: 'Arc',
@@ -217,7 +217,7 @@ export const RUNES: Record<RuneId, RuneDef> = {
     glyph: 'ᛝ',
     cost: 4,
     text: 'Shape: a ring bursting out around you. Spares you, not always your friends.',
-    shape: { delivery: { type: 'nova', radius: 4.5 }, power: 0.8, cost: 1.5, radius: 1, noun: 'Nova', look: { density: 1.5, spread: 1.2 } },
+    shape: { delivery: { type: 'nova', radius: 4.5 }, power: 0.8, cost: 1.5, radius: 1, noun: 'Nova', look: { density: 1.5, spread: 1.2, streak: 1.5 } },
   },
 
   // ── Powers ─────────────────────────────────────────────────────────────
@@ -235,7 +235,7 @@ export const RUNES: Record<RuneId, RuneDef> = {
     glyph: 'ᚱ',
     cost: 0,
     text: 'Power: flies much faster and costs less, but hits softer.',
-    power: { power: 0.85, cost: 0.8, radius: 1, speed: 1.6, adjective: 'Swift', look: { size: 0.8, life: 0.7, spread: 1.3, jitter: 0.6 } },
+    power: { power: 0.85, cost: 0.8, radius: 1, speed: 1.6, adjective: 'Swift', look: { size: 0.8, life: 0.7, spread: 1.3, jitter: 0.6, streak: 1.4 } },
   },
   wide: {
     name: 'Wide',

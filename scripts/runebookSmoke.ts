@@ -1,5 +1,6 @@
 // Headless checks for the runebook: composing spells from runes, preparing them, learning runes
 // from stones, and casting each shape. Prints PASS/FAIL per check.
+import { DELIVERY_SOUNDS, ELEMENT_SOUNDS } from '../src/audio/sfx/spellVoices';
 import { Simulation, createState } from '../src/sim';
 import { CONTENT, composeSpell, describeSpell, spellFor, spellKey, validateContent } from '../src/content';
 import type { Entity, InputSnapshot, RuneId } from '../src/types';
@@ -110,7 +111,7 @@ function cast(sim: Simulation, pitch = 0): string[] {
         made++;
         const l = r.spell.look;
         const m = l.motes;
-        if (!finite(l) || m.size <= 0 || m.life <= 0 || m.density < 1 || l.strands < 0 || l.seed < 0 || l.seed >= 1) bad = r.spell.id;
+        if (!finite(l) || m.size <= 0 || m.life <= 0 || m.density < 1 || m.streak < 0 || m.streak > 12 || (l.wake && (l.wake.streak < 0 || l.wake.streak > 12)) || l.strands < 0 || l.seed < 0 || l.seed >= 1) bad = r.spell.id;
         const key = JSON.stringify({ ...l, seed: 0 });
         const other = looks.get(key);
         if (other && other !== kind) clash = `${other} / ${kind}`;
@@ -271,5 +272,13 @@ function cast(sim: Simulation, pitch = 0): string[] {
   check('a save keeps your runes and prepared spell', !!p2 && p2.runes.includes('venom') && spellKey(p2.prepared) === 'venom+tide');
 }
 
-if (failed) throw new Error(`${failed} runebook check(s) failed`);
 console.log('all runebook checks passed');
+
+// Spell sounds are data rows: every element has a cast and a burst, every layer a real pitch, length and level.
+{
+  const rows = [...Object.values(ELEMENT_SOUNDS).flatMap((r) => [r.cast, r.burst]), ...Object.values(DELIVERY_SOUNDS)];
+  const bad = rows.some((ls) => ls.length === 0 || ls.some((l) => !(l.hz[0] > 10 && l.hz[1] >= l.hz[0] && l.level > 0 && l.dur > 0)));
+  check('every spell sound row has layers with real pitch, length and level', !bad, `${rows.length} rows`);
+}
+
+if (failed) throw new Error(`${failed} runebook check(s) failed`);

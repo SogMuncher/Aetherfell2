@@ -77,6 +77,8 @@ export interface MoteLook {
   spread: number;
   /** Where a burst throws them: 1 = a fountain straight up, 0 = a ball in every direction, -1 = a flat ring along the ground. */
   upward: number;
+  /** Pixels in a dash drawn along each mote's flight (wind streaks, a nova's rays). 0 or 1 = a single fleck. */
+  streak: number;
 }
 
 /** The whole look of a spell (or of one essence rune before mixing). */
@@ -106,6 +108,7 @@ export interface LookTweak {
   swirl?: number;
   jitter?: number;
   strands?: number;
+  streak?: number;
 }
 
 /** What an essence rune brings: the substance of the spell. */
