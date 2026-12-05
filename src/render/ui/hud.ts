@@ -7,11 +7,6 @@ import { makeMovable } from './movable';
 import { el, esc } from './pieces';
 import { Vessels } from './vessels';
 
-export interface HudCallbacks {
-  book(): void;
-  bag(): void;
-}
-
 export class Hud {
   private readonly vessels: Vessels;
   private readonly quickbar: HTMLElement;
@@ -22,7 +17,7 @@ export class Hud {
   private readonly info: HTMLElement;
   private readonly netEl: HTMLElement;
 
-  constructor(host: HTMLElement, private readonly cb: HudCallbacks) {
+  constructor(host: HTMLElement) {
     const left = el('div', 'hud-left', host);
     left.dataset.drag = 'all';
     this.quickbar = el('div', 'belt', left);
@@ -73,7 +68,7 @@ export class Hud {
       .join('');
   }
 
-  /** The prepared spell as runes cut in a slate, its cost, and the runebook and bag buttons. */
+  /** The prepared spell as runes cut in a slate (click it for its words and cost). */
   private updateSpellbar(e: Entity): void {
     const p = e.player;
     if (!p) return;
@@ -83,13 +78,12 @@ export class Hud {
     if (key === this.spellbarKey) return;
     this.spellbarKey = key;
     const glyphs = p.prepared.map((r) => `<span class="glyph">${esc(CONTENT.runes[r]?.glyph ?? '?')}</span>`).join('');
-    const buttons = '<button data-book>Runebook <kbd>B</kbd></button><button data-bag>Bag <kbd>I</kbd></button>';
     this.spellbar.classList.toggle('low', low);
     this.spellbar.innerHTML = sp
-      ? `<div class="glyphs">${glyphs}</div><div class="name">${esc(sp.name)}</div><div class="cost">${sp.cost} aether</div>${buttons}`
-      : `<div class="name dim">No spell prepared</div>${buttons}`;
-    this.spellbar.querySelector('button[data-book]')?.addEventListener('click', () => this.cb.book());
-    this.spellbar.querySelector('button[data-bag]')?.addEventListener('click', () => this.cb.bag());
+      ? `<div class="glyphs">${glyphs}</div><div class="name">${esc(sp.name)}</div>`
+      : '<div class="glyphs dim">·</div>';
+    if (sp) this.spellbar.dataset.tip = `${sp.name}\n“${sp.words}”\n${sp.cost} aether a cast`;
+    else delete this.spellbar.dataset.tip;
   }
 
   private updateCompass(state: SimState, e: Entity): void {
