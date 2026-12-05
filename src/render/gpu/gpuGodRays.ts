@@ -19,19 +19,25 @@ out vec4 o;
 void main(){
   vec2 uv = gl_FragCoord.xy / uHalf;
   vec2 dv = (uSun - uv) * uReach / ${n}.0;
-  vec2 q = uv; float acc = 0.0, wt = 1.0, tot = 0.0;
+  // Each pixel starts its walk a fraction of a step in (a fixed pattern), so the samples never line up into bands.
+  float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec2 q = uv + dv * j; float acc = 0.0, wt = 1.0, tot = 0.0;
   for (int i = 0; i < ${n}; i++){
     q += dv;
     float w = wt; wt *= uDecay; tot += w;
     if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) continue;
     ivec2 px = ivec2(q * uSize);
     float sky = texelFetch(uDepth, px, 0).r >= 0.99999 ? 1.0 : 0.0;
-    float open = sky * (1.0 - uHasCl * texelFetch(uCl, px, 0).a);
-    // Open sky counts most close to the sun's disc, where the light comes from.
-    vec2 off = (q - uSun) * vec2(uAspect, 1.0);
-    acc += open * w * exp(-length(off) * 3.0);
+    // Clouds hide the sun by how thick they are: thin, sunlit edges let light through, so shafts fan out of every gap.
+    float a = uHasCl * texture(uCl, q).a;
+    float open = sky * (1.0 - a * a * (3.0 - 2.0 * a));
+    acc += open * w;
   }
-  o = vec4(acc / tot, 0.0, 0.0, 1.0);
+  // How open the line to the sun is (gaps in cloud, leaves and hills make it stripy), squared so shafts stand out of the
+  // shade, fading with this pixel's distance from the sun so they fan out across the view.
+  float r = acc / tot;
+  vec2 off = (uv - uSun) * vec2(uAspect, 1.0);
+  o = vec4(r * r * (0.75 * exp(-length(off) * 2.2) + 0.25 * exp(-length(off) * 0.8)), 0.0, 0.0, 1.0);
 }`;
 const ADD_FS = `#version 300 es
 precision highp float; uniform sampler2D uRays; uniform vec2 uSize; uniform vec3 uCol; out vec4 o;
@@ -73,7 +79,8 @@ export class GpuGodRays {
     const R = CONTENT.sky.rays;
     if (!env.open || R.strength <= 0) return;
     const { sx, sy, seen } = sunOnScreen(cam, env);
-    const k = R.strength * seen * (1 - Math.max(0, Math.min(1, (Math.max(Math.abs(sx), Math.abs(sy)) - 0.8) / 0.8)));
+    // Broken cloud shows shafts best (clear sky has nothing to cut them, full overcast no sun); low sun makes them longer and warmer.
+    const k = R.strength * seen * (0.75 + 0.6 * Math.min(1, env.cloud * 2) * (1 - env.rain)) * (1 + 0.5 * env.dusk) * (1 - Math.max(0, Math.min(1, (Math.max(Math.abs(sx), Math.abs(sy)) - 1) / 0.9)));
     if (k <= 0.002) return;
     const gl = this.gl;
     const hw = Math.max(1, Math.ceil(w / 2));

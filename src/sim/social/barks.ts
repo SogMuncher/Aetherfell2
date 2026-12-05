@@ -56,10 +56,8 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
       case 'thunder':
         for (const p of travellers) around(p.pos.x, p.pos.y, () => 'thunder');
         break;
-      case 'weatherShift':
-        if (ev.rain > 0.35 && content.realms[state.realm]?.sky !== false) {
-          for (const p of travellers) around(p.pos.x, p.pos.y, (e) => (state.volume.openSky(e.pos.x, e.pos.y, e.z + 1.8) ? 'rain' : null));
-        }
+      case 'rain':
+        if (content.realms[state.realm]?.sky !== false) around(ev.x, ev.y, (e) => (state.volume.openSky(e.pos.x, e.pos.y, e.z + 1.8) ? 'rain' : null));
         break;
       case 'thrown':
         say(state.entities.get(ev.entity), 'throw');

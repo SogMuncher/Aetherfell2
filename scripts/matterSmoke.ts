@@ -40,7 +40,7 @@ check('content still validates', validateContent(CONTENT).length === 0, validate
   const z = gz(sim, X, Y);
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) sim.state.volume.set(X + i, Y + j, z + 3, CUBE, THATCH);
   const w = sim.state.weather;
-  w.rain = w.rainTarget = 0.9;
+  w.hold = 0.9;
   // Rain is local: let the wind carry a shower's core over the spot.
   for (let k = 0; k < 2000 && soakAt(w, X, Y) < 0.95; k++) w.drift = { x: k * 397, y: (k % 13) * 911 };
   check('open ground is soaked by the weather', sim.matter.wetness(X + 6, Y, GROUND_Z) > 200);
@@ -51,7 +51,7 @@ check('content still validates', validateContent(CONTENT).length === 0, validate
     sim.step();
     return sim.matter.get('fire', X, Y, z + 3) === 0;
   })());
-  w.rain = w.rainTarget = 0;
+  w.hold = 0;
   // Soak a burning cell: it goes out and holds the water.
   sim.state.queues.effects.push({ target: { kind: 'cell', x: X, y: Y, z: z + 3 }, effects: [{ type: 'heat', amount: 1 }], source: null, from: null });
   sim.step();
@@ -232,7 +232,7 @@ check('content still validates', validateContent(CONTENT).length === 0, validate
   const X = 6300;
   const Y = 6300;
   flatten(sim, X, Y, 6, Tile.Grass);
-  sim.state.weather.rain = 0;
+  sim.state.weather.hold = 0;
   const z = gz(sim, X, Y) + 1;
   sim.state.volume.set(X + 3, Y, z, CUBE, WOOD);
   const heat = (x: number, y: number, zz: number): void => {

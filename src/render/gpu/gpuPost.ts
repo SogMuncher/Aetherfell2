@@ -22,7 +22,7 @@ const vec3 LUM = vec3(0.3, 0.59, 0.11);
 float open_(vec2 t){
   if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) return 0.0;
   ivec2 p = ivec2(t * uSize);
-  return (texelFetch(uDepth, p, 0).r >= 0.99999 ? 1.0 : 0.0) * (1.0 - uHasCl * texelFetch(uCl, p, 0).a);
+  return (texelFetch(uDepth, p, 0).r >= 0.99999 ? 1.0 : 0.0) * (1.0 - uHasCl * texture(uCl, t).a);
 }
 vec3 flare(vec2 uv){
   vec2 s = uSun.xy; vec2 px = 2.0 / uSize;

@@ -49,7 +49,9 @@ export type SimEvent =
   | { type: 'containerOpened'; entity: number; x: number; y: number }
   /** A player opened a store (a ship's hold): their screen shows it beside the bag. */
   | { type: 'storeOpened'; player: number; entity: number }
-  | { type: 'weatherShift'; rain: number; wind: number }
+  | { type: 'weatherShift'; wind: number }
+  /** A shower has just reached this spot (a player stands there): the rain cloud the wind carried arrived. */
+  | { type: 'rain'; x: number; y: number }
   | { type: 'thunder'; x: number; y: number }
   | { type: 'skillUp'; player: number; skill: SkillId; level: number }
   | { type: 'notice'; player: number; text: string }

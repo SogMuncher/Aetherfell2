@@ -48,9 +48,9 @@ export class Hud {
     const w = state.weather;
     const hours = Math.floor(w.time * 24);
     const mins = Math.floor((w.time * 24 - hours) * 60);
-    const here = e ? rainAt(CONTENT.sky, w, e.pos.x, e.pos.y) : w.rain;
-    const over = e ? overcastAt(CONTENT.sky, w, e.pos.x, e.pos.y) : w.cloud;
-    const sky = here > 0.6 ? 'storm' : here > 0.15 ? 'rain' : over > 0.5 ? 'overcast' : w.rain > 0.3 ? 'storms about' : 'clear';
+    const here = e ? rainAt(CONTENT.sky, w, e.pos.x, e.pos.y) : 0;
+    const over = e ? overcastAt(CONTENT.sky, w, e.pos.x, e.pos.y) : 0;
+    const sky = here > 0.6 ? 'storm' : here > 0.15 ? 'rain' : over > 0.5 ? 'overcast' : 'clear';
     const wind = Math.hypot(w.wind.x, w.wind.y);
     this.info.textContent = `Day ${w.day}  ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}  ${sky}, wind ${wind.toFixed(0)} m/s${w.aurora > 0 && isNight(CONTENT.rules.day, w.time) ? '  ✦ aurora' : ''}`;
     this.netEl.classList.toggle('busy', net.message !== '');

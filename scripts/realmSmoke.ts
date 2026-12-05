@@ -132,7 +132,7 @@ function world(seed = 4242): { sim: Simulation; me: Entity; friend: Entity } {
   const friend = sim.state.entities.get(sim.state.players['pal'] ?? -1);
   if (!me || !friend) throw new Error('no players');
   const w = sim.state.weather;
-  w.rain = w.rainTarget = 0;
+  w.hold = 0;
   w.wind = { x: 0, y: 0 };
   w.windTarget = { x: 0, y: 0 };
   w.nextShift = 1e9;
@@ -181,9 +181,9 @@ const Y = 5000;
   check('a stair leads back up where they arrived', [...sim.state.entities.values()].some((e) => e.def === 'ascent'));
 
   // Rain and sky: nothing falls under the rock.
-  sim.state.weather.rain = sim.state.weather.rainTarget = 1;
+  sim.state.weather.hold = 1;
   check('rock overhead: rain does not reach them', !sim.state.volume.openSky(me.pos.x, me.pos.y, me.z + 0.5));
-  sim.state.weather.rain = sim.state.weather.rainTarget = 0;
+  sim.state.weather.hold = 0;
 
   // Fire is fire here too: wood on the floor burns by the same rules.
   const fx = Math.floor(me.pos.x) + 2;

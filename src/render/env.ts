@@ -112,7 +112,7 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, z = 0, 
   const air = airAt(CONTENT.sky, w, x, y, z);
   if (air.dens > 0.01) {
     const d = Math.min(1, air.dens);
-    fogDist = Math.min(fogDist, Math.max(30, 3 / (CONTENT.sky.air.ext * d)));
+    fogDist = Math.min(fogDist, Math.max(30, 3 / (CONTENT.sky.look.ext * d)));
     const c: [number, number, number] = [255 * air.lite * cloudLit[0], 255 * air.lite * cloudLit[1], 255 * air.lite * cloudLit[2]];
     fog = mix3(fog, c, Math.min(1, d * 1.5));
   }

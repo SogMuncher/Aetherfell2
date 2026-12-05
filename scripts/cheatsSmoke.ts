@@ -138,7 +138,7 @@ function cheat(sim: Simulation, id: string, value: CheatValue = null, who = 'loc
   check('set time of day', Math.abs(sim.state.weather.time * 24 - 21) < 0.05);
   cheat(sim, 'weather', 'storm');
   run(sim, 1);
-  check('set weather', sim.state.weather.rain > 0.9);
+  check('set weather', sim.state.weather.hold === 1);
 
   const creature = Object.entries(CONTENT.things).find(([, d]) => !!d.brain)?.[0] ?? '';
   const count = (): number => [...sim.state.entities.values()].filter((e) => e.def === creature && Math.hypot(e.pos.x - me.pos.x, e.pos.y - me.pos.y) < 10).length;

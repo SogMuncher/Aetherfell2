@@ -3,7 +3,7 @@ export type Rgb = readonly [number, number, number];
 
 /**
  * One layer of cloud: a sheet of drifting shapes at a height, made from a tileable pattern. How much
- * of the sky it covers follows the weather. Lower layers pass in front of higher ones.
+ * of the sky it covers follows how wet the air over each spot is (`SkyDef.mass`).
  */
 export interface CloudLayerDef {
   name: string;
@@ -12,7 +12,7 @@ export interface CloudLayerDef {
   /** Size of one cloud shape (metres). `stretch` > 1 draws them out along the wind (wisps, streaks). */
   scale: number;
   stretch?: number;
-  /** Share of sky covered: `base` + `perCloud` × cloud cover + `perRain` × storminess (each 0..1). */
+  /** Share of sky covered over a spot: `base` + `perCloud` × the air's wetness there + `perRain` × its storminess (each 0..1). */
   cover: { base: number; perCloud: number; perRain: number };
   /** How soft the edges are (0.05 crisp puffs … 0.4 hazy sheets). */
   softness: number;
@@ -71,26 +71,26 @@ export interface SkyDef {
   /** How much clearer the air is up at cloud height than the ground haze: clouds fade into the horizon over `haze` × the fog distance. */
   haze: number;
   /**
-   * The air is one stack of grids of cubic cells around the eye that every layer writes its cloud into, built on the
-   * graphics card (render/airLevels.ts plans, gpu/gpuAirFill.ts fills), so all clouds and mist draw in one pass, nearest
-   * first. `cell`: width of the finest cells (metres); `count`: cells along each side of a level; `tall`: cells from
-   * bottom to top of a level; `lod`: cells along a view before they blend smoothly into cells twice as wide (the next
-   * level, over the second half of each doubling of distance); `ext`: how much a metre of full-density air hides;
-   * `self`: how much a cell's worth of cloud between it and the sun darkens a cloud (self-shadow); `perFrame`: levels
-   * rebuilt per frame; `slices`: cell layers of a rebuild drawn per frame (a rebuild is spread over frames and swapped in
-   * whole when done, so it never costs one frame much); `refresh`: seconds before level 0 is rebuilt for the weather (level k waits (k + 1) times as long).
+   * The air mass: how wet the air is over each spot (0..1), a slow pattern of wet and dry air `scale` metres across that the
+   * wind carries and that changes shape by `change` per day (pattern sizes). There is no global weather: wet air grows
+   * more cloud, its wettest cores (past `storm`) grow storm cells, and they rain; all of it rides the wind, so weather rolls
+   * in and out. `contrast` spreads wet from dry, `bias` shifts the whole world wetter (+) or drier (-).
    */
-  air: { cell: number; count: number; tall: number; lod: number; ext: number; self: number; perFrame: number; slices: number; refresh: number };
+  mass: { scale: number; change: number; contrast: number; bias: number; storm: number; seed: number };
+  /**
+   * Drawing the clouds (render only): every layer's cloud over the land is kept in 2D maps round the eye (`map` texel
+   * sizes, metres, `size` texels a side, `rows` refreshed a frame) and a shader walks them per pixel. `ext`: how much a
+   * metre of full cloud hides; `self`: how much cloud toward the sun darkens it; `fine`: size of the wispy detail that
+   * frays edges (metres) and `fray` how much it eats in.
+   */
+  look: { map: readonly number[]; size: number; rows: number; ext: number; self: number; fine: number; fray: number };
   /**
    * Damp air over open water: `count` × `count` cells `cell` wide round the eye hold how close a river or lake is (1 on
    * the water, 0 beyond `reach` metres); a layer's `water` × `shift` moves its edge there, so mist gathers over water.
    */
   damp: { cell: number; count: number; reach: number; shift: number };
-  /**
-   * Cloud shadows on the land: sun light walked up through the air cells into two maps round the eye (`size` texels of
-   * `near` and of `far` metres). Each layer casts by its `shadow`; `ext` per metre of shadowing cloud, never darker than `floor`.
-   */
-  shade: { size: number; near: number; far: number; ext: number; floor: number };
+  /** Cloud shadows on the land, straight from the cloud maps: `ext` per metre of shadowing cloud, never darker than `floor`. */
+  shade: { ext: number; floor: number };
   /** Sun rays (god rays): light streaming past clouds, hills and trees toward the eye. `strength`, `samples` along each ray, `decay` per sample, `reach` (share of the screen a ray spans). */
   rays: { strength: number; samples: number; decay: number; reach: number };
   /**
@@ -107,9 +107,12 @@ export interface SkyDef {
   fog: LiveAirDef & { rate: number };
   /**
    * Rain from the clouds: a `rain` layer rains where its column density passes `from` (lower in wetter air), and the
-   * falling rain is a grey veil of air density `veil` × how hard it rains, brightness `lite`, from the cloud's base to the ground.
+   * falling rain is a grey curtain of density `veil` × how hard it rains, brightness `lite`, from the cloud's base to the
+   * ground, falling at `fall` m/s (so the wind slants it).
    */
-  rain: { from: number; veil: number; lite: number };
+  rain: { from: number; veil: number; lite: number; fall: number };
+  /** Lightning from rain cores at least `core` strong: `tries` spots looked at per second within `reach` m of each player, struck by chance `odds` × how hard it rains. */
+  lightning: { core: number; tries: number; reach: number; odds: number };
 }
 
 /** A live level of air cells (smoke, fog): see `SkyDef.smoke`. */

@@ -163,19 +163,6 @@ export const VIDEO_SETTINGS: readonly SettingDef[] = [
     ],
   },
   {
-    id: 'cloudShape',
-    group: 'Video',
-    section: 'Screen',
-    label: 'Cloud shapes',
-    help: 'Smooth gives clouds soft, rounded edges. Blocky draws them from whole air cells, which is a little faster.',
-    kind: 'choice',
-    value: 'smooth',
-    options: [
-      { value: 'blocky', label: 'Blocky (faster)' },
-      { value: 'smooth', label: 'Smooth' },
-    ],
-  },
-  {
     id: 'fxPreset',
     group: 'Video',
     section: 'Effects',
