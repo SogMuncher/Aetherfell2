@@ -153,9 +153,11 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       const delay = Math.min(3, w.d / 340);
       // A crack, then a roll that rumbles on for a while; far strikes lose their crack.
       const near = Math.max(0, 1 - w.d / 600);
-      e.burst(e.amb, t + delay, jit(3.5, 0.3), 0.32, 'lowpass', jit(160, 0.2), { attack: 0.05, to: 60 });
+      // Lightning strikes anywhere in sight: far storms only grumble.
+      const far = Math.max(0.12, 1 - w.d / 12000);
+      e.burst(e.amb, t + delay, jit(3.5, 0.3), 0.32 * far, 'lowpass', jit(160 * (0.6 + 0.4 * far), 0.2), { attack: 0.05, to: 60 });
       if (near > 0) e.burst(e.amb, t + delay, jit(0.4, 0.3), 0.2 * near, 'lowpass', jit(900, 0.2), { to: 200 });
-      for (let i = Math.floor(rnd(1, 4)); i > 0; i--) e.burst(e.amb, t + delay + rnd(0.4, 2.5), jit(1.2, 0.3), rnd(0.08, 0.18), 'lowpass', rnd(90, 180), { attack: 0.2, to: 50 });
+      for (let i = Math.floor(rnd(1, 4)); i > 0; i--) e.burst(e.amb, t + delay + rnd(0.4, 2.5), jit(1.2, 0.3), rnd(0.08, 0.18) * far, 'lowpass', rnd(90, 180), { attack: 0.2, to: 50 });
       break;
     }
     default:

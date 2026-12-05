@@ -76,8 +76,6 @@ export interface GpuFrame {
   /** Rings on the water from things that fell or waded in. */
   ripples: Ripples;
   post: PostParams;
-  /** Video setting: clouds read smoothly between air cells (soft edges) or as whole cells (faster). */
-  cloudSmooth: boolean;
 }
 
 interface TimerExt {
@@ -140,7 +138,7 @@ export class GpuRenderer {
     this.overlay = new GpuOverlay(gl);
     this.sky = new GpuSky(gl);
     this.clouds = new GpuClouds(gl);
-    this.farShade.setClouds(this.clouds.shade);
+    this.farShade.setClouds(this.clouds.map);
     this.rays = new GpuGodRays(gl);
     this.air = new GpuAir(gl);
     this.speedLines = new GpuSpeedLines(gl);
@@ -156,6 +154,11 @@ export class GpuRenderer {
   /** True once the shaders are built (a broken one throws). */
   ready(): boolean {
     return compilesDone(this.gl);
+  }
+
+  /** A lightning strike at (x, y), drawn as a bolt from its cloud. */
+  strike(x: number, y: number, time: number): void {
+    this.clouds.strike(x, y, time);
   }
 
   forget(): void {
@@ -220,8 +223,7 @@ export class GpuRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.post.sceneTarget);
     gl.viewport(0, 0, w, h);
     this.farLights.draw(vp, cam, f.eye, f.env, h, f.lightmap.far, f.lightmap.farCount);
-    this.clouds.smooth = f.cloudSmooth;
-    this.clouds.draw(cam, f.eye, f.env, f.weather, w, h, this.post.depthTexture, this.post.sceneTarget, NEAR, FAR);
+    this.clouds.draw(cam, f.eye, f.env, f.weather, w, h, this.post.depthTexture, this.post.litTarget, this.post.sceneTarget, NEAR, FAR, f.time);
     this.rays.draw(cam, f.env, w, h, this.post.depthTexture, this.clouds.cover, this.post.sceneTarget);
     gl.viewport(0, 0, w, h);
     if (this.frames % 30 === 1) this.biomeAir = CONTENT.biomes[this.sampler.sample(f.eye.x, f.eye.y, 1).biome]?.air;

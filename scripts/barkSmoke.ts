@@ -46,7 +46,7 @@ s.tick += 400;
 const dry = folk(X - 4, Y + 4);
 const z0 = gz(sim, X - 4, Y + 4) + 3;
 for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) s.volume.set(X - 4 + dx, Y + 4 + dy, z0, CUBE, STONE);
-const rain: SimEvent = { type: 'weatherShift', rain: 0.8, wind: 0 } as SimEvent;
+const rain: SimEvent = { type: 'rain', x: X, y: Y };
 for (const e of s.entities.values()) if (e.ai && e !== dry) s.entities.delete(e.id);
 run(sim, 1); // files everyone in the spatial hash
 dry.pos.x = X - 4;

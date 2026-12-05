@@ -72,7 +72,7 @@ export class Renderer {
   lastEnv: Env | null = null;
   stats = { gpuMs: 0, totalMs: 0 };
   /** Look options from the settings menu (main.ts keeps these up to date). */
-  options: { shake: boolean; bob: boolean; tilt: boolean; fovDegrees: number; colourLevels: number; viewDistance: number; light: LightQuality; fx: PostFx; cloudSmooth: boolean } = { shake: true, bob: true, tilt: true, fovDegrees: 60, colourLevels: 24, viewDistance: 256, light: { ...LIGHT_DEFAULT }, fx: { ...POST_FX_DEFAULT }, cloudSmooth: true };
+  options: { shake: boolean; bob: boolean; tilt: boolean; fovDegrees: number; colourLevels: number; viewDistance: number; light: LightQuality; fx: PostFx} = { shake: true, bob: true, tilt: true, fovDegrees: 60, colourLevels: 24, viewDistance: 256, light: { ...LIGHT_DEFAULT }, fx: { ...POST_FX_DEFAULT } };
 
   /** `jobs`: background work on other cores (the far land and towns), shared by every view of this page. */
   constructor(canvas: HTMLCanvasElement, sampler: WorldSampler, tiles: ReadonlyTiles, private readonly jobs: JobPool) {
@@ -96,7 +96,11 @@ export class Renderer {
     const cam = this.lastProjection?.cam;
     if (cam) this.breaks.onEvent(e, state, this.sprites, this.crumble, cam.x, cam.y, this.time, this.world, state.volume);
     this.viewModel.onEvent(e, state, localId);
-    if (e.type === 'thunder') this.flash = 1;
+    if (e.type === 'thunder') {
+      // A bolt anywhere in sight is drawn; only a near one lights up everything.
+      this.gpu?.strike(e.x, e.y, this.time);
+      this.flash = Math.max(this.flash, cam ? 1 - Math.hypot(e.x - cam.x, e.y - cam.y) / 2500 : 0);
+    }
     const by = e.type === 'thrown' ? state.entities.get(e.entity)?.thrownBy : null;
     if (by != null) this.sprites.thrown(by);
     if (e.type === 'hit') {
@@ -205,7 +209,7 @@ export class Renderer {
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.options.fovDegrees,
       env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, crumbs: this.crumble, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind }) : null, realm: state.realm, time: this.time, ripples: this.ripples,
-      post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : 0, levels: this.options.colourLevels, fx: this.options.fx }, cloudSmooth: this.options.cloudSmooth,
+      post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : 0, levels: this.options.colourLevels, fx: this.options.fx },
     });
     return true;
   }

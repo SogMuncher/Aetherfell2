@@ -1,7 +1,7 @@
 // Where a townsperson means to be right now: their role's routine for this part of the day, one place per day.
 import type { Content, Entity, WeatherState } from '../types';
 import { dayPart, isNight } from './day';
-import { rainAt } from './skyField';
+import { rainAt } from './skyWeather';
 
 const PARTS = ['night', 'morning', 'afternoon', 'evening'];
 

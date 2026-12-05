@@ -32,12 +32,14 @@ export function validateContent(c: Content): string[] {
     if (!(l.detail >= 1 && l.detail <= 6)) out.push(`${w}: detail runs from 1 to 6`);
     if (l.land && !(l.land.dry >= 0 && l.land.dry <= l.height && l.land.ground >= 0 && l.land.ground <= 1 && l.land.grow >= 0 && l.land.grow < 1 && l.land.hills >= 0)) out.push(`${w}: land dry 0..height, ground 0..1, grow 0..1, hills >= 0`);
   }
-  const ai = c.sky.air;
-  if (!(ai.cell > 0 && ai.count >= 16 && ai.count % 8 === 0 && ai.tall >= 8 && ai.tall % 8 === 0 && ai.tall <= 64 && ai.ext > 0 && ai.self >= 0 && ai.perFrame >= 1 && ai.refresh > 0 && ai.lod >= 2 && ai.lod <= ai.count * 0.1875)) out.push('sky air: positive cell, ext and refresh, perFrame >= 1, count a multiple of 8 (>= 16), tall a multiple of 8 (8..64), lod 2..count × 0.1875 (twice lod must fit in a level that lags the eye)');
+  const lk = c.sky.look;
+  const ms = c.sky.mass;
+  if (!(lk.map.length >= 1 && lk.map.every((m, i) => m > 0 && (i === 0 || m > (lk.map[i - 1] ?? 0))) && lk.size >= 64 && lk.rows >= 1 && lk.rows <= lk.size && lk.ext > 0 && lk.self >= 0 && lk.fine > 0 && lk.fray >= 0 && lk.fray < 1)) out.push('sky look: map sizes rising and positive, size >= 64, rows 1..size, positive ext and fine, fray 0..1');
+  if (!(ms.scale > 0 && ms.change >= 0 && ms.contrast > 0 && ms.storm > 0 && ms.storm < 1)) out.push('sky mass: positive scale and contrast, change >= 0, storm 0..1');
   const dm = c.sky.damp;
   const sh = c.sky.shade;
   const ry = c.sky.rays;
-  if (!(dm.cell > 0 && dm.count >= 16 && dm.reach > 0 && sh.size >= 32 && sh.near > 0 && sh.far > sh.near && sh.ext > 0 && sh.floor >= 0 && sh.floor < 1 && ry.strength >= 0 && ry.samples >= 4 && ry.decay > 0 && ry.decay <= 1 && ry.reach > 0)) out.push('sky damp, shade and rays: positive sizes, far shade beyond near, floor 0..1, at least 4 ray samples, decay 0..1');
+  if (!(dm.cell > 0 && dm.count >= 16 && dm.reach > 0 && sh.ext > 0 && sh.floor >= 0 && sh.floor < 1 && ry.strength >= 0 && ry.samples >= 4 && ry.decay > 0 && ry.decay <= 1 && ry.reach > 0)) out.push('sky damp, shade and rays: positive sizes, shade floor 0..1, at least 4 ray samples, decay 0..1');
   for (const l of c.sky.layers) if ((l.water ?? 0) < 0 || (l.water ?? 0) > 1) out.push(`sky layer '${l.name}': water is a share between 0 and 1`);
   const sm = c.sky.smoke;
   if (!(sm.cell > 0 && sm.count >= 16 && sm.tall >= 8 && sm.step > 0 && sm.rise >= 0 && sm.spread >= 0 && sm.spread <= 0.2 && sm.fade >= 0 && sm.ext > 0)) out.push('sky smoke: positive cell, step and ext, count >= 16, tall >= 8, spread 0..0.2');
