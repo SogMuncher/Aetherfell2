@@ -2,6 +2,7 @@
 import type { Entity, ItemStack, NetStatus, SimState } from '../../types';
 import { bagOf } from '../../types';
 import { CONTENT, isNight, itemDef, overcastAt, rainAt, spellFor, spellKey } from '../../content';
+import { iconUrl } from './bagParts';
 import { makeMovable } from './movable';
 import { el, esc } from './pieces';
 import { Vessels } from './vessels';
@@ -24,8 +25,8 @@ export class Hud {
   constructor(host: HTMLElement, private readonly cb: HudCallbacks) {
     const left = el('div', 'hud-left', host);
     left.dataset.drag = 'all';
-    this.quickbar = el('div', 'quickbar', left);
-    this.vessels = new Vessels(el('div', 'cradle vessels', left));
+    this.quickbar = el('div', 'belt', left);
+    this.vessels = new Vessels(el('div', 'shelf vessels', left));
     this.spellbar = el('div', 'slab spellbar', host);
     this.compass = el('div', 'band compass', host);
     this.info = el('div', 'band info', host);
@@ -39,7 +40,7 @@ export class Hud {
   update(state: SimState, e: Entity | null, quick: readonly string[], net: NetStatus): void {
     const p = e?.player;
     if (e && p) {
-      this.vessels.update([[Math.max(0, e.hp), e.maxHp], [p.stamina, p.maxStamina], [p.mana, p.maxMana]]);
+      this.vessels.update([[Math.max(0, e.hp), e.maxHp], [p.stamina, p.maxStamina], [p.mana, p.maxMana]], e);
       this.updateSpellbar(e);
       this.updateQuickbar(bagOf(e), quick);
       this.updateCompass(state, e);
@@ -56,16 +57,20 @@ export class Hud {
     this.netEl.textContent = net.role === 'solo' ? net.message || 'solo' : `${net.role}${net.code ? `  code ${net.code}` : ''}  ·  ${net.peers + 1} in party${net.message ? `\n${net.message}` : ''}`;
   }
 
-  /** Quick-use keys and how many of each you carry. */
+  /** The quick-use belt: a pouch per key with the picture of what is in it and how many you carry. */
   private updateQuickbar(inv: readonly ItemStack[], quick: readonly string[]): void {
     const have = (id: string): number =>
       id === '@throwable' ? inv.filter((s) => itemDef(CONTENT, s.id)?.thrown).reduce((n, s) => n + s.count, 0) : inv.filter((s) => s.id === id).reduce((n, s) => n + s.count, 0);
-    const name = (id: string): string => (id === '@throwable' ? 'flask' : (itemDef(CONTENT, id)?.name ?? id));
-    const parts = quick.map((id, i) => (id ? { i, id, n: have(id) } : null)).filter((x): x is { i: number; id: string; n: number } => !!x);
-    const key = parts.map((p) => `${p.i}${p.id}${p.n}`).join('|');
+    const name = (id: string): string => (id === '@throwable' ? 'something to throw' : (itemDef(CONTENT, id)?.name ?? id));
+    // What the pouch shows: the item itself, or for 'anything throwable' the first such thing carried.
+    const shown = (id: string): string => (id === '@throwable' ? (inv.find((s) => itemDef(CONTENT, s.id)?.thrown)?.id ?? '') : id);
+    const parts = quick.map((id, i) => ({ i, id, n: id ? have(id) : 0, pic: id ? shown(id) : '' }));
+    const key = parts.map((p) => `${p.i}${p.id}${p.n}${p.pic}`).join('|');
     if (key === this.quickKey) return;
     this.quickKey = key;
-    this.quickbar.innerHTML = parts.map((p) => `<span class="${p.n > 0 ? '' : 'dim'}"><kbd>${p.i + 1}</kbd> ${esc(name(p.id))}${p.n > 1 ? ` ×${p.n}` : ''}</span>`).join(' ');
+    this.quickbar.innerHTML = parts
+      .map((p) => `<div class="pocket${p.n > 0 && p.pic ? '' : ' empty'}" data-tip="${esc(p.id ? `${name(p.id)}${p.n ? ` ×${p.n}` : ' (none left)'}` : 'Empty pouch')}\nKey ${p.i + 1}${p.id ? '' : ': click an item in the bag, then this number'}"><kbd>${p.i + 1}</kbd>${p.pic ? `<img alt="" src="${iconUrl(p.pic)}">` : ''}${p.n > 1 ? `<span class="n">${p.n}</span>` : ''}</div>`)
+      .join('');
   }
 
   /** The prepared spell as runes cut in a slate, its cost, and the runebook and bag buttons. */
