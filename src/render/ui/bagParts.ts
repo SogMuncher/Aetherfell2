@@ -1,7 +1,6 @@
 import { CONTENT, effectWords, gearCondition, itemDef } from '../../content';
 import { ITEM_ART, paintItem } from '../entities/itemArt';
 import type { ItemDef, ItemId } from '../../types';
-import { pack, rhash, vnoise } from '../color';
 
 
 /** Inside of the bag, in CSS pixels. */
@@ -66,33 +65,6 @@ export function iconUrl(id: ItemId): string {
   url = c.toDataURL();
   iconUrls.set(id, url);
   return url;
-}
-
-/** Worn leather with a stitched seam, painted once. */
-export function leatherUrl(): string {
-  const w = AREA_W / 2;
-  const h = AREA_H / 2;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const g = c.getContext('2d');
-  if (!g) return '';
-  const img = g.createImageData(w, h);
-  const px = new Uint32Array(img.data.buffer);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const n = vnoise(x / 9, y / 7, 3) * 0.6 + vnoise(x / 3, y / 3, 4) * 0.25 + rhash(x, y, 5) * 0.15;
-      const edge = Math.min(x, y, w - 1 - x, h - 1 - y);
-      const dark = edge < 6 ? 0.6 + edge * 0.06 : 1;
-      const crease = Math.abs(Math.sin(x * 0.07 + vnoise(x / 20, y / 20, 6) * 3) * 40 - (y - h / 2)) < 0.8 ? 0.82 : 1;
-      let k = (0.62 + n * 0.45) * dark * crease;
-      const seam = edge === 4 && (x + y) % 4 < 2;
-      if (seam) k = 1.5;
-      px[y * w + x] = pack(84 * k, 54 * k, 32 * k);
-    }
-  }
-  g.putImageData(img, 0, 0);
-  return c.toDataURL();
 }
 
 export function esc(s: string): string {

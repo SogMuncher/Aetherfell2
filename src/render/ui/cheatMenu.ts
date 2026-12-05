@@ -5,8 +5,8 @@ import { CHEATS } from '../../content/cheats';
 import { esc } from './bagParts';
 
 export const CHEAT_CSS = `
-#ui .settings .find { width: 100%; box-sizing: border-box; font: inherit; background: var(--ink); color: var(--text); border: 1px solid var(--brass); padding: 4px 6px; margin: 2px 0 6px; }
-#ui .settings input[type=text] { min-width: 0; width: 110px; font: inherit; background: var(--ink); color: var(--text); border: 1px solid var(--brass); padding: 2px 4px; }
+#ui .settings .find { width: 100%; box-sizing: border-box; padding: 4px 6px; margin: 2px 0 6px; }
+#ui .settings input[type=text] { min-width: 0; width: 110px; padding: 2px 4px; }
 #ui .settings .opt.gone, #ui .settings h3.gone { display: none; }
 `;
 

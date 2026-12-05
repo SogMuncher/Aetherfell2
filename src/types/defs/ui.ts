@@ -1,0 +1,46 @@
+// Interface looks as data: real-world materials (iron, leather, parchment…) and the pieces every window is built from.
+import type { HudTheme } from './rules';
+
+/** How a material's surface is laid out, read by one painter (render/ui/materials.ts). */
+export type UiGrain = 'brushed' | 'hide' | 'weave' | 'planks' | 'blocks' | 'fibre';
+
+/** One real material the interface is made of. Traits, not ids: the painter reads these only. */
+export interface UiMaterialDef {
+  /** Base colour, 0..255. */
+  base: readonly [number, number, number];
+  grain: UiGrain;
+  /** How much the light varies across the surface, 0..1. */
+  rough: number;
+  /** Rust blooms and pitting (metals), 0..1. */
+  rust?: number;
+  /** Scratches, scuffs and darkened worn edges, 0..1. */
+  wear?: number;
+  /** Rips, frayed edges and small holes (cloth, parchment), 0..1. */
+  tears?: number;
+  /** A stitched seam just inside a rim made of it. */
+  stitch?: boolean;
+  /** Rivets at the corners and along the edges of a rim made of it. */
+  rivets?: boolean;
+  /** Bevel light on raised edges, 0..1. */
+  sheen?: number;
+}
+
+/** The modular pieces. Each maps to a CSS class (or a plain element) in render/ui/pieces.ts. */
+export type UiPieceId = 'panel' | 'page' | 'button' | 'pressed' | 'slot' | 'plate' | 'field' | 'tag';
+
+/** One piece: a face material, an optional rim around it, and the colours used on it. */
+export interface UiPieceDef {
+  face: string;
+  rim?: string;
+  /** Rim thickness on screen, px. */
+  rimWidth?: number;
+  /** Sunk into the surface (shadow inside) rather than raised. */
+  sunk?: boolean;
+  /** Colours that change on this piece, e.g. dark ink on parchment. */
+  vars?: Partial<HudTheme>;
+}
+
+export interface UiLookDef {
+  materials: Readonly<Record<string, UiMaterialDef>>;
+  pieces: Readonly<Record<UiPieceId, UiPieceDef>>;
+}

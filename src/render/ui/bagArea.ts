@@ -1,5 +1,5 @@
 // A bag's leather area: one picture per stack lying where you put it, click to name, double-click to use, drag to move or drop elsewhere
-import { AREA_H, AREA_W, type Drag, ICON, type Icon, type Spot, clamp01, describe, esc, iconUrl, leatherUrl } from './bagParts';
+import { AREA_H, AREA_W, type Drag, ICON, type Icon, type Spot, clamp01, describe, esc, iconUrl } from './bagParts';
 import { CONTENT, itemDef } from '../../content';
 import type { ItemId, ItemStack } from '../../types';
 import { rhash } from '../color';
@@ -36,12 +36,11 @@ export class BagArea {
     private readonly hooks: { use?: (id: ItemId) => void; moved?: () => void },
   ) {
     this.el = document.createElement('div');
-    this.el.className = 'bag-area';
+    this.el.className = 'slot bag-area';
     this.el.style.width = `${AREA_W}px`;
     this.el.style.height = `${AREA_H}px`;
-    this.el.style.backgroundImage = `url(${leatherUrl()})`;
     this.label = document.createElement('div');
-    this.label.className = 'bag-label hidden';
+    this.label.className = 'bag-label page hidden';
     this.el.appendChild(this.label);
     parent.appendChild(this.el);
   }

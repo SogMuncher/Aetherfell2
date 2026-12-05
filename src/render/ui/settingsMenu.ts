@@ -1,4 +1,5 @@
 import type { CheatValue, Entity, NetRole, SimState } from '../../types';
+import { makeMovable } from './movable';
 import { CHEAT_CSS, CheatPanel } from './cheatMenu';
 import { SETTINGS, SETTING_GROUPS } from '../../settings';
 import type { SettingDef, SettingGroup, SettingsStore } from '../../settings';
@@ -18,13 +19,11 @@ const CSS = `
 #ui .settings .main { flex: 1; min-height: 0; display: flex; gap: 10px; }
 #ui .settings .subs { flex: none; width: 128px; display: flex; flex-direction: column; gap: 2px; overflow: auto; border-right: 1px solid var(--edge); padding-right: 8px; }
 #ui .settings .subs button { text-align: left; margin: 0; }
-#ui .settings .subs button.on { background: var(--brass); color: var(--ink); }
 #ui .settings .subs button.on::before { content: '▸ '; }
 #ui .settings .body { flex: 1; min-width: 0; overflow: auto; padding-right: 4px; }
 #ui .settings .opt label .q { color: var(--dim); font-size: 11px; margin-left: 4px; }
 @media (max-width: 540px) { #ui .settings .main { flex-direction: column; } #ui .settings .subs { width: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--edge); padding: 0 0 6px; } }
-#ui .settings .tabs button.on { background: var(--brass); color: var(--ink); }
-#ui .settings .tabs button.cheat { border-color: var(--danger); }
+#ui .settings .tabs button.cheat { color: var(--warn); }
 #ui .settings .opt { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(140px, 1.3fr); gap: 2px 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid #ffffff10; }
 #ui .settings .opt .help { grid-column: 1 / -1; font-size: 11px; color: var(--dim); }
 #ui .settings .opt .ctl { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
@@ -32,11 +31,11 @@ const CSS = `
 #ui .settings input[type=range] { flex: 1; accent-color: var(--brass); min-width: 0; }
 #ui .settings input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--brass); }
 #ui .settings .ctl button { white-space: nowrap; }
-#ui .settings select { min-width: 0; font: inherit; background: var(--ink); color: var(--text); border: 1px solid var(--brass); padding: 2px 4px; max-width: 100%; }
+#ui .settings select { min-width: 0; padding: 2px 4px; max-width: 100%; }
 #ui .settings h3 { margin: 12px 0 2px; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; }
 #ui .settings .note { margin: 4px 0 8px; padding: 6px 8px; background: var(--ink); border: 1px solid var(--edge); font-size: 12px; }
 #ui .settings .note.warn { border-color: var(--danger); }
-#ui .settings button.go.on { background: var(--go); color: var(--ink); }
+#ui .settings button.go.on { color: var(--go); }
 #ui .settings .foot { flex: none; display: flex; justify-content: space-between; margin-top: 8px; border-top: 1px solid var(--edge); padding-top: 6px; }
 `;
 
@@ -77,6 +76,7 @@ export class SettingsMenu {
     this.el = document.createElement('div');
     this.el.className = 'panel settings hidden';
     host.appendChild(this.el);
+    makeMovable(this.el, 'settings');
     // A reset or a change made elsewhere (F3) shows up in the open menu.
     this.store.onChange(() => {
       if (this.open && this.tab !== 'Debug cheats') this.syncValues();
