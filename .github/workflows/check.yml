@@ -12,3 +12,6 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: node scripts/check.mjs all
+      # boots the built game in a browser: a shader that will not build (black screen) fails the PR
+      - run: npm i -g playwright && playwright install --with-deps chromium
+      - run: npm run check:boot
