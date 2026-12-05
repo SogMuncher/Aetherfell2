@@ -2,7 +2,7 @@ import type { SkyDef } from '../types';
 
 /**
  * The sky and the air. Each layer is a sheet of cloud at its own height and shape size, carried by the wind like all the air (clouds up high,
- * mist down low), written into the one grid of air cells (`air`), and covers more or less of the sky as the weather turns. Storm cells are the only clouds rain falls
+ * mist down low), and covers more or less of the sky as wet or dry air (`mass`) drifts over. Storm cells are the only clouds rain falls
  * from, so you can watch a shower coming and walk out from under it: weather is just the clouds the wind carries over you. A new kind of cloud or mist is a new entry here.
  * Sky colours, sun, moon, stars and aurora are here too. The land sits mostly 0..150 m with peaks to about 600 m, so the
  * low layers hang just over the hills and wrap the peaks; `wet` makes a layer gather over damp land.
@@ -33,13 +33,16 @@ export const SKY: SkyDef = {
   aurora: { colour: [40, 190, 120], edge: [0, 0, 60] },
   cloudRange: 40000,
   haze: 8,
-  air: { cell: 1, count: 96, tall: 32, lod: 18, ext: 0.05, self: 0.6, perFrame: 2, slices: 4, refresh: 4 },
+  // Wet and dry air ~18 km across, carried by the wind and slowly changing shape: weather rolls in and out over an hour or so.
+  mass: { scale: 18000, change: 0.35, contrast: 2.4, bias: 0, storm: 0.62, seed: 101 },
+  look: { map: [8, 40, 200], size: 384, rows: 16, ext: 0.05, self: 0.7, fine: 24, fray: 0.6 },
   damp: { cell: 32, count: 128, reach: 90, shift: 0.5 },
-  shade: { size: 256, near: 24, far: 192, ext: 0.009, floor: 0.28 },
-  rays: { strength: 0.55, samples: 28, decay: 0.955, reach: 0.6 },
+  shade: { ext: 0.0045, floor: 0.22 },
+  rays: { strength: 0.8, samples: 48, decay: 0.985, reach: 0.9 },
   // Fog: 8 m cells over half a kilometre round the eye, breathed out over water and wet land, rolled away by the wind.
   fog: { cell: 8, count: 64, tall: 12, step: 0.25, rise: 0.02, spread: 0.02, fade: 0.012, ext: 0.07, colour: [214, 218, 224], rate: 0.01 },
-  // Rain falls from a storm cell's core (density over 0.55, sooner in wet air), a grey veil down to the ground.
-  rain: { from: 0.55, veil: 0.03, lite: 0.5 },
+  // Rain falls from a storm cell's core (density over 0.55, sooner in wet air), a grey curtain down to the ground, seen from far off.
+  rain: { from: 0.55, veil: 0.0007, lite: 0.55, fall: 8 },
+  lightning: { core: 0.55, tries: 3, reach: 14000, odds: 0.25 },
   smoke: { cell: 1, count: 64, tall: 48, step: 0.1, rise: 0.8, spread: 0.006, fade: 0.03, ext: 1, colour: [52, 50, 48] },
 };

@@ -56,7 +56,6 @@ export class SettingsLink {
         fringe: settings.num('colourFringe') / 100,
         grade: settings.str('colourGrade'),
       },
-      cloudSmooth: settings.str('cloudShape') !== 'blocky',
     };
     this.resolution(0);
     input.mouse.sensitivity = 0.0022 * (settings.num('mouseSensitivity') / 100);

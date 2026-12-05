@@ -64,14 +64,11 @@ export interface WeatherState {
   /** Wind direction (unit-ish) times strength in m/s. */
   wind: Vec2;
   windTarget: Vec2;
-  /** 0..1 how much water the air's clouds carry: rain falls from storm cells thick enough (sooner the wetter), never everywhere at once. */
-  rain: number;
-  rainTarget: number;
-  /** 0..1 how much cloud the air holds. */
-  cloud: number;
+  /** Debug only (the weather cheat): pins the air's wetness everywhere (0..1); absent = the air mass decides spot by spot. */
+  hold?: number;
   /** 0..1 strength of tonight's aurora. */
   aurora: number;
-  /** Ticks until the weather changes its mind. */
+  /** Ticks until the wind turns. */
   nextShift: number;
   /** How far the wind has carried the clouds so far (metres): everyone sees the same sky. */
   drift?: Vec2;

@@ -43,7 +43,8 @@ import { validateContent } from './validate';
 export { fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, isDisabled, isPanicking, rollLoot, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot } from './helpers';
 export { validateContent } from './validate';
 
-export { cloudDensity3, layerSpan, layerCover, layerDensity, layerEdge, levelFor, MOIST_SHIFT, airColumn, airAt, rainAt, rainFrom, sunThrough, soakAt, overcastAt } from './skyField';
+export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, levelFor, levelTable, stormOf, lumpShift, hash3, noise3, MOIST_SHIFT, FLAT, DOME, LUMP_WRAP, LUMP_SEED, airAt } from './skyField';
+export { wetAt, rainAt, rainFrom, sunThrough, soakAt, overcastAt } from './skyWeather';
 export { cloudPattern } from './cloudPatterns';
 export { airMoisture, airWater, airGround, setAirMoisture, setAirWater, setAirGround, moistCell, waterCell, groundCell, MOIST_CELL, GROUND_MAX } from './airWet';
 export { dayPart, isDark, isNight, nightFalls, sunAngle, sunHeight } from './day';

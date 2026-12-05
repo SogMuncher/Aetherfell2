@@ -1,7 +1,7 @@
 import type { MatterAccess, MatterField, SimState, TileInfo, TileKind } from '../../types';
 import { GROUND_Z, packKey, spotKey, unpackKey } from '../../types';
 import { TILES } from '../../content/tiles';
-import { soakAt } from '../../content/skyField';
+import { soakAt } from '../../content/skyWeather';
 import { SHAPE_OPEN, SHAPE_SWING } from '../../content/shapes';
 import type { WorldTiles } from './worldTiles';
 import type { VolumeStore } from './volume';

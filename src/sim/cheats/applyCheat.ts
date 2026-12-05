@@ -120,16 +120,17 @@ export function applyCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
     }
     case 'setWeather': {
       const w = state.weather;
-      const sky = value === 'storm' ? { rain: 0.95, cloud: 1, wind: 9 } : value === 'rain' ? { rain: 0.45, cloud: 0.7, wind: 4 } : value === 'clear' ? { rain: 0, cloud: 0.15, wind: 2 } : null;
+      const sky = value === 'storm' ? { wet: 1, wind: 9 } : value === 'rain' ? { wet: 0.8, wind: 4 } : value === 'clear' ? { wet: 0.1, wind: 2 } : value === 'natural' ? { wet: -1, wind: 4 } : null;
       if (!sky) return tell('no such weather.');
-      w.rain = w.rainTarget = sky.rain;
-      w.cloud = sky.cloud;
+      // Debug: pins the air's wetness everywhere ('natural' lets the drifting air mass decide again).
+      if (sky.wet < 0) delete w.hold;
+      else w.hold = sky.wet;
       const ang = Math.atan2(w.wind.y, w.wind.x);
       w.wind = { x: Math.cos(ang) * sky.wind, y: Math.sin(ang) * sky.wind };
       w.windTarget = { ...w.wind };
       // Hold it for about four minutes before the weather changes its mind again.
       w.nextShift = Math.round(240 / ctx.dt);
-      ctx.emit({ type: 'weatherShift', rain: sky.rain, wind: sky.wind });
+      ctx.emit({ type: 'weatherShift', wind: sky.wind });
       tell(`${String(value)}.`);
       break;
     }
