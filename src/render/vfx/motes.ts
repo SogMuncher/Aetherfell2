@@ -95,7 +95,7 @@ export class Motes {
     const p = n * 4;
     this.phys[p] = s.lift !== undefined ? -s.lift : (k?.weight ?? 1) * G;
     this.phys[p + 1] = s.drag ?? k?.drag ?? 0;
-    this.phys[p + 2] = s.swirl ?? k?.swirl ?? 0;
+    this.phys[p + 2] = (s.swirl ?? k?.swirl ?? 0) * (Math.random() < 0.5 ? -1 : 1); // half curl each way, so a cloud curls but stays on course
     this.phys[p + 3] = s.jitter ?? k?.jitter ?? 0;
     const c = n * 6;
     this.cols[c] = s.r;
