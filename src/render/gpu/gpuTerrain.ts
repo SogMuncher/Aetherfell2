@@ -26,7 +26,7 @@ const V = N + 1;
 const VS = `#version 300 es
 uniform mat4 uVP; uniform sampler2D uH; uniform sampler2D uC; uniform vec3 uEye; uniform vec2 uCanopy; uniform vec2 uLift; uniform vec2 uOrigin; uniform float uCell; uniform float uSink;
 ${WATER_SHADER}
-out vec3 vPos; out vec3 vCol; out float vCov; out vec2 vFlow; out float vRush; flat out float vA;
+out vec3 vPos; out vec3 vCol; out float vCov; out vec2 vFlow; out float vRush;
 void main(){
   int i = gl_VertexID % ${V}; int j = gl_VertexID / ${V};
   vec3 hc = texelFetch(uH, ivec2(i, j), 0).rgb;
@@ -37,7 +37,7 @@ void main(){
   float rise = smoothstep(uCanopy.x, uCanopy.y, dd);
   vCov = clamp(hc.g * rise / ${GPU_CANOPY.fullAt.toFixed(2)}, 0.0, 1.0); // far woods (gpuCanopy)
   float h = hc.r + hc.g * rise + hc.b * smoothstep(uLift.x, uLift.y, dd) - uSink;
-  vec4 cc = texelFetch(uC, ivec2(i, j), 0); vCol = cc.rgb; vA = cc.a; // alpha (water, fire glow) is per triangle: it must never blend, or water edges glow like fire
+  vec4 cc = texelFetch(uC, ivec2(i, j), 0); vCol = cc.rgb; // alpha (water, fire glow) is the fragment's own cell's (FS)
   vec3 fl = waterFlow(uH, uC, ivec2(i, j), uCell); vFlow = fl.xy; vRush = fl.z;
   // Only a corner with water on all four cells heaves with waves and ripples: one on the shore stays put with its bank.
   ivec2 w0 = max(ivec2(i, j) - 1, ivec2(0));
@@ -56,7 +56,9 @@ ${WATER_SHADER}
 uniform vec3 uEye; uniform vec3 uFog; uniform float uFogDist;
 uniform vec4 uHole; uniform usampler2D uCode; uniform vec2 uOrigin; uniform float uCell; uniform float uTexOn; uniform vec2 uTexFade;
 uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay; uniform vec2 uFarFilm;
-in vec3 vPos; in vec3 vCol; in float vCov; in vec2 vFlow; in float vRush; flat in float vA; layout(location = 0) out vec4 o;
+uniform sampler2D uC;
+in vec3 vPos; in vec3 vCol; in float vCov; in vec2 vFlow; in float vRush; layout(location = 0) out vec4 o;
+float vA; // this pixel's cell: water (1) or glow, set first in main (terrainPicture reads it)
 ${TERRAIN_PICTURE}
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -65,6 +67,9 @@ void main(){
   float px = length(fwidth(vPos.xy)); // metres per pixel here: water detail finer than a few pixels fades out
   if (vPos.x > uHole.x && vPos.x < uHole.z && vPos.y > uHole.y && vPos.y < uHole.w) discard;
   vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); if (n.z < 0.0) n = -n;
+  // Water or glow is the cell's own, read per pixel: a triangle's provoking vertex belongs to the next row's cell, which drew
+  // water sheets up dry banks (the shore's teeth). It must never blend, or water edges glow like fire.
+  vA = texelFetch(uC, clamp(ivec2(floor((vPos.xy - uOrigin) / uCell)), ivec2(0), textureSize(uC, 0) - 1), 0).a;
   float d = length(vPos - uEye);
   vec3 base = vCol;
   if (uTexOn > 0.5) base = terrainPicture(base, d);

@@ -96,6 +96,11 @@ else {
   if (!spot) check('a running stretch of river near the deep spot', false);
   else {
     const s0 = spot;
+    // Toward the bank the water slows (rules.current.bank): the last wet step before dry ground runs slower than out here.
+    const v0 = Math.hypot(waterCurrent(sim.tiles, cr, s0.x, s0.y, cur) ? cur.x : 0, cur.y);
+    let edge = v0;
+    for (let t = 0.5; t < 60 && waterCurrent(sim.tiles, cr, s0.x - s0.uy * t, s0.y + s0.ux * t, cur); t += 0.5) edge = Math.hypot(cur.x, cur.y);
+    check('the river runs slower at its bank than out in the stream', edge < v0 * 0.5, `${edge.toFixed(2)} vs ${v0.toFixed(2)} m/s`);
     const along = (e: Entity): number => (e.pos.x - s0.x) * s0.ux + (e.pos.y - s0.y) * s0.uy;
     const crate = spawner(sim).spawn('crate', s0.x, s0.y, { z: sim.tiles.waterLevel(s0.x, s0.y) - 0.1 });
     me.pos.x = me.prev.x = s0.x - s0.uy * 1.5;

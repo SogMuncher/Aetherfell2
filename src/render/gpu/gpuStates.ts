@@ -17,13 +17,14 @@ export const STATE_SHADER = `
 uniform highp sampler2DArray uState;
 uniform vec3 uStShade[STATES]; uniform vec4 uStCover[STATES]; uniform int uStSurf[STATES]; uniform vec2 uStGlint[STATES]; uniform vec3 uStGlow[STATES]; uniform float uStRain[STATES]; uniform float uStShine[STATES];
 float stHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-// One state at weight w over col. Its shine shows only as far as the surface lets the film lie on top (surfGloss).
+// One state at weight w over col. A film's shine shows only as far as the surface lets it lie on top (surfGloss); a
+// cover surface (ice) is a crust on top, so it shines as itself.
 vec3 stBlend(vec3 col, int i, float w, vec2 uv, float speck, float flick, inout vec3 glow){
   col *= mix(vec3(1.0), uStShade[i], w);
   if (uStCover[i].a > 0.0) col = mix(col, uStSurf[i] >= 0 ? surfIdx(${STATE_SURFACE_BASE} + uStSurf[i], uv) : uStCover[i].rgb, w * uStCover[i].a);
   if (speck > 1.0 - uStGlint[i].x) col += uStGlint[i].y * w;
   glow += uStGlow[i] * w * flick;
-  surfShine = max(surfShine, uStShine[i] * w * (surfGloss < 0.0 ? 1.0 : surfGloss));
+  surfShine = max(surfShine, uStShine[i] * w * (surfGloss < 0.0 || uStSurf[i] >= 0 ? 1.0 : surfGloss));
   return col;
 }
 // Blends every state of the spot over its colour (uv = its surface coordinates, rain = how much rain falls on it) and adds the

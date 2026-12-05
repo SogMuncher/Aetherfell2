@@ -48,7 +48,7 @@ SHOWN_STATES.forEach((id: ShownState, i) => {
   if (d.glint) LOOKS.glint.set([d.glint.share, d.glint.amount], i * 2);
   if (d.glow) LOOKS.glow.set(d.glow, i * 3);
   LOOKS.rain[i] = d.rain ?? 0;
-  LOOKS.shine[i] = d.shine ?? 0;
+  LOOKS.shine[i] = d.shine ?? (d.cover && 'surface' in d.cover ? (SURFACES[d.cover.surface]?.shine ?? 0) : 0);
 });
 
 /** Tints an average far colour (0..255, in place) by the states' strengths `w` (0..1 each, SHOWN_STATES order). Says whether any state showed. */

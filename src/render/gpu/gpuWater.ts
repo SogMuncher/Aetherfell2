@@ -28,6 +28,21 @@ uniform vec4 uRip[${N}]; uniform vec4 uRipB[${N}]; uniform float uTime;
 float wHash(vec2 p){ vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float wNoise(vec2 p){ vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
   return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), u.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + 1.0), u.x), u.y); }
+// About how far (m) the bank is from grid vertex ij: 0 when a cell it touches is dry, else rings of cells out to bank m
+// (types/water.ts bankDistance looks the same way), so water slows and calms toward its banks instead of ending sharp.
+float waterBank(sampler2D C, ivec2 ij, float cell){
+  ivec2 hi = textureSize(C, 0) - 1;
+  for (int q = 0; q < 4; q++) if (texelFetch(C, clamp(ij - ivec2(q & 1, q >> 1), ivec2(0), hi), 0).a < 0.99) return 0.0;
+  int S = min(6, int(ceil(${f(C.bank)} / cell)));
+  for (int s = 1; s <= 6; s++) {
+    if (s > S) break;
+    for (int q = 0; q < 8; q++) {
+      ivec2 d = ivec2(q == 0 || q == 4 || q == 6 ? 1 : q == 1 || q == 5 || q == 7 ? -1 : 0, q == 2 || q == 4 || q == 5 ? 1 : q == 3 || q == 6 || q == 7 ? -1 : 0);
+      if (texelFetch(C, clamp(ij + d * s - ivec2(d.x < 0 ? 1 : 0, d.y < 0 ? 1 : 0), ivec2(0), hi), 0).a < 0.99) return (float(s) - 0.5) * cell;
+    }
+  }
+  return ${f(C.bank)};
+}
 // The current at this grid vertex: velocity in units of speed (xy) and white water 0..1 (z), as types/water.ts.
 vec3 waterFlow(sampler2D H, sampler2D C, ivec2 ij, float cell){
   ivec2 hi = textureSize(H, 0) - 1; const int K = 2;
@@ -39,8 +54,9 @@ vec3 waterFlow(sampler2D H, sampler2D C, ivec2 ij, float cell){
   float dy = wn && ws ? (hN - hS) / (2.0 * k) : !wo ? 0.0 : wn ? (hN - h0) / k : ws ? (h0 - hS) / k : 0.0;
   vec2 g = vec2(dx, dy); float m = length(g);
   if (m < 1e-5) return vec3(0.0);
-  float rush = smoothstep(${f(C.rush[0])}, ${f(C.rush[1])}, m);
-  return vec3(-g / m * smoothstep(${f(C.steep[0])}, ${f(C.steep[1])}, m) * (1.0 + rush * ${f(C.rushSpeed - 1)}), rush);
+  float near = smoothstep(0.0, ${f(C.bank)}, waterBank(C, ij, cell));
+  float rush = smoothstep(${f(C.rush[0])}, ${f(C.rush[1])}, m) * near;
+  return vec3(-g / m * smoothstep(${f(C.steep[0])}, ${f(C.steep[1])}, m) * (1.0 + rush * ${f(C.rushSpeed - 1)}) * near, rush);
 }
 // Flow phases: how far phase ph (0 or 0.5) has drifted (m) and phase 0's weight now (1 at its least drifted moment).
 // The jump each cycle is the same everywhere, so it never tears the pattern where speeds differ.
