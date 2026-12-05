@@ -1,7 +1,7 @@
-import { DROP_BELOW, ICON, PICK_PAD, STORE, type Spot, type WorldDrag, clamp01, esc, iconUrl, readStore } from './bagParts';
+import { DROP_BELOW, ICON, PICK_PAD, STORE, type Spot, type WorldDrag, clamp01, iconUrl, readStore } from './bagParts';
 import { BagArea, type DropTarget } from './bagArea';
 import { makeMovable } from './movable';
-import { CONTENT, itemDef, stackWeight, thingDef, weaponStats, wornWeight } from '../../content';
+import { CONTENT, itemDef, stackWeight, wornWeight } from '../../content';
 import type { Entity, ItemId, SimState, ThrowAim } from '../../types';
 import { bagOf, HAND_SLOT } from '../../types';
 import { type Projection, toScreen } from '../raycaster/camera';
@@ -54,8 +54,7 @@ export class BagWindow {
     this.spots = stored.spots;
     this.el = document.createElement('div');
     this.el.className = 'panel bag sack hidden';
-    this.el.innerHTML = `<div class="bag-title grip"><button data-close title="Close (I)">×</button></div><div class="bag-foot"></div>
-      <div class="hint">Click: identify · double-click: use · drag onto the world: throw (higher up = further, bottom = set down) · drag things lying nearby into the bag to pick them up</div>`;
+    this.el.innerHTML = `<div class="bag-title grip"><button data-close>×</button></div><div class="bag-foot"></div>`;
     host.appendChild(this.el);
     const foot = this.el.querySelector<HTMLElement>('.bag-foot');
     const title = this.el.querySelector<HTMLElement>('.bag-title');
@@ -96,19 +95,12 @@ export class BagWindow {
     if (!this.open || !p) return;
     this.area.sync(bagOf(e));
     const a = e.actor;
-    const wpn = a ? weaponStats(CONTENT, thingDef(CONTENT, e.def), a.weapon) : null;
     const load = stackWeight(bagOf(e)) + wornWeight(CONTENT, e.worn);
     const key = `${load.toFixed(1)}|${p.stats.might}|${a?.weapon ?? ''}|${Object.values(p.skills).map((s) => s.level).join(',')}`;
     if (key === this.footKey) return;
     this.footKey = key;
     const limit = 30 + p.stats.might * 4;
-    const held = a?.weapon ? itemDef(CONTENT, a.weapon) : undefined;
-    const edge = held ? `, ${held.wear}/${held.durability} blows left` : '';
-    const skills = Object.entries(p.skills).map(([k, v]) => `${k} ${v.level}`).join(' · ');
-    this.foot.innerHTML = `<div${load > limit ? ' class="heavy"' : ''}>Load ${load.toFixed(1)} / ${limit} kg${load > limit ? ' — too heavy, you are slowed' : ''}</div>
-      ${wpn ? `<div>In hand: ${esc(wpn.name)} (${wpn.kind}${edge})</div>` : ''}
-      <div class="dim">${esc(skills)}</div>
-      <div class="dim">Might ${p.stats.might} · Grace ${p.stats.grace} · Will ${p.stats.will}</div>`;
+    this.foot.innerHTML = `<div${load > limit ? ' class="heavy"' : ''}>${load.toFixed(1)} / ${limit} kg</div>`;
   }
 
   /** The item you last clicked, while the bag is open and its label shows (for the quick keys). */

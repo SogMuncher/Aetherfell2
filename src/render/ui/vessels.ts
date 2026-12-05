@@ -24,9 +24,9 @@ const BODY_BOTTOM = 51;
 /** Below this share the glass glows a warning. */
 const LOW = 0.25;
 /** How the liquid moves: pull back to level, pull between neighbours, how fast it calms. */
-const STIFF = 26;
-const SPREAD = 70;
-const CALM = 1.8;
+const STIFF = 34;
+const SPREAD = 40;
+const CALM = 1.1;
 
 function rgb(hex: string): [number, number, number] {
   const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
@@ -102,7 +102,7 @@ class Vessel {
       this.v[x] = vv;
       energy += Math.abs(vv);
     }
-    for (let x = 0; x < W; x++) this.h[x] = Math.max(-6, Math.min(6, (this.h[x] ?? 0) + (this.v[x] ?? 0) * dt));
+    for (let x = 0; x < W; x++) this.h[x] = Math.max(-9, Math.min(9, (this.h[x] ?? 0) + (this.v[x] ?? 0) * dt));
     this.bubbles = this.bubbles.filter((b) => (b.y -= b.s * dt) > BODY_BOTTOM - v * (BODY_BOTTOM - BODY_TOP));
     if (energy < 0.05 && !this.bubbles.length && v >= LOW && this.painted) return;
     this.paint(v, t);
@@ -189,9 +189,11 @@ export class Vessels {
       // Sideways acceleration on screen (right = -sin, cos) and turning both throw the liquid the other way.
       const side = -Math.sin(e.angle) * ax + Math.cos(e.angle) * ay;
       const turn = Math.atan2(Math.sin(e.angle - p.angle), Math.cos(e.angle - p.angle)) / dt;
-      m.tilt = Math.max(-0.5, Math.min(0.5, -side * 0.02 - turn * 0.05));
+      m.tilt = Math.max(-1.4, Math.min(1.4, -side * 0.07 - turn * 0.3));
       const zv = (e.z - p.z) / dt;
-      m.jolt = Math.max(-40, Math.min(40, (zv - p.zv) * 0.6)) + (e.hp < p.hp ? Math.min(30, (p.hp - e.hp) * 2) : 0);
+      // Jumps and landings, blows taken, and a little bounce in every step.
+      const speed = Math.hypot(e.vel.x, e.vel.y);
+      m.jolt = Math.max(-60, Math.min(60, (zv - p.zv) * 1.5)) + (e.hp < p.hp ? Math.min(60, (p.hp - e.hp) * 4) : 0) + Math.sin(now * 11) * Math.min(6, speed) * 0.35;
       this.prev = { vx: e.vel.x, vy: e.vel.y, angle: e.angle, z: e.z, zv, hp: e.hp };
     } else this.prev = { vx: e.vel.x, vy: e.vel.y, angle: e.angle, z: e.z, zv: 0, hp: e.hp };
     this.all.forEach((v, i) => v.update(values[i]?.[0] ?? 0, values[i]?.[1] ?? 0, m, dt, now));

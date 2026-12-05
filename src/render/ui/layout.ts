@@ -12,12 +12,9 @@ export const LAYOUT_CSS = `
 #ui .belt .pocket kbd { position: absolute; left: -3px; top: -3px; font-size: 10px; padding: 0 3px; }
 #ui .belt .pocket .n { position: absolute; right: 1px; bottom: -1px; font-size: 11px; color: var(--bright); }
 #ui .spellbar { position: absolute; right: 14px; bottom: 14px; min-width: 170px; text-align: right; }
-#ui .spellbar.low .glyphs { color: var(--warn); }
-#ui .spellbar.low .cost { color: var(--warn); }
+#ui .spellbar.low .glyphs { color: var(--warn); text-shadow: 0 0 6px var(--warn), 1px 1px 0 #000; }
 #ui .spellbar .glyphs { font-size: 22px; color: var(--rune); letter-spacing: 4px; text-shadow: 0 0 6px var(--rune), 1px 1px 0 #000; }
 #ui .spellbar .name { color: var(--bright); }
-#ui .spellbar .cost { font-size: 11px; color: var(--aether); }
-#ui .spellbar button { font-size: 11px; padding: 0 6px; margin: 4px 0 0 4px; }
 #ui .dim { color: var(--dim); }
 #ui .runebook { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; }
 #ui .runebook h3 { margin: 10px 0 4px; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; }
@@ -26,6 +23,7 @@ export const LAYOUT_CSS = `
 #ui .runebook .slot.full { font-size: 28px; }
 #ui .runebook .slot small, #ui .runebook .rune small { display: block; font-size: 10px; color: var(--text); }
 #ui .runebook .preview { min-height: 80px; padding: 4px 8px; border-left: 3px double var(--edge); }
+#ui .runebook .preview:empty { border: 0; }
 #ui .runebook .spellname { font: 19px var(--serif); color: var(--gold); }
 #ui .runebook .words { font-style: italic; color: var(--rune); margin-bottom: 4px; }
 #ui .runebook .problem { color: var(--warn); }
@@ -35,13 +33,12 @@ export const LAYOUT_CSS = `
 #ui .runebook .rune b { display: block; font-size: 22px; color: var(--rune); font-weight: normal; }
 #ui .runebook .rune.unknown { opacity: .45; }
 #ui .runebook .rune.unknown b { color: var(--dim); }
-#ui .runebook .hint { margin-top: 10px; font-size: 11px; color: var(--dim); }
 #ui .bag { right: 16px; top: 44px; max-width: calc(100vw - 32px); box-sizing: border-box; }
 #ui .bag .bag-title { display: flex; justify-content: space-between; align-items: center; cursor: move; touch-action: none; }
 #ui .sack .bag-title { position: absolute; right: 18px; top: 4px; z-index: 2; }
 #ui .sack .bag-title h2 { display: none; }
 #ui .sack .bag-area { margin-top: 2px; }
-#ui .sack .bag-foot { margin-top: 26px; }
+#ui .sack .bag-foot { margin-top: 22px; text-align: center; font-size: 13px; }
 #ui .bag .bag-title h2 { margin: 0 0 6px; }
 #ui .bag .bag-title button { padding: 0 8px; font-size: 16px; line-height: 20px; }
 #ui .bag .bag-area { position: relative; }
@@ -56,7 +53,6 @@ export const LAYOUT_CSS = `
 #ui .bag-label b { display: block; color: var(--gold); font-weight: normal; font-size: 12px; }
 #ui .bag .bag-foot { margin-top: 6px; font-size: 11px; }
 #ui .bag .bag-foot .heavy { color: var(--warn); }
-#ui .bag .hint { margin-top: 4px; font-size: 10px; color: var(--dim); max-width: 292px; }
 #ui .doll { left: 16px; top: 44px; width: min(720px, calc(100vw - 32px)); box-sizing: border-box; max-height: calc(100vh - 60px); overflow: auto; }
 #ui .doll .doll-title { display: flex; justify-content: space-between; align-items: center; }
 #ui .doll .doll-title h2 { margin: 0 0 6px; }
@@ -81,9 +77,6 @@ export const LAYOUT_CSS = `
 #ui .doll .doll-status { display: inline-block; margin: 0 4px 2px 0; padding: 0 5px; background: var(--ink); border: 1px solid var(--brass-faint); }
 #ui .doll .doll-status small { color: var(--dim); }
 #ui .doll .heavy { color: var(--warn); }
-#ui .doll .doll-note { min-height: 36px; max-width: 300px; font-size: 13px; text-align: center; }
-#ui .doll .doll-note b { color: var(--gold); font-weight: normal; }
-#ui .doll .hint { margin-top: 4px; font-size: 10px; color: var(--dim); }
 #ui .compass { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); width: min(440px, 70vw); height: 26px; overflow: hidden; box-sizing: border-box; }
 #ui .compass span { position: absolute; top: 5px; transform: translateX(-50%); font-size: 12px; white-space: nowrap; }
 #ui .compass .cardinal { color: var(--gold); font-weight: bold; }

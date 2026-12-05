@@ -1,6 +1,6 @@
 // The runebook (B): a bound book of parchment where you lay up to three known runes, see what they make, and prepare it.
 import type { Entity, RuneId } from '../../types';
-import { CONTENT, MAX_SPELL_RUNES, composeSpell, describeSpell, spellFor, spellKey } from '../../content';
+import { CONTENT, MAX_SPELL_RUNES, composeSpell, describeSpell, spellKey } from '../../content';
 import { makeMovable } from './movable';
 import { el, esc } from './pieces';
 
@@ -39,9 +39,9 @@ export class Runebook {
     const slots = Array.from({ length: MAX_SPELL_RUNES }, (_, i) => {
       const r = draft[i];
       const d = r ? CONTENT.runes[r] : undefined;
-      return d ? `<button class="slot full" data-slot="${i}" title="Remove">${esc(d.glyph)}<small>${esc(d.name)}</small></button>` : `<div class="slot"><small>empty</small></div>`;
+      return d ? `<button class="slot full" data-slot="${i}">${esc(d.glyph)}<small>${esc(d.name)}</small></button>` : `<div class="slot"></div>`;
     }).join('');
-    let preview = '<div class="dim">Pick runes below. A spell needs an essence; add a shape to change how it travels and a power to bend it.</div>';
+    let preview = '';
     let canPrepare = false;
     if (draft.length) {
       const made = composeSpell(CONTENT, draft);
@@ -54,31 +54,26 @@ export class Runebook {
           ${describeSpell(CONTENT, sp).map((l) => `<div>· ${esc(l)}</div>`).join('')}`;
       } else preview = `<div class="problem">${esc(made.problem)}</div>`;
     }
-    const current = spellFor(CONTENT, spellKey(p.prepared));
     const group = (title: string, pick: (id: RuneId) => boolean): string => {
       const btns = CONTENT.runeOrder
         .filter(pick)
         .map((id) => {
           const d = CONTENT.runes[id];
           if (!d) return '';
-          if (!p.runes.includes(id)) return `<div class="rune unknown" title="Not found yet. Search ruins and standing stones."><b>?</b><small>unknown</small></div>`;
+          if (!p.runes.includes(id)) return `<div class="rune unknown"><b>?</b></div>`;
           const on = draft.includes(id) ? ' on' : '';
           return `<button class="rune${on}" data-rune="${esc(id)}" title="${esc(d.text)}"><b>${esc(d.glyph)}</b><small>${esc(d.name)}</small></button>`;
         })
         .join('');
       return `<h3>${title}</h3><div class="grid">${btns}</div>`;
     };
-    const known = p.runes.length;
-    const total = CONTENT.runeOrder.length;
     this.el.innerHTML = `<div class="leaf"><h2>Runebook</h2>
-      <div class="dim">Prepared: ${current ? esc(current.name) : 'nothing'} · ${known} of ${total} runes found</div>
       <div class="slots">${slots}</div>
       <div class="preview">${preview}</div>
       <div class="row"><button data-act="prepare"${canPrepare ? '' : ' disabled'}>Prepare spell</button><button data-act="clear">Clear</button><button data-act="close">Close <kbd>B</kbd></button></div>
-      </div><div class="leaf">${group('Essences — what it is made of', (id) => !!CONTENT.runes[id]?.essence)}
-      ${group('Shapes — how it travels', (id) => !!CONTENT.runes[id]?.shape)}
-      ${group('Powers — how it bends', (id) => !!CONTENT.runes[id]?.power)}
-      <div class="hint">Hover a rune to read it. Hidden runes wait in ruins and at standing stones.</div></div>`;
+      </div><div class="leaf">${group('Essences', (id) => !!CONTENT.runes[id]?.essence)}
+      ${group('Shapes', (id) => !!CONTENT.runes[id]?.shape)}
+      ${group('Powers', (id) => !!CONTENT.runes[id]?.power)}</div>`;
     this.el.querySelectorAll<HTMLElement>('button[data-rune]').forEach((b) =>
       b.addEventListener('click', () => {
         const id = b.dataset.rune;

@@ -4,7 +4,8 @@ import { TILES } from '../../content/tiles';
 import { dirAngle } from '../../content/swingAngle';
 import { itemSprite, type Sprite } from '../entities/sprites';
 import { surfaceTexture, TEX } from '../materials/textures';
-import type { Crumble, CrumbleBlow, DrawnBody } from './crumble';
+import { crumble, type CrumbleBlow, type DrawnBody } from './crumble';
+import type { Motes } from './motes';
 
 /** What the break needs of the sprite drawer: how a thing or a tile was last drawn. */
 export interface DrawnSource {
@@ -15,16 +16,16 @@ export interface DrawnSource {
 
 /**
  * One rule for everything that breaks: a death (creatures and breakable props alike), a thrown thing shattering, an item
- * breaking (in the hands or flying) and a tile giving way all crumble through `Crumble`, from what was drawn. Nothing
+ * breaking (in the hands or flying) and a tile giving way all crumble through `crumble`, from what was drawn. Nothing
  * here knows a kind of thing: any future breakable crumbles the same way. A weapon blow just before is kept per target.
  */
 export class Breaks {
   private blows = new Map<number, CrumbleBlow & { at: number }>();
   private walls = new Map<number, Sprite>();
 
-  onEvent(e: SimEvent, state: SimState, drawn: DrawnSource, crumble: Crumble, eyeX: number, eyeY: number, time: number, tiles: ReadonlyTiles, volume: ReadonlyVolume): void {
+  onEvent(e: SimEvent, state: SimState, drawn: DrawnSource, motes: Motes, eyeX: number, eyeY: number, time: number, tiles: ReadonlyTiles, volume: ReadonlyVolume): void {
     const spawn = (b: DrawnBody | null, blow: CrumbleBlow | null = null, impact = false): void => {
-      if (b) crumble.spawn(b, eyeX, eyeY, volume, blow, impact);
+      if (b) crumble(motes, b, eyeX, eyeY, volume, blow, impact);
     };
     switch (e.type) {
       case 'hit':

@@ -1,8 +1,44 @@
 /** World motes that are not spells: fire, smoke, sparks, splashes, blood, dust, frost glitter. */
 import type { SwingDir } from './input';
-export type ParticleKind = 'flame' | 'smoke' | 'spark' | 'water' | 'magic' | 'blood' | 'dust' | 'leaf' | 'frost';
+export type ParticleKind = 'crumb' | 'flame' | 'smoke' | 'spark' | 'water' | 'magic' | 'blood' | 'dust' | 'leaf' | 'frost';
 
-export const PARTICLE_KINDS: readonly ParticleKind[] = ['flame', 'smoke', 'spark', 'water', 'magic', 'blood', 'dust', 'leaf', 'frost'];
+export const PARTICLE_KINDS: readonly ParticleKind[] = ['crumb', 'flame', 'smoke', 'spark', 'water', 'magic', 'blood', 'dust', 'leaf', 'frost'];
+
+/**
+ * How one kind of particle moves, lands and fades (content/particles.ts). Every particle in the game is a square pixel
+ * moved by the one particle system (render/vfx/motes.ts) from these numbers; the crumble's pixels are the `crumb` kind.
+ */
+export interface ParticleDef {
+  /** Share of gravity pulling it down: 1 falls like a stone, 0 floats, below 0 rises like heat. */
+  weight: number;
+  /** Per second: how fast it takes on the wind's speed (0 = the wind can't move it). */
+  wind: number;
+  /** Per second: speed lost to the air in every direction (0 = keeps flying). */
+  drag: number;
+  /** Turns per second it curls around the vertical, and random flutter in m/s. */
+  swirl: number;
+  jitter: number;
+  /** Hits floors, walls and ceilings (ground tiles and 3D cells alike). */
+  collide: boolean;
+  /** Hitting a floor: share of the fall speed kept upward; a wall or ceiling: share kept going back off it. */
+  bounce: number;
+  wall: number;
+  /** On every hit it skitters sideways by this share of the hit speed. */
+  scatter: number;
+  /** Slower than this (m/s) it stops bouncing and slides, losing `slide` of its speed a second, then lies still. */
+  rest: number;
+  slide: number;
+  /** Its life runs while it flies (false: only once it lies still, like the crumble's pixels). */
+  ageInAir: boolean;
+  /** Once it touches a floor it has at most this many seconds left (drops soak in, sparks die). None: lives on. */
+  landLife?: number;
+  /** Share of its life over which it dissolves in a dither at the end. */
+  fade: number;
+  /** Largest size an effect may give it, in pixels (all particles are whole pixels of one size). */
+  pixels: number;
+  /** Multiplies its birth colour to get the colour it dies in. */
+  dim: readonly [number, number, number];
+}
 
 /** A burst of motes (content/effects.ts). */
 export interface BurstDef {

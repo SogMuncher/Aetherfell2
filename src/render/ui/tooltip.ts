@@ -1,9 +1,9 @@
-// Hover tooltips for the whole page: anything with data-tip (or a title) shows a small box beside the game cursor.
+// Click notes for the whole page: single-click anything with data-tip (or a title) and a small note shows beside the cursor.
 /**
  * One tip box for everything. Windows just put the words on their elements:
  * `el.dataset.tip = 'Name\nmore lines'` (the first line is the heading). A plain `title` is taken
- * over the first time it is hovered, so the browser's own grey box never shows. Hidden while the
- * mouse looks around (pointer lock) or drags something.
+ * over the first time it is clicked, so the browser's own grey box never shows. Nothing shows on
+ * hover: a note appears only where you single-click, and goes when the mouse moves on or looks around.
  */
 export const TIP_CSS = `
 #ui .tip { position: fixed; z-index: 100; pointer-events: none; max-width: 280px; font-size: 12px; line-height: 1.35; }
@@ -21,14 +21,20 @@ export class Tooltips {
     this.el = document.createElement('div');
     this.el.className = 'tip note hidden';
     host.appendChild(this.el);
-    document.addEventListener('pointermove', (ev) => this.move(ev), { passive: true });
+    document.addEventListener('click', (ev) => this.show(ev), { passive: true });
+    document.addEventListener('pointermove', (ev) => {
+      if (this.text && Math.hypot(ev.clientX - this.at.x, ev.clientY - this.at.y) > 40) this.hide();
+    }, { passive: true });
     document.addEventListener('pointerdown', () => this.hide(), { passive: true });
     document.addEventListener('pointerlockchange', () => this.hide());
     document.addEventListener('keydown', () => this.hide());
   }
 
-  private move(ev: PointerEvent): void {
-    if (document.pointerLockElement || ev.buttons !== 0 || !(ev.target instanceof Element)) return this.hide();
+  private at = { x: 0, y: 0 };
+
+  private show(ev: MouseEvent): void {
+    if (document.pointerLockElement || ev.detail > 1 || !(ev.target instanceof Element)) return this.hide();
+    this.at = { x: ev.clientX, y: ev.clientY };
     const over = ev.target.closest('[data-tip],[title]');
     if (over instanceof HTMLElement || over instanceof SVGElement) {
       const title = over.getAttribute('title');
@@ -39,7 +45,7 @@ export class Tooltips {
     }
     const text = (over as HTMLElement | null)?.dataset?.tip ?? '';
     if (!text) return this.hide();
-    if (over !== this.target || text !== this.text) this.fill(over, text);
+    this.fill(over, text);
     this.place(ev.clientX, ev.clientY);
   }
 
