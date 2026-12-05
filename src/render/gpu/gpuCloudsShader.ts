@@ -1,7 +1,7 @@
 // The cloud shader (GLSL) for gpuClouds.ts: clouds, rain curtains, lightning, mist and smoke marched per pixel from the cloud maps.
 
 /** Most steps a ray takes. */
-const MAXS = 180;
+const MAXS = 200;
 /** Lightning bolts drawn at once. */
 export const STRIKES = 4;
 
@@ -112,12 +112,12 @@ void main(){
   }
   float trans = 1.0; vec3 acc = vec3(0.0); float tw = 0.0, ww = 0.0;
   if (t1 > t0){
-    float t = t0, run = 1.0;
+    float t = t0;
     for (int i = 0; i < ${MAXS}; i++){
       if (t >= t1) break;
-      // Through empty air the steps stretch (up to 4x), so the march reaches clouds tens of km off; on touching
-      // anything it takes that step again, fine.
-      float dt = max(3.0, t * 0.024) * run;
+      // Steps depend on distance alone (never on what a jittered sample hit, which made far clouds flicker): fine near,
+      // stretching to 6% of the distance by 4 km, so the march reaches clouds tens of km off.
+      float dt = max(3.0, t * min(0.06, 0.024 * (1.0 + t / 2500.0)));
       // Smoke and fog live in the drifting frame too; inside them steps are at most half a cell.
       vec3 pb = q0 + d * t;
       float fg = 0.0, sm = 0.0;
@@ -126,9 +126,6 @@ void main(){
       float ts = t + dt * uJit; float seg = min(dt, t1 - t);
       vec3 p = q0 + d * ts;
       float lite, hf, rain; float dens = cloudAt(p, lite, hf, rain);
-      bool hit = dens > 0.002 || rain > 0.0 || fg > 0.004 || sm > 0.004;
-      if (hit && run > 1.0){ run = 1.0; continue; } // take this step again, fine
-      run = hit ? 1.0 : min(4.0, run + 0.5);
       for (int k = 0; k < ${STRIKES}; k++) if (tb[k] >= t && tb[k] < t + dt) tr[k] = trans;
       t += dt;
       float fade = smoothstep(0.0, 2.0, ts) * (1.0 - smoothstep(uRange * 0.7, uRange, ts));
