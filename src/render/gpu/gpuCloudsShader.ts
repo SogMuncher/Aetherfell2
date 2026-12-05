@@ -70,11 +70,13 @@ float cloudAt(vec3 pd, out float lite, out float hfo, out float rain){
 }
 float hg(float g, float c){ return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5); }
 // Fine detail that frays cloud edges into wisps: two sizes of the lump noise, curled by a coarser one and drifting.
-float fray(vec3 pd){
+// fw = the width one pixel covers there: detail finer than a pixel fades to its mean (it would only sparkle and swim).
+float fray(vec3 pd, float fw){
   vec3 q = pd / uFine + vec3(0.0, 0.0, uSec * 0.012);
   vec3 w = vec3(lumpN(q * 0.23 + 11.0), lumpN(q * 0.23 + 29.0), lumpN(q * 0.23 + 47.0)) - 0.5;
   q += w * 2.5;
-  return lumpN(q) * 0.62 + lumpN(q * 2.6 + 5.3) * 0.38;
+  float f = fw / uFine;
+  return 0.5 + (lumpN(q) - 0.5) * 0.62 * (1.0 - smoothstep(0.2, 0.6, f)) + (lumpN(q * 2.6 + 5.3) - 0.5) * 0.38 * (1.0 - smoothstep(0.08, 0.25, f));
 }
 void main(){
   vec2 fc = gl_FragCoord.xy;
@@ -91,7 +93,7 @@ void main(){
   vec3 q0 = vec3(uEye.xy - uDrift, cz);
   vec3 sd = normalize(uSunDir);
   float cth = dot(d, sd);
-  float ph = mix(hg(-0.2, cth), hg(0.62, cth), 0.55);
+  float ph = mix(hg(-0.2, cth), hg(0.62, cth), 0.3);
   // Lightning: where each bolt passes the ray (a vertical, jagged line from its cloud base down).
   float tb[${STRIKES}]; float bolt[${STRIKES}]; float tr[${STRIKES}];
   float pix = 2.0 * uTan.y / uSize.y;
@@ -111,24 +113,42 @@ void main(){
     }
   }
   float trans = 1.0; vec3 acc = vec3(0.0); float tw = 0.0, ww = 0.0;
+  // Per-pixel offset (interleaved gradient noise) turned each frame: neighbours differ, so the history keeps the average.
+  float jit = fract(52.9829189 * fract(dot(fc, vec2(0.06711056, 0.00583715))) + uJit);
+  // Step ends sit on planes fixed in the drifting frame, never at distances from the eye: moving does not shift them.
+  float s0 = dot(q0, d);
   if (t1 > t0){
     float t = t0;
     for (int i = 0; i < ${MAXS}; i++){
       if (t >= t1) break;
       // Steps depend on distance alone (never on what a jittered sample hit, which made far clouds flicker): fine near,
       // stretching to 6% of the distance by 4 km, so the march reaches clouds tens of km off.
-      float dt = max(3.0, t * min(0.06, 0.024 * (1.0 + t / 2500.0)));
+      float dr = max(3.0, t * min(0.06, 0.024 * (1.0 + t / 2500.0)));
       // Smoke and fog live in the drifting frame too; inside them steps are at most half a cell.
       vec3 pb = q0 + d * t;
       float fg = 0.0, sm = 0.0;
-      if (uSW.w > 0.5){ sm = smokeAt(pb); if (sm > 0.0) dt = min(dt, 0.5 * uSCell); }
-      if (uFW.w > 0.5){ fg = fogAt(pb); if (fg > 0.0) dt = min(dt, 0.5 * uFCell); }
-      float ts = t + min(dt, 40.0) * uJit; // slide at most 40 m a frame: far clouds no longer pop in and out
-      float seg = min(dt, t1 - t);
+      if (uSW.w > 0.5){ sm = smokeAt(pb); if (sm > 0.0) dr = min(dr, 0.5 * uSCell); }
+      if (uFW.w > 0.5){ fg = fogAt(pb); if (fg > 0.0) dr = min(dr, 0.5 * uFCell); }
+      // Thin layers far off: inside a layer's heights a step climbs at most a quarter of its thickness, and a step
+      // outside stops where the ray enters the next layer, so a sheet is never a lucky hit or miss (rings, grain).
+      float lim = 1e9, gate = 1e9;
+      for (int l = 0; l < ${nl}; l++){
+        vec4 A = uLA[l]; float lo = A.x, hi = A.x + A.y + A.z;
+        if (pb.z >= lo && pb.z <= hi) lim = min(lim, 0.25 * A.z / max(abs(d.z), 1e-3));
+        else if (pb.z < lo && d.z > 0.0) gate = min(gate, (lo - pb.z) / d.z);
+        else if (pb.z > hi && d.z < 0.0) gate = min(gate, (hi - pb.z) / d.z);
+      }
+      dr = max(2.0, min(dr, lim));
+      float dt = exp2(floor(log2(dr * 1.41)));
+      float nx = (floor((s0 + t) / dt) + 1.0) * dt - s0;
+      if (nx - t < 0.02 * dt) nx += dt;
+      nx = min(min(nx, t + gate + 0.5), t1);
+      float seg = nx - t;
+      float ts = t + seg * jit;
       vec3 p = q0 + d * ts;
       float lite, hf, rain; float dens = cloudAt(p, lite, hf, rain);
-      for (int k = 0; k < ${STRIKES}; k++) if (tb[k] >= t && tb[k] < t + dt) tr[k] = trans;
-      t += dt;
+      for (int k = 0; k < ${STRIKES}; k++) if (tb[k] >= t && tb[k] < nx) tr[k] = trans;
+      t = nx;
       float fade = smoothstep(0.0, 2.0, ts) * (1.0 - smoothstep(uRange * 0.7, uRange, ts));
       float haze = 1.0 - exp(-ts / uHazeDist);
       if (fg > 0.004){ float a = (1.0 - exp(-uFExt * fg * seg)) * fade; acc += mix(uFog * uLit, uHaze, haze) * trans * a; trans *= 1.0 - a; }
@@ -143,7 +163,7 @@ void main(){
         tw += ts * a * trans; ww += a * trans;
       }
       if (dens <= 0.002) continue;
-      dens = clamp((dens - uFray * fray(p) * (1.0 - smoothstep(4000.0, 12000.0, ts))) / (1.0 - uFray * 0.3), 0.0, 2.0);
+      dens = clamp((dens - uFray * fray(p, ts * pix)) / (1.0 - uFray * 0.3), 0.0, 2.0);
       float al = (1.0 - exp(-uExt * dens * seg)) * fade;
       if (al < 0.0015) continue;
       // Sun: the cloud toward the sun 8, 30, 100 and 300 m out; light also scatters on through thick cloud (three
@@ -160,6 +180,8 @@ void main(){
       vec3 glow = vec3(0.0);
       for (int k = 0; k < ${STRIKES}; k++){ vec4 S = uStrike[k]; if (S.w <= 0.0) continue; vec3 v = vec3(S.xy - uDrift, S.z + 150.0) - p; glow += vec3(0.75, 0.8, 1.0) * S.w * 2.5 * exp(-dot(v, v) / 360000.0); }
       vec3 col = lite * (uLit * sky * 0.6 + uSunCol * sunT * ph * powder * 0.75 + glow) + uSky * 0.2 * sky * max(0.0, 1.0 - sunT);
+      // Soft knee past 0.8: light seen through cloud toward the sun stays bright without filling the view with white.
+      col = mix(col, 0.8 + 0.2 * (1.0 - exp(-(col - 0.8) / 0.2)), step(0.8, col));
       acc += mix(col, uHaze, haze) * trans * al; trans *= 1.0 - al;
       tw += ts * al * trans; ww += al * trans;
       if (trans < 0.02) break;
