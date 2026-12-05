@@ -12,7 +12,6 @@ import { ViewModel, type ViewFrame } from './entities/viewModel';
 import type { Surface } from './vfx/glow';
 import { ViewGlider } from './entities/viewGlider';
 import { Particles } from './vfx/particles';
-import { Crumble } from './vfx/crumble';
 import { Breaks } from './vfx/breaks';
 import { GpuRenderer } from './gpu/gpuRenderer';
 import { Ripples } from './gpu/gpuWater';
@@ -49,7 +48,6 @@ export class Renderer {
   private sprites = new SpriteRenderer();
   readonly particles = new Particles();
   /** Dying bodies falling apart into their pixels. */
-  private readonly crumble = new Crumble();
   private readonly breaks = new Breaks();
   private readonly world: ReadonlyTiles;
   private lightmap = new LightMap();
@@ -94,7 +92,7 @@ export class Renderer {
     if (e.type === 'splash') this.ripples.add(e.x, e.y, e.force, e.r, e.vx, e.vy, this.time);
     else if (e.type === 'footstep' && e.surface !== 'water') this.ripples.add(e.x, e.y, 0, 0.2, 0, 0, this.time, true); // rings in puddles only
     const cam = this.lastProjection?.cam;
-    if (cam) this.breaks.onEvent(e, state, this.sprites, this.crumble, cam.x, cam.y, this.time, this.world, state.volume);
+    if (cam) this.breaks.onEvent(e, state, this.sprites, this.particles.motes, cam.x, cam.y, this.time, this.world, state.volume);
     this.viewModel.onEvent(e, state, localId);
     if (e.type === 'thunder') this.flash = 1;
     const by = e.type === 'thrown' ? state.entities.get(e.entity)?.thrownBy : null;
@@ -199,12 +197,11 @@ export class Renderer {
     const wl = tiles.waterLevel(cx, cy);
     const underwater = me && cz < wl && tiles.ground(cx, cy) < wl ? Math.min(1, (wl - cz) * 2) : 0;
     this.particles.emit(state, tiles, cx, cy, f.dt, env);
-    this.particles.update(f.dt);
     const wind = state.weather.wind;
-    this.crumble.update(f.dt, wind, tiles, state.volume);
+    this.particles.update(f.dt, wind, tiles, state.volume);
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.options.fovDegrees,
-      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, crumbs: this.crumble, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind }) : null, realm: state.realm, time: this.time, ripples: this.ripples,
+      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind }) : null, realm: state.realm, time: this.time, ripples: this.ripples,
       post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : 0, levels: this.options.colourLevels, fx: this.options.fx }, cloudSmooth: this.options.cloudSmooth,
     });
     return true;

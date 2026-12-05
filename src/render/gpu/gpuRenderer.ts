@@ -11,7 +11,6 @@ import type { TerrainLod } from '../raycaster/terrainLod';
 import type { ReadonlyTiles, ReadonlyVolume, VolumeFrame, WeatherState } from '../../types';
 import type { Billboard } from '../entities/spriteRenderer';
 import type { LightMap } from '../lighting';
-import type { Particle } from '../vfx/particleKinds';
 import type { Surface } from '../vfx/glow';
 import { GpuAir } from './gpuAir';
 import { GpuSpeedLines } from './gpuSpeedLines';
@@ -19,8 +18,8 @@ import { GpuClouds } from './gpuClouds';
 import { GpuGodRays, sunOnScreen } from './gpuGodRays';
 import { GpuBloom } from './gpuBloom';
 import { GpuOverlay } from './gpuOverlay';
-import { GpuParticles } from './gpuParticles';
-import { GpuCrumbs } from './gpuCrumbs';
+import { GpuRain } from './gpuRain';
+import { GpuMotes, type MoteData } from './gpuMotes';
 import { GpuLight, type LightQuality } from './gpuLight';
 import { GpuReflect } from './gpuReflect';
 import { GpuSolid } from './gpuSolid';
@@ -64,9 +63,8 @@ export interface GpuFrame {
   /** Burning ground spots (smoke sources; the 3D layer's are in `volume`). */
   burning: ReadonlySet<number>;
   billboards: readonly Billboard[];
-  motes: readonly Particle[];
-  /** Crumbs of broken things, in the motes' vertex layout (vfx/crumble.ts), lit in the surface pass. */
-  crumbs?: { readonly data: Float32Array; readonly count: number };
+  /** Every particle (vfx/motes.ts): lit ones drawn in the surface pass, shining ones added over the lit scene. */
+  motes: MoteData;
   /** Wind across your view (for the rain slant). */
   windSide: number;
   /** Paints the held item into the overlay buffer. */
@@ -99,8 +97,8 @@ export class GpuRenderer {
   private readonly casters: GpuCasters;
   private readonly farShade: GpuFarShade;
   private readonly sprites: GpuSprites;
-  private readonly fx: GpuParticles;
-  private readonly crumbs: GpuCrumbs;
+  private readonly fx: GpuRain;
+  private readonly motes: GpuMotes;
   private readonly overlay: GpuOverlay;
   private readonly sky: GpuSky;
   private readonly clouds: GpuClouds;
@@ -135,8 +133,8 @@ export class GpuRenderer {
     this.farLights = new GpuFarLights(gl, this.farBuildings);
     this.blocks = new GpuTileBlocks(gl, surf);
     this.sprites = new GpuSprites(gl);
-    this.fx = new GpuParticles(gl);
-    this.crumbs = new GpuCrumbs(gl);
+    this.fx = new GpuRain(gl);
+    this.motes = new GpuMotes(gl);
     this.overlay = new GpuOverlay(gl);
     this.sky = new GpuSky(gl);
     this.clouds = new GpuClouds(gl);
@@ -209,7 +207,7 @@ export class GpuRenderer {
     this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames);
     this.farBuildings.draw(vp, f.eye, f.env, f.volume);
     this.sprites.draw(vp, cam, f.eye, f.env, f.billboards);
-    if (f.crumbs) this.crumbs.draw(vp, cam, f.env, h, f.crumbs);
+    this.motes.drawLit(vp, cam, f.env, h, f.motes);
     this.post.surfaces(false);
     this.casters.update(this.sprites.casters, this.solid.origin.x, this.solid.origin.y);
     // Every pixel's surface is known now: light all of them in one pass (sky, sun, lights, each with its shadow rays).
@@ -228,7 +226,7 @@ export class GpuRenderer {
     const air = CONTENT.realms[f.realm]?.air ?? this.biomeAir;
     this.air.draw(vp, f.eye, air, f.time, 0.35 + 0.65 * f.env.day, f.env.open ? f.weather.wind : STILL);
     this.speedLines.draw(vp, f.eye, f.time, 0.35 + 0.65 * f.env.day);
-    this.fx.drawMotes(vp, cam, f.env, f.motes, f.time, h);
+    this.motes.drawShine(vp, cam, f.env, h, f.motes);
     this.fx.drawRain(f.env, w, h, f.windSide, f.time);
     const hand = this.overlay.begin(w, h);
     if (f.paintHand) {

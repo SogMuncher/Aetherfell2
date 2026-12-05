@@ -12,7 +12,8 @@ import { SpriteRenderer } from '../src/render/entities/spriteRenderer';
 import { moveFrame } from '../src/render/entities/artSprites';
 import { project, type Camera } from '../src/render/raycaster/camera';
 import { spawner, world } from './smokeKit';
-import { Crumble, CRUMBLE, inCut, type DrawnBody } from '../src/render/vfx/crumble';
+import { crumble, CRUMBLE, inCut, type DrawnBody } from '../src/render/vfx/crumble';
+import { Motes } from '../src/render/vfx/motes';
 import { Breaks } from '../src/render/vfx/breaks';
 import { Tile, shapeByte } from '../src/types';
 import { shapeId } from '../src/content/shapes';
@@ -194,8 +195,8 @@ for (const onCell of [false, true]) {
   } else for (let j = -3; j <= 3; j++) sim.tiles.setKind(Math.floor(x) + 2, Math.floor(y) + j, Tile.StoneWall as 0);
   const wallX = Math.floor(x) + 2;
   const sprite = { w: 8, h: 8, px: new Uint32Array(64).fill(0xff4080c0), worldW: 0.4, worldH: 0.4 };
-  const c = new Crumble();
-  c.spawn({ x: wallX - 0.3, y, z: fz + 0.6, sprite, scale: 1, flip: false, colours: null, vx: 9, vy: 0, vz: -1 }, x - 6, y, sim.state.volume, null, true);
+  const c = new Motes();
+  crumble(c, { x: wallX - 0.3, y, z: fz + 0.6, sprite, scale: 1, flip: false, colours: null, vx: 9, vy: 0, vz: -1 }, x - 6, y, sim.state.volume, null, true);
   let topZ = 0;
   let back = 0, y0 = Infinity, y1 = -Infinity;
   for (let t = 0; t < 240; t++) {
@@ -238,7 +239,7 @@ for (const onCell of [false, true]) {
   const kx = 12;
   const fastest = kx * CRUMBLE.knock * (1 + CRUMBLE.knockSpread / 2) + 0.8; // + the body's own 0.5 m/s and a little jitter
   const cuts = (dir: SwingDir, power: number): { cut: number; wrong: number; tooFast: number } => {
-    const c = new Crumble();
+    const c = new Motes();
     const b = new Breaks();
     // The eye looks along +x, so the picture's sideways axis is +y and the shove (+x) is straight away from it.
     const drawn = { takeDrawn: () => body(0.5), tileDrawn: () => null, limbDrawn: () => null };
@@ -262,8 +263,8 @@ for (const onCell of [false, true]) {
     check(`a ${dir} kill knocks off only the pixels in its path, more when charged${at}`, tap.cut > 0 && full.cut > tap.cut && tap.wrong + full.wrong === 0, `cut ${tap.cut} -> ${full.cut}, ${tap.wrong + full.wrong} wrong`);
     check(`  ... no faster than the blow shoved${at}`, tap.tooFast + full.tooFast === 0, `${tap.tooFast + full.tooFast} too fast`);
   }
-  const c = new Crumble();
-  c.spawn(body(9), x - 6, y, sim.state.volume, null, true);
+  const c = new Motes();
+  crumble(c, body(9), x - 6, y, sim.state.volume, null, true);
   let top = 0;
   for (let n = 0; n < c.count; n++) top = Math.max(top, Math.hypot(c.vel[n * 3] ?? 0, c.vel[n * 3 + 1] ?? 0, c.vel[n * 3 + 2] ?? 0));
   check(`a thrown thing's crumbs never fly faster than it hit${at}`, c.count > 0 && top <= 9 * CRUMBLE.shatter.energy + 1e-3, `fastest ${top.toFixed(2)} of 9 m/s`);

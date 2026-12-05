@@ -2,7 +2,7 @@
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
 import type { BrainDef, HabitatDef, LootDef } from './defs/brains';
 import type { BrainId, FactionId, ItemId, LootId, MaterialId, RealmId, RoleId, RuneId, SiteId, StatusId, ThingId } from './defs/ids';
-import type { BurstDef, ViewmodelDef } from './vfx';
+import type { BurstDef, ParticleDef, ParticleKind, ViewmodelDef } from './vfx';
 import type { FactionDef, RoleDef, TalkDef } from './defs/social';
 import type { BarkRules, BarkSet } from './defs/speech';
 import type { GearTables } from './gear';
@@ -88,6 +88,7 @@ export interface Content {
   ui: UiLookDef;
   /** Bursts of motes for things that happen (sparks, blood, dust, splashes), content/effects.ts. */
   effects: Readonly<Record<string, BurstDef>>;
+  particles: Readonly<Record<ParticleKind, ParticleDef>>;
   /** How the weapon in your hand moves, is lit and reacts to blows in the first-person view (content/viewmodel.ts). */
   viewmodel: ViewmodelDef;
   /** How bodies move their joints through each swing and the throw, seen from outside (content/moves.ts). */
