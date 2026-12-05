@@ -6,7 +6,7 @@
  * mouse looks around (pointer lock) or drags something.
  */
 export const TIP_CSS = `
-#ui .tip { position: fixed; z-index: 100; pointer-events: none; max-width: 280px; padding: 5px 8px; background: var(--ink); border: 1px solid var(--brass); box-shadow: 0 0 0 1px #000, 3px 3px 0 #0008; font-size: 12px; line-height: 1.35; }
+#ui .tip { position: fixed; z-index: 100; pointer-events: none; max-width: 280px; padding: 5px 8px; font-size: 12px; line-height: 1.35; }
 #ui .tip b { display: block; color: var(--gold); margin-bottom: 2px; }
 #ui .tip div { color: var(--text); }
 #ui.prestart > .tip:not(.hidden) { display: block !important; }
@@ -19,7 +19,7 @@ export class Tooltips {
 
   constructor(host: HTMLElement) {
     this.el = document.createElement('div');
-    this.el.className = 'tip hidden';
+    this.el.className = 'tip page hidden';
     host.appendChild(this.el);
     document.addEventListener('pointermove', (ev) => this.move(ev), { passive: true });
     document.addEventListener('pointerdown', () => this.hide(), { passive: true });

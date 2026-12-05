@@ -7,6 +7,7 @@ import type { FactionDef, RoleDef, TalkDef } from './defs/social';
 import type { BarkRules, BarkSet } from './defs/speech';
 import type { GearTables } from './gear';
 import type { HudTheme, RulesDef } from './defs/rules';
+import type { UiLookDef } from './defs/ui';
 import type { ItemDef } from './defs/items';
 import type { ArtDef, ArtId, MoveDef, MoveId } from './art';
 import type { MaterialDef, RealmDef, ThingDef } from './defs/things';
@@ -28,6 +29,7 @@ export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/
 export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/handling';
 export type { ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
 export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules } from './defs/rules';
+export type { UiGrain, UiMaterialDef, UiPieceId, UiPieceDef, UiLookDef } from './defs/ui';
 
 
 /** Every registry, collected by src/content/index.ts. Systems receive it as ctx.content. */
@@ -82,6 +84,8 @@ export interface Content {
   sky: SkyDef;
   /** Colours of bars, panels and menus (content/hud.ts). */
   hud: HudTheme;
+  /** Materials and pieces every window and HUD part is built from (content/hud.ts). */
+  ui: UiLookDef;
   /** Bursts of motes for things that happen (sparks, blood, dust, splashes), content/effects.ts. */
   effects: Readonly<Record<string, BurstDef>>;
   /** How the weapon in your hand moves, is lit and reacts to blows in the first-person view (content/viewmodel.ts). */

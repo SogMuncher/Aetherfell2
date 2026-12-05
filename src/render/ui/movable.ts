@@ -1,27 +1,72 @@
-// Windows you drag by their title bar: kept on screen, told where they ended up so they can remember it
+// One drag behaviour for every window and HUD part: grab its frame or title, drop it anywhere; remembered per screen.
 import type { Spot } from './bagParts';
 
-/** Lets `el` be dragged by `handle`; `at` is where it starts (null = where its style puts it). `moved` hears each drop. */
-export function makeMovable(el: HTMLElement, handle: HTMLElement, at: Spot | null, moved: (at: Spot) => void): void {
-  let win = at;
+const STORE = 'aetherfell2.layout';
+/** What starts a drag: the frame itself, a heading or a `.grip` (title bar). `data-drag="all"` makes the whole piece a grip. */
+const GRIP = 'h1, h2, h3, .grip';
+/** Never starts a drag, so clicks and other drags inside still work. */
+const OWN = 'button, input, select, textarea, a, [data-tip-own]';
+
+function readLayout(): Record<string, Spot> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE) ?? '{}') as unknown;
+    return raw && typeof raw === 'object' ? (raw as Record<string, Spot>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLayout(all: Record<string, Spot>): void {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(all));
+  } catch {
+    /* storage may be blocked */
+  }
+}
+
+/** Forgets every moved piece: each goes back where its style puts it on the next start. */
+export function resetLayout(): void {
+  writeLayout({});
+}
+
+/**
+ * Lets `el` be dragged around the screen and remembers where, under `name`. It stays fully on screen.
+ * Double-click a grip to put it back where it started.
+ */
+export function makeMovable(el: HTMLElement, name: string): void {
+  let win: Spot | null = readLayout()[name] ?? null;
+  const home = { left: el.style.left, top: el.style.top, right: el.style.right, bottom: el.style.bottom, transform: el.style.transform };
   const place = (): void => {
     if (!win) return;
-    const w = el.offsetWidth || 320;
-    const h = el.offsetHeight || 320;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    if (!w || !h) return;
     el.style.left = `${Math.max(0, Math.min(window.innerWidth - w, win.x))}px`;
     el.style.top = `${Math.max(0, Math.min(window.innerHeight - h, win.y))}px`;
     el.style.right = 'auto';
+    el.style.bottom = 'auto';
     el.style.transform = 'none';
   };
+  const save = (): void => {
+    const all = readLayout();
+    if (win) all[name] = { x: Math.round(win.x), y: Math.round(win.y) };
+    else delete all[name];
+    writeLayout(all);
+  };
+  const isGrip = (t: EventTarget | null): boolean => {
+    if (!(t instanceof Element) || t.closest(OWN)) return false;
+    return t === el || el.dataset.drag === 'all' || !!t.closest(GRIP);
+  };
   let grab: { id: number; ox: number; oy: number } | null = null;
-  handle.addEventListener('pointerdown', (ev) => {
-    if (ev.button !== 0 || (ev.target instanceof Element && ev.target.closest('button'))) return;
+  el.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0 || !isGrip(ev.target)) return;
     const r = el.getBoundingClientRect();
     grab = { id: ev.pointerId, ox: ev.clientX - r.left, oy: ev.clientY - r.top };
-    handle.setPointerCapture(ev.pointerId);
+    el.setPointerCapture(ev.pointerId);
+    el.classList.add('dragging');
     ev.preventDefault();
   });
-  handle.addEventListener('pointermove', (ev) => {
+  el.addEventListener('pointermove', (ev) => {
     if (!grab || grab.id !== ev.pointerId) return;
     win = { x: ev.clientX - grab.ox, y: ev.clientY - grab.oy };
     place();
@@ -29,10 +74,19 @@ export function makeMovable(el: HTMLElement, handle: HTMLElement, at: Spot | nul
   const end = (ev: PointerEvent): void => {
     if (!grab || grab.id !== ev.pointerId) return;
     grab = null;
-    if (win) moved(win);
+    el.classList.remove('dragging');
+    save();
   };
-  handle.addEventListener('pointerup', end);
-  handle.addEventListener('pointercancel', end);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('dblclick', (ev) => {
+    if (!isGrip(ev.target)) return;
+    win = null;
+    Object.assign(el.style, home);
+    save();
+  });
   window.addEventListener('resize', place);
+  // Hidden windows have no size yet: place them again once they show.
+  new ResizeObserver(place).observe(el);
   place();
 }

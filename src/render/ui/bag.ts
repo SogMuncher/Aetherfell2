@@ -34,7 +34,6 @@ export class BagWindow {
   readonly area: BagArea;
   private readonly foot: HTMLElement;
   private readonly spots: Map<ItemId, Spot>;
-  private win: Spot | null;
   private proj: Projection | null = null;
   private worldDrag: WorldDrag | null = null;
   private state: SimState | null = null;
@@ -53,10 +52,9 @@ export class BagWindow {
   ) {
     const stored = readStore();
     this.spots = stored.spots;
-    this.win = stored.win;
     this.el = document.createElement('div');
     this.el.className = 'panel bag hidden';
-    this.el.innerHTML = `<div class="bag-title"><h2>Bag</h2><button data-close title="Close (I)">×</button></div><div class="bag-foot"></div>
+    this.el.innerHTML = `<div class="bag-title grip"><h2>Bag</h2><button data-close title="Close (I)">×</button></div><div class="bag-foot"></div>
       <div class="hint">Click: identify · double-click: use · drag onto the world: throw (higher up = further, bottom = set down) · drag things lying nearby into the bag to pick them up</div>`;
     host.appendChild(this.el);
     const foot = this.el.querySelector<HTMLElement>('.bag-foot');
@@ -68,10 +66,7 @@ export class BagWindow {
     this.area.targets.push(this.dollTarget(), this.viewTarget());
     this.el.style.setProperty('--icon', `${ICON}px`);
     this.el.querySelector('button[data-close]')?.addEventListener('click', () => this.toggle(false));
-    makeMovable(this.el, title, this.win, (w) => {
-      this.win = w;
-      this.save();
-    });
+    makeMovable(this.el, 'bag');
     this.listenToView();
   }
 
@@ -286,7 +281,7 @@ export class BagWindow {
     const spots: Record<string, [number, number]> = {};
     for (const [id, s] of this.spots) spots[id] = [Math.round(s.x * 1000) / 1000, Math.round(s.y * 1000) / 1000];
     try {
-      localStorage.setItem(STORE, JSON.stringify({ spots, win: this.win ? [Math.round(this.win.x), Math.round(this.win.y)] : null }));
+      localStorage.setItem(STORE, JSON.stringify({ spots }));
     } catch {
       /* storage may be blocked: the layout just won't be remembered */
     }

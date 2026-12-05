@@ -8,7 +8,7 @@ import { SMALL_FORMS } from './smallForms';
 import { ITEM_GEAR_ART } from './itemGearArt';
 import { ITEM_GOODS_ART } from './itemGoodsArt';
 import { GEAR } from './gear';
-import { HUD } from './hud';
+import { HUD, UI_LOOK } from './hud';
 import { ITEMS } from './items';
 import { LOOKS } from './looks';
 import { LOOT } from './loot';
@@ -93,6 +93,7 @@ export const CONTENT: Content = {
   realms: REALMS,
   sky: SKY,
   hud: HUD,
+  ui: UI_LOOK,
   effects: EFFECTS,
   viewmodel: VIEWMODEL,
   moves: MOVES,

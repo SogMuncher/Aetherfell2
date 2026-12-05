@@ -1,4 +1,5 @@
 import type { BodyRegionId, DollBox, Entity, ItemId } from '../../types';
+import { makeMovable } from './movable';
 import { HAND_SLOT } from '../../types';
 import { CONTENT, itemDef, skillXp } from '../../content';
 import { describe, iconUrl } from './bagParts';
@@ -58,11 +59,12 @@ export class PaperdollWindow {
     this.host = host;
     this.el = document.createElement('div');
     this.el.className = 'panel doll hidden';
-    this.el.innerHTML = `<div class="doll-title"><h2>You</h2><button data-close title="Close (C)">×</button></div>
-      <div class="doll-body"><div class="doll-fig"><canvas></canvas></div><div class="doll-side"></div></div>
+    this.el.innerHTML = `<div class="doll-title grip"><h2>You</h2><button data-close title="Close (C)">×</button></div>
+      <div class="doll-body"><div class="slot doll-fig"><canvas></canvas></div><div class="doll-side"></div></div>
       <div class="doll-note dim"></div>
       <div class="hint">Double-click armour in the bag, or drag it here from the bag or from the ground, to wear it · drag anything onto the hands to hold it · double-click a worn piece, or drag it off, to take it off · scroll over the figure to turn it</div>`;
     host.appendChild(this.el);
+    makeMovable(this.el, 'doll');
     const fig = this.el.querySelector<HTMLElement>('.doll-fig');
     const canvas = this.el.querySelector<HTMLCanvasElement>('canvas');
     const side = this.el.querySelector<HTMLElement>('.doll-side');

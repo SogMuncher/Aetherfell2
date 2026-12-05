@@ -5,7 +5,7 @@ import { CONTENT, dayPart, isNight, nightFalls, validateContent } from '../src/c
 import { assignTileCodes, tileCode, tilesMissingFromLedger } from '../src/content/tiles';
 import { TILE_LEDGER } from '../src/content/tileCodes';
 import { kindFor } from '../src/sim/world/sites';
-import { hudVariables } from '../src/render/ui/style';
+import { themeCss } from '../src/render/ui/pieces';
 import { QuickSlots } from '../src/input/quickSlots';
 import type { Entity, SiteDef } from '../src/types';
 import { Tile, bagOf, emptyInput } from '../src/types';
@@ -57,7 +57,7 @@ check('content  validates', problems.length === 0, problems.join('; '));
 // Effects and HUD colours as data.
 {
   check('effect bursts are data', Object.keys(CONTENT.effects).length >= 15 && !!CONTENT.effects.parry && !!CONTENT.effects.tileFlame);
-  const css = hudVariables(CONTENT.hud);
+  const css = themeCss(CONTENT.hud);
   check('HUD colours become CSS variables', css.includes('--hp-top: #e0574a') && css.includes('--gold:'));
 }
 
