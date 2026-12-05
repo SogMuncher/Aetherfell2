@@ -17,6 +17,7 @@
 ## Add / change
 - New window: its own file under `render/ui/`, wired in `ui.ts`; draw from state + content only.
 - New key/action: `types/input.ts` field + `input.ts` + the system that reads it.
+- Video settings are staged in `settingsMenu.ts` and only stored when the Apply button is pressed (other tabs apply at once).
 
 ## Checks
 No headless check; verify in a browser (`npm run dev`) or a Playwright screenshot of `play.html`.

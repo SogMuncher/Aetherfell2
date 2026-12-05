@@ -65,6 +65,8 @@ export class SettingsMenu {
   private readonly sub = new Map<Tab, string>();
   private cheatKey = '';
   private readonly cheats = new CheatPanel();
+  /** Video changes waiting for Apply (rebuilding the view on every nudge froze the game). */
+  private readonly pending = new Map<string, number | boolean | string>();
 
   constructor(
     host: HTMLElement,
@@ -108,7 +110,7 @@ export class SettingsMenu {
     const subs = secs.length > 1 ? `<div class="subs">${secs.map((x) => `<button data-sub="${esc(x)}" class="${x === sub ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : '';
     const body = cheat ? this.cheats.html(state, role, running, me, this.store.bool('allowGuestCheats')) : this.settingsHtml(this.tab as SettingGroup, sub);
     this.el.innerHTML = `<h2>Settings</h2><div class="tabs">${tabRow}</div><div class="main">${subs}<div class="body">${body}</div></div>
-      <div class="foot">${this.tab === 'Debug cheats' ? '<span></span>' : `<button data-reset>Reset ${esc(this.tab.toLowerCase())}</button>`}<button data-settings-close>Close <kbd>Esc</kbd></button></div>`;
+      <div class="foot">${this.tab === 'Debug cheats' ? '<span></span>' : `<button data-reset>Reset ${esc(this.tab.toLowerCase())}</button>`}${this.tab === 'Video' ? '<button data-apply class="go">Apply settings</button>' : ''}<button data-settings-close>Close <kbd>Esc</kbd></button></div>`;
     this.el.querySelectorAll<HTMLButtonElement>('button[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
         this.tab = (b.dataset.tab as Tab | undefined) ?? 'Sound';
@@ -124,7 +126,14 @@ export class SettingsMenu {
     );
     this.el.querySelector('button[data-settings-close]')?.addEventListener('click', () => this.toggle(false));
     this.el.querySelector('button[data-reset]')?.addEventListener('click', () => {
+      if (this.tab === 'Video') this.pending.clear();
       if (this.tab !== 'Debug cheats') this.store.reset(this.tab);
+    });
+    this.el.querySelector('button[data-apply]')?.addEventListener('click', () => {
+      const all = [...this.pending];
+      this.pending.clear();
+      for (const [id, v] of all) this.store.set(id, v);
+      this.syncValues();
     });
     if (this.tab === 'Debug cheats') this.cheats.wire(this.el, this.cb);
     else this.wireSettings();
@@ -150,9 +159,10 @@ export class SettingsMenu {
       const input = this.el.querySelector<HTMLInputElement | HTMLSelectElement>(`#set-${d.id}`);
       if (!input) continue;
       const send = (): void => {
-        if (d.kind === 'slider') this.store.set(d.id, Number(input.value));
-        else if (d.kind === 'toggle' && input instanceof HTMLInputElement) this.store.set(d.id, input.checked);
-        else this.store.set(d.id, input.value);
+        const v = d.kind === 'slider' ? Number(input.value) : d.kind === 'toggle' && input instanceof HTMLInputElement ? input.checked : input.value;
+        if (d.group !== 'Video') { this.store.set(d.id, v); return; }
+        this.pending.set(d.id, v);
+        this.syncValues();
       };
       input.addEventListener(d.kind === 'slider' ? 'input' : 'change', send);
     }
@@ -164,13 +174,15 @@ export class SettingsMenu {
     for (const d of SETTINGS) {
       const input = this.el.querySelector<HTMLInputElement | HTMLSelectElement>(`#set-${d.id}`);
       if (!input) continue;
+      const p = this.pending.get(d.id);
       if (d.kind === 'slider') {
-        const v = this.store.num(d.id);
+        const v = typeof p === 'number' ? p : this.store.num(d.id);
         input.value = String(v);
         const out = input.parentElement?.querySelector('.val');
         if (out) out.textContent = d.format ? d.format(v) : String(v);
-      } else if (d.kind === 'toggle' && input instanceof HTMLInputElement) input.checked = this.store.bool(d.id);
-      else input.value = this.store.str(d.id);
+      } else if (d.kind === 'toggle' && input instanceof HTMLInputElement) input.checked = typeof p === 'boolean' ? p : this.store.bool(d.id);
+      else input.value = typeof p === 'string' ? p : this.store.str(d.id);
     }
+    this.el.querySelector('button[data-apply]')?.classList.toggle('on', this.pending.size > 0);
   }
 }
