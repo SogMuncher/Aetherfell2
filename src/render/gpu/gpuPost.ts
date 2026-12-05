@@ -57,11 +57,12 @@ void main(){
   c.r += (200.0 - c.r) * uHurt * r2; c.gb *= 1.0 - uHurt * r2 * 0.6;
   c = vec3(c.r * (1.0 - uUnder * 0.6), c.g * (1.0 - uUnder * 0.3) + 20.0 * uUnder, c.b * (1.0 - uUnder * 0.1) + 40.0 * uUnder);
   l = dot(c, LUM); c += (vec3(l) - c) * uDown;
-  // Film grain: a faint flicker that shifts the dither each frame.
-  if (uGrain > 0.0) c += (fract(sin(dot(vec2(px) + fract(uTime * 7.13) * vec2(113.0, 71.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain * 40.0;
   float step_ = 255.0 / (uLevels - 1.0);
   float d = (BAYER[(px.y & 3) * 4 + (px.x & 3)] / 16.0 - 0.5) * step_;
-  c = clamp(floor((c + d) / step_ + 0.5) * step_, 0.0, 255.0) / 255.0;
+  c = floor((c + d) / step_ + 0.5) * step_;
+  // Film grain, after the colour steps so it never flips a pixel into the next step (that strobed the sky in rings).
+  if (uGrain > 0.0) c += (fract(sin(dot(vec2(px) + fract(uTime * 7.13) * vec2(113.0, 71.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain * 40.0;
+  c = clamp(c, 0.0, 255.0) / 255.0;
   o = vec4(c, 1.0);
 }`;
 

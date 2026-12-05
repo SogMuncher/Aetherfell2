@@ -123,7 +123,7 @@ void main(){
       float fg = 0.0, sm = 0.0;
       if (uSW.w > 0.5){ sm = smokeAt(pb); if (sm > 0.0) dt = min(dt, 0.5 * uSCell); }
       if (uFW.w > 0.5){ fg = fogAt(pb); if (fg > 0.0) dt = min(dt, 0.5 * uFCell); }
-      float ts = t + dt * uJit; float seg = min(dt, t1 - t);
+      float ts = t + min(dt, 40.0) * uJit; // slide at most 40 m a frame: far clouds no longer pop in and out float seg = min(dt, t1 - t);
       vec3 p = q0 + d * ts;
       float lite, hf, rain; float dens = cloudAt(p, lite, hf, rain);
       for (int k = 0; k < ${STRIKES}; k++) if (tb[k] >= t && tb[k] < t + dt) tr[k] = trans;

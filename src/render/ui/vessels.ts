@@ -97,7 +97,7 @@ class Vessel {
       const h = this.h[x] ?? 0;
       const want = m.tilt * (x - MID) * (0.8 + this.index * 0.1);
       const lap = (this.h[x - 1] ?? h) + (this.h[x + 1] ?? h) - 2 * h;
-      let vv = (this.v[x] ?? 0) + ((want - h) * STIFF + lap * SPREAD) * dt + m.jolt * (x % 2 ? 1 : -0.6);
+      let vv = (this.v[x] ?? 0) + ((want - h) * STIFF + lap * SPREAD) * dt + m.jolt * Math.cos(((x - MID) / MID) * Math.PI); // one smooth slosh, never a comb
       vv *= Math.exp(-CALM * dt);
       this.v[x] = vv;
       energy += Math.abs(vv);
@@ -193,7 +193,7 @@ export class Vessels {
       const zv = (e.z - p.z) / dt;
       // Jumps and landings, blows taken, and a little bounce in every step.
       const speed = Math.hypot(e.vel.x, e.vel.y);
-      m.jolt = Math.max(-60, Math.min(60, (zv - p.zv) * 1.5)) + (e.hp < p.hp ? Math.min(60, (p.hp - e.hp) * 4) : 0) + Math.sin(now * 11) * Math.min(6, speed) * 0.35;
+      m.jolt = Math.max(-60, Math.min(60, (zv - p.zv) * 1.5)) + (e.hp < p.hp ? Math.min(60, (p.hp - e.hp) * 4) : 0) + Math.sin(now * 11) * Math.min(6, speed) * 20 * dt; // per second, not per frame
       this.prev = { vx: e.vel.x, vy: e.vel.y, angle: e.angle, z: e.z, zv, hp: e.hp };
     } else this.prev = { vx: e.vel.x, vy: e.vel.y, angle: e.angle, z: e.z, zv: 0, hp: e.hp };
     this.all.forEach((v, i) => v.update(values[i]?.[0] ?? 0, values[i]?.[1] ?? 0, m, dt, now));
