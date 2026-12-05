@@ -8,7 +8,7 @@ import type { SiteLayout } from './sites';
 import type { Terrain } from './terrain';
 import { waysTouching } from './roads';
 import { buildSpan, corners, deckTop, planBridge, spanBox } from './decks';
-import { buildBanks } from './banks';
+import { buildBanks, quayTop } from './banks';
 import type { Pt, Span, Wet } from './decks';
 import { lengthOf, pointAt } from './cityLines';
 
@@ -222,7 +222,16 @@ export function streetBridges(land: Terrain, site: SiteLayout): Span[] {
   const hit = byKey.get(key);
   if (hit) return hit;
   const out: Span[] = [];
-  const wet = wetOf(land);
+  // Ramps plan onto the quay a walled district fills its bank up to, so a bridge lands on it rather than in a dip cut into it.
+  const raw = wetOf(land);
+  const wet: Wet = {
+    waterLevelAt: raw.waterLevelAt,
+    groundAt: (x, y) => {
+      const q = quayTop(land, site, Math.floor(x), Math.floor(y));
+      const g = raw.groundAt(x, y);
+      return Number.isNaN(q) ? g : Math.max(g, q);
+    },
+  };
   const order = site.streets.map((st, i) => ({ st, i })).sort((a, b) => b.st.w - a.st.w || a.i - b.i);
   for (const { st, i } of order) {
     // Walk the street a metre at a time; each wet stretch gets one span across it.

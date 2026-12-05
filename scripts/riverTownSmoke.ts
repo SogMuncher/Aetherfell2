@@ -7,6 +7,7 @@ import { landOf } from '../src/sim/world/terrain';
 import { spanAt, spanBox, spanCells } from '../src/sim/world/decks';
 import { streetBridges } from '../src/sim/world/crossings';
 import { spansMeet } from '../src/sim/world/crossings';
+import { quayTop } from '../src/sim/world/banks';
 import type { SiteLayout } from '../src/sim/world/sites';
 import { check, failures } from './siteKit';
 import { doorOnLand } from '../src/sim/world/cityParts';
@@ -28,6 +29,7 @@ let slant = 0;
 let kindOk = 0;
 let kindAll = 0;
 const mud: [number, number] = [0, 0];
+const quay: [number, number] = [0, 0];
 const walls: { x: number; y: number; block: string }[] = [];
 for (const t of towns) {
   const list = streetBridges(land, t);
@@ -44,6 +46,14 @@ for (const t of towns) {
     if (!looks) continue;
     kindAll++;
     if (looks.includes(s.look)) kindOk++;
+  }
+  // On a stone quay a bridge's ramps land at the quay's height, not in a dip cut into it.
+  for (const s of list) for (const { x, y, c } of spanCells(s, spanBox(s))) {
+    if (c >= s.c0 && c <= s.c1) continue;
+    const q = quayTop(land, t, x, y);
+    if (Number.isNaN(q)) continue;
+    quay[1]++;
+    if (s.top - 1 >= q) quay[0]++;
   }
   // The banks: a poor district's dry bank is mud; a walled district's is stone in the 3D layer.
   for (let y = Math.floor(t.cy - t.radius); y < t.cy + t.radius; y += 2) {
@@ -63,6 +73,7 @@ check('no house door opens onto water', wetDoors === 0, `${wetDoors} doors over 
 check('no two street bridges touch or cross', meet === 0, `${meet} pairs meet`);
 check('streets cross rivers at their own slant, not only square', slant > 0, `${slant} of ${bridges} slanted`);
 check("a slanted bridge is a kind its district builds", kindAll === 0 || kindOk === kindAll, `${kindOk}/${kindAll}`);
+check('bridge ramps land on the quay, not in a dip cut into it', quay[1] > 0 && quay[0] === quay[1], `${quay[0]}/${quay[1]} ramp cells`);
 // Streets, lanes and plazas reach down to the water in places, so not every bank point is mud.
 check("a poor district's river banks are mud (ground)", mud[1] > 0 && mud[0] / mud[1] > 0.4, `${mud[0]}/${mud[1]}`);
 // The walls stand in the 3D layer: stone at the street's height with a low wall along the water.
