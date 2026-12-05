@@ -4,7 +4,7 @@ import { CONTENT, itemDef, spellFor, thingDef } from '../../content';
 import type { Projection } from '../raycaster/camera';
 import { toScreen } from '../raycaster/camera';
 import { LAYOUT_CSS } from './layout';
-import { el, esc, piecesCss, themeCss } from './pieces';
+import { dressPieces, el, esc, piecesCss, themeCss } from './pieces';
 import { Hud } from './hud';
 import { drawDialogue, drawJournal } from './pages';
 import { buildTitleMenu } from './titleMenu';
@@ -100,7 +100,7 @@ export class GameUI {
     this.prompt = el('div', 'prompt', host);
     el('div', 'cross', host);
     this.toastEl = el('div', 'toast', host);
-    this.log = el('div', 'page log', host);
+    this.log = el('div', 'note log', host);
     makeMovable(this.log, 'hud.log');
     this.sayLayer = el('div', '', host);
     this.dialogue = el('div', 'panel page dialogue hidden', host);
@@ -126,6 +126,7 @@ export class GameUI {
     this.menuEl = el('div', 'panel menu', host);
     this.settings = new SettingsMenu(host, store, { cheat: (id, v) => this.cb.cheat(id, v) });
     buildTitleMenu(this.menuEl, hasSave, () => this.settings.toggle(), (a, name, code) => this.cb.menu(a, name, code));
+    dressPieces(host, CONTENT.ui);
   }
 
   closeMenu(): void {
@@ -247,7 +248,7 @@ export class GameUI {
       case 'say': {
         const s = state.entities.get(e.speaker);
         if (!s) break;
-        const bubble = el('div', 'say page', this.sayLayer, esc(e.text.length > 64 ? `${e.text.slice(0, 61)}…` : e.text));
+        const bubble = el('div', 'say note', this.sayLayer, esc(e.text.length > 64 ? `${e.text.slice(0, 61)}…` : e.text));
         this.says.push({ speaker: e.speaker, text: e.text, until: performance.now() + 4000, el: bubble });
         break;
       }

@@ -25,11 +25,11 @@ export class Hud {
     const left = el('div', 'hud-left', host);
     left.dataset.drag = 'all';
     this.quickbar = el('div', 'quickbar', left);
-    this.vessels = new Vessels(el('div', 'plate vessels', left));
-    this.spellbar = el('div', 'plate spellbar', host);
-    this.compass = el('div', 'plate compass', host);
-    this.info = el('div', 'plate info', host);
-    this.netEl = el('div', 'plate net', host);
+    this.vessels = new Vessels(el('div', 'cradle vessels', left));
+    this.spellbar = el('div', 'slab spellbar', host);
+    this.compass = el('div', 'band compass', host);
+    this.info = el('div', 'band info', host);
+    this.netEl = el('div', 'band net', host);
     for (const [e, name] of [[left, 'hud.flasks'], [this.spellbar, 'hud.spell'], [this.compass, 'hud.compass'], [this.info, 'hud.day'], [this.netEl, 'hud.party']] as const) {
       e.dataset.drag = 'all';
       makeMovable(e, name);
