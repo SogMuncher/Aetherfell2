@@ -3,9 +3,10 @@
 //   npm run check combat        tsc + the combat checks
 //   npm run check all           tsc + every scripts/*Smoke.ts (what CI runs)
 //   npm run check gearSmoke     tsc + one script
-// Runs every listed script even if one fails; exits 1 if anything failed.
+// Runs every listed script (side by side, one per CPU core) even if one fails; exits 1 if anything failed.
 import { build } from 'esbuild';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { readdirSync } from 'node:fs';
 
 // Area -> checks. Keep in step with the "Checks" line of each docs/<area>.md.
@@ -42,15 +43,22 @@ const verbose = flags.has('--verbose');
 let bad = 0;
 const tail = (s, n) => s.trim().split('\n').slice(-n).join('\n');
 
-if (!flags.has('--no-tsc')) {
-  const t = spawnSync('npx', ['tsc', '--noEmit'], { encoding: 'utf8', shell: process.platform === 'win32' });
-  if (t.status === 0) console.log('ok   tsc');
-  else {
-    bad++;
-    const out = (t.stdout + t.stderr).trim().split('\n');
-    console.log(`FAIL tsc (${out.filter((l) => l.includes('error TS')).length} errors)`);
-    console.log(out.slice(0, 20).join('\n'));
-  }
+const run = (cmd, argv) => new Promise((res) => {
+  const c = spawn(cmd, argv, { shell: process.platform === 'win32' });
+  let out = '';
+  c.stdout.on('data', (d) => { out += d; });
+  c.stderr.on('data', (d) => { out += d; });
+  c.on('close', (status) => res({ status, out }));
+});
+
+const tsc = flags.has('--no-tsc') ? null : run('npx', ['tsc', '--noEmit']);
+async function reportTsc() {
+  const t = await tsc;
+  if (t.status === 0) return console.log('ok   tsc');
+  bad++;
+  const out = t.out.trim().split('\n');
+  console.log(`FAIL tsc (${out.filter((l) => l.includes('error TS')).length} errors)`);
+  console.log(out.slice(0, 20).join('\n'));
 }
 
 const list = [...wanted];
@@ -60,19 +68,31 @@ if (list.length) {
     entryPoints: list.map((s) => `scripts/${s}.ts`),
     bundle: true, platform: 'node', format: 'esm', outdir, logLevel: 'warning',
   });
-  for (const s of list) {
-    const r = spawnSync('node', [`${outdir}/${s}.js`], { encoding: 'utf8', maxBuffer: 64 << 20 });
-    const out = `${r.stdout ?? ''}${r.stderr ?? ''}`;
+  const results = new Array(list.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < list.length) {
+      const i = next++;
+      results[i] = run('node', [`${outdir}/${list[i]}.js`]);
+      await results[i];
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - (tsc ? 1 : 0)) }, worker));
+  if (tsc) await reportTsc();
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    const { status, out } = await results[i];
     const lines = out.split('\n');
     const pass = lines.filter((l) => l.startsWith('PASS')).length;
     const fails = lines.filter((l) => l.startsWith('FAIL'));
-    const ok = r.status === 0 && fails.length === 0;
+    const ok = status === 0 && fails.length === 0;
     if (!ok) bad++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${s} (${pass} pass, ${fails.length} fail)`);
     if (verbose) console.log(out.trim());
     else if (!ok) console.log(fails.length ? fails.slice(0, 15).join('\n') : tail(out, 12));
   }
 }
+if (tsc && !list.length) await reportTsc();
 
 console.log(bad ? `${bad} check(s) failed` : 'all green');
 process.exit(bad ? 1 : 0);
