@@ -17,7 +17,7 @@ export class Runebook {
   private draft: RuneId[] = [];
 
   constructor(host: HTMLElement, private readonly cb: RunebookCallbacks) {
-    this.el = el('div', 'panel page book hidden', host);
+    this.el = el('div', 'panel book runebook hidden', host);
     makeMovable(this.el, 'runebook');
   }
 
@@ -70,15 +70,15 @@ export class Runebook {
     };
     const known = p.runes.length;
     const total = CONTENT.runeOrder.length;
-    this.el.innerHTML = `<h2>Runebook</h2>
+    this.el.innerHTML = `<div class="leaf"><h2>Runebook</h2>
       <div class="dim">Prepared: ${current ? esc(current.name) : 'nothing'} · ${known} of ${total} runes found</div>
       <div class="slots">${slots}</div>
       <div class="preview">${preview}</div>
       <div class="row"><button data-act="prepare"${canPrepare ? '' : ' disabled'}>Prepare spell</button><button data-act="clear">Clear</button><button data-act="close">Close <kbd>B</kbd></button></div>
-      ${group('Essences — what it is made of', (id) => !!CONTENT.runes[id]?.essence)}
+      </div><div class="leaf">${group('Essences — what it is made of', (id) => !!CONTENT.runes[id]?.essence)}
       ${group('Shapes — how it travels', (id) => !!CONTENT.runes[id]?.shape)}
       ${group('Powers — how it bends', (id) => !!CONTENT.runes[id]?.power)}
-      <div class="hint">Hover a rune to read it. Hidden runes wait in ruins and at standing stones.</div>`;
+      <div class="hint">Hover a rune to read it. Hidden runes wait in ruins and at standing stones.</div></div>`;
     this.el.querySelectorAll<HTMLElement>('button[data-rune]').forEach((b) =>
       b.addEventListener('click', () => {
         const id = b.dataset.rune;

@@ -105,7 +105,7 @@ export class GameUI {
     this.sayLayer = el('div', '', host);
     this.dialogue = el('div', 'panel page dialogue hidden', host);
     makeMovable(this.dialogue, 'dialogue');
-    this.side = el('div', 'panel page side hidden', host);
+    this.side = el('div', 'panel book side hidden', host);
     makeMovable(this.side, 'journal');
     this.book = new Runebook(host, { prepare: (r) => this.cb.prepare(r), close: () => this.toggle('runebook') });
     this.bag = new BagWindow(host, {

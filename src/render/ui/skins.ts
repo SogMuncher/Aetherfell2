@@ -2,6 +2,7 @@
 import type { UiLookDef, UiMaterialDef, UiPieceDef, UiPieceId } from '../../types';
 import { rhash, vnoise } from '../color';
 import { canvasUrl, paintWhole, put, texel } from './materials';
+import { FORMS } from './skinForms';
 
 const RIVET_GAP = 14;
 
@@ -58,6 +59,18 @@ export function skinUrl(look: UiLookDef, id: UiPieceId, p: UiPieceDef, w: number
   const inB = (cx: number, cy: number): boolean => cx >= 0 && cy >= 0 && ((cx < L && cy < bw) || (cy < L && cx < bw) || knob(cx, cy));
   const t = [0, 0, 0, 255];
   paintWhole(true);
+  const form = sh?.form ? FORMS[sh.form] : undefined;
+  if (form) {
+    const f = { W, H, face, rim: rim ?? face, calm, depth: Math.round((sh?.endSize ?? 0) / 2) };
+    const out = canvasUrl(W, H, (px) => {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (form(f, x, y, t)) put(px, y * W + x, t);
+        else px[y * W + x] = 0;
+      }
+    });
+    paintWhole(false);
+    return out;
+  }
   const url = canvasUrl(W, H, (px) => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x;

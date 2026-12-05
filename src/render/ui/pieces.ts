@@ -8,12 +8,15 @@ const SELECTOR: Readonly<Record<UiPieceId, string>> = {
   panel: '.panel',
   page: '.page',
   note: '.note',
+  book: '.book',
+  sack: '.sack',
+  belt: '.belt',
+  shelf: '.shelf',
   button: 'button',
   pressed: 'button.on, button:active:not([disabled])',
   slot: '.slot',
   plate: '.plate',
-  band: '.band, .panel:not(.page) > h2, .panel:not(.page) > .grip > h2',
-  cradle: '.cradle',
+  band: '.band, .panel:not(.page):not(.book) > h2, .panel:not(.page):not(.book) > .grip > h2',
   slab: '.slab',
   field: 'input, select, textarea',
   tag: 'kbd',
@@ -41,13 +44,13 @@ function pieceCss(look: UiLookDef, id: UiPieceId, p: UiPieceDef, face: (m: strin
     const [pv, ph] = p.pad ?? [4, 8];
     const rimW = p.rim ? Math.ceil((p.rimWidth ?? 6) / 2) * 2 : 0;
     const e = sh.endSize ?? 0;
-    const top = pv + rimW + (sh.ends === 'scroll' ? Math.min(e, 20) * 2 : sh.ends === 'arch' ? e : 0);
-    const side = ph + rimW + (sh.ends === 'points' ? e : sh.ends === 'scroll' ? e * 0.6 : 0) + (sh.corners === 'bracket' ? 2 : 0);
+    const top = sh.form ? pv : pv + rimW + (sh.ends === 'scroll' ? Math.min(e, 20) * 2 : sh.ends === 'arch' ? e : 0);
+    const side = sh.form ? ph : ph + rimW + (sh.ends === 'points' ? e : sh.ends === 'scroll' ? e * 0.6 : 0) + (sh.corners === 'bracket' ? 2 : 0);
     const out = [
       'background: 0 0 / 100% 100% no-repeat',
       'image-rendering: pixelated',
       'border: 0',
-      `padding: ${top}px ${side}px ${sh.ends === 'arch' ? pv + rimW : top}px`,
+      `padding: ${top}px ${side}px`,
       'color: var(--text)',
       `text-shadow: ${light ? 'none' : '1px 1px 0 #000, 0 0 3px #000'}`,
       'box-shadow: none',
@@ -153,11 +156,11 @@ const PIECE_RULES = `
 #ui input, #ui select, #ui textarea { font: inherit; padding: 3px 7px; }
 #ui kbd { font: inherit; font-size: .85em; font-weight: bold; padding: 0 4px; border-radius: 2px; }
 #ui .slot { border-radius: 2px; }
-#ui .plate, #ui .band, #ui .cradle, #ui .slab { pointer-events: auto; }
+#ui .plate, #ui .band, #ui .belt, #ui .slab { pointer-events: auto; }
 #ui .panel h2, #ui .panel h1, #ui .page h2, #ui .grip, #ui [data-drag=all] { cursor: move; }
 #ui .dragging { opacity: .85; }
 #ui .panel h2, #ui .page h2 { margin: 0 0 8px; font: 22px var(--serif); color: var(--gold); letter-spacing: .03em; }
-#ui .panel:not(.page) > h2, #ui .panel:not(.page) > .grip > h2 { display: inline-block; font-size: 19px; margin: -2px 0 8px -6px; line-height: 1.2; }
+#ui .panel:not(.page):not(.book) > h2, #ui .panel:not(.page):not(.book) > .grip > h2 { display: inline-block; font-size: 19px; margin: -2px 0 8px -6px; line-height: 1.2; }
 #ui .panel h3, #ui .page h3 { border-bottom: 1px solid var(--edge); padding-bottom: 2px; }
 `;
 

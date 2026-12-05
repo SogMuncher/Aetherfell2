@@ -2,11 +2,15 @@
 /** Where each window and HUD part sits and how big it is. What they are made of: pieces.ts. */
 export const LAYOUT_CSS = `
 #ui { --serif: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif; font: 15px/1.4 var(--serif); color: var(--text); text-shadow: 1px 1px 0 #000; user-select: none; }
-#ui .hud-left { position: absolute; left: 14px; bottom: 14px; pointer-events: auto; }
-#ui .vessels { display: inline-flex; gap: 8px; align-items: flex-end; }
-#ui .vessel { width: 30px; height: 64px; image-rendering: pixelated; filter: drop-shadow(1px 2px 0 #000a); }
-#ui .quickbar { font-size: 12px; margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 2px 8px; max-width: 260px; }
-#ui .quickbar kbd { padding: 0 3px; }
+#ui .hud-left { position: absolute; left: 10px; bottom: 6px; pointer-events: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+#ui .hud-left .vessels { display: inline-flex; gap: 10px; align-items: flex-end; padding: 0 16px 22px; }
+#ui .vessel { width: 52px; height: 104px; image-rendering: pixelated; }
+#ui .hud-left .belt { display: flex; gap: 6px; padding: 2px 26px 2px 34px; }
+#ui .belt .pocket { position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: linear-gradient(90deg, #0000 22%, #0006 22% 27%, #ffffff14 27% 30%, #0000 30% 70%, #0006 70% 75%, #ffffff14 75% 78%, #0000 78%); }
+#ui .belt .pocket img { width: 32px; height: 32px; image-rendering: pixelated; filter: drop-shadow(1px 1px 0 #000a); }
+#ui .belt .pocket.empty img { display: none; }
+#ui .belt .pocket kbd { position: absolute; left: -3px; top: -3px; font-size: 10px; padding: 0 3px; }
+#ui .belt .pocket .n { position: absolute; right: 1px; bottom: -1px; font-size: 11px; color: var(--bright); }
 #ui .spellbar { position: absolute; right: 14px; bottom: 14px; min-width: 170px; text-align: right; }
 #ui .spellbar.low .glyphs { color: var(--warn); }
 #ui .spellbar.low .cost { color: var(--warn); }
@@ -15,25 +19,29 @@ export const LAYOUT_CSS = `
 #ui .spellbar .cost { font-size: 11px; color: var(--aether); }
 #ui .spellbar button { font-size: 11px; padding: 0 6px; margin: 4px 0 0 4px; }
 #ui .dim { color: var(--dim); }
-#ui .book { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(580px, calc(100vw - 32px)); max-height: calc(100vh - 80px); overflow: auto; box-sizing: border-box; }
-#ui .book h3 { margin: 10px 0 4px; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; }
-#ui .book .slots { display: flex; gap: 10px; justify-content: center; margin: 10px 0; }
-#ui .book .slot { width: 64px; height: 64px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 28px; color: var(--rune); margin: 0; padding: 0; }
-#ui .book .slot.full { font-size: 28px; }
-#ui .book .slot small, #ui .book .rune small { display: block; font-size: 10px; color: var(--text); }
-#ui .book .preview { min-height: 80px; padding: 6px 8px; background: var(--ink); border-left: 3px double var(--edge); }
-#ui .book .spellname { font: 19px var(--serif); color: var(--gold); }
-#ui .book .words { font-style: italic; color: var(--rune); margin-bottom: 4px; }
-#ui .book .problem { color: var(--warn); }
-#ui .book .row { margin: 8px 0; text-align: center; }
-#ui .book .grid { display: flex; flex-wrap: wrap; gap: 6px; }
-#ui .book .rune { width: 66px; padding: 2px 0; margin: 0; text-align: center; }
-#ui .book .rune b { display: block; font-size: 22px; color: var(--rune); font-weight: normal; }
-#ui .book .rune.unknown { opacity: .45; }
-#ui .book .rune.unknown b { color: var(--dim); }
-#ui .book .hint { margin-top: 10px; font-size: 11px; color: var(--dim); }
+#ui .runebook { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; }
+#ui .runebook h3 { margin: 10px 0 4px; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; }
+#ui .runebook .slots { display: flex; gap: 10px; justify-content: center; margin: 10px 0; }
+#ui .runebook .slot { width: 64px; height: 64px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 28px; color: var(--rune); margin: 0; padding: 0; }
+#ui .runebook .slot.full { font-size: 28px; }
+#ui .runebook .slot small, #ui .runebook .rune small { display: block; font-size: 10px; color: var(--text); }
+#ui .runebook .preview { min-height: 80px; padding: 4px 8px; border-left: 3px double var(--edge); }
+#ui .runebook .spellname { font: 19px var(--serif); color: var(--gold); }
+#ui .runebook .words { font-style: italic; color: var(--rune); margin-bottom: 4px; }
+#ui .runebook .problem { color: var(--warn); }
+#ui .runebook .row { margin: 8px 0; text-align: center; }
+#ui .runebook .grid { display: flex; flex-wrap: wrap; gap: 6px; }
+#ui .runebook .rune { width: 66px; padding: 2px 0; margin: 0; text-align: center; }
+#ui .runebook .rune b { display: block; font-size: 22px; color: var(--rune); font-weight: normal; }
+#ui .runebook .rune.unknown { opacity: .45; }
+#ui .runebook .rune.unknown b { color: var(--dim); }
+#ui .runebook .hint { margin-top: 10px; font-size: 11px; color: var(--dim); }
 #ui .bag { right: 16px; top: 44px; max-width: calc(100vw - 32px); box-sizing: border-box; }
 #ui .bag .bag-title { display: flex; justify-content: space-between; align-items: center; cursor: move; touch-action: none; }
+#ui .sack .bag-title { position: absolute; right: 18px; top: 4px; z-index: 2; }
+#ui .sack .bag-title h2 { display: none; }
+#ui .sack .bag-area { margin-top: 2px; }
+#ui .sack .bag-foot { margin-top: 26px; }
 #ui .bag .bag-title h2 { margin: 0 0 6px; }
 #ui .bag .bag-title button { padding: 0 8px; font-size: 16px; line-height: 20px; }
 #ui .bag .bag-area { position: relative; }
@@ -95,7 +103,8 @@ export const LAYOUT_CSS = `
 #ui .panel { position: absolute; pointer-events: auto; }
 #ui .dialogue { left: 50%; bottom: 120px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); box-sizing: border-box; }
 #ui .dialogue .opts button { display: block; width: 100%; text-align: left; }
-#ui .side { right: 16px; top: 44px; bottom: 90px; width: min(380px, calc(100vw - 32px)); overflow: auto; box-sizing: border-box; }
+#ui .side { right: 16px; top: 44px; width: min(820px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow: auto; box-sizing: border-box; columns: 2; column-gap: 72px; }
+#ui .side h2 { column-span: all; }
 #ui .side table { width: 100%; border-collapse: collapse; }
 #ui .side td { padding: 2px 4px; border-bottom: 1px solid #ffffff12; }
 #ui .map { left: 50%; top: 50%; transform: translate(-50%, -50%); }

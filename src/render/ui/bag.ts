@@ -53,8 +53,8 @@ export class BagWindow {
     const stored = readStore();
     this.spots = stored.spots;
     this.el = document.createElement('div');
-    this.el.className = 'panel bag hidden';
-    this.el.innerHTML = `<div class="bag-title grip"><h2>Bag</h2><button data-close title="Close (I)">×</button></div><div class="bag-foot"></div>
+    this.el.className = 'panel bag sack hidden';
+    this.el.innerHTML = `<div class="bag-title grip"><button data-close title="Close (I)">×</button></div><div class="bag-foot"></div>
       <div class="hint">Click: identify · double-click: use · drag onto the world: throw (higher up = further, bottom = set down) · drag things lying nearby into the bag to pick them up</div>`;
     host.appendChild(this.el);
     const foot = this.el.querySelector<HTMLElement>('.bag-foot');
@@ -63,6 +63,8 @@ export class BagWindow {
     this.foot = foot;
     this.area = new BagArea(host, this.el, this.spots, { use: (id) => this.cb.use(id), moved: () => this.save() });
     this.el.insertBefore(this.area.el, foot);
+    // Things lie inside the bag's own mouth, not in a box.
+    this.area.el.classList.remove('slot');
     this.area.targets.push(this.dollTarget(), this.viewTarget());
     this.el.style.setProperty('--icon', `${ICON}px`);
     this.el.querySelector('button[data-close]')?.addEventListener('click', () => this.toggle(false));
