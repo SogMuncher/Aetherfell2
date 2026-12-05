@@ -36,7 +36,8 @@ export const SURFACES: Record<string, SurfaceDef> = {
   water: {
     base: [34, 82, 112],
     shine: 0.85,
-    layers: [{ kind: 'waves', freq: 0.39, warp: { salt: 5, cells: 2, amount: 10 }, amount: [18, 24, 26] }],
+    // Only a faint grain: the water's patches and flow streaks are drawn across the world (gpuWater tint), never a tile.
+    layers: [{ kind: 'grain', salt: 5, amount: [8, 11, 12] }],
   },
   sedge: {
     soak: 0.8,

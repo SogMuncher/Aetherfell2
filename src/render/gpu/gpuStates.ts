@@ -15,7 +15,7 @@ export { STATE_COUNT, STATE_LAYERS };
 export const STATE_SHADER = `
 #define STATES ${STATE_COUNT}
 uniform highp sampler2DArray uState;
-uniform vec3 uStShade[STATES]; uniform vec4 uStCover[STATES]; uniform int uStSurf[STATES]; uniform vec2 uStGlint[STATES]; uniform vec3 uStGlow[STATES]; uniform float uStRain[STATES]; uniform float uStShine[STATES];
+uniform vec3 uStShade[STATES]; uniform vec4 uStCover[STATES]; uniform int uStSurf[STATES]; uniform vec2 uStGlint[STATES]; uniform vec3 uStGlow[STATES]; uniform float uStRain[STATES]; uniform float uStShine[STATES]; uniform float uStRipple[STATES];
 float stHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // One state at weight w over col. A film's shine shows only as far as the surface lets it lie on top (surfGloss); a
 // cover surface (ice) is a crust on top, so it shines as itself.
@@ -37,6 +37,12 @@ vec3 blendStates(vec3 col, ivec2 at, vec2 uv, float rain, float flick, inout vec
   }
   return col;
 }
+// How much of the spot is a film that ripples (puddles): every state's strength there times its ripple.
+float stateRipple(ivec2 at, float rain){
+  float s = 0.0;
+  for (int i = 0; i < STATES; i++) if (uStRipple[i] > 0.0) s += min(1.0, texelFetch(uState, ivec3(at, i / 4), 0)[i % 4] + rain * uStRain[i]) * uStRipple[i];
+  return min(1.0, s);
+}
 // Only what the weather does (rain wetting open ground), for land with no state texture of its own (far levels): their
 // lasting states are already painted into their colours.
 vec3 rainStates(vec3 col, vec2 uv, float rain){
@@ -55,6 +61,7 @@ export function bindStateLooks(gl: WebGL2RenderingContext, p: WebGLProgram, unit
   gl.uniform3fv(loc(gl, p, 'uStGlow'), LOOKS.glow);
   gl.uniform1fv(loc(gl, p, 'uStRain'), LOOKS.rain);
   gl.uniform1fv(loc(gl, p, 'uStShine'), LOOKS.shine);
+  gl.uniform1fv(loc(gl, p, 'uStRipple'), LOOKS.ripple);
 }
 
 /**

@@ -45,6 +45,8 @@ export interface StateLookDef {
   shine?: number;
   /** Rain adds this much strength to stuff open to the sky. */
   rain?: number;
+  /** How much a deep enough film of it ripples when stepped in, splashed or rained on, 0..1 (puddles). */
+  ripple?: number;
   /** Things resting on it keep this much of their speed each second when it is full strength (frost is slick). */
   slide?: number;
 }

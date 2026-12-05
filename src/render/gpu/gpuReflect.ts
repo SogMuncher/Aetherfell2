@@ -20,8 +20,9 @@ import { SPRITE_COLOUR } from './gpuSprites';
  * (the shadow casters' cards): seen on screen, their pixel; hidden, their own picture lit by sky and sun. Two cheap extras
  * from the same ray: a mirrored ray that reaches open sky near the sun or moon makes a bright glint (`glint` sharpness,
  * `glintGain`), and hits fade into the sky over the last `fade` share of the ray, so the end of its reach never pops.
+ * A traced hit on the land is narrowed (`refine` halvings) to where the ray meets the ground before the screen is asked.
  */
-export const GPU_REFLECT = { ssrSteps: 20, ssrStart: 0.3, ssrGrow: 1.28, rayLen: 48, raySteps: 48, max: 0.85, unseen: 0.45, edge: 0.08, glint: 900, glintGain: 3, fade: 0.35, base: 0.15, mirror: 0.8, mirrorMax: 0.93, rough: 0.3, blur: 9 } as const;
+export const GPU_REFLECT = { ssrSteps: 20, ssrStart: 0.3, ssrGrow: 1.28, rayLen: 48, raySteps: 48, max: 0.85, unseen: 0.45, edge: 0.08, glint: 900, glintGain: 3, fade: 0.35, base: 0.15, mirror: 0.8, mirrorMax: 0.93, rough: 0.3, blur: 9, refine: 6 } as const;
 
 const VS = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
@@ -76,8 +77,17 @@ void main(){
     col = uAmb * ${GPU_REFLECT.unseen.toFixed(2)};
     // A sprite: its own picture, lit by sky and sun the way the light pass lights sprites (no shadow).
     if (gCastK >= 0) col = spriteColour(texelFetch(uAtlas, gCastTx, 0), castPal(gCastK)) * (uAmb + uSun * uOpen * (0.25 + 0.55 * max(0.0, sd.z)));
+    // The field steps a cell at a time and reports the cell where the ray went under the land, up to a metre before the
+    // ground: find where it really meets it, so the point asked of the screen lies on the surface (a point in the air
+    // failed the depth test and drew dim grey noise over every mirrored bank).
+    float lo = max(0.0, t - 1.0), hi = t + 1.0; vec3 qa = from + R * lo, qb = from + R * hi;
+    if (gCastK < 0 && qb.z < groundAt(qb.xy) && qa.z >= groundAt(qa.xy)) {
+      for (int i = 0; i < ${GPU_REFLECT.refine}; i++) { float mt = (lo + hi) * 0.5; vec3 m = from + R * mt; if (m.z < groundAt(m.xy)) hi = mt; else lo = mt; }
+      t = hi;
+    }
     vec3 h = from + R * t;
-    if (onScreen(h, sp, w, edge) && abs(lin(sp) - w) < 0.4 + 0.04 * w) col = mix(col, sceneAt(sp, min(${GPU_REFLECT.blur.toFixed(1)}, blurK * t / max(w, 1.0))), edge);
+    // Seen on screen: its colour, fading out (not flickering) as the screen's depth there drifts from the hit's.
+    if (onScreen(h, sp, w, edge)) { float tol = 0.4 + 0.04 * w; col = mix(col, sceneAt(sp, min(${GPU_REFLECT.blur.toFixed(1)}, blurK * t / max(w, 1.0))), edge * (1.0 - smoothstep(tol, tol * 2.5, abs(lin(sp) - w)))); }
     col = mix(col, miss, smoothstep(${(GPU_REFLECT.rayLen * (1 - GPU_REFLECT.fade)).toFixed(1)}, ${GPU_REFLECT.rayLen.toFixed(1)}, t));
     glint = 0.0;
   } else if (R.z < 0.0) { col = uHorizon; glint = 0.0; } // down past the near field: the far land, faded into the horizon
