@@ -1,7 +1,7 @@
 // The cloud shader (GLSL) for gpuClouds.ts: clouds, rain curtains, lightning, mist and smoke marched per pixel from the cloud maps.
 
 /** Most steps a ray takes. */
-const MAXS = 140;
+const MAXS = 180;
 /** Lightning bolts drawn at once. */
 export const STRIKES = 4;
 
@@ -112,24 +112,29 @@ void main(){
   }
   float trans = 1.0; vec3 acc = vec3(0.0); float tw = 0.0, ww = 0.0;
   if (t1 > t0){
-    float t = t0;
+    float t = t0, run = 1.0;
     for (int i = 0; i < ${MAXS}; i++){
       if (t >= t1) break;
-      float dt = max(3.0, t * 0.024);
+      // Through empty air the steps stretch (up to 4x), so the march reaches clouds tens of km off; on touching
+      // anything it takes that step again, fine.
+      float dt = max(3.0, t * 0.024) * run;
       // Smoke and fog live in the drifting frame too; inside them steps are at most half a cell.
       vec3 pb = q0 + d * t;
       float fg = 0.0, sm = 0.0;
       if (uSW.w > 0.5){ sm = smokeAt(pb); if (sm > 0.0) dt = min(dt, 0.5 * uSCell); }
       if (uFW.w > 0.5){ fg = fogAt(pb); if (fg > 0.0) dt = min(dt, 0.5 * uFCell); }
       float ts = t + dt * uJit; float seg = min(dt, t1 - t);
+      vec3 p = q0 + d * ts;
+      float lite, hf, rain; float dens = cloudAt(p, lite, hf, rain);
+      bool hit = dens > 0.002 || rain > 0.0 || fg > 0.004 || sm > 0.004;
+      if (hit && run > 1.0){ run = 1.0; continue; } // take this step again, fine
+      run = hit ? 1.0 : min(4.0, run + 0.5);
       for (int k = 0; k < ${STRIKES}; k++) if (tb[k] >= t && tb[k] < t + dt) tr[k] = trans;
       t += dt;
-      vec3 p = q0 + d * ts;
       float fade = smoothstep(0.0, 2.0, ts) * (1.0 - smoothstep(uRange * 0.7, uRange, ts));
       float haze = 1.0 - exp(-ts / uHazeDist);
       if (fg > 0.004){ float a = (1.0 - exp(-uFExt * fg * seg)) * fade; acc += mix(uFog * uLit, uHaze, haze) * trans * a; trans *= 1.0 - a; }
       if (sm > 0.004){ float a = (1.0 - exp(-uSExt * sm * seg)) * fade; acc += mix(uSmoke * uLit, uHaze, haze) * trans * a; trans *= 1.0 - a; }
-      float lite, hf, rain; float dens = cloudAt(p, lite, hf, rain);
       if (rain > 0.0){
         // Falling rain: streaks in the drifting frame sliding down, smoothed out where they are too small to see.
         float near = 1.0 - smoothstep(600.0, 2500.0, ts);
@@ -156,7 +161,7 @@ void main(){
       float sky = mix(0.42, 1.0, hf);
       vec3 glow = vec3(0.0);
       for (int k = 0; k < ${STRIKES}; k++){ vec4 S = uStrike[k]; if (S.w <= 0.0) continue; vec3 v = vec3(S.xy - uDrift, S.z + 150.0) - p; glow += vec3(0.75, 0.8, 1.0) * S.w * 2.5 * exp(-dot(v, v) / 360000.0); }
-      vec3 col = lite * (uLit * sky * 0.7 + uSunCol * sunT * ph * powder * 0.6 + glow) + uSky * 0.2 * sky * max(0.0, 1.0 - sunT);
+      vec3 col = lite * (uLit * sky * 0.6 + uSunCol * sunT * ph * powder * 0.75 + glow) + uSky * 0.2 * sky * max(0.0, 1.0 - sunT);
       acc += mix(col, uHaze, haze) * trans * al; trans *= 1.0 - al;
       tw += ts * al * trans; ww += al * trans;
       if (trans < 0.02) break;
