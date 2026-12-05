@@ -40,7 +40,7 @@ export class BagArea {
     this.el.style.width = `${AREA_W}px`;
     this.el.style.height = `${AREA_H}px`;
     this.label = document.createElement('div');
-    this.label.className = 'bag-label page hidden';
+    this.label.className = 'bag-label note hidden';
     this.el.appendChild(this.label);
     parent.appendChild(this.el);
   }

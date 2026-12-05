@@ -126,6 +126,14 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
   const coloured = solids.some((s) => s.region > 0);
   const regions = coloured ? new Uint8Array(w * h) : undefined;
   const shade = coloured ? new Uint8Array(w * h) : undefined;
+  const wearIds: string[] = [];
+  const wearCode = (s: Solid): number => {
+    if (!s.wear) return 0;
+    let i = wearIds.indexOf(s.wear);
+    if (i < 0) i = wearIds.push(s.wear) - 1;
+    return i + 1;
+  };
+  const wear = solids.some((s) => s.wear) || flat.some((s) => s.wear) ? new Uint8Array(w * h) : undefined;
   const n = [0, 0, 0];
   const o: [number, number, number] = [0, 0, 0];
   for (let j = 0; j < h; j++) {
@@ -136,6 +144,7 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
       let col = 0;
       let reg = 0;
       let kk = 1;
+      let wr = 0;
       for (let pi = 0; pi < prep.length; pi++) {
         const p = prep[pi] as Prepared;
         const ex = sx - p.bx;
@@ -173,12 +182,14 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
         // A wound's smear: blotches that run downward, ragged at the edges, in fixed colour (no recolouring).
         const st = s.stain && rhash(Math.floor(ux3 * 0.3), Math.floor(uy3 * 0.12) * 7 + Math.floor(uz3 * 0.3) * 13, 17) * 0.8 + rhash(Math.floor(ux3), Math.floor(uy3) * 7 + Math.floor(uz3) * 13, 23) * 0.2 < s.stain.share ? s.stain.color : -1;
         reg = st >= 0 ? 0 : s.region;
+        wr = wear ? wearCode(s) : 0;
         const c = st >= 0 ? st : s.color;
         col = pack((c & 255) * kk, ((c >>> 8) & 255) * kk, ((c >>> 16) & 255) * kk);
       }
       if (best < Infinity) {
         px[j * w + i] = col;
         depth[j * w + i] = best;
+        if (wear) wear[j * w + i] = wr;
         if (regions && shade && reg > 0) {
           regions[j * w + i] = reg;
           shade[j * w + i] = Math.min(255, Math.round(kk * SHADE_ONE));
@@ -187,6 +198,11 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
     }
   }
   outline(px, depth, w, h, shade);
-  if (flat.length && cards) stampCards(flat, cards, { px, depth, regions, w, h, ppm, R, F });
-  return regions && shade ? { w, h, px, worldW: w / ppm, worldH: h / ppm, regions, shade } : { w, h, px, worldW: w / ppm, worldH: h / ppm };
+  if (flat.length && cards) stampCards(flat, cards, { px, depth, regions, wear, wearCode, w, h, ppm, R, F });
+  const out: Sprite = regions && shade ? { w, h, px, worldW: w / ppm, worldH: h / ppm, regions, shade } : { w, h, px, worldW: w / ppm, worldH: h / ppm };
+  if (wear) {
+    out.wear = wear;
+    out.wearIds = wearIds;
+  }
+  return out;
 }

@@ -69,6 +69,8 @@ export class ArtSprites {
   private lastPrune = 0;
   /** When each thrower let go (NaN until its next picture takes the time). */
   private throws = new Map<number, number>();
+  /** Pixels per metre times this: the paperdoll paints the same bodies finer than the world does. */
+  constructor(private readonly detail = 1) {}
 
   /** Limb `k` of `region` of `e` alone, in what is worn there, from the side it was last seen: what flies off as it is cut. */
   limb(e: Entity, region: string, k: number): { sprite: Sprite; scale: number; colours: Uint32Array } | null {
@@ -136,7 +138,8 @@ export class ArtSprites {
     if (!bank) {
       // Pictures are shared by every individual of the same shape; colours come per individual.
       if (this.banks.size > 800) this.banks.clear();
-      bank = new ArtBank(assemble(id, def, tr.variant, dress), hand, itemCard, !thingDef(CONTENT, e.def).craft);
+      const asm = assemble(id, def, tr.variant, dress);
+      bank = new ArtBank(this.detail === 1 ? asm : { ...asm, ppm: asm.ppm * this.detail }, hand, itemCard, !thingDef(CONTENT, e.def).craft);
       this.banks.set(bkey, bank);
     }
     const dt = Math.min(0.1, Math.max(0, time - tr.last));

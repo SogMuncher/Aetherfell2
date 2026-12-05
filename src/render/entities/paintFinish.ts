@@ -21,6 +21,9 @@ export interface Canvas {
   px: Uint32Array;
   depth: Float32Array;
   regions?: Uint8Array;
+  /** Body region code per pixel (Sprite.wear), and the code of a part. */
+  wear?: Uint8Array;
+  wearCode?: (s: Solid) => number;
   w: number;
   h: number;
   ppm: number;
@@ -76,6 +79,7 @@ export function stampCards(cards: readonly Solid[], source: CardSource, c: Canva
         c.px[o] = col;
         c.depth[o] = dp;
         if (c.regions) c.regions[o] = 0;
+        if (c.wear && c.wearCode) c.wear[o] = c.wearCode(s);
       }
     }
   }

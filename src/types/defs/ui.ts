@@ -26,7 +26,27 @@ export interface UiMaterialDef {
 }
 
 /** The modular pieces. Each maps to a CSS class (or a plain element) in render/ui/pieces.ts. */
-export type UiPieceId = 'panel' | 'page' | 'button' | 'pressed' | 'slot' | 'plate' | 'field' | 'tag';
+export type UiPieceId = 'panel' | 'page' | 'note' | 'button' | 'pressed' | 'slot' | 'plate' | 'band' | 'cradle' | 'slab' | 'field' | 'tag';
+
+/**
+ * The outline of a piece painted whole (render/ui/skins.ts), so it is a shaped object, not a box,
+ * and its surface never repeats. Sizes are screen px.
+ */
+export interface UiShapeDef {
+  /** Corners cut off, rounded, square, or square with riveted metal brackets over them. */
+  corners: 'cut' | 'round' | 'square' | 'bracket';
+  corner: number;
+  /** A ragged outline: torn (deckled paper, frayed cloth) or chipped (stone, old wood). */
+  edge?: 'torn' | 'chipped';
+  /** Rolled scroll ends top and bottom, points at both sides (a band), or an arched top. */
+  ends?: 'scroll' | 'points' | 'arch';
+  /** How deep the ends are (scroll radius, point depth, arch height). */
+  endSize?: number;
+  /** Material of the corner brackets (corners 'bracket'). */
+  brackets?: string;
+  /** Grain toned down this much (0..1) under the text, so lettering stays easy to read. */
+  calm?: number;
+}
 
 /** One piece: a face material, an optional rim around it, and the colours used on it. */
 export interface UiPieceDef {
@@ -36,6 +56,10 @@ export interface UiPieceDef {
   rimWidth?: number;
   /** Sunk into the surface (shadow inside) rather than raised. */
   sunk?: boolean;
+  /** Painted whole in this shape; without one the piece is a CSS tile with a border-image rim. */
+  shape?: UiShapeDef;
+  /** Room inside for the content, px [top/bottom, sides]; shapes add their own rim and ends to it. */
+  pad?: readonly [number, number];
   /** Colours that change on this piece, e.g. dark ink on parchment. */
   vars?: Partial<HudTheme>;
 }

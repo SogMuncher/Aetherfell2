@@ -1,13 +1,13 @@
 // Layout of the HUD and windows: positions and sizes only. Looks come from the pieces (pieces.ts).
 /** Where each window and HUD part sits and how big it is. What they are made of: pieces.ts. */
 export const LAYOUT_CSS = `
-#ui { --serif: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif; font: 14px/1.4 var(--serif); color: var(--text); text-shadow: 1px 1px 0 #000; user-select: none; }
+#ui { --serif: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif; font: 15px/1.4 var(--serif); color: var(--text); text-shadow: 1px 1px 0 #000; user-select: none; }
 #ui .hud-left { position: absolute; left: 14px; bottom: 14px; pointer-events: auto; }
-#ui .vessels { display: inline-flex; gap: 6px; padding: 4px 8px 2px; }
+#ui .vessels { display: inline-flex; gap: 8px; align-items: flex-end; }
 #ui .vessel { width: 30px; height: 64px; image-rendering: pixelated; filter: drop-shadow(1px 2px 0 #000a); }
 #ui .quickbar { font-size: 12px; margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 2px 8px; max-width: 260px; }
 #ui .quickbar kbd { padding: 0 3px; }
-#ui .spellbar { position: absolute; right: 14px; bottom: 14px; min-width: 170px; padding: 4px 10px; text-align: right; }
+#ui .spellbar { position: absolute; right: 14px; bottom: 14px; min-width: 170px; text-align: right; }
 #ui .spellbar.low .glyphs { color: var(--warn); }
 #ui .spellbar.low .cost { color: var(--warn); }
 #ui .spellbar .glyphs { font-size: 22px; color: var(--rune); letter-spacing: 4px; text-shadow: 0 0 6px var(--rune), 1px 1px 0 #000; }
@@ -32,7 +32,7 @@ export const LAYOUT_CSS = `
 #ui .book .rune.unknown { opacity: .45; }
 #ui .book .rune.unknown b { color: var(--dim); }
 #ui .book .hint { margin-top: 10px; font-size: 11px; color: var(--dim); }
-#ui .bag { right: 16px; top: 44px; padding: 8px 12px 10px; max-width: calc(100vw - 32px); box-sizing: border-box; }
+#ui .bag { right: 16px; top: 44px; max-width: calc(100vw - 32px); box-sizing: border-box; }
 #ui .bag .bag-title { display: flex; justify-content: space-between; align-items: center; cursor: move; touch-action: none; }
 #ui .bag .bag-title h2 { margin: 0 0 6px; }
 #ui .bag .bag-title button { padding: 0 8px; font-size: 16px; line-height: 20px; }
@@ -44,25 +44,20 @@ export const LAYOUT_CSS = `
 #ui .bag-item.lifted { opacity: .25; }
 #ui .bag-ghost { position: fixed; z-index: 50; pointer-events: none; cursor: grabbing; }
 #ui .bag-ghost .tag { position: absolute; left: 50%; top: calc(var(--icon, 40px) + 4px); transform: translateX(-50%); font-size: 11px; color: var(--gold); white-space: nowrap; }
-#ui .bag-label { position: absolute; z-index: 5; transform: translate(-50%, -100%); width: 180px; padding: 3px 6px; font-size: 11px; pointer-events: none; }
+#ui .bag-label { position: absolute; z-index: 5; transform: translate(-50%, -100%); width: 180px; font-size: 11px; pointer-events: none; }
 #ui .bag-label b { display: block; color: var(--gold); font-weight: normal; font-size: 12px; }
 #ui .bag .bag-foot { margin-top: 6px; font-size: 11px; }
 #ui .bag .bag-foot .heavy { color: var(--warn); }
 #ui .bag .hint { margin-top: 4px; font-size: 10px; color: var(--dim); max-width: 292px; }
-#ui .doll { left: 16px; top: 44px; width: 430px; padding: 8px 12px 10px; max-width: calc(100vw - 32px); box-sizing: border-box; max-height: calc(100vh - 60px); overflow: auto; }
+#ui .doll { left: 16px; top: 44px; width: min(720px, calc(100vw - 32px)); box-sizing: border-box; max-height: calc(100vh - 60px); overflow: auto; }
 #ui .doll .doll-title { display: flex; justify-content: space-between; align-items: center; }
 #ui .doll .doll-title h2 { margin: 0 0 6px; }
 #ui .doll .doll-title button { padding: 0 8px; font-size: 16px; line-height: 20px; }
-#ui .doll .doll-body { display: flex; gap: 12px; align-items: flex-start; }
-#ui .doll .doll-fig { position: relative; flex: none; }
-#ui .doll .doll-fig canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-#ui .doll .doll-slot { position: absolute; box-sizing: border-box; border: 1px dashed var(--brass-faint); display: flex; align-items: center; justify-content: center; cursor: default; touch-action: none; }
-#ui .doll .doll-slot.full { border: 1px solid var(--brass-glow); cursor: grab; }
-#ui .doll .doll-slot:hover { border-color: var(--brass-lit); }
-#ui .doll .doll-slot.lifted { opacity: .3; }
-#ui .doll .doll-slot img { display: none; }
+#ui .doll .doll-body { display: flex; gap: 14px; align-items: stretch; }
+#ui .doll .doll-stage { flex: none; display: flex; flex-direction: column; align-items: center; background: radial-gradient(ellipse at 50% 88%, #e8c88a33, #0000 55%), radial-gradient(ellipse at 50% 40%, #0000 40%, #0006); }
+#ui .doll .doll-stage canvas { display: block; image-rendering: pixelated; touch-action: none; cursor: ew-resize; }
 #ui .doll .doll-parts small { font-size: 10px; }
-#ui .doll .doll-side { flex: 1; min-width: 0; font-size: 12px; }
+#ui .doll .doll-side { flex: 1; min-width: 0; font-size: 13px; }
 #ui .doll .doll-side h3 { margin: 8px 0 3px; font-size: 11px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; }
 #ui .doll .doll-name { font: 16px var(--serif); color: var(--gold); margin-bottom: 4px; }
 #ui .doll .doll-bar { position: relative; height: 13px; margin: 2px 0; background: var(--ink); border: 1px solid var(--edge); }
@@ -75,29 +70,29 @@ export const LAYOUT_CSS = `
 #ui .doll .doll-skill span { width: 90px; flex: none; }
 #ui .doll .doll-skill i { flex: 1; height: 5px; background: var(--ink); border: 1px solid var(--edge); }
 #ui .doll .doll-skill b { display: block; height: 100%; background: var(--brass); }
-#ui .doll .doll-status { display: inline-block; margin: 0 4px 2px 0; padding: 0 5px; background: var(--button); border: 1px solid var(--brass-faint); }
+#ui .doll .doll-status { display: inline-block; margin: 0 4px 2px 0; padding: 0 5px; background: var(--ink); border: 1px solid var(--brass-faint); }
 #ui .doll .doll-status small { color: var(--dim); }
 #ui .doll .heavy { color: var(--warn); }
-#ui .doll .doll-note { margin-top: 6px; min-height: 28px; font-size: 11px; }
+#ui .doll .doll-note { min-height: 36px; max-width: 300px; font-size: 13px; text-align: center; }
 #ui .doll .doll-note b { color: var(--gold); font-weight: normal; }
 #ui .doll .hint { margin-top: 4px; font-size: 10px; color: var(--dim); }
-#ui .compass { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: min(420px, 70vw); height: 22px; overflow: hidden; }
-#ui .compass span { position: absolute; top: 2px; transform: translateX(-50%); font-size: 12px; white-space: nowrap; }
+#ui .compass { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); width: min(440px, 70vw); height: 26px; overflow: hidden; box-sizing: border-box; }
+#ui .compass span { position: absolute; top: 5px; transform: translateX(-50%); font-size: 12px; white-space: nowrap; }
 #ui .compass .cardinal { color: var(--gold); font-weight: bold; }
 #ui .compass .loc { color: var(--place); font-size: 10px; top: 4px; }
 #ui .compass .friend { color: var(--friend); }
 #ui .compass .needle { left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: linear-gradient(var(--gold), var(--brass)); position: absolute; }
 #ui .compass .tick { color: var(--dim); }
-#ui .info { position: absolute; left: 14px; top: 8px; font-size: 12px; white-space: pre; padding: 0 8px; }
-#ui .net { position: absolute; right: 14px; top: 8px; font-size: 12px; text-align: right; white-space: pre; padding: 0 8px; }
+#ui .info { position: absolute; left: 14px; top: 8px; font-size: 12px; white-space: pre; }
+#ui .net { position: absolute; right: 14px; top: 8px; font-size: 12px; text-align: right; white-space: pre; }
 #ui .prompt { position: absolute; left: 0; right: 0; bottom: 92px; text-align: center; font-size: 14px; }
 #ui .cross { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: #fff8; box-shadow: 0 0 2px #000; }
 #ui .toast { position: absolute; left: 0; right: 0; top: 20%; text-align: center; font-size: clamp(26px, 5vw, 48px); color: var(--gold); letter-spacing: .04em; opacity: 0; transition: opacity 1s; padding: 0 16px; font-family: var(--serif); text-shadow: 2px 2px 0 #000, 0 0 18px #000; }
 #ui .toast small { display: block; font-size: 13px; letter-spacing: .2em; color: var(--text); text-transform: uppercase; }
-#ui .log { position: absolute; left: 14px; bottom: 132px; width: min(440px, 60vw); font-size: 13px; padding: 2px 8px; pointer-events: auto; }
+#ui .log { position: absolute; left: 14px; bottom: 132px; width: min(440px, 60vw); font-size: 13px; pointer-events: auto; }
 #ui .log:empty { display: none; }
 #ui .log div { opacity: .95; transition: opacity .6s; }
-#ui .panel { position: absolute; padding: 10px 14px; pointer-events: auto; }
+#ui .panel { position: absolute; pointer-events: auto; }
 #ui .dialogue { left: 50%; bottom: 120px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); box-sizing: border-box; }
 #ui .dialogue .opts button { display: block; width: 100%; text-align: left; }
 #ui .side { right: 16px; top: 44px; bottom: 90px; width: min(380px, calc(100vw - 32px)); overflow: auto; box-sizing: border-box; }
@@ -116,5 +111,5 @@ export const LAYOUT_CSS = `
 #ui.prestart > .net.busy { display: block !important; white-space: pre-wrap; max-width: 340px; font-size: 14px; }
 #ui .debug { position: absolute; left: 14px; top: 60px; font-size: 11px; white-space: pre; background: #0008; padding: 4px 6px; }
 #ui .downed { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font: 28px var(--serif); color: var(--warn); }
-#ui .say { position: absolute; transform: translate(-50%, -100%); padding: 1px 6px; font-size: 12px; white-space: nowrap; }
+#ui .say { position: absolute; transform: translate(-50%, -100%); font-size: 12px; white-space: nowrap; }
 `;

@@ -17,6 +17,9 @@ export interface Sprite {
   regions?: Uint8Array;
   /** Brightness of each region pixel (SHADE_ONE = as is), so lighting and texture survive recolouring. */
   shade?: Uint8Array;
+  /** Per pixel, 1 + the index in `wearIds` of the body region (or hand) shown there, 0 for none: what you point at on a body. */
+  wear?: Uint8Array;
+  wearIds?: readonly string[];
 }
 
 /**

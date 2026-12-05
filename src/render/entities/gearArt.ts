@@ -46,7 +46,7 @@ function shell(p: ArtPart, fit: { grow: Vec3; shift: Vec3 }, color: string, surf
   const at: Vec3 = [p.at[0] + fit.shift[0] * (s[0] ?? 0), p.at[1] + fit.shift[1] * (s[1] ?? 0), p.at[2] + fit.shift[2] * (s[2] ?? 0)];
   const size: Vec3 = [(s[0] ?? 0) * fit.grow[0], (s[1] ?? 0) * fit.grow[1], (s[2] ?? 0) * fit.grow[2]];
   const parent = p.id ?? p.parent;
-  return { shape: p.shape, at, size, color, surface, tilt: p.tilt, yaw: p.yaw, roll: p.roll, mirror: p.mirror, feature: p.feature, ...(parent ? { parent } : {}), ...(p.stain ? { stain: p.stain } : {}) };
+  return { shape: p.shape, at, size, color, surface, tilt: p.tilt, yaw: p.yaw, roll: p.roll, mirror: p.mirror, feature: p.feature, ...(parent ? { parent } : {}), ...(p.stain ? { stain: p.stain } : {}), ...(p.wear ? { wear: p.wear } : {}) };
 }
 
 /** The held item at hand part `h`: one flat card of its bag picture, gripped there, pointing forward and up. */
@@ -56,7 +56,7 @@ function heldCard(h: ArtPart, id: string): ArtPart | null {
   // A ball round the grip as big as the item reaches, so the picture's canvas has room for it.
   const r = itemWorldSize(itemDef(CONTENT, id)) * hold.length * Math.max(hold.grip, 1 - hold.grip);
   const parent = h.parent ?? h.id;
-  return { shape: 'ball', at: h.at, size: [r, r, r], color: '#000000', tilt: hold.tilt, card: id, ...(parent ? { parent } : {}) };
+  return { shape: 'ball', at: h.at, size: [r, r, r], color: '#000000', tilt: hold.tilt, card: id, wear: HAND_SLOT, ...(parent ? { parent } : {}) };
 }
 
 /** Strips the wear count off an item id: the same piece looks the same however worn. */

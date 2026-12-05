@@ -29,7 +29,7 @@ export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/
 export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/handling';
 export type { ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
 export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules } from './defs/rules';
-export type { UiGrain, UiMaterialDef, UiPieceId, UiPieceDef, UiLookDef } from './defs/ui';
+export type { UiGrain, UiMaterialDef, UiPieceId, UiPieceDef, UiLookDef, UiShapeDef } from './defs/ui';
 
 
 /** Every registry, collected by src/content/index.ts. Systems receive it as ctx.content. */
