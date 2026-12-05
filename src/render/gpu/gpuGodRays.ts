@@ -43,7 +43,8 @@ void main(){
 }`;
 const ADD_FS = `#version 300 es
 precision highp float; uniform sampler2D uRays; uniform vec2 uSize; uniform vec3 uCol; out vec4 o;
-void main(){ o = vec4(uCol * texture(uRays, gl_FragCoord.xy / uSize).r, 0.0); }`;
+// Shafts saturate softly to at most 0.55: stacked on bright fog or sky they could otherwise push the screen to white.
+void main(){ vec3 v = uCol * texture(uRays, gl_FragCoord.xy / uSize).r; o = vec4(0.55 * (1.0 - exp(-v / 0.55)), 0.0); }`;
 
 /** The sun on the screen (-1..1 each way) and how much it counts (0 when down or behind the eye), for sun rays and lens flare. */
 export function sunOnScreen(cam: CamBasis, env: Env): { sx: number; sy: number; seen: number } {

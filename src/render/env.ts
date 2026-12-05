@@ -3,7 +3,7 @@
  * horizon (or the cloud you stand in) so far land always fades into the sky behind it. Every drawer reads this one Env.
  */
 import type { SimState } from '../types';
-import { CONTENT, airAt, airMoisture, overcastAt, rainAt, soakAt, sunAngle } from '../content';
+import { CONTENT, overcastAt, rainAt, sunAngle } from '../content';
 
 export interface Env {
   /** Direction towards the main light (sun by day, moon by night), z up. */
@@ -48,9 +48,9 @@ function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
-/** Sun path, sky and fog colours, and ambient light for the current moment, seen from (x, y, z). */
+/** Sun path, sky and fog colours, and ambient light for the current moment, seen from (x, y). */
 /** `sight`: how far the clear air reaches, as a share of the usual (the view distance setting). */
-export function computeEnv(state: SimState, flash: number, x = 0, y = 0, z = 0, sight = 1): Env {
+export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight = 1): Env {
   const realm = CONTENT.realms[state.realm];
   if (realm && !realm.sky) {
     // Under the land: no sun, moon, stars or weather; a dim tinted dark and a short sight.
@@ -104,18 +104,9 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, z = 0, 
   const sunB = useSun ? (0.78 - warm * 0.4) * sunPow : 0.62 * sunPow;
   const amb = 0.2 + day * 0.27;
   const fl = flash * 0.9;
-  // Ground mist: thick over damp land and after rain, mostly at night and dusk (the same moisture the clouds follow).
-  let fogDist = 3400 * sight * (1 - rain * 0.72) * (1 - night * 0.45) * (1 - 0.55 * Math.min(1, Math.max(0, (airMoisture(x, y) - 0.45) * 2.5) + soakAt(w, x, y) * 0.5) * (0.3 + 0.7 * Math.max(night, dusk)));
-  let fog = horizon;
-  // Standing in a cloud (a high peak in low cloud): the sight shortens to what the cloud lets through, in the cloud's colour.
-  // The same air cells the clouds are drawn from: in any layer (low cloud, ground mist) the sight shortens.
-  const air = airAt(CONTENT.sky, w, x, y, z);
-  if (air.dens > 0.01) {
-    const d = Math.min(1, air.dens);
-    fogDist = Math.min(fogDist, Math.max(30, 3 / (CONTENT.sky.look.ext * d)));
-    const c: [number, number, number] = [255 * air.lite * cloudLit[0], 255 * air.lite * cloudLit[1], 255 * air.lite * cloudLit[2]];
-    fog = mix3(fog, c, Math.min(1, d * 1.5));
-  }
+  // Only the haze of clear air: mist, cloud and rain thin the sight where they really are, drawn as volumes by the cloud march.
+  const fogDist = 3400 * sight * (1 - night * 0.45);
+  const fog = horizon;
   return {
     lx: lx / ll,
     ly: ly / ll,

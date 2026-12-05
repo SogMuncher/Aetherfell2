@@ -217,10 +217,9 @@ for (const l of SKY.layers) {
     for (let i = 0; i < 4000 && !spot; i++) if (up3(low, state.weather, i * 53, i * 29, 0.5) > 0.8) spot = [i * 53, i * 29];
     const z = low.height + (low.thickness ?? 0) * 0.5;
     if (spot) {
-      const clear = computeEnv(state, 0, spot[0], spot[1], 0);
-      const inside = computeEnv(state, 0, spot[0], spot[1], z);
-      check('outside a cloud the fog is the sky at the horizon', clear.fog.every((c, i) => c === clear.horizon[i]));
-      check('standing in a cloud shortens the sight', inside.fogDist < clear.fogDist * 0.5, `${inside.fogDist.toFixed(0)} vs ${clear.fogDist.toFixed(0)} m`);
+      const env = computeEnv(state, 0, spot[0], spot[1]);
+      check('the screen fog is only the clear air haze (cloud is drawn as a volume)', env.fog.every((c, i) => c === env.horizon[i]));
+      check('the cloud at the spot is really there to march through', airAt(SKY, state.weather, spot[0], spot[1], z).dens > 0.05);
     } else check('found a thick spot of low cloud to stand in', false);
   }
 }
