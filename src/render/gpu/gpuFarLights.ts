@@ -14,7 +14,7 @@ import { GPU_STRUCT } from './gpuStructures';
 
 /** `size`: glow across, as a share of its light's reach; `push`: m nearer the eye, as a share of that; `minPx`: never smaller
  * than this on screen; `strength`: brightness; `day`: how much daylight dims it; `haze`: fog reaches it this much more slowly. */
-export const GPU_FAR_LIGHTS = { size: 0.6, push: 0.5, minPx: 1.5, strength: 0.9, day: 0.95, haze: 1.6 } as const;
+export const GPU_FAR_LIGHTS = { size: 0.6, push: 0.5, minPx: 1.5, strength: 0.55, day: 0.95, haze: 1.6 } as const;
 
 const COMMON = `
 uniform mat4 uVP; uniform vec3 uEye; uniform float uFpx, uFogDist, uK; uniform vec4 uBands; // near fade in, far fade out
@@ -106,7 +106,7 @@ export class GpuFarLights {
     if (k <= 0.01 || (count === 0 && this.forms.count === 0)) return;
     const gl = this.gl;
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); // screen: many glows stack softly, never into a white blot
     gl.depthMask(false);
     const bands: [number, number, number, number] = [FAR_LIGHT.near[0], FAR_LIGHT.near[1], GPU_STRUCT.range - GPU_STRUCT.fade, GPU_STRUCT.range];
     const set = (p: WebGLProgram): void => {

@@ -37,7 +37,9 @@ void main(){
   // shade, fading with this pixel's distance from the sun so they fan out across the view.
   float r = acc / tot;
   vec2 off = (uv - uSun) * vec2(uAspect, 1.0);
-  o = vec4(r * r * (0.75 * exp(-length(off) * 2.2) + 0.25 * exp(-length(off) * 0.8)), 0.0, 0.0, 1.0);
+  // Open sky already holds the sun's glow: rays show mostly over land and cloud, so the sun never swells into a white blot.
+  float here = texelFetch(uDepth, ivec2(uv * uSize), 0).r >= 0.99999 ? 1.0 - 0.6 * (1.0 - uHasCl * texture(uCl, uv).a) : 1.0;
+  o = vec4(r * r * here * (0.75 * exp(-length(off) * 2.2) + 0.25 * exp(-length(off) * 0.8)), 0.0, 0.0, 1.0);
 }`;
 const ADD_FS = `#version 300 es
 precision highp float; uniform sampler2D uRays; uniform vec2 uSize; uniform vec3 uCol; out vec4 o;
@@ -127,7 +129,7 @@ export class GpuGodRays {
     gl.uniform2f(loc(gl, p, 'uSize'), w, h);
     gl.uniform3f(loc(gl, p, 'uCol'), env.sunR * k, env.sunG * k, env.sunB * k);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); // screen: brightens the dark, never past white
     gl.depthMask(false);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.depthMask(true);
