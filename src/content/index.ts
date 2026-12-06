@@ -40,7 +40,7 @@ import { MOVES } from './moves';
 import { WORLD } from './world';
 import { validateContent } from './validate';
 
-export { fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, isDisabled, isPanicking, rollLoot, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot } from './helpers';
+export { fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, rollLoot, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot } from './helpers';
 export { validateContent } from './validate';
 
 export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, levelFor, levelTable, stormOf, lumpShift, hash3, noise3, MOIST_SHIFT, FLAT, DOME, LUMP_WRAP, LUMP_SEED, airAt } from './skyField';
@@ -52,7 +52,9 @@ export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';
 export { hauntNow } from './routine';
 
-export { MAX_SPELL_RUNES, composeSpell, describeSpell, effectWords, spellFor, spellKey } from './spellcraft';
+export { composeSpell, spellFor, spellKey } from './spellcraft';
+export { describeSpell, effectWords } from './spellText';
+export { composeLook, essenceLook } from './spellLook';
 export type { Composed } from './spellcraft';
 export { GEAR } from './gear';
 export { gearEffect, gearId, gearItem, parseGear, pickRegion, rollGear, rollOutfit } from './gearItems';

@@ -6,8 +6,10 @@
  * lengths with how long the spell sounds, levels with how big a burst is. A new sound is a new row.
  */
 
+import type { DeliveryType } from '../../types';
+
 /** The sonic ingredients effects are made of. */
-export type Element = 'flame' | 'water' | 'frost' | 'wind' | 'earth' | 'life' | 'venom' | 'blade' | 'arcane' | 'oil' | 'summon' | 'warmth' | 'daze';
+export type Element = 'flame' | 'water' | 'frost' | 'wind' | 'earth' | 'life' | 'venom' | 'blade' | 'arcane' | 'storm' | 'oil' | 'summon' | 'warmth' | 'daze';
 
 export interface SoundLayer {
   /** 'noise' = filtered noise, else an oscillator wave. */
@@ -207,6 +209,20 @@ export const ELEMENT_SOUNDS: Record<Element, ElementSound> = {
     ],
   },
   // Plain magic: glittering rising pings over a soft hum.
+  // A dry crack, an electric buzz and crackle; bursting, a crack and rolling thunder.
+  storm: {
+    cast: [
+      { src: 'noise', filter: 'highpass', hz: [3000, 5000], to: 0.5, fixed: true, level: 0.16, dur: 0.12, attack: 0.001 },
+      { src: 'sawtooth', hz: [55, 65], level: 0.035, dur: 0.8, tremolo: 0.6, trem: 40, band: { at: 6, q: 3 } },
+      { ...CRACKLE, count: [8, 14] },
+    ],
+    burst: [
+      { src: 'noise', filter: 'highpass', hz: [2500, 3000], fixed: true, level: 0.24, dur: 0.08, attack: 0.001 },
+      { src: 'sine', hz: [45, 55], from: 1.5, glide: 0.1, level: 0.2, dur: 1.2, delay: 0.05, attack: 0.004 },
+      { src: 'noise', filter: 'lowpass', hz: [380, 420], to: 0.3, level: 0.15, dur: 1.5, delay: 0.08 },
+      CRACKLE,
+    ],
+  },
   arcane: {
     cast: [
       { src: 'sine', hz: [500, 1200], to: 1.8, level: 0.05, dur: 0.15, count: [4, 7], scatter: 0.5 },
@@ -220,7 +236,7 @@ export const ELEMENT_SOUNDS: Record<Element, ElementSound> = {
 };
 
 /** How each delivery leaves the hand, under the elements: what makes a bolt, a wave, a nova and a ward sound unlike each other. */
-export const DELIVERY_SOUNDS: Record<'bolt' | 'cone' | 'nova' | 'self', readonly SoundLayer[]> = {
+export const DELIVERY_SOUNDS: Record<DeliveryType, readonly SoundLayer[]> = {
   // A tight snap and an airy zip that rises away from you.
   bolt: [
     { src: 'noise', filter: 'highpass', hz: [1800, 2200], to: 2.5, level: 0.1, dur: 0.45, attack: 0.003 },
@@ -237,8 +253,28 @@ export const DELIVERY_SOUNDS: Record<'bolt' | 'cone' | 'nova' | 'self', readonly
     { src: 'noise', hz: [400, 450], to: 5, q: 0.8, level: 0.2, dur: 1, delay: 0.2, attack: 0.01 },
     { src: 'noise', filter: 'lowpass', hz: [700, 800], to: 0.2, level: 0.15, dur: 1.2, delay: 0.22 },
   ],
+  // A searing line: a bright hiss and a hard edge of tone.
+  beam: [
+    { src: 'noise', hz: [2800, 3200], to: 0.4, q: 3, level: 0.12, dur: 0.5, attack: 0.002 },
+    { src: 'sawtooth', hz: [600, 700], to: 0.5, level: 0.035, dur: 0.5, attack: 0.002, band: { at: 2, q: 3 } },
+  ],
+  // A ringing of metal as the spell sinks into the blade.
+  brand: [
+    { src: 'triangle', hz: [900, 1000], level: 0.05, dur: 1, attack: 0.01, vibrato: 6, rate: 5 },
+    { src: 'noise', filter: 'highpass', hz: [3800, 4200], to: 0.5, level: 0.06, dur: 0.4, attack: 0.2 },
+  ],
+  // A soft thump as it lands and a little two-note chime as it wakes.
+  glyph: [
+    { src: 'sine', hz: [120, 140], from: 1.8, glide: 0.06, level: 0.1, dur: 0.3, attack: 0.004 },
+    { src: 'sine', hz: [700, 800], chord: [1, 1.5], step: 0.08, level: 0.03, dur: 0.5, delay: 0.3 },
+  ],
+  // An airy whistle rising as the wisp wakes.
+  sprite: [
+    { src: 'sine', hz: [400, 450], to: 2.5, level: 0.05, dur: 1, vibrato: 8, rate: 6, attack: 0.3 },
+    { src: 'noise', hz: [1900, 2100], to: 1.5, q: 2, level: 0.06, dur: 1, attack: 0.3 },
+  ],
   // A slow inward swell closing around you.
-  self: [
+  body: [
     { src: 'noise', hz: [2400, 2800], to: 0.3, q: 2, level: 0.08, dur: 1.2, attack: 0.5, hold: 0.2 },
     { src: 'sine', hz: [200, 220], from: 0.5, glide: 0.6, level: 0.05, dur: 1.4, attack: 0.4, hold: 0.3 },
   ],

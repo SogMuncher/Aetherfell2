@@ -99,7 +99,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 function runeStones(): Record<ItemId, ItemDef> {
   const out: Record<ItemId, ItemDef> = {};
   for (const [id, r] of Object.entries(RUNES) as [RuneId, (typeof RUNES)[string]][]) {
-    if (!r) continue;
+    if (!r || r.hidden) continue;
     out[`rune:${id}`] = { name: `${r.name} rune stone`, category: 'rune', weight: 0.2, value: 45, tint: 0x60e0d0, teaches: id };
   }
   return out;

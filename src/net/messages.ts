@@ -62,7 +62,7 @@ export function cleanInput(raw: unknown): InputSnapshot {
     interact: b(i.interact),
     grab: b(i.grab),
     cast: b(i.cast),
-    prepare: Array.isArray(i.prepare) && i.prepare.length <= 3 && i.prepare.every((r) => typeof r === 'string' && r.length <= 32) ? [...(i.prepare as string[])] : null,
+    prepare: Array.isArray(i.prepare) && i.prepare.length <= 24 && i.prepare.every((r) => typeof r === 'string' && r.length <= 32) ? [...(i.prepare as string[])] : null,
     useItem: id(i.useItem),
     dropItem: id(i.dropItem),
     throwItem: cleanThrow(i.throwItem),

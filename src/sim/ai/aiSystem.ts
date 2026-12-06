@@ -1,6 +1,6 @@
 import type { Creature, SimContext, SimSystem, Vec2 } from '../../types';
 import { SWING_DIRS } from '../../types';
-import { dirAngle, isCreature, isDark, isDisabled, isPanicking, moveFactor, thingDef, weaponStats } from '../../content';
+import { dirAngle, isCreature, isDark, isDisabled, isPanicking, moveFactor, spellFor, thingDef, weaponStats } from '../../content';
 import { decide } from './behaviours';
 import { sense } from './senses';
 import { tendDoors } from './watch';
@@ -109,7 +109,8 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
           e.vel.x *= 0.6;
           e.vel.y *= 0.6;
         }
-        if (ai.cast.t >= rule.telegraph) {
+        // The spell's own channel time is the least it can be gathered for.
+        if (ai.cast.t >= Math.max(rule.telegraph, spellFor(ctx.content, ai.cast.spell)?.channel ?? 0)) {
           a.wantCast = ai.cast.spell;
           a.castCooldown = rule.cooldown[0] + rng.int(rule.cooldown[1] - rule.cooldown[0] + 1);
           ctx.emit({ type: 'charge', entity: e.id, stage: 'full', x: e.pos.x, y: e.pos.y });

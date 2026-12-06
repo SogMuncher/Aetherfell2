@@ -29,6 +29,7 @@ const TAG_ELEMENT: Readonly<Record<string, Element>> = {
   poison: 'venom',
   stun: 'daze',
   warm: 'warmth',
+  haste: 'storm',
 };
 
 function add(m: Mix, el: Element, w: number): void {
@@ -44,6 +45,7 @@ export function elementsOf(c: Content, effects: readonly Effect[], into: Mix = n
         if (e.kind === 'fire') add(into, 'flame', w);
         else if (e.kind === 'cold') add(into, 'frost', w);
         else if (e.kind === 'poison') add(into, 'venom', w);
+        else if (e.kind === 'shock') add(into, 'storm', w * 1.2);
         else if (e.kind === 'blunt' || e.kind === 'fall') add(into, 'earth', w * 1.2);
         else if (e.kind === 'cut' || e.kind === 'pierce') add(into, 'blade', w);
         else add(into, 'arcane', w);
@@ -143,8 +145,16 @@ function shapeOf(s: SpellDef): Shape {
       return { dur: clamp(d.range / 11, 0.4, 1.1), attack: 0.06, p, level, sweep: -1 };
     case 'nova':
       return { dur: clamp(0.35 + d.radius * 0.08, 0.5, 1.4), attack: 0.03, p: p * 0.9, level: level * 1.15, sweep: 1 };
-    case 'self':
+    case 'beam':
+      return { dur: 0.45, attack: 0.005, p: p * 1.1, level, sweep: 1 };
+    case 'body':
       return { dur: 0.7, attack: 0.35, p: p * 1.05, level: level * 0.85, sweep: 1 };
+    case 'brand':
+      return { dur: 0.6, attack: 0.2, p, level: level * 0.9, sweep: -1 };
+    case 'glyph':
+      return { dur: 0.5, attack: 0.02, p: p * 0.9, level, sweep: 1 };
+    case 'sprite':
+      return { dur: 0.9, attack: 0.25, p: p * 1.1, level, sweep: 1 };
   }
 }
 
@@ -194,8 +204,8 @@ function runeSemitone(c: Content, id: RuneId): number {
   const r = c.runes[id];
   const h = hashString(r?.word ?? id);
   const degree = PENTATONIC[h % PENTATONIC.length] ?? 0;
-  // Essences sit in the middle, shapes above them, powers below.
-  const octave = r?.shape ? 12 : r?.power ? -12 : 0;
+  // Elements sit in the middle, forms above them, augments below.
+  const octave = r?.form ? 12 : r?.augment ? -12 : 0;
   return degree + octave;
 }
 
@@ -203,7 +213,7 @@ function runeSemitone(c: Content, id: RuneId): number {
 export function castSpell(e: AudioEngine, out: AudioNode, t: number, c: Content, s: SpellDef, keyRoot: number): void {
   const sh = shapeOf(s);
   const mix = elementsOf(c, s.hit);
-  if (s.delivery.type !== 'self') elementsOf(c, s.burst.effects, mix);
+  if (s.delivery.type !== 'body') elementsOf(c, s.burst.effects, mix);
   const els = ranked(mix);
   if (els.length === 0) els.push(['arcane', 1]);
   for (const [el, w] of els) playElement(e, out, t + rnd(0, 0.02), el, w, sh, 'cast');

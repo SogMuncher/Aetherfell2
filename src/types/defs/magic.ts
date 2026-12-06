@@ -1,22 +1,32 @@
 import type { Burst, LightDef } from './things';
 import type { Color } from '../math';
-import type { Effect } from '../effects';
+import type { DamageKind, Effect } from '../effects';
 import type { RuneId, SpellId, StatusId } from './ids';
 
 
+/** How a spell is let go: the form rune decides it (a bare spell flies as a bolt). Times are ticks. */
 export type Delivery =
   | { type: 'bolt'; speed: number; gravity: number; life: number }
+  /** Strikes at once along a line: the first body in the way, else where it meets a wall or the range ends. */
+  | { type: 'beam'; range: number }
   /** Everything in a cone in front of the caster. */
   | { type: 'cone'; range: number; width: number }
-  | { type: 'self' }
   /** A ring bursting outwards from the caster, sparing the caster. */
-  | { type: 'nova'; radius: number };
+  | { type: 'nova'; radius: number }
+  /** Soaks into a body: its `hit` works on it every `every` ticks for `ticks`. */
+  | { type: 'body'; ticks: number; every: number }
+  /** Soaks into what the hand holds: its next `charges` blows (within `ticks`) carry the spell. */
+  | { type: 'brand'; ticks: number; charges: number }
+  /** Thrown like a bolt, it settles where it lands and bursts when a body comes within `trigger` (lasts `life`). */
+  | { type: 'glyph'; speed: number; gravity: number; life: number; trigger: number }
+  /** A floating wisp of the elements that follows the caster and shoots `shot` at foes within `range` every `every` ticks. */
+  | { type: 'sprite'; life: number; every: number; range: number; speed: number };
 
-export type SpellSound = 'fire' | 'wind' | 'water' | 'ice' | 'life' | 'venom';
+export type DeliveryType = Delivery['type'];
 
 /**
- * A spell ready to cast. Never written by hand: content/spellcraft.ts composes it from up to three
- * runes. Its id is the rune list, so saves, bolts and network messages carry only that string.
+ * A spell ready to cast. Never written by hand: content/spellcraft.ts composes it from runes.
+ * Its id is the rune list, so saves, bolts and network messages carry only that string.
  */
 export interface SpellDef {
   id: SpellId;
@@ -25,21 +35,31 @@ export interface SpellDef {
   words: string;
   runes: readonly RuneId[];
   cost: number;
+  /** Ticks of channelling before it is let go. */
+  channel: number;
   /** Multiplies every effect amount (before the caster's own skill). */
   power: number;
   delivery: Delivery;
-  /** Applied to the body a bolt strikes (or each body in a cone or nova, or yourself). */
+  /** How many are let go at once: aimed ones fan out, a nova echoes wider, an aura or brand reaches more friends. */
+  copies: number;
+  /** The area dial (1 = plain): what Wide grew. An aura reaches friends within 2.5 m per step above 1. */
+  area: number;
+  /** How hard it seeks a target (0 = goes where aimed). */
+  seek: number;
+  /** Ticks the burst keeps working where it lands (0 = once). */
+  zone: number;
+  /** What a sprite shoots: the same elements as a bolt. */
+  shot?: SpellId;
+  /** Applied to the body a bolt strikes (or each body in a cone or nova, or the imbued body). */
   hit: Effect[];
-  /** Applied around the point where a bolt bursts (or to tiles in a cone or nova). */
+  /** Applied around the point where it bursts (or to tiles in a cone or nova). */
   burst: Burst;
   /** Spells cast by a party member never hurt the party with these. */
   friendly: boolean;
   light: LightDef;
-  /** Average colour of its essences (runebook, item art). The full look is in `look`. */
+  /** Average colour of its elements (runebook, item art). The full look is in `look`. */
   color: Color;
-  /** Which family of sounds it makes. */
-  sound: SpellSound;
-  /** How it looks, blended from its runes' looks (content/spellcraft.ts composeLook). */
+  /** How it looks, blended from its runes' looks (content/spellLook.ts composeLook). */
   look: SpellLook;
 }
 
@@ -111,54 +131,64 @@ export interface LookTweak {
   streak?: number;
 }
 
-/** What an essence rune brings: the substance of the spell. */
+/** What an element rune brings: the substance of the spell. */
 export interface EssencePart {
   /** On whatever the spell strikes. */
   hit: Effect[];
   /** Around where it lands (or on tiles a wave or nova sweeps). */
   burst: Burst;
-  /** On yourself, when shaped as a ward. */
+  /** On a body it soaks into (the Aura form). */
   ward: Effect[];
-  /** The shape it takes when no shape rune is given. */
-  delivery: Delivery;
+  /** Extra fall a bolt of it takes, m/s² (water and earth are heavy). */
+  heft: number;
+  /** Laid together with rune `with`, this one and that one twist into `into` (a hidden element). */
+  twists?: { with: RuneId; into: RuneId }[];
   friendly: boolean;
   light: LightDef;
   color: Color;
-  sound: SpellSound;
   /** How its magic looks. Optional: without one, plain glowing motes in `color` are used. */
   look?: EssenceLook;
 }
 
-/** What a shape rune brings: how the spell travels. */
-export interface ShapePart {
+/** What a form rune brings: how the spell is let go. */
+export interface FormPart {
   delivery: Delivery;
   /** Effect strength multiplier. */
   power: number;
-  /** Mana cost multiplier. */
-  cost: number;
   /** Burst radius multiplier. */
   radius: number;
   /** Word used in the spell's name ("Nova"). */
   noun: string;
-  /** How it bends the look (a nova throws more motes, a lance fewer strands…). */
-  look?: LookTweak;
-}
-
-/** What a power rune brings: tweaks on top of the others. Every field multiplies. */
-export interface PowerPart {
-  power: number;
-  cost: number;
-  radius: number;
-  speed: number;
-  /** Word used in the spell's name ("Grand"). */
-  adjective: string;
-  /** How it bends the look (Grand: bigger and denser, Swift: thinner and quicker…). */
   look?: LookTweak;
 }
 
 /**
- * A rune: one syllable of magic. Exactly one of essence, shape or power is set.
- * Up to three runes make a spell: at least one essence, at most one shape, no repeats.
+ * What an augment rune brings: dials every form reads, so none is ever wasted. Multipliers
+ * unless said. Laid twice, it counts twice.
+ */
+export interface AugmentPart {
+  power: number;
+  cost: number;
+  channel: number;
+  /** Areas: bursts, cones, novas, an aura's reach, a glyph's trigger. */
+  area: number;
+  /** Bolts, glyphs and sprites fly this much faster. */
+  speed: number;
+  /** Adds copies. */
+  copies: number;
+  /** Adds seeking. */
+  seek: number;
+  /** Lasting things (statuses, auras, brands, glyphs, sprites) last this much longer; above 1 the burst lingers. */
+  lasting: number;
+  /** Carried into a sprite's shots. */
+  carried: boolean;
+  adjective: string;
+  look?: LookTweak;
+}
+
+/**
+ * A rune: one syllable of magic. Exactly one of essence, form or augment is set. A spell is any
+ * number of runes: at least one element, at most one form.
  */
 export interface RuneDef {
   name: string;
@@ -166,13 +196,17 @@ export interface RuneDef {
   word: string;
   /** Symbol shown in the runebook. */
   glyph: string;
-  /** Base mana cost added to the spell. */
+  /** Aether added to the spell. */
   cost: number;
+  /** Seconds of channelling added to the spell. */
+  channel: number;
   /** One line for the runebook. */
   text: string;
+  /** Never laid by hand: only made when two elements twist together. */
+  hidden?: boolean;
   essence?: EssencePart;
-  shape?: ShapePart;
-  power?: PowerPart;
+  form?: FormPart;
+  augment?: AugmentPart;
 }
 
 export interface StatusDef {
@@ -196,6 +230,8 @@ export interface StatusDef {
   tint?: Color;
   /** Bits coming off the body while it lasts (render): an effects burst id, how many a second, and how fast they rise (m/s, minus falls). */
   motes?: { fx: string; rate: number; rise: number };
+  /** Takes this much more of a kind of harm while it lasts (soaked bodies conduct lightning). */
+  weak?: Partial<Record<DamageKind, number>>;
   /** Locks the body rigid: its picture stops moving (frozen solid). */
   still?: boolean;
 }

@@ -82,7 +82,7 @@ export class Hud {
     this.spellbar.innerHTML = sp
       ? `<div class="glyphs">${glyphs}</div><div class="name">${esc(sp.name)}</div>`
       : '<div class="glyphs dim">·</div>';
-    if (sp) this.spellbar.dataset.tip = `${sp.name}\n“${sp.words}”\n${sp.cost} aether a cast`;
+    if (sp) this.spellbar.dataset.tip = `${sp.name}\n“${sp.words}”\n${sp.cost} aether a cast, ${(sp.channel / 20).toFixed(1)} s to channel`;
     else delete this.spellbar.dataset.tip;
   }
 
