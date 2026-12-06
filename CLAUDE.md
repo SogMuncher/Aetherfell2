@@ -22,7 +22,7 @@ traits, never ids. No theme packs, no per-feature special cases. Free to change 
 5. Keep this file and `docs/ARCHITECTURE.md` short. Changed an area -> update its doc in a few lines.
 6. Check with `npm run check <area>` (tsc + that area's checks, failures only; also refreshes CODE-MAP). Full run is CI's.
 7. Several threads share this folder: stay in your area. Two threads at most; one task per thread.
-8. Open a PR; CI runs the full check and builds `play.html` on merge (`docs/PIPELINE.md`). Never rebuild or commit `play.html`.
+8. Open a PR; CI runs the full check, boots the built game in a browser (a shader that won't build fails it) and builds `play.html` on merge (`docs/PIPELINE.md`). Never rebuild or commit `play.html`.
 9. Finish with a short plain-language report (what you can now do in the game), not jargon.
 10. A new feature that exposes a design flaw: fix the shared system properly, don't patch around it.
 
@@ -33,6 +33,8 @@ traits, never ids. No theme packs, no per-feature special cases. Free to change 
 - After the PR: no `subscribe_pr_activity`, no polling checks. Auto-merge does the rest; post the report and end the thread.
 
 ## Hard code rules
+GPU renderer only (Classic is gone: never add, fix or keep parity for it). Comments: only for a non-obvious why/gotcha,
+one short line; no banner or narrating comments; never strip existing ones in bulk; in shaders never put code on a comment line.
 Strict TS, no `any`. Flow `input -> sim (20 Hz fixed, Commands) -> render (read-only)`; audio/net react to events.
 `sim/*` folders never import each other (only `simLoop.ts` wires them). One entry `src/main.ts`. Determinism: `ctx.rng`,
 never `Math.random()`/clock in sim. `SimState` is plain data. All art/audio generated at runtime. New mechanic = a check in
@@ -55,8 +57,7 @@ One script also works: `npm run check gearSmoke`. Packages install themselves on
 
 ## Ship it (same every thread, no exploring)
 1. `npm run check <area>` green -> `git add -A && git commit -m "<what changed>" && git push -u origin <branch>`.
-2. GitHub MCP: `create_pull_request` (base `main`; body = the two attribution lines + 2-4 plain lines), then
-   `issue_write` update assignees `[SogMuncher]` (skip the review request: PRs count as Sock's, GitHub refuses it),
-   `enable_pr_auto_merge` (SQUASH), then post the final report and end. Never watch CI; if creating the PR auto-subscribed you, call `unsubscribe_pr_activity` at once; the coordinator reports the merge.
+2. Create the PR (base `main`; body = the two attribution lines + 2-4 plain lines), assign `SogMuncher`
+   (skip the review request: PRs count as Sock's, GitHub refuses it), enable auto-merge (SQUASH), post the final report and end. Never watch CI; if creating the PR auto-subscribed you, call `unsubscribe_pr_activity` at once; the coordinator reports the merge.
 
 Sock: plain experience-first language, no jargon. Sock has no Node.js and plays the single-file `play.html`.
