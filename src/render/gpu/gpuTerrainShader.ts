@@ -3,7 +3,7 @@ import { STATE_SHADER } from './gpuStates';
 import { CANOPY_SHADER, GPU_CANOPY } from './gpuCanopy';
 import { GPU_WATER, WATER_SHADER } from './gpuWater';
 import { TERRAIN_PICTURE } from './gpuTerrainPicture';
-import { SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
+import { SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
 
 /** Vertex and fragment shaders for a grid of `v` x `v` vertices. */
 export const terrainShaders = (v: number): { vs: string; fs: string } => ({ vs: VS(v), fs: FS });
@@ -77,8 +77,18 @@ void main(){
     n = normalize(mix(waterNormal(vPos.xy, vFlow, d, uRainWet, px), vec3(0.0, 0.0, 1.0), foam * 0.6));
   }
   else if (uTexOn < 0.5) base = rainStates(base, vPos.xy * 16.0, uRainWet); // far land gets wet in the rain too
+  // Near a cell edge a texel takes the neighbour's states (fire, soot, wet) by the picture's edge rule, dithered, so a
+  // burning or wet tile has a ragged rim instead of a hard square.
+  ivec2 sc = vCell;
+  {
+    vec2 tu = floor(vPos.xy * 16.0), f = clamp(((tu + 0.5) / 16.0 - uOrigin) / uCell - vec2(vCell), 0.0, 1.0);
+    vec2 w = edgeLean(f, vec2(uCell * 16.0), ${SURFACE_MIX.blend.toFixed(1)});
+    if (stHash(tu) < w.x) sc.x += f.x < 0.5 ? -1 : 1;
+    if (stHash(tu + 31.7) < w.y) sc.y += f.y < 0.5 ? -1 : 1;
+    sc = clamp(sc, ivec2(0), textureSize(uC, 0) - 1);
+  }
   if (uTexOn > 0.5 && vA <= 0.99) {
-    base = blendStates(base, vCell, vPos.xy * 16.0, uRainWet, 0.7 + 0.3 * sin(uTime * 20.0 + vPos.x * 3.0), glow);
+    base = blendStates(base, sc, vPos.xy * 16.0, uRainWet, 0.7 + 0.3 * sin(uTime * 20.0 + vPos.x * 3.0), glow);
     // Puddles (films that ripple, as wet): fine rings from steps, splashes and rain; no heave, no white water.
     float pw = smoothstep(0.55, 1.0, stateRipple(vCell, uRainWet)) * (1.0 - smoothstep(${GPU_WATER.fine[0]}.0, ${GPU_WATER.fine[1]}.0, d));
     if (pw > 0.01) n = normalize(n + vec3(-puddleRings(vPos.xy, px, uRainWet) * pw, 0.0));
@@ -87,7 +97,10 @@ void main(){
   if (vA > 0.99) {
     float glint = d < 900.0 && h2(floor(vPos.xy * 0.5 + vec2(floor(uTime * 2.0), 0.0))) > 0.992 ? (1.4 * uDay + 0.3) * 0.31 : 0.0;
     base = mix(base * 0.75 + uHorizon * 0.25 + glint, vec3(${GPU_WATER.foam.join(', ')}), foam); // a quarter sky, lit like the ground; foam white
-  } else if (vA > 0.0) emit += vec3(0.9, 0.38, 0.09) * vA * 2.0 * (0.75 + 0.25 * sin(uTime * 9.0 + vPos.x * 0.7 + vPos.y * 0.3));
+  } else {
+    float g = texelFetch(uC, sc, 0).a; // a water neighbour lends no glow
+    if (g > 0.0 && g <= 0.99) emit += vec3(0.9, 0.38, 0.09) * g * 2.0 * (0.75 + 0.25 * sin(uTime * 9.0 + vPos.x * 0.7 + vPos.y * 0.3));
+  }
   surfaceOut(base, n, 1.0, surfShine);
   float f = min(0.97, 1.0 - exp(-d / uFogDist));
   o = vec4(emit * (1.0 - f) + uFog * f, 1.0);

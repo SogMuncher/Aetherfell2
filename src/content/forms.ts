@@ -18,11 +18,11 @@ export function trunk(o: { radius: [number, number]; length: [number, number]; l
   return [
     {
       shape: 'cone',
-      size: [o.radius, o.length, 0],
+      size: [o.radius, [o.length[0] * 1.4, o.length[1] * 1.4], 0],
       color: o.color ?? 'bark',
       surface: 'bark',
       lift: -0.1,
-      chain: { links: o.links, shrink: [0.66, 0.78], bend: o.bend },
+      chain: { links: o.links, shrink: [0.66, 0.78], bend: o.bend, step: 0.55 },
       children: o.children,
     },
     // Root flares.
