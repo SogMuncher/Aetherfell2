@@ -19,7 +19,8 @@ const fail = async (msg, b) => {
   process.exit(1);
 };
 try {
-  await new Promise((r) => setTimeout(r, 2500));
+  // a fixed sleep raced the preview server on slow CI runners: wait until it answers
+  for (let i = 0; i < 120; i++) { if (await fetch(`http://localhost:${PORT}/`).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 500)); }
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 800, height: 450 } });
   p.setDefaultTimeout(180000); // the CI runner builds the world on a slow software GPU: the page can be busy for a while
@@ -29,7 +30,7 @@ try {
   p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); // a caught failure (a shader that will not build) still shows a black screen
   await p.addInitScript(() => localStorage.setItem('aetherfell2.settings', JSON.stringify({})));
   await p.goto(`http://localhost:${PORT}/`);
-  await p.waitForSelector('[data-a=solo]', { timeout: 15000 }).catch(() => fail('menu did not appear', b));
+  await p.waitForSelector('[data-a=solo]', { timeout: 90000 }).catch(() => fail('menu did not appear', b));
   await p.click('[data-a=solo]', { noWaitAfter: true });
   await p.waitForTimeout(3000);
   await frames(30); // shaders are checked on the first drawn frames
