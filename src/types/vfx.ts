@@ -34,6 +34,8 @@ export interface ParticleDef {
   landLife?: number;
   /** Share of its life over which it dissolves in a dither at the end. */
   fade: number;
+  /** 1 hides what is behind it; less lets it show through (a dither, or fainter light for shining ones). */
+  opacity: number;
   /** Largest size an effect may give it, in pixels (all particles are whole pixels of one size). */
   pixels: number;
   /** Multiplies its birth colour to get the colour it dies in. */
