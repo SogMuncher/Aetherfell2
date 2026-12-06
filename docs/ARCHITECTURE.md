@@ -25,7 +25,8 @@ Details live in the other docs (see the table in `CLAUDE.md`).
 | Blows, bolts, thrown things hitting terrain | `ctx.matter` probes → `strikeSpot`. |
 | Sight, light, roofs | `volume.openSky/floorBelow/ceilingAbove`, light grid. A roof is cells whether house or cavern. |
 | Which space you are in | **realm** (`content/realms.ts`, `state.realm`; others in `state.stash`). Travel = `swapRealm`. |
-| Clouds, rain, sun-through | `content/sky.ts` + `content/skyField.ts`, shared by sim, render, audio. |
+| Clouds, rain, sun-through | `content/sky.ts`, `skyField.ts`, `skyWeather.ts` (rain from the wind's drifting wet air, no global weather), `airWet.ts`; shared by sim, render, audio. |
+| Dust, sparks, spray, crumble | one particle system (`render/vfx/particles.ts`), kinds as data in `content/particles.ts`. |
 | Day and night | `content/day.ts` (never write hours in code). |
 
 Add a mechanic **once**, over `ctx.matter` and the effect queue, and it works on the ground, in a
@@ -70,8 +71,8 @@ network messages: never rename a released id; add new, retire old.
 ## One 20 Hz tick
 
 ```
-commands → weather → world (places) → ecology → player → ai → melee → magic
-→ physics → interaction → statuses → effects (applies everything) → rpg → social
+commands → weather → world (places) → ecology → player → cheats → ai → melee → magic
+→ physics → interaction → statuses → effects (applies everything) → rpg → craft (airship) → social → barks
 → cleanup (remove dead, publish tile/cell changes)
 ```
 Producers run before `effects`, so everything requested this tick lands this tick.
