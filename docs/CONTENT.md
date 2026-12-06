@@ -17,8 +17,10 @@
 | `runes`, `spellcraft`, `statuses`, `effects` | spell syllables, ongoing conditions, mote bursts |
 | `sites`, `roles`, `structures`, `shapes` | places, villager jobs, building recipes, 3D shapes (append-only ledger) |
 | `art` (from `looks`, `forms`, `smallForms`, `props`, `itemGearArt`, `itemGoodsArt`) | every picture built from parts (`ArtDef`, types/art.ts): creatures, trees/rocks/plants, made objects, item pieces (`item.<name>`); one assembler draws all |
-| `realms`, `sky`, `day` | spaces; cloud layers; the day clock |
-| `rules`, `hud`, `cheats`, `viewmodel` | world-wide numbers/choices; screen colours; debug entries; held-item poses |
+| `realms`, `sky`, `day` | spaces; cloud layers (rain comes from the wind, `skyWeather.ts`); the day clock |
+| `particles` | particle kinds: weight, wind, drag, bounce, fade, size |
+| `talk`, `barks`, `barkRules`, `villagerNames` | conversation topics; townsfolk bark lines and how often; names |
+| `rules`, `hud`, `cheats`, `viewmodel`, `moves` | world-wide numbers/choices; screen colours; debug entries; held-item poses; body moves per swing way |
 
 Thing traits (systems act on these): `body` `health` `material` `actor` `brain` `carry` `container` `light`
 `onImpact` `onDestroy` `contact` `projectile` `talk` `portal` `use` `mount` `sprite` `sounds`.

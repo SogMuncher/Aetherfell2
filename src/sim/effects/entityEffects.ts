@@ -1,7 +1,7 @@
 import { type ArmourStats, type Effect, type ItemDef, type EffectRequest, type Entity, GROUND_Z, type MaterialDef, type ReactionDef, type SimContext } from '../../types';
 import { applyToSpot } from './spotEffects';
 import { hurtLimb, limbGone, limbSpot } from './limbs';
-import { dirAngle, gearEffect, itemDef, pickRegion, rollLoot, rowAt, takeBlows, thingDef } from '../../content';
+import { dirAngle, gearEffect, itemDef, pickRegion, rollLoot, rowAt, statusWeakness, takeBlows, thingDef } from '../../content';
 
 
 export const DOWNED_TICKS = 20 * 30;
@@ -87,7 +87,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         if (!def.health || downed || e.player?.cheats?.god) break;
         hurt = true;
         const g = piece();
-        const raw = eff.amount * scale * mult * (mat?.resist[eff.kind] ?? 1) * (g?.armour.resist[eff.kind] ?? 1);
+        const raw = eff.amount * scale * mult * (mat?.resist[eff.kind] ?? 1) * (g?.armour.resist[eff.kind] ?? 1) * statusWeakness(content, e.status, eff.kind);
         let d = src?.player?.cheats?.oneHit ? raw + 1e4 : raw;
         if (PHYSICAL.has(eff.kind)) {
           const pts = (def.health.armor + (g ? g.armour.armor * gearEffect(content.gear, g.def) : 0)) * (1 - (eff.pierce ?? 0));

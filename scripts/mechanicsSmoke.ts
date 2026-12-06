@@ -290,8 +290,8 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   sim.state.queues.effects.push({ target: { kind: 'entity', id: me.id }, effects: [{ type: 'chill', amount: 1 }], source: null, from: null });
   run(sim, 2);
   check('while warmed, cold cannot chill you', !(me.status.chilled ?? 0));
-  const quake = spellFor(CONTENT, 'quake+nova+grand');
-  check('the quake rune combines with other runes', !!quake && quake.delivery.type === 'nova', quake?.name ?? 'none');
+  const quake = spellFor(CONTENT, 'earth+nova+grand');
+  check('the earth rune combines with other runes', !!quake && quake.delivery.type === 'nova', quake?.name ?? 'none');
   // Peat holds a fire far longer than grass.
   const px = Math.floor(me.pos.x) + 3;
   const py = Math.floor(me.pos.y);

@@ -41,10 +41,11 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const out = a.at(ev.x, ev.y, 25);
       if (!out) break;
       const ent = state.entities.get(ev.entity);
-      const spell = ent?.ai?.cast ? spellFor(CONTENT, ent.ai.cast.spell) : null;
-      if (spell && ent?.ai?.cast) {
+      const gathering = ent?.ai?.cast?.spell ?? ent?.player?.channel?.spell;
+      const spell = gathering ? spellFor(CONTENT, gathering) : null;
+      if (spell) {
         // A caster gathering a spell hums the spell's own notes, quietly.
-        if (ev.stage === 'start') runeMotif(e, out, t, CONTENT, ent.ai.cast.spell.split('+'), a.keyRoot, 0.025);
+        if (ev.stage === 'start') runeMotif(e, out, t, CONTENT, spell.runes, a.keyRoot, 0.025);
       } else if (ev.stage === 'full') {
         // Fully wound: a bright creak of strain.
         e.tone(out, 'triangle', jit(520, 0.1), t, 0.1, 0.03, { from: 300, glide: 0.08, attack: 0.01 });

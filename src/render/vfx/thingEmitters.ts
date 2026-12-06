@@ -7,6 +7,7 @@ import { fx } from './particleKinds';
 export interface MoteSink {
   one(d: BurstDef, x: number, y: number, z: number, vx: number, vy: number, vz: number, lifeMul?: number, sizeMul?: number): void;
   spellTrail(look: SpellLook, id: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, dt: number): void;
+  spellGlow(look: SpellLook, x: number, y: number, z: number, radius: number, height: number, dt: number): void;
 }
 
 /** 1, or with a `pace` the share of it that the speed of the craft this thing is fitted to reaches (a propeller's trail). */
@@ -59,6 +60,12 @@ export function emitThings(out: MoteSink, state: SimState, camX: number, camY: n
       const sd = spellFor(CONTENT, e.projectile.spell);
       if (sd) out.spellTrail(sd.look, e.id, e.pos.x, e.pos.y, e.z, e.vel.x, e.vel.y, e.vz, dt);
     }
+    // A spell soaked into the body rises off it; one soaked into the hand rises off the hand; one being channelled gathers there.
+    const aura = e.actor?.aura ? spellFor(CONTENT, e.actor.aura.spell) : null;
+    if (aura) out.spellGlow(aura.look, e.pos.x, e.pos.y, e.z, d.body.radius + 0.1, d.body.height, dt);
+    const hand = e.actor?.brand ?? e.player?.channel;
+    const hs = hand ? spellFor(CONTENT, hand.spell) : null;
+    if (hs) out.spellGlow(hs.look, e.pos.x + Math.cos(e.angle) * 0.5, e.pos.y + Math.sin(e.angle) * 0.5, e.z + d.body.height * 0.7, 0.08, 0.25, dt * 0.6);
     if (d.mote) {
       out.one(fx('ember'), e.pos.x, e.pos.y, e.z, 0, 0, 0);
     }

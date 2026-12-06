@@ -57,7 +57,7 @@ One script also works: `npm run check gearSmoke`. Packages install themselves on
 
 ## Ship it (same every thread, no exploring)
 1. `npm run check <area>` green -> `git add -A && git commit -m "<what changed>" && git push -u origin <branch>`.
-2. Create the PR (base `main`; body = the two attribution lines + 2-4 plain lines), assign `SogMuncher`
+2. Create the PR with GitHub MCP or `gh api` REST (base `main`; body = the two attribution lines + 2-4 plain lines), assign `SogMuncher`
    (skip the review request: PRs count as Sock's, GitHub refuses it), enable auto-merge (SQUASH), post the final report and end. Never watch CI; if creating the PR auto-subscribed you, call `unsubscribe_pr_activity` at once; the coordinator reports the merge.
 
 Sock: plain experience-first language, no jargon. Sock has no Node.js and plays the single-file `play.html`.

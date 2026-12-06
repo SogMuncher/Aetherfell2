@@ -25,6 +25,8 @@ export type SimEvent =
   | { type: 'death'; entity: number; def: ThingId; x: number; y: number }
   | { type: 'spellCast'; entity: number; spell: SpellId; x: number; y: number }
   | { type: 'spellBurst'; spell: SpellId; x: number; y: number; z: number }
+  /** A beam drawn from the caster's hand to where it struck (render only; the burst there is its own event). */
+  | { type: 'spellBeam'; spell: SpellId; x: number; y: number; z: number; tx: number; ty: number; tz: number }
   | { type: 'fizzle'; entity: number }
   | { type: 'spellPrepared'; entity: number; spell: SpellId }
   | { type: 'runeLearned'; player: number; rune: RuneId }
