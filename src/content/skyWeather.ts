@@ -27,13 +27,14 @@ export function rainFrom(d: number, wet: number): number {
   return k * (0.4 + 0.6 * wet);
 }
 
-/** How hard it is raining on this spot (0..1): only under a rain cloud thick enough, so rain comes and goes as the wind carries the clouds over. */
-export function rainAt(sky: SkyDef, w: WeatherState, x: number, y: number): number {
+/** How hard it is raining on this spot (0..1): only under a rain cloud thick enough, and with height `z` only below its base (none above the clouds). */
+export function rainAt(sky: SkyDef, w: WeatherState, x: number, y: number, z?: number): number {
   let r = 0;
   for (const l of sky.layers) {
     if (!l.rain) continue;
     const c = column(l, w, x, y);
-    r = Math.max(r, rainFrom(densOf(l, c.e), c.wet));
+    const under = z === undefined ? 1 : Math.max(0, Math.min(1, (c.lo - z) / 30));
+    r = Math.max(r, rainFrom(densOf(l, c.e), c.wet) * under);
   }
   return r;
 }
