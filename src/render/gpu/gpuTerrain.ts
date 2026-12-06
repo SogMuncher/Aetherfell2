@@ -170,6 +170,8 @@ export class GpuTerrain {
     }
     l.ox = ox;
     l.oy = oy;
+    // States are indexed by cell from the origin: re-read them with the move, or fire/wet show shifted until the next refresh.
+    if (textured) (l.stDirty = true), refreshGroundState(gl, this.tiles, l, V);
     l.frame = this.frame;
     l.built = this.lod.built;
     l.coarse = coarse;
