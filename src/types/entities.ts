@@ -81,6 +81,10 @@ export interface ActorData {
   mana?: number;
   /** Ticks until a creature may cast again. */
   castCooldown?: number;
+  /** A spell soaked into this body, pulsing on it. */
+  aura?: Imbue;
+  /** A spell soaked into what this body holds: its blows carry it. */
+  brand?: Imbue;
   /** Set by a controller (AI) to cast this spell (a rune list key, see spellKey); the magic system consumes it. */
   wantCast?: SpellId | null;
   /** Set by a controller (AI) to throw an item from the bag; the same throw a player makes (sim/rpg/throwing.ts). */
@@ -126,6 +130,8 @@ export interface PlayerData {
   runes: RuneId[];
   /** The runes of the spell readied for casting (empty = none). */
   prepared: RuneId[];
+  /** A spell being channelled: let go when `t` reaches its channel time. */
+  channel?: { spell: SpellId; t: number };
   stats: Stats;
   skills: Record<SkillId, Skill>;
   dialogue: DialogueView | null;
@@ -208,6 +214,20 @@ export interface ProjectileData {
   life: number;
   /** Strength it was cast with (spell power × the caster's skill). */
   power?: number;
+  /** 'fly' until it lands; a glyph then 'rest's; a lingering burst is a 'zone'; a summoned wisp is a 'sprite'. */
+  mode?: 'fly' | 'rest' | 'zone' | 'sprite';
+  /** Ticks until it acts next (a zone's pulse, a sprite's shot, a glyph arming). */
+  wait?: number;
+}
+
+/** A spell soaked into a body (Aura) or into what its hand holds (Brand). */
+export interface Imbue {
+  spell: SpellId;
+  owner: number;
+  ticks: number;
+  power: number;
+  /** Brand: blows left. Aura: ticks to the next pulse. */
+  left: number;
 }
 
 export interface ContainerData {

@@ -199,3 +199,43 @@ export function spellTrail(out: SpellSink, look: SpellLook, id: number, x: numbe
   const w = look.wake;
   if (w && Math.random() < w.density * dt * 1.5) out.mote(w, x, y, z, -vx * 0.03, -vy * 0.03, 0, 0.6, 0.6);
 }
+
+/**
+ * A beam: motes strung along the line from hand to target, kinked sideways by the look's jitter
+ * (lightning forks into a jagged crack, fire stays a straight lance), flung out a little as it fades.
+ */
+export function spellBeam(out: SpellSink, look: SpellLook, x: number, y: number, z: number, tx: number, ty: number, tz: number): void {
+  const m = look.motes;
+  const len = Math.hypot(tx - x, ty - y, tz - z);
+  const n = Math.max(4, Math.round(len * 5));
+  const kink = Math.min(0.5, m.jitter * 0.06 + 0.03);
+  let ox = 0;
+  let oy = 0;
+  let oz = 0;
+  for (let i = 0; i <= n; i++) {
+    const f = i / n;
+    // A random walk sideways, pulled back to the line at both ends.
+    ox = (ox + (Math.random() - 0.5) * kink) * (1 - f * f * 0.5);
+    oy = (oy + (Math.random() - 0.5) * kink) * (1 - f * f * 0.5);
+    oz = (oz + (Math.random() - 0.5) * kink) * (1 - f * f * 0.5);
+    const s = m.spread * 0.15;
+    out.mote(m, x + (tx - x) * f + ox, y + (ty - y) * f + oy, z + (tz - z) * f + oz, (Math.random() - 0.5) * s, (Math.random() - 0.5) * s, (Math.random() - 0.3) * s, 1.1, 0.5);
+  }
+  const w = look.wake;
+  if (w) for (let i = 0; i < n / 3; i++) {
+    const f = Math.random();
+    out.mote(w, x + (tx - x) * f, y + (ty - y) * f, z + (tz - z) * f, 0, 0, 0.2, 1, 0.8);
+  }
+}
+
+/** A spell soaked into a body or a held weapon: a few motes rising off it each frame. */
+export function spellGlow(out: SpellSink, look: SpellLook, x: number, y: number, z: number, radius: number, height: number, dt: number): void {
+  const m = look.motes;
+  let k = m.density * dt * 0.6;
+  while (k > 0) {
+    if (k < 1 && Math.random() > k) break;
+    k -= 1;
+    const a = Math.random() * TAU;
+    emit(out, m, x + Math.cos(a) * radius, y + Math.sin(a) * radius, z + Math.random() * height, Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.4 + Math.max(0, m.upward), 0.7, 0.7);
+  }
+}

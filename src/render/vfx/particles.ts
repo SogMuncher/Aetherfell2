@@ -6,7 +6,7 @@ import { emitFire, type FireSink } from './fireEmitter';
 import { emitThings, type MoteSink } from './thingEmitters';
 import { emitGlideTrails } from './glideTrails';
 import { emitRapids, emitSplash } from './splashEmitter';
-import { spellBurst, spellCone, spellHand, spellNova, spellTrail, spellWard, type SpellSink } from './spellEmitters';
+import { spellBeam, spellBurst, spellCone, spellGlow, spellHand, spellNova, spellTrail, spellWard, type SpellSink } from './spellEmitters';
 import { type KindMote, fx } from './particleKinds';
 import { Motes } from './motes';
 import { PARTICLE_RULES } from '../../content/particles';
@@ -32,6 +32,10 @@ export class Particles implements FireSink, MoteSink, SpellSink {
   }
   spellTrail(look: SpellLook, id: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, dt: number): void {
     spellTrail(this, look, id, x, y, z, vx, vy, vz, dt);
+  }
+
+  spellGlow(look: SpellLook, x: number, y: number, z: number, radius: number, height: number, dt: number): void {
+    spellGlow(this, look, x, y, z, radius, height, dt);
   }
 
   /** A world mote of one of the fixed kinds. */
@@ -130,7 +134,8 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         const c = state.entities.get(e.entity);
         if (!c) break;
         // A caster gathering a spell shows that spell's own motes at its hand; a fighter gleams as the blow peaks.
-        const sp = c.ai?.cast ? spellFor(CONTENT, c.ai.cast.spell) : null;
+        const ch = c.ai?.cast?.spell ?? c.player?.channel?.spell;
+        const sp = ch ? spellFor(CONTENT, ch) : null;
         if (sp) spellHand(this, sp.look, c.pos.x, c.pos.y, c.z, c.angle);
         else if (e.stage === 'full') this.play(fx('chargeGleam'), e.x + Math.cos(c.angle) * 0.6, e.y + Math.sin(c.angle) * 0.6, c.z + 1.2);
         break;
@@ -140,15 +145,22 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         if (d) spellBurst(this, d.look, e.x, e.y, e.z, d.burst.radius);
         break;
       }
+      case 'spellBeam': {
+        const d = spellFor(CONTENT, e.spell);
+        if (d) spellBeam(this, d.look, e.x, e.y, e.z, e.tx, e.ty, e.tz);
+        break;
+      }
       case 'spellCast': {
         const d = spellFor(CONTENT, e.spell);
         const c = state.entities.get(e.entity);
         if (!d || !c) break;
         const del = d.delivery;
         if (del.type === 'nova') spellNova(this, d.look, c.pos.x, c.pos.y, c.z, del.radius);
-        else if (del.type === 'self') spellWard(this, d.look, c.pos.x, c.pos.y, c.z);
+        else if (del.type === 'body' || del.type === 'brand') spellWard(this, d.look, c.pos.x, c.pos.y, c.z);
         else if (del.type === 'cone') spellCone(this, d.look, c.pos.x, c.pos.y, c.z + 1.3, c.angle, del.range, del.width);
-        if (del.type !== 'self') spellHand(this, d.look, c.pos.x, c.pos.y, c.z, c.angle);
+        // A sprite's shot leaves the sprite itself, not a hand.
+        if (c.projectile) spellBurst(this, d.look, c.pos.x, c.pos.y, c.z, 0.3);
+        else if (del.type !== 'body') spellHand(this, d.look, c.pos.x, c.pos.y, c.z, c.angle);
         break;
       }
       case 'trapSprung':

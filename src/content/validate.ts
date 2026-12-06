@@ -108,8 +108,8 @@ export function validateContent(c: Content): string[] {
   for (const [id, it] of Object.entries(c.items)) if (it.teaches) need(it.teaches in c.runes, `item '${id}'`, `rune '${it.teaches}'`);
   for (const [id, r] of Object.entries(c.runes)) {
     const w = `rune '${id}'`;
-    const roles = (r.essence ? 1 : 0) + (r.shape ? 1 : 0) + (r.power ? 1 : 0);
-    if (roles !== 1) out.push(`${w}: must be exactly one of essence, shape or power`);
+    if ((r.essence ? 1 : 0) + (r.form ? 1 : 0) + (r.augment ? 1 : 0) !== 1) out.push(`${w}: must be exactly one of essence, form or augment`);
+    for (const t of r.essence?.twists ?? []) need(!!c.runes[t.with]?.essence && !!c.runes[t.into]?.essence, w, `twist elements '${t.with}' and '${t.into}'`);
     if (id.includes('+')) out.push(`${w}: ids may not contain '+'`);
     if (r.essence) {
       effects(r.essence.hit, w);

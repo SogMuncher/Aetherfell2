@@ -2,6 +2,7 @@ import type { Entity, Handling, SimContext, SimSystem, SwingState, WeaponStats }
 import { actorHandling, aimAngle, chargeTicks, dirAngle, dragAngle, lookDrag, feelAt, isDisabled, itemDef, nearestDir, rowAt, thingDef, weaponStats } from '../../content';
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld } from './meleeSurface';
+import { brandBlow } from './meleeBrand';
 
 /** How hard a shove of weight 1 pushes, in m/s (the weapon's own push and the swing's knock scale it). */
 const KNOCK = 2.2;
@@ -249,6 +250,7 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
       hitstop: hd.hitstop,
       hitstun: hd.hitstun,
     });
+    brandBlow(ctx, e, o);
     landed++;
   }
   if (landed > 0) wearHeld(ctx, e, landed, e.pos.x + cos * reach * 0.6, e.pos.y + sin * reach * 0.6);

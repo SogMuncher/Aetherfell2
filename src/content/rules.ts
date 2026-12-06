@@ -122,7 +122,7 @@ export const RULES: RulesDef = {
     wield: 'gear:sword:iron:common',
     // Plain clothes to begin with; anything better is found, bought or taken.
     worn: ['gear:tunic:wool:common', 'gear:leggings:wool:common', 'glider'],
-    prepared: ['ember'],
+    prepared: ['fire'],
   },
   quickUse: ['healingDraught', '@throwable', 'torch', 'gear:sword:iron:common'],
   // Every item can be held, swung, thrown and broken. Flasks and pots break at the first blow.

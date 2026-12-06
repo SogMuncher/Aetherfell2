@@ -78,9 +78,10 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       {
         do: 'cast',
         spells: [
-          { runes: ['ember'], range: [5, 18], chance: 0.55 },
+          { runes: ['fire'], range: [5, 18], chance: 0.55 },
           { runes: ['frost', 'nova'], range: [0, 5], chance: 0.8 },
-          { runes: ['gust'], range: [0, 6], chance: 0.45 },
+          { runes: ['air', 'wave'], range: [0, 6], chance: 0.45 },
+          { runes: ['lightning', 'beam'], range: [6, 16], chance: 0.3 },
         ],
         keep: 6,
         telegraph: 8,

@@ -1,6 +1,6 @@
-// The runebook (B): a bound book of parchment where you lay up to three known runes, see what they make, and prepare it.
+// The runebook (B): a bound book of parchment where you lay known runes in a row, see what they make, and prepare it.
 import type { Entity, RuneId } from '../../types';
-import { CONTENT, MAX_SPELL_RUNES, composeSpell, describeSpell, spellKey } from '../../content';
+import { CONTENT, composeSpell, describeSpell, spellKey } from '../../content';
 import { makeMovable } from './movable';
 import { el, esc } from './pieces';
 
@@ -28,7 +28,7 @@ export class Runebook {
     this.el.classList.toggle('hidden', !this.open);
   }
 
-  /** The runebook: lay up to three known runes into the slots, see what they make, prepare it. */
+  /** The runebook: lay known runes into the row (as many as you like, again and again), see what they make, prepare it. */
   update(e: Entity): void {
     const p = e.player;
     if (!p) return;
@@ -36,7 +36,7 @@ export class Runebook {
     if (key === this.key) return;
     this.key = key;
     const draft = this.draft;
-    const slots = Array.from({ length: MAX_SPELL_RUNES }, (_, i) => {
+    const slots = Array.from({ length: draft.length + 1 }, (_, i) => {
       const r = draft[i];
       const d = r ? CONTENT.runes[r] : undefined;
       return d ? `<button class="slot full" data-slot="${i}">${esc(d.glyph)}<small>${esc(d.name)}</small></button>` : `<div class="slot"></div>`;
@@ -50,7 +50,7 @@ export class Runebook {
         canPrepare = true;
         const casts = Math.floor(p.maxMana / sp.cost);
         preview = `<div class="spellname">${esc(sp.name)}</div><div class="words">“${esc(sp.words)}”</div>
-          <div>${sp.cost} aether a cast · about ${casts} cast${casts === 1 ? '' : 's'} from full</div>
+          <div>${sp.cost} aether a cast · ${casts ? `about ${casts} cast${casts === 1 ? '' : 's'} from full` : 'more than you can hold'} · ${(sp.channel / 20).toFixed(1)} s to channel</div>
           ${describeSpell(CONTENT, sp).map((l) => `<div>· ${esc(l)}</div>`).join('')}`;
       } else preview = `<div class="problem">${esc(made.problem)}</div>`;
     }
@@ -71,15 +71,14 @@ export class Runebook {
       <div class="slots">${slots}</div>
       <div class="preview">${preview}</div>
       <div class="row"><button data-act="prepare"${canPrepare ? '' : ' disabled'}>Prepare spell</button><button data-act="clear">Clear</button><button data-act="close">Close <kbd>B</kbd></button></div>
-      </div><div class="leaf">${group('Essences', (id) => !!CONTENT.runes[id]?.essence)}
-      ${group('Shapes', (id) => !!CONTENT.runes[id]?.shape)}
-      ${group('Powers', (id) => !!CONTENT.runes[id]?.power)}</div>`;
+      </div><div class="leaf">${group('Elements', (id) => !!CONTENT.runes[id]?.essence)}
+      ${group('Forms', (id) => !!CONTENT.runes[id]?.form)}
+      ${group('Augments', (id) => !!CONTENT.runes[id]?.augment)}</div>`;
     this.el.querySelectorAll<HTMLElement>('button[data-rune]').forEach((b) =>
       b.addEventListener('click', () => {
         const id = b.dataset.rune;
         if (!id) return;
-        if (this.draft.includes(id)) this.draft = this.draft.filter((x) => x !== id);
-        else if (this.draft.length < MAX_SPELL_RUNES) this.draft = [...this.draft, id];
+        this.draft = [...this.draft, id];
         this.update(e);
       }),
     );

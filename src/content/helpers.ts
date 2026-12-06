@@ -1,5 +1,5 @@
 import { CONTENT } from './index';
-import type { Content, Creature, Entity, ItemDef, ItemStack, Rng, ThingDef } from '../types';
+import type { Content, Creature, Entity, ItemDef, ItemStack, Rng, StatusDef, ThingDef } from '../types';
 import { itemDef } from './itemDefs';
 import { rollGear } from './gearItems';
 
@@ -63,6 +63,13 @@ export function looksDangerous(c: Content, e: Entity): boolean {
 export function moveFactor(c: Content, status: Readonly<Record<string, number>>): number {
   let m = 1;
   for (const id in status) m *= c.statuses[id]?.move ?? 1;
+  return m;
+}
+
+/** How much more of a kind of harm a body takes from its active statuses (soaked: lightning). */
+export function statusWeakness(c: Content, status: Readonly<Record<string, number>>, kind: string): number {
+  let m = 1;
+  for (const id in status) if ((status[id] ?? 0) > 0) m *= c.statuses[id]?.weak?.[kind as keyof NonNullable<StatusDef['weak']>] ?? 1;
   return m;
 }
 

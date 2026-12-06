@@ -145,11 +145,11 @@ check('content still validates', validateContent(CONTENT).length === 0, validate
   me.angle = 0;
   me.vel.x = me.vel.y = me.vz = 0;
   if (me.player) me.player.mana = me.player.maxMana;
-  run(sim, 1, () => ({ prepare: ['ember'] }));
+  run(sim, 1, () => ({ prepare: ['fire'] }));
   const ev = run(sim, 1, () => ({ cast: true, pitch: 0 }));
-  const bursts = run(sim, 30);
+  const bursts = run(sim, 40);
   const burstAt = [...ev, ...bursts].find((e) => e.type === 'spellBurst');
-  check('an ember bolt bursts on the wall, not behind it', !!burstAt && burstAt.type === 'spellBurst' && burstAt.x < X + 4.2, burstAt && burstAt.type === 'spellBurst' ? `burst at x+${(burstAt.x - X).toFixed(1)}` : 'no burst');
+  check('a fire bolt bursts on the wall, not behind it', !!burstAt && burstAt.type === 'spellBurst' && burstAt.x < X + 4.2, burstAt && burstAt.type === 'spellBurst' ? `burst at x+${(burstAt.x - X).toFixed(1)}` : 'no burst');
   let lit = false;
   for (let j = -2; j <= 2; j++) for (let k = 0; k < 3; k++) if (sim.matter.get('fire', X + 4, Y + j, z + k) > 0 || sim.matter.get('soot', X + 4, Y + j, z + k) > 0) lit = true;
   check('and sets the timber alight', lit || types([...ev, ...bursts]).includes('burntOut'));
