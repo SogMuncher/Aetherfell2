@@ -20,7 +20,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
     corridor: { half: 1, height: 4 },
     link: 0.74,
     rubble: { tile: 'rubble', chance: 0.02 },
-    doors: { tile: 'door', chance: 0.22, locked: 0.25, lockedTile: 'lockedDoor' },
+    doors: { tile: 'door', chance: 0.22, locked: 0.25, lockedTile: 'lockedDoor', lockedDeep: 0.7 },
     rooms: [
       { weight: 4 },
       { weight: 3, pillars: { tile: 'ruinWall', every: 3 } },
@@ -72,7 +72,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
     corridor: { half: 1, height: 4 },
     link: 0.86,
     rubble: { tile: 'rubble', chance: 0.015 },
-    doors: { tile: 'door', chance: 0.5, locked: 0.35, lockedTile: 'lockedDoor' },
+    doors: { tile: 'door', chance: 0.5, locked: 0.35, lockedTile: 'lockedDoor', lockedDeep: 0.7 },
     rooms: [
       { weight: 3, scatter: [{ thing: 'sarcophagus', chance: 1, at: 'middle' }, { thing: 'candles', chance: 0.7, at: 'corner' }, { thing: 'candles', chance: 0.5, at: 'corner' }] },
       { weight: 2, scatter: [{ thing: 'bonePile', chance: 1, at: 'any' }, { thing: 'bonePile', chance: 0.9, at: 'any' }, { thing: 'bonePile', chance: 0.8, at: 'any' }, { thing: 'keyUrn', chance: 0.3, at: 'wall' }] },
@@ -124,7 +124,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
     height: 9,
     corridor: { half: 1, height: 4 },
     link: 0.7,
-    doors: { tile: 'door', chance: 0.4, locked: 0.25, lockedTile: 'lockedDoor' },
+    doors: { tile: 'door', chance: 0.4, locked: 0.25, lockedTile: 'lockedDoor', lockedDeep: 0.7 },
     rooms: [
       { weight: 3, lining: { tile: 'bookshelf', share: 0.85 }, scatter: [{ thing: 'lectern', chance: 0.7, at: 'any' }, { thing: 'candles', chance: 0.7, at: 'corner' }] },
       { weight: 2, gallery: 'darkPlanks', lining: { tile: 'bookshelf', share: 0.7 }, scatter: [{ thing: 'lectern', chance: 1, at: 'middle' }] },

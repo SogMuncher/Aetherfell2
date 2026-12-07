@@ -8,6 +8,10 @@ import { biomeOf } from '../src/sim/world/underBiome';
 import { roofLatticeChunk } from '../src/sim/world/underworld';
 import { VolumeStore } from '../src/sim/world/volume';
 import { landOf } from '../src/sim/world/terrain';
+import { underDepth } from '../src/sim/world/underDepth';
+import { siteSpot } from '../src/sim/world/sites';
+import { rollLoot } from '../src/content/helpers';
+import { makeRng } from '../src/sim/rng';
 import { CHUNK_SIZE, GROUND_Z, shapeByte } from '../src/types';
 
 const seed = 4242;
@@ -127,6 +131,24 @@ if (stairAt) {
   check('its key unlocks it (used up) and it opens', sim.tiles.kind(X, Y) === tileCode('boundDoor') && keys() === before - 1);
   use(X + 3, Y, cz);
   check('and the same on a cell door', s.volume.matAt(X + 3, Y, cz) === tileCode('boundDoor') && keys() === before - 2);
+}
+
+// Depth: far from every way out is deep; the deep alone rolls the best loot and locks more doors.
+{
+  const probe = (x: number, y: number): number => land.rawGround(x, y, 3);
+  let ruin: { cx: number; cy: number } | null = null;
+  for (let r = 0; r < 40 && !ruin; r++) for (let q = 0; q < 40 && !ruin; q++) {
+    const sp = siteSpot(seed, r, q, probe);
+    if (sp?.kind === 'ruin') ruin = sp;
+  }
+  check('a ruin (whose stair always goes down) is found', ruin !== null);
+  if (ruin) check('beside its stair the underworld is shallow', underDepth(seed, ruin.cx, ruin.cy) < 0.05);
+  const ds: number[] = [];
+  for (let k = 0; k < 400; k++) ds.push(underDepth(seed, (k % 20) * 97 + 13, Math.floor(k / 20) * 101 + 7));
+  check('some of the underworld is shallow and some deep', ds.some((d) => d < 0.25) && ds.some((d) => d > 0.6), `${ds.filter((d) => d < 0.25).length} shallow, ${ds.filter((d) => d > 0.6).length} deep`);
+  const rng = makeRng({ rng: 7 });
+  const rolls = (deep: number): boolean => Array.from({ length: 300 }, () => rollLoot(CONTENT, 'lectern', rng, deep)).some((l) => l.some((i) => i.id === 'rune:grand'));
+  check('the rarest rune lies only deep', !rolls(0) && rolls(1));
 }
 
 console.log(failures() === 0 && L ? 'underworld checks passed' : `${failures()} underworld checks FAILED`);

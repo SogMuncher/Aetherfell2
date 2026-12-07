@@ -11,6 +11,8 @@ export interface ScatterDef {
   chance: number;
   at: 'middle' | 'corner' | 'wall' | 'any' | 'path';
   under?: SiteId[];
+  /** Only in halls at least this deep (0..1: far from any way out). */
+  deep?: number;
 }
 
 /** One kind of room a biome digs (a shrine, an ossuary, a reading hall, a flooded pit). Unset fields take the biome's. */
@@ -56,8 +58,8 @@ export interface UnderBiomeDef {
   /** Chance a passage between two neighbouring halls is open. */
   link: number;
   rubble?: { tile: string; chance: number };
-  /** Doors where corridors meet halls: this share of mouths, and of those this share locked. */
-  doors?: { tile: string; chance: number; locked: number; lockedTile: string };
+  /** Doors where corridors meet halls: this share of mouths, and of those this share locked (`lockedDeep` at full depth). */
+  doors?: { tile: string; chance: number; locked: number; lockedTile: string; lockedDeep?: number };
   rooms: readonly UnderRoomDef[];
   /** In every hall of the biome. */
   scatter?: ScatterDef[];

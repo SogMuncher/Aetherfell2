@@ -134,6 +134,8 @@ export interface LootEntry {
   max: number;
   /** 0..1 chance this entry drops at all. */
   chance: number;
+  /** Only where it was found at least this deep (0..1, `RealmDef.lattice.depth`). */
+  deep?: number;
 }
 
 export interface LootDef {

@@ -10,6 +10,11 @@ const SYL_A = ['Ash', 'Bram', 'Cor', 'Dun', 'El', 'Fen', 'Gar', 'Hal', 'Ire', 'K
 const SYL_B = ['brook', 'ford', 'mere', 'wick', 'stead', 'holt', 'hollow', 'gate', 'barrow', 'moor', 'field', 'crest', 'well', 'dell', 'haven', 'reach'];
 
 /** A made-up name for the place in region (rx, ry), shaped by its site's name pattern. */
+/** Whether the n-th of entry `k` of a place's population is there: a roll of the seed, so the underworld knows its stairs unbuilt. */
+export function featureRoll(seed: number, rx: number, ry: number, k: number, n: number, chance: number): boolean {
+  return chance >= 1 || hash2(seed + 6101 + k * 37 + n, rx, ry) < chance;
+}
+
 export function siteName(seed: number, rx: number, ry: number, kind: LocationKind): string {
   const a = SYL_A[Math.floor(hash2(seed + 11, rx, ry) * SYL_A.length)] ?? 'Ash';
   const b = SYL_B[Math.floor(hash2(seed + 12, rx, ry) * SYL_B.length)] ?? 'ford';
