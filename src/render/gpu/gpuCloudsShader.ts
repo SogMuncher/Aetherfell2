@@ -31,7 +31,7 @@ layout(location = 1) out vec4 oD;
 uniform sampler2D uDepth; uniform sampler3D uSmokeTex, uFogTex;
 uniform vec3 uFwd, uRight, uUp, uEye, uHaze, uLit, uSky, uSunCol, uSunDir, uSmoke, uFog;
 uniform vec2 uTan, uSize, uFull;
-uniform float uRange, uHazeDist, uNear, uFar, uExt, uSelf, uLo, uHi, uSCell, uSExt, uSec, uJit, uFine, uFray, uVeil, uVeilLite, uFall, uFrom;
+uniform float uRange, uHazeDist, uNear, uFar, uExt, uSelf, uLo, uHi, uSCell, uSExt, uSec, uJit, uFine, uFray, uVeil, uVeilLite, uVeilFar, uFall, uFrom;
 uniform vec4 uSW; uniform vec4 uFW; uniform float uFCell, uFExt;
 uniform vec4 uStrike[${STRIKES}]; // x, y, cloud base, brightness
 const int SN = ${sn}; const int ST = ${st};
@@ -157,9 +157,11 @@ void main(){
         // Falling rain: streaks in the drifting frame sliding down, smoothed out where they are too small to see.
         float near = 1.0 - smoothstep(600.0, 2500.0, ts);
         float sk = mix(1.0, 0.35 + 1.3 * lumpN(vec3(p.xy / 5.0, (p.z + uSec * uFall) / 70.0)), near);
-        float a = (1.0 - exp(-uVeil * rain * sk * seg)) * fade;
+        // A far curtain is seen edge-on through little air per pixel: thicken it with distance so showers read from km away.
+        float far = smoothstep(300.0, 4000.0, ts);
+        float a = (1.0 - exp(-uVeil * mix(1.0, uVeilFar, far) * rain * sk * seg)) * fade;
         vec3 rc = uLit * uVeilLite * (0.75 + 0.25 * sd.z);
-        acc += mix(rc, uHaze, haze * 0.85) * trans * a; trans *= 1.0 - a;
+        acc += mix(rc, uHaze, haze * mix(0.85, 0.45, far)) * trans * a; trans *= 1.0 - a;
         tw += ts * a * trans; ww += a * trans;
       }
       if (dens <= 0.002) continue;

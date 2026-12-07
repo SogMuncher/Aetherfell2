@@ -50,7 +50,7 @@ function clamp01(v: number): number {
 
 /** Sun path, sky and fog colours, and ambient light for the current moment, seen from (x, y). */
 /** `sight`: how far the clear air reaches, as a share of the usual (the view distance setting). */
-export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight = 1): Env {
+export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight = 1, z = 0): Env {
   const realm = CONTENT.realms[state.realm];
   if (realm && !realm.sky) {
     // Under the land: no sun, moon, stars or weather; a dim tinted dark and a short sight.
@@ -68,7 +68,7 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
   const w = state.weather;
   const C = CONTENT.sky.colours;
   // Rain is local (only under storm cells): what matters is the rain where you stand.
-  const rain = rainAt(CONTENT.sky, w, x, y);
+  const rain = rainAt(CONTENT.sky, w, x, y, z);
   // Overcast is local too: the clouds overhead.
   const cloud = overcastAt(CONTENT.sky, w, x, y);
   const a = sunAngle(CONTENT.rules.day, w.time);

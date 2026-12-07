@@ -42,7 +42,7 @@ function underfoot(ctx: SimContext, e: Entity): { x: number; y: number; z: numbe
 function amount(ctx: SimContext, e: Entity, spot: { x: number; y: number; z: number } | null, row: TouchDef): number {
   const { tiles, matter, state } = ctx;
   if (row.from === 'rain') {
-    return state.volume.openSky(e.pos.x, e.pos.y, e.z + 1) ? rainAt(ctx.content.sky, state.weather, e.pos.x, e.pos.y) : 0;
+    return state.volume.openSky(e.pos.x, e.pos.y, e.z + 1) ? rainAt(ctx.content.sky, state.weather, e.pos.x, e.pos.y, e.z) : 0;
   }
   if (row.from === 'water') {
     // Wading: water standing above the ground here (not ice), or a cell of liquid.
