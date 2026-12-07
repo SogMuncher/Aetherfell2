@@ -50,7 +50,7 @@ export function dress(content: Content, e: Entity, rng: Rng): void {
     if (got.worn) e.worn = got.worn;
     if (got.held && e.actor) e.actor.weapon = got.held;
   }
-  if (d?.carries && e.actor && e.actor.inventory.length === 0) for (const s of rollLoot(content, d.carries, rng)) addItem(e.actor.inventory, s.id, s.count);
+  if (d?.carries && e.actor && e.actor.inventory.length === 0) for (const s of rollLoot(content, d.carries, rng, e.deep)) addItem(e.actor.inventory, s.id, s.count);
 }
 
 /** A new traveller's kit from content.rules.start: the bag, what is in the hands and what is worn. */

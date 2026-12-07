@@ -4,6 +4,7 @@ import { tileCode } from '../../content/tiles';
 import { hash2, valueNoise } from './noise';
 import { nodeKey, PITCH, planFor } from './underPlan';
 import { biomeOf, roomOf } from './underBiome';
+import { underDepth } from './underDepth';
 
 /**
  * The hall lattice, dug by each node's biome (underBiome.ts): squared halls and straight corridors ('rooms') or rounded
@@ -142,5 +143,6 @@ export function doorOf(seed: number, i: number, j: number, side: number): TileKi
   const d = biomeOf(seed, i, j).def.doors;
   if (!d || planFor(seed, i, j).boost.has(nodeKey(i, j))) return undefined;
   if (!(hash2(seed + 4401 + side, i, j) < d.chance)) return undefined;
-  return tileCode(hash2(seed + 4402 + side, i, j) < d.locked ? d.lockedTile : d.tile);
+  const locked = d.lockedDeep === undefined ? d.locked : d.locked + (d.lockedDeep - d.locked) * underDepth(seed, i * PITCH + 8, j * PITCH + 8);
+  return tileCode(hash2(seed + 4402 + side, i, j) < locked ? d.lockedTile : d.tile);
 }
