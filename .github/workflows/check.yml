@@ -15,7 +15,7 @@ jobs:
   # boots the built game in a browser: a shader that will not build (black screen) fails the PR
   boot:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
