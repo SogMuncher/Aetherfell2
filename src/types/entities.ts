@@ -228,6 +228,8 @@ export interface Entity {
   label?: string;
   item?: ItemStack;
   container?: ContainerData;
+  /** How deep it was found (0..1): its loot rolls the entries that need depth. */
+  deep?: number;
   projectile?: ProjectileData;
   /** A flying craft (its cells are a moving frame of the 3D layer). */
   craft?: CraftData;

@@ -28,8 +28,11 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
   `content/particles.ts` (weight, wind, drag, swirl, jitter, collide, bounce, wall, scatter, rest, slide, ageInAir, landLife,
   fade, dim): falls, takes the wind, bounces off ground/3D floors/walls/ceilings, slides to rest, dithers out. New kind = new row.
   `gpu/gpuMotes.ts` draws them: lit ones (glow < 0.5) in the surface pass, shining ones added after the light pass.
+  Each has an `opacity` (kind row or spawn); all fade out near the eye (`PARTICLE_RULES.near`). Spell parts are see-through
+  by `SPELL_OPACITY` unless the look's `anchors` name them (bolt body always solid).
 - `vfx/particles.ts` + `particleKinds.ts`: events and emitters into it; spell motes keep their rune `look` pull/drag/swirl;
   `spellEmitters.ts` draws a mote's `streak` as a dash along its flight, cones as a sheet filling the cone, novas as even rings.
+  Your own brand is drawn on the held blade (`viewFx.brand`) and tints the swing trail and hit flash.
 - `vfx/crumble.ts`: THE break look. A thing's last drawn picture (`SpriteRenderer.takeDrawn`, any entity) falls apart 1:1
   into its pixels: `crumb` particles of the one particle system (its row keeps the old crumble numbers), lit in the
   surface pass, so the one light pass lights them like sprites (torches, spells, shadow). Gravity, light wind drag; they

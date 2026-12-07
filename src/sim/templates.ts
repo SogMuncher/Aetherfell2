@@ -49,7 +49,7 @@ export function dress(content: Content, e: Entity, rng: Rng): void {
     if (got.worn) e.worn = got.worn;
     if (got.held && e.actor) e.actor.weapon = got.held;
   }
-  if (d?.carries && e.actor && e.actor.inventory.length === 0) for (const s of rollLoot(content, d.carries, rng)) addItem(e.actor.inventory, s.id, s.count);
+  if (d?.carries && e.actor && e.actor.inventory.length === 0) for (const s of rollLoot(content, d.carries, rng, e.deep)) addItem(e.actor.inventory, s.id, s.count);
   // A person's likes stray a little from their kind's, so no two act quite alike.
   if (d?.mind && e.ai && !e.ai.likes) {
     const spread = content.rules.people.spread;

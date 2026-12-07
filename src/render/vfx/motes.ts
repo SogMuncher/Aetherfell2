@@ -3,7 +3,7 @@ import { PARTICLE_KINDS, type ParticleKind, type ReadonlyTiles, type ReadonlyVol
 import { CONTENT } from '../../content';
 import { PARTICLE_RULES } from '../../content/particles';
 
-/** Floats per particle in `data`, the GPU's vertex layout (gpu/gpuMotes.ts): x y z size, r g b glow, life fade palette solid. */
+/** Floats per particle in `data`, the GPU's vertex layout (gpu/gpuMotes.ts): x y z size, r g b glow, life fade palette opacity. */
 export const MOTE_STRIDE = 12;
 /** Walls and 3D cells are checked each time a particle crosses a line of this grid (m). */
 const GRID = 0.5;
@@ -31,6 +31,8 @@ export interface MoteSpawn {
   b2?: number;
   /** 0..1: at 0.5 and over it shines (adds light), below it is lit like any surface. */
   glow?: number;
+  /** 0..1, how much it hides what is behind it (else its kind's). */
+  opacity?: number;
   /** Steps through these colours (0xRRGGBB, birth to death) instead of fading. */
   pal?: readonly number[] | null;
   /** Its own pull (m/s², + up), drag, swirl and flutter instead of its kind's (spell motes carry their rune look's). */
@@ -84,7 +86,7 @@ export class Motes {
     d[o + 8] = 1;
     d[o + 9] = k?.fade ?? 0.3;
     d[o + 10] = 1;
-    d[o + 11] = 1;
+    d[o + 11] = s.opacity ?? k?.opacity ?? 1;
     this.vel[n * 3] = s.vx;
     this.vel[n * 3 + 1] = s.vy;
     this.vel[n * 3 + 2] = s.vz;

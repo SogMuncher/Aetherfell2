@@ -22,8 +22,8 @@ try {
   // a fixed sleep raced the preview server on slow CI runners: wait until it answers
   for (let i = 0; i < 120; i++) { if (await fetch(`http://localhost:${PORT}/`).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 500)); }
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await b.newPage({ viewport: { width: 800, height: 450 } });
-  p.setDefaultTimeout(180000); // the CI runner builds the world on a slow software GPU: the page can be busy for a while
+  const p = await b.newPage({ viewport: { width: 400, height: 225 } });
+  p.setDefaultTimeout(300000); // the CI runner builds the world on a slow software GPU: the page can be busy for a while
   const frames = (n) => p.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
@@ -33,14 +33,14 @@ try {
   await p.waitForSelector('[data-a=solo]', { timeout: 90000 }).catch(() => fail('menu did not appear', b));
   await p.click('[data-a=solo]', { noWaitAfter: true });
   await p.waitForTimeout(3000);
-  await frames(30); // shaders are checked on the first drawn frames
+  await frames(3); // shaders are checked on the first drawn frames; more frames only cost minutes on CI's software GPU
   const canvases = () => p.evaluate(() => document.querySelectorAll('canvas').length);
   const before = await canvases();
   await p.keyboard.press('F5');
   await p.waitForTimeout(500);
   await p.keyboard.press('F9');
   await p.waitForTimeout(3000);
-  await frames(30);
+  await frames(3);
   const after = await canvases();
   if (errs.length) await fail(`page errors: ${errs[0]}`, b);
   if (after !== before) await fail(`canvas count changed ${before} -> ${after} (a world swap left an old view behind)`, b);

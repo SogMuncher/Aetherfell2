@@ -169,7 +169,7 @@ export class Renderer {
     // View distance: the coarsest far ground drawn (128 m cells reach about 8 km), and the clear air widens with it.
     const reach = LEVEL_CELL.indexOf(this.options.viewDistance as (typeof LEVEL_CELL)[number]);
     this.lod.reach = reach < 0 ? LEVEL_CELL.indexOf(256) : reach;
-    const env = computeEnv(state, this.flash, cx, cy, (LEVEL_CELL[this.lod.reach] ?? 128) / 128);
+    const env = computeEnv(state, this.flash, cx, cy, (LEVEL_CELL[this.lod.reach] ?? 128) / 128, cz);
     // Under a roof no rain falls on you (the streaks and splashes stop).
     if (env.rain > 0 && !state.volume.openSky(cx, cy, cz + 0.3)) env.rain = 0;
     this.lastEnv = env;

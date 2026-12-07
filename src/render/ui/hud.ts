@@ -43,7 +43,7 @@ export class Hud {
     const w = state.weather;
     const hours = Math.floor(w.time * 24);
     const mins = Math.floor((w.time * 24 - hours) * 60);
-    const here = e ? rainAt(CONTENT.sky, w, e.pos.x, e.pos.y) : 0;
+    const here = e ? rainAt(CONTENT.sky, w, e.pos.x, e.pos.y, e.z) : 0;
     const over = e ? overcastAt(CONTENT.sky, w, e.pos.x, e.pos.y) : 0;
     const sky = here > 0.6 ? 'storm' : here > 0.15 ? 'rain' : over > 0.5 ? 'overcast' : 'clear';
     const wind = Math.hypot(w.wind.x, w.wind.y);

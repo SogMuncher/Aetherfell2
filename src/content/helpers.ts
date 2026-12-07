@@ -87,9 +87,10 @@ export function isPanicking(c: Content, status: Readonly<Record<string, number>>
 }
 
 /** Rolls a drop table with the sim's seeded random numbers. */
-export function rollLoot(c: Content, id: string, rng: Rng): ItemStack[] {
+export function rollLoot(c: Content, id: string, rng: Rng, deep = 0): ItemStack[] {
   const out: ItemStack[] = [];
   for (const e of c.loot[id]?.entries ?? []) {
+    if (e.deep !== undefined && deep < e.deep) continue;
     if (!rng.chance(e.chance)) continue;
     const id = e.gear ? rollGear(c.gear, rng, e.gear) : e.item;
     if (id) out.push({ id, count: e.min + rng.int(e.max - e.min + 1) });

@@ -31,7 +31,8 @@ export function composeLook(essences: readonly EssencePart[], tweaks: readonly (
   const shift = (seed - 0.5) * 0.3;
   motes = { ...motes, core: mixColor(motes.core, motes.edge, Math.max(0, shift)) };
   strands = Math.max(0, Math.min(5, Math.round(strands + (seed > 0.8 ? 1 : 0))));
-  return wake ? { motes, wake, strands, seed } : { motes, strands, seed };
+  const anchors = [...new Set(looks.flatMap((l) => l.anchors ?? []))];
+  return wake ? { motes, wake, strands, seed, anchors } : { motes, strands, seed, anchors };
 }
 
 /** An essence's look, or plain glowing motes in its colour when it has none. */

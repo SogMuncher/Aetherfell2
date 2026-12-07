@@ -80,7 +80,7 @@ function folkMood(ctx: SimContext, npc: Entity): number {
 function greeting(ctx: SimContext, npc: Entity): string {
   const t = ctx.state.weather.time;
   const n = npc.npc;
-  const rain = rainAt(ctx.content.sky, ctx.state.weather, npc.pos.x, npc.pos.y) > 0.3;
+  const rain = rainAt(ctx.content.sky, ctx.state.weather, npc.pos.x, npc.pos.y, npc.z) > 0.3;
   const hour = GREETINGS[dayPart(ctx.content.rules.day, t)];
   const flavour = rain ? ' Foul weather for the road.' : '';
   const mood = folkMood(ctx, npc) > 0.3 ? ' Folk speak well of your party.' : '';

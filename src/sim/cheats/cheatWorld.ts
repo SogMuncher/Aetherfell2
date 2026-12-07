@@ -58,7 +58,7 @@ export function worldCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
       const ground = tiles.info(Math.floor(e.pos.x), Math.floor(e.pos.y));
       tell(
         `${Math.round(e.pos.x)}, ${Math.round(e.pos.y)} (height ${e.z.toFixed(1)}) in ${content.realms[state.realm]?.name ?? state.realm}, chunk ${Math.floor(e.pos.x / CHUNK_SIZE)},${Math.floor(e.pos.y / CHUNK_SIZE)}; ` +
-          `on ${ground.name.toLowerCase()}; day ${w.day} ${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}, rain ${rainAt(content.sky, w, e.pos.x, e.pos.y).toFixed(2)}` +
+          `on ${ground.name.toLowerCase()}; day ${w.day} ${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}, rain ${rainAt(content.sky, w, e.pos.x, e.pos.y, e.z).toFixed(2)}` +
           (place ? `; nearest place ${place.name} (${Math.round(Math.hypot(place.pos.x - e.pos.x, place.pos.y - e.pos.y))} m)` : ''),
       );
       break;

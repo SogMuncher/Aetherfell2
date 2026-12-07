@@ -108,9 +108,9 @@ export interface SkyDef {
   /**
    * Rain from the clouds: a `rain` layer rains where its column density passes `from` (lower in wetter air), and the
    * falling rain is a grey curtain of density `veil` × how hard it rains, brightness `lite`, from the cloud's base to the
-   * ground, falling at `fall` m/s (so the wind slants it).
+   * ground, falling at `fall` m/s (so the wind slants it); seen from km away it thickens up to `far` × and resists haze.
    */
-  rain: { from: number; veil: number; lite: number; fall: number };
+  rain: { from: number; veil: number; lite: number; fall: number; far: number };
   /** Lightning from rain cores at least `core` strong: `tries` spots looked at per second within `reach` m of each player, struck by chance `odds` × how hard it rains. */
   lightning: { core: number; tries: number; reach: number; odds: number };
 }

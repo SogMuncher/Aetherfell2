@@ -1,11 +1,18 @@
 // Spell motes: the bloom of a bolt bursting, cones, novas, wards, the casting hand and a bolt's trail, all from the spell's blended look
-import type { MoteLook, SpellLook } from '../../types';
+import type { MoteLook, SpellLook, SpellPart } from '../../types';
+import { SPELL_OPACITY } from '../../content/particles';
 import { TAU } from './particleKinds';
 
 /** Where spell motes go (the particle system) and its running clock in seconds. */
 export interface SpellSink {
   mote(m: MoteLook, x: number, y: number, z: number, vx: number, vy: number, vz: number, sizeMul?: number, lifeMul?: number): void;
   readonly clock: number;
+  /** How solid the motes added next are (set per spell part by `see`). */
+  opacity: number;
+}
+
+function see(out: SpellSink, look: SpellLook, part: SpellPart): void {
+  out.opacity = look.anchors?.includes(part) ? 1 : SPELL_OPACITY[part];
 }
 
 /**
@@ -70,9 +77,11 @@ function ring(out: SpellSink, m: MoteLook, x: number, y: number, z: number, n: n
 /** Where a bolt bursts. Bigger bursts throw more motes further, and wide ones send a ring rolling along the ground. */
 export function spellBurst(out: SpellSink, look: SpellLook, x: number, y: number, z: number, radius: number): void {
   const m = look.motes;
+  see(out, look, 'burst');
   const scale = Math.min(2.5, 0.6 + radius * 0.4);
   bloom(out, m, x, y, z, Math.round(m.density * scale), m.spread * (0.6 + radius * 0.3));
   const w = look.wake;
+  see(out, look, 'wake');
   if (w) {
     bloom(out, w, x, y, z, Math.round(w.density * scale * 0.7), w.spread * (0.6 + radius * 0.3));
     if (radius >= 1.4) ring(out, w, x, y, z + 0.1, Math.round(10 + radius * 8), radius, w.life * 0.7, 0.15, 0, Math.max(0, w.upward));
@@ -89,6 +98,7 @@ export function spellBurst(out: SpellSink, look: SpellLook, x: number, y: number
  */
 export function spellCone(out: SpellSink, look: SpellLook, x: number, y: number, z: number, angle: number, range: number, width: number): void {
   const m = look.motes;
+  see(out, look, 'cone');
   const half = Math.acos(Math.max(-1, Math.min(1, width)));
   const tall = Math.min(0.35, Math.tan(Math.min(half, 1.2)) * 0.4);
   const n = Math.round(m.density * 1.4 * Math.min(2, range / 6));
@@ -101,6 +111,7 @@ export function spellCone(out: SpellSink, look: SpellLook, x: number, y: number,
     emit(out, m, x + Math.cos(a) * r0, y + Math.sin(a) * r0, z + dz * r0, Math.cos(a) * s, Math.sin(a) * s, dz * s + m.upward * 1.5);
   }
   const w = look.wake;
+  see(out, look, 'wake');
   if (!w) return;
   const nw = Math.round(w.density * 1.5 * Math.min(2, range / 6));
   for (let i = 0; i < nw; i++) {
@@ -117,6 +128,7 @@ export function spellCone(out: SpellSink, look: SpellLook, x: number, y: number,
  */
 export function spellNova(out: SpellSink, look: SpellLook, x: number, y: number, z: number, radius: number): void {
   const m = look.motes;
+  see(out, look, 'nova');
   const n = Math.round(m.density * 1.6 + radius * 8);
   const twist = (look.seed - 0.5) * 0.5;
   ring(out, m, x, y, z + 0.9, n, radius, m.life * 0.7, 0.5, twist, m.upward);
@@ -127,6 +139,7 @@ export function spellNova(out: SpellSink, look: SpellLook, x: number, y: number,
     emit(out, m, x, y, z + 0.4, Math.cos(a) * s, Math.sin(a) * s, 2 + Math.random() * 3 + Math.max(0, m.upward) * 3, 1, 0.8);
   }
   const w = look.wake;
+  see(out, look, 'wake');
   if (!w) return;
   ring(out, w, x, y, z + 0.1, Math.round(w.density * 2 + radius * 6), radius * 1.05, w.life * 0.6, 0.1, 0, Math.max(0, w.upward));
 }
@@ -134,6 +147,7 @@ export function spellNova(out: SpellSink, look: SpellLook, x: number, y: number,
 /** A shimmer winding up around the caster in a helix and drawing in to the body. */
 export function spellWard(out: SpellSink, look: SpellLook, x: number, y: number, z: number): void {
   const m = look.motes;
+  see(out, look, 'ward');
   const n = Math.round(m.density * 1.4);
   const dir = look.seed < 0.5 ? -1 : 1;
   const turns = 2 + look.strands * 0.5;
@@ -148,12 +162,14 @@ export function spellWard(out: SpellSink, look: SpellLook, x: number, y: number,
     emit(out, m, x + Math.cos(a) * r, y + Math.sin(a) * r, z + 0.1 + f * 1.8, vx, vy, 0.4 + Math.max(0, m.upward) * 0.8, 0.8, 0.7 + f * 0.4);
   }
   const w = look.wake;
+  see(out, look, 'wake');
   if (w) ring(out, w, x, y, z + 0.1, Math.round(w.density * 1.5), 1.2, w.life * 0.6, 0.1, dir * 0.3, Math.max(0.2, w.upward));
 }
 
 /** A puff at the caster's hand as the spell leaves it. */
 export function spellHand(out: SpellSink, look: SpellLook, x: number, y: number, z: number, angle: number): void {
   const m = look.motes;
+  see(out, look, 'hand');
   const hx = x + Math.cos(angle) * 0.55;
   const hy = y + Math.sin(angle) * 0.55;
   const n = Math.max(3, Math.round(m.density * 0.2));
@@ -170,6 +186,7 @@ export function spellHand(out: SpellSink, look: SpellLook, x: number, y: number,
  */
 export function spellTrail(out: SpellSink, look: SpellLook, id: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, dt: number): void {
   const m = look.motes;
+  see(out, look, 'body');
   // The body: a short-lived mote right on the bolt every frame.
   out.mote(m, x, y, z, 0, 0, 0, 2.2, 0.15);
   const sp = Math.hypot(vx, vy, vz) || 1;
@@ -178,6 +195,7 @@ export function spellTrail(out: SpellSink, look: SpellLook, id: number, x: numbe
   const sx = -vy / hl;
   const sy = vx / hl;
   const n = look.strands;
+  see(out, look, 'strand');
   if (n > 0) {
     const turn = (look.seed < 0.5 ? -1 : 1) * (7 + look.seed * 8 + m.swirl * 4);
     const rad = 0.1 + m.size * 0.6;
@@ -188,6 +206,7 @@ export function spellTrail(out: SpellSink, look: SpellLook, id: number, x: numbe
       out.mote(m, x + sx * c, y + sy * c, z + s, -vx * 0.05, -vy * 0.05, -vz * 0.05, 0.6, 0.45);
     }
   }
+  see(out, look, 'shed');
   // Loose motes shed behind, more for dense looks and faster bolts.
   let shed = m.density * dt * (2 + sp * 0.08);
   while (shed > 0) {
@@ -197,6 +216,7 @@ export function spellTrail(out: SpellSink, look: SpellLook, id: number, x: numbe
     emit(out, m, x - vx * dt * Math.random(), y - vy * dt * Math.random(), z - vz * dt * Math.random(), -vx * 0.08 + (Math.random() - 0.5) * j, -vy * 0.08 + (Math.random() - 0.5) * j, (Math.random() - 0.5) * j, 0.8, 0.6);
   }
   const w = look.wake;
+  see(out, look, 'wake');
   if (w && Math.random() < w.density * dt * 1.5) out.mote(w, x, y, z, -vx * 0.03, -vy * 0.03, 0, 0.6, 0.6);
 }
 
@@ -206,6 +226,7 @@ export function spellTrail(out: SpellSink, look: SpellLook, id: number, x: numbe
  */
 export function spellBeam(out: SpellSink, look: SpellLook, x: number, y: number, z: number, tx: number, ty: number, tz: number): void {
   const m = look.motes;
+  see(out, look, 'beam');
   const len = Math.hypot(tx - x, ty - y, tz - z);
   const n = Math.max(4, Math.round(len * 5));
   const kink = Math.min(0.5, m.jitter * 0.06 + 0.03);
@@ -222,6 +243,7 @@ export function spellBeam(out: SpellSink, look: SpellLook, x: number, y: number,
     out.mote(m, x + (tx - x) * f + ox, y + (ty - y) * f + oy, z + (tz - z) * f + oz, (Math.random() - 0.5) * s, (Math.random() - 0.5) * s, (Math.random() - 0.3) * s, 1.1, 0.5);
   }
   const w = look.wake;
+  see(out, look, 'wake');
   if (w) for (let i = 0; i < n / 3; i++) {
     const f = Math.random();
     out.mote(w, x + (tx - x) * f, y + (ty - y) * f, z + (tz - z) * f, 0, 0, 0.2, 1, 0.8);
@@ -231,6 +253,7 @@ export function spellBeam(out: SpellSink, look: SpellLook, x: number, y: number,
 /** A spell soaked into a body or a held weapon: a few motes rising off it each frame. */
 export function spellGlow(out: SpellSink, look: SpellLook, x: number, y: number, z: number, radius: number, height: number, dt: number): void {
   const m = look.motes;
+  see(out, look, 'glow');
   let k = m.density * dt * 0.6;
   while (k > 0) {
     if (k < 1 && Math.random() > k) break;

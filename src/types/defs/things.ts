@@ -121,6 +121,8 @@ export interface RealmDef {
     zone?: number;
     /** Rivers of the dark alone, winding where noise of this `scale` crosses its middle, `width` wide, where `share` of the land allows. */
     streams?: { scale: number; width: number; share: number };
+    /** Depth 0..1: 0 at a way out, 1 at `far` m or more from the nearest one (sim/world/underDepth.ts). */
+    depth?: { far: number };
   };
   /** The land's places that have a cavern beneath them are places here too, named by this pattern (`{name}` = the place above). */
   places?: { name: string };

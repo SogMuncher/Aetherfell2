@@ -1,6 +1,6 @@
 // The held item in first person: its picture warped along the swing paths, sheathing, trail, impact flash and flame.
 import type { Entity, HandPose, SimEvent, SimState, SwingDir } from '../../types';
-import { CONTENT, actorHandling, chargeTicks, heldLight, itemDef, lookDrag, thingDef } from '../../content';
+import { CONTENT, actorHandling, chargeTicks, heldLight, itemDef, lookDrag, spellFor, thingDef } from '../../content';
 import type { Env, LightMap } from '../lighting';
 import { glowDisc, glowLine, glowTriangle } from '../vfx/glow';
 import type { Surface } from '../vfx/glow';
@@ -232,12 +232,15 @@ export class ViewModel {
     }
     const tr = vm.trail;
     const strength = clamp((this.tipSpeed - tr.from) / tr.from, 0, 1) * tr.strength * (frozen ? 0.5 : 1);
+    // A spell soaked into the weapon colours its trail and its flash, and clings to the blade.
+    const brand = e.actor?.brand ? spellFor(CONTENT, e.actor.brand.spell)?.look.motes : undefined;
     if (strength > 0.02 && this.trail.length > 1) {
-      const fire = held?.flame;
-      const tc = item?.weapon?.tint ?? { r: 220, g: 220, b: 230 };
-      const cr = fire ? 255 : lerp(tc.r, 255, 0.55);
-      const cg = fire ? lerp(held?.g ?? 0.6, 1, 0.3) * 255 : lerp(tc.g, 255, 0.55);
-      const cb = fire ? (held?.b ?? 0.3) * 255 : lerp(tc.b, 255, 0.55);
+      const fire = held?.flame && !brand;
+      const tc = brand?.core ?? item?.weapon?.tint ?? { r: 220, g: 220, b: 230 };
+      const wl = brand ? 0.2 : 0.55;
+      const cr = fire ? 255 : lerp(tc.r, 255, wl);
+      const cg = fire ? lerp(held?.g ?? 0.6, 1, 0.3) * 255 : lerp(tc.g, 255, wl);
+      const cb = fire ? (held?.b ?? 0.3) * 255 : lerp(tc.b, 255, wl);
       const n = this.trail.length;
       for (let i = 0; i < n - 1; i++) {
         const q0 = this.trail[i] as (typeof this.trail)[number];
@@ -255,6 +258,7 @@ export class ViewModel {
 
     // --- Light on top: the flame and its glow, a charged item's gleam.
     if (sprite && held?.flame) this.motes.flame(vp, pts.tip.x, pts.tip.y, warp.side / (H * 0.65), held, f, dt, H);
+    if (sprite && brand) this.motes.brand(vp, pts.mid, pts.tip, brand, f, dt, H);
     if (glow > 0.05 && sprite) {
       const gr = item?.weapon?.tint ?? { r: 255, g: 220, b: 160 };
       glowDisc(vp, pts.tip.x, pts.tip.y, H * (0.02 + glow * 0.05), lerp(gr.r, 255, 0.5), lerp(gr.g, 255, 0.5), lerp(gr.b, 255, 0.4), 0.25 + glow * 0.4);
@@ -264,11 +268,13 @@ export class ViewModel {
     if (kick.flash > 0 && sprite) {
       const k = Math.min(1.5, kick.flash / Math.max(0.01, vm.impact.flash));
       const r = H * (0.025 + Math.min(1.5, kick.flashPower) * 0.03) * (1.4 - k * 0.4);
-      glowDisc(vp, pts.tip.x, pts.tip.y, r * 1.8, 255, 236, 200, 0.35 * k);
+      const ic = brand?.core ?? { r: 255, g: 236, b: 200 };
+      const il = brand?.edge ?? { r: 255, g: 245, b: 220 };
+      glowDisc(vp, pts.tip.x, pts.tip.y, r * (brand ? 2.6 : 1.8), ic.r, ic.g, ic.b, 0.35 * k);
       glowDisc(vp, pts.tip.x, pts.tip.y, r * 0.6, 255, 255, 255, 0.8 * k);
       for (let i = 0; i < 4; i++) {
         const an = i * 1.5708 + 0.4;
-        glowLine(vp, pts.tip.x, pts.tip.y, pts.tip.x + Math.cos(an) * r * 2.4, pts.tip.y + Math.sin(an) * r * 2.4, 255, 245, 220, 0.7 * k, 0.15);
+        glowLine(vp, pts.tip.x, pts.tip.y, pts.tip.x + Math.cos(an) * r * 2.4, pts.tip.y + Math.sin(an) * r * 2.4, il.r, il.g, il.b, 0.7 * k, 0.15);
       }
       kick.flash = Math.max(0, kick.flash - dt);
     }

@@ -182,6 +182,6 @@ function shapeDelivery(d: Delivery, k: { area: number; speed: number; lasting: n
     case 'glyph':
       return { type: 'glyph', speed: d.speed * k.speed, gravity: Math.max(2, d.gravity + k.heft), life: Math.round(d.life * k.lasting), trigger: d.trigger * k.area };
     case 'sprite':
-      return { type: 'sprite', life: Math.round(d.life * k.lasting), every: Math.max(6, Math.round(d.every / Math.sqrt(k.speed))), range: d.range, speed: d.speed * k.speed };
+      return { type: 'sprite', life: Math.round(d.life * k.lasting), every: Math.max(6, Math.round(d.every / Math.sqrt(k.speed))), range: d.range, speed: d.speed * k.speed, roam: d.roam };
   }
 }

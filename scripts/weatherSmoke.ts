@@ -59,6 +59,13 @@ const spots = (f: (x: number, y: number) => void): void => {
     if (r === 0 && d < 0.001) clear++;
   });
   check('a raining cloud shows a curtain of rain beneath it, a dry sky none', veil > 5 && clear > 100, `${veil} curtains, ${clear} clear`);
+  let under = 0;
+  let above = 0;
+  spots((x, y) => {
+    if (rainAt(SKY, w, x, y, 60) > 0.5) under++;
+    if (rainAt(SKY, w, x, y, 6000) > 0) above++;
+  });
+  check('rain falls on you only under the cloud, never above it', under > 5 && above === 0, `${under} under, ${above} above`);
   let soaked = 0;
   let parched = 0;
   spots((x, y) => {
