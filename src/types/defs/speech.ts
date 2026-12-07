@@ -53,6 +53,10 @@ export interface BarkRules {
   friend: number;
   /** Deeds people remember and pass on (sim/social/news.ts). */
   news: NewsRules;
+  /** A need at least this pressing, and a like at least `keen` times its kind's usual, colour what they say (`<moment>.<need>`, `<moment>.<like>`), `personal` of the time. */
+  pressing: number;
+  keen: number;
+  personal: number;
   /** Chance per moment where it differs from `chance`. */
   odds: Readonly<Record<string, number>>;
 }
@@ -61,10 +65,6 @@ export interface BarkRules {
 export interface NewsRules {
   /** Pieces of news each person keeps (the oldest are forgotten). */
   keep: number;
-  /** Metres apart two people may be to pass news on. */
-  reach: number;
-  /** Chance per second that someone with news tells it to a person beside them they do not dislike. */
-  chance: number;
   /** A deed happened at the nearest named place within this many metres, else at `wilds`. */
   placeReach: number;
   wilds: string;

@@ -33,30 +33,29 @@ function townsfolk(ctx: SimContext, npc: Entity): Entity[] {
   return out.sort((a, b) => Math.hypot(a.pos.x - npc.pos.x, a.pos.y - npc.pos.y) - Math.hypot(b.pos.x - npc.pos.x, b.pos.y - npc.pos.y));
 }
 
-/** The options of a submenu ('where', 'about', 'places', 'people'). */
+/** The options of a submenu ('where', 'about', 'places', 'people', 'opinions'). */
 export function submenu(ctx: SimContext, npc: Entity, which: string): DialogueOption[] {
   const ask = ctx.content.talk.ask;
   const back: DialogueOption = { label: ask.back, action: 'back' };
   if (which === 'where') return [{ label: ask.places, action: 'places' }, { label: ask.people, action: 'people' }, back];
-  if (which === 'about') return [{ label: ask.rumour, action: 'rumour' }, { label: ask.self, action: 'self' }, back];
+  if (which === 'about') {
+    return [{ label: ask.rumour, action: 'rumour' }, { label: ask.self, action: 'self' }, { label: ask.need, action: 'need' }, { label: ask.me, action: 'me' }, { label: ask.opinions, action: 'opinions' }, { label: ask.chat, action: 'chat' }, back];
+  }
   if (which === 'places') {
     const marks = ctx.state.locations.find((l) => l.id === npc.npc?.locationId)?.landmarks ?? {};
     const near = Object.entries(marks).sort(([, a], [, b]) => Math.hypot(a.x - npc.pos.x, a.y - npc.pos.y) - Math.hypot(b.x - npc.pos.x, b.y - npc.pos.y));
     return [...near.slice(0, PEOPLE).map(([k]): DialogueOption => ({ label: `The ${placeName(ctx, k)}`, action: 'place', arg: k })), back];
   }
   const folk = townsfolk(ctx, npc).slice(0, PEOPLE);
-  return [...folk.map((e): DialogueOption => ({ label: `${e.npc?.name ?? 'Someone'} the ${e.npc?.role ?? 'villager'}`, action: 'person', arg: String(e.id) })), back];
+  const act = which === 'opinions' ? 'opinion' : 'person';
+  return [...folk.map((e): DialogueOption => ({ label: `${e.npc?.name ?? 'Someone'} the ${e.npc?.role ?? 'villager'}`, action: act, arg: String(e.id) })), back];
 }
 
-/** The answer to a topic: where a place or person is, or a few words about the speaker. Folk who dislike the party keep it to themselves. */
+/** Where a place or person is. Folk who think poorly of the asker (`mood` = their regard) keep it to themselves. */
 export function answer(ctx: SimContext, npc: Entity, opt: DialogueOption, mood: number): string {
   const talk = ctx.content.talk;
   const { rng } = ctx;
   const pick = (lines: readonly string[]): string => lines[rng.int(lines.length)] ?? '';
-  if (opt.action === 'self') {
-    const role = npc.npc?.role ?? 'villager';
-    return ctx.content.roles[role]?.about ?? fillText(talk.self, { role });
-  }
   if (mood < talk.refuseBelow) return pick(talk.refuse);
   if (opt.action === 'place') {
     const key = opt.arg ?? 'square';

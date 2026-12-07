@@ -2,7 +2,55 @@
 import type { TalkDef } from '../types';
 
 export const TALK: TalkDef = {
-  ask: { where: 'Where is...', places: 'A place in town', people: 'Someone in town', about: 'Tell me about...', self: 'Yourself', rumour: 'News and rumours', back: 'Something else.', farewell: 'Farewell.', watch: 'Open the gate for me.' },
+  ask: { where: 'Where is...', places: 'A place in town', people: 'Someone in town', about: 'Tell me about...', self: 'Yourself', rumour: 'News and rumours', need: 'What do you need?', me: 'What do you make of me?', opinions: 'What do you think of...', chat: 'Pass the time.', back: 'Something else.', farewell: 'Farewell.', watch: 'Open the gate for me.' },
+  charm: { perLevel: 0.04, reserve: [0, 0.4], cold: -0.05, warm: 0.35, gain: 0.06, loss: 0.04, every: 120 },
+  moods: [[-0.5, 'hostile'], [-0.05, 'guarded'], [0.15, 'civil'], [0.35, 'friendly'], [Infinity, 'warm']],
+  tone: {
+    cold: ['Hmph. ', 'If you must know: ', 'Make it quick. ', '*sigh* ', 'Fine. '],
+    warm: ['Happy to help! ', 'For you? Of course. ', 'Ah, glad you asked. ', 'Gladly. '],
+    no: ['That is my business.', 'Why do you want to know?', 'I do not talk about that with strangers.', 'Mind your own affairs.', 'Ask someone else.'],
+  },
+  likes: {
+    wander: ['I like to walk wherever my feet take me.', 'Give me a long stroll and I am happy.'],
+    routine: ['Every day the same work, and I would not change it.', 'I keep to my trade. Steady hands, steady life.'],
+    defend: ['Let anyone try to hurt this place. I will be there.', 'I look out for my neighbours.'],
+    grab: ['I have an eye for things nobody seems to own.', 'You would be amazed what people leave lying about.'],
+    sate: ['I do love my food. Too much, my mother says.', 'A good meal fixes most things.'],
+    errand: ['I long to see what lies down the road.', 'One day I will leave and see the world.'],
+    seek: ['I go after what I need. No sense waiting.'],
+    hunt: ['Nothing beats a good hunt.', 'I like a fight more than I should.'],
+    follow: ['I would follow a good leader anywhere.', 'I am happier with company on the road.'],
+    avoid: ['I keep out of trouble. Mostly.', 'I know when to keep my head down.'],
+    mend: ['I look after myself. Nobody else will.'],
+    cast: ['The old words fascinate me.'],
+    cover: ['I know every shadow and wall in this place.'],
+  },
+  needs: {
+    hunger: ['I could eat a horse, if I am honest.', 'A hot meal. That is all I want today.', 'My belly has been growling since dawn.'],
+    rest: ['Sleep. Gods, I need sleep.', 'I am worn to the bone.', 'A soft bed and a long night.'],
+    company: ['Someone to talk to, now and then.', 'It gets lonely, some days.', 'A friend or two would not go amiss.'],
+    coin: ['Coin. Always coin.', 'Work that pays, if you hear of any.', 'My purse is lighter than my worries.'],
+    roam: ['To get out of here for a while.', 'The road calls me, it does.', 'A change of scene.'],
+  },
+  content: ['I want for nothing just now.', 'I am well enough, thank you.', 'Nothing, really. A quiet life.'],
+  opinion: {
+    good: ['{name}? A good soul. I would trust them with my life.', 'I think the world of {name}.', '{name} is a friend. Always has been.'],
+    fair: ['{name}? Never had much to do with them.', 'Fair enough sort, {name}.', '{name}... keeps to themselves.'],
+    bad: ['{name}? Do not get me started.', 'I would not turn my back on {name}.', 'Keep clear of {name}, if you know what is good for you.'],
+  },
+  ofYou: {
+    good: ['You? I like you, {name}. You have a good heart.', 'You have done right by us. I will not forget it.', 'I am glad you came to town, {name}.'],
+    fair: ['You are a stranger still. We will see.', 'I do not know you well enough to say.', 'You seem harmless. So far.'],
+    bad: ['I do not trust you, {name}.', 'Frankly? I wish you would leave.', 'You are trouble. Everyone can see it.'],
+    known: ['And I heard something about you...', 'And people talk, you know...', 'Mind, I have heard things...'],
+  },
+  chat: {
+    good: ['Ha! You are good company, you know that?', 'Well now, that cheered me up.', 'You tell a fine tale, stranger.', 'I have not laughed like that in weeks.', 'We should talk more often.'],
+    bad: ['Hm. Right. Was there something else?', 'I am not sure what you mean by that.', 'I have work to be getting on with.', 'That is not funny.', 'You talk a lot, do you not?'],
+    again: ['We have only just talked.', 'Again? I have things to do.', 'Later, perhaps.'],
+  },
+  noNews: ['Nothing new, I am afraid.', 'Quiet days. Nothing to tell.', 'I have heard nothing worth repeating.'],
+  together: { chance: 0.04, company: 2, reach: 4, gap: 3, overhear: 10, turns: 2, topics: { rumour: 3, self: 1, need: 1, opinion: 1, chat: 1.5 }, while: ['', 'routine', 'wander', 'seek', 'avoid'], modes: ['idle', 'wander'] },
   prompt: 'What do you want to know?',
   place: ['The {what}? Go {dir}, {dist}.', 'Head {dir}, {dist}. You cannot miss the {what}.', 'The {what} lies {dir} of here, {dist}.'],
   person: ['{name} the {role}? At this hour, {at}. That is {dir}, {dist}.', '{name}? Try {dir}, {dist}. Usually {at} about now.'],
@@ -10,7 +58,7 @@ export const TALK: TalkDef = {
   me: 'You are talking to them.',
   dist: [[6, 'just over there'], [20, 'a stone’s throw away'], [60, 'a short walk'], [200, 'a fair walk'], [800, 'a long walk'], [1500, 'half a day’s travel'], [Infinity, 'many days’ travel']],
   at: { home: 'at home', square: 'about the square', edge: 'out past the houses', building: 'at the {what}' },
-  refuseBelow: -0.2,
+  refuseBelow: -0.25,
   refuse: ['Find it yourself.', 'I have nothing to say to your sort.', 'Ask someone else.'],
   gossip: {
     lines: {

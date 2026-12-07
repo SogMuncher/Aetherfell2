@@ -102,6 +102,7 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
   s.weather.time = 0.3;
   me.pos.x = X + 21;
   me.pos.y = Y + 22;
+  me.actor!.sheet.skills.charisma.level = 10;
   s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: a.id });
   run(sim, 1);
   const pick = (action: string): void => {
@@ -125,7 +126,7 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
   pick('back');
   pick('about');
   pick('self');
-  check('asked about themselves, they talk about their trade', (me.player?.dialogue?.text ?? '') === CONTENT.roles['smith']?.about, me.player?.dialogue?.text);
+  check('asked about themselves, they talk about their trade', (me.player?.dialogue?.text ?? '').startsWith(CONTENT.roles['smith']?.about ?? '?'), me.player?.dialogue?.text);
 }
 
 // ---- A real village from the game's start: folk begin at home and their routines reach the buildings it has. ----

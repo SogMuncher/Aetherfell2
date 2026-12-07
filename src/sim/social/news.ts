@@ -1,13 +1,13 @@
 // News: people remember deeds they see (who hurt or killed whom, where), pass them on when they meet, and are swayed by what they hear
 import type { Entity, News, SimContext, SimSystem } from '../../types';
-import { feelingOf, fillText, isCreature, sway, thingDef } from '../../content';
-import { dice, nameOf, sentences, speak } from './barks';
+import { fillText, isCreature, sway, thingDef } from '../../content';
+import { nameOf, sentences } from './barks';
+import { chatStep } from './chat';
 
 /**
  * A deed (`NewsRules.deeds`) is remembered by every talker within `rules.people.witness` of it, victim included (their
- * own side's feelings come from ecology). Once a second someone with news may tell the freshest piece another person
- * beside them lacks; the listener keeps it and feels differently about the doer by how they feel about the one it was
- * done to. News lives on the person (`ai.news`), so it goes wherever they go.
+ * own side's feelings come from ecology). It is passed on in conversation (chat.ts: asked for news, they tell the
+ * freshest piece the asker lacks, aloud). News lives on the person (`ai.news`), so it goes wherever they go.
  */
 export const newsSystem: SimSystem = (ctx: SimContext) => {
   const { state, content } = ctx;
@@ -23,28 +23,21 @@ export const newsSystem: SimSystem = (ctx: SimContext) => {
     const t = state.entities.get(ev.target);
     if (t?.actor && !t.dead) seen('hurt', state.entities.get(ev.source), t);
   }
-  for (const e of ctx.query.lively()) {
-    const mine = e.ai?.news;
-    if ((state.tick + e.id) % 20 !== 0 || !mine?.length || !talks(ctx, e) || dice(state.tick, e.id, 31) >= N.chance) continue;
-    for (const o of ctx.query.near(e.pos.x, e.pos.y, N.reach)) {
-      if (o === e || !talks(ctx, o) || feelingOf(state.factions, e, o) < 0) continue;
-      const n = [...mine].reverse().find((x) => x.doer !== o.id && !o.ai?.news?.some((y) => same(x, y)));
-      if (!n) continue;
-      speak(ctx, e, `tell.${n.did}`, undefined, { doer: n.doerName, whom: n.whomName, place: n.place });
-      remember(ctx, o, n);
-      const doer = state.entities.get(n.doer);
-      if (doer && doer !== o && n.whom !== o.id) {
-        const toWhom = o.ai?.feels?.[n.whom] ?? (n.whomSide === o.faction ? 1 : (state.factions[o.faction]?.[n.whomSide] ?? 0));
-        sway(state.factions, content.rules.people.remember, o, doer, -(N.deeds[n.did] ?? 0) * toWhom);
-        speak(ctx, o, 'heard', doer);
-      }
-      break;
-    }
-  }
+  chatStep(ctx);
 };
 
+/** Takes in a piece of news told by someone: keeps it, and feels differently about the doer by how they feel about the one it was done to. */
+export function hear(ctx: SimContext, o: Entity, n: News): void {
+  const { state, content } = ctx;
+  remember(ctx, o, n);
+  const doer = state.entities.get(n.doer);
+  if (!doer || doer === o || n.whom === o.id) return;
+  const toWhom = o.ai?.feels?.[n.whom] ?? (n.whomSide === o.faction ? 1 : (state.factions[o.faction]?.[n.whomSide] ?? 0));
+  sway(state.factions, content.rules.people.remember, o, doer, -(content.barkRules.news.deeds[n.did] ?? 0) * toWhom);
+}
+
 /** Someone who keeps and tells news: a living person with bark lines, not a traveller. */
-function talks(ctx: SimContext, e: Entity): boolean {
+export function talks(ctx: SimContext, e: Entity): boolean {
   return !e.player && !e.dead && isCreature(e) && !!thingDef(ctx.content, e.def).speech?.barks;
 }
 

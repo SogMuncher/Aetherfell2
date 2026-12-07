@@ -133,6 +133,8 @@ export interface PersonMind {
   style?: FightStyle;
   runes?: RuneId[];
   spells?: SpellHabit[];
+  /** How much winning over this kind takes, [low, high] (each person fixed within it): their feeling less this, plus the asker's charisma, sets how kindly they answer. */
+  reserve?: readonly [number, number];
 }
 
 /**

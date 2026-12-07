@@ -2,6 +2,15 @@
 import type { BarkSet } from '../types';
 
 const RAIDER: BarkSet = {
+  'ask.rumour': ['Any word on fat merchants?', 'What news, then?', 'Heard of any easy marks?'],
+  'ask.self': ['Still breathing, eh?', 'How is the leg?'],
+  'ask.chat': ['Remember that last raid? Ha!', 'Pass the flask.'],
+  'react.chat': ['Ha!', 'Heh. Good times.'],
+  'react.self': ['Tough as old boots, you.'],
+  heard: ['Ha! Good.', 'Hm. Noted.', 'Bad for business, that.'],
+  maimed: ['My hand! You will pay for my hand!', 'Argh! Get it off me!'],
+  sawMaimed: ['Ha! Chopped!', 'Ugh, messy.'],
+  trapped: ['A trap?! Cowards!'],
   hurt: ['Argh!', 'You will pay for that!', 'Lucky hit!', 'Is that all you have?', 'Grr!', 'First blood to you. Last to me.', 'That stings!', 'You little...!'],
   block: ['Too slow!', 'Ha!', 'Try harder!', 'Pathetic!', 'My grandmother hits harder.'],
   lowHealth: ['Not... like this...', 'I am done for!', 'Fall back! Fall back!', 'Spare me! I have gold!', 'Curse you...'],

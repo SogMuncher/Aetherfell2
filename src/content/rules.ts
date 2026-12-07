@@ -137,7 +137,7 @@ export const RULES: RulesDef = {
     blade: { maxHp: 4 },
     evocation: { maxMana: 6 },
     athletics: { maxStamina: 6 },
-    speech: {},
+    charisma: {},
   },
   pickReach: 4.5,
   gravity: 22,

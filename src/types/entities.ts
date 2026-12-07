@@ -121,6 +121,21 @@ export interface AiData {
   bark?: { at: number; doing: string; place: string; follower: boolean; loot: number; greet: number };
   /** Deeds this person saw or was told about, oldest first (sim/social/news.ts). */
   news?: News[];
+  /** A conversation with another person (sim/social/chat.ts): who, whether this one leads it, which line is next and when, the topics. */
+  chat?: Chat;
+  /** Tick a traveller last passed the time with them (so charm cannot be milked). */
+  talked?: number;
+}
+
+export interface Chat {
+  with: number;
+  lead: boolean;
+  step: number;
+  next: number;
+  topics: string[];
+  /** Whom an 'opinion' topic asks about; the doer of the news just told (for the reaction). */
+  about?: number;
+  heard?: number;
 }
 
 /** A deed someone saw or heard of: who did it, to whom, where and on which day. Names are kept as the dead are removed. */

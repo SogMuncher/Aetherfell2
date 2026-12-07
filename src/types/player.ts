@@ -4,7 +4,7 @@ import type { InputSnapshot } from './input';
 import type { RuneId, SpellHabit, SpellId } from './defs';
 import type { PlayerCheats } from './cheats';
 
-export type SkillId = 'blade' | 'evocation' | 'athletics' | 'speech';
+export type SkillId = 'blade' | 'evocation' | 'athletics' | 'charisma';
 
 export interface Skill {
   level: number;
@@ -40,15 +40,20 @@ export interface Sheet {
 export interface DialogueOption {
   label: string;
   /** What the option does — resolved by the social system. */
-  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'hire' | 'dismiss' | 'gear' | 'letThrough';
-  /** Which place (a landmark key) or person (an entity id) a 'place'/'person' topic asks about. */
+  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough';
+  /** Which place (a landmark key) or person (an entity id) a 'place'/'person'/'opinion' topic asks about. */
   arg?: string;
 }
 
 export interface DialogueView {
   speaker: number;
   speakerName: string;
+  /** Their trade and how they take you right now ('guarded', 'friendly'...), for the window's header. */
+  role: string;
+  mood: string;
   text: string;
+  /** The last few lines said, oldest first ("You: ...", "Bram: ..."). */
+  log: string[];
   options: DialogueOption[];
 }
 

@@ -6,7 +6,7 @@ import { pickFromView, throwFromBag, throwHeld } from './throwing';
 import { heave, lift } from './carrying';
 
 /**
- * Progression: skills that grow by doing (blade, evocation, athletics, speech), picking things up,
+ * Progression: skills that grow by doing (blade, evocation, athletics, charisma), picking things up,
  * using and dropping items, and keeping the shared party quest log up to date.
  */
 export const rpgSystem: SimSystem = (ctx: SimContext) => {

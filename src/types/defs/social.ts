@@ -1,6 +1,7 @@
 import type { DressDef } from '../art';
 import type { FactionId, ItemId, SiteId, ThingId } from './ids';
 import type { ItemStack } from '../items';
+import type { AiMode } from '../entities';
 
 
 /**
@@ -75,7 +76,25 @@ export type Routine = Partial<Record<DayPart | 'rain', readonly string[]>>;
 /** The words of conversation: topic labels and answer templates (content/talk.ts). */
 export interface TalkDef {
   /** Labels of the topics and menus. */
-  ask: { where: string; places: string; people: string; about: string; self: string; rumour: string; back: string; farewell: string; watch: string };
+  ask: { where: string; places: string; people: string; about: string; self: string; rumour: string; need: string; me: string; opinions: string; chat: string; back: string; farewell: string; watch: string };
+  /** Charisma: each level past the first adds `perLevel` to how kindly people answer; under `cold` they answer curtly, over `warm` gladly; `reserve` for kinds without their own. Passing the time sways them by `gain`/`loss`, once per `every` seconds. */
+  charm: { perLevel: number; reserve: readonly [number, number]; cold: number; warm: number; gain: number; loss: number; every: number };
+  /** How someone takes you, shown in the window: the word for each regard under its number (the last covers the rest). */
+  moods: readonly [number, string][];
+  /** Said before an answer by tone (cold, warm); a cold person turns personal questions away with `cold.no`. */
+  tone: { cold: readonly string[]; warm: readonly string[]; no: readonly string[] };
+  /** About themselves: what they are keenest on (a behaviour kind) and what they need most (a need id), each a few lines. */
+  likes: Readonly<Record<string, readonly string[]>>;
+  needs: Readonly<Record<string, readonly string[]>>;
+  content: readonly string[];
+  /** What they think of someone ({name}) and of you, by feeling: good, fair, bad; `known` opens what they heard you did. */
+  opinion: { good: readonly string[]; fair: readonly string[]; bad: readonly string[] };
+  ofYou: { good: readonly string[]; fair: readonly string[]; bad: readonly string[]; known: readonly string[] };
+  /** Passing the time: how it went, and asked again too soon. */
+  chat: { good: readonly string[]; bad: readonly string[]; again: readonly string[] };
+  noNews: readonly string[];
+  /** People talking to each other (sim/social/chat.ts): see ChatRules. */
+  together: ChatRules;
   /** Said when a menu of topics opens. */
   prompt: string;
   /** Where a place is: {what} {dir} {dist}. */
@@ -100,6 +119,23 @@ export interface TalkDef {
   /** Doors kept at night (tile `watch`): how long they leave it open, their answer, and the notice at a barred one. */
   /** `seconds`: how long a guard who agreed holds the gate up; `pass`: how long a keeper who opened it at night to walk through holds it. */
   watch: { yes: string; barred: string; seconds: number; pass: number };
+}
+
+/** When people strike up talk with each other and what about; asks and reactions are bark moments `ask.<topic>` / `react.<topic>` / `heard`. */
+export interface ChatRules {
+  /** Chance a second that a free talker starts talking to someone within `reach`, raised by `company` times their need for company. */
+  chance: number;
+  company: number;
+  reach: number;
+  /** Seconds between lines; a traveller within `overhear` metres writes overheard news in the journal. */
+  gap: number;
+  overhear: number;
+  /** Exchanges per conversation (they take turns asking), and how often each topic is asked. */
+  turns: number;
+  topics: Readonly<Record<string, number>>;
+  /** What they may be busy with and still stop to talk ('' = nothing), and how they must be moving (never mid-walk). */
+  while: readonly string[];
+  modes: readonly AiMode[];
 }
 
 export interface FactionDef {
