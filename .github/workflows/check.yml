@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npm i -g playwright && playwright install --with-deps --only-shell chromium
+      - run: npm i -g playwright && playwright install --with-deps --no-shell chromium
       - run: npm run check:boot
   # the one required check: a skipped or failed job above must not count as passing
   check:
