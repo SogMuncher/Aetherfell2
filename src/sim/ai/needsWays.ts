@@ -1,0 +1,60 @@
+// Brain behaviours that meet a person's needs: eat from the bag, go where a need eases, and walk an errand (journey, hunt, way down)
+import type { BehaviourDef, Vec2 } from '../../types';
+import { countItem } from '../../types';
+import { itemDef, needSpot, pressing } from '../../content';
+import { type Senses, go, goVia } from './senses';
+import { engage } from './tactics';
+
+type Def<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
+
+export function sate(s: Senses, b: Def<'sate'>): boolean {
+  const { me, ctx } = s;
+  for (const [need] of pressing(me.actor.sheet.needs, b.above)) {
+    const food = me.actor.inventory.find((st) => itemDef(ctx.content, st.id)?.use?.some((f) => f.type === 'sate' && f.need === need));
+    if (food) {
+      me.actor.wantUse = food.id;
+      return go(s, 'idle', null);
+    }
+  }
+  return false;
+}
+
+export function seek(s: Senses, b: Def<'seek'>): boolean {
+  const { me, ctx } = s;
+  const n = me.npc;
+  if (!n || me.errand) return false;
+  const coin = countItem(me.actor.inventory, ctx.content.rules.currency);
+  for (const [need] of pressing(me.actor.sheet.needs, b.above)) {
+    let best: Vec2 | undefined;
+    let bd = Infinity;
+    for (const [word, p] of Object.entries(ctx.content.needs[need]?.at ?? {})) {
+      const spot = needSpot(ctx.content, n, word);
+      if (!spot || (p.pay ?? 0) > coin) continue;
+      const d = Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y);
+      if (d < bd) [best, bd] = [spot, d];
+    }
+    if (!best) continue;
+    return bd > 1.5 ? goVia(s, 'goto', best) : go(s, 'idle', null);
+  }
+  return false;
+}
+
+/** Walks the errand's way (out forwards, back backwards); at the spot hunts its prey or potters about. */
+export function errand(s: Senses, b: Def<'errand'>): boolean {
+  const { me, ctx } = s;
+  const er = me.errand;
+  if (!er || er.stage === 'lost' || er.way.length === 0) return false;
+  if (er.stage === 'there') {
+    const prey = er.prey ? s.seen.find((o) => o.e.def === er.prey && !o.e.dead) : undefined;
+    if (prey) return engage(s, prey.e, undefined);
+    const spot = er.way[er.way.length - 1] as Vec2;
+    const end = me.ai.aim ?? me.ai.goal;
+    if (me.ai.mode === 'goto' && end && Math.hypot(end.x - spot.x, end.y - spot.y) < b.potter + 1) return true;
+    if (Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y) > b.potter || ctx.rng.chance(0.1)) return goVia(s, 'goto', { x: spot.x + ctx.rng.range(-b.potter, b.potter), y: spot.y + ctx.rng.range(-b.potter, b.potter) });
+    return go(s, 'idle', null);
+  }
+  const at = (i: number): Vec2 | undefined => er.way[er.stage === 'out' ? i : er.way.length - 1 - i];
+  let next = at(er.next);
+  while (next && er.next < er.way.length - 1 && Math.hypot(next.x - me.pos.x, next.y - me.pos.y) < 4) next = at(++er.next);
+  return next ? goVia(s, 'goto', next) : false;
+}

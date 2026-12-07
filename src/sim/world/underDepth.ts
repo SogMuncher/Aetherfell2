@@ -46,3 +46,15 @@ export function underDepth(seed: number, x: number, y: number, realm = 'underwor
   for (let k = 0; k < pts.length; k += 2) best = Math.min(best, Math.hypot((pts[k] ?? 0) - x, (pts[k + 1] ?? 0) - y));
   return best / far;
 }
+
+/** The nearest way down within `far` m of (x, y), known from the seed alone, or null. */
+export function wayDownNear(seed: number, x: number, y: number, far: number): { x: number; y: number } | null {
+  const pts = waysNear(seed, Math.floor(x / REGION_SIZE), Math.floor(y / REGION_SIZE), far);
+  let best: { x: number; y: number } | null = null;
+  let bd = far;
+  for (let k = 0; k < pts.length; k += 2) {
+    const d = Math.hypot((pts[k] ?? 0) - x, (pts[k + 1] ?? 0) - y);
+    if (d < bd) [best, bd] = [{ x: pts[k] ?? 0, y: pts[k + 1] ?? 0 }, d];
+  }
+  return best;
+}

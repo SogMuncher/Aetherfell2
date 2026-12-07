@@ -33,6 +33,8 @@ export interface Sheet {
   spells?: SpellHabit[];
   stats: Stats;
   skills: Record<SkillId, Skill>;
+  /** How pressing each need is (0..1, content/needs.ts); people only, travellers have none. */
+  needs?: Record<string, number>;
 }
 
 export interface DialogueOption {

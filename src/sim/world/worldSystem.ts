@@ -2,9 +2,10 @@ import { type Entity, type Location, type PlannedStructure, type SimContext, typ
 import { REGION_SIZE, type SiteLayout, greatAround, siteInRegion, siteStep } from './sites';
 import type { Terrain } from './terrain';
 import type { WorldTiles } from './worldTiles';
-import { populate, raise } from './worldPopulate';
+import { populate, raise, refill } from './worldPopulate';
 import { furnishHalls } from './underFurnish';
 import { sleepFarPlaces } from './placeSleep';
+import { awayLife } from './awayLife';
 import { type Budget, PATCH, PATCH_LOAD, loadAhead, loadArea, unloadFarChunks, warmWaysDown } from './worldLoad';
 export { unloadFarChunks } from './worldLoad';
 
@@ -129,6 +130,12 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
           if (!site || !landed || populate(ctx, loc, site)) loc.populated = true;
         }
       }
+      // Folk a save left out come back as the party comes near their homes.
+      if (loc.dropped && loc.populated && nearest - loc.radius < fill) {
+        const site = layouts.get(loc.id) ?? siteInRegion(state.seed, Math.floor(loc.pos.x / REGION_SIZE), Math.floor(loc.pos.y / REGION_SIZE), probe);
+        if (site) layouts.set(loc.id, site);
+        if (site) refill(ctx, loc, site, (x, y) => tiles.loaded(x, y) && players.some((p) => Math.hypot(p.pos.x - x, p.pos.y - y) < fill));
+      }
       if (!loc.discovered && who && nearest < loc.radius + 8) {
         loc.discovered = true;
         loc.discoveredAt = state.tick;
@@ -142,6 +149,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
 
     if (state.tick % 100 === 0) unloadFarChunks(state, players.map((p) => p.pos), tiles);
     sleepFarPlaces(ctx, players);
+    awayLife(ctx);
   };
 }
 

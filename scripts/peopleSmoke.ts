@@ -1,7 +1,8 @@
 // People: one body and one sheet for everyone, magic from the runes they know, their own likes and their own feelings (ground and 3D cells)
 import { CONTENT } from '../src/content';
 import type { Entity, ThingDef } from '../src/types';
-import { CUBE, STONE, check, failures, run, world } from './matterKit';
+import { CUBE, STONE, check, failures, flatten, run, world } from './matterKit';
+import { tileCode } from '../src/content/tiles';
 import { hit, sheetOf, spawner } from './smokeKit';
 
 const body = (t: ThingDef | undefined): string => JSON.stringify([t?.body, t?.health, t?.actor?.speed, t?.wears]);
@@ -14,7 +15,7 @@ check('every kind of person has the traveller\'s body', kinds.length >= 4 && kin
   const a = spawn('villager', me.pos.x + 20, me.pos.y + 20);
   const b = spawn('villager', me.pos.x + 24, me.pos.y + 20);
   check('two people of one kind like things a little differently', !!a.ai?.likes && JSON.stringify(a.ai.likes) !== JSON.stringify(b.ai?.likes));
-  check('a creature and a traveller have the same sheet', JSON.stringify(Object.keys(sheetOf(a)).sort()) === JSON.stringify(Object.keys(sheetOf(me)).filter((k) => k !== 'channel').sort()));
+  check('a creature and a traveller have the same sheet', JSON.stringify(Object.keys(sheetOf(a)).filter((k) => k !== 'needs').sort()) === JSON.stringify(Object.keys(sheetOf(me)).filter((k) => k !== 'channel').sort()) && !!sheetOf(a).needs);
 }
 
 for (const raised of [false, true]) {
@@ -22,6 +23,8 @@ for (const raised of [false, true]) {
   const { sim, me } = world();
   const { spawn } = spawner(sim);
   const z0 = Math.floor(me.z) + 2;
+  // Open grass round them, so nothing stands between (only the 3D floor differs).
+  flatten(sim, Math.floor(me.pos.x), Math.floor(me.pos.y), 16, tileCode('grass'));
   if (raised) {
     for (let j = -16; j <= 16; j++) for (let i = -16; i <= 16; i++) sim.state.volume.set(Math.floor(me.pos.x) + i, Math.floor(me.pos.y) + j, z0, CUBE, STONE);
     me.z = me.prevZ = z0 + 1;
@@ -36,7 +39,8 @@ for (const raised of [false, true]) {
   const s = sheetOf(v);
   s.runes = ['fire'];
   s.spells = [{ runes: ['fire'], range: [0, 30], chance: 1 }];
-  if (v.ai?.likes) v.ai.likes.cast = 9.5;
+  // (Standing their ground: where idle wandering takes them depends on every roll of the dice before.)
+  if (v.ai?.likes) Object.assign(v.ai.likes, { cast: 9.5, wander: 0 });
   (v.ai ?? { feels: {} }).feels = { [me.id]: -1 };
   const mana0 = s.mana;
   let cast = false;

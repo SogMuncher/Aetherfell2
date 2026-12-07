@@ -7,6 +7,7 @@ import type { SwingDir } from '../input';
 import type { ItemCategory } from './items';
 import type { HandlingDef } from './handling';
 import type { Routine } from './social';
+import type { LifeRules } from './needs';
 
 
 /**
@@ -237,6 +238,7 @@ export interface RulesDef {
    * within `witness` metres; at most `remember` people are remembered (the oldest go first).
    */
   people: { spread: number; hurt: number; saved: number; witness: number; remember: number };
+  life: LifeRules;
 }
 
 /** Colours of the screen furniture (content/hud.ts), as CSS colours. */

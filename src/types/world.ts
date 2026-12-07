@@ -28,6 +28,8 @@ export interface Location {
   discoveredAt?: number;
   /** Where its buildings stand, by recipe id (plus 'square'): the spot outside a door. Townsfolk give directions to these. */
   landmarks?: Record<string, Vec2>;
+  /** Folk seats left out of a save (nothing lasting about them): remade from the seed as the party comes near. */
+  dropped?: number[];
 }
 
 export interface JournalEntry {

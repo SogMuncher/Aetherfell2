@@ -15,8 +15,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   manaTonic: { name: 'Aether tonic', category: 'potion', weight: 0.3, value: 14, tint: 0x4070e0, look: { sparkle: true, glow: 0xb0d0ff }, use: [{ type: 'restore', stat: 'mana', amount: 45 }] },
   antidote: { name: 'Bitterroot antidote', category: 'potion', weight: 0.2, value: 10, tint: 0x60b050, use: [{ type: 'cure', tag: 'poison' }, { type: 'heal', amount: 5 }] },
   vigourTonic: { name: 'Vigour tonic', category: 'potion', weight: 0.3, value: 10, tint: 0xe0c040, use: [{ type: 'restore', stat: 'stamina', amount: 80 }] },
-  bread: { name: 'Bread', category: 'food', weight: 0.2, value: 2, tint: 0xc09050, use: [{ type: 'heal', amount: 10 }, { type: 'restore', stat: 'stamina', amount: 30 }] },
-  venison: { name: 'Venison', category: 'food', weight: 1, value: 6, tint: 0x9a3a2a, use: [{ type: 'heal', amount: 16 }, { type: 'restore', stat: 'stamina', amount: 30 }] },
+  bread: { name: 'Bread', category: 'food', weight: 0.2, value: 2, tint: 0xc09050, use: [{ type: 'heal', amount: 10 }, { type: 'restore', stat: 'stamina', amount: 30 }, { type: 'sate', need: 'hunger', amount: 0.45 }] },
+  venison: { name: 'Venison', category: 'food', weight: 1, value: 6, tint: 0x9a3a2a, use: [{ type: 'heal', amount: 16 }, { type: 'restore', stat: 'stamina', amount: 30 }, { type: 'sate', need: 'hunger', amount: 0.7 }] },
   oilFlask: {
     name: 'Lamp-oil flask',
     category: 'throwable',
@@ -91,7 +91,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   /** Blow it to call the airship to you (it is built the first time); blow it again to send it somewhere new. */
   skyHorn: { name: 'Sky horn', category: 'tool', weight: 0.6, value: 40, tint: 0xd8c8a0, material: 'wood', look: { form: 'horn' }, calls: 'airship' },
   ...runeStones(),
-  spicedCider: { name: 'Spiced cider', category: 'food', weight: 0.4, value: 4, tint: 0xc07028, look: { form: 'vessel', body: 'jug' }, use: [{ type: 'status', id: 'warmed', ticks: 1200 }, { type: 'cure', tag: 'cold' }, { type: 'restore', stat: 'stamina', amount: 15 }] },
+  spicedCider: { name: 'Spiced cider', category: 'food', weight: 0.4, value: 4, tint: 0xc07028, look: { form: 'vessel', body: 'jug' }, use: [{ type: 'status', id: 'warmed', ticks: 1200 }, { type: 'cure', tag: 'cold' }, { type: 'restore', stat: 'stamina', amount: 15 }, { type: 'sate', need: 'hunger', amount: 0.15 }] },
 };
 
 /**

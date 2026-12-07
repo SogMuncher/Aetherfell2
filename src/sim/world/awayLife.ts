@@ -1,0 +1,160 @@
+// Life away from the party: places send people out on errands their needs call for, and those far away keep to them by the clock
+/**
+ * Every `rules.life.plan` ticks each place lets up to `send` of its people (awake or asleep) whose most pressing need
+ * calls for an errand (content/needs.ts ERRANDS) set out on it, while fewer than `out` are out world-wide. Townsfolk
+ * left at home cost nothing while away: they are caught up when they wake (placeSleep.ts). Those out are never
+ * stepped: each stage has an end tick, and only then is anything worked out (one roll for how a hunt or a trip below
+ * went). Near the party the live world walks them instead (the `errand` behaviour); this only moves them on to the
+ * next stage, the same either way. Rolls come from the person and the tick, not the shared stream.
+ */
+import type { Content, Entity, ErrandDef, Location, SimContext } from '../../types';
+import { addItem } from '../../types';
+import { isCreature, itemDef, pressing, rollLoot, ticksPerHour } from '../../content';
+import { makeRng } from '../rng';
+import { OUT, areaKey, catchUp, fileAway } from './placeSleep';
+import { errandAt, walkTicks } from './errandWay';
+import { planWay } from './errandPlan';
+
+const dice = (ctx: SimContext, e: Entity, salt: number): ReturnType<typeof makeRng> => makeRng({ rng: (ctx.state.seed ^ Math.imul(e.id, 0x9e3779b1) ^ Math.imul(salt, 0x85ebca6b)) | 0 });
+
+function hoursOf(c: Content, span: [number, number], r: ReturnType<typeof makeRng>): number {
+  return Math.round(r.range(span[0], span[1]) * ticksPerHour(c));
+}
+
+/** Arrived: they stay a while. */
+function arrive(ctx: SimContext, e: Entity, def: ErrandDef): void {
+  const er = e.errand;
+  if (!er) return;
+  er.stage = 'there';
+  er.start = ctx.state.tick;
+  er.end = ctx.state.tick + hoursOf(ctx.content, def.stay, dice(ctx, e, er.start));
+}
+
+/** Done there: away from anyone, one roll says how it went (they may not come back); then the market, the needs met, and home. */
+function finish(ctx: SimContext, e: Entity, def: ErrandDef, live: boolean): void {
+  const er = e.errand;
+  if (!er || !e.actor) return;
+  const { content } = ctx;
+  const bag = e.actor.inventory;
+  if (!live) {
+    const r = dice(ctx, e, er.end);
+    const prey = er.prey ? content.things[er.prey] : undefined;
+    const danger = prey ? Math.max(0.3, (prey.health?.hp ?? 10) / Math.max(1, e.maxHp)) : 1 + (er.deep ?? 0);
+    const skill = Math.max(...Object.values(e.actor.sheet.skills).map((s) => s.level));
+    if (r.chance((def.risk * danger) / (1 + skill * 0.1))) {
+      er.stage = 'lost';
+      return;
+    }
+    const table = prey?.onDestroy?.loot ?? def.loot;
+    if (table) for (let n = prey ? 1 + r.int(2) : 1; n > 0; n--) for (const s of rollLoot(content, table, r, er.deep ?? 0)) addItem(bag, s.id, s.count);
+    if (r.chance(Math.min(0.9, def.risk * 3 * danger))) e.hp = Math.max(1, e.hp * r.range(0.35, 0.9));
+  }
+  // What they went to sell goes for its worth in coin.
+  for (const st of [...bag]) {
+    const it = itemDef(content, st.id);
+    if (!it || !def.sell?.includes(it.category)) continue;
+    bag.splice(bag.indexOf(st), 1);
+    addItem(bag, content.rules.currency, Math.max(1, Math.round(it.value * st.count * 0.6)));
+  }
+  const needs = e.actor.sheet.needs;
+  if (needs) for (const [k, v] of Object.entries(def.eases)) needs[k] = Math.max(0, (needs[k] ?? 0) - v);
+  er.stage = 'back';
+  er.start = ctx.state.tick;
+  er.end = ctx.state.tick + walkTicks(er.way, content.rules.life.pace);
+  er.next = 0;
+}
+
+/** Moves an errand on once its stage is over: by arriving (live) or by the clock (away); home again, it is over. */
+function advance(ctx: SimContext, e: Entity, live: boolean): void {
+  const er = e.errand;
+  const def = er ? ctx.content.errands[er.kind] : undefined;
+  if (!er || !def || er.stage === 'lost') return;
+  const t = ctx.state.tick;
+  const end = er.way[er.stage === 'back' ? 0 : er.way.length - 1];
+  // A walker held up on the way (twice its walking time) is taken to be there.
+  const reached = live ? (!!end && Math.hypot(end.x - e.pos.x, end.y - e.pos.y) < 4) || t >= er.end * 2 - er.start : t >= er.end;
+  if (er.stage === 'out' && reached) arrive(ctx, e, def);
+  else if (er.stage === 'there' && t >= er.end) finish(ctx, e, def, live);
+  else if (er.stage === 'back' && reached) delete e.errand;
+}
+
+/** Who of a place may set out now, and on what: the first errand their most pressing need calls for that has a way. */
+function sendOut(ctx: SimContext, loc: Location, folk: Entity[], room: number): number {
+  const { content, state } = ctx;
+  const r = makeRng({ rng: (state.seed ^ Math.imul(loc.id + 1, 0x27d4eb2d) ^ state.tick) | 0 });
+  let sent = 0;
+  for (let tries = 0; tries < content.rules.life.send * 3 && sent < Math.min(room, content.rules.life.send) && folk.length; tries++) {
+    const e = folk.splice(r.int(folk.length), 1)[0] as Entity;
+    if (!e.npc || !isCreature(e)) continue;
+    if (e.sleptAt !== undefined) catchUp(ctx, e);
+    const likes = e.ai.likes ?? {};
+    for (const [need] of pressing(e.actor.sheet.needs, 0)) {
+      const pick = Object.entries(content.errands).find(([, d]) => d.need === need && (e.actor.sheet.needs?.[need] ?? 0) >= d.above && (!d.like || (likes[d.like.do] ?? 0) >= d.like.least));
+      if (!pick) continue;
+      const [kind, def] = pick;
+      const w = planWay(content, state.seed, def, loc, e.npc.home, state.locations, r);
+      if (!w) continue;
+      e.errand = { kind, stage: 'out', way: w.way, start: state.tick, end: state.tick + walkTicks(w.way, content.rules.life.pace), next: 0, ...(w.prey ? { prey: w.prey } : {}), ...(w.deep !== undefined ? { deep: w.deep } : {}) };
+      sent++;
+      break;
+    }
+  }
+  return sent;
+}
+
+export function awayLife(ctx: SimContext): void {
+  const { state, content } = ctx;
+  const L = content.rules.life;
+  if (state.tick % L.every !== 0) return;
+  // Those out of sight: on to their next stage by the clock. Back home (or lost) they are filed where they now are.
+  const out = state.asleep.get(OUT) ?? [];
+  const still: Entity[] = [];
+  for (const e of out) {
+    advance(ctx, e, false);
+    if (e.errand && e.errand.stage !== 'lost') {
+      still.push(e);
+      continue;
+    }
+    const at = e.errand ? errandAt(e, state.tick)?.at : e.npc?.home;
+    if (at) e.pos = { x: at.x, y: at.y };
+    fileAway(state, e, L.area);
+  }
+  if (still.length) state.asleep.set(OUT, still);
+  else state.asleep.delete(OUT);
+  let busy = still.length;
+  for (const e of state.entities.values()) {
+    if (!e.errand || e.dead) continue;
+    advance(ctx, e, true);
+    if (e.errand) busy++;
+  }
+  if (state.tick % L.plan !== 0 || busy >= L.out) return;
+  // Each place's people, awake or asleep, who are free to go.
+  const folk = new Map<number, Entity[]>();
+  const add = (e: Entity): void => {
+    if (e.site === undefined || !e.npc || e.errand || e.dead || e.faction !== content.rules.factions.folk) return;
+    let l = folk.get(e.site);
+    if (!l) folk.set(e.site, (l = []));
+    l.push(e);
+  };
+  for (const e of state.entities.values()) add(e);
+  for (const [key, list] of state.asleep) if (key !== OUT) for (const e of list) add(e);
+  for (const loc of state.locations) {
+    const l = folk.get(loc.id);
+    if (!l || busy >= L.out) continue;
+    const sent = l.filter((e) => e.sleptAt !== undefined);
+    const n = sendOut(ctx, loc, l, L.out - busy);
+    busy += n;
+    // Asleep ones who set out leave their square for the list of those out.
+    if (n) for (const e of sent) if (e.errand) moveOut(state, e, L.area);
+  }
+}
+
+function moveOut(state: SimContext['state'], e: Entity, side: number): void {
+  const key = areaKey(e.pos.x, e.pos.y, side);
+  const list = state.asleep.get(key);
+  const i = list ? list.indexOf(e) : -1;
+  if (!list || i < 0) return;
+  list.splice(i, 1);
+  if (!list.length) state.asleep.delete(key);
+  fileAway(state, e, side);
+}

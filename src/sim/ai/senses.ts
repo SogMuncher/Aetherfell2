@@ -1,7 +1,7 @@
 // What a creature notices when it stops to think, and the small moves every behaviour shares.
-import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Creature, Entity, FactionId, SimContext, Vec2 } from '../../types';
+import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Content, Creature, Entity, FactionId, SimContext, Vec2 } from '../../types';
 import { unpackSpot } from '../../types';
-import { thingDef } from '../../content';
+import { thingDef, wantOf } from '../../content';
 import { findPath } from './paths';
 
 /** Someone the creature can see (in range in 3D, with a clear line from eye to eye). */
@@ -62,7 +62,7 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
   const seen: Seen[] = [];
   const items: { e: Entity; d: number }[] = [];
   const props: { e: Entity; d: number }[] = [];
-  const ways = waysOf(brain, me.ai.likes);
+  const ways = waysOf(brain, me.ai.likes, ctx.content, me.actor.sheet.needs);
   const looks = ways.some((b) => b.do === 'grab');
   const handles = ways.some((b) => b.do === 'lift' || b.do === 'smash' || b.do === 'cover' || b.do === 'lure');
   const eye = me.z + thingDef(ctx.content, me.def).body.height * 0.85;
@@ -98,9 +98,11 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
  * The brain's behaviours in the order this creature tries them: a person's most liked first (never what they do not
  * like at all); a creature with no likes keeps its brain's own order.
  */
-export function waysOf(brain: BrainDef, likes: Partial<Record<BehaviourKind, number>> | undefined): BehaviourDef[] {
+export function waysOf(brain: BrainDef, likes: Partial<Record<BehaviourKind, number>> | undefined, c?: Content, needs?: Record<string, number>): BehaviourDef[] {
   if (!likes) return brain.behaviours;
-  return brain.behaviours.filter((b) => (likes[b.do] ?? 0) > 0).sort((x, y) => (likes[y.do] ?? 0) - (likes[x.do] ?? 0));
+  // Pressing needs raise the behaviours they drive (content/needs.ts).
+  const want = (k: BehaviourKind): number => (c ? wantOf(c, likes[k] ?? 0, k, needs) : (likes[k] ?? 0));
+  return brain.behaviours.filter((b) => (likes[b.do] ?? 0) > 0).sort((x, y) => want(y.do) - want(x.do));
 }
 
 /** Sets how the creature moves and where to. Anything but a chase drops its target. */

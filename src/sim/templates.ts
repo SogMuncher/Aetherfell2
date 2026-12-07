@@ -55,6 +55,8 @@ export function dress(content: Content, e: Entity, rng: Rng): void {
     const spread = content.rules.people.spread;
     e.ai.likes = Object.fromEntries(Object.entries(d.mind.likes).map(([k, v]) => [k, (v ?? 0) * (1 + rng.range(-spread, spread))]));
   }
+  // People start part way into each need, so a town does not all go hungry at once (from their id: the shared dice are left alone).
+  if (d?.mind && e.actor && !e.actor.sheet.needs) e.actor.sheet.needs = Object.fromEntries(Object.keys(content.needs).map((k, i) => [k, (((Math.imul(e.id + 1, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b)) >>> 0) % 1000) / 2000]));
 }
 
 /** A fresh character sheet (content.rules.sheet), with the runes and spells a person's mind starts out knowing. */
