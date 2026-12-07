@@ -37,6 +37,8 @@ export class JobPool {
   private readonly runningKeys = new Map<string, number>();
   private readonly cores: Core[] = [];
   private readonly inbox: { ask: Ask; result: unknown }[] = [];
+  // finished but not yet handed out: asking again must not start the same job (frames are rare on a slow machine)
+  private readonly readyKeys = new Set<string>();
   private nextId = 1;
 
   /** `make` starts one worker (null: run everything here). */
@@ -63,7 +65,7 @@ export class JobPool {
   ask<K extends JobKind>(kind: K, key: string, args: JobArgs<K>, prio: number, lane: number, done: (r: JobResult<K>) => void): void {
     const a = this.waiting.get(key);
     if (a) a.prio = prio;
-    else if (!this.runningKeys.has(key)) this.waiting.set(key, { kind, args, prio, lane, done: done as (r: unknown) => void });
+    else if (!this.runningKeys.has(key) && !this.readyKeys.has(key)) this.waiting.set(key, { kind, args, prio, lane, done: done as (r: unknown) => void });
   }
 
   /** Not wanted any more: forgotten if waiting, its result thrown away if running. */
@@ -82,6 +84,7 @@ export class JobPool {
     for (const r of this.running.values()) r.ask.done = () => {};
     this.runningKeys.clear();
     this.inbox.length = 0;
+    this.readyKeys.clear();
   }
 
   /** Runs a job here, to its end, at once (something the view cannot do without). */
@@ -94,6 +97,7 @@ export class JobPool {
 
   /** Once a frame: hands out finished results, keeps every core busy, or (no workers) works jobs for up to `ms`. */
   pump(ms: number): void {
+    this.readyKeys.clear();
     for (const { ask, result } of this.inbox.splice(0)) ask.done(result);
     if (this.cores.length) {
       for (const c of this.cores) this.feed(c);
@@ -142,7 +146,10 @@ export class JobPool {
     const r = this.running.get(m.id);
     this.running.delete(m.id);
     if (r && this.runningKeys.get(r.key) === m.id) this.runningKeys.delete(r.key);
-    if (r && m.error === undefined) this.inbox.push({ ask: r.ask, result: m.result });
+    if (r && m.error === undefined) {
+      this.inbox.push({ ask: r.ask, result: m.result });
+      this.readyKeys.add(r.key);
+    }
     else if (m.error !== undefined) console.warn('background job failed:', m.error);
     this.feed(c);
   }
