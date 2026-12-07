@@ -168,30 +168,51 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
     if (!was || Math.hypot(at.x - sq.x, at.y - sq.y) < Math.hypot(was.x - sq.x, was.y - sq.y)) landmarks[h.building] = at;
   }
   loc.landmarks ??= landmarks;
-  // One villager per house, taking the site's roles in turn; then the staff of each workplace, who live over the shop.
-  // What each role sells, asks and wears, and the body it has, is data.
-  const roles = def.villagers ?? [];
-  let n = 0;
-  const homeHere = (h: House): boolean => here(h.geometry.home.x, h.geometry.home.y);
   // Only those whose home is in `here` take a turn of the tick's share (the rest of a vast place's folk cost nothing).
-  const one = (role: string, h: House): boolean => {
-    const idx = n++;
-    if (!homeHere(h)) return true;
-    if (!mine()) return !stop;
-    settle(ctx, loc, site, role, h, idx);
+  for (const [idx, st] of seatsOf(ctx, site).entries()) {
+    if (!here(st.h.geometry.home.x, st.h.geometry.home.y)) continue;
+    if (!mine()) {
+      if (stop) return done();
+      continue;
+    }
+    settle(ctx, loc, site, st.role, st.h, idx);
     made++;
-    return true;
-  };
-  if (roles.length > 0) for (const [idx, h] of site.houses.entries()) if (!one(roles[idx % roles.length] ?? 'farmer', h)) return done();
+  }
+  return done();
+}
+
+/**
+ * A place's folk in order (each one's seat): one villager per house, taking the site's roles in turn; then the staff of
+ * each workplace, who live over the shop. What each role sells, asks and wears, and the body it has, is data.
+ */
+function seatsOf(ctx: SimContext, site: SiteLayout): { role: string; h: House }[] {
+  const roles = ctx.content.sites[site.kind]?.villagers ?? [];
+  const out: { role: string; h: House }[] = [];
+  if (roles.length > 0) for (const [idx, h] of site.houses.entries()) out.push({ role: roles[idx % roles.length] ?? 'farmer', h });
   for (const h of site.workplaces) {
     const staff = ctx.content.structures[h.building]?.staff;
     if (!staff) continue;
     for (let s = 0; s < staff.count; s++) {
       const role = staff.roles[(h.structure.seed + s) % staff.roles.length];
-      if (role && !one(role, h)) return done();
+      if (role) out.push({ role, h });
     }
   }
-  return done();
+  return out;
+}
+
+/** Folk a save left out (nothing lasting about them) moving back in round `here`, a few a tick, remade from the seed. */
+export function refill(ctx: SimContext, loc: Location, site: SiteLayout, here: (x: number, y: number) => boolean): void {
+  const seats = seatsOf(ctx, site);
+  let made = 0;
+  loc.dropped = (loc.dropped ?? []).filter((idx) => {
+    const st = seats[idx];
+    if (!st) return false;
+    if (made >= FILLS_PER_TICK || !here(st.h.geometry.home.x, st.h.geometry.home.y)) return true;
+    settle(ctx, loc, site, st.role, st.h, idx);
+    made++;
+    return false;
+  });
+  if (!loc.dropped.length) delete loc.dropped;
 }
 
 /** Someone who lives in house `h` and works as `role`: their routine spots, rack, quest and body. */
@@ -231,7 +252,7 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
     });
   }
   // They start the day at home and walk out to wherever their routine sends them.
-  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, questId, stock } });
+  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, questId, stock, seat: idx } });
   const q = questId === null ? undefined : state.quests.find((qq) => qq.id === questId);
   if (q) q.giver = v.id;
 }

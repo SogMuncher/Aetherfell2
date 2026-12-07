@@ -5,6 +5,7 @@ import { grab, throwAt } from './handling';
 import { heaveAt, liftUp, smash } from './carrying';
 import { engage } from './tactics';
 import { cover, lure, mend } from './wiles';
+import { errand, sate, seek } from './needsWays';
 
 /**
  * The shared library of behaviours every creature brain picks from (content/living.ts).
@@ -151,6 +152,9 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   mend,
   cover,
   lure,
+  sate,
+  seek,
+  errand,
 
   wander(s, b) {
     const { rng } = s.ctx;

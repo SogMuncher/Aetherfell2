@@ -290,7 +290,7 @@ check('content validates', validateContent(CONTENT).length === 0, validateConten
     run(sim, 40);
     const back = who ? sim.state.entities.get(who.id) : undefined;
     const thing = up ? sim.state.entities.get(up.id) : undefined;
-    check('coming back wakes them as they were (a wound stays)', !!back && back.hp === was.hp, `hp ${back?.hp} (was ${was.hp})`);
+    check('coming back wakes them caught up on the time away (a wound has begun to mend)', !!back && back.hp > (was.hp ?? Infinity), `hp ${back?.hp} (was ${was.hp})`);
     check('a thing up on a 3D floor wakes where it stood', !!thing && thing.z === was.z && thing.pos.x === was.x && !!up && ground(up) > 0.5, `z ${thing?.z} (was ${was.z}), ${up ? ground(up).toFixed(1) : '-'} m up`);
   }
 }

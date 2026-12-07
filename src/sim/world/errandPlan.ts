@@ -1,0 +1,59 @@
+// Where an errand leads, from the seed: the road to a neighbouring place, a spot in the wild where prey lives, or a way down
+import type { Content, ErrandDef, Location, Rng, ThingId, Vec2 } from '../../types';
+import { landOf } from './terrain';
+import { REGION_SIZE } from './siteKinds';
+import { siteShape } from './siteShape';
+import { SPAN, chosen, netOf, shapesAround, siteKey } from './wayParts';
+import { wayKey, wayStep } from './wayRoute';
+import { wayDownNear } from './underDepth';
+
+export interface ErrandWay {
+  way: Vec2[];
+  prey?: ThingId;
+  deep?: number;
+}
+
+/** Animals of the land whose own drops hold an item of this kind. */
+function preyFor(c: Content, kind: string): ThingId[] {
+  return c.habitats.filter((h) => !h.realm || h.realm === 'overworld').map((h) => h.thing).filter((t) => (c.loot[c.things[t]?.onDestroy?.loot ?? '']?.entries ?? []).some((en) => c.items[en.item]?.category === kind));
+}
+
+/** The way for an errand from `home` in place `loc`, or null when there is none (yet: a road still being worked out is tried again later). */
+export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location, home: Vec2, places: readonly Location[], rng: Rng): ErrandWay | null {
+  const land = landOf(seed);
+  if (def.to === 'town') {
+    const rx = Math.floor(loc.pos.x / REGION_SIZE);
+    const ry = Math.floor(loc.pos.y / REGION_SIZE);
+    const a = siteShape(seed, rx, ry, (x, y) => land.rawGround(x, y, 3));
+    const keys = a ? chosen(land, a) : [];
+    const key = keys[rng.int(keys.length)];
+    const b = key ? shapesAround(land, rx, ry, SPAN + 1).find((s) => siteKey(s) === key) : undefined;
+    if (!a || !b) return null;
+    // A few pieces of routing at most: a long road is finished over later tries rather than all at once.
+    for (let i = 0; i < 6 && !wayStep(land, a, b); i++);
+    const w = netOf(seed).ways.get(wayKey(a, b));
+    if (!w || w.pts.length < 2) return null;
+    const pts = w.pts.map((p) => ({ x: p.x, y: p.y }));
+    const first = pts[0] as Vec2;
+    const last = pts[pts.length - 1] as Vec2;
+    if (Math.hypot(first.x - home.x, first.y - home.y) > Math.hypot(last.x - home.x, last.y - home.y)) pts.reverse();
+    return { way: [home, ...pts, { x: b.cx, y: b.cy }] };
+  }
+  if (def.to === 'wild') {
+    const kinds = def.prey ? preyFor(c, def.prey) : [];
+    const prey = kinds[rng.int(kinds.length)];
+    if (!prey) return null;
+    for (let tries = 0; tries < 8; tries++) {
+      const a = rng.range(0, Math.PI * 2);
+      const d = rng.range(def.range[0], def.range[1]);
+      const x = home.x + Math.cos(a) * d;
+      const y = home.y + Math.sin(a) * d;
+      // Dry land, out of every place.
+      if (!Number.isNaN(land.waterLevelAt(x, y)) || places.some((l) => Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + 30)) continue;
+      return { way: [home, { x, y }], prey };
+    }
+    return null;
+  }
+  const down = wayDownNear(seed, home.x, home.y, def.range[1]);
+  return down ? { way: [home, down], deep: rng.range(0.15, 1) } : null;
+}
