@@ -1,0 +1,63 @@
+// What people need (hunger, rest, company, coin, the urge to roam) and the errands that take them away to meet it
+import type { BehaviourKind, Content, Entity, ErrandDef, NeedDef, NpcData, Vec2 } from '../types';
+
+/**
+ * Needs grow by the hour and ease where the person is (`at` routine place words), by what they eat (`sate` effects on
+ * food) and by errands. A pressing need makes its `drives` behaviours more wanted, so the same weighted choosing that
+ * picks a fight or a routine sends the hungry to eat and the broke to work, the hunt or the deep.
+ */
+export const NEEDS: Record<string, NeedDef> = {
+  hunger: { perDay: 0.9, drives: { sate: 1.5, seek: 1 }, at: { tavern: { ease: 0.5, pay: 2 } } },
+  rest: { perDay: 0.7, drives: { seek: 1.2 }, at: { home: { ease: 0.25 } } },
+  company: { perDay: 0.5, drives: { seek: 0.6 }, at: { tavern: { ease: 0.3 }, square: { ease: 0.15 } } },
+  coin: { perDay: 0.5, drives: { seek: 1, errand: 0.5 }, at: { work: { ease: 0.15, earn: 2 } } },
+  roam: { perDay: 0.12, drives: { errand: 0.5 } },
+};
+
+/** Tried most pressing need first; each needs its own need past `above` to set out. */
+export const ERRANDS: Record<string, ErrandDef> = {
+  journey: { need: 'roam', above: 0.6, to: 'town', range: [0, 0], stay: [2, 6], risk: 0.02, eases: { roam: 1, company: 0.5 }, sell: ['material'] },
+  hunt: { need: 'hunger', above: 0.75, to: 'wild', range: [120, 450], stay: [1, 4], prey: 'food', risk: 0.06, eases: { roam: 0.3 } },
+  trap: { need: 'coin', above: 0.7, to: 'wild', range: [150, 600], stay: [2, 5], prey: 'material', risk: 0.1, eases: { roam: 0.3 } },
+  delve: { need: 'coin', above: 0.8, to: 'below', range: [0, 1500], stay: [3, 8], like: { do: 'hunt', least: 3 }, risk: 0.3, loot: 'delve', eases: { roam: 0.6, coin: 0.3 } },
+};
+
+export function ticksPerHour(c: Content): number {
+  return (c.rules.day.minutes * 60 * 20) / 24;
+}
+
+/** Each need grown by `hours` of time (needs run 0..1). */
+export function growNeeds(c: Content, needs: Record<string, number>, hours: number): void {
+  for (const [id, def] of Object.entries(c.needs)) needs[id] = Math.min(1, (needs[id] ?? 0) + (def.perDay * hours) / 24);
+}
+
+/** Needs past `above`, most pressing first. */
+export function pressing(needs: Record<string, number> | undefined, above: number): [string, number][] {
+  return Object.entries(needs ?? {}).filter(([, v]) => v >= above).sort((a, b) => b[1] - a[1]);
+}
+
+/** How much a person wants a behaviour: their like, raised by each need that drives it. */
+export function wantOf(c: Content, like: number, kind: BehaviourKind, needs: Record<string, number> | undefined): number {
+  if (!needs || like <= 0) return like;
+  let m = 1;
+  for (const [id, v] of Object.entries(needs)) m += v * (c.needs[id]?.drives[kind] ?? 0);
+  return like * m;
+}
+
+/** Their own spot for a place word; 'work' is the first place of their role's morning routine. */
+export function needSpot(c: Content, n: NpcData, word: string): Vec2 | undefined {
+  const w = word === 'work' ? c.roles[n.role]?.routine?.morning?.[0] : word;
+  return w ? n.haunts[w] : undefined;
+}
+
+/**
+ * How much is lasting about a person, so whether a save must keep them: Infinity for what must stay (hired, a quest,
+ * an errand, a lost limb), else wounds plus feelings; under `rules.life.faint` they are remade from the seed instead.
+ */
+export function lasting(c: Content, e: Entity): number {
+  if (!e.npc || e.npc.seat === undefined || e.errand || e.npc.questId !== null || e.faction !== c.rules.factions.folk) return Infinity;
+  if (Object.values(e.severed ?? {}).some((n) => n > 0)) return Infinity;
+  let s = e.maxHp > 0 ? 1 - e.hp / e.maxHp : 0;
+  for (const v of Object.values(e.ai?.feels ?? {})) s += Math.abs(v);
+  return s;
+}

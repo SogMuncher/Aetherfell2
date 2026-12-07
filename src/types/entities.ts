@@ -2,7 +2,7 @@
 import type { Vec2 } from './math';
 import type { ItemStack } from './items';
 import type { SwingDir, ThrowAim } from './input';
-import type { BehaviourKind, FactionId, ItemId, RoleId, SpellId, StatusId, ThingId } from './defs';
+import type { BehaviourKind, Errand, FactionId, ItemId, RoleId, SpellId, StatusId, ThingId } from './defs';
 import type { PlayerData, Sheet } from './player';
 import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
@@ -143,6 +143,8 @@ export interface NpcData {
   locationId: number;
   /** Quest this NPC hands out, if any. */
   questId: number | null;
+  /** Their place in the place's list of folk (sim/world/worldPopulate.ts seatsOf): one remade from the seed takes it again. */
+  seat?: number;
   stock: ItemStack[];
   /** Until this tick they leave the doors they keep open (someone asked them to let them through). */
   letThrough?: number;
@@ -224,6 +226,10 @@ export interface Entity {
   player?: PlayerData;
   ai?: AiData;
   npc?: NpcData;
+  /** A person's errand far from home (a journey, a hunt, a way down), walked live or followed while away. */
+  errand?: Errand;
+  /** Tick it last fell asleep (left the live world): on waking it catches up on the time since. */
+  sleptAt?: number;
   /** What it reads when used (a signpost or shop sign); replaces its definition's `use.text`. */
   label?: string;
   item?: ItemStack;

@@ -1,6 +1,8 @@
 import { strFromU8, strToU8, unzlibSync, zlibSync } from 'fflate';
 import type { Chunk, Entity, JournalEntry, Location, Quest, RealmId, RealmWorld, SimState, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
 import { emptyQueues, packKey } from '../../types';
+import { CONTENT } from '../../content';
+import { keepFolk } from './keepFolk';
 
 /** Version 3: players know runes and carry a prepared spell. Older saves are refused. */
 export const SAVE_VERSION = 3;
@@ -109,6 +111,7 @@ type Regen = (seed: number, cx: number, cy: number, realm: RealmId) => Chunk;
 /** Only changed chunks are stored — everything else regrows from the seed. */
 export function serialize(state: SimState): Uint8Array {
   const chunks = packChunks(state.chunks);
+  const kept = keepFolk(CONTENT, [...state.entities.values(), ...[...state.asleep.values()].flat()], state.locations);
   const stash: Record<RealmId, SavedRealm> = {};
   for (const [id, w] of Object.entries(state.stash)) {
     stash[id] = {
@@ -131,7 +134,7 @@ export function serialize(state: SimState): Uint8Array {
     tick: state.tick,
     rng: state.rng,
     nextEntityId: state.nextEntityId,
-    entities: [...state.entities.values(), ...[...state.asleep.values()].flat()].filter((e) => !e.dead),
+    entities: kept.entities,
     players: state.players,
     chunks,
     burning: [...state.burning],
@@ -140,7 +143,7 @@ export function serialize(state: SimState): Uint8Array {
     later: [...state.later],
     wear: [...state.tileWear],
     regions: [...state.regions],
-    locations: state.locations,
+    locations: kept.locations,
     weather: state.weather,
     factions: state.factions,
     journal: state.journal,

@@ -41,7 +41,7 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
   villager: person({
     name: 'villager',
     faction: 'village',
-    mind: { style: STYLES.folk, likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, follow: 6, avoid: 5, defend: 4, grab: 2.5, routine: 2, wander: 1 } },
+    mind: { style: STYLES.folk, likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, follow: 6, avoid: 5, defend: 4, grab: 2.5, sate: 3, errand: 3.5, seek: 1.4, routine: 2, wander: 1 } },
     outfit: [
       { chance: 0.7, roll: { region: 'torso', materials: ['linen', 'wool'], qualities: ['crude', 'common'] } },
       { chance: 0.5, roll: { region: 'legs', materials: ['linen', 'wool'], qualities: ['crude', 'common'] } },
@@ -56,7 +56,7 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
   guard: person({
     name: 'guard',
     faction: 'village',
-    mind: { style: STYLES.soldier, likes: { fleeFire: 9, retreat: 8, mend: 7, follow: 6, cover: 5.5, defend: 5, hunt: 4.5, routine: 2, wander: 1 } },
+    mind: { style: STYLES.soldier, likes: { fleeFire: 9, retreat: 8, mend: 7, follow: 6, cover: 5.5, defend: 5, hunt: 4.5, sate: 3, errand: 3.5, seek: 1.4, routine: 2, wander: 1 } },
     outfit: [
       { chance: 1, roll: { region: 'hand', form: 'spear', materials: ['iron', 'bronze'], qualities: ['common'] } },
       { chance: 1, roll: { region: 'torso', form: 'cuirass', materials: ['leather', 'iron'], qualities: ['common'] } },
