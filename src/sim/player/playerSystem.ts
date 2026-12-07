@@ -189,6 +189,8 @@ function updraft(ctx: SimContext, e: Entity): number {
 function wake(ctx: SimContext, e: Entity): void {
   const p = e.player;
   if (!p) return;
+  // Like any body that falls, the bag stays where you fell (a friend's revive keeps it).
+  if (e.actor) ctx.dropItems(e.pos.x, e.pos.y, e.z + 0.5, e.actor.inventory.splice(0));
   e.pos.x = p.respawn.x;
   e.pos.y = p.respawn.y;
   e.prev.x = e.pos.x;
@@ -196,7 +198,7 @@ function wake(ctx: SimContext, e: Entity): void {
   e.z = ctx.tiles.ground(e.pos.x, e.pos.y) + 1;
   e.hp = Math.round(e.maxHp * 0.6);
   e.status = {};
-  ctx.emit({ type: 'notice', player: e.id, text: 'You wake by the road, aching but alive.' });
+  ctx.emit({ type: 'notice', player: e.id, text: 'You wake by the road, aching but alive. Your bag lies where you fell.' });
 }
 
 function pickInFront(ctx: SimContext, e: Entity, reach: number, ok: (o: Entity) => boolean): Entity | null {
