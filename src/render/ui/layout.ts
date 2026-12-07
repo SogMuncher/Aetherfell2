@@ -96,6 +96,15 @@ export const LAYOUT_CSS = `
 #ui .panel { position: absolute; pointer-events: auto; }
 #ui .dialogue { left: 50%; bottom: 120px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); box-sizing: border-box; }
 #ui .dialogue .opts button { display: block; width: 100%; text-align: left; }
+#ui .dialogue .opts button b { display: inline-block; width: 1.4em; color: var(--dim); }
+#ui .dialogue .opts button.leave { opacity: 0.75; }
+#ui .dialogue h2 small { font-size: 0.6em; color: var(--dim); font-weight: normal; }
+#ui .dialogue .mood { float: right; font-size: 0.55em; padding: 2px 8px; border: 1px solid currentColor; border-radius: 9px; }
+#ui .dialogue .mood.hostile { color: #c04a3a; } #ui .dialogue .mood.guarded { color: #c08a3a; } #ui .dialogue .mood.civil { color: var(--dim); }
+#ui .dialogue .mood.friendly { color: #8ab04a; } #ui .dialogue .mood.warm { color: #5ac07a; }
+#ui .dialogue .log { max-height: 7em; overflow-y: auto; font-size: 0.85em; color: var(--dim); margin-bottom: 6px; }
+#ui .dialogue .log .you { font-style: italic; }
+#ui .dialogue .said { margin: 4px 0 8px; }
 #ui .side { right: 16px; top: 44px; width: min(820px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow: auto; box-sizing: border-box; columns: 2; column-gap: 72px; }
 #ui .side h2 { column-span: all; }
 #ui .side table { width: 100%; border-collapse: collapse; }

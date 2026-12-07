@@ -26,6 +26,7 @@ import { TALK } from './talk';
 import { BARKS } from './barks';
 import { BARK_RULES } from './speech';
 import { RULES } from './rules';
+import { ERRANDS, NEEDS } from './needs';
 import { RUNES, RUNE_ORDER, STARTING_RUNES } from './runes';
 import { SITES } from './sites';
 import { SKY } from './sky';
@@ -40,7 +41,7 @@ import { MOVES } from './moves';
 import { WORLD } from './world';
 import { validateContent } from './validate';
 
-export { fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, rollLoot, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina } from './helpers';
+export { fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, rollLoot, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, sway } from './helpers';
 export { validateContent } from './validate';
 
 export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, levelFor, levelTable, stormOf, lumpShift, hash3, noise3, MOIST_SHIFT, FLAT, DOME, LUMP_WRAP, LUMP_SEED, airAt } from './skyField';
@@ -51,6 +52,7 @@ export { dayPart, isDark, isNight, nightFalls, sunAngle, sunHeight } from './day
 export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';
 export { hauntNow } from './routine';
+export { growNeeds, lasting, needSpot, pressing, ticksPerHour, wantOf } from './needs';
 
 export { composeSpell, spellFor, spellKey } from './spellcraft';
 export { describeSpell, effectWords } from './spellText';
@@ -85,6 +87,8 @@ export const CONTENT: Content = {
   sites: SITES,
   structures: STRUCTURES,
   roles: { ...ROLES, ...TOWN_ROLES },
+  needs: NEEDS,
+  errands: ERRANDS,
   talk: TALK,
   barks: BARKS,
   barkRules: BARK_RULES,

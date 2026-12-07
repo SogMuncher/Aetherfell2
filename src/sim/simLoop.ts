@@ -28,7 +28,7 @@ import { playerSystem } from './player';
 import { rpgSystem } from './rpg';
 import { craftSystem } from './craft';
 import { foresee } from './foresight';
-import { barkSystem, socialSystem } from './social';
+import { barkSystem, newsSystem, socialSystem } from './social';
 import { statusSystem } from './statuses';
 import { structuresIn } from './world/sites';
 import { weatherSystem } from './weather';
@@ -151,6 +151,7 @@ export class Simulation {
       rpgSystem,
       craftSystem,
       socialSystem,
+      newsSystem,
       barkSystem,
     ];
   }

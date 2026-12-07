@@ -2,7 +2,7 @@
 import type { Vec2 } from './math';
 import type { ItemStack } from './items';
 import type { SwingDir, ThrowAim } from './input';
-import type { BehaviourKind, FactionId, ItemId, RoleId, SpellId, StatusId, ThingId } from './defs';
+import type { BehaviourKind, Errand, FactionId, ItemId, RoleId, SpellId, StatusId, ThingId } from './defs';
 import type { PlayerData, Sheet } from './player';
 import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
@@ -119,6 +119,35 @@ export interface AiData {
   feels?: Record<number, number>;
   /** What a talker last barked about (sim/social/barks.ts): the tick, the behaviour and place it was on, if it followed the party, the loot it remarked on, when it last greeted. */
   bark?: { at: number; doing: string; place: string; follower: boolean; loot: number; greet: number };
+  /** Deeds this person saw or was told about, oldest first (sim/social/news.ts). */
+  news?: News[];
+  /** A conversation with another person (sim/social/chat.ts): who, whether this one leads it, which line is next and when, the topics. */
+  chat?: Chat;
+  /** Tick a traveller last passed the time with them (so charm cannot be milked). */
+  talked?: number;
+}
+
+export interface Chat {
+  with: number;
+  lead: boolean;
+  step: number;
+  next: number;
+  topics: string[];
+  /** Whom an 'opinion' topic asks about; the doer of the news just told (for the reaction). */
+  about?: number;
+  heard?: number;
+}
+
+/** A deed someone saw or heard of: who did it, to whom, where and on which day. Names are kept as the dead are removed. */
+export interface News {
+  did: string;
+  doer: number;
+  doerName: string;
+  whom: number;
+  whomName: string;
+  whomSide: FactionId;
+  place: string;
+  day: number;
 }
 
 /**
@@ -143,6 +172,8 @@ export interface NpcData {
   locationId: number;
   /** Quest this NPC hands out, if any. */
   questId: number | null;
+  /** Their place in the place's list of folk (sim/world/worldPopulate.ts seatsOf): one remade from the seed takes it again. */
+  seat?: number;
   stock: ItemStack[];
   /** Until this tick they leave the doors they keep open (someone asked them to let them through). */
   letThrough?: number;
@@ -224,6 +255,10 @@ export interface Entity {
   player?: PlayerData;
   ai?: AiData;
   npc?: NpcData;
+  /** A person's errand far from home (a journey, a hunt, a way down), walked live or followed while away. */
+  errand?: Errand;
+  /** Tick it last fell asleep (left the live world): on waking it catches up on the time since. */
+  sleptAt?: number;
   /** What it reads when used (a signpost or shop sign); replaces its definition's `use.text`. */
   label?: string;
   item?: ItemStack;

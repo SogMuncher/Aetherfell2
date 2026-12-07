@@ -34,9 +34,26 @@
   Sensing counts height and needs a clear line eye to eye (`matter.clearLine`: ground, walls, doors, 3D cells); an attacker
   is noticed anyway. Night eyesight and wildlife both ask `isDark` (content/day.ts): the underworld is always dark.
 - `ecology/`: wildlife comes and goes by habitat and time of day; factions remember what the party did.
+- Needs (`content/needs.ts`: NEEDS, ERRANDS; `sheet.needs` 0..1, people only): grow by the hour, raise the behaviours they
+  `drive` (`wantOf` in `waysOf`), ease at routine place words (`at`, 'work' = first morning place; may pay/earn coin,
+  `ecology/needs.ts`) and by `sate` effects on food. Behaviours `sate`, `seek`, `errand` (`ai/needsWays.ts`).
+- Life away (`world/awayLife.ts`, `rules.life`): each place sends needy folk on errands (journey along the road to a
+  neighbour, hunt/trap in the wild for prey whose drops fit, delve down the nearest way down); far away they are never
+  stepped, each stage ends by the clock (`errandWay.ts`), one roll settles a hunt or delve (loot, wounds, or `lost`: they
+  wake dead where they fell, bag spilled). Sleepers are filed by area (`placeSleep.ts`, OUT list for errands) and caught
+  up on waking (needs, healing, fading feelings, routine spot). Saves keep only folk with something lasting
+  (`persistence/keepFolk.ts`, `rules.life.keep` a place); the rest are `Location.dropped` seats, remade near (`refill`).
 - `social/`: dialogue, trade, quests from `content/roles.ts` templates. `topics.ts`: Daggerfall-style menus "Where is..."
   (places = `Location.landmarks`, people = where `hauntNow` says they are) and "Tell me about..." (rumours, `RoleDef.about`);
-  all words in `content/talk.ts`. Folk who dislike the party (`talk.refuseBelow`) refuse directions.
+  all words in `content/talk.ts`. "Tell me about..." also asks about themselves (their keenest like, a pressing need),
+  what they need, what they make of you or of someone in town (their feeling + news they know of them), or to pass the
+  time (charm roll: sways their feeling, once per `charm.every`). `answers.ts` `reply` gives every answer, to a traveller
+  or another person alike. How kindly = `regard`: their feeling + asker's **charisma** skill (`talk.charm.perLevel`)
+  - their own reserve (`mind.reserve`, fixed per person); cold answers are curt and turn personal questions away
+  (`talk.tone`), warm ones glad. The window shows their trade, a mood word (`talk.moods`) and the last lines said.
+  People talk to each other (`chat.ts`, run by newsSystem): free talkers beside each other take turns asking
+  (`ask.<topic>` bark lines, topics in `talk.together`), answering with `reply`, and reacting (`heard`/`react.<topic>`),
+  aloud near a traveller; news only spreads this way, and a traveller close by gets overheard news in the journal.
   `party.ts`: hire townsfolk for `rules.hireFee` (they take the party's faction, `isFollower`), "Let me see your gear" opens
   their bag in the hold window and their paperdoll (wear/remove `on` their id), dismiss returns them to `factions.folk`.
   The `follow` behaviour (villager brain) keeps them with the nearest traveller and fights what threatens the party.
@@ -45,7 +62,16 @@
   says a line (a 'say': bubble + its voice) for moments: events (hurt, kill, allyDied, fire, rain, thunder, magic, statuses as
   `status.<id>`), its brain turning to a behaviour (`do.<kind>`), its routine sending it somewhere (`go.<place word>`, else
   `go.work`), hired/dismissed, loot near, greeting a traveller, idle chatter. Lines: `content/barks.ts` + `barksFoes.ts` by set;
-  odds and quiet time: `content/speech.ts` `BARK_RULES`. Only talkers within earshot of a traveller bark. Check: `barkSmoke`.
+  odds and quiet time: `content/speech.ts` `BARK_RULES`. Any moment may have `<moment>.<need>` or `<moment>.<like>` lines
+  (`barksTalk.ts`), said `personal` of the time by people with that need pressing or that like well above their kind's.
+  Moments also include maimed/sawMaimed, trap/trapped, shatter, froze, doused, sawGlide, sawPickup, gearBroke, weather. Only talkers within earshot of a traveller bark.
+  A moment's `.friend`/`.foe` lines are picked by how the speaker feels about {who} (`feelingOf`), else `.bold`/`.timid`
+  (timid = likes panic); onlookers say `sawHurt` and `deathNear` with {by}.
+- News (`social/news.ts`): talkers within `people.witness` remember deeds (`news.deeds`: killed, hurt) on `ai.news`; once
+  a second one may tell the freshest to a person beside it (`tell.<deed>` line), who likes the doer less or more by how
+  they feel about the victim (`heard` line). News rides on the person, so travellers carry it. "News and rumours" in
+  talk gives gossip (`talk.gossip`) or an unfound place. Personal feelings now drive greetings, refusals and "murderer!".
+  Check: `barkSmoke` (ground and 3D cell).
 - `interaction/`: the world's own rules (fire spread, drying, rain, traps, doors, containers) over `ctx.matter`.
 - `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`).
 - `cheats/`: debug menu entries from `content/cheats.ts`, each names an action the sim knows. "Held item" rows (generated from
@@ -64,4 +90,4 @@
   the site's `staffed` buildings); `RoleDef.body` picks the creature (guards: `guard`, armed, likes defend/hunt), `sign` the shop sign.
 
 ## Checks
-`scripts/mechanicsSmoke.ts`, `simSmoke.ts`, `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings).
+`scripts/mechanicsSmoke.ts`, `simSmoke.ts`, `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings).

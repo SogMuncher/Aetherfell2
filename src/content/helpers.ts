@@ -1,5 +1,5 @@
 import { CONTENT } from './index';
-import type { ActorData, Content, Creature, Entity, ItemDef, ItemStack, Rng, StatusDef, ThingDef } from '../types';
+import type { ActorData, Content, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, StatusDef, ThingDef } from '../types';
 import { itemDef } from './itemDefs';
 import { rollGear } from './gearItems';
 
@@ -136,4 +136,23 @@ export function holdsLoot(c: Content, o: Entity): boolean {
 export function restStamina(c: Content, a: ActorData, dt: number): void {
   const s = a.sheet;
   s.stamina = Math.min(s.maxStamina, s.stamina + (a.guard ? 4 : 14) * (a.charge ? c.rules.combat.charge.regen : 1) * dt);
+}
+
+type Sides = Readonly<Record<FactionId, Readonly<Record<FactionId, number>>>>;
+
+/** How `e` feels about `o`, -1..1: its own feeling if it has one, else what its side feels about theirs. */
+export function feelingOf(sides: Sides, e: Entity, o: Entity): number {
+  if (o === e) return 1;
+  return e.ai?.feels?.[o.id] ?? (o.faction === e.faction ? 1 : (sides[e.faction]?.[o.faction] ?? 0));
+}
+
+/** Moves `e`'s own feeling about `o` by `by`; only the latest `remember` people are kept (the oldest go first). */
+export function sway(sides: Sides, remember: number, e: Entity, o: Entity, by: number): void {
+  if (!e.ai || o === e) return;
+  const now = Math.max(-1, Math.min(1, feelingOf(sides, e, o) + by));
+  const feels = (e.ai.feels ??= {});
+  delete feels[o.id];
+  feels[o.id] = now;
+  const keys = Object.keys(feels);
+  if (keys.length > remember) delete feels[Number(keys[0])];
 }

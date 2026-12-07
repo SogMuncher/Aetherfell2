@@ -17,6 +17,7 @@ import type { RuneDef, StatusDef } from './defs/magic';
 import type { SiteDef } from './defs/sites';
 import type { SkyDef } from './sky';
 import type { StructureDef } from './volume';
+import type { ErrandDef, NeedDef } from './defs/needs';
 
 export type { MaterialId, ThingId, ItemId, SpellId, RuneId, StatusId, BrainId, LootId, SiteId, FactionId, RoleId, SpriteId, RealmId } from './defs/ids';
 export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, Burst, RealmDef, ThingDef } from './defs/things';
@@ -29,6 +30,7 @@ export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/
 export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/handling';
 export type { ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
 export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules } from './defs/rules';
+export type { NeedId, NeedPlace, NeedDef, ErrandDef, ErrandStage, Errand, LifeRules } from './defs/needs';
 export type { UiGrain, UiMaterialDef, UiPieceId, UiPieceDef, UiLookDef, UiShapeDef } from './defs/ui';
 
 
@@ -63,6 +65,9 @@ export interface Content {
   /** Recipes for buildings in the 3D layer, by id (content/structures.ts). */
   structures: Readonly<Record<string, StructureDef>>;
   roles: Readonly<Record<RoleId, RoleDef>>;
+  /** What people need and the errands that meet it (content/needs.ts). */
+  needs: Readonly<Record<string, NeedDef>>;
+  errands: Readonly<Record<string, ErrandDef>>;
   /** The words of conversation (content/talk.ts). */
   talk: TalkDef;
   /** What people blurt out at moments of their day and of a fight, by bark set (content/barks*.ts), and how often. */

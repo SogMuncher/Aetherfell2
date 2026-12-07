@@ -1,9 +1,11 @@
-// Barks: talkers say a line from their bark set when hurt or when their plan changes, keep quiet a while after, and only remark on rain under open sky (ground and 3D cell roof)
+// Barks and news: talkers bark when hurt or their plan changes, keep quiet after, remark on rain only under open sky, pick lines by feeling, and pass on news (ground and 3D cell)
 import { CUBE, STONE, check, failures, flatten, gz, run, world } from './matterKit';
 import { spawner } from './smokeKit';
 import { CONTENT } from '../src/content';
 import { tileCode } from '../src/content/tiles';
-import { barkSystem } from '../src/sim/social';
+import { barkSystem, newsSystem } from '../src/sim/social';
+import { lineFor } from '../src/sim/social/barks';
+import { regard, reply } from '../src/sim/social/answers';
 import type { Entity, SimContext, SimEvent } from '../src/types';
 
 const { sim, me } = world();
@@ -58,6 +60,77 @@ s.tick += 400;
 run(sim, 1);
 said = barks([rain]);
 check('a villager under open sky remarks on the rain', said.length === 1 && said[0]?.speaker === wet.id && lines('rain').includes(said[0]?.text ?? ''), JSON.stringify(said));
+
+// ---- Watching a neighbour beaten: a friend's line, not the plain one. ----
+s.tick += 400;
+const victim = folk(X + 1, Y + 1);
+folk(X + 2, Y + 2);
+run(sim, 1);
+said = barks([blow(victim)]);
+check('a neighbour seeing a friend hurt speaks up for them', said.some((l) => lines('sawHurt.friend').some((t) => l.text === t.replace('{who}', 'Tess'))), JSON.stringify(said));
+
+// ---- News: a witness remembers a killing and tells it, asked in conversation, to someone it meets, who then likes the killer less. ----
+Object.assign(CONTENT.talk.together, { chance: 1, topics: { rumour: 1 }, turns: 2 });
+const told: { speaker: number; text: string }[] = [];
+const news = (): void => newsSystem({ ...ctx, heard: [], emit: (e: SimEvent) => (e.type === 'say' ? told.push(e) : undefined) } as SimContext);
+const gossipAt = (where: string, x: number, y: number, z: number): void => {
+  const dead = folk(x, y);
+  const seer = folk(x + 1, y);
+  const far = folk(x + 60, y);
+  for (const e of [dead, seer, far]) e.z = z;
+  run(sim, 1);
+  s.queues.kills.push({ killer: me.id, def: dead.def, victim: dead.id });
+  news();
+  s.queues.kills.length = 0;
+  check(`${where}: a witness remembers the killing`, seer.ai!.news?.some((n) => n.did === 'killed' && n.doer === me.id) === true, JSON.stringify(seer.ai!.news));
+  check(`${where}: someone far away knows nothing of it`, !far.ai!.news?.length);
+  seer.pos.x = far.pos.x + 1;
+  me.pos.x = far.pos.x + 5;
+  me.pos.y = far.pos.y;
+  run(sim, 1);
+  seer.ai!.bark = undefined;
+  s.tick += 400;
+  const before = far.ai!.feels?.[me.id] ?? 0.2;
+  told.length = 0;
+  for (let k = 0; k < 600 && !far.ai!.news?.length; k++) {
+    s.tick++;
+    news();
+  }
+  check(`${where}: the news is passed on when they meet`, far.ai!.news?.some((n) => n.did === 'killed' && n.doer === me.id) === true, JSON.stringify(far.ai!.news));
+  check(`${where}: the listener now likes the killer less`, (far.ai!.feels?.[me.id] ?? 0.2) < before - 0.2, String(far.ai!.feels?.[me.id]));
+  check(`${where}: the teller says it aloud`, told.some((l) => l.speaker === seer.id && l.text.includes(me.player!.name)), JSON.stringify(told));
+  check(`${where}: the one who heard it asked first, aloud`, told.some((l) => l.speaker === far.id), JSON.stringify(told));
+  check(`${where}: standing close, you overhear it in your journal`, s.journal.some((j) => j.text.startsWith('Overheard')), JSON.stringify(s.journal.slice(-2)));
+};
+me.pos.x = X + 30;
+gossipAt('ground', X + 10, Y + 10, gz(sim, X + 10, Y + 10));
+const roofZ = Math.floor(gz(sim, X - 20, Y - 20)) + 4;
+for (let dx = -2; dx <= 62; dx++) for (let dy = -2; dy <= 2; dy++) s.volume.set(X - 20 + dx, Y - 20 + dy, roofZ, CUBE, STONE);
+me.pos.y = Y - 20;
+me.pos.x = X + 10;
+gossipAt('3D cell roof', X - 20, Y - 20, roofZ + 1);
+
+// ---- Charisma and personal colour: a hungry person talks of food; a reserved one warms to a charming traveller. ----
+const hungry = folk(X + 3, Y + 3);
+hungry.actor!.sheet.needs = { hunger: 1 };
+const idles: string[] = [];
+for (let k = 0; k < 40; k++) {
+  s.tick++;
+  idles.push(lineFor(ctx, hungry, 'idle') ?? '');
+}
+check('a hungry person often idles about food', idles.some((l) => lines('idle.hunger').includes(l)), idles.slice(0, 5).join('|'));
+const shy = folk(X + 4, Y + 4);
+(shy.ai!.feels ??= {})[me.id] = -0.1;
+me.actor!.sheet.skills.charisma.level = 1;
+const low = regard(ctx, shy, me);
+const coldSelf = reply(ctx, shy, me, { label: '', action: 'self' }, 0.3).text;
+me.actor!.sheet.skills.charisma.level = 20;
+check('charisma raises how kindly they take you', regard(ctx, shy, me) > low + 0.5, `${low} -> ${regard(ctx, shy, me)}`);
+check('cold, they turn personal questions away', CONTENT.talk.tone.no.includes(coldSelf), coldSelf);
+check('charmed, they talk about themselves', !CONTENT.talk.tone.no.includes(reply(ctx, shy, me, { label: '', action: 'self' }, 0.3).text));
+const xp = me.actor!.sheet.skills.charisma.xp;
+reply(ctx, shy, me, { label: '', action: 'chat' }, 0.3);
+check('passing the time grows charisma and sways them', me.actor!.sheet.skills.charisma.xp > xp && (shy.ai!.feels?.[me.id] ?? 0) !== -0.1);
 
 console.log(failures() === 0 ? 'barkSmoke: all passed' : `barkSmoke: ${failures()} failed`);
 if (failures() > 0) (globalThis as unknown as { process: { exit: (n: number) => void } }).process.exit(1);

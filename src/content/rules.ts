@@ -137,7 +137,7 @@ export const RULES: RulesDef = {
     blade: { maxHp: 4 },
     evocation: { maxMana: 6 },
     athletics: { maxStamina: 6 },
-    speech: {},
+    charisma: {},
   },
   pickReach: 4.5,
   gravity: 22,
@@ -156,4 +156,5 @@ export const RULES: RulesDef = {
   factions: { player: 'party', folk: 'village', default: 'wild' },
   sheet: { stamina: 100, mana: 60, stats: { might: 5, grace: 5, will: 5 } },
   people: { spread: 0.2, hurt: 0.35, saved: 0.25, witness: 16, remember: 12 },
+  life: { every: 100, plan: 800, send: 2, out: 64, pace: 1.3, heal: 0.08, fade: 0.97, faint: 0.05, keep: 40, area: 256 },
 };

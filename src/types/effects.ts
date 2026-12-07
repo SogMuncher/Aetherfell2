@@ -15,6 +15,8 @@ export type Effect =
   | { type: 'damage'; amount: number; kind: DamageKind; pierce?: number }
   | { type: 'heal'; amount: number }
   | { type: 'restore'; stat: 'mana' | 'stamina'; amount: number }
+  /** Eases one of a person's needs (food sates hunger). */
+  | { type: 'sate'; need: string; amount: number }
   | { type: 'status'; id: StatusId; ticks: number }
   /** Removes every status carrying this tag. */
   | { type: 'cure'; tag: string }

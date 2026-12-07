@@ -5,11 +5,15 @@ import { esc } from './pieces';
 /** Shows what is being said to you and your answers; returns the key it drew, so unchanged talk is not redrawn. */
 export function drawDialogue(box: HTMLElement, e: Entity, last: string, choose: (i: number) => void): string {
   const d = e.player?.dialogue ?? null;
-  const key = d ? `${d.speaker}|${d.text}|${d.options.map((o) => o.label).join('|')}` : '';
+  const key = d ? `${d.speaker}|${d.mood}|${d.text}|${d.log.join('|')}|${d.options.map((o) => o.label).join('|')}` : '';
   if (key === last) return last;
   box.classList.toggle('hidden', !d);
   if (!d) return key;
-  box.innerHTML = `<h2>${esc(d.speakerName)}</h2><div>${esc(d.text)}</div><div class="opts">${d.options.map((o, i) => `<button data-i="${i}">${i + 1}. ${esc(o.label)}</button>`).join('')}</div>`;
+  const past = d.log.slice(0, -1).map((l) => `<div class="${l.startsWith('You:') ? 'you' : ''}">${esc(l)}</div>`).join('');
+  const opts = d.options.map((o, i) => `<button data-i="${i}" class="${o.action === 'back' || o.action === 'farewell' ? 'leave' : ''}"><b>${i + 1}</b> ${esc(o.label)}</button>`).join('');
+  box.innerHTML = `<h2>${esc(d.speakerName)} <small>the ${esc(d.role)}</small><span class="mood ${esc(d.mood)}">${esc(d.mood)}</span></h2><div class="log">${past}</div><div class="said">${esc(d.text)}</div><div class="opts">${opts}</div>`;
+  const log = box.querySelector('.log');
+  if (log) log.scrollTop = log.scrollHeight;
   box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => choose(Number(b.dataset.i))));
   return key;
 }

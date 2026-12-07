@@ -34,7 +34,9 @@ export interface SpeechDef {
  * 'greet', 'hired', 'dismissed', 'allyDied', 'deathNear', 'thunder', 'magic', 'throw', 'lowHealth', 'idle', 'idleNight'),
  * 'do.<behaviour>' when the brain picks that behaviour (do.flee, do.hunt, do.follow...), 'go.<place word>' when a
  * routine sends them somewhere (go.home, go.square, go.tavern, go.work for any other) or 'status.<id>' when a status
- * takes hold. Lines may say {name} (their own), {foe} (what they fight), {place} (where they go) and {who} (the one they react to).
+ * takes hold. A moment may have variants: `<moment>.friend` / `.foe` by how the speaker feels about {who}, else
+ * `.bold` / `.timid` by its temper (timid = it likes to panic); missing variants fall back to the moment's own lines.
+ * News moments: `tell.<deed>` (with {doer}, {whom}, {place}) and `heard` (with {who} = the doer). Lines may say {name} (their own), {foe} (what they fight), {place} (where they go) and {who} (the one they react to).
  */
 export type BarkSet = Readonly<Record<string, readonly string[]>>;
 
@@ -47,6 +49,25 @@ export interface BarkRules {
   /** Reactions to something seen (a death, a fire, loot) reach this far. */
   sees: number;
   chance: number;
+  /** Feeling for {who} above which a moment's `.friend` lines are said; below minus it, its `.foe` lines. */
+  friend: number;
+  /** Deeds people remember and pass on (sim/social/news.ts). */
+  news: NewsRules;
+  /** A need at least this pressing, and a like at least `keen` times its kind's usual, colour what they say (`<moment>.<need>`, `<moment>.<like>`), `personal` of the time. */
+  pressing: number;
+  keen: number;
+  personal: number;
   /** Chance per moment where it differs from `chance`. */
   odds: Readonly<Record<string, number>>;
+}
+
+/** News: deeds people see or are told about, kept a while and passed on when they meet. */
+export interface NewsRules {
+  /** Pieces of news each person keeps (the oldest are forgotten). */
+  keep: number;
+  /** A deed happened at the nearest named place within this many metres, else at `wilds`. */
+  placeReach: number;
+  wilds: string;
+  /** Deeds worth telling: how far hearing one sways the listener about the doer, times how they feel about the one it was done to. */
+  deeds: Readonly<Record<string, number>>;
 }

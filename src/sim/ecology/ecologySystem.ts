@@ -1,6 +1,7 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
-import { isDark, soakAt, thingDef } from '../../content';
+import { feelingOf, isDark, soakAt, sway as swayFeeling, thingDef } from '../../content';
+import { liveNeeds } from './needs';
 
 
 /**
@@ -10,16 +11,7 @@ import { isDark, soakAt, thingDef } from '../../content';
 function personalFeelings(ctx: SimContext): void {
   const { state } = ctx;
   const r = ctx.content.rules.people;
-  const sway = (e: Entity, other: Entity, by: number): void => {
-    if (!e.ai || other === e) return;
-    const feels = (e.ai.feels ??= {});
-    const side = other.faction === e.faction ? 1 : (state.factions[e.faction]?.[other.faction] ?? 0);
-    const now = Math.max(-1, Math.min(1, (feels[other.id] ?? side) + by));
-    delete feels[other.id];
-    feels[other.id] = now;
-    const keys = Object.keys(feels);
-    if (keys.length > r.remember) delete feels[Number(keys[0])];
-  };
+  const sway = (e: Entity, other: Entity, by: number): void => swayFeeling(state.factions, r.remember, e, other, by);
   for (const e of ctx.query.lively()) {
     if (!e.ai || !e.actor || e.actor.lastAttacker === null || e.invuln !== 1) continue;
     const att = state.entities.get(e.actor.lastAttacker);
@@ -31,7 +23,7 @@ function personalFeelings(ctx: SimContext): void {
     if (!killer || !victim) continue;
     for (const o of ctx.query.near(victim.pos.x, victim.pos.y, r.witness)) {
       if (!o.ai || o.dead || o === killer) continue;
-      const toVictim = o.ai.feels?.[victim.id] ?? (victim.faction === o.faction ? 1 : (state.factions[o.faction]?.[victim.faction] ?? 0));
+      const toVictim = feelingOf(state.factions, o, victim);
       if (toVictim < 0) sway(o, killer, r.saved);
       else if (toVictim > 0.5) sway(o, killer, -r.hurt);
     }
@@ -64,6 +56,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
     if (victim.talk && killer.player) ctx.emit({ type: 'journal', text: 'Word of the killing will spread. Villagers will not forget.' });
   }
   personalFeelings(ctx);
+  liveNeeds(ctx);
   // Hitting someone who can talk sours their whole faction a little.
   for (const e of ctx.query.lively()) {
     if (!e.npc || !e.actor || e.actor.lastAttacker === null || e.invuln !== 1) continue;

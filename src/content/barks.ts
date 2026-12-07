@@ -1,6 +1,7 @@
 // Bark lines of townsfolk (and the folk hired into the party), by moment (see BarkSet in types/defs/speech.ts)
 import type { BarkSet } from '../types';
 import { FOE_BARKS } from './barksFoes';
+import { FOLK_TALK } from './barksTalk';
 
 const FOLK: BarkSet = {
   hurt: ['Ow!', 'Ah! That hurt!', 'Stop it!', 'Help! Someone help!', 'What did I do to you?', 'Mercy!', 'Ouch, my arm!', 'Leave me be!', 'Guards! Guards!', 'Aagh!', 'You brute!', 'Not the face!'],
@@ -46,6 +47,20 @@ const FOLK: BarkSet = {
   'go.church': ['Time for prayers.', 'To the church.', 'I have sins to confess.'],
   'go.work': ['Back to work.', 'Off to {place}.', 'I have to be at {place}.', 'They are expecting me at {place}.', 'Work, work, work.', 'Best get going.'],
   loot: ['Ooh, what is that?', 'Somebody dropped something.', 'Is that... coin?', 'Free stuff!', 'Finders keepers!', 'Should I...? No. Maybe.', 'Somebody has lost something nice.'],
+  sawHurt: ['Hey! Stop that!', 'Leave off!', 'Guards! A fight!', 'What is going on?'],
+  'sawHurt.friend': ['Leave {who} alone!', 'Get away from {who}!', 'Somebody help {who}!', 'Not {who}, you brute!'],
+  'sawHurt.foe': ['Ha! Serves {who} right.', 'Give {who} one from me!', 'About time someone did.'],
+  'sawHurt.bold': ['Oi! Pick on someone your own size!', 'Stop that or I will stop you!'],
+  'deathNear.friend': ['No... not {who}!', '{who}! Gods, no!', 'They will pay for {who}.'],
+  'deathNear.foe': ['Good riddance.', 'Well struck, {by}!', 'One less to worry about.', 'Nobody will miss {who}.'],
+  'fire.bold': ['Grab buckets, all of you!', 'Form a line! Water, now!'],
+  'tell.killed': ['Did you hear? They found {whom} dead near {place}. {doer} did it, they say.', 'Have you heard about {whom}? Killed near {place}. By {doer}!', 'Keep your voice down... {doer} killed {whom} out by {place}.'],
+  'tell.hurt': ['I saw {doer} set upon {whom} near {place}.', 'Did you hear? {whom} was attacked by {doer} near {place}.', 'Mind yourself, {doer} went for {whom} by {place}.'],
+  heard: ['Is that so?', 'Strange times.', 'You do not say.', 'Gods keep us.'],
+  'heard.foe': ['I will keep clear of {who}, then.', 'I always said {who} was trouble.', 'I will bar my door against {who}.'],
+  'heard.friend': ['Good on {who}.', '{who} did right, I say.', 'Then I owe {who} a drink.'],
+  'greet.friend': ['Ah, {who}! Good to see you.', 'Well met, friend.', 'There is {who}! Welcome back.'],
+  'greet.foe': ['You. Keep walking.', 'I know what you did.', 'Stay away from me.', 'Not you again.'],
   greet: ['Hello there.', 'Morning.', 'Good day to you.', 'Travellers! Welcome.', 'Mind how you go.', 'Need something?', 'Lovely weather.', 'You are not from around here.', 'Greetings, {who}.', 'Well met.', 'Watch your purse around here.', 'Fine day for it.'],
   greetNight: ['Late to be out.', 'Evening.', 'Careful, the dark has teeth.', 'Who goes there?', 'Cannot sleep either?', 'Mind the wolves.'],
   idle: ['Hmm-hmm-hmm...', 'What a day.', 'My knees are not what they were.', 'I wonder what is for supper.', 'Need to fix that fence.', 'Prices keep going up.', 'Heard there were raiders up north.', 'Did I leave the pot on?', 'Ah, my back.', 'Something smells good.', 'Wonder if it will rain.', 'Old ruins out east, they say. Haunted.', 'Hm. Where was I?', 'La la la...', 'I should write to my sister.'],
@@ -53,4 +68,4 @@ const FOLK: BarkSet = {
 };
 
 /** Every bark set, by the name a thing's `speech.barks` gives. */
-export const BARKS: Readonly<Record<string, BarkSet>> = { folk: FOLK, ...FOE_BARKS };
+export const BARKS: Readonly<Record<string, BarkSet>> = { folk: { ...FOLK, ...FOLK_TALK }, ...FOE_BARKS };

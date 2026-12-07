@@ -1,8 +1,9 @@
 import type { DialogueOption, DialogueView, Entity, Quest, RoleDef, SimContext, SimSystem } from '../../types';
 import { bagOf, addItem, countItem, removeItem } from '../../types';
-import { answer, direction, distanceWords, submenu } from './topics';
+import { submenu } from './topics';
+import { moodWord, regard, reply } from './answers';
 import { partyChoice, partyOptions } from './party';
-import { KEEPERS, dayPart, fillText, isNight, itemDef, keptDoorNear, mended, pluralName, rainAt, siteBaseName, thingDef } from '../../content';
+import { KEEPERS, dayPart, feelingOf, fillText, isNight, itemDef, keptDoorNear, mended, pluralName, rainAt, thingDef } from '../../content';
 
 /**
  * Conversation: greetings that depend on the hour and on what the party has done, rumours that
@@ -21,13 +22,14 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     const npc = state.entities.get(u.entity);
     const pl = state.entities.get(u.player);
     if (!npc?.npc || npc.dead || !pl?.player) continue;
-    const mood = folkMood(ctx, npc);
+    const mood = folkMood(ctx, npc, pl);
     if (mood < -0.5) {
       ctx.emit({ type: 'say', speaker: npc.id, text: 'Keep away from me, murderer!' });
       continue;
     }
     pl.player.dialogue = openDialogue(ctx, npc, pl);
     if (npc.ai) {
+      npc.ai.chat = undefined;
       npc.ai.mode = 'idle';
       npc.ai.think = 80;
     }
@@ -48,9 +50,15 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     if (c === null) continue;
     const opt = p.dialogue.options[c];
     if (!opt) continue;
-    p.dialogue = choose(ctx, npc, pl, opt);
+    const said = p.dialogue.log;
+    const next = choose(ctx, npc, pl, opt);
+    if (next) next.log = [...said, `You: ${opt.label}`, ...(next.text && next.text !== ctx.content.talk.prompt ? [`${next.speakerName}: ${next.text}`] : [])].slice(-LOG);
+    p.dialogue = next;
   }
 };
+
+/** Lines of the conversation kept for the window. */
+const LOG = 6;
 
 const GREETINGS = {
   night: 'You are up late, stranger.',
@@ -71,21 +79,23 @@ function barredNear(ctx: SimContext, npc: Entity): readonly [number, number, num
   return null;
 }
 
-/** How this person's people feel about the party (-1..1). */
-function folkMood(ctx: SimContext, npc: Entity): number {
-  const f = ctx.content.rules.factions;
-  return ctx.state.factions[npc.faction]?.[f.player] ?? ctx.state.factions[f.folk]?.[f.player] ?? 0;
+/** How this person feels about the traveller: their own feeling (from what they saw or heard), else their side's. */
+function folkMood(ctx: SimContext, npc: Entity, pl: Entity): number {
+  return feelingOf(ctx.state.factions, npc, pl);
 }
 
-function greeting(ctx: SimContext, npc: Entity): string {
+function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const t = ctx.state.weather.time;
   const n = npc.npc;
   const rain = rainAt(ctx.content.sky, ctx.state.weather, npc.pos.x, npc.pos.y, npc.z) > 0.3;
   const hour = GREETINGS[dayPart(ctx.content.rules.day, t)];
   const flavour = rain ? ' Foul weather for the road.' : '';
-  const mood = folkMood(ctx, npc) > 0.3 ? ' Folk speak well of your party.' : '';
+  const mood = folkMood(ctx, npc, pl) > 0.3 ? ' Folk speak well of your party.' : '';
   const role = n ? (ctx.content.roles[n.role]?.greeting ?? '') : '';
-  return `${hour}${flavour}${role}${mood}`;
+  const r = regard(ctx, npc, pl);
+  const tone = ctx.content.talk.tone;
+  const curt = r < ctx.content.talk.charm.cold ? (tone.cold[npc.id % tone.cold.length] ?? '').trim() : '';
+  return curt ? `${curt} ${hour}` : `${hour}${flavour}${role}${mood}`;
 }
 
 /** What a quest asks, in a few words for the journal ("Kill 3 wolves", "Bring 2 wolf pelts"). */
@@ -118,13 +128,20 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   if (q && questReady(q, pl)) opts.push({ label: role?.quest?.turnIn ?? 'It is done.', action: 'turnIn' });
   if (role?.trade) opts.push({ label: role.trade.label, action: 'trade' });
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
-  opts.push(...partyOptions(ctx, npc, folkMood(ctx, npc)));
+  opts.push(...partyOptions(ctx, npc, pl ? folkMood(ctx, npc, pl) : 0));
   opts.push({ label: ask.farewell, action: 'farewell' });
   return opts;
 }
 
 function openDialogue(ctx: SimContext, npc: Entity, pl: Entity): DialogueView {
-  return { speaker: npc.id, speakerName: npc.npc?.name ?? 'Villager', text: greeting(ctx, npc), options: optionsFor(ctx, npc, pl) };
+  const text = greeting(ctx, npc, pl);
+  return { ...view(ctx, npc, pl, text, optionsFor(ctx, npc, pl)), log: [`${npc.npc?.name ?? 'Villager'}: ${text}`] };
+}
+
+/** The window's view: who, their trade and how they take you now, what they said and what you can say. */
+function view(ctx: SimContext, npc: Entity, pl: Entity, text: string, options: DialogueOption[]): DialogueView {
+  const role = npc.npc?.role ?? thingDef(ctx.content, npc.def).name;
+  return { speaker: npc.id, speakerName: npc.npc?.name ?? 'Villager', role, mood: moodWord(ctx, regard(ctx, npc, pl)), text, options, log: [] };
 }
 
 function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): DialogueView | null {
@@ -142,7 +159,8 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
     case 'about':
     case 'places':
     case 'people':
-      return { speaker: npc.id, speakerName: npc.npc?.name ?? 'Villager', text: ctx.content.talk.prompt, options: submenu(ctx, npc, opt.action) };
+    case 'opinions':
+      return view(ctx, npc, pl, ctx.content.talk.prompt, submenu(ctx, npc, opt.action));
     case 'hire':
     case 'dismiss':
     case 'gear': {
@@ -155,7 +173,7 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       // They draw up the gate and leave it up a while (their `tendDoors` waits) so the party can pass.
       const d = barredNear(ctx, npc);
       if (!d || !npc.npc) return null;
-      if (folkMood(ctx, npc) < ctx.content.talk.refuseBelow) {
+      if (regard(ctx, npc, pl) < ctx.content.talk.refuseBelow) {
         text = ctx.content.talk.refuse[ctx.rng.int(ctx.content.talk.refuse.length)] ?? '';
         break;
       }
@@ -166,28 +184,19 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       break;
     }
     case 'back':
-      return { speaker: npc.id, speakerName: npc.npc?.name ?? 'Villager', text: ctx.content.talk.prompt, options: optionsFor(ctx, npc, pl) };
+      return view(ctx, npc, pl, ctx.content.talk.prompt, optionsFor(ctx, npc, pl));
     case 'place':
     case 'person':
+    case 'opinion':
     case 'self':
-      text = answer(ctx, npc, opt, folkMood(ctx, npc));
-      if (opt.action !== 'self') skills.speech.xp += 1;
-      ctx.emit({ type: 'say', speaker: npc.id, text });
-      return { speaker: npc.id, speakerName: npc.npc?.name ?? 'Villager', text, options: submenu(ctx, npc, opt.action === 'self' ? 'about' : opt.action === 'place' ? 'places' : 'people') };
+    case 'need':
+    case 'me':
+    case 'chat':
     case 'rumour': {
-      const unknown = state.locations.filter((l) => !l.discovered).sort((a, b) => Math.hypot(a.pos.x - npc.pos.x, a.pos.y - npc.pos.y) - Math.hypot(b.pos.x - npc.pos.x, b.pos.y - npc.pos.y));
-      const l = unknown[ctx.rng.int(Math.min(2, unknown.length))];
-      if (!l) {
-        text = 'Nothing new. You seem to know these parts better than me.';
-      } else {
-        const d = Math.hypot(l.pos.x - npc.pos.x, l.pos.y - npc.pos.y);
-        const what = fillText(ctx.content.sites[l.kind]?.rumour ?? 'a place called {name}', { name: l.name, base: siteBaseName(ctx.content, l.kind, l.name) });
-        const dist = distanceWords(ctx, d);
-        text = `They say there's ${what} to the ${direction(npc.pos, l.pos)}. ${dist.charAt(0).toUpperCase()}${dist.slice(1)}.`;
-        state.journal.push({ tick: state.tick, day: state.weather.day, text: `Rumour from ${npc.npc?.name ?? 'a villager'}: ${what} lies ${direction(npc.pos, l.pos)}.` });
-        skills.speech.xp += 3;
-      }
-      break;
+      text = reply(ctx, npc, pl, opt, ctx.rng.int(1000) / 1000).text;
+      ctx.emit({ type: 'say', speaker: npc.id, text });
+      const back = opt.action === 'place' ? 'places' : opt.action === 'person' ? 'people' : opt.action === 'opinion' ? 'opinions' : 'about';
+      return view(ctx, npc, pl, text, submenu(ctx, npc, back));
     }
     case 'quest': {
       const q = state.quests.find((x) => x.id === npc.npc?.questId);
@@ -213,7 +222,7 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
         text = roleOf(ctx, npc)?.quest?.thanks ?? 'You have our thanks.';
         state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest complete: ${q.title}. Earned ${q.reward} silver.` });
         ctx.emit({ type: 'journal', text: `Quest complete: ${q.title}.` });
-        skills.speech.xp += 10;
+        skills.charisma.xp += 10;
       }
       break;
     }
@@ -257,10 +266,10 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       const bought = removeItem(bagOf(pl), coin, itemDef(ctx.content, bt.sells)?.value ?? 0);
       if (bought) addItem(bagOf(pl), bt.sells, 1);
       text = `${sold > 0 ? fillText(bt.sold, { silver: sold }) : ''}${bought ? bt.bought : bt.broke}`;
-      skills.speech.xp += 2;
+      skills.charisma.xp += 2;
       break;
     }
   }
   ctx.emit({ type: 'say', speaker: npc.id, text });
-  return { speaker: npc.id, speakerName: npc.npc?.name ?? 'Villager', text, options: optionsFor(ctx, npc, pl) };
+  return view(ctx, npc, pl, text, optionsFor(ctx, npc, pl));
 }

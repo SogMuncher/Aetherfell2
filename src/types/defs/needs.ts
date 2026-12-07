@@ -1,0 +1,87 @@
+// Needs (hunger, rest, coin...) and the errands that meet them: data read by the shared needs, behaviour and away-life systems
+import type { Vec2 } from '../math';
+import type { BehaviourKind } from './brains';
+import type { ItemCategory } from './items';
+import type { ThingId } from './ids';
+
+export type NeedId = string;
+
+/** A place word where a need eases each game hour the person is there, maybe paying or earning coin by the hour. */
+export interface NeedPlace {
+  ease: number;
+  pay?: number;
+  earn?: number;
+}
+
+export interface NeedDef {
+  /** How much it grows in a game day (needs run 0..1). */
+  perDay: number;
+  /** How much more a person wants each behaviour when this need is full: like x (1 + need x weight). */
+  drives: Partial<Record<BehaviourKind, number>>;
+  /** Routine place words where it eases ('work' = the first place of their morning routine). */
+  at?: Record<string, NeedPlace>;
+}
+
+/** Something a person sets out to do far from home when a need presses: a journey, a hunt, a way down. */
+export interface ErrandDef {
+  need: NeedId;
+  /** Least the need must be to set out. */
+  above: number;
+  /** Another place along the road, a spot in the wild, or a way down into the underworld. */
+  to: 'town' | 'wild' | 'below';
+  /** How far out it looks (m), least and most. */
+  range: [number, number];
+  /** Game hours spent there. */
+  stay: [number, number];
+  /** Only people who like this behaviour at least this much go (the bold delve). */
+  like?: { do: BehaviourKind; least: number };
+  /** In the wild: hunt an animal whose own drops hold this kind of item. */
+  prey?: ItemCategory;
+  /** Chance of never coming back at even odds; scaled by the danger met against the person's health and skills. */
+  risk: number;
+  /** Below: what is found there (a loot table rolled at the depth reached). */
+  loot?: string;
+  /** Needs met once it is done. */
+  eases: Record<NeedId, number>;
+  /** Kinds of item sold for coin when there. */
+  sell?: ItemCategory[];
+}
+
+export type ErrandStage = 'out' | 'there' | 'back' | 'lost';
+
+/** A person's errand under way. The same data whether they are walking it in front of you or far away (sim/world/awayLife.ts). */
+export interface Errand {
+  kind: string;
+  stage: ErrandStage;
+  /** The way, from home to the spot (road points for a journey); out walks it forwards, back backwards. */
+  way: Vec2[];
+  /** Tick the stage began and is due to end (walking time at `rules.life.pace`, or the stay). */
+  start: number;
+  end: number;
+  /** Next waypoint while walking it in the live world. */
+  next: number;
+  prey?: ThingId;
+  /** How deep a way down they went (0..1). */
+  deep?: number;
+}
+
+/** Life while nobody is near (sim/world/awayLife.ts) and what saves keep of a place's people. */
+export interface LifeRules {
+  /** Ticks between needs updates, and between looks at those far away. */
+  every: number;
+  /** Ticks between each place deciding who sets out, how many it sends at most, and how many are out world-wide at most. */
+  plan: number;
+  send: number;
+  out: number;
+  /** Walking pace on an errand (m/s). */
+  pace: number;
+  /** Share of health mended, and how much feelings fade towards nothing, each game hour away. */
+  heal: number;
+  fade: number;
+  /** Feelings fainter than this are forgotten; a person with nothing lasting is remade from the seed instead of saved. */
+  faint: number;
+  /** Most people with something lasting a place keeps in a save (beyond those who must stay: hired, quests, errands, maimed). */
+  keep: number;
+  /** Side of the squares far things are filed in (m). */
+  area: number;
+}

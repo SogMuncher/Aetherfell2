@@ -83,7 +83,13 @@ export type BehaviourDef =
    * Knows the traps about (anything that bursts on what steps on it, armed and heavy enough for the foe): with an
    * enemy coming, it goes round one within `within` metres and waits beyond it, so the foe's way runs over it.
    */
-  | { do: 'lure'; within: number; chance: number };
+  | { do: 'lure'; within: number; chance: number }
+  /** Eats or drinks from its bag what eases its most pressing need (`sate` effects) once that need is past `above`. */
+  | { do: 'sate'; above: number }
+  /** Goes to the routine place where its most pressing need eases (`NeedDef.at`) once past `above`, if it can pay. */
+  | { do: 'seek'; above: number }
+  /** Walks its errand's way, and at the spot hunts its prey or potters within `potter` m (sim/world/awayLife.ts sets the stages). */
+  | { do: 'errand'; potter: number };
 
 /**
  * How a creature fights once it closes with a foe (`hunt`, `defend` and `follow` take one), the same for beasts and people.
@@ -127,6 +133,8 @@ export interface PersonMind {
   style?: FightStyle;
   runes?: RuneId[];
   spells?: SpellHabit[];
+  /** How much winning over this kind takes, [low, high] (each person fixed within it): their feeling less this, plus the asker's charisma, sets how kindly they answer. */
+  reserve?: readonly [number, number];
 }
 
 /**
