@@ -13,8 +13,8 @@ export interface CardPic {
 /** How far (m) a held card is drawn nearer than its grip: covers the hand and forearm, never the torso. */
 const HAND_DEPTH = 0.15;
 
-/** Finds the picture for a card part's item id. */
-export type CardSource = (id: string) => CardPic | undefined;
+/** Finds the picture for a card part's item id, painted for a body `ppm` pixels per metre. */
+export type CardSource = (id: string, ppm: number) => CardPic | undefined;
 
 /** The picture being painted, as `paintSolids` lays it out (view axes R, F in the thing's space). */
 export interface Canvas {
@@ -39,7 +39,7 @@ export interface Canvas {
 export function stampCards(cards: readonly Solid[], source: CardSource, c: Canvas): void {
   const { w, h, ppm, R, F } = c;
   for (const s of cards) {
-    const pic = s.card ? source(s.card) : undefined;
+    const pic = s.card ? source(s.card, ppm) : undefined;
     if (!pic) continue;
     const gx = (s.c[0] * R[0] + s.c[1] * R[1] + s.c[2] * R[2]) * ppm + w / 2;
     const gy = h - s.c[1] * ppm;

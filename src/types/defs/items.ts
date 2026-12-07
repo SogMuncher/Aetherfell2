@@ -1,5 +1,5 @@
 import type { ArmourStats } from '../gear';
-import type { Surface } from '../art';
+import type { Surface, Vec3 } from '../art';
 import type { HeldLightDef, WeaponStats } from './things';
 import type { Effect } from '../effects';
 import type { ItemId, MaterialId, RuneId, ThingId } from './ids';
@@ -48,6 +48,10 @@ export interface ItemLook {
    * itself together this way ('haft', 'axeBit'…). Left out, the item is the one piece `form`.
    */
   parts?: readonly string[];
+  /** Features switched on in its picture and where it is worn (a visor, a crest, studs). */
+  features?: readonly string[];
+  /** Pieces stretched along [forward, up, side] about their foot (a long blade); pieces above move with them. */
+  grow?: Readonly<Record<string, Vec3>>;
 }
 
 /** What happens where an item breaks (a flask shatters and splashes, a torch scatters fire). */

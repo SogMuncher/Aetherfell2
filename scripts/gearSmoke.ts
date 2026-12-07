@@ -3,7 +3,8 @@
 import type { Simulation } from '../src/sim';
 import { CONTENT, dirAngle, dragLook, gearItem, handlingOf, itemDef, parseGear, rollGear, thrownDamage, validateContent, weaponStats } from '../src/content';
 import { ITEM_FORMS } from '../src/render/entities/itemArt';
-import type { MatterAccess } from '../src/types';
+import { dressed } from '../src/render/entities/gearArt';
+import type { ArtDef, MatterAccess } from '../src/types';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import { GROUND_Z, HAND_SLOT, SWING_DIRS, Tile, addItem, countItem, emptyInput, shapeByte } from '../src/types';
@@ -32,7 +33,20 @@ import { check, failures, hit, makeRng, nextSeq, run, spawner, world, sheetOf } 
   const kinds = new Set(rolled.map((id) => (id ? CONTENT.gear.forms[parseGear(CONTENT.gear, id)?.form ?? '']?.slot : '')));
   check('random gear covers every slot some gear is made for', kinds.size === new Set(Object.values(CONTENT.gear.forms).map((f) => f.slot)).size, [...kinds].join(','));
   const onlyLeather = Array.from({ length: 20 }, () => rollGear(CONTENT.gear, rng, { region: 'torso', materials: ['leather'], qualities: ['fine'] }));
-  check('a roll can be steered', onlyLeather.every((id) => id !== null && gearItem(CONTENT.gear, id)?.name.startsWith('Fine leather')));
+  check('a roll can be steered', onlyLeather.every((id) => { const c = id ? parseGear(CONTENT.gear, id.split('@')[0] ?? '') : null; return c?.material === 'leather' && c.quality === 'fine' && CONTENT.gear.forms[c.form]?.slot === 'torso'; }));
+  // How a piece was made rides in its id, whatever its material or grade, and bends its numbers and its picture.
+  check('rolled gear carries a make', rolled.every((id) => !!id && /~\d+/.test(id)) && gearItem(CONTENT.gear, 'gear:sword:iron:common~0') === null && gearItem(CONTENT.gear, 'gear:sword:iron:common~x') === null);
+  const swords = Array.from({ length: 60 }, (_, i) => gearItem(CONTENT.gear, `gear:sword:iron:common~${i * 977 + 1}`));
+  const reach = swords.map((d) => d?.weapon?.reach ?? 0);
+  check('makes vary a weapon on its own tier', Math.max(...reach) - Math.min(...reach) > 0.4 && new Set(swords.map((d) => d?.look?.parts?.join())).size > 4, reach.join(','));
+  const long = swords.find((d) => d?.name.includes('Long'));
+  const short = swords.find((d) => d?.name.includes('Short'));
+  check('a long blade reaches further than a short one, and is heavier', !!long?.weapon && !!short?.weapon && long.weapon.reach > short.weapon.reach && long.weight > short.weight);
+  const helms = Array.from({ length: 40 }, (_, i) => gearItem(CONTENT.gear, `gear:helm:iron:common~${i * 131 + 7}`)?.look?.features ?? []);
+  check('armour makes switch on cuts and work', ['visor', 'crest', 'bands', 'studs'].every((f) => helms.some((h) => h.includes(f))));
+  const studded = Array.from({ length: 40 }, (_, i) => `gear:cuirass:iron:common~${i * 131 + 7}`).find((id) => gearItem(CONTENT.gear, id)?.look?.features?.includes('studs')) ?? '';
+  const partsOn = (id: string): number => dressed('player', CONTENT.art.player as ArtDef, { torso: id }, null, null).def.parts.length;
+  check('worn armour shows its make on the body', partsOn(studded) > partsOn('gear:cuirass:iron:common'));
 }
 
 // A traveller begins in plain clothes, and putting armour on and off goes through the one rule.

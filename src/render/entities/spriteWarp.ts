@@ -1,4 +1,7 @@
-import { paintItem, ITEM_ART } from './itemArt';
+import { paintItem } from './itemArt';
+
+/** First-person pictures are finer: near the eye, their pixels match a person standing close by. */
+const VIEW_ART = 56;
 import type { ItemDef } from '../../types';
 import type { Surface } from '../vfx/glow';
 
@@ -25,12 +28,12 @@ const sprites = new Map<string, HeldSprite>();
 export function heldSprite(id: string, def: ItemDef | undefined): HeldSprite {
   let s = sprites.get(id);
   if (!s) {
-    const px = paintItem(def);
+    const px = paintItem(def, VIEW_ART);
     let tipLen = 0.3;
-    for (let y = 0; y < ITEM_ART; y++) {
-      for (let x = 0; x < ITEM_ART; x++) {
-        if ((px[y * ITEM_ART + x] as number) >>> 24 < 128) continue;
-        tipLen = Math.max(tipLen, ((x + 0.5) / ITEM_ART - GRIP_U - ((y + 0.5) / ITEM_ART - GRIP_V)) * R2);
+    for (let y = 0; y < VIEW_ART; y++) {
+      for (let x = 0; x < VIEW_ART; x++) {
+        if ((px[y * VIEW_ART + x] as number) >>> 24 < 128) continue;
+        tipLen = Math.max(tipLen, ((x + 0.5) / VIEW_ART - GRIP_U - ((y + 0.5) / VIEW_ART - GRIP_V)) * R2);
       }
     }
     s = { px, tipLen };
@@ -150,7 +153,7 @@ export function blitWarped(vp: Surface, s: HeldSprite, w: Warp, out: WarpPoints)
           const u = GRIP_U + (a + c) * R2;
           const v = GRIP_V + (c - a) * R2;
           if (u < 0 || v < 0 || u >= 1 || v >= 1) continue;
-          const t = s.px[Math.floor(v * ITEM_ART) * ITEM_ART + Math.floor(u * ITEM_ART)] as number;
+          const t = s.px[Math.floor(v * VIEW_ART) * VIEW_ART + Math.floor(u * VIEW_ART)] as number;
           if (t >>> 24 < 128) continue;
           n++;
           sr += t & 255;
