@@ -2,7 +2,7 @@ import type { DamageKind, Effect } from '../effects';
 import type { MatterField } from '../matter';
 import type { FactionId, ItemId, MaterialId, RuneId, StatusId, ThingId } from './ids';
 import type { ItemStack } from '../items';
-import type { SkillId } from '../entities';
+import type { SkillId, Stats } from '../player';
 import type { SwingDir } from '../input';
 import type { ItemCategory } from './items';
 import type { HandlingDef } from './handling';
@@ -229,6 +229,14 @@ export interface RulesDef {
    * opinion of the party colours greetings and trade. `default`: anything that names none.
    */
   factions: { player: FactionId; folk: FactionId; default: FactionId };
+  /** A fresh character sheet, the same for everyone (skills start at level 1). */
+  sheet: { stamina: number; mana: number; stats: Stats };
+  /**
+   * People: `spread` = how far each person's likes stray from their kind's (±share), so no two act quite alike.
+   * Personal feelings: `hurt` lost towards whoever hurts them, `saved` gained towards whoever kills a foe of theirs
+   * within `witness` metres; at most `remember` people are remembered (the oldest go first).
+   */
+  people: { spread: number; hurt: number; saved: number; witness: number; remember: number };
 }
 
 /** Colours of the screen furniture (content/hud.ts), as CSS colours. */

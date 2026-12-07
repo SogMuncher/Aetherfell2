@@ -1,24 +1,12 @@
 // Entity and its components
 import type { Vec2 } from './math';
 import type { ItemStack } from './items';
-import type { InputSnapshot, SwingDir, ThrowAim } from './input';
-import type { BehaviourKind, FactionId, ItemId, RoleId, RuneId, SpellId, StatusId, ThingId } from './defs';
-import type { PlayerCheats } from './cheats';
+import type { SwingDir, ThrowAim } from './input';
+import type { BehaviourKind, FactionId, ItemId, RoleId, SpellId, StatusId, ThingId } from './defs';
+import type { PlayerData, Sheet } from './player';
 import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
 
-export type SkillId = 'blade' | 'evocation' | 'athletics' | 'speech';
-
-export interface Skill {
-  level: number;
-  xp: number;
-}
-
-export interface Stats {
-  might: number;
-  grace: number;
-  will: number;
-}
 
 export interface SwingState {
   /** The named way nearest `angle` (which picture the body plays). */
@@ -77,16 +65,16 @@ export interface ActorData {
   wantCharge?: number;
   /** A blow being wound up. */
   charge?: ChargeState | null;
-  /** Aether a creature has to cast with (its definition's `caster`); players use their own pool. */
-  mana?: number;
-  /** Ticks until a creature may cast again. */
+  /** Stats, skills, stamina, aether and runes: the same sheet for travellers and everyone else (types/player.ts). */
+  sheet: Sheet;
+  /** Ticks until a creature's brain may start another spell. */
   castCooldown?: number;
   /** A spell soaked into this body, pulsing on it. */
   aura?: Imbue;
   /** A spell soaked into what this body holds: its blows carry it. */
   brand?: Imbue;
-  /** Set by a controller (AI) to cast this spell (a rune list key, see spellKey); the magic system consumes it. */
-  wantCast?: SpellId | null;
+  /** Set by a controller (AI) to start channelling the prepared spell, as a player's cast key does. */
+  wantCast?: boolean;
   /** Set by a controller (AI) to throw an item from the bag; the same throw a player makes (sim/rpg/throwing.ts). */
   wantThrow?: ThrowAim | null;
   /** Set by a controller (AI) to pick up this loose item into the bag, the same pick-up a player makes. */
@@ -101,56 +89,6 @@ export interface ActorData {
   wantHeave?: { yaw: number; lift: number; power: number } | null;
 }
 
-export interface DialogueOption {
-  label: string;
-  /** What the option does — resolved by the social system. */
-  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'hire' | 'dismiss' | 'gear' | 'letThrough';
-  /** Which place (a landmark key) or person (an entity id) a 'place'/'person' topic asks about. */
-  arg?: string;
-}
-
-export interface DialogueView {
-  speaker: number;
-  speakerName: string;
-  text: string;
-  options: DialogueOption[];
-}
-
-export interface PlayerData {
-  peerId: string;
-  name: string;
-  input: InputSnapshot;
-  /** Previous attack button state — used to detect presses. */
-  prevAttack: boolean;
-  stamina: number;
-  maxStamina: number;
-  mana: number;
-  maxMana: number;
-  /** Runes this traveller has learned. */
-  runes: RuneId[];
-  /** The runes of the spell readied for casting (empty = none). */
-  prepared: RuneId[];
-  /** A spell being channelled: let go when `t` reaches its channel time. */
-  channel?: { spell: SpellId; t: number };
-  stats: Stats;
-  skills: Record<SkillId, Skill>;
-  dialogue: DialogueView | null;
-  /** Ticks until the next interact is allowed. */
-  cooldown: number;
-  respawn: Vec2;
-  /** Distance walked — drives footsteps and athletics. */
-  stride: number;
-  /** >0 while knocked down: ticks until waking at the respawn point. A friend can revive sooner. */
-  downed: number;
-  /** Glider open. */
-  gliding: boolean;
-  /** Holding on to a chain (an anchor's): no falling; forward climbs, back climbs down, jump lets go. */
-  climbing?: boolean;
-  /** The station (entity id) this player is working: they stand at it and their movement keys work it. */
-  station?: number | null;
-  /** Debug cheats switched on (see content/cheats.ts). Absent = none. */
-  cheats?: PlayerCheats;
-}
 
 /**
  * How a creature is moving right now. Behaviours (sim/ai/behaviours.ts) choose one; the steering
@@ -175,8 +113,10 @@ export interface AiData {
   stuck?: number;
   /** Which way round it circles a foe in a fight (mode 'spar': moving to a spot near the foe while facing it). */
   side?: 1 | -1;
-  /** A spell being gathered (mode 'cast'): when `t` reaches the telegraph time it is let go. */
-  cast?: { spell: SpellId; t: number };
+  /** This person's own wish for each behaviour of their brain (rolled from their `mind.likes`): higher is tried first, 0 or missing never. Absent = the brain's own order. */
+  likes?: Partial<Record<BehaviourKind, number>>;
+  /** How this person feels about particular others (entity id -> -1..1), over what their side feels; changes with what those others do. */
+  feels?: Record<number, number>;
   /** What a talker last barked about (sim/social/barks.ts): the tick, the behaviour and place it was on, if it followed the party, the loot it remarked on, when it last greeted. */
   bark?: { at: number; doing: string; place: string; follower: boolean; loot: number; greet: number };
 }

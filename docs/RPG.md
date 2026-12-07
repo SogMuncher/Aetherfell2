@@ -12,7 +12,13 @@
   all of it drops on death (plus `onDestroy.loot`). Creatures ask for the player's pick-up/throw via `actor.wantPick/wantThrow`.
   Big things (crates, pots, barrels) are lifted and heaved by everyone through `actor.holding` + `wantLift/wantHeave` (`rpg/carrying.ts`); the player's F key asks the same way.
 - `ai/` : one thinking loop for every creature. `senses.ts` gathers what it notices; `handling.ts` = `grab`/`throw` behaviours; `carrying.ts` = `lift`/`heave`/`smash` (senses gather `props` for them). `behaviours.ts` is the library (`BehaviourDef` in `types/defs/brains.ts`);
-  a creature's brain is an ordered data list in `content/living.ts`. Villagers are creatures with a brain + role.
+  a creature's brain is an ordered data list in `content/living.ts`.
+  People (`content/people.ts`): one body (the traveller's) and the shared `person` brain; a kind of person (villager,
+  guard, hexer, raider) only sets side, starting gear and `mind`: likes per behaviour (rolled ±`rules.people.spread`
+  into `ai.likes`, tried most liked first, 0 = never), fighting style, runes and `spells`. A job = `routine` like + role.
+  Every actor has the same sheet (`actor.sheet`, types/player.ts): stats, skills, stamina, aether, runes, prepared spell,
+  channel; magic, skill growth, stamina and rune stones work for all. Own feelings `ai.feels` (entity id -> -1..1) sit over
+  the side's: hurt lowers them, killing a foe nearby raises them (`ecology`, `rules.people`); senses read them first.
   Fighting: `hunt`, `defend` and `follow` take a `style` (FightStyle, `STYLES` in living.ts) run by `tactics.ts`: mode
   'spar' circles just out of reach facing the foe, steps in to strike and back out, guards (`wantGuard`) or backs off from
   a wound-up blow, fans out round a foe with its side (`flank`), and when hurt or maimed (`wary`) keeps off towards friends.
@@ -51,10 +57,11 @@
 
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.
+- Kind of person: a `person({...})` row in `content/people.ts` (side, gear, mind); never a body or brain of its own.
 - Skill growth, currency, start kit, hours, factions: `content/rules.ts`.
 - Villager job: `roles` entry listed in a site's `villagers`; its day = `routine` place words (building recipe ids work).
 - Town trades (`content/rolesTown.ts`): a recipe's `staff` puts its roles to work there (living over the shop, at most
-  the site's `staffed` buildings); `RoleDef.body` picks the creature (guards: `guard`, armed, brain `guard`), `sign` the shop sign.
+  the site's `staffed` buildings); `RoleDef.body` picks the creature (guards: `guard`, armed, likes defend/hunt), `sign` the shop sign.
 
 ## Checks
-`scripts/mechanicsSmoke.ts`, `simSmoke.ts`, `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress).
+`scripts/mechanicsSmoke.ts`, `simSmoke.ts`, `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings).

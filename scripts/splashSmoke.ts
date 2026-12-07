@@ -7,7 +7,7 @@ import { shapeId } from '../src/content/shapes';
 import { landOf } from '../src/sim/world/terrain';
 import { waterCurrent } from '../src/types';
 import type { Current } from '../src/types';
-import { spawner } from './smokeKit';
+import { spawner, sheetOf } from './smokeKit';
 import { CONTENT, dirAngle, dragLook } from '../src/content';
 
 let failed = 0;
@@ -72,7 +72,7 @@ else {
   check('swimming along leaves a wake now and then, running the way it moves', wake.length >= 2 && wake.length <= 10 && Math.hypot(wake[0]?.vx ?? 0, wake[0]?.vy ?? 0) > 0.5, `${wake.length} wakes`);
   run(30);
   const swing = (dir: SwingDir): Splash | undefined => {
-    if (me.player) me.player.stamina = 100;
+    sheetOf(me).stamina = 100;
     // Start the blow looking ahead, then turn the view the way it should cut.
     const y0 = me.angle;
     const to = dragLook(y0, 0, dirAngle(dir), 0.2);

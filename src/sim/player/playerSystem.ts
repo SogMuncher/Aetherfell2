@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { GROUND_Z, bagOf, unpackSpot } from '../../types';
-import { composeSpell, isDisabled, moveFactor, liftable, stackWeight, thingDef, wornGlider, wornWeight } from '../../content';
+import { composeSpell, isDisabled, moveFactor, liftable, restStamina, stackWeight, thingDef, wornGlider, wornWeight } from '../../content';
 import { climbChain } from './climbing';
 import { glideStep } from './gliding';
 
@@ -26,12 +26,12 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     if (input.prepare !== null) {
       // Runebook: the chosen runes become the spell you cast until you choose again.
       const runes = input.prepare;
-      const unknown = runes.find((r) => !p.runes.includes(r));
+      const unknown = runes.find((r) => !a.sheet.runes.includes(r));
       const made = runes.length ? composeSpell(content, runes) : null;
       if (unknown !== undefined) ctx.emit({ type: 'notice', player: e.id, text: `You do not know the ${content.runes[unknown]?.name ?? unknown} rune.` });
       else if (made && !made.ok) ctx.emit({ type: 'notice', player: e.id, text: made.problem });
       else {
-        p.prepared = [...runes];
+        a.sheet.prepared = [...runes];
         ctx.emit({ type: 'spellPrepared', entity: e.id, spell: made ? made.spell.id : '' });
       }
     }
@@ -67,11 +67,11 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     const heldDef = held ? thingDef(content, held.def) : null;
     const surf = tiles.waterLevel(e.pos.x, e.pos.y);
     const swimming = tiles.ground(e.pos.x, e.pos.y) < surf - 0.6 && e.z < surf;
-    const carryLimit = 30 + p.stats.might * 4;
+    const carryLimit = 30 + a.sheet.stats.might * 4;
     const load = stackWeight(bagOf(e)) + wornWeight(content, e.worn) + (heldDef ? heldDef.body.mass * 0.25 : 0);
-    let speed = (def.actor?.speed ?? 4) * (1 + (p.skills.athletics.level - 1) * 0.03);
+    let speed = (def.actor?.speed ?? 4) * (1 + (a.sheet.skills.athletics.level - 1) * 0.03);
     const winding = a.charge != null;
-    const sprinting = input.sprint && p.stamina > 1 && len > 0.1 && !swimming && !winding;
+    const sprinting = input.sprint && a.sheet.stamina > 1 && len > 0.1 && !swimming && !winding;
     if (sprinting) speed *= 1.7;
     if (swimming) speed *= 0.5;
     if (a.guard) speed *= 0.5;
@@ -107,12 +107,12 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       }
     }
 
-    if (sprinting) p.stamina = Math.max(0, p.stamina - 18 * dt);
-    else p.stamina = Math.min(p.maxStamina, p.stamina + (a.guard ? 4 : 14) * (winding ? content.rules.combat.charge.regen : 1) * dt);
+    if (sprinting) a.sheet.stamina = Math.max(0, a.sheet.stamina - 18 * dt);
+    else restStamina(content, a, dt);
 
-    if (input.jump && a.onGround && p.stamina > 8 && !swimming && !manning) {
+    if (input.jump && a.onGround && a.sheet.stamina > 8 && !swimming && !manning) {
       e.vz = JUMP_SPEED;
-      p.stamina -= 8;
+      a.sheet.stamina -= 8;
       ctx.emit({ type: 'jump', entity: e.id });
       jumpFrom(ctx, e);
     }

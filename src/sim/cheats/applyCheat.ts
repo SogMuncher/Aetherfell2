@@ -11,7 +11,8 @@ import { worldCheat } from './cheatWorld';
 export function applyCheat(ctx: SimContext, e: Entity, def: CheatDef, value: CheatValue): void {
   const { state, content } = ctx;
   const p = e.player;
-  if (!p) return;
+  const sh = e.actor?.sheet;
+  if (!p || !sh) return;
   const tell = (text: string): void => ctx.emit({ type: 'notice', player: e.id, text: `Cheat: ${text}` });
   const v = cheatNumber(def, value);
   const a = def.action;
@@ -40,8 +41,10 @@ export function applyCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
       for (const o of who) {
         if (!o?.player) continue;
         o.hp = o.maxHp;
-        o.player.mana = o.player.maxMana;
-        o.player.stamina = o.player.maxStamina;
+        if (o.actor) {
+          o.actor.sheet.mana = o.actor.sheet.maxMana;
+          o.actor.sheet.stamina = o.actor.sheet.maxStamina;
+        }
         o.player.downed = 0;
         o.status = {};
         delete o.severed;
@@ -51,11 +54,11 @@ export function applyCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
       break;
     }
     case 'setStat': {
-      if (a.stat === 'skills') for (const s of Object.values(p.skills)) s.level = v;
-      else if (a.stat === 'stats') p.stats.might = p.stats.grace = p.stats.will = v;
+      if (a.stat === 'skills') for (const s of Object.values(sh.skills)) s.level = v;
+      else if (a.stat === 'stats') sh.stats.might = sh.stats.grace = sh.stats.will = v;
       else if (a.stat === 'maxHp') e.maxHp = e.hp = v;
-      else if (a.stat === 'maxMana') p.maxMana = p.mana = v;
-      else if (a.stat === 'maxStamina') p.maxStamina = p.stamina = v;
+      else if (a.stat === 'maxMana') sh.maxMana = sh.mana = v;
+      else if (a.stat === 'maxStamina') sh.maxStamina = sh.stamina = v;
       else (p.cheats ??= {}).speed = v;
       tell(`${def.name.toLowerCase()}: ${v}.`);
       break;
@@ -64,7 +67,7 @@ export function applyCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
       state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: [{ type: 'damage', amount: v, kind: 'blunt' }], source: null, from: null });
       break;
     case 'addSkill':
-      for (const s of Object.values(p.skills)) s.level += a.levels;
+      for (const s of Object.values(sh.skills)) s.level += a.levels;
       tell(`every skill raised by ${a.levels}.`);
       break;
     case 'giveItem': {
@@ -91,16 +94,16 @@ export function applyCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
       break;
     case 'learnRune': {
       if (typeof value !== 'string' || !content.runes[value]) return tell('no such rune.');
-      if (p.runes.includes(value)) return tell('you already know that rune.');
-      p.runes.push(value);
+      if (sh.runes.includes(value)) return tell('you already know that rune.');
+      sh.runes.push(value);
       ctx.emit({ type: 'runeLearned', player: e.id, rune: value });
       break;
     }
     case 'learnAllRunes': {
       let n = 0;
       for (const r of content.runeOrder) {
-        if (p.runes.includes(r)) continue;
-        p.runes.push(r);
+        if (sh.runes.includes(r)) continue;
+        sh.runes.push(r);
         n++;
       }
       tell(n ? `learned ${n} rune${n === 1 ? '' : 's'}.` : 'you already know every rune.');

@@ -4,6 +4,7 @@ import { CONTENT, spellFor } from '../src/content';
 import type { EffectRequest, Entity, RuneId, SimEvent } from '../src/types';
 import { Tile } from '../src/types';
 import { CUBE, STONE, check, failures, flatten, gz, openSpot, run, world } from './matterKit';
+import { sheetOf } from './smokeKit';
 
 const elements = CONTENT.runeOrder.filter((id) => CONTENT.runes[id]?.essence).map((id) => [id]);
 // The twists count as elements of their own.
@@ -12,14 +13,11 @@ const forms = CONTENT.runeOrder.filter((id) => CONTENT.runes[id]?.form);
 const augments = ['', ...CONTENT.runeOrder.filter((id) => CONTENT.runes[id]?.augment)];
 
 const { sim, me } = world(6161);
-const player = me.player;
-if (!player) throw new Error('no player');
-const p = player;
 const spot = openSpot(sim, me.pos.x, me.pos.y);
 const X = Math.floor(spot.x);
 const Y = Math.floor(spot.y);
-p.runes = [...CONTENT.runeOrder];
-p.maxMana = 99999;
+sheetOf(me).runes = [...CONTENT.runeOrder];
+sheetOf(me).maxMana = 99999;
 
 // Every effect request pushed, to see who a spell reached.
 let log: EffectRequest[] = [];
@@ -63,8 +61,8 @@ function scene(s: Simulation, onCell: boolean): number {
     delete me.actor.aura;
     delete me.actor.brand;
   }
-  p.mana = p.maxMana;
-  delete p.channel;
+  sheetOf(me).mana = sheetOf(me).maxMana;
+  delete sheetOf(me).channel;
   return z;
 }
 

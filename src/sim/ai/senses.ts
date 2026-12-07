@@ -1,5 +1,5 @@
 // What a creature notices when it stops to think, and the small moves every behaviour shares.
-import type { AiMode, BehaviourKind, BrainDef, Creature, Entity, FactionId, SimContext, Vec2 } from '../../types';
+import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Creature, Entity, FactionId, SimContext, Vec2 } from '../../types';
 import { unpackSpot } from '../../types';
 import { thingDef } from '../../content';
 import { findPath } from './paths';
@@ -8,7 +8,7 @@ import { findPath } from './paths';
 export interface Seen {
   e: Entity;
   d: number;
-  /** How its side feels about their side, -1..1. */
+  /** How it feels about them, -1..1: its own feeling if it has one, else its side's about their side. */
   feeling: number;
   /** They hurt this creature. */
   provoked: boolean;
@@ -19,6 +19,8 @@ export interface Senses {
   ctx: SimContext;
   me: Creature;
   brain: BrainDef;
+  /** Its brain's behaviours in the order it tries them (behaviours.ts `ways`). */
+  ways: BehaviourDef[];
   night: boolean;
   /** Metres it can notice things right now. */
   range: number;
@@ -60,8 +62,9 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
   const seen: Seen[] = [];
   const items: { e: Entity; d: number }[] = [];
   const props: { e: Entity; d: number }[] = [];
-  const looks = brain.behaviours.some((b) => b.do === 'grab');
-  const handles = brain.behaviours.some((b) => b.do === 'lift' || b.do === 'smash' || b.do === 'cover' || b.do === 'lure');
+  const ways = waysOf(brain, me.ai.likes);
+  const looks = ways.some((b) => b.do === 'grab');
+  const handles = ways.some((b) => b.do === 'lift' || b.do === 'smash' || b.do === 'cover' || b.do === 'lure');
   const eye = me.z + thingDef(ctx.content, me.def).body.height * 0.85;
   for (const o of ctx.query.near(me.pos.x, me.pos.y, range)) {
     if (looks && o.item && !o.dead && o.heldBy === null) {
@@ -83,12 +86,21 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
     if (d > range) continue;
     const provoked = me.actor.lastAttacker === o.id;
     if (!provoked && !ctx.matter.clearLine(me.pos.x, me.pos.y, eye, o.pos.x, o.pos.y, oz)) continue;
-    seen.push({ e: o, d, feeling: o.faction === me.faction ? 1 : (feels[o.faction] ?? 0), provoked });
+    seen.push({ e: o, d, feeling: me.ai.feels?.[o.id] ?? (o.faction === me.faction ? 1 : (feels[o.faction] ?? 0)), provoked });
   }
   seen.sort((a, b) => a.d - b.d);
   items.sort((a, b) => a.d - b.d);
   props.sort((a, b) => a.d - b.d);
-  return { ctx, me, brain, night, range, fire, seen, items, props };
+  return { ctx, me, brain, ways, night, range, fire, seen, items, props };
+}
+
+/**
+ * The brain's behaviours in the order this creature tries them: a person's most liked first (never what they do not
+ * like at all); a creature with no likes keeps its brain's own order.
+ */
+export function waysOf(brain: BrainDef, likes: Partial<Record<BehaviourKind, number>> | undefined): BehaviourDef[] {
+  if (!likes) return brain.behaviours;
+  return brain.behaviours.filter((b) => (likes[b.do] ?? 0) > 0).sort((x, y) => (likes[y.do] ?? 0) - (likes[x.do] ?? 0));
 }
 
 /** Sets how the creature moves and where to. Anything but a chase drops its target. */
@@ -140,12 +152,11 @@ export function busy(s: Senses, kind: BehaviourKind, mode: AiMode): boolean {
   return ai.doing === kind && ai.mode === mode && ai.goal !== null;
 }
 
-/** Nothing solid between the creature and the other (probed every metre). */
+/** Nothing solid between the creature's eye and the other's chest (walls, ground, 3D cells). */
 export function clearShot(s: Senses, o: Entity): boolean {
   const { me, ctx } = s;
-  const dx = o.pos.x - me.pos.x;
-  const dy = o.pos.y - me.pos.y;
-  const n = Math.ceil(Math.hypot(dx, dy));
-  for (let i = 1; i < n; i++) if (ctx.tiles.blocked(me.pos.x + (dx * i) / n, me.pos.y + (dy * i) / n)) return false;
-  return true;
+  // In 3D, eye to chest: on a floor above the ground, what stands on the ground below is no obstacle.
+  const eye = me.z + thingDef(ctx.content, me.def).body.height * 0.85;
+  const chest = o.z + thingDef(ctx.content, o.def).body.height * 0.6;
+  return ctx.matter.clearLine(me.pos.x, me.pos.y, eye, o.pos.x, o.pos.y, chest);
 }

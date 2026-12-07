@@ -64,7 +64,7 @@ export function emitThings(out: MoteSink, state: SimState, camX: number, camY: n
     const aura = e.actor?.aura ? spellFor(CONTENT, e.actor.aura.spell) : null;
     if (aura) out.spellGlow(aura.look, e.pos.x, e.pos.y, e.z, d.body.radius + 0.1, d.body.height, dt);
     // Your own brand is drawn on the weapon in your hand (entities/viewFx.ts).
-    const hand = (dx * dx + dy * dy > 0.5 ? e.actor?.brand : undefined) ?? e.player?.channel;
+    const hand = (dx * dx + dy * dy > 0.5 ? e.actor?.brand : undefined) ?? e.actor?.sheet.channel;
     const hs = hand ? spellFor(CONTENT, hand.spell) : null;
     if (hs) out.spellGlow(hs.look, e.pos.x + Math.cos(e.angle) * 0.5, e.pos.y + Math.sin(e.angle) * 0.5, e.z + d.body.height * 0.7, 0.08, 0.25, dt * 0.6);
     if (d.mote) {

@@ -91,7 +91,7 @@ export class BagWindow {
     this.proj = proj;
     this.state = state;
     this.me = e;
-    const p = e.player;
+    const p = e.player ? e.actor?.sheet : undefined;
     if (!this.open || !p) return;
     this.area.sync(bagOf(e));
     const a = e.actor;

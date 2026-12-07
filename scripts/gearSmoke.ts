@@ -8,7 +8,7 @@ import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import { GROUND_Z, HAND_SLOT, SWING_DIRS, Tile, addItem, countItem, emptyInput, shapeByte } from '../src/types';
 import type { SimEvent } from '../src/types';
-import { check, failures, hit, makeRng, nextSeq, run, spawner, world } from './smokeKit';
+import { check, failures, hit, makeRng, nextSeq, run, spawner, world, sheetOf } from './smokeKit';
 
 // The tables are sound and every id means what it says.
 {
@@ -158,7 +158,7 @@ import { check, failures, hit, makeRng, nextSeq, run, spawner, world } from './s
   const swingAt = (): boolean => {
     for (let i = 0; i < 80 && me.actor?.weapon; i++) {
       run(sim, 1, { attack: i % 20 < 2 });
-      if (me.player) me.player.stamina = 100;
+      sheetOf(me).stamina = 100;
     }
     return me.actor?.weapon === null;
   };

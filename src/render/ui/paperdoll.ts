@@ -128,7 +128,7 @@ export class PaperdollWindow {
       this.tipKey = '';
     }
     this.figure.paint(e);
-    const p = e.player;
+    const p = e.player ? e.actor?.sheet : undefined;
     if (!p) return;
     const a = e.actor;
     const key = [

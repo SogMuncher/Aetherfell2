@@ -51,8 +51,8 @@
   bolt (bare spells), beam (instant line), cone, nova, body (Aura: `actor.aura` pulses the element's `ward`), brand
   (`actor.brand`: melee blows carry `hit`, sim/melee/meleeBrand.ts), glyph (lands, waits, bursts near a foe), sprite (roams ahead of you
   within `roam` m, shoots `shot` at foes engaged with you). Augments are dials every form reads: power, area, speed, copies, seek, lasting
-  (zones: a resting projectile pulsing the burst). Pressing cast channels (`player.channel`); creatures gather for
-  max(telegraph, channel). Statuses can make bodies `weak` to a damage kind (soaked: shock x2). Check: `spellFormsSmoke`
+  (zones: a resting projectile pulsing the burst). Pressing cast channels (`actor.sheet.channel`); a brain's `cast` prepares one of its sheet's
+  `spells` and presses cast the same way (same channel time, aether and evocation skill). Statuses can make bodies `weak` to a damage kind (soaked: shock x2). Check: `spellFormsSmoke`
   casts every element x form x augment on the ground and on 3D cells.
 - Fire (`interactionSystem`, numbers in `rules.fire`): spread chance/beat, fuel-left damping, no world cap (a cap once stopped all fire after big blazes), `sleep` (fires far from players burn out but
   stop spreading), sparks. Sound: `rules.fire.audio` + the audio engine's shared voice budget. Look: palette + budget in `rules.fire.vfx`,
@@ -74,7 +74,7 @@
 
 ## Add / change
 - Swing feel: edit a row of `combat.swings` or a weapon's handling `angles` (diagonals optional). Breakable: tile `durability`/`breaksInto`. Hard material:
-  `hardness` + `debris`. Caster: `actor.caster` + brain with `cast`. New effect kind: extend the vocabulary once, handle in
+  `hardness` + `debris`. Caster: a person whose `mind` knows `runes` + `spells` and likes `cast`. New effect kind: extend the vocabulary once, handle in
   `spotEffects`/`entityEffects` for tiles *and* bodies.
 - The first-person weapon picture is render-side (see RENDER.md); combat never reads it.
 

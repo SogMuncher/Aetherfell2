@@ -2,7 +2,7 @@ import type { BrainDef, BrainId, FactionDef, FactionId, FightStyle, HabitatDef }
 import { Tile } from '../types';
 
 /** Ways of fighting (sim/ai/tactics.ts): how far off they circle, how readily they strike, guard, let blows miss, fan out. */
-const STYLES: Record<'beast' | 'brawler' | 'soldier' | 'mage' | 'folk', FightStyle> = {
+export const STYLES: Record<'beast' | 'brawler' | 'soldier' | 'mage' | 'folk', FightStyle> = {
   /** Wolves: circle close, dart in and out, surround with the pack. */
   beast: { space: [0.6, 1.8], press: 0.35, turn: 0.15, guard: 0, wait: 0.5, flank: 1.1, wary: 0.45 },
   /** Raiders: press hard, guard now and then, gang up from the sides. */
@@ -17,8 +17,8 @@ const STYLES: Record<'beast' | 'brawler' | 'soldier' | 'mage' | 'folk', FightSty
 
 /**
  * Creature minds. Each brain lists behaviours from the shared library (sim/ai/behaviours.ts) in
- * order of importance; the creature does the first one that applies. Animals, monsters and
- * villagers are all built the same way, so a new creature is a new mix of the same pieces.
+ * order of importance; the creature does the first one that applies. People share one brain and
+ * weigh it with their own likes instead (see `person`).
  */
 export const BRAINS: Record<BrainId, BrainDef> = {
   /** Hunts in the open, bolder by night; runs when badly hurt or when fire gets close. */
@@ -63,88 +63,32 @@ export const BRAINS: Record<BrainId, BrainDef> = {
     ],
   },
   /**
-   * A caster: stays well back and throws spells (rune lists, the same ones the runebook makes), gathering
-   * the magic visibly first. Close in and it swings its staff; badly hurt it runs.
+   * Everyone's mind (content/people.ts): every behaviour a person can do. Each person weighs them with their own likes
+   * (`ai.likes`) and tries the ones they like most first; what they never like they never do.
    */
-  caster: {
-    sense: 18,
-    nightSense: 1.3,
-    hate: -0.3,
-    behaviours: [
-      { do: 'panic' },
-      { do: 'fleeFire', chance: 0.6, distance: 14 },
-      { do: 'retreat', below: 0.25, distance: 18 },
-      { do: 'mend', below: 0.5, rest: 1 },
-      {
-        do: 'cast',
-        spells: [
-          { runes: ['fire'], range: [5, 18], chance: 0.55 },
-          { runes: ['frost', 'nova'], range: [0, 5], chance: 0.8 },
-          { runes: ['air', 'wave'], range: [0, 6], chance: 0.45 },
-          { runes: ['lightning', 'beam'], range: [6, 16], chance: 0.3 },
-        ],
-        keep: 6,
-        telegraph: 8,
-        cooldown: [24, 50],
-      },
-      { do: 'cover', within: 9, near: 4, below: 0.4, recharge: true },
-      { do: 'hunt', growl: 0.1, style: STYLES.mage },
-      { do: 'wander', roam: 10, chance: 0.06 },
-    ],
-  },
-  /** Charges in and fights with whatever it carries, winding up the heavy blows. */
-  raider: {
-    sense: 16,
-    nightSense: 1.3,
-    hate: -0.3,
-    behaviours: [
-      { do: 'panic' },
-      { do: 'fleeFire', chance: 0.5, distance: 14 },
-      { do: 'retreat', below: 0.2, distance: 16 },
-      { do: 'mend', below: 0.45, rest: 1.5 },
-      { do: 'cover', within: 8, near: 4, below: 0.35 },
-      { do: 'lure', within: 12, chance: 0.3 },
-      { do: 'heave', range: [1, 9], chance: 0.6 },
-      { do: 'throw', range: [4, 12], chance: 0.35, anything: false },
-      { do: 'hunt', growl: 0.2, style: STYLES.brawler },
-      { do: 'grab', within: 8, keep: 8, chance: 0.6 },
-      { do: 'smash', within: 8, chance: 0.4 },
-      { do: 'lift', within: 6, chance: 0.15, setDown: 0.05 },
-      { do: 'wander', roam: 14, chance: 0.06 },
-    ],
-  },
-  /** The watch: keeps its rounds, and goes for whatever the town hates (wolves, raiders) or whoever attacks a townsperson. */
-  guard: {
-    sense: 16,
+  person: {
+    sense: 15,
     nightSense: 1.2,
     hate: -0.3,
     behaviours: [
-      { do: 'fleeFire', chance: 0.6, distance: 10 },
-      { do: 'retreat', below: 0.15, distance: 16 },
-      { do: 'mend', below: 0.4, rest: 2 },
-      { do: 'cover', within: 8, near: 5, below: 0.3 },
-      { do: 'defend', style: STYLES.soldier },
-      { do: 'hunt', growl: 0.15, style: STYLES.soldier },
-      { do: 'routine', potter: 6, chance: 0.04 },
-      { do: 'wander', roam: 6, chance: 0.08 },
-    ],
-  },
-  /** Keeps a daily routine and steers clear of danger, but fights back once someone attacks them. */
-  villager: {
-    sense: 10,
-    nightSense: 1,
-    hate: -0.3,
-    behaviours: [
       { do: 'panic' },
-      { do: 'fleeFire', chance: 0.9, distance: 14 },
-      { do: 'retreat', below: 0.3, distance: 16 },
-      { do: 'mend', below: 0.6, rest: 1 },
-      { do: 'follow', near: 2.5, far: 6, guard: 14, style: STYLES.folk },
+      { do: 'fleeFire', chance: 0.7, distance: 14 },
+      { do: 'retreat', below: 0.2, distance: 16 },
+      { do: 'mend', below: 0.5, rest: 1 },
+      { do: 'follow', near: 2.5, far: 6, guard: 14 },
+      { do: 'cover', within: 8, near: 4, below: 0.35, recharge: true },
       { do: 'avoid', within: 0.8, distance: 16, trust: 0.1, untilProvoked: true },
-      { do: 'defend', style: STYLES.folk },
-      { do: 'grab', within: 5, keep: 12, chance: 0.15 },
-      { do: 'routine', potter: 4, chance: 0.03 },
-      { do: 'wander', roam: 4, chance: 0.08 },
+      { do: 'lure', within: 12, chance: 0.3 },
+      { do: 'defend' },
+      { do: 'cast', keep: 6, cooldown: [24, 50] },
+      { do: 'heave', range: [1, 9], chance: 0.6 },
+      { do: 'throw', range: [4, 12], chance: 0.35, anything: false },
+      { do: 'hunt', growl: 0.15 },
+      { do: 'grab', within: 8, keep: 8, chance: 0.6 },
+      { do: 'smash', within: 8, chance: 0.4 },
+      { do: 'lift', within: 6, chance: 0.15, setDown: 0.05 },
+      { do: 'routine', potter: 5, chance: 0.04 },
+      { do: 'wander', roam: 8, chance: 0.07 },
     ],
   },
 };

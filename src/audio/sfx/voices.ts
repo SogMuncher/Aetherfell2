@@ -60,7 +60,7 @@ export function speciesVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfi
 function buildVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfile | null {
   const brain = def.brain ? c.brains[def.brain] : undefined;
   if (!def.voice && !brain && !def.actor) return null;
-  const temperament = attitude(brain);
+  const temperament = attitude(brain, def.mind?.likes);
   const gesture: Gesture = def.voice ?? (temperament === 'timid' ? 'bleat' : 'grunt');
   const seed = hashString(id);
 
@@ -136,10 +136,10 @@ function buildVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfile | null
   };
 }
 
-/** What kind of creature a brain makes, judged by the behaviours it lists. */
-function attitude(brain: BrainDef | undefined): 'hunter' | 'timid' | 'villager' | undefined {
+/** What kind of creature a brain makes, judged by the behaviours it lists (a person's: those their kind likes). */
+function attitude(brain: BrainDef | undefined, likes: Partial<Record<string, number>> | undefined): 'hunter' | 'timid' | 'villager' | undefined {
   if (!brain) return undefined;
-  const has = (k: string): boolean => brain.behaviours.some((b) => b.do === k);
+  const has = (k: string): boolean => brain.behaviours.some((b) => b.do === k) && (!likes || (likes[k] ?? 0) > 0);
   if (has('hunt')) return 'hunter';
   if (has('routine')) return 'villager';
   if (has('avoid') || has('graze')) return 'timid';

@@ -20,7 +20,7 @@ export interface SimQueues {
   /** `z`: the cell height of a door of the 3D layer (left out: the ground). */
   use: { player: number; tileX: number; tileY: number; z?: number; entity: number | null }[];
   /** Deaths with credit. Cleared at the end of the tick. */
-  kills: { killer: number; def: ThingId }[];
+  kills: { killer: number; def: ThingId; victim: number }[];
   /** A party taking a way into another realm (the sim loop swaps the realms after the systems have run). */
   travel: { to: RealmId; x: number; y: number; by: number }[];
   /** Things called to a spot (a horn calling the airship): their own system answers. Cleared at the end of the tick. */

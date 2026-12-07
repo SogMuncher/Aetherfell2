@@ -12,7 +12,7 @@
 | `materials` | how matter reacts: flammable, fuel, resistances, floats, sound class |
 | `tiles` (+`tileCodes` ledger, `surfaces`, `palettes`) | ground/wall kinds, also the material of 3D cells; textures; colours |
 | `biomes`, `world` | landscape kinds (first fit wins); land shape, roads, water numbers |
-| `things`, `living` | entity archetypes by traits (body, health, actor, brain, light, portal...); brains, factions, habitats |
+| `things`, `living`, `people` | entity archetypes by traits (body, health, actor, brain, light, portal...); brains, factions, habitats; kinds of person (one body, own `mind`) |
 | `items`, `gear`, `loot` | goods; weapons + armour (`gear:<form>:<material>:<quality>[:<enchant>]`, worn ids end `@wear`); drops (`deep`: only found that far from a way out) |
 | `runes`, `spellcraft`, `statuses`, `effects` | spell syllables, ongoing conditions, mote bursts |
 | `sites`, `roles`, `structures`, `shapes` | places, villager jobs, building recipes, 3D shapes (append-only ledger) |

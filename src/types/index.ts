@@ -5,6 +5,7 @@ export * from './tiles';
 export * from './items';
 export * from './water';
 export * from './input';
+export * from './player';
 export * from './entities';
 export * from './commands';
 export * from './events';
