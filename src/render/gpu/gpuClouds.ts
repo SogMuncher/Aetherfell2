@@ -166,6 +166,7 @@ export class GpuClouds {
     gl.uniform1f(loc(gl, p, 'uVeil'), S.rain.veil);
     gl.uniform1f(loc(gl, p, 'uVeilLite'), S.rain.lite);
     gl.uniform1f(loc(gl, p, 'uFall'), S.rain.fall);
+    gl.uniform1f(loc(gl, p, 'uVeilFar'), S.rain.far);
     gl.uniform1f(loc(gl, p, 'uFrom'), S.rain.from);
     gl.uniform1f(loc(gl, p, 'uSec'), time % 10000);
     // The step offset turns by the golden ratio every frame, so frames fill in each other's gaps.

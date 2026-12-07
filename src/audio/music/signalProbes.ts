@@ -43,7 +43,7 @@ export const skyProbe: SignalProbe = ({ state, me }, o) => {
   const cloud = overcastAt(CONTENT.sky, w, me.pos.x, me.pos.y);
   o.dusk = clamp01(1 - Math.abs(sun) * 5) * (1 - cloud * 0.5);
   o.aurora = clampNum(w.aurora) * o.night;
-  const rain = rainAt(CONTENT.sky, w, me.pos.x, me.pos.y);
+  const rain = rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z);
   o.rain = clampNum(rain);
   const wind = Math.hypot(w.wind.x, w.wind.y);
   o.wind = clamp01(wind / 12);
