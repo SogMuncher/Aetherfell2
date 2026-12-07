@@ -1,4 +1,5 @@
-import type { Content, Entity, Rng, SpawnInit, ThingId } from '../types';
+// Builds entities from their definitions: the shared body parts, a character sheet for every actor, and what a new body comes with
+import type { Content, Entity, PersonMind, Rng, Sheet, SkillId, SpawnInit, ThingId } from '../types';
 import { addItem } from '../types';
 import { itemDef, rollLoot, rollOutfit, thingDef } from '../content';
 
@@ -28,9 +29,7 @@ export function makeEntity(content: Content, id: number, def: ThingId, x: number
     cooldown: 0,
   };
   if (d.actor) {
-    base.actor = { weapon: null, inventory: [], swing: null, guard: null, guardSince: 0, lastAttacker: null, onGround: true, wantSwing: null, wantGuard: false, holding: null };
-    // Casters start with their aether full.
-    if (d.actor.caster) base.actor.mana = d.actor.caster.mana;
+    base.actor = { weapon: null, inventory: [], swing: null, guard: null, guardSince: 0, lastAttacker: null, onGround: true, wantSwing: null, wantGuard: false, holding: null, sheet: newSheet(content, d.mind) };
   }
   if (d.brain) base.ai = { mode: 'wander', target: null, goal: null, think: 0, home: { x, y } };
   if (d.container) base.container = { opened: false, locked: !!d.container.lock };
@@ -41,7 +40,7 @@ export function makeEntity(content: Content, id: number, def: ThingId, x: number
 
 /**
  * Whatever a newly made body comes with: worn and held gear from its outfit (unless it was handed
- * its own) and a bag filled from its `carries` loot table.
+ * its own), a bag filled from its `carries` loot table, and a person's own likes.
  */
 export function dress(content: Content, e: Entity, rng: Rng): void {
   const d = content.things[e.def];
@@ -50,13 +49,29 @@ export function dress(content: Content, e: Entity, rng: Rng): void {
     if (got.worn) e.worn = got.worn;
     if (got.held && e.actor) e.actor.weapon = got.held;
   }
-  if (d?.carries && e.actor && e.actor.inventory.length === 0) for (const s of rollLoot(content, d.carries, rng)) addItem(e.actor.inventory, s.id, s.count);
+  if (d?.carries && e.actor && e.actor.inventory.length === 0) for (const s of rollLoot(content, d.carries, rng, e.deep)) addItem(e.actor.inventory, s.id, s.count);
+  // A person's likes stray a little from their kind's, so no two act quite alike.
+  if (d?.mind && e.ai && !e.ai.likes) {
+    const spread = content.rules.people.spread;
+    e.ai.likes = Object.fromEntries(Object.entries(d.mind.likes).map(([k, v]) => [k, (v ?? 0) * (1 + rng.range(-spread, spread))]));
+  }
+}
+
+/** A fresh character sheet (content.rules.sheet), with the runes and spells a person's mind starts out knowing. */
+export function newSheet(content: Content, mind?: PersonMind): Sheet {
+  const r = content.rules.sheet;
+  const skills = Object.fromEntries(Object.keys(content.rules.skills).map((k) => [k, { level: 1, xp: 0 }])) as Record<SkillId, { level: number; xp: number }>;
+  const sheet: Sheet = { stamina: r.stamina, maxStamina: r.stamina, mana: r.mana, maxMana: r.mana, runes: [...(mind?.runes ?? [])], prepared: [], stats: { ...r.stats }, skills };
+  if (mind?.spells) sheet.spells = mind.spells.map((s) => ({ ...s, runes: [...s.runes] }));
+  return sheet;
 }
 
 /** A new traveller's kit from content.rules.start: the bag, what is in the hands and what is worn. */
 export function startKit(content: Content, e: Entity): void {
   const st = content.rules.start;
   if (e.actor) {
+    e.actor.sheet.runes = [...content.startingRunes];
+    e.actor.sheet.prepared = st.prepared.filter((r) => content.startingRunes.includes(r));
     e.actor.inventory = st.inventory.map((s) => ({ ...s }));
     if (st.wield) e.actor.weapon = st.wield;
   }

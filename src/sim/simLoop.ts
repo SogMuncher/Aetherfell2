@@ -137,7 +137,6 @@ export class Simulation {
     return [
       weatherSystem,
       createWorldSystem(this.terrain, this.tiles),
-      ecologySystem,
       playerSystem,
       cheatSystem,
       aiSystem,
@@ -147,6 +146,8 @@ export class Simulation {
       interactionSystem,
       statusSystem,
       effectsSystem,
+      // After effects: this tick's kills and blows are still in the queues for side and personal memories.
+      ecologySystem,
       rpgSystem,
       craftSystem,
       socialSystem,

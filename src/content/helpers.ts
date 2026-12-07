@@ -1,5 +1,5 @@
 import { CONTENT } from './index';
-import type { Content, Creature, Entity, ItemDef, ItemStack, Rng, StatusDef, ThingDef } from '../types';
+import type { ActorData, Content, Creature, Entity, ItemDef, ItemStack, Rng, StatusDef, ThingDef } from '../types';
 import { itemDef } from './itemDefs';
 import { rollGear } from './gearItems';
 
@@ -50,13 +50,14 @@ export function isFollower(c: Content, e: Entity): e is Creature {
 }
 
 /**
- * Whether others see this thing as dangerous: a traveller, or a creature whose brain hunts.
+ * Whether others see this thing as dangerous: a traveller, or a creature whose brain hunts (and, for a person, who likes to).
  * Skittish creatures keep their distance from these.
  */
 export function looksDangerous(c: Content, e: Entity): boolean {
   if (e.player) return true;
   const brain = c.brains[thingDef(c, e.def).brain ?? ''];
-  return brain?.behaviours.some((b) => b.do === 'hunt') ?? false;
+  const likes = e.ai?.likes;
+  return (brain?.behaviours.some((b) => b.do === 'hunt') ?? false) && (!likes || (likes.hunt ?? 0) > 0);
 }
 
 /** Combined movement multiplier from every active status. */
@@ -86,9 +87,10 @@ export function isPanicking(c: Content, status: Readonly<Record<string, number>>
 }
 
 /** Rolls a drop table with the sim's seeded random numbers. */
-export function rollLoot(c: Content, id: string, rng: Rng): ItemStack[] {
+export function rollLoot(c: Content, id: string, rng: Rng, deep = 0): ItemStack[] {
   const out: ItemStack[] = [];
   for (const e of c.loot[id]?.entries ?? []) {
+    if (e.deep !== undefined && deep < e.deep) continue;
     if (!rng.chance(e.chance)) continue;
     const id = e.gear ? rollGear(c.gear, rng, e.gear) : e.item;
     if (id) out.push({ id, count: e.min + rng.int(e.max - e.min + 1) });
@@ -128,4 +130,10 @@ export function heaveSpeed(mass: number, might: number): number {
 export function holdsLoot(c: Content, o: Entity): boolean {
   const d = thingDef(c, o.def);
   return !o.actor && !o.dead && o.heldBy === null && !!d.health && !!d.onDestroy?.loot;
+}
+
+/** Stamina comes back while a body is not sprinting: slowly behind a raised guard or while winding a blow up. */
+export function restStamina(c: Content, a: ActorData, dt: number): void {
+  const s = a.sheet;
+  s.stamina = Math.min(s.maxStamina, s.stamina + (a.guard ? 4 : 14) * (a.charge ? c.rules.combat.charge.regen : 1) * dt);
 }

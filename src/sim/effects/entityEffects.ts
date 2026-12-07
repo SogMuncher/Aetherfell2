@@ -53,7 +53,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         mult = combat.block.damage;
         // A wound-up blow batters a guard down: the longer it was charged, the longer the blocker reels.
         addStatus(ctx, e, combat.block.status, combat.block.ticks + Math.round((r.charge ?? 0) * combat.charge.guardBreak));
-        if (e.player) e.player.stamina = Math.max(0, e.player.stamina - combat.block.stamina);
+        if (e.actor) e.actor.sheet.stamina = Math.max(0, e.actor.sheet.stamina - combat.block.stamina);
       }
     }
   }
@@ -109,9 +109,10 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         if (!downed) e.hp = Math.min(e.maxHp, e.hp + eff.amount * scale);
         break;
       case 'restore':
-        if (e.player) {
-          if (eff.stat === 'mana') e.player.mana = Math.min(e.player.maxMana, e.player.mana + eff.amount * scale);
-          else e.player.stamina = Math.min(e.player.maxStamina, e.player.stamina + eff.amount * scale);
+        if (e.actor) {
+          const s = e.actor.sheet;
+          if (eff.stat === 'mana') s.mana = Math.min(s.maxMana, s.mana + eff.amount * scale);
+          else s.stamina = Math.min(s.maxStamina, s.stamina + eff.amount * scale);
         }
         break;
       case 'status':
@@ -282,7 +283,7 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   if (!e.actor) ctx.emit({ type: 'propBroken', def: e.def, x: e.pos.x, y: e.pos.y });
   // Thrown things credit whoever threw them.
   const killer = src ? (src.thrownBy ?? src.id) : -1;
-  state.queues.kills.push({ killer, def: e.def });
+  state.queues.kills.push({ killer, def: e.def, victim: e.id });
   const od = def.onDestroy;
   const area = (radius: number, effects: readonly Effect[]): void => {
     state.queues.effects.push({ target: { kind: 'area', x: e.pos.x, y: e.pos.y, z: e.z, radius }, effects, source: src?.id ?? null, from: { x: e.pos.x, y: e.pos.y }, exclude: e.id });
@@ -290,8 +291,8 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   if (od?.effects?.length) area(od.radius ?? 1, od.effects);
   // Whatever was burning leaves its fire behind (an oil barrel bursts into a pool of flame).
   if ((e.status.burning ?? 0) > 0) area(1.2, [{ type: 'heat', amount: 1 }]);
-  const drops = od?.loot ? rollLoot(content, od.loot, ctx.rng) : [];
-  if (def.container && e.container && !e.container.opened) drops.push(...rollLoot(content, def.container.loot, ctx.rng));
+  const drops = od?.loot ? rollLoot(content, od.loot, ctx.rng, e.deep) : [];
+  if (def.container && e.container && !e.container.opened) drops.push(...rollLoot(content, def.container.loot, ctx.rng, e.deep));
   // Whatever it wore or held may be found on it.
   for (const id of [...Object.values(e.worn ?? {}), ...(e.actor?.weapon ? [e.actor.weapon] : []), ...(e.actor?.sheathed ? [e.actor.sheathed] : [])]) if (ctx.rng.chance(content.gear.rules.dropChance)) drops.push({ id, count: 1 });
   // Everything in its bag always spills out, on top of its own drops.

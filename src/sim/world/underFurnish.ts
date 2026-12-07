@@ -3,6 +3,7 @@ import { CHUNK_SIZE, type Entity, type ScatterDef, type SimContext, packKey } fr
 import { thingDef } from '../../content';
 import { hash2 } from './noise';
 import { hallsInChunk, latticeSpot, PITCH, type HallSpot } from './underworld';
+import { underDepth } from './underDepth';
 
 /**
  * What lies in each hall is the realm's `scatter`, then its biome's, then its room's (content/underBiomes.ts), each
@@ -26,7 +27,8 @@ export function furnishHalls(ctx: SimContext, players: Entity[]): void {
         for (const h of hallsInChunk(state.seed, pcx + i, pcy + j)) {
           const biome = realm.lattice?.biomes?.[h.biome];
           const lists: (readonly ScatterDef[])[] = [realm.scatter ?? [], biome?.scatter ?? [], biome?.rooms[h.room]?.scatter ?? []];
-          lists.forEach((list, k) => list.forEach((s, n) => put(ctx, h, s, n + k * 64)));
+          const deep = underDepth(state.seed, h.cx, h.cy, state.realm);
+          lists.forEach((list, k) => list.forEach((s, n) => put(ctx, h, s, n + k * 64, deep)));
         }
         roadLamps(ctx, pcx + i, pcy + j);
         return;
@@ -43,7 +45,8 @@ function free(ctx: SimContext, x: number, y: number): boolean {
   return !ctx.tiles.blocked(x, y) && !ctx.tiles.info(x, y).liquid && !ctx.state.volume.solidBetween(x, y, g + 0.1, g + 1.2);
 }
 
-function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number): void {
+function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number, deep: number): void {
+  if (s.deep !== undefined && deep < s.deep) return;
   if (s.under && !(h.site !== undefined && s.under.includes(h.site))) return;
   if (s.at === 'wall' && !h.walled) return;
   const roll = (h.roll * 9973 + n * 0.6180339) % 1;
@@ -62,7 +65,7 @@ function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number): void {
   } else if (s.at === 'wall') {
     const side = SIDES[(n * 7 + Math.floor(h.roll * 8)) % 4] ?? SIDES[0];
     const along = Math.round((rx - 0.5) * 2 * ((side[0] !== 0 ? h.hy : h.hx) - 1));
-    onWall(ctx, s.thing, x + (side[0] === 0 ? along : 0), y + (side[1] === 0 ? along : 0), side[0], side[1], Math.max(h.hx, h.hy) + 2);
+    onWall(ctx, s.thing, x + (side[0] === 0 ? along : 0), y + (side[1] === 0 ? along : 0), side[0], side[1], Math.max(h.hx, h.hy) + 2, deep);
     return;
   } else if (s.at === 'path') {
     // Out along one of the hall's corridors, a few steps past its mouth, on the corridor's middle line.
@@ -76,14 +79,14 @@ function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number): void {
   }
   if (!free(ctx, x, y)) return;
   const z = ctx.tiles.ground(x, y);
-  ctx.spawn(s.thing, x, y, { z, prevZ: z });
+  ctx.spawn(s.thing, x, y, { z, prevZ: z, deep });
 }
 
 /**
  * Feels from (x, y) along (ux, uy) for a wall within `reach` m and sets the thing against it: hung on the face at its
  * `mount` height when it mounts (only on a wall taller than that, never a door), else standing just in front of it.
  */
-export function onWall(ctx: SimContext, thing: string, x: number, y: number, ux: number, uy: number, reach: number): boolean {
+export function onWall(ctx: SimContext, thing: string, x: number, y: number, ux: number, uy: number, reach: number, deep?: number): boolean {
   const m = thingDef(ctx.content, thing).mount;
   for (let t = 0; t <= reach; t += 0.25) {
     const px = x + ux * t;
@@ -100,7 +103,7 @@ export function onWall(ctx: SimContext, thing: string, x: number, y: number, ux:
     if (!m && !free(ctx, ax, ay)) return false;
     const z = ctx.tiles.ground(ax, ay) + (m?.height ?? 0);
     // Facing back into the room.
-    ctx.spawn(thing, ax, ay, { z, prevZ: z, angle: Math.atan2(-uy, -ux) });
+    ctx.spawn(thing, ax, ay, { z, prevZ: z, angle: Math.atan2(-uy, -ux), deep });
     return true;
   }
   return false;

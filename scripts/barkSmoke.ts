@@ -44,7 +44,7 @@ check('a change of plan (panic) is barked', said.some((l) => lines('do.panic').i
 // ---- Rain: remarked on under open sky, not under a 3D cell roof. ----
 s.tick += 400;
 const dry = folk(X - 4, Y + 4);
-const z0 = gz(sim, X - 4, Y + 4) + 3;
+const z0 = Math.floor(Math.max(dry.z, gz(sim, X - 4, Y + 4))) + 3;
 for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) s.volume.set(X - 4 + dx, Y + 4 + dy, z0, CUBE, STONE);
 const rain: SimEvent = { type: 'rain', x: X, y: Y };
 for (const e of s.entities.values()) if (e.ai && e !== dry) s.entities.delete(e.id);

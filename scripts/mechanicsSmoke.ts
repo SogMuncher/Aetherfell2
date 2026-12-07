@@ -6,6 +6,7 @@ import { siteInRegion } from '../src/sim/world/sites';
 import { ITEM_FORMS, paintItem } from '../src/render/entities/itemArt';
 import type { Entity, InputSnapshot, SwingDir } from '../src/types';
 import { Tile, emptyInput } from '../src/types';
+import { sheetOf } from './smokeKit';
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -452,7 +453,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
     if (me.actor) me.actor.weapon = weapon;
     const them = spawner(sim).spawn('villager', x + 1.5, y + 0.5, { z: sim.tiles.ground(x + 1.5, y + 0.5) });
     them.hp = them.maxHp = 500;
-    const stamina0 = me.player?.stamina ?? 0;
+    const stamina0 = sheetOf(me).stamina ?? 0;
     let kb = { x: 0, y: 0 };
     let frozen = 0;
     let spent = 0;
@@ -465,7 +466,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
       them.vel.x = them.vel.y = 0;
       sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i < hold + 1, ...(i > 0 ? dragLook(0, 0, dirAngle(dir), 0.2) : {}) } });
       const evs = sim.step();
-      spent = Math.max(spent, stamina0 - (me.player?.stamina ?? 0));
+      spent = Math.max(spent, stamina0 - sheetOf(me).stamina);
       if (evs.some((e) => e.type === 'hit' && e.target === them.id)) {
         kb = { x: them.kb?.x ?? 0, y: them.kb?.y ?? 0 };
         frozen = Math.min(them.freeze ?? 0, me.freeze ?? 0);
@@ -512,7 +513,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
     for (let i = 0; i < hits * 40; i++) {
       sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i % 40 < 2 } });
       for (const ev of sim.step()) if (ev.type === 'strike') n++;
-      if (me.player) me.player.stamina = 100;
+      sheetOf(me).stamina = 100;
       if (sim.tiles.kind(x + 2, y + 40) !== kind) break;
     }
     return { sim, me, wearLost: (w0 - wearNow()) / Math.max(1, n), broke: sim.tiles.kind(x + 2, y + 40) !== kind };
@@ -531,7 +532,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
     put(me, sim, x + 0.5, y + 80.5);
     me.hp = me.maxHp = 9999;
     const hx = spawner(sim).spawn('hexer', x + 9.5, y + 80.5, { z: sim.tiles.ground(x + 9.5, y + 80.5) });
-    const mana0 = hx.actor?.mana ?? 0;
+    const mana0 = sheetOf(hx).mana ?? 0;
     const seen = new Set<string>();
     for (let i = 0; i < 400; i++) {
       sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0) } });
@@ -539,7 +540,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
       if (seen.has('spellCast')) break;
     }
     check('a hexer gathers and casts a spell', seen.has('charge') && seen.has('spellCast'), [...seen].join(','));
-    check('casting spends the creature\'s aether', (hx.actor?.mana ?? 0) < mana0, `${mana0} → ${hx.actor?.mana}`);
+    check('casting spends the creature\'s aether', sheetOf(hx).mana < mana0, `${mana0} → ${sheetOf(hx).mana}`);
   }
 }
 

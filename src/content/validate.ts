@@ -220,13 +220,11 @@ export function validateContent(c: Content): string[] {
   for (const [id, t] of Object.entries(c.things)) {
     const w = `thing '${id}'`;
     for (const d of t.actor?.weapon.swings ?? []) need((SWING_DIRS as readonly string[]).includes(d), w, `swing '${d}'`);
-    if (t.brain) {
-      for (const b of c.brains[t.brain]?.behaviours ?? []) {
-        if (b.do !== 'cast') continue;
-        if (!t.actor?.caster) out.push(`${w}: brain '${t.brain}' casts but the thing has no actor.caster`);
-        for (const sp of b.spells) if (!spellFor(c, spellKey(sp.runes))) out.push(`${w}: brain '${t.brain}' casts '${spellKey(sp.runes)}' which is not a valid spell`);
-      }
+    for (const sp of t.mind?.spells ?? []) {
+      if (!spellFor(c, spellKey(sp.runes))) out.push(`${w}: knows spell '${spellKey(sp.runes)}' which is not a valid spell`);
+      for (const r of sp.runes) if (!t.mind?.runes?.includes(r)) out.push(`${w}: spell '${spellKey(sp.runes)}' needs rune '${r}' it does not know`);
     }
+    for (const k of Object.keys(t.mind?.likes ?? {})) need(!!t.brain && !!c.brains[t.brain]?.behaviours.some((b) => b.do === k), w, `a '${k}' behaviour in its brain`);
   }
   for (const [id, it] of Object.entries(c.items)) if (it.light && !(it.light.radius > 0)) out.push(`item '${id}': a light needs a radius`);
   for (const [id, t] of Object.entries(c.things)) if (t.mount && !(t.mount.height >= 0 && t.mount.flush >= 0 && t.mount.flush <= 0.5)) out.push(`thing '${id}': mount height must be 0 or more and flush between 0 and 0.5`);

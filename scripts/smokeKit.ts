@@ -1,6 +1,6 @@
 // Shared helpers for the headless smoke checks: seeded rng, flat arena, a joined traveller, PASS/FAIL counting
 import { Simulation, createState } from '../src/sim';
-import type { Entity, InputSnapshot, Rng } from '../src/types';
+import type { Entity, InputSnapshot, Rng, Sheet } from '../src/types';
 import { Tile, emptyInput } from '../src/types';
 /** A small seeded random source for the checks (the sim has its own). */
 export function makeRng(seed: number): Rng {
@@ -60,4 +60,10 @@ export function run(sim: Simulation, ticks: number, input?: Partial<InputSnapsho
 }
 export function hit(sim: Simulation, target: Entity, amount: number, kind: 'cut' | 'blunt' | 'fire' | 'cold' = 'cut', swing: 'left' | 'right' | 'thrust' | 'overhead' | null = null): void {
   sim.state.queues.effects.push({ target: { kind: 'entity', id: target.id }, effects: [{ type: 'damage', amount, kind }], source: null, from: null, swing });
+}
+
+/** The character sheet of an actor (every actor has one). */
+export function sheetOf(e: Entity): Sheet {
+  if (!e.actor) throw new Error(`thing ${e.id} has no sheet`);
+  return e.actor.sheet;
 }

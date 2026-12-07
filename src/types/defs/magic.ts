@@ -20,7 +20,7 @@ export type Delivery =
   /** Thrown like a bolt, it settles where it lands and bursts when a body comes within `trigger` (lasts `life`). */
   | { type: 'glyph'; speed: number; gravity: number; life: number; trigger: number }
   /** A floating wisp of the elements that follows the caster and shoots `shot` at foes within `range` every `every` ticks. */
-  | { type: 'sprite'; life: number; every: number; range: number; speed: number };
+  | { type: 'sprite'; life: number; every: number; range: number; speed: number; roam: number };
 
 export type DeliveryType = Delivery['type'];
 
@@ -111,7 +111,12 @@ export interface SpellLook {
   strands: number;
   /** 0..1, a fixed number from the spell's runes so each combination twists and turns its own way. */
   seed: number;
+  /** Parts drawn solid to anchor the spell; every other part is see-through (content/particles.ts SPELL_OPACITY). */
+  anchors?: readonly SpellPart[];
 }
+
+/** The parts a spell's motes are drawn in, each with its own see-through-ness. */
+export type SpellPart = 'body' | 'strand' | 'shed' | 'wake' | 'hand' | 'burst' | 'cone' | 'nova' | 'ward' | 'beam' | 'glow';
 
 /** An essence rune's own look, before it is mixed into a spell. */
 export type EssenceLook = Omit<SpellLook, 'seed'>;

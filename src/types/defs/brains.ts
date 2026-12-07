@@ -27,13 +27,11 @@ export type BehaviourDef =
    */
   | { do: 'hunt'; growl: number; style?: FightStyle }
   /**
-   * Casts spells at enemies it can see. Each entry is a spell written as a rune list (the same
-   * runes and rules as the runebook, content/spellcraft.ts), the distance band it likes to cast
-   * from and how readily. `keep` is the distance it backs off to when an enemy gets closer;
-   * `telegraph` the ticks of gathering magic before the spell is let go (a chance to dodge or close in);
-   * `cooldown` the ticks between casts. Needs the thing to have `actor.caster`.
+   * Casts at enemies it can see, the way a player does: picks one of the spells on its own sheet (`Sheet.spells`, whose
+   * distance band fits), prepares it and channels it for the spell's own channel time, facing the foe and backing off
+   * to `keep` metres. `cooldown` the ticks before it starts another. Needs aether and known spells, nothing else.
    */
-  | { do: 'cast'; spells: { runes: RuneId[]; range: [number, number]; chance: number }[]; keep: number; telegraph: number; cooldown: [number, number] }
+  | { do: 'cast'; keep: number; cooldown: [number, number] }
   /**
    * Goes with the nearest traveller of its own side (someone who joined the party): fights what threatens the party
    * within `guard` metres of them, keeps within `near`, and hurries once more than `far` behind.
@@ -112,6 +110,25 @@ export interface FightStyle {
 /** Every behaviour name in the library. */
 export type BehaviourKind = BehaviourDef['do'];
 
+/** A spell a brain knows how to use: its runes, the distance band to the foe it likes it at, and how readily (0..1). */
+export interface SpellHabit {
+  runes: RuneId[];
+  range: [number, number];
+  chance: number;
+}
+
+/**
+ * What makes one person themselves when they first appear (content/people.ts): how much they like each behaviour of
+ * their brain (rolled a little differently for everyone, then kept on them as `ai.likes`), how they fight, and the
+ * runes and spells on their sheet. Everything else about people is the same body and the same systems.
+ */
+export interface PersonMind {
+  likes: Partial<Record<BehaviourKind, number>>;
+  style?: FightStyle;
+  runes?: RuneId[];
+  spells?: SpellHabit[];
+}
+
 /**
  * A creature's mind as data: how far it notices things, and the behaviours it has, in order of
  * importance. Every few moments it goes down the list and does the first one that applies.
@@ -134,6 +151,8 @@ export interface LootEntry {
   max: number;
   /** 0..1 chance this entry drops at all. */
   chance: number;
+  /** Only where it was found at least this deep (0..1, `RealmDef.lattice.depth`). */
+  deep?: number;
 }
 
 export interface LootDef {

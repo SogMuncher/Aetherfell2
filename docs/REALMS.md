@@ -46,6 +46,9 @@
   Furnishing (`underFurnish.ts`): realm + biome + room scatter per hall; `at` middle/corner/wall/any/path (path = out in
   a corridor: traps); mounted things are felt onto a real wall face (`onWall`), never doorways or air.
   Locked doors: a tile with `lock {key, into}` (`lockedDoor`); the key (used up) turns it into `into`; ground and cells alike.
+  **Depth** (`underDepth.ts`, `lattice.depth.far`): 0 at a place's stair down, 1 far from every one; read from the seed
+  (`featureRoll` decides a place's population, so stairs are known unbuilt). Scatter and loot entries with `deep` need at
+  least that depth (a placed thing keeps `Entity.deep` for its loot); doors lock more deep (`doors.lockedDeep`).
   Improve the land and the underworld follows. Roof: every open tile is capped from its ceiling to its tallest
   neighbour's + `shell`, so there is no gap to climb through (realmSmoke floods it to prove it).
   `RealmDef.places.name` names the caves on the compass ("the depths beneath {name}").

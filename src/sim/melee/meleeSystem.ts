@@ -75,11 +75,11 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
     // Begin winding a blow up.
     if (!a.swing && !a.charge && !disabled) {
       if (p) {
-        if (pressed && a.holding === null && !guard && (p.stamina >= ch.begin || p.cheats?.endless)) {
+        if (pressed && a.holding === null && !guard && (a.sheet.stamina >= ch.begin || p.cheats?.endless)) {
           a.charge = { dir: nearestDir(aim), angle: aim, look: { yaw: p.input.yaw, pitch: p.input.pitch }, t: 0, hold: 0, full: false };
           ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });
         }
-      } else if (want !== null) {
+      } else if (want !== null && a.sheet.stamina >= ch.begin) {
         const ang = aimAngle(want, weapon?.swings);
         a.charge = { dir: nearestDir(ang), angle: ang, t: 0, hold: Math.max(0, Math.round(a.wantCharge ?? 0)), full: false };
         if (a.charge.hold > 0) ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });
@@ -96,9 +96,9 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
         c.angle = aim;
         c.dir = nearestDir(aim);
         if (held) {
-          if (c.t >= ch.tap && !p.cheats?.endless) p.stamina = Math.max(0, p.stamina - ch.stamina * (hd?.stamina ?? 1));
+          if (c.t >= ch.tap && !p.cheats?.endless) a.sheet.stamina = Math.max(0, a.sheet.stamina - ch.stamina * (hd?.stamina ?? 1));
           c.t++;
-          if (p.stamina <= 0 && c.t > ch.tap) release = true;
+          if (a.sheet.stamina <= 0 && c.t > ch.tap) release = true;
         } else {
           release = true;
         }
@@ -144,8 +144,8 @@ function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon:
   const dir = nearestDir(angle);
   const strikeAt = frac > 0 ? Math.max(1, Math.round(rules.charge.snap * (ang?.swing ?? 1))) : Math.max(1, Math.round(sh.windup * slow * (ang?.windup ?? 1)) - held);
   const recover = strikeAt + Math.round(sh.recover * slow * (ang?.swing ?? 1) * (1 + frac * 0.35));
-  const p = e.player;
-  if (p && !p.cheats?.endless) p.stamina = Math.max(0, p.stamina - sh.stamina * (1 + frac * 0.5) * (hd?.stamina ?? 1) * (ang?.stamina ?? 1));
+  const s = e.actor?.sheet;
+  if (s && !e.player?.cheats?.endless) s.stamina = Math.max(0, s.stamina - sh.stamina * (1 + frac * 0.5) * (hd?.stamina ?? 1) * (ang?.stamina ?? 1));
   a.charge = null;
   a.swing = { dir, angle, t: 0, strikeAt, recover, struck: false, power: frac };
   ctx.emit({ type: 'swing', entity: e.id, dir, angle, x: e.pos.x, y: e.pos.y, power: frac });
@@ -196,8 +196,8 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
   const sh = rowAt(rules.swings, sw.angle);
   const frac = sw.power;
   const reach = w.reach * sh.reach * (1 + frac * (rules.charge.reach - 1));
-  const might = e.player?.stats.might ?? 4;
-  const blade = e.player?.skills.blade.level ?? 1;
+  const might = e.actor?.sheet.stats.might ?? 4;
+  const blade = e.actor?.sheet.skills.blade.level ?? 1;
   const prowess = 1 + might * 0.04 + (blade - 1) * 0.06;
   const skill = prowess * (1 + frac * (hd.chargeDamage - 1));
   const cos = Math.cos(e.angle);

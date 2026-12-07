@@ -1,6 +1,6 @@
 import type { Entity, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
 import { bagOf, addItem, countItem, removeItem } from '../../types';
-import { itemDef, pluralName, skillXp, thingDef } from '../../content';
+import { itemDef, pluralName, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
 import { pickFromView, throwFromBag, throwHeld } from './throwing';
 import { heave, lift } from './carrying';
@@ -51,7 +51,6 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     const e = state.entities.get(id);
     const p = e?.player;
     if (!e || !p) continue;
-    learnRunes(ctx, e, p);
     if (p.input.useItem) useItem(ctx, e, p, p.input.useItem);
     if (p.input.dropItem && removeItem(bagOf(e), p.input.dropItem, 1)) {
       const z = e.z + 1;
@@ -71,19 +70,25 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     if (p.input.stow) stow(ctx, e, p.input.stow);
     // Skill growth from what the player has been doing.
     const moved = Math.hypot(e.pos.x - e.prev.x, e.pos.y - e.prev.y);
-    if (p.input.sprint && moved > 0.1) p.skills.athletics.xp += 0.05;
-    if (p.input.cast) p.skills.evocation.xp += 2;
-    for (const sk of Object.keys(p.skills) as SkillId[]) {
-      const s = p.skills[sk];
-      if (s.xp >= skillXp(s.level)) {
-        s.xp -= skillXp(s.level);
-        s.level++;
-        const grow = ctx.content.rules.skills[sk];
-        p.maxStamina += grow.maxStamina ?? 0;
-        p.maxMana += grow.maxMana ?? 0;
-        e.maxHp += grow.maxHp ?? 0;
-        ctx.emit({ type: 'skillUp', player: e.id, skill: sk, level: s.level });
-      }
+    if (p.input.sprint && moved > 0.1 && e.actor) e.actor.sheet.skills.athletics.xp += 0.05;
+  }
+
+  // Everyone's sheet: rune stones teach, skills grow by doing, and stamina comes back (players' in sim/player, with sprinting).
+  for (const e of ctx.query.lively()) {
+    const a = e.actor;
+    if (!a || e.dead) continue;
+    learnRunes(ctx, e);
+    if (!e.player) restStamina(ctx.content, a, ctx.dt);
+    for (const sk of Object.keys(a.sheet.skills) as SkillId[]) {
+      const s = a.sheet.skills[sk];
+      if (s.xp < skillXp(s.level)) continue;
+      s.xp -= skillXp(s.level);
+      s.level++;
+      const grow = ctx.content.rules.skills[sk];
+      a.sheet.maxStamina += grow.maxStamina ?? 0;
+      a.sheet.maxMana += grow.maxMana ?? 0;
+      e.maxHp += grow.maxHp ?? 0;
+      if (e.player) ctx.emit({ type: 'skillUp', player: e.id, skill: sk, level: s.level });
     }
   }
 
@@ -93,7 +98,7 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
   for (const k of state.queues.kills) {
     const killer = state.entities.get(k.killer);
     const victim = thingDef(ctx.content, k.def);
-    if (killer?.player && victim.actor) killer.player.skills.blade.xp += Math.max(3, Math.round((victim.health?.hp ?? 10) / 3));
+    if (killer?.actor && victim.actor) killer.actor.sheet.skills.blade.xp += Math.max(3, Math.round((victim.health?.hp ?? 10) / 3));
     // Quests are the travellers' business: only a traveller's kill counts.
     if (!killer?.player) continue;
     for (const q of state.quests) {
@@ -161,7 +166,7 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
     if (e.actor?.holding != null) return;
     removeItem(bagOf(e), id, 1);
     const pitch = p.input.pitch * 0.9;
-    const sp = def.thrown.speed * (1 + p.stats.might * 0.03);
+    const sp = def.thrown.speed * (1 + (e.actor?.sheet.stats.might ?? 5) * 0.03);
     const cos = Math.cos(e.angle);
     const sin = Math.sin(e.angle);
     const z = e.z + 1.4;
@@ -192,15 +197,18 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
 }
 
 /** Rune stones in the satchel teach their rune; the stone crumbles the first time. */
-function learnRunes(ctx: SimContext, e: Entity, p: PlayerData): void {
+function learnRunes(ctx: SimContext, e: Entity): void {
+  const known = e.actor?.sheet.runes;
+  if (!known) return;
   for (const s of [...bagOf(e)]) {
     const rune = itemDef(ctx.content, s.id)?.teaches;
-    if (!rune || p.runes.includes(rune)) continue;
-    p.runes.push(rune);
+    if (!rune || known.includes(rune)) continue;
+    known.push(rune);
     removeItem(bagOf(e), s.id, 1);
+    if (!e.player) continue;
     const name = ctx.content.runes[rune]?.name ?? rune;
     ctx.emit({ type: 'runeLearned', player: e.id, rune });
-    ctx.state.journal.push({ tick: ctx.state.tick, day: ctx.state.weather.day, text: `${p.name} learned the ${name} rune.` });
+    ctx.state.journal.push({ tick: ctx.state.tick, day: ctx.state.weather.day, text: `${e.player.name} learned the ${name} rune.` });
   }
 }
 

@@ -27,6 +27,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
   /** The one particle system: every particle, the crumble's pixels included (gpu/gpuMotes.ts draws them). */
   readonly motes = new Motes();
   private time = 0;
+  opacity = 1;
   get clock(): number {
     return this.time;
   }
@@ -45,7 +46,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
   }
 
   /** Every effect's particle goes in here: its size made whole pixels (as many as its kind allows), colours 0..255. */
-  private put(kind: ParticleKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, r: number, g: number, b: number, r2: number, g2: number, b2: number, glow: number, pal: readonly number[] | null = null, own?: { lift: number; drag?: number; swirl?: number; jitter?: number }): void {
+  private put(kind: ParticleKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, r: number, g: number, b: number, r2: number, g2: number, b2: number, glow: number, pal: readonly number[] | null = null, own?: { lift: number; drag?: number; swirl?: number; jitter?: number; opacity?: number }): void {
     const px = PARTICLE_RULES.pixel;
     const n = Math.max(1, Math.min(CONTENT.particles[kind].pixels, Math.round(size / px)));
     this.motes.add({ kind, x, y, z, vx, vy, vz, life, size: n * px, r: r / 255, g: g / 255, b: b / 255, r2: r2 / 255, g2: g2 / 255, b2: b2 / 255, glow, pal, ...own });
@@ -61,7 +62,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
 
   /** A spell mote in the given look (its own pull, drag, curl and flutter), with a random 0.6–1.2 variation of its life. */
   mote(m: MoteLook, x: number, y: number, z: number, vx: number, vy: number, vz: number, sizeMul = 1, lifeMul = 1): void {
-    this.put('magic', x, y, z, vx, vy, vz, m.life * lifeMul * (0.6 + Math.random() * 0.6), m.size * sizeMul * (0.7 + Math.random() * 0.6), m.core.r, m.core.g, m.core.b, m.edge.r, m.edge.g, m.edge.b, m.glow, null, { lift: m.lift, drag: m.drag, swirl: m.swirl, jitter: m.jitter });
+    this.put('magic', x, y, z, vx, vy, vz, m.life * lifeMul * (0.6 + Math.random() * 0.6), m.size * sizeMul * (0.7 + Math.random() * 0.6), m.core.r, m.core.g, m.core.b, m.edge.r, m.edge.g, m.edge.b, m.glow, null, { lift: m.lift, drag: m.drag, swirl: m.swirl, jitter: m.jitter, opacity: this.opacity });
   }
 
   /** A burst from content/effects.ts, with the count, speed and size scaled for this moment. */
@@ -109,6 +110,8 @@ export class Particles implements FireSink, MoteSink, SpellSink {
           else this.play(fx('hitDust'), e.x, e.y, e.z, more, 1 + pw * 0.75);
           // A brand scatters embers whatever it hits.
           const src = state.entities.get(e.source);
+          const br = src?.actor?.brand ? spellFor(CONTENT, src.actor.brand.spell) : null;
+          if (br) spellBurst(this, br.look, e.x, e.y, e.z, 0.3);
           if (src && heldLight(CONTENT, src)?.flame) { const em = fx('ember').colour; this.burst('spark', e.x, e.y, e.z, Math.round(6 + pw * 8), 2.5, (em >> 16) & 255, (em >> 8) & 255, em & 255, true, 0.7, 0.05); }
         }
         break;
@@ -134,7 +137,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         const c = state.entities.get(e.entity);
         if (!c) break;
         // A caster gathering a spell shows that spell's own motes at its hand; a fighter gleams as the blow peaks.
-        const ch = c.ai?.cast?.spell ?? c.player?.channel?.spell;
+        const ch = c.actor?.sheet.channel?.spell;
         const sp = ch ? spellFor(CONTENT, ch) : null;
         if (sp) spellHand(this, sp.look, c.pos.x, c.pos.y, c.z, c.angle);
         else if (e.stage === 'full') this.play(fx('chargeGleam'), e.x + Math.cos(c.angle) * 0.6, e.y + Math.sin(c.angle) * 0.6, c.z + 1.2);

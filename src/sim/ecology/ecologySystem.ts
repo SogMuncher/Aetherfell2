@@ -4,6 +4,41 @@ import { isDark, soakAt, thingDef } from '../../content';
 
 
 /**
+ * Each person's own feelings (`ai.feels`, over what their side feels): whoever hurts them is liked less, and whoever
+ * kills a foe of theirs close by is liked more. Senses read these first (sim/ai/senses.ts).
+ */
+function personalFeelings(ctx: SimContext): void {
+  const { state } = ctx;
+  const r = ctx.content.rules.people;
+  const sway = (e: Entity, other: Entity, by: number): void => {
+    if (!e.ai || other === e) return;
+    const feels = (e.ai.feels ??= {});
+    const side = other.faction === e.faction ? 1 : (state.factions[e.faction]?.[other.faction] ?? 0);
+    const now = Math.max(-1, Math.min(1, (feels[other.id] ?? side) + by));
+    delete feels[other.id];
+    feels[other.id] = now;
+    const keys = Object.keys(feels);
+    if (keys.length > r.remember) delete feels[Number(keys[0])];
+  };
+  for (const e of ctx.query.lively()) {
+    if (!e.ai || !e.actor || e.actor.lastAttacker === null || e.invuln !== 1) continue;
+    const att = state.entities.get(e.actor.lastAttacker);
+    if (att) sway(e, att, -r.hurt);
+  }
+  for (const k of state.queues.kills) {
+    const killer = state.entities.get(k.killer);
+    const victim = state.entities.get(k.victim);
+    if (!killer || !victim) continue;
+    for (const o of ctx.query.near(victim.pos.x, victim.pos.y, r.witness)) {
+      if (!o.ai || o.dead || o === killer) continue;
+      const toVictim = o.ai.feels?.[victim.id] ?? (victim.faction === o.faction ? 1 : (state.factions[o.faction]?.[victim.faction] ?? 0));
+      if (toVictim < 0) sway(o, killer, r.saved);
+      else if (toVictim > 0.5) sway(o, killer, -r.hurt);
+    }
+  }
+}
+
+/**
  * The living world: wildlife comes and goes around the party according to habitat and time of
  * day, and factions remember what the party did. (Daily routines are a brain behaviour: sim/ai.)
  */
@@ -28,6 +63,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
     }
     if (victim.talk && killer.player) ctx.emit({ type: 'journal', text: 'Word of the killing will spread. Villagers will not forget.' });
   }
+  personalFeelings(ctx);
   // Hitting someone who can talk sours their whole faction a little.
   for (const e of ctx.query.lively()) {
     if (!e.npc || !e.actor || e.actor.lastAttacker === null || e.invuln !== 1) continue;

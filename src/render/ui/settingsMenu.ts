@@ -93,7 +93,7 @@ export class SettingsMenu {
   /** Called every frame while the game runs: keeps the cheat rows in step with the world. */
   update(state: SimState | null, me: Entity | null, role: NetRole, running: boolean): void {
     if (!this.open || this.tab !== 'Debug cheats') return;
-    const key = `${running}|${role}|${me?.id ?? -1}|${JSON.stringify(me?.player?.cheats ?? {})}|${JSON.stringify(state?.cheats ?? {})}|${state?.locations.length ?? 0}|${me?.player?.runes.length ?? 0}|${this.store.bool('allowGuestCheats')}`;
+    const key = `${running}|${role}|${me?.id ?? -1}|${JSON.stringify(me?.player?.cheats ?? {})}|${JSON.stringify(state?.cheats ?? {})}|${state?.locations.length ?? 0}|${me?.actor?.sheet.runes.length ?? 0}|${this.store.bool('allowGuestCheats')}`;
     if (key === this.cheatKey) return;
     this.cheatKey = key;
     this.build(state, role, running, me);

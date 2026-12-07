@@ -6,7 +6,7 @@ export const LOOT: Record<LootId, LootDef> = {
   deer: { entries: [{ item: 'venison', min: 2, max: 2, chance: 1 }] },
   villager: { entries: [{ item: 'coin', min: 5, max: 14, chance: 1 }] },
   // Hedge-mages carry a little magic with them: a tonic, now and then a rune stone.
-  hexer: { entries: [{ item: 'coin', min: 4, max: 16, chance: 0.9 }, { item: 'manaTonic', min: 1, max: 1, chance: 0.4 }, { item: 'rune:frost', min: 1, max: 1, chance: 0.12 }, { item: 'rune:air', min: 1, max: 1, chance: 0.12 }] },
+  hexer: { entries: [{ item: 'coin', min: 4, max: 16, chance: 0.9 }, { item: 'manaTonic', min: 1, max: 1, chance: 0.4 }, { item: 'rune:frost', min: 1, max: 1, chance: 0.12 }, { item: 'rune:air', min: 1, max: 1, chance: 0.12 }, { item: 'ruinKey', min: 1, max: 1, chance: 0.5, deep: 0.5 }, { item: 'rune:lightning', min: 1, max: 1, chance: 0.2, deep: 0.6 }] },
   // What raiders carry in their bag (all of it drops when they die), including things to throw.
   raiderBag: {
     entries: [
@@ -14,6 +14,8 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'healingDraught', min: 1, max: 1, chance: 0.2 },
       { item: 'firePot', min: 1, max: 2, chance: 0.35 },
       { item: 'oilFlask', min: 1, max: 1, chance: 0.25 },
+      // Those who hold the deep halls keep the keys to them.
+      { item: 'ruinKey', min: 1, max: 1, chance: 0.4, deep: 0.4 },
     ],
   },
   raider: {
@@ -64,6 +66,9 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'healingDraught', min: 1, max: 3, chance: 0.8 },
       { item: 'manaTonic', min: 1, max: 2, chance: 0.6 },
       { item: 'runeShard', min: 1, max: 1, chance: 0.7 },
+      { item: 'darkPearl', min: 1, max: 2, chance: 0.5, deep: 0.5 },
+      { item: 'rune:twin', min: 1, max: 1, chance: 0.15, deep: 0.6 },
+      { item: '', gear: { qualities: ['masterwork'], enchant: 0.6 }, min: 1, max: 1, chance: 0.5, deep: 0.75 },
       { item: '', gear: { region: 'hand', qualities: ['common', 'fine', 'masterwork'], enchant: 0.35 }, min: 1, max: 1, chance: 0.7 },
       { item: '', gear: { region: 'hand' }, min: 1, max: 1, chance: 0.3 },
       { item: '', gear: { materials: ['leather', 'bronze', 'iron', 'steel'], qualities: ['common', 'fine', 'masterwork'] }, min: 1, max: 1, chance: 0.5 },
@@ -123,10 +128,13 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'runeShard', min: 1, max: 2, chance: 0.3 },
       { item: 'rune:grand', min: 1, max: 1, chance: 0.05 },
       { item: '', gear: { qualities: ['common', 'fine'] }, min: 1, max: 1, chance: 0.3 },
+      // The deeper the tomb, the older and finer what was laid in it.
+      { item: 'darkPearl', min: 1, max: 1, chance: 0.35, deep: 0.5 },
+      { item: '', gear: { qualities: ['fine', 'masterwork'] }, min: 1, max: 1, chance: 0.35, deep: 0.7 },
     ],
   },
   bones: { entries: [{ item: 'coin', min: 1, max: 4, chance: 0.4 }, { item: 'ruinKey', min: 1, max: 1, chance: 0.08 }, { item: '', gear: { region: 'hand', qualities: ['crude'] }, min: 1, max: 1, chance: 0.12 }] },
-  rack: { entries: [{ item: '', gear: { region: 'hand', qualities: ['common', 'fine'] }, min: 1, max: 2, chance: 1 }] },
+  rack: { entries: [{ item: '', gear: { region: 'hand', qualities: ['common', 'fine'] }, min: 1, max: 2, chance: 1 }, { item: '', gear: { region: 'hand', qualities: ['masterwork'] }, min: 1, max: 1, chance: 0.4, deep: 0.7 }] },
   lectern: {
     entries: [
       { item: 'rune:frost', min: 1, max: 1, chance: 0.2 },
@@ -135,6 +143,10 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'rune:wide', min: 1, max: 1, chance: 0.15 },
       { item: 'rune:earth', min: 1, max: 1, chance: 0.15 },
       { item: 'rune:seek', min: 1, max: 1, chance: 0.12 },
+      // The rarest runes are only read far from any way out.
+      { item: 'rune:linger', min: 1, max: 1, chance: 0.2, deep: 0.5 },
+      { item: 'rune:twin', min: 1, max: 1, chance: 0.15, deep: 0.65 },
+      { item: 'rune:grand', min: 1, max: 1, chance: 0.15, deep: 0.8 },
       { item: 'manaTonic', min: 1, max: 1, chance: 0.3 },
     ],
   },

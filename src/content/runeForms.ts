@@ -73,7 +73,7 @@ export const FORM_RUNES: Record<RuneId, RuneDef> = {
     cost: 9,
     channel: 1,
     text: 'Form: calls a wisp of the elements that follows you and shoots bolts of them at whatever fights you.',
-    form: { delivery: { type: 'sprite', life: 240, every: 24, range: 14, speed: 4 }, power: 0.5, radius: 0.8, noun: 'Sprite', look: { swirl: 2, strands: 2 } },
+    form: { delivery: { type: 'sprite', life: 240, every: 24, range: 14, speed: 4, roam: 3 }, power: 0.5, radius: 0.8, noun: 'Sprite', look: { swirl: 2, strands: 2 } },
   },
 };
 

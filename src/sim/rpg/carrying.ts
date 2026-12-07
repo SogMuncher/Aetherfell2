@@ -20,7 +20,7 @@ export function heave(ctx: SimContext, e: Entity, aim: { yaw: number; lift: numb
   a.holding = null;
   held.heldBy = null;
   if (aim.power <= 0) return;
-  const v = heaveSpeed(thingDef(ctx.content, held.def).body.mass, e.player?.stats.might ?? 5) * aim.power;
+  const v = heaveSpeed(thingDef(ctx.content, held.def).body.mass, e.actor?.sheet.stats.might ?? 5) * aim.power;
   held.thrownBy = e.id;
   held.vel.x = Math.cos(aim.yaw) * v * Math.cos(aim.lift) + e.vel.x;
   held.vel.y = Math.sin(aim.yaw) * v * Math.cos(aim.lift) + e.vel.y;
