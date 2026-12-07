@@ -21,13 +21,14 @@ const fail = async (msg, b) => {
 try {
   // a fixed sleep raced the preview server on slow CI runners: wait until it answers
   for (let i = 0; i < 120; i++) { if (await fetch(`http://localhost:${PORT}/`).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 500)); }
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // the full browser, not the headless shell: the shell's memory climbs by GBs while the page is busy, which killed CI runners
+  const b = await chromium.launch({ channel: 'chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 400, height: 225 } });
   p.setDefaultTimeout(300000); // the CI runner builds the world on a slow software GPU: the page can be busy for a while
   const frames = (n) => p.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
-  p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); // a caught failure (a shader that will not build) still shows a black screen
+  p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) errs.push(m.text()); }); // a caught failure (a shader that will not build) still shows a black screen
   await p.addInitScript(() => localStorage.setItem('aetherfell2.settings', JSON.stringify({})));
   await p.goto(`http://localhost:${PORT}/`);
   await p.waitForSelector('[data-a=solo]', { timeout: 90000 }).catch(() => fail('menu did not appear', b));
