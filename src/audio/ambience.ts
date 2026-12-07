@@ -74,7 +74,7 @@ export class Ambience {
     const gusting = 0.5 + 0.5 * Math.sin(now * 0.7) * Math.sin(now * 0.23 + 1);
     set(L.gust, (wind > 3 ? (wind - 3) * 0.006 : 0) * gusting + altitude * 0.03 * gusting, 500 + gusting * 900);
     // Rain falls only under storm cells, and only up top; under a roof the storm is muffled to a patter.
-    const rain = sky ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y) * (state.volume.openSky(me.pos.x, me.pos.y, me.z + 1) ? 1 : 0.35) : 0;
+    const rain = sky ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) * (state.volume.openSky(me.pos.x, me.pos.y, me.z + 1) ? 1 : 0.35) : 0;
     set(L.rain, rain * 0.16, 1400 + rain * 1200);
     set(L.fire, s.fire * 0.16, 900 + s.fire * 600);
     set(L.water, s.water * 0.1);

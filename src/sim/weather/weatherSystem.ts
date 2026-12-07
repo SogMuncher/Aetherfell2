@@ -45,7 +45,7 @@ export const weatherSystem: SimSystem = (ctx: SimContext) => {
   // A shower reaching a player: raining here now, not where this air was a few seconds ago (the wind brought it).
   if (state.tick % TICK_RATE === 0) {
     for (const p of players) {
-      if (rainAt(ctx.content.sky, w, p.pos.x, p.pos.y) > 0.3 && rainAt(ctx.content.sky, w, p.pos.x - w.wind.x * 8, p.pos.y - w.wind.y * 8) < 0.15) ctx.emit({ type: 'rain', x: p.pos.x, y: p.pos.y });
+      if (rainAt(ctx.content.sky, w, p.pos.x, p.pos.y, p.z) > 0.3 && rainAt(ctx.content.sky, w, p.pos.x - w.wind.x * 8, p.pos.y - w.wind.y * 8) < 0.15) ctx.emit({ type: 'rain', x: p.pos.x, y: p.pos.y });
     }
   }
   // Lightning: a few spots a second within sight of a player; a strong rain core there may strike. Picked by hashing the
