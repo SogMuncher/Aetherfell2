@@ -5,6 +5,7 @@ import { Simulation, createState } from '../src/sim';
 import { CONTENT, composeSpell, describeSpell, spellFor, spellKey, validateContent } from '../src/content';
 import type { Entity, InputSnapshot, RuneId } from '../src/types';
 import { Tile, bagOf, emptyInput } from '../src/types';
+import { sheetOf } from './smokeKit';
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -149,28 +150,28 @@ function cast(sim: Simulation, pitch = 0): string[] {
 // Starting runebook, preparing, channelling.
 {
   const { sim, me } = world();
-  const p = me.player;
-  if (!p) throw new Error('no player data');
-  check('a new traveller knows the starting runes', CONTENT.startingRunes.every((r) => p.runes.includes(r)));
-  check('and starts with Fire prepared', spellKey(p.prepared) === 'fire');
-  p.runes.push('wave');
+  check('a new traveller knows the starting runes', CONTENT.startingRunes.every((r) => sheetOf(me).runes.includes(r)));
+  check('and starts with Fire prepared', spellKey(sheetOf(me).prepared) === 'fire');
+  sheetOf(me).runes.push('wave');
   const ev = prepare(sim, ['frost', 'wave']);
-  check('the runebook prepares a new spell', spellKey(p.prepared) === 'frost+wave' && ev.includes('spellPrepared'));
+  check('the runebook prepares a new spell', spellKey(sheetOf(me).prepared) === 'frost+wave' && ev.includes('spellPrepared'));
   prepare(sim, ['life']);
-  check('runes you have not found cannot be used', spellKey(p.prepared) === 'frost+wave');
+  check('runes you have not found cannot be used', spellKey(sheetOf(me).prepared) === 'frost+wave');
   prepare(sim, ['wave', 'nova', 'frost']);
-  check('an invalid spell is refused and the old one kept', spellKey(p.prepared) === 'frost+wave');
+  check('an invalid spell is refused and the old one kept', spellKey(sheetOf(me).prepared) === 'frost+wave');
 
   arena(sim, me, 40000, 40000);
   const wolf = spawn(sim, 'wolf', 40003.5, 40000.5);
-  p.mana = p.maxMana;
+  // A still target: its bites would break the channel (stagger) and muddle the aether count.
+  delete wolf.ai;
+  sheetOf(me).mana = sheetOf(me).maxMana;
   const def = spellFor(CONTENT, 'frost+wave');
-  const before = p.mana;
+  const before = sheetOf(me).mana;
   const first = run(sim, 1, () => ({ cast: true }));
-  check('pressing cast starts channelling, nothing is let go yet', !!p.channel && !first.includes('spellCast'));
+  check('pressing cast starts channelling, nothing is let go yet', !!sheetOf(me).channel && !first.includes('spellCast'));
   const evs = cast(sim);
-  check('the spell is let go when its channel time is up', evs.includes('spellCast') && !p.channel);
-  check('casting spends the spell’s cost', Math.abs(before - p.mana - (def?.cost ?? 0)) < 1.5, `${before.toFixed(1)} → ${p.mana.toFixed(1)}, cost ${def?.cost}`);
+  check('the spell is let go when its channel time is up', evs.includes('spellCast') && !sheetOf(me).channel);
+  check('casting spends the spell’s cost', Math.abs(before - sheetOf(me).mana - (def?.cost ?? 0)) < 1.5, `${before.toFixed(1)} → ${sheetOf(me).mana.toFixed(1)}, cost ${def?.cost}`);
   run(sim, 1);
   check('a Frost Wave chills what is in front', (wolf.status.chilled ?? 0) > 0);
   let casts = 0;
@@ -181,17 +182,15 @@ function cast(sim: Simulation, pitch = 0): string[] {
     if (e.includes('fizzle')) fizzled = true;
   }
   check('the same spell casts again and again until you run dry', casts >= 2 && fizzled, `${casts} more casts then fizzle`);
-  check('the spell stays prepared after running dry', spellKey(p.prepared) === 'frost+wave');
+  check('the spell stays prepared after running dry', spellKey(sheetOf(me).prepared) === 'frost+wave');
 }
 
 // Learning a rune from a stone, then using it.
 {
   const { sim, me } = world();
-  const p = me.player;
-  if (!p) throw new Error('no player data');
   bagOf(me).push({ id: 'rune:life', count: 1 });
   const ev = run(sim, 1);
-  check('carrying a rune stone teaches its rune', p.runes.includes('life') && ev.includes('runeLearned'));
+  check('carrying a rune stone teaches its rune', sheetOf(me).runes.includes('life') && ev.includes('runeLearned'));
   check('and the stone is used up', !bagOf(me).some((s) => s.id === 'rune:life'));
   bagOf(me).push({ id: 'rune:life', count: 1 });
   run(sim, 1);
@@ -199,7 +198,7 @@ function cast(sim: Simulation, pitch = 0): string[] {
   check('hidden twists have no stones', !CONTENT.items['rune:rot'] && !CONTENT.items['rune:steam']);
   prepare(sim, ['life', 'aura']);
   me.hp = 20;
-  p.mana = p.maxMana;
+  sheetOf(me).mana = sheetOf(me).maxMana;
   cast(sim);
   run(sim, 100);
   check('a Life Aura mends you over time', me.hp > 40 && !me.actor?.aura, `hp ${me.hp}`);
@@ -208,12 +207,10 @@ function cast(sim: Simulation, pitch = 0): string[] {
 // Air Aura lifts you, Fire Nova burns all around but spares you, a bolt flies.
 {
   const { sim, me } = world();
-  const p = me.player;
-  if (!p) throw new Error('no player data');
   arena(sim, me, 42000, 42000);
   run(sim, 5);
   prepare(sim, ['air', 'aura']);
-  p.mana = p.maxMana;
+  sheetOf(me).mana = sheetOf(me).maxMana;
   const z0 = me.z;
   cast(sim);
   let top = me.z;
@@ -224,11 +221,12 @@ function cast(sim: Simulation, pitch = 0): string[] {
   check('an Air Aura lifts you into the air', top > z0 + 1, `rose ${(top - z0).toFixed(2)} m`);
   run(sim, 120);
 
-  p.runes.push('nova', 'swift');
+  sheetOf(me).runes.push('nova', 'swift');
   arena(sim, me, 42000, 42000);
   const wolves = [spawn(sim, 'wolf', 42003, 42000.5), spawn(sim, 'wolf', 41998, 42000.5), spawn(sim, 'wolf', 42000.5, 42003)];
+  for (const w of wolves) delete w.ai;
   prepare(sim, ['fire', 'nova']);
-  p.mana = p.maxMana;
+  sheetOf(me).mana = sheetOf(me).maxMana;
   const hp0 = me.hp;
   cast(sim);
   run(sim, 2);
@@ -238,9 +236,10 @@ function cast(sim: Simulation, pitch = 0): string[] {
 
   arena(sim, me, 44000, 44000);
   const target = spawn(sim, 'wolf', 44009, 44000.5);
+  delete target.ai;
   prepare(sim, ['fire', 'swift']);
-  p.mana = p.maxMana;
-  cast(sim, -0.25);
+  sheetOf(me).mana = sheetOf(me).maxMana;
+  cast(sim, -0.12);
   const bolt = [...sim.state.entities.values()].find((e) => e.projectile);
   check('a Swift Fire Bolt flies carrying its spell', bolt?.projectile?.spell === 'fire+swift');
   run(sim, 20);
@@ -262,7 +261,7 @@ function cast(sim: Simulation, pitch = 0): string[] {
   check('a Fire Bolt sails over a low boulder', burstAt < 0 || burstAt > 46006, `burst at ${burstAt.toFixed(1)}`);
   arena(sim, me, 46000, 46000);
   sim.tiles.setKind(46004, 46000, Tile.Tree as 0);
-  me.player && (me.player.mana = me.player.maxMana);
+  me.player && (sheetOf(me).mana = sheetOf(me).maxMana);
   cast(sim, 0);
   burstAt = -1;
   for (let i = 0; i < 30 && burstAt < 0; i++) {
@@ -276,13 +275,11 @@ function cast(sim: Simulation, pitch = 0): string[] {
 // Saves keep what you know and what you prepared.
 {
   const { sim, me } = world();
-  const p = me.player;
-  if (!p) throw new Error('no player data');
-  p.runes.push('lightning', 'twin');
+  sheetOf(me).runes.push('lightning', 'twin');
   prepare(sim, ['lightning', 'water', 'twin', 'twin']);
   const back = Simulation.fromSave(sim.save());
   const id = back?.state.players['local'];
-  const p2 = id !== undefined ? back?.state.entities.get(id)?.player : undefined;
+  const p2 = id !== undefined ? back?.state.entities.get(id)?.actor?.sheet : undefined;
   check('a save keeps your runes and prepared spell', !!p2 && p2.runes.includes('lightning') && spellKey(p2.prepared) === 'lightning+water+twin+twin');
 }
 

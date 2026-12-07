@@ -134,7 +134,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         const c = state.entities.get(e.entity);
         if (!c) break;
         // A caster gathering a spell shows that spell's own motes at its hand; a fighter gleams as the blow peaks.
-        const ch = c.ai?.cast?.spell ?? c.player?.channel?.spell;
+        const ch = c.actor?.sheet.channel?.spell;
         const sp = ch ? spellFor(CONTENT, ch) : null;
         if (sp) spellHand(this, sp.look, c.pos.x, c.pos.y, c.z, c.angle);
         else if (e.stage === 'full') this.play(fx('chargeGleam'), e.x + Math.cos(c.angle) * 0.6, e.y + Math.sin(c.angle) * 0.6, c.z + 1.2);

@@ -13,7 +13,9 @@ function turn(a: number, b: number): number {
  * (hunt, defend, follow), so beasts, raiders, the watch and hired hands all fight by the same rules, tuned by data.
  * Every choice reads only what the creature senses: the foe's reach and wind-up, its own health and limbs, its friends.
  */
-export function engage(s: Senses, foe: Entity, style: FightStyle | undefined): true {
+export function engage(s: Senses, foe: Entity, given: FightStyle | undefined): true {
+  // A person fights their own way unless the behaviour names one.
+  const style = given ?? thingDef(s.ctx.content, s.me.def).mind?.style;
   if (!style) return go(s, 'chase', null, foe.id);
   const { me, ctx } = s;
   const { rng, content } = ctx;

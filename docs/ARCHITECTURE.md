@@ -71,8 +71,8 @@ network messages: never rename a released id; add new, retire old.
 ## One 20 Hz tick
 
 ```
-commands → weather → world (places) → ecology → player → cheats → ai → melee → magic
-→ physics → interaction → statuses → effects (applies everything) → rpg → craft (airship) → social → barks
+commands → weather → world (places) → player → cheats → ai → melee → magic
+→ physics → interaction → statuses → effects (applies everything) → ecology (reads this tick's kills) → rpg → craft (airship) → social → barks
 → cleanup (remove dead, publish tile/cell changes)
 ```
 Producers run before `effects`, so everything requested this tick lands this tick.

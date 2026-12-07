@@ -1,5 +1,5 @@
 import type { TileCellData } from './tiles';
-import type { SkillId } from './entities';
+import type { SkillId } from './player';
 import type { ItemId, RuneId, SpellId, ThingId } from './defs';
 import type { SwingDir } from './input';
 import type { DamageKind } from './effects';

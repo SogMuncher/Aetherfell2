@@ -8,6 +8,7 @@ import type { AirDef } from '../sky';
 import type { HandlingDef } from './handling';
 import type { CraftDef, StationDef } from '../craft';
 import type { SpeechDef } from './speech';
+import type { PersonMind } from './brains';
 
 
 /** Which family of sounds a material makes underfoot and when struck. */
@@ -161,10 +162,10 @@ export interface ThingDef {
   actor?: {
     speed: number;
     weapon: WeaponStats;
-    /** Can cast spells (see the `cast` behaviour): an aether pool that refills over time, and how strong its magic is. */
-    caster?: { mana: number; regen: number; power: number };
   };
   brain?: BrainId;
+  /** A person's own likes, fighting style and magic (content/people.ts); their body is everyone's. */
+  mind?: PersonMind;
   /** Can be grabbed and thrown. */
   carry?: boolean;
   /** Holds loot. With a lock, the key item is needed (or brute force). */

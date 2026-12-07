@@ -41,7 +41,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const out = a.at(ev.x, ev.y, 25);
       if (!out) break;
       const ent = state.entities.get(ev.entity);
-      const gathering = ent?.ai?.cast?.spell ?? ent?.player?.channel?.spell;
+      const gathering = ent?.actor?.sheet.channel?.spell;
       const spell = gathering ? spellFor(CONTENT, gathering) : null;
       if (spell) {
         // A caster gathering a spell hums the spell's own notes, quietly.

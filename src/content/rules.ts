@@ -154,4 +154,6 @@ export const RULES: RulesDef = {
   // Folk with no routine of their own: out and about by day, the tavern or home of an evening, in out of the rain.
   routine: { night: ['home'], morning: ['square', 'marketHall', 'edge'], afternoon: ['square', 'marketHall', 'tavern', 'cathedral', 'edge'], evening: ['tavern', 'square', 'cathedral', 'home'], rain: ['home', 'tavern', 'marketHall'] },
   factions: { player: 'party', folk: 'village', default: 'wild' },
+  sheet: { stamina: 100, mana: 60, stats: { might: 5, grace: 5, will: 5 } },
+  people: { spread: 0.2, hurt: 0.35, saved: 0.25, witness: 16, remember: 12 },
 };

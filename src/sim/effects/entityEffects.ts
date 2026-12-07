@@ -53,7 +53,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         mult = combat.block.damage;
         // A wound-up blow batters a guard down: the longer it was charged, the longer the blocker reels.
         addStatus(ctx, e, combat.block.status, combat.block.ticks + Math.round((r.charge ?? 0) * combat.charge.guardBreak));
-        if (e.player) e.player.stamina = Math.max(0, e.player.stamina - combat.block.stamina);
+        if (e.actor) e.actor.sheet.stamina = Math.max(0, e.actor.sheet.stamina - combat.block.stamina);
       }
     }
   }
@@ -109,9 +109,10 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         if (!downed) e.hp = Math.min(e.maxHp, e.hp + eff.amount * scale);
         break;
       case 'restore':
-        if (e.player) {
-          if (eff.stat === 'mana') e.player.mana = Math.min(e.player.maxMana, e.player.mana + eff.amount * scale);
-          else e.player.stamina = Math.min(e.player.maxStamina, e.player.stamina + eff.amount * scale);
+        if (e.actor) {
+          const s = e.actor.sheet;
+          if (eff.stat === 'mana') s.mana = Math.min(s.maxMana, s.mana + eff.amount * scale);
+          else s.stamina = Math.min(s.maxStamina, s.stamina + eff.amount * scale);
         }
         break;
       case 'status':
@@ -282,7 +283,7 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   if (!e.actor) ctx.emit({ type: 'propBroken', def: e.def, x: e.pos.x, y: e.pos.y });
   // Thrown things credit whoever threw them.
   const killer = src ? (src.thrownBy ?? src.id) : -1;
-  state.queues.kills.push({ killer, def: e.def });
+  state.queues.kills.push({ killer, def: e.def, victim: e.id });
   const od = def.onDestroy;
   const area = (radius: number, effects: readonly Effect[]): void => {
     state.queues.effects.push({ target: { kind: 'area', x: e.pos.x, y: e.pos.y, z: e.z, radius }, effects, source: src?.id ?? null, from: { x: e.pos.x, y: e.pos.y }, exclude: e.id });

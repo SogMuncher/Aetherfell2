@@ -1,6 +1,6 @@
 import type { Creature, SimContext, SimSystem, Vec2 } from '../../types';
 import { SWING_DIRS } from '../../types';
-import { dirAngle, isCreature, isDark, isDisabled, isPanicking, moveFactor, spellFor, thingDef, weaponStats } from '../../content';
+import { dirAngle, isCreature, isDark, isDisabled, isPanicking, moveFactor, thingDef, weaponStats } from '../../content';
 import { decide } from './behaviours';
 import { sense } from './senses';
 import { tendDoors } from './watch';
@@ -23,11 +23,10 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
     const ai = e.ai;
     const a = e.actor;
     if (isDisabled(ctx.content, e.status)) {
-      // Stunned or frozen: no thinking, no coasting, and any spell being gathered is lost.
+      // Stunned or frozen: no thinking, no coasting, and any spell being channelled is lost (sim/magic).
       e.vel.x *= 0.7;
       e.vel.y *= 0.7;
-      if (ai.cast) {
-        delete ai.cast;
+      if (ai.mode === 'cast') {
         ai.mode = 'idle';
         ai.think = 0;
       }
@@ -54,7 +53,7 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
     if (target && (target.dead || (target.player && target.player.downed > 0))) {
       ai.target = null;
       target = undefined;
-      delete ai.cast;
+      delete a.sheet.channel;
       if (ai.mode === 'chase' || ai.mode === 'attack' || ai.mode === 'cast' || ai.mode === 'spar') {
         ai.mode = 'idle';
         ai.think = 0;
@@ -88,10 +87,9 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
         speed = base * 1.1;
         break;
       case 'cast': {
-        // Gather the spell facing the target, stepping back if it is too close; let it go at the telegraph.
+        // Channelling (sim/magic lets it go): face the target, stepping back if it is too close.
         const rule = brain.behaviours.find((b) => b.do === 'cast');
-        if (!target || !ai.cast || rule?.do !== 'cast') {
-          delete ai.cast;
+        if (!target || (!a.sheet.channel && !a.wantCast) || rule?.do !== 'cast') {
           ai.mode = 'idle';
           ai.think = 0;
           break;
@@ -99,8 +97,6 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
         const dx = target.pos.x - e.pos.x;
         const dy = target.pos.y - e.pos.y;
         e.angle = Math.atan2(dy, dx);
-        if (ai.cast.t === 0) ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });
-        ai.cast.t++;
         if (Math.hypot(dx, dy) < rule.keep) {
           const dir = steer(ctx, e, e.angle + Math.PI);
           e.vel.x += (Math.cos(dir) * base * 0.6 - e.vel.x) * 0.3;
@@ -108,15 +104,6 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
         } else {
           e.vel.x *= 0.6;
           e.vel.y *= 0.6;
-        }
-        // The spell's own channel time is the least it can be gathered for.
-        if (ai.cast.t >= Math.max(rule.telegraph, spellFor(ctx.content, ai.cast.spell)?.channel ?? 0)) {
-          a.wantCast = ai.cast.spell;
-          a.castCooldown = rule.cooldown[0] + rng.int(rule.cooldown[1] - rule.cooldown[0] + 1);
-          ctx.emit({ type: 'charge', entity: e.id, stage: 'full', x: e.pos.x, y: e.pos.y });
-          delete ai.cast;
-          ai.mode = 'idle';
-          ai.think = 4;
         }
         continue;
       }

@@ -6,6 +6,7 @@ import { VolumeStore } from '../src/sim/world/volume';
 import type { SimEvent } from '../src/types';
 import { GROUND_Z, Tile, brickKey, spotKey, unpackSpot } from '../src/types';
 import { CUBE, STONE, THATCH, WOOD, check, failures, flatten, gz, run, types, world } from './matterKit';
+import { sheetOf } from './smokeKit';
 
 check('content still validates', validateContent(CONTENT).length === 0, validateContent(CONTENT).join('; '));
 
@@ -144,7 +145,7 @@ check('content still validates', validateContent(CONTENT).length === 0, validate
   me.z = me.prevZ = z;
   me.angle = 0;
   me.vel.x = me.vel.y = me.vz = 0;
-  if (me.player) me.player.mana = me.player.maxMana;
+  sheetOf(me).mana = sheetOf(me).maxMana;
   run(sim, 1, () => ({ prepare: ['fire'] }));
   const ev = run(sim, 1, () => ({ cast: true, pitch: 0 }));
   const bursts = run(sim, 40);

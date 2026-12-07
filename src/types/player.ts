@@ -1,0 +1,75 @@
+// The character sheet every actor has (stats, skills, stamina, aether, runes) and what only a player at the keys has
+import type { Vec2 } from './math';
+import type { InputSnapshot } from './input';
+import type { RuneId, SpellHabit, SpellId } from './defs';
+import type { PlayerCheats } from './cheats';
+
+export type SkillId = 'blade' | 'evocation' | 'athletics' | 'speech';
+
+export interface Skill {
+  level: number;
+  xp: number;
+}
+
+export interface Stats {
+  might: number;
+  grace: number;
+  will: number;
+}
+
+/** What every actor can do and become, players and creatures alike: the same systems read and grow it. */
+export interface Sheet {
+  stamina: number;
+  maxStamina: number;
+  mana: number;
+  maxMana: number;
+  /** Runes learned. */
+  runes: RuneId[];
+  /** The runes of the spell readied for casting (empty = none). */
+  prepared: RuneId[];
+  /** A spell being channelled: let go when `t` reaches its channel time. */
+  channel?: { spell: SpellId; t: number };
+  /** Spells a brain picks from to prepare (when and how readily); players prepare theirs in the runebook. */
+  spells?: SpellHabit[];
+  stats: Stats;
+  skills: Record<SkillId, Skill>;
+}
+
+export interface DialogueOption {
+  label: string;
+  /** What the option does — resolved by the social system. */
+  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'hire' | 'dismiss' | 'gear' | 'letThrough';
+  /** Which place (a landmark key) or person (an entity id) a 'place'/'person' topic asks about. */
+  arg?: string;
+}
+
+export interface DialogueView {
+  speaker: number;
+  speakerName: string;
+  text: string;
+  options: DialogueOption[];
+}
+
+export interface PlayerData {
+  peerId: string;
+  name: string;
+  input: InputSnapshot;
+  /** Previous attack button state — used to detect presses. */
+  prevAttack: boolean;
+  dialogue: DialogueView | null;
+  /** Ticks until the next interact is allowed. */
+  cooldown: number;
+  respawn: Vec2;
+  /** Distance walked — drives footsteps and athletics. */
+  stride: number;
+  /** >0 while knocked down: ticks until waking at the respawn point. A friend can revive sooner. */
+  downed: number;
+  /** Glider open. */
+  gliding: boolean;
+  /** Holding on to a chain (an anchor's): no falling; forward climbs, back climbs down, jump lets go. */
+  climbing?: boolean;
+  /** The station (entity id) this player is working: they stand at it and their movement keys work it. */
+  station?: number | null;
+  /** Debug cheats switched on (see content/cheats.ts). Absent = none. */
+  cheats?: PlayerCheats;
+}

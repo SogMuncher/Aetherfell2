@@ -6,6 +6,7 @@ import { CHEATS } from '../src/content/cheats';
 import { SETTINGS, SettingsStore } from '../src/settings';
 import type { CheatValue, Entity, InputSnapshot } from '../src/types';
 import { GROUND_Z, bagOf, emptyInput } from '../src/types';
+import { sheetOf } from './smokeKit';
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -103,12 +104,12 @@ function cheat(sim: Simulation, id: string, value: CheatValue = null, who = 'loc
 
   cheat(sim, 'allRunes');
   run(sim, 1);
-  check('learn every rune', CONTENT.runeOrder.every((r) => p.runes.includes(r)));
+  check('learn every rune', CONTENT.runeOrder.every((r) => sheetOf(me).runes.includes(r)));
 
-  p.mana = 0;
+  sheetOf(me).mana = 0;
   cheat(sim, 'endless');
   run(sim, 2);
-  check('endless aether refills', p.mana === p.maxMana);
+  check('endless aether refills', sheetOf(me).mana === sheetOf(me).maxMana);
 
   me.hp = 5;
   cheat(sim, 'restore');

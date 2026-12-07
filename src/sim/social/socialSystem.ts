@@ -130,7 +130,8 @@ function openDialogue(ctx: SimContext, npc: Entity, pl: Entity): DialogueView {
 function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): DialogueView | null {
   const { state } = ctx;
   const p = pl.player;
-  if (!p) return null;
+  if (!p || !pl.actor) return null;
+  const skills = pl.actor.sheet.skills;
   const coin = ctx.content.rules.currency;
   let text = '';
   switch (opt.action) {
@@ -170,7 +171,7 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
     case 'person':
     case 'self':
       text = answer(ctx, npc, opt, folkMood(ctx, npc));
-      if (opt.action !== 'self') p.skills.speech.xp += 1;
+      if (opt.action !== 'self') skills.speech.xp += 1;
       ctx.emit({ type: 'say', speaker: npc.id, text });
       return { speaker: npc.id, speakerName: npc.npc?.name ?? 'Villager', text, options: submenu(ctx, npc, opt.action === 'self' ? 'about' : opt.action === 'place' ? 'places' : 'people') };
     case 'rumour': {
@@ -184,7 +185,7 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
         const dist = distanceWords(ctx, d);
         text = `They say there's ${what} to the ${direction(npc.pos, l.pos)}. ${dist.charAt(0).toUpperCase()}${dist.slice(1)}.`;
         state.journal.push({ tick: state.tick, day: state.weather.day, text: `Rumour from ${npc.npc?.name ?? 'a villager'}: ${what} lies ${direction(npc.pos, l.pos)}.` });
-        p.skills.speech.xp += 3;
+        skills.speech.xp += 3;
       }
       break;
     }
@@ -212,7 +213,7 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
         text = roleOf(ctx, npc)?.quest?.thanks ?? 'You have our thanks.';
         state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest complete: ${q.title}. Earned ${q.reward} silver.` });
         ctx.emit({ type: 'journal', text: `Quest complete: ${q.title}.` });
-        p.skills.speech.xp += 10;
+        skills.speech.xp += 10;
       }
       break;
     }
@@ -256,7 +257,7 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       const bought = removeItem(bagOf(pl), coin, itemDef(ctx.content, bt.sells)?.value ?? 0);
       if (bought) addItem(bagOf(pl), bt.sells, 1);
       text = `${sold > 0 ? fillText(bt.sold, { silver: sold }) : ''}${bought ? bt.bought : bt.broke}`;
-      p.skills.speech.xp += 2;
+      skills.speech.xp += 2;
       break;
     }
   }

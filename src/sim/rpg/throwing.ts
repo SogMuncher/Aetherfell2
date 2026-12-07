@@ -54,7 +54,7 @@ function letGo(ctx: SimContext, e: Entity, aim: ThrowAim, atFeet = false): void 
     });
     return;
   }
-  const full = throwSpeed(def, e.player?.stats.might ?? 5);
+  const full = throwSpeed(def, e.actor?.sheet.stats.might ?? 5);
   const t = (power - DROP_BELOW) / (1 - DROP_BELOW);
   const sp = 2.5 + (full - 2.5) * t;
   const z = e.z + 1.4;

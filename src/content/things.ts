@@ -1,6 +1,7 @@
 // Thing definitions: every entity archetype (creatures from creatures.ts, plus props, fixtures, items, missiles)
 import type { ThingDef, ThingId } from '../types';
 import { CREATURES } from './creatures';
+import { PEOPLE } from './people';
 import { AIRSHIP } from './crafts';
 import { UNDER_THINGS } from './thingsUnder';
 
@@ -10,6 +11,7 @@ import { UNDER_THINGS } from './thingsUnder';
  */
 export const THINGS: Record<ThingId, ThingDef> = {
   ...CREATURES,
+  ...PEOPLE,
   barrel: {
     name: 'barrel',
     body: { radius: 0.35, height: 1, mass: 40, solid: true },

@@ -33,7 +33,7 @@ export class Hud {
   }
 
   update(state: SimState, e: Entity | null, quick: readonly string[], net: NetStatus): void {
-    const p = e?.player;
+    const p = e?.player ? e.actor?.sheet : undefined;
     if (e && p) {
       this.vessels.update([[Math.max(0, e.hp), e.maxHp], [p.stamina, p.maxStamina], [p.mana, p.maxMana]], e);
       this.updateSpellbar(e);
@@ -70,7 +70,7 @@ export class Hud {
 
   /** The prepared spell as runes cut in a slate (click it for its words and cost). */
   private updateSpellbar(e: Entity): void {
-    const p = e.player;
+    const p = e.player ? e.actor?.sheet : undefined;
     if (!p) return;
     const sp = spellFor(CONTENT, spellKey(p.prepared));
     const low = sp ? p.mana < sp.cost : false;

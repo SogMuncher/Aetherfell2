@@ -67,7 +67,7 @@ export class CheatPanel {
       case 'item':
         return `${select(Object.entries(CONTENT.items).map(([id, d]) => ({ value: id, label: d.name })).sort(byName))}<span class="dim">×${a.count}</span>`;
       case 'rune': {
-        const known = me.player?.runes ?? [];
+        const known = me.actor?.sheet.runes ?? [];
         return select(CONTENT.runeOrder.map((id) => ({ value: id, label: `${CONTENT.runes[id]?.glyph ?? ''} ${CONTENT.runes[id]?.name ?? id}${known.includes(id) ? ' (known)' : ''}` })));
       }
       case 'creature':

@@ -1,5 +1,5 @@
 import type { BehaviourDef, BehaviourKind, Entity } from '../../types';
-import { hauntNow, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
+import { hauntNow, isPanicking, looksDangerous, spellFor, spellKey } from '../../content';
 import { type Senses, busy, clearShot, go, goVia, isEnemy, runAlong, runFrom } from './senses';
 import { grab, throwAt } from './handling';
 import { heaveAt, liftUp, smash } from './carrying';
@@ -46,22 +46,22 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   },
 
   cast(s, b) {
-    const ai = s.me.ai;
     const a = s.me.actor;
-    // Already gathering a spell: stay with it until aiSystem lets it go.
-    if (ai.cast && ai.mode === 'cast') return true;
-    if ((a.castCooldown ?? 0) > 0) return false;
+    const sheet = a.sheet;
+    // Already channelling: stay with it until the magic system lets it go.
+    if (sheet.channel && s.me.ai.mode === 'cast') return true;
+    if ((a.castCooldown ?? 0) > 0 || !sheet.spells?.length) return false;
     const foe = s.seen.find((o) => isEnemy(s, o) && clearShot(s, o.e));
     if (!foe) return false;
-    const caster = thingDef(s.ctx.content, s.me.def).actor?.caster;
-    const mana = a.mana ?? caster?.mana ?? 0;
     const { rng } = s.ctx;
-    for (const sp of b.spells) {
-      if (foe.d < sp.range[0] || foe.d > sp.range[1]) continue;
-      const key = spellKey(sp.runes);
-      const def = spellFor(s.ctx.content, key);
-      if (!def || mana < def.cost || !rng.chance(sp.chance)) continue;
-      ai.cast = { spell: key, t: 0 };
+    for (const sp of sheet.spells) {
+      if (foe.d < sp.range[0] || foe.d > sp.range[1] || !sp.runes.every((r) => sheet.runes.includes(r))) continue;
+      const def = spellFor(s.ctx.content, spellKey(sp.runes));
+      if (!def || sheet.mana < def.cost || !rng.chance(sp.chance)) continue;
+      // Prepare it and press cast, as a player does.
+      sheet.prepared = [...sp.runes];
+      a.wantCast = true;
+      a.castCooldown = def.channel + b.cooldown[0] + rng.int(b.cooldown[1] - b.cooldown[0] + 1);
       return go(s, 'cast', null, foe.e.id);
     }
     return false;
@@ -166,12 +166,12 @@ export function attempt(s: Senses, b: BehaviourDef): boolean {
   return run(s, b);
 }
 
-/** Goes down the brain's list and lets the first behaviour that applies take charge. */
+/** Tries its behaviours in turn and lets the first one that applies take charge. */
 export function decide(s: Senses): void {
   const ai = s.me.ai;
   // A guard stays up only while a behaviour keeps raising it (tactics.ts).
   s.me.actor.wantGuard = false;
-  for (const b of s.brain.behaviours) {
+  for (const b of s.ways) {
     if (attempt(s, b)) {
       ai.doing = b.do;
       return;

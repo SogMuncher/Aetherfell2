@@ -20,8 +20,11 @@ export const cheatSystem: SimSystem = (ctx: SimContext) => {
     const c = p?.cheats;
     if (!e || !p || !c || e.dead) continue;
     if (c.endless) {
-      p.mana = p.maxMana;
-      p.stamina = p.maxStamina;
+      const s = e.actor?.sheet;
+      if (s) {
+        s.mana = s.maxMana;
+        s.stamina = s.maxStamina;
+      }
     }
     if ((c.fly || c.noclip) && p.downed <= 0) {
       const i = p.input;

@@ -30,7 +30,7 @@ export class Runebook {
 
   /** The runebook: lay known runes into the row (as many as you like, again and again), see what they make, prepare it. */
   update(e: Entity): void {
-    const p = e.player;
+    const p = e.player ? e.actor?.sheet : undefined;
     if (!p) return;
     const key = `${this.draft.join('+')}|${p.runes.join(',')}|${spellKey(p.prepared)}|${p.maxMana}`;
     if (key === this.key) return;

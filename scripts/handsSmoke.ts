@@ -1,12 +1,16 @@
 // Headless checks: creatures carry a bag (players' own kind), spill all of it when they die, and their brains
 // grab loose items and throw them with the player's pick-up and throw, on the ground and on a 3D floor.
 import { CONTENT, thingDef } from '../src/content';
-import type { BrainDef, Entity } from '../src/types';
+import type { BehaviourKind, BrainDef, Entity } from '../src/types';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import { shapeByte } from '../src/types';
 import { check, failures, hit, spawner, world } from './smokeKit';
 
+/** People's likes vary person to person: this one likes doing `kind` above everything but staying alive. */
+const likesMost = (e: Entity, kind: BehaviourKind): void => {
+  if (e.ai?.likes) e.ai.likes[kind] = 6.8;
+};
 const brain = (id: string): BrainDef => {
   const b = CONTENT.brains[thingDef(CONTENT, id).brain ?? ''];
   if (!b) throw new Error(`no brain for ${id}`);
@@ -45,6 +49,7 @@ for (const raised of [false, true]) {
   // Grab: a raider with nothing to fight walks to a loose item and puts it in its bag.
   const g = spawner(sim).spawn('raider', me.pos.x - 8, me.pos.y + 8, { ...at, worn: {}, faction: me.faction });
   if (g.actor) g.actor.inventory = [];
+  likesMost(g, 'grab');
   spawner(sim).spawn('looseItem', g.pos.x + 3, g.pos.y, { ...at, item: { id: 'firePot', count: 1 } });
   for (let i = 0; i < 160 && !g.actor?.inventory.length; i++) sim.step();
   check(`a creature's brain grabs a loose item into its bag${where}`, !!g.actor?.inventory.some((s) => s.id === 'firePot') && (!raised || g.z > z0), `bag ${JSON.stringify(g.actor?.inventory)} z ${g.z.toFixed(1)}`);
@@ -52,6 +57,7 @@ for (const raised of [false, true]) {
   // Throw: a raider with a fire pot in its bag throws it at the traveller from a distance.
   const t = spawner(sim).spawn('raider', me.pos.x + 7, me.pos.y, { ...at, worn: {} });
   if (t.actor) t.actor.inventory = [{ id: 'firePot', count: 1 }];
+  likesMost(t, 'throw');
   let thrown = false;
   for (let i = 0; i < 200 && !thrown; i++) {
     // Held at throwing range, so a brain that chose to close in first gets more chances (the throw is a dice roll).
@@ -65,6 +71,7 @@ for (const raised of [false, true]) {
 
   // Lift: a raider with nothing to fight takes a barrel up in both hands (the player's own lift).
   const l = spawner(sim).spawn('raider', me.pos.x - 8, me.pos.y - 8, { ...at, worn: {}, faction: me.faction });
+  likesMost(l, 'lift');
   const crate = spawner(sim).spawn('barrel', l.pos.x + 3, l.pos.y, at);
   for (let i = 0; i < 400 && l.actor?.holding !== crate.id; i++) sim.step();
   check(`a creature's brain lifts a barrel in both hands${where}`, l.actor?.holding === crate.id && crate.heldBy === l.id, `holding ${l.actor?.holding}`);
@@ -72,6 +79,7 @@ for (const raised of [false, true]) {
   // Heave: a raider carrying a crate throws it at the traveller.
   const h = spawner(sim).spawn('raider', me.pos.x + 5, me.pos.y - 3, { ...at, worn: {} });
   if (h.actor) h.actor.inventory = [];
+  likesMost(h, 'heave');
   const pot = spawner(sim).spawn('crate', h.pos.x, h.pos.y, at);
   if (h.actor) h.actor.holding = pot.id;
   pot.heldBy = h.id;
@@ -84,6 +92,7 @@ for (const raised of [false, true]) {
 
   // Smash: a raider breaks a crate open for its loot.
   const sm = spawner(sim).spawn('raider', me.pos.x + 8, me.pos.y + 8, { ...at, worn: {}, faction: me.faction });
+  likesMost(sm, 'smash');
   const box = spawner(sim).spawn('crate', sm.pos.x + 2.5, sm.pos.y, at);
   for (let i = 0; i < 600 && !box.dead; i++) sim.step();
   check(`a creature's brain smashes a crate open${where}`, box.dead, `hp ${box.hp}`);
