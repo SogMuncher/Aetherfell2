@@ -49,8 +49,8 @@
   (>=1 element, <=1 form, repeats count again) compose a spell; cost and channel time (`RuneDef.channel`, seconds) add up,
   augments multiply. Pairs of elements `twists` into hidden ones (Life+Earth = Rot, Fire+Water = Steam). Forms (`Delivery`):
   bolt (bare spells), beam (instant line), cone, nova, body (Aura: `actor.aura` pulses the element's `ward`), brand
-  (`actor.brand`: melee blows carry `hit`, sim/melee/meleeBrand.ts), glyph (lands, waits, bursts near a foe), sprite (follows,
-  shoots `shot` at foes engaged with you). Augments are dials every form reads: power, area, speed, copies, seek, lasting
+  (`actor.brand`: melee blows carry `hit`, sim/melee/meleeBrand.ts), glyph (lands, waits, bursts near a foe), sprite (roams ahead of you
+  within `roam` m, shoots `shot` at foes engaged with you). Augments are dials every form reads: power, area, speed, copies, seek, lasting
   (zones: a resting projectile pulsing the burst). Pressing cast channels (`player.channel`); creatures gather for
   max(telegraph, channel). Statuses can make bodies `weak` to a damage kind (soaked: shock x2). Check: `spellFormsSmoke`
   casts every element x form x augment on the ground and on 3D cells.

@@ -166,11 +166,13 @@ function sprite(ctx: SimContext, e: Entity, def: SpellDef, owner: Entity | undef
     e.dead = true;
     return;
   }
-  // Each sprite keeps its own spot around the owner's shoulders.
-  const a = owner.angle + Math.PI * 0.75 + (e.id % 5) * 0.5;
-  const tx = owner.pos.x + Math.cos(a) * 1.3;
-  const ty = owner.pos.y + Math.sin(a) * 1.3;
-  const tz = owner.z + 2 + Math.sin(ctx.state.tick * 0.15 + e.id) * 0.2;
+  // It roams on its own (slow curves of its own per sprite) within `roam` of its owner, leaning ahead of them so they see it.
+  const t = ctx.state.tick * ctx.dt + e.id * 1.7;
+  const r = d.roam * (0.6 + 0.4 * Math.sin(t * 0.7));
+  const a = owner.angle + Math.sin(t * 0.5) * 0.9 + Math.sin(t * 1.3) * 0.3;
+  const tx = owner.pos.x + Math.cos(a) * r;
+  const ty = owner.pos.y + Math.sin(a) * r;
+  const tz = owner.z + 1.5 + Math.sin(t * 0.9) * 0.35;
   const k = Math.min(1, d.speed * ctx.dt);
   e.vel.x = (tx - e.pos.x) * k / ctx.dt;
   e.vel.y = (ty - e.pos.y) * k / ctx.dt;

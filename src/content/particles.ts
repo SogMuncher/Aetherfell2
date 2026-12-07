@@ -1,8 +1,12 @@
 // Particle kinds as data: weight, wind, drag, bounce, slide, fade and size of every particle the one particle system moves
-import type { ParticleDef, ParticleKind } from '../types';
+import type { ParticleDef, ParticleKind, SpellPart } from '../types';
 
 /** One pixel of every particle, in metres (the size of a creature's picture pixel), and how many may live at once. */
-export const PARTICLE_RULES = { pixel: 0.1, max: 30000 } as const;
+/** `near`: from the eye out to near[0] m particles are unseen, by near[1] m fully seen, so nothing at the eye hides the view. */
+export const PARTICLE_RULES = { pixel: 0.1, max: 30000, near: [0.3, 1.8] } as const;
+
+/** How solid each part of a spell is drawn (1 = solid); a spell's `anchors` draw those parts solid. Spells read as light, the bolt itself as their anchor. */
+export const SPELL_OPACITY: Record<SpellPart, number> = { body: 1, strand: 0.45, shed: 0.3, wake: 0.25, hand: 0.35, burst: 0.45, cone: 0.35, nova: 0.4, ward: 0.3, beam: 0.6, glow: 0.3 };
 
 const STILL = { swirl: 0, jitter: 0, drag: 0 } as const;
 
@@ -12,14 +16,14 @@ const STILL = { swirl: 0, jitter: 0, drag: 0 } as const;
  * A new kind is a new row; the system never asks which kind it moves.
  */
 export const PARTICLES: Record<ParticleKind, ParticleDef> = {
-  crumb: { ...STILL, weight: 1, wind: 0.5, collide: true, bounce: 0.4, wall: 0.45, scatter: 0.5, rest: 0.6, slide: 7, ageInAir: false, fade: 0.3, pixels: 1, dim: [1, 1, 1] },
-  flame: { ...STILL, weight: 0, wind: 0.8, jitter: 0.5, collide: true, bounce: 0, wall: 0.2, scatter: 0.3, rest: 0.6, slide: 7, ageInAir: true, landLife: 0.2, fade: 0.5, pixels: 2, dim: [1, 0.6, 0] },
-  smoke: { ...STILL, weight: -0.05, wind: 1.2, drag: 0.3, jitter: 0.2, collide: true, bounce: 0, wall: 0.1, scatter: 0.3, rest: 0.6, slide: 3, ageInAir: true, fade: 0.6, pixels: 2, dim: [0.9, 0.9, 0.9] },
-  spark: { ...STILL, weight: 0.9, wind: 0.2, collide: true, bounce: 0.5, wall: 0.5, scatter: 0.4, rest: 0.6, slide: 6, ageInAir: true, landLife: 0.4, fade: 0.4, pixels: 1, dim: [1, 0.7, 0.3] },
-  water: { ...STILL, weight: 1, wind: 0.3, collide: true, bounce: 0.15, wall: 0.2, scatter: 0.6, rest: 1, slide: 10, ageInAir: true, landLife: 0.15, fade: 0.3, pixels: 1, dim: [1, 1, 1] },
-  magic: { ...STILL, weight: 0, wind: 0.2, drag: 0.5, collide: true, bounce: 0.6, wall: 0.6, scatter: 0.3, rest: 0.4, slide: 4, ageInAir: true, fade: 0.4, pixels: 2, dim: [1, 1, 1] },
-  blood: { ...STILL, weight: 1, wind: 0.2, collide: true, bounce: 0.1, wall: 0.1, scatter: 0.3, rest: 1, slide: 12, ageInAir: true, landLife: 1.5, fade: 0.3, pixels: 1, dim: [0.8, 0.8, 0.8] },
-  dust: { ...STILL, weight: 0.9, wind: 0.8, drag: 0.3, collide: true, bounce: 0.3, wall: 0.4, scatter: 0.5, rest: 0.6, slide: 7, ageInAir: true, landLife: 0.8, fade: 0.4, pixels: 1, dim: [0.9, 0.9, 0.9] },
-  leaf: { weight: 0.1, wind: 2, drag: 1, swirl: 0.3, jitter: 0.3, collide: true, bounce: 0.1, wall: 0.2, scatter: 0.3, rest: 0.5, slide: 5, ageInAir: true, landLife: 2, fade: 0.3, pixels: 1, dim: [1, 1, 1] },
-  frost: { ...STILL, weight: 0.2, wind: 1, collide: true, bounce: 0.2, wall: 0.3, scatter: 0.4, rest: 0.5, slide: 6, ageInAir: true, landLife: 0.5, fade: 0.4, pixels: 1, dim: [0.85, 0.95, 1] },
+  crumb: { ...STILL, weight: 1, wind: 0.5, collide: true, bounce: 0.4, wall: 0.45, scatter: 0.5, rest: 0.6, slide: 7, ageInAir: false, fade: 0.3, opacity: 1, pixels: 1, dim: [1, 1, 1] },
+  flame: { ...STILL, weight: 0, wind: 0.8, jitter: 0.5, collide: true, bounce: 0, wall: 0.2, scatter: 0.3, rest: 0.6, slide: 7, ageInAir: true, landLife: 0.2, fade: 0.5, opacity: 1, pixels: 2, dim: [1, 0.6, 0] },
+  smoke: { ...STILL, weight: -0.05, wind: 1.2, drag: 0.3, jitter: 0.2, collide: true, bounce: 0, wall: 0.1, scatter: 0.3, rest: 0.6, slide: 3, ageInAir: true, fade: 0.6, opacity: 1, pixels: 2, dim: [0.9, 0.9, 0.9] },
+  spark: { ...STILL, weight: 0.9, wind: 0.2, collide: true, bounce: 0.5, wall: 0.5, scatter: 0.4, rest: 0.6, slide: 6, ageInAir: true, landLife: 0.4, fade: 0.4, opacity: 1, pixels: 1, dim: [1, 0.7, 0.3] },
+  water: { ...STILL, weight: 1, wind: 0.3, collide: true, bounce: 0.15, wall: 0.2, scatter: 0.6, rest: 1, slide: 10, ageInAir: true, landLife: 0.15, fade: 0.3, opacity: 1, pixels: 1, dim: [1, 1, 1] },
+  magic: { ...STILL, weight: 0, wind: 0.2, drag: 0.5, collide: true, bounce: 0.6, wall: 0.6, scatter: 0.3, rest: 0.4, slide: 4, ageInAir: true, fade: 0.4, opacity: 0.6, pixels: 2, dim: [1, 1, 1] },
+  blood: { ...STILL, weight: 1, wind: 0.2, collide: true, bounce: 0.1, wall: 0.1, scatter: 0.3, rest: 1, slide: 12, ageInAir: true, landLife: 1.5, fade: 0.3, opacity: 1, pixels: 1, dim: [0.8, 0.8, 0.8] },
+  dust: { ...STILL, weight: 0.9, wind: 0.8, drag: 0.3, collide: true, bounce: 0.3, wall: 0.4, scatter: 0.5, rest: 0.6, slide: 7, ageInAir: true, landLife: 0.8, fade: 0.4, opacity: 1, pixels: 1, dim: [0.9, 0.9, 0.9] },
+  leaf: { weight: 0.1, wind: 2, drag: 1, swirl: 0.3, jitter: 0.3, collide: true, bounce: 0.1, wall: 0.2, scatter: 0.3, rest: 0.5, slide: 5, ageInAir: true, landLife: 2, fade: 0.3, opacity: 1, pixels: 1, dim: [1, 1, 1] },
+  frost: { ...STILL, weight: 0.2, wind: 1, collide: true, bounce: 0.2, wall: 0.3, scatter: 0.4, rest: 0.5, slide: 6, ageInAir: true, landLife: 0.5, fade: 0.4, opacity: 1, pixels: 1, dim: [0.85, 0.95, 1] },
 };

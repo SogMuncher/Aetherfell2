@@ -86,6 +86,7 @@ function trial(runes: RuneId[], onCell: boolean): string {
   let zone = false;
   let aura = false;
   let cast = false;
+  let roam = { far: 0, ahead: false };
   for (let t = 0; t < 140 && !(cast && t > def.channel + 90); t++) {
     // Hold the wolf where it stands (it would run at you or flee the fire); a glyph's target walks onto it.
     wolf.freeze = 5;
@@ -100,6 +101,11 @@ function trial(runes: RuneId[], onCell: boolean): string {
     for (const e of sim.state.entities.values()) {
       if (e.projectile?.spell === def.id && e.projectile.mode !== 'zone') seen.add(e.id);
       if (e.projectile?.mode === 'zone') zone = true;
+      if (e.projectile?.mode === 'sprite' && t > def.channel + 30) {
+        const dx = e.pos.x - me.pos.x;
+        const dy = e.pos.y - me.pos.y;
+        roam = { far: Math.max(roam.far, Math.hypot(dx, dy)), ahead: roam.ahead || (dx * Math.cos(me.angle) + dy * Math.sin(me.angle) > 0.5 && e.z < me.z + 2) };
+      }
     }
     if (me.actor?.aura || me.actor?.brand) aura = true;
   }
@@ -111,6 +117,7 @@ function trial(runes: RuneId[], onCell: boolean): string {
     if (!aura || on(me, def.hit) < 3) return `aura pulsed ${on(me, def.hit)} times`;
   } else if (d.type === 'sprite') {
     if (!seen.size || on(wolf, shot?.hit) < 1) return 'sprite never struck the foe';
+    if (!roam.ahead || roam.far > d.roam + 1) return `sprite not roaming in sight near you (ahead ${roam.ahead}, ${roam.far.toFixed(1)} m out)`;
   } else {
     if (d.type === 'brand' && !aura) return 'brand never soaked in';
     if (on(wolf, def.hit) < 1) return 'never reached the foe';

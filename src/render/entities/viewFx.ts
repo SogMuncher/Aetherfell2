@@ -1,5 +1,6 @@
 // Motes over the held item: flames at a burning head, sparks, drops and puffs, advanced and painted each frame.
 import { CONTENT } from '../../content';
+import type { MoteLook } from '../../types';
 import { addPixel, blendPixel, glowDisc, glowLine } from '../vfx/glow';
 import type { Surface } from '../vfx/glow';
 
@@ -20,12 +21,13 @@ interface Mote {
   g: number;
   b: number;
   /** 'flame' and 'spark' add light; 'drop' and 'puff' cover what is behind. */
-  kind: 'flame' | 'spark' | 'drop' | 'puff' | 'ember';
+  kind: 'flame' | 'spark' | 'drop' | 'puff' | 'ember' | 'wisp';
 }
 
 export class ViewMotes {
   private readonly motes: Mote[] = [];
   private spawnFlame = 0;
+  private spawnBrand = 0;
 
   /** Flames at the head of a brand: motes that rise from where it is, and are left behind when it moves. */
   flame(vp: Surface, fx: number, fy: number, size: number, light: { r: number; g: number; b: number }, f: { time: number }, dt: number, H: number): void {
@@ -55,6 +57,35 @@ export class ViewMotes {
     const flick = 0.85 + Math.sin(f.time * 23) * 0.08 + Math.sin(f.time * 41) * 0.07;
     glowDisc(vp, fx, fy, 26 * scale * flick, light.r * 255, light.g * 190, light.b * 100, 0.22);
     glowDisc(vp, fx, fy, 9 * scale * flick, 255, 210, 130, 0.55);
+  }
+
+  /** A spell soaked into the weapon: its colours glow along the blade (from its middle `mid` to `tip`) and motes drift off it. */
+  brand(vp: Surface, mid: { x: number; y: number }, tip: { x: number; y: number }, m: MoteLook, f: { time: number }, dt: number, H: number): void {
+    const scale = H / 200;
+    this.spawnBrand += dt * (30 + m.density);
+    while (this.spawnBrand >= 1) {
+      this.spawnBrand -= 1;
+      const k = -0.6 + Math.random() * 1.6;
+      const c = Math.random() < 0.5 ? m.core : m.edge;
+      this.motes.push({
+        x: lerp(mid.x, tip.x, k) + (Math.random() - 0.5) * 4 * scale,
+        y: lerp(mid.y, tip.y, k) + (Math.random() - 0.5) * 4 * scale,
+        vx: (Math.random() - 0.5) * (8 + m.jitter * 30) * scale,
+        vy: -(Math.max(-3, Math.min(6, m.lift)) * 4 + Math.random() * 8) * scale,
+        life: 0.25 + Math.random() * 0.35,
+        age: 0,
+        size: (1.5 + Math.random() * 2.5) * scale,
+        r: c.r,
+        g: c.g,
+        b: c.b,
+        kind: 'wisp',
+      });
+    }
+    const pulse = 0.8 + Math.sin(f.time * 9) * 0.2;
+    const bx = lerp(mid.x, tip.x, -0.6);
+    const by = lerp(mid.y, tip.y, -0.6);
+    glowLine(vp, bx, by, tip.x, tip.y, m.core.r, m.core.g, m.core.b, 0.15 * pulse, 0.45 * pulse);
+    glowDisc(vp, tip.x, tip.y, 9 * scale * pulse, m.core.r, m.core.g, m.core.b, 0.3);
   }
 
   /** Motes, flashes and sparks: advance them and paint them. */
@@ -92,6 +123,8 @@ export class ViewMotes {
       } else if (m.kind === 'ember') {
         addPixel(vp, m.x, m.y, m.r, m.g, m.b, 0.9 * (1 - t));
         addPixel(vp, m.x, m.y - 1, m.r, m.g * 0.7, m.b * 0.4, 0.5 * (1 - t));
+      } else if (m.kind === 'wisp') {
+        glowDisc(vp, m.x, m.y, m.size * (1 - t * 0.5), m.r, m.g, m.b, 0.6 * (1 - t), 0.3);
       } else if (m.kind === 'drop') {
         blendPixel(vp, m.x, m.y, m.r, m.g, m.b, 0.9 * (1 - t * 0.5));
         blendPixel(vp, m.x, m.y + 1, m.r, m.g, m.b, 0.55 * (1 - t));
