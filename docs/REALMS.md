@@ -54,7 +54,7 @@
   `RealmDef.places.name` names the caves on the compass ("the depths beneath {name}").
 - `sky:false` = no sun/stars/clouds/rain; `ambient`, `fog`, `glow` (lamp carried), `mood` (music).
 - Ways: `ThingDef.portal` (`descent` / `ascent`). Whole party must be within `RealmDef.gather` m. On return the
-  surface catches up (<= 200 interaction passes). `RealmDef.wipe` = where a downed party wakes.
+  surface catches up (<= 200 interaction passes). `RealmDef.wipe` = where a downed party wakes; a player who wakes unrevived (wipe or by the road) leaves their bag where they fell.
 - `RealmDef.scatter` lines what lies in every hall (`under` limits it to halls under given places); `habitats[].realm`
   says where a creature lives. There is one dungeon: every way down reaches the same network.
 

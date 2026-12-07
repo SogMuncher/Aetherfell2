@@ -228,12 +228,19 @@ const Y = 5000;
   sim.state.queues.travel.push({ to: 'underworld', x: 3000, y: 3000, by: me.id });
   run(sim, 2);
   check('travel by command works anywhere', sim.state.realm === 'underworld');
+  me.actor?.inventory.push({ id: 'coin', count: 77 });
+  const fell = { x: me.pos.x, y: me.pos.y };
   for (const e of [me, friend]) {
     if (e.player) e.player.downed = 200;
     e.hp = 0;
   }
   run(sim, 3);
   check('everyone down below: they wake on the surface', sim.state.realm === 'overworld' && (me.player?.downed ?? 1) === 0 && me.hp > 0);
+  check('without their bags', !(me.actor?.inventory.some((s) => s.id === 'coin' && s.count === 77) ?? true));
+  sim.state.queues.travel.push({ to: 'underworld', x: fell.x, y: fell.y, by: me.id });
+  run(sim, 3);
+  const bag = [...sim.state.entities.values()].some((o) => o.item?.id === 'coin' && o.item.count === 77 && Math.hypot(o.pos.x - fell.x, o.pos.y - fell.y) < 6);
+  check('the bag lies below where they fell, to go back for', bag);
 }
 
 console.log(failed === 0 ? 'realm checks passed' : `${failed} realm checks FAILED`);

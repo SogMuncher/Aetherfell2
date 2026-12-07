@@ -22,13 +22,14 @@ export function checkWipe(ctx: SimContext): void {
   state.queues.travel.push({ to, x, y, by: party[0]?.id ?? 0 });
   for (const e of party) {
     if (!e.player) continue;
+    if (e.actor) ctx.dropItems(e.pos.x, e.pos.y, e.z + 0.5, e.actor.inventory.splice(0));
     e.player.downed = 0;
     // Back on their feet whole: lost limbs grow back.
     delete e.severed;
     delete e.limbHarm;
     e.hp = Math.round(e.maxHp * 0.5);
     e.status = {};
-    ctx.emit({ type: 'notice', player: e.id, text: 'Darkness takes you… and you wake on the surface, battered but alive.' });
+    ctx.emit({ type: 'notice', player: e.id, text: 'Darkness takes you… and you wake on the surface. Your bag lies below, where you fell.' });
   }
   state.journal.push({ tick: state.tick, day: state.weather.day, text: 'The party was lost in the underworld and carried back to the surface.' });
 }
