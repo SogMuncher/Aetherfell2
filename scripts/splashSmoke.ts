@@ -60,7 +60,7 @@ else {
     me.pos.y = me.prev.y = r.y;
     me.z = me.prevZ = r.level + h;
     me.vel.x = me.vel.y = me.vz = 0;
-    return run(50).filter((s) => s.vz < 0);
+    return run(50).filter((s) => s.vz < 0 && Math.hypot(s.x - r.x, s.y - r.y) < 5); // creatures far off may fall in water too
   };
   const low = drop(1.2);
   const high = drop(6);
