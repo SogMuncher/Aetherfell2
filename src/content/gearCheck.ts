@@ -42,6 +42,14 @@ export function gearProblems(c: Content): string[] {
       if (o.roll.region === HAND_SLOT ? !th.actor : o.roll.region && !th.wears?.includes(o.roll.region)) out.push(`thing '${id}': outfit puts '${o.roll.region}' where it has none`);
     }
   }
+  for (const [id, m] of Object.entries(t.makes)) {
+    const w = `gear.makes.${id}`;
+    for (const f of m.forms) if (!t.forms[f]) out.push(`${w}: unknown form '${f}'`);
+    if (!m.scale === !m.pick) out.push(`${w}: needs a scale or a pick (one of them)`);
+    const piece = m.pick?.piece;
+    if (piece && !m.forms.every((f) => t.forms[f]?.parts.includes(piece))) out.push(`${w}: piece '${piece}' is not in every form it is for`);
+    for (const [k, o] of Object.entries(m.pick?.options ?? {})) if (o.swap && (!piece || !c.art[`item.${piece}.${k}`])) out.push(`${w}: '${k}' swaps in a missing art piece 'item.${piece}.${k}'`);
+  }
   // Where gear shows on a body (render/entities/gearArt.ts): top-level fixed parts, known slots.
   for (const [id, d] of Object.entries(c.art)) for (const p of d.parts) if (p.wear && (!slotOk(p.wear) || !p.at)) out.push(`art '${id}': gear slot '${p.wear}' must be a known slot on a fixed part`);
   // Every roll must be able to make something, and with the right words.

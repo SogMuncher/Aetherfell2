@@ -2,6 +2,7 @@ import type {
   ArmourStats, BodyRegionId, DamageKind, EnchantDef, GearFormDef, GearMaterialDef, GearQualityDef, GearRoll, GearTables, ItemDef, ItemId, OutfitEntry, Rng, WeaponStats,
 } from '../types';
 import { HAND_SLOT, joinWear } from '../types';
+import { type Made, makeOf } from './gearMakes';
 import { valueAt } from './swingAngle';
 
 /** Pieces of gear made from their ids: one generic recipe for weapons and armour alike (tables in content/gear.ts). */
@@ -13,20 +14,25 @@ export interface GearChoice {
   material: string;
   quality: string;
   enchant?: string;
+  /** How it was made (content/gearMakes.ts); 0 or missing = plain. */
+  make?: number;
 }
 
 /** The id of a piece of gear (as good as new). */
 export function gearId(c: GearChoice): ItemId {
-  return `${PREFIX}${c.form}:${c.material}:${c.quality}${c.enchant ? `:${c.enchant}` : ''}`;
+  return `${PREFIX}${c.form}:${c.material}:${c.quality}${c.enchant ? `:${c.enchant}` : ''}${c.make ? `~${c.make}` : ''}`;
 }
 
 /** The choice an id stands for, if it is a well-formed gear id of things that exist (without any `@wear`). */
 export function parseGear(t: GearTables, id: ItemId): GearChoice | null {
   if (!id.startsWith(PREFIX)) return null;
-  const [form, material, quality, enchant, extra] = id.slice(PREFIX.length).split(':');
+  const [core = '', mk, more] = id.slice(PREFIX.length).split('~');
+  if (more !== undefined || (mk !== undefined && !/^[1-9]\d{0,5}$/.test(mk))) return null;
+  const make = mk ? Number(mk) : 0;
+  const [form, material, quality, enchant, extra] = core.split(':');
   if (extra !== undefined || !form || !material || !quality || !t.forms[form] || !t.materials[material] || !t.qualities[quality]) return null;
   if (enchant !== undefined && !t.enchants[enchant]) return null;
-  return enchant === undefined ? { form, material, quality } : { form, material, quality, enchant };
+  return { form, material, quality, ...(enchant !== undefined ? { enchant } : {}), ...(make ? { make } : {}) };
 }
 
 function capital(s: string): string {
@@ -45,8 +51,8 @@ function resistOf(a: Partial<Record<DamageKind, number>>, b: Partial<Record<Dama
   return out;
 }
 
-function durabilityOf(f: GearFormDef, m: GearMaterialDef, q: GearQualityDef, e: EnchantDef | undefined): number {
-  return Math.max(1, Math.round(f.durability * m.durability * q.durability * (e?.durability ?? 1)));
+function durabilityOf(f: GearFormDef, m: GearMaterialDef, q: GearQualityDef, e: EnchantDef | undefined, made: Made): number {
+  return Math.max(1, Math.round(f.durability * m.durability * q.durability * (e?.durability ?? 1) * (made.stats.durability ?? 1)));
 }
 
 const cache = new WeakMap<GearTables, Map<ItemId, ItemDef | null>>();
@@ -64,34 +70,37 @@ export function gearItem(t: GearTables, id: ItemId): ItemDef | null {
     const mat = t.materials[ch.material] as GearMaterialDef;
     const q = t.qualities[ch.quality] as GearQualityDef;
     const en = ch.enchant ? t.enchants[ch.enchant] : undefined;
+    const made = makeOf(t, ch.form, ch.make ?? 0);
+    const k = (s: keyof Made['stats']): number => made.stats[s] ?? 1;
+    const r2 = (v: number): number => Math.round(v * 100) / 100;
     const power = mat.power * q.power * (en?.power ?? 1);
-    const name = capital([q.name, mat.name, f.name].filter(Boolean).join(' ')) + (en ? ` ${en.name}` : '');
+    const name = capital([q.name, ...made.words, mat.name, f.name].filter(Boolean).join(' ')) + (en ? ` ${en.name}` : '');
     const tint = { r: (mat.tint >> 16) & 255, g: (mat.tint >> 8) & 255, b: mat.tint & 255 };
     const w = f.weapon;
     const weapon: WeaponStats | undefined = w && {
       name,
-      damage: Math.round(w.damage * power * 10) / 10,
+      damage: Math.round(w.damage * power * k('damage') * 10) / 10,
       kind: w.kind,
-      reach: w.reach,
-      speed: w.speed ?? 1,
-      push: (w.push ?? 1) * (en?.push ?? 1),
+      reach: r2(w.reach * k('reach')),
+      speed: r2((w.speed ?? 1) * k('speed')),
+      push: r2((w.push ?? 1) * (en?.push ?? 1) * k('push')),
       tint,
       ...(w.swings ? { swings: [...w.swings] } : {}),
       ...(w.charge !== undefined ? { charge: w.charge } : {}),
       ...(w.handling ? { handling: w.handling } : {}),
       ...(en?.hit ? { effects: en.hit } : {}),
     };
-    const armour: ArmourStats | undefined = f.armor !== undefined && f.slot !== HAND_SLOT ? { region: f.slot, armor: Math.round(f.armor * power * 10) / 10, resist: resistOf(mat.resist, en?.resist) } : undefined;
+    const armour: ArmourStats | undefined = f.armor !== undefined && f.slot !== HAND_SLOT ? { region: f.slot, armor: Math.round(f.armor * power * k('armor') * 10) / 10, resist: resistOf(mat.resist, en?.resist) } : undefined;
     const glow = en ? en.glow : q.sheen > 0.2 ? lighten(mat.tint, 0.35 + q.sheen * 0.3) : undefined;
     def = {
       name,
       category: weapon ? 'weapon' : 'armour',
-      weight: Math.round(f.weight * mat.weight * 10) / 10,
-      value: Math.max(1, Math.round(f.value * mat.value * q.value * (en?.value ?? 1))),
+      weight: Math.round(f.weight * mat.weight * k('weight') * 10) / 10,
+      value: Math.max(1, Math.round(f.value * mat.value * q.value * (en?.value ?? 1) * k('value'))),
       tint: mat.tint,
       material: mat.material,
-      durability: durabilityOf(f, mat, q, en),
-      look: { parts: f.parts, shell: mat.tint, glow, sparkle: q.sheen > 0.8 || !!en, plate: Math.min(1, (f.plate + mat.plate) / 2 + 0.05), surface: mat.surface },
+      durability: durabilityOf(f, mat, q, en, made),
+      look: { parts: made.parts, features: made.features, grow: made.grow, shell: mat.tint, glow, sparkle: q.sheen > 0.8 || !!en, plate: Math.min(1, (f.plate + mat.plate) / 2 + 0.05), surface: mat.surface },
       ...(weapon ? { weapon } : {}),
       ...(armour ? { armour } : {}),
     };
@@ -131,7 +140,7 @@ export function rollGear(t: GearTables, rng: Rng, roll: GearRoll, wearShare = 1)
   const quals = Object.entries(t.qualities).filter(([qid]) => !roll.qualities || roll.qualities.includes(qid));
   const qual = weighted(rng, quals, ([, q]) => q.rarity);
   if (!mat || !qual) return null;
-  const choice: GearChoice = { form: form[0], material: mat[0], quality: qual[0] };
+  const choice: GearChoice = { form: form[0], material: mat[0], quality: qual[0], make: 1 + rng.int(999999) };
   const odds = roll.enchant ?? t.rules.enchantChance;
   if (odds > 0 && rng.chance(odds)) {
     const fits = Object.entries(t.enchants).filter(([, e]) => !e.slots || e.slots.includes(form[1].slot));
@@ -139,7 +148,7 @@ export function rollGear(t: GearTables, rng: Rng, roll: GearRoll, wearShare = 1)
     if (en) choice.enchant = en[0];
   }
   const id = gearId(choice);
-  const full = durabilityOf(form[1], mat[1], qual[1], choice.enchant ? t.enchants[choice.enchant] : undefined);
+  const full = durabilityOf(form[1], mat[1], qual[1], choice.enchant ? t.enchants[choice.enchant] : undefined, makeOf(t, form[0], choice.make ?? 0));
   return wearShare < 1 ? joinWear(id, Math.max(1, Math.round(full * wearShare)), full) : id;
 }
 

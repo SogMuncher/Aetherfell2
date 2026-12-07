@@ -19,7 +19,12 @@ for (const raised of [false, true]) {
     me.z = me.prevZ = z;
   }
   me.hp = me.maxHp = 1e7;
-  const make = (thing: string, x: number, y: number): Entity => spawner(sim).spawn(thing, me.pos.x + x, me.pos.y + y, { z, prevZ: z });
+  // Tactics checks compare fighters, so each holds the same plain axe: a rolled weapon's make changes its reach and so its spacing.
+  const make = (thing: string, x: number, y: number): Entity => {
+    const e = spawner(sim).spawn(thing, me.pos.x + x, me.pos.y + y, { z, prevZ: z });
+    if (e.actor?.weapon) e.actor.weapon = 'gear:axe:iron:common';
+    return e;
+  };
   const clear = (): void => {
     for (const e of [...sim.state.entities.values()]) if (!e.player) sim.state.entities.delete(e.id);
   };

@@ -163,6 +163,34 @@ export interface EnchantDef {
   rarity: number;
 }
 
+/** Numbers a make dial can bend (multipliers): fighting numbers when held, protection when worn, and the piece itself. */
+export type GearStatKey = 'damage' | 'reach' | 'speed' | 'push' | 'weight' | 'durability' | 'armor' | 'value';
+
+/** One way a pick dial can come out. */
+export interface GearMakeOption {
+  /** Word in the name ("bearded iron axe"). */
+  word?: string;
+  /** Swaps the dial's art piece 'item.<piece>' for 'item.<piece>.<this option's key>'. */
+  swap?: boolean;
+  /** Features switched on in its picture and where it is worn (content/itemWornArt.ts). */
+  features?: readonly string[];
+  stats?: Partial<Record<GearStatKey, number>>;
+  /** How common it is (default 1). */
+  rarity?: number;
+}
+
+/**
+ * A way a piece can be made, rolled per piece and carried in its id (`~<make>`), whatever its
+ * material, quality or wear. Either a number from -1 to 1 (0 when plain) that multiplies each stat
+ * by 1 + v·k and stretches art pieces by 1 + v·k along [forward, up, side], or a pick among options
+ * (the first is the plain one).
+ */
+export interface GearMakeDef {
+  forms: readonly string[];
+  scale?: { stats?: Partial<Record<GearStatKey, number>>; grow?: Readonly<Record<string, Vec3>>; words?: readonly [string, string] };
+  pick?: { piece?: string; options: Readonly<Record<string, GearMakeOption>> };
+}
+
 export interface GearTables {
   regions: Readonly<Record<BodyRegionId, BodyRegionDef>>;
   /**
@@ -174,6 +202,8 @@ export interface GearTables {
   materials: Readonly<Record<string, GearMaterialDef>>;
   qualities: Readonly<Record<string, GearQualityDef>>;
   enchants: Readonly<Record<string, EnchantDef>>;
+  /** Ways a piece can be made (blade length, guard shape, helm cut…), independent of tier and wear. */
+  makes: Readonly<Record<string, GearMakeDef>>;
   /** Tuning shared by every system that touches gear. */
   rules: {
     /** Armour that is worn down to nothing still gives this share of its protection (the rest depends on wear left). */

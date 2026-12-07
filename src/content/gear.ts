@@ -12,7 +12,8 @@ const CUTS: readonly SwingDir[] = ['right', 'downRight', 'overhead', 'downLeft',
  * other item. content/gearItems.ts turns the id back into a full definition.
  *
  * Adding a metal, a garment, a weapon, a grade of work, an enchantment or a body part is a new
- * entry below and nothing else. A form's picture is its list of `parts` (art pieces 'item.<name>', content/itemGearArt.ts).
+ * entry below and nothing else. How a piece was made (blade length, guard shape, helm cut) is a make number
+ * in its id (`…~5821`) read through `makes`, independent of material, grade and wear. A form's picture is its list of `parts` (art pieces 'item.<name>', content/itemGearArt.ts).
  */
 export const GEAR: GearTables = {
   regions: {
@@ -62,6 +63,26 @@ export const GEAR: GearTables = {
     warding: { name: 'of warding', resist: { magic: 0.7 }, power: 1.2, value: 2, glow: 0xc8b8ff, rarity: 1.5 },
     thunder: { name: 'of thunder', slots: ['hand'], push: 5, value: 2.4, glow: 0xb8d0ff, rarity: 1 },
     enduring: { name: 'of enduring', durability: 1.8, value: 1.6, glow: 0xe8d890, rarity: 2 },
+  },
+  // Ways a piece is made, whatever its material, grade or wear: each bends its numbers and its picture.
+  makes: {
+    length: { forms: ['sword', 'axe', 'hammer', 'spear', 'staff'], scale: { stats: { reach: 0.14, weight: 0.15, speed: 0.08, damage: 0.05 }, grow: { blade: [0, 0.32, 0], haft: [0, 0.22, 0] }, words: ['short', 'long'] } },
+    breadth: { forms: ['sword', 'axe', 'spear'], scale: { stats: { damage: 0.1, weight: 0.12, durability: 0.15, speed: 0.05 }, grow: { blade: [0.4, 0, 0.15], axeBit: [0.1, 0.35, 0], spearHead: [0.45, 0.1, 0] }, words: ['slender', 'broad'] } },
+    heft: { forms: ['axe', 'hammer'], scale: { stats: { damage: 0.12, push: 0.15, weight: 0.18, speed: 0.08 }, grow: { axeBit: [0.25, 0.2, 0.2], hammerHead: [0.3, 0.25, 0.25] }, words: ['light', 'heavy'] } },
+    blade: { forms: ['sword'], pick: { piece: 'blade', options: { straight: { rarity: 2 }, leaf: { swap: true, word: 'leaf-bladed', stats: { damage: 1.04, durability: 0.92 } }, cleaver: { swap: true, word: 'cleaving', stats: { damage: 1.1, speed: 1.08, weight: 1.1 } }, fullered: { features: ['fuller'], stats: { weight: 0.9, speed: 0.95 } } } } },
+    guard: { forms: ['sword'], pick: { piece: 'guard', options: { bar: {}, cross: { swap: true, stats: { weight: 1.04 } }, swept: { swap: true, stats: { durability: 1.06, value: 1.1 } }, disc: { swap: true, stats: { durability: 1.1, weight: 1.06 } } } } },
+    pommel: { forms: ['sword'], pick: { piece: 'pommel', options: { ball: {}, disc: { swap: true }, fishtail: { swap: true, stats: { value: 1.08 } }, spike: { swap: true, stats: { push: 1.1, weight: 1.03 } } } } },
+    axeHead: { forms: ['axe'], pick: { piece: 'axeBit', options: { plain: { rarity: 1.5 }, bearded: { swap: true, word: 'bearded', stats: { damage: 1.06, weight: 1.05 } }, spiked: { swap: true, word: 'spiked', stats: { push: 1.15, weight: 1.08 } }, crescent: { swap: true, word: 'crescent', stats: { damage: 1.08, speed: 1.05 } } } } },
+    hammerHead: { forms: ['hammer'], pick: { piece: 'hammerHead', options: { plain: { rarity: 1.5 }, beaked: { swap: true, word: 'beaked', stats: { damage: 1.08, push: 0.9 } }, maul: { swap: true, word: 'round-headed', stats: { push: 1.2, damage: 0.95 } } } } },
+    spearHead: { forms: ['spear'], pick: { piece: 'spearHead', options: { plain: { rarity: 1.5 }, leaf: { swap: true, stats: { damage: 1.03 } }, winged: { swap: true, word: 'winged', stats: { push: 1.2, weight: 1.05 } }, awl: { swap: true, word: 'needle', stats: { damage: 1.08, durability: 0.85 } } } } },
+    staffEnds: { forms: ['staff'], pick: { options: { plain: { rarity: 1.5 }, shod: { features: ['shod'], word: 'iron-shod', stats: { durability: 1.3, weight: 1.1 } }, knobbed: { features: ['knob'], word: 'knobbed', stats: { damage: 1.15, push: 1.1, weight: 1.1 } } } } },
+    bulk: { forms: ['cap', 'helm', 'tunic', 'cuirass', 'wraps', 'bracers', 'leggings', 'greaves'], scale: { stats: { armor: 0.12, weight: 0.18, durability: 0.1 }, grow: { headgear: [0.08, 0, 0.08], torsowear: [0.12, 0, 0.12], armwear: [0.12, 0, 0.12], legwear: [0.12, 0, 0.12] }, words: ['light', 'heavy'] } },
+    helmCut: { forms: ['helm'], pick: { options: { open: { rarity: 1.5 }, nasal: { features: ['nasal'], stats: { armor: 1.05 } }, visored: { features: ['visor'], word: 'visored', stats: { armor: 1.12, weight: 1.1 } }, crested: { features: ['crest'], word: 'crested', stats: { value: 1.25 } } } } },
+    capCut: { forms: ['cap'], pick: { options: { plain: { rarity: 1.5 }, brimmed: { features: ['brim'], word: 'brimmed', stats: { value: 1.1 } }, hooded: { features: ['hood'], word: 'hooded', stats: { armor: 1.1, weight: 1.2 } } } } },
+    torsoCut: { forms: ['tunic', 'cuirass'], pick: { options: { short: { rarity: 2 }, long: { features: ['skirt'], word: 'long', stats: { armor: 1.1, weight: 1.2 } } } } },
+    work: { forms: ['helm', 'cuirass', 'bracers', 'greaves'], pick: { options: { plain: { rarity: 1.5 }, banded: { features: ['bands'], word: 'banded', stats: { armor: 1.06, weight: 1.08 } }, scaled: { features: ['scales'], word: 'scaled', stats: { armor: 1.04, durability: 0.9, weight: 0.95 } } } } },
+    stitch: { forms: ['cap', 'tunic', 'wraps', 'leggings'], pick: { options: { plain: { rarity: 1.5 }, quilted: { features: ['quilt'], word: 'quilted', stats: { armor: 1.12, weight: 1.1 } } } } },
+    trim: { forms: ['cap', 'helm', 'tunic', 'cuirass', 'wraps', 'bracers', 'leggings', 'greaves'], pick: { options: { plain: { rarity: 2 }, edged: { features: ['edged'], stats: { value: 1.12 } }, studded: { features: ['studs'], word: 'studded', stats: { armor: 1.05, weight: 1.05 } } } } },
   },
   rules: { worn: 0.5, heavyBlow: 12, dropChance: 0.55, droppedWear: [0.35, 0.9], enchantChance: 0.12 },
 };

@@ -1,5 +1,5 @@
 // Item pictures: one per item, built by the sprite assembler from its art pieces in its material's colours
-import type { ArtDef, DressDef, ItemDef } from '../../types';
+import type { ArtDef, ArtPart, DressDef, ItemDef, Span, Vec3 } from '../../types';
 import { CONTENT } from '../../content';
 import { pack } from '../color';
 import { paintSolids } from './bodyPaint';
@@ -18,12 +18,13 @@ import { type Look, type Rgb, clamp, mix, resolveLook, seedOf } from './itemLook
  * so the edge (painted on the left) stays on the left.
  */
 
-/** Side length of every item picture, in pixels. The bag shows it at 2×; the world uses it as a billboard. */
-export const ITEM_ART = 20;
+/** Side length of an item's bag and ground picture, in pixels. Held items are painted at the size of the body holding them (itemCard.ts). */
+export const ITEM_ART = 40;
 export { itemForm } from './itemLook';
 
 const RUST: Rgb = [140, 74, 40];
 const WHITE: Rgb = [255, 255, 255];
+const SHADOW: Rgb = [16, 14, 12];
 /** Anything swung without fighting numbers still gets a sensible size. */
 const PLAIN = { damage: 6, reach: 1.6, push: 1 };
 
@@ -32,9 +33,45 @@ function hex(c: Rgb): string {
   return `#${h(c[0])}${h(c[1])}${h(c[2])}`;
 }
 
-/** The art recipe of each piece the item is made of (a vessel by its body; unknown pieces are a lump). */
-function piecesOf(L: Look): ArtDef[] {
-  return L.parts.map((p) => CONTENT.art[p === 'vessel' ? `item.vessel.${L.body}` : `item.${p}`] ?? (CONTENT.art['item.lump'] as ArtDef));
+/** The art recipe of each piece the item is made of (a vessel by its body; a made variant 'blade.leaf' else its plain piece; unknown pieces are a lump), stretched by its make. */
+function piecesOf(L: Look, grow: Readonly<Record<string, Vec3>> | undefined): ArtDef[] {
+  const defs = L.parts.map((p) => CONTENT.art[p === 'vessel' ? `item.vessel.${L.body}` : `item.${p}`] ?? CONTENT.art[`item.${p.split('.')[0]}`] ?? (CONTENT.art['item.lump'] as ArtDef));
+  return grow ? grown(defs, L.parts.map((p) => grow[p.split('.')[0] ?? p])) : defs;
+}
+
+const sz = (s: Span, k: number): Span => (typeof s === 'number' ? s * k : [s[0] * k, s[1] * k]);
+const top = (s: Span): number => (typeof s === 'number' ? s : s[1]);
+
+/** Up-extent [foot, top] of a piece's fixed parts (a cone stands on its `at`). */
+function extent(d: ArtDef): [number, number] {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const p of d.parts) {
+    if (!p.at) continue;
+    const h = top(p.size[1]);
+    lo = Math.min(lo, p.shape === 'cone' ? p.at[1] : p.at[1] - h);
+    hi = Math.max(hi, p.shape === 'cone' ? p.at[1] + h : p.at[1] + h);
+  }
+  return lo <= hi ? [lo, hi] : [0, 0];
+}
+
+/** Each piece stretched by its grow about its foot; pieces standing above a grown one ride up with its top (a spear head on a longer haft). */
+function grown(defs: readonly ArtDef[], grow: readonly (Vec3 | undefined)[]): ArtDef[] {
+  let lift = 0;
+  let from = Infinity;
+  return defs.map((d, i) => {
+    const g = grow[i];
+    const [lo, hi] = extent(d);
+    const up = lo >= from ? lift : 0;
+    if (!g && !up) return d;
+    const [gx, gy, gz] = g ?? [1, 1, 1];
+    const parts = d.parts.map((p): ArtPart => (p.at ? { ...p, at: [p.at[0] * gx, lo + (p.at[1] - lo) * gy + up, p.at[2] * gz], size: [sz(p.size[0], gx), sz(p.size[1], gy), sz(p.size[2], gz)] } : p));
+    if (g) {
+      lift += (hi - lo) * (gy - 1);
+      from = Math.min(from, lo + (hi - lo) * 0.5);
+    }
+    return { ...d, parts };
+  });
 }
 
 /** One recipe from several pieces: their parts together, every colour slot and feature any of them has. */
@@ -55,10 +92,13 @@ function dressOf(def: ItemDef, L: Look): DressDef {
   const features: string[] = [];
   const t = def.weapon?.tint;
   const metal = L.shell ?? (t && t.r + t.g + t.b > 0 ? ([t.r, t.g, t.b] as Rgb) : ([196, 202, 212] as Rgb));
-  colors.metal = [hex(mix(metal, RUST, worn * 0.5))];
+  const steel = mix(metal, RUST, worn * 0.5);
+  colors.metal = [hex(steel)];
+  colors.dark = [hex(mix(steel, SHADOW, 0.5))];
   if (def.value >= 35) colors.fittings = ['@gold'];
   const base = mix(L.shell ?? L.fill, RUST, worn * 0.4);
   if (def.armour || L.shell) colors.shell = [hex(base)];
+  colors.seam = [hex(mix(base, SHADOW, 0.45))];
   colors.trim = [hex(L.glow ?? mix(base, WHITE, 0.3))];
   const gem = L.glow ?? (def.weapon && def.value >= 50 ? ([90, 200, 230] as Rgb) : null);
   if (gem) {
@@ -74,13 +114,14 @@ function dressOf(def: ItemDef, L: Look): DressDef {
   if (L.sparkle) features.push('sparkle');
   if (L.level < 0.6) features.push('low');
   if ((def.look?.plate ?? 0) >= 0.5) features.push('plate');
+  features.push(...(def.look?.features ?? []));
   const surfaces = def.look?.surface ? { shell: def.look.surface } : undefined;
   let stretch: [number, number, number] | undefined;
   if (def.weapon || L.parts.length > 1) {
     const w = def.weapon ?? PLAIN;
     const length = clamp(0.8 + (w.reach - 2) * 0.3, 0.5, 0.98) * L.size;
     const heft = clamp((w.damage - 8) / 20, 0, 1);
-    if (!def.armour) stretch = [0.8 + heft * 0.6, length * 1.2, 1];
+    if (!def.armour) stretch = [0.8 + heft * 0.6, length, 1];
   }
   return { colors, features, stretch, surfaces };
 }
@@ -88,14 +129,14 @@ function dressOf(def: ItemDef, L: Look): DressDef {
 /** An item's recipe and what dresses it (its own colours, features, size, textures): drawn in its picture or in a hand. */
 export function itemRecipe(def: ItemDef): { art: ArtDef; dress: DressDef; colours: Uint32Array } {
   const L = resolveLook(def);
-  const art = combine(piecesOf(L));
+  const art = combine(piecesOf(L, def.look?.grow));
   const dress = dressOf(def, L);
   return { art, dress, colours: artColours(art, seedOf(def), dress) };
 }
 
-/** Builds and paints one item: posed, its colours baked in, centred and fitted to the picture. */
-export function paintItem(def: ItemDef | undefined): Uint32Array {
-  const out = new Uint32Array(ITEM_ART * ITEM_ART);
+/** Builds and paints one item `n` pixels square: posed, its colours baked in, centred and fitted to the picture. */
+export function paintItem(def: ItemDef | undefined, n = ITEM_ART): Uint32Array {
+  const out = new Uint32Array(n * n);
   const L = def ? resolveLook(def) : null;
   const r = def ? itemRecipe(def) : null;
   const art: ArtDef = r ? r.art : (CONTENT.art['item.lump'] as ArtDef);
@@ -103,7 +144,7 @@ export function paintItem(def: ItemDef | undefined): Uint32Array {
   const seed = def ? seedOf(def) : 1;
   const colours = r ? r.colours : artColours(art, seed, dress);
   const built = buildArt(art, seed, dress);
-  const solids = poseSolids({ ...built, key: '', def: art, colours, ppm: ITEM_ART }, 'idle', 0);
+  const solids = poseSolids({ ...built, key: '', def: art, colours, ppm: n }, 'idle', 0);
   for (const s of solids) {
     if (s.region <= 0) continue;
     const c = colours[s.region] ?? 0;
@@ -124,15 +165,14 @@ export function paintItem(def: ItemDef | undefined): Uint32Array {
     s.size = [s.size[0] * k, s.size[1] * k, s.size[2] * k];
   }
   // Seen from the front (+side faces the viewer), forward to the right, never mirrored.
-  const pic = paintSolids(solids, ITEM_ART, 0, -1, 0.45, 0.95);
-  for (let y = 0; y < Math.min(ITEM_ART, pic.h); y++) for (let x = 0; x < Math.min(ITEM_ART, pic.w); x++) out[y * ITEM_ART + x] = pic.px[y * pic.w + x] ?? 0;
-  ring(out);
+  const pic = paintSolids(solids, n, 0, -1, 0.45, 0.95);
+  for (let y = 0; y < Math.min(n, pic.h); y++) for (let x = 0; x < Math.min(n, pic.w); x++) out[y * n + x] = pic.px[y * pic.w + x] ?? 0;
+  ring(out, n);
   return out;
 }
 
 /** A dark ring round the picture's outside, so it reads on any background (bag, ground, hand). */
-function ring(px: Uint32Array): void {
-  const n = ITEM_ART;
+function ring(px: Uint32Array, n: number): void {
   const near: number[] = [];
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
@@ -148,7 +188,7 @@ function ring(px: Uint32Array): void {
 export function itemWorldSize(def: ItemDef | undefined): number {
   if (!def) return 0.35;
   const L = resolveLook(def);
-  if (def.weapon) return (0.55 + def.weapon.reach * 0.14) * L.size;
+  if (def.weapon) return (0.63 + def.weapon.reach * 0.16) * L.size;
   if (L.parts.length > 1) return 0.6 * L.size;
   if (def.armour) return 0.45 * L.size;
   if (L.form === 'bundle') return 0.7 * L.size;

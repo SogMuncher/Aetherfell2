@@ -13,10 +13,10 @@
 | `tiles` (+`tileCodes` ledger, `surfaces`, `palettes`) | ground/wall kinds, also the material of 3D cells; textures; colours |
 | `biomes`, `world` | landscape kinds (first fit wins); land shape, roads, water numbers |
 | `things`, `living`, `people` | entity archetypes by traits (body, health, actor, brain, light, portal...); brains, factions, habitats; kinds of person (one body, own `mind`) |
-| `items`, `gear`, `loot` | goods; weapons + armour (`gear:<form>:<material>:<quality>[:<enchant>]`, worn ids end `@wear`); drops (`deep`: only found that far from a way out) |
+| `items`, `gear`, `loot` | goods; weapons + armour (`gear:<form>:<material>:<quality>[:<enchant>][~<make>]`, worn ids end `@wear`); drops (`deep`: only found that far from a way out) |
 | `runes`, `spellcraft`, `statuses`, `effects` | spell syllables, ongoing conditions, mote bursts |
 | `sites`, `roles`, `structures`, `shapes` | places, villager jobs, building recipes, 3D shapes (append-only ledger) |
-| `art` (from `looks`, `forms`, `smallForms`, `props`, `itemGearArt`, `itemGoodsArt`) | every picture built from parts (`ArtDef`, types/art.ts): creatures, trees/rocks/plants, made objects, item pieces (`item.<name>`); one assembler draws all |
+| `art` (from `looks`, `forms`, `smallForms`, `props`, `itemGearArt`, `itemWeaponArt`, `itemWornArt`, `itemGoodsArt`) | every picture built from parts (`ArtDef`, types/art.ts): creatures, trees/rocks/plants, made objects, item pieces (`item.<name>`); one assembler draws all |
 | `realms`, `sky`, `day` | spaces; cloud layers (rain comes from the wind, `skyWeather.ts`); the day clock |
 | `particles` | particle kinds: weight, wind, drag, bounce, fade, size |
 | `talk`, `barks`, `barkRules`, `villagerNames` | conversation topics; townsfolk bark lines and how often; names |
@@ -31,6 +31,9 @@ Thing traits (systems act on these): `body` `health` `material` `actor` `brain` 
   Any item can be held, swung, thrown and broken by default (`rules.items`); `durability`/`weapon` only to override.
 - Weapon or armour: one entry in `gear.ts` (form with `slot` + `parts` naming art pieces `item.<part>`, material, quality, body part). Enchantment: one
   `gear.enchants` entry (`hit` effects, `resist`, multipliers). Resolve with `itemDef()`, never `items[id]`.
+- How a piece was made (any tier or wear): `gear.makes` dials (`content/gearMakes.ts`), a `scale` (-1..1: stat multipliers, art pieces
+  stretched by `grow`, short/long words) or a `pick` (option swaps art piece `item.<piece>.<option>`, switches on features, multiplies stats).
+  Rolled gear gets a make number; plain ids have none. Worn look of a feature: a part in `worn.<piece>` (shell units).
 - Rune: `runes` entry (+ stone item `rune:<id>`, loot). Condition: `statuses`. Material behaviour: `materials`.
 - Tile/building material: `tiles` entry (+ `surfaces`; town building looks live in `surfacesBuild.ts`); code uses `tileCode('id')`. A district's look: its `materials`/`tiles` in `sitesWards.ts`. Landscape: `biomes` (order matters).
 - Tree/rock/plant: an `art` entry (`forms`/`smallForms`) + a `tiles` entry whose sprite names it. Prop or creature: an `art` entry (`props`/`looks`) named by the thing's `sprite`; give it a `gait` if it walks.

@@ -6,8 +6,8 @@ import type { ItemDef, ItemId } from '../../types';
 /** Inside of the bag, in CSS pixels. */
 export const AREA_W = 288;
 export const AREA_H = 208;
-/** Items are drawn at 2× their art. */
-export const ICON = ITEM_ART * 2;
+/** Items are drawn at their art's own size, pixel for pixel. */
+export const ICON = ITEM_ART;
 /** Below this share of the view height, letting go is a drop rather than a throw (matches the sim). */
 export const DROP_BELOW = 0.15;
 export const STORE = 'aetherfell2.bag';
