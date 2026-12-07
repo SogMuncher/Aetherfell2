@@ -45,7 +45,14 @@
   says a line (a 'say': bubble + its voice) for moments: events (hurt, kill, allyDied, fire, rain, thunder, magic, statuses as
   `status.<id>`), its brain turning to a behaviour (`do.<kind>`), its routine sending it somewhere (`go.<place word>`, else
   `go.work`), hired/dismissed, loot near, greeting a traveller, idle chatter. Lines: `content/barks.ts` + `barksFoes.ts` by set;
-  odds and quiet time: `content/speech.ts` `BARK_RULES`. Only talkers within earshot of a traveller bark. Check: `barkSmoke`.
+  odds and quiet time: `content/speech.ts` `BARK_RULES`. Only talkers within earshot of a traveller bark.
+  A moment's `.friend`/`.foe` lines are picked by how the speaker feels about {who} (`feelingOf`), else `.bold`/`.timid`
+  (timid = likes panic); onlookers say `sawHurt` and `deathNear` with {by}.
+- News (`social/news.ts`): talkers within `people.witness` remember deeds (`news.deeds`: killed, hurt) on `ai.news`; once
+  a second one may tell the freshest to a person beside it (`tell.<deed>` line), who likes the doer less or more by how
+  they feel about the victim (`heard` line). News rides on the person, so travellers carry it. "News and rumours" in
+  talk gives gossip (`talk.gossip`) or an unfound place. Personal feelings now drive greetings, refusals and "murderer!".
+  Check: `barkSmoke` (ground and 3D cell).
 - `interaction/`: the world's own rules (fire spread, drying, rain, traps, doors, containers) over `ctx.matter`.
 - `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`).
 - `cheats/`: debug menu entries from `content/cheats.ts`, each names an action the sim knows. "Held item" rows (generated from

@@ -119,6 +119,20 @@ export interface AiData {
   feels?: Record<number, number>;
   /** What a talker last barked about (sim/social/barks.ts): the tick, the behaviour and place it was on, if it followed the party, the loot it remarked on, when it last greeted. */
   bark?: { at: number; doing: string; place: string; follower: boolean; loot: number; greet: number };
+  /** Deeds this person saw or was told about, oldest first (sim/social/news.ts). */
+  news?: News[];
+}
+
+/** A deed someone saw or heard of: who did it, to whom, where and on which day. Names are kept as the dead are removed. */
+export interface News {
+  did: string;
+  doer: number;
+  doerName: string;
+  whom: number;
+  whomName: string;
+  whomSide: FactionId;
+  place: string;
+  day: number;
 }
 
 /**

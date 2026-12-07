@@ -1,6 +1,6 @@
 // Barks: talkers blurt out a line when their brain changes plan or something happens to or near them (lines are data)
 import type { Content, Entity, SimContext, SimSystem } from '../../types';
-import { fillText, hauntNow, isCreature, isDark, isFollower, thingDef } from '../../content';
+import { feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, thingDef } from '../../content';
 
 /**
  * One generic system for every talker (a thing with `speech.barks`): the moment word ('hurt', 'do.flee', 'go.home',
@@ -17,12 +17,12 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
   for (const e of state.entities.values()) if (e.player && !e.dead) travellers.push(e);
   if (travellers.length === 0) return;
   const near = (x: number, y: number, r: number): boolean => travellers.some((p) => (p.pos.x - x) ** 2 + (p.pos.y - y) ** 2 < r * r);
-  const say = (e: Entity | undefined, moment: string, who?: Entity): boolean => (e ? bark(ctx, e, moment, who, near) : false);
+  const say = (e: Entity | undefined, moment: string, who?: Entity, by?: Entity): boolean => (e ? speak(ctx, e, moment, who, { by: nameOf(content, by) }) : false);
   // Everyone who saw it (one at most speaks up: the first who has a line and passes the odds).
-  const around = (x: number, y: number, moment: (e: Entity) => string | null, who?: Entity): void => {
+  const around = (x: number, y: number, moment: (e: Entity) => string | null, who?: Entity, by?: Entity): void => {
     for (const e of ctx.query.near(x, y, R.sees)) {
       const m = moment(e);
-      if (m && say(e, m, who)) return;
+      if (m && say(e, m, who, by)) return;
     }
   };
   const lastBlow = new Map<number, number>();
@@ -33,15 +33,18 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
         const t = state.entities.get(ev.target);
         if (!t || t.dead) break;
         const low = t.hp < (thingDef(content, t.def).health?.hp ?? 1) * 0.3;
-        say(t, ev.parried || ev.blocked ? 'block' : low ? 'lowHealth' : 'hurt', state.entities.get(ev.source));
+        const src = state.entities.get(ev.source);
+        say(t, ev.parried || ev.blocked ? 'block' : low ? 'lowHealth' : 'hurt', src);
+        if (t.actor && !ev.blocked && !ev.parried) around(ev.x, ev.y, (e) => (e === t || e === src ? null : 'sawHurt'), t, src);
         break;
       }
       case 'death': {
         const dead = state.entities.get(ev.entity);
         const killer = lastBlow.get(ev.entity);
         if (!dead?.actor) break;
-        if (killer !== undefined && say(state.entities.get(killer), 'kill', dead)) break;
-        around(ev.x, ev.y, (e) => (e.id === ev.entity ? null : e.faction === dead.faction ? 'allyDied' : 'deathNear'), dead);
+        const by = killer !== undefined ? state.entities.get(killer) : undefined;
+        if (say(by, 'kill', dead)) break;
+        around(ev.x, ev.y, (e) => (e.id === ev.entity ? null : e.faction === dead.faction ? 'allyDied' : 'deathNear'), dead, by);
         break;
       }
       case 'ignited':
@@ -116,37 +119,67 @@ function linesFor(c: Content, e: Entity, moment: string): readonly string[] | un
   return l && l.length > 0 ? l : undefined;
 }
 
-/** Says a line for this moment if the speaker has one, is heard, has been quiet long enough and the odds allow. */
-function bark(ctx: SimContext, e: Entity, moment: string, who: Entity | undefined, heard: (x: number, y: number, r: number) => boolean): boolean {
+/** A moment's lines for this speaker: by how it feels about {who} (.friend/.foe), else by its temper (.bold/.timid), else its own. */
+function linesOf(ctx: SimContext, e: Entity, moment: string, who: Entity | undefined): readonly string[] | undefined {
+  const { content } = ctx;
+  if (who && who !== e) {
+    const f = feelingOf(ctx.state.factions, e, who);
+    const l = f > content.barkRules.friend ? linesFor(content, e, `${moment}.friend`) : f < -content.barkRules.friend ? linesFor(content, e, `${moment}.foe`) : undefined;
+    if (l) return l;
+  }
+  return linesFor(content, e, `${moment}.${e.ai?.likes?.panic ? 'timid' : 'bold'}`) ?? linesFor(content, e, moment);
+}
+
+/** Its own dice from three numbers: words never shift the world's shared randomness. */
+export function dice(tick: number, id: number, salt: number): number {
+  let h = Math.imul(tick ^ Math.imul(id, 0x9e3779b1) ^ Math.imul(salt, 0x85ebca6b), 0xc2b2ae35);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x27d4eb2f);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+
+/** Says a line for this moment if the speaker has one, a traveller is near enough to hear, it has been quiet long enough and the odds allow. */
+export function speak(ctx: SimContext, e: Entity, moment: string, who?: Entity, vars?: Readonly<Record<string, string>>): boolean {
   const { state, content } = ctx;
   const R = content.barkRules;
   if (e.player || e.dead || !e.ai || !moment) return false;
-  const lines = linesFor(content, e, moment);
-  if (!lines || !heard(e.pos.x, e.pos.y, R.heard)) return false;
+  const lines = linesOf(ctx, e, moment, who);
+  if (!lines || !heardBy(ctx, e)) return false;
   const b = (e.ai.bark ??= { at: -1e9, doing: e.ai.doing ?? '', place: '', follower: isFollower(content, e), loot: -1, greet: -1e9 });
   if (state.tick - b.at < R.quiet / ctx.dt) return false;
-  // Its own dice from the tick, the speaker and the moment: words never shift the world's shared randomness.
-  const roll = (k: number): number => {
-    let h = Math.imul(state.tick ^ Math.imul(e.id, 0x9e3779b1) ^ Math.imul(moment.length + k, 0x85ebca6b), 0xc2b2ae35);
-    h ^= h >>> 15;
-    h = Math.imul(h, 0x27d4eb2f);
-    return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
-  };
+  const roll = (k: number): number => dice(state.tick, e.id, moment.length + k);
   if (roll(moment.charCodeAt(0)) >= (R.odds[moment] ?? R.chance)) return false;
   b.at = state.tick;
   const text = fillText(lines[Math.floor(roll(7) * lines.length)] ?? '', {
+    ...vars,
     name: e.npc?.name ?? thingDef(content, e.def).name,
     foe: nameOf(content, e.ai.target !== null ? state.entities.get(e.ai.target) : who),
     who: nameOf(content, who),
-    place: placeName(content, b.place),
+    place: vars?.place ?? placeName(content, b.place),
   });
-  ctx.emit({ type: 'say', speaker: e.id, text });
+  ctx.emit({ type: 'say', speaker: e.id, text: sentences(text) });
   return true;
 }
 
-function nameOf(c: Content, e: Entity | undefined): string {
+/** A traveller is near enough to hear this speaker. */
+function heardBy(ctx: SimContext, e: Entity): boolean {
+  const r = ctx.content.barkRules.heard;
+  for (const id of Object.values(ctx.state.players)) {
+    const p = ctx.state.entities.get(id);
+    if (p && !p.dead && (p.pos.x - e.pos.x) ** 2 + (p.pos.y - e.pos.y) ** 2 < r * r) return true;
+  }
+  return false;
+}
+
+/** Each sentence starts with a capital, as names like 'the wolf' may open one. */
+export function sentences(text: string): string {
+  return text.replace(/(^|[.!?]\s+)([a-z])/g, (_m, a: string, c: string) => a + c.toUpperCase());
+}
+
+/** Someone as words: a traveller or person by name, anything else as 'the wolf'. */
+export function nameOf(c: Content, e: Entity | undefined): string {
   if (!e) return 'you';
-  return e.player?.name ?? e.npc?.name ?? thingDef(c, e.def).name;
+  return e.player?.name ?? e.npc?.name ?? `the ${thingDef(c, e.def).name.toLowerCase()}`;
 }
 
 /** A place word as words: 'the square', 'the fields', 'the tavern'. */

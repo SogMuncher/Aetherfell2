@@ -15,7 +15,13 @@ export const BARK_RULES: BarkRules = {
   heard: 30,
   sees: 14,
   chance: 0.35,
+  friend: 0.3,
+  news: { keep: 6, reach: 3, chance: 0.25, placeReach: 400, wilds: 'the wilds', deeds: { killed: 0.5, hurt: 0.1 } },
   odds: {
+    sawHurt: 0.3,
+    'tell.killed': 1,
+    'tell.hurt': 1,
+    heard: 0.7,
     hurt: 0.45,
     block: 0.3,
     lowHealth: 0.7,

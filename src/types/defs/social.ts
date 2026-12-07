@@ -93,6 +93,8 @@ export interface TalkDef {
   /** Below this feeling for the party, people will not give directions. */
   refuseBelow: number;
   refuse: readonly string[];
+  /** Asked for news, people pass on a deed they know of: lines by deed ({doer}, {whom}, {place}, {when}); `when` = today, yesterday, earlier. */
+  gossip: { lines: Readonly<Record<string, readonly string[]>>; when: readonly [string, string, string] };
   /** Hiring folk into the party: option labels ({fee}) and their answers. */
   party: { hire: string; joined: string; broke: string; gear: string; dismiss: string; left: string };
   /** Doors kept at night (tile `watch`): how long they leave it open, their answer, and the notice at a barred one. */

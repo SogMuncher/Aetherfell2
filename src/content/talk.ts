@@ -12,6 +12,13 @@ export const TALK: TalkDef = {
   at: { home: 'at home', square: 'about the square', edge: 'out past the houses', building: 'at the {what}' },
   refuseBelow: -0.2,
   refuse: ['Find it yourself.', 'I have nothing to say to your sort.', 'Ask someone else.'],
+  gossip: {
+    lines: {
+      killed: ['Have you heard? {whom} was killed near {place} {when}. It was {doer} did it.', 'Word is {doer} killed {whom} out by {place}, {when}.'],
+      hurt: ['They say {doer} set upon {whom} near {place} {when}.', 'Talk is that {whom} got a beating from {doer} by {place}, {when}.'],
+    },
+    when: ['today', 'yesterday', 'a few days back'],
+  },
   party: {
     hire: 'Come with us. ({fee} silver)',
     joined: 'For {fee} silver? Lead on, I am with you.',
