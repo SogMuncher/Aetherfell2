@@ -1,7 +1,7 @@
 // Sounds of things in the world: statuses, doors, throws, impacts, fire, water, jumps, pickups, chests, speech, thunder (split from gameAudio.ts)
 import type { SimEvent, SimState } from '../types';
 import { CONTENT, itemDef, thingDef, spellFor } from '../content';
-import { fatigue, jit, murmur, talk, rnd, runeMotif, statusOn, step, strike, swing } from './sfx';
+import { creak, fatigue, jit, murmur, talk, rnd, runeMotif, statusOn, step, strike, swing } from './sfx';
 
 import type { GameAudio } from './gameAudio';
 
@@ -24,9 +24,9 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
     }
     case 'fizzle':
       if (ev.entity === localId) {
-        const f = jit(180, 0.08);
-        e.tone(e.sfx, 'square', f, t, jit(0.18, 0.15), 0.04, { to: f * 0.5 });
-        e.burst(e.sfx, t, 0.12, 0.03, 'bandpass', jit(900, 0.2), { q: 2, to: 300 });
+        // The spell sputters out: a few spits, then a dull puff.
+        for (let i = 2 + Math.floor(Math.random() * 3); i > 0; i--) e.burst(e.sfx, t + rnd(0, 0.15), 0.015, 0.04, 'bandpass', rnd(1500, 3500), { q: 2 });
+        e.burst(e.sfx, t + 0.05, 0.2, 0.05, 'lowpass', jit(500, 0.2), { to: 150, attack: 0.02 });
       }
       break;
     case 'spellPrepared':
@@ -41,9 +41,8 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       if (!out) break;
       // A creak of the hinge (pitch and length differ every time), then the door meeting its frame.
       const cls = a.tiles ? CONTENT.materials[a.tiles.info(ev.x, ev.y).material]?.sound ?? 'wood' : 'wood';
-      const f = jit(ev.open ? 210 : 260, 0.12);
-      const dur = jit(0.5, 0.2);
-      e.tone(out, 'sawtooth', f, t, dur, 0.04, { to: f * (ev.open ? rnd(1.25, 1.5) : rnd(0.6, 0.75)), vibrato: rnd(0.03, 0.07), vibratoRate: rnd(10, 18), band: { freq: jit(900, 0.2), q: 2 } });
+      const dur = jit(0.55, 0.25);
+      if (Math.random() < 0.8) creak(e, out, t, dur, 0.035, jit(ev.open ? 55 : 70, 0.3), ev.open ? rnd(1.2, 1.8) : rnd(0.5, 0.8));
       strike(e, out, t + dur * 0.85, cls, { strength: ev.open ? 0.3 : 0.6, mass: 40 });
       break;
     }
@@ -73,6 +72,14 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       if (!out) break;
       const def = thingDef(CONTENT, ev.def);
       strike(e, out, t, CONTENT.materials[def.material]?.sound ?? 'wood', { strength: 1, mass: def.body.mass, breaks: true });
+      break;
+    }
+    case 'burntOut': {
+      // Embers settling: a last few pops and a soft collapse of ash.
+      const out = Math.random() < 0.5 ? a.at(ev.x + 0.5, ev.y + 0.5, 25) : null;
+      if (!out) break;
+      for (let i = 1 + Math.floor(Math.random() * 3); i > 0; i--) e.burst(out, t + rnd(0, 0.4), 0.015, 0.05, 'highpass', rnd(2000, 4500), { q: 1 });
+      e.burst(out, t + rnd(0.1, 0.3), jit(0.4, 0.2), 0.04, 'lowpass', jit(400, 0.2), { to: 150, attack: 0.05 });
       break;
     }
     case 'ignited': {
@@ -110,7 +117,7 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
         e.burst(out, at, jit(0.12, 0.2), 0.08 * v, 'lowpass', jit(320, 0.15), { q: 4, to: jit(520, 0.15) });
         e.tone(out, 'sine', jit(140 + i * 25, 0.1), at, 0.1, 0.05 * v, { to: jit(260 + i * 30, 0.1) });
       }
-      if (it.category === 'potion') for (let i = 0; i < 4; i++) e.tone(out, 'triangle', rnd(1300, 2200), t + 0.75 + i * jit(0.07, 0.3), 0.3, 0.025 * v, { to: rnd(1800, 2800) });
+      if (it.category === 'potion') strike(e, out, t + jit(0.8, 0.15), 'glass', { strength: 0.2 * v, mass: 0.4 });
       break;
     }
     case 'jump':
@@ -132,10 +139,10 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
           // Coins: a little clink per coin, up to a handful.
           for (let i = Math.min(6, Math.max(2, ev.count)); i > 0; i--) strike(e, e.sfx, t + rnd(0, 0.12), 'metal', { strength: rnd(0.15, 0.3), mass: 0.3 });
         } else {
-          // Light things chime higher than heavy ones; the interval wanders a little.
-          const f = jit(988, 0.04) * Math.min(1.3, Math.max(0.7, Math.pow(1 / Math.max(0.05, item?.weight ?? 1), 0.1)));
-          e.tone(e.sfx, 'triangle', f, t, 0.25, 0.06);
-          e.tone(e.sfx, 'triangle', f * (Math.random() < 0.7 ? 1.335 : 1.5), t + jit(0.07, 0.2), 0.35, 0.05);
+          // The thing knocks against what it is made of, then the rustle of it going into the pack.
+          const cls = CONTENT.materials[item?.material ?? '']?.sound ?? 'wood';
+          strike(e, e.sfx, t, cls, { strength: 0.2, mass: Math.max(0.3, (item?.weight ?? 1) * 4) });
+          e.burst(e.sfx, t + jit(0.08, 0.2), jit(0.25, 0.2), 0.05, 'bandpass', jit(1800, 0.2), { q: 0.8, attack: 0.04 });
         }
       }
       break;
@@ -143,12 +150,11 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       const out = a.at(ev.x, ev.y);
       if (!out) break;
       const box = state.entities.get(ev.entity);
-      const f = jit(160, 0.12);
-      e.tone(out, 'sawtooth', f, t, jit(0.5, 0.2), 0.03, { to: f * rnd(1.35, 1.65), vibrato: rnd(0.03, 0.05), vibratoRate: rnd(9, 13), band: { freq: jit(800, 0.2), q: 2 } });
-      strike(e, out, t + 0.02, a.soundOf(box), { strength: 0.3, mass: 60 });
-      // A small rising chord in the key the music is in.
-      const root = 392 * Math.pow(2, a.keyRoot / 12);
-      [1, 1.26, 1.5, 2].slice(0, 3 + Math.floor(Math.random() * 2)).forEach((m, i) => e.tone(out, 'sine', root * m * 2, t + 0.3 + i * jit(0.09, 0.2), 0.8, 0.05));
+      // The latch, the lid's hinge creaking up, then the lid falling back against its stop.
+      strike(e, out, t, 'metal', { strength: 0.2, mass: 2, weapon: 'pierce' });
+      const dur = jit(0.45, 0.2);
+      creak(e, out, t + 0.05, dur, 0.03, jit(45, 0.25), rnd(1.3, 1.8));
+      strike(e, out, t + 0.05 + dur, a.soundOf(box), { strength: 0.3, mass: 60 });
       break;
     }
     case 'discovered':

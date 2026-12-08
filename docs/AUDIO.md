@@ -10,8 +10,8 @@
   `voyage` style (the world theme, easy and warm). `ambience.ts`: the ambient bed + one-shots from `ambientSounds.ts` (data:
   each sound is `where: 'sky'|'deep'`, day/night, needs trees/water/wind/dry…). Sky sounds, wind, rain and thunder only play
   in a realm with `sky`; the deep has cave air, drips, rumbles, moans.
-- `sfx/`: `materials.ts` (strikes/steps per sound class), `voices.ts` (from body/brain), `spells.ts` (from effects; recipes are data rows in `spellVoices.ts`: per element cast/burst layers + per delivery layers),
-  `vary.ts` (variation). `speech.ts`: things with `speech.voice` (`VoiceDef` ranges in `content/speech.ts`; each person
+- `sfx/`: `materials.ts` (strikes: noise thump + inharmonic modes + bouncing debris; steps: heel + roll + `grit` crunches; doppler swing; `creak()` stick-slip for hinges/lids/strain), `voices.ts` (from body/brain), `spells.ts` (from effects; recipes are data rows in `spellVoices.ts`: per element cast/burst layers + per delivery layers),
+  `vary.ts` (variation), `wildCalls.ts` (gestures chirp/caw/bark/squeal + `wings()`; gesture table `GESTURES` in voices.ts sets pitch, wave, when it calls, `chatty`). `wingSounds.ts`: anything with `actor.fly` flurries on take-off, flutters on landing, flap-and-glides close by (read from `actor.aloft`). Rule: no pure chimes/beeps for physical things; build them from noise + material strikes. `speech.ts`: things with `speech.voice` (`VoiceDef` ranges in `content/speech.ts`; each person
   picks fixed values by id) talk through one synth: the text's own syllables (vowel formants, consonant clicks/hisses/hums),
   falling pitch, lilt on stressed words, rising questions; their cries (effort on a swing, hurt, death, battle cry) use
   the same throat. Creatures without speech snarl on a swing (`speak(..., 'attack')`).

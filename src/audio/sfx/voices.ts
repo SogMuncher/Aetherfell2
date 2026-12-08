@@ -1,6 +1,7 @@
 import type { BrainDef, Content, ThingDef, ThingId } from '../../types';
 import type { AudioEngine } from '../engine';
 import { clamp, hashString, jit, rint, rnd, stable } from './vary';
+import { isWild, wildCall } from './wildCalls';
 
 /**
  * Creature voices, grown from the creature's own definition instead of picked from a list.
@@ -19,7 +20,7 @@ import { clamp, hashString, jit, rint, rnd, stable } from './vary';
  *
  * A new creature therefore has a fitting voice with no audio code at all.
  */
-export type Gesture = 'howl' | 'bleat' | 'grunt';
+export type Gesture = NonNullable<ThingDef['voice']>;
 
 export type Utterance = 'call' | 'growl' | 'hurt' | 'death' | 'attack';
 
@@ -44,7 +45,20 @@ export interface VoiceProfile {
   loud: number;
   /** Hunters call at night, timid things by day, villagers never call out on their own. */
   calls: 'night' | 'day' | 'never';
+  /** How often it calls compared with others (songbirds chatter, wolves howl now and then). */
+  chatty: number;
 }
+
+/** Per gesture: base pitch, how steeply size lowers it, wave, mouth ratio, seconds per call, when it calls. */
+const GESTURES: Readonly<Record<Gesture, { base: number; drop: number; wave: OscillatorType; mouth: number; length: number; calls?: VoiceProfile['calls']; chatty: number }>> = {
+  howl: { base: 430, drop: 1, wave: 'sine', mouth: 2.2, length: 1.7, chatty: 1 },
+  bleat: { base: 520, drop: 1, wave: 'triangle', mouth: 3, length: 0.38, chatty: 1 },
+  grunt: { base: 170, drop: 1, wave: 'sawtooth', mouth: 4, length: 0.26, chatty: 1 },
+  chirp: { base: 3400, drop: 0.15, wave: 'sine', mouth: 1, length: 0.05, calls: 'day', chatty: 5 },
+  caw: { base: 620, drop: 0.2, wave: 'sawtooth', mouth: 2.2, length: 0.3, calls: 'day', chatty: 2 },
+  bark: { base: 420, drop: 1, wave: 'sawtooth', mouth: 2.5, length: 0.16, calls: 'night', chatty: 1 },
+  squeal: { base: 700, drop: 1, wave: 'triangle', mouth: 1.5, length: 0.3, calls: 'never', chatty: 1 },
+};
 
 const speciesCache = new Map<ThingId, VoiceProfile | null>();
 
@@ -67,8 +81,8 @@ function buildVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfile | null
   const { mass, height, radius } = def.body;
   const size = Math.cbrt(Math.max(0.5, mass) / 40);
   const squat = (radius * 2) / Math.max(0.1, height);
-  const base = gesture === 'howl' ? 430 : gesture === 'bleat' ? 520 : 170;
-  let pitch = (base / size) / (1 + Math.max(0, squat - 0.8) * 0.6);
+  const g = GESTURES[gesture];
+  let pitch = (g.base / Math.pow(size, g.drop)) / (1 + Math.max(0, squat - 0.8) * 0.6);
 
   const mat = c.materials[def.material];
   const sound = mat?.sound ?? 'flesh';
@@ -76,7 +90,7 @@ function buildVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfile | null
   const coated = (mat?.resist.cold ?? 1) < 1;
   let breath = coated ? 0.35 : 0.15;
   let rough = 0.1;
-  let wave: OscillatorType = gesture === 'howl' ? 'sine' : gesture === 'bleat' ? 'triangle' : 'sawtooth';
+  let wave: OscillatorType = g.wave;
   if (sound === 'stone') {
     breath = 0.5;
     rough = 0.7;
@@ -115,10 +129,8 @@ function buildVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfile | null
 
   // Each species gets its own accent: a stable nudge from its id.
   pitch *= 1 + stable(seed, 1) * 0.1;
-  const mouthRatio = gesture === 'howl' ? 2.2 : gesture === 'bleat' ? 3 : 4;
-  const mouth = pitch * mouthRatio * (1 + stable(seed, 2) * 0.15);
-  const lengthBase = gesture === 'howl' ? 1.7 : gesture === 'bleat' ? 0.38 : 0.26;
-  const length = lengthBase * Math.sqrt(size) * (1 + stable(seed, 3) * 0.2);
+  const mouth = pitch * g.mouth * (1 + stable(seed, 2) * 0.15);
+  const length = g.length * Math.sqrt(size) * (1 + stable(seed, 3) * 0.2);
   const pulse = squat > 1 ? (12 + 8 / size) * (1 + stable(seed, 4) * 0.15) : 0;
 
   return {
@@ -132,7 +144,8 @@ function buildVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfile | null
     wave,
     length,
     loud,
-    calls,
+    calls: g.calls ?? calls,
+    chatty: g.chatty,
   };
 }
 
@@ -168,6 +181,10 @@ export function speak(e: AudioEngine, out: AudioNode, t: number, v: VoiceProfile
     if (v.breath > 0.02) e.burst(out, t, dur, l * v.breath * 1.6, 'bandpass', from, { q: 1.4, to, attack: Math.min(0.08, dur * 0.2) });
   };
 
+  if (isWild(v.gesture)) {
+    wildCall(e, out, t, v, what, lv, rough);
+    return;
+  }
   if (what === 'attack') {
     // A snap or snarl as it strikes: short, sharp, up from deep in the chest.
     const dur = jit(0.16, 0.3) * Math.sqrt(v.length / 0.3 + 0.4);
@@ -238,7 +255,7 @@ export function speak(e: AudioEngine, out: AudioNode, t: number, v: VoiceProfile
       if (what === 'call' && Math.random() < 0.4) speak(e, out, t + dur + rnd(0.08, 0.2), v, 'hurt', level * 0.5);
       return;
     }
-    case 'grunt': {
+    default: {
       const count = what === 'call' && v.pulse > 0 ? rint(1, 3) : 1;
       const dur = what === 'death' ? jit(v.length * 2.6, 0.2) : what === 'hurt' ? jit(v.length * 0.7, 0.2) : jit(v.length, 0.2);
       for (let i = 0; i < count; i++) {
@@ -258,36 +275,5 @@ export function speak(e: AudioEngine, out: AudioNode, t: number, v: VoiceProfile
       }
       return;
     }
-  }
-}
-
-/** Vowel mouths (two resonances each) used for murmured speech. */
-const VOWELS: readonly [number, number][] = [
-  [300, 2300],
-  [700, 1200],
-  [500, 900],
-  [450, 1900],
-  [350, 800],
-];
-
-/**
- * A murmur of syllables in this voice instead of speech: each speaker keeps their own pitch and
- * accent, the syllables change vowel, and the sentence rises at a question and falls at the end.
- */
-export function murmur(e: AudioEngine, out: AudioNode, t: number, v: VoiceProfile, text: string, level: number): void {
-  const syll = clamp(Math.ceil(text.length / 6), 1, 10);
-  const question = text.trimEnd().endsWith('?');
-  const scale = clamp(v.mouth / 700, 0.7, 1.4);
-  let tt = t;
-  for (let i = 0; i < syll; i++) {
-    const last = i === syll - 1;
-    const contour = last ? (question ? 1.18 : 0.86) : 1 + Math.sin((i / syll) * Math.PI) * 0.08;
-    const f = v.pitch * contour * rnd(0.96, 1.06);
-    const dur = rnd(0.06, 0.11) * (last ? 1.5 : 1);
-    const vowel = VOWELS[Math.floor(Math.random() * VOWELS.length)] ?? [500, 1500];
-    e.tone(out, 'sawtooth', f, tt, dur, level * 0.03, { band: { freq: vowel[0] * scale, q: 4 }, attack: 0.012, to: last ? f * (question ? 1.1 : 0.9) : undefined });
-    e.tone(out, 'sawtooth', f, tt, dur, level * 0.015, { band: { freq: vowel[1] * scale, q: 6 }, attack: 0.012 });
-    if (Math.random() < 0.3) e.burst(out, tt, 0.03, level * 0.02, 'highpass', rnd(3000, 5000), { q: 1 });
-    tt += dur + rnd(0.02, 0.05) + (Math.random() < 0.12 ? 0.08 : 0);
   }
 }

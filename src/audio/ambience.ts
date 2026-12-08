@@ -95,7 +95,7 @@ export class Ambience {
     if (now > this.nextCall) {
       const awake = this.callers.filter((c) => (c.voice.calls === 'night' ? !day : c.voice.calls === 'day' ? day : false));
       const c = awake[Math.floor(Math.random() * awake.length)];
-      this.nextCall = now + (c ? rnd(14, 40) / Math.sqrt(awake.length) : rnd(5, 10));
+      this.nextCall = now + (c ? rnd(14, 40) / Math.sqrt(awake.length) / c.voice.chatty : rnd(5, 10));
       const out = c ? this.at(c.x, c.y, 110) : null;
       if (c && out) speak(e, out, now, c.voice, 'call', c.voice.gesture === 'howl' ? 2.2 : 1.4);
     }
@@ -176,9 +176,10 @@ export class Ambience {
       if (o.dead || !o.ai || o.id === me.id) continue;
       const d = Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y);
       // Calls come from creatures at a distance; ones in your face growl and cry instead.
-      if (d < 12 || d > 100 || o.ai.mode === 'chase' || o.ai.mode === 'spar' || o.ai.mode === 'flee') continue;
+      if (d > 100 || o.ai.mode === 'chase' || o.ai.mode === 'spar' || o.ai.mode === 'flee') continue;
       const v = this.voiceOf(o);
-      if (v && v.calls !== 'never') callers.push({ x: o.pos.x, y: o.pos.y, voice: v });
+      // Small chatty things (songbirds) sing close by too; bigger ones only call from afar.
+      if (v && v.calls !== 'never' && d >= (v.chatty > 2 ? 3 : 12)) callers.push({ x: o.pos.x, y: o.pos.y, voice: v });
     }
     this.callers = callers;
     const t = Math.min(1, trees / 12);

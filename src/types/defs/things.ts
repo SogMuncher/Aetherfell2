@@ -225,8 +225,8 @@ export interface ThingDef {
   far?: number;
   /** Talks with a voice (people): how it sounds and which bark lines it reacts with (types/defs/speech.ts). */
   speech?: SpeechDef;
-  /** Creature voice for growls and death cries. */
-  voice?: 'howl' | 'bleat' | 'grunt';
+  /** Creature voice gesture (calls, growls, cries); `squeal` never calls out, only screams when hurt. */
+  voice?: 'howl' | 'bleat' | 'grunt' | 'chirp' | 'caw' | 'bark' | 'squeal';
   /** Bleeds when hit (blood particles). */
   bleeds?: boolean;
 }

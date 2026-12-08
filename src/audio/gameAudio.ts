@@ -10,6 +10,7 @@ import type { PersonVoice } from './sfx';
 import type { Utterance, VoiceProfile } from './sfx';
 import { bodySounds } from './bodySounds';
 import { worldSounds } from './worldSounds';
+import { WingSounds } from './wingSounds';
 import { CraftSounds } from './craftSounds';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -40,6 +41,7 @@ export class GameAudio {
   foot = new Map<number, 0 | 1>();
   private sampleTimer = 0;
   private crafts = new CraftSounds();
+  private wings = new WingSounds();
   volume = 0.49;
   musicVolume = 0.64;
   /** 0..1 levels from the settings menu (applied on start and whenever they change). */
@@ -245,5 +247,6 @@ export class GameAudio {
     }
     amb.update(state, tiles, me, dt);
     this.crafts.update(this, state, me, dt);
+    this.wings.update(this, state, me, dt);
   }
 }
