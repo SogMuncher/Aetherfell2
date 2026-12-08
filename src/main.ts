@@ -222,7 +222,7 @@ function stepWorld(): void {
     acc -= TICK_MS;
     steps++;
     tickedAt = now;
-    const snap = input.snapshot(ui.blocking && !input.dialogueOpen);
+    const snap = input.snapshot(ui.blocking && !input.dialogueOpen, ui.menuOpen || ui.settings.open);
     if (net.status.role === 'guest') {
       net.sendInput(snap);
       view.tick(sim, localPlayerId, snap);

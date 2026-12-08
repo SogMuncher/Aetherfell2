@@ -16,13 +16,13 @@ export const LAYOUT_CSS = `
 #ui .spellbar .glyphs { font-size: 22px; color: var(--rune); letter-spacing: 4px; text-shadow: 0 0 6px var(--rune), 1px 1px 0 #000; }
 #ui .spellbar .name { color: var(--bright); }
 #ui .dim { color: var(--dim); }
-#ui .runebook { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; }
+#ui .runebook { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 72px; }
 #ui .runebook h3 { margin: 10px 0 4px; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; }
-#ui .runebook .slots { display: flex; gap: 10px; justify-content: center; margin: 10px 0; }
+#ui .runebook .slots { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 10px 0; }
 #ui .runebook .slot { width: 64px; height: 64px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 28px; color: var(--rune); margin: 0; padding: 0; }
 #ui .runebook .slot.full { font-size: 28px; }
 #ui .runebook .slot small, #ui .runebook .rune small { display: block; font-size: 10px; color: var(--text); }
-#ui .runebook .preview { min-height: 80px; padding: 4px 8px; border-left: 3px double var(--edge); }
+#ui .runebook .preview { min-height: 80px; overflow-wrap: anywhere; padding: 4px 8px; border-left: 3px double var(--edge); }
 #ui .runebook .preview:empty { border: 0; }
 #ui .runebook .spellname { font: 19px var(--serif); color: var(--gold); }
 #ui .runebook .words { font-style: italic; color: var(--rune); margin-bottom: 4px; }
@@ -106,7 +106,7 @@ export const LAYOUT_CSS = `
 #ui .dialogue .talk .line.you { align-self: flex-end; text-align: right; font-style: italic; }
 #ui .dialogue .talk .line.now { color: var(--text); font-size: 1.05em; }
 #ui .dialogue .talk .line.now i { opacity: 1; }
-#ui .dialogue .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+#ui .dialogue .opts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
 #ui .dialogue .opts:empty { display: none; }
 #ui .dialogue .opts button, #ui .dialogue .outs button { text-align: left; display: flex; gap: 8px; align-items: baseline; }
 #ui .dialogue kbd { font-size: 10px; padding: 0 4px; flex: none; }

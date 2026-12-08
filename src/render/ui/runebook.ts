@@ -21,7 +21,9 @@ export class Runebook {
     makeMovable(this.el, 'runebook');
   }
 
+  /** Closing with B (no force) prepares the runes laid in, if they make a spell. */
   toggle(force?: boolean): void {
+    if (force === undefined && this.open && this.draft.length && composeSpell(CONTENT, this.draft).ok) this.cb.prepare(this.draft);
     this.open = force ?? !this.open;
     this.draft = [];
     this.key = '';
