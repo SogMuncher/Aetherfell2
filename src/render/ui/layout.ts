@@ -128,7 +128,7 @@ export const LAYOUT_CSS = `
 #ui .menu.making h1 { font-size: 34px; }
 #ui .make-body { display: flex; gap: 14px; align-items: stretch; text-align: left; }
 #ui .make-body .doll-stage { flex: none; display: flex; align-items: flex-end; background: radial-gradient(ellipse at 50% 88%, #e8c88a33, #0000 55%), radial-gradient(ellipse at 50% 40%, #0000 40%, #0006); }
-#ui .make-body canvas { display: block; image-rendering: pixelated; touch-action: none; cursor: ew-resize; }
+#ui .make-body canvas { display: block; max-height: calc(100vh - 170px); image-rendering: pixelated; touch-action: none; cursor: ew-resize; }
 #ui .make-side { flex: 1; padding: 8px 14px; }
 #ui .make-side h3 { margin: 8px 0 4px; }
 #ui .make-picks { display: flex; flex-wrap: wrap; gap: 4px; }

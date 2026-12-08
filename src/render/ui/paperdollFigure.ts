@@ -17,8 +17,8 @@ const RIM = [255, 214, 120] as const;
  * points at what is worn there. Repainted only when the picture, the side or the pointed part changes.
  */
 export class DollFigure {
-  /** Painted three times finer than in the world, so the figure is big and still detailed. */
-  private readonly art = new ArtSprites(3);
+  /** Painted finer than in the world (three times, by default), so the figure is big and still detailed. */
+  private readonly art: ArtSprites;
   private dir = FRONT;
   private last: Sprite | null = null;
   private lastKey = '';
@@ -30,7 +30,9 @@ export class DollFigure {
   /** The body part to light up (pointed at, or about to receive a dropped piece). */
   hover: string | null = null;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {}
+  constructor(private readonly canvas: HTMLCanvasElement, detail = 3) {
+    this.art = new ArtSprites(detail);
+  }
 
   /** One step round (wheel notch or a drag across); +1 turns it clockwise seen from above. */
   turn(step: number): void {
