@@ -5,8 +5,10 @@ import { artVariants } from '../entities/assembler';
 import { DollFigure } from './paperdollFigure';
 import { esc } from './pieces';
 
-const FIG_W = 300;
-const FIG_H = 420;
+const FIG_W = 320;
+const FIG_H = 520;
+/** Finer than the paperdoll's 3, so the figure fills the screen's height. */
+const DETAIL = 4;
 /** Pixels of sideways drag that turn the figure one step. */
 const DRAG_STEP = 28;
 
@@ -45,7 +47,7 @@ export function buildMaking(panel: HTMLElement, name: string, preview: (m: Makin
     <div class="row"><button data-m="back">Back</button><button data-m="go">Set out</button></div>`;
   const canvas = panel.querySelector('canvas') as HTMLCanvasElement;
   const side = panel.querySelector('.make-side') as HTMLElement;
-  const fig = new DollFigure(canvas);
+  const fig = new DollFigure(canvas, DETAIL);
   const paint = (): void => fig.paint(preview(m));
 
   /** One cycled choice: [label, current shown, step]. */
