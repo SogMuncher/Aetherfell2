@@ -1,187 +1,226 @@
 // Weapon pictures as art pieces: grips, guards, blades, pommels, hafts and heads, with the made variants gear makes swap in
-import type { ArtDef, ArtId, ArtPart } from '../types';
+import type { ArtDef, ArtId, ArtPart, Vec3, WornLook } from '../types';
 
 /**
  * Pieces of weapon pictures, built by the one sprite assembler like creatures and trees. A gear form
  * lists its pieces (content/gear.ts `parts`); a make can swap one for a variant ('item.guard.cross')
  * or switch on a feature (fuller, shod, knob). The item picture is the pieces together, in the colours
  * of the item's material and quality, stretched by its numbers and make. Colour slots: metal (the
- * material), dark (the metal in shadow), fittings (bronze, gold when fine), grip, haft, gem, rune.
+ * material), edge (the ground, brighter edge), dark (the metal in shadow), fittings (bronze, gold when fine),
+ * grip, haft, gem, rune.
  *
  * Weapons stand upright from the butt (up 0) to the tip (up 1) and lie corner to corner in their
  * picture (`tilt`); their cutting edge is on the back side (-forward), which ends up on the LEFT,
  * upper side of the picture, so in the hand it faces the foe. Positive part tilt leans a part's top forward.
+ * Blades and heads are rounded solids (drums, cones, balls) thin across, so the light rolls over their
+ * bevels; a thinner, wider copy in the edge colour shows as the ground edge round them.
  */
 
-const WEAPON = { metal: ['@iron'], dark: ['#50545c'], fittings: ['@brass'], grip: ['@leather'], haft: ['@haft'], gem: ['#5ac8e6'], rune: ['@aether'] };
-const EDGE = '#eef2f6';
+const WEAPON = { metal: ['@iron'], edge: ['#dfe4ea'], dark: ['#50545c'], fittings: ['@brass'], grip: ['@leather'], haft: ['@haft'], gem: ['#5ac8e6'], rune: ['@aether'] };
 const WRAP = '#2a1e14';
+const METAL = ['metal', 'edge', 'dark'];
+
+/** Wear on every weapon: rust on its metal, nicks out of its edge, cracks across its metal and along its wood, a bent blade or head. */
+const WORN: WornLook = {
+  rust: { slots: [...METAL, 'fittings'], color: '#7a3c1c', share: 0.3, from: 0.25 },
+  nicks: { slots: ['edge'], share: 0.35, from: 0.3 },
+  cracks: [
+    { slots: METAL, count: 3, length: 5, way: 'across', from: 0.5 },
+    { slots: ['haft', 'grip'], count: 2, length: 6, way: 'along', from: 0.45 },
+  ],
+  bend: { slots: [...METAL, 'rune'], at: 0.62, deg: 14, from: 0.6 },
+};
 
 function weapon(parts: ArtPart[]): ArtDef {
-  return { colors: WEAPON, features: { gem: 0, rune: 0, fuller: 0, shod: 0, knob: 0 }, tilt: 45, variants: 1, views: 1, parts };
+  return { colors: WEAPON, features: { gem: 0, rune: 0, fuller: 0, shod: 0, knob: 0 }, tilt: 45, variants: 1, views: 1, parts, worn: WORN };
 }
 
-const rune = (at: [number, number, number], size: [number, number, number]): ArtPart => ({ shape: 'box', at, size, color: 'rune', surface: 'glow', feature: 'rune' });
-const gem = (y: number, z: number): ArtPart => ({ shape: 'ball', at: [0, y, z], size: [0.03, 0.03, 0.03], color: 'gem', surface: 'glow', feature: 'gem' });
-const socket = (y: number, r = 0.075): ArtPart => ({ shape: 'drum', at: [0, y, 0], size: [r, r, r], color: 'fittings', surface: 'metal' });
+type P = Omit<ArtPart, 'shape' | 'at' | 'size' | 'color'>;
+const part = (shape: ArtPart['shape'], color: string, at: Vec3, size: Vec3, o: P = {}): ArtPart => ({ shape, at, size, color, surface: color === 'haft' ? 'wood' : color === 'grip' ? 'cloth' : 'metal', ...o });
+/** A flat piece in metal with its ground edge round it: `w` wide (forward radius), `t` thick. */
+const plate = (shape: ArtPart['shape'], at: Vec3, size: Vec3, o: P = {}): ArtPart[] => [
+  part(shape, 'edge', at, [size[0], size[1], size[2] * 0.55], o),
+  part(shape, 'metal', [at[0], at[1], at[2]], [size[0] * 0.58, size[1] * (shape === 'cone' ? 0.95 : 0.97), size[2]], o),
+];
+const rune = (at: Vec3, size: Vec3): ArtPart => ({ shape: 'box', at, size, color: 'rune', surface: 'glow', feature: 'rune' });
+const gem = (y: number, z: number): ArtPart => ({ shape: 'ball', at: [0, y, z], size: [0.022, 0.022, 0.022], color: 'gem', surface: 'glow', feature: 'gem' });
+/** A head's socket: a tapering iron collar round the haft with a dark seam where it meets the wood. */
+const socket = (y: number, r = 0.042, h = 0.1): ArtPart[] => [part('cone', 'metal', [0, y, 0], [r, h, r]), part('drum', 'dark', [0, y + 0.006, 0], [r * 1.06, 0.006, r * 1.06])];
+/** A bar across the hilt (tilted to lie along forward). */
+const bar = (x: number, y: number, half: number, r: number, tilt = 90): ArtPart => part('drum', 'fittings', [x, y, 0], [r, half, r], { tilt });
 
-/** A haft: wood with a leather wrap where the hands go; a staff may be shod in metal or end in a knob. */
+/** A haft: wood with a leather wrap where the hands go and a swelled butt; a staff may be shod in metal or end in a knob. */
 const HAFT: ArtPart[] = [
-  { shape: 'drum', at: [0, 0.46, 0], size: [0.036, 0.46, 0.036], color: 'haft', surface: 'wood' },
-  { shape: 'drum', at: [0, 0.12, 0], size: [0.042, 0.09, 0.042], color: 'grip', surface: 'cloth' },
-  { shape: 'box', at: [0, 0.08, 0], size: [0.044, 0.006, 0.044], color: WRAP },
-  { shape: 'box', at: [0, 0.16, 0], size: [0.044, 0.006, 0.044], color: WRAP },
-  { shape: 'drum', at: [0, 0.89, 0], size: [0.044, 0.04, 0.044], color: 'metal', surface: 'metal', feature: 'shod' },
-  { shape: 'drum', at: [0, 0.03, 0], size: [0.044, 0.04, 0.044], color: 'metal', surface: 'metal', feature: 'shod' },
-  { shape: 'ball', at: [0, 0.94, 0], size: [0.075, 0.085, 0.075], color: 'haft', surface: 'wood', feature: 'knob' },
+  part('drum', 'haft', [0, 0.47, 0], [0.028, 0.45, 0.028]),
+  part('ball', 'haft', [0, 0.035, 0], [0.036, 0.045, 0.036]),
+  part('drum', 'grip', [0, 0.14, 0], [0.033, 0.1, 0.033]),
+  ...[0.06, 0.11, 0.16, 0.21].map((y): ArtPart => ({ shape: 'drum', at: [0, y, 0], size: [0.035, 0.005, 0.035], color: WRAP })),
+  part('cone', 'metal', [0, 0.84, 0], [0.032, 0.09, 0.032], { feature: 'shod' }),
+  part('drum', 'metal', [0, 0.03, 0], [0.04, 0.04, 0.04], { feature: 'shod' }),
+  part('ball', 'haft', [0, 0.93, 0], [0.055, 0.065, 0.055], { feature: 'knob' }),
+  part('ball', 'haft', [0.012, 0.97, 0.01], [0.035, 0.04, 0.035], { feature: 'knob' }),
 ];
 
 export const ITEM_WEAPON_ART: Record<ArtId, ArtDef> = {
   'item.grip': weapon([
-    { shape: 'drum', at: [0, 0.1, 0], size: [0.042, 0.1, 0.042], color: 'grip', surface: 'cloth' },
-    { shape: 'box', at: [0, 0.05, 0], size: [0.044, 0.007, 0.044], color: WRAP },
-    { shape: 'box', at: [0, 0.1, 0], size: [0.044, 0.007, 0.044], color: WRAP },
-    { shape: 'box', at: [0, 0.15, 0], size: [0.044, 0.007, 0.044], color: WRAP },
+    part('ball', 'grip', [0, 0.11, 0], [0.03, 0.105, 0.03]),
+    ...[0.04, 0.08, 0.12, 0.16].map((y): ArtPart => ({ shape: 'drum', at: [0, y, 0], size: [0.031, 0.006, 0.031], color: WRAP, tilt: 14 })),
+    part('drum', 'fittings', [0, 0.205, 0], [0.034, 0.012, 0.03]),
   ]),
-  'item.guard': weapon([{ shape: 'box', at: [0, 0.215, 0], size: [0.17, 0.03, 0.045], color: 'fittings', surface: 'metal' }]),
+  'item.guard': weapon([bar(0, 0.222, 0.12, 0.018), part('box', 'fittings', [0, 0.222, 0], [0.04, 0.024, 0.026])]),
   'item.guard.cross': weapon([
-    { shape: 'box', at: [0, 0.215, 0], size: [0.24, 0.02, 0.035], color: 'fittings', surface: 'metal' },
-    { shape: 'box', at: [-0.235, 0.19, 0], size: [0.02, 0.04, 0.035], color: 'fittings', surface: 'metal' },
-    { shape: 'box', at: [0.235, 0.19, 0], size: [0.02, 0.04, 0.035], color: 'fittings', surface: 'metal' },
-    { shape: 'ball', at: [0, 0.215, 0], size: [0.045, 0.04, 0.05], color: 'fittings', surface: 'metal' },
+    bar(0, 0.222, 0.16, 0.016),
+    part('ball', 'fittings', [-0.165, 0.222, 0], [0.022, 0.022, 0.02]),
+    part('ball', 'fittings', [0.165, 0.222, 0], [0.022, 0.022, 0.02]),
+    part('cone', 'fittings', [0, 0.23, 0], [0.04, 0.06, 0.024]),
   ]),
   'item.guard.swept': weapon([
-    { shape: 'box', at: [0, 0.215, 0], size: [0.15, 0.026, 0.04], color: 'fittings', surface: 'metal' },
-    { shape: 'box', at: [-0.17, 0.265, 0], size: [0.022, 0.065, 0.035], color: 'fittings', surface: 'metal', tilt: 28 },
-    { shape: 'box', at: [0.17, 0.265, 0], size: [0.022, 0.065, 0.035], color: 'fittings', surface: 'metal', tilt: -28 },
+    part('box', 'fittings', [0, 0.222, 0], [0.04, 0.024, 0.026]),
+    bar(-0.075, 0.245, 0.085, 0.015, 62),
+    bar(0.075, 0.245, 0.085, 0.015, -62),
+    part('ball', 'fittings', [-0.15, 0.29, 0], [0.018, 0.018, 0.018]),
+    part('ball', 'fittings', [0.15, 0.29, 0], [0.018, 0.018, 0.018]),
   ]),
-  'item.guard.disc': weapon([
-    { shape: 'ball', at: [0, 0.215, 0], size: [0.115, 0.04, 0.115], color: 'fittings', surface: 'metal' },
-    { shape: 'box', at: [0, 0.215, 0], size: [0.12, 0.008, 0.12], color: 'dark', surface: 'metal' },
-  ]),
+  'item.guard.disc': weapon([part('drum', 'fittings', [0, 0.222, 0], [0.085, 0.014, 0.085]), part('drum', 'dark', [0, 0.222, 0], [0.09, 0.004, 0.09])]),
   'item.blade': weapon([
-    { shape: 'box', at: [0, 0.58, 0], size: [0.098, 0.35, 0.019], color: 'metal', surface: 'metal' },
-    { shape: 'cone', at: [0, 0.93, 0], size: [0.098, 0.12, 0.019], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.091, 0.58, 0], size: [0.016, 0.35, 0.022], color: EDGE, surface: 'metal' },
-    { shape: 'box', at: [0.016, 0.55, 0], size: [0.014, 0.3, 0.024], color: 'dark', surface: 'metal', feature: 'fuller' },
-    rune([0.016, 0.55, 0], [0.018, 0.28, 0.026]),
+    ...plate('drum', [0, 0.44, 0], [0.052, 0.21, 0.012]),
+    ...plate('cone', [0, 0.63, 0], [0.052, 0.4, 0.012]),
+    part('drum', 'dark', [0, 0.46, 0], [0.01, 0.2, 0.014], { feature: 'fuller' }),
+    rune([0, 0.46, 0], [0.012, 0.18, 0.016]),
   ]),
   'item.blade.leaf': weapon([
-    { shape: 'ball', at: [-0.014, 0.62, 0], size: [0.1, 0.43, 0.018], color: EDGE, surface: 'metal' },
-    { shape: 'ball', at: [0.006, 0.62, 0], size: [0.1, 0.42, 0.02], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [0.01, 0.56, 0], size: [0.012, 0.26, 0.024], color: 'dark', surface: 'metal', feature: 'fuller' },
-    rune([0.01, 0.56, 0], [0.016, 0.24, 0.026]),
+    ...plate('drum', [0, 0.27, 0], [0.032, 0.05, 0.012]),
+    ...plate('ball', [0, 0.63, 0], [0.066, 0.4, 0.012]),
+    part('drum', 'edge', [0, 0.6, 0], [0.008, 0.3, 0.015]),
+    part('drum', 'dark', [0.01, 0.58, 0], [0.006, 0.26, 0.015], { feature: 'fuller' }),
+    rune([0, 0.58, 0], [0.012, 0.22, 0.016]),
   ]),
   'item.blade.cleaver': weapon([
-    { shape: 'box', at: [0, 0.47, 0], size: [0.09, 0.24, 0.019], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.035, 0.81, 0], size: [0.125, 0.12, 0.019], color: 'metal', surface: 'metal' },
-    { shape: 'cone', at: [-0.035, 0.93, 0], size: [0.125, 0.08, 0.019], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.095, 0.47, 0], size: [0.014, 0.24, 0.022], color: EDGE, surface: 'metal' },
-    { shape: 'box', at: [-0.155, 0.83, 0], size: [0.016, 0.12, 0.022], color: EDGE, surface: 'metal' },
-    { shape: 'box', at: [0.08, 0.62, 0], size: [0.01, 0.38, 0.021], color: 'dark', surface: 'metal' },
-    { shape: 'box', at: [0.01, 0.55, 0], size: [0.014, 0.25, 0.024], color: 'dark', surface: 'metal', feature: 'fuller' },
-    rune([0.01, 0.55, 0], [0.018, 0.22, 0.026]),
+    ...plate('drum', [-0.005, 0.44, 0], [0.05, 0.21, 0.012]),
+    ...plate('ball', [-0.03, 0.78, 0], [0.075, 0.2, 0.012], { tilt: -8 }),
+    part('box', 'dark', [0.038, 0.6, 0], [0.008, 0.36, 0.016], { tilt: -3 }),
+    part('drum', 'dark', [0.008, 0.48, 0], [0.008, 0.2, 0.015], { feature: 'fuller' }),
+    rune([0.005, 0.5, 0], [0.012, 0.18, 0.016]),
   ]),
-  'item.pommel': weapon([{ shape: 'ball', at: [0, -0.02, 0], size: [0.065, 0.055, 0.065], color: 'fittings', surface: 'metal' }, gem(-0.02, 0.045)]),
+  'item.blade.dagger': weapon([
+    ...plate('drum', [0, 0.3, 0], [0.044, 0.08, 0.012]),
+    ...plate('cone', [0, 0.37, 0], [0.044, 0.38, 0.012]),
+    part('cone', 'dark', [0, 0.25, 0], [0.008, 0.45, 0.015]),
+    rune([0, 0.38, 0], [0.008, 0.12, 0.016]),
+  ]),
+  'item.pommel': weapon([part('ball', 'fittings', [0, -0.012, 0], [0.04, 0.034, 0.034]), part('ball', 'fittings', [0, -0.05, 0], [0.012, 0.012, 0.012]), gem(-0.012, 0.03)]),
   'item.pommel.disc': weapon([
-    { shape: 'ball', at: [0, -0.035, 0], size: [0.075, 0.075, 0.03], color: 'fittings', surface: 'metal' },
-    { shape: 'ball', at: [0, -0.035, 0.012], size: [0.045, 0.045, 0.025], color: 'dark', surface: 'metal' },
-    gem(-0.035, 0.035),
+    part('drum', 'fittings', [0, -0.035, 0], [0.048, 0.016, 0.048], { roll: 90 }),
+    part('drum', 'dark', [0, -0.035, 0.012], [0.026, 0.008, 0.026], { roll: 90 }),
+    gem(-0.035, 0.026),
   ]),
   'item.pommel.fishtail': weapon([
-    { shape: 'ball', at: [0, -0.005, 0], size: [0.035, 0.03, 0.035], color: 'fittings', surface: 'metal' },
-    { shape: 'box', at: [-0.035, -0.05, 0], size: [0.022, 0.05, 0.03], color: 'fittings', surface: 'metal', tilt: 32 },
-    { shape: 'box', at: [0.035, -0.05, 0], size: [0.022, 0.05, 0.03], color: 'fittings', surface: 'metal', tilt: -32 },
-    gem(-0.01, 0.035),
+    part('drum', 'fittings', [0, -0.01, 0], [0.024, 0.02, 0.022]),
+    part('cone', 'fittings', [-0.012, -0.015, 0], [0.018, 0.06, 0.016], { tilt: 145 }),
+    part('cone', 'fittings', [0.012, -0.015, 0], [0.018, 0.06, 0.016], { tilt: -145 }),
+    gem(-0.012, 0.026),
   ]),
-  'item.pommel.spike': weapon([
-    { shape: 'ball', at: [0, -0.005, 0], size: [0.045, 0.035, 0.045], color: 'fittings', surface: 'metal' },
-    { shape: 'cone', at: [0, -0.02, 0], size: [0.038, 0.11, 0.038], color: 'metal', surface: 'metal', tilt: 180 },
-    gem(-0.005, 0.045),
-  ]),
+  'item.pommel.spike': weapon([part('ball', 'fittings', [0, -0.005, 0], [0.032, 0.026, 0.032]), part('cone', 'metal', [0, -0.02, 0], [0.026, 0.09, 0.026], { tilt: 180 }), gem(-0.005, 0.032)]),
   'item.haft': weapon(HAFT),
   'item.axeBit': weapon([
-    { shape: 'box', at: [-0.165, 0.84, 0], size: [0.165, 0.12, 0.024], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.33, 0.84, 0], size: [0.045, 0.24, 0.027], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.375, 0.84, 0], size: [0.018, 0.24, 0.03], color: EDGE, surface: 'metal' },
-    { shape: 'box', at: [-0.12, 0.84, 0.02], size: [0.1, 0.012, 0.008], color: 'dark', surface: 'metal' },
-    { shape: 'box', at: [0.068, 0.84, 0], size: [0.06, 0.075, 0.06], color: 'metal', surface: 'metal' },
-    rune([-0.195, 0.84, 0.027], [0.09, 0.024, 0.006]),
+    part('drum', 'metal', [0, 0.84, 0], [0.042, 0.075, 0.036]),
+    part('box', 'metal', [0.045, 0.84, 0], [0.022, 0.05, 0.03]),
+    ...plate('cone', [-0.27, 0.84, 0], [0.11, 0.27, 0.02], { tilt: 90 }),
+    ...plate('ball', [-0.27, 0.84, 0], [0.05, 0.145, 0.016]),
+    rune([-0.15, 0.84, 0.022], [0.06, 0.012, 0.004]),
   ]),
   'item.axeBit.bearded': weapon([
-    { shape: 'box', at: [-0.15, 0.89, 0], size: [0.15, 0.07, 0.024], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.3, 0.76, 0], size: [0.045, 0.22, 0.027], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.22, 0.64, 0], size: [0.05, 0.07, 0.024], color: 'metal', surface: 'metal', tilt: -30 },
-    { shape: 'box', at: [-0.345, 0.76, 0], size: [0.018, 0.22, 0.03], color: EDGE, surface: 'metal' },
-    { shape: 'box', at: [0.068, 0.87, 0], size: [0.06, 0.075, 0.06], color: 'metal', surface: 'metal' },
-    rune([-0.17, 0.89, 0.027], [0.08, 0.02, 0.006]),
+    part('drum', 'metal', [0, 0.85, 0], [0.042, 0.075, 0.036]),
+    part('box', 'metal', [0.045, 0.85, 0], [0.022, 0.05, 0.03]),
+    ...plate('cone', [-0.25, 0.88, 0], [0.06, 0.25, 0.02], { tilt: 90 }),
+    ...plate('cone', [-0.22, 0.7, 0], [0.06, 0.24, 0.02], { tilt: 55 }),
+    ...plate('ball', [-0.25, 0.77, 0], [0.05, 0.16, 0.016], { tilt: -12 }),
+    rune([-0.13, 0.87, 0.022], [0.05, 0.01, 0.004]),
   ]),
   'item.axeBit.spiked': weapon([
-    { shape: 'box', at: [-0.165, 0.84, 0], size: [0.165, 0.12, 0.024], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.33, 0.84, 0], size: [0.045, 0.24, 0.027], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.375, 0.84, 0], size: [0.018, 0.24, 0.03], color: EDGE, surface: 'metal' },
-    { shape: 'box', at: [0.068, 0.84, 0], size: [0.06, 0.075, 0.06], color: 'metal', surface: 'metal' },
-    { shape: 'cone', at: [0.12, 0.84, 0], size: [0.045, 0.17, 0.026], color: 'metal', surface: 'metal', tilt: 90 },
-    rune([-0.195, 0.84, 0.027], [0.09, 0.024, 0.006]),
+    part('drum', 'metal', [0, 0.84, 0], [0.042, 0.075, 0.036]),
+    ...plate('cone', [-0.25, 0.84, 0], [0.1, 0.25, 0.02], { tilt: 90 }),
+    ...plate('ball', [-0.25, 0.84, 0], [0.048, 0.135, 0.016]),
+    part('cone', 'metal', [0.03, 0.84, 0], [0.03, 0.16, 0.024], { tilt: 90 }),
+    rune([-0.14, 0.84, 0.022], [0.06, 0.012, 0.004]),
   ]),
   'item.axeBit.crescent': weapon([
-    { shape: 'box', at: [-0.15, 0.84, 0], size: [0.15, 0.08, 0.024], color: 'metal', surface: 'metal' },
-    { shape: 'ball', at: [-0.355, 0.84, 0], size: [0.065, 0.32, 0.025], color: EDGE, surface: 'metal' },
-    { shape: 'ball', at: [-0.33, 0.84, 0], size: [0.065, 0.31, 0.027], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [0.068, 0.84, 0], size: [0.06, 0.075, 0.06], color: 'metal', surface: 'metal' },
-    rune([-0.18, 0.84, 0.027], [0.08, 0.022, 0.006]),
+    part('drum', 'metal', [0, 0.84, 0], [0.042, 0.08, 0.036]),
+    part('box', 'metal', [0.045, 0.84, 0], [0.022, 0.05, 0.03]),
+    ...plate('cone', [-0.2, 0.84, 0], [0.09, 0.2, 0.02], { tilt: 90 }),
+    ...plate('ball', [-0.24, 0.93, 0], [0.05, 0.15, 0.014], { tilt: 28 }),
+    ...plate('ball', [-0.24, 0.75, 0], [0.05, 0.15, 0.014], { tilt: -28 }),
+    rune([-0.12, 0.84, 0.022], [0.05, 0.012, 0.004]),
+  ]),
+  'item.halberdHead': weapon([
+    ...socket(0.74, 0.034, 0.12),
+    part('box', 'metal', [0, 0.66, 0], [0.008, 0.09, 0.031]),
+    part('drum', 'metal', [0, 0.9, 0], [0.034, 0.06, 0.03]),
+    ...plate('cone', [-0.2, 0.88, 0], [0.1, 0.2, 0.018], { tilt: 90 }),
+    ...plate('ball', [-0.205, 0.87, 0], [0.04, 0.125, 0.015], { tilt: -10 }),
+    part('cone', 'metal', [0.02, 0.9, 0], [0.024, 0.17, 0.02], { tilt: 112 }),
+    ...plate('cone', [0, 0.94, 0], [0.034, 0.32, 0.012]),
+    rune([-0.1, 0.88, 0.02], [0.05, 0.012, 0.004]),
   ]),
   'item.hammerHead': weapon([
-    { shape: 'box', at: [0, 0.88, 0], size: [0.255, 0.128, 0.12], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.262, 0.88, 0], size: [0.022, 0.143, 0.135], color: EDGE, surface: 'metal' },
-    { shape: 'box', at: [0.12, 0.88, 0.122], size: [0.012, 0.128, 0.004], color: 'dark', surface: 'metal' },
-    socket(0.78),
-    rune([0, 0.88, 0.12], [0.135, 0.024, 0.006]),
+    part('box', 'metal', [0, 0.87, 0], [0.04, 0.06, 0.036]),
+    part('box', 'metal', [0, 0.77, 0], [0.01, 0.06, 0.032]),
+    part('drum', 'metal', [-0.08, 0.87, 0], [0.028, 0.07, 0.028], { tilt: 90 }),
+    part('drum', 'metal', [-0.16, 0.87, 0], [0.046, 0.02, 0.046], { tilt: 90 }),
+    part('drum', 'edge', [-0.18, 0.87, 0], [0.042, 0.006, 0.042], { tilt: 90 }),
+    part('cone', 'metal', [0.03, 0.87, 0], [0.028, 0.12, 0.022], { tilt: 96 }),
+    rune([0, 0.87, 0.037], [0.024, 0.024, 0.004]),
   ]),
   'item.hammerHead.beaked': weapon([
-    { shape: 'box', at: [-0.04, 0.88, 0], size: [0.17, 0.11, 0.11], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.22, 0.88, 0], size: [0.022, 0.125, 0.125], color: EDGE, surface: 'metal' },
-    { shape: 'cone', at: [0.12, 0.88, 0], size: [0.075, 0.26, 0.06], color: 'metal', surface: 'metal', tilt: 100 },
-    socket(0.78),
-    rune([-0.04, 0.88, 0.11], [0.11, 0.022, 0.006]),
+    part('box', 'metal', [0, 0.87, 0], [0.04, 0.06, 0.036]),
+    part('box', 'metal', [0, 0.77, 0], [0.01, 0.06, 0.032]),
+    part('drum', 'metal', [-0.07, 0.87, 0], [0.034, 0.05, 0.034], { tilt: 90 }),
+    part('drum', 'edge', [-0.12, 0.87, 0], [0.038, 0.008, 0.038], { tilt: 90 }),
+    part('cone', 'metal', [0.03, 0.87, 0], [0.034, 0.26, 0.026], { tilt: 104 }),
+    part('cone', 'edge', [0.03, 0.872, 0], [0.024, 0.262, 0.012], { tilt: 104 }),
+    rune([0, 0.87, 0.037], [0.024, 0.024, 0.004]),
   ]),
   'item.hammerHead.maul': weapon([
-    { shape: 'ball', at: [0, 0.88, 0], size: [0.23, 0.17, 0.17], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [-0.13, 0.88, 0], size: [0.022, 0.165, 0.165], color: 'fittings', surface: 'metal' },
-    { shape: 'box', at: [0.13, 0.88, 0], size: [0.022, 0.165, 0.165], color: 'fittings', surface: 'metal' },
-    socket(0.74),
-    rune([0, 0.88, 0.17], [0.09, 0.024, 0.006]),
+    part('drum', 'metal', [0, 0.87, 0], [0.09, 0.17, 0.09], { tilt: 90 }),
+    part('drum', 'fittings', [-0.12, 0.87, 0], [0.095, 0.014, 0.095], { tilt: 90 }),
+    part('drum', 'fittings', [0.12, 0.87, 0], [0.095, 0.014, 0.095], { tilt: 90 }),
+    part('drum', 'edge', [-0.172, 0.87, 0], [0.08, 0.005, 0.08], { tilt: 90 }),
+    part('drum', 'edge', [0.172, 0.87, 0], [0.08, 0.005, 0.08], { tilt: 90 }),
+    rune([0, 0.87, 0.076], [0.05, 0.014, 0.004]),
   ]),
   'item.clubHead': weapon([
-    { shape: 'ball', at: [0, 0.82, 0], size: [0.15, 0.27, 0.15], color: 'haft', surface: 'wood' },
-    { shape: 'ball', at: [-0.15, 0.86, 0], size: [0.038, 0.038, 0.038], color: 'metal', surface: 'metal' },
-    { shape: 'ball', at: [0.15, 0.78, 0], size: [0.038, 0.038, 0.038], color: 'metal', surface: 'metal' },
-    { shape: 'ball', at: [0, 0.9, 0.15], size: [0.038, 0.038, 0.038], color: 'metal', surface: 'metal' },
+    part('ball', 'haft', [0, 0.8, 0], [0.085, 0.24, 0.085]),
+    part('ball', 'metal', [-0.085, 0.86, 0], [0.024, 0.024, 0.024]),
+    part('ball', 'metal', [0.085, 0.76, 0], [0.024, 0.024, 0.024]),
+    part('ball', 'metal', [0, 0.9, 0.085], [0.024, 0.024, 0.024]),
   ]),
   'item.spearHead': weapon([
-    { shape: 'cone', at: [0, 0.86, 0], size: [0.128, 0.42, 0.027], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [0, 1.0, 0.026], size: [0.01, 0.13, 0.004], color: 'dark', surface: 'metal' },
-    socket(0.84),
-    rune([0, 0.95, 0.027], [0.018, 0.12, 0.006]),
+    ...socket(0.8),
+    ...plate('cone', [0, 0.96, 0], [0.075, 0.07, 0.012], { tilt: 180 }),
+    ...plate('cone', [0, 0.955, 0], [0.075, 0.3, 0.012]),
+    part('cone', 'dark', [0, 0.9, 0], [0.01, 0.33, 0.016]),
+    rune([0, 1.02, 0.017], [0.008, 0.08, 0.004]),
   ]),
   'item.spearHead.leaf': weapon([
-    { shape: 'ball', at: [0, 1.03, 0], size: [0.085, 0.22, 0.025], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [0, 1.03, 0.024], size: [0.01, 0.17, 0.004], color: 'dark', surface: 'metal' },
-    socket(0.84, 0.055),
-    rune([0, 1.02, 0.027], [0.016, 0.1, 0.006]),
+    ...socket(0.8, 0.036),
+    ...plate('ball', [0, 1.06, 0], [0.07, 0.2, 0.012]),
+    part('drum', 'edge', [0, 1.04, 0], [0.007, 0.16, 0.015]),
+    rune([0, 1.03, 0.017], [0.008, 0.08, 0.004]),
   ]),
   'item.spearHead.winged': weapon([
-    { shape: 'cone', at: [0, 0.86, 0], size: [0.11, 0.4, 0.027], color: 'metal', surface: 'metal' },
-    { shape: 'box', at: [0, 0.8, 0], size: [0.15, 0.022, 0.025], color: 'metal', surface: 'metal' },
-    { shape: 'ball', at: [-0.15, 0.81, 0], size: [0.025, 0.035, 0.025], color: 'metal', surface: 'metal' },
-    { shape: 'ball', at: [0.15, 0.81, 0], size: [0.025, 0.035, 0.025], color: 'metal', surface: 'metal' },
-    socket(0.84),
-    rune([0, 0.95, 0.027], [0.018, 0.12, 0.006]),
+    ...socket(0.8),
+    ...plate('cone', [0, 0.96, 0], [0.065, 0.06, 0.012], { tilt: 180 }),
+    ...plate('cone', [0, 0.955, 0], [0.065, 0.3, 0.012]),
+    part('cone', 'dark', [0, 0.9, 0], [0.009, 0.33, 0.016]),
+    part('cone', 'metal', [-0.005, 0.87, 0], [0.016, 0.11, 0.016], { tilt: -105 }),
+    part('cone', 'metal', [0.005, 0.87, 0], [0.016, 0.11, 0.016], { tilt: 105 }),
+    rune([0, 1.02, 0.017], [0.008, 0.08, 0.004]),
   ]),
   'item.spearHead.awl': weapon([
-    { shape: 'cone', at: [0, 0.86, 0], size: [0.045, 0.5, 0.035], color: 'metal', surface: 'metal' },
-    socket(0.84, 0.065),
-    { shape: 'drum', at: [0, 0.79, 0], size: [0.05, 0.02, 0.05], color: 'dark', surface: 'metal' },
-    rune([0, 0.98, 0.03], [0.012, 0.14, 0.006]),
+    ...socket(0.8, 0.036, 0.08),
+    part('drum', 'dark', [0, 0.89, 0], [0.034, 0.012, 0.034]),
+    part('cone', 'metal', [0, 0.89, 0], [0.024, 0.42, 0.024], { yaw: 45 }),
+    part('cone', 'edge', [0, 0.89, 0], [0.026, 0.4, 0.008]),
+    rune([0, 1.0, 0.02], [0.006, 0.1, 0.004]),
   ]),
 };

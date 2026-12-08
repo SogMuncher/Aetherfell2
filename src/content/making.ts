@@ -8,7 +8,7 @@ const own = (slot: string): readonly string[] => LOOKS.player?.colors[slot] ?? [
 export const MAKING: MakingRules = {
   picks: 2,
   boost: 2,
-  weapons: ['gear:sword:iron:common', 'gear:axe:iron:common', 'gear:spear:iron:common', 'gear:hammer:bronze:crude', 'gear:staff:oak:common'],
+  weapons: ['gear:sword:iron:common', 'gear:axe:iron:common', 'gear:spear:iron:common', 'gear:dagger:iron:common', 'gear:halberd:iron:common', 'gear:hammer:bronze:crude', 'gear:staff:oak:common'],
   armours: {
     cloth: { name: 'Cloth', worn: ['gear:cap:linen:crude', 'gear:tunic:wool:crude', 'gear:wraps:linen:crude', 'gear:leggings:wool:crude'] },
     hide: { name: 'Hide', worn: ['gear:cap:leather:crude', 'gear:tunic:leather:crude', 'gear:bracers:leather:crude', 'gear:leggings:leather:crude'] },

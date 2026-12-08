@@ -63,6 +63,7 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'regrowthDraught', min: 1, max: 1, chance: 0.06 },
       { item: 'frostFlask', min: 1, max: 1, chance: 0.2 },
       { item: '', gear: { form: 'axe', materials: ['bronze', 'iron'] }, min: 1, max: 1, chance: 0.15 },
+      { item: '', gear: { form: 'dagger', materials: ['bronze', 'iron', 'steel'] }, min: 1, max: 1, chance: 0.15 },
       { item: '', gear: { materials: ['linen', 'wool', 'leather'] }, min: 1, max: 1, chance: 0.25 },
     ],
   },

@@ -6,6 +6,7 @@ import { paintSolids } from './bodyPaint';
 import { artColours, buildArt } from './artGrow';
 import { poseSolids, solidBox } from './assembler';
 import { type Look, type Rgb, clamp, mix, resolveLook, seedOf } from './itemLook';
+import { scarPicture, wearSolids, wornShare } from './itemWear';
 
 /**
  * Items are drawn like everything else: their pieces are art recipes in CONTENT.art ('item.blade',
@@ -82,18 +83,20 @@ function combine(defs: readonly ArtDef[]): ArtDef {
     for (const [k, v] of Object.entries(d.colors)) colors[k] ??= v;
     for (const [k, v] of Object.entries(d.features ?? {})) features[k] ??= v;
   }
-  return { colors, features, parts: defs.flatMap((d) => d.parts), tilt: defs[0]?.tilt ?? 0, variants: 1, views: 1 };
+  const worn = defs.find((d) => d.worn)?.worn;
+  return { colors, features, parts: defs.flatMap((d) => d.parts), tilt: defs[0]?.tilt ?? 0, variants: 1, views: 1, ...(worn ? { worn } : {}) };
 }
 
 /** What this item lays over its recipe: colours from its material and quality, features, and its size. */
 function dressOf(def: ItemDef, L: Look): DressDef {
-  const worn = clamp(1 - (def.wear ?? 1) / Math.max(1, def.durability ?? 1), 0, 1);
+  const worn = wornShare(def);
   const colors: Record<string, string[]> = { fill: [hex(L.fill)] };
   const features: string[] = [];
   const t = def.weapon?.tint;
   const metal = L.shell ?? (t && t.r + t.g + t.b > 0 ? ([t.r, t.g, t.b] as Rgb) : ([196, 202, 212] as Rgb));
-  const steel = mix(metal, RUST, worn * 0.5);
+  const steel = mix(metal, SHADOW, worn * 0.2);
   colors.metal = [hex(steel)];
+  colors.edge = [hex(mix(steel, WHITE, 0.4))];
   colors.dark = [hex(mix(steel, SHADOW, 0.5))];
   if (def.value >= 35) colors.fittings = ['@gold'];
   const base = mix(L.shell ?? L.fill, RUST, worn * 0.4);
@@ -145,6 +148,8 @@ export function paintItem(def: ItemDef | undefined, n = ITEM_ART): Uint32Array {
   const colours = r ? r.colours : artColours(art, seed, dress);
   const built = buildArt(art, seed, dress);
   const solids = poseSolids({ ...built, key: '', def: art, colours, ppm: n }, 'idle', 0);
+  const worn = def ? wornShare(def) : 0;
+  wearSolids(solids, art, worn, seed);
   for (const s of solids) {
     if (s.region <= 0) continue;
     const c = colours[s.region] ?? 0;
@@ -166,6 +171,7 @@ export function paintItem(def: ItemDef | undefined, n = ITEM_ART): Uint32Array {
   }
   // Seen from the front (+side faces the viewer), forward to the right, never mirrored.
   const pic = paintSolids(solids, n, 0, -1, 0.45, 0.95);
+  scarPicture(pic, art, worn, seed, n / ITEM_ART);
   for (let y = 0; y < Math.min(n, pic.h); y++) for (let x = 0; x < Math.min(n, pic.w); x++) out[y * n + x] = pic.px[y * pic.w + x] ?? 0;
   ring(out, n);
   return out;
