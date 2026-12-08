@@ -6,7 +6,8 @@ import { blendShape } from './swingAngle';
  * Turns are [tilt, yaw, roll] degrees about each joint's pivot (see ArtPart), at wind-up, release
  * and follow-through. Tilt: negative raises a hanging arm forward. Yaw: positive brings the right
  * shoulder forward. Roll: positive lifts the right arm out sideways (the left arm, 'off', uses
- * negative). 'grip' turns a held item at the wrist so its blade leads the blow along the arm.
+ * negative). 'grip' turns a held item at the wrist so its blade leads the blow along the arm (yaw twists it so the
+ * edge, the card's forward side, faces where the cut travels).
  * Any body whose joints carry these roles (`act` in content/looks.ts) plays them; the
  * sim's timing sets the pace, so a slow axe and a quick knife play the same move at their own speed.
  */
@@ -42,7 +43,7 @@ const BASE: Readonly<Record<'overhead' | 'thrust' | 'left' | 'right' | 'throw', 
   // Backhand to the left (seen from outside): drawn across the body to its left, cut level out to its right.
   left: {
     roles: {
-      grip: { windup: [60, 0, 0], strike: [114, 0, 0], follow: [100, 0, 0] },
+      grip: { windup: [60, 30, 0], strike: [114, 30, 0], follow: [100, 30, 0] },
       arm: { windup: [-70, 62, -28], strike: [-88, -12, 28], follow: [-40, -58, 70] },
       fore: { windup: [-70, 0, 0], strike: [-8, 0, 0], follow: [-25, 0, 0] },
       off: { windup: [10, 0, -10], strike: [-10, 0, -24], follow: [-15, 0, -30] },
@@ -56,7 +57,7 @@ const BASE: Readonly<Record<'overhead' | 'thrust' | 'left' | 'right' | 'throw', 
   // Sweep to the right (seen from outside): drawn back out to its right, cut level across the front, ends out to its left.
   right: {
     roles: {
-      grip: { windup: [40, 0, 0], strike: [118, 0, 0], follow: [110, 0, 0] },
+      grip: { windup: [40, -75, 0], strike: [118, -75, 0], follow: [110, -75, 0] },
       arm: { windup: [-35, -55, 78], strike: [-88, 12, 8], follow: [-62, 62, -12] },
       fore: { windup: [-45, 0, 0], strike: [-8, 0, 0], follow: [-30, 0, 0] },
       off: { windup: [-15, 0, -28], strike: [10, 0, -12], follow: [18, 0, -6] },
