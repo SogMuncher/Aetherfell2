@@ -17,7 +17,7 @@ const AREAS = {
   render: ['artSmoke', 'skySmoke', 'weatherSmoke', 'splashSmoke', 'particleSmoke'],
   rpg: ['fightSmoke', 'townSmoke', 'barkSmoke', 'partySmoke', 'mechanicsSmoke', 'simSmoke', 'cheatsSmoke', 'dataSmoke', 'gearSmoke', 'outfitSmoke', 'senseSmoke', 'handsSmoke', 'glideSmoke', 'wilesSmoke', 'peopleSmoke', 'lifeSmoke', 'wildSmoke'],
   content: ['dataSmoke', 'mechanicsSmoke'],
-  audio: ['mechanicsSmoke', 'musicSmoke'],
+  audio: ['mechanicsSmoke', 'musicSmoke', 'roomSmoke'],
   multiplayer: ['coopSmoke', 'netSmoke'],
   ui: [],
 };

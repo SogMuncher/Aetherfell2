@@ -143,4 +143,5 @@ export const LAYOUT_CSS = `
 #ui .debug { position: absolute; left: 14px; top: 60px; font-size: 11px; white-space: pre; background: #0008; padding: 4px 6px; }
 #ui .downed { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font: 28px var(--serif); color: var(--warn); }
 #ui .say { position: absolute; transform: translate(-50%, -100%); font-size: 12px; white-space: nowrap; }
+#ui .say .unsaid { visibility: hidden; }
 `;

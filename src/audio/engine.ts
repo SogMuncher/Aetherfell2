@@ -3,6 +3,7 @@
  * a burst of filtered noise, and an envelope — routed through a soft hall reverb and a limiter
  * so nothing can clip or run away.
  */
+import { RoomVerb } from './room';
 export interface ToneOpts {
   attack?: number;
   /** Start frequency to glide from. */
@@ -44,6 +45,10 @@ export class AudioEngine {
   readonly amb: GainNode;
   readonly music: GainNode;
   readonly reverb: ConvolverNode;
+  /** The echo of the space the listener is in (effects and ambience; the music keeps its own hall). */
+  readonly room: RoomVerb;
+  /** Extra echo of distant effects; follows the effects level (GameAudio sets both). */
+  readonly sfxEcho: GainNode;
   readonly noise: AudioBuffer;
 
   constructor() {
@@ -73,19 +78,22 @@ export class AudioEngine {
     this.reverb.connect(revOut);
     revOut.connect(this.master);
 
-    this.sfx = this.bus(1, 0.22);
-    this.amb = this.bus(0.9, 0.35);
-    this.music = this.bus(0.35, 0.6);
+    this.room = new RoomVerb(ctx, this.master);
+    this.sfx = this.bus(1, 0.5, this.room.input);
+    this.sfxEcho = ctx.createGain();
+    this.sfxEcho.connect(this.room.input);
+    this.amb = this.bus(0.9, 0.6, this.room.input);
+    this.music = this.bus(0.35, 0.6, this.reverb);
   }
 
-  private bus(level: number, send: number): GainNode {
+  private bus(level: number, send: number, verb: AudioNode): GainNode {
     const g = this.ctx.createGain();
     g.gain.value = level;
     g.connect(this.master);
     const s = this.ctx.createGain();
     s.gain.value = send;
     g.connect(s);
-    s.connect(this.reverb);
+    s.connect(verb);
     return g;
   }
 
@@ -243,26 +251,42 @@ export class AudioEngine {
     return { filter, gain };
   }
 
-  /** A short-lived positioned output: stereo pan and distance roll-off (far sounds lose their highs). */
-  spatial(pan: number, distance: number): AudioNode | null {
+  /**
+   * A short-lived positioned output, placed around the head in 3D (HRTF): `right`, `up`, `ahead` are metres from
+   * the listener in its own frame. Far sounds fall off, lose their highs and carry more of the room's echo.
+   */
+  spatial(right: number, up: number, ahead: number): AudioNode | null {
     if (this.outs >= MAX_OUTS) return null;
     this.outs++;
     const ctx = this.ctx;
+    const distance = Math.hypot(right, up, ahead);
     const g = ctx.createGain();
     g.gain.value = 1 / (1 + distance / 7);
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = Math.max(600, 16000 / (1 + distance / 10));
-    const p = ctx.createStereoPanner();
-    p.pan.value = Math.max(-1, Math.min(1, pan));
+    const p = ctx.createPanner();
+    p.panningModel = 'HRTF';
+    // Loudness by distance is the gain above, so the panner only places the sound.
+    p.rolloffFactor = 0;
+    // Right on top of the listener a direction means nothing: ease toward straight ahead.
+    const near = Math.min(1, distance / 1.5);
+    p.positionX.value = right * near;
+    p.positionY.value = up * near;
+    p.positionZ.value = -(ahead * near + (1 - near));
+    const far = ctx.createGain();
+    far.gain.value = distance / (distance + 12);
     g.connect(lp);
     lp.connect(p);
     p.connect(this.sfx);
+    lp.connect(far);
+    far.connect(this.sfxEcho);
     setTimeout(() => {
       this.outs--;
       g.disconnect();
       lp.disconnect();
       p.disconnect();
+      far.disconnect();
     }, 6000);
     return g;
   }

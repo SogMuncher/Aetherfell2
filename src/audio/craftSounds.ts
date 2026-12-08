@@ -92,7 +92,7 @@ export class CraftSounds {
       // Stopped short (against a building, the ground, an anchor's chain): the hull booms and groans.
       const was = this.was.get(c.id) ?? v;
       this.was.set(c.id, v);
-      const out = was - v > SHIP.bump.drop ? a.at(c.pos.x, c.pos.y, SHIP.hear) : null;
+      const out = was - v > SHIP.bump.drop ? a.at(c.pos.x, c.pos.y, SHIP.hear, c.z) : null;
       if (out) {
         strike(e, out, now, 'wood', { strength: SHIP.bump.level * Math.min(1, (was - v) / 6), mass: 4000 });
         creak(e, out, now + 0.15);
@@ -130,7 +130,7 @@ export class CraftSounds {
       const was = this.notch.get(s.id);
       this.notch.set(s.id, n);
       if (was === undefined || was === n) continue;
-      const out = a.at(s.pos.x, s.pos.y, 30);
+      const out = a.at(s.pos.x, s.pos.y, 30, s.z);
       if (!out) continue;
       for (let i = Math.min(3, Math.abs(n - was)) - 1; i >= 0; i--) {
         e.burst(out, e.now + i * 0.05, 0.025, SHIP.lever.level, 'bandpass', jit(2600, 0.1), { q: 3 });
@@ -151,14 +151,15 @@ export class CraftSounds {
       }
       case 'answer': {
         const w = a.where(ev.x, ev.y);
-        const out = w.d < SHIP.answer.hear ? e.spatial(w.pan, w.d * 0.05) : null;
+        // A far ship's answer is brought near (it would be inaudible at its true distance), keeping its direction.
+        const out = w.d < SHIP.answer.hear ? e.spatial(w.right * 0.05, w.up * 0.05, w.ahead * 0.05) : null;
         const A = SHIP.answer;
         if (out) for (let i = 0; i < 2; i++) horn(e, out, t + 0.6 + i * A.gap, A.freq, A.dur, A.level, 500);
         break;
       }
       case 'station': {
         const st = this.state?.entities.get(ev.station);
-        const out = st ? a.at(st.pos.x, st.pos.y, 40) : null;
+        const out = st ? a.at(st.pos.x, st.pos.y, 40, st.z) : null;
         if (!out) break;
         if (ev.act === 'feed') {
           // Aether melting in: a rising glug and a bright shimmer.

@@ -270,7 +270,7 @@ function frame(now: number): void {
   const alpha = guest ? Math.min(1, (now - guestSnapAt) / SNAP_MS) : sinceTick;
   const menuYaw = now * 0.00004;
   renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt });
-  audio.update(sim.state, sim.tiles, meEntity, dt);
+  audio.update(sim.state, sim.tiles, sim.matter, meEntity, dt);
   const st = renderer.stats;
   ui.update({
     state: sim.state,
@@ -287,6 +287,7 @@ function frame(now: number): void {
 }
 
 input.pickedItem = () => ui.pickedItem();
+ui.spokenBy = (id) => audio.takeSpoken(id);
 input.onQuickSet = (key, id) => ui.line(`Key ${key}: ${itemDef(CONTENT, id)?.name ?? id}`);
 
 // Expose a tiny handle for debugging in the console (read-only use).

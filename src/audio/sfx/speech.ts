@@ -42,30 +42,39 @@ interface Syllable {
   stress: boolean;
   /** A pause after it (between words, longer at a comma). */
   gap: number;
+  /** Characters of the text said once it is sung (its whole word, punctuation too, on a word's last syllable). */
+  end: number;
 }
+
+/** When each part of a spoken line is heard: seconds from its start and the characters said by then. */
+export type SpokenMarks = { at: number; chars: number }[];
 
 /** A line of text as syllables: each run of vowels is one, the consonants before it its onset. */
 function syllables(text: string, max: number): Syllable[] {
   const out: Syllable[] = [];
-  for (const raw of text.toLowerCase().split(/\s+/)) {
-    const word = raw.replace(/[^a-z]/g, '');
-    if (!word) continue;
+  for (const m of text.toLowerCase().matchAll(/\S+/g)) {
+    const raw = m[0];
+    const base = m.index ?? 0;
     let onset = '';
     let first = true;
-    for (let i = 0; i < word.length && out.length < max; i++) {
-      const ch = word[i] ?? '';
+    for (let i = 0; i < raw.length && out.length < max; i++) {
+      const ch = raw[i] ?? '';
+      if (ch < 'a' || ch > 'z') continue;
       if (!(ch in VOWELS)) {
         onset += ch;
         continue;
       }
       let vowel = ch;
-      while (i + 1 < word.length && (word[i + 1] ?? '') in VOWELS) vowel += word[++i] ?? '';
-      out.push({ onset: onset.slice(-2), vowel, stress: first, gap: 0 });
+      while (i + 1 < raw.length && (raw[i + 1] ?? '') in VOWELS) vowel += raw[++i] ?? '';
+      out.push({ onset: onset.slice(-2), vowel, stress: first, gap: 0, end: base + i + 1 });
       onset = '';
       first = false;
     }
     const last = out[out.length - 1];
-    if (last) last.gap = /[,;:]$/.test(raw) ? 0.14 : 0.03;
+    if (last && last.end > base) {
+      last.gap = /[,;:]$/.test(raw) ? 0.14 : 0.03;
+      last.end = base + raw.length;
+    }
     if (out.length >= max) break;
   }
   return out;
@@ -111,9 +120,10 @@ function vowel(e: AudioEngine, out: AudioNode, t: number, dur: number, f: number
 }
 
 /** Speaks a line of text in this voice. */
-export function talk(e: AudioEngine, out: AudioNode, t: number, pv: PersonVoice, text: string, level: number): void {
+export function talk(e: AudioEngine, out: AudioNode, t: number, pv: PersonVoice, text: string, level: number): SpokenMarks {
   const syl = syllables(text, 12);
-  if (syl.length === 0) return;
+  const marks: SpokenMarks = [];
+  if (syl.length === 0) return marks;
   const end = text.trimEnd();
   const ask = end.endsWith('?');
   const shout = end.endsWith('!');
@@ -134,7 +144,12 @@ export function talk(e: AudioEngine, out: AudioNode, t: number, pv: PersonVoice,
     const dur = step * (s.stress ? 0.72 : 0.55) * (last ? 1.5 : 1) * rnd(0.9, 1.1);
     vowel(e, out, tt, dur, f, fTo, s.vowel, lv, pv, s.onset.slice(-1));
     tt += dur + s.gap + step * 0.1;
+    marks.push({ at: tt - t, chars: s.end });
   });
+  // Past the syllables it sings, the rest of the line keeps the same pace.
+  const done = marks[marks.length - 1];
+  if (done && done.chars < text.length) marks.push({ at: done.at * (text.length / done.chars), chars: text.length });
+  return marks;
 }
 
 /** A cry in this voice: the grunt of a blow, a cry of pain, a death scream, a battle cry, a shout to get attention. */
