@@ -148,6 +148,8 @@ export interface BrainDef {
   nightSense: number;
   /** Its side's feeling (-1..1) towards another side below which that side counts as an enemy. */
   hate: number;
+  /** Uses doors as a player does: opens a shut one in its way and shuts it again behind. */
+  doors?: boolean;
   behaviours: BehaviourDef[];
 }
 
@@ -178,6 +180,8 @@ export interface HabitatDef {
   /** Group size range, by day and by night. */
   group: [number, number];
   nightGroup: [number, number];
+  /** Keeps this many metres outside lived-in places (sites with villagers): never turns up in a town. */
+  clear?: number;
 }
 
 /** Where a population entry is placed in a site. */

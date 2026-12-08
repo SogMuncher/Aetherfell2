@@ -132,6 +132,7 @@ export const RULES: RulesDef = {
     improvised: { damage: 2, perKg: 2.2, kind: 'blunt', reach: 1.6, speed: 0.85, slowPerKg: 0.08, push: 0.6, pushPerKg: 0.25 },
     dropPitch: -0.55,
     impactSpeed: 4,
+    fallenBag: 'fallenBag',
   },
   skills: {
     blade: { maxHp: 4 },

@@ -1,4 +1,5 @@
-import type { Creature, SimContext, SimSystem, Vec2 } from '../../types';
+import type { AiData, Creature, SimContext, SimSystem, Vec2 } from '../../types';
+import { GROUND_Z } from '../../types';
 import { SWING_DIRS } from '../../types';
 import { dirAngle, isCreature, isDark, isDisabled, isPanicking, moveFactor, thingDef, weaponStats } from '../../content';
 import { decide } from './behaviours';
@@ -48,6 +49,7 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       decide(sense(ctx, e, brain, night));
       tendDoors(ctx, e);
     }
+    if (brain.doors && ai.shut) shutBehind(ctx, e, ai.shut);
 
     let target = ai.target !== null ? state.entities.get(ai.target) : undefined;
     if (target && (target.dead || (target.player && target.player.downed > 0))) {
@@ -118,7 +120,7 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       const tr = target ? thingDef(ctx.content, target.def).body.radius : 0;
       const onWay = ai.path !== undefined;
       const stop = ai.mode === 'spar' ? 0.3 : target && (ai.mode === 'chase' || ai.mode === 'attack') ? reach * 0.7 + tr : onWay && ai.path?.length ? 0.6 : 0.4;
-      if (onWay) openAhead(ctx, e, dx, dy, d);
+      if (onWay || (brain.doors && d > stop)) openAhead(ctx, e, dx, dy, d);
       // Pressing on along a found way but held fast (a wall corner the straight line grazes): find the way again from here.
       ai.stuck = onWay && d > stop && Math.hypot(e.vel.x, e.vel.y) < speed * 0.2 ? (ai.stuck ?? 0) + 1 : 0;
       if (ai.stuck > 30) {
@@ -182,14 +184,36 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
 
 /** Walking a found way: a shut door on the next stretch is opened the way a player does (it stays open behind). */
 function openAhead(ctx: SimContext, e: Creature, dx: number, dy: number, d: number): void {
-  const z = Math.floor(e.z + 0.3);
+  const cell = Math.floor(e.z + 0.3);
   for (let t = 0.5; t <= Math.min(1.8, d + 0.5); t += 0.5) {
     const x = Math.floor(e.pos.x + (dx / (d || 1)) * t);
     const y = Math.floor(e.pos.y + (dy / (d || 1)) * t);
+    // A leaf in the 3D layer about foot height (up a step or two to a raised house), else a door tile on the ground (GROUND_Z).
+    const z = [cell, cell + 1, cell + 2, cell - 1].find((c) => ctx.matter.doorOpen(x, y, c) !== null) ?? GROUND_Z;
     if (ctx.matter.doorOpen(x, y, z) !== false) continue;
     ctx.state.queues.use.push({ player: e.id, tileX: x, tileY: y, z, entity: null });
+    // Kept doors (a city gate) are the watch's to shut.
+    if (!ctx.matter.info(x, y, z)?.watch) e.ai.shut = { x, y, z, through: false };
     return;
   }
+}
+
+/** A door it opened is shut again once it has gone through and nobody stands in the way; walked away from, it is left. */
+function shutBehind(ctx: SimContext, e: Creature, s: NonNullable<AiData['shut']>): void {
+  const d = Math.hypot(s.x + 0.5 - e.pos.x, s.y + 0.5 - e.pos.y);
+  if (d < 0.8) s.through = true;
+  if (d > 6 || ctx.matter.doorOpen(s.x, s.y, s.z) !== true) {
+    delete e.ai.shut;
+    return;
+  }
+  if (!s.through || d < 1.4) return;
+  const inWay = ctx.query.near(s.x + 0.5, s.y + 0.5, 1.2).some((o) => {
+    const r = thingDef(ctx.content, o.def).body.radius;
+    return Math.abs(o.pos.x - s.x - 0.5) < 0.5 + r && Math.abs(o.pos.y - s.y - 0.5) < 0.5 + r && (s.z === GROUND_Z || Math.abs(o.z - s.z) < 2);
+  });
+  if (inWay) return;
+  ctx.state.queues.use.push({ player: e.id, tileX: s.x, tileY: s.y, z: s.z, entity: null });
+  delete e.ai.shut;
 }
 
 /** Feel ahead (no further than `upTo`, the next waypoint); if the way is blocked, try angles either side. */

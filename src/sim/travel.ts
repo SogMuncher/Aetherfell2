@@ -22,7 +22,8 @@ export function checkWipe(ctx: SimContext): void {
   state.queues.travel.push({ to, x, y, by: party[0]?.id ?? 0 });
   for (const e of party) {
     if (!e.player) continue;
-    if (e.actor) ctx.dropItems(e.pos.x, e.pos.y, e.z + 0.5, e.actor.inventory.splice(0));
+    const bag = e.actor?.inventory.splice(0) ?? [];
+    if (bag.length) ctx.spawn(ctx.content.rules.items.fallenBag, e.pos.x, e.pos.y, { z: e.z, prevZ: e.z, stored: bag });
     e.player.downed = 0;
     // Back on their feet whole: lost limbs grow back.
     delete e.severed;

@@ -143,6 +143,20 @@ export const PROPS: Record<ArtId, ArtDef> = {
   ...CHESTS,
   urn: urn({ sealed: false }),
   urnSealed: urn({ sealed: true }),
+  // A fallen traveller's bag: a slumped leather sack tied at the neck, its flap fallen open.
+  sack: {
+    ppm: 20,
+    variants: 3,
+    vary: 0.08,
+    colors: { hide: ['#6a4a2e', '#5a3e26', '#74522f'], cord: ['#b09a6a', '#9a865a'] },
+    parts: [
+      { shape: 'ball', align: true, size: [0.26, 0.17, 0.22], raise: 0.01, color: 'hide', surface: 'cloth' },
+      { shape: 'drum', align: true, size: [0.07, 0.07, 0], raise: 0.3, lean: 12, color: 'hide', surface: 'cloth' },
+      band(0.075, 0.33, 0.015, 'cord', 'thatch'),
+      { shape: 'box', feature: 'flap', align: true, size: [0.16, 0.02, 0.14], raise: 0.27, offset: [0.14, 0, 0], lean: 20, color: 'hide', surface: 'cloth' },
+    ],
+    features: { flap: 0.6 },
+  },
   torch: {
     ppm: 22,
     variants: 3,
