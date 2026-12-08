@@ -87,8 +87,9 @@ export interface ArtPart {
    * Swings while walking: degrees each way, and where in the stride (0..1) it is furthest forward.
    * `lift` (metres) raises it while it swings forward, so a step shows from the front and back too.
    * `fold`: it only bends one way, folding back by `swing` when furthest forward (a knee, an elbow).
+   * `roll`: it beats about the forward axis instead, from rest out to twice `swing` and back (a wing).
    */
-  stride?: { swing: number; phase: number; lift?: number; fold?: boolean };
+  stride?: { swing: number; phase: number; lift?: number; fold?: boolean; roll?: boolean };
   /**
    * Its role in body moves (content/moves.ts): 'arm' (the limb that strikes or throws), 'fore' (its
    * far half), 'off' and 'offFore' (the other arm), 'torso', 'head', 'neck' (a beast that bites).

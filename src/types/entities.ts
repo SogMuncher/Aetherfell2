@@ -57,6 +57,8 @@ export interface ActorData {
   /** Things that want this actor dead stay mad for a while. */
   lastAttacker: number | null;
   onGround: boolean;
+  /** Holds itself up in the air (a flyer flying or landing): no gravity until it perches, or is stunned and drops. */
+  aloft?: boolean;
   /** Set by a controller (AI) to ask for a swing at this analog angle (see SwingDir); melee consumes it. */
   wantSwing: number | null;
   /** Set by a controller to raise or lower a guard. */
@@ -94,7 +96,7 @@ export interface ActorData {
  * How a creature is moving right now. Behaviours (sim/ai/behaviours.ts) choose one; the steering
  * in sim/ai carries it out. Audio and music read it to tell when something is chasing you.
  */
-export type AiMode = 'idle' | 'wander' | 'graze' | 'chase' | 'flee' | 'goto' | 'run' | 'attack' | 'cast' | 'spar';
+export type AiMode = 'idle' | 'wander' | 'graze' | 'chase' | 'flee' | 'goto' | 'run' | 'attack' | 'cast' | 'spar' | 'fly' | 'land';
 
 export interface AiData {
   mode: AiMode;
@@ -113,6 +115,12 @@ export interface AiData {
   stuck?: number;
   /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */
   shut?: { x: number; y: number; z: number; through: boolean };
+  /** Flockmates it steers by in the air (ids, refreshed every few ticks). */
+  flock?: number[];
+  /** Height of the perch it is coming down on (mode 'land'). */
+  perch?: number;
+  /** Where a loud noise or a fleeing flockmate made it jump (read by `spook`). */
+  startled?: Vec2;
   /** Which way round it circles a foe in a fight (mode 'spar': moving to a spot near the foe while facing it). */
   side?: 1 | -1;
   /** This person's own wish for each behaviour of their brain (rolled from their `mind.likes`): higher is tried first, 0 or missing never. Absent = the brain's own order. */

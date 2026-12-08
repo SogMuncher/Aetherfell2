@@ -68,10 +68,15 @@ for (const raised of [false, true]) {
     thrown = !t.actor?.inventory.length;
   }
   check(`a creature's brain throws from its bag at an enemy${where}`, thrown, JSON.stringify(t.actor?.inventory));
+  // Gone, so the lifter below has nobody to fight or to beat it to the barrel.
+  sim.state.entities.delete(t.id);
+  sim.state.entities.delete(g.id);
 
   // Lift: a raider with nothing to fight takes a barrel up in both hands (the player's own lift).
   const l = spawner(sim).spawn('raider', me.pos.x - 8, me.pos.y - 8, { ...at, worn: {}, faction: me.faction });
   likesMost(l, 'lift');
+  // A follower would walk off after the traveller between its tries at the barrel.
+  if (l.ai?.likes) l.ai.likes.follow = 0;
   const crate = spawner(sim).spawn('barrel', l.pos.x + 3, l.pos.y, at);
   for (let i = 0; i < 400 && l.actor?.holding !== crate.id; i++) sim.step();
   check(`a creature's brain lifts a barrel in both hands${where}`, l.actor?.holding === crate.id && crate.heldBy === l.id, `holding ${l.actor?.holding}`);

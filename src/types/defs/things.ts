@@ -164,6 +164,8 @@ export interface ThingDef {
   actor?: {
     speed: number;
     weapon: WeaponStats;
+    /** Also flies (sim/ai/flocking.ts): holds itself up in the air while its brain flies or lands. */
+    fly?: FlyDef;
   };
   brain?: BrainId;
   /** A person's own likes, fighting style and magic (content/people.ts); their body is everyone's. */
@@ -227,4 +229,18 @@ export interface ThingDef {
   voice?: 'howl' | 'bleat' | 'grunt';
   /** Bleeds when hit (blood particles). */
   bleeds?: boolean;
+}
+
+/** How a creature flies: flocks of its own kind steer together (boids) and come down to perch. */
+export interface FlyDef {
+  /** Metres a second in the air. */
+  speed: number;
+  /** Metres a second it climbs at most (it comes down a little faster). */
+  climb: number;
+  /** Metres above what is under it (ground, treetops, roofs) it cruises at; each bird keeps its own height in this span. */
+  height: [number, number];
+  /** Metres it keeps from flockmates. */
+  space: number;
+  /** Metres it watches flockmates over (fewest neighbours it steers by: 7). */
+  near: number;
 }

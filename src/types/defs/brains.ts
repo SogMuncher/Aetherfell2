@@ -25,7 +25,15 @@ export type BehaviourDef =
    * Chases and attacks the nearest enemy (see BrainDef.hate), or whoever hurt it. `growl` is a chance per bite to snarl.
    * With a `style` it fights like someone who wants to live (sim/ai/tactics.ts); without one it just runs in and bites.
    */
-  | { do: 'hunt'; growl: number; style?: FightStyle }
+  | {
+      do: 'hunt';
+      growl: number;
+      style?: FightStyle;
+      /** Only goes for prey at most this many times its own weight (a fox takes hares, not deer); whoever hurt it always. */
+      upTo?: number;
+      /** Only goes for enemies that come within this share of its senses (a boar charges what comes close). */
+      within?: number;
+    }
   /**
    * Casts at enemies it can see, the way a player does: picks one of the spells on its own sheet (`Sheet.spells`, whose
    * distance band fits), prepares it and channels it for the spell's own channel time, facing the foe and backing off
@@ -88,6 +96,17 @@ export type BehaviourDef =
   | { do: 'sate'; above: number }
   /** Goes to the routine place where its most pressing need eases (`NeedDef.at`) once past `above`, if it can pay. */
   | { do: 'seek'; above: number }
+  /**
+   * Bolts from a fright: a loud noise (`BrainDef.startle`), fire, being hurt, or another kind of creature within `within`
+   * metres. A flyer takes to the air, a walker runs; `distance` metres away. Its own kind within `spread` m bolt with it.
+   */
+  | { do: 'spook'; within: number; distance: number; spread: number }
+  /**
+   * Flies with its flock (needs `actor.fly`): shares a heading round its home within `roam` m, lands at the end of one
+   * with chance `land` (beside flockmates already down, by food of `lure` category in sight, else high with chance
+   * `high`: a roof or a treetop), sits `stay` ticks a think, then takes off with chance `lift` or when its flock does.
+   */
+  | { do: 'flock'; roam: number; land: number; stay: [number, number]; lift: number; high: number; lure?: string }
   /** Walks its errand's way, and at the spot hunts its prey or potters within `potter` m (sim/world/awayLife.ts sets the stages). */
   | { do: 'errand'; potter: number };
 
@@ -148,6 +167,8 @@ export interface BrainDef {
   nightSense: number;
   /** Its side's feeling (-1..1) towards another side below which that side counts as an enemy. */
   hate: number;
+  /** Loud things this many metres off (blows, crashes, thunder, bursts) make it think at once (`spook` bolts from them). */
+  startle?: number;
   /** Uses doors as a player does: opens a shut one in its way and shuts it again behind. */
   doors?: boolean;
   behaviours: BehaviourDef[];

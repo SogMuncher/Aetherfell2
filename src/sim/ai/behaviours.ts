@@ -1,11 +1,12 @@
 import type { BehaviourDef, BehaviourKind, Entity } from '../../types';
-import { hauntNow, isPanicking, looksDangerous, spellFor, spellKey } from '../../content';
+import { hauntNow, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
 import { type Senses, busy, clearShot, go, goVia, isEnemy, runAlong, runFrom } from './senses';
 import { grab, throwAt } from './handling';
 import { heaveAt, liftUp, smash } from './carrying';
 import { engage } from './tactics';
 import { cover, lure, mend } from './wiles';
 import { errand, sate, seek } from './needsWays';
+import { flock, spook } from './flocking';
 
 /**
  * The shared library of behaviours every creature brain picks from (content/living.ts).
@@ -42,7 +43,11 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   },
 
   hunt(s, b) {
-    const prey = s.seen.find((o) => isEnemy(s, o));
+    const { me, ctx } = s;
+    const mass = thingDef(ctx.content, me.def).body.mass;
+    // Something flying overhead is out of reach of anything that cannot fly up to it.
+    const reach = (o: Entity): boolean => !o.actor?.aloft || o.z - me.z < 2 || !!me.actor.aloft;
+    const prey = s.seen.find((o) => isEnemy(s, o) && reach(o.e) && (o.provoked || ((b.upTo === undefined || thingDef(ctx.content, o.e.def).body.mass <= mass * b.upTo) && (b.within === undefined || o.d < s.range * b.within))));
     return prey ? engage(s, prey.e, b.style) : false;
   },
 
@@ -155,6 +160,8 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   sate,
   seek,
   errand,
+  spook,
+  flock,
 
   wander(s, b) {
     const { rng } = s.ctx;

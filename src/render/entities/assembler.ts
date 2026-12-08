@@ -83,7 +83,9 @@ export function poseSolids(asm: Assembled, pose: Pose, frame: number): Solid[] {
     const p = jt.part;
     let swing = 0;
     const wave = Math.sin((t + jt.phase) * Math.PI * 2);
-    if (pose === 'walk' && p.stride) swing += p.stride.swing * (p.stride.fold ? Math.max(0, wave) : wave);
+    let flap = 0;
+    if (pose === 'walk' && p.stride?.roll) flap = p.stride.swing * (1 + wave) * jt.side;
+    else if (pose === 'walk' && p.stride) swing += p.stride.swing * (p.stride.fold ? Math.max(0, wave) : wave);
     if (pose === 'idle' && p.idle) swing += p.idle * wave;
     let turn = ZERO;
     if (move && p.act) {
@@ -92,7 +94,7 @@ export function poseSolids(asm: Assembled, pose: Pose, frame: number): Solid[] {
       const b = keyTurn(keys, step[1]);
       turn = [mix(a[0], b[0], step[2]), mix(a[1], b[1], step[2]) * jt.side, mix(a[2], b[2], step[2]) * jt.side];
     }
-    let own = about(mul(yawM(turn[1]), mul(tiltM(swing + turn[0]), rollM(turn[2]))), jt.pivot);
+    let own = about(mul(yawM(turn[1]), mul(tiltM(swing + turn[0]), rollM(turn[2] + flap))), jt.pivot);
     const lift = pose === 'walk' ? (p.stride?.lift ?? 0) * Math.max(0, Math.cos((t + jt.phase) * Math.PI * 2)) : 0;
     if (lift) own = compose({ a: IDENT, b: [0, lift, 0] }, own);
     const x = jt.parent >= 0 && depth < 16 ? compose(place(jt.parent, depth + 1), own) : own;
