@@ -195,7 +195,7 @@ export interface GearTables {
   regions: Readonly<Record<BodyRegionId, BodyRegionDef>>;
   /**
    * The hands on the paperdoll, and how a creature holds an item at its 'hand' part: `tilt` degrees
-   * forward, `length` metres per metre the item is long in the world, gripped `grip` of the way up.
+   * forward, `length` metres per metre the item is long in the world (drawn size only, never reach), gripped `grip` of the way up.
    */
   hand: { name: string; at: readonly DollBox[]; hold: { tilt: number; length: number; grip: number } };
   forms: Readonly<Record<string, GearFormDef>>;

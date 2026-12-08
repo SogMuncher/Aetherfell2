@@ -23,7 +23,7 @@ export const GEAR: GearTables = {
     back: { name: 'Back', cover: 0.05, aim: { thrust: 1.4 }, at: [{ x: 0.02, y: 0.02, w: 0.26, h: 0.2 }], fit: { grow: [1, 1, 1], shift: [0, 0, 0] } },
     legs: { name: 'Legs', cover: 0.2, aim: { left: 1.3, right: 1.3, thrust: 0.9 }, at: [{ x: 0.3, y: 0.6, w: 0.18, h: 0.38 }, { x: 0.52, y: 0.6, w: 0.18, h: 0.38 }], limb: { share: 0.09, count: 2, effects: [{ type: 'status', id: 'bleeding', ticks: 200 }, { type: 'status', id: 'lame', ticks: 72000 }] }, fit: { grow: [1.3, 0.88, 1.3], shift: [0, 0.1, 0] } },
   },
-  hand: { name: 'Hands', at: [{ x: 0.74, y: 0.62, w: 0.22, h: 0.22 }], hold: { tilt: 62, length: 1, grip: 0.12 } },
+  hand: { name: 'Hands', at: [{ x: 0.74, y: 0.62, w: 0.22, h: 0.22 }], hold: { tilt: 62, length: 0.62, grip: 0.12 } },
   forms: {
     cap: { name: 'cap', slot: 'head', families: ['cloth', 'hide'], armor: 1, weight: 0.3, value: 6, durability: 30, parts: ['headgear'], plate: 0 },
     helm: { name: 'helm', slot: 'head', families: ['hide', 'metal'], armor: 2.2, weight: 1.5, value: 25, durability: 60, parts: ['headgear'], plate: 0.8 },

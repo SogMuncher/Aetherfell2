@@ -68,7 +68,7 @@ function heldCard(h: ArtPart, id: string): ArtPart | null {
   // A ball round the grip as big as the item reaches, so the picture's canvas has room for it.
   const r = itemWorldSize(itemDef(CONTENT, id)) * hold.length * Math.max(hold.grip, 1 - hold.grip);
   const parent = h.parent ?? h.id;
-  return { shape: 'ball', at: h.at, size: [r, r, r], color: '#000000', tilt: hold.tilt, card: id, wear: HAND_SLOT, ...(parent ? { parent } : {}) };
+  return { shape: 'ball', at: h.at, size: [r, r, r], color: '#000000', tilt: hold.tilt, card: id, act: 'grip', wear: HAND_SLOT, ...(parent ? { parent } : {}) };
 }
 
 /** Strips the wear count off an item id: the same piece looks the same however worn. */
