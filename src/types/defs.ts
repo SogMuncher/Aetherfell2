@@ -4,6 +4,7 @@ import type { BrainDef, HabitatDef, LootDef } from './defs/brains';
 import type { BrainId, FactionId, ItemId, LootId, MaterialId, RealmId, RoleId, RuneId, SiteId, StatusId, ThingId } from './defs/ids';
 import type { BurstDef, ParticleDef, ParticleKind, ViewmodelDef } from './vfx';
 import type { FactionDef, RoleDef, TalkDef } from './defs/social';
+import type { MakingRules } from './player';
 import type { BarkRules, BarkSet } from './defs/speech';
 import type { GearTables } from './gear';
 import type { HudTheme, RulesDef } from './defs/rules';
@@ -81,6 +82,7 @@ export interface Content {
   /** Names villagers are given. */
   villagerNames: readonly string[];
   rules: RulesDef;
+  making: MakingRules;
   /** Armour: body parts, garments, materials and qualities (content/gear.ts). */
   gear: GearTables;
   /** The spaces the world is made of (content/realms.ts). */

@@ -1,5 +1,5 @@
 // Picks the picture for any entity drawn from art (creature, person, prop): which individual, pose, frame and side
-import type { ArtDef, ArtId, Entity } from '../../types';
+import type { ArtDef, ArtId, BodyLook, DressDef, Entity } from '../../types';
 import { CONTENT, thingDef } from '../../content';
 import { rhash } from '../color';
 import { sideFrom, type Projection } from '../raycaster/camera';
@@ -38,6 +38,8 @@ interface Tracked {
   bare: ArtDef;
   def: ArtDef;
   variant: number;
+  /** The chosen look it was made for ('' = rolled). */
+  look: string;
   /** Picture key without handedness (recipe, variant, features). */
   key: string;
   /** Its own colours, laid over the shared picture. */
@@ -52,6 +54,15 @@ interface Tracked {
   last: number;
   /** The picture shown last (held while frozen). */
   held?: { sprite: Sprite; scale: number; colours: Uint32Array };
+}
+
+/** A traveller's chosen look laid over its dress: exact colours, features on or off, stretched taller or wider. */
+function lookDress(look: BodyLook | undefined, dress: DressDef | undefined): DressDef | undefined {
+  if (!look) return dress;
+  const colors: Record<string, readonly string[]> = { ...dress?.colors };
+  for (const [slot, c] of Object.entries(look.colors)) colors[slot] = [c];
+  const off = CONTENT.making.features.filter((f) => !look.features.includes(f));
+  return { ...dress, colors, features: [...(dress?.features ?? []), ...look.features], without: [...(dress?.without ?? []), ...off], stretch: [look.wide, look.tall, look.wide] };
 }
 
 /** How far past the halfway line between two sides (in sides) the view must go before the picture turns, so it never flickers there. */
@@ -116,18 +127,21 @@ export class ArtSprites {
     const outfit = outfitted(id, bare, e);
     const def = outfit?.def ?? bare;
     const role = e.npc ? CONTENT.roles[e.npc.role]?.dress : undefined;
-    const dress = outfit?.hides.length ? { ...role, without: [...(role?.without ?? []), ...outfit.hides] } : role;
+    const look = e.player?.look;
+    const dress = lookDress(look, outfit?.hides.length ? { ...role, without: [...(role?.without ?? []), ...outfit.hides] } : role);
+    const lookKey = look ? `${look.tall},${look.wide},${Object.values(look.colors).join('')}` : '';
     let tr = this.tracked.get(e.id);
     // A chest that opens changes recipe: it takes new colours with it.
-    if (!tr || tr.def !== def) {
-      const variant = Math.floor(rhash(e.id, 1, 211) * artVariants(def));
+    if (!tr || tr.def !== def || tr.look !== lookKey || (look && tr.variant !== look.shape % artVariants(def))) {
+      const variant = look ? look.shape % artVariants(def) : Math.floor(rhash(e.id, 1, 211) * artVariants(def));
       const features = artFeatures(def, variantSeed(id, variant), dress);
       tr = {
+        look: lookKey,
         art: id,
         bare,
         def,
         variant,
-        key: `${outfit?.id ?? id}|${variant}|${features.join(',')}`,
+        key: `${outfit?.id ?? id}|${variant}|${features.join(',')}${look ? `|${look.tall},${look.wide}` : ''}`,
         colours: artColours(def, e.id * 31 + 7, dress),
         scale: 1 + (rhash(e.id, 3, 55) - 0.5) * 2 * (def.vary ?? 0),
         phase: rhash(e.id, 4, 55),

@@ -1,7 +1,7 @@
 // Co-op transport over PeerJS: the host's gates and friends, two roads per friend (a guest's link: guest.ts)
 import Peer from 'peerjs';
 import type { DataConnection } from 'peerjs';
-import type { CheatValue, Command, HostMessage, InputSnapshot, NetStatus, SimEvent, SimState } from '../types';
+import type { CheatValue, Command, HostMessage, InputSnapshot, Making, NetStatus, SimEvent, SimState } from '../types';
 import { SharedLogTracker, cleanCheatValue, cleanFriendId, cleanInput, isGuestMessage, packFast, snapshotFor, unpackFast } from './messages';
 import { PREFIX, makeCode, netProblem, BACKLOG, openFast, peerOptions, sendFast, sureHasRoom } from './peerSetup';
 import { GuestLink, PING_MS, type CoopTimes, type GuestHandlers } from './guest';
@@ -84,7 +84,7 @@ export class NetSession {
           const playerId = wanted && !taken ? wanted : conn.peer;
           this.guests.set(conn.peer, { sure: conn, fast, playerId, heard: performance.now() + this.coop.loadGrace * 1000 });
           this.status.peers = this.guests.size;
-          enqueue({ type: 'join', playerId, name: raw.name.slice(0, 16) || 'Friend' });
+          enqueue({ type: 'join', playerId, name: raw.name.slice(0, 16) || 'Friend', making: raw.making });
           // Save is taken after the join command is queued; the guest's player appears in the next snapshot.
           const msg: HostMessage = { t: 'welcome', playerId, save: makeSave() };
           void conn.send(msg);
@@ -168,8 +168,8 @@ export class NetSession {
   }
 
   /** Become a guest of a friend's world. The menu stays up until their world arrives; `status` says how it goes. */
-  join(code: string, name: string, h: GuestHandlers): void {
-    this.guest.join(code, name, h);
+  join(code: string, name: string, h: GuestHandlers, making?: Making): void {
+    this.guest.join(code, name, h, making);
   }
 
   get localPeerId(): string | null {

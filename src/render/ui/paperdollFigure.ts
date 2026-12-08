@@ -22,6 +22,7 @@ export class DollFigure {
   private dir = FRONT;
   private last: Sprite | null = null;
   private lastKey = '';
+  private lastColours: Uint32Array | null = null;
   /** Where the last picture went on the canvas: offset and whole-pixel scale. */
   private ox = 0;
   private oy = 0;
@@ -72,8 +73,9 @@ export class DollFigure {
     if (!id || !bare) return;
     const { sprite: s, colours } = this.art.pick(e, id, bare, { dir: this.dir }, performance.now() / 1000);
     const key = `${this.dir}|${this.hover ?? ''}`;
-    if (s === this.last && key === this.lastKey) return;
+    if (s === this.last && key === this.lastKey && colours === this.lastColours) return;
     this.last = s;
+    this.lastColours = colours;
     this.lastKey = key;
     const g = this.canvas.getContext('2d');
     if (!g) return;

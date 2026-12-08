@@ -7,7 +7,7 @@ import { CONTENT, itemDef, soakAt } from './content';
 import { applySharedLog } from './net/messages';
 import { GuestView } from './net/prediction';
 import type { UiAction } from './input';
-import { Simulation, createState, saveToBrowser } from './sim';
+import { Simulation, createState, previewTraveller, saveToBrowser } from './sim';
 import { Autosave, hasSave, openSave } from './mainSave';
 import { NetSession } from './net';
 import { GameAudio } from './audio';
@@ -15,7 +15,7 @@ import { Renderer, GameUI } from './render';
 import type { MenuAction } from './render';
 import { SettingsStore } from './settings';
 import { SettingsLink } from './settingsLink';
-import type { BodyRegionId, CheatValue, Command, EntitySnapshot, ItemId, RuneId, SimEvent, SimState, ThrowAim } from './types';
+import type { BodyRegionId, CheatValue, Command, EntitySnapshot, ItemId, Making, RuneId, SimEvent, SimState, ThrowAim } from './types';
 import { startTicker } from './clock';
 import { JobPool } from './jobs/jobPool';
 import JobWorker from './jobs/jobWorker?worker&inline';
@@ -59,7 +59,8 @@ const ui = new GameUI(
       ui.toggle('escape');
       void canvas?.requestPointerLock();
     },
-    menu: (a: MenuAction, name: string, code: string) => startGame(a, name, code),
+    menu: (a: MenuAction, name: string, code: string, making?: Making) => startGame(a, name, code, making),
+    preview: (m: Making) => previewTraveller(CONTENT, m),
     cheat: (id: string, value: CheatValue) => requestCheat(id, value),
   },
   () => sim.terrain,
@@ -113,7 +114,7 @@ function localEntityId(): number | null {
   return sim.state.players[localPlayerId] ?? null;
 }
 
-function startGame(action: MenuAction, name: string, code: string): void {
+function startGame(action: MenuAction, name: string, code: string, making?: Making): void {
   audio.start();
   if (action === 'join') {
     if (!code) return;
@@ -137,7 +138,7 @@ function startGame(action: MenuAction, name: string, code: string): void {
         }
         react(events);
       },
-    });
+    }, making);
     return;
   }
   if (action === 'continue') {
@@ -146,7 +147,7 @@ function startGame(action: MenuAction, name: string, code: string): void {
   }
   localPlayerId = 'local';
   autosave.restart();
-  sim.enqueue({ type: 'join', playerId: 'local', name });
+  sim.enqueue({ type: 'join', playerId: 'local', name, making });
   if (action === 'host') net.startHost((c) => sim.enqueue(c), () => sim.save(), guestCheat);
   running = true;
   ui.closeMenu();

@@ -1,6 +1,6 @@
 import type { Entity, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
 import { bagOf, addItem, countItem, removeItem } from '../../types';
-import { itemDef, pluralName, restStamina, skillXp, thingDef } from '../../content';
+import { itemDef, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
 import { pickFromView, throwFromBag, throwHeld } from './throwing';
 import { heave, lift } from './carrying';
@@ -83,11 +83,7 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
       const s = a.sheet.skills[sk];
       if (s.xp < skillXp(s.level)) continue;
       s.xp -= skillXp(s.level);
-      s.level++;
-      const grow = ctx.content.rules.skills[sk];
-      a.sheet.maxStamina += grow.maxStamina ?? 0;
-      a.sheet.maxMana += grow.maxMana ?? 0;
-      e.maxHp += grow.maxHp ?? 0;
+      raiseSkill(ctx.content, e, sk);
       if (e.player) ctx.emit({ type: 'skillUp', player: e.id, skill: sk, level: s.level });
     }
   }

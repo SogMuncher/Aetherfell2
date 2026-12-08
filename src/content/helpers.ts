@@ -1,5 +1,5 @@
 import { CONTENT } from './index';
-import type { ActorData, Content, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, StatusDef, ThingDef } from '../types';
+import type { ActorData, Content, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, SkillId, StatusDef, ThingDef } from '../types';
 import { itemDef } from './itemDefs';
 import { rollGear } from './gearItems';
 
@@ -101,6 +101,17 @@ export function rollLoot(c: Content, id: string, rng: Rng, deep = 0): ItemStack[
 /** Experience a skill needs to go from this level to the next. */
 export function skillXp(level: number): number {
   return 20 + level * level * 12;
+}
+
+/** One level up in a skill, with what that level grows (shared by growing by doing and the making screen). */
+export function raiseSkill(content: Content, e: Entity, sk: SkillId): void {
+  const a = e.actor;
+  if (!a) return;
+  a.sheet.skills[sk].level++;
+  const grow = content.rules.skills[sk];
+  a.sheet.maxStamina += grow.maxStamina ?? 0;
+  a.sheet.maxMana += grow.maxMana ?? 0;
+  e.maxHp += grow.maxHp ?? 0;
 }
 
 /** Weight of a pile of item stacks (kg). */

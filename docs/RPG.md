@@ -12,6 +12,10 @@
   all of it drops on death (plus `onDestroy.loot`). A player who wakes away (or a wiped party) leaves it as one
   `rules.items.fallenBag` (a `store` thing, `spent`: gone once emptied, no `despawn`) where they fell. Creatures ask for the player's pick-up/throw via `actor.wantPick/wantThrow`.
   Big things (crates, pots, barrels) are lifted and heaved by everyone through `actor.holding` + `wantLift/wantHeave` (`rpg/carrying.ts`); the player's F key asks the same way.
+- Making a traveller (`content/making.ts`, `Making` in types/player.ts): a new journey, a host or a joining friend first picks
+  `picks` skills (each starts `boost` levels ahead via `raiseSkill`, the same growth as levelling), a weapon, an armour class
+  (all crude pieces, plus `wornToo`), a keepsake, and a look (`player.look`: art variant, height/build stretch, exact colours,
+  features). `startKit(content, e, making)` checks every choice against the lists (a friend's may be anything). Check: `peopleSmoke`.
 - `ai/` : one thinking loop for every creature. `senses.ts` gathers what it notices; `handling.ts` = `grab`/`throw` behaviours; `carrying.ts` = `lift`/`heave`/`smash` (senses gather `props` for them). `behaviours.ts` is the library (`BehaviourDef` in `types/defs/brains.ts`);
   a creature's brain is an ordered data list in `content/living.ts`.
   People (`content/people.ts`): one body (the traveller's) and the shared `person` brain; a kind of person (villager,

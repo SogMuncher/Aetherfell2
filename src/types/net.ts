@@ -3,12 +3,13 @@ import type { SimEvent } from './events';
 import type { Entity } from './entities';
 import type { JournalEntry, Location, Quest, WeatherState } from './world';
 import type { FactionId } from './defs';
+import type { Making } from './player';
 import type { CheatValue } from './cheats';
 
 /** Guest → host */
 export type GuestMessage =
   /** `id` is the friend's own lasting id (kept in their browser), so their character waits for them between sessions. */
-  | { t: 'hello'; name: string; id?: string }
+  | { t: 'hello'; name: string; id?: string; making?: Making }
   /** `earlier`: the few inputs before this one again, so one lost on the fast road costs nothing. */
   | { t: 'input'; input: InputSnapshot; earlier?: InputSnapshot[] }
   /** "Still here": sent on a timer, so a friend whose game is in the background is not let go. */

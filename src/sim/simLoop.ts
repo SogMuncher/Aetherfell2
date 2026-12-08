@@ -232,7 +232,7 @@ export class Simulation {
           const spawn = this.findSpawn();
           const z = this.tiles.ground(spawn.x, spawn.y);
           const e = this.ctx.spawn('player', spawn.x, spawn.y, { z, prevZ: z, player: newPlayer(c.playerId, c.name, spawn) });
-          startKit(CONTENT, e);
+          startKit(CONTENT, e, c.making);
           state.players[c.playerId] = e.id;
           this.events.push({ type: 'playerJoined', playerId: c.playerId, name: c.name });
           if (state.tick > 1) state.journal.push({ tick: state.tick, day: state.weather.day, text: `${c.name} joined the party.` });

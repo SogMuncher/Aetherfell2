@@ -1,9 +1,11 @@
 // The title screen: name, new journey or continue, host or join a friend, and the key list.
-import type { MenuAction } from './ui';
+import type { Entity, Making } from '../../types';
+import type { MenuAction } from './uiTypes';
 import { esc } from './pieces';
+import { buildMaking } from './making';
 
 /** Fills the title menu panel and wires its buttons. */
-export function buildTitleMenu(menuEl: HTMLElement, hasSave: boolean, openSettings: () => void, onMenu: (a: MenuAction, name: string, code: string) => void): void {
+export function buildTitleMenu(menuEl: HTMLElement, hasSave: boolean, openSettings: () => void, onMenu: (a: MenuAction, name: string, code: string, making?: Making) => void, preview: (m: Making) => Entity): void {
   const params = new URLSearchParams(location.search);
   const code = params.get('join') ?? '';
   menuEl.innerHTML = `
@@ -39,7 +41,9 @@ export function buildTitleMenu(menuEl: HTMLElement, hasSave: boolean, openSettin
       } catch {
         /* storage may be blocked */
       }
-      onMenu(a, name, c);
+      // A new traveller is made first; continuing (or no friend's code yet) goes straight on.
+      if (a === 'continue' || (a === 'join' && !c)) onMenu(a, name, c);
+      else buildMaking(menuEl, name, preview, (m) => (m ? onMenu(a, name, c, m) : buildTitleMenu(menuEl, hasSave, openSettings, onMenu, preview)));
     });
   });
-  }
+}

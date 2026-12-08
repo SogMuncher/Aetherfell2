@@ -79,4 +79,43 @@ export interface PlayerData {
   station?: number | null;
   /** Debug cheats switched on (see content/cheats.ts). Absent = none. */
   cheats?: PlayerCheats;
+  /** How they chose to look (the making screen); absent = rolled like anyone. */
+  look?: BodyLook;
+}
+
+/** A chosen body: which shape of the recipe, stretched taller/wider, exact colours per region, features on. */
+export interface BodyLook {
+  shape: number;
+  tall: number;
+  wide: number;
+  colors: Record<string, string>;
+  features: string[];
+}
+
+/** What a new traveller chose before setting out (the choices: content/making.ts). */
+export interface Making {
+  skills: SkillId[];
+  weapon: string;
+  armour: string;
+  keepsake: string;
+  look: BodyLook;
+}
+
+/** The choices a new traveller has. */
+export interface MakingRules {
+  /** Skills picked, and the levels each one starts ahead. */
+  picks: number;
+  boost: number;
+  weapons: readonly string[];
+  /** Armour classes: every piece is poorly made. */
+  armours: Readonly<Record<string, { name: string; worn: readonly string[] }>>;
+  /** Worn whatever the class (the glider). */
+  wornToo: readonly string[];
+  keepsakes: readonly string[];
+  tall: readonly number[];
+  wide: readonly number[];
+  /** Colour regions of the traveller's look and the choices for each. */
+  colors: Readonly<Record<string, readonly string[]>>;
+  /** Features that can be switched on or off. */
+  features: readonly string[];
 }

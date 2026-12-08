@@ -1,0 +1,42 @@
+// The UI's shapes: what the title menu can ask for, the callbacks GameUI calls out with, and what it is given each frame.
+import type { BodyRegionId, CheatValue, Entity, ItemId, Making, NetStatus, RuneId, SimState, ThrowAim } from '../../types';
+import type { Projection } from '../raycaster/camera';
+
+export type MenuAction = 'solo' | 'host' | 'join' | 'continue';
+
+export interface UiCallbacks {
+  use(id: ItemId): void;
+  drop(id: ItemId): void;
+  /** The bag: an item let go over the view, to be thrown toward that point. */
+  throwItem(aim: ThrowAim): void;
+  /** The bag: a loose item in the view was dragged into it (entity id). */
+  pickUp(entity: number): void;
+  /** The paperdoll: put this piece of armour from the bag on (or, with a slot of the hands, hold anything). */
+  wear(id: ItemId, slot?: string, on?: number): void;
+  /** The paperdoll: put on a piece of armour lying in the view (entity id). */
+  wearFrom(entity: number): void;
+  /** The paperdoll: take what is worn on this part of the body off. */
+  remove(region: BodyRegionId, on?: number): void;
+  choose(i: number): void;
+  /** The hold window: move a stack into (put) or out of a store. */
+  stow(entity: number, item: ItemId, put: boolean): void;
+  /** Runebook: make these runes the prepared spell. */
+  prepare(runes: readonly RuneId[]): void;
+  /** Title menu: set out (a new traveller brings what they chose on the making screen). */
+  menu(action: MenuAction, name: string, code: string, making?: Making): void;
+  /** The making screen: a traveller as the sim would make them, to show turning. */
+  preview(making: Making): Entity;
+  /** Settings menu, Debug cheats: ask for a cheat (the host's sim decides). */
+  cheat(id: string, value: CheatValue): void;
+}
+
+export interface UiFrame {
+  state: SimState;
+  local: Entity | null;
+  net: NetStatus;
+  proj: Projection | null;
+  /** Quick-use keys 1..4: item id, '@throwable' or ''. */
+  quick: readonly string[];
+  fps: number;
+  debug: string;
+}
