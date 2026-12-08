@@ -22,7 +22,7 @@ import { SPRITE_COLOUR } from './gpuSprites';
  * `glintGain`), and hits fade into the sky over the last `fade` share of the ray, so the end of its reach never pops.
  * A traced hit on the land is narrowed (`refine` halvings) to where the ray meets the ground before the screen is asked.
  */
-export const GPU_REFLECT = { ssrSteps: 20, ssrStart: 0.3, ssrGrow: 1.28, rayLen: 48, raySteps: 48, max: 0.85, unseen: 0.45, edge: 0.08, glint: 900, glintGain: 3, fade: 0.35, base: 0.15, mirror: 0.8, mirrorMax: 0.93, rough: 0.3, blur: 9, refine: 6 } as const;
+export const GPU_REFLECT = { ssrSteps: 20, ssrStart: 0.3, ssrGrow: 1.28, rayLen: 48, raySteps: 48, max: 0.85, unseen: 0.45, edge: 0.08, glint: 900, glintGain: 3, fade: 0.35, base: 0.15, mirror: 0.8, mirrorMax: 0.93, rough: 0.3, blur: 9, refine: 6, water: [0.35, 0.7], waterBase: 0.3 } as const;
 
 const VS = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
@@ -44,6 +44,15 @@ vec3 sceneAt(ivec2 sp, float rad){
   c += texelFetch(uScene, clamp(sp + ivec2(r, h), ivec2(0), hi), 0).rgb + texelFetch(uScene, clamp(sp + ivec2(-h, r), ivec2(0), hi), 0).rgb;
   c += texelFetch(uScene, clamp(sp + ivec2(-r, -h), ivec2(0), hi), 0).rgb + texelFetch(uScene, clamp(sp + ivec2(h, -r), ivec2(0), hi), 0).rgb;
   return c * 0.2;
+}
+// A shiny pixel found by a reflection is shown as plain water: its own colour under the sky its wavy normal mirrors.
+// One bounce only: a second ray would cost a whole pass, and the shiny pixel's own colour there holds no reflection.
+vec3 seenAt(ivec2 sp, float rad, vec3 R){
+  vec3 c = sceneAt(sp, rad); vec4 m = texelFetch(uNrm, sp, 0);
+  float s = smoothstep(${GPU_REFLECT.water[0].toFixed(2)}, ${GPU_REFLECT.water[1].toFixed(2)}, m.a); if (s <= 0.0) return c;
+  vec3 n2 = normalize(m.xyz * 2.0 - 1.0); vec3 R2 = reflect(R, n2); R2.z = abs(R2.z);
+  float f = ${GPU_REFLECT.waterBase.toFixed(2)} + (1.0 - ${GPU_REFLECT.waterBase.toFixed(2)}) * pow(1.0 - abs(dot(R, n2)), 5.0);
+  return mix(c, skyCol(R2), s * m.a * min(${GPU_REFLECT.max.toFixed(2)}, f));
 }
 bool onScreen(vec3 q, out ivec2 sp, out float w, out float edge){
   vec4 c = uVP * vec4(q, 1.0); w = c.w; if (w <= uNear) return false;
@@ -87,7 +96,12 @@ void main(){
     }
     vec3 h = from + R * t;
     // Seen on screen: its colour, fading out (not flickering) as the screen's depth there drifts from the hit's.
-    if (onScreen(h, sp, w, edge)) { float tol = 0.4 + 0.04 * w; col = mix(col, sceneAt(sp, min(${GPU_REFLECT.blur.toFixed(1)}, blurK * t / max(w, 1.0))), edge * (1.0 - smoothstep(tol, tol * 2.5, abs(lin(sp) - w)))); }
+    // A shiny surface in front of the hit there (the ray dived under water to its bed): mirror that surface as water.
+    if (onScreen(h, sp, w, edge)) {
+      float tol = 0.4 + 0.04 * w, ds = lin(sp), seen = 1.0 - smoothstep(tol, tol * 2.5, abs(ds - w));
+      if (ds < w && texelFetch(uNrm, sp, 0).a > ${GPU_REFLECT.water[0].toFixed(2)}) seen = 1.0;
+      col = mix(col, seenAt(sp, min(${GPU_REFLECT.blur.toFixed(1)}, blurK * t / max(w, 1.0)), R), edge * seen);
+    }
     col = mix(col, miss, smoothstep(${(GPU_REFLECT.rayLen * (1 - GPU_REFLECT.fade)).toFixed(1)}, ${GPU_REFLECT.rayLen.toFixed(1)}, t));
     glint = 0.0;
   } else if (R.z < 0.0) { col = uHorizon; glint = 0.0; } // down past the near field: the far land, faded into the horizon
@@ -96,7 +110,7 @@ void main(){
   for (int i = 0; i < ${GPU_REFLECT.ssrSteps}; i++){
     if (!onScreen(from + R * t, sp, w, edge)) break;
     float dz = w - lin(sp);
-    if (dz > 0.0 && dz < 0.5 + t * 0.25) { col = mix(col, sceneAt(sp, min(${GPU_REFLECT.blur.toFixed(1)}, blurK * t / max(w, 1.0))), edge); hit = true; break; }
+    if (dz > 0.0 && dz < 0.5 + t * 0.25) { col = mix(col, seenAt(sp, min(${GPU_REFLECT.blur.toFixed(1)}, blurK * t / max(w, 1.0)), R), edge); hit = true; break; }
     t = t * ${GPU_REFLECT.ssrGrow.toFixed(2)} + 0.1;
   }
   if (!hit && R.z < 0.05) k = 0.0; // a ray down that left the screen: nothing known to mirror

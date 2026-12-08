@@ -62,8 +62,11 @@ const SIDE_STICK = 0.2;
  * walk, rest, strike or lie down, read from plain sim facts (speed, a swing in progress, being
  * downed); everything else sits at its own angle. Animation state lives only here (render side).
  */
+/** Pictures banks kept (one per shape, outfit and hand). */
+const BANKS = 2000;
+
 export class ArtSprites {
-  private banks = new Map<string, ArtBank>();
+  private banks = new Map<string, { bank: ArtBank; used: number }>();
   private tracked = new Map<number, Tracked>();
   private stills = new Map<ArtId, Uint32Array>();
   private lastPrune = 0;
@@ -91,11 +94,13 @@ export class ArtSprites {
   still(id: ArtId): { sprite: Sprite; colours: Uint32Array } | null {
     const def = CONTENT.art[id];
     if (!def) return null;
-    let bank = this.banks.get(`still|${id}`);
-    if (!bank) {
-      bank = new ArtBank(assemble(id, def, 0), 1, itemCard);
-      this.banks.set(`still|${id}`, bank);
+    let held = this.banks.get(`still|${id}`);
+    if (!held) {
+      held = { bank: new ArtBank(assemble(id, def, 0), 1, itemCard), used: 0 };
+      this.banks.set(`still|${id}`, held);
     }
+    held.used = Infinity;
+    const bank = held.bank;
     let colours = this.stills.get(id);
     if (!colours) {
       colours = artColours(def, 7);
@@ -134,14 +139,20 @@ export class ArtSprites {
       this.tracked.set(e.id, tr);
     }
     const bkey = `${tr.key}|${hand}`;
-    let bank = this.banks.get(bkey);
-    if (!bank) {
+    let held = this.banks.get(bkey);
+    if (!held) {
       // Pictures are shared by every individual of the same shape; colours come per individual.
-      if (this.banks.size > 800) this.banks.clear();
+      // Full: the longest unseen quarter goes (clearing all made a crowded city repaint everyone over and over).
+      if (this.banks.size >= BANKS) {
+        const old = [...this.banks].sort((a, b) => a[1].used - b[1].used);
+        for (let i = 0; i < BANKS / 4; i++) this.banks.delete(old[i]?.[0] ?? '');
+      }
       const asm = assemble(id, def, tr.variant, dress);
-      bank = new ArtBank(this.detail === 1 ? asm : { ...asm, ppm: asm.ppm * this.detail }, hand, itemCard, !thingDef(CONTENT, e.def).craft);
-      this.banks.set(bkey, bank);
+      held = { bank: new ArtBank(this.detail === 1 ? asm : { ...asm, ppm: asm.ppm * this.detail }, hand, itemCard, !thingDef(CONTENT, e.def).craft), used: time };
+      this.banks.set(bkey, held);
     }
+    held.used = time;
+    const bank = held.bank;
     const dt = Math.min(0.1, Math.max(0, time - tr.last));
     tr.last = time;
     // Frozen solid (a `still` status): the picture holds exactly as it was.
