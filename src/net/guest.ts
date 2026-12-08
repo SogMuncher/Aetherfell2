@@ -1,7 +1,7 @@
 // A guest's link to its host: dial, two roads, keys sent, and rejoining by itself when the host goes quiet
 import Peer from 'peerjs';
 import type { DataConnection } from 'peerjs';
-import type { CheatValue, EntitySnapshot, GuestMessage, InputSnapshot, NetStatus, SharedLog, SimEvent } from '../types';
+import type { CheatValue, EntitySnapshot, GuestMessage, InputSnapshot, Making, NetStatus, SharedLog, SimEvent } from '../types';
 import { inputHasPress, isHostMessage, packFast, unpackFast } from './messages';
 import { PREFIX, friendId, netProblem, openFast, peerOptions, sendFast } from './peerSetup';
 
@@ -42,6 +42,7 @@ export interface GuestOwner {
  */
 export class GuestLink {
   private peer: Peer | null = null;
+  private making: Making | undefined;
   private host: DataConnection | null = null;
   private hostFast: RTCDataChannel | null = null;
   /** Our last few inputs, sent again with each new one (see sendInput). */
@@ -63,10 +64,11 @@ export class GuestLink {
     return this.peer?.id ?? null;
   }
 
-  join(code: string, name: string, h: GuestHandlers): void {
+  join(code: string, name: string, h: GuestHandlers, making?: Making): void {
     this.end();
     this.inGame = false;
     this.tries = 0;
+    this.making = making;
     this.dial(code, name, h);
   }
 
@@ -154,7 +156,7 @@ export class GuestLink {
     this.host = conn;
     conn.on('open', () => {
       this.owner.status.message = 'found your friend, fetching their world…';
-      const hello: GuestMessage = { t: 'hello', name, id: friendId() };
+      const hello: GuestMessage = { t: 'hello', name, id: friendId(), making: this.making };
       void conn.send(hello);
       // Timers keep running (slowly) in a background tab, unlike drawing: the host knows we are still here.
       this.pinger = setInterval(() => {

@@ -29,6 +29,7 @@ import { TALK } from './talk';
 import { BARKS } from './barks';
 import { BARK_RULES } from './speech';
 import { RULES } from './rules';
+import { MAKING } from './making';
 import { ERRANDS, NEEDS } from './needs';
 import { RUNES, RUNE_ORDER, STARTING_RUNES } from './runes';
 import { SITES } from './sites';
@@ -44,7 +45,7 @@ import { MOVES } from './moves';
 import { WORLD } from './world';
 import { validateContent } from './validate';
 
-export { fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, rollLoot, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, sway } from './helpers';
+export { fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, rollLoot, raiseSkill, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, sway } from './helpers';
 export { validateContent } from './validate';
 
 export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, levelFor, levelTable, stormOf, lumpShift, hash3, noise3, MOIST_SHIFT, FLAT, DOME, LUMP_WRAP, LUMP_SEED, airAt } from './skyField';
@@ -97,6 +98,7 @@ export const CONTENT: Content = {
   barkRules: BARK_RULES,
   villagerNames: VILLAGER_NAMES,
   rules: RULES,
+  making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
   art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART },

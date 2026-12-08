@@ -1,9 +1,10 @@
 // People: one body and one sheet for everyone, magic from the runes they know, their own likes and their own feelings (ground and 3D cells)
-import { CONTENT } from '../src/content';
+import { CONTENT, itemDef } from '../src/content';
 import type { Entity, ThingDef } from '../src/types';
 import { CUBE, STONE, check, failures, flatten, run, world } from './matterKit';
 import { tileCode } from '../src/content/tiles';
 import { hit, sheetOf, spawner } from './smokeKit';
+import { previewTraveller } from '../src/sim';
 
 const body = (t: ThingDef | undefined): string => JSON.stringify([t?.body, t?.health, t?.actor?.speed, t?.wears]);
 const kinds = Object.values(CONTENT.things).filter((t) => t.mind);
@@ -74,6 +75,26 @@ for (const raised of [false, true]) {
   sim.state.queues.effects.push({ target: { kind: 'entity', id: prey.id }, effects: [{ type: 'damage', amount: 9999, kind: 'cut' }], source: r.id, from: null });
   run(sim, 2);
   check(`a creature's kills grow its own skills${where}`, sheetOf(r).skills.blade.xp > xp0 || sheetOf(r).skills.blade.level > 1, `${xp0} → ${sheetOf(r).skills.blade.xp}`);
+}
+
+{
+  // A traveller's making: picked skills start ahead, the chosen weapon and keepsake, poorly made armour of the class, the look kept.
+  const mk = CONTENT.making;
+  const armour = Object.keys(mk.armours)[1] ?? '';
+  const look = { shape: 3, tall: mk.tall[0] ?? 1, wide: 9, colors: { skin: mk.colors.skin?.[1] ?? '', hair: '#ff00ff' }, features: ['beard', 'wings'] };
+  const e = previewTraveller(CONTENT, { skills: ['blade', 'athletics', 'charisma'], weapon: mk.weapons[1] ?? '', armour, keepsake: mk.keepsakes[0] ?? '', look });
+  const plain = previewTraveller(CONTENT, { skills: [], weapon: 'nope', armour: 'nope', keepsake: 'nope', look });
+  const ids = [...mk.weapons, ...mk.keepsakes, ...mk.wornToo, ...Object.values(mk.armours).flatMap((a) => a.worn)];
+  check('making: every offered item exists', ids.every((id) => itemDef(CONTENT, id)), ids.filter((id) => !itemDef(CONTENT, id)).join(' '));
+  const sk = sheetOf(e).skills;
+  check('making: two picked skills start ahead, a third is refused', sk.blade.level === 1 + mk.boost && sk.athletics.level === 1 + mk.boost && sk.charisma.level === 1, JSON.stringify(sk));
+  check('making: picked skills grow health and stamina as levelling does', e.maxHp > plain.maxHp && e.hp === e.maxHp && sheetOf(e).maxStamina > sheetOf(plain).maxStamina, `${e.maxHp}/${plain.maxHp}`);
+  check('making: chosen weapon in hand and keepsake in the bag', e.actor?.weapon === mk.weapons[1] && !!e.actor?.inventory.some((s) => s.id === mk.keepsakes[0]), e.actor?.weapon ?? '');
+  const worn = Object.values(e.worn ?? {});
+  check('making: the armour class is worn, every piece crude, glider kept', (mk.armours[armour]?.worn ?? []).every((id) => worn.includes(id) && id.endsWith(':crude')) && worn.includes('glider'), worn.join(' '));
+  check('making: unknown choices fall back to the plain kit', plain.actor?.weapon === CONTENT.rules.start.wield && !plain.actor?.inventory.some((s) => s.id === 'nope'), plain.actor?.weapon ?? '');
+  const l = e.player?.look;
+  check('making: the look is kept, but only to what is offered', l?.shape === 3 && l.wide === mk.wide[mk.wide.length - 1] && l.colors.skin === mk.colors.skin?.[1] && !l.colors.hair && l.features.join() === 'beard', JSON.stringify(l));
 }
 
 if (failures()) throw new Error(`${failures()} people check(s) failed`);

@@ -9,7 +9,11 @@ import type { CheatValue, Entity, EntitySnapshot, GuestMessage, HostMessage, Inp
 export function isGuestMessage(v: unknown): v is GuestMessage {
   if (typeof v !== 'object' || v === null) return false;
   const t = (v as { t?: unknown }).t;
-  if (t === 'hello') return typeof (v as { name?: unknown }).name === 'string' && (v as { name: string }).name.length <= 64;
+  if (t === 'hello') {
+    const { name, making } = v as { name?: unknown; making?: unknown };
+    const plain = making === undefined || (typeof making === 'object' && making !== null && Array.isArray((making as { skills?: unknown }).skills) && typeof (making as { look?: unknown }).look === 'object');
+    return typeof name === 'string' && name.length <= 64 && plain;
+  }
   if (t === 'ping') return true;
   if (t === 'input') {
     const { input, earlier } = v as { input?: unknown; earlier?: unknown };

@@ -124,6 +124,18 @@ export const LAYOUT_CSS = `
 #ui .menu .sub { color: var(--dim); margin-bottom: 14px; }
 #ui .menu input { width: 160px; }
 #ui .menu .row { margin: 8px 0; }
+#ui .menu.making { width: min(780px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
+#ui .menu.making h1 { font-size: 34px; }
+#ui .make-body { display: flex; gap: 14px; align-items: stretch; text-align: left; }
+#ui .make-body .doll-stage { flex: none; display: flex; align-items: flex-end; background: radial-gradient(ellipse at 50% 88%, #e8c88a33, #0000 55%), radial-gradient(ellipse at 50% 40%, #0000 40%, #0006); }
+#ui .make-body canvas { display: block; image-rendering: pixelated; touch-action: none; cursor: ew-resize; }
+#ui .make-side { flex: 1; padding: 8px 14px; }
+#ui .make-side h3 { margin: 8px 0 4px; }
+#ui .make-picks { display: flex; flex-wrap: wrap; gap: 4px; }
+#ui .make-row { display: grid; grid-template-columns: 70px 26px 1fr 26px; align-items: center; gap: 4px; margin: 2px 0; }
+#ui .make-row b { text-align: center; font-weight: normal; }
+#ui .make-row button { padding: 0; }
+#ui .make-swatch { display: inline-block; width: 40px; height: 12px; vertical-align: middle; border: 1px solid #0008; }
 #ui .menu .keys { text-align: left; font-size: 12px; color: var(--text-soft); columns: 2; margin-top: 12px; }
 #ui .hidden { display: none !important; }
 #ui.prestart > :not(.menu):not(style) { display: none !important; }

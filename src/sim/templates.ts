@@ -1,7 +1,8 @@
 // Builds entities from their definitions: the shared body parts, a character sheet for every actor, and what a new body comes with
-import type { Content, Entity, PersonMind, Rng, Sheet, SkillId, SpawnInit, ThingId } from '../types';
+import type { BodyLook, Content, Entity, Making, MakingRules, PersonMind, Rng, Sheet, SkillId, SpawnInit, ThingId } from '../types';
 import { addItem } from '../types';
-import { itemDef, rollLoot, rollOutfit, thingDef } from '../content';
+import { newPlayer } from './simState';
+import { itemDef, raiseSkill, rollLoot, rollOutfit, thingDef } from '../content';
 
 /** Builds an entity from its definition. Only instance data lives on the entity. */
 export function makeEntity(content: Content, id: number, def: ThingId, x: number, y: number, init: SpawnInit = {}): Entity {
@@ -68,17 +69,54 @@ export function newSheet(content: Content, mind?: PersonMind): Sheet {
   return sheet;
 }
 
-/** A new traveller's kit from content.rules.start: the bag, what is in the hands and what is worn. */
-export function startKit(content: Content, e: Entity): void {
+/** A new traveller's kit from content.rules.start, or from what they chose (`making`, checked against content.making). */
+export function startKit(content: Content, e: Entity, making?: Making): void {
   const st = content.rules.start;
+  const mk = content.making;
+  const own = (o: object, k: unknown): boolean => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+  const armour = making && own(mk.armours, making.armour) ? mk.armours[making.armour] : undefined;
   if (e.actor) {
     e.actor.sheet.runes = [...content.startingRunes];
     e.actor.sheet.prepared = st.prepared.filter((r) => content.startingRunes.includes(r));
     e.actor.inventory = st.inventory.map((s) => ({ ...s }));
     if (st.wield) e.actor.weapon = st.wield;
+    if (making) {
+      if (mk.weapons.includes(making.weapon)) e.actor.weapon = making.weapon;
+      if (mk.keepsakes.includes(making.keepsake)) addItem(e.actor.inventory, making.keepsake, 1);
+      const skills = [...new Set(making.skills)].filter((s): s is SkillId => own(content.rules.skills, s)).slice(0, mk.picks);
+      for (const sk of skills) for (let i = 0; i < mk.boost; i++) raiseSkill(content, e, sk);
+      e.hp = e.maxHp;
+      e.actor.sheet.stamina = e.actor.sheet.maxStamina;
+      e.actor.sheet.mana = e.actor.sheet.maxMana;
+    }
   }
-  for (const id of st.worn) {
+  if (making && e.player) e.player.look = cleanLook(mk, making.look);
+  for (const id of armour ? [...armour.worn, ...mk.wornToo] : st.worn) {
     const region = itemDef(content, id)?.armour?.region;
     if (region) (e.worn ??= {})[region] = id;
   }
+}
+
+/** A traveller made from these choices, standing alone (the making screen shows it before setting out). */
+export function previewTraveller(content: Content, making: Making): Entity {
+  const e = makeEntity(content, 1, 'player', 0, 0, { player: newPlayer('preview', '', { x: 0, y: 0 }) });
+  startKit(content, e, making);
+  return e;
+}
+
+/** A chosen look kept to what the making screen offers (it may come from a friend's machine). */
+function cleanLook(mk: MakingRules, l: BodyLook): BodyLook {
+  const near = (list: readonly number[], v: number): number => list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a), 1);
+  const colors: Record<string, string> = {};
+  for (const [slot, list] of Object.entries(mk.colors)) {
+    const c = l.colors?.[slot];
+    if (typeof c === 'string' && list.includes(c)) colors[slot] = c;
+  }
+  return {
+    shape: Math.max(0, Math.min(63, Math.floor(Number(l.shape) || 0))),
+    tall: near(mk.tall, Number(l.tall) || 1),
+    wide: near(mk.wide, Number(l.wide) || 1),
+    colors,
+    features: mk.features.filter((f) => Array.isArray(l.features) && l.features.includes(f)),
+  };
 }

@@ -1,7 +1,6 @@
 // GameUI: owns the HUD and every window, opens and closes them, routes sim events to them.
-import type { BodyRegionId, CheatValue, Entity, ItemId, NetStatus, ThrowAim, RuneId, SimEvent, SimState, WorldSampler } from '../../types';
+import type { ItemId, SimEvent, SimState, WorldSampler } from '../../types';
 import { CONTENT, itemDef, spellFor, thingDef } from '../../content';
-import type { Projection } from '../raycaster/camera';
 import { toScreen } from '../raycaster/camera';
 import { LAYOUT_CSS } from './layout';
 import { dressPieces, el, esc, piecesCss, themeCss } from './pieces';
@@ -20,41 +19,8 @@ import { TIP_CSS, Tooltips } from './tooltip';
 import { cursorCss } from './cursor';
 import type { SettingsStore } from '../../settings';
 
-export type MenuAction = 'solo' | 'host' | 'join' | 'continue';
-
-export interface UiCallbacks {
-  use(id: ItemId): void;
-  drop(id: ItemId): void;
-  /** The bag: an item let go over the view, to be thrown toward that point. */
-  throwItem(aim: ThrowAim): void;
-  /** The bag: a loose item in the view was dragged into it (entity id). */
-  pickUp(entity: number): void;
-  /** The paperdoll: put this piece of armour from the bag on (or, with a slot of the hands, hold anything). */
-  wear(id: ItemId, slot?: string, on?: number): void;
-  /** The paperdoll: put on a piece of armour lying in the view (entity id). */
-  wearFrom(entity: number): void;
-  /** The paperdoll: take what is worn on this part of the body off. */
-  remove(region: BodyRegionId, on?: number): void;
-  choose(i: number): void;
-  /** The hold window: move a stack into (put) or out of a store. */
-  stow(entity: number, item: ItemId, put: boolean): void;
-  /** Runebook: make these runes the prepared spell. */
-  prepare(runes: readonly RuneId[]): void;
-  menu(action: MenuAction, name: string, code: string): void;
-  /** Settings menu, Debug cheats: ask for a cheat (the host's sim decides). */
-  cheat(id: string, value: CheatValue): void;
-}
-
-export interface UiFrame {
-  state: SimState;
-  local: Entity | null;
-  net: NetStatus;
-  proj: Projection | null;
-  /** Quick-use keys 1..4: item id, '@throwable' or ''. */
-  quick: readonly string[];
-  fps: number;
-  debug: string;
-}
+import type { UiCallbacks, UiFrame } from './uiTypes';
+export type { MenuAction, UiCallbacks, UiFrame } from './uiTypes';
 
 export class GameUI {
   private root: HTMLElement;
@@ -125,7 +91,7 @@ export class GameUI {
     this.downedEl = el('div', 'downed hidden', host, 'You are down…');
     this.menuEl = el('div', 'panel menu', host);
     this.settings = new SettingsMenu(host, store, { cheat: (id, v) => this.cb.cheat(id, v) });
-    buildTitleMenu(this.menuEl, hasSave, () => this.settings.toggle(), (a, name, code) => this.cb.menu(a, name, code));
+    buildTitleMenu(this.menuEl, hasSave, () => this.settings.toggle(), (a, name, code, making) => this.cb.menu(a, name, code, making), (m) => this.cb.preview(m));
     dressPieces(host, CONTENT.ui);
   }
 
