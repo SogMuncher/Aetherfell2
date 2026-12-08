@@ -1,5 +1,5 @@
 // Headless checks: limbs take their own share of blows; overkill past a limb's end cuts it off (more overkill, more often),
-// a lost head kills, a lost arm drops the weapon, a lost leg limps, four-legged beasts lose legs too, the picture leaves the
+// a lost head kills, a lost arm drops the weapon, a lost leg limps, a regrowth draught grows one back, four-legged beasts lose legs too, the picture leaves the
 // limb out; on the ground and on a 3D floor. Prints PASS/FAIL per check.
 import { CONTENT } from '../src/content';
 import type { Entity } from '../src/types';
@@ -67,6 +67,15 @@ for (const raised of [false, true]) {
   sim.step();
   const legless = all.filter((e) => e.severed?.['legs'] && !e.dead);
   check(`losing a leg bleeds and limps (${where})`, legless.length > 0 && legless.every((e) => (e.status['lame'] ?? 0) > 0 && (e.status['bleeding'] ?? 0) > 0));
+  const healed = legless[0];
+  const before = healed?.severed?.['legs'] ?? 0;
+  if (healed?.actor) {
+    healed.actor.inventory.push({ id: 'regrowthDraught', count: 2 });
+    healed.actor.wantUse = 'regrowthDraught';
+  }
+  sim.step();
+  sim.step();
+  check(`a regrowth draught grows back one lost leg and the limp goes (${where})`, !!healed && (healed.severed?.['legs'] ?? 0) === before - 1 && !healed.status['lame'] && healed.actor?.inventory.some((s) => s.id === 'regrowthDraught' && s.count === 1) === true, `${before} -> ${healed?.severed?.['legs'] ?? 0}`);
 
   // A wolf has four legs to lose; a burn never cuts.
   const wolf = make('wolf', 50, 0);

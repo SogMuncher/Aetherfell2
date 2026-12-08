@@ -1,6 +1,6 @@
 // Every effect's particles (blows, fire, splashes, spells, rain splashes) from events and emitters, into the one particle system
 import { type BurstDef, GROUND_Z, type MoteLook, type ParticleKind, type ReadonlyTiles, type ReadonlyVolume, type SimEvent, type SimState, type SpellLook, type Vec2 } from '../../types';
-import { CONTENT, heldLight, spellFor, thingDef } from '../../content';
+import { CONTENT, heldLight, itemDef, spellFor, thingDef } from '../../content';
 import type { Env } from '../lighting';
 import { emitFire, type FireSink } from './fireEmitter';
 import { emitThings, type MoteSink } from './thingEmitters';
@@ -95,7 +95,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
   // ── Spell emitters: all driven by the spell's look and delivery ─────────
 
 
-  onEvent(e: SimEvent, state: SimState): void {
+  onEvent(e: SimEvent, state: SimState, localId: number | null): void {
     switch (e.type) {
       case 'hit': {
         if (e.parried) this.play(fx('parry'), e.x, e.y, e.z);
@@ -196,6 +196,25 @@ export class Particles implements FireSink, MoteSink, SpellSink {
       case 'death':
         this.play(fx('death'), e.x, e.y, 0.5);
         break;
+      case 'consumed': {
+        const it = itemDef(CONTENT, e.item);
+        const d = it ? CONTENT.effects[it.category] : undefined;
+        const who = state.entities.get(e.entity);
+        if (!it || !d || !who) break;
+        const tinted: BurstDef = { ...d, colourTo: it.tint };
+        // Motes at your own eye are faded out, so yours rise a little way ahead of you instead of at your mouth.
+        const own = e.entity === localId;
+        const dist = own ? 2.2 : 0.25;
+        const arc = own ? 0.6 : Math.PI;
+        for (let i = 0; i < d.count; i++) {
+          const a = who.angle + (Math.random() * 2 - 1) * arc;
+          const r = dist * (0.8 + Math.random() * 0.4);
+          const s = d.speed * (0.3 + Math.random() * 0.7);
+          const b = Math.random() * Math.PI * 2;
+          this.one(tinted, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, e.z - (own ? 0.5 : 0) + Math.random() * 0.3, Math.cos(b) * s, Math.sin(b) * s, d.speed * Math.random(), 0.6 + Math.random() * 0.6);
+        }
+        break;
+      }
       default:
         break;
     }

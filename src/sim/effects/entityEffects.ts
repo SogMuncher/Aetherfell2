@@ -1,7 +1,7 @@
 import { type ArmourStats, type Effect, type ItemDef, type EffectRequest, type Entity, GROUND_Z, type MaterialDef, type ReactionDef, type SimContext } from '../../types';
 import { applyToSpot } from './spotEffects';
 import { destroy } from './destroy';
-import { hurtLimb, limbGone, limbSpot } from './limbs';
+import { hurtLimb, limbGone, limbSpot, regrowLimbs } from './limbs';
 import { dirAngle, gearEffect, itemDef, pickRegion, rowAt, statusWeakness, takeBlows, thingDef } from '../../content';
 
 
@@ -114,6 +114,9 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
           if (eff.stat === 'mana') s.mana = Math.min(s.maxMana, s.mana + eff.amount * scale);
           else s.stamina = Math.min(s.maxStamina, s.stamina + eff.amount * scale);
         }
+        break;
+      case 'regrow':
+        regrowLimbs(ctx, e, eff.count);
         break;
       case 'sate': {
         const needs = e.actor?.sheet.needs;

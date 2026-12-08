@@ -235,5 +235,7 @@ function stow(ctx: SimContext, e: Entity, s: { entity: number; item: ItemId; put
 /** Drinks or eats one of this item from the bag: its `use` effects land on the user (players and creatures alike). */
 function consume(ctx: SimContext, e: Entity, id: ItemId): void {
   const use = itemDef(ctx.content, id)?.use;
-  if (use && removeItem(bagOf(e), id, 1)) ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: use, source: e.id, from: null });
+  if (!use || !removeItem(bagOf(e), id, 1)) return;
+  ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: use, source: e.id, from: null });
+  ctx.emit({ type: 'consumed', entity: e.id, item: id, x: e.pos.x, y: e.pos.y, z: e.z + thingDef(ctx.content, e.def).body.height * 0.85 });
 }

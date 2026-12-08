@@ -66,3 +66,17 @@ export function hurtLimb(ctx: SimContext, e: Entity, region: BodyRegionId, harm:
   e.hp -= Math.round(s.shock * e.maxHp);
   if (limb.fatal) e.hp = 0;
 }
+
+/** Grows back up to `count` lost limbs, the first lost body part first; lost gear stays lost. */
+export function regrowLimbs(ctx: SimContext, e: Entity, count: number): void {
+  for (let n = count; n > 0 && e.severed; n--) {
+    const region = Object.keys(e.severed).find((r) => (e.severed?.[r] ?? 0) > 0);
+    if (region === undefined) break;
+    const left = (e.severed[region] ?? 1) - 1;
+    if (left > 0) e.severed[region] = left;
+    else delete e.severed[region];
+    if (e.limbHarm) delete e.limbHarm[region];
+    if (Object.keys(e.severed).length === 0) delete e.severed;
+    ctx.emit({ type: 'regrown', entity: e.id, region });
+  }
+}

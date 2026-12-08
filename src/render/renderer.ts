@@ -88,7 +88,7 @@ export class Renderer {
   }
 
   onEvent(e: SimEvent, state: SimState, localId: number | null): void {
-    this.particles.onEvent(e, state);
+    this.particles.onEvent(e, state, localId);
     if (e.type === 'splash') this.ripples.add(e.x, e.y, e.force, e.r, e.vx, e.vy, this.time);
     else if (e.type === 'footstep' && e.surface !== 'water') this.ripples.add(e.x, e.y, 0, 0.2, 0, 0, this.time, true); // rings in puddles only
     const cam = this.lastProjection?.cam;
