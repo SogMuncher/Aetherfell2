@@ -53,8 +53,12 @@ export function stampCards(cards: readonly Solid[], source: CardSource, c: Canva
     // blade pointing at you stays over the arm and one pointing away goes behind it (never one flat depth).
     const aF = (s.a[1] ?? 0) * F[0] + (s.a[4] ?? 0) * F[1] + (s.a[7] ?? 0) * F[2];
     const slope = Math.max(-3, Math.min(3, aF / Math.max(al, 0.3))) / ppm;
+    // Shortened along its axis as it points toward or away from the viewer (a blade aimed at you reads short).
+    const short = 1 / (0.5 + 0.5 * Math.min(1, al)) - 1;
     if (al < 1e-3) [ax, ay] = [0, -1];
     else [ax, ay] = [ax / al, ay / al];
+    // The edge (picture's left of its axis) is the card's forward side: seen from the other face, the picture flips over its axis.
+    const flip = (((s.a[0] ?? 0) * R[0] + (s.a[3] ?? 0) * R[1] + (s.a[6] ?? 0) * R[2]) * ay + (s.a[3] ?? 0) * ax) < 0;
     // Rotation taking the picture's own axis onto it, run backwards per target pixel.
     const cos = ax * pic.axis[0] + ay * pic.axis[1];
     const sin = pic.axis[0] * ay - pic.axis[1] * ax;
@@ -66,8 +70,16 @@ export function stampCards(cards: readonly Solid[], source: CardSource, c: Canva
     const j1 = Math.min(h - 1, Math.ceil(gy + reach));
     for (let j = j0; j <= j1; j++) {
       for (let i = i0; i <= i1; i++) {
-        const qx = (i + 0.5 - gx) * k;
-        const qy = (j + 0.5 - gy) * k;
+        let qx = (i + 0.5 - gx) * k;
+        let qy = (j + 0.5 - gy) * k;
+        const st = (qx * ax + qy * ay) * short;
+        qx += st * ax;
+        qy += st * ay;
+        if (flip) {
+          const t = 2 * (qx * ax + qy * ay);
+          qx = t * ax - qx;
+          qy = t * ay - qy;
+        }
         const u = Math.floor(pic.grip[0] + qx * cos + qy * sin);
         const v = Math.floor(pic.grip[1] - qx * sin + qy * cos);
         if (u < 0 || v < 0 || u >= pic.n || v >= pic.n) continue;
