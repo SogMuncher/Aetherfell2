@@ -211,8 +211,12 @@ void main(){
   ivec2 px = ivec2(gl_FragCoord.xy);
   vec4 c = texelFetch(uCur, px, 0);
   vec4 lo = c, hi = c;
+  float cd = texelFetch(uCurD, px, 0).g;
+  // Only neighbours at the same depth bound the history: a roof's clear texel beside the sky let old clear sky through (blue rims).
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){
-    vec4 n = texelFetch(uCur, clamp(px + ivec2(i, j), ivec2(0), ivec2(uSize) - 1), 0); lo = min(lo, n); hi = max(hi, n);
+    ivec2 q = clamp(px + ivec2(i, j), ivec2(0), ivec2(uSize) - 1);
+    if (abs(texelFetch(uCurD, q, 0).g - cd) * 17.0 > 0.5) continue;
+    vec4 n = texelFetch(uCur, q, 0); lo = min(lo, n); hi = max(hi, n);
   }
   vec2 nd = (gl_FragCoord.xy / uSize) * 2.0 - 1.0;
   vec3 d = normalize(uFwd + uRight * nd.x * uTan.x + uUp * nd.y * uTan.y);
