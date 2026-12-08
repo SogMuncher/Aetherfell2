@@ -1,6 +1,6 @@
 // Paints a body's solids into a sprite: per-pixel ray cast (hits: bodyHit.ts), surface shading and outline
 import type { ArtDef, Surface } from '../../types';
-import { intersect, toUnit, type Prepared } from './bodyHit';
+import { blockers, intersect, lightAt, toUnit, type Prepared } from './bodyHit';
 import { SHADE_ONE } from '../palette';
 import type { Solid } from './artGrow';
 import type { Sprite } from './sprites';
@@ -92,9 +92,9 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
   const U: [number, number, number] = [F[0] * sa, ca, F[2] * sa];
   const D: [number, number, number] = [F[0] * ca, -sa, F[2] * ca];
   // Light from above, a little left of and in front of the viewer.
-  const lx = -0.45;
+  const lx = -0.7;
   const ly = 0.75;
-  const lz = -0.5;
+  const lz = -0.35;
   const L: [number, number, number] = [R[0] * lx + F[0] * lz, ly, R[2] * lx + F[2] * lz];
   const ll = Math.hypot(L[0], L[1], L[2]);
   L[0] /= ll;
@@ -102,8 +102,11 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
   L[2] /= ll;
   const flat = solids.filter((s) => s.card);
   if (flat.length) solids = solids.filter((s) => !s.card);
+  const back = 20;
+  const bs = blockers(solids, L);
+  // Things darken toward where they meet the ground (light can't reach under and between).
+  const aoH = Math.min(0.3, Math.max(0.06, top * 0.18));
   const prep: Prepared[] = solids.map((s) => {
-    const back = 20;
     // Middle of the solid and a sphere around it (a cone's middle is halfway up its length).
     const half = s.shape === 'cone' ? s.size[1] * 0.5 : 0;
     const mx = s.c[0] + (s.a[1] ?? 0) * half;
@@ -163,7 +166,6 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
         const wn = apply(s.a, nx, ny, nz);
         const nl = Math.hypot(wn[0], wn[1], wn[2]) || 1;
         const dot = (wn[0] * L[0] + wn[1] * L[1] + wn[2] * L[2]) / nl;
-        const lit = 0.5 + 0.62 * Math.max(0, dot);
         // Highlight: light reflected toward the viewer.
         const towardViewer = -(wn[0] * D[0] + wn[1] * D[1] + wn[2] * D[2]) / nl;
         // Foliage: the edges that turn away from the viewer are full of gaps you see through.
@@ -172,7 +174,14 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
           if (rhash(i, j, 31 + pi) < 0.06 + edge * edge * 0.85) continue;
         }
         best = t;
-        const spec = Math.pow(Math.max(0, dot * towardViewer), 6);
+        const wx = R[0] * sx + U[0] * sy + D[0] * (t - back);
+        const wy = R[1] * sx + U[1] * sy + D[1] * (t - back);
+        const wz = R[2] * sx + U[2] * sy + D[2] * (t - back);
+        const off = 0.7 / ppm / nl;
+        const sun = dot > 0 ? lightAt(bs, pi, [wx + wn[0] * off, wy + wn[1] * off, wz + wn[2] * off], L, rhash(i, j, 41)) : 1;
+        const ground = Math.min(1, 0.7 + (0.3 * Math.max(0, wy)) / aoH);
+        const lit = (0.44 - (1 - sun) * 0.1 + 0.7 * Math.max(0, dot) * sun) * ground;
+        const spec = Math.pow(Math.max(0, dot * towardViewer), 6) * sun;
         // Texture follows the part (in pixels of its own surface), so it does not swim as it moves.
         const ux3 = (o[0] + p.d[0] * t) * s.size[0] * ppm;
         const uy3 = (o[1] + p.d[1] * t) * s.size[1] * ppm;

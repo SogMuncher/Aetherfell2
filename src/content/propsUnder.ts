@@ -17,8 +17,14 @@ function sarcophagus(open: boolean): ArtDef {
     parts.push({ shape: 'box', align: true, size: [0.94, 0.06, 0.46], raise: 0.6, color: 'stone', surface: 'stone' });
     parts.push({ shape: 'box', align: true, size: [0.6, 0.06, 0.16], raise: 0.72, color: 'carve', surface: 'stone' });
     parts.push({ shape: 'ball', align: true, size: [0.1, 0.07, 0], raise: 0.72, offset: [-0.7, 0, 0], color: 'carve', surface: 'stone' });
+    // A crack across the lid, or the carved hands of the one inside folded on the chest.
+    parts.push({ shape: 'box', feature: 'cracked', align: true, size: [0.015, 0.01, 0.48], raise: 0.66, offset: [0.3, 0, 0], turn: 20, color: 'dark' });
+    parts.push({ shape: 'ball', feature: 'hands', align: true, size: [0.08, 0.05, 0.1], raise: 0.78, offset: [0.05, 0, 0], color: 'carve', surface: 'stone' });
   }
-  return { ppm: 20, variants: 3, vary: 0.05, colors: { stone: ['@stone'], dark: ['#3a3634', '#2e2a28'], carve: ['#8a8478', '#7a7468'], bone: ['#d8d0bc'] }, parts };
+  // A plinth under it, and moss or grave dust gathered at its foot.
+  parts.push({ shape: 'box', feature: 'plinth', align: true, size: [1.0, 0.04, 0.5], lift: -0.02, color: 'dark', surface: 'stone' });
+  parts.push({ shape: 'ball', feature: 'moss', count: [2, 4], size: [[0.15, 0.25], 0.05, 0], spread: [0.5, 0.9], color: 'moss', surface: 'leaves' });
+  return { ppm: 20, variants: 3, vary: 0.05, features: { cracked: 0.35, hands: 0.4, plinth: 0.4, moss: 0.3 }, build: { tall: [0.9, 1.1], wide: [0.9, 1.1] }, colors: { stone: ['@stone'], dark: ['#3a3634', '#2e2a28'], carve: ['#8a8478', '#7a7468'], bone: ['#d8d0bc'], moss: ['@moss'] }, parts };
 }
 
 function plate(rune: readonly string[]): ArtDef {
@@ -45,7 +51,12 @@ export const UNDER_PROPS: Record<ArtId, ArtDef> = {
       { shape: 'drum', count: [6, 9], size: [0.025, [0.18, 0.3], 0], spread: [0.05, 0.3], lean: [-85, -70], raise: 0.02, color: 'bone', surface: 'smooth' },
       { shape: 'ball', size: [0.11, 0.1, 0], raise: 0.04, offset: [0.08, 0, 0.05], color: 'bone', surface: 'smooth' },
       { shape: 'box', size: [0.03, 0.015, 0.02], raise: 0.1, offset: [0.18, 0, 0.03], color: '#2a2420' },
+      // Ribs curving out of the heap, a second skull, a rusted blade among them.
+      { shape: 'drum', feature: 'ribs', count: [3, 5], size: [0.012, 0.14, 0], spread: [0.05, 0.12], lean: [40, 70], offset: [-0.1, 0, -0.05], color: 'bone', surface: 'smooth' },
+      { shape: 'ball', feature: 'skulls', size: [0.09, 0.08, 0], raise: 0.03, offset: [-0.18, 0, 0.12], color: 'bone', surface: 'smooth' },
+      { shape: 'box', feature: 'blade', size: [0.012, 0.02, 0.3], raise: 0.03, turn: [0, 90], offset: [0.05, 0, -0.15], color: '#5a3a2a', surface: 'metal' },
     ],
+    features: { ribs: 0.5, skulls: 0.3, blade: 0.25 },
   },
   candles: {
     ppm: 24,
@@ -57,7 +68,12 @@ export const UNDER_PROPS: Record<ArtId, ArtDef> = {
       { shape: 'box', align: true, size: [0.24, 0.03, 0.04], raise: 0.86, color: 'iron', surface: 'metal' },
       { shape: 'drum', align: true, count: 3, spread: 0.4, size: [0.045, [0.12, 0.18], 0], raise: 0.9, color: 'wax', surface: 'smooth' },
       { shape: 'ball', align: true, count: 3, spread: 0.4, size: [0.03, 0.05, 0], raise: 1.06, color: 'flame', surface: 'glow' },
+      // Wax run down the stand and pooled at its foot.
+      { shape: 'drum', feature: 'drips', size: [0.012, [0.08, 0.2], 0], spread: 0.05, raise: [0.55, 0.75], color: 'wax', surface: 'smooth' },
+      { shape: 'ball', feature: 'drips', size: [[0.12, 0.16], 0.02, 0], color: 'wax', surface: 'smooth' },
     ],
+    features: { drips: 0.5 },
+    build: { tall: [0.85, 1.15], wide: [0.9, 1.1] },
   },
   lectern: {
     ppm: 20,

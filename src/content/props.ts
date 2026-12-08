@@ -28,13 +28,17 @@ function barrel(o: { tarred: boolean }): ArtDef {
     band(0.312, 0.88, 0.03, 'hoop'),
     band(0.35, 0.36, 0.025, 'hoop'),
     band(0.35, 0.62, 0.025, 'hoop'),
+    // Dark seams between the staves, a lid of boards, or a tap low on the belly.
+    { shape: 'box', feature: 'staves', count: [10, 12], size: [0.012, 0.4, 0.012], spread: 0.34, raise: 0.08, color: 'seam' },
+    { shape: 'drum', feature: 'lid', align: true, size: [0.29, 0.015, 0], raise: 0.96, color: 'wood', surface: 'wood' },
+    { shape: 'drum', feature: 'tap', at: [0.37, 0.2, 0], tilt: 90, size: [0.025, 0.05, 0.025], color: 'hoop', surface: 'metal' },
   ];
   if (o.tarred) {
     // A bung on top and a dark stain running down from it.
     parts.push({ shape: 'drum', align: true, size: [0.05, 0.02, 0], raise: 0.95, offset: [0.15, 0, 0], color: '#1e1812' });
     parts.push({ shape: 'box', align: true, size: [0.04, 0.3, 0.06], raise: 0.35, offset: [0.33, 0, 0], color: '#1e1812' });
   }
-  return { ppm: 20, variants: 3, vary: 0.06, colors: { wood: [o.tarred ? '@tarred' : '@plank'], hoop: ['@iron'] }, parts };
+  return { ppm: 20, variants: 3, vary: 0.06, features: { staves: 0.6, lid: 0.5, tap: 0.2 }, build: { tall: [0.8, 1.12], wide: [0.9, 1.1] }, colors: { wood: [o.tarred ? '@tarred' : '@plank'], hoop: ['@iron', '@brass'], seam: ['#2a1c12'] }, parts };
 }
 
 function urn(o: { sealed: boolean }): ArtDef {
@@ -44,12 +48,17 @@ function urn(o: { sealed: boolean }): ArtDef {
     band(0.115, 0.62, 0.02, 'clay', 'skin'),
     // A painted band round the belly.
     band(0.222, 0.3, 0.018, 'paint', 'smooth'),
+    // Loop handles on the shoulders, a second painted band, a chipped lip.
+    { shape: 'drum', feature: 'handles', at: [0, 0.44, 0.17], tilt: 90, size: [0.05, 0.012, 0.03], color: 'clay', surface: 'skin' },
+    { shape: 'drum', feature: 'handles', at: [0, 0.44, -0.17], tilt: 90, size: [0.05, 0.012, 0.03], color: 'clay', surface: 'skin' },
+    band(0.2, 0.42, 0.012, 'paint', 'smooth'),
+    { shape: 'box', feature: 'chipped', at: [0.1, 0.6, 0.04], size: [0.03, 0.025, 0.04], color: '#1e140c' },
   ];
   if (o.sealed) {
     parts.push({ shape: 'ball', align: true, size: [0.1, 0.04, 0], raise: 0.6, color: 'seal', surface: 'glow' });
     parts.push(band(0.224, 0.22, 0.014, 'seal', 'glow'));
   }
-  return { ppm: 22, variants: 3, vary: 0.08, colors: { clay: ['@clay'], paint: ['#2a1c14', '#e0d0b0', '#5a2a1a'], seal: ['@aether'] }, parts };
+  return { ppm: 22, variants: 4, vary: 0.08, features: { handles: 0.5, chipped: 0.25 }, build: { tall: [0.8, 1.25], wide: [0.85, 1.15] }, colors: { clay: ['@clay'], paint: ['#2a1c14', '#e0d0b0', '#5a2a1a'], seal: ['@aether'] }, parts };
 }
 
 export const PROPS: Record<ArtId, ArtDef> = {
@@ -64,7 +73,11 @@ export const PROPS: Record<ArtId, ArtDef> = {
       { shape: 'box', align: true, size: [0.04, 0.1, 0.42], raise: 1.85, offset: [0, 0, 0.3], color: 'board', surface: 'wood' },
       { shape: 'box', align: true, turn: 90, size: [0.04, 0.1, 0.38], raise: 1.6, offset: [0.28, 0, 0], color: 'board', surface: 'wood' },
       { shape: 'box', align: true, size: [0.045, 0.02, 0.3], raise: 1.93, offset: [0, 0, 0.3], color: 'ink', surface: 'wood' },
+      { shape: 'box', feature: 'third', align: true, turn: -60, size: [0.04, 0.09, 0.34], raise: 1.35, offset: [0, 0, -0.28], color: 'board', surface: 'wood' },
+      { shape: 'cone', feature: 'cap', align: true, size: [0.1, 0.12, 0.1], raise: 2.3, color: 'wood', surface: 'wood' },
     ],
+    features: { third: 0.4, cap: 0.5 },
+    build: { tall: [0.9, 1.1], wide: [0.9, 1.1] },
   },
   shopSign: {
     ppm: 20,
@@ -88,8 +101,18 @@ export const PROPS: Record<ArtId, ArtDef> = {
       { shape: 'box', align: true, size: [0.04, 0.3, 0.45], offset: [-0.48, 0, 0], color: 'wood', surface: 'wood' },
       { shape: 'box', align: true, size: [0.72, 0.07, 0.4], raise: 0.26, offset: [0.25, 0, 0], color: 'sheet', surface: 'cloth' },
       { shape: 'box', align: true, size: [0.16, 0.05, 0.3], raise: 0.33, offset: [-0.3, 0, 0], color: 'sheet', surface: 'cloth' },
-      { shape: 'box', align: true, size: [0.45, 0.04, 0.42], raise: 0.33, offset: [0.4, 0, 0], color: 'blanket', surface: 'cloth' },
+      { shape: 'box', feature: '!rumpled', align: true, size: [0.45, 0.04, 0.42], raise: 0.33, offset: [0.4, 0, 0], color: 'blanket', surface: 'cloth' },
+      // A blanket kicked into a heap, a footboard, and on the grander ones corner posts.
+      { shape: 'ball', feature: 'rumpled', align: true, size: [0.3, 0.09, 0.36], raise: 0.3, offset: [0.55, 0, 0], color: 'blanket', surface: 'cloth' },
+      { shape: 'box', feature: 'footboard', align: true, size: [0.035, 0.2, 0.43], offset: [0.98, 0, 0], color: 'wood', surface: 'wood' },
+      { shape: 'box', feature: 'posts', at: [-0.48, 0.6, 0.42], size: [0.035, 0.6, 0.035], color: 'wood', surface: 'wood' },
+      { shape: 'box', feature: 'posts', at: [-0.48, 0.6, -0.42], size: [0.035, 0.6, 0.035], color: 'wood', surface: 'wood' },
+      { shape: 'box', feature: 'posts', at: [0.98, 0.6, 0.42], size: [0.035, 0.6, 0.035], color: 'wood', surface: 'wood' },
+      { shape: 'box', feature: 'posts', at: [0.98, 0.6, -0.42], size: [0.035, 0.6, 0.035], color: 'wood', surface: 'wood' },
+      { shape: 'box', feature: 'pillow2', align: true, size: [0.13, 0.05, 0.13], raise: 0.36, offset: [-0.32, 0, 0.18], color: 'sheet', surface: 'cloth' },
     ],
+    features: { rumpled: 0.35, footboard: 0.5, posts: 0.15, pillow2: 0.3 },
+    build: { tall: [0.9, 1.15], wide: [0.9, 1.12] },
   },
   // Tables, cupboards, chests and hearths: content/propsFurniture.ts.
   ...FURNITURE,
@@ -99,7 +122,7 @@ export const PROPS: Record<ArtId, ArtDef> = {
     ppm: 20,
     variants: 3,
     vary: 0.06,
-    colors: { wood: ['@plank'], slat: ['@plank'] },
+    colors: { wood: ['@plank'], slat: ['@plank'], mark: ['#2a1c12', '#5a2a1a'], rope: ['#b09a6a', '#9a865a'] },
     parts: [
       { shape: 'box', align: true, size: [0.38, 0.36, 0.38], color: 'wood', surface: 'wood' },
       // Corner posts, top and bottom rims, and a brace across two faces.
@@ -108,7 +131,14 @@ export const PROPS: Record<ArtId, ArtDef> = {
       { shape: 'box', align: true, size: [0.4, 0.035, 0.4], raise: 0.65, color: 'slat', surface: 'wood' },
       { shape: 'box', align: true, size: [0.36, 0.03, 0.02], raise: 0.36, offset: [0, 0, 0.385], lean: 0, color: 'slat', surface: 'wood' },
       { shape: 'box', align: true, size: [0.02, 0.03, 0.36], raise: 0.36, offset: [0.385, 0, 0], color: 'slat', surface: 'wood' },
+      // A merchant's mark burnt on one face, rope handles, or the lid left askew.
+      { shape: 'box', feature: 'mark', align: true, size: [0.012, 0.08, 0.08], raise: 0.25, offset: [0.385, 0, -0.18], turn: 45, color: 'mark' },
+      { shape: 'drum', feature: 'rope', at: [0, 0.5, 0.4], roll: 90, size: [0.06, 0.012, 0.03], color: 'rope', surface: 'thatch' },
+      { shape: 'drum', feature: 'rope', at: [0, 0.5, -0.4], roll: 90, size: [0.06, 0.012, 0.03], color: 'rope', surface: 'thatch' },
+      { shape: 'box', feature: 'ajar', at: [0.05, 0.76, 0.06], yaw: 12, roll: 4, size: [0.4, 0.025, 0.4], color: 'slat', surface: 'wood' },
     ],
+    features: { mark: 0.4, rope: 0.3, ajar: 0.2 },
+    build: { tall: [0.75, 1.15], wide: [0.85, 1.15] },
   },
   ...CHESTS,
   urn: urn({ sealed: false }),
@@ -144,7 +174,7 @@ export const PROPS: Record<ArtId, ArtDef> = {
   campfire: {
     ppm: 20,
     variants: 4,
-    colors: { stone: ['@stone'], log: ['@bark'], ember: ['@ember'], ash: ['#3a3430', '#4a4440'] },
+    colors: { stone: ['@stone'], log: ['@bark'], ember: ['@ember'], ash: ['#3a3430', '#4a4440'], iron: ['@iron'] },
     parts: [
       { shape: 'drum', align: true, size: [0.32, 0.02, 0], color: 'ash', surface: 'stone' },
       // A ring of stones, tipped every which way.
@@ -152,7 +182,15 @@ export const PROPS: Record<ArtId, ArtDef> = {
       // Logs leaning together over the embers.
       { shape: 'drum', count: [3, 5], size: [0.05, [0.28, 0.34], 0], spread: [0.26, 0.32], lean: [-42, -32], raise: 0.02, color: 'log', surface: 'bark', shade: 0.1 },
       { shape: 'ball', count: [3, 5], size: [[0.06, 0.09], 0.05, 0], spread: [0, 0.14], color: 'ember', surface: 'glow' },
+      // A cooking spit on forked sticks, or a pot hung from a tripod.
+      { shape: 'drum', feature: 'spit', at: [0, 0.3, 0.42], size: [0.02, 0.3, 0.02], color: 'log', surface: 'bark' },
+      { shape: 'drum', feature: 'spit', at: [0, 0.3, -0.42], size: [0.02, 0.3, 0.02], color: 'log', surface: 'bark' },
+      { shape: 'drum', feature: 'spit', at: [0, 0.58, 0], roll: 90, size: [0.015, 0.5, 0.015], color: 'log', surface: 'bark' },
+      { shape: 'drum', feature: 'pot', count: 3, size: [0.018, 0.5, 0], spread: 0.38, lean: -24, color: 'log', surface: 'bark' },
+      { shape: 'ball', feature: 'pot', at: [0, 0.38, 0], size: [0.12, 0.1, 0.12], color: 'iron', surface: 'metal' },
+      { shape: 'box', feature: 'pot', at: [0, 0.6, 0], size: [0.008, 0.12, 0.008], color: 'iron', surface: 'metal' },
     ],
+    features: { spit: 0.25, pot: 0.25 },
   },
   stairDown: {
     ppm: 20,

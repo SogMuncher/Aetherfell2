@@ -1,13 +1,15 @@
-// Bushes, rocks, plants and small heaps (haystacks, woodpiles, wells, rubble) grown from parts, like trees (forms.ts)
+// Bushes, rocks, plants and rubble grown from parts, like trees (forms.ts); yard things are in smallFormsYard.ts
 import type { ArtDef, ArtId } from '../types';
 import { stones, BARK_BROWN, LEAF_GREEN, STONE_GREY } from './forms';
+import { YARD_FORMS } from './smallFormsYard';
 
 /** Smaller world objects: same growth rules and helpers as the trees in forms.ts. A tile names one in `sprite`. */
 export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   bush: {
     ppm: 14,
-    colors: { leaf: LEAF_GREEN, berry: ['#a02a3a', '#3a3a8a', '#c04020'] },
-    features: { berries: 0.3 },
+    colors: { leaf: LEAF_GREEN, berry: ['#a02a3a', '#3a3a8a', '#c04020'], bloom: ['#f0e8e0', '#e8a0c0', '#f0d050'], twig: BARK_BROWN },
+    features: { berries: 0.3, blossom: 0.2, twigs: 0.35 },
+    build: { tall: [0.7, 1.3], wide: [0.8, 1.2] },
     views: 1,
     vary: 0.2,
     variants: 6,
@@ -21,15 +23,21 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
         color: 'leaf',
         surface: 'leaves',
         shade: 0.12,
-        children: [{ shape: 'ball', feature: 'berries', count: [1, 3], size: [0.05, 0.05, 0.05], spread: [0.2, 0.4], lift: -0.25, color: 'berry' }],
+        children: [
+          { shape: 'ball', feature: 'berries', count: [1, 3], size: [0.05, 0.05, 0.05], spread: [0.2, 0.4], lift: -0.25, color: 'berry' },
+          { shape: 'ball', feature: 'blossom', count: [3, 6], size: [0.045, 0.035, 0], spread: [0.15, 0.4], lift: -0.12, color: 'bloom', shade: 0.1 },
+        ],
+      },
+      { shape: 'cone', feature: 'twigs', count: [3, 6], size: [0.015, [0.5, 0.8], 0], spread: [0.05, 0.3], lean: [10, 50], color: 'twig', surface: 'bark',
       },
     ],
   },
   /** A boulder: a big rounded stone with a few broken chunks against it, maybe mossy on top. */
   boulder: {
     ppm: 12,
-    colors: { stone: STONE_GREY, moss: ['@moss'] },
-    features: { moss: 0.4 },
+    colors: { stone: STONE_GREY, moss: ['@moss'], lichen: ['#b8b070', '#c8c0a0', '#a8a050'] },
+    features: { moss: 0.4, lichen: 0.45 },
+    build: { tall: [0.7, 1.25], wide: [0.85, 1.25] },
     vary: 0.2,
     variants: 8,
     parts: [
@@ -40,7 +48,10 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
         lift: -0.2,
         color: 'stone',
         surface: 'stone',
-        children: [{ shape: 'ball', feature: 'moss', size: [[0.45, 0.6], [0.12, 0.18], [0.4, 0.55]], on: 'top', lift: -0.3, color: 'moss', surface: 'leaves' }],
+        children: [
+          { shape: 'ball', feature: 'moss', size: [[0.45, 0.6], [0.12, 0.18], [0.4, 0.55]], on: 'top', lift: -0.3, color: 'moss', surface: 'leaves' },
+          { shape: 'ball', feature: 'lichen', on: 'along', along: [0.3, 0.8], count: [3, 6], size: [[0.08, 0.14], 0.02, 0], spread: [0.55, 0.7], lean: [50, 80], color: 'lichen', surface: 'fur' },
+        ],
       },
       stones([1, 3], [0.25, 0.45], [0.6, 1.0]),
     ],
@@ -48,7 +59,8 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   /** A tall standing stone, leaning a little, its runes glowing faintly. */
   standingStone: {
     ppm: 12,
-    colors: { stone: ['#6e7078', '#787a80', '#666870'], rune: ['#6edcd2', '#8ab4f0'] },
+    colors: { stone: ['#6e7078', '#787a80', '#666870'], rune: ['#6edcd2', '#8ab4f0'], lichen: ['#b8b070', '#a8a050'] },
+    features: { lichen: 0.5 },
     variants: 5,
     vary: 0.08,
     parts: [
@@ -59,7 +71,10 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
         lift: -0.1,
         color: 'stone',
         surface: 'stone',
-        children: [{ shape: 'box', on: 'along', along: [0.45, 0.85], count: [2, 3], size: [0.16, 0.03, 0.02], raise: 0, offset: [0, 0, [0.24, 0.3]], around: false, color: 'rune', surface: 'glow' }],
+        children: [
+          { shape: 'box', on: 'along', along: [0.45, 0.85], count: [2, 3], size: [0.16, 0.03, 0.02], raise: 0, offset: [0, 0, [0.24, 0.3]], around: false, color: 'rune', surface: 'glow' },
+          { shape: 'ball', feature: 'lichen', on: 'along', along: [0.05, 0.5], count: [2, 4], size: [[0.08, 0.14], [0.06, 0.1], 0.02], spread: 0.3, color: 'lichen', surface: 'fur' },
+        ],
       },
       stones([0, 2], [0.15, 0.25], [0.5, 0.8]),
     ],
@@ -67,8 +82,8 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   /** A fallen log in the grass, with a stub of a branch and a ring of moss. */
   log: {
     ppm: 12,
-    colors: { bark: BARK_BROWN, moss: ['@moss'] },
-    features: { moss: 0.5 },
+    colors: { bark: BARK_BROWN, moss: ['@moss'], fungus: ['#c8b090', '#a87a4a', '#d8c8a8'] },
+    features: { moss: 0.5, fungus: 0.3 },
     variants: 6,
     vary: 0.15,
     parts: [
@@ -84,20 +99,27 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
         children: [
           { shape: 'cone', on: 'along', along: [0.3, 0.7], size: [0.06, [0.4, 0.7], 0], lean: [50, 80], color: 'bark', surface: 'bark' },
           { shape: 'ball', feature: 'moss', on: 'along', along: [0.4, 0.6], size: [[0.25, 0.32], 0.3, [0.25, 0.32]], lean: 90, lift: -0.3, color: 'moss', surface: 'leaves' },
+          { shape: 'ball', feature: 'fungus', on: 'along', along: [0.2, 0.8], count: [2, 4], size: [[0.06, 0.1], 0.025, 0], spread: 0.3, color: 'fungus', shade: 0.12 },
         ],
       },
     ],
   },
-  /** An old stump, sawn or snapped. */
+  /** An old stump: sawn flat (pale rings on top) or snapped jagged, roots reaching out, maybe moss or shelf fungus. */
   stump: {
-    ppm: 14,
-    colors: { bark: BARK_BROWN },
+    ppm: 16,
+    colors: { bark: BARK_BROWN, cut: ['#b89a6c', '#a88a5c', '#8a7454'], moss: ['@moss'], fungus: ['#c8b090', '#a87a4a', '#d8c8a8'] },
+    features: { sawn: 0.55, moss: 0.35, fungus: 0.3 },
     views: 1,
-    variants: 5,
+    variants: 6,
     vary: 0.2,
     parts: [
-      { shape: 'cone', size: [[0.3, 0.42], [0.9, 1.3], 0], lift: -0.45, color: 'bark', surface: 'bark' },
-      { shape: 'cone', count: [3, 5], size: [[0.12, 0.18], [0.5, 0.7], 0], lean: [64, 76], lift: -0.1, color: 'bark', surface: 'bark' },
+      { shape: 'drum', size: [[0.26, 0.36], [0.18, 0.3], 0], lift: -0.04, color: 'bark', surface: 'bark', children: [
+        { shape: 'drum', feature: 'sawn', on: 'top', align: true, size: [0.24, 0.012, 0], lift: -0.01, color: 'cut', surface: 'wood' },
+        { shape: 'cone', feature: '!sawn', count: [3, 5], size: [[0.07, 0.11], [0.12, 0.3], 0], spread: [0.12, 0.22], lean: [0, 18], lift: -0.05, color: 'bark', surface: 'bark' },
+        { shape: 'ball', feature: 'fungus', on: 'along', along: [0.3, 0.8], count: [2, 4], size: [[0.06, 0.1], 0.025, 0], spread: 0.3, color: 'fungus', shade: 0.12 },
+        { shape: 'ball', feature: 'moss', on: 'along', along: [0.1, 0.3], size: [[0.3, 0.38], 0.12, 0], color: 'moss', surface: 'leaves' },
+      ] },
+      { shape: 'cone', count: [3, 6], size: [[0.08, 0.13], [0.45, 0.7], 0], lean: [72, 84], lift: -0.12, color: 'bark', surface: 'bark' },
     ],
   },
   /** Fronds of fern arching out of the forest floor. */
@@ -113,7 +135,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   mushrooms: {
     ppm: 18,
     colors: { cap: ['#a8402e', '#8a5a36', '#d8cbb0', '#b0884a'], stem: ['#e0d6c0', '#d2c6aa'] },
-    features: { glowing: 0.15 },
+    features: { glowing: 0.15, spotted: 0.3 },
     views: 1,
     variants: 6,
     vary: 0.25,
@@ -128,6 +150,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
         children: [
           { shape: 'ball', feature: '!glowing', size: [[0.07, 0.14], [0.04, 0.07], 0], lift: -0.05, color: 'cap', shade: 0.1 },
           { shape: 'ball', feature: 'glowing', size: [[0.07, 0.14], [0.04, 0.07], 0], lift: -0.05, color: '#6ad0e8', surface: 'glow' },
+          { shape: 'ball', feature: 'spotted', count: [2, 4], size: [0.015, 0.012, 0], spread: [0.03, 0.07], lift: -0.01, color: '#f0ece0' },
         ],
       },
     ],
@@ -147,8 +170,12 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
         spread: [0, 0.45],
         lean: [0, 20],
         color: 'stem',
-        children: [{ shape: 'ball', size: [[0.035, 0.055], [0.03, 0.045], 0], lift: -0.02, color: 'bloom', shade: 0.1 }],
+        children: [
+          { shape: 'ball', size: [[0.035, 0.055], [0.03, 0.045], 0], lift: -0.02, color: 'bloom', shade: 0.1 },
+          { shape: 'cone', on: 'along', along: [0.2, 0.6], count: [1, 2], size: [0.02, [0.06, 0.1], 0.006], lean: [40, 70], color: 'stem', surface: 'leaves' },
+        ],
       },
+      { shape: 'cone', count: [4, 8], size: [0.01, [0.1, 0.2], 0], spread: [0, 0.35], lean: [0, 30], color: 'stem', surface: 'leaves' },
     ],
   },
   /** Reeds and bulrushes standing in the wet. */
@@ -195,59 +222,19 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
       { shape: 'cone', count: [3, 6], size: [[0.08, 0.16], [0.5, 1.3], 0], spread: [0, 0.3], lean: [0, 38], lift: -0.05, color: 'gem', surface: 'metal', shade: 0.15 },
     ],
   },
-  /** A haystack, round and thatched, with a peaked top. */
-  haystack: {
-    ppm: 12,
-    colors: { hay: ['@hay'] },
-    views: 1,
-    variants: 4,
-    vary: 0.12,
-    parts: [
-      { shape: 'ball', size: [[0.9, 1.05], [0.75, 0.9], 0], lift: -0.3, color: 'hay', surface: 'thatch', children: [{ shape: 'cone', size: [[0.5, 0.65], [0.7, 0.9], 0], lift: -0.45, color: 'hay', surface: 'thatch' }] },
-    ],
-  },
-  /** Split logs stacked side by side. */
-  woodpile: {
-    ppm: 14,
-    colors: { bark: BARK_BROWN },
-    variants: 5,
-    vary: 0.1,
-    parts: [
-      {
-        shape: 'ball',
-        count: [7, 11],
-        around: false,
-        size: [[0.1, 0.14], [0.55, 0.7], 0],
-        offset: [0, [0.1, 0.75], [-0.55, 0.55]],
-        lean: 90,
-        turn: [-6, 6],
-        lift: -0.62,
-        color: 'bark',
-        surface: 'wood',
-        shade: 0.1,
-      },
-    ],
-  },
-  /** A village well: a ring of stones, two posts and a little peaked roof, with a bucket. */
-  well: {
-    ppm: 12,
-    colors: { stone: STONE_GREY, wood: ['#6a4a30', '#5c4028'], roof: ['#7a5034', '#8a3e2e', '#6a6058'] },
-    variants: 4,
-    vary: 0.05,
-    parts: [
-      { shape: 'ball', size: [0.62, 0.04, 0.62], raise: 0.42, color: '#22323e', surface: 'glow' },
-      { shape: 'box', count: [9, 11], size: [[0.16, 0.2], [0.28, 0.34], [0.2, 0.26]], spread: 0.7, color: 'stone', surface: 'stone', shade: 0.12 },
-      { shape: 'box', count: 2, size: [0.07, [0.95, 1.0], 0.07], spread: 0.72, color: 'wood', surface: 'wood' },
-      { shape: 'cone', size: [1.0, 0.6, 0.75], raise: 1.85, around: false, color: 'roof', surface: 'thatch' },
-      { shape: 'box', size: [0.12, 0.13, 0.12], raise: 1.0, around: false, offset: [0.15, 0, 0.1], color: 'wood', surface: 'wood' },
-    ],
-  },
   /** Tumbled stones where a wall came down. */
   rubble: {
     ppm: 12,
-    colors: { stone: ['#7a7a80', '#6c6c72', '#86847e'] },
+    colors: { stone: ['#7a7a80', '#6c6c72', '#86847e'], beam: ['#3a2c20', '#2a2018', '#5a4430'], dust: ['#8a8478', '#7a7468'] },
+    features: { beam: 0.4 },
     variants: 6,
     vary: 0.15,
-    parts: [stones([4, 8], [0.18, 0.34], [0, 0.55])],
+    parts: [
+      { shape: 'ball', size: [[0.5, 0.7], 0.08, 0], lift: -0.04, color: 'dust', surface: 'stone' },
+      stones([4, 8], [0.18, 0.34], [0, 0.55]),
+      stones([3, 6], [0.06, 0.12], [0.3, 0.8]),
+      { shape: 'box', feature: 'beam', size: [0.08, [0.6, 0.9], 0.08], lean: [60, 80], lift: -0.3, color: 'beam', surface: 'wood' },
+    ],
   },
+  ...YARD_FORMS,
 };
