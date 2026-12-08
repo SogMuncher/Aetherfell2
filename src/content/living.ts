@@ -70,6 +70,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
     sense: 15,
     nightSense: 1.2,
     hate: -0.3,
+    doors: true,
     behaviours: [
       { do: 'panic' },
       { do: 'fleeFire', chance: 0.7, distance: 14 },
@@ -108,8 +109,8 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
 
 /** What lives where, by ground and time of day. */
 export const HABITATS: HabitatDef[] = [
-  { thing: 'deer', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 4, night: 2, group: [1, 2], nightGroup: [1, 2] },
-  { thing: 'wolf', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], day: 1, night: 4, group: [1, 1], nightGroup: [1, 3] },
+  { thing: 'deer', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 4, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 20 },
+  { thing: 'wolf', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], day: 1, night: 4, group: [1, 1], nightGroup: [1, 3], clear: 60 },
   { thing: 'bogToad', tiles: [Tile.Peat], day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
   // Under the land (realm 'underworld'): what lurks on its flagstones. It is always night down there.
   { realm: 'underworld', thing: 'wolf', tiles: [Tile.Flagstone], day: 3, night: 3, group: [1, 2], nightGroup: [1, 2] },

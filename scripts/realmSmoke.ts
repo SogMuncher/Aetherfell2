@@ -239,8 +239,35 @@ const Y = 5000;
   check('without their bags', !(me.actor?.inventory.some((s) => s.id === 'coin' && s.count === 77) ?? true));
   sim.state.queues.travel.push({ to: 'underworld', x: fell.x, y: fell.y, by: me.id });
   run(sim, 3);
-  const bag = [...sim.state.entities.values()].some((o) => o.item?.id === 'coin' && o.item.count === 77 && Math.hypot(o.pos.x - fell.x, o.pos.y - fell.y) < 6);
+  const bag = [...sim.state.entities.values()].some((o) => o.stored?.some((x) => x.id === 'coin' && x.count === 77) && Math.hypot(o.pos.x - fell.x, o.pos.y - fell.y) < 6);
   check('the bag lies below where they fell, to go back for', bag);
+}
+
+// ---- on the ground: waking far off, the fallen bag still waits where they fell ----
+{
+  const { sim, me } = world(98);
+  me.actor?.inventory.push({ id: 'coin', count: 55 });
+  const fell = { x: me.pos.x, y: me.pos.y };
+  if (me.player) {
+    me.player.downed = 1;
+    me.player.respawn = { x: fell.x + 900, y: fell.y };
+  }
+  me.hp = 0;
+  run(sim, 2);
+  const bagOf = () => [...sim.state.entities.values()].find((o) => o.stored?.some((x) => x.id === 'coin'));
+  run(sim, 200);
+  const bag = bagOf();
+  check('woken far away, their bag still lies where they fell', !!bag && Math.hypot(bag.pos.x - fell.x, bag.pos.y - fell.y) < 2 && Math.hypot(me.pos.x - fell.x, me.pos.y - fell.y) > 500);
+  if (bag) {
+    me.pos.x = bag.pos.x;
+    me.pos.y = bag.pos.y;
+    me.z = bag.z;
+    // Fresh sequence numbers: the input queue plays each one only once.
+    const left = [...(bag.stored ?? [])];
+    for (const [k, st] of left.entries()) run(sim, 1, () => ({ seq: 1000 + k, stow: { entity: bag.id, item: st.id, put: false } }));
+    run(sim, 1, () => ({ seq: 2000 }));
+    check('emptied, the bag is gone and all of it is back in the pack', !bagOf() && !!me.actor?.inventory.some((x) => x.id === 'coin' && x.count >= 55));
+  }
 }
 
 console.log(failed === 0 ? 'realm checks passed' : `${failed} realm checks FAILED`);

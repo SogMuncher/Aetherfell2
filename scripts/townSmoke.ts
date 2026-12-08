@@ -5,7 +5,10 @@ import { spawner } from './smokeKit';
 import { CONTENT, hauntNow } from '../src/content';
 import { tileCode } from '../src/content/tiles';
 import { findPath, walkable } from '../src/sim/ai/paths';
+import { buildStructure } from '../src/sim/structures';
+import { makeRng } from '../src/sim/simState';
 import type { Entity, NpcData, SimContext } from '../src/types';
+import { GROUND_Z } from '../src/types';
 
 const { sim, me } = world();
 const s = sim.state;
@@ -156,7 +159,39 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
     check('real village: townsfolk start at their homes, not all in the square', folk.length > 0 && folk.every((e) => Math.hypot(e.pos.x - e.npc!.home.x, e.pos.y - e.npc!.home.y) < 5), `${folk.length} folk`);
     const smiths = folk.filter((e) => e.npc!.role === 'smith');
     check('real village: its smith has a smithy to work in (non-dwellings count too)', smiths.length === 0 || smiths.some((e) => 'smithy' in e.npc!.haunts), smiths.map((e) => Object.keys(e.npc!.haunts).join('/')).join(' '));
+    // Night in the middle of the village: roaming wolves keep to the wilds (habitat `clear`).
+    rs.weather.time = 0.95;
+    const was = new Set([...rs.entities.values()].filter((e) => e.def === 'wolf').map((e) => e.id));
+    run(real.sim, 400);
+    const wolves = [...rs.entities.values()].filter((e) => e.def === 'wolf' && !was.has(e.id) && Math.hypot(e.pos.x - town.pos.x, e.pos.y - town.pos.y) < town.radius);
+    check('real village: no wolves turn up inside it at night', wolves.length === 0, `${wolves.length} wolves`);
   } else check('real village found near the start', false);
+}
+
+// ---- Doors: folk open a shut door in their way and shut it behind them (a door tile, then a house's leaf in the 3D layer). ----
+{
+  const wall = tileCode('stoneWall');
+  const bx = X;
+  const by = Y - 16;
+  for (let i = -3; i <= 3; i++) {
+    for (const [cx, cy] of [[bx + i, by - 3], [bx + i, by + 3], [bx - 3, by + i], [bx + 3, by + i]] as const) sim.tiles.setKind(cx, cy, wall);
+  }
+  sim.tiles.setKind(bx, by - 3, tileCode('door'));
+  const home = { x: bx + 0.5, y: by + 0.5 };
+  s.weather.time = 0.9;
+  const v = folk(bx + 0.5, by - 9.5, { home, haunts: { home } });
+  calm(20 * 30, v, home);
+  check('ground: a villager opens a door tile to get home', near <= 1.8, `came within ${near.toFixed(1)} m`);
+  check('ground: and shuts it behind them', ctx.matter.doorOpen(bx, by - 3, GROUND_Z) === false);
+
+  const def = CONTENT.structures['cottage'];
+  if (!def) throw new Error('no cottage');
+  const r = buildStructure(def, s.volume, { x: X - 12, y: Y + 16, rot: 0, ground: (x, y) => sim.tiles.ground(x, y) }, makeRng({ rng: 3 }));
+  const inside = { x: r.home.x + 0.5, y: r.home.y + 0.5 };
+  const w = folk(r.door.outX + 0.5, r.door.outY - 4.5, { home: inside, haunts: { home: inside } });
+  calm(20 * 40, w, inside);
+  check('3D: a villager opens a house door to get in', near <= 1.8, `came within ${near.toFixed(1)} m`);
+  check('3D: and shuts it behind them', ctx.matter.doorOpen(r.door.outX, r.door.outY + 1, r.floor) === false);
 }
 
 console.log(failures() === 0 ? 'townSmoke: all passed' : `townSmoke: ${failures()} failed`);

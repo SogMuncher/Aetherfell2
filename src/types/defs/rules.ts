@@ -275,6 +275,8 @@ export interface ItemRules {
   dropPitch: number;
   /** A thrown item flying into something at least this fast (m/s) takes a blow. */
   impactSpeed: number;
+  /** What a fallen player's bag becomes where they fell (a thing with a `store`): it never wanders off. */
+  fallenBag: ThingId;
 }
 
 /**

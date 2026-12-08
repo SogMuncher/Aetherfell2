@@ -177,7 +177,7 @@ export interface ThingDef {
   /** Worked by a player standing at it (a wheel, a lever, a fuel tank). */
   station?: StationDef;
   /** Keeps items put into it (E opens it beside the bag). */
-  store?: { slots: number };
+  store?: { slots: number; /** Gone once emptied (a fallen bag). */ spent?: boolean };
   /** Its chain's greatest length when fitted with a `tie` (an anchor): a chain you can climb. */
   chain?: number;
   /** Fitted aboard, it turns to point downwind (a windsock). */

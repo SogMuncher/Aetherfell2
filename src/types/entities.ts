@@ -111,6 +111,8 @@ export interface AiData {
   aim?: Vec2;
   /** Ticks spent pressing on a found way without getting anywhere (caught on a wall corner): past a second and a half the way is found again from here. */
   stuck?: number;
+  /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */
+  shut?: { x: number; y: number; z: number; through: boolean };
   /** Which way round it circles a foe in a fight (mode 'spar': moving to a spot near the foe while facing it). */
   side?: 1 | -1;
   /** This person's own wish for each behaviour of their brain (rolled from their `mind.likes`): higher is tried first, 0 or missing never. Absent = the brain's own order. */

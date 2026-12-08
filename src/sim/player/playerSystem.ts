@@ -190,7 +190,8 @@ function wake(ctx: SimContext, e: Entity): void {
   const p = e.player;
   if (!p) return;
   // Like any body that falls, the bag stays where you fell (a friend's revive keeps it).
-  if (e.actor) ctx.dropItems(e.pos.x, e.pos.y, e.z + 0.5, e.actor.inventory.splice(0));
+  const bag = e.actor?.inventory.splice(0) ?? [];
+  if (bag.length) ctx.spawn(ctx.content.rules.items.fallenBag, e.pos.x, e.pos.y, { z: e.z, prevZ: e.z, stored: bag });
   e.pos.x = p.respawn.x;
   e.pos.y = p.respawn.y;
   e.prev.x = e.pos.x;

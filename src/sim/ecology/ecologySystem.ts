@@ -92,6 +92,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
       const y = p.pos.y + Math.sin(a) * d;
       const kind = tiles.kind(x, y);
       if (!h.tiles.includes(kind) || tiles.ground(x, y) < 0.5) continue;
+      if (h.clear !== undefined && state.locations.some((l) => !!ctx.content.sites[l.kind]?.villagers?.length && Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + (h.clear ?? 0))) continue;
       const [lo, hi] = night ? h.nightGroup : h.group;
       const pack = lo + rng.int(hi - lo + 1);
       for (let i = 0; i < pack; i++) {

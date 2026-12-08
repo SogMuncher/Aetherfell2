@@ -25,6 +25,7 @@ const heapF: number[] = [];
 /** How high a walker steps up onto a floor of the 3D layer (as physics allows), and how far the ground may rise or a floor drop per cell. */
 const STEP = 0.55;
 const SLOPE = 1;
+const TREADS = [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] as const;
 const DROP = 2.5;
 
 /**
@@ -38,7 +39,16 @@ export function walkable(ctx: SimContext, cx: number, cy: number, from: number):
   // Ground not made yet is never made by a search (that stalls a step): it counts as closed until the world loads it.
   if (!ctx.tiles.loaded(x, y) || ctx.tiles.blocked(x, y)) return NaN;
   const g = ctx.tiles.ground(x, y);
-  const h = Math.max(g, ctx.state.volume.floorBelow(x, y, from + STEP, from - DROP));
+  let h = Math.max(g, ctx.state.volume.floorBelow(x, y, from + STEP, from - DROP));
+  // Fine treads inside one cell (a doorstep's two half-metre steps): climbed one after another, as a walker does.
+  if (h !== g) {
+    for (let pass = 0; pass < 2; pass++) {
+      for (const [qx, qy] of TREADS) {
+        const q = ctx.state.volume.floorBelow(cx + qx, cy + qy, h + STEP, h);
+        if (q > h) h = q;
+      }
+    }
+  }
   if (h - from > (h === g ? SLOPE : STEP) || from - h > DROP) return NaN;
   if (ctx.state.volume.solidBetween(x, y, h + 0.6, h + 1.5) && !doorway(ctx, cx, cy, Math.floor(h + 0.3))) return NaN;
   return ctx.tiles.info(x, y).liquid && g < -0.4 ? NaN : h;

@@ -4,6 +4,7 @@ import { CREATURES } from './creatures';
 import { PEOPLE } from './people';
 import { AIRSHIP } from './crafts';
 import { UNDER_THINGS } from './thingsUnder';
+import { LOOSE_THINGS } from './thingsLoose';
 
 /**
  * Entity archetypes built from traits. Systems act on the traits, never on the id, so a new
@@ -277,14 +278,6 @@ export const THINGS: Record<ThingId, ThingDef> = {
     onJump: [{ type: 'push', force: 10, lift: 9 }],
     sprite: null,
   },
-  looseItem: {
-    name: 'item',
-    body: { radius: 0.18, height: 0.25, mass: 0.5, solid: false },
-    material: 'glass',
-    carry: true,
-    despawn: 260,
-    sprite: 'item',
-  },
   bolt: {
     name: 'rune bolt',
     body: { radius: 0.2, height: 0.3, mass: 0.2, solid: false, ghost: true },
@@ -301,4 +294,5 @@ export const THINGS: Record<ThingId, ThingDef> = {
     sprite: null,
   },
   ...UNDER_THINGS,
+  ...LOOSE_THINGS,
 };

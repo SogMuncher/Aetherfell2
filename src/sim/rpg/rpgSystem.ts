@@ -229,6 +229,7 @@ function stow(ctx: SimContext, e: Entity, s: { entity: number; item: ItemId; put
   }
   removeItem(from, s.item, n);
   addItem(to, s.item, n);
+  if (room?.spent && kept.length === 0) t.dead = true;
 }
 
 /** Drinks or eats one of this item from the bag: its `use` effects land on the user (players and creatures alike). */
