@@ -79,4 +79,7 @@ export type SimEvent =
   | { type: 'armour'; entity: number; region: string; item: ItemId | null; broke?: boolean }
   /** A limb of `region` was cut off; `lost` of them are gone now. */
   | { type: 'severed'; entity: number; region: string; lost: number; x: number; y: number; z: number }
-  | { type: 'statusOn'; entity: number; status: string };
+  | { type: 'statusOn'; entity: number; status: string }
+  | { type: 'regrown'; entity: number; region: string }
+  /** Someone drank or ate one of this item (at their mouth). */
+  | { type: 'consumed'; entity: number; item: ItemId; x: number; y: number; z: number };

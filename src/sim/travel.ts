@@ -19,7 +19,7 @@ export function checkWipe(ctx: SimContext): void {
     x += e.pos.x / party.length;
     y += e.pos.y / party.length;
   }
-  state.queues.travel.push({ to, x, y, by: party[0]?.id ?? 0 });
+  state.queues.travel.push({ to, x, y, by: party[0]?.id ?? 0, wiped: true });
   for (const e of party) {
     if (!e.player) continue;
     const bag = e.actor?.inventory.splice(0) ?? [];
@@ -48,7 +48,7 @@ export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): 
   const base = openFloorNear(tiles, t.x, t.y);
   const z0 = tiles.ground(base.x, base.y);
   // The way back stands where they arrive.
-  const marker = def?.arrival?.thing;
+  const marker = t.wiped ? undefined : def?.arrival?.thing;
   if (marker !== undefined) {
     let have = false;
     for (const e of state.entities.values()) if (e.def === marker && Math.hypot(e.pos.x - base.x, e.pos.y - base.y) < 3) have = true;

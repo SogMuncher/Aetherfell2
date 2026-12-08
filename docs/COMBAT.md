@@ -34,7 +34,8 @@
   chance to sever = `chance` x (overkill / the blow's `full` strength: the weapon's full charge on that swing) ^ `curve` x kind.
   Losing one: `effects` (bleeding, lame), `holds` drops the weapon, the last one drops its armour, `fatal` kills. `Entity.severed`
   counts lost limbs; a body's own `limbs` overrides the count (four legs). Pictures leave them out and crumble the lost one
-  (`render/entities/limbArt.ts`: parts marked `wear`). Revived players get theirs back.
+  (`render/entities/limbArt.ts`: parts marked `wear`). Revived players get theirs back; the `regrow` effect
+  (regrowthDraught, in chest loot) grows `count` back. Drinking/eating emits `consumed`: burst `CONTENT.effects[category]` + gulp/chew sound.
 - Fight length: health is high (raider 160, player 250) and limb `share`s small (arms .08), so limbs usually go first
   (`fightSmoke`: ~7 charged axe blows per raider, nearly all lose a limb). Armour (`combat.armour`): each point takes off
   `flat` plus `share` of the blow (at most `most`).

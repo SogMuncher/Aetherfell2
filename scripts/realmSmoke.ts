@@ -236,6 +236,7 @@ const Y = 5000;
   }
   run(sim, 3);
   check('everyone down below: they wake on the surface', sim.state.realm === 'overworld' && (me.player?.downed ?? 1) === 0 && me.hp > 0);
+  check('no way back down is raised where they wake', ![...sim.state.entities.values()].some((o) => o.def === 'descent' && Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y) < 8));
   check('without their bags', !(me.actor?.inventory.some((s) => s.id === 'coin' && s.count === 77) ?? true));
   sim.state.queues.travel.push({ to: 'underworld', x: fell.x, y: fell.y, by: me.id });
   run(sim, 3);

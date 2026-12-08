@@ -20,6 +20,9 @@ export const EFFECTS: Record<string, BurstDef> = {
   impact: { kind: 'dust', count: 4, speed: 2, colour: 0x8c785a, life: 0.6, size: 0.1 },
   death: { kind: 'dust', count: 16, speed: 2, colour: 0x786450, life: 1, size: 0.12 },
   splash: { kind: 'water', count: 10, speed: 3, colour: 0xaac8f0, colourTo: 0xf4faff, life: 0.9, size: 0.07 },
+  // Drinking and eating: keyed by the item's category, tinted toward the item's own colour
+  potion: { kind: 'magic', count: 16, speed: 0.6, colour: 0xf0f8ff, glow: true, life: 1.1, size: 0.07 },
+  food: { kind: 'crumb', count: 7, speed: 1.2, colour: 0xd8c8a0, life: 0.7, size: 0.05 },
   // Fire, frost and water on tiles
   ignite: { kind: 'flame', count: 4, speed: 1.5, colour: 0xffa03c, glow: true, life: 0.5, size: 0.2 },
   douse: { kind: 'smoke', count: 6, speed: 0.8, colour: 0xc8c8c8, life: 2, size: 0.4 },

@@ -94,6 +94,25 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       for (let i = 2 + Math.floor(Math.random() * (3 + size * 4)); i > 0; i--) e.tone(out, 'sine', rnd(600, 1400), t + rnd(0.05, 0.3 + size * 0.2), 0.06, 0.03, { to: rnd(1600, 2400) });
       break;
     }
+    case 'consumed': {
+      const out = ev.entity === localId ? e.sfx : a.at(ev.x, ev.y, 20);
+      const it = itemDef(CONTENT, ev.item);
+      if (!out || !it) break;
+      const v = ev.entity === localId ? 1 : 0.6;
+      if (it.category === 'food') {
+        // Bites and chewing: dry crunches, then softer ones.
+        for (let i = 0, n = 3 + Math.floor(Math.random() * 3); i < n; i++) e.burst(out, t + i * jit(0.22, 0.25), jit(0.07, 0.3), (i === 0 ? 0.09 : 0.05) * v, 'bandpass', rnd(1400, 2600) / (1 + i * 0.15), { q: 1.5 });
+        break;
+      }
+      // Gulps: a low wet glug each, rising as the flask empties, then a little glassy shimmer if it is a potion.
+      for (let i = 0, n = 2 + Math.floor(Math.random() * 2); i < n; i++) {
+        const at = t + i * jit(0.3, 0.15);
+        e.burst(out, at, jit(0.12, 0.2), 0.08 * v, 'lowpass', jit(320, 0.15), { q: 4, to: jit(520, 0.15) });
+        e.tone(out, 'sine', jit(140 + i * 25, 0.1), at, 0.1, 0.05 * v, { to: jit(260 + i * 30, 0.1) });
+      }
+      if (it.category === 'potion') for (let i = 0; i < 4; i++) e.tone(out, 'triangle', rnd(1300, 2200), t + 0.75 + i * jit(0.07, 0.3), 0.3, 0.025 * v, { to: rnd(1800, 2800) });
+      break;
+    }
     case 'jump':
       if (ev.entity === localId) e.burst(e.sfx, t, jit(0.08, 0.2), 0.04, 'lowpass', jit(400, 0.15));
       break;
