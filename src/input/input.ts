@@ -127,10 +127,10 @@ export class InputSystem {
   }
 
   /**
-   * Called once per sim tick. `frozen` (a panel has the mouse) keeps you standing still but still
-   * delivers what the panel asked for, like using an item or preparing a spell.
+   * Called once per sim tick. `frozen` (a panel has the mouse) drops clicks and actions but still delivers
+   * what the panel asked for; you can still walk unless `still` (a menu is up).
    */
-  snapshot(frozen = false): InputSnapshot {
+  snapshot(frozen = false, still = false): InputSnapshot {
     const k = this.keyboard;
     const m = this.mouse;
     const fwd = (k.isDown('KeyW') || k.isDown('ArrowUp') ? 1 : 0) - (k.isDown('KeyS') || k.isDown('ArrowDown') ? 1 : 0);
@@ -163,9 +163,12 @@ export class InputSystem {
       stow: this.stow,
     };
     this.latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false };
-    if (frozen) {
+    if (still) {
       snap.forward = snap.strafe = 0;
-      snap.sprint = snap.jump = snap.jumpHeld = snap.attack = snap.block = false;
+      snap.sprint = snap.jump = snap.jumpHeld = false;
+    }
+    if (frozen) {
+      snap.attack = snap.block = false;
       snap.interact = snap.grab = snap.cast = snap.throwHeld = snap.sheathe = false;
     }
     this.prepare = null;
