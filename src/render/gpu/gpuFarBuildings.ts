@@ -106,7 +106,7 @@ export class GpuFarBuildings {
   private frame = 0;
   private at = { x: NaN, y: NaN, v: -1 };
   /** Near buildings drawn whole because they are not raised yet: looked at again until they are. */
-  private standing = 0;
+  private standingAt: number[] = [];
   /** Towns printed by background jobs, per square of `tile` metres asked for (null: asked, not back yet)... */
   private tiles = new Map<string, FarPrints | null>();
   /** ...and every printed town once, by its place's key; `version` goes up when one comes in. */
@@ -199,7 +199,7 @@ export class GpuFarBuildings {
     const B2 = GPU_FAR_BUILDINGS.boxes ** 2;
     const r0 = GPU_STRUCT.range - GPU_STRUCT.fade - 8;
     const r1 = GPU_STRUCT.range;
-    let standing = 0;
+    const standingAt: number[] = [];
     this.at = { x: ex, y: ey, v: this.version };
     let n = 0;
     for (let pass = 0; pass < 2; pass++) {
@@ -223,13 +223,13 @@ export class GpuFarBuildings {
           }
           this.data.set(forms.subarray(i, i + STRIDE), n * STRIDE);
           this.data[n * STRIDE + 7] = (forms[i + 7] ?? 0) + keep;
-          if (keep) standing++;
+          if (keep) standingAt.push(n);
           n++;
         }
       }
     }
     this.count = n;
-    this.standing = standing;
+    this.standingAt = standingAt;
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     gl.bufferData(gl.ARRAY_BUFFER, this.data.subarray(0, n * STRIDE), gl.DYNAMIC_DRAW);
@@ -240,7 +240,8 @@ export class GpuFarBuildings {
     this.ask(eye.x, eye.y);
     const moved = Math.hypot(eye.x - this.at.x, eye.y - this.at.y) > GPU_FAR_BUILDINGS.move || Number.isNaN(this.at.x);
     if (this.frame++ % GPU_FAR_BUILDINGS.every === 0 || moved) {
-      if (moved || this.version !== this.at.v || this.standing > 0) this.gather(eye.x, eye.y, vol);
+      // Only rescan for a standing print whose building has since risen (rescanning a megacity's prints each time hitched).
+      if (moved || this.version !== this.at.v || this.standingAt.some((k) => raisedAt(vol, this.data, k * STRIDE))) this.gather(eye.x, eye.y, vol);
     }
     this.drawn = this.boxes;
     if (this.boxes === 0) return;

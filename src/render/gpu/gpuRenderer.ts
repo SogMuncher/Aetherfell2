@@ -22,6 +22,7 @@ import { GpuRain } from './gpuRain';
 import { GpuMotes, type MoteData } from './gpuMotes';
 import { GpuLight, type LightQuality } from './gpuLight';
 import { GpuReflect } from './gpuReflect';
+import { GpuHiZ } from './gpuHiZ';
 import { GpuSolid } from './gpuSolid';
 import { GpuCasters } from './gpuCasters';
 import { GpuFarShade } from './gpuFarShade';
@@ -91,6 +92,8 @@ export class GpuRenderer {
   private readonly blocks: GpuTileBlocks;
   private readonly light: GpuLight;
   private readonly reflect: GpuReflect;
+  /** Last frames' world depth in coarse tiles: things wholly behind it are not picked or painted. */
+  readonly hiz: GpuHiZ;
   private readonly solid: GpuSolid;
   private readonly casters: GpuCasters;
   private readonly farShade: GpuFarShade;
@@ -122,6 +125,7 @@ export class GpuRenderer {
     const surf = makeSurfaceAtlas(gl);
     this.light = new GpuLight(gl);
     this.reflect = new GpuReflect(gl);
+    this.hiz = new GpuHiZ(gl);
     this.solid = new GpuSolid(gl);
     this.terrain = new GpuTerrain(gl, lod, tiles, surf);
     this.casters = new GpuCasters(gl);
@@ -209,6 +213,7 @@ export class GpuRenderer {
     this.structures.scene = this.post.sceneTarget;
     this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames);
     this.farBuildings.draw(vp, f.eye, f.env, f.volume);
+    this.hiz.capture(this.post.depthTexture, w, h, vp, f.eye, NEAR, FAR, this.post.sceneTarget);
     this.sprites.draw(vp, cam, f.eye, f.env, f.billboards);
     this.motes.drawLit(vp, cam, f.env, h, f.motes);
     this.post.surfaces(false);

@@ -9,6 +9,7 @@ import type { Sprite } from './sprites';
 import { ArtSprites } from './artSprites';
 import { artPaintBudget } from './assembler';
 import { GPU_STRUCT } from '../gpu/gpuStructures';
+import type { Hidden } from '../gpu/gpuHiZ';
 
 /** 0 where the 3D layer's cells are fully drawn, 1 where they have faded out (gpuStructShader's `away`). */
 function farFade(d: number): number {
@@ -18,6 +19,8 @@ function farFade(d: number): number {
 
 /** Time each frame may spend painting pictures it has not drawn before (creatures first, then trees). */
 const PAINT_BUDGET_MS = 4;
+/** Nearer than this (m) a thing is always drawn: the depth grid is a frame or two old. */
+const HIDE_NEAR = 4;
 /** Metres beyond the edges of the view a thing is still drawn (its picture's half width, with room to spare). */
 const VIEW_MARGIN = 4;
 
@@ -128,7 +131,7 @@ export class SpriteRenderer {
   }
 
   /** Everything to draw this frame (trees, props, creatures, items) as billboards; the GPU path draws them itself. */
-  collect(p: Projection, state: SimState, tiles: ReadonlyTiles, localId: number | null, alphaOf: (e: Entity) => number, time: number, hitFlash: Map<number, number>): readonly Billboard[] {
+  collect(p: Projection, state: SimState, tiles: ReadonlyTiles, localId: number | null, alphaOf: (e: Entity) => number, time: number, hitFlash: Map<number, number>, hidden: Hidden | null = null): readonly Billboard[] {
     for (const b of this.list) this.pool.push(b);
     this.list.length = 0;
     // One painting budget for the whole frame, opened before anything picks a picture: opened later,
@@ -152,6 +155,8 @@ export class SpriteRenderer {
       // A craft is drawn as its cells up close; its picture dithers in over the same band its cells dither out.
       const fade = def.craft ? farFade(Math.hypot(dx, dy)) : 1;
       if (fade <= 0) continue;
+      // Wholly behind walls (a dense city hides most of its folk): a box a little bigger than the body, for what it holds.
+      if (hidden && !def.craft && !e.tether && dx * dx + dy * dy > HIDE_NEAR * HIDE_NEAR && hidden(x, y, z, def.body.radius + 0.5, def.body.height * 1.3 + 0.5)) continue;
       // A chain or rope ladder hangs from its tie aboard a craft, drawn where the craft is drawn (even with no picture of its own).
       const tie = e.tether ? tieBetween(state, e.tether, alphaOf) : undefined;
       if (tie) this.chain(tie, x, y, z, p, def.links);
