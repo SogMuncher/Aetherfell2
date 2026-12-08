@@ -17,7 +17,7 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       if (ev.entity === localId) statusOn(e, e.sfx, t, CONTENT, def, 1);
       else {
         const ent = state.entities.get(ev.entity);
-        const out = ent ? a.at(ent.pos.x, ent.pos.y, 20) : null;
+        const out = ent ? a.at(ent.pos.x, ent.pos.y, 20, ent.z) : null;
         if (out) statusOn(e, out, t, CONTENT, def, 0.5);
       }
       break;
@@ -94,7 +94,7 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
     }
     case 'splash': {
       // A wake (nothing going down into the water) is heard in the wader's own footsteps.
-      const out = ev.vz > -1 ? null : a.at(ev.x, ev.y, 40);
+      const out = ev.vz > -1 ? null : a.at(ev.x, ev.y, 40, ev.z);
       if (!out) break;
       const size = ev.force;
       e.burst(out, t, jit(0.3 + size * 0.4, 0.15), 0.14 + size * 0.15, 'bandpass', jit(900, 0.12) / (0.8 + size * 0.4), { q: 0.8, to: jit(250, 0.15) });
@@ -102,7 +102,7 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       break;
     }
     case 'consumed': {
-      const out = ev.entity === localId ? e.sfx : a.at(ev.x, ev.y, 20);
+      const out = ev.entity === localId ? e.sfx : a.at(ev.x, ev.y, 20, ev.z);
       const it = itemDef(CONTENT, ev.item);
       if (!out || !it) break;
       const v = ev.entity === localId ? 1 : 0.6;
@@ -164,10 +164,10 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
     case 'say': {
       const sp = state.entities.get(ev.speaker);
       if (!sp) break;
-      const out = a.at(sp.pos.x, sp.pos.y, 25);
+      const out = a.at(sp.pos.x, sp.pos.y, 25, sp.z);
       const pv = a.personOf(sp);
       const v = pv ? null : a.voiceOf(sp);
-      if (out && pv) talk(e, out, t, pv, ev.text, 1);
+      if (out && pv) a.spoken.set(sp.id, { start: performance.now() + (t - e.now) * 1000, marks: talk(e, out, t, pv, ev.text, 1) });
       else if (out && v) murmur(e, out, t, v, ev.text, 1);
       break;
     }

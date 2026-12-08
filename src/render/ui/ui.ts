@@ -1,7 +1,6 @@
 // GameUI: owns the HUD and every window, opens and closes them, routes sim events to them.
 import type { ItemId, SimEvent, SimState, WorldSampler } from '../../types';
-import { CONTENT, itemDef, spellFor, thingDef } from '../../content';
-import { toScreen } from '../raycaster/camera';
+import { CONTENT, itemDef, spellFor } from '../../content';
 import { LAYOUT_CSS } from './layout';
 import { dressPieces, el, esc, piecesCss, themeCss } from './pieces';
 import { Hud } from './hud';
@@ -17,6 +16,8 @@ import { PaperdollWindow } from './paperdoll';
 import { SettingsMenu } from './settingsMenu';
 import { TIP_CSS, Tooltips } from './tooltip';
 import { cursorCss } from './cursor';
+import { SpeechBubbles } from './speechBubbles';
+import type { SpokenLine } from './speechBubbles';
 import type { SettingsStore } from '../../settings';
 
 import type { UiCallbacks, UiFrame } from './uiTypes';
@@ -35,7 +36,6 @@ export class GameUI {
   private menuEl: HTMLElement;
   private debugEl: HTMLElement;
   private downedEl: HTMLElement;
-  private sayLayer: HTMLElement;
   private sideMode: 'journal' | null = null;
   private bag: BagWindow;
   private doll: PaperdollWindow;
@@ -46,7 +46,9 @@ export class GameUI {
   private toastTimer = 0;
   private dialogueKey = '';
   private sideKey = '';
-  private says: { speaker: number; text: string; until: number; el: HTMLElement }[] = [];
+  private says: SpeechBubbles;
+  /** The timing of the line a speaker just voiced (set by main from the audio), so bubbles type in step. */
+  spokenBy: (speaker: number) => SpokenLine | null = () => null;
   menuOpen = true;
 
   constructor(
@@ -68,7 +70,7 @@ export class GameUI {
     this.toastEl = el('div', 'toast', host);
     this.log = el('div', 'note log', host);
     makeMovable(this.log, 'hud.log');
-    this.sayLayer = el('div', '', host);
+    this.says = new SpeechBubbles(el('div', '', host));
     this.dialogue = el('div', 'panel page dialogue hidden', host);
     makeMovable(this.dialogue, 'dialogue');
     this.side = el('div', 'panel book side hidden', host);
@@ -212,10 +214,7 @@ export class GameUI {
         this.line(`${e.name} joined.`);
         break;
       case 'say': {
-        const s = state.entities.get(e.speaker);
-        if (!s) break;
-        const bubble = el('div', 'say note', this.sayLayer, esc(e.text.length > 64 ? `${e.text.slice(0, 61)}…` : e.text));
-        this.says.push({ speaker: e.speaker, text: e.text, until: performance.now() + 4000, el: bubble });
+        if (state.entities.has(e.speaker)) this.says.add(e.speaker, e.text, this.spokenBy(e.speaker));
         break;
       }
       default:
@@ -246,26 +245,7 @@ export class GameUI {
     this.hud.update(f.state, f.local, f.quick, f.net);
     if (this.debugOn) this.debugEl.textContent = `${f.fps.toFixed(0)} fps\n${f.debug}`;
     this.settings.update(f.state, f.local, f.net.role, !this.menuOpen);
-    // Speech bubbles follow their speaker.
-    this.says = this.says.filter((s) => {
-      const sp = f.state.entities.get(s.speaker);
-      const pos = { sx: 0, sy: 0, depth: 0 };
-      if (now > s.until || !sp || !f.proj || !toScreen(f.proj, sp.pos.x, sp.pos.y, sp.z + thingDef(CONTENT, sp.def).body.height + 0.3, pos) || pos.depth > 30) {
-        if (now > s.until || !sp) {
-          s.el.remove();
-          return false;
-        }
-        s.el.style.display = 'none';
-        return true;
-      }
-      const canvas = document.getElementById('screen');
-      const rect = canvas?.getBoundingClientRect();
-      if (!rect) return true;
-      s.el.style.display = '';
-      s.el.style.left = `${rect.left + (pos.sx / f.proj.W) * rect.width}px`;
-      s.el.style.top = `${rect.top + (pos.sy / f.proj.H) * rect.height}px`;
-      return true;
-    });
+    this.says.update(f.state, f.proj);
   }
 
   /** The item picked in the open bag, for the quick keys. */

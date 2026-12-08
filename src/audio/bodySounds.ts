@@ -13,7 +13,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
   const t = e.now;
   switch (ev.type) {
     case 'footstep': {
-      const out = a.at(ev.x, ev.y, 30);
+      const out = a.at(ev.x, ev.y, 30, state.entities.get(ev.entity)?.z);
       if (!out) break;
       const ent = state.entities.get(ev.entity);
       const mass = ent ? thingDef(CONTENT, ent.def).body.mass : 70;
@@ -26,7 +26,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'swing': {
-      const out = a.at(ev.x, ev.y, 30);
+      const out = a.at(ev.x, ev.y, 30, state.entities.get(ev.entity)?.z);
       if (!out) break;
       const ent = state.entities.get(ev.entity);
       const w = a.weaponOf(ent);
@@ -38,7 +38,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'charge': {
-      const out = a.at(ev.x, ev.y, 25);
+      const out = a.at(ev.x, ev.y, 25, state.entities.get(ev.entity)?.z);
       if (!out) break;
       const ent = state.entities.get(ev.entity);
       const gathering = ent?.actor?.sheet.channel?.spell;
@@ -55,7 +55,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'strike': {
-      const out = a.at(ev.x, ev.y);
+      const out = a.at(ev.x, ev.y, 70, ev.z);
       if (!out) break;
       const m = CONTENT.materials[ev.material];
       const n = a.recent.hit(`strike:${Math.floor(ev.x)},${Math.floor(ev.y)}`, t, 0.3);
@@ -73,7 +73,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'hit': {
-      const out = a.at(ev.x, ev.y);
+      const out = a.at(ev.x, ev.y, 70, ev.z);
       if (!out) break;
       const target = state.entities.get(ev.target);
       const source = state.entities.get(ev.source);
@@ -98,7 +98,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'death': {
-      const out = a.at(ev.x, ev.y);
+      const out = a.at(ev.x, ev.y, 70, state.entities.get(ev.entity)?.z);
       if (!out) break;
       const sp = thingDef(CONTENT, ev.def).speech;
       const v = sp ? null : speciesVoice(CONTENT, ev.def, thingDef(CONTENT, ev.def));
@@ -109,7 +109,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
     }
     case 'severed': {
       // A wet chop and a crack of bone, then the limb thudding down.
-      const out = a.at(ev.x, ev.y);
+      const out = a.at(ev.x, ev.y, 70, ev.z);
       if (!out) break;
       e.burst(out, t, jit(0.09, 0.2), 0.16, 'bandpass', jit(1400, 0.15), { q: 1.2, to: 500 });
       e.burst(out, t + 0.01, 0.02, 0.12, 'highpass', jit(2500, 0.2), { q: 1.5 });
@@ -120,14 +120,14 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       a.say(state.entities.get(ev.entity), 'growl', 1, 40);
       break;
     case 'spellCast': {
-      const out = a.at(ev.x, ev.y);
+      const out = a.at(ev.x, ev.y, 70, state.entities.get(ev.entity)?.z);
       if (!out) break;
       const spell = spellFor(CONTENT, ev.spell);
       if (spell) castSpell(e, out, t, CONTENT, spell, a.keyRoot);
       break;
     }
     case 'spellBurst': {
-      const out = a.at(ev.x, ev.y);
+      const out = a.at(ev.x, ev.y, 70, ev.z);
       if (!out) break;
       const spell = spellFor(CONTENT, ev.spell);
       if (spell) burstSpell(e, out, t, CONTENT, spell);
@@ -162,7 +162,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'itemBroke': {
-      const out = a.at(ev.x, ev.y);
+      const out = a.at(ev.x, ev.y, 70, ev.z);
       const it = itemDef(CONTENT, ev.item);
       if (out) strike(e, out, t, CONTENT.materials[it?.material ?? '']?.sound ?? 'glass', { strength: 1, mass: (it?.weight ?? 1) * 10, breaks: true });
       break;
@@ -194,7 +194,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       }
       // Sheathing: a long scrape along the scabbard, rising as it is drawn (a hard blade rings free), falling as it goes home (a soft clack).
       const ent = state.entities.get(ev.entity);
-      const out = ev.entity === localId ? e.sfx : ent ? a.at(ent.pos.x, ent.pos.y, 15) : null;
+      const out = ev.entity === localId ? e.sfx : ent ? a.at(ent.pos.x, ent.pos.y, 15, ent.z) : null;
       if (!out) break;
       const drawn = ev.sheathe === 'out';
       const id = drawn ? ev.item : (ent?.actor?.sheathed ?? null);
@@ -208,7 +208,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
     case 'armour': {
       // Buckles and plate: a hard piece clinks, cloth and hide rustle; a piece that breaks clatters.
       const ent = state.entities.get(ev.entity);
-      const out = ent ? a.at(ent.pos.x, ent.pos.y, 20) : null;
+      const out = ent ? a.at(ent.pos.x, ent.pos.y, 20, ent.z) : null;
       if (!out) break;
       const hard = ((ev.item ? itemDef(CONTENT, ev.item)?.look?.plate : undefined) ?? (ev.broke ? 1 : 0)) > 0.5;
       if (ev.broke) strike(e, out, t, 'metal', { strength: 0.5, mass: 2 });

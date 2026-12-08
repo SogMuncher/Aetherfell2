@@ -27,14 +27,14 @@ export class WingSounds {
       const was = this.aloft.get(o.id);
       const mass = def.body.mass;
       if (was !== undefined && was !== up) {
-        const out = a.at(o.pos.x, o.pos.y, 45);
+        const out = a.at(o.pos.x, o.pos.y, 45, o.z);
         // A whole flock bursting up at once is one roar, not twenty stacked flurries.
         const n = a.recent.hit('wings', t, 0.25);
         if (out) wings(e, out, t + rnd(0, 0.05), mass, up ? rnd(0.5, 0.9) : rnd(0.25, 0.4), (up ? 0.3 : 0.15) * fatigue(n), up ? 1 : -1);
         this.nextFlap.set(o.id, t + rnd(1, 2.5));
       } else if (up && d < 18 && t > (this.nextFlap.get(o.id) ?? 0)) {
         // In the air: a few beats, then a glide.
-        const out = a.at(o.pos.x, o.pos.y, 25);
+        const out = a.at(o.pos.x, o.pos.y, 25, o.z);
         if (out) wings(e, out, t, mass, rnd(0.3, 0.6), 0.1);
         this.nextFlap.set(o.id, t + rnd(0.8, 2.5));
       }

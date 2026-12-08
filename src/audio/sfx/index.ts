@@ -6,4 +6,4 @@ export { strike, step, swing, creak } from './materials';
 export { wings } from './wildCalls';
 export { Recent, fatigue, hashString, jit, rnd, rint, clamp } from './vary';
 export { personVoice, talk, cry, murmur } from './speech';
-export type { PersonVoice, Cry } from './speech';
+export type { PersonVoice, Cry, SpokenMarks } from './speech';

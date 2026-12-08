@@ -1,5 +1,5 @@
 // GameAudio class: reacts to sim events/state, owns ambience, steps, voices, spells, music hookup (C)
-import type { Entity, ReadonlyTiles, SimEvent, SimState, WeaponStats } from '../types';
+import type { Entity, MatterAccess, ReadonlyTiles, SimEvent, SimState, WeaponStats } from '../types';
 import { CONTENT, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
 import { Ambience } from './ambience';
@@ -7,7 +7,7 @@ import { MusicEngine, STYLE_IDS } from './music';
 import type { MusicStatus, StyleId } from './music';
 import { Recent, cry, fatigue, individual, personVoice, rnd, speak, speciesVoice } from './sfx';
 import type { PersonVoice } from './sfx';
-import type { Utterance, VoiceProfile } from './sfx';
+import type { SpokenMarks, Utterance, VoiceProfile } from './sfx';
 import { bodySounds } from './bodySounds';
 import { worldSounds } from './worldSounds';
 import { WingSounds } from './wingSounds';
@@ -38,6 +38,8 @@ export class GameAudio {
   tiles: ReadonlyTiles | null = null;
   keyRoot = 0;
   recent = new Recent();
+  /** The last line each speaker voiced: when it began (page clock, ms) and when each part was heard. */
+  spoken = new Map<number, { start: number; marks: SpokenMarks }>();
   foot = new Map<number, 0 | 1>();
   private sampleTimer = 0;
   private crafts = new CraftSounds();
@@ -64,6 +66,7 @@ export class GameAudio {
     const e = this.e;
     e.master.gain.value = this.volume * MASTER_TRIM * this.presence;
     e.sfx.gain.value = this.mix.effects;
+    e.sfxEcho.gain.value = this.mix.effects;
     e.amb.gain.value = 0.9 * this.mix.ambience;
     this.ambience = new Ambience(e, (x, y, d) => this.at(x, y, d), (o) => this.voiceOf(o));
     try {
@@ -109,6 +112,7 @@ export class GameAudio {
     const t = e.now;
     e.master.gain.setTargetAtTime(this.volume * MASTER_TRIM * this.presence, t, 0.15);
     e.sfx.gain.setTargetAtTime(this.mix.effects, t, 0.05);
+    e.sfxEcho.gain.setTargetAtTime(this.mix.effects, t, 0.05);
     e.amb.gain.setTargetAtTime(0.9 * this.mix.ambience, t, 0.05);
   }
 
@@ -139,12 +143,14 @@ export class GameAudio {
     (window as unknown as { aetherfellMusic: typeof api }).aetherfellMusic = api;
   }
 
-  where(x: number, y: number): { pan: number; d: number } {
+  /** Where a point is from the listener's head: metres right, up and ahead, and how far. No height = level with the listener. */
+  where(x: number, y: number, z = this.listener.z): { right: number; up: number; ahead: number; d: number } {
     const dx = x - this.listener.x;
     const dy = y - this.listener.y;
-    const d = Math.hypot(dx, dy);
+    const flat = Math.hypot(dx, dy);
     const a = Math.atan2(dy, dx) - this.listener.angle;
-    return { pan: Math.sin(a) * Math.min(1, d / 2), d };
+    const up = z - this.listener.z;
+    return { right: Math.sin(a) * flat, up, ahead: Math.cos(a) * flat, d: Math.hypot(flat, up) };
   }
 
   private fireSec = 0;
@@ -159,12 +165,19 @@ export class GameAudio {
     return ++this.fireCount <= CONTENT.rules.fire.audio.oneShots;
   }
 
-  at(x: number, y: number, maxD = 70): AudioNode | null {
+  at(x: number, y: number, maxD = 70, z?: number): AudioNode | null {
     const e = this.e;
     if (!e) return null;
-    const w = this.where(x, y);
+    const w = this.where(x, y, z);
     if (w.d > maxD) return null;
-    return e.spatial(w.pan, w.d);
+    return e.spatial(w.right, w.up, w.ahead);
+  }
+
+  /** Takes the timing of the line this speaker just voiced, so its words can be shown as they are heard. */
+  takeSpoken(id: number): { start: number; marks: SpokenMarks } | null {
+    const s = this.spoken.get(id) ?? null;
+    this.spoken.delete(id);
+    return s;
   }
 
   /** This entity's own voice, or null if it has none. */
@@ -186,7 +199,7 @@ export class GameAudio {
     const pv = this.personOf(ent);
     const v = pv ? null : this.voiceOf(ent);
     if (!e || !ent || (!pv && !v)) return;
-    const out = this.at(ent.pos.x, ent.pos.y, maxD);
+    const out = this.at(ent.pos.x, ent.pos.y, maxD, ent.z);
     if (!out) return;
     const n = this.recent.hit(`${what}:${ent.def}`, e.now, 0.8);
     const heat = this.music?.mood.current.combat ?? 0;
@@ -219,7 +232,7 @@ export class GameAudio {
   }
 
   /** Called every frame: steer the ambient bed and schedule birds, crickets, howls and music. */
-  update(state: SimState, tiles: ReadonlyTiles, me: Entity | null, dt: number): void {
+  update(state: SimState, tiles: ReadonlyTiles, matter: Pick<MatterAccess, 'reach'>, me: Entity | null, dt: number): void {
     const e = this.e;
     const amb = this.ambience;
     if (!e || !amb) return;
@@ -246,6 +259,7 @@ export class GameAudio {
       if (key >= 0) this.keyRoot = key;
     }
     amb.update(state, tiles, me, dt);
+    e.room.update(dt, me, matter, CONTENT.realms[state.realm]?.sky === false);
     this.crafts.update(this, state, me, dt);
     this.wings.update(this, state, me, dt);
   }

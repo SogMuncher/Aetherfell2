@@ -212,17 +212,21 @@ export class Matter implements MatterAccess {
   }
 
   clearLine(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
+    return this.reach(ax, ay, az, bx, by, bz) >= 1;
+  }
+
+  reach(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
     const steps = Math.ceil(Math.hypot(bx - ax, by - ay, bz - az) / 0.5);
     for (let i = 1; i < steps; i++) {
       const t = i / steps;
       const x = ax + (bx - ax) * t;
       const y = ay + (by - ay) * t;
       const z = az + (bz - az) * t;
-      if (z < this.tiles.surface(x, y)) return false;
-      if (this.tiles.blocked(x, y) && z < this.tiles.ground(x, y) + 2) return false;
-      if (this.vol.solidBetween(x, y, z - 0.01, z + 0.01)) return false;
+      if (z < this.tiles.surface(x, y)) return t;
+      if (this.tiles.blocked(x, y) && z < this.tiles.ground(x, y) + 2) return t;
+      if (this.vol.solidBetween(x, y, z - 0.01, z + 0.01)) return t;
     }
-    return true;
+    return 1;
   }
 
   place(x: number, y: number, z: number): { x: number; y: number; z: number } {

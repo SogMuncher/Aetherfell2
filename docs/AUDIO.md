@@ -10,6 +10,14 @@
   `voyage` style (the world theme, easy and warm). `ambience.ts`: the ambient bed + one-shots from `ambientSounds.ts` (data:
   each sound is `where: 'sky'|'deep'`, day/night, needs trees/water/wind/dry…). Sky sounds, wind, rain and thunder only play
   in a realm with `sky`; the deep has cave air, drips, rumbles, moans.
+- 3D: `engine.spatial(right, up, ahead)` places each sound around the head (HRTF panner; loudness and dulling by
+  distance stay ours). `GameAudio.at(x, y, maxD, z?)` turns a world point into that frame; pass `z` when known.
+- Room echo (`room.ts`): a few times a second rays from the head (`matter.reach`, ground and 3D cells alike) measure how
+  walled/roofed in the listener is and how big the space is; effects + ambience send to three echoes (`SPACES` data:
+  tight room, hall, cave) blended by size, scaled by enclosure (open air = dry; a realm without sky counts as shut in).
+  Distant sounds carry more echo. Music keeps its own fixed hall. Check: `roomSmoke`.
+- `talk()` returns when each part of the line is heard (`SpokenMarks`); `GameAudio.takeSpoken` hands it to the speech
+  bubbles so they type in step.
 - `sfx/`: `materials.ts` (strikes: noise thump + inharmonic modes + bouncing debris; steps: heel + roll + `grit` crunches; doppler swing; `creak()` stick-slip for hinges/lids/strain), `voices.ts` (from body/brain), `spells.ts` (from effects; recipes are data rows in `spellVoices.ts`: per element cast/burst layers + per delivery layers),
   `vary.ts` (variation), `wildCalls.ts` (gestures chirp/caw/bark/squeal + `wings()`; gesture table `GESTURES` in voices.ts sets pitch, wave, when it calls, `chatty`). `wingSounds.ts`: anything with `actor.fly` flurries on take-off, flutters on landing, flap-and-glides close by (read from `actor.aloft`). Rule: no pure chimes/beeps for physical things; build them from noise + material strikes. `speech.ts`: things with `speech.voice` (`VoiceDef` ranges in `content/speech.ts`; each person
   picks fixed values by id) talk through one synth: the text's own syllables (vowel formants, consonant clicks/hisses/hums),
