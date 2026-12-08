@@ -9,10 +9,20 @@ export function drawDialogue(box: HTMLElement, e: Entity, last: string, choose: 
   if (key === last) return last;
   box.classList.toggle('hidden', !d);
   if (!d) return key;
-  const past = d.log.slice(0, -1).map((l) => `<div class="${l.startsWith('You:') ? 'you' : ''}">${esc(l)}</div>`).join('');
-  const opts = d.options.map((o, i) => `<button data-i="${i}" class="${o.action === 'back' || o.action === 'farewell' ? 'leave' : ''}"><b>${i + 1}</b> ${esc(o.label)}</button>`).join('');
-  box.innerHTML = `<h2>${esc(d.speakerName)} <small>the ${esc(d.role)}</small><span class="mood ${esc(d.mood)}">${esc(d.mood)}</span></h2><div class="log">${past}</div><div class="said">${esc(d.text)}</div><div class="opts">${opts}</div>`;
-  const log = box.querySelector('.log');
+  const line = (l: string, now: boolean): string => {
+    const k = l.indexOf(': ');
+    const who = k > 0 && k < 32 ? l.slice(0, k) : '';
+    const you = who === 'You';
+    return `<div class="line${you ? ' you' : ''}${now ? ' now' : ''}">${who ? `<i>${esc(who)}</i>` : ''}${esc(who ? l.slice(k + 2) : l)}</div>`;
+  };
+  const past = d.log.slice(0, -1).map((l) => line(l, false)).join('');
+  const leave = (o: { action: string }): boolean => o.action === 'back' || o.action === 'farewell';
+  const btn = (o: { label: string }, i: number): string => `<button data-i="${i}"><kbd>${i + 1}</kbd>${esc(o.label)}</button>`;
+  const opts = d.options.map((o, i) => (leave(o) ? '' : btn(o, i))).join('');
+  const outs = d.options.map((o, i) => (leave(o) ? btn(o, i) : '')).join('');
+  box.innerHTML = `<h2>${esc(d.speakerName)}<small>${esc(d.role)}</small><span class="mood ${esc(d.mood)}">${esc(d.mood)}</span></h2>`
+    + `<div class="talk">${past}${line(`${d.speakerName}: ${d.text}`, true)}</div><div class="opts">${opts}</div><div class="outs">${outs}</div>`;
+  const log = box.querySelector('.talk');
   if (log) log.scrollTop = log.scrollHeight;
   box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => choose(Number(b.dataset.i))));
   return key;
