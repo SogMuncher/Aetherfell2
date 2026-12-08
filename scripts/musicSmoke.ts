@@ -11,6 +11,8 @@ import { INSTRUMENTS } from '../src/audio/music/instruments';
 import type { InstrumentId } from '../src/audio/music/instruments';
 import { METERS, STYLES, STYLE_IDS, bestStyle } from '../src/audio/music/styles';
 import { AMBIENT_SOUNDS } from '../src/audio/ambientSounds';
+import { speciesVoice } from '../src/audio/sfx/voices';
+import { CONTENT, thingDef } from '../src/content';
 import { MoodTracker, emptySignals } from '../src/audio/music/signals';
 import { compose } from '../src/audio/music/composer';
 import { MusicRng } from '../src/audio/music/theory';
@@ -205,6 +207,16 @@ check('wandering styles can fall fully quiet for a while', STYLE_IDS.filter((id)
   check('sections of a mood get varied by many kinds of twist', seen.size >= 7, [...seen].join(' '));
   check("a twist never changes a style's lead or drums", coreKept);
   check('the mid-section turn has its own fill cue', CUE_TABLE.turn !== undefined);
+}
+
+{
+  // Creature voices come from data: every voiced thing gets a profile, flyers sing by day, a squealer never calls.
+  const voiced = Object.keys(CONTENT.things).filter((id) => thingDef(CONTENT, id).voice);
+  const profiles = voiced.map((id) => [id, speciesVoice(CONTENT, id, thingDef(CONTENT, id))] as const);
+  check('every creature with a voice word has a voice', profiles.every(([, v]) => v !== null), profiles.filter(([, v]) => !v).map(([id]) => id).join(' '));
+  const flyers = profiles.filter(([id]) => thingDef(CONTENT, id).actor?.fly);
+  check('flying creatures call by day and chatter more', flyers.length > 0 && flyers.every(([, v]) => v?.calls === 'day' && v.chatty > 1));
+  check('a squealing voice never calls out', profiles.every(([, v]) => v?.gesture !== 'squeal' || v.calls === 'never'));
 }
 
 if (failures()) throw new Error(`${failures()} music check(s) failed`);

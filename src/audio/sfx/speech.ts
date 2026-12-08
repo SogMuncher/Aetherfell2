@@ -2,6 +2,7 @@
 import type { VoiceDef, VoiceSpan } from '../../types';
 import type { AudioEngine } from '../engine';
 import { clamp, jit, pick, rnd, stable } from './vary';
+import type { VoiceProfile } from './voices';
 
 /**
  * People talk through ONE synth. A voice in the data is a set of ranges; each person takes fixed values from them by
@@ -162,5 +163,36 @@ export function cry(e: AudioEngine, out: AudioNode, t: number, pv: PersonVoice, 
       consonant(e, out, t, 'h', p, 1800 / pv.throat, lv, pv);
       vowel(e, out, t + 0.04, rnd(0.25, 0.4), p * 1.3, p * 1.1, 'ei', lv * 1.2, pv);
       return;
+  }
+}
+
+/** Vowel mouths (two resonances each) used for murmured speech. */
+const MURMUR_VOWELS: readonly [number, number][] = [
+  [300, 2300],
+  [700, 1200],
+  [500, 900],
+  [450, 1900],
+  [350, 800],
+];
+
+/**
+ * A murmur of syllables in this voice instead of speech: each speaker keeps their own pitch and
+ * accent, the syllables change vowel, and the sentence rises at a question and falls at the end.
+ */
+export function murmur(e: AudioEngine, out: AudioNode, t: number, v: VoiceProfile, text: string, level: number): void {
+  const syll = clamp(Math.ceil(text.length / 6), 1, 10);
+  const question = text.trimEnd().endsWith('?');
+  const scale = clamp(v.mouth / 700, 0.7, 1.4);
+  let tt = t;
+  for (let i = 0; i < syll; i++) {
+    const last = i === syll - 1;
+    const contour = last ? (question ? 1.18 : 0.86) : 1 + Math.sin((i / syll) * Math.PI) * 0.08;
+    const f = v.pitch * contour * rnd(0.96, 1.06);
+    const dur = rnd(0.06, 0.11) * (last ? 1.5 : 1);
+    const vowel = MURMUR_VOWELS[Math.floor(Math.random() * MURMUR_VOWELS.length)] ?? [500, 1500];
+    e.tone(out, 'sawtooth', f, tt, dur, level * 0.03, { band: { freq: vowel[0] * scale, q: 4 }, attack: 0.012, to: last ? f * (question ? 1.1 : 0.9) : undefined });
+    e.tone(out, 'sawtooth', f, tt, dur, level * 0.015, { band: { freq: vowel[1] * scale, q: 6 }, attack: 0.012 });
+    if (Math.random() < 0.3) e.burst(out, tt, 0.03, level * 0.02, 'highpass', rnd(3000, 5000), { q: 1 });
+    tt += dur + rnd(0.02, 0.05) + (Math.random() < 0.12 ? 0.08 : 0);
   }
 }

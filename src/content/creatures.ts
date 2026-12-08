@@ -59,6 +59,7 @@ export const CREATURES: Record<ThingId, ThingDef> = {
     onDestroy: { loot: 'finch' },
     despawn: 100,
     sprite: 'finch',
+    voice: 'chirp',
     bleeds: true,
   },
   /** Bigger, bolder birds that wheel high and come down where there is meat lying about. */
@@ -73,6 +74,7 @@ export const CREATURES: Record<ThingId, ThingDef> = {
     onDestroy: { loot: 'crow' },
     despawn: 100,
     sprite: 'crow',
+    voice: 'caw',
     bleeds: true,
   },
   /** Hunts what is smaller than itself (hares, birds on the ground) and slinks away from wolves, boars and people. */
@@ -88,7 +90,7 @@ export const CREATURES: Record<ThingId, ThingDef> = {
     onDestroy: { loot: 'fox' },
     despawn: 140,
     sprite: 'fox',
-    voice: 'howl',
+    voice: 'bark',
     wears: ['head', 'torso', 'legs'],
     limbs: { legs: 4 },
     bleeds: true,
@@ -105,7 +107,7 @@ export const CREATURES: Record<ThingId, ThingDef> = {
     onDestroy: { loot: 'hare' },
     despawn: 140,
     sprite: 'hare',
-    voice: 'bleat',
+    voice: 'squeal',
     wears: ['head', 'torso', 'legs'],
     limbs: { legs: 4 },
     bleeds: true,
