@@ -178,8 +178,8 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
 
     // Vertical. Gliders sink slowly; the player system sets their fall speed.
     const floor = floorUnder(tiles, vol, e, d);
-    // Gliders, climbers (on a chain) and flyers (a debug cheat) steer their own climb and fall.
-    if (!e.player?.gliding && !e.player?.climbing && !e.player?.cheats?.fly) e.vz -= ctx.content.rules.gravity * dt;
+    // Gliders, climbers (on a chain), flying creatures and flyers (a debug cheat) steer their own climb and fall.
+    if (!e.player?.gliding && !e.player?.climbing && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * dt;
     const z0 = e.z;
     e.z += e.vz * dt;
     stirWater(ctx, e, d, z0);

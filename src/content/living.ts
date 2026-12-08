@@ -62,6 +62,77 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'lurk', roam: 3, chance: 0.04 },
     ],
   },
+  /** Small flocking birds: settle and peck, burst up and away from any other kind that comes near, a noise or fire. */
+  songbird: {
+    sense: 10,
+    nightSense: 0.6,
+    hate: -0.3,
+    startle: 14,
+    behaviours: [
+      { do: 'panic' },
+      { do: 'spook', within: 6, distance: 25, spread: 6 },
+      { do: 'flock', roam: 30, land: 0.35, stay: [40, 120], lift: 0.25, high: 0.5 },
+    ],
+  },
+  /** Crows: bolder (let you closer), wheel wider and higher, and come down by meat lying about. */
+  scavenger: {
+    sense: 18,
+    nightSense: 0.6,
+    hate: -0.3,
+    startle: 10,
+    behaviours: [
+      { do: 'panic' },
+      { do: 'spook', within: 4, distance: 22, spread: 9 },
+      { do: 'flock', roam: 45, land: 0.25, stay: [60, 160], lift: 0.2, high: 0.7, lure: 'food' },
+    ],
+  },
+  /** A small hunter: takes only prey lighter than itself, keeps clear of anything bigger that hunts. */
+  stalker: {
+    sense: 14,
+    nightSense: 1.4,
+    hate: -0.3,
+    startle: 8,
+    behaviours: [
+      { do: 'panic' },
+      { do: 'fleeFire', chance: 1, distance: 14 },
+      { do: 'avoid', within: 0.7, distance: 18, trust: 0.1 },
+      { do: 'retreat', below: 0.5, distance: 18 },
+      { do: 'hunt', growl: 0.05, upTo: 1, style: STYLES.beast },
+      { do: 'mend', below: 0.6, rest: 1 },
+      { do: 'wander', roam: 25, chance: 0.08 },
+    ],
+  },
+  /** Jumpy grazer: bolts at a noise or anything that comes right up to it, before it even decides it is dangerous. */
+  bolter: {
+    sense: 14,
+    nightSense: 1,
+    hate: -0.3,
+    startle: 10,
+    behaviours: [
+      { do: 'panic' },
+      { do: 'fleeFire', chance: 1, distance: 14 },
+      { do: 'spook', within: 3, distance: 14, spread: 4 },
+      { do: 'avoid', within: 0.8, distance: 16, trust: 0.1 },
+      { do: 'retreat', below: 1, distance: 16 },
+      { do: 'graze', chance: 0.6, ticks: [30, 90] },
+      { do: 'wander', roam: 12, chance: 0.1 },
+    ],
+  },
+  /** Roots and grazes, gores whatever comes close or hurts it, and stands its ground until badly hurt. */
+  rooter: {
+    sense: 12,
+    nightSense: 1,
+    hate: -0.3,
+    behaviours: [
+      { do: 'panic' },
+      { do: 'fleeFire', chance: 0.6, distance: 12 },
+      { do: 'retreat', below: 0.2, distance: 16 },
+      { do: 'defend', style: STYLES.beast },
+      { do: 'hunt', growl: 0.25, within: 0.35 },
+      { do: 'graze', chance: 0.5, ticks: [40, 100] },
+      { do: 'wander', roam: 15, chance: 0.06 },
+    ],
+  },
   /**
    * Everyone's mind (content/people.ts): every behaviour a person can do. Each person weighs them with their own likes
    * (`ai.likes`) and tries the ones they like most first; what they never like they never do.
@@ -102,7 +173,9 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
   party: { name: 'the party', feels: { party: 1, village: 0.2, pack: -1 } },
   village: { name: 'villagers', feels: { party: 0.2, village: 1, pack: -1 } },
   wild: { name: 'wild animals', friendlyFire: true, feels: {} },
-  pack: { name: 'wolf packs', feels: { party: -1, village: -1, wild: -0.6, pack: 1 } },
+  pack: { name: 'wolf packs', feels: { party: -1, village: -1, wild: -0.6, pack: 1, den: -0.6, sounder: -0.6 } },
+  den: { name: 'foxes', feels: { party: -0.2, village: -0.2, wild: -0.6, pack: -0.6, sounder: -0.2, den: 1 } },
+  sounder: { name: 'boars', feels: { party: -0.4, village: -0.4, pack: -0.6, den: -0.4, sounder: 1 } },
   cabal: { name: 'hedge-mages and raiders', feels: { party: -1, village: -0.8, pack: -0.2, cabal: 1 } },
   mire: { name: 'fen creatures', feels: { party: -1, village: -0.5, pack: -0.3 } },
 };
@@ -111,6 +184,11 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
 export const HABITATS: HabitatDef[] = [
   { thing: 'deer', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 4, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 20 },
   { thing: 'wolf', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], day: 1, night: 4, group: [1, 1], nightGroup: [1, 3], clear: 60 },
+  { thing: 'finch', tiles: [Tile.Grass, Tile.Brush, Tile.Sand, Tile.Road], day: 8, night: 0, group: [4, 8], nightGroup: [0, 0] },
+  { thing: 'crow', tiles: [Tile.Grass, Tile.Brush, Tile.Snow, Tile.Ash], day: 4, night: 0, group: [3, 5], nightGroup: [0, 0] },
+  { thing: 'fox', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 1, night: 2, group: [1, 1], nightGroup: [1, 1], clear: 30 },
+  { thing: 'hare', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 4, night: 3, group: [1, 2], nightGroup: [1, 2], clear: 20 },
+  { thing: 'boar', tiles: [Tile.Brush, Tile.Grass], day: 2, night: 2, group: [1, 3], nightGroup: [1, 3], clear: 40 },
   { thing: 'bogToad', tiles: [Tile.Peat], day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
   // Under the land (realm 'underworld'): what lurks on its flagstones. It is always night down there.
   { realm: 'underworld', thing: 'wolf', tiles: [Tile.Flagstone], day: 3, night: 3, group: [1, 2], nightGroup: [1, 2] },

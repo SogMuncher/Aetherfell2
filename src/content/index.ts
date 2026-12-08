@@ -14,6 +14,7 @@ import { GEAR } from './gear';
 import { HUD, UI_LOOK } from './hud';
 import { ITEMS } from './items';
 import { LOOKS } from './looks';
+import { WILD_LOOKS } from './looksWild';
 import { LOOT } from './loot';
 import { MATERIALS } from './materials';
 import { PALETTES } from './palettes';
@@ -98,7 +99,7 @@ export const CONTENT: Content = {
   rules: RULES,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,

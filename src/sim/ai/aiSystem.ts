@@ -6,6 +6,7 @@ import { decide } from './behaviours';
 import { sense } from './senses';
 import { tendDoors } from './watch';
 import { pathWork } from './paths';
+import { flyStep } from './flocking';
 
 /**
  * Every creature (animal, monster or villager) thinks the same way: now and then it senses what is
@@ -27,6 +28,11 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       // Stunned or frozen: no thinking, no coasting, and any spell being channelled is lost (sim/magic).
       e.vel.x *= 0.7;
       e.vel.y *= 0.7;
+      // A flyer stunned or frozen drops out of the air.
+      if (a.aloft) {
+        a.aloft = false;
+        ai.mode = 'idle';
+      }
       if (ai.mode === 'cast') {
         ai.mode = 'idle';
         ai.think = 0;
@@ -50,6 +56,13 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       tendDoors(ctx, e);
     }
     if (brain.doors && ai.shut) shutBehind(ctx, e, ai.shut);
+    const fly = def.actor?.fly;
+    if (fly && (ai.mode === 'fly' || ai.mode === 'land')) {
+      flyStep(ctx, e, fly);
+      continue;
+    }
+    // Any other way of moving is on its feet.
+    if (a.aloft) a.aloft = false;
 
     let target = ai.target !== null ? state.entities.get(ai.target) : undefined;
     if (target && (target.dead || (target.player && target.player.downed > 0))) {

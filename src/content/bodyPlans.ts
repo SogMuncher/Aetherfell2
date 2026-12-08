@@ -1,4 +1,4 @@
-// Body plans as reusable parts (two legs, four legs, hopper, antlers): segmented limbs on joints, roles for body moves
+// Body plans as reusable parts (two legs, four legs, hopper, bird, antlers): segmented limbs on joints, roles for body moves
 import type { ArtPart, Vec3 } from '../types';
 
 /**
@@ -169,4 +169,23 @@ export function antlers(at: Vec3, reach: number): ArtPart[] {
     { parent: 'head', shape: 'cone', at: v(at[0] - 0.09, at[1] + reach * 0.7, side * (0.05 + reach * 0.35)), size: v(0.022, reach * 0.4, 0.022), tilt: -10, roll: side * 35, color: 'antler', surface: 'shell', feature: 'antlers' },
   ];
   return [...beam(1), ...beam(-1)];
+}
+
+/**
+ * A bird: round body and breast, head with beak and eyes, a tail, thin legs, and wings that hang folded at the flanks at
+ * rest and beat up and down (`stride.roll`) as it flies or hops. `size` 1 is a finch; `beak` stretches the bill.
+ */
+export function bird(size: number, beak = 1): ArtPart[] {
+  const p = (f: number, u: number, s: number): Vec3 => [f * size, u * size, s * size];
+  return [
+    { id: 'body', shape: 'ball', at: p(0, 0.09, 0), size: p(0.065, 0.045, 0.04), color: 'coat', surface: 'fur', idle: 2 },
+    { parent: 'body', shape: 'ball', at: p(0.03, 0.08, 0), size: p(0.045, 0.04, 0.036), color: 'belly', surface: 'fur' },
+    { id: 'head', parent: 'body', shape: 'ball', at: p(0.06, 0.13, 0), size: p(0.03, 0.03, 0.028), pivot: p(0.04, 0.11, 0), color: 'head', surface: 'fur', act: 'neck', idle: 5 },
+    { parent: 'head', shape: 'cone', at: p(0.095 + 0.01 * beak, 0.125, 0), size: p(0.009 * beak, 0.03 * beak, 0.008 * beak), tilt: 95, color: 'beak', surface: 'smooth' },
+    { parent: 'head', shape: 'ball', at: p(0.076, 0.138, 0.02), size: p(0.007, 0.007, 0.007), color: 'eye', surface: 'smooth', mirror: true },
+    { parent: 'body', shape: 'box', at: p(-0.085, 0.1, 0), size: p(0.04, 0.006, 0.022), tilt: 12, pivot: p(-0.05, 0.1, 0), color: 'wing', surface: 'fur', idle: 6 },
+    // Hangs at the flank from the shoulder; each beat lifts it from there to above level.
+    { shape: 'box', at: p(0, 0.086, 0.045), size: p(0.042, 0.005, 0.04), roll: 75, pivot: p(0, 0.125, 0.035), color: 'wing', surface: 'fur', mirror: true, stride: { swing: -55, phase: 0, roll: true } },
+    { shape: 'box', at: p(0, 0.025, 0.014), size: p(0.004, 0.025, 0.004), color: 'legs', surface: 'smooth', mirror: true },
+  ];
 }

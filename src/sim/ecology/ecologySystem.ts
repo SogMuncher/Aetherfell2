@@ -2,6 +2,7 @@ import type { Entity, SimContext, SimSystem } from '../../types';
 import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
 import { feelingOf, isDark, soakAt, sway as swayFeeling, thingDef } from '../../content';
 import { liveNeeds } from './needs';
+import { startle } from './startle';
 
 
 /**
@@ -56,6 +57,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
     if (victim.talk && killer.player) ctx.emit({ type: 'journal', text: 'Word of the killing will spread. Villagers will not forget.' });
   }
   personalFeelings(ctx);
+  startle(ctx);
   liveNeeds(ctx);
   // Hitting someone who can talk sours their whole faction a little.
   for (const e of ctx.query.lively()) {

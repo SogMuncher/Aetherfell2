@@ -4,6 +4,11 @@ import type { LootDef, LootId } from '../types';
 export const LOOT: Record<LootId, LootDef> = {
   wolf: { entries: [{ item: 'wolfPelt', min: 1, max: 1, chance: 1 }] },
   deer: { entries: [{ item: 'venison', min: 2, max: 2, chance: 1 }] },
+  finch: { entries: [{ item: 'feather', min: 1, max: 1, chance: 0.4 }] },
+  crow: { entries: [{ item: 'feather', min: 1, max: 2, chance: 1 }] },
+  fox: { entries: [{ item: 'foxPelt', min: 1, max: 1, chance: 1 }] },
+  hare: { entries: [{ item: 'hareMeat', min: 1, max: 1, chance: 1 }] },
+  boar: { entries: [{ item: 'boarMeat', min: 2, max: 2, chance: 1 }, { item: 'boarTusk', min: 1, max: 2, chance: 0.6 }] },
   villager: { entries: [{ item: 'coin', min: 5, max: 14, chance: 1 }, { item: 'bread', min: 1, max: 2, chance: 0.5 }] },
   // What a bold one brings back from a trip down a way into the underworld (rolled at the depth they reached).
   delve: { entries: [{ item: 'coin', min: 8, max: 40, chance: 0.9 }, { item: 'manaTonic', min: 1, max: 1, chance: 0.3 }, { item: 'darkPearl', min: 1, max: 1, chance: 0.4, deep: 0.6 }] },

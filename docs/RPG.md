@@ -37,6 +37,13 @@
   Sensing counts height and needs a clear line eye to eye (`matter.clearLine`: ground, walls, doors, 3D cells); an attacker
   is noticed anyway. Night eyesight and wildlife both ask `isDark` (content/day.ts): the underworld is always dark.
 - `ecology/`: wildlife comes and goes by habitat and time of day (`clear`: stays that far outside places with villagers); factions remember what the party did.
+  Flyers (`actor.fly`: speed, climb, cruise height, spacing, flock radius; `ai/flocking.ts`): behaviour `flock` steers boids
+  each tick in mode 'fly' (keep apart, match, close in, one heading picked by the oldest bird up, height over ground,
+  treetops and roofs), lands (mode 'land') beside flockmates, by `lure` food or high up, and lifts off together;
+  `actor.aloft` = no gravity (stunned flyers drop). `spook` bolts (flyers take off, walkers run) from fire, harm, another
+  kind within `within`, or `ai.startled`, which `ecology/startle.ts` sets for brains with `startle` m from loud events;
+  its own kind within `spread` catch it. `hunt` takes `upTo` (prey mass ratio) and `within`; nobody chases a flyer overhead.
+  Wild cast: wolves, deer, finches, crows, foxes (den), hares, boars (sounder). Check: `wildSmoke`.
 - Needs (`content/needs.ts`: NEEDS, ERRANDS; `sheet.needs` 0..1, people only): grow by the hour, raise the behaviours they
   `drive` (`wantOf` in `waysOf`), ease at routine place words (`at`, 'work' = first morning place; may pay/earn coin,
   `ecology/needs.ts`) and by `sate` effects on food. Behaviours `sate`, `seek`, `errand` (`ai/needsWays.ts`).
@@ -93,4 +100,4 @@
   the site's `staffed` buildings); `RoleDef.body` picks the creature (guards: `guard`, armed, likes defend/hunt), `sign` the shop sign.
 
 ## Checks
-`scripts/mechanicsSmoke.ts`, `simSmoke.ts`, `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings).
+`scripts/mechanicsSmoke.ts`, `simSmoke.ts`, `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom).

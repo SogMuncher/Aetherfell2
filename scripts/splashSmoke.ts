@@ -76,7 +76,7 @@ else {
     // Start the blow looking ahead, then turn the view the way it should cut.
     const y0 = me.angle;
     const to = dragLook(y0, 0, dirAngle(dir), 0.2);
-    return [...run(2, (i) => ({ attack: true, ...(i > 0 ? to : { yaw: y0 }) })), ...run(30, () => to)].find((s) => s.vz <= 0 && Math.hypot(s.vx, s.vy) + Math.abs(s.vz) > 3);
+    return [...run(2, (i) => ({ attack: true, ...(i > 0 ? to : { yaw: y0 }) })), ...run(30, () => to)].find((s) => s.vz <= 0 && Math.hypot(s.vx, s.vy) + Math.abs(s.vz) > 3 && Math.hypot(s.x - me.pos.x, s.y - me.pos.y) < 5);
   };
   const chop = swing('overhead');
   const sweep = swing('right');
