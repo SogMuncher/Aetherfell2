@@ -1,8 +1,8 @@
 // Headless checks for gear: generated pieces, the paperdoll requests, protection and wear, weapons, breaking, G throw.
 // (Creatures found with gear: outfitSmoke.ts.) Prints PASS/FAIL per check.
 import type { Simulation } from '../src/sim';
-import { CONTENT, dirAngle, dragLook, gearItem, handlingOf, itemDef, parseGear, rollGear, thrownDamage, validateContent, weaponStats } from '../src/content';
-import { ITEM_FORMS } from '../src/render/entities/itemArt';
+import { CONTENT, dirAngle, dragLook, gearItem, handlingOf, itemDef, itemWeapon, parseGear, rollGear, thrownDamage, validateContent, weaponStats } from '../src/content';
+import { ITEM_FORMS, paintItem } from '../src/render/entities/itemArt';
 import { dressed } from '../src/render/entities/gearArt';
 import type { ArtDef, MatterAccess } from '../src/types';
 import { shapeId } from '../src/content/shapes';
@@ -221,6 +221,16 @@ import { check, failures, hit, makeRng, nextSeq, run, spawner, world, sheetOf } 
   check('the back of an axe is blunt and weaker than its edge', axe?.angles.right.kind === 'blunt' && axe.angles.right.damage < axe.angles.left.damage);
   const spear = hd('gear:spear:iron:common');
   check('a spear swung sideways is weaker and slower than its thrust', !!spear && spear.angles.left.damage < spear.angles.thrust.damage && spear.angles.left.windup > spear.angles.thrust.windup);
+  const ws = (id: string) => itemWeapon(CONTENT, id);
+  const [dagger, sword, halberd, spearW] = ['gear:dagger:iron:common', 'gear:sword:iron:common', 'gear:halberd:iron:common', 'gear:spear:iron:common'].map(ws);
+  check('a dagger is quicker and shorter than a sword', !!dagger && !!sword && (dagger.speed ?? 1) < (sword.speed ?? 1) && dagger.reach < sword.reach);
+  check('a halberd reaches past a spear and swings slower, cutting', !!halberd && !!spearW && halberd.reach > spearW.reach && (halberd.speed ?? 1) > (spearW.speed ?? 1) && halberd.kind === 'cut');
+  // Wear shows on the picture: a nearly broken blade has rust, nicks or cracks a new one lacks.
+  const pic = (id: string): Uint32Array => paintItem(itemDef(CONTENT, id));
+  const fresh = pic('gear:sword:iron:common');
+  const worn = pic(`gear:sword:iron:common@2`);
+  const rusty = (p: Uint32Array): number => p.filter((c) => c >>> 24 === 255 && (c & 255) > ((c >>> 16) & 255) * 1.5).length;
+  check('a worn weapon looks worn (rust, nicks, cracks)', rusty(worn) > rusty(fresh) + 10, `rust px ${rusty(fresh)} -> ${rusty(worn)}`);
   check('a spear is better thrown than a sword', thrownDamage(CONTENT, 'gear:spear:iron:common') > thrownDamage(CONTENT, 'gear:sword:iron:common'));
   // A real blow: the hammer's hitstop holds longer than the sword's.
   let knock = 0;

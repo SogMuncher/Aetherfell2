@@ -166,6 +166,20 @@ export interface ArtDef {
   build?: { tall: Span; wide: Span };
   /** The whole thing tips its top forward by this many degrees: a sword lying corner to corner in its picture. */
   tilt?: number;
+  /** How an item's picture shows its wear (blows taken over its durability), so you can see when it is about to break. */
+  worn?: WornLook;
+}
+
+/**
+ * Wear marks on an item picture, each by colour slot and growing from `from` (share of durability used) to fully worn:
+ * `rust` blotches (stain colour), `nicks` bitten out of the slot's outline, `cracks` dark jagged lines running `across`
+ * the piece from its outline or `along` it, `bend` turns everything in the slots beyond `at` (share of its length) by up to `deg`.
+ */
+export interface WornLook {
+  rust?: { slots: readonly string[]; color: string; share: number; from: number };
+  nicks?: { slots: readonly string[]; share: number; from: number };
+  cracks?: readonly { slots: readonly string[]; count: number; length: number; way: 'across' | 'along'; from: number }[];
+  bend?: { slots: readonly string[]; at: number; deg: number; from: number };
 }
 
 /** A joint's turn in degrees: [tilt, yaw, roll] as on ArtPart. */

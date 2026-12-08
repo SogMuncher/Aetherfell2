@@ -49,15 +49,26 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
     { shape: 'drum', at: [0, 0.66, 0], size: [0.16, 0.025, 0.16], color: 'clay' },
     { shape: 'drum', at: [0, 0.69, 0], size: [0.12, 0.01, 0.12], color: 'fill' },
   ]),
-  'item.torch': goods(
-    [
-      { shape: 'drum', at: [0, 0.34, 0], size: [0.03, 0.34, 0.03], color: 'wood', surface: 'wood' },
-      { shape: 'drum', at: [0, 0.7, 0], size: [0.05, 0.08, 0.05], color: 'rag', surface: 'cloth' },
-      { shape: 'cone', at: [0, 0.74, 0], size: [0.1, 0.36, 0.1], color: 'flame', surface: 'glow' },
-      { shape: 'cone', at: [0, 0.76, 0.06], size: [0.05, 0.2, 0.05], color: '#fff2c0', surface: 'glow' },
-    ],
-    40,
-  ),
+  'item.torch': {
+    ...goods(
+      [
+        { shape: 'drum', at: [0, 0.3, 0], size: [0.024, 0.3, 0.024], color: 'wood', surface: 'wood' },
+        { shape: 'ball', at: [0, 0.02, 0], size: [0.028, 0.03, 0.028], color: 'wood', surface: 'wood' },
+        { shape: 'cone', at: [0, 0.56, 0], size: [0.032, 0.08, 0.032], color: 'wood', surface: 'wood', tilt: 180 },
+        { shape: 'drum', at: [0, 0.62, 0], size: [0.05, 0.035, 0.05], color: 'rag', surface: 'cloth', yaw: 20 },
+        { shape: 'drum', at: [0.004, 0.67, 0], size: [0.056, 0.035, 0.056], color: 'rag', surface: 'cloth', tilt: 6 },
+        { shape: 'drum', at: [-0.003, 0.72, 0], size: [0.052, 0.035, 0.052], color: 'rag', surface: 'cloth', tilt: -5 },
+        { shape: 'drum', at: [0, 0.645, 0], size: [0.058, 0.006, 0.058], color: '#2a1c12', tilt: 8 },
+        { shape: 'drum', at: [0, 0.695, 0], size: [0.06, 0.006, 0.06], color: '#2a1c12', tilt: -8 },
+        { shape: 'ball', at: [0, 0.76, 0], size: [0.05, 0.035, 0.05], color: '#1e140c', surface: 'smooth' },
+        { shape: 'cone', at: [0, 0.74, 0], size: [0.075, 0.3, 0.075], color: 'flame', surface: 'glow' },
+        { shape: 'cone', at: [-0.03, 0.78, 0.02], size: [0.035, 0.2, 0.035], color: 'flame', surface: 'glow', tilt: -14 },
+        { shape: 'cone', at: [0, 0.76, 0.05], size: [0.04, 0.18, 0.03], color: '#fff2c0', surface: 'glow' },
+      ],
+      40,
+    ),
+    worn: { cracks: [{ slots: ['wood'], count: 2, length: 5, way: 'along', from: 0.5 }] },
+  },
   'item.coin': goods([
     { shape: 'drum', at: [0, 0.3, 0], size: [0.24, 0.03, 0.24], color: 'fill', surface: 'metal', roll: 90 },
     { shape: 'drum', at: [0, 0.3, 0.02], size: [0.17, 0.02, 0.17], color: 'fill', surface: 'smooth', roll: 90 },
