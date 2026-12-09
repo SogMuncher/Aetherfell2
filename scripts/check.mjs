@@ -22,6 +22,8 @@ const AREAS = {
   ui: [],
 };
 
+/** Smokes with checks on how many ms a step takes. */
+const TIMED = new Set(['citySmoke', 'simSmoke']);
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
 const names = args.filter((a) => !a.startsWith('--'));
@@ -69,15 +71,20 @@ if (list.length) {
     bundle: true, platform: 'node', format: 'esm', outdir, logLevel: 'warning',
   });
   const results = new Array(list.length);
+  // Scripts that time steps in ms run alone afterwards: beside other checks on a small CI box they measure the crowding.
+  const timed = list.map((s, i) => (TIMED.has(s) ? i : -1)).filter((i) => i >= 0);
+  const pool = list.map((_, i) => i).filter((i) => !TIMED.has(list[i]));
   let next = 0;
   const worker = async () => {
-    while (next < list.length) {
-      const i = next++;
+    while (next < pool.length) {
+      const i = pool[next++];
       results[i] = run('node', [`${outdir}/${list[i]}.js`]);
       await results[i];
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - (tsc ? 1 : 0)) }, worker));
+  if (tsc) await tsc;
+  for (const i of timed) await (results[i] = run('node', [`${outdir}/${list[i]}.js`]));
   if (tsc) await reportTsc();
   for (let i = 0; i < list.length; i++) {
     const s = list[i];
