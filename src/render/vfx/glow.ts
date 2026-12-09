@@ -1,4 +1,5 @@
 /** Light painted straight over the frame: glows, lines, specks. Shared by the held item and its sparks. */
+import type { WarpJob } from '../entities/spriteWarp';
 
 /** Anything with pixels to draw into (the viewport, or a plain buffer in tests). */
 export interface Surface {
@@ -7,6 +8,8 @@ export interface Surface {
   pixels: Uint32Array;
   /** True for an overlay buffer whose untouched pixels are clear (alpha 0) and stay see-through where only light is added. */
   clear?: boolean;
+  /** When present, warped pictures are queued here for the GPU instead of painted (drawn under this buffer's own paint). */
+  warped?: WarpJob[];
 }
 
 const clamp255 = (v: number): number => (v < 0 ? 0 : v > 255 ? 255 : v | 0);

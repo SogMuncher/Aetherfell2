@@ -66,6 +66,13 @@ export interface Warp {
   flare: number;
 }
 
+/** A warped picture left for the GPU to draw (gpuOverlay.ts) with the same sums; `box`: its pixels' bounds, top-down. */
+export interface WarpJob {
+  s: HeldSprite;
+  w: Warp;
+  box: [number, number, number, number];
+}
+
 export interface WarpPoints {
   tip: { x: number; y: number };
   mid: { x: number; y: number };
@@ -127,6 +134,10 @@ export function blitWarped(vp: Surface, s: HeldSprite, w: Warp, out: WarpPoints)
   const along = Math.abs(w.along) < 0.12 ? (w.along < 0 ? -0.12 : 0.12) : w.along;
   const across = Math.max(0.12, w.across);
   const flare = w.flare * 70;
+  if (vp.warped) {
+    if (bx1 >= bx0 && by1 >= by0) vp.warped.push({ s, w: { ...w, along, across }, box: [bx0, by0, bx1, by1] });
+    return;
+  }
   // Each screen pixel looks at four picture points, so the outline stays smooth when the picture is turned.
   const OFF = [0.25, 0.75] as const;
   for (let y = by0; y <= by1; y++) {

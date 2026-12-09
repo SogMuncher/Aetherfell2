@@ -11,6 +11,8 @@ import { LatticeSampler } from '../sim/world/underworld';
 import { farPrintsIn, warmPrints } from '../sim/world/farPlaces';
 import { blockRows } from '../render/raycaster/terrainLodBuild';
 import type { LodBlock } from '../render/raycaster/terrainLodPaint';
+import { airCellOf, type AirGrid } from '../content';
+import { waterSpot } from '../sim/world/water';
 
 const lattices = new Map<number, LatticeSampler>();
 
@@ -35,7 +37,25 @@ export interface Box {
   y1: number;
 }
 
+/** The world's function behind each sky grid, as the simulation wires them (simLoop.ts setAir*). */
+function airFn(seed: number, kind: AirGrid): (x: number, y: number) => number {
+  const t = landOf(seed);
+  if (kind === 'moist') return (x, y) => t.moisture(x, y);
+  if (kind === 'ground') return (x, y) => t.rawGround(x, y, 3);
+  return (x, y) => waterSpot(t, x, y)?.edge ?? Infinity;
+}
+
 export const JOBS = {
+  /** Cells (ix, iy pairs) of one of the sky's grids (`render/airGrids.ts`), as bytes. */
+  airCells: function* (a: { seed: number; kind: AirGrid; cells: Int32Array }): Generator<void, Uint8Array> {
+    const fn = airFn(a.seed, a.kind);
+    const out = new Uint8Array(a.cells.length >> 1);
+    for (let i = 0; i < out.length; i++) {
+      out[i] = Math.round(Math.max(0, Math.min(1, airCellOf(a.kind, fn, a.cells[2 * i] ?? 0, a.cells[2 * i + 1] ?? 0))) * 255);
+      if ((i & 15) === 15) yield;
+    }
+    return out;
+  },
   /** One far-land block (`render/raycaster/terrainLodBuild.ts`). */
   lodBlock: (a: { src: SamplerSource; level: number; bx: number; by: number }): Generator<void, LodBlock> => blockRows(samplerFor(a.src), a.level, a.bx, a.by),
   /** The towns reaching into a box, printed (`sim/world/farPlaces.ts`), as copies of their far shapes. */

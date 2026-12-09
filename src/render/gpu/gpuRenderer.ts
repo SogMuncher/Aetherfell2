@@ -140,6 +140,7 @@ export class GpuRenderer {
     this.overlay = new GpuOverlay(gl);
     this.sky = new GpuSky(gl);
     this.clouds = new GpuClouds(gl);
+    this.clouds.map.useJobs(jobs, () => sampler.source?.()?.seed ?? null);
     this.farShade.setClouds(this.clouds.map);
     this.rays = new GpuGodRays(gl);
     this.air = new GpuAir(gl);

@@ -49,7 +49,6 @@ export class GpuHiZ {
   /** Takes the world's depth (walls, land, buildings: drawn before sprites) into the grid, unless the last one is still on its way. */
   capture(depth: WebGLTexture, w: number, h: number, vp: Float32Array, eye: { x: number; y: number; z: number }, near: number, far: number, back: WebGLFramebuffer): void {
     const gl = this.gl;
-    this.collect();
     if (this.sync) return;
     const depthTest = gl.isEnabled(gl.DEPTH_TEST);
     const blend = gl.isEnabled(gl.BLEND);
@@ -80,7 +79,8 @@ export class GpuHiZ {
   }
 
   /** The grid read back, once the card has finished it (never waits for it). */
-  private collect(): void {
+  /** Call first thing in a frame: Chrome's read is a round trip that waits for every GL call queued before it, so read before queuing this frame's. */
+  collect(): void {
     const gl = this.gl;
     if (!this.sync || gl.getSyncParameter(this.sync, gl.SYNC_STATUS) !== gl.SIGNALED) return;
     gl.deleteSync(this.sync);
