@@ -189,10 +189,17 @@ export interface RulesDef {
   gravity: number;
   /**
    * Water stirred by bodies and blows. `fall`: slowest drop (m/s) through the surface that splashes; `wade`: slowest
-   * walk or swim (m/s) that leaves a wake, one every `every` ticks; `full`: the energy (joules, ½·mass·speed²) of the
+   * walk or swim (m/s) that leaves a ring each `step` metres it moves; `full`: the energy (joules, ½·mass·speed²) of the
    * biggest splash (force 1). Ripples, spray and sound all read the splash's force, size and velocity.
    */
-  splash: { fall: number; wade: number; every: number; full: number };
+  splash: { fall: number; wade: number; step: number; full: number };
+  /**
+   * Films (wet, blood) settle every `every` ticks. On open water they soak away `thin` times faster; one that lies on
+   * water is carried `carry` of the way per metre of current (at most `most` a step) and spreads `spread` to each side.
+   */
+  films: { every: number; thin: number; carry: number; most: number; spread: number };
+  /** A body that bleeds spills `perDamage` blood (coat amount) per point of damage, at most `most`, under it. */
+  bleed: { perDamage: number; most: number };
   /** Running water (types/water.ts): physics, the water's picture and its spray all read it. */
   current: CurrentRules;
   /** Rules every item follows, whatever it is. */

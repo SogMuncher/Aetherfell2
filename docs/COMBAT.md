@@ -61,15 +61,17 @@
 - Temperature (`sim/effects/temperature.ts`, numbers in `rules.temperature`): every ground tile and 3D cell has a `temp`
   (matter field, degrees from its surroundings, kept sparse in `state.temp`, so only warm/cold spots tick). `heat` adds degrees,
   `chill` takes them; heat first lifts cold back to 0, melts frost, dries damp, then warms. At `burns` fuel ignites; at
-  `freezes` water becomes ice (`freezesInto`) and wet (>= `rules.frost.wetNeeded`) becomes a `frost` overlay; spots relax back
-  and from `thaws` frost fades into wet and ice melts. No source is special-cased: a torch, bolt or spreading fire is just heat.
+  `freezes` water becomes ice (`freezesInto`) and every film with `freezes` in its matterStates row (>= `rules.frost.wetNeeded`)
+  becomes its frozen state (wet -> frost, blood -> bloodIce); spots relax back and from `thaws` frozen films thaw back and ice melts.
+- Films (`sim/interaction/films.ts`, `rules.films`): states with `dries` soak away; one with `stain` lies on water too and the
+  current carries it (blood). A `bleeds` body spills `coat blood` (`rules.bleed`) under it, on a floor cell or the ground. No source is special-cased: a torch, bolt or spreading fire is just heat.
 - Standing in stuff (`sim/effects/touch.ts`, rows in `rules.touch`): each body reads the 3D cell under its feet, or the
   ground tile when on the ground, the same way (fire, wet, wading depth incl. liquid cells, rain under open sky) and gets
   the row's effects. New "standing in" rule = a data row, never a check in another system.
 - Factions decide who may hurt whom (`friendlyFire`): a swing skips its own side, and `applyToEntity` drops harmful
   effects (damage, push, heat, chill, holding/slowing/wounding statuses) a same-side source sends (blasts, bolts, thrown things).
 - Water stirred (`sim/splash.ts`, `rules.splash`): one `splash` event (surface z, force from ½·mass·speed², size, velocity)
-  for a body falling through the surface, any body wading or swimming (a wake every `every` ticks), and a blow whose tip
+  for a body falling through the surface, any body wading or swimming (a ring every `step` metres moved), and a blow whose tip
   path (`swings[dir].tip`: lowest point, dive share, tip speed) passes under it (weapon weight, reach, pace, charge).
   Ripples, spray (`render/vfx/splashEmitter.ts`) and sound read only the event. Check: `splashSmoke.ts`.
 

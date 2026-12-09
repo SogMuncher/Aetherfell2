@@ -43,8 +43,10 @@ export function applyToSpot(ctx: SimContext, x: number, y: number, z: number, r:
         break;
       }
       case 'coat': {
-        if (inf.liquid) break;
-        matter.set('oil', x, y, z, Math.min(255, matter.get('oil', x, y, z) + Math.round(eff.amount * scale * 40)));
+        // Only a film that lies on water (blood) can coat it; on a cold spot it freezes as it lands.
+        if (inf.liquid && !ctx.content.matterStates[eff.liquid].stain) break;
+        matter.set(eff.liquid, x, y, z, Math.min(255, matter.get(eff.liquid, x, y, z) + Math.round(eff.amount * scale * 40)));
+        if (matter.get('temp', x, y, z) < 0) warm(ctx, x, y, z, 0);
         break;
       }
       case 'push': {

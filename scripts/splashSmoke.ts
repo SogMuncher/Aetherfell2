@@ -5,7 +5,7 @@ import { emptyInput, shapeByte } from '../src/types';
 import type { Entity, InputSnapshot, SimEvent, SwingDir } from '../src/types';
 import { shapeId } from '../src/content/shapes';
 import { landOf } from '../src/sim/world/terrain';
-import { waterCurrent } from '../src/types';
+import { GROUND_Z, waterCurrent } from '../src/types';
 import type { Current } from '../src/types';
 import { spawner, sheetOf } from './smokeKit';
 import { CONTENT, dirAngle, dragLook } from '../src/content';
@@ -113,6 +113,20 @@ else {
     const meGone = (me.pos.x - s0.x) * s0.ux + (me.pos.y - s0.y) * s0.uy - meFrom;
     check('a swimmer is carried downstream, less than a light crate', meGone > 0.3 && meGone < along(crate), `${meGone.toFixed(2)} m`);
     sim.state.entities.delete(crate.id);
+    // Blood spilt in running water clouds it and goes with the current, thinning as it goes.
+    const bx = Math.floor(s0.x);
+    const by = Math.floor(s0.y);
+    for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) sim.matter.set('blood', bx + i, by + j, GROUND_Z, 0);
+    sim.matter.set('blood', bx, by, GROUND_Z, 255);
+    run(60);
+    let sum = 0;
+    let mid = 0;
+    for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) {
+      const v = sim.matter.get('blood', bx + i, by + j, GROUND_Z);
+      sum += v;
+      mid += v * (i * s0.ux + j * s0.uy);
+    }
+    check('blood in a river flows downstream with the water and thins out', sum > 0 && sum < 255 && mid / sum > 0.5, `${sum} left, ${(mid / Math.max(1, sum)).toFixed(2)} m downstream`);
   }
   // A 3D floor (a deck, a raft) over the water: landing on it is landing on a floor, no splash.
   const z0 = Math.floor(r.level) + 1;

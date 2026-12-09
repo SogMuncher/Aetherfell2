@@ -17,14 +17,14 @@ export const GROUND_Z = -2048;
 
 /** Which state a spot carries. */
 /** `temp` is degrees above (+) or below (-) the surroundings, for ground and cells alike (rules.temperature). */
-export type MatterField = 'wet' | 'fire' | 'oil' | 'soot' | 'frost' | 'fuel' | 'wear' | 'temp';
+export type MatterField = ShownState | 'fuel' | 'wear' | 'temp';
 
 /**
  * The states that show ON stuff as a blend over its own unchanged material, in blending order. Each has a look row in
  * content/matterStates.ts; when the value falls back to 0 the stuff looks exactly as it did. A new state = a field here,
  * its storage (chunk + brick), and a row of data.
  */
-export const SHOWN_STATES = ['soot', 'wet', 'oil', 'frost', 'fire'] as const;
+export const SHOWN_STATES = ['soot', 'wet', 'blood', 'oil', 'frost', 'bloodIce', 'fire'] as const;
 export type ShownState = (typeof SHOWN_STATES)[number];
 
 /** How a state looks at full strength (255); weaker, it blends in part-way. */
@@ -49,6 +49,12 @@ export interface StateLookDef {
   ripple?: number;
   /** Things resting on it keep this much of their speed each second when it is full strength (frost is slick). */
   slide?: number;
+  /** Cold enough (rules.temperature), it freezes into this state; warm again, that state thaws back into it. */
+  freezes?: ShownState;
+  /** Strength it loses each second as it dries or soaks away (not while it rains on it, for a state that rain adds to). */
+  dries?: number;
+  /** It lies on open water too, colouring it by this at full strength, and the current carries it off (rules.films). */
+  stain?: readonly [number, number, number];
 }
 
 /** A number that names a spot, safe as a Map key. Ground spots and cells never collide. */

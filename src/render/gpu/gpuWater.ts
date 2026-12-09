@@ -20,14 +20,15 @@ import { loc } from './glUtil';
  * only fine rings (`puddle`: wave number, ring speed, slope), from splashes, steps (film-only, negative force) and rain.
  * Rain on open water draws little rings per half-metre cell. Everything fades with distance so far water stays calm.
  */
-export const GPU_WATER = { ripples: 32, life: [2.2, 5.5], least: 0.3, speed: 1.4, period: 2.2, lift: 1.2, ringLift: 0.7, slope: 1.6, ring: 0.06, rain: 0.0035, near: [25, 140], fine: [10, 45], foam: [0.86, 0.91, 0.95], tint: [0.2, 0.3], churn: 0.6, puddle: [28, 0.45, 0.025] } as const;
+export const GPU_WATER = { ripples: 32, life: [2.2, 5.5], least: 0.3, speed: 1.4, period: 2.2, lift: 1.2, ringLift: 0.7, slope: 1.6, ring: 0.06, rain: 0.0035, near: [25, 140], fine: [10, 45], foam: [0.86, 0.91, 0.95], tint: [0.2, 0.3], churn: 0.6, puddle: [28, 0.45, 0.025], wakes: 8, wake: 0.07 } as const;
 
 const N = GPU_WATER.ripples;
+const W = GPU_WATER.wakes;
 const C = CONTENT.rules.current;
 const f = (x: number): string => x.toFixed(4);
 
 export const WATER_SHADER = `
-uniform vec4 uRip[${N}]; uniform vec4 uRipB[${N}]; uniform float uTime;
+uniform vec4 uRip[${N}]; uniform vec4 uRipB[${N}]; uniform float uTime; uniform vec4 uWake[${W}]; uniform vec2 uWakeB[${W}];
 float wHash(vec2 p){ vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float wNoise(vec2 p){ vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
   return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), u.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + 1.0), u.x), u.y); }
@@ -140,6 +141,31 @@ vec3 waterRipples(vec2 p, float px){
   }
   return s;
 }
+// Bodies wading right now (uWake: where and how fast, this frame; uWakeB: size and how deep in): a bow wave pushed ahead,
+// a trough behind, and a V of waves trailing at the ship-wake angle with the wavelength the speed sets. It follows their
+// smooth motion every frame, so a steady walk draws a steady wake.
+float wakeAt(vec2 p){
+  float h = 0.0;
+  for (int i = 0; i < ${W}; i++) {
+    vec4 w = uWake[i]; vec2 b = uWakeB[i];
+    if (b.y <= 0.0) continue;
+    vec2 q = p - w.xy; float s = length(w.zw), r = max(0.2, b.x);
+    if (dot(q, q) > 196.0) continue;
+    vec2 u = s > 0.05 ? w.zw / s : vec2(1.0, 0.0), v = vec2(-u.y, u.x);
+    float a = dot(q, u), c = abs(dot(q, v)), back = max(0.0, -a), go = min(1.0, s / 2.0), A = ${f(GPU_WATER.wake)} * b.y * (0.6 + r);
+    float body = exp(-dot(q, q) / (r * r * 2.0));
+    float bow = exp(-((a - r) * (a - r) + c * c * 0.7) / (r * r * 1.4)) - 0.8 * exp(-((a + r * 1.3) * (a + r * 1.3) + c * c) / (r * r * 1.6));
+    float k = 9.8 / max(0.6, s * s), arm = c - back * 0.354, tail = exp(-back / (3.0 + 4.0 * r));
+    float vee = exp(-arm * arm / (0.08 + back * 0.04)) * cos(k * (back + c) * 0.9) * tail;
+    float trans = smoothstep(0.0, 0.3, -arm) * sin(k * back) * tail * 0.5;
+    h += A * (body * 0.3 * sin(uTime * 3.0) * (1.0 - go) + (bow + vee + trans) * go);
+  }
+  return h;
+}
+vec3 waterWake(vec2 p){
+  float h = wakeAt(p), e = 0.06;
+  return vec3(h, (wakeAt(p + vec2(e, 0.0)) - h) / e, (wakeAt(p + vec2(0.0, e)) - h) / e);
+}
 // Rain rings: one drop per half-metre cell (two offset grids), each ring grows and fades, then the next drop falls.
 vec2 rainRings(vec2 p){
   vec2 g = vec2(0.0);
@@ -183,12 +209,12 @@ vec2 puddleRings(vec2 p, float px, float rain){
 }
 // How far a water vertex rises or falls now (d: distance from the eye).
 float waterLift(vec2 p, vec2 flow, float d){
-  return (waterWaves(p, flow, 0.0).x * ${f(GPU_WATER.lift)} + waterRipples(p, 0.0).x) * (1.0 - smoothstep(30.0, 80.0, d));
+  return (waterWaves(p, flow, 0.0).x * ${f(GPU_WATER.lift)} + waterRipples(p, 0.0).x + wakeAt(p)) * (1.0 - smoothstep(30.0, 80.0, d));
 }
 // The water surface's normal at p: waves, ripples and (in rain) rings, fading with distance and pixel size (px, m).
 vec3 waterNormal(vec2 p, vec2 flow, float d, float rain, float px){
   float near = 1.0 - smoothstep(${f(GPU_WATER.near[0])}, ${f(GPU_WATER.near[1])}, d), fine = 1.0 - smoothstep(${f(GPU_WATER.fine[0])}, ${f(GPU_WATER.fine[1])}, d);
-  vec2 g = waterWaves(p, flow, px).yz * ${f(GPU_WATER.slope)} * near + waterRipples(p, px).yz * fine;
+  vec2 g = waterWaves(p, flow, px).yz * ${f(GPU_WATER.slope)} * near + (waterRipples(p, px).yz + waterWake(p).yz) * fine;
   if (rain > 0.0) g += rainRings(p) * ${f(GPU_WATER.rain)} * fine * (1.0 - smoothstep(0.01, 0.03, px));
   return normalize(vec3(-g, 1.0));
 }
@@ -201,6 +227,23 @@ export class Ripples {
   private readonly a = new Float32Array(N * 4);
   private readonly b = new Float32Array(N * 4);
   private next = 0;
+  private readonly w = new Float32Array(W * 4);
+  private readonly wb = new Float32Array(W * 2);
+  private waders = 0;
+
+  /** Starts this frame's list of bodies wading (each frame lists them afresh). */
+  clearWakes(): void {
+    this.waders = 0;
+    this.wb.fill(0);
+  }
+
+  /** A body in the water this frame: where, its smoothed velocity (m/s), radius (m) and how deep in it is (0..1). */
+  wade(x: number, y: number, vx: number, vy: number, r: number, deep: number): void {
+    if (this.waders >= W) return;
+    this.w.set([x, y, vx, vy], this.waders * 4);
+    this.wb.set([r, deep], this.waders * 2);
+    this.waders++;
+  }
 
   /** A splash's force (0..1), size (m) and velocity across the surface (m/s), starting at `time`; `film`: rings on puddles only. */
   add(x: number, y: number, force: number, size: number, vx: number, vy: number, time: number, film = false): void {
@@ -214,5 +257,7 @@ export class Ripples {
   bind(gl: WebGL2RenderingContext, p: WebGLProgram): void {
     gl.uniform4fv(loc(gl, p, 'uRip'), this.a);
     gl.uniform4fv(loc(gl, p, 'uRipB'), this.b);
+    gl.uniform4fv(loc(gl, p, 'uWake'), this.w);
+    gl.uniform2fv(loc(gl, p, 'uWakeB'), this.wb);
   }
 }

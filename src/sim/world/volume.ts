@@ -1,6 +1,7 @@
-import type { BrickMatterField, Volume, VolumeBrick, VolumeBrickData, VolumeFrame } from '../../types';
+import type { BrickMatterField, ShownState, Volume, VolumeBrick, VolumeBrickData, VolumeFrame } from '../../types';
 import { BRICK_CELLS, brickKey, cellIndex, fineIndex, spotKey } from '../../types';
 import { SHAPE_FINE } from '../../content/shapes';
+import { FILMS } from '../../content/matterStates';
 import { refineCell, setFineCell } from './volumeFine';
 import { FIELD_MAX, newMatter, packBrick, unpackFine, unpackMatter, unpackShape } from './brickData';
 import { columnCeiling, columnFloor, columnSolid } from './volumeColumns';
@@ -106,8 +107,8 @@ export class VolumeStore implements Volume {
     if (field === 'fire') {
       if (v > 0) this.burningCells.add(spotKey(x, y, z));
       else this.burningCells.delete(spotKey(x, y, z));
-    } else if (field === 'wet') {
-      if (v > 0) this.dampCells.add(spotKey(x, y, z));
+    } else if (FILMS.includes(field as ShownState)) {
+      if (v > 0 || FILMS.some((f) => this.cellGet(f, x, y, z) > 0)) this.dampCells.add(spotKey(x, y, z));
       else this.dampCells.delete(spotKey(x, y, z));
     } else if (field === 'wear') {
       if (v > 0) this.wornCells.add(spotKey(x, y, z));
@@ -119,13 +120,7 @@ export class VolumeStore implements Volume {
   private wipeCell(b: VolumeBrick, x: number, y: number, z: number, i: number): void {
     const m = b.matter;
     if (!m) return;
-    m.wet[i] = 0;
-    m.fire[i] = 0;
-    m.oil[i] = 0;
-    m.soot[i] = 0;
-    m.frost[i] = 0;
-    m.spent[i] = 0;
-    m.wear[i] = 0;
+    for (const f of Object.keys(m) as BrickMatterField[]) m[f][i] = 0;
     const k = spotKey(x, y, z);
     this.burningCells.delete(k);
     this.dampCells.delete(k);

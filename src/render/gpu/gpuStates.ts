@@ -15,13 +15,13 @@ export { STATE_COUNT, STATE_LAYERS };
 export const STATE_SHADER = `
 #define STATES ${STATE_COUNT}
 uniform highp sampler2DArray uState;
-uniform vec3 uStShade[STATES]; uniform vec4 uStCover[STATES]; uniform int uStSurf[STATES]; uniform vec2 uStGlint[STATES]; uniform vec3 uStGlow[STATES]; uniform float uStRain[STATES]; uniform float uStShine[STATES]; uniform float uStRipple[STATES];
+uniform vec3 uStShade[STATES]; uniform vec4 uStCover[STATES]; uniform int uStSurf[STATES]; uniform vec2 uStGlint[STATES]; uniform vec3 uStGlow[STATES]; uniform float uStRain[STATES]; uniform float uStShine[STATES]; uniform float uStRipple[STATES]; uniform vec3 uStStain[STATES];
 float stHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // One state at weight w over col. A film's shine shows only as far as the surface lets it lie on top (surfGloss); a
 // cover surface (ice) is a crust on top, so it shines as itself.
 vec3 stBlend(vec3 col, int i, float w, vec2 uv, float speck, float flick, inout vec3 glow){
-  col *= mix(vec3(1.0), uStShade[i], w);
   if (uStCover[i].a > 0.0) col = mix(col, uStSurf[i] >= 0 ? surfIdx(${STATE_SURFACE_BASE} + uStSurf[i], uv) : uStCover[i].rgb, w * uStCover[i].a);
+  col *= mix(vec3(1.0), uStShade[i], w); // after the cover, so a shade can stain a crust (red ice)
   if (speck > 1.0 - uStGlint[i].x) col += uStGlint[i].y * w;
   glow += uStGlow[i] * w * flick;
   surfShine = max(surfShine, uStShine[i] * w * (surfGloss < 0.0 || uStSurf[i] >= 0 ? 1.0 : surfGloss));
@@ -43,6 +43,19 @@ float stateRipple(ivec2 at, float rain){
   for (int i = 0; i < STATES; i++) if (uStRipple[i] > 0.0) s += min(1.0, texelFetch(uState, ivec3(at, i / 4), 0)[i % 4] + rain * uStRain[i]) * uStRipple[i];
   return min(1.0, s);
 }
+// Films that lie on water (blood) colour it, blended smoothly between cells (q: position in cells) so it clouds, not tiles.
+vec3 waterStains(vec3 col, vec2 q){
+  q -= 0.5;
+  ivec2 c0 = ivec2(floor(q)), top = textureSize(uState, 0).xy - 1; vec2 f = smoothstep(0.0, 1.0, fract(q));
+  for (int i = 0; i < STATES; i++){
+    if (uStStain[i] == vec3(1.0)) continue;
+    float a = texelFetch(uState, ivec3(clamp(c0, ivec2(0), top), i / 4), 0)[i % 4], b = texelFetch(uState, ivec3(clamp(c0 + ivec2(1, 0), ivec2(0), top), i / 4), 0)[i % 4];
+    float c = texelFetch(uState, ivec3(clamp(c0 + ivec2(0, 1), ivec2(0), top), i / 4), 0)[i % 4], d = texelFetch(uState, ivec3(clamp(c0 + ivec2(1), ivec2(0), top), i / 4), 0)[i % 4];
+    float w = min(1.0, mix(mix(a, b, f.x), mix(c, d, f.x), f.y) * 1.6);
+    if (w > 0.0) col *= mix(vec3(1.0), uStStain[i], w);
+  }
+  return col;
+}
 // Only what the weather does (rain wetting open ground), for land with no state texture of its own (far levels): their
 // lasting states are already painted into their colours.
 vec3 rainStates(vec3 col, vec2 uv, float rain){
@@ -62,6 +75,7 @@ export function bindStateLooks(gl: WebGL2RenderingContext, p: WebGLProgram, unit
   gl.uniform1fv(loc(gl, p, 'uStRain'), LOOKS.rain);
   gl.uniform1fv(loc(gl, p, 'uStShine'), LOOKS.shine);
   gl.uniform1fv(loc(gl, p, 'uStRipple'), LOOKS.ripple);
+  gl.uniform3fv(loc(gl, p, 'uStStain'), LOOKS.stain);
 }
 
 /**

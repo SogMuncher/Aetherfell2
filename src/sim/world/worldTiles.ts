@@ -1,5 +1,5 @@
-import type { Chunk, SimState, TileAccess, TileCellData, TileInfo, TileKind } from '../../types';
-import { CHUNK_SIZE, TICK_RATE, Tile, packKey } from '../../types';
+import type { Chunk, ShownState, SimState, TileAccess, TileCellData, TileInfo, TileKind } from '../../types';
+import { CHUNK_SIZE, SHOWN_STATES, TICK_RATE, Tile, packKey } from '../../types';
 import { TILES } from '../../content/tiles';
 import { CONTENT } from '../../content';
 import { chunkRows, emptyChunk } from './chunkgen';
@@ -157,6 +157,10 @@ export class WorldTiles implements TileAccess {
     const { c, i } = this.at(x, y);
     return c.frost[i] ?? 0;
   }
+  shown(s: ShownState, x: number, y: number): number {
+    const { c, i } = this.at(x, y);
+    return c[s][i] ?? 0;
+  }
   door(x: number, y: number): number {
     const { c, i } = this.at(x, y);
     return c.door[i] ?? 0;
@@ -203,16 +207,9 @@ export class WorldTiles implements TileAccess {
 
   cell(x: number, y: number): TileCellData {
     const { c, i } = this.at(x, y);
-    return {
-      kind: (c.kind[i] ?? 0) as TileKind,
-      wet: c.wet[i] ?? 0,
-      fire: c.fire[i] ?? 0,
-      fuel: c.fuel[i] ?? 0,
-      oil: c.oil[i] ?? 0,
-      soot: c.soot[i] ?? 0,
-      frost: c.frost[i] ?? 0,
-      door: c.door[i] ?? 0,
-    };
+    const out = { kind: (c.kind[i] ?? 0) as TileKind, fuel: c.fuel[i] ?? 0, door: c.door[i] ?? 0 } as TileCellData;
+    for (const s of SHOWN_STATES) out[s] = c[s][i] ?? 0;
+    return out;
   }
 
   private touch(c: Chunk, x: number, y: number): void {
@@ -221,7 +218,7 @@ export class WorldTiles implements TileAccess {
     this.state.tileChanges.add(packKey(Math.floor(x), Math.floor(y)));
   }
 
-  private write(field: 'wet' | 'fire' | 'oil' | 'soot' | 'frost' | 'door', x: number, y: number, v: number): void {
+  private write(field: ShownState | 'door', x: number, y: number, v: number): void {
     const { c, i } = this.at(x, y, true);
     const nv = Math.max(0, Math.min(255, Math.round(v)));
     if (c[field][i] === nv) return;
@@ -268,19 +265,19 @@ export class WorldTiles implements TileAccess {
   setFrost(x: number, y: number, v: number): void {
     this.write('frost', x, y, v);
   }
+  setShown(s: ShownState, x: number, y: number, v: number): void {
+    if (s === 'fire') this.setFire(x, y, v);
+    else this.write(s, x, y, v);
+  }
   setDoor(x: number, y: number, v: number): void {
     this.write('door', x, y, v);
   }
   setCell(x: number, y: number, cell: TileCellData): void {
     const { c, i } = this.at(x, y, true);
     c.kind[i] = cell.kind;
-    c.wet[i] = cell.wet;
-    c.fire[i] = cell.fire;
     c.fuel[i] = cell.fuel;
-    c.oil[i] = cell.oil;
-    c.soot[i] = cell.soot;
-    c.frost[i] = cell.frost;
     c.door[i] = cell.door;
+    for (const s of SHOWN_STATES) c[s][i] = cell[s];
     c.dirty = true;
     c.version++;
     const k = packKey(Math.floor(x), Math.floor(y));

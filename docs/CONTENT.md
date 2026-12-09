@@ -39,7 +39,7 @@ Thing traits (systems act on these): `body` `health` `material` `actor` `brain` 
 - Tree/rock/plant: an `art` entry (`forms`/`smallForms`) + a `tiles` entry whose sprite names it. Prop or creature: an `art` entry (`props`/`looks`) named by the thing's `sprite`; give it a `gait` if it walks.
 - Place: `sites` entry (a new layout *shape* needs code, see WORLD.md). Building: `structures` recipe in a site's list.
 - Look of a state on stuff (soot, wet, oil, frost, fire): `matterStates.ts` row. A brand-new state also needs its name in
-  `SHOWN_STATES` (types/matter.ts) and storage in the chunk and brick (code).
+  `SHOWN_STATES` (types/matter.ts) and storage in the chunk and brick (code). `freezes`, `dries`, `stain` give it behaviour.
 - Realm: `realms` entry + portals/habitats naming it. Tuning: `rules.ts`.
 - Underworld region or room: an `underBiomes.ts` entry / a `rooms` row (tiles, pillars, lining, gallery, sink, pool, scatter).
   Its stuff: `tilesUnder.ts`, `surfacesUnder.ts`, things `thingsUnder.ts`, pictures `propsUnder.ts`. Locked door: tile `lock {key, into}`.

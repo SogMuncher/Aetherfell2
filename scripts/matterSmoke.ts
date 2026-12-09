@@ -6,7 +6,7 @@ import { VolumeStore } from '../src/sim/world/volume';
 import type { SimEvent } from '../src/types';
 import { GROUND_Z, Tile, brickKey, spotKey, unpackSpot } from '../src/types';
 import { CUBE, STONE, THATCH, WOOD, check, failures, flatten, gz, run, types, world } from './matterKit';
-import { sheetOf } from './smokeKit';
+import { sheetOf, spawner } from './smokeKit';
 
 check('content still validates', validateContent(CONTENT).length === 0, validateContent(CONTENT).join('; '));
 
@@ -225,6 +225,37 @@ check('content still validates', validateContent(CONTENT).length === 0, validate
   sim.state.queues.effects.push({ target: { kind: 'entity', id: me.id }, effects: [{ type: 'chill', amount: 1 }], source: null, from: null });
   run(sim, 1);
   check('a wet body freezes', (me.status.frozen ?? 0) > 0 && !(me.status.wet ?? 0));
+}
+
+// ---- Blood: a wound spills a pool under the body (ground or floor cell), cold freezes it red, warmth thaws it back ----
+{
+  const { sim } = world();
+  const X = 6300;
+  const Y = 6300;
+  flatten(sim, X, Y, 6, Tile.Grass);
+  const z = gz(sim, X + 3, Y) + 1;
+  sim.state.volume.set(X + 3, Y, z, CUBE, STONE);
+  for (const [x, y, sz] of [[X, Y, GROUND_Z], [X + 3, Y, z]] as const) {
+    const at = sz === GROUND_Z ? 'ground' : 'a stone floor cell';
+    const wolf = spawner(sim).spawn('wolf', x + 0.5, y + 0.5, { z: sz === GROUND_Z ? gz(sim, x, y) : sz + 1 });
+    sim.state.queues.effects.push({ target: { kind: 'entity', id: wolf.id }, effects: [{ type: 'damage', amount: 20, kind: 'cut' }], source: null, from: null });
+    run(sim, 1);
+    sim.state.entities.delete(wolf.id);
+    const pool = sim.matter.get('blood', x, y, sz);
+    check(`a bleeding body spills a pool of blood on ${at}`, pool > 0, `${pool}`);
+    sim.matter.set('blood', x, y, sz, 255);
+    sim.state.queues.effects.push({ target: sz === GROUND_Z ? { kind: 'tile', x: x + 0.5, y: y + 0.5 } : { kind: 'cell', x, y, z: sz }, effects: [{ type: 'chill', amount: 1 }], source: null, from: null });
+    run(sim, 1);
+    check(`cold freezes the blood on ${at} into red ice`, sim.matter.get('bloodIce', x, y, sz) > 200 && sim.matter.get('blood', x, y, sz) === 0);
+    for (let i = 0; i < 2; i++) {
+      sim.state.queues.effects.push({ target: sz === GROUND_Z ? { kind: 'tile', x: x + 0.5, y: y + 0.5 } : { kind: 'cell', x, y, z: sz }, effects: [{ type: 'heat', amount: 1 }], source: null, from: null });
+      run(sim, 1);
+    }
+    check(`warmth thaws the red ice on ${at} back into blood`, sim.matter.get('bloodIce', x, y, sz) === 0 && sim.matter.get('blood', x, y, sz) > 200);
+  }
+  const before = sim.matter.get('blood', X, Y, GROUND_Z);
+  run(sim, 200);
+  check('a pool of blood slowly soaks away', sim.matter.get('blood', X, Y, GROUND_Z) < before && sim.matter.get('blood', X, Y, GROUND_Z) > 0, `${before} -> ${sim.matter.get('blood', X, Y, GROUND_Z)} damp ${sim.state.damp.size}`);
 }
 
 // ---- Heat is temperature: it dries wet stuff first, then burns it; it settles back by itself ---

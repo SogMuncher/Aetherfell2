@@ -17,6 +17,8 @@ interface SavedChunk {
   oil: number[];
   soot: number[];
   frost?: number[];
+  blood?: number[];
+  bloodIce?: number[];
   door: number[];
 }
 
@@ -81,6 +83,8 @@ function packChunks(chunks: ReadonlyMap<number, Chunk>): SavedChunk[] {
       oil: Array.from(c.oil),
       soot: Array.from(c.soot),
       frost: Array.from(c.frost),
+      blood: Array.from(c.blood),
+      bloodIce: Array.from(c.bloodIce),
       door: Array.from(c.door),
     });
   }
@@ -98,6 +102,8 @@ function unpackChunks(list: SavedChunk[], seed: number, realm: RealmId, regen: R
     c.oil.set(sc.oil);
     c.soot.set(sc.soot);
     if (sc.frost) c.frost.set(sc.frost);
+    if (sc.blood) c.blood.set(sc.blood);
+    if (sc.bloodIce) c.bloodIce.set(sc.bloodIce);
     c.door.set(sc.door);
     c.dirty = true;
     c.version = 1;

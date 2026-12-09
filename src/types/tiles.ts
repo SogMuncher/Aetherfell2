@@ -1,4 +1,5 @@
 export type { SurfaceLayer, SurfaceDef, BiomeWhen, BiomeDef, LandLayer, WayGradeDef, DeckLook, ShoreRule, WaterGenDef, WorldGenDef } from './worldgen';
+import type { ShownState } from './matter';
 /**
  * A tile kind is a small number (its `code` in content/tiles.ts) so chunks stay compact typed arrays.
  * Codes are stored in saves: never reuse one. New tiles need only a content entry.
@@ -120,6 +121,9 @@ export interface Chunk {
   soot: Uint8Array;
   /** Ice in the ground (frozen wetness); it thaws back into wet. */
   frost: Uint8Array;
+  blood: Uint8Array;
+  /** Frozen blood; it thaws back into blood. */
+  bloodIce: Uint8Array;
   /** 0 = closed, 255 = fully open. */
   door: Uint8Array;
   /** Ground height at tile corners, (CHUNK_SIZE+1)² values. Tile (i,j) spans corners i..i+1, j..j+1. */
@@ -141,6 +145,8 @@ export interface TileCellData {
   oil: number;
   soot: number;
   frost: number;
+  blood: number;
+  bloodIce: number;
   door: number;
 }
 
@@ -155,6 +161,8 @@ export interface ReadonlyTiles {
   oil(x: number, y: number): number;
   soot(x: number, y: number): number;
   frost(x: number, y: number): number;
+  /** Any shown state of the tile by name (0..255). */
+  shown(s: ShownState, x: number, y: number): number;
   door(x: number, y: number): number;
   /** Ground height (bilinear over tile corners), ignoring structures. Works at any real position. */
   ground(x: number, y: number): number;
@@ -182,6 +190,7 @@ export interface TileAccess extends ReadonlyTiles {
   setOil(x: number, y: number, v: number): void;
   setSoot(x: number, y: number, v: number): void;
   setFrost(x: number, y: number, v: number): void;
+  setShown(s: ShownState, x: number, y: number, v: number): void;
   setDoor(x: number, y: number, v: number): void;
   setCell(x: number, y: number, cell: TileCellData): void;
 }

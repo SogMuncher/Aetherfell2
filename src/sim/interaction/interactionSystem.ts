@@ -1,6 +1,7 @@
 import type { Effect, Entity, SimContext, SimSystem, ThingDef } from '../../types';
 import { GROUND_Z, TICK_RATE, countItem, packKey, removeItem, unpackSpot } from '../../types';
-import { isNight, rainAt, rollLoot, thingDef } from '../../content';
+import { isNight, rollLoot, thingDef } from '../../content';
+import { settleFilms } from './films';
 
 const HEAT: readonly Effect[] = [{ type: 'heat', amount: 1 }];
 
@@ -115,16 +116,8 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
     }
   }
 
-  // Damp stuff dries out over time (not while it rains on it; under a roof it dries even in a storm).
-  if (step % 20 === 0) {
-    for (const key of matter.damp()) {
-      const { x, y, z } = unpackSpot(key);
-      const dry = rainAt(content.sky, w, x, y) > 0.2 && matter.exposed(x, y, z) ? 0 : 6;
-      const v = matter.get('wet', x, y, z) - dry;
-      matter.set('wet', x, y, z, v);
-      if (v <= 0 && z === GROUND_Z) state.damp.delete(packKey(x, y));
-    }
-  }
+  // Damp stuff dries out over time (not while it rains on it; under a roof it dries even in a storm); water carries blood off.
+  settleFilms(ctx);
 
   for (const e of state.entities.values()) {
     if (e.dead) continue;

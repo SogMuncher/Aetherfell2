@@ -73,6 +73,7 @@ void main(){
   if (vA > 0.99) { // far water mirrors like near water; waves, ripples, rain rings; rushing water churns white and dull
     foam = max(waterFoam(vPos.xy, vFlow, vRush, px), splashFoam(vPos.xy, px));
     base *= waterTint(vPos.xy, vFlow, px);
+    if (uTexOn > 0.5) base = waterStains(base, (vPos.xy + waterSway(vPos.xy) * 6.0 - uOrigin) / uCell); // blood clouding the water
     surfShine = max(surfShine, uFarFilm.y) * (1.0 - foam * 0.85);
     n = normalize(mix(waterNormal(vPos.xy, vFlow, d, uRainWet, px), vec3(0.0, 0.0, 1.0), foam * 0.6));
   }

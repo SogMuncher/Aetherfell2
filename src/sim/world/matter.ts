@@ -1,6 +1,7 @@
 import type { MatterAccess, MatterField, SimState, TileInfo, TileKind } from '../../types';
 import { GROUND_Z, packKey, spotKey, unpackKey } from '../../types';
 import { TILES } from '../../content/tiles';
+import { FILMS } from '../../content/matterStates';
 import { soakAt } from '../../content/skyWeather';
 import { SHAPE_OPEN, SHAPE_SWING } from '../../content/shapes';
 import type { WorldTiles } from './worldTiles';
@@ -93,6 +94,7 @@ export class Matter implements MatterAccess {
         case 'frost': return this.tiles.frost(x, y);
         case 'fuel': return this.tiles.fuel(x, y);
         case 'wear': return this.state.tileWear.get(packKey(x, y)) ?? 0;
+        default: return this.tiles.shown(field, x, y);
       }
     }
     switch (field) {
@@ -113,19 +115,17 @@ export class Matter implements MatterAccess {
     }
     if (z === GROUND_Z) {
       switch (field) {
-        case 'wet':
-          this.tiles.setWet(x, y, v);
-          if (v > 0) this.state.damp.add(packKey(x, y));
-          else this.state.damp.delete(packKey(x, y));
-          return;
-        case 'fire': this.tiles.setFire(x, y, v); return;
-        case 'oil': this.tiles.setOil(x, y, v); return;
-        case 'soot': this.tiles.setSoot(x, y, v); return;
-        case 'frost': this.tiles.setFrost(x, y, v); return;
         case 'fuel': this.tiles.setFuel(x, y, v); return;
         case 'wear':
           if (v <= 0) this.state.tileWear.delete(packKey(x, y));
           else this.state.tileWear.set(packKey(x, y), v);
+          return;
+        default:
+          this.tiles.setShown(field, x, y, v);
+          // A tile stays damp while any film on it can still dry.
+          if (!FILMS.includes(field)) return;
+          if (v > 0 || FILMS.some((f) => this.tiles.shown(f, x, y) > 0)) this.state.damp.add(packKey(x, y));
+          else this.state.damp.delete(packKey(x, y));
           return;
       }
     }
