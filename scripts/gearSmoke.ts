@@ -2,7 +2,7 @@
 // (Creatures found with gear: outfitSmoke.ts.) Prints PASS/FAIL per check.
 import type { Simulation } from '../src/sim';
 import { CONTENT, dirAngle, dragLook, gearItem, handlingOf, itemDef, itemWeapon, parseGear, rollGear, thrownDamage, validateContent, weaponStats } from '../src/content';
-import { ITEM_FORMS, paintItem } from '../src/render/entities/itemArt';
+import { ITEM_FORMS, itemWorldSize, paintItem } from '../src/render/entities/itemArt';
 import { dressed } from '../src/render/entities/gearArt';
 import type { ArtDef, MatterAccess } from '../src/types';
 import { shapeId } from '../src/content/shapes';
@@ -225,6 +225,10 @@ import { check, failures, hit, makeRng, nextSeq, run, spawner, world, sheetOf } 
   const [dagger, sword, halberd, spearW] = ['gear:dagger:iron:common', 'gear:sword:iron:common', 'gear:halberd:iron:common', 'gear:spear:iron:common'].map(ws);
   check('a dagger is quicker and shorter than a sword', !!dagger && !!sword && (dagger.speed ?? 1) < (sword.speed ?? 1) && dagger.reach < sword.reach);
   check('a halberd reaches past a spear and swings slower, cutting', !!halberd && !!spearW && halberd.reach > spearW.reach && (halberd.speed ?? 1) > (spearW.speed ?? 1) && halberd.kind === 'cut');
+  // On the floor everything is drawn at its true size: a breastplate is not a speck beside a halberd, a key is small.
+  const floor = (id: string): number => itemWorldSize(itemDef(CONTENT, id));
+  const [cuirassF, halberdF, keyF] = ['gear:cuirass:iron:common', 'gear:halberd:iron:common', 'ruinKey'].map(floor);
+  check('loose items keep true sizes (halberd > cuirass > key)', (halberdF ?? 0) > (cuirassF ?? 0) && (cuirassF ?? 0) > (halberdF ?? 0) * 0.4 && (keyF ?? 0) < (cuirassF ?? 0) * 0.5, `${halberdF} ${cuirassF} ${keyF}`);
   // Wear shows on the picture: a nearly broken blade has rust, nicks or cracks a new one lacks.
   const pic = (id: string): Uint32Array => paintItem(itemDef(CONTENT, id));
   const fresh = pic('gear:sword:iron:common');

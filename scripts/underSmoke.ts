@@ -103,6 +103,10 @@ if (stairAt) {
   const kinds = new Set(all.map((e) => e.def));
   const props = ['sarcophagus', 'bonePile', 'candles', 'mineLamp', 'lectern', 'altar', 'weaponRack'].filter((k) => kinds.has(k));
   check('the rooms hold all sorts (tombs, bones, candles, lamps, lecterns, altars, racks)', props.length >= 4, props.join(', '));
+  const laid = all.filter((e) => !e.actor && !e.item && !thingDef(CONTENT, e.def).mount);
+  const r = (e: (typeof all)[number]): number => thingDef(CONTENT, e.def).body.radius;
+  const stacked = laid.filter((a) => laid.some((b) => a.id < b.id && Math.abs(a.z - b.z) < 1 && Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y) < r(a) + r(b) - 0.05));
+  check('nothing is set down inside another thing (no chest in a tomb)', laid.length > 50 && stacked.length === 0, `${stacked.map((e) => e.def).join(', ')}`);
 }
 
 // ---- locks: a locked door on the ground and in a wall of the 3D layer --------------------------------------

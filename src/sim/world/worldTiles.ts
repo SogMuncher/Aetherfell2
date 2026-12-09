@@ -87,7 +87,8 @@ export class WorldTiles implements TileAccess {
   }
 
   loaded(x: number, y: number): boolean {
-    return this.state.chunks.has(packKey(Math.floor(Math.floor(x) / CS), Math.floor(Math.floor(y) / CS)));
+    const key = packKey(Math.floor(Math.floor(x) / CS), Math.floor(Math.floor(y) / CS));
+    return (key === this.lastKey && this.last !== null) || this.state.chunks.has(key);
   }
 
   peekChunk(cx: number, cy: number): Chunk | undefined {

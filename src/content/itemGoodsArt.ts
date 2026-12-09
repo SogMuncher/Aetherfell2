@@ -11,8 +11,8 @@ import type { ArtDef, ArtId, ArtPart } from '../types';
 
 const GOODS = { fill: ['@clay'], shell: ['@stone'], glass: ['#c8dce8'], cork: ['@plank'], clay: ['@clay'], wood: ['@haft'], rag: ['@rag'], glow: ['@aether'], flame: ['@ember'], bone: ['#e6dcc8'] };
 
-function goods(parts: ArtPart[], tilt = 0): ArtDef {
-  return { colors: GOODS, features: { sparkle: 0, low: 0, glow: 0, stroke1: 0.5, stroke2: 0.5, stroke3: 0.5, stroke4: 0.5, stroke5: 0.5 }, tilt, variants: 1, views: 1, parts };
+function goods(parts: ArtPart[], tilt = 0, metres = 0.3): ArtDef {
+  return { metres, colors: GOODS, features: { sparkle: 0, low: 0, glow: 0, stroke1: 0.5, stroke2: 0.5, stroke3: 0.5, stroke4: 0.5, stroke5: 0.5 }, tilt, variants: 1, views: 1, parts };
 }
 
 /** Liquid seen through the front of the glass: full, or only the lower part when `low`. */
@@ -34,21 +34,21 @@ function neck(y: number, r: number, h: number): ArtPart[] {
 }
 
 export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
-  'item.vessel.round': goods([{ shape: 'ball', at: [0, 0.3, 0], size: [0.24, 0.24, 0.24], color: 'glass' }, ...liquid('ball', 0.3, 0.24, 0.24), ...neck(0.52, 0.06, 0.07)]),
-  'item.vessel.tall': goods([{ shape: 'drum', at: [0, 0.3, 0], size: [0.13, 0.27, 0.13], color: 'glass' }, ...liquid('drum', 0.3, 0.13, 0.27), ...neck(0.55, 0.05, 0.09)]),
-  'item.vessel.vial': goods([{ shape: 'drum', at: [0, 0.36, 0], size: [0.07, 0.26, 0.07], color: 'glass' }, ...liquid('drum', 0.36, 0.07, 0.26), ...neck(0.6, 0.04, 0.04)]),
+  'item.vessel.round': goods([{ shape: 'ball', at: [0, 0.3, 0], size: [0.24, 0.24, 0.24], color: 'glass' }, ...liquid('ball', 0.3, 0.24, 0.24), ...neck(0.52, 0.06, 0.07)], 0, 0.2),
+  'item.vessel.tall': goods([{ shape: 'drum', at: [0, 0.3, 0], size: [0.13, 0.27, 0.13], color: 'glass' }, ...liquid('drum', 0.3, 0.13, 0.27), ...neck(0.55, 0.05, 0.09)], 0, 0.24),
+  'item.vessel.vial': goods([{ shape: 'drum', at: [0, 0.36, 0], size: [0.07, 0.26, 0.07], color: 'glass' }, ...liquid('drum', 0.36, 0.07, 0.26), ...neck(0.6, 0.04, 0.04)], 0, 0.14),
   'item.vessel.jug': goods([
     { shape: 'ball', at: [0, 0.3, 0], size: [0.24, 0.26, 0.24], color: 'clay' },
     { shape: 'drum', at: [0, 0.62, 0], size: [0.1, 0.1, 0.1], color: 'clay' },
     { shape: 'drum', at: [0, 0.725, 0], size: [0.085, 0.01, 0.085], color: 'fill' },
     { shape: 'box', at: [0.25, 0.45, 0], size: [0.03, 0.14, 0.025], color: 'clay', tilt: -20 },
-  ]),
+  ], 0, 0.3),
   'item.vessel.pot': goods([
     { shape: 'ball', at: [0, 0.3, 0], size: [0.28, 0.25, 0.28], color: 'clay' },
     { shape: 'drum', at: [0, 0.58, 0], size: [0.13, 0.07, 0.13], color: 'clay' },
     { shape: 'drum', at: [0, 0.66, 0], size: [0.16, 0.025, 0.16], color: 'clay' },
     { shape: 'drum', at: [0, 0.69, 0], size: [0.12, 0.01, 0.12], color: 'fill' },
-  ]),
+  ], 0, 0.32),
   'item.torch': {
     ...goods(
       [
@@ -72,7 +72,7 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
   'item.coin': goods([
     { shape: 'drum', at: [0, 0.3, 0], size: [0.24, 0.03, 0.24], color: 'fill', surface: 'metal', roll: 90 },
     { shape: 'drum', at: [0, 0.3, 0.02], size: [0.17, 0.02, 0.17], color: 'fill', surface: 'smooth', roll: 90 },
-  ]),
+  ], 0, 0.1),
   'item.key': goods(
     [
       { shape: 'drum', at: [0, 0.85, 0], size: [0.13, 0.03, 0.13], color: 'fill', surface: 'metal', roll: 90 },
@@ -81,19 +81,19 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
       { shape: 'box', at: [0.08, 0.18, 0], size: [0.07, 0.035, 0.03], color: 'fill', surface: 'metal' },
       { shape: 'box', at: [0.06, 0.28, 0], size: [0.05, 0.03, 0.03], color: 'fill', surface: 'metal' },
     ],
-    45,
+    45, 0.14,
   ),
   'item.loaf': goods([
     { shape: 'ball', at: [0, 0.3, 0], size: [0.36, 0.18, 0.2], color: 'fill' },
     { shape: 'box', at: [-0.12, 0.44, 0.05], size: [0.015, 0.03, 0.08], color: 'bone', tilt: 20 },
     { shape: 'box', at: [0, 0.47, 0.05], size: [0.015, 0.03, 0.08], color: 'bone', tilt: 20 },
     { shape: 'box', at: [0.12, 0.44, 0.05], size: [0.015, 0.03, 0.08], color: 'bone', tilt: 20 },
-  ]),
+  ], 0, 0.28),
   'item.haunch': goods([
     { shape: 'ball', at: [0.06, 0.32, 0], size: [0.25, 0.2, 0.18], color: 'fill', surface: 'skin' },
     { shape: 'drum', at: [-0.24, 0.34, 0], size: [0.03, 0.12, 0.03], color: 'bone', tilt: -80 },
     { shape: 'ball', at: [-0.37, 0.34, 0], size: [0.045, 0.04, 0.04], color: 'bone' },
-  ]),
+  ], 0, 0.4),
   'item.pelt': goods([
     { shape: 'box', at: [0, 0.4, 0], size: [0.3, 0.24, 0.02], color: 'fill', surface: 'fur' },
     { shape: 'box', at: [-0.32, 0.6, 0], size: [0.06, 0.05, 0.015], color: 'fill', surface: 'fur', tilt: -30 },
@@ -101,14 +101,14 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
     { shape: 'box', at: [-0.3, 0.18, 0], size: [0.06, 0.05, 0.015], color: 'fill', surface: 'fur', tilt: 30 },
     { shape: 'box', at: [0.3, 0.18, 0], size: [0.06, 0.05, 0.015], color: 'fill', surface: 'fur', tilt: -30 },
     { shape: 'cone', at: [0, 0.16, 0], size: [0.04, 0.16, 0.015], color: 'fill', surface: 'fur', tilt: 180 },
-  ]),
+  ], 0, 0.9),
   'item.shard': goods(
     [
       { shape: 'cone', at: [0, 0.45, 0], size: [0.16, 0.38, 0.1], color: 'fill', surface: 'shell' },
       { shape: 'cone', at: [0, 0.45, 0], size: [0.16, 0.3, 0.1], color: 'fill', surface: 'shell', tilt: 180 },
       { shape: 'ball', at: [-0.04, 0.5, 0.06], size: [0.02, 0.06, 0.015], color: 'glow', surface: 'glow', feature: 'glow' },
     ],
-    20,
+    20, 0.16,
   ),
   // A curled horn: a tube that thickens along a curve to a flared bell, brass at the mouthpiece and round the bell.
   'item.horn': goods([
@@ -121,7 +121,7 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
     { shape: 'drum', at: [0.05 + Math.cos(0.72) * 0.37, 0.42 + Math.sin(0.72) * 0.37, 0], size: [0.175, 0.015, 0.175], tilt: -41, color: '#b08838', surface: 'metal' },
     { shape: 'drum', at: [0.05 + Math.cos(-2.79) * 0.3, 0.42 + Math.sin(-2.79) * 0.3, 0], size: [0.03, 0.05, 0.03], tilt: 160, color: '#b08838', surface: 'metal' },
     { shape: 'drum', at: [0.05 + Math.cos(-1.4) * 0.3, 0.42 + Math.sin(-1.4) * 0.3, 0], size: [0.06, 0.015, 0.06], tilt: 80, color: '#b08838', surface: 'metal' },
-  ]),
+  ], 0, 0.35),
   'item.stone': goods([
     { shape: 'ball', at: [0, 0.32, 0], size: [0.28, 0.27, 0.1], color: 'shell', surface: 'stone' },
     // A glyph of a few strokes, different on every stone (each stroke is a feature its seed rolls).
@@ -131,7 +131,7 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
     { shape: 'box', at: [-0.02, 0.3, 0.095], size: [0.025, 0.11, 0.02], color: 'glow', surface: 'glow', roll: -40, feature: 'stroke4' },
     { shape: 'box', at: [0.06, 0.24, 0.09], size: [0.06, 0.022, 0.02], color: 'glow', surface: 'glow', feature: 'stroke5' },
     { shape: 'box', at: [-0.06, 0.4, 0.09], size: [0.022, 0.06, 0.02], color: 'glow', surface: 'glow', feature: '!stroke2' },
-  ]),
+  ], 0, 0.12),
   'item.bundle': goods(
     [
       { shape: 'drum', at: [-0.05, 0.5, 0], size: [0.016, 0.48, 0.016], color: 'wood', surface: 'wood' },
@@ -139,10 +139,10 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
       { shape: 'drum', at: [0, 0.5, 0], size: [0.16, 0.3, 0.1], color: 'fill', surface: 'cloth' },
       { shape: 'drum', at: [0, 0.5, 0], size: [0.17, 0.02, 0.11], color: 'rag', surface: 'cloth' },
     ],
-    45,
+    45, 0.8,
   ),
   'item.lump': goods([
     { shape: 'ball', at: [0, 0.3, 0], size: [0.26, 0.24, 0.24], color: 'fill', surface: 'stone' },
     { shape: 'ball', at: [-0.08, 0.4, 0.2], size: [0.03, 0.03, 0.03], color: 'glow', surface: 'glow', feature: 'glow' },
-  ]),
+  ], 0, 0.3),
 };
