@@ -86,6 +86,7 @@ export class Hud {
     else delete this.spellbar.dataset.tip;
   }
 
+  private compassHtml = '';
   private updateCompass(state: SimState, e: Entity): void {
     const width = this.compass.clientWidth || 400;
     const fov = 2.2;
@@ -94,7 +95,7 @@ export class Hud {
       let d = ang - e.angle;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) > fov / 2) return;
-      parts.push(`<span class="${cls}" style="left:${(0.5 + d / fov) * width}px">${text}</span>`);
+      parts.push(`<span class="${cls}" style="left:${Math.round((0.5 + d / fov) * width)}px">${text}</span>`);
     };
     // World +x is east, +y is south (screen-style).
     mark(0, 'cardinal', 'E');
@@ -112,6 +113,8 @@ export class Hud {
       if (!o || o === e || !o.player) continue;
       mark(Math.atan2(o.pos.y - e.pos.y, o.pos.x - e.pos.x), 'friend', `● ${esc(o.player.name)}`);
     }
-    this.compass.innerHTML = parts.join('');
+    // Rewriting the strip every frame re-lays out the page; most frames it reads the same.
+    const html = parts.join('');
+    if (html !== this.compassHtml) this.compass.innerHTML = this.compassHtml = html;
   }
 }

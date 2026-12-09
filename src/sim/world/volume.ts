@@ -16,6 +16,9 @@ function columnKey(x: number, y: number): number {
  */
 export class VolumeStore implements Volume {
   readonly bricks = new Map<number, VolumeBrick>();
+  // The last brick asked for: a column's cells mostly share one, and a Map look-up by a big number key is slow.
+  private lastKey = NaN;
+  private lastBrick: VolumeBrick | undefined;
   version = 0;
   /** Cell height (top edge of the highest solid cell) of every column that has anything. */
   private readonly tops = new Map<number, number>();
@@ -46,23 +49,28 @@ export class VolumeStore implements Volume {
   placeOf(x: number, y: number, z: number): { x: number; y: number; z: number } { return framedPlace(this.frames.values(), x, y, z); }
   framePoints(x: number, y: number, z: number, pad: number): { x: number; y: number; z: number }[] { return framedPoints(this.frames.values(), x, y, z, pad); }
 
+  private brickAt(key: number): VolumeBrick | undefined {
+    if (key !== this.lastKey) (this.lastKey = key), (this.lastBrick = this.bricks.get(key));
+    return this.lastBrick;
+  }
+
   shapeAt(x: number, y: number, z: number): number {
-    const b = this.bricks.get(brickKey(x >> 4, y >> 4, z >> 4));
+    const b = this.brickAt(brickKey(x >> 4, y >> 4, z >> 4));
     return b ? (b.shape[cellIndex(x, y, z)] ?? 0) : 0;
   }
 
   matAt(x: number, y: number, z: number): number {
-    const b = this.bricks.get(brickKey(x >> 4, y >> 4, z >> 4));
+    const b = this.brickAt(brickKey(x >> 4, y >> 4, z >> 4));
     return b ? (b.mat[cellIndex(x, y, z)] ?? 0) : 0;
   }
 
   fineAt(fx: number, fy: number, fz: number): number {
-    const b = this.bricks.get(brickKey(fx >> 5, fy >> 5, fz >> 5));
+    const b = this.brickAt(brickKey(fx >> 5, fy >> 5, fz >> 5));
     return b?.fine ? (b.fine.shape[fineIndex(fx, fy, fz)] ?? 0) : 0;
   }
 
   fineMatAt(fx: number, fy: number, fz: number): number {
-    const b = this.bricks.get(brickKey(fx >> 5, fy >> 5, fz >> 5));
+    const b = this.brickAt(brickKey(fx >> 5, fy >> 5, fz >> 5));
     return b?.fine ? (b.fine.mat[fineIndex(fx, fy, fz)] ?? 0) : 0;
   }
 
@@ -72,12 +80,12 @@ export class VolumeStore implements Volume {
   }
 
   cellGet(field: BrickMatterField, x: number, y: number, z: number): number {
-    const b = this.bricks.get(brickKey(x >> 4, y >> 4, z >> 4));
+    const b = this.brickAt(brickKey(x >> 4, y >> 4, z >> 4));
     return b?.matter ? (b.matter[field][cellIndex(x, y, z)] ?? 0) : 0;
   }
 
   cellSet(field: BrickMatterField, x: number, y: number, z: number, v: number): void {
-    const b = this.bricks.get(brickKey(x >> 4, y >> 4, z >> 4));
+    const b = this.brickAt(brickKey(x >> 4, y >> 4, z >> 4));
     if (!b) return;
     const i = cellIndex(x, y, z);
     if ((b.shape[i] ?? 0) === 0) return;
@@ -139,6 +147,7 @@ export class VolumeStore implements Volume {
       if (shape === 0) return false;
       b = { bx: x >> 4, by: y >> 4, bz: z >> 4, shape: new Uint8Array(BRICK_CELLS), mat: new Uint8Array(BRICK_CELLS), matter: null, fine: null, count: 0, dirty: false, rev: 0, box: new Uint8Array([15, 15, 15, 0, 0, 0]) };
       this.bricks.set(key, b);
+      this.lastKey = NaN;
       this.lowBrick = Math.min(this.lowBrick, b.bz);
     }
     // New stuff in a cell starts clean; a changed shape of the same stuff keeps what has happened to it.
@@ -161,6 +170,7 @@ export class VolumeStore implements Volume {
       if (lz + 1 > (box[5] ?? 0)) box[5] = lz + 1;
     }
     if (b.count === 0) this.bricks.delete(key);
+    this.lastKey = NaN;
     this.touch(b);
     this.version++;
     // Column tops.
@@ -195,6 +205,7 @@ export class VolumeStore implements Volume {
   clearAll(): void {
     for (const b of this.bricks.values()) this.touch({ ...b, shape: new Uint8Array(BRICK_CELLS), mat: new Uint8Array(BRICK_CELLS), matter: null, fine: null, count: 0 });
     this.bricks.clear();
+    this.lastKey = NaN;
     this.tops.clear();
     this.burningCells.clear();
     this.dampCells.clear();
@@ -255,6 +266,7 @@ export class VolumeStore implements Volume {
     const matter = unpackMatter(d);
     const b: VolumeBrick = { bx: d.bx, by: d.by, bz: d.bz, shape, mat, matter, fine: unpackFine(d), count, dirty: false, rev: (old?.rev ?? 0) + 1, box };
     this.bricks.set(key, b);
+    this.lastKey = NaN;
     if (matter) {
       for (let i = 0; i < BRICK_CELLS; i++) {
         if (shape[i] === 0) continue;

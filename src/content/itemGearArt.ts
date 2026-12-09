@@ -17,8 +17,8 @@ const SLIT = '#141210';
 /** Features a make or the item switches on (none by chance). */
 const MADE = Object.fromEntries(['plate', 'rune', 'hood', 'brim', 'bands', 'quilt', 'scales', 'studs', 'edged', 'nasal', 'visor', 'crest', 'skirt'].map((f) => [f, 0]));
 
-function armour(parts: ArtPart[]): ArtDef {
-  return { colors: ARMOUR, features: MADE, variants: 1, views: 1, parts };
+function armour(parts: ArtPart[], metres: number): ArtDef {
+  return { metres, colors: ARMOUR, features: MADE, variants: 1, views: 1, parts };
 }
 
 const dot = (at: Vec3, r: number, color: string, feature: string): ArtPart => ({ shape: 'ball', at, size: [r, r, r * 0.6], color, surface: 'metal', feature });
@@ -52,7 +52,7 @@ export const ITEM_GEAR_ART: Record<ArtId, ArtDef> = {
     ...pair(0.08, 0.26, 0.33, 0.014, SLIT, 'visor'),
     { shape: 'ball', at: [0, 0.82, -0.04], size: [0.05, 0.13, 0.24], color: 'trim', surface: 'cloth', feature: 'crest' },
     { shape: 'ball', at: [0, 0.6, 0.25], size: [0.04, 0.03, 0.02], color: 'rune', surface: 'glow', feature: 'rune' },
-  ]),
+  ], 0.3),
   'item.torsowear': armour([
     { shape: 'box', at: [0, 0.06, 0], size: [0.2, 0.13, 0.1], color: 'shell', surface: 'cloth', feature: 'skirt' },
     line([0, -0.06, 0.01], [0.205, 0.02, 0.105], 'trim', 'skirt'),
@@ -81,7 +81,7 @@ export const ITEM_GEAR_ART: Record<ArtId, ArtDef> = {
     line([0, 0.18, 0.01], [0.185, 0.03, 0.105], 'trim', ''),
     line([0, 0.42, 0.1], [0.016, 0.2, 0.01], 'trim', 'plate'),
     { shape: 'ball', at: [0, 0.58, 0.1], size: [0.04, 0.03, 0.012], color: 'rune', surface: 'glow', feature: 'rune' },
-  ]),
+  ], 0.7),
   'item.armwear': armour([
     { shape: 'drum', at: [-0.2, 0.52, 0], size: [0.085, 0.2, 0.085], color: 'shell', surface: 'cloth', tilt: 6 },
     { shape: 'drum', at: [0.2, 0.52, 0], size: [0.085, 0.2, 0.085], color: 'shell', surface: 'cloth', tilt: -6 },
@@ -103,7 +103,7 @@ export const ITEM_GEAR_ART: Record<ArtId, ArtDef> = {
     { shape: 'drum', at: [-0.215, 0.33, 0], size: [0.08, 0.022, 0.08], color: 'trim', surface: 'metal', feature: 'edged' },
     { shape: 'drum', at: [0.215, 0.33, 0], size: [0.08, 0.022, 0.08], color: 'trim', surface: 'metal', feature: 'edged' },
     { shape: 'ball', at: [0.2, 0.6, 0.09], size: [0.025, 0.025, 0.012], color: 'rune', surface: 'glow', feature: 'rune' },
-  ]),
+  ], 0.4),
   'item.legwear': armour([
     { shape: 'box', at: [0, 0.83, 0], size: [0.22, 0.07, 0.095], color: 'shell', surface: 'cloth' },
     { shape: 'box', at: [-0.12, 0.45, 0], size: [0.095, 0.36, 0.085], color: 'shell', surface: 'cloth', tilt: 6 },
@@ -126,5 +126,5 @@ export const ITEM_GEAR_ART: Record<ArtId, ArtDef> = {
     line([-0.17, 0.45, 0.01], [0.014, 0.34, 0.09], 'trim', 'edged'),
     line([0.17, 0.45, 0.01], [0.014, 0.34, 0.09], 'trim', 'edged'),
     { shape: 'ball', at: [-0.12, 0.65, 0.085], size: [0.025, 0.025, 0.012], color: 'rune', surface: 'glow', feature: 'rune' },
-  ]),
+  ], 0.95),
 };

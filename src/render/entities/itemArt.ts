@@ -184,13 +184,13 @@ const spanOf = (solids: Parameters<typeof solidBox>[0]): number => {
 };
 const metres = new WeakMap<ItemDef, number>();
 
-/** How many metres a stretched item's picture spans (1, or more for one longer than the picture holds), so it is drawn at its true size. */
-function pictureMetres(def: ItemDef): number {
+/** How many metres an item's art truly spans (its longest side), posed as in its picture. */
+export function itemMetres(def: ItemDef): number {
   const hit = metres.get(def);
   if (hit !== undefined) return hit;
   const r = itemRecipe(def);
   const built = buildArt(r.art, seedOf(def), r.dress);
-  const m = Math.max(1, spanOf(poseSolids({ ...built, key: '', def: r.art, colours: r.colours, ppm: ITEM_ART }, 'idle', 0)) / FILL);
+  const m = spanOf(poseSolids({ ...built, key: '', def: r.art, colours: r.colours, ppm: ITEM_ART }, 'idle', 0));
   metres.set(def, m);
   return m;
 }
@@ -212,13 +212,15 @@ function ring(px: Uint32Array, n: number): void {
 export function itemWorldSize(def: ItemDef | undefined): number {
   if (!def) return 0.35;
   const L = resolveLook(def);
-  if (def.weapon || (L.parts.length > 1 && !def.armour)) return pictureMetres(def);
-  if (L.parts.length > 1) return 0.6 * L.size;
-  if (def.armour) return 0.45 * L.size;
-  if (L.form === 'bundle') return 0.7 * L.size;
-  if (L.form === 'vessel') return (L.body === 'pot' || L.body === 'jug' ? 0.42 : 0.34) * L.size;
-  return 0.38 * L.size;
+  if ((def.weapon || L.parts.length > 1) && !def.armour) return Math.max(1, itemMetres(def) / FILL);
+  // Its true size (the main piece's `metres`, times its size) over the share of the picture it fills.
+  const main = piecesOf(L, undefined)[0];
+  const share = Math.min(0.95, 0.82 * L.size);
+  return Math.max(LEAST, (main?.metres ?? 0.3) * L.size) / share;
 }
+
+/** Smallest a loose thing is drawn on the ground (m), so a key or a coin can still be spotted. */
+const LEAST = 0.14;
 
 /** The base shapes and gear pieces items can name (art recipes 'item.<name>'; vessels by body). */
 export const ITEM_FORMS: readonly string[] = [

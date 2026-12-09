@@ -21,6 +21,7 @@ export function promptText(state: SimState, e: Entity): string {
     if (o === e || o.dead) continue;
     const dx = o.pos.x - e.pos.x;
     const dy = o.pos.y - e.pos.y;
+    if (dx > bd || dx < -bd || dy > bd || dy < -bd) continue;
     const d = Math.hypot(dx, dy);
     if (d > bd || Math.abs(o.z - e.z) > 2) continue;
     let da = Math.atan2(dy, dx) - e.angle;

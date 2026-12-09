@@ -11,6 +11,10 @@ export class WrapGrid {
   private readonly order: Int16Array;
   /** Bumps when any slot changed (the drawer re-uploads). */
   version = 0;
+  /** Centre cell of the current pass, and how far down `order` it is known to be filled: a pass resumes there, never rescans. */
+  private atX = NaN;
+  private atY = NaN;
+  private next = 0;
 
   constructor(readonly n: number, readonly cell: number, private readonly fn: (ix: number, iy: number) => number) {
     this.data = new Uint8Array(n * n);
@@ -27,10 +31,12 @@ export class WrapGrid {
     const n = this.n;
     const cx = Math.floor(x / this.cell);
     const cy = Math.floor(y / this.cell);
+    if (cx !== this.atX || cy !== this.atY) (this.atX = cx), (this.atY = cy), (this.next = 0);
     const end = performance.now() + ms;
     let changed = false;
     let filled = 0;
-    for (let o = 0; o < this.order.length; o += 2) {
+    let o = this.next;
+    for (; o < this.order.length; o += 2) {
       const ix = cx + (this.order[o] ?? 0);
       const iy = cy + (this.order[o + 1] ?? 0);
       const s = (((iy % n) + n) % n) * n + (((ix % n) + n) % n);
@@ -40,8 +46,12 @@ export class WrapGrid {
       this.data[s] = Math.round(Math.max(0, Math.min(1, this.fn(ix, iy))) * 255);
       changed = true;
       // A cell can cost a lot (rivers, lakes, the world's seed), so the clock is read every few cells actually filled.
-      if ((++filled & 3) === 0 && performance.now() > end) break;
+      if ((++filled & 3) === 0 && performance.now() > end) {
+        o += 2;
+        break;
+      }
     }
+    this.next = o;
     if (changed) this.version++;
   }
 }

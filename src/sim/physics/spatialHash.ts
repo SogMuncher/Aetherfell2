@@ -27,9 +27,14 @@ export class SpatialHash implements SpatialQuery {
     if (this.cells.size > used * 2 + 64) for (const [k, list] of this.cells) if (list.length === 0) this.cells.delete(k);
   }
 
-  /** A thing made mid-tick joins the lively list at once (as iterating every thing would have met it). */
+  /** A thing made mid-tick joins the lively list and the grid at once (as iterating every thing would have met it). */
   track(e: Entity): void {
     if (lively(e)) this.busy.push(e);
+    // near() sees it at once too, so things set down in one tick never land on each other.
+    const k = key(Math.floor(e.pos.x / CELL), Math.floor(e.pos.y / CELL));
+    const list = this.cells.get(k);
+    if (list) list.push(e);
+    else this.cells.set(k, [e]);
   }
 
   lively(): readonly Entity[] {

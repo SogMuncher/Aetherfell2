@@ -142,6 +142,8 @@ export interface GaitDef {
 }
 
 export interface ArtDef {
+  /** Item pieces drawn in their own units: the thing's true longest side in metres (its loose sprite on the ground is drawn that big). */
+  metres?: number;
   /** Pixels per metre (default 10). Higher is finer (trees ≈ 8, creatures ≈ 18, small things ≈ 16). */
   ppm?: number;
   /**
