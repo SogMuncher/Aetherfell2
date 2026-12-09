@@ -121,10 +121,9 @@ function dressOf(def: ItemDef, L: Look): DressDef {
   const surfaces = def.look?.surface ? { shell: def.look.surface } : undefined;
   let stretch: [number, number, number] | undefined;
   if (def.weapon || L.parts.length > 1) {
-    const w = def.weapon ?? PLAIN;
-    const length = clamp(0.8 + (w.reach - 2) * 0.3, 0.5, 0.98) * L.size;
-    const heft = clamp((w.damage - 8) / 20, 0, 1);
-    if (!def.armour) stretch = [0.8 + heft * 0.6, length, 1];
+    // Pieces are drawn in metres at their true length (forms and makes stretch them); heavier ones are broader.
+    const heft = clamp(((def.weapon ?? PLAIN).damage - 8) / 20, 0, 1);
+    if (!def.armour) stretch = [0.8 + heft * 0.6, L.size, 1];
   }
   return { colors, features, stretch, surfaces };
 }
@@ -161,8 +160,8 @@ export function paintItem(def: ItemDef | undefined, n = ITEM_ART): Uint32Array {
   // Fit the picture: the middle of what was built goes to the middle. Stretched things (weapons) keep
   // their length, shrunk only if they would not fit; everything else fills the picture by its size.
   const box = solidBox(solids);
-  const span = Math.max(0.01, box.max[0] - box.min[0], box.max[1] - box.min[1]);
-  const k = dress.stretch ? Math.min(1, 0.92 / span) : Math.min(0.95, 0.82 * (L?.size ?? 1)) / span;
+  const span = spanOf(solids);
+  const k = dress.stretch ? Math.min(1, FILL / span) : Math.min(0.95, 0.82 * (L?.size ?? 1)) / span;
   const cx = (box.max[0] + box.min[0]) / 2;
   const cy = (box.max[1] + box.min[1]) / 2;
   for (const s of solids) {
@@ -175,6 +174,25 @@ export function paintItem(def: ItemDef | undefined, n = ITEM_ART): Uint32Array {
   for (let y = 0; y < Math.min(n, pic.h); y++) for (let x = 0; x < Math.min(n, pic.w); x++) out[y * n + x] = pic.px[y * pic.w + x] ?? 0;
   ring(out, n);
   return out;
+}
+
+/** Share of the picture a long item may fill; a picture is 1 m across unless the item is longer. */
+const FILL = 0.92;
+const spanOf = (solids: Parameters<typeof solidBox>[0]): number => {
+  const box = solidBox(solids);
+  return Math.max(0.01, box.max[0] - box.min[0], box.max[1] - box.min[1]);
+};
+const metres = new WeakMap<ItemDef, number>();
+
+/** How many metres a stretched item's picture spans (1, or more for one longer than the picture holds), so it is drawn at its true size. */
+function pictureMetres(def: ItemDef): number {
+  const hit = metres.get(def);
+  if (hit !== undefined) return hit;
+  const r = itemRecipe(def);
+  const built = buildArt(r.art, seedOf(def), r.dress);
+  const m = Math.max(1, spanOf(poseSolids({ ...built, key: '', def: r.art, colours: r.colours, ppm: ITEM_ART }, 'idle', 0)) / FILL);
+  metres.set(def, m);
+  return m;
 }
 
 /** A dark ring round the picture's outside, so it reads on any background (bag, ground, hand). */
@@ -194,7 +212,7 @@ function ring(px: Uint32Array, n: number): void {
 export function itemWorldSize(def: ItemDef | undefined): number {
   if (!def) return 0.35;
   const L = resolveLook(def);
-  if (def.weapon) return (0.63 + def.weapon.reach * 0.16) * L.size;
+  if (def.weapon || (L.parts.length > 1 && !def.armour)) return pictureMetres(def);
   if (L.parts.length > 1) return 0.6 * L.size;
   if (def.armour) return 0.45 * L.size;
   if (L.form === 'bundle') return 0.7 * L.size;

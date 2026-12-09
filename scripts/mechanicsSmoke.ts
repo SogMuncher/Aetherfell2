@@ -3,7 +3,7 @@
 import { Simulation, createState } from '../src/sim';
 import { CONTENT, aimAngle, dirAngle, dragAngle, dragLook, lookDrag, feelAt, handlingOf, rowAt, fillText, itemDef, siteBaseName, spellFor, validateContent } from '../src/content';
 import { siteInRegion } from '../src/sim/world/sites';
-import { ITEM_FORMS, paintItem } from '../src/render/entities/itemArt';
+import { ITEM_FORMS, itemWorldSize, paintItem } from '../src/render/entities/itemArt';
 import type { Entity, InputSnapshot, SwingDir } from '../src/types';
 import { Tile, emptyInput } from '../src/types';
 import { sheetOf } from './smokeKit';
@@ -424,8 +424,10 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   const empty = Object.keys(CONTENT.items).filter((id) => filled(art(id)) < 12);
   check('every item has a picture', empty.length === 0, empty.join(', '));
   const sword = itemDef(CONTENT, 'gear:sword:iron:fine');
-  const longer = sword?.weapon ? paintItem({ ...sword, weapon: { ...sword.weapon, reach: sword.weapon.reach + 0.8 } }) : null;
-  check('a longer reach paints a longer blade', !!longer && filled(longer) > filled(art('gear:sword:iron:fine')));
+  // Pieces are in metres: a make's longer blade paints longer, and a halberd is drawn far longer than a sword.
+  const longer = sword?.look ? { ...sword, look: { ...sword.look, grow: { blade: [1, 1.6, 1] as [number, number, number] } } } : undefined;
+  check('a longer blade is drawn longer', itemWorldSize(longer) > itemWorldSize(sword));
+  check('a halberd is drawn longer than a sword', itemWorldSize(itemDef(CONTENT, 'gear:halberd:iron:common')) > 1.4 * itemWorldSize(sword));
   const looks = new Set(Object.keys(CONTENT.items).map((id) => art(id).join(',')));
   check('different items look different', looks.size >= Object.keys(CONTENT.items).length - 2, `${looks.size} distinct of ${Object.keys(CONTENT.items).length}`);
   check('every named look form exists', Object.values(CONTENT.items).every((d) => !d.look?.form || ITEM_FORMS.includes(d.look.form)));

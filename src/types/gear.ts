@@ -100,6 +100,8 @@ export interface GearFormDef {
   durability: number;
   /** Picture pieces, painted in order (later ones over earlier ones). */
   parts: readonly string[];
+  /** Pieces stretched for this form, [forward, up, side] (a halberd's haft is far longer than an axe's). Item art is in metres, so this sets its true length. */
+  grow?: Readonly<Record<string, Vec3>>;
   /** 0 (cloth) .. 1 (plates): how much of the picture is hard plate. Materials add to it. */
   plate: number;
 }

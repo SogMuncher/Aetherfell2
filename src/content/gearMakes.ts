@@ -20,7 +20,7 @@ function roll(make: number, dial: number, k: number): number {
 
 /** The make of form `form` numbered `make` (0 = plain: every dial at its middle or first option). */
 export function makeOf(t: GearTables, form: string, make: number): Made {
-  const out: Made = { stats: {}, parts: [...(t.forms[form]?.parts ?? [])], features: [], grow: {}, words: [] };
+  const out: Made = { stats: {}, parts: [...(t.forms[form]?.parts ?? [])], features: [], grow: { ...t.forms[form]?.grow }, words: [] };
   if (!make) return out;
   const mul = (stats: Partial<Record<GearStatKey, number>> | undefined, v: (k: number) => number): void => {
     for (const [s, k] of Object.entries(stats ?? {}) as [GearStatKey, number][]) out.stats[s] = (out.stats[s] ?? 1) * v(k);

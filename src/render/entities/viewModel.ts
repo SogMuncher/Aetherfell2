@@ -7,6 +7,7 @@ import type { Surface } from '../vfx/glow';
 import { blitWarped, heldSprite, warpPoints } from './spriteWarp';
 import type { Warp, WarpPoints } from './spriteWarp';
 import { ViewKick } from './viewKick';
+import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, swingOut, toHand } from './viewPose';
 import { arcFor } from './viewArc';
@@ -200,7 +201,7 @@ export class ViewModel {
     const warp: Warp = {
       x: gx,
       y: gy,
-      side: wv.side * pose.reach * sc,
+      side: wv.side * pose.reach * sc * (shown ? Math.max(1, itemWorldSize(itemDef(CONTENT, shown))) ** wv.long : 1),
       angle: pose.lean,
       along: Math.cos(pose.pitch),
       across: lerp(wv.flat, 1, Math.abs(Math.cos(pose.roll))),
