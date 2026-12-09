@@ -98,6 +98,8 @@ export interface RealmDef {
   fogDist: number;
   /** Motes floating in the air here (dust in the halls); used when the realm has no sky biome of its own. */
   air?: AirDef;
+  /** Surface fog lying everywhere here (0..1, `SurfaceFogDef`), before damp and water add theirs. */
+  surfaceFog?: number;
   /** What lies in the halls of a lattice realm: for each hall, each entry is placed with this chance (at its middle, in a corner, or along a wall). */
   scatter?: ScatterDef[];
   /** A lamp every traveller carries here, so the dark can be explored (colour, reach in metres, flicker). */

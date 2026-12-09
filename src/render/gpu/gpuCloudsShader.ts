@@ -22,6 +22,15 @@ const ENC = `float enc(float t){ return log2(1.0 + max(t, 0.0)) / 17.0; } float 
  * rain reaches the ground, streaked and falling, so showers show from far off. Bolts are drawn as lines of light from
  * cloud base to ground. Writes colour (premultiplied, alpha = how much is hidden) and the depth of what was drawn.
  */
+/** GLSL `fogAt(p)`: the low fog level at p (drifting frame), softened at its window's edge; needs uFogTex, uFW, uFCell. */
+export const fogAtGlsl = (fn: number, ft: number): string => `
+float fogAt(vec3 p){
+  vec3 g = p / uFCell; vec3 r = g - uFW.xyz; vec3 dim = vec3(float(${fn}), float(${fn}), float(${ft}));
+  vec3 e = min(r, dim - r); float edge = min(min(e.x, e.y) / 6.0, e.z / 2.0);
+  if (uFW.w < 0.5 || edge <= 0.0) return 0.0;
+  return texture(uFogTex, (g - 0.5) / dim).r * min(1.0, edge);
+}`;
+
 export const cloudFs = (read: string, nl: number, sn: number, st: number, fn: number, ft: number): string => `#version 300 es
 precision highp float; precision highp int; precision highp sampler3D;
 ${read}
@@ -40,12 +49,7 @@ float smokeAt(vec3 p){
   if (uSW.w < 0.5 || r.x < 0 || r.y < 0 || r.z < 0 || r.x >= SN || r.y >= SN || r.z >= ST) return 0.0;
   return texelFetch(uSmokeTex, ivec3(((g.x % SN) + SN) % SN, ((g.y % SN) + SN) % SN, ((g.z % ST) + ST) % ST), 0).r;
 }
-float fogAt(vec3 p){
-  vec3 g = p / uFCell; vec3 r = g - uFW.xyz; vec3 dim = vec3(float(${fn}), float(${fn}), float(${ft}));
-  vec3 e = min(r, dim - r); float edge = min(min(e.x, e.y) / 6.0, e.z / 2.0);
-  if (uFW.w < 0.5 || edge <= 0.0) return 0.0;
-  return texture(uFogTex, (g - 0.5) / dim).r * min(1.0, edge);
-}
+${fogAtGlsl(fn, ft)}
 float rainOf(float d, float wet){
   if (wet <= 0.01 || d <= 0.0) return 0.0;
   float from = uFrom * (1.0 - 0.4 * wet);

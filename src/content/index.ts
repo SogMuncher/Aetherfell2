@@ -34,6 +34,7 @@ import { ERRANDS, NEEDS } from './needs';
 import { RUNES, RUNE_ORDER, STARTING_RUNES } from './runes';
 import { SITES } from './sites';
 import { SKY } from './sky';
+import { SURFACE_FOG } from './surfaceFog';
 import { STATUSES } from './statuses';
 import { STRUCTURES } from './structures';
 import { SURFACES } from './surfaces';
@@ -105,6 +106,7 @@ export const CONTENT: Content = {
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,
+  surfaceFog: SURFACE_FOG,
   hud: HUD,
   ui: UI_LOOK,
   effects: EFFECTS,

@@ -16,7 +16,7 @@ import type { PaletteDef, PaletteId } from './palettes';
 import type { ShownState, StateLookDef } from './matter';
 import type { RuneDef, StatusDef } from './defs/magic';
 import type { SiteDef } from './defs/sites';
-import type { SkyDef } from './sky';
+import type { SkyDef, SurfaceFogDef } from './sky';
 import type { StructureDef } from './volume';
 import type { ErrandDef, NeedDef } from './defs/needs';
 
@@ -89,6 +89,8 @@ export interface Content {
   realms: Readonly<Record<RealmId, RealmDef>>;
   /** Cloud layers, sky colours, sun, moon, stars and aurora (content/sky.ts). */
   sky: SkyDef;
+  /** The thin fog over the ground and what stirs it (content/surfaceFog.ts). */
+  surfaceFog: SurfaceFogDef;
   /** Colours of bars, panels and menus (content/hud.ts). */
   hud: HudTheme;
   /** Materials and pieces every window and HUD part is built from (content/hud.ts). */

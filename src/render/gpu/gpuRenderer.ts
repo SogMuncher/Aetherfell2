@@ -24,6 +24,8 @@ import { GpuLight, type LightQuality } from './gpuLight';
 import { GpuReflect } from './gpuReflect';
 import { GpuHiZ } from './gpuHiZ';
 import { GpuSolid } from './gpuSolid';
+import { GpuSurfaceFog } from './gpuSurfaceFog';
+import type { FogStirs } from '../vfx/fogStirs';
 import { GpuCasters } from './gpuCasters';
 import { GpuFarShade } from './gpuFarShade';
 import { GpuSprites } from './gpuSprites';
@@ -40,6 +42,7 @@ import { camBasis, compileAhead, compilesDone, viewProj } from './glUtil';
 import type { Ripples } from './gpuWater';
 
 const NEAR = 0.3;
+const ORIGIN = { x: 0, y: 0, z: 0 } as const;
 const FAR = 60000;
 
 /** No wind, where the air is still. */
@@ -74,6 +77,8 @@ export interface GpuFrame {
   time: number;
   /** Rings on the water from things that fell or waded in. */
   ripples: Ripples;
+  /** What stirs the surface fog this frame. */
+  fogStirs: FogStirs;
   post: PostParams;
 }
 
@@ -103,6 +108,7 @@ export class GpuRenderer {
   private readonly overlay: GpuOverlay;
   private readonly sky: GpuSky;
   private readonly clouds: GpuClouds;
+  private readonly surfaceFog: GpuSurfaceFog;
   private readonly rays: GpuGodRays;
   private readonly air: GpuAir;
   private readonly speedLines: GpuSpeedLines;
@@ -140,6 +146,7 @@ export class GpuRenderer {
     this.overlay = new GpuOverlay(gl);
     this.sky = new GpuSky(gl);
     this.clouds = new GpuClouds(gl);
+    this.surfaceFog = new GpuSurfaceFog(gl, this.clouds);
     this.clouds.map.useJobs(jobs, () => sampler.source?.()?.seed ?? null);
     this.farShade.setClouds(this.clouds.map);
     this.rays = new GpuGodRays(gl);
@@ -206,6 +213,7 @@ export class GpuRenderer {
     this.solid.update(f.eye, f.tiles, f.volume, f.frames);
     // The air and its cloud shadows are built before the light pass reads them.
     this.clouds.prepare(f.eye, f.env, f.weather, f.time, { tiles: f.tiles, burning: f.burning, volume: f.volume });
+    this.surfaceFog.step(f.time, f.realm, f.env, f.weather, f.eye, this.solid, this.clouds, f.fogStirs);
     this.post.begin(w, h);
     this.sky.draw(cam, f.eye, f.env, f.time);
     this.post.surfaces(true);
@@ -230,6 +238,7 @@ export class GpuRenderer {
     this.clouds.draw(cam, f.eye, f.env, f.weather, w, h, this.post.depthTexture, this.post.litTarget, this.post.sceneTarget, NEAR, FAR, f.time);
     this.rays.draw(cam, f.env, w, h, this.post.depthTexture, this.clouds.cover, this.post.sceneTarget);
     gl.viewport(0, 0, w, h);
+    this.surfaceFog.draw(viewProj(ORIGIN, cam, NEAR, FAR), f.eye, f.env, f.time, this.solid, this.light);
     if (this.frames % 30 === 1) this.biomeAir = CONTENT.biomes[this.sampler.sample(f.eye.x, f.eye.y, 1).biome]?.air;
     const air = CONTENT.realms[f.realm]?.air ?? this.biomeAir;
     this.air.draw(vp, f.eye, air, f.time, 0.35 + 0.65 * f.env.day, f.env.open ? f.weather.wind : STILL);

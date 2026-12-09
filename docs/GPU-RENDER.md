@@ -21,6 +21,7 @@ sim never sees GPU types. The old CPU (Classic) renderer is gone. F3 shows `gpu`
 | What blocks light (tile walls, closed doors, 3D cells, ground heights) | 96x96x48 m R8 solid field + height grid (`gpuSolid.ts`) | on a step / 3D change / every 12 frames |
 | Moving frames (airships) blocking light | 32 m grid of 0.5 m cells per frame (2 nearest), each keeping its true shape; every light ray turned into it (`gpuFrameShade.ts`) | pose every frame; cells on a 3D change, every 10 frames |
 | Live air (smoke, fog) | two R16F 3D textures stepped by a shader (`gpuLiveAir.ts`); sources sent as points | each air step |
+| Surface fog | RG16F velocity, R16F fog/pressure 192x192 over the solid field, stepped by shaders (`gpuSurfaceFog.ts`); stirs as a uniform list | per frame while fog is wanted |
 | Particles | one point buffer (`gpuMotes.ts`) | per frame |
 
 ## Pass order (one depth buffer)

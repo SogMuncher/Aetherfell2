@@ -1,0 +1,243 @@
+// Surface fog on the graphics card: a stable-fluid grid over the solid field round the eye, kept out of walls, drawn as a sheet on the ground.
+import { CONTENT, airMoisture, sunHeight } from '../../content';
+import type { WeatherState } from '../../types';
+import { waterNear } from '../airFog';
+import type { Env } from '../env';
+import { MAX_STIRS, type FogStirs } from '../vfx/fogStirs';
+import type { GpuClouds } from './gpuClouds';
+import { fogAtGlsl } from './gpuCloudsShader';
+import type { GpuLight } from './gpuLight';
+import { GPU_SOLID, type GpuSolid } from './gpuSolid';
+import { CURL_FS, DENS_FS, DIV_FS, FOG_N, FOG_VS, GRAD_FS, SHEET_FS, SHEET_VS, SOLVE_FS, VEL_FS, WALLS_FS } from './gpuSurfaceFogShader';
+import { compile, loc, makeTexture } from './glUtil';
+
+const F = CONTENT.surfaceFog;
+const S = GPU_SOLID.size;
+/** The CPU's share of where fog lies, in coarse squares over the field. */
+const AMOUNT = 4;
+const AN = S / AMOUNT;
+/** Frames between refreshes of that share. */
+const AMOUNT_EVERY = 15;
+/** Seconds the sim keeps running after the last fog was wanted, so fog thins away instead of vanishing. */
+const LINGER = 20;
+
+type Tex = WebGLTexture;
+
+export class GpuSurfaceFog {
+  private readonly ok: boolean;
+  private readonly walls: Tex;
+  private readonly vel: [Tex, Tex];
+  private readonly den: [Tex, Tex];
+  private readonly pr: [Tex, Tex];
+  private readonly aux: Tex;
+  private readonly amountTex: Tex;
+  private readonly amount = new Uint8Array(AN * AN);
+  private readonly fbo: WebGLFramebuffer;
+  private readonly vao: WebGLVertexArrayObject;
+  private readonly sheet: WebGLVertexArrayObject;
+  private readonly sheetCount: number;
+  private readonly progs: Record<'walls' | 'curl' | 'vel' | 'div' | 'solve' | 'grad' | 'dens' | 'draw', WebGLProgram>;
+  private readonly water = waterNear(S);
+  private readonly stirsLocal = new Float32Array(MAX_STIRS * 8);
+  private ox = NaN;
+  private oy = NaN;
+  private frame = 0;
+  private wanted = 0;
+  private lastWant = -1e9;
+  private drawn = false;
+  private lastTime = 0;
+
+  constructor(private readonly gl: WebGL2RenderingContext, clouds: GpuClouds) {
+    this.ok = gl.getExtension('EXT_color_buffer_float') !== null;
+    const mk = (internal: number, fmt: number, linear: boolean, n = FOG_N): Tex => {
+      const t = makeTexture(gl, internal, n, n, fmt, internal === gl.R8 ? gl.UNSIGNED_BYTE : gl.HALF_FLOAT);
+      if (linear) {
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      }
+      return t;
+    };
+    this.walls = makeTexture(gl, gl.RGBA8, FOG_N, FOG_N, gl.RGBA, gl.UNSIGNED_BYTE);
+    this.vel = [mk(gl.RG16F, gl.RG, true), mk(gl.RG16F, gl.RG, true)];
+    this.den = [mk(gl.R16F, gl.RED, true), mk(gl.R16F, gl.RED, true)];
+    this.pr = [mk(gl.R16F, gl.RED, false), mk(gl.R16F, gl.RED, false)];
+    this.aux = mk(gl.R16F, gl.RED, false);
+    this.amountTex = mk(gl.R8, gl.RED, true, AN);
+    this.fbo = gl.createFramebuffer() as WebGLFramebuffer;
+    this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
+    const [fn, ft] = clouds.fogDims;
+    this.progs = {
+      walls: compile(gl, FOG_VS, WALLS_FS(fogAtGlsl(fn, ft))),
+      curl: compile(gl, FOG_VS, CURL_FS),
+      vel: compile(gl, FOG_VS, VEL_FS),
+      div: compile(gl, FOG_VS, DIV_FS),
+      solve: compile(gl, FOG_VS, SOLVE_FS),
+      grad: compile(gl, FOG_VS, GRAD_FS),
+      dens: compile(gl, FOG_VS, DENS_FS),
+      draw: compile(gl, SHEET_VS, SHEET_FS),
+    };
+    // A 1 m grid over the field; the vertex shader lays it on the ground.
+    const pts = new Float32Array((S + 1) * (S + 1) * 2);
+    for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) pts.set([i, j], (j * (S + 1) + i) * 2);
+    const idx = new Uint16Array(S * S * 6);
+    let k = 0;
+    for (let j = 0; j < S; j++) {
+      for (let i = 0; i < S; i++) {
+        const a = j * (S + 1) + i;
+        idx.set([a, a + 1, a + S + 2, a, a + S + 2, a + S + 1], k);
+        k += 6;
+      }
+    }
+    this.sheetCount = idx.length;
+    this.sheet = gl.createVertexArray() as WebGLVertexArrayObject;
+    gl.bindVertexArray(this.sheet);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, pts, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+  }
+
+  /** Where fog lies from the realm, open water and damp land, worked out on coarse squares now and then. */
+  private fillAmount(realm: string, env: Env, weather: WeatherState, eye: { x: number; y: number }): number {
+    const base = CONTENT.realms[realm]?.surfaceFog ?? 0;
+    const day = env.open ? Math.max(0, Math.min(1, sunHeight(CONTENT.rules.day, weather.time) * 3)) : 0;
+    const k = 1 - day * F.from.day;
+    if (env.open) this.water.update(eye.x, eye.y);
+    let most = 0;
+    for (let j = 0; j < AN; j++) {
+      for (let i = 0; i < AN; i++) {
+        const x = this.ox + (i + 0.5) * AMOUNT;
+        const y = this.oy + (j + 0.5) * AMOUNT;
+        const wet = env.open ? Math.max(this.water.at(x, y) * F.from.water, Math.max(0, (airMoisture(x, y) - 0.55) * 2.5) * F.from.damp) : 0;
+        const a = Math.min(1, (base + wet) * k);
+        this.amount[j * AN + i] = Math.round(a * 255);
+        most = Math.max(most, a);
+      }
+    }
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.amountTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, AN, AN, gl.RED, gl.UNSIGNED_BYTE, this.amount);
+    return most;
+  }
+
+  /** One step of the fluid (call once a frame, after the solid field is current). */
+  step(time: number, realm: string, env: Env, weather: WeatherState, eye: { x: number; y: number }, solid: GpuSolid, clouds: GpuClouds, stirs: FogStirs): void {
+    if (!this.ok) return;
+    const gl = this.gl;
+    const o = solid.origin;
+    const moved = o.x !== this.ox || o.y !== this.oy;
+    const sx = Number.isNaN(this.ox) ? 1e6 : (o.x - this.ox) / F.cell;
+    const sy = Number.isNaN(this.oy) ? 1e6 : (o.y - this.oy) / F.cell;
+    this.ox = o.x;
+    this.oy = o.y;
+    if (moved || this.frame++ % AMOUNT_EVERY === 0) this.wanted = this.fillAmount(realm, env, weather, eye);
+    const live = env.open && clouds.fogLive;
+    if (this.wanted > 0.01 || live) this.lastWant = time;
+    if (time - this.lastWant > LINGER) return;
+    const dt = Math.min(time - this.lastTime, 1 / 30);
+    this.lastTime = time;
+    if (dt <= 0) return;
+    const local = this.stirsLocal;
+    for (let i = 0; i < stirs.count * 8; i++) local[i] = stirs.data[i]! - (i % 8 === 0 ? o.x : i % 8 === 1 ? o.y : 0);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(this.vao);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    gl.viewport(0, 0, FOG_N, FOG_N);
+    const run = (name: keyof GpuSurfaceFog['progs'], out: Tex, ins: [string, Tex][], set?: (p: WebGLProgram) => void): void => {
+      const p = this.progs[name];
+      gl.useProgram(p);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out, 0);
+      ins.forEach(([n, t], u) => {
+        gl.activeTexture(gl.TEXTURE0 + u);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.uniform1i(loc(gl, p, n), u);
+      });
+      gl.uniform2f(loc(gl, p, 'uShift'), sx, sy);
+      set?.(p);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const stir = (p: WebGLProgram): void => {
+      gl.uniform4fv(loc(gl, p, 'uStirs'), local.subarray(0, Math.max(8, stirs.count * 8)));
+      gl.uniform1i(loc(gl, p, 'uStirN'), stirs.count);
+      gl.uniform1f(loc(gl, p, 'uDt'), dt);
+    };
+    run('walls', this.walls, [['uAmount', this.amountTex]], (p) => {
+      solid.bind(p, 2);
+      clouds.bindFog(p, 6, env.open, weather);
+      gl.uniform1f(loc(gl, p, 'uLive'), F.from.live);
+    });
+    run('curl', this.aux, [['uVel', this.vel[0]]]);
+    run('vel', this.vel[1], [['uVel', this.vel[0]], ['uCurl', this.aux], ['uWalls', this.walls]], (p) => {
+      stir(p);
+      gl.uniform1f(loc(gl, p, 'uSettle'), F.settle);
+      gl.uniform1f(loc(gl, p, 'uSwirl'), F.swirl);
+      gl.uniform2f(loc(gl, p, 'uWind'), stirs.wind.x, stirs.wind.y);
+    });
+    run('div', this.aux, [['uVel', this.vel[1]], ['uWalls', this.walls]]);
+    if (moved) {
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.pr[0], 0);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    for (let i = 0; i < F.solve; i++) {
+      run('solve', this.pr[1], [['uP', this.pr[0]], ['uDiv', this.aux], ['uWalls', this.walls]]);
+      this.pr.reverse();
+    }
+    run('grad', this.vel[0], [['uVel', this.vel[1]], ['uP', this.pr[0]], ['uWalls', this.walls]]);
+    run('dens', this.den[1], [['uDen', this.den[0]], ['uVel', this.vel[0]], ['uWalls', this.walls]], (p) => {
+      stir(p);
+      gl.uniform1f(loc(gl, p, 'uGather'), F.gather);
+      gl.uniform1f(loc(gl, p, 'uThin'), F.thin);
+    });
+    this.den.reverse();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindVertexArray(null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.enable(gl.DEPTH_TEST);
+    this.drawn = true;
+  }
+
+
+  /** The sheet over the ground, blended into the bound target (depth tested, not written). `vp0` = view-projection with the eye at 0. */
+  draw(vp0: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, solid: GpuSolid, light: GpuLight): void {
+    if (!this.ok || !this.drawn) return;
+    this.drawn = false;
+    const gl = this.gl;
+    const p = this.progs.draw;
+    gl.useProgram(p);
+    solid.bind(p, 0);
+    light.bindLights(p, 4);
+    const tex: [string, Tex][] = [['uDen', this.den[0]], ['uVel', this.vel[0]]];
+    tex.forEach(([n, t], u) => {
+      gl.activeTexture(gl.TEXTURE5 + u);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.uniform1i(loc(gl, p, n), 5 + u);
+    });
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniformMatrix4fv(loc(gl, p, 'uVP'), false, vp0);
+    gl.uniform3f(loc(gl, p, 'uEye0'), eye.x, eye.y, eye.z);
+    const c = F.colour;
+    gl.uniform3f(loc(gl, p, 'uCol'), c[0] / 255, c[1] / 255, c[2] / 255);
+    gl.uniform3f(loc(gl, p, 'uAmb'), env.ambR, env.ambG, env.ambB);
+    gl.uniform3f(loc(gl, p, 'uSun'), env.sunR, env.sunG, env.sunB);
+    gl.uniform3f(loc(gl, p, 'uSunDir'), env.lx, env.ly, env.lz);
+    gl.uniform1f(loc(gl, p, 'uTime'), time % 1000);
+    gl.uniform1f(loc(gl, p, 'uFade'), S / 2 - GPU_SOLID.step);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(-1, -2);
+    gl.bindVertexArray(this.sheet);
+    gl.drawElements(gl.TRIANGLES, this.sheetCount, gl.UNSIGNED_SHORT, 0);
+    gl.bindVertexArray(null);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+}
