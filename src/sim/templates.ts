@@ -30,7 +30,8 @@ export function makeEntity(content: Content, id: number, def: ThingId, x: number
     cooldown: 0,
   };
   if (d.actor) {
-    base.actor = { weapon: null, inventory: [], swing: null, guard: null, guardSince: 0, lastAttacker: null, onGround: true, wantSwing: null, wantGuard: false, holding: null, sheet: newSheet(content, d.mind) };
+    // Off its feet until physics first finds its floor: only then may a standing body rest between physics turns.
+    base.actor = { weapon: null, inventory: [], swing: null, guard: null, guardSince: 0, lastAttacker: null, onGround: false, wantSwing: null, wantGuard: false, holding: null, sheet: newSheet(content, d.mind) };
   }
   if (d.brain) base.ai = { mode: 'wander', target: null, goal: null, think: 0, home: { x, y } };
   if (d.container) base.container = { opened: false, locked: !!d.container.lock };

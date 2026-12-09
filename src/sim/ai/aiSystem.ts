@@ -150,8 +150,7 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
         e.angle = dir;
         if (ai.mode === 'spar' && target) e.angle = Math.atan2(target.pos.y - e.pos.y, target.pos.x - e.pos.x);
       } else {
-        e.vel.x *= 0.5;
-        e.vel.y *= 0.5;
+        brake(e, 0.5);
         if (target) e.angle = Math.atan2(dy, dx);
         if (ai.mode === 'goto' || ai.mode === 'run' || ai.mode === 'wander') {
           // Next waypoint of a found way, or arrived.
@@ -189,11 +188,17 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
         if (rule && 'growl' in rule && rng.chance(rule.growl)) ctx.emit({ type: 'growl', entity: e.id, x: e.pos.x, y: e.pos.y });
       }
     } else {
-      e.vel.x *= 0.6;
-      e.vel.y *= 0.6;
+      brake(e, 0.6);
     }
   }
 };
+
+/** Slows to a stop, and then truly stops (a still body rests in physics until it moves again). */
+function brake(e: Creature, f: number): void {
+  e.vel.x *= f;
+  e.vel.y *= f;
+  if (Math.abs(e.vel.x) + Math.abs(e.vel.y) < 0.05) e.vel.x = e.vel.y = 0;
+}
 
 /** Walking a found way: a shut door on the next stretch is opened the way a player does (it stays open behind). */
 function openAhead(ctx: SimContext, e: Creature, dx: number, dy: number, d: number): void {

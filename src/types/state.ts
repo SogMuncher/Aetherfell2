@@ -111,9 +111,12 @@ export interface Rng {
 export interface SpatialQuery {
   /** Entities whose centre lies within r of (x, y). */
   near(x: number, y: number, r: number): Entity[];
-  /** Every thing that acts (has `actor`) or moves, as of the start of this tick: systems for doers and movers walk
-   *  this instead of every thing (a city's thousands of resting props cost them nothing). */
+  /** Every thing that acts (has `actor`), moves, is held, is in flight, is a spell or a craft, as of the start of this tick: systems for doers
+   *  and movers walk this instead of every thing (a city's thousands of resting props cost them nothing). */
   lively(): readonly Entity[];
+  /** The rest whose turn it is this tick ((tick + id) % rules.lod.rest === 0): with lively(), all a system that looks at
+   *  resting things now and then needs to walk. */
+  resting(): readonly Entity[];
 }
 
 export type SpawnInit = Partial<Omit<Entity, 'id' | 'def' | 'pos'>>;

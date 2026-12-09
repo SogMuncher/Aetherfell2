@@ -40,7 +40,7 @@ export function pressing(needs: Record<string, number> | undefined, above: numbe
 export function wantOf(c: Content, like: number, kind: BehaviourKind, needs: Record<string, number> | undefined): number {
   if (!needs || like <= 0) return like;
   let m = 1;
-  for (const [id, v] of Object.entries(needs)) m += v * (c.needs[id]?.drives[kind] ?? 0);
+  for (const id in needs) m += (needs[id] ?? 0) * (c.needs[id]?.drives[kind] ?? 0);
   return like * m;
 }
 

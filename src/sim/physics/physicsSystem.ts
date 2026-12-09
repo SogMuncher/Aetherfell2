@@ -93,12 +93,13 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
   const { state, tiles, content } = ctx;
   const vol = state.volume;
   const rest = Math.max(1, content.rules.lod.rest);
-  for (const e of state.entities.values()) {
+  // Lively things, and resting ones whose turn it is (lod.rest): a city's thousands of props cost nothing in between.
+  for (const list of [ctx.query.lively(), ctx.query.resting()]) for (const e of list) {
     // Bodies far from every player sleep: their ground may not even be loaded, and asking for it would regrow it every tick.
     if (e.dead) continue;
-    // At rest (still, on its floor, not a creature): looked at once every `lod.rest` ticks (times the pace further off),
-    // so a lost floor still drops it.
-    if (e.heldBy === null && still(e) && e.thrownBy === null && (state.tick + e.id) % (rest * ctx.every(e.pos.x, e.pos.y)) !== 0) continue;
+    // At rest (a still thing, or folk standing on their feet): looked at once every `lod.rest` ticks (times the pace
+    // further off), so a lost floor still drops it.
+    if (e.heldBy === null && (still(e) || standing(e)) && e.thrownBy === null && (state.tick + e.id) % (rest * ctx.every(e.pos.x, e.pos.y)) !== 0) continue;
     if (!ctx.awake(e.pos.x, e.pos.y)) continue;
     // Folk walking on the ground far off move every few ticks, that many ticks at once (never so far a step skips a wall).
     const pace = e.actor && !e.player && !e.kb && e.actor.onGround && e.vz === 0 ? walkPace(ctx, e) : 1;
@@ -255,12 +256,18 @@ function still(e: Entity): boolean {
   return !e.actor && e.vel.x === 0 && e.vel.y === 0 && e.vz === 0 && !e.kb;
 }
 
+/** Folk (not a player) standing on the ground, not moving: their brain sets a speed before they step again. */
+function standing(e: Entity): boolean {
+  return !!e.actor && !e.player && e.actor.onGround && !e.actor.aloft && e.vel.x === 0 && e.vel.y === 0 && e.vz === 0 && !e.kb;
+}
+
 function separateBodies(ctx: SimContext): void {
   const { tiles, content } = ctx;
   for (const a of ctx.query.lively()) {
     if (still(a) || a.dead || a.heldBy !== null) continue;
     const ad = thingDef(content, a.def);
-    if (!ad.body.solid || !ctx.awake(a.pos.x, a.pos.y)) continue;
+    // Far off, on the same turns its walk is paced to (rules.lod pace).
+    if (!ad.body.solid || (ctx.state.tick + a.id) % ctx.every(a.pos.x, a.pos.y) !== 0 || !ctx.awake(a.pos.x, a.pos.y)) continue;
     for (const b of ctx.query.near(a.pos.x, a.pos.y, ad.body.radius + 1)) {
       if (b === a || b.dead || (b.id < a.id && !still(b)) || b.heldBy !== null) continue;
       const bd = thingDef(content, b.def);

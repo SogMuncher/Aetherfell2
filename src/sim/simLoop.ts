@@ -173,7 +173,7 @@ export class Simulation {
     }
     this.applyCommands();
     this.playInputs();
-    this.query.rebuild(state.entities.values());
+    this.query.rebuild(state.entities.values(), state.tick, CONTENT.rules.lod.rest);
     this.tiles.peek = true;
     for (const sys of this.systems) sys(this.ctx);
     this.tiles.peek = false;

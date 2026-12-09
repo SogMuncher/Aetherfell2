@@ -4,12 +4,10 @@ import { SHAPE_FINE } from '../../content/shapes';
 import { FILMS } from '../../content/matterStates';
 import { refineCell, setFineCell } from './volumeFine';
 import { FIELD_MAX, newMatter, packBrick, unpackFine, unpackMatter, unpackShape } from './brickData';
+import { ColumnTops } from './columnTops';
 import { columnCeiling, columnFloor, columnSolid } from './volumeColumns';
 import { framedCeiling, framedCell, framedFloor, framedPlace, framedPoints, framedSolid, framedTop } from './volumeFrames';
 
-function columnKey(x: number, y: number): number {
-  return (x + 1048576) * 2097152 + (y + 1048576);
-}
 
 /**
  * The 3D layer's store. Cells are 1 m; each holds a shape byte and a material (a tile kind), or is split into fine cells.
@@ -22,7 +20,7 @@ export class VolumeStore implements Volume {
   private lastBrick: VolumeBrick | undefined;
   version = 0;
   /** Cell height (top edge of the highest solid cell) of every column that has anything. */
-  private readonly tops = new Map<number, number>();
+  private readonly tops = new ColumnTops();
   private dirtyList = new Set<VolumeBrick>();
   /** Cells with fire / dampness in them (spot keys), kept in step with the bricks so nobody has to scan. */
   readonly burningCells = new Set<number>();
@@ -169,10 +167,9 @@ export class VolumeStore implements Volume {
     this.touch(b);
     this.version++;
     // Column tops.
-    const ck = columnKey(x, y);
-    const top = this.tops.get(ck);
+    const top = this.tops.get(x, y);
     if (shape !== 0) {
-      if (top === undefined || z + 1 > top) this.tops.set(ck, z + 1);
+      if (top === undefined || z + 1 > top) this.tops.set(x, y, z + 1);
     } else if (top !== undefined && z + 1 >= top) {
       this.rescanColumn(x, y, z);
     }
@@ -190,11 +187,11 @@ export class VolumeStore implements Volume {
     const low = this.lowBrick * 16;
     for (let z = from - 1; z >= low; z--) {
       if (this.shapeAt(x, y, z) !== 0) {
-        this.tops.set(columnKey(x, y), z + 1);
+        this.tops.set(x, y, z + 1);
         return;
       }
     }
-    this.tops.delete(columnKey(x, y));
+    this.tops.delete(x, y);
   }
 
   clearAll(): void {
@@ -220,7 +217,7 @@ export class VolumeStore implements Volume {
   }
 
   rawTop(x: number, y: number): number {
-    return this.tops.get(columnKey(Math.floor(x), Math.floor(y))) ?? -Infinity;
+    return this.tops.get(Math.floor(x), Math.floor(y)) ?? -Infinity;
   }
 
   openSky(x: number, y: number, z: number): boolean {
@@ -228,17 +225,17 @@ export class VolumeStore implements Volume {
   }
 
   rawFloor(x: number, y: number, zMax: number, zMin = this.lowBrick * 16): number {
-    const top = this.tops.get(columnKey(Math.floor(x), Math.floor(y)));
+    const top = this.tops.get(Math.floor(x), Math.floor(y));
     return top === undefined ? -Infinity : columnFloor(this, top, x, y, zMax, zMin);
   }
 
   rawCeiling(x: number, y: number, z: number): number {
-    const top = this.tops.get(columnKey(Math.floor(x), Math.floor(y)));
+    const top = this.tops.get(Math.floor(x), Math.floor(y));
     return top === undefined ? Infinity : columnCeiling(this, top, x, y, z);
   }
 
   rawSolid(x: number, y: number, z0: number, z1: number): boolean {
-    const top = this.tops.get(columnKey(Math.floor(x), Math.floor(y)));
+    const top = this.tops.get(Math.floor(x), Math.floor(y));
     return top !== undefined && columnSolid(this, top, x, y, z0, z1);
   }
 
@@ -279,9 +276,8 @@ export class VolumeStore implements Volume {
       const x = (d.bx << 4) + (i & 15);
       const y = (d.by << 4) + ((i >> 4) & 15);
       const z = (d.bz << 4) + (i >> 8);
-      const ck = columnKey(x, y);
-      const top = this.tops.get(ck);
-      if (top === undefined || z + 1 > top) this.tops.set(ck, z + 1);
+      const top = this.tops.get(x, y);
+      if (top === undefined || z + 1 > top) this.tops.set(x, y, z + 1);
     }
     this.version++;
   }
