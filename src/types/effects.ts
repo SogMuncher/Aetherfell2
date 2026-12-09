@@ -1,6 +1,6 @@
 import type { Vec2 } from './math';
 import type { SwingDir } from './input';
-import type { FactionId, StatusId, ThingId } from './defs';
+import type { FactionId, RealmId, StatusId, ThingId } from './defs';
 
 /** Kinds of harm. Materials scale each one (stone shrugs off cuts, wood hates fire). */
 export type DamageKind = 'cut' | 'blunt' | 'pierce' | 'fire' | 'cold' | 'poison' | 'fall' | 'magic' | 'shock';
@@ -33,7 +33,9 @@ export type Effect =
   | { type: 'chill'; amount: number }
   /** Spills a liquid on the ground. */
   | { type: 'coat'; liquid: 'oil'; amount: number }
-  | { type: 'spawn'; thing: ThingId; count: number };
+  | { type: 'spawn'; thing: ThingId; count: number }
+  /** Carries the party (all of it near) there; left out, to where the item was bound (types/items.ts `boundTo`). */
+  | { type: 'travel'; realm?: RealmId; x?: number; y?: number; z?: number };
 
 export type EffectTarget =
   | { kind: 'entity'; id: number }

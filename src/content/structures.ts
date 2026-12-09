@@ -165,7 +165,7 @@ export const STRUCTURES: Record<string, StructureDef> = {
       { thing: 'chest', count: 1, at: 'corner', chance: 0.5 },
     ],
     // One maker works each workshop: which trade is rolled per building.
-    staff: { roles: ['tailor', 'carpenter', 'alchemist'], count: 1 },
+    staff: { roles: ['tailor', 'carpenter', 'alchemist', 'healer'], count: 1 },
     materials: { wall: ['woodWall', 'plaster', 'halfTimber', 'brickWall'], trim: ['post'], floor: ['woodFloor', 'flagstone'], roof: ['roofTile', 'thatch', 'shingles'], foundation: ['stoneWall'] },
   },
   manor: {

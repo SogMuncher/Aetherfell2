@@ -1,0 +1,110 @@
+// The trade box: what a person asks for their goods and gives for yours (regard, favoured goods, needs), and whether a deal is struck
+import type { Entity, ItemId, ItemStack, SimContext, TradeView } from '../../types';
+import { addItem, bagOf, bindTo, countItem, removeItem, unbound } from '../../types';
+import { itemDef, sway } from '../../content';
+import { regard } from './answers';
+
+/** How they take you, held to -1..1 (feeling + charisma - reserve). */
+function warmth(ctx: SimContext, npc: Entity, pl: Entity): number {
+  return Math.max(-1, Math.min(1, regard(ctx, npc, pl)));
+}
+
+/** What they ask for something worth `value`; a pressing want of coin makes them cheaper. */
+export function askFor(ctx: SimContext, npc: Entity, pl: Entity, value: number): number {
+  const S = ctx.content.talk.trade.sell;
+  const want = npc.actor?.sheet.needs?.coin ?? 0;
+  return Math.max(1, Math.round(value * Math.max(1, 1 + S.ask - S.regard * warmth(ctx, npc, pl) - S.need * want)));
+}
+
+/** How much one of this would ease their most pressing need it sates (0..1). */
+function easing(ctx: SimContext, npc: Entity, id: ItemId): number {
+  const needs = npc.actor?.sheet.needs;
+  let most = 0;
+  for (const f of itemDef(ctx.content, id)?.use ?? []) if (f.type === 'sate' && needs) most = Math.max(most, needs[f.need] ?? 0);
+  return most;
+}
+
+function ask(ctx: SimContext, npc: Entity, pl: Entity, id: ItemId): number {
+  return id === ctx.content.rules.currency ? 1 : askFor(ctx, npc, pl, itemDef(ctx.content, id)?.value ?? 0);
+}
+
+function bid(ctx: SimContext, npc: Entity, pl: Entity, id: ItemId): number {
+  if (id === ctx.content.rules.currency) return 1;
+  const def = itemDef(ctx.content, id);
+  if (!def) return 0;
+  const B = ctx.content.talk.trade.buy;
+  const favours = (npc.npc && ctx.content.roles[npc.npc.role]?.trade?.favours) ?? [];
+  const liked = favours.includes(def.category) || favours.includes(unbound(id));
+  const share = B.pay + B.regard * warmth(ctx, npc, pl) + (liked ? B.favoured : 0) + B.need * easing(ctx, npc, id);
+  return Math.max(0, Math.round(def.value * Math.min(B.most, share)));
+}
+
+/** All they would part with: the rack first, then their bag (their coin too). */
+function goodsOf(npc: Entity): ItemStack[] {
+  const out: ItemStack[] = [];
+  for (const s of [...(npc.npc?.stock ?? []), ...bagOf(npc)]) if (s.count > 0) addItem(out, s.id, s.count);
+  return out;
+}
+
+export function tradeView(ctx: SimContext, npc: Entity, pl: Entity): TradeView {
+  const bids: Record<ItemId, number> = {};
+  for (const s of bagOf(pl)) bids[s.id] = bid(ctx, npc, pl, s.id);
+  return { goods: goodsOf(npc).map((s) => ({ id: s.id, count: s.count, ask: ask(ctx, npc, pl, s.id) })), bids };
+}
+
+/** Only what is really there, in whole positive numbers, one stack per item. */
+function held(wanted: readonly ItemStack[], have: readonly ItemStack[]): ItemStack[] {
+  const out: ItemStack[] = [];
+  for (const w of wanted) {
+    const n = Math.min(Math.floor(w.count), countItem(have, w.id) - countItem(out, w.id));
+    if (n > 0) addItem(out, w.id, n);
+  }
+  return out;
+}
+
+/**
+ * The player puts `give` in the box and asks for `take`. Fair or better, they deal (an overpay warms them); a little short,
+ * within their tolerance, they deal but think less of you; further short, they refuse. Returns what they say.
+ */
+export function barter(ctx: SimContext, npc: Entity, pl: Entity, giveWanted: readonly ItemStack[], takeWanted: readonly ItemStack[]): string {
+  const T = ctx.content.talk.trade;
+  const give = held(giveWanted, bagOf(pl));
+  const goods = goodsOf(npc);
+  const take = held(takeWanted, goods);
+  if (give.length === 0 && take.length === 0) return '';
+  const asked = take.reduce((n, s) => n + ask(ctx, npc, pl, s.id) * s.count, 0);
+  const offered = give.reduce((n, s) => n + bid(ctx, npc, pl, s.id) * s.count, 0);
+  const pick = (lines: readonly string[]): string => lines[ctx.rng.int(lines.length)] ?? '';
+  const remember = ctx.content.rules.people.remember;
+  const r = warmth(ctx, npc, pl);
+  let said: string;
+  if (asked <= 0) {
+    sway(ctx.state.factions, remember, npc, pl, Math.min(T.most, offered * T.gift));
+    said = pick(T.said.glad);
+  } else if (offered >= asked) {
+    const over = offered / asked - 1;
+    if (over > 0) sway(ctx.state.factions, remember, npc, pl, Math.min(T.most, over * T.over));
+    said = pick(over > 0.1 ? T.said.glad : T.said.fair);
+  } else if (offered >= asked * (1 - Math.max(0, T.tolerance + T.lenience * r))) {
+    sway(ctx.state.factions, remember, npc, pl, -(1 - offered / asked) * T.short);
+    said = pick(T.said.grudging);
+  } else return pick(T.said.no);
+
+  const coin = ctx.content.rules.currency;
+  const rack = npc.npc?.stock ?? [];
+  for (const s of give) {
+    removeItem(bagOf(pl), s.id, s.count);
+    // Coin and what eases a need of theirs they keep about them (food to eat); the rest goes on the rack to sell on.
+    addItem(s.id === coin || easing(ctx, npc, s.id) > 0 || !npc.npc ? bagOf(npc) : rack, s.id, s.count);
+  }
+  for (const s of take) {
+    const fromRack = Math.min(countItem(rack, s.id), s.count);
+    if (fromRack > 0) removeItem(rack, s.id, fromRack);
+    if (s.count > fromRack) removeItem(bagOf(npc), s.id, s.count - fromRack);
+    const id = itemDef(ctx.content, s.id)?.binds ? bindTo(s.id, ctx.state.realm, npc.pos.x, npc.pos.y, npc.z) : s.id;
+    addItem(bagOf(pl), id, s.count);
+    ctx.emit({ type: 'pickup', player: pl.id, item: id, count: s.count });
+  }
+  if (pl.actor) pl.actor.sheet.skills.charisma.xp += T.xp;
+  return said;
+}

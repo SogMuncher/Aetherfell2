@@ -195,8 +195,7 @@ export function validateContent(c: Content): string[] {
     if (q?.kind === 'cull') need(q.target in c.things, w, `thing '${q.target}'`);
     if (q?.kind === 'fetch') need(q.item in c.items, w, `item '${q.item}'`);
     if (q?.kind === 'explore') need(q.site in c.sites, w, `site '${q.site}'`);
-    const b = r.trade?.barter;
-    if (b) for (const i of [...b.buys, b.sells]) need(!!itemDef(c, i), w, `item '${i}'`);
+    for (const f of r.trade?.favours ?? []) need(!!itemDef(c, f) || f in c.rules.items.durability, w, `favoured '${f}'`);
   }
   const ru = c.rules;
   need(ru.currency in c.items, 'rules', `currency item '${ru.currency}'`);

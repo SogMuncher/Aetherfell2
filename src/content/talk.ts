@@ -2,7 +2,7 @@
 import type { TalkDef } from '../types';
 
 export const TALK: TalkDef = {
-  ask: { where: 'Where is...', places: 'A place in town', people: 'Someone in town', about: 'Tell me about...', self: 'Yourself', rumour: 'News and rumours', need: 'What do you need?', me: 'What do you make of me?', opinions: 'What do you think of...', chat: 'Pass the time.', back: 'Something else.', farewell: 'Farewell.', watch: 'Open the gate for me.' },
+  ask: { where: 'Where is...', places: 'A place in town', people: 'Someone in town', about: 'Tell me about...', self: 'Yourself', rumour: 'News and rumours', need: 'What do you need?', me: 'What do you make of me?', opinions: 'What do you think of...', chat: 'Pass the time.', back: 'Something else.', farewell: 'Farewell.', watch: 'Open the gate for me.', trade: 'Let us trade.' },
   charm: { perLevel: 0.04, reserve: [0, 0.4], cold: -0.05, warm: 0.35, gain: 0.06, loss: 0.04, every: 120 },
   moods: [[-0.5, 'hostile'], [-0.05, 'guarded'], [0.15, 'civil'], [0.35, 'friendly'], [Infinity, 'warm']],
   tone: {
@@ -76,4 +76,21 @@ export const TALK: TalkDef = {
     left: 'As you like. I will find my own way home.',
   },
   watch: { seconds: 40, pass: 8, yes: 'At this hour? Go on then, be quick about it.', barred: 'It is barred for the night. Ask a guard to open it.' },
+  trade: {
+    sell: { ask: 0.3, regard: 0.25, need: 0.2 },
+    buy: { pay: 0.4, regard: 0.15, favoured: 0.3, need: 0.4, most: 1 },
+    tolerance: 0.12,
+    lenience: 0.1,
+    short: 0.6,
+    over: 0.4,
+    most: 0.15,
+    gift: 0.004,
+    xp: 2,
+    said: {
+      fair: ['A fair trade.', 'Done.', 'That will do nicely.', 'Pleasure doing business.'],
+      grudging: ['Hm. You drive a hard bargain. Fine.', 'I am robbing myself here... take it.', 'Only because I need the custom.'],
+      glad: ['Generous of you! Come back any time.', 'You are too kind, friend.', 'Ha! I will not say no to that.'],
+      no: ['That is not near enough.', 'You must take me for a fool.', 'No. Put more in, or ask for less.', 'I would sooner keep it.'],
+    },
+  },
 };

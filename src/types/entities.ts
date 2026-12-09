@@ -83,6 +83,8 @@ export interface ActorData {
   wantPick?: number | null;
   /** Set by a controller (AI) to drink or eat this item from the bag (its `use` effects), the same use a player makes. */
   wantUse?: ItemId | null;
+  /** An item with a `channel` being read or worked: used when `t` reaches it, lost if hurt (`hp` at the start). */
+  using?: { item: ItemId; t: number; hp: number };
   /** The big thing (crate, pot, barrel) carried in both hands, if any. Players and creatures alike. */
   holding: number | null;
   /** Set by a controller to lift this thing in both hands (sim/rpg/carrying.ts). */

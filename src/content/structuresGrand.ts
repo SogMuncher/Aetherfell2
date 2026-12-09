@@ -48,7 +48,7 @@ export const GRAND_STRUCTURES: Record<string, StructureDef> = {
   marketHall: {
     name: 'market hall',
     form: 'house',
-    staff: { roles: ['trader', 'tailor', 'alchemist', 'smith', 'brewer'], count: 6 },
+    staff: { roles: ['trader', 'tailor', 'alchemist', 'healer', 'smith', 'brewer'], count: 6 },
     width: [18, 20],
     depth: [14, 16],
     storeys: [2, 2],

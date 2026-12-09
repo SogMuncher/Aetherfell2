@@ -51,9 +51,8 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { id: 'silkGlider', count: 1 },
     ],
     trade: {
-      label: 'Sharpen my blade (5c)',
-      mend: { price: 5, done: 'There. Edge like new.', broke: 'Five silver, friend. No coin, no edge.' },
-      sellStock: { empty: 'Rack is bare, I am afraid.', broke: 'Come back with more silver and we will talk.' },
+      favours: ['weapon', 'armour', 'material'],
+      mend: { label: 'Sharpen my blade ({price}c)', price: 5, done: 'There. Edge like new.', broke: 'No coin, no edge.' },
     },
   },
   trader: {
@@ -79,22 +78,14 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { id: 'antidote', count: 2 },
       { id: 'frostFlask', count: 1 },
     ],
-    trade: {
-      label: 'Trade: buy a draught (12c), sell pelts',
-      barter: {
-        buys: ['wolfPelt', 'venison'],
-        sells: 'healingDraught',
-        sold: "I'll give you {silver} silver for those. ",
-        bought: 'And one draught for you.',
-        broke: 'You cannot afford a draught.',
-      },
-    },
+    trade: { favours: ['material', 'food', 'throwable'] },
   },
   farmer: {
     greeting: '',
     about: 'Up before the sun, out in the fields till dusk.',
     routine: { morning: ['edge'], afternoon: ['edge', 'barn', 'square'], evening: ['tavern', 'home'] },
     stock: [],
+    trade: { favours: ['food', 'tool'] },
     dress: { colors: { tunic: ['#6e7a3c', '#7a6040', '#8c7850'], hat: ['#c8a85a'] } },
   },
   brewer: {
@@ -117,10 +108,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
       turnIn: 'Your toad trouble is over.',
       thanks: 'Ha! Drinks are on me. And the silver, of course.',
     },
-    trade: {
-      label: 'Buy a spiced cider (4c)',
-      sellStock: { empty: 'Barrels are dry, come back tomorrow.', broke: 'Four silver a cup, friend.' },
-    },
+    trade: { favours: ['food'] },
   },
 };
 

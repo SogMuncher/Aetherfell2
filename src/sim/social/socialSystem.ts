@@ -3,6 +3,7 @@ import { bagOf, addItem, countItem, removeItem } from '../../types';
 import { submenu } from './topics';
 import { moodWord, regard, reply } from './answers';
 import { partyChoice, partyOptions } from './party';
+import { askFor, barter, tradeView } from './trade';
 import { KEEPERS, dayPart, feelingOf, fillText, isNight, itemDef, keptDoorNear, mended, pluralName, rainAt, thingDef } from '../../content';
 
 /**
@@ -46,6 +47,13 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
       continue;
     }
     if (npc.ai) npc.ai.think = Math.max(npc.ai.think, 10);
+    const deal = p.input.barter;
+    if (deal && p.dialogue.trade) {
+      const said = barter(ctx, npc, pl, deal.give, deal.take);
+      if (said) ctx.emit({ type: 'say', speaker: npc.id, text: said });
+      const d = p.dialogue;
+      p.dialogue = { ...view(ctx, npc, pl, said || d.text, d.options), log: said ? [...d.log, `${d.speakerName}: ${said}`].slice(-LOG) : d.log, trade: tradeView(ctx, npc, pl) };
+    }
     const c = p.input.choice;
     if (c === null) continue;
     const opt = p.dialogue.options[c];
@@ -126,7 +134,10 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   const role = roleOf(ctx, npc);
   if (q?.state === 'offered') opts.push({ label: role?.quest?.offer ?? 'Any work for me?', action: 'quest' });
   if (q && questReady(q, pl)) opts.push({ label: role?.quest?.turnIn ?? 'It is done.', action: 'turnIn' });
-  if (role?.trade) opts.push({ label: role.trade.label, action: 'trade' });
+  opts.push({ label: ask.trade, action: 'trade' });
+  const t = role?.trade;
+  if (t?.mend && pl) opts.push({ label: fillText(t.mend.label, { price: askFor(ctx, npc, pl, t.mend.price) }), action: 'mend' });
+  if (t?.tend && pl) opts.push({ label: fillText(t.tend.label, { price: askFor(ctx, npc, pl, t.tend.price) }), action: 'tend' });
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
   opts.push(...partyOptions(ctx, npc, pl ? folkMood(ctx, npc, pl) : 0));
   opts.push({ label: ask.farewell, action: 'farewell' });
@@ -226,47 +237,28 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       }
       break;
     }
-    case 'trade': {
-      const trade = roleOf(ctx, npc)?.trade;
-      if (!trade || !npc.npc) break;
+    case 'trade':
+      return { ...view(ctx, npc, pl, ctx.content.talk.prompt, optionsFor(ctx, npc, pl)), trade: tradeView(ctx, npc, pl) };
+    case 'mend': {
+      const mend = roleOf(ctx, npc)?.trade?.mend;
       const a = pl.actor;
-      const held = a?.weapon ? itemDef(ctx.content, a.weapon) : undefined;
-      if (trade.mend && a?.weapon && held && (held.wear ?? 0) < (held.durability ?? 0)) {
-        if (removeItem(bagOf(pl), coin, trade.mend.price)) {
-          a.weapon = mended(a.weapon);
-          text = trade.mend.done;
-        } else text = trade.mend.broke;
-        break;
-      }
-      if (trade.sellStock) {
-        // Sell the first thing on the rack you can afford.
-        const coins = countItem(bagOf(pl), coin);
-        const stock = npc.npc.stock;
-        const offer = stock.find((st) => (itemDef(ctx.content, st.id)?.value ?? 999) <= coins);
-        if (offer) {
-          const it = itemDef(ctx.content, offer.id);
-          removeItem(bagOf(pl), coin, it?.value ?? 0);
-          removeItem(stock, offer.id, 1);
-          addItem(bagOf(pl), offer.id, 1);
-          text = `The ${it?.name.toLowerCase() ?? 'goods'}? ${it?.value ?? 0} silver. Use it well.`;
-        } else text = stock.length ? trade.sellStock.broke : trade.sellStock.empty;
-        break;
-      }
-      const bt = trade.barter;
-      if (!bt) break;
-      let sold = 0;
-      for (const id of bt.buys) {
-        const s = bagOf(pl).find((x) => x.id === id);
-        if (!s) continue;
-        const value = (itemDef(ctx.content, id)?.value ?? 1) * s.count;
-        sold += value;
-        removeItem(bagOf(pl), id, s.count);
-      }
-      if (sold > 0) addItem(bagOf(pl), coin, sold);
-      const bought = removeItem(bagOf(pl), coin, itemDef(ctx.content, bt.sells)?.value ?? 0);
-      if (bought) addItem(bagOf(pl), bt.sells, 1);
-      text = `${sold > 0 ? fillText(bt.sold, { silver: sold }) : ''}${bought ? bt.bought : bt.broke}`;
-      skills.charisma.xp += 2;
+      const held = a.weapon ? itemDef(ctx.content, a.weapon) : undefined;
+      if (!mend || !a.weapon || !held || (held.wear ?? 0) >= (held.durability ?? 0)) break;
+      if (removeItem(bagOf(pl), coin, askFor(ctx, npc, pl, mend.price))) {
+        a.weapon = mended(a.weapon);
+        text = mend.done;
+      } else text = mend.broke;
+      break;
+    }
+    case 'tend': {
+      const tend = roleOf(ctx, npc)?.trade?.tend;
+      if (!tend) break;
+      const hurt = pl.hp < pl.maxHp || Object.keys(pl.severed ?? {}).length > 0 || Object.keys(pl.limbHarm ?? {}).length > 0;
+      if (!hurt) text = tend.whole;
+      else if (removeItem(bagOf(pl), coin, askFor(ctx, npc, pl, tend.price))) {
+        state.queues.effects.push({ target: { kind: 'entity', id: pl.id }, effects: tend.use, source: npc.id, from: null });
+        text = tend.done;
+      } else text = tend.broke;
       break;
     }
   }

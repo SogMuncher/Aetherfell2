@@ -23,7 +23,8 @@ export interface SimQueues {
   kills: { killer: number; def: ThingId; victim: number }[];
   /** A party taking a way into another realm (the sim loop swaps the realms after the systems have run). */
   /** `wiped`: carried off by a party wipe, so no way back is raised where they wake (they must find a real one). */
-  travel: { to: RealmId; x: number; y: number; by: number; wiped?: boolean }[];
+  /** `magic`: carried by a spell or scroll (no way back is raised; `z` set, they land on that very spot, even in the same realm). */
+  travel: { to: RealmId; x: number; y: number; by: number; wiped?: boolean; magic?: boolean; z?: number }[];
   /** Things called to a spot (a horn calling the airship): their own system answers. Cleared at the end of the tick. */
   calls: { thing: ThingId; x: number; y: number; by: number }[];
 }

@@ -226,7 +226,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     way: { grade: 'highroad', links: 4 },
     under: { hall: 7, reach: 130, density: 0.97, cavern: { size: 1.15, height: [16, 26] }, ruin: 0.6 },
     verb: 'came to the gates of',
-    villagers: ['trader', 'guard', 'tailor', 'carpenter', 'brewer', 'smith', 'farmer', 'trader', 'alchemist', 'guard', 'elder', 'innkeeper'],
+    villagers: ['trader', 'guard', 'tailor', 'carpenter', 'brewer', 'smith', 'farmer', 'trader', 'alchemist', 'healer', 'guard', 'elder', 'innkeeper'],
     population: [
       { thing: 'oilBarrel', count: 10, chance: 1, place: { at: 'ring', min: 8, max: 120 } },
       { thing: 'crate', count: 14, chance: 1, place: { at: 'ring', min: 8, max: 120 } },
@@ -279,7 +279,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     way: { grade: 'highroad', links: 5 },
     under: { hall: 7, reach: 215, density: 0.97, cavern: { size: 1.1, height: [16, 26] }, ruin: 0.6 },
     verb: 'beheld the vastness of',
-    villagers: ['trader', 'guard', 'tailor', 'carpenter', 'brewer', 'smith', 'farmer', 'trader', 'alchemist', 'guard', 'elder', 'innkeeper'],
+    villagers: ['trader', 'guard', 'tailor', 'carpenter', 'brewer', 'smith', 'farmer', 'trader', 'alchemist', 'healer', 'guard', 'elder', 'innkeeper'],
     population: [
       { thing: 'oilBarrel', count: 120, chance: 1, place: { at: 'ring', min: 8, max: 680 } },
       { thing: 'crate', count: 150, chance: 1, place: { at: 'ring', min: 8, max: 680 } },

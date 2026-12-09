@@ -1,5 +1,6 @@
 import type { ItemId, RuneId } from './defs';
 import type { WearRequest } from './gear';
+import type { ItemStack } from './items';
 
 /**
  * Letting go of an item from the bag over the view: where the cursor was decides the throw.
@@ -66,6 +67,8 @@ export interface InputSnapshot {
   choice: number | null;
   /** Moving one stack between the bag and a store (entity id): `put` true puts it in, false takes it out. */
   stow: { entity: number; item: ItemId; put: boolean } | null;
+  /** The trade box: what you put in and what you ask for from whoever you are talking to. */
+  barter: { give: ItemStack[]; take: ItemStack[] } | null;
 }
 
 export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
@@ -93,5 +96,6 @@ export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
     wear: null,
     choice: null,
     stow: null,
+    barter: null,
   };
 }

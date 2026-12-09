@@ -13,8 +13,9 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'bread', count: 8 },
       { id: 'venison', count: 4 },
       { id: 'spicedCider', count: 8 },
+      { id: 'returnScroll', count: 3 },
     ],
-    trade: { label: 'Buy food and drink', sellStock: { empty: 'The larder is bare tonight.', broke: 'Pay first, friend, then eat.' } },
+    trade: { favours: ['food'] },
   },
   tailor: {
     greeting: ' Your cloak has seen better days.',
@@ -29,7 +30,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'gear:wraps:linen:common', count: 2 },
       { id: 'gear:cuirass:leather:common', count: 1 },
     ],
-    trade: { label: 'Buy clothes', sellStock: { empty: 'Nothing left on the bench.', broke: 'Good cloth costs good silver.' } },
+    trade: { favours: ['armour', 'wolfPelt', 'foxPelt'] },
   },
   carpenter: {
     greeting: ' Mind the shavings.',
@@ -42,7 +43,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'torch', count: 4 },
       { id: 'burlapGlider', count: 1 },
     ],
-    trade: { label: 'Buy woodwork', sellStock: { empty: 'All sold, come back in a day or two.', broke: 'That is not enough silver.' } },
+    trade: { favours: ['tool'] },
   },
   alchemist: {
     greeting: ' Touch nothing that bubbles.',
@@ -58,7 +59,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'firePot', count: 2 },
       { id: 'frostFlask', count: 2 },
     ],
-    trade: { label: 'Buy draughts', sellStock: { empty: 'My shelves are empty.', broke: 'Draughts are dear, friend.' } },
+    trade: { favours: ['potion', 'material'] },
     quest: {
       kind: 'fetch',
       item: 'darkPearl',
@@ -69,6 +70,30 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       ask: 'Dark pearls grow only far down, where no stair comes near. Bring me {count} {plural} and {reward} silver is yours.',
       turnIn: 'Here are your pearls.',
       thanks: 'Still cold from the dark. Here, as promised.',
+    },
+  },
+  healer: {
+    greeting: ' Sit down, let me look at you.',
+    about: 'I set bones, close cuts and coax back what was lost. It takes time, herbs and silver.',
+    sign: 'Healer. Wounds tended, bones set, limbs grown back.',
+    routine: { morning: ['workshop'], afternoon: ['workshop'], evening: ['workshop', 'home'], rain: ['workshop'] },
+    dress: { features: ['robe'], without: ['hat'], colors: { tunic: ['#d8d0b8', '#6a7a5a'] } },
+    stock: [
+      { id: 'healingDraught', count: 6 },
+      { id: 'regrowthDraught', count: 2 },
+      { id: 'antidote', count: 4 },
+      { id: 'vigourTonic', count: 2 },
+    ],
+    trade: {
+      favours: ['potion', 'food'],
+      tend: {
+        label: 'Tend my wounds ({price}c)',
+        price: 45,
+        use: [{ type: 'regrow', count: 6 }, { type: 'cure', tag: 'wound' }, { type: 'heal', amount: 500 }],
+        done: 'Hold still... there. Bones set, flesh knit. Go easy on it.',
+        broke: 'Herbs cost silver, friend. Come back when you can pay.',
+        whole: 'There is nothing wrong with you that sleep will not fix.',
+      },
     },
   },
   guard: {

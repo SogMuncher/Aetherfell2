@@ -15,7 +15,7 @@ import { Renderer, GameUI } from './render';
 import type { MenuAction } from './render';
 import { SettingsStore } from './settings';
 import { SettingsLink } from './settingsLink';
-import type { BodyRegionId, CheatValue, Command, EntitySnapshot, ItemId, Making, RuneId, SimEvent, SimState, ThrowAim } from './types';
+import type { BodyRegionId, CheatValue, Command, EntitySnapshot, ItemId, ItemStack, Making, RuneId, SimEvent, SimState, ThrowAim } from './types';
 import { startTicker } from './clock';
 import { JobPool } from './jobs/jobPool';
 import JobWorker from './jobs/jobWorker?worker&inline';
@@ -54,6 +54,7 @@ const ui = new GameUI(
     remove: (region: BodyRegionId, on?: number) => input.queueRemove(region, on),
     choose: (i: number) => input.queueChoice(i),
     stow: (entity: number, item: ItemId, put: boolean) => input.queueStow(entity, item, put),
+    barter: (give: ItemStack[], take: ItemStack[]) => input.queueBarter(give, take),
     prepare: (runes: readonly RuneId[]) => {
       input.queuePrepare(runes);
       ui.toggle('escape');

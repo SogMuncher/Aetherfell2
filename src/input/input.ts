@@ -1,4 +1,4 @@
-import type { BodyRegionId, InputSnapshot, ItemId, RuneId, ThrowAim, WearRequest } from '../types';
+import type { BodyRegionId, InputSnapshot, ItemId, ItemStack, RuneId, ThrowAim, WearRequest } from '../types';
 import { Keyboard } from './keyboard';
 import { Mouse } from './mouse';
 import { QUICK_SLOTS, QuickSlots } from './quickSlots';
@@ -23,6 +23,7 @@ export class InputSystem {
   private pickUp: number | null = null;
   private wear: WearRequest | null = null;
   private stow: InputSnapshot['stow'] = null;
+  private barter: InputSnapshot['barter'] = null;
   private uiQueue: UiAction[] = [];
   /** Set by main while a conversation is open: number keys pick replies. */
   dialogueOpen = false;
@@ -110,6 +111,10 @@ export class InputSystem {
   queueStow(entity: number, item: ItemId, put: boolean): void {
     this.stow = { entity, item, put };
   }
+  /** The trade box: offer these for those. */
+  queueBarter(give: ItemStack[], take: ItemStack[]): void {
+    this.barter = { give, take };
+  }
 
   queueWearFrom(entity: number): void {
     this.wear = { do: 'wearFrom', entity };
@@ -161,6 +166,7 @@ export class InputSystem {
       wear: this.wear,
       choice: this.choice,
       stow: this.stow,
+      barter: this.barter,
     };
     this.latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false };
     if (still) {
@@ -178,6 +184,7 @@ export class InputSystem {
     this.pickUp = null;
     this.wear = null;
     this.stow = null;
+    this.barter = null;
     this.choice = null;
     return snap;
   }

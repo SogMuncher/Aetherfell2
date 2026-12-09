@@ -1,6 +1,6 @@
 import type { Entity, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
-import { bagOf, addItem, countItem, removeItem } from '../../types';
-import { itemDef, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
+import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
+import { isDisabled, itemDef, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
 import { pickFromView, throwFromBag, throwHeld } from './throwing';
 import { heave, lift } from './carrying';
@@ -71,6 +71,17 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     // Skill growth from what the player has been doing.
     const moved = Math.hypot(e.pos.x - e.prev.x, e.pos.y - e.prev.y);
     if (p.input.sprint && moved > 0.1 && e.actor) e.actor.sheet.skills.athletics.xp += 0.05;
+  }
+
+  // Reading a scroll (any item with a channel): hurt or down, it is lost; done, it is used.
+  for (const e of ctx.query.lively()) {
+    const u = e.actor?.using;
+    if (!u) continue;
+    const def = itemDef(ctx.content, u.item);
+    if (!def?.channel || e.dead || e.hp < u.hp || (e.player?.downed ?? 0) > 0 || isDisabled(ctx.content, e.status)) {
+      delete e.actor?.using;
+      if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `The ${def?.name.toLowerCase() ?? 'reading'} is broken off.` });
+    } else if (++u.t >= def.channel) consume(ctx, e, u.item, true);
   }
 
   // Everyone's sheet: rune stones teach, skills grow by doing, and stamina comes back (players' in sim/player, with sprinting).
@@ -179,7 +190,7 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
   }
   if (def.use) {
     consume(ctx, e, id);
-    ctx.emit({ type: 'notice', player: e.id, text: `Used ${def.name.toLowerCase()}.` });
+    ctx.emit({ type: 'notice', player: e.id, text: def.channel ? `${def.name}: hold still…` : `Used ${def.name.toLowerCase()}.` });
     return;
   }
   if (def.calls) {
@@ -228,10 +239,38 @@ function stow(ctx: SimContext, e: Entity, s: { entity: number; item: ItemId; put
   if (room?.spent && kept.length === 0) t.dead = true;
 }
 
+/** Travellers too far from `e` to be carried along with it. */
+function strayed(ctx: SimContext, e: Entity): string[] {
+  const gather = ctx.content.realms[ctx.state.realm]?.gather ?? 8;
+  const out: string[] = [];
+  for (const id of Object.values(ctx.state.players)) {
+    const p = ctx.state.entities.get(id);
+    if (p?.player && p !== e && Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) > gather) out.push(p.player.name);
+  }
+  return out;
+}
+
 /** Drinks or eats one of this item from the bag: its `use` effects land on the user (players and creatures alike). */
-function consume(ctx: SimContext, e: Entity, id: ItemId): void {
-  const use = itemDef(ctx.content, id)?.use;
-  if (!use || !removeItem(bagOf(e), id, 1)) return;
+function consume(ctx: SimContext, e: Entity, id: ItemId, done = false): void {
+  const def = itemDef(ctx.content, id);
+  const a = e.actor;
+  if (!def?.use || !a || !bagOf(e).some((s) => s.id === id)) return;
+  const away = def.use.some((f) => f.type === 'travel') ? strayed(ctx, e) : [];
+  if (away.length > 0) {
+    delete a.using;
+    ctx.emit({ type: 'notice', player: e.id, text: `Wait for ${away.join(' and ')} — the whole party must be near to go together.` });
+    return;
+  }
+  if (def.channel && !done) {
+    if (a.using?.item === id) return;
+    a.using = { item: id, t: 0, hp: e.hp };
+    ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });
+    return;
+  }
+  delete a.using;
+  removeItem(bagOf(e), id, 1);
+  const to = boundTo(id);
+  const use = to ? def.use.map((f) => (f.type === 'travel' && f.x === undefined ? { ...f, ...to } : f)) : def.use;
   ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: use, source: e.id, from: null });
   ctx.emit({ type: 'consumed', entity: e.id, item: id, x: e.pos.x, y: e.pos.y, z: e.z + thingDef(ctx.content, e.def).body.height * 0.85 });
 }

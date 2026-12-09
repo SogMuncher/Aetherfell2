@@ -1,5 +1,5 @@
 import type { BodyRegionId, BreakDef, Content, Entity, HeldLightDef, ItemDef, ItemId, ThingDef, WeaponStats } from '../types';
-import { joinWear, splitWear } from '../types';
+import { joinWear, splitWear, unbound } from '../types';
 import { gearItem } from './gearItems';
 
 /**
@@ -19,7 +19,8 @@ export function itemDef(c: ItemContent, id: ItemId): ItemDef | undefined {
   const hit = m.get(id);
   if (hit !== undefined) return hit ?? undefined;
   const { base, wear } = splitWear(id);
-  const def = c.items[base] ?? gearItem(c.gear, base);
+  const plain = unbound(base);
+  const def = c.items[plain] ?? gearItem(c.gear, plain);
   let out: ItemDef | null = null;
   if (def) {
     const durability = Math.max(1, def.durability ?? c.rules.items.durability[def.category] ?? 1);
