@@ -48,6 +48,9 @@ export function inView(cam: CamBasis, cx: number, cy: number, cz: number, r: num
   return !(sy - f * cam.tanY > r * Math.sqrt(1 + cam.tanY * cam.tanY));
 }
 
+let keys = new Float64Array(256);
+let sorted = new Float32Array(256 * 12);
+
 /**
  * Instances (`stride` floats each) sorted nearest first and cut into batches at the `cuts` shares (GPU_STRUCT.occlude):
  * `draw(data, n, occ)` is called per batch, `occ` the depth copy made just before it (null for the first batch).
@@ -57,13 +60,31 @@ export function nearFirst(src: Float32Array, dist: Float32Array, n: number, stri
     draw(src.subarray(0, n * stride), n, null);
     return;
   }
-  const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => (dist[a] ?? 0) - (dist[b] ?? 0));
-  const out = new Float32Array(n * stride);
-  order.forEach((k, i) => out.set(src.subarray(k * stride, k * stride + stride), i * stride));
+  // One native sort of (distance, index) packed in a double; the buffers are kept between frames.
+  if (keys.length < n) keys = new Float64Array(n * 2);
+  for (let i = 0; i < n; i++) keys[i] = Math.floor(dist[i] ?? 0) * 65536 + i;
+  const order = keys.subarray(0, n).sort();
+  if (sorted.length < n * stride) sorted = new Float32Array(n * stride * 2);
+  const out = sorted.subarray(0, n * stride);
+  for (let i = 0; i < n; i++) {
+    const k = (order[i] ?? 0) % 65536;
+    out.set(src.subarray(k * stride, k * stride + stride), i * stride);
+  }
   let from = 0;
   for (const share of [...cuts, 1]) {
     const to = Math.min(n, Math.max(from, Math.round(n * share)));
     if (to > from) draw(out.subarray(from * stride, to * stride), to - from, from === 0 ? null : depth());
     from = to;
   }
+}
+
+/** Copies `a` into `b` and returns true when they differ (a texture is re-sent only when its table changed). */
+export function copyIfChanged(a: Uint16Array, b: Uint16Array): boolean {
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) {
+      b.set(a);
+      return true;
+    }
+  }
+  return false;
 }

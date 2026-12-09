@@ -23,6 +23,8 @@ const PAINT_BUDGET_MS = 4;
 const HIDE_NEAR = 4;
 /** Metres beyond the edges of the view a thing is still drawn (its picture's half width, with room to spare). */
 const VIEW_MARGIN = 4;
+/** The farthest any thing is drawn (m, squared, with a tick's travel spare): most of a city's folk are passed over before their def is looked up. */
+const MAX_FAR2 = (Math.max(160, ...Object.values(CONTENT.things).map((d) => d.far ?? 0)) + 4) ** 2;
 
 export interface Billboard {
   x: number;
@@ -138,7 +140,7 @@ export class SpriteRenderer {
     // creatures always found it spent and kept one picture per side (no walking, no swings).
     artPaintBudget(PAINT_BUDGET_MS);
     for (const e of state.entities.values()) {
-      if (e.id === localId) continue;
+      if (e.id === localId || (e.pos.x - p.cam.x) ** 2 + (e.pos.y - p.cam.y) ** 2 > MAX_FAR2) continue;
       const alpha = alphaOf(e);
       const x = lerp(e.prev.x, e.pos.x, alpha);
       const y = lerp(e.prev.y, e.pos.y, alpha);

@@ -9,7 +9,8 @@
 import { FAR_LIGHT, type Env } from '../lighting';
 import { compile, loc } from './glUtil';
 import type { CamBasis } from './glUtil';
-import { FAR_FORM_STRIDE, type GpuFarBuildings } from './gpuFarBuildings';
+import type { GpuFarBuildings } from './gpuFarBuildings';
+import { formAttrs, pointForms, type FormAttr } from './gpuFarForms';
 import { GPU_STRUCT } from './gpuStructures';
 
 /** `size`: glow across, as a share of its light's reach; `push`: m nearer the eye, as a share of that; `minPx`: never smaller
@@ -43,12 +44,12 @@ void main(){
 
 // A far building: x, y, fx, fy | floor z, wall top, roof peak, roof kind (+4 drawn whole) | lights, colour, reach.
 const VS_FORM = `#version 300 es
-in vec4 aA; in vec4 aB; in vec3 aG;
+in vec4 aA; in vec4 aB; in vec3 aG; uniform float uReach;
 ${COMMON}
 void main(){
   vec2 mid = aA.xy + aA.zw * 0.5;
   float d = length(mid - uEye.xy);
-  float w = aB.w > 3.5 ? 1.0 : smoothstep(uBands.z, uBands.w, d);
+  float w = aB.w > 3.5 ? 1.0 : d > uReach ? 0.0 : smoothstep(uBands.z, uBands.w, d);
   float c = aG.y;
   vec3 col = vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) * (1.25 / 255.0);
   float n = aG.x;
@@ -72,6 +73,7 @@ export class GpuFarLights {
   private readonly lightVao: WebGLVertexArrayObject;
   private readonly formVao: WebGLVertexArrayObject;
   private readonly buf: WebGLBuffer;
+  private readonly formAttrs: FormAttr[];
 
   constructor(private readonly gl: WebGL2RenderingContext, private readonly forms: GpuFarBuildings) {
     this.lightProg = compile(gl, VS_LIGHT, FS);
@@ -80,8 +82,10 @@ export class GpuFarLights {
     this.buf = gl.createBuffer() as WebGLBuffer;
     const S = FAR_LIGHT.stride * 4;
     this.lightVao = this.vao(this.lightProg, this.buf, S, [['aA', 4, 0], ['aB', 4, 16]]);
-    const F = FAR_FORM_STRIDE * 4;
-    this.formVao = this.vao(this.formProg, forms.buf, F, [['aA', 4, 0], ['aB', 4, 16], ['aG', 3, 40]]);
+    this.formVao = gl.createVertexArray() as WebGLVertexArrayObject;
+    gl.bindVertexArray(this.formVao);
+    this.formAttrs = formAttrs(gl, this.formProg, [['aA', 4, 0], ['aB', 4, 16], ['aG', 3, 40]]);
+    gl.bindVertexArray(null);
   }
 
   private vao(p: WebGLProgram, buf: WebGLBuffer, stride: number, attrs: readonly (readonly [string, number, number])[]): WebGLVertexArrayObject {
@@ -127,8 +131,12 @@ export class GpuFarLights {
     }
     if (this.forms.count > 0) {
       set(this.formProg);
+      gl.uniform1f(loc(gl, this.formProg, 'uReach'), this.forms.glowReach);
       gl.bindVertexArray(this.formVao);
-      gl.drawArraysInstanced(gl.POINTS, 0, 1, this.forms.count);
+      this.forms.each(true, (buf, at, n) => {
+        pointForms(gl, buf, this.formAttrs, at);
+        gl.drawArraysInstanced(gl.POINTS, 0, 1, n);
+      });
     }
     gl.depthMask(true);
     gl.disable(gl.BLEND);

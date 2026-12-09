@@ -1,0 +1,110 @@
+// Far building shape: the unit house mesh, its shaders, and the shared per-building input layout (gpuFarBuildings, gpuFarLights).
+import type { ReadonlyVolume } from '../../types';
+import { SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
+
+/** Floats per building (farPlaces.ts FORM): x, y, fx, fy, floor z, wall top, roof peak, roof kind, wall tile, roof tile, then its glow (gpuFarLights.ts reads it). */
+export const FAR_FORM_STRIDE = 13;
+const STRIDE = FAR_FORM_STRIDE;
+
+// The unit house: walls (role 0 ground, 1 wall top) on a 1 x 1 footprint; the roof's ridge (roles 2, 3) runs along y.
+// Each vertex: x, y, role, part (0 wall, 1 roof slope, 2 gable end: wall on a gable, roof on a hip).
+const V: number[] = [];
+const wall = (ax: number, ay: number, bx: number, by: number): void => {
+  V.push(ax, ay, 0, 0, bx, by, 0, 0, bx, by, 1, 0, ax, ay, 0, 0, bx, by, 1, 0, ax, ay, 1, 0);
+};
+wall(0, 0, 1, 0);
+wall(1, 0, 1, 1);
+wall(1, 1, 0, 1);
+wall(0, 1, 0, 0);
+V.push(0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 3, 1, 0, 0, 1, 1, 0, 0, 3, 1, 0, 0, 2, 1);
+V.push(1, 0, 1, 1, 0, 0, 2, 1, 0, 0, 3, 1, 1, 0, 1, 1, 0, 0, 3, 1, 1, 1, 1, 1);
+V.push(0, 0, 1, 2, 0, 0, 2, 2, 1, 0, 1, 2, 0, 1, 1, 2, 1, 1, 1, 2, 0, 0, 3, 2);
+export const MESH = new Float32Array(V);
+
+export const VS = `#version 300 es
+uniform mat4 uVP; uniform vec3 uEye; uniform vec2 uShow;
+in vec4 aV; in vec4 aA; in vec4 aB; in vec2 aC;
+out vec3 vPos; flat out float fMat; flat out float fRoof; flat out float fKeep;
+void main(){
+  // Nearer than the real cells or past the shapes' reach: dropped (unless drawn whole, not raised yet).
+  float d = length(aA.xy + aA.zw * 0.5 - uEye.xy);
+  if (aB.w < 3.5 && (d < uShow.x || d > uShow.y)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  bool alongX = aA.z > aA.w;
+  vec2 ext = alongX ? aA.wz : aA.zw;   // across the ridge, along it
+  float kind = mod(aB.w, 4.0);
+  fKeep = aB.w > 3.5 ? 1.0 : 0.0;
+  float flat_ = kind > 1.5 ? 1.0 : 0.0;
+  float top = flat_ > 0.5 ? aB.z : aB.y;
+  float hip = kind > 0.5 && kind < 1.5 ? min(ext.x, ext.y) * 0.5 : 0.0;
+  vec3 p;
+  if (aV.z < 0.5) p = vec3(aV.xy * ext, 0.0);
+  else if (aV.z < 1.5) p = vec3(aV.xy * ext, top);
+  else p = vec3(ext.x * 0.5, aV.z < 2.5 ? hip : ext.y - hip, aB.z);
+  if (alongX) p.xy = p.yx;
+  p += vec3(aA.xy, aB.x);
+  vPos = p;
+  fRoof = aV.w > 1.5 ? (hip > 0.0 ? 1.0 : 0.0) : aV.w;
+  fMat = fRoof > 0.5 ? aC.y : aC.x;
+  gl_Position = uVP * vec4(p, 1.0);
+}`;
+export const FS = `#version 300 es
+precision highp float; precision highp int;
+${SURFACE_SHADER}
+${SURFACE_OUT}
+uniform vec3 uEye, uFog; uniform float uFogDist; uniform vec2 uFade;
+in vec3 vPos; flat in float fMat; flat in float fRoof; flat in float fKeep; layout(location = 0) out vec4 o;
+void main(){
+  // Shows where the real cells have dithered out (the same pattern, the other half); whole where none are raised yet.
+  float away = smoothstep(uFade.x, uFade.y, length(vPos.xy - uEye.xy));
+  if (fKeep < 0.5 && away <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+  vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
+  n = dot(n, uEye - vPos) < 0.0 ? -n : n;
+  surfLodFrom(max(fwidth(vPos.xy), fwidth(vPos.zz)) * 16.0);
+  vec3 col; vec2 suv;
+  if (fRoof > 0.5 || abs(n.z) > 0.6) { suv = vPos.xy * 16.0; col = surf(int(fMat), false, suv, ivec3(floor(vPos - n * 0.01))); }
+  else { float across = abs(n.x) > abs(n.y) ? vPos.y : vPos.x; suv = vec2(across * 16.0, -vPos.z * 16.0); col = surf(int(fMat), true, suv, ivec3(floor(vPos - n * 0.01))); }
+  surfaceOut(col, n, 1.0, surfShine);
+  float f = min(0.97, 1.0 - exp(-length(vPos - uEye) / uFogDist));
+  o = vec4(uFog * f, 1.0);
+}`;
+
+export type FormAttr = readonly [number, number, number];
+
+/** Adds [at, n] to a list of runs, joining it to the last run when they touch. */
+export function run(r: number[], at: number, n: number): void {
+  const k = r.length - 2;
+  if (k >= 0 && (r[k] ?? 0) + (r[k + 1] ?? 0) === at) r[k + 1] = (r[k + 1] ?? 0) + n;
+  else r.push(at, n);
+}
+
+/** The per-building inputs of a program over the shared building layout: [location, size, byte offset]. */
+export function formAttrs(gl: WebGL2RenderingContext, p: WebGLProgram, list: readonly (readonly [string, number, number])[]): FormAttr[] {
+  const out: FormAttr[] = [];
+  for (const [name, size, off] of list) {
+    const a = gl.getAttribLocation(p, name);
+    if (a < 0) continue;
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribDivisor(a, 1);
+    out.push([a, size, off]);
+  }
+  return out;
+}
+
+/** Points the bound vertex array's building inputs at building `at` of `buf` (WebGL2 has no first-instance draw). */
+export function pointForms(gl: WebGL2RenderingContext, buf: WebGLBuffer, attrs: readonly FormAttr[], at: number): void {
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  for (const [a, size, off] of attrs) gl.vertexAttribPointer(a, size, gl.FLOAT, false, STRIDE * 4, at * STRIDE * 4 + off);
+}
+
+/** A square of the GPU list: its corner, first building and count, lowest floor and highest roof. */
+export interface FarCell { x: number; y: number; at: number; n: number; z0: number; z1: number }
+
+export const cellKey = (cx: number, cy: number): number => (cx + 32768) * 65536 + (cy + 32768);
+
+/** Has anything of the building at `forms[i]` been raised in the 3D layer (its middle or a corner, a metre in)? */
+export function raisedAt(vol: ReadonlyVolume, forms: Float32Array, i: number): boolean {
+  const x = forms[i] ?? 0, y = forms[i + 1] ?? 0, fx = forms[i + 2] ?? 0, fy = forms[i + 3] ?? 0, z = (forms[i + 4] ?? 0) + 1;
+  if (vol.worldTop(x + fx / 2, y + fy / 2) >= z) return true;
+  for (const [a, b] of [[1, 1], [fx - 1, 1], [1, fy - 1], [fx - 1, fy - 1]] as const) if (vol.worldTop(x + a, y + b) >= z) return true;
+  return false;
+}
