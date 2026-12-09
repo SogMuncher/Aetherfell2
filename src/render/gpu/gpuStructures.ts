@@ -11,7 +11,7 @@ import { bindStateLooks, packStates, STATE_LAYERS } from './gpuStates';
 import type { CamBasis } from './glUtil';
 import { GRID, STRUCT_FS, STRUCT_VS } from './gpuStructShader';
 import { makeShapeTextures } from './gpuSolid';
-import { DepthCopy, inView, nearFirst } from './gpuOccluder';
+import { DepthCopy, inView, nearFirst, copyIfChanged } from './gpuOccluder';
 
 /** All numbers live here. */
 const ZERO = { x: 0, y: 0, z: 0 };
@@ -54,6 +54,8 @@ export class GpuStructures {
   private readonly resident = new Map<number, Resident>();
   private readonly free: number[] = [];
   private readonly pageData = new Uint16Array(GW * GW * GRID.zCount);
+  /** What the page table texture holds (re-sent only when a frame's table differs). */
+  private readonly pageSent = new Uint16Array(GW * GW * GRID.zCount);
   private readonly tileData = new Uint8Array(4096 * 2);
   private instData = new Float32Array(12 * 64);
   private dist = new Float32Array(64);
@@ -249,7 +251,7 @@ export class GpuStructures {
     gl.bindVertexArray(this.vao);
     gl.bindTexture(gl.TEXTURE_2D, this.page);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GW * GW, GRID.zCount, gl.RED_INTEGER, gl.UNSIGNED_SHORT, this.pageData);
+    if (copyIfChanged(this.pageData, this.pageSent)) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GW * GW, GRID.zCount, gl.RED_INTEGER, gl.UNSIGNED_SHORT, this.pageData);
     const bind = (unit: number, tex: WebGLTexture, name: string): void => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -295,3 +297,4 @@ export class GpuStructures {
     gl.activeTexture(gl.TEXTURE0);
   }
 }
+

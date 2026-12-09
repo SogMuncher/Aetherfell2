@@ -213,7 +213,7 @@ export class GpuRenderer {
     this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time);
     this.structures.scene = this.post.sceneTarget;
     this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames);
-    this.farBuildings.draw(vp, f.eye, f.env, f.volume);
+    this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume);
     this.hiz.capture(this.post.depthTexture, w, h, vp, f.eye, NEAR, FAR, this.post.sceneTarget);
     this.sprites.draw(vp, cam, f.eye, f.env, f.billboards);
     this.motes.drawLit(vp, cam, f.env, h, f.motes);
