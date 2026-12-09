@@ -45,6 +45,17 @@ function free(ctx: SimContext, x: number, y: number): boolean {
   return !ctx.tiles.blocked(x, y) && !ctx.tiles.info(x, y).liquid && !ctx.state.volume.solidBetween(x, y, g + 0.1, g + 1.2);
 }
 
+const NUDGE = [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5], [1.5, 1.5], [-1.5, -1.5]] as const;
+
+/** No other thing's body overlaps this thing's footprint here. */
+function clear(ctx: SimContext, thing: string, x: number, y: number): boolean {
+  const r = thingDef(ctx.content, thing).body?.radius ?? 0.3;
+  return ctx.query.near(x, y, r + 1).every((e) => {
+    const o = thingDef(ctx.content, e.def).body?.radius ?? 0;
+    return Math.hypot(e.pos.x - x, e.pos.y - y) >= r + o;
+  });
+}
+
 function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number, deep: number): void {
   if (s.deep !== undefined && deep < s.deep) return;
   if (s.under && !(h.site !== undefined && s.under.includes(h.site))) return;
@@ -77,9 +88,11 @@ function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number, deep: numbe
     y = side[1] !== 0 ? h.cy + side[1] * (h.hy + out) + 0.5 : my + 0.5;
     if (latticeSpot(seed, Math.floor(x), Math.floor(y)) !== 'corridor') return;
   }
-  if (!free(ctx, x, y)) return;
-  const z = ctx.tiles.ground(x, y);
-  ctx.spawn(s.thing, x, y, { z, prevZ: z, deep });
+  // Shifted a little when another thing already stands there (a chest and a sarcophagus both want the middle).
+  const spot = NUDGE.map(([dx, dy]) => [x + dx, y + dy] as const).find(([px, py]) => free(ctx, px, py) && clear(ctx, s.thing, px, py));
+  if (!spot) return;
+  const z = ctx.tiles.ground(spot[0], spot[1]);
+  ctx.spawn(s.thing, spot[0], spot[1], { z, prevZ: z, deep });
 }
 
 /**
@@ -100,7 +113,7 @@ export function onWall(ctx: SimContext, thing: string, x: number, y: number, ux:
     const back = m ? m.flush : 0.6;
     const ax = fx - ux * back;
     const ay = fy - uy * back;
-    if (!m && !free(ctx, ax, ay)) return false;
+    if (!m && !(free(ctx, ax, ay) && clear(ctx, thing, ax, ay))) return false;
     const z = ctx.tiles.ground(ax, ay) + (m?.height ?? 0);
     // Facing back into the room.
     ctx.spawn(thing, ax, ay, { z, prevZ: z, angle: Math.atan2(-uy, -ux), deep });

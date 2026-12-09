@@ -11,11 +11,14 @@ import { rainAt, thingDef } from '../../content';
 export function touchBodies(ctx: SimContext): void {
   const { state, content } = ctx;
   const rows = content.rules.touch;
+  const rest = Math.max(1, content.rules.lod.rest);
   for (const e of state.entities.values()) {
     if (e.dead || e.heldBy !== null || !ctx.awake(e.pos.x, e.pos.y)) continue;
     let spot: { x: number; y: number; z: number } | null | undefined;
-    // Further off a body is looked at less often (rules.lod pace) and takes that many turns' worth at once.
-    const pace = ctx.every(e.pos.x, e.pos.y);
+    // Further off a body is looked at less often (rules.lod pace) and takes that many turns' worth at once;
+    // so is a thing lying still (a city's thousands of props), like physics looks at it (rules.lod.rest).
+    const still = !e.actor && e.vel.x === 0 && e.vel.y === 0 && e.vz === 0;
+    const pace = ctx.every(e.pos.x, e.pos.y) * (still ? rest : 1);
     for (const row of rows) {
       const every = row.every * pace;
       if (state.tick % every !== e.id % every) continue;

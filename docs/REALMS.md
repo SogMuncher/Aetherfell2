@@ -44,7 +44,8 @@
   a `gallery` (slab walkway on two walls + fine stair, `underLevels.ts`), `sink` (ramped pit), `pool` (flooded pit) and
   scatter. `lattice.streams` = rivers of the dark alone (noise band; bridged where corridors/ways cross).
   Furnishing (`underFurnish.ts`): realm + biome + room scatter per hall; `at` middle/corner/wall/any/path (path = out in
-  a corridor: traps); mounted things are felt onto a real wall face (`onWall`), never doorways or air.
+  a corridor: traps); mounted things are felt onto a real wall face (`onWall`), never doorways or air; a spot another thing's body already covers is
+  nudged 1.5 m or skipped (a chest never lands in a sarcophagus; `query.near` sees things made earlier the same tick).
   Locked doors: a tile with `lock {key, into}` (`lockedDoor`); the key (used up) turns it into `into`; ground and cells alike.
   **Depth** (`underDepth.ts`, `lattice.depth.far`): 0 at a place's stair down, 1 far from every one; read from the seed
   (`featureRoll` decides a place's population, so stairs are known unbuilt). Scatter and loot entries with `deep` need at

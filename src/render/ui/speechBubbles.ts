@@ -51,7 +51,7 @@ export class SpeechBubbles {
     const k = 1 - Math.exp(-Math.min(0.1, (now - this.last) / 1000) / GLIDE);
     this.last = now;
     const canvas = document.getElementById('screen');
-    const rect = canvas?.getBoundingClientRect();
+    const rect = this.list.length ? canvas?.getBoundingClientRect() : undefined;
     this.list = this.list.filter((b) => {
       const sp = state.entities.get(b.speaker);
       if (now > b.until || !sp) {
