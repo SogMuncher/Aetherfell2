@@ -2,6 +2,7 @@ import type { DressDef } from '../art';
 import type { FactionId, ItemId, SiteId, ThingId } from './ids';
 import type { ItemStack } from '../items';
 import type { AiMode } from '../entities';
+import type { Effect } from '../effects';
 
 
 /**
@@ -31,16 +32,14 @@ export interface QuestWords {
   thanks: string;
 }
 
-/** What a villager trades. Each part is optional; the first that applies is used. */
+/** What a person trades besides the trade box (every person barters there: talk.trade). */
 export interface TradeDef {
-  /** Dialogue option label. */
-  label: string;
-  /** Mends a worn weapon for a price. */
-  mend?: { price: number; done: string; broke: string };
-  /** Sells the first item in their stock you can afford, at its value. */
-  sellStock?: { empty: string; broke: string };
-  /** Buys these off you at their value, then sells you one of `sells` at its value. */
-  barter?: { buys: ItemId[]; sells: ItemId; sold: string; bought: string; broke: string };
+  /** Item categories or ids they like to buy: paid closer to value (they still buy anything). */
+  favours?: readonly string[];
+  /** Mends the worn weapon in your hands for a price. */
+  mend?: { label: string; price: number; done: string; broke: string };
+  /** Tends your body for a price: `use` lands on you like a draught; `whole` when there is nothing to tend. */
+  tend?: { label: string; price: number; use: Effect[]; done: string; broke: string; whole: string };
 }
 
 export interface RoleDef {
@@ -76,7 +75,7 @@ export type Routine = Partial<Record<DayPart | 'rain', readonly string[]>>;
 /** The words of conversation: topic labels and answer templates (content/talk.ts). */
 export interface TalkDef {
   /** Labels of the topics and menus. */
-  ask: { where: string; places: string; people: string; about: string; self: string; rumour: string; need: string; me: string; opinions: string; chat: string; back: string; farewell: string; watch: string };
+  ask: { where: string; places: string; people: string; about: string; self: string; rumour: string; need: string; me: string; opinions: string; chat: string; back: string; farewell: string; watch: string; trade: string };
   /** Charisma: each level past the first adds `perLevel` to how kindly people answer; under `cold` they answer curtly, over `warm` gladly; `reserve` for kinds without their own. Passing the time sways them by `gain`/`loss`, once per `every` seconds. */
   charm: { perLevel: number; reserve: readonly [number, number]; cold: number; warm: number; gain: number; loss: number; every: number };
   /** How someone takes you, shown in the window: the word for each regard under its number (the last covers the rest). */
@@ -119,6 +118,28 @@ export interface TalkDef {
   /** Doors kept at night (tile `watch`): how long they leave it open, their answer, and the notice at a barred one. */
   /** `seconds`: how long a guard who agreed holds the gate up; `pass`: how long a keeper who opened it at night to walk through holds it. */
   watch: { yes: string; barred: string; seconds: number; pass: number };
+  trade: TradeRules;
+}
+
+/**
+ * Bartering in the trade box. A seller asks value x (1 + `sell.ask` - `sell.regard` x regard - `sell.need` x their need of coin);
+ * a buyer pays value x (`buy.pay` + `buy.regard` x regard + `buy.favoured` if favoured + `buy.need` x the need it eases), at most `buy.most`.
+ * Coin is coin. Regard (feeling + charisma - reserve) is held to -1..1.
+ */
+export interface TradeRules {
+  sell: { ask: number; regard: number; need: number };
+  buy: { pay: number; regard: number; favoured: number; need: number; most: number };
+  /** Share short of their price they still take (`tolerance` + `lenience` x regard); feeling lost per share short. */
+  tolerance: number;
+  lenience: number;
+  short: number;
+  /** Feeling gained per share overpaid (at most `most`), and per silver of a gift (asking nothing back). */
+  over: number;
+  most: number;
+  gift: number;
+  /** Charisma practice per deal. */
+  xp: number;
+  said: { fair: readonly string[]; grudging: readonly string[]; glad: readonly string[]; no: readonly string[] };
 }
 
 /** When people strike up talk with each other and what about; asks and reactions are bark moments `ask.<topic>` / `react.<topic>` / `heard`. */

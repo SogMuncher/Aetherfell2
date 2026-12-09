@@ -42,6 +42,22 @@ export function joinWear(base: ItemId, wear: number | undefined, durability: num
   return `${base}@${Math.max(0, Math.round(wear))}`;
 }
 
+/** A bound item names the spot it leads to in its id: `returnScroll#overworld,120.5,-40.2,3.1`. */
+export function bindTo(id: ItemId, realm: string, x: number, y: number, z: number): ItemId {
+  const r = (v: number): number => Math.round(v * 10) / 10;
+  return `${unbound(id)}#${realm},${r(x)},${r(y)},${r(z)}`;
+}
+
+export function boundTo(id: ItemId): { realm: string; x: number; y: number; z: number } | undefined {
+  const m = /#([^,#@]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/.exec(id);
+  return m ? { realm: m[1] ?? '', x: Number(m[2]), y: Number(m[3]), z: Number(m[4]) } : undefined;
+}
+
+/** The id without its bound place (and without wear when it has none). */
+export function unbound(id: ItemId): ItemId {
+  return id.replace(/#[^@]*/, '');
+}
+
 /** The bag an entity carries: players and creatures alike (ActorData.inventory). Things without hands carry nothing. */
 export function bagOf(e: { actor?: { inventory: ItemStack[] } }): ItemStack[] {
   return e.actor?.inventory ?? [];

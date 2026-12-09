@@ -4,7 +4,7 @@
  * `unknown` until it has been checked here.
  */
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
-import type { CheatValue, Entity, EntitySnapshot, GuestMessage, HostMessage, InputSnapshot, SharedLog, SimState, ThrowAim, WearRequest } from '../types';
+import type { CheatValue, Entity, EntitySnapshot, GuestMessage, HostMessage, InputSnapshot, ItemStack, SharedLog, SimState, ThrowAim, WearRequest } from '../types';
 
 export function isGuestMessage(v: unknown): v is GuestMessage {
   if (typeof v !== 'object' || v === null) return false;
@@ -76,6 +76,7 @@ export function cleanInput(raw: unknown): InputSnapshot {
     wear: cleanWear(i.wear),
     choice: typeof i.choice === 'number' && Number.isInteger(i.choice) ? i.choice : null,
     stow: cleanStow(i.stow),
+    barter: cleanBarter(i.barter),
   };
 }
 
@@ -153,7 +154,7 @@ export function cleanFriendId(v: unknown): string | null {
 
 /** True when an input presses something (these go by the sure road; plain movement goes by the fast one). */
 export function inputHasPress(i: InputSnapshot): boolean {
-  return i.jump || i.interact || i.grab || i.cast || i.prepare !== null || i.useItem !== null || i.dropItem !== null || i.throwItem !== null || i.throwHeld || i.sheathe || i.pickUp !== null || i.wear !== null || i.stow !== null || i.choice !== null;
+  return i.jump || i.interact || i.grab || i.cast || i.prepare !== null || i.useItem !== null || i.dropItem !== null || i.throwItem !== null || i.throwHeld || i.sheathe || i.pickUp !== null || i.wear !== null || i.stow !== null || i.barter !== null || i.choice !== null;
 }
 
 /**
@@ -197,6 +198,18 @@ export function unpackFast(raw: unknown): unknown {
   } catch {
     return null;
   }
+}
+
+function cleanBarter(v: unknown): InputSnapshot['barter'] {
+  if (!v || typeof v !== 'object') return null;
+  const b = v as Record<string, unknown>;
+  const list = (l: unknown): ItemStack[] | null =>
+    Array.isArray(l) && l.length <= 40 && l.every((s) => s && typeof s === 'object' && typeof (s as ItemStack).id === 'string' && (s as ItemStack).id.length <= 64 && Number.isInteger((s as ItemStack).count) && (s as ItemStack).count > 0)
+      ? (l as ItemStack[]).map((s) => ({ id: s.id, count: s.count }))
+      : null;
+  const give = list(b.give);
+  const take = list(b.take);
+  return give && take ? { give, take } : null;
 }
 
 function cleanStow(v: unknown): InputSnapshot['stow'] {

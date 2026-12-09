@@ -68,6 +68,14 @@
   People talk to each other (`chat.ts`, run by newsSystem): free talkers beside each other take turns asking
   (`ask.<topic>` bark lines, topics in `talk.together`), answering with `reply`, and reacting (`heard`/`react.<topic>`),
   aloud near a traveller; news only spreads this way, and a traveller close by gets overheard news in the journal.
+  Trade (`trade.ts`, words and numbers `talk.trade`): every person has "Let us trade.", a trade box (`DialogueView.trade`)
+  of their goods (rack `npc.stock` + bag, coin too) and your bag; input `barter` {give, take}. They ask value x (1 + ask
+  - regard - their want of coin), pay value x (pay + regard + `RoleDef.trade.favours` + need it eases, via `sate` effects).
+  Short within `tolerance` they deal but like you less; overpay or gift warms them. Coin and need-easing goods go to their
+  bag, the rest on the rack. `trade.mend` (smith) and `trade.tend` (healer: effects on you) are priced the same way.
+  Items with `binds` (return scroll, innkeepers) carry where the seller stood in the id (`#realm,x,y,z`, `boundTo`);
+  `channel` items are read for that long (hurt = broken off, rpgSystem), a `travel` effect carries the whole party there.
+  Check: `tradeSmoke`.
   `party.ts`: hire townsfolk for `rules.hireFee` (they take the party's faction, `isFollower`), "Let me see your gear" opens
   their bag in the hold window and their paperdoll (wear/remove `on` their id), dismiss returns them to `factions.folk`.
   The `follow` behaviour (villager brain) keeps them with the nearest traveller and fights what threatens the party.

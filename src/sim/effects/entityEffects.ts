@@ -118,6 +118,9 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
       case 'regrow':
         regrowLimbs(ctx, e, eff.count);
         break;
+      case 'travel':
+        if (e.player && eff.x !== undefined && eff.y !== undefined) ctx.state.queues.travel.push({ to: eff.realm ?? ctx.state.realm, x: eff.x, y: eff.y, z: eff.z, by: e.id, magic: true });
+        break;
       case 'sate': {
         const needs = e.actor?.sheet.needs;
         if (needs && eff.need in needs) needs[eff.need] = Math.max(0, (needs[eff.need] ?? 0) - eff.amount * scale);

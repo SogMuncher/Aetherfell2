@@ -74,6 +74,10 @@ export interface ItemDef {
   look?: ItemLook;
   /** Drinking or eating it applies these to you. */
   use?: Effect[];
+  /** Ticks of reading or working it before `use` lands (hurt, and it is lost). */
+  channel?: number;
+  /** Bought, it is bound to where its seller stands (a travel `use` leads there). */
+  binds?: boolean;
   /** Made to be thrown: using it throws it at this speed (it still has to break to burst). */
   thrown?: { speed: number };
   /**

@@ -83,6 +83,13 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
     ],
     45, 0.14,
   ),
+  'item.scroll': goods([
+    { shape: 'drum', at: [0, 0.4, 0], size: [0.1, 0.5, 0.1], color: 'fill', tilt: 60 },
+    { shape: 'drum', at: [-0.22, 0.27, 0], size: [0.05, 0.06, 0.05], color: '#5a3a22', surface: 'wood', tilt: 60 },
+    { shape: 'drum', at: [0.22, 0.53, 0], size: [0.05, 0.06, 0.05], color: '#5a3a22', surface: 'wood', tilt: 60 },
+    { shape: 'box', at: [0, 0.4, 0.06], size: [0.03, 0.12, 0.02], color: '#8a2020', tilt: 60 },
+    { shape: 'ball', at: [0.02, 0.38, 0.09], size: [0.05, 0.05, 0.03], color: '#a02828', surface: 'smooth' },
+  ]),
   'item.loaf': goods([
     { shape: 'ball', at: [0, 0.3, 0], size: [0.36, 0.18, 0.2], color: 'fill' },
     { shape: 'box', at: [-0.12, 0.44, 0.05], size: [0.015, 0.03, 0.08], color: 'bone', tilt: 20 },

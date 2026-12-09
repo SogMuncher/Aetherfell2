@@ -1,7 +1,7 @@
 // The character sheet every actor has (stats, skills, stamina, aether, runes) and what only a player at the keys has
 import type { Vec2 } from './math';
 import type { InputSnapshot } from './input';
-import type { RuneId, SpellHabit, SpellId } from './defs';
+import type { ItemId, RuneId, SpellHabit, SpellId } from './defs';
 import type { PlayerCheats } from './cheats';
 
 export type SkillId = 'blade' | 'evocation' | 'athletics' | 'charisma';
@@ -40,7 +40,7 @@ export interface Sheet {
 export interface DialogueOption {
   label: string;
   /** What the option does — resolved by the social system. */
-  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough';
+  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend';
   /** Which place (a landmark key) or person (an entity id) a 'place'/'person'/'opinion' topic asks about. */
   arg?: string;
 }
@@ -55,6 +55,13 @@ export interface DialogueView {
   /** The last few lines said, oldest first ("You: ...", "Bram: ..."). */
   log: string[];
   options: DialogueOption[];
+  /** Open while bartering: their goods and asks, and what they would give for one of each thing in your bag. */
+  trade?: TradeView;
+}
+
+export interface TradeView {
+  goods: { id: ItemId; count: number; ask: number }[];
+  bids: Record<ItemId, number>;
 }
 
 export interface PlayerData {

@@ -12,6 +12,7 @@ import { makeMovable } from './movable';
 import { BagWindow } from './bag';
 import { promptText } from './prompt';
 import { StoreWindow } from './storeWindow';
+import { TradeBox } from './tradeBox';
 import { PaperdollWindow } from './paperdoll';
 import { SettingsMenu } from './settingsMenu';
 import { TIP_CSS, Tooltips } from './tooltip';
@@ -40,6 +41,7 @@ export class GameUI {
   private bag: BagWindow;
   private doll: PaperdollWindow;
   private store: StoreWindow;
+  private trade: TradeBox;
   /** Settings and the Debug cheats sub-menu (settingsMenu.ts). */
   readonly settings: SettingsMenu;
   private debugOn = false;
@@ -73,6 +75,7 @@ export class GameUI {
     this.says = new SpeechBubbles(el('div', '', host));
     this.dialogue = el('div', 'panel page dialogue hidden', host);
     makeMovable(this.dialogue, 'dialogue');
+    this.trade = new TradeBox(host, (give, take) => this.cb.barter(give, take));
     this.side = el('div', 'panel book side hidden', host);
     makeMovable(this.side, 'journal');
     this.book = new Runebook(host, { prepare: (r) => this.cb.prepare(r), close: () => this.toggle('runebook') });
@@ -236,6 +239,7 @@ export class GameUI {
       if (p.downed > 0) this.downedEl.textContent = `You are down — a friend can revive you (E). Waking in ${Math.ceil(p.downed / 20)}s`;
       this.prompt.innerHTML = promptText(f.state, e);
       this.dialogueKey = drawDialogue(this.dialogue, e, this.dialogueKey, (i) => this.cb.choose(i));
+      this.trade.update(e);
       if (this.sideMode) this.sideKey = drawJournal(this.side, f.state, this.sideKey);
       this.bag.update(e, f.proj, f.state);
       this.store.update(f.state, e);

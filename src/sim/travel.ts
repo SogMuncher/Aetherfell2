@@ -40,15 +40,17 @@ export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): 
   const { state } = ctx;
   const t = state.queues.travel[0];
   state.queues.travel = [];
-  if (!t || t.to === state.realm || !CONTENT.realms[t.to]) return;
+  const here = t?.to === state.realm;
+  if (!t || (here && !t.magic) || !CONTENT.realms[t.to]) return;
   state.queues.use = [];
-  const elapsed = swapRealm(state, t.to);
-  tiles.resetCache();
+  const elapsed = here ? 0 : swapRealm(state, t.to);
+  if (!here) tiles.resetCache();
   const def = CONTENT.realms[t.to];
-  const base = openFloorNear(tiles, t.x, t.y);
-  const z0 = tiles.ground(base.x, base.y);
+  const spot = t.z !== undefined;
+  const base = spot ? { x: t.x, y: t.y } : openFloorNear(tiles, t.x, t.y);
+  const z0 = t.z ?? tiles.ground(base.x, base.y);
   // The way back stands where they arrive.
-  const marker = t.wiped ? undefined : def?.arrival?.thing;
+  const marker = t.wiped || t.magic ? undefined : def?.arrival?.thing;
   if (marker !== undefined) {
     let have = false;
     for (const e of state.entities.values()) if (e.def === marker && Math.hypot(e.pos.x - base.x, e.pos.y - base.y) < 3) have = true;
@@ -59,9 +61,10 @@ export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): 
   for (const e of state.entities.values()) if (isFollower(CONTENT, e)) party.push(e);
   party.forEach((e, k) => {
     const a = (k / Math.max(1, party.length)) * Math.PI * 2 + 0.6;
-    const r = k === 0 ? 1.4 : 1.8;
-    const at = openFloorNear(tiles, base.x + Math.cos(a) * r, base.y + Math.sin(a) * r, 6);
-    const z = tiles.ground(at.x, at.y);
+    // Set down on a spot (an inn's floor), they stand close: anywhere else may be inside a wall.
+    const r = spot ? (k === 0 ? 0 : 0.5) : k === 0 ? 1.4 : 1.8;
+    const at = spot ? { x: base.x + Math.cos(a) * r, y: base.y + Math.sin(a) * r } : openFloorNear(tiles, base.x + Math.cos(a) * r, base.y + Math.sin(a) * r, 6);
+    const z = spot ? z0 + 0.05 : tiles.ground(at.x, at.y);
     e.pos.x = at.x;
     e.pos.y = at.y;
     e.prev.x = at.x;
@@ -85,5 +88,5 @@ export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): 
     state.queues.use = [];
   }
   query.rebuild(state.entities.values());
-  ctx.emit({ type: 'realmChanged', realm: t.to, x: base.x, y: base.y });
+  if (!here) ctx.emit({ type: 'realmChanged', realm: t.to, x: base.x, y: base.y });
 }

@@ -95,6 +95,13 @@ export const LAYOUT_CSS = `
 #ui .log div { opacity: .95; transition: opacity .6s; }
 #ui .panel { position: absolute; pointer-events: auto; }
 #ui .dialogue { left: 50%; bottom: 110px; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+#ui .trade { left: 50%; top: 40px; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+#ui .trade .cols { display: flex; gap: 10px; } #ui .trade .col { flex: 1; min-width: 0; } #ui .trade h3 { margin: 0 0 4px; }
+#ui .trade .goods { display: flex; flex-wrap: wrap; gap: 3px; max-height: 150px; overflow-y: auto; padding: 4px; background: #0003; border: 1px solid var(--edge); }
+#ui .trade .ware { position: relative; width: 44px; height: 44px; padding: 0; } #ui .trade .ware img { width: 40px; height: 40px; image-rendering: pixelated; }
+#ui .trade .ware .n { position: absolute; left: 2px; top: 0; font-size: 0.7em; } #ui .trade .ware .p { position: absolute; right: 2px; bottom: 0; font-size: 0.7em; color: var(--gold); }
+#ui .trade .box .col { min-height: 3.5em; padding: 4px; border: 1px dashed var(--edge); } #ui .trade .row { cursor: pointer; font-size: 0.85em; display: flex; align-items: center; gap: 4px; }
+#ui .trade .row img, #ui .trade .c { width: 20px; height: 20px; image-rendering: pixelated; } #ui .trade .row b { margin-left: auto; color: var(--gold); } #ui .trade .sum { text-align: right; color: var(--gold); }
 #ui .dialogue h2 { display: flex; align-items: baseline; gap: 10px; margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--edge); }
 #ui .dialogue h2 small { font-size: 0.6em; color: var(--dim); font-weight: normal; font-style: italic; flex: 1; }
 #ui .dialogue .mood { font-size: 0.55em; padding: 2px 8px; border: 1px solid currentColor; border-radius: 9px; }
