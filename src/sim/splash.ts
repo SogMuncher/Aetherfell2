@@ -21,16 +21,21 @@ export function splash(ctx: SimContext, x: number, y: number, z: number, mass: n
   ctx.emit({ type: 'splash', x, y, z, force, r, vx, vy, vz });
 }
 
-/** Falling through the water's surface splashes; walking or swimming in it leaves a wake now and then (any body, by its own mass and size). */
+/** Falling through the water's surface splashes; walking or swimming in it leaves a ring every few metres it moves (any body, by its own mass and size). */
 export function stirWater(ctx: SimContext, e: Entity, d: ThingDef, z0: number): void {
   const lvl = openWater(ctx.tiles, e.pos.x, e.pos.y);
   if (lvl === null || e.z >= lvl) return;
   const rules = ctx.content.rules.splash;
   const b = d.body;
   if (z0 >= lvl && e.vz < -rules.fall) splash(ctx, e.pos.x, e.pos.y, lvl, b.mass, b.radius, e.vel.x, e.vel.y, e.vz);
-  else if (e.z + b.height > lvl && Math.hypot(e.vel.x, e.vel.y) > rules.wade && (ctx.state.tick + e.id) % rules.every === 0) {
+  else if (e.z + b.height > lvl && Math.hypot(e.vel.x, e.vel.y) > rules.wade && crossed(e.prev.x, e.pos.x, rules.step) + crossed(e.prev.y, e.pos.y, rules.step) > 0) {
     splash(ctx, e.pos.x, e.pos.y, lvl, b.mass, b.radius, e.vel.x, e.vel.y, 0);
   }
+}
+
+/** Grid lines `step` apart passed between a and b: rings by distance moved, so slow and fast wading space them alike. */
+function crossed(a: number, b: number, step: number): number {
+  return Math.abs(Math.floor(b / step) - Math.floor(a / step));
 }
 
 const cur: Current = { x: 0, y: 0, rush: 0, drop: 0 };

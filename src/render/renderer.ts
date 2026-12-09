@@ -15,6 +15,7 @@ import { Particles } from './vfx/particles';
 import { Breaks } from './vfx/breaks';
 import { GpuRenderer } from './gpu/gpuRenderer';
 import { Ripples } from './gpu/gpuWater';
+import { Wakes } from './vfx/wakes';
 import { LIGHT_DEFAULT, type LightQuality } from './gpu/gpuLight';
 import { POST_FX_DEFAULT, type PostFx } from './gpu/gpuPost';
 
@@ -59,6 +60,7 @@ export class Renderer {
   private readonly sampler: WorldSampler;
   private time = 0;
   private readonly ripples = new Ripples();
+  private readonly wakes = new Wakes();
   private flash = 0;
   private hurt = 0;
   private shake = 0;
@@ -202,6 +204,7 @@ export class Renderer {
     const wl = tiles.waterLevel(cx, cy);
     const underwater = me && cz < wl && tiles.ground(cx, cy) < wl ? Math.min(1, (wl - cz) * 2) : 0;
     this.particles.emit(state, tiles, cx, cy, f.dt, env);
+    this.wakes.collect(state, tiles, cx, cy, alphaOf, f.dt, this.ripples);
     const wind = state.weather.wind;
     this.particles.update(f.dt, wind, tiles, state.volume);
     this.gpu.draw({

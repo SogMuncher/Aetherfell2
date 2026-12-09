@@ -1,3 +1,4 @@
+import type { ShownState } from './matter';
 export { turnCell, houseGeometry, turnToward } from './structures';
 export type { StructureMaterials, RoofKind, StructureDef, Furnish, Furnishing, StructureSite, StructureReport, PlannedStructure, HouseGeometry } from './structures';
 /**
@@ -58,13 +59,16 @@ export interface BrickMatter {
   soot: Uint8Array;
   /** Ice in it (frozen wetness); it thaws back into wet. */
   frost: Uint8Array;
+  blood: Uint8Array;
+  /** Frozen blood; it thaws back into blood. */
+  bloodIce: Uint8Array;
   /** Fuel burnt so far (the cell's fuel is its material's fuel minus this). */
   spent: Uint16Array;
   /** Damage taken from blows (mends slowly). */
   wear: Uint16Array;
 }
 
-export type BrickMatterField = 'wet' | 'fire' | 'oil' | 'soot' | 'frost' | 'spent' | 'wear';
+export type BrickMatterField = ShownState | 'spent' | 'wear';
 
 export interface VolumeBrick {
   readonly bx: number;
@@ -177,7 +181,7 @@ export interface VolumeBrickData {
   /** Packed fine cells, present only when one of its cells is split. */
   fine?: { shape: number[]; mat: number[] };
   /** Packed cell state, present only when something has happened to the brick's cells. */
-  state?: { wet: number[]; fire: number[]; oil: number[]; soot: number[]; frost?: number[]; spent: number[]; wear: number[] };
+  state?: { wet: number[]; fire: number[]; oil: number[]; soot: number[]; frost?: number[]; blood?: number[]; bloodIce?: number[]; spent: number[]; wear: number[] };
 }
 
 /** What something sees and bumps into where the ray hit. */

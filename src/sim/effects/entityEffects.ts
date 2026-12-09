@@ -160,7 +160,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         react(ctx, e, reactions[eff.type], eff.amount, scale, mat);
         break;
       case 'coat':
-        applyToSpot(ctx, Math.floor(e.pos.x), Math.floor(e.pos.y), GROUND_Z, { ...r, effects: [eff] });
+        coatUnder(ctx, e, { ...r, effects: [eff] });
         break;
       case 'spawn':
         for (let i = 0; i < eff.count; i++) ctx.spawn(eff.thing, e.pos.x, e.pos.y, { z: e.z + 0.5, prevZ: e.z + 0.5 });
@@ -206,6 +206,10 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   }
   if (dmg <= 0) return;
   e.hp -= dmg;
+  if (def.bleeds) {
+    const b = ctx.content.rules.bleed;
+    coatUnder(ctx, e, { target: { kind: 'entity', id: e.id }, effects: [{ type: 'coat', liquid: 'blood', amount: Math.min(b.most, dmg * b.perDamage) }], source: null, from: null });
+  }
   if (hitLimb) hurtLimb(ctx, e, hitLimb, limb.harm, limb.gap, limb.sever);
   if (dmg >= combat.heavyHit.damage && e.actor) addStatus(ctx, e, combat.heavyHit.status, combat.heavyHit.ticks);
   // Hitstun: whoever takes a clean blow flinches (more for a hard, wound-up or chopping one), which also breaks their own swing.
@@ -271,4 +275,11 @@ export function wearDown(ctx: SimContext, e: Entity, g: Guard, harm: number): Gu
   e.worn[g.region] = id;
   const item = itemDef(content, id);
   return item?.armour ? { region: g.region, id, armour: item.armour, def: item } : null;
+}
+
+/** A film spilt by or onto a body lands on what it stands on: the floor cell under it, or the ground (or water) there. */
+function coatUnder(ctx: SimContext, e: Entity, r: EffectRequest): void {
+  const cell = ctx.matter.cellAt(e.pos.x, e.pos.y, e.z - 0.05);
+  if (cell) applyToSpot(ctx, cell.x, cell.y, cell.z, r);
+  else applyToSpot(ctx, Math.floor(e.pos.x), Math.floor(e.pos.y), GROUND_Z, r);
 }

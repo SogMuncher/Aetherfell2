@@ -32,7 +32,7 @@ export type Effect =
   /** Freezes water, chills bodies, snuffs flames. */
   | { type: 'chill'; amount: number }
   /** Spills a liquid on the ground. */
-  | { type: 'coat'; liquid: 'oil'; amount: number }
+  | { type: 'coat'; liquid: 'oil' | 'blood'; amount: number }
   | { type: 'spawn'; thing: ThingId; count: number }
   /** Carries the party (all of it near) there; left out, to where the item was bound (types/items.ts `boundTo`). */
   | { type: 'travel'; realm?: RealmId; x?: number; y?: number; z?: number };
