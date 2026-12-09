@@ -54,6 +54,20 @@ interface Tracked {
   last: number;
   /** The picture shown last (held while frozen). */
   held?: { sprite: Sprite; scale: number; colours: Uint32Array };
+  /** Bank key for the hand last seen. */
+  bkey?: string;
+  bhand?: number;
+}
+
+/** What a thing wears, worked out once per sim tick (`age` moves on each tick), not once per drawn frame. */
+interface Dressed {
+  e: Entity;
+  age: number;
+  bare: ArtDef;
+  def: ArtDef;
+  outfitId: string | undefined;
+  dress: DressDef | undefined;
+  lookKey: string;
 }
 
 /** A traveller's chosen look laid over its dress: exact colours, features on or off, stretched taller or wider. */
@@ -79,6 +93,7 @@ const BANKS = 2000;
 export class ArtSprites {
   private banks = new Map<string, { bank: ArtBank; used: number }>();
   private tracked = new Map<number, Tracked>();
+  private readonly dressedNow = new Map<number, Dressed>();
   private stills = new Map<ArtId, Uint32Array>();
   private lastPrune = 0;
   /** When each thrower let go (NaN until its next picture takes the time). */
@@ -124,12 +139,23 @@ export class ArtSprites {
   pick(e: Entity, id: ArtId, bare: ArtDef, p: Projection | { dir: number }, time: number): { sprite: Sprite; scale: number; colours: Uint32Array } {
     const hand = 'dir' in p || -p.RY * p.FX + p.RX * p.FY >= 0 ? 1 : -1;
     // What it wears and holds is drawn on it (gearArt.ts); the individual underneath stays the same.
-    const outfit = outfitted(id, bare, e);
-    const def = outfit?.def ?? bare;
-    const role = e.npc ? CONTENT.roles[e.npc.role]?.dress : undefined;
     const look = e.player?.look;
-    const dress = lookDress(look, outfit?.hides.length ? { ...role, without: [...(role?.without ?? []), ...outfit.hides] } : role);
-    const lookKey = look ? `${look.tall},${look.wide},${Object.values(look.colors).join('')}` : '';
+    let dn = this.dressedNow.get(e.id);
+    if (!dn || dn.e !== e || dn.age !== e.age || dn.bare !== bare) {
+      const outfit = outfitted(id, bare, e);
+      const role = e.npc ? CONTENT.roles[e.npc.role]?.dress : undefined;
+      dn = {
+        e,
+        age: e.age,
+        bare,
+        def: outfit?.def ?? bare,
+        outfitId: outfit?.id,
+        dress: lookDress(look, outfit?.hides.length ? { ...role, without: [...(role?.without ?? []), ...outfit.hides] } : role),
+        lookKey: look ? `${look.tall},${look.wide},${Object.values(look.colors).join('')}` : '',
+      };
+      this.dressedNow.set(e.id, dn);
+    }
+    const { def, dress, lookKey } = dn;
     let tr = this.tracked.get(e.id);
     // A chest that opens changes recipe: it takes new colours with it.
     if (!tr || tr.def !== def || tr.look !== lookKey || (look && tr.variant !== look.shape % artVariants(def))) {
@@ -141,7 +167,7 @@ export class ArtSprites {
         bare,
         def,
         variant,
-        key: `${outfit?.id ?? id}|${variant}|${features.join(',')}${look ? `|${look.tall},${look.wide}` : ''}`,
+        key: `${dn.outfitId ?? id}|${variant}|${features.join(',')}${look ? `|${look.tall},${look.wide}` : ''}`,
         colours: artColours(def, e.id * 31 + 7, dress),
         scale: 1 + (rhash(e.id, 3, 55) - 0.5) * 2 * (def.vary ?? 0),
         phase: rhash(e.id, 4, 55),
@@ -152,7 +178,11 @@ export class ArtSprites {
       };
       this.tracked.set(e.id, tr);
     }
-    const bkey = `${tr.key}|${hand}`;
+    if (tr.bhand !== hand || tr.bkey === undefined) {
+      tr.bkey = `${tr.key}|${hand}`;
+      tr.bhand = hand;
+    }
+    const bkey = tr.bkey;
     let held = this.banks.get(bkey);
     if (!held) {
       // Pictures are shared by every individual of the same shape; colours come per individual.
@@ -209,7 +239,7 @@ export class ArtSprites {
     if (time - this.lastPrune > 5) {
       for (const [eid, t] of this.throws) if (time - t > 2) this.throws.delete(eid);
       this.lastPrune = time;
-      for (const [eid, t] of this.tracked) if (time - t.last > 10) this.tracked.delete(eid);
+      for (const [eid, t] of this.tracked) if (time - t.last > 10) this.tracked.delete(eid), this.dressedNow.delete(eid);
     }
     tr.held = { sprite: bank.sprite(pose, frame, dir), scale: tr.scale, colours: tr.colours };
     return tr.held;

@@ -10,7 +10,7 @@ import type { Env } from '../lighting';
 import { BLOCK, LEVEL_CELL, TerrainLod } from '../raycaster/terrainLod';
 import { CHUNK_SIZE } from '../../types';
 import type { ReadonlyTiles } from '../../types';
-import { refreshGroundState } from './gpuTerrainState';
+import { refreshGroundState, type StateLevel } from './gpuTerrainState';
 import { CANOPY_FULL, FLORA_FADE } from '../raycaster/tileBillboards';
 import { GPU_STRUCT } from './gpuStructures';
 import { FarTrees } from './gpuCanopy';
@@ -33,6 +33,7 @@ interface Level {
   c: Uint8Array;
   code: Uint8Array;
   codeTex: WebGLTexture;
+  seen?: StateLevel['seen'];
   st: Uint8Array;
   stDirty: boolean;
   stTex: WebGLTexture;
@@ -171,7 +172,7 @@ export class GpuTerrain {
     l.ox = ox;
     l.oy = oy;
     // States are indexed by cell from the origin: re-read them with the move, or fire/wet show shifted until the next refresh.
-    if (textured) (l.stDirty = true), refreshGroundState(gl, this.tiles, l, V);
+    if (textured) (l.stDirty = true), (l.seen = undefined), refreshGroundState(gl, this.tiles, l, V);
     l.frame = this.frame;
     l.built = this.lod.built;
     l.coarse = coarse;

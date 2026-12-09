@@ -30,7 +30,20 @@ export function setAirGround(fn: ((x: number, y: number) => number) | null): voi
 /** Ground height of one coarse cell (MOIST_CELL wide) as a share of GROUND_MAX (cached; 0 where the world gives none). */
 export function groundCell(ix: number, iy: number): number {
   const fn = groundFn;
-  return fn ? cached(groundCells, ix, iy, () => Math.max(0, Math.min(1, fn((ix + 0.5) * MOIST_CELL, (iy + 0.5) * MOIST_CELL) / GROUND_MAX))) : 0;
+  return fn ? cached(groundCells, ix, iy, () => airCellOf('ground', fn, ix, iy)) : 0;
+}
+
+export type AirGrid = 'moist' | 'ground' | 'water';
+/**
+ * One cell of a grid worked out from the world's own function for it (moisture, smooth ground, distance to water),
+ * uncached: the cached cells below and a worker core filling the sky's grids (jobs/jobKinds.ts) both use it.
+ */
+export function airCellOf(kind: AirGrid, fn: (x: number, y: number) => number, ix: number, iy: number): number {
+  if (kind === 'moist') return fn((ix + 0.5) * MOIST_CELL, (iy + 0.5) * MOIST_CELL);
+  if (kind === 'ground') return Math.max(0, Math.min(1, fn((ix + 0.5) * MOIST_CELL, (iy + 0.5) * MOIST_CELL) / GROUND_MAX));
+  const d = SKY.damp;
+  const e = fn((ix + 0.5) * d.cell, (iy + 0.5) * d.cell);
+  return Number.isFinite(e) ? Math.max(0, Math.min(1, 1 - e / d.reach)) : 0;
 }
 /** Smooth coarse ground height under a map spot (metres; 0 where the world gives none). */
 export function airGround(x: number, y: number): number {
@@ -56,18 +69,14 @@ function cached(m: Map<number, number>, ix: number, iy: number, make: () => numb
 /** Moisture of one coarse cell (cached; 0.5 where the world gives none). */
 export function moistCell(ix: number, iy: number): number {
   const fn = moistureFn;
-  return fn ? cached(moistCells, ix, iy, () => fn((ix + 0.5) * MOIST_CELL, (iy + 0.5) * MOIST_CELL)) : 0.5;
+  return fn ? cached(moistCells, ix, iy, () => airCellOf('moist', fn, ix, iy)) : 0.5;
 }
 
 /** Closeness of open water for one cell of `SkyDef.damp` (cached): 1 on the water, 0 beyond its reach. */
 export function waterCell(ix: number, iy: number): number {
   const fn = waterFn;
   if (!fn) return 0;
-  const d = SKY.damp;
-  return cached(waterCells, ix, iy, () => {
-    const e = fn((ix + 0.5) * d.cell, (iy + 0.5) * d.cell);
-    return Number.isFinite(e) ? Math.max(0, Math.min(1, 1 - e / d.reach)) : 0;
-  });
+  return cached(waterCells, ix, iy, () => airCellOf('water', fn, ix, iy));
 }
 
 function smooth(cell: (ix: number, iy: number) => number, size: number, x: number, y: number): number {

@@ -186,6 +186,7 @@ export class Renderer {
       this.gpu ??= new GpuRenderer(this.viewport.canvas, this.lod, this.sampler, tiles, this.options.light, this.jobs);
       // Nothing is drawn while the shaders still build, so the menu shows at once instead of after them.
       if (!this.gpu.ready()) return false;
+      this.gpu.hiz.collect();
     } catch (e) {
       console.error('This game needs WebGL2 (a graphics card and browser that support it).', e);
       this.gpuFailed = true;

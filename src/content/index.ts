@@ -51,7 +51,7 @@ export { validateContent } from './validate';
 export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, levelFor, levelTable, stormOf, lumpShift, hash3, noise3, MOIST_SHIFT, FLAT, DOME, LUMP_WRAP, LUMP_SEED, airAt } from './skyField';
 export { wetAt, rainAt, rainFrom, sunThrough, soakAt, overcastAt } from './skyWeather';
 export { cloudPattern } from './cloudPatterns';
-export { airMoisture, airWater, airGround, setAirMoisture, setAirWater, setAirGround, moistCell, waterCell, groundCell, MOIST_CELL, GROUND_MAX } from './airWet';
+export { airMoisture, airWater, airGround, setAirMoisture, setAirWater, setAirGround, moistCell, waterCell, groundCell, airCellOf, MOIST_CELL, GROUND_MAX, type AirGrid } from './airWet';
 export { dayPart, isDark, isNight, nightFalls, sunAngle, sunHeight } from './day';
 export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';

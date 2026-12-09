@@ -7,10 +7,12 @@
  * current without any whole rebuild (nothing pops). The cloud march, the sun's rays and the light pass all read these
  * maps (SKY_READ), so what you see, the shadows on the land and the rain the sim feels come from one rule.
  */
-import { CONTENT, LUMP_SEED, LUMP_WRAP, MOIST_CELL, MOIST_SHIFT, cloudPattern, groundCell, hash3, layerSpan, levelTable, lumpShift, moistCell, waterCell } from '../../content';
+import { CONTENT, LUMP_SEED, LUMP_WRAP, MOIST_CELL, MOIST_SHIFT, cloudPattern, groundCell, hash3, layerSpan, levelTable, lumpShift, moistCell, waterCell, type AirGrid } from '../../content';
 import type { WeatherState } from '../../types';
 import type { Env } from '../lighting';
 import { WrapGrid } from '../airGrids';
+import type { JobPool } from '../../jobs/jobPool';
+import { laneOf } from '../../jobs/lanes';
 import { compile, loc } from './glUtil';
 import { LUMP_N, MAP_FS, MAP_VS, SKY_READ } from './gpuSkyMapShader';
 
@@ -30,6 +32,7 @@ export class GpuSkyMap {
   private readonly prog: WebGLProgram;
   private readonly vao: WebGLVertexArrayObject;
   private readonly fbo: WebGLFramebuffer;
+  private eye = { x: 0, y: 0 };
   private readonly moist = new WrapGrid(MOIST_N, MOIST_CELL, moistCell);
   private readonly ground = new WrapGrid(MOIST_N, MOIST_CELL, groundCell);
   private readonly water = new WrapGrid(CONTENT.sky.damp.count, CONTENT.sky.damp.cell, waterCell);
@@ -119,6 +122,19 @@ export class GpuSkyMap {
     return SKY_READ(this.nl, this.nr);
   }
 
+  /** Fills the grids on the worker cores from now on (the world's seed names the land; null: keep filling here). */
+  useJobs(pool: JobPool, seed: () => number | null): void {
+    const grids: [WrapGrid, AirGrid][] = [[this.moist, 'moist'], [this.ground, 'ground'], [this.water, 'water']];
+    let asked = 0;
+    for (const [g, kind] of grids) {
+      g.filler = (cells, done) => {
+        const s = seed();
+        if (s === null) return;
+        pool.ask('airCells', `air:${kind}:${asked++}`, { seed: s, kind, cells }, 0, laneOf(this.eye.x, this.eye.y), done);
+      };
+    }
+  }
+
   /** Keeps the maps current round the eye: strips that came into reach, then one band of rows. `on`: shadows cast (open sky). */
   update(w: WeatherState, env: Env, eye: { x: number; y: number }, on: boolean): void {
     const gl = this.gl;
@@ -126,6 +142,7 @@ export class GpuSkyMap {
     const ll = Math.hypot(env.lx, env.ly, env.lz) || 1;
     const lz = Math.max(0.12, env.lz / ll);
     this.slant = [env.lx / ll / lz, env.ly / ll / lz, on ? 1 : 0];
+    this.eye = eye;
     this.moist.update(eye.x, eye.y, 0.6);
     this.water.update(eye.x, eye.y, 0.8);
     this.ground.update(eye.x, eye.y, 0.4);
