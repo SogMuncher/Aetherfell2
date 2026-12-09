@@ -91,6 +91,27 @@ export class GpuClouds {
     this.fogAir.upload();
   }
 
+  get fogLive(): boolean {
+    return this.fog.active;
+  }
+
+  /** Size of the low fog level's window in cells (across, tall), for `fogAtGlsl`. */
+  get fogDims(): [number, number] {
+    return [this.fog.n, this.fog.tall];
+  }
+
+  /** Binds the low fog level for another pass using `fogAtGlsl` (and `uFDrift`); off under a roof of rock. */
+  bindFog(p: WebGLProgram, unit: number, open: boolean, weather: WeatherState): void {
+    const gl = this.gl;
+    const fo = this.fog;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_3D, this.fogAir.tex);
+    gl.uniform1i(loc(gl, p, 'uFogTex'), unit);
+    gl.uniform4f(loc(gl, p, 'uFW'), fo.ox, fo.oy, fo.oz, fo.active && open ? 1 : 0);
+    gl.uniform1f(loc(gl, p, 'uFCell'), fo.cell);
+    gl.uniform2f(loc(gl, p, 'uFDrift'), weather.drift?.x ?? 0, weather.drift?.y ?? 0);
+  }
+
   private target(w: number, h: number): void {
     const gl = this.gl;
     for (const t of [...this.cur, ...this.hist]) gl.deleteTexture(t);

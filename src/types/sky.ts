@@ -1,3 +1,4 @@
+import type { SimEvent } from './events';
 /** RGB, 0..255. */
 export type Rgb = readonly [number, number, number];
 
@@ -130,4 +131,51 @@ export interface AirDef {
   /** Size of the cloud of motes around you (metres), and how big each dot is (pixels). */
   box: number;
   size: number;
+}
+
+/** One thing that stirs the surface fog, read by one generic gatherer (render/vfx/fogStirs.ts). */
+export interface FogStirDef {
+  /** 'bodies' = every body moving on the ground near the eye (things thrown too); 'wind' = the open air's wind; else an event type (at its x, y). */
+  from: 'bodies' | 'wind' | SimEvent['type'];
+  /** Push (m/s) at the middle; for bodies a share of their own speed, for the wind a share of it. */
+  push: number;
+  /** Reach (m); for bodies times their body radius. */
+  radius: number;
+  /** Metres in front of the event's entity (its facing) where the push is: a swing stirs where the blade goes. */
+  ahead?: number;
+  /** Pushes outward from the middle (blasts, landings) instead of along the facing or motion. */
+  burst?: boolean;
+  /** Seconds an event's push lasts, fading out. */
+  last?: number;
+  /** Share of the fog cleared at the middle (heat and blasts thin it). */
+  clear?: number;
+}
+
+/**
+ * Surface fog: a thin sheet a few centimetres over the ground near the eye whose fog moves as a 2D fluid (stable fluids
+ * on the graphics card), stirred by `stirs` and kept out of walls. Where it lies: the realm's own (`RealmDef.surfaceFog`), open water
+ * close by, damp land and the low fog level (`SkyDef.fog`) where it has rolled in.
+ */
+export interface SurfaceFogDef {
+  /** Size of one fluid cell (m). The sheet covers the solid field round the eye. */
+  cell: number;
+  /** Height of the sheet over the ground (m). */
+  lift: number;
+  colour: Rgb;
+  /** How thick full fog looks looking straight down; grazing views look through more of it, up to `grazing`. */
+  thick: number;
+  grazing: number;
+  /** Pressure solve steps a frame (more = rounder swirls), swirl kept alive (vorticity), how fast motion settles (/s). */
+  solve: number;
+  swirl: number;
+  settle: number;
+  /** How fast fog gathers toward its amount and thins above it (/s). */
+  gather: number;
+  thin: number;
+  /** Fine wisps: size (m) and how strongly they break the fog up (0..1). */
+  wisp: number;
+  wispy: number;
+  /** Amount from open water close by, from damp land, from the low fog level (x its density); x(1 - day x `day`). */
+  from: { water: number; damp: number; live: number; day: number };
+  stirs: readonly FogStirDef[];
 }

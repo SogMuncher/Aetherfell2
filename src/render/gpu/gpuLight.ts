@@ -40,6 +40,19 @@ export const LIGHT_DEFAULT: Readonly<LightQuality> = { scale: 2, sun: 2, sky: tr
 export const GPU_LIGHT = { bin: 4, span: 96, perBin: 16, maxPerPixel: 8, steps: 24, sunSteps: 48, pick: 0.15, ao: 4, aoLen: 1.2, aoDark: 0.16, skyLen: 10, indoor: [0.4, 0.02], nearFade: [26, 38] } as const;
 const BINS = GPU_LIGHT.span / GPU_LIGHT.bin;
 const K = GPU_LIGHT.perBin;
+/** GLSL `lightsAt(p)`: every lamp in p's square list, unshadowed (bind with `GpuLight.bindLights`). */
+export const LIGHT_LIST = `
+uniform sampler2D uLights; uniform vec2 uBin0;
+vec3 lightsAt(vec3 p){
+  ivec2 b = ivec2(floor((p.xy - uBin0) / ${GPU_LIGHT.bin.toFixed(1)}));
+  if (b.x < 0 || b.y < 0 || b.x >= ${BINS} || b.y >= ${BINS}) return vec3(0.0);
+  int row = b.y * ${BINS} + b.x; vec3 lit = vec3(0.0);
+  for (int k = 0; k < ${K}; k++){
+    vec4 L = texelFetch(uLights, ivec2(k * 2, row), 0); if (L.w <= 0.0) break;
+    float d = length(L.xyz - p) / L.w; if (d < 1.0) lit += texelFetch(uLights, ivec2(k * 2 + 1, row), 0).rgb * (1.0 - d) * (1.0 - d);
+  }
+  return lit;
+}`;
 
 const VS = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
@@ -260,5 +273,13 @@ export class GpuLight {
     gl.disable(gl.BLEND);
     gl.depthMask(true);
     gl.enable(gl.DEPTH_TEST);
+  }
+
+  bindLights(p: WebGLProgram, unit: number): void {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.uniform1i(loc(gl, p, 'uLights'), unit);
+    gl.uniform2f(loc(gl, p, 'uBin0'), this.ox, this.oy);
   }
 }
