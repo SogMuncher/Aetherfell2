@@ -6,6 +6,9 @@ import { isNight } from '../../content';
 const SIDE = 160;
 const BUDGET = 2500;
 const N = SIDE * SIDE;
+/** Cells a search may open for a goal d cells away: NEAR_BUDGET + NEAR_GROW * d * d (up to BUDGET). */
+const NEAR_BUDGET = 300;
+const NEAR_GROW = 60;
 // Scratch reused by every search, so finding a way makes no garbage.
 const walk = new Int8Array(N); // 1 open, 2 blocked (once seen this search)
 const high = new Float32Array(N); // standing height in an open cell
@@ -166,7 +169,9 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number): Vec2[] | null {
   // The cell nearest the goal reached so far: when the way is too long for one search, walk that far and look again.
   let best = start;
   let bestH = Math.hypot(bx - ax, by - ay);
-  while (heap.length > 0 && opened++ < BUDGET) {
+  // A near spot gets a small search: proving a spot a few steps off unreachable must not open the whole box.
+  const budget = Math.min(BUDGET, NEAR_BUDGET + NEAR_GROW * bestH * bestH);
+  while (heap.length > 0 && opened++ < budget) {
     const i = pop();
     const x = (i % SIDE) + ox;
     const y = Math.floor(i / SIDE) + oy;

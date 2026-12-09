@@ -12,7 +12,7 @@ export function touchBodies(ctx: SimContext): void {
   const { state, content } = ctx;
   const rows = content.rules.touch;
   const rest = Math.max(1, content.rules.lod.rest);
-  for (const e of state.entities.values()) {
+  for (const list of [ctx.query.lively(), ctx.query.resting()]) for (const e of list) {
     if (e.dead || e.heldBy !== null || !ctx.awake(e.pos.x, e.pos.y)) continue;
     let spot: { x: number; y: number; z: number } | null | undefined;
     // Further off a body is looked at less often (rules.lod pace) and takes that many turns' worth at once;
@@ -21,7 +21,8 @@ export function touchBodies(ctx: SimContext): void {
     const pace = ctx.every(e.pos.x, e.pos.y) * (still ? rest : 1);
     for (const row of rows) {
       const every = row.every * pace;
-      if (state.tick % every !== e.id % every) continue;
+      // Same turns as physics (tick + id), so resting things are only met on query.resting()'s ticks.
+      if ((state.tick + e.id) % every !== 0) continue;
       const def = thingDef(content, e.def);
       if (def.body.ghost || def.mote) break;
       if (spot === undefined) spot = underfoot(ctx, e);

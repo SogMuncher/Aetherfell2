@@ -101,8 +101,9 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
 export function waysOf(brain: BrainDef, likes: Partial<Record<BehaviourKind, number>> | undefined, c?: Content, needs?: Record<string, number>): BehaviourDef[] {
   if (!likes) return brain.behaviours;
   // Pressing needs raise the behaviours they drive (content/needs.ts).
-  const want = (k: BehaviourKind): number => (c ? wantOf(c, likes[k] ?? 0, k, needs) : (likes[k] ?? 0));
-  return brain.behaviours.filter((b) => (likes[b.do] ?? 0) > 0).sort((x, y) => want(y.do) - want(x.do));
+  // Each want worked out once (not once per comparison).
+  const scored = brain.behaviours.filter((b) => (likes[b.do] ?? 0) > 0).map((b) => ({ b, w: c ? wantOf(c, likes[b.do] ?? 0, b.do, needs) : (likes[b.do] ?? 0) }));
+  return scored.sort((x, y) => y.w - x.w).map((s) => s.b);
 }
 
 /** Sets how the creature moves and where to. Anything but a chase drops its target. */
@@ -118,6 +119,11 @@ export function go(s: Senses, mode: AiMode, goal: Vec2 | null, target: number | 
 
 /** Like `go`, but walks a found way there (round houses, in through doors); straight at it when none is found. */
 export function goVia(s: Senses, mode: AiMode, to: Vec2): true {
+  const ai = s.me.ai;
+  // Already walking a found way to that spot: keep it (a search opens thousands of cells; a stuck walker drops its way).
+  if (ai.mode === mode && ai.path && ai.aim && Math.abs(ai.aim.x - to.x) + Math.abs(ai.aim.y - to.y) < 1) return true;
+  // Heading straight there because no way was found last time: look again only now and then.
+  if (ai.mode === mode && !ai.path && ai.goal && Math.abs(ai.goal.x - to.x) + Math.abs(ai.goal.y - to.y) < 1 && !s.ctx.rng.chance(0.2)) return true;
   const path = findPath(s.ctx, s.me.pos, to, s.me.z, s.me.npc?.role);
   const first = path?.[0];
   if (!path || !first) return go(s, mode, to);

@@ -33,7 +33,7 @@ export const craftSystem: SimSystem = (ctx: SimContext) => {
     }
   }
   for (const call of state.queues.calls) answer(ctx, call);
-  for (const e of state.entities.values()) {
+  for (const e of ctx.query.lively()) {
     const cd = e.craft && !e.dead ? thingDef(content, e.def).craft : undefined;
     if (cd) fly(ctx, e, cd, dt);
   }

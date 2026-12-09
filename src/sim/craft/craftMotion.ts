@@ -40,7 +40,7 @@ function inBox(e: Entity, cd: CraftDef, x: number, y: number): boolean {
 export function craftMotion(ctx: SimContext): void {
   const { state, dt, content } = ctx;
   const vol = state.volume;
-  for (const e of state.entities.values()) {
+  for (const e of ctx.query.lively()) {
     const c = e.craft;
     const cd = c ? thingDef(content, e.def).craft : undefined;
     const f0 = cd ? frameOf(e, cd) : null;

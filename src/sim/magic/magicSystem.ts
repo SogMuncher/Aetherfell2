@@ -10,7 +10,7 @@ import { stepFlight } from './magicFlight';
  * world move in magicFlight.ts; auras pulse here.
  */
 export const magicSystem: SimSystem = (ctx: SimContext) => {
-  const { state, dt, content } = ctx;
+  const { dt, content } = ctx;
   for (const e of ctx.query.lively()) {
     const a = e.actor;
     if (!a || e.dead) continue;
@@ -48,7 +48,7 @@ export const magicSystem: SimSystem = (ctx: SimContext) => {
     }
   }
 
-  for (const e of state.entities.values()) {
+  for (const e of ctx.query.lively()) {
     if (e.dead) continue;
     if (e.projectile) stepFlight(ctx, e);
     else if (e.actor?.aura || e.actor?.brand) soaked(ctx, e);
