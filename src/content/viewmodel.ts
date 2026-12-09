@@ -13,7 +13,7 @@ const arc = (pivot: [number, number, number], from: ArcKey, hit: ArcKey, to: Arc
  */
 export const VIEWMODEL: ViewmodelDef = {
   focal: 1.0,
-  warp: { side: 0.36, flat: 0.3, shear: 0.35, taper: 0.5 },
+  warp: { side: 0.36, flat: 0.3, shear: 0.35, taper: 0.5, long: 0.6 },
   rest: pose(0.28, -0.28, 0.52, -0.3, 0.42, 0.5),
   guard: pose(0.1, -0.2, 0.55, -1.45, 0.5, 0.2),
   // Thrust: pulled back low and pointing ahead, driven straight out, held there.

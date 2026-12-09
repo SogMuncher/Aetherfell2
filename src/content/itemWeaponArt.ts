@@ -104,8 +104,8 @@ export const ITEM_WEAPON_ART: Record<ArtId, ArtDef> = {
   ]),
   'item.blade.dagger': weapon([
     ...plate('drum', [0, 0.3, 0], [0.044, 0.08, 0.012]),
-    ...plate('cone', [0, 0.37, 0], [0.044, 0.38, 0.012]),
-    part('cone', 'dark', [0, 0.25, 0], [0.008, 0.45, 0.015]),
+    ...plate('cone', [0, 0.37, 0], [0.044, 0.25, 0.012]),
+    part('cone', 'dark', [0, 0.25, 0], [0.008, 0.32, 0.015]),
     rune([0, 0.38, 0], [0.008, 0.12, 0.016]),
   ]),
   'item.pommel': weapon([part('ball', 'fittings', [0, -0.012, 0], [0.04, 0.034, 0.034]), part('ball', 'fittings', [0, -0.05, 0], [0.012, 0.012, 0.012]), gem(-0.012, 0.03)]),

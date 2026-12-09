@@ -99,8 +99,11 @@ export interface SwingArcDef {
 export interface ViewmodelDef {
   /** Focal length in screen heights (smaller = the item looks farther off and flatter). */
   focal: number;
-  /** How the flat picture is warped: its width in metres, the narrowest its flat gets when twisted edge-on, how much a twist slants it, and how much its far end shrinks. */
-  warp: { side: number; flat: number; shear: number; taper: number };
+  /**
+   * How the flat picture is warped: its width in metres, the narrowest its flat gets when twisted edge-on, how much a twist
+   * slants it, and how much its far end shrinks. `long`: a picture spanning more than a metre (a halberd) is drawn larger by its metres to this power.
+   */
+  warp: { side: number; flat: number; shear: number; taper: number; long: number };
   rest: HandPose;
   guard: HandPose;
   /** The thrust's path (render/entities/viewPose.ts): the neutral blow, and the wind-up held while the view is still. */
