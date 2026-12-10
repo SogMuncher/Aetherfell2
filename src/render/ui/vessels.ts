@@ -45,6 +45,19 @@ function halfWidth(y: number): number {
   return t < 1 ? 11 * Math.sqrt(1 - t * t) : -1;
 }
 
+/** The glass's outline never changes: each row's half-width, and each texel 0 outside, 1 inside, 2 the glass wall. */
+const ROW_HW = Float64Array.from({ length: H }, (_, y) => halfWidth(y));
+const SHAPE = new Uint8Array(W * H);
+for (let y = 0; y < H; y++) {
+  for (let x = 0; x < W; x++) {
+    const dx = x - MID;
+    const hw = halfWidth(y);
+    const inside = hw >= 0 && Math.abs(dx) <= hw - 0.7;
+    const near = (r: number): boolean => halfWidth(r) >= 0 && Math.abs(dx) <= halfWidth(r) + 0.6;
+    SHAPE[y * W + x] = inside ? 1 : near(y) || near(y - 1) || near(y + 1) ? 2 : 0;
+  }
+}
+
 /** How the bearer moved since last frame, shared by all three flasks. */
 interface Motion {
   /** Sideways push on the liquid (texels of surface tilt across the flask). */
@@ -117,21 +130,26 @@ class Vessel {
     const low = v < LOW ? 0.5 + 0.5 * Math.sin(t * 6) : 0;
     d.fill(0);
     for (let y = 0; y < H; y++) {
-      const hw = halfWidth(y);
+      const hw = ROW_HW[y] ?? -1;
       for (let x = 0; x < W; x++) {
         const o = (y * W + x) * 4;
         const dx = x - MID;
-        const inside = hw >= 0 && Math.abs(dx) <= hw - 0.7;
-        const near = (r: number): boolean => halfWidth(r) >= 0 && Math.abs(dx) <= halfWidth(r) + 0.6;
-        const wall = !inside && (near(y) || near(y - 1) || near(y + 1));
+        const shape = SHAPE[y * W + x] ?? 0;
+        // Outside the glass stays clear (d was cleared above).
+        if (shape === 0) continue;
+        const inside = shape === 1;
+        const wall = shape === 2;
         let r = 0;
         let g = 0;
         let b = 0;
         let a = 0;
-        if (y < 5 && (inside || wall)) {
+        if (y < 5) {
           // Cork, tied with cord at the neck.
           const k = 0.75 + ((x * 7 + y * 3) % 5) * 0.06 - (y === 1 ? 0.2 : 0) - (wall ? 0.25 : 0);
-          [r, g, b, a] = [128 * k, 92 * k, 56 * k, 255];
+          r = 128 * k;
+          g = 92 * k;
+          b = 56 * k;
+          a = 255;
         } else if (inside) {
           const curve = Math.cos((dx / Math.max(1, hw)) * 1.35);
           const surf = level - (this.h[x] ?? 0);
@@ -142,19 +160,25 @@ class Vessel {
             g = (this.top[1] + (this.bottom[1] - this.top[1]) * s) * k;
             b = (this.top[2] + (this.bottom[2] - this.top[2]) * s) * k;
             a = y < surf + 1 ? 235 : 170 + (1 - curve) * 60;
-            for (const bb of this.bubbles) if (Math.abs(bb.x - x) < 0.8 && Math.abs(bb.y - y) < 0.8) [r, g, b, a] = [r * 0.5 + 120, g * 0.5 + 120, b * 0.5 + 120, 220];
+            for (const bb of this.bubbles) if (Math.abs(bb.x - x) < 0.8 && Math.abs(bb.y - y) < 0.8) (r = r * 0.5 + 120), (g = g * 0.5 + 120), (b = b * 0.5 + 120), (a = 220);
           } else {
             // Empty glass: barely there, a breath of tint.
-            [r, g, b, a] = [170, 200, 210, 22 + (1 - curve) * 40];
+            r = 170;
+            g = 200;
+            b = 210;
+            a = 22 + (1 - curve) * 40;
           }
           // A highlight down the left of the glass, a glint on the shoulder, etched quarter marks on the right.
-          if (Math.round(dx) === -Math.round(hw * 0.55) && y > 7 && y < 48) [r, g, b, a] = [r * 0.3 + 190, g * 0.3 + 190, b * 0.3 + 190, Math.max(a, 150)];
-          if (y >= 15 && y <= 17 && Math.round(dx) === -Math.round(hw * 0.3)) [r, g, b, a] = [255, 255, 255, 230];
-          if (y >= BODY_TOP && y < BODY_BOTTOM && Math.round(dx) === Math.round(hw) - 1 && Math.abs(((BODY_BOTTOM - y) % ((BODY_BOTTOM - BODY_TOP) / 4))) < 1) [r, g, b, a] = [r * 0.4 + 140, g * 0.4 + 130, b * 0.4 + 110, Math.max(a, 200)];
-        } else if (wall && y >= 5) {
+          if (Math.round(dx) === -Math.round(hw * 0.55) && y > 7 && y < 48) (r = r * 0.3 + 190), (g = g * 0.3 + 190), (b = b * 0.3 + 190), (a = Math.max(a, 150));
+          if (y >= 15 && y <= 17 && Math.round(dx) === -Math.round(hw * 0.3)) (r = 255), (g = 255), (b = 255), (a = 230);
+          if (y >= BODY_TOP && y < BODY_BOTTOM && Math.round(dx) === Math.round(hw) - 1 && Math.abs(((BODY_BOTTOM - y) % ((BODY_BOTTOM - BODY_TOP) / 4))) < 1) (r = r * 0.4 + 140), (g = g * 0.4 + 130), (b = b * 0.4 + 110), (a = Math.max(a, 200));
+        } else {
           const lit = dx < 0 ? 1.2 : 0.75;
-          [r, g, b, a] = [(110 + low * 150) * lit, (130 - low * 60) * lit, (135 - low * 70) * lit, 210];
-          if (y === 6) [r, g, b] = [60, 46, 30];
+          r = (110 + low * 150) * lit;
+          g = (130 - low * 60) * lit;
+          b = (135 - low * 70) * lit;
+          a = 210;
+          if (y === 6) (r = 60), (g = 46), (b = 30);
         }
         d[o] = Math.min(255, r);
         d[o + 1] = Math.min(255, g);

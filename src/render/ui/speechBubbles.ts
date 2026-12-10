@@ -29,12 +29,33 @@ interface Bubble {
   z: number;
 }
 
+/** Writes a style only when it changes (an unchanged write still dirties the page's styles). */
+function setStyle(el: HTMLElement, k: 'display' | 'left' | 'top', v: string): void {
+  if (el.style[k] !== v) el.style[k] = v;
+}
+
 export class SpeechBubbles {
   private list: Bubble[] = [];
   private last = performance.now();
   private readonly at = { sx: 0, sy: 0, depth: 0 };
 
-  constructor(private readonly layer: HTMLElement) {}
+  // The screen's place on the page, measured again only when it may have moved: measuring every frame forced a layout.
+  private rect: DOMRect | undefined;
+  private rectOf: HTMLElement | null = null;
+
+  constructor(private readonly layer: HTMLElement) {
+    addEventListener('resize', () => (this.rect = undefined));
+  }
+
+  private screenRect(): DOMRect | undefined {
+    const canvas = document.getElementById('screen');
+    if (canvas !== this.rectOf) {
+      this.rectOf = canvas;
+      this.rect = undefined;
+      if (canvas) new ResizeObserver(() => (this.rect = undefined)).observe(canvas);
+    }
+    return (this.rect ??= canvas?.getBoundingClientRect());
+  }
 
   add(speaker: number, said: string, voiced: SpokenLine | null): void {
     const text = said.length > 64 ? `${said.slice(0, 61)}…` : said;
@@ -50,8 +71,7 @@ export class SpeechBubbles {
     const now = performance.now();
     const k = 1 - Math.exp(-Math.min(0.1, (now - this.last) / 1000) / GLIDE);
     this.last = now;
-    const canvas = document.getElementById('screen');
-    const rect = this.list.length ? canvas?.getBoundingClientRect() : undefined;
+    const rect = this.list.length ? this.screenRect() : undefined;
     this.list = this.list.filter((b) => {
       const sp = state.entities.get(b.speaker);
       if (now > b.until || !sp) {
@@ -66,12 +86,12 @@ export class SpeechBubbles {
       b.y = far ? sp.pos.y : b.y + (sp.pos.y - b.y) * k;
       b.z = far ? tz : b.z + (tz - b.z) * k;
       if (!proj || !rect || !toScreen(proj, b.x, b.y, b.z, this.at) || this.at.depth > 30) {
-        b.el.style.display = 'none';
+        setStyle(b.el, 'display', 'none');
         return true;
       }
-      b.el.style.display = '';
-      b.el.style.left = `${rect.left + (this.at.sx / proj.W) * rect.width}px`;
-      b.el.style.top = `${rect.top + (this.at.sy / proj.H) * rect.height}px`;
+      setStyle(b.el, 'display', '');
+      setStyle(b.el, 'left', `${rect.left + (this.at.sx / proj.W) * rect.width}px`);
+      setStyle(b.el, 'top', `${rect.top + (this.at.sy / proj.H) * rect.height}px`);
       return true;
     });
   }
