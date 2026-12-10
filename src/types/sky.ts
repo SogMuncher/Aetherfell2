@@ -145,6 +145,8 @@ export interface FogStirDef {
   ahead?: number;
   /** Pushes outward from the middle (blasts, landings) instead of along the facing or motion. */
   burst?: boolean;
+  /** Also shoves fog outward from the middle, as a share of the push: leaves a hollow where it passed, heaped at the rim. */
+  spread?: number;
   /** Seconds an event's push lasts, fading out. */
   last?: number;
   /** Share of the fog cleared at the middle (heat and blasts thin it). */
@@ -169,9 +171,20 @@ export interface SurfaceFogDef {
   solve: number;
   swirl: number;
   settle: number;
-  /** How fast fog gathers toward its amount and thins above it (/s). */
+  /** Eddies that keep still air moving: push (m/s per s) and size (m). */
+  breeze: { push: number; size: number };
+  /** How fast fog gathers toward its amount and thins above it (/s): slow, so hollows refill mostly by flowing back. */
   gather: number;
   thin: number;
+  /** How fast heaps slump outward (m2/s at full fog; thicker slumps faster). */
+  slump: number;
+  /** Fog lies in banks and gaps: their size (m) and how much they differ (0..1). */
+  banks: { size: number; depth: number };
+  /** Height full fog seems to have, for light on its heaps and hollows (m); how much lamps light it up. */
+  relief: number;
+  glow: number;
+  /** Its own faint pale glow, so it reads in the dark where no lamp reaches. */
+  shine: number;
   /** Fine wisps: size (m) and how strongly they break the fog up (0..1). */
   wisp: number;
   wispy: number;

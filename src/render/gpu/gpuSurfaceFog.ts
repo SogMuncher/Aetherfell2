@@ -8,7 +8,7 @@ import type { GpuClouds } from './gpuClouds';
 import { fogAtGlsl } from './gpuCloudsShader';
 import type { GpuLight } from './gpuLight';
 import { GPU_SOLID, type GpuSolid } from './gpuSolid';
-import { CURL_FS, DENS_FS, DIV_FS, FOG_N, FOG_VS, GRAD_FS, SHEET_FS, SHEET_VS, SOLVE_FS, VEL_FS, WALLS_FS } from './gpuSurfaceFogShader';
+import { ADV_FS, CURL_FS, DENS_FS, DIV_FS, FOG_N, FOG_VS, GRAD_FS, SHEET_FS, SHEET_VS, SOLVE_FS, VEL_FS, WALLS_FS } from './gpuSurfaceFogShader';
 import { compile, loc, makeTexture } from './glUtil';
 
 const F = CONTENT.surfaceFog;
@@ -36,7 +36,7 @@ export class GpuSurfaceFog {
   private readonly vao: WebGLVertexArrayObject;
   private readonly sheet: WebGLVertexArrayObject;
   private readonly sheetCount: number;
-  private readonly progs: Record<'walls' | 'curl' | 'vel' | 'div' | 'solve' | 'grad' | 'dens' | 'draw', WebGLProgram>;
+  private readonly progs: Record<'walls' | 'curl' | 'vel' | 'div' | 'solve' | 'grad' | 'adv' | 'dens' | 'draw', WebGLProgram>;
   private readonly water = waterNear(S);
   private readonly stirsLocal = new Float32Array(MAX_STIRS * 8);
   private ox = NaN;
@@ -46,6 +46,7 @@ export class GpuSurfaceFog {
   private lastWant = -1e9;
   private drawn = false;
   private lastTime = 0;
+  private realm = '';
 
   constructor(private readonly gl: WebGL2RenderingContext, clouds: GpuClouds) {
     this.ok = gl.getExtension('EXT_color_buffer_float') !== null;
@@ -61,7 +62,7 @@ export class GpuSurfaceFog {
     this.vel = [mk(gl.RG16F, gl.RG, true), mk(gl.RG16F, gl.RG, true)];
     this.den = [mk(gl.R16F, gl.RED, true), mk(gl.R16F, gl.RED, true)];
     this.pr = [mk(gl.R16F, gl.RED, false), mk(gl.R16F, gl.RED, false)];
-    this.aux = mk(gl.R16F, gl.RED, false);
+    this.aux = mk(gl.R16F, gl.RED, true);
     this.amountTex = mk(gl.R8, gl.RED, true, AN);
     this.fbo = gl.createFramebuffer() as WebGLFramebuffer;
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
@@ -73,6 +74,7 @@ export class GpuSurfaceFog {
       div: compile(gl, FOG_VS, DIV_FS),
       solve: compile(gl, FOG_VS, SOLVE_FS),
       grad: compile(gl, FOG_VS, GRAD_FS),
+      adv: compile(gl, FOG_VS, ADV_FS),
       dens: compile(gl, FOG_VS, DENS_FS),
       draw: compile(gl, SHEET_VS, SHEET_FS),
     };
@@ -129,6 +131,9 @@ export class GpuSurfaceFog {
     if (!this.ok) return;
     const gl = this.gl;
     const o = solid.origin;
+    // Another realm's fog is not this one's: start afresh from where fog lies here.
+    if (realm !== this.realm) this.ox = this.oy = NaN;
+    this.realm = realm;
     const moved = o.x !== this.ox || o.y !== this.oy;
     const sx = Number.isNaN(this.ox) ? 1e6 : (o.x - this.ox) / F.cell;
     const sy = Number.isNaN(this.oy) ? 1e6 : (o.y - this.oy) / F.cell;
@@ -177,6 +182,8 @@ export class GpuSurfaceFog {
       gl.uniform1f(loc(gl, p, 'uSettle'), F.settle);
       gl.uniform1f(loc(gl, p, 'uSwirl'), F.swirl);
       gl.uniform2f(loc(gl, p, 'uWind'), stirs.wind.x, stirs.wind.y);
+      gl.uniform2f(loc(gl, p, 'uOrg'), o.x, o.y);
+      gl.uniform1f(loc(gl, p, 'uTime'), time % 1000);
     });
     run('div', this.aux, [['uVel', this.vel[1]], ['uWalls', this.walls]]);
     if (moved) {
@@ -189,7 +196,8 @@ export class GpuSurfaceFog {
       this.pr.reverse();
     }
     run('grad', this.vel[0], [['uVel', this.vel[1]], ['uP', this.pr[0]], ['uWalls', this.walls]]);
-    run('dens', this.den[1], [['uDen', this.den[0]], ['uVel', this.vel[0]], ['uWalls', this.walls]], (p) => {
+    run('adv', this.aux, [['uDen', this.den[0]], ['uVel', this.vel[0]], ['uWalls', this.walls]], stir);
+    run('dens', this.den[1], [['uDen', this.den[0]], ['uVel', this.vel[0]], ['uWalls', this.walls], ['uFwd', this.aux]], (p) => {
       stir(p);
       gl.uniform1f(loc(gl, p, 'uGather'), F.gather);
       gl.uniform1f(loc(gl, p, 'uThin'), F.thin);
