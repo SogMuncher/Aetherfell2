@@ -223,7 +223,7 @@ export class GpuSurfaceFog {
 
 
   /** The sheet over the ground, blended into the bound target (depth tested, not written). `vp0` = view-projection with the eye at 0. */
-  draw(vp0: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, solid: GpuSolid, light: GpuLight): void {
+  draw(vp0: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, solid: GpuSolid, light: GpuLight, pixel: boolean): void {
     if (!this.ok || !this.drawn) return;
     this.drawn = false;
     const gl = this.gl;
@@ -249,6 +249,7 @@ export class GpuSurfaceFog {
     gl.uniform2f(loc(gl, p, 'uWind'), this.wind.x, this.wind.y);
     gl.uniform1f(loc(gl, p, 'uFade'), SPAN / 2 - MOVE);
     gl.uniform2f(loc(gl, p, 'uFog0'), this.ox, this.oy);
+    gl.uniform1f(loc(gl, p, 'uPixel'), pixel ? 1 : 0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);

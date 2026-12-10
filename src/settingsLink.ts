@@ -55,6 +55,7 @@ export class SettingsLink {
         grain: settings.num('filmGrain') / 100,
         fringe: settings.num('colourFringe') / 100,
         grade: settings.str('colourGrade'),
+        pixelFog: settings.bool('pixelFog'),
       },
     };
     this.resolution(0);
