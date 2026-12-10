@@ -90,8 +90,10 @@ export interface PostFx {
   grain: number;
   fringe: number;
   grade: string;
+  /** Surface fog drawn in the ground textures' own pixels, in a few steps of thickness. */
+  pixelFog: boolean;
 }
-export const POST_FX_DEFAULT: Readonly<PostFx> = { bloom: 0.4, flare: true, vignette: 0.4, grain: 0.15, fringe: 0, grade: 'vivid' };
+export const POST_FX_DEFAULT: Readonly<PostFx> = { bloom: 0.4, flare: true, vignette: 0.4, grain: 0.15, fringe: 0, grade: 'vivid', pixelFog: false };
 
 export interface PostParams {
   hurt: number;

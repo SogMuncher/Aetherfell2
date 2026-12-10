@@ -238,7 +238,7 @@ export class GpuRenderer {
     this.clouds.draw(cam, f.eye, f.env, f.weather, w, h, this.post.depthTexture, this.post.litTarget, this.post.sceneTarget, NEAR, FAR, f.time);
     this.rays.draw(cam, f.env, w, h, this.post.depthTexture, this.clouds.cover, this.post.sceneTarget);
     gl.viewport(0, 0, w, h);
-    this.surfaceFog.draw(viewProj(ORIGIN, cam, NEAR, FAR), f.eye, f.env, f.time, this.solid, this.light);
+    this.surfaceFog.draw(viewProj(ORIGIN, cam, NEAR, FAR), f.eye, f.env, f.time, this.solid, this.light, f.post.fx.pixelFog);
     if (this.frames % 30 === 1) this.biomeAir = CONTENT.biomes[this.sampler.sample(f.eye.x, f.eye.y, 1).biome]?.air;
     const air = CONTENT.realms[f.realm]?.air ?? this.biomeAir;
     this.air.draw(vp, f.eye, air, f.time, 0.35 + 0.65 * f.env.day, f.env.open ? f.weather.wind : STILL);

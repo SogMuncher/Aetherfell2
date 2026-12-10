@@ -199,9 +199,11 @@ export interface SurfaceFogDef {
   cap: number;
   rim: number;
   /** The sheet swells up over thick fog (m at full fog) and rolls with the wind (m, noise `size` m across). Keep small. */
-  heave: { den: number; wind: number; size: number };
+  heave: { den: number; wind: number; size: number; from: number };
   /** How uneven pushes are round their middle (0..1) and how much turning shove (eddies) they shed, as a share of the push. */
   lumps: number;
+  /** How fast fog slides down the ground's slope (m/s on a 1:1 slope), on its own, as heavy fog does. */
+  downhill: number;
   eddies: number;
   /** The swirl pattern the air carries (dye): its size (m), how much it thins and thickens the fog (0..1), how fast it returns (/s). */
   dye: { size: number; depth: number; relax: number };

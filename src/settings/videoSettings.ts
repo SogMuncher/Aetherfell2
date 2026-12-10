@@ -182,6 +182,7 @@ export const VIDEO_SETTINGS: readonly SettingDef[] = [
       pretty: { bloom: 40, lensFlare: true, vignette: 40, filmGrain: 15, colourFringe: 0, colourGrade: 'vivid' },
     },
   },
+  { id: 'pixelFog', group: 'Video', section: 'Effects', label: 'Pixel ground fog', help: 'The fog on the ground drawn in chunky pixels like the ground itself, instead of smooth.', kind: 'toggle', value: false },
   { id: 'bloom', group: 'Video', section: 'Effects', label: 'Bloom', help: 'A soft glow round the brightest things: the sun, lit clouds, fire and spells.', kind: 'slider', min: 0, max: 100, step: 5, value: 40, format: (v) => `${Math.round(v)}%` },
   { id: 'lensFlare', group: 'Video', section: 'Effects', label: 'Lens flare', help: 'The sun throws a glow, a streak and coloured rings across the view, unless land, walls or cloud hide it.', kind: 'toggle', value: true },
   { id: 'vignette', group: 'Video', section: 'Effects', label: 'Vignette', help: 'Darkens the corners of the view.', kind: 'slider', min: 0, max: 100, step: 5, value: 40, format: (v) => `${Math.round(v)}%` },
