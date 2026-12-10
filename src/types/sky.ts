@@ -188,6 +188,8 @@ export interface SurfaceFogDef {
   /** Fine wisps: size (m) and how strongly they break the fog up (0..1). */
   wisp: number;
   wispy: number;
+  /** How far wisps smear along moving fog (m at 1 m/s), so they streak with the flow. */
+  streak: number;
   /** Piles look no thicker than about this much fog; a faint pale rim on steep fog edges (swirls' outlines). */
   cap: number;
   rim: number;
