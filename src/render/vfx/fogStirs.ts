@@ -19,7 +19,7 @@ interface Pulse {
 }
 
 export class FogStirs {
-  /** Per stir: x, y, radius, clear; then push x, push y (or outward speed), burst flag, 0. */
+  /** Per stir: x, y, radius, clear; then push x, push y, outward push, 0. */
   readonly data = new Float32Array(MAX_STIRS * 8);
   count = 0;
   readonly wind = { x: 0, y: 0 };
@@ -78,19 +78,20 @@ export class FogStirs {
         this.pulses.splice(i, 1);
         continue;
       }
-      const burst = p.row.burst === true;
-      this.put(p.x, p.y, p.row.radius, (p.row.clear ?? 0) * f, burst ? p.row.push * f : p.dx * p.row.push * f, burst ? 0 : p.dy * p.row.push * f, burst);
+      const k = p.row.push * f;
+      if (p.row.burst === true) this.put(p.x, p.y, p.row.radius, (p.row.clear ?? 0) * f, 0, 0, k);
+      else this.put(p.x, p.y, p.row.radius, (p.row.clear ?? 0) * f, p.dx * k, p.dy * k, k * (p.row.spread ?? 0));
     }
     const row = this.rows.get('bodies')?.[0];
     if (!row) return;
     for (const b of bodies) {
       if (this.count >= MAX_STIRS) break;
       if (b.vx * b.vx + b.vy * b.vy < 0.04 || b.z - tiles.ground(b.x, b.y) > LOW) continue;
-      this.put(b.x, b.y, b.radius * row.radius, 0, b.vx * row.push, b.vy * row.push, false);
+      this.put(b.x, b.y, b.radius * row.radius, 0, b.vx * row.push, b.vy * row.push, Math.hypot(b.vx, b.vy) * row.push * (row.spread ?? 0));
     }
   }
 
-  private put(x: number, y: number, r: number, clear: number, px: number, py: number, burst: boolean): void {
+  private put(x: number, y: number, r: number, clear: number, px: number, py: number, out: number): void {
     if (this.count >= MAX_STIRS) return;
     const d = this.data;
     const o = this.count++ * 8;
@@ -100,7 +101,7 @@ export class FogStirs {
     d[o + 3] = clear;
     d[o + 4] = px;
     d[o + 5] = py;
-    d[o + 6] = burst ? 1 : 0;
+    d[o + 6] = out;
     d[o + 7] = 0;
   }
 }

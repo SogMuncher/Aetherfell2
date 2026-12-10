@@ -52,6 +52,18 @@ vec3 lightsAt(vec3 p){
     float d = length(L.xyz - p) / L.w; if (d < 1.0) lit += texelFetch(uLights, ivec2(k * 2 + 1, row), 0).rgb * (1.0 - d) * (1.0 - d);
   }
   return lit;
+}
+// As lightsAt, but each lamp lights a surface facing n more, wrapped by w (0 = hard, 1 = all round).
+vec3 lightsFacing(vec3 p, vec3 n, float w){
+  ivec2 b = ivec2(floor((p.xy - uBin0) / ${GPU_LIGHT.bin.toFixed(1)}));
+  if (b.x < 0 || b.y < 0 || b.x >= ${BINS} || b.y >= ${BINS}) return vec3(0.0);
+  int row = b.y * ${BINS} + b.x; vec3 lit = vec3(0.0);
+  for (int k = 0; k < ${K}; k++){
+    vec4 L = texelFetch(uLights, ivec2(k * 2, row), 0); if (L.w <= 0.0) break;
+    vec3 t = L.xyz - p; float d = length(t) / L.w;
+    if (d < 1.0) lit += texelFetch(uLights, ivec2(k * 2 + 1, row), 0).rgb * (1.0 - d) * (1.0 - d) * (w + (1.0 - w) * max(dot(n, t / max(length(t), 1e-3)), 0.0));
+  }
+  return lit;
 }`;
 
 const VS = `#version 300 es

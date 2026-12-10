@@ -16,6 +16,7 @@ export const REALMS: Record<RealmId, RealmDef> = {
     ambient: 1,
     fog: [0, 0, 0],
     fogDist: 2600,
+    surfaceFog: 0.22,
     gather: 8,
     arrival: { thing: 'descent' },
   },
