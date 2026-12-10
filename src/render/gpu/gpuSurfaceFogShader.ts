@@ -8,7 +8,9 @@ const F = CONTENT.surfaceFog;
 const S = GPU_SOLID.size;
 const H = GPU_SOLID.height;
 /** Fluid cells across the field. */
-export const FOG_N = Math.round(S / F.cell);
+export const FOG_N = Math.round(F.span / F.cell);
+/** Sheet vertices every this many metres. */
+export const SHEET_STEP = 0.5;
 const f1 = (v: number): string => v.toFixed(4);
 
 export const FOG_VS = `#version 300 es
@@ -35,9 +37,9 @@ export const WALLS_FS = (fogAt: string): string => `${HEAD}
 ${SOLID}
 uniform sampler3D uFogTex; uniform vec4 uFW; uniform float uFCell; uniform vec2 uFDrift;
 ${fogAt}
-uniform sampler2D uAmount; uniform float uLive;
+uniform sampler2D uAmount; uniform float uLive; uniform vec2 uFog0;
 void main(){
-  vec2 p = vec2(uSolid0.xy) + gl_FragCoord.xy * CELL; float g = groundAt(p);
+  vec2 p = uFog0 + gl_FragCoord.xy * CELL; float g = groundAt(p);
   bool wall = solidAt(ivec3(floor(p), int(floor(g + 0.4)))) != 0 || solidAt(ivec3(floor(p), int(floor(g + 1.1)))) != 0;
   float live = uFW.w > 0.5 ? fogAt(vec3(p - uFDrift, g + 2.0)) * uLive : 0.0;
   vec2 q = p / ${f1(F.banks.size)}; float bank = smoothstep(0.25, 0.75, vnoise(q) * 0.65 + vnoise(q * 2.7 + 5.3) * 0.35);
@@ -140,7 +142,7 @@ ${STIRS}
 vec2 v(ivec2 c, vec2 own){ if (!inField(vec2(c))) return own; if (wallAt(vec2(c))) return vec2(0.0); return texelFetch(uVel, c, 0).xy; }
 void main(){ ivec2 c = ivec2(gl_FragCoord.xy); vec2 m = texelFetch(uVel, c, 0).xy;
   float div = 0.5 * ((v(c + ivec2(1, 0), m).x - v(c - ivec2(1, 0), m).x) + (v(c + ivec2(0, 1), m).y - v(c - ivec2(0, 1), m).y));
-  o = vec4(div - sourceAt(gl_FragCoord.xy) * CELL, 0.0, 0.0, 1.0); }`;
+  float src = sourceAt(gl_FragCoord.xy); o = vec4(div - src * CELL, src, 0.0, 1.0); }`;
 
 export const SOLVE_FS = `${HEAD}
 ${NEAR}
@@ -175,7 +177,7 @@ export const DENS_FS = `${HEAD}
 ${READ}
 ${STIRS}
 ${DYE}
-uniform sampler2D uDen, uFwd; uniform float uDt, uGather, uThin;
+uniform sampler2D uDen, uFwd, uSrc; uniform float uDt, uGather, uThin;
 float fw(ivec2 c, float own){ if (c.x < 0 || c.y < 0 || c.x >= int(N) || c.y >= int(N) || texelFetch(uWalls, c, 0).r > 0.5) return own; return texelFetch(uFwd, c, 0).r; }
 vec2 old(vec2 c){ return texelFetch(uDen, clamp(ivec2(c), ivec2(0), ivec2(int(N) - 1)), 0).rg; }
 void main(){
@@ -191,7 +193,7 @@ void main(){
     vec2 s0 = old(b0), s1 = old(b0 + vec2(1, 0)), s2 = old(b0 + vec2(0, 1)), s3 = old(b0 + vec2(1, 1));
     d2 = clamp(d2, min(min(s0, s1), min(s2, s3)), max(max(s0, s1), max(s2, s3)));
   }
-  float fh = f2.x, d = d2.x * exp(-sourceAt(c) * uDt);
+  float fh = f2.x, d = d2.x * exp(-texelFetch(uSrc, ci, 0).g * uDt);
   // Spirals wound finer than a cell would only alias into hatching: blur the dye a little.
   vec4 dn = vec4(texelFetch(uFwd, clamp(ci + ivec2(1, 0), ivec2(0), ivec2(int(N) - 1)), 0).g, texelFetch(uFwd, clamp(ci - ivec2(1, 0), ivec2(0), ivec2(int(N) - 1)), 0).g,
     texelFetch(uFwd, clamp(ci + ivec2(0, 1), ivec2(0), ivec2(int(N) - 1)), 0).g, texelFetch(uFwd, clamp(ci - ivec2(0, 1), ivec2(0), ivec2(int(N) - 1)), 0).g);
@@ -215,19 +217,19 @@ export const SHEET_VS = `#version 300 es
 precision highp float; precision highp sampler3D;
 layout(location = 0) in vec2 aAt;
 ${SOLID}
-uniform mat4 uVP; uniform vec3 uEye0; uniform sampler2D uDen; uniform vec2 uWind; uniform float uTime;
+uniform mat4 uVP; uniform vec3 uEye0; uniform sampler2D uDen; uniform vec2 uWind, uFog0; uniform float uTime;
 ${NOISE}
 float shownAt(vec2 uv){ vec2 t = texture(uDen, uv).rg; return t.x * (${f1(1 - F.dye.depth)} + ${f1(2 * F.dye.depth)} * t.y); }
 out vec2 vLocal; out vec3 vRel;
 void main(){
-  vec2 p = vec2(uSolid0.xy) + aAt; vec2 uv = aAt / ${S}.0, e = vec2(0.75 / ${S}.0, 0.0);
+  vec2 p = uFog0 + aAt * ${f1(SHEET_STEP)}; vec2 uv = aAt * ${f1(SHEET_STEP / F.span)}, e = vec2(${f1(0.4 / F.span)}, 0.0);
   // The fog swells over its heaps and swirls and rolls with the wind; sampled wide so the 1 m grid's corners never show as peaks.
   float den = 0.4 * shownAt(uv) + 0.15 * (shownAt(uv + e) + shownAt(uv - e) + shownAt(uv + e.yx) + shownAt(uv - e.yx));
   vec2 nq = (p - uWind * uTime) / ${f1(F.heave.size)} + vec2(uTime * 0.05, -uTime * 0.04);
   float roll = vnoise(nq) * 0.65 + vnoise(nq * 2.1 + 3.3) * 0.35;
   float body = 1.0 - exp(-3.0 * den);
   vec3 w = vec3(p, groundAt(p) + ${f1(F.lift)} + body * (${f1(F.heave.den)} + ${f1(F.heave.wind)} * roll));
-  vLocal = aAt; vRel = w - uEye0;
+  vLocal = aAt * ${f1(SHEET_STEP)}; vRel = w - uEye0;
   gl_Position = uVP * vec4(vRel, 1.0);
 }`;
 
@@ -236,12 +238,12 @@ in vec2 vLocal; in vec3 vRel;
 uniform sampler2D uDen, uVel; uniform vec3 uEye0, uCol, uAmb, uSun, uSunDir; uniform float uTime, uFade;
 ${LIGHT_LIST}
 float shownAt(vec2 uv){ vec2 t = texture(uDen, uv).rg; return t.x * (${f1(1 - F.dye.depth)} + ${f1(2 * F.dye.depth)} * t.y); }
-float wisps(vec2 p){ return vnoise(p) * 0.6 + vnoise(p * 2.3 + 7.1) * 0.28 + vnoise(p * 5.1 + 3.7) * 0.12; }
+float wisps(vec2 p){ return vnoise(p) * 0.68 + vnoise(p * 2.3 + 7.1) * 0.32; }
 // Smeared along the flow (taps down the velocity), so moving fog shows fine streaks that follow its swirls.
 float streaks(vec2 p, vec2 a){ return (wisps(p - a) + wisps(p) + wisps(p + a)) / 3.0; }
 void main(){
-  vec2 uv = vLocal / ${S}.0; float den = shownAt(uv);
-  float edge = 1.0 - smoothstep(uFade - 12.0, uFade, length(vRel.xy));
+  vec2 uv = vLocal / ${f1(F.span)}; float den = shownAt(uv);
+  float edge = 1.0 - smoothstep(uFade * 0.6, uFade, length(vRel.xy));
   if (den * edge < 0.01) discard;
   // Wisps ride the flow: two copies drifting with it, half a cycle apart, each faded in as the other resets.
   vec2 v = texture(uVel, uv).xy; v *= min(1.0, 2.0 / (length(v) + 1e-4)); vec2 w = (vRel.xy + uEye0.xy - floor(uEye0.xy / 512.0) * 512.0) / ${f1(F.wisp)};

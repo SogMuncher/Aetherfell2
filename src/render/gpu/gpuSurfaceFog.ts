@@ -7,15 +7,19 @@ import { MAX_STIRS, type FogStirs } from '../vfx/fogStirs';
 import type { GpuClouds } from './gpuClouds';
 import { fogAtGlsl } from './gpuCloudsShader';
 import type { GpuLight } from './gpuLight';
-import { GPU_SOLID, type GpuSolid } from './gpuSolid';
-import { ADV_FS, CURL_FS, DENS_FS, DIV_FS, FOG_N, FOG_VS, GRAD_FS, SHEET_FS, SHEET_VS, SOLVE_FS, VEL_FS, WALLS_FS } from './gpuSurfaceFogShader';
+import type { GpuSolid } from './gpuSolid';
+import { ADV_FS, CURL_FS, DENS_FS, DIV_FS, FOG_N, FOG_VS, GRAD_FS, SHEET_FS, SHEET_STEP, SHEET_VS, SOLVE_FS, VEL_FS, WALLS_FS } from './gpuSurfaceFogShader';
 import { compile, loc, makeTexture } from './glUtil';
 
 const F = CONTENT.surfaceFog;
-const S = GPU_SOLID.size;
+/** The fog's own small field round the eye (inside the solid field), moved in steps of this many metres. */
+const SPAN = F.span;
+const MOVE = 2;
+/** Sheet vertices across. */
+const G = Math.round(SPAN / SHEET_STEP);
 /** The CPU's share of where fog lies, in coarse squares over the field. */
-const AMOUNT = 4;
-const AN = S / AMOUNT;
+const AMOUNT = 2;
+const AN = SPAN / AMOUNT;
 /** Frames between refreshes of that share. */
 const AMOUNT_EVERY = 15;
 /** Seconds the sim keeps running after the last fog was wanted, so fog thins away instead of vanishing. */
@@ -30,6 +34,7 @@ export class GpuSurfaceFog {
   private readonly den: [Tex, Tex];
   private readonly pr: [Tex, Tex];
   private readonly aux: Tex;
+  private readonly fwd: Tex;
   private readonly amountTex: Tex;
   private readonly amount = new Uint8Array(AN * AN);
   private readonly fbo: WebGLFramebuffer;
@@ -37,7 +42,7 @@ export class GpuSurfaceFog {
   private readonly sheet: WebGLVertexArrayObject;
   private readonly sheetCount: number;
   private readonly progs: Record<'walls' | 'curl' | 'vel' | 'div' | 'solve' | 'grad' | 'adv' | 'dens' | 'draw', WebGLProgram>;
-  private readonly water = waterNear(S);
+  private readonly water = waterNear(SPAN);
   private readonly stirsLocal = new Float32Array(MAX_STIRS * 8);
   private ox = NaN;
   private oy = NaN;
@@ -64,6 +69,7 @@ export class GpuSurfaceFog {
     this.den = [mk(gl.RG16F, gl.RG, true), mk(gl.RG16F, gl.RG, true)];
     this.pr = [mk(gl.R16F, gl.RED, false), mk(gl.R16F, gl.RED, false)];
     this.aux = mk(gl.RG16F, gl.RG, true);
+    this.fwd = mk(gl.RG16F, gl.RG, true);
     this.amountTex = mk(gl.R8, gl.RED, true, AN);
     this.fbo = gl.createFramebuffer() as WebGLFramebuffer;
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
@@ -80,14 +86,14 @@ export class GpuSurfaceFog {
       draw: compile(gl, SHEET_VS, SHEET_FS),
     };
     // A 1 m grid over the field; the vertex shader lays it on the ground.
-    const pts = new Float32Array((S + 1) * (S + 1) * 2);
-    for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) pts.set([i, j], (j * (S + 1) + i) * 2);
-    const idx = new Uint16Array(S * S * 6);
+    const pts = new Float32Array((G + 1) * (G + 1) * 2);
+    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) pts.set([i, j], (j * (G + 1) + i) * 2);
+    const idx = new Uint16Array(G * G * 6);
     let k = 0;
-    for (let j = 0; j < S; j++) {
-      for (let i = 0; i < S; i++) {
-        const a = j * (S + 1) + i;
-        idx.set([a, a + 1, a + S + 2, a, a + S + 2, a + S + 1], k);
+    for (let j = 0; j < G; j++) {
+      for (let i = 0; i < G; i++) {
+        const a = j * (G + 1) + i;
+        idx.set([a, a + 1, a + G + 2, a, a + G + 2, a + G + 1], k);
         k += 6;
       }
     }
@@ -131,7 +137,7 @@ export class GpuSurfaceFog {
   step(time: number, realm: string, env: Env, weather: WeatherState, eye: { x: number; y: number }, solid: GpuSolid, clouds: GpuClouds, stirs: FogStirs): void {
     if (!this.ok) return;
     const gl = this.gl;
-    const o = solid.origin;
+    const o = { x: Math.floor((eye.x - SPAN / 2) / MOVE) * MOVE, y: Math.floor((eye.y - SPAN / 2) / MOVE) * MOVE };
     // Another realm's fog is not this one's: start afresh from where fog lies here.
     if (realm !== this.realm) this.ox = this.oy = NaN;
     this.realm = realm;
@@ -178,6 +184,7 @@ export class GpuSurfaceFog {
     run('walls', this.walls, [['uAmount', this.amountTex]], (p) => {
       solid.bind(p, 2);
       clouds.bindFog(p, 6, env.open, weather);
+      gl.uniform2f(loc(gl, p, 'uFog0'), o.x, o.y);
       gl.uniform1f(loc(gl, p, 'uLive'), F.from.live);
     });
     run('curl', this.aux, [['uVel', this.vel[0]]]);
@@ -200,8 +207,8 @@ export class GpuSurfaceFog {
       this.pr.reverse();
     }
     run('grad', this.vel[0], [['uVel', this.vel[1]], ['uP', this.pr[0]], ['uWalls', this.walls]]);
-    run('adv', this.aux, [['uDen', this.den[0]], ['uVel', this.vel[0]], ['uWalls', this.walls]], stir);
-    run('dens', this.den[1], [['uDen', this.den[0]], ['uVel', this.vel[0]], ['uWalls', this.walls], ['uFwd', this.aux]], (p) => {
+    run('adv', this.fwd, [['uDen', this.den[0]], ['uVel', this.vel[0]], ['uWalls', this.walls]], stir);
+    run('dens', this.den[1], [['uDen', this.den[0]], ['uVel', this.vel[0]], ['uWalls', this.walls], ['uFwd', this.fwd], ['uSrc', this.aux]], (p) => {
       stir(p);
       gl.uniform1f(loc(gl, p, 'uGather'), F.gather);
       gl.uniform1f(loc(gl, p, 'uThin'), F.thin);
@@ -240,7 +247,8 @@ export class GpuSurfaceFog {
     gl.uniform3f(loc(gl, p, 'uSunDir'), env.lx, env.ly, env.lz);
     gl.uniform1f(loc(gl, p, 'uTime'), time % 1000);
     gl.uniform2f(loc(gl, p, 'uWind'), this.wind.x, this.wind.y);
-    gl.uniform1f(loc(gl, p, 'uFade'), S / 2 - GPU_SOLID.step);
+    gl.uniform1f(loc(gl, p, 'uFade'), SPAN / 2 - MOVE);
+    gl.uniform2f(loc(gl, p, 'uFog0'), this.ox, this.oy);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);

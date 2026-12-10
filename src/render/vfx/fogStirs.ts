@@ -18,7 +18,7 @@ interface Pulse {
   row: FogStirDef;
   /** Push times this (a wound-up blow pushes harder). */
   power: number;
-  /** A sweeping blow: turns this far (radians, + = to the left) round x, y over its life, `ahead` m out. */
+  /** A sweeping blow: turns this far (radians; + turns to the right, as y runs south) round x, y over its life, `ahead` m out. */
   turn: number;
   seed: number;
 }
@@ -63,7 +63,7 @@ export class FogStirs {
       }
       if (!who) dx = dy = 0;
       // A blow's analog angle (screen space, 0 = blade moving right, PI/2 = down): its sideways share sweeps an arc, a level cut the widest.
-      const turn = row.sweep !== undefined && ev.angle !== undefined ? -Math.cos(ev.angle) * row.sweep : 0;
+      const turn = row.sweep !== undefined && ev.angle !== undefined ? Math.cos(ev.angle) * row.sweep : 0;
       this.pulse({ x, y, dx, dy, at: time, row, power, turn, seed });
     }
   }

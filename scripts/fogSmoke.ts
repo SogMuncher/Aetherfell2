@@ -51,7 +51,7 @@ stirs.onEvent({ type: 'spellBurst', spell: 'x', x: me.pos.x + 5, y: me.pos.y, z:
 stirs.collect([], sim.tiles, null, 100.05);
 const swing = CONTENT.surfaceFog.stirs.find((r) => r.from === 'swing');
 const [sx0, sy0] = [(stirs.data[8] ?? 0) - me.pos.x, (stirs.data[9] ?? 0) - me.pos.y];
-check('a level cut to the right starts on the swinger\'s left, out front, and pushes the fog rightwards', stirs.count === 2 && sx0 < -0.1 && sy0 > 0 && Math.abs(Math.hypot(sx0, sy0) - (swing?.ahead ?? 0)) < 0.01 && (stirs.data[12] ?? 0) > 0, `${stirs.count} stirs at ${sx0.toFixed(2)},${sy0.toFixed(2)}`);
+check('a level cut to the right starts on the swinger\'s left, out front, and pushes the fog rightwards', stirs.count === 2 && sx0 > 0.1 && sy0 > 0 && Math.abs(Math.hypot(sx0, sy0) - (swing?.ahead ?? 0)) < 0.01 && (stirs.data[12] ?? 0) < 0, `${stirs.count} stirs at ${sx0.toFixed(2)},${sy0.toFixed(2)}`);
 const hard = Math.hypot(stirs.data[12] ?? 0, stirs.data[13] ?? 0);
 stirs.onEvent({ type: 'swing', entity: me.id, dir: 'thrust', angle: -Math.PI / 2, x: me.pos.x, y: me.pos.y, power: 0 }, sim.state, 50);
 stirs.collect([], sim.tiles, null, 50.05);
