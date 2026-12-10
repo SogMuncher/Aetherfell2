@@ -26,8 +26,16 @@
 - `music/`: `signals.ts` + `signalProbes.ts` (state/events -> 0..1 mood signals), styles as data
   (`styleTypes.ts` incl. meters 2/4..12/8, `stylesDay|Places|Danger.ts`, `styles.ts` collects + picks), `conductor.ts`
   (clock, style changes, tempo glide), `band.ts` (plays layers), `composer.ts`, `theory.ts`, `mixer.ts`,
-  `synth.ts` + `instruments.ts` (patch + kind trait) + `patches*.ts` (`patchesDark.ts`: hurdy-gurdy, duduk, bone flute,
-  wraith, monks, music box, lyre, war horn, bowed bass, dark pad), `patchesDrones.ts` (wind, hollow wind, low choir).
+  `synth.ts` + `instruments.ts` (patch + kind trait, `strum` for plucked chords) + `patches*.ts` (`patchesDark.ts`: hurdy-gurdy,
+  duduk, bone flute, wraith, monks, war horn, bowed bass, dark pad; `patchesFolk.ts`: shawm, low whistle, gamba, overtone
+  singer), `patchesDrones.ts` (wind, hollow wind, low choir).
+- Modelled voices (`models.ts` data `MODELS`, `patchesModelled.ts`): plucked/hammered strings are Karplus-Strong loops
+  tuned by allpass with pluck position, double courses and wooden body resonances; bars, bells, tines and skins are banks
+  of struck modes. Each note is rendered once per whole tone and brightness into a cached buffer (`ModelBank`, LRU 80)
+  and replayed by playback rate: one source per note instead of an oscillator stack. New plucked/struck instrument = a
+  `MODELS` row + one `modelled(...)` line.
+- Phrasing (`phrasing.ts` data): `FEEL` (per-role lateness, four-bar loudness arch, bass walks into chord changes),
+  `DEVELOP` (each section states its motif plainly, later phrases sequence/invert/retrograde/ornament/fragment it).
 - Drones (`role: 'drone'`) follow the chords: each chord change may bring one (layer `chance`), on the root or voice-led
   with `voices`, swelling in and fading out. Melody layers with `harmony` sometimes add a third/sixth below.
 - Pace: wilderness styles are slow and sparse; `rest` + `silence` (chance a rest is a long stretch of no music, only

@@ -1,11 +1,13 @@
 // The instrument table: every patch with the traits the band and the cues read (never instrument ids).
 import type { Patch } from './synth';
 import { anvil, bones, boom, chains, lowTom, ritualDrum, cluster, crash, drip, frameDrum, heartbeat, rise, scrape, shaker, snare, swell, taiko, timpani, whisper } from './patchesPercussion';
-import { bell, celesta, glass, harp, lute, pluckBass } from './patchesTuned';
+import { glass } from './patchesTuned';
+import { bell, bodhran, celesta, cimbalom, darbuka, dulcimer, handbell, harp, lute, lyre, marimba, musicBox, oud, pizzicato, pluckBass, psaltery, theorbo, tubularBell } from './patchesModelled';
+import { gamba, lowWhistle, shawm, throatSong } from './patchesFolk';
 import { cello, choir, drone, fiddle, flute, horn, ocarina, spiccato, strings, warmPad } from './patchesSustained';
-import { boneFlute, bowedBass, darkPad, duduk, hurdyGurdy, lyre, monks, musicBox, warHorn, wraith } from './patchesDark';
+import { boneFlute, bowedBass, darkPad, duduk, hurdyGurdy, monks, warHorn, wraith } from './patchesDark';
 import { hollowWind, lowChoir, windDrone } from './patchesDrones';
-import { bowl, clap, dulcimer, gong, marimba, organ, panpipe, pizzicato, reed, tambourine, tuba, woodblock } from './patchesExtra';
+import { bowl, clap, gong, organ, panpipe, reed, tambourine, tuba, woodblock } from './patchesExtra';
 
 /**
  * tone: plays the pitch it is given. drum: unpitched hit. tuned: a drum that follows the chord root.
@@ -18,21 +20,24 @@ export interface Instrument {
   kind: InstrumentKind;
   /** Rolls into the next section on the last beats of a phrase. */
   roll?: boolean;
+  /** Seconds between the strings of a chord as a hand spreads it (plucked and hammered only). */
+  strum?: number;
 }
 
 const tone = (patch: Patch): Instrument => ({ patch, kind: 'tone' });
 const drum = (patch: Patch, roll = false): Instrument => ({ patch, kind: 'drum', roll });
+const plucked = (patch: Patch, strum = 0.018): Instrument => ({ patch, kind: 'tone', strum });
 const fx = (patch: Patch): Instrument => ({ patch, kind: 'fx' });
 
 export const INSTRUMENTS = {
-  harp: tone(harp),
-  lute: tone(lute),
+  harp: plucked(harp, 0.03),
+  lute: plucked(lute),
   celesta: tone(celesta),
   bell: tone(bell),
   glass: tone(glass),
   marimba: tone(marimba),
-  dulcimer: tone(dulcimer),
-  pizzicato: tone(pizzicato),
+  dulcimer: plucked(dulcimer, 0.012),
+  pizzicato: plucked(pizzicato, 0.01),
   flute: tone(flute),
   ocarina: tone(ocarina),
   panpipe: tone(panpipe),
@@ -44,7 +49,17 @@ export const INSTRUMENTS = {
   strings: tone(strings),
   spiccato: tone(spiccato),
   choir: tone(choir),
-  pluckBass: tone(pluckBass),
+  pluckBass: plucked(pluckBass, 0.01),
+  psaltery: plucked(psaltery, 0.02),
+  oud: plucked(oud),
+  theorbo: plucked(theorbo, 0.03),
+  cimbalom: plucked(cimbalom, 0.012),
+  handbell: tone(handbell),
+  tubularBell: tone(tubularBell),
+  shawm: tone(shawm),
+  lowWhistle: tone(lowWhistle),
+  gamba: tone(gamba),
+  throatSong: tone(throatSong),
   cello: tone(cello),
   drone: tone(drone),
   warmPad: tone(warmPad),
@@ -56,7 +71,7 @@ export const INSTRUMENTS = {
   wraith: tone(wraith),
   monks: tone(monks),
   musicBox: tone(musicBox),
-  lyre: tone(lyre),
+  lyre: plucked(lyre, 0.025),
   warHorn: tone(warHorn),
   bowedBass: tone(bowedBass),
   darkPad: tone(darkPad),
@@ -70,6 +85,8 @@ export const INSTRUMENTS = {
   taiko: drum(taiko, true),
   timpani: { patch: timpani, kind: 'tuned', roll: true },
   frameDrum: drum(frameDrum),
+  bodhran: drum(bodhran, true),
+  darbuka: drum(darbuka),
   shaker: drum(shaker),
   tambourine: drum(tambourine),
   clap: drum(clap),

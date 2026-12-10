@@ -1,4 +1,4 @@
-// Dark-fantasy voices: hurdy-gurdy, duduk, bone flute, wraith, monks, music box, lyre, war horn, bowed bass, dark pad.
+// Dark-fantasy voices: hurdy-gurdy, duduk, bone flute, wraith, monks, war horn, bowed bass, dark pad.
 import { type Patch, nyq } from './synth';
 
 /** Hurdy-gurdy: a buzzing wheel-bowed string over its own fifth drone. */
@@ -61,26 +61,6 @@ export const monks: Patch = (s, out, n) => {
     const o = s.osc('sawtooth', n.freq, n.t, end, mix, d, d === 0);
     s.vibrato(o.frequency, n.freq, 0.004, 3.8 + d * 0.03, n.t, 0.6, end);
   }
-};
-
-/** Music box: a thin, slightly out-of-tune tine that rings and wavers. */
-export const musicBox: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const end = s.adsr(g.gain, n.t, 0.01, n.vel * 0.1, 0.001, 1.6, 0.0001, 0.3);
-  const o = s.osc('sine', n.freq, n.t, end, g, (Math.random() - 0.5) * 24);
-  s.vibrato(o.frequency, n.freq, 0.003, 6.5, n.t, 0.1, end);
-  s.osc('sine', n.freq * 5.4, n.t, n.t + 0.25, s.filter('highpass', 2000, 0.5, g), 0, false);
-};
-
-/** Lyre: a dark gut string, plucked close to the bridge. */
-export const lyre: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const ring = Math.min(2.4, 0.7 + 160 / n.freq);
-  const end = s.adsr(g.gain, n.t, 0.01, n.vel * 0.14, 0.003, ring, 0.0001, 0.2);
-  const lp = s.filter('lowpass', Math.min(nyq(s), n.freq * 6), 0.8, g);
-  lp.frequency.setTargetAtTime(n.freq * 1.2, n.t, ring / 5);
-  s.osc('triangle', n.freq, n.t, end, lp);
-  s.osc('sawtooth', n.freq * 1.002, n.t, end, lp, 0, false);
 };
 
 /** War horn: a raw, blaring low horn that swells and cuts through the drums. */

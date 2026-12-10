@@ -38,7 +38,7 @@ export interface CueNote {
  * roles plus one bell family. Never drums, noise or booms: those belong to the sound effects, so the two never clash.
  * Stingers (style changes, big moments) may use any voice.
  */
-export const REACTION_KIT: readonly Voice[] = ['@lead', '@melody', '@stab', '@bass', '@counter', '@arp', 'bell', 'celesta', 'lyre', 'harp', 'glass'];
+export const REACTION_KIT: readonly Voice[] = ['@lead', '@melody', '@stab', '@bass', '@counter', '@arp', 'bell', 'celesta', 'lyre', 'harp', 'glass', 'handbell', 'psaltery'];
 
 export interface CueDef {
   grid: GridUnit;
@@ -148,9 +148,23 @@ export const CUES = {
   open: { grid: 'eighth', cooldown: 1, notes: run('harp', 5, 67, 0.5, 0.45) },
   unlock: { grid: 'beat', cooldown: 1, notes: [{ voice: 'bell', deg: 0, oct: 72, len: 4, vel: 0.5 }, { voice: 'bell', deg: 4, oct: 72, len: 6, vel: 0.5, at: 2 }] },
   jammed: { grid: 'eighth', cooldown: 0.8, notes: [{ voice: 'lyre', deg: 1, oct: 64, len: 1, vel: 0.5 }, { voice: 'lyre', deg: 0, oct: 64, len: 2, vel: 0.45, at: 1 }] },
+  draw: {
+    grid: 'eighth', cooldown: 3,
+    notes: [{ voice: '@bass', or: 'cello', deg: 0, oct: 43, len: 2, vel: 0.55 }, { voice: '@stab', or: 'pizzicato', chord: true, oct: 55, at: 1, len: 2, vel: 0.4 }],
+    forms: [[{ voice: '@lead', or: 'strings', deg: 4, oct: 64, len: 1, vel: 0.45 }, { voice: '@lead', or: 'strings', deg: 0, oct: 64, at: 1, len: 3, vel: 0.5 }]],
+  },
+  trade: {
+    grid: 'beat', cooldown: 6,
+    notes: [{ voice: 'psaltery', deg: 0, oct: 67, len: 2, vel: 0.45 }, { voice: 'psaltery', deg: 2, oct: 67, at: 1, len: 2, vel: 0.4 }, { voice: 'psaltery', deg: 4, oct: 67, at: 2, len: 4, vel: 0.45 }],
+    forms: [[{ voice: '@arp', or: 'lute', chord: true, oct: 60, len: 6, vel: 0.4 }], [{ voice: 'handbell', deg: 4, oct: 76, len: 4, vel: 0.35 }, { voice: 'handbell', deg: 0, oct: 76, at: 2, len: 6, vel: 0.35 }]],
+  },
   // --- The world -------------------------------------------------------------------------------
   friend: { grid: 'bar', cooldown: 5, notes: [{ voice: '@melody', or: 'horn', deg: 0, key: true, oct: 64, len: 3, vel: 0.6 }, { voice: '@melody', or: 'horn', deg: 4, key: true, oct: 64, len: 3, vel: 0.6, at: 4 }, { voice: '@melody', or: 'horn', deg: 7, key: true, oct: 64, len: 8, vel: 0.65, at: 8 }] },
-  realm: { grid: 'beat', cooldown: 5, stinger: true, notes: [{ voice: 'gong', vel: 0.7 }, { voice: '@drone', or: 'drone', key: true, oct: 36, len: 32, vel: 0.6 }, { voice: 'bowl', key: true, oct: 72, len: 16, vel: 0.5 }] },
+  farewell: { grid: 'bar', cooldown: 5, notes: [{ voice: '@melody', or: 'horn', deg: 7, key: true, oct: 64, len: 3, vel: 0.55 }, { voice: '@melody', or: 'horn', deg: 4, key: true, oct: 64, len: 3, vel: 0.5, at: 4 }, { voice: '@melody', or: 'horn', deg: 0, key: true, oct: 64, len: 8, vel: 0.5, at: 8 }] },
+  realm: {
+    grid: 'beat', cooldown: 5, stinger: true, notes: [{ voice: 'gong', vel: 0.7 }, { voice: '@drone', or: 'drone', key: true, oct: 36, len: 32, vel: 0.6 }, { voice: 'bowl', key: true, oct: 72, len: 16, vel: 0.5 }],
+    forms: [[{ voice: 'tubularBell', key: true, oct: 55, len: 24, vel: 0.6 }, { voice: 'tubularBell', key: true, deg: 4, oct: 55, at: 4, len: 24, vel: 0.45 }, { voice: '@drone', or: 'drone', key: true, oct: 36, len: 32, vel: 0.5 }]],
+  },
   // --- Stingers --------------------------------------------------------------------------------
   discover: {
     grid: 'beat', cooldown: 3, stinger: true,
@@ -164,8 +178,12 @@ export const CUES = {
       { voice: 'timpani', vel: 0.9, at: 8 },
       { voice: 'crash', vel: 0.5, at: 8 },
     ],
+    forms: [
+      [...run('handbell', 6, 72, 0.5, 0.45, true), { voice: 'tubularBell', key: true, oct: 60, at: 4, len: 24, vel: 0.6 }, { voice: 'choir', chord: true, key: true, oct: 62, at: 4, len: 20, vel: 0.5 }],
+      [...run('cimbalom', 10, 64, 0.25, 0.45, true), { voice: 'bodhran', vel: 0.8, at: 3 }, { voice: 'lowWhistle', key: true, deg: 4, oct: 72, at: 4, len: 12, vel: 0.6 }, { voice: 'strings', chord: true, key: true, oct: 60, at: 4, len: 16, vel: 0.5 }],
+    ],
   },
-  rune: { grid: 'eighth', cooldown: 2, notes: [...run('celesta', 7, 79, 1, 0.7, true), { voice: 'glass', key: true, oct: 64, len: 16, vel: 0.7 }, { voice: 'glass', deg: 4, key: true, oct: 64, len: 16, vel: 0.6 }, { voice: 'bell', key: true, oct: 76, at: 7, len: 12, vel: 0.6 }] },
+  rune: { grid: 'eighth', cooldown: 2, forms: [[...run('handbell', 5, 76, 1, 0.5, true), { voice: 'glass', key: true, oct: 64, len: 16, vel: 0.6 }]], notes: [...run('celesta', 7, 79, 1, 0.7, true), { voice: 'glass', key: true, oct: 64, len: 16, vel: 0.7 }, { voice: 'glass', deg: 4, key: true, oct: 64, len: 16, vel: 0.6 }, { voice: 'bell', key: true, oct: 76, at: 7, len: 12, vel: 0.6 }] },
   skill: { grid: 'eighth', cooldown: 2, notes: [...run('harp', 3, 72, 1, 0.7, true), { voice: 'celesta', deg: 7, key: true, oct: 79, at: 3, len: 8, vel: 0.6 }] },
   // --- Style changes (styles name these as `enter` / `leave`) ----------------------------------
   clash: {
@@ -182,21 +200,23 @@ export const CUES = {
   victory: {
     grid: 'now', stinger: true,
     notes: [...chordOf('horn', [0, 7, 12, 14, 19], 0.6), { voice: 'timpani', vel: 0.8 }, { voice: 'crash', vel: 0.4 }],
+    forms: [[...chordOf('shawm', [0, 7, 12, 16], 0.5), { voice: 'bodhran', vel: 0.9 }, { voice: 'bodhran', vel: 0.6, at: 2 }, { voice: 'bodhran', vel: 0.9, at: 3 }, { voice: 'tubularBell', key: true, oct: 64, at: 4, len: 16, vel: 0.5 }]],
   },
   depths: {
     grid: 'now', stinger: true, notes: [{ voice: 'boom', oct: 36, vel: 0.5 }, { voice: 'bell', key: true, oct: 36, at: 1, len: 24, vel: 0.8 }],
     forms: [
       [{ voice: 'gong', vel: 0.5 }, { voice: 'lowChoir', key: true, oct: 36, len: 32, vel: 0.6 }, { voice: 'wraith', key: true, deg: 4, oct: 64, at: 6, len: 16, vel: 0.35 }],
       [{ voice: 'bowl', key: true, oct: 60, len: 24, vel: 0.5 }, { voice: 'bowl', key: true, deg: 1, oct: 60, at: 3, len: 24, vel: 0.4 }, { voice: 'boom', oct: 36, vel: 0.4, at: 6 }],
+      [{ voice: 'throatSong', key: true, oct: 40, len: 32, vel: 0.6 }, { voice: 'tubularBell', key: true, deg: 1, oct: 48, at: 4, len: 24, vel: 0.4 }],
     ],
   },
   sweep: {
     grid: 'now', stinger: true, notes: [{ voice: 'swell', vel: 0.6 }, ...run('harp', 10, 62, 0.4, 0.55, true)],
-    forms: [[{ voice: 'swell', vel: 0.5 }, ...run('celesta', 8, 72, 0.5, 0.45, true)], [...chordOf('choir', [0, 7, 16], 0.45), ...run('dulcimer', 6, 67, 0.75, 0.45, true)]],
+    forms: [[{ voice: 'swell', vel: 0.5 }, ...run('celesta', 8, 72, 0.5, 0.45, true)], [...chordOf('choir', [0, 7, 16], 0.45), ...run('dulcimer', 6, 67, 0.75, 0.45, true)], [...run('psaltery', 8, 67, 0.5, 0.45, true), { voice: 'handbell', key: true, oct: 79, at: 4, len: 8, vel: 0.35 }]],
   },
   mourn: {
     grid: 'now', stinger: true, notes: [{ voice: 'cello', key: true, oct: 36, len: 20, vel: 0.7 }],
-    forms: [[{ voice: 'duduk', key: true, deg: 4, oct: 60, len: 8, vel: 0.5 }, { voice: 'duduk', key: true, deg: 2, oct: 60, at: 8, len: 16, vel: 0.45 }], [{ voice: 'monks', key: true, oct: 48, len: 24, vel: 0.5 }, { voice: 'bell', key: true, oct: 60, at: 4, len: 16, vel: 0.4 }]],
+    forms: [[{ voice: 'duduk', key: true, deg: 4, oct: 60, len: 8, vel: 0.5 }, { voice: 'duduk', key: true, deg: 2, oct: 60, at: 8, len: 16, vel: 0.45 }], [{ voice: 'monks', key: true, oct: 48, len: 24, vel: 0.5 }, { voice: 'bell', key: true, oct: 60, at: 4, len: 16, vel: 0.4 }], [{ voice: 'gamba', key: true, deg: 2, oct: 55, len: 8, vel: 0.5 }, { voice: 'gamba', key: true, deg: 1, oct: 55, at: 8, len: 6, vel: 0.45 }, { voice: 'gamba', key: true, oct: 55, at: 14, len: 16, vel: 0.45 }]],
   },
   rise: {
     grid: 'now', stinger: true, notes: [{ voice: 'rise', key: true, oct: 54, len: 8, vel: 0.6 }],
@@ -211,6 +231,8 @@ export const CUES = {
       [{ voice: 'glass', chord: true, oct: 72, len: 16, vel: 0.25 }],
       [{ voice: 'crash', vel: 0.2 }, ...run('dulcimer', 4, 64, 0.5, 0.35)],
       [{ voice: '@pad', or: 'strings', chord: true, oct: 60, len: 12, vel: 0.3 }],
+      [...run('psaltery', 4, 67, 0.5, 0.3), { voice: 'handbell', deg: 4, oct: 76, at: 3, len: 8, vel: 0.25 }],
+      [{ voice: '@counter', or: 'oud', deg: 0, oct: 60, len: 2, vel: 0.35 }, { voice: '@counter', or: 'oud', deg: 1, oct: 60, at: 2, len: 2, vel: 0.3 }, { voice: '@counter', or: 'oud', deg: 2, oct: 60, at: 4, len: 6, vel: 0.35 }],
     ],
   },
 } satisfies Record<string, CueDef>;

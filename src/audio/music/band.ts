@@ -5,6 +5,7 @@ import type { Synth } from './synth';
 import type { Channel } from './mixer';
 import type { LayerDef } from './styles';
 import type { Section } from './composer';
+import { FEEL, Phrases, strumOf } from './phrasing';
 import { chordDegreeSet } from './composer';
 import { CHAOS } from './chaos';
 import type { Chord } from './theory';
@@ -48,6 +49,7 @@ export function midiOf(sec: Section, deg: number, lo: number, hi: number): numbe
 export class Band {
   readonly voicings = new Map<number, number[]>();
   private arpIndex = new Map<number, number>();
+  private phrases = new Phrases();
 
   constructor(
     private synth: Synth,
@@ -94,7 +96,8 @@ export class Band {
     const voicing = voiceLead(pcs, this.voicings.get(i) ?? null, l.lo, l.hi, l.voices ?? 3);
     this.voicings.set(i, voicing);
     const vel = (l.vel ?? 0.8) * (0.7 + energy * 0.4);
-    for (const n of voicing) this.play(l.instrument, b.channel(i, l), t, n, dur, vel, PRIORITY.pad, (l.bright ?? 0.5) * (0.7 + energy * 0.5));
+    const strum = strumOf(l.instrument, this.rng, voicing.length);
+    voicing.forEach((n, k) => this.play(l.instrument, b.channel(i, l), t + strum(k), n, dur, vel, PRIORITY.pad, (l.bright ?? 0.5) * (0.7 + energy * 0.5)));
   }
 
   /** A low held tone on the chord's root (or the chord itself, voice-led, when it has `voices`), so it moves with the chords. */
@@ -107,17 +110,19 @@ export class Band {
     for (const n of notes) this.play(l.instrument, b.channel(i, l), t, n, dur, (l.vel ?? 0.8) * (0.7 + energy * 0.3), PRIORITY.drone, l.bright);
   }
 
-  step(b: Beat, t: number, stepDur: number): void {
+  step(b: Beat, t0: number, stepDur: number): void {
     const { sec, plan, step } = b;
     const def = sec.def;
     const steps = sec.meter.steps;
     const isBeat = sec.meter.beats.includes(step);
     const isAccent = sec.meter.accents.includes(step);
+    const lastBeat = sec.meter.beats[sec.meter.beats.length - 1];
     const { chord, energy } = plan;
     const human = (): number => 0.88 + this.rng.next() * 0.2;
-    const lift = 0.75 + energy * 0.35;
+    const lift = (0.75 + energy * 0.35) * (FEEL.arch[b.bar % 4] ?? 1);
 
     def.layers.forEach((l, i) => {
+      const t = t0 + this.rng.next() * (FEEL.lag[l.role] ?? 0);
       if (!plan.active[i] || b.quiet?.(l.role, t) === true) return;
       const ch = b.channel(i, l);
       const pri = PRIORITY[l.role];
@@ -143,7 +148,10 @@ export class Band {
           const fifth = midiOf(sec, chord.degree + 4, l.lo, l.hi);
           if (step === 0) this.play(l.instrument, ch, t, root, energy > 0.55 ? stepDur * 4 : stepDur * steps * 0.9, 0.85 * lift, pri);
           else if (energy > 0.45 && isAccent) this.play(l.instrument, ch, t, this.rng.chance(0.6) ? fifth : root, stepDur * 4, 0.7 * lift, pri);
-          else if (energy > 0.7 && isBeat) this.play(l.instrument, ch, t, this.rng.chance(0.5) ? (root + 12 <= l.hi ? root + 12 : root) : fifth, stepDur * 2, 0.6 * lift, pri);
+          else if (isBeat && step === lastBeat && energy > 0.3 && sec.chordStarts[b.bar + 1] === true && this.rng.chance(FEEL.approach)) {
+            const next = sec.chordAt[b.bar + 1]?.degree ?? chord.degree;
+            this.play(l.instrument, ch, t, midiOf(sec, next + (this.rng.chance(0.5) ? 1 : -1), l.lo, l.hi), stepDur * 2, 0.6 * lift, pri);
+          } else if (energy > 0.7 && isBeat) this.play(l.instrument, ch, t, this.rng.chance(0.5) ? (root + 12 <= l.hi ? root + 12 : root) : fifth, stepDur * 2, 0.6 * lift, pri);
           break;
         }
         case 'arp':
@@ -173,7 +181,8 @@ export class Band {
           if (!on) return;
           const voicing = voiceLead(chordPitchClasses(sec.key, sec.mode, chord), this.voicings.get(i) ?? null, l.lo, l.hi, 3);
           this.voicings.set(i, voicing);
-          for (const v of voicing) this.play(l.instrument, ch, t, v, stepDur * 1.5, 0.75 * lift * human(), pri, l.bright);
+          const strum = strumOf(l.instrument, this.rng, voicing.length);
+          voicing.forEach((v, k) => this.play(l.instrument, ch, t + strum(k), v, stepDur * 1.5, 0.75 * lift * human(), pri, l.bright));
           break;
         }
         case 'melody':
@@ -239,7 +248,7 @@ export class Band {
       }
       return;
     }
-    for (const n of sec.motif) {
+    for (const n of this.phrases.motif(sec, bar, this.rng)) {
       if (n.step !== pos) continue;
       let deg = n.deg + shift;
       if (sec.meter.beats.includes(step)) deg = this.snap(deg, plan.chord);
@@ -265,7 +274,7 @@ export class Band {
     if (plan.melodyRests || !melodyOn) {
       // Take the tune while the melody breathes, an octave apart.
       const pos = ((bar % 4) % 2) * steps + step;
-      for (const n of sec.motif) {
+      for (const n of this.phrases.motif(sec, bar, this.rng)) {
         if (n.step !== pos) continue;
         this.play(l.instrument, ch, t, midiOf(sec, n.deg, l.lo, l.hi), stepDur * n.len * 0.9, 0.7 * lift, PRIORITY.counter, l.bright);
       }

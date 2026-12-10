@@ -1,37 +1,5 @@
-// More instruments: wooden mallets, hammered strings, reeds, low brass, organ, gong and small hand percussion.
+// More instruments: reeds, low brass, organ, gong and small hand percussion.
 import { type Patch, nyq } from './synth';
-
-/** Marimba: a woody sine with a quick knock and a hollow fourth partial. */
-export const marimba: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const ring = Math.min(1.2, 0.35 + 90 / n.freq);
-  const end = s.adsr(g.gain, n.t, 0.01, n.vel * 0.24, 0.002, ring, 0.0001, 0.1);
-  s.osc('sine', n.freq, n.t, end, g);
-  const k = s.gain(g);
-  s.adsr(k.gain, n.t, 0.01, 0.5, 0.001, 0.04, 0.0001, 0.02);
-  s.osc('sine', n.freq * 4, n.t, n.t + 0.1, k, 0, false);
-};
-
-/** Hammered dulcimer: two slightly detuned bright strings that shimmer as they ring. */
-export const dulcimer: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const ring = Math.min(3, 0.9 + 200 / n.freq);
-  const end = s.adsr(g.gain, n.t, 0.01, n.vel * 0.1, 0.002, ring, 0.0001, 0.3);
-  const lp = s.filter('lowpass', Math.min(nyq(s), n.freq * 10), 0.6, g);
-  lp.frequency.setTargetAtTime(n.freq * 3, n.t, ring / 4);
-  s.osc('sawtooth', n.freq, n.t, end, lp, -6);
-  s.osc('sawtooth', n.freq, n.t, end, lp, 7, false);
-};
-
-/** Plucked strings section: short, round and tight. */
-export const pizzicato: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const end = s.adsr(g.gain, n.t, 0.01, n.vel * 0.18, 0.003, 0.28, 0.0001, 0.08);
-  const lp = s.filter('lowpass', Math.min(nyq(s), n.freq * 5), 0.7, g);
-  lp.frequency.setTargetAtTime(n.freq * 1.5, n.t, 0.06);
-  s.osc('triangle', n.freq, n.t, end, lp);
-  s.osc('sawtooth', n.freq, n.t, end, lp, 8, false);
-};
 
 /** Small church organ: stacked square stops, no attack, steady. */
 export const organ: Patch = (s, out, n) => {
