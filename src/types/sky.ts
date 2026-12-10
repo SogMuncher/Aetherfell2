@@ -163,8 +163,9 @@ export interface FogStirDef {
  * close by, damp land and the low fog level (`SkyDef.fog`) where it has rolled in.
  */
 export interface SurfaceFogDef {
-  /** Size of one fluid cell (m). The sheet covers the solid field round the eye. */
+  /** Size of one fluid cell (m), and of the fog's square round the eye (m): small, so its cells can be fine. */
   cell: number;
+  span: number;
   /** Height of the sheet over the ground (m). */
   lift: number;
   colour: Rgb;
