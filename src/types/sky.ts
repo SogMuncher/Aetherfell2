@@ -193,6 +193,8 @@ export interface SurfaceFogDef {
   rim: number;
   /** The sheet swells up over thick fog (m at full fog) and rolls with the wind (m, noise `size` m across). Keep small. */
   heave: { den: number; wind: number; size: number };
+  /** The swirl pattern the air carries (dye): its size (m), how much it thins and thickens the fog (0..1), how fast it returns (/s). */
+  dye: { size: number; depth: number; relax: number };
   /** Amount from open water close by, from damp land, from the low fog level (x its density); x(1 - day x `day`). */
   from: { water: number; damp: number; live: number; day: number };
   stirs: readonly FogStirDef[];

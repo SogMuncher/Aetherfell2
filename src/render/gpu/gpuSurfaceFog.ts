@@ -61,9 +61,9 @@ export class GpuSurfaceFog {
     };
     this.walls = makeTexture(gl, gl.RGBA8, FOG_N, FOG_N, gl.RGBA, gl.UNSIGNED_BYTE);
     this.vel = [mk(gl.RG16F, gl.RG, true), mk(gl.RG16F, gl.RG, true)];
-    this.den = [mk(gl.R16F, gl.RED, true), mk(gl.R16F, gl.RED, true)];
+    this.den = [mk(gl.RG16F, gl.RG, true), mk(gl.RG16F, gl.RG, true)];
     this.pr = [mk(gl.R16F, gl.RED, false), mk(gl.R16F, gl.RED, false)];
-    this.aux = mk(gl.R16F, gl.RED, true);
+    this.aux = mk(gl.RG16F, gl.RG, true);
     this.amountTex = mk(gl.R8, gl.RED, true, AN);
     this.fbo = gl.createFramebuffer() as WebGLFramebuffer;
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
@@ -173,6 +173,7 @@ export class GpuSurfaceFog {
       gl.uniform4fv(loc(gl, p, 'uStirs'), local.subarray(0, Math.max(8, stirs.count * 8)));
       gl.uniform1i(loc(gl, p, 'uStirN'), stirs.count);
       gl.uniform1f(loc(gl, p, 'uDt'), dt);
+      gl.uniform2f(loc(gl, p, 'uOrg'), o.x, o.y);
     };
     run('walls', this.walls, [['uAmount', this.amountTex]], (p) => {
       solid.bind(p, 2);
