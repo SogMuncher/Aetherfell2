@@ -14,13 +14,16 @@ const f1 = (v: number): string => v.toFixed(4);
 export const FOG_VS = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 
+const NOISE = `
+float hash(vec2 p){ uvec2 q = uvec2(ivec2(floor(p))) * uvec2(1597334677u, 3812015801u); return float((q.x ^ q.y) * 1597334677u) / 4294967295.0; }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }`;
+
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
 const float N = ${FOG_N}.0; const float CELL = ${f1(F.cell)};
 out vec4 o;
-float hash(vec2 p){ uvec2 q = uvec2(ivec2(floor(p))) * uvec2(1597334677u, 3812015801u); return float((q.x ^ q.y) * 1597334677u) / 4294967295.0; }
-float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }`;
+${NOISE}`;
 
 const SOLID = `
 uniform highp sampler3D uSolid; uniform highp sampler2D uGround; uniform ivec3 uSolid0;
@@ -47,18 +50,23 @@ uniform sampler2D uVel, uWalls; uniform vec2 uShift;
 bool inField(vec2 c){ return c.x >= 0.0 && c.y >= 0.0 && c.x < N && c.y < N; }
 // Old fields are read where this cell was before the field moved (uShift cells); new cells start still.
 vec2 velAt(vec2 c){ return inField(c) ? texture(uVel, c / N).xy : vec2(0.0); }
-bool wallAt(vec2 c){ return inField(c) && texelFetch(uWalls, ivec2(c), 0).r > 0.5; }`;
+bool wallAt(vec2 c){ return inField(c) && texelFetch(uWalls, ivec2(c), 0).r > 0.5; }
+// 1 when no wall stands between cell c and a stir at s (cells): a blast behind a wall leaves this side be.
+float openTo(vec2 c, vec2 s){ vec2 d = s - c; float n = min(ceil(length(d)), 16.0);
+  for (float i = 1.0; i < 16.0; i++){ if (i >= n) break; if (wallAt(c + d * (i / n))) return 0.0; } return 1.0; }`;
 
-// Per stir: a = x, y, reach, heat clear; b = push x, push y, outward push. pushAt = the fog's own shove (xy) and its spread (z).
+// Per stir: a = x, y, reach, heat clear; b = push x, push y, outward push. The push rides the air (kept divergence-free, so fog
+// parts round a walker); only the outward shove squeezes the fog itself: spreadAt = its outward carry (xy) and divergence (z).
 const STIRS = `
 uniform vec4 uStirs[${MAX_STIRS * 2}]; uniform int uStirN;
-vec3 pushAt(vec2 pm){
-  vec3 r = vec3(0.0);
+vec3 spreadAt(vec2 c){
+  vec3 r = vec3(0.0); vec2 pm = c * CELL;
   for (int i = 0; i < ${MAX_STIRS}; i++){
     if (i >= uStirN) break;
-    vec4 a = uStirs[i * 2]; vec4 b = uStirs[i * 2 + 1]; vec2 e = pm - a.xy; float rr = a.z * a.z;
+    vec4 a = uStirs[i * 2]; vec4 b = uStirs[i * 2 + 1]; if (b.z <= 0.0) continue; vec2 e = pm - a.xy; float rr = a.z * a.z;
     float g = exp(-dot(e, e) / rr); if (g < 0.01) continue;
-    r += vec3(b.xy + b.z * e / a.z, dot(b.xy, -2.0 * e / rr) + b.z / a.z * (2.0 - 2.0 * dot(e, e) / rr)) * g;
+    g *= openTo(c, a.xy / CELL);
+    r += vec3(b.z * e / a.z, b.z / a.z * (2.0 - 2.0 * dot(e, e) / rr)) * g;
   }
   return r;
 }`;
@@ -73,11 +81,25 @@ ${READ}
 ${STIRS}
 uniform sampler2D uCurl; uniform float uDt, uSettle, uSwirl, uTime; uniform vec2 uWind, uOrg;
 float curlAt(vec2 c){ return inField(c) ? texelFetch(uCurl, ivec2(c), 0).r : 0.0; }
+vec2 vt(vec2 i){ return inField(i) ? texelFetch(uVel, ivec2(i), 0).xy : vec2(0.0); }
+vec4 cr(float t){ float t2 = t * t, t3 = t2 * t; return 0.5 * vec4(-t3 + 2.0 * t2 - t, 3.0 * t3 - 5.0 * t2 + 2.0, -3.0 * t3 + 4.0 * t2 + t, t3 - t2); }
+// Catmull-Rom back trace kept within its four middle cells: a bilinear one blurs every swirl away within a second or two.
+vec2 velCubic(vec2 p){
+  p -= 0.5; vec2 i = floor(p), f = p - i; vec4 wx = cr(f.x), wy = cr(f.y); vec2 r = vec2(0.0);
+  for (int y = 0; y < 4; y++){ vec2 row = vec2(0.0);
+    for (int x = 0; x < 4; x++) row += vt(i + vec2(x - 1, y - 1) + 0.5) * wx[x];
+    r += row * wy[y]; }
+  vec2 s0 = vt(i + 0.5), s1 = vt(i + vec2(1.5, 0.5)), s2 = vt(i + vec2(0.5, 1.5)), s3 = vt(i + 1.5);
+  return clamp(r, min(min(s0, s1), min(s2, s3)), max(max(s0, s1), max(s2, s3)));
+}
 void main(){
   vec2 c = gl_FragCoord.xy;
   if (wallAt(c)) { o = vec4(0.0); return; }
   vec2 q = c + uShift;
-  vec2 v = velAt(q - velAt(q) * uDt / CELL);
+  vec2 bk = q - velAt(q) * uDt / CELL;
+  // A touch of blur on the finest scale only: the shared-grid pressure solve can't see cell-sized checkers, and the swirl keeping would feed them.
+  vec2 nb = 0.25 * (velAt(bk + vec2(1, 0)) + velAt(bk - vec2(1, 0)) + velAt(bk + vec2(0, 1)) + velAt(bk - vec2(0, 1)));
+  vec2 v = mix(velCubic(bk), nb, 0.15);
   // Keep the small swirls alive (vorticity confinement): numerical blur would flatten them in a second.
   vec2 g = vec2(abs(curlAt(q + vec2(1, 0))) - abs(curlAt(q - vec2(1, 0))), abs(curlAt(q + vec2(0, 1))) - abs(curlAt(q - vec2(0, 1))));
   v += uSwirl * vec2(g.y, -g.x) / (length(g) + 1e-4) * curlAt(q) * uDt;
@@ -91,6 +113,7 @@ void main(){
     if (i >= uStirN) break;
     vec4 a = uStirs[i * 2]; vec4 b = uStirs[i * 2 + 1]; vec2 d = pm - a.xy;
     float w = exp(-dot(d, d) / (a.z * a.z)); if (w < 0.02) continue;
+    w *= openTo(c, a.xy / CELL);
     v += (b.xy + d / max(length(d), 0.05) * b.z - v) * w * k;
   }
   o = vec4(clamp(v, vec2(-20.0), vec2(20.0)), 0.0, 1.0);
@@ -130,7 +153,7 @@ uniform sampler2D uDen; uniform float uDt;
 void main(){
   vec2 c = gl_FragCoord.xy; vec4 w = texelFetch(uWalls, ivec2(c), 0);
   if (w.r > 0.5) { o = vec4(0.0); return; }
-  vec2 b = c + uShift - (texture(uVel, c / N).xy + pushAt(c * CELL).xy) * uDt / CELL;
+  vec2 b = c + uShift - (texture(uVel, c / N).xy + spreadAt(c).xy) * uDt / CELL;
   o = vec4(inField(b) ? texture(uDen, b / N).r : w.g, 0.0, 0.0, 1.0);
 }`;
 
@@ -145,7 +168,7 @@ float old(vec2 c){ return texelFetch(uDen, clamp(ivec2(c), ivec2(0), ivec2(int(N
 void main(){
   vec2 c = gl_FragCoord.xy; ivec2 ci = ivec2(c); vec4 w = texelFetch(uWalls, ci, 0);
   if (w.r > 0.5) { o = vec4(0.0); return; }
-  vec3 pu = pushAt(c * CELL); vec2 V = (texture(uVel, c / N).xy + pu.xy) * uDt / CELL;
+  vec3 pu = spreadAt(c); vec2 V = (texture(uVel, c / N).xy + pu.xy) * uDt / CELL;
   float fh = texelFetch(uFwd, ci, 0).r, d = fh;
   vec2 q = c + uShift, b = q - V;
   if (inField(q) && inField(b)) {
@@ -163,7 +186,7 @@ void main(){
   for (int i = 0; i < ${MAX_STIRS}; i++){
     if (i >= uStirN) break;
     vec4 a = uStirs[i * 2]; if (a.w <= 0.0) continue; vec2 e = pm - a.xy;
-    d *= 1.0 - a.w * exp(-dot(e, e) / (a.z * a.z)) * k;
+    d *= 1.0 - a.w * exp(-dot(e, e) / (a.z * a.z)) * k * openTo(c, a.xy / CELL);
   }
   o = vec4(clamp(d, 0.0, 3.0), 0.0, 0.0, 1.0);
 }`;
@@ -173,10 +196,17 @@ export const SHEET_VS = `#version 300 es
 precision highp float; precision highp sampler3D;
 layout(location = 0) in vec2 aAt;
 ${SOLID}
-uniform mat4 uVP; uniform vec3 uEye0;
+uniform mat4 uVP; uniform vec3 uEye0; uniform sampler2D uDen; uniform vec2 uWind; uniform float uTime;
+${NOISE}
 out vec2 vLocal; out vec3 vRel;
 void main(){
-  vec2 p = vec2(uSolid0.xy) + aAt; vec3 w = vec3(p, groundAt(p) + ${f1(F.lift)});
+  vec2 p = vec2(uSolid0.xy) + aAt; vec2 uv = aAt / ${S}.0, e = vec2(0.75 / ${S}.0, 0.0);
+  // The fog swells over its heaps and rolls with the wind, gently: the 1 m grid's corners must never show as peaks.
+  float den = 0.25 * (texture(uDen, uv + e).r + texture(uDen, uv - e).r + texture(uDen, uv + e.yx).r + texture(uDen, uv - e.yx).r);
+  vec2 nq = (p - uWind * uTime) / ${f1(F.heave.size)};
+  float roll = vnoise(nq) * 0.65 + vnoise(nq * 2.1 + 3.3) * 0.35;
+  float body = min(den, 1.6);
+  vec3 w = vec3(p, groundAt(p) + ${f1(F.lift)} + body * (${f1(F.heave.den)} + ${f1(F.heave.wind)} * roll) * (1.0 - 0.4 * smoothstep(1.0, 1.6, body)));
   vLocal = aAt; vRel = w - uEye0;
   gl_Position = uVP * vec4(vRel, 1.0);
 }`;
@@ -191,21 +221,25 @@ void main(){
   float edge = 1.0 - smoothstep(uFade - 12.0, uFade, length(vRel.xy));
   if (den * edge < 0.01) discard;
   // Wisps ride the flow: two copies drifting with it, half a cycle apart, each faded in as the other resets.
-  vec2 v = texture(uVel, uv).xy; vec2 w = (vRel.xy + uEye0.xy - floor(uEye0.xy / 512.0) * 512.0) / ${f1(F.wisp)};
+  vec2 v = texture(uVel, uv).xy; v *= min(1.0, 2.0 / (length(v) + 1e-4)); vec2 w = (vRel.xy + uEye0.xy - floor(uEye0.xy / 512.0) * 512.0) / ${f1(F.wisp)};
   float t0 = fract(uTime * 0.25), t1 = fract(uTime * 0.25 + 0.5);
-  float a0 = wisps(w - v * t0 * 4.0 / ${f1(F.wisp)}), a1 = wisps(w + 31.7 - v * t1 * 4.0 / ${f1(F.wisp)});
+  float a0 = wisps(w - v * t0 * 1.5 / ${f1(F.wisp)}), a1 = wisps(w + 31.7 - v * t1 * 1.5 / ${f1(F.wisp)});
   float wisp = mix(a0, a1, abs(t0 * 2.0 - 1.0));
   // Thin fog frays into wisps, thick fog keeps its body.
+  // Piles look full, never blown out: a soft cap on how much fog shows.
+  float raw = den; den = ${f1(F.cap)} * (1.0 - exp(-raw / ${f1(F.cap)}));
   float thick = den * (1.0 - ${f1(F.wispy)} * (1.0 - wisp) * (1.0 - 0.5 * min(den, 1.0)));
   if (thick * edge < 0.005) discard;
   // The fog's top as a surface (its depth is the density) so heaps and hollows catch the light.
   float e = 1.0 / N; vec2 gr = vec2(texture(uDen, uv + vec2(e, 0)).r - texture(uDen, uv - vec2(e, 0)).r, texture(uDen, uv + vec2(0, e)).r - texture(uDen, uv - vec2(0, e)).r);
+  gr *= exp(-raw / ${f1(F.cap)});
   vec3 n = normalize(vec3(-gr * ${f1(F.relief / (2 * F.cell))}, 1.0));
   float s = max(abs(normalize(vRel).z), ${f1(1 / F.grazing)});
   float a = (1.0 - exp(-${f1(F.thick)} * thick * (0.35 + 0.65 * min(thick, 1.5)) / s)) * edge;
   vec3 sun = uSun * smoothstep(-0.05, 0.15, uSunDir.z) * (0.35 + 0.65 * max(dot(n, uSunDir), 0.0));
   vec3 lamps = lightsFacing(vRel + uEye0 + vec3(0.0, 0.0, 0.2 + 0.3 * min(thick, 1.5)), n, 0.35) * ${f1(F.glow)};
   // Thick fog scatters more and looks whiter; thin fog lets the ground's dark through.
-  float body = 0.6 + 0.5 * smoothstep(0.0, 1.3, thick);
+  // Swirls get a faint pale rim where the fog's edge is steep, so their shapes read.
+  float body = 0.6 + 0.4 * smoothstep(0.0, 1.3, thick) + ${f1(F.rim)} * smoothstep(0.05, 0.3, length(gr));
   o = vec4(uCol * (uAmb * (0.55 + 0.45 * n.z) + sun + lamps + ${f1(F.shine)}) * body, a);
 }`;

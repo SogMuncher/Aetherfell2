@@ -47,6 +47,7 @@ export class GpuSurfaceFog {
   private drawn = false;
   private lastTime = 0;
   private realm = '';
+  private readonly wind = { x: 0, y: 0 };
 
   constructor(private readonly gl: WebGL2RenderingContext, clouds: GpuClouds) {
     this.ok = gl.getExtension('EXT_color_buffer_float') !== null;
@@ -146,6 +147,8 @@ export class GpuSurfaceFog {
     const dt = Math.min(time - this.lastTime, 1 / 30);
     this.lastTime = time;
     if (dt <= 0) return;
+    this.wind.x = stirs.wind.x;
+    this.wind.y = stirs.wind.y;
     const local = this.stirsLocal;
     for (let i = 0; i < stirs.count * 8; i++) local[i] = stirs.data[i]! - (i % 8 === 0 ? o.x : i % 8 === 1 ? o.y : 0);
     gl.disable(gl.DEPTH_TEST);
@@ -235,6 +238,7 @@ export class GpuSurfaceFog {
     gl.uniform3f(loc(gl, p, 'uSun'), env.sunR, env.sunG, env.sunB);
     gl.uniform3f(loc(gl, p, 'uSunDir'), env.lx, env.ly, env.lz);
     gl.uniform1f(loc(gl, p, 'uTime'), time % 1000);
+    gl.uniform2f(loc(gl, p, 'uWind'), this.wind.x, this.wind.y);
     gl.uniform1f(loc(gl, p, 'uFade'), S / 2 - GPU_SOLID.step);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);

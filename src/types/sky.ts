@@ -188,6 +188,11 @@ export interface SurfaceFogDef {
   /** Fine wisps: size (m) and how strongly they break the fog up (0..1). */
   wisp: number;
   wispy: number;
+  /** Piles look no thicker than about this much fog; a faint pale rim on steep fog edges (swirls' outlines). */
+  cap: number;
+  rim: number;
+  /** The sheet swells up over thick fog (m at full fog) and rolls with the wind (m, noise `size` m across). Keep small. */
+  heave: { den: number; wind: number; size: number };
   /** Amount from open water close by, from damp land, from the low fog level (x its density); x(1 - day x `day`). */
   from: { water: number; damp: number; live: number; day: number };
   stirs: readonly FogStirDef[];
