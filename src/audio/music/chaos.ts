@@ -50,6 +50,7 @@ export const TENSION = { add: 1, max: 7, fade: 3, rise: 0.2, top: 96 };
 export const ROGUES: readonly InstrumentId[] = [
   'duduk', 'hurdyGurdy', 'reed', 'dulcimer', 'boneFlute', 'wraith', 'lyre', 'musicBox', 'pizzicato',
   'ocarina', 'panpipe', 'fiddle', 'glass', 'celesta', 'horn', 'harp', 'marimba', 'bowl',
+  'oud', 'psaltery', 'lowWhistle', 'shawm', 'cimbalom', 'gamba', 'handbell',
 ];
 
 /**
@@ -66,13 +67,13 @@ export const TWISTS = {
   weights: { swap: 5, guest: 4, octave: 2, strip: 2, feel: 2, borrow: 2, haze: 2, shine: 1, lurch: 2, shift: 1 },
   /** Instruments a swapped layer may borrow, by role. */
   voices: {
-    melody: ['duduk', 'reed', 'fiddle', 'ocarina', 'boneFlute', 'hurdyGurdy', 'horn', 'flute', 'panpipe', 'wraith'],
-    counter: ['lyre', 'dulcimer', 'pizzicato', 'harp', 'celesta', 'musicBox', 'glass', 'cello'],
-    arp: ['harp', 'lute', 'dulcimer', 'marimba', 'celesta', 'musicBox', 'lyre', 'glass'],
-    ostinato: ['spiccato', 'pizzicato', 'lute', 'marimba', 'dulcimer'],
+    melody: ['duduk', 'reed', 'fiddle', 'ocarina', 'boneFlute', 'hurdyGurdy', 'horn', 'flute', 'panpipe', 'wraith', 'shawm', 'lowWhistle', 'gamba'],
+    counter: ['lyre', 'dulcimer', 'pizzicato', 'harp', 'celesta', 'musicBox', 'glass', 'cello', 'psaltery', 'oud', 'gamba', 'handbell'],
+    arp: ['harp', 'lute', 'dulcimer', 'marimba', 'celesta', 'musicBox', 'lyre', 'glass', 'psaltery', 'cimbalom', 'oud', 'theorbo'],
+    ostinato: ['spiccato', 'pizzicato', 'lute', 'marimba', 'dulcimer', 'cimbalom', 'theorbo'],
     pad: ['warmPad', 'darkPad', 'strings', 'choir', 'organ', 'monks', 'lowChoir'],
-    bass: ['cello', 'pluckBass', 'bowedBass', 'tuba'],
-    texture: ['bell', 'glass', 'bowl', 'musicBox', 'wraith', 'celesta'],
+    bass: ['cello', 'pluckBass', 'bowedBass', 'tuba', 'theorbo'],
+    texture: ['bell', 'glass', 'bowl', 'musicBox', 'wraith', 'celesta', 'handbell', 'tubularBell'],
   } as Partial<Record<LayerRole, readonly InstrumentId[]>>,
   /** Modes a section may borrow from outside its style. */
   borrow: ['dorian', 'phrygian', 'lydian', 'mixolydian', 'aeolian', 'harmonicMinor', 'phrygianDominant', 'melodicMinor'] as readonly ModeId[],

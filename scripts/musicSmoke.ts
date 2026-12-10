@@ -16,6 +16,8 @@ import { CONTENT, thingDef } from '../src/content';
 import { MoodTracker, emptySignals } from '../src/audio/music/signals';
 import { compose } from '../src/audio/music/composer';
 import { MusicRng } from '../src/audio/music/theory';
+import { MODELS, MODEL_RATE, renderModel, type ModelId } from '../src/audio/music/models';
+import { develop } from '../src/audio/music/phrasing';
 import type { Band, BarPlan, Beat } from '../src/audio/music/band';
 import type { Channel } from '../src/audio/music/mixer';
 import type { SimEvent } from '../src/types';
@@ -217,6 +219,51 @@ check('wandering styles can fall fully quiet for a while', STYLE_IDS.filter((id)
   const flyers = profiles.filter(([id]) => thingDef(CONTENT, id).actor?.fly);
   check('flying creatures call by day and chatter more', flyers.length > 0 && flyers.every(([, v]) => v?.calls === 'day' && v.chatty > 1));
   check('a squealing voice never calls out', profiles.every(([, v]) => v?.gesture !== 'squeal' || v.calls === 'never'));
+}
+
+{
+  // Modelled instruments: every model renders a clean note, and strings sound at the pitch asked (within 5 cents).
+  const ids = Object.keys(MODELS) as ModelId[];
+  const clean = ids.filter((id) => {
+    const a = renderModel(id, 220, 0.5);
+    let peak = 0;
+    for (const v of a) {
+      if (!Number.isFinite(v)) return false;
+      peak = Math.max(peak, Math.abs(v));
+    }
+    return a.length > MODEL_RATE * 0.05 && peak > 0.99 && peak <= 1.0001;
+  });
+  check('every modelled instrument renders a clean, normalised note', clean.length === ids.length, ids.filter((i) => !clean.includes(i)).join(' '));
+  const cents = (id: ModelId, f: number): number => {
+    const a = renderModel(id, f, 0.5);
+    const from = Math.round(MODEL_RATE * 0.1);
+    const n = Math.round(MODEL_RATE * 0.1);
+    const lag = MODEL_RATE / f;
+    let best = 0, bestR = -Infinity;
+    for (let L = Math.floor(lag * 0.9); L <= Math.ceil(lag * 1.1); L++) {
+      let r = 0;
+      for (let i = from; i < from + n; i++) r += (a[i] ?? 0) * (a[i + L] ?? 0);
+      if (r > bestR) { bestR = r; best = L; }
+    }
+    const r0 = (L: number): number => { let r = 0; for (let i = from; i < from + n; i++) r += (a[i] ?? 0) * (a[i + L] ?? 0); return r; };
+    const y0 = r0(best - 1), y2 = r0(best + 1);
+    const peakL = best + (0.5 * (y0 - y2)) / (y0 - 2 * bestR + y2 || 1);
+    return 1200 * Math.log2((MODEL_RATE / peakL) / f);
+  };
+  const tuning = [['harp', 110], ['harp', 880], ['lute', 330], ['pluckBass', 65], ['psaltery', 1320]] as const;
+  const off = tuning.map(([id, f]) => [id, f, cents(id, f)] as const).filter(([, , c]) => Math.abs(c) > 5);
+  check('modelled strings are in tune', off.length === 0, off.map(([id, f, c]) => `${id}@${f}:${c.toFixed(1)}c`).join(' '));
+  // Development reworks a motif but keeps it inside its two bars.
+  const r = new MusicRng(5);
+  const motif = [{ step: 0, len: 4, deg: 0 }, { step: 4, len: 2, deg: 2 }, { step: 6, len: 6, deg: 4 }, { step: 12, len: 4, deg: 3 }];
+  let inside = true, changed = false;
+  for (let k = 0; k < 200; k++) {
+    const d = develop(motif, r, 16, false);
+    inside &&= d.every((n) => n.step >= 0 && n.len > 0 && n.step + n.len <= 16);
+    changed ||= JSON.stringify(d) !== JSON.stringify(motif);
+  }
+  check('motif development stays in its phrase and varies the tune', inside && changed);
+  check('a section opens on its plain motif', JSON.stringify(develop(motif, r, 16, true)) === JSON.stringify(motif));
 }
 
 if (failures()) throw new Error(`${failures()} music check(s) failed`);

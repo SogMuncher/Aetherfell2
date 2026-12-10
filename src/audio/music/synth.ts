@@ -5,6 +5,8 @@
  * Adding an instrument = adding one entry to INSTRUMENTS. Styles name instruments by id.
  */
 
+import { ModelBank } from './models';
+
 export interface Note {
   /** Start time on the audio clock. */
   t: number;
@@ -21,11 +23,14 @@ export class Synth {
   /** Notes currently sounding. */
   active = 0;
   budget = 120;
+  readonly models: ModelBank;
 
   constructor(
     readonly ctx: BaseAudioContext,
     readonly noise: AudioBuffer,
-  ) {}
+  ) {
+    this.models = new ModelBank(ctx);
+  }
 
   /** May a new note start? Low-priority notes give way first when the orchestra is busy. */
   allow(priority: number): boolean {
@@ -105,6 +110,16 @@ export class Synth {
     src.playbackRate.value = rate;
     src.connect(dst);
     src.start(t, Math.random() * 2);
+    src.stop(end + 0.05);
+    this.track(src);
+    return src;
+  }
+
+  buffer(buf: AudioBuffer, t: number, end: number, dst: AudioNode): AudioBufferSourceNode {
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(dst);
+    src.start(t);
     src.stop(end + 0.05);
     this.track(src);
     return src;
