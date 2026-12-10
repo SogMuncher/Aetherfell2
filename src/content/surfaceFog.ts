@@ -2,13 +2,13 @@
 import type { SurfaceFogDef } from '../types';
 
 export const SURFACE_FOG: SurfaceFogDef = {
-  cell: 0.5,
+  cell: 0.25,
   lift: 0.07,
   colour: [200, 204, 212],
   thick: 1.8,
   grazing: 2.5,
   solve: 20,
-  swirl: 5,
+  swirl: 10,
   settle: 0.15,
   breeze: { push: 0.9, size: 7 },
   gather: 0.05,
@@ -24,12 +24,14 @@ export const SURFACE_FOG: SurfaceFogDef = {
   cap: 1.2,
   rim: 0.25,
   heave: { den: 0.35, wind: 0.15, size: 4 },
+  lumps: 0.6,
+  eddies: 0.6,
   dye: { size: 5, depth: 0.7, relax: 0.08 },
   from: { water: 1, damp: 0.8, live: 4, day: 0.5 },
   stirs: [
-    { from: 'bodies', push: 2.2, radius: 3, spread: 0.7 },
+    { from: 'bodies', push: 3, radius: 1.3, spread: 0.4 },
     { from: 'wind', push: 0.5, radius: 0 },
-    { from: 'swing', push: 8, radius: 1.2, ahead: 1, last: 0.3, spread: 0.6 },
+    { from: 'swing', push: 9, radius: 0.8, ahead: 1.1, last: 0.35, spread: 0.5, sweep: 2.4, charge: 1.5 },
     { from: 'hit', push: 3, radius: 0.9, burst: true, last: 0.2 },
     { from: 'spellCast', push: 4, radius: 1.4, ahead: 1.2, last: 0.35, spread: 0.4 },
     { from: 'spellBurst', push: 10, radius: 3.5, burst: true, last: 0.5 },

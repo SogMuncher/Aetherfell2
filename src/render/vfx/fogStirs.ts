@@ -16,10 +16,15 @@ interface Pulse {
   dy: number;
   at: number;
   row: FogStirDef;
+  /** Push times this (a wound-up blow pushes harder). */
+  power: number;
+  /** A sweeping blow: turns this far (radians, + = to the left) round x, y over its life, `ahead` m out. */
+  turn: number;
+  seed: number;
 }
 
 export class FogStirs {
-  /** Per stir: x, y, radius, clear; then push x, push y, outward push, 0. */
+  /** Per stir: x, y, radius, clear; then push x, push y, outward push, own pattern. */
   readonly data = new Float32Array(MAX_STIRS * 8);
   count = 0;
   readonly wind = { x: 0, y: 0 };
@@ -37,12 +42,14 @@ export class FogStirs {
   onEvent(e: SimEvent, state: SimState, time: number): void {
     const rows = this.rows.get(e.type);
     if (!rows) return;
-    const ev = e as { x?: number; y?: number; tx?: number; ty?: number; entity?: number };
+    const ev = e as { x?: number; y?: number; tx?: number; ty?: number; entity?: number; angle?: number; power?: number };
     const who = ev.entity !== undefined ? state.entities.get(ev.entity) : undefined;
     const x = ev.x ?? who?.pos.x;
     const y = ev.y ?? who?.pos.y;
     if (x === undefined || y === undefined) return;
+    const seed = (time * 7.31) % 97;
     for (const row of rows) {
+      const power = 1 + (row.charge ?? 0) * (ev.power ?? 0);
       let dx = who ? Math.cos(who.angle) : 0;
       let dy = who ? Math.sin(who.angle) : 0;
       if (ev.tx !== undefined && ev.ty !== undefined) {
@@ -51,12 +58,13 @@ export class FogStirs {
         const ly = ev.ty - y;
         const len = Math.hypot(lx, ly);
         const n = Math.min(6, Math.max(1, Math.ceil(len / (row.radius * 2))));
-        for (let i = 0; i < n; i++) this.pulse({ x: x + (lx * (i + 0.5)) / n, y: y + (ly * (i + 0.5)) / n, dx: lx / (len || 1), dy: ly / (len || 1), at: time, row });
+        for (let i = 0; i < n; i++) this.pulse({ x: x + (lx * (i + 0.5)) / n, y: y + (ly * (i + 0.5)) / n, dx: lx / (len || 1), dy: ly / (len || 1), at: time, row, power, turn: 0, seed: seed + i * 3.1 });
         continue;
       }
-      const a = row.ahead ?? 0;
       if (!who) dx = dy = 0;
-      this.pulse({ x: x + dx * a, y: y + dy * a, dx, dy, at: time, row });
+      // A blow's analog angle (screen space, 0 = blade moving right, PI/2 = down): its sideways share sweeps an arc, a level cut the widest.
+      const turn = row.sweep !== undefined && ev.angle !== undefined ? -Math.cos(ev.angle) * row.sweep : 0;
+      this.pulse({ x, y, dx, dy, at: time, row, power, turn, seed });
     }
   }
 
@@ -78,20 +86,31 @@ export class FogStirs {
         this.pulses.splice(i, 1);
         continue;
       }
-      const k = p.row.push * f;
-      if (p.row.burst === true) this.put(p.x, p.y, p.row.radius, (p.row.clear ?? 0) * f, 0, 0, k);
-      else this.put(p.x, p.y, p.row.radius, (p.row.clear ?? 0) * f, p.dx * k, p.dy * k, k * (p.row.spread ?? 0));
+      const k = p.row.push * f * p.power;
+      const a = p.row.ahead ?? 0;
+      // Along the arc: facing turned by the part of the sweep done so far, pushing along the blade's way (round the arc, and out).
+      const t = p.turn * (1 - f - 0.5);
+      const c = Math.cos(t);
+      const s = Math.sin(t);
+      const fx = p.dx * c - p.dy * s;
+      const fy = p.dx * s + p.dy * c;
+      const side = Math.min(1, Math.abs(p.turn));
+      const sg = Math.sign(p.turn);
+      const px = fx * (1 - side) - fy * sg * side;
+      const py = fy * (1 - side) + fx * sg * side;
+      if (p.row.burst === true) this.put(p.x, p.y, p.row.radius, (p.row.clear ?? 0) * f, 0, 0, k, p.seed);
+      else this.put(p.x + fx * a, p.y + fy * a, p.row.radius, (p.row.clear ?? 0) * f, px * k, py * k, k * (p.row.spread ?? 0), p.seed);
     }
     const row = this.rows.get('bodies')?.[0];
     if (!row) return;
     for (const b of bodies) {
       if (this.count >= MAX_STIRS) break;
       if (b.vx * b.vx + b.vy * b.vy < 0.04 || b.z - tiles.ground(b.x, b.y) > LOW) continue;
-      this.put(b.x, b.y, b.radius * row.radius, 0, b.vx * row.push, b.vy * row.push, Math.hypot(b.vx, b.vy) * row.push * (row.spread ?? 0));
+      this.put(b.x, b.y, b.radius * row.radius, 0, b.vx * row.push, b.vy * row.push, Math.hypot(b.vx, b.vy) * row.push * (row.spread ?? 0), (b.id * 1.37) % 97);
     }
   }
 
-  private put(x: number, y: number, r: number, clear: number, px: number, py: number, out: number): void {
+  private put(x: number, y: number, r: number, clear: number, px: number, py: number, out: number, seed: number): void {
     if (this.count >= MAX_STIRS) return;
     const d = this.data;
     const o = this.count++ * 8;
@@ -102,6 +121,6 @@ export class FogStirs {
     d[o + 4] = px;
     d[o + 5] = py;
     d[o + 6] = out;
-    d[o + 7] = 0;
+    d[o + 7] = seed;
   }
 }

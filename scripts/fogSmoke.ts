@@ -50,8 +50,15 @@ stirs.onEvent({ type: 'swing', entity: me.id, dir: 'right', angle: 0, x: me.pos.
 stirs.onEvent({ type: 'spellBurst', spell: 'x', x: me.pos.x + 5, y: me.pos.y, z: me.z }, sim.state, 100);
 stirs.collect([], sim.tiles, null, 100.05);
 const swing = CONTENT.surfaceFog.stirs.find((r) => r.from === 'swing');
-const sy = stirs.data[9] ?? 0;
-check('a swing stirs the fog in front of the swinger, along their facing', stirs.count === 2 && Math.abs(sy - me.pos.y - (swing?.ahead ?? 0)) < 0.01 && (stirs.data[13] ?? 0) > 0, `${stirs.count} stirs`);
+const [sx0, sy0] = [(stirs.data[8] ?? 0) - me.pos.x, (stirs.data[9] ?? 0) - me.pos.y];
+check('a level cut to the right starts on the swinger\'s left, out front, and pushes the fog rightwards', stirs.count === 2 && sx0 < -0.1 && sy0 > 0 && Math.abs(Math.hypot(sx0, sy0) - (swing?.ahead ?? 0)) < 0.01 && (stirs.data[12] ?? 0) > 0, `${stirs.count} stirs at ${sx0.toFixed(2)},${sy0.toFixed(2)}`);
+const hard = Math.hypot(stirs.data[12] ?? 0, stirs.data[13] ?? 0);
+stirs.onEvent({ type: 'swing', entity: me.id, dir: 'thrust', angle: -Math.PI / 2, x: me.pos.x, y: me.pos.y, power: 0 }, sim.state, 50);
+stirs.collect([], sim.tiles, null, 50.05);
+check('a thrust pushes straight ahead, and a light blow pushes less than a wound-up one', Math.abs((stirs.data[0] ?? 0) - me.pos.x) < 0.01 && (stirs.data[5] ?? 0) > 0 && Math.hypot(stirs.data[4] ?? 0, stirs.data[5] ?? 0) < hard);
+stirs.onEvent({ type: 'swing', entity: me.id, dir: 'right', angle: 0, x: me.pos.x, y: me.pos.y, power: 1 }, sim.state, 100);
+stirs.onEvent({ type: 'spellBurst', spell: 'x', x: me.pos.x + 5, y: me.pos.y, z: me.z }, sim.state, 100);
+stirs.collect([], sim.tiles, null, 100.05);
 check('a spell blast pushes the fog outward without burning it away', (stirs.data[6] ?? 0) > 0 && stirs.data[4] === 0 && stirs.data[3] === 0);
 check('a swing also shoves fog aside, leaving a hollow', (stirs.data[14] ?? 0) > 0);
 stirs.collect([], sim.tiles, { x: 3, y: 0 }, 103);
