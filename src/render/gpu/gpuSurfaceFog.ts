@@ -189,7 +189,7 @@ export class GpuSurfaceFog {
       gl.uniform2f(loc(gl, p, 'uOrg'), o.x, o.y);
       gl.uniform1f(loc(gl, p, 'uTime'), time % 1000);
     });
-    run('div', this.aux, [['uVel', this.vel[1]], ['uWalls', this.walls]]);
+    run('div', this.aux, [['uVel', this.vel[1]], ['uWalls', this.walls]], stir);
     if (moved) {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.pr[0], 0);
       gl.clearColor(0, 0, 0, 0);

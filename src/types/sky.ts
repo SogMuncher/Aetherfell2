@@ -151,6 +151,10 @@ export interface FogStirDef {
   last?: number;
   /** Share of the fog cleared at the middle (heat and blasts thin it). */
   clear?: number;
+  /** A blow sweeps round its maker this far (radians) for a level cut, less as it turns upright (the event's analog angle). */
+  sweep?: number;
+  /** Push grows by this share of how wound up the blow was (the event's power, 0..1). */
+  charge?: number;
 }
 
 /**
@@ -195,6 +199,9 @@ export interface SurfaceFogDef {
   rim: number;
   /** The sheet swells up over thick fog (m at full fog) and rolls with the wind (m, noise `size` m across). Keep small. */
   heave: { den: number; wind: number; size: number };
+  /** How uneven pushes are round their middle (0..1) and how much turning shove (eddies) they shed, as a share of the push. */
+  lumps: number;
+  eddies: number;
   /** The swirl pattern the air carries (dye): its size (m), how much it thins and thickens the fog (0..1), how fast it returns (/s). */
   dye: { size: number; depth: number; relax: number };
   /** Amount from open water close by, from damp land, from the low fog level (x its density); x(1 - day x `day`). */

@@ -52,7 +52,7 @@ bool inField(vec2 c){ return c.x >= 0.0 && c.y >= 0.0 && c.x < N && c.y < N; }
 vec2 velAt(vec2 c){ return inField(c) ? texture(uVel, c / N).xy : vec2(0.0); }
 bool wallAt(vec2 c){ return inField(c) && texelFetch(uWalls, ivec2(c), 0).r > 0.5; }
 // 1 when no wall stands between cell c and a stir at s (cells): a blast behind a wall leaves this side be.
-float openTo(vec2 c, vec2 s){ vec2 d = s - c; float n = min(ceil(length(d)), 16.0);
+float openTo(vec2 c, vec2 s){ vec2 d = s - c; float n = min(ceil(length(d) * CELL * 2.0), 16.0);
   for (float i = 1.0; i < 16.0; i++){ if (i >= n) break; if (wallAt(c + d * (i / n))) return 0.0; } return 1.0; }`;
 
 // The swirl pattern (dye) the air carries: it winds into spirals round eddies and slowly returns to this world-fixed pattern.
@@ -60,18 +60,19 @@ const DYE = `
 uniform vec2 uOrg;
 float dyeAt(vec2 c){ vec2 q = (uOrg + c * CELL) / ${f1(F.dye.size)}; return smoothstep(0.2, 0.8, vnoise(q) * 0.6 + vnoise(q * 1.9 + 4.1) * 0.4); }`;
 
-// Per stir: a = x, y, reach, heat clear; b = push x, push y, outward push. The push rides the air (kept divergence-free, so fog
-// parts round a walker); only the outward shove squeezes the fog itself: spreadAt = its outward carry (xy) and divergence (z).
+// Per stir: a = x, y, reach, heat clear; b = push x, push y, outward push, own pattern. The outward push is a source in the
+// pressure solve, so the air itself blows out and carries the fog (heaped where it slows); lump() makes each one uneven.
 const STIRS = `
 uniform vec4 uStirs[${MAX_STIRS * 2}]; uniform int uStirN;
-vec3 spreadAt(vec2 c){
-  vec3 r = vec3(0.0); vec2 pm = c * CELL;
+float lump(vec2 e, float seed){ return vnoise(e / (length(e) + 1e-3) * 1.7 + seed) * 2.0 - 1.0; }
+float sourceAt(vec2 c){
+  float r = 0.0; vec2 pm = c * CELL;
   for (int i = 0; i < ${MAX_STIRS}; i++){
     if (i >= uStirN) break;
     vec4 a = uStirs[i * 2]; vec4 b = uStirs[i * 2 + 1]; if (b.z <= 0.0) continue; vec2 e = pm - a.xy; float rr = a.z * a.z;
     float g = exp(-dot(e, e) / rr); if (g < 0.01) continue;
-    g *= openTo(c, a.xy / CELL);
-    r += vec3(b.z * e / a.z, b.z / a.z * (2.0 - 2.0 * dot(e, e) / rr)) * g;
+    g *= openTo(c, a.xy / CELL) * (1.0 + ${f1(F.lumps)} * lump(e, b.w));
+    r += b.z / a.z * (2.0 - 2.0 * dot(e, e) / rr) * g;
   }
   return r;
 }`;
@@ -119,7 +120,10 @@ void main(){
     vec4 a = uStirs[i * 2]; vec4 b = uStirs[i * 2 + 1]; vec2 d = pm - a.xy;
     float w = exp(-dot(d, d) / (a.z * a.z)); if (w < 0.02) continue;
     w *= openTo(c, a.xy / CELL);
-    v += (b.xy + d / max(length(d), 0.05) * b.z - v) * w * k;
+    // Eddies shed round every push: a turning shove, uneven by direction, so pushed fog curls instead of leaving a round blob.
+    float dl = max(length(d), 0.05); vec2 t = vec2(-d.y, d.x) / dl;
+    float sw = ${f1(F.eddies)} * lump(d, b.w + 17.0) * (length(b.xy) + b.z);
+    v += (b.xy + d / dl * b.z * (1.0 + ${f1(F.lumps)} * lump(d, b.w)) + t * sw - v) * w * k;
   }
   o = vec4(clamp(v, vec2(-20.0), vec2(20.0)), 0.0, 1.0);
 }`;
@@ -131,10 +135,12 @@ bool outAt(ivec2 c){ return c.x < 0 || c.y < 0 || c.x >= int(N) || c.y >= int(N)
 
 // Walls let nothing through them: their side counts as still air.
 export const DIV_FS = `${HEAD}
-${NEAR}
-vec2 v(ivec2 c, vec2 own){ if (outAt(c)) return own; if (wallAt(c)) return vec2(0.0); return texelFetch(uVel, c, 0).xy; }
+${READ}
+${STIRS}
+vec2 v(ivec2 c, vec2 own){ if (!inField(vec2(c))) return own; if (wallAt(vec2(c))) return vec2(0.0); return texelFetch(uVel, c, 0).xy; }
 void main(){ ivec2 c = ivec2(gl_FragCoord.xy); vec2 m = texelFetch(uVel, c, 0).xy;
-  o = vec4(0.5 * ((v(c + ivec2(1, 0), m).x - v(c - ivec2(1, 0), m).x) + (v(c + ivec2(0, 1), m).y - v(c - ivec2(0, 1), m).y)), 0.0, 0.0, 1.0); }`;
+  float div = 0.5 * ((v(c + ivec2(1, 0), m).x - v(c - ivec2(1, 0), m).x) + (v(c + ivec2(0, 1), m).y - v(c - ivec2(0, 1), m).y));
+  o = vec4(div - sourceAt(gl_FragCoord.xy) * CELL, 0.0, 0.0, 1.0); }`;
 
 export const SOLVE_FS = `${HEAD}
 ${NEAR}
@@ -159,7 +165,7 @@ uniform sampler2D uDen; uniform float uDt;
 void main(){
   vec2 c = gl_FragCoord.xy; vec4 w = texelFetch(uWalls, ivec2(c), 0);
   if (w.r > 0.5) { o = vec4(0.0); return; }
-  vec2 b = c + uShift - (texture(uVel, c / N).xy + spreadAt(c).xy) * uDt / CELL;
+  vec2 b = c + uShift - texture(uVel, c / N).xy * uDt / CELL;
   o = vec4(inField(b) ? texture(uDen, b / N).rg : vec2(w.g, dyeAt(c)), 0.0, 1.0);
 }`;
 
@@ -175,7 +181,7 @@ vec2 old(vec2 c){ return texelFetch(uDen, clamp(ivec2(c), ivec2(0), ivec2(int(N)
 void main(){
   vec2 c = gl_FragCoord.xy; ivec2 ci = ivec2(c); vec4 w = texelFetch(uWalls, ci, 0);
   if (w.r > 0.5) { o = vec4(0.0); return; }
-  vec3 pu = spreadAt(c); vec2 V = (texture(uVel, c / N).xy + pu.xy) * uDt / CELL;
+  vec2 V = texture(uVel, c / N).xy * uDt / CELL;
   vec2 f2 = texelFetch(uFwd, ci, 0).rg, d2 = f2;
   vec2 q = c + uShift, b = q - V;
   if (inField(q) && inField(b)) {
@@ -185,14 +191,15 @@ void main(){
     vec2 s0 = old(b0), s1 = old(b0 + vec2(1, 0)), s2 = old(b0 + vec2(0, 1)), s3 = old(b0 + vec2(1, 1));
     d2 = clamp(d2, min(min(s0, s1), min(s2, s3)), max(max(s0, s1), max(s2, s3)));
   }
-  float fh = f2.x, d = d2.x * exp(-pu.z * uDt);
+  float fh = f2.x, d = d2.x * exp(-sourceAt(c) * uDt);
   // Spirals wound finer than a cell would only alias into hatching: blur the dye a little.
   vec4 dn = vec4(texelFetch(uFwd, clamp(ci + ivec2(1, 0), ivec2(0), ivec2(int(N) - 1)), 0).g, texelFetch(uFwd, clamp(ci - ivec2(1, 0), ivec2(0), ivec2(int(N) - 1)), 0).g,
     texelFetch(uFwd, clamp(ci + ivec2(0, 1), ivec2(0), ivec2(int(N) - 1)), 0).g, texelFetch(uFwd, clamp(ci - ivec2(0, 1), ivec2(0), ivec2(int(N) - 1)), 0).g);
   float dye = mix(d2.y, dot(dn, vec4(0.25)), min(1.0, uDt * 2.5));
   dye += (dyeAt(c) - dye) * (1.0 - exp(-uDt * ${f1(F.dye.relax)}));
   vec4 nb = vec4(fw(ci + ivec2(1, 0), fh), fw(ci - ivec2(1, 0), fh), fw(ci + ivec2(0, 1), fh), fw(ci - ivec2(0, 1), fh));
-  d += ${f1(F.slump / 2)} * uDt / (CELL * CELL) * (dot(nb, nb) - 4.0 * fh * fh);
+  // Explicit spreading: capped where one step would overshoot (fine cells and thick heaps), or it rings into checkers.
+  d += min(${f1(F.slump / 2)} * uDt / (CELL * CELL), 0.1 / max(fh, 0.05)) * (dot(nb, nb) - 4.0 * fh * fh);
   d += (w.g - d) * (1.0 - exp(-uDt * (d < w.g ? uGather : uThin)));
   vec2 pm = c * CELL; float k = min(1.0, uDt * 10.0);
   for (int i = 0; i < ${MAX_STIRS}; i++){
