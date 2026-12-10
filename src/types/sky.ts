@@ -166,6 +166,8 @@ export interface SurfaceFogDef {
   /** Size of one fluid cell (m), and of the fog's square round the eye (m): small, so its cells can be fine. */
   cell: number;
   span: number;
+  /** Extra height over water (m), over its waves, so fog and water never cross. */
+  overWater: number;
   /** Height of the sheet over the ground (m). */
   lift: number;
   colour: Rgb;

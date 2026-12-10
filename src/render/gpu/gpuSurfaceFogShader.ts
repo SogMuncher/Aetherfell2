@@ -3,6 +3,7 @@ import { CONTENT } from '../../content';
 import { MAX_STIRS } from '../vfx/fogStirs';
 import { GPU_SOLID } from './gpuSolid';
 import { LIGHT_LIST } from './gpuLight';
+import { WATER_SHADER } from './gpuWater';
 
 const F = CONTENT.surfaceFog;
 const S = GPU_SOLID.size;
@@ -222,7 +223,8 @@ export const SHEET_VS = `#version 300 es
 precision highp float; precision highp sampler3D;
 layout(location = 0) in vec2 aAt;
 ${SOLID}
-uniform mat4 uVP; uniform vec3 uEye0; uniform sampler2D uDen; uniform vec2 uWind, uFog0; uniform float uTime;
+uniform mat4 uVP; uniform vec3 uEye0; uniform sampler2D uDen, uDepth; uniform vec2 uWind, uFog0;
+${WATER_SHADER}
 ${NOISE}
 float shownAt(vec2 uv){ vec2 t = texture(uDen, uv).rg; return t.x * (${f1(1 - F.dye.depth)} + ${f1(2 * F.dye.depth)} * t.y); }
 out vec2 vLocal; out vec3 vRel;
@@ -235,7 +237,10 @@ void main(){
   float roll = vnoise(nq) * 0.65 + vnoise(nq * 2.1 + 3.3) * 0.35;
   // Thin fog lies flat on the ground; only where it gathers thick does it stand up.
   float body = smoothstep(${f1(F.heave.from)}, 1.2, den);
-  vec3 w = vec3(p, groundAt(p) + ${f1(F.lift)} + body * (${f1(F.heave.den)} + ${f1(F.heave.wind)} * roll));
+  // Over water it floats on the surface and rides its waves, splash rings and wakes, a little higher so the two never cross.
+  float wd = texture(uDepth, (aAt * ${f1(SHEET_STEP)} + 0.5) / ${f1(F.span + 1)}).r;
+  float wl = wd > 0.01 ? wd + waterLift(p, vec2(0.0), length(p - uEye0.xy)) + ${f1(F.overWater)} : 0.0;
+  vec3 w = vec3(p, groundAt(p) + wl + ${f1(F.lift)} + body * (${f1(F.heave.den)} + ${f1(F.heave.wind)} * roll));
   vLocal = aAt * ${f1(SHEET_STEP)}; vRel = w - uEye0;
   gl_Position = uVP * vec4(vRel, 1.0);
 }`;
@@ -252,7 +257,7 @@ void main(){
   // Pixel look: read everything at the ground textures' own pixel (16 per metre).
   vec2 loc = uPixel > 0.5 ? (floor(vLocal * 16.0) + 0.5) / 16.0 : vLocal;
   vec2 uv = loc / ${f1(F.span)}; float den = shownAt(uv);
-  float edge = 1.0 - smoothstep(uFade * 0.6, uFade, length(vRel.xy));
+  float edge = 1.0 - smoothstep(2.0, uFade, length(vRel.xy));
   if (den * edge < 0.01) discard;
   // Wisps ride the flow: two copies drifting with it, half a cycle apart, each faded in as the other resets.
   // Flow averaged over a metre: round an eddy's core the turning vectors cancel, so wisps there stay put instead of pinching.
@@ -280,6 +285,6 @@ void main(){
   // Swirls get a faint pale rim where the fog's edge is steep, so their shapes read.
   float body = 0.45 + 0.65 * smoothstep(0.05, 1.0, thick) + ${f1(F.rim)} * smoothstep(0.05, 0.3, length(gr));
   vec3 col = uCol * (uAmb * (0.55 + 0.45 * n.z) + sun + lamps + ${f1(F.shine)}) * body;
-  if (uPixel > 0.5) { a = floor(a * 8.0 + 0.5) / 8.0; col = floor(col * 12.0 + 0.5) / 12.0; }
+  if (uPixel > 0.5) { a = floor(a * 16.0 + 0.5) / 16.0; col = floor(col * 24.0 + 0.5) / 24.0; }
   o = vec4(col, a);
 }`;

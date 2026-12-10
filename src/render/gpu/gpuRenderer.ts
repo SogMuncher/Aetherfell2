@@ -213,7 +213,7 @@ export class GpuRenderer {
     this.solid.update(f.eye, f.tiles, f.volume, f.frames);
     // The air and its cloud shadows are built before the light pass reads them.
     this.clouds.prepare(f.eye, f.env, f.weather, f.time, { tiles: f.tiles, burning: f.burning, volume: f.volume });
-    this.surfaceFog.step(f.time, f.realm, f.env, f.weather, f.eye, this.solid, this.clouds, f.fogStirs);
+    this.surfaceFog.step(f.time, f.realm, f.env, f.weather, f.eye, this.solid, this.clouds, f.fogStirs, f.tiles);
     this.post.begin(w, h);
     this.sky.draw(cam, f.eye, f.env, f.time);
     this.post.surfaces(true);
@@ -238,7 +238,7 @@ export class GpuRenderer {
     this.clouds.draw(cam, f.eye, f.env, f.weather, w, h, this.post.depthTexture, this.post.litTarget, this.post.sceneTarget, NEAR, FAR, f.time);
     this.rays.draw(cam, f.env, w, h, this.post.depthTexture, this.clouds.cover, this.post.sceneTarget);
     gl.viewport(0, 0, w, h);
-    this.surfaceFog.draw(viewProj(ORIGIN, cam, NEAR, FAR), f.eye, f.env, f.time, this.solid, this.light, f.post.fx.pixelFog);
+    this.surfaceFog.draw(viewProj(ORIGIN, cam, NEAR, FAR), f.eye, f.env, f.time, this.solid, this.light, f.post.fx.pixelFog, f.ripples);
     if (this.frames % 30 === 1) this.biomeAir = CONTENT.biomes[this.sampler.sample(f.eye.x, f.eye.y, 1).biome]?.air;
     const air = CONTENT.realms[f.realm]?.air ?? this.biomeAir;
     this.air.draw(vp, f.eye, air, f.time, 0.35 + 0.65 * f.env.day, f.env.open ? f.weather.wind : STILL);
