@@ -1,12 +1,13 @@
 // Surface fog on the graphics card: a stable-fluid grid over the solid field round the eye, kept out of walls, drawn as a sheet on the ground.
 import { CONTENT, airMoisture, sunHeight } from '../../content';
-import type { WeatherState } from '../../types';
+import type { ReadonlyTiles, WeatherState } from '../../types';
 import { waterNear } from '../airFog';
 import type { Env } from '../env';
 import { MAX_STIRS, type FogStirs } from '../vfx/fogStirs';
 import type { GpuClouds } from './gpuClouds';
 import { fogAtGlsl } from './gpuCloudsShader';
 import type { GpuLight } from './gpuLight';
+import type { Ripples } from './gpuWater';
 import type { GpuSolid } from './gpuSolid';
 import { ADV_FS, CURL_FS, DENS_FS, DIV_FS, FOG_N, FOG_VS, GRAD_FS, SHEET_FS, SHEET_STEP, SHEET_VS, SOLVE_FS, VEL_FS, WALLS_FS } from './gpuSurfaceFogShader';
 import { compile, loc, makeTexture } from './glUtil';
@@ -36,6 +37,9 @@ export class GpuSurfaceFog {
   private readonly aux: Tex;
   private readonly fwd: Tex;
   private readonly amountTex: Tex;
+  /** Water depth over the ground per metre of the field, so the sheet floats on water. */
+  private readonly depthTex: Tex;
+  private readonly depth = new Float32Array((SPAN + 1) * (SPAN + 1));
   private readonly amount = new Uint8Array(AN * AN);
   private readonly fbo: WebGLFramebuffer;
   private readonly vao: WebGLVertexArrayObject;
@@ -71,6 +75,7 @@ export class GpuSurfaceFog {
     this.aux = mk(gl.RG16F, gl.RG, true);
     this.fwd = mk(gl.RG16F, gl.RG, true);
     this.amountTex = mk(gl.R8, gl.RED, true, AN);
+    this.depthTex = mk(gl.R16F, gl.RED, true, SPAN + 1);
     this.fbo = gl.createFramebuffer() as WebGLFramebuffer;
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
     const [fn, ft] = clouds.fogDims;
@@ -110,7 +115,16 @@ export class GpuSurfaceFog {
   }
 
   /** Where fog lies from the realm, open water and damp land, worked out on coarse squares now and then. */
-  private fillAmount(realm: string, env: Env, weather: WeatherState, eye: { x: number; y: number }): number {
+  private fillAmount(realm: string, env: Env, weather: WeatherState, eye: { x: number; y: number }, tiles: ReadonlyTiles): number {
+    for (let j = 0; j <= SPAN; j++) {
+      for (let i = 0; i <= SPAN; i++) {
+        const x = this.ox + i;
+        const y = this.oy + j;
+        this.depth[j * (SPAN + 1) + i] = Math.max(0, tiles.waterLevel(x, y) - tiles.ground(x, y));
+      }
+    }
+    this.gl.bindTexture(this.gl.TEXTURE_2D, this.depthTex);
+    this.gl.texSubImage2D(this.gl.TEXTURE_2D, 0, 0, 0, SPAN + 1, SPAN + 1, this.gl.RED, this.gl.FLOAT, this.depth);
     const base = CONTENT.realms[realm]?.surfaceFog ?? 0;
     const day = env.open ? Math.max(0, Math.min(1, sunHeight(CONTENT.rules.day, weather.time) * 3)) : 0;
     const k = 1 - day * F.from.day;
@@ -134,7 +148,7 @@ export class GpuSurfaceFog {
   }
 
   /** One step of the fluid (call once a frame, after the solid field is current). */
-  step(time: number, realm: string, env: Env, weather: WeatherState, eye: { x: number; y: number }, solid: GpuSolid, clouds: GpuClouds, stirs: FogStirs): void {
+  step(time: number, realm: string, env: Env, weather: WeatherState, eye: { x: number; y: number }, solid: GpuSolid, clouds: GpuClouds, stirs: FogStirs, tiles: ReadonlyTiles): void {
     if (!this.ok) return;
     const gl = this.gl;
     const o = { x: Math.floor((eye.x - SPAN / 2) / MOVE) * MOVE, y: Math.floor((eye.y - SPAN / 2) / MOVE) * MOVE };
@@ -146,7 +160,7 @@ export class GpuSurfaceFog {
     const sy = Number.isNaN(this.oy) ? 1e6 : (o.y - this.oy) / F.cell;
     this.ox = o.x;
     this.oy = o.y;
-    if (moved || this.frame++ % AMOUNT_EVERY === 0) this.wanted = this.fillAmount(realm, env, weather, eye);
+    if (moved || this.frame++ % AMOUNT_EVERY === 0) this.wanted = this.fillAmount(realm, env, weather, eye, tiles);
     const live = env.open && clouds.fogLive;
     if (this.wanted > 0.01 || live) this.lastWant = time;
     if (time - this.lastWant > LINGER) return;
@@ -223,7 +237,7 @@ export class GpuSurfaceFog {
 
 
   /** The sheet over the ground, blended into the bound target (depth tested, not written). `vp0` = view-projection with the eye at 0. */
-  draw(vp0: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, solid: GpuSolid, light: GpuLight, pixel: boolean): void {
+  draw(vp0: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, solid: GpuSolid, light: GpuLight, pixel: boolean, ripples: Ripples): void {
     if (!this.ok || !this.drawn) return;
     this.drawn = false;
     const gl = this.gl;
@@ -231,7 +245,8 @@ export class GpuSurfaceFog {
     gl.useProgram(p);
     solid.bind(p, 0);
     light.bindLights(p, 4);
-    const tex: [string, Tex][] = [['uDen', this.den[0]], ['uVel', this.vel[0]]];
+    ripples.bind(gl, p);
+    const tex: [string, Tex][] = [['uDen', this.den[0]], ['uVel', this.vel[0]], ['uDepth', this.depthTex]];
     tex.forEach(([n, t], u) => {
       gl.activeTexture(gl.TEXTURE5 + u);
       gl.bindTexture(gl.TEXTURE_2D, t);
@@ -245,7 +260,7 @@ export class GpuSurfaceFog {
     gl.uniform3f(loc(gl, p, 'uAmb'), env.ambR, env.ambG, env.ambB);
     gl.uniform3f(loc(gl, p, 'uSun'), env.sunR, env.sunG, env.sunB);
     gl.uniform3f(loc(gl, p, 'uSunDir'), env.lx, env.ly, env.lz);
-    gl.uniform1f(loc(gl, p, 'uTime'), time % 1000);
+    gl.uniform1f(loc(gl, p, 'uTime'), time); // the same clock as the water's ripples
     gl.uniform2f(loc(gl, p, 'uWind'), this.wind.x, this.wind.y);
     gl.uniform1f(loc(gl, p, 'uFade'), SPAN / 2 - MOVE);
     gl.uniform2f(loc(gl, p, 'uFog0'), this.ox, this.oy);
