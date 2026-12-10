@@ -230,6 +230,8 @@ uniform sampler2D uDen, uVel; uniform vec3 uEye0, uCol, uAmb, uSun, uSunDir; uni
 ${LIGHT_LIST}
 float shownAt(vec2 uv){ vec2 t = texture(uDen, uv).rg; return t.x * (${f1(1 - F.dye.depth)} + ${f1(2 * F.dye.depth)} * t.y); }
 float wisps(vec2 p){ return vnoise(p) * 0.6 + vnoise(p * 2.3 + 7.1) * 0.28 + vnoise(p * 5.1 + 3.7) * 0.12; }
+// Smeared along the flow (taps down the velocity), so moving fog shows fine streaks that follow its swirls.
+float streaks(vec2 p, vec2 a){ return (wisps(p - a) + wisps(p) + wisps(p + a)) / 3.0; }
 void main(){
   vec2 uv = vLocal / ${S}.0; float den = shownAt(uv);
   float edge = 1.0 - smoothstep(uFade - 12.0, uFade, length(vRel.xy));
@@ -237,8 +239,9 @@ void main(){
   // Wisps ride the flow: two copies drifting with it, half a cycle apart, each faded in as the other resets.
   vec2 v = texture(uVel, uv).xy; v *= min(1.0, 2.0 / (length(v) + 1e-4)); vec2 w = (vRel.xy + uEye0.xy - floor(uEye0.xy / 512.0) * 512.0) / ${f1(F.wisp)};
   float t0 = fract(uTime * 0.25), t1 = fract(uTime * 0.25 + 0.5);
-  float a0 = wisps(w - v * t0 * 1.5 / ${f1(F.wisp)}), a1 = wisps(w + 31.7 - v * t1 * 1.5 / ${f1(F.wisp)});
-  float wisp = mix(a0, a1, abs(t0 * 2.0 - 1.0));
+  vec2 sa = v * ${f1(F.streak / F.wisp)};
+  float a0 = streaks(w - v * t0 * 1.5 / ${f1(F.wisp)}, sa), a1 = streaks(w + 31.7 - v * t1 * 1.5 / ${f1(F.wisp)}, sa);
+  float wisp = smoothstep(0.15, 0.85, mix(a0, a1, abs(t0 * 2.0 - 1.0)));
   // Thin fog frays into wisps, thick fog keeps its body.
   // Piles look full, never blown out: a soft cap on how much fog shows.
   float raw = den; den = ${f1(F.cap)} * (1.0 - exp(-raw / ${f1(F.cap)}));
@@ -254,6 +257,6 @@ void main(){
   vec3 lamps = lightsFacing(vRel + uEye0 + vec3(0.0, 0.0, 0.2 + 0.3 * min(thick, 1.5)), n, 0.35) * ${f1(F.glow)};
   // Thick fog scatters more and looks whiter; thin fog lets the ground's dark through.
   // Swirls get a faint pale rim where the fog's edge is steep, so their shapes read.
-  float body = 0.6 + 0.4 * smoothstep(0.0, 1.3, thick) + ${f1(F.rim)} * smoothstep(0.05, 0.3, length(gr));
+  float body = 0.45 + 0.65 * smoothstep(0.05, 1.0, thick) + ${f1(F.rim)} * smoothstep(0.05, 0.3, length(gr));
   o = vec4(uCol * (uAmb * (0.55 + 0.45 * n.z) + sun + lamps + ${f1(F.shine)}) * body, a);
 }`;
