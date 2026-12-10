@@ -52,7 +52,7 @@ stirs.collect([], sim.tiles, null, 100.05);
 const swing = CONTENT.surfaceFog.stirs.find((r) => r.from === 'swing');
 const sy = stirs.data[9] ?? 0;
 check('a swing stirs the fog in front of the swinger, along their facing', stirs.count === 2 && Math.abs(sy - me.pos.y - (swing?.ahead ?? 0)) < 0.01 && (stirs.data[13] ?? 0) > 0, `${stirs.count} stirs`);
-check('a spell blast pushes the fog outward and clears some', (stirs.data[6] ?? 0) > 0 && stirs.data[4] === 0 && (stirs.data[3] ?? 0) > 0);
+check('a spell blast pushes the fog outward without burning it away', (stirs.data[6] ?? 0) > 0 && stirs.data[4] === 0 && stirs.data[3] === 0);
 check('a swing also shoves fog aside, leaving a hollow', (stirs.data[14] ?? 0) > 0);
 stirs.collect([], sim.tiles, { x: 3, y: 0 }, 103);
 check('event stirs fade away; the wind pushes by its share', stirs.count === 0 && stirs.wind.x > 0 && stirs.wind.x < 3, `wind ${stirs.wind.x}`);
