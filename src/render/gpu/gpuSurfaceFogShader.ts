@@ -38,14 +38,16 @@ export const WALLS_FS = (fogAt: string): string => `${HEAD}
 ${SOLID}
 uniform sampler3D uFogTex; uniform vec4 uFW; uniform float uFCell; uniform vec2 uFDrift;
 ${fogAt}
-uniform sampler2D uAmount; uniform float uLive; uniform vec2 uFog0;
+uniform sampler2D uAmount, uDepth; uniform float uLive; uniform vec2 uFog0;
+// The floor fog lies on: the ground, or the water's surface over it (a lake bed is no pit for fog to pour into).
+float topAt(vec2 p){ return groundAt(p) + texture(uDepth, (p - uFog0 + 0.5) / ${f1(F.span + 1)}).r; }
 void main(){
   vec2 p = uFog0 + gl_FragCoord.xy * CELL; float g = groundAt(p);
   bool wall = solidAt(ivec3(floor(p), int(floor(g + 0.4)))) != 0 || solidAt(ivec3(floor(p), int(floor(g + 1.1)))) != 0;
   float live = uFW.w > 0.5 ? fogAt(vec3(p - uFDrift, g + 2.0)) * uLive : 0.0;
   vec2 q = p / ${f1(F.banks.size)}; float bank = smoothstep(0.25, 0.75, vnoise(q) * 0.65 + vnoise(q * 2.7 + 5.3) * 0.35);
   float a = clamp(texture(uAmount, gl_FragCoord.xy / N).r + live, 0.0, 1.0) * (1.0 - ${f1(F.banks.depth)} + ${f1(2 * F.banks.depth)} * bank);
-  vec2 sl = vec2(groundAt(p + vec2(0.5, 0.0)) - groundAt(p - vec2(0.5, 0.0)), groundAt(p + vec2(0.0, 0.5)) - groundAt(p - vec2(0.0, 0.5)));
+  vec2 sl = vec2(topAt(p + vec2(0.5, 0.0)) - topAt(p - vec2(0.5, 0.0)), topAt(p + vec2(0.0, 0.5)) - topAt(p - vec2(0.0, 0.5)));
   o = vec4(wall ? 1.0 : 0.0, a, clamp(sl, -1.0, 1.0) * 0.5 + 0.5);
 }`;
 
@@ -240,6 +242,7 @@ void main(){
   // Over water it floats on the surface and rides its waves, splash rings and wakes, a little higher so the two never cross.
   float wd = texture(uDepth, (aAt * ${f1(SHEET_STEP)} + 0.5) / ${f1(F.span + 1)}).r;
   float wl = wd > 0.01 ? wd + waterLift(p, vec2(0.0), length(p - uEye0.xy)) + ${f1(F.overWater)} : 0.0;
+  body *= mix(1.0, ${f1(F.calmOnWater)}, smoothstep(0.01, 0.3, wd));
   vec3 w = vec3(p, groundAt(p) + wl + ${f1(F.lift)} + body * (${f1(F.heave.den)} + ${f1(F.heave.wind)} * roll));
   vLocal = aAt * ${f1(SHEET_STEP)}; vRel = w - uEye0;
   gl_Position = uVP * vec4(vRel, 1.0);

@@ -1,4 +1,6 @@
 // The band: turns one step of the current section into notes for every active layer (read by the conductor).
+import { BassLines } from './bassLines';
+import { VoiceTrims } from './levels';
 import { INSTRUMENTS } from './instruments';
 import type { InstrumentId } from './instruments';
 import type { Synth } from './synth';
@@ -11,58 +13,44 @@ import { CHAOS } from './chaos';
 import type { Chord } from './theory';
 import { MusicRng, chordPitchClasses, degreeToSemis, mtof, voiceLead } from './theory';
 
-/** How important each role is when the orchestra is crowded (1 = never dropped). */
-export const PRIORITY: Record<LayerDef['role'], number> = {
-  melody: 1, bass: 1, pad: 1, drone: 1, perc: 0.8, stab: 0.7, ostinato: 0.7, counter: 0.6, arp: 0.55, texture: 0.3,
-};
-
-export interface BarPlan {
-  t: number;
-  chord: Chord;
-  energy: number;
-  active: boolean[];
-  melodyRests: boolean;
-  last: boolean;
-}
-
-/** Where the music is right now: what the band needs to play one step. */
-export interface Beat {
-  sec: Section;
-  plan: BarPlan;
-  bar: number;
-  step: number;
-  channel(i: number, l: LayerDef): Channel;
-  /** True while a reaction is playing this role's part (the band leaves it the space). */
-  quiet?(role: LayerDef['role'], t: number): boolean;
-}
-
-/** MIDI note of a scale degree, placed inside a register. */
-export function midiOf(sec: Section, deg: number, lo: number, hi: number): number {
-  const centre = (lo + hi) / 2;
-  const base = sec.key + Math.round((centre - 5 - sec.key) / 12) * 12;
-  let n = base + degreeToSemis(sec.mode, deg);
-  while (n < lo) n += 12;
-  while (n > hi) n -= 12;
-  return n;
-}
+export { PRIORITY, midiOf } from './beat';
+export type { BarPlan, Beat } from './beat';
+import { PRIORITY, midiOf } from './beat';
+import type { Beat } from './beat';
+import type { SwayNow } from './sway';
+import type { LayerRole } from './styleTypes';
 
 export class Band {
   readonly voicings = new Map<number, number[]>();
   private arpIndex = new Map<number, number>();
   private phrases = new Phrases();
+  private bass: BassLines;
+  private trims: VoiceTrims;
 
   constructor(
     private synth: Synth,
     private rng: MusicRng,
-  ) {}
+  ) {
+    this.bass = new BassLines(rng);
+    this.trims = new VoiceTrims(synth.ctx);
+  }
+
+  /** While a step plays: the role being played and how reactions bend it (never applied to the reactions' own notes). */
+  private sw: SwayNow | null = null;
+  private role: LayerRole | null = null;
 
   play(inst: InstrumentId, ch: Channel, t: number, midi: number, dur: number, vel: number, priority: number, bright?: number): void {
     // Nothing in the music sounds for sure (theory's chance is capped), so any note may go missing.
     if (!this.synth.allow(priority) || !this.rng.chance(1)) return;
+    if (this.sw && this.role) {
+      vel *= this.sw.gain(this.role);
+      midi += 12 * this.sw.oct(this.role);
+      dur *= this.sw.hold;
+    }
     const freq = mtof(midi);
     if (!(freq > 15) || freq > this.synth.ctx.sampleRate * 0.4) return;
     try {
-      INSTRUMENTS[inst].patch(this.synth, ch.input, { t, freq, dur, vel: Math.max(0, Math.min(1, vel)), bright });
+      INSTRUMENTS[inst].patch(this.synth, this.trims.into(ch.input, inst), { t, freq, dur, vel: Math.max(0, Math.min(1, vel)), bright });
     } catch {
       // A broken patch must not stop the rest of the band.
     }
@@ -116,8 +104,9 @@ export class Band {
     const steps = sec.meter.steps;
     const isBeat = sec.meter.beats.includes(step);
     const isAccent = sec.meter.accents.includes(step);
-    const lastBeat = sec.meter.beats[sec.meter.beats.length - 1];
-    const { chord, energy } = plan;
+    const { energy } = plan;
+    this.sw = b.sway?.(t0) ?? null;
+    const chord = this.sw?.lean ? { ...plan.chord, degree: plan.chord.degree + this.sw.lean } : plan.chord;
     const human = (): number => 0.88 + this.rng.next() * 0.2;
     const lift = (0.75 + energy * 0.35) * (FEEL.arch[b.bar % 4] ?? 1);
 
@@ -125,17 +114,21 @@ export class Band {
       const t = t0 + this.rng.next() * (FEEL.lag[l.role] ?? 0);
       if (!plan.active[i] || b.quiet?.(l.role, t) === true) return;
       const ch = b.channel(i, l);
+      this.role = l.role;
       const pri = PRIORITY[l.role];
       const inst = INSTRUMENTS[l.instrument];
       switch (l.role) {
         case 'perc': {
-          let hit = sec.drums.get(i)?.[step] ?? false;
+          let hit = sec.drums.get(i)?.[step] ?? 0;
           // Fills: rolls into the next section.
           const fillZone = plan.last && step >= steps - 4;
-          if (fillZone && inst.roll === true && energy > 0.4) hit = hit || this.rng.chance(0.75);
-          if (!hit) return;
-          if (l.chance !== undefined && !this.rng.chance(l.chance)) return;
-          const accent = isAccent ? 1 : isBeat ? 0.8 : 0.6;
+          if (fillZone && inst.roll === true && energy > 0.4 && hit < 0.5 && this.rng.chance(0.75)) hit = 0.6;
+          if (this.sw?.fill && step % 2 === 0 && hit < 0.5) hit = 0.6;
+          if (hit <= 0) return;
+          // Ghosts only come in once the music has some drive.
+          if (hit < 0.5 && energy < 0.35) return;
+          if (l.chance !== undefined && hit >= 0.5 && !this.rng.chance(l.chance)) return;
+          const accent = hit * (isAccent ? 1 : isBeat ? 0.92 : 0.82);
           const fillUp = fillZone ? 1 + (step - (steps - 4)) * 0.1 : 1;
           let midi = 60;
           if (l.pitch) midi = 69 + 12 * Math.log2(l.pitch / 440);
@@ -144,14 +137,12 @@ export class Band {
           break;
         }
         case 'bass': {
-          const root = midiOf(sec, chord.degree, l.lo, l.hi);
-          const fifth = midiOf(sec, chord.degree + 4, l.lo, l.hi);
-          if (step === 0) this.play(l.instrument, ch, t, root, energy > 0.55 ? stepDur * 4 : stepDur * steps * 0.9, 0.85 * lift, pri);
-          else if (energy > 0.45 && isAccent) this.play(l.instrument, ch, t, this.rng.chance(0.6) ? fifth : root, stepDur * 4, 0.7 * lift, pri);
-          else if (isBeat && step === lastBeat && energy > 0.3 && sec.chordStarts[b.bar + 1] === true && this.rng.chance(FEEL.approach)) {
-            const next = sec.chordAt[b.bar + 1]?.degree ?? chord.degree;
-            this.play(l.instrument, ch, t, midiOf(sec, next + (this.rng.chance(0.5) ? 1 : -1), l.lo, l.hi), stepDur * 2, 0.6 * lift, pri);
-          } else if (energy > 0.7 && isBeat) this.play(l.instrument, ch, t, this.rng.chance(0.5) ? (root + 12 <= l.hi ? root + 12 : root) : fifth, stepDur * 2, 0.6 * lift, pri);
+          const changes = sec.chordStarts[b.bar + 1] === true && this.rng.chance(FEEL.approach);
+          const h = this.bass.hit(sec, i, l, step, energy, chord.degree, changes ? (sec.chordAt[b.bar + 1]?.degree ?? null) : null);
+          if (!h) return;
+          const low = midiOf(sec, h.deg, l.lo, l.hi);
+          const midi = h.up && low + 12 <= l.hi + 5 ? low + 12 : low;
+          this.play(l.instrument, ch, t, midi, stepDur * h.len * 0.92, (l.vel ?? 0.85) * h.vel * human() * lift, pri);
           break;
         }
         case 'arp':
@@ -204,6 +195,8 @@ export class Band {
           break;
       }
     });
+    this.sw = null;
+    this.role = null;
   }
 
   /** A stray instrument breaks in for a few chord tones somewhere in this bar. */

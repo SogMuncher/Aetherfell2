@@ -14,6 +14,9 @@ export interface Channel {
 interface StyleBus {
   input: GainNode;
   tone: BiquadFilterNode;
+  /** A reaction's bend on the whole style: brighter/duller (high shelf) and swelled/hushed (gain). */
+  shelf: BiquadFilterNode;
+  swell: GainNode;
   hall: GainNode;
   cave: GainNode;
   echo: GainNode;
@@ -129,17 +132,23 @@ export class MusicMixer {
     tone.type = 'lowpass';
     tone.frequency.value = 9000;
     tone.Q.value = 0.5;
+    const shelf = ctx.createBiquadFilter();
+    shelf.type = 'highshelf';
+    shelf.frequency.value = 2200;
+    const swell = ctx.createGain();
     input.connect(tone);
-    tone.connect(this.out);
+    tone.connect(shelf);
+    shelf.connect(swell);
+    swell.connect(this.out);
     const hall = ctx.createGain();
     const cave = ctx.createGain();
     const echo = ctx.createGain();
-    tone.connect(hall);
+    swell.connect(hall);
     hall.connect(this.hall);
-    tone.connect(cave);
+    swell.connect(cave);
     cave.connect(this.cave);
     echo.connect(this.delayIn);
-    b = { input, tone, hall, cave, echo, channels: new Map(), target: 0 };
+    b = { input, tone, shelf, swell, hall, cave, echo, channels: new Map(), target: 0 };
     this.buses.set(style, b);
     return b;
   }
@@ -158,6 +167,19 @@ export class MusicMixer {
   /** Tone filter on one bus moved by the moment (e.g. muffled when hurt). */
   shade(style: StyleId, hz: number, t: number): void {
     this.bus(style).tone.frequency.setTargetAtTime(hz, t, 0.6);
+  }
+
+  /** A reaction bends the whole style: `tone` -1 muffled .. 1 bright, `level` its loudness, easing back after `secs`. */
+  sway(style: StyleId, tone: number, level: number, t: number, secs: number): void {
+    const b = this.bus(style);
+    const sh = b.shelf.gain;
+    const sw = b.swell.gain;
+    sh.cancelScheduledValues(t);
+    sw.cancelScheduledValues(t);
+    sh.setTargetAtTime(Math.max(-1, Math.min(1, tone)) * 9, t, 0.05);
+    sw.setTargetAtTime(level, t, 0.08);
+    sh.setTargetAtTime(0, t + secs * 0.66, secs * 0.15);
+    sw.setTargetAtTime(1, t + secs * 0.66, secs * 0.15);
   }
 
   styleLevel(style: StyleId): number {

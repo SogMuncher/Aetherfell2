@@ -3,6 +3,7 @@ import type { Entity, MatterAccess, ReadonlyTiles, SimEvent, SimState, WeaponSta
 import { CONTENT, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
 import { Ambience } from './ambience';
+import { openness } from './room';
 import { MusicEngine, STYLE_IDS } from './music';
 import type { MusicStatus, StyleId } from './music';
 import { Recent, cry, fatigue, individual, personVoice, rnd, speak, speciesVoice } from './sfx';
@@ -36,6 +37,7 @@ export class GameAudio {
   music: MusicEngine | null = null;
   private musicSeed = -1;
   tiles: ReadonlyTiles | null = null;
+  private matter: Pick<MatterAccess, 'reach'> | null = null;
   keyRoot = 0;
   recent = new Recent();
   /** The last line each speaker voiced: when it began (page clock, ms) and when each part was heard. */
@@ -68,7 +70,7 @@ export class GameAudio {
     e.sfx.gain.value = this.mix.effects;
     e.sfxEcho.gain.value = this.mix.effects;
     e.amb.gain.value = 0.9 * this.mix.ambience;
-    this.ambience = new Ambience(e, (x, y, d) => this.at(x, y, d), (o) => this.voiceOf(o));
+    this.ambience = new Ambience(e, (x, y, d) => this.at(x, y, d, undefined, 0.6), (o) => this.voiceOf(o));
     try {
       const musicOut = e.ctx.createGain();
       musicOut.gain.value = MUSIC_TRIM;
@@ -116,7 +118,7 @@ export class GameAudio {
     e.amb.gain.setTargetAtTime(0.9 * this.mix.ambience, t, 0.05);
   }
 
-  /** Console helpers: `aetherfellMusic.status()`, `.play('battle')`, `.follow()`, `.feed('depth', 1, 30)`, `.cue('parry')`, `.volume(0.5)`. */
+  /** Console helpers: `aetherfellMusic.status()`, `.play('battle')`, `.follow()`, `.feed('depth', 1, 30)`, `.cue('parry')`, `.volume(0.5)`, `.sounds()`. */
   private exposeConsole(): void {
     const m = this.music;
     if (!m || typeof window === 'undefined') return;
@@ -135,6 +137,10 @@ export class GameAudio {
       feed: (name: string, value: number, seconds = 10): void => m.mood.feed(name, value, seconds),
       cue: (id: string): boolean => m.cue(id),
       mood: (): Record<string, number> => ({ ...m.mood.current }),
+      sounds: (): { sources: number; channels: number; dropped: number } => {
+        const e = this.e;
+        return e ? { sources: e.live, channels: e.emitters.busy(), dropped: e.emitters.dropped } : { sources: 0, channels: 0, dropped: 0 };
+      },
       volume: (v: number): void => {
         this.musicVolume = v;
         m.setVolume(v);
@@ -165,12 +171,17 @@ export class GameAudio {
     return ++this.fireCount <= CONTENT.rules.fire.audio.oneShots;
   }
 
-  at(x: number, y: number, maxD = 70, z?: number): AudioNode | null {
+  /** A positioned output for a sound at a world point, muffled by any walls on the way; `prio` weighs it when channels run short. */
+  at(x: number, y: number, maxD = 70, z?: number, prio = 1): AudioNode | null {
     const e = this.e;
     if (!e) return null;
     const w = this.where(x, y, z);
     if (w.d > maxD) return null;
-    return e.spatial(w.right, w.up, w.ahead);
+    const l = this.listener;
+    // A sound with no height of its own sits on the ground where it is (the listener's height would bury it on a slope).
+    const sz = z ?? this.tiles?.ground(x, y) ?? l.z;
+    const open = this.matter && w.d > 1.2 ? openness(this.matter, l.x, l.y, l.z, x, y, sz) : 1;
+    return e.spatial(w.right, w.up, w.ahead, open, prio);
   }
 
   /** Takes the timing of the line this speaker just voiced, so its words can be shown as they are heard. */
@@ -199,7 +210,7 @@ export class GameAudio {
     const pv = this.personOf(ent);
     const v = pv ? null : this.voiceOf(ent);
     if (!e || !ent || (!pv && !v)) return;
-    const out = this.at(ent.pos.x, ent.pos.y, maxD, ent.z);
+    const out = this.at(ent.pos.x, ent.pos.y, maxD, ent.z, 1.4);
     if (!out) return;
     const n = this.recent.hit(`${what}:${ent.def}`, e.now, 0.8);
     const heat = this.music?.mood.current.combat ?? 0;
@@ -237,6 +248,7 @@ export class GameAudio {
     const amb = this.ambience;
     if (!e || !amb) return;
     this.tiles = tiles;
+    this.matter = matter;
     if (this.music) {
       try {
         if (state.seed !== this.musicSeed) {

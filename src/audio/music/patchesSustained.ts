@@ -74,28 +74,6 @@ export const spiccato: Patch = (s, out, n) => {
   s.osc('sawtooth', n.freq, n.t, end, lp, 6, false);
 };
 
-/** Choir "aah" (or a darker "ooh" when bright is low): a buzzing source through vocal formants. */
-export const choir: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const end = s.adsr(g.gain, n.t, n.dur, n.vel * 0.11, Math.min(1, 0.3 + n.dur * 0.2), 0.5, 0.85, 1.2);
-  const b = n.bright ?? 0.5;
-  const formants: [number, number, number][] =
-    b > 0.4
-      ? [[800, 9, 1], [1150, 10, 0.5], [2900, 12, 0.25]]
-      : [[400, 9, 1], [800, 10, 0.35], [2600, 12, 0.12]];
-  const mix = s.ctx.createGain();
-  mix.gain.value = 1;
-  for (const [f, q, lvl] of formants) {
-    const fg = s.gain(g);
-    fg.gain.value = lvl;
-    const bp = s.filter('bandpass', f, q, fg);
-    mix.connect(bp);
-  }
-  for (const d of [-7, 0, 7]) {
-    const o = s.osc('sawtooth', n.freq, n.t, end, mix, d, d === 0);
-    s.vibrato(o.frequency, n.freq, 0.006, 4.5 + d * 0.05, n.t, 0.3, end);
-  }
-};
 
 /** Bowed low strings: cello and double bass together. */
 export const cello: Patch = (s, out, n) => {

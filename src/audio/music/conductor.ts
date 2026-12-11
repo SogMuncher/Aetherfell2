@@ -71,7 +71,7 @@ export class MusicEngine {
     this.theme = worldTheme(seed);
     this.band = new Band(this.synth, this.rng);
     const fx: Channel = { input: this.mixer.fx, target: 1, echo: this.mixer.fx };
-    this.cues = new CuePlayer(this.band, fx, this.mood, this.rng);
+    this.cues = new CuePlayer(this.band, fx, this.mood, this.rng, (tone, level, t, secs) => this.mixer.sway(this.style, tone, level, t, secs));
   }
 
   /** A new world gets its own theme. */
@@ -127,7 +127,7 @@ export class MusicEngine {
     const sec = this.section;
     const plan = this.plan;
     if (!sec || !plan) return null;
-    return { sec, plan, bar: this.bar, step: this.step, channel: (i, l) => this.channelFor(i, l), quiet: (r, t) => this.cues.quiet(r, t) };
+    return { sec, plan, bar: this.bar, step: this.step, channel: (i, l) => this.channelFor(i, l), quiet: (r, t) => this.cues.quiet(r, t), sway: (t) => this.cues.swayAt(t) };
   }
 
   /** Call every frame. `view` is null when there is no local player yet. */

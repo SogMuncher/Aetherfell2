@@ -44,13 +44,13 @@ export const VARIETY = {
  * since the last reaction, the new one always sounds above that one (until its average pitch would pass `top`), so a
  * flurry climbs and then settles back to normal.
  */
-export const TENSION = { add: 1, max: 7, fade: 3, rise: 0.2, top: 96 };
+export const TENSION = { add: 1, max: 7, fade: 3, rise: 0.2, top: 96, bend: 0.2 };
 
 /** Stray instruments that may break into any style for a moment. */
 export const ROGUES: readonly InstrumentId[] = [
   'duduk', 'hurdyGurdy', 'reed', 'dulcimer', 'boneFlute', 'wraith', 'lyre', 'musicBox', 'pizzicato',
   'ocarina', 'panpipe', 'fiddle', 'glass', 'celesta', 'horn', 'harp', 'marimba', 'bowl',
-  'oud', 'psaltery', 'lowWhistle', 'shawm', 'cimbalom', 'gamba', 'handbell',
+  'oud', 'psaltery', 'lowWhistle', 'shawm', 'cimbalom', 'gamba', 'handbell', 'choir',
 ];
 
 /**

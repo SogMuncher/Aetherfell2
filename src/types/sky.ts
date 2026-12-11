@@ -168,6 +168,8 @@ export interface SurfaceFogDef {
   span: number;
   /** Extra height over water (m), over its waves, so fog and water never cross. */
   overWater: number;
+  /** Over water the sheet heaves this much of what it does on land (flat sea smoke, not dunes). */
+  calmOnWater: number;
   /** Height of the sheet over the ground (m). */
   lift: number;
   colour: Rgb;

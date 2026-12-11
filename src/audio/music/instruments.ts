@@ -1,10 +1,12 @@
 // The instrument table: every patch with the traits the band and the cues read (never instrument ids).
 import type { Patch } from './synth';
-import { anvil, bones, boom, chains, lowTom, ritualDrum, cluster, crash, drip, frameDrum, heartbeat, rise, scrape, shaker, snare, swell, taiko, timpani, whisper } from './patchesPercussion';
+import { anvil, bones, chains, cluster, crash, drip, heartbeat, rise, scrape, shaker, swell, timpani, whisper } from './patchesPercussion';
+import { frameDrum, lowTom, ritualDrum, snare, taiko } from './patchesSkins';
 import { glass } from './patchesTuned';
+import { choir } from './patchesChoir';
 import { bell, bodhran, celesta, cimbalom, darbuka, dulcimer, handbell, harp, lute, lyre, marimba, musicBox, oud, pizzicato, pluckBass, psaltery, theorbo, tubularBell } from './patchesModelled';
 import { gamba, lowWhistle, shawm, throatSong } from './patchesFolk';
-import { cello, choir, drone, fiddle, flute, horn, ocarina, spiccato, strings, warmPad } from './patchesSustained';
+import { cello, drone, fiddle, flute, horn, ocarina, spiccato, strings, warmPad } from './patchesSustained';
 import { boneFlute, bowedBass, darkPad, duduk, hurdyGurdy, monks, warHorn, wraith } from './patchesDark';
 import { hollowWind, lowChoir, windDrone } from './patchesDrones';
 import { bowl, clap, gong, organ, panpipe, reed, tambourine, tuba, woodblock } from './patchesExtra';
@@ -97,7 +99,6 @@ export const INSTRUMENTS = {
   gong: fx(gong),
   swell: fx(swell),
   crash: fx(crash),
-  boom: fx(boom),
   scrape: fx(scrape),
   whisper: fx(whisper),
   drip: fx(drip),

@@ -5,6 +5,7 @@ export const SURFACE_FOG: SurfaceFogDef = {
   cell: 0.125,
   span: 32,
   overWater: 0.08,
+  calmOnWater: 0.25,
   lift: 0.025,
   colour: [200, 204, 212],
   thick: 1.8,

@@ -34,7 +34,7 @@ export class WingSounds {
         this.nextFlap.set(o.id, t + rnd(1, 2.5));
       } else if (up && d < 18 && t > (this.nextFlap.get(o.id) ?? 0)) {
         // In the air: a few beats, then a glide.
-        const out = a.at(o.pos.x, o.pos.y, 25, o.z);
+        const out = a.at(o.pos.x, o.pos.y, 25, o.z, 0.6);
         if (out) wings(e, out, t, mass, rnd(0.3, 0.6), 0.1);
         this.nextFlap.set(o.id, t + rnd(0.8, 2.5));
       }
