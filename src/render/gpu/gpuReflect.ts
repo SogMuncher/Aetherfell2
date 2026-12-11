@@ -2,6 +2,7 @@
 import type { Env } from '../lighting';
 import type { CamBasis } from './glUtil';
 import { compile, loc, makeTexture } from './glUtil';
+import { sceneFormat } from './gpuPost';
 import { SOLID_SHADER, SOLID_UNIFORMS } from './gpuSolid';
 import type { GpuSolid } from './gpuSolid';
 import { CASTER_SHADER } from './gpuCasters';
@@ -151,7 +152,8 @@ export class GpuReflect {
       this.w = w;
       this.h = h;
       gl.deleteTexture(this.copy);
-      this.copy = makeTexture(gl, gl.RGBA8, w, h, gl.RGBA, gl.UNSIGNED_BYTE);
+      const f = sceneFormat(gl); // a blit needs the scene's own format
+      this.copy = makeTexture(gl, f.internal, w, h, gl.RGBA, f.type);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.copy, 0);
     }

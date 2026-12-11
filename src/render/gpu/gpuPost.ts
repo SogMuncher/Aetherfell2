@@ -6,6 +6,12 @@
  * ordered dither into fewer colours, and writes the canvas.
  */
 import { compile, loc, makeTexture } from './glUtil';
+import { TONEMAP_SHADER, TONEMAPS } from './gpuTonemap';
+
+/** The scene colour target's format: half floats where the card can draw them, so light past white survives to the tonemapper. */
+export function sceneFormat(gl: WebGL2RenderingContext): { internal: number; type: number } {
+  return gl.getExtension('EXT_color_buffer_float') ? { internal: gl.RGBA16F, type: gl.HALF_FLOAT } : { internal: gl.RGBA8, type: gl.UNSIGNED_BYTE };
+}
 
 const VS = `#version 300 es
 out vec2 vUv;
@@ -13,10 +19,11 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 const FS = `#version 300 es
 precision highp float;
 uniform sampler2D uScene, uBloom, uDepth, uCl; uniform vec2 uSize; uniform float uLevels, uHurt, uUnder, uDown;
-uniform float uBloomK, uVig, uGrain, uFringe, uTime, uHasCl; uniform vec3 uSun, uSunCol, uTint, uLift; uniform vec2 uGrade;
+uniform float uBloomK, uVig, uGrain, uFringe, uTime, uHasCl; uniform vec3 uSun, uSunCol, uTint, uLift, uTone; uniform vec2 uGrade;
 in vec2 vUv; out vec4 o;
 const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 const vec3 LUM = vec3(0.3, 0.59, 0.11);
+${TONEMAP_SHADER}
 // Lens flare: a glow and a flat streak on the sun, a faint ring, and ghosts strung along the line through the middle of
 // the view, all as much as the sun's disc is open sky (not hidden by land, walls or cloud).
 float open_(vec2 t){
@@ -49,8 +56,11 @@ void main(){
     ivec2 sh = ivec2(round(q / (uSize * 0.5) * r2 * uFringe * 3.0)); ivec2 mx = ivec2(uSize) - 1;
     c.r = texelFetch(uScene, clamp(px + sh, ivec2(0), mx), 0).r; c.b = texelFetch(uScene, clamp(px - sh, ivec2(0), mx), 0).b;
   }
+  if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);
+  if (uTone.x < 0.5) c = min(c, vec3(1.0));
   if (uBloomK > 0.0) c += texture(uBloom, vUv).rgb * uBloomK;
   if (uSun.z > 0.0) c += flare(vUv);
+  if (uTone.x > 0.5) c = tonemap(c, uTone);
   // Colour grading: saturation, contrast round mid grey, a lift for the shadows and a tint.
   float l = dot(c, LUM); c = mix(vec3(l), c, uGrade.x); c = max(vec3(0.0), ((c - 0.5) * uGrade.y + 0.5 + uLift) * uTint);
   c *= 255.0 * (1.0 - r2 * uVig);
@@ -90,10 +100,14 @@ export interface PostFx {
   grain: number;
   fringe: number;
   grade: string;
+  /** A row of TONEMAPS by name. */
+  tonemap: string;
+  /** Light shafts through the air (0 off .. 1). */
+  shafts: number;
   /** Surface fog drawn in the ground textures' own pixels, in a few steps of thickness. */
   pixelFog: boolean;
 }
-export const POST_FX_DEFAULT: Readonly<PostFx> = { bloom: 0.4, flare: true, vignette: 0.4, grain: 0.15, fringe: 0, grade: 'vivid', pixelFog: false };
+export const POST_FX_DEFAULT: Readonly<PostFx> = { bloom: 0.4, flare: true, vignette: 0.4, grain: 0.15, fringe: 0, grade: 'vivid', tonemap: 'off', shafts: 0.7, pixelFog: false };
 
 export interface PostParams {
   hurt: number;
@@ -142,7 +156,8 @@ export class GpuPost {
     this.w = w;
     this.h = h;
     gl.deleteTexture(this.tex);
-    this.tex = makeTexture(gl, gl.RGBA8, w, h, gl.RGBA, gl.UNSIGNED_BYTE);
+    const f = sceneFormat(gl);
+    this.tex = makeTexture(gl, f.internal, w, h, gl.RGBA, f.type);
     gl.deleteTexture(this.depthTex);
     this.depthTex = makeTexture(gl, gl.DEPTH_COMPONENT24, w, h, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
@@ -238,6 +253,8 @@ export class GpuPost {
     gl.uniform1f(loc(gl, pr, 'uHasCl'), x.clouds ? 1 : 0);
     gl.uniform3f(loc(gl, pr, 'uSun'), x.sun[0], x.sun[1], fx.flare ? x.sun[2] : 0);
     gl.uniform3f(loc(gl, pr, 'uSunCol'), x.sunCol[0], x.sunCol[1], x.sunCol[2]);
+    const t = TONEMAPS[fx.tonemap] ?? TONEMAPS.off ?? { curve: 0, exposure: 1, white: 1 };
+    gl.uniform3f(loc(gl, pr, 'uTone'), t.curve, t.exposure, t.white);
     gl.uniform2f(loc(gl, pr, 'uGrade'), g.sat, g.contrast);
     gl.uniform3f(loc(gl, pr, 'uLift'), g.lift[0], g.lift[1], g.lift[2]);
     gl.uniform3f(loc(gl, pr, 'uTint'), g.tint[0], g.tint[1], g.tint[2]);

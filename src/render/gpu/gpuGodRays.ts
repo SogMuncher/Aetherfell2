@@ -3,48 +3,17 @@
  * At half resolution, every pixel walks toward the sun on the screen and sums the open sky it passes (sky not hidden by
  * a surface, nor by cloud), fading with each step, so gaps between clouds or leaves throw bright shafts and whatever
  * stands in front of the sun throws dark ones. The result is added over the scene in the sun's colour, only while the
- * sun is up and on (or near) the screen. Settings in `SkyDef.rays`.
+ * sun is up and on (or near) the screen. Light shafts march the air in the world instead (seen from the side too).
+ * Settings in `SkyDef.rays` and `SkyDef.shafts`.
  */
 import { CONTENT } from '../../content';
 import type { Env } from '../lighting';
 import { compile, loc, makeTexture } from './glUtil';
 import type { CamBasis } from './glUtil';
-
-const VS = `#version 300 es
-void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
-const RAYS_FS = (n: number): string => `#version 300 es
-precision highp float;
-uniform sampler2D uDepth, uCl; uniform vec2 uSun, uSize, uHalf; uniform float uHasCl, uDecay, uReach, uAspect;
-out vec4 o;
-void main(){
-  vec2 uv = gl_FragCoord.xy / uHalf;
-  vec2 dv = (uSun - uv) * uReach / ${n}.0;
-  // Each pixel starts its walk a fraction of a step in (a fixed pattern), so the samples never line up into bands.
-  float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  vec2 q = uv + dv * j; float acc = 0.0, wt = 1.0, tot = 0.0;
-  for (int i = 0; i < ${n}; i++){
-    q += dv;
-    float w = wt; wt *= uDecay; tot += w;
-    if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) continue;
-    ivec2 px = ivec2(q * uSize);
-    float sky = texelFetch(uDepth, px, 0).r >= 0.99999 ? 1.0 : 0.0;
-    // Clouds hide the sun by how thick they are: thin, sunlit edges let light through, so shafts fan out of every gap.
-    float a = uHasCl * texture(uCl, q).a;
-    float open = sky * (1.0 - a * a * (3.0 - 2.0 * a));
-    acc += open * w;
-  }
-  // How open the line to the sun is (gaps in cloud, leaves and hills make it stripy), squared so shafts stand out of the
-  // shade, fading with this pixel's distance from the sun so they fan out across the view.
-  float r = acc / tot;
-  vec2 off = (uv - uSun) * vec2(uAspect, 1.0);
-  // Open sky already holds the sun's glow: rays show mostly over land and cloud, so the sun never swells into a white blot.
-  float here = texelFetch(uDepth, ivec2(uv * uSize), 0).r >= 0.99999 ? 1.0 - 0.6 * (1.0 - uHasCl * texture(uCl, uv).a) : 1.0;
-  o = vec4(r * r * here * (0.75 * exp(-length(off) * 2.2) + 0.25 * exp(-length(off) * 0.8)), 0.0, 0.0, 1.0);
-}`;
-const ADD_FS = `#version 300 es
-precision highp float; uniform sampler2D uRays; uniform vec2 uSize; uniform vec3 uCol; out vec4 o;
-// Shafts saturate softly to at most 0.55: stacked on bright fog or sky they could otherwise push the screen to white.
-void main(){ vec3 v = uCol * texture(uRays, gl_FragCoord.xy / uSize).r; o = vec4(0.55 * (1.0 - exp(-v / 0.55)), 0.0); }`;
+import type { GpuCasters } from './gpuCasters';
+import type { GpuFarShade } from './gpuFarShade';
+import { ADD_FS, RAYS_FS, SHAFT_FS, VS } from './gpuGodRaysShader';
+import type { GpuSolid } from './gpuSolid';
 
 /** The sun on the screen (-1..1 each way) and how much it counts (0 when down or behind the eye), for sun rays and lens flare. */
 export function sunOnScreen(cam: CamBasis, env: Env): { sx: number; sy: number; seen: number } {
@@ -58,8 +27,21 @@ export function sunOnScreen(cam: CamBasis, env: Env): { sx: number; sy: number; 
   return { sx, sy, seen: env.open ? up * Math.max(0, Math.min(1, f / 0.3)) : 0 };
 }
 
+/** What the light shafts walk through: the solid field, its sprite casters and the cloud shade, as the light pass reads them. */
+export interface ShaftWorld {
+  eye: { x: number; y: number; z: number };
+  solid: GpuSolid;
+  casters: GpuCasters;
+  farShade: GpuFarShade;
+  near: number;
+  far: number;
+  /** Video setting 0..1 (0 skips the walk). */
+  amount: number;
+}
+
 export class GpuGodRays {
   private readonly rays: WebGLProgram;
+  private readonly shafts: WebGLProgram;
   private readonly add: WebGLProgram;
   private readonly vao: WebGLVertexArrayObject;
   private readonly fbo: WebGLFramebuffer;
@@ -70,6 +52,7 @@ export class GpuGodRays {
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.rays = compile(gl, VS, RAYS_FS(CONTENT.sky.rays.samples));
+    this.shafts = compile(gl, VS, SHAFT_FS(CONTENT.sky.shafts.samples, CONTENT.sky.shafts.steps));
     this.add = compile(gl, VS, ADD_FS);
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
     this.fbo = gl.createFramebuffer() as WebGLFramebuffer;
@@ -77,14 +60,16 @@ export class GpuGodRays {
     this.tex = this.none;
   }
 
-  /** Adds the sun's rays over the scene in `sceneFbo` (`clouds` = the cloud cover drawn this frame, if any). */
-  draw(cam: CamBasis, env: Env, w: number, h: number, depth: WebGLTexture, clouds: WebGLTexture | null, sceneFbo: WebGLFramebuffer): void {
+  /** Adds the sun's rays and light shafts over the scene in `sceneFbo` (`clouds` = the cloud cover drawn this frame, if any). */
+  draw(cam: CamBasis, env: Env, w: number, h: number, depth: WebGLTexture, clouds: WebGLTexture | null, sceneFbo: WebGLFramebuffer, world: ShaftWorld): void {
     const R = CONTENT.sky.rays;
-    if (!env.open || R.strength <= 0) return;
+    const S = CONTENT.sky.shafts;
+    if (!env.open) return;
     const { sx, sy, seen } = sunOnScreen(cam, env);
     // Broken cloud shows shafts best (clear sky has nothing to cut them, full overcast no sun); low sun makes them longer and warmer.
     const k = R.strength * seen * (0.75 + 0.6 * Math.min(1, env.cloud * 2) * (1 - env.rain)) * (1 + 0.5 * env.dusk) * (1 - Math.max(0, Math.min(1, (Math.max(Math.abs(sx), Math.abs(sy)) - 1) / 0.9)));
-    if (k <= 0.002) return;
+    const ks = env.lz > 0.02 ? S.strength * world.amount * Math.min(1, (env.lz - 0.02) / 0.08) * (1 + 0.5 * env.dusk) * (1 - 0.6 * env.rain) : 0;
+    if (k <= 0.002 && ks <= 0.002) return;
     const gl = this.gl;
     const hw = Math.max(1, Math.ceil(w / 2));
     const hh = Math.max(1, Math.ceil(h / 2));
@@ -102,33 +87,71 @@ export class GpuGodRays {
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(this.vao);
-    let p = this.rays;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, hw, hh);
-    gl.useProgram(p);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, depth);
-    gl.uniform1i(loc(gl, p, 'uDepth'), 1);
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, clouds ?? this.none);
-    gl.uniform1i(loc(gl, p, 'uCl'), 2);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1f(loc(gl, p, 'uHasCl'), clouds ? 1 : 0);
-    gl.uniform2f(loc(gl, p, 'uSun'), sx * 0.5 + 0.5, sy * 0.5 + 0.5);
-    gl.uniform2f(loc(gl, p, 'uSize'), w, h);
-    gl.uniform2f(loc(gl, p, 'uHalf'), hw, hh);
-    gl.uniform1f(loc(gl, p, 'uDecay'), R.decay);
-    gl.uniform1f(loc(gl, p, 'uReach'), R.reach);
-    gl.uniform1f(loc(gl, p, 'uAspect'), w / h);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    p = this.add;
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (k > 0.002) {
+      const p = this.rays;
+      gl.colorMask(true, false, false, false);
+      gl.useProgram(p);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, depth);
+      gl.uniform1i(loc(gl, p, 'uDepth'), 1);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, clouds ?? this.none);
+      gl.uniform1i(loc(gl, p, 'uCl'), 2);
+      gl.uniform1f(loc(gl, p, 'uHasCl'), clouds ? 1 : 0);
+      gl.uniform2f(loc(gl, p, 'uSun'), sx * 0.5 + 0.5, sy * 0.5 + 0.5);
+      gl.uniform2f(loc(gl, p, 'uSize'), w, h);
+      gl.uniform2f(loc(gl, p, 'uHalf'), hw, hh);
+      gl.uniform1f(loc(gl, p, 'uDecay'), R.decay);
+      gl.uniform1f(loc(gl, p, 'uReach'), R.reach);
+      gl.uniform1f(loc(gl, p, 'uAspect'), w / h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    if (ks > 0.002) {
+      const p = this.shafts;
+      gl.colorMask(false, true, false, false);
+      gl.useProgram(p);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, depth);
+      gl.uniform1i(loc(gl, p, 'uDepth'), 0);
+      world.solid.bind(p, 1);
+      const fl = Math.hypot(cam.fwd[0], cam.fwd[1]) || 1;
+      world.casters.bind(p, 5, [cam.fwd[0] / fl || 1, cam.fwd[1] / fl]);
+      world.farShade.bind(p, 8);
+      world.solid.bindFrames(p, 12);
+      const v3 = (n: string, v: readonly number[]): void => gl.uniform3f(loc(gl, p, n), v[0] ?? 0, v[1] ?? 0, v[2] ?? 0);
+      v3('uEye', [world.eye.x, world.eye.y, world.eye.z]);
+      v3('uFwd', cam.fwd);
+      v3('uRight', cam.right);
+      v3('uUp', cam.up);
+      v3('uSunDir', [env.lx, env.ly, env.lz]);
+      gl.uniform2f(loc(gl, p, 'uTan'), cam.tanY * cam.aspect, cam.tanY);
+      gl.uniform2f(loc(gl, p, 'uSize'), w, h);
+      gl.uniform2f(loc(gl, p, 'uHalf'), hw, hh);
+      gl.uniform1f(loc(gl, p, 'uNear'), world.near);
+      gl.uniform1f(loc(gl, p, 'uFar'), world.far);
+      gl.uniform1f(loc(gl, p, 'uReach'), S.reach);
+      gl.uniform1f(loc(gl, p, 'uDens'), S.density);
+      gl.uniform1f(loc(gl, p, 'uOpen'), S.open);
+      gl.uniform1f(loc(gl, p, 'uFwdK'), S.forward);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.colorMask(true, true, true, true);
+    const p = this.add;
     gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo);
     gl.viewport(0, 0, w, h);
     gl.useProgram(p);
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.uniform1i(loc(gl, p, 'uRays'), 0);
     gl.uniform2f(loc(gl, p, 'uSize'), w, h);
-    gl.uniform3f(loc(gl, p, 'uCol'), env.sunR * k, env.sunG * k, env.sunB * k);
+    gl.uniform2f(loc(gl, p, 'uTexel'), 1 / hw, 1 / hh);
+    const kr = k > 0.002 ? k : 0;
+    gl.uniform3f(loc(gl, p, 'uCol'), env.sunR * kr, env.sunG * kr, env.sunB * kr);
+    gl.uniform3f(loc(gl, p, 'uShaft'), env.sunR * ks, env.sunG * ks, env.sunB * ks);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); // screen: brightens the dark, never past white
     gl.depthMask(false);

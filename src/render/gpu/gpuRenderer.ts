@@ -236,7 +236,7 @@ export class GpuRenderer {
     gl.viewport(0, 0, w, h);
     this.farLights.draw(vp, cam, f.eye, f.env, h, f.lightmap.far, f.lightmap.farCount);
     this.clouds.draw(cam, f.eye, f.env, f.weather, w, h, this.post.depthTexture, this.post.litTarget, this.post.sceneTarget, NEAR, FAR, f.time);
-    this.rays.draw(cam, f.env, w, h, this.post.depthTexture, this.clouds.cover, this.post.sceneTarget);
+    this.rays.draw(cam, f.env, w, h, this.post.depthTexture, this.clouds.cover, this.post.sceneTarget, { eye: f.eye, solid: this.solid, casters: this.casters, farShade: this.farShade, near: NEAR, far: FAR, amount: f.post.fx.shafts });
     gl.viewport(0, 0, w, h);
     this.surfaceFog.draw(viewProj(ORIGIN, cam, NEAR, FAR), f.eye, f.env, f.time, this.solid, this.light, f.post.fx.pixelFog, f.ripples);
     if (this.frames % 30 === 1) this.biomeAir = CONTENT.biomes[this.sampler.sample(f.eye.x, f.eye.y, 1).biome]?.air;
@@ -251,7 +251,7 @@ export class GpuRenderer {
       this.overlay.draw();
     }
     // Screen effects: the glow of the brightest pixels, and the sun's place for the lens flare.
-    const bloom = f.post.fx.bloom > 0 ? this.bloom.run(this.post.colourTexture, w, h) : null;
+    const bloom = f.post.fx.bloom > 0 ? this.bloom.run(this.post.colourTexture, w, h, f.post.fx.tonemap === 'off' ? 1 : 8) : null;
     const sun = sunOnScreen(cam, f.env);
     const edge = 1 - Math.max(0, Math.min(1, (Math.max(Math.abs(sun.sx), Math.abs(sun.sy)) - 1) / 0.3));
     const e = f.env;
