@@ -195,7 +195,7 @@ export class GpuSurfaceFog {
       gl.uniform1f(loc(gl, p, 'uDt'), dt);
       gl.uniform2f(loc(gl, p, 'uOrg'), o.x, o.y);
     };
-    run('walls', this.walls, [['uAmount', this.amountTex]], (p) => {
+    run('walls', this.walls, [['uAmount', this.amountTex], ['uDepth', this.depthTex]], (p) => {
       solid.bind(p, 2);
       clouds.bindFog(p, 6, env.open, weather);
       gl.uniform2f(loc(gl, p, 'uFog0'), o.x, o.y);
