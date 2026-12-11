@@ -39,6 +39,7 @@ export const SKY: SkyDef = {
   damp: { cell: 32, count: 128, reach: 90, shift: 0.5 },
   shade: { ext: 0.02, floor: 0.12 },
   rays: { strength: 0.6, samples: 48, decay: 0.985, reach: 0.9 },
+  shafts: { strength: 1.0, samples: 32, steps: 48, reach: 32, density: 0.2, open: 0.1, forward: 1.2 },
   // Fog: 8 m cells over half a kilometre round the eye, breathed out over water and wet land, rolled away by the wind.
   fog: { cell: 8, count: 64, tall: 12, step: 0.25, rise: 0.02, spread: 0.02, fade: 0.012, ext: 0.07, colour: [214, 218, 224], rate: 0.01 },
   // Rain falls from a storm cell's core (density over 0.55, sooner in wet air), a grey curtain down to the ground, seen from far off.

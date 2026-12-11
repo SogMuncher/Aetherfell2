@@ -94,6 +94,8 @@ export interface SkyDef {
   shade: { ext: number; floor: number };
   /** Sun rays (god rays): light streaming past clouds, hills and trees toward the eye. `strength`, `samples` along each ray, `decay` per sample, `reach` (share of the screen a ray spans). */
   rays: { strength: number; samples: number; decay: number; reach: number };
+  /** Light shafts seen in the air: `samples` along each view ray up to `reach` metres, `steps` per shadow ray, `density` of the air per lit metre, `open` how much all-sunlit air still shows, `forward` extra toward the sun. */
+  shafts: { strength: number; samples: number; steps: number; reach: number; density: number; open: number; forward: number };
   /**
    * Smoke: a live level of air cells (`cell` wide, `count` × `count` × `tall`, round the eye) that burning stuff puts
    * smoke into (matter state look `smoke`). Every `step` seconds smoke rises (`rise` m/s), spreads to its sides

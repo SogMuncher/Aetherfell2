@@ -55,6 +55,8 @@ export class SettingsLink {
         grain: settings.num('filmGrain') / 100,
         fringe: settings.num('colourFringe') / 100,
         grade: settings.str('colourGrade'),
+        tonemap: settings.str('tonemap'),
+        shafts: settings.num('lightShafts') / 100,
         pixelFog: settings.bool('pixelFog'),
       },
     };
