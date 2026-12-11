@@ -5,6 +5,7 @@
  *
  * Adding a mood = adding one entry here. The conductor blends between them by itself.
  */
+import type { BassFigureId } from './bassLines';
 import type { MoodSignals } from './signals';
 import type { ChordColor, ModeId } from './theory';
 import type { InstrumentId } from './instruments';
@@ -69,9 +70,13 @@ export interface LayerDef {
   leave?: number;
   /** Echo send 0..1. */
   echo?: number;
-  /** Drums: hits per bar spread evenly (Euclidean), or fixed placement. */
+  /** Drums: hits per bar spread evenly (Euclidean), fixed placement, or a groove part from `grooves.ts` (`low` feet, `hands`). */
   hits?: number;
-  on?: 'euclid' | 'beats' | 'down' | 'offbeats' | 'accents';
+  on?: 'euclid' | 'beats' | 'down' | 'offbeats' | 'accents' | 'low' | 'hands';
+  /** Bass: the figures it may play (`bassLines.ts`); any that suit the energy when absent. */
+  figures?: readonly BassFigureId[];
+  /** Drums: chance each empty eighth gets a soft ghost note. */
+  ghost?: number;
   /** Steps per note for arps/ostinatos (1 = sixteenths, 2 = eighths…). */
   rate?: number;
   shape?: 'up' | 'down' | 'updown' | 'random' | 'pedal';

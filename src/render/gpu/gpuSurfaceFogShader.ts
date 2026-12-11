@@ -249,6 +249,8 @@ void main(){
   // Over water it floats on the surface and rides its waves, splash rings and wakes, a little higher so the two never cross.
   float wd = wetAt(p);
   float wl = wd + smoothstep(0.0, 0.15, wd) * (waterLift(p, vec2(0.0), length(p - uEye0.xy)) + ${f1(F.overWater)});
+  // Over open water it lies as flat sea smoke, not dunes.
+  body *= mix(1.0, ${f1(F.calmOnWater)}, smoothstep(0.01, 0.3, wd));
   vec3 w = vec3(p, groundAt(p) + wl + ${f1(F.lift)} + body * (${f1(F.heave.den)} + ${f1(F.heave.wind)} * roll));
   vLocal = aAt * ${f1(SHEET_STEP)}; vRel = w - uEye0;
   gl_Position = uVP * vec4(vRel, 1.0);

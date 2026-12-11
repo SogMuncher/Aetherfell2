@@ -8,6 +8,7 @@ import type { Meter } from './styles';
 import type { Chord, ChordColor, ModeId } from './theory';
 import { MODES, MusicRng, chordDegrees, euclid } from './theory';
 import { twist } from './twists';
+import { GROOVES, grooveOn } from './grooves';
 
 export type SectionKind = 'intro' | 'main' | 'lift' | 'break' | 'rest';
 
@@ -37,8 +38,8 @@ export interface Section {
   chordStarts: boolean[];
   /** Two-bar melody phrase. */
   motif: MotifNote[];
-  /** Drum hit maps per layer index. */
-  drums: Map<number, boolean[]>;
+  /** Drum hits per layer index: a loudness per step, 0 = none (ghost notes are soft). */
+  drums: Map<number, number[]>;
   /** A rest with no music at all, only the world's own sounds. */
   silent: boolean;
   /** Arrangement twists on this section (`twists.ts`), for status. */
@@ -146,32 +147,40 @@ function buildMotif(r: MusicRng, def: StyleDef, meter: Meter, theme: { deg: numb
   return notes;
 }
 
-function buildDrums(r: MusicRng, def: StyleDef, meter: Meter): Map<number, boolean[]> {
-  const out = new Map<number, boolean[]>();
+function buildDrums(r: MusicRng, def: StyleDef, meter: Meter, meterId: MeterId): Map<number, number[]> {
+  const out = new Map<number, number[]>();
   def.layers.forEach((l, i) => {
     if (l.role !== 'perc') return;
     const n = meter.steps;
-    const map = new Array<boolean>(n).fill(false);
-    switch (l.on ?? 'euclid') {
+    let map = new Array<number>(n).fill(0);
+    const strong = (s: number): number => (meter.accents.includes(s) ? 1 : 0.75);
+    const on = l.on ?? 'euclid';
+    switch (on) {
       case 'beats':
-        for (const b of meter.beats) map[b] = true;
+        for (const b of meter.beats) map[b] = strong(b);
         break;
       case 'down':
-        map[0] = true;
+        map[0] = 1;
         break;
       case 'accents':
-        for (const b of meter.accents) map[b] = true;
+        for (const b of meter.accents) map[b] = 1;
         break;
       case 'offbeats':
-        for (const b of meter.beats) map[(b + 2) % n] = true;
+        for (const b of meter.beats) map[(b + 2) % n] = 0.75;
+        break;
+      case 'low':
+      case 'hands':
+        map = grooveOn(r.pick(GROOVES[meterId][on]), n);
         break;
       default: {
         const k = Math.max(1, Math.round((l.hits ?? 4) * (n / 16)));
         const rot = r.chance(0.5) ? 0 : r.int(n / 2) * 2;
         const e = euclid(k, n, rot);
-        for (let s = 0; s < n; s++) map[s] = e[s] ?? false;
+        for (let s = 0; s < n; s++) map[s] = e[s] === true ? strong(s) : 0;
       }
     }
+    // Ghost notes: soft touches on empty eighths, as a hand drummer fills the space between the hits.
+    if (l.ghost) for (let s = 0; s < n; s += 2) if (map[s] === 0 && r.chance(l.ghost)) map[s] = 0.3;
     out.set(i, map);
   });
   return out;
@@ -223,7 +232,7 @@ export function compose(r: MusicRng, o: ComposeOpts): Section {
   const { chordAt, starts } = buildChords(r, def, bars);
   const useTheme = def.melody.theme && r.chance(o.kind === 'lift' ? 0.7 : 0.35);
   const motif = buildMotif(r, def, meter, useTheme ? o.theme : null);
-  return twist(r, { style: o.style, def, kind: o.kind, key, modeId, mode, tempo, meterId, meter, bars, chordAt, chordStarts: starts, motif, drums: buildDrums(r, def, meter), silent });
+  return twist(r, { style: o.style, def, kind: o.kind, key, modeId, mode, tempo, meterId, meter, bars, chordAt, chordStarts: starts, motif, drums: buildDrums(r, def, meter, meterId), silent });
 }
 
 /** Next section kind inside the same style. */

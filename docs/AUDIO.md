@@ -10,11 +10,17 @@
   `voyage` style (the world theme, easy and warm). `ambience.ts`: the ambient bed + one-shots from `ambientSounds.ts` (data:
   each sound is `where: 'sky'|'deep'`, day/night, needs trees/water/wind/dry…). Sky sounds, wind, rain and thunder only play
   in a realm with `sky`; the deep has cave air, drips, rumbles, moans.
-- 3D: `engine.spatial(right, up, ahead)` places each sound around the head (HRTF panner; loudness and dulling by
-  distance stay ours). `GameAudio.at(x, y, maxD, z?)` turns a world point into that frame; pass `z` when known.
+- 3D: `engine.spatial(right, up, ahead, open, prio)` takes one of 48 pooled HRTF channels (`emitters.ts`); when all are
+  busy the least important (loudness x prio, less as it nears its end) fades out for the newcomer, so nothing important is
+  ever dropped. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`
+  turns a world point into that frame and asks `room.ts` `openness()` whether walls stand between (rays head->source, then
+  round its sides / over it): shut-off sounds are quieter, low-passed and carry more echo. Prio: steps 0.5, ambience 0.6,
+  hits/deaths 1.3, voices 1.4-1.5. One-shot source budget: past 160 only sounds that matter start, 320 hard cap.
+  Console `aetherfellMusic.sounds()`.
 - Room echo (`room.ts`): a few times a second rays from the head (`matter.reach`, ground and 3D cells alike) measure how
   walled/roofed in the listener is and how big the space is; effects + ambience send to three echoes (`SPACES` data:
-  tight room, hall, cave) blended by size, scaled by enclosure (open air = dry; a realm without sky counts as shut in).
+  tight room, hall, cave, vast cavern) blended by size, scaled by enclosure (open air = dry; a realm without sky counts as
+  shut in and sounds 1.35x bigger), plus 8 early-reflection taps timed, panned and levelled from the nearest ray hits.
   Distant sounds carry more echo. Music keeps its own fixed hall. Check: `roomSmoke`.
 - `talk()` returns when each part of the line is heard (`SpokenMarks`); `GameAudio.takeSpoken` hands it to the speech
   bubbles so they type in step.
@@ -40,6 +46,17 @@
   with `voices`, swelling in and fading out. Melody layers with `harmony` sometimes add a third/sixth below.
 - Pace: wilderness styles are slow and sparse; `rest` + `silence` (chance a rest is a long stretch of no music, only
   ambience). Towns and fights are fullest. Battle's base is drums + low strings; leads are left to the reactions.
+- Grooves (`grooves.ts`): perc layers with `on: 'low'|'hands'` play a pattern per meter (accent/hit/ghost);
+  `ghost` adds soft notes on empty eighths. Drums are velocities per step. Skins (`patchesSkins.ts` data): taiko,
+  ritual drum, low tom, snare (wires), frame drum = membrane modes with pitch sag + beater click.
+- Basslines (`bassLines.ts` data `BASS_FIGURES`): pedal, halves, lilt, walk, descent, tresillo, climb, gallop, drive
+  (duple) and sway, waltz, jig, roll (triple); one figure per section by energy (layer `figures` narrows it).
+- Levels (`levels.ts` `TRIM_DB`): every voice measured offline (K-weighted loudest 400 ms) and trimmed to -24 dB
+  (tones) / -22 dB (drums), so layer `level`s mean what they say. Re-measure after changing a patch.
+- Choir (`patchesChoir.ts`): 4 singers per note, vowel formants turning over the note; used as pad/counter/lead widely.
+- Sways (`sway.ts`): reactions mostly bend the band already playing instead of adding notes: per-role loudness, octave
+  lifts, drum fills, a leaning chord, held/clipped notes, and the whole style's tone (shelf) and level (`mixer.sway`).
+  Repeated reactions bend harder (TENSION.bend).
 - Reactive layer (all data): `modulators.ts` (each signal nudges tempo/energy/brightness), `cues.ts` (stingers,
   style `enter`/`leave` cues, event cues; `@role` voices = the current style's instrument, `@lead` = one of the style's `leads`, `forms` = alternative takes),
   `reactions.ts` (event -> cue), `cuePlayer.ts` (lands cues on the next step/eighth/beat/bar in key).

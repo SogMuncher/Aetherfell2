@@ -13,7 +13,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
   const t = e.now;
   switch (ev.type) {
     case 'footstep': {
-      const out = a.at(ev.x, ev.y, 30, state.entities.get(ev.entity)?.z);
+      const out = a.at(ev.x, ev.y, 30, state.entities.get(ev.entity)?.z, 0.5);
       if (!out) break;
       const ent = state.entities.get(ev.entity);
       const mass = ent ? thingDef(CONTENT, ent.def).body.mass : 70;
@@ -73,7 +73,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'hit': {
-      const out = a.at(ev.x, ev.y, 70, ev.z);
+      const out = a.at(ev.x, ev.y, 70, ev.z, 1.3);
       if (!out) break;
       const target = state.entities.get(ev.target);
       const source = state.entities.get(ev.source);
@@ -98,7 +98,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'death': {
-      const out = a.at(ev.x, ev.y, 70, state.entities.get(ev.entity)?.z);
+      const out = a.at(ev.x, ev.y, 70, state.entities.get(ev.entity)?.z, 1.3);
       if (!out) break;
       const sp = thingDef(CONTENT, ev.def).speech;
       const v = sp ? null : speciesVoice(CONTENT, ev.def, thingDef(CONTENT, ev.def));

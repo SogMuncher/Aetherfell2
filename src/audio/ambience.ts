@@ -119,7 +119,7 @@ export class Ambience {
     this.next.set(id, now + rnd(snd.every[0], snd.every[1]) / Math.max(0.5, Math.min(1.5, strength)));
     const dir = rnd(0, Math.PI * 2);
     const far = rnd(snd.far[0], snd.far[1]);
-    const out = this.e.spatial(Math.sin(dir) * far, snd.where === 'sky' ? far * rnd(0, 0.3) : 0, Math.cos(dir) * far);
+    const out = this.e.spatial(Math.sin(dir) * far, snd.where === 'sky' ? far * rnd(0, 0.3) : 0, Math.cos(dir) * far, 1, 0.5);
     if (out) for (const p of snd.parts) this.part(out, p, now + (p.at ?? 0));
   }
 

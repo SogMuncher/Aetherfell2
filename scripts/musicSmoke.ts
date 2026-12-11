@@ -103,37 +103,43 @@ const beat: Beat = { sec, plan, bar: 0, step: 3, channel: () => ({ input: null, 
 const clock: GridClock = { now: 10, next: 10.1, step: 3, stepDur: 0.1, meter: sec.meter };
 const scale = new Set(sec.mode.map((s) => (s + sec.key) % 12));
 player.play('parry', beat, clock, []);
-check('a parry sounds right away', notes.length > 0 && Math.min(...notes.map((n) => n.t)) >= 10 && Math.min(...notes.map((n) => n.t)) < 10.2);
+const parried = player.swayAt(10.15);
+check('a parry bends the band itself right away (its lead lifts an octave, louder)', parried !== null && parried.gain('melody') > 1 && parried.oct('melody') === 1);
+check('a parry plays nothing over the band but its own voices', notes.every((n) => n.inst === 'harp' || (STYLES.battle.leads ?? []).includes(n.inst as InstrumentId)));
+notes.length = 0;
+player.play('unlock', beat, clock, []);
 const tones = notes.filter((n) => INSTRUMENTS[n.inst as InstrumentId].kind === 'tone');
 check('its notes are in the key', tones.length > 0 && tones.every((n) => scale.has(((n.midi % 12) + 12) % 12)));
-check('the parry answers in one of the battle leads', notes.some((n) => (STYLES.battle.leads ?? []).includes(n.inst as InstrumentId)));
 check('the battle base leaves the lead to the reactions (no melody or horn of its own)', STYLES.battle.layers.every((l) => l.role !== 'melody' && (l.role !== 'stab' || l.enter > 1)));
 check('the same cue cools down', !player.play('parry', beat, clock, []));
-// A player whose random picks all land on 'as written', so only the tension moves the pitch.
+const bends: number[][] = [];
+const hurtBy = new CuePlayer(fakeBand, { input: null, target: 1, echo: null } as unknown as Channel, mood, steady, (tone, level) => void bends.push([tone, level]));
+hurtBy.play('hurt', beat, clock, []);
+check('getting hurt hushes and muffles the whole band', (bends[0]?.[0] ?? 0) < 0 && (bends[0]?.[1] ?? 1) < 1);
+// A player whose random picks all land on 'as written', so only the tension moves the bend.
 const tenser = new CuePlayer(fakeBand, { input: null, target: 1, echo: null } as unknown as Channel, mood, new (class extends MusicRng {
   override next(): number {
     return 0.05;
   }
 })(1));
-const top = (id: string, now: number): number => {
-  notes.length = 0;
+const push = (id: string, now: number): number => {
   tenser.play(id, beat, { ...clock, now }, []);
-  return notes[notes.length - 1]?.midi ?? 0; // the melody note that tops the answer
+  return tenser.swayAt(now + 0.15)?.gain('perc') ?? 1;
 };
-const first = top('strike', 20.6);
-const second = top('block', 20.8);
-const third = top('strike', 21);
+const first = push('strike', 20.6);
+push('block', 20.8);
+const third = push('strike', 21);
 const peak = tenser.tensionAt(21);
-check('any reactions close together raise the tension and climb higher', third > first && peak > 1.5, `${first} ${second} ${third} ${peak}`);
+check('reactions close together raise the tension and bend the band harder', third > first && peak > 1.5, `${first} ${third} ${peak}`);
 const half = tenser.tensionAt(22.5);
 check('tension falls in a straight line back to normal within 3 s', Math.abs(half - peak / 2) < 0.01 && tenser.tensionAt(24.01) === 0, `${peak} ${half}`);
-// With real randomness (forms, chords, voices), every rising reaction still sounds above the one before it.
+// With real randomness (forms, chords, voices), every rising answer that has notes still sounds above the one before it.
 const wild = new CuePlayer(fakeBand, { input: null, target: 1, echo: null } as unknown as Channel, mood, new MusicRng(11));
 const pitchOf = (id: string, now: number): number | null => {
   notes.length = 0;
   if (!wild.play(id, beat, { ...clock, now }, [])) return null;
   const ts = notes.filter((n) => INSTRUMENTS[n.inst as InstrumentId].kind === 'tone');
-  return ts.reduce((a, n) => a + n.midi, 0) / Math.max(1, ts.length);
+  return ts.length ? ts.reduce((a, n) => a + n.midi, 0) / ts.length : null;
 };
 let falls = 0;
 let heard = 0;
@@ -142,29 +148,30 @@ for (let k = 0; k < 40; k++) {
   let prev = { p: 0, lv: 0 };
   for (let j = 0; j < 5; j++) {
     const lv = wild.tensionAt(start + j * 0.45);
-    const p = pitchOf(['strike', 'block', 'hurt', 'parry', 'kill'][j] ?? 'strike', start + j * 0.45);
+    const p = pitchOf(['unlock', 'kill', 'parry', 'skill', 'kill'][j] ?? 'kill', start + j * 0.45);
     if (p === null) continue;
     heard++;
     if (j > 0 && lv > 0.5 && lv > prev.lv + 0.2 && p <= prev.p) falls++;
     prev = { p, lv };
   }
 }
-check('a rising flurry never steps down in pitch', falls === 0 && heard > 60, `${falls} falls in ${heard}`);
+check('a rising flurry never steps down in pitch', falls === 0 && heard > 40, `${falls} falls in ${heard}`);
+const turns = new CuePlayer(fakeBand, { input: null, target: 1, echo: null } as unknown as Channel, mood, steady);
 notes.length = 0;
-player.play('strike', beat, { ...clock, now: 21 }, []);
-check('the band steps aside while a reaction plays its part', player.quiet('melody', Math.max(...notes.map((n) => n.t))));
+turns.play('unlock', beat, { ...clock, now: 21 }, []);
+const unlockAt = Math.max(...notes.map((n) => n.t));
+check('the band steps aside while a reaction plays its part', turns.quiet('melody', unlockAt));
 notes.length = 0;
-player.play('block', beat, { ...clock, now: 21.01 }, []);
-const strikeEnd = 21.1 + 0.3;
-check('reactions take turns instead of piling up', notes.length > 0 && Math.min(...notes.map((n) => n.t)) >= strikeEnd - 0.11, `${notes.map((n) => n.t).join(' ')}`);
+turns.play('skill', beat, { ...clock, now: 21.01 }, []);
+check('reactions take turns instead of piling up', notes.length > 0 && Math.min(...notes.map((n) => n.t)) >= unlockAt, `${notes.map((n) => n.t).join(' ')}`);
 const varied = new CuePlayer(fakeBand, { input: null, target: 1, echo: null } as unknown as Channel, mood, new MusicRng(11));
 const takes = new Set<string>();
 for (let k = 0; k < 12; k++) {
   notes.length = 0;
-  varied.play('strike', beat, { ...clock, now: 100 + k * 10 }, []);
+  varied.play('skill', beat, { ...clock, now: 100 + k * 10 }, []);
   takes.add(notes.map((n) => `${n.inst}${n.midi}@${Math.round((n.t % 10) * 100)}`).join(','));
 }
-check('spaced-out hits never sound quite the same', takes.size >= 6, `${takes.size}`);
+check('spaced-out answers never sound quite the same', takes.size >= 6, `${takes.size}`);
 notes.length = 0;
 const fresh = new CuePlayer(fakeBand, { input: null, target: 1, echo: null } as unknown as Channel, mood, steady);
 fresh.play('relief', beat, clock, []);

@@ -3,6 +3,7 @@
  * a burst of filtered noise, and an envelope — routed through a soft hall reverb and a limiter
  * so nothing can clip or run away.
  */
+import { Emitters } from './emitters';
 import { RoomVerb } from './room';
 export interface ToneOpts {
   attack?: number;
@@ -31,14 +32,17 @@ export interface NoiseOpts {
   hold?: number;
 }
 
-/** Shared voice budget: past these, new one-shots are dropped instead of piling up until the browser gives out. */
-const MAX_VOICES = 96;
-const MAX_OUTS = 40;
+/**
+ * Voice budget for one-shot sources. Past `soft`, only sounds that matter (near, clear, important) still start;
+ * past `hard` nothing does, so a huge brawl can never choke the browser.
+ */
+const VOICES = { soft: 160, hard: 320, matters: 0.2 };
 
 export class AudioEngine {
-  /** Live one-shot sources and positioned outputs. */
+  /** Live one-shot sources. */
   private voices = 0;
-  private outs = 0;
+  /** Positioned outputs, shared by importance. */
+  readonly emitters: Emitters;
   readonly ctx: AudioContext;
   readonly master: GainNode;
   readonly sfx: GainNode;
@@ -84,6 +88,20 @@ export class AudioEngine {
     this.sfxEcho.connect(this.room.input);
     this.amb = this.bus(0.9, 0.6, this.room.input);
     this.music = this.bus(0.35, 0.6, this.reverb);
+    this.emitters = new Emitters(ctx, this.sfx, this.sfxEcho);
+  }
+
+  /** May a source start into `dst` ending at `end`? Keeps its positioned channel taken till then. */
+  private admit(dst: AudioNode, end: number): boolean {
+    if (this.voices >= VOICES.hard) return false;
+    if (this.voices >= VOICES.soft && (this.emitters.scoreOf(dst) ?? 1) < VOICES.matters) return false;
+    this.emitters.hold(dst, end);
+    return true;
+  }
+
+  /** Live one-shot sources, for the console. */
+  get live(): number {
+    return this.voices;
   }
 
   private bus(level: number, send: number, verb: AudioNode): GainNode {
@@ -154,7 +172,7 @@ export class AudioEngine {
   }
 
   tone(dst: AudioNode, type: OscillatorType, freq: number, t: number, dur: number, level: number, o: ToneOpts = {}): void {
-    if (!(level > 0) || !(freq > 10) || this.voices >= MAX_VOICES) return;
+    if (!(level > 0) || !(freq > 10) || !this.admit(dst, t + dur + 0.1)) return;
     const ctx = this.ctx;
     const osc = ctx.createOscillator();
     this.voices++;
@@ -213,7 +231,7 @@ export class AudioEngine {
   }
 
   burst(dst: AudioNode, t: number, dur: number, level: number, type: BiquadFilterType, freq: number, o: NoiseOpts = {}): void {
-    if (!(level > 0) || this.voices >= MAX_VOICES) return;
+    if (!(level > 0) || !this.admit(dst, t + dur + 0.1)) return;
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
@@ -252,42 +270,11 @@ export class AudioEngine {
   }
 
   /**
-   * A short-lived positioned output, placed around the head in 3D (HRTF): `right`, `up`, `ahead` are metres from
-   * the listener in its own frame. Far sounds fall off, lose their highs and carry more of the room's echo.
+   * A positioned output for one sound, placed around the head in 3D (HRTF): `right`, `up`, `ahead` are metres from the
+   * listener in its own frame, `open` how clear the way is (0 behind walls: muffled, quieter, more echo), `prio` how much
+   * it matters when channels run short. Null when everything playing matters more.
    */
-  spatial(right: number, up: number, ahead: number): AudioNode | null {
-    if (this.outs >= MAX_OUTS) return null;
-    this.outs++;
-    const ctx = this.ctx;
-    const distance = Math.hypot(right, up, ahead);
-    const g = ctx.createGain();
-    g.gain.value = 1 / (1 + distance / 7);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = Math.max(600, 16000 / (1 + distance / 10));
-    const p = ctx.createPanner();
-    p.panningModel = 'HRTF';
-    // Loudness by distance is the gain above, so the panner only places the sound.
-    p.rolloffFactor = 0;
-    // Right on top of the listener a direction means nothing: ease toward straight ahead.
-    const near = Math.min(1, distance / 1.5);
-    p.positionX.value = right * near;
-    p.positionY.value = up * near;
-    p.positionZ.value = -(ahead * near + (1 - near));
-    const far = ctx.createGain();
-    far.gain.value = distance / (distance + 12);
-    g.connect(lp);
-    lp.connect(p);
-    p.connect(this.sfx);
-    lp.connect(far);
-    far.connect(this.sfxEcho);
-    setTimeout(() => {
-      this.outs--;
-      g.disconnect();
-      lp.disconnect();
-      p.disconnect();
-      far.disconnect();
-    }, 6000);
-    return g;
+  spatial(right: number, up: number, ahead: number, open = 1, prio = 1): AudioNode | null {
+    return this.emitters.take({ right, up, ahead, open, prio });
   }
 }

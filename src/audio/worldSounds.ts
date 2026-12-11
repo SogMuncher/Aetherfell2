@@ -164,7 +164,7 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
     case 'say': {
       const sp = state.entities.get(ev.speaker);
       if (!sp) break;
-      const out = a.at(sp.pos.x, sp.pos.y, 25, sp.z);
+      const out = a.at(sp.pos.x, sp.pos.y, 25, sp.z, 1.5);
       const pv = a.personOf(sp);
       const v = pv ? null : a.voiceOf(sp);
       if (out && pv) a.spoken.set(sp.id, { start: performance.now() + (t - e.now) * 1000, marks: talk(e, out, t, pv, ev.text, 1) });
