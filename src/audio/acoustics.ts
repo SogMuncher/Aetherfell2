@@ -1,4 +1,4 @@
-// Sound tracing: rays from the ear bounce round the world (each material soaks some up) to measure the space's echo and early reflections, and the ways a sound gets past walls to the ear
+// Sound tracing: rays from the ear bounce round the world (each material soaks some up) to measure the space's echo and early reflections
 import { CONTENT } from '../content';
 import type { MatterAccess } from '../types';
 import { GROUND_Z } from '../types/matter';
@@ -48,10 +48,7 @@ const TRACE = {
 /** Early reflections handed to the echo: at most this many, one per direction sector, a few ms apart, all together this loud. */
 const EARLY = { taps: 8, apart: 0.0015, near: 2, total: 0.35 };
 
-/** A sound's way to the ear when the straight line is shut: bending round an edge, bouncing off a wall the ear can see, or through. */
-const OCCLUDE = { head: 1.6, body: 1, sides: [1.2, 3], over: 2.5, bend: 0.8, bounce: 0.45, detour: 3, via: 4 };
-
-type V3 = { x: number; y: number; z: number };
+export type V3 = { x: number; y: number; z: number };
 
 export interface Echo {
   /** Seconds after the sound. */
@@ -94,7 +91,7 @@ const DIRS: readonly V3[] = Array.from({ length: TRACE.rays }, (_, i) => {
   return { x: Math.cos(a) * r, y: Math.sin(a) * r, z };
 });
 
-function surfaceAt(m: SoundWorld, x: number, y: number, z: number): Surface {
+export function surfaceAt(m: SoundWorld, x: number, y: number, z: number): Surface {
   const c = m.cellAt(x, y, z);
   const inf = c ? m.info(c.x, c.y, c.z) : m.info(Math.floor(x), Math.floor(y), GROUND_Z);
   return SURFACES[(inf && CONTENT.materials[inf.material]?.sound) ?? 'stone'];
@@ -235,45 +232,4 @@ function pickEarly(all: Echo[]): Echo[] {
   const energy = picked.reduce((s, e) => s + e.amp * e.amp, 0);
   const k = energy > EARLY.total ? Math.sqrt(EARLY.total / energy) : 1;
   return picked.map((e) => ({ ...e, amp: e.amp * k }));
-}
-
-/**
- * How clear the way is from the listener to a sound (1 clear .. 0 shut off). When the straight line is blocked the sound
- * still bends round edges near the blockage, bounces off walls the ear can see (`via`), or passes through thin walls.
- */
-export function openness(m: SoundWorld, lx: number, ly: number, lz: number, sx: number, sy: number, sz: number, via: readonly V3[] = []): number {
-  const hz = lz + OCCLUDE.head;
-  const bz = sz + OCCLUDE.body;
-  const fwd = m.reach(lx, ly, hz, sx, sy, bz);
-  if (fwd >= 1) return 1;
-  const L = Math.hypot(sx - lx, sy - ly, bz - hz) || 1;
-  const hit = { x: lx + (sx - lx) * fwd, y: ly + (sy - ly) * fwd, z: hz + (bz - hz) * fwd };
-  const thick = Math.max(0, L * (1 - fwd - m.reach(sx, sy, bz, lx, ly, hz)));
-  let best = Math.pow(surfaceAt(m, hit.x, hit.y, hit.z).through, Math.max(1, Math.ceil(thick / 0.5)));
-  const way = (w: V3, gain: number): void => {
-    const extra = Math.hypot(w.x - lx, w.y - ly, w.z - hz) + Math.hypot(sx - w.x, sy - w.y, bz - w.z) - L;
-    const o = gain / (1 + Math.max(0, extra) / OCCLUDE.detour);
-    if (o <= best) return;
-    if (m.reach(lx, ly, hz, w.x, w.y, w.z) >= 1 && m.reach(w.x, w.y, w.z, sx, sy, bz) >= 1) best = o;
-  };
-  const l = Math.hypot(sx - lx, sy - ly) || 1;
-  const px = -(sy - ly) / l;
-  const py = (sx - lx) / l;
-  for (const s of OCCLUDE.sides) {
-    way({ x: hit.x + px * s, y: hit.y + py * s, z: hit.z }, OCCLUDE.bend);
-    way({ x: hit.x - px * s, y: hit.y - py * s, z: hit.z }, OCCLUDE.bend);
-  }
-  way({ x: hit.x, y: hit.y, z: hit.z + OCCLUDE.over }, OCCLUDE.bend);
-  if (best < OCCLUDE.bounce) {
-    const near = via
-      .map((p) => ({ p, d: Math.hypot(p.x - sx, p.y - sy, p.z - bz) }))
-      .sort((a, b) => a.d - b.d)
-      .slice(0, OCCLUDE.via);
-    for (const { p } of near) {
-      const extra = Math.hypot(p.x - lx, p.y - ly, p.z - hz) + Math.hypot(sx - p.x, sy - p.y, bz - p.z) - L;
-      const o = OCCLUDE.bounce / (1 + Math.max(0, extra) / (OCCLUDE.detour * 2));
-      if (o > best && m.reach(p.x, p.y, p.z, sx, sy, bz) >= 1) best = o;
-    }
-  }
-  return best;
 }

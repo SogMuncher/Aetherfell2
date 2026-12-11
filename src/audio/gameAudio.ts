@@ -3,7 +3,8 @@ import type { Entity, ReadonlyTiles, SimEvent, SimState, WeaponStats } from '../
 import { CONTENT, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
 import { Ambience } from './ambience';
-import { openness, type SoundWorld } from './acoustics';
+import type { SoundWorld } from './acoustics';
+import { hear } from './soundPaths';
 import { MusicEngine, STYLE_IDS } from './music';
 import type { MusicStatus, StyleId } from './music';
 import { Recent, cry, fatigue, individual, personVoice, rnd, speak, speciesVoice } from './sfx';
@@ -180,8 +181,14 @@ export class GameAudio {
     const l = this.listener;
     // A sound with no height of its own sits on the ground where it is (the listener's height would bury it on a slope).
     const sz = z ?? this.tiles?.ground(x, y) ?? l.z;
-    const open = this.matter && w.d > 1.2 ? openness(this.matter, l.x, l.y, l.z, x, y, sz, e.room.points()) : 1;
-    return e.spatial(w.right, w.up, w.ahead, open, prio);
+    if (!this.matter || w.d <= 1.2) return e.spatial(w.right, w.up, w.ahead, 1, prio);
+    const h = hear(this.matter, l.x, l.y, l.z, x, y, sz, e.room.points(), e.ctx.currentTime);
+    if (h.gain >= 1) return e.spatial(w.right, w.up, w.ahead, 1, prio);
+    if (!h.from || h.gain <= h.through) return e.spatial(w.right, w.up, w.ahead, h.through, prio);
+    // Heard from the opening it gets out by, as far away as the way it walks; its lows still come through the wall.
+    const o = this.where(h.from.x, h.from.y, h.from.z - 1.6);
+    const k = h.way / Math.max(0.5, o.d);
+    return e.emitters.take({ right: o.right * k, up: o.up * k, ahead: o.ahead * k, open: h.gain, prio, through: { right: w.right, up: w.up, ahead: w.ahead, level: h.through } });
   }
 
   /** Takes the timing of the line this speaker just voiced, so its words can be shown as they are heard. */

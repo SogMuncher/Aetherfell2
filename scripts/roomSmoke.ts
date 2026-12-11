@@ -1,6 +1,7 @@
 // Traced room sound checks: open ground is dry, walls on the ground and a roofed 3D-cell room close in and ring, the deep is shut in, walls muffle
 import { Tile } from '../src/types';
-import { Acoustics, openness, type Space } from '../src/audio/acoustics';
+import { Acoustics, type Space } from '../src/audio/acoustics';
+import { hear, openness } from '../src/audio/soundPaths';
 import { CUBE, STONE, check, failures, flatten, gz, world } from './matterKit';
 
 const { sim, me } = world();
@@ -49,5 +50,13 @@ at(X2, Y);
 const room = probe(false);
 check('a roofed room of 3D cells is shut in, small and rings longer than the yard', room.enclosed > 0.9 && room.size < 5 && room.t60 > yard.t60 && room.t60 < 3, brief(room));
 check('a sound outside the 3D-cell room is muffled', openness(sim.matter, X2 + 0.5, Y + 0.5, z, X2 + 8.5, Y + 0.5, sim.tiles.ground(X2 + 8.5, Y + 0.5), room.points) < 0.5);
+
+// A shut stone hut with one doorway: a sound inside is heard from the door, its lows through the wall.
+const X3 = X + 40;
+flatten(sim, X3, Y, 12, Tile.Flagstone);
+for (let i = -3; i <= 3; i++) for (const [x, y] of [[X3 + i, Y - 3], [X3 + i, Y + 3], [X3 - 3, Y + i], [X3 + 3, Y + i]] as const) if (!(x === X3 + 3 && y === Y)) sim.tiles.setKind(x, y, Tile.StoneWall);
+const g3 = sim.tiles.ground(X3 + 0.5, Y + 0.5);
+const hut = hear(sim.matter, X3 + 6.5, Y - 6.5, g3, X3 + 0.5, Y + 0.5, g3);
+check('a sound in a hut is heard from its doorway', !!hut.from && hut.gain > 0.2 && Math.abs(hut.from.x - (X3 + 3.5)) < 2.5 && Math.abs(hut.from.y - (Y + 0.5)) < 2.5, JSON.stringify(hut));
 
 if (failures()) throw new Error(`${failures()} room check(s) failed`);

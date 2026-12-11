@@ -7,6 +7,8 @@ export interface Placement {
   ahead: number;
   open: number;
   prio: number;
+  /** A sound heard from an opening also comes straight through the wall, low and quiet, from where it really is. */
+  through?: { right: number; up: number; ahead: number; level: number };
 }
 
 const POOL = {
@@ -38,6 +40,7 @@ interface Use {
   score: number;
   until: number;
   slot: Slot;
+  twin?: Use;
 }
 
 export class Emitters {
@@ -65,6 +68,41 @@ export class Emitters {
       this.dropped++;
       return null;
     }
+    this.free(slot, now);
+    const tone = Math.min(Math.max(600, 16000 / (1 + d / 10)), POOL.wallTone * Math.pow(18000 / POOL.wallTone, open * open));
+    this.aim(slot, p, d, level, tone, Math.min(1, d / (d + 12) + (1 - open) * POOL.wallEcho), now);
+    const gain = ctx.createGain();
+    gain.connect(slot.lp);
+    const use: Use = { gain, score, until: now + POOL.minHold, slot };
+    slot.use = use;
+    this.uses.set(gain, use);
+    const th = p.through;
+    if (th && th.level > 0.02) {
+      const d2 = Math.hypot(th.right, th.up, th.ahead);
+      const level2 = th.level / (1 + d2 / POOL.falloff);
+      const twin = this.pick(now, level2 * p.prio);
+      if (twin && twin !== slot) {
+        this.free(twin, now);
+        const tap = ctx.createGain();
+        gain.connect(tap);
+        tap.connect(twin.lp);
+        this.aim(twin, th, d2, level2, POOL.wallTone * (1 + 2 * th.level), POOL.wallEcho, now);
+        use.twin = { gain: tap, score: level2 * p.prio, until: use.until, slot: twin };
+        twin.use = use.twin;
+      }
+    }
+    return gain;
+  }
+
+  /** A note was scheduled into `dst` until `end`: its channel stays taken till then. */
+  hold(dst: AudioNode, end: number): void {
+    const u = this.uses.get(dst);
+    if (u && u.slot.use === u && end > u.until) u.until = end;
+    if (u?.twin && u.twin.slot.use === u.twin && end > u.twin.until) u.twin.until = end;
+  }
+
+  /** Clears a channel for a new sound: one still ringing gives way with a quick fade. */
+  private free(slot: Slot, now: number): void {
     const old = slot.use;
     if (old) {
       // A sound still ringing gives way with a quick fade, never a click.
@@ -75,27 +113,17 @@ export class Emitters {
       const g = old.gain;
       setTimeout(() => g.disconnect(), Math.max(0, old.until - now) * 1000 + 100);
     }
-    const tone = Math.min(Math.max(600, 16000 / (1 + d / 10)), POOL.wallTone * Math.pow(18000 / POOL.wallTone, open * open));
+  }
+
+  private aim(slot: Slot, p: { right: number; up: number; ahead: number }, d: number, level: number, tone: number, echo: number, now: number): void {
     slot.lp.frequency.setValueAtTime(tone, now);
     slot.level.gain.setValueAtTime(level, now);
-    slot.echo.gain.setValueAtTime(Math.min(1, d / (d + 12) + (1 - open) * POOL.wallEcho), now);
+    slot.echo.gain.setValueAtTime(echo, now);
     // Right on top of the listener a direction means nothing: ease toward straight ahead.
     const near = Math.min(1, d / 1.5);
     slot.panner.positionX.setValueAtTime(p.right * near, now);
     slot.panner.positionY.setValueAtTime(p.up * near, now);
     slot.panner.positionZ.setValueAtTime(-(p.ahead * near + (1 - near)), now);
-    const gain = ctx.createGain();
-    gain.connect(slot.lp);
-    const use: Use = { gain, score, until: now + POOL.minHold, slot };
-    slot.use = use;
-    this.uses.set(gain, use);
-    return gain;
-  }
-
-  /** A note was scheduled into `dst` until `end`: its channel stays taken till then. */
-  hold(dst: AudioNode, end: number): void {
-    const u = this.uses.get(dst);
-    if (u && u.slot.use === u && end > u.until) u.until = end;
   }
 
   /** How much the sound playing into `dst` matters (undefined for outputs that are not positioned). */

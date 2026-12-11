@@ -13,9 +13,11 @@
 - 3D: `engine.spatial(right, up, ahead, open, prio)` takes one of 48 pooled HRTF channels (`emitters.ts`); when all are
   busy the least important (loudness x prio, less as it nears its end) fades out for the newcomer, so nothing important is
   ever dropped. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`
-  turns a world point into that frame and asks `acoustics.ts` `openness()` how the sound gets to the ear: straight, else
-  the best of bending round the blockage's sides/top, bouncing off a wall spot the ear sees (traced points), or through
-  the wall (`SURFACES.through` per half metre of its thickness). Prio: steps 0.5, ambience 0.6,
+  turns a world point into that frame and asks `soundPaths.ts` `hear()` how it gets to the ear. Blocked: the
+  best way out (edges by the blockage, else an A* walk of <=96 1 m cells to the first spot that sees the ear, e.g. the
+  door, else a bounce off a traced wall spot) becomes where it is heard from, at the walked distance, duller per detour;
+  a second channel plays its lows from the true spot at the level that passes the wall (`SURFACES.through` per half
+  metre). Results kept 0.5 s per source/listener cell. Prio: steps 0.5, ambience 0.6,
   hits/deaths 1.3, voices 1.4-1.5. One-shot source budget: past 160 only sounds that matter start, 320 hard cap.
   Console `aetherfellMusic.sounds()`.
 - Traced room sound (`acoustics.ts`): 48 rays from the head over a sphere, 120 a second round-robin (all at once after a
