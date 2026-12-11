@@ -33,19 +33,27 @@ uniform highp sampler3D uSolid; uniform highp sampler2D uGround; uniform ivec3 u
 int solidAt(ivec3 c){ ivec3 q = c - uSolid0; if (any(lessThan(q, ivec3(0))) || any(greaterThanEqual(q, ivec3(${S}, ${S}, ${H})))) return 0; return int(texelFetch(uSolid, q, 0).r * 255.0 + 0.5); }
 float groundAt(vec2 p){ vec2 g = clamp(p - vec2(uSolid0.xy), vec2(0.0), vec2(${S}.0)); return texture(uGround, (g + 0.5) / ${S + 1}.0).r + float(uSolid0.z); }`;
 
+// Water depth over the ground (CPU texture, 1 m texels from the field's corner); needs uFog0 and SOLID.
+const WET = `
+uniform sampler2D uDepth;
+float wetAt(vec2 p){ return texture(uDepth, (p - uFog0 + 0.5) / ${f1(F.span + 1)}).r; }
+float topAt(vec2 p){ return groundAt(p) + wetAt(p); }`;
+
 /** Per cell: r = wall (1), g = how much fog lies here (the CPU's amount + the low fog level, broken into banks and gaps). */
 export const WALLS_FS = (fogAt: string): string => `${HEAD}
 ${SOLID}
 uniform sampler3D uFogTex; uniform vec4 uFW; uniform float uFCell; uniform vec2 uFDrift;
 ${fogAt}
 uniform sampler2D uAmount; uniform float uLive; uniform vec2 uFog0;
+${WET}
 void main(){
   vec2 p = uFog0 + gl_FragCoord.xy * CELL; float g = groundAt(p);
   bool wall = solidAt(ivec3(floor(p), int(floor(g + 0.4)))) != 0 || solidAt(ivec3(floor(p), int(floor(g + 1.1)))) != 0;
   float live = uFW.w > 0.5 ? fogAt(vec3(p - uFDrift, g + 2.0)) * uLive : 0.0;
   vec2 q = p / ${f1(F.banks.size)}; float bank = smoothstep(0.25, 0.75, vnoise(q) * 0.65 + vnoise(q * 2.7 + 5.3) * 0.35);
   float a = clamp(texture(uAmount, gl_FragCoord.xy / N).r + live, 0.0, 1.0) * (1.0 - ${f1(F.banks.depth)} + ${f1(2 * F.banks.depth)} * bank);
-  vec2 sl = vec2(groundAt(p + vec2(0.5, 0.0)) - groundAt(p - vec2(0.5, 0.0)), groundAt(p + vec2(0.0, 0.5)) - groundAt(p - vec2(0.0, 0.5)));
+  // Slope of the top surface (water counts), or fog pours into river and lake beds and heaps there.
+  vec2 sl = vec2(topAt(p + vec2(0.5, 0.0)) - topAt(p - vec2(0.5, 0.0)), topAt(p + vec2(0.0, 0.5)) - topAt(p - vec2(0.0, 0.5)));
   o = vec4(wall ? 1.0 : 0.0, a, clamp(sl, -1.0, 1.0) * 0.5 + 0.5);
 }`;
 
@@ -223,7 +231,8 @@ export const SHEET_VS = `#version 300 es
 precision highp float; precision highp sampler3D;
 layout(location = 0) in vec2 aAt;
 ${SOLID}
-uniform mat4 uVP; uniform vec3 uEye0; uniform sampler2D uDen, uDepth; uniform vec2 uWind, uFog0;
+uniform mat4 uVP; uniform vec3 uEye0; uniform sampler2D uDen; uniform vec2 uWind, uFog0;
+${WET}
 ${WATER_SHADER}
 ${NOISE}
 float shownAt(vec2 uv){ vec2 t = texture(uDen, uv).rg; return t.x * (${f1(1 - F.dye.depth)} + ${f1(2 * F.dye.depth)} * t.y); }
@@ -238,8 +247,8 @@ void main(){
   // Thin fog lies flat on the ground; only where it gathers thick does it stand up.
   float body = smoothstep(${f1(F.heave.from)}, 1.2, den);
   // Over water it floats on the surface and rides its waves, splash rings and wakes, a little higher so the two never cross.
-  float wd = texture(uDepth, (aAt * ${f1(SHEET_STEP)} + 0.5) / ${f1(F.span + 1)}).r;
-  float wl = wd > 0.01 ? wd + waterLift(p, vec2(0.0), length(p - uEye0.xy)) + ${f1(F.overWater)} : 0.0;
+  float wd = wetAt(p);
+  float wl = wd + smoothstep(0.0, 0.15, wd) * (waterLift(p, vec2(0.0), length(p - uEye0.xy)) + ${f1(F.overWater)});
   vec3 w = vec3(p, groundAt(p) + wl + ${f1(F.lift)} + body * (${f1(F.heave.den)} + ${f1(F.heave.wind)} * roll));
   vLocal = aAt * ${f1(SHEET_STEP)}; vRel = w - uEye0;
   gl_Position = uVP * vec4(vRel, 1.0);
