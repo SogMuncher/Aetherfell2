@@ -19,10 +19,10 @@ const POOL = {
   /** Loudness falls as 1 / (1 + d / falloff). */
   falloff: 7,
   /** Through a wall: what is left of the level, and the lowpass when fully shut off (Hz). */
-  wallLevel: 0.28,
+  wallLevel: 0.1,
   wallTone: 380,
   /** Extra echo for a sound that only reaches you round walls (heard by its reflections). */
-  wallEcho: 0.45,
+  wallEcho: 0.3,
 };
 
 interface Slot {

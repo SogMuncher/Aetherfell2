@@ -1,87 +1,93 @@
-// Room sound: rays from the listener size up the space round them (echo, early reflections off the real walls) and test walls between a sound and the ear
-import type { Entity, MatterAccess } from '../types';
+// Room sound: the traced space (acoustics.ts) drives one echo network and early reflections off the real walls
+import type { Entity } from '../types';
+import { Acoustics, type Space, type SoundWorld } from './acoustics';
 
-/** One kind of space the echo can sound like; the mix blends the two nearest by the space's size. */
-interface Space {
-  /** Typical distance (m) from the listener to the walls/ceiling of this kind of space. */
-  size: number;
-  /** Seconds for the echo to die away. */
-  seconds: number;
-  /** Seconds before the first reflection. */
-  predelay: number;
-  /** How quickly the tail loses its highs (0 bright .. 1 dull). */
-  dark: number;
-  level: number;
+/** The echo: a diffuser, then eight delay lines fed back through a lossless mix; each line loses per pass what the traced echo time asks. */
+const REVERB = {
+  /** Delay lines (s): unrelated lengths so their echoes never line up. */
+  lines: [0.0107, 0.0133, 0.0169, 0.0197, 0.0233, 0.0271, 0.0317, 0.0361],
+  /** Seconds of dense noise that smears each sound before the lines (no grainy flutter on footsteps). */
+  diffuse: 0.06,
+  /** Lows and highs part here (Hz); highs fade by the traced high echo time. */
+  split: 2500,
+  /** Wet level when sealed in: `level` x (base + (1 - base) x how long it rings, up to `full` s). */
+  level: 0.55,
+  base: 0.55,
+  full: 4,
+  /** Seconds the echo takes to follow a new space; seconds between updates. */
+  glide: 0.4,
+  every: 0.25,
+};
+
+/** Early-reflection taps: highs soaked by the walls (Hz at full brightness), and how quickly they follow. */
+const REFLECT = { tone: 9000, dull: 1200, glide: 0.2, jump: 0.004 };
+
+interface Tap {
+  delay: DelayNode;
+  lp: BiquadFilterNode;
+  gain: GainNode;
+  pan: StereoPannerNode;
+  at: number;
 }
-
-const SPACES: readonly Space[] = [
-  { size: 2.5, seconds: 0.4, predelay: 0.003, dark: 0.35, level: 0.5 },
-  { size: 8, seconds: 1.3, predelay: 0.012, dark: 0.45, level: 0.65 },
-  { size: 22, seconds: 3.6, predelay: 0.035, dark: 0.6, level: 0.85 },
-  { size: 45, seconds: 6.5, predelay: 0.06, dark: 0.72, level: 0.95 },
-];
-
-/** Early reflections: the first echoes off the nearest walls, timed and placed from where the probe rays hit. */
-const REFLECT = {
-  taps: 8,
-  /** Level of a tap at the wall's distance d: level / (1 + d / falloff). */
-  level: 0.5,
-  falloff: 5,
-  /** Walls soak up the highs (Hz). */
-  tone: 4500,
-  /** Seconds the taps take to follow a moving listener. */
-  glide: 0.12,
-};
-
-/** Underground every space is rock: it sounds this much bigger and holds its echo longer. */
-const DEEP = { size: 1.35, wet: 1.15 };
-
-/** A sound's way to the ear: from the head to the source's body, and round its sides / over its top when that is shut. */
-const OCCLUDE = { head: 1.6, body: 1, around: 1.6, over: 2.5, leak: 0.5 };
-
-const PROBE = {
-  /** Rays reach this far (m); a ray that gets this far counts as open air. */
-  far: 40,
-  /** Seconds between probes. */
-  every: 0.3,
-  /** Rays around the horizon, and around a ring looking up. */
-  around: 12,
-  up: 8,
-  /** Upward ring's angle above the horizon. */
-  tilt: 0.75,
-  /** How much walls (around) and a roof (overhead) count toward being enclosed. */
-  walls: 0.55,
-  roof: 0.45,
-  /** Seconds the echo takes to settle on a new space. */
-  glide: 0.5,
-};
 
 export class RoomVerb {
   /** Sounds send here; how much comes back depends on the space. */
   readonly input: GainNode;
-  private readonly sends: GainNode[] = [];
-  private readonly taps: { delay: DelayNode; gain: GainNode; pan: StereoPannerNode }[] = [];
+  private readonly acoustics = new Acoustics();
+  private readonly pre: DelayNode;
+  private readonly wet: GainNode;
+  private readonly fb: { gain: GainNode; shelf: BiquadFilterNode }[] = [];
+  private readonly taps: Tap[] = [];
   private timer = 0;
-  /** 0 open air .. 1 sealed in, and the size (m) of the space, for the console and checks. */
-  readonly now = { enclosed: 0, size: 0 };
+  private last: Space | null = null;
+  /** 0 open air .. 1 sealed in, mean free path (m) and echo time (s), for the console and checks. */
+  readonly now = { enclosed: 0, size: 0, t60: 0 };
 
   constructor(private readonly ctx: AudioContext, out: AudioNode) {
     this.input = ctx.createGain();
-    for (const s of SPACES) {
-      const send = ctx.createGain();
-      send.gain.value = 0;
-      const conv = ctx.createConvolver();
-      conv.buffer = this.impulse(s);
-      this.input.connect(send);
-      send.connect(conv);
-      conv.connect(out);
-      this.sends.push(send);
-    }
-    for (let i = 0; i < REFLECT.taps; i++) {
+    this.pre = ctx.createDelay(0.2);
+    this.pre.delayTime.value = 0.01;
+    const diffuser = ctx.createConvolver();
+    diffuser.channelCount = 1;
+    diffuser.channelCountMode = 'explicit';
+    diffuser.normalize = false;
+    diffuser.buffer = this.burst();
+    this.wet = ctx.createGain();
+    this.wet.gain.value = 0;
+    const lr = ctx.createChannelMerger(2);
+    const sum = ctx.createGain();
+    const mix = ctx.createGain();
+    // Householder feedback: every line gets its own output minus 2/N of all of them (lossless, dense).
+    mix.gain.value = -2 / REVERB.lines.length;
+    this.input.connect(this.pre);
+    this.pre.connect(diffuser);
+    sum.connect(mix);
+    REVERB.lines.forEach((sec, i) => {
+      const delay = ctx.createDelay(0.1);
+      delay.delayTime.value = sec;
+      const shelf = ctx.createBiquadFilter();
+      shelf.type = 'highshelf';
+      shelf.frequency.value = REVERB.split;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      const inject = ctx.createGain();
+      inject.gain.value = i % 2 ? -0.5 : 0.5;
+      diffuser.connect(inject);
+      inject.connect(delay);
+      delay.connect(shelf);
+      shelf.connect(gain);
+      gain.connect(delay);
+      gain.connect(sum);
+      mix.connect(delay);
+      gain.connect(lr, 0, i % 2);
+      this.fb.push({ gain, shelf });
+    });
+    lr.connect(this.wet);
+    this.wet.connect(out);
+    for (let i = 0; i < 8; i++) {
       const delay = ctx.createDelay(0.5);
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = REFLECT.tone;
       const gain = ctx.createGain();
       gain.gain.value = 0;
       const pan = ctx.createStereoPanner();
@@ -90,133 +96,73 @@ export class RoomVerb {
       lp.connect(gain);
       gain.connect(pan);
       pan.connect(out);
-      this.taps.push({ delay, gain, pan });
+      this.taps.push({ delay, lp, gain, pan, at: 0 });
     }
   }
 
-  /** Re-probes the space a few times a second and glides the echo toward it. */
-  update(dt: number, me: Entity, matter: Pick<MatterAccess, 'reach'>, closedWorld: boolean): void {
+  /** Spots on walls the ear can see, for sounds that reach it by a bounce. */
+  points(): Space['points'] {
+    return this.last?.points ?? [];
+  }
+
+  /** Traces a few rays every frame and glides the echo toward the space they find. */
+  update(dt: number, me: Entity, matter: SoundWorld, closedWorld: boolean): void {
+    this.acoustics.update(dt, me.pos.x, me.pos.y, me.z, matter, closedWorld);
     this.timer -= dt;
     if (this.timer > 0) return;
-    this.timer = PROBE.every;
-    const { enclosed, size, walls } = probe(me, matter, closedWorld);
-    this.now.enclosed = enclosed;
-    this.now.size = size;
-    const wet = Math.pow(enclosed, 1.3) * (closedWorld ? DEEP.wet : 1);
-    const w = blend(closedWorld ? size * DEEP.size : size);
+    this.timer = REVERB.every;
+    const s = this.acoustics.space();
+    this.last = s;
+    this.now.enclosed = s.enclosed;
+    this.now.size = s.size;
+    this.now.t60 = s.t60;
     const t = this.ctx.currentTime;
-    this.sends.forEach((g, i) => g.gain.setTargetAtTime(wet * (w[i] ?? 0), t, PROBE.glide));
-    const near = [...walls].sort((a, b) => a.d - b.d);
+    const g = REVERB.glide;
+    this.pre.delayTime.setTargetAtTime(Math.max(0.004, Math.min(0.09, s.size / 343)), t, g);
+    this.wet.gain.setTargetAtTime(REVERB.level * s.enclosed * (REVERB.base + (1 - REVERB.base) * Math.min(1, s.t60 / REVERB.full)), t, g);
+    REVERB.lines.forEach((sec, i) => {
+      const f = this.fb[i];
+      if (!f) return;
+      f.gain.gain.setTargetAtTime(Math.pow(10, (-3 * sec) / s.t60), t, g);
+      f.shelf.gain.setTargetAtTime(Math.max(-30, -60 * sec * (1 / s.t60High - 1 / s.t60)), t, g);
+    });
     this.taps.forEach((tap, i) => {
-      const h = near[i];
-      tap.gain.gain.setTargetAtTime(h ? (REFLECT.level * Math.sqrt(enclosed)) / (1 + h.d / REFLECT.falloff) : 0, t, REFLECT.glide);
-      if (!h) return;
-      tap.delay.delayTime.setTargetAtTime(Math.min(0.45, (2 * h.d) / 343), t, REFLECT.glide);
-      tap.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, h.right)), t, REFLECT.glide);
+      const e = s.early[i];
+      if (!e) {
+        tap.gain.gain.setTargetAtTime(0, t, REFLECT.glide);
+        return;
+      }
+      const amp = e.amp * Math.sqrt(s.enclosed);
+      // A big jump in delay would bend the pitch: dip, move, come back instead.
+      if (Math.abs(e.delay - tap.at) > REFLECT.jump) {
+        tap.gain.gain.setTargetAtTime(0, t, 0.01);
+        tap.delay.delayTime.setValueAtTime(Math.min(0.45, e.delay), t + 0.05);
+        tap.gain.gain.setTargetAtTime(amp, t + 0.05, REFLECT.glide);
+        tap.at = e.delay;
+      } else {
+        tap.delay.delayTime.setTargetAtTime(Math.min(0.45, e.delay), t, REFLECT.glide);
+        tap.gain.gain.setTargetAtTime(amp, t, REFLECT.glide);
+      }
+      tap.lp.frequency.setTargetAtTime(REFLECT.dull + (REFLECT.tone - REFLECT.dull) * e.bright, t, REFLECT.glide);
+      const right = Math.sin(Math.atan2(e.dir.y, e.dir.x) - me.angle) * Math.hypot(e.dir.x, e.dir.y);
+      tap.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, right)), t, REFLECT.glide);
     });
   }
 
-  /** Decorrelated stereo noise dying away, darker as it goes, with a few early reflections off near walls. */
-  private impulse(s: Space): AudioBuffer {
+  /** A short burst of decaying noise, sparse at first then dense, with unit energy. */
+  private burst(): AudioBuffer {
     const rate = this.ctx.sampleRate;
-    const n = Math.floor(rate * (s.seconds + s.predelay));
-    const buf = this.ctx.createBuffer(2, n, rate);
-    const pre = Math.floor(rate * s.predelay);
-    for (let c = 0; c < 2; c++) {
-      const d = buf.getChannelData(c);
-      let lp = 0;
-      for (let i = pre; i < n; i++) {
-        const t = (i - pre) / rate;
-        lp += (Math.random() * 2 - 1 - lp) * (0.75 - s.dark * 0.6 * Math.min(1, t / s.seconds));
-        d[i] = lp * Math.exp((-6.9 * t) / s.seconds) * Math.min(1, (i - pre) / 200);
-      }
-      for (let k = 1; k <= 6; k++) {
-        const at = pre + Math.floor(((s.size * (0.6 + Math.random() * 1.4) * k) / 343) * rate * 0.5);
-        if (at < n) d[at] = (d[at] ?? 0) + (Math.random() < 0.5 ? -1 : 1) * (0.5 / k);
-      }
-      let e = 0;
-      for (let i = 0; i < n; i++) e += (d[i] ?? 0) ** 2;
-      const norm = s.level / Math.sqrt(Math.max(1e-9, e));
-      for (let i = 0; i < n; i++) d[i] = (d[i] ?? 0) * norm;
+    const n = Math.floor(rate * REVERB.diffuse);
+    const buf = this.ctx.createBuffer(1, n, rate);
+    const d = buf.getChannelData(0);
+    let e = 0;
+    for (let i = 0; i < n; i++) {
+      const v = (Math.random() * 2 - 1) * Math.exp((-4 * i) / n);
+      d[i] = v;
+      e += v * v;
     }
+    const k = 1 / Math.sqrt(Math.max(1e-9, e));
+    for (let i = 0; i < n; i++) d[i] = (d[i] ?? 0) * k;
     return buf;
   }
-}
-
-/** How enclosed the listener is and how big the space is, from rays cast around and above the head. */
-export function probe(
-  me: Entity,
-  matter: Pick<MatterAccess, 'reach'>,
-  closedWorld: boolean,
-): { enclosed: number; size: number; walls: { d: number; right: number }[] } {
-  const x = me.pos.x;
-  const y = me.pos.y;
-  const z = me.z + 1.6;
-  let wallHits = 0;
-  let roofHits = 0;
-  let sum = 0;
-  let hits = 0;
-  const walls: { d: number; right: number }[] = [];
-  const ray = (dx: number, dy: number, dz: number): boolean => {
-    const r = matter.reach(x, y, z, x + dx * PROBE.far, y + dy * PROBE.far, z + dz * PROBE.far);
-    if (r < 1) walls.push({ d: r * PROBE.far, right: Math.sin(Math.atan2(dy, dx) - me.angle) * Math.hypot(dx, dy) });
-    // Below, the world is shut in even where the rock lies past the rays' reach.
-    if (r >= 1 && !closedWorld) return false;
-    sum += r * PROBE.far;
-    hits++;
-    return true;
-  };
-  for (let i = 0; i < PROBE.around; i++) {
-    const a = (i / PROBE.around) * Math.PI * 2;
-    if (ray(Math.cos(a), Math.sin(a), 0)) wallHits++;
-  }
-  const c = Math.cos(PROBE.tilt);
-  for (let i = 0; i < PROBE.up; i++) {
-    const a = ((i + 0.5) / PROBE.up) * Math.PI * 2;
-    if (ray(Math.cos(a) * c, Math.sin(a) * c, Math.sin(PROBE.tilt))) roofHits++;
-  }
-  if (ray(0, 0, 1)) roofHits++;
-  const enclosed = (wallHits / PROBE.around) * PROBE.walls + (roofHits / (PROBE.up + 1)) * PROBE.roof;
-  return { enclosed, size: hits ? sum / hits : PROBE.far, walls };
-}
-
-/**
- * How clear the way is from the listener's head to a sound (1 clear .. 0 shut off). When the straight line is blocked,
- * each way round its sides or over its top that is open lets some of it through, as sound bends round corners and doors.
- */
-export function openness(matter: Pick<MatterAccess, 'reach'>, lx: number, ly: number, lz: number, sx: number, sy: number, sz: number): number {
-  const hz = lz + OCCLUDE.head;
-  const bz = sz + OCCLUDE.body;
-  if (matter.reach(lx, ly, hz, sx, sy, bz) >= 1) return 1;
-  const l = Math.hypot(sx - lx, sy - ly) || 1;
-  const px = (-(sy - ly) / l) * OCCLUDE.around;
-  const py = ((sx - lx) / l) * OCCLUDE.around;
-  let n = 0;
-  if (matter.reach(lx, ly, hz, sx + px, sy + py, bz) >= 1) n++;
-  if (matter.reach(lx, ly, hz, sx - px, sy - py, bz) >= 1) n++;
-  if (matter.reach(lx, ly, hz, sx, sy, bz + OCCLUDE.over) >= 1) n++;
-  return (OCCLUDE.leak * n) / 3;
-}
-
-/** Weights of each space for a size: the two nearest (by ratio) share it. */
-function blend(size: number): number[] {
-  const w = SPACES.map(() => 0);
-  const first = SPACES[0];
-  const lastIdx = SPACES.length - 1;
-  if (!first || size <= first.size) {
-    w[0] = 1;
-    return w;
-  }
-  for (let i = 0; i < lastIdx; i++) {
-    const a = SPACES[i];
-    const b = SPACES[i + 1];
-    if (a && b && size <= b.size) {
-      const t = Math.log(size / a.size) / Math.log(b.size / a.size);
-      w[i] = Math.cos((t * Math.PI) / 2);
-      w[i + 1] = Math.sin((t * Math.PI) / 2);
-      return w;
-    }
-  }
-  w[lastIdx] = 1;
-  return w;
 }

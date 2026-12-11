@@ -1,9 +1,9 @@
 // GameAudio class: reacts to sim events/state, owns ambience, steps, voices, spells, music hookup (C)
-import type { Entity, MatterAccess, ReadonlyTiles, SimEvent, SimState, WeaponStats } from '../types';
+import type { Entity, ReadonlyTiles, SimEvent, SimState, WeaponStats } from '../types';
 import { CONTENT, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
 import { Ambience } from './ambience';
-import { openness } from './room';
+import { openness, type SoundWorld } from './acoustics';
 import { MusicEngine, STYLE_IDS } from './music';
 import type { MusicStatus, StyleId } from './music';
 import { Recent, cry, fatigue, individual, personVoice, rnd, speak, speciesVoice } from './sfx';
@@ -37,7 +37,7 @@ export class GameAudio {
   music: MusicEngine | null = null;
   private musicSeed = -1;
   tiles: ReadonlyTiles | null = null;
-  private matter: Pick<MatterAccess, 'reach'> | null = null;
+  private matter: SoundWorld | null = null;
   keyRoot = 0;
   recent = new Recent();
   /** The last line each speaker voiced: when it began (page clock, ms) and when each part was heard. */
@@ -180,7 +180,7 @@ export class GameAudio {
     const l = this.listener;
     // A sound with no height of its own sits on the ground where it is (the listener's height would bury it on a slope).
     const sz = z ?? this.tiles?.ground(x, y) ?? l.z;
-    const open = this.matter && w.d > 1.2 ? openness(this.matter, l.x, l.y, l.z, x, y, sz) : 1;
+    const open = this.matter && w.d > 1.2 ? openness(this.matter, l.x, l.y, l.z, x, y, sz, e.room.points()) : 1;
     return e.spatial(w.right, w.up, w.ahead, open, prio);
   }
 
@@ -243,7 +243,7 @@ export class GameAudio {
   }
 
   /** Called every frame: steer the ambient bed and schedule birds, crickets, howls and music. */
-  update(state: SimState, tiles: ReadonlyTiles, matter: Pick<MatterAccess, 'reach'>, me: Entity | null, dt: number): void {
+  update(state: SimState, tiles: ReadonlyTiles, matter: SoundWorld, me: Entity | null, dt: number): void {
     const e = this.e;
     const amb = this.ambience;
     if (!e || !amb) return;

@@ -13,15 +13,17 @@
 - 3D: `engine.spatial(right, up, ahead, open, prio)` takes one of 48 pooled HRTF channels (`emitters.ts`); when all are
   busy the least important (loudness x prio, less as it nears its end) fades out for the newcomer, so nothing important is
   ever dropped. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`
-  turns a world point into that frame and asks `room.ts` `openness()` whether walls stand between (rays head->source, then
-  round its sides / over it): shut-off sounds are quieter, low-passed and carry more echo. Prio: steps 0.5, ambience 0.6,
+  turns a world point into that frame and asks `acoustics.ts` `openness()` how the sound gets to the ear: straight, else
+  the best of bending round the blockage's sides/top, bouncing off a wall spot the ear sees (traced points), or through
+  the wall (`SURFACES.through` per half metre of its thickness). Prio: steps 0.5, ambience 0.6,
   hits/deaths 1.3, voices 1.4-1.5. One-shot source budget: past 160 only sounds that matter start, 320 hard cap.
   Console `aetherfellMusic.sounds()`.
-- Room echo (`room.ts`): a few times a second rays from the head (`matter.reach`, ground and 3D cells alike) measure how
-  walled/roofed in the listener is and how big the space is; effects + ambience send to three echoes (`SPACES` data:
-  tight room, hall, cave, vast cavern) blended by size, scaled by enclosure (open air = dry; a realm without sky counts as
-  shut in and sounds 1.35x bigger), plus 8 early-reflection taps timed, panned and levelled from the nearest ray hits.
-  Distant sounds carry more echo. Music keeps its own fixed hall. Check: `roomSmoke`.
+- Traced room sound (`acoustics.ts`): 48 rays from the head over a sphere, 120 a second round-robin (all at once after a
+  jump), each bouncing 3 times off ground and 3D cells; each surface soaks lows/highs by its material's sound class
+  (`SURFACES` data, + `clutter`). Rays that get out = open air (below the world, far rock). Gives enclosure, mean free
+  path, echo time per band (Eyring) and early reflections (bounce points that see the ear; one per direction, >=1.5 ms
+  apart, energy capped). `room.ts`: diffuser + 8-line feedback delay network whose per-line loss and high shelf follow
+  the traced echo times, gliding (no pops), + 8 early taps. Music keeps its own fixed hall. Check: `roomSmoke`.
 - `talk()` returns when each part of the line is heard (`SpokenMarks`); `GameAudio.takeSpoken` hands it to the speech
   bubbles so they type in step.
 - `sfx/`: `materials.ts` (strikes: noise thump + inharmonic modes + bouncing debris; steps: heel + roll + `grit` crunches; doppler swing; `creak()` stick-slip for hinges/lids/strain), `voices.ts` (from body/brain), `spells.ts` (from effects; recipes are data rows in `spellVoices.ts`: per element cast/burst layers + per delivery layers),
