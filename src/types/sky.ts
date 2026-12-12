@@ -189,8 +189,9 @@ export interface SurfaceFogDef {
   thin: number;
   /** How fast heaps slump outward (m2/s at full fog; thicker slumps faster). */
   slump: number;
-  /** Fog lies in banks and gaps: their size (m) and how much they differ (0..1). */
-  banks: { size: number; depth: number };
+  /** Fog lies in banks and gaps: their size (m), how much they differ (0..1), what share of the wind carries them and
+   * how fast they reshape (pattern units/s), so the fog never settles into one even sheet round you. */
+  banks: { size: number; depth: number; drift: number; morph: number };
   /** Height full fog seems to have, for light on its heaps and hollows (m); how much lamps light it up. */
   relief: number;
   glow: number;

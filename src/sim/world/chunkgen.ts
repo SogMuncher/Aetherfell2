@@ -1,6 +1,6 @@
 // Builds a chunk from the seed alone. Same seed, same chunk — on every machine.
 import type { Chunk, TileKind } from '../../types';
-import { CHUNK_AREA, CHUNK_SIZE, Tile } from '../../types';
+import { CHUNK_AREA, CHUNK_SIZE, Tile, cornerWater, shoreLevel } from '../../types';
 import { CONTENT } from '../../content';
 import { TILES, tileCode } from '../../content/tiles';
 import { fbm, hash2 } from './noise';
@@ -55,6 +55,32 @@ export function* chunkRows(terrain: Terrain, cx: number, cy: number): Generator<
     }
     yield;
   }
+  // A tile is water when its own corner is (cornerWater), and each dry corner beside water sinks to it (shoreLevel): the
+  // very rule the drawn ground uses (terrainLodBuild), one ring wider than the chunk so its edges see the tiles beyond.
+  const E = CHUNK_SIZE + 2;
+  const spots = new Array<WaterSpot | null>(E * E);
+  const wl = new Float64Array(E * E);
+  for (let j = -1; j <= CHUNK_SIZE; j++) {
+    for (let i = -1; i <= CHUNK_SIZE; i++) {
+      let g = c.height[j * W + i] ?? 0;
+      if (i < 0 || j < 0) {
+        g = terrain.ground(ox + i, oy + j);
+        if (spans.length) g = approachGround(spans, ox + i, oy + j, g);
+      }
+      const ws = terrain.waterSpotAt(ox + i, oy + j);
+      spots[(j + 1) * E + i + 1] = ws;
+      wl[(j + 1) * E + i + 1] = cornerWater(g, ws && ws.edge < 0 ? ws.level : undefined);
+    }
+    yield;
+  }
+  for (let j = 0; j <= CHUNK_SIZE; j++) {
+    for (let i = 0; i <= CHUNK_SIZE; i++) {
+      const e = (j + 1) * E + i + 1;
+      if (!Number.isNaN(wl[e] ?? NaN)) continue;
+      const m = shoreLevel(wl[e - E - 1] ?? NaN, wl[e - E] ?? NaN, wl[e - 1] ?? NaN);
+      if (!Number.isNaN(m)) c.height[j * W + i] = m;
+    }
+  }
   const sites = terrain.sitesNear(ox + CHUNK_SIZE / 2, oy + CHUNK_SIZE / 2);
   const seed = terrain.seed;
   const ports = harboursNear(terrain, ox + CHUNK_SIZE / 2, oy + CHUNK_SIZE / 2);
@@ -66,9 +92,11 @@ export function* chunkRows(terrain: Terrain, cx: number, cy: number): Generator<
       const g = (h + (c.height[j * W + i + 1] ?? h) + (c.height[(j + 1) * W + i] ?? h) + (c.height[(j + 1) * W + i + 1] ?? h)) / 4;
       const k = j * CHUNK_SIZE + i;
       // Rivers and lakes first: water is water whatever stands near it (ways cross on bridges, built in the 3D layer).
-      const ws = terrain.waterSpotAt(x + 0.5, y + 0.5);
-      if (ws && ws.edge < 0) {
-        c.level[k] = ws.level;
+      const e = (j + 1) * E + i + 1;
+      const ws = spots[e] ?? null;
+      const lv = wl[e] ?? NaN;
+      if (ws && ws.edge < 0 && lv === ws.level) {
+        c.level[k] = lv;
         c.kind[k] = Tile.Water;
         c.fuel[k] = TILES[Tile.Water].fuel;
         continue;
@@ -82,7 +110,7 @@ export function* chunkRows(terrain: Terrain, cx: number, cy: number): Generator<
       }
       // Ways come next: a road clears the trees off its line, and crosses the plain ground of a place (not its walls or buildings).
       const way = wayTile(terrain, x, y, g);
-      let kind = way ?? (ports.length > 0 ? harbourTile(ports, x, y) : null) ?? shoreTile(ws, seed, x, y) ?? naturalTile(terrain, seed, x, y, g);
+      let kind = way ?? (ports.length > 0 ? harbourTile(ports, x, y) : null) ?? shoreTile(ws, seed, x, y) ?? naturalTile(terrain, seed, x, y, Number.isNaN(lv) ? Math.max(g, 0) : h);
       const stamped = stampSites(sites, seed, x, y);
       if (stamped !== null && !(way !== null && !TILES[stamped].solid && !builtOn(sites, x, y))) kind = stamped;
       c.kind[k] = kind;
