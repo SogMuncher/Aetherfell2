@@ -1,0 +1,103 @@
+// Body states seen from outside as data rows: gliding, climbing, swimming, treading water, in the air, casting (left hand)
+import type { PostureDef, Turn } from '../types';
+
+/**
+ * Turns are [tilt, yaw, roll] as in content/moves.ts: tilt negative raises a hanging limb forward, 'off' is the left
+ * (empty) arm and rolls out with negative values; a 'shin' tilts positive to bend the knee. Rows are tried in order.
+ */
+/** A cycle of keys started half way round: the other arm of a pair stroking in turn. */
+const half = <T>(keys: readonly T[]): T[] => keys.map((_, i) => keys[(i + Math.floor(keys.length / 2)) % keys.length] as T);
+const offOf = (keys: readonly Turn[]): Turn[] => keys.map(([t, y, r]) => [t, y, -r]);
+
+const CRAWL: Turn[] = [[-170, 0, 10], [-130, 0, 20], [-60, 0, 26], [10, 0, 14], [-40, 0, 40], [-120, 0, 26]];
+const CRAWL_FORE: Turn[] = [[-10, 0, 0], [-20, 0, 0], [-35, 0, 0], [-15, 0, 0], [-70, 0, 0], [-40, 0, 0]];
+const REACH: Turn[] = [[-168, 0, 8], [-140, 0, 6], [-100, 0, 6], [-130, 0, 8]];
+const REACH_FORE: Turn[] = [[-15, 0, 0], [-45, 0, 0], [-85, 0, 0], [-50, 0, 0]];
+
+export const POSTURES: Readonly<Record<string, PostureDef>> = {
+  // Hanging under the glider: both hands up on its bar, body leaning into the air, legs trailing and swaying.
+  glide: {
+    when: ['gliding'],
+    frames: 4,
+    drive: 'time',
+    pace: 1.8,
+    roles: {
+      arm: [[-160, 0, 14], [-163, 0, 12], [-160, 0, 14], [-157, 0, 16]],
+      off: [[-160, 0, -14], [-157, 0, -16], [-160, 0, -14], [-163, 0, -12]],
+      fore: [[-12, 0, 0]],
+      offFore: [[-12, 0, 0]],
+      leg: [[14, 0, -3], [18, 0, -5], [14, 0, -3], [10, 0, -2]],
+      shin: [[22, 0, 0], [30, 0, 0], [22, 0, 0], [16, 0, 0]],
+      head: [[-28, 0, 0]],
+    },
+    tilt: [38, 40, 38, 36],
+    at: 0.8,
+  },
+  // On a chain or rope: hand over hand as it climbs, the legs stepping up in turn.
+  climb: {
+    when: ['climbing'],
+    frames: 4,
+    drive: 'height',
+    pace: 0.9,
+    roles: { arm: REACH, fore: REACH_FORE, off: offOf(half(REACH)), offFore: half(REACH_FORE), head: [[-14, 0, 0]] },
+    stride: 1.6,
+  },
+  // Swimming along: lying forward in the water, arms stroking in turn, legs kicking.
+  swim: {
+    when: ['swimming', 'moving'],
+    frames: 6,
+    drive: 'time',
+    pace: 1.3,
+    roles: { arm: CRAWL, fore: CRAWL_FORE, off: offOf(half(CRAWL)), offFore: half(CRAWL_FORE), head: [[-55, 0, 0]], torso: [[0, 8, 0], [0, 4, 0], [0, -4, 0], [0, -8, 0], [0, -4, 0], [0, 4, 0]] },
+    stride: 0.7,
+    tilt: [72],
+    at: 0.6,
+    rise: [-0.35],
+  },
+  // Treading water: upright, arms sculling to and fro, legs pedalling slowly.
+  tread: {
+    when: ['swimming'],
+    frames: 4,
+    drive: 'time',
+    pace: 1.6,
+    roles: {
+      arm: [[-55, -25, 38], [-60, 0, 44], [-55, 25, 38], [-50, 0, 32]],
+      off: [[-55, -25, -38], [-50, 0, -32], [-55, 25, -38], [-60, 0, -44]],
+      fore: [[-30, 0, 0]],
+      offFore: [[-30, 0, 0]],
+    },
+    stride: 0.6,
+    tilt: [8, 10, 8, 6],
+    rise: [-0.05, -0.02, -0.05, -0.08],
+  },
+  // In the air: knees tucked and arms up as it springs, opening out at the top, then arms out and legs reaching as it falls.
+  jump: {
+    when: ['airborne'],
+    frames: 4,
+    drive: 'rise',
+    pace: 5,
+    roles: {
+      arm: [[-120, 0, 16], [-80, 0, 28], [-60, 0, 46], [-130, 0, 52]],
+      off: [[-120, 0, -16], [-80, 0, -28], [-60, 0, -46], [-130, 0, -52]],
+      fore: [[-50, 0, 0], [-35, 0, 0], [-20, 0, 0], [-15, 0, 0]],
+      offFore: [[-50, 0, 0], [-35, 0, 0], [-20, 0, 0], [-15, 0, 0]],
+      leg: [[-55, 0, 0], [-38, 0, -4], [-14, 0, -6], [4, 0, -8]],
+      shin: [[75, 0, 0], [55, 0, 0], [26, 0, 0], [10, 0, 0]],
+      torso: [[8, 0, 0], [4, 0, 0], [0, 0, 0], [-4, 0, 0]],
+      head: [[-6, 0, 0], [0, 0, 0], [4, 0, 0], [-10, 0, 0]],
+    },
+  },
+  // Casting with the left hand (the right holds the weapon): the empty arm held out, the palm working the spell.
+  cast: {
+    when: ['casting'],
+    over: true,
+    frames: 3,
+    drive: 'time',
+    pace: 0.6,
+    roles: {
+      off: [[-84, -10, -8], [-92, -16, -10], [-88, -12, -6]],
+      offFore: [[-30, 0, 0], [-16, 0, 0], [-24, 0, 0]],
+      torso: [[0, -12, 0], [0, -14, 0], [0, -12, 0]],
+    },
+  },
+};

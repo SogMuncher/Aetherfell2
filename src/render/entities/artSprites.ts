@@ -4,6 +4,7 @@ import { CONTENT, thingDef } from '../../content';
 import { rhash } from '../color';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { ArtBank, VIEW_DIRS, artVariants, assemble, poseFrames, variantSeed, type Pose } from './assembler';
+import { airFor, bodyCues, postureFor, postureFrame, type CueWorld } from './bodyCues';
 import { artColours, artFeatures } from './artGrow';
 import { dressed, outfitted } from './gearArt';
 import { limbAlone } from './limbArt';
@@ -47,6 +48,11 @@ interface Tracked {
   scale: number;
   /** Distance walked, in strides. */
   phase: number;
+  /** Metres walked and climbed, and seconds off the ground: what drives its body states. */
+  walked: number;
+  climbed: number;
+  z: number;
+  off: number;
   /** Its own resting angle, for things that do not walk. */
   spin: number;
   /** The side shown last (-1 = none yet): it is kept until the view is clearly past the line to the next side. */
@@ -136,7 +142,7 @@ export class ArtSprites {
   }
 
   /** Its picture seen by camera `p`, or turned to side `p.dir` (a portrait, like the paperdoll's). */
-  pick(e: Entity, id: ArtId, bare: ArtDef, p: Projection | { dir: number }, time: number): { sprite: Sprite; scale: number; colours: Uint32Array } {
+  pick(e: Entity, id: ArtId, bare: ArtDef, p: Projection | { dir: number }, time: number, world?: CueWorld): { sprite: Sprite; scale: number; colours: Uint32Array } {
     const hand = 'dir' in p || -p.RY * p.FX + p.RX * p.FY >= 0 ? 1 : -1;
     // What it wears and holds is drawn on it (gearArt.ts); the individual underneath stays the same.
     const look = e.player?.look;
@@ -171,6 +177,10 @@ export class ArtSprites {
         colours: artColours(def, e.id * 31 + 7, dress),
         scale: 1 + (rhash(e.id, 3, 55) - 0.5) * 2 * (def.vary ?? 0),
         phase: rhash(e.id, 4, 55),
+        walked: 0,
+        climbed: 0,
+        z: e.z,
+        off: 0,
         // Fixed things (stations, furniture) and crafts (the far airship picture) face the way they were set; loose ones lie any which way.
         spin: def.gait || thingDef(CONTENT, e.def).body.anchored || thingDef(CONTENT, e.def).craft ? 0 : rhash(e.id, 2, 211) * Math.PI * 2,
         dir: -1,
@@ -205,25 +215,49 @@ export class ArtSprites {
     if (still && tr.held) return tr.held;
     const speed = Math.hypot(e.vel.x, e.vel.y);
     const moving = !!def.gait && speed > 0.3;
-    if (def.gait) tr.phase += (dt * speed) / def.gait.stride;
+    if (def.gait) {
+      tr.phase += (dt * speed) / def.gait.stride;
+      tr.walked += dt * speed;
+      tr.climbed += Math.min(1, Math.abs(e.z - tr.z));
+      // vz exactly 0 off the ground: nothing moves it (a body the physics is not running), not a leap.
+      tr.off = e.actor && !e.actor.onGround && e.vz !== 0 ? tr.off + dt : 0;
+    }
+    tr.z = e.z;
+    const facing = moving ? Math.atan2(e.vel.y, e.vel.x) : e.angle + tr.spin;
 
+    // Downed, then a blow or throw, then a body state (content/postures.ts), then walking or resting; a state laid `over` goes on top.
     let pose: Pose = 'idle';
     let frame = 0;
     const act = def.gait ? moveFrame(e, this.throws.get(e.id), time) : null;
+    const cues = def.gait ? bodyCues(e, world, tr.off) : undefined;
+    const seed = rhash(e.id, 5, 55);
+    const state = cues && !act ? postureFor(bank.asm, cues, false) : undefined;
+    const ps = state ? CONTENT.postures[state] : undefined;
     if (e.player && e.player.downed > 0) pose = 'down';
     else if (act) [pose, frame] = act;
-    else if (moving) {
+    else if (state && ps) {
+      pose = state;
+      frame = postureFrame(ps, e, time, tr.walked, tr.climbed, seed);
+    } else if (moving) {
       pose = 'walk';
       frame = Math.floor(tr.phase * poseFrames(def, 'walk'));
     } else {
-      frame = Math.floor((time * 0.7 + rhash(e.id, 5, 55)) * poseFrames(def, 'idle'));
+      frame = Math.floor((time * 0.7 + seed) * poseFrames(def, 'idle'));
     }
+    const over = cues && pose !== 'down' ? postureFor(bank.asm, cues, true) : undefined;
+    const os = over ? CONTENT.postures[over] : undefined;
+    if (over && os) {
+      const nb = poseFrames(def, pose);
+      frame = (((frame % nb) + nb) % nb) * os.frames + postureFrame(os, e, time, tr.walked, tr.climbed, seed);
+      pose = `${pose}+${over}`;
+    }
+    const air = cues ? airFor(e, world, cues, facing) : 0;
 
     // Which side of it the camera sees.
     let dir = 0;
     if ('dir' in p) dir = p.dir;
     else if (bank.nviews > 1) {
-      const a = moving ? Math.atan2(e.vel.y, e.vel.x) : e.angle + tr.spin;
+      const a = facing;
       const { rx, ry } = sideFrom(p, e.pos.x, e.pos.y);
       const rf = rx * Math.cos(a) + ry * Math.sin(a);
       const rs = -rx * Math.sin(a) + ry * Math.cos(a);
@@ -241,7 +275,7 @@ export class ArtSprites {
       this.lastPrune = time;
       for (const [eid, t] of this.tracked) if (time - t.last > 10) this.tracked.delete(eid), this.dressedNow.delete(eid);
     }
-    tr.held = { sprite: bank.sprite(pose, frame, dir), scale: tr.scale, colours: tr.colours };
+    tr.held = { sprite: bank.sprite(pose, frame, dir, air), scale: tr.scale, colours: tr.colours };
     return tr.held;
   }
 }

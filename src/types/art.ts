@@ -97,6 +97,13 @@ export interface ArtPart {
   act?: string;
   /** Swing (degrees) while resting: a wagging tail, a breathing chest. */
   idle?: number;
+  /** Rises this many metres (with what hangs from it) once each cycle of whatever the body is doing: breathing. */
+  breath?: number;
+  /**
+   * Cloth or hair the air moves (the wind and the body's own motion through it, render/entities/bodyCues.ts): it leans
+   * `drag` degrees downwind per m/s of air past it (at most `most`) and flutters `flutter` degrees per m/s round each cycle.
+   */
+  flow?: { drag: number; flutter: number; most: number };
 
   // --- Growth (parts without `at`) ---
   /** How many copies grow (default 1). */
@@ -189,6 +196,34 @@ export type Turn = readonly [number, number, number];
 
 /** Every body move: the four swings and the throw. */
 export type MoveId = SwingDir | 'throw';
+
+/** What a body is doing that its picture can show, read from its own state (render/entities/bodyCues.ts): any body, player or not. */
+export type BodyCue = 'moving' | 'airborne' | 'swimming' | 'gliding' | 'climbing' | 'casting';
+
+/**
+ * A body state seen from outside (content/postures.ts). It shows on a body carrying every role it lists, when every cue in
+ * `when` holds; the first such row wins (a swing, a throw or being knocked down win over all). Each role's joint passes
+ * through `roles` turns spread evenly round one cycle, blended between; joints with no role listed keep their walking
+ * swing times `stride`. `over`: it turns only its own roles, laid over whatever the rest of the body is doing.
+ */
+export interface PostureDef {
+  when: readonly BodyCue[];
+  over?: boolean;
+  /** Pictures round one cycle. */
+  frames: number;
+  /**
+   * What moves it round its cycle, `pace` of it per cycle: seconds ('time'), metres walked ('ground') or climbed
+   * ('height'); 'rise': vertical speed, `pace` m/s rising at the first picture to `pace` falling at the last (no loop).
+   */
+  drive: 'time' | 'ground' | 'height' | 'rise';
+  pace: number;
+  roles: Readonly<Record<string, readonly Turn[]>>;
+  stride?: number;
+  /** The whole body tipped forward (degrees) about `at` of its height, and raised (metres), per key like the roles. */
+  tilt?: readonly number[];
+  at?: number;
+  rise?: readonly number[];
+}
 
 /**
  * A body move. Each joint with an `act` role passes through three key turns: wound up (and held

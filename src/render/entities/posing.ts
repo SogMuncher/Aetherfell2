@@ -1,0 +1,197 @@
+// Poses a built body for one picture: walking, resting, knocked down, a swing (content/moves.ts) or a body state (content/postures.ts), breathing, cloth and hair in the air
+import type { ArtDef, MoveId, PostureDef, Turn } from '../../types';
+import { CONTENT } from '../../content';
+import { IDENT, type Xform, about, apply, compose, mul, rollM, tiltM, yawM } from './bodyMath';
+import type { Solid } from './artGrow';
+import type { Assembled } from './assembler';
+
+/** What a thing is doing in a picture: 'idle', 'walk', 'down', a body move, a body state, or `base+state` (a state laid over a pose). */
+export type Pose = string;
+/** Pictures along a move: half wound, wound up (held while charging), mid-swing, release, follow-through, settling back. */
+export const MOVE_FRAMES = 6;
+const POSE_FRAMES: Readonly<Record<string, number>> = { idle: 4, walk: 8, down: 1 };
+/** Each move frame as [from key, to key, share]: key -1 = at rest, 0 wound up, 1 release, 2 follow-through. */
+const MOVE_STEPS: readonly (readonly [number, number, number])[] = [[-1, 0, 0.5], [0, 0, 0], [0, 1, 0.5], [1, 1, 0], [2, 2, 0], [2, -1, 0.5]];
+const isMove = (pose: string): pose is MoveId => Object.hasOwn(CONTENT.moves, pose);
+
+/** A pose's own part and the state laid over it. */
+export function splitPose(pose: Pose): [string, PostureDef | undefined] {
+  const i = pose.indexOf('+');
+  return i < 0 ? [pose, undefined] : [pose.slice(0, i), CONTENT.postures[pose.slice(i + 1)]];
+}
+function baseFrames(base: string): number {
+  return POSE_FRAMES[base] ?? (isMove(base) ? MOVE_FRAMES : (CONTENT.postures[base]?.frames ?? 1));
+}
+/** Frames in a pose: only things with a gait move. A laid-over state multiplies them (base frame × its frames + its frame). */
+export function poseFrames(def: ArtDef, pose: Pose): number {
+  if (!def.gait) return 1;
+  const [base, over] = splitPose(pose);
+  return baseFrames(base) * (over?.frames ?? 1);
+}
+
+/** Air past a body as a picture key: 0 still, else 1..8 = two strengths from four sides of the body (forward, left, back, right). */
+export function airKey(fwd: number, side: number): number {
+  const s = Math.hypot(fwd, side);
+  if (s < 0.7) return 0;
+  const dir = ((Math.round(Math.atan2(side, fwd) / (Math.PI / 2)) % 4) + 4) % 4;
+  return 1 + (s < 3 ? 0 : 4) + dir;
+}
+/** The air a key stands for: [forward, side] m/s, the way it blows. */
+function airOf(key: number): [number, number] {
+  if (key <= 0) return [0, 0];
+  const s = key > 4 ? 4.5 : 1.8;
+  const a = ((key - 1) % 4) * (Math.PI / 2);
+  return [Math.cos(a) * s, Math.sin(a) * s];
+}
+/** The air keys that reach furthest (for the room a picture needs). */
+export const AIR_EXTREMES: readonly number[] = [0, 5, 6, 7, 8];
+
+/** Where cycle point u falls among n evenly spread keys: [key, next key, share]; looped, or end to end. */
+function spot(n: number, u: number, loop: boolean): [number, number, number] {
+  if (n <= 1) return [0, 0, 0];
+  const x = loop ? (((u % 1) + 1) % 1) * n : Math.min(1, Math.max(0, u)) * (n - 1);
+  const i = Math.floor(x);
+  return loop ? [i % n, (i + 1) % n, x - i] : [Math.min(i, n - 1), Math.min(i + 1, n - 1), x - i];
+}
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+function turnAt(keys: readonly Turn[], u: number, loop: boolean): Turn {
+  const [i, j, f] = spot(keys.length, u, loop);
+  const a = keys[i] ?? ZERO;
+  const b = keys[j] ?? a;
+  return [mix(a[0], b[0], f), mix(a[1], b[1], f), mix(a[2], b[2], f)];
+}
+function numAt(keys: readonly number[] | undefined, u: number, loop: boolean): number {
+  if (!keys?.length) return 0;
+  const [i, j, f] = spot(keys.length, u, loop);
+  return mix(keys[i] ?? 0, keys[j] ?? 0, f);
+}
+
+const ZERO: Turn = [0, 0, 0];
+/** Key k of a move for one role (-1 = at rest). */
+const keyTurn = (keys: { windup: Turn; strike: Turn; follow: Turn } | undefined, k: number): Turn => (!keys || k < 0 ? ZERO : k === 0 ? keys.windup : k === 1 ? keys.strike : keys.follow);
+const standing = new WeakMap<object, number>();
+
+/** Places every solid for frame `frame` of `pose` in air `air` (airKey): joints swing about their pivots, the body bounces, lunges, tips or lies down. */
+export function poseSolids(asm: Assembled, pose: Pose, frame: number, air = 0): Solid[] {
+  const def = asm.def;
+  const g = def.gait;
+  const [base, over] = splitPose(pose);
+  const no = over?.frames ?? 1;
+  const bf = Math.floor(frame / no);
+  const nb = g ? baseFrames(base) : 1;
+  // A walk runs its cycle backwards: tilts tip the top forward, so a falling wave is the foot swinging forward (lifted, knee bent).
+  const t = (base === 'walk' ? -bf : bf) / nb;
+  const move = isMove(base) ? CONTENT.moves[base] : undefined;
+  const post = move ? undefined : CONTENT.postures[base];
+  const loop = post?.drive !== 'rise';
+  const pu = post && !loop ? (nb > 1 ? bf / (nb - 1) : 0) : bf / nb;
+  const ou = over ? (frame % no) / no : 0;
+  const step = MOVE_STEPS[bf] ?? MOVE_STEPS[0]!;
+  const [af, as] = airOf(air);
+  const airSpeed = Math.hypot(af, as);
+  const breath = move ? 0 : Math.sin(pu * Math.PI * 2);
+  const placed: (Xform | undefined)[] = new Array<Xform | undefined>(asm.joints.length);
+  const place = (j: number, depth: number): Xform => {
+    const hit = placed[j];
+    if (hit) return hit;
+    const jt = asm.joints[j];
+    if (!jt) return { a: IDENT, b: [0, 0, 0] };
+    const p = jt.part;
+    let swing = 0;
+    let flap = 0;
+    let turn = ZERO;
+    const wave = Math.sin((t + jt.phase) * Math.PI * 2);
+    const laid = over && p.act ? over.roles[p.act] : undefined;
+    if (laid) turn = turnAt(laid, ou, true);
+    else {
+      if (base === 'walk' && p.stride?.roll) flap = p.stride.swing * (1 + wave) * jt.side;
+      else if (base === 'walk' && p.stride) swing += p.stride.swing * (p.stride.fold ? Math.max(0, wave) : wave);
+      if (base === 'idle' && p.idle) swing += p.idle * wave;
+      if (move && p.act) {
+        const keys = move.roles[p.act];
+        const a = keyTurn(keys, step[0]);
+        const b = keyTurn(keys, step[1]);
+        turn = [mix(a[0], b[0], step[2]), mix(a[1], b[1], step[2]), mix(a[2], b[2], step[2])];
+      }
+      const own = post && p.act ? post.roles[p.act] : undefined;
+      if (own) turn = turnAt(own, pu, loop);
+      else if (post?.stride && p.stride && !p.stride.roll) {
+        const w = Math.sin((pu + jt.phase) * Math.PI * 2);
+        swing += p.stride.swing * post.stride * (p.stride.fold ? Math.max(0, w) : w);
+      }
+    }
+    // Cloth and hair: blown downwind (a hanging part's top tipping forward swings its end back), fluttering as it goes.
+    if (p.flow && airSpeed > 0) {
+      const most = p.flow.most;
+      const lean = (k: number): number => Math.max(-most, Math.min(most, k));
+      swing += lean(-af * p.flow.drag) + p.flow.flutter * airSpeed * Math.sin((pu + 0.25 + jt.phase) * Math.PI * 2);
+      flap += lean(-as * p.flow.drag);
+    }
+    let own = about(mul(yawM(turn[1] * jt.side), mul(tiltM(swing + turn[0]), rollM(turn[2] * jt.side + flap))), jt.pivot);
+    const lift = (base === 'walk' ? (p.stride?.lift ?? 0) * Math.max(0, Math.cos((t + jt.phase) * Math.PI * 2)) : 0) + (p.breath ?? 0) * breath;
+    if (lift) own = compose({ a: IDENT, b: [0, lift, 0] }, own);
+    const x = jt.parent >= 0 && depth < 16 ? compose(place(jt.parent, depth + 1), own) : own;
+    placed[j] = x;
+    return x;
+  };
+  let body: Xform = { a: IDENT, b: [0, 0, 0] };
+  if (base === 'walk' && g) {
+    const rise = g.hop ? g.bounce * Math.max(0, Math.sin(t * Math.PI * 2)) : g.bounce * (0.5 - 0.5 * Math.cos(t * Math.PI * 4));
+    body = { a: IDENT, b: [0, rise, 0] };
+    if (g.sway && !g.hop) body = compose(body, about(rollM(g.sway * Math.sin(t * Math.PI * 2)), [0, 0, 0]));
+  } else if (move && def.attack) {
+    const at = (k: number): number => (k < 0 ? 0 : (move.body[k] ?? 0));
+    const k = mix(at(step[0]), at(step[1]), step[2]);
+    body = compose({ a: IDENT, b: [def.attack.lunge * k, 0, 0] }, about(tiltM(def.attack.lean * k), [0, 0, 0]));
+  } else if (base === 'down') {
+    body = about(rollM(88), [0, 0, 0]);
+  } else if (post?.tilt) {
+    let h = standing.get(asm);
+    if (h === undefined) standing.set(asm, (h = solidBox(asm.solids).max[1]));
+    body = about(tiltM(numAt(post.tilt, pu, loop)), [0, h * (post.at ?? 0.5), 0]);
+  }
+  if (def.tilt) body = compose(about(tiltM(def.tilt), [0, 0, 0]), body);
+  const out: Solid[] = [];
+  for (const s of asm.solids) {
+    const x = s.joint >= 0 ? compose(body, place(s.joint, 0)) : body;
+    const c = apply(x.a, s.c[0], s.c[1], s.c[2]);
+    out.push({ ...s, c: [c[0] + x.b[0], c[1] + x.b[1], c[2] + x.b[2]], a: mul(x.a, s.a) });
+  }
+  if (base === 'down') {
+    // Rest on the ground.
+    let low = Infinity;
+    for (const s of out) low = Math.min(low, s.c[1] + extentMin(s, 1));
+    if (Number.isFinite(low)) for (const s of out) s.c[1] -= low;
+  }
+  return out;
+}
+
+/** How far a solid reaches along axis k (0 forward, 1 up, 2 side): [centre offset, half extent]. */
+export function extent(s: Solid, k: number): [number, number] {
+  const r0 = s.a[k * 3] ?? 0;
+  const r1 = s.a[k * 3 + 1] ?? 0;
+  const r2 = s.a[k * 3 + 2] ?? 0;
+  if (s.shape === 'ball') return [0, Math.hypot(r0 * s.size[0], r1 * s.size[1], r2 * s.size[2])];
+  if (s.shape === 'box') return [0, Math.abs(r0 * s.size[0]) + Math.abs(r1 * s.size[1]) + Math.abs(r2 * s.size[2])];
+  if (s.shape === 'drum') return [0, Math.abs(r1 * s.size[1]) + Math.hypot(r0 * s.size[0], r2 * s.size[2])];
+  // Cone: a box from its base to its tip.
+  return [r1 * s.size[1] * 0.5, Math.abs(r0 * s.size[0]) + Math.abs(r1 * s.size[1] * 0.5) + Math.abs(r2 * s.size[2])];
+}
+function extentMin(s: Solid, k: number): number {
+  const [o, h] = extent(s, k);
+  return o - h;
+}
+
+/** The box a set of solids fills: [min, max] along forward, up and side. */
+export function solidBox(solids: readonly Solid[]): { min: [number, number, number]; max: [number, number, number] } {
+  const min: [number, number, number] = [Infinity, Infinity, Infinity];
+  const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (const s of solids) {
+    for (let k = 0; k < 3; k++) {
+      const [o, h] = extent(s, k);
+      min[k] = Math.min(min[k] ?? 0, (s.c[k] ?? 0) + o - h);
+      max[k] = Math.max(max[k] ?? 0, (s.c[k] ?? 0) + o + h);
+    }
+  }
+  return { min, max };
+}

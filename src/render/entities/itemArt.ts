@@ -4,7 +4,7 @@ import { CONTENT } from '../../content';
 import { pack } from '../color';
 import { paintSolids } from './bodyPaint';
 import { artColours, buildArt } from './artGrow';
-import { poseSolids, solidBox } from './assembler';
+import { poseSolids, solidBox } from './posing';
 import { type Look, type Rgb, clamp, mix, resolveLook, seedOf } from './itemLook';
 import { scarPicture, wearSolids, wornShare } from './itemWear';
 

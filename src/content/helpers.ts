@@ -1,5 +1,5 @@
 import { CONTENT } from './index';
-import type { ActorData, Content, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, SkillId, StatusDef, ThingDef } from '../types';
+import type { ActorData, Content, ReadonlyTiles, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, SkillId, StatusDef, ThingDef } from '../types';
 import { itemDef } from './itemDefs';
 import { rollGear } from './gearItems';
 
@@ -166,4 +166,10 @@ export function sway(sides: Sides, remember: number, e: Entity, o: Entity, by: n
   feels[o.id] = now;
   const keys = Object.keys(feels);
   if (keys.length > remember) delete feels[Number(keys[0])];
+}
+
+/** A body swims (not wades) where the water is deep and it is below the surface: the sim and its picture agree. */
+export function swimming(tiles: ReadonlyTiles, x: number, y: number, z: number): boolean {
+  const surf = tiles.waterLevel(x, y);
+  return tiles.ground(x, y) < surf - 0.6 && z < surf;
 }

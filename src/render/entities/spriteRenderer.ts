@@ -136,6 +136,7 @@ export class SpriteRenderer {
   collect(p: Projection, state: SimState, tiles: ReadonlyTiles, localId: number | null, alphaOf: (e: Entity) => number, time: number, hitFlash: Map<number, number>, hidden: Hidden | null = null): readonly Billboard[] {
     for (const b of this.list) this.pool.push(b);
     this.list.length = 0;
+    const world = { tiles, wind: state.weather.wind };
     // One painting budget for the whole frame, opened before anything picks a picture: opened later,
     // creatures always found it spent and kept one picture per side (no walking, no swings).
     artPaintBudget(PAINT_BUDGET_MS);
@@ -170,7 +171,7 @@ export class SpriteRenderer {
       const artId = def.sprite === null ? undefined : stateArt(def, e, def.sprite, this.spun(state, e, def, time));
       const art = artId !== undefined ? CONTENT.art[artId] : undefined;
       if (art && artId !== undefined) {
-        const c = this.art.pick(e, artId, art, p, time);
+        const c = this.art.pick(e, artId, art, p, time, world);
         s = c.sprite;
         scale = c.scale;
         colours = c.colours;
