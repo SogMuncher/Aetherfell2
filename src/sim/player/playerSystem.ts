@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { GROUND_Z, bagOf, unpackSpot } from '../../types';
-import { composeSpell, isDisabled, moveFactor, liftable, restStamina, stackWeight, thingDef, wornGlider, wornWeight } from '../../content';
+import { composeSpell, isDisabled, moveFactor, liftable, restStamina, stackWeight, swimming as isSwimming, thingDef, wornGlider, wornWeight } from '../../content';
 import { climbChain } from './climbing';
 import { glideStep } from './gliding';
 
@@ -65,8 +65,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
 
     const held = a.holding !== null ? state.entities.get(a.holding) : undefined;
     const heldDef = held ? thingDef(content, held.def) : null;
-    const surf = tiles.waterLevel(e.pos.x, e.pos.y);
-    const swimming = tiles.ground(e.pos.x, e.pos.y) < surf - 0.6 && e.z < surf;
+    const swimming = isSwimming(tiles, e.pos.x, e.pos.y, e.z);
     const carryLimit = 30 + a.sheet.stats.might * 4;
     const load = stackWeight(bagOf(e)) + wornWeight(content, e.worn) + (heldDef ? heldDef.body.mass * 0.25 : 0);
     let speed = (def.actor?.speed ?? 4) * (1 + (a.sheet.skills.athletics.level - 1) * 0.03);

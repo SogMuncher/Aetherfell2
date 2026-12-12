@@ -10,7 +10,7 @@ import type { GearTables } from './gear';
 import type { HudTheme, RulesDef } from './defs/rules';
 import type { UiLookDef } from './defs/ui';
 import type { ItemDef } from './defs/items';
-import type { ArtDef, ArtId, MoveDef, MoveId } from './art';
+import type { ArtDef, ArtId, MoveDef, MoveId, PostureDef } from './art';
 import type { MaterialDef, RealmDef, ThingDef } from './defs/things';
 import type { PaletteDef, PaletteId } from './palettes';
 import type { ShownState, StateLookDef } from './matter';
@@ -102,4 +102,6 @@ export interface Content {
   viewmodel: ViewmodelDef;
   /** How bodies move their joints through each swing and the throw, seen from outside (content/moves.ts). */
   moves: Readonly<Record<MoveId, MoveDef>>;
+  /** Body states seen from outside (swimming, gliding, climbing, in the air, casting), in the order they are tried (content/postures.ts). */
+  postures: Readonly<Record<string, PostureDef>>;
 }

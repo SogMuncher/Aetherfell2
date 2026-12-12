@@ -23,14 +23,15 @@ float wakeAt(vec2 p){
     vec4 w = uWake[i]; vec2 b = uWakeB[i];
     if (b.y <= 0.0) continue;
     vec2 q = p - w.xy; float s = length(w.zw), r = max(0.2, b.x);
-    if (dot(q, q) > 196.0) continue;
+    if (dot(q, q) > r * r * 196.0) continue;
     vec2 u = s > 0.05 ? w.zw / s : vec2(1.0, 0.0), v = vec2(-u.y, u.x);
     float a = dot(q, u), c = abs(dot(q, v)), back = max(0.0, -a), go = min(1.0, s / 2.0), A = ${f(GPU_WAKE.wake)} * b.y * (0.6 + r);
     float body = exp(-dot(q, q) / (r * r * 2.0));
     float bow = exp(-((a - r) * (a - r) + c * c * 0.7) / (r * r * 1.4)) - 0.8 * exp(-((a + r * 1.3) * (a + r * 1.3) + c * c) / (r * r * 1.6));
-    float k = 9.8 / max(0.6, s * s), arm = c - back * 0.354, tail = exp(-back / (3.0 + 4.0 * r));
-    float vee = exp(-arm * arm / (0.08 + back * 0.04)) * cos(k * (back + c) * 0.9) * tail;
-    float trans = smoothstep(0.0, 0.3, -arm) * sin(k * back) * tail * 0.5;
+    // Sized by the body: a wader's waves are short and die within a few body widths, not a ship's long Kelvin wake.
+    float k = max(9.8 / max(0.3, s * s), 6.2832 / (1.6 * r)), arm = c - back * 0.45, tail = exp(-back / (r * (2.0 + 3.0 * go)));
+    float vee = exp(-arm * arm / (r * r * 0.35 + back * r * 0.12)) * cos(k * (back + c) * 0.9) * tail;
+    float trans = smoothstep(0.0, r * 0.5, -arm) * sin(k * back) * tail * 0.5;
     h += A * (body * 0.3 * sin(uTime * 3.0) * (1.0 - go) + (bow + vee + trans) * go);
   }
   return h;
@@ -47,7 +48,7 @@ vec3 trailWave(vec2 p){
     if (t.w <= 0.0 || age < 0.0 || age > ${f(GPU_WAKE.life)}) continue;
     vec2 dv = p - t.xy; float d2 = dot(dv, dv);
     if (d2 > 49.0) continue;
-    float d = sqrt(d2) + 1e-3, x = d - t.w * 0.6 - age * ${f(GPU_WAKE.ring)}, w2 = 0.04 + age * 0.08, k = 6.2832 / (0.5 + age * 0.35);
+    float d = sqrt(d2) + 1e-3, x = d - t.w * 0.6 - age * ${f(GPU_WAKE.ring)}, sz = 0.15 + t.w, w2 = sz * sz * (0.4 + age), k = 6.2832 / (sz * (1.2 + age * 0.8));
     float fade = 1.0 - age / ${f(GPU_WAKE.life)}, env = exp(-x * x / w2) * fade * fade * ${f(GPU_WAKE.height)} * (0.3 + t.w) / (1.0 + d * 0.8);
     float cs = cos(k * x);
     s += vec3(env * cs, (env * (-2.0 * x / w2 * cs - k * sin(k * x))) * dv / d);

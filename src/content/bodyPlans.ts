@@ -108,13 +108,13 @@ export function twoLegs(height = 1.75): ArtPart[] {
   ];
   return [
     // Legs: thigh and shin, the knee folding as the foot comes through.
-    { id: 'leg', shape: 'box', at: p(0, 0.71, 0.086), size: p(0.07, 0.21, 0.066), pivot: p(0, 0.92, 0.086), color: 'legs', surface: 'cloth', mirror: true, wear: 'legs', stride: { swing: 26, phase: 0, lift: 0.04 } },
-    { id: 'shin', parent: 'leg', shape: 'box', at: p(0, 0.3, 0.086), size: p(0.056, 0.2, 0.052), pivot: p(0, 0.5, 0.086), color: 'legs', surface: 'cloth', mirror: true, wear: 'legs', stride: { swing: 42, phase: 0.12, fold: true } },
+    { id: 'leg', shape: 'box', at: p(0, 0.71, 0.086), size: p(0.07, 0.21, 0.066), pivot: p(0, 0.92, 0.086), color: 'legs', surface: 'cloth', mirror: true, wear: 'legs', stride: { swing: 26, phase: 0, lift: 0.04 }, act: 'leg' },
+    { id: 'shin', parent: 'leg', shape: 'box', at: p(0, 0.3, 0.086), size: p(0.056, 0.2, 0.052), pivot: p(0, 0.5, 0.086), color: 'legs', surface: 'cloth', mirror: true, wear: 'legs', stride: { swing: 42, phase: 0.12, fold: true }, act: 'shin' },
     { parent: 'shin', shape: 'box', at: p(0, 0.15, 0.086), size: p(0.064, 0.065, 0.06), color: 'boots', surface: 'skin', mirror: true },
     { parent: 'shin', shape: 'box', at: p(0.035, 0.045, 0.086), size: p(0.11, 0.045, 0.058), color: 'boots', surface: 'skin', mirror: true },
     { shape: 'box', at: p(0, 0.93, 0), size: p(0.095, 0.07, 0.15), color: 'legs', surface: 'cloth' },
     // Chest: a block, broad at the shoulders, over a narrower waist; it twists from the hips.
-    { id: 'torso', shape: 'box', at: p(0, 1.3, 0), size: p(0.11, 0.165, 0.172), pivot: p(0, 0.98, 0), color: 'tunic', surface: 'cloth', idle: 1, act: 'torso', wear: 'torso' },
+    { id: 'torso', shape: 'box', at: p(0, 1.3, 0), size: p(0.11, 0.165, 0.172), pivot: p(0, 0.98, 0), color: 'tunic', surface: 'cloth', idle: 1, breath: 0.018, act: 'torso', wear: 'torso' },
     { parent: 'torso', shape: 'box', at: p(0, 1.07, 0), size: p(0.096, 0.09, 0.148), color: 'tunic', surface: 'cloth', wear: 'torso' },
     { parent: 'torso', shape: 'box', at: p(0, 0.9, 0), size: p(0.104, 0.07, 0.158), color: 'tunic', surface: 'cloth', feature: '!robe' },
     { parent: 'torso', shape: 'box', at: p(0, 0.99, 0), size: p(0.101, 0.024, 0.152), color: 'belt', surface: 'skin' },
@@ -122,7 +122,7 @@ export function twoLegs(height = 1.75): ArtPart[] {
     { parent: 'torso', shape: 'box', at: p(0.095, 1.38, 0), size: p(0.02, 0.06, 0.05), color: 'skin', surface: 'skin' },
     { parent: 'torso', shape: 'box', at: p(0, 0.6, 0), size: p(0.12, 0.38, 0.18), color: 'tunic', surface: 'cloth', feature: 'robe' },
     { parent: 'torso', shape: 'box', at: p(0.112, 0.86, 0), size: p(0.01, 0.3, 0.12), color: 'apron', surface: 'skin', feature: 'apron' },
-    { parent: 'torso', shape: 'box', at: p(-0.13, 1.0, 0), size: p(0.018, 0.4, 0.18), pivot: p(-0.115, 1.42, 0), color: 'cape', surface: 'cloth', feature: 'cape', stride: { swing: 7, phase: 0.25 }, idle: 2 },
+    { parent: 'torso', shape: 'box', at: p(-0.13, 1.0, 0), size: p(0.018, 0.4, 0.18), pivot: p(-0.115, 1.42, 0), color: 'cape', surface: 'cloth', feature: 'cape', stride: { swing: 7, phase: 0.25 }, idle: 2, flow: { drag: 9, flutter: 2.5, most: 70 } },
     // Arms: the right one (negative side) strikes and throws.
     ...arm(1, 'armL', 'foreL', 'off', 'offFore', 0.5),
     ...arm(-1, 'armR', 'foreR', 'arm', 'fore', 0),
@@ -135,8 +135,8 @@ export function twoLegs(height = 1.75): ArtPart[] {
     { parent: 'head', shape: 'box', at: p(0.092, 1.667, 0.038), size: p(0.012, 0.007, 0.028), color: 'hair', surface: 'fur', mirror: true },
     { parent: 'head', shape: 'ball', at: p(-0.005, 1.63, 0.092), size: p(0.016, 0.028, 0.012), color: 'skin', surface: 'skin', mirror: true },
     { parent: 'head', shape: 'ball', at: p(-0.018, 1.69, 0), size: p(0.105, 0.072, 0.098), color: 'hair', surface: 'fur', feature: '!hat' },
-    { parent: 'head', shape: 'box', at: p(-0.06, 1.62, 0), size: p(0.05, 0.08, 0.085), color: 'hair', surface: 'fur' },
-    { parent: 'head', shape: 'box', at: p(0.07, 1.555, 0), size: p(0.045, 0.06, 0.075), color: 'hair', surface: 'fur', feature: 'beard' },
+    { parent: 'head', shape: 'box', at: p(-0.06, 1.62, 0), size: p(0.05, 0.08, 0.085), pivot: p(-0.06, 1.69, 0), color: 'hair', surface: 'fur', flow: { drag: 5, flutter: 1.5, most: 35 } },
+    { parent: 'head', shape: 'box', at: p(0.07, 1.555, 0), size: p(0.045, 0.06, 0.075), pivot: p(0.07, 1.6, 0), color: 'hair', surface: 'fur', feature: 'beard', flow: { drag: 3, flutter: 1, most: 20 } },
     { parent: 'head', shape: 'drum', at: p(0, 1.72, 0), size: p(0.17, 0.012, 0.17), color: 'hat', surface: 'cloth', feature: 'hat' },
     { parent: 'head', shape: 'cone', at: p(0, 1.72, 0), size: p(0.1, 0.15, 0.1), color: 'hat', surface: 'cloth', feature: 'hat' },
   ];
