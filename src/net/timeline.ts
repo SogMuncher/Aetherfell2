@@ -99,6 +99,7 @@ export class Timeline {
       e.prev.x = e.pos.x;
       e.prev.y = e.pos.y;
       e.prevZ = e.z;
+      if (e.craft) e.craft.prevYaw = e.angle;
       const act = e.actor;
       if (!act) continue;
       // A blow's own clock runs on between updates (one tick a tick), so its pictures come at the pace the host plays them:
