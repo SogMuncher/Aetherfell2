@@ -362,6 +362,12 @@ function tick(sim: Simulation, friend: Partial<InputSnapshot>[] = []): void {
   check('the host moved the guest the same way', walked > 5, `${walked.toFixed(1)} m`);
   check('corrections while walking on a laggy line are small nudges', biggestFix < 0.35, `largest ${biggestFix.toFixed(2)} m`);
   check('after stopping, the guest is exactly where the host has them', !!g && Math.hypot(g.pos.x - hf.pos.x, g.pos.y - hf.pos.y) < 0.05, g ? `${Math.hypot(g.pos.x - hf.pos.x, g.pos.y - hf.pos.y).toFixed(3)} m apart` : 'missing');
+  const swingSeq = ++seq;
+  const charged = view.tick(guest, 'friend', { ...emptyInput(swingSeq, 0.7), attack: true });
+  const ga = guest.state.entities.get(gid)?.actor;
+  check('a guest\'s own blow winds up on the very tick they press, and is heard at once', !!ga?.charge && charged.some((e) => e.type === 'charge'), `charge ${!!ga?.charge}, heard ${charged.map((e) => e.type).join(',')}`);
+  view.tick(guest, 'friend', { ...emptyInput(++seq, 0.7), attack: false });
+  check('letting go swings at once', !!guest.state.entities.get(gid)?.actor?.swing);
   check('an older update arriving late is ignored', !view.adopt(guest, 'friend', { tick: 1, entities: [], weather: guest.state.weather, players: guest.state.players }));
 }
 

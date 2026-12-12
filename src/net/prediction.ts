@@ -1,17 +1,20 @@
 /**
- * A guest's view of the host's world. Other things are shown as the host last described them,
- * eased between updates. Our own traveller is foreseen: each input moves us at once with the host's
- * own rules (Simulation.predict), and each host update is taken as the truth of a few inputs ago,
+ * A guest's view of the host's world. Other things are drawn a little behind the host, between its last updates
+ * (net/timeline.ts), so they move evenly however unevenly updates arrive. Our own traveller is foreseen: each input moves us at once with the host's
+ * own rules (Simulation.predict), swings included, and each host update is taken as the truth of a few inputs ago,
  * with the inputs it has not seen yet played again on top. Kept free of the browser so the
  * co-op checks can run it (scripts/coopSmoke.ts).
  */
-import type { EntitySnapshot, InputSnapshot, SimState } from '../types';
+import type { Entity, EntitySnapshot, InputSnapshot, SimEvent, SimState } from '../types';
+import { TICK_DT } from '../types';
+import { CONTENT } from '../content';
 import { foreseen } from '../sim/foresight';
+import { Timeline } from './timeline';
 
 /** What the guest view needs from the replica simulation. */
 export interface Replica {
   state: SimState;
-  predict(playerId: string, input: InputSnapshot): void;
+  predict(playerId: string, input: InputSnapshot): SimEvent[];
 }
 
 /** Inputs kept for replaying at most (three seconds). */
@@ -35,40 +38,75 @@ interface Shown {
 export class GuestView {
   /** Our inputs the host has not answered yet, oldest first. */
   unanswered: InputSnapshot[] = [];
+  private others = new Timeline();
+  private me: number | undefined;
 
   reset(): void {
     this.unanswered = [];
+    this.others.reset();
+    this.me = undefined;
   }
 
-  /** One of our ticks: move ourselves now and remember the input until the host answers it. */
-  tick(sim: Replica, playerId: string, input: InputSnapshot): void {
-    if (sim.state.players[playerId] === undefined) return;
-    sim.predict(playerId, input);
+  /** One of our ticks: move ourselves now and remember the input until the host answers it. Returns what we did that we hear at once. */
+  tick(sim: Replica, playerId: string, input: InputSnapshot): SimEvent[] {
+    if (sim.state.players[playerId] === undefined) return [];
+    const heard = sim.predict(playerId, input);
     this.unanswered.push(input);
     if (this.unanswered.length > KEEP) this.unanswered.shift();
+    return heard;
+  }
+
+  /** Whether our foresight moves this (so it is drawn by our own clock, not the host's updates). */
+  ours(e: Entity): boolean {
+    return e.id === this.me || foreseen(e) || (this.me !== undefined && e.heldBy === this.me);
+  }
+
+  /** Before drawing: everything else where the host had it a moment ago, between its updates. */
+  present(state: SimState, now: number): void {
+    this.others.present(state, now, CONTENT.rules.coop.behind, (e) => this.ours(e));
   }
 
   /**
-   * A host update. Returns false when it was older than what we have (the fast road may reorder or lose them).
-   * `drawn` is how far between the last two updates things are being drawn now: each thing moves on from there, so
-   * an update that comes early or late never makes anything jump back or skip ahead.
+   * The host's events: our own foreseen kinds were already heard (dropped here); others' wait to be drawn
+   * (`due`); what concerns us comes at once.
    */
-  adopt(sim: Replica, playerId: string, snap: EntitySnapshot, drawn = 1): boolean {
+  events(events: readonly SimEvent[], now: number): SimEvent[] {
+    const kinds = CONTENT.rules.coop.foresee;
+    const at: SimEvent[] = [];
+    for (const ev of events) {
+      const who = 'entity' in ev ? ev.entity : undefined;
+      if (who === this.me && kinds.includes(ev.type)) continue;
+      if (who !== undefined && who !== this.me) this.others.later(ev, now, CONTENT.rules.coop.behind);
+      else at.push(ev);
+    }
+    return at;
+  }
+
+  /** Others' events whose moment has come. */
+  due(now: number): SimEvent[] {
+    return this.others.due(now);
+  }
+
+  /**
+   * A host update, arrived at `now` (ms; tests may leave it to the update's own tick). Returns false when it was
+   * older than what we have (the fast road may reorder or lose them).
+   */
+  adopt(sim: Replica, playerId: string, snap: EntitySnapshot, now = snap.tick * TICK_DT * 1000): boolean {
     if (snap.tick <= sim.state.tick) return false;
     const old = sim.state.entities;
     const myId = snap.players[playerId];
+    this.me = myId;
+    this.others.heard(snap.tick, snap.entities, now);
     // Everything our foresight moves (we, what we hold, crafts and all aboard them), as drawn now.
     const shown = new Map<number, Shown>();
     for (const e of old.values()) {
       if (e.id !== myId && !foreseen(e) && !(myId !== undefined && e.heldBy === myId)) continue;
       shown.set(e.id, { x: e.pos.x, y: e.pos.y, z: e.z, angle: e.angle, prev: { ...e.prev }, prevZ: e.prevZ, prevYaw: e.craft?.prevYaw });
     }
-    const t = Math.max(0, Math.min(1, drawn));
     const next = new Map<number, (typeof snap.entities)[number]>();
     for (const e of snap.entities) {
-      const before = old.get(e.id);
-      e.prev = before ? { x: before.prev.x + (before.pos.x - before.prev.x) * t, y: before.prev.y + (before.pos.y - before.prev.y) * t } : { x: e.pos.x, y: e.pos.y };
-      e.prevZ = before ? before.prevZ + (before.z - before.prevZ) * t : e.z;
+      e.prev = { x: e.pos.x, y: e.pos.y };
+      e.prevZ = e.z;
       next.set(e.id, e);
     }
     sim.state.entities = next;
