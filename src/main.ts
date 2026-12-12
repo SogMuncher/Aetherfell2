@@ -7,7 +7,7 @@ import { CONTENT, itemDef, soakAt } from './content';
 import { applySharedLog } from './net/messages';
 import { GuestView } from './net/prediction';
 import type { UiAction } from './input';
-import { Simulation, createState, previewTraveller, saveToBrowser } from './sim';
+import { GuestGround, Simulation, createState, previewTraveller, saveToBrowser } from './sim';
 import { Autosave, hasSave, openSave } from './mainSave';
 import { NetSession } from './net';
 import { GameAudio } from './audio';
@@ -204,6 +204,8 @@ let clockAt = performance.now();
 let tickedAt = performance.now();
 /** Guest: our own foreseen movement over the host's updates. */
 const view = new GuestView();
+/** Guest: ground made ready ahead of us. */
+const ground = new GuestGround();
 
 /**
  * Advances the world in fixed 50 ms ticks by the real clock. Called by the background-proof ticker
@@ -225,6 +227,7 @@ function stepWorld(): void {
     if (net.status.role === 'guest') {
       net.sendInput(snap);
       react(view.tick(sim, localPlayerId, snap));
+      ground.ready(sim, localPlayerId);
     } else {
       sim.enqueue({ type: 'input', playerId: localPlayerId, input: snap });
       const events = sim.step();

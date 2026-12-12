@@ -1,5 +1,6 @@
 // CO-OP LINE: inputs survive a lossy fast road, others are drawn evenly between uneven updates, a ship and all aboard keep together for a guest
-import { Simulation, createState } from '../src/sim';
+import { GuestGround, Simulation, createState } from '../src/sim';
+import { CHUNK_SIZE, packKey } from '../src/types';
 import { isGuestMessage, snapshotFor } from '../src/net/messages';
 import { GuestView } from '../src/net/prediction';
 import type { Entity, EntitySnapshot, InputSnapshot } from '../src/types';
@@ -156,4 +157,22 @@ function walk(lose: boolean): number {
     if (t > 10 && gs && gc) worst = Math.max(worst, Math.hypot(gc.pos.x - gs.pos.x - (cargo.pos.x - ship.pos.x), gc.pos.y - gs.pos.y - (cargo.pos.y - ship.pos.y)));
   }
   check('a guest sees cargo on a moving deck stay put on it (no sliding off between updates)', worst < 0.05, `${worst.toFixed(3)} m at worst`);
+}
+
+// A guest walking onto fresh land: the ground ahead is built a little each tick before they reach it (never whole mid-frame).
+{
+  const host = party(5151);
+  const guest = Simulation.fromSave(host.save());
+  if (!guest) throw new Error('no guest');
+  const view = new GuestView();
+  const ground = new GuestGround();
+  let missing = 0;
+  for (let t = 1; t < 400; t++) {
+    const e = body(guest, 'friend');
+    const ahead = packKey(Math.floor(e.pos.x / CHUNK_SIZE) + 1, Math.floor(e.pos.y / CHUNK_SIZE));
+    if (t > 60 && !guest.state.chunks.has(ahead)) missing++;
+    view.tick(guest, 'friend', { ...emptyInput(t, 0), forward: 1 });
+    ground.ready(guest, 'friend');
+  }
+  check('a guest\'s ground ahead is ready before they get there', missing === 0, `${missing} ticks with the next chunk unbuilt`);
 }
