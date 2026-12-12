@@ -9,10 +9,11 @@
  */
 import type { Content, Entity, ErrandDef, Location, SimContext } from '../../types';
 import { addItem } from '../../types';
-import { isCreature, itemDef, pressing, rollLoot, ticksPerHour } from '../../content';
+import { errandRealm, isCreature, itemDef, pickErrand, rollLoot, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
-import { OUT, areaKey, catchUp, fileAway } from './placeSleep';
-import { errandAt, walkTicks } from './errandWay';
+import { OUT, areaKey, catchUp, fall, fileAway } from './placeSleep';
+import { errandAt, retime, walkTicks } from './errandWay';
+import { meetScene } from './errandScene';
 import { planWay } from './errandPlan';
 
 const dice = (ctx: SimContext, e: Entity, salt: number): ReturnType<typeof makeRng> => makeRng({ rng: (ctx.state.seed ^ Math.imul(e.id, 0x9e3779b1) ^ Math.imul(salt, 0x85ebca6b)) | 0 });
@@ -21,13 +22,14 @@ function hoursOf(c: Content, span: [number, number], r: ReturnType<typeof makeRn
   return Math.round(r.range(span[0], span[1]) * ticksPerHour(c));
 }
 
-/** Arrived: they stay a while. */
-function arrive(ctx: SimContext, e: Entity, def: ErrandDef): void {
+/** Arrived: they stay a while (in front of the party, they make camp and their quarry is about). */
+function arrive(ctx: SimContext, e: Entity, def: ErrandDef, live: boolean): void {
   const er = e.errand;
   if (!er) return;
   er.stage = 'there';
   er.start = ctx.state.tick;
   er.end = ctx.state.tick + hoursOf(ctx.content, def.stay, dice(ctx, e, er.start));
+  if (live) meetScene(ctx, e);
 }
 
 /** Done there: away from anyone, one roll says how it went (they may not come back); then the market, the needs met, and home. */
@@ -73,12 +75,12 @@ function advance(ctx: SimContext, e: Entity, live: boolean): void {
   const end = er.way[er.stage === 'back' ? 0 : er.way.length - 1];
   // A walker held up on the way (twice its walking time) is taken to be there.
   const reached = live ? (!!end && Math.hypot(end.x - e.pos.x, end.y - e.pos.y) < 4) || t >= er.end * 2 - er.start : t >= er.end;
-  if (er.stage === 'out' && reached) arrive(ctx, e, def);
+  if (er.stage === 'out' && reached) arrive(ctx, e, def, live);
   else if (er.stage === 'there' && t >= er.end) finish(ctx, e, def, live);
   else if (er.stage === 'back' && reached) delete e.errand;
 }
 
-/** Who of a place may set out now, and on what: the first errand their most pressing need calls for that has a way. */
+/** Who of a place may set out now, and on what: the errand their needs, job and likes draw them to most, if it has a way. */
 function sendOut(ctx: SimContext, loc: Location, folk: Entity[], room: number): number {
   const { content, state } = ctx;
   const r = makeRng({ rng: (state.seed ^ Math.imul(loc.id + 1, 0x27d4eb2d) ^ state.tick) | 0 });
@@ -87,17 +89,13 @@ function sendOut(ctx: SimContext, loc: Location, folk: Entity[], room: number): 
     const e = folk.splice(r.int(folk.length), 1)[0] as Entity;
     if (!e.npc || !isCreature(e)) continue;
     if (e.sleptAt !== undefined) catchUp(ctx, e);
-    const likes = e.ai.likes ?? {};
-    for (const [need] of pressing(e.actor.sheet.needs, 0)) {
-      const pick = Object.entries(content.errands).find(([, d]) => d.need === need && (e.actor.sheet.needs?.[need] ?? 0) >= d.above && (!d.like || (likes[d.like.do] ?? 0) >= d.like.least));
-      if (!pick) continue;
-      const [kind, def] = pick;
-      const w = planWay(content, state.seed, def, loc, e.npc.home, state.locations, r);
-      if (!w) continue;
-      e.errand = { kind, stage: 'out', way: w.way, start: state.tick, end: state.tick + walkTicks(w.way, content.rules.life.pace), next: 0, ...(w.prey ? { prey: w.prey } : {}), ...(w.deep !== undefined ? { deep: w.deep } : {}) };
-      sent++;
-      break;
-    }
+    const pick = pickErrand(content, e);
+    if (!pick) continue;
+    const [kind, def] = pick;
+    const w = planWay(content, state.seed, def, loc, e.npc.home, state.locations, r);
+    if (!w) continue;
+    e.errand = { kind, stage: 'out', way: w.way, start: state.tick, end: state.tick + walkTicks(w.way, content.rules.life.pace), next: 0, ...(w.prey ? { prey: w.prey } : {}), ...(w.deep !== undefined ? { deep: w.deep } : {}), ...(w.door !== undefined ? { door: w.door } : {}) };
+    sent++;
   }
   return sent;
 }
@@ -106,6 +104,7 @@ export function awayLife(ctx: SimContext): void {
   const { state, content } = ctx;
   const L = content.rules.life;
   if (state.tick % L.every !== 0) return;
+  let busy = crossRealms(ctx);
   // Those out of sight: on to their next stage by the clock. Back home (or lost) they are filed where they now are.
   const out = state.asleep.get(OUT) ?? [];
   const still: Entity[] = [];
@@ -115,15 +114,22 @@ export function awayLife(ctx: SimContext): void {
       still.push(e);
       continue;
     }
-    const at = e.errand ? errandAt(e, state.tick)?.at : e.npc?.home;
+    const er = e.errand;
+    // Lost in a realm not kept yet: found by the way in.
+    const at = er ? (er.door !== undefined && errandRealm(content, e) !== state.realm ? er.way[er.door] : errandAt(e, state.tick)?.at) : e.npc?.home;
     if (at) e.pos = { x: at.x, y: at.y };
     fileAway(state, e, L.area);
   }
   if (still.length) state.asleep.set(OUT, still);
   else state.asleep.delete(OUT);
-  let busy = still.length;
+  busy += still.length;
   for (const e of state.entities.values()) {
     if (!e.errand || e.dead) continue;
+    // Taken while away and brought into this realm with it (the party came back): they fall where they are.
+    if (e.errand.stage === 'lost') {
+      fall(ctx, e);
+      continue;
+    }
     advance(ctx, e, true);
     if (e.errand) busy++;
   }
@@ -157,4 +163,75 @@ function moveOut(state: SimContext['state'], e: Entity, side: number): void {
   list.splice(i, 1);
   if (!list.length) state.asleep.delete(key);
   fileAway(state, e, side);
+}
+
+/**
+ * Errands that pass into another realm (a way down): whoever is set aside with a realm the party left keeps to their
+ * errand by the clock there, and each goes over to the realm their way has them in now: into a kept one as it is, into
+ * the party's own with those out (to be met there). Returns how many of them are out.
+ */
+function crossRealms(ctx: SimContext): number {
+  const { state, content } = ctx;
+  const side = content.rules.life.area;
+  let busy = 0;
+  const into = (e: Entity, to: string, from: Entity[]): void => {
+    if (to === state.realm) fileAway(state, e, side);
+    else (state.stash[to]?.entities ?? from).push(e);
+  };
+  for (const [id, w] of Object.entries(state.stash)) {
+    if (!w) continue;
+    const keep: Entity[] = [];
+    for (const e of w.entities) {
+      if (!e.errand || e.dead) {
+        keep.push(e);
+        continue;
+      }
+      advance(ctx, e, false);
+      const at = e.errand ? errandAt(e, state.tick) : null;
+      if (at && e.errand) {
+        e.errand.next = at.next;
+        e.pos = { x: at.at.x, y: at.at.y };
+      } else if (!e.errand && e.npc) e.pos = { ...e.npc.home };
+      if (e.errand && e.errand.stage !== 'lost') busy++;
+      const to = errandRealm(content, e);
+      if (to === id) keep.push(e);
+      else {
+        e.sleptAt ??= state.tick;
+        into(e, to, keep);
+      }
+    }
+    w.entities = keep;
+  }
+  // Out of the party's realm, into one kept: those out of sight, and walkers in front of the party passing the door.
+  const out = state.asleep.get(OUT);
+  if (out) {
+    const stay = out.filter((e) => {
+      const w = e.errand ? errandAt(e, state.tick) : null;
+      if (w && e.errand) e.errand.next = w.next;
+      const to = errandRealm(content, e);
+      const kept = to !== state.realm ? state.stash[to] : undefined;
+      if (!kept) return true;
+      if (w) e.pos = { x: w.at.x, y: w.at.y };
+      kept.entities.push(e);
+      return false;
+    });
+    if (stay.length) state.asleep.set(OUT, stay);
+    else state.asleep.delete(OUT);
+  }
+  for (const e of [...state.entities.values()]) {
+    if (!e.errand || e.dead || e.player) continue;
+    const to = errandRealm(content, e);
+    const kept = to !== state.realm ? state.stash[to] : undefined;
+    if (!kept) continue;
+    state.entities.delete(e.id);
+    retime(e, state.tick);
+    e.sleptAt ??= state.tick;
+    kept.entities.push(e);
+    for (const o of [...state.entities.values()]) {
+      if (o.heldBy !== e.id) continue;
+      state.entities.delete(o.id);
+      kept.entities.push(o);
+    }
+  }
+  return busy;
 }

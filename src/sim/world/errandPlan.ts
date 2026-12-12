@@ -5,12 +5,13 @@ import { REGION_SIZE } from './siteKinds';
 import { siteShape } from './siteShape';
 import { SPAN, chosen, netOf, shapesAround, siteKey } from './wayParts';
 import { wayKey, wayStep } from './wayRoute';
-import { wayDownNear } from './underDepth';
+import { underDepth, wayDownNear } from './underDepth';
 
 export interface ErrandWay {
   way: Vec2[];
   prey?: ThingId;
   deep?: number;
+  door?: number;
 }
 
 /** Animals of the land whose own drops hold an item of this kind. */
@@ -55,5 +56,11 @@ export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location,
     return null;
   }
   const down = wayDownNear(seed, home.x, home.y, def.range[1]);
-  return down ? { way: [home, down], deep: rng.range(0.15, 1) } : null;
+  if (!down) return null;
+  // Down the stair, then on through the deep to a spot as far below as they dare.
+  const realm = def.realm ?? 'underworld';
+  const a = rng.range(0, Math.PI * 2);
+  const d = rng.range(0.15, 1) * (c.realms[realm]?.lattice?.depth?.far ?? 800);
+  const spot = { x: down.x + Math.cos(a) * d, y: down.y + Math.sin(a) * d };
+  return { way: [home, down, spot], door: 1, deep: underDepth(seed, spot.x, spot.y, realm) };
 }
