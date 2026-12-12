@@ -58,7 +58,7 @@ export { dayPart, isDark, isNight, nightFalls, sunAngle, sunHeight } from './day
 export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';
 export { hauntNow } from './routine';
-export { growNeeds, lasting, needSpot, pressing, ticksPerHour, wantOf } from './needs';
+export { errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, wantOf } from './needs';
 
 export { composeSpell, spellFor, spellKey } from './spellcraft';
 export { describeSpell, effectWords } from './spellText';

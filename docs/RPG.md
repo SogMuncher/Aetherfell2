@@ -55,7 +55,11 @@
   neighbour, hunt/trap in the wild for prey whose drops fit, delve down the nearest way down); far away they are never
   stepped, each stage ends by the clock (`errandWay.ts`), one roll settles a hunt or delve (loot, wounds, or `lost`: they
   wake dead where they fell, bag spilled). Sleepers are filed by area (`placeSleep.ts`, OUT list for errands) and caught
-  up on waking (needs, healing, fading feelings, routine spot). Saves keep only folk with something lasting
+  up on waking (needs, healing, fading feelings, routine spot). Which errand: `pickErrand` weighs need, job (`jobs`: the
+  need may be less pressing) and likes (`drawn`). Met at the spot (arriving live or woken there, `errandScene.ts`) they
+  lay their `camp` and their `quarry` is about. A `realm` errand (delve) passes its way's `door` (the stair) into that
+  realm (`errandRealm`): kept realms run their errand folk by the clock and hand them over (`crossRealms`), so delvers
+  are met in the deep and climb back out. Saves keep only folk with something lasting
   (`persistence/keepFolk.ts`, `rules.life.keep` a place); the rest are `Location.dropped` seats, remade near (`refill`).
 - `social/`: dialogue, trade, quests from `content/roles.ts` templates. `topics.ts`: Daggerfall-style menus "Where is..."
   (places = `Location.landmarks`, people = where `hauntNow` says they are) and "Tell me about..." (rumours, `RoleDef.about`);

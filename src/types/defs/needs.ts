@@ -2,7 +2,7 @@
 import type { Vec2 } from '../math';
 import type { BehaviourKind } from './brains';
 import type { ItemCategory } from './items';
-import type { ThingId } from './ids';
+import type { RealmId, RoleId, ThingId } from './ids';
 
 export type NeedId = string;
 
@@ -35,6 +35,16 @@ export interface ErrandDef {
   stay: [number, number];
   /** Only people who like this behaviour at least this much go (the bold delve). */
   like?: { do: BehaviourKind; least: number };
+  /** How much each of a person's likes draws them to it (a keen hunter hunts sooner than a homebody). */
+  drawn?: Partial<Record<BehaviourKind, number>>;
+  /** How much a job (role) draws them to it: the need may be that much less pressing (above / (1 + pull)). */
+  jobs?: Partial<Record<RoleId, number>>;
+  /** The spot is in another realm, through the way's `door` point (a way down). */
+  realm?: RealmId;
+  /** Laid at the spot when the party comes upon them there (kept as a trace after they go). */
+  camp?: ThingId;
+  /** How many of their prey are about when the party comes upon them at the spot. */
+  quarry?: [number, number];
   /** In the wild: hunt an animal whose own drops hold this kind of item. */
   prey?: ItemCategory;
   /** Chance of never coming back at even odds; scaled by the danger met against the person's health and skills. */
@@ -63,6 +73,10 @@ export interface Errand {
   prey?: ThingId;
   /** How deep a way down they went (0..1). */
   deep?: number;
+  /** The way's point where it passes into the errand's realm. */
+  door?: number;
+  /** The party has come upon them at the spot (its scene is laid once). */
+  met?: boolean;
 }
 
 /** Life while nobody is near (sim/world/awayLife.ts) and what saves keep of a place's people. */

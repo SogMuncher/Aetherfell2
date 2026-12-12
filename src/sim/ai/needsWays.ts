@@ -1,7 +1,7 @@
 // Brain behaviours that meet a person's needs: eat from the bag, go where a need eases, and walk an errand (journey, hunt, way down)
 import type { BehaviourDef, Vec2 } from '../../types';
 import { countItem } from '../../types';
-import { itemDef, needSpot, pressing } from '../../content';
+import { errandRealm, isDark, itemDef, needSpot, pressing } from '../../content';
 import { type Senses, go, goVia } from './senses';
 import { engage } from './tactics';
 
@@ -44,13 +44,17 @@ export function errand(s: Senses, b: Def<'errand'>): boolean {
   const { me, ctx } = s;
   const er = me.errand;
   if (!er || er.stage === 'lost' || er.way.length === 0) return false;
+  // Through the door into another realm: gone down (or up) until the world takes them over there.
+  if (errandRealm(ctx.content, me) !== ctx.state.realm) return go(s, 'idle', null);
   if (er.stage === 'there') {
     const prey = er.prey ? s.seen.find((o) => o.e.def === er.prey && !o.e.dead) : undefined;
     if (prey) return engage(s, prey.e, undefined);
     const spot = er.way[er.way.length - 1] as Vec2;
+    // After dark those who made camp keep close to it.
+    const r = ctx.content.errands[er.kind]?.camp && isDark(ctx.content, ctx.state.realm, ctx.state.weather.time) ? 2 : b.potter;
     const end = me.ai.aim ?? me.ai.goal;
-    if (me.ai.mode === 'goto' && end && Math.hypot(end.x - spot.x, end.y - spot.y) < b.potter + 1) return true;
-    if (Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y) > b.potter || ctx.rng.chance(0.1)) return goVia(s, 'goto', { x: spot.x + ctx.rng.range(-b.potter, b.potter), y: spot.y + ctx.rng.range(-b.potter, b.potter) });
+    if (me.ai.mode === 'goto' && end && Math.hypot(end.x - spot.x, end.y - spot.y) < r + 1) return true;
+    if (Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y) > r || ctx.rng.chance(0.1)) return goVia(s, 'goto', { x: spot.x + ctx.rng.range(-r, r), y: spot.y + ctx.rng.range(-r, r) });
     return go(s, 'idle', null);
   }
   const at = (i: number): Vec2 | undefined => er.way[er.stage === 'out' ? i : er.way.length - 1 - i];

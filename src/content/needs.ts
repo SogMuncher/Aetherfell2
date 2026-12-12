@@ -1,5 +1,5 @@
 // What people need (hunger, rest, company, coin, the urge to roam) and the errands that take them away to meet it
-import type { BehaviourKind, Content, Entity, ErrandDef, NeedDef, NpcData, Vec2 } from '../types';
+import type { BehaviourKind, Content, Entity, ErrandDef, NeedDef, NpcData, RealmId, Vec2 } from '../types';
 
 /**
  * Needs grow by the hour and ease where the person is (`at` routine place words), by what they eat (`sate` effects on
@@ -16,11 +16,38 @@ export const NEEDS: Record<string, NeedDef> = {
 
 /** Tried most pressing need first; each needs its own need past `above` to set out. */
 export const ERRANDS: Record<string, ErrandDef> = {
-  journey: { need: 'roam', above: 0.6, to: 'town', range: [0, 0], stay: [2, 6], risk: 0.02, eases: { roam: 1, company: 0.5 }, sell: ['material'] },
-  hunt: { need: 'hunger', above: 0.75, to: 'wild', range: [120, 450], stay: [1, 4], prey: 'food', risk: 0.06, eases: { roam: 0.3 } },
-  trap: { need: 'coin', above: 0.7, to: 'wild', range: [150, 600], stay: [2, 5], prey: 'material', risk: 0.1, eases: { roam: 0.3 } },
-  delve: { need: 'coin', above: 0.8, to: 'below', range: [0, 1500], stay: [3, 8], like: { do: 'hunt', least: 3 }, risk: 0.3, loot: 'delve', eases: { roam: 0.6, coin: 0.3 } },
+  journey: { need: 'roam', above: 0.6, to: 'town', range: [0, 0], stay: [2, 6], risk: 0.02, eases: { roam: 1, company: 0.5 }, sell: ['material'], drawn: { wander: 0.15 }, jobs: { trader: 1.5, brewer: 0.4 } },
+  hunt: { need: 'hunger', above: 0.75, to: 'wild', range: [120, 450], stay: [1, 4], prey: 'food', risk: 0.06, eases: { roam: 0.3 }, drawn: { hunt: 0.1 }, jobs: { farmer: 0.3 }, camp: 'campfire', quarry: [1, 2] },
+  trap: { need: 'coin', above: 0.7, to: 'wild', range: [150, 600], stay: [2, 5], prey: 'material', risk: 0.1, eases: { roam: 0.3 }, drawn: { hunt: 0.1 }, jobs: { trader: 0.3 }, camp: 'campfire', quarry: [1, 3] },
+  delve: { need: 'coin', above: 0.8, to: 'below', realm: 'underworld', range: [0, 1500], stay: [3, 8], like: { do: 'hunt', least: 3 }, drawn: { hunt: 0.1, defend: 0.05 }, jobs: { smith: 0.4 }, risk: 0.3, loot: 'delve', eases: { roam: 0.6, coin: 0.3 }, camp: 'campfire' },
 };
+
+/** Which errand a person sets out on now, if any: each one their need calls for (less pressing for their job), weighed by need, job and likes. */
+export function pickErrand(c: Content, e: Entity): [string, ErrandDef] | undefined {
+  const needs = e.actor?.sheet.needs ?? {};
+  const likes = e.ai?.likes ?? {};
+  let best: [string, ErrandDef] | undefined;
+  let bs = 0;
+  for (const [kind, d] of Object.entries(c.errands)) {
+    const v = needs[d.need] ?? 0;
+    const job = (e.npc ? d.jobs?.[e.npc.role] : 0) ?? 0;
+    if (v < d.above / (1 + job) || (d.like && (likes[d.like.do] ?? 0) < d.like.least)) continue;
+    let pull = 1 + job;
+    for (const [k, w] of Object.entries(d.drawn ?? {})) pull += (likes[k as BehaviourKind] ?? 0) * (w ?? 0);
+    if (v * pull > bs) [best, bs] = [[kind, d], v * pull];
+  }
+  return best;
+}
+
+/** The realm a person on an errand is in now: past its `door` point (or there) its realm, else the one they set out from. */
+export function errandRealm(c: Content, e: Entity, home: RealmId = 'overworld'): RealmId {
+  const er = e.errand;
+  const r = er ? c.errands[er.kind]?.realm : undefined;
+  if (!er || !r || er.door === undefined) return home;
+  if (er.stage === 'there' || er.stage === 'lost') return r;
+  const ahead = er.stage === 'out' ? er.next : er.way.length - 1 - er.next;
+  return (er.stage === 'out' ? ahead > er.door : ahead >= er.door) ? r : home;
+}
 
 export function ticksPerHour(c: Content): number {
   return (c.rules.day.minutes * 60 * 20) / 24;

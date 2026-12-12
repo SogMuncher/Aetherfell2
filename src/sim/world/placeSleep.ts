@@ -8,8 +8,10 @@
  * where their routine has them now. `asleep` is only an index: saves and realm changes put the sleepers back first.
  */
 import type { Entity, SimContext, Vec2 } from '../../types';
-import { growNeeds, hauntNow, thingDef, ticksPerHour } from '../../content';
+import { errandRealm, growNeeds, hauntNow, thingDef, ticksPerHour } from '../../content';
 import { errandAt, retime } from './errandWay';
+import { meetScene } from './errandScene';
+import { openFloorNear } from './realms';
 
 /** How often (ticks) sleepers are looked at. */
 const EVERY = 20;
@@ -50,9 +52,11 @@ export function catchUp(ctx: SimContext, e: Entity): void {
 /** Back into the live world at `at` (else where its routine has it now); false while the ground there is not in yet. */
 function wake(ctx: SimContext, e: Entity, at?: Vec2): boolean {
   const { state, tiles } = ctx;
-  const spot = at ?? (e.npc && !e.errand ? e.npc.haunts[hauntNow(ctx.content, state.weather, e)] : undefined);
+  const want = at ?? (e.npc && !e.errand ? e.npc.haunts[hauntNow(ctx.content, state.weather, e)] : undefined);
+  if (want && !tiles.loaded(want.x, want.y)) return false;
+  // A spot on an errand's way is reckoned, not walked: they stand on the nearest open floor to it (in the deep, a hall).
+  const spot = want && at && e.errand ? openFloorNear(tiles, want.x, want.y, 24) : want;
   if (spot) {
-    if (!tiles.loaded(spot.x, spot.y)) return false;
     const z = state.volume.standAt(spot.x, spot.y, tiles.ground(spot.x, spot.y), thingDef(ctx.content, e.def).body.height);
     e.pos = { x: spot.x, y: spot.y };
     e.prev = { x: spot.x, y: spot.y };
@@ -68,17 +72,21 @@ function wake(ctx: SimContext, e: Entity, at?: Vec2): boolean {
   catchUp(ctx, e);
   delete e.sleptAt;
   state.entities.set(e.id, e);
-  // Someone who never came back is found where they fell, and falls there now (their bag spills as any death's does).
-  if (e.errand?.stage === 'lost') {
-    delete e.errand;
-    state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: [{ type: 'damage', amount: e.maxHp * 20, kind: 'cut' }], source: null, from: null });
-  }
+  fall(ctx, e);
+  if (e.errand?.stage === 'there') meetScene(ctx, e);
   return true;
 }
 
-/** Below ground on their errand: out of this world until they come back up, however near the party is. */
-export function isBelow(ctx: SimContext, e: Entity): boolean {
-  return e.errand?.stage === 'there' && ctx.content.errands[e.errand.kind]?.to === 'below';
+/** Someone who never came back is found where they fell, and falls there now (their bag spills as any death's does). */
+export function fall(ctx: SimContext, e: Entity): void {
+  if (e.errand?.stage !== 'lost') return;
+  delete e.errand;
+  ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: [{ type: 'damage', amount: e.maxHp * 20, kind: 'cut' }], source: null, from: null });
+}
+
+/** Their errand has them in another realm (down a way into the deep): out of this one, however near the party is. */
+export function elsewhere(ctx: SimContext, e: Entity): boolean {
+  return !!e.errand && errandRealm(ctx.content, e) !== ctx.state.realm;
 }
 
 export function sleepFarPlaces(ctx: SimContext, players: readonly Entity[]): void {
@@ -107,8 +115,8 @@ export function sleepFarPlaces(ctx: SimContext, players: readonly Entity[]): voi
   if (out) {
     const stay = out.filter((e) => {
       const w = errandAt(e, state.tick);
-      if (!w || isBelow(ctx, e) || !near(w.at.x, w.at.y, fill)) return true;
-      if (e.errand) e.errand.next = w.next;
+      if (w && e.errand) e.errand.next = w.next;
+      if (!w || elsewhere(ctx, e) || !near(w.at.x, w.at.y, fill)) return true;
       return !wake(ctx, e, w.at);
     });
     if (stay.length) state.asleep.set(OUT, stay);
@@ -118,7 +126,7 @@ export function sleepFarPlaces(ctx: SimContext, players: readonly Entity[]): voi
   const slept = new Set<number>();
   for (const e of state.entities.values()) {
     if ((e.site === undefined && !e.errand) || e.player || e.dead || e.heldBy !== null) continue;
-    if (near(e.pos.x, e.pos.y, keep) && !isBelow(ctx, e)) continue;
+    if (near(e.pos.x, e.pos.y, keep) && !elsewhere(ctx, e)) continue;
     slept.add(e.id);
   }
   if (!slept.size) return;

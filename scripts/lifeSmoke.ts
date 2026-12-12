@@ -4,6 +4,8 @@ import { tileCode } from '../src/content/tiles';
 import type { Entity, Location, NpcData } from '../src/types';
 import { countItem } from '../src/types';
 import { OUT } from '../src/sim/world/placeSleep';
+import { emptyRealm } from '../src/sim/world/realms';
+import { pickErrand } from '../src/content/needs';
 import { keepFolk } from '../src/sim/persistence/keepFolk';
 import { CUBE, STONE, check, failures, flatten, run, world } from './matterKit';
 import { spawner } from './smokeKit';
@@ -125,6 +127,54 @@ for (const raised of [false, true]) {
     run(sim, 60);
     const pelt = [...s.entities.values()].some((e) => e.item?.id === 'wolfPelt' && Math.hypot(e.pos.x - spot.x, e.pos.y - spot.y) < 6);
     check(`someone lost on an errand is found dead where they fell, their bag spilled${where}`, v.dead || !s.entities.has(v.id) ? pelt : false, `dead ${v.dead} pelt ${pelt}`);
+  }
+
+  // Their job draws them: a trader sets out on a journey at an urge to roam that keeps a farmer home.
+  {
+    const t = person(X + 5, Y + 5, { role: 'trader' });
+    const f = person(X + 5, Y - 5);
+    run(sim, 2);
+    for (const e of [t, f]) Object.assign(needsOf(e), { hunger: 0, rest: 0, company: 0, coin: 0, roam: 0.45 });
+    check(`a trader journeys sooner than a farmer${where}`, pickErrand(CONTENT, t)?.[0] === 'journey' && !pickErrand(CONTENT, f), `${pickErrand(CONTENT, t)?.[0]} / ${pickErrand(CONTENT, f)?.[0]}`);
+    s.entities.delete(t.id);
+    s.entities.delete(f.id);
+  }
+
+  // Come upon at the hunt: their camp is laid and their quarry is about.
+  {
+    const v = person(X, Y + 6);
+    run(sim, 2);
+    const spot = { x: X + 8, y: Y + 2 };
+    v.errand = { kind: 'hunt', stage: 'there', way: [{ x: X, y: Y + 6 }, spot], start: s.tick, end: s.tick + 99999, next: 1, prey: 'deer' };
+    s.entities.delete(v.id);
+    v.sleptAt = s.tick;
+    s.asleep.set(OUT, [...(s.asleep.get(OUT) ?? []), v]);
+    run(sim, 30);
+    const ents = [...s.entities.values()];
+    const camp = ents.some((e) => e.def === 'campfire' && Math.hypot(e.pos.x - spot.x, e.pos.y - spot.y) < 4);
+    const deer = ents.some((e) => e.def === 'deer' && Math.hypot(e.pos.x - v.pos.x, e.pos.y - v.pos.y) < 30);
+    check(`met at the hunt, they have made camp and their quarry is near${where}`, s.entities.has(v.id) && camp && deer, `live ${s.entities.has(v.id)} camp ${camp} deer ${deer}`);
+    for (const e of ents) if (e.def === 'deer' || e.def === 'campfire' || e === v) s.entities.delete(e.id);
+  }
+
+  // Down a way into the deep: through its door they go into the underworld (kept while the party is up here) and come back up.
+  {
+    const v = person(X - 4, Y + 4);
+    run(sim, 2);
+    s.stash['underworld'] = emptyRealm(s.tick);
+    const home = { x: X - 4, y: Y + 4 };
+    v.errand = { kind: 'delve', stage: 'out', way: [home, { x: X - 6, y: Y + 4 }, { x: X - 300, y: Y }], start: s.tick, end: s.tick + 9999, next: 2, door: 1 };
+    v.pos = { x: X - 12, y: Y + 4 };
+    run(sim, CONTENT.rules.life.every + 5);
+    const below = !!s.stash['underworld']?.entities.includes(v) && !s.entities.has(v.id);
+    const er = v.errand;
+    if (er) Object.assign(er, { stage: 'back', start: s.tick - 99000, end: s.tick + 300 });
+    run(sim, CONTENT.rules.life.every + 5);
+    const up = !s.stash['underworld']?.entities.includes(v) && v.errand?.stage === 'back';
+    check(`a delver goes down into the underworld and comes back up${where}`, below && up, `below ${below} up ${up}`);
+    delete s.stash['underworld'];
+    s.entities.delete(v.id);
+    s.asleep.clear();
   }
 
   // Asleep at home: wounds mend and grudges fade; a save keeps only folk with something lasting.
