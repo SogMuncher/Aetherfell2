@@ -62,7 +62,8 @@ export function farForm(def: StructureDef, p: PlannedStructure): FarForm {
   const n = formRoll(def, rng, p.w, p.d);
   const kind = def.form !== 'house' ? 2 : def.roof === 'flat' ? 2 : def.roof === 'hip' ? 1 : 0;
   // Walls and arches: a walkway with merlons; houses: storeys, then a roof rising a metre a metre in from the eaves.
-  const top = def.form === 'wall' ? n + wallRise(def, rng) : def.form === 'arch' ? n + 2 : n * STOREY;
+  // A passage is a low turf mound over sunk ground (which it hides from afar too).
+  const top = def.form === 'wall' ? n + wallRise(def, rng) : def.form === 'arch' ? n + 2 : def.form === 'passage' ? 1 : n * STOREY;
   const peak = kind === 2 ? top + 1 : top + Math.floor(Math.min(p.w, p.d) / 2) + 1;
-  return { top, peak, roof: kind, wall: look.wall, roofMat: kind === 2 ? look.wall : look.roof };
+  return { top, peak, roof: kind, wall: def.form === 'passage' ? look.roof : look.wall, roofMat: kind === 2 && def.form !== 'passage' ? look.wall : look.roof };
 }

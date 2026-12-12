@@ -19,7 +19,7 @@ export type RoofKind = 'gable' | 'hip' | 'flat';
  */
 export interface StructureDef {
   name: string;
-  form: 'house' | 'arch' | 'wall';
+  form: 'house' | 'arch' | 'wall' | 'passage';
   /** Footprint ranges, door side being the front. */
   width: readonly [number, number];
   depth: readonly [number, number];
@@ -67,8 +67,39 @@ export interface StructureDef {
   leaf?: string;
   /** The leaf's top row (under the arch), in its open state: where a drawn-up gate hangs, so the way below stays clear. */
   leafTop?: string;
+  // Passage
+  passage?: PassageDef;
   /** Folk this building's routine sends here stand outside its front, either side of the door (a gate's watch keeps it from outside). */
   post?: 'front';
+}
+
+/**
+ * A passage (a barrow's): a mouth at the front, a stair down, a square S of hallway and a stair on down to a way out at the
+ * back. One end opens and the other is sealed, so the same passage raised in two realms joins them (sim/travel.ts).
+ */
+export interface PassageDef {
+  /** Width and clear height of the hallway (m). */
+  width: number;
+  height: number;
+  /** How far the stair at the mouth and the stair at the far end go down (m). */
+  down: readonly [number, number];
+  /** What stands mid-way, by which end is open: the way into the realm where the other end opens. */
+  way: { top: string; bottom: string };
+  /** A mounted light at the foot of each stair. */
+  light?: string;
+}
+
+/** A passage raised in a realm: where (as planned), and the level of its mouth there. */
+export interface PassageRef {
+  id: string;
+  x: number;
+  y: number;
+  rot: number;
+  w: number;
+  d: number;
+  seed: number;
+  z: number;
+  open: 'top' | 'bottom';
 }
 
 /** One kind of thing to stand inside a building, and where. */
@@ -107,6 +138,8 @@ export interface StructureSite {
   ground?: (x: number, y: number) => number;
   /** Width and depth to use instead of drawing them (so a layout can know the footprint beforehand). */
   size?: readonly [number, number];
+  /** A passage: which end opens (default the mouth, 'top'); the other is sealed. */
+  open?: 'top' | 'bottom';
 }
 
 export interface StructureReport {
@@ -120,6 +153,8 @@ export interface StructureReport {
   cells: number;
   /** Height of the ground-floor surface. */
   floor: number;
+  /** A passage's mid-way point, on its floor (where its way stands). */
+  way?: { x: number; y: number; z: number };
   storeys: number;
   /** The cell just outside the door, where you would stand to enter. */
   doorX: number;

@@ -54,6 +54,14 @@
   neighbour's + `shell`, so there is no gap to climb through (realmSmoke floods it to prove it).
   `RealmDef.places.name` names the caves on the compass ("the depths beneath {name}").
 - `sky:false` = no sun/stars/clouds/rain; `ambient`, `fog`, `glow` (lamp carried), `mood` (music).
+- Passages (`StructureDef.passage`, form `passage`, `builder/passage.ts`; the `barrow` recipe): a population entry with
+  `build` (a site's stair down) joins the plan as that structure, mouth at the entry's spot (`siteFeatures.ts`; bare stair
+  if no room). Chunkgen sinks the ground inside its walls (`digPassages`), so its stair goes down into the land, then a
+  square S of hallway and a second stair to a sealed foot. Its way (`wayDown`, `portal.walk`: taken by walking past it,
+  `sim/interaction/portal.ts`) stands mid-hallway with an `Entity.passage` ref. Walking past it swaps the realms and
+  `passageTwin.ts` meets (or raises once) the same hallway below, open at the foot, outside in the realm's rock, with a
+  tunnel dug to open floor; the party walks on with its speed, only lifted to the twin's level (`travel.ts walkOn`).
+  Render eases the light between realms (`env.ts realmEase`), so the swap is unseen. Check: `passageSmoke.ts`.
 - Ways: `ThingDef.portal` (`descent` / `ascent`). Whole party must be within `RealmDef.gather` m. On return the
   surface catches up (<= 200 interaction passes). `RealmDef.wipe` = where a downed party wakes (no `arrival` way is raised there: they must find a real one); a player who wakes unrevived (wipe or by the road) leaves their bag where they fell.
 - `RealmDef.scatter` lines what lies in every hall (`under` limits it to halls under given places); `habitats[].realm`

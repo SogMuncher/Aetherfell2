@@ -241,4 +241,17 @@ export const CIVIC_STRUCTURES: Record<string, StructureDef> = {
     dwelling: false,
     materials: { wall: ['stoneWall'], floor: ['flagstone'], roof: ['flagstone'], door: ['portcullis'] },
   },
+  /**
+   * The stair down into the underworld: a turf long barrow with a stone front. Steps go down into the ground, turn into a
+   * square S of hallway and on down; the same barrow stands below, so the worlds change hands mid-way, unseen.
+   */
+  barrow: {
+    name: 'barrow',
+    form: 'passage',
+    width: [9, 9],
+    depth: [14, 14],
+    dwelling: false,
+    passage: { width: 2, height: 3, down: [4, 4], way: { top: 'wayDown', bottom: 'wayUp' }, light: 'wallTorch' },
+    materials: { wall: ['fieldstone', 'stoneWall'], floor: ['flagstone'], roof: ['turfRoof'], foundation: ['turfRoof'] },
+  },
 };

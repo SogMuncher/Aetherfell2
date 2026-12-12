@@ -2,6 +2,7 @@
 import type { JobPool } from '../jobs/jobPool';
 import type { Entity, ReadonlyTiles, SimEvent, SimState, VolumeFrame, WorldSampler } from '../types';
 import { computeEnv, LightMap, lerp, poseBetween } from './lighting';
+import { realmEase } from './env';
 import type { Env } from './lighting';
 import { Viewport } from './viewport';
 import { LEVEL_CELL, TerrainLod } from './raycaster/terrainLod';
@@ -175,7 +176,7 @@ export class Renderer {
     // View distance: the coarsest far ground drawn (128 m cells reach about 8 km), and the clear air widens with it.
     const reach = LEVEL_CELL.indexOf(this.options.viewDistance as (typeof LEVEL_CELL)[number]);
     this.lod.reach = reach < 0 ? LEVEL_CELL.indexOf(256) : reach;
-    const env = computeEnv(state, this.flash, cx, cy, (LEVEL_CELL[this.lod.reach] ?? 128) / 128, cz);
+    const env = realmEase.step(state.realm, computeEnv(state, this.flash, cx, cy, (LEVEL_CELL[this.lod.reach] ?? 128) / 128, cz), performance.now() / 1000);
     // Under a roof no rain falls on you (the streaks and splashes stop).
     if (env.rain > 0 && !state.volume.openSky(cx, cy, cz + 0.3)) env.rain = 0;
     this.lastEnv = env;

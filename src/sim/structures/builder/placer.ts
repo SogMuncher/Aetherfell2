@@ -87,6 +87,12 @@ export class Placer {
     return this.cells.has(key(lx, ly, lz));
   }
 
+  /** Empties a cell when written (clears whatever stands there: a twin raised into rock). */
+  clear(lx: number, ly: number, lz: number): void {
+    const [x, y] = this.world(lx, ly);
+    this.cells.set(key(lx, ly, lz), { x, y, z: this.site.z + lz, lx, ly, lz, shape: 0, mat: 0 });
+  }
+
   remove(lx: number, ly: number, lz: number): void {
     this.cells.delete(key(lx, ly, lz));
   }

@@ -241,8 +241,10 @@ check('content validates', validateContent(CONTENT).length === 0, validateConten
     run(sim, 80);
     const loc = sim.state.locations.find((l) => l.kind === 'ruin' && l.pos.x === r.cx && l.pos.y === r.cy);
     check('the ruin goes up and is populated', !!loc && (loc.built ?? 0) >= r.plan.length && loc.populated, `${loc?.built}/${r.plan.length}`);
-    const way = [...sim.state.entities.values()].find((e) => e.site === loc?.id && e.def === 'descent');
-    check('the stair down stands free of the walls', !!way && sim.state.volume.topAt(way.pos.x, way.pos.y) <= sim.tiles.ground(way.pos.x, way.pos.y) + 0.05);
+    // A bare stair mouth stands free of the walls; one raised as a barrow stands on its hallway floor, under the ground.
+    const way = [...sim.state.entities.values()].find((e) => e.site === loc?.id && (e.def === 'descent' || e.def === 'wayDown'));
+    const free = !!way && (way.def === 'wayDown' ? Math.abs(sim.state.volume.floorBelow(way.pos.x, way.pos.y, way.z + 1) - way.z) < 0.05 : sim.state.volume.topAt(way.pos.x, way.pos.y) <= sim.tiles.ground(way.pos.x, way.pos.y) + 0.05);
+    check('the stair down stands free of the walls', free);
   }
 }
 

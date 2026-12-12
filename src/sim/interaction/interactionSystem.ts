@@ -1,7 +1,8 @@
-import type { Effect, Entity, SimContext, SimSystem, ThingDef } from '../../types';
+import type { Effect, SimContext, SimSystem } from '../../types';
 import { GROUND_Z, TICK_RATE, countItem, packKey, removeItem, unpackSpot } from '../../types';
 import { isNight, rollLoot, thingDef } from '../../content';
 import { settleFilms } from './films';
+import { usePortal, walkWays } from './portal';
 
 const HEAT: readonly Effect[] = [{ type: 'heat', amount: 1 }];
 
@@ -13,6 +14,7 @@ const HEAT: readonly Effect[] = [{ type: 'heat', amount: 1 }];
  */
 export const interactionSystem: SimSystem = (ctx: SimContext) => {
   const { state, tiles, rng, content } = ctx;
+  walkWays(ctx);
   const w = state.weather;
   const windSpeed = Math.hypot(w.wind.x, w.wind.y);
   const wux = windSpeed > 0 ? w.wind.x / windSpeed : 0;
@@ -197,7 +199,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
         continue;
       }
       if (tdef.portal) {
-        usePortal(ctx, pl, t, tdef.portal);
+        if (!tdef.portal.walk) usePortal(ctx, pl, t, tdef.portal);
         continue;
       }
       const cdef = tdef.container;
@@ -260,25 +262,3 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
     if (!open && keeper && pl?.npc) pl.npc.letThrough = Math.max(pl.npc.letThrough ?? 0, state.tick + content.talk.watch.pass * TICK_RATE);
   }
 };
-
-/**
- * A way into another realm. The whole party goes together or not at all: everyone must stand within the
- * realm's `gather` distance of it (so nobody is left behind in a place that is then set aside).
- */
-function usePortal(ctx: SimContext, user: Entity, portal: Entity, way: NonNullable<ThingDef['portal']>): void {
-  const { state, content } = ctx;
-  if (state.queues.travel.length > 0) return;
-  const gather = content.realms[state.realm]?.gather ?? 8;
-  const away: string[] = [];
-  for (const id of Object.values(state.players)) {
-    const p = state.entities.get(id);
-    if (!p?.player) continue;
-    if (Math.hypot(p.pos.x - portal.pos.x, p.pos.y - portal.pos.y) > gather) away.push(p.player.name);
-  }
-  if (away.length > 0) {
-    ctx.emit({ type: 'notice', player: user.id, text: `Wait for ${away.join(' and ')} — the whole party must be near to go together.` });
-    return;
-  }
-  state.queues.travel.push({ to: way.to, x: portal.pos.x, y: portal.pos.y, by: user.id });
-  ctx.emit({ type: 'notice', player: user.id, text: way.text });
-}

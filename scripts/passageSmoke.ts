@@ -1,0 +1,148 @@
+// PASSAGES: a stair down is a barrow (stairs into the ground, a square S of hallway, stairs on down); the same hallway stands
+// in the underworld, and walking past its middle swaps the realms with the party walking on, unchanged but for the level.
+import { Simulation, createState } from '../src/sim';
+import { CONTENT } from '../src/content';
+import { landOf } from '../src/sim/world/terrain';
+import type { SiteLayout } from '../src/sim/world/sites';
+import type { Entity, PassageRef } from '../src/types';
+import { emptyInput, turnCell } from '../src/types';
+import { arena, check, failures, spawner } from './smokeKit';
+
+const seed = 4242;
+const land = landOf(seed);
+const sites: SiteLayout[] = [];
+for (let y = -3000; y <= 3000; y += 512) for (let x = -3000; x <= 3000; x += 512) for (const t of land.sitesNear(x, y)) if (!sites.includes(t)) sites.push(t);
+const ruins = sites.filter((s) => s.kind === 'ruin');
+const withBarrow = ruins.filter((s) => s.plan.some((p) => p.id === 'barrow'));
+check('ruins raise their stair down as a barrow when there is room', ruins.length > 0 && withBarrow.length >= ruins.length / 2, `${withBarrow.length}/${ruins.length}`);
+const site = withBarrow.sort((a, b) => Math.hypot(a.cx, a.cy) - Math.hypot(b.cx, b.cy))[0];
+if (!site) throw new Error('no barrow');
+
+const sim = new Simulation(createState(seed));
+sim.enqueue({ type: 'join', playerId: 'local', name: 'Tester' });
+sim.enqueue({ type: 'join', playerId: 'pal', name: 'Pal' });
+sim.step();
+const me = sim.state.entities.get(sim.state.players['local'] ?? -1);
+const pal = sim.state.entities.get(sim.state.players['pal'] ?? -1);
+if (!me || !pal) throw new Error('no players');
+const place = (e: Entity, x: number, y: number, z: number): void => {
+  e.pos.x = e.prev.x = x;
+  e.pos.y = e.prev.y = y;
+  e.z = e.prevZ = z;
+  e.vel.x = e.vel.y = e.vz = 0;
+};
+place(me, site.cx + 0.5, site.cy - 12, sim.tiles.ground(site.cx, site.cy - 12));
+place(pal, site.cx + 1.5, site.cy - 12, sim.tiles.ground(site.cx, site.cy - 12));
+let seq = 0;
+const step = (n: number): void => {
+  for (let i = 0; i < n; i++) {
+    sim.enqueue({ type: 'input', playerId: 'local', input: emptyInput(++seq, 0) });
+    sim.step();
+  }
+};
+/** Walks me toward (x, y) until the realm changes (or a second and a half goes by). */
+const walk = (x: number, y: number): void => {
+  const realm = sim.state.realm;
+  for (let i = 0; i < 30 && sim.state.realm === realm; i++) {
+    sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(++seq, Math.atan2(y - me.pos.y, x - me.pos.x)), forward: 1 } });
+    sim.step();
+  }
+};
+const wayOf = (def: string): Entity | undefined => [...sim.state.entities.values()].find((e) => e.def === def && e.passage);
+for (let i = 0; i < 3000 && !wayOf('wayDown'); i += 20) step(20);
+const down = wayOf('wayDown');
+check('the barrow stands, its way mid-hallway', !!down?.passage);
+if (!down?.passage) throw new Error('no way down');
+const way: Entity = down;
+const ref: PassageRef = down.passage;
+const P = CONTENT.structures['barrow']?.passage;
+if (!P) throw new Error('no recipe');
+const at = (r: PassageRef, lx: number, ly: number): [number, number] => {
+  const [rx, ry] = turnCell(lx, ly, r.w, r.d, r.rot);
+  return [r.x + rx + 0.5, r.y + ry + 0.5];
+};
+const [d1, d2] = P.down;
+const a = d1 + 1;
+const [ix, iy] = at(ref, Math.floor(ref.w / 2), a + 1);
+check('the ground inside the barrow is sunk well below its lowest floor (the stairs go into the land)', sim.tiles.ground(ix, iy) < ref.z - d1 - d2 - 1, `${sim.tiles.ground(ix, iy).toFixed(1)} vs mouth ${ref.z}`);
+const [mx, my] = at(ref, 1, 0);
+check('the mouth is open at ground level', sim.state.volume.shapeAt(Math.floor(mx), Math.floor(my), ref.z) === 0 && Math.abs(sim.state.volume.floorBelow(mx, my, ref.z + 1) - ref.z) < 0.3);
+check('the hallway floor mid-way is a cell floor below the ground', Math.abs(sim.state.volume.floorBelow(down.pos.x, down.pos.y, down.z + 1) - down.z) < 0.05 && down.z === ref.z - d1);
+
+// Sample the hallway's cells (both ends left out), to compare with the twin.
+const sample = (v: Simulation['state']['volume'], r: PassageRef): string => {
+  const out: number[] = [];
+  for (let ly = 2; ly < r.d - 1; ly++) for (let lx = 0; lx < r.w; lx++) for (let lz = -d1 - d2; lz < 0; lz++) {
+    const [x, y] = at(r, lx, ly);
+    out.push(v.shapeAt(Math.floor(x), Math.floor(y), r.z + lz));
+  }
+  return out.join(',');
+};
+const surface = sample(sim.state.volume, ref);
+
+// Walking past the middle: me from the stair's foot, Pal a step behind, both in the hallway.
+const [px, py] = at(ref, 2, a);
+const [nx, ny] = at(ref, Math.floor(ref.w / 2), a);
+place(pal, px, py, way.z);
+place(me, px, py, way.z);
+const before = { pz: pal.z, z: way.z };
+walk(nx + (nx - px), ny + (ny - py));
+const mid = { x: me.pos.x, y: me.pos.y };
+check('walking past the way takes the party into the underworld', sim.state.realm === 'underworld');
+const up = wayOf('wayUp');
+const twin = up?.passage;
+check('the same barrow stands below, open at its foot', !!twin && twin.x === ref.x && twin.y === ref.y && twin.open === 'bottom');
+if (!twin || !up) throw new Error('no twin');
+const wayUp: Entity = up;
+const below: PassageRef = twin;
+const lift = twin.z - ref.z;
+check('you walk on where you were, only lifted to the twin level', Math.hypot(mid.x - nx, mid.y - ny) < 1 && Math.abs(me.z - before.z - lift) < 0.3 && Math.hypot(me.vel.x, me.vel.y) > 1, `dz ${(me.z - before.z).toFixed(2)} lift ${lift}`);
+check('a friend in the hallway walks on beside you', Math.abs(pal.z - before.pz - lift) < 0.3 && Math.hypot(pal.pos.x - px, pal.pos.y - py) < 0.5);
+{
+  const s2 = sample(sim.state.volume, below).split(',');
+  const s1 = surface.split(',');
+  const diff = s1.map((v, i) => (v === s2[i] ? -1 : i)).filter((i) => i >= 0);
+  check('the hallway below is the very same as above', diff.length === 0, `${diff.length} differ, first ${diff.slice(0, 4).map((i) => `${i}:${s1[i]}/${s2[i]}`).join(' ')}`);
+}
+const [ex, ey] = at(below, ref.w - 2, ref.d);
+check('its foot opens onto the underworld floor', !sim.tiles.blocked(ex, ey) && sim.tiles.ground(ex, ey) <= below.z - d1 - d2 + 0.1 && sim.tiles.ground(ex, ey) > below.z - d1 - d2 - 4);
+check('no way back is left anywhere but mid-hallway', ![...sim.state.entities.values()].some((e) => e.def === 'ascent' && Math.hypot(e.pos.x - wayUp.pos.x, e.pos.y - wayUp.pos.y) < 20));
+
+// And back up: the surface barrow is met again, not raised anew.
+place(me, px, py, wayUp.z);
+place(pal, px, py, wayUp.z);
+walk(nx + (nx - px), ny + (ny - py));
+check('walking back past the way takes the party up into the same barrow', sim.state.realm === 'overworld' && Math.abs(me.z - way.z) < 0.3);
+check('only one way down stands in it', [...sim.state.entities.values()].filter((e) => e.def === 'wayDown' && e.passage?.x === ref.x).length === 1);
+
+// The whole way on foot: in at the mouth, down the stair, along the hallway and past its middle.
+{
+  const [ox, oy] = at(ref, 1, -2);
+  place(me, ox + 0.5, oy, sim.tiles.ground(ox + 0.5, oy));
+  place(pal, ox + 0.5, oy, sim.tiles.ground(ox + 0.5, oy));
+  const [fx, fy] = at(ref, 1, a);
+  const go = (x: number, y: number, n: number): void => {
+    for (let i = 0; i < n && sim.state.realm === 'overworld'; i++) {
+      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(++seq, Math.atan2(y - me.pos.y, x - me.pos.x)), forward: 1 } });
+      sim.step();
+      pal.pos.x = pal.prev.x = me.pos.x;
+      pal.pos.y = pal.prev.y = me.pos.y;
+      pal.z = pal.prevZ = me.z;
+    }
+  };
+  go(fx + 0.5, fy, 80);
+  const foot = me.z;
+  go(nx + (nx - fx) * 2, ny + (ny - fy) * 2, 80);
+  check('you can walk in at the mouth, down the stair and through to the underworld', sim.state.realm === 'underworld' && Math.abs(foot - way.z) < 0.4, `reached ${foot.toFixed(2)} of ${way.z}`);
+}
+
+// On plain ground a walk-in way takes the party just the same (no passage: set down round the spot).
+{
+  arena(sim, me);
+  const g = sim.tiles.ground(me.pos.x, me.pos.y);
+  place(pal, me.pos.x - 1, me.pos.y + 1, g);
+  const bare = spawner(sim).spawn('wayDown', me.pos.x + 3, me.pos.y, { z: g });
+  walk(bare.pos.x + 2, bare.pos.y);
+  check('a walk-in way on bare ground takes the party too', sim.state.realm === 'underworld');
+}
+if (failures() > 0) throw new Error(`${failures()} failed`);

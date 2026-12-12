@@ -4,6 +4,7 @@ import type { LightDef } from '../types';
 import { CONTENT, heldLight, thingDef, spellFor } from '../content';
 
 export { computeEnv } from './env';
+import { realmEase } from './env';
 export type { Env } from './env';
 
 /** One light in the world this frame (a torch, a flame, a spell, a lamp): the one list every renderer lights from. */
@@ -80,7 +81,7 @@ export class LightMap {
     if (glow) {
       for (const pid of Object.values(state.players)) {
         const e = state.entities.get(pid);
-        if (e) add(glow, 1, lerp(e.prev.x, e.pos.x, alphaOf(e)), lerp(e.prev.y, e.pos.y, alphaOf(e)), e.z + 1.4, e.id, true);
+        if (e) add(glow, realmEase.share, lerp(e.prev.x, e.pos.x, alphaOf(e)), lerp(e.prev.y, e.pos.y, alphaOf(e)), e.z + 1.4, e.id, true);
       }
     }
     let n = 0;

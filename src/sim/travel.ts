@@ -1,8 +1,9 @@
 // Moving the party between realms: travel through a way down or up, and a party wipe carrying them to the surface.
 import { CONTENT, isFollower } from '../content';
-import type { Entity, SimContext } from '../types';
+import type { Entity, PassageRef, SimContext } from '../types';
 import { interactionSystem } from './interaction';
 import { openFloorNear, swapRealm } from './world/realms';
+import { meetTwin } from './world/passageTwin';
 import type { SpatialHash } from './physics';
 import type { WorldTiles } from './world';
 
@@ -45,6 +46,11 @@ export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): 
   state.queues.use = [];
   const elapsed = here ? 0 : swapRealm(state, t.to);
   if (!here) tiles.resetCache();
+  if (t.passage && !here && walkOn(ctx, tiles, t.passage)) {
+    catchUp(ctx, query, elapsed);
+    ctx.emit({ type: 'realmChanged', realm: t.to, x: t.x, y: t.y });
+    return;
+  }
   const def = CONTENT.realms[t.to];
   const spot = t.z !== undefined;
   const base = spot ? { x: t.x, y: t.y } : openFloorNear(tiles, t.x, t.y);
@@ -80,13 +86,52 @@ export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): 
       e.ai.aim = undefined;
     }
   });
-  // Time went on where they were not: fire kept burning and rain kept drying, within limits.
+  catchUp(ctx, query, elapsed);
+  if (!here) ctx.emit({ type: 'realmChanged', realm: t.to, x: base.x, y: base.y });
+}
+
+/** Time went on where they were not: fire kept burning and rain kept drying, within limits. */
+function catchUp(ctx: SimContext, query: SpatialHash, elapsed: number): void {
   if (elapsed > 0) {
     const passes = Math.min(elapsed, 200);
-    query.rebuild(state.entities.values());
+    query.rebuild(ctx.state.entities.values());
     for (let i = 0; i < passes; i++) interactionSystem(ctx);
-    state.queues.use = [];
+    ctx.state.queues.use = [];
   }
-  query.rebuild(state.entities.values());
-  if (!here) ctx.emit({ type: 'realmChanged', realm: t.to, x: base.x, y: base.y });
+  query.rebuild(ctx.state.entities.values());
+}
+
+/**
+ * Through a passage: its twin here is the same hallway at the same spot, so whoever is in the hallway walks on unchanged,
+ * only lifted to the twin's level (the step and speed they had go on); anyone else of the party is set down at its way.
+ */
+function walkOn(ctx: SimContext, tiles: WorldTiles, from: PassageRef): boolean {
+  const { state } = ctx;
+  const twin = meetTwin(ctx, tiles, from);
+  const P = CONTENT.structures[from.id]?.passage;
+  if (!twin || !P) return false;
+  const lift = twin.z - from.z;
+  const fx = from.rot & 1 ? from.d : from.w;
+  const fy = from.rot & 1 ? from.w : from.d;
+  let way: Entity | undefined;
+  for (const e of state.entities.values()) if (e.passage === twin) way = e;
+  const party: Entity[] = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e);
+  for (const e of state.entities.values()) if (isFollower(CONTENT, e)) party.push(e);
+  party.forEach((e, k) => {
+    const inside = e.pos.x >= from.x && e.pos.x < from.x + fx && e.pos.y >= from.y && e.pos.y < from.y + fy && e.z <= from.z + 0.6 && e.z >= from.z - P.down[0] - P.down[1] - 1;
+    if (!inside && way) {
+      e.pos.x = way.pos.x + Math.cos(k * 2.4) * 0.4;
+      e.pos.y = way.pos.y + Math.sin(k * 2.4) * 0.4;
+      e.z = way.z + 0.05;
+      e.vel.x = e.vel.y = e.vz = 0;
+    } else e.z += lift;
+    e.prev.x = e.pos.x;
+    e.prev.y = e.pos.y;
+    e.prevZ = e.z;
+    if (e.ai) {
+      e.ai.path = undefined;
+      e.ai.aim = undefined;
+    }
+  });
+  return true;
 }

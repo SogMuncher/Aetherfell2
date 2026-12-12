@@ -168,6 +168,22 @@ export const THINGS: Record<ThingId, ThingDef> = {
     light: { r: 0.3, g: 0.2, b: 0.5, radius: 4, flicker: 0.1 },
     sprite: 'stairDown',
   },
+  /** Mid-way through a barrow's hallway: walking past it takes the party on into the underworld (the same hallway goes on there). */
+  wayDown: {
+    name: 'the way down',
+    body: { radius: 0.3, height: 0.1, mass: 900, solid: false, anchored: true },
+    material: 'stone',
+    portal: { to: 'underworld', text: 'The air turns cold and still. The land is above you now.', walk: 0.9 },
+    sprite: null,
+  },
+  /** The same spot in the barrow's twin below: walking past it takes the party up to the surface. */
+  wayUp: {
+    name: 'the way up',
+    body: { radius: 0.3, height: 0.1, mass: 900, solid: false, anchored: true },
+    material: 'stone',
+    portal: { to: 'overworld', text: 'A breath of open air comes down the steps.', walk: 0.9 },
+    sprite: null,
+  },
   /** The way back up, where you came down. */
   ascent: {
     name: 'stair up',

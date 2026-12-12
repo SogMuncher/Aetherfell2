@@ -6,6 +6,7 @@ import type { BehaviourKind, Errand, FactionId, ItemId, RoleId, SpellId, StatusI
 import type { PlayerData, Sheet } from './player';
 import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
+import type { PassageRef } from './structures';
 
 
 export interface SwingState {
@@ -251,6 +252,8 @@ export interface Entity {
   age: number;
   /** The place (location id) this belongs to: it stays while anyone is near (content rules.sites.keep). */
   site?: number;
+  /** The passage a way stands in (and its level here), so its twin in the other realm can be met. */
+  passage?: PassageRef;
   /** General countdown for things that rest between actions (traps). */
   cooldown: number;
   /** Ticks left of hitstop: a solid blow freezes both bodies for a moment. */
