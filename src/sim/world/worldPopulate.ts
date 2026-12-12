@@ -1,4 +1,4 @@
-import { type Entity, type Location, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
+import { type Entity, type Location, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
 import { fillText, thingDef } from '../../content';
 import { hauntSpot } from './haunts';
@@ -40,13 +40,15 @@ export function raise(ctx: SimContext, loc: Location, plan: readonly PlannedStru
     const s = plan[n];
     if (s) left -= s.w * s.d;
     const recipe = s ? ctx.content.structures[s.id] : undefined;
-    if (!s || !recipe) continue;
+    // Below the land a passage is not raised as a ruin: its twin meets whoever comes down it (sim/travel.ts).
+    if (!s || !recipe || (recipe.passage && ruin > 0)) continue;
     // Its district's materials over the recipe's.
     const plain = s.look ? { ...recipe, materials: { ...recipe.materials, ...s.look } } : recipe;
     // Fallen further where the place says so (the same building, as a ruin under the land).
     const def = ruin > (plain.decay ?? 0) ? { ...plain, decay: ruin } : plain;
     const report = ctx.build(def, { x: s.x, y: s.y, rot: s.rot, size: [s.w, s.d], ground: (x, y) => ctx.tiles.ground(x, y) }, s.seed);
     furnish(ctx, loc, report);
+    if (def.passage) standWay(ctx, def, { id: s.id, x: s.x, y: s.y, rot: s.rot, w: s.w, d: s.d, seed: s.seed, z: report.floor, open: 'top' }, report, loc.id);
   }
   loc.built = n;
   return n >= total;
@@ -59,14 +61,22 @@ function meanArea(plan: readonly PlannedStructure[]): number {
   return a;
 }
 
+/** Puts a passage's way mid-hallway: the one leading to the realm where its other end opens. */
+export function standWay(ctx: SimContext, def: StructureDef, ref: PassageRef, report: StructureReport, site?: number): void {
+  const way = report.way;
+  const thing = def.passage?.way[ref.open];
+  if (!way || !thing) return;
+  ctx.spawn(thing, way.x, way.y, { z: way.z, prevZ: way.z, passage: ref, ...(site !== undefined ? { site } : {}) });
+}
+
 /** Puts the things a building holds (beds, tables, chests, torches…) inside it. */
-export function furnish(ctx: SimContext, loc: Location, report: StructureReport): void {
+export function furnish(ctx: SimContext, loc: Location | null, report: StructureReport): void {
   for (const f of report.furnishings) {
     // Things made to hang on a wall go up on it: their angle faces away from the wall, and a cell is half a metre across.
     const m = thingDef(ctx.content, f.thing).mount;
     const back = m ? 0.5 - m.flush : 0;
     const z = f.z + (m?.height ?? 0);
-    ctx.spawn(f.thing, f.x - Math.cos(f.angle) * back, f.y - Math.sin(f.angle) * back, { z, prevZ: z, angle: f.angle, site: loc.id });
+    ctx.spawn(f.thing, f.x - Math.cos(f.angle) * back, f.y - Math.sin(f.angle) * back, { z, prevZ: z, angle: f.angle, ...(loc ? { site: loc.id } : {}) });
   }
 }
 
@@ -148,6 +158,8 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
           continue;
         }
         if (!featureRoll(ctx.state.seed, site.rx, site.ry, ei, n, entry.chance)) continue;
+        // Raised as its structure instead (a stair down as a barrow), when the place had room for one.
+        if (entry.build && site.plan.some((st) => st.id === entry.build)) continue;
         const at = spot(ctx, site, p, houseIdx, here);
         if (!at) continue;
         place(ctx, entry.thing, at.x, at.y, entry.item ? { item: { ...entry.item }, site: loc.id } : { site: loc.id });

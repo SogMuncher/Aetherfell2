@@ -5,6 +5,7 @@ import { Placer, type Site, between, hash2, key, turn } from './builder/placer';
 import { buildArch, buildWall, decay } from './builder/arch';
 import { buildHouse } from './builder/house';
 import { furnishSpots } from './builder/furnish';
+import { buildPassage } from './builder/passage';
 
 
 export { STOREY } from '../buildRolls';
@@ -27,7 +28,13 @@ export function buildStructure(def: StructureDef, out: CellWriter, site: Structu
   let sz = site.z;
   if (sz === undefined) {
     let hi = -Infinity;
-    for (let lx = 0; lx < W; lx++) for (let ly = 0; ly < D; ly++) {
+    // A passage sinks into the ground: its level is the ground before its mouth.
+    const mouth = def.form === 'passage' ? (def.passage?.width ?? 2) : 0;
+    if (mouth > 0) for (let lx = 1; lx <= mouth + 1; lx++) {
+      const [rx, ry] = turn(lx, -1, W, D, site.rot);
+      hi = Math.max(hi, site.ground ? site.ground(sx + rx, sy + ry) : 0);
+    }
+    else for (let lx = 0; lx < W; lx++) for (let ly = 0; ly < D; ly++) {
       const [rx, ry] = turn(lx, ly, W, D, site.rot);
       hi = Math.max(hi, site.ground ? site.ground(sx + rx, sy + ry) : 0);
     }
@@ -37,9 +44,10 @@ export function buildStructure(def: StructureDef, out: CellWriter, site: Structu
   const p = new Placer(resolved, W, D);
   // Materials, then the form's size roll: the same rolls the far view reads (sim/buildRolls.ts).
   const { wall, trim, hasTrim, floor, roof: roofMat, base } = rollLook(def, rng);
-  const info = def.form === 'arch' ? buildArch(def, p, rng, { wall, floor, roof: roofMat, base }) : def.form === 'wall' ? buildWall(def, p, rng, { wall, trim: hasTrim ? trim : wall, floor, roof: roofMat, base }) : buildHouse(def, p, rng, { wall, trim: hasTrim ? trim : wall, floor, roof: roofMat, base });
+  const passage = def.form === 'passage' ? buildPassage(def, p, { wall, trim: hasTrim ? trim : wall, floor, roof: roofMat, base }, site.open ?? 'top', def.passage?.light) : null;
+  const info = passage ?? (def.form === 'arch' ? buildArch(def, p, rng, { wall, floor, roof: roofMat, base }) : def.form === 'wall' ? buildWall(def, p, rng, { wall, trim: hasTrim ? trim : wall, floor, roof: roofMat, base }) : buildHouse(def, p, rng, { wall, trim: hasTrim ? trim : wall, floor, roof: roofMat, base }));
   if (def.decay && def.decay > 0) decay(p, def.decay, resolved.rot + W * 7 + D * 13, info.height);
-  let furnishings: Furnishing[] = def.form === 'house' && def.furnish ? furnishSpots(def.furnish, p, info, rng) : [];
+  let furnishings: Furnishing[] = passage ? passage.lights : def.form === 'house' && def.furnish ? furnishSpots(def.furnish, p, info, rng) : [];
   if (def.decay && def.decay > 0) furnishings = furnishings.filter((f) => hash2(Math.floor(f.x), Math.floor(f.y), 91) >= def.decay!);
   // Write it all out.
   let x0 = Infinity;
@@ -80,6 +88,7 @@ export function buildStructure(def: StructureDef, out: CellWriter, site: Structu
     z1,
     cells: p.cells.size,
     floor: sz,
+    ...(passage ? { way: passage.way } : {}),
     storeys: info.storeys,
     doorX: dx,
     doorY: dy,

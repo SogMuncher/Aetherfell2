@@ -1,9 +1,12 @@
 // What a place gets once laid out: mounds under raised buildings, its workplaces (staffed), shop signs and a village signpost.
-import type { CompassSide } from '../../types';
+import type { CompassSide, PlannedStructure } from '../../types';
+import { turnCell } from '../../types';
 import { CONTENT } from '../../content';
 import { houseFor } from './cityParts';
 import { hash2 } from './noise';
 import type { House, Mound, SiteLayout, Signpost } from './sites';
+import { featureRoll } from './siteKinds';
+import { indexPlan, structuresIn } from './siteIndex';
 
 const SIDE_NAMES: Record<CompassSide, string> = { n: 'north', e: 'east', s: 'south', w: 'west' };
 
@@ -22,7 +25,8 @@ export function sideOf(dx: number, dy: number): CompassSide {
  * (and rolls it), the workplaces (recipes with `staff`, nearest the middle first, at most the site's `staffed`), a sign
  * beside each workplace's door (its trade's `sign`), and in a village a signpost by the square pointing the way to each of them.
  */
-export function finish(site: SiteLayout): SiteLayout {
+export function finish(seed: number, laid: SiteLayout): SiteLayout {
+  const site = withPassages(seed, laid);
   const mounds: Mound[] = [];
   const work: House[] = [];
   for (const s of site.plan) {
@@ -61,4 +65,43 @@ export function finish(site: SiteLayout): SiteLayout {
     signs.push({ thing: 'signpost', x: mid.x + 3.5, y: mid.y + 3.5, text: `Welcome to {place}.${text ? ` ${text}` : ''}` });
   }
   return { ...site, mounds, workplaces, signs };
+}
+
+/**
+ * A population entry with `build` (a stair down raised as a barrow) joins the plan with its mouth at the entry's spot, turned
+ * whichever way first keeps it clear of the other buildings and within the place; with no room it stands bare.
+ */
+function withPassages(seed: number, site: SiteLayout): SiteLayout {
+  const extra: PlannedStructure[] = [];
+  const pop = CONTENT.sites[site.kind]?.population ?? [];
+  pop.forEach((e, k) => {
+    const def = e.build ? CONTENT.structures[e.build] : undefined;
+    if (!e.build || !def || e.place.at !== 'centre') return;
+    for (let n = 0; n < e.count; n++) {
+      if (!featureRoll(seed, site.rx, site.ry, k, n, e.chance)) continue;
+      const W = def.width[0];
+      const D = def.depth[0];
+      const mx = site.cx + (e.place.offset?.[0] ?? 0);
+      const my = site.cy + (e.place.offset?.[1] ?? 0);
+      const r0 = Math.floor(hash2(seed % 1000003, site.rx * 7 + k, site.ry * 13 + n) * 4);
+      for (let t = 0; t < 4; t++) {
+        const rot = (r0 + t) & 3;
+        const [ox, oy] = turnCell(1, -1, W, D, rot);
+        const turned = rot & 1;
+        const fx = turned ? D : W;
+        const fy = turned ? W : D;
+        // The lowest corner: the mouth's cell less its turned offset, then the box's own corner.
+        const ax = mx - ox;
+        const ay = my - oy;
+        const s: PlannedStructure = { id: e.build, x: ax, y: ay, rot, w: W, d: D, seed: Math.floor(hash2(seed % 1000003, ax, ay) * 1e9), fx, fy };
+        const far = Math.max(Math.hypot(ax - site.cx, ay - site.cy), Math.hypot(ax + fx - site.cx, ay - site.cy), Math.hypot(ax - site.cx, ay + fy - site.cy), Math.hypot(ax + fx - site.cx, ay + fy - site.cy));
+        if (far > site.radius + 2 || structuresIn(site, ax - 1, ay - 1, ax + fx, ay + fy).length > 0 || extra.some((o) => o.x <= ax + fx && o.x + o.fx >= ax && o.y <= ay + fy && o.y + o.fy >= ay)) continue;
+        extra.push(s);
+        break;
+      }
+    }
+  });
+  if (extra.length === 0) return site;
+  const plan = [...site.plan, ...extra];
+  return { ...site, plan, index: indexPlan(plan) };
 }

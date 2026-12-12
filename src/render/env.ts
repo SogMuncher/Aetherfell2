@@ -136,3 +136,42 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
     open: true,
   };
 }
+
+/** Seconds the light takes to pass from one realm's into the next's. */
+const REALM_EASE = 2.5;
+
+/** Eases the light from one realm into the next (eyes adjusting), so walking from one into the other shows no jump. */
+class RealmEase {
+  private realm = '';
+  private from: Env | null = null;
+  private at = 0;
+  private last: Env | null = null;
+  /** 0..1: how far the light has come into the current realm's. */
+  share = 1;
+
+  step(realm: string, env: Env, now: number): Env {
+    if (this.realm && realm !== this.realm && this.last) {
+      this.from = this.last;
+      this.at = now;
+    }
+    this.realm = realm;
+    this.share = this.from ? Math.min(1, (now - this.at) / REALM_EASE) : 1;
+    const out = this.from && this.share < 1 ? blendEnv(this.from, env, this.share) : env;
+    if (this.share >= 1) this.from = null;
+    this.last = out;
+    return out;
+  }
+}
+
+export const realmEase = new RealmEase();
+
+function blendEnv(a: Env, b: Env, t: number): Env {
+  const out = { ...b } as unknown as Record<string, unknown>;
+  const from = a as unknown as Record<string, unknown>;
+  for (const [k, y] of Object.entries(b)) {
+    const x = from[k];
+    if (typeof x === 'number' && typeof y === 'number') out[k] = x + (y - x) * t;
+    else if (Array.isArray(x) && Array.isArray(y)) out[k] = y.map((v: number, i) => (typeof x[i] === 'number' ? (x[i] as number) + (v - (x[i] as number)) * t : v));
+  }
+  return out as unknown as Env;
+}

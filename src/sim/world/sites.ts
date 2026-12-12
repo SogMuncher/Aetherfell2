@@ -182,7 +182,7 @@ function finalStep(seed: number, rx: number, ry: number, rawGround: (x: number, 
     if (!open) return site;
     const c = advance(`final:${key}`, () => cityPlanSteps(seed, rx, ry, site.cx, site.cy, l, wetter(seed), open), slices);
     if (!c) return undefined;
-    const out = finish({ ...site, plan: c.plan, index: indexPlan(c.plan), paint: c.paint, mouths: c.mouths, gates: c.gates, houses: c.houses, square: c.square, signs: c.signs, streets: c.streets, districtAt: c.districtAt });
+    const out = finish(seed, { ...site, plan: c.plan, index: indexPlan(c.plan), paint: c.paint, mouths: c.mouths, gates: c.gates, houses: c.houses, square: c.square, signs: c.signs, streets: c.streets, districtAt: c.districtAt });
     if (finalCache.size > 1024) finalCache.clear();
     finalCache.set(key, out);
     return out;
@@ -272,10 +272,10 @@ function layout(seed: number, kind: LocationKind, def: SiteDef, rx: number, ry: 
   const wet = wetter(seed);
   const name = siteName(seed, rx, ry, kind);
   if (l.shape === 'city' && c) {
-    return finish({ kind, rx, ry, cx, cy, radius: c.radius, name, layout: l, houses: c.houses, plan: c.plan, index: indexPlan(c.plan), square: c.square, paint: c.paint, mouths: c.mouths, footprint: c.footprint, gates: c.gates, signs: c.signs, streets: c.streets, districtAt: c.districtAt, mounds: [], workplaces: [] });
+    return finish(seed, { kind, rx, ry, cx, cy, radius: c.radius, name, layout: l, houses: c.houses, plan: c.plan, index: indexPlan(c.plan), square: c.square, paint: c.paint, mouths: c.mouths, footprint: c.footprint, gates: c.gates, signs: c.signs, streets: c.streets, districtAt: c.districtAt, mounds: [], workplaces: [] });
   }
   const v = l.shape === 'village' ? villageLayout(seed, l, rx, ry, cx, cy, wet) : { houses: [], plan: [] };
   const r = def.radius;
   const paint = l.shape === 'village' ? villagePaint(seed, l, cx, cy, r, v.houses) : undefined;
-  return finish({ kind, rx, ry, cx, cy, radius: r, name, layout: l, houses: v.houses, plan: v.plan, index: indexPlan(v.plan), square: { x: cx, y: cy }, ...(paint ? { paint } : {}), footprint: [{ x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r }], gates: [], signs: [], streets: [], mounds: [], workplaces: [] });
+  return finish(seed, { kind, rx, ry, cx, cy, radius: r, name, layout: l, houses: v.houses, plan: v.plan, index: indexPlan(v.plan), square: { x: cx, y: cy }, ...(paint ? { paint } : {}), footprint: [{ x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r }], gates: [], signs: [], streets: [], mounds: [], workplaces: [] });
 }

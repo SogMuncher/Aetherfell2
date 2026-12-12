@@ -7,7 +7,7 @@ import type { JournalEntry, Location, Quest, WeatherState } from './world';
 import type { ItemStack } from './items';
 import type { MatterAccess } from './matter';
 import type { WorldCheats } from './cheats';
-import type { StructureDef, StructureReport, StructureSite, Volume } from './volume';
+import type { PassageRef, StructureDef, StructureReport, StructureSite, Volume } from './volume';
 
 export const TICK_RATE = 20;
 export const TICK_DT = 1 / TICK_RATE;
@@ -24,7 +24,8 @@ export interface SimQueues {
   /** A party taking a way into another realm (the sim loop swaps the realms after the systems have run). */
   /** `wiped`: carried off by a party wipe, so no way back is raised where they wake (they must find a real one). */
   /** `magic`: carried by a spell or scroll (no way back is raised; `z` set, they land on that very spot, even in the same realm). */
-  travel: { to: RealmId; x: number; y: number; by: number; wiped?: boolean; magic?: boolean; z?: number }[];
+  /** `passage`: walked through a passage; its twin is met (raised if need be) in the other realm and the party walks on. */
+  travel: { to: RealmId; x: number; y: number; by: number; wiped?: boolean; magic?: boolean; z?: number; passage?: PassageRef }[];
   /** Things called to a spot (a horn calling the airship): their own system answers. Cleared at the end of the tick. */
   calls: { thing: ThingId; x: number; y: number; by: number }[];
 }

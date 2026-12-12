@@ -219,4 +219,6 @@ export interface PopulationEntry {
   place: Placement;
   /** For loose items: which item lies there. */
   item?: { id: ItemId; count: number };
+  /** Raised in a structure (a passage recipe) whose mouth is at the spot; it stands bare when the structure has no room. */
+  build?: string;
 }
