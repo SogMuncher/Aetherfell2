@@ -14,6 +14,8 @@
   Our own event kinds in `rules.coop.foresee` (swing, charge, steps, jump…) are heard at once and the host's copies dropped.
 - Everything else (`net/timeline.ts`): kept updates are played back `rules.coop.behind` ticks (+ measured wobble) behind the
   host's clock (learned from arrivals), positions and blow/wind-up timers in between; others' events wait for that moment.
+- A guest's own ground: `sim/guestGround.ts` builds chunks round and ahead of it each tick by the host's budget (`loadAhead`).
+  The host already loads and simulates round every player alike (Watchers, loadAhead, places), however far apart.
 - Prediction: `net/prediction.ts` + `Simulation.predict` run the host's own rules on the guest; replay unanswered inputs by `seq`.
 - Host input queue (`sim/inputQueue.ts` InputQueues): one input per tick; a tick with none holds the newest keys and stands in
   for the late input (numbered as it, so only its presses count when it lands), for up to 3 ticks. So the host moves a friend
