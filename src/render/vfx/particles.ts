@@ -182,7 +182,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         if (Math.random() < 0.35) this.play(fx('frostCreep'), e.x + 0.5, e.y + 0.5, e.z !== undefined && e.z !== GROUND_Z ? e.z + 0.5 : 0.1);
         break;
       case 'splash':
-        emitSplash(this, e);
+        if (e.vz < 0) emitSplash(this, e); // a wade's drops come along its drawn path (vfx/wakes)
         break;
       case 'ignited':
         this.play(fx('ignite'), e.x + 0.5, e.y + 0.5, e.z !== undefined && e.z !== GROUND_Z ? e.z + 0.5 : 0.3);

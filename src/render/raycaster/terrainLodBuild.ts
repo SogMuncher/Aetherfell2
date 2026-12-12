@@ -1,5 +1,5 @@
 // Builds one far-land block a row at a time (seed samples first, then colours), so a block never stalls a frame.
-import { type BiomeId, type WorldSampler } from '../../types';
+import { type BiomeId, type WorldSampler, cornerWater, shoreLevel } from '../../types';
 import { CONTENT } from '../../content';
 import { TILES } from '../../content/tiles';
 import { biomeLook, farColours } from './lodLooks';
@@ -34,16 +34,19 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
   const paved = new Float32Array(HW * HW);
   /** How far a river's or lake's surface lies over the bed at each corner (0 = none; the sea is told by the ground sinking under 0). */
   const wdep = new Float32Array(HW * HW);
-  /** Corners under water (a river or lake over its bed, or the sea). */
-  const wet = new Uint8Array(HW * HW);
+  /** Water over each corner (NaN: dry), one ring wider than the block so its edge corners see the tiles beyond it. */
+  const E = HW + 1;
+  const wl = new Float32Array(E * E).fill(NaN);
   const farW = CONTENT.world.far;
   const far = farColours();
   let maxH = -Infinity;
-  for (let j = 0; j < HW; j++) {
+  for (let j = -1; j < HW; j++) {
     // The land's costly pieces under this row (ways, city plans, far lines of the ways) are made one per yield, inside the frame budget.
-    while (!sampler.prepare(ox, oy + j * cs - cs, ox + HW * cs, oy + j * cs + cs, cs)) yield;
-    for (let i = 0; i < HW; i++) {
+    while (!sampler.prepare(ox - cs, oy + j * cs - cs, ox + HW * cs, oy + j * cs + cs, cs)) yield;
+    for (let i = -1; i < HW; i++) {
       const s = sampler.sample(ox + i * cs, oy + j * cs, cs);
+      wl[(j + 1) * E + i + 1] = cornerWater(s.ground, s.water);
+      if (i < 0 || j < 0) continue;
       const k = j * HW + i;
       const g = s.ground;
       biomes[k] = s.biome;
@@ -56,7 +59,6 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
         top = s.water;
         wdep[k] = s.water - g;
       }
-      if (top !== g || g < 0) wet[k] = 1;
       h[k] = top;
       if (top > maxH) maxH = top;
       // Far samples are costly (rivers, lakes and far roads widened over big cells): a step is a quarter row.
@@ -161,17 +163,16 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
     }
     yield;
   }
-  // Shores: each dry corner of a water cell takes the water's height, so the bank meets the water on one line (no water
-  // sheet climbing the bank or hanging down beside a lower one). The lowest water touching it wins.
-  const shore = new Float32Array(HW * HW).fill(Infinity);
-  for (let j = 0; j < BLOCK; j++) {
-    for (let i = 0; i < BLOCK; i++) {
-      if (!water[j * BLOCK + i]) continue;
-      const lv = h[j * HW + i] ?? 0;
-      for (const k of [j * HW + i + 1, (j + 1) * HW + i, (j + 1) * HW + i + 1]) if (!wet[k]) shore[k] = Math.min(shore[k] ?? Infinity, lv);
+  // Shores: each dry corner beside water takes the water's height, as the chunks' ground does (cornerWater, shoreLevel),
+  // so the bank meets the water on one line and you walk on the ground you see.
+  for (let j = 0; j < HW; j++) {
+    for (let i = 0; i < HW; i++) {
+      const e = (j + 1) * E + i + 1;
+      if (!Number.isNaN(wl[e] ?? NaN)) continue;
+      const m = shoreLevel(wl[e - E - 1] ?? NaN, wl[e - E] ?? NaN, wl[e - 1] ?? NaN);
+      if (!Number.isNaN(m)) h[j * HW + i] = m;
     }
   }
-  for (let k = 0; k < HW * HW; k++) if ((shore[k] ?? Infinity) < Infinity) h[k] = shore[k] ?? 0;
   const block: LodBlock = { level, cs, ox, oy, h, col, nrm, water, canopy, lift, glow, maxH, used: 0, base };
   return block;
 }

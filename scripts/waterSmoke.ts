@@ -98,8 +98,8 @@ for (const seed of SEEDS) {
           cache.set(key, c);
         }
         const k = (Math.floor(y) - cy * CHUNK_SIZE) * CHUNK_SIZE + (Math.floor(x) - cx * CHUNK_SIZE);
-        const here = land.waterSpotAt(Math.floor(x) + 0.5, Math.floor(y) + 0.5);
-        if (here && here.edge < 0) {
+        const here = land.waterSpotAt(Math.floor(x), Math.floor(y)); // a tile is water by its own corner (cornerWater)
+        if (here && here.edge < 0 && here.level > land.ground(Math.floor(x), Math.floor(y))) {
           tiles++;
           if (c.kind[k] === Tile.Water) tilesOk++;
           if (Math.abs((c.level[k] ?? 0) - here.level) < 0.01) levelsOk++;

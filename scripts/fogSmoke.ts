@@ -31,7 +31,7 @@ const walk = (up: number): void => {
     me.prev.x = me.pos.x;
     me.pos.x += 0.1;
     me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y) + up;
-    wakes.collect(sim.state, sim.tiles, me.pos.x, me.pos.y, () => 1, 0.05, ripples);
+    wakes.collect(sim.state, sim.tiles, me.pos.x, me.pos.y, () => 1, 0.05, i * 0.05, ripples, { one: () => undefined });
   }
   stirs.collect(wakes.bodies, sim.tiles, { x: 0, y: 0 }, 100);
 };

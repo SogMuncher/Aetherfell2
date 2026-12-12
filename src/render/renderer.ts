@@ -93,7 +93,8 @@ export class Renderer {
 
   onEvent(e: SimEvent, state: SimState, localId: number | null): void {
     this.particles.onEvent(e, state, localId);
-    if (e.type === 'splash') this.ripples.add(e.x, e.y, e.force, e.r, e.vx, e.vy, this.time);
+    // A splash with no downward speed is a body wading: its rings and white water come from the wake trail (vfx/wakes).
+    if (e.type === 'splash' && e.vz < 0) this.ripples.add(e.x, e.y, e.force, e.r, e.vx, e.vy, this.time);
     else if (e.type === 'footstep' && e.surface !== 'water') this.ripples.add(e.x, e.y, 0, 0.2, 0, 0, this.time, true); // rings in puddles only
     this.fogStirs.onEvent(e, state, this.time);
     const cam = this.lastProjection?.cam;
@@ -207,7 +208,7 @@ export class Renderer {
     const wl = tiles.waterLevel(cx, cy);
     const underwater = me && cz < wl && tiles.ground(cx, cy) < wl ? Math.min(1, (wl - cz) * 2) : 0;
     this.particles.emit(state, tiles, cx, cy, f.dt, env);
-    this.wakes.collect(state, tiles, cx, cy, alphaOf, f.dt, this.ripples);
+    this.wakes.collect(state, tiles, cx, cy, alphaOf, f.dt, this.time, this.ripples, this.particles);
     this.fogStirs.collect(this.wakes.bodies, tiles, env.open ? state.weather.wind : null, this.time);
     const wind = state.weather.wind;
     this.particles.update(f.dt, wind, tiles, state.volume);

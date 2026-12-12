@@ -9,7 +9,8 @@ import { fogAtGlsl } from './gpuCloudsShader';
 import type { GpuLight } from './gpuLight';
 import type { Ripples } from './gpuWater';
 import type { GpuSolid } from './gpuSolid';
-import { ADV_FS, CURL_FS, DENS_FS, DIV_FS, FOG_N, FOG_VS, GRAD_FS, SHEET_FS, SHEET_STEP, SHEET_VS, SOLVE_FS, VEL_FS, WALLS_FS } from './gpuSurfaceFogShader';
+import { ADV_FS, CURL_FS, DENS_FS, DIV_FS, FOG_N, FOG_VS, GRAD_FS, SHEET_STEP, SOLVE_FS, VEL_FS, WALLS_FS } from './gpuSurfaceFogShader';
+import { SHEET_FS, SHEET_VS } from './gpuSurfaceFogSheet';
 import { compile, loc, makeTexture } from './glUtil';
 
 const F = CONTENT.surfaceFog;
@@ -31,6 +32,8 @@ type Tex = WebGLTexture;
 export class GpuSurfaceFog {
   private readonly ok: boolean;
   private readonly walls: Tex;
+  /** Where the banks' pattern has drifted (x, y m) and how far it has reshaped (z). */
+  private readonly bank = new Float32Array(3);
   private readonly vel: [Tex, Tex];
   private readonly den: [Tex, Tex];
   private readonly pr: [Tex, Tex];
@@ -195,11 +198,16 @@ export class GpuSurfaceFog {
       gl.uniform1f(loc(gl, p, 'uDt'), dt);
       gl.uniform2f(loc(gl, p, 'uOrg'), o.x, o.y);
     };
+    // Summed here, not wind x time: a change of wind would jump the whole pattern.
+    this.bank[0] = (this.bank[0] ?? 0) + stirs.wind.x * dt * F.banks.drift;
+    this.bank[1] = (this.bank[1] ?? 0) + stirs.wind.y * dt * F.banks.drift;
+    this.bank[2] = (this.bank[2] ?? 0) + dt * F.banks.morph;
     run('walls', this.walls, [['uAmount', this.amountTex], ['uDepth', this.depthTex]], (p) => {
       solid.bind(p, 2);
       clouds.bindFog(p, 6, env.open, weather);
       gl.uniform2f(loc(gl, p, 'uFog0'), o.x, o.y);
       gl.uniform1f(loc(gl, p, 'uLive'), F.from.live);
+      gl.uniform3fv(loc(gl, p, 'uBank'), this.bank);
     });
     run('curl', this.aux, [['uVel', this.vel[0]]]);
     run('vel', this.vel[1], [['uVel', this.vel[0]], ['uCurl', this.aux], ['uWalls', this.walls]], (p) => {

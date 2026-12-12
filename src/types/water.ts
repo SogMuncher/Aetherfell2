@@ -61,3 +61,17 @@ export function waterCurrent(tiles: ReadonlyTiles, c: CurrentRules, x: number, y
   out.y = -dy * v;
   return true;
 }
+
+/** Water over a tile's corner (x, y), the one rule chunks and the drawn ground share (a tile is water when its own
+ * corner is): a river or lake over its bed (`level`: its surface where one covers the spot), or the sea; NaN when dry. */
+export function cornerWater(ground: number, level: number | undefined): number {
+  if (level !== undefined && level > ground) return level;
+  return ground < 0 ? 0 : NaN;
+}
+
+/** A dry corner beside water takes the lowest water of the three tiles west, north and north-west that share it (NaN:
+ * none), so banks meet the water on one line, drawn and walked alike. */
+export function shoreLevel(a: number, b: number, c: number): number {
+  const m = Math.min(Number.isNaN(a) ? Infinity : a, Number.isNaN(b) ? Infinity : b, Number.isNaN(c) ? Infinity : c);
+  return m < Infinity ? m : NaN;
+}
