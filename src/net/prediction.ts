@@ -8,7 +8,7 @@
 import type { Entity, EntitySnapshot, InputSnapshot, SimEvent, SimState } from '../types';
 import { TICK_DT } from '../types';
 import { CONTENT } from '../content';
-import { foreseen } from '../sim/foresight';
+import { craftOf, foreseen } from '../sim/foresight';
 import { Timeline } from './timeline';
 
 /** What the guest view needs from the replica simulation. */
@@ -40,11 +40,14 @@ export class GuestView {
   unanswered: InputSnapshot[] = [];
   private others = new Timeline();
   private me: number | undefined;
+  /** The craft we are on (it and all aboard it are foreseen with us). */
+  private craft: number | undefined;
 
   reset(): void {
     this.unanswered = [];
     this.others.reset();
     this.me = undefined;
+    this.craft = undefined;
   }
 
   /** One of our ticks: move ourselves now and remember the input until the host answers it. Returns what we did that we hear at once. */
@@ -58,7 +61,7 @@ export class GuestView {
 
   /** Whether our foresight moves this (so it is drawn by our own clock, not the host's updates). */
   ours(e: Entity): boolean {
-    return e.id === this.me || foreseen(e) || (this.me !== undefined && e.heldBy === this.me);
+    return e.id === this.me || foreseen(e, this.craft) || (this.me !== undefined && e.heldBy === this.me);
   }
 
   /** Before drawing: everything else where the host had it a moment ago, between its updates. */
@@ -96,11 +99,13 @@ export class GuestView {
     const old = sim.state.entities;
     const myId = snap.players[playerId];
     this.me = myId;
+    const mine = myId !== undefined ? snap.entities.find((e) => e.id === myId) : undefined;
+    this.craft = craftOf(mine);
     this.others.heard(snap.tick, snap.entities, now);
     // Everything our foresight moves (we, what we hold, crafts and all aboard them), as drawn now.
     const shown = new Map<number, Shown>();
     for (const e of old.values()) {
-      if (e.id !== myId && !foreseen(e) && !(myId !== undefined && e.heldBy === myId)) continue;
+      if (e.id !== myId && !foreseen(e, this.craft) && !(myId !== undefined && e.heldBy === myId)) continue;
       shown.set(e.id, { x: e.pos.x, y: e.pos.y, z: e.z, angle: e.angle, prev: { ...e.prev }, prevZ: e.prevZ, prevYaw: e.craft?.prevYaw });
     }
     const next = new Map<number, (typeof snap.entities)[number]>();

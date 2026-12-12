@@ -9,7 +9,8 @@
   connection. PeerJS's `reliable: false` still resends forever, so old snapshots used to pile up into growing delay.
   Messages are `packFast` (JSON + deflate). Backpressure: a friend's snapshot is skipped while their road has > `BACKLOG` waiting.
 - Each fast input carries the 3 before it (`earlier`); the host queue plays each `seq` once, so lost messages cost nothing.
-- Guest foresight (`sim/foresight.ts` foreseen) moves us, crafts, fittings and everything `aboard`, and runs our swings and wind-ups
+- Guest foresight (`sim/foresight.ts` foreseen) moves us, the craft we are on (`craftOf`), its fittings and all aboard it
+  (other crafts are drawn between updates like anything else), and runs our swings and wind-ups
   (melee; the blow's harm is thrown away, the host deals it); `GuestView.adopt` eases each foreseen thing by its own error.
   Our own event kinds in `rules.coop.foresee` (swing, charge, steps, jump…) are heard at once and the host's copies dropped.
 - Everything else (`net/timeline.ts`): kept updates are played back `rules.coop.behind` ticks (+ measured wobble) behind the

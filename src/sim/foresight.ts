@@ -1,4 +1,4 @@
-// A guest's foresight: one tick of its own traveller (and the crafts it may stand on) by the host's rules, touching nothing else
+// A guest's foresight: one tick of its own traveller (and the craft it is on) by the host's rules, touching nothing else
 import { CONTENT } from '../content';
 import { type Entity, type InputSnapshot, type SimContext, type SimEvent, type SimState, emptyQueues } from '../types';
 import { SpatialHash, physicsSystem } from './physics';
@@ -9,11 +9,18 @@ import { craftMotion } from './craft';
 import { meleeSystem } from './melee';
 
 /**
- * Besides a guest's own traveller and what it holds, these move in its foresight: crafts, what is fixed aboard them,
- * and whoever and whatever stands on one, so a deck and everything on it keep together and keep up with the guest.
+ * Besides a guest's own traveller and what it holds, these move in its foresight: the craft it is on, what is fixed
+ * aboard it, and whoever and whatever stands on it, so a deck and everything on it keep together and keep up with the
+ * guest. Other crafts are only drawn between the host's updates (foreseeing one someone else steers drifted every update).
  */
-export function foreseen(o: Entity): boolean {
-  return !!o.craft || !!o.ride || o.aboard !== undefined;
+export function foreseen(o: Entity, craft: number | undefined): boolean {
+  if (craft === undefined) return false;
+  return o.id === craft || o.ride?.craft === craft || o.aboard === craft;
+}
+
+/** The craft a traveller is on, if any. */
+export function craftOf(e: Entity | undefined): number | undefined {
+  return e?.aboard ?? e?.ride?.craft;
 }
 
 /** Returns what our own traveller did this tick that `rules.coop.foresee` lets a guest hear at once (a swing, a step…). */
@@ -27,7 +34,8 @@ export function foresee(base: SimContext, state: SimState, playerId: string, inp
   const own = new Map<number, Entity>([[e.id, e]]);
   const held = e.actor?.holding != null ? real.entities.get(e.actor.holding) : undefined;
   if (held) own.set(held.id, held);
-  for (const o of real.entities.values()) if (foreseen(o)) own.set(o.id, o);
+  const craft = craftOf(e);
+  for (const o of real.entities.values()) if (foreseen(o, craft)) own.set(o.id, o);
   const mini: SimState = { ...real, entities: own, players: { [playerId]: e.id }, queues: emptyQueues(), tileChanges: new Set() };
   const query = new SpatialHash();
   const ctx: SimContext = {
