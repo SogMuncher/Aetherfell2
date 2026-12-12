@@ -9,8 +9,11 @@
   connection. PeerJS's `reliable: false` still resends forever, so old snapshots used to pile up into growing delay.
   Messages are `packFast` (JSON + deflate). Backpressure: a friend's snapshot is skipped while their road has > `BACKLOG` waiting.
 - Each fast input carries the 3 before it (`earlier`); the host queue plays each `seq` once, so lost messages cost nothing.
-- Guest foresight (`sim/foresight.ts` foreseen) moves us, crafts, fittings and everything `aboard`; `GuestView.adopt` eases each
-  foreseen thing by its own error and starts others from where they are drawn (`drawn` alpha), so nothing jumps on early updates.
+- Guest foresight (`sim/foresight.ts` foreseen) moves us, crafts, fittings and everything `aboard`, and runs our swings and wind-ups
+  (melee; the blow's harm is thrown away, the host deals it); `GuestView.adopt` eases each foreseen thing by its own error.
+  Our own event kinds in `rules.coop.foresee` (swing, charge, steps, jump…) are heard at once and the host's copies dropped.
+- Everything else (`net/timeline.ts`): kept updates are played back `rules.coop.behind` ticks (+ measured wobble) behind the
+  host's clock (learned from arrivals), positions and blow/wind-up timers in between; others' events wait for that moment.
 - Prediction: `net/prediction.ts` + `Simulation.predict` run the host's own rules on the guest; replay unanswered inputs by `seq`.
 - Host input queue (`sim/inputQueue.ts` InputQueues): one input per tick; a tick with none holds the newest keys and stands in
   for the late input (numbered as it, so only its presses count when it lands), for up to 3 ticks. So the host moves a friend

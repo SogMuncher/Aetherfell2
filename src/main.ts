@@ -22,7 +22,6 @@ import JobWorker from './jobs/jobWorker?worker&inline';
 import { TICK_DT } from './types';
 
 const TICK_MS = TICK_DT * 1000;
-const SNAP_MS = TICK_MS * 2;
 
 const canvas = document.getElementById('screen');
 const uiRoot = document.getElementById('ui');
@@ -40,7 +39,6 @@ const jobs = new JobPool(() => new JobWorker());
 let renderer = new Renderer(canvas, sim.sampler, sim.tiles, jobs);
 let localPlayerId = 'local';
 let running = false;
-let guestSnapAt = 0;
 net.coop = CONTENT.rules.coop;
 const ui = new GameUI(
   uiRoot,
@@ -137,7 +135,7 @@ function startGame(action: MenuAction, name: string, code: string, making?: Maki
           else if (e.type === 'tileChanged') sim.tiles.setCell(e.x, e.y, e.cell);
           else if (e.type === 'volumeChanged') sim.state.volume.importBrick(e.brick);
         }
-        react(events);
+        react(view.events(events, performance.now()));
       },
     }, making);
     return;
@@ -157,8 +155,7 @@ function startGame(action: MenuAction, name: string, code: string, making?: Maki
 
 /** Guest: adopt the host's entities (and replay our own unanswered inputs on top). */
 function applySnapshot(snap: EntitySnapshot): void {
-  const now = performance.now();
-  if (view.adopt(sim, localPlayerId, snap, (now - guestSnapAt) / SNAP_MS)) guestSnapAt = now;
+  view.adopt(sim, localPlayerId, snap, performance.now());
 }
 
 function react(events: SimEvent[]): void {
@@ -227,7 +224,7 @@ function stepWorld(): void {
     const snap = input.snapshot(ui.blocking && !input.dialogueOpen, ui.menuOpen || ui.settings.open);
     if (net.status.role === 'guest') {
       net.sendInput(snap);
-      view.tick(sim, localPlayerId, snap);
+      react(view.tick(sim, localPlayerId, snap));
     } else {
       sim.enqueue({ type: 'input', playerId: localPlayerId, input: snap });
       const events = sim.step();
@@ -268,7 +265,11 @@ function frame(now: number): void {
   const meEntity = me !== null ? (sim.state.entities.get(me) ?? null) : null;
   const guest = net.status.role === 'guest';
   const sinceTick = Math.min(1, Math.max(0, (now - tickedAt) / TICK_MS));
-  const alpha = guest ? Math.min(1, (now - guestSnapAt) / SNAP_MS) : sinceTick;
+  if (guest && running) {
+    view.present(sim.state, now);
+    react(view.due(now));
+  }
+  const alpha = sinceTick;
   const menuYaw = now * 0.00004;
   renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt });
   audio.update(sim.state, sim.tiles, sim.matter, meEntity, dt);

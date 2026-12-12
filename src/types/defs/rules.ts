@@ -227,7 +227,13 @@ export interface RulesDef {
   crafts: { dock: { x: number; y: number; z: number }; spacing: number };
   /** Co-op (seconds): a friend silent for `timeout` is let go (plus `loadGrace` just after joining, while their
    * world builds); a guest waits `joinWait` for the host's world and, once playing, tries `retries` times to rejoin. */
-  coop: { timeout: number; loadGrace: number; joinWait: number; retries: number };
+  coop: {
+    timeout: number; loadGrace: number; joinWait: number; retries: number;
+    /** Event kinds a guest makes for its own traveller at once (the host's copies of them are dropped). */
+    foresee: readonly string[];
+    /** Ticks others are drawn behind the host's newest word, so an update is always on hand to move towards. */
+    behind: number;
+  };
   /** The day and its hours (content/day.ts asks these). */
   day: DayRules;
   /** Where townsfolk spend the day when their role says nothing else. */

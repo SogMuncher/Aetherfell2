@@ -1,4 +1,4 @@
-// CO-OP LINE: inputs survive a lossy fast road, updates continue from what is drawn, a ship and all aboard keep together for a guest
+// CO-OP LINE: inputs survive a lossy fast road, others are drawn evenly between uneven updates, a ship and all aboard keep together for a guest
 import { Simulation, createState } from '../src/sim';
 import { isGuestMessage, snapshotFor } from '../src/net/messages';
 import { GuestView } from '../src/net/prediction';
@@ -69,16 +69,30 @@ function walk(lose: boolean): number {
       host.step();
     }
   };
-  step(2);
-  view.adopt(guest, 'friend', copy(snapshotFor(host.state, 'friend', 220)));
-  step(2);
-  view.adopt(guest, 'friend', copy(snapshotFor(host.state, 'friend', 220)));
-  const before = guest.state.entities.get(hid);
-  const drawnX = before ? before.prev.x + (before.pos.x - before.prev.x) * 0.5 : NaN;
-  step(2);
-  view.adopt(guest, 'friend', copy(snapshotFor(host.state, 'friend', 220)), 0.5);
-  const after = guest.state.entities.get(hid);
-  check('an early update moves others on from where they were drawn', !!after && Math.abs(after.prev.x - drawnX) < 1e-6, `${after?.prev.x.toFixed(3)} vs ${drawnX.toFixed(3)}`);
+  // Updates every 2 ticks, arriving up to 70 ms early or late; drawn at 60 frames a second.
+  let jit = 7;
+  const arrivals: { at: number; snap: EntitySnapshot }[] = [];
+  for (let k = 0; k < 40; k++) {
+    step(2);
+    jit = (jit * 37 + 11) % 71;
+    arrivals.push({ at: host.state.tick * 50 + 60 + jit, snap: copy(snapshotFor(host.state, 'friend', 220)) });
+  }
+  arrivals.sort((p, q) => p.at - q.at);
+  const xs: number[] = [];
+  for (let now = arrivals[0]?.at ?? 0; now < (arrivals[arrivals.length - 1]?.at ?? 0); now += 1000 / 60) {
+    while (arrivals[0] && arrivals[0].at <= now) {
+      const m = arrivals.shift();
+      if (m) view.adopt(guest, 'friend', m.snap, m.at);
+    }
+    view.present(guest.state, now);
+    const h = guest.state.entities.get(hid);
+    if (h) xs.push(Math.hypot(h.pos.x, h.pos.y));
+  }
+  const steps = xs.slice(30).map((x, i) => Math.abs(x - (xs[i + 29] ?? x)));
+  const mean = steps.reduce((p, q) => p + q, 0) / Math.max(1, steps.length);
+  const worst = Math.max(...steps);
+  const stalls = steps.filter((d) => d < mean * 0.25).length;
+  check('others move evenly however unevenly updates arrive', worst < mean * 2 && stalls === 0, `mean ${mean.toFixed(3)} worst ${worst.toFixed(3)} stalls ${stalls}`);
 }
 
 // A ship under way, a guest on a laggy line: the ship and the cargo on its deck keep exactly their places to each other.

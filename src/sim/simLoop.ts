@@ -315,8 +315,8 @@ export class Simulation {
    * nothing else (no creatures, no events, no shared randomness). The host's answer replaces it
    * when it arrives; main.ts then replays the inputs the host has not seen yet.
    */
-  predict(playerId: string, input: InputSnapshot): void {
-    foresee(this.ctx, this.state, playerId, input);
+  predict(playerId: string, input: InputSnapshot): SimEvent[] {
+    return foresee(this.ctx, this.state, playerId, input);
   }
 
   /** A guest's copy of the world: forget untouched land far from us (the host does this in its world system). */
