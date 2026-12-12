@@ -57,6 +57,15 @@ export function errand(s: Senses, b: Def<'errand'>): boolean {
     if (Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y) > r || ctx.rng.chance(0.1)) return goVia(s, 'goto', { x: spot.x + ctx.rng.range(-r, r), y: spot.y + ctx.rng.range(-r, r) });
     return go(s, 'idle', null);
   }
+  // In a party, walk in file behind the leader while they are on the same leg.
+  const slot = er.band?.slot ?? 0;
+  const lead = slot && er.band ? ctx.state.entities.get(er.band.lead) : undefined;
+  if (lead && !lead.dead && lead.errand?.stage === er.stage) {
+    er.next = lead.errand.next;
+    const gap = ctx.content.rules.life.band.gap * slot;
+    const spot = { x: lead.pos.x - Math.cos(lead.angle) * gap, y: lead.pos.y - Math.sin(lead.angle) * gap };
+    return Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y) > 1 ? goVia(s, 'goto', spot) : go(s, 'idle', null);
+  }
   const at = (i: number): Vec2 | undefined => er.way[er.stage === 'out' ? i : er.way.length - 1 - i];
   let next = at(er.next);
   while (next && er.next < er.way.length - 1 && Math.hypot(next.x - me.pos.x, next.y - me.pos.y) < 4) next = at(++er.next);

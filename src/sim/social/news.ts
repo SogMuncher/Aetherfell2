@@ -1,6 +1,6 @@
 // News: people remember deeds they see (who hurt or killed whom, where), pass them on when they meet, and are swayed by what they hear
 import type { Entity, News, SimContext, SimSystem } from '../../types';
-import { fillText, isCreature, sway, thingDef } from '../../content';
+import { fillText, isCreature, keepNews, sway, thingDef } from '../../content';
 import { nameOf, sentences } from './barks';
 import { chatStep } from './chat';
 
@@ -41,10 +41,6 @@ export function talks(ctx: SimContext, e: Entity): boolean {
   return !e.player && !e.dead && isCreature(e) && !!thingDef(ctx.content, e.def).speech?.barks;
 }
 
-function same(a: News, b: News): boolean {
-  return a.did === b.did && a.doer === b.doer && a.whom === b.whom;
-}
-
 function deed(ctx: SimContext, did: string, doer: Entity, whom: Entity): News {
   const { state, content } = ctx;
   const N = content.barkRules.news;
@@ -57,20 +53,14 @@ function deed(ctx: SimContext, did: string, doer: Entity, whom: Entity): News {
   return { did, doer: doer.id, doerName: nameOf(content, doer), whom: whom.id, whomName: nameOf(content, whom), whomSide: whom.faction, place, day: state.weather.day };
 }
 
-/** Keeps a piece of news (a killing replaces the beating that led to it); the oldest are forgotten. */
 function remember(ctx: SimContext, o: Entity, n: News): void {
-  if (!o.ai) return;
-  const list = (o.ai.news ??= []);
-  if (list.some((x) => same(x, n))) return;
-  if (n.did === 'killed') o.ai.news = list.filter((x) => x.doer !== n.doer || x.whom !== n.whom);
-  o.ai.news.push({ ...n });
-  while (o.ai.news.length > ctx.content.barkRules.news.keep) o.ai.news.shift();
+  keepNews(ctx.content, o, n);
 }
 
 /** What a person would say of a deed when asked for news ({when} from its day). */
-export function gossip(ctx: SimContext, n: News, pick: number): string {
+export function gossip(ctx: SimContext, n: News, pick: number, teller?: Entity): string {
   const g = ctx.content.talk.gossip;
-  const lines = g.lines[n.did] ?? [];
+  const lines = (teller?.id === n.doer ? g.mine[n.did] : undefined) ?? g.lines[n.did] ?? [];
   const ago = ctx.state.weather.day - n.day;
   return sentences(fillText(lines[Math.floor(pick * lines.length)] ?? '', { doer: n.doerName, whom: n.whomName, place: n.place, when: g.when[Math.min(2, Math.max(0, ago))] ?? '' }));
 }

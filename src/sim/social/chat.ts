@@ -1,15 +1,17 @@
 // People talking to each other: one asks, the other answers through the same topics a traveller asks, aloud, so news spreads where you can hear it
 import type { Chat, DialogueOption, Entity, SimContext } from '../../types';
-import { feelingOf } from '../../content';
+import { feelingOf, fillText, itemDef } from '../../content';
 import { dice, lineFor, nameOf, utter } from './barks';
 import { reply } from './answers';
 import { talks } from './news';
+import { folkBuy, folkDeal } from './trade';
 
 /**
  * Once a second a free talker (no foe, not busy with a traveller, doing one of `together.while`) may strike up talk with
- * someone beside them they do not dislike; more likely the more they want company. A conversation is a few exchanges,
- * the two taking turns to ask: the asker says its `ask.<topic>` line, the other answers with `reply` (the very answers
- * a traveller gets, charisma and tone included), and the asker reacts (`heard` for news, else `react.<topic>`). Lines
+ * someone beside them they do not dislike; more likely the more they want company. A conversation is a greeting, a few
+ * exchanges with the two taking turns to ask (the asker says its `ask.<topic>` line, the other answers with `reply`, the
+ * very answers a traveller gets, and the asker reacts to how it went: `heard` for news, else `react.<topic>.<kind>`), then
+ * goodbyes. A 'trade' turn is one buying from the other what eases a pressing need, at the seller's price. Lines
  * come `gap` seconds apart and are only voiced near a traveller; news is passed on either way. Overheard news goes in
  * the journal of a traveller standing close.
  */
@@ -39,20 +41,18 @@ function free(ctx: SimContext, e: Entity): boolean {
   return !!e.ai && !e.ai.chat && e.ai.target === null && talks(ctx, e) && ctx.content.talk.together.while.includes(e.ai.doing ?? '') && ctx.content.talk.together.modes.includes(e.ai.mode);
 }
 
-/** Plans the topics (weighted, by the leader's dice); an opinion asks after someone the asker has feelings about. */
+/** Plans distinct topics (weighted, by the leader's dice); each turn's asker fills in its own details when it comes. */
 function begin(ctx: SimContext, e: Entity, o: Entity): void {
   const C = ctx.content.talk.together;
   const all = Object.entries(C.topics);
-  const total = all.reduce((s, [, w]) => s + w, 0);
   const topics: string[] = [];
-  for (let i = 0; i < C.turns; i++) {
-    let r = dice(ctx.state.tick, e.id, 50 + i) * total;
-    const t = all.find(([, w]) => (r -= w) < 0)?.[0] ?? 'rumour';
-    topics.push(t);
+  for (let i = 0; i < C.turns && all.length; i++) {
+    let r = dice(ctx.state.tick, e.id, 50 + i) * all.reduce((s, [, w]) => s + w, 0);
+    const k = Math.max(0, all.findIndex(([, w]) => (r -= w) < 0));
+    topics.push((all.splice(k, 1)[0] as [string, number])[0]);
   }
-  const about = Object.keys(e.ai?.feels ?? {}).map(Number).find((id) => id !== o.id && ctx.state.entities.get(id)?.actor);
   const start = ctx.state.tick;
-  if (e.ai) e.ai.chat = { with: o.id, lead: true, step: 0, next: start, topics, about };
+  if (e.ai) e.ai.chat = { with: o.id, lead: true, step: 0, next: start, topics };
   if (o.ai) o.ai.chat = { with: e.id, lead: false, step: 0, next: start, topics };
 }
 
@@ -61,7 +61,7 @@ function end(e: Entity, o: Entity | undefined): void {
   if (o?.ai?.chat?.with === e.id) o.ai.chat = undefined;
 }
 
-/** Holds both still facing each other and says the next line when its time comes. */
+/** Holds both still facing each other and says the next line when its time comes: hello, the turns (ask, answer, reaction), goodbye. */
 function step(ctx: SimContext, e: Entity, ch: Chat, busy: Set<number>): void {
   const { state, content } = ctx;
   const C = content.talk.together;
@@ -76,31 +76,78 @@ function step(ctx: SimContext, e: Entity, ch: Chat, busy: Set<number>): void {
     a.angle = Math.atan2(b.pos.y - a.pos.y, b.pos.x - a.pos.x);
   }
   if (state.tick < ch.next) return;
-  const turn = Math.floor(ch.step / 3);
-  const topic = ch.topics[turn];
-  if (topic === undefined) return end(e, o);
-  const [asker, other] = turn % 2 === 0 ? [e, o] : [o, e];
-  const part = ch.step % 3;
-  ch.step++;
+  const s = ch.step++;
   ch.next = state.tick + C.gap / ctx.dt;
-  const about = topic === 'opinion' && ch.about !== undefined ? state.entities.get(ch.about) : undefined;
-  if (topic === 'opinion' && !about) return;
-  if (part === 0) {
-    utter(ctx, asker, lineFor(ctx, asker, `ask.${topic}`, about ?? other, { who: nameOf(content, about ?? other) }) ?? '');
-    return;
-  }
-  if (part === 1) {
-    const opt: DialogueOption = { label: topic, action: topic as DialogueOption['action'], arg: about ? String(about.id) : undefined };
-    const said = reply(ctx, other, asker, opt, dice(state.tick, other.id, 61));
-    utter(ctx, other, said.text);
-    ch.heard = said.news ? said.news.doer : undefined;
-    if (said.news) overheard(ctx, asker, other, said.text);
-    return;
-  }
+  const turns = ch.topics.length * 3;
+  const say = (a: Entity, moment: string, who: Entity, vars?: Record<string, string>): boolean => {
+    const line = lineFor(ctx, a, moment, who, vars);
+    if (line) utter(ctx, a, line);
+    return !!line;
+  };
+  if (s === 0) return void say(e, 'chat.hello', o, { who: nameOf(content, o) });
+  if (s === 1) return void say(o, 'chat.helloBack', e, { who: nameOf(content, e) });
+  if (s === turns + 2) return void say(e, 'chat.bye', o);
+  if (s === turns + 3) return void say(o, 'chat.byeBack', e);
+  if (s > turns + 3) return end(e, o);
+  const turn = Math.floor((s - 2) / 3);
+  const part = (s - 2) % 3;
+  const [asker, other] = turn % 2 === 0 ? [e, o] : [o, e];
+  if (part === 0) return ask(ctx, ch, turn, asker, other);
+  const topic = ch.topics[turn] ?? 'self';
+  const about = ch.about !== undefined ? state.entities.get(ch.about) : undefined;
+  if (part === 1) return answerOf(ctx, ch, topic, asker, other, about);
   const doer = ch.heard !== undefined ? state.entities.get(ch.heard) : undefined;
-  const line = lineFor(ctx, asker, doer ? 'heard' : `react.${topic}`, doer ?? about ?? other);
-  if (line) utter(ctx, asker, line);
-  else ch.next = state.tick;
+  if (topic === 'trade' && ch.deal && ch.kind === 'price') folkBuy(ctx, asker, other, ch.deal);
+  const who = doer ?? about ?? other;
+  if (!(doer ? say(asker, 'heard', doer) : say(asker, `react.${topic}.${ch.kind ?? ''}`, who) || say(asker, `react.${topic}`, who))) ch.next = state.tick;
+}
+
+/** The asker's question: an opinion of someone they have feelings about, goods they need from the other, a bit of small talk, or the topic as planned. */
+function ask(ctx: SimContext, ch: Chat, turn: number, asker: Entity, other: Entity): void {
+  const { state, content } = ctx;
+  let topic = ch.topics[turn] ?? 'self';
+  ch.about = ch.heard = ch.kind = ch.deal = undefined;
+  if (topic === 'opinion') {
+    ch.about = Object.keys(asker.ai?.feels ?? {}).map(Number).find((id) => id !== other.id && id !== asker.id && state.entities.get(id)?.actor);
+    if (ch.about === undefined) topic = 'self';
+  }
+  if (topic === 'trade') {
+    ch.deal = folkDeal(ctx, asker, other);
+    if (!ch.deal) topic = 'chat';
+  }
+  ch.topics[turn] = topic;
+  const about = ch.about !== undefined ? state.entities.get(ch.about) : undefined;
+  if (topic === 'chat') {
+    const subjects = Object.keys(content.talk.small);
+    ch.subject = subjects[Math.floor(dice(state.tick, asker.id, 43) * subjects.length)];
+    const lines = content.talk.small[ch.subject ?? '']?.ask ?? [];
+    utter(ctx, asker, lines[Math.floor(dice(state.tick, asker.id, 44) * lines.length)] ?? '');
+    return;
+  }
+  const item = ch.deal ? (itemDef(content, ch.deal.id)?.name ?? ch.deal.id).toLowerCase() : '';
+  utter(ctx, asker, lineFor(ctx, asker, `ask.${topic}`, about ?? other, { who: nameOf(content, about ?? other), item }) ?? '');
+}
+
+/** The other's answer, through the same `reply` a traveller gets; small talk and selling to each other use their own lines. */
+function answerOf(ctx: SimContext, ch: Chat, topic: string, asker: Entity, other: Entity, about: Entity | undefined): void {
+  const { state, content } = ctx;
+  const roll = dice(state.tick, other.id, 61);
+  const pick = (l: readonly string[]): string => l[Math.floor(roll * l.length)] ?? '';
+  if (topic === 'trade') {
+    const d = folkDeal(ctx, asker, other);
+    ch.kind = d && ch.deal && d.id === ch.deal.id ? 'price' : 'no';
+    if (d) ch.deal = d;
+    const item = (itemDef(content, ch.deal?.id ?? '')?.name ?? '').toLowerCase();
+    utter(ctx, other, fillText(pick(ch.kind === 'price' ? content.talk.trade.folk.price : content.talk.trade.folk.none), { item, price: String(ch.deal?.price ?? 0) }));
+    return;
+  }
+  const opt: DialogueOption = { label: topic, action: topic as DialogueOption['action'], arg: about ? String(about.id) : undefined };
+  const said = reply(ctx, other, asker, opt, roll);
+  ch.kind = said.kind;
+  const small = topic === 'chat' ? content.talk.small[ch.subject ?? ''] : undefined;
+  utter(ctx, other, small && (said.kind === 'good' || said.kind === 'bad') ? pick(small[said.kind]) : said.text);
+  ch.heard = said.news ? said.news.doer : undefined;
+  if (said.news) overheard(ctx, asker, other, said.text);
 }
 
 /** A traveller standing close writes down the news they overheard. */

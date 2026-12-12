@@ -1,5 +1,5 @@
 import { CONTENT } from './index';
-import type { ActorData, Content, ReadonlyTiles, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, SkillId, StatusDef, ThingDef } from '../types';
+import type { ActorData, Content, News, ReadonlyTiles, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, SkillId, StatusDef, ThingDef } from '../types';
 import { itemDef } from './itemDefs';
 import { rollGear } from './gearItems';
 
@@ -172,4 +172,14 @@ export function sway(sides: Sides, remember: number, e: Entity, o: Entity, by: n
 export function swimming(tiles: ReadonlyTiles, x: number, y: number, z: number): boolean {
   const surf = tiles.waterLevel(x, y);
   return tiles.ground(x, y) < surf - 0.6 && z < surf;
+}
+
+/** Keeps a piece of news on a person (a killing replaces the beating that led to it); the oldest are forgotten. */
+export function keepNews(c: Content, o: Entity, n: News): void {
+  if (!o.ai) return;
+  const list = (o.ai.news ??= []);
+  if (list.some((x) => x.did === n.did && x.doer === n.doer && x.whom === n.whom)) return;
+  if (n.did === 'killed') o.ai.news = list.filter((x) => x.doer !== n.doer || x.whom !== n.whom);
+  o.ai.news.push({ ...n });
+  while (o.ai.news.length > c.barkRules.news.keep) o.ai.news.shift();
 }

@@ -114,7 +114,7 @@ export function sleepFarPlaces(ctx: SimContext, players: readonly Entity[]): voi
   const out = state.asleep.get(OUT);
   if (out) {
     const stay = out.filter((e) => {
-      const w = errandAt(e, state.tick);
+      const w = errandAt(e, state.tick, ctx.content.rules.life.band.gap);
       if (w && e.errand) e.errand.next = w.next;
       if (!w || elsewhere(ctx, e) || !near(w.at.x, w.at.y, fill)) return true;
       return !wake(ctx, e, w.at);

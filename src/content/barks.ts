@@ -37,7 +37,7 @@ const FOLK: BarkSet = {
   'do.heave': ['Look out!', 'Get away from me!', 'Have some of this!'],
   'do.wander': ['Hmm. Nice day for a stroll.', 'Just stretching my legs.', 'Where did I put my hat?', 'Lovely evening.', 'Now where was I going?'],
   'do.routine': ['Back to it, then.', 'Things to do, things to do.', 'Busy, busy.', 'No rest for the honest.'],
-  'go.home': ['Time to go home.', 'I am off home.', 'My bed is calling.', 'Home, and supper.', 'That will do for today.', 'Getting late. Home I go.', 'The wife will wonder where I am.', 'Off home before it gets dark.'],
+  'go.home': ['Time to go home.', 'I am off home.', 'My bed is calling.', 'Home, and supper.', 'That will do for today.', 'Getting late. Home I go.', 'They will be wondering where I am.', 'Off home before it gets dark.'],
   'go.square': ['Off to the square.', 'Let us see what news there is.', 'I will be at the square.', 'Market day, maybe.', 'Time to see who is about.'],
   'go.tavern': ['I could use a drink.', 'To the tavern!', 'An ale or three, I think.', 'First round is on me. Probably.', 'Thirsty work, all this.', 'I hear there is a new barrel in.', 'Tavern. Now.'],
   'go.smithy': ['Back to the forge.', 'That iron will not shape itself.', 'The fire will have gone low.', 'Hammer and anvil, here I come.'],
@@ -61,10 +61,10 @@ const FOLK: BarkSet = {
   'heard.friend': ['Good on {who}.', '{who} did right, I say.', 'Then I owe {who} a drink.'],
   'greet.friend': ['Ah, {who}! Good to see you.', 'Well met, friend.', 'There is {who}! Welcome back.'],
   'greet.foe': ['You. Keep walking.', 'I know what you did.', 'Stay away from me.', 'Not you again.'],
-  greet: ['Hello there.', 'Morning.', 'Good day to you.', 'Travellers! Welcome.', 'Mind how you go.', 'Need something?', 'Lovely weather.', 'You are not from around here.', 'Greetings, {who}.', 'Well met.', 'Watch your purse around here.', 'Fine day for it.'],
+  greet: ['Hello there.', 'Morning.', 'Good day to you.', 'Travellers! Welcome.', 'Mind how you go.', 'Need something?', 'You are not from around here.', 'Greetings, {who}.', 'Well met.', 'Watch your purse around here.', 'Fine day for it.'],
   greetNight: ['Late to be out.', 'Evening.', 'Careful, the dark has teeth.', 'Who goes there?', 'Cannot sleep either?', 'Mind the wolves.'],
-  idle: ['Hmm-hmm-hmm...', 'What a day.', 'My knees are not what they were.', 'I wonder what is for supper.', 'Need to fix that fence.', 'Prices keep going up.', 'Heard there were raiders up north.', 'Did I leave the pot on?', 'Ah, my back.', 'Something smells good.', 'Wonder if it will rain.', 'Old ruins out east, they say. Haunted.', 'Hm. Where was I?', 'La la la...', 'I should write to my sister.'],
-  idleNight: ['*yawn*', 'Should be in bed.', 'Quiet night.', 'Did you hear that?', 'Too dark to see a thing.', 'The stars are out.', 'Owls again.'],
+  idle: ['Hmm-hmm-hmm...', 'What a day.', 'My knees are not what they were.', 'I wonder what is for supper.', 'Need to fix that fence.', 'Prices keep going up.', 'Heard there were raiders up north.', 'Did I leave the pot on?', 'Ah, my back.', 'Something smells good.', 'Wonder if it will rain.', 'Old ruins out east, they say. Haunted.', 'Hm. Where was I?', 'La la la...', 'I should write to my sister.', 'That cart wheel will not last the winter.', 'Who keeps leaving the gate open?'],
+  idleNight: ['*yawn*', 'Should be in bed.', 'Quiet night.', 'Did you hear that?', 'Too dark to see a thing.', 'The stars are out.', 'Owls again.', 'One more hour, then bed.'],
 };
 
 /** Every bark set, by the name a thing's `speech.barks` gives. */

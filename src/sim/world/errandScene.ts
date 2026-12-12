@@ -9,6 +9,8 @@ export function meetScene(ctx: SimContext, e: Entity): void {
   const spot = er?.way[er.way.length - 1];
   if (!er || !def || !spot || er.met) return;
   er.met = true;
+  // The party's camp and quarry are laid once, by its leader.
+  if (er.band?.slot) return;
   const { tiles, state, rng, content } = ctx;
   if (def.camp) {
     const x = spot.x + rng.range(-1.5, 1.5);

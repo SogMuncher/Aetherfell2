@@ -112,7 +112,9 @@ export interface TalkDef {
   refuseBelow: number;
   refuse: readonly string[];
   /** Asked for news, people pass on a deed they know of: lines by deed ({doer}, {whom}, {place}, {when}); `when` = today, yesterday, earlier. */
-  gossip: { lines: Readonly<Record<string, readonly string[]>>; when: readonly [string, string, string] };
+  gossip: { lines: Readonly<Record<string, readonly string[]>>; mine: Readonly<Record<string, readonly string[]>>; when: readonly [string, string, string] };
+  /** Small talk between folk: per subject the opener and the answer, warm (good) or put off (bad). */
+  small: Readonly<Record<string, { ask: readonly string[]; good: readonly string[]; bad: readonly string[] }>>;
   /** Hiring folk into the party: option labels ({fee}) and their answers. */
   party: { hire: string; joined: string; broke: string; gear: string; dismiss: string; left: string };
   /** Doors kept at night (tile `watch`): how long they leave it open, their answer, and the notice at a barred one. */
@@ -140,6 +142,8 @@ export interface TradeRules {
   /** Charisma practice per deal. */
   xp: number;
   said: { fair: readonly string[]; grudging: readonly string[]; glad: readonly string[]; no: readonly string[] };
+  /** Folk selling to each other: the seller names a price ({item}, {price}), or has none to spare. */
+  folk: { price: readonly string[]; none: readonly string[] };
 }
 
 /** When people strike up talk with each other and what about; asks and reactions are bark moments `ask.<topic>` / `react.<topic>` / `heard`. */
