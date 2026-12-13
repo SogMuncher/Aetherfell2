@@ -19,6 +19,9 @@ export interface Note {
   bright?: number;
 }
 
+/** Sub-octave tones fade out between `full` and `floor` Hz: below that no speaker plays them and the ear barely does, so they only eat headroom. */
+export const SUB = { floor: 25, full: 40 };
+
 export class Synth {
   /** Notes currently sounding. */
   active = 0;
@@ -88,6 +91,15 @@ export class Synth {
     o.stop(end + 0.05);
     if (counted) this.track(o);
     return o;
+  }
+
+  /** A pure sub-octave tone (sine or triangle) at `level`, faded out near the bottom of hearing (`SUB`); skipped when it would be silent. */
+  sub(type: OscillatorType, freq: number, t: number, end: number, dst: AudioNode, level = 1, detune = 0): void {
+    const k = level * Math.min(1, Math.max(0, (freq - SUB.floor) / (SUB.full - SUB.floor)));
+    if (k < 0.01) return;
+    const g = this.gain(dst);
+    g.gain.value = k;
+    this.osc(type, freq, t, end, g, detune, false);
   }
 
   /** Vibrato that fades in after `delay`. */

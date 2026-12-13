@@ -11,6 +11,8 @@ export const MAX_STEP = 0.55;
 const KB_FADE = 0.8;
 /** Furthest a far walker moves in one paced step (m): under a wall's thickness, so none is ever stepped through. */
 const WALK_STEP = 0.5;
+/** Water at least this deep (m) takes a fall from any height. */
+const DIVE_DEPTH = 2;
 
 function blockedAt(tiles: ReadonlyTiles, x: number, y: number, r: number): boolean {
   return tiles.blocked(x - r, y - r) || tiles.blocked(x + r, y - r) || tiles.blocked(x - r, y + r) || tiles.blocked(x + r, y + r);
@@ -221,7 +223,7 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
       if (e.vz < -7) {
         ctx.emit({ type: 'land', entity: e.id, speed: -e.vz });
         if (!e.actor && d.body.mass >= 1) ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, strength: Math.min(1, (-e.vz * d.body.mass) / 300) });
-        if (e.actor && e.vz < -14) hurt(ctx, e.id, e.id, Math.round((-e.vz - 14) * 4), 'fall');
+        if (e.actor && e.vz < -14 && !plunge(tiles, e, floor)) hurt(ctx, e.id, e.id, Math.round((-e.vz - 14) * 4), 'fall');
       }
       if (e.vz < -3 && e.thrownBy !== null) struck = true;
       e.z = floor;
@@ -245,6 +247,12 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
 
   separateBodies(ctx);
 };
+
+/** Landing in water deep enough to take the fall (not on ice, not on a floor over it): a dive, not a crash. */
+function plunge(tiles: ReadonlyTiles, e: Entity, floor: number): boolean {
+  const lvl = tiles.waterLevel(e.pos.x, e.pos.y);
+  return floor < lvl && lvl - tiles.ground(e.pos.x, e.pos.y) >= DIVE_DEPTH && !standsOnWater(tiles.info(e.pos.x, e.pos.y));
+}
 
 function hurt(ctx: SimContext, target: number, source: number, amount: number, kind: 'blunt' | 'fall'): void {
   if (amount <= 0) return;

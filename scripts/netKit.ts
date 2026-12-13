@@ -145,6 +145,7 @@ export class MemoryNet {
   private readonly stations = new Map<string, MemStation>();
   private readonly waiting: { at: number; fn: () => void }[] = [];
   private readonly blocked = new Set<string>();
+  private readonly refused = new Map<string, Set<string>>();
   private readonly flows = new Map<string, Flow>();
   private named = 0;
 
@@ -164,6 +165,11 @@ export class MemoryNet {
   /** Two stations cannot reach each other (as two strict NATs): their links never open. */
   block(a: string, b: string): void {
     this.blocked.add(`${a}|${b}`).add(`${b}|${a}`);
+  }
+
+  /** No new station can link to `to` (behind a strict NAT), but those in `except` can. */
+  refuse(to: string, except: string[] = []): void {
+    this.refused.set(to, new Set(except));
   }
 
   /** One step of the clock: everything due arrives. */
@@ -204,8 +210,11 @@ export class MemoryNet {
       from.emit('error', 'peer-unavailable');
       return;
     }
-    if (this.blocked.has(`${from.id}|${id}`)) {
-      road.shut();
+    const only = this.refused.get(id);
+    if (this.blocked.has(`${from.id}|${id}`) || (only && !only.has(from.id))) {
+      // As a link through two strict NATs: it never opens, and in the end says so.
+      from.roads.delete(road);
+      road.emit('close');
       return;
     }
     const back = new MemRoad(this, to, from.id);

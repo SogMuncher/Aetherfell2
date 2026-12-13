@@ -11,19 +11,19 @@ import { readdirSync } from 'node:fs';
 
 // Area -> checks. Keep in step with the "Checks" line of each docs/<area>.md.
 const AREAS = {
-  combat: ['mechanicsSmoke', 'runebookSmoke', 'spellFormsSmoke', 'fireSmoke', 'gearSmoke', 'outfitSmoke', 'limbSmoke', 'fightSmoke', 'torchSmoke', 'senseSmoke', 'wilesSmoke'],
+  combat: ['mechanicsSmoke', 'runebookSmoke', 'spellFormsSmoke', 'fireSmoke', 'gearSmoke', 'outfitSmoke', 'limbSmoke', 'fightSmoke', 'torchSmoke', 'senseSmoke', 'wilesSmoke', 'fallSmoke'],
   realms: ['volumeSmoke', 'fineSmoke', 'doorSmoke', 'realmSmoke', 'passageSmoke', 'underSmoke', 'matterSmoke', 'matterFireSmoke', 'craftSmoke', 'shipSmoke'],
   world: ['worldSmoke', 'settlementSmoke', 'riverTownSmoke', 'citySmoke', 'gateSmoke', 'waysSmoke', 'waterSmoke', 'riverSmoke', 'matterSmoke', 'matterFireSmoke'],
   render: ['artSmoke', 'skySmoke', 'weatherSmoke', 'splashSmoke', 'particleSmoke', 'fogSmoke', 'poseSmoke', 'viewSmoke', 'lookSmoke'],
-  rpg: ['makingSmoke', 'stationSmoke', 'buildSmoke', 'fightSmoke', 'townSmoke', 'barkSmoke', 'partySmoke', 'mechanicsSmoke', 'simSmoke', 'cheatsSmoke', 'dataSmoke', 'gearSmoke', 'outfitSmoke', 'senseSmoke', 'handsSmoke', 'glideSmoke', 'wilesSmoke', 'peopleSmoke', 'lifeSmoke', 'wildSmoke', 'tradeSmoke', 'questSmoke'],
+  rpg: ['makingSmoke', 'stationSmoke', 'buildSmoke', 'fightSmoke', 'townSmoke', 'barkSmoke', 'partySmoke', 'mechanicsSmoke', 'simSmoke', 'cheatsSmoke', 'dataSmoke', 'gearSmoke', 'outfitSmoke', 'senseSmoke', 'handsSmoke', 'glideSmoke', 'wilesSmoke', 'peopleSmoke', 'lifeSmoke', 'wildSmoke', 'tradeSmoke', 'questSmoke', 'downedSmoke'],
   content: ['dataSmoke', 'mechanicsSmoke'],
   audio: ['mechanicsSmoke', 'musicSmoke', 'roomSmoke'],
-  multiplayer: ['coopSmoke', 'netSmoke', 'crowdSmoke', 'authoritySmoke', 'realmPackSmoke', 'sessionSmoke'],
+  multiplayer: ['coopSmoke', 'netSmoke', 'crowdSmoke', 'authoritySmoke', 'realmPackSmoke', 'sessionSmoke', 'splitSmoke'],
   ui: [],
 };
 
 /** Smokes with checks on how many ms a step takes. */
-const TIMED = new Set(['citySmoke', 'simSmoke', 'crowdSmoke', 'sessionSmoke']);
+const TIMED = new Set(['citySmoke', 'simSmoke', 'crowdSmoke', 'sessionSmoke', 'realmPackSmoke', 'splitSmoke']);
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
 const names = args.filter((a) => !a.startsWith('--'));

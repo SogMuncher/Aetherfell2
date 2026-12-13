@@ -83,9 +83,7 @@ export const cello: Patch = (s, out, n) => {
   const o = s.osc('sawtooth', n.freq, n.t, end, lp, -3);
   s.osc('sawtooth', n.freq, n.t, end, lp, 4, false);
   s.vibrato(o.frequency, n.freq, 0.004, 5, n.t, 0.4, end);
-  const sub = s.gain(g);
-  sub.gain.value = 0.5;
-  s.osc('sine', n.freq * 0.5, n.t, end, sub, 0, false);
+  s.sub('sine', n.freq * 0.5, n.t, end, g, 0.5);
 };
 
 /** A dark drone: detuned saws through a slowly breathing lowpass, plus a sub. */
@@ -103,9 +101,7 @@ export const drone: Patch = (s, out, n) => {
   lfo.stop(end + 0.05);
   s.osc('sawtooth', n.freq, n.t, end, lp, -12);
   s.osc('sawtooth', n.freq * 1.5, n.t, end, lp, 10, false);
-  const sub = s.gain(g);
-  sub.gain.value = 0.8;
-  s.osc('sine', n.freq * 0.5, n.t, end, sub, 0, false);
+  s.sub('sine', n.freq * 0.5, n.t, end, g, 0.8);
 };
 
 /** Warm pad for calm moments: soft triangles and a gentle filter. */

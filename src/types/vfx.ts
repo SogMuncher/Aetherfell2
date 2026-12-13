@@ -149,7 +149,8 @@ export interface ViewmodelDef {
    * it moves there at `follow`/s. Places are like a HandPose's: m right, up and ahead of the eye. The bare right fist
    * rises by `rest` while no swing, guard or charge is under way, so it sits in view rather than at the bottom edge.
    * Holding a chain, what is held goes down and both fists grip it at `climb` (each `x` m either side), reaching
-   * `reach` m up and down in turn, one hand's pull every `grip` m climbed.
+   * `reach` m up and down in turn, one hand's pull every `grip` m climbed. Letting a spell go shoves the hand out by
+   * `release.push` (out in `snap` of `time` s, then back) with its glow flared `flare` times; a fizzle judders it `judder` m.
    */
   hands: {
     size: number;
@@ -161,6 +162,7 @@ export interface ViewmodelDef {
     away: { x: number; y: number; z: number };
     rest: { x: number; y: number; z: number };
     climb: { x: number; y: number; z: number; reach: number; grip: number };
+    release: { push: { x: number; y: number; z: number }; time: number; snap: number; flare: number; judder: number };
     follow: number;
     glow: number;
     shiver: number;
@@ -184,6 +186,8 @@ export interface ViewmodelDef {
   block: { dirs: Readonly<Partial<Record<SwingDir, { x: number; y: number; z: number; roll: number }>>>; base: number; charge: number; damage: number; cap: number; shove: number; parry: number; flash: number; parryFlash: number };
   /** Sheathing and drawing (R): seconds for the whole move, and the pose at the hip the item dips to between. */
   stow: { time: number; pose: HandPose };
+  /** Throwing what is held (G): it is shown flung out by (`x`, `y`, `z`) m, tipped `pitch` rad, over `time` s, then gone. */
+  fling: { x: number; y: number; z: number; pitch: number; time: number };
   /** A fast sweep leaves a ribbon: how many frames it remembers, the tip speed (screen heights per second) it begins at, and its strength. */
   trail: { frames: number; from: number; strength: number };
   /** The flash, sparks and shock that mark a blow: how long they last (s), how many sparks per unit of power, how far they fly (screen heights). */

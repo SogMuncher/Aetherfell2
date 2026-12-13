@@ -249,7 +249,7 @@ export const DELIVERY_SOUNDS: Record<DeliveryType, readonly SoundLayer[]> = {
   // A drawn breath, a deep thump and a ring of air rushing outward.
   nova: [
     { src: 'noise', hz: [300, 340], to: 3, q: 1.5, level: 0.08, dur: 0.25, attack: 0.15 },
-    { src: 'sine', hz: [45, 55], from: 3, glide: 0.08, level: 0.22, dur: 0.9, delay: 0.2, attack: 0.004 },
+    { src: 'sine', hz: [45, 55], from: 3, glide: 0.08, level: 0.12, dur: 0.9, delay: 0.2, attack: 0.004 },
     { src: 'noise', hz: [400, 450], to: 5, q: 0.8, level: 0.2, dur: 1, delay: 0.2, attack: 0.01 },
     { src: 'noise', filter: 'lowpass', hz: [700, 800], to: 0.2, level: 0.15, dur: 1.2, delay: 0.22 },
   ],
@@ -270,8 +270,8 @@ export const DELIVERY_SOUNDS: Record<DeliveryType, readonly SoundLayer[]> = {
   ],
   // An airy whistle rising as the wisp wakes.
   sprite: [
-    { src: 'sine', hz: [400, 450], to: 2.5, level: 0.05, dur: 1, vibrato: 8, rate: 6, attack: 0.3 },
-    { src: 'noise', hz: [1900, 2100], to: 1.5, q: 2, level: 0.06, dur: 1, attack: 0.3 },
+    { src: 'sine', hz: [400, 450], to: 2.5, level: 0.035, dur: 1, vibrato: 8, rate: 6, attack: 0.3 },
+    { src: 'noise', hz: [1900, 2100], to: 1.5, q: 2, level: 0.035, dur: 1, attack: 0.3 },
   ],
   // A slow inward swell closing around you.
   body: [

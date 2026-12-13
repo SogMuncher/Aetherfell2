@@ -8,7 +8,7 @@ export const organ: Patch = (s, out, n) => {
   const lp = s.filter('lowpass', Math.min(nyq(s), n.freq * (3 + (n.bright ?? 0.5) * 4)), 0.5, g);
   s.osc('square', n.freq, n.t, end, lp);
   s.osc('sine', n.freq * 2, n.t, end, lp, 2, false);
-  s.osc('sine', n.freq / 2, n.t, end, lp, -2, false);
+  s.sub('sine', n.freq / 2, n.t, end, lp, 1, -2);
 };
 
 /** Pan pipes: breathy sine with a chiff of noise on the attack. */
@@ -40,7 +40,7 @@ export const tuba: Patch = (s, out, n) => {
   const lp = s.filter('lowpass', n.freq * 1.5, 1, g);
   lp.frequency.linearRampToValueAtTime(Math.min(nyq(s), n.freq * 4), n.t + a + 0.08);
   s.osc('sawtooth', n.freq, n.t, end, lp);
-  s.osc('triangle', n.freq / 2, n.t, end, lp, 0, false);
+  s.sub('triangle', n.freq / 2, n.t, end, lp);
 };
 
 /** Gong: inharmonic FM shimmer that blooms and takes ages to die. */

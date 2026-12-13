@@ -51,11 +51,13 @@ export function mend(s: Senses, b: Def<'mend'>): boolean {
     me.actor.wantUse = cure.id;
     return go(s, 'idle', null);
   }
-  // Rests only where no enemy can see it (one that hurt it is sensed anyway, even round a corner).
+  // Rests only where no enemy can see it. One that just hurt it counts as seeing it even past a bush or a corner:
+  // resting there is only standing still to be bitten.
   const eye = eyeOf(s, me);
   // (Not while still on its way to a hiding place.)
   const hiding = me.ai.doing === 'cover' && me.ai.mode === 'run' && me.ai.goal !== null;
-  if (b.rest <= 0 || hiding || s.seen.some((o) => isEnemy(s, o) && ctx.matter.clearLine(o.e.pos.x, o.e.pos.y, eyeOf(s, o.e), me.pos.x, me.pos.y, eye))) return false;
+  const sees = (o: (typeof s.seen)[number]): boolean => o.provoked || ctx.matter.clearLine(o.e.pos.x, o.e.pos.y, eyeOf(s, o.e), me.pos.x, me.pos.y, eye);
+  if (b.rest <= 0 || hiding || s.seen.some((o) => isEnemy(s, o) && sees(o))) return false;
   ctx.state.queues.effects.push({ target: { kind: 'entity', id: me.id }, effects: [{ type: 'heal', amount: (b.rest * me.ai.think) / 20 }], source: me.id, from: null });
   return go(s, 'idle', null);
 }

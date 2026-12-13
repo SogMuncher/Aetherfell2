@@ -15,8 +15,9 @@
   narrow-band sounds need a higher `level`).
   The beds are steered 10 times a second (`STEER`); gusts come one by one at uneven gaps, each with its own length and
   strength, and the leaves stir harder as one passes. Nearby fire (bed and crackles) leans toward the side the burning is on
-  (`STEER.firePan`), less as it surrounds you; a downpour (`STEER.rain`) stays under your own steps and nearby voices. With your head under water
+  (`STEER.firePan`), less as it surrounds you; a downpour (`STEER.rain`) stays under your own steps and nearby voices. Under a roof the rain's hiss drops and dulls and its drops drum overhead (`STEER.roof`). With your head under water
   (as the view shows it) everything is dulled through `engine.muffle` and the water's rumble closes round you (`STEER.under`).
+  Thunder (`worldSounds.ts` `THUNDER`) leans toward the side it struck on: the crack clearly, the roll only a little.
 - 3D: `engine.spatial(right, up, ahead, open, prio)` takes one of 48 pooled HRTF channels (`emitters.ts`); when all are
   busy the least important (loudness x prio, less as it nears its end) fades out for the newcomer, so nothing important is
   ever dropped; a channel taken from a sound still fading glides to its new place and level, so the fade never clicks. Held channels are re-aimed 20 times a second (`follow`), so a sound stays where it happened as you turn and walk. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`
@@ -35,8 +36,8 @@
   the traced echo times, gliding (no pops), + 8 early taps. Music keeps its own fixed hall. Check: `roomSmoke`.
 - `talk()` returns when each part of the line is heard (`SpokenMarks`); `GameAudio.takeSpoken` hands it to the speech
   bubbles so they type in step.
-- `sfx/`: `materials.ts` (strikes: noise thump + inharmonic modes + bouncing debris; steps: heel + roll + `grit` crunches, and `UNDERFOOT` gives grass, peat and ash a feel of their own though they share the `soft` class; a running step lands louder and sharper, a slow one softer (`PACE`, from the walker's speed against its walking speed); doppler swing; `creak()` stick-slip for hinges/lids/strain), `voices.ts` (from body/brain), `spells.ts` (from effects; recipes are data rows in `spellVoices.ts`: per element cast/burst layers + per delivery layers),
-  `vary.ts` (variation), `wildCalls.ts` (gestures chirp/caw/bark/squeal + `wings()`; gesture table `GESTURES` in voices.ts sets pitch, wave, when it calls, `chatty`). `wingSounds.ts`: anything with `actor.fly` flurries on take-off, flutters on landing, flap-and-glides close by (read from `actor.aloft`). `workSounds.ts`: making strokes in step with `actor.working` and the `crafted` finish (see RPG.md). Rule: no pure chimes/beeps for physical things; build them from noise + material strikes. `speech.ts`: things with `speech.voice` (`VoiceDef` ranges in `content/speech.ts`; each person
+- `sfx/`: `materials.ts` (strikes: noise thump + inharmonic modes + bouncing debris; steps: heel + roll + `grit` crunches, and `UNDERFOOT` gives grass, peat and ash a feel of their own though they share the `soft` class; a running step lands louder and sharper, a slow one softer (`PACE`, from the walker's speed against its walking speed); doppler swing; `creak()` stick-slip for hinges/lids/strain), `voices.ts` (from body/brain), `spells.ts` (from effects; recipes are data rows in `spellVoices.ts`: per element cast/burst layers + per delivery layers; measured offline, a cast sits near -30 LUFS at the caster and a nova, which blasts right around you, about 6 dB above that),
+  `vary.ts` (variation), `wildCalls.ts` (gestures chirp/caw/bark/squeal + `wings()`; gesture table `GESTURES` in voices.ts sets pitch, wave, when it calls, `chatty`, and a measured `cry` trim so hurt/death/attack sounds grow with body size (`CRY`): a boar bellows louder than a hare squeaks). `wingSounds.ts`: anything with `actor.fly` flurries on take-off, flutters on landing, flap-and-glides close by (read from `actor.aloft`). `workSounds.ts`: making strokes in step with `actor.working` and the `crafted` finish (see RPG.md). Rule: no pure chimes/beeps for physical things; build them from noise + material strikes. `speech.ts`: things with `speech.voice` (`VoiceDef` ranges in `content/speech.ts`; each person
   picks fixed values by id) talk through one synth: the text's own syllables (vowel formants, consonant clicks/hisses/hums),
   falling pitch, lilt on stressed words, rising questions; their cries (effort on a swing, hurt, death, battle cry) use
   the same throat. Creatures without speech snarl on a swing (`speak(..., 'attack')`).
@@ -66,6 +67,8 @@
   (tones) / -22 dB (drums), so layer `level`s mean what they say. Re-measure after changing a patch.
   Each style's `mix.level` sets it in the whole mix: everyday styles sit within a few dB of each other (about -36 to
   -41 LUFS when they play, measured offline), and `battle` is the loudest.
+  Pure sub-octave tones go through `Synth.sub()`, which fades them out below 40 Hz (`synth.ts` `SUB`), so low drones keep
+  their weight without spending headroom on rumble no speaker plays.
 - Choir (`patchesChoir.ts`): 4 singers per note, vowel formants turning over the note; used as pad/counter/lead widely.
 - Sways (`sway.ts`): reactions mostly bend the band already playing instead of adding notes: per-role loudness, octave
   lifts, drum fills, a leaning chord, held/clipped notes, and the whole style's tone (shelf) and level (`mixer.sway`).

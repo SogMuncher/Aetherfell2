@@ -179,6 +179,8 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
         delete t.limbHarm;
         t.hp = Math.round(t.maxHp * 0.35);
         t.invuln = 40;
+        // Patched up, as waking alone leaves you: no fire or bleeding left to put you straight back down.
+        t.status = {};
         ctx.emit({ type: 'notice', player: t.id, text: `${pl.player?.name ?? 'A friend'} pulled you back to your feet.` });
         ctx.emit({ type: 'journal', text: `${pl.player?.name ?? 'Someone'} revived ${t.player.name}.` });
         continue;

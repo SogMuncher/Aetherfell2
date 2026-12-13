@@ -4,8 +4,8 @@ import { CONTENT, thingDef } from '../src/content';
 import type { BehaviourKind, BrainDef, Entity } from '../src/types';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
-import { shapeByte } from '../src/types';
-import { check, failures, hit, spawner, world } from './smokeKit';
+import { addItem, bagOf, shapeByte } from '../src/types';
+import { check, failures, hit, run, spawner, world } from './smokeKit';
 
 /** People's likes vary person to person: this one likes doing `kind` above everything but staying alive. */
 const likesMost = (e: Entity, kind: BehaviourKind): void => {
@@ -105,6 +105,43 @@ for (const raised of [false, true]) {
 
 check('lift, heave and smash are brain behaviours any creature can list', ['lift', 'heave', 'smash'].every((k) => brain('raider').behaviours.some((b) => b.do === k)));
 check('grab and throw are brain behaviours any creature can list', brain('raider').behaviours.some((b) => b.do === 'grab') && brain('raider').behaviours.some((b) => b.do === 'throw'));
+
+// Dropped, set down or thrown while pressed against a wall (a tile wall, or a wall of the 3D layer): it lands this side.
+for (const raised of [false, true]) {
+  const where = raised ? ' (3D wall)' : '';
+  const { sim, me } = world();
+  const s = sim.state;
+  const item = 'bread';
+  const mine = (): Entity[] => [...s.entities.values()].filter((e) => !e.dead && (e.item?.id === item || e.item?.id.startsWith(`${item}@`)));
+  const wx = Math.floor(me.pos.x) + 2;
+  const y0 = Math.floor(me.pos.y);
+  const stone = tileCode('stoneWall');
+  for (let j = -4; j <= 4; j++) {
+    if (raised) for (let k = 0; k < 4; k++) s.volume.set(wx, y0 + j, Math.floor(sim.tiles.ground(wx + 0.5, y0 + j + 0.5)) + k, shapeByte(shapeId('cube'), 0), stone);
+    else sim.tiles.setKind(wx, y0 + j, stone);
+  }
+  const r = thingDef(CONTENT, me.def).body.radius;
+  const lost: string[] = [];
+  const ways: [string, () => void][] = [
+    ['dropped', () => run(sim, 1, { dropItem: item, yaw: 0 })],
+    ['set down', () => run(sim, 1, { throwItem: { item, yaw: 0, lift: 0, power: 0 }, yaw: 0 })],
+    ['thrown', () => run(sim, 1, { throwItem: { item, yaw: 0, lift: 0, power: 1 }, yaw: 0 })],
+  ];
+  for (const [how, act] of ways) {
+    me.pos.x = me.prev.x = wx - r - 0.05;
+    me.pos.y = me.prev.y = y0 + 0.5;
+    me.vel.x = me.vel.y = 0;
+    run(sim, 2, { yaw: 0 });
+    for (const e of mine()) s.entities.delete(e.id);
+    addItem(bagOf(me), item, 1);
+    act();
+    // A few ticks on (food thrown hard at a wall gets squashed, and soon goes).
+    run(sim, 4, { yaw: 0 });
+    const it = mine()[0];
+    if (!it || it.pos.x >= wx) lost.push(`${how} ${it ? (it.pos.x - wx).toFixed(2) : 'none'}`);
+  }
+  check(`what leaves the hands against a wall lands on this side of it${where}`, lost.length === 0, lost.join(', '));
+}
 
 if (failures()) throw new Error(`${failures()} hands check(s) failed`);
 console.log('all hands checks passed');

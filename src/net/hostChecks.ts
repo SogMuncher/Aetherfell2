@@ -73,6 +73,10 @@ export function isHostMessage(v: unknown): v is HostMessage {
       return snap(v.snap);
     case 'events':
       return list(v.events, MAX_EVENTS, event);
+    case 'go':
+      return str(v.station, 128) && v.station.length > 0;
+    case 'party':
+      return 'msg' in v;
     default:
       return false;
   }

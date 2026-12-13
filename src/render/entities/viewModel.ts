@@ -85,6 +85,10 @@ export class ViewModel {
       this.kick.caught(e, me.angle);
     } else if (e.type === 'strike' && e.source === localId) {
       this.kick.landed(clamp(e.power, 0, 1.2));
+    } else if (e.type === 'thrown' && state.entities.get(e.entity)?.thrownBy === localId) {
+      this.swap.onThrown();
+    } else if (e.type === 'spellCast' || e.type === 'fizzle') {
+      this.hands.onEvent(e, localId, CONTENT.viewmodel.hands);
     } else if (e.type === 'equip' && e.entity === localId) {
       this.trail.length = 0;
       this.lastTip = null;
@@ -100,7 +104,7 @@ export class ViewModel {
     const W = vp.width;
     const H = vp.height;
     const dt = Math.max(0.0005, Math.min(0.1, f.dt));
-    this.swap.step(dt, vm.stow.time);
+    this.swap.step(dt, vm.stow.time, vm.fling.time);
     const shown = this.swap.shown(a.weapon);
     const item = shown === null ? null : itemDef(CONTENT, shown) ?? null;
     if (a.weapon !== this.lastWeapon) {
@@ -174,6 +178,7 @@ export class ViewModel {
     const dip = Math.max(this.swap.dip, smooth(this.hands.climb));
     const pose: HandPose = toHand(dip > 0 ? mix(cur, fromHand(vm.stow.pose), dip) : cur);
     if (this.work.apply(pose, e, al, dt, vm.work)) this.kick.knock(vm.work.ring);
+    this.swap.fling(pose, vm.fling);
     const base = { x: pose.x, y: pose.y, z: pose.z };
     const walk = Math.abs(Math.sin(f.bob));
     // Walking bobs the hand in a figure of eight (faded out while swinging, never cut); breathing lifts it a little.

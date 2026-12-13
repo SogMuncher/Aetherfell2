@@ -82,4 +82,4 @@
 - The first-person weapon picture is render-side (see RENDER.md); combat never reads it.
 
 ## Checks
-`scripts/mechanicsSmoke.ts`, `runebookSmoke.ts`, `spellFormsSmoke.ts`, `fireSmoke.ts`, `gearSmoke.ts`, `outfitSmoke.ts`, `limbSmoke.ts`, `torchSmoke.ts`, `senseSmoke.ts`.
+`scripts/mechanicsSmoke.ts`, `runebookSmoke.ts`, `spellFormsSmoke.ts`, `fireSmoke.ts`, `gearSmoke.ts`, `outfitSmoke.ts`, `limbSmoke.ts`, `torchSmoke.ts`, `senseSmoke.ts`, `fallSmoke.ts` (drops onto ground, floors and water).

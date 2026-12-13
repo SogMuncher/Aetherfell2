@@ -4,6 +4,7 @@ import { CONTENT, itemDef, thingDef, spellFor } from '../content';
 import { creak, fatigue, jit, murmur, talk, rnd, runeMotif, statusOn, step, strike, swing } from './sfx';
 
 import type { GameAudio } from './gameAudio';
+import type { AudioEngine } from './engine';
 
 /** Plays this event's sound if it is one of these; false when it is not. */
 export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId: number | null): boolean {
@@ -180,13 +181,29 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       const near = Math.max(0, 1 - w.d / 600);
       // Lightning strikes anywhere in sight: far storms only grumble.
       const far = Math.max(0.12, 1 - w.d / 12000);
-      e.burst(e.amb, t + delay, jit(3.5, 0.3), 0.32 * far, 'lowpass', jit(160 * (0.6 + 0.4 * far), 0.2), { attack: 0.05, to: 60 });
-      if (near > 0) e.burst(e.amb, t + delay, jit(0.4, 0.3), 0.2 * near, 'lowpass', jit(900, 0.2), { to: 200 });
-      for (let i = Math.floor(rnd(1, 4)); i > 0; i--) e.burst(e.amb, t + delay + rnd(0.4, 2.5), jit(1.2, 0.3), rnd(0.08, 0.18) * far, 'lowpass', rnd(90, 180), { attack: 0.2, to: 50 });
+      // The crack comes from where it struck; the roll echoes round the sky and leans only a little that way.
+      const side = w.right / Math.max(1, Math.hypot(w.right, w.ahead));
+      const crack = panned(e, side * THUNDER.crackPan, delay + 1);
+      const roll = panned(e, side * THUNDER.rollPan, delay + 5);
+      e.burst(roll, t + delay, jit(3.5, 0.3), 0.32 * far, 'lowpass', jit(160 * (0.6 + 0.4 * far), 0.2), { attack: 0.05, to: 60 });
+      if (near > 0) e.burst(crack, t + delay, jit(0.4, 0.3), 0.2 * near, 'lowpass', jit(900, 0.2), { to: 200 });
+      for (let i = Math.floor(rnd(1, 4)); i > 0; i--) e.burst(roll, t + delay + rnd(0.4, 2.5), jit(1.2, 0.3), rnd(0.08, 0.18) * far, 'lowpass', rnd(90, 180), { attack: 0.2, to: 50 });
       break;
     }
     default:
       return false;
   }
   return true;
+}
+
+/** How far thunder leans toward the side it struck on (-1..1 of the stereo field). */
+const THUNDER = { crackPan: 0.75, rollPan: 0.3 };
+
+/** An ambience output leaning left or right (pan -1..1) that lets go of itself after `life` seconds. */
+function panned(e: AudioEngine, pan: number, life: number): AudioNode {
+  const p = e.ctx.createStereoPanner();
+  p.pan.value = Math.max(-1, Math.min(1, pan));
+  p.connect(e.amb);
+  setTimeout(() => p.disconnect(), life * 1000 + 500);
+  return p;
 }
