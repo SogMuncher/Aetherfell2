@@ -2,7 +2,7 @@
 import type { DamageKind, SimEvent, SimState } from '../types';
 import { TILES } from '../content/tiles';
 import { CONTENT, itemDef, rainAt, thingDef, spellFor } from '../content';
-import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, individual, jit, personVoice, rnd, runeMotif, speak, speciesVoice, step, strike, swing } from './sfx';
+import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, individual, jit, personVoice, rnd, runeMotif, speak, speciesVoice, step, strike, swing, underfoot } from './sfx';
 
 import type { GameAudio } from './gameAudio';
 
@@ -22,7 +22,8 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       if (a.foot.size > 512) a.foot.clear();
       const rain = rainAt(CONTENT.sky, state.weather, ev.x, ev.y, ent?.z) * 0.6;
       const wet = a.tiles ? Math.max(a.tiles.wet(ev.x, ev.y), rain) : rain;
-      step(e, out, t, ev.surface, { level: ev.entity === localId ? 0.09 : 0.06, mass, wet, foot });
+      const ground = underfoot(ev.surface, a.tiles ? TILES[a.tiles.kind(ev.x, ev.y)]?.material : undefined);
+      step(e, out, t, ground, { level: ev.entity === localId ? 0.09 : 0.06, mass, wet, foot });
       break;
     }
     case 'swing': {

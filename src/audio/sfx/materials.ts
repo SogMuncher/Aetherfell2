@@ -41,6 +41,29 @@ function recipe(cls: string): StrikeRecipe {
   return RECIPES[cls as SoundClass] ?? RECIPES.soft;
 }
 
+/**
+ * Ground that shares a sound class but not a feel underfoot, by material id: grass swishes, peat squelches, ash crunches.
+ * Only the step changes (a blow to the ground still sounds like its class); `wet` is how soaked it always is.
+ */
+const UNDERFOOT: Readonly<Record<string, { like: SoundClass; noise?: StrikeRecipe['noise']; step?: Partial<StrikeRecipe['step']>; wet?: number }>> = {
+  grass: { like: 'soft', noise: { type: 'bandpass', freq: 1900, q: 0.5 }, step: { dur: 0.13, attack: 0.02, level: 0.85, grit: 4 } },
+  peat: { like: 'soft', noise: { type: 'lowpass', freq: 650, q: 0.7, to: 300 }, step: { dur: 0.16, attack: 0.02, level: 0.75, grit: 0 }, wet: 0.6 },
+  ash: { like: 'soft', noise: { type: 'bandpass', freq: 1400, q: 0.6 }, step: { dur: 0.1, grit: 4 } },
+};
+
+/** What to walk on: the ground's own material when it has a feel of its own, else its sound class. */
+export function underfoot(surface: string, material: string | undefined): string {
+  const u = material ? UNDERFOOT[material] : undefined;
+  return u && u.like === surface ? material ?? surface : surface;
+}
+
+function stepRecipe(ground: string): { r: StrikeRecipe; wet: number } {
+  const u = UNDERFOOT[ground];
+  if (!u) return { r: recipe(ground), wet: 0 };
+  const base = RECIPES[u.like];
+  return { r: { ...base, noise: u.noise ?? base.noise, step: { ...base.step, ...u.step } }, wet: u.wet ?? 0 };
+}
+
 /** Heavier things sound lower: 40 kg is ×1, a 300 kg campfire stone ×0.6, a 2 kg torch ×1.9. */
 function massPitch(mass: number): number {
   return clamp(Math.pow(Math.max(0.2, mass) / 40, -0.22), 0.55, 2);
@@ -109,9 +132,10 @@ export interface StepOpts {
   foot: 0 | 1;
 }
 
-/** One footstep on a material, by something of this weight: heel, then the roll onto the ball of the foot. */
+/** One footstep on a sound class or an `UNDERFOOT` material, by something of this weight: heel, then the roll onto the ball of the foot. */
 export function step(e: AudioEngine, out: AudioNode, t: number, cls: string, o: StepOpts): void {
-  const r = recipe(cls);
+  const { r, wet: soaked } = stepRecipe(cls);
+  const wet = Math.max(o.wet, soaked);
   const mp = massPitch(o.mass) * (o.foot ? 1.03 : 0.97) * jit(1, 0.05);
   const v = o.level * r.step.level * clamp(Math.sqrt(o.mass / 70), 0.15, 1.6) * jit(1, 0.12);
   const dur = r.step.dur * jit(1, 0.15) / Math.sqrt(mp);
@@ -132,9 +156,9 @@ export function step(e: AudioEngine, out: AudioNode, t: number, cls: string, o: 
       const f = rnd(600, 1300);
       e.tone(out, 'sine', f, t + rnd(0.03, 0.15), 0.05, v * 0.2, { to: f * 1.6 });
     }
-  } else if (o.wet > 0.3) {
+  } else if (wet > 0.3) {
     // Rain-soaked ground: a wet slap or squelch on top of the dry step.
-    e.burst(out, t + 0.01, dur * 1.3, v * o.wet * 0.9, 'bandpass', rnd(600, 900), { q: 1.4, to: 300 });
+    e.burst(out, t + 0.01, dur * 1.3, v * wet * 0.9, 'bandpass', rnd(600, 900), { q: 1.4, to: 300 });
   }
 }
 
