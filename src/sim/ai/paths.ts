@@ -33,6 +33,8 @@ const STEP = 0.55;
 const SLOPE = 1;
 const TREADS = [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] as const;
 const DROP = 2.5;
+/** How far the treads inside one cell may lift a walker above where it came from: a stair block's two half-metre treads. */
+const CLIMB = 1.05;
 /** Head room a walker needs (physics stops a body whose head would be in a cell; folk are 1.75 m). */
 const HEAD = 1.75;
 
@@ -50,17 +52,25 @@ export function walkable(ctx: SimContext, cx: number, cy: number, from: number):
   if (ctx.tiles.blocked(x, y) && !(ctx.tiles.info(x, y).shape === 'door' && doorway(ctx, cx, cy, GROUND_Z))) return NaN;
   const g = ctx.tiles.ground(x, y);
   let h = Math.max(g, ctx.state.volume.floorBelow(x, y, from + STEP, from - DROP));
-  // Fine treads inside one cell (a doorstep's two half-metre steps): climbed one after another, as a walker does.
-  if (h !== g) {
+  // The step onto the cell is what must be within reach; the treads inside it are then climbed one by one.
+  if (h - from > (h === g ? SLOPE : STEP) || from - h > DROP) return NaN;
+  // Fine treads inside one cell (a doorstep's two half-metre steps, a stair's half risers): climbed one after another, as a walker does.
+  // A tread can top out inside the cell the last floor stands in, so the search reaches a cell below it. On bare ground they
+  // are looked for only where something stands in the way at the cell's middle with head room above a climb (the first
+  // stair block of a flight, not a wall).
+  let shut = ctx.state.volume.solidBetween(x, y, h + 0.6, h + HEAD);
+  if (h !== g || (shut && !ctx.state.volume.solidBetween(x, y, h + CLIMB + 0.6, h + CLIMB + HEAD))) {
+    const was = h;
     for (let pass = 0; pass < 2; pass++) {
       for (const [qx, qy] of TREADS) {
-        const q = ctx.state.volume.floorBelow(cx + qx, cy + qy, h + STEP, h);
+        const q = ctx.state.volume.floorBelow(cx + qx, cy + qy, h + STEP, h - 1);
         if (q > h) h = q;
       }
     }
+    if (h - from > CLIMB) return NaN;
+    if (h !== was) shut = ctx.state.volume.solidBetween(x, y, h + 0.6, h + HEAD);
   }
-  if (h - from > (h === g ? SLOPE : STEP) || from - h > DROP) return NaN;
-  if (ctx.state.volume.solidBetween(x, y, h + 0.6, h + HEAD) && !doorway(ctx, cx, cy, Math.floor(h + 0.3))) return NaN;
+  if (shut && !doorway(ctx, cx, cy, Math.floor(h + 0.3))) return NaN;
   return ctx.tiles.info(x, y).liquid && g < -0.4 ? NaN : h;
 }
 
@@ -164,7 +174,9 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number): Vec2[] | null {
     const i0 = (ay - oy) * SIDE + (ax - ox);
     seen[i0] = stamp;
     walk[i0] = 1;
-    high[i0] = z;
+    // Standing on a stair's lower tread, the walker plans from the top of the cell's treads, where its next step starts.
+    const w = walkable(ctx, ax, ay, z);
+    high[i0] = w > z ? w : z;
     cost[i0] = Infinity;
     from[i0] = -1;
   }
