@@ -201,7 +201,8 @@ export type HudTheme = Readonly<Record<
   | 'ink' | 'inkGlass' | 'inkSoft' | 'inkKbd' | 'inkDeep' | 'panel' | 'button' | 'buttonOn' | 'edge' | 'leather'
   | 'rune' | 'aether' | 'warn' | 'warnEdge' | 'danger' | 'go' | 'place' | 'friend'
   | 'hpTop' | 'hpBottom' | 'stTop' | 'stBottom' | 'mpTop' | 'mpBottom'
-  | 'mapFound' | 'mapUnknown' | 'mapFoe' | 'mapFriend', string>>;
+  | 'mapFound' | 'mapUnknown' | 'mapFoe' | 'mapFriend'
+  | 'moodHostile' | 'moodGuarded' | 'moodFriendly' | 'moodWarm' | 'stageGlow', string>>;
 
 /** Hours as a share of the day (0 midnight, 0.25 six o'clock, 0.5 noon). */
 export interface DayRules {

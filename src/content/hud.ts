@@ -42,6 +42,11 @@ export const HUD: HudTheme = {
   mapUnknown: '#ffffff55',
   mapFoe: '#ff5050',
   mapFriend: '#80ff80',
+  moodHostile: '#e0604a',
+  moodGuarded: '#e0a050',
+  moodFriendly: '#a8d060',
+  moodWarm: '#70e090',
+  stageGlow: '#e8c88a33',
 };
 
 /** Light lettering for dark pieces that may sit on a page (buttons, slots). */
@@ -51,6 +56,7 @@ const LIGHT: Partial<HudTheme> = { text: HUD.text, textSoft: HUD.textSoft, dim: 
 const INK: Partial<HudTheme> = {
   text: '#2b1d10', textSoft: '#3d2a16', dim: '#6e5a3c', bright: '#1a0f06', gold: '#7a2a12', brass: '#5e3c16',
   rune: '#1e4f4a', aether: '#2a3c72', warn: '#8a1e10', place: '#22405c', friend: '#2a5a1e',
+  moodHostile: '#8a1e10', moodGuarded: '#80480e', moodFriendly: '#3e5c12', moodWarm: '#17592c',
   ink: '#5a3a1418', inkGlass: '#5a3a1420', inkSoft: '#5a3a1420', inkDeep: '#5a3a1428', edge: '#7a5a34', brassFaint: '#5e3c1666',
 };
 

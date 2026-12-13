@@ -62,7 +62,7 @@ export const LAYOUT_CSS = `
 #ui .doll .doll-title h2 { margin: 0 0 6px; }
 #ui .doll .doll-title button { padding: 0 8px; font-size: 16px; line-height: 20px; }
 #ui .doll .doll-body { display: flex; gap: 14px; align-items: stretch; }
-#ui .doll .doll-stage { flex: none; display: flex; flex-direction: column; align-items: center; background: radial-gradient(ellipse at 50% 88%, #e8c88a33, #0000 55%), radial-gradient(ellipse at 50% 40%, #0000 40%, #0006); }
+#ui .doll .doll-stage { flex: none; display: flex; flex-direction: column; align-items: center; background: radial-gradient(ellipse at 50% 88%, var(--stage-glow), #0000 55%), radial-gradient(ellipse at 50% 40%, #0000 40%, #0006); }
 #ui .doll .doll-stage canvas { display: block; image-rendering: pixelated; touch-action: none; cursor: ew-resize; }
 #ui .doll .doll-parts small { font-size: 10px; }
 #ui .doll .doll-side { flex: 1; min-width: 0; font-size: 13px; }
@@ -116,8 +116,8 @@ export const LAYOUT_CSS = `
 #ui .dialogue h2 { display: flex; align-items: baseline; gap: 10px; margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--edge); }
 #ui .dialogue h2 small { font-size: 0.6em; color: var(--dim); font-weight: normal; font-style: italic; flex: 1; }
 #ui .dialogue .mood { font-size: 0.55em; padding: 2px 8px; border: 1px solid currentColor; border-radius: 9px; }
-#ui .dialogue .mood.hostile { color: #c04a3a; } #ui .dialogue .mood.guarded { color: #c08a3a; } #ui .dialogue .mood.civil { color: var(--dim); }
-#ui .dialogue .mood.friendly { color: #8ab04a; } #ui .dialogue .mood.warm { color: #5ac07a; }
+#ui .dialogue .mood.hostile { color: var(--mood-hostile); } #ui .dialogue .mood.guarded { color: var(--mood-guarded); } #ui .dialogue .mood.civil { color: var(--dim); }
+#ui .dialogue .mood.friendly { color: var(--mood-friendly); } #ui .dialogue .mood.warm { color: var(--mood-warm); }
 #ui .dialogue .talk { height: 11em; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding: 6px 8px; background: #0003; border: 1px solid var(--edge); }
 #ui .dialogue .talk .line { max-width: 82%; align-self: flex-start; color: var(--dim); font-size: 0.9em; }
 #ui .dialogue .talk .line i { display: block; font-size: 0.75em; font-style: normal; color: var(--gold); opacity: .7; }
@@ -145,7 +145,7 @@ export const LAYOUT_CSS = `
 #ui .menu.making { width: min(780px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
 #ui .menu.making h1 { font-size: 34px; }
 #ui .make-body { display: flex; gap: 14px; align-items: stretch; text-align: left; }
-#ui .make-body .doll-stage { flex: none; display: flex; align-items: flex-end; background: radial-gradient(ellipse at 50% 88%, #e8c88a33, #0000 55%), radial-gradient(ellipse at 50% 40%, #0000 40%, #0006); }
+#ui .make-body .doll-stage { flex: none; display: flex; align-items: flex-end; background: radial-gradient(ellipse at 50% 88%, var(--stage-glow), #0000 55%), radial-gradient(ellipse at 50% 40%, #0000 40%, #0006); }
 #ui .make-body canvas { display: block; max-height: calc(100vh - 170px); image-rendering: pixelated; touch-action: none; cursor: ew-resize; }
 #ui .make-side { flex: 1; padding: 8px 14px; }
 #ui .make-side h3 { margin: 8px 0 4px; }
