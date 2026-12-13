@@ -149,6 +149,10 @@ export interface Chat {
   /** Whom an 'opinion' topic asks about; the doer of the news just told (for the reaction). */
   about?: number;
   heard?: number;
+  /** The small-talk subject, how the last answer went, and the goods asked for in a 'trade' turn. */
+  subject?: string;
+  kind?: string;
+  deal?: { id: string; price: number };
 }
 
 /** A deed someone saw or heard of: who did it, to whom, where and on which day. Names are kept as the dead are removed. */

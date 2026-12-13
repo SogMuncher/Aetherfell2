@@ -9,6 +9,8 @@ import { answer, direction, distanceWords } from './topics';
 export interface Said {
   text: string;
   news?: News;
+  /** How it went, for the asker's reaction (`react.<topic>.<kind>`): no, none, good, bad, fair, need, content, again, news, place. */
+  kind?: string;
 }
 
 /** Each person's own reserve, fixed from their id within their kind's `mind.reserve`. */
@@ -42,7 +44,7 @@ export function reply(ctx: SimContext, npc: Entity, asker: Entity, opt: Dialogue
     if (asker.actor) asker.actor.sheet.skills.charisma.xp += xp;
   };
   const personal = cold && opt.action !== 'rumour' && opt.action !== 'place' && opt.action !== 'person';
-  if (personal && opt.action !== 'chat') return { text: pick(T.tone.no) };
+  if (personal && opt.action !== 'chat') return { text: pick(T.tone.no), kind: 'no' };
   switch (opt.action) {
     case 'self': {
       const role = npc.npc?.role ?? thingDef(content, npc.def).name;
@@ -54,28 +56,29 @@ export function reply(ctx: SimContext, npc: Entity, asker: Entity, opt: Dialogue
     case 'need': {
       const need = pressing(npc.actor?.sheet.needs, content.barkRules.pressing)[0]?.[0];
       grow(1);
-      return { text: toned(pick(need ? (T.needs[need] ?? T.content) : T.content)) };
+      return { text: toned(pick(need ? (T.needs[need] ?? T.content) : T.content)), kind: need ? 'need' : 'content' };
     }
     case 'me':
     case 'opinion': {
       const who = opt.action === 'me' ? asker : state.entities.get(Number(opt.arg));
-      if (!who) return { text: pick(T.noNews) };
+      if (!who) return { text: pick(T.noNews), kind: 'none' };
       const f = feelingOf(state.factions, npc, who);
       const L = opt.action === 'me' ? T.ofYou : T.opinion;
-      let text = fillText(pick(f > 0.3 ? L.good : f < -0.1 ? L.bad : L.fair), { name: nameOf(content, who) });
+      const kind = f > 0.3 ? 'good' : f < -0.1 ? 'bad' : 'fair';
+      let text = fillText(pick(L[kind]), { name: nameOf(content, who) });
       const known = [...(npc.ai?.news ?? [])].reverse().find((n) => n.doer === who.id);
       if (known && (opt.action === 'opinion' || !cold)) text += ` ${opt.action === 'me' ? pick(T.ofYou.known, 2) : ''} ${tell(ctx, npc, asker, known, roll)}`;
       grow(1);
-      return { text: text.replace(/\s+/g, ' ').trim() };
+      return { text: text.replace(/\s+/g, ' ').trim(), kind };
     }
     case 'chat': {
       const ai = npc.ai;
-      if (ai?.talked !== undefined && state.tick - ai.talked < T.charm.every / ctx.dt) return { text: pick(T.chat.again) };
+      if (ai?.talked !== undefined && state.tick - ai.talked < T.charm.every / ctx.dt) return { text: pick(T.chat.again), kind: 'again' };
       if (ai) ai.talked = state.tick;
       const won = dice(state.tick, npc.id, asker.id) < Math.min(0.95, Math.max(0.05, 0.5 + r));
       sway(state.factions, content.rules.people.remember, npc, asker, won ? T.charm.gain : -T.charm.loss);
       grow(won ? 3 : 1);
-      return { text: pick(won ? T.chat.good : T.chat.bad) };
+      return { text: pick(won ? T.chat.good : T.chat.bad), kind: won ? 'good' : 'bad' };
     }
     case 'rumour':
       return rumour(ctx, npc, asker, roll, toned);
@@ -93,7 +96,7 @@ function tell(ctx: SimContext, npc: Entity, asker: Entity, n: News, roll: number
   const doer = ctx.state.entities.get(n.doer);
   const g = ctx.content.talk.gossip;
   const when = g.when[Math.min(2, Math.max(0, ctx.state.weather.day - n.day))] ?? '';
-  return lineFor(ctx, npc, `tell.${n.did}`, doer ?? asker, { doer: n.doerName, whom: n.whomName, place: n.place, when }) ?? gossip(ctx, n, roll);
+  return lineFor(ctx, npc, `tell.${n.did}`, doer ?? asker, { doer: n.doerName, whom: n.whomName, place: n.place, when }) ?? gossip(ctx, n, roll, npc);
 }
 
 /** News the asker lacks (another person keeps it; a traveller writes it down), else, for a traveller, a place they have not found. */
@@ -113,13 +116,13 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
     if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Heard from ${who}: ${text}` });
     else hear(ctx, asker, n);
     xp(2);
-    return { text, news: n };
+    return { text, news: n, kind: 'news' };
   }
-  if (!l) return { text: toned(asker.player ? 'Nothing new. You seem to know these parts better than me.' : T.noNews[Math.floor(roll * T.noNews.length)] ?? '') };
+  if (!l) return { text: toned(asker.player ? 'Nothing new. You seem to know these parts better than me.' : T.noNews[Math.floor(roll * T.noNews.length)] ?? ''), kind: 'none' };
   const d = Math.hypot(l.pos.x - npc.pos.x, l.pos.y - npc.pos.y);
   const what = fillText(content.sites[l.kind]?.rumour ?? 'a place called {name}', { name: l.name, base: siteBaseName(content, l.kind, l.name) });
   const dist = distanceWords(ctx, d);
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `Rumour from ${who}: ${what} lies ${direction(npc.pos, l.pos)}.` });
   xp(3);
-  return { text: toned(`They say there's ${what} to the ${direction(npc.pos, l.pos)}. ${dist.charAt(0).toUpperCase()}${dist.slice(1)}.`) };
+  return { text: toned(`They say there's ${what} to the ${direction(npc.pos, l.pos)}. ${dist.charAt(0).toUpperCase()}${dist.slice(1)}.`), kind: 'place' };
 }

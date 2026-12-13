@@ -31,12 +31,17 @@ function along(er: Errand, d: number): { at: Vec2; next: number } {
 }
 
 /** Where they are now: walking a leg, or at the spot (there, or lost there). */
-export function errandAt(e: Entity, tick: number): { at: Vec2; next: number } | null {
+export function errandAt(e: Entity, tick: number, gap = 0): { at: Vec2; next: number } | null {
   const er = e.errand;
   if (!er || er.way.length === 0) return null;
-  if (er.stage === 'there' || er.stage === 'lost') return { at: er.way[er.way.length - 1] as Vec2, next: er.way.length - 1 };
+  // In a party each walks `gap` m behind the one before, and stands round the spot.
+  const slot = er.band?.slot ?? 0;
+  if (er.stage === 'there' || er.stage === 'lost') {
+    const s = er.way[er.way.length - 1] as Vec2;
+    return { at: slot ? { x: s.x + Math.cos(slot * 2.1) * gap, y: s.y + Math.sin(slot * 2.1) * gap } : s, next: er.way.length - 1 };
+  }
   const f = Math.min(1, Math.max(0, (tick - er.start) / Math.max(1, er.end - er.start)));
-  return along(er, f * length(er.way));
+  return along(er, f * length(er.way) - slot * gap);
 }
 
 /** A walker leaving the live world mid-way: the leg's times are set from how far along they already are. */

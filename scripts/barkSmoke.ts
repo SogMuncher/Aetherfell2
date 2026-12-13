@@ -110,6 +110,37 @@ me.pos.y = Y - 20;
 me.pos.x = X + 10;
 gossipAt('3D cell roof', X - 20, Y - 20, roofZ + 1);
 
+// ---- Folk trade and a whole conversation: hello, a hungry buyer asks for bread, the seller names a price, they pay, goodbye. ----
+Object.assign(CONTENT.talk.together, { topics: { trade: 1 }, turns: 1 });
+const tradeAt = (where: string, x: number, y: number, z: number): void => {
+  const buyer = folk(x, y);
+  const seller = folk(x + 1, y);
+  for (const e of [buyer, seller]) e.z = z;
+  buyer.npc!.name = 'Bram';
+  buyer.actor!.inventory = [{ id: 'coin', count: 40 }];
+  buyer.actor!.sheet.needs = { ...buyer.actor!.sheet.needs, hunger: 0.95 };
+  seller.actor!.inventory = [{ id: 'bread', count: 3 }];
+  seller.actor!.sheet.needs = { ...seller.actor!.sheet.needs, hunger: 0 };
+  me.pos.x = x + 3;
+  me.pos.y = y;
+  run(sim, 1);
+  if (buyer.ai) buyer.ai.chat = { with: seller.id, lead: true, step: 0, next: s.tick, topics: ['trade'] };
+  if (seller.ai) seller.ai.chat = { with: buyer.id, lead: false, step: 0, next: s.tick, topics: ['trade'] };
+  told.length = 0;
+  for (let k = 0; k < 800 && buyer.ai!.chat; k++) {
+    s.tick++;
+    news();
+  }
+  const has = (e: Entity, id: string): number => e.actor!.inventory.filter((st) => st.id === id).reduce((n, st) => n + st.count, 0);
+  const ours = told.filter((l) => l.speaker === buyer.id || l.speaker === seller.id);
+  const said = ours.map((l) => l.text);
+  check(`${where}: folk buy what they need from each other`, has(buyer, 'bread') === 1 && has(seller, 'coin') > 0 && has(buyer, 'coin') < 40, JSON.stringify(said));
+  check(`${where}: the talk opens with hello and closes with goodbye`, ours[0]?.speaker === buyer.id && ours[1]?.speaker === seller.id && said.length >= 7 && ours[said.length - 1]?.speaker === seller.id, JSON.stringify(said));
+  check(`${where}: the seller answers the ask with a price, and the buyer pays`, CONTENT.talk.trade.folk.price.some((t) => said[3]?.startsWith(t.split('{')[0] ?? '')) && ours[3]?.speaker === seller.id && lines('react.trade.price').concat(lines('react.trade.hunger')).includes(said[4] ?? ''), JSON.stringify(said));
+};
+tradeAt('ground', X + 10, Y + 14, gz(sim, X + 10, Y + 14));
+tradeAt('3D cell roof', X + 10, Y - 20, roofZ + 1);
+
 // ---- Charisma and personal colour: a hungry person talks of food; a reserved one warms to a charming traveller. ----
 const hungry = folk(X + 3, Y + 3);
 hungry.actor!.sheet.needs = { hunger: 1 };

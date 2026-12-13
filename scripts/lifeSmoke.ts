@@ -83,6 +83,27 @@ for (const raised of [false, true]) {
     s.entities.delete(v.id);
   }
 
+  // Housemates set out together as a party and walk in file.
+  {
+    const home = { x: X - 3, y: Y - 3 };
+    const v = person(X - 3, Y - 3);
+    const m = person(X - 2, Y - 3, { home, haunts: { home } });
+    run(sim, 2);
+    for (const e of [v, m]) {
+      for (const k of Object.keys(needsOf(e))) needsOf(e)[k] = 0;
+      needsOf(e).hunger = 0.95;
+    }
+    run(sim, CONTENT.rules.life.plan - (s.tick % CONTENT.rules.life.plan) + 2);
+    const a = v.errand?.band;
+    const b = m.errand?.band;
+    check(`housemates set out on an errand together as a party${where}`, !!a && !!b && a.lead === b.lead && a.size === 2 && a.slot !== b.slot, `${JSON.stringify(a)} ${JSON.stringify(b)}`);
+    run(sim, 200);
+    const apart = Math.hypot(v.pos.x - m.pos.x, v.pos.y - m.pos.y);
+    check(`the party walks together${where}`, apart < 6, `${apart.toFixed(1)} m apart`);
+    s.entities.delete(v.id);
+    s.entities.delete(m.id);
+  }
+
   // Far away an errand runs by the clock alone; back near the party they are found on their way, with what it brought.
   {
     const v = person(X + 1, Y + 1);
@@ -96,6 +117,8 @@ for (const raised of [false, true]) {
     check(`someone out on an errand far away leaves the live world${where}`, !s.entities.has(v.id) && out.includes(v));
     run(sim, 2 * CONTENT.rules.life.every + 20);
     check(`their errand moves on by the clock while away${where}`, v.errand?.stage === 'back' && countItem(v.actor?.inventory ?? [], 'wolfPelt') > 0, `stage ${v.errand?.stage}, bag ${JSON.stringify(v.actor?.inventory)}`);
+    const told = v.ai?.news?.find((n) => n.did === 'trapped' && n.doer === v.id);
+    check(`they bring home a story of what they did out there${where}`, !!told && told.whomName.length > 0, JSON.stringify(v.ai?.news));
     const er = v.errand;
     if (er) {
       // Most of the way home already: they wake on the way, near the party.

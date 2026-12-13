@@ -55,6 +55,10 @@ export interface ErrandDef {
   eases: Record<NeedId, number>;
   /** Kinds of item sold for coin when there. */
   sell?: ItemCategory[];
+  /** Most companions who go along (housemates, or those whose own needs call them to it). */
+  band?: number;
+  /** The deed they tell of afterwards (talk.gossip lines); the prey, or the place they went, is its `whom`. */
+  story?: string;
 }
 
 export type ErrandStage = 'out' | 'there' | 'back' | 'lost';
@@ -77,6 +81,8 @@ export interface Errand {
   door?: number;
   /** The party has come upon them at the spot (its scene is laid once). */
   met?: boolean;
+  /** Going as a party: the leader's id, their place in the file (0 leads) and how many go. */
+  band?: { lead: number; slot: number; size: number };
 }
 
 /** Life while nobody is near (sim/world/awayLife.ts) and what saves keep of a place's people. */
@@ -98,4 +104,6 @@ export interface LifeRules {
   keep: number;
   /** Side of the squares far things are filed in (m). */
   area: number;
+  /** Parties: least feeling between companions, how much each companion shares the danger, and the walking gap (m). */
+  band: { bond: number; share: number; gap: number };
 }

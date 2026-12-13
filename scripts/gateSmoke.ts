@@ -87,7 +87,11 @@ check('by day anyone draws it up', leaf().every((v) => v === UP));
   run(sim, 1, () => ({ choice: bye }));
   run(sim, 200);
   check('and leave it up while you pass, the other guard leaving it be', leaf().every((v) => v === UP));
-  run(sim, CONTENT.talk.watch.seconds * 20 + 80);
+  // Wild beasts wandering in would draw the guards off their post; this check is about the gate alone.
+  for (let t = CONTENT.talk.watch.seconds * 20 + 80; t > 0; t -= 20) {
+    for (const o of [...s.entities.values()]) if (o.ai && !o.npc && !o.player) s.entities.delete(o.id);
+    run(sim, 20);
+  }
   check('then let it down again', leaf().every((v) => v === DOWN));
   s.weather.time = 0.4;
   run(sim, 80);
