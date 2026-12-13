@@ -57,6 +57,8 @@ export class RealmRun {
   private joining = false;
   /** Party business waiting for the road to the save host. */
   private outbox2: PartyMsg[] = [];
+  /** Travellers who left while our road to the save host was down: sent on once it has heard of them. */
+  private goers: string[] = [];
   private party: Road | null = null;
   private readonly outbox: SharedOutbox;
   private readonly writer: RealmCopyWriter;
@@ -108,7 +110,7 @@ export class RealmRun {
     this.session.dial(PREFIX + this.setup.code, (road) => {
       road.on('open', () => {
         this.party = road;
-        sendParty(road, { k: 'hello', realm: this.realm, turn: this.turn, player: this.player });
+        sendParty(road, { k: 'hello', realm: this.realm, turn: this.turn, player: this.player, from: this.outbox.next() });
         // After a lost road: everything the host may have missed, again.
         if (this.outbox.pending().length) sendParty(road, { k: 'news', realm: this.realm, turn: this.turn, news: [...this.outbox.pending()] });
         this.here = '';
@@ -180,8 +182,10 @@ export class RealmRun {
   private crossed(dep: Departure): void {
     const goers = Object.keys(dep.players);
     if (!goers.includes(this.player)) {
+      // They knock at the door once the save host has heard where they went (with its road down, when it is back).
       this.send({ k: 'cross', realm: this.realm, turn: this.turn, dep });
-      for (const g of goers) this.session.sendOn(g, PREFIX + this.setup.code, SOON);
+      if (this.party?.open) for (const g of goers) this.session.sendOn(g, PREFIX + this.setup.code, SOON);
+      else this.goers.push(...goers);
       return;
     }
     this.send({ k: 'cross', realm: this.realm, turn: this.turn, dep, pack: packRealm(this.sim.state) });
@@ -205,6 +209,12 @@ export class RealmRun {
     const party = this.party;
     if (!party?.open) return;
     for (const m of this.outbox2.splice(0)) sendParty(party, m);
+    for (const g of this.goers.splice(0)) this.session.sendOn(g, PREFIX + this.setup.code, SOON);
+  }
+
+  /** Party business not yet on its way to the save host (its road is down). */
+  unsent(): number {
+    return this.outbox2.length;
   }
 
   /** A friend's link the save host carries for them. */

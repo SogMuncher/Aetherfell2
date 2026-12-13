@@ -51,9 +51,10 @@
 - A split party (docs/AUTHORITY.md, `src/party/`): the code is always the door. A friend whose realm another friend runs is
   told `go` with that realm's station; one that cannot reach it says so on a second hello (`cannot`) and the host carries its
   link. Messages between the save host and a runner travel as `party` on the sure road.
+- The host's code is kept in its save: opened again after a reload, the same code lets its friends back in.
 
 ## Add / change
 New message = type in `types/net.ts` + validator in `messages.ts` + handler in `net.ts`. New synced state belongs in `SimState`.
 
 ## Checks
-`scripts/coopSmoke.ts`, `scripts/netSmoke.ts` (lossy road, early updates, ship deck), `scripts/crowdSmoke.ts` (friends in a megacity and far apart: update size and host time capped, the friend's copy exact, lossy line, walking in), `scripts/sessionSmoke.ts` (a host and two friends over MemoryNet: join, walk apart, agree; a host's change reaches all; a friend leaves; a lossy or missing fast road; a wrong code; host ms per tick and each friend's KB/s held to a budget), `scripts/splitSmoke.ts` (a friend runs the underworld for the save host: party link, door and relay, shared record both ways, copies and a restart from one; runner ms, desk ms and party KB/s held to a budget) (every mechanic that touches state should hold for a guest too).
+`scripts/coopSmoke.ts`, `scripts/netSmoke.ts` (lossy road, early updates, ship deck), `scripts/crowdSmoke.ts` (friends in a megacity and far apart: update size and host time capped, the friend's copy exact, lossy line, walking in), `scripts/sessionSmoke.ts` (a host and two friends over MemoryNet: join, walk apart, agree; a host's change reaches all; a friend leaves; a lossy or missing fast road; a wrong code; host ms per tick and each friend's KB/s held to a budget), `scripts/splitSmoke.ts` (a friend runs the underworld for the save host: party link, door and relay, shared record both ways, copies and a restart from one; runner ms, desk ms and party KB/s held to a budget), `scripts/travelSmoke.ts` (split travel), `scripts/failSmoke.ts` (a runner vanishing, the save host reloading) (every mechanic that touches state should hold for a guest too).

@@ -41,6 +41,9 @@ interface Guest {
   feed: FriendFeed;
 }
 
+/** How many times a host tries its own code again while the meeting server still holds it from before (2 s apart). */
+const HOLD_TRIES = 15;
+
 /**
  * Peer-to-peer co-op. The host runs the one true simulation; guests send their input each tick and
  * receive a compressed copy of the world on joining, then a stream of entity snapshots and events.
@@ -80,7 +83,7 @@ export class NetSession {
    * request goes to `cheat`, which decides (host settings) whether to enqueue it. `door` (src/party): when the party is
    * split, which friends play here and which elsewhere, and which roads belong to the party layer.
    */
-  startHost(enqueue: (c: Command) => void, makeSave: () => Uint8Array, cheat: (c: Extract<Command, { type: 'cheat' }>) => void = () => {}, door: HostDoor = {}): void {
+  startHost(enqueue: (c: Command) => void, makeSave: () => Uint8Array, cheat: (c: Extract<Command, { type: 'cheat' }>) => void = () => {}, door: HostDoor = {}, tries = 0): void {
     const code = door.code ?? makeCode();
     this.status = { role: 'host', code, peers: 0, message: 'opening the gates…' };
     const peer = this.meeting(door.station ?? PREFIX + code);
@@ -98,6 +101,15 @@ export class NetSession {
       for (const fn of waiting) fn();
     });
     peer.on('error', (type) => {
+      // Our own code still held from before (a reload): the meeting server lets it go shortly, so we try it again.
+      if (type === 'unavailable-id' && door.code && !door.station && tries < HOLD_TRIES && !this.opened && this.peer === peer) {
+        this.status.message = 'reopening your gates…';
+        peer.destroy();
+        setTimeout(() => {
+          if (this.peer === peer) this.startHost(enqueue, makeSave, cheat, door, tries + 1);
+        }, 2000);
+        return;
+      }
       this.status.message = netProblem(type);
     });
     // Losing the meeting server (a network blip, or a background tab missing heartbeats) keeps friends already

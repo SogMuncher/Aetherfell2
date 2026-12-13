@@ -47,8 +47,13 @@ let a realm's own rules know where they run (a realm is a world; who runs it is 
   runner leaves and the realm goes to the friend still there); the save host 3 ms a tick and a runner 7 ms while split;
   the worst single tick on any game during a crossing 106 ms; a guest walking flat out 25 KB/s on the surface and 59 KB/s
   in the underworld's crowded caves, a runner feeding one guest 82 KB/s up; a crossing's world load at most 149 KB/s.
-- Next: handovers and failures (a runner's tab closing, the save host dropping and coming back, a crossing during a
-  handover); time and bandwidth limits held through all of them.
+- Step 5 (`failSmoke`): failures. A runner that vanishes without a word: its realm goes on from the save host's copy with
+  a friend still in it, and the runner's character waits there; the runner rejoining by the code plays there again. The save
+  host closing and opening again from its save: same code, its friends rejoin, and runners are taken back as they run, so
+  what the party did meanwhile reaches the next save. Measured in memory with three friends: a lost runner's realm runs
+  again 9-10 s after it vanished (8 s grace, then the hand-off), a runner back in 1 s, the save host's party whole 3-5 s
+  after it reopened, the worst tick on any game through all of it 122 ms.
+- Next (step 6): every check holds its time and bandwidth limits on a busy or slower machine; final numbers.
 
 ## Split travel (src/sim/travel.ts, src/party/partyTravel.ts, wholeWorld.ts)
 - One rule for every crossing: travellers leave a realm as a `Departure`, handed over by whoever runs it, and go to
@@ -62,6 +67,18 @@ let a realm's own rules know where they run (a realm is a world; who runs it is 
 - Every character is in one place: playing, or waiting (`absent`, tagged with `leftIn`) in the realm it was left in.
   The save writes the whole world (`wholeWorld`): each runner's realm from its copy, travellers on their way at the
   way they took.
+
+## Failures (src/party/partyDesk.ts, partyTravel.ts, realmRun.ts)
+- A runner is lost when its party road has been gone 8 s (`LOST_MS`), quiet 20 s, or it knocks again with no road (its
+  game started over). Its realm goes on from the save host's newest copy as an unclaimed record whose friends are the
+  characters in that copy and anyone on their way there; the first to knock runs it. A crossing heard on an old turn's
+  road (`cross`) still routes its travellers if the door does not know where they are.
+- A runner sends travellers on only once its party road is open and the crossing has gone, and a runner whose turn is over
+  waits (up to 10 s) for its unsent party messages, so a traveller is never sent to a door that does not know of them.
+- The save host keeps its code in the save (`partyCode`) and opens the same door again after a reload, retrying a code
+  still held by its old tab for 30 s. A runner that says hello to a save host with no runner for its realm, a realm it
+  set aside and does not play in, is taken back as it runs (`takeBack`); copies go on from the runner's next one.
+- Friends who lost the save host retry its door (8 tries over about 1.5 minutes) and so find it again.
 
 ## Party links (src/party/)
 - `PartyDesk` (save host, beside its `NetSession`): the realm map. `assign` turns the old runner off and sends `run` (the realm's

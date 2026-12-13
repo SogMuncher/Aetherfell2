@@ -10,7 +10,7 @@ import type { IdGrant, SharedNews, SharedRecord } from '../sim/shared';
  */
 export type PartyMsg =
   /** Runner → save host, the first message on its party road. */
-  | { k: 'hello'; realm: RealmId; turn: number; player: string }
+  | { k: 'hello'; realm: RealmId; turn: number; player: string; from?: number }
   /** Runner → save host: its shared news not yet answered, oldest first. */
   | { k: 'news'; realm: RealmId; turn: number; news: SharedNews[] }
   /** Runner → save host: piece `i` of `of` of its squeezed copy number `n` (realmMirror). */
@@ -85,7 +85,7 @@ export function isPartyMessage(v: unknown): v is PartyMsg {
   const realmed = str(v.realm) && int(v.turn);
   switch (v.k) {
     case 'hello':
-      return realmed && str(v.player);
+      return realmed && str(v.player) && (v.from === undefined || int(v.from));
     case 'news':
       return realmed && Array.isArray(v.news) && v.news.length <= 1000 && v.news.every(news);
     case 'copy':

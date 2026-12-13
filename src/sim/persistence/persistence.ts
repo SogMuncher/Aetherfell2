@@ -68,6 +68,8 @@ interface SaveFile {
   realm?: RealmId;
   /** The realms the party has left, as they were. */
   stash?: Record<RealmId, SavedRealm>;
+  /** The co-op code this world was last hosted by (added later). */
+  partyCode?: string;
 }
 
 export function packChunks(chunks: ReadonlyMap<number, Chunk>): SavedChunk[] {
@@ -161,6 +163,7 @@ export function serialize(state: SimState): Uint8Array {
     volume: state.volume.allBricks(),
     realm: state.realm,
     stash,
+    partyCode: state.partyCode,
   };
   return zlibSync(strToU8(JSON.stringify(file)), { level: 6 });
 }
@@ -242,6 +245,7 @@ export function deserialize(bytes: Uint8Array, regen: Regen, makeVolume: () => V
     homes: Array.isArray(f.homes) ? f.homes : [],
     nextQuestId: f.nextQuestId,
     absent: typeof f.absent === 'object' && f.absent !== null ? f.absent : {},
+    partyCode: typeof f.partyCode === 'string' && /^[A-Z0-9]{6}$/.test(f.partyCode) ? f.partyCode : undefined,
     queues: emptyQueues(),
   };
 }

@@ -101,6 +101,31 @@ export class PartyTravel {
     this.comeHome(c.realm, c.deps, this.lastOf(r));
   }
 
+  /**
+   * We lost a runner (its game went, or its road stayed down): its realm goes on from our newest copy, with the friends
+   * whose characters are in that copy, and the first of them to knock runs it. Travellers on their way in go with it.
+   * (A runner we asked to hand its realm back is left to `tick`, which takes the realm here.)
+   */
+  lost(r: Runner): void {
+    if (this.coming?.runner === r) return;
+    const pack = this.lastOf(r);
+    this.desk.drop(r);
+    if (!pack) return;
+    const there = [...Object.keys(pack.players), ...Object.keys(pack.absent)];
+    const queued = [...(r.order?.arrive ?? []), ...r.queued];
+    for (const d of queued) there.push(...Object.keys(d.players));
+    this.desk.assign(r.realm, '', zipPack(pack), there, queued);
+  }
+
+  /**
+   * Travellers a runner we had already let go says left its realm: if none of them is anywhere we know of (they left
+   * after our last copy of it), they go on as they left; otherwise the realm's copy still holds them, and they stay.
+   */
+  strayed(dep: Departure): void {
+    const goers = Object.keys(dep.players);
+    if (goers.length && goers.every((g) => this.locate(g) === null)) this.route(dep);
+  }
+
   /** The last word we have on a runner's realm: its newest copy, else as it was handed out. */
   private lastOf(r: Runner): RealmPack | null {
     const s = this.desk.state();

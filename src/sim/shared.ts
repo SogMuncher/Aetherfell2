@@ -176,6 +176,11 @@ export class SharedOutbox {
     return fresh;
   }
 
+  /** The number of our oldest news the host has not answered (the next we make, when it answered all). */
+  next(): number {
+    return this.waiting[0]?.n ?? this.n + 1;
+  }
+
   /** All our news the host has not answered, oldest first (sent again after a lost link). */
   pending(): readonly SharedNews[] {
     return this.waiting;
@@ -237,6 +242,11 @@ export class SharedDesk {
 
   seen(by: string): number {
     return this.last.get(by) ?? 0;
+  }
+
+  /** A runner we take back after we came back ourselves: its news goes on from `next` (what came before is lost with us). */
+  resume(by: string, next: number): void {
+    this.last.set(by, Math.max(0, next - 1));
   }
 
   /** A runner that starts afresh (a new turn in a realm) numbers its news from 1 again. */
