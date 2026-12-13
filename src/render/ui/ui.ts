@@ -2,8 +2,9 @@
 import type { ItemId, SimEvent, SimState, WorldSampler } from '../../types';
 import { CONTENT, itemDef, spellFor } from '../../content';
 import { LAYOUT_CSS } from './layout';
-import { dressPieces, el, esc, piecesCss, setHtml, setText, themeCss } from './pieces';
+import { dressPieces, el, piecesCss, setHtml, setText, themeCss } from './pieces';
 import { Hud } from './hud';
+import { News } from './news';
 import { drawDialogue, drawJournal } from './pages';
 import { buildTitleMenu } from './titleMenu';
 import { Runebook } from './runebook';
@@ -32,8 +33,7 @@ export class GameUI {
   private making: CraftWindow;
   private map: MapWindow;
   private prompt: HTMLElement;
-  private toastEl: HTMLElement;
-  private log: HTMLElement;
+  private readonly news: News;
   private dialogue: HTMLElement;
   private side: HTMLElement;
   private menuEl: HTMLElement;
@@ -47,10 +47,6 @@ export class GameUI {
   /** Settings and the Debug cheats sub-menu (settingsMenu.ts). */
   readonly settings: SettingsMenu;
   private debugOn = false;
-  private toastTimer = 0;
-  private toastNext = 0;
-  private toastShown = '';
-  private readonly toasts: string[] = [];
   private dialogueKey = '';
   private sideKey = '';
   /** The answer Escape gives in a conversation: step back, else farewell (-1: none). */
@@ -76,9 +72,7 @@ export class GameUI {
     this.hud = new Hud(host);
     this.prompt = el('div', 'prompt', host);
     el('div', 'cross', host);
-    this.toastEl = el('div', 'toast', host);
-    this.log = el('div', 'note log', host);
-    makeMovable(this.log, 'hud.log');
+    this.news = new News(host);
     this.says = new SpeechBubbles(el('div', 'says', host));
     this.dialogue = el('div', 'panel page dialogue hidden', host);
     makeMovable(this.dialogue, 'dialogue');
@@ -109,6 +103,12 @@ export class GameUI {
     this.settings = new SettingsMenu(host, store, { cheat: (id, v) => this.cb.cheat(id, v) });
     buildTitleMenu(this.menuEl, hasSave, () => this.settings.toggle(), (a, name, code, making) => this.cb.menu(a, name, code, making), (m) => this.cb.preview(m));
     dressPieces(host, CONTENT.ui);
+    // Before the journey the game's keys are not read: Escape here closes the settings, or steps back from the new traveller.
+    window.addEventListener('keydown', (ev) => {
+      if (!this.menuOpen || ev.key !== 'Escape') return;
+      if (this.settings.open) this.settings.toggle(false);
+      else this.menuEl.querySelector<HTMLButtonElement>('button[data-m=back]')?.click();
+    });
   }
 
   closeMenu(): void {
@@ -182,34 +182,12 @@ export class GameUI {
     this.sideKey = '';
   }
 
-  /** Big centred news (a place found, a skill up). Several at once take turns instead of overwriting each other. */
   toast(title: string, sub = ''): void {
-    const html = `${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}`;
-    if (html === this.toastShown && this.toastTimer) return;
-    if (this.toasts.includes(html)) return;
-    this.toasts.push(html);
-    if (this.toasts.length > 4) this.toasts.shift();
-  }
-
-  private showToasts(now: number): void {
-    if (this.toastTimer && now > this.toastTimer) {
-      this.toastEl.style.opacity = '0';
-      this.toastTimer = 0;
-      this.toastNext = now + 900; // let it fade before the next one comes up
-    }
-    if (this.toastTimer || now < this.toastNext) return;
-    const next = this.toasts.shift();
-    if (next === undefined) return;
-    this.toastEl.innerHTML = this.toastShown = next;
-    this.toastEl.style.opacity = '1';
-    this.toastTimer = now + (this.toasts.length ? 2600 : 3500);
+    this.news.toast(title, sub);
   }
 
   line(text: string): void {
-    const d = el('div', '', this.log, esc(text));
-    setTimeout(() => (d.style.opacity = '0'), 6000);
-    setTimeout(() => d.remove(), 7000);
-    while (this.log.children.length > 6) this.log.firstElementChild?.remove();
+    this.news.line(text);
   }
 
   onEvent(e: SimEvent, localId: number | null, state: SimState): void {
@@ -263,7 +241,7 @@ export class GameUI {
 
   update(f: UiFrame): void {
     const now = performance.now();
-    this.showToasts(now);
+    this.news.update(now);
     const e = f.local;
     const p = e?.player;
     if (e && p) {
