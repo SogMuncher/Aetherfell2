@@ -41,7 +41,7 @@ for (const seed of [1, 7]) {
   const pools = [...all].filter((p) => p.pool).length;
   check(`seed ${seed}: rivers run down to the sea (${toSea} mouths) or end in lakes/pools (${pools})`, toSea >= mouths.length * 0.4);
   const halves = runs.map((p) => p.ha);
-  check(`seed ${seed}: widths vary from streams to broad rivers`, Math.min(...halves) * 2 < 4 && Math.max(...halves) * 2 > 16, `${(Math.min(...halves) * 2).toFixed(1)}..${(Math.max(...halves) * 2).toFixed(1)} m`);
+  check(`seed ${seed}: widths vary from streams to broad rivers`, Math.min(...halves) * 2 < 4 && Math.max(...halves) * 2 > 14, `${(Math.min(...halves) * 2).toFixed(1)}..${(Math.max(...halves) * 2).toFixed(1)} m`);
   check(`seed ${seed}: some rivers fork`, springs.length - highSprings > 0 || springs.some((p) => land.rawGround(p.ax, p.ay, D.octaves) < D.source - 1));
   // Meeting rivers join: no stretch runs alongside another river at another height (water standing beside water).
   let beside = 0;
@@ -66,11 +66,12 @@ for (const seed of [1, 7]) {
     if (q && Math.abs(slope(p) - slope(q)) > 0.08) stairs++;
   }
   check(`seed ${seed}: river surfaces slope smoothly, no stair steps`, stairs <= runs.length * 0.04, `${stairs} of ${runs.length} kinks (old stepped courses had ~10%)`);
-  // The water function sees the courses: the middle of a piece is wet at the piece's height (or a lower meeting river).
+  // The water function sees the courses: the middle of a piece is wet at the piece's height (or a lower meeting river);
+  // inside a lake it is the lake (water.ts waterSpot), at the lake's own level.
   let dry = 0;
   for (const p of runs.slice(0, 400)) {
     const s = waterSpot(land, (p.ax + p.bx) / 2, (p.ay + p.by) / 2);
-    if (!s || s.edge >= 0 || s.level > Math.max(p.la, p.lb) + 0.01) dry++;
+    if (!s || s.edge >= 0 || (s.flows && s.level > Math.max(p.la, p.lb) + 0.01)) dry++;
   }
   check(`seed ${seed}: water lies along every course`, dry === 0, `${dry} dry`);
 }

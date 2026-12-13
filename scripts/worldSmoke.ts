@@ -41,6 +41,41 @@ for (let y = -60000; y < 60000 && found.size < Object.keys(CONTENT.biomes).lengt
 const missing = Object.keys(CONTENT.biomes).filter((b) => !found.has(b));
 check('every biome in content appears in the world', missing.length === 0, missing.length ? `missing ${missing.join(', ')}` : [...found.keys()].join(', '));
 
+// 1b. Biomes have their own land shapes: wet woodland is broken and hilly, dry steppe and marsh lie flat.
+{
+  const relief = new Map<string, number[]>();
+  for (let y = -20000; y < 20000; y += 1003) for (let x = -20000; x < 20000; x += 997) {
+    const g = terrain.rawGround(x, y, 6);
+    const b = terrain.biomeAt(x, y, g);
+    let lo = g;
+    let hi = g;
+    for (const [dx, dy] of [[-20, 0], [20, 0], [0, -20], [0, 20]] as const) {
+      const v = terrain.rawGround(x + dx, y + dy, 6);
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
+    }
+    const a = relief.get(b) ?? [];
+    a.push(hi - lo);
+    relief.set(b, a);
+  }
+  const median = (b: string): number => {
+    const a = (relief.get(b) ?? [0]).sort((p, q) => p - q);
+    return a[a.length >> 1] ?? 0;
+  };
+  const [fo, me, st, ma] = ['forest', 'meadow', 'steppe', 'marsh'].map(median) as [number, number, number, number];
+  check('biomes have their own land shapes (woods hillier than meadow, steppe and marsh flatter)', fo > me * 1.5 && fo > st * 1.5 && ma < fo / 2, `40 m relief: forest ${fo.toFixed(1)}, meadow ${me.toFixed(1)}, steppe ${st.toFixed(1)}, marsh ${ma.toFixed(1)}`);
+  // The snow line follows the warmth of the land: low in cold lands, high in warm ones.
+  let lowSnow = 0;
+  let highGreen = 0;
+  for (let y = -40000; y < 40000; y += 1201) for (let x = -40000; x < 40000; x += 1187) {
+    const g = terrain.rawGround(x, y, 3);
+    const b = terrain.biomeAt(x, y, g);
+    if (b === 'snow' && g > 2 && g < 110) lowSnow++;
+    if (b !== 'snow' && g > 190) highGreen++;
+  }
+  check('the snow line falls in cold lands and rises in warm ones', lowSnow > 0 && highGreen > 0, `${lowSnow} low snowfields, ${highGreen} high snowless spots`);
+}
+
 // 2. A marsh is made of its data: sedge ground with peat pools.
 function biomeChunkTiles(biome: string): Map<number, number> | null {
   const at = found.get(biome);

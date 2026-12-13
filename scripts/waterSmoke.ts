@@ -328,19 +328,24 @@ function load(seed: number, spans: Span[]): Simulation {
 }
 
 // ---- Bodies, fire and the far view ---------------------------------------------------------
-function findRiver(seed: number, minLevel: number): { x: number; y: number; level: number } | null {
+function findRiver(seed: number, minLevel: number, wild = false): { x: number; y: number; level: number } | null {
   const land = landOf(seed);
   for (let y = -2400; y < 2400; y += 7) {
     for (let x = -2400; x < 2400; x += 7) {
       const s = land.waterSpotAt(x, y);
-      if (s && s.edge < -s.span * 0.5 && s.level > minLevel && land.rawGround(x, y, 3) > 4) { const cx = Math.floor(x) + 0.5; const cy = Math.floor(y) + 0.5; const c = land.waterSpotAt(cx, cy); if (c && c.edge < 0) return { x: cx, y: cy, level: c.level }; }
+      // `wild`: out of every place, where no street bridge or building stands over the river, on a calm stretch.
+      if (s && s.edge < -s.span * 0.5 && s.level > minLevel && land.rawGround(x, y, 3) > 4 && !(wild && land.sitesNear(x, y).some((p) => Math.hypot(x - p.cx, y - p.cy) < p.radius + 20))) {
+        const cx = Math.floor(x) + 0.5; const cy = Math.floor(y) + 0.5; const c = land.waterSpotAt(cx, cy);
+        const calm = !wild || [[2, 0], [0, 2], [-2, 0], [0, -2]].every(([dx = 0, dy = 0]) => Math.abs((land.waterSpotAt(cx + dx, cy + dy)?.level ?? -99) - (c?.level ?? 0)) < 0.01);
+        if (c && c.edge < 0 && calm) return { x: cx, y: cy, level: c.level };
+      }
     }
   }
   return null;
 }
 {
   const seed = 1;
-  const r = findRiver(seed, 15);
+  const r = findRiver(seed, 15, true);
   if (!r) check('a river high above the sea exists to float in', false);
   else {
     const sim = new Simulation(createState(seed));

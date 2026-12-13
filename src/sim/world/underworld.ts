@@ -127,9 +127,9 @@ export class LatticeSampler implements WorldSampler {
     const floor = underFloor();
     // Beyond a few metres of detail it is all far past the fog: solid rock, and no need to work out the lattice
     // (doing so for the huge coarse blocks used to stall the renderer for a long while after the descent).
-    if (detail > NEAR_DETAIL) return { ground: floor, biome: 'meadow', trees: 0, road: 0, built: tileCode('caveRock') };
+    if (detail > NEAR_DETAIL) return { ground: floor, biome: 'meadow', heat: 0.5, trees: 0, road: 0, built: tileCode('caveRock') };
     const u = underAt(this.seed, Math.floor(x), Math.floor(y));
-    const s: WorldSample = { ground: u.spot === 'rock' ? floor : u.bed, biome: 'meadow', trees: 0, road: 0, built: u.spot === 'rock' ? tileCode('caveRock') : null };
+    const s: WorldSample = { ground: u.spot === 'rock' ? floor : u.bed, biome: 'meadow', heat: 0.5, trees: 0, road: 0, built: u.spot === 'rock' ? tileCode('caveRock') : null };
     if (!Number.isNaN(u.level)) s.water = u.level;
     return s;
   }

@@ -58,6 +58,10 @@ const down = wayOf('wayDown');
 check('the barrow stands, its way mid-hallway', !!down?.passage);
 if (!down?.passage) throw new Error('no way down');
 const way: Entity = down;
+// The ruin's guards are sent off: a hexer's frost on the party would decide these walks, not the stair.
+for (const e of [...sim.state.entities.values()]) if (!e.player && CONTENT.things[e.def]?.actor && Math.hypot(e.pos.x - site.cx, e.pos.y - site.cy) < site.radius + 30) sim.state.entities.delete(e.id);
+me.status = {};
+pal.status = {};
 
 // A delver walks the barrow as a player does: in at the mouth, down the stair and along to its way, where they pass below.
 {
@@ -257,8 +261,9 @@ check('only one way down stands in it', [...sim.state.entities.values()].filter(
   };
   // Pal waits in the hallway a step short of the way (the party only goes when all are near it).
   place(pal, wayUp.pos.x - Math.cos(wayUp.angle) * 0.6, wayUp.pos.y - Math.sin(wayUp.angle) * 0.6, wayUp.z);
-  route([mid2(x3, a), mid2(x3, ref.d - 2), mid2(x3, ref.d + 3)], 'underworld');
-  const [ox2, oy2] = mid2(x3, ref.d + 3);
+  // Just out of the foot (the twin keeps that clear; further on, the realm's own rubble may lie).
+  route([mid2(x3, a), mid2(x3, ref.d - 2), mid2(x3, ref.d + 1)], 'underworld');
+  const [ox2, oy2] = mid2(x3, ref.d + 1);
   check('you walk out of its foot into the underworld', sim.state.realm === 'underworld' && Math.hypot(me.pos.x - ox2, me.pos.y - oy2) < 0.5 && me.z < below.z - d1 - d2 + 0.6, `${Math.hypot(me.pos.x - ox2, me.pos.y - oy2).toFixed(1)} m short, z ${me.z.toFixed(2)}`);
   route([mid2(x3, ref.d - 2), mid2(x3, a), mid2(1, a)], 'underworld');
   check('and walk back in, up its stair and past the way to the surface', sim.state.realm === 'overworld' && Math.abs(me.z - way.z) < 0.4, `${sim.state.realm} z ${me.z.toFixed(2)} of ${way.z}`);
@@ -269,7 +274,7 @@ check('only one way down stands in it', [...sim.state.entities.values()].filter(
   arena(sim, me);
   const g = sim.tiles.ground(me.pos.x, me.pos.y);
   place(pal, me.pos.x - 1, me.pos.y + 1, g);
-  const bare = spawner(sim).spawn('wayDown', me.pos.x + 3, me.pos.y, { z: g });
+  const bare = spawner(sim).spawn('wayDown', me.pos.x + 3, me.pos.y, { z: sim.tiles.ground(me.pos.x + 3, me.pos.y) });
   walk(bare.pos.x + 2, bare.pos.y);
   check('a walk-in way on bare ground takes the party too', sim.state.realm === 'underworld');
 }

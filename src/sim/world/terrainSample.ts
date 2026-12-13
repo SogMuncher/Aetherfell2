@@ -61,7 +61,7 @@ export function sampleLand(land: Terrain, x: number, y: number, detail: number):
     }
   }
   const nearSite = built !== null || cleared;
-  const out: WorldSample = { ground: g, biome, trees: nearSite ? 0 : land.treeDensity(x, y, biome), road: farRoad(land, x, y, g, detail), built };
+  const out: WorldSample = { ground: g, biome, heat: land.heat(x, y, g), trees: nearSite ? 0 : land.treeDensity(x, y, biome), road: farRoad(land, x, y, g, detail), built };
   if (floor !== null && paved > 0) (out.floor = floor), (out.paved = paved);
   // Sunk ground is a barrow's dry floor (chunkgen lays it after the water), never a river's bed.
   if (water !== undefined && sunk <= 0) out.water = water;

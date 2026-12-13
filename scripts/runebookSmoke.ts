@@ -239,7 +239,8 @@ function cast(sim: Simulation, pitch = 0): string[] {
   delete target.ai;
   prepare(sim, ['fire', 'swift']);
   sheetOf(me).mana = sheetOf(me).maxMana;
-  cast(sim, -0.12);
+  // Aimed at the wolf's middle, wherever the land there rises or falls.
+  cast(sim, -Math.atan2(me.z + 1.5 - (target.z + 0.5), Math.hypot(target.pos.x - me.pos.x, target.pos.y - me.pos.y)) / 0.9);
   const bolt = [...sim.state.entities.values()].find((e) => e.projectile);
   check('a Swift Fire Bolt flies carrying its spell', bolt?.projectile?.spell === 'fire+swift');
   run(sim, 20);

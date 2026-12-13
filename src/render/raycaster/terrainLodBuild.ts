@@ -26,6 +26,7 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
   const glow = new Uint8Array(N);
   const base = { ground: new Uint32Array(N), tree: new Uint32Array(N), cover: new Uint8Array(N), canopy: new Uint8Array(N), lift: new Uint8Array(N), water: new Uint8Array(N) };
   const biomes: BiomeId[] = new Array<BiomeId>(HW * HW);
+  const heats = new Float32Array(HW * HW);
   const trees = new Float32Array(HW * HW);
   const road = new Float32Array(HW * HW);
   const built = new Uint16Array(HW * HW);
@@ -52,6 +53,7 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
       const g = s.ground;
       if (s.sunk) sunk[k] = s.sunk;
       biomes[k] = s.biome;
+      heats[k] = s.heat;
       trees[k] = s.trees;
       road[k] = s.road;
       built[k] = s.built === null ? 0 : s.built + 1;
@@ -113,7 +115,7 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
           g += (farW.rock[1] - g) * t;
           b += (farW.rock[2] - b) * t;
         }
-        if (hc > farW.snowLine + vnoise(x * 0.01, y * 0.01, 8) * farW.snowJitter && nz > 0.7) {
+        if ((heats[k] ?? 1) < farW.snowHeat + (vnoise(x * 0.01, y * 0.01, 8) - 0.5) * farW.snowJitter && nz > 0.7) {
           r = farW.snow[0];
           g = farW.snow[1];
           b = farW.snow[2];

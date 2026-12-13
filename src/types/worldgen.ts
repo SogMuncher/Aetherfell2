@@ -60,6 +60,10 @@ export interface BiomeWhen {
   readonly wetter?: number;
   /** Moisture (0..1) below this. */
   readonly drier?: number;
+  /** Warmth (0..1, `world.heat`, height included) above this. */
+  readonly warmer?: number;
+  /** Warmth (0..1, `world.heat`, height included) below this. */
+  readonly colder?: number;
 }
 
 /** A kind of landscape: when it appears, what ground it is made of, what grows there, how it looks from afar. */
@@ -104,9 +108,19 @@ export interface LandLayer {
   readonly amount: number;
   /** Only in close-up samples (needs at least this many octaves of detail). */
   readonly nearOnly?: number;
-  /** Fades the layer in where a second noise field is between `from` and `to`. */
-  readonly mask?: { readonly salt: number; readonly scale: number; readonly octaves: number; readonly from: number; readonly to: number };
+  /** Fades the layer in where a field is between `from` and `to` (from > to fades it out instead); several masks multiply. */
+  readonly mask?: LandMask | readonly LandMask[];
+  /** Quantises the noise into `count` flat levels, each rising to the next over the top `rise` share of its band (tablelands, escarpments). */
+  readonly steps?: { readonly count: number; readonly rise: number };
 }
+
+/**
+ * What a land layer's mask reads: its own noise field, or a field of the world (`moisture`, `heat` at sea level, or
+ * `land`: the height the layers before this one add up to), so a biome's own shape grows only where its biome does.
+ */
+export type LandMask =
+  | { readonly salt: number; readonly scale: number; readonly octaves: number; readonly from: number; readonly to: number }
+  | { readonly field: 'moisture' | 'heat' | 'land'; readonly from: number; readonly to: number };
 
 /** A kind of way across the land: how wide, what it is laid with, how much it wanders, and how it ranks against others. */
 export interface WayGradeDef {
@@ -240,6 +254,8 @@ export interface WaterGenDef {
 export interface WorldGenDef {
   readonly land: readonly LandLayer[];
   readonly moisture: { readonly salt: number; readonly scale: number; readonly octaves: number };
+  /** Warmth 0..1: a slow noise field stretched by `contrast` round `mid`, colder by `lapse` per metre of height (biomes' `warmer`/`colder`). */
+  readonly heat: { readonly salt: number; readonly scale: number; readonly octaves: number; readonly contrast: number; readonly mid: number; readonly lapse: number };
   readonly woods: { readonly salt: number; readonly scale: number; readonly from: number; readonly to: number; readonly min: number; readonly gain: number };
   /**
    * Roads, paths and trails join the places of the world (see sim/world/roads.ts). Each place says which grade it keeps
@@ -256,7 +272,7 @@ export interface WorldGenDef {
    * shapes (render/gpu/gpuFarBuildings.ts) out to `reach` m. */
   readonly places: { readonly sight: number; readonly cell: number; readonly paint: number; readonly reach: number };
   /** Distant land: steep slopes turn to rock, high ground to snow, roads show as a track. */
-  readonly far: { readonly rock: RGB; readonly steep: number; readonly snow: RGB; readonly snowLine: number; readonly snowJitter: number; readonly road: RGB };
+  readonly far: { readonly rock: RGB; readonly steep: number; readonly snow: RGB; readonly snowHeat: number; readonly snowJitter: number; readonly road: RGB };
   /** Rivers, lakes, shores, bridges and harbours. */
   readonly water: WaterGenDef;
 }

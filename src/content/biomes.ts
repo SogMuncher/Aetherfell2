@@ -11,7 +11,7 @@ export const BIOMES: Record<string, BiomeDef> = {
   snow: {
     name: 'snowfields',
     air: { count: 260, colour: [235, 240, 250], alpha: 0.7, drift: [0.8, 0.3, -0.5], box: 22, size: 1 },
-    when: { above: 165 },
+    when: { colder: 0.12 },
     ground: 'snow',
     trees: { tile: 'pine', density: 0.02 },
     scatter: [
