@@ -11,6 +11,8 @@ export const LOOT: Record<LootId, LootDef> = {
   'yield.oreRich': { entries: [{ item: 'ironOre', min: 1, max: 2, chance: 0.8 }, { item: 'copperOre', min: 1, max: 1, chance: 0.3 }, { item: 'silverOre', min: 1, max: 1, chance: 0.2 }, { item: 'aetherCrystal', min: 1, max: 1, chance: 0.04 }] },
   'yield.oreDeep': { entries: [{ item: 'ironOre', min: 1, max: 2, chance: 0.6 }, { item: 'silverOre', min: 1, max: 2, chance: 0.5 }, { item: 'aetherCrystal', min: 1, max: 1, chance: 0.25 }] },
   'yield.sand': { entries: [{ item: 'sand', min: 1, max: 1, chance: 1 }] },
+  'yield.earth': { entries: [{ item: 'clay', min: 1, max: 1, chance: 0.45 }, { item: 'roughStone', min: 1, max: 1, chance: 0.3 }, { item: 'flint', min: 1, max: 1, chance: 0.15 }, { item: 'fibre', min: 1, max: 2, chance: 0.3 }] },
+  'yield.gravel': { entries: [{ item: 'roughStone', min: 1, max: 2, chance: 0.7 }, { item: 'flint', min: 1, max: 1, chance: 0.3 }, { item: 'sand', min: 1, max: 1, chance: 0.4 }] },
   'yield.clay': { entries: [{ item: 'clay', min: 1, max: 1, chance: 1 }] },
   'yield.peat': { entries: [{ item: 'peat', min: 1, max: 1, chance: 1 }] },
   'yield.hide': { entries: [{ item: 'rawhide', min: 1, max: 1, chance: 1 }] },

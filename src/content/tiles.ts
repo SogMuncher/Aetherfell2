@@ -45,15 +45,15 @@ export interface TileEntry {
  * the same wood burn differently.
  */
 const BASE: Record<string, TileEntry> = {
-  grass: { name: 'grass', floor: 'grass', material: 'grass', flammability: 0.12, fuel: 50 },
-  brush: { name: 'dry brush', floor: 'brush', material: 'grass', flammability: 0.75, fuel: 100 },
+  grass: { durability: 18, breaksInto: 'grass', yield: { loot: 'yield.earth', tool: 'dig', skill: 'labour', without: 0 }, name: 'grass', floor: 'grass', material: 'grass', flammability: 0.12, fuel: 50 },
+  brush: { durability: 18, breaksInto: 'brush', yield: { loot: 'yield.earth', tool: 'dig', skill: 'labour', without: 0 }, name: 'dry brush', floor: 'brush', material: 'grass', flammability: 0.75, fuel: 100 },
   oak: { durability: 160, breaksInto: 'stump', yield: { loot: 'yield.timber', tool: 'chop', skill: 'labour' }, name: 'oak', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'oak', leafy: 1, height: 7.5, flammability: 0.35, fuel: 160, burnsInto: 'burntTree', far: [40, 74, 34], crown: 1 },
   pine: { durability: 160, breaksInto: 'pineStump', yield: { loot: 'yield.timber', tool: 'chop', skill: 'labour' }, name: 'pine', floor: 'snow', material: 'wood', shape: 'billboard', solid: true, sprite: 'pine', leafy: 1, height: 8.5, flammability: 0.4, fuel: 140, burnsInto: 'burntTree', far: [34, 58, 44], crown: 1 },
   water: { name: 'water', floor: 'water', material: 'water', liquid: true, level: true, freezesInto: 'ice' },
   ice: { name: 'ice', floor: 'ice', material: 'ice', level: true, meltsInto: 'water', slide: 0.6 },
   sand: { durability: 12, breaksInto: 'sand', name: 'sand', floor: 'sand', material: 'sand' },
   road: { name: 'road', floor: 'road', material: 'earth' },
-  trail: { name: 'footpath', floor: 'trail', material: 'earth' },
+  trail: { durability: 18, breaksInto: 'trail', yield: { loot: 'yield.earth', tool: 'dig', skill: 'labour', without: 0 }, name: 'footpath', floor: 'trail', material: 'earth' },
   cobble: { name: 'cobbled road', floor: 'cobble', material: 'stone' },
   stoneWall: { durability: 700, breaksInto: 'rubble', name: 'stone wall', floor: 'stone', material: 'stone', shape: 'block', solid: true, wall: 'stone', height: 3.2 },
   woodWall: { durability: 220, breaksInto: 'woodFloor', name: 'timber wall', floor: 'planks', material: 'wood', shape: 'block', solid: true, wall: 'wood', flammability: 0.12, fuel: 255, height: 2.8, far: [112, 72, 46] },
@@ -70,7 +70,7 @@ const BASE: Record<string, TileEntry> = {
   standingStone: { name: 'standing stone', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'standingStone', height: 3.2, far: [120, 118, 112] },
   snow: { name: 'snow', floor: 'snow', material: 'snow' },
   // Wet sedge of the marshes: green, soggy, hard to set alight.
-  sedge: { name: 'marsh sedge', floor: 'sedge', material: 'grass', flammability: 0.05, fuel: 60 },
+  sedge: { durability: 18, breaksInto: 'sedge', yield: { loot: 'yield.peat', tool: 'dig', skill: 'labour', without: 0 }, name: 'marsh sedge', floor: 'sedge', material: 'grass', flammability: 0.05, fuel: 60 },
 
   // Trees, plants and stones grown from forms (content/forms.ts): `sprite` names the form.
   birch: { name: 'birch', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'birch', leafy: 1, height: 8, flammability: 0.4, fuel: 130, burnsInto: 'burntTree', far: [70, 104, 46], crown: 1 },
@@ -122,7 +122,7 @@ const BASE: Record<string, TileEntry> = {
   darkPlanks: { durability: 140, breaksInto: 'road', name: 'oak boards', floor: 'darkPlanks', wall: 'darkPlanks', material: 'wood', flammability: 0.06, fuel: 140, far: [88, 60, 40] },
   rushFloor: { durability: 40, breaksInto: 'road', name: 'rush-strewn earth', floor: 'rushes', material: 'grass', flammability: 0.4, fuel: 60, far: [138, 116, 74] },
   setts: { name: 'setts', floor: 'setts', material: 'stone' },
-  gravel: { name: 'gravel', floor: 'gravel', material: 'stone' },
+  gravel: { durability: 20, breaksInto: 'gravel', yield: { loot: 'yield.gravel', tool: 'dig', skill: 'labour', without: 0 }, name: 'gravel', floor: 'gravel', material: 'stone' },
   mud: { durability: 14, breaksInto: 'mud', yield: { loot: 'yield.clay', tool: 'dig', skill: 'labour', without: 0 }, name: 'mud', floor: 'mud', material: 'earth' },
   // A ship's tarred hull strakes (decked over in planks) and the sailcloth of an airship's envelope.
   hullPlank: { durability: 240, breaksInto: 'woodFloor', name: 'hull planking', floor: 'planks', wall: 'hull', material: 'wood', shape: 'block', solid: true, flammability: 0.12, fuel: 255, far: [126, 84, 52] },

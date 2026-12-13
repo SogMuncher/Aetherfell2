@@ -1,6 +1,7 @@
 // Debug cheats aimed along your view: look at something to inspect it, zap it with effects, or jump to it
 import type { CheatDef, CheatValue, Entity, EffectTarget, SimContext } from '../../types';
 import { thingDef } from '../../content';
+import { craftCheat } from './cheatCraft';
 
 /** What a look along your view meets first. */
 interface Sighted {
@@ -38,7 +39,7 @@ export function aimCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Cheat
       break;
     }
     default:
-      break;
+      craftCheat(ctx, e, def, value, tell);
   }
 }
 

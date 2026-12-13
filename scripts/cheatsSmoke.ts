@@ -235,5 +235,29 @@ function cheat(sim: Simulation, id: string, value: CheatValue = null, who = 'loc
   check('zap soaks a wall cell', !!cell && sim.matter.get('wet', cell.x, cell.y, cell.z) > 0, house);
 }
 
+// Making cheats: learn, get inputs, make at once and for free, set a skill, set a workplace down.
+{
+  const { sim, me } = world();
+  cheat(sim, 'allRecipes');
+  run(sim, 1);
+  check('learn every recipe', Object.keys(CONTENT.recipes).every((r) => sheetOf(me).known?.includes(r)));
+  cheat(sim, 'recipeKit', 'torch');
+  run(sim, 1);
+  check('give what a recipe takes', (bagOf(me).find((s) => s.id === 'plank')?.count ?? 0) >= 5);
+  cheat(sim, 'craftSkill', 12);
+  run(sim, 1);
+  check('set Craft skill', sheetOf(me).skills.craft.level === 12);
+  cheat(sim, 'placeThing', 'forge');
+  run(sim, 1);
+  check('set down a forge', [...sim.state.entities.values()].some((e) => e.def === 'forge' && !e.dead));
+  cheat(sim, 'quickCraft');
+  cheat(sim, 'freeCraft');
+  run(sim, 1);
+  const before = bagOf(me).length;
+  run(sim, 1, { craft: 'anvil' });
+  run(sim, 3);
+  check('instant free making sets an anvil down with nothing spent', [...sim.state.entities.values()].some((e) => e.def === 'anvil' && !e.dead) && bagOf(me).length === before, `${bagOf(me).length}/${before}`);
+}
+
 if (failed) throw new Error(`${failed} cheat check(s) failed`);
 console.log('all settings and cheat checks passed');

@@ -57,6 +57,7 @@ export function craftProblem(c: Content, e: Entity, id: string): string | null {
   const r = c.recipes[id];
   const sh = e.actor?.sheet;
   if (!r || !sh) return 'You do not know how.';
+  if (freeCraft(e, r)) return null;
   if (!sh.known?.includes(id)) return `You do not know how to make ${r.name.toLowerCase()} yet.`;
   if (sh.skills[r.skill].level < (r.level ?? 1)) return `Your ${r.skill} is not good enough for ${r.name.toLowerCase()}.`;
   if (r.tool && !hasTool(c, e, r.tool)) return `You need a tool to ${r.tool} with.`;
@@ -67,6 +68,11 @@ export function craftProblem(c: Content, e: Entity, id: string): string | null {
   }
   const short = r.takes.find((t) => haveFor(c, e, t) < t.count);
   return short ? `You need ${short.count} ${takeName(c, short)}.` : null;
+}
+
+/** The free-making cheat: no inputs, tool, skill, knowing, fire or workplace (mending and enchanting still need theirs). */
+export function freeCraft(e: Entity, r: RecipeDef): boolean {
+  return !!e.player?.cheats?.freeCraft && !r.mend && !r.enchant;
 }
 
 /** "log", "any hide". */

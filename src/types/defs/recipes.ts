@@ -69,6 +69,8 @@ export interface HitchDef {
 export interface GatherRules {
   /** Blows with the yield's tool hit its stuff this much harder. */
   toolStrike: number;
+  /** Wear a tool takes striking its own stuff, as a share of a plain blow's. */
+  toolWear: number;
   without: number;
   /** Chance per skill level above 1 of one more of each stack. */
   perLevel: number;

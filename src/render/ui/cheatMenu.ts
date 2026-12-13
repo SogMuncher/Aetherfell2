@@ -72,6 +72,12 @@ export class CheatPanel {
       }
       case 'creature':
         return select(Object.entries(CONTENT.things).filter(([, d]) => !!d.brain).map(([id, d]) => ({ value: id, label: d.name })).sort(byName));
+      case 'recipe': {
+        const known = me.actor?.sheet.known ?? [];
+        return select(Object.entries(CONTENT.recipes).map(([id, d]) => ({ value: id, label: `${d.name}${known.includes(id) ? ' (known)' : ''}` })).sort(byName));
+      }
+      case 'thing':
+        return select(Object.entries(CONTENT.things).filter(([, d]) => !d.brain).map(([id, d]) => ({ value: id, label: `${d.name}${d.workplace ? ` (${d.workplace})` : ''}` })).sort(byName));
       case 'structure':
         return select(Object.entries(CONTENT.structures).map(([id, d]) => ({ value: id, label: d.name })).sort(byName));
       case 'place': {
