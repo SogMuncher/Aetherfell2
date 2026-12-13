@@ -5,9 +5,10 @@ import { recordOf } from '../src/sim/shared';
 import { openFloorNear, swapRealm } from '../src/sim/world/realms';
 import { PREFIX } from '../src/net/peerSetup';
 import { type Player, type Session, average, bodyOf, check, codeOf, drift, exit, gap, open, realNow, tick } from './coopKit';
+import { msBudget, slowness } from './machineKit';
 
 /** What running a realm may cost: the runner's ms a tick (its world and the party's business), the save host's desk, and the party road. */
-const BUDGET = { runnerAvgMs: 12, runnerWorstMs: 120, deskMs: 2, partyKBs: 24 };
+const BUDGET = { runnerAvgMs: msBudget(12), runnerWorstMs: msBudget(120), deskMs: msBudget(2), partyKBs: 24 };
 
 /**
  * The party's world with the underworld active and only `runner` playing in it, the others' characters waiting there
@@ -92,7 +93,7 @@ check('the save host plays on above', gap(hostAt, bodyOf(s.host.play, 'local')) 
 
 const runAvg = average(fa.ms);
 const runWorst = Math.max(...fa.ms);
-check('running the realm stays in budget', runAvg < BUDGET.runnerAvgMs && runWorst < BUDGET.runnerWorstMs, `avg ${runAvg.toFixed(1)} ms, worst ${runWorst.toFixed(1)} ms`);
+check('running the realm stays in budget', runAvg < BUDGET.runnerAvgMs && runWorst < BUDGET.runnerWorstMs, `avg ${runAvg.toFixed(1)} ms, worst ${runWorst.toFixed(1)} ms (this machine ${slowness().toFixed(2)}x the budgets' one)`);
 const flow1 = s.net.flow(partyFrom, PREFIX + codeOf(s));
 const partyKBs = (flow1.sure + flow1.fast - flow0.sure - flow0.fast) / 1024 / (140 * 0.05);
 check('the party road to the save host stays in budget', partyKBs < BUDGET.partyKBs, `${partyKBs.toFixed(1)} KB/s`);
