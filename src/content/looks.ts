@@ -34,10 +34,10 @@ export const LOOKS: Record<ArtId, ArtDef> = {
     }),
     colors: {
       coat: ['@fur.grey'],
-      back: ['#4a484e', '#3e3c40', '#5a5650'],
+      back: ['#5c5a5c', '#504c4e', '#686258'],
       belly: ['@fur.pale'],
-      legs: ['#5c5a60', '#6a6660'],
-      tail: ['#5a5a62', '#6e6a64'],
+      legs: ['#6c6a6c', '#7a746a'],
+      tail: ['#666468', '#7a746a'],
       muzzle: ['#8a8680'],
       nose: ['#1a1818'],
       eye: ['#f0c83c'],
