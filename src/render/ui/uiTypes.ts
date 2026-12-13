@@ -24,6 +24,8 @@ export interface UiCallbacks {
   barter(give: ItemStack[], take: ItemStack[]): void;
   /** Runebook: make these runes the prepared spell. */
   prepare(runes: readonly RuneId[]): void;
+  /** The making window: work this recipe ('' stops). */
+  craft(recipe: string): void;
   /** Title menu: set out (a new traveller brings what they chose on the making screen). */
   menu(action: MenuAction, name: string, code: string, making?: Making): void;
   /** The making screen: a traveller as the sim would make them, to show turning. */

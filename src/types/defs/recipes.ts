@@ -1,0 +1,78 @@
+// Shapes for gathering, recipes and hauling: what broken stuff yields, a recipe row, a hitch, and their world-wide numbers
+import type { SkillId } from '../player';
+import type { ItemId, LootId, ThingId } from './ids';
+
+/** What breaking a kind of stuff drops (a material's or a tile's own): a loot table rolled where it gave way. */
+export interface YieldDef {
+  loot: LootId;
+  /** The tool kind (an item's `tool`) that gathers it well: blows land harder and the whole yield drops. */
+  tool: string;
+  /** Grows by gathering it. */
+  skill: SkillId;
+  /** Share of each stack still dropped without the right tool (default `rules.gather.without`; 0 = nothing). */
+  without?: number;
+}
+
+/** One input of a recipe: an item, or anything carrying a tag ("any hide"). */
+export interface RecipeTake {
+  item?: ItemId;
+  tag?: string;
+  count: number;
+}
+
+/** A recipe: stuff in the bag turned into new stuff over real seconds, with a tool and a skill. */
+export interface RecipeDef {
+  name: string;
+  takes: readonly RecipeTake[];
+  /** An item into the bag, or a thing set down in front of you. */
+  makes: { item?: ItemId; thing?: ThingId; count?: number };
+  /** A tool kind that must be in the hands or the bag. */
+  tool?: string;
+  skill: SkillId;
+  /** Least level of `skill` it needs (default 1). */
+  level?: number;
+  seconds: number;
+  /** Needs a fire close by (a lit spot or a thing that burns what touches it). */
+  heat?: boolean;
+  /** Learned by having touched every input (default true). */
+  discover?: boolean;
+}
+
+/** Pulled behind a body on wheels (a cart): it follows `gap` m back, and drags by its load and the ground. */
+export interface HitchDef {
+  gap: number;
+  /** Slowing per kg of cart and load (times the ground material's `roll`). */
+  drag: number;
+  /** Farther than this from the puller (stuck at stairs, a wall, deep water) and it comes loose. */
+  loose: number;
+}
+
+export interface GatherRules {
+  /** Blows with the yield's tool hit its stuff this much harder. */
+  toolStrike: number;
+  without: number;
+  /** Chance per skill level above 1 of one more of each stack. */
+  perLevel: number;
+  /** Skill experience per yield. */
+  xp: number;
+}
+
+export interface CarryRules {
+  /** Load (kg) before you slow: base + might and Labour levels. */
+  base: number;
+  perMight: number;
+  perLabour: number;
+  /** Labour experience per second walking while loaded past half the limit or pulling. */
+  xp: number;
+}
+
+export interface CraftRules {
+  /** Metres from where you began before the work pauses. */
+  reach: number;
+  /** Skill experience per second of work. */
+  xp: number;
+  /** Each level above the recipe's makes it this share quicker (at most half). */
+  faster: number;
+  /** Metres around you a fire counts for `heat` recipes. */
+  heatReach: number;
+}

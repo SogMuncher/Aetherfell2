@@ -4,7 +4,7 @@ import type { InputSnapshot } from './input';
 import type { ItemId, RuneId, SpellHabit, SpellId } from './defs';
 import type { PlayerCheats } from './cheats';
 
-export type SkillId = 'blade' | 'evocation' | 'athletics' | 'charisma';
+export type SkillId = 'blade' | 'evocation' | 'athletics' | 'charisma' | 'craft' | 'labour';
 
 export interface Skill {
   level: number;
@@ -35,6 +35,10 @@ export interface Sheet {
   skills: Record<SkillId, Skill>;
   /** How pressing each need is (0..1, content/needs.ts); people only, travellers have none. */
   needs?: Record<string, number>;
+  /** Items and tags picked up so far (travellers): a recipe whose every input is here is learned. */
+  touched?: string[];
+  /** Recipes known (ids in content/recipes.ts). */
+  known?: string[];
 }
 
 export interface DialogueOption {

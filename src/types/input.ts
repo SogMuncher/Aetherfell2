@@ -69,6 +69,8 @@ export interface InputSnapshot {
   stow: { entity: number; item: ItemId; put: boolean } | null;
   /** The trade box: what you put in and what you ask for from whoever you are talking to. */
   barter: { give: ItemStack[]; take: ItemStack[] } | null;
+  /** The craft window: start working this recipe ('' stops the work). */
+  craft: string | null;
 }
 
 export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
@@ -97,5 +99,6 @@ export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
     choice: null,
     stow: null,
     barter: null,
+    craft: null,
   };
 }

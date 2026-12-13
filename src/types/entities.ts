@@ -88,6 +88,10 @@ export interface ActorData {
   using?: { item: ItemId; t: number; hp: number };
   /** The big thing (crate, pot, barrel) carried in both hands, if any. Players and creatures alike. */
   holding: number | null;
+  /** The cart (entity id) hitched behind, if any. */
+  towing?: number | null;
+  /** A recipe being worked: done when `t` reaches its time; paused away from (`x`,`y`), broken off if hurt. */
+  working?: { recipe: string; t: number; x: number; y: number; hp: number };
   /** Set by a controller to lift this thing in both hands (sim/rpg/carrying.ts). */
   wantLift?: number | null;
   /** Set by a controller to heave what it carries (`power` 0 sets it down at its feet). */
@@ -250,6 +254,8 @@ export interface Entity {
   dead: boolean;
   /** Who is carrying this entity. */
   heldBy: number | null;
+  /** Pulled behind this body (a hitched cart). */
+  towedBy?: number;
   /** Who last threw it (credited for what it breaks). */
   thrownBy: number | null;
   /** Ticks this entity has existed. */

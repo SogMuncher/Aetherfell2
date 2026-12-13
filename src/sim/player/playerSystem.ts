@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { GROUND_Z, bagOf, unpackSpot } from '../../types';
-import { composeSpell, isDisabled, moveFactor, liftable, restStamina, stackWeight, swimming as isSwimming, thingDef, wornGlider, wornWeight } from '../../content';
+import { composeSpell, isDisabled, moveFactor, liftable, restStamina, stackWeight, swimming as isSwimming, thingDef, towSpeed, wornGlider, wornWeight } from '../../content';
 import { climbChain } from './climbing';
 import { glideStep } from './gliding';
 
@@ -66,7 +66,9 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     const held = a.holding !== null ? state.entities.get(a.holding) : undefined;
     const heldDef = held ? thingDef(content, held.def) : null;
     const swimming = isSwimming(tiles, e.pos.x, e.pos.y, e.z);
-    const carryLimit = 30 + a.sheet.stats.might * 4;
+    const cr = content.rules.carry;
+    const carryLimit = cr.base + a.sheet.stats.might * cr.perMight + (a.sheet.skills.labour.level - 1) * cr.perLabour;
+    const towed = a.towing != null ? state.entities.get(a.towing) : undefined;
     const load = stackWeight(bagOf(e)) + wornWeight(content, e.worn) + (heldDef ? heldDef.body.mass * 0.25 : 0);
     let speed = (def.actor?.speed ?? 4) * (1 + (a.sheet.skills.athletics.level - 1) * 0.03);
     const winding = a.charge != null;
@@ -76,6 +78,8 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     if (a.guard) speed *= 0.5;
     if (winding) speed *= content.rules.combat.charge.slow;
     if (load > carryLimit && !p.cheats?.feather) speed *= 0.55;
+    if (towed) speed *= towSpeed(content, towed, tiles.info(towed.pos.x, towed.pos.y).material);
+    if ((towed || load > carryLimit / 2) && len > 0.1) a.sheet.skills.labour.xp += cr.xp;
     speed *= p.cheats?.speed ?? 1;
     speed *= moveFactor(content, e.status);
 
@@ -132,7 +136,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.cooldown = 4;
       // The same lift and heave creatures use (sim/rpg/carrying.ts).
       if (held) a.wantHeave = { yaw: e.angle, lift: input.pitch * 0.9, power: 1 };
-      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o))?.id ?? null;
+      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o) || (!!thingDef(content, o.def).hitch && o.towedBy === undefined))?.id ?? a.towing ?? null;
     }
 
     if (input.interact && p.cooldown === 0) {

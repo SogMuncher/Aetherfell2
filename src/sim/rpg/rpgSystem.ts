@@ -3,10 +3,11 @@ import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
 import { isDisabled, itemDef, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
 import { pickFromView, throwFromBag, throwHeld } from './throwing';
-import { heave, lift } from './carrying';
+import { heave, lift, tow } from './carrying';
+import { startWork, touchBag, work } from './crafting';
 
 /**
- * Progression: skills that grow by doing (blade, evocation, athletics, charisma), picking things up,
+ * Progression: skills that grow by doing (blade, evocation, athletics, charisma, craft, labour), picking things up, making things,
  * using and dropping items, and keeping the shared party quest log up to date.
  */
 export const rpgSystem: SimSystem = (ctx: SimContext) => {
@@ -32,6 +33,7 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     else if (a.wantLift != null) lift(ctx, e, a.wantLift);
     a.wantHeave = null;
     a.wantLift = null;
+    if (a.towing != null) tow(ctx, e);
   }
 
   // Creatures pick up and throw with the same hands players use (their brain asks via wantPick / wantThrow).
@@ -51,6 +53,9 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     const e = state.entities.get(id);
     const p = e?.player;
     if (!e || !p) continue;
+    if (p.input.craft !== null) startWork(ctx, e, p.input.craft);
+    work(ctx, e);
+    if ((state.tick + e.id) % 10 === 0) touchBag(ctx, e);
     if (p.input.useItem) useItem(ctx, e, p, p.input.useItem);
     if (p.input.dropItem && removeItem(bagOf(e), p.input.dropItem, 1)) {
       const z = e.z + 1;

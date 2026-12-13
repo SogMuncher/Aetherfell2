@@ -9,6 +9,7 @@ import type { HandlingDef } from './handling';
 import type { CraftDef, StationDef } from '../craft';
 import type { SpeechDef } from './speech';
 import type { PersonMind } from './brains';
+import type { HitchDef, YieldDef } from './recipes';
 
 
 /** Which family of sounds a material makes underfoot and when struck. */
@@ -32,6 +33,10 @@ export interface MaterialDef {
   hardness: number;
   /** What flies off when it is struck: a kind of mote the renderer knows, its colour (0xRRGGBB), how many and how big. */
   debris?: { kind: 'dust' | 'leaf' | 'frost' | 'water'; colour: number; amount: number; size: number };
+  /** What breaking it drops (a tile's own `yield` comes first). */
+  yield?: YieldDef;
+  /** How hard wheels roll over it (cart drag ×, default 1). */
+  roll?: number;
 }
 
 export interface LightDef {
@@ -174,6 +179,8 @@ export interface ThingDef {
   mind?: PersonMind;
   /** Can be grabbed and thrown. */
   carry?: boolean;
+  /** Hitched behind a body (F) and pulled along on wheels. */
+  hitch?: HitchDef;
   /** Holds loot. With a lock, the key item is needed (or brute force). */
   container?: { loot: LootId; lock?: ItemId };
   /** Flies: its cells are built into the 3D layer and carried as one moving frame. */

@@ -2,6 +2,16 @@ import type { LootDef, LootId } from '../types';
 
 /** Drop tables: each entry rolls on its own. */
 export const LOOT: Record<LootId, LootDef> = {
+  // What broken stuff yields (materials' and tiles' `yield`), rolled where it gave way.
+  'yield.timber': { entries: [{ item: 'log', min: 2, max: 3, chance: 1 }] },
+  'yield.wood': { entries: [{ item: 'plank', min: 1, max: 2, chance: 1 }] },
+  'yield.stone': { entries: [{ item: 'roughStone', min: 1, max: 2, chance: 1 }, { item: 'flint', min: 1, max: 1, chance: 0.25 }] },
+  'yield.ore': { entries: [{ item: 'copperOre', min: 1, max: 2, chance: 0.7 }, { item: 'tinOre', min: 1, max: 1, chance: 0.35 }, { item: 'ironOre', min: 1, max: 2, chance: 0.45 }, { item: 'silverOre', min: 1, max: 1, chance: 0.12 }, { item: 'aetherCrystal', min: 1, max: 1, chance: 0.05 }] },
+  'yield.sand': { entries: [{ item: 'sand', min: 1, max: 1, chance: 1 }] },
+  'yield.clay': { entries: [{ item: 'clay', min: 1, max: 1, chance: 1 }] },
+  'yield.peat': { entries: [{ item: 'peat', min: 1, max: 1, chance: 1 }] },
+  'yield.hide': { entries: [{ item: 'rawhide', min: 1, max: 1, chance: 1 }] },
+  'yield.fibre': { entries: [{ item: 'fibre', min: 2, max: 3, chance: 1 }] },
   wolf: { entries: [{ item: 'wolfPelt', min: 1, max: 1, chance: 1 }] },
   deer: { entries: [{ item: 'venison', min: 2, max: 2, chance: 1 }] },
   finch: { entries: [{ item: 'feather', min: 1, max: 1, chance: 0.4 }] },

@@ -103,6 +103,7 @@ export function gearItem(t: GearTables, id: ItemId): ItemDef | null {
       look: { parts: made.parts, features: made.features, grow: made.grow, shell: mat.tint, glow, sparkle: q.sheen > 0.8 || !!en, plate: Math.min(1, (f.plate + mat.plate) / 2 + 0.05), surface: mat.surface },
       ...(weapon ? { weapon } : {}),
       ...(armour ? { armour } : {}),
+      ...(f.tool ? { tool: f.tool } : {}),
     };
   }
   m.set(id, def);

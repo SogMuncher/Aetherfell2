@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SwingState, WeaponStats } from '../../types';
 import { GROUND_Z } from '../../types';
-import { rowAt, takeBlows } from '../../content';
+import { heldTool, rowAt, spotYield, takeBlows } from '../../content';
 
 /**
  * What is in the hands takes `loss` blows. Any item can be swung, so any item wears: when nothing
@@ -46,6 +46,14 @@ export function strikeSurface(ctx: SimContext, e: Entity, sw: SwingState, w: Wea
       hit = { x, y, tx: Math.floor(x), ty: Math.floor(y), tz: GROUND_Z };
       break;
     }
+  }
+  // Nothing standing in the way: a digging tool bites into the ground in front, if it is its stuff (sand, mud, peat).
+  const tool = heldTool(content, e);
+  if (!hit && tool) {
+    const gx = e.pos.x + Math.cos(e.angle) * 1.2;
+    const gy = e.pos.y + Math.sin(e.angle) * 1.2;
+    const g = tiles.info(gx, gy);
+    if (g.durability !== undefined && spotYield(content, g)?.tool === tool && Math.abs(tiles.ground(gx, gy) - e.z) < 1.2 && !ctx.matter.cellAt(gx, gy, e.z - 0.2)) hit = { x: gx, y: gy, tx: Math.floor(gx), ty: Math.floor(gy), tz: GROUND_Z };
   }
   if (!hit) return;
   const inf = ctx.matter.info(hit.tx, hit.ty, hit.tz);

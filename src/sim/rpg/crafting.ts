@@ -1,0 +1,97 @@
+// Making things: recipes learned once every input has been in your bag, then worked from the bag over real seconds (sim/rpg)
+import type { Entity, SimContext } from '../../types';
+import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
+import { craftProblem, fits, isDisabled, itemDef, takeName, thingDef, workTicks } from '../../content';
+
+/** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
+export function touchBag(ctx: SimContext, e: Entity): void {
+  const sh = e.actor?.sheet;
+  if (!sh || !e.actor) return;
+  const touched = (sh.touched ??= []);
+  const known = (sh.known ??= []);
+  let grew = false;
+  const ids = bagOf(e).map((s) => s.id);
+  if (e.actor.weapon) ids.push(e.actor.weapon);
+  for (const id of ids) {
+    for (const k of [id, ...(itemDef(ctx.content, id)?.tags ?? [])]) {
+      if (touched.includes(k)) continue;
+      touched.push(k);
+      grew = true;
+    }
+  }
+  if (!grew) return;
+  for (const [id, r] of Object.entries(ctx.content.recipes)) {
+    if (r.discover === false || known.includes(id)) continue;
+    if (!r.takes.every((t) => touched.includes(t.item ?? t.tag ?? ''))) continue;
+    known.push(id);
+    if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `${r.takes.map((t) => takeName(ctx.content, t)).join(' and ')}: you could make ${r.name.toLowerCase()} (K).` });
+  }
+}
+
+/** A fire close by: a burning spot of ground or floor, or a thing that burns what touches it (a campfire). */
+function nearFire(ctx: SimContext, e: Entity): boolean {
+  const reach = ctx.content.rules.crafting.heatReach;
+  for (const o of ctx.query.near(e.pos.x, e.pos.y, reach)) {
+    if ((o.status.burning ?? 0) > 0 || thingDef(ctx.content, o.def).contact?.effects.some((f) => f.type === 'heat')) return true;
+  }
+  const z = ctx.matter.cellAt(e.pos.x, e.pos.y, e.z - 0.2)?.z ?? GROUND_Z;
+  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) if (ctx.matter.get('fire', Math.floor(e.pos.x) + dx, Math.floor(e.pos.y) + dy, z) > 0) return true;
+  return false;
+}
+
+/** Begins working a recipe (or stops, for ''): told why not when it cannot be done. */
+export function startWork(ctx: SimContext, e: Entity, id: string): void {
+  const a = e.actor;
+  if (!a) return;
+  if (id === '') {
+    delete a.working;
+    return;
+  }
+  const why = craftProblem(ctx.content, e, id) ?? (ctx.content.recipes[id]?.heat && !nearFire(ctx, e) ? 'You need a fire close by.' : null);
+  if (why) {
+    if (e.player) ctx.emit({ type: 'notice', player: e.id, text: why });
+    return;
+  }
+  a.working = { recipe: id, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp };
+}
+
+/** One tick of work: paused while you are away from where you began, broken off if you are hurt, done when the time is up. */
+export function work(ctx: SimContext, e: Entity): void {
+  const a = e.actor;
+  const w = a?.working;
+  if (!a || !w) return;
+  const { content } = ctx;
+  const r = content.recipes[w.recipe];
+  const tell = (text: string): void => {
+    if (e.player) ctx.emit({ type: 'notice', player: e.id, text });
+  };
+  if (!r || e.dead || e.hp < w.hp || (e.player?.downed ?? 0) > 0 || isDisabled(content, e.status)) {
+    delete a.working;
+    tell('The work is broken off.');
+    return;
+  }
+  if (Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > content.rules.crafting.reach) return;
+  if (++w.t < workTicks(content, r, e, ctx.dt)) return;
+  delete a.working;
+  const why = craftProblem(content, e, w.recipe) ?? (r.heat && !nearFire(ctx, e) ? 'The fire is too far off.' : null);
+  if (why) {
+    tell(why);
+    return;
+  }
+  const bag = bagOf(e);
+  for (const t of r.takes) {
+    let left = t.count;
+    for (const s of [...bag]) {
+      if (left <= 0) break;
+      if (!fits(content, t, s.id)) continue;
+      const n = Math.min(left, s.count);
+      removeItem(bag, s.id, n);
+      left -= n;
+    }
+  }
+  if (r.makes.item) addItem(bag, r.makes.item, r.makes.count ?? 1);
+  if (r.makes.thing) ctx.spawn(r.makes.thing, e.pos.x + Math.cos(e.angle) * 1.4, e.pos.y + Math.sin(e.angle) * 1.4, { z: e.z, prevZ: e.z });
+  a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
+  ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y });
+  tell(`You made ${r.name.toLowerCase()}.`);
+}
