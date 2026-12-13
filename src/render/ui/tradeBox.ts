@@ -65,18 +65,23 @@ export class TradeBox {
     this.key = key;
     const ask = new Map<ItemId, number>(t.goods.map((g) => [g.id, g.ask]));
     const coin = `<img class="c" alt="" src="${iconUrl(CONTENT.rules.currency)}">`;
+    const name = (id: ItemId): string => itemDef(CONTENT, id)?.name ?? id;
+    // Clicking a ware also shows its note, so you see what you just put in the box.
     const ware = (k: string, id: ItemId, n: number, price: number | undefined): string =>
-      n <= 0 ? '' : `<button class="ware" data-k="${k}" data-id="${esc(id)}"><img alt="" draggable="false" src="${iconUrl(id)}"><span class="n">${n > 1 ? n : ''}</span><span class="p">${price ?? '?'}</span></button>`;
+      n <= 0 ? '' : `<button class="ware" data-k="${k}" data-id="${esc(id)}" data-tip="${esc(`${name(id)}${n > 1 ? ` ×${n}` : ''}\n${price === undefined ? (k === 'give' ? 'They will not buy this' : '') : `${price} each`}`)}"><img alt="" draggable="false" src="${iconUrl(id)}"><span class="n">${n > 1 ? n : ''}</span><span class="p">${price ?? '?'}</span></button>`;
     const row = (k: string, s: ItemStack, price: number): string =>
-      `<div class="row" data-k="${k}" data-id="${esc(s.id)}"><img alt="" src="${iconUrl(s.id)}">${s.count} × ${esc(itemDef(CONTENT, s.id)?.name ?? s.id)}<b>${price * s.count}</b></div>`;
+      `<div class="row" data-k="${k}" data-id="${esc(s.id)}"><img alt="" src="${iconUrl(s.id)}">${s.count} × ${esc(name(s.id))}<b>${price * s.count}</b></div>`;
     const sum = (l: ItemStack[], p: (id: ItemId) => number): number => l.reduce((a, s) => a + p(s.id) * s.count, 0);
     const askOf = (id: ItemId): number => ask.get(id) ?? 0;
     const bidOf = (id: ItemId): number => t.bids[id] ?? 0;
+    const none = '<span class="dim">Nothing</span>';
+    const theirs = t.goods.map((g) => ware('take', g.id, g.count - countItem(this.take, g.id), g.ask)).join('');
+    const yours = bag.map((s) => ware('give', s.id, s.count - countItem(this.give, s.id), t.bids[s.id])).join('');
     this.el.innerHTML =
-      `<div class="cols"><div class="col"><h3>${esc(d.speakerName)}</h3><div class="goods">${t.goods.map((g) => ware('take', g.id, g.count - countItem(this.take, g.id), g.ask)).join('')}</div></div>` +
-      `<div class="col"><h3>You</h3><div class="goods">${bag.map((s) => ware('give', s.id, s.count - countItem(this.give, s.id), t.bids[s.id])).join('')}</div></div></div>` +
+      `<div class="cols"><div class="col"><h3>${esc(d.speakerName)}</h3><div class="goods">${theirs || none}</div></div>` +
+      `<div class="col"><h3>You</h3><div class="goods">${yours || none}</div></div></div>` +
       `<div class="cols box"><div class="col">${this.take.map((s) => row('untake', s, askOf(s.id))).join('')}<div class="sum">${coin}${sum(this.take, askOf)}</div></div>` +
       `<div class="col">${this.give.map((s) => row('ungive', s, bidOf(s.id))).join('')}<div class="sum">${coin}${sum(this.give, bidOf)}</div></div></div>` +
-      `<button class="deal" data-k="deal">Offer</button>`;
+      `<button class="deal" data-k="deal"${this.give.length || this.take.length ? '' : ' disabled'}>Offer</button>`;
   }
 }
