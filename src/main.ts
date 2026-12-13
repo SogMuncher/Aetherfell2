@@ -15,7 +15,7 @@ import type { MenuAction } from './render';
 import { SettingsStore } from './settings';
 import { SettingsLink } from './settingsLink';
 import type { BodyRegionId, CheatValue, Command, ItemId, ItemStack, Making, RuneId, SimEvent, SimState, ThrowAim } from './types';
-import { startTicker } from './clock';
+import { TickClock, startTicker } from './clock';
 import { JobPool } from './jobs/jobPool';
 import JobWorker from './jobs/jobWorker?worker&inline';
 import { TICK_DT } from './types';
@@ -177,34 +177,24 @@ function handleUi(actions: UiAction[]): void {
 
 
 let last = performance.now();
-let acc = 0;
 let fps = 60;
-/** The world's own clock: when it last advanced (ms), and when the latest tick ran (for smooth drawing). */
-let clockAt = performance.now();
-let tickedAt = performance.now();
+/** The world's own clock: 50 ms steps by the real clock, and where a drawn frame falls between two of them. */
+const clock = new TickClock(TICK_MS, performance.now());
 
 /**
  * Advances the world in fixed 50 ms ticks by the real clock. Called by the background-proof ticker
  * and at the start of every drawn frame, so it neither waits for drawing nor stops in a hidden tab.
  * Solo/host: run the real sim. Guest: send the input and move ourselves straight away (predict).
  */
-function stepWorld(): void {
-  const now = performance.now();
-  const dtMs = Math.min(250, now - clockAt);
-  clockAt = now;
-  if (!running) return;
-  acc += dtMs;
-  let steps = 0;
-  while (acc >= TICK_MS && steps < 5) {
-    acc -= TICK_MS;
-    steps++;
-    tickedAt = now;
+function stepWorld(now = performance.now()): void {
+  // A frame runs only the steps due by its own time, so what it draws is never a step ahead of it.
+  const steps = clock.advance(now, running);
+  for (let i = 0; i < steps; i++) {
     const snap = input.snapshot(ui.blocking && !input.dialogueOpen, ui.menuOpen || ui.settings.open);
     play.tick(snap);
   }
-  if (acc > TICK_MS * 5) acc = 0;
 }
-startTicker(stepWorld);
+startTicker(() => stepWorld());
 
 function frame(now: number): void {
   const dt = Math.min(0.1, (now - last) / 1000);
@@ -218,7 +208,7 @@ function frame(now: number): void {
   const uiActions = input.poll();
   if (running) handleUi(uiActions);
 
-  stepWorld();
+  stepWorld(now);
   if (running) {
     autosave.tick(now);
     play.frame(now);
@@ -226,7 +216,7 @@ function frame(now: number): void {
 
   const me = localEntityId();
   const meEntity = me !== null ? (sim.state.entities.get(me) ?? null) : null;
-  const sinceTick = Math.min(1, Math.max(0, (now - tickedAt) / TICK_MS));
+  const sinceTick = clock.alpha(now);
   const alpha = sinceTick;
   const menuYaw = now * 0.00004;
   renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt });
