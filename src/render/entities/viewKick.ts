@@ -19,10 +19,15 @@ export class ViewKick {
 
   /** A blow you land rings through the weapon: back along its axis and twisting. */
   landed(power: number): void {
+    this.knock(power);
+    this.lit(CONTENT.viewmodel.impact.flash * (0.6 + power * 0.6), power);
+  }
+
+  /** A knock with no flash (a stroke of work on the bench). */
+  knock(power: number): void {
     const vm = CONTENT.viewmodel;
     this.v.z -= vm.kick.push * (0.5 + power) * 14;
     this.v.r += (Math.random() < 0.5 ? -1 : 1) * vm.kick.twist * (0.5 + power) * 8;
-    this.lit(vm.impact.flash * (0.6 + power * 0.6), power);
   }
 
   /** A blow caught on your guard (or parried), seen from `yaw`: thrown the way it came. */

@@ -26,7 +26,8 @@ export const VIEWMODEL: ViewmodelDef = {
   sway: { walk: 0.012, breath: 0.004, turn: 0.35, follow: 9 },
   inertia: { side: 0.15, up: 0.1, ahead: 0.12, stiff: 120, damp: 16, most: 0.06, tilt: 2, reset: 2 },
   bobFade: 10,
-  hands: { size: 0.045, glove: 0x7a5536, off: { x: -0.27, y: -0.3, z: 0.52 }, offGuard: { x: -0.13, y: -0.2, z: 0.5 }, cast: { x: -0.17, y: -0.15, z: 0.46 }, away: { x: -0.3, y: -0.75, z: 0.5 }, rest: { x: 0, y: 0.09, z: 0 }, follow: 9, glow: 0.9, shiver: 0.004 },
+  work: { place: { x: -0.07, y: -0.03, z: 0.04 }, lift: 0.09, back: 0.03, tip: 0.5, rise: 0.72, ring: 0.3, stir: 0.035, ease: 7, pause: 0.25 },
+  hands: { size: 0.045, glove: 0x7a5536, off: { x: -0.27, y: -0.3, z: 0.52 }, offGuard: { x: -0.13, y: -0.2, z: 0.5 }, work: { x: -0.17, y: -0.2, z: 0.52 }, cast: { x: -0.17, y: -0.15, z: 0.46 }, away: { x: -0.3, y: -0.75, z: 0.5 }, rest: { x: 0, y: 0.09, z: 0 }, follow: 9, glow: 0.9, shiver: 0.004 },
   kick: { stiff: 260, damp: 14, push: 0.07, twist: 0.35 },
   // A caught blow pushes the guard the way it travelled: a sweep to the attacker's left comes from your left and shoves right, a chop drives it down, a thrust back at you.
   // Diagonals left out are the mix of their neighbours, read at the blow's analog angle.

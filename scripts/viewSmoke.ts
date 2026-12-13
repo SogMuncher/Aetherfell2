@@ -7,6 +7,7 @@ import type { HandPose, SimEvent } from '../src/types';
 import { ViewInertia } from '../src/render/entities/viewInertia';
 import { ViewKick } from '../src/render/entities/viewKick';
 import { ViewSwap } from '../src/render/entities/viewSwap';
+import { ViewWork } from '../src/render/entities/viewWork';
 import { check, makeRng, spawner, world } from './smokeKit';
 
 const STEP = 50;
@@ -309,4 +310,45 @@ const walkAt = (v: number) => (b: Body): void => {
   check('putting away lowers the item, then the fists rise', away.seen[0]!.shown === 'gear:sword:iron:common' && away.swapAt > 10 && away.jump < 0.12 && away.seen.at(-1)!.dip === 0);
   const thrown = run({ type: 'equip', entity: 1, item: null }, 'gear:spear:iron:common', null);
   check('a thrown thing is gone at once and the empty hand rises from the hip', thrown.swapAt === 0 && thrown.seen[0]!.dip > 0.95 && thrown.jump < 0.12 && thrown.seen.at(-1)!.dip === 0);
+}
+{
+  // Working a recipe: frames at `hz` while the world ticks at 20 Hz, then the work stops.
+  const { me } = world();
+  const wdef = CONTENT.viewmodel.work;
+  const every = CONTENT.rules.crafting.stroke;
+  const work = (hz: number, recipe: string) => {
+    const vw = new ViewWork();
+    const a = me.actor!;
+    a.working = { recipe, t: 0, x: me.pos.x, y: me.pos.y, hp: 10 };
+    const ys: number[] = [];
+    const xs: number[] = [];
+    const lands: number[] = [];
+    let ms = 0;
+    for (let k = 0; k < hz * 5; k++) {
+      ms += 1000 / hz;
+      const ticks = Math.floor(ms / 50);
+      if (k < hz * 3.5 && a.working) a.working.t = ticks;
+      else if (k === Math.floor(hz * 3.5)) delete a.working;
+      const pose = { x: 0, y: 0, z: 0, lean: 0, pitch: 0, roll: 0, reach: 1 };
+      if (vw.apply(pose, me, (ms % 50) / 50, 1 / hz, wdef)) lands.push(ms / 50);
+      ys.push(pose.y);
+      xs.push(pose.x);
+    }
+    delete a.working;
+    return { ys, xs, lands, vw };
+  };
+  const h = work(60, 'planks');
+  const top = Math.max(...h.ys.slice(60, 180));
+  // Each landing falls on a stroke's tick, and right after it the hand is at its lowest.
+  const onBeat = h.lands.every((t) => Math.abs(t / every - Math.round(t / every)) < 1.5 / every);
+  check('working lifts the hand and brings it down on every stroke, on its beat', h.lands.length >= 4 && onBeat && top > wdef.place.y + wdef.lift * 0.9, `${h.lands.length} strokes, top ${(top * 100).toFixed(1)} cm`);
+  let upJump = 0;
+  for (let k = 1; k < h.ys.length; k++) upJump = Math.max(upJump, h.ys[k]! - h.ys[k - 1]!);
+  check('the hand rises smoothly (only the blow itself is quick)', upJump < 0.01, `${(upJump * 100).toFixed(2)} cm a frame at most`);
+  check('it eases away when the work ends', Math.abs(h.ys.at(-1)!) < 0.002 && h.vw.mix < 0.05);
+  const hi = work(144, 'planks');
+  check('strokes land alike at 60 and 144 frames a second', Math.abs(hi.lands.length - h.lands.length) <= 1 && Math.abs(Math.max(...hi.ys.slice(144, 432)) - top) < 0.004);
+  const r = work(60, 'roast');
+  const spread = Math.max(...r.xs.slice(60, 180)) - Math.min(...r.xs.slice(60, 180));
+  check('roasting over a fire stirs instead of hammering', r.lands.length === 0 && spread > wdef.stir && Math.max(...r.ys.slice(60, 180)) - Math.min(...r.ys.slice(60, 180)) < 0.002, `${(spread * 100).toFixed(1)} cm round`);
 }
