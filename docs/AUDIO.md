@@ -9,7 +9,8 @@
   rattle while it winds in and a clank when stowed, lever notches, `station`/`call`/`answer` events). Aboard, signal `voyage` picks the
   `voyage` style (the world theme, easy and warm). `ambience.ts`: the ambient bed + one-shots from `ambientSounds.ts` (data:
   each sound is `where: 'sky'|'deep'`, day/night, needs trees/water/wind/dry…). Sky sounds, wind, rain and thunder only play
-  in a realm with `sky`; the deep has cave air, drips, rumbles, moans.
+  in a realm with `sky`; wind, gusts and leaves fade, and sky one-shots stop, as the room's `enclosed` rises (a roof, a barrow's
+  hallway), so walking below is never heard as a switch. The deep has cave air, drips, rumbles, moans.
 - 3D: `engine.spatial(right, up, ahead, open, prio)` takes one of 48 pooled HRTF channels (`emitters.ts`); when all are
   busy the least important (loudness x prio, less as it nears its end) fades out for the newcomer, so nothing important is
   ever dropped. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`
