@@ -8,6 +8,7 @@ import { blitWarped, heldSprite, warpPoints } from './spriteWarp';
 import type { Warp, WarpPoints } from './spriteWarp';
 import { ViewKick } from './viewKick';
 import { ViewInertia } from './viewInertia';
+import { ViewHands } from './viewHands';
 import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, swingOut, toHand } from './viewPose';
@@ -23,8 +24,6 @@ import type { Pose3, SwingStart } from './viewPose';
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
-
-
 
 export interface ViewFrame {
   yaw: number;
@@ -58,6 +57,7 @@ export class ViewModel {
   private readonly trail: { tx: number; ty: number; mx: number; my: number; t: number }[] = [];
   private readonly kick = new ViewKick();
   private readonly inertia = new ViewInertia();
+  private readonly hands = new ViewHands();
   /** How much of the walk's bob the hand shows: none mid-swing, eased back after. */
   private walkMix = 1;
   /** Putting away / drawing (R): what was in the hand before, and how far along the move is (0..1; past half the new item rises). */
@@ -174,6 +174,7 @@ export class ViewModel {
     // Sheathing: down to the hip and the new item back up.
     const dip = this.swapT < 1 ? smooth(1 - Math.abs(this.swapT * 2 - 1)) : 0;
     const pose: HandPose = toHand(dip > 0 ? mix(cur, fromHand(vm.stow.pose), dip) : cur);
+    const base = { x: pose.x, y: pose.y, z: pose.z };
     const walk = Math.abs(Math.sin(f.bob));
     // Walking bobs the hand in a figure of eight (faded out while swinging, never cut); breathing lifts it a little.
     this.walkMix += ((sw || c ? 0 : 1) - this.walkMix) * (1 - Math.exp(-vm.bobFade * dt));
@@ -189,6 +190,7 @@ export class ViewModel {
     pose.x += this.swayX;
     pose.y += this.swayY;
     pose.roll += this.swayX * 2;
+    const moved = { x: pose.x - base.x, y: pose.y - base.y, z: pose.z - base.z };
     // A blow rings through it (spring), and a held-still blow trembles.
     this.kick.apply(pose, dt);
     const buzz = frozen ? 0.006 : shake;
@@ -275,7 +277,7 @@ export class ViewModel {
     }
     // A landed blow flashes where the weapon meets it: a bright core and a short star of streaks.
     const kick = this.kick;
-    if (kick.flash > 0 && sprite) {
+    if (kick.flash > 0 && (sprite || shown === null)) {
       const k = Math.min(1.5, kick.flash / Math.max(0.01, vm.impact.flash));
       const r = H * (0.025 + Math.min(1.5, kick.flashPower) * 0.03) * (1.4 - k * 0.4);
       const ic = brand?.core ?? { r: 255, g: 236, b: 200 };
@@ -288,6 +290,9 @@ export class ViewModel {
       }
       kick.flash = Math.max(0, kick.flash - dt);
     }
+    // Bare hands (nothing held, not hauling something in both arms), and the other hand raised to gather a spell.
+    const bare = shown === null && a.holding == null;
+    this.hands.draw(vp, { main: bare ? pose : null, guard: !!a.guard, still: !a.swing && !a.guard && !a.charge, channel: a.sheet.channel ?? null, moved, r: warp.r, g: warp.g, b: warp.b, dt, time: f.time }, vm.hands, vm.focal);
     this.motes.fx(vp, dt, H);
   }
 }
