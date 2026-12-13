@@ -116,7 +116,8 @@ function catchingUp(ctx: SimContext): void {
 
 /**
  * Through a passage: its twin here is the same hallway at the same spot, so whoever is in the hallway walks on unchanged,
- * only lifted to the twin's level (the step and speed they had go on); anyone else of the party is set down at its way.
+ * only lifted to the twin's level (the step, speed and last tick's motion go on, so the view never stalls); anyone else of
+ * the party is set down a step past its way, on the side they arrive on (the twin's way faces back, so they cross nothing).
  */
 function walkOn(ctx: SimContext, tiles: WorldTiles, from: PassageRef): boolean {
   const { state } = ctx;
@@ -133,14 +134,17 @@ function walkOn(ctx: SimContext, tiles: WorldTiles, from: PassageRef): boolean {
   party.forEach((e, k) => {
     const inside = e.pos.x >= from.x && e.pos.x < from.x + fx && e.pos.y >= from.y && e.pos.y < from.y + fy && e.z <= from.z + 0.6 && e.z >= from.z - P.down[0] - P.down[1] - 1;
     if (!inside && way) {
-      e.pos.x = way.pos.x + Math.cos(k * 2.4) * 0.4;
-      e.pos.y = way.pos.y + Math.sin(k * 2.4) * 0.4;
-      e.z = way.z + 0.05;
+      const ax = Math.cos(way.angle);
+      const ay = Math.sin(way.angle);
+      const across = (k % 3) * 0.4 - 0.4;
+      e.pos.x = e.prev.x = way.pos.x - ax * 1 - ay * across;
+      e.pos.y = e.prev.y = way.pos.y - ay * 1 + ax * across;
+      e.z = e.prevZ = way.z + 0.05;
       e.vel.x = e.vel.y = e.vz = 0;
-    } else e.z += lift;
-    e.prev.x = e.pos.x;
-    e.prev.y = e.pos.y;
-    e.prevZ = e.z;
+    } else {
+      e.z += lift;
+      e.prevZ += lift;
+    }
     if (e.ai) {
       e.ai.path = undefined;
       e.ai.aim = undefined;

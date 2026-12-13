@@ -3,9 +3,10 @@ import type { Entity, ReadonlyTiles, ReadonlyVolume, SimContext, SimSystem, Thin
 import { GROUND_Z, SHOWN_STATES } from '../../types';
 import { thingDef } from '../../content';
 import { impacts } from './impacts';
+import { separateBodies } from './separate';
 import { drift, stirWater } from '../splash';
 
-const MAX_STEP = 0.55;
+export const MAX_STEP = 0.55;
 /** Knockback left after each tick (it fades in about a third of a second). */
 const KB_FADE = 0.8;
 /** Furthest a far walker moves in one paced step (m): under a wall's thickness, so none is ever stepped through. */
@@ -70,7 +71,7 @@ function volumeFloor(vol: ReadonlyVolume, x: number, y: number, r: number, zMax:
 }
 
 /** Is a body at (x, y) with its feet at `z0` and head at `z1` inside something solid in the 3D layer? */
-function volumeBlocked(vol: ReadonlyVolume, x: number, y: number, r: number, z0: number, z1: number): boolean {
+export function volumeBlocked(vol: ReadonlyVolume, x: number, y: number, r: number, z0: number, z1: number): boolean {
   if (vol.bricks.size === 0) return false;
   return vol.solidBetween(x - r, y - r, z0, z1) || vol.solidBetween(x + r, y - r, z0, z1) || vol.solidBetween(x - r, y + r, z0, z1) || vol.solidBetween(x + r, y + r, z0, z1);
 }
@@ -252,49 +253,11 @@ function walkPace(ctx: SimContext, e: Entity): number {
 }
 
 /** Still, and not a creature: two such things never push each other, so only moving bodies look for neighbours. */
-function still(e: Entity): boolean {
+export function still(e: Entity): boolean {
   return !e.actor && e.vel.x === 0 && e.vel.y === 0 && e.vz === 0 && !e.kb;
 }
 
 /** Folk (not a player) standing on the ground, not moving: their brain sets a speed before they step again. */
 function standing(e: Entity): boolean {
   return !!e.actor && !e.player && e.actor.onGround && !e.actor.aloft && e.vel.x === 0 && e.vel.y === 0 && e.vz === 0 && !e.kb;
-}
-
-function separateBodies(ctx: SimContext): void {
-  const { tiles, content } = ctx;
-  for (const a of ctx.query.lively()) {
-    if (still(a) || a.dead || a.heldBy !== null) continue;
-    const ad = thingDef(content, a.def);
-    // Far off, on the same turns its walk is paced to (rules.lod pace).
-    if (!ad.body.solid || (ctx.state.tick + a.id) % ctx.every(a.pos.x, a.pos.y) !== 0 || !ctx.awake(a.pos.x, a.pos.y)) continue;
-    for (const b of ctx.query.near(a.pos.x, a.pos.y, ad.body.radius + 1)) {
-      if (b === a || b.dead || (b.id < a.id && !still(b)) || b.heldBy !== null) continue;
-      const bd = thingDef(content, b.def);
-      if (!bd.body.solid) continue;
-      if (Math.abs(a.z - b.z) > Math.max(ad.body.height, bd.body.height)) continue;
-      const dx = b.pos.x - a.pos.x;
-      const dy = b.pos.y - a.pos.y;
-      const dist = Math.hypot(dx, dy) || 0.001;
-      const overlap = ad.body.radius + bd.body.radius - dist;
-      if (overlap <= 0) continue;
-      const total = ad.body.mass + bd.body.mass;
-      const pa = (bd.body.mass / total) * overlap;
-      const pb = (ad.body.mass / total) * overlap;
-      const ux = dx / dist;
-      const uy = dy / dist;
-      const ax = a.pos.x - ux * pa;
-      const ay = a.pos.y - uy * pa;
-      if (!tiles.blocked(ax, ay)) {
-        a.pos.x = ax;
-        a.pos.y = ay;
-      }
-      const bx = b.pos.x + ux * pb;
-      const by = b.pos.y + uy * pb;
-      if (!tiles.blocked(bx, by)) {
-        b.pos.x = bx;
-        b.pos.y = by;
-      }
-    }
-  }
 }

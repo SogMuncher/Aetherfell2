@@ -3,8 +3,9 @@ import type { Entity, SimContext, ThingDef } from '../../types';
 import { thingDef } from '../../content';
 
 /**
- * A traveller crossing a walk-in way's line this tick (across its facing, within its reach to either side) takes it. A line,
- * not a ring: whoever turns back after crossing crosses it again, so the realm always matches the side they stand on.
+ * A traveller crossing a walk-in way's line this tick the way it faces (within its reach to either side) takes it. A line,
+ * not a ring: the way at the other end faces back, so whoever turns back crosses it again, and a friend walking on behind
+ * (or someone stepping back after the party was not all near) crosses nothing: the realm always matches the side they stand on.
  */
 export function walkWays(ctx: SimContext): void {
   const { state } = ctx;
@@ -21,7 +22,7 @@ export function walkWays(ctx: SimContext): void {
       const now = (p.pos.x - e.pos.x) * ax + (p.pos.y - e.pos.y) * ay;
       const was = (p.prev.x - e.pos.x) * ax + (p.prev.y - e.pos.y) * ay;
       const side = Math.abs((p.pos.y - e.pos.y) * ax - (p.pos.x - e.pos.x) * ay);
-      if (side <= r && now < 0 !== was < 0) usePortal(ctx, p, e, way);
+      if (side <= r && was < 0 && now >= 0) usePortal(ctx, p, e, way);
     }
   }
 }
