@@ -24,9 +24,12 @@ function writeLayout(all: Record<string, Spot>): void {
   }
 }
 
-/** Forgets every moved piece: each goes back where its style puts it on the next start. */
+const RESET = 'aetherfell2-layout-reset';
+
+/** Forgets every moved piece and puts each back where its style puts it, now. */
 export function resetLayout(): void {
   writeLayout({});
+  window.dispatchEvent(new Event(RESET));
 }
 
 /**
@@ -79,12 +82,16 @@ export function makeMovable(el: HTMLElement, name: string): void {
   };
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
-  el.addEventListener('dblclick', (ev) => {
-    if (!isGrip(ev.target)) return;
+  const goHome = (): void => {
     win = null;
     Object.assign(el.style, home);
+  };
+  el.addEventListener('dblclick', (ev) => {
+    if (!isGrip(ev.target)) return;
+    goHome();
     save();
   });
+  window.addEventListener(RESET, goHome);
   window.addEventListener('resize', place);
   // Hidden windows have no size yet: place them again once they show.
   new ResizeObserver(place).observe(el);

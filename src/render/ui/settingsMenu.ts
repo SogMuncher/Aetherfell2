@@ -1,5 +1,5 @@
 import type { CheatValue, Entity, NetRole, SimState } from '../../types';
-import { makeMovable } from './movable';
+import { makeMovable, resetLayout } from './movable';
 import { CHEAT_CSS, CheatPanel } from './cheatMenu';
 import { SETTINGS, SETTING_GROUPS } from '../../settings';
 import type { SettingDef, SettingGroup, SettingsStore } from '../../settings';
@@ -108,7 +108,7 @@ export class SettingsMenu {
     const subs = secs.length > 1 ? `<div class="subs">${secs.map((x) => `<a data-sub="${esc(x)}" class="link${x === sub ? ' on' : ''}">${esc(x)}</a>`).join('')}</div>` : '';
     const body = cheat ? this.cheats.html(state, role, running, me, this.store.bool('allowGuestCheats')) : this.settingsHtml(this.tab as SettingGroup, sub);
     this.el.innerHTML = `<div class="leaf"><h2>Settings</h2><div class="tabs">${tabRow}</div>${subs}
-      <div class="foot">${this.tab === 'Debug cheats' ? '<span></span>' : `<button data-reset>Reset ${esc(this.tab.toLowerCase())}</button>`}${this.tab === 'Video' ? '<button data-apply class="go">Apply settings</button>' : ''}<button data-settings-close>Close <kbd>Esc</kbd></button></div></div><div class="leaf"><div class="body">${body}</div></div>`;
+      <div class="foot">${this.tab === 'Debug cheats' ? '<span></span>' : `<button data-reset>Reset ${esc(this.tab.toLowerCase())}</button>`}${this.tab === 'Video' ? '<button data-apply class="go">Apply settings</button>' : ''}${this.tab === 'Game' ? '<button data-layout>Put windows back</button>' : ''}<button data-settings-close>Close <kbd>Esc</kbd></button></div></div><div class="leaf"><div class="body">${body}</div></div>`;
     this.el.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
         this.tab = (b.dataset.tab as Tab | undefined) ?? 'Sound';
@@ -127,6 +127,7 @@ export class SettingsMenu {
       if (this.tab === 'Video') this.pending.clear();
       if (this.tab !== 'Debug cheats') this.store.reset(this.tab);
     });
+    this.el.querySelector('button[data-layout]')?.addEventListener('click', () => resetLayout());
     this.el.querySelector('button[data-apply]')?.addEventListener('click', () => {
       const all = [...this.pending];
       this.pending.clear();
