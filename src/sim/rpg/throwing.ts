@@ -33,15 +33,24 @@ export function throwHeld(ctx: SimContext, e: Entity, p: PlayerData): void {
   letGo(ctx, e, { item, yaw: e.angle, lift: p.input.pitch * 0.9, power: atFeet ? 0 : 1 }, atFeet);
 }
 
+/** How finely the way out is looked along (m): finer than the thinnest wall, a quarter of a tile. */
+const OUT_STEP = 0.25;
+
 /**
  * Where something leaving the hands appears: `dist` out along the facing, or nearer when a wall (or a wall of the 3D
- * layer) stands there, so nothing dropped or thrown against a wall ends up lost inside it.
+ * layer) stands in the way, so nothing dropped, thrown or built against a wall ends up inside it or beyond it.
  */
 export function outFrom(ctx: SimContext, e: Entity, cos: number, sin: number, dist: number, z: number): { x: number; y: number } {
-  for (const d of [dist, dist * 0.5, 0]) {
+  const open = (d: number): boolean => {
     const x = e.pos.x + cos * d;
     const y = e.pos.y + sin * d;
-    if (d === 0 || (!ctx.tiles.blocked(x, y) && !ctx.state.volume.solidBetween(x, y, z - 0.2, z + 0.2))) return { x, y };
+    return !ctx.tiles.blocked(x, y) && !ctx.state.volume.solidBetween(x, y, z - 0.2, z + 0.2);
+  };
+  for (const d of [dist, dist * 0.5]) {
+    // The whole way out must be clear, not just the end: a thin wall is not to be passed through.
+    let clear = true;
+    for (let t = OUT_STEP; clear && t < d; t += OUT_STEP) clear = open(t);
+    if (clear && open(d)) return { x: e.pos.x + cos * d, y: e.pos.y + sin * d };
   }
   return { x: e.pos.x, y: e.pos.y };
 }

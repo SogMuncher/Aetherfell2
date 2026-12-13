@@ -2,6 +2,7 @@
 import type { Effect, Entity, SimContext } from '../../types';
 import type { EnchantPlan } from '../../content';
 import { build, buildProblem, claimHome } from './placing';
+import { outFrom } from './throwing';
 import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
 import { craftProblem, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
 
@@ -150,7 +151,10 @@ export function work(ctx: SimContext, e: Entity): void {
   const buyer = w.for !== undefined ? ctx.state.entities.get(w.for) : undefined;
   if (made) addItem(buyer && !buyer.dead ? bagOf(buyer) : e.npc ? e.npc.stock : bag, made, r.makes.count ?? 1);
   if (buyer?.player && made) ctx.emit({ type: 'notice', player: buyer.id, text: `${e.npc?.name ?? 'The crafter'} has finished your ${(itemDef(content, made)?.name ?? r.name).toLowerCase()}; it is in your pack.` });
-  if (r.makes.thing) claimHome(ctx, e, ctx.spawn(r.makes.thing, e.pos.x + Math.cos(e.angle) * 1.4, e.pos.y + Math.sin(e.angle) * 1.4, { z: e.z, prevZ: e.z }));
+  if (r.makes.thing) {
+    const at = outFrom(ctx, e, Math.cos(e.angle), Math.sin(e.angle), 1.4, e.z + 0.9);
+    claimHome(ctx, e, ctx.spawn(r.makes.thing, at.x, at.y, { z: e.z, prevZ: e.z }));
+  }
   build(ctx, e, r);
   a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
   ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y });
