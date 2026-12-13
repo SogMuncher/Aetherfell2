@@ -23,6 +23,13 @@ interface Caller {
 
 type LayerId = 'wind' | 'gust' | 'rain' | 'fire' | 'water' | 'leaves' | 'draft';
 
+/** How the beds are steered: how often (they glide over half a second, so 10 times a second is plenty), and the gusts. */
+const STEER = {
+  every: 0.1,
+  /** Each gust swells for 30% of its length and dies away for the rest; between them the air never falls fully still. */
+  gust: { len: [2.5, 7] as const, peak: [0.5, 1] as const, gap: [0.3, 3] as const, rise: 0.3, calm: 0.3 },
+};
+
 /**
  * Surface sounds (wind, rain, leaves, birds) play only in a realm with open sky; the deep has its own
  * (cave air, drips, rumbles), so nothing from up top leaks underground and the other way round.
@@ -33,6 +40,8 @@ export class Ambience {
   private nextCrackle = 0;
   private nextCall = 12;
   private sampleTimer = 0;
+  private steerTimer = 0;
+  private gust = { start: 0, len: 1, peak: 0, next: 0 };
   private around: Record<AmbientNeed, number> = { trees: 0, water: 0, fire: 0, wind: 0, dry: 1, bare: 1 };
   private callers: Caller[] = [];
 
@@ -55,7 +64,6 @@ export class Ambience {
 
   update(state: SimState, tiles: ReadonlyTiles, me: Entity, dt: number): void {
     const e = this.e;
-    const L = this.layers;
     const w = state.weather;
     const now = e.now;
     const sky = CONTENT.realms[state.realm]?.sky !== false;
@@ -68,30 +76,15 @@ export class Ambience {
     const wind = sky ? Math.hypot(w.wind.x, w.wind.y) : 0;
     // The sky's sounds fade with how shut in you are (a house, a barrow's hallway), so going below is never heard as a switch.
     const openness = sky ? 1 - Math.min(1, this.e.room.now.enclosed) : 0;
-    const altitude = sky ? Math.max(0, Math.min(1, me.z / 160)) : 0;
-    const set = (l: Layer, v: number, f?: number): void => {
-      l.gain.gain.setTargetAtTime(Math.min(0.3, Math.max(0, v)), now, 0.5);
-      if (f) l.filter.frequency.setTargetAtTime(f, now, 0.6);
-    };
-    set(L.wind, sky ? (0.025 + wind * 0.008 + altitude * 0.06) * openness : 0, 260 + wind * 50 + altitude * 300);
-    const gusting = 0.5 + 0.5 * Math.sin(now * 0.7) * Math.sin(now * 0.23 + 1);
-    set(L.gust, ((wind > 3 ? (wind - 3) * 0.006 : 0) * gusting + altitude * 0.03 * gusting) * openness, 500 + gusting * 900);
-    // Rain falls only under storm cells, and only up top; under a roof the storm is muffled to a patter.
-    const rain = sky ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) * (state.volume.openSky(me.pos.x, me.pos.y, me.z + 1) ? 1 : 0.35) : 0;
-    set(L.rain, rain * 0.16, 1400 + rain * 1200);
-    set(L.fire, s.fire * 0.16, 900 + s.fire * 600);
-    set(L.water, s.water * 0.1);
-    set(L.leaves, sky ? s.trees * (0.01 + wind * 0.004) * openness : 0);
-    // The deep breathes: a slow, hollow draft through the halls.
-    const breath = 0.5 + 0.5 * Math.sin(now * 0.13) * Math.sin(now * 0.051 + 2);
-    set(L.draft, sky ? 0 : 0.02 + breath * 0.03, 140 + breath * 120);
-
+    this.steerTimer -= dt;
+    if (this.steerTimer <= 0) {
+      this.steerTimer = STEER.every;
+      this.steer(state, me, now, sky, wind, openness);
+    }
     if (s.fire > 0.05 && now > this.nextCrackle) {
       this.nextCrackle = now + rnd(0.06, 0.2) / Math.max(0.2, s.fire);
       e.burst(e.amb, now, 0.02, 0.08 * Math.min(s.fire, CONTENT.rules.fire.audio.crackle), 'highpass', rnd(2000, 5000), { q: 1 });
     }
-    s.wind = Math.min(1, wind / 8);
-    s.dry = 1 - Math.min(1, rain * 2 + (sky ? soakAt(w, me.pos.x, me.pos.y) * 0.5 : 0));
     const day = !isNight(CONTENT.rules.day, w.time);
     for (const [id, snd] of Object.entries(AMBIENT_SOUNDS)) this.maybe(id, snd, sky, day, now, openness, me);
     // Creatures out there call now and then in their own voices: hunters by night, shy things by day.
@@ -102,6 +95,48 @@ export class Ambience {
       const out = c ? this.at(c.x, c.y, 110) : null;
       if (c && out) speak(e, out, now, c.voice, 'call', c.voice.gesture === 'howl' ? 2.2 : 1.4);
     }
+  }
+
+  /** Steers the beds toward what is around you; they glide, so this runs a few times a second, not every frame. */
+  private steer(state: SimState, me: Entity, now: number, sky: boolean, wind: number, openness: number): void {
+    const L = this.layers;
+    const s = this.around;
+    const w = state.weather;
+    const altitude = sky ? Math.max(0, Math.min(1, me.z / 160)) : 0;
+    const set = (l: Layer, v: number, f?: number): void => {
+      l.gain.gain.setTargetAtTime(Math.min(0.3, Math.max(0, v)), now, 0.5);
+      if (f) l.filter.frequency.setTargetAtTime(f, now, 0.6);
+    };
+    set(L.wind, sky ? (0.025 + wind * 0.008 + altitude * 0.06) * openness : 0, 260 + wind * 50 + altitude * 300);
+    const gusting = this.gusting(now);
+    set(L.gust, ((wind > 3 ? (wind - 3) * 0.006 : 0) * gusting + altitude * 0.03 * gusting) * openness, 500 + gusting * 900);
+    // Rain falls only under storm cells, and only up top; under a roof the storm is muffled to a patter.
+    const rain = sky ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) * (state.volume.openSky(me.pos.x, me.pos.y, me.z + 1) ? 1 : 0.35) : 0;
+    set(L.rain, rain * 0.16, 1400 + rain * 1200);
+    set(L.fire, s.fire * 0.16, 900 + s.fire * 600);
+    set(L.water, s.water * 0.1);
+    // Leaves stir harder as each gust passes through them.
+    set(L.leaves, sky ? s.trees * (0.01 + wind * 0.004) * (0.75 + 0.5 * gusting) * openness : 0);
+    // The deep breathes: a slow, hollow draft through the halls.
+    const breath = 0.5 + 0.5 * Math.sin(now * 0.13) * Math.sin(now * 0.051 + 2);
+    set(L.draft, sky ? 0 : 0.02 + breath * 0.03, 140 + breath * 120);
+    s.wind = Math.min(1, wind / 8);
+    s.dry = 1 - Math.min(1, rain * 2 + (sky ? soakAt(w, me.pos.x, me.pos.y) * 0.5 : 0));
+  }
+
+  /** How hard the wind is gusting now, 0..1: gusts of their own length and strength at uneven gaps, never a repeating pattern. */
+  private gusting(now: number): number {
+    const g = this.gust;
+    const G = STEER.gust;
+    if (now >= g.next) {
+      g.start = now;
+      g.len = rnd(G.len[0], G.len[1]);
+      g.peak = rnd(G.peak[0], G.peak[1]);
+      g.next = now + g.len + rnd(G.gap[0], G.gap[1]);
+    }
+    const u = Math.min(1, (now - g.start) / g.len);
+    const shape = u < G.rise ? Math.sin((u / G.rise) * Math.PI * 0.5) ** 2 : Math.cos(((u - G.rise) / (1 - G.rise)) * Math.PI * 0.5) ** 2;
+    return Math.min(1, G.calm + (1 - G.calm) * g.peak * shape);
   }
 
   /** Plays a one-shot when it belongs here and now, and its time has come. */
