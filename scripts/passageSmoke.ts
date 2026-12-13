@@ -11,6 +11,7 @@ import { passageWalk } from '../src/sim/world/passageWalk';
 import { emptyRealm } from '../src/sim/world/realms';
 import { blockRows } from '../src/render/raycaster/terrainLodBuild';
 import { BLOCK, type LodBlock } from '../src/render/raycaster/terrainLodPaint';
+import { brickNear, freshReach } from '../src/render/gpu/gpuBrickPick';
 
 const seed = 4242;
 const land = landOf(seed);
@@ -260,6 +261,15 @@ check('only one way down stands in it', [...sim.state.entities.values()].filter(
   route([mid2(x3, a), mid2(x3, ref.d - 2), mid2(x3, ref.d + 3)], 'underworld');
   const [ox2, oy2] = mid2(x3, ref.d + 3);
   check('you walk out of its foot into the underworld', sim.state.realm === 'underworld' && Math.hypot(me.pos.x - ox2, me.pos.y - oy2) < 0.5 && me.z < below.z - d1 - d2 + 0.6, `${Math.hypot(me.pos.x - ox2, me.pos.y - oy2).toFixed(1)} m short, z ${me.z.toFixed(2)}`);
+  {
+    // Back below, the whole realm is swapped in at once: the graphics card copies the bricks nearest you first, not in stored order.
+    const eye = { x: me.pos.x, y: me.pos.y, z: me.z + 1.6 };
+    const [gx0, gy0] = [(Math.floor(eye.x) >> 4) - 11, (Math.floor(eye.y) >> 4) - 11];
+    const bricks = sim.state.volume.bricks;
+    const reach = freshReach(bricks, () => false, eye, gx0, gy0, 170, 16);
+    const near = [...bricks.values()].map((b) => brickNear(b, eye, gx0, gy0, 170)).filter((d) => d >= 0);
+    check('swapped in, the bricks round you are copied first (nearest first, not stored order)', near.length > 16 && near.filter((d) => d <= 64).every((d) => d <= reach), `${near.length} in reach`);
+  }
   route([mid2(x3, ref.d - 2), mid2(x3, a), mid2(1, a)], 'underworld');
   check('and walk back in, up its stair and past the way to the surface', sim.state.realm === 'overworld' && Math.abs(me.z - way.z) < 0.4, `${sim.state.realm} z ${me.z.toFixed(2)} of ${way.z}`);
 }
