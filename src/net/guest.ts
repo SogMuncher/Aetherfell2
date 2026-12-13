@@ -1,11 +1,10 @@
 // A guest's link to its host: dial, two roads, keys sent, and rejoining by itself when the host goes quiet
-import Peer from 'peerjs';
-import type { DataConnection } from 'peerjs';
 import type { CheatValue, EntitySnapshot, GuestMessage, InputSnapshot, Making, NetStatus, SharedLog, SimEvent } from '../types';
 import { inputHasPress, isHostMessage, packFast, unpackFast } from './messages';
 import { GuestFeed } from './guestFeed';
 import { BUILD, buildProblem } from './build';
-import { PREFIX, friendId, netProblem, openFast, peerOptions, sendFast } from './peerSetup';
+import { PREFIX, friendId, netProblem } from './peerSetup';
+import type { Meeting, Road, Station } from './roads';
 
 /** A guest says "still here" this often (ms), even while its tab is in the background. */
 export const PING_MS = 2000;
@@ -43,10 +42,9 @@ export interface GuestOwner {
  * guests) is redialled, waiting 1, 2, 4… up to 16 s between tries, `coop.retries` times.
  */
 export class GuestLink {
-  private peer: Peer | null = null;
+  private peer: Station | null = null;
   private making: Making | undefined;
-  private host: DataConnection | null = null;
-  private hostFast: RTCDataChannel | null = null;
+  private host: Road | null = null;
   /** Our last few inputs, sent again with each new one (see sendInput). */
   private recent: InputSnapshot[] = [];
   private pinger: ReturnType<typeof setInterval> | null = null;
@@ -63,7 +61,10 @@ export class GuestLink {
   private heard = 0;
   private watched = 0;
 
-  constructor(private readonly owner: GuestOwner) {}
+  constructor(
+    private readonly owner: GuestOwner,
+    private readonly meeting: Meeting,
+  ) {}
 
   get peerId(): string | null {
     return this.peer?.id ?? null;
@@ -84,8 +85,8 @@ export class GuestLink {
     if (this.timer) clearTimeout(this.timer);
     this.pinger = this.watcher = this.timer = null;
     const peer = this.peer;
-    this.hostFast?.close();
-    this.peer = this.host = this.hostFast = null;
+    this.host?.close();
+    this.peer = this.host = null;
     this.recent = [];
     peer?.destroy();
   }
@@ -93,7 +94,7 @@ export class GuestLink {
   sendCheat(cheat: string, value: CheatValue): boolean {
     if (!this.host?.open) return false;
     const msg: GuestMessage = { t: 'cheat', cheat, value };
-    void this.host.send(msg);
+    this.host.send(msg);
     return true;
   }
 
@@ -107,16 +108,16 @@ export class GuestLink {
     this.recent.push(input);
     if (this.recent.length > 3) this.recent.shift();
     const ack = this.feed.newest;
-    if (!inputHasPress(input) && sendFast(this.hostFast, packFast({ t: 'input', input, earlier, ack }))) return;
+    if (!inputHasPress(input) && this.host.sendFast(packFast({ t: 'input', input, earlier, ack }))) return;
     const msg: GuestMessage = { t: 'input', input, ack };
-    void this.host.send(msg);
+    this.host.send(msg);
   }
 
   private dial(code: string, name: string, h: GuestHandlers): void {
     const coop = this.owner.coop;
     this.owner.status = { role: 'guest', code, peers: 0, message: 'finding your friend…' };
     this.welcomed = false;
-    const peer = new Peer(peerOptions());
+    const peer = this.meeting(null);
     this.peer = peer;
     // Every way this attempt can end lands here once: retry if we were playing, else say why and stop.
     const fail = (why: string): void => {
@@ -131,12 +132,12 @@ export class GuestLink {
       this.owner.status = { role: this.inGame ? 'guest' : 'solo', code, peers: 0, message: this.inGame ? `${why} Reload and join again: your character waits for you.` : why };
     };
     this.timer = setTimeout(() => fail('Your friend did not answer in time. Check the code, and that their game is hosting, then try again.'), coop.joinWait * 1000);
-    peer.on('error', (err) => fail(netProblem(err.type)));
+    peer.on('error', (type) => fail(netProblem(type)));
     peer.on('open', () => this.open(code, name, h, peer, fail));
   }
 
   /** The sure road, then the fast one, once our own peer is known to the meeting server. */
-  private open(code: string, name: string, h: GuestHandlers, peer: Peer, fail: (why: string) => void): void {
+  private open(code: string, name: string, h: GuestHandlers, peer: Station, fail: (why: string) => void): void {
     const onData = (data: unknown): void => {
       // Everything but the welcome (which carries the save) comes packed by packFast.
       const raw = data instanceof Uint8Array || data instanceof ArrayBuffer ? unpackFast(data) : data;
@@ -174,22 +175,20 @@ export class GuestLink {
         console.warn('dropped a message from the host that would not apply', err);
       }
     };
-    const conn = peer.connect(PREFIX + code, { reliable: true });
+    const conn = peer.connect(PREFIX + code);
     this.host = conn;
     conn.on('open', () => {
       this.owner.status.message = 'found your friend, fetching their world…';
       const hello: GuestMessage = { t: 'hello', name, id: friendId(), making: this.making, build: BUILD };
-      void conn.send(hello);
+      conn.send(hello);
       // Timers keep running (slowly) in a background tab, unlike drawing: the host knows we are still here.
       this.pinger = setInterval(() => {
         if (!conn.open) return;
         const ping: GuestMessage = { t: 'ping', ack: this.feed.newest };
-        void conn.send(ping);
+        conn.send(ping);
       }, PING_MS);
       this.heard = this.watched = performance.now();
       this.watcher = setInterval(() => this.watch(fail), WATCH_MS);
-      // The fast road, on the same link, once the sure one is up.
-      this.hostFast = openFast(conn, onData);
     });
     conn.on('data', onData);
     conn.on('close', () => fail(this.welcomed ? 'Lost touch with the host.' : 'Could not link up with your friend.'));

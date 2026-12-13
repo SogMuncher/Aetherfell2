@@ -35,5 +35,7 @@ let a realm's own rules know where they run (a realm is a world; who runs it is 
   ids never collide. Nothing in play uses it yet.
 - Step 2 (`realmPackSmoke`): a packed realm comes back exactly and runs on; the save host's copy matches the realm at
   every copy, mends itself after a lost one, and a realm restarted from it runs. Nothing in play uses it yet.
+- Step 3a (`sessionSmoke`): hosts and guests use links through one small interface (`net/roads.ts`), so whole sessions run in
+  memory in the checks through the game's own co-op code (`mainCoop.ts`). Play is unchanged.
 - Next: the realm map, turns and friend-to-friend links; split travel; handovers and failures; time and bandwidth
   limits checked in `authoritySmoke`.

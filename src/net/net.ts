@@ -1,11 +1,10 @@
 // Co-op transport over PeerJS: the host's gates and friends, two roads per friend (a guest's link: guest.ts)
-import Peer from 'peerjs';
-import type { DataConnection } from 'peerjs';
 import type { CheatValue, Command, HostMessage, InputSnapshot, Making, NetStatus, SimEvent, SimState } from '../types';
 import { SharedLogTracker, cleanCheatValue, cleanFriendId, cleanInput, isGuestMessage, packFast, unpackFast } from './messages';
 import { FriendFeed, ThingBook } from './feed';
 import { BUILD, buildProblem } from './build';
-import { PREFIX, makeCode, netProblem, BACKLOG, openFast, peerOptions, sendFast, sureHasRoom } from './peerSetup';
+import { PREFIX, makeCode, netProblem } from './peerSetup';
+import { type Meeting, type Road, type Station, peerMeeting } from './roads';
 import type { Vec2 } from '../types';
 import { GuestLink, PING_MS, type CoopTimes, type GuestHandlers } from './guest';
 
@@ -14,10 +13,8 @@ export type { CoopTimes, GuestHandlers } from './guest';
 const SNAP_EVERY = 2;
 
 interface Guest {
-  /** The sure road: ordered and reliable. Joining, presses, events, the shared record. */
-  sure: DataConnection;
-  /** The fast road (`openFast`, on the sure road's own link): unordered, lost messages stay lost. Movement and snapshots. */
-  fast: RTCDataChannel | null;
+  /** Both roads to this friend (roads.ts): the sure one for joining, presses, events, the shared record; the fast one for movement and updates. */
+  road: Road;
   playerId: string;
   heard: number;
   /** What this friend has been sent and has said it has (each update carries only what changed since). */
@@ -31,7 +28,7 @@ interface Guest {
  */
 export class NetSession {
   status: NetStatus = { role: 'solo', code: null, peers: 0, message: '' };
-  private peer: Peer | null = null;
+  private peer: Station | null = null;
   /** Host: friends by connection id. */
   private guests = new Map<string, Guest>();
   private tickCount = 0;
@@ -43,7 +40,12 @@ export class NetSession {
   private enqueueLeave: (playerId: string) => void = () => {};
   coop: CoopTimes = { timeout: 20, loadGrace: 60, joinWait: 30, retries: 8 };
   /** Guest: the link to our host. */
-  private readonly guest = new GuestLink(this);
+  private readonly guest: GuestLink;
+
+  /** `meeting`: how stations and roads are made (PeerJS in the game, in memory in the checks). */
+  constructor(private readonly meeting: Meeting = peerMeeting) {
+    this.guest = new GuestLink(this, meeting);
+  }
 
   /**
    * Become a host. Joining friends turn into commands for the sim via `enqueue`. A friend's cheat
@@ -52,14 +54,14 @@ export class NetSession {
   startHost(enqueue: (c: Command) => void, makeSave: () => Uint8Array, cheat: (c: Extract<Command, { type: 'cheat' }>) => void = () => {}): void {
     const code = makeCode();
     this.status = { role: 'host', code, peers: 0, message: 'opening the gates…' };
-    const peer = new Peer(PREFIX + code, peerOptions());
+    const peer = this.meeting(PREFIX + code);
     this.peer = peer;
     this.enqueueLeave = (id) => enqueue({ type: 'leave', playerId: id });
     peer.on('open', () => {
       this.status.message = 'share the code with friends';
     });
-    peer.on('error', (err) => {
-      this.status.message = netProblem(err.type);
+    peer.on('error', (type) => {
+      this.status.message = netProblem(type);
     });
     // Losing the meeting server (a network blip, or a background tab missing heartbeats) keeps friends already
     // here, but new ones could no longer find us: keep reconnecting.
@@ -70,7 +72,6 @@ export class NetSession {
       }, 3000);
     });
     peer.on('connection', (conn) => {
-      let fast: RTCDataChannel | null = null;
       const hear = (data: unknown): void => {
         const raw = data instanceof Uint8Array || data instanceof ArrayBuffer ? unpackFast(data) : data;
         if (!isGuestMessage(raw)) return;
@@ -83,7 +84,7 @@ export class NetSession {
           // Another build would drift out of step: say so at the door (then let go once the word has gone out).
           if (buildProblem(BUILD, raw.build)) {
             const no: HostMessage = { t: 'refuse', build: BUILD };
-            void conn.send(no);
+            conn.send(no);
             setTimeout(() => conn.close(), 2000);
             return;
           }
@@ -94,12 +95,12 @@ export class NetSession {
           for (const [k, o] of this.guests) if (o.playerId === wanted && performance.now() - o.heard > PING_MS * 2) this.drop(k, o);
           const taken = [...this.guests.values()].some((o) => o.playerId === wanted);
           const playerId = wanted && !taken ? wanted : conn.peer;
-          this.guests.set(conn.peer, { sure: conn, fast, playerId, heard: performance.now() + this.coop.loadGrace * 1000, feed: new FriendFeed() });
+          this.guests.set(conn.peer, { road: conn, playerId, heard: performance.now() + this.coop.loadGrace * 1000, feed: new FriendFeed() });
           this.status.peers = this.guests.size;
           enqueue({ type: 'join', playerId, name: raw.name.slice(0, 16) || 'Friend', making: raw.making });
           // Save is taken after the join command is queued; the guest's player appears in the next snapshot.
           const msg: HostMessage = { t: 'welcome', playerId, save: makeSave(), build: BUILD };
-          void conn.send(msg);
+          conn.send(msg);
           return;
         }
         if (!g) return;
@@ -107,13 +108,10 @@ export class NetSession {
         // Inputs the friend sent before (again, in case the fast road lost them): the queue plays each number once.
         else for (const i of [...(raw.earlier ?? []), raw.input]) enqueue({ type: 'input', playerId: g.playerId, input: cleanInput(i) });
       };
-      conn.on('open', () => {
-        fast = openFast(conn, hear);
-      });
       conn.on('data', hear);
       const gone = (): void => {
         const g = this.guests.get(conn.peer);
-        if (!g || g.sure !== conn) return;
+        if (!g || g.road !== conn) return;
         this.drop(conn.peer, g);
       };
       conn.on('close', gone);
@@ -124,12 +122,7 @@ export class NetSession {
   private drop(key: string, g: Guest): void {
     this.guests.delete(key);
     this.status.peers = this.guests.size;
-    try {
-      g.fast?.close();
-      g.sure.close();
-    } catch {
-      // already closed
-    }
+    g.road.close();
     this.enqueueLeave(g.playerId);
   }
 
@@ -162,7 +155,7 @@ export class NetSession {
     if (now.length) {
       // Packed once for everyone (a big fire's tile changes shrink several times over).
       const msg = packFast({ t: 'events', events: now });
-      for (const g of this.guests.values()) if (g.sure.open) void g.sure.send(msg);
+      for (const g of this.guests.values()) if (g.road.open) g.road.send(msg);
     }
     if (!snapTick) return;
     const centers: Vec2[] = [];
@@ -174,19 +167,29 @@ export class NetSession {
     this.book.refresh(state, centers);
     // A friend whose line is still busy with the last one skips this one: the next carries its changes too.
     for (const g of this.guests.values()) {
-      const room = { fast: g.fast?.readyState === 'open' && g.fast.bufferedAmount <= BACKLOG, sure: sureHasRoom(g.sure) };
+      const room = { fast: g.road.fastReady, sure: g.road.hasRoom() };
       const up = g.feed.next(this.book, state, g.playerId, room);
       if (!up) continue;
-      if (!up.sure && sendFast(g.fast, up.bytes)) continue;
-      if (!g.sure.open) continue;
-      void g.sure.send(up.bytes);
+      if (!up.sure && g.road.sendFast(up.bytes)) continue;
+      if (!g.road.open) continue;
+      g.road.send(up.bytes);
       g.feed.wentSure(up.tick);
     }
     const log = this.shared.next(state);
     if (log) {
       const m = packFast({ t: 'shared', log });
-      for (const g of this.guests.values()) if (g.sure.open) void g.sure.send(m);
+      for (const g of this.guests.values()) if (g.road.open) g.road.send(m);
     }
+  }
+
+  /** Stop playing together: a guest lets go of its host, a host closes its gates and lets every friend go. */
+  leave(): void {
+    this.guest.end();
+    for (const g of this.guests.values()) g.road.close();
+    this.guests.clear();
+    this.peer?.destroy();
+    this.peer = null;
+    this.status = { role: 'solo', code: null, peers: 0, message: '' };
   }
 
   /** Become a guest of a friend's world. The menu stays up until their world arrives; `status` says how it goes. */
