@@ -4,11 +4,12 @@ import { siteInRegion } from '../src/sim/world/sites';
 import { spawner } from './smokeKit';
 import { CONTENT, hauntNow } from '../src/content';
 import { tileCode } from '../src/content/tiles';
+import { shapeId } from '../src/content/shapes';
 import { findPath, walkable } from '../src/sim/ai/paths';
 import { buildStructure } from '../src/sim/structures';
 import { makeRng } from '../src/sim/simState';
 import type { Entity, NpcData, SimContext } from '../src/types';
-import { GROUND_Z } from '../src/types';
+import { GROUND_Z, shapeByte } from '../src/types';
 
 const { sim, me } = world();
 const s = sim.state;
@@ -219,6 +220,35 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
     const wolves = [...rs.entities.values()].filter((e) => e.def === 'wolf' && !was.has(e.id) && Math.hypot(e.pos.x - town.pos.x, e.pos.y - town.pos.y) < town.radius);
     check('real village: no wolves turn up inside it at night', wolves.length === 0, `${wolves.length} wolves`);
   } else check('real village found near the start', false);
+}
+
+// ---- Stairs: a flight of stair blocks (two half-metre treads each, a metre a block) up to a platform: folk climb it as a player does. ----
+{
+  const x0 = X - 22;
+  const y0 = Y + 10;
+  const z0 = gz(sim, x0, y0);
+  const stair = shapeByte(shapeId('stair'), 0);
+  for (let w = -1; w <= 1; w++) {
+    for (let k = 0; k < 3; k++) {
+      for (let z = z0; z < z0 + k; z++) s.volume.set(x0 + k, y0 + w, z, CUBE, STONE);
+      s.volume.set(x0 + k, y0 + w, z0 + k, stair, STONE);
+    }
+    for (let k = 3; k < 7; k++) for (let z = z0; z < z0 + 3; z++) s.volume.set(x0 + k, y0 + w, z, CUBE, STONE);
+  }
+  const top = { x: x0 + 5.5, y: y0 + 0.5 };
+  const via = findPath(ctx, { x: x0 - 3.5, y: y0 + 0.5 }, top, z0);
+  const last = via?.[via.length - 1];
+  check('stairs: a way is found up a flight of stair blocks', !!last && Math.hypot(last.x - top.x, last.y - top.y) < 1, JSON.stringify(last));
+  s.weather.time = 0.9;
+  const v = folk(x0 - 3.5, y0 + 0.5, { home: top, haunts: { home: top } });
+  let high = -Infinity;
+  near = Infinity;
+  for (let t = 0; t < 20 * 30; t++) {
+    calm(1);
+    high = Math.max(high, v.z);
+    near = Math.min(near, Math.hypot(v.pos.x - top.x, v.pos.y - top.y));
+  }
+  check('stairs: a villager climbs them to get home', near <= 1.8 && high > z0 + 2.5, `came within ${near.toFixed(1)} m, rose to ${(high - z0).toFixed(1)} m`);
 }
 
 // ---- Doors: folk open a shut door in their way and shut it behind them (a door tile, then a house's leaf in the 3D layer). ----
