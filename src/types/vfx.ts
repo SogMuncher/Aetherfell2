@@ -144,7 +144,7 @@ export interface ViewmodelDef {
   inertia: { side: number; up: number; ahead: number; stiff: number; damp: number; most: number; tilt: number; reset: number };
   /**
    * Bare hands (render/entities/viewHands.ts): fists `size` m from middle to knuckles in `glove` colour. The other (left)
-   * hand waits at `off` (at `offGuard` with your guard up), rises to `cast` while you gather a spell (glowing `glow` of its
+   * hand waits at `off` (at `offGuard` with your guard up, at `work` holding the piece you work), rises to `cast` while you gather a spell (glowing `glow` of its
    * size, more as it readies, trembling `shiver` m when nearly ready) and goes `away` below the view when an item is held;
    * it moves there at `follow`/s. Places are like a HandPose's: m right, up and ahead of the eye. The bare right fist
    * rises by `rest` while no swing, guard or charge is under way, so it sits in view rather than at the bottom edge.
@@ -154,6 +154,7 @@ export interface ViewmodelDef {
     glove: number;
     off: { x: number; y: number; z: number };
     offGuard: { x: number; y: number; z: number };
+    work: { x: number; y: number; z: number };
     cast: { x: number; y: number; z: number };
     away: { x: number; y: number; z: number };
     rest: { x: number; y: number; z: number };
@@ -163,6 +164,13 @@ export interface ViewmodelDef {
   };
   /** While you swing or wind up, the walk's bob on the hand fades out (and back in after) at this rate (1/s). */
   bobFade: number;
+  /**
+   * Working a recipe (render/entities/viewWork.ts): the hand moves by `place` toward the work, and each stroke lifts it
+   * `lift` m (drawn `back` m and tipped up `tip` rad) over `rise` of the stroke, then brings it down on the beat, ringing
+   * it by `ring`; over a fire it stirs `stir` m round instead. Eases in and out at `ease`/s; `pause` s without
+   * progress (stepped away) counts as stopped.
+   */
+  work: { place: { x: number; y: number; z: number }; lift: number; back: number; tip: number; rise: number; ring: number; stir: number; ease: number; pause: number };
   /** Blows ring through the weapon: spring stiffness and damping, how far a blow kicks it back (metres) and twists it (radians). */
   kick: { stiff: number; damp: number; push: number; twist: number };
   /**

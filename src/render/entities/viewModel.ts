@@ -10,6 +10,7 @@ import { ViewKick } from './viewKick';
 import { ViewInertia } from './viewInertia';
 import { ViewHands } from './viewHands';
 import { ViewSwap } from './viewSwap';
+import { ViewWork } from './viewWork';
 import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, swingOut, toHand } from './viewPose';
@@ -62,6 +63,7 @@ export class ViewModel {
   /** How much of the walk's bob the hand shows: none mid-swing, eased back after. */
   private walkMix = 1;
   private readonly swap = new ViewSwap();
+  private readonly work = new ViewWork();
   private swayX = 0;
   private swayY = 0;
   private lastYaw = 0;
@@ -171,10 +173,11 @@ export class ViewModel {
     // Changing what is held: down to the hip and the new thing back up.
     const dip = this.swap.dip;
     const pose: HandPose = toHand(dip > 0 ? mix(cur, fromHand(vm.stow.pose), dip) : cur);
+    if (this.work.apply(pose, e, al, dt, vm.work)) this.kick.knock(vm.work.ring);
     const base = { x: pose.x, y: pose.y, z: pose.z };
     const walk = Math.abs(Math.sin(f.bob));
     // Walking bobs the hand in a figure of eight (faded out while swinging, never cut); breathing lifts it a little.
-    this.walkMix += ((sw || c ? 0 : 1) - this.walkMix) * (1 - Math.exp(-vm.bobFade * dt));
+    this.walkMix += ((sw || c || a.working ? 0 : 1) - this.walkMix) * (1 - Math.exp(-vm.bobFade * dt));
     const bob = f.bobAmp * this.walkMix;
     pose.y += (walk - 0.4) * vm.sway.walk * bob + Math.sin(f.time * 1.7) * vm.sway.breath * this.walkMix;
     pose.x += Math.sin(f.bob) * vm.sway.walk * 0.6 * bob;
@@ -289,7 +292,7 @@ export class ViewModel {
     }
     // Bare hands (nothing held, not hauling something in both arms), and the other hand raised to gather a spell.
     const bare = shown === null && a.holding == null;
-    this.hands.draw(vp, { main: bare ? pose : null, guard: !!a.guard, still: !a.swing && !a.guard && !a.charge, channel: a.sheet.channel ?? null, moved, r: warp.r, g: warp.g, b: warp.b, dt, time: f.time }, vm.hands, vm.focal);
+    this.hands.draw(vp, { main: bare ? pose : null, guard: !!a.guard, still: !a.swing && !a.guard && !a.charge, work: this.work.mix, channel: a.sheet.channel ?? null, moved, r: warp.r, g: warp.g, b: warp.b, dt, time: f.time }, vm.hands, vm.focal);
     this.motes.fx(vp, dt, H);
   }
 }
