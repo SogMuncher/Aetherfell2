@@ -45,11 +45,14 @@ export class Runebook {
     }).join('');
     let preview = '';
     let canPrepare = false;
+    const already = draft.length > 0 && spellKey(draft) === spellKey(p.prepared);
+    const now = p.prepared.length ? composeSpell(CONTENT, p.prepared) : null;
+    if (!draft.length && now?.ok) preview = `<h3>Prepared</h3><div class="spellname">${esc(now.spell.name)}</div><div class="words">“${esc(now.spell.words)}”</div>`;
     if (draft.length) {
       const made = composeSpell(CONTENT, draft);
       if (made.ok) {
         const sp = made.spell;
-        canPrepare = true;
+        canPrepare = !already;
         const casts = Math.floor(p.maxMana / sp.cost);
         preview = `<div class="spellname">${esc(sp.name)}</div><div class="words">“${esc(sp.words)}”</div>
           <div>${sp.cost} aether a cast · ${casts ? `about ${casts} cast${casts === 1 ? '' : 's'} from full` : 'more than you can hold'} · ${(sp.channel / 20).toFixed(1)} s to channel</div>
@@ -64,7 +67,7 @@ export class Runebook {
           if (!d) return '';
           if (!p.runes.includes(id)) return `<div class="rune unknown"><b>?</b></div>`;
           const on = draft.includes(id) ? ' on' : '';
-          return `<button class="rune${on}" data-rune="${esc(id)}" title="${esc(d.text)}"><b>${esc(d.glyph)}</b><small>${esc(d.name)}</small></button>`;
+          return `<button class="rune${on}" data-rune="${esc(id)}" data-tip="${esc(`${d.name}\n${d.text}`)}"><b>${esc(d.glyph)}</b><small>${esc(d.name)}</small></button>`;
         })
         .join('');
       return `<h3>${title}</h3><div class="grid">${btns}</div>`;
@@ -72,7 +75,7 @@ export class Runebook {
     this.el.innerHTML = `<div class="leaf"><h2>Runebook</h2>
       <div class="slots">${slots}</div>
       <div class="preview">${preview}</div>
-      <div class="row"><button data-act="prepare"${canPrepare ? '' : ' disabled'}>Prepare spell</button><button data-act="clear">Clear</button><button data-act="close">Close <kbd>B</kbd></button></div>
+      <div class="row"><button data-act="prepare"${canPrepare ? '' : ' disabled'}>${already ? 'Prepared' : 'Prepare spell'}</button><button data-act="clear">Clear</button><button data-act="close">Close <kbd>B</kbd></button></div>
       </div><div class="leaf">${group('Elements', (id) => !!CONTENT.runes[id]?.essence)}
       ${group('Forms', (id) => !!CONTENT.runes[id]?.form)}
       ${group('Augments', (id) => !!CONTENT.runes[id]?.augment)}</div>`;
@@ -94,7 +97,7 @@ export class Runebook {
     this.el.querySelectorAll<HTMLElement>('button[data-act]').forEach((b) =>
       b.addEventListener('click', () => {
         const act = b.dataset.act;
-        if (act === 'prepare' && composeSpell(CONTENT, this.draft).ok) this.cb.prepare(this.draft);
+        if (act === 'prepare' && !already && composeSpell(CONTENT, this.draft).ok) this.cb.prepare(this.draft);
         else if (act === 'clear') {
           this.draft = [];
           this.update(e);
@@ -102,5 +105,4 @@ export class Runebook {
       }),
     );
   }
-
 }
