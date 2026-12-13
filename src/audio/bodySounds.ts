@@ -16,14 +16,18 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const out = a.at(ev.x, ev.y, 30, state.entities.get(ev.entity)?.z, 0.5);
       if (!out) break;
       const ent = state.entities.get(ev.entity);
-      const mass = ent ? thingDef(CONTENT, ent.def).body.mass : 70;
+      const def = ent ? thingDef(CONTENT, ent.def) : null;
+      const mass = def?.body.mass ?? 70;
       const foot: 0 | 1 = a.foot.get(ev.entity) === 1 ? 0 : 1;
       a.foot.set(ev.entity, foot);
       if (a.foot.size > 512) a.foot.clear();
       const rain = rainAt(CONTENT.sky, state.weather, ev.x, ev.y, ent?.z) * 0.6;
       const wet = a.tiles ? Math.max(a.tiles.wet(ev.x, ev.y), rain) : rain;
       const ground = underfoot(ev.surface, a.tiles ? TILES[a.tiles.kind(ev.x, ev.y)]?.material : undefined);
-      step(e, out, t, ground, { level: ev.entity === localId ? 0.09 : 0.06, mass, wet, foot });
+      // Running feet land harder than walking ones; no speed known (not yet synced) reads as a walk.
+      const speed = ent ? Math.hypot(ent.vel.x, ent.vel.y) : 0;
+      const pace = speed > 0.3 ? speed / (def?.actor?.speed ?? 4) : 1;
+      step(e, out, t, ground, { level: ev.entity === localId ? 0.09 : 0.06, mass, wet, foot, pace });
       break;
     }
     case 'swing': {

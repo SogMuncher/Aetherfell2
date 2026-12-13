@@ -130,15 +130,22 @@ export interface StepOpts {
   wet: number;
   /** Alternates for left and right feet. */
   foot: 0 | 1;
+  /** Speed against the walker's own walking speed: 1 walks, ~1.7 sprints, ~0.5 creeps behind a raised guard. */
+  pace?: number;
 }
+
+/** How pace changes a step: louder by pace^`loud`, brighter and snappier by `bright` per unit of pace, within `range`. */
+const PACE = { loud: 0.7, bright: 0.18, range: [0.4, 1.8] as const };
 
 /** One footstep on a sound class or an `UNDERFOOT` material, by something of this weight: heel, then the roll onto the ball of the foot. */
 export function step(e: AudioEngine, out: AudioNode, t: number, cls: string, o: StepOpts): void {
   const { r, wet: soaked } = stepRecipe(cls);
   const wet = Math.max(o.wet, soaked);
-  const mp = massPitch(o.mass) * (o.foot ? 1.03 : 0.97) * jit(1, 0.05);
-  const v = o.level * r.step.level * clamp(Math.sqrt(o.mass / 70), 0.15, 1.6) * jit(1, 0.12);
-  const dur = r.step.dur * jit(1, 0.15) / Math.sqrt(mp);
+  const pace = clamp(o.pace ?? 1, PACE.range[0], PACE.range[1]);
+  const lift = 1 + (pace - 1) * PACE.bright;
+  const mp = massPitch(o.mass) * (o.foot ? 1.03 : 0.97) * jit(1, 0.05) * lift;
+  const v = o.level * r.step.level * clamp(Math.sqrt(o.mass / 70), 0.15, 1.6) * Math.pow(pace, PACE.loud) * jit(1, 0.12);
+  const dur = r.step.dur * jit(1, 0.15) / Math.sqrt(mp) / lift;
   const type = r.noise.type === 'highpass' ? 'bandpass' : r.noise.type;
   const roll = rnd(0.03, 0.07) * clamp(Math.sqrt(o.mass / 70), 0.4, 1.3);
   for (const [at, lv] of [[0, 1], [roll, rnd(0.35, 0.6)]] as const) {
