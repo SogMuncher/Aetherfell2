@@ -58,7 +58,8 @@
   up on waking (needs, healing, fading feelings, routine spot). Which errand: `pickErrand` weighs need, job (`jobs`: the
   need may be less pressing) and likes (`drawn`). Met at the spot (arriving live or woken there, `errandScene.ts`) they
   lay their `camp` and their `quarry` is about. A `realm` errand (delve) passes its way's `door` (the stair) into that
-  realm (`errandRealm`): kept realms run their errand folk by the clock and hand them over (`crossRealms`), so delvers
+  realm (`errandRealm`); at a barrow the way runs in at its mouth, down its stair to the hallway's way and out of the twin below
+  (`passageWalk.ts`), so delvers are seen walking down and up; kept realms run their errand folk by the clock and hand them over (`crossRealms`), so delvers
   are met in the deep and climb back out. Saves keep only folk with something lasting
   (`persistence/keepFolk.ts`, `rules.life.keep` a place); the rest are `Location.dropped` seats, remade near (`refill`).
   Parties (`errandBand.ts`, `ErrandDef.band`, `rules.life.band`): housemates or folk drawn to the same errand go along

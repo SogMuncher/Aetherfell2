@@ -7,6 +7,8 @@ import type { SiteLayout } from '../src/sim/world/sites';
 import type { Entity, PassageRef } from '../src/types';
 import { emptyInput, turnCell } from '../src/types';
 import { arena, check, failures, spawner } from './smokeKit';
+import { passageWalk } from '../src/sim/world/passageWalk';
+import { emptyRealm } from '../src/sim/world/realms';
 
 const seed = 4242;
 const land = landOf(seed);
@@ -54,6 +56,30 @@ const down = wayOf('wayDown');
 check('the barrow stands, its way mid-hallway', !!down?.passage);
 if (!down?.passage) throw new Error('no way down');
 const way: Entity = down;
+
+// A delver walks the barrow as a player does: in at the mouth, down the stair and along to its way, where they pass below.
+{
+  const walk = passageWalk(seed, { x: site.cx, y: site.cy }, land);
+  const door = walk?.pts[walk.door];
+  check('a delver\'s way through the barrow meets its way down', !!door && Math.hypot(door.x - down.pos.x, door.y - down.pos.y) < 0.3, door ? `${door.x},${door.y} vs ${down.pos.x},${down.pos.y}` : 'none');
+  const s = sim.state;
+  const start = walk?.pts[0];
+  if (walk && start) {
+    s.stash['underworld'] = emptyRealm(s.tick);
+    const v = spawner(sim).spawn('villager', start.x, start.y, { z: sim.tiles.ground(start.x, start.y), npc: { name: 'Tess', role: 'farmer', home: { ...start }, haunts: { home: { ...start } }, locationId: 0, questId: null, stock: [] } });
+    if (v.ai?.likes) v.ai.likes.wander = 0;
+    v.errand = { kind: 'delve', stage: 'out', way: [{ ...start }, ...walk.pts, { x: start.x + 300, y: start.y }], start: s.tick, end: s.tick + 99999, next: 1, door: 1 + walk.door };
+    let low = v.z;
+    for (let i = 0; i < 1200 && s.entities.has(v.id); i++) {
+      step(1);
+      low = Math.min(low, v.z);
+    }
+    const gone = Math.hypot(v.pos.x - down.pos.x, v.pos.y - down.pos.y);
+    check('a delver walks down the barrow stair and passes below at its way', !s.entities.has(v.id) && gone < 1.5 && Math.abs(low - down.z) < 0.6, `${gone.toFixed(1)} m from the way, lowest ${low.toFixed(2)} of ${down.z}`);
+    delete s.stash['underworld'];
+    s.entities.delete(v.id);
+  }
+}
 const ref: PassageRef = down.passage;
 const P = CONTENT.structures['barrow']?.passage;
 if (!P) throw new Error('no recipe');
