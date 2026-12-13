@@ -16,6 +16,7 @@ export class CraftWindow {
   open = false;
   private key = '';
   private pick = '';
+  private pct: HTMLElement | null = null;
   /** The make chosen for forged pieces: dial -> option (left out = as it comes). */
   private want: Record<string, string> = {};
 
@@ -39,8 +40,12 @@ export class CraftWindow {
     const wp = workProgress(CONTENT, e);
     const wr = wp?.recipe;
     const pct = wp ? Math.min(99, Math.floor(100 * wp.share)) : -1;
-    const key = `${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${pct}|${wp?.away ?? ''}|${JSON.stringify(this.want)}`;
-    if (key === this.key) return;
+    // The share done is left out: rebuilding the window at every percent swallowed clicks and hover. It is written in place below.
+    const key = `${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${wp?.away ?? ''}|${JSON.stringify(this.want)}`;
+    if (key === this.key) {
+      if (this.pct && this.pct.textContent !== `${pct}%`) this.pct.textContent = `${pct}%`;
+      return;
+    }
     this.key = key;
     // What you could make right now comes first and stands out; the rest keep the order they were learned in.
     const ready = new Set(known.filter((id) => craftProblem(CONTENT, e, id) === null));
@@ -65,10 +70,11 @@ export class CraftWindow {
         ${dials.length ? `<div>Made as you choose:</div>${dials.map((d) => `<div><small>${esc(d.id.replace(/([A-Z])/g, ' $1').toLowerCase())}</small> ${['', ...d.options].map((o) => `<button class="rune${(this.want[d.id] ?? '') === o ? ' on' : ''}" data-d="${esc(d.id)}" data-o="${esc(o)}"><small>${esc(o || 'any')}</small></button>`).join('')}</div>`).join('')}` : ''}
         ${why ? `<div class="problem">${esc(why)}</div>` : ''}`;
     }
-    const doing = wr ? `<div class="doing${wp?.away ? ' away' : ''}">Working on ${esc(wr.name.toLowerCase())}: ${pct}% <small>${wp?.away ? '(paused: go back to where you began)' : '(stay put)'}</small></div>` : '';
+    const doing = wr ? `<div class="doing${wp?.away ? ' away' : ''}">Working on ${esc(wr.name.toLowerCase())}: <span class="pct">${pct}%</span> <small>${wp?.away ? '(paused: go back to where you began)' : '(stay put)'}</small></div>` : '';
     this.el.innerHTML = `<div class="leaf"><h2>Making</h2><div class="grid">${list}</div>${doing}</div>
       <div class="leaf"><div class="preview">${detail}</div>
       <div class="row"><button data-act="make"${r && !w ? '' : ' disabled'}>Make</button><button data-act="stop"${w ? '' : ' disabled'}>Stop</button><button data-act="close">Close <kbd>K</kbd></button></div></div>`;
+    this.pct = this.el.querySelector('.pct');
     this.el.querySelectorAll<HTMLElement>('button[data-r]').forEach((b) =>
       b.addEventListener('click', () => {
         this.pick = b.dataset.r ?? '';

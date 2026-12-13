@@ -18,6 +18,7 @@ export class Hud {
   private readonly netEl: HTMLElement;
   private readonly work: HTMLElement;
   private workKey = '';
+  private workPct = -1;
 
   constructor(host: HTMLElement) {
     const left = el('div', 'hud-left', host);
@@ -60,13 +61,24 @@ export class Hud {
   /** The work under way, while the making window is shut too: what, how far along, and whether it waits for you to come back. */
   private updateWork(e: Entity | null): void {
     const w = e ? workProgress(CONTENT, e) : null;
-    const key = w ? `${w.recipe.name}|${Math.floor(w.share * 50)}|${w.away}` : '';
-    if (key === this.workKey) return;
-    this.workKey = key;
-    this.work.classList.toggle('hidden', !w);
+    const key = w ? `${w.recipe.name}|${w.away}` : '';
+    if (key !== this.workKey) {
+      this.workKey = key;
+      this.work.classList.toggle('hidden', !w);
+      if (!w) return;
+      this.work.classList.toggle('away', w.away);
+      // Built once per piece of work; the bar and the number change in place, so the bar slides instead of jumping.
+      this.work.innerHTML = `${esc(w.recipe.name)}<span class="fill"><i></i></span><span class="pct"></span>${w.away ? '<small>paused: go back</small>' : ''}`;
+      this.workPct = -1;
+    }
     if (!w) return;
-    this.work.classList.toggle('away', w.away);
-    this.work.innerHTML = `${esc(w.recipe.name)}<span class="fill"><i style="width:${Math.round(w.share * 100)}%"></i></span>${w.away ? '<small>paused: go back</small>' : `${Math.floor(w.share * 100)}%`}`;
+    const pct = Math.min(100, Math.floor(w.share * 100));
+    if (pct === this.workPct) return;
+    this.workPct = pct;
+    const bar = this.work.querySelector<HTMLElement>('.fill i');
+    if (bar) bar.style.width = `${pct}%`;
+    const num = this.work.querySelector('.pct');
+    if (num) num.textContent = w.away ? '' : `${pct}%`;
   }
 
   /** The quick-use belt: a pouch per key with the picture of what is in it and how many you carry. */
