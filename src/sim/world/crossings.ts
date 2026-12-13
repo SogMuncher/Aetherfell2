@@ -7,10 +7,10 @@ import { REGION_SIZE } from './sites';
 import type { SiteLayout } from './sites';
 import type { Terrain } from './terrain';
 import { waysTouching } from './roads';
-import { buildSpan, corners, deckTop, planBridge, spanBox } from './decks';
-import { buildBanks, quayTop } from './banks';
+import { buildSpan, corners, deckTop, spanBox } from './decks';
+import { buildBanks } from './banks';
 import type { Pt, Span, Wet } from './decks';
-import { lengthOf, pointAt } from './cityLines';
+import { streetBridges } from './streetBridges';
 
 /**
  * Where water meets people. Bridges come with the ways (sim/world/roads.ts routes each way straight across the water it
@@ -202,57 +202,6 @@ export function spansMeet(a: Span, b: Span, m: number): boolean {
     }
   }
   return true;
-}
-
-const bridged = new Map<number, Map<string, Span[]>>();
-
-/**
- * Bridges where a place's streets cross its river or lake: each wet run along a street gets a span (decks.ts `planBridge`)
- * of a kind its district builds (`DistrictDef.river`: none, or now and then none, in a poor one). Widest streets first;
- * a bridge that would touch one already planned is left out, so no two cross.
- */
-export function streetBridges(land: Terrain, site: SiteLayout): Span[] {
-  let byKey = bridged.get(land.seed);
-  if (!byKey) {
-    if (bridged.size > 6) bridged.clear();
-    byKey = new Map();
-    bridged.set(land.seed, byKey);
-  }
-  const key = `${site.rx}:${site.ry}:${site.streets.length}`;
-  const hit = byKey.get(key);
-  if (hit) return hit;
-  const out: Span[] = [];
-  // Ramps plan onto the quay a walled district fills its bank up to, so a bridge lands on it rather than in a dip cut into it.
-  const raw = wetOf(land);
-  const wet: Wet = {
-    waterLevelAt: raw.waterLevelAt,
-    groundAt: (x, y) => {
-      const q = quayTop(land, site, Math.floor(x), Math.floor(y));
-      const g = raw.groundAt(x, y);
-      return Number.isNaN(q) ? g : Math.max(g, q);
-    },
-  };
-  const order = site.streets.map((st, i) => ({ st, i })).sort((a, b) => b.st.w - a.st.w || a.i - b.i);
-  for (const { st, i } of order) {
-    // Walk the street a metre at a time; each wet stretch gets one span across it.
-    const len = lengthOf(st.pts);
-    let from: number | null = null;
-    for (let t = 0; t <= len + 1; t++) {
-      const p = pointAt(st.pts, t).p;
-      const isWet = t <= len && !Number.isNaN(land.streamLevelAt(p.x, p.y));
-      if (isWet && from === null) from = t;
-      if (isWet || from === null) continue;
-      const mid = pointAt(st.pts, (from + t - 1) / 2);
-      const river = site.districtAt?.(Math.floor(mid.p.x), Math.floor(mid.p.y))?.river;
-      const f = from;
-      from = null;
-      if (river?.ford && hash2(land.seed + 911, Math.floor(mid.p.x), Math.floor(mid.p.y)) < river.ford) continue;
-      const span = planBridge(wet, `st:${site.rx}:${site.ry}:${i}:${f}`, mid.p, mid.dir, st.w, river?.bridges ?? CONTENT.world.water.town.bridge);
-      if (span && !out.some((o) => spansMeet(o, span, 1))) out.push(span);
-    }
-  }
-  byKey.set(key, out);
-  return out;
 }
 
 /** Every span (bridge or pier) that touches the box. */

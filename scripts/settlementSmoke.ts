@@ -7,7 +7,7 @@ import { siteInRegion } from '../src/sim/world/sites';
 import { isWater } from '../src/sim/world/water';
 import { tileCode } from '../src/content/tiles';
 import { landOf } from '../src/sim/world/terrain';
-import { streetBridges } from '../src/sim/world/crossings';
+import { streetBridges } from '../src/sim/world/streetBridges';
 import type { SiteLayout } from '../src/sim/world/sites';
 
 declare const process: { env: Record<string, string | undefined> };
