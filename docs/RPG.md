@@ -28,6 +28,9 @@
   Building (`sim/rpg/placing.ts`, check `buildSmoke`): `makes.tile` lays a cell where you look (settles down its column until held; `shape`, `tall`),
   `ground` paves, `structure` raises a kit (`sim/raise.ts`, shared with the build cheat). A thing with `claims` you set down adds `state.homes`
   (owners = players, `guarded` inside a city); resting in it binds `binds` scrolls home. P (input) works the last recipe again.
+  World ties: `notes:<recipe>` items (`content/gearRecipes.ts`, item `recipe`) teach on pickup (lectern loot); errand `mine` (smiths) and errand `cart`
+  (journey traders pull a loaded handcart when met on the road, `roadCart`; it sleeps away with them); taking from a guarded home not yours emits `stole` (news deed).
+  Ore by depth: under-biome `vein.deeper` bands (underSpot) pick richVein/deepVein; stumps regrow via tile `later`.
   Crafters: a role's `trade.teach` sells its first unknown recipe in talk, and watching them at the workplace for `crafting.watch` s teaches it (`sheet.watched`).
   Hauling (`rpg/carrying.ts`): F on a `hitch` thing hitches it (`actor.towing`/`towedBy`), `tow` rolls it `gap` behind, it comes
   loose past `loose` or in deep water; `towSpeed` slows the puller by load x ground `roll`. A destroyed `store` spills `stored`.

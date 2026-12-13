@@ -92,7 +92,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
     weight: 2,
     favours: ['highland', 'snow'],
     wall: 'mineRock',
-    vein: { tile: 'oreVein', share: 0.14 },
+    vein: { tile: 'oreVein', share: 0.14, deeper: [{ depth: 0.4, tile: 'richVein' }, { depth: 0.75, tile: 'deepVein' }] },
     floor: 'gravel',
     shape: 'rooms',
     hall: [2, 5],

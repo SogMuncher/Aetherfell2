@@ -88,3 +88,12 @@ export function claimHome(ctx: SimContext, e: Entity, o: Entity): void {
   homes.push({ realm: state.realm, x: o.pos.x, y: o.pos.y, z: o.z, radius, owners, guarded });
   ctx.emit({ type: 'notice', player: e.id, text: guarded ? 'This is your home now. The town watch will keep an eye on it.' : 'This is your home now. Out here, nobody guards it but you.' });
 }
+
+/** Taking from a store inside a guarded home that is not yours is theft, and the town's people may see it. */
+export function noteTheft(ctx: SimContext, e: Entity, store: Entity): void {
+  const id = Object.entries(ctx.state.players).find(([, v]) => v === e.id)?.[0];
+  const home = ctx.state.homes?.find((h) => h.guarded && h.realm === ctx.state.realm && Math.hypot(h.x - store.pos.x, h.y - store.pos.y) < h.radius);
+  const owner = home?.owners[0];
+  if (!home || owner === undefined || (id !== undefined && home.owners.includes(id))) return;
+  ctx.emit({ type: 'stole', entity: e.id, owner, x: store.pos.x, y: store.pos.y });
+}

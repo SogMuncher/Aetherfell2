@@ -6,6 +6,7 @@ import { landOf } from './terrain';
 import { wayHit } from './roads';
 import { nodeKey, PITCH, planFor } from './underPlan';
 import { biomeOf } from './underBiome';
+import { underDepth } from './underDepth';
 import { bend, doorOf, hall, inHall, link, roomTile } from './underRooms';
 
 export { hall, hasHall } from './underRooms';
@@ -179,7 +180,9 @@ function dryAt(seed: number, x: number, y: number, L: Lattice, nb: UnderBiomeDef
   }
   // Living rock, here and there a vein of something else.
   const v = nb.vein;
-  return make('rock', 0, wall, v && hash2(seed + 4120, Math.floor(x / 3), Math.floor(y / 3)) < v.share ? tileCode(v.tile) : wall);
+  if (!v || hash2(seed + 4120, Math.floor(x / 3), Math.floor(y / 3)) >= v.share) return make('rock', 0, wall, wall);
+  const d = v.deeper ? underDepth(seed, x, y) : 0;
+  return make('rock', 0, wall, tileCode(v.deeper?.filter((b) => d >= b.depth).pop()?.tile ?? v.tile));
 }
 
 /** A floor tile, now and then strewn with the biome's rubble. */

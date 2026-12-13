@@ -10,7 +10,7 @@
 import type { Entity, SimContext, Vec2 } from '../../types';
 import { errandRealm, growNeeds, hauntNow, thingDef, ticksPerHour } from '../../content';
 import { errandAt, retime } from './errandWay';
-import { meetScene } from './errandScene';
+import { meetScene, roadCart } from './errandScene';
 import { openFloorNear } from './realms';
 
 /** How often (ticks) sleepers are looked at. */
@@ -74,6 +74,7 @@ function wake(ctx: SimContext, e: Entity, at?: Vec2): boolean {
   state.entities.set(e.id, e);
   fall(ctx, e);
   if (e.errand?.stage === 'there') meetScene(ctx, e);
+  else if (e.errand) roadCart(ctx, e);
   return true;
 }
 
@@ -131,6 +132,13 @@ export function sleepFarPlaces(ctx: SimContext, players: readonly Entity[]): voi
   }
   if (!slept.size) return;
   for (const e of state.entities.values()) if (e.heldBy !== null && slept.has(e.heldBy)) slept.add(e.id);
+  // An errand's cart goes with its puller and is loaded afresh when they are met on the road again.
+  for (const e of state.entities.values()) {
+    const by = e.towedBy !== undefined ? state.entities.get(e.towedBy) : undefined;
+    if (!by?.errand || !slept.has(by.id)) continue;
+    state.entities.delete(e.id);
+    if (by.actor) by.actor.towing = null;
+  }
   for (const id of slept) {
     const e = state.entities.get(id) as Entity;
     state.entities.delete(id);

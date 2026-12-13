@@ -45,7 +45,8 @@ export interface UnderBiomeDef {
   /** Living rock of its walls and roof. */
   wall: string;
   /** Patches of the walls are this instead (ore, flowstone): its share of wall tiles. */
-  vein?: { tile: string; share: number };
+  /** `deeper`: bands by depth (0..1, far from a way out); the deepest one reached is the vein instead (richer ore lower down). */
+  vein?: { tile: string; share: number; deeper?: readonly { depth: number; tile: string }[] };
   floor: string;
   corridorFloor?: string;
   /** 'rooms' = squared halls and straight corridors; 'caves' = rounded hollows and winding passages. */

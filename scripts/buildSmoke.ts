@@ -1,6 +1,8 @@
 // Building by hand: a wall cell laid where you look, nothing laid in thin air, a two-cell door, paving, a kit house, homes claimed by a bed (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
+import type { SimContext } from '../src/types';
 import { bagOf, boundTo } from '../src/types';
+import { roadCart } from '../src/sim/world/errandScene';
 import { tileCode } from '../src/content/tiles';
 
 for (const raised of [false, true]) {
@@ -42,6 +44,9 @@ for (const raised of [false, true]) {
     craft('paving', 80);
     const k = sim.tiles.kind(Math.floor(me.pos.x), Math.floor(me.pos.y + 1.2));
     check('paving lays flagstones on the ground', k === tileCode('flagstone'), `${k} ${tileCode('flagstone')}`);
+    const later = s.later.size;
+    sim.tiles.setKind(Math.floor(me.pos.x) + 5, Math.floor(me.pos.y) + 5, tileCode('stump'));
+    check('a felled tree\'s stump is due to grow back', s.later.size === later + 1);
   }
 
   yaw = -Math.PI / 2;
@@ -65,6 +70,23 @@ for (const raised of [false, true]) {
   if (bed) s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: bed.id });
   run(sim, 2, () => ({ yaw }));
   check(`resting in your own bed binds your return scroll to home${where}`, !!boundTo(bag.find((x) => x.id.startsWith('returnScroll'))?.id ?? ''), bag.map((x) => x.id).join(','));
+
+  // Theft from a guarded home that is not yours is seen and told; a trader on the road pulls a loaded cart.
+  const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+  const home = s.homes?.[0];
+  const folk = ctx.spawn('villager', me.pos.x + 1, me.pos.y + 1, { z: me.z, prevZ: me.z, npc: { name: 'Ada', role: 'farmer', home: { x: me.pos.x, y: me.pos.y }, haunts: {}, locationId: 999, questId: null, stock: [] } });
+  if (home) Object.assign(home, { x: me.pos.x, y: me.pos.y, guarded: true, owners: ['ghost'] });
+  s.absent['ghost'] = folk;
+  const box2 = ctx.spawn('storeCrate', me.pos.x - 1, me.pos.y, { z: me.z, prevZ: me.z });
+  box2.stored = [{ id: 'ironBar', count: 2 }];
+  run(sim, 1, () => ({ yaw, stow: { entity: box2.id, item: 'ironBar', put: false } }));
+  run(sim, 3, () => ({ yaw }));
+  check(`taking from a guarded home not yours is seen as theft${where}`, (folk.ai?.news ?? []).some((n) => n.did === 'stole'), JSON.stringify(folk.ai?.news ?? []));
+  const trader = ctx.spawn('villager', me.pos.x + 4, me.pos.y + 4, { z: me.z, prevZ: me.z, npc: { name: 'Bo', role: 'trader', home: { x: me.pos.x, y: me.pos.y }, haunts: {}, locationId: 999, questId: null, stock: [] } });
+  trader.errand = { kind: 'journey', stage: 'out', way: [{ x: trader.pos.x, y: trader.pos.y }, { x: trader.pos.x + 200, y: trader.pos.y }], start: s.tick, end: s.tick + 9999, next: 1 };
+  roadCart(ctx, trader);
+  const cart = s.entities.get(trader.actor?.towing ?? -1);
+  check(`a trader on the road pulls a loaded handcart${where}`, cart?.def === 'handcart' && cart.towedBy === trader.id, `${cart?.def}`);
 }
 
 if (failures()) throw new Error(`${failures()} build check(s) failed`);

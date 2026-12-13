@@ -14,15 +14,20 @@ export function touchBag(ctx: SimContext, e: Entity): void {
   let grew = false;
   const ids = bagOf(e).map((s) => s.id);
   if (e.actor.weapon) ids.push(e.actor.weapon);
+  const learned: string[] = [];
   for (const id of ids) {
+    const notes = itemDef(ctx.content, id)?.recipe;
+    if (notes && !known.includes(notes)) {
+      known.push(notes);
+      learned.push(ctx.content.recipes[notes]?.name.toLowerCase() ?? notes);
+    }
     for (const k of [id, ...(itemDef(ctx.content, id)?.tags ?? [])]) {
       if (touched.includes(k)) continue;
       touched.push(k);
       grew = true;
     }
   }
-  if (!grew) return;
-  const learned: string[] = [];
+  if (!grew && !learned.length) return;
   for (const [id, r] of Object.entries(ctx.content.recipes)) {
     if (r.discover === false || known.includes(id)) continue;
     if (!r.takes.every((t) => touched.includes(t.item ?? t.tag ?? ''))) continue;

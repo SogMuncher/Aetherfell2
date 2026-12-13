@@ -43,7 +43,7 @@ import { THINGS } from './things';
 import { MADE_ART, MADE_THINGS } from './thingsMade';
 import { STATION_ART, STATION_THINGS } from './stations';
 import { RECIPES } from './recipes';
-import { gearRecipes } from './gearRecipes';
+import { gearRecipes, recipeNotes } from './gearRecipes';
 import { TILES, TILE_IDS } from './tiles';
 import { VIEWMODEL } from './viewmodel';
 import { MOVES } from './moves';
@@ -77,6 +77,8 @@ export { actorHandling, chargeTicks, feelAt, handlingOf, thrownDamage, tunedValu
 export { aimAngle, blendShape, dirAngle, dirBlend, dragAngle, dragLook, lookDrag, nearestDir, rowAt, thrustShare, valueAt, wrapAngle } from './swingAngle';
 
 /** Every definition in the game, in one object. */
+const ALL_RECIPES = { ...RECIPES, ...gearRecipes(GEAR) };
+
 export const CONTENT: Content = {
   materials: MATERIALS,
   tiles: TILES,
@@ -86,7 +88,7 @@ export const CONTENT: Content = {
   biomes: BIOMES,
   world: WORLD,
   things: { ...THINGS, ...TOWN_THINGS, ...MADE_THINGS, ...STATION_THINGS },
-  items: ITEMS,
+  items: { ...ITEMS, ...recipeNotes(ALL_RECIPES) },
   runes: RUNES,
   startingRunes: STARTING_RUNES,
   runeOrder: RUNE_ORDER,
@@ -97,7 +99,7 @@ export const CONTENT: Content = {
   habitats: HABITATS,
   sites: SITES,
   structures: STRUCTURES,
-  recipes: { ...RECIPES, ...gearRecipes(GEAR) },
+  recipes: ALL_RECIPES,
   roles: { ...ROLES, ...TOWN_ROLES },
   needs: NEEDS,
   errands: ERRANDS,
