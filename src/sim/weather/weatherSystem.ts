@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { TICK_RATE } from '../../types';
-import { hash3, nightFalls, overcastAt, rainAt } from '../../content';
+import { hash3, nightFalls, overcastAt, rainAt, skyOver } from '../../content';
 
 /**
  * Sun and moon, the wind, lightning, and auroras on clear nights. There is no weather state: the wind carries the air
@@ -41,6 +41,8 @@ export const weatherSystem: SimSystem = (ctx: SimContext) => {
   w.wind.x += (w.windTarget.x - w.wind.x) * k;
   w.wind.y += (w.windTarget.y - w.wind.y) * k;
 
+  // Under rock (the underworld) the sky still turns overhead, but no rain or lightning reaches anyone.
+  if (!skyOver(ctx.content, state.realm)) return;
   const players = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e);
   // A shower reaching a player: raining here now, not where this air was a few seconds ago (the wind brought it).
   if (state.tick % TICK_RATE === 0) {

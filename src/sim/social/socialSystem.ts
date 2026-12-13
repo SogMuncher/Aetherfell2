@@ -5,7 +5,7 @@ import { moodWord, regard, reply } from './answers';
 import { partyChoice, partyOptions } from './party';
 import { barter, tradeView } from './trade';
 import { serviceAnswer, serviceOptions } from './services';
-import { KEEPERS, dayPart, feelingOf, fillText, isNight, itemDef, keptDoorNear, pluralName, rainAt, thingDef } from '../../content';
+import { KEEPERS, dayPart, feelingOf, fillText, isNight, itemDef, keptDoorNear, pluralName, rainAt, skyOver, thingDef } from '../../content';
 
 /**
  * Conversation: greetings that depend on the hour and on what the party has done, rumours that
@@ -96,7 +96,7 @@ function folkMood(ctx: SimContext, npc: Entity, pl: Entity): number {
 function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const t = ctx.state.weather.time;
   const n = npc.npc;
-  const rain = rainAt(ctx.content.sky, ctx.state.weather, npc.pos.x, npc.pos.y, npc.z) > 0.3;
+  const rain = skyOver(ctx.content, ctx.state.realm) && rainAt(ctx.content.sky, ctx.state.weather, npc.pos.x, npc.pos.y, npc.z) > 0.3;
   const hour = GREETINGS[dayPart(ctx.content.rules.day, t)];
   const flavour = rain ? ' Foul weather for the road.' : '';
   const mood = folkMood(ctx, npc, pl) > 0.3 ? ' Folk speak well of your party.' : '';

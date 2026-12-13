@@ -23,6 +23,11 @@ export function isNight(day: DayRules, time: number): boolean {
   return time >= day.nightFrom || time < day.nightUntil;
 }
 
+/** Is there a sky over this realm (weather, rain, lightning)? Not under rock. */
+export function skyOver(content: Pick<Content, 'realms'>, realm: RealmId): boolean {
+  return content.realms[realm]?.sky !== false;
+}
+
 /** Is it dark here right now? Night under the sky; always under rock (a realm without sky). Creatures and wildlife ask this. */
 export function isDark(content: Pick<Content, 'rules' | 'realms'>, realm: RealmId, time: number): boolean {
   return content.realms[realm]?.sky === false || isNight(content.rules.day, time);
