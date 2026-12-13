@@ -1,4 +1,4 @@
-// Workplaces and town crafters: recipes that need a workbench or forge, smelting, a crafter teaching for coin and by being watched (ground and 3D floor)
+// Workplaces, crafters and enchanting: recipes at a bench/forge/anvil, smelting, gear made and mended, teaching for coin or by being watched, runes bound at an altar (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import { spawner } from './smokeKit';
 import { CONTENT, withWear } from '../src/content';
@@ -73,6 +73,27 @@ for (const raised of [false, true]) {
   if (bench) carpenter.pos = { x: bench.pos.x + 0.8, y: bench.pos.y };
   run(sim, Math.ceil(CONTENT.rules.crafting.watch * 20) + 40);
   check(`watching a carpenter at the bench teaches you${where}`, known.includes('handcart'), known.join(','));
+
+  // Enchanting at an altar: the rune picks the enchantment, every shard adds strength; a misfire bursts the rune.
+  spawn('altar', me.pos.x - 1.2, me.pos.y - 1.4, at);
+  if (me.actor) {
+    me.actor.sheet.skills.evocation.level = 9;
+    me.actor.weapon = 'gear:sword:iron:common';
+  }
+  addItem(bag, 'rune:fire', 1);
+  addItem(bag, 'aetherCrystal', 2);
+  run(sim, 12);
+  craft('enchant', 400);
+  check(`at an altar a fire rune and two shards bind embers twice over${where}`, me.actor?.weapon === 'gear:sword:iron:common:embers*2' && countItem(bag, 'aetherCrystal') === 0 && countItem(bag, 'rune:fire') === 0, `${me.actor?.weapon}`);
+  const m = CONTENT.rules.crafting.misfire;
+  const was = { ...m };
+  Object.assign(m, { base: 1, perLevel: 0 });
+  addItem(bag, 'rune:fire', 1);
+  addItem(bag, 'aetherCrystal', 1);
+  const hp = me.hp;
+  craft('enchant', 400);
+  Object.assign(m, was);
+  check(`a misfire spends the rune and bursts fire on you${where}`, me.actor?.weapon === 'gear:sword:iron:common:embers*2' && countItem(bag, 'rune:fire') === 0 && (me.hp < hp || (me.status.burning ?? 0) > 0), `${me.hp}/${hp} ${me.actor?.weapon}`);
 }
 
 if (failures()) throw new Error(`${failures()} station check(s) failed`);

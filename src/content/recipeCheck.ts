@@ -15,12 +15,12 @@ export function recipeProblems(c: Content): string[] {
   for (const [id, r] of Object.entries(c.recipes)) {
     const w = `recipe ${id}`;
     if (!c.rules.skills[r.skill]) out.push(`${w}: unknown skill ${r.skill}`);
-    if (!(r.seconds > 0) || (!r.takes.length && !r.mend)) out.push(`${w}: needs inputs and a time`);
+    if (!(r.seconds > 0) || (!r.takes.length && !r.mend && !r.enchant)) out.push(`${w}: needs inputs and a time`);
     for (const t of r.takes) {
       if (t.item !== undefined ? !itemDef(c, t.item) : !t.tag || !tags.has(t.tag)) out.push(`${w}: unknown input ${t.item ?? t.tag ?? ''}`);
       if (!(t.count >= 1)) out.push(`${w}: input counts start at 1`);
     }
-    if (!r.mend && (r.makes.item === undefined) === (r.makes.thing === undefined)) out.push(`${w}: makes one item or one thing`);
+    if (!r.mend && !r.enchant && (r.makes.item === undefined) === (r.makes.thing === undefined)) out.push(`${w}: makes one item or one thing`);
     if (r.makes.item !== undefined && !itemDef(c, r.makes.item)) out.push(`${w}: unknown item ${r.makes.item}`);
     if (r.makes.thing !== undefined && !c.things[r.makes.thing]) out.push(`${w}: unknown thing ${r.makes.thing}`);
   }

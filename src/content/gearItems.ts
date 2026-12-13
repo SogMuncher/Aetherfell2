@@ -1,5 +1,5 @@
 import type {
-  ArmourStats, BodyRegionId, DamageKind, EnchantDef, GearFormDef, GearMaterialDef, GearQualityDef, GearRoll, GearTables, ItemDef, ItemId, OutfitEntry, Rng, WeaponStats,
+  ArmourStats, BodyRegionId, DamageKind, Effect, EnchantDef, GearFormDef, GearMaterialDef, GearQualityDef, GearRoll, GearTables, ItemDef, ItemId, OutfitEntry, Rng, WeaponStats,
 } from '../types';
 import { HAND_SLOT, joinWear } from '../types';
 import { type Made, makeOf } from './gearMakes';
@@ -14,13 +14,15 @@ export interface GearChoice {
   material: string;
   quality: string;
   enchant?: string;
+  /** How strongly the enchantment is bound (2..`rules.strongest`; missing = 1). */
+  strength?: number;
   /** How it was made (content/gearMakes.ts); 0 or missing = plain. */
   make?: number;
 }
 
 /** The id of a piece of gear (as good as new). */
 export function gearId(c: GearChoice): ItemId {
-  return `${PREFIX}${c.form}:${c.material}:${c.quality}${c.enchant ? `:${c.enchant}` : ''}${c.make ? `~${c.make}` : ''}`;
+  return `${PREFIX}${c.form}:${c.material}:${c.quality}${c.enchant ? `:${c.enchant}${(c.strength ?? 1) > 1 ? `*${c.strength}` : ''}` : ''}${c.make ? `~${c.make}` : ''}`;
 }
 
 /** The choice an id stands for, if it is a well-formed gear id of things that exist (without any `@wear`). */
@@ -29,10 +31,12 @@ export function parseGear(t: GearTables, id: ItemId): GearChoice | null {
   const [core = '', mk, more] = id.slice(PREFIX.length).split('~');
   if (more !== undefined || (mk !== undefined && !/^[1-9]\d{0,5}$/.test(mk))) return null;
   const make = mk ? Number(mk) : 0;
-  const [form, material, quality, enchant, extra] = core.split(':');
+  const [form, material, quality, bound, extra] = core.split(':');
   if (extra !== undefined || !form || !material || !quality || !t.forms[form] || !t.materials[material] || !t.qualities[quality]) return null;
-  if (enchant !== undefined && !t.enchants[enchant]) return null;
-  return { form, material, quality, ...(enchant !== undefined ? { enchant } : {}), ...(make ? { make } : {}) };
+  const [enchant, st] = bound?.split('*') ?? [];
+  const strength = st === undefined ? 1 : /^[2-9]$/.test(st) ? Number(st) : 0;
+  if (enchant !== undefined && (!t.enchants[enchant] || strength < 1 || strength > t.rules.strongest)) return null;
+  return { form, material, quality, ...(enchant !== undefined ? { enchant } : {}), ...(strength > 1 ? { strength } : {}), ...(make ? { make } : {}) };
 }
 
 function capital(s: string): string {
@@ -55,6 +59,18 @@ function durabilityOf(f: GearFormDef, m: GearMaterialDef, q: GearQualityDef, e: 
   return Math.max(1, Math.round(f.durability * m.durability * q.durability * (e?.durability ?? 1) * (made.stats.durability ?? 1)));
 }
 
+const ROMAN = ['', '', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX'];
+
+/** An enchantment bound `s` times over: its effects, resists and multipliers grow by `enchantStep` a strength. */
+function strengthen(t: GearTables, en: EnchantDef, s: number): EnchantDef {
+  if (s <= 1) return en;
+  const k = 1 + (s - 1) * t.rules.enchantStep;
+  const pow = (v: number | undefined): number | undefined => (v === undefined ? undefined : v ** k);
+  const hit = en.hit?.map((f) => ({ ...f, ...('amount' in f ? { amount: f.amount * k } : {}), ...('ticks' in f ? { ticks: Math.round(f.ticks * k) } : {}) }) as Effect);
+  const resist = en.resist && Object.fromEntries(Object.entries(en.resist).map(([d, v]) => [d, v ** k]));
+  return { ...en, name: en.name + (ROMAN[s] ?? ''), hit, resist, power: pow(en.power), durability: pow(en.durability), push: pow(en.push), value: en.value * k };
+}
+
 const cache = new WeakMap<GearTables, Map<ItemId, ItemDef | null>>();
 
 /** The full definition of a piece of gear, worked out from its id (and remembered). */
@@ -69,7 +85,7 @@ export function gearItem(t: GearTables, id: ItemId): ItemDef | null {
     const f = t.forms[ch.form] as GearFormDef;
     const mat = t.materials[ch.material] as GearMaterialDef;
     const q = t.qualities[ch.quality] as GearQualityDef;
-    const en = ch.enchant ? t.enchants[ch.enchant] : undefined;
+    const en = ch.enchant ? strengthen(t, t.enchants[ch.enchant] as EnchantDef, ch.strength ?? 1) : undefined;
     const made = makeOf(t, ch.form, ch.make ?? 0);
     const k = (s: keyof Made['stats']): number => made.stats[s] ?? 1;
     const r2 = (v: number): number => Math.round(v * 100) / 100;

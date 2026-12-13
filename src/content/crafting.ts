@@ -1,7 +1,7 @@
 // Gathering and making, shared by the sim and the craft window: what broken stuff yields to whom, tools, recipe checks, cart drag
 import type { Content, Entity, GearMaterialDef, ItemId, ItemStack, RecipeDef, RecipeTake, Rng, TileInfo, YieldDef } from '../types';
 import { bagOf } from '../types';
-import { itemDef, mended } from './itemDefs';
+import { itemDef, mended, withWear } from './itemDefs';
 import { gearId, parseGear } from './gearItems';
 import { rollLoot, stackWeight, thingDef } from './helpers';
 
@@ -60,6 +60,10 @@ export function craftProblem(c: Content, e: Entity, id: string): string | null {
   if (sh.skills[r.skill].level < (r.level ?? 1)) return `Your ${r.skill} is not good enough for ${r.name.toLowerCase()}.`;
   if (r.tool && !hasTool(c, e, r.tool)) return `You need a tool to ${r.tool} with.`;
   if (r.mend) return mendProblem(c, e);
+  if (r.enchant) {
+    const plan = enchantPlan(c, e);
+    if (typeof plan === 'string') return plan;
+  }
   const short = r.takes.find((t) => haveFor(c, e, t) < t.count);
   return short ? `You need ${short.count} ${takeName(c, short)}.` : null;
 }
@@ -112,4 +116,46 @@ export function madeItem(c: Content, r: RecipeDef, e: Entity, rng: Rng): ItemId 
   const q = c.rules.crafting.grade;
   const quality = over >= q.master && rng.chance(0.5) ? 'masterwork' : over >= q.fine ? 'fine' : over <= 0 && rng.chance(q.crude) ? 'crude' : 'common';
   return gearId({ ...g, quality, make: 1 + rng.int(999999) });
+}
+
+export interface EnchantPlan {
+  /** The held piece as it will be. */
+  id: ItemId;
+  rune: ItemId;
+  shards: number;
+  strength: number;
+  enchant: string;
+}
+
+/** Binding a rune into the held piece: the first rune stone in the bag that fits it, and every shard it can take; or why not. */
+export function enchantPlan(c: Content, e: Entity): EnchantPlan | string {
+  const held = e.actor?.weapon;
+  const g = held ? parseGear(c.gear, mended(held)) : null;
+  if (!held || !g) return 'Hold the piece you want to enchant.';
+  const slot = c.gear.forms[g.form]?.slot;
+  const bag = bagOf(e);
+  const fitting = (en: string): boolean => !g.enchant || g.enchant === en;
+  const pick = bag.map((s) => s.id).find((id) => {
+    const en = Object.entries(c.gear.enchants).find(([, d]) => d.rune !== undefined && `rune:${d.rune}` === id);
+    return en && fitting(en[0]) && (!en[1].slots || (slot !== undefined && en[1].slots.includes(slot)));
+  });
+  const entry = pick ? Object.entries(c.gear.enchants).find(([, d]) => `rune:${d.rune ?? ''}` === pick) : undefined;
+  if (!pick || !entry) return g.enchant ? `It is bound to ${c.gear.enchants[g.enchant]?.name.replace(/^of /, '') ?? 'another rune'}: only that rune takes.` : 'You need a rune stone that can be bound into it.';
+  const now = g.enchant ? (g.strength ?? 1) : 0;
+  const room = c.gear.rules.strongest - now;
+  if (room <= 0) return 'It can hold no more.';
+  const shards = Math.min(room, bagOf(e).reduce((n, s) => n + (itemDef(c, s.id)?.tags?.includes('shard') ? s.count : 0), 0));
+  if (shards < 1) return 'You need a shard to bind it with.';
+  const strength = now + shards;
+  const fresh = gearId({ ...g, enchant: entry[0], strength });
+  const wear = itemDef(c, held)?.wear;
+  const id = held === mended(held) || wear === undefined ? fresh : withWear(c, fresh, wear);
+  return { id, rune: pick, shards, strength, enchant: entry[0] };
+}
+
+/** Chance the binding misfires: more for stronger bindings, less with skill above what it needs. */
+export function misfireChance(c: Content, r: RecipeDef, e: Entity, strength: number): number {
+  const m = c.rules.crafting.misfire;
+  const over = (e.actor?.sheet.skills[r.skill].level ?? 1) - (r.level ?? 1);
+  return Math.max(0, Math.min(1, m.base + m.perStrength * (strength - 1) - m.perLevel * over));
 }
