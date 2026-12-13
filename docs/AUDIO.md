@@ -11,6 +11,8 @@
   each sound is `where: 'sky'|'deep'`, day/night, needs trees/water/wind/dry…). Sky sounds, wind, rain and thunder only play
   in a realm with `sky`; wind, gusts and leaves fade, and sky one-shots stop, as the room's `enclosed` rises (a roof, a barrow's
   hallway), so walking below is never heard as a switch. The deep has cave air, drips, rumbles, moans.
+  Levels are set so each one-shot stands a few dB above the bed it plays over (a narrow `q` filter thins noise a lot, so
+  narrow-band sounds need a higher `level`).
 - 3D: `engine.spatial(right, up, ahead, open, prio)` takes one of 48 pooled HRTF channels (`emitters.ts`); when all are
   busy the least important (loudness x prio, less as it nears its end) fades out for the newcomer, so nothing important is
   ever dropped. Held channels are re-aimed 20 times a second (`follow`), so a sound stays where it happened as you turn and walk. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`
