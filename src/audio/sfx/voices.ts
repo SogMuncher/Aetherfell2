@@ -43,22 +43,31 @@ export interface VoiceProfile {
   length: number;
   /** Overall loudness. */
   loud: number;
+  /** Extra loudness of its cries (hurt, death, attack) for its kind of call and its size: big beasts bellow, small ones squeak. */
+  cry: number;
   /** Hunters call at night, timid things by day, villagers never call out on their own. */
   calls: 'night' | 'day' | 'never';
   /** How often it calls compared with others (songbirds chatter, wolves howl now and then). */
   chatty: number;
 }
 
-/** Per gesture: base pitch, how steeply size lowers it, wave, mouth ratio, seconds per call, when it calls. */
-const GESTURES: Readonly<Record<Gesture, { base: number; drop: number; wave: OscillatorType; mouth: number; length: number; calls?: VoiceProfile['calls']; chatty: number }>> = {
-  howl: { base: 430, drop: 1, wave: 'sine', mouth: 2.2, length: 1.7, chatty: 1 },
-  bleat: { base: 520, drop: 1, wave: 'triangle', mouth: 3, length: 0.38, chatty: 1 },
-  grunt: { base: 170, drop: 1, wave: 'sawtooth', mouth: 4, length: 0.26, chatty: 1 },
-  chirp: { base: 3400, drop: 0.15, wave: 'sine', mouth: 1, length: 0.05, calls: 'day', chatty: 5 },
-  caw: { base: 620, drop: 0.2, wave: 'sawtooth', mouth: 2.2, length: 0.3, calls: 'day', chatty: 2 },
-  bark: { base: 420, drop: 1, wave: 'sawtooth', mouth: 2.5, length: 0.16, calls: 'night', chatty: 1 },
-  squeal: { base: 700, drop: 1, wave: 'triangle', mouth: 1.5, length: 0.3, calls: 'never', chatty: 1 },
+/**
+ * Per gesture: base pitch, how steeply size lowers it, wave, mouth ratio, seconds per call, when it calls, and `cry`: dB
+ * on its hurt, death and attack sounds. Measured, not guessed: each species rendered offline (loudest 400 ms, K-weighted),
+ * trimmed so a 40 kg beast's cries sit near -39 dB and each doubling of size adds `CRY.perSize`. Re-measure after changing a gesture.
+ */
+const GESTURES: Readonly<Record<Gesture, { base: number; drop: number; wave: OscillatorType; mouth: number; length: number; calls?: VoiceProfile['calls']; chatty: number; cry: number }>> = {
+  howl: { base: 430, drop: 1, wave: 'sine', mouth: 2.2, length: 1.7, chatty: 1, cry: -4 },
+  bleat: { base: 520, drop: 1, wave: 'triangle', mouth: 3, length: 0.38, chatty: 1, cry: 5 },
+  grunt: { base: 170, drop: 1, wave: 'sawtooth', mouth: 4, length: 0.26, chatty: 1, cry: 2 },
+  chirp: { base: 3400, drop: 0.15, wave: 'sine', mouth: 1, length: 0.05, calls: 'day', chatty: 5, cry: 3 },
+  caw: { base: 620, drop: 0.2, wave: 'sawtooth', mouth: 2.2, length: 0.3, calls: 'day', chatty: 2, cry: 3 },
+  bark: { base: 420, drop: 1, wave: 'sawtooth', mouth: 2.5, length: 0.16, calls: 'night', chatty: 1, cry: 3 },
+  squeal: { base: 700, drop: 1, wave: 'triangle', mouth: 1.5, length: 0.3, calls: 'never', chatty: 1, cry: -4.3 },
 };
+
+/** Cries grow by `perSize` dB for each doubling of body size (size = cube root of mass / 40 kg), within `range` (as a gain). */
+const CRY = { perSize: 4, range: [0.5, 1.8] as const };
 
 const speciesCache = new Map<ThingId, VoiceProfile | null>();
 
@@ -144,6 +153,7 @@ function buildVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfile | null
     wave,
     length,
     loud,
+    cry: Math.pow(10, g.cry / 20) * clamp(Math.pow(size, CRY.perSize / 6.02), CRY.range[0], CRY.range[1]),
     calls: g.calls ?? calls,
     chatty: g.chatty,
   };
@@ -175,7 +185,7 @@ export function individual(v: VoiceProfile, entityId: number): VoiceProfile {
  */
 export function speak(e: AudioEngine, out: AudioNode, t: number, v: VoiceProfile, what: Utterance, level: number, heat = 0): void {
   const p = jit(v.pitch, 0.05);
-  const lv = level * v.loud * 1.6;
+  const lv = level * v.loud * 1.6 * (what === 'hurt' || what === 'death' || what === 'attack' ? v.cry : 1);
   const rough = clamp(v.rough + heat * 0.25, 0, 1);
   const breathAt = (dur: number, l: number, from: number, to: number): void => {
     if (v.breath > 0.02) e.burst(out, t, dur, l * v.breath * 1.6, 'bandpass', from, { q: 1.4, to, attack: Math.min(0.08, dur * 0.2) });
