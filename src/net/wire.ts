@@ -16,6 +16,21 @@ export interface ThingRec {
 
 /** Fields a friend never needs: they redraw from `pos`, and `age` (one more each tick) travels as the tick it was born. */
 const SKIP = new Set(['prev', 'prevZ', 'age']);
+/**
+ * A creature's working notes (when it next thinks, how long it has pressed on a wall, the way it is walking, who it
+ * flies with): only its own host's brain reads them, and some change every tick, so a friend is never sent them.
+ * What a friend's game does read (`mode`, `target`, `doing`, `likes`, `feels`, `news`, …) still goes.
+ */
+const BRAIN_NOTES = new Set(['think', 'stuck', 'held', 'balk', 'path', 'aim', 'flock', 'startled', 'perch', 'side', 'shut']);
+const skipsInner = (k: string, k2: string): boolean => k === 'ai' && BRAIN_NOTES.has(k2);
+
+/** `ai` without its working notes (the same object when it has none). */
+function brainForFriends(ai: unknown): unknown {
+  if (!plainObject(ai)) return ai;
+  let out: Record<string, unknown> | null = null;
+  for (const k of BRAIN_NOTES) if (ai[k] !== undefined) (out ??= { ...ai })[k] = undefined;
+  return out ?? ai;
+}
 
 function plainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -23,7 +38,7 @@ function plainObject(v: unknown): v is Record<string, unknown> {
 
 /** The thing as it would be sent, as one JSON text: the cheap way to tell whether it changed (`recordThing` gives the same text). */
 export function thingJson(e: Entity, tick: number): string {
-  return JSON.stringify({ ...e, prev: undefined, prevZ: undefined, age: undefined, born: tick - e.age });
+  return JSON.stringify({ ...e, prev: undefined, prevZ: undefined, age: undefined, ai: brainForFriends(e.ai), born: tick - e.age });
 }
 
 /** Records a thing as it is now (`tick` = the host's tick, to turn its age into the tick it was born). */
@@ -40,6 +55,7 @@ export function recordThing(e: Entity, tick: number): ThingRec {
       const subs = new Map<string, string>();
       const inParts: string[] = [];
       for (const k2 of Object.keys(v)) {
+        if (skipsInner(k, k2)) continue;
         const s2 = JSON.stringify(v[k2]);
         if (s2 === undefined) continue;
         subs.set(k2, s2);
