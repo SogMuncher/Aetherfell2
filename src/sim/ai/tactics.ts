@@ -1,4 +1,4 @@
-// How a creature fights once close to a foe (FightStyle): spacing, circling, flanking with friends, guarding, letting blows miss, hit and step back
+// How a creature fights once close to a foe (FightStyle): spacing, circling, flanking with friends, guarding, letting blows miss, hit and step back, chase a foe that runs off
 import type { Entity, FightStyle } from '../../types';
 import { thingDef, weaponStats } from '../../content';
 import { type Senses, go } from './senses';
@@ -51,6 +51,9 @@ export function engage(s: Senses, foe: Entity, given: FightStyle | undefined): t
     }
     if (rng.chance(style.wait)) return spot(Math.max(d, theirs + bodies + 1));
   }
+  // A foe that runs off past its ring is not circled: go straight after it (unless hurt enough to be glad of the gap).
+  const away = d > 0 ? -(foe.vel.x * dx + foe.vel.y * dy) / d : 0;
+  if (!threat && !wary && away > 1 && d > ring) return go(s, 'chase', null, foe.id);
   // Stepping in to strike: see it through unless a blow comes.
   if (ai.mode === 'chase' && !threat && !a.swing && d < ring + 1.5) return go(s, 'chase', null, foe.id);
   // An opening (its own blow done with, the foe not winding up): step in and strike.

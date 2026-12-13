@@ -1,4 +1,5 @@
 import type { BehaviourDef, BehaviourKind, Entity } from '../../types';
+import { TICK_RATE } from '../../types';
 import { hauntNow, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
 import { type Senses, busy, clearShot, go, goVia, isEnemy, runAlong, runFrom } from './senses';
 import { grab, throwAt } from './handling';
@@ -44,10 +45,14 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
 
   hunt(s, b) {
     const { me, ctx } = s;
+    const ai = me.ai;
+    // Its prey just fell (the dead leave the world at once): it has eaten, and lets other beasts go by for a while (`sated`), though never a player.
+    if (b.sated && ai.doing === 'hunt' && ai.target !== null && !ctx.state.entities.get(ai.target)?.actor) ai.fed = ctx.state.tick + b.sated * TICK_RATE;
+    if (ai.fed !== undefined && ctx.state.tick >= ai.fed) delete ai.fed;
     const mass = thingDef(ctx.content, me.def).body.mass;
     // Something on the wing is out of reach of anything that cannot fly after it (a walker would only leap at the air).
     const reach = (o: Entity): boolean => !o.actor?.aloft || !!me.actor.aloft;
-    const prey = s.seen.find((o) => isEnemy(s, o) && reach(o.e) && (o.provoked || ((b.upTo === undefined || thingDef(ctx.content, o.e.def).body.mass <= mass * b.upTo) && (b.within === undefined || o.d < s.range * b.within))));
+    const prey = s.seen.find((o) => isEnemy(s, o) && reach(o.e) && (o.provoked || ((ai.fed === undefined || !!o.e.player) && (b.upTo === undefined || thingDef(ctx.content, o.e.def).body.mass <= mass * b.upTo) && (b.within === undefined || o.d < s.range * b.within))));
     return prey ? engage(s, prey.e, b.style) : false;
   },
 

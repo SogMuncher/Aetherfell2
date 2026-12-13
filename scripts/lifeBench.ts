@@ -41,6 +41,7 @@ for (const kind of kinds) {
   let slow = 0;
   let longWait = 0;
   const waits = new Map<string, number>();
+  const wallAt = new Map<number, string>();
   let waitShown = 0;
   const ticks = minutes * 60 * 20;
   const t0 = performance.now();
@@ -90,7 +91,7 @@ for (const kind of kinds) {
         if (h >= 60) episodes.push({ who: `${e.def}#${e.id}`, doing: e.ai.doing ?? '-', mode: e.ai.mode, secs: h / 20, path: !!e.ai.path, x: Math.round(e.pos.x), y: Math.round(e.pos.y) });
         held.delete(e.id);
       }
-      if (!e.actor?.aloft && (ctx.tiles.blocked(e.pos.x, e.pos.y) || sim.state.volume.solidBetween(e.pos.x, e.pos.y, e.z + 0.6, e.z + 1.4))) inWall.set(e.id, (inWall.get(e.id) ?? 0) + 1);
+      if (!e.actor?.aloft && (ctx.tiles.blocked(e.pos.x, e.pos.y) || sim.state.volume.solidBetween(e.pos.x, e.pos.y, e.z + 0.6, e.z + 1.4))) { inWall.set(e.id, (inWall.get(e.id) ?? 0) + 1); wallAt.set(e.id, `${e.pos.x.toFixed(1)},${e.pos.y.toFixed(1)},${e.z.toFixed(1)} ${e.ai.mode} ${ctx.tiles.blocked(e.pos.x, e.pos.y) ? 'tile' : '3D'}`); }
       if (process.env['WATCH'] === String(e.id) && t % 40 === 0) console.log(`t${t} ${e.ai.mode}/${e.ai.doing} @${e.pos.x.toFixed(1)},${e.pos.y.toFixed(1)},${e.z.toFixed(1)} v${sp.toFixed(2)} goal ${g ? `${g.x.toFixed(1)},${g.y.toFixed(1)}` : '-'} aim ${e.ai.aim ? `${e.ai.aim.x.toFixed(0)},${e.ai.aim.y.toFixed(0)}` : '-'} path ${e.ai.path?.length ?? '-'} stuck ${e.ai.stuck ?? 0} think ${e.ai.think} chat ${e.ai.chat ? "y" : "n"} work ${e.actor?.working ? "y" : "n"} frz ${e.freeze ?? 0} rest ${(e as {rest?: unknown}).rest ?? "-"} balk ${JSON.stringify(e.ai.balk ?? null)}`);
       // Same spot, still wanting to go somewhere, for a long time.
       const s = stand.get(e.id);
@@ -107,7 +108,7 @@ for (const kind of kinds) {
           }
           console.log('   path now', JSON.stringify(findPath(ctx, e.pos, g, e.z, e.npc?.role)), 'goal ground', ctx.tiles.ground(g.x, g.y).toFixed(1), 'floor', sim.state.volume.floorBelow(g.x, g.y, e.z + 3, e.z - 5).toFixed(1));
         }
-        if (process.env['WAITS'] && waitShown++ < Number(process.env['WAITS'])) console.log(`wait ${e.def}#${e.id} ${e.ai.mode}/${e.ai.doing} @${e.pos.x.toFixed(1)},${e.pos.y.toFixed(1)},${e.z.toFixed(1)} goal ${e.ai.goal?.x.toFixed(1)},${e.ai.goal?.y.toFixed(1)} v${sp.toFixed(2)} path ${e.ai.path?.length ?? '-'}`);
+        if (process.env['WAITS'] && waitShown++ < Number(process.env['WAITS'])) console.log(`wait ${e.def}#${e.id} ${e.ai.mode}/${e.ai.doing} @${e.pos.x.toFixed(1)},${e.pos.y.toFixed(1)},${e.z.toFixed(1)} goal ${e.ai.goal?.x.toFixed(1)},${e.ai.goal?.y.toFixed(1)} v${sp.toFixed(2)} path ${e.ai.path?.length ?? '-'} others at goal ${g ? ctx.query.near(g.x, g.y, 0.9).filter((o) => o !== e && o.actor).map((o) => `${o.def}/${o.ai?.mode}`).join(',') : '-'} doing ${e.ai.doing} goalWalk ${g ? walkable(ctx, Math.floor(g.x), Math.floor(g.y), e.z).toFixed(1) : '-'}`);
         stand.set(e.id, { x: e.pos.x, y: e.pos.y, t });
       }
     }
@@ -122,7 +123,7 @@ for (const kind of kinds) {
   console.log(`== ${kind} ${site.cx},${site.cy}: ${brains} minds near, ${minutes} min, ${ms.toFixed(2)} ms/tick`);
   console.log(`wanting to move ${((moving / samples) * 100).toFixed(1)}% of samples; held still while wanting ${((slow / Math.max(1, moving)) * 100).toFixed(1)}%`);
   console.log(`held >=3s episodes ${episodes.length}, total ${episodes.reduce((a, b) => a + b.secs, 0).toFixed(0)} s; same spot >30s wanting ${longWait}; inside solid ${[...inWall.values()].reduce((a, b) => a + b, 0)} samples by ${inWall.size}`);
-  console.log('in solid:', [...inWall].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => { const e = sim.state.entities.get(id); return `${e?.def}#${id} ${n} @${e?.pos.x.toFixed(1)},${e?.pos.y.toFixed(1)},${e?.z.toFixed(1)}`; }).join(' | '));
+  console.log('in solid:', [...inWall].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => { const e = sim.state.entities.get(id); return `${e?.def ?? `${defs.get(id)} (gone)`}#${id} ${n} @${wallAt.get(id) ?? ''}`; }).join(' | '));
   const by = new Map<string, number>();
   for (const ep of episodes) by.set(`${ep.mode}/${ep.doing}${ep.path ? ' path' : ''}`, (by.get(`${ep.mode}/${ep.doing}${ep.path ? ' path' : ''}`) ?? 0) + ep.secs);
   console.log('held by:', [...by].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${v.toFixed(0)}s`).join(', '));

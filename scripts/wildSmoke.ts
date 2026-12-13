@@ -1,4 +1,4 @@
-// Checks: birds flock in the air, land on the ground and on 3D cells, spook at people, noise and fire; who hunts whom in the wild; which wild animals each biome holds
+// Checks: birds flock in the air, land on the ground and on 3D cells, spook at people, noise and fire; who hunts whom in the wild, and a fed hunter's pause; which wild animals each biome holds
 import { Simulation, createState } from '../src/sim';
 import { CONTENT, isCreature, thingDef } from '../src/content';
 import { shapeId } from '../src/content/shapes';
@@ -218,6 +218,39 @@ function hunts(ctx: SimContext, hunter: Creature): Entity | undefined {
   check('a boar lets a traveller pass at a distance', hunts(ctx, boar) === undefined);
   place(me, X + 2.5, Y, sim.tiles.ground(X + 2.5, Y));
   check('but charges one that comes close', hunts(ctx, boar) === me);
+}
+// A wolf that has just made a kill has eaten: for a while it lets the next deer go by (hunt.sated), yet still goes for a player,
+// fights back at whatever strikes it, and hunts again once the while is up.
+for (const cell of [false, true]) {
+  const { sim, ctx, me, g } = world();
+  let top = g;
+  if (cell) {
+    const gz = Math.floor(g) + 2;
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) sim.state.volume.set(X + i, Y + j, gz, CUBE, STONE);
+    top = gz + 1;
+  }
+  const wolf = spawn(ctx, 'wolf', X, Y, top);
+  const deer = spawn(ctx, 'deer', X + 3, Y, top);
+  for (const e of [wolf, deer]) e.ai.think = 400;
+  sim.step();
+  const brain = CONTENT.brains[thingDef(CONTENT, wolf.def).brain ?? ''];
+  const way = brain.behaviours.find((b) => b.do === 'hunt');
+  const where = cell ? '(3D cells)' : '(ground)';
+  // Its last prey has just fallen and left the world.
+  Object.assign(wolf.ai, { doing: 'hunt', target: 999999 });
+  const ate = way ? attempt(sense(ctx, wolf, brain, false), way) : true;
+  check(`a wolf that has just made a kill lets a deer go by ${where}`, !ate && wolf.ai.target !== deer.id, `fed until ${wolf.ai.fed}`);
+  place(me, X - 4, Y, top);
+  const fed = wolf.ai.fed;
+  sim.step();
+  place(me, X - 4, Y, top);
+  check(`but still goes for a player ${where}`, hunts(ctx, wolf) === me);
+  place(me, X + 25, Y + 25, sim.tiles.ground(X + 25, Y + 25));
+  wolf.actor.lastAttacker = deer.id;
+  check(`and fights back at a deer that strikes it ${where}`, hunts(ctx, wolf) === deer);
+  wolf.actor.lastAttacker = null;
+  sim.state.tick = (fed ?? 0) + 1;
+  check(`and hunts again once it has had time to digest ${where}`, hunts(ctx, wolf) === deer && wolf.ai.fed === undefined);
 }
 // A beast crossing open ground on a line that only grazes a post (a tree trunk, a pillar of 3D cells) steers round it by its whole width.
 for (const cell of [false, true]) {

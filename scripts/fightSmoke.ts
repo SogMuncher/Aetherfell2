@@ -119,9 +119,19 @@ for (const raised of [false, true]) {
   // A foe that runs off is run down: the hunter keeps its full pace while the gap grows, instead of easing in behind it.
   {
     clear();
+    // (Run it along the flattest way out, a floor laid under it when raised: a hill would only show which legs climb better.)
+    const ox = Math.floor(me.pos.x);
+    const oy = Math.floor(me.pos.y);
+    const rise = ([dx, dy]: number[]): number => {
+      let most = 0;
+      for (let k = 5; k <= 55; k += 5) most = Math.max(most, Math.abs(sim.tiles.ground(ox + dx * k, oy + dy * k) - sim.tiles.ground(ox, oy)));
+      return most;
+    };
+    const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort((a, b) => rise(a) - rise(b))[0];
+    if (raised) for (let k = -2; k <= 60; k++) for (let w = -3; w <= 3; w++) sim.state.volume.set(ox + dx * k + dy * w, oy + dy * k + dx * w, z - 1, shapeByte(shapeId('cube'), 0), tileCode('stoneWall'));
     // (A wolf is quicker on its feet than a running villager.)
-    const prey = make('villager', 8, 0);
-    const hunter = make('wolf', 4, 0);
+    const prey = make('villager', 8 * dx, 8 * dy);
+    const hunter = make('wolf', 4 * dx, 4 * dy);
     const pa = prey.ai;
     const ha = hunter.ai;
     // (The tester keeps out of it: unseen, so the wolf has only the villager to go for.)
@@ -130,7 +140,7 @@ for (const raised of [false, true]) {
       pl.cheats = { ...pl.cheats, unseen: true };
       let gap = Infinity;
       for (let t = 0; t < 200; t++) {
-        Object.assign(pa, { mode: 'flee', goal: { x: prey.pos.x + 20, y: prey.pos.y }, think: 1e6, target: null });
+        Object.assign(pa, { mode: 'flee', goal: { x: prey.pos.x + 20 * dx, y: prey.pos.y + 20 * dy }, think: 1e6, target: null });
         run(sim, 1);
         if (t > 60) gap = Math.min(gap, Math.hypot(prey.pos.x - hunter.pos.x, prey.pos.y - hunter.pos.y));
       }
