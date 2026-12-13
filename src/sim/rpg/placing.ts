@@ -51,10 +51,27 @@ function placeProblem(ctx: SimContext, c: Spot, tall: number): string | null {
   return held(ctx, c, tall) ? null : 'Nothing would hold it up there.';
 }
 
+/** The ground tile paving is laid on: a step and a bit ahead. */
+const paveSpot = (e: Entity): { x: number; y: number } => ({ x: Math.floor(e.pos.x + Math.cos(e.angle) * 1.2), y: Math.floor(e.pos.y + Math.sin(e.angle) * 1.2) });
+
+/** Paving goes on bare open ground: not up on a floor, not over water, a tree, a rock or what is already laid there. */
+function paveProblem(ctx: SimContext, e: Entity, tile: string): string | null {
+  const { x, y } = paveSpot(e);
+  const ground = ctx.tiles.ground(x + 0.5, y + 0.5);
+  if (e.z > ctx.tiles.ground(e.pos.x, e.pos.y) + 0.5) return 'Paving is laid on the open ground.';
+  const info = ctx.tiles.info(x, y);
+  if (info.liquid) return 'You cannot pave water.';
+  if (ctx.tiles.blocked(x + 0.5, y + 0.5) || info.shape === 'billboard') return `Clear the ${info.name} first.`;
+  if (ctx.tiles.kind(x, y) === tileCode(tile)) return 'It is paved there already.';
+  if (ctx.matter.solid(x, y, Math.floor(ground))) return 'Something is built there.';
+  return null;
+}
+
 /** Why the made cell, paving or building cannot go where you are looking, or null. */
 export function buildProblem(ctx: SimContext, e: Entity, r: RecipeDef): string | null {
   const m = r.makes;
-  if (m.ground || m.structure || !m.tile) return null;
+  if (m.structure || !m.tile) return null;
+  if (m.ground) return paveProblem(ctx, e, m.tile);
   return placeProblem(ctx, aimCell(ctx, e), m.tall ?? 1);
 }
 
@@ -68,7 +85,8 @@ export function build(ctx: SimContext, e: Entity, r: RecipeDef): void {
   }
   if (!m.tile) return;
   if (m.ground) {
-    ctx.tiles.setKind(Math.floor(e.pos.x + Math.cos(e.angle) * 1.2), Math.floor(e.pos.y + Math.sin(e.angle) * 1.2), tileCode(m.tile));
+    const at = paveSpot(e);
+    ctx.tiles.setKind(at.x, at.y, tileCode(m.tile));
     return;
   }
   const c = aimCell(ctx, e);
