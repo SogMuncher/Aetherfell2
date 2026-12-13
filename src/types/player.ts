@@ -80,6 +80,8 @@ export interface PlayerData {
   input: InputSnapshot;
   /** Previous attack button state — used to detect presses. */
   prevAttack: boolean;
+  /** Tick of a press made while a blow could not begin yet (late in a swing, in hitstop): it begins one soon after. */
+  attackQueued?: number;
   dialogue: DialogueView | null;
   /** Ticks until the next interact is allowed. */
   cooldown: number;

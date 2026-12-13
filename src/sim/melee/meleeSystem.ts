@@ -69,13 +69,18 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
       a.guard = null;
     }
 
+    // A press while the last blow still plays out (or in hitstop) is kept a moment, so a quick follow-up is not lost.
+    if (p && pressed && (a.swing || a.charge || (e.freeze ?? 0) > 0)) p.attackQueued = state.tick;
+
     // Hitstop: a solid blow holds both bodies still; the swing waits where it is.
     if ((e.freeze ?? 0) > 0) continue;
 
     // Begin winding a blow up.
     if (!a.swing && !a.charge && !disabled) {
       if (p) {
-        if (pressed && a.holding === null && !guard && (a.sheet.stamina >= ch.begin || p.cheats?.endless)) {
+        const queued = p.attackQueued !== undefined && state.tick - p.attackQueued <= ch.buffer;
+        if ((pressed || queued) && a.holding === null && !guard && (a.sheet.stamina >= ch.begin || p.cheats?.endless)) {
+          delete p.attackQueued;
           a.charge = { dir: nearestDir(aim), angle: aim, look: { yaw: p.input.yaw, pitch: p.input.pitch }, t: 0, hold: 0, full: false };
           ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });
         }

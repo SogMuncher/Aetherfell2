@@ -71,6 +71,8 @@ export interface RulesDef {
       guardBreak: number;
       /** How far (radians) the view must turn from where a blow began before it becomes a cut instead of the thrust. */
       aimRadius: number;
+      /** A press this many ticks before a blow could begin (late in a swing, or in hitstop) still begins it then. */
+      buffer: number;
     };
     /**
      * How weapons handle unless they say otherwise (content/handling.ts): a profile per damage kind,

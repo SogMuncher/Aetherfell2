@@ -18,6 +18,8 @@
   and the nearest named `dir` (which body move plays). Knockback is modest by default; big
   shoves come from gear data (`EnchantDef.push`, e.g. "of thunder"). Ground tiles and
   3D cells are hit by the same `strikeSpot`. Wear lives in `SimState.tileWear`.
+  A press while a swing or hitstop is still running is kept `charge.buffer` ticks (`PlayerState.attackQueued`) and starts the next
+  swing as soon as the hands are free, so a click just before a swing ends is never lost.
 - Gear (`content/gear.ts`, made by `gearItems.ts`): weapons and armour are one table of forms x materials x qualities x
   enchantments (`gear:<form>:<material>:<quality>[:<enchant>]`). Armour: `Entity.worn` (part -> id), `pickRegion` picks the
   part hit. Hands: `actor.weapon` holds ANY item (paperdoll hand slot); `itemWeapon` swings it (its own weapon, else
