@@ -27,7 +27,7 @@ search: for (let k = 0; k < 400; k++) {
   for (let j = -15; j <= 15; j += 3) for (let i = -15; i <= 15; i += 3) { const g = sim.tiles.ground(cx + i, cy + j); lo = Math.min(lo, g); hi = Math.max(hi, g); }
   if (hi - lo < 1 && !sim.tiles.info(cx, cy).liquid) { ox = cx; oy = cy; break search; }
 }
-flatten(sim, ox, oy, 25, tileCode('grass'));
+flatten(sim, ox, oy, 70, tileCode('grass'));
 const { spawn } = spawner(sim);
 
 for (const [name, a, b] of MATCHES) {
@@ -35,8 +35,8 @@ for (const [name, a, b] of MATCHES) {
   const kinds = new Map<string, number>();
   for (let r = 0; r < rounds; r++) {
     for (const e of [...sim.state.entities.values()]) if (!e.player) sim.state.entities.delete(e.id);
-    me.pos.x = me.prev.x = ox + 40;
-    me.pos.y = me.prev.y = oy + 40;
+    me.pos.x = me.prev.x = ox + 25;
+    me.pos.y = me.prev.y = oy + 25;
     me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y);
     const side = (list: string[], dx: number): Entity[] => list.map((t, i) => {
       const y = oy + (i - list.length / 2) * 1.5;
@@ -71,7 +71,11 @@ for (const [name, a, b] of MATCHES) {
         if (m === 'chase' || m === 'attack' || m === 'spar') {
           const n = (idleAttack.get(e.id) ?? 0) + 1;
           idleAttack.set(e.id, n);
-          if (n === 20 * 8) standoff++;
+          if (n === 20 * 8) {
+            standoff++;
+            const f = e.ai.target !== null ? sim.state.entities.get(e.ai.target) : undefined;
+            if (process.env['STANDOFF']) console.log(`   standoff ${name}: ${e.def} ${m}/${e.ai.doing} hp${(e.hp / e.maxHp).toFixed(2)} foe ${f ? `${f.def} ${f.ai?.mode}/${f.ai?.doing} ${Math.hypot(f.pos.x - e.pos.x, f.pos.y - e.pos.y).toFixed(1)} m` : '-'}`);
+          }
         }
         if (m === 'flee') fled++;
       }

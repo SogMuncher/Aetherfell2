@@ -1,10 +1,13 @@
-// Headless checks: creatures mend (drink a healing draught from the bag, or rest out of sight), take cover behind walls and big things, and lure a foe over a trap; on the ground and on a 3D floor
+// Headless checks: creatures mend (drink a healing draught from the bag, or rest out of sight, never beside the foe that just hurt it), take cover behind walls and big things, and lure a foe over a trap; on the ground and on a 3D floor
 import type { Entity } from '../src/types';
 import { shapeByte } from '../src/types';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import { CONTENT, thingDef } from '../src/content';
 import { check, failures, run, spawner, world } from './smokeKit';
+import { sense } from '../src/sim/ai/senses';
+import { attempt } from '../src/sim/ai/behaviours';
+import type { Creature, SimContext } from '../src/types';
 
 const CUBE = shapeByte(shapeId('cube'), 0);
 const STONE = tileCode('stoneWall');
@@ -49,6 +52,30 @@ for (const raised of [false, true]) {
   w.hp = w.maxHp * 0.3;
   run(sim, 200);
   check(`a hurt wolf out of sight rests and heals (${where})`, w.hp > w.maxHp * 0.4, `${w.hp.toFixed(1)} of ${w.maxHp}`);
+
+  // But not with the foe that just hurt it close by, however a post hides it: that is only standing still to be bitten.
+  clear();
+  const v = make('villager', 35, 0);
+  const foe = make('wolf', 37.5, 0);
+  for (let k = 0; k < 3; k++) sim.state.volume.set(X + 36, Y, Math.floor(raised ? z : sim.tiles.ground(X + 36.5, Y + 0.5)) + k, CUBE, STONE);
+  // (Only these two: no stray beast wandering in.)
+  for (const e of [...sim.state.entities.values()]) if (!e.player && e !== v && e !== foe) sim.state.entities.delete(e.id);
+  if (v.actor && v.ai && foe.ai) {
+    v.actor.inventory = [];
+    v.hp = v.maxHp * 0.3;
+    v.actor.lastAttacker = foe.id;
+    foe.ai.think = 1e9;
+    v.ai.think = 1e9;
+    // (One step, so the world's lookup of who is where forgets the creatures just cleared away.)
+    run(sim, 1);
+    v.actor.lastAttacker = foe.id;
+    const brain = CONTENT.brains[thingDef(CONTENT, v.def).brain ?? ''];
+    const way = brain?.behaviours.find((b) => b.do === 'mend');
+    const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+    const rests = !!brain && !!way && attempt(sense(ctx, v as Creature, brain, false), way);
+    check(`a hurt villager does not stop to rest beside the wolf that bit it, hidden by a post (${where})`, !!way && !rests);
+  }
+  for (let k = 0; k < 3; k++) sim.state.volume.set(X + 36, Y, Math.floor(raised ? z : sim.tiles.ground(X + 36.5, Y + 0.5)) + k, 0, 0);
 
   // A wall of 3D cells nearby: a hurt raider, and a hexer between spells, get out of sight behind it.
   const wall = (on: boolean): void => {
