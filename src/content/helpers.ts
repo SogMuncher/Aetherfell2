@@ -4,9 +4,14 @@ import { itemDef } from './itemDefs';
 import { rollGear } from './gearItems';
 
 
-/** Fills {name} slots in a line of text from content ("Kill {count} of them"). Unknown slots stay as they are. */
+/** "a forge", "an anvil": the name with the article its first sound takes. */
+export function aName(name: string): string {
+  return `${/^[aeiou]/i.test(name) && !/^(one|use|usu|uni|eu)/i.test(name) ? 'an' : 'a'} ${name}`;
+}
+
+/** Fills {name} slots in a line of text from content ("Kill {count} of them"); {a:name} puts "a" or "an" before it. Unknown slots stay as they are. */
 export function fillText(template: string, vars: Readonly<Record<string, string | number>>): string {
-  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+  return template.replace(/\{(a:)?(\w+)\}/g, (m, a: string | undefined, k: string) => (k in vars ? (a ? aName(String(vars[k])) : String(vars[k])) : m));
 }
 
 /** "wolves" for a wolf: the definition's plural, or its name plus s. */

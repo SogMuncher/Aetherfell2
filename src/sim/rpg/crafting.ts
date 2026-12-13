@@ -5,7 +5,7 @@ import { build, buildProblem, buildSpot, claimHome, noteTheft } from './placing'
 import { pulled } from './carrying';
 import { outFrom } from './throwing';
 import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
-import { craftProblem, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
+import { aName, craftProblem, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
 
 /** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
 export function touchBag(ctx: SimContext, e: Entity): void {
@@ -62,7 +62,7 @@ function placeProblem(ctx: SimContext, e: Entity, id: string): string | null {
   const at = r ? recipeAt(ctx.content, r, e) : undefined;
   if (!at) return null;
   const o = stationNear(ctx, e, at);
-  if (!o) return `You need to be at a ${stationName(ctx, at)}.`;
+  if (!o) return `You need to be at ${aName(stationName(ctx, at))}.`;
   const keeper = e.npc ? undefined : keeperIn(ctx.content, ctx.query.near(o.pos.x, o.pos.y, ctx.content.rules.crafting.heatReach), o);
   const rent = keeper?.npc && ctx.content.roles[keeper.npc.role]?.trade?.rent;
   const paid = e.actor?.sheet.rent;

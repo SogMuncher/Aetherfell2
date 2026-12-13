@@ -1,7 +1,7 @@
 // Crafts: stations taken and fed, horn calls answered, and flight worked out from the stations' channels, wind and thin air
 import type { CraftDef, Entity, SimContext, SimSystem, StationDef, ThingId } from '../../types';
 import { bagOf, countItem, removeItem } from '../../types';
-import { itemDef, thingDef } from '../../content';
+import { aName, itemDef, thingDef } from '../../content';
 import { aboard, craftMotion } from './craftMotion';
 import { buildCraft } from './craftBuild';
 import { haulIn, holdChains } from './tether';
@@ -54,7 +54,7 @@ function feed(ctx: SimContext, pl: Entity, t: Entity, st: StationDef): void {
   const f = st.feed;
   if (!f || !t.control) return;
   const name = itemDef(ctx.content, f.item)?.name.toLowerCase() ?? f.item;
-  if (countItem(bagOf(pl), f.item) === 0) ctx.emit({ type: 'notice', player: pl.id, text: `It needs a ${name}, and you have none.` });
+  if (countItem(bagOf(pl), f.item) === 0) ctx.emit({ type: 'notice', player: pl.id, text: `It needs ${aName(name)}, and you have none.` });
   else if (t.control.v > f.max - f.amount / 2) ctx.emit({ type: 'notice', player: pl.id, text: `The ${thingDef(ctx.content, t.def).name} is full.` });
   else {
     removeItem(bagOf(pl), f.item, 1);

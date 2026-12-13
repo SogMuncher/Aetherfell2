@@ -1,7 +1,7 @@
 // The making window (K): recipes you know, what each needs against what you carry, and the work under way
 import type { Entity, ItemStack, RecipeDef } from '../../types';
 import { bagOf } from '../../types';
-import { CONTENT, craftProblem, dialsOf, haveFor, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
+import { CONTENT, aName, craftProblem, dialsOf, haveFor, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
 import { makeMovable } from './movable';
 import { el, esc } from './pieces';
 
@@ -83,7 +83,7 @@ export class CraftWindow {
           return `<div${all < t.count ? ' class="short"' : ''}>· ${t.count} ${esc(takeName(CONTENT, t))} <small>(you have ${all}${inCart ? `, ${inCart} in the ${esc(cartName)}` : ''})</small></div>`;
         })
         .join('');
-      const extra = [r.tool ? `a tool to ${r.tool} with` : '', r.heat ? 'a fire close by' : '', recipeAt(CONTENT, r, e) ? `a ${Object.values(CONTENT.things).find((d) => d.workplace === recipeAt(CONTENT, r, e))?.name ?? ''}` : ''].filter(Boolean).join(', ');
+      const extra = [r.tool ? `a tool to ${r.tool} with` : '', r.heat ? 'a fire close by' : '', recipeAt(CONTENT, r, e) ? aName(Object.values(CONTENT.things).find((d) => d.workplace === recipeAt(CONTENT, r, e))?.name ?? 'workplace') : ''].filter(Boolean).join(', ');
       const why = craftProblem(CONTENT, e, this.pick, cart);
       detail = `<div class="spellname">${esc(r.name)}</div>${needs}
         ${extra ? `<div>Needs ${esc(extra)}.</div>` : ''}

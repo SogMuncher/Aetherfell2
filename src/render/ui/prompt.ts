@@ -1,6 +1,6 @@
 // The line under the crosshair: what pressing E (or F, or jumping) would do with what you are looking at
 import type { Entity, SimState } from '../../types';
-import { CONTENT, itemDef, thingDef } from '../../content';
+import { CONTENT, aName, itemDef, thingDef } from '../../content';
 import { esc } from './bagParts';
 
 export function promptText(state: SimState, e: Entity): string {
@@ -41,7 +41,7 @@ export function promptText(state: SimState, e: Entity): string {
     else if (d.use) text = best.cooldown > 0 ? `${aOr(name)} ${name}` : `<kbd>E</kbd> Use the ${name}`;
     else if (d.talk) text = `<kbd>E</kbd> Talk to ${esc(best.npc?.name ?? name)}`;
     else if (d.container) {
-      const lock = d.container.lock && best.container?.locked ? ` (locked — needs a ${esc(CONTENT.items[d.container.lock]?.name.toLowerCase() ?? 'key')})` : '';
+      const lock = d.container.lock && best.container?.locked ? ` (locked — needs ${esc(aName(CONTENT.items[d.container.lock]?.name.toLowerCase() ?? 'key'))})` : '';
       text = best.container?.opened ? `The ${name} is empty` : `<kbd>E</kbd> Open the ${name}${lock}`;
     } else if (best.item) text = `<kbd>E</kbd> Take ${name}${best.item.count > 1 ? ` ×${best.item.count}` : ''}`;
     else if ((best.player?.downed ?? 0) > 0) text = `<kbd>E</kbd> Revive ${esc(best.player?.name ?? '')}`;
@@ -53,7 +53,7 @@ export function promptText(state: SimState, e: Entity): string {
 
 /** 'A' or 'An' before a name. */
 function aOr(name: string): string {
-  return /^[aeiou]/i.test(name) ? 'An' : 'A';
+  return aName(name).startsWith('an ') ? 'An' : 'A';
 }
 
 export function thingName(e: Entity): string {
