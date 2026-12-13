@@ -287,5 +287,29 @@ else {
   check('the world builds the ground ahead a few chunks a step, a few rows a step, never a row of chunks at once', !!me && gaps === 0 && most <= Math.ceil(R.rows / 32), `${gaps} missing within ${R.ahead} chunks, at most ${most} built in a step`);
 }
 
+// Friends far apart each get ground built round them as fast as one traveller alone (a budget per place, placesApart).
+{
+  const R = CONTENT.rules.chunks;
+  // n travellers at spots `from`.. (3 km apart each), 2 s on: chunks built within `ahead` of each.
+  const near = (n: number, from = 0): number[] => {
+    const w = new Simulation(createState(5151));
+    for (let k = 0; k < n; k++) w.enqueue({ type: 'join', playerId: `p${k}`, name: `p${k}` });
+    w.step();
+    const ps = Object.values(w.state.players).map((id) => w.state.entities.get(id));
+    ps.forEach((p, k) => p && ((p.pos.x += (from + k) * 3000), (p.pos.y += (from + k) * 1700)));
+    for (let i = 0; i < 40; i++) w.step();
+    return ps.map((p) => {
+      let built = 0;
+      const pcx = Math.floor((p?.pos.x ?? 0) / CHUNK_SIZE);
+      const pcy = Math.floor((p?.pos.y ?? 0) / CHUNK_SIZE);
+      for (let j = -R.ahead; j <= R.ahead; j++) for (let i = -R.ahead; i <= R.ahead; i++) if (w.tiles.peekChunk(pcx + i, pcy + j)) built++;
+      return built;
+    });
+  };
+  const alone = [0, 1, 2].map((k) => near(1, k)[0] ?? 0);
+  const apart = near(3);
+  check('friends far apart each get ground built round them as fast as one alone', apart.every((b, k) => b >= (alone[k] ?? 0) * 0.9), `alone ${alone.join('/')}, three apart ${apart.join('/')} chunks of ${(R.ahead * 2 + 1) ** 2} after 2 s`);
+}
+
 if (failed) throw new Error(`${failed} world check(s) failed`);
 console.log('all world checks passed');

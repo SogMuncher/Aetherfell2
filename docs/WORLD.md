@@ -6,7 +6,7 @@
 - Terrain: unbounded height field, 1 tile = 1 m, 32x32 chunks (`terrain.ts`, `chunkgen.ts`, `worldTiles.ts`).
   Beyond loaded chunks the same seed is sampled (`WorldSampler`), so far land always shows. Only changed chunks save.
 - No hitches: the world loads ground ahead (`worldSystem` loadAhead, `rules.chunks`): nearest first, `rows` tile rows a
-  step (`chunkRows` generator, `WorldTiles.grow`), after the costly cached land pieces under it, one a step (`landWarm.ts`:
+  step for each place the players are in (`placesOf`: friends far apart each load as fast as one alone; worldSmoke) (`chunkRows` generator, `WorldTiles.grow`), after the costly cached land pieces under it, one a step (`landWarm.ts`:
   ways, city plans; far terrain calls `WorldSampler.prepare` per LOD row inside its frame budget). The ring round a
   traveller and a place someone stands in are built at once (a jump is a load). Render reads only loaded chunks
   (`peekChunk`); a rising place holds its chunks from unloading. Loading code is `worldLoad.ts`; it also loads round

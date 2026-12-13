@@ -50,7 +50,8 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       const l = state.locations[placedCount];
       if (l) placed.add(packKey(Math.floor(l.pos.x / REGION_SIZE), Math.floor(l.pos.y / REGION_SIZE)));
     }
-    // Ground ahead: the land's costly pieces first (ways, city plans), then the chunk, one piece a step in all.
+    // Ground ahead: the land's costly pieces first (ways, city plans), then the chunk, one piece a step in all, for each
+    // place the players are in (friends far apart each load as fast as one alone).
     const budget: Budget = { left: ctx.content.rules.chunks.rows, warm: terrain };
     loadAhead(state, players, tiles, ctx.content.rules.chunks.ahead, ctx.content.rules.chunks.lead, budget, lastPos);
     // A realm of halls is furnished chunk by chunk as the party comes near (its own data says with what).
