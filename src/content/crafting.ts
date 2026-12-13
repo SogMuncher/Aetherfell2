@@ -1,8 +1,9 @@
 // Gathering and making, shared by the sim and the craft window: what broken stuff yields to whom, tools, recipe checks, cart drag
 import type { Content, Entity, GearMaterialDef, ItemId, ItemStack, RecipeDef, RecipeTake, Rng, TileInfo, YieldDef } from '../types';
-import { bagOf } from '../types';
+import { bagOf, removeItem } from '../types';
 import { itemDef, mended, withWear } from './itemDefs';
 import { gearId, parseGear } from './gearItems';
+import { makeFor } from './gearMakes';
 import { rollLoot, stackWeight, thingDef } from './helpers';
 
 /** The tool kind of what is in the hands, if it is one. */
@@ -107,7 +108,7 @@ function mendProblem(c: Content, e: Entity): string | null {
   return bagOf(e).some((s) => s.id === w.item) ? null : `You need ${itemDef(c, w.item)?.name.toLowerCase() ?? w.item} to mend it.`;
 }
 
-/** What a recipe gives this maker: graded gear comes out crude, plain, fine or masterwork by skill, each piece shaped its own way. */
+/** What a recipe gives this maker: graded gear comes out crude, plain, fine or masterwork by skill, shaped as the maker chose (`sheet.make`) or its own way. */
 export function madeItem(c: Content, r: RecipeDef, e: Entity, rng: Rng): ItemId | undefined {
   const base = r.makes.item;
   const g = base && r.grade ? parseGear(c.gear, base) : null;
@@ -115,7 +116,7 @@ export function madeItem(c: Content, r: RecipeDef, e: Entity, rng: Rng): ItemId 
   const over = (e.actor?.sheet.skills[r.skill].level ?? 1) - (r.level ?? 1);
   const q = c.rules.crafting.grade;
   const quality = over >= q.master && rng.chance(0.5) ? 'masterwork' : over >= q.fine ? 'fine' : over <= 0 && rng.chance(q.crude) ? 'crude' : 'common';
-  return gearId({ ...g, quality, make: 1 + rng.int(999999) });
+  return gearId({ ...g, quality, make: makeFor(c.gear, g.form, e.actor?.sheet.make ?? {}, 1 + rng.int(999999)) });
 }
 
 export interface EnchantPlan {
@@ -159,3 +160,39 @@ export function misfireChance(c: Content, r: RecipeDef, e: Entity, strength: num
   const over = (e.actor?.sheet.skills[r.skill].level ?? 1) - (r.level ?? 1);
   return Math.max(0, Math.min(1, m.base + m.perStrength * (strength - 1) - m.perLevel * over));
 }
+
+/** How many of what a recipe makes are in `stack` (gear of its form and material, of any grade or make). */
+export function madeCount(c: Content, stack: readonly ItemStack[], r: RecipeDef): number {
+  const id = r.makes.item;
+  const g = id && r.grade ? parseGear(c.gear, id) : null;
+  return stack.reduce((n, s) => {
+    const h = g ? parseGear(c.gear, s.id) : null;
+    return n + (s.id === id || (g && h && h.form === g.form && h.material === g.material) ? s.count : 0);
+  }, 0);
+}
+
+/** The first input `stack` lacks for a recipe, or null. */
+export const shortOf = (c: Content, stack: readonly ItemStack[], r: RecipeDef): RecipeTake | undefined =>
+  r.takes.find((t) => stack.reduce((n, s) => n + (fits(c, t, s.id) ? s.count : 0), 0) < t.count);
+
+/** Takes a recipe's inputs out of `stack` (check `shortOf` first). */
+export function takeInputs(c: Content, stack: ItemStack[], r: RecipeDef): void {
+  for (const t of r.takes) {
+    let left = t.count;
+    for (const s of [...stack]) {
+      if (left <= 0) break;
+      if (!fits(c, t, s.id)) continue;
+      const n = Math.min(left, s.count);
+      removeItem(stack, s.id, n);
+      left -= n;
+    }
+  }
+}
+
+/** The workplace of `kind` among `near` (things round `e`) on its floor, if any. */
+export const workplaceIn = (c: Content, near: readonly Entity[], e: Entity, kind: string): Entity | undefined =>
+  near.find((o) => !o.dead && Math.abs(o.z - e.z) < 1.5 && thingDef(c, o.def).workplace === kind);
+
+/** Whose a workplace is now: a crafter who rents theirs out, standing by it (`near`: those round it). */
+export const keeperIn = (c: Content, near: readonly Entity[], at: Entity): Entity | undefined =>
+  near.find((o) => !!o.npc && !o.dead && !!c.roles[o.npc.role]?.trade?.rent && Math.abs(o.z - at.z) < 1.5);

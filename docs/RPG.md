@@ -32,6 +32,11 @@
   (journey traders pull a loaded handcart when met on the road, `roadCart`; it sleeps away with them); taking from a guarded home not yours emits `stole` (news deed).
   Ore by depth: under-biome `vein.deeper` bands (underSpot) pick richVein/deepVein; stumps regrow via tile `later`.
   Crafters: a role's `trade.teach` sells its first unknown recipe in talk, and watching them at the workplace for `crafting.watch` s teaches it (`sheet.watched`).
+  `trade.make` (sim/social/services.ts, which also holds mend/teach/tend): standing at their workplace they keep `keep` of each recipe on the rack
+  (`crafterWork`, inputs off the rack; sold goods restock it), and take orders (fee + goods, `working.for` gets the piece). `trade.rent`: their
+  workplace is theirs while they stand by it (`keeperIn`) until rented (`sheet.rent`). Anyone `working` shows the `work` body state (stay put AI).
+  Forging as chosen: input `make:<form>:<mat>?dial=option&...` sets `sheet.make`; `makeFor` (gearMakes.ts) finds a make number that fits.
+  Kits raise at their middle size (`content/kitPlan.ts` `kitSite`); while one is worked, `vfx/kitGhost.ts` outlines it in motes.
   Hauling (`rpg/carrying.ts`): F on a `hitch` thing hitches it (`actor.towing`/`towedBy`), `tow` rolls it `gap` behind, it comes
   loose past `loose` or in deep water; `towSpeed` slows the puller by load x ground `roll`. A destroyed `store` spills `stored`.
 - Making a traveller (`content/making.ts`, `Making` in types/player.ts): a new journey, a host or a joining friend first picks

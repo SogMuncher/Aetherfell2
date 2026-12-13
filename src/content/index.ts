@@ -52,7 +52,7 @@ import { WORLD } from './world';
 import { validateContent } from './validate';
 
 export { fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, rollLoot, raiseSkill, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming } from './helpers';
-export { craftProblem, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, madeItem, recipeAt, takeName, towSpeed, workTicks, workedOf } from './crafting';
+export { craftProblem, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf } from './crafting';
 export { validateContent } from './validate';
 
 export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, levelFor, levelTable, stormOf, lumpShift, hash3, noise3, MOIST_SHIFT, FLAT, DOME, LUMP_WRAP, LUMP_SEED, airAt } from './skyField';
@@ -70,6 +70,8 @@ export { describeSpell, effectWords } from './spellText';
 export { composeLook, essenceLook } from './spellLook';
 export type { Composed } from './spellcraft';
 export { GEAR } from './gear';
+export { facingRot, kitSite, kitSize } from './kitPlan';
+export { dialsOf, makeFor, type MakeDial } from './gearMakes';
 export { gearEffect, gearId, gearItem, parseGear, pickRegion, rollGear, rollOutfit } from './gearItems';
 export { breakOf, gearCondition, heldLight, itemDef, itemWeapon, mended, takeBlows, weaponStats, withWear, wornGlider, wornWeight } from './itemDefs';
 export { gearProblems } from './gearCheck';

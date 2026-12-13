@@ -113,6 +113,8 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   routine(s, b) {
     const n = s.me.npc;
     if (!n) return false;
+    // At work on a recipe: stay at the bench until it is done.
+    if (s.me.actor?.working) return go(s, 'idle', null);
     const { rng } = s.ctx;
     const ai = s.me.ai;
     const at = hauntNow(s.ctx.content, s.ctx.state.weather, s.me);

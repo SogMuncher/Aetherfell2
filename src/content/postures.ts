@@ -100,4 +100,18 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
       torso: [[0, -12, 0], [0, -14, 0], [0, -12, 0]],
     },
   },
+  // At work on a recipe (a smith at the anvil, anyone at a bench): bent over it, the working arm rising and striking.
+  work: {
+    when: ['working'],
+    over: true,
+    frames: 3,
+    drive: 'time',
+    pace: 0.7,
+    roles: {
+      arm: [[-40, 0, 6], [-110, 0, 10], [-70, 0, 8]],
+      fore: [[-50, 0, 0], [-20, 0, 0], [-60, 0, 0]],
+      torso: [[14, 0, 0], [8, 0, 0], [16, 0, 0]],
+      head: [[16, 0, 0]],
+    },
+  },
 };

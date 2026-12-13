@@ -1,0 +1,54 @@
+// Talking folk: a chat under way, a deed heard of, and the extras of someone you can talk to (home, haunts, stock)
+import type { Vec2 } from './math';
+import type { ItemStack } from './items';
+import type { FactionId, RoleId } from './defs';
+
+
+export interface Chat {
+  with: number;
+  lead: boolean;
+  step: number;
+  next: number;
+  topics: string[];
+  /** Whom an 'opinion' topic asks about; the doer of the news just told (for the reaction). */
+  about?: number;
+  heard?: number;
+  /** The small-talk subject, how the last answer went, and the goods asked for in a 'trade' turn. */
+  subject?: string;
+  kind?: string;
+  deal?: { id: string; price: number };
+}
+
+/** A deed someone saw or heard of: who did it, to whom, where and on which day. Names are kept as the dead are removed. */
+export interface News {
+  did: string;
+  doer: number;
+  doerName: string;
+  whom: number;
+  whomName: string;
+  whomSide: FactionId;
+  place: string;
+  day: number;
+}
+
+/** A role id from content/roles.ts. */
+export type NpcRole = RoleId;
+
+/** Extras for a creature you can talk to and that keeps a home and work place (villagers today). */
+export interface NpcData {
+  name: string;
+  role: NpcRole;
+  home: Vec2;
+  /** Their own spot at each place word of their routine ('home', 'square', 'tavern'...). */
+  haunts: Record<string, Vec2>;
+  /** Their house's door, if home is indoors: the spot outside it, the spot just inside, and the room's cells. Used to walk in and out. */
+  door?: { out: Vec2; in: Vec2; room: { x0: number; y0: number; x1: number; y1: number } };
+  locationId: number;
+  /** Quest this NPC hands out, if any. */
+  questId: number | null;
+  /** Their place in the place's list of folk (sim/world/worldPopulate.ts seatsOf): one remade from the seed takes it again. */
+  seat?: number;
+  stock: ItemStack[];
+  /** Until this tick they leave the doors they keep open (someone asked them to let them through). */
+  letThrough?: number;
+}

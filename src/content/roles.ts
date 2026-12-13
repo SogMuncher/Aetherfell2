@@ -49,9 +49,13 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { id: 'burlapGlider', count: 1 },
       { id: 'glider', count: 1 },
       { id: 'silkGlider', count: 1 },
+      { id: 'ironBar', count: 6 },
+      { id: 'bronzeBar', count: 3 },
     ],
     trade: {
       favours: ['weapon', 'armour', 'material'],
+      make: { recipes: ['make:sword:iron', 'make:axe:iron', 'make:dagger:iron', 'make:helm:iron', 'make:spear:bronze'], keep: 1, label: 'Forge to order: {what} ({price}c)', price: 12, done: 'Leave it with me. It will be yours when it has cooled.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
+      rent: { label: 'Let me use your {what} a while ({price}c)', price: 10, seconds: 300, done: 'It is yours for a while. Mind my tools.', broke: 'Benches are not free, friend.', theirs: 'That {what} is {who}\'s. Ask to rent it first.' },
       mend: { label: 'Sharpen my blade ({price}c)', price: 5, done: 'There. Edge like new.', broke: 'No coin, no edge.' },
       teach: { recipes: ['forge', 'ironBar', 'bronzeBar', 'anvil', 'silverBar'], label: 'Show me how to make {what} ({price}c)', price: 30, done: 'Watch the colour of the iron, not the clock.', broke: 'Lessons cost coin, friend.' },
     },

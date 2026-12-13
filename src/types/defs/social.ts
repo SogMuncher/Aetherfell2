@@ -42,6 +42,10 @@ export interface TradeDef {
   /** Teaches the first of `recipes` you do not know for a price ({what}, {price} in the label). */
   teach?: { recipes: readonly string[]; label: string; price: number; done: string; broke: string };
   tend?: { label: string; price: number; use: Effect[]; done: string; broke: string; whole: string };
+  /** What they make at their workplace from what is on their rack: kept `keep` of each there, and made to order for a fee + the goods ({what}, {price}). */
+  make?: { recipes: readonly string[]; keep: number; label: string; price: number; done: string; busy: string; out: string; broke: string };
+  /** Lets you work at their workplace for `seconds` ({what}, {price} in the label); while they stand by it, it is theirs. */
+  rent?: { label: string; price: number; seconds: number; done: string; broke: string; theirs: string };
 }
 
 export interface RoleDef {

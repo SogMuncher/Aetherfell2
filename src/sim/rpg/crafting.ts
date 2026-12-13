@@ -3,7 +3,7 @@ import type { Effect, Entity, SimContext } from '../../types';
 import type { EnchantPlan } from '../../content';
 import { build, buildProblem, claimHome } from './placing';
 import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
-import { craftProblem, enchantPlan, fits, isDisabled, itemDef, madeItem, mended, misfireChance, recipeAt, thingDef, workTicks, workedOf } from '../../content';
+import { craftProblem, enchantPlan, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
 
 /** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
 export function touchBag(ctx: SimContext, e: Entity): void {
@@ -51,15 +51,22 @@ function nearThing(ctx: SimContext, e: Entity, test: (o: Entity) => boolean): bo
   return ctx.query.near(e.pos.x, e.pos.y, ctx.content.rules.crafting.heatReach).some((o) => !o.dead && Math.abs(o.z - e.z) < 1.5 && test(o));
 }
 
-const atStation = (ctx: SimContext, e: Entity, kind: string): boolean => nearThing(ctx, e, (o) => thingDef(ctx.content, o.def).workplace === kind);
+const stationNear = (ctx: SimContext, e: Entity, kind: string): Entity | undefined => workplaceIn(ctx.content, ctx.query.near(e.pos.x, e.pos.y, ctx.content.rules.crafting.heatReach), e, kind);
+const atStation = (ctx: SimContext, e: Entity, kind: string): boolean => !!stationNear(ctx, e, kind);
 
-/** What the place lacks for this recipe (a fire, a workplace), or null. */
+/** What the place lacks for this recipe (a fire, a workplace, the leave of the crafter whose it is), or null. */
 function placeProblem(ctx: SimContext, e: Entity, id: string): string | null {
   const r = ctx.content.recipes[id];
   if (r?.heat && !nearFire(ctx, e)) return 'You need a fire close by.';
   const at = r ? recipeAt(ctx.content, r, e) : undefined;
-  if (at && !atStation(ctx, e, at)) return `You need to be at a ${stationName(ctx, at)}.`;
-  return null;
+  if (!at) return null;
+  const o = stationNear(ctx, e, at);
+  if (!o) return `You need to be at a ${stationName(ctx, at)}.`;
+  const keeper = e.npc ? undefined : keeperIn(ctx.content, ctx.query.near(o.pos.x, o.pos.y, ctx.content.rules.crafting.heatReach), o);
+  const rent = keeper?.npc && ctx.content.roles[keeper.npc.role]?.trade?.rent;
+  const paid = e.actor?.sheet.rent;
+  if (!keeper || !rent || (paid?.by === keeper.id && paid.until > ctx.state.tick)) return null;
+  return fillText(rent.theirs, { who: keeper.npc?.name ?? 'someone', what: stationName(ctx, at).toLowerCase() });
 }
 
 const stationName = (ctx: SimContext, kind: string): string => Object.values(ctx.content.things).find((d) => d.workplace === kind)?.name ?? kind;
@@ -91,13 +98,15 @@ export function startWork(ctx: SimContext, e: Entity, id: string): void {
     delete a.working;
     return;
   }
-  const r = ctx.content.recipes[id];
-  const why = craftProblem(ctx.content, e, id) ?? placeProblem(ctx, e, id) ?? (r ? buildProblem(ctx, e, r) : null);
+  const [rid = '', choice] = id.split('?');
+  if (choice !== undefined) a.sheet.make = Object.fromEntries(choice.split('&').filter(Boolean).map((kv) => [kv.split('=')[0] ?? '', kv.split('=')[1] ?? '']));
+  const r = ctx.content.recipes[rid];
+  const why = craftProblem(ctx.content, e, rid) ?? placeProblem(ctx, e, rid) ?? (r ? buildProblem(ctx, e, r) : null);
   if (why) {
     if (e.player) ctx.emit({ type: 'notice', player: e.id, text: why });
     return;
   }
-  a.working = { recipe: id, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp };
+  a.working = { recipe: rid, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp };
 }
 
 /** One tick of work: paused while you are away from where you began, broken off if you are hurt, done when the time is up. */
@@ -118,28 +127,23 @@ export function work(ctx: SimContext, e: Entity): void {
   if (Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > content.rules.crafting.reach) return;
   if (++w.t < workTicks(content, r, e, ctx.dt)) return;
   delete a.working;
-  const why = craftProblem(content, e, w.recipe) ?? placeProblem(ctx, e, w.recipe) ?? buildProblem(ctx, e, r);
+  // A crafter took the goods off their rack when they began (orders in sim/social, crafterWork).
+  const crafter = !!e.npc;
+  const why = (crafter ? null : craftProblem(content, e, w.recipe)) ?? placeProblem(ctx, e, w.recipe) ?? buildProblem(ctx, e, r);
   if (why) {
     tell(why);
     return;
   }
   const bag = bagOf(e);
   const plan = r.enchant ? enchantPlan(content, e) : undefined;
-  for (const t of r.takes) {
-    let left = t.count;
-    for (const s of [...bag]) {
-      if (left <= 0) break;
-      if (!fits(content, t, s.id)) continue;
-      const n = Math.min(left, s.count);
-      removeItem(bag, s.id, n);
-      left -= n;
-    }
-  }
+  if (!crafter) takeInputs(content, bag, r);
   const worked = r.mend ? workedOf(content, a.weapon) : undefined;
   if (worked && a.weapon && removeItem(bag, worked.item, 1)) a.weapon = mended(a.weapon);
   if (plan && typeof plan !== 'string' && bind(ctx, e, plan, misfireChance(content, r, e, plan.strength))) return;
   const made = madeItem(content, r, e, ctx.rng);
-  if (made) addItem(bag, made, r.makes.count ?? 1);
+  const buyer = w.for !== undefined ? ctx.state.entities.get(w.for) : undefined;
+  if (made) addItem(buyer && !buyer.dead ? bagOf(buyer) : e.npc ? e.npc.stock : bag, made, r.makes.count ?? 1);
+  if (buyer?.player && made) ctx.emit({ type: 'notice', player: buyer.id, text: `${e.npc?.name ?? 'The crafter'} has finished your ${(itemDef(content, made)?.name ?? r.name).toLowerCase()}; it is in your pack.` });
   if (r.makes.thing) claimHome(ctx, e, ctx.spawn(r.makes.thing, e.pos.x + Math.cos(e.angle) * 1.4, e.pos.y + Math.sin(e.angle) * 1.4, { z: e.z, prevZ: e.z }));
   build(ctx, e, r);
   a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
@@ -165,4 +169,20 @@ function bind(ctx: SimContext, e: Entity, plan: EnchantPlan, misfire: number): b
   ctx.state.queues.effects.push({ target: { kind: 'area', x: e.pos.x, y: e.pos.y, z: e.z, radius }, effects: burst.length ? burst : [{ type: 'damage', amount: 8, kind: 'magic' }], source: e.id, from: null });
   if (e.player) ctx.emit({ type: 'notice', player: e.id, text: 'The binding slips: the rune bursts in your hands.' });
   return true;
+}
+
+/** A crafter at their workplace keeps `make.keep` of each thing they make on the rack, worked from the goods there; out of goods, they stop. */
+export function crafterWork(ctx: SimContext, e: Entity): void {
+  const mk = e.npc && e.actor && !e.actor.working ? ctx.content.roles[e.npc.role]?.trade?.make : undefined;
+  if (!mk || !e.npc || !e.actor) return;
+  const rack = e.npc.stock;
+  for (const id of mk.recipes) {
+    const r = ctx.content.recipes[id];
+    const o = r?.at ? stationNear(ctx, e, r.at) : undefined;
+    if (!r || (r.at && !o) || madeCount(ctx.content, rack, r) >= mk.keep || shortOf(ctx.content, rack, r)) continue;
+    takeInputs(ctx.content, rack, r);
+    if (o) e.angle = Math.atan2(o.pos.y - e.pos.y, o.pos.x - e.pos.x);
+    e.actor.working = { recipe: id, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp };
+    return;
+  }
 }

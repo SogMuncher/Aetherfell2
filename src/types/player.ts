@@ -41,12 +41,16 @@ export interface Sheet {
   known?: string[];
   /** Seconds spent watching crafters at work, per recipe. */
   watched?: Record<string, number>;
+  /** How the next forged piece is to be made: gear make dial -> chosen option (gearMakes.ts `dialsOf`). */
+  make?: Record<string, string>;
+  /** A crafter's workplace rented: theirs (entity id) until this tick. */
+  rent?: { by: number; until: number };
 }
 
 export interface DialogueOption {
   label: string;
   /** What the option does — resolved by the social system. */
-  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach';
+  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'order' | 'rent';
   /** Which place (a landmark key) or person (an entity id) a 'place'/'person'/'opinion' topic asks about. */
   arg?: string;
 }

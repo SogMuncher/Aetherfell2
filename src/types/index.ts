@@ -7,6 +7,7 @@ export * from './water';
 export * from './input';
 export * from './player';
 export * from './entities';
+export * from './npc';
 export * from './commands';
 export * from './events';
 export * from './world';

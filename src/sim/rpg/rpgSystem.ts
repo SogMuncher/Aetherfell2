@@ -4,7 +4,7 @@ import { isDisabled, itemDef, pluralName, raiseSkill, restStamina, skillXp, thin
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
 import { pickFromView, throwFromBag, throwHeld } from './throwing';
 import { heave, lift, tow } from './carrying';
-import { startWork, touchBag, watchCrafters, work } from './crafting';
+import { crafterWork, startWork, touchBag, watchCrafters, work } from './crafting';
 import { noteTheft } from './placing';
 
 /**
@@ -45,6 +45,8 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     if (pick !== null) pickFromView(ctx, e, pick);
     if (a.wantThrow) throwFromBag(ctx, e, a.wantThrow);
     if (a.wantUse) consume(ctx, e, a.wantUse);
+    if (e.npc && a.working) work(ctx, e);
+    else if (e.npc && (ctx.state.tick + e.id) % 40 === 0) crafterWork(ctx, e);
     a.wantPick = null;
     a.wantThrow = null;
     a.wantUse = null;

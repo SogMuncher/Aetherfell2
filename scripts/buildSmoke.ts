@@ -1,9 +1,10 @@
-// Building by hand: a wall cell laid where you look, nothing laid in thin air, a two-cell door, paving, a kit house, homes claimed by a bed (ground and 3D floor)
+// Building by hand: a wall cell laid where you look, nothing laid in thin air, a two-cell door, paving, a kit house where its ghost outline showed, homes claimed by a bed (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import type { SimContext } from '../src/types';
 import { bagOf, boundTo } from '../src/types';
 import { roadCart } from '../src/sim/world/errandScene';
 import { tileCode } from '../src/content/tiles';
+import { CONTENT, kitSite } from '../src/content';
 
 for (const raised of [false, true]) {
   const where = raised ? ' on a 3D floor' : '';
@@ -56,8 +57,27 @@ for (const raised of [false, true]) {
     return n;
   };
   const kitBefore = box();
+  const cells = (): Set<string> => {
+    const out = new Set<string>();
+    for (let j = -24; j <= 4; j++) for (let i = -14; i <= 14; i++) for (let k = 0; k < 6; k++) {
+      const [x, y, z] = [Math.floor(me.pos.x) + i, Math.floor(me.pos.y) + j, Math.floor(me.z) + k];
+      if (solid(x, y, z)) out.add(`${x},${y},${z}`);
+    }
+    return out;
+  };
+  const was = cells();
   craft('hovelKit', 500);
   check(`a kit raises a whole hovel${where}`, box() > kitBefore + 40, `${box() - kitBefore}`);
+  const ghost = kitSite(CONTENT.structures.hovel!, me, CONTENT.rules.crafting.kitDistance);
+  let inside = 0;
+  let outside = 0;
+  for (const c of cells()) {
+    if (was.has(c)) continue;
+    const [x = 0, y = 0] = c.split(',').map(Number);
+    if (x >= ghost.x0 && x <= ghost.x1 && y >= ghost.y0 && y <= ghost.y1) inside++;
+    else if (x < ghost.x0 - 1 || x > ghost.x1 + 1 || y < ghost.y0 - 1 || y > ghost.y1 + 1) outside++;
+  }
+  check(`the ghost outline shown while raising is where the kit stands${where}`, inside > 40 && outside === 0, `${inside} in, ${outside} out`);
   check(`its bed makes it your home${where}`, (s.homes ?? []).length === 1 && !(s.homes?.[0]?.guarded ?? true), JSON.stringify(s.homes));
   yaw = Math.PI / 2;
   me.pos.x += 20;

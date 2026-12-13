@@ -1,4 +1,4 @@
-// What a body is doing that its picture shows (swimming, gliding, climbing, in the air, casting), read from its own state so every player sees it on every body, and the body state (content/postures.ts) that plays it
+// What a body is doing that its picture shows (swimming, gliding, climbing, in the air, casting, working), read from its own state so every player sees it on every body, and the body state (content/postures.ts) that plays it
 import type { BodyCue, Entity, PostureDef, ReadonlyTiles } from '../../types';
 import { CONTENT, swimming } from '../../content';
 import type { Assembled } from './assembler';
@@ -22,6 +22,7 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (e.player?.gliding) cues.add('gliding');
   if (e.player?.climbing) cues.add('climbing');
   if (a?.sheet.channel) cues.add('casting');
+  if (a?.working) cues.add('working');
   if (world && swimming(world.tiles, e.pos.x, e.pos.y, e.z)) cues.add('swimming');
   else if (a && !a.onGround && !a.aloft && offGround >= AIR_AFTER) cues.add('airborne');
   return cues;
