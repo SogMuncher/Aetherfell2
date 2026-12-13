@@ -1,5 +1,5 @@
 // The making window (K): recipes you know, what each needs against what you carry, and the work under way
-import type { Entity, RecipeDef } from '../../types';
+import type { Entity, ItemStack, RecipeDef } from '../../types';
 import { bagOf } from '../../types';
 import { CONTENT, craftProblem, dialsOf, haveFor, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
 import { makeMovable } from './movable';
@@ -29,6 +29,8 @@ export class CraftWindow {
   private pct: HTMLElement | null = null;
   /** The make chosen for forged pieces: dial -> option (left out = as it comes). */
   private want: Record<string, string> = {};
+  private cart: readonly ItemStack[] = [];
+  private cartName = '';
 
   constructor(host: HTMLElement, private readonly cb: CraftCallbacks) {
     this.el = el('div', 'panel book runebook craftbook hidden', host);
@@ -41,7 +43,10 @@ export class CraftWindow {
     this.el.classList.toggle('hidden', !this.open);
   }
 
-  update(e: Entity): void {
+  /** `cart` is what is stored in the cart you pull (called `cartName`): recipes take from it too. */
+  update(e: Entity, cart: readonly ItemStack[] = this.cart, cartName = this.cartName): void {
+    this.cart = cart;
+    this.cartName = cartName;
     const sh = e.actor?.sheet;
     if (!sh || !e.actor) return;
     const known = sh.known ?? [];
@@ -51,14 +56,14 @@ export class CraftWindow {
     const wr = wp?.recipe;
     const pct = wp ? Math.min(99, Math.floor(100 * wp.share)) : -1;
     // The share done is left out: rebuilding the window at every percent swallowed clicks and hover. It is written in place below.
-    const key = `${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${wp?.away ?? ''}|${JSON.stringify(this.want)}`;
+    const key = `${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${JSON.stringify(cart)}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${wp?.away ?? ''}|${JSON.stringify(this.want)}`;
     if (key === this.key) {
       if (this.pct && this.pct.textContent !== `${pct}%`) this.pct.textContent = `${pct}%`;
       return;
     }
     this.key = key;
     // What you could make right now comes first and stands out; the rest keep the order they were learned in.
-    const ready = new Set(known.filter((id) => craftProblem(CONTENT, e, id) === null));
+    const ready = new Set(known.filter((id) => craftProblem(CONTENT, e, id, cart) === null));
     const list = [...known.filter((id) => ready.has(id)), ...known.filter((id) => !ready.has(id))]
       .map((id) => {
         const r = CONTENT.recipes[id];
@@ -71,9 +76,15 @@ export class CraftWindow {
     const dials = form ? dialsOf(CONTENT.gear, form) : [];
     let detail = '<div class="problem">Pick things up to learn what they make.</div>';
     if (r) {
-      const needs = r.takes.map((t) => `<div${haveFor(CONTENT, e, t) < t.count ? ' class="short"' : ''}>· ${t.count} ${esc(takeName(CONTENT, t))} <small>(you have ${haveFor(CONTENT, e, t)})</small></div>`).join('');
+      const needs = r.takes
+        .map((t) => {
+          const all = haveFor(CONTENT, e, t, cart);
+          const inCart = all - haveFor(CONTENT, e, t);
+          return `<div${all < t.count ? ' class="short"' : ''}>· ${t.count} ${esc(takeName(CONTENT, t))} <small>(you have ${all}${inCart ? `, ${inCart} in the ${esc(cartName)}` : ''})</small></div>`;
+        })
+        .join('');
       const extra = [r.tool ? `a tool to ${r.tool} with` : '', r.heat ? 'a fire close by' : '', recipeAt(CONTENT, r, e) ? `a ${Object.values(CONTENT.things).find((d) => d.workplace === recipeAt(CONTENT, r, e))?.name ?? ''}` : ''].filter(Boolean).join(', ');
-      const why = craftProblem(CONTENT, e, this.pick);
+      const why = craftProblem(CONTENT, e, this.pick, cart);
       detail = `<div class="spellname">${esc(r.name)}</div>${needs}
         ${extra ? `<div>Needs ${esc(extra)}.</div>` : ''}
         ${where(r) ? `<div><small>${esc(where(r))}</small></div>` : ''}

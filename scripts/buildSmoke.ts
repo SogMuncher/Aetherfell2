@@ -1,4 +1,4 @@
-// Building by hand: a wall cell laid where you look, stairs climbing away from you, nothing laid in thin air, a two-cell door, paving only on open ground, a kit house where its ghost outline showed and only where nothing stands, homes claimed by a bed (ground and 3D floor)
+// Building by hand: a wall cell laid where you look (from the cart you pull too), stairs climbing away from you, nothing laid in thin air, a two-cell door, paving only on open ground, a kit house where its ghost outline showed and only where nothing stands, homes claimed by a bed (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import type { SimContext } from '../src/types';
 import { bagOf, boundTo } from '../src/types';
@@ -77,6 +77,18 @@ for (const raised of [false, true]) {
   const laid = run(sim, 60, () => ({ yaw: Math.PI / 2 })).find((e) => e.type === 'crafted');
   check(`a cell laid while you turn away goes where you looked when you began${where}`, !!aimed && solid(aimed.x, aimed.y, aimed.z) && aimed.x > Math.floor(me.pos.x) && !side(), `${JSON.stringify(aimed)} side ${side()}`);
   check(`its making is heard and seen at the cell${where}`, laid?.type === 'crafted' && !!laid.at && !!aimed && Math.floor(laid.at.x) === aimed.x && Math.floor(laid.at.y) === aimed.y, JSON.stringify(laid));
+  // What you lack is taken from the cart you pull: the making window and the work both count its goods.
+  const kept = bag.splice(0, bag.length, ...bag.filter((x) => x.id !== 'plank'));
+  const tug = (sim as unknown as { ctx: SimContext }).ctx.spawn('handcart', me.pos.x, me.pos.y - 1.5, { z: me.z, prevZ: me.z });
+  tug.stored = [{ id: 'plank', count: 10 }];
+  if (me.actor) me.actor.towing = tug.id;
+  tug.towedBy = me.id;
+  const told = run(sim, 1, () => ({ craft: 'timberWall', yaw: Math.PI / 2 })).concat(run(sim, 60, () => ({ yaw: Math.PI / 2 })));
+  check(`a cell is built from planks in the handcart you pull${where}`, (tug.stored.find((x) => x.id === 'plank')?.count ?? 0) === 8 && told.some((e) => e.type === 'notice' && e.text.includes('handcart')), JSON.stringify(tug.stored));
+  if (me.actor) me.actor.towing = null;
+  delete tug.towedBy;
+  tug.dead = true;
+  bag.splice(0, bag.length, ...kept);
   yaw = Math.PI;
   craft('door', 120);
   const x = Math.floor(me.pos.x) - 2;
