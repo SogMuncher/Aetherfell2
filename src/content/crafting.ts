@@ -49,12 +49,13 @@ export function fits(c: Content, take: RecipeTake, id: string): boolean {
   return take.item !== undefined ? take.item === id : !!take.tag && !!itemDef(c, id)?.tags?.includes(take.tag);
 }
 
-export function haveFor(c: Content, e: Entity, take: RecipeTake): number {
-  return bagOf(e).reduce((n, s) => n + (fits(c, take, s.id) ? s.count : 0), 0);
+/** How many of a recipe input you have: in your bag, and in the cart you pull (`cart`, its stored goods). */
+export function haveFor(c: Content, e: Entity, take: RecipeTake, cart: readonly ItemStack[] = []): number {
+  return [...bagOf(e), ...cart].reduce((n, s) => n + (fits(c, take, s.id) ? s.count : 0), 0);
 }
 
-/** Why this person cannot start the recipe now (heat is the sim's to judge), or null. */
-export function craftProblem(c: Content, e: Entity, id: string): string | null {
+/** Why this person cannot start the recipe now (heat is the sim's to judge), or null. Inputs may come from the cart they pull. */
+export function craftProblem(c: Content, e: Entity, id: string, cart: readonly ItemStack[] = []): string | null {
   const r = c.recipes[id];
   const sh = e.actor?.sheet;
   if (!r || !sh) return 'You do not know how.';
@@ -67,7 +68,7 @@ export function craftProblem(c: Content, e: Entity, id: string): string | null {
     const plan = enchantPlan(c, e);
     if (typeof plan === 'string') return plan;
   }
-  const short = r.takes.find((t) => haveFor(c, e, t) < t.count);
+  const short = r.takes.find((t) => haveFor(c, e, t, cart) < t.count);
   return short ? `You need ${short.count} ${takeName(c, short)}.` : null;
 }
 
@@ -191,16 +192,18 @@ export function madeCount(c: Content, stack: readonly ItemStack[], r: RecipeDef)
 export const shortOf = (c: Content, stack: readonly ItemStack[], r: RecipeDef): RecipeTake | undefined =>
   r.takes.find((t) => stack.reduce((n, s) => n + (fits(c, t, s.id) ? s.count : 0), 0) < t.count);
 
-/** Takes a recipe's inputs out of `stack` (check `shortOf` first). */
-export function takeInputs(c: Content, stack: ItemStack[], r: RecipeDef): void {
+/** Takes a recipe's inputs out of `stack`, then out of `more` for what it lacks (check `shortOf`/`craftProblem` first). */
+export function takeInputs(c: Content, stack: ItemStack[], r: RecipeDef, more: ItemStack[] = []): void {
   for (const t of r.takes) {
     let left = t.count;
-    for (const s of [...stack]) {
-      if (left <= 0) break;
-      if (!fits(c, t, s.id)) continue;
-      const n = Math.min(left, s.count);
-      removeItem(stack, s.id, n);
-      left -= n;
+    for (const from of [stack, more]) {
+      for (const s of [...from]) {
+        if (left <= 0) break;
+        if (!fits(c, t, s.id)) continue;
+        const n = Math.min(left, s.count);
+        removeItem(from, s.id, n);
+        left -= n;
+      }
     }
   }
 }

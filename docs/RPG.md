@@ -43,6 +43,7 @@
   Kits raise at their middle size (`content/kitPlan.ts` `kitSite`); while one is worked, `vfx/kitGhost.ts` outlines it in motes.
   Hauling (`rpg/carrying.ts`): F on a `hitch` thing hitches it (`actor.towing`/`towedBy`), `tow` rolls it `gap` behind, it comes
   loose past `loose` or in deep water; `towSpeed` slows the puller by load x ground `roll`. A destroyed `store` spills `stored`.
+  Making and building count what is stored in the cart you pull (`pulled`; `craftProblem`/`haveFor` take its goods, `takeInputs` takes from the bag first, then the cart, theft rules as any store).
 - Making a traveller (`content/making.ts`, `Making` in types/player.ts): a new journey, a host or a joining friend first picks
   `picks` skills (each starts `boost` levels ahead via `raiseSkill`, the same growth as levelling), a weapon, an armour class
   (all crude pieces, plus `wornToo`), a keepsake, and a look (`player.look`: art variant, height/build stretch, exact colours,

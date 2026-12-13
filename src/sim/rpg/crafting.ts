@@ -1,7 +1,8 @@
 // Making things: recipes learned once every input has been in your bag, then worked from the bag over real seconds (sim/rpg)
-import type { Effect, Entity, SimContext } from '../../types';
+import type { Effect, Entity, RecipeDef, SimContext } from '../../types';
 import type { EnchantPlan } from '../../content';
-import { build, buildProblem, buildSpot, claimHome } from './placing';
+import { build, buildProblem, buildSpot, claimHome, noteTheft } from './placing';
+import { pulled } from './carrying';
 import { outFrom } from './throwing';
 import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
 import { craftProblem, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
@@ -108,12 +109,23 @@ export function startWork(ctx: SimContext, e: Entity, id: string): void {
   const r = ctx.content.recipes[rid];
   // A cell laid by hand goes where you looked when you began, whichever way you turn while you work.
   const at = r ? buildSpot(ctx, e, r) : undefined;
-  const why = craftProblem(ctx.content, e, rid) ?? placeProblem(ctx, e, rid) ?? (r ? buildProblem(ctx, e, r, at) : null);
+  const why = craftProblem(ctx.content, e, rid, pulled(ctx, e)?.stored) ?? placeProblem(ctx, e, rid) ?? (r ? buildProblem(ctx, e, r, at) : null);
   if (why) {
     if (e.player) ctx.emit({ type: 'notice', player: e.id, text: why });
     return;
   }
   a.working = { recipe: rid, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp, ...(at ? { at } : {}) };
+}
+
+/** Inputs come out of the bag first, then out of the cart you pull; taking from someone's guarded cart is theft as from any store. */
+function takeFor(ctx: SimContext, e: Entity, r: RecipeDef): void {
+  const cart = pulled(ctx, e);
+  const goods = cart?.stored ?? [];
+  const before = goods.reduce((n, s) => n + s.count, 0);
+  takeInputs(ctx.content, bagOf(e), r, goods);
+  if (!cart || goods.reduce((n, s) => n + s.count, 0) === before) return;
+  noteTheft(ctx, e, cart);
+  if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `You take what you lack from the ${thingDef(ctx.content, cart.def).name}.` });
 }
 
 /** One tick of work: paused while you are away from where you began, broken off if you are hurt, done when the time is up. */
@@ -138,14 +150,14 @@ export function work(ctx: SimContext, e: Entity): void {
   delete a.working;
   // A crafter took the goods off their rack when they began (orders in sim/social, crafterWork).
   const crafter = !!e.npc;
-  const why = (crafter ? null : craftProblem(content, e, w.recipe)) ?? placeProblem(ctx, e, w.recipe) ?? buildProblem(ctx, e, r, w.at);
+  const why = (crafter ? null : craftProblem(content, e, w.recipe, pulled(ctx, e)?.stored)) ?? placeProblem(ctx, e, w.recipe) ?? buildProblem(ctx, e, r, w.at);
   if (why) {
     tell(why);
     return;
   }
   const bag = bagOf(e);
   const plan = r.enchant ? enchantPlan(content, e) : undefined;
-  if (!crafter && !freeCraft(e, r)) takeInputs(content, bag, r);
+  if (!crafter && !freeCraft(e, r)) takeFor(ctx, e, r);
   const worked = r.mend ? workedOf(content, a.weapon) : undefined;
   if (worked && a.weapon && removeItem(bag, worked.item, 1)) a.weapon = mended(a.weapon);
   if (plan && typeof plan !== 'string' && bind(ctx, e, plan, misfireChance(content, r, e, plan.strength))) return;

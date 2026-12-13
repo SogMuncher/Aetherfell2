@@ -246,7 +246,10 @@ export class GameUI {
     const p = e?.player;
     if (e && p) {
       if (this.book.open) this.book.update(e);
-      if (this.making.open) this.making.update(e);
+      if (this.making.open) {
+        const cart = e.actor?.towing != null ? f.state.entities.get(e.actor.towing) : undefined;
+        this.making.update(e, cart?.stored ?? [], cart ? (CONTENT.things[cart.def]?.name ?? 'cart') : '');
+      }
       this.downedEl.classList.toggle('hidden', p.downed <= 0);
       const wake = `you wake at the road in ${Math.ceil(p.downed / 20)}s`;
       if (p.downed > 0) setText(this.downedEl, f.net.role === 'solo' ? `You are down. Alone, ${wake}.` : `You are down. A friend can revive you (E), or ${wake}.`);

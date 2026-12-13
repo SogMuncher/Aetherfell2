@@ -48,6 +48,12 @@ function hitch(ctx: SimContext, e: Entity, o: Entity): void {
   if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `You hitch the ${name} behind you (F to let go).` });
 }
 
+/** The cart this person pulls, if any (it follows them, so its goods are to hand for making and building). */
+export function pulled(ctx: SimContext, e: Entity): Entity | undefined {
+  const cart = e.actor?.towing != null ? ctx.state.entities.get(e.actor.towing) : undefined;
+  return cart && !cart.dead ? cart : undefined;
+}
+
 export function unhitch(ctx: SimContext, e: Entity): void {
   const cart = e.actor?.towing != null ? ctx.state.entities.get(e.actor.towing) : undefined;
   if (cart) delete cart.towedBy;
