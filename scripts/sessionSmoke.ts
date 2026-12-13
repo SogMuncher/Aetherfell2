@@ -7,13 +7,14 @@ import { Simulation, createState } from '../src/sim';
 import type { InputSnapshot, SimEvent } from '../src/types';
 import { emptyInput } from '../src/types';
 import { MemoryNet } from './netKit';
+import { msBudget, slowness } from './machineKit';
 
 function check(name: string, ok: boolean, detail = ''): void {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
 }
 
 /** What one session may cost: host ms per tick (2 friends, the world loading round them) and bytes per second to and from each friend. */
-const BUDGET = { hostAvgMs: 12, hostWorstMs: 120, downKBs: 40, upKBs: 8 };
+const BUDGET = { hostAvgMs: msBudget(12), hostWorstMs: msBudget(120), downKBs: 40, upKBs: 8 };
 
 // The game's clock, moved by the test: 50 ms a tick, so timing is the same however fast this machine is.
 let clock = 0;
@@ -152,7 +153,7 @@ function drift(s: Session): { own: number; others: number } {
   });
   const avg = s.hostMs.reduce((a, b) => a + b, 0) / s.hostMs.length;
   const worst = Math.max(...s.hostMs);
-  check('host step stays in budget with two friends walking', avg < BUDGET.hostAvgMs && worst < BUDGET.hostWorstMs, `avg ${avg.toFixed(1)} ms, worst ${worst.toFixed(1)} ms`);
+  check('host step stays in budget with two friends walking', avg < BUDGET.hostAvgMs && worst < BUDGET.hostWorstMs, `avg ${avg.toFixed(1)} ms, worst ${worst.toFixed(1)} ms (this machine ${slowness().toFixed(2)}x the budgets' one)`);
   check('each friend\'s updates stay in budget', down.every((k) => k < BUDGET.downKBs), down.map((k) => `${k.toFixed(1)} KB/s`).join(', '));
   check('each friend\'s keys stay in budget', up.every((k) => k < BUDGET.upKBs), up.map((k) => `${k.toFixed(2)} KB/s`).join(', '));
 

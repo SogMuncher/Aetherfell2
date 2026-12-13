@@ -6,9 +6,10 @@ import { type RealmPack, packRealm, readRealmPack, realmPackOf, stateFromPack } 
 import type { Entity, SimEvent } from '../src/types';
 import { emptyInput } from '../src/types';
 import { DEBUG, check, failures, find, visit, world } from './siteKit';
+import { msBudget, slowness } from './machineKit';
 
 /** Budgets the checks hold (a slow machine; the step is 50 ms). */
-const BUDGET = { takeMs: 12, deltaKB: 24, packMs: 120 };
+const BUDGET = { takeMs: msBudget(12), deltaKB: 24, packMs: msBudget(120) };
 
 const { sim, me } = world();
 let seq = 1000;
@@ -60,7 +61,7 @@ const unpackMs = performance.now() - t;
 check('a packed realm reads back', !!copy, `${(bytes.length / 1024).toFixed(0)} KB, packed in ${packMs.toFixed(0)} ms, unpacked in ${unpackMs.toFixed(0)} ms`);
 if (!copy) throw new Error('no copy');
 check('the unpacked realm is exactly the packed one (things, sleepers, ground, bricks, dice, clock)', same(realmPackOf(sim.state), realmPackOf(copy.state)));
-check(`packing takes under ${BUDGET.packMs} ms (once, at a handover, while the realm is still)`, packMs < BUDGET.packMs, `${packMs.toFixed(0)} ms`);
+check(`packing takes under ${BUDGET.packMs.toFixed(0)} ms (once, at a handover, while the realm is still)`, packMs < BUDGET.packMs, `${packMs.toFixed(0)} ms`);
 check('a garbled package is refused, not half loaded', readRealmPack(bytes.slice(0, bytes.length >> 1)) === null && readRealmPack(new Uint8Array([1, 2, 3])) === null);
 const ids0 = new Set(sim.state.entities.keys());
 walk(sim, 120, 0.4);
@@ -150,7 +151,7 @@ check('the same copy heard twice changes nothing', (() => {
   const before = canon(mirror.pack(shared()) as RealmPack);
   return mirror.hear(news) === 'old' && canon(mirror.pack(shared()) as RealmPack) === before;
 })());
-check(`taking a copy costs the runner under ${BUDGET.takeMs} ms`, worstTake < BUDGET.takeMs, `worst ${worstTake.toFixed(1)} ms`);
+check(`taking a copy costs the runner under ${BUDGET.takeMs.toFixed(0)} ms`, worstTake < BUDGET.takeMs, `worst ${worstTake.toFixed(1)} ms (this machine ${slowness().toFixed(2)}x the budgets' one)`);
 check(`a copy after the first is under ${BUDGET.deltaKB} KB`, worstDeltaKB < BUDGET.deltaKB, `first ${firstKB.toFixed(1)} KB, then ${(deltaKB / 6).toFixed(1)} KB on average, worst ${worstDeltaKB.toFixed(1)} KB`);
 const fromCopy = mirror.pack(shared());
 const restarted = fromCopy ? new Simulation(stateFromPack(fromCopy, regen, () => Simulation.newVolume())) : null;
