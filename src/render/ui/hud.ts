@@ -55,7 +55,8 @@ export class Hud {
     const wind = Math.hypot(w.wind.x, w.wind.y);
     setText(this.info, `Day ${w.day}  ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}  ${sky}, wind ${wind.toFixed(0)} m/s${w.aurora > 0 && isNight(CONTENT.rules.day, w.time) ? '  ✦ aurora' : ''}`);
     this.netEl.classList.toggle('busy', net.message !== '');
-    setText(this.netEl, net.role === 'solo' ? net.message || 'solo' : `${net.role}${net.code ? `  code ${net.code}` : ''}  ·  ${net.peers + 1} in party${net.message ? `\n${net.message}` : ''}`);
+    const role = net.role === 'host' ? 'Hosting' : net.role === 'guest' ? 'Guest' : 'Solo';
+    setText(this.netEl, net.role === 'solo' ? net.message || role : `${role}${net.code ? `  ·  code ${net.code}` : ''}  ·  ${net.peers + 1} in party${net.message ? `\n${net.message}` : ''}`);
   }
 
   /** The work under way, while the making window is shut too: what, how far along, and whether it waits for you to come back. */
