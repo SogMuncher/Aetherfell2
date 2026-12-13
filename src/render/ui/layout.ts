@@ -9,6 +9,10 @@ export const LAYOUT_CSS = `
 #ui .belt .pocket { position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: linear-gradient(90deg, #0000 22%, #0006 22% 27%, #ffffff14 27% 30%, #0000 30% 70%, #0006 70% 75%, #ffffff14 75% 78%, #0000 78%); }
 #ui .belt .pocket img { width: 32px; height: 32px; image-rendering: pixelated; filter: drop-shadow(1px 1px 0 #000a); }
 #ui .belt .pocket.empty img { display: none; }
+#ui .belt .pocket.used img { animation: af-used .45s ease-out; }
+#ui .belt .pocket.nope { animation: af-want .2s ease-in-out 2; }
+#ui .belt .pocket.nope kbd { color: var(--warn); }
+@keyframes af-used { 0% { transform: scale(1.35); filter: drop-shadow(0 0 6px var(--gold)) brightness(1.6); } 100% { transform: none; } }
 #ui .belt .pocket kbd { position: absolute; left: -3px; top: -3px; font-size: 10px; padding: 0 3px; }
 #ui .belt .pocket .n { position: absolute; right: 1px; bottom: -1px; font-size: 11px; color: var(--bright); }
 #ui .spellbar { position: absolute; right: 14px; bottom: 14px; min-width: 170px; text-align: right; }

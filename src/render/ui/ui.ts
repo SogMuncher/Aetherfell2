@@ -289,6 +289,11 @@ export class GameUI {
     this.says.update(f.state, f.proj);
   }
 
+  /** A quick key was pressed: its pouch lights up (or shakes red when it is empty). */
+  quickUsed(slot: number): void {
+    this.hud.flash(slot);
+  }
+
   /** The item picked in the open bag, for the quick keys. */
   pickedItem(): ItemId | null {
     return this.bag.picked();

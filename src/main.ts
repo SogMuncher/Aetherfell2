@@ -238,6 +238,7 @@ function frame(now: number): void {
 
 input.pickedItem = () => ui.pickedItem();
 ui.spokenBy = (id) => audio.takeSpoken(id);
+input.onQuickUse = (slot) => ui.quickUsed(slot);
 input.onQuickSet = (key, id) => ui.line(`Key ${key}: ${itemDef(CONTENT, id)?.name ?? id}`);
 
 // Expose a tiny handle for debugging in the console (read-only use).
