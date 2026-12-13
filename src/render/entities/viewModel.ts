@@ -9,6 +9,7 @@ import type { Warp, WarpPoints } from './spriteWarp';
 import { ViewKick } from './viewKick';
 import { ViewInertia } from './viewInertia';
 import { ViewHands } from './viewHands';
+import { ViewSwap } from './viewSwap';
 import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, swingOut, toHand } from './viewPose';
@@ -60,9 +61,7 @@ export class ViewModel {
   private readonly hands = new ViewHands();
   /** How much of the walk's bob the hand shows: none mid-swing, eased back after. */
   private walkMix = 1;
-  /** Putting away / drawing (R): what was in the hand before, and how far along the move is (0..1; past half the new item rises). */
-  private swapFrom: string | null = null;
-  private swapT = 1;
+  private readonly swap = new ViewSwap();
   private swayX = 0;
   private swayY = 0;
   private lastYaw = 0;
@@ -87,9 +86,7 @@ export class ViewModel {
     } else if (e.type === 'equip' && e.entity === localId) {
       this.trail.length = 0;
       this.lastTip = null;
-      // Sheathing lowers what was held first; taking a thing in hand just raises it.
-      this.swapFrom = e.sheathe ? this.lastWeapon ?? null : null;
-      this.swapT = this.swapFrom ? 0 : e.item ? 0.5 : 1;
+      this.swap.onEquip(e, this.lastWeapon);
     }
   }
 
@@ -101,8 +98,8 @@ export class ViewModel {
     const W = vp.width;
     const H = vp.height;
     const dt = Math.max(0.0005, Math.min(0.1, f.dt));
-    this.swapT = Math.min(1, this.swapT + dt / Math.max(0.05, vm.stow.time));
-    const shown = this.swapT < 0.5 && this.swapFrom ? this.swapFrom : a.weapon;
+    this.swap.step(dt, vm.stow.time);
+    const shown = this.swap.shown(a.weapon);
     const item = shown === null ? null : itemDef(CONTENT, shown) ?? null;
     if (a.weapon !== this.lastWeapon) {
       this.lastWeapon = a.weapon;
@@ -171,8 +168,8 @@ export class ViewModel {
         settle(cur, rest, a.guard ? mo.aim : mo.home, dt);
       }
     }
-    // Sheathing: down to the hip and the new item back up.
-    const dip = this.swapT < 1 ? smooth(1 - Math.abs(this.swapT * 2 - 1)) : 0;
+    // Changing what is held: down to the hip and the new thing back up.
+    const dip = this.swap.dip;
     const pose: HandPose = toHand(dip > 0 ? mix(cur, fromHand(vm.stow.pose), dip) : cur);
     const base = { x: pose.x, y: pose.y, z: pose.z };
     const walk = Math.abs(Math.sin(f.bob));
