@@ -2,7 +2,7 @@
 import type { ItemId, SimEvent, SimState, WorldSampler } from '../../types';
 import { CONTENT, itemDef, spellFor } from '../../content';
 import { LAYOUT_CSS } from './layout';
-import { dressPieces, el, esc, piecesCss, themeCss } from './pieces';
+import { dressPieces, el, esc, piecesCss, setHtml, setText, themeCss } from './pieces';
 import { Hud } from './hud';
 import { drawDialogue, drawJournal } from './pages';
 import { buildTitleMenu } from './titleMenu';
@@ -243,8 +243,8 @@ export class GameUI {
       if (this.book.open) this.book.update(e);
       if (this.making.open) this.making.update(e);
       this.downedEl.classList.toggle('hidden', p.downed <= 0);
-      if (p.downed > 0) this.downedEl.textContent = `You are down — a friend can revive you (E). Waking in ${Math.ceil(p.downed / 20)}s`;
-      this.prompt.innerHTML = promptText(f.state, e);
+      if (p.downed > 0) setText(this.downedEl, `You are down — a friend can revive you (E). Waking in ${Math.ceil(p.downed / 20)}s`);
+      setHtml(this.prompt, promptText(f.state, e));
       this.dialogueKey = drawDialogue(this.dialogue, e, this.dialogueKey, (i) => this.cb.choose(i));
       this.trade.update(e);
       if (this.sideMode) this.sideKey = drawJournal(this.side, f.state, this.sideKey);
@@ -254,7 +254,7 @@ export class GameUI {
       if (this.map.open) this.map.update(f.state, e);
     }
     this.hud.update(f.state, f.local, f.quick, f.net);
-    if (this.debugOn) this.debugEl.textContent = `${f.fps.toFixed(0)} fps\n${f.debug}`;
+    if (this.debugOn) setText(this.debugEl, `${f.fps.toFixed(0)} fps\n${f.debug}`);
     this.settings.update(f.state, f.local, f.net.role, !this.menuOpen);
     this.says.update(f.state, f.proj);
   }

@@ -173,6 +173,19 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, p
   return e;
 }
 
+const drawn = new WeakMap<Element, string>();
+/** Writes markup only when it changed: rewriting the same HUD text every frame re-lays out the page. */
+export function setHtml(e: Element, html: string): void {
+  if (drawn.get(e) === html) return;
+  drawn.set(e, html);
+  e.innerHTML = html;
+}
+
+/** Writes text only when it changed (the same reason as setHtml). */
+export function setText(e: Element, text: string): void {
+  if (e.textContent !== text) e.textContent = text;
+}
+
 export function esc(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 }

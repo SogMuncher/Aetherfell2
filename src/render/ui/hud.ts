@@ -4,7 +4,7 @@ import { bagOf } from '../../types';
 import { CONTENT, isNight, itemDef, overcastAt, rainAt, spellFor, spellKey, workProgress } from '../../content';
 import { iconUrl } from './bagParts';
 import { makeMovable } from './movable';
-import { el, esc } from './pieces';
+import { el, esc, setHtml, setText } from './pieces';
 import { Vessels } from './vessels';
 
 export class Hud {
@@ -33,6 +33,7 @@ export class Hud {
       e.dataset.drag = 'all';
       makeMovable(e, name);
     }
+    new ResizeObserver(() => (this.compassWidth = this.compass.clientWidth || 400)).observe(this.compass);
   }
 
   update(state: SimState, e: Entity | null, quick: readonly string[], net: NetStatus): void {
@@ -51,9 +52,9 @@ export class Hud {
     const over = e ? overcastAt(CONTENT.sky, w, e.pos.x, e.pos.y) : 0;
     const sky = here > 0.6 ? 'storm' : here > 0.15 ? 'rain' : over > 0.5 ? 'overcast' : 'clear';
     const wind = Math.hypot(w.wind.x, w.wind.y);
-    this.info.textContent = `Day ${w.day}  ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}  ${sky}, wind ${wind.toFixed(0)} m/s${w.aurora > 0 && isNight(CONTENT.rules.day, w.time) ? '  ✦ aurora' : ''}`;
+    setText(this.info, `Day ${w.day}  ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}  ${sky}, wind ${wind.toFixed(0)} m/s${w.aurora > 0 && isNight(CONTENT.rules.day, w.time) ? '  ✦ aurora' : ''}`);
     this.netEl.classList.toggle('busy', net.message !== '');
-    this.netEl.textContent = net.role === 'solo' ? net.message || 'solo' : `${net.role}${net.code ? `  code ${net.code}` : ''}  ·  ${net.peers + 1} in party${net.message ? `\n${net.message}` : ''}`;
+    setText(this.netEl, net.role === 'solo' ? net.message || 'solo' : `${net.role}${net.code ? `  code ${net.code}` : ''}  ·  ${net.peers + 1} in party${net.message ? `\n${net.message}` : ''}`);
   }
 
   /** The work under way, while the making window is shut too: what, how far along, and whether it waits for you to come back. */
@@ -102,9 +103,10 @@ export class Hud {
     else delete this.spellbar.dataset.tip;
   }
 
-  private compassHtml = '';
+  /** The strip's width, measured only when it changes: reading it each frame after the frame's writes forced a layout. */
+  private compassWidth = 400;
   private updateCompass(state: SimState, e: Entity): void {
-    const width = this.compass.clientWidth || 400;
+    const width = this.compassWidth;
     const fov = 2.2;
     const parts: string[] = ['<div class="needle"></div>'];
     const mark = (ang: number, cls: string, text: string): void => {
@@ -130,7 +132,6 @@ export class Hud {
       mark(Math.atan2(o.pos.y - e.pos.y, o.pos.x - e.pos.x), 'friend', `● ${esc(o.player.name)}`);
     }
     // Rewriting the strip every frame re-lays out the page; most frames it reads the same.
-    const html = parts.join('');
-    if (html !== this.compassHtml) this.compass.innerHTML = this.compassHtml = html;
+    setHtml(this.compass, parts.join(''));
   }
 }
