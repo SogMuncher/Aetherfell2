@@ -71,6 +71,7 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
   daub: {
     soak: 0.7,
     base: [176, 150, 112],
+    spin: true,
     layers: [
       { kind: 'noise', salt: 68, cells: 4, amount: [18, 16, 12] },
       { kind: 'patches', salt: 193, cells: 4, above: 0.68, colour: [122, 94, 62], keep: 0.5 },

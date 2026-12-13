@@ -46,7 +46,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
       { kind: 'grain', salt: 26, amount: [22, 30, 16] },
       { kind: 'lines', axis: 'x', period: 4, add: [-8, -6, -4] },
       { kind: 'speckle', salt: 27, chance: 0.1, add: [30, 28, 6] },
-      { kind: 'patches', salt: 28, cells: 4, above: 0.74, colour: [52, 70, 64], keep: 0.5 },
+      { kind: 'patches', salt: 175, cells: 4, above: 0.74, colour: [52, 70, 64], keep: 0.5 },
     ],
   },
   sand: {
