@@ -34,6 +34,8 @@ const STEER = {
   rain: 0.11,
   /** Head under water: everything dulled to this (Hz), and the water's own rumble at this level. */
   under: { muffle: 450, water: 0.14 },
+  /** Under a roof in the rain: the hiss drops to `hiss` and darkens to `tone` Hz, and drops drum on the roof (`taps` a second at full rain, dull knocks of `tap` Hz, left, middle or right). */
+  roof: { hiss: 0.35, tone: 500, taps: 14, level: 0.2, tap: [280, 800] as const, spread: 0.5 },
 };
 
 /**
@@ -53,6 +55,8 @@ export class Ambience {
   /** Fire leans toward where the burning is: the sum of each fire's direction (world frame), weighted by how near. */
   private fireDir = { x: 0, y: 0, total: 0 };
   private firePan: StereoPannerNode;
+  /** Where drops drum on a roof overhead: off to the left, straight above, off to the right. */
+  private roofAt: AudioNode[];
 
   constructor(
     private e: AudioEngine,
@@ -62,6 +66,12 @@ export class Ambience {
   ) {
     this.firePan = e.ctx.createStereoPanner();
     this.firePan.connect(e.amb);
+    this.roofAt = [-STEER.roof.spread, 0, STEER.roof.spread].map((v) => {
+      const p = e.ctx.createStereoPanner();
+      p.pan.value = v;
+      p.connect(e.amb);
+      return p;
+    });
     this.layers = {
       wind: e.layer('lowpass', 420, 0.6, e.amb, true),
       gust: e.layer('bandpass', 800, 1.1, e.amb, true),
@@ -121,9 +131,18 @@ export class Ambience {
     set(L.wind, sky ? (0.025 + wind * 0.008 + altitude * 0.06) * openness : 0, 260 + wind * 50 + altitude * 300);
     const gusting = this.gusting(now);
     set(L.gust, ((wind > 3 ? (wind - 3) * 0.006 : 0) * gusting + altitude * 0.03 * gusting) * openness, 500 + gusting * 900);
-    // Rain falls only under storm cells, and only up top; under a roof the storm is muffled to a patter.
-    const rain = sky ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) * (state.volume.openSky(me.pos.x, me.pos.y, me.z + 1) ? 1 : 0.35) : 0;
-    set(L.rain, rain * STEER.rain, 1400 + rain * 1200);
+    // Rain falls only under storm cells, and only up top; under a roof the hiss dulls and the drops drum overhead.
+    const pour = sky ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) : 0;
+    const roofed = pour > 0 && !state.volume.openSky(me.pos.x, me.pos.y, me.z + 1);
+    const R = STEER.roof;
+    const rain = pour * (roofed ? R.hiss : 1);
+    set(L.rain, rain * STEER.rain, roofed ? R.tone : 1400 + rain * 1200);
+    if (roofed) {
+      for (let n = Math.floor(pour * R.taps * STEER.every + Math.random()); n > 0; n--) {
+        const at = this.roofAt[Math.floor(Math.random() * this.roofAt.length)];
+        this.e.burst(at, now + rnd(0, STEER.every), rnd(0.015, 0.04), R.level * pour * rnd(0.4, 1), 'bandpass', rnd(R.tap[0], R.tap[1]), { q: rnd(1.5, 3), attack: 0.002 });
+      }
+    }
     set(L.fire, s.fire * 0.16, 900 + s.fire * 600);
     const f = this.fireDir;
     const lean = f.total > 0 ? Math.hypot(f.x, f.y) / f.total : 0;
