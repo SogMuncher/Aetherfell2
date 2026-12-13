@@ -43,6 +43,8 @@ export interface ErrandDef {
   realm?: RealmId;
   /** Laid at the spot when the party comes upon them there (kept as a trace after they go). */
   camp?: ThingId;
+  /** Pulled behind them on the road while the party is near (a trader's handcart), loaded from `loot`. */
+  cart?: { thing: ThingId; loot: string };
   /** How many of their prey are about when the party comes upon them at the spot. */
   quarry?: [number, number];
   /** In the wild: hunt an animal whose own drops hold this kind of item. */

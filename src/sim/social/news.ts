@@ -12,13 +12,15 @@ import { chatStep } from './chat';
 export const newsSystem: SimSystem = (ctx: SimContext) => {
   const { state, content } = ctx;
   const N = content.barkRules.news;
-  const seen = (did: string, doer: Entity | undefined, whom: Entity | undefined): void => {
-    if (!doer || !whom || doer === whom || N.deeds[did] === undefined) return;
+  const seen = (did: string, doer: Entity | undefined, whom: Entity | undefined, at = whom?.pos): void => {
+    if (!doer || !whom || !at || doer === whom || N.deeds[did] === undefined) return;
     const n = deed(ctx, did, doer, whom);
-    for (const o of ctx.query.near(whom.pos.x, whom.pos.y, content.rules.people.witness)) if (o !== doer && talks(ctx, o)) remember(ctx, o, n);
+    for (const o of ctx.query.near(at.x, at.y, content.rules.people.witness)) if (o !== doer && talks(ctx, o)) remember(ctx, o, n);
   };
   for (const k of state.queues.kills) seen('killed', state.entities.get(k.killer), state.entities.get(k.victim));
   for (const ev of ctx.heard) {
+    // A home's owner may be away: their kept character stands in for them.
+    if (ev.type === 'stole') seen('stole', state.entities.get(ev.entity), state.entities.get(state.players[ev.owner] ?? -1) ?? state.absent[ev.owner], ev);
     if (ev.type !== 'hit' || ev.blocked || ev.parried) continue;
     const t = state.entities.get(ev.target);
     if (t?.actor && !t.dead) seen('hurt', state.entities.get(ev.source), t);

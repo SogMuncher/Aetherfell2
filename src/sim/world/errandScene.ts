@@ -1,6 +1,6 @@
 // What someone out on an errand is found doing when the party comes upon them at the spot: their camp laid, their quarry about
 import type { Entity, SimContext } from '../../types';
-import { thingDef } from '../../content';
+import { rollLoot, thingDef } from '../../content';
 
 /** Laid once per errand, the first time the live world has them at the spot (arriving there, or woken there). */
 export function meetScene(ctx: SimContext, e: Entity): void {
@@ -36,4 +36,20 @@ export function meetScene(ctx: SimContext, e: Entity): void {
       break;
     }
   }
+}
+
+/** On the road in front of the party, the one leading pulls the errand's cart behind them (it sleeps away with them, see placeSleep). */
+export function roadCart(ctx: SimContext, e: Entity): void {
+  const er = e.errand;
+  const cart = er ? ctx.content.errands[er.kind]?.cart : undefined;
+  if (!er || !cart || !e.actor || er.stage === 'there' || er.band?.slot || e.actor.towing != null) return;
+  const gap = thingDef(ctx.content, cart.thing).hitch?.gap ?? 1.7;
+  const x = e.pos.x - Math.cos(e.angle) * gap;
+  const y = e.pos.y - Math.sin(e.angle) * gap;
+  if (ctx.tiles.blocked(x, y)) return;
+  const z = ctx.state.volume.standAt(x, y, ctx.tiles.ground(x, y), thingDef(ctx.content, cart.thing).body.height);
+  const o = ctx.spawn(cart.thing, x, y, { z, prevZ: z, angle: e.angle });
+  o.stored = rollLoot(ctx.content, cart.loot, ctx.rng);
+  o.towedBy = e.id;
+  e.actor.towing = o.id;
 }

@@ -19,7 +19,7 @@ export const BARK_RULES: BarkRules = {
   pressing: 0.6,
   keen: 1.12,
   personal: 0.6,
-  news: { keep: 6, placeReach: 400, wilds: 'the wilds', deeds: { killed: 0.5, hurt: 0.1 } },
+  news: { keep: 6, placeReach: 400, wilds: 'the wilds', deeds: { killed: 0.5, hurt: 0.1, stole: 0.25 } },
   odds: {
     sawHurt: 0.3,
     'tell.killed': 1,

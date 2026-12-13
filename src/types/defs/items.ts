@@ -101,6 +101,8 @@ export interface ItemDef {
   glide?: GlideDef;
   /** Carrying it teaches you this rune (the stone is used up the first time). */
   teaches?: RuneId;
+  /** Notes on a recipe: picking them up teaches it. */
+  recipe?: string;
   /** Using it calls the nearest thing of this kind to you (a horn calls the airship); using it again sends it to the new spot. */
   calls?: ThingId;
   /** What it works as when gathering or making (an axe 'chop', a pick 'quarry', a knife 'cut', a shovel 'dig'). */

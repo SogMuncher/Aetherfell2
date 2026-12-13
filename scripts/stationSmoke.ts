@@ -58,6 +58,10 @@ for (const raised of [false, true]) {
   craft('mend', 300);
   check(`mending at the anvil takes a bar and makes the axe whole${where}`, me.actor?.weapon === AXE && countItem(bag, 'ironBar') === bars - 1, `${me.actor?.weapon} ${bars}`);
 
+  addItem(bag, 'notes:silverBar', 1);
+  run(sim, 12);
+  check(`picking up notes teaches their recipe${where}`, known.includes('silverBar'));
+
   // A smith teaches for coin; a carpenter at the workbench teaches by being watched.
   const person = (role: RoleId, dx: number, dy: number): Entity => spawn('villager', me.pos.x + dx, me.pos.y + dy, { ...at, npc: { name: role, role, home: { x: me.pos.x, y: me.pos.y }, haunts: {}, locationId: 999, questId: null, stock: [] } });
   const smith = person('smith', 1.2, 1.2);

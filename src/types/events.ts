@@ -65,6 +65,8 @@ export type SimEvent =
   | { type: 'shatter'; entity: number; x: number; y: number }
   /** A recipe was finished (sim/rpg/crafting.ts). */
   | { type: 'crafted'; entity: number; recipe: string; x: number; y: number }
+  /** Taken from a store in a guarded home that is not theirs: `owner` is the home's first owner (a player id). */
+  | { type: 'stole'; entity: number; owner: string; x: number; y: number }
   /** An item broke (in the hands or flying into something). */
   | { type: 'itemBroke'; item: ItemId; x: number; y: number; z: number; /** The loose item that broke, if it was one. */ entity?: number }
   | { type: 'glide'; entity: number; open: boolean }

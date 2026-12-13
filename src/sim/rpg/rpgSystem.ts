@@ -5,6 +5,7 @@ import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandlin
 import { pickFromView, throwFromBag, throwHeld } from './throwing';
 import { heave, lift, tow } from './carrying';
 import { startWork, touchBag, watchCrafters, work } from './crafting';
+import { noteTheft } from './placing';
 
 /**
  * Progression: skills that grow by doing (blade, evocation, athletics, charisma, craft, labour), picking things up, making things,
@@ -244,6 +245,7 @@ function stow(ctx: SimContext, e: Entity, s: { entity: number; item: ItemId; put
   }
   removeItem(from, s.item, n);
   addItem(to, s.item, n);
+  if (room && !s.put) noteTheft(ctx, e, t);
   if (room?.spent && kept.length === 0) t.dead = true;
 }
 
