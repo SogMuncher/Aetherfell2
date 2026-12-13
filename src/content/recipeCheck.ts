@@ -1,4 +1,5 @@
 // Checks the making tables: every yield's loot table and skill, every recipe's inputs, outputs and skill exist
+import { SHAPE_LEDGER } from './shapeTable';
 import type { Content, YieldDef } from '../types';
 import { itemDef } from './itemDefs';
 
@@ -20,9 +21,12 @@ export function recipeProblems(c: Content): string[] {
       if (t.item !== undefined ? !itemDef(c, t.item) : !t.tag || !tags.has(t.tag)) out.push(`${w}: unknown input ${t.item ?? t.tag ?? ''}`);
       if (!(t.count >= 1)) out.push(`${w}: input counts start at 1`);
     }
-    if (!r.mend && !r.enchant && (r.makes.item === undefined) === (r.makes.thing === undefined)) out.push(`${w}: makes one item or one thing`);
+    if (!r.mend && !r.enchant && [r.makes.item, r.makes.thing, r.makes.tile, r.makes.structure].filter((x) => x !== undefined).length !== 1) out.push(`${w}: makes one item or one thing`);
     if (r.makes.item !== undefined && !itemDef(c, r.makes.item)) out.push(`${w}: unknown item ${r.makes.item}`);
     if (r.makes.thing !== undefined && !c.things[r.makes.thing]) out.push(`${w}: unknown thing ${r.makes.thing}`);
+    if (r.makes.tile !== undefined && c.tileIds[r.makes.tile] === undefined) out.push(`${w}: unknown tile ${r.makes.tile}`);
+    if (r.makes.shape !== undefined && !SHAPE_LEDGER.includes(r.makes.shape)) out.push(`${w}: unknown shape ${r.makes.shape}`);
+    if (r.makes.structure !== undefined && !c.structures[r.makes.structure]) out.push(`${w}: unknown building ${r.makes.structure}`);
   }
   return out;
 }

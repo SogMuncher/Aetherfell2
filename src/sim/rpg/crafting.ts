@@ -1,6 +1,7 @@
 // Making things: recipes learned once every input has been in your bag, then worked from the bag over real seconds (sim/rpg)
 import type { Effect, Entity, SimContext } from '../../types';
 import type { EnchantPlan } from '../../content';
+import { build, buildProblem, claimHome } from './placing';
 import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
 import { craftProblem, enchantPlan, fits, isDisabled, itemDef, madeItem, mended, misfireChance, recipeAt, thingDef, workTicks, workedOf } from '../../content';
 
@@ -85,7 +86,8 @@ export function startWork(ctx: SimContext, e: Entity, id: string): void {
     delete a.working;
     return;
   }
-  const why = craftProblem(ctx.content, e, id) ?? placeProblem(ctx, e, id);
+  const r = ctx.content.recipes[id];
+  const why = craftProblem(ctx.content, e, id) ?? placeProblem(ctx, e, id) ?? (r ? buildProblem(ctx, e, r) : null);
   if (why) {
     if (e.player) ctx.emit({ type: 'notice', player: e.id, text: why });
     return;
@@ -111,7 +113,7 @@ export function work(ctx: SimContext, e: Entity): void {
   if (Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > content.rules.crafting.reach) return;
   if (++w.t < workTicks(content, r, e, ctx.dt)) return;
   delete a.working;
-  const why = craftProblem(content, e, w.recipe) ?? placeProblem(ctx, e, w.recipe);
+  const why = craftProblem(content, e, w.recipe) ?? placeProblem(ctx, e, w.recipe) ?? buildProblem(ctx, e, r);
   if (why) {
     tell(why);
     return;
@@ -133,7 +135,8 @@ export function work(ctx: SimContext, e: Entity): void {
   if (plan && typeof plan !== 'string' && bind(ctx, e, plan, misfireChance(content, r, e, plan.strength))) return;
   const made = madeItem(content, r, e, ctx.rng);
   if (made) addItem(bag, made, r.makes.count ?? 1);
-  if (r.makes.thing) ctx.spawn(r.makes.thing, e.pos.x + Math.cos(e.angle) * 1.4, e.pos.y + Math.sin(e.angle) * 1.4, { z: e.z, prevZ: e.z });
+  if (r.makes.thing) claimHome(ctx, e, ctx.spawn(r.makes.thing, e.pos.x + Math.cos(e.angle) * 1.4, e.pos.y + Math.sin(e.angle) * 1.4, { z: e.z, prevZ: e.z }));
+  build(ctx, e, r);
   a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
   ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y });
   tell(r.mend ? 'You mend it.' : plan ? 'The rune sinks into it and glows.' : `You made ${made ? (itemDef(content, made)?.name ?? r.name).toLowerCase() : r.name.toLowerCase()}.`);

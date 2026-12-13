@@ -1,4 +1,5 @@
 // Debug cheats about places and the world around you: travel, spawning, building, banishing, unlocking
+import { raiseFacing } from '../raise';
 import type { CheatDef, CheatValue, Entity, SimContext } from '../../types';
 import { CHUNK_SIZE, GROUND_Z } from '../../types';
 import { aimCheat, moveTo } from './cheatAim';
@@ -80,27 +81,7 @@ export function worldCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
     case 'build': {
       const sdef = typeof value === 'string' ? content.structures[value] : undefined;
       if (!sdef || typeof value !== 'string') return tell('no such building.');
-      // Door toward you: the front of a building faces local -y, which a quarter-turn count carries round.
-      const lookX = Math.cos(e.angle);
-      const lookY = Math.sin(e.angle);
-      const fronts: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-      let rot = 0;
-      let best = -Infinity;
-      fronts.forEach(([fx, fy], r) => {
-        const score = -(fx * lookX + fy * lookY);
-        if (score > best) {
-          best = score;
-          rot = r;
-        }
-      });
-      const ax = Math.floor(e.pos.x + lookX * a.distance);
-      const ay = Math.floor(e.pos.y + lookY * a.distance);
-      const r = ctx.build(sdef, { x: ax, y: ay, rot, anchor: 'door', ground: (x, y) => tiles.ground(x, y) });
-      // Trees, boulders and bushes inside or beside it come down.
-      for (let x = r.x0 - 1; x <= r.x1 + 1; x++) {
-        for (let y = r.y0 - 1; y <= r.y1 + 1; y++) if (tiles.blocked(x + 0.5, y + 0.5) || tiles.info(x, y).shape === 'billboard') tiles.setKind(x, y, content.tileIds.grass ?? 0);
-      }
-      for (const f of r.furnishings) ctx.spawn(f.thing, f.x, f.y, { z: f.z, prevZ: f.z, angle: f.angle });
+      const r = raiseFacing(ctx, sdef, e, a.distance);
       tell(`${sdef.name} raised${r.storeys > 1 ? `, ${r.storeys} storeys` : ''}.`);
       break;
     }

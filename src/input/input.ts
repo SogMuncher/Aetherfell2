@@ -24,6 +24,7 @@ export class InputSystem {
   private wear: WearRequest | null = null;
   private stow: InputSnapshot['stow'] = null;
   private craft: string | null = null;
+  private lastCraft = '';
   private barter: InputSnapshot['barter'] = null;
   private uiQueue: UiAction[] = [];
   /** Set by main while a conversation is open: number keys pick replies. */
@@ -65,6 +66,8 @@ export class InputSystem {
     if (k.consume('KeyJ')) this.uiQueue.push('journal');
     if (k.consume('KeyB')) this.uiQueue.push('runebook');
     if (k.consume('KeyK')) this.uiQueue.push('craft');
+    // P works the last recipe again: lay the next wall cell without opening the window.
+    if (k.consume('KeyP') && this.lastCraft) this.craft = this.lastCraft;
     if (k.consume('KeyM')) this.uiQueue.push('map');
     if (k.consume('F3')) this.uiQueue.push('debug');
     if (k.consume('F5')) this.uiQueue.push('save');
@@ -131,6 +134,7 @@ export class InputSystem {
   /** The craft window: work this recipe ('' stops). */
   queueCraft(recipe: string): void {
     this.craft = recipe;
+    if (recipe) this.lastCraft = recipe;
   }
   /** The runebook asks for these runes to become the prepared spell. */
   queuePrepare(runes: readonly RuneId[]): void {

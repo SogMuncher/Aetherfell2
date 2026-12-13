@@ -98,6 +98,8 @@ export interface SimState {
    * without them), by their player id. Joining again with the same id brings them back as they were.
    */
   absent: Record<string, Entity>;
+  /** Homes travellers claimed by setting down a bed or hearth they made (missing in older saves). */
+  homes?: Home[];
   queues: SimQueues;
 }
 
@@ -156,4 +158,15 @@ export type SimSystem = (ctx: SimContext) => void;
 
 export function emptyQueues(): SimQueues {
   return { effects: [], use: [], kills: [], travel: [], calls: [] };
+}
+
+/** A spot claimed as home: who it belongs to (player ids), how far it reaches, and whether a town's guard watches it. */
+export interface Home {
+  realm: string;
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  owners: string[];
+  guarded: boolean;
 }

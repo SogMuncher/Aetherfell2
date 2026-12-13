@@ -25,6 +25,7 @@ export const GATHERED: Record<ItemId, ItemDef> = {
   ironBar: bar('Iron bar', 18, 0x8a9098),
   bronzeBar: bar('Bronze bar', 20, 0xb88a4a),
   silverBar: bar('Silver bar', 50, 0xd8dce4),
+  brick: raw('Brick', 2, 3, 0xa04a32, { tags: ['brick'], material: 'clay', look: { form: 'ingot', fill: 0xa04a32 } }),
   leather: raw('Leather', 0.8, 9, 0x7a5232, { tags: ['leather'], material: 'fur', look: { form: 'bundle', fill: 0x7a5232 } }),
   cloth: raw('Cloth', 0.4, 6, 0xc8b890, { tags: ['cloth'], material: 'cloth', look: { form: 'bundle', fill: 0xc8b890 } }),
   pick: tool('Pick', 'quarry', 3, 14, ['haft', 'pickHead'], 0x7a7a80),

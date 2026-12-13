@@ -25,7 +25,18 @@ export interface RecipeDef {
   name: string;
   takes: readonly RecipeTake[];
   /** An item into the bag, or a thing set down in front of you. */
-  makes: { item?: ItemId; thing?: ThingId; count?: number };
+  makes: {
+    item?: ItemId;
+    thing?: ThingId;
+    count?: number;
+    /** A cell of the 3D layer laid where you look (`shape`, default cube, turned to face you; `tall` cells stacked up), or with `ground` the ground tile paved. */
+    tile?: string;
+    shape?: string;
+    tall?: number;
+    ground?: boolean;
+    /** A building (a `structures` recipe) raised in front of you, its door toward you: a kit. */
+    structure?: string;
+  };
   /** A tool kind that must be in the hands or the bag. */
   tool?: string;
   skill: SkillId;
@@ -85,6 +96,9 @@ export interface CraftRules {
   heatReach: number;
   /** Seconds spent watching a crafter at their workplace that teach you one of their recipes. */
   watch: number;
+  /** Metres your gaze reaches when laying a cell; metres ahead a kit's door stands. */
+  placeReach: number;
+  kitDistance: number;
   /** Graded gear: chance of crude at the needed level, and levels above it for fine and masterwork. */
   grade: { crude: number; fine: number; master: number };
   /** Enchanting misfires (the rune bursts) by this chance, plus per strength, less per level of skill above the recipe's. */

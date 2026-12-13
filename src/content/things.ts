@@ -52,6 +52,7 @@ export const THINGS: Record<ThingId, ThingDef> = {
     body: { radius: 0.5, height: 0.5, mass: 200, solid: true, anchored: true },
     material: 'wood',
     use: { effects: [{ type: 'heal', amount: 25 }, { type: 'restore', stat: 'stamina', amount: 100 }], text: 'You lie down for a while and feel better for it.', cooldown: 400 },
+    claims: 12,
     sprite: 'bed',
   },
   table: {
@@ -77,6 +78,7 @@ export const THINGS: Record<ThingId, ThingDef> = {
     smoke: { rise: 0.9, rate: 2.5 },
     // In a house it raises a stone stack up through the roof; its smoke leaves from the top.
     chimney: { tile: 'stoneWall', above: 1.5 },
+    claims: 12,
     sprite: 'hearth',
   },
   ruinChest: {
