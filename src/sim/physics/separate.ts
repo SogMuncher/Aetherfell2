@@ -1,13 +1,14 @@
-// Bodies that overlap are pushed apart by weight, never into a wall of the ground or of the 3D layer.
+// Bodies that overlap are pushed apart by weight, never into a wall of the ground or of the 3D layer (not even an edge of one).
 import type { Entity, SimContext, ThingDef } from '../../types';
 import { thingDef } from '../../content';
-import { MAX_STEP, still, volumeBlocked } from './physicsSystem';
+import { MAX_STEP, still, topAt, volumeBlocked } from './physicsSystem';
 
 export function separateBodies(ctx: SimContext): void {
   const { tiles, content } = ctx;
   const vol = ctx.state.volume;
   // Never shoved into a wall of the 3D layer (a crowd in a narrow hallway): caught inside one, a walker would climb out on top of it.
-  const room = (e: Entity, d: ThingDef, x: number, y: number): boolean => !tiles.blocked(x, y) && !volumeBlocked(vol, x, y, d.body.radius * 0.8, e.z + (e.actor ? MAX_STEP : 0.05), e.z + d.body.height);
+  // The whole footprint, as the body's own walk tests it: a shove that put only its edge into a wall would leave it there.
+  const room = (e: Entity, d: ThingDef, x: number, y: number): boolean => !(topAt(tiles, x, y, d.body.radius) > e.z + (e.actor ? MAX_STEP : 0.05)) && !volumeBlocked(vol, x, y, d.body.radius * 0.8, e.z + (e.actor ? MAX_STEP : 0.05), e.z + d.body.height);
   for (const a of ctx.query.lively()) {
     if (still(a) || a.dead || a.heldBy !== null) continue;
     const ad = thingDef(content, a.def);
