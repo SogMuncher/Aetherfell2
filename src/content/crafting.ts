@@ -1,7 +1,8 @@
 // Gathering and making, shared by the sim and the craft window: what broken stuff yields to whom, tools, recipe checks, cart drag
-import type { Content, Entity, ItemStack, RecipeDef, RecipeTake, Rng, TileInfo, YieldDef } from '../types';
+import type { Content, Entity, GearMaterialDef, ItemId, ItemStack, RecipeDef, RecipeTake, Rng, TileInfo, YieldDef } from '../types';
 import { bagOf } from '../types';
-import { itemDef } from './itemDefs';
+import { itemDef, mended } from './itemDefs';
+import { gearId, parseGear } from './gearItems';
 import { rollLoot, stackWeight, thingDef } from './helpers';
 
 /** The tool kind of what is in the hands, if it is one. */
@@ -58,6 +59,7 @@ export function craftProblem(c: Content, e: Entity, id: string): string | null {
   if (!sh.known?.includes(id)) return `You do not know how to make ${r.name.toLowerCase()} yet.`;
   if (sh.skills[r.skill].level < (r.level ?? 1)) return `Your ${r.skill} is not good enough for ${r.name.toLowerCase()}.`;
   if (r.tool && !hasTool(c, e, r.tool)) return `You need a tool to ${r.tool} with.`;
+  if (r.mend) return mendProblem(c, e);
   const short = r.takes.find((t) => haveFor(c, e, t) < t.count);
   return short ? `You need ${short.count} ${takeName(c, short)}.` : null;
 }
@@ -79,4 +81,35 @@ export function towSpeed(c: Content, cart: Entity, ground: string): number {
   if (!d.hitch) return 1;
   const kg = d.body.mass + stackWeight(cart.stored ?? []);
   return 1 / (1 + kg * d.hitch.drag * (c.materials[ground]?.roll ?? 1));
+}
+
+/** What the piece in these hands is worked from, if it can be worked at all. */
+export function workedOf(c: Content, id: ItemId | null | undefined): GearMaterialDef['worked'] {
+  const g = id ? parseGear(c.gear, mended(id)) : null;
+  return g ? c.gear.materials[g.material]?.worked : undefined;
+}
+
+/** The workplace a recipe needs: its own, or for mending, the one the held piece is worked at. */
+export function recipeAt(c: Content, r: RecipeDef, e: Entity): string | undefined {
+  return r.mend ? workedOf(c, e.actor?.weapon)?.at : r.at;
+}
+
+function mendProblem(c: Content, e: Entity): string | null {
+  const id = e.actor?.weapon;
+  const w = workedOf(c, id);
+  const d = id ? itemDef(c, id) : undefined;
+  if (!w || !d) return 'Hold the piece you want to mend.';
+  if ((d.wear ?? 0) >= (d.durability ?? 0)) return 'It needs no mending.';
+  return bagOf(e).some((s) => s.id === w.item) ? null : `You need ${itemDef(c, w.item)?.name.toLowerCase() ?? w.item} to mend it.`;
+}
+
+/** What a recipe gives this maker: graded gear comes out crude, plain, fine or masterwork by skill, each piece shaped its own way. */
+export function madeItem(c: Content, r: RecipeDef, e: Entity, rng: Rng): ItemId | undefined {
+  const base = r.makes.item;
+  const g = base && r.grade ? parseGear(c.gear, base) : null;
+  if (!base || !g) return base;
+  const over = (e.actor?.sheet.skills[r.skill].level ?? 1) - (r.level ?? 1);
+  const q = c.rules.crafting.grade;
+  const quality = over >= q.master && rng.chance(0.5) ? 'masterwork' : over >= q.fine ? 'fine' : over <= 0 && rng.chance(q.crude) ? 'crude' : 'common';
+  return gearId({ ...g, quality, make: 1 + rng.int(999999) });
 }

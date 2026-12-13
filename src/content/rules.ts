@@ -163,6 +163,6 @@ export const RULES: RulesDef = {
   people: { spread: 0.2, hurt: 0.35, saved: 0.25, witness: 16, remember: 12 },
   gather: { toolStrike: 3, without: 0.34, perLevel: 0.08, xp: 4 },
   carry: { base: 30, perMight: 4, perLabour: 3, xp: 0.06 },
-  crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20 },
+  crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20, grade: { crude: 0.35, fine: 3, master: 6 } },
   life: { every: 100, plan: 800, send: 2, out: 64, pace: 1.3, heal: 0.08, fade: 0.97, faint: 0.05, keep: 40, area: 256, band: { bond: 0.5, share: 0.5, gap: 1.6 } },
 };

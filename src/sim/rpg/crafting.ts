@@ -1,7 +1,7 @@
 // Making things: recipes learned once every input has been in your bag, then worked from the bag over real seconds (sim/rpg)
 import type { Entity, SimContext } from '../../types';
 import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
-import { craftProblem, fits, isDisabled, itemDef, takeName, thingDef, workTicks } from '../../content';
+import { craftProblem, fits, isDisabled, itemDef, madeItem, mended, recipeAt, thingDef, workTicks, workedOf } from '../../content';
 
 /** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
 export function touchBag(ctx: SimContext, e: Entity): void {
@@ -20,12 +20,14 @@ export function touchBag(ctx: SimContext, e: Entity): void {
     }
   }
   if (!grew) return;
+  const learned: string[] = [];
   for (const [id, r] of Object.entries(ctx.content.recipes)) {
     if (r.discover === false || known.includes(id)) continue;
     if (!r.takes.every((t) => touched.includes(t.item ?? t.tag ?? ''))) continue;
     known.push(id);
-    if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `${r.takes.map((t) => takeName(ctx.content, t)).join(' and ')}: you could make ${r.name.toLowerCase()} (K).` });
+    learned.push(r.name.toLowerCase());
   }
+  if (e.player && learned.length) ctx.emit({ type: 'notice', player: e.id, text: `You could make ${learned.length > 4 ? `${learned.slice(0, 4).join(', ')} and more` : learned.join(', ')} (K).` });
 }
 
 /** A fire close by: a burning spot of ground or floor, or a thing that burns what touches it (a campfire, a forge). */
@@ -48,7 +50,8 @@ const atStation = (ctx: SimContext, e: Entity, kind: string): boolean => nearThi
 function placeProblem(ctx: SimContext, e: Entity, id: string): string | null {
   const r = ctx.content.recipes[id];
   if (r?.heat && !nearFire(ctx, e)) return 'You need a fire close by.';
-  if (r?.at && !atStation(ctx, e, r.at)) return `You need to be at a ${stationName(ctx, r.at)}.`;
+  const at = r ? recipeAt(ctx.content, r, e) : undefined;
+  if (at && !atStation(ctx, e, at)) return `You need to be at a ${stationName(ctx, at)}.`;
   return null;
 }
 
@@ -123,9 +126,12 @@ export function work(ctx: SimContext, e: Entity): void {
       left -= n;
     }
   }
-  if (r.makes.item) addItem(bag, r.makes.item, r.makes.count ?? 1);
+  const worked = r.mend ? workedOf(content, a.weapon) : undefined;
+  if (worked && a.weapon && removeItem(bag, worked.item, 1)) a.weapon = mended(a.weapon);
+  const made = madeItem(content, r, e, ctx.rng);
+  if (made) addItem(bag, made, r.makes.count ?? 1);
   if (r.makes.thing) ctx.spawn(r.makes.thing, e.pos.x + Math.cos(e.angle) * 1.4, e.pos.y + Math.sin(e.angle) * 1.4, { z: e.z, prevZ: e.z });
   a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
   ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y });
-  tell(`You made ${r.name.toLowerCase()}.`);
+  tell(r.mend ? 'You mend it.' : `You made ${made ? (itemDef(content, made)?.name ?? r.name).toLowerCase() : r.name.toLowerCase()}.`);
 }

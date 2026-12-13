@@ -36,6 +36,10 @@ export interface RecipeDef {
   heat?: boolean;
   /** A workplace kind (a thing's `workplace`) that must stand close by: 'bench', 'forge', 'anvil'... */
   at?: string;
+  /** A piece of gear: made fine or masterwork by Craft above `level`, crude at the edge of it, each one shaped its own way. */
+  grade?: boolean;
+  /** Mends the worn piece in your hands with one of its material's `worked` item, at that workplace (no other inputs). */
+  mend?: boolean;
   /** Learned by having touched every input (default true). */
   discover?: boolean;
 }
@@ -79,4 +83,6 @@ export interface CraftRules {
   heatReach: number;
   /** Seconds spent watching a crafter at their workplace that teach you one of their recipes. */
   watch: number;
+  /** Graded gear: chance of crude at the needed level, and levels above it for fine and masterwork. */
+  grade: { crude: number; fine: number; master: number };
 }

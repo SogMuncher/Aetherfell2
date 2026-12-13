@@ -1,9 +1,11 @@
 // Workplaces and town crafters: recipes that need a workbench or forge, smelting, a crafter teaching for coin and by being watched (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import { spawner } from './smokeKit';
-import { CONTENT } from '../src/content';
+import { CONTENT, withWear } from '../src/content';
 import type { Entity, RoleId } from '../src/types';
 import { addItem, bagOf, countItem } from '../src/types';
+
+const AXE = 'gear:axe:iron:common';
 
 for (const raised of [false, true]) {
   const where = raised ? ' on a 3D floor' : '';
@@ -41,6 +43,20 @@ for (const raised of [false, true]) {
   spawn('forge', me.pos.x - 1.6, me.pos.y, at);
   craft('ironBar', 200);
   check(`at a forge ore smelts into a bar${where}`, countItem(bag, 'ironBar') === 1, JSON.stringify(bag));
+
+  // Gear from bars at an anvil, graded by skill; a worn blade mended with a bar of its metal.
+  spawn('anvil', me.pos.x, me.pos.y + 1.6, at);
+  if (me.actor) me.actor.sheet.skills.craft.level = 9;
+  addItem(bag, 'ironBar', 3);
+  run(sim, 12);
+  check(`holding iron bars teaches iron gear${where}`, known.includes('make:dagger:iron') && known.includes('mend'), known.filter((k) => k.startsWith('make:')).length + '');
+  craft('make:dagger:iron', 400);
+  const dagger = bag.find((x) => x.id.startsWith('gear:dagger:iron:'));
+  check(`at the anvil iron bars become a dagger, finer for a skilled hand${where}`, !!dagger && !dagger.id.includes(':common') && !dagger.id.includes(':crude'), JSON.stringify(bag));
+  if (me.actor) me.actor.weapon = withWear(CONTENT, AXE, 3);
+  const bars = countItem(bag, 'ironBar');
+  craft('mend', 300);
+  check(`mending at the anvil takes a bar and makes the axe whole${where}`, me.actor?.weapon === AXE && countItem(bag, 'ironBar') === bars - 1, `${me.actor?.weapon} ${bars}`);
 
   // A smith teaches for coin; a carpenter at the workbench teaches by being watched.
   const person = (role: RoleId, dx: number, dy: number): Entity => spawn('villager', me.pos.x + dx, me.pos.y + dy, { ...at, npc: { name: role, role, home: { x: me.pos.x, y: me.pos.y }, haunts: {}, locationId: 999, questId: null, stock: [] } });
