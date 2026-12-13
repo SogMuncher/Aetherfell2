@@ -18,7 +18,7 @@
   left sub-menu = `section` (none: 'General'), `help` = the row's hover tip; tabs and footer never scroll.
 - `ui/tooltip.ts`: one note for the page, shown ONLY on a single click (never on hover): put `data-tip="Heading\nlines"` on any element, the canvas too. Sock: no explaining text or hints in the UI; let players find things out, keep it clean and thematic.
 - `ui/cursor.ts`: the game's pixel-art pointer from HUD colours; lit over clickable things and `canvas.grabbable`.
-- `input/`: keyboard, pointer-lock mouse look, quick-use slots -> one `InputSnapshot` per tick; edge presses are latched. Looking (`look.ts`, checked by `lookSmoke.ts`): a mouse step up turns the view as far as one sideways at any field of view; the jump as the pointer is caught and lone huge spikes are dropped. The arrow keys turn every drawn frame, eased (`Input.turn`). A left click shorter than a world step still counts as one tick of attack held, so quick taps swing.
+- `input/`: keyboard, pointer-lock mouse look, quick-use slots -> one `InputSnapshot` per tick; edge presses are latched. Looking (`look.ts`, checked by `lookSmoke.ts`): a mouse step up turns the view as far as one sideways at any field of view; the jump as the pointer is caught and lone huge spikes are dropped. The arrow keys turn every drawn frame, eased (`Input.turn`). A left click shorter than a world step still counts as one tick of attack held, so quick taps swing (the right button likewise guards for a step).
 - `settings/`: player settings as data + localStorage store. Settings never reach the sim.
 
 ## Add / change

@@ -41,4 +41,10 @@ import { check } from './smokeKit';
   const held = [input.snapshot().attack, input.snapshot().attack];
   check('a quick click between world steps still swings, once', first && !second, `${first}, ${second}`);
   check('holding the button still holds the swing', held[0] === true && held[1] === true);
+  fire('mouseup', 0);
+  fire('mousedown', 2);
+  input.poll();
+  fire('mouseup', 2);
+  input.poll();
+  check('a quick right click still raises the guard for a step', input.snapshot().block && !input.snapshot().block);
 }
