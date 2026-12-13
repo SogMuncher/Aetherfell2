@@ -1,6 +1,7 @@
 # Co-op networking (src/net, src/clock)
 
 **Purpose:** host-authoritative P2P over PeerJS. Solo = a host with no guests. Net moves plain data; it knows no rules.
+**Split party:** each realm can be run by a player in it (`docs/AUTHORITY.md`).
 **Never:** put rules in net; send non-plain objects; rename released ids (saves and messages store them).
 
 - Join: host sends a compressed save, then 10 Hz updates (things within `FEED.radius` m of that friend plus all travellers) and events.
