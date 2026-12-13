@@ -547,6 +547,23 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   check('left and right sweeps throw foes opposite ways', L.kb.y * Rr.kb.y < 0, `left ${L.kb.y.toFixed(2)}, right ${Rr.kb.y.toFixed(2)}`);
   check('a thrust drives straight back', tap.kb.x > Math.abs(tap.kb.y) * 2 && tap.kb.x > L.kb.x, `thrust ${tap.kb.x.toFixed(2)} sweep ${L.kb.x.toFixed(2)}`);
   check('a solid hit holds both bodies still (hitstop)', tap.frozen > 0, `${tap.frozen} ticks`);
+  // A tap made just before the last swing has finished is kept for a moment, so the follow-up still comes.
+  {
+    const { sim, me } = world();
+    arena(sim, x, y);
+    put(me, sim, x + 0.5, y + 0.5);
+    if (me.actor) me.actor.weapon = 'gear:sword:iron:common';
+    let swings = 0;
+    let tapped = -1;
+    for (let i = 0; i < 90; i++) {
+      const sw = me.actor?.swing;
+      const late = tapped < 0 && !!sw && sw.recover - sw.t <= 2;
+      if (late) tapped = i;
+      sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i === 0 || late } });
+      swings += sim.step().filter((e) => e.type === 'swing').length;
+    }
+    check('a tap just before a swing ends is not lost: the next swing follows', tapped > 0 && swings === 2, `${swings} swings, second tap at tick ${tapped}`);
+  }
   // Analog swings: any angle, its numbers blended from the two named ways beside it.
   const D = duel('downRight', 1);
   check('a diagonal slash lands and throws the way it cuts, less sideways than a sweep', D.dmg > 0 && D.kb.y * Rr.kb.y > 0 && Math.abs(D.kb.y) < Math.abs(Rr.kb.y), `slash ${D.kb.y.toFixed(2)} sweep ${Rr.kb.y.toFixed(2)}`);
