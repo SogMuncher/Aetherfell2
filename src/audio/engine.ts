@@ -161,6 +161,8 @@ export class AudioEngine {
 
   private envelope(g: GainNode, t: number, attack: number, level: number, dur: number, hold?: number): void {
     const p = g.gain;
+    // A new gain starts at 1, and the browser can start a source a fraction of a sample before t: start it silent.
+    p.value = 0;
     p.setValueAtTime(0, t);
     p.linearRampToValueAtTime(level, t + attack);
     if (hold !== undefined) {
@@ -235,6 +237,8 @@ export class AudioEngine {
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
+    // Looped (the seam is crossfaded) so a long burst from a late offset never runs off the end of the noise.
+    src.loop = true;
     this.voices++;
     src.onended = () => { this.voices--; };
     const f = ctx.createBiquadFilter();
