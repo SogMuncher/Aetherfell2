@@ -15,6 +15,8 @@ export interface EyeBody {
   /** Standing on (or fixed to) a craft that may climb on its own. */
   carried: boolean;
   downed: boolean;
+  /** Afloat in deep water: the eye rides the swim (treading water, a slow rise with each stroke), not footfalls. */
+  swim: boolean;
 }
 
 /** The eye this frame: its height (m), how far it sways to the right (m), the bob's phase and strength (0 still, 1 walking). */
@@ -44,10 +46,14 @@ export class CameraEye {
   private last: { x: number; y: number; z: number } | null = null;
   private airVz = 0;
   private wasGround = true;
+  private swimPhase = 0;
+  private swimMix = 0;
+  private swimming = false;
   private readonly out: EyePlace = { z: 0, side: 0, phase: 0, amp: 0, steady: 0 };
 
   /** A footstep of yours sounded: the bob leans halfway to its lowest point, so the dip and the sound stay together. */
   footstep(): void {
+    if (this.swimming) return;
     this.phase -= wrapHalfTurn(this.phase) * 0.5;
   }
 
@@ -87,15 +93,22 @@ export class CameraEye {
     // The bob: its strength follows how fast you really go on your feet, eased in and out.
     const walked = Math.min(moved, b.speed * dt);
     const speed = dt > 0 ? walked / dt : 0;
-    const strength = b.onGround && !b.downed ? Math.min(def.most, speed / def.ref) : 0;
+    const strength = b.onGround && !b.downed && !b.swim ? Math.min(def.most, speed / def.ref) : 0;
     this.amp += (strength - this.amp) * (1 - Math.exp(-def.ease * dt));
     if (b.onGround) this.phase += (walked / def.stride) * Math.PI;
+    // Afloat: treading water rises and sinks slowly; swimming quickens it into strokes that roll you side to side.
+    const sw = def.swim;
+    this.swimming = b.swim;
+    this.swimMix += ((b.swim ? 1 : 0) - this.swimMix) * (1 - Math.exp(-def.ease * dt));
+    const pull = Math.min(1, speed / def.ref);
+    if (this.swimMix > 1e-3) this.swimPhase += dt * Math.PI * 2 * (sw.still + (sw.rate - sw.still) * pull);
+    const float = bob * this.swimMix * (sw.tread + sw.stroke * pull) * Math.sin(this.swimPhase);
     const o = this.out;
     o.phase = this.phase;
     o.amp = this.amp;
     o.steady = b.z + this.height + this.stepOff + this.dip;
-    o.z = o.steady - bob * def.bob * this.amp * (0.5 + 0.5 * Math.cos(2 * this.phase));
-    o.side = bob * def.side * this.amp * Math.sin(this.phase);
+    o.z = o.steady - bob * def.bob * this.amp * (0.5 + 0.5 * Math.cos(2 * this.phase)) + float;
+    o.side = bob * (def.side * this.amp * Math.sin(this.phase) + this.swimMix * sw.side * pull * Math.sin(this.swimPhase * 0.5));
     return o;
   }
 }

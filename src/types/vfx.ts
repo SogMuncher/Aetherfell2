@@ -185,7 +185,9 @@ export interface ViewFeelDef {
    * when faster (at most `most` times), easing in and out at `ease`/s. Landing faster than `land.from` m/s dips it
    * `land.base` m plus `land.per` m a m/s over (at most `land.cap`), sprung back. A step up rising faster than `step.rise`
    * m/s is taken in and eased away at `step.rate`/s, never faster than `step.most` m/s nor over `step.deepest` m behind (stairs
-   * glide); a jump over `step.reset` m (a door, a wake) never is.
+   * glide); a jump over `step.reset` m (a door, a wake) never is. Afloat, the eye rises and sinks `swim.tread` m
+   * (`swim.still` times a second treading water, up to `swim.rate` swimming at `ref` m/s, `swim.stroke` m more) and
+   * rolls `swim.side` m across with the strokes.
    */
   eye: {
     height: number;
@@ -199,5 +201,6 @@ export interface ViewFeelDef {
     ease: number;
     land: { from: number; base: number; per: number; cap: number; stiff: number; damp: number };
     step: { rise: number; rate: number; most: number; deepest: number; reset: number };
+    swim: { tread: number; still: number; rate: number; stroke: number; side: number };
   };
 }
