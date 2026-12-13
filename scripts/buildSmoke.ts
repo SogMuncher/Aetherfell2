@@ -45,9 +45,25 @@ for (const raised of [false, true]) {
     craft('paving', 80);
     const k = sim.tiles.kind(Math.floor(me.pos.x), Math.floor(me.pos.y + 1.2));
     check('paving lays flagstones on the ground', k === tileCode('flagstone'), `${k} ${tileCode('flagstone')}`);
+    const stone = (): number => bag.find((b) => b.id === 'roughStone')?.count ?? 0;
+    const had = stone();
+    craft('paving', 80);
+    check('paving where it is already paved takes no stone', stone() === had, `${had} -> ${stone()}`);
+    const [tx, ty] = [Math.floor(me.pos.x + 1.2), Math.floor(me.pos.y)];
+    sim.tiles.setKind(tx, ty, tileCode('oak'));
+    yaw = 0;
+    craft('paving', 80);
+    check('paving does not bury a tree', sim.tiles.kind(tx, ty) === tileCode('oak') && stone() === had, `${sim.tiles.kind(tx, ty)} ${stone()}`);
+    sim.tiles.setKind(tx, ty, tileCode('grass'));
     const later = s.later.size;
     sim.tiles.setKind(Math.floor(me.pos.x) + 5, Math.floor(me.pos.y) + 5, tileCode('stump'));
     check('a felled tree\'s stump is due to grow back', s.later.size === later + 1);
+  }
+
+  if (raised) {
+    const had = bag.find((b) => b.id === 'roughStone')?.count ?? 0;
+    craft('paving', 80);
+    check('paving is not laid on the ground from up on a floor', (bag.find((b) => b.id === 'roughStone')?.count ?? 0) === had);
   }
 
   yaw = -Math.PI / 2;
