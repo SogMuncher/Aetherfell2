@@ -87,7 +87,7 @@ export class ViewModel {
       this.kick.landed(clamp(e.power, 0, 1.2));
     } else if (e.type === 'thrown' && state.entities.get(e.entity)?.thrownBy === localId) {
       this.swap.onThrown();
-    } else if (e.type === 'spellCast' || e.type === 'fizzle') {
+    } else if (e.type === 'spellCast' || e.type === 'fizzle' || e.type === 'consumed') {
       this.hands.onEvent(e, localId, CONTENT.viewmodel.hands);
     } else if (e.type === 'equip' && e.entity === localId) {
       this.trail.length = 0;
