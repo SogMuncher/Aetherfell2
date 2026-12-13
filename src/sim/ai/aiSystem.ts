@@ -92,11 +92,15 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       case 'attack':
         if (target) goal = target.pos;
         break;
-      case 'spar':
-        // Fighting: steps to a spot near the foe (tactics.ts) without striking, facing it all the while.
+      case 'spar': {
+        // Fighting: steps to a spot near the foe (tactics.ts) without striking, facing it all the while. It eases in
+        // near that spot, but not while the foe draws away (running off): a slowed hunter would never close the gap.
         goal = target ? ai.goal : null;
-        speed = goal && Math.hypot(goal.x - e.pos.x, goal.y - e.pos.y) > 3 ? base : base * 0.65;
+        const gap = target ? Math.hypot(target.pos.x - e.pos.x, target.pos.y - e.pos.y) || 1 : 1;
+        const away = target ? (target.vel.x * (target.pos.x - e.pos.x) + target.vel.y * (target.pos.y - e.pos.y)) / gap : 0;
+        speed = goal && (Math.hypot(goal.x - e.pos.x, goal.y - e.pos.y) > 3 || away > 1) ? base : base * 0.65;
         break;
+      }
       case 'flee':
         goal = ai.goal;
         speed = base * 1.1;

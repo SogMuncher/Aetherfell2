@@ -1,4 +1,4 @@
-// Headless checks: fights last (several charged blows, limbs go before death) and creatures fight with tactics: keep spacing, circle, strike and step back, guard or back off from a wound-up blow, fan out round a foe, give ground when hurt; on the ground and on a 3D floor
+// Headless checks: fights last (several charged blows, limbs go before death) and creatures fight with tactics: keep spacing, circle, strike and step back, guard or back off from a wound-up blow, fan out round a foe, give ground when hurt, run down a foe that runs; on the ground and on a 3D floor
 import type { Entity } from '../src/types';
 import { shapeByte } from '../src/types';
 import { shapeId } from '../src/content/shapes';
@@ -115,5 +115,28 @@ for (const raised of [false, true]) {
   const fresh = far(false);
   const hurt = far(true);
   check(`a hurt fighter gives ground (${where})`, hurt > fresh, `${hurt.toFixed(2)} m vs ${fresh.toFixed(2)} m`);
+
+  // A foe that runs off is run down: the hunter keeps its full pace while the gap grows, instead of easing in behind it.
+  {
+    clear();
+    // (A wolf is quicker on its feet than a running villager.)
+    const prey = make('villager', 8, 0);
+    const hunter = make('wolf', 4, 0);
+    const pa = prey.ai;
+    const ha = hunter.ai;
+    // (The tester keeps out of it: unseen, so the wolf has only the villager to go for.)
+    const pl = me.player;
+    if (pa && ha && pl) {
+      pl.cheats = { ...pl.cheats, unseen: true };
+      let gap = Infinity;
+      for (let t = 0; t < 200; t++) {
+        Object.assign(pa, { mode: 'flee', goal: { x: prey.pos.x + 20, y: prey.pos.y }, think: 1e6, target: null });
+        run(sim, 1);
+        if (t > 60) gap = Math.min(gap, Math.hypot(prey.pos.x - hunter.pos.x, prey.pos.y - hunter.pos.y));
+      }
+      check(`a hunter runs down a foe that runs from it (${where})`, gap < 3.5, `came within ${gap.toFixed(1)} m`);
+      pl.cheats = { ...pl.cheats, unseen: false };
+    }
+  }
 }
 if (failures()) throw new Error(`${failures()} fight check(s) failed`);
