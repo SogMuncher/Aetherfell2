@@ -1,5 +1,5 @@
-// Headless smoke test: run the sim for a while, check it stays inside its tick budget and survives a save and reload
-import { Simulation, createState } from '../src/sim';
+// Headless smoke test: run the sim for a while, check it stays inside its tick budget and survives a save and reload (also squeezed off the main thread)
+import { Simulation, createState, serializeSoon } from '../src/sim';
 import { emptyInput } from '../src/types';
 import { check, failures } from './smokeKit';
 
@@ -41,4 +41,7 @@ if (back) {
   check('the loaded world has the same tick, dice and next id', back.state.tick === sim.state.tick && JSON.stringify(back.state.rng) === JSON.stringify(sim.state.rng) && back.state.nextEntityId === sim.state.nextEntityId, `tick ${back.state.tick}`);
   check('the traveller comes back where they were, as hurt as they were', !!p && !!bp && bp.pos.x === p.pos.x && bp.pos.y === p.pos.y && bp.z === p.z && bp.hp === p.hp);
 }
+// The autosave squeezes off the main thread; what it squeezes is the same save.
+const soon = await new Promise<Uint8Array | null>((done) => serializeSoon(sim.state, done));
+check('a save squeezed off the main thread is the same save', !!soon && soon.length === bytes.length && soon.every((b, i) => b === bytes[i]), `${soon?.length} vs ${bytes.length} bytes`);
 console.log(failures() === 0 ? 'sim checks passed' : `${failures()} sim checks FAILED`);

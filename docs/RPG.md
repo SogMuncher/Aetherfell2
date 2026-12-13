@@ -137,7 +137,7 @@
   talk gives gossip (`talk.gossip`) or an unfound place. Personal feelings now drive greetings, refusals and "murderer!".
   Check: `barkSmoke` (ground and 3D cell).
 - `interaction/`: the world's own rules (fire spread, drying, rain, traps, doors, containers) over `ctx.matter`.
-- `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`).
+- `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`). Autosave and F5 squeeze the save off the main thread (`serializeSoon`), which is most of a save's time; closing the tab saves at once.
 - `cheats/`: debug menu entries from `content/cheats.ts`, each names an action the sim knows. "Held item" rows (generated from
   lists there) set one handling number of what you hold (`tuneHeld` in `content/handling.ts`), live until reload.
   Making cheats (`sim/cheats/cheatCraft.ts`, args `recipe`/`thing`): learn recipes, a recipe's inputs, material piles, instant/free making, unbreakable tools, Craft/Labour level, set down any thing.

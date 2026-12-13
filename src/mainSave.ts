@@ -1,5 +1,5 @@
 // The game's save slot as the front end uses it: is there one, open it, save now and then and on closing the tab
-import { Simulation, loadFromBrowser, saveToBrowser } from './sim';
+import { Simulation, loadFromBrowser, saveToBrowser, serializeSoon, storeSave } from './sim';
 import type { SettingsStore } from './settings';
 import type { SimState } from './types';
 
@@ -28,6 +28,9 @@ export function openSave(start: (state: SimState) => void, tell: (line: string) 
  */
 export class Autosave {
   private at = performance.now();
+  /** Saves begun; a save squeezed off the main thread is only kept if no later one was begun meanwhile. */
+  private begun = 0;
+  private squeezing = false;
 
   constructor(
     private readonly settings: SettingsStore,
@@ -36,7 +39,10 @@ export class Autosave {
   ) {
     window.addEventListener('pagehide', () => {
       const w = this.world();
-      if (w && this.minutes() > 0) saveToBrowser(w);
+      if (w && this.minutes() > 0) {
+        this.begun++;
+        saveToBrowser(w);
+      }
     });
   }
 
@@ -50,7 +56,26 @@ export class Autosave {
     const minutes = this.minutes();
     if (!w || minutes <= 0 || now - this.at < minutes * 60_000) return;
     this.at = now;
-    this.tell(saveToBrowser(w) ? 'World saved.' : 'Could not save the world (browser storage may be full).');
+    this.save(w);
+  }
+
+  /** Saves `w` now (F5 or the clock), squeezing it off the main thread so the game does not freeze for it. */
+  save(w: SimState): void {
+    if (this.squeezing) return;
+    const n = ++this.begun;
+    this.squeezing = true;
+    const said = (ok: boolean): void => this.tell(ok ? 'World saved.' : 'Could not save the world (browser storage may be full).');
+    try {
+      serializeSoon(w, (bytes) => {
+        this.squeezing = false;
+        if (n !== this.begun) return;
+        said(bytes ? storeSave(bytes) : saveToBrowser(w));
+      });
+    } catch {
+      // No worker to squeeze in: save the plain way.
+      this.squeezing = false;
+      said(saveToBrowser(w));
+    }
   }
 
   private minutes(): number {
