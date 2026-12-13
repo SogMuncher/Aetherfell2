@@ -133,8 +133,11 @@ export const LAYOUT_CSS = `
 #ui .dialogue .outs button { opacity: 0.8; }
 #ui .side { right: 16px; top: 44px; width: min(820px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow: auto; box-sizing: border-box; columns: 2; column-gap: 72px; }
 #ui .side h2 { column-span: all; }
-#ui .side table { width: 100%; border-collapse: collapse; }
-#ui .side td { padding: 2px 4px; border-bottom: 1px solid #ffffff12; }
+#ui .side .q { margin: 2px 0; break-inside: avoid; }
+#ui .side .q.done { color: var(--dim); }
+#ui .side .places { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+#ui .side .day { margin: 8px 0 2px; font-size: 12px; color: var(--brass); letter-spacing: .06em; break-after: avoid; }
+#ui .side .entry { margin: 0 0 4px; break-inside: avoid; }
 #ui .map { left: 50%; top: 50%; transform: translate(-50%, -50%); }
 #ui .map canvas { display: block; width: min(70vh, 86vw); height: min(70vh, 86vw); image-rendering: pixelated; }
 #ui .menu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); box-sizing: border-box; text-align: center; }

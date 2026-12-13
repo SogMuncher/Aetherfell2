@@ -30,14 +30,24 @@ export function drawDialogue(box: HTMLElement, e: Entity, last: string, choose: 
 
 /** The journal page; returns the key it drew. */
 export function drawJournal(box: HTMLElement, state: SimState, last: string): string {
-  const key = `j|${state.journal.length}|${state.quests.map((q) => q.state + q.progress).join(',')}`;
+  const found = state.locations.filter((l) => l.discovered);
+  const key = `j|${state.journal.length}|${found.length}|${state.quests.map((q) => q.state + q.progress).join(',')}`;
   if (key === last) return last;
-  const quests = state.quests.filter((q) => q.state !== 'offered');
+  // Work in hand first, then what is done (dimmed).
+  const quests = [...state.quests.filter((q) => q.state === 'active'), ...state.quests.filter((q) => q.state === 'done')];
   const qh = quests.length
-    ? quests.map((q) => `<div>${q.state === 'done' ? '✓' : '•'} ${esc(q.title)} ${q.state === 'active' ? `(${q.progress}/${q.needed}, see ${esc(q.giverName)})` : ''}</div>`).join('')
-    : '<div style="color:var(--dim)">No quests yet. Talk to village elders.</div>';
-  const places = state.locations.filter((l) => l.discovered).map((l) => esc(l.name)).join(', ') || 'none yet';
-  const entries = state.journal.slice(-30).reverse().map((j) => `<div style="margin:4px 0"><span style="color:var(--dim)">Day ${j.day}</span> ${esc(j.text)}</div>`).join('');
-  box.innerHTML = `<div class="title-row grip"><h2>Journal</h2><button data-close>×</button></div><h3>Quests</h3>${qh}<h3>Places</h3><div>${places}</div><h3>Entries</h3>${entries}`;
+    ? quests.map((q) => q.state === 'done'
+      ? `<div class="q done">✓ ${esc(q.title)}</div>`
+      : `<div class="q">• ${esc(q.title)} <span class="dim">${q.progress}/${q.needed} · ${esc(q.giverName)}</span></div>`).join('')
+    : '<div class="dim">No quests yet.</div>';
+  const places = found.length ? `<div class="places">${found.map((l) => esc(l.name)).sort((a, b) => a.localeCompare(b)).map((n) => `<span>${n}</span>`).join('')}</div>` : '<div class="dim">None yet.</div>';
+  // Newest first, under one heading per day.
+  let day = -1;
+  const entries = state.journal.slice(-30).reverse().map((j) => {
+    const head = j.day !== day ? `<div class="day">Day ${j.day}</div>` : '';
+    day = j.day;
+    return `${head}<div class="entry">${esc(j.text)}</div>`;
+  }).join('') || '<div class="dim">Nothing written yet.</div>';
+  box.innerHTML = `<div class="title-row grip"><h2>Journal</h2><button data-close>×</button></div><h3>Quests</h3>${qh}<h3>Places <span class="dim">${found.length || ''}</span></h3>${places}<h3>Entries</h3>${entries}`;
   return key;
 }
