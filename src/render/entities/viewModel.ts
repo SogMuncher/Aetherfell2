@@ -2,7 +2,7 @@
 import type { Entity, HandPose, SimEvent, SimState, SwingDir } from '../../types';
 import { CONTENT, actorHandling, chargeTicks, heldLight, itemDef, lookDrag, spellFor, thingDef } from '../../content';
 import type { Env, LightMap } from '../lighting';
-import { glowDisc, glowLine, glowTriangle } from '../vfx/glow';
+import { glowDisc, glowLine } from '../vfx/glow';
 import type { Surface } from '../vfx/glow';
 import { blitWarped, heldSprite, warpPoints } from './spriteWarp';
 import type { Warp, WarpPoints } from './spriteWarp';
@@ -11,6 +11,7 @@ import { ViewInertia } from './viewInertia';
 import { ViewHands } from './viewHands';
 import { ViewSwap } from './viewSwap';
 import { ViewWork } from './viewWork';
+import { ViewTrail } from './viewTrail';
 import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, swingOut, toHand } from './viewPose';
@@ -56,7 +57,8 @@ export class ViewModel {
   private aimS = 0;
   private drawn = 0;
   /** Remembered tip and ribbon-start positions on screen, newest last. */
-  private readonly trail: { tx: number; ty: number; mx: number; my: number; t: number }[] = [];
+  private readonly trail = new ViewTrail();
+  private readonly light = new Float32Array(3);
   private readonly kick = new ViewKick();
   private readonly inertia = new ViewInertia();
   private readonly hands = new ViewHands();
@@ -91,7 +93,7 @@ export class ViewModel {
     } else if (e.type === 'spellCast' || e.type === 'fizzle' || e.type === 'consumed') {
       this.hands.onEvent(e, localId, CONTENT.viewmodel.hands);
     } else if (e.type === 'equip' && e.entity === localId) {
-      this.trail.length = 0;
+      this.trail.clear();
       this.lastTip = null;
       this.swap.onEquip(e, this.lastWeapon);
     }
@@ -119,7 +121,7 @@ export class ViewModel {
     const item = shown === null ? null : itemDef(CONTENT, shown) ?? null;
     if (a.weapon !== this.lastWeapon) {
       this.lastWeapon = a.weapon;
-      this.trail.length = 0;
+      this.trail.clear();
       this.lastTip = null;
     }
     const held = heldLight(CONTENT, e);
@@ -199,7 +201,7 @@ export class ViewModel {
     this.inertia.apply(pose, f.eye, f.yaw, dt, vm.inertia);
     if (e.actor?.holding != null) pose.y += vm.carry.y;
     // Turning the view drags the item behind it, then it catches up.
-    const catchUp = Math.min(1, vm.sway.follow * dt);
+    const catchUp = 1 - Math.exp(-vm.sway.follow * dt);
     this.swayX += (clamp(dyaw * 0.012 * vm.sway.turn, -0.07, 0.07) - this.swayX) * catchUp;
     this.swayY += (clamp(-dpit * 0.012 * vm.sway.turn, -0.05, 0.05) - this.swayY) * catchUp;
     pose.x += this.swayX;
@@ -220,7 +222,7 @@ export class ViewModel {
     const sc = (vm.focal * H) / z;
     const gx = W / 2 + pose.x * sc;
     const gy = H / 2 - pose.y * sc;
-    const light = new Float32Array(3);
+    const light = this.light;
     lm.sample(e.pos.x, e.pos.y, e.z + 1.4, light);
     const flick = held ? 1 - held.flicker * 0.5 + Math.sin(f.time * 17) * held.flicker * 0.25 + Math.sin(f.time * 29) * held.flicker * 0.25 : 1;
     const lit = (amb: number, sun: number, l: number, own: number): number => Math.min(1.5, (Math.max(0.22, amb * 0.8 + l * 0.55) + sun * 0.3 + own * flick * 0.35));
@@ -247,37 +249,23 @@ export class ViewModel {
     // Measure first (the trail is painted under the item), then paint the item.
     if (sprite) warpPoints(sprite, warp, pts);
     // How fast the tip moves, in screen heights per second.
-    if (sprite && this.lastTip) this.tipSpeed += (Math.hypot(tx() - this.lastTip.x, ty() - this.lastTip.y) / H / dt - this.tipSpeed) * Math.min(1, dt * 22);
+    if (sprite && this.lastTip) this.tipSpeed += (Math.hypot(tx() - this.lastTip.x, ty() - this.lastTip.y) / H / dt - this.tipSpeed) * (1 - Math.exp(-22 * dt));
     else this.tipSpeed = 0;
     this.lastTip = sprite ? { x: tx(), y: ty() } : null;
     if (frozen) this.tipSpeed *= 0.5;
 
     // --- The ribbon behind a fast sweep, under the item.
-    if (sprite) {
-      this.trail.push({ tx: tx(), ty: ty(), mx: pts.mid.x, my: pts.mid.y, t: f.time });
-      while (this.trail.length > vm.trail.frames) this.trail.shift();
-    }
+    if (sprite) this.trail.push(tx(), ty(), pts.mid.x, pts.mid.y, f.time, vm.trail.time);
     const tr = vm.trail;
     const strength = clamp((this.tipSpeed - tr.from) / tr.from, 0, 1) * tr.strength * (frozen ? 0.5 : 1);
     // A spell soaked into the weapon colours its trail and its flash, and clings to the blade.
     const brand = e.actor?.brand ? spellFor(CONTENT, e.actor.brand.spell)?.look.motes : undefined;
-    if (strength > 0.02 && this.trail.length > 1) {
+    if (strength > 0.02) {
       const fire = held?.flame && !brand;
       const tc = brand?.core ?? item?.weapon?.tint ?? { r: 220, g: 220, b: 230 };
       const wl = brand ? 0.2 : 0.55;
-      const cr = fire ? 255 : lerp(tc.r, 255, wl);
       const cg = fire ? lerp(held?.g ?? 0.6, 1, 0.3) * 255 : lerp(tc.g, 255, wl);
-      const cb = fire ? (held?.b ?? 0.3) * 255 : lerp(tc.b, 255, wl);
-      const n = this.trail.length;
-      for (let i = 0; i < n - 1; i++) {
-        const q0 = this.trail[i] as (typeof this.trail)[number];
-        const q1 = this.trail[i + 1] as (typeof this.trail)[number];
-        if (q1.t - q0.t > 0.12) continue;
-        const k0 = strength * Math.pow((i + 0.2) / (n - 1), 1.7);
-        const k1 = strength * Math.pow((i + 1.2) / (n - 1), 1.7);
-        glowTriangle(vp, q0.tx, q0.ty, k0 * 0.9, q1.tx, q1.ty, k1 * 0.9, q1.mx, q1.my, 0, cr, cg, cb);
-        glowTriangle(vp, q0.tx, q0.ty, k0 * 0.9, q1.mx, q1.my, 0, q0.mx, q0.my, 0, cr, cg, cb);
-      }
+      this.trail.paint(vp, strength, fire ? 255 : lerp(tc.r, 255, wl), cg, fire ? (held?.b ?? 0.3) * 255 : lerp(tc.b, 255, wl));
     }
 
     // --- The item itself.
