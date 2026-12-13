@@ -37,4 +37,4 @@
 New message = type in `types/net.ts` + validator in `messages.ts` + handler in `net.ts`. New synced state belongs in `SimState`.
 
 ## Checks
-`scripts/coopSmoke.ts`, `scripts/netSmoke.ts` (lossy road, early updates, ship deck) (every mechanic that touches state should hold for a guest too).
+`scripts/coopSmoke.ts`, `scripts/netSmoke.ts` (lossy road, early updates, ship deck), `scripts/crowdSmoke.ts` (a friend in a megacity: update size and host time per update, capped) (every mechanic that touches state should hold for a guest too).

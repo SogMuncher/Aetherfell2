@@ -18,12 +18,12 @@ const AREAS = {
   rpg: ['makingSmoke', 'stationSmoke', 'buildSmoke', 'fightSmoke', 'townSmoke', 'barkSmoke', 'partySmoke', 'mechanicsSmoke', 'simSmoke', 'cheatsSmoke', 'dataSmoke', 'gearSmoke', 'outfitSmoke', 'senseSmoke', 'handsSmoke', 'glideSmoke', 'wilesSmoke', 'peopleSmoke', 'lifeSmoke', 'wildSmoke', 'tradeSmoke'],
   content: ['dataSmoke', 'mechanicsSmoke'],
   audio: ['mechanicsSmoke', 'musicSmoke', 'roomSmoke'],
-  multiplayer: ['coopSmoke', 'netSmoke'],
+  multiplayer: ['coopSmoke', 'netSmoke', 'crowdSmoke'],
   ui: [],
 };
 
 /** Smokes with checks on how many ms a step takes. */
-const TIMED = new Set(['citySmoke', 'simSmoke']);
+const TIMED = new Set(['citySmoke', 'simSmoke', 'crowdSmoke']);
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
 const names = args.filter((a) => !a.startsWith('--'));
