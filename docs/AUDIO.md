@@ -17,6 +17,7 @@
   strength, and the leaves stir harder as one passes. Nearby fire (bed and crackles) leans toward the side the burning is on
   (`STEER.firePan`), less as it surrounds you; a downpour (`STEER.rain`) stays under your own steps and nearby voices. With your head under water
   (as the view shows it) everything is dulled through `engine.muffle` and the water's rumble closes round you (`STEER.under`).
+  Thunder (`worldSounds.ts` `THUNDER`) leans toward the side it struck on: the crack clearly, the roll only a little.
 - 3D: `engine.spatial(right, up, ahead, open, prio)` takes one of 48 pooled HRTF channels (`emitters.ts`); when all are
   busy the least important (loudness x prio, less as it nears its end) fades out for the newcomer, so nothing important is
   ever dropped; a channel taken from a sound still fading glides to its new place and level, so the fade never clicks. Held channels are re-aimed 20 times a second (`follow`), so a sound stays where it happened as you turn and walk. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`
