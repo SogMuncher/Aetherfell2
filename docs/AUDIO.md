@@ -14,7 +14,8 @@
   Levels are set so each one-shot stands a few dB above the bed it plays over (a narrow `q` filter thins noise a lot, so
   narrow-band sounds need a higher `level`).
   The beds are steered 10 times a second (`STEER`); gusts come one by one at uneven gaps, each with its own length and
-  strength, and the leaves stir harder as one passes.
+  strength, and the leaves stir harder as one passes. Nearby fire (bed and crackles) leans toward the side the burning is on
+  (`STEER.firePan`), less as it surrounds you; a downpour (`STEER.rain`) stays under your own steps and nearby voices.
 - 3D: `engine.spatial(right, up, ahead, open, prio)` takes one of 48 pooled HRTF channels (`emitters.ts`); when all are
   busy the least important (loudness x prio, less as it nears its end) fades out for the newcomer, so nothing important is
   ever dropped; a channel taken from a sound still fading glides to its new place and level, so the fade never clicks. Held channels are re-aimed 20 times a second (`follow`), so a sound stays where it happened as you turn and walk. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`

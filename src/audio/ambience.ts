@@ -28,6 +28,10 @@ const STEER = {
   every: 0.1,
   /** Each gust swells for 30% of its length and dies away for the rest; between them the air never falls fully still. */
   gust: { len: [2.5, 7] as const, peak: [0.5, 1] as const, gap: [0.3, 3] as const, rise: 0.3, calm: 0.3 },
+  /** How far nearby fire leans toward its side (-1..1 of the stereo field) when it is all on one side of you. */
+  firePan: 0.7,
+  /** A downpour's level: the loudest bed, but your own steps and nearby voices still come through it. */
+  rain: 0.11,
 };
 
 /**
@@ -44,6 +48,9 @@ export class Ambience {
   private gust = { start: 0, len: 1, peak: 0, next: 0 };
   private around: Record<AmbientNeed, number> = { trees: 0, water: 0, fire: 0, wind: 0, dry: 1, bare: 1 };
   private callers: Caller[] = [];
+  /** Fire leans toward where the burning is: the sum of each fire's direction (world frame), weighted by how near. */
+  private fireDir = { x: 0, y: 0, total: 0 };
+  private firePan: StereoPannerNode;
 
   constructor(
     private e: AudioEngine,
@@ -51,11 +58,13 @@ export class Ambience {
     private voiceOf: (ent: Entity) => VoiceProfile | null,
     private pin: (x: number, y: number, z: number) => AudioNode | null,
   ) {
+    this.firePan = e.ctx.createStereoPanner();
+    this.firePan.connect(e.amb);
     this.layers = {
       wind: e.layer('lowpass', 420, 0.6, e.amb, true),
       gust: e.layer('bandpass', 800, 1.1, e.amb, true),
       rain: e.layer('highpass', 1600, 0.4, e.amb, true),
-      fire: e.layer('bandpass', 1100, 0.7, e.amb),
+      fire: e.layer('bandpass', 1100, 0.7, this.firePan),
       water: e.layer('lowpass', 520, 0.5, e.amb, true),
       leaves: e.layer('bandpass', 3200, 0.8, e.amb, true),
       draft: e.layer('bandpass', 180, 1.4, e.amb, true),
@@ -83,7 +92,7 @@ export class Ambience {
     }
     if (s.fire > 0.05 && now > this.nextCrackle) {
       this.nextCrackle = now + rnd(0.06, 0.2) / Math.max(0.2, s.fire);
-      e.burst(e.amb, now, 0.02, 0.08 * Math.min(s.fire, CONTENT.rules.fire.audio.crackle), 'highpass', rnd(2000, 5000), { q: 1 });
+      e.burst(this.firePan, now, 0.02, 0.08 * Math.min(s.fire, CONTENT.rules.fire.audio.crackle), 'highpass', rnd(2000, 5000), { q: 1 });
     }
     const day = !isNight(CONTENT.rules.day, w.time);
     for (const [id, snd] of Object.entries(AMBIENT_SOUNDS)) this.maybe(id, snd, sky, day, now, openness, me);
@@ -112,8 +121,12 @@ export class Ambience {
     set(L.gust, ((wind > 3 ? (wind - 3) * 0.006 : 0) * gusting + altitude * 0.03 * gusting) * openness, 500 + gusting * 900);
     // Rain falls only under storm cells, and only up top; under a roof the storm is muffled to a patter.
     const rain = sky ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) * (state.volume.openSky(me.pos.x, me.pos.y, me.z + 1) ? 1 : 0.35) : 0;
-    set(L.rain, rain * 0.16, 1400 + rain * 1200);
+    set(L.rain, rain * STEER.rain, 1400 + rain * 1200);
     set(L.fire, s.fire * 0.16, 900 + s.fire * 600);
+    const f = this.fireDir;
+    const lean = f.total > 0 ? Math.hypot(f.x, f.y) / f.total : 0;
+    const side = Math.sin(Math.atan2(f.y, f.x) - me.angle);
+    this.firePan.pan.setTargetAtTime(Math.max(-1, Math.min(1, side * lean * STEER.firePan)), now, 0.15);
     set(L.water, s.water * 0.1);
     // Leaves stir harder as each gust passes through them.
     set(L.leaves, sky ? s.trees * (0.01 + wind * 0.004) * (0.75 + 0.5 * gusting) * openness : 0);
@@ -191,17 +204,31 @@ export class Ambience {
 
   private survey(state: SimState, tiles: ReadonlyTiles, me: Entity): void {
     let fire = 0;
+    const dir = { x: 0, y: 0, total: 0 };
+    const burn = (x: number, y: number): void => {
+      const dx = x - me.pos.x;
+      const dy = y - me.pos.y;
+      const d = Math.hypot(dx, dy);
+      if (d >= 25) return;
+      const w = 1 / (1 + d * 0.4);
+      fire += w;
+      dir.total += w;
+      // A fire right underfoot is all around you: it adds to the level but leans nowhere.
+      if (d > 1) {
+        dir.x += (w * dx) / d;
+        dir.y += (w * dy) / d;
+      }
+    };
     for (const k of state.burning) {
       const { x, y } = unpackKey(k);
-      const d = Math.hypot(x - me.pos.x, y - me.pos.y);
-      if (d < 25) fire += 1 / (1 + d * 0.4);
+      burn(x, y);
     }
     for (const k of state.volume.burningCells) {
       const s = unpackSpot(k);
       const c = state.volume.placeOf(s.x, s.y, s.z);
-      const d = Math.hypot(c.x - me.pos.x, c.y - me.pos.y);
-      if (d < 25) fire += 1 / (1 + d * 0.4);
+      burn(c.x, c.y);
     }
+    this.fireDir = dir;
     let water = 0;
     let trees = 0;
     for (let a = 0; a < 12; a++) {
