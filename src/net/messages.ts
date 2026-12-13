@@ -6,7 +6,7 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 
 export { isHostMessage } from './hostChecks';
-import type { CheatValue, Entity, EntitySnapshot, GuestMessage, HostMessage, InputSnapshot, ItemStack, SharedLog, SimState, ThrowAim, WearRequest } from '../types';
+import type { CheatValue, Entity, EntitySnapshot, GuestMessage, HostMessage, InputSnapshot, ItemStack, JournalEntry, SharedLog, SimState, ThrowAim, WearRequest } from '../types';
 
 export function isGuestMessage(v: unknown): v is GuestMessage {
   if (typeof v !== 'object' || v === null) return false;
@@ -14,8 +14,9 @@ export function isGuestMessage(v: unknown): v is GuestMessage {
   if (t === 'hello') {
     const { name, making } = v as { name?: unknown; making?: unknown };
     const plain = making === undefined || (typeof making === 'object' && making !== null && Array.isArray((making as { skills?: unknown }).skills) && typeof (making as { look?: unknown }).look === 'object');
-    const build = (v as { build?: unknown }).build;
-    return typeof name === 'string' && name.length <= 64 && plain && (build === undefined || (typeof build === 'string' && build.length <= 64));
+    const { build, cannot } = v as { build?: unknown; cannot?: unknown };
+    const short = (x: unknown, max: number): boolean => x === undefined || (typeof x === 'string' && x.length <= max);
+    return typeof name === 'string' && name.length <= 64 && plain && short(build, 64) && short(cannot, 128);
   }
   const ack = (v as { ack?: unknown }).ack;
   if (ack !== undefined && !(Number.isInteger(ack) && (ack as number) >= -1)) return false;
@@ -25,6 +26,7 @@ export function isGuestMessage(v: unknown): v is GuestMessage {
     const ok = (i: unknown): boolean => typeof i === 'object' && i !== null && !Array.isArray(i);
     return ok(input) && (earlier === undefined || (Array.isArray(earlier) && earlier.length <= 4 && earlier.every(ok)));
   }
+  if (t === 'party') return 'msg' in v;
   if (t === 'cheat') {
     const c = v as { cheat?: unknown; value?: unknown };
     return typeof c.cheat === 'string' && c.cheat.length <= 32 && cleanCheatValue(c.value) !== undefined;
@@ -121,7 +123,8 @@ function cleanThrow(v: unknown): ThrowAim | null {
  * since the last call and returns just the changed parts, or null when nothing did.
  */
 export class SharedLogTracker {
-  private journalLen = -1;
+  /** The journal's lines as last sent (the same objects): a split party's realm runner can rewrite earlier lines. */
+  private sent: JournalEntry[] | null = null;
   private quests = '';
   private places = '';
   private factions = '';
@@ -132,9 +135,8 @@ export class SharedLogTracker {
     for (const l of state.locations) if (l.discovered) found++;
     const places = `${state.locations.length}|${found}`;
     const factions = JSON.stringify(state.factions);
-    const len = state.journal.length;
-    if (len === this.journalLen && quests === this.quests && places === this.places && factions === this.factions) return null;
-    const from = this.journalLen < 0 || this.journalLen > len ? 0 : this.journalLen;
+    const from = this.sent ? journalFrom(this.sent, state.journal) : 0;
+    if (this.sent && from === state.journal.length && from === this.sent.length && quests === this.quests && places === this.places && factions === this.factions) return null;
     const log: SharedLog = { journalFrom: from, journal: state.journal.slice(from) };
     if (quests !== this.quests) {
       log.quests = state.quests;
@@ -142,12 +144,28 @@ export class SharedLogTracker {
     }
     if (places !== this.places) log.locations = state.locations;
     if (factions !== this.factions) log.factions = state.factions;
-    this.journalLen = len;
+    this.sent = state.journal.slice();
     this.quests = quests;
     this.places = places;
     this.factions = factions;
     return log;
   }
+}
+
+/** The first line of `now` that is not as `was` had it (usually only new lines are added, which the first test finds at once). */
+function journalFrom(was: readonly JournalEntry[], now: readonly JournalEntry[]): number {
+  const n = Math.min(was.length, now.length);
+  if (n === 0 || was[n - 1] === now[n - 1]) {
+    // Lines only added (or none): the same objects up to here.
+    if (n === 0 || was[0] === now[0]) return n;
+  }
+  for (let i = 0; i < n; i++) {
+    const a = was[i];
+    const b = now[i];
+    if (a === b) continue;
+    if (!a || !b || a.text !== b.text || a.tick !== b.tick || a.day !== b.day) return i;
+  }
+  return n;
 }
 
 /** Guest side: lays the host's shared record over our copy of the world. */

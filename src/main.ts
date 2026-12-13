@@ -93,7 +93,7 @@ function startInto(state: SimState): void {
   play.replace(new Simulation(state));
   sim.parkPlayers();
 }
-const autosave = new Autosave(settings, () => (running && net.status.role !== 'guest' ? sim.state : null), (l) => ui.line(l));
+const autosave = new Autosave(settings, () => (running && play.keepsSave ? sim.state : null), (l) => ui.line(l));
 
 const settingsLink = new SettingsLink(settings, audio, input, ui, () => renderer);
 settingsLink.apply();
@@ -104,8 +104,8 @@ settingsLink.apply();
  */
 function requestCheat(cheat: string, value: CheatValue): void {
   if (!running) return;
-  if (net.status.role === 'guest') {
-    ui.line(net.sendCheat(cheat, value) ? 'Asked the host. If nothing happens, they have not allowed cheats for friends.' : 'Not connected to the host.');
+  if (play.net.status.role === 'guest') {
+    ui.line(play.net.sendCheat(cheat, value) ? 'Asked the host. If nothing happens, they have not allowed cheats for friends.' : 'Not connected to the host.');
     return;
   }
   sim.enqueue({ type: 'cheat', playerId: play.localPlayerId, cheat, value });
@@ -150,10 +150,10 @@ function react(events: SimEvent[]): void {
 function handleUi(actions: UiAction[]): void {
   for (const a of actions) {
     if (a === 'save') {
-      if (net.status.role === 'guest') ui.line('Only the host can save the world.');
+      if (!play.keepsSave) ui.line('Only the host can save the world.');
       else ui.line(saveToBrowser(sim.state) ? 'World saved.' : 'Could not save.');
     } else if (a === 'load') {
-      if (net.status.role !== 'solo') {
+      if (play.net.status.role !== 'solo') {
         ui.line('Loading is only possible in solo play.');
         continue;
       }
@@ -226,7 +226,7 @@ function frame(now: number): void {
   ui.update({
     state: sim.state,
     local: meEntity,
-    net: net.status,
+    net: play.net.status,
     proj: renderer.lastProjection,
     quick: input.quick.slots,
     fps,
