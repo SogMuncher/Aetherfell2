@@ -53,6 +53,7 @@ never `Math.random()`/clock in sim. `SimState` is plain data. All art/audio gene
 | HUD, windows, input, settings | `docs/UI.md` | `ui` (tsc only) |
 | sound and music | `docs/AUDIO.md` | `audio` |
 | co-op networking | `docs/MULTIPLAYER.md` | `multiplayer` |
+| realms run on different machines (one runner per realm) | `docs/AUTHORITY.md` | `multiplayer` |
 One script also works: `npm run check gearSmoke`. Packages install themselves on the first check.
 
 ## Ship it (same every thread, no exploring)
