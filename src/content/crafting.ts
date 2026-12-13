@@ -1,6 +1,6 @@
 // Gathering and making, shared by the sim and the craft window: what broken stuff yields to whom, tools, recipe checks, cart drag
 import type { Content, Entity, GearMaterialDef, ItemId, ItemStack, RecipeDef, RecipeTake, Rng, TileInfo, YieldDef } from '../types';
-import { bagOf, removeItem } from '../types';
+import { TICK_DT, bagOf, removeItem } from '../types';
 import { itemDef, mended, withWear } from './itemDefs';
 import { gearId, parseGear } from './gearItems';
 import { makeFor } from './gearMakes';
@@ -202,3 +202,12 @@ export const workplaceIn = (c: Content, near: readonly Entity[], e: Entity, kind
 /** Whose a workplace is now: a crafter who rents theirs out, standing by it (`near`: those round it). */
 export const keeperIn = (c: Content, near: readonly Entity[], at: Entity): Entity | undefined =>
   near.find((o) => !!o.npc && !o.dead && !!c.roles[o.npc.role]?.trade?.rent && Math.abs(o.z - at.z) < 1.5);
+
+/** How far along the work under way is (0..1), and whether it waits for you to come back to where you began. */
+export function workProgress(c: Content, e: Entity): { recipe: RecipeDef; share: number; away: boolean } | null {
+  const w = e.actor?.working;
+  const r = w ? c.recipes[w.recipe] : undefined;
+  if (!w || !r) return null;
+  const ticks = e.player?.cheats?.quickCraft ? 1 : workTicks(c, r, e, TICK_DT);
+  return { recipe: r, share: Math.min(1, w.t / Math.max(1, ticks)), away: Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > c.rules.crafting.reach };
+}
