@@ -134,15 +134,10 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       const onWay = ai.path !== undefined;
       const stop = ai.mode === 'spar' ? 0.3 : target && (ai.mode === 'chase' || ai.mode === 'attack') ? reach * 0.7 + tr : onWay && ai.path?.length ? 0.6 : 0.4;
       if (onWay || (brain.doors && d > stop)) openAhead(ctx, e, dx, dy, d);
-      // Pressing on along a found way but held fast (a wall corner the straight line grazes): find the way again from here.
-      ai.stuck = onWay && d > stop && Math.hypot(e.vel.x, e.vel.y) < speed * 0.2 ? (ai.stuck ?? 0) + 1 : 0;
-      if (ai.stuck > 30) {
-        delete ai.path;
-        delete ai.aim;
-        ai.goal = null;
-        ai.stuck = 0;
-        ai.think = 0;
-      }
+      // Pressing on but held fast (a wall corner the straight line grazes, a beam at head height): plan again from here.
+      // Judged by how far it really got, since pushing against a wall keeps its velocity up while it goes nowhere.
+      if (d > stop && speed > 0 && ai.mode !== 'spar') held(ai, e.pos);
+      else ai.stuck = 0;
       if (d > stop) {
         const dir = steer(ctx, e, Math.atan2(dy, dx), onWay ? d : Infinity);
         e.vel.x += (Math.cos(dir) * speed - e.vel.x) * 0.3;
@@ -192,6 +187,24 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
     }
   }
 };
+
+/** Counts ticks without getting a step from where it started counting; past 1.5 s the way and goal are dropped to be chosen again. */
+function held(ai: AiData, at: Vec2): void {
+  const from = ai.held;
+  if (!from || !ai.stuck || Math.hypot(at.x - from.x, at.y - from.y) > 0.5) {
+    ai.held = { x: at.x, y: at.y };
+    ai.stuck = 1;
+    return;
+  }
+  if (++ai.stuck <= 30) return;
+
+  delete ai.path;
+  delete ai.aim;
+  delete ai.held;
+  ai.goal = null;
+  ai.stuck = 0;
+  ai.think = 0;
+}
 
 /** Slows to a stop, and then truly stops (a still body rests in physics until it moves again). */
 function brake(e: Creature, f: number): void {
