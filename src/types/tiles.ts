@@ -1,4 +1,4 @@
-export type { SurfaceLayer, SurfaceDef, BiomeWhen, BiomeDef, LandLayer, LandMask, WayGradeDef, DeckLook, ShoreRule, WaterGenDef, WorldGenDef } from './worldgen';
+export type { SurfaceLayer, SurfaceDef, BiomeWhen, BiomeDef, BiomeWeights, LandLayer, LandMask, WayGradeDef, DeckLook, ShoreRule, WaterGenDef, WorldGenDef } from './worldgen';
 import type { ShownState } from './matter';
 import type { YieldDef } from './defs/recipes';
 /**
@@ -173,6 +173,8 @@ export interface ReadonlyTiles {
   surface(x: number, y: number): number;
   /** Height of the water surface here (0 = sea level; a river or lake higher up stands at its own level). */
   waterLevel(x: number, y: number): number;
+  /** The land's biome here (content/biomes.ts), as the seed lays it. */
+  biome(x: number, y: number): BiomeId;
   /** Blocks movement right now (closed doors are solid, open ones are not). */
   blocked(x: number, y: number): boolean;
   cell(x: number, y: number): TileCellData;

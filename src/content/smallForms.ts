@@ -56,6 +56,30 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
       stones([1, 3], [0.25, 0.45], [0.6, 1.0]),
     ],
   },
+  /** A weathered outcrop stained green with copper and streaked rust-red with iron: ore close under the turf. */
+  oreOutcrop: {
+    ppm: 12,
+    colors: { stone: STONE_GREY, verdigris: ['#4e8a72', '#5f9c80', '#3f7a64'], rust: ['#9a5428', '#b0682e', '#86482a'] },
+    features: { verdigris: 0.8, rust: 0.6 },
+    build: { tall: [0.8, 1.2], wide: [1, 1.4] },
+    vary: 0.25,
+    variants: 6,
+    parts: [
+      {
+        shape: 'ball',
+        size: [[0.75, 1.0], [0.6, 0.8], [0.65, 0.9]],
+        lean: [0, 18],
+        lift: -0.2,
+        color: 'stone',
+        surface: 'stone',
+        children: [
+          { shape: 'ball', feature: 'verdigris', on: 'along', along: [0.2, 0.9], count: [4, 8], size: [[0.1, 0.2], 0.03, 0], spread: [0.5, 0.75], lean: [40, 80], color: 'verdigris', surface: 'stone' },
+          { shape: 'ball', feature: 'rust', on: 'along', along: [0.1, 0.6], count: [2, 5], size: [[0.06, 0.12], 0.02, 0], spread: [0.5, 0.7], lean: [60, 90], color: 'rust', surface: 'stone' },
+        ],
+      },
+      stones([2, 4], [0.25, 0.45], [0.6, 1.1]),
+    ],
+  },
   /** A tall standing stone, leaning a little, its runes glowing faintly. */
   standingStone: {
     ppm: 12,

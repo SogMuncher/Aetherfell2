@@ -1,5 +1,5 @@
 // Headless checks for data-driven world generation and the far-away terrain: biomes come from
-// content, marshes grow sedge and peat, and changed tiles (burnt forest, fire) show in the distant
+// content, marshes grow sedge, peat and mud, highlands scree and ore outcrops, and changed tiles (burnt forest, fire) show in the distant
 // LOD blocks; tree pictures fade out where the far canopy takes over. Prints PASS/FAIL per check.
 import { FORM } from '../src/sim/world/farPlaces';
 import { Simulation, createState } from '../src/sim';
@@ -118,6 +118,29 @@ for (let y = -60000; y < 60000 && !marshOk; y += 211) {
   }
 }
 check('marshes grow sedge with pools of peat', marshOk, marshDetail);
+
+// 2b. Each biome has its own finds: scree and ore-stained outcrops in the highlands, mud flats (clay) in the marsh.
+{
+  const tally = (biome: string, tile: string, chunks: number): number => {
+    let n = 0;
+    let seen = 0;
+    for (let y = -60000; y < 60000 && seen < chunks; y += 1013) {
+      for (let x = -60000; x < 60000 && seen < chunks; x += 997) {
+        if (terrain.sample(x, y, 1).biome !== biome) continue;
+        seen++;
+        for (const k of tiles.chunk(Math.floor(x / CHUNK_SIZE), Math.floor(y / CHUNK_SIZE)).kind) if (k === tileCode(tile)) n++;
+      }
+    }
+    return n;
+  };
+  const ore = tally('highland', 'oreOutcrop', 20);
+  const scree = tally('highland', 'gravel', 20);
+  const mud = tally('marsh', 'mud', 20);
+  check('the highlands hold scree and outcrops with ore in them', ore > 3 && scree > 50, `ore ${ore}, scree ${scree} tiles over 20 chunks`);
+  check('the marshes hold mud flats', mud > 50, `mud ${mud} tiles over 20 chunks`);
+  const lowOre = tally('meadow', 'oreOutcrop', 20);
+  check('ore lies about far less in meadows (only where they border rougher land)', lowOre * 5 < ore, `meadow ${lowOre}, highland ${ore}`);
+}
 
 // 3. Far terrain shows burnt land, lost treetops and fire glow.
 let forestChunk: { cx: number; cy: number } | null = null;

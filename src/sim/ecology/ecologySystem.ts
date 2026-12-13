@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
-import { feelingOf, isDark, soakAt, sway as swayFeeling, thingDef } from '../../content';
+import { biomeShare, biomeTop, feelingOf, isDark, soakAt, sway as swayFeeling, thingDef } from '../../content';
 import { liveNeeds } from './needs';
 import { startle } from './startle';
 
@@ -87,13 +87,18 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
       const cap = night ? h.night : h.day;
       let count = 0;
       for (const o of ctx.query.near(p.pos.x, p.pos.y, 70)) if (o.def === h.thing) count++;
-      if (count >= cap) continue;
+      if (count >= cap * biomeTop(h.biomes)) continue;
       const a = rng.range(0, Math.PI * 2);
       const d = rng.range(45, 65);
       const x = p.pos.x + Math.cos(a) * d;
       const y = p.pos.y + Math.sin(a) * d;
       const kind = tiles.kind(x, y);
       if (!h.tiles.includes(kind) || tiles.ground(x, y) < 0.5) continue;
+      if (h.biomes) {
+        // Fewer where the land suits them less (and none where it does not suit them at all), more where it suits them best.
+        const w = biomeShare(h.biomes, tiles.biome(x, y));
+        if (count >= cap * w || rng.next() > w) continue;
+      }
       if (h.clear !== undefined && state.locations.some((l) => !!ctx.content.sites[l.kind]?.villagers?.length && Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + (h.clear ?? 0))) continue;
       const [lo, hi] = night ? h.nightGroup : h.group;
       const pack = lo + rng.int(hi - lo + 1);

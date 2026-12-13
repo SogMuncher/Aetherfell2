@@ -1,4 +1,4 @@
-import type { BiomeDef } from '../types';
+import type { BiomeDef, BiomeWeights } from '../types';
 
 /**
  * Kinds of landscape. Each point of land takes the first biome (in this order) whose `when` fits
@@ -13,9 +13,11 @@ export const BIOMES: Record<string, BiomeDef> = {
     air: { count: 260, colour: [235, 240, 250], alpha: 0.7, drift: [0.8, 0.3, -0.5], box: 22, size: 1 },
     when: { colder: 0.12 },
     ground: 'snow',
-    trees: { tile: 'pine', density: 0.02 },
+    // Sparse pine with the odd birch, wind-scoured boulders, and ore showing where the snow lies thin.
+    trees: { tile: 'pine', density: 0.02, mix: [{ tile: 'birch', share: 0.15 }] },
     scatter: [
-      { tile: 'rock', chance: 0.004 },
+      { tile: 'rock', chance: 0.006 },
+      { tile: 'oreOutcrop', chance: 0.0006 },
       { tile: 'crystals', chance: 0.0008 },
     ],
     far: [226, 232, 242],
@@ -25,9 +27,13 @@ export const BIOMES: Record<string, BiomeDef> = {
     name: 'highlands',
     when: { above: 85 },
     ground: 'grass',
-    trees: { tile: 'pine', density: 0.028, mix: [{ tile: 'deadTree', share: 0.08 }] },
+    // Pine and birch on stony ground: scree runs, boulders, bracken, and outcrops where the ore breaks the surface.
+    trees: { tile: 'pine', density: 0.028, mix: [{ tile: 'deadTree', share: 0.08 }, { tile: 'birch', share: 0.15 }] },
+    patches: [{ tile: 'gravel', salt: 510, scale: 30, above: 0.68 }],
     scatter: [
-      { tile: 'rock', chance: 0.012 },
+      { tile: 'rock', chance: 0.016 },
+      { tile: 'oreOutcrop', chance: 0.0015 },
+      { tile: 'fern', chance: 0.012 },
       { tile: 'cairn', chance: 0.0015 },
       { tile: 'crystals', chance: 0.0005 },
       { tile: 'stump', chance: 0.002 },
@@ -42,7 +48,11 @@ export const BIOMES: Record<string, BiomeDef> = {
     when: { below: 14, wetter: 0.6 },
     ground: 'sedge',
     trees: { tile: 'willow', density: 0.01, mix: [{ tile: 'oak', share: 0.25 }] },
-    patches: [{ tile: 'peat', salt: 500, scale: 40, above: 0.6 }],
+    patches: [
+      { tile: 'peat', salt: 500, scale: 40, above: 0.6 },
+      // Mud flats, where the clay is.
+      { tile: 'mud', salt: 520, scale: 24, above: 0.68 },
+    ],
     scatter: [
       { tile: 'bush', chance: 0.03 },
       { tile: 'reeds', chance: 0.07 },
@@ -59,11 +69,12 @@ export const BIOMES: Record<string, BiomeDef> = {
     ground: 'grass',
     // Thin enough to walk between and to draw: a woodland patch peaks near one tile in ten.
     trees: { tile: 'oak', density: 0.06, mix: [{ tile: 'birch', share: 0.25 }] },
+    // Old woods: thick undergrowth, deadfall, and mushrooms in the leaf litter.
     scatter: [
       { tile: 'bush', chance: 0.05 },
-      { tile: 'fern', chance: 0.06 },
-      { tile: 'mushrooms', chance: 0.008 },
-      { tile: 'log', chance: 0.006 },
+      { tile: 'fern', chance: 0.07 },
+      { tile: 'mushrooms', chance: 0.014 },
+      { tile: 'log', chance: 0.009 },
       { tile: 'stump', chance: 0.004 },
     ],
     far: [56, 90, 42],
@@ -75,11 +86,14 @@ export const BIOMES: Record<string, BiomeDef> = {
     air: { count: 200, colour: [214, 190, 146], alpha: 0.5, drift: [1.1, 0.4, 0.05], box: 28, size: 1 },
     when: { drier: 0.42 },
     ground: 'brush',
+    // Lone wind-bent trees, scrub, stony flats where flint lies loose, and old cairns on the skyline.
     trees: { tile: 'oak', density: 0.006, mix: [{ tile: 'deadTree', share: 0.45 }] },
+    patches: [{ tile: 'gravel', salt: 530, scale: 45, above: 0.72 }],
     scatter: [
-      { tile: 'bush', chance: 0.02 },
-      { tile: 'rock', chance: 0.005 },
-      { tile: 'cairn', chance: 0.0006 },
+      { tile: 'bush', chance: 0.025 },
+      { tile: 'rock', chance: 0.007 },
+      { tile: 'oreOutcrop', chance: 0.0003 },
+      { tile: 'cairn', chance: 0.0008 },
     ],
     far: [150, 136, 82],
     map: [160, 144, 90],
@@ -100,3 +114,12 @@ export const BIOMES: Record<string, BiomeDef> = {
     map: [92, 132, 62],
   },
 };
+
+/** A thing's weight in this biome (1 when it names none). */
+export function biomeShare(w: BiomeWeights | undefined, biome: string): number {
+  return w ? (w.weights[biome] ?? w.elsewhere ?? 1) : 1;
+}
+/** The most any biome scales it: more than this it can never be, wherever it stands. */
+export function biomeTop(w: BiomeWeights | undefined): number {
+  return w ? Math.max(w.elsewhere ?? 1, ...Object.values(w.weights)) : 1;
+}

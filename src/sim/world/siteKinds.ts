@@ -1,6 +1,6 @@
 // Which kind of place a region holds and its name: pure rolls of the seed per region (great places claim room round them).
-import type { LocationKind, SiteDef } from '../../types';
-import { CONTENT, fillText } from '../../content';
+import type { LocationKind } from '../../types';
+import { CONTENT, biomeShare, biomeTop, fillText } from '../../content';
 import { hash2 } from './noise';
 import { biomeOf } from './climate';
 
@@ -29,15 +29,6 @@ function idSeed(id: string): number {
   return h >>> 0;
 }
 
-/** How a kind's chance scales in a biome (SiteDef.biomes). */
-function biomeWeight(def: SiteDef, biome: string): number {
-  return def.biomes ? (def.biomes.weights[biome] ?? def.biomes.elsewhere ?? 1) : 1;
-}
-/** The most any biome scales a kind's chance: a roll over this can never win, wherever the place stands. */
-function topWeight(def: SiteDef): number {
-  return def.biomes ? Math.max(def.biomes.elsewhere ?? 1, ...Object.values(def.biomes.weights)) : 1;
-}
-
 /**
  * Which kind of site a region holds, its centre at (cx, cy) on ground `groundAtCentre` high. Every kind rolls
  * for itself, by its own id, against its `chance` (scaled by the biome there); kinds whose ground does not suit
@@ -53,12 +44,12 @@ export function kindFor(seed: number, rx: number, ry: number, cx: number, cy: nu
   for (const [id, def] of Object.entries(CONTENT.sites)) {
     if (def.chance <= 0) continue;
     const roll = hash2((seed + 3) ^ idSeed(id), rx, ry);
-    if (roll >= def.chance * topWeight(def)) continue;
+    if (roll >= def.chance * biomeTop(def.biomes)) continue;
     if (!(groundAtCentre > def.ground[0] && groundAtCentre < def.ground[1])) continue;
     let chance = def.chance;
     if (def.biomes) {
       biome ??= biomeOf(seed, cx, cy, groundAtCentre);
-      chance *= biomeWeight(def, biome);
+      chance *= biomeShare(def.biomes, biome);
       if (roll >= chance) continue;
     }
     const priority = def.priority ?? 0;
@@ -80,7 +71,7 @@ let greatKinds: [string, number][] | undefined;
 let widest = 0;
 function greats(): [string, number][] {
   if (!greatKinds) {
-    greatKinds = Object.entries(CONTENT.sites).filter(([, d]) => d.radius >= GREAT && d.chance > 0).map(([id, d]) => [id, d.chance * topWeight(d)]);
+    greatKinds = Object.entries(CONTENT.sites).filter(([, d]) => d.radius >= GREAT && d.chance > 0).map(([id, d]) => [id, d.chance * biomeTop(d.biomes)]);
     widest = Math.max(0, ...Object.values(CONTENT.sites).map((d) => d.radius));
   }
   return greatKinds;

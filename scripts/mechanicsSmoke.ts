@@ -17,6 +17,8 @@ function check(name: string, ok: boolean, detail = ''): void {
 const problems = validateContent(CONTENT);
 check('content validates', problems.length === 0, problems.join('; '));
 
+// No wolves or boar wandering in from the woods round the start to scatter the villagers.
+(CONTENT.habitats as unknown[]).length = 0;
 function world(): { sim: Simulation; me: Entity } {
   const sim = new Simulation(createState(4242));
   sim.enqueue({ type: 'join', playerId: 'local', name: 'Tester' });

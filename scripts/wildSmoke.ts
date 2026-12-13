@@ -1,4 +1,4 @@
-// Checks: birds flock in the air, land on the ground and on 3D cells, spook at people, noise and fire; who hunts whom in the wild
+// Checks: birds flock in the air, land on the ground and on 3D cells, spook at people, noise and fire; who hunts whom in the wild; which wild animals each biome holds
 import { Simulation, createState } from '../src/sim';
 import { CONTENT, isCreature, thingDef } from '../src/content';
 import { shapeId } from '../src/content/shapes';
@@ -69,6 +69,40 @@ function perched(cell: boolean): { sim: Simulation; ctx: SimContext; me: Entity;
   return { ...w, birds, top };
 }
 
+// Wildlife follows the land (HabitatDef.biomes): boar and deer in the woods, hares on the steppe. First, before the rest empty the habitats.
+{
+  const sim = new Simulation(createState(4242));
+  sim.enqueue({ type: 'join', playerId: 'local', name: 'Tester' });
+  sim.step();
+  const me = sim.state.entities.get(sim.state.players['local'] ?? -1);
+  if (!me) throw new Error('no player');
+  sim.state.weather.time = 0.5;
+  const spots = (biome: string): { x: number; y: number }[] => {
+    const out: { x: number; y: number }[] = [];
+    for (let k = 0; k < 4000 && out.length < 4; k++) {
+      const x = ((k * 7919) % 200) * 300 - 30000, y = Math.floor(k / 200) * 300 - 3000;
+      if (sim.tiles.biome(x, y) === biome && sim.tiles.biome(x + 60, y) === biome && sim.tiles.biome(x - 60, y + 60) === biome) out.push({ x, y });
+    }
+    return out;
+  };
+  const tally = (biome: string): Record<string, number> => {
+    const seen: Record<string, number> = {};
+    for (const at of spots(biome)) {
+      for (const e of [...sim.state.entities.values()]) if (!e.player) sim.state.entities.delete(e.id);
+      place(me, at.x, at.y, sim.tiles.ground(at.x, at.y));
+      for (let t = 0; t < 1200; t++) {
+        sim.state.weather.time = 0.5;
+        sim.step();
+      }
+      for (const e of sim.state.entities.values()) if (CONTENT.habitats.some((h) => h.thing === e.def)) seen[e.def] = (seen[e.def] ?? 0) + 1;
+    }
+    return seen;
+  };
+  const wood = tally('forest');
+  const open = tally('steppe');
+  check('more boar and deer in the woods than on the steppe', (wood['boar'] ?? 0) + (wood['deer'] ?? 0) > ((open['boar'] ?? 0) + (open['deer'] ?? 0)) * 1.5, `woods ${JSON.stringify(wood)} steppe ${JSON.stringify(open)}`);
+  check('more hares on the steppe than in the woods', (open['hare'] ?? 0) > (wood['hare'] ?? 0), `woods ${wood['hare'] ?? 0} steppe ${open['hare'] ?? 0}`);
+}
 // ---- A flock flies together, above the ground ----------------------------------------------------
 {
   const { sim, ctx, g } = world();
