@@ -16,8 +16,9 @@ export class MapWindow {
   private readonly canvas: HTMLCanvasElement;
   private job: { cx: number; cy: number; row: number; img: ImageData } | null = null;
 
-  constructor(host: HTMLElement, private readonly sampler: () => WorldSampler | null) {
-    this.el = el('div', 'panel page map hidden', host, '<h2>Map</h2>');
+  constructor(host: HTMLElement, private readonly sampler: () => WorldSampler | null, close: () => void) {
+    this.el = el('div', 'panel page map hidden', host, '<div class="title-row grip"><h2>Map</h2><button data-close>×</button></div>');
+    this.el.querySelector('button[data-close]')?.addEventListener('click', close);
     this.canvas = el('canvas', 'slot', this.el);
     this.canvas.width = 220;
     this.canvas.height = 220;

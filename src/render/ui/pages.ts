@@ -38,6 +38,6 @@ export function drawJournal(box: HTMLElement, state: SimState, last: string): st
     : '<div style="color:var(--dim)">No quests yet. Talk to village elders.</div>';
   const places = state.locations.filter((l) => l.discovered).map((l) => esc(l.name)).join(', ') || 'none yet';
   const entries = state.journal.slice(-30).reverse().map((j) => `<div style="margin:4px 0"><span style="color:var(--dim)">Day ${j.day}</span> ${esc(j.text)}</div>`).join('');
-  box.innerHTML = `<h2>Journal</h2><h3>Quests</h3>${qh}<h3>Places</h3><div>${places}</div><h3>Entries</h3>${entries}`;
+  box.innerHTML = `<div class="title-row grip"><h2>Journal</h2><button data-close>×</button></div><h3>Quests</h3>${qh}<h3>Places</h3><div>${places}</div><h3>Entries</h3>${entries}`;
   return key;
 }

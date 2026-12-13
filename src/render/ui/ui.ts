@@ -50,6 +50,8 @@ export class GameUI {
   private toastTimer = 0;
   private dialogueKey = '';
   private sideKey = '';
+  /** The answer Escape gives in a conversation: step back, else farewell (-1: none). */
+  private leaveAt = -1;
   private says: SpeechBubbles;
   /** The timing of the line a speaker just voiced (set by main from the audio), so bubbles type in step. */
   spokenBy: (speaker: number) => SpokenLine | null = () => null;
@@ -80,6 +82,9 @@ export class GameUI {
     this.trade = new TradeBox(host, (give, take) => this.cb.barter(give, take));
     this.side = el('div', 'panel book side hidden', host);
     makeMovable(this.side, 'journal');
+    this.side.addEventListener('click', (ev) => {
+      if (ev.target instanceof Element && ev.target.closest('[data-close]')) this.toggle('journal');
+    });
     this.book = new Runebook(host, { prepare: (r) => this.cb.prepare(r), close: () => this.toggle('runebook') });
     this.making = new CraftWindow(host, { craft: (r) => this.cb.craft(r), close: () => this.toggle('craft') });
     this.bag = new BagWindow(host, {
@@ -94,7 +99,7 @@ export class GameUI {
     this.bag.dollAt = (x, y) => this.doll.contains(x, y);
     this.bag.dollSlotAt = (x, y) => this.doll.slotAt(x, y);
     this.bag.dollOpen = () => this.doll.open;
-    this.map = new MapWindow(host, sampler);
+    this.map = new MapWindow(host, sampler, () => this.toggle('map'));
     this.debugEl = el('div', 'debug hidden', host);
     this.downedEl = el('div', 'downed hidden', host, 'You are down…');
     this.menuEl = el('div', 'panel menu', host);
@@ -131,7 +136,12 @@ export class GameUI {
       return;
     }
     if (what === 'escape') {
-      // Escape closes whatever is open; with nothing open it opens the settings.
+      // Escape closes whatever is open; in a conversation it steps back or says farewell; with nothing open it opens the settings.
+      const talking = !this.dialogue.classList.contains('hidden');
+      if (talking && this.leaveAt >= 0 && !this.settings.open) {
+        this.cb.choose(this.leaveAt);
+        return;
+      }
       const anyOpen = this.settings.open || this.sideMode !== null || this.bag.open || this.doll.open || this.store.open || this.map.open || this.book.open || this.making.open;
       if (!anyOpen) {
         this.settings.toggle(true);
@@ -246,6 +256,9 @@ export class GameUI {
       if (p.downed > 0) setText(this.downedEl, `You are down — a friend can revive you (E). Waking in ${Math.ceil(p.downed / 20)}s`);
       setHtml(this.prompt, promptText(f.state, e));
       this.dialogueKey = drawDialogue(this.dialogue, e, this.dialogueKey, (i) => this.cb.choose(i));
+      const opts = p.dialogue?.options ?? [];
+      const back = opts.findIndex((o) => o.action === 'back');
+      this.leaveAt = back >= 0 ? back : opts.findIndex((o) => o.action === 'farewell');
       this.trade.update(e);
       if (this.sideMode) this.sideKey = drawJournal(this.side, f.state, this.sideKey);
       this.bag.update(e, f.proj, f.state);
