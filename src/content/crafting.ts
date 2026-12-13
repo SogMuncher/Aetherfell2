@@ -211,4 +211,3 @@ export const workplaceIn = (c: Content, near: readonly Entity[], e: Entity, kind
 /** Whose a workplace is now: a crafter who rents theirs out, standing by it (`near`: those round it). */
 export const keeperIn = (c: Content, near: readonly Entity[], at: Entity): Entity | undefined =>
   near.find((o) => !!o.npc && !o.dead && !!c.roles[o.npc.role]?.trade?.rent && Math.abs(o.z - at.z) < 1.5);
-
