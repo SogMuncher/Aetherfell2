@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { GROUND_Z, bagOf, unpackSpot } from '../../types';
-import { composeSpell, isDisabled, moveFactor, liftable, restStamina, stackWeight, swimming as isSwimming, thingDef, towSpeed, wornGlider, wornWeight } from '../../content';
+import { carryLimit, composeSpell, isDisabled, moveFactor, liftable, restStamina, stackWeight, swimming as isSwimming, thingDef, towSpeed, wornGlider, wornWeight } from '../../content';
 import { climbChain } from './climbing';
 import { glideStep } from './gliding';
 
@@ -67,7 +67,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     const heldDef = held ? thingDef(content, held.def) : null;
     const swimming = isSwimming(tiles, e.pos.x, e.pos.y, e.z);
     const cr = content.rules.carry;
-    const carryLimit = cr.base + a.sheet.stats.might * cr.perMight + (a.sheet.skills.labour.level - 1) * cr.perLabour;
+    const limit = carryLimit(content, a.sheet);
     const towed = a.towing != null ? state.entities.get(a.towing) : undefined;
     const load = stackWeight(bagOf(e)) + wornWeight(content, e.worn) + (heldDef ? heldDef.body.mass * 0.25 : 0);
     let speed = (def.actor?.speed ?? 4) * (1 + (a.sheet.skills.athletics.level - 1) * 0.03);
@@ -77,9 +77,9 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     if (swimming) speed *= 0.5;
     if (a.guard) speed *= 0.5;
     if (winding) speed *= content.rules.combat.charge.slow;
-    if (load > carryLimit && !p.cheats?.feather) speed *= 0.55;
+    if (load > limit && !p.cheats?.feather) speed *= 0.55;
     if (towed) speed *= towSpeed(content, towed, tiles.info(towed.pos.x, towed.pos.y).material);
-    if ((towed || load > carryLimit / 2) && len > 0.1) a.sheet.skills.labour.xp += cr.xp;
+    if ((towed || load > limit / 2) && len > 0.1) a.sheet.skills.labour.xp += cr.xp;
     speed *= p.cheats?.speed ?? 1;
     speed *= moveFactor(content, e.status);
 

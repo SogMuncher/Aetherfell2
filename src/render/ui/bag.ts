@@ -1,7 +1,7 @@
 import { DROP_BELOW, ICON, PICK_PAD, STORE, type Spot, type WorldDrag, clamp01, iconUrl, readStore } from './bagParts';
 import { BagArea, type DropTarget } from './bagArea';
 import { makeMovable } from './movable';
-import { CONTENT, itemDef, stackWeight, wornWeight } from '../../content';
+import { CONTENT, carryLimit, itemDef, stackWeight, thingDef, wornWeight } from '../../content';
 import type { Entity, ItemId, SimState, ThrowAim } from '../../types';
 import { bagOf, HAND_SLOT } from '../../types';
 import { type Projection, toScreen } from '../raycaster/camera';
@@ -95,11 +95,13 @@ export class BagWindow {
     if (!this.open || !p) return;
     this.area.sync(bagOf(e));
     const a = e.actor;
-    const load = stackWeight(bagOf(e)) + wornWeight(CONTENT, e.worn);
-    const key = `${load.toFixed(1)}|${p.stats.might}|${a?.weapon ?? ''}|${Object.values(p.skills).map((s) => s.level).join(',')}`;
+    const held = a?.holding != null ? state.entities.get(a.holding) : undefined;
+    // The same load the sim slows you by: bag, what you wear, and a quarter of anything you hold up.
+    const load = stackWeight(bagOf(e)) + wornWeight(CONTENT, e.worn) + (held ? thingDef(CONTENT, held.def).body.mass * 0.25 : 0);
+    const limit = carryLimit(CONTENT, p);
+    const key = `${load.toFixed(1)}|${limit}`;
     if (key === this.footKey) return;
     this.footKey = key;
-    const limit = 30 + p.stats.might * 4;
     this.foot.innerHTML = `<div${load > limit ? ' class="heavy"' : ''}>${load.toFixed(1)} / ${limit} kg</div>`;
   }
 
