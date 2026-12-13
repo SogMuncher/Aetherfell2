@@ -171,4 +171,25 @@ export interface ViewFeelDef {
    * of it as lean); a recoil off something hard snaps it up `recoil` rad; a spring (`stiff`, `damp`) brings it back.
    */
   flinch: { perDamage: number; cap: number; roll: number; recoil: number; stiff: number; damp: number };
+  /**
+   * Where your eye rides (render/cameraEye.ts): `height` m over your feet (`downed` when knocked out), eased at `settle`/s.
+   * Walking bobs it: lowest at each footfall (one every `stride` m), `bob` m deep and `side` m across at `ref` m/s, more
+   * when faster (at most `most` times), easing in and out at `ease`/s. Landing faster than `land.from` m/s dips it
+   * `land.base` m plus `land.per` m a m/s over (at most `land.cap`), sprung back. A step up rising faster than `step.rise`
+   * m/s is taken in and eased away at `step.rate`/s, never faster than `step.most` m/s nor over `step.deepest` m behind (stairs
+   * glide); a jump over `step.reset` m (a door, a wake) never is.
+   */
+  eye: {
+    height: number;
+    downed: number;
+    settle: number;
+    stride: number;
+    bob: number;
+    side: number;
+    ref: number;
+    most: number;
+    ease: number;
+    land: { from: number; base: number; per: number; cap: number; stiff: number; damp: number };
+    step: { rise: number; rate: number; most: number; deepest: number; reset: number };
+  };
 }
