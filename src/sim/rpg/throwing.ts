@@ -33,6 +33,19 @@ export function throwHeld(ctx: SimContext, e: Entity, p: PlayerData): void {
   letGo(ctx, e, { item, yaw: e.angle, lift: p.input.pitch * 0.9, power: atFeet ? 0 : 1 }, atFeet);
 }
 
+/**
+ * Where something leaving the hands appears: `dist` out along the facing, or nearer when a wall (or a wall of the 3D
+ * layer) stands there, so nothing dropped or thrown against a wall ends up lost inside it.
+ */
+export function outFrom(ctx: SimContext, e: Entity, cos: number, sin: number, dist: number, z: number): { x: number; y: number } {
+  for (const d of [dist, dist * 0.5, 0]) {
+    const x = e.pos.x + cos * d;
+    const y = e.pos.y + sin * d;
+    if (d === 0 || (!ctx.tiles.blocked(x, y) && !ctx.state.volume.solidBetween(x, y, z - 0.2, z + 0.2))) return { x, y };
+  }
+  return { x: e.pos.x, y: e.pos.y };
+}
+
 /** One item leaving someone's hands: set down in front (or at the feet), or thrown along the aim. */
 function letGo(ctx: SimContext, e: Entity, aim: ThrowAim, atFeet = false): void {
   const def = itemDef(ctx.content, aim.item);
@@ -45,7 +58,8 @@ function letGo(ctx: SimContext, e: Entity, aim: ThrowAim, atFeet = false): void 
   if (power < DROP_BELOW) {
     const z = e.z + 0.9;
     const near = atFeet ? 0.35 : 0.7;
-    ctx.spawn('looseItem', e.pos.x + cos * near, e.pos.y + sin * near, {
+    const at = outFrom(ctx, e, cos, sin, near, z);
+    ctx.spawn('looseItem', at.x, at.y, {
       z,
       prevZ: z,
       vel: { x: cos * near * 1.7, y: sin * near * 1.7 },
@@ -58,7 +72,8 @@ function letGo(ctx: SimContext, e: Entity, aim: ThrowAim, atFeet = false): void 
   const t = (power - DROP_BELOW) / (1 - DROP_BELOW);
   const sp = 2.5 + (full - 2.5) * t;
   const z = e.z + 1.4;
-  const it = ctx.spawn('looseItem', e.pos.x + cos * 0.5, e.pos.y + sin * 0.5, {
+  const at = outFrom(ctx, e, cos, sin, 0.5, z);
+  const it = ctx.spawn('looseItem', at.x, at.y, {
     z,
     prevZ: z,
     vel: { x: cos * Math.cos(lift) * sp + e.vel.x, y: sin * Math.cos(lift) * sp + e.vel.y },
