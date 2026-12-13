@@ -126,6 +126,8 @@ export interface GearMaterialDef {
   rarity: number;
   /** 0..1 plates in the picture. */
   plate: number;
+  /** What it is worked from (one per kg of the piece), at which workplace, and the Craft level it needs; none, it cannot be made. */
+  worked?: { item: ItemId; at: string; level?: number };
   /** Its texture, in the item picture and worn on a body: 'cloth', 'skin' (leather), 'metal'. */
   surface: Surface;
 }

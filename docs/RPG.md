@@ -21,6 +21,8 @@
   sets a thing down. Window: `render/ui/craftWindow.ts` (K). Skills `craft`, `labour` (carry limit `rules.carry`).
   Workplaces (`content/stations.ts`, check `stationSmoke`): a recipe's `at` needs a thing whose `workplace` kind stands within
   `heatReach` on the same floor (bench, forge (also heat), anvil, tannery, loom); smithies and workshops are furnished with them.
+  Gear (`content/gearRecipes.ts`): every form x material with a `worked` item gets a `make:<form>:<material>` row (`grade`: quality by
+  Craft over `level`, `rules.crafting.grade`, own make roll). `mend` mends the held piece with one `worked` item at its workplace.
   Crafters: a role's `trade.teach` sells its first unknown recipe in talk, and watching them at the workplace for `crafting.watch` s teaches it (`sheet.watched`).
   Hauling (`rpg/carrying.ts`): F on a `hitch` thing hitches it (`actor.towing`/`towedBy`), `tow` rolls it `gap` behind, it comes
   loose past `loose` or in deep water; `towSpeed` slows the puller by load x ground `roll`. A destroyed `store` spills `stored`.
