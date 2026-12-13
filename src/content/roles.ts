@@ -53,6 +53,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     trade: {
       favours: ['weapon', 'armour', 'material'],
       mend: { label: 'Sharpen my blade ({price}c)', price: 5, done: 'There. Edge like new.', broke: 'No coin, no edge.' },
+      teach: { recipes: ['forge', 'ironBar', 'bronzeBar', 'anvil', 'silverBar'], label: 'Show me how to make {what} ({price}c)', price: 30, done: 'Watch the colour of the iron, not the clock.', broke: 'Lessons cost coin, friend.' },
     },
   },
   trader: {

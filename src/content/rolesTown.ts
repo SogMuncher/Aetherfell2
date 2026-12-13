@@ -30,7 +30,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'gear:wraps:linen:common', count: 2 },
       { id: 'gear:cuirass:leather:common', count: 1 },
     ],
-    trade: { favours: ['armour', 'wolfPelt', 'foxPelt'] },
+    trade: { favours: ['armour', 'wolfPelt', 'foxPelt'], teach: { recipes: ['tanningRack', 'leather', 'loom', 'cloth'], label: 'Show me how to make {what} ({price}c)', price: 25, done: 'Like so: stretch it, work it, and do not rush it.', broke: 'Lessons cost coin, friend.' } },
   },
   carpenter: {
     greeting: ' Mind the shavings.',
@@ -43,7 +43,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'torch', count: 4 },
       { id: 'burlapGlider', count: 1 },
     ],
-    trade: { favours: ['tool'] },
+    trade: { favours: ['tool'], teach: { recipes: ['workbench', 'crate', 'handcart', 'shovel'], label: 'Show me how to make {what} ({price}c)', price: 20, done: 'Measure twice, cut once. There, you have it.', broke: 'Lessons cost coin, friend.' } },
   },
   alchemist: {
     greeting: ' Touch nothing that bubbles.',

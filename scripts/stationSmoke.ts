@@ -1,0 +1,62 @@
+// Workplaces and town crafters: recipes that need a workbench or forge, smelting, a crafter teaching for coin and by being watched (ground and 3D floor)
+import { CUBE, STONE, check, failures, run, world } from './matterKit';
+import { spawner } from './smokeKit';
+import { CONTENT } from '../src/content';
+import type { Entity, RoleId } from '../src/types';
+import { addItem, bagOf, countItem } from '../src/types';
+
+for (const raised of [false, true]) {
+  const where = raised ? ' on a 3D floor' : '';
+  const { sim, me } = world();
+  const s = sim.state;
+  const { spawn } = spawner(sim);
+  if (raised) {
+    const z0 = Math.floor(me.z) + 2;
+    for (let j = -20; j <= 20; j++) for (let i = -20; i <= 20; i++) s.volume.set(Math.floor(me.pos.x) + i, Math.floor(me.pos.y) + j, z0, CUBE, STONE);
+    me.z = me.prevZ = z0 + 1;
+  }
+  const at = { z: me.z, prevZ: me.z };
+  const bag = bagOf(me);
+  const known = (me.actor?.sheet.known ?? []) as string[];
+  if (me.actor) me.actor.sheet.known = known;
+  const craft = (id: string, ticks: number): void => {
+    run(sim, 1, () => ({ craft: id }));
+    run(sim, ticks);
+  };
+
+  bag.splice(0, bag.length, { id: 'plank', count: 12 }, { id: 'log', count: 2 }, { id: 'gear:axe:iron:common', count: 1 });
+  known.push('crate', 'workbench', 'ironBar');
+  craft('crate', 4);
+  check(`a crate needs a workbench${where}`, !me.actor?.working);
+  craft('workbench', 300);
+  const bench = [...s.entities.values()].find((e) => e.def === 'workbench' && !e.dead);
+  check(`a workbench is made and set down${where}`, !!bench);
+  craft('crate', 260);
+  check(`at the workbench the crate is made${where}`, [...s.entities.values()].some((e) => e.def === 'storeCrate' && !e.dead));
+
+  addItem(bag, 'ironOre', 2);
+  addItem(bag, 'peat', 1);
+  craft('ironBar', 4);
+  check(`smelting needs a forge${where}`, !me.actor?.working);
+  spawn('forge', me.pos.x - 1.6, me.pos.y, at);
+  craft('ironBar', 200);
+  check(`at a forge ore smelts into a bar${where}`, countItem(bag, 'ironBar') === 1, JSON.stringify(bag));
+
+  // A smith teaches for coin; a carpenter at the workbench teaches by being watched.
+  const person = (role: RoleId, dx: number, dy: number): Entity => spawn('villager', me.pos.x + dx, me.pos.y + dy, { ...at, npc: { name: role, role, home: { x: me.pos.x, y: me.pos.y }, haunts: {}, locationId: 999, questId: null, stock: [] } });
+  const smith = person('smith', 1.2, 1.2);
+  addItem(bag, CONTENT.rules.currency, 200);
+  s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: smith.id });
+  run(sim, 1);
+  const i = me.player?.dialogue?.options.findIndex((o) => o.action === 'teach') ?? -1;
+  run(sim, 1, () => ({ choice: i }));
+  check(`the smith teaches a recipe for coin${where}`, i >= 0 && known.includes('forge') && countItem(bag, CONTENT.rules.currency) < 200, `${i} ${known.join(',')}`);
+  if (me.player) me.player.dialogue = null;
+  smith.dead = true;
+  const carpenter = person('carpenter', 0.5, -1.6);
+  if (bench) carpenter.pos = { x: bench.pos.x + 0.8, y: bench.pos.y };
+  run(sim, Math.ceil(CONTENT.rules.crafting.watch * 20) + 40);
+  check(`watching a carpenter at the bench teaches you${where}`, known.includes('handcart'), known.join(','));
+}
+
+if (failures()) throw new Error(`${failures()} station check(s) failed`);
