@@ -28,7 +28,9 @@ const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > 
 export interface ViewFrame {
   yaw: number;
   pitch: number;
+  /** The walk's phase (a footfall each half turn) and strength (0 still, 1 walking, more running). */
   bob: number;
+  bobAmp: number;
   /** 0..1 between sim ticks, for your own traveller. */
   alpha: number;
   dt: number;
@@ -169,8 +171,8 @@ export class ViewModel {
     const walk = Math.abs(Math.sin(f.bob));
     if (!sw && !c) {
       // Walking bobs the hand in a figure of eight; breathing lifts it a little.
-      pose.y += walk * vm.sway.walk - vm.sway.walk * 0.4 + Math.sin(f.time * 1.7) * vm.sway.breath;
-      pose.x += Math.sin(f.bob) * vm.sway.walk * 0.6;
+      pose.y += (walk - 0.4) * vm.sway.walk * f.bobAmp + Math.sin(f.time * 1.7) * vm.sway.breath;
+      pose.x += Math.sin(f.bob) * vm.sway.walk * 0.6 * f.bobAmp;
     }
     if (e.actor?.holding != null) pose.y += vm.carry.y;
     // Turning the view drags the item behind it, then it catches up.

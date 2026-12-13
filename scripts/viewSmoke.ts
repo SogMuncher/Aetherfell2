@@ -1,6 +1,7 @@
 // First-person view feel, headless: the view moves evenly between world steps, and blows and landings jolt it smoothly and gently.
 import { TickClock } from '../src/clock';
 import { CameraJolt } from '../src/render/cameraJolt';
+import { CameraEye, type EyeBody } from '../src/render/cameraEye';
 import { CONTENT } from '../src/content';
 import type { SimEvent } from '../src/types';
 import { check, makeRng, spawner, world } from './smokeKit';
@@ -105,3 +106,106 @@ check('screen shake off stills every jolt', track([hit(40), land(16)], 60, 1.5, 
 const mine: SimEvent = { type: 'hit', target: foe.id, source: me.id, damage: 12, blocked: false, parried: false, x: foe.pos.x, y: foe.pos.y, z: 1, power: 0.5 };
 const landed = track([mine], 60);
 check('your own blow landing only trembles the view a little', landed.path > 0 && Math.hypot(landed.peak.yaw, landed.peak.pitch, landed.peak.roll) < 0.01, deg(Math.hypot(landed.peak.yaw, landed.peak.pitch, landed.peak.roll)));
+
+// --- Where the eye rides (render/cameraEye.ts, viewFeel.eye), driven frame by frame at 60 Hz.
+const ed = feel.eye;
+type Body = EyeBody;
+function ride(frames: number, eye: CameraEye, body: Body, move: (b: Body, k: number) => void): { z: number[]; side: number[] } {
+  const z: number[] = [];
+  const side: number[] = [];
+  for (let k = 0; k < frames; k++) {
+    move(body, k);
+    const o = eye.step(body, 1 / 60, ed);
+    z.push(o.z - body.z);
+    side.push(o.side);
+  }
+  return { z, side };
+}
+const fresh = (): Body => ({ x: 0, y: 0, z: 10, onGround: true, vz: 0, speed: 0, carried: false, downed: false });
+const walkAt = (v: number) => (b: Body): void => {
+  b.x += v / 60;
+  b.speed = v;
+};
+{
+  const eye = new CameraEye();
+  const b = fresh();
+  const w = ride(240, eye, b, walkAt(4));
+  const tail = w.z.slice(120);
+  const depth = Math.max(...tail) - Math.min(...tail);
+  const lows = tail.filter((v, i) => i > 0 && i < tail.length - 1 && v < (tail[i - 1] as number) && v <= (tail[i + 1] as number)).length;
+  // 2 s of walking at 4 m/s is 8 m: about 4.7 footfalls.
+  check('walking bobs the eye once a footfall, a few centimetres deep', depth > ed.bob * 0.8 && depth < ed.bob * 1.2 && lows >= 4 && lows <= 5, `${(depth * 100).toFixed(1)} cm, ${lows} footfalls in 8 m`);
+  const stop = ride(60, eye, b, (x) => (x.speed = 0));
+  const settled = Math.abs((stop.z[59] as number) - ed.height);
+  let jump = 0;
+  for (let i = 1; i < stop.z.length; i++) jump = Math.max(jump, Math.abs((stop.z[i] as number) - (stop.z[i - 1] as number)));
+  check('stopping eases the bob away instead of freezing it mid-dip', settled < 0.003 && jump < 0.006, `${(settled * 1000).toFixed(1)} mm off after 1 s, biggest frame ${(jump * 1000).toFixed(1)} mm`);
+  const run = ride(240, new CameraEye(), fresh(), walkAt(6.8));
+  const rt = run.z.slice(120);
+  check('running bobs deeper than walking', Math.max(...rt) - Math.min(...rt) > depth * 1.3, `${((Math.max(...rt) - Math.min(...rt)) * 100).toFixed(1)} cm`);
+}
+{
+  const wall = ride(120, new CameraEye(), fresh(), (b) => (b.speed = 4));
+  const deck = ride(120, new CameraEye(), fresh(), (b) => (b.x += 6 / 60));
+  const still = (r: { z: number[] }): boolean => Math.max(...r.z) - Math.min(...r.z) < 1e-4;
+  check('walking into a wall or standing on a moving deck does not bob', still(wall) && still(deck));
+}
+{
+  // Stairs walked at 4 m/s: a 0.45 m step every 0.2 s, each coming up over one 50 ms world step.
+  const eye = new CameraEye();
+  const b = fresh();
+  ride(30, eye, b, () => {});
+  let rise = 0;
+  let lastZ = 0;
+  const up: number[] = [];
+  for (let k = 0; k < 120; k++) {
+    if (k < 60 && k % 12 < 3) b.z += 0.45 / 3;
+    const o = eye.step(b, 1 / 60, ed, 0);
+    if (k > 0) rise = Math.max(rise, (o.z - lastZ) * 60);
+    lastZ = o.z;
+    up.push(o.z - b.z);
+  }
+  check('stairs: the eye glides up each step instead of jumping', rise < 3.6 && Math.abs((up[119] as number) - ed.height) < 0.005, `fastest ${rise.toFixed(1)} m/s (the body: 9 m/s), ${(((up[119] as number) - ed.height) * 1000).toFixed(1)} mm off 1 s after`);
+  const ramp = ride(120, new CameraEye(), fresh(), (x) => {
+    x.x += 4 / 60;
+    x.z += 2 / 60;
+    x.speed = 4;
+  });
+  const lag = ramp.z.slice(60).reduce((a, v) => a + v, 0) / 60 - ed.height;
+  const deck = fresh();
+  deck.carried = true;
+  const lift = ride(120, new CameraEye(), deck, (x) => (x.z += 4 / 60));
+  check('an airship climbing fast carries the eye with it', Math.abs((lift.z[119] as number) - ed.height) < 0.002);
+  check('walking up a slope never lags the eye', Math.abs(lag) < ed.bob, `${(lag * 100).toFixed(1)} cm`);
+}
+{
+  const land = (vz: number): number => {
+    const eye = new CameraEye();
+    const b = fresh();
+    ride(20, eye, b, () => {});
+    b.onGround = false;
+    b.vz = vz;
+    ride(1, eye, b, () => {});
+    b.onGround = true;
+    b.vz = 0;
+    const r = ride(60, eye, b, () => {});
+    return { low: Math.min(...r.z) - ed.height, end: (r.z[59] as number) - ed.height } as unknown as number;
+  };
+  const jump = land(-7.3) as unknown as { low: number; end: number };
+  const stair = land(-4.8) as unknown as { low: number; end: number };
+  const fall = land(-20) as unknown as { low: number; end: number };
+  check('landing a jump dips the eye a little and springs back; stepping down a stair does not', jump.low < -0.03 && jump.low > -0.08 && Math.abs(jump.end) < 0.002 && stair.low > -0.001, `jump ${(jump.low * 100).toFixed(1)} cm, stair ${(stair.low * 100).toFixed(1)} cm`);
+  check('a long fall dips deeper, within reason', fall.low < jump.low && fall.low >= -ed.land.cap - 0.005, `${(fall.low * 100).toFixed(1)} cm`);
+}
+{
+  const eye = new CameraEye();
+  const b = fresh();
+  ride(20, eye, b, () => {});
+  b.x += 300;
+  b.z += 40;
+  const o = eye.step(b, 1 / 60, ed);
+  check('waking somewhere else puts the eye there at once', Math.abs(o.z - b.z - ed.height) < 0.01);
+  b.downed = true;
+  const down = ride(60, eye, b, () => {});
+  check('being knocked down lowers the eye over a moment, not in one frame', (down.z[0] as number) > ed.height - 0.3 && Math.abs((down.z[59] as number) - ed.downed) < 0.01, `${(down.z[0] as number).toFixed(2)} m then ${(down.z[59] as number).toFixed(2)} m`);
+}

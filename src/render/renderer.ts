@@ -11,6 +11,7 @@ import type { Camera, Projection } from './raycaster/camera';
 import { SpriteRenderer } from './entities/spriteRenderer';
 import { ViewModel, type ViewFrame } from './entities/viewModel';
 import { CameraJolt } from './cameraJolt';
+import { CameraEye } from './cameraEye';
 import { CONTENT } from '../content';
 import type { Surface } from './vfx/glow';
 import { ViewGlider } from './entities/viewGlider';
@@ -69,7 +70,10 @@ export class Renderer {
   private flash = 0;
   private hurt = 0;
   private readonly jolt = new CameraJolt();
+  private readonly eye = new CameraEye();
+  /** The walk's phase (a footfall each half turn) and strength, for your hands. */
   private bob = 0;
+  private bobAmp = 0;
   /** How far the view leans into a sideways step (radians, right +). */
   private lean = 0;
   private hitFlash = new Map<number, number>();
@@ -115,6 +119,7 @@ export class Renderer {
       if (e.target === localId && e.damage > 0) this.hurt = Math.min(1, this.hurt + e.damage / 30);
     }
     this.jolt.onEvent(e, state, localId !== null ? state.entities.get(localId) : undefined, CONTENT.viewFeel);
+    if (e.type === 'footstep' && e.entity === localId) this.eye.footstep();
   }
 
   render(f: FrameInput): void {
@@ -144,11 +149,14 @@ export class Renderer {
     if (me) {
       cx = lerp(me.prev.x, me.pos.x, sa);
       cy = lerp(me.prev.y, me.pos.y, sa);
-      const downed = (me.player?.downed ?? 0) > 0;
-      cz = lerp(me.prevZ, me.z, sa) + (downed ? 0.4 : 1.62);
-      const speed = Math.hypot(me.vel.x, me.vel.y);
-      if (me.actor?.onGround && speed > 0.5) this.bob += f.dt * speed * 1.9;
-      if (this.options.bob) cz += Math.sin(this.bob * 2) * 0.04;
+      const body = { x: cx, y: cy, z: lerp(me.prevZ, me.z, sa), onGround: !!me.actor?.onGround, vz: me.vz, speed: Math.hypot(me.vel.x, me.vel.y), carried: me.aboard !== undefined || me.ride !== undefined, downed: (me.player?.downed ?? 0) > 0 };
+      const eye = this.eye.step(body, f.dt, CONTENT.viewFeel.eye, this.options.bob ? 1 : 0);
+      cz = eye.z;
+      // The sway of each step moves the eye along the view's right.
+      cx -= Math.sin(f.yaw) * eye.side;
+      cy += Math.cos(f.yaw) * eye.side;
+      this.bob = eye.phase;
+      this.bobAmp = eye.amp;
     }
     // Stepping sideways leans the view a little into the step (eases in and out).
     const side = me && this.options.tilt && !((me.player?.downed ?? 0) > 0) ? me.vel.y * Math.cos(f.yaw) - me.vel.x * Math.sin(f.yaw) : 0;
@@ -208,7 +216,7 @@ export class Renderer {
     this.particles.update(f.dt, wind, tiles, state.volume);
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.options.fovDegrees,
-      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind }) : null, realm: state.realm, time: this.time, ripples: this.ripples, fogStirs: this.fogStirs,
+      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind }) : null, realm: state.realm, time: this.time, ripples: this.ripples, fogStirs: this.fogStirs,
       post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : 0, levels: this.options.colourLevels, fx: this.options.fx },
     });
     return true;
