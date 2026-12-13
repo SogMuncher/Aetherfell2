@@ -210,6 +210,22 @@ for (const w of [null, 'gear:axe:iron:common']) {
   sim.state.entities.delete(999999);
   for (let k = 0; k < 24; k++) shot(`throw_${k}`, false, false, vm);
 }
+// Drinking a draught with a sword in hand: it comes up in the other hand to the mouth, tips, and goes.
+{
+  pose('gear:sword:iron:common', 'rest', 0);
+  const vm = new ViewModel();
+  shot('drink_before', false, true, vm);
+  const before = surface.pixels.slice();
+  vm.onEvent({ type: 'consumed', entity: me.id, item: 'healingDraught', x: 0, y: 0, z: 0 }, sim.state, me.id);
+  let most = 0;
+  for (let k = 0; k < 60; k++) {
+    shot(`drink_${k}`, false, false, vm);
+    let changed = 0;
+    for (let i = 0; i < before.length; i++) if (surface.pixels[i] !== before[i]) changed++;
+    most = Math.max(most, changed);
+  }
+  check('drinking brings the draught up to your mouth', most > 1500, `${most} pixels`);
+}
 // Climbing a chain: the sword goes down and both fists climb hand over hand.
 {
   pose('gear:sword:iron:common', 'rest', 0);

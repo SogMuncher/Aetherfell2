@@ -163,6 +163,11 @@ export interface ViewmodelDef {
     rest: { x: number; y: number; z: number };
     climb: { x: number; y: number; z: number; reach: number; grip: number };
     release: { push: { x: number; y: number; z: number }; time: number; snap: number; flare: number; judder: number };
+    /**
+     * Eating or drinking (render/entities/viewEat.ts): the thing's picture, `size` m across, comes up in the other hand
+     * from `from` to `to` over `rise` of `time` s, leans `lean` rad and tips `tip` rad more toward you, and goes down over `fall`.
+     */
+    eat: { from: { x: number; y: number; z: number }; to: { x: number; y: number; z: number }; size: number; time: number; rise: number; fall: number; lean: number; tip: number };
     follow: number;
     glow: number;
     shiver: number;

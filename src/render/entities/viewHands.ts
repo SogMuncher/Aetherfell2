@@ -5,6 +5,7 @@ import { glowDisc } from '../vfx/glow';
 import type { Surface } from '../vfx/glow';
 import { paintFist } from './viewFist';
 import { smooth } from './viewPose';
+import { ViewEat } from './viewEat';
 
 type Point = { x: number; y: number; z: number };
 
@@ -46,9 +47,11 @@ export class ViewHands {
   /** A spell just let go (its look, seconds since), or one that fizzled (seconds of shudder left). */
   private freed: { look: MoteLook; t: number } | null = null;
   private fizzled = 0;
+  private readonly eat = new ViewEat();
 
   onEvent(e: SimEvent, localId: number, def: ViewmodelDef['hands']): void {
-    if (e.type === 'spellCast' && e.entity === localId) {
+    if (e.type === 'consumed' && e.entity === localId) this.eat.start(e.item);
+    else if (e.type === 'spellCast' && e.entity === localId) {
       const sp = spellFor(CONTENT, e.spell);
       if (sp) this.freed = { look: sp.look.motes, t: 0 };
     } else if (e.type === 'fizzle' && e.entity === localId) this.fizzled = def.release.time;
@@ -72,8 +75,10 @@ export class ViewHands {
     }
     this.fizzled = Math.max(0, this.fizzled - f.dt);
     const judder = (this.fizzled / rel.time) * rel.judder;
-    const want = f.climbing ? def.away : cast || this.freed || this.fizzled > 0 ? def.cast : f.main ? (f.guard ? def.offGuard : f.work > 0.5 ? def.work : def.off) : def.away;
+    const want = f.climbing || this.eat.busy ? def.away : cast || this.freed || this.fizzled > 0 ? def.cast : f.main ? (f.guard ? def.offGuard : f.work > 0.5 ? def.work : def.off) : def.away;
     const off = this.off ?? (this.off = { ...def.away });
+    // Eating or drinking takes the other hand at once (it comes back up from below after).
+    if (this.eat.busy) Object.assign(off, def.away);
     const k = 1 - Math.exp(-def.follow * f.dt);
     off.x += (want.x - off.x) * k;
     off.y += (want.y - off.y) * k;
@@ -122,5 +127,6 @@ export class ViewHands {
       const right = at({ x: f.main.x + l.x * this.lift, y: f.main.y + l.y * this.lift, z: f.main.z + l.z * this.lift });
       if (right.y - right.s < H) paintFist(vp, right.x, right.y, right.s, 1, f.r, f.g, f.b, def.glove);
     }
+    this.eat.draw(vp, f.dt, def, focal, f.r, f.g, f.b, f.moved);
   }
 }
