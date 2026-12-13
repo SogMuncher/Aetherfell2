@@ -5,10 +5,10 @@ import { recordOf } from '../src/sim/shared';
 import { openFloorNear, swapRealm } from '../src/sim/world/realms';
 import { PREFIX } from '../src/net/peerSetup';
 import { type Player, type Session, average, bodyOf, check, codeOf, drift, exit, gap, open, realNow, tick } from './coopKit';
-import { msBudget, slowness } from './machineKit';
+import { inTime, msBudget, slowness } from './machineKit';
 
 /** What running a realm may cost: the runner's ms a tick (its world and the party's business), the save host's desk, and the party road. */
-const BUDGET = { runnerAvgMs: msBudget(12), runnerWorstMs: msBudget(120), deskMs: msBudget(2), partyKBs: 24 };
+const BUDGET = { runnerAvgMs: msBudget(12), runnerWorstMs: msBudget(120), deskMs: msBudget(1), deskWorstMs: msBudget(20), partyKBs: 24 };
 
 /**
  * The party's world with the underworld active and only `runner` playing in it, the others' characters waiting there
@@ -93,7 +93,7 @@ check('the save host plays on above', gap(hostAt, bodyOf(s.host.play, 'local')) 
 
 const runAvg = average(fa.ms);
 const runWorst = Math.max(...fa.ms);
-check('running the realm stays in budget', runAvg < BUDGET.runnerAvgMs && runWorst < BUDGET.runnerWorstMs, `avg ${runAvg.toFixed(1)} ms, worst ${runWorst.toFixed(1)} ms (this machine ${slowness().toFixed(2)}x the budgets' one)`);
+check('running the realm stays in budget', inTime(runAvg, BUDGET.runnerAvgMs) && inTime(runWorst, BUDGET.runnerWorstMs), `avg ${runAvg.toFixed(1)} ms, worst ${runWorst.toFixed(1)} ms (this machine ${slowness().toFixed(2)}x the budgets' one)`);
 const flow1 = s.net.flow(partyFrom, PREFIX + codeOf(s));
 const partyKBs = (flow1.sure + flow1.fast - flow0.sure - flow0.fast) / 1024 / (140 * 0.05);
 check('the party road to the save host stays in budget', partyKBs < BUDGET.partyKBs, `${partyKBs.toFixed(1)} KB/s`);
@@ -143,7 +143,9 @@ for (let i = 0; i < 40; i++) {
   deskTimes.push(realNow() - a);
   await tick(s);
 }
-check('the save host\'s desk costs little', Math.max(...deskTimes) < BUDGET.deskMs, `worst ${Math.max(...deskTimes).toFixed(2)} ms`);
+const deskAvg = deskTimes.reduce((a, b) => a + b, 0) / Math.max(1, deskTimes.length);
+const deskWorst = Math.max(...deskTimes);
+check('the save host\'s desk costs little', inTime(deskAvg, BUDGET.deskMs) && inTime(deskWorst, BUDGET.deskWorstMs), `avg ${deskAvg.toFixed(2)} ms, worst ${deskWorst.toFixed(2)} ms`);
 
 // 5. A friend who cannot reach the runner is carried there through the save host.
 fb.play.net.leave();

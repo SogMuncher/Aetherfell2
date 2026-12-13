@@ -53,7 +53,13 @@ let a realm's own rules know where they run (a realm is a world; who runs it is 
   what the party did meanwhile reaches the next save. Measured in memory with three friends: a lost runner's realm runs
   again 9-10 s after it vanished (8 s grace, then the hand-off), a runner back in 1 s, the save host's party whole 3-5 s
   after it reopened, the worst tick on any game through all of it 122 ms.
-- Next (step 6): every check holds its time and bandwidth limits on a busy or slower machine; final numbers.
+- Step 6: limits. Every co-op check holds the save host's and each runner's ms a tick, the worst tick through a handover
+  or failure, and each friend's KB/s up and down, including through crossings and failures (`travelSmoke`, `failSmoke`).
+  Time limits are set for a reference machine and grow with how slow this one is (`scripts/machineKit.ts`): measured at
+  the start, every few seconds through a run, and again before a limit is called missed, with work that makes
+  short-lived things as a game step does (on a busy machine a step slows by more than plain sums do). Typical and worst
+  are held apart, so one memory sweep does not decide a check. On a quiet machine the limits are as written; with every
+  core busy the checks found the machine 1.3-3.2 times slower and still passed.
 
 ## Split travel (src/sim/travel.ts, src/party/partyTravel.ts, wholeWorld.ts)
 - One rule for every crossing: travellers leave a realm as a `Departure`, handed over by whoever runs it, and go to

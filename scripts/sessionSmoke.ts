@@ -3,7 +3,7 @@ import { PREFIX } from '../src/net/peerSetup';
 import { Simulation, createState } from '../src/sim';
 import { MemoryNet } from './netKit';
 import { type Session, average, bodyOf, check, drift as driftFrom, exit, gap, open, player, tick as tickAll } from './coopKit';
-import { msBudget, slowness } from './machineKit';
+import { inTime, msBudget, slowness } from './machineKit';
 
 /** What one session may cost: host ms per tick (2 friends, the world loading round them) and bytes per second to and from each friend. */
 const BUDGET = { hostAvgMs: msBudget(12), hostWorstMs: msBudget(120), downKBs: 40, upKBs: 8 };
@@ -49,7 +49,7 @@ const tick = (s: Session): Promise<void> => tickAll(s);
   });
   const avg = average(s.host.ms);
   const worst = Math.max(...s.host.ms);
-  check('host step stays in budget with two friends walking', avg < BUDGET.hostAvgMs && worst < BUDGET.hostWorstMs, `avg ${avg.toFixed(1)} ms, worst ${worst.toFixed(1)} ms (this machine ${slowness().toFixed(2)}x the budgets' one)`);
+  check('host step stays in budget with two friends walking', inTime(avg, BUDGET.hostAvgMs) && inTime(worst, BUDGET.hostWorstMs), `avg ${avg.toFixed(1)} ms, worst ${worst.toFixed(1)} ms (this machine ${slowness().toFixed(2)}x the budgets' one)`);
   check('each friend\'s updates stay in budget', down.every((k) => k < BUDGET.downKBs), down.map((k) => `${k.toFixed(1)} KB/s`).join(', '));
   check('each friend\'s keys stay in budget', up.every((k) => k < BUDGET.upKBs), up.map((k) => `${k.toFixed(2)} KB/s`).join(', '));
 
