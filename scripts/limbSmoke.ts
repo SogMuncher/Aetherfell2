@@ -129,6 +129,19 @@ for (const raised of [false, true]) {
   check('a hurt limb is drawn bloodied', !!hurt && hurt.def.parts.some((p) => p.stain && p.stain.share > 0) && !(clean?.def.parts.some((p) => p.stain)));
 }
 
+// A traveller alone, down with a lost arm, wakes at the road whole (as a friend's revive would leave them).
+{
+  const { sim, me } = world();
+  me.severed = { arms: 1 };
+  me.limbHarm = { legs: 5 };
+  me.hp = 1;
+  sim.state.queues.effects.push({ target: { kind: 'entity', id: me.id }, effects: [{ type: 'damage', amount: 50, kind: 'blunt' }], source: null, from: null });
+  sim.step();
+  const wasDown = (me.player?.downed ?? 0) > 0;
+  for (let i = 0; i < 20 * 31 && (me.player?.downed ?? 0) > 0; i++) sim.step();
+  check('a traveller who wakes at the road alone has their lost limbs back', wasDown && (me.player?.downed ?? 1) === 0 && !me.severed && !me.limbHarm);
+}
+
 // Pictures leave a lost limb out, and can paint it alone.
 for (const id of ['raider', 'wolf']) {
   const art = CONTENT.art[id];
