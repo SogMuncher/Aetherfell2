@@ -13,7 +13,7 @@
   hallway), so walking below is never heard as a switch. The deep has cave air, drips, rumbles, moans.
 - 3D: `engine.spatial(right, up, ahead, open, prio)` takes one of 48 pooled HRTF channels (`emitters.ts`); when all are
   busy the least important (loudness x prio, less as it nears its end) fades out for the newcomer, so nothing important is
-  ever dropped. Held channels are re-aimed 20 times a second (`follow`), so a sound stays where it happened as you turn and walk. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`
+  ever dropped; a channel taken from a sound still fading glides to its new place and level, so the fade never clicks. Held channels are re-aimed 20 times a second (`follow`), so a sound stays where it happened as you turn and walk. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`
   turns a world point into that frame and asks `soundPaths.ts` `hear()` how it gets to the ear. Blocked: the
   best way out (edges by the blockage, else an A* walk of <=96 1 m cells to the first spot that sees the ear, e.g. the
   door, else a bounce off a traced wall spot) becomes where it is heard from, at the walked distance, duller per detour;

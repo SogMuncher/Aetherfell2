@@ -82,9 +82,9 @@ export class Emitters {
       this.dropped++;
       return null;
     }
-    this.free(slot, now);
+    const ringing = this.free(slot, now);
     const tone = Math.min(Math.max(600, 16000 / (1 + d / 10)), POOL.wallTone * Math.pow(18000 / POOL.wallTone, open * open));
-    this.aim(slot, p, d, level, tone, Math.min(1, d / (d + 12) + (1 - open) * POOL.wallEcho), now);
+    this.aim(slot, p, d, level, tone, Math.min(1, d / (d + 12) + (1 - open) * POOL.wallEcho), now, ringing);
     const gain = ctx.createGain();
     gain.connect(slot.lp);
     const use: Use = { gain, score, until: now + POOL.minHold, slot, follow: p.follow };
@@ -96,11 +96,11 @@ export class Emitters {
       const level2 = th.level / (1 + d2 / POOL.falloff);
       const twin = this.pick(now, level2 * p.prio);
       if (twin && twin !== slot) {
-        this.free(twin, now);
+        const ringing2 = this.free(twin, now);
         const tap = ctx.createGain();
         gain.connect(tap);
         tap.connect(twin.lp);
-        this.aim(twin, th, d2, level2, POOL.wallTone * (1 + 2 * th.level), POOL.wallEcho, now);
+        this.aim(twin, th, d2, level2, POOL.wallTone * (1 + 2 * th.level), POOL.wallEcho, now, ringing2);
         use.twin = { gain: tap, score: level2 * p.prio, until: use.until, slot: twin };
         twin.use = use.twin;
       }
@@ -115,25 +115,33 @@ export class Emitters {
     if (u?.twin && u.twin.slot.use === u.twin && end > u.twin.until) u.twin.until = end;
   }
 
-  /** Clears a channel for a new sound: one still ringing gives way with a quick fade. */
-  private free(slot: Slot, now: number): void {
+  /** Clears a channel for a new sound: one still ringing gives way with a quick fade (true when it was ringing). */
+  private free(slot: Slot, now: number): boolean {
     const old = slot.use;
+    let ringing = false;
     if (old) {
       // A sound still ringing gives way with a quick fade, never a click.
       if (old.until > now) {
+        ringing = true;
         old.gain.gain.setValueAtTime(1, now);
         old.gain.gain.linearRampToValueAtTime(0, now + POOL.steal);
       }
       const g = old.gain;
       setTimeout(() => g.disconnect(), Math.max(0, old.until - now) * 1000 + 100);
     }
+    return ringing;
   }
 
-  private aim(slot: Slot, p: Spot, d: number, level: number, tone: number, echo: number, now: number): void {
-    slot.lp.frequency.setValueAtTime(tone, now);
-    slot.level.gain.setValueAtTime(level, now);
-    slot.echo.gain.setValueAtTime(echo, now);
-    this.point(slot, p, d, now, 0);
+  /** Sets a channel's place, level, tone and echo; a channel taken from a sound still fading glides there, so the fade never jumps. */
+  private aim(slot: Slot, p: Spot, d: number, level: number, tone: number, echo: number, now: number, glide = false): void {
+    const set = (q: AudioParam, v: number): void => {
+      if (glide) q.setTargetAtTime(v, now, POOL.steal / 3);
+      else q.setValueAtTime(v, now);
+    };
+    set(slot.lp.frequency, tone);
+    set(slot.level.gain, level);
+    set(slot.echo.gain, echo);
+    this.point(slot, p, d, now, glide ? POOL.steal / 3 : 0);
   }
 
   private point(slot: Slot, p: Spot, d: number, now: number, glide: number): void {
