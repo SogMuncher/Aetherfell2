@@ -63,6 +63,8 @@ for (const raised of [false, true]) {
   check(`a party member follows the traveller${where}`, d < 6 && (!raised || v.z > me.z - 0.5), `${d.toFixed(1)} m behind, z ${v.z.toFixed(1)}`);
 
   // Fight: a wolf coming at the party is set upon.
+  // Open ground for the fight: a wolf set down inside a tree or bush cannot move at all.
+  for (let j = -2; j <= 6; j++) for (let i = -2; i <= 9; i++) if (sim.tiles.blocked(me.pos.x + i, me.pos.y + j)) sim.tiles.setKind(Math.floor(me.pos.x + i), Math.floor(me.pos.y + j), CONTENT.tileIds.grass ?? 0);
   const w = spawn('wolf', me.pos.x + 6, me.pos.y + 3, { ...at, z: me.z, prevZ: me.z });
   let fought = false;
   for (let t = 0; t < 60 && !fought; t++) {

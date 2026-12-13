@@ -1,4 +1,4 @@
-export type { SurfaceLayer, SurfaceDef, BiomeWhen, BiomeDef, LandLayer, WayGradeDef, DeckLook, ShoreRule, WaterGenDef, WorldGenDef } from './worldgen';
+export type { SurfaceLayer, SurfaceDef, BiomeWhen, BiomeDef, LandLayer, LandMask, WayGradeDef, DeckLook, ShoreRule, WaterGenDef, WorldGenDef } from './worldgen';
 import type { ShownState } from './matter';
 import type { YieldDef } from './defs/recipes';
 /**
@@ -206,6 +206,8 @@ export type BiomeId = string;
 export interface WorldSample {
   ground: number;
   biome: BiomeId;
+  /** Warmth 0..1 here, height included (Terrain.heat). */
+  heat: number;
   /** 0..1 how wooded the area is. */
   trees: number;
   /** 0..1 how close to a road centre. */
