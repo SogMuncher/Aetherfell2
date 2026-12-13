@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, unzlibSync, zlibSync } from 'fflate';
-import type { Chunk, Entity, JournalEntry, Location, Quest, RealmId, RealmWorld, SimState, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
+import type { Chunk, Entity, Home, JournalEntry, Location, Quest, RealmId, RealmWorld, SimState, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
 import { emptyQueues, packKey } from '../../types';
 import { CONTENT } from '../../content';
 import { keepFolk } from './keepFolk';
@@ -59,6 +59,7 @@ interface SaveFile {
   journal: JournalEntry[];
   quests: Quest[];
   nextQuestId: number;
+  homes?: Home[];
   /** Characters of travellers who were not present (added after version 3; older saves have none). */
   absent?: Record<string, Entity>;
   /** The 3D layer, a brick at a time (added after version 3; older saves have none). */
@@ -154,6 +155,7 @@ export function serialize(state: SimState): Uint8Array {
     factions: state.factions,
     journal: state.journal,
     quests: state.quests,
+    homes: state.homes ?? [],
     nextQuestId: state.nextQuestId,
     absent: state.absent,
     volume: state.volume.allBricks(),
@@ -237,6 +239,7 @@ export function deserialize(bytes: Uint8Array, regen: Regen, makeVolume: () => V
     factions: f.factions,
     journal: f.journal,
     quests: f.quests,
+    homes: Array.isArray(f.homes) ? f.homes : [],
     nextQuestId: f.nextQuestId,
     absent: typeof f.absent === 'object' && f.absent !== null ? f.absent : {},
     queues: emptyQueues(),

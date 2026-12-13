@@ -25,6 +25,9 @@
   Craft over `level`, `rules.crafting.grade`, own make roll). `mend` mends the held piece with one `worked` item at its workplace.
   Enchanting (`enchant` recipe at an `altar`): `enchantPlan` binds the first fitting `rune:<id>` stone (enchant row `rune`) into the held piece;
   each carried `shard` adds strength (id `:embers*2`, `gear.rules.enchantStep/strongest`); `rules.crafting.misfire` bursts the enchant's `hit` in an area.
+  Building (`sim/rpg/placing.ts`, check `buildSmoke`): `makes.tile` lays a cell where you look (settles down its column until held; `shape`, `tall`),
+  `ground` paves, `structure` raises a kit (`sim/raise.ts`, shared with the build cheat). A thing with `claims` you set down adds `state.homes`
+  (owners = players, `guarded` inside a city); resting in it binds `binds` scrolls home. P (input) works the last recipe again.
   Crafters: a role's `trade.teach` sells its first unknown recipe in talk, and watching them at the workplace for `crafting.watch` s teaches it (`sheet.watched`).
   Hauling (`rpg/carrying.ts`): F on a `hitch` thing hitches it (`actor.towing`/`towedBy`), `tow` rolls it `gap` behind, it comes
   loose past `loose` or in deep water; `towSpeed` slows the puller by load x ground `roll`. A destroyed `store` spills `stored`.

@@ -183,6 +183,8 @@ export interface ThingDef {
   hitch?: HitchDef;
   /** A workplace kind recipes ask for (`RecipeDef.at`): 'bench', 'forge', 'anvil', 'loom', 'tannery'. */
   workplace?: string;
+  /** Made and set down by a traveller, it claims a home this many metres round for them and their party. */
+  claims?: number;
   /** Holds loot. With a lock, the key item is needed (or brute force). */
   container?: { loot: LootId; lock?: ItemId };
   /** Flies: its cells are built into the 3D layer and carried as one moving frame. */
