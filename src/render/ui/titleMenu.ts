@@ -4,6 +4,26 @@ import type { MenuAction } from './uiTypes';
 import { esc } from './pieces';
 import { buildMaking } from './making';
 
+/** The key list under the menu, one line each (markup: keys in kbd tags). */
+const KEYS: readonly string[] = [
+  '<kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint',
+  '<kbd>Space</kbd> jump · hold in the air to glide',
+  '<kbd>LMB</kbd> swing · <b>hold</b> to wind up a heavy blow (costs stamina)',
+  'mouse sideways = sweep that way · still = thrust · pull down = chop. Walls, doors and trees can be struck too',
+  '<kbd>RMB</kbd> guard (tap just before a hit to parry)',
+  '<kbd>Q</kbd>/<kbd>MMB</kbd> cast · <kbd>B</kbd> runebook',
+  '<kbd>E</kbd> use / talk / open / revive',
+  '<kbd>F</kbd> grab, then throw · <kbd>G</kbd> throw what is in your hands (look down to set it at your feet)',
+  '<kbd>R</kbd> sheathe or draw what is in your hands',
+  '<kbd>1</kbd>–<kbd>4</kbd> quick use (draught, flask, bread…) · in the bag, click an item then a number to change a key',
+  '<kbd>I</kbd>/<kbd>Tab</kbd> bag (drag items onto the world to throw, or things lying nearby into the bag)',
+  '<kbd>C</kbd> you: armour on a paperdoll, stats, skills, afflictions (double-click armour in the bag to wear it, drag anything onto the hands to hold it)',
+  '<kbd>K</kbd> making · <kbd>P</kbd> make the last thing again',
+  '<kbd>J</kbd> journal · <kbd>M</kbd> map',
+  '<kbd>F5</kbd> save · <kbd>F9</kbd> load · <kbd>F3</kbd> frame rate',
+  '<kbd>Esc</kbd>/<kbd>O</kbd> settings and debug cheats · <kbd>Esc</kbd> also closes windows and leaves a conversation',
+];
+
 /** Fills the title menu panel and wires its buttons. */
 export function buildTitleMenu(menuEl: HTMLElement, hasSave: boolean, openSettings: () => void, onMenu: (a: MenuAction, name: string, code: string, making?: Making) => void, preview: (m: Making) => Entity): void {
   const params = new URLSearchParams(location.search);
@@ -13,22 +33,7 @@ export function buildTitleMenu(menuEl: HTMLElement, hasSave: boolean, openSettin
     <div class="row">Name <input id="af-name" maxlength="16" value="${esc(localStorage.getItem('aetherfell2.name') ?? 'Wanderer')}"></div>
     <div class="row"><button data-a="solo">New journey</button>${hasSave ? '<button data-a="continue">Continue</button>' : ''}<button data-a="host">Host co-op</button><button data-settings>Settings</button></div>
     <div class="row">Friend's code <input id="af-code" maxlength="8" value="${esc(code)}" placeholder="ABCD12"> <button data-a="join">Join</button></div>
-    <div class="keys">
-      <div><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint</div>
-      <div><kbd>Space</kbd> jump · hold in the air to glide</div>
-      <div><kbd>LMB</kbd> swing · <b>hold</b> to wind up a heavy blow (costs stamina)</div>
-      <div>mouse sideways = sweep that way · still = thrust · pull down = chop. Walls, doors and trees can be struck too</div>
-      <div><kbd>RMB</kbd> guard (tap just before a hit to parry)</div>
-      <div><kbd>Q</kbd>/<kbd>MMB</kbd> cast · <kbd>B</kbd> runebook</div>
-      <div><kbd>E</kbd> use / talk / open / revive</div>
-      <div><kbd>F</kbd> grab, then throw · <kbd>G</kbd> throw what is in your hands (look down to set it at your feet)</div>
-      <div><kbd>1</kbd>–<kbd>4</kbd> quick use (draught, flask, bread…) · in the bag, click an item then a number to change a key</div>
-      <div><kbd>I</kbd> bag (drag items onto the world to throw, or things lying nearby into the bag)</div>
-      <div><kbd>C</kbd> you: armour on a paperdoll, stats, skills, afflictions (double-click armour in the bag to wear it, drag anything onto the hands to hold it)</div>
-      <div><kbd>J</kbd> journal · <kbd>M</kbd> map</div>
-      <div><kbd>F5</kbd> save · <kbd>F9</kbd> load · <kbd>F3</kbd> debug</div>
-      <div><kbd>Esc</kbd>/<kbd>O</kbd> settings and debug cheats</div>
-    </div>`;
+    <div class="keys">${KEYS.map((k) => `<div>${k}</div>`).join('')}</div>`;
   // Enter in a field does what that row is for.
   const press = (field: string, button: string): void => menuEl.querySelector(field)?.addEventListener('keydown', (ev) => {
     if ((ev as KeyboardEvent).key === 'Enter') menuEl.querySelector<HTMLButtonElement>(button)?.click();

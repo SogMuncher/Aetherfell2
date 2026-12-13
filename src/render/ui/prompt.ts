@@ -38,17 +38,22 @@ export function promptText(state: SimState, e: Entity): string {
     if (d.station) text = `<kbd>E</kbd> ${esc(d.station.text)}`;
     else if (d.store) text = `<kbd>E</kbd> Open the ${name}`;
     else if (d.onJump) text = `Jump from the ${name} to be flung out and up`;
-    else if (d.use) text = best.cooldown > 0 ? `A ${name}` : `<kbd>E</kbd> Use ${name}`;
+    else if (d.use) text = best.cooldown > 0 ? `${aOr(name)} ${name}` : `<kbd>E</kbd> Use the ${name}`;
     else if (d.talk) text = `<kbd>E</kbd> Talk to ${esc(best.npc?.name ?? name)}`;
     else if (d.container) {
       const lock = d.container.lock && best.container?.locked ? ` (locked — needs a ${esc(CONTENT.items[d.container.lock]?.name.toLowerCase() ?? 'key')})` : '';
-      text = best.container?.opened ? `Empty ${name}` : `<kbd>E</kbd> Open ${name}${lock}`;
+      text = best.container?.opened ? `The ${name} is empty` : `<kbd>E</kbd> Open the ${name}${lock}`;
     } else if (best.item) text = `<kbd>E</kbd> Take ${name}${best.item.count > 1 ? ` ×${best.item.count}` : ''}`;
     else if ((best.player?.downed ?? 0) > 0) text = `<kbd>E</kbd> Revive ${esc(best.player?.name ?? '')}`;
     else if (d.carry && d.body.mass <= 60) text = `<kbd>F</kbd> Grab ${name}`;
-    else if (d.contact) text = `A ${name}. Something heavy stepping on it would set it off.`;
+    else if (d.contact) text = `${aOr(name)} ${name}. Something heavy stepping on it would set it off.`;
   }
   return text;
+}
+
+/** 'A' or 'An' before a name. */
+function aOr(name: string): string {
+  return /^[aeiou]/i.test(name) ? 'An' : 'A';
 }
 
 export function thingName(e: Entity): string {
