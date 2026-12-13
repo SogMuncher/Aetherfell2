@@ -84,7 +84,7 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
     spin: true,
     layers: [
       { kind: 'noise', salt: 79, cells: 4, amount: [16, 14, 10] },
-      { kind: 'patches', salt: 80, cells: 4, above: 0.7, colour: [160, 124, 72], keep: 0.55 },
+      { kind: 'patches', salt: 152, cells: 4, above: 0.7, colour: [160, 124, 72], keep: 0.55 },
       { kind: 'speckle', salt: 81, chance: 0.05, add: [-40, -36, -30] },
     ],
   },
@@ -122,7 +122,8 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
     shine: 0.3,
     layers: [
       { kind: 'noise', salt: 91, cells: 4, amount: [10, 10, 10] },
-      { kind: 'patches', salt: 92, cells: 8, above: 0.7, colour: [112, 64, 38], keep: 0.5 },
+      { kind: 'noise', salt: 92, cells: 8, amount: [18, 6, 0] },
+      { kind: 'speckle', salt: 140, chance: 0.04, add: [36, 12, -2] },
     ],
   },
   // Sods of turf on a roof: grass with earth showing through.
