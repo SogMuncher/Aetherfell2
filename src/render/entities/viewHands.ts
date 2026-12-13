@@ -1,0 +1,73 @@
+// Your bare hands in first person: fists that punch along the swing paths, the other hand at rest or raised to cast.
+import type { HandPose, MoteLook, SpellId, ViewmodelDef } from '../../types';
+import { CONTENT, spellFor } from '../../content';
+import { glowDisc } from '../vfx/glow';
+import type { Surface } from '../vfx/glow';
+import { paintFist } from './viewFist';
+
+type Point = { x: number; y: number; z: number };
+
+/** What the hands show this frame. `main`: the right fist's pose when nothing is held (null = an item is in it). */
+export interface HandsFrame {
+  main: HandPose | null;
+  guard: boolean;
+  /** No swing, guard or charge under way: the bare fist rises into view to rest. */
+  still: boolean;
+  /** A spell being gathered (the caster's sheet). */
+  channel: { spell: SpellId; t: number } | null;
+  /** The walk's bob, the turn's drag and the item's weight on the main hand (m), shared by the other. */
+  moved: Point;
+  /** Light on the hands (multipliers). */
+  r: number;
+  g: number;
+  b: number;
+  dt: number;
+  time: number;
+}
+
+/**
+ * Empty-handed, both fists show: the right follows the swing paths (a jab is the thrust, the cuts are hooks), the left
+ * waits low or comes up with the guard. Gathering a spell raises the left hand, armed or not, its glow swelling as the
+ * spell readies. The left hand eases between places and slips below the view when nothing calls for it.
+ */
+export class ViewHands {
+  private off: Point | null = null;
+  private lift = 0;
+
+  draw(vp: Surface, f: HandsFrame, def: ViewmodelDef['hands'], focal: number): void {
+    const W = vp.width;
+    const H = vp.height;
+    const sp = f.channel ? spellFor(CONTENT, f.channel.spell) : undefined;
+    const cast: { look: MoteLook; frac: number } | null = sp && f.channel ? { look: sp.look.motes, frac: Math.min(1, f.channel.t / Math.max(1, sp.channel)) } : null;
+    const want = cast ? def.cast : f.main ? (f.guard ? def.offGuard : def.off) : def.away;
+    const off = this.off ?? (this.off = { ...def.away });
+    const k = 1 - Math.exp(-def.follow * f.dt);
+    off.x += (want.x - off.x) * k;
+    off.y += (want.y - off.y) * k;
+    off.z += (want.z - off.z) * k;
+    const at = (p: Point): { x: number; y: number; s: number } => {
+      const sc = (focal * H) / Math.max(0.15, p.z);
+      return { x: W / 2 + p.x * sc, y: H / 2 - p.y * sc, s: def.size * sc };
+    };
+    // A gathering spell trembles the hand a little as it nears its full strength.
+    const shiver = cast ? cast.frac * def.shiver : 0;
+    const left = at({ x: off.x + f.moved.x + Math.sin(f.time * 47) * shiver, y: off.y + f.moved.y + Math.cos(f.time * 39) * shiver, z: off.z + f.moved.z });
+    if (left.y - left.s < H) {
+      paintFist(vp, left.x, left.y, left.s, -1, f.r, f.g, f.b, def.glove);
+      if (cast) {
+        const c = cast.look.core;
+        const e = cast.look.edge;
+        const pulse = 1 + Math.sin(f.time * 9) * 0.12;
+        const r = left.s * (def.glow + cast.frac * def.glow * 1.5) * pulse;
+        glowDisc(vp, left.x, left.y - left.s * 1.1, r * 1.8, e.r, e.g, e.b, 0.2 + cast.frac * 0.25);
+        glowDisc(vp, left.x, left.y - left.s * 1.1, r, c.r, c.g, c.b, 0.45 + cast.frac * 0.4);
+      }
+    }
+    this.lift += ((f.main && f.still ? 1 : 0) - this.lift) * k;
+    if (f.main) {
+      const l = def.rest;
+      const right = at({ x: f.main.x + l.x * this.lift, y: f.main.y + l.y * this.lift, z: f.main.z + l.z * this.lift });
+      if (right.y - right.s < H) paintFist(vp, right.x, right.y, right.s, 1, f.r, f.g, f.b, def.glove);
+    }
+  }
+}

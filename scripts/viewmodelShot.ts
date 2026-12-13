@@ -4,7 +4,7 @@ import { Simulation, createState } from '../src/sim';
 import { ViewModel } from '../src/render/entities/viewModel';
 import { computeEnv, LightMap } from '../src/render/lighting';
 import type { Surface } from '../src/render/vfx/glow';
-import type { Entity, SwingDir } from '../src/types';
+import type { Entity, SpellId, SwingDir } from '../src/types';
 import { dirAngle } from '../src/content';
 
 declare const process: { env: Record<string, string | undefined> };
@@ -147,5 +147,21 @@ for (const w of ['gear:sword:iron:common', 'torch']) {
 }
 pose('gear:sword:iron:common', 'guard', 0);
 shot('guard_sword', false);
+// Bare hands: a raised guard, a punch, and the off hand lifted to gather a spell (armed and bare).
+pose(null, 'guard', 0);
+check('fists draw in a guard', shot('guard_fist', false) > 400);
+pose(null, 'thrust', 0.4);
+check('a punch draws', shot('punch_fist', false) > 400);
+for (const w of [null, 'gear:sword:iron:common']) {
+  pose(w, 'rest', 0);
+  shot(`still_${w ?? 'fist'}`, true);
+  const before = surface.pixels.slice();
+  me.actor!.sheet.channel = { spell: 'fire' as SpellId, t: 30 };
+  shot(`cast_${w ?? 'fist'}`, true);
+  delete me.actor!.sheet.channel;
+  let changed = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W / 2; x++) if (surface.pixels[y * W + x] !== before[y * W + x]) changed++;
+  check(`casting lifts a glowing hand on the left (${w ?? 'fist'})`, changed > 300, `${changed} pixels`);
+}
 console.log(failed === 0 ? 'viewmodelShot: all passed' : `viewmodelShot: ${failed} failed`);
 if (failed) throw new Error('viewmodel checks failed');

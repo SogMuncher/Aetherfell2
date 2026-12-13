@@ -142,6 +142,25 @@ export interface ViewmodelDef {
    * `most` m; `tilt` rad of roll per m it is left aside; a jump of over `reset` m (a door) is ignored. Walking steadily moves nothing.
    */
   inertia: { side: number; up: number; ahead: number; stiff: number; damp: number; most: number; tilt: number; reset: number };
+  /**
+   * Bare hands (render/entities/viewHands.ts): fists `size` m from middle to knuckles in `glove` colour. The other (left)
+   * hand waits at `off` (at `offGuard` with your guard up), rises to `cast` while you gather a spell (glowing `glow` of its
+   * size, more as it readies, trembling `shiver` m when nearly ready) and goes `away` below the view when an item is held;
+   * it moves there at `follow`/s. Places are like a HandPose's: m right, up and ahead of the eye. The bare right fist
+   * rises by `rest` while no swing, guard or charge is under way, so it sits in view rather than at the bottom edge.
+   */
+  hands: {
+    size: number;
+    glove: number;
+    off: { x: number; y: number; z: number };
+    offGuard: { x: number; y: number; z: number };
+    cast: { x: number; y: number; z: number };
+    away: { x: number; y: number; z: number };
+    rest: { x: number; y: number; z: number };
+    follow: number;
+    glow: number;
+    shiver: number;
+  };
   /** While you swing or wind up, the walk's bob on the hand fades out (and back in after) at this rate (1/s). */
   bobFade: number;
   /** Blows ring through the weapon: spring stiffness and damping, how far a blow kicks it back (metres) and twists it (radians). */
