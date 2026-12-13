@@ -136,7 +136,9 @@ export const LAYOUT_CSS = `
 #ui .side table { width: 100%; border-collapse: collapse; }
 #ui .side td { padding: 2px 4px; border-bottom: 1px solid #ffffff12; }
 #ui .map { left: 50%; top: 50%; transform: translate(-50%, -50%); }
-#ui .map canvas { display: block; width: min(70vh, 86vw); height: min(70vh, 86vw); image-rendering: pixelated; }
+#ui .map .map-view { position: relative; width: min(70vh, 86vw); height: min(70vh, 86vw); }
+#ui .map canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+#ui .map canvas.marks { position: absolute; inset: 0; image-rendering: auto; pointer-events: none; }
 #ui .menu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); box-sizing: border-box; text-align: center; }
 #ui .menu h1 { font: 52px var(--serif); margin: 4px 0 0; color: var(--gold); letter-spacing: .05em; }
 #ui .menu .sub { color: var(--dim); margin-bottom: 14px; }
