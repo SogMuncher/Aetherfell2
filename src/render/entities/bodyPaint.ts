@@ -79,6 +79,20 @@ export function lowViewLean(def: ArtDef, solids: readonly Solid[]): number {
  * `lean` dips the view below level (and tilts the picture's up axis back with it, so the projection stays rigid):
  * rows are still heights over the foot, so size, anchor and footprint are unchanged; only which faces show changes.
  */
+/** Thinnest a long part is drawn (pixels from its axis): a leg, antler or haft finer than a pixel would only show where it crosses pixel centres, flickering in and out as it moves. A cone tapers, so its base gets twice that. */
+const THIN_PX = 0.5;
+
+/** The solid as painted: long parts thinner than a pixel widened to one (light and shadows keep the true size). */
+function drawnSize(s: Solid, ppm: number): Solid {
+  const [a, b, c] = s.size;
+  const lineal = s.shape === 'cone' || s.shape === 'drum' ? b : Math.max(a, b, c);
+  if (lineal * ppm < 1.5) return s;
+  const least = (s.shape === 'cone' ? 2 : 1) * THIN_PX / ppm;
+  const grow = (v: number, axis: number): number => (s.shape === 'cone' || s.shape === 'drum') && axis === 1 ? v : Math.max(v, least);
+  const size: Solid['size'] = [grow(a, 0), grow(b, 1), grow(c, 2)];
+  return size[0] === a && size[1] === b && size[2] === c ? s : { ...s, size };
+}
+
 export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, hand: number, radius: number, top: number, cards?: CardSource, lean = 0): Sprite {
   // Always even, so the foot sits on the same pixel grid however far a held item reaches (the body never shifts).
   const w = 2 * (Math.ceil(radius * ppm) + 1);
@@ -106,7 +120,8 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
   const bs = blockers(solids, L);
   // Things darken toward where they meet the ground (light can't reach under and between).
   const aoH = Math.min(0.3, Math.max(0.06, top * 0.18));
-  const prep: Prepared[] = solids.map((s) => {
+  const prep: Prepared[] = solids.map((s0) => {
+    const s = drawnSize(s0, ppm);
     // Middle of the solid and a sphere around it (a cone's middle is halfway up its length).
     const half = s.shape === 'cone' ? s.size[1] * 0.5 : 0;
     const mx = s.c[0] + (s.a[1] ?? 0) * half;
