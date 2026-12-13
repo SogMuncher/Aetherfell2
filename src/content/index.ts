@@ -47,6 +47,7 @@ import { RECIPES } from './recipes';
 import { gearRecipes, recipeNotes } from './gearRecipes';
 import { TILES, TILE_IDS } from './tiles';
 import { VIEWMODEL } from './viewmodel';
+import { VIEW_FEEL } from './viewFeel';
 import { MOVES } from './moves';
 import { POSTURES } from './postures';
 import { WORLD } from './world';
@@ -125,6 +126,7 @@ export const CONTENT: Content = {
   effects: EFFECTS,
   particles: PARTICLES,
   viewmodel: VIEWMODEL,
+  viewFeel: VIEW_FEEL,
   moves: MOVES,
   postures: POSTURES,
 };

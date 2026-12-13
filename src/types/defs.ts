@@ -2,7 +2,7 @@
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
 import type { BrainDef, HabitatDef, LootDef } from './defs/brains';
 import type { BrainId, FactionId, ItemId, LootId, MaterialId, RealmId, RoleId, RuneId, SiteId, StatusId, ThingId } from './defs/ids';
-import type { BurstDef, ParticleDef, ParticleKind, ViewmodelDef } from './vfx';
+import type { BurstDef, ParticleDef, ParticleKind, ViewFeelDef, ViewmodelDef } from './vfx';
 import type { FactionDef, RoleDef, TalkDef } from './defs/social';
 import type { MakingRules } from './player';
 import type { BarkRules, BarkSet } from './defs/speech';
@@ -104,6 +104,8 @@ export interface Content {
   particles: Readonly<Record<ParticleKind, ParticleDef>>;
   /** How the weapon in your hand moves, is lit and reacts to blows in the first-person view (content/viewmodel.ts). */
   viewmodel: ViewmodelDef;
+  /** How your own view shakes, flinches and moves in first person (content/viewFeel.ts). */
+  viewFeel: ViewFeelDef;
   /** How bodies move their joints through each swing and the throw, seen from outside (content/moves.ts). */
   moves: Readonly<Record<MoveId, MoveDef>>;
   /** Body states seen from outside (swimming, gliding, climbing, in the air, casting), in the order they are tried (content/postures.ts). */
