@@ -1,5 +1,5 @@
 // Headless checks: creatures carry a bag (players' own kind), spill all of it when they die, and their brains
-// grab loose items and throw them with the player's pick-up and throw, on the ground and on a 3D floor;
+// grab loose items (and do not wander off with them) and throw them with the player's pick-up and throw, on the ground and on a 3D floor;
 // nothing that leaves your hands, or that you build, ends up inside a wall.
 import { CONTENT, thingDef } from '../src/content';
 import type { BehaviourKind, BrainDef, Entity } from '../src/types';
@@ -54,6 +54,13 @@ for (const raised of [false, true]) {
   spawner(sim).spawn('looseItem', g.pos.x + 3, g.pos.y, { ...at, item: { id: 'firePot', count: 1 } });
   for (let i = 0; i < 160 && !g.actor?.inventory.length; i++) sim.step();
   check(`a creature's brain grabs a loose item into its bag${where}`, !!g.actor?.inventory.some((s) => s.id === 'firePot') && (!raised || g.z > z0), `bag ${JSON.stringify(g.actor?.inventory)} z ${g.z.toFixed(1)}`);
+  // It does not wander off with what it took once everyone is far away (the thing would be gone for good).
+  if (!raised) {
+    me.pos.x = me.prev.x = me.pos.x + 400;
+    for (let i = 0; i < 40; i++) sim.step();
+    check('a creature that picked something up does not wander off with it', !g.dead && sim.state.entities.has(g.id), `dead ${g.dead}`);
+    me.pos.x = me.prev.x = me.pos.x - 400;
+  }
 
   // Throw: a raider with a fire pot in its bag throws it at the traveller from a distance.
   const t = spawner(sim).spawn('raider', me.pos.x + 7, me.pos.y, { ...at, worn: {} });

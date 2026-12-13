@@ -131,6 +131,7 @@ export function pickFromView(ctx: SimContext, e: Entity, id: number): ItemId | n
   }
   addItem(bagOf(e), it.item.id, it.item.count);
   it.dead = true;
+  if (!e.player) e.took = true;
   ctx.emit({ type: 'pickup', player: e.id, item: it.item.id, count: it.item.count });
   return it.item.id;
 }
