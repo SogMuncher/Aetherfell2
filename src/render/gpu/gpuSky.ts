@@ -2,7 +2,7 @@
  * GPU sky: a full-screen pass drawn first. Gradient from horizon to zenith, sun glow and disc, moon, fixed stars,
  * and aurora curtains on clear nights. The clouds are their own pass (gpuClouds.ts). All numbers come from the sky data and Env.
  */
-import { CONTENT } from '../../content';
+import { CONTENT, sunAngle } from '../../content';
 import type { Env } from '../lighting';
 import { compile, loc } from './glUtil';
 import type { CamBasis } from './glUtil';
@@ -15,6 +15,7 @@ precision highp float;
 in vec2 vNdc; out vec4 o;
 uniform vec3 uAuroraC, uAuroraE; uniform float uAurora;
 uniform vec3 uFwd, uRight, uUp, uEye, uZenith, uHorizon, uSunDir, uMoonDir, uSunGlow, uSunDisc, uMoonCol;
+uniform vec3 uCool; uniform float uWarm, uSpin;
 uniform vec2 uTan; uniform float uOpen, uSunSize, uMoonSize, uDusk, uNight, uStarCut, uTime;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -26,13 +27,20 @@ void main(){
   if (uOpen < 0.5){ o = vec4(uHorizon, 1.0); return; }
   float t = e <= 0.0 ? 0.0 : pow(min(1.0, e * 1.7), 0.6);
   vec3 c = mix(uHorizon, uZenith, t);
+  // Twilight: the low sky warms toward the sun and cools away from it; the horizon line itself stays the fog colour.
+  if (e > 0.0 && uDusk > 0.0){
+    float toward = dot(d.xy, uSunDir.xy) / (hl * max(1e-4, length(uSunDir.xy)));
+    float band = smoothstep(0.0, 0.05, e) * (1.0 - t) * uDusk;
+    c = c * (1.0 - max(0.0, -toward) * band * uCool) + uSunGlow * (toward * max(0.0, toward) * band * uWarm);
+  }
   // Below the horizon the sky stays the horizon colour: it is what the fog fades the land into.
   float sd = dot(d, uSunDir); float sa = acos(clamp(sd, -1.0, 1.0));
   c += uSunGlow * pow(max(0.0, sd), 8.0) * (0.4 + uDusk) * max(0.0, 1.0 - abs(d.z - uSunDir.z) * 1.5);
   if (sa < uSunSize) c += uSunDisc * (1.0 - sa / uSunSize);
   float ma = acos(clamp(dot(d, uMoonDir), -1.0, 1.0));
   if (ma < uMoonSize && uMoonDir.z > -0.05) c = uMoonCol * (0.9 + 0.1 * vn(d.xy * 300.0));
-  if (uNight > 0.01 && e > 0.0){ vec3 q = floor(d * 190.0); float s = h3(q); if (s > uStarCut) c += vec3(1.0) * uNight * (0.5 + 0.5 * h3(q + 3.1)); }
+  // Stars are fixed to the sky, which wheels round with the sun (uSpin), so they rise and set through the night.
+  if (uNight > 0.01 && e > 0.0){ vec3 q = floor(vec3(cos(uSpin) * d.x + sin(uSpin) * d.z, d.y, cos(uSpin) * d.z - sin(uSpin) * d.x) * 190.0); float s = h3(q); if (s > uStarCut) c += vec3(1.0) * uNight * (0.5 + 0.5 * h3(q + 3.1)); }
   if (uAurora > 0.0 && e > 0.08 && e < 1.1){
     float az = atan(d.y, d.x), el = atan(e);
     float band = sin(az * 3.0 + sin(az * 7.0 + uTime * 0.3) * 1.5 + uTime * 0.1) * 0.5 + 0.5;
@@ -64,6 +72,8 @@ export class GpuSky {
     u3('uZenith', env.zenith); u3('uHorizon', env.horizon);
     u3('uSunDir', env.sunDir, 1);
     u3('uMoonDir', env.moonDir, 1);
+    u3('uCool', SKY.sun.twilight.cool, 1);
+    gl.uniform1f(loc(gl, p, 'uWarm'), SKY.sun.twilight.warm);
     u3('uSunGlow', SKY.sun.glow); u3('uSunDisc', SKY.sun.disc); u3('uMoonCol', SKY.moon.colour);
     gl.uniform2f(loc(gl, p, 'uTan'), cam.tanY * cam.aspect, cam.tanY);
     gl.uniform1f(loc(gl, p, 'uOpen'), env.open ? 1 : 0);
@@ -71,6 +81,7 @@ export class GpuSky {
     gl.uniform1f(loc(gl, p, 'uMoonSize'), SKY.moon.size);
     gl.uniform1f(loc(gl, p, 'uDusk'), env.dusk);
     gl.uniform1f(loc(gl, p, 'uNight'), env.night);
+    gl.uniform1f(loc(gl, p, 'uSpin'), sunAngle(CONTENT.rules.day, env.time));
     gl.uniform1f(loc(gl, p, 'uStarCut'), 1 - SKY.stars.density * 2);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
     gl.uniform1f(loc(gl, p, 'uAurora'), env.aurora);
