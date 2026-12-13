@@ -4,6 +4,7 @@ import { CONTENT, itemDef } from '../../content';
 import { artVariants } from '../entities/assembler';
 import { DollFigure } from './paperdollFigure';
 import { esc } from './pieces';
+import { describe } from './bagParts';
 
 const FIG_W = 320;
 const FIG_H = 520;
@@ -66,13 +67,24 @@ export function buildMaking(panel: HTMLElement, name: string, preview: (m: Makin
     cyclers[`c:${slot}`] = [cap(slot), () => `<span class="make-swatch" style="background:${esc(m.look.colors[slot] ?? '')}"></span>`, (d) => (m.look.colors[slot] = list[wrap(list.indexOf(m.look.colors[slot] ?? '') + d, list.length)] ?? '')];
   }
 
+  /** The click note on a chosen weapon or keepsake: its name and what it is, as the bag tells it. */
+  const gearTip = (k: string): string => {
+    const def = k === 'weapon' ? itemDef(CONTENT, m.weapon) : k === 'keepsake' ? itemDef(CONTENT, m.keepsake) : undefined;
+    return def ? [def.name, ...describe(def)].join('\n') : '';
+  };
+
   const draw = (): void => {
     const skills = (Object.keys(CONTENT.rules.skills) as SkillId[])
-      .map((k) => `<button data-s="${k}" class="${m.skills.includes(k) ? 'on' : ''}">${esc(cap(k))}</button>`)
+      .map((k) => {
+        const on = m.skills.includes(k);
+        // Once every pick is taken, the rest grey out until one is let go.
+        return `<button data-s="${k}" class="${on ? 'on' : ''}"${!on && m.skills.length >= MK.picks ? ' disabled' : ''}>${esc(cap(k))}</button>`;
+      })
       .join('');
     const row = (k: string): string => {
       const c = cyclers[k];
-      return c ? `<div class="make-row"><span>${c[0]}</span><button data-c="${k}" data-d="-1">‹</button><b>${c[1]()}</b><button data-c="${k}" data-d="1">›</button></div>` : '';
+      const tip = gearTip(k);
+      return c ? `<div class="make-row"><span>${c[0]}</span><button data-c="${k}" data-d="-1">‹</button><b${tip ? ` data-tip="${esc(tip)}"` : ''}>${c[1]()}</b><button data-c="${k}" data-d="1">›</button></div>` : '';
     };
     const toggles = MK.features.map((f) => `<button data-f="${f}" class="${m.look.features.includes(f) ? 'on' : ''}">${esc(cap(f))}</button>`).join('');
     side.innerHTML = `<h3>Skills <small>${m.skills.length}/${MK.picks}</small></h3><div class="make-picks">${skills}</div>
