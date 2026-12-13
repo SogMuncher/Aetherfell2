@@ -53,7 +53,7 @@ export const TALK: TalkDef = {
     weather: { ask: ['Fine weather, eh?', 'Looks like rain again.', 'Cold one today.'], good: ['It is! Good day to be out.', 'Aye. Could be worse.', 'My knees told me this morning.'], bad: ['If you say so.', 'I have not noticed.'] },
     neighbour: { ask: ['You will never guess what my neighbour did.', 'Have you seen what the folk next door are up to?'], good: ['Go on, what now?', 'Not again! Tell me.', 'Ha! I can guess.'], bad: ['I would rather not hear it.', 'That is their business.'] },
     goat: { ask: ['Did you hear the one about the goat?', 'Want to hear a joke?'], good: ['The goat? Go on then.', 'Ha! Go on.'], bad: ['Not the goat again.', 'I have heard it.'] },
-    work: { ask: ['Busy at work?', 'Trade been good to you?', 'Is the work paying these days?'], good: ['Busy enough, thank the gods.', 'Can not complain. Well, I can, but I will not.'], bad: ['Do not ask.', 'Slow. Very slow.'] },
+    work: { ask: ['Busy at work?', 'Trade been good to you?', 'Is the work paying these days?'], good: ['Busy enough, thank the gods.', 'Cannot complain. Well, I could, but I will not.'], bad: ['Do not ask.', 'Slow. Very slow.'] },
     food: { ask: ['Do you smell bread? Or am I dreaming?', 'What is cooking tonight?'], good: ['Stew, if I am lucky.', 'Oh, that is the baker. Smells grand.'], bad: ['Nothing worth the name.', 'I have no appetite.'] },
   },
   noNews: ['Nothing new, I am afraid.', 'Quiet days. Nothing to tell.', 'I have heard nothing worth repeating.'],
