@@ -68,6 +68,8 @@ export function errand(s: Senses, b: Def<'errand'>): boolean {
   }
   const at = (i: number): Vec2 | undefined => er.way[er.stage === 'out' ? i : er.way.length - 1 - i];
   let next = at(er.next);
-  while (next && er.next < er.way.length - 1 && Math.hypot(next.x - me.pos.x, next.y - me.pos.y) < 4) next = at(++er.next);
+  // The door (a barrow's way, mid-hallway) is passed only on reaching it: the realms swap there, out of sight.
+  const reach = (i: number): number => (er.door !== undefined && (er.stage === 'out' ? i : er.way.length - 1 - i) === er.door ? 0.8 : 4);
+  while (next && er.next < er.way.length - 1 && Math.hypot(next.x - me.pos.x, next.y - me.pos.y) < reach(er.next)) next = at(++er.next);
   return next ? goVia(s, 'goto', next) : false;
 }

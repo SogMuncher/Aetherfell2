@@ -6,6 +6,7 @@ import { siteShape } from './siteShape';
 import { SPAN, chosen, netOf, shapesAround, siteKey } from './wayParts';
 import { wayKey, wayStep } from './wayRoute';
 import { underDepth, wayDownNear } from './underDepth';
+import { passageWalk } from './passageWalk';
 
 export interface ErrandWay {
   way: Vec2[];
@@ -62,5 +63,8 @@ export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location,
   const a = rng.range(0, Math.PI * 2);
   const d = rng.range(0.15, 1) * (c.realms[realm]?.lattice?.depth?.far ?? 800);
   const spot = { x: down.x + Math.cos(a) * d, y: down.y + Math.sin(a) * d };
+  // A barrow: in at its mouth, down its stair and along the hallway to the way, then on down and out of the twin below.
+  const walk = passageWalk(seed, down, land);
+  if (walk) return { way: [home, ...walk.pts, spot], door: 1 + walk.door, deep: underDepth(seed, spot.x, spot.y, realm) };
   return { way: [home, down, spot], door: 1, deep: underDepth(seed, spot.x, spot.y, realm) };
 }
