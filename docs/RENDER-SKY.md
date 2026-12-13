@@ -15,3 +15,4 @@
 - Stars are fixed to the sky, which turns with the sun's day angle (`uSpin` in gpuSky.ts): they rise and set through the night.
 - Moon: full (it sits opposite the sun), with darker seas, a dimmer rim and a soft halo (`SKY.moon.halo`); stars no longer show through it.
 - Low sun (`env.ts`, `SKY.sun.low`): through the morning and afternoon the sunlight is a little warmer and weaker, easing to plain light toward noon, so the hours between dawn and noon no longer all look the same.
+- Overcast fill (`SKY.overcastFill`, `env.ts`): cloud cuts the direct sun and adds part of the daylight back as ambient, so an overcast day is flatter and greyer rather than only dimmer.
