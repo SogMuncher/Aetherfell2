@@ -2,7 +2,7 @@ import type { Entity, ItemId, PlayerData, SimContext, SimSystem, SkillId } from 
 import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
 import { isDisabled, itemDef, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
-import { pickFromView, throwFromBag, throwHeld } from './throwing';
+import { outFrom, pickFromView, throwFromBag, throwHeld } from './throwing';
 import { heave, lift, tow } from './carrying';
 import { crafterWork, startWork, touchBag, watchCrafters, work } from './crafting';
 import { noteTheft } from './placing';
@@ -65,7 +65,8 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     if (p.input.useItem) useItem(ctx, e, p, p.input.useItem);
     if (p.input.dropItem && removeItem(bagOf(e), p.input.dropItem, 1)) {
       const z = e.z + 1;
-      ctx.spawn('looseItem', e.pos.x + Math.cos(e.angle) * 0.8, e.pos.y + Math.sin(e.angle) * 0.8, {
+      const at = outFrom(ctx, e, Math.cos(e.angle), Math.sin(e.angle), 0.8, z);
+      ctx.spawn('looseItem', at.x, at.y, {
         z,
         prevZ: z,
         vel: { x: Math.cos(e.angle) * 2, y: Math.sin(e.angle) * 2 },
@@ -203,7 +204,8 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
     const cos = Math.cos(e.angle);
     const sin = Math.sin(e.angle);
     const z = e.z + 1.4;
-    const it = ctx.spawn('looseItem', e.pos.x + cos * 0.5, e.pos.y + sin * 0.5, {
+    const at = outFrom(ctx, e, cos, sin, 0.5, z);
+    const it = ctx.spawn('looseItem', at.x, at.y, {
       z,
       prevZ: z,
       vel: { x: cos * sp * Math.cos(pitch) + e.vel.x, y: sin * sp * Math.cos(pitch) + e.vel.y },
