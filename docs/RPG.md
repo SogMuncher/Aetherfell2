@@ -54,7 +54,7 @@
   channel; magic, skill growth, stamina and rune stones work for all. Own feelings `ai.feels` (entity id -> -1..1) sit over
   the side's: hurt lowers them, killing a foe nearby raises them (`ecology`, `rules.people`); senses read them first.
   Fighting: `hunt`, `defend` and `follow` take a `style` (FightStyle, `STYLES` in living.ts) run by `tactics.ts`: mode
-  'spar' circles just out of reach facing the foe, steps in to strike and back out, guards (`wantGuard`) or backs off from
+  'spar' circles just out of reach facing the foe (keeping full pace while the foe runs off, so a quicker hunter runs it down), steps in to strike and back out, guards (`wantGuard`) or backs off from
   a wound-up blow, fans out round a foe with its side (`flank`), and when hurt or maimed (`wary`) keeps off towards friends.
   `wiles.ts`: `mend` drinks a healing item from the bag (`actor.wantUse`, the player's own use) or rests out of sight;
   `cover` hides out of a foe's line of sight (walls, rises, 3D cells, big solid props) when hurt or (`recharge`) between spells;
@@ -66,7 +66,7 @@
   Townsfolk routines: `RoleDef.routine` (else `rules.routine`) lists place words per day part + `rain`; `hauntNow`
   (content/routine.ts) picks one per person per day; `npc.haunts` holds each person's spot per word (set in worldPopulate;
   any building in the site plan counts, not only dwellings; every building kind a village lists is raised at least once).
-  Folk start the day at home. A walker held fast for 1.5 s (judged by how far it really got, `ai.stuck`/`ai.held`) plans again, and one held short of a spot a few steps off (walled in, past a shut door) waits beside it for 30 s instead of pressing at it (`ai.balk`); a goal past one search box is searched in stages; the way needs head room for a 1.75 m body; steering feels ahead with the body's whole footprint, so a line that grazes a trunk or pillar turns aside instead of catching a shoulder. A walker never goes for prey on the wing. `scripts/lifeBench.ts <kinds> <minutes>` counts held walkers, odd spots, repeated barks and wild deaths (with what dealt the last blow) in a village, a city or the wild.
+  Folk start the day at home. A walker held fast for 1.5 s (judged by how far it really got, `ai.stuck`/`ai.held`) plans again, and one held short of a spot a few steps off (walled in, past a shut door) waits beside it for 30 s instead of pressing at it (`ai.balk`); a goal past one search box is searched in stages; the way needs head room for a 1.75 m body; steering feels ahead with the body's whole footprint, so a line that grazes a trunk or pillar turns aside instead of catching a shoulder. A walker never goes for prey on the wing. `scripts/lifeBench.ts <kinds> <minutes>` counts held walkers, odd spots, repeated barks and wild deaths (with what dealt the last blow) in a village, a city or the wild. `scripts/fightBench.ts [rounds]` pits AI sides against each other on a flat meadow (fight length, swings landed, wins).
   Sensing counts height and needs a clear line eye to eye (`matter.clearLine`: ground, walls, doors, 3D cells); an attacker
   is noticed anyway. Night eyesight and wildlife both ask `isDark` (content/day.ts): the underworld is always dark.
 - `ecology/`: wildlife comes and goes by habitat and time of day (`clear`: stays that far outside places with villagers); factions remember what the party did.
