@@ -12,7 +12,8 @@ export function isGuestMessage(v: unknown): v is GuestMessage {
   if (t === 'hello') {
     const { name, making } = v as { name?: unknown; making?: unknown };
     const plain = making === undefined || (typeof making === 'object' && making !== null && Array.isArray((making as { skills?: unknown }).skills) && typeof (making as { look?: unknown }).look === 'object');
-    return typeof name === 'string' && name.length <= 64 && plain;
+    const build = (v as { build?: unknown }).build;
+    return typeof name === 'string' && name.length <= 64 && plain && (build === undefined || (typeof build === 'string' && build.length <= 64));
   }
   const ack = (v as { ack?: unknown }).ack;
   if (ack !== undefined && !(Number.isInteger(ack) && (ack as number) >= -1)) return false;
@@ -39,6 +40,10 @@ export function isHostMessage(v: unknown): v is HostMessage {
   if (t === 'snap') {
     const s = (v as { snap?: unknown }).snap as Partial<Record<keyof SnapDelta, unknown>> | null | undefined;
     return typeof s === 'object' && s !== null && Number.isInteger(s.tick) && Number.isInteger(s.base) && Array.isArray(s.put) && Array.isArray(s.patch) && Array.isArray(s.gone) && typeof s.players === 'object' && s.players !== null && typeof s.weather === 'object' && s.weather !== null;
+  }
+  if (t === 'refuse') {
+    const build = (v as { build?: unknown }).build;
+    return typeof build === 'string' && build.length <= 64;
   }
   return t === 'welcome' || t === 'events';
 }

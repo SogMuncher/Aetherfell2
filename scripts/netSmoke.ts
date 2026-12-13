@@ -1,7 +1,8 @@
 // CO-OP LINE: inputs survive a lossy fast road, others are drawn evenly between uneven updates, a ship and all aboard keep together for a guest
 import { GuestGround, Simulation, createState } from '../src/sim';
 import { CHUNK_SIZE, packKey } from '../src/types';
-import { cleanInput, isGuestMessage, snapshotFor } from '../src/net/messages';
+import { cleanInput, isGuestMessage, isHostMessage, snapshotFor } from '../src/net/messages';
+import { buildProblem } from '../src/net/build';
 import { GuestView } from '../src/net/prediction';
 import type { Entity, EntitySnapshot, InputSnapshot } from '../src/types';
 import { emptyInput } from '../src/types';
@@ -191,4 +192,13 @@ function walk(lose: boolean): number {
   check('and the host takes every choice', make?.['metal'] === 'ironIngot' && make['edge'] === 'keen' && make['grip'] === 'leather', JSON.stringify(make));
   const odd = ['a?b=c?d', 'x?__proto__=1=2', '<b>', 'a?' + 'k=v&'.repeat(20)].map((c) => cleanInput({ craft: c }).craft);
   check('odd work requests are refused', odd.every((c) => c === null), JSON.stringify(odd));
+}
+
+// Friends on different builds are told so at the door, in plain words; the same build, or a dev build, plays.
+{
+  const other = buildProblem('1a2b3c4d', '9f8e7d6c');
+  check('another build is turned away with the reason', !!other && other.includes('9f8e7d6c') && other.includes('play.html'), String(other));
+  check('an older game that does not say its build is turned away', !!buildProblem('1a2b3c4d', undefined));
+  check('the same build plays, and a dev build plays with anything', buildProblem('1a2b3c4d', '1a2b3c4d') === null && buildProblem('aetherfell-build-unset', '9f8e7d6c') === null && buildProblem('1a2b3c4d', 'aetherfell-build-unset') === null);
+  check('the hello and the refusal carry the build', isGuestMessage({ t: 'hello', name: 'A', build: '1a2b3c4d' }) && !isGuestMessage({ t: 'hello', name: 'A', build: 5 }) && isHostMessage({ t: 'refuse', build: '1a2b3c4d' }) && !isHostMessage({ t: 'refuse' }));
 }

@@ -29,6 +29,8 @@
   exactly one step per input and prediction matches (coopSmoke: uneven arrival).
 - Messages and validation: `net/messages.ts` (every incoming message is validated). Transport: `net/net.ts` (host), `net/guest.ts` (a guest's link).
 - Clock: `clock/ticker.ts` steps the sim in a hidden tab; `requestAnimationFrame` only draws.
+- Same build only: `hello` and `welcome` carry `net/build.ts` BUILD (`buildPlay.mjs` writes in a hash of the code); the host answers another
+  with `refuse` and the guest stops with the reason in plain words (no rejoining). Dev servers and checks match anything.
 - Joining (`net.ts` dial): the menu stays up until the host's world arrives (nothing earlier is applied); the corner says how it
   goes, in plain words (`peerSetup.ts` netProblem), and gives up after `rules.coop.joinWait`. A guest that was playing
   rejoins by itself up to `retries` times (waits 1, 2, 4… 16 s), also when the host is silent for `rules.coop.timeout`

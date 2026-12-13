@@ -4,6 +4,7 @@ import type { DataConnection } from 'peerjs';
 import type { CheatValue, Command, HostMessage, InputSnapshot, Making, NetStatus, SimEvent, SimState } from '../types';
 import { SharedLogTracker, cleanCheatValue, cleanFriendId, cleanInput, isGuestMessage, packFast, unpackFast } from './messages';
 import { FriendFeed, ThingBook } from './feed';
+import { BUILD, buildProblem } from './build';
 import { PREFIX, makeCode, netProblem, BACKLOG, openFast, peerOptions, sendFast, sureHasRoom } from './peerSetup';
 import type { Vec2 } from '../types';
 import { GuestLink, PING_MS, type CoopTimes, type GuestHandlers } from './guest';
@@ -79,6 +80,13 @@ export class NetSession {
         if (raw.t === 'ping') return;
         if (raw.t === 'hello') {
           if (g) return;
+          // Another build would drift out of step: say so at the door (then let go once the word has gone out).
+          if (buildProblem(BUILD, raw.build)) {
+            const no: HostMessage = { t: 'refuse', build: BUILD };
+            void conn.send(no);
+            setTimeout(() => conn.close(), 2000);
+            return;
+          }
           // A friend's lasting id, unless someone connected already uses it (then this connection's own id).
           const wanted = cleanFriendId(raw.id);
           // The same friend rejoining before its old link was let go: that old link has stopped pinging, so drop it
@@ -90,7 +98,7 @@ export class NetSession {
           this.status.peers = this.guests.size;
           enqueue({ type: 'join', playerId, name: raw.name.slice(0, 16) || 'Friend', making: raw.making });
           // Save is taken after the join command is queued; the guest's player appears in the next snapshot.
-          const msg: HostMessage = { t: 'welcome', playerId, save: makeSave() };
+          const msg: HostMessage = { t: 'welcome', playerId, save: makeSave(), build: BUILD };
           void conn.send(msg);
           return;
         }
