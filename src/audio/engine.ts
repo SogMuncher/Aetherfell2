@@ -57,6 +57,8 @@ export class AudioEngine {
   readonly noise: AudioBuffer;
   /** Long stereo noise (each side its own) for the beds that surround you: wind, rain, leaves, water. */
   readonly bed: AudioBuffer;
+  /** Dulls everything when your head is under water (open at the top of the range otherwise). */
+  readonly muffle: BiquadFilterNode;
 
   constructor() {
     const ctx = new AudioContext();
@@ -73,7 +75,11 @@ export class AudioEngine {
     lim.ratio.value = 12;
     lim.attack.value = 0.003;
     lim.release.value = 0.2;
-    this.master.connect(hp);
+    this.muffle = ctx.createBiquadFilter();
+    this.muffle.type = 'lowpass';
+    this.muffle.frequency.value = ctx.sampleRate / 2;
+    this.master.connect(this.muffle);
+    this.muffle.connect(hp);
     hp.connect(lim);
     lim.connect(ctx.destination);
 

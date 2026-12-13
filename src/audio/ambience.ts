@@ -32,6 +32,8 @@ const STEER = {
   firePan: 0.7,
   /** A downpour's level: the loudest bed, but your own steps and nearby voices still come through it. */
   rain: 0.11,
+  /** Head under water: everything dulled to this (Hz), and the water's own rumble at this level. */
+  under: { muffle: 450, water: 0.14 },
 };
 
 /**
@@ -88,7 +90,7 @@ export class Ambience {
     this.steerTimer -= dt;
     if (this.steerTimer <= 0) {
       this.steerTimer = STEER.every;
-      this.steer(state, me, now, sky, wind, openness);
+      this.steer(state, tiles, me, now, sky, wind, openness);
     }
     if (s.fire > 0.05 && now > this.nextCrackle) {
       this.nextCrackle = now + rnd(0.06, 0.2) / Math.max(0.2, s.fire);
@@ -107,7 +109,7 @@ export class Ambience {
   }
 
   /** Steers the beds toward what is around you; they glide, so this runs a few times a second, not every frame. */
-  private steer(state: SimState, me: Entity, now: number, sky: boolean, wind: number, openness: number): void {
+  private steer(state: SimState, tiles: ReadonlyTiles, me: Entity, now: number, sky: boolean, wind: number, openness: number): void {
     const L = this.layers;
     const s = this.around;
     const w = state.weather;
@@ -127,7 +129,13 @@ export class Ambience {
     const lean = f.total > 0 ? Math.hypot(f.x, f.y) / f.total : 0;
     const side = Math.sin(Math.atan2(f.y, f.x) - me.angle);
     this.firePan.pan.setTargetAtTime(Math.max(-1, Math.min(1, side * lean * STEER.firePan)), now, 0.15);
-    set(L.water, s.water * 0.1);
+    // Head under water (as the view shows it): the world goes dull and far away, and the water closes round you.
+    const wl = tiles.waterLevel(me.pos.x, me.pos.y);
+    const eye = me.z + ((me.player?.downed ?? 0) > 0 ? CONTENT.viewFeel.eye.downed : CONTENT.viewFeel.eye.height);
+    const under = tiles.ground(me.pos.x, me.pos.y) < wl && eye < wl ? Math.min(1, (wl - eye) * 2) : 0;
+    const open = this.e.ctx.sampleRate / 2;
+    this.e.muffle.frequency.setTargetAtTime(open * Math.pow(STEER.under.muffle / open, under), now, 0.06);
+    set(L.water, Math.max(s.water * 0.1, under * STEER.under.water), 520 - under * 260);
     // Leaves stir harder as each gust passes through them.
     set(L.leaves, sky ? s.trees * (0.01 + wind * 0.004) * (0.75 + 0.5 * gusting) * openness : 0);
     // The deep breathes: a slow, hollow draft through the halls.
