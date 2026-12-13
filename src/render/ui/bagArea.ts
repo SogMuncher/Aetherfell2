@@ -70,20 +70,27 @@ export class BagArea {
         const def = itemDef(CONTENT, s.id);
         if (def) icon.el.dataset.tip = [`${def.name}${shown > 1 ? ` ×${shown}` : ''}`, ...describe(def)].join('\n');
         icon.el.classList.toggle('hidden', shown <= 0);
+        if (this.picked() === s.id) {
+          if (shown > 0) this.showLabel(s.id);
+          else this.hideLabel();
+        }
       }
     }
     for (const [id, icon] of this.icons) {
       if (present.has(id)) continue;
       if (this.drag?.id === id) this.cancel();
+      if (this.labelled === id) this.hideLabel();
       icon.el.remove();
       this.icons.delete(id);
       this.pending.delete(id);
     }
-    if (this.labelUntil && now > this.labelUntil) {
-      this.labelled = '';
-      this.label.classList.add('hidden');
-      this.labelUntil = 0;
-    }
+    if (this.labelUntil && now > this.labelUntil) this.hideLabel();
+  }
+
+  private hideLabel(): void {
+    this.labelled = '';
+    this.label.classList.add('hidden');
+    this.labelUntil = 0;
   }
 
   /** One of this stack has been sent off: show it gone until the sim agrees (or a moment passes). */
@@ -230,6 +237,12 @@ export class BagArea {
       return;
     }
     this.lastClick = { id, at: now };
+    this.showLabel(id);
+    this.labelUntil = now + 4000;
+  }
+
+  /** The name card over a picture, with its count as it is now. */
+  private showLabel(id: ItemId): void {
     this.labelled = id;
     const def = itemDef(CONTENT, id);
     const icon = this.icons.get(id);
@@ -242,6 +255,5 @@ export class BagArea {
     this.label.style.top = `${Math.round(spot.y * (AREA_H - ICON))}px`;
     this.label.classList.remove('hidden');
     this.el.appendChild(this.label);
-    this.labelUntil = now + 4000;
   }
 }
