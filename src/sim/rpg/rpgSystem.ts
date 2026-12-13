@@ -204,7 +204,8 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
     const cos = Math.cos(e.angle);
     const sin = Math.sin(e.angle);
     const z = e.z + 1.4;
-    const it = ctx.spawn('looseItem', e.pos.x + cos * 0.5, e.pos.y + sin * 0.5, {
+    const at = outFrom(ctx, e, cos, sin, 0.5, z);
+    const it = ctx.spawn('looseItem', at.x, at.y, {
       z,
       prevZ: z,
       vel: { x: cos * sp * Math.cos(pitch) + e.vel.x, y: sin * sp * Math.cos(pitch) + e.vel.y },
