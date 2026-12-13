@@ -5,7 +5,7 @@ import { tileCode } from '../src/content/tiles';
 import { Simulation, createState } from '../src/sim';
 import { landOf } from '../src/sim/world/terrain';
 import { spanAt, spanBox, spanCells } from '../src/sim/world/decks';
-import { streetBridges } from '../src/sim/world/crossings';
+import { streetBridges } from '../src/sim/world/streetBridges';
 import { spansMeet } from '../src/sim/world/crossings';
 import { quayTop } from '../src/sim/world/banks';
 import type { SiteLayout } from '../src/sim/world/sites';

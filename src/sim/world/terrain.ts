@@ -8,6 +8,7 @@ import { generateChunk } from './chunkgen';
 import { wayHit } from './roads';
 import { farWayHit, warmFar } from './farWays';
 import { warmLand } from './landWarm';
+import { warmBridges } from './streetBridges';
 import { farFormsIn, printsMade, warmPrints } from './farPlaces';
 import { landsBySeed } from './wayParts';
 import type { WayHit } from './roads';
@@ -232,13 +233,23 @@ export class Terrain implements WorldSampler {
   }
   prepare(x0: number, y0: number, x1: number, y1: number, detail: number): boolean {
     const r = CONTENT.world.roads;
+    if (detail <= 16) {
+      // Ground built here levels into bridges whose ends stand this far round it (bridgeEnds.ts spansNear): ready them too.
+      const A = CONTENT.world.water.approach;
+      const pad = A.flat + A.blend + 3;
+      x0 -= pad;
+      y0 -= pad;
+      x1 += pad;
+      y1 += pad;
+    }
     // Far ground reads place shapes (water), routed ways and town prints (farPlaces.ts), each made a piece at a time first.
     const places = detail > 16 && detail <= CONTENT.world.places.sight;
     if (detail > Math.max(r.sight, CONTENT.world.water.farthest) && !places) return true;
     // River courses under the box are traced a few at a time before it is sampled.
     if (detail <= CONTENT.world.water.farthest && !warmWater(this, x0, y0, x1, y1)) return false;
     const ways = detail > Math.max(r.sight, CONTENT.world.water.farthest) || (detail > r.farthest ? warmFar(this, x0, y0, x1, y1) : warmLand(this, x0, y0, x1, y1, detail <= 16));
-    return ways && (!places || warmPrints(this, x0, y0, x1, y1));
+    // Ground close enough to be built reads the bridges over its places' streets: planned a few streets a step first.
+    return ways && (detail > 16 || warmBridges(this, x0, y0, x1, y1)) && (!places || warmPrints(this, x0, y0, x1, y1));
   }
 
   naturalKinds(cx: number, cy: number): Uint8Array {

@@ -25,6 +25,8 @@ export function warmLand(land: Land, x0: number, y0: number, x1: number, y1: num
           for (const bk of chosen(land, a)) {
             const b = byKey.get(bk);
             if (!b || net.ways.has(wayKey(a, b))) continue;
+            // A route is checked against the walls round its ends, which reach past the shapes made ready above.
+            if (!warmShapes(land, a.rx, a.ry, SPAN) || !warmShapes(land, b.rx, b.ry, SPAN)) return false;
             wayStep(land, a, b);
             return false;
           }
