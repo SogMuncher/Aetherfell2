@@ -65,20 +65,22 @@ export class Ambience {
     }
     const s = this.around;
     const wind = sky ? Math.hypot(w.wind.x, w.wind.y) : 0;
+    // The sky's sounds fade with how shut in you are (a house, a barrow's hallway), so going below is never heard as a switch.
+    const openness = sky ? 1 - Math.min(1, this.e.room.now.enclosed) : 0;
     const altitude = sky ? Math.max(0, Math.min(1, me.z / 160)) : 0;
     const set = (l: Layer, v: number, f?: number): void => {
       l.gain.gain.setTargetAtTime(Math.min(0.3, Math.max(0, v)), now, 0.5);
       if (f) l.filter.frequency.setTargetAtTime(f, now, 0.6);
     };
-    set(L.wind, sky ? 0.025 + wind * 0.008 + altitude * 0.06 : 0, 260 + wind * 50 + altitude * 300);
+    set(L.wind, sky ? (0.025 + wind * 0.008 + altitude * 0.06) * openness : 0, 260 + wind * 50 + altitude * 300);
     const gusting = 0.5 + 0.5 * Math.sin(now * 0.7) * Math.sin(now * 0.23 + 1);
-    set(L.gust, (wind > 3 ? (wind - 3) * 0.006 : 0) * gusting + altitude * 0.03 * gusting, 500 + gusting * 900);
+    set(L.gust, ((wind > 3 ? (wind - 3) * 0.006 : 0) * gusting + altitude * 0.03 * gusting) * openness, 500 + gusting * 900);
     // Rain falls only under storm cells, and only up top; under a roof the storm is muffled to a patter.
     const rain = sky ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) * (state.volume.openSky(me.pos.x, me.pos.y, me.z + 1) ? 1 : 0.35) : 0;
     set(L.rain, rain * 0.16, 1400 + rain * 1200);
     set(L.fire, s.fire * 0.16, 900 + s.fire * 600);
     set(L.water, s.water * 0.1);
-    set(L.leaves, sky ? s.trees * (0.01 + wind * 0.004) : 0);
+    set(L.leaves, sky ? s.trees * (0.01 + wind * 0.004) * openness : 0);
     // The deep breathes: a slow, hollow draft through the halls.
     const breath = 0.5 + 0.5 * Math.sin(now * 0.13) * Math.sin(now * 0.051 + 2);
     set(L.draft, sky ? 0 : 0.02 + breath * 0.03, 140 + breath * 120);
@@ -90,7 +92,7 @@ export class Ambience {
     s.wind = Math.min(1, wind / 8);
     s.dry = 1 - Math.min(1, rain * 2 + (sky ? soakAt(w, me.pos.x, me.pos.y) * 0.5 : 0));
     const day = !isNight(CONTENT.rules.day, w.time);
-    for (const [id, snd] of Object.entries(AMBIENT_SOUNDS)) this.maybe(id, snd, sky, day, now);
+    for (const [id, snd] of Object.entries(AMBIENT_SOUNDS)) this.maybe(id, snd, sky, day, now, openness);
     // Creatures out there call now and then in their own voices: hunters by night, shy things by day.
     if (now > this.nextCall) {
       const awake = this.callers.filter((c) => (c.voice.calls === 'night' ? !day : c.voice.calls === 'day' ? day : false));
@@ -102,8 +104,8 @@ export class Ambience {
   }
 
   /** Plays a one-shot when it belongs here and now, and its time has come. */
-  private maybe(id: string, snd: AmbientSound, sky: boolean, day: boolean, now: number): void {
-    if ((snd.where === 'sky') !== sky || (snd.time === 'day' && !day) || (snd.time === 'night' && day)) return;
+  private maybe(id: string, snd: AmbientSound, sky: boolean, day: boolean, now: number, openness: number): void {
+    if ((snd.where === 'sky') !== sky || (snd.where === 'sky' && openness < 0.4) || (snd.time === 'day' && !day) || (snd.time === 'night' && day)) return;
     let strength = 1.5;
     for (const [k, need] of Object.entries(snd.needs ?? {}) as [AmbientNeed, number][]) {
       const have = this.around[k];

@@ -12,6 +12,7 @@ import { emptyRealm } from '../src/sim/world/realms';
 import { blockRows } from '../src/render/raycaster/terrainLodBuild';
 import { BLOCK, type LodBlock } from '../src/render/raycaster/terrainLodPaint';
 import { brickNear, freshReach } from '../src/render/gpu/gpuBrickPick';
+import { Acoustics } from '../src/audio/acoustics';
 
 const seed = 4242;
 const land = landOf(seed);
@@ -59,6 +60,12 @@ const down = wayOf('wayDown');
 check('the barrow stands, its way mid-hallway', !!down?.passage);
 if (!down?.passage) throw new Error('no way down');
 const way: Entity = down;
+{
+  // The sky's sounds fade as the room closes in, so the hallway must already sound shut in where the realms swap.
+  const ears = new Acoustics();
+  for (let i = 0; i < 30; i++) ears.update(0.1, way.pos.x, way.pos.y, way.z, sim.matter, false);
+  check('the hallway sounds shut in at its way, so the sky is quiet before going below', ears.space().enclosed > 0.8, ears.space().enclosed.toFixed(2));
+}
 
 // A delver walks the barrow as a player does: in at the mouth, down the stair and along to its way, where they pass below.
 {
