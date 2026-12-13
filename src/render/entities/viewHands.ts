@@ -15,6 +15,9 @@ export interface HandsFrame {
   still: boolean;
   /** Working a recipe (0..1): the off hand holds the piece. */
   work: number;
+  /** Holding on to a chain, and the eye's height (m): both fists grip it, hand over hand as you climb. */
+  climbing: boolean;
+  eyeZ: number;
   /** A spell being gathered (the caster's sheet). */
   channel: { spell: SpellId; t: number } | null;
   /** The walk's bob, the turn's drag and the item's weight on the main hand (m), shared by the other. */
@@ -35,13 +38,20 @@ export interface HandsFrame {
 export class ViewHands {
   private off: Point | null = null;
   private lift = 0;
+  /** How far into holding a chain (0..1), and metres climbed (for the hand-over-hand). */
+  climb = 0;
+  private climbed = 0;
+  private lastZ: number | null = null;
 
   draw(vp: Surface, f: HandsFrame, def: ViewmodelDef['hands'], focal: number): void {
     const W = vp.width;
     const H = vp.height;
     const sp = f.channel ? spellFor(CONTENT, f.channel.spell) : undefined;
     const cast: { look: MoteLook; frac: number } | null = sp && f.channel ? { look: sp.look.motes, frac: Math.min(1, f.channel.t / Math.max(1, sp.channel)) } : null;
-    const want = cast ? def.cast : f.main ? (f.guard ? def.offGuard : f.work > 0.5 ? def.work : def.off) : def.away;
+    this.climb += ((f.climbing ? 1 : 0) - this.climb) * (1 - Math.exp(-def.follow * f.dt));
+    if (f.climbing && this.lastZ !== null) this.climbed += Math.min(0.5, Math.abs(f.eyeZ - this.lastZ));
+    this.lastZ = f.eyeZ;
+    const want = f.climbing ? def.away : cast ? def.cast : f.main ? (f.guard ? def.offGuard : f.work > 0.5 ? def.work : def.off) : def.away;
     const off = this.off ?? (this.off = { ...def.away });
     const k = 1 - Math.exp(-def.follow * f.dt);
     off.x += (want.x - off.x) * k;
@@ -63,6 +73,17 @@ export class ViewHands {
         const r = left.s * (def.glow + cast.frac * def.glow * 1.5) * pulse;
         glowDisc(vp, left.x, left.y - left.s * 1.1, r * 1.8, e.r, e.g, e.b, 0.2 + cast.frac * 0.25);
         glowDisc(vp, left.x, left.y - left.s * 1.1, r, c.r, c.g, c.b, 0.45 + cast.frac * 0.4);
+      }
+    }
+    if (this.climb > 0.01) {
+      // Each hand reaches up the chain in turn as the other pulls down; both slide up into view as you take hold.
+      const c = def.climb;
+      const ph = (this.climbed / c.grip) * Math.PI;
+      const rise = (1 - this.climb) * -0.5;
+      for (const side of [1, -1] as const) {
+        const reach = Math.cos(ph + (side > 0 ? 0 : Math.PI)) * c.reach;
+        const h = at({ x: c.x * side + f.moved.x * 0.3, y: c.y + reach + rise, z: c.z - Math.abs(reach) * 0.3 });
+        if (h.y - h.s < H) paintFist(vp, h.x, h.y, h.s, side, f.r, f.g, f.b, def.glove);
       }
     }
     this.lift += ((f.main && f.still ? 1 : 0) - this.lift) * k;

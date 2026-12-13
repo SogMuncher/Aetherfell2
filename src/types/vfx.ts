@@ -148,6 +148,8 @@ export interface ViewmodelDef {
    * size, more as it readies, trembling `shiver` m when nearly ready) and goes `away` below the view when an item is held;
    * it moves there at `follow`/s. Places are like a HandPose's: m right, up and ahead of the eye. The bare right fist
    * rises by `rest` while no swing, guard or charge is under way, so it sits in view rather than at the bottom edge.
+   * Holding a chain, what is held goes down and both fists grip it at `climb` (each `x` m either side), reaching
+   * `reach` m up and down in turn, one hand's pull every `grip` m climbed.
    */
   hands: {
     size: number;
@@ -158,6 +160,7 @@ export interface ViewmodelDef {
     cast: { x: number; y: number; z: number };
     away: { x: number; y: number; z: number };
     rest: { x: number; y: number; z: number };
+    climb: { x: number; y: number; z: number; reach: number; grip: number };
     follow: number;
     glow: number;
     shiver: number;

@@ -179,5 +179,33 @@ for (const w of [null, 'gear:axe:iron:common']) {
   delete me.actor!.working;
   check(`working moves the hand (${w ?? 'fist'})`, changed > 300, `${changed} pixels`);
 }
+// Climbing a chain: the sword goes down and both fists climb hand over hand.
+{
+  pose('gear:sword:iron:common', 'rest', 0);
+  const vm = new ViewModel();
+  me.player!.climbing = true;
+  const env = computeEnv(sim.state, 0, me.pos.x, me.pos.y);
+  const ys: number[] = [];
+  for (let k = 0; k < 90; k++) {
+    backdrop(surface, false);
+    for (let y = 0; y < H; y++) for (let x = W / 2 - 2; x < W / 2 + 2; x++) surface.pixels[y * W + x] = 0xff606060;
+    vm.draw(surface, me, env, lm, { yaw: 0.3, pitch: 0, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: k * 0.03 }, alpha: 0, dt: 1 / 60, time: k / 60, wind: { x: 0, y: 0 } });
+    if (dir && k % 6 === 0) fs.writeFileSync(`${dir}/climb_${k}.png`, png(W, H, surface.pixels, 3));
+    // Where the hands are: the mean height of what is drawn over the chain's middle band.
+    let sum = 0;
+    let n = 0;
+    for (let y = 0; y < H; y++) for (let x = W / 2 - 30; x < W / 2 + 30; x++) {
+      const c = surface.pixels[y * W + x] as number;
+      if ((c & 0xff) > (c >>> 16 & 0xff) + 20 && (c & 0xff) < 200) {
+        sum += y;
+        n++;
+      }
+    }
+    ys.push(n > 50 ? sum / n : -1);
+  }
+  delete me.player!.climbing;
+  const seen = ys.slice(30);
+  check('climbing a chain shows both fists on it, moving hand over hand', seen.every((y) => y > 0) && Math.max(...seen) - Math.min(...seen) > 4, `${Math.min(...seen).toFixed(0)}..${Math.max(...seen).toFixed(0)} px`);
+}
 console.log(failed === 0 ? 'viewmodelShot: all passed' : `viewmodelShot: ${failed} failed`);
 if (failed) throw new Error('viewmodel checks failed');
