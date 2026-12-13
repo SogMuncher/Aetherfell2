@@ -47,6 +47,8 @@ export interface Quest {
   giver: number;
   giverName: string;
   kind: 'cull' | 'fetch' | 'explore';
+  /** Which of the giver's job `quests` this is (their words come from it). */
+  template?: number;
   /** Creature to cull, item to fetch, or kind of place to find. */
   targetKind: string;
   /** Explore: how the journal names the place. */

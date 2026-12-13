@@ -5,7 +5,7 @@
 import { InputSystem } from './input';
 import { CONTENT, itemDef, soakAt } from './content';
 import type { UiAction } from './input';
-import { Simulation, createState, previewTraveller, saveToBrowser } from './sim';
+import { Simulation, createState, previewTraveller } from './sim';
 import { CoopPlay } from './mainCoop';
 import { Autosave, hasSave, openSave } from './mainSave';
 import { NetSession } from './net';
@@ -151,7 +151,7 @@ function handleUi(actions: UiAction[]): void {
   for (const a of actions) {
     if (a === 'save') {
       if (!play.keepsSave) ui.line('Only the host can save the world.');
-      else ui.line(saveToBrowser(play.wholeWorld()) ? 'World saved.' : 'Could not save.');
+      else autosave.save(play.wholeWorld());
     } else if (a === 'load') {
       if (play.net.status.role !== 'solo') {
         ui.line('Loading is only possible in solo play.');

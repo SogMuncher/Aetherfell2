@@ -18,7 +18,7 @@ export const LOOT: Record<LootId, LootDef> = {
   'yield.hide': { entries: [{ item: 'rawhide', min: 1, max: 1, chance: 1 }] },
   'yield.fibre': { entries: [{ item: 'fibre', min: 2, max: 3, chance: 1 }] },
   mine: { entries: [{ item: 'copperOre', min: 1, max: 3, chance: 0.7 }, { item: 'ironOre', min: 1, max: 3, chance: 0.5, deep: 0.3 }, { item: 'silverOre', min: 1, max: 2, chance: 0.3, deep: 0.6 }, { item: 'aetherCrystal', min: 1, max: 1, chance: 0.2, deep: 0.8 }] },
-  traderCart: { entries: [{ item: 'plank', min: 4, max: 10, chance: 0.6 }, { item: 'ironBar', min: 1, max: 3, chance: 0.4 }, { item: 'cloth', min: 1, max: 4, chance: 0.5 }, { item: 'leather', min: 1, max: 3, chance: 0.4 }, { item: 'bread', min: 2, max: 6, chance: 0.6 }, { item: 'coin', min: 10, max: 40, chance: 0.5 }] },
+  traderCart: { entries: [{ item: 'plank', min: 4, max: 10, chance: 0.6 }, { item: 'ironBar', min: 1, max: 3, chance: 0.4 }, { item: 'cloth', min: 1, max: 4, chance: 0.5 }, { item: 'leather', min: 1, max: 3, chance: 0.4 }, { item: 'bread', min: 2, max: 6, chance: 0.6 }, { item: 'coin', min: 10, max: 40, chance: 0.5 }, { item: 'spicedCider', min: 1, max: 3, chance: 0.4 }, { item: 'bronzeBar', min: 1, max: 2, chance: 0.25 }, { item: 'bandage', min: 1, max: 3, chance: 0.3 }, { item: 'antidote', min: 1, max: 1, chance: 0.2 }] },
   wolf: { entries: [{ item: 'wolfPelt', min: 1, max: 1, chance: 1 }] },
   deer: { entries: [{ item: 'venison', min: 2, max: 2, chance: 1 }] },
   finch: { entries: [{ item: 'feather', min: 1, max: 1, chance: 0.4 }] },
@@ -57,6 +57,12 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'bread', min: 1, max: 3, chance: 0.25 },
       { item: 'oilFlask', min: 1, max: 2, chance: 0.2 },
       { item: 'coin', min: 1, max: 6, chance: 0.25 },
+      { item: 'spicedCider', min: 1, max: 2, chance: 0.12 },
+      { item: 'cloth', min: 1, max: 2, chance: 0.15 },
+      { item: 'fibre', min: 1, max: 3, chance: 0.15 },
+      { item: 'plank', min: 1, max: 3, chance: 0.1 },
+      { item: 'bandage', min: 1, max: 2, chance: 0.1 },
+      { item: 'flint', min: 1, max: 1, chance: 0.1 },
     ],
   },
   pantry: {
@@ -66,6 +72,11 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'coin', min: 1, max: 8, chance: 0.5 },
       { item: 'oilFlask', min: 1, max: 1, chance: 0.2 },
       { item: 'healingDraught', min: 1, max: 1, chance: 0.12 },
+      { item: 'spicedCider', min: 1, max: 2, chance: 0.25 },
+      { item: 'roastMeat', min: 1, max: 2, chance: 0.15 },
+      { item: 'hareMeat', min: 1, max: 1, chance: 0.1 },
+      { item: 'bandage', min: 1, max: 2, chance: 0.08 },
+      { item: 'antidote', min: 1, max: 1, chance: 0.05 },
     ],
   },
   chest: {
@@ -138,6 +149,10 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'antidote', min: 1, max: 1, chance: 0.1 },
       { item: 'rune:beam', min: 1, max: 1, chance: 0.05 },
       { item: 'rune:wave', min: 1, max: 1, chance: 0.05 },
+      { item: 'runeShard', min: 1, max: 1, chance: 0.05 },
+      { item: 'healingDraught', min: 1, max: 1, chance: 0.06 },
+      { item: 'frostFlask', min: 1, max: 1, chance: 0.04 },
+      { item: 'darkPearl', min: 1, max: 1, chance: 0.08, deep: 0.6 },
     ],
   },
   keyUrn: {
@@ -160,7 +175,7 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: '', gear: { qualities: ['fine', 'masterwork'] }, min: 1, max: 1, chance: 0.35, deep: 0.7 },
     ],
   },
-  bones: { entries: [{ item: 'coin', min: 1, max: 4, chance: 0.4 }, { item: 'ruinKey', min: 1, max: 1, chance: 0.08 }, { item: '', gear: { region: 'hand', qualities: ['crude'] }, min: 1, max: 1, chance: 0.12 }] },
+  bones: { entries: [{ item: 'coin', min: 1, max: 4, chance: 0.4 }, { item: 'ruinKey', min: 1, max: 1, chance: 0.08 }, { item: 'torch', min: 1, max: 1, chance: 0.1 }, { item: 'healingDraught', min: 1, max: 1, chance: 0.05 }, { item: 'flint', min: 1, max: 1, chance: 0.08 }, { item: '', gear: { region: 'hand', qualities: ['crude'] }, min: 1, max: 1, chance: 0.12 }] },
   rack: { entries: [{ item: '', gear: { region: 'hand', qualities: ['common', 'fine'] }, min: 1, max: 2, chance: 1 }, { item: '', gear: { region: 'hand', qualities: ['masterwork'] }, min: 1, max: 1, chance: 0.4, deep: 0.7 }] },
   lectern: {
     entries: [

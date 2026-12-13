@@ -9,7 +9,7 @@
   only a worn one opens (`wornGlider`). `glide.trail` = motes left behind each wingtip. Check: `glideSmoke`.
 - `rpg/rpgSystem.ts`: skills grow by doing, pick up/use/drop/wear items, shared party quest log. Bag layout is UI-only.
   The bag is `actor.inventory` (players and creatures alike, `bagOf(e)`); a thing's `carries` loot fills it at spawn and
-  all of it drops on death (plus `onDestroy.loot`). A player who wakes away (or a wiped party) leaves it as one
+  all of it drops on death (plus `onDestroy.loot`). A player who wakes alone comes to in the square of the nearest found peopled place nearer than `player.respawn`, else at it (`wake`, playerSystem); one who wakes away (or a wiped party) leaves the bag as one
   `rules.items.fallenBag` (a `store` thing, `spent`: gone once emptied, no `despawn`) where they fell. Creatures ask for the player's pick-up/throw via `actor.wantPick/wantThrow`.
   Big things (crates, pots, barrels) are lifted and heaved by everyone through `actor.holding` + `wantLift/wantHeave` (`rpg/carrying.ts`); the player's F key asks the same way.
 - Gathering and making (`content/crafting.ts`, `sim/rpg/crafting.ts`, check `makingSmoke`): broken stuff (tile, 3D cell, or a
@@ -20,6 +20,8 @@
   Recipes (`content/recipes.ts`): every input touched (bag scan, items + `tags`, `sheet.touched`) -> `sheet.known`; input `craft`
   starts `actor.working`, ticks by real seconds (paused past `crafting.reach`, broken off if hurt), takes inputs, gives an item or
   sets a thing down. Window: `render/ui/craftWindow.ts` (K). Skills `craft`, `labour` (carry limit `rules.carry`).
+  Laid by hand (`rpg/placing.ts`, check `buildSmoke`): walls, panels and doors face you; slopes and ridges (`climbs`: stairs, ramps, ridges) climb away from you, a ridge running across.
+  A cell or paving laid by hand goes in `working.at` with its turn, fixed when the work began (`buildSpot`); its ghost (`vfx/kitGhost.ts`), strokes, dust and the `crafted.at` finish are there. Kits check room first (`kitProblem`).
   Heard and seen (`workMaterials`/`madeMaterial`): a stroke each `crafting.stroke` ticks of `actor.working` (`audio/workSounds.ts`, `vfx/workDust.ts`), `crafted` the finish.
   Workplaces (`content/stations.ts`, check `stationSmoke`): a recipe's `at` needs a thing whose `workplace` kind stands within
   `heatReach` on the same floor (bench, forge (also heat), anvil, tannery, loom); smithies and workshops are furnished with them.
@@ -95,7 +97,7 @@
   (`Errand.band`: lead, slot, size), walk in file behind the leader, share the danger and stay as long. Each brings home a
   story (`ErrandDef.story`, a News on themselves; `lost` for a companion who did not come back), told first-person
   (`talk.gossip.mine`) and retold by others.
-- `social/`: dialogue, trade, quests from `content/roles.ts` templates. `topics.ts`: Daggerfall-style menus "Where is..."
+- `social/`: dialogue, trade, quests from `content/roles.ts` templates (a job lists several; each person gets one by place and seat, kept as `quest.template`). `topics.ts`: Daggerfall-style menus "Where is..."
   (places = `Location.landmarks`, people = where `hauntNow` says they are) and "Tell me about..." (rumours, `RoleDef.about`);
   all words in `content/talk.ts`. "Tell me about..." also asks about themselves (their keenest like, a pressing need),
   what they need, what they make of you or of someone in town (their feeling + news they know of them), or to pass the
@@ -136,7 +138,7 @@
   talk gives gossip (`talk.gossip`) or an unfound place. Personal feelings now drive greetings, refusals and "murderer!".
   Check: `barkSmoke` (ground and 3D cell).
 - `interaction/`: the world's own rules (fire spread, drying, rain, traps, doors, containers) over `ctx.matter`.
-- `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`).
+- `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`). Autosave and F5 squeeze the save off the main thread (`serializeSoon`), which is most of a save's time; closing the tab saves at once.
 - `cheats/`: debug menu entries from `content/cheats.ts`, each names an action the sim knows. "Held item" rows (generated from
   lists there) set one handling number of what you hold (`tuneHeld` in `content/handling.ts`), live until reload.
   Making cheats (`sim/cheats/cheatCraft.ts`, args `recipe`/`thing`): learn recipes, a recipe's inputs, material piles, instant/free making, unbreakable tools, Craft/Labour level, set down any thing.

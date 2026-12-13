@@ -2,6 +2,9 @@ import type { BiomeId, RGB } from '../../types';
 import { CONTENT } from '../../content';
 import { TILES } from '../../content/tiles';
 import { surfaceTexture } from '../materials';
+import { ArtBank, assemble } from '../entities/assembler';
+import { artColours } from '../entities/artGrow';
+import { SHADE_ONE } from '../palette';
 
 
 /** How a biome looks from far away, worked out once from its data. */
@@ -21,13 +24,43 @@ export function unpackRGB(c: number): RGB {
   return [c & 255, (c >>> 8) & 255, (c >>> 16) & 255];
 }
 
-/** Far colour of every tile code: its own `far`, else the average of its floor surface. */
+/**
+ * A tile's look from far: its picture's average as drawn near (several individuals' colours, painted shade), over its
+ * floor by how much of a square metre the picture covers (a tree or boulder hides it, flowers barely tint it).
+ */
+function pictureColour(id: string, floor: RGB): RGB | null {
+  const def = CONTENT.art[id];
+  if (!def) return null;
+  const sp = new ArtBank(assemble(id, def, 0), 1).sprite('idle', 0, 2);
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let seed = 0; seed < 8; seed++) {
+    const cols = artColours(def, seed * 977 + 13);
+    for (let i = 0; i < sp.px.length; i++) {
+      let c = sp.px[i] ?? 0;
+      if (c >>> 24 < 128) continue;
+      const reg = sp.regions?.[i] ?? 0;
+      const k = reg ? (sp.shade?.[i] ?? SHADE_ONE) / SHADE_ONE : 1;
+      if (reg) c = cols[reg] ?? c;
+      r += Math.min(255, (c & 255) * k);
+      g += Math.min(255, ((c >>> 8) & 255) * k);
+      b += Math.min(255, ((c >>> 16) & 255) * k);
+      n++;
+    }
+  }
+  if (!n) return null;
+  const ppm = sp.w / sp.worldW;
+  const cover = Math.min(1, n / 8 / (ppm * ppm));
+  return [floor[0] + (r / n - floor[0]) * cover, floor[1] + (g / n - floor[1]) * cover, floor[2] + (b / n - floor[2]) * cover];
+}
+
+/** Far colour of every tile code: its picture's average (trees, rocks), else its own `far`, else its floor surface's average. */
 export let farTable: Float32Array | null = null;
 export function farColours(): Float32Array {
   if (farTable) return farTable;
   const t = new Float32Array(256 * 3).fill(100);
   for (const info of Object.values(TILES)) {
-    const c = info.far ?? unpackRGB(surfaceTexture(info.floor).avg);
+    const floor = unpackRGB(surfaceTexture(info.floor).avg);
+    const c = (info.sprite ? pictureColour(info.sprite, floor) : null) ?? info.far ?? floor;
     t[info.code * 3] = c[0];
     t[info.code * 3 + 1] = c[1];
     t[info.code * 3 + 2] = c[2];

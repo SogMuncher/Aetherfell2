@@ -7,9 +7,6 @@ import { biomeOf } from './climate';
 /** World is divided into 256 m regions; each may hold one site (kinds and odds in content/sites.ts). */
 export const REGION_SIZE = 256;
 
-const SYL_A = ['Ash', 'Bram', 'Cor', 'Dun', 'El', 'Fen', 'Gar', 'Hal', 'Ire', 'Kel', 'Lor', 'Mor', 'Nor', 'Os', 'Pell', 'Rav', 'Sel', 'Thorn', 'Ul', 'Wyn'];
-const SYL_B = ['brook', 'ford', 'mere', 'wick', 'stead', 'holt', 'hollow', 'gate', 'barrow', 'moor', 'field', 'crest', 'well', 'dell', 'haven', 'reach'];
-
 /** A made-up name for the place in region (rx, ry), shaped by its site's name pattern. */
 /** Whether the n-th of entry `k` of a place's population is there: a roll of the seed, so the underworld knows its stairs unbuilt. */
 export function featureRoll(seed: number, rx: number, ry: number, k: number, n: number, chance: number): boolean {
@@ -17,9 +14,11 @@ export function featureRoll(seed: number, rx: number, ry: number, k: number, n: 
 }
 
 export function siteName(seed: number, rx: number, ry: number, kind: LocationKind): string {
-  const a = SYL_A[Math.floor(hash2(seed + 11, rx, ry) * SYL_A.length)] ?? 'Ash';
-  const b = SYL_B[Math.floor(hash2(seed + 12, rx, ry) * SYL_B.length)] ?? 'ford';
-  return fillText(CONTENT.sites[kind]?.name ?? '{base}', { a, base: a + b });
+  const { first, last } = CONTENT.placeWords;
+  const a = first[Math.floor(hash2(seed + 11, rx, ry) * first.length)] ?? 'Ash';
+  const b = last[Math.floor(hash2(seed + 12, rx, ry) * last.length)] ?? 'ford';
+  const names = CONTENT.sites[kind]?.name ?? [];
+  return fillText(names[Math.floor(hash2(seed + 13, rx, ry) * names.length)] ?? '{base}', { a, base: a + b });
 }
 
 /** A steady number for a site id, so its rolls depend on its name, not on where it is listed. */

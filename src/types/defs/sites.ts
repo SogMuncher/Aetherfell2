@@ -158,6 +158,12 @@ export interface WardDef {
   streets?: StreetStyle;
 }
 
+/** Parts of made-up place names: {a} is one of `first`, {base} is a first part and one of `last`. */
+export interface PlaceWords {
+  first: readonly string[];
+  last: readonly string[];
+}
+
 export interface SiteDef {
   /** Share of 256 m regions where this kind rolls a place (each kind rolls on its own, by its id). */
   chance: number;
@@ -172,8 +178,8 @@ export interface SiteDef {
   biomes?: BiomeWeights;
   /** Metres the place covers. */
   radius: number;
-  /** Name pattern: {base} is a made-up place name ("Ashford"), {a} its first syllable ("Ash"). */
-  name: string;
+  /** Name patterns, one picked per place: {base} is a made-up place name ("Ashford"), {a} its first part ("Ash"). */
+  name: readonly string[];
   layout: SiteLayoutDef;
   /** What villagers say about it in a rumour: {name} and {base} as above. */
   rumour: string;

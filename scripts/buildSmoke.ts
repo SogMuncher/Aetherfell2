@@ -1,4 +1,4 @@
-// Building by hand: a wall cell laid where you look, nothing laid in thin air, a two-cell door, paving, a kit house where its ghost outline showed, homes claimed by a bed (ground and 3D floor)
+// Building by hand: a wall cell laid where you look, stairs climbing away from you, nothing laid in thin air, a two-cell door, paving only on open ground, a kit house where its ghost outline showed and only where nothing stands, homes claimed by a bed (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import type { SimContext } from '../src/types';
 import { bagOf, boundTo } from '../src/types';
@@ -18,21 +18,65 @@ for (const raised of [false, true]) {
   let yaw = 0;
   const bag = bagOf(me);
   const known = me.actor ? (me.actor.sheet.known ??= []) : [];
-  known.push('timberWall', 'door', 'paving', 'bed', 'hovelKit', 'workbench');
+  known.push('woodStair', 'timberWall', 'door', 'paving', 'bed', 'hovelKit', 'workbench');
   if (me.actor) me.actor.sheet.skills.labour.level = 5;
   const craft = (id: string, ticks: number, pitch = 0): void => {
     run(sim, 1, () => ({ craft: id, pitch, yaw }));
     run(sim, ticks, () => ({ pitch, yaw }));
   };
   const solid = (x: number, y: number, z: number): boolean => (sim as unknown as { ctx: { matter: { solid: (x: number, y: number, z: number) => boolean } } }).ctx.matter.solid(x, y, z);
+  const kindAt = (x: number, y: number, z: number): number => (sim as unknown as { ctx: { matter: { kind: (x: number, y: number, z: number) => number } } }).ctx.matter.kind(x, y, z);
   const solidAhead = (dz: number): boolean => [1, 2, 3].some((d) => solid(Math.floor(me.pos.x) + d, Math.floor(me.pos.y), Math.floor(me.z) + dz));
 
+  bag.splice(0, bag.length, { id: 'plank', count: 200 }, { id: 'roughStone', count: 40 }, { id: 'log', count: 20 }, { id: 'fibre', count: 60 }, { id: 'cloth', count: 4 }, { id: 'gear:axe:iron:common', count: 1 });
+  // A stair laid by hand climbs away from you, whichever way you face.
+  let climbing = 0;
+  for (const turn of [0, 1, 2, 3]) {
+    yaw = (turn * Math.PI) / 2;
+    craft('woodStair', 80);
+    const [dx, dy] = [Math.round(Math.cos(yaw)), Math.round(Math.sin(yaw))];
+    const fz = Math.floor(me.z);
+    for (let d = 1; d <= 3; d++) {
+      const [x, y] = [Math.floor(me.pos.x) + dx * d, Math.floor(me.pos.y) + dy * d];
+      if (!solid(x, y, fz)) continue;
+      const near = s.volume.floorBelow(x + 0.5 - dx * 0.3, y + 0.5 - dy * 0.3, fz + 2);
+      const far = s.volume.floorBelow(x + 0.5 + dx * 0.3, y + 0.5 + dy * 0.3, fz + 2);
+      if (far - near > 0.3) climbing++;
+      s.volume.set(x, y, fz, 0, 0);
+    }
+  }
+  check(`a stair laid by hand climbs away from you every way you face${where}`, climbing === 4, `${climbing} of 4`);
+  // Every hand-laid piece goes down as its own stuff; a ridge runs across your view, its slopes falling to front and back.
+  known.push('logWall', 'daubWall', 'lowWall', 'stoneStair', 'fence', 'thatchRidge', 'shingleRoof', 'shingleRidge');
+  bag.push({ id: 'clay', count: 4 });
+  yaw = 0;
+  const laidWrong: string[] = [];
+  for (const id of ['logWall', 'daubWall', 'lowWall', 'stoneStair', 'fence', 'thatchRidge', 'shingleRoof', 'shingleRidge']) {
+    run(sim, 1, () => ({ craft: id, yaw }));
+    const at = run(sim, 100, () => ({ yaw })).find((e) => e.type === 'crafted')?.at;
+    const c = at ? [Math.floor(at.x), Math.floor(at.y), Math.floor(at.z)] as const : undefined;
+    if (!c || kindAt(c[0], c[1], c[2]) !== tileCode(CONTENT.recipes[id]?.makes.tile ?? '')) laidWrong.push(id);
+    else if (id === 'thatchRidge') {
+      const top = (dx: number, dy: number): number => s.volume.floorBelow(c[0] + 0.5 + dx, c[1] + 0.5 + dy, c[2] + 2);
+      if (!(top(0, 0) - top(-0.35, 0) > 0.2 && top(0, 0) - top(0.35, 0) > 0.2)) laidWrong.push('ridge across');
+    }
+    if (c) s.volume.set(c[0], c[1], c[2], 0, 0);
+  }
+  check(`log, daub, low wall, stone stair, fence, ridges and shingles are laid by hand${where}`, laidWrong.length === 0, laidWrong.join(','));
+  yaw = 0;
   bag.splice(0, bag.length, { id: 'plank', count: 200 }, { id: 'roughStone', count: 40 }, { id: 'log', count: 20 }, { id: 'fibre', count: 60 }, { id: 'cloth', count: 4 }, { id: 'gear:axe:iron:common', count: 1 });
   craft('timberWall', 60);
   check(`a timber wall cell is laid in front of you${where}`, solidAhead(0) && (bag.find((x) => x.id === 'plank')?.count ?? 0) === 198);
   craft('timberWall', 60);
   check(`the next one goes on top of it${where}`, solidAhead(1));
 
+  // Turning away while you work: the cell still goes where you looked when you began, and the work said where.
+  const side = (): boolean => [1, 2, 3].some((d) => solid(Math.floor(me.pos.x), Math.floor(me.pos.y) + d, Math.floor(me.z)));
+  run(sim, 1, () => ({ craft: 'timberWall', yaw: 0 }));
+  const aimed = me.actor?.working?.at;
+  const laid = run(sim, 60, () => ({ yaw: Math.PI / 2 })).find((e) => e.type === 'crafted');
+  check(`a cell laid while you turn away goes where you looked when you began${where}`, !!aimed && solid(aimed.x, aimed.y, aimed.z) && aimed.x > Math.floor(me.pos.x) && !side(), `${JSON.stringify(aimed)} side ${side()}`);
+  check(`its making is heard and seen at the cell${where}`, laid?.type === 'crafted' && !!laid.at && !!aimed && Math.floor(laid.at.x) === aimed.x && Math.floor(laid.at.y) === aimed.y, JSON.stringify(laid));
   yaw = Math.PI;
   craft('door', 120);
   const x = Math.floor(me.pos.x) - 2;
@@ -45,9 +89,25 @@ for (const raised of [false, true]) {
     craft('paving', 80);
     const k = sim.tiles.kind(Math.floor(me.pos.x), Math.floor(me.pos.y + 1.2));
     check('paving lays flagstones on the ground', k === tileCode('flagstone'), `${k} ${tileCode('flagstone')}`);
+    const stone = (): number => bag.find((b) => b.id === 'roughStone')?.count ?? 0;
+    const had = stone();
+    craft('paving', 80);
+    check('paving where it is already paved takes no stone', stone() === had, `${had} -> ${stone()}`);
+    const [tx, ty] = [Math.floor(me.pos.x + 1.2), Math.floor(me.pos.y)];
+    sim.tiles.setKind(tx, ty, tileCode('oak'));
+    yaw = 0;
+    craft('paving', 80);
+    check('paving does not bury a tree', sim.tiles.kind(tx, ty) === tileCode('oak') && stone() === had, `${sim.tiles.kind(tx, ty)} ${stone()}`);
+    sim.tiles.setKind(tx, ty, tileCode('grass'));
     const later = s.later.size;
     sim.tiles.setKind(Math.floor(me.pos.x) + 5, Math.floor(me.pos.y) + 5, tileCode('stump'));
     check('a felled tree\'s stump is due to grow back', s.later.size === later + 1);
+  }
+
+  if (raised) {
+    const had = bag.find((b) => b.id === 'roughStone')?.count ?? 0;
+    craft('paving', 80);
+    check('paving is not laid on the ground from up on a floor', (bag.find((b) => b.id === 'roughStone')?.count ?? 0) === had);
   }
 
   yaw = -Math.PI / 2;
@@ -80,6 +140,31 @@ for (const raised of [false, true]) {
   }
   check(`the ghost outline shown while raising is where the kit stands${where}`, inside > 40 && outside === 0, `${inside} in, ${outside} out`);
   check(`its bed makes it your home${where}`, (s.homes ?? []).length === 1 && !(s.homes?.[0]?.guarded ?? true), JSON.stringify(s.homes));
+  // A kit never cuts into what stands there already: a building, a boulder at its edge or someone in the way.
+  const refill = (): void => {
+    bag.splice(0, bag.length, { id: 'plank', count: 200 }, { id: 'roughStone', count: 40 }, { id: 'log', count: 20 }, { id: 'fibre', count: 60 }, { id: 'cloth', count: 4 }, { id: 'gear:axe:iron:common', count: 1 });
+  };
+  const planks = (): number => bag.find((b) => b.id === 'plank')?.count ?? 0;
+  refill();
+  craft('hovelKit', 500);
+  check(`a second kit is not raised into the first${where}`, planks() === 200 && (s.homes ?? []).length === 1, `${planks()} planks, ${(s.homes ?? []).length} homes`);
+  me.pos.x += 40;
+  me.prev.x = me.pos.x;
+  const site = kitSite(CONTENT.structures.hovel!, me, CONTENT.rules.crafting.kitDistance);
+  const ctx0 = (sim as unknown as { ctx: SimContext }).ctx;
+  const stander = ctx0.spawn('villager', (site.x0 + site.x1 + 1) / 2, (site.y0 + site.y1 + 1) / 2, { z: me.z, prevZ: me.z });
+  craft('hovelKit', 500);
+  check(`a kit is not raised over someone standing there${where}`, planks() === 200, `${planks()}`);
+  s.entities.delete(stander.id);
+  if (!raised) {
+    const was = sim.tiles.kind(site.x1 + 1, site.y0);
+    sim.tiles.setKind(site.x1 + 1, site.y0, tileCode('rock'));
+    craft('hovelKit', 500);
+    check('a boulder at its edge keeps a kit from rising', planks() === 200 && sim.tiles.kind(site.x1 + 1, site.y0) === tileCode('rock'), `${planks()}`);
+    sim.tiles.setKind(site.x1 + 1, site.y0, was);
+  }
+  me.pos.x -= 40;
+  me.prev.x = me.pos.x;
   yaw = Math.PI / 2;
   me.pos.x += 20;
   me.prev.x = me.pos.x;

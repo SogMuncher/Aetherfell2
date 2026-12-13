@@ -247,7 +247,9 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
   }
   const stock = (job?.stock ?? []).map((st) => ({ ...st }));
   let questId: number | null = null;
-  const qt = job?.quest;
+  const qs = job?.quests ?? [];
+  const template = (loc.id * 5 + idx) % Math.max(1, qs.length);
+  const qt = qs[template];
   if (qt) {
     questId = state.nextQuestId++;
     state.quests.push({
@@ -256,6 +258,7 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
       giver: 0,
       giverName: name,
       kind: qt.kind,
+      template,
       targetKind: qt.kind === 'cull' ? qt.target : qt.kind === 'fetch' ? qt.item : qt.site,
       ...(qt.kind === 'explore' ? { what: qt.what } : {}),
       targetLocation: loc.id,

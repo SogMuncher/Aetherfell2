@@ -1,6 +1,7 @@
 // Loading ground round the players a few rows a step (nearest first, where they are heading), and forgetting it far away.
-import { CHUNK_SIZE, type Entity, type SimContext, type SimState, type Vec2, packKey, unpackKey } from '../../types';
-import { thingDef } from '../../content';
+import { CHUNK_SIZE, type Chunk, type Entity, type SimContext, type SimState, type Vec2, packKey, unpackKey } from '../../types';
+import { CONTENT, thingDef } from '../../content';
+import { FILMS } from '../../content/matterStates';
 import { REGION_SIZE } from './sites';
 import type { Terrain } from './terrain';
 import type { WorldTiles } from './worldTiles';
@@ -130,20 +131,28 @@ export function warmWaysDown(ctx: SimContext, players: readonly Entity[]): void 
   }
 }
 
-/**
- * Forgets untouched chunks far from everyone (they regrow from the seed when needed). Also run by
- * guests on their copy of the world, around themselves, so a long session does not fill memory.
- */
 /** Chunks this far (in chunks) from every player may be forgotten. */
 const UNLOAD_KEEP = 7;
 
+/** Ground only ever splashed or bloodied, now dried: the seed makes it again, so it need not be kept (a long walk
+ * past fights and puddles otherwise held every such chunk forever). */
+function driedOut(c: Chunk): boolean {
+  return c.filmOnly === true && FILMS.every((s) => !c[s].some((v) => v > 0));
+}
+
+/**
+ * Forgets untouched (or dried-out) chunks far from everyone (they regrow from the seed when needed). Also run by
+ * guests on their copy of the world, around themselves, so a long session does not fill memory.
+ */
 export function unloadFarChunks(state: SimState, centres: readonly Vec2[], tiles: WorldTiles): void {
   const keep = UNLOAD_KEEP;
   let removed = false;
   // Ground under a place still going up stays: it waits for all of it (loadArea), so forgetting some would stall it.
-  const rising = state.locations.filter((l) => !l.populated && l.raised === undefined);
+  // Only while someone is near enough for it to be readied: one passed by at a distance would otherwise hold its ground forever.
+  const ready = CONTENT.rules.sites.stage + 2 * CHUNK_SIZE;
+  const rising = state.locations.filter((l) => !l.populated && l.raised === undefined && centres.some((p) => Math.hypot(p.x - l.pos.x, p.y - l.pos.y) - l.radius < ready));
   for (const [key, c] of state.chunks) {
-    if (c.dirty) continue;
+    if (c.dirty && !driedOut(c)) continue;
     let near = rising.some((l) => {
       const x = (c.cx + 0.5) * CHUNK_SIZE - l.pos.x;
       const y = (c.cy + 0.5) * CHUNK_SIZE - l.pos.y;

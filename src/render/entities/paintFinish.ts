@@ -97,7 +97,7 @@ export function stampCards(cards: readonly Solid[], source: CardSource, c: Canva
   }
 }
 
-/** Darkens the silhouette edge and places where a near part overlaps a far one, for readability. */
+/** Darkens the silhouette edge and places where a near part overlaps a far one, for readability (only on parts with a middle). */
 export function outline(px: Uint32Array, depth: Float32Array, w: number, h: number, shade?: Uint8Array): void {
   const dark = new Uint8Array(w * h);
   for (let j = 0; j < h; j++) {
@@ -122,9 +122,13 @@ export function outline(px: Uint32Array, depth: Float32Array, w: number, h: numb
       dark[o] = edge;
     }
   }
+  // A part too thin to keep a lit middle (1-2 px: legs, poles, wicks) takes no rim, or it turns black.
+  const inner = (q: number): boolean => px[q] !== 0 && dark[q] === 0;
   for (let o = 0; o < w * h; o++) {
     const e = dark[o] ?? 0;
     if (!e) continue;
+    const i = o % w;
+    if (!((i > 0 && inner(o - 1)) || (i < w - 1 && inner(o + 1)) || (o >= w && inner(o - w)) || (o + w < w * h && inner(o + w)))) continue;
     const c = px[o] ?? 0;
     const k = e === 1 ? 0.62 : 0.75;
     px[o] = pack((c & 255) * k, ((c >>> 8) & 255) * k, ((c >>> 16) & 255) * k);

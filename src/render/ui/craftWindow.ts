@@ -1,5 +1,5 @@
 // The making window (K): recipes you know, what each needs against what you carry, and the work under way
-import type { Entity } from '../../types';
+import type { Entity, RecipeDef } from '../../types';
 import { bagOf } from '../../types';
 import { CONTENT, craftProblem, dialsOf, haveFor, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
 import { makeMovable } from './movable';
@@ -9,6 +9,16 @@ export interface CraftCallbacks {
   /** Start working this recipe ('' stops). */
   craft(recipe: string): void;
   close(): void;
+}
+
+/** Where what a recipe makes ends up, for what is built or set down rather than packed. */
+function where(r: RecipeDef): string {
+  const m = r.makes;
+  if (m.structure) return 'Raised a few steps ahead with its door toward you, where nothing stands yet.';
+  if (m.ground) return 'Paves the bare ground a step ahead of you. P paves the next.';
+  if (m.tile) return 'Laid where you look when you begin, held by the ground or a piece beside it. P lays the next.';
+  if (m.thing) return CONTENT.things[m.thing]?.claims ? 'Set down in front of you; it makes this place your home.' : 'Set down in front of you.';
+  return '';
 }
 
 export class CraftWindow {
@@ -66,6 +76,7 @@ export class CraftWindow {
       const why = craftProblem(CONTENT, e, this.pick);
       detail = `<div class="spellname">${esc(r.name)}</div>${needs}
         ${extra ? `<div>Needs ${esc(extra)}.</div>` : ''}
+        ${where(r) ? `<div><small>${esc(where(r))}</small></div>` : ''}
         <div>${esc(r.skill)} · about ${Math.round(workTicks(CONTENT, r, e, 1))} s at your hands</div>
         ${dials.length ? `<div>Made as you choose:</div>${dials.map((d) => `<div><small>${esc(d.id.replace(/([A-Z])/g, ' $1').toLowerCase())}</small> ${['', ...d.options].map((o) => `<button class="rune${(this.want[d.id] ?? '') === o ? ' on' : ''}" data-d="${esc(d.id)}" data-o="${esc(o)}"><small>${esc(o || 'any')}</small></button>`).join('')}</div>`).join('')}` : ''}
         ${why ? `<div class="problem">${esc(why)}</div>` : ''}`;
