@@ -64,6 +64,7 @@ export const VIEWMODEL: ViewmodelDef = {
     parryFlash: 1.6,
   },
   fling: { x: -0.16, y: 0.16, z: 0.45, pitch: -0.5, time: 0.11 },
+  swim: { low: 0.1, ease: 4, up: 18 },
   stow: { time: 0.55, pose: pose(0.36, -0.78, 0.45, 0.5, 1.0, 1.1) },
   trail: { time: 0.15, from: 1.1, strength: 0.5 },
   impact: { flash: 0.16, sparks: 7, fly: 0.35, gravity: 1.6 },

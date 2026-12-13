@@ -206,6 +206,8 @@ export interface ViewmodelDef {
   stow: { time: number; pose: HandPose };
   /** Throwing what is held (G): it is shown flung out by (`x`, `y`, `z`) m, tipped `pitch` rad, over `time` s, then gone. */
   fling: { x: number; y: number; z: number; pitch: number; time: number };
+  /** Afloat, what is held hangs `low` of the way to the hip (eased at `ease`/s), out of the strokes, coming up at `up`/s when you swing, guard or wind up. */
+  swim: { low: number; ease: number; up: number };
   /** A fast sweep leaves a ribbon: how many seconds it remembers, the tip speed (screen heights per second) it begins at, and its strength. */
   trail: { time: number; from: number; strength: number };
   /** The flash, sparks and shock that mark a blow: how long they last (s), how many sparks per unit of power, how far they fly (screen heights). */

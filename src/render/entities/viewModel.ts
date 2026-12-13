@@ -42,6 +42,8 @@ export interface ViewFrame {
   time: number;
   /** The wind where you are (m/s). */
   wind: { readonly x: number; readonly y: number };
+  /** Afloat in deep water. */
+  swim?: boolean;
 }
 
 export class ViewModel {
@@ -64,6 +66,7 @@ export class ViewModel {
   private readonly hands = new ViewHands();
   /** How much of the walk's bob the hand shows: none mid-swing, eased back after. */
   private walkMix = 1;
+  private swimMix = 0;
   private readonly swap = new ViewSwap();
   private readonly work = new ViewWork();
   private swayX = 0;
@@ -187,7 +190,9 @@ export class ViewModel {
       }
     }
     // Changing what is held: down to the hip and the new thing back up.
-    const dip = Math.max(this.swap.dip, smooth(this.hands.climb));
+    const low = f.swim && !sw && !c && !a.guard ? vm.swim.low : 0;
+    this.swimMix += (low - this.swimMix) * (1 - Math.exp(-(low < this.swimMix ? vm.swim.up : vm.swim.ease) * dt));
+    const dip = Math.max(this.swap.dip, smooth(this.hands.climb), this.swimMix);
     const pose: HandPose = toHand(dip > 0 ? mix(cur, fromHand(vm.stow.pose), dip) : cur);
     if (this.work.apply(pose, e, al, dt, vm.work)) this.kick.knock(vm.work.ring);
     this.swap.fling(pose, vm.fling);
