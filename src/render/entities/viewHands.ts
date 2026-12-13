@@ -50,7 +50,8 @@ export class ViewHands {
   private readonly eat = new ViewEat();
 
   onEvent(e: SimEvent, localId: number, def: ViewmodelDef['hands']): void {
-    if (e.type === 'consumed' && e.entity === localId) this.eat.start(e.item);
+    if (e.type === 'consumed' && e.entity === localId) this.eat.start(e.item, 'eat');
+    else if (e.type === 'pickup' && e.player === localId && !this.eat.busy) this.eat.start(e.item, 'take');
     else if (e.type === 'spellCast' && e.entity === localId) {
       const sp = spellFor(CONTENT, e.spell);
       if (sp) this.freed = { look: sp.look.motes, t: 0 };

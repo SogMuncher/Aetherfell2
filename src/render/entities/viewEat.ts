@@ -1,4 +1,4 @@
-// Eating or drinking, in first person: the thing comes up in your other hand to your mouth, tips, and goes.
+// Eating, drinking or picking up, in first person: the thing comes up in your other hand (to your mouth), and goes.
 import type { ViewmodelDef } from '../../types';
 import { CONTENT, itemDef } from '../../content';
 import type { Surface } from '../vfx/glow';
@@ -11,15 +11,20 @@ type Point = { x: number; y: number; z: number };
 
 /**
  * The world eats or drinks a thing at once; the view plays it after: the other hand brings the thing's own picture
- * up from below to just under the eye (`eat.to`), tips it toward you, and lowers it away, over `eat.time` s.
+ * up from below to just under the eye (`eat.to`), tips it toward you, and lowers it away, over `eat.time` s. Picking a
+ * thing up plays the same move lower and quicker (`take`): it is shown in the hand a moment on its way to the pack.
  */
 export class ViewEat {
   private item: string | null = null;
+  private how: 'eat' | 'take' = 'eat';
   private t = 1;
   private readonly pts: WarpPoints = { tip: { x: 0, y: 0 }, mid: { x: 0, y: 0 } };
 
-  start(item: string): void {
+  start(item: string, how: 'eat' | 'take'): void {
+    // A thing with no picture of its own (none should be) shows nothing rather than a blank.
+    if (!itemDef(CONTENT, item)) return;
     this.item = item;
+    this.how = how;
     this.t = 0;
   }
 
@@ -31,7 +36,7 @@ export class ViewEat {
   draw(vp: Surface, dt: number, def: ViewmodelDef['hands'], focal: number, r: number, g: number, b: number, moved: Point): void {
     const id = this.item;
     if (id === null) return;
-    const e = def.eat;
+    const e = def[this.how];
     this.t += dt / Math.max(0.1, e.time);
     if (this.t >= 1) {
       this.item = null;

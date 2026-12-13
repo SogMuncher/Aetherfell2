@@ -96,6 +96,18 @@ export interface SwingArcDef {
 }
 
 /** The first-person held item (content/viewmodel.ts): poses for every swing, and how it moves and reacts. */
+/** The other hand bringing a thing up (eating, picking up): from `from` to `to` (m) and back over `time` s, `rise` and `fall` of it moving, `size` m across, tipped `lean` rad and `tip` more at the top. */
+export interface BringDef {
+  from: { x: number; y: number; z: number };
+  to: { x: number; y: number; z: number };
+  size: number;
+  time: number;
+  rise: number;
+  fall: number;
+  lean: number;
+  tip: number;
+}
+
 export interface ViewmodelDef {
   /** Focal length in screen heights (smaller = the item looks farther off and flatter). */
   focal: number;
@@ -167,7 +179,8 @@ export interface ViewmodelDef {
      * Eating or drinking (render/entities/viewEat.ts): the thing's picture, `size` m across, comes up in the other hand
      * from `from` to `to` over `rise` of `time` s, leans `lean` rad and tips `tip` rad more toward you, and goes down over `fall`.
      */
-    eat: { from: { x: number; y: number; z: number }; to: { x: number; y: number; z: number }; size: number; time: number; rise: number; fall: number; lean: number; tip: number };
+    eat: BringDef;
+    take: BringDef;
     follow: number;
     glow: number;
     shiver: number;
@@ -193,6 +206,8 @@ export interface ViewmodelDef {
   stow: { time: number; pose: HandPose };
   /** Throwing what is held (G): it is shown flung out by (`x`, `y`, `z`) m, tipped `pitch` rad, over `time` s, then gone. */
   fling: { x: number; y: number; z: number; pitch: number; time: number };
+  /** Afloat, what is held hangs `low` of the way to the hip (eased at `ease`/s), out of the strokes, coming up at `up`/s when you swing, guard or wind up. */
+  swim: { low: number; ease: number; up: number };
   /** A fast sweep leaves a ribbon: how many seconds it remembers, the tip speed (screen heights per second) it begins at, and its strength. */
   trail: { time: number; from: number; strength: number };
   /** The flash, sparks and shock that mark a blow: how long they last (s), how many sparks per unit of power, how far they fly (screen heights). */

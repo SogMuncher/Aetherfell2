@@ -109,14 +109,15 @@ function pose(weapon: string | null, kind: 'rest' | 'guard' | SwingDir, t: numbe
 }
 
 let frame = 0;
+let swim = false;
 function shot(name: string, night: boolean, warm = true, vm = new ViewModel()): number {
   for (let w = 0; w < 24 && warm; w++) {
     backdrop(surface, night);
-    vm.draw(surface, me, computeEnv(sim.state, 0, me.pos.x, me.pos.y), lm, { yaw: 0.3, pitch: 0, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: 0 }, alpha: 0, dt: 1 / 60, time: 0.5 + w / 60, wind: { x: 0, y: 0 } });
+    vm.draw(surface, me, computeEnv(sim.state, 0, me.pos.x, me.pos.y), lm, { yaw: 0.3, pitch: 0, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: 0 }, alpha: 0, dt: 1 / 60, time: 0.5 + w / 60, wind: { x: 0, y: 0 }, swim });
   }
   backdrop(surface, night);
   const env = computeEnv(sim.state, 0, me.pos.x, me.pos.y);
-  const f = { yaw: 0.3, pitch: 0, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: 0 }, alpha: 0, dt: 1 / 60, time: 1 + frame++ / 60, wind: { x: 0, y: 0 } };
+  const f = { yaw: 0.3, pitch: 0, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: 0 }, alpha: 0, dt: 1 / 60, time: 1 + frame++ / 60, wind: { x: 0, y: 0 }, swim };
   vm.draw(surface, me, env, lm, f);
   if (dir) fs.writeFileSync(`${dir}/${name}.png`, png(W, H, surface.pixels, 3));
   let lit = 0;
@@ -225,6 +226,42 @@ for (const w of [null, 'gear:axe:iron:common']) {
     most = Math.max(most, changed);
   }
   check('drinking brings the draught up to your mouth', most > 1500, `${most} pixels`);
+}
+// Picking up flint with a sword in hand: it is shown in the other hand a moment on its way to the pack.
+{
+  pose('gear:sword:iron:common', 'rest', 0);
+  const vm = new ViewModel();
+  shot('take_before', false, true, vm);
+  const before = surface.pixels.slice();
+  vm.onEvent({ type: 'pickup', player: me.id, item: 'flint', count: 1 }, sim.state, me.id);
+  let most = 0;
+  let last = 0;
+  for (let k = 0; k < 45; k++) {
+    shot(`take_${k}`, false, false, vm);
+    let changed = 0;
+    for (let i = 0; i < before.length; i++) if (surface.pixels[i] !== before[i]) changed++;
+    most = Math.max(most, changed);
+    last = changed;
+  }
+  check('picking a thing up shows it in the other hand, then it is gone', most - last > 600, `${most} pixels at most, ${last} at the end`);
+}
+// Afloat: the sword hangs low out of the strokes, and comes up to swing.
+{
+  backdrop(surface, false);
+  const bare = surface.pixels.slice();
+  const top = (): number => {
+    for (let i = 0; i < bare.length; i++) if (surface.pixels[i] !== bare[i]) return Math.floor(i / W);
+    return H;
+  };
+  pose('gear:sword:iron:common', 'rest', 0);
+  const vm = new ViewModel();
+  shot('swim_dry', false, true, vm);
+  const dry = top();
+  swim = true;
+  for (let k = 0; k < 60; k++) shot(`swim_${k}`, false, false, vm);
+  const wet = top();
+  swim = false;
+  check('swimming lets the held sword hang lower', wet - dry > H * 0.06, `top ${dry} px dry, ${wet} px afloat`);
 }
 // Climbing a chain: the sword goes down and both fists climb hand over hand.
 {
