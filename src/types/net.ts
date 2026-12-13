@@ -71,8 +71,11 @@ export type HostMessage =
   | { t: 'shared'; log: SharedLog }
   | { t: 'snap'; snap: SnapDelta }
   | { t: 'events'; events: SimEvent[] }
-  /** Your character is in a realm another friend runs: play there (`station`, its id on the meeting server). */
-  | { t: 'go'; station: string }
+  /**
+   * Your character is in a realm another friend runs: play there (`station`, its id on the meeting server). `wait`:
+   * knock there again after this long (ms), even at the same station (the party is moving a realm and will know soon).
+   */
+  | { t: 'go'; station: string; wait?: number }
   /** The party's own business (src/party), checked there. */
   | { t: 'party'; msg: unknown };
 

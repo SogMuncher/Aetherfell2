@@ -33,6 +33,9 @@
 - `state.realm` is active; the others sit in `state.stash`. Travel = `swapRealm`, run by `sim/travel.ts`; players,
   hired followers (`isFollower`) and anything they hold go along and are set down together, on open ground clear of the
   3D layer's walls (`openFloorNear` with the volume: no waking inside a house or up on its roof).
+  In co-op a way takes only the party near it (`travel` with a `Crossing`): alone or with the whole party it swaps
+  realms as above; otherwise the goers leave as a `Departure` (their bodies, followers and what they hold) for whoever
+  runs the other realm (`Simulation.arrive`), and the rest play on (docs/AUTHORITY.md, split travel).
 - `RealmDef.ground`: `'surface'` or `'lattice'` (the underworld, 1:1 under the land, roof = 3D cells).
   Dispatch points: `WorldTiles.chunk()` and `Simulation.regenChunk()`.
 - The underworld is the land read again (`underSpot.ts` `underAt`, data `RealmDef.lattice` + `SiteDef.under`):

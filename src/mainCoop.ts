@@ -1,12 +1,12 @@
 // One game's side of co-op as the front end uses it: which world we play in, whose player we are, one tick as host or guest
 import { applySharedLog } from './net/messages';
 import { GuestView } from './net/prediction';
-import type { NetSession } from './net';
 import { PartyDesk } from './party/partyDesk';
 import { isPartyMessage } from './party/partyMessages';
 import { RealmRun, type RunOrder } from './party/realmRun';
 import { GuestGround, Simulation } from './sim';
-import type { Command, InputSnapshot, Making, SimEvent } from './types';
+import type { Command, InputSnapshot, Making, SimEvent, SimState } from './types';
+import { NetSession } from './net';
 
 /** What the front end does with what co-op gives it (the checks pass their own). */
 export interface CoopHooks {
@@ -40,6 +40,10 @@ export class CoopPlay {
   desk: PartyDesk | null = null;
   /** We run one realm for the party (its save host has the rest). */
   run: RealmRun | null = null;
+  /** Who we play as with the party (to come back in through its door). */
+  private code = '';
+  private name = '';
+  private making: Making | undefined;
 
   constructor(
     public sim: Simulation,
@@ -56,6 +60,11 @@ export class CoopPlay {
     return !this.guest && this.run === null;
   }
 
+  /** The world to save: ours, with every realm friends run for the party as last heard of. Save it at once. */
+  wholeWorld(): SimState {
+    return this.desk?.wholeWorld() ?? this.sim.state;
+  }
+
   replace(next: Simulation): void {
     this.sim = next;
     this.hooks.replaced(next);
@@ -66,12 +75,15 @@ export class CoopPlay {
     this.localPlayerId = 'local';
     this.sim.enqueue({ type: 'join', playerId: 'local', name, making });
     if (!host) return;
-    this.desk = new PartyDesk(this.net, () => this.sim.state);
+    this.desk = new PartyDesk(this.net, { sim: () => this.sim, local: 'local' });
     this.net.startHost((c) => this.sim.enqueue(c), () => this.sim.save(), (c) => this.hooks.guestCheat(c), this.desk.door());
   }
 
   /** Join a friend's world by its code. Nothing changes here until their world arrives. */
   join(code: string, name: string, making?: Making): void {
+    this.code = code;
+    this.name = name;
+    this.making = making;
     // Everything below is for this session only: once we run a realm ourselves, the old link's words are no longer ours.
     const net = this.net;
     const mine = (): boolean => this.net === net;
@@ -110,7 +122,7 @@ export class CoopPlay {
   private runRealm(order: RunOrder, code: string): void {
     let run: RealmRun;
     try {
-      run = new RealmRun(order, { meeting: this.net.meeting, code, coop: this.net.coop, myId: this.net.myId, playerId: this.localPlayerId, cheat: (c) => this.hooks.guestCheat(c) });
+      run = new RealmRun(order, { meeting: this.net.meeting, code, coop: this.net.coop, myId: this.net.myId, name: this.name, cheat: (c) => this.hooks.guestCheat(c) });
     } catch (err) {
       console.warn('could not take on a realm for the party', err);
       return;
@@ -118,6 +130,7 @@ export class CoopPlay {
     this.net.leave();
     this.net = run.session;
     this.run = run;
+    this.localPlayerId = order.player;
     this.view.reset();
     this.replace(run.sim);
   }
@@ -131,11 +144,27 @@ export class CoopPlay {
       return;
     }
     this.sim.enqueue({ type: 'input', playerId: this.localPlayerId, input });
+    // The party's save host decides where travellers go when a way is taken (a runner's own sim sends them all on).
+    if (this.desk) this.sim.crossing = this.desk.travel.crossing;
     const events = this.sim.step();
+    if (this.desk) for (const d of this.sim.takeDepartures()) this.desk.travel.departed(d);
     this.net.broadcast(this.sim.state, events);
     this.desk?.tick();
     this.run?.after(events);
     this.hooks.react(events);
+    if (this.run?.done) this.leaveRun(this.run);
+  }
+
+  /** Our turn running a realm is over: we come back in through the party's door, as everyone of the realm did. */
+  private leaveRun(run: RealmRun): void {
+    this.run = null;
+    // What we owe the save host and the friends' last word (sent on) go out before the roads are let go.
+    setTimeout(() => run.end(), 2500);
+    const net = new NetSession(run.session.meeting);
+    net.coop = run.session.coop;
+    net.myId = run.session.myId;
+    this.net = net;
+    this.join(this.code, this.name, this.making);
   }
 
   /** Once a drawn frame (`now`, ms), while playing. Guest: forget far land now and then, place others between updates. */

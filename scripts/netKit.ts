@@ -186,6 +186,18 @@ export class MemoryNet {
     }
   }
 
+  /** Bytes (both roads) that came into the station `id` from anyone, and went out of it to anyone. */
+  traffic(id: string): { down: number; up: number } {
+    let down = 0;
+    let up = 0;
+    for (const [key, f] of this.flows) {
+      const [from, to] = key.split('>');
+      if (to === id) down += f.sure + f.fast;
+      if (from === id) up += f.sure + f.fast;
+    }
+    return { down, up };
+  }
+
   /** Bytes and messages sent from station `from` to station `to` so far. */
   flow(from: string, to: string): Flow {
     return { ...(this.flows.get(`${from}>${to}`) ?? { sure: 0, fast: 0, messages: 0 }) };

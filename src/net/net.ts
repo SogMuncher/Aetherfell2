@@ -15,8 +15,13 @@ export interface HostDoor {
   code?: string;
   /** Our id on the meeting server (default: the party's code, for the save host; a runner's realm gate has its own). */
   station?: string;
-  /** Where a friend arriving with this lasting id plays: here, at another station of the party, or through us to it. */
-  door?(friendId: string, cannot: string | undefined): 'in' | { go: string } | { relay: string };
+  /**
+   * Where a friend arriving with this lasting id plays: here, at another station of the party (`wait`: knock again there
+   * after this long, ms, even if it is this one), through us to it, or held for the party layer (`hold`, below).
+   */
+  door?(friendId: string, cannot: string | undefined): 'in' | 'hold' | { go: string; wait?: number } | { relay: string };
+  /** A friend's road the party layer keeps (they are to run a realm for the party): nothing more of it is ours. */
+  hold?(road: Road, friendId: string): void;
   /** A road that opened with a party message (a realm's runner): from now on it belongs to the party layer. */
   party?(road: Road, first: unknown): void;
   /** A friend's road for us to carry to another station (`hello`: what they said at our door). */
@@ -148,8 +153,12 @@ export class NetSession {
         // Split party: a friend whose character is in a realm another friend runs plays there.
         const where = wanted && this.door.door ? this.door.door(wanted, raw.cannot) : 'in';
         if (where !== 'in') {
-          if ('go' in where) {
-            const go: HostMessage = { t: 'go', station: where.go };
+          if (where === 'hold') {
+            gone = true;
+            if (this.door.hold && wanted) this.door.hold(conn, wanted);
+            else conn.close();
+          } else if ('go' in where) {
+            const go: HostMessage = where.wait === undefined ? { t: 'go', station: where.go } : { t: 'go', station: where.go, wait: where.wait };
             conn.send(go);
             setTimeout(() => conn.close(), 2000);
           } else {
@@ -195,6 +204,29 @@ export class NetSession {
       return true;
     }
     return false;
+  }
+
+  /**
+   * Host: a friend playing here plays elsewhere from now on (`station`; `wait`, ms: knock there after that long). They
+   * are let go without leaving (their character went with the party layer, src/party). False if they are not here.
+   */
+  sendOn(playerId: string, station: string, wait?: number): boolean {
+    for (const [key, g] of this.guests) {
+      if (g.playerId !== playerId) continue;
+      this.guests.delete(key);
+      this.status.peers = this.guests.size;
+      const go: HostMessage = wait === undefined ? { t: 'go', station } : { t: 'go', station, wait };
+      if (g.road.open) g.road.send(go);
+      const road = g.road;
+      setTimeout(() => road.close(), 2000);
+      return true;
+    }
+    return false;
+  }
+
+  /** Host: the lasting ids of the friends playing here. */
+  friendsHere(): string[] {
+    return [...this.guests.values()].map((g) => g.playerId);
   }
 
   private drop(key: string, g: Guest): void {

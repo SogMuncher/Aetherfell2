@@ -12,6 +12,8 @@ export const PING_MS = 2000;
 const WATCH_MS = 1000;
 /** How long a link to a realm gate the save host sent us to may take to open before we ask the save host to carry it (ms). */
 const GATE_WAIT_MS = 8000;
+/** Sent on (`go`) this many times in a row without being let in: the party cannot settle where we play, so stop. */
+const MOST_HOPS = 40;
 
 /** Co-op timings (seconds) and tries, set from `rules.coop`. */
 export interface CoopTimes {
@@ -64,6 +66,8 @@ export class GuestLink {
   private readonly feed = new GuestFeed();
   private playerId = '';
   private tries = 0;
+  /** Times we were sent on since we last played. */
+  private hops = 0;
   /** When the host was last heard from, and when the watchdog last ran (ms, performance.now). */
   private heard = 0;
   private watched = 0;
@@ -81,6 +85,7 @@ export class GuestLink {
     this.end();
     this.inGame = false;
     this.tries = 0;
+    this.hops = 0;
     this.making = making;
     this.dial(code, name, h, PREFIX + code);
   }
@@ -92,10 +97,12 @@ export class GuestLink {
     if (this.timer) clearTimeout(this.timer);
     if (this.gateTimer) clearTimeout(this.gateTimer);
     this.pinger = this.watcher = this.timer = this.gateTimer = null;
+    // Let go of them before closing: a road that says "closed" at once must not read as this link failing.
     const peer = this.peer;
-    this.host?.close();
+    const host = this.host;
     this.peer = this.host = null;
     this.recent = [];
+    host?.close();
     peer?.destroy();
   }
 
@@ -176,9 +183,21 @@ export class GuestLink {
       }
       // Our character is in a realm another friend runs: play there (back through the save host if that fails).
       if (raw.t === 'go') {
-        if (this.peer !== peer || raw.station === target) return;
+        if (this.peer !== peer || (raw.station === target && raw.wait === undefined)) return;
         this.end();
-        this.dial(code, name, h, raw.station);
+        if (++this.hops > MOST_HOPS) {
+          this.inGame = false;
+          this.owner.status = { role: 'solo', code, peers: 0, message: 'Your party is moving between realms and could not find a place for you. Try joining again.' };
+          return;
+        }
+        const station = raw.station;
+        if (raw.wait === undefined) this.dial(code, name, h, station);
+        else this.timer = setTimeout(() => this.dial(code, name, h, station), raw.wait);
+        return;
+      }
+      // The party's own business may come before any world: we are to run a realm for it (src/party).
+      if (raw.t === 'party') {
+        h.party?.(raw.msg);
         return;
       }
       if (raw.t === 'welcome') {
@@ -186,6 +205,7 @@ export class GuestLink {
         this.timer = null;
         this.welcomed = this.inGame = true;
         this.tries = 0;
+        this.hops = 0;
         this.playerId = raw.playerId;
         this.feed.reset();
         this.owner.status.message = 'joined';
@@ -201,7 +221,6 @@ export class GuestLink {
           const snap = this.feed.take(raw.snap, this.playerId);
           if (snap) h.snapshot(snap);
         } else if (raw.t === 'shared') h.shared(raw.log);
-        else if (raw.t === 'party') h.party?.(raw.msg);
         else h.events(raw.events);
       } catch (err) {
         console.warn('dropped a message from the host that would not apply', err);

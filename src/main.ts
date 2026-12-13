@@ -93,7 +93,7 @@ function startInto(state: SimState): void {
   play.replace(new Simulation(state));
   sim.parkPlayers();
 }
-const autosave = new Autosave(settings, () => (running && play.keepsSave ? sim.state : null), (l) => ui.line(l));
+const autosave = new Autosave(settings, () => (running && play.keepsSave ? play.wholeWorld() : null), (l) => ui.line(l));
 
 const settingsLink = new SettingsLink(settings, audio, input, ui, () => renderer);
 settingsLink.apply();
@@ -151,7 +151,7 @@ function handleUi(actions: UiAction[]): void {
   for (const a of actions) {
     if (a === 'save') {
       if (!play.keepsSave) ui.line('Only the host can save the world.');
-      else ui.line(saveToBrowser(sim.state) ? 'World saved.' : 'Could not save.');
+      else ui.line(saveToBrowser(play.wholeWorld()) ? 'World saved.' : 'Could not save.');
     } else if (a === 'load') {
       if (play.net.status.role !== 'solo') {
         ui.line('Loading is only possible in solo play.');

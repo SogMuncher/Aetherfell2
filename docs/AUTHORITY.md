@@ -41,7 +41,27 @@ let a realm's own rules know where they run (a realm is a world; who runs it is 
   the whole party (split travel is step 4). Measured in memory: the runner 4-5 ms a tick on average (worst 16 ms), 8-11 KB/s on
   the party link, the save host's desk under 0.1 ms a tick, its copy under 2 s behind and holding every thing; a realm
   restarted from the copy in 0.3 s; a friend relayed through the save host 11 KB/s, and its world agrees with the runner's.
-- Next: split travel; handovers and failures; time and bandwidth limits held through all of them.
+- Step 4 (`travelSmoke`): split travel. A way takes whoever is near it and the rest play on; a realm with nobody of the
+  save host's in it is run by one of its friends, and changes hands as the party moves. Measured in memory over six
+  crossings with three friends (save in the middle): a crossing settles in 23-64 ticks (1.2-3.2 s, the slowest when a
+  runner leaves and the realm goes to the friend still there); the save host 3 ms a tick and a runner 7 ms while split;
+  the worst single tick on any game during a crossing 106 ms; a guest walking flat out 25 KB/s on the surface and 59 KB/s
+  in the underworld's crowded caves, a runner feeding one guest 82 KB/s up; a crossing's world load at most 149 KB/s.
+- Next: handovers and failures (a runner's tab closing, the save host dropping and coming back, a crossing during a
+  handover); time and bandwidth limits held through all of them.
+
+## Split travel (src/sim/travel.ts, src/party/partyTravel.ts, wholeWorld.ts)
+- One rule for every crossing: travellers leave a realm as a `Departure`, handed over by whoever runs it, and go to
+  whoever runs the other realm. A realm nobody runs waits as an unclaimed record; the first of its friends to knock at the
+  door runs it (`hold`: the order goes on the link they knocked on, with any travellers already on their way in it).
+- The save host always runs the realm it stands in. Going into a realm a friend runs, it asks for it back (`give`),
+  plays on meanwhile, and takes it from its copy if no answer comes in 10 s; the realm it left goes to a friend still in it
+  (`packActive`) or is set aside. A realm set aside with a friend waiting in it is packed (`packStashed`) for that friend.
+- A friend who leaves is sent on (`sendOn`: `go` to the party's door, `wait` ms first when the save host may not know yet);
+  the door knows where each character is (`PartyTravel.locate`). A guest gives up after 40 hops in a row.
+- Every character is in one place: playing, or waiting (`absent`, tagged with `leftIn`) in the realm it was left in.
+  The save writes the whole world (`wholeWorld`): each runner's realm from its copy, travellers on their way at the
+  way they took.
 
 ## Party links (src/party/)
 - `PartyDesk` (save host, beside its `NetSession`): the realm map. `assign` turns the old runner off and sends `run` (the realm's

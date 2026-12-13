@@ -1,14 +1,14 @@
 // A friend running one realm for a split party: hosts the players there and keeps the party's save host told (shared news, copies)
-import type { Command, JournalEntry, RealmId, SimEvent } from '../types';
+import type { Command, Departure, JournalEntry, RealmId, SimEvent } from '../types';
 import { NetSession, type CoopTimes } from '../net';
 import { PREFIX } from '../net/peerSetup';
 import type { Meeting, Road } from '../net/roads';
 import { Simulation } from '../sim';
 import { RealmCopyWriter, squeezeCopy } from '../sim/persistence/realmMirror';
-import { readRealmPack, stateFromPack } from '../sim/persistence/realmPack';
+import { packRealm, readRealmPack, stateFromPack } from '../sim/persistence/realmPack';
 import { type IdGrant, SharedOutbox, grantLeft, useGrant } from '../sim/shared';
 import { CarriedRoad, sendParty } from './carried';
-import { type PartyMsg, asBytes, isPartyMessage } from './partyMessages';
+import { type PartyMsg, SOON, asBytes, isPartyMessage } from './partyMessages';
 
 /** A copy of the realm goes to the save host this often (ticks) at most, when the last one has gone. */
 export const COPY_TICKS = 20;
@@ -28,9 +28,9 @@ export interface RunSetup {
   meeting: Meeting;
   code: string;
   coop: CoopTimes;
-  /** Our own lasting co-op id and player id in the realm. */
+  /** Our own lasting co-op id, and our name (our character's, if it is new here). */
   myId: string;
-  playerId: string;
+  name: string;
   /** A friend here asked for a cheat (our settings decide). */
   cheat(c: Extract<Command, { type: 'cheat' }>): void;
 }
@@ -48,8 +48,15 @@ export class RealmRun {
   readonly turn: number;
   readonly sim: Simulation;
   readonly session: NetSession;
-  /** The save host said a newer turn runs this realm (step 5 takes it from here). */
+  /** Our player in the realm. */
+  readonly player: string;
+  /** The save host said a newer turn runs this realm. */
   off = false;
+  /** Our turn is over (the realm went on, or home): everyone of it was sent to the party's door, and so are we. */
+  done = false;
+  private joining = false;
+  /** Party business waiting for the road to the save host. */
+  private outbox2: PartyMsg[] = [];
   private party: Road | null = null;
   private readonly outbox: SharedOutbox;
   private readonly writer: RealmCopyWriter;
@@ -74,10 +81,15 @@ export class RealmRun {
     if (!pack) throw new Error('the realm package would not open');
     this.realm = order.realm;
     this.turn = order.turn;
+    this.player = order.player;
     this.sim = new Simulation(stateFromPack(pack, (seed, cx, cy, realm) => Simulation.regenChunk(seed, cx, cy, realm), () => Simulation.newVolume()));
     this.grant = order.grant;
     useGrant(this.sim.state, order.grant);
     this.sim.state.weather = order.weather;
+    // Travellers leave our realm for the others, which the save host and other friends run.
+    this.sim.crossing = () => 'out';
+    for (const dep of order.arrive ?? []) this.sim.arrive(dep);
+    this.joinSelf();
     this.outbox = new SharedOutbox(this.sim.state);
     this.hostJournal = order.record.journal;
     this.writer = new RealmCopyWriter(order.realm);
@@ -85,7 +97,9 @@ export class RealmRun {
     this.session.coop = setup.coop;
     this.session.myId = setup.myId;
     const s = this.sim;
-    this.session.startHost((c) => s.enqueue(c), () => s.save(), setup.cheat, { code: setup.code, station: order.station });
+    // Friends whose characters are not here (any more) are sent back to the party's door, which knows where they play.
+    const door = (friend: string): 'in' | { go: string; wait: number } => (this.mine(friend) ? 'in' : { go: PREFIX + setup.code, wait: SOON });
+    this.session.startHost((c) => s.enqueue(c), () => s.save(), setup.cheat, { code: setup.code, station: order.station, door });
     this.link();
   }
 
@@ -94,11 +108,12 @@ export class RealmRun {
     this.session.dial(PREFIX + this.setup.code, (road) => {
       road.on('open', () => {
         this.party = road;
-        sendParty(road, { k: 'hello', realm: this.realm, turn: this.turn, player: this.setup.playerId });
+        sendParty(road, { k: 'hello', realm: this.realm, turn: this.turn, player: this.player });
         // After a lost road: everything the host may have missed, again.
         if (this.outbox.pending().length) sendParty(road, { k: 'news', realm: this.realm, turn: this.turn, news: [...this.outbox.pending()] });
         this.here = '';
         this.restart();
+        this.flush();
       });
       road.on('data', (d) => this.hear(d));
       const lost = (): void => {
@@ -131,8 +146,65 @@ export class RealmRun {
     } else if (m.k === 'again') {
       this.restart();
     } else if (m.k === 'off') {
-      if (m.realm === this.realm && m.turn === this.turn) this.off = true;
+      if (m.realm !== this.realm || m.turn !== this.turn) return;
+      this.off = true;
+      this.letGo();
+    } else if (m.k === 'arrive') {
+      this.sim.arrive(m.dep);
+      this.joinSelf();
+    }
+    else if (m.k === 'give') {
+      if (m.realm !== this.realm || m.turn !== this.turn || this.done) return;
+      // The save host comes into our realm: it is handed over as it stands, and all of us come in through its door.
+      this.send({ k: 'given', realm: this.realm, turn: this.turn, pack: packRealm(this.sim.state) });
+      this.letGo();
     } else if (m.k === 'via') this.via(m);
+  }
+
+  /** We play our own character here once it is in the realm (it may come in after us, with travellers on their way). */
+  private joinSelf(): void {
+    const state = this.sim.state;
+    if (state.players[this.player] === undefined && state.absent[this.player] && !this.joining) {
+      this.joining = true;
+      this.sim.enqueue({ type: 'join', playerId: this.player, name: this.setup.name });
+    }
+  }
+
+  /** A friend whose character is in our realm (playing, or set aside here). */
+  private mine(friend: string): boolean {
+    const state = this.sim.state;
+    return !this.done && (state.players[friend] !== undefined || state.absent[friend] !== undefined);
+  }
+
+  /** Travellers left our realm: to the save host, and they knock at its door. With us among them, the realm goes too. */
+  private crossed(dep: Departure): void {
+    const goers = Object.keys(dep.players);
+    if (!goers.includes(this.player)) {
+      this.send({ k: 'cross', realm: this.realm, turn: this.turn, dep });
+      for (const g of goers) this.session.sendOn(g, PREFIX + this.setup.code, SOON);
+      return;
+    }
+    this.send({ k: 'cross', realm: this.realm, turn: this.turn, dep, pack: packRealm(this.sim.state) });
+    this.letGo();
+  }
+
+  /** Our turn is over: every friend here goes to the party's door, then so do we (CoopPlay sees `done`). */
+  private letGo(): void {
+    if (this.done) return;
+    this.done = true;
+    for (const f of this.session.friendsHere()) this.session.sendOn(f, PREFIX + this.setup.code, SOON);
+  }
+
+  /** Party business that must reach the save host: now, or as soon as its road is back. */
+  private send(m: PartyMsg): void {
+    this.outbox2.push(m);
+    this.flush();
+  }
+
+  private flush(): void {
+    const party = this.party;
+    if (!party?.open) return;
+    for (const m of this.outbox2.splice(0)) sendParty(party, m);
   }
 
   /** A friend's link the save host carries for them. */
@@ -170,8 +242,9 @@ export class RealmRun {
   /** After each step of our realm (with what it made): news, who is here, the copy, ids. */
   after(events: readonly SimEvent[]): void {
     const state = this.sim.state;
+    for (const dep of this.sim.takeDepartures()) if (!this.done) this.crossed(dep);
     this.writer.heard(state, events);
-    if (!this.party?.open) return;
+    if (!this.party?.open || this.done) return;
     const fresh = this.outbox.take(state);
     if (fresh) this.tell({ k: 'news', realm: this.realm, turn: this.turn, news: [fresh] });
     const friends = [...new Set([...Object.keys(state.players), ...Object.keys(state.absent)])].sort();
@@ -218,8 +291,9 @@ export class RealmRun {
     });
   }
 
-  /** Stop running the realm here: let every friend and the save host go. */
+  /** Stop running the realm here: let every friend and the save host go (after anything still owed the save host). */
   end(): void {
+    this.flush();
     this.off = true;
     this.party?.close();
     this.party = null;

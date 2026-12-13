@@ -100,6 +100,8 @@ export interface PlayerData {
   cheats?: PlayerCheats;
   /** How they chose to look (the making screen); absent = rolled like anyone. */
   look?: BodyLook;
+  /** Set aside (their traveller not here): the realm their character waits in, so they come back where they left. */
+  leftIn?: string;
 }
 
 /** A chosen body: which shape of the recipe, stretched taller/wider, exact colours per region, features on. */

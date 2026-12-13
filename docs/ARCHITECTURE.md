@@ -51,7 +51,8 @@ sim/        rules. Each sim/<system>/ imports types/ and content/ only; simLoop.
 render/     reads state + content, draws. Never writes sim state.
 audio/      reacts to events + state, reads content. Never writes sim state.
 net/        moves commands, events, snapshots. Knows nothing about rules.
-party/      a party split between realms: the save host's desk (realm map, party links, relay) and a friend's realm run.
+party/      a party split between realms: the save host's desk (realm map, party links, relay), split travel and
+            the whole world for the save, and a friend's realm run.
             Imports net/, types/ and sim's data helpers (shared record, realm pack and copy, Simulation); no rules.
 input/      raw devices → InputSnapshot.
 jobs/       background jobs on worker cores (JobPool; table JOBS in jobKinds.ts). Render imports only its types and lanes.ts.
