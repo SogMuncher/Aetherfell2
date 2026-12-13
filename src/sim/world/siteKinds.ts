@@ -1,7 +1,8 @@
 // Which kind of place a region holds and its name: pure rolls of the seed per region (great places claim room round them).
-import type { LocationKind } from '../../types';
+import type { LocationKind, SiteDef } from '../../types';
 import { CONTENT, fillText } from '../../content';
 import { hash2 } from './noise';
+import { biomeOf } from './climate';
 
 /** World is divided into 256 m regions; each may hold one site (kinds and odds in content/sites.ts). */
 export const REGION_SIZE = 256;
@@ -28,24 +29,40 @@ function idSeed(id: string): number {
   return h >>> 0;
 }
 
+/** How a kind's chance scales in a biome (SiteDef.biomes). */
+function biomeWeight(def: SiteDef, biome: string): number {
+  return def.biomes ? (def.biomes.weights[biome] ?? def.biomes.elsewhere ?? 1) : 1;
+}
+/** The most any biome scales a kind's chance: a roll over this can never win, wherever the place stands. */
+function topWeight(def: SiteDef): number {
+  return def.biomes ? Math.max(def.biomes.elsewhere ?? 1, ...Object.values(def.biomes.weights)) : 1;
+}
+
 /**
- * Which kind of site a region holds. Every kind rolls for itself, by its own id, against its
- * `chance`; kinds whose ground does not suit the spot drop out. If several are left, the higher
- * `priority` wins, then the one that rolled furthest under its chance. So adding a new kind of
- * place never moves an old one, except where the new one wins an overlap (give it a lower priority
- * than the old ones to rule that out too).
+ * Which kind of site a region holds, its centre at (cx, cy) on ground `groundAtCentre` high. Every kind rolls
+ * for itself, by its own id, against its `chance` (scaled by the biome there); kinds whose ground does not suit
+ * the spot drop out. If several are left, the higher `priority` wins, then the one that rolled furthest under
+ * its chance. So adding a new kind of place never moves an old one, except where the new one wins an overlap
+ * (give it a lower priority than the old ones to rule that out too).
  */
-export function kindFor(seed: number, rx: number, ry: number, groundAtCentre: number): LocationKind | null {
+export function kindFor(seed: number, rx: number, ry: number, cx: number, cy: number, groundAtCentre: number): LocationKind | null {
   let best: LocationKind | null = null;
   let bestPriority = -Infinity;
   let bestScore = Infinity;
+  let biome: string | undefined;
   for (const [id, def] of Object.entries(CONTENT.sites)) {
     if (def.chance <= 0) continue;
     const roll = hash2((seed + 3) ^ idSeed(id), rx, ry);
-    if (roll >= def.chance) continue;
+    if (roll >= def.chance * topWeight(def)) continue;
     if (!(groundAtCentre > def.ground[0] && groundAtCentre < def.ground[1])) continue;
+    let chance = def.chance;
+    if (def.biomes) {
+      biome ??= biomeOf(seed, cx, cy, groundAtCentre);
+      chance *= biomeWeight(def, biome);
+      if (roll >= chance) continue;
+    }
     const priority = def.priority ?? 0;
-    const score = roll / def.chance;
+    const score = roll / chance;
     if (priority > bestPriority || (priority === bestPriority && score < bestScore)) {
       best = id;
       bestPriority = priority;
@@ -63,7 +80,7 @@ let greatKinds: [string, number][] | undefined;
 let widest = 0;
 function greats(): [string, number][] {
   if (!greatKinds) {
-    greatKinds = Object.entries(CONTENT.sites).filter(([, d]) => d.radius >= GREAT && d.chance > 0).map(([id, d]) => [id, d.chance]);
+    greatKinds = Object.entries(CONTENT.sites).filter(([, d]) => d.radius >= GREAT && d.chance > 0).map(([id, d]) => [id, d.chance * topWeight(d)]);
     widest = Math.max(0, ...Object.values(CONTENT.sites).map((d) => d.radius));
   }
   return greatKinds;
@@ -93,7 +110,7 @@ export function yieldsToGreater(seed: number, rx: number, ry: number, cx: number
       if (!mayBeGreat(seed, nx, ny)) continue;
       const ncx = Math.floor(nx * REGION_SIZE + 64 + hash2(seed + 4, nx, ny) * 128);
       const ncy = Math.floor(ny * REGION_SIZE + 64 + hash2(seed + 5, nx, ny) * 128);
-      const k = kindFor(seed, nx, ny, rawGround(ncx, ncy));
+      const k = kindFor(seed, nx, ny, ncx, ncy, rawGround(ncx, ncy));
       const other = k ? CONTENT.sites[k] : undefined;
       if (!k || !other || other.radius < GREAT) continue;
       const stronger = other.radius > mine.radius || (other.radius === mine.radius && (other.priority ?? 0) >= (mine.priority ?? 0) && (nx < rx || (nx === rx && ny < ry)));

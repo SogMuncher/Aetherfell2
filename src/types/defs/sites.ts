@@ -165,6 +165,11 @@ export interface SiteDef {
   priority?: number;
   /** Raw ground height the centre must lie between (exclusive). */
   ground: [number, number];
+  /**
+   * How much likelier (or rarer) this kind is in each biome at its centre: `chance` is scaled by the biome's weight,
+   * or by `elsewhere` (default 1) in a biome left out, so 0 keeps it out of a biome.
+   */
+  biomes?: { readonly weights: Readonly<Record<string, number>>; readonly elsewhere?: number };
   /** Metres the place covers. */
   radius: number;
   /** Name pattern: {base} is a made-up place name ("Ashford"), {a} its first syllable ("Ash"). */

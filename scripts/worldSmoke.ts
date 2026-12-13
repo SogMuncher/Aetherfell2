@@ -14,7 +14,7 @@ import type { LodBlock } from '../src/render/raycaster/terrainLod';
 import { FLORA_FADE, FLORA_RANGE, TileBillboards } from '../src/render/raycaster/tileBillboards';
 import { TILES } from '../src/content/tiles';
 import { ArtBank, artVariants, assemble } from '../src/render/entities/assembler';
-import { REGION_SIZE, siteInRegion } from '../src/sim/world/sites';
+import { REGION_SIZE, siteInRegion, siteSpot } from '../src/sim/world/sites';
 import type { SiteLayout } from '../src/sim/world/sites';
 
 let failed = 0;
@@ -74,6 +74,25 @@ check('every biome in content appears in the world', missing.length === 0, missi
     if (b !== 'snow' && g > 190) highGreen++;
   }
   check('the snow line falls in cold lands and rises in warm ones', lowSnow > 0 && highGreen > 0, `${lowSnow} low snowfields, ${highGreen} high snowless spots`);
+}
+
+// 1c. Places favour their biomes (SiteDef.biomes): fens in marsh, farms on open land, hunters' camps in the woods.
+{
+  const seen = new Map<string, Map<string, number>>();
+  const probe = (x: number, y: number): number => terrain.rawGround(x, y, 3);
+  for (let ry = -30; ry < 30; ry++) for (let rx = -30; rx < 30; rx++) {
+    const s = siteSpot(terrain.seed, rx, ry, probe);
+    if (!s) continue;
+    const by = seen.get(s.kind) ?? new Map<string, number>();
+    const b = terrain.biomeAt(s.cx, s.cy, probe(s.cx, s.cy));
+    by.set(b, (by.get(b) ?? 0) + 1);
+    seen.set(s.kind, by);
+  }
+  const n = (kind: string, b: string): number => seen.get(kind)?.get(b) ?? 0;
+  const all = (kind: string): number => [...(seen.get(kind)?.values() ?? [])].reduce((a, v) => a + v, 0);
+  check('fens lie in marshland', all('fen') > 5 && n('fen', 'marsh') > all('fen') * 0.6, `${n('fen', 'marsh')} of ${all('fen')}`);
+  check('farms stand on open land, not in the woods', n('farmstead', 'meadow') + n('farmstead', 'steppe') > n('farmstead', 'forest') * 3, JSON.stringify([...(seen.get('farmstead') ?? [])]));
+  check("hunters' camps keep to the woods more than the fields", n('camp', 'forest') > n('camp', 'meadow') * 2, JSON.stringify([...(seen.get('camp') ?? [])]));
 }
 
 // 2. A marsh is made of its data: sedge ground with peat pools.

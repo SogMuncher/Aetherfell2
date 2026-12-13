@@ -84,12 +84,12 @@ check('content  validates', problems.length === 0, problems.join('; '));
 // Each kind of place rolls on its own: a new kind with a lower priority moves nothing.
 {
   const before: (string | null)[] = [];
-  for (let ry = -20; ry < 20; ry++) for (let rx = -20; rx < 20; rx++) before.push(kindFor(77, rx, ry, 20));
+  for (let ry = -20; ry < 20; ry++) for (let rx = -20; rx < 20; rx++) before.push(kindFor(77, rx, ry, rx * 256 + 128, ry * 256 + 128, 20));
   const sites = CONTENT.sites as Record<string, SiteDef>;
   const village = sites.village;
   if (village) sites.testNewPlace = { ...village, chance: 0.5, priority: -1 };
   const after: (string | null)[] = [];
-  for (let ry = -20; ry < 20; ry++) for (let rx = -20; rx < 20; rx++) after.push(kindFor(77, rx, ry, 20));
+  for (let ry = -20; ry < 20; ry++) for (let rx = -20; rx < 20; rx++) after.push(kindFor(77, rx, ry, rx * 256 + 128, ry * 256 + 128, 20));
   delete sites.testNewPlace;
   const moved = before.filter((k, i) => k !== null && after[i] !== k).length;
   const filled = after.filter((k, i) => before[i] === null && k === 'testNewPlace').length;

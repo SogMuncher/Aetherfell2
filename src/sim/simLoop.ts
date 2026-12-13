@@ -30,7 +30,6 @@ import { craftSystem } from './craft';
 import { foresee } from './foresight';
 import { barkSystem, newsSystem, socialSystem } from './social';
 import { statusSystem } from './statuses';
-import { structuresIn } from './world/sites';
 import { weatherSystem } from './weather';
 
 export { createState } from './simState';
@@ -353,8 +352,8 @@ export class Simulation {
         const y = Math.floor(Math.sin(a) * r) + 0.5;
         const g = this.terrain.ground(x, y, 4);
         if (g < 3 || g > 60) continue;
-        // Not where a house is planned: it is raised only once someone comes near, so the ground looks free.
-        if (this.terrain.sitesNear(x, y).some((site) => structuresIn(site, x - 2, y - 2, x + 2, y + 2).length > 0)) continue;
+        // On open road, out of every place: a ruin's guards or a deserted hamlet's wolves are no welcome.
+        if (this.terrain.sitesNear(x, y).some((site) => Math.hypot(x - site.cx, y - site.cy) < site.radius + 10)) continue;
         if (this.terrain.roadAt(x, y, g) > 0.3 && !this.tiles.blocked(x, y)) return { x, y };
       }
     }

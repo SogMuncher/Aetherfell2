@@ -15,6 +15,7 @@ import { carve, warmWater, waterSpot } from './water';
 import { shapesNear, terraceLift } from './siteShape';
 import type { WaterSpot } from './water';
 import { sampleLand } from './terrainSample';
+import { biomeOf, heatAt, moistureAt } from './climate';
 
 /** Metres beyond a place's radius over which its plateau blends into the land. */
 const PLATEAU_EDGE = 80;
@@ -183,40 +184,17 @@ export class Terrain implements WorldSampler {
 
   /** Moisture 0..1 at a point: wet land grows forests and marshes, dry land steppe. */
   moisture(x: number, y: number): number {
-    const m = CONTENT.world.moisture;
-    return fbm(this.seed + m.salt, x / m.scale, y / m.scale, m.octaves);
+    return moistureAt(this.seed, x, y);
   }
 
-  /** Warmth 0..1 at a point `g` m high: a slow field of warm and cold lands, colder with height. */
+  /** Warmth 0..1 at a point `g` m high (climate.ts). */
   heat(x: number, y: number, g: number): number {
-    const h = CONTENT.world.heat;
-    const n = (fbm(this.seed + h.salt, x / h.scale, y / h.scale, h.octaves) - 0.5) * h.contrast + h.mid;
-    return Math.max(0, Math.min(1, n - Math.max(0, g) * h.lapse));
+    return heatAt(this.seed, x, y, g);
   }
 
-  /** The first biome (in content order) whose height, moisture and warmth bounds fit this point. */
+  /** The biome at a point `g` m high (climate.ts). */
   biomeAt(x: number, y: number, g: number): BiomeId {
-    let m = Number.NaN;
-    let h = Number.NaN;
-    let last: BiomeId = 'meadow';
-    for (const [id, b] of Object.entries(CONTENT.biomes)) {
-      last = id;
-      const w = b.when;
-      if (w.below !== undefined && !(g < w.below)) continue;
-      if (w.above !== undefined && !(g > w.above)) continue;
-      if (w.wetter !== undefined || w.drier !== undefined) {
-        if (Number.isNaN(m)) m = this.moisture(x, y);
-        if (w.wetter !== undefined && !(m > w.wetter)) continue;
-        if (w.drier !== undefined && !(m < w.drier)) continue;
-      }
-      if (w.warmer !== undefined || w.colder !== undefined) {
-        if (Number.isNaN(h)) h = this.heat(x, y, g);
-        if (w.warmer !== undefined && !(h > w.warmer)) continue;
-        if (w.colder !== undefined && !(h < w.colder)) continue;
-      }
-      return id;
-    }
-    return last;
+    return biomeOf(this.seed, x, y, g);
   }
 
   biome(id: BiomeId): BiomeDef | undefined {

@@ -202,7 +202,7 @@ export function siteSpot(seed: number, rx: number, ry: number, rawGround: (x: nu
   if (spots.size > 65536) spots.clear();
   const cx = Math.floor(rx * REGION_SIZE + 64 + hash2(seed + 4, rx, ry) * 128);
   const cy = Math.floor(ry * REGION_SIZE + 64 + hash2(seed + 5, rx, ry) * 128);
-  let kind = kindFor(seed, rx, ry, rawGround(cx, cy));
+  let kind = kindFor(seed, rx, ry, cx, cy, rawGround(cx, cy));
   // Great places claim their room: a small place does not spring up inside a neighbouring city.
   if (kind && yieldsToGreater(seed, rx, ry, cx, cy, kind, rawGround)) kind = null;
   const out = kind ? { kind, rx, ry, cx, cy } : null;
