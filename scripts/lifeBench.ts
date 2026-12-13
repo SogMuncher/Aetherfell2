@@ -40,6 +40,8 @@ for (const kind of kinds) {
   let moving = 0;
   let slow = 0;
   let longWait = 0;
+  const waits = new Map<string, number>();
+  let waitShown = 0;
   const ticks = minutes * 60 * 20;
   const t0 = performance.now();
   for (let t = 0; t < ticks; t++) {
@@ -89,17 +91,29 @@ for (const kind of kinds) {
         held.delete(e.id);
       }
       if (!e.actor?.aloft && (ctx.tiles.blocked(e.pos.x, e.pos.y) || sim.state.volume.solidBetween(e.pos.x, e.pos.y, e.z + 0.6, e.z + 1.4))) inWall.set(e.id, (inWall.get(e.id) ?? 0) + 1);
-      if (process.env['WATCH'] === String(e.id) && t % 40 === 0) console.log(`t${t} ${e.ai.mode}/${e.ai.doing} @${e.pos.x.toFixed(1)},${e.pos.y.toFixed(1)},${e.z.toFixed(1)} v${sp.toFixed(2)} goal ${g ? `${g.x.toFixed(1)},${g.y.toFixed(1)}` : '-'} aim ${e.ai.aim ? `${e.ai.aim.x.toFixed(0)},${e.ai.aim.y.toFixed(0)}` : '-'} path ${e.ai.path?.length ?? '-'} stuck ${e.ai.stuck ?? 0} think ${e.ai.think} chat ${e.ai.chat ? "y" : "n"} work ${e.actor?.working ? "y" : "n"} frz ${e.freeze ?? 0} rest ${(e as {rest?: unknown}).rest ?? "-"} st ${JSON.stringify(e.status ?? {}).slice(0, 60)}`);
+      if (process.env['WATCH'] === String(e.id) && t % 40 === 0) console.log(`t${t} ${e.ai.mode}/${e.ai.doing} @${e.pos.x.toFixed(1)},${e.pos.y.toFixed(1)},${e.z.toFixed(1)} v${sp.toFixed(2)} goal ${g ? `${g.x.toFixed(1)},${g.y.toFixed(1)}` : '-'} aim ${e.ai.aim ? `${e.ai.aim.x.toFixed(0)},${e.ai.aim.y.toFixed(0)}` : '-'} path ${e.ai.path?.length ?? '-'} stuck ${e.ai.stuck ?? 0} think ${e.ai.think} chat ${e.ai.chat ? "y" : "n"} work ${e.actor?.working ? "y" : "n"} frz ${e.freeze ?? 0} rest ${(e as {rest?: unknown}).rest ?? "-"} balk ${JSON.stringify(e.ai.balk ?? null)}`);
       // Same spot, still wanting to go somewhere, for a long time.
       const s = stand.get(e.id);
       if (!s || Math.hypot(s.x - e.pos.x, s.y - e.pos.y) > 2) stand.set(e.id, { x: e.pos.x, y: e.pos.y, t });
       else if (want && t - s.t > 20 * 30) {
         longWait++;
+        waits.set(`${e.def} ${e.ai.mode}/${e.ai.doing ?? '-'}`, (waits.get(`${e.def} ${e.ai.mode}/${e.ai.doing ?? '-'}`) ?? 0) + 1);
+        if (process.env['WAITS'] && waitShown < 3 && g) {
+          const cx = Math.floor(e.pos.x), cy = Math.floor(e.pos.y);
+          for (let j = -5; j <= 5; j++) {
+            let row = '';
+            for (let i = -7; i <= 7; i++) { const h = walkable(ctx, cx + i, cy + j, e.z); row += i === 0 && j === 0 ? '@' : cx + i === Math.floor(g.x) && cy + j === Math.floor(g.y) ? 'G' : Number.isNaN(h) ? (ctx.tiles.blocked(cx + i + 0.5, cy + j + 0.5) ? '#' : 'x') : Math.abs(h - e.z) > 0.3 ? (h > e.z ? '^' : 'v') : '.'; }
+            console.log('   ' + row);
+          }
+          console.log('   path now', JSON.stringify(findPath(ctx, e.pos, g, e.z, e.npc?.role)), 'goal ground', ctx.tiles.ground(g.x, g.y).toFixed(1), 'floor', sim.state.volume.floorBelow(g.x, g.y, e.z + 3, e.z - 5).toFixed(1));
+        }
+        if (process.env['WAITS'] && waitShown++ < Number(process.env['WAITS'])) console.log(`wait ${e.def}#${e.id} ${e.ai.mode}/${e.ai.doing} @${e.pos.x.toFixed(1)},${e.pos.y.toFixed(1)},${e.z.toFixed(1)} goal ${e.ai.goal?.x.toFixed(1)},${e.ai.goal?.y.toFixed(1)} v${sp.toFixed(2)} path ${e.ai.path?.length ?? '-'}`);
         stand.set(e.id, { x: e.pos.x, y: e.pos.y, t });
       }
     }
   }
   const ms = (performance.now() - t0) / ticks;
+  if (process.env['WAITS']) console.log('waits by', [...waits].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k} ${n}`).join(', '));
   for (const [id, h] of held) {
     const e = sim.state.entities.get(id);
     if (e && h >= 60) episodes.push({ who: `${e.def}#${e.id}`, doing: e.ai?.doing ?? '-', mode: e.ai?.mode ?? '-', secs: h / 20, path: !!e.ai?.path, x: Math.round(e.pos.x), y: Math.round(e.pos.y) });

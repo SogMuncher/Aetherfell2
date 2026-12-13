@@ -101,6 +101,27 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
     check(`${layer}: a walker held fast against a wall (no way found) gives up that line and thinks again`, replanned);
     s.entities.delete(v.id);
   }
+  // A routine spot a few steps off that cannot be reached (walled in): it waits beside it instead of pressing at the wall.
+  for (const layer of ['ground', '3D'] as const) {
+    const bx = X - 30;
+    const by = layer === 'ground' ? Y + 34 : Y - 34;
+    for (let j = -2; j <= 2; j++) {
+      for (let i = -2; i <= 2; i++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== 2) continue;
+        if (layer === 'ground') sim.tiles.setKind(bx + i, by + j, tileCode('stoneWall') as 0);
+        else for (let k = 0; k < 3; k++) s.volume.set(bx + i, by + j, gz(sim, bx + i, by + j) + k, CUBE, STONE);
+      }
+    }
+    const spot = { x: bx + 0.5, y: by + 0.5 };
+    const v = folk(bx - 4.5, by + 0.5, { role: 'farmer', haunts: { home: spot, square: spot, tavern: spot, smithy: spot } });
+    let pushing = 0;
+    for (let t = 0; t < 600; t++) {
+      run(sim, 1);
+      if (v.ai?.mode === 'goto' && Math.hypot(spot.x - v.pos.x, spot.y - v.pos.y) < 6) pushing++;
+    }
+    check(`${layer}: a walker kept from a near spot it cannot reach waits beside it instead of pressing on`, pushing < 150, `${pushing} of 600 ticks pressing`);
+    s.entities.delete(v.id);
+  }
   const far = { x: X + 230, y: Y + 6 };
   const way = findPath(ctx, { x: X + 0.5, y: Y + 0.5 }, far, sim.tiles.ground(X, Y));
   const end = way?.[way.length - 1];
