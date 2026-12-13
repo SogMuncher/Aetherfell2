@@ -1,6 +1,6 @@
 // Headless checks for gathering and making: broken stuff yields to the right tool (ground and 3D cell), butchering,
 // recipes learned by touch, timed crafting from the bag (pauses away, needs fire), crates keep what is inside, a hitched cart follows
-import { CONTENT, towSpeed } from '../src/content';
+import { CONTENT, itemDef, towSpeed } from '../src/content';
 import type { Entity, EffectTarget } from '../src/types';
 import type { Simulation } from '../src/sim';
 import { GROUND_Z, shapeByte } from '../src/types';
@@ -86,6 +86,36 @@ for (const raised of [false, true]) {
   sim.state.queues.effects.push({ target: { kind: 'entity', id: crate.id }, effects: [{ type: 'damage', amount: 50, kind: 'blunt' }], source: null, from: null });
   sim.step();
   check(`a broken crate spills what was inside${where}`, loose(sim, 'copperOre') === 4, `${loose(sim, 'copperOre')}`);
+}
+
+// Real swings: a tool on its own stuff wears little (a pick lasts many walls), and a shovel digs plain grass.
+for (const raised of [false, true]) {
+  const where = raised ? ' (3D cell)' : ' (ground)';
+  const { sim, me } = world();
+  me.angle = 0;
+  const x = Math.floor(me.pos.x) + 1;
+  const y = Math.floor(me.pos.y);
+  const z0 = Math.floor(me.z);
+  const wall = (): void => {
+    if (raised) for (let k = 0; k <= 3; k++) sim.state.volume.set(x, y, z0 + k, shapeByte(shapeId('cube'), 0), tileCode('oreVein'));
+    else sim.tiles.setKind(x, y, tileCode('oreVein'));
+  };
+  if (me.actor) me.actor.weapon = 'pick';
+  wall();
+  for (let i = 0; i < 1200; i++) run(sim, 1, { attack: i % 20 < 2 });
+  const held = me.actor?.weapon ?? null;
+  const d = held ? itemDef(CONTENT, held) : undefined;
+  const lost = d ? (d.durability ?? 0) - (d.wear ?? 0) : Infinity;
+  check(`a pick swung at an ore vein wears only a little${where}`, !!d && lost <= 30, `held ${held} lost ${lost}`);
+  const ore = ['copperOre', 'tinOre', 'ironOre'].reduce((n, id) => n + loose(sim, id), 0);
+  check(`the pick breaks an ore vein into ore${where}`, ore >= 1, `${ore}, lost ${lost}`);
+  if (raised) continue;
+  sim.tiles.setKind(x, y, tileCode('grass'));
+  for (let i = -1; i <= 1; i++) sim.tiles.setKind(x + 1, y + i, tileCode('grass'));
+  if (me.actor) me.actor.weapon = 'shovel';
+  for (let i = 0; i < 400; i++) run(sim, 1, { attack: i % 20 < 2 });
+  const dug = ['clay', 'flint', 'fibre'].reduce((n, id) => n + loose(sim, id), 0);
+  check('a shovel digs clay, flint and roots out of grass', dug >= 1, `${dug}`);
 }
 
 // Ground that breaks into itself gives only to its tool: a shovel digs sand, a blast does not.

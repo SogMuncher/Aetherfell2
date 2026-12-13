@@ -8,7 +8,7 @@ import { heldTool, rowAt, spotYield, takeBlows } from '../../content';
  */
 export function wearHeld(ctx: SimContext, e: Entity, loss: number, x: number, y: number): void {
   const a = e.actor;
-  if (!a?.weapon || loss <= 0) return;
+  if (!a?.weapon || loss <= 0 || e.player?.cheats?.sturdy) return;
   const next = takeBlows(ctx.content, a.weapon, loss);
   if (!next) {
     ctx.breakItem(a.weapon, x, y, e.z + 1.1, e.id);
@@ -66,8 +66,9 @@ export function strikeSurface(ctx: SimContext, e: Entity, sw: SwingState, w: Wea
   const recoil = jar >= surf.recoil.hardness;
   ctx.emit({ type: 'strike', source: e.id, x: hit.x, y: hit.y, z: e.z + 1.1, tile: inf.code, material: inf.material, weapon: w.kind, power: frac, recoil });
 
-  // Hard things wear what is in the hands down faster, and by how its edge meets them.
-  const raw = hard * (surf.wear[w.kind] ?? 1) * (1 + frac * 0.6);
+  // Hard things wear what is in the hands down faster, and by how its edge meets them; a tool on its own work wears little.
+  const own = !!tool && spotYield(content, inf)?.tool === tool;
+  const raw = hard * (surf.wear[w.kind] ?? 1) * (1 + frac * 0.6) * (own ? content.rules.gather.toolWear : 1);
   const loss = Math.floor(raw) + (ctx.rng.chance(raw - Math.floor(raw)) ? 1 : 0);
   wearHeld(ctx, e, loss, hit.x, hit.y);
   // Things that can be broken (doors, fences, a haystack) take the damage; the effects system decides when they give.

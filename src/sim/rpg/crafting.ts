@@ -3,7 +3,7 @@ import type { Effect, Entity, SimContext } from '../../types';
 import type { EnchantPlan } from '../../content';
 import { build, buildProblem, claimHome } from './placing';
 import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
-import { craftProblem, enchantPlan, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
+import { craftProblem, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
 
 /** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
 export function touchBag(ctx: SimContext, e: Entity): void {
@@ -57,6 +57,7 @@ const atStation = (ctx: SimContext, e: Entity, kind: string): boolean => !!stati
 /** What the place lacks for this recipe (a fire, a workplace, the leave of the crafter whose it is), or null. */
 function placeProblem(ctx: SimContext, e: Entity, id: string): string | null {
   const r = ctx.content.recipes[id];
+  if (r && freeCraft(e, r)) return null;
   if (r?.heat && !nearFire(ctx, e)) return 'You need a fire close by.';
   const at = r ? recipeAt(ctx.content, r, e) : undefined;
   if (!at) return null;
@@ -125,7 +126,7 @@ export function work(ctx: SimContext, e: Entity): void {
     return;
   }
   if (Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > content.rules.crafting.reach) return;
-  if (++w.t < workTicks(content, r, e, ctx.dt)) return;
+  if (++w.t < (e.player?.cheats?.quickCraft ? 1 : workTicks(content, r, e, ctx.dt))) return;
   delete a.working;
   // A crafter took the goods off their rack when they began (orders in sim/social, crafterWork).
   const crafter = !!e.npc;
@@ -136,7 +137,7 @@ export function work(ctx: SimContext, e: Entity): void {
   }
   const bag = bagOf(e);
   const plan = r.enchant ? enchantPlan(content, e) : undefined;
-  if (!crafter) takeInputs(content, bag, r);
+  if (!crafter && !freeCraft(e, r)) takeInputs(content, bag, r);
   const worked = r.mend ? workedOf(content, a.weapon) : undefined;
   if (worked && a.weapon && removeItem(bag, worked.item, 1)) a.weapon = mended(a.weapon);
   if (plan && typeof plan !== 'string' && bind(ctx, e, plan, misfireChance(content, r, e, plan.strength))) return;

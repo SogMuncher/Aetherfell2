@@ -78,6 +78,17 @@ export const CHEATS: readonly CheatDef[] = [
   { id: 'learnRune', group: 'Things', name: 'Learn rune', help: 'Teaches you the chosen rune.', arg: { kind: 'rune' }, action: { type: 'learnRune' } },
   { id: 'allRunes', group: 'Things', name: 'Learn every rune', help: 'Your runebook fills up.', arg: { kind: 'none' }, action: { type: 'learnAllRunes' } },
 
+  { id: 'allRecipes', group: 'Making', name: 'Learn every recipe', help: 'Every recipe, workplace piece, building and kit shows in the making window (K).', arg: none, action: { type: 'learnAllRecipes' } },
+  { id: 'learnRecipe', group: 'Making', name: 'Learn recipe', help: 'Teaches you the chosen recipe.', arg: { kind: 'recipe' }, action: { type: 'learnRecipe' } },
+  { id: 'recipeKit', group: 'Making', name: 'Give what a recipe takes', help: 'Puts five makes worth of the chosen recipe\'s inputs in your bag, and a tool of the kind it needs.', arg: { kind: 'recipe' }, action: { type: 'giveRecipe', times: 5 } },
+  { id: 'materials', group: 'Making', name: 'Give a pile of every material', help: 'Twenty of every raw and worked material (logs, stone, ore, bars, cloth…) and one of each gathering tool. Switch on No load first.', arg: none, action: { type: 'giveCategory', categories: ['material', 'tool'], count: 20 } },
+  { id: 'quickCraft', group: 'Making', name: 'Instant making', help: 'Every recipe is done the moment you start it.', arg: none, action: { type: 'toggle', flag: 'quickCraft' } },
+  { id: 'freeCraft', group: 'Making', name: 'Free making and building', help: 'Make and build anything without inputs, tools, skill, a fire or a workplace (mending and enchanting still need theirs).', arg: none, action: { type: 'toggle', flag: 'freeCraft' } },
+  { id: 'sturdy', group: 'Making', name: 'Unbreakable tools', help: 'Nothing in your hands wears down or breaks.', arg: none, action: { type: 'toggle', flag: 'sturdy' } },
+  { id: 'craftSkill', group: 'Making', name: 'Set Craft skill', help: 'Your Craft level (better gear, quicker work, harder recipes).', arg: num(1, 30, 1, 10, 'lvl'), action: { type: 'setSkill', skill: 'craft' } },
+  { id: 'labourSkill', group: 'Making', name: 'Set Labour skill', help: 'Your Labour level (more from gathering, heavier loads, kits).', arg: num(1, 30, 1, 10, 'lvl'), action: { type: 'setSkill', skill: 'labour' } },
+  { id: 'placeThing', group: 'Making', name: 'Set down a thing', help: 'Puts the chosen thing (workbench, forge, anvil, altar, crate, cart, bed…) a couple of steps ahead of you.', arg: { kind: 'thing' }, action: { type: 'placeThing', distance: 2 } },
+
   { id: 'toPlace', group: 'Travel', name: 'Teleport to a place', help: 'Places appear here once the world has noticed them (roughly within a few hundred metres of anyone).', arg: { kind: 'place' }, action: { type: 'teleportPlace' } },
   { id: 'ahead', group: 'Travel', name: 'Teleport ahead', help: 'Jumps you forward along where you are looking.', arg: { kind: 'number', min: 50, max: 3000, step: 50, value: 250, unit: 'm' }, action: { type: 'teleportAhead' } },
   { id: 'realm', group: 'Travel', name: 'Go to another realm', help: 'Takes the whole party to the same spot in the chosen realm (the underworld lies beneath the land, metre for metre).', arg: { kind: 'choice', options: Object.entries(REALMS).map(([value, r]) => ({ value, label: r.name })) }, action: { type: 'travelRealm' } },

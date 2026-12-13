@@ -15,7 +15,8 @@
 - Gathering and making (`content/crafting.ts`, `sim/rpg/crafting.ts`, check `makingSmoke`): broken stuff (tile, 3D cell, or a
   killed thing) rolls its `yield` (tile's own, else its material's: a loot table, a `tool` kind, a skill) for whoever broke it:
   the held item's `tool` (gear forms and items) lands blows `gather.toolStrike` harder and drops all of it, else `without`.
-  A digging tool with nothing in the way strikes the ground in front (sand, mud, peat break into themselves, only to their tool).
+  A digging tool with nothing in the way strikes the ground in front (grass, brush, paths, gravel, sedge, sand, mud, peat break into themselves, only to their tool).
+  A tool striking its own stuff wears `gather.toolWear` of a plain blow (tools carry their own `durability`). Raw item pictures: `content/itemRawArt.ts`.
   Recipes (`content/recipes.ts`): every input touched (bag scan, items + `tags`, `sheet.touched`) -> `sheet.known`; input `craft`
   starts `actor.working`, ticks by real seconds (paused past `crafting.reach`, broken off if hurt), takes inputs, gives an item or
   sets a thing down. Window: `render/ui/craftWindow.ts` (K). Skills `craft`, `labour` (carry limit `rules.carry`).
@@ -137,6 +138,7 @@
 - `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`).
 - `cheats/`: debug menu entries from `content/cheats.ts`, each names an action the sim knows. "Held item" rows (generated from
   lists there) set one handling number of what you hold (`tuneHeld` in `content/handling.ts`), live until reload.
+  Making cheats (`sim/cheats/cheatCraft.ts`, args `recipe`/`thing`): learn recipes, a recipe's inputs, material piles, instant/free making, unbreakable tools, Craft/Labour level, set down any thing.
   Menu (`render/ui/cheatMenu.ts`) has a search box (Enter runs the first match). Your switches live in `PlayerCheats`
   (god, fly, noclip, one-hit, unseen, no load, speed); world ones in `SimState.cheats` (stop every mind, day speed).
   "Look at it" cheats march along your view (`sim/cheats/cheatAim.ts`): inspect (health, limbs, mind) or zap with plain

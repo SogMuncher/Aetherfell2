@@ -8,6 +8,7 @@ import { FORMS } from './forms';
 import { SMALL_FORMS } from './smallForms';
 import { ITEM_GEAR_ART } from './itemGearArt';
 import { ITEM_GOODS_ART } from './itemGoodsArt';
+import { ITEM_RAW_ART } from './itemRawArt';
 import { ITEM_WEAPON_ART } from './itemWeaponArt';
 import { ITEM_WORN_ART } from './itemWornArt';
 import { GEAR } from './gear';
@@ -52,7 +53,7 @@ import { WORLD } from './world';
 import { validateContent } from './validate';
 
 export { fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, rollLoot, raiseSkill, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming } from './helpers';
-export { craftProblem, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf } from './crafting';
+export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf } from './crafting';
 export { validateContent } from './validate';
 
 export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, levelFor, levelTable, stormOf, lumpShift, hash3, noise3, MOIST_SHIFT, FLAT, DOME, LUMP_WRAP, LUMP_SEED, airAt } from './skyField';
@@ -113,7 +114,7 @@ export const CONTENT: Content = {
   making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...MADE_ART, ...STATION_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,

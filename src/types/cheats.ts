@@ -24,8 +24,14 @@ export interface PlayerCheats {
   feather?: boolean;
   /** Walking and flying speed times this (absent = 1). */
   speed?: number;
+  /** Recipes finish at once. */
+  quickCraft?: boolean;
+  /** Recipes need no inputs, tool, skill, knowing, fire or workplace (mending and enchanting still do). */
+  freeCraft?: boolean;
+  /** What is in the hands never wears. */
+  sturdy?: boolean;
 }
-export type CheatFlag = 'god' | 'fly' | 'endless' | 'noclip' | 'oneHit' | 'unseen' | 'feather';
+export type CheatFlag = 'god' | 'fly' | 'endless' | 'noclip' | 'oneHit' | 'unseen' | 'feather' | 'quickCraft' | 'freeCraft' | 'sturdy';
 
 /** Cheats that change the whole world, not one traveller (SimState.cheats). */
 export interface WorldCheats {
@@ -51,6 +57,9 @@ export type CheatArg =
   | { kind: 'rune' }
   /** Any thing that has a brain (animals, monsters, villagers). */
   | { kind: 'creature' }
+  | { kind: 'recipe' }
+  /** Any thing that is not a creature (workplaces, altars, carts, furniture). */
+  | { kind: 'thing' }
   /** A building recipe (content/structures.ts). */
   | { kind: 'structure' }
   /** A place the world already knows about (state.locations). */
@@ -111,7 +120,14 @@ export type CheatAction =
   | { type: 'travelRealm' }
   | { type: 'addSkill'; levels: number }
   /** Sets one handling number of the item in your hand to the number argument (content/handling.ts tuneHeld). */
-  | { type: 'tuneHeld'; tune: HandlingTune };
+  | { type: 'tuneHeld'; tune: HandlingTune }
+  | { type: 'learnRecipe' }
+  | { type: 'learnAllRecipes' }
+  /** Everything the chosen recipe takes (times the number), and a tool of its kind. */
+  | { type: 'giveRecipe'; times: number }
+  | { type: 'giveCategory'; categories: readonly string[]; count: number }
+  | { type: 'setSkill'; skill: string }
+  | { type: 'placeThing'; distance: number };
 
 export interface CheatDef {
   id: string;
