@@ -77,6 +77,7 @@ export class Renderer {
   private readonly steadyEye = { x: 0, y: 0, z: 0 };
   /** How far the view leans into a sideways step (radians, right +). */
   private lean = 0;
+  private downRoll = 0;
   private hitFlash = new Map<number, number>();
   lastProjection: Projection | null = null;
   lastEnv: Env | null = null;
@@ -161,11 +162,12 @@ export class Renderer {
       cy += Math.cos(f.yaw) * eye.side;
       this.bob = eye.phase;
       this.bobAmp = eye.amp;
+      this.downRoll = eye.roll;
     }
     // Stepping sideways leans the view a little into the step (eases in and out).
     const side = me && this.options.tilt && !((me.player?.downed ?? 0) > 0) ? me.vel.y * Math.cos(f.yaw) - me.vel.x * Math.sin(f.yaw) : 0;
     const want = Math.max(-1, Math.min(1, side / LEAN.full)) * LEAN.max;
-    this.lean += (want - this.lean) * Math.min(1, f.dt * LEAN.rate);
+    this.lean += (want - this.lean) * (1 - Math.exp(-f.dt * LEAN.rate));
     const cam: Camera = {
       x: cx,
       y: cy,
@@ -173,7 +175,7 @@ export class Renderer {
       yaw: f.yaw + jolt.yaw,
       // The look's up/down is a slope on screen (camBasis), not an angle: near level, a radian is 1 / (1.24 tan(fov/2)) of it.
       pitch: f.pitch + jolt.pitch / (1.24 * Math.tan((this.options.fovDegrees * Math.PI) / 360)),
-      roll: this.lean + jolt.roll,
+      roll: this.lean + jolt.roll + this.downRoll,
     };
     const p = project(cam, vp.width, vp.height, 0.5 / Math.tan((this.options.fovDegrees * Math.PI) / 360));
     this.lastProjection = p;

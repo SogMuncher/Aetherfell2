@@ -27,6 +27,8 @@ export interface EyePlace {
   amp: number;
   /** The eye's height without the walk's bob. */
   steady: number;
+  /** How far the view lies over on its side (rad; knocked down). */
+  roll: number;
 }
 
 const wrapHalfTurn = (a: number): number => a - Math.PI * Math.round(a / Math.PI);
@@ -49,7 +51,8 @@ export class CameraEye {
   private swimPhase = 0;
   private swimMix = 0;
   private swimming = false;
-  private readonly out: EyePlace = { z: 0, side: 0, phase: 0, amp: 0, steady: 0 };
+  private roll = 0;
+  private readonly out: EyePlace = { z: 0, side: 0, phase: 0, amp: 0, steady: 0, roll: 0 };
 
   /** A footstep of yours sounded: the bob leans halfway to its lowest point, so the dip and the sound stay together. */
   footstep(): void {
@@ -60,7 +63,9 @@ export class CameraEye {
   /** `bob` 0 stills the bob and sway (the head bob setting off); the rest stays. */
   step(b: EyeBody, dt: number, def: ViewFeelDef['eye'], bob = 1): EyePlace {
     const want = b.downed ? def.downed : def.height;
-    this.height = this.height === null ? want : this.height + (want - this.height) * (1 - Math.exp(-def.settle * dt));
+    const ease = 1 - Math.exp(-def.settle * dt);
+    this.height = this.height === null ? want : this.height + (want - this.height) * ease;
+    this.roll += ((b.downed ? def.downedRoll : 0) - this.roll) * ease;
     const last = this.last;
     const moved = last ? Math.hypot(b.x - last.x, b.y - last.y) : 0;
     const dz = last ? b.z - last.z : 0;
@@ -105,6 +110,7 @@ export class CameraEye {
     const float = bob * this.swimMix * (sw.tread + sw.stroke * pull) * Math.sin(this.swimPhase);
     const o = this.out;
     o.phase = this.phase;
+    o.roll = this.roll;
     o.amp = this.amp;
     o.steady = b.z + this.height + this.stepOff + this.dip;
     o.z = o.steady - bob * def.bob * this.amp * (0.5 + 0.5 * Math.cos(2 * this.phase)) + float;

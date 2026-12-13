@@ -10,6 +10,7 @@ export const VIEW_FEEL: ViewFeelDef = {
   eye: {
     height: 1.62,
     downed: 0.4,
+    downedRoll: 0.35,
     settle: 7,
     stride: 1.7,
     bob: 0.032,
