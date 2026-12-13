@@ -16,7 +16,7 @@ export const UNDER_TILES: Record<string, TileEntry> = {
   flowstone: { name: 'flowstone', floor: 'flowstone', wall: 'flowstone', material: 'stone', shape: 'block', solid: true, height: 30, far: [96, 86, 74] },
   // Pit props hold up the roof of a mine: wood, so a fire down there runs along them.
   timberProp: { durability: 120, breaksInto: 'rubble', name: 'pit prop', floor: 'planks', wall: 'wood', material: 'wood', shape: 'block', solid: true, flammability: 0.12, fuel: 255, height: 30, far: [92, 64, 40] },
-  stalagmite: { name: 'stalagmite', floor: 'rock', material: 'stone', shape: 'billboard', solid: true, sprite: 'boulder', height: 1.3, far: [90, 84, 80] },
+  stalagmite: { name: 'stalagmite', floor: 'rock', material: 'stone', shape: 'billboard', solid: true, sprite: 'boulder', height: 1.3 },
   // Shelves of old books: they burn fast and well.
   bookshelf: { durability: 50, breaksInto: 'darkPlanks', name: 'bookshelf', floor: 'darkPlanks', wall: 'bookshelf', material: 'wood', shape: 'block', solid: true, flammability: 0.35, fuel: 200, height: 2.4, far: [84, 56, 40] },
   // A door bound in iron, locked: a ruin key opens it (and is used up), or break it down, or burn it slowly.

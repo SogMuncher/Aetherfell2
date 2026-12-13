@@ -6,6 +6,7 @@ import { realmEase } from './env';
 import type { Env } from './lighting';
 import { Viewport } from './viewport';
 import { LEVEL_CELL, TerrainLod } from './raycaster/terrainLod';
+import { farColours } from './raycaster/lodLooks';
 import { project } from './raycaster/camera';
 import type { Camera, Projection } from './raycaster/camera';
 import { SpriteRenderer } from './entities/spriteRenderer';
@@ -92,6 +93,7 @@ export class Renderer {
     this.lod = new TerrainLod(sampler, tiles, jobs);
     this.world = tiles;
     this.sampler = sampler;
+    farColours(); // paints the tiles' pictures once while loading, not in the first frame that paints far land
   }
 
   /** Lets go of the graphics card canvas (a world swap makes a fresh Renderer; the old one must not stay on top, frozen). */
