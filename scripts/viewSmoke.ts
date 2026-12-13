@@ -123,7 +123,7 @@ function ride(frames: number, eye: CameraEye, body: Body, move: (b: Body, k: num
   }
   return { z, side };
 }
-const fresh = (): Body => ({ x: 0, y: 0, z: 10, onGround: true, vz: 0, speed: 0, carried: false, downed: false });
+const fresh = (): Body => ({ x: 0, y: 0, z: 10, onGround: true, vz: 0, speed: 0, carried: false, downed: false, swim: false });
 const walkAt = (v: number) => (b: Body): void => {
   b.x += v / 60;
   b.speed = v;
@@ -210,6 +210,28 @@ const walkAt = (v: number) => (b: Body): void => {
   b.downed = true;
   const down = ride(60, eye, b, () => {});
   check('being knocked down lowers the eye over a moment, not in one frame', (down.z[0] as number) > ed.height - 0.3 && Math.abs((down.z[59] as number) - ed.downed) < 0.01, `${(down.z[0] as number).toFixed(2)} m then ${(down.z[59] as number).toFixed(2)} m`);
+}
+{
+  // Afloat: treading water, then swimming, then wading out onto the bank.
+  const eye = new CameraEye();
+  const b = fresh();
+  b.swim = true;
+  const still = ride(300, eye, b, () => {});
+  const range = (a: number[]) => Math.max(...a) - Math.min(...a);
+  const tread = still.z.slice(120);
+  let fast = 0;
+  for (let k = 1; k < still.z.length; k++) fast = Math.max(fast, Math.abs((still.z[k] as number) - (still.z[k - 1] as number)) * 60);
+  check('treading water, the eye rises and sinks slowly', range(tread) > ed.swim.tread * 1.6 && fast < 0.4, `${(range(tread) * 100).toFixed(1)} cm, at most ${fast.toFixed(2)} m/s`);
+  const swim = ride(300, eye, b, walkAt(2));
+  let footfall = 0;
+  for (let k = 0; k < 20; k++) {
+    eye.footstep();
+    footfall = Math.max(footfall, Math.abs(eye.step(b, 1 / 60, ed).z - (swim.z.at(-1) as number) - b.z));
+  }
+  check('swimming quickens it into strokes that roll you side to side, with no footfall bob', range(swim.z.slice(120)) > range(tread) && range(swim.side.slice(120)) > 0.02 && footfall < 0.05, `${(range(swim.side.slice(120)) * 100).toFixed(1)} cm across`);
+  b.swim = false;
+  const out = ride(120, eye, b, () => {});
+  check('stepping out of the water the swim fades out', Math.abs((out.z.at(-1) as number) - ed.height) < 0.003 && Math.abs(out.side.at(-1) as number) < 0.002);
 }
 
 // --- The held item's weight (render/entities/viewInertia.ts) and its blow spring, at any frame rate.

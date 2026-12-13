@@ -19,5 +19,7 @@ export const VIEW_FEEL: ViewFeelDef = {
     ease: 8,
     land: { from: 5.2, base: 0.035, per: 0.012, cap: 0.15, stiff: 140, damp: 17 },
     step: { rise: 3, rate: 13, most: 3, deepest: 0.7, reset: 1.2 },
+    // Afloat: a slow rise and sink treading water, quicker with strokes that roll you a little side to side.
+    swim: { tread: 0.035, still: 0.45, rate: 0.85, stroke: 0.025, side: 0.025 },
   },
 };
