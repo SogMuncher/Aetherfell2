@@ -1,5 +1,6 @@
 // Finds a walkable way between two points (A* over 1 m cells: ground, walls of the 3D layer, doors, deep water) for creatures that must get somewhere.
 import type { SimContext, Vec2 } from '../../types';
+import { GROUND_Z } from '../../types';
 import { isNight } from '../../content';
 
 /** Largest box of cells one search may cover (side), and how many cells it may open before giving up. */
@@ -44,7 +45,9 @@ export function walkable(ctx: SimContext, cx: number, cy: number, from: number):
   const x = cx + 0.5;
   const y = cy + 0.5;
   // Ground not made yet is never made by a search (that stalls a step): it counts as closed until the world loads it.
-  if (!ctx.tiles.loaded(x, y) || ctx.tiles.blocked(x, y)) return NaN;
+  if (!ctx.tiles.loaded(x, y)) return NaN;
+  // A shut door tile on the ground is a way through like a door of the 3D layer: walkers open it.
+  if (ctx.tiles.blocked(x, y) && !(ctx.tiles.info(x, y).shape === 'door' && doorway(ctx, cx, cy, GROUND_Z))) return NaN;
   const g = ctx.tiles.ground(x, y);
   let h = Math.max(g, ctx.state.volume.floorBelow(x, y, from + STEP, from - DROP));
   // Fine treads inside one cell (a doorstep's two half-metre steps): climbed one after another, as a walker does.

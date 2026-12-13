@@ -19,11 +19,15 @@ const Y = 7300; // open ground (a megacity now spreads near 7300,7300)
 flatten(sim, X, Y, 30, tileCode('grass'));
 me.pos.x = X + 20;
 me.pos.y = Y + 20;
+// The tester only stands and watches: nothing may hurt or hunt them, or a wolf that downs them sends them home far
+// away (the ground here unloads) and the later checks fail for no reason of their own.
+for (const cheat of ['god', 'unseen'] as const) sim.enqueue({ type: 'cheat', playerId: 'local', cheat, value: null as never });
+run(sim, 1);
 const folk = (x: number, y: number, npc: Partial<NpcData>): Entity =>
   spawn('villager', x, y, { npc: { name: 'Tess', role: 'farmer', home: { x, y }, haunts: {}, locationId: 999, questId: null, stock: [], ...npc } });
-/** Steps the world with the night's roaming beasts sent away: this is about finding the way, not about wolves. */
 /** Closest the watched walker came to its goal in the last `calm` (once there, folk may potter off a few steps). */
 let near = Infinity;
+/** Steps the world with the night's roaming beasts sent away: this is about finding the way, not about wolves. */
 const calm = (ticks: number, who?: Entity, goal?: { x: number; y: number }): void => {
   near = Infinity;
   for (let t = 0; t < ticks; t++) {
@@ -228,6 +232,9 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
   sim.tiles.setKind(bx, by - 3, tileCode('door'));
   const home = { x: bx + 0.5, y: by + 0.5 };
   s.weather.time = 0.9;
+  const via = findPath(ctx, { x: bx + 0.5, y: by - 9.5 }, home, gz(sim, bx, by));
+  const last = via?.[via.length - 1];
+  check('ground: a way is found in through a shut door tile (not just up to it)', !!last && Math.hypot(last.x - home.x, last.y - home.y) < 1, JSON.stringify(last));
   const v = folk(bx + 0.5, by - 9.5, { home, haunts: { home } });
   calm(20 * 30, v, home);
   check('ground: a villager opens a door tile to get home', near <= 1.8, `came within ${near.toFixed(1)} m`);
