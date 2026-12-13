@@ -73,7 +73,7 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
     base: [176, 150, 112],
     layers: [
       { kind: 'noise', salt: 68, cells: 4, amount: [18, 16, 12] },
-      { kind: 'patches', salt: 69, cells: 8, above: 0.68, colour: [122, 94, 62], keep: 0.5 },
+      { kind: 'patches', salt: 193, cells: 4, above: 0.68, colour: [122, 94, 62], keep: 0.5 },
       { kind: 'speckle', salt: 70, chance: 0.06, add: [24, 20, 14] },
     ],
   },
@@ -113,7 +113,7 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
     layers: [
       { kind: 'lines', axis: 'x', period: 4, at: [0], add: [-22, -28, -26] },
       { kind: 'noise', salt: 87, cells: 4, amount: [14, 18, 16] },
-      { kind: 'patches', salt: 88, cells: 8, above: 0.74, colour: [150, 110, 70], keep: 0.6 },
+      { kind: 'speckle', salt: 88, chance: 0.035, add: [56, -40, -56] },
     ],
   },
   // Wrought iron: dark, a little shine, rust in patches (portcullises, grilles).
@@ -192,7 +192,7 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
     shine: 0.15,
     layers: [
       { kind: 'grain', salt: 103, amount: [22, 18, 12] },
-      { kind: 'patches', salt: 104, cells: 8, above: 0.7, colour: [58, 50, 42], keep: 0.4 },
+      { kind: 'patches', salt: 179, cells: 4, above: 0.7, colour: [58, 50, 42], keep: 0.4 },
       { kind: 'speckle', salt: 105, chance: 0.05, add: [20, 16, 10] },
     ],
   },
