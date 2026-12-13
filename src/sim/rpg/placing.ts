@@ -2,7 +2,7 @@
 import type { Entity, RecipeDef, SimContext } from '../../types';
 import { shapeByte } from '../../types';
 import { facingRot, kitSize, thingDef } from '../../content';
-import { shapeId } from '../../content/shapes';
+import { climbs, shapeId } from '../../content/shapes';
 import { tileCode } from '../../content/tiles';
 import { raiseFacing } from '../raise';
 
@@ -72,7 +72,9 @@ export function build(ctx: SimContext, e: Entity, r: RecipeDef): void {
     return;
   }
   const c = aimCell(ctx, e);
-  const shape = shapeByte(shapeId(m.shape ?? 'cube'), facingRot(e));
+  const id = shapeId(m.shape ?? 'cube');
+  // Walls and panels face you; stairs and ramps climb away from you.
+  const shape = shapeByte(id, facingRot(e) + (climbs(id) ? 1 : 0));
   for (let k = 0; k < (m.tall ?? 1); k++) ctx.state.volume.set(c.x, c.y, c.z + k, shape, tileCode(m.tile));
 }
 

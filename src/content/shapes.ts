@@ -203,6 +203,12 @@ export function sampleAt(fx: number, fy: number): number {
   return sy * SAMPLES + sx;
 }
 
+/** Does this shape (unturned) climb toward +x, as stairs and ramps do? A slope laid by hand turns to climb away from its layer. */
+export function climbs(shape: number): boolean {
+  const top = (fx: number): number => SHAPE_TOP[(shape & 63) * SAMPLES * SAMPLES + sampleAt(fx, 0.5)] || 0;
+  return top(0.85) - top(0.15) > 0.1;
+}
+
 /** Is the point (cell coordinates 0..1) inside this shape byte? */
 export function insideShape(byte: number, x: number, y: number, z: number): boolean {
   const n = SHAPE_COUNT[byte] ?? 0;

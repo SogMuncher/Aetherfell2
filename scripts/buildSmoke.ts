@@ -1,4 +1,4 @@
-// Building by hand: a wall cell laid where you look, nothing laid in thin air, a two-cell door, paving, a kit house where its ghost outline showed, homes claimed by a bed (ground and 3D floor)
+// Building by hand: a wall cell laid where you look, stairs climbing away from you, nothing laid in thin air, a two-cell door, paving, a kit house where its ghost outline showed, homes claimed by a bed (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import type { SimContext } from '../src/types';
 import { bagOf, boundTo } from '../src/types';
@@ -18,7 +18,7 @@ for (const raised of [false, true]) {
   let yaw = 0;
   const bag = bagOf(me);
   const known = me.actor ? (me.actor.sheet.known ??= []) : [];
-  known.push('timberWall', 'door', 'paving', 'bed', 'hovelKit', 'workbench');
+  known.push('woodStair', 'timberWall', 'door', 'paving', 'bed', 'hovelKit', 'workbench');
   if (me.actor) me.actor.sheet.skills.labour.level = 5;
   const craft = (id: string, ticks: number, pitch = 0): void => {
     run(sim, 1, () => ({ craft: id, pitch, yaw }));
@@ -27,6 +27,25 @@ for (const raised of [false, true]) {
   const solid = (x: number, y: number, z: number): boolean => (sim as unknown as { ctx: { matter: { solid: (x: number, y: number, z: number) => boolean } } }).ctx.matter.solid(x, y, z);
   const solidAhead = (dz: number): boolean => [1, 2, 3].some((d) => solid(Math.floor(me.pos.x) + d, Math.floor(me.pos.y), Math.floor(me.z) + dz));
 
+  bag.splice(0, bag.length, { id: 'plank', count: 200 }, { id: 'roughStone', count: 40 }, { id: 'log', count: 20 }, { id: 'fibre', count: 60 }, { id: 'cloth', count: 4 }, { id: 'gear:axe:iron:common', count: 1 });
+  // A stair laid by hand climbs away from you, whichever way you face.
+  let climbing = 0;
+  for (const turn of [0, 1, 2, 3]) {
+    yaw = (turn * Math.PI) / 2;
+    craft('woodStair', 80);
+    const [dx, dy] = [Math.round(Math.cos(yaw)), Math.round(Math.sin(yaw))];
+    const fz = Math.floor(me.z);
+    for (let d = 1; d <= 3; d++) {
+      const [x, y] = [Math.floor(me.pos.x) + dx * d, Math.floor(me.pos.y) + dy * d];
+      if (!solid(x, y, fz)) continue;
+      const near = s.volume.floorBelow(x + 0.5 - dx * 0.3, y + 0.5 - dy * 0.3, fz + 2);
+      const far = s.volume.floorBelow(x + 0.5 + dx * 0.3, y + 0.5 + dy * 0.3, fz + 2);
+      if (far - near > 0.3) climbing++;
+      s.volume.set(x, y, fz, 0, 0);
+    }
+  }
+  check(`a stair laid by hand climbs away from you every way you face${where}`, climbing === 4, `${climbing} of 4`);
+  yaw = 0;
   bag.splice(0, bag.length, { id: 'plank', count: 200 }, { id: 'roughStone', count: 40 }, { id: 'log', count: 20 }, { id: 'fibre', count: 60 }, { id: 'cloth', count: 4 }, { id: 'gear:axe:iron:common', count: 1 });
   craft('timberWall', 60);
   check(`a timber wall cell is laid in front of you${where}`, solidAhead(0) && (bag.find((x) => x.id === 'plank')?.count ?? 0) === 198);
