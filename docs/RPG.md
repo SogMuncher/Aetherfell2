@@ -12,6 +12,15 @@
   all of it drops on death (plus `onDestroy.loot`). A player who wakes away (or a wiped party) leaves it as one
   `rules.items.fallenBag` (a `store` thing, `spent`: gone once emptied, no `despawn`) where they fell. Creatures ask for the player's pick-up/throw via `actor.wantPick/wantThrow`.
   Big things (crates, pots, barrels) are lifted and heaved by everyone through `actor.holding` + `wantLift/wantHeave` (`rpg/carrying.ts`); the player's F key asks the same way.
+- Gathering and making (`content/crafting.ts`, `sim/rpg/crafting.ts`, check `makingSmoke`): broken stuff (tile, 3D cell, or a
+  killed thing) rolls its `yield` (tile's own, else its material's: a loot table, a `tool` kind, a skill) for whoever broke it:
+  the held item's `tool` (gear forms and items) lands blows `gather.toolStrike` harder and drops all of it, else `without`.
+  A digging tool with nothing in the way strikes the ground in front (sand, mud, peat break into themselves, only to their tool).
+  Recipes (`content/recipes.ts`): every input touched (bag scan, items + `tags`, `sheet.touched`) -> `sheet.known`; input `craft`
+  starts `actor.working`, ticks by real seconds (paused past `crafting.reach`, broken off if hurt), takes inputs, gives an item or
+  sets a thing down. Window: `render/ui/craftWindow.ts` (K). Skills `craft`, `labour` (carry limit `rules.carry`).
+  Hauling (`rpg/carrying.ts`): F on a `hitch` thing hitches it (`actor.towing`/`towedBy`), `tow` rolls it `gap` behind, it comes
+  loose past `loose` or in deep water; `towSpeed` slows the puller by load x ground `roll`. A destroyed `store` spills `stored`.
 - Making a traveller (`content/making.ts`, `Making` in types/player.ts): a new journey, a host or a joining friend first picks
   `picks` skills (each starts `boost` levels ahead via `raiseSkill`, the same growth as levelling), a weapon, an armour class
   (all crude pieces, plus `wornToo`), a keepsake, and a look (`player.look`: art variant, height/build stretch, exact colours,

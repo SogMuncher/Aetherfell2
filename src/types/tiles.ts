@@ -1,5 +1,6 @@
 export type { SurfaceLayer, SurfaceDef, BiomeWhen, BiomeDef, LandLayer, WayGradeDef, DeckLook, ShoreRule, WaterGenDef, WorldGenDef } from './worldgen';
 import type { ShownState } from './matter';
+import type { YieldDef } from './defs/recipes';
 /**
  * A tile kind is a small number (its `code` in content/tiles.ts) so chunks stay compact typed arrays.
  * Codes are stored in saves: never reuse one. New tiles need only a content entry.
@@ -92,6 +93,8 @@ export interface TileInfo {
   readonly watch?: string;
   /** It turns into another tile by itself after a while (ash grows over, a burnt trunk falls). */
   readonly later?: TileLater<TileKind>;
+  /** What breaking it drops, over its material's yield. */
+  readonly yield?: YieldDef;
 }
 
 /** "Becomes X after N minutes" (content/tiles.ts names the tile by id; the table holds its code). */

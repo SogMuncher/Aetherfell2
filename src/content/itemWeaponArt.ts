@@ -162,6 +162,13 @@ export const ITEM_WEAPON_ART: Record<ArtId, ArtDef> = {
     ...plate('cone', [0, 0.94, 0], [0.034, 0.32, 0.012]),
     rune([-0.1, 0.88, 0.02], [0.05, 0.012, 0.004]),
   ]),
+  'item.pickHead': weapon([...socket(0.86), part('box', 'metal', [0, 0.87, 0], [0.04, 0.04, 0.034]), ...plate('cone', [0, 0.87, 0], [0.03, 0.24, 0.022], { tilt: -92 }), ...plate('cone', [0, 0.87, 0], [0.026, 0.17, 0.02], { tilt: 92 })]),
+  'item.spade': weapon([part('box', 'dark', [0, 0.8, 0], [0.05, 0.03, 0.022]), ...plate('box', [0, 0.9, 0], [0.11, 0.1, 0.012])]),
+  'item.sickleBlade': weapon([
+    ...plate('box', [-0.02, 0.4, 0], [0.018, 0.12, 0.01], { tilt: -12 }),
+    ...plate('box', [-0.09, 0.55, 0], [0.018, 0.09, 0.01], { tilt: -55 }),
+    ...plate('box', [-0.19, 0.6, 0], [0.018, 0.07, 0.01], { tilt: -105 }),
+  ]),
   'item.hammerHead': weapon([
     part('box', 'metal', [0, 0.87, 0], [0.04, 0.06, 0.036]),
     part('box', 'metal', [0, 0.77, 0], [0.01, 0.06, 0.032]),

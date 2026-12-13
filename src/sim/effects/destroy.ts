@@ -1,6 +1,6 @@
 // What happens when something's health runs out: a traveller is downed; anything else dies, bursts and spills what it carried.
 import type { Effect, Entity, SimContext } from '../../types';
-import { rollLoot, thingDef } from '../../content';
+import { gather, rollLoot, thingDef } from '../../content';
 
 export const DOWNED_TICKS = 20 * 30;
 
@@ -37,7 +37,12 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   if (def.container && e.container && !e.container.opened) drops.push(...rollLoot(content, def.container.loot, ctx.rng, e.deep));
   // Whatever it wore or held may be found on it.
   for (const id of [...Object.values(e.worn ?? {}), ...(e.actor?.weapon ? [e.actor.weapon] : []), ...(e.actor?.sheathed ? [e.actor.sheathed] : [])]) if (ctx.rng.chance(content.gear.rules.dropChance)) drops.push({ id, count: 1 });
-  // Everything in its bag always spills out, on top of its own drops.
+  // Broken or butchered, its stuff yields to whoever did it (hide to a knife, planks to an axe).
+  const yd = def.material ? content.materials[def.material]?.yield : undefined;
+  const by = killer >= 0 ? state.entities.get(killer) : undefined;
+  if (yd && by) drops.push(...gather(content, yd, by, ctx.rng));
+  // Everything in its bag (or its store) always spills out, on top of its own drops.
   if (e.actor) drops.push(...e.actor.inventory.splice(0));
+  if (e.stored) drops.push(...e.stored.splice(0));
   if (drops.length) ctx.dropItems(e.pos.x, e.pos.y, e.z + 0.5, drops);
 }

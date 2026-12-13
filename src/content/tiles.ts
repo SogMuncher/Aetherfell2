@@ -1,4 +1,4 @@
-import type { RGB, TileInfo, TileKind, TileLater, TileShape, TextureId } from '../types';
+import type { RGB, TileInfo, TileKind, TileLater, TileShape, TextureId, YieldDef } from '../types';
 import { TILE_LEDGER } from './tileCodes';
 import { UNDER_TILES } from './tilesUnder';
 
@@ -35,6 +35,8 @@ export interface TileEntry {
   breaksInto?: string;
   /** It turns into another tile (by id) by itself after some minutes. */
   later?: TileLater<string>;
+  /** What breaking it drops, over its material's own yield. */
+  yield?: YieldDef;
 }
 
 /**
@@ -45,11 +47,11 @@ export interface TileEntry {
 const BASE: Record<string, TileEntry> = {
   grass: { name: 'grass', floor: 'grass', material: 'grass', flammability: 0.12, fuel: 50 },
   brush: { name: 'dry brush', floor: 'brush', material: 'grass', flammability: 0.75, fuel: 100 },
-  oak: { name: 'oak', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'oak', leafy: 1, height: 7.5, flammability: 0.35, fuel: 160, burnsInto: 'burntTree', far: [40, 74, 34], crown: 1 },
-  pine: { name: 'pine', floor: 'snow', material: 'wood', shape: 'billboard', solid: true, sprite: 'pine', leafy: 1, height: 8.5, flammability: 0.4, fuel: 140, burnsInto: 'burntTree', far: [34, 58, 44], crown: 1 },
+  oak: { durability: 160, breaksInto: 'stump', yield: { loot: 'yield.timber', tool: 'chop', skill: 'labour' }, name: 'oak', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'oak', leafy: 1, height: 7.5, flammability: 0.35, fuel: 160, burnsInto: 'burntTree', far: [40, 74, 34], crown: 1 },
+  pine: { durability: 160, breaksInto: 'stump', yield: { loot: 'yield.timber', tool: 'chop', skill: 'labour' }, name: 'pine', floor: 'snow', material: 'wood', shape: 'billboard', solid: true, sprite: 'pine', leafy: 1, height: 8.5, flammability: 0.4, fuel: 140, burnsInto: 'burntTree', far: [34, 58, 44], crown: 1 },
   water: { name: 'water', floor: 'water', material: 'water', liquid: true, level: true, freezesInto: 'ice' },
   ice: { name: 'ice', floor: 'ice', material: 'ice', level: true, meltsInto: 'water', slide: 0.6 },
-  sand: { name: 'sand', floor: 'sand', material: 'sand' },
+  sand: { durability: 12, breaksInto: 'sand', name: 'sand', floor: 'sand', material: 'sand' },
   road: { name: 'road', floor: 'road', material: 'earth' },
   trail: { name: 'footpath', floor: 'trail', material: 'earth' },
   cobble: { name: 'cobbled road', floor: 'cobble', material: 'stone' },
@@ -63,7 +65,7 @@ const BASE: Record<string, TileEntry> = {
   ruinWall: { durability: 500, breaksInto: 'rubble', name: 'ancient wall', floor: 'flagstone', material: 'stone', shape: 'block', solid: true, wall: 'ruin', height: 4, far: [108, 108, 112] },
   ash: { name: 'ash', floor: 'ash', material: 'ash', later: { into: 'grass', minutes: [12, 24] } },
   burntTree: { name: 'charred trunk', floor: 'ash', material: 'wood', shape: 'billboard', solid: true, sprite: 'charredTrunk', height: 5, far: [38, 34, 32], later: { into: 'ash', minutes: [20, 40] } },
-  rock: { name: 'boulder', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'boulder', height: 1.3, far: [112, 110, 104] },
+  rock: { durability: 140, breaksInto: 'grass', name: 'boulder', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'boulder', height: 1.3, far: [112, 110, 104] },
   bush: { name: 'bush', floor: 'grass', material: 'wood', shape: 'billboard', sprite: 'bush', leafy: 1, flammability: 0.65, fuel: 110, far: [52, 88, 40] },
   standingStone: { name: 'standing stone', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'standingStone', height: 3.2, far: [120, 118, 112] },
   snow: { name: 'snow', floor: 'snow', material: 'snow' },
@@ -73,7 +75,7 @@ const BASE: Record<string, TileEntry> = {
   // Trees, plants and stones grown from forms (content/forms.ts): `sprite` names the form.
   birch: { name: 'birch', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'birch', leafy: 1, height: 8, flammability: 0.4, fuel: 130, burnsInto: 'burntTree', far: [70, 104, 46], crown: 1 },
   willow: { name: 'willow', floor: 'sedge', material: 'wood', shape: 'billboard', solid: true, sprite: 'willow', leafy: 1, height: 6, flammability: 0.2, fuel: 150, burnsInto: 'burntTree', far: [76, 108, 58], crown: 1 },
-  deadTree: { name: 'dead tree', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'deadTree', height: 6, flammability: 0.6, fuel: 120, far: [110, 104, 96] },
+  deadTree: { durability: 110, breaksInto: 'stump', yield: { loot: 'yield.timber', tool: 'chop', skill: 'labour' }, name: 'dead tree', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'deadTree', height: 6, flammability: 0.6, fuel: 120, far: [110, 104, 96] },
   log: { name: 'fallen log', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'log', height: 0.7, flammability: 0.3, fuel: 200 },
   stump: { name: 'stump', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'stump', height: 0.6, flammability: 0.25, fuel: 160 },
   fern: { name: 'ferns', floor: 'grass', material: 'grass', shape: 'billboard', sprite: 'fern', leafy: 0.5, flammability: 0.5, fuel: 70 },
@@ -120,14 +122,14 @@ const BASE: Record<string, TileEntry> = {
   rushFloor: { durability: 40, breaksInto: 'road', name: 'rush-strewn earth', floor: 'rushes', material: 'grass', flammability: 0.4, fuel: 60, far: [138, 116, 74] },
   setts: { name: 'setts', floor: 'setts', material: 'stone' },
   gravel: { name: 'gravel', floor: 'gravel', material: 'stone' },
-  mud: { name: 'mud', floor: 'mud', material: 'earth' },
+  mud: { durability: 14, breaksInto: 'mud', yield: { loot: 'yield.clay', tool: 'dig', skill: 'labour', without: 0 }, name: 'mud', floor: 'mud', material: 'earth' },
   // A ship's tarred hull strakes (decked over in planks) and the sailcloth of an airship's envelope.
   hullPlank: { durability: 240, breaksInto: 'woodFloor', name: 'hull planking', floor: 'planks', wall: 'hull', material: 'wood', shape: 'block', solid: true, flammability: 0.12, fuel: 255, far: [126, 84, 52] },
   sailcloth: { durability: 30, breaksInto: 'ash', name: 'sailcloth', floor: 'canvas', wall: 'canvas', material: 'cloth', shape: 'block', solid: true, flammability: 0.6, fuel: 90, far: [214, 200, 168] },
   // The living rock of the underworld: you cannot dig through it, nor climb over it.
   caveRock: { name: 'living rock', floor: 'rock', wall: 'rock', material: 'stone', shape: 'block', solid: true, height: 30, far: [38, 34, 40] },
   caveFloor: { name: 'cave floor', floor: 'rock', material: 'stone', far: [52, 48, 54] },
-  peat: { name: 'peat bog', floor: 'peat', material: 'peat', flammability: 0.2, fuel: 255 },
+  peat: { durability: 16, breaksInto: 'peat', name: 'peat bog', floor: 'peat', material: 'peat', flammability: 0.2, fuel: 255 },
 };
 
 const ALL: Record<string, TileEntry> = { ...BASE, ...UNDER_TILES };
@@ -190,6 +192,7 @@ function build(): { byCode: Record<TileKind, TileInfo>; ids: Record<string, Tile
       ...(e.lock ? { lock: { key: e.lock.key, into: ref(e.lock.into) ?? 0 } } : {}),
       ...(e.watch ? { watch: e.watch } : {}),
       ...(e.later ? { later: { ...e.later, into: ref(e.later.into) ?? 0 } } : {}),
+      ...(e.yield ? { yield: e.yield } : {}),
     };
     byCode[info.code] = info;
   }

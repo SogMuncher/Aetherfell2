@@ -53,6 +53,7 @@ const ui = new GameUI(
     choose: (i: number) => input.queueChoice(i),
     stow: (entity: number, item: ItemId, put: boolean) => input.queueStow(entity, item, put),
     barter: (give: ItemStack[], take: ItemStack[]) => input.queueBarter(give, take),
+    craft: (recipe: string) => input.queueCraft(recipe),
     prepare: (runes: readonly RuneId[]) => {
       input.queuePrepare(runes);
       ui.toggle('escape');

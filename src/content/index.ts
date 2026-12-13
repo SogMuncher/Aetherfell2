@@ -40,6 +40,8 @@ import { STRUCTURES } from './structures';
 import { SURFACES } from './surfaces';
 import { MATTER_STATES } from './matterStates';
 import { THINGS } from './things';
+import { MADE_ART, MADE_THINGS } from './thingsMade';
+import { RECIPES } from './recipes';
 import { TILES, TILE_IDS } from './tiles';
 import { VIEWMODEL } from './viewmodel';
 import { MOVES } from './moves';
@@ -48,6 +50,7 @@ import { WORLD } from './world';
 import { validateContent } from './validate';
 
 export { fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, rollLoot, raiseSkill, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming } from './helpers';
+export { craftProblem, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, takeName, towSpeed, workTicks } from './crafting';
 export { validateContent } from './validate';
 
 export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, levelFor, levelTable, stormOf, lumpShift, hash3, noise3, MOIST_SHIFT, FLAT, DOME, LUMP_WRAP, LUMP_SEED, airAt } from './skyField';
@@ -80,7 +83,7 @@ export const CONTENT: Content = {
   matterStates: MATTER_STATES,
   biomes: BIOMES,
   world: WORLD,
-  things: { ...THINGS, ...TOWN_THINGS },
+  things: { ...THINGS, ...TOWN_THINGS, ...MADE_THINGS },
   items: ITEMS,
   runes: RUNES,
   startingRunes: STARTING_RUNES,
@@ -92,6 +95,7 @@ export const CONTENT: Content = {
   habitats: HABITATS,
   sites: SITES,
   structures: STRUCTURES,
+  recipes: RECIPES,
   roles: { ...ROLES, ...TOWN_ROLES },
   needs: NEEDS,
   errands: ERRANDS,
@@ -103,7 +107,7 @@ export const CONTENT: Content = {
   making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...MADE_ART },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,

@@ -1,11 +1,15 @@
-// Lifting and heaving big things (crates, pots, barrels) in both hands: one way for players and creatures (actor.wantLift / wantHeave).
+// Lifting and heaving big things (crates, pots, barrels) in both hands, and hitching a cart behind: one way for players and creatures (actor.wantLift / wantHeave).
 import type { Entity, SimContext } from '../../types';
-import { heaveSpeed, liftable, thingDef } from '../../content';
+import { heaveSpeed, liftable, swimming, thingDef } from '../../content';
 
 /** Takes thing `id` up in both hands, if it is liftable, in reach and the hands are free. */
 export function lift(ctx: SimContext, e: Entity, id: number): void {
   const a = e.actor;
   const o = ctx.state.entities.get(id);
+  if (a && o && thingDef(ctx.content, o.def).hitch) {
+    hitch(ctx, e, o);
+    return;
+  }
   if (!a || a.holding !== null || !o || o === e || !liftable(ctx.content, o)) return;
   if (Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) > 2.8 || Math.abs(o.z - e.z) > 2) return;
   o.heldBy = e.id;
@@ -26,4 +30,48 @@ export function heave(ctx: SimContext, e: Entity, aim: { yaw: number; lift: numb
   held.vel.y = Math.sin(aim.yaw) * v * Math.cos(aim.lift) + e.vel.y;
   held.vz = 2.5 + Math.sin(aim.lift) * v;
   ctx.emit({ type: 'thrown', entity: held.id, x: held.pos.x, y: held.pos.y });
+}
+
+/** A cart is hitched behind (or let go if it already is): it follows wherever its puller walks. */
+function hitch(ctx: SimContext, e: Entity, o: Entity): void {
+  const a = e.actor;
+  if (!a) return;
+  const name = thingDef(ctx.content, o.def).name;
+  if (a.towing === o.id) {
+    unhitch(ctx, e);
+    if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `You let go of the ${name}.` });
+    return;
+  }
+  if (a.towing != null || o.towedBy !== undefined || o.dead || Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) > 3) return;
+  a.towing = o.id;
+  o.towedBy = e.id;
+  if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `You hitch the ${name} behind you (F to let go).` });
+}
+
+export function unhitch(ctx: SimContext, e: Entity): void {
+  const cart = e.actor?.towing != null ? ctx.state.entities.get(e.actor.towing) : undefined;
+  if (cart) delete cart.towedBy;
+  if (e.actor) e.actor.towing = null;
+}
+
+/** The cart rolls after its puller, `gap` behind on the line between them; stuck past `loose` (stairs, walls, deep water) it is left. */
+export function tow(ctx: SimContext, e: Entity): void {
+  const cart = ctx.state.entities.get(e.actor?.towing ?? -1);
+  const h = cart ? thingDef(ctx.content, cart.def).hitch : undefined;
+  if (!cart || !h || cart.dead || e.dead || (e.player?.downed ?? 0) > 0) {
+    unhitch(ctx, e);
+    return;
+  }
+  const dx = e.pos.x - cart.pos.x;
+  const dy = e.pos.y - cart.pos.y;
+  const d = Math.hypot(dx, dy) || 1;
+  if (d > h.loose || Math.abs(e.z - cart.z) > 2.5 || swimming(ctx.tiles, cart.pos.x, cart.pos.y, cart.z)) {
+    unhitch(ctx, e);
+    if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `The ${thingDef(ctx.content, cart.def).name} is stuck and comes loose.` });
+    return;
+  }
+  const v = d > h.gap ? Math.min(12, (d - h.gap) * 8) : 0;
+  cart.vel.x = (dx / d) * v;
+  cart.vel.y = (dy / d) * v;
+  if (v > 0) cart.angle = Math.atan2(dy, dx);
 }

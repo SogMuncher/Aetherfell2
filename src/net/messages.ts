@@ -77,6 +77,7 @@ export function cleanInput(raw: unknown): InputSnapshot {
     choice: typeof i.choice === 'number' && Number.isInteger(i.choice) ? i.choice : null,
     stow: cleanStow(i.stow),
     barter: cleanBarter(i.barter),
+    craft: typeof i.craft === 'string' && i.craft.length <= 32 ? i.craft : null,
   };
 }
 
@@ -154,7 +155,7 @@ export function cleanFriendId(v: unknown): string | null {
 
 /** True when an input presses something (these go by the sure road; plain movement goes by the fast one). */
 export function inputHasPress(i: InputSnapshot): boolean {
-  return i.jump || i.interact || i.grab || i.cast || i.prepare !== null || i.useItem !== null || i.dropItem !== null || i.throwItem !== null || i.throwHeld || i.sheathe || i.pickUp !== null || i.wear !== null || i.stow !== null || i.barter !== null || i.choice !== null;
+  return i.jump || i.interact || i.grab || i.cast || i.prepare !== null || i.useItem !== null || i.dropItem !== null || i.throwItem !== null || i.throwHeld || i.sheathe || i.pickUp !== null || i.wear !== null || i.stow !== null || i.barter !== null || i.choice !== null || i.craft !== null;
 }
 
 /**

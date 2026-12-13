@@ -1,5 +1,6 @@
 import type { ItemDef, ItemId, ItemStack, RuneId, WeaponStats } from '../types';
 import { RUNES } from './runes';
+import { GATHERED } from './itemsGathered';
 
 /** Gliders are worn on the back: they turn nothing aside, it is just where they go. */
 const BACK = { region: 'back', armor: 0, resist: {} };
@@ -17,9 +18,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   regrowthDraught: { name: 'Regrowth draught', category: 'potion', weight: 0.3, value: 60, tint: 0x30c890, look: { sparkle: true, glow: 0xa0ffd0 }, use: [{ type: 'regrow', count: 1 }, { type: 'cure', tag: 'wound' }, { type: 'heal', amount: 10 }] },
   vigourTonic: { name: 'Vigour tonic', category: 'potion', weight: 0.3, value: 10, tint: 0xe0c040, use: [{ type: 'restore', stat: 'stamina', amount: 80 }] },
   bread: { name: 'Bread', category: 'food', weight: 0.2, value: 2, tint: 0xc09050, use: [{ type: 'heal', amount: 10 }, { type: 'restore', stat: 'stamina', amount: 30 }, { type: 'sate', need: 'hunger', amount: 0.45 }] },
-  venison: { name: 'Venison', category: 'food', weight: 1, value: 6, tint: 0x9a3a2a, use: [{ type: 'heal', amount: 16 }, { type: 'restore', stat: 'stamina', amount: 30 }, { type: 'sate', need: 'hunger', amount: 0.7 }] },
-  hareMeat: { name: 'Hare meat', category: 'food', weight: 0.4, value: 3, tint: 0xa04a3a, use: [{ type: 'heal', amount: 8 }, { type: 'restore', stat: 'stamina', amount: 15 }, { type: 'sate', need: 'hunger', amount: 0.35 }] },
-  boarMeat: { name: 'Boar meat', category: 'food', weight: 1.2, value: 7, tint: 0x8a3428, use: [{ type: 'heal', amount: 18 }, { type: 'restore', stat: 'stamina', amount: 35 }, { type: 'sate', need: 'hunger', amount: 0.8 }] },
+  venison: { name: 'Venison', category: 'food', tags: ['meat'], weight: 1, value: 6, tint: 0x9a3a2a, use: [{ type: 'heal', amount: 16 }, { type: 'restore', stat: 'stamina', amount: 30 }, { type: 'sate', need: 'hunger', amount: 0.7 }] },
+  hareMeat: { name: 'Hare meat', category: 'food', tags: ['meat'], weight: 0.4, value: 3, tint: 0xa04a3a, use: [{ type: 'heal', amount: 8 }, { type: 'restore', stat: 'stamina', amount: 15 }, { type: 'sate', need: 'hunger', amount: 0.35 }] },
+  boarMeat: { name: 'Boar meat', category: 'food', tags: ['meat'], weight: 1.2, value: 7, tint: 0x8a3428, use: [{ type: 'heal', amount: 18 }, { type: 'restore', stat: 'stamina', amount: 35 }, { type: 'sate', need: 'hunger', amount: 0.8 }] },
   oilFlask: {
     name: 'Lamp-oil flask',
     category: 'throwable',
@@ -87,8 +88,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   silkGlider: { name: 'Silk glider', category: 'tool', material: 'cloth', weight: 1.2, value: 150, tint: 0xe8d8f0, armour: BACK, glide: { sink: 1.3, speed: 11, soar: 0.65, drag: 0.4, top: 28, grip: 0.12, trail: 'glideTrail' } },
   wyvernGlider: { name: 'Wyvern-hide glider', category: 'tool', weight: 1.8, value: 340, tint: 0x5a7860, armour: BACK, glide: { sink: 0.9, speed: 14, soar: 1, drag: 0.12, top: 46, grip: 0.22, trail: 'glideTrail' } },
   ruinKey: { name: 'Ruin key', category: 'key', weight: 0.1, value: 0, tint: 0x60e0d0 },
-  wolfPelt: { name: 'Wolf pelt', category: 'material', weight: 1.5, value: 9, tint: 0x6a6a70 },
-  foxPelt: { name: 'Fox pelt', category: 'material', weight: 0.8, value: 8, tint: 0xb8562a },
+  wolfPelt: { name: 'Wolf pelt', category: 'material', tags: ['hide'], weight: 1.5, value: 9, tint: 0x6a6a70 },
+  foxPelt: { name: 'Fox pelt', category: 'material', tags: ['hide'], weight: 0.8, value: 8, tint: 0xb8562a },
   boarTusk: { name: 'Boar tusk', category: 'material', weight: 0.2, value: 5, tint: 0xe8e0c8 },
   feather: { name: 'Feather', category: 'material', weight: 0.02, value: 1, tint: 0x3a3a40 },
   runeShard: { name: 'Rune shard', category: 'material', weight: 0.1, value: 30, tint: 0x60e0d0 },
@@ -100,6 +101,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   skyHorn: { name: 'Sky horn', category: 'tool', weight: 0.6, value: 40, tint: 0xd8c8a0, material: 'wood', look: { form: 'horn' }, calls: 'airship' },
   ...runeStones(),
   spicedCider: { name: 'Spiced cider', category: 'food', weight: 0.4, value: 4, tint: 0xc07028, look: { form: 'vessel', body: 'jug' }, use: [{ type: 'status', id: 'warmed', ticks: 1200 }, { type: 'cure', tag: 'cold' }, { type: 'restore', stat: 'stamina', amount: 15 }, { type: 'sate', need: 'hunger', amount: 0.15 }] },
+  ...GATHERED,
 };
 
 /**

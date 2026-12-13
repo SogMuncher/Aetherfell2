@@ -103,6 +103,10 @@ export interface ItemDef {
   teaches?: RuneId;
   /** Using it calls the nearest thing of this kind to you (a horn calls the airship); using it again sends it to the new spot. */
   calls?: ThingId;
+  /** What it works as when gathering or making (an axe 'chop', a pick 'quarry', a knife 'cut', a shovel 'dig'). */
+  tool?: string;
+  /** Families it counts for in recipes ('hide', 'meat'). */
+  tags?: readonly string[];
 }
 
 /** How a glider flies. It must be worn to open. */

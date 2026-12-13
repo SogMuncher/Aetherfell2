@@ -34,6 +34,8 @@ Thing traits (systems act on these): `body` `health` `material` `actor` `brain` 
 - How a piece was made (any tier or wear): `gear.makes` dials (`content/gearMakes.ts`), a `scale` (-1..1: stat multipliers, art pieces
   stretched by `grow`, short/long words) or a `pick` (option swaps art piece `item.<piece>.<option>`, switches on features, multiplies stats).
   Rolled gear gets a make number; plain ids have none. Worn look of a feature: a part in `worn.<piece>` (shell units).
+- What stuff yields when broken: `yield` on a material or tile (loot table + tool kind + skill); raw goods/tools: `itemsGathered.ts` (`tool`, `tags`).
+  Recipe: a `recipes.ts` row (inputs by item or tag, makes an item or a thing, tool, heat, seconds). Made things: `thingsMade.ts` (`hitch` carts, `store` crates).
 - Rune: `runes` entry (+ stone item `rune:<id>`, loot). Condition: `statuses`. Material behaviour: `materials`.
 - Tile/building material: `tiles` entry (+ `surfaces`; town building looks live in `surfacesBuild.ts`); code uses `tileCode('id')`. A district's look: its `materials`/`tiles` in `sitesWards.ts`. Landscape: `biomes` (order matters).
 - Tree/rock/plant: an `art` entry (`forms`/`smallForms`) + a `tiles` entry whose sprite names it. Prop or creature: an `art` entry (`props`/`looks`) named by the thing's `sprite`; give it a `gait` if it walks.

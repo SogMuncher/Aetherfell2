@@ -1,5 +1,6 @@
 import { type DamageKind, type Effect, type EffectRequest, GROUND_Z, type SimContext, unpackSpot } from '../../types';
 import { warm } from './temperature';
+import { gather, gatherStrike, spotYield } from '../../content';
 
 /** Blunt and magical force batters structures even without a swing (a bursting barrel, a thunder rune). */
 export function batters(e: Effect): boolean {
@@ -67,7 +68,7 @@ export function applyToSpot(ctx: SimContext, x: number, y: number, z: number, r:
         break;
       case 'damage':
         // Blows and battering break things (a door has a tile's worth of wood to get through).
-        if (r.swing || batters(eff)) strikeSpot(ctx, x, y, z, eff.amount * scale, eff.kind);
+        if (r.swing || batters(eff)) strikeSpot(ctx, x, y, z, eff.amount * scale, eff.kind, r.source);
         break;
       default:
         break;
@@ -76,11 +77,16 @@ export function applyToSpot(ctx: SimContext, x: number, y: number, z: number, r:
 }
 
 /** Force lands on something that can be broken: wear builds up until it gives way. */
-export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amount: number, kind: DamageKind): void {
+export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amount: number, kind: DamageKind, source: number | null = null): void {
   const { matter, content } = ctx;
   const inf = matter.info(x, y, z);
   if (!inf || inf.durability === undefined || inf.breaksInto === undefined) return;
-  const d = amount * (content.materials[inf.material]?.resist[kind] ?? 1);
+  const by = source !== null ? ctx.state.entities.get(source) : undefined;
+  const yd = spotYield(content, inf);
+  const boost = gatherStrike(content, yd, by);
+  // Ground that breaks into itself (sand, mud) only gives way to its own tool, not to every blast.
+  if (inf.breaksInto === inf.code && boost === 1) return;
+  const d = amount * boost * (content.materials[inf.material]?.resist[kind] ?? 1);
   if (d <= 0) return;
   const total = matter.get('wear', x, y, z) + d;
   if (total < inf.durability) {
@@ -95,6 +101,8 @@ export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amo
   }
   if (door && z === GROUND_Z) ctx.tiles.setDoor(x, y, 0);
   ctx.emit({ type: 'tileBroken', x, y, z, tile: inf.code });
+  const drops = yd ? gather(content, yd, by, ctx.rng) : [];
+  if (drops.length) ctx.dropItems(x + 0.5, y + 0.5, z === GROUND_Z ? ctx.tiles.ground(x + 0.5, y + 0.5) + 0.3 : z + 0.5, drops);
 }
 
 /** Wear from blows mends a little as time goes by — on the ground and in the walls alike. */

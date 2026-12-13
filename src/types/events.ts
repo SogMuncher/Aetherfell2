@@ -63,6 +63,8 @@ export type SimEvent =
   | { type: 'froze'; x: number; y: number; z?: number }
   | { type: 'thawed'; x: number; y: number; z?: number }
   | { type: 'shatter'; entity: number; x: number; y: number }
+  /** A recipe was finished (sim/rpg/crafting.ts). */
+  | { type: 'crafted'; entity: number; recipe: string; x: number; y: number }
   /** An item broke (in the hands or flying into something). */
   | { type: 'itemBroke'; item: ItemId; x: number; y: number; z: number; /** The loose item that broke, if it was one. */ entity?: number }
   | { type: 'glide'; entity: number; open: boolean }

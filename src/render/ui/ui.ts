@@ -7,6 +7,7 @@ import { Hud } from './hud';
 import { drawDialogue, drawJournal } from './pages';
 import { buildTitleMenu } from './titleMenu';
 import { Runebook } from './runebook';
+import { CraftWindow } from './craftWindow';
 import { MapWindow } from './mapWindow';
 import { makeMovable } from './movable';
 import { BagWindow } from './bag';
@@ -28,6 +29,7 @@ export class GameUI {
   private root: HTMLElement;
   private hud: Hud;
   private book: Runebook;
+  private making: CraftWindow;
   private map: MapWindow;
   private prompt: HTMLElement;
   private toastEl: HTMLElement;
@@ -79,6 +81,7 @@ export class GameUI {
     this.side = el('div', 'panel book side hidden', host);
     makeMovable(this.side, 'journal');
     this.book = new Runebook(host, { prepare: (r) => this.cb.prepare(r), close: () => this.toggle('runebook') });
+    this.making = new CraftWindow(host, { craft: (r) => this.cb.craft(r), close: () => this.toggle('craft') });
     this.bag = new BagWindow(host, {
       use: (id) => this.cb.use(id),
       throwItem: (aim) => this.cb.throwItem(aim),
@@ -109,7 +112,7 @@ export class GameUI {
 
   /** True while a panel that needs the mouse is open. */
   get blocking(): boolean {
-    return this.menuOpen || this.settings.open || this.sideMode !== null || this.map.open || this.book.open || this.bag.open || this.doll.open || this.store.open || !this.dialogue.classList.contains('hidden');
+    return this.menuOpen || this.settings.open || this.sideMode !== null || this.map.open || this.book.open || this.making.open || this.bag.open || this.doll.open || this.store.open || !this.dialogue.classList.contains('hidden');
   }
 
   /** The frame-rate and details corner (F3, or the Video setting). */
@@ -118,7 +121,7 @@ export class GameUI {
     this.debugEl.classList.toggle('hidden', !on);
   }
 
-  toggle(what: 'inventory' | 'paperdoll' | 'journal' | 'map' | 'runebook' | 'debug' | 'escape' | 'settings'): void {
+  toggle(what: 'inventory' | 'paperdoll' | 'journal' | 'map' | 'runebook' | 'craft' | 'debug' | 'escape' | 'settings'): void {
     if (what === 'debug') {
       this.setDebug(!this.debugOn);
       return;
@@ -129,7 +132,7 @@ export class GameUI {
     }
     if (what === 'escape') {
       // Escape closes whatever is open; with nothing open it opens the settings.
-      const anyOpen = this.settings.open || this.sideMode !== null || this.bag.open || this.doll.open || this.store.open || this.map.open || this.book.open;
+      const anyOpen = this.settings.open || this.sideMode !== null || this.bag.open || this.doll.open || this.store.open || this.map.open || this.book.open || this.making.open;
       if (!anyOpen) {
         this.settings.toggle(true);
         return;
@@ -141,6 +144,9 @@ export class GameUI {
       this.store.toggle(null);
       this.map.toggle(false);
       this.book.toggle(false);
+      this.making.toggle(false);
+    } else if (what === 'craft') {
+      this.making.toggle();
     } else if (what === 'runebook') {
       this.book.toggle();
       if (this.book.open) {
@@ -235,6 +241,7 @@ export class GameUI {
     const p = e?.player;
     if (e && p) {
       if (this.book.open) this.book.update(e);
+      if (this.making.open) this.making.update(e);
       this.downedEl.classList.toggle('hidden', p.downed <= 0);
       if (p.downed > 0) this.downedEl.textContent = `You are down — a friend can revive you (E). Waking in ${Math.ceil(p.downed / 20)}s`;
       this.prompt.innerHTML = promptText(f.state, e);
