@@ -53,7 +53,8 @@ export interface RoleDef {
   greeting: string;
   /** What they keep on the rack. */
   stock: ItemStack[];
-  quest?: QuestTemplate;
+  /** Work they may offer; each person of the job offers one of these. */
+  quests?: readonly QuestTemplate[];
   trade?: TradeDef;
   /** What people in this job wear (colours and features from their look). */
   dress?: DressDef;

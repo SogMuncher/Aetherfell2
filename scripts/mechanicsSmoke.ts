@@ -264,7 +264,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
     // One per house, plus the staff of each workplace (a smithy's smith, a tavern's keeper).
     const staff = vil.workplaces.reduce((n, h) => n + (CONTENT.structures[h.building]?.staff?.count ?? 0), 0);
     check('villagers take the roles their village lists', roles.length === vil.houses.length + staff && roles[0] === CONTENT.sites.village?.villagers?.[0], roles.join(', '));
-    check('the elder offers the quest from their role', !!q && CONTENT.roles.elder?.quest?.kind === 'cull' && q.targetKind === CONTENT.roles.elder.quest.target, q?.title ?? 'none');
+    check('a villager offers a quest from their job', !!q && Object.values(CONTENT.roles).some((r) => r.quests?.some((t) => fillText(t.title, { place: vil.name }) === q.title && t.kind === q.kind)), q?.title ?? 'none');
     // Their daily routine is a brain behaviour too: they start at home, go out by day, and by night walk home.
     const folk = [...sim.state.entities.values()].filter((e) => e.npc && e.npc.locationId === loc?.id);
     const awayFromHome = (): number => folk.reduce((t, e) => t + (e.npc ? Math.hypot(e.npc.home.x - e.pos.x, e.npc.home.y - e.pos.y) : 0), 0) / Math.max(1, folk.length);

@@ -193,10 +193,11 @@ export function validateContent(c: Content): string[] {
   for (const [id, r] of Object.entries(c.roles)) {
     const w = `role '${id}'`;
     for (const s of r.stock) need(!!itemDef(c, s.id), w, `item '${s.id}'`);
-    const q = r.quest;
-    if (q?.kind === 'cull') need(q.target in c.things, w, `thing '${q.target}'`);
-    if (q?.kind === 'fetch') need(q.item in c.items, w, `item '${q.item}'`);
-    if (q?.kind === 'explore') need(q.site in c.sites, w, `site '${q.site}'`);
+    for (const q of r.quests ?? []) {
+      if (q.kind === 'cull') need(q.target in c.things, w, `thing '${q.target}'`);
+      if (q.kind === 'fetch') need(q.item in c.items, w, `item '${q.item}'`);
+      if (q.kind === 'explore') need(q.site in c.sites, w, `site '${q.site}'`);
+    }
     for (const f of r.trade?.favours ?? []) need(!!itemDef(c, f) || f in c.rules.items.durability, w, `favoured '${f}'`);
   }
   const ru = c.rules;
