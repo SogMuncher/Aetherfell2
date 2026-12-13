@@ -16,15 +16,14 @@ export function pluralName(def: ThingDef): string {
 
 /** The made-up part of a place's name ("Ashford" from "Ruins of Ashford"), read back through its site's name pattern. */
 export function siteBaseName(c: Content, kind: string, name: string): string {
-  const pattern = c.sites[kind]?.name ?? '{base}';
-  const at = pattern.indexOf('{base}');
-  if (at < 0) return name;
-  const before = pattern.slice(0, at);
-  const after = pattern.slice(at + '{base}'.length);
-  let out = name;
-  if (before && out.startsWith(before)) out = out.slice(before.length);
-  if (after && out.endsWith(after)) out = out.slice(0, out.length - after.length);
-  return out;
+  for (const pattern of c.sites[kind]?.name ?? []) {
+    const at = pattern.indexOf('{base}');
+    if (at < 0) continue;
+    const before = pattern.slice(0, at);
+    const after = pattern.slice(at + '{base}'.length);
+    if (name.length > before.length + after.length && name.startsWith(before) && name.endsWith(after)) return name.slice(before.length, name.length - after.length);
+  }
+  return name;
 }
 
 /** Fallback for ids that are missing (e.g. from an older save) so nothing crashes. */

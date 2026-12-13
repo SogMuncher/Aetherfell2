@@ -34,6 +34,7 @@ import { MAKING } from './making';
 import { ERRANDS, NEEDS } from './needs';
 import { RUNES, RUNE_ORDER, STARTING_RUNES } from './runes';
 import { SITES } from './sites';
+import { PLACE_WORDS } from './placeNames';
 import { SKY } from './sky';
 import { SURFACE_FOG } from './surfaceFog';
 import { STATUSES } from './statuses';
@@ -112,6 +113,7 @@ export const CONTENT: Content = {
   barks: BARKS,
   barkRules: BARK_RULES,
   villagerNames: VILLAGER_NAMES,
+  placeWords: PLACE_WORDS,
   rules: RULES,
   making: MAKING,
   gear: GEAR,

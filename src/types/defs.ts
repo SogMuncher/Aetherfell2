@@ -16,7 +16,7 @@ import type { MaterialDef, RealmDef, ThingDef } from './defs/things';
 import type { PaletteDef, PaletteId } from './palettes';
 import type { ShownState, StateLookDef } from './matter';
 import type { RuneDef, StatusDef } from './defs/magic';
-import type { SiteDef } from './defs/sites';
+import type { PlaceWords, SiteDef } from './defs/sites';
 import type { SkyDef, SurfaceFogDef } from './sky';
 import type { StructureDef } from './volume';
 import type { ErrandDef, NeedDef } from './defs/needs';
@@ -26,7 +26,7 @@ export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, Burs
 export type { BreakDef, ItemCategory, ItemForm, VesselBody, ItemLook, ItemDef, GlideDef } from './defs/items';
 export type { Delivery, DeliveryType, SpellDef, MoteLook, SpellLook, SpellPart, EssenceLook, LookTweak, EssencePart, FormPart, AugmentPart, RuneDef, StatusDef } from './defs/magic';
 export type { BehaviourDef, BehaviourKind, BrainDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';
-export type { SiteLayoutDef, CompassSide, DistrictDef, DistrictRiver, Landmark, CityLayout, WardDef, SiteDef, StreetStyle, VillageStyle } from './defs/sites';
+export type { SiteLayoutDef, CompassSide, DistrictDef, DistrictRiver, Landmark, CityLayout, WardDef, PlaceWords, SiteDef, StreetStyle, VillageStyle } from './defs/sites';
 export type { QuestTemplate, QuestWords, TradeDef, RoleDef, FactionDef, DayPart, Routine, TalkDef } from './defs/social';
 export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/speech';
 export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/handling';
@@ -85,6 +85,7 @@ export interface Content {
   /** Kinds of building that village-shaped sites put together (content/buildings.ts). */
   /** Names villagers are given. */
   villagerNames: readonly string[];
+  placeWords: PlaceWords;
   rules: RulesDef;
   making: MakingRules;
   /** Armour: body parts, garments, materials and qualities (content/gear.ts). */

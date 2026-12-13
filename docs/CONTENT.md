@@ -15,7 +15,7 @@
 | `things`, `living`, `people` | entity archetypes by traits (body, health, actor, brain, light, portal...); brains, factions, habitats; kinds of person (one body, own `mind`) |
 | `items`, `gear`, `loot` | goods; weapons + armour (`gear:<form>:<material>:<quality>[:<enchant>][~<make>]`, worn ids end `@wear`); drops (`deep`: only found that far from a way out) |
 | `runes`, `spellcraft`, `statuses`, `effects` | spell syllables, ongoing conditions, mote bursts |
-| `sites`, `roles`, `structures`, `shapes` | places, villager jobs, building recipes, 3D shapes (append-only ledger) |
+| `sites`, `placeWords`, `roles`, `structures`, `shapes` | places (each with name patterns, one picked per place) and the words their names are built from, villager jobs, building recipes, 3D shapes (append-only ledger) |
 | `art` (from `looks`, `forms`, `smallForms`, `props`, `itemGearArt`, `itemWeaponArt`, `itemWornArt`, `itemGoodsArt`) | every picture built from parts (`ArtDef`, types/art.ts): creatures, trees/rocks/plants, made objects, item pieces (`item.<name>`); one assembler draws all |
 | `realms`, `sky`, `day` | spaces; cloud layers (rain comes from the wind, `skyWeather.ts`); the day clock |
 | `particles` | particle kinds: weight, wind, drag, bounce, fade, size |

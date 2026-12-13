@@ -16,7 +16,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     // Villages favour open farmland, then dry plains; few in the deep woods, the hills, the cold or the wet.
     biomes: { weights: { meadow: 1.5, steppe: 1, forest: 0.7, highland: 0.5, snow: 0.4, marsh: 0.3 } },
     radius: 58,
-    name: '{base}',
+    name: ['{base}'],
     layout: { shape: 'village', houses: [9, 15], square: 9, ring: [13, 48], buildings: { cottage: 5, hall: 2, smithy: 1 }, centre: 'well', path: T.Road, ground: T.Grass, bend: 0.22,
       // Each village rolls one of these: add a row (or change a weight) for a new kind of village.
       styles: [
@@ -50,7 +50,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     // Old strongholds keep to high and wild ground.
     biomes: { weights: { highland: 1.6, forest: 1.3, steppe: 1, snow: 0.9, marsh: 0.8, meadow: 0.6 } },
     radius: 42,
-    name: 'Ruins of {base}',
+    name: ['Ruins of {base}', '{base} Ruins'],
     // Raised in the 3D layer like any settlement. Each ruin rolls one of these layouts: add a row (or change a weight) for a new kind.
     layout: { shape: 'village', houses: [6, 9], square: 6, ring: [11, 30], buildings: { ruinedKeep: 2, ruinedTower: 2, brokenWall: 3, brokenGate: 1 }, path: T.Flagstone, ground: T.Brush,
       styles: [
@@ -89,7 +89,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     // Standing stones on bare plains and moors.
     biomes: { weights: { steppe: 1.8, highland: 1.5, snow: 0.8, meadow: 0.6, marsh: 0.5, forest: 0.3 } },
     radius: 12,
-    name: 'The {a} Stones',
+    name: ['The {a} Stones', 'The Stones of {base}', '{a} Ring'],
     layout: { shape: 'circle', ring: 7, count: 9, stone: T.StandingStone, clear: 9, floor: T.Grass },
     rumour: 'a ring of standing stones that hum at night',
     mood: { wonder: 0.35 },
@@ -109,7 +109,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     // Hunters go where the game is: woods first, then the hills.
     biomes: { weights: { forest: 1.8, highland: 1.2, steppe: 0.8, snow: 0.6, marsh: 0.6, meadow: 0.4 } },
     radius: 10,
-    name: "{a}'s Camp",
+    name: ["{a}'s Camp", '{base} Camp'],
     layout: { shape: 'clearing', inner: 5, innerTile: T.Ash, clear: 9, floor: T.Grass },
     rumour: "a hunters' camp",
     mood: { warmth: 0.6 },
@@ -137,7 +137,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     // Farms on good soil.
     biomes: { weights: { meadow: 2, steppe: 1.4, forest: 0.4, highland: 0.3, snow: 0.2, marsh: 0.1 } },
     radius: 32,
-    name: '{base} Farm',
+    name: ['{base} Farm', '{base} Grange'],
     layout: { shape: 'village', houses: [3, 5], square: 4, ring: [9, 24], buildings: { farmhouse: 2, barn: 1 }, path: T.Road, ground: T.Grass },
     rumour: 'a farm out at {base}, where they always need a hand',
     mood: { settlement: 0.6, warmth: 0.3 },
@@ -159,7 +159,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     // Lookouts where there is a long view.
     biomes: { weights: { highland: 1.8, steppe: 1.2, snow: 0.8, meadow: 0.6, forest: 0.3 } },
     radius: 10,
-    name: '{a} Watch',
+    name: ['{a} Watch', '{a} Tower', '{base} Lookout'],
     layout: { shape: 'village', houses: [1, 1], square: 0, ring: [0, 0], buildings: { tower: 1 }, path: T.Flagstone, ground: T.Grass },
     rumour: 'an old watchtower, {name}, that looks out over half the world',
     mood: { wonder: 0.3, ruin: 0.3 },
@@ -181,7 +181,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     // Deserted hamlets in out-of-the-way woods and hills.
     biomes: { weights: { forest: 1.6, highland: 1.6, snow: 1.2, steppe: 0.6, meadow: 0.5 } },
     radius: 46,
-    name: 'Old {base}',
+    name: ['Old {base}', 'Little {base}'],
     layout: { shape: 'village', houses: [7, 11], square: 5, ring: [11, 36], buildings: { ruinedCottage: 1 }, path: T.Brush, ground: T.Grass },
     rumour: 'the empty cottages of old {base}; nobody says why they left',
     mood: { ruin: 0.7, murk: 0.2 },
@@ -202,7 +202,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     // Peat fens are marshland.
     biomes: { weights: { marsh: 4 }, elsewhere: 0.15 },
     radius: 16,
-    name: '{a}mere Fen',
+    name: ['{a}mere Fen', '{base} Fen', '{a} Marsh'],
     layout: { shape: 'clearing', inner: 11, innerTile: T.Peat, clear: 14, floor: T.Brush },
     rumour: 'a peat fen out past {base} where the toads sing and the ground burns for days',
     mood: { murk: 1, water: 0.4 },
@@ -220,7 +220,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     priority: 2,
     ground: [3, 45],
     radius: 170,
-    name: '{base}',
+    name: ['{base}'],
     layout: {
       shape: 'city',
       size: [105, 126],
@@ -272,7 +272,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     priority: 3,
     ground: [3, 30],
     radius: 800,
-    name: '{base}',
+    name: ['{base}'],
     layout: {
       shape: 'city',
       size: [620, 680],
