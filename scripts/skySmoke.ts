@@ -249,6 +249,24 @@ for (const l of SKY.layers) {
   check('smoke thins away once the fire is out', !sm.active);
 }
 
+// The sun is drawn where its light comes from: the disc, rays and flare, shadows, glints and lit cloud edges agree all day,
+// and the moon takes over the light at night from where it is drawn.
+{
+  const state = createState(78);
+  let worst = 0;
+  let night = 0;
+  for (let i = 0; i < 48; i++) {
+    state.weather = { ...weather(0.1), time: i / 48 };
+    const e = computeEnv(state, 0);
+    const from = e.sunEl > 0.06 ? e.sunDir : e.sunEl < -0.16 ? e.moonDir : null;
+    if (!from) continue;
+    const dot = e.lx * from[0] + e.ly * from[1] + e.lz * from[2];
+    worst = Math.max(worst, Math.acos(Math.min(1, dot)));
+    if (from === e.moonDir) night++;
+  }
+  check('sun and moon discs sit where the light comes from', worst < 0.01 && night > 4, `${((worst * 180) / Math.PI).toFixed(1)} degrees apart at worst`);
+}
+
 if (failed) throw new Error(`${failed} sky check(s) failed`);
 console.log('all sky checks passed');
 

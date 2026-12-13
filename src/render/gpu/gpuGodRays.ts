@@ -17,8 +17,7 @@ import type { GpuSolid } from './gpuSolid';
 
 /** The sun on the screen (-1..1 each way) and how much it counts (0 when down or behind the eye), for sun rays and lens flare. */
 export function sunOnScreen(cam: CamBasis, env: Env): { sx: number; sy: number; seen: number } {
-  const ce = Math.cos(env.sunEl);
-  const s = [ce * Math.cos(env.sunAz), ce * Math.sin(env.sunAz), Math.sin(env.sunEl)];
+  const s = env.sunDir;
   const dot = (a: ArrayLike<number>): number => (a[0] ?? 0) * (s[0] ?? 0) + (a[1] ?? 0) * (s[1] ?? 0) + (a[2] ?? 0) * (s[2] ?? 0);
   const f = dot(cam.fwd);
   const sx = f > 0.01 ? dot(cam.right) / (f * cam.tanY * cam.aspect) : 9;

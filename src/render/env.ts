@@ -30,6 +30,9 @@ export interface Env {
   night: number;
   sunAz: number;
   sunEl: number;
+  /** Where the sun and the moon are drawn (unit, z up; under the horizon once set). The light comes from one of them, so the disc, its rays, shadows, glints and lit cloud edges all agree. */
+  sunDir: [number, number, number];
+  moonDir: [number, number, number];
   stars: number;
   aurora: number;
   cloud: number;
@@ -42,6 +45,13 @@ export interface Env {
 
 function mix3(a: [number, number, number], b: [number, number, number], t: number): [number, number, number] {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+/** A point on the sun's (or moon's) daily arc at height `e` (-1..1) on side `az`, tilted a little off the east-west line. */
+function arcDir(e: number, az: number): [number, number, number] {
+  const x = Math.cos(az) * Math.sqrt(Math.max(0, 1 - e * e));
+  const l = Math.hypot(x, 0.3, e);
+  return [x / l, 0.3 / l, e / l];
 }
 
 function clamp01(v: number): number {
@@ -61,7 +71,7 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
       lx: 0, ly: 0.3, lz: 0.95, sunR: 0, sunG: 0, sunB: 0,
       ambR: a * (fr / 24 + 0.5), ambG: a * (fg / 24 + 0.5), ambB: a * (fb / 24 + 0.6),
       zenith: fogc, horizon: fogc, fog: fogc, fogDist: realm.fogDist, cloudLit: [0, 0, 0],
-      day: 0, dusk: 0, night: 1, sunAz: 0, sunEl: -1, stars: 0, aurora: 0, cloud: 0, rain: 0,
+      day: 0, dusk: 0, night: 1, sunAz: 0, sunEl: -1, sunDir: [0, 0, -1], moonDir: [0, 0, -1], stars: 0, aurora: 0, cloud: 0, rain: 0,
       time: state.weather.time, flash: 0, open: false,
     };
   }
@@ -92,11 +102,7 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
   horizon = mix3(horizon, grey, overcast * 0.7);
 
   const useSun = sunEl > -0.05;
-  const el = useSun ? Math.max(0.05, sunEl) : Math.max(0.15, -sunEl);
-  const lx = Math.cos(useSun ? sunAz : sunAz + Math.PI) * Math.cos(Math.asin(el));
-  const ly = 0.3;
-  const lz = el;
-  const ll = Math.hypot(lx, ly, lz);
+  const [lx, ly, lz] = useSun ? arcDir(Math.max(0.05, sunEl), sunAz) : arcDir(Math.max(0.15, -sunEl), sunAz + Math.PI);
   const sunPow = useSun ? clamp01(sunEl * 4 + 0.3) * (1 - overcast * 0.75) : 0.18 * (1 - overcast);
   const warm = dusk;
   const sunR = useSun ? (0.95 + warm * 0.2) * sunPow : 0.32 * sunPow;
@@ -108,9 +114,9 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
   const fogDist = 3400 * sight * (1 - night * 0.45);
   const fog = horizon;
   return {
-    lx: lx / ll,
-    ly: ly / ll,
-    lz: lz / ll,
+    lx,
+    ly,
+    lz,
     sunR,
     sunG,
     sunB,
@@ -127,6 +133,8 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
     night,
     sunAz,
     sunEl,
+    sunDir: arcDir(sunEl, sunAz),
+    moonDir: arcDir(-sunEl, sunAz + Math.PI),
     stars: clamp01(-sunEl * 5) * (1 - cloud),
     aurora: w.aurora * clamp01(-sunEl * 4) * (1 - cloud),
     cloud,

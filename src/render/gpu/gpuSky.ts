@@ -62,9 +62,8 @@ export class GpuSky {
     const u3 = (n: string, v: ArrayLike<number>, k = 1 / 255): void => gl.uniform3f(loc(gl, p, n), (v[0] ?? 0) * k, (v[1] ?? 0) * k, (v[2] ?? 0) * k);
     u3('uFwd', cam.fwd, 1); u3('uRight', cam.right, 1); u3('uUp', cam.up, 1); u3('uEye', [eye.x, eye.y, eye.z], 1);
     u3('uZenith', env.zenith); u3('uHorizon', env.horizon);
-    const dir = (az: number, el: number): number[] => [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)];
-    u3('uSunDir', dir(env.sunAz, env.sunEl), 1);
-    u3('uMoonDir', dir(env.sunAz + Math.PI, -env.sunEl), 1);
+    u3('uSunDir', env.sunDir, 1);
+    u3('uMoonDir', env.moonDir, 1);
     u3('uSunGlow', SKY.sun.glow); u3('uSunDisc', SKY.sun.disc); u3('uMoonCol', SKY.moon.colour);
     gl.uniform2f(loc(gl, p, 'uTan'), cam.tanY * cam.aspect, cam.tanY);
     gl.uniform1f(loc(gl, p, 'uOpen'), env.open ? 1 : 0);
