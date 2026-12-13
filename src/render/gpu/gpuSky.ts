@@ -2,7 +2,7 @@
  * GPU sky: a full-screen pass drawn first. Gradient from horizon to zenith, sun glow and disc, moon, fixed stars,
  * and aurora curtains on clear nights. The clouds are their own pass (gpuClouds.ts). All numbers come from the sky data and Env.
  */
-import { CONTENT } from '../../content';
+import { CONTENT, sunAngle } from '../../content';
 import type { Env } from '../lighting';
 import { compile, loc } from './glUtil';
 import type { CamBasis } from './glUtil';
@@ -15,7 +15,7 @@ precision highp float;
 in vec2 vNdc; out vec4 o;
 uniform vec3 uAuroraC, uAuroraE; uniform float uAurora;
 uniform vec3 uFwd, uRight, uUp, uEye, uZenith, uHorizon, uSunDir, uMoonDir, uSunGlow, uSunDisc, uMoonCol;
-uniform vec3 uCool; uniform float uWarm;
+uniform vec3 uCool; uniform float uWarm, uSpin;
 uniform vec2 uTan; uniform float uOpen, uSunSize, uMoonSize, uDusk, uNight, uStarCut, uTime;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -39,7 +39,8 @@ void main(){
   if (sa < uSunSize) c += uSunDisc * (1.0 - sa / uSunSize);
   float ma = acos(clamp(dot(d, uMoonDir), -1.0, 1.0));
   if (ma < uMoonSize && uMoonDir.z > -0.05) c = uMoonCol * (0.9 + 0.1 * vn(d.xy * 300.0));
-  if (uNight > 0.01 && e > 0.0){ vec3 q = floor(d * 190.0); float s = h3(q); if (s > uStarCut) c += vec3(1.0) * uNight * (0.5 + 0.5 * h3(q + 3.1)); }
+  // Stars are fixed to the sky, which wheels round with the sun (uSpin), so they rise and set through the night.
+  if (uNight > 0.01 && e > 0.0){ vec3 q = floor(vec3(cos(uSpin) * d.x + sin(uSpin) * d.z, d.y, cos(uSpin) * d.z - sin(uSpin) * d.x) * 190.0); float s = h3(q); if (s > uStarCut) c += vec3(1.0) * uNight * (0.5 + 0.5 * h3(q + 3.1)); }
   if (uAurora > 0.0 && e > 0.08 && e < 1.1){
     float az = atan(d.y, d.x), el = atan(e);
     float band = sin(az * 3.0 + sin(az * 7.0 + uTime * 0.3) * 1.5 + uTime * 0.1) * 0.5 + 0.5;
@@ -80,6 +81,7 @@ export class GpuSky {
     gl.uniform1f(loc(gl, p, 'uMoonSize'), SKY.moon.size);
     gl.uniform1f(loc(gl, p, 'uDusk'), env.dusk);
     gl.uniform1f(loc(gl, p, 'uNight'), env.night);
+    gl.uniform1f(loc(gl, p, 'uSpin'), sunAngle(CONTENT.rules.day, env.time));
     gl.uniform1f(loc(gl, p, 'uStarCut'), 1 - SKY.stars.density * 2);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
     gl.uniform1f(loc(gl, p, 'uAurora'), env.aurora);
