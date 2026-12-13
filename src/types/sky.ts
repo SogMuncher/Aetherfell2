@@ -62,7 +62,8 @@ export interface SkyDef {
     /** Overcast grey at full day (it darkens toward night). */
     overcast: Rgb;
   };
-  sun: { size: number; glow: Rgb; disc: Rgb };
+  /** `twilight`: at dusk the low sky toward the sun warms by `warm` × the glow colour and the side away from it loses `cool` of each channel (the bluer far side). */
+  sun: { size: number; glow: Rgb; disc: Rgb; twilight: { warm: number; cool: readonly [number, number, number] } };
   moon: { size: number; colour: Rgb; halo: Rgb };
   /** Share of sky points that hold a star (0.0035 ≈ a clear country night). */
   stars: { density: number };
