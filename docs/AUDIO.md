@@ -66,6 +66,8 @@
   (tones) / -22 dB (drums), so layer `level`s mean what they say. Re-measure after changing a patch.
   Each style's `mix.level` sets it in the whole mix: everyday styles sit within a few dB of each other (about -36 to
   -41 LUFS when they play, measured offline), and `battle` is the loudest.
+  Pure sub-octave tones go through `Synth.sub()`, which fades them out below 40 Hz (`synth.ts` `SUB`), so low drones keep
+  their weight without spending headroom on rumble no speaker plays.
 - Choir (`patchesChoir.ts`): 4 singers per note, vowel formants turning over the note; used as pad/counter/lead widely.
 - Sways (`sway.ts`): reactions mostly bend the band already playing instead of adding notes: per-role loudness, octave
   lifts, drum fills, a leaning chord, held/clipped notes, and the whole style's tone (shelf) and level (`mixer.sway`).
