@@ -39,6 +39,7 @@ export function checkWipe(ctx: SimContext): void {
 /** Takes the whole party into another realm: the world around them is swapped, they are set down together at the same spot. */
 export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): void {
   const { state } = ctx;
+  catchingUp(ctx);
   const t = state.queues.travel[0];
   state.queues.travel = [];
   const here = t?.to === state.realm;
@@ -90,15 +91,27 @@ export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): 
   if (!here) ctx.emit({ type: 'realmChanged', realm: t.to, x: base.x, y: base.y });
 }
 
-/** Time went on where they were not: fire kept burning and rain kept drying, within limits. */
+/** Catch-up passes run each tick: all at once they stalled the arrival by a frame or more (70 ms back from a short delve). */
+const CATCH_PER_TICK = 10;
+
+/** Time went on where they were not: fire kept burning and rain kept drying, within limits (run over the next ticks). */
 function catchUp(ctx: SimContext, query: SpatialHash, elapsed: number): void {
-  if (elapsed > 0) {
-    const passes = Math.min(elapsed, 200);
-    query.rebuild(ctx.state.entities.values());
-    for (let i = 0; i < passes; i++) interactionSystem(ctx);
-    ctx.state.queues.use = [];
-  }
+  if (elapsed > 0) ctx.state.catchUp = Math.min(elapsed, 200);
+  else delete ctx.state.catchUp;
   query.rebuild(ctx.state.entities.values());
+}
+
+function catchingUp(ctx: SimContext): void {
+  const { state } = ctx;
+  const left = state.catchUp ?? 0;
+  if (left <= 0) return;
+  // Uses queued this tick are the players' own, not the catch-up's: kept aside so they are not done twice.
+  const use = state.queues.use;
+  state.queues.use = [];
+  for (let i = 0; i < Math.min(left, CATCH_PER_TICK); i++) interactionSystem(ctx);
+  state.queues.use = use;
+  if (left > CATCH_PER_TICK) state.catchUp = left - CATCH_PER_TICK;
+  else delete state.catchUp;
 }
 
 /**

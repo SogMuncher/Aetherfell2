@@ -219,7 +219,7 @@ export interface ThingDef {
   /** Drifts on the wind and does something where it lands (sparks, embers). */
   mote?: { wind: number; life: number; onLand: Effect[] };
   /** A way into another realm (a stair down, a hole in the floor): using it takes the whole party if all are near. The same place in the other realm. */
-  /** `walk`: taken by walking within this many metres of it (a passage's way, mid-hallway), never by using it. */
+  /** `walk`: taken by walking across the line through it (across its angle), within this many metres to either side (a passage's way, mid-hallway), never by using it. */
   portal?: { to: RealmId; text: string; walk?: number };
   /** Can hold a conversation. */
   talk?: boolean;

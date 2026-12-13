@@ -37,6 +37,7 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
   /** Water over each corner (NaN: dry), one ring wider than the block so its edge corners see the tiles beyond it. */
   const E = HW + 1;
   const wl = new Float32Array(E * E).fill(NaN);
+  const sunk = new Float32Array(HW * HW);
   const farW = CONTENT.world.far;
   const far = farColours();
   let maxH = -Infinity;
@@ -49,6 +50,7 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
       if (i < 0 || j < 0) continue;
       const k = j * HW + i;
       const g = s.ground;
+      if (s.sunk) sunk[k] = s.sunk;
       biomes[k] = s.biome;
       trees[k] = s.trees;
       road[k] = s.road;
@@ -170,7 +172,7 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
       const e = (j + 1) * E + i + 1;
       if (!Number.isNaN(wl[e] ?? NaN)) continue;
       const m = shoreLevel(wl[e - E - 1] ?? NaN, wl[e - E] ?? NaN, wl[e - 1] ?? NaN);
-      if (!Number.isNaN(m)) h[j * HW + i] = m;
+      if (!Number.isNaN(m)) h[j * HW + i] = m - (sunk[j * HW + i] ?? 0);
     }
   }
   const block: LodBlock = { level, cs, ox, oy, h, col, nrm, water, canopy, lift, glow, maxH, used: 0, base };

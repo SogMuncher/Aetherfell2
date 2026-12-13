@@ -25,8 +25,8 @@ export function sideOf(dx: number, dy: number): CompassSide {
  * (and rolls it), the workplaces (recipes with `staff`, nearest the middle first, at most the site's `staffed`), a sign
  * beside each workplace's door (its trade's `sign`), and in a village a signpost by the square pointing the way to each of them.
  */
-export function finish(seed: number, laid: SiteLayout): SiteLayout {
-  const site = withPassages(seed, laid);
+export function finish(seed: number, laid: SiteLayout, wet: (x: number, y: number) => boolean): SiteLayout {
+  const site = withPassages(seed, laid, wet);
   const mounds: Mound[] = [];
   const work: House[] = [];
   for (const s of site.plan) {
@@ -71,7 +71,7 @@ export function finish(seed: number, laid: SiteLayout): SiteLayout {
  * A population entry with `build` (a stair down raised as a barrow) joins the plan with its mouth at the entry's spot, turned
  * whichever way first keeps it clear of the other buildings and within the place; with no room it stands bare.
  */
-function withPassages(seed: number, site: SiteLayout): SiteLayout {
+function withPassages(seed: number, site: SiteLayout, wet: (x: number, y: number) => boolean): SiteLayout {
   const extra: PlannedStructure[] = [];
   const pop = CONTENT.sites[site.kind]?.population ?? [];
   pop.forEach((e, k) => {
@@ -95,7 +95,7 @@ function withPassages(seed: number, site: SiteLayout): SiteLayout {
         const ay = my - oy;
         const s: PlannedStructure = { id: e.build, x: ax, y: ay, rot, w: W, d: D, seed: Math.floor(hash2(seed % 1000003, ax, ay) * 1e9), fx, fy };
         const far = Math.max(Math.hypot(ax - site.cx, ay - site.cy), Math.hypot(ax + fx - site.cx, ay - site.cy), Math.hypot(ax - site.cx, ay + fy - site.cy), Math.hypot(ax + fx - site.cx, ay + fy - site.cy));
-        if (far > site.radius + 2 || structuresIn(site, ax - 1, ay - 1, ax + fx, ay + fy).length > 0 || extra.some((o) => o.x <= ax + fx && o.x + o.fx >= ax && o.y <= ay + fy && o.y + o.fy >= ay)) continue;
+        if (far > site.radius + 2 || inWater(wet, ax - 1, ay - 1, ax + fx, ay + fy) || structuresIn(site, ax - 1, ay - 1, ax + fx, ay + fy).length > 0 || extra.some((o) => o.x <= ax + fx && o.x + o.fx >= ax && o.y <= ay + fy && o.y + o.fy >= ay)) continue;
         extra.push(s);
         break;
       }
@@ -104,4 +104,10 @@ function withPassages(seed: number, site: SiteLayout): SiteLayout {
   if (extra.length === 0) return site;
   const plan = [...site.plan, ...extra];
   return { ...site, plan, index: indexPlan(plan) };
+}
+
+/** Any cell of the box (x0, y0)..(x1, y1) in a river or lake: a barrow sunk there would be drawn under its water. */
+function inWater(wet: (x: number, y: number) => boolean, x0: number, y0: number, x1: number, y1: number): boolean {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (wet(x + 0.5, y + 0.5)) return true;
+  return false;
 }

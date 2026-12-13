@@ -10,7 +10,7 @@ interface Bay {
 }
 
 export interface PassageInfo extends Info {
-  way: { x: number; y: number; z: number };
+  way: { x: number; y: number; z: number; angle: number };
   lights: Furnishing[];
 }
 
@@ -106,5 +106,5 @@ export function buildPassage(def: StructureDef, p: Placer, m: Mats, open: 'top' 
     const [lx2, ly2] = centre(x3, D - 2);
     lights.push({ thing: light, x: lx2, y: ly2, z: p.site.z + f2, angle: facing(x3, D - 2, 1, 0) });
   }
-  return { storeys: 1, doorX: 1, stairs: null, height: rowTop[0] ?? 0, stairRows: null, floors: 0, way: { x: (ax + bx) / 2, y: (ay + by) / 2, z: p.site.z + f1 }, lights };
+  return { storeys: 1, doorX: 1, stairs: null, height: rowTop[0] ?? 0, stairRows: null, floors: 0, way: { x: (ax + bx) / 2, y: (ay + by) / 2, z: p.site.z + f1, angle: facing(mid, a, 1, 0) }, lights };
 }

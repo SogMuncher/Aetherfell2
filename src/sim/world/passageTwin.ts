@@ -1,6 +1,7 @@
 // A passage's twin in the realm its other end opens into: found where it already stands, or raised to meet the party.
 import type { PassageRef, SimContext, StructureDef, TileAccess } from '../../types';
 import { turnCell } from '../../types';
+import { thingDef } from '../../content';
 import { shapeId } from '../../content/shapes';
 import { tileCode } from '../../content/tiles';
 import { furnish, standWay } from './worldPopulate';
@@ -42,7 +43,12 @@ export function meetTwin(ctx: SimContext, tiles: TileAccess, from: PassageRef): 
     z = Math.ceil(g - 0.05) + d1 + d2;
   }
   // Nothing of the ground here stands inside it.
-  for (let y = from.y; y < from.y + fy; y++) for (let x = from.x; x < from.x + fx; x++) if (tiles.blocked(x + 0.5, y + 0.5)) tiles.setKind(x, y, floor);
+  const kept = new Set<number>();
+  const keep = (x: number, y: number): void => void kept.add((y + 32768) * 65536 + x + 32768);
+  for (let y = from.y; y < from.y + fy; y++) for (let x = from.x; x < from.x + fx; x++) {
+    keep(x, y);
+    if (tiles.blocked(x + 0.5, y + 0.5)) tiles.setKind(x, y, floor);
+  }
   const report = ctx.build(def, { x: from.x, y: from.y, rot: from.rot, size: [from.w, from.d], ...(z !== undefined ? { z } : {}), open, ground: (x, y) => tiles.ground(x, y) }, from.seed);
   const ref: PassageRef = { ...from, z: report.floor, open };
   if (open === 'bottom') {
@@ -59,10 +65,17 @@ export function meetTwin(ctx: SimContext, tiles: TileAccess, from: PassageRef): 
       for (let lx = x3; lx < from.w - 1; lx++) {
         const [x, y] = world(lx, from.d + k);
         tiles.setKind(x, y, floor);
+        keep(x, y);
         for (let c = f2; c < f2 + P.height; c++) state.volume.set(x, y, c, 0, 0);
         state.volume.set(x, y, f2 + P.height, CUBE, roof);
       }
     }
+  }
+  // Nor any rock, pillar or crate of this realm standing where it was raised.
+  for (const e of [...state.entities.values()]) {
+    const d = thingDef(content, e.def);
+    if (e.player || d.actor || !d.body.solid) continue;
+    if (kept.has((Math.floor(e.pos.y) + 32768) * 65536 + Math.floor(e.pos.x) + 32768)) state.entities.delete(e.id);
   }
   standWay(ctx, def, ref, report);
   furnish(ctx, null, report);
