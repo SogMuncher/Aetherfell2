@@ -14,3 +14,4 @@
 - Twilight (`gpuSky.ts`, `SKY.sun.twilight`): at dusk the low sky warms toward the sun and cools on the far side; it ramps in just above the horizon line, which stays the fog colour so far land still fades into it.
 - Stars are fixed to the sky, which turns with the sun's day angle (`uSpin` in gpuSky.ts): they rise and set through the night.
 - Moon: full (it sits opposite the sun), with darker seas, a dimmer rim and a soft halo (`SKY.moon.halo`); stars no longer show through it.
+- Low sun (`env.ts`, `SKY.sun.low`): through the morning and afternoon the sunlight is a little warmer and weaker, easing to plain light toward noon, so the hours between dawn and noon no longer all look the same.
