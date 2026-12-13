@@ -1,7 +1,7 @@
 // CO-OP LINE: inputs survive a lossy fast road, others are drawn evenly between uneven updates, a ship and all aboard keep together for a guest
 import { GuestGround, Simulation, createState } from '../src/sim';
 import { CHUNK_SIZE, packKey } from '../src/types';
-import { isGuestMessage, snapshotFor } from '../src/net/messages';
+import { cleanInput, isGuestMessage, snapshotFor } from '../src/net/messages';
 import { GuestView } from '../src/net/prediction';
 import type { Entity, EntitySnapshot, InputSnapshot } from '../src/types';
 import { emptyInput } from '../src/types';
@@ -175,4 +175,20 @@ function walk(lose: boolean): number {
     ground.ready(guest, 'friend');
   }
   check('a guest\'s ground ahead is ready before they get there', missing === 0, `${missing} ticks with the next chunk unbuilt`);
+}
+
+// A friend's work request with several choices (the forge's metal and edge) reaches the host whole, and odd ones do not.
+{
+  const host = party(5150);
+  const want = 'forgeBlade?metal=ironIngot&edge=keen&grip=leather';
+  const sent: unknown = JSON.parse(JSON.stringify({ t: 'input', input: { ...emptyInput(1, 0), craft: want } }));
+  const input = isGuestMessage(sent) && sent.t === 'input' ? cleanInput(sent.input) : null;
+  check('a work request with three choices survives the host\'s cleaning', input?.craft === want, String(input?.craft));
+  if (input) host.enqueue({ type: 'input', playerId: 'friend', input });
+  host.enqueue({ type: 'input', playerId: 'local', input: emptyInput(1) });
+  host.step();
+  const make = body(host, 'friend').actor?.sheet.make;
+  check('and the host takes every choice', make?.['metal'] === 'ironIngot' && make['edge'] === 'keen' && make['grip'] === 'leather', JSON.stringify(make));
+  const odd = ['a?b=c?d', 'x?__proto__=1=2', '<b>', 'a?' + 'k=v&'.repeat(20)].map((c) => cleanInput({ craft: c }).craft);
+  check('odd work requests are refused', odd.every((c) => c === null), JSON.stringify(odd));
 }

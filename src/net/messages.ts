@@ -83,8 +83,26 @@ export function cleanInput(raw: unknown): InputSnapshot {
     choice: typeof i.choice === 'number' && Number.isInteger(i.choice) ? i.choice : null,
     stow: cleanStow(i.stow),
     barter: cleanBarter(i.barter),
-    craft: typeof i.craft === 'string' && i.craft.length <= 32 ? i.craft : null,
+    craft: cleanCraft(i.craft),
   };
+}
+
+/** Ids in a work request: a recipe and the choices made for it (`forge?metal=iron&edge=keen`), short words only. */
+const WORK_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** A work request as `startWork` reads it ('' stops the work), up to 16 choices; anything else is refused (null). */
+export function cleanCraft(v: unknown): string | null {
+  if (typeof v !== 'string' || v.length > 1200) return null;
+  if (v === '') return '';
+  const [recipe = '', choices, extra] = v.split('?');
+  if (extra !== undefined || !WORK_ID.test(recipe)) return null;
+  if (choices === undefined) return recipe;
+  const parts = choices.split('&').filter(Boolean);
+  const ok = parts.length <= 16 && parts.every((kv) => {
+    const [k = '', val = '', more] = kv.split('=');
+    return more === undefined && WORK_ID.test(k) && (val === '' || WORK_ID.test(val));
+  });
+  return ok ? v : null;
 }
 
 function cleanWear(v: unknown): WearRequest | null {
