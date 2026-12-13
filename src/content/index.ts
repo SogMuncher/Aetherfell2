@@ -62,7 +62,7 @@ export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, 
 export { wetAt, rainAt, rainFrom, sunThrough, soakAt, overcastAt } from './skyWeather';
 export { cloudPattern } from './cloudPatterns';
 export { airMoisture, airWater, airGround, setAirMoisture, setAirWater, setAirGround, moistCell, waterCell, groundCell, airCellOf, MOIST_CELL, GROUND_MAX, type AirGrid } from './airWet';
-export { dayPart, isDark, isNight, nightFalls, sunAngle, sunHeight } from './day';
+export { dayPart, isDark, isNight, nightFalls, skyOver, sunAngle, sunHeight } from './day';
 export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';
 export { hauntNow } from './routine';

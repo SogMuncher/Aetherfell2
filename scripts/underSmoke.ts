@@ -1,6 +1,6 @@
 // UNDERWORLD BIOMES: regions dug their own way, rooms, galleries, pits and pools, dark rivers, doors and locks, traps, old roads, wall mounts
 import { check, failures, run, world } from './matterKit';
-import { CONTENT, thingDef } from '../src/content';
+import { CONTENT, rainAt, thingDef } from '../src/content';
 import { tileCode, TILES } from '../src/content/tiles';
 import { shapeId } from '../src/content/shapes';
 import { underAt, underFloor } from '../src/sim/world/underSpot';
@@ -153,6 +153,22 @@ if (stairAt) {
   const rng = makeRng({ rng: 7 });
   const rolls = (deep: number): boolean => Array.from({ length: 300 }, () => rollLoot(CONTENT, 'lectern', rng, deep)).some((l) => l.some((i) => i.id === 'rune:grand'));
   check('the rarest rune lies only deep', !rolls(0) && rolls(1));
+}
+
+// ---- under rock: the surface weather stays up there ----------------------------------------------------------
+{
+  const { sim, me } = world(seed);
+  const s = sim.state;
+  s.queues.travel.push({ to: 'underworld', x: 400, y: 400, by: me.id });
+  run(sim, 2);
+  // A storm everywhere on the surface (the weather cheat's pin).
+  s.weather.hold = 1;
+  let storm = 0;
+  for (let k = 0; k < 400; k++) storm = Math.max(storm, rainAt(CONTENT.sky, s.weather, me.pos.x + k * 10, me.pos.y));
+  check('a storm rages on the surface overhead (else this check proves nothing)', storm > 0.5, storm.toFixed(2));
+  let heard = 0;
+  for (let t = 0; t < 30; t++) heard += run(sim, 100).filter((e) => e.type === 'thunder' || e.type === 'rain').length;
+  check('no rain showers or lightning reach anyone under rock', heard === 0, `${heard}`);
 }
 
 console.log(failures() === 0 && L ? 'underworld checks passed' : `${failures()} underworld checks FAILED`);
