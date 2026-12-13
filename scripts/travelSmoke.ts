@@ -3,7 +3,7 @@ import { Simulation } from '../src/sim';
 import type { CoopPlay } from '../src/mainCoop';
 import { serialize } from '../src/sim/persistence';
 import { type Player, average, bodyOf, check, drift, exit, open, tick } from './coopKit';
-import { msBudget, slowness } from './machineKit';
+import { inTime, msBudget, slowness } from './machineKit';
 
 /**
  * What travel may cost. Everyday play: the save host's and a runner's ms a tick. A handover (a realm changing hands,
@@ -144,7 +144,7 @@ const above = drift(s.host.play, [fc]);
 check('a guest below sees what the runner runs, a guest above what the save host runs', below.own < 0.3 && below.others < 0.3 && above.own < 0.3 && above.others < 0.3, `below ${below.own.toFixed(2)}/${below.others.toFixed(2)}, above ${above.own.toFixed(2)}/${above.others.toFixed(2)} tiles`);
 const hostAvg = average(s.host.ms);
 const runAvg = average(down?.ms ?? []);
-check('playing split stays in budget', hostAvg < BUDGET.hostAvgMs && runAvg < BUDGET.runnerAvgMs, `save host ${hostAvg.toFixed(1)} ms, runner ${runAvg.toFixed(1)} ms a tick`);
+check('playing split stays in budget', inTime(hostAvg, BUDGET.hostAvgMs) && inTime(runAvg, BUDGET.runnerAvgMs), `save host ${hostAvg.toFixed(1)} ms, runner ${runAvg.toFixed(1)} ms a tick (this machine ${slowness().toFixed(2)}x the budgets' one)`);
 check(
   'each friend\'s traffic stays in budget while split',
   splitKBs.every((k) => (k.runs ? k.up < BUDGET.runnerUpKBs : k.down < BUDGET.guestDownKBs && k.up < BUDGET.guestUpKBs)),
@@ -198,7 +198,7 @@ check('the realm above came home with its friend gone', !!s.host.play.sim.state.
 check('every character is in exactly one place at the end', census().ok, census().detail);
 
 const worst = Math.max(...handovers);
-check('no handover holds any game up long', worst < BUDGET.handoverMs, `worst tick ${worst.toFixed(0)} ms over ${handovers.length} crossings (this machine ${slowness().toFixed(2)}x the budgets' one)`);
+check('no handover holds any game up long', inTime(worst, BUDGET.handoverMs), `worst tick ${worst.toFixed(0)} ms over ${handovers.length} crossings (this machine ${slowness().toFixed(2)}x the budgets' one)`);
 const crossKBs = Math.max(0, ...worstCrossingKBs);
 check('no friend downloads too much while a realm changes hands', crossKBs < BUDGET.crossingDownKBs, `worst ${crossKBs.toFixed(1)} KB/s over a crossing: ${worstCrossingKBs.map((k) => k.toFixed(0)).join(', ')}`);
 exit(0);

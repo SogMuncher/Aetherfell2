@@ -7,9 +7,9 @@ import { packJson, recordThing, thingJson } from '../src/net/wire';
 import type { Entity, EntitySnapshot, Vec2 } from '../src/types';
 import { emptyInput } from '../src/types';
 
-/** Caps on one update to one friend in the busiest place there is: squeezed bytes, and the host's time as a share of the old way's. */
+/** Caps on one update to one friend in the busiest place there is: squeezed bytes, and the host's time as a share of the old way's (both timed warm, between the same updates: the old way's first, cold run took half as long again). */
 const MAX_BYTES = FEED.fastMax;
-const MAX_SHARE = 0.25;
+const MAX_SHARE = 0.4;
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -118,15 +118,26 @@ if (city) {
   sim.enqueue({ type: 'join', playerId: 'friend', name: 'Friend' });
   sim.step();
 
-  // Before: every update sent everything near the friend, whole.
-  const t0 = performance.now();
-  const old = snapshotFor(host, 'friend', FEED.radius);
-  const oldBytes = packJson(JSON.stringify({ t: 'snap', snap: old })).length;
-  const oldMs = performance.now() - t0;
+  // Before: every update sent everything near the friend, whole. Timed between the new updates (the middle of several),
+  // so a machine busy for a moment slows both alike and the share between them holds.
+  const sendAll = (): { old: ReturnType<typeof snapshotFor>; bytes: number; ms: number } => {
+    const t0 = performance.now();
+    const old = snapshotFor(host, 'friend', FEED.radius);
+    const bytes = packJson(JSON.stringify({ t: 'snap', snap: old })).length;
+    return { old, bytes, ms: performance.now() - t0 };
+  };
+  const whole = sendAll();
+  const { old } = whole;
+  const oldBytes = whole.bytes;
+  const oldTimes = [whole.ms];
 
   const a = friend('friend');
   const times: number[] = [];
-  for (let u = 0; u < 40; u++) times.push(update([a]));
+  for (let u = 0; u < 40; u++) {
+    times.push(update([a]));
+    if (u % 5 === 4) oldTimes.push(sendAll().ms);
+  }
+  const oldMs = median(oldTimes);
   const first = a.bytes[0] ?? 0;
   const steady = a.bytes.slice(1);
   const worst = Math.max(...steady);

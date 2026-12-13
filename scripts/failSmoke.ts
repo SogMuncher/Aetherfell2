@@ -3,14 +3,22 @@ import { Simulation } from '../src/sim';
 import type { CoopPlay } from '../src/mainCoop';
 import { serialize } from '../src/sim/persistence';
 import { LOST_MS } from '../src/party/partyDesk';
-import { type Player, bodyOf, check, codeOf, exit, gap, open, player, tick } from './coopKit';
-import { msBudget, slowness } from './machineKit';
+import { type Player, type Session, bodyOf, check, codeOf, exit, gap, open, player, tick as tickAll } from './coopKit';
+import { inTime, msBudget, slowness } from './machineKit';
 
 /**
  * What failing may cost. A lost runner's realm goes on within its grace (LOST_MS) and a rejoin; a reloaded save host
- * has its party back within the friends' rejoining; no game is held up long while it happens.
+ * has its party back within the friends' rejoining; no game is held up long while it happens, and no friend loads more
+ * than a crossing would (the world round them comes again), and no runner sends more than one friend's crossing (a
+ * friend rejoining it is sent the world round them, the save host a whole copy).
  */
-const BUDGET = { recoverTicks: LOST_MS / 50 + 140, reloadTicks: 500, worstMs: msBudget(250) };
+const BUDGET = { recoverTicks: LOST_MS / 50 + 140, reloadTicks: 500, worstMs: msBudget(250), downKBs: 200, upKBs: 200 };
+
+/** One tick for every game, counted (for KB/s). */
+async function tick(session: Session, n = 1): Promise<void> {
+  ticks += n;
+  await tickAll(session, n);
+}
 
 const ids = ['friendaaa1', 'friendbbb2', 'friendccc3'];
 const s = await open(3, 9003, () => {}, ids);
@@ -46,10 +54,44 @@ async function until(done: () => boolean, max: number): Promise<number> {
 }
 const worst: number[] = [];
 const phases: string[] = [];
+const loads: string[] = [];
+let worstDown = 0;
+let worstUp = 0;
+/** Bytes a game has had in and sent out so far, over every road of every station it holds. */
+function trafficOf(p: Player): { down: number; up: number } {
+  let down = 0;
+  let up = 0;
+  for (const id of new Set([p.play.net.localPeerId, p.play.run?.session.localPeerId].filter((x): x is string => !!x))) {
+    const t = s.net.traffic(id);
+    down += t.down;
+    up += t.up;
+  }
+  return { down, up };
+}
+let mark = { tick: 0, friends: new Map<Player, { down: number; up: number }>() };
+let ticks = 0;
+const from = (): void => {
+  mark = { tick: ticks, friends: new Map(s.friends.map((f) => [f, trafficOf(f)])) };
+};
 const measure = (what: string): void => {
   const w = Math.max(0, ...alive().flatMap((p) => p.ms));
   worst.push(w);
   phases.push(`${what} ${w.toFixed(0)}`);
+  // Each friend's KB/s over the phase (a friend new in it counts from nothing).
+  const seconds = Math.max(1, ticks - mark.tick) * 0.05;
+  let down = 0;
+  let up = 0;
+  for (const f of s.friends) {
+    if (gone.has(f)) continue;
+    const b = trafficOf(f);
+    const a = mark.friends.get(f) ?? { down: 0, up: 0 };
+    down = Math.max(down, Math.max(0, b.down - a.down) / 1024 / seconds);
+    up = Math.max(up, Math.max(0, b.up - a.up) / 1024 / seconds);
+  }
+  worstDown = Math.max(worstDown, down);
+  worstUp = Math.max(worstUp, up);
+  loads.push(`${what} ${down.toFixed(0)}/${up.toFixed(0)}`);
+  from();
   for (const p of alive()) p.ms.length = 0;
 };
 
@@ -95,6 +137,7 @@ await tick(s, 20);
 check('the save host keeps a copy of the realm below', s.host.play.desk?.copyOf('underworld')?.ready === true);
 
 for (const p of alive()) p.ms.length = 0;
+from();
 // 1. The runner's game goes without a word: the realm below goes on from the save host's copy, with the friend still
 // there running it, and the runner's character waits in it.
 crash(down as Player);
@@ -154,5 +197,6 @@ const chars = whole ? [...Object.keys(whole.state.players), ...Object.keys(whole
 check('the save holds every character once', chars === [...all].sort().join(), chars);
 
 const w = Math.max(...worst);
-check('no failover holds any game up long', w < BUDGET.worstMs, `worst tick ${w.toFixed(0)} ms: ${phases.join(', ')} (this machine ${slowness().toFixed(2)}x the budgets' one)`);
+check('no failover holds any game up long', inTime(w, BUDGET.worstMs), `worst tick ${w.toFixed(0)} ms: ${phases.join(', ')} (this machine ${slowness().toFixed(2)}x the budgets' one)`);
+check('no friend loads too much through the failovers', worstDown < BUDGET.downKBs && worstUp < BUDGET.upKBs, `worst ${worstDown.toFixed(0)} KB/s down, ${worstUp.toFixed(0)} up (${loads.join(', ')})`);
 exit(0);
