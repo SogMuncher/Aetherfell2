@@ -200,11 +200,13 @@ export const SURFACES: Record<string, SurfaceDef> = {
       { kind: 'grain', salt: 34, amount: [28, 20, 12] },
     ],
   },
+  // Fired clay tiles in overlapping rows, each tile a little different in colour.
   roof: {
-    base: [140, 70, 50],
+    base: [146, 72, 50],
     layers: [
-      { kind: 'lines', axis: 'y', period: 8, set: [70, 40, 30] },
-      { kind: 'grain', salt: 22, amount: [30, 20, 10] },
+      { kind: 'bricks', w: 4, h: 4, mortar: [86, 40, 30], salt: 22, vary: 26 },
+      { kind: 'lines', axis: 'y', period: 4, at: [2], add: [-14, -8, -6] },
+      { kind: 'noise', salt: 142, cells: 4, amount: [14, 8, 6] },
     ],
   },
   // Bundled reed or straw, laid in rows.
