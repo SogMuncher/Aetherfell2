@@ -226,6 +226,24 @@ for (const w of [null, 'gear:axe:iron:common']) {
   }
   check('drinking brings the draught up to your mouth', most > 1500, `${most} pixels`);
 }
+// Picking up flint with a sword in hand: it is shown in the other hand a moment on its way to the pack.
+{
+  pose('gear:sword:iron:common', 'rest', 0);
+  const vm = new ViewModel();
+  shot('take_before', false, true, vm);
+  const before = surface.pixels.slice();
+  vm.onEvent({ type: 'pickup', player: me.id, item: 'flint', count: 1 }, sim.state, me.id);
+  let most = 0;
+  let last = 0;
+  for (let k = 0; k < 45; k++) {
+    shot(`take_${k}`, false, false, vm);
+    let changed = 0;
+    for (let i = 0; i < before.length; i++) if (surface.pixels[i] !== before[i]) changed++;
+    most = Math.max(most, changed);
+    last = changed;
+  }
+  check('picking a thing up shows it in the other hand, then it is gone', most - last > 600, `${most} pixels at most, ${last} at the end`);
+}
 // Climbing a chain: the sword goes down and both fists climb hand over hand.
 {
   pose('gear:sword:iron:common', 'rest', 0);

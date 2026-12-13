@@ -96,6 +96,18 @@ export interface SwingArcDef {
 }
 
 /** The first-person held item (content/viewmodel.ts): poses for every swing, and how it moves and reacts. */
+/** The other hand bringing a thing up (eating, picking up): from `from` to `to` (m) and back over `time` s, `rise` and `fall` of it moving, `size` m across, tipped `lean` rad and `tip` more at the top. */
+export interface BringDef {
+  from: { x: number; y: number; z: number };
+  to: { x: number; y: number; z: number };
+  size: number;
+  time: number;
+  rise: number;
+  fall: number;
+  lean: number;
+  tip: number;
+}
+
 export interface ViewmodelDef {
   /** Focal length in screen heights (smaller = the item looks farther off and flatter). */
   focal: number;
@@ -167,7 +179,8 @@ export interface ViewmodelDef {
      * Eating or drinking (render/entities/viewEat.ts): the thing's picture, `size` m across, comes up in the other hand
      * from `from` to `to` over `rise` of `time` s, leans `lean` rad and tips `tip` rad more toward you, and goes down over `fall`.
      */
-    eat: { from: { x: number; y: number; z: number }; to: { x: number; y: number; z: number }; size: number; time: number; rise: number; fall: number; lean: number; tip: number };
+    eat: BringDef;
+    take: BringDef;
     follow: number;
     glow: number;
     shiver: number;

@@ -39,6 +39,7 @@ export const VIEWMODEL: ViewmodelDef = {
     climb: { x: 0.045, y: -0.1, z: 0.42, reach: 0.09, grip: 0.45 },
     release: { push: { x: 0.1, y: 0.06, z: 0.07 }, time: 0.4, snap: 0.2, flare: 4.5, judder: 0.012 },
     eat: { from: { x: -0.2, y: -0.7, z: 0.45 }, to: { x: -0.08, y: -0.13, z: 0.34 }, size: 0.12, time: 0.9, rise: 0.3, fall: 0.3, lean: 0.2, tip: 1.3 },
+    take: { from: { x: -0.22, y: -0.7, z: 0.45 }, to: { x: -0.14, y: -0.15, z: 0.4 }, size: 0.1, time: 0.55, rise: 0.35, fall: 0.4, lean: 0.5, tip: 0 },
     follow: 9,
     glow: 0.9,
     shiver: 0.004,
