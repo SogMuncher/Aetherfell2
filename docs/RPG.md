@@ -66,7 +66,7 @@
   Townsfolk routines: `RoleDef.routine` (else `rules.routine`) lists place words per day part + `rain`; `hauntNow`
   (content/routine.ts) picks one per person per day; `npc.haunts` holds each person's spot per word (set in worldPopulate;
   any building in the site plan counts, not only dwellings; every building kind a village lists is raised at least once).
-  Folk start the day at home. A walker held fast for 1.5 s (judged by how far it really got, `ai.stuck`/`ai.held`) plans again; a goal past one search box is searched in stages; the way needs head room for a 1.75 m body. `scripts/lifeBench.ts <kinds> <minutes>` counts held walkers, odd spots and repeated barks in a village and a city.
+  Folk start the day at home. A walker held fast for 1.5 s (judged by how far it really got, `ai.stuck`/`ai.held`) plans again; a goal past one search box is searched in stages; the way needs head room for a 1.75 m body; steering feels ahead with the body's whole footprint, so a line that grazes a trunk or pillar turns aside instead of catching a shoulder. A walker never goes for prey on the wing. `scripts/lifeBench.ts <kinds> <minutes>` counts held walkers, odd spots, repeated barks and wild deaths (with what dealt the last blow) in a village, a city or the wild.
   Sensing counts height and needs a clear line eye to eye (`matter.clearLine`: ground, walls, doors, 3D cells); an attacker
   is noticed anyway. Night eyesight and wildlife both ask `isDark` (content/day.ts): the underworld is always dark.
 - `ecology/`: wildlife comes and goes by habitat and time of day (`clear`: stays that far outside places with villagers); factions remember what the party did.

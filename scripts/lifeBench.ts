@@ -13,7 +13,9 @@ const MOVE = new Set(['goto', 'run', 'wander', 'chase', 'attack', 'flee', 'spar'
 for (const kind of kinds) {
   const { sim, me } = world(seed);
   const ctx = (sim as unknown as { ctx: SimContext }).ctx;
-  const site = find(sim, kind);
+  // 'wild' stands 300 m out of the nearest village, where only wildlife lives.
+  const found = find(sim, kind === 'wild' ? 'village' : kind);
+  const site = found && kind === 'wild' ? { ...found, cx: found.cx + 300 } : found;
   if (!site) {
     console.log(`${kind}: none near`);
     continue;
@@ -30,6 +32,9 @@ for (const kind of kinds) {
   let samples = 0;
   let dumped = 0;
   let said = 0;
+  const deaths: string[] = [];
+  const defs = new Map<number, string>();
+  const blows = new Map<number, string>();
   let again = 0;
   const lastSaid = new Map<string, number>();
   let moving = 0;
@@ -41,6 +46,8 @@ for (const kind of kinds) {
     sim.enqueue({ type: 'input', playerId: 'local', input: emptyInput(t, 0) });
     const evs: readonly SimEvent[] = sim.step();
     for (const ev of evs) {
+      if (ev.type === 'hit') blows.set(ev.target, ev.source === ev.target ? 'self' : (defs.get(ev.source) ?? sim.state.entities.get(ev.source)?.def ?? `#${ev.source}`));
+      if (ev.type === 'death') deaths.push(`${defs.get(ev.entity) ?? sim.state.entities.get(ev.entity)?.def ?? '?'}<${blows.get(ev.entity) ?? 'no blow'}`);
       const b = ev as { type: string; text?: string };
       if (b.type === 'say' && b.text) {
         barks.set(b.text, (barks.get(b.text) ?? 0) + 1);
@@ -54,6 +61,7 @@ for (const kind of kinds) {
       if (!e.ai || e.dead || e.player || !ctx.awake(e.pos.x, e.pos.y)) continue;
       if (Math.hypot(e.pos.x - me.pos.x, e.pos.y - me.pos.y) > 90) continue;
       samples++;
+      defs.set(e.id, e.def);
       const m = `${e.ai.mode}/${e.ai.doing ?? '-'}`;
       modes.set(m, (modes.get(m) ?? 0) + 1);
       const g = e.ai.goal;
@@ -106,6 +114,7 @@ for (const kind of kinds) {
   console.log('held by:', [...by].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${v.toFixed(0)}s`).join(', '));
   console.log('worst:', episodes.sort((a, b) => b.secs - a.secs).slice(0, 6).map((e) => `${e.who} ${e.mode}/${e.doing} ${e.secs}s @${e.x},${e.y}`).join(' | '));
   console.log('modes:', [...modes].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k} ${((v / samples) * 100).toFixed(0)}%`).join(', '));
+  console.log(`deaths: ${deaths.join(' ') || 'none'}`);
   console.log(`lines said ${said} (${(said / minutes).toFixed(0)}/min), ${barks.size} different; said again within a minute ${((again / Math.max(1, said)) * 100).toFixed(0)}%`);
   if (process.env['BARKS']) console.log('barks:', [...barks].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${k} ${v}`).join(', '));
 }

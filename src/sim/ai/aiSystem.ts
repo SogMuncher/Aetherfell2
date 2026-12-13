@@ -249,15 +249,20 @@ function shutBehind(ctx: SimContext, e: Creature, s: NonNullable<AiData['shut']>
 
 /** Feel ahead (no further than `upTo`, the next waypoint); if the way is blocked, try angles either side. */
 function steer(ctx: SimContext, e: Creature, want: number, upTo = Infinity): number {
-  const probe = Math.min(upTo + 0.3, Math.max(1.2, thingDef(ctx.content, e.def).body.radius * 3));
+  const radius = thingDef(ctx.content, e.def).body.radius;
+  const probe = Math.min(upTo + 0.3, Math.max(1.2, radius * 3));
+  // The body's footprint, as physics tests it (a line that only grazes a tree still catches a shoulder on it).
+  const r = radius * 0.8;
+  const wide = (x: number, y: number): boolean => ctx.tiles.blocked(x - r, y - r) || ctx.tiles.blocked(x + r, y - r) || ctx.tiles.blocked(x - r, y + r) || ctx.tiles.blocked(x + r, y + r);
   const offsets = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4];
   for (const o of offsets) {
     const a = want + o;
     const x = e.pos.x + Math.cos(a) * probe;
     const y = e.pos.y + Math.sin(a) * probe;
-    if (ctx.tiles.blocked(x, y)) continue;
-    // Walls, pillars and beams in the 3D layer, at about waist to head height.
-    if (ctx.state.volume.solidBetween(x, y, e.z + 0.6, e.z + 1.5)) continue;
+    if (wide(x, y) || wide(e.pos.x + Math.cos(a) * probe * 0.5, e.pos.y + Math.sin(a) * probe * 0.5)) continue;
+    // Walls, pillars and beams in the 3D layer, at about waist to head height (under the footprint too).
+    const v = ctx.state.volume;
+    if (v.bricks.size && (v.solidBetween(x, y, e.z + 0.6, e.z + 1.5) || v.solidBetween(x - r, y - r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x + r, y - r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x - r, y + r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x + r, y + r, e.z + 0.6, e.z + 1.5))) continue;
     // Creatures avoid deep water (but happily cross ice).
     if (ctx.tiles.info(x, y).liquid && ctx.tiles.ground(x, y) < -0.4 && !ctx.tiles.info(e.pos.x, e.pos.y).liquid) continue;
     return a;

@@ -45,8 +45,8 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   hunt(s, b) {
     const { me, ctx } = s;
     const mass = thingDef(ctx.content, me.def).body.mass;
-    // Something flying overhead is out of reach of anything that cannot fly up to it.
-    const reach = (o: Entity): boolean => !o.actor?.aloft || o.z - me.z < 2 || !!me.actor.aloft;
+    // Something on the wing is out of reach of anything that cannot fly after it (a walker would only leap at the air).
+    const reach = (o: Entity): boolean => !o.actor?.aloft || !!me.actor.aloft;
     const prey = s.seen.find((o) => isEnemy(s, o) && reach(o.e) && (o.provoked || ((b.upTo === undefined || thingDef(ctx.content, o.e.def).body.mass <= mass * b.upTo) && (b.within === undefined || o.d < s.range * b.within))));
     return prey ? engage(s, prey.e, b.style) : false;
   },
