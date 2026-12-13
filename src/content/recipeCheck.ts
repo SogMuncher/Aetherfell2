@@ -1,7 +1,8 @@
-// Checks the making tables: every yield's loot table and skill, every recipe's inputs, outputs and skill exist
+// Checks the making tables: every yield's loot table and skill, every recipe's inputs, outputs, skill and made stuff exist
 import { SHAPE_LEDGER } from './shapeTable';
 import type { Content, YieldDef } from '../types';
 import { itemDef } from './itemDefs';
+import { madeMaterial } from './crafting';
 
 export function recipeProblems(c: Content): string[] {
   const out: string[] = [];
@@ -27,6 +28,7 @@ export function recipeProblems(c: Content): string[] {
     if (r.makes.tile !== undefined && c.tileIds[r.makes.tile] === undefined) out.push(`${w}: unknown tile ${r.makes.tile}`);
     if (r.makes.shape !== undefined && !SHAPE_LEDGER.includes(r.makes.shape)) out.push(`${w}: unknown shape ${r.makes.shape}`);
     if (r.makes.structure !== undefined && !c.structures[r.makes.structure]) out.push(`${w}: unknown building ${r.makes.structure}`);
+    if (!r.mend && !r.enchant && !c.materials[madeMaterial(c, r)]?.sound) out.push(`${w}: what it makes has no material to sound and look like`);
   }
   return out;
 }

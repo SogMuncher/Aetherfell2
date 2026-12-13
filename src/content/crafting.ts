@@ -5,6 +5,7 @@ import { itemDef, mended, withWear } from './itemDefs';
 import { gearId, parseGear } from './gearItems';
 import { makeFor } from './gearMakes';
 import { rollLoot, stackWeight, thingDef } from './helpers';
+import { tileCode } from './tiles';
 
 /** The tool kind of what is in the hands, if it is one. */
 export function heldTool(c: Content, e: Entity | undefined): string | undefined {
@@ -202,3 +203,19 @@ export const workplaceIn = (c: Content, near: readonly Entity[], e: Entity, kind
 /** Whose a workplace is now: a crafter who rents theirs out, standing by it (`near`: those round it). */
 export const keeperIn = (c: Content, near: readonly Entity[], at: Entity): Entity | undefined =>
   near.find((o) => !!o.npc && !o.dead && !!c.roles[o.npc.role]?.trade?.rent && Math.abs(o.z - at.z) < 1.5);
+
+/** The stuff working a recipe strikes, for its strokes and dust: what is worked (first input, the piece mended, else what it makes) and the workplace's. */
+export function workMaterials(c: Content, r: RecipeDef, e: Entity): { worked: string; at?: string } {
+  const t = r.takes[0];
+  const id = r.mend ? e.actor?.weapon : (t?.item ?? (t?.tag ? Object.keys(c.items).find((k) => c.items[k]?.tags?.includes(t.tag ?? '')) : undefined));
+  const worked = (id ? itemDef(c, id)?.material : undefined) ?? madeMaterial(c, r);
+  const kind = recipeAt(c, r, e);
+  const at = kind ? Object.values(c.things).find((d) => d.workplace === kind)?.material : undefined;
+  return at ? { worked, at } : { worked };
+}
+
+/** What a finished recipe is made of: the item, the thing set down, or the cell laid. */
+export function madeMaterial(c: Content, r: RecipeDef): string {
+  const m = r.makes;
+  return (m.item ? itemDef(c, m.item)?.material : undefined) ?? (m.thing ? thingDef(c, m.thing).material : undefined) ?? (m.tile ? c.tiles[tileCode(m.tile)]?.material : undefined) ?? 'wood';
+}

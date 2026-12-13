@@ -1,0 +1,63 @@
+// Making sounds: the strokes of anyone working a recipe close by (read from state, in step with the work), and the finish with the made thing knocking into the pack
+import type { DamageKind, Entity, SimEvent, SimState } from '../types';
+import { CONTENT, madeMaterial, workMaterials } from '../content';
+import { fatigue, jit, rnd, strike } from './sfx';
+import type { GameAudio } from './gameAudio';
+
+const soundOf = (material: string | undefined): string => CONTENT.materials[material ?? '']?.sound ?? 'wood';
+
+/** How a tool kind strikes: the way of the first held form that gathers with it (an axe chops with its edge). */
+const toolBlow = (tool: string | undefined): DamageKind | undefined => (tool ? Object.values(CONTENT.gear.forms).find((f) => f.tool === tool)?.weapon?.kind : undefined);
+
+export class WorkSounds {
+  /** The last stroke heard of each worker's work: recipe and stroke number. */
+  private heard = new Map<number, string>();
+
+  update(a: GameAudio, state: SimState, me: Entity): void {
+    const e = a.e;
+    if (!e) return;
+    const every = CONTENT.rules.crafting.stroke;
+    const seen = new Map<number, string>();
+    for (const o of state.entities.values()) {
+      const w = o.actor?.working;
+      if (!w || o.dead || Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y) > 40) continue;
+      const mark = `${w.recipe}:${Math.floor(w.t / every)}`;
+      seen.set(o.id, mark);
+      const was = this.heard.get(o.id);
+      // The first sight of work under way only sets the count; a stroke sounds each time the count moves on.
+      if (was === undefined || was === mark || w.t < every) continue;
+      const r = CONTENT.recipes[w.recipe];
+      const out = r ? a.at(o.pos.x, o.pos.y, 40, o.z + 1, 0.8) : null;
+      if (!r || !out) continue;
+      const t = e.now + rnd(0, 0.04);
+      const n = a.recent.hit(`work:${o.id}`, t, 0.3);
+      const { worked, at } = workMaterials(CONTENT, r, o);
+      if (r.heat && !at) {
+        // Over a fire: a hiss and a spit rather than a blow.
+        e.burst(out, t, jit(0.35, 0.3), 0.05 * fatigue(n), 'highpass', jit(3200, 0.2), { attack: 0.03 });
+        continue;
+      }
+      strike(e, out, t, soundOf(worked), { strength: jit(0.3, 0.25) * fatigue(n), mass: 20, weapon: toolBlow(r.tool) });
+      // At a workplace every other stroke rings on it too: the anvil under the hammer, the bench under the plane.
+      if (at && Math.floor(w.t / every) % 2 === 0) strike(e, out, t + 0.012, soundOf(at), { strength: 0.18, mass: 90 });
+    }
+    this.heard = seen;
+  }
+
+  onEvent(a: GameAudio, ev: SimEvent, localId: number | null): void {
+    if (ev.type !== 'crafted' || !a.e) return;
+    const e = a.e;
+    const r = CONTENT.recipes[ev.recipe];
+    const out = r ? a.at(ev.x, ev.y, 40) : null;
+    if (!r || !out) return;
+    const t = e.now;
+    // The last, firmer blow on what was made; a thing set down lands with its weight.
+    strike(e, out, t, soundOf(madeMaterial(CONTENT, r)), { strength: 0.55, mass: r.makes.thing || r.makes.structure ? 160 : 40 });
+    // Your own: it goes into the pack with a rustle and a little rising chime.
+    if (ev.entity === localId && r.makes.item) {
+      e.burst(e.sfx, t + jit(0.12, 0.2), jit(0.25, 0.2), 0.05, 'bandpass', jit(1800, 0.2), { q: 0.8, attack: 0.04 });
+      strike(e, e.sfx, t + 0.18, 'metal', { strength: 0.12, mass: 0.4 });
+      strike(e, e.sfx, t + 0.27, 'metal', { strength: 0.1, mass: 0.25 });
+    }
+  }
+}
