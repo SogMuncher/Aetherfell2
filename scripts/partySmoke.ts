@@ -98,4 +98,23 @@ for (const raised of [false, true]) {
   check(`a party member can be let go${where}`, v.faction === CONTENT.rules.factions.folk, v.faction);
 }
 
+// Two travellers in the underworld: the one who stays down too long comes to beside the friend still standing, not at
+// the surface waking spot (which down here is somewhere in the rock).
+{
+  const { sim, me } = world();
+  const s = sim.state;
+  sim.enqueue({ type: 'join', playerId: 'friend', name: 'Ada' });
+  run(sim, 1);
+  s.queues.travel.push({ to: 'underworld', x: me.pos.x + 600, y: me.pos.y + 600, by: me.id });
+  run(sim, 2);
+  const friend = s.entities.get(s.players['friend'] ?? -1);
+  me.hp = 1;
+  s.queues.effects.push({ target: { kind: 'entity', id: me.id }, effects: [{ type: 'damage', amount: 50, kind: 'blunt' }], source: null, from: null });
+  run(sim, 1);
+  const wasDown = (me.player?.downed ?? 0) > 0;
+  for (let i = 0; i < 20 * 31 && (me.player?.downed ?? 0) > 0; i++) run(sim, 1);
+  const gap = friend ? Math.hypot(friend.pos.x - me.pos.x, friend.pos.y - me.pos.y) : Infinity;
+  check('a traveller down too long in the underworld comes to beside a friend still standing', s.realm === 'underworld' && wasDown && (me.player?.downed ?? 1) === 0 && gap < 3 && Math.abs((friend?.z ?? 0) - me.z) < 1, `${s.realm} down ${wasDown} gap ${gap.toFixed(1)} m`);
+}
+
 console.log(failures() === 0 ? 'partySmoke: all passed' : `partySmoke: ${failures()} failed`);
