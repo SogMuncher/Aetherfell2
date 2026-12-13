@@ -195,17 +195,37 @@ function wake(ctx: SimContext, e: Entity): void {
   // Like any body that falls, the bag stays where you fell (a friend's revive keeps it).
   const bag = e.actor?.inventory.splice(0) ?? [];
   if (bag.length) ctx.spawn(ctx.content.rules.items.fallenBag, e.pos.x, e.pos.y, { z: e.z, prevZ: e.z, stored: bag });
-  e.pos.x = p.respawn.x;
-  e.pos.y = p.respawn.y;
+  // Your waking spot by the road is on the surface: in a realm a wipe carries you out of (the underworld), you come
+  // to beside a friend still on their feet instead (if none were, the party wipe has already taken you all up).
+  const friend = ctx.content.realms[ctx.state.realm]?.wipe !== undefined ? standingFriend(ctx, e) : undefined;
+  e.pos.x = friend ? friend.pos.x : p.respawn.x;
+  e.pos.y = friend ? friend.pos.y : p.respawn.y;
   e.prev.x = e.pos.x;
   e.prev.y = e.pos.y;
-  e.z = ctx.tiles.ground(e.pos.x, e.pos.y) + 1;
+  e.z = e.prevZ = friend ? friend.z : ctx.tiles.ground(e.pos.x, e.pos.y) + 1;
+  e.vz = 0;
   e.hp = Math.round(e.maxHp * 0.6);
   e.status = {};
   // Up again whole, as a friend's revive leaves you: lost limbs grow back.
   delete e.severed;
   delete e.limbHarm;
-  ctx.emit({ type: 'notice', player: e.id, text: 'You wake by the road, aching but alive. Your bag lies where you fell.' });
+  ctx.emit({ type: 'notice', player: e.id, text: friend ? `You come to beside ${friend.player?.name ?? 'your friend'}, aching but alive. Your bag lies where you fell.` : 'You wake by the road, aching but alive. Your bag lies where you fell.' });
+}
+
+/** The nearest other traveller in this world who is on their feet. */
+function standingFriend(ctx: SimContext, e: Entity): Entity | undefined {
+  let best: Entity | undefined;
+  let bestD = Infinity;
+  for (const id of Object.values(ctx.state.players)) {
+    const o = ctx.state.entities.get(id);
+    if (!o?.player || o === e || o.dead || o.player.downed > 0) continue;
+    const d = Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y);
+    if (d < bestD) {
+      best = o;
+      bestD = d;
+    }
+  }
+  return best;
 }
 
 function pickInFront(ctx: SimContext, e: Entity, reach: number, ok: (o: Entity) => boolean): Entity | null {
