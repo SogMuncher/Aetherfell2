@@ -85,6 +85,8 @@ export class ViewModel {
       this.kick.caught(e, me.angle);
     } else if (e.type === 'strike' && e.source === localId) {
       this.kick.landed(clamp(e.power, 0, 1.2));
+    } else if (e.type === 'spellCast' || e.type === 'fizzle') {
+      this.hands.onEvent(e, localId, CONTENT.viewmodel.hands);
     } else if (e.type === 'equip' && e.entity === localId) {
       this.trail.length = 0;
       this.lastTip = null;

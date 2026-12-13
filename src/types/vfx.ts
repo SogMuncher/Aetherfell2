@@ -149,7 +149,8 @@ export interface ViewmodelDef {
    * it moves there at `follow`/s. Places are like a HandPose's: m right, up and ahead of the eye. The bare right fist
    * rises by `rest` while no swing, guard or charge is under way, so it sits in view rather than at the bottom edge.
    * Holding a chain, what is held goes down and both fists grip it at `climb` (each `x` m either side), reaching
-   * `reach` m up and down in turn, one hand's pull every `grip` m climbed.
+   * `reach` m up and down in turn, one hand's pull every `grip` m climbed. Letting a spell go shoves the hand out by
+   * `release.push` (out in `snap` of `time` s, then back) with its glow flared `flare` times; a fizzle judders it `judder` m.
    */
   hands: {
     size: number;
@@ -161,6 +162,7 @@ export interface ViewmodelDef {
     away: { x: number; y: number; z: number };
     rest: { x: number; y: number; z: number };
     climb: { x: number; y: number; z: number; reach: number; grip: number };
+    release: { push: { x: number; y: number; z: number }; time: number; snap: number; flare: number; judder: number };
     follow: number;
     glow: number;
     shiver: number;

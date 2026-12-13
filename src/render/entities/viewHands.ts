@@ -1,9 +1,10 @@
 // Your bare hands in first person: fists that punch along the swing paths, the other hand at rest or raised to cast.
-import type { HandPose, MoteLook, SpellId, ViewmodelDef } from '../../types';
+import type { HandPose, MoteLook, SimEvent, SpellId, ViewmodelDef } from '../../types';
 import { CONTENT, spellFor } from '../../content';
 import { glowDisc } from '../vfx/glow';
 import type { Surface } from '../vfx/glow';
 import { paintFist } from './viewFist';
+import { smooth } from './viewPose';
 
 type Point = { x: number; y: number; z: number };
 
@@ -42,6 +43,16 @@ export class ViewHands {
   climb = 0;
   private climbed = 0;
   private lastZ: number | null = null;
+  /** A spell just let go (its look, seconds since), or one that fizzled (seconds of shudder left). */
+  private freed: { look: MoteLook; t: number } | null = null;
+  private fizzled = 0;
+
+  onEvent(e: SimEvent, localId: number, def: ViewmodelDef['hands']): void {
+    if (e.type === 'spellCast' && e.entity === localId) {
+      const sp = spellFor(CONTENT, e.spell);
+      if (sp) this.freed = { look: sp.look.motes, t: 0 };
+    } else if (e.type === 'fizzle' && e.entity === localId) this.fizzled = def.release.time;
+  }
 
   draw(vp: Surface, f: HandsFrame, def: ViewmodelDef['hands'], focal: number): void {
     const W = vp.width;
@@ -51,7 +62,17 @@ export class ViewHands {
     this.climb += ((f.climbing ? 1 : 0) - this.climb) * (1 - Math.exp(-def.follow * f.dt));
     if (f.climbing && this.lastZ !== null) this.climbed += Math.min(0.5, Math.abs(f.eyeZ - this.lastZ));
     this.lastZ = f.eyeZ;
-    const want = f.climbing ? def.away : cast ? def.cast : f.main ? (f.guard ? def.offGuard : f.work > 0.5 ? def.work : def.off) : def.away;
+    // Letting a spell go shoves the hand out toward the aim and flares its glow; a fizzle shudders it.
+    const rel = def.release;
+    let out = 0;
+    if (this.freed) {
+      const u = (this.freed.t += f.dt) / rel.time;
+      if (u >= 1) this.freed = null;
+      else out = u < rel.snap ? smooth(u / rel.snap) : 1 - smooth((u - rel.snap) / (1 - rel.snap));
+    }
+    this.fizzled = Math.max(0, this.fizzled - f.dt);
+    const judder = (this.fizzled / rel.time) * rel.judder;
+    const want = f.climbing ? def.away : cast || this.freed || this.fizzled > 0 ? def.cast : f.main ? (f.guard ? def.offGuard : f.work > 0.5 ? def.work : def.off) : def.away;
     const off = this.off ?? (this.off = { ...def.away });
     const k = 1 - Math.exp(-def.follow * f.dt);
     off.x += (want.x - off.x) * k;
@@ -63,9 +84,18 @@ export class ViewHands {
     };
     // A gathering spell trembles the hand a little as it nears its full strength.
     const shiver = cast ? cast.frac * def.shiver : 0;
-    const left = at({ x: off.x + f.moved.x + Math.sin(f.time * 47) * shiver, y: off.y + f.moved.y + Math.cos(f.time * 39) * shiver, z: off.z + f.moved.z });
+    const shake = shiver + judder;
+    const left = at({ x: off.x + f.moved.x + rel.push.x * out + Math.sin(f.time * 47) * shake, y: off.y + f.moved.y + rel.push.y * out + Math.cos(f.time * 39) * shake, z: off.z + f.moved.z + rel.push.z * out });
     if (left.y - left.s < H) {
       paintFist(vp, left.x, left.y, left.s, -1, f.r, f.g, f.b, def.glove);
+      if (this.freed) {
+        const fade = 1 - this.freed.t / rel.time;
+        const c = this.freed.look.core;
+        const e = this.freed.look.edge;
+        const r = left.s * def.glow * rel.flare * (0.6 + 0.4 * fade);
+        glowDisc(vp, left.x, left.y - left.s * 1.1, r * 1.8, e.r, e.g, e.b, 0.4 * fade);
+        glowDisc(vp, left.x, left.y - left.s * 1.1, r, c.r, c.g, c.b, 0.8 * fade);
+      }
       if (cast) {
         const c = cast.look.core;
         const e = cast.look.edge;

@@ -179,6 +179,24 @@ for (const w of [null, 'gear:axe:iron:common']) {
   delete me.actor!.working;
   check(`working moves the hand (${w ?? 'fist'})`, changed > 300, `${changed} pixels`);
 }
+// Letting a spell go: the raised hand shoves out with a flare, then settles.
+{
+  pose(null, 'rest', 0);
+  const vm = new ViewModel();
+  me.actor!.sheet.channel = { spell: 'fire' as SpellId, t: 30 };
+  shot('release_before', true, true, vm);
+  const held = surface.pixels.slice();
+  delete me.actor!.sheet.channel;
+  vm.onEvent({ type: 'spellCast', entity: me.id, spell: 'fire' as SpellId, x: me.pos.x, y: me.pos.y }, sim.state, me.id);
+  let most = 0;
+  for (let k = 0; k < 30; k++) {
+    shot(`release_${k}`, true, false, vm);
+    let changed = 0;
+    for (let i = 0; i < held.length; i++) if (surface.pixels[i] !== held[i]) changed++;
+    most = Math.max(most, changed);
+  }
+  check('letting a spell go shoves the hand out with a flare', most > 2000, `${most} pixels`);
+}
 // Climbing a chain: the sword goes down and both fists climb hand over hand.
 {
   pose('gear:sword:iron:common', 'rest', 0);
