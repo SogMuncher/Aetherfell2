@@ -13,6 +13,8 @@ export const SITES: Record<SiteId, SiteDef> = {
   village: {
     chance: 0.2,
     ground: [2, 55],
+    // Villages favour open farmland, then dry plains; few in the deep woods, the hills, the cold or the wet.
+    biomes: { weights: { meadow: 1.5, steppe: 1, forest: 0.7, highland: 0.5, snow: 0.4, marsh: 0.3 } },
     radius: 58,
     name: '{base}',
     layout: { shape: 'village', houses: [9, 15], square: 9, ring: [13, 48], buildings: { cottage: 5, hall: 2, smithy: 1 }, centre: 'well', path: T.Road, ground: T.Grass, bend: 0.22,
@@ -45,6 +47,8 @@ export const SITES: Record<SiteId, SiteDef> = {
   ruin: {
     chance: 0.16,
     ground: [1.5, 110],
+    // Old strongholds keep to high and wild ground.
+    biomes: { weights: { highland: 1.6, forest: 1.3, steppe: 1, snow: 0.9, marsh: 0.8, meadow: 0.6 } },
     radius: 42,
     name: 'Ruins of {base}',
     // Raised in the 3D layer like any settlement. Each ruin rolls one of these layouts: add a row (or change a weight) for a new kind.
@@ -82,6 +86,8 @@ export const SITES: Record<SiteId, SiteDef> = {
   stones: {
     chance: 0.09,
     ground: [1.5, 110],
+    // Standing stones on bare plains and moors.
+    biomes: { weights: { steppe: 1.8, highland: 1.5, snow: 0.8, meadow: 0.6, marsh: 0.5, forest: 0.3 } },
     radius: 12,
     name: 'The {a} Stones',
     layout: { shape: 'circle', ring: 7, count: 9, stone: T.StandingStone, clear: 9, floor: T.Grass },
@@ -100,6 +106,8 @@ export const SITES: Record<SiteId, SiteDef> = {
   camp: {
     chance: 0.1,
     ground: [1.5, 110],
+    // Hunters go where the game is: woods first, then the hills.
+    biomes: { weights: { forest: 1.8, highland: 1.2, steppe: 0.8, snow: 0.6, marsh: 0.6, meadow: 0.4 } },
     radius: 10,
     name: "{a}'s Camp",
     layout: { shape: 'clearing', inner: 5, innerTile: T.Ash, clear: 9, floor: T.Grass },
@@ -120,6 +128,8 @@ export const SITES: Record<SiteId, SiteDef> = {
   farmstead: {
     chance: 0.05,
     ground: [2, 60],
+    // Farms on good soil.
+    biomes: { weights: { meadow: 2, steppe: 1.4, forest: 0.4, highland: 0.3, snow: 0.2, marsh: 0.1 } },
     radius: 32,
     name: '{base} Farm',
     layout: { shape: 'village', houses: [3, 5], square: 4, ring: [9, 24], buildings: { farmhouse: 2, barn: 1 }, path: T.Road, ground: T.Grass },
@@ -137,6 +147,8 @@ export const SITES: Record<SiteId, SiteDef> = {
   watchtower: {
     chance: 0.04,
     ground: [20, 140],
+    // Lookouts where there is a long view.
+    biomes: { weights: { highland: 1.8, steppe: 1.2, snow: 0.8, meadow: 0.6, forest: 0.3 } },
     radius: 10,
     name: '{a} Watch',
     layout: { shape: 'village', houses: [1, 1], square: 0, ring: [0, 0], buildings: { tower: 1 }, path: T.Flagstone, ground: T.Grass },
@@ -153,6 +165,8 @@ export const SITES: Record<SiteId, SiteDef> = {
   hamlet: {
     chance: 0.05,
     ground: [2, 90],
+    // Deserted hamlets in out-of-the-way woods and hills.
+    biomes: { weights: { forest: 1.6, highland: 1.6, snow: 1.2, steppe: 0.6, meadow: 0.5 } },
     radius: 46,
     name: 'Old {base}',
     layout: { shape: 'village', houses: [7, 11], square: 5, ring: [11, 36], buildings: { ruinedCottage: 1 }, path: T.Brush, ground: T.Grass },
@@ -172,6 +186,8 @@ export const SITES: Record<SiteId, SiteDef> = {
     // Fens fit only low wet ground, so where one fits it takes the spot.
     priority: 1,
     ground: [0.8, 12],
+    // Peat fens are marshland.
+    biomes: { weights: { marsh: 4 }, elsewhere: 0.15 },
     radius: 16,
     name: '{a}mere Fen',
     layout: { shape: 'clearing', inner: 11, innerTile: T.Peat, clear: 14, floor: T.Brush },

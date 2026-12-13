@@ -172,13 +172,16 @@ me.z = sim.tiles.ground(me.pos.x, me.pos.y);
 run(3, () => ({ yaw: up }));
 run(1, () => ({ grab: true, yaw: up }));
 check('on the ground you can pick the anchor up again', anchor.heldBy === me.id);
-const tt = anchor.tether?.top ?? { x: 0, y: 0 };
+const tt = anchor.tether?.top ?? { x: 0, y: 0, z: 0 };
 // Out to open ground (a tree beside the spot would stop the anchor coming along in your hands).
 const open = (a: number): boolean => [0, 1, 2, 3].every((k) => !TILES[sim.tiles.kind(Math.floor(tt.x + Math.cos(a) * (len + 8 + k)), Math.floor(tt.y + Math.sin(a) * (len + 8 + k)))]?.solid);
 let far = Math.atan2(me.pos.y - tt.y, me.pos.x - tt.x);
 for (let k = 1; k < 24 && !open(far); k++) far += (k % 2 ? 1 : -1) * k * 0.13;
-me.pos.x = tt.x + Math.cos(far) * (len + 8);
-me.pos.y = tt.y + Math.sin(far) * (len + 8);
+// A few metres past the chain's reach, counting how high the ship rides over the ground there.
+const rise = tt.z - sim.tiles.ground(tt.x + Math.cos(far) * len, tt.y + Math.sin(far) * len);
+const out = Math.sqrt(Math.max(0, (len + 3) ** 2 - rise ** 2));
+me.pos.x = tt.x + Math.cos(far) * out;
+me.pos.y = tt.y + Math.sin(far) * out;
 me.z = sim.tiles.ground(me.pos.x, me.pos.y);
 run(10, () => ({ forward: 1, yaw: far }));
 check('carrying it off you are held at the end of the chain', anchor.heldBy === me.id && chain() < len + 0.6 && chain() > len - 2, `chain ${chain().toFixed(1)} of ${len} m`);

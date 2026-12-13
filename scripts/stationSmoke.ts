@@ -113,9 +113,14 @@ for (const raised of [false, true]) {
   check(`the smith stocks the rack from their bars and stops when out${where}`, stocked >= 3 && countItem(rack, 'ironBar') < 20, `${stocked} ${JSON.stringify(rack)}`);
   smith.dead = true;
   const carpenter = person('carpenter', 0.5, -1.6);
-  if (bench) carpenter.pos = { x: bench.pos.x + 0.8, y: bench.pos.y };
-  run(sim, Math.ceil(CONTENT.rules.crafting.watch * 20) + 40);
+  // Kept at the bench, as a carpenter's day would wander them off it.
+  const stand = bench ? { x: bench.pos.x + 1.1, y: bench.pos.y } : carpenter.pos;
+  for (let k = 0; k < CONTENT.rules.crafting.watch * 30 && !known.includes('handcart'); k++) {
+    carpenter.pos = { ...stand };
+    run(sim, 1);
+  }
   check(`watching a carpenter at the bench teaches you${where}`, known.includes('handcart'), known.join(','));
+  carpenter.dead = true;
 
   // Enchanting at an altar: the rune picks the enchantment, every shard adds strength; a misfire bursts the rune.
   spawn('altar', me.pos.x - 1.2, me.pos.y - 1.4, at);
