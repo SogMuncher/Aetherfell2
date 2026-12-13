@@ -8,6 +8,7 @@ import { ViewInertia } from '../src/render/entities/viewInertia';
 import { ViewKick } from '../src/render/entities/viewKick';
 import { ViewSwap } from '../src/render/entities/viewSwap';
 import { ViewWork } from '../src/render/entities/viewWork';
+import { ViewTrail } from '../src/render/entities/viewTrail';
 import { check, makeRng, spawner, world } from './smokeKit';
 
 const STEP = 50;
@@ -382,4 +383,16 @@ const walkAt = (v: number) => (b: Body): void => {
   const r = work(60, 'roast');
   const spread = Math.max(...r.xs.slice(60, 180)) - Math.min(...r.xs.slice(60, 180));
   check('roasting over a fire stirs instead of hammering', r.lands.length === 0 && spread > wdef.stir && Math.max(...r.ys.slice(60, 180)) - Math.min(...r.ys.slice(60, 180)) < 0.002, `${(spread * 100).toFixed(1)} cm round`);
+}
+{
+  // A sweep's ribbon covers the same stretch of time at any frame rate.
+  const span = (hz: number): number => {
+    const tr = new ViewTrail();
+    for (let k = 0; k < hz; k++) tr.push(k, k, k, k, k / hz, CONTENT.viewmodel.trail.time);
+    const p = tr.points;
+    return (p.at(-1)?.t ?? 0) - (p[0]?.t ?? 0);
+  };
+  const a = span(30);
+  const b = span(144);
+  check('a swing trail is as long at 144 frames a second as at 30', Math.abs(a - b) < 0.04 && Math.abs(b - CONTENT.viewmodel.trail.time) < 0.02, `${a.toFixed(3)} s and ${b.toFixed(3)} s`);
 }

@@ -75,7 +75,7 @@ export class ViewGlider {
     const topSpeed = Math.max(cruise, def?.glide?.top ?? cruise * 2);
     const air = Math.hypot(e.vel.x - f.wind.x, e.vel.y - f.wind.y, e.vz);
     const across = f.wind.y * Math.cos(f.yaw) - f.wind.x * Math.sin(f.yaw);
-    const ease = Math.min(1, dt * C.ease);
+    const ease = 1 - Math.exp(-dt * C.ease);
     this.taut += (clamp(air / topSpeed, 0, 1.3) - this.taut) * ease;
     this.slack += (clamp(1 - air / (cruise * 0.6), 0, 1) - this.slack) * ease;
     this.cross += (clamp(across / C.windFull, -1, 1) - this.cross) * ease;
@@ -83,8 +83,8 @@ export class ViewGlider {
     this.dive += (clamp(-e.vz / cruise, -1, 1) - this.dive) * ease;
     this.phase += dt * (5 + air * 0.5);
     // Turning banks the canopy into the turn and leaves it trailing a little behind; both ease there.
-    this.roll += (clamp(dyaw * C.bank, -C.maxBank, C.maxBank) - this.roll) * Math.min(1, dt * 4);
-    this.lagX += (clamp(-dyaw * C.lag, -0.08, 0.08) - this.lagX) * Math.min(1, dt * 5);
+    this.roll += (clamp(dyaw * C.bank, -C.maxBank, C.maxBank) - this.roll) * (1 - Math.exp(-dt * 4));
+    this.lagX += (clamp(-dyaw * C.lag, -0.08, 0.08) - this.lagX) * (1 - Math.exp(-dt * 5));
     const W = vp.width;
     const H = vp.height;
     const k = open ? snap(this.t) : this.t * this.t;
