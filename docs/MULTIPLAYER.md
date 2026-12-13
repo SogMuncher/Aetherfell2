@@ -11,6 +11,8 @@
   what is round the friends, never the world): near ones every update, far ones when they moved and every `FEED.recheck` updates.
   Each update spends at most `FEED.budget`, nearest first (a city fills in over a second or two); the first, an oversized one, or one after
   `FEED.ahead` unanswered goes by the sure road. The guest keeps its copy of things the host did not change.
+  A creature's working notes (`ai.think`, `stuck`, `held`, its path…; `BRAIN_NOTES` in `wire.ts`) stay on the host: only its
+  brain reads them, and they change most ticks (12% of a walking friend's updates).
 - Two roads per friend on one PeerJS link: reliable/ordered (join, presses, events, shared record) and `fast` (movement, snapshots).
   The fast road (`peerSetup.ts` openFast) is a negotiated RTCDataChannel with `maxRetransmits: 0` on the sure link's own
   connection. PeerJS's `reliable: false` still resends forever, so old snapshots used to pile up into growing delay.

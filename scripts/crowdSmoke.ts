@@ -3,7 +3,7 @@ import { find, run, visit, world } from './siteKit';
 import { isHostMessage, snapshotFor, unpackFast } from '../src/net/messages';
 import { FEED, FriendFeed, ThingBook } from '../src/net/feed';
 import { GuestFeed } from '../src/net/guestFeed';
-import { packJson, recordThing } from '../src/net/wire';
+import { packJson, recordThing, thingJson } from '../src/net/wire';
 import type { Entity, EntitySnapshot, Vec2 } from '../src/types';
 import { emptyInput } from '../src/types';
 
@@ -187,5 +187,26 @@ if (city) {
   check('a friend far from the city is sent none of it', leaked === 0, `${leaked} city things`);
   check('both friends far apart have their own surroundings exactly', exact(compare(a, FEED.radius)) && exact(compare(b, FEED.radius)), `${say(compare(a, FEED.radius))}; far: ${say(compare(b, FEED.radius))}`);
   check('both stay on the fast road', Math.max(...a.bytes.slice(-20), ...b.bytes.slice(-20)) <= MAX_BYTES);
+}
+// A creature's working notes (when it next thinks, how long it pressed on a wall) stay with its host: they change
+// most ticks and only the host's brain reads them, so a creature counting down to its next thought sends nothing.
+{
+  const brains = [...host.entities.values()].filter((e) => e.ai);
+  const notes = ['think', 'stuck', 'held', 'path', 'aim', 'flock'];
+  const sent = brains.filter((e) => notes.some((k) => k in ((JSON.parse(recordThing(e, host.tick).json) as { ai?: object }).ai ?? {}))).length;
+  const same = brains.filter((e) => recordThing(e, host.tick).json === thingJson(e, host.tick)).length;
+  const e = brains[0];
+  let quiet = false;
+  if (e?.ai) {
+    const was = recordThing(e, host.tick);
+    e.ai.think += 7;
+    e.ai.stuck = (e.ai.stuck ?? 0) + 3;
+    quiet = thingJson(e, host.tick) === was.json;
+    e.ai.think -= 7;
+    e.ai.stuck -= 3;
+  }
+  check('a creature\'s working notes are never sent to a friend', brains.length > 0 && sent === 0, `${sent} of ${brains.length} creatures`);
+  check('the quick "has it changed" test still matches the record', same === brains.length, `${same} of ${brains.length}`);
+  check('a creature changing only its notes counts as unchanged', quiet);
 }
 if (failed) throw new Error(`${failed} crowd check(s) failed`);
