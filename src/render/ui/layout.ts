@@ -102,6 +102,9 @@ export const LAYOUT_CSS = `
 #ui .log:empty { display: none; }
 #ui .log div { opacity: .95; transition: opacity .6s; }
 #ui .panel { position: absolute; pointer-events: auto; }
+#ui .title-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; column-span: all; }
+#ui .title-row h2 { margin: 0 0 6px; }
+#ui .title-row button { padding: 0 8px; font-size: 16px; line-height: 20px; }
 #ui .dialogue { left: 50%; bottom: 110px; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
 #ui .trade { left: 50%; top: 40px; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
 #ui .trade .cols { display: flex; gap: 10px; } #ui .trade .col { flex: 1; min-width: 0; } #ui .trade h3 { margin: 0 0 4px; }
