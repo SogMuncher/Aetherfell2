@@ -23,9 +23,9 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   e.dead = true;
   ctx.emit({ type: 'death', entity: e.id, def: e.def, x: e.pos.x, y: e.pos.y });
   if (!e.actor) ctx.emit({ type: 'propBroken', def: e.def, x: e.pos.x, y: e.pos.y });
-  // Thrown things credit whoever threw them.
+  // Thrown things credit whoever threw them; a death with no blow (bleeding out, burning, poison) credits whoever last hurt it.
   const killer = src ? (src.thrownBy ?? src.id) : -1;
-  state.queues.kills.push({ killer, def: e.def, victim: e.id });
+  state.queues.kills.push({ killer: killer >= 0 ? killer : (e.actor?.lastAttacker ?? -1), def: e.def, victim: e.id });
   const od = def.onDestroy;
   const area = (radius: number, effects: readonly Effect[]): void => {
     state.queues.effects.push({ target: { kind: 'area', x: e.pos.x, y: e.pos.y, z: e.z, radius }, effects, source: src?.id ?? null, from: { x: e.pos.x, y: e.pos.y }, exclude: e.id });

@@ -282,6 +282,25 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   check('a new traveller carries the starting kit from the rules', JSON.stringify(fresh.actor?.inventory) === JSON.stringify(CONTENT.rules.start.inventory) && fresh.actor?.weapon === CONTENT.rules.start.wield);
 }
 
+// A foe the traveller wounded that then bleeds out (or burns, or is poisoned) is still the traveller's kill: quests and skill count it.
+{
+  const { sim, me } = world();
+  arena(sim, Math.floor(me.pos.x), Math.floor(me.pos.y), 12);
+  sim.state.cheats = { stopAi: true };
+  const quest = { id: 9000, title: 'Wolves', giver: 0, giverName: 'Ada', kind: 'cull' as const, targetKind: 'wolf', targetLocation: null, needed: 2, progress: 0, state: 'active' as const, reward: 1 };
+  sim.state.quests.push(quest);
+  const xp0 = me.actor?.sheet.skills.blade.xp ?? 0;
+  for (const [i, ailment] of ['bleeding', 'burning'].entries()) {
+    const wolf = spawner(sim).spawn('wolf', me.pos.x + 5, me.pos.y + i * 3);
+    wolf.hp = 3;
+    sim.state.queues.effects.push({ target: { kind: 'entity', id: wolf.id }, effects: [{ type: 'status', id: ailment, ticks: 400 }], source: me.id, from: null });
+    for (let t = 0; t < 400 && !wolf.dead; t++) run(sim, 1);
+    check(`a wounded foe dies of ${ailment}`, wolf.dead);
+  }
+  check('a foe that bleeds out or burns to death counts for the cull quest', quest.progress === 2, `${quest.progress}/2`);
+  check('and for the skill a kill trains', (me.actor?.sheet.skills.blade.xp ?? 0) > xp0 || (me.actor?.sheet.skills.blade.level ?? 1) > 1);
+}
+
 // New content added purely as data (the fen round): cider warms you, quake composes, peat
 // smoulders, fens hold toads and villages have a brewer.
 {
