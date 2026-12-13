@@ -37,6 +37,8 @@ export class InputSystem {
   pickedItem: () => ItemId | null = () => null;
   /** Set by main: told when a key gets a new item. */
   onQuickSet: (key: number, id: ItemId) => void = () => undefined;
+  /** Set by main: told when a quick key is pressed to use what is in it (0-based), so its pouch can answer. */
+  onQuickUse: (slot: number) => void = () => undefined;
 
   constructor(canvas: HTMLElement, quickDefaults: readonly string[] = []) {
     this.quick = new QuickSlots(quickDefaults);
@@ -90,6 +92,7 @@ export class InputSystem {
     }
     const id = this.quick.get(i);
     if (id) this.useItem = id;
+    this.onQuickUse(i);
   }
 
   /** UI buttons (inventory, dialogue) feed choices through here. */

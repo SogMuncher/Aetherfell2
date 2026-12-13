@@ -17,6 +17,8 @@ export class Hud {
   private readonly vessels: Vessels;
   private readonly quickbar: HTMLElement;
   private quickKey = '';
+  private counts: number[] = [];
+  private flashed: { slot: number; ok: boolean; until: number } | null = null;
   private readonly spellbar: HTMLElement;
   private spellbarKey = '';
   private readonly compass: HTMLElement;
@@ -87,6 +89,11 @@ export class Hud {
     if (num) num.textContent = w.away ? '' : `${pct}%`;
   }
 
+  /** A pouch answers its key: a gold flash when something is in it, a red shake when it is empty. */
+  flash(slot: number): void {
+    this.flashed = { slot, ok: (this.counts[slot] ?? 0) > 0, until: performance.now() + 450 };
+  }
+
   /** The quick-use belt: a pouch per key with the picture of what is in it and how many you carry. */
   private updateQuickbar(inv: readonly ItemStack[], quick: readonly string[]): void {
     const have = (id: string): number =>
@@ -95,11 +102,15 @@ export class Hud {
     // What the pouch shows: the item itself, or for 'anything throwable' the first such thing carried.
     const shown = (id: string): string => (id === '@throwable' ? (inv.find((s) => itemDef(CONTENT, s.id)?.thrown)?.id ?? '') : id);
     const parts = quick.map((id, i) => ({ i, id, n: id ? have(id) : 0, pic: id ? shown(id) : '' }));
-    const key = parts.map((p) => `${p.i}${p.id}${p.n}${p.pic}`).join('|');
+    const f = this.flashed;
+    if (f && performance.now() > f.until) this.flashed = null;
+    const lit = (i: number): string => (this.flashed?.slot === i ? (this.flashed.ok ? ' used' : ' nope') : '');
+    const key = `${parts.map((p) => `${p.i}${p.id}${p.n}${p.pic}`).join('|')}|${this.flashed ? `${this.flashed.slot}${this.flashed.ok}${this.flashed.until}` : ''}`;
     if (key === this.quickKey) return;
     this.quickKey = key;
+    this.counts = parts.map((p) => p.n);
     this.quickbar.innerHTML = parts
-      .map((p) => `<div class="pocket${p.n > 0 && p.pic ? '' : ' empty'}" data-tip="${esc(p.id ? `${name(p.id)}${p.n ? ` ×${p.n}` : ' (none left)'}` : 'Empty pouch')}\nKey ${p.i + 1}${p.id ? '' : ': click an item in the bag, then this number'}"><kbd>${p.i + 1}</kbd>${p.pic ? `<img alt="" src="${iconUrl(p.pic)}">` : ''}${p.n > 1 ? `<span class="n">${p.n}</span>` : ''}</div>`)
+      .map((p) => `<div class="pocket${p.n > 0 && p.pic ? '' : ' empty'}${lit(p.i)}" data-tip="${esc(p.id ? `${name(p.id)}${p.n ? ` ×${p.n}` : ' (none left)'}` : 'Empty pouch')}\nKey ${p.i + 1}${p.id ? '' : ': click an item in the bag, then this number'}"><kbd>${p.i + 1}</kbd>${p.pic ? `<img alt="" src="${iconUrl(p.pic)}">` : ''}${p.n > 1 ? `<span class="n">${p.n}</span>` : ''}</div>`)
       .join('');
   }
 
