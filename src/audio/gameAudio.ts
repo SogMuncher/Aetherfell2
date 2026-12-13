@@ -13,6 +13,7 @@ import type { SpokenMarks, Utterance, VoiceProfile } from './sfx';
 import { bodySounds } from './bodySounds';
 import { worldSounds } from './worldSounds';
 import { WingSounds } from './wingSounds';
+import { WorkSounds } from './workSounds';
 import { CraftSounds } from './craftSounds';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -47,6 +48,7 @@ export class GameAudio {
   private sampleTimer = 0;
   private crafts = new CraftSounds();
   private wings = new WingSounds();
+  private work = new WorkSounds();
   volume = 0.49;
   musicVolume = 0.64;
   /** 0..1 levels from the settings menu (applied on start and whenever they change). */
@@ -247,6 +249,7 @@ export class GameAudio {
     }
     if (!bodySounds(this, ev, state, localId)) worldSounds(this, ev, state, localId);
     this.crafts.onEvent(this, ev);
+    this.work.onEvent(this, ev, localId);
   }
 
   /** Called every frame: steer the ambient bed and schedule birds, crickets, howls and music. */
@@ -281,5 +284,6 @@ export class GameAudio {
     e.room.update(dt, me, matter, CONTENT.realms[state.realm]?.sky === false);
     this.crafts.update(this, state, me, dt);
     this.wings.update(this, state, me, dt);
+    this.work.update(this, state, me);
   }
 }

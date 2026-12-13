@@ -6,6 +6,7 @@ import { emitFire, type FireSink } from './fireEmitter';
 import { emitThings, type MoteSink } from './thingEmitters';
 import { emitGlideTrails } from './glideTrails';
 import { emitKitGhosts } from './kitGhost';
+import { WorkDust } from './workDust';
 import { emitRapids, emitSplash } from './splashEmitter';
 import { spellBeam, spellBurst, spellCone, spellGlow, spellHand, spellNova, spellTrail, spellWard, type SpellSink } from './spellEmitters';
 import { type KindMote, fx } from './particleKinds';
@@ -28,6 +29,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
   /** The one particle system: every particle, the crumble's pixels included (gpu/gpuMotes.ts draws them). */
   readonly motes = new Motes();
   private time = 0;
+  private work = new WorkDust();
   opacity = 1;
   get clock(): number {
     return this.time;
@@ -97,6 +99,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
 
 
   onEvent(e: SimEvent, state: SimState, localId: number | null): void {
+    this.work.onEvent(this, e, state, localId);
     switch (e.type) {
       case 'hit': {
         if (e.parried) this.play(fx('parry'), e.x, e.y, e.z);
@@ -227,6 +230,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     emitThings(this, state, camX, camY, dt);
     emitGlideTrails(this, state, camX, camY);
     emitKitGhosts(this, state, camX, camY, dt);
+    this.work.emit(this, state, camX, camY);
     emitRapids(this, tiles, camX, camY, dt);
     // Rain splashes on the ground around the eye.
     if (env.rain > 0.05) {

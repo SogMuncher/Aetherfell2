@@ -20,6 +20,7 @@
   Recipes (`content/recipes.ts`): every input touched (bag scan, items + `tags`, `sheet.touched`) -> `sheet.known`; input `craft`
   starts `actor.working`, ticks by real seconds (paused past `crafting.reach`, broken off if hurt), takes inputs, gives an item or
   sets a thing down. Window: `render/ui/craftWindow.ts` (K). Skills `craft`, `labour` (carry limit `rules.carry`).
+  Heard and seen (`workMaterials`/`madeMaterial`): a stroke each `crafting.stroke` ticks of `actor.working` (`audio/workSounds.ts`, `vfx/workDust.ts`), `crafted` the finish.
   Workplaces (`content/stations.ts`, check `stationSmoke`): a recipe's `at` needs a thing whose `workplace` kind stands within
   `heatReach` on the same floor (bench, forge (also heat), anvil, tannery, loom); smithies and workshops are furnished with them.
   Gear (`content/gearRecipes.ts`): every form x material with a `worked` item gets a `make:<form>:<material>` row (`grade`: quality by

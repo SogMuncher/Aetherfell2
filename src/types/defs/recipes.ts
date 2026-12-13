@@ -101,6 +101,8 @@ export interface CraftRules {
   /** Metres your gaze reaches when laying a cell; metres ahead a kit's door stands. */
   placeReach: number;
   kitDistance: number;
+  /** Ticks of work between one stroke and the next (the tap, saw or hammer you hear and the dust you see). */
+  stroke: number;
   /** Graded gear: chance of crude at the needed level, and levels above it for fine and masterwork. */
   grade: { crude: number; fine: number; master: number };
   /** Enchanting misfires (the rune bursts) by this chance, plus per strength, less per level of skill above the recipe's. */
