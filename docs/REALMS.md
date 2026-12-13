@@ -57,13 +57,14 @@
 - Passages (`StructureDef.passage`, form `passage`, `builder/passage.ts`; the `barrow` recipe): a population entry with
   `build` (a site's stair down) joins the plan as that structure, mouth at the entry's spot (`siteFeatures.ts`; bare stair
   if no room). Chunkgen sinks the ground inside its walls (`digPassages`), so its stair goes down into the land, then a
-  square S of hallway and a second stair to a sealed foot. Its way (`wayDown`, `portal.walk`: taken by walking past it,
-  `sim/interaction/portal.ts`) stands mid-hallway with an `Entity.passage` ref. Walking past it swaps the realms and
+  square S of hallway and a second stair to a sealed foot (never in water). The drawn land sinks the same (`passageDig.ts`,
+  `WorldSample.sunk`). Its way (`wayDown`, `portal.walk`: taken by crossing the line through it across its `angle`, either
+  way, so turning back crosses again; `sim/interaction/portal.ts`) stands mid-hallway with an `Entity.passage` ref. Crossing swaps the realms and
   `passageTwin.ts` meets (or raises once) the same hallway below, open at the foot, outside in the realm's rock, with a
-  tunnel dug to open floor; the party walks on with its speed, only lifted to the twin's level (`travel.ts walkOn`).
+  tunnel dug to open floor, solid things of that realm in it removed; the party walks on with its speed, only lifted to the twin's level (`travel.ts walkOn`).
   Render eases the light between realms (`env.ts realmEase`), so the swap is unseen. Check: `passageSmoke.ts`.
 - Ways: `ThingDef.portal` (`descent` / `ascent`). Whole party must be within `RealmDef.gather` m. On return the
-  surface catches up (<= 200 interaction passes). `RealmDef.wipe` = where a downed party wakes (no `arrival` way is raised there: they must find a real one); a player who wakes unrevived (wipe or by the road) leaves their bag where they fell.
+  surface catches up (<= 200 interaction passes, 10 a tick: `SimState.catchUp`). `RealmDef.wipe` = where a downed party wakes (no `arrival` way is raised there: they must find a real one); a player who wakes unrevived (wipe or by the road) leaves their bag where they fell.
 - `RealmDef.scatter` lines what lies in every hall (`under` limits it to halls under given places); `habitats[].realm`
   says where a creature lives. There is one dungeon: every way down reaches the same network.
 

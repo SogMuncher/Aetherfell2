@@ -154,7 +154,7 @@ export interface StructureReport {
   /** Height of the ground-floor surface. */
   floor: number;
   /** A passage's mid-way point, on its floor (where its way stands). */
-  way?: { x: number; y: number; z: number };
+  way?: { x: number; y: number; z: number; angle: number };
   storeys: number;
   /** The cell just outside the door, where you would stand to enter. */
   doorX: number;

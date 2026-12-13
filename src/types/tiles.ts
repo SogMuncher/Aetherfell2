@@ -217,6 +217,8 @@ export interface WorldSample {
   paved?: number;
   /** Height of river or lake water over this point, when there is some (the sea is where `ground` < 0). */
   water?: number;
+  /** Metres `ground` was sunk here after the shore rule (a barrow's inside), so a shore levelled after it sinks as much. */
+  sunk?: number;
 }
 
 /** Deterministic land sampler — what the renderer uses for anything beyond loaded tiles. */

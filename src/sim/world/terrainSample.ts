@@ -5,6 +5,7 @@ import { octavesFor, type Terrain } from './terrain';
 import { carve } from './water';
 import { farBuiltAt } from './farPlaces';
 import { nearGround } from './bridgeEnds';
+import { passageSink } from './passageDig';
 
 function farRoad(land: Terrain, x: number, y: number, g: number, detail: number): number {
   const r = CONTENT.world.roads;
@@ -26,8 +27,9 @@ export function sampleLand(land: Terrain, x: number, y: number, detail: number):
     if (ws && detail > 32) g = carve(g, ws);
     if (ws && ws.edge < 0) water = ws.level;
   }
-  // Near cells show bridge ends level with their ramps, as the chunks have them.
-  if (detail <= 2) g = nearGround(land, x, y, g);
+  // Near cells show bridge ends level with their ramps and barrows' sunk ground, as the chunks have them (else the land is drawn over the stair).
+  const sunk = detail <= 2 ? passageSink(land.sitesNear(x, y), x, y) : 0;
+  if (detail <= 2) g = nearGround(land, x, y, g) - sunk;
   const biome = land.biomeAt(x, y, g);
   let built: TileKind | null = null;
   let cleared = false;
@@ -61,6 +63,8 @@ export function sampleLand(land: Terrain, x: number, y: number, detail: number):
   const nearSite = built !== null || cleared;
   const out: WorldSample = { ground: g, biome, trees: nearSite ? 0 : land.treeDensity(x, y, biome), road: farRoad(land, x, y, g, detail), built };
   if (floor !== null && paved > 0) (out.floor = floor), (out.paved = paved);
-  if (water !== undefined) out.water = water;
+  // Sunk ground is a barrow's dry floor (chunkgen lays it after the water), never a river's bed.
+  if (water !== undefined && sunk <= 0) out.water = water;
+  if (sunk > 0) out.sunk = sunk;
   return out;
 }

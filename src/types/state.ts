@@ -68,6 +68,8 @@ export interface SimState {
   realm: RealmId;
   /** The other realms, set aside as they were left. */
   stash: Record<RealmId, RealmWorld>;
+  /** Passes of the realm just entered still to catch up on the time it was left (a few run each tick, `travel.ts`). */
+  catchUp?: number;
   /** The 3D layer: floors above floors, roofs, stairs, bridges. */
   volume: Volume;
   /** Tile keys changed this tick (emitted as tileChanged events). */

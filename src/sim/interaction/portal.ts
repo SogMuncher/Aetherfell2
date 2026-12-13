@@ -2,7 +2,10 @@
 import type { Entity, SimContext, ThingDef } from '../../types';
 import { thingDef } from '../../content';
 
-/** A traveller stepping within a walk-in way's reach this tick (not already within it) takes it. */
+/**
+ * A traveller crossing a walk-in way's line this tick (across its facing, within its reach to either side) takes it. A line,
+ * not a ring: whoever turns back after crossing crosses it again, so the realm always matches the side they stand on.
+ */
 export function walkWays(ctx: SimContext): void {
   const { state } = ctx;
   if (state.queues.travel.length > 0) return;
@@ -13,9 +16,12 @@ export function walkWays(ctx: SimContext): void {
       const way = thingDef(ctx.content, e.def).portal;
       const r = way?.walk;
       if (!way || !r || Math.abs(p.z - e.z) > 1.5) continue;
-      const now = Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y);
-      const was = Math.hypot(p.prev.x - e.pos.x, p.prev.y - e.pos.y);
-      if (now <= r && was > r) usePortal(ctx, p, e, way);
+      const ax = Math.cos(e.angle);
+      const ay = Math.sin(e.angle);
+      const now = (p.pos.x - e.pos.x) * ax + (p.pos.y - e.pos.y) * ay;
+      const was = (p.prev.x - e.pos.x) * ax + (p.prev.y - e.pos.y) * ay;
+      const side = Math.abs((p.pos.y - e.pos.y) * ax - (p.pos.x - e.pos.x) * ay);
+      if (side <= r && now < 0 !== was < 0) usePortal(ctx, p, e, way);
     }
   }
 }

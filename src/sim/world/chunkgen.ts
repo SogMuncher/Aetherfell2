@@ -8,6 +8,7 @@ import type { Terrain } from './terrain';
 import { structuresIn } from './sites';
 import type { SiteLayout } from './sites';
 import type { WaterSpot } from './water';
+import { passageDepth } from './passageDig';
 import { harbourTile, harboursNear } from './crossings';
 import { approachGround, spansNear, underDeck } from './bridgeEnds';
 
@@ -133,9 +134,8 @@ function digPassages(c: Chunk, sites: readonly SiteLayout[]): void {
   for (const site of sites) {
     for (const st of structuresIn(site, ox - 1, oy - 1, ox + CHUNK_SIZE, oy + CHUNK_SIZE)) {
       const def = CONTENT.structures[st.id];
-      const P = def?.passage;
-      if (!def || !P) continue;
-      const dig = P.down[0] + P.down[1] + 3;
+      const dig = passageDepth(st);
+      if (!def || dig <= 0) continue;
       const floor = tileCode(def.materials.floor[0] ?? 'flagstone');
       for (let y = Math.max(st.y + 1, oy); y <= Math.min(st.y + st.fy - 1, oy + CHUNK_SIZE); y++) {
         for (let x = Math.max(st.x + 1, ox); x <= Math.min(st.x + st.fx - 1, ox + CHUNK_SIZE); x++) {
