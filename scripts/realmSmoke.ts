@@ -9,7 +9,8 @@ import { underAt } from '../src/sim/world/underSpot';
 import { landOf } from '../src/sim/world/terrain';
 import { wayHit } from '../src/sim/world/roads';
 import { VolumeStore } from '../src/sim/world/volume';
-import { TILES } from '../src/content/tiles';
+import { TILES, tileCode } from '../src/content/tiles';
+import { shapeId } from '../src/content/shapes';
 import type { SiteLayout } from '../src/sim/world/sites';
 import type { Entity, InputSnapshot, SimEvent } from '../src/types';
 import { CHUNK_SIZE, GROUND_Z, Tile, emptyInput } from '../src/types';
@@ -242,6 +243,30 @@ const Y = 5000;
   run(sim, 3);
   const bag = [...sim.state.entities.values()].some((o) => o.stored?.some((x) => x.id === 'coin' && x.count === 77) && Math.hypot(o.pos.x - fell.x, o.pos.y - fell.y) < 6);
   check('the bag lies below where they fell, to go back for', bag);
+}
+
+// ---- woken where a house stands overhead: set down clear of its walls, never inside them or up on its roof ----
+{
+  const { sim, me, friend } = world(97);
+  const [x0, y0] = [3000.5, 3000.5];
+  for (const e of [me, friend]) {
+    e.pos.x = e.prev.x = x0 + 12;
+    e.pos.y = e.prev.y = y0;
+    e.z = e.prevZ = sim.tiles.ground(x0 + 12, y0);
+  }
+  run(sim, 10);
+  const cube = shapeId('cube');
+  const stone = tileCode('stoneWall');
+  for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) {
+    const g = Math.floor(sim.tiles.ground(x0 + x, y0 + y));
+    for (let z = g; z < g + 4; z++) sim.state.volume.set(Math.floor(x0) + x, Math.floor(y0) + y, z, cube, stone);
+  }
+  sim.state.queues.travel.push({ to: 'underworld', x: x0, y: y0, by: me.id, magic: true });
+  run(sim, 2);
+  sim.state.queues.travel.push({ to: 'overworld', x: x0, y: y0, by: me.id, wiped: true });
+  run(sim, 1);
+  const clear = (e: Entity): boolean => !sim.state.volume.solidBetween(e.pos.x, e.pos.y, e.z + 0.6, e.z + 1.7) && Math.abs(e.z - sim.tiles.ground(e.pos.x, e.pos.y)) < 0.6;
+  check('woken under a house, the party is set down clear of its walls, on the ground', sim.state.realm === 'overworld' && clear(me) && clear(friend), `${me.z.toFixed(1)} / ${friend.z.toFixed(1)}`);
 }
 
 // ---- on the ground: waking far off, the fallen bag still waits where they fell ----

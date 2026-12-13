@@ -54,8 +54,11 @@ export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): 
   }
   const def = CONTENT.realms[t.to];
   const spot = t.z !== undefined;
-  const base = spot ? { x: t.x, y: t.y } : openFloorNear(tiles, t.x, t.y);
-  const z0 = t.z ?? tiles.ground(base.x, base.y);
+  const vol = state.volume;
+  const base = spot ? { x: t.x, y: t.y } : openFloorNear(tiles, t.x, t.y, 40, vol);
+  // On any low floor there (a slab, a deck), never inside it.
+  const stand = (x: number, y: number): number => vol.standAt(x, y, tiles.ground(x, y), 1.8);
+  const z0 = t.z ?? stand(base.x, base.y);
   // The way back stands where they arrive.
   const marker = t.wiped || t.magic ? undefined : def?.arrival?.thing;
   if (marker !== undefined) {
@@ -70,8 +73,8 @@ export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): 
     const a = (k / Math.max(1, party.length)) * Math.PI * 2 + 0.6;
     // Set down on a spot (an inn's floor), they stand close: anywhere else may be inside a wall.
     const r = spot ? (k === 0 ? 0 : 0.5) : k === 0 ? 1.4 : 1.8;
-    const at = spot ? { x: base.x + Math.cos(a) * r, y: base.y + Math.sin(a) * r } : openFloorNear(tiles, base.x + Math.cos(a) * r, base.y + Math.sin(a) * r, 6);
-    const z = spot ? z0 + 0.05 : tiles.ground(at.x, at.y);
+    const at = spot ? { x: base.x + Math.cos(a) * r, y: base.y + Math.sin(a) * r } : openFloorNear(tiles, base.x + Math.cos(a) * r, base.y + Math.sin(a) * r, 6, vol);
+    const z = spot ? z0 + 0.05 : stand(at.x, at.y);
     e.pos.x = at.x;
     e.pos.y = at.y;
     e.prev.x = at.x;
