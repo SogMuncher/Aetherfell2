@@ -1,7 +1,7 @@
 // Building by hand: cells of the 3D layer laid where you look, ground paved, kits raised, and homes claimed by a bed or hearth you set down
 import type { Entity, RecipeDef, SimContext } from '../../types';
 import { shapeByte } from '../../types';
-import { facingRot, kitSize, thingDef } from '../../content';
+import { facingRot, kitSite, kitSize, thingDef } from '../../content';
 import { climbs, shapeId } from '../../content/shapes';
 import { tileCode } from '../../content/tiles';
 import { raiseFacing } from '../raise';
@@ -67,10 +67,35 @@ function paveProblem(ctx: SimContext, e: Entity, tile: string): string | null {
   return null;
 }
 
+/** A kit's building needs its ground and a step round it clear of water, stone and walls (plants are cleared; up on a floor the ground below is no matter), and nothing built or standing where it goes. */
+function kitProblem(ctx: SimContext, e: Entity, structure: string): string | null {
+  const def = ctx.content.structures[structure];
+  if (!def) return null;
+  const b = kitSite(def, e, ctx.content.rules.crafting.kitDistance);
+  const up = e.z > ctx.tiles.ground(e.pos.x, e.pos.y) + 0.5;
+  for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
+    for (let y = b.y0 - 1; y <= b.y1 + 1; y++) {
+      const info = ctx.tiles.info(x, y);
+      const plant = info.shape === 'billboard' && info.material !== 'stone';
+      if (!up && info.liquid) return 'It cannot stand in water.';
+      if (!up && !plant && ctx.tiles.blocked(x + 0.5, y + 0.5)) return `The ${info.name} is in the way.`;
+      if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) continue;
+      const base = Math.floor(up ? e.z : ctx.tiles.ground(x + 0.5, y + 0.5));
+      for (let k = 0; k < 4; k++) if (ctx.matter.solid(x, y, base + k)) return 'Something is built there already.';
+    }
+  }
+  const inside = ctx.query.near((b.x0 + b.x1 + 1) / 2, (b.y0 + b.y1 + 1) / 2, Math.hypot(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1) / 2 + 1).some((o) => {
+    const r = thingDef(ctx.content, o.def).body.radius;
+    return !o.dead && thingDef(ctx.content, o.def).body.solid && o.pos.x > b.x0 - r && o.pos.x < b.x1 + 1 + r && o.pos.y > b.y0 - r && o.pos.y < b.y1 + 1 + r;
+  });
+  return inside ? 'Someone is standing where it would go.' : null;
+}
+
 /** Why the made cell, paving or building cannot go where you are looking, or null. */
 export function buildProblem(ctx: SimContext, e: Entity, r: RecipeDef): string | null {
   const m = r.makes;
-  if (m.structure || !m.tile) return null;
+  if (m.structure) return kitProblem(ctx, e, m.structure);
+  if (!m.tile) return null;
   if (m.ground) return paveProblem(ctx, e, m.tile);
   return placeProblem(ctx, aimCell(ctx, e), m.tall ?? 1);
 }
