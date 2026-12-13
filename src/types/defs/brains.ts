@@ -1,6 +1,7 @@
 import type { GearRoll } from '../gear';
 import type { ItemId, RealmId, RuneId, ThingId } from './ids';
 import type { TileKind } from '../tiles';
+import type { BiomeWeights } from '../worldgen';
 
 
 /**
@@ -203,6 +204,8 @@ export interface HabitatDef {
   nightGroup: [number, number];
   /** Keeps this many metres outside lived-in places (sites with villagers): never turns up in a town. */
   clear?: number;
+  /** Scales how many hang around by the biome where they would turn up (deer thick in woods, boar rare on the steppe). */
+  biomes?: BiomeWeights;
 }
 
 /** Where a population entry is placed in a site. */

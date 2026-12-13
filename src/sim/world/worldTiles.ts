@@ -1,4 +1,4 @@
-import type { Chunk, ShownState, SimState, TileAccess, TileCellData, TileInfo, TileKind } from '../../types';
+import type { BiomeId, Chunk, ShownState, SimState, TileAccess, TileCellData, TileInfo, TileKind } from '../../types';
 import { CHUNK_SIZE, SHOWN_STATES, TICK_RATE, Tile, packKey } from '../../types';
 import { TILES } from '../../content/tiles';
 import { CONTENT } from '../../content';
@@ -191,6 +191,10 @@ export class WorldTiles implements TileAccess {
     if (inf.shape === 'block') return g + inf.height;
     if (inf.level) return Math.max(g, this.waterLevel(x, y));
     return g;
+  }
+
+  biome(x: number, y: number): BiomeId {
+    return this.terrain.biomeAt(x, y, this.ground(x, y));
   }
 
   waterLevel(x: number, y: number): number {

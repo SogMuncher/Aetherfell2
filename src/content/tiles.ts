@@ -84,6 +84,7 @@ const BASE: Record<string, TileEntry> = {
   flowers: { name: 'wild flowers', floor: 'grass', material: 'grass', shape: 'billboard', sprite: 'flowers', leafy: 0.3, flammability: 0.15, fuel: 40 },
   reeds: { name: 'reeds', floor: 'sedge', material: 'grass', shape: 'billboard', sprite: 'reeds', leafy: 0.4, flammability: 0.55, fuel: 70 },
   cairn: { name: 'cairn', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'cairn', height: 1.5 },
+  oreOutcrop: { durability: 220, breaksInto: 'gravel', yield: { loot: 'yield.ore', tool: 'quarry', skill: 'labour' }, name: 'ore-stained outcrop', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'oreOutcrop', height: 1.4, far: [104, 112, 96] },
   crystals: { name: 'crystal outcrop', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'crystals', height: 1.2, far: [120, 110, 150] },
   haystack: { durability: 18, breaksInto: 'grass', name: 'haystack', floor: 'grass', material: 'grass', shape: 'billboard', solid: true, sprite: 'haystack', height: 2, flammability: 0.9, fuel: 140, far: [190, 164, 84] },
   woodpile: { durability: 45, breaksInto: 'grass', name: 'woodpile', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'woodpile', height: 1, flammability: 0.35, fuel: 255 },

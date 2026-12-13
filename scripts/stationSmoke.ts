@@ -8,6 +8,8 @@ import { addItem, bagOf, countItem } from '../src/types';
 
 const AXE = 'gear:axe:iron:common';
 
+// No wolves or boar wandering in from the woods round the start while the crafters work.
+(CONTENT.habitats as unknown[]).length = 0;
 for (const raised of [false, true]) {
   const where = raised ? ' on a 3D floor' : '';
   const { sim, me } = world();

@@ -67,6 +67,12 @@ export interface BiomeWhen {
 }
 
 /** A kind of landscape: when it appears, what ground it is made of, what grows there, how it looks from afar. */
+/** How much a thing favours each biome: its weight there, or `elsewhere` (default 1) in a biome left out; 0 keeps it out. */
+export interface BiomeWeights {
+  readonly weights: Readonly<Record<string, number>>;
+  readonly elsewhere?: number;
+}
+
 export interface BiomeDef {
   readonly name: string;
   /** Motes floating in the air of this landscape (pollen, dust, ash). */
