@@ -24,6 +24,8 @@ export const VIEWMODEL: ViewmodelDef = {
   motion: { aim: 11, home: 7, draw: 0.3, lag: 0.35, through: 0.45, tapWind: 0.45, windReach: 0.25, hold: 0.08 },
   carry: { y: -0.12 },
   sway: { walk: 0.012, breath: 0.004, turn: 0.35, follow: 9 },
+  inertia: { side: 0.15, up: 0.1, ahead: 0.12, stiff: 120, damp: 16, most: 0.06, tilt: 2, reset: 2 },
+  bobFade: 10,
   kick: { stiff: 260, damp: 14, push: 0.07, twist: 0.35 },
   // A caught blow pushes the guard the way it travelled: a sweep to the attacker's left comes from your left and shoves right, a chop drives it down, a thrust back at you.
   // Diagonals left out are the mix of their neighbours, read at the blow's analog angle.

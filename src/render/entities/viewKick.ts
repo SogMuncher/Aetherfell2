@@ -57,9 +57,13 @@ export class ViewKick {
     const k = CONTENT.viewmodel.kick;
     const p = this.p;
     const v = this.v;
-    for (const a of ['x', 'y', 'z', 'r'] as const) {
-      v[a] += (-k.stiff * p[a] - k.damp * v[a]) * dt;
-      p[a] += v[a] * dt;
+    // Small steps: one whole frame's step made the stiff spring ring longer, or blow up, at low frame rates.
+    for (let left = dt; left > 1e-6; left -= 1 / 240) {
+      const h = Math.min(left, 1 / 240);
+      for (const a of ['x', 'y', 'z', 'r'] as const) {
+        v[a] += (-k.stiff * p[a] - k.damp * v[a]) * h;
+        p[a] += v[a] * h;
+      }
     }
     pose.x += p.x;
     pose.y += p.y;

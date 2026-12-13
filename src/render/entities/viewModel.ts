@@ -7,6 +7,7 @@ import type { Surface } from '../vfx/glow';
 import { blitWarped, heldSprite, warpPoints } from './spriteWarp';
 import type { Warp, WarpPoints } from './spriteWarp';
 import { ViewKick } from './viewKick';
+import { ViewInertia } from './viewInertia';
 import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, swingOut, toHand } from './viewPose';
@@ -31,6 +32,8 @@ export interface ViewFrame {
   /** The walk's phase (a footfall each half turn) and strength (0 still, 1 walking, more running). */
   bob: number;
   bobAmp: number;
+  /** Your eye's place in the world without the walk's bob (the item's weight swings against its changes of speed). */
+  eye: { x: number; y: number; z: number };
   /** 0..1 between sim ticks, for your own traveller. */
   alpha: number;
   dt: number;
@@ -54,6 +57,9 @@ export class ViewModel {
   /** Remembered tip and ribbon-start positions on screen, newest last. */
   private readonly trail: { tx: number; ty: number; mx: number; my: number; t: number }[] = [];
   private readonly kick = new ViewKick();
+  private readonly inertia = new ViewInertia();
+  /** How much of the walk's bob the hand shows: none mid-swing, eased back after. */
+  private walkMix = 1;
   /** Putting away / drawing (R): what was in the hand before, and how far along the move is (0..1; past half the new item rises). */
   private swapFrom: string | null = null;
   private swapT = 1;
@@ -169,11 +175,12 @@ export class ViewModel {
     const dip = this.swapT < 1 ? smooth(1 - Math.abs(this.swapT * 2 - 1)) : 0;
     const pose: HandPose = toHand(dip > 0 ? mix(cur, fromHand(vm.stow.pose), dip) : cur);
     const walk = Math.abs(Math.sin(f.bob));
-    if (!sw && !c) {
-      // Walking bobs the hand in a figure of eight; breathing lifts it a little.
-      pose.y += (walk - 0.4) * vm.sway.walk * f.bobAmp + Math.sin(f.time * 1.7) * vm.sway.breath;
-      pose.x += Math.sin(f.bob) * vm.sway.walk * 0.6 * f.bobAmp;
-    }
+    // Walking bobs the hand in a figure of eight (faded out while swinging, never cut); breathing lifts it a little.
+    this.walkMix += ((sw || c ? 0 : 1) - this.walkMix) * (1 - Math.exp(-vm.bobFade * dt));
+    const bob = f.bobAmp * this.walkMix;
+    pose.y += (walk - 0.4) * vm.sway.walk * bob + Math.sin(f.time * 1.7) * vm.sway.breath * this.walkMix;
+    pose.x += Math.sin(f.bob) * vm.sway.walk * 0.6 * bob;
+    this.inertia.apply(pose, f.eye, f.yaw, dt, vm.inertia);
     if (e.actor?.holding != null) pose.y += vm.carry.y;
     // Turning the view drags the item behind it, then it catches up.
     const catchUp = Math.min(1, vm.sway.follow * dt);

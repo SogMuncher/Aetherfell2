@@ -3,7 +3,9 @@ import { TickClock } from '../src/clock';
 import { CameraJolt } from '../src/render/cameraJolt';
 import { CameraEye, type EyeBody } from '../src/render/cameraEye';
 import { CONTENT } from '../src/content';
-import type { SimEvent } from '../src/types';
+import type { HandPose, SimEvent } from '../src/types';
+import { ViewInertia } from '../src/render/entities/viewInertia';
+import { ViewKick } from '../src/render/entities/viewKick';
 import { check, makeRng, spawner, world } from './smokeKit';
 
 const STEP = 50;
@@ -208,4 +210,56 @@ const walkAt = (v: number) => (b: Body): void => {
   b.downed = true;
   const down = ride(60, eye, b, () => {});
   check('being knocked down lowers the eye over a moment, not in one frame', (down.z[0] as number) > ed.height - 0.3 && Math.abs((down.z[59] as number) - ed.downed) < 0.01, `${(down.z[0] as number).toFixed(2)} m then ${(down.z[59] as number).toFixed(2)} m`);
+}
+
+// --- The held item's weight (render/entities/viewInertia.ts) and its blow spring, at any frame rate.
+{
+  const def = CONTENT.viewmodel.inertia;
+  const swing = (hz: number, path: (t: number) => { x: number; y: number; z: number }, seconds: number): { pose: HandPose; lo: HandPose; hi: HandPose } => {
+    const inn = new ViewInertia();
+    const lo = { x: 0, y: 0, z: 0, lean: 0, pitch: 0, roll: 0, reach: 1 };
+    const hi = { ...lo };
+    let pose = { ...lo };
+    for (let k = 0; k <= seconds * hz; k++) {
+      pose = { ...lo, x: 0, y: 0, z: 0 };
+      pose.x = pose.y = pose.z = 0;
+      inn.apply(pose, path(k / hz), 0, 1 / hz, def);
+      for (const a of ['x', 'y', 'z'] as const) {
+        lo[a] = Math.min(lo[a], pose[a]);
+        hi[a] = Math.max(hi[a], pose[a]);
+      }
+    }
+    return { pose, lo, hi };
+  };
+  // Standing, then walking ahead (+x, the view's way) at 4 m/s from 0.5 s.
+  const go = (t: number) => ({ x: Math.max(0, t - 0.5) * 4, y: 0, z: 10 });
+  const a = swing(60, go, 2.5);
+  const b = swing(144, go, 2.5);
+  check('setting off swings the item back toward you a little, then it settles while you walk on', a.lo.z < -0.008 && a.lo.z > -def.most && Math.abs(a.pose.z) < 1e-3, `${(a.lo.z * 100).toFixed(1)} cm back, ${(a.pose.z * 1000).toFixed(2)} mm after 2 s`);
+  check('the same at 60 and 144 frames a second', Math.abs(a.lo.z - b.lo.z) < 0.004, `${(a.lo.z * 100).toFixed(1)} vs ${(b.lo.z * 100).toFixed(1)} cm`);
+  // A jump: up at 7.2 m/s, falling under gravity, landing 0.65 s later.
+  const hop = (t: number) => {
+    const s = Math.min(Math.max(0, t - 0.5), 0.6545);
+    return { x: 0, y: 0, z: 10 + 7.2 * s - 11 * s * s };
+  };
+  const j = swing(60, hop, 2.5);
+  check('a jump and its landing swing the item down, then it settles', j.lo.y < -0.01 && j.lo.y > -def.most && Math.abs(j.pose.y) < 1e-3, `${(j.lo.y * 100).toFixed(1)} cm`);
+  const side = swing(60, (t) => ({ x: 0, y: Math.max(0, t - 0.5) * 4, z: 10 }), 2);
+  check('a sidestep to the right leaves the item to the left a moment', side.lo.x < -0.008 && side.hi.x < 0.004, `${(side.lo.x * 100).toFixed(1)} cm`);
+  const door = swing(60, (t) => ({ x: t < 1 ? 0 : 500, y: 0, z: 10 }), 2);
+  check('going through a door to elsewhere does not swing it', Math.max(-door.lo.x, door.hi.x, -door.lo.z, door.hi.z, -door.lo.y, door.hi.y) < 1e-6);
+}
+{
+  const peak = (hz: number): number => {
+    const kick = new ViewKick();
+    kick.landed(1);
+    let lo = 0;
+    for (let k = 0; k < hz; k++) {
+      const pose = { x: 0, y: 0, z: 0, lean: 0, pitch: 0, roll: 0, reach: 1 };
+      kick.apply(pose, 1 / hz);
+      lo = Math.min(lo, pose.z);
+    }
+    return lo;
+  };
+  check('a blow rings the item alike at 20, 60 and 144 frames a second', Math.abs(peak(20) - peak(144)) < 0.006 && Math.abs(peak(60) - peak(144)) < 0.002, `${peak(20).toFixed(3)} ${peak(60).toFixed(3)} ${peak(144).toFixed(3)} m`);
 }
