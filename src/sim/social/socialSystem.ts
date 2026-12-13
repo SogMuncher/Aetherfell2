@@ -3,8 +3,9 @@ import { bagOf, addItem, countItem, removeItem } from '../../types';
 import { submenu } from './topics';
 import { moodWord, regard, reply } from './answers';
 import { partyChoice, partyOptions } from './party';
-import { askFor, barter, tradeView } from './trade';
-import { KEEPERS, dayPart, feelingOf, fillText, isNight, itemDef, keptDoorNear, mended, pluralName, rainAt, thingDef } from '../../content';
+import { barter, tradeView } from './trade';
+import { serviceAnswer, serviceOptions } from './services';
+import { KEEPERS, dayPart, feelingOf, fillText, isNight, itemDef, keptDoorNear, pluralName, rainAt, thingDef } from '../../content';
 
 /**
  * Conversation: greetings that depend on the hour and on what the party has done, rumours that
@@ -135,11 +136,7 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   if (q?.state === 'offered') opts.push({ label: role?.quest?.offer ?? 'Any work for me?', action: 'quest' });
   if (q && questReady(q, pl)) opts.push({ label: role?.quest?.turnIn ?? 'It is done.', action: 'turnIn' });
   opts.push({ label: ask.trade, action: 'trade' });
-  const t = role?.trade;
-  if (t?.mend && pl) opts.push({ label: fillText(t.mend.label, { price: askFor(ctx, npc, pl, t.mend.price) }), action: 'mend' });
-  const lesson = t?.teach && pl ? t.teach.recipes.find((r) => !pl.actor?.sheet.known?.includes(r)) : undefined;
-  if (t?.teach && pl && lesson) opts.push({ label: fillText(t.teach.label, { what: ctx.content.recipes[lesson]?.name.toLowerCase() ?? lesson, price: askFor(ctx, npc, pl, t.teach.price) }), action: 'teach', arg: lesson });
-  if (t?.tend && pl) opts.push({ label: fillText(t.tend.label, { price: askFor(ctx, npc, pl, t.tend.price) }), action: 'tend' });
+  if (pl) opts.push(...serviceOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
   opts.push(...partyOptions(ctx, npc, pl ? folkMood(ctx, npc, pl) : 0));
   opts.push({ label: ask.farewell, action: 'farewell' });
@@ -241,38 +238,8 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
     }
     case 'trade':
       return { ...view(ctx, npc, pl, ctx.content.talk.prompt, optionsFor(ctx, npc, pl)), trade: tradeView(ctx, npc, pl) };
-    case 'mend': {
-      const mend = roleOf(ctx, npc)?.trade?.mend;
-      const a = pl.actor;
-      const held = a.weapon ? itemDef(ctx.content, a.weapon) : undefined;
-      if (!mend || !a.weapon || !held || (held.wear ?? 0) >= (held.durability ?? 0)) break;
-      if (removeItem(bagOf(pl), coin, askFor(ctx, npc, pl, mend.price))) {
-        a.weapon = mended(a.weapon);
-        text = mend.done;
-      } else text = mend.broke;
-      break;
-    }
-    case 'teach': {
-      const teach = roleOf(ctx, npc)?.trade?.teach;
-      const known = (pl.actor.sheet.known ??= []);
-      if (!teach || !opt.arg || known.includes(opt.arg)) break;
-      if (removeItem(bagOf(pl), coin, askFor(ctx, npc, pl, teach.price))) {
-        known.push(opt.arg);
-        text = teach.done;
-      } else text = teach.broke;
-      break;
-    }
-    case 'tend': {
-      const tend = roleOf(ctx, npc)?.trade?.tend;
-      if (!tend) break;
-      const hurt = pl.hp < pl.maxHp || Object.keys(pl.severed ?? {}).length > 0 || Object.keys(pl.limbHarm ?? {}).length > 0;
-      if (!hurt) text = tend.whole;
-      else if (removeItem(bagOf(pl), coin, askFor(ctx, npc, pl, tend.price))) {
-        state.queues.effects.push({ target: { kind: 'entity', id: pl.id }, effects: tend.use, source: npc.id, from: null });
-        text = tend.done;
-      } else text = tend.broke;
-      break;
-    }
+    default:
+      text = serviceAnswer(ctx, npc, pl, opt) ?? text;
   }
   ctx.emit({ type: 'say', speaker: npc.id, text });
   return view(ctx, npc, pl, text, optionsFor(ctx, npc, pl));

@@ -29,8 +29,14 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'gear:cap:leather:common', count: 1 },
       { id: 'gear:wraps:linen:common', count: 2 },
       { id: 'gear:cuirass:leather:common', count: 1 },
+      { id: 'cloth', count: 4 },
+      { id: 'leather', count: 4 },
     ],
-    trade: { favours: ['armour', 'wolfPelt', 'foxPelt'], teach: { recipes: ['tanningRack', 'leather', 'loom', 'cloth'], label: 'Show me how to make {what} ({price}c)', price: 25, done: 'Like so: stretch it, work it, and do not rush it.', broke: 'Lessons cost coin, friend.' } },
+    trade: {
+      favours: ['armour', 'wolfPelt', 'foxPelt'],
+      make: { recipes: ['make:tunic:wool', 'make:cap:leather', 'make:leggings:leather', 'make:cuirass:leather'], keep: 1, label: 'Make to order: {what} ({price}c)', price: 12, done: 'I will cut it to fit. It will be yours when it is sewn.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
+      rent: { label: 'Let me use your {what} a while ({price}c)', price: 10, seconds: 300, done: 'It is yours for a while. Mind my tools.', broke: 'Benches are not free, friend.', theirs: 'That {what} is {who}\'s. Ask to rent it first.' },
+      teach: { recipes: ['tanningRack', 'leather', 'loom', 'cloth'], label: 'Show me how to make {what} ({price}c)', price: 25, done: 'Like so: stretch it, work it, and do not rush it.', broke: 'Lessons cost coin, friend.' } },
   },
   carpenter: {
     greeting: ' Mind the shavings.',
@@ -42,8 +48,13 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'gear:staff:oak:common', count: 2 },
       { id: 'torch', count: 4 },
       { id: 'burlapGlider', count: 1 },
+      { id: 'plank', count: 8 },
     ],
-    trade: { favours: ['tool'], teach: { recipes: ['workbench', 'crate', 'handcart', 'shovel'], label: 'Show me how to make {what} ({price}c)', price: 20, done: 'Measure twice, cut once. There, you have it.', broke: 'Lessons cost coin, friend.' } },
+    trade: {
+      favours: ['tool'],
+      make: { recipes: ['make:staff:oak'], keep: 1, label: 'Make to order: {what} ({price}c)', price: 12, done: 'A good straight stave, then. It will be yours when it is planed.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
+      rent: { label: 'Let me use your {what} a while ({price}c)', price: 10, seconds: 300, done: 'It is yours for a while. Mind my tools.', broke: 'Benches are not free, friend.', theirs: 'That {what} is {who}\'s. Ask to rent it first.' },
+      teach: { recipes: ['workbench', 'crate', 'handcart', 'shovel'], label: 'Show me how to make {what} ({price}c)', price: 20, done: 'Measure twice, cut once. There, you have it.', broke: 'Lessons cost coin, friend.' } },
   },
   alchemist: {
     greeting: ' Touch nothing that bubbles.',

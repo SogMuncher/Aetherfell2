@@ -5,6 +5,7 @@ import type { Env } from '../lighting';
 import { emitFire, type FireSink } from './fireEmitter';
 import { emitThings, type MoteSink } from './thingEmitters';
 import { emitGlideTrails } from './glideTrails';
+import { emitKitGhosts } from './kitGhost';
 import { emitRapids, emitSplash } from './splashEmitter';
 import { spellBeam, spellBurst, spellCone, spellGlow, spellHand, spellNova, spellTrail, spellWard, type SpellSink } from './spellEmitters';
 import { type KindMote, fx } from './particleKinds';
@@ -220,11 +221,12 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     }
   }
 
-  /** Feed continuous emitters (burning tiles, burning bodies, torches, projectiles, rapids, rain splashes). */
+  /** Feed continuous emitters (burning tiles, burning bodies, torches, projectiles, rapids, kit ghosts, rain splashes). */
   emit(state: SimState, tiles: ReadonlyTiles, camX: number, camY: number, dt: number, env: Env): void {
     emitFire(this, state, tiles, camX, camY, dt);
     emitThings(this, state, camX, camY, dt);
     emitGlideTrails(this, state, camX, camY);
+    emitKitGhosts(this, state, camX, camY, dt);
     emitRapids(this, tiles, camX, camY, dt);
     // Rain splashes on the ground around the eye.
     if (env.rain > 0.05) {

@@ -2,7 +2,8 @@
 import type { Vec2 } from './math';
 import type { ItemStack } from './items';
 import type { SwingDir, ThrowAim } from './input';
-import type { BehaviourKind, Errand, FactionId, ItemId, RoleId, SpellId, StatusId, ThingId } from './defs';
+import type { BehaviourKind, Errand, FactionId, ItemId, SpellId, StatusId, ThingId } from './defs';
+import type { Chat, News, NpcData } from './npc';
 import type { PlayerData, Sheet } from './player';
 import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
@@ -90,8 +91,8 @@ export interface ActorData {
   holding: number | null;
   /** The cart (entity id) hitched behind, if any. */
   towing?: number | null;
-  /** A recipe being worked: done when `t` reaches its time; paused away from (`x`,`y`), broken off if hurt. */
-  working?: { recipe: string; t: number; x: number; y: number; hp: number };
+  /** A recipe being worked: done when `t` reaches its time; paused away from (`x`,`y`), broken off if hurt; `for` whom it was ordered. */
+  working?: { recipe: string; t: number; x: number; y: number; hp: number; for?: number };
   /** Set by a controller to lift this thing in both hands (sim/rpg/carrying.ts). */
   wantLift?: number | null;
   /** Set by a controller to heave what it carries (`power` 0 sets it down at its feet). */
@@ -144,33 +145,6 @@ export interface AiData {
   talked?: number;
 }
 
-export interface Chat {
-  with: number;
-  lead: boolean;
-  step: number;
-  next: number;
-  topics: string[];
-  /** Whom an 'opinion' topic asks about; the doer of the news just told (for the reaction). */
-  about?: number;
-  heard?: number;
-  /** The small-talk subject, how the last answer went, and the goods asked for in a 'trade' turn. */
-  subject?: string;
-  kind?: string;
-  deal?: { id: string; price: number };
-}
-
-/** A deed someone saw or heard of: who did it, to whom, where and on which day. Names are kept as the dead are removed. */
-export interface News {
-  did: string;
-  doer: number;
-  doerName: string;
-  whom: number;
-  whomName: string;
-  whomSide: FactionId;
-  place: string;
-  day: number;
-}
-
 /**
  * Anything that walks, fights and thinks for itself. Wolves, deer, toads and villagers are all
  * creatures: there are no separate enemy, animal or villager types, only different brains, sides
@@ -178,27 +152,6 @@ export interface News {
  */
 export type Creature = Entity & { actor: ActorData; ai: AiData };
 
-/** A role id from content/roles.ts. */
-export type NpcRole = RoleId;
-
-/** Extras for a creature you can talk to and that keeps a home and work place (villagers today). */
-export interface NpcData {
-  name: string;
-  role: NpcRole;
-  home: Vec2;
-  /** Their own spot at each place word of their routine ('home', 'square', 'tavern'...). */
-  haunts: Record<string, Vec2>;
-  /** Their house's door, if home is indoors: the spot outside it, the spot just inside, and the room's cells. Used to walk in and out. */
-  door?: { out: Vec2; in: Vec2; room: { x0: number; y0: number; x1: number; y1: number } };
-  locationId: number;
-  /** Quest this NPC hands out, if any. */
-  questId: number | null;
-  /** Their place in the place's list of folk (sim/world/worldPopulate.ts seatsOf): one remade from the seed takes it again. */
-  seat?: number;
-  stock: ItemStack[];
-  /** Until this tick they leave the doors they keep open (someone asked them to let them through). */
-  letThrough?: number;
-}
 
 export interface ProjectileData {
   owner: number;

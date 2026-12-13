@@ -1,7 +1,8 @@
-// Workplaces, crafters and enchanting: recipes at a bench/forge/anvil, smelting, gear made and mended, teaching for coin or by being watched, runes bound at an altar (ground and 3D floor)
+// Workplaces, crafters and enchanting: recipes at a bench/forge/anvil, smelting, gear made (as chosen) and mended, teaching for coin or by being watched, crafters stocking their rack, orders and rent, runes bound at an altar (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import { spawner } from './smokeKit';
-import { CONTENT, withWear } from '../src/content';
+import { CONTENT, parseGear, withWear } from '../src/content';
+import { makeOf } from '../src/content/gearMakes';
 import type { Entity, RoleId } from '../src/types';
 import { addItem, bagOf, countItem } from '../src/types';
 
@@ -58,6 +59,12 @@ for (const raised of [false, true]) {
   craft('mend', 300);
   check(`mending at the anvil takes a bar and makes the axe whole${where}`, me.actor?.weapon === AXE && countItem(bag, 'ironBar') === bars - 1, `${me.actor?.weapon} ${bars}`);
 
+  addItem(bag, 'ironBar', 3);
+  craft('make:dagger:iron?guard=cross&length=long', 400);
+  const chosen = bag.find((x) => x.id.startsWith('gear:dagger:iron:') && x.id !== dagger?.id)?.id ?? '';
+  const look = makeOf(CONTENT.gear, 'dagger', parseGear(CONTENT.gear, chosen)?.make ?? 0);
+  check(`a dagger comes out with the cross guard and long blade chosen${where}`, look.parts.includes('guard.cross') && look.words.includes('long'), `${chosen} ${look.parts.join(',')} ${look.words.join(',')}`);
+
   addItem(bag, 'notes:silverBar', 1);
   run(sim, 12);
   check(`picking up notes teaches their recipe${where}`, known.includes('silverBar'));
@@ -72,6 +79,35 @@ for (const raised of [false, true]) {
   run(sim, 1, () => ({ choice: i }));
   check(`the smith teaches a recipe for coin${where}`, i >= 0 && known.includes('forge') && countItem(bag, CONTENT.rules.currency) < 200, `${i} ${known.join(',')}`);
   if (me.player) me.player.dialogue = null;
+  const ask = (who: Entity, action: string, arg?: string): string => {
+    s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: who.id });
+    run(sim, 1);
+    const n = me.player?.dialogue?.options.findIndex((o) => o.action === action && (arg === undefined || o.arg === arg)) ?? -1;
+    run(sim, 1, () => ({ choice: n }));
+    const said = me.player?.dialogue?.text ?? '';
+    if (me.player) me.player.dialogue = null;
+    return n < 0 ? `(no ${action})` : said;
+  };
+  addItem(bag, 'ironBar', 3);
+  craft('make:dagger:iron', 6);
+  const refused = !me.actor?.working;
+  ask(smith, 'rent');
+  craft('make:dagger:iron', 6);
+  check(`the smith's anvil is theirs while they stand by it, until you rent it${where}`, refused && !!me.actor?.working, `${refused}`);
+  run(sim, 1, () => ({ craft: '' }));
+  const rack = smith.npc?.stock ?? [];
+  rack.push({ id: 'ironBar', count: 1 });
+  check(`a crafter out of goods says so${where}`, ask(smith, 'order', 'make:sword:iron').includes('out of'));
+  rack.push({ id: 'ironBar', count: 20 });
+  const daggers = bag.filter((x) => x.id.startsWith('gear:dagger:')).length;
+  const coin = countItem(bag, CONTENT.rules.currency);
+  ask(smith, 'order', 'make:dagger:iron');
+  const busy = !!smith.actor?.working;
+  run(sim, 600);
+  check(`an ordered dagger is forged at the smith's anvil and comes to you${where}`, busy && bag.filter((x) => x.id.startsWith('gear:dagger:')).length === daggers + 1 && countItem(bag, CONTENT.rules.currency) < coin, `${busy} ${JSON.stringify(bag)}`);
+  run(sim, 4000);
+  const stocked = rack.filter((x) => x.id.startsWith('gear:')).length;
+  check(`the smith stocks the rack from their bars and stops when out${where}`, stocked >= 3 && countItem(rack, 'ironBar') < 20, `${stocked} ${JSON.stringify(rack)}`);
   smith.dead = true;
   const carpenter = person('carpenter', 0.5, -1.6);
   if (bench) carpenter.pos = { x: bench.pos.x + 0.8, y: bench.pos.y };

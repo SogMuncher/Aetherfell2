@@ -1,0 +1,97 @@
+// Paid work asked for in talk (role `trade`): a smith's mending, a crafter's lessons, goods made to order, their workplace rented, a healer's tending
+import type { DialogueOption, Entity, RecipeDef, SimContext, TradeDef } from '../../types';
+import { bagOf, removeItem } from '../../types';
+import { fillText, fits, itemDef, mended, shortOf, takeInputs, takeName, thingDef, workplaceIn } from '../../content';
+import { askFor } from './trade';
+
+const tradeOf = (ctx: SimContext, npc: Entity): TradeDef | undefined => (npc.npc ? ctx.content.roles[npc.npc.role]?.trade : undefined);
+const nearOf = (ctx: SimContext, npc: Entity): Entity[] => ctx.query.near(npc.pos.x, npc.pos.y, ctx.content.rules.crafting.heatReach);
+
+/** The workplace they stand by now, of any kind. */
+const benchOf = (ctx: SimContext, npc: Entity): Entity | undefined =>
+  nearOf(ctx, npc).find((o) => !o.dead && Math.abs(o.z - npc.z) < 1.5 && !!thingDef(ctx.content, o.def).workplace);
+
+/** Their fee plus what the goods off their rack are worth. */
+function orderPrice(ctx: SimContext, npc: Entity, pl: Entity, r: RecipeDef, fee: number): number {
+  const rack = npc.npc?.stock ?? [];
+  const goods = r.takes.reduce((n, t) => n + t.count * (itemDef(ctx.content, rack.find((s) => fits(ctx.content, t, s.id))?.id ?? t.item ?? '')?.value ?? 0), 0);
+  return askFor(ctx, npc, pl, fee + goods);
+}
+
+/** What can be made here now: their recipes whose workplace stands by them. */
+function orders(ctx: SimContext, npc: Entity, t: TradeDef): [string, RecipeDef][] {
+  const near = nearOf(ctx, npc);
+  return (t.make?.recipes ?? []).flatMap((id): [string, RecipeDef][] => {
+    const r = ctx.content.recipes[id];
+    return r && (!r.at || workplaceIn(ctx.content, near, npc, r.at)) ? [[id, r]] : [];
+  });
+}
+
+export function serviceOptions(ctx: SimContext, npc: Entity, pl: Entity): DialogueOption[] {
+  const t = tradeOf(ctx, npc);
+  if (!t) return [];
+  const opts: DialogueOption[] = [];
+  if (t.mend) opts.push({ label: fillText(t.mend.label, { price: askFor(ctx, npc, pl, t.mend.price) }), action: 'mend' });
+  const lesson = t.teach?.recipes.find((r) => !pl.actor?.sheet.known?.includes(r));
+  if (t.teach && lesson) opts.push({ label: fillText(t.teach.label, { what: ctx.content.recipes[lesson]?.name.toLowerCase() ?? lesson, price: askFor(ctx, npc, pl, t.teach.price) }), action: 'teach', arg: lesson });
+  if (t.make) for (const [id, r] of orders(ctx, npc, t)) opts.push({ label: fillText(t.make.label, { what: r.name.toLowerCase(), price: orderPrice(ctx, npc, pl, r, t.make.price) }), action: 'order', arg: id });
+  const bench = t.rent ? benchOf(ctx, npc) : undefined;
+  const rented = pl.actor?.sheet.rent;
+  if (t.rent && bench && !(rented?.by === npc.id && rented.until > ctx.state.tick)) opts.push({ label: fillText(t.rent.label, { what: thingDef(ctx.content, bench.def).name.toLowerCase(), price: askFor(ctx, npc, pl, t.rent.price) }), action: 'rent' });
+  if (t.tend) opts.push({ label: fillText(t.tend.label, { price: askFor(ctx, npc, pl, t.tend.price) }), action: 'tend' });
+  return opts;
+}
+
+/** What they say to a paid ask (and what it did), or undefined for an option that is not one. */
+export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): string | undefined {
+  const t = tradeOf(ctx, npc);
+  const a = pl.actor;
+  if (!a) return undefined;
+  const coin = ctx.content.rules.currency;
+  const pay = (price: number): boolean => removeItem(bagOf(pl), coin, askFor(ctx, npc, pl, price));
+  switch (opt.action) {
+    case 'mend': {
+      const held = a.weapon ? itemDef(ctx.content, a.weapon) : undefined;
+      if (!t?.mend || !a.weapon || !held || (held.wear ?? 0) >= (held.durability ?? 0)) return '';
+      if (!pay(t.mend.price)) return t.mend.broke;
+      a.weapon = mended(a.weapon);
+      return t.mend.done;
+    }
+    case 'teach': {
+      const known = (a.sheet.known ??= []);
+      if (!t?.teach || !opt.arg || known.includes(opt.arg)) return '';
+      if (!pay(t.teach.price)) return t.teach.broke;
+      known.push(opt.arg);
+      return t.teach.done;
+    }
+    case 'order': {
+      const mk = t?.make;
+      const r = opt.arg ? ctx.content.recipes[opt.arg] : undefined;
+      if (!mk || !r || !opt.arg || !npc.actor || !npc.npc) return '';
+      if (npc.actor.working) return mk.busy;
+      const short = shortOf(ctx.content, npc.npc.stock, r);
+      if (short) return fillText(mk.out, { what: takeName(ctx.content, short) });
+      if (!removeItem(bagOf(pl), coin, orderPrice(ctx, npc, pl, r, mk.price))) return mk.broke;
+      takeInputs(ctx.content, npc.npc.stock, r);
+      const o = r.at ? workplaceIn(ctx.content, nearOf(ctx, npc), npc, r.at) : undefined;
+      if (o) npc.angle = Math.atan2(o.pos.y - npc.pos.y, o.pos.x - npc.pos.x);
+      npc.actor.working = { recipe: opt.arg, t: 0, x: npc.pos.x, y: npc.pos.y, hp: npc.hp, for: pl.id };
+      return fillText(mk.done, { what: r.name.toLowerCase() });
+    }
+    case 'rent': {
+      if (!t?.rent) return '';
+      if (!pay(t.rent.price)) return t.rent.broke;
+      a.sheet.rent = { by: npc.id, until: ctx.state.tick + Math.round(t.rent.seconds / ctx.dt) };
+      return t.rent.done;
+    }
+    case 'tend': {
+      if (!t?.tend) return '';
+      const hurt = pl.hp < pl.maxHp || Object.keys(pl.severed ?? {}).length > 0 || Object.keys(pl.limbHarm ?? {}).length > 0;
+      if (!hurt) return t.tend.whole;
+      if (!pay(t.tend.price)) return t.tend.broke;
+      ctx.state.queues.effects.push({ target: { kind: 'entity', id: pl.id }, effects: t.tend.use, source: npc.id, from: null });
+      return t.tend.done;
+    }
+  }
+  return undefined;
+}

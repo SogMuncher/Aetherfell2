@@ -1,10 +1,10 @@
 // Building by hand: cells of the 3D layer laid where you look, ground paved, kits raised, and homes claimed by a bed or hearth you set down
 import type { Entity, RecipeDef, SimContext } from '../../types';
 import { shapeByte } from '../../types';
-import { thingDef } from '../../content';
+import { facingRot, kitSize, thingDef } from '../../content';
 import { shapeId } from '../../content/shapes';
 import { tileCode } from '../../content/tiles';
-import { facingRot, raiseFacing } from '../raise';
+import { raiseFacing } from '../raise';
 
 type Spot = { x: number; y: number; z: number };
 
@@ -63,7 +63,7 @@ export function build(ctx: SimContext, e: Entity, r: RecipeDef): void {
   const m = r.makes;
   if (m.structure) {
     const def = ctx.content.structures[m.structure];
-    if (def) raiseFacing(ctx, def, e, ctx.content.rules.crafting.kitDistance, (o) => claimHome(ctx, e, o));
+    if (def) raiseFacing(ctx, def, e, ctx.content.rules.crafting.kitDistance, (o) => claimHome(ctx, e, o), kitSize(def));
     return;
   }
   if (!m.tile) return;
