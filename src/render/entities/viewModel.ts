@@ -171,7 +171,7 @@ export class ViewModel {
       }
     }
     // Changing what is held: down to the hip and the new thing back up.
-    const dip = this.swap.dip;
+    const dip = Math.max(this.swap.dip, smooth(this.hands.climb));
     const pose: HandPose = toHand(dip > 0 ? mix(cur, fromHand(vm.stow.pose), dip) : cur);
     if (this.work.apply(pose, e, al, dt, vm.work)) this.kick.knock(vm.work.ring);
     const base = { x: pose.x, y: pose.y, z: pose.z };
@@ -292,7 +292,7 @@ export class ViewModel {
     }
     // Bare hands (nothing held, not hauling something in both arms), and the other hand raised to gather a spell.
     const bare = shown === null && a.holding == null;
-    this.hands.draw(vp, { main: bare ? pose : null, guard: !!a.guard, still: !a.swing && !a.guard && !a.charge, work: this.work.mix, channel: a.sheet.channel ?? null, moved, r: warp.r, g: warp.g, b: warp.b, dt, time: f.time }, vm.hands, vm.focal);
+    this.hands.draw(vp, { main: bare ? pose : null, guard: !!a.guard, still: !a.swing && !a.guard && !a.charge, work: this.work.mix, climbing: !!p.climbing, eyeZ: f.eye.z, channel: a.sheet.channel ?? null, moved, r: warp.r, g: warp.g, b: warp.b, dt, time: f.time }, vm.hands, vm.focal);
     this.motes.fx(vp, dt, H);
   }
 }
