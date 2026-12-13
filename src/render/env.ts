@@ -111,7 +111,8 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
   const sunR = useSun ? (0.95 + warm * 0.2) * sunPow : 0.32 * sunPow;
   const sunG = useSun ? (0.88 - warm * 0.18) * sunPow : 0.4 * sunPow;
   const sunB = useSun ? (0.78 - warm * 0.4) * sunPow : 0.62 * sunPow;
-  const amb = 0.2 + day * 0.27;
+  // Cloud takes the direct sun away and spreads part of it back as fill from the whole sky.
+  const amb = 0.2 + day * 0.27 * (1 + overcast * CONTENT.sky.overcastFill);
   const fl = flash * 0.9;
   // Only the haze of clear air: mist, cloud and rain thin the sight where they really are, drawn as volumes by the cloud march.
   const fogDist = 3400 * sight * (1 - night * 0.45);
