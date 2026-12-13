@@ -48,6 +48,9 @@ export class GameUI {
   readonly settings: SettingsMenu;
   private debugOn = false;
   private toastTimer = 0;
+  private toastNext = 0;
+  private toastShown = '';
+  private readonly toasts: string[] = [];
   private dialogueKey = '';
   private sideKey = '';
   /** The answer Escape gives in a conversation: step back, else farewell (-1: none). */
@@ -179,10 +182,27 @@ export class GameUI {
     this.sideKey = '';
   }
 
+  /** Big centred news (a place found, a skill up). Several at once take turns instead of overwriting each other. */
   toast(title: string, sub = ''): void {
-    this.toastEl.innerHTML = `${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}`;
+    const html = `${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}`;
+    if (html === this.toastShown && this.toastTimer) return;
+    if (this.toasts.includes(html)) return;
+    this.toasts.push(html);
+    if (this.toasts.length > 4) this.toasts.shift();
+  }
+
+  private showToasts(now: number): void {
+    if (this.toastTimer && now > this.toastTimer) {
+      this.toastEl.style.opacity = '0';
+      this.toastTimer = 0;
+      this.toastNext = now + 900; // let it fade before the next one comes up
+    }
+    if (this.toastTimer || now < this.toastNext) return;
+    const next = this.toasts.shift();
+    if (next === undefined) return;
+    this.toastEl.innerHTML = this.toastShown = next;
     this.toastEl.style.opacity = '1';
-    this.toastTimer = performance.now() + 3500;
+    this.toastTimer = now + (this.toasts.length ? 2600 : 3500);
   }
 
   line(text: string): void {
@@ -243,10 +263,7 @@ export class GameUI {
 
   update(f: UiFrame): void {
     const now = performance.now();
-    if (this.toastTimer && now > this.toastTimer) {
-      this.toastEl.style.opacity = '0';
-      this.toastTimer = 0;
-    }
+    this.showToasts(now);
     const e = f.local;
     const p = e?.player;
     if (e && p) {
