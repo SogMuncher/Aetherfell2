@@ -119,8 +119,10 @@ export interface AiData {
   path?: Vec2[];
   /** Where that found way is meant to lead in the end (it may stop short when the way is long). */
   aim?: Vec2;
-  /** Ticks spent pressing on a found way without getting anywhere (caught on a wall corner): past a second and a half the way is found again from here. */
+  /** Ticks spent pressing on towards a goal without getting anywhere (caught on a wall corner, a low beam): past a second and a half it plans again from here. */
   stuck?: number;
+  /** Where it stood when `stuck` started counting (how far it really moved since, not how hard it pushed). */
+  held?: Vec2;
   /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */
   shut?: { x: number; y: number; z: number; through: boolean };
   /** Flockmates it steers by in the air (ids, refreshed every few ticks). */

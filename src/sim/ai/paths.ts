@@ -6,6 +6,8 @@ import { isNight } from '../../content';
 const SIDE = 160;
 const BUDGET = 2500;
 const N = SIDE * SIDE;
+/** Furthest goal one search aims at (it must fit the box with the start): further goals are reached in stages. */
+const STAGE = SIDE * 0.45;
 /** Cells a search may open for a goal d cells away: NEAR_BUDGET + NEAR_GROW * d * d (up to BUDGET). */
 const NEAR_BUDGET = 300;
 const NEAR_GROW = 60;
@@ -30,6 +32,8 @@ const STEP = 0.55;
 const SLOPE = 1;
 const TREADS = [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] as const;
 const DROP = 2.5;
+/** Head room a walker needs (physics stops a body whose head would be in a cell; folk are 1.75 m). */
+const HEAD = 1.75;
 
 /**
  * Where a creature coming from height `from` would stand in the cell whose corner is (cx, cy), or NaN
@@ -53,7 +57,7 @@ export function walkable(ctx: SimContext, cx: number, cy: number, from: number):
     }
   }
   if (h - from > (h === g ? SLOPE : STEP) || from - h > DROP) return NaN;
-  if (ctx.state.volume.solidBetween(x, y, h + 0.6, h + 1.5) && !doorway(ctx, cx, cy, Math.floor(h + 0.3))) return NaN;
+  if (ctx.state.volume.solidBetween(x, y, h + 0.6, h + HEAD) && !doorway(ctx, cx, cy, Math.floor(h + 0.3))) return NaN;
   return ctx.tiles.info(x, y).liquid && g < -0.4 ? NaN : h;
 }
 
@@ -109,12 +113,15 @@ function pop(): number {
  * Cell-centre waypoints from `a` to `b` (the last is `b` itself), straightened where a line is clear.
  * When the budget runs out first, the way to the nearest cell reached (walk it, then search again);
  * null when there is no way that gets meaningfully closer. An unreachable goal cell (furniture,
- * a wall) is swapped for the nearest open cell next to it.
+ * a wall) is swapped for the nearest open cell next to it. A goal further than one search box reaches
+ * is searched towards along the line (a stage of the way; walked, it is searched again from there).
  */
 export function findPath(ctx: SimContext, a: Vec2, b: Vec2, z: number, keeper?: string): Vec2[] | null {
   keeps = keeper;
+  const far = Math.hypot(b.x - a.x, b.y - a.y);
+  const to = far > STAGE ? { x: a.x + ((b.x - a.x) / far) * STAGE, y: a.y + ((b.y - a.y) / far) * STAGE } : b;
   try {
-    return search(ctx, a, b, z);
+    return search(ctx, a, to, z);
   } finally {
     keeps = undefined;
   }

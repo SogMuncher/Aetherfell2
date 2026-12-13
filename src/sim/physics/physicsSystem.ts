@@ -76,6 +76,11 @@ export function volumeBlocked(vol: ReadonlyVolume, x: number, y: number, r: numb
   return vol.solidBetween(x - r, y - r, z0, z1) || vol.solidBetween(x + r, y - r, z0, z1) || vol.solidBetween(x - r, y + r, z0, z1) || vol.solidBetween(x + r, y + r, z0, z1);
 }
 
+/** Where the head would be after a step: a walker on rising ground is lifted with it (else it walks its head into a low roof). */
+function headAt(tiles: ReadonlyTiles, e: Entity, d: ThingDef, x: number, y: number): number {
+  return (e.actor && e.actor.onGround ? Math.max(e.z, tiles.ground(x, y)) : e.z) + d.body.height;
+}
+
 /** Floor under a body: the ground, the top of a tree, rock or wall, or a floor, stair or roof of the 3D layer. */
 function floorUnder(tiles: ReadonlyTiles, vol: ReadonlyVolume, e: Entity, d: ThingDef): number {
   const base = floorAt(tiles, e, d);
@@ -159,13 +164,13 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     const kx = (e.kb?.x ?? 0) + flow.x;
     const ky = (e.kb?.y ?? 0) + flow.y;
     const nx = e.pos.x + (e.vel.x + kx) * dt;
-    if (!(topAt(tiles, nx, e.pos.y, r) > clear) && !volumeBlocked(vol, nx, e.pos.y, r * 0.8, clear, e.z + d.body.height) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
+    if (!(topAt(tiles, nx, e.pos.y, r) > clear) && !volumeBlocked(vol, nx, e.pos.y, r * 0.8, clear, headAt(tiles, e, d, nx, e.pos.y)) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
       e.pos.x = nx;
     } else {
       struck = bounce(ctx, e, d, 'x') || struck;
     }
     const ny = e.pos.y + (e.vel.y + ky) * dt;
-    if (!(topAt(tiles, e.pos.x, ny, r) > clear) && !volumeBlocked(vol, e.pos.x, ny, r * 0.8, clear, e.z + d.body.height) && !(onGround0 && e.actor && tiles.ground(e.pos.x, ny) - floor0 > MAX_STEP)) {
+    if (!(topAt(tiles, e.pos.x, ny, r) > clear) && !volumeBlocked(vol, e.pos.x, ny, r * 0.8, clear, headAt(tiles, e, d, e.pos.x, ny)) && !(onGround0 && e.actor && tiles.ground(e.pos.x, ny) - floor0 > MAX_STEP)) {
       e.pos.y = ny;
     } else {
       struck = bounce(ctx, e, d, 'y') || struck;

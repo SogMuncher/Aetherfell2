@@ -79,6 +79,34 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
   check('by day they leave home for their work place', at(v, field, 4.5), `${Math.hypot(v.pos.x - field.x, v.pos.y - field.y).toFixed(1)} m off`);
 }
 
+// ---- Held fast: a walker pressed against a wall it has no way round plans again; a far goal is walked in stages. ----
+{
+  for (const layer of ['ground', '3D'] as const) {
+    const wx = X - 18;
+    const wy = layer === 'ground' ? Y + 20 : Y - 20;
+    for (let j = -9; j <= 9; j++) {
+      if (layer === 'ground') sim.tiles.setKind(wx, wy + j, tileCode('stoneWall') as 0);
+      else for (let k = 0; k < 3; k++) s.volume.set(wx, wy + j, gz(sim, wx, wy + j) + k, CUBE, STONE);
+    }
+    const v = folk(wx - 2.5, wy + 0.5, {});
+    const ai = v.ai!;
+    const goal = { x: wx + 8.5, y: wy + 0.5 };
+    Object.assign(ai, { mode: 'goto', doing: 'routine', goal, think: 1e6 });
+    delete ai.path;
+    let replanned = false;
+    for (let t = 0; t < 100 && !replanned; t++) {
+      run(sim, 1);
+      replanned = ai.goal !== goal;
+    }
+    check(`${layer}: a walker held fast against a wall (no way found) gives up that line and thinks again`, replanned);
+    s.entities.delete(v.id);
+  }
+  const far = { x: X + 230, y: Y + 6 };
+  const way = findPath(ctx, { x: X + 0.5, y: Y + 0.5 }, far, sim.tiles.ground(X, Y));
+  const end = way?.[way.length - 1];
+  check('a goal further than one search reaches is walked in stages (a way that heads there)', !!end && Math.hypot(far.x - end.x, far.y - end.y) < 230 - 40, end ? `${Math.hypot(far.x - end.x, far.y - end.y).toFixed(0)} m left` : 'no way');
+}
+
 // ---- Routines: the role's own list by day part; rain sends folk in. ----
 {
   const v = folk(X, Y + 12, { role: 'smith', haunts: { home: { x: X, y: Y }, smithy: { x: X + 1, y: Y }, tavern: { x: X + 2, y: Y }, square: { x: X + 3, y: Y } } });
