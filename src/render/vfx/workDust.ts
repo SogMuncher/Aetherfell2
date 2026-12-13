@@ -28,9 +28,9 @@ export class WorkDust {
       const d = tint(fx('workDust'), m?.debris?.colour);
       // Motes at your own eye are faded out: yours (the body the eye is in) fly up a little farther ahead.
       const ahead = d0 < 0.6 ? HANDS.own : HANDS.ahead;
-      const x = o.pos.x + Math.cos(o.angle) * ahead;
-      const y = o.pos.y + Math.sin(o.angle) * ahead;
-      for (let i = 0; i < d.count; i++) out.one(d, x, y, o.z + HANDS.up, (Math.random() - 0.5) * d.speed, (Math.random() - 0.5) * d.speed, Math.random() * d.speed);
+      // A cell laid by hand puffs where it goes, on its near face.
+      const [x, y, z] = w.at ? [w.at.x + 0.5, w.at.y + 0.5, w.at.z + 0.5] : [o.pos.x + Math.cos(o.angle) * ahead, o.pos.y + Math.sin(o.angle) * ahead, o.z + HANDS.up];
+      for (let i = 0; i < d.count; i++) out.one(d, x, y, z, (Math.random() - 0.5) * d.speed, (Math.random() - 0.5) * d.speed, Math.random() * d.speed);
     }
     this.seen = now;
   }
@@ -44,12 +44,14 @@ export class WorkDust {
     const d = fx('crafted');
     const glint: BurstDef = made === undefined ? d : { ...d, colourTo: made };
     const ahead = e.entity === localId ? HANDS.own : HANDS.ahead;
-    const x = who.pos.x + Math.cos(who.angle) * ahead;
-    const y = who.pos.y + Math.sin(who.angle) * ahead;
+    // What was laid or raised glints where it now stands, with a settling puff of its own stuff.
+    const [x, y, z] = e.at ? [e.at.x, e.at.y, e.at.z] : [who.pos.x + Math.cos(who.angle) * ahead, who.pos.y + Math.sin(who.angle) * ahead, who.z + HANDS.up];
     for (let i = 0; i < d.count; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = d.speed * (0.4 + Math.random() * 0.6);
-      out.one(glint, x, y, who.z + HANDS.up + Math.random() * 0.2, Math.cos(a) * s, Math.sin(a) * s, d.speed * (0.3 + Math.random()), 0.7 + Math.random() * 0.6);
+      out.one(glint, x, y, z + Math.random() * 0.2, Math.cos(a) * s, Math.sin(a) * s, d.speed * (0.3 + Math.random()), 0.7 + Math.random() * 0.6);
     }
+    const settle = e.at && !r.makes.item ? tint(fx('workDust'), CONTENT.materials[madeMaterial(CONTENT, r)]?.debris?.colour) : undefined;
+    if (settle && e.at) for (let i = 0; i < settle.count * 2; i++) out.one(settle, e.at.x + (Math.random() - 0.5), e.at.y + (Math.random() - 0.5), e.at.z - 0.4, (Math.random() - 0.5) * settle.speed, (Math.random() - 0.5) * settle.speed, Math.random() * settle.speed * 0.5);
   }
 }

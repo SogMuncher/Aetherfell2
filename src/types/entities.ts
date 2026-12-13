@@ -91,8 +91,8 @@ export interface ActorData {
   holding: number | null;
   /** The cart (entity id) hitched behind, if any. */
   towing?: number | null;
-  /** A recipe being worked: done when `t` reaches its time; paused away from (`x`,`y`), broken off if hurt; `for` whom it was ordered. */
-  working?: { recipe: string; t: number; x: number; y: number; hp: number; for?: number };
+  /** A recipe being worked: done when `t` reaches its time; paused away from (`x`,`y`), broken off if hurt; `for` whom it was ordered; `at` the cell (or ground tile) laid by hand and its quarter turn, chosen when it began. */
+  working?: { recipe: string; t: number; x: number; y: number; hp: number; for?: number; at?: { x: number; y: number; z: number; turn?: number } };
   /** Set by a controller to lift this thing in both hands (sim/rpg/carrying.ts). */
   wantLift?: number | null;
   /** Set by a controller to heave what it carries (`power` 0 sets it down at its feet). */

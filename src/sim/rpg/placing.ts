@@ -6,7 +6,10 @@ import { climbs, shapeId } from '../../content/shapes';
 import { tileCode } from '../../content/tiles';
 import { raiseFacing } from '../raise';
 
-type Spot = { x: number; y: number; z: number };
+export type Spot = { x: number; y: number; z: number; turn?: number };
+
+/** Walls and panels face you; stairs and ramps climb away from you. */
+const cellTurn = (e: Entity, r: RecipeDef): number => facingRot(e) + (climbs(shapeId(r.makes.shape ?? 'cube')) ? 1 : 0);
 
 /** The empty cell in front of what your gaze meets (or where it ends), settled down its column until something holds it, like a laid brick. */
 function aimCell(ctx: SimContext, e: Entity): Spot {
@@ -51,12 +54,9 @@ function placeProblem(ctx: SimContext, c: Spot, tall: number): string | null {
   return held(ctx, c, tall) ? null : 'Nothing would hold it up there.';
 }
 
-/** The ground tile paving is laid on: a step and a bit ahead. */
-const paveSpot = (e: Entity): { x: number; y: number } => ({ x: Math.floor(e.pos.x + Math.cos(e.angle) * 1.2), y: Math.floor(e.pos.y + Math.sin(e.angle) * 1.2) });
-
 /** Paving goes on bare open ground: not up on a floor, not over water, a tree, a rock or what is already laid there. */
-function paveProblem(ctx: SimContext, e: Entity, tile: string): string | null {
-  const { x, y } = paveSpot(e);
+function paveProblem(ctx: SimContext, e: Entity, tile: string, at: Spot): string | null {
+  const { x, y } = at;
   const ground = ctx.tiles.ground(x + 0.5, y + 0.5);
   if (e.z > ctx.tiles.ground(e.pos.x, e.pos.y) + 0.5) return 'Paving is laid on the open ground.';
   const info = ctx.tiles.info(x, y);
@@ -91,34 +91,44 @@ function kitProblem(ctx: SimContext, e: Entity, structure: string): string | nul
   return inside ? 'Someone is standing where it would go.' : null;
 }
 
-/** Why the made cell, paving or building cannot go where you are looking, or null. */
-export function buildProblem(ctx: SimContext, e: Entity, r: RecipeDef): string | null {
+/** The cell (or ground tile, for paving) a recipe laid by hand goes in, where you look now; kits and the rest have none. */
+export function buildSpot(ctx: SimContext, e: Entity, r: RecipeDef): Spot | undefined {
   const m = r.makes;
-  if (m.structure) return kitProblem(ctx, e, m.structure);
-  if (!m.tile) return null;
-  if (m.ground) return paveProblem(ctx, e, m.tile);
-  return placeProblem(ctx, aimCell(ctx, e), m.tall ?? 1);
+  if (!m.tile || m.structure) return undefined;
+  if (!m.ground) return { ...aimCell(ctx, e), turn: cellTurn(e, r) & 3 };
+  const x = Math.floor(e.pos.x + Math.cos(e.angle) * 1.2);
+  const y = Math.floor(e.pos.y + Math.sin(e.angle) * 1.2);
+  return { x, y, z: Math.floor(ctx.tiles.ground(x + 0.5, y + 0.5)) };
 }
 
-/** Lays the recipe's cell, paving or building; things it sets down that claim a home do so. */
-export function build(ctx: SimContext, e: Entity, r: RecipeDef): void {
+/** Why the made cell, paving or building cannot go there (`at`: the spot chosen when the work began; else where you look), or null. */
+export function buildProblem(ctx: SimContext, e: Entity, r: RecipeDef, at?: Spot): string | null {
+  const m = r.makes;
+  if (m.structure) return kitProblem(ctx, e, m.structure);
+  const spot = at ?? buildSpot(ctx, e, r);
+  if (!m.tile || !spot) return null;
+  if (m.ground) return paveProblem(ctx, e, m.tile, spot);
+  return placeProblem(ctx, spot, m.tall ?? 1);
+}
+
+/** Lays the recipe's cell, paving or building (at `at`, else where you look); things it sets down that claim a home do so. Returns the middle of what was laid. */
+export function build(ctx: SimContext, e: Entity, r: RecipeDef, at?: Spot): Spot | undefined {
   const m = r.makes;
   if (m.structure) {
     const def = ctx.content.structures[m.structure];
-    if (def) raiseFacing(ctx, def, e, ctx.content.rules.crafting.kitDistance, (o) => claimHome(ctx, e, o), kitSize(def));
-    return;
+    if (!def) return undefined;
+    const b = raiseFacing(ctx, def, e, ctx.content.rules.crafting.kitDistance, (o) => claimHome(ctx, e, o), kitSize(def));
+    return { x: (b.x0 + b.x1 + 1) / 2, y: (b.y0 + b.y1 + 1) / 2, z: e.z };
   }
-  if (!m.tile) return;
+  const c = at ?? buildSpot(ctx, e, r);
+  if (!m.tile || !c) return undefined;
   if (m.ground) {
-    const at = paveSpot(e);
-    ctx.tiles.setKind(at.x, at.y, tileCode(m.tile));
-    return;
+    ctx.tiles.setKind(c.x, c.y, tileCode(m.tile));
+    return { x: c.x + 0.5, y: c.y + 0.5, z: ctx.tiles.ground(c.x + 0.5, c.y + 0.5) };
   }
-  const c = aimCell(ctx, e);
-  const id = shapeId(m.shape ?? 'cube');
-  // Walls and panels face you; stairs and ramps climb away from you.
-  const shape = shapeByte(id, facingRot(e) + (climbs(id) ? 1 : 0));
+  const shape = shapeByte(shapeId(m.shape ?? 'cube'), c.turn ?? cellTurn(e, r));
   for (let k = 0; k < (m.tall ?? 1); k++) ctx.state.volume.set(c.x, c.y, c.z + k, shape, tileCode(m.tile));
+  return { x: c.x + 0.5, y: c.y + 0.5, z: c.z + (m.tall ?? 1) / 2 };
 }
 
 /** A bed or hearth set down by a traveller makes a home for their party there, unless they already have one close by. */
