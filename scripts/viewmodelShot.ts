@@ -197,6 +197,19 @@ for (const w of [null, 'gear:axe:iron:common']) {
   }
   check('letting a spell go shoves the hand out with a flare', most > 2000, `${most} pixels`);
 }
+// Throwing the spear: flung out ahead for a moment, then gone and the empty hand rises.
+{
+  pose('gear:spear:iron:common', 'rest', 0);
+  const vm = new ViewModel();
+  shot('throw_before', false, true, vm);
+  me.actor!.weapon = null;
+  vm.onEvent({ type: 'equip', entity: me.id, item: null }, sim.state, me.id);
+  // Stands in for the spear in flight: only who threw it is read.
+  sim.state.entities.set(999999, { ...me, id: 999999, thrownBy: me.id } as Entity);
+  vm.onEvent({ type: 'thrown', entity: 999999, x: 0, y: 0 }, sim.state, me.id);
+  sim.state.entities.delete(999999);
+  for (let k = 0; k < 24; k++) shot(`throw_${k}`, false, false, vm);
+}
 // Climbing a chain: the sword goes down and both fists climb hand over hand.
 {
   pose('gear:sword:iron:common', 'rest', 0);

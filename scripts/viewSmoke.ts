@@ -294,7 +294,7 @@ const walkAt = (v: number) => (b: Body): void => {
     sw.onEquip(ev, last);
     const seen: { shown: string | null; dip: number }[] = [{ shown: sw.shown(now), dip: sw.dip }];
     for (let k = 0; k < 60; k++) {
-      sw.step(1 / 60, CONTENT.viewmodel.stow.time);
+      sw.step(1 / 60, CONTENT.viewmodel.stow.time, CONTENT.viewmodel.fling.time);
       seen.push({ shown: sw.shown(now), dip: sw.dip });
     }
     let jump = 0;
@@ -309,6 +309,24 @@ const walkAt = (v: number) => (b: Body): void => {
   const away = run({ type: 'equip', entity: 1, item: null, sheathe: 'in' }, 'gear:sword:iron:common', null);
   check('putting away lowers the item, then the fists rise', away.seen[0]!.shown === 'gear:sword:iron:common' && away.swapAt > 10 && away.jump < 0.12 && away.seen.at(-1)!.dip === 0);
   const thrown = run({ type: 'equip', entity: 1, item: null }, 'gear:spear:iron:common', null);
+  {
+    const vm = CONTENT.viewmodel;
+    const sw = new ViewSwap();
+    sw.onEquip({ type: 'equip', entity: 1, item: null }, 'gear:spear:iron:common');
+    sw.onThrown();
+    const seen: (string | null)[] = [];
+    for (let k = 0; k < 30; k++) {
+      sw.step(1 / 60, vm.stow.time, vm.fling.time);
+      seen.push(sw.shown(null));
+    }
+    const out = seen.lastIndexOf('gear:spear:iron:common') + 1;
+    check('a thrown spear is flung out for a moment before it is gone', Math.abs(out / 60 - vm.fling.time) < 0.03 && seen.slice(out).every((x) => x === null), `${out} frames`);
+    const drop = new ViewSwap();
+    drop.onEquip({ type: 'equip', entity: 1, item: null }, 'gear:spear:iron:common');
+    drop.step(1 / 60, vm.stow.time, vm.fling.time);
+    drop.onThrown();
+    check('a thing dropped at your feet is not flung, even if you throw from the bag after', drop.shown(null) === null);
+  }
   check('a thrown thing is gone at once and the empty hand rises from the hip', thrown.swapAt === 0 && thrown.seen[0]!.dip > 0.95 && thrown.jump < 0.12 && thrown.seen.at(-1)!.dip === 0);
 }
 {
