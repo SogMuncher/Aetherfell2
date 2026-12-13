@@ -9,7 +9,7 @@
   step for each place the players are in (`placesOf`: friends far apart each load as fast as one alone; worldSmoke) (`chunkRows` generator, `WorldTiles.grow`), after the costly cached land pieces under it, one a step (`landWarm.ts`:
   ways, city plans; far terrain calls `WorldSampler.prepare` per LOD row inside its frame budget). The ring round a
   traveller and a place someone stands in are built at once (a jump is a load). Render reads only loaded chunks
-  (`peekChunk`); a rising place holds its chunks from unloading. Loading code is `worldLoad.ts`; it also loads round
+  (`peekChunk`); a rising place holds its chunks from unloading while someone is within `sites.stage` of it; ground whose only change was wet or blood that has dried (`filmOnly`) unloads like untouched ground. Loading code is `worldLoad.ts`; it also loads round
   where each player will be `chunks.lead` s on (from their last step's move: walking, gliding, aboard a ship).
 - Only the loader makes ground: during a step (`WorldTiles.peek`) reading a chunk not made yet gives a walled stand-in
   at its rough height (writes still make it); things on unloaded ground sleep (`ctx.awake`), path searches treat it as

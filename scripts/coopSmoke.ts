@@ -311,6 +311,13 @@ function tick(sim: Simulation, friend: Partial<InputSnapshot>[] = []): void {
   const changed = sim.state.chunks.has(packKey(Math.floor((30 * CHUNK_SIZE * 3) / CHUNK_SIZE), 0));
   check('a friend\'s far untouched land is forgotten', sim.state.chunks.size < before, `${before} → ${sim.state.chunks.size}`);
   check('changed land is kept', changed);
+  // Blood (and puddles) dry away; ground with nothing else changed is the seed's again, so it is let go too.
+  const far = (n: number) => sim.state.chunks.has(packKey(Math.floor((n * CHUNK_SIZE * 3) / CHUNK_SIZE), 0));
+  sim.tiles.setShown('blood', 31 * CHUNK_SIZE * 3, 5, 200);
+  sim.tiles.setShown('blood', 32 * CHUNK_SIZE * 3, 5, 200);
+  sim.tiles.setShown('blood', 32 * CHUNK_SIZE * 3, 5, 0);
+  sim.trimAround(0, 0);
+  check('far ground whose blood has dried is forgotten, ground still bloodied is kept', !far(32) && far(31) && far(30));
 }
 
 
