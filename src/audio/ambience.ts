@@ -42,13 +42,13 @@ export class Ambience {
     private voiceOf: (ent: Entity) => VoiceProfile | null,
   ) {
     this.layers = {
-      wind: e.layer('lowpass', 420, 0.6, e.amb),
-      gust: e.layer('bandpass', 800, 1.1, e.amb),
-      rain: e.layer('highpass', 1600, 0.4, e.amb),
+      wind: e.layer('lowpass', 420, 0.6, e.amb, true),
+      gust: e.layer('bandpass', 800, 1.1, e.amb, true),
+      rain: e.layer('highpass', 1600, 0.4, e.amb, true),
       fire: e.layer('bandpass', 1100, 0.7, e.amb),
-      water: e.layer('lowpass', 520, 0.5, e.amb),
-      leaves: e.layer('bandpass', 3200, 0.8, e.amb),
-      draft: e.layer('bandpass', 180, 1.4, e.amb),
+      water: e.layer('lowpass', 520, 0.5, e.amb, true),
+      leaves: e.layer('bandpass', 3200, 0.8, e.amb, true),
+      draft: e.layer('bandpass', 180, 1.4, e.amb, true),
     };
   }
 

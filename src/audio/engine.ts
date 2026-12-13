@@ -54,6 +54,8 @@ export class AudioEngine {
   /** Extra echo of distant effects; follows the effects level (GameAudio sets both). */
   readonly sfxEcho: GainNode;
   readonly noise: AudioBuffer;
+  /** Long stereo noise (each side its own) for the beds that surround you: wind, rain, leaves, water. */
+  readonly bed: AudioBuffer;
 
   constructor() {
     const ctx = new AudioContext();
@@ -75,6 +77,8 @@ export class AudioEngine {
     lim.connect(ctx.destination);
 
     this.noise = this.makePinkNoise(3);
+    // Long enough that a steady bed is never heard to loop, and two beds never share a stretch.
+    this.bed = this.makePinkNoise(9, 2);
     this.reverb = ctx.createConvolver();
     this.reverb.buffer = this.makeHall(2.6);
     const revOut = ctx.createGain();
@@ -115,26 +119,28 @@ export class AudioEngine {
     return g;
   }
 
-  private makePinkNoise(seconds: number): AudioBuffer {
+  private makePinkNoise(seconds: number, channels = 1): AudioBuffer {
     const n = Math.floor(this.ctx.sampleRate * seconds);
-    const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    let b0 = 0;
-    let b1 = 0;
-    let b2 = 0;
-    for (let i = 0; i < n; i++) {
-      const w = Math.random() * 2 - 1;
-      b0 = 0.99765 * b0 + w * 0.099;
-      b1 = 0.963 * b1 + w * 0.2965;
-      b2 = 0.57 * b2 + w * 1.0526;
-      d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2;
-    }
-    // Crossfade the loop seam.
-    const f = 2048;
-    for (let i = 0; i < f; i++) {
-      const a = i / f;
-      const end = n - f + i;
-      d[end] = (d[end] ?? 0) * (1 - a) + (d[i] ?? 0) * a;
+    const buf = this.ctx.createBuffer(channels, n, this.ctx.sampleRate);
+    for (let c = 0; c < channels; c++) {
+      const d = buf.getChannelData(c);
+      let b0 = 0;
+      let b1 = 0;
+      let b2 = 0;
+      for (let i = 0; i < n; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99765 * b0 + w * 0.099;
+        b1 = 0.963 * b1 + w * 0.2965;
+        b2 = 0.57 * b2 + w * 1.0526;
+        d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2;
+      }
+      // Crossfade the loop seam.
+      const f = 2048;
+      for (let i = 0; i < f; i++) {
+        const a = i / f;
+        const end = n - f + i;
+        d[end] = (d[end] ?? 0) * (1 - a) + (d[i] ?? 0) * a;
+      }
     }
     return buf;
   }
@@ -254,11 +260,12 @@ export class AudioEngine {
     src.start(t, Math.random() * 2, dur + 0.1);
   }
 
-  /** A looping filtered-noise bed whose level and colour can be steered smoothly. */
-  layer(type: BiquadFilterType, freq: number, q: number, dst: AudioNode): { filter: BiquadFilterNode; gain: GainNode } {
+  /** A looping filtered-noise bed whose level and colour can be steered smoothly; `wide` surrounds you instead of sitting in the middle. */
+  layer(type: BiquadFilterType, freq: number, q: number, dst: AudioNode, wide = false): { filter: BiquadFilterNode; gain: GainNode } {
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
-    src.buffer = this.noise;
+    const buf = wide ? this.bed : this.noise;
+    src.buffer = buf;
     src.loop = true;
     const filter = ctx.createBiquadFilter();
     filter.type = type;
@@ -269,7 +276,7 @@ export class AudioEngine {
     src.connect(filter);
     filter.connect(gain);
     gain.connect(dst);
-    src.start(0, Math.random() * 2);
+    src.start(0, Math.random() * buf.duration);
     return { filter, gain };
   }
 

@@ -186,7 +186,7 @@ function makeLoops(e: AudioEngine): Loops {
   osc.connect(gain);
   gain.connect(e.sfx);
   osc.start();
-  return { hum: { osc, gain }, rumble: e.layer('lowpass', SHIP.rumble.freq, 0.8, e.sfx), rigging: e.layer('bandpass', SHIP.rigging.freq, 1.6, e.sfx) };
+  return { hum: { osc, gain }, rumble: e.layer('lowpass', SHIP.rumble.freq, 0.8, e.sfx), rigging: e.layer('bandpass', SHIP.rigging.freq, 1.6, e.sfx, true) };
 }
 
 /** Timber and rope under load: a slow rasping groan. */
