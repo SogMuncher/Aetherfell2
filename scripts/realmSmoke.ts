@@ -296,5 +296,22 @@ const Y = 5000;
   }
 }
 
+// ---- alone and down, a traveller wakes in the nearest peopled place the party has found, if it is nearer than the old road ----
+{
+  const { sim, me } = world(98);
+  const fell = { x: me.pos.x, y: me.pos.y };
+  const square = { x: fell.x + 60.5, y: fell.y + 0.5 };
+  sim.state.locations.push({ id: 99901, kind: 'village', name: 'Testford', pos: { x: square.x, y: square.y }, radius: 30, discovered: true, populated: true, landmarks: { square } });
+  sim.state.locations.push({ id: 99902, kind: 'village', name: 'Unfound', pos: { x: fell.x - 50, y: fell.y }, radius: 5, discovered: false, populated: true, landmarks: { square: { x: fell.x - 50, y: fell.y } } });
+  if (me.player) {
+    me.player.downed = 1;
+    me.player.respawn = { x: fell.x + 900, y: fell.y };
+  }
+  me.hp = 0;
+  let said = '';
+  for (let t = 0; t < 4; t++) for (const ev of sim.step()) if (ev.type === 'notice' && ev.text.startsWith('You wake')) said = ev.text;
+  check('alone, they wake in the nearest town they have found, not the far road', Math.hypot(me.pos.x - square.x, me.pos.y - square.y) < 2 && said.includes('Testford'), said);
+}
+
 console.log(failed === 0 ? 'realm checks passed' : `${failed} realm checks FAILED`);
 if (failed > 0) throw new Error('realm checks failed');
