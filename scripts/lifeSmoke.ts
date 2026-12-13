@@ -112,6 +112,8 @@ for (const raised of [false, true]) {
     v.errand = { kind: 'trap', stage: 'there', way: [{ x: X + 1, y: Y + 1 }, far], start: s.tick, end: s.tick + 50, next: 0, prey: 'wolf' };
     v.pos = { ...far };
     v.maxHp = v.hp = 5000;
+    // The roll that says how it went may lose them (a few in a hundred): a master trapper keeps this check about the clock.
+    for (const k of Object.values(v.actor?.sheet.skills ?? {})) k.level = 1000;
     run(sim, 40);
     const out = s.asleep.get(OUT) ?? [];
     check(`someone out on an errand far away leaves the live world${where}`, !s.entities.has(v.id) && out.includes(v));

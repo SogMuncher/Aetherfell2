@@ -186,6 +186,8 @@ function hunts(ctx: SimContext, hunter: Creature): Entity | undefined {
   aloft(bird, { x: X + 30, y: Y });
   place(bird, X + 3, Y, g + 6);
   check('a wolf does not chase a bird flying overhead', hunts(ctx, wolf) !== bird);
+  place(bird, X + 3, Y, g + 1);
+  check('nor one on the wing just above its head (it would only leap at the air)', hunts(ctx, wolf) !== bird);
   bird.actor.aloft = false;
   bird.ai.mode = 'idle';
   place(bird, X + 3, Y, ctx.tiles.ground(X + 3, Y));
@@ -216,6 +218,25 @@ function hunts(ctx: SimContext, hunter: Creature): Entity | undefined {
   check('a boar lets a traveller pass at a distance', hunts(ctx, boar) === undefined);
   place(me, X + 2.5, Y, sim.tiles.ground(X + 2.5, Y));
   check('but charges one that comes close', hunts(ctx, boar) === me);
+}
+// A beast crossing open ground on a line that only grazes a post (a tree trunk, a pillar of 3D cells) steers round it by its whole width.
+for (const cell of [false, true]) {
+  const { sim, ctx, g } = world();
+  const px = X - 10;
+  const py = Y + (cell ? 12 : -12);
+  if (cell) for (let k = 0; k < 3; k++) sim.state.volume.set(px, py, Math.floor(g) + k, CUBE, STONE);
+  else sim.tiles.setKind(px, py, STONE as 0);
+  const deer = spawn(ctx, 'deer', px - 4, py + 1.15);
+  const goal = { x: px + 5, y: py + 1.15 };
+  Object.assign(deer.ai, { mode: 'wander', goal, think: 1e6 });
+  delete deer.ai.path;
+  let t = 0;
+  for (; t < 300 && deer.ai.goal === goal; t++) {
+    sim.step();
+    deer.ai.think = 1e6;
+  }
+  const past = deer.pos.x > px + 1.5;
+  check(`a deer steers round a post its line only grazes ${cell ? '(3D cells)' : '(ground)'}`, past && t < 200, `${t} ticks, x ${(deer.pos.x - px).toFixed(1)} past the post`);
 }
 {
   for (const id of ['finch', 'crow', 'fox', 'hare', 'boar']) {
