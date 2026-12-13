@@ -2,7 +2,7 @@
 import { CONTENT, setAirGround, setAirMoisture, setAirWater } from '../content';
 import { waterSpot } from './world/water';
 import { breakItem } from './breakage';
-import { type Command, type Entity, type InputSnapshot, type ItemStack, type SimContext, type SimEvent, type SimState, type SimSystem, type SpawnInit, TICK_DT, type ThingId, type WorldSampler, emptyInput, unpackKey } from '../types';
+import { type Command, type Departure, type Entity, type InputSnapshot, type ItemStack, type SimContext, type SimEvent, type SimState, type SimSystem, type SpawnInit, TICK_DT, type ThingId, type WorldSampler, emptyInput, unpackKey } from '../types';
 import { LatticeSampler, generateLatticeChunk } from './world/underworld';
 import { InputQueues } from './inputQueue';
 import { RealmSampler } from './realmSampler';
@@ -22,8 +22,9 @@ import { magicSystem } from './magic';
 import { dress, makeEntity, startKit } from './templates';
 import { makeRng, newPlayer } from './simState';
 import { meleeSystem } from './melee';
-import { swapRealm } from './world/realms';
-import { checkWipe, travel } from './travel';
+import { putActive, swapRealm, takeActive } from './world/realms';
+import { type Crossing, arrive, checkWipe, travel } from './travel';
+import { type RealmPack, worldOfPack } from './persistence/realmPack';
 import { playerSystem } from './player';
 import { rpgSystem } from './rpg';
 import { craftSystem } from './craft';
@@ -54,6 +55,13 @@ export class Simulation {
   private systems: SimSystem[] = [];
   private ctx: SimContext;
   private inputs = new InputQueues();
+  /**
+   * Co-op where the party may part (src/party): asked whenever a way into another realm is taken. Left unset (solo,
+   * or a guest's copy), the whole party goes together as ever.
+   */
+  crossing: Crossing | undefined;
+  /** Travellers who left the realm this tick for one this game does not run (`crossing` said 'out'). */
+  private departures: Departure[] = [];
 
   constructor(state: SimState) {
     this.state = state;
@@ -103,8 +111,12 @@ export class Simulation {
       this.query.track(e);
       return e;
     };
+    const sim = this;
     return {
       state,
+      get parting(): boolean {
+        return sim.crossing !== undefined;
+      },
       tiles: this.tiles,
       matter: this.matter,
       query: this.query,
@@ -177,7 +189,7 @@ export class Simulation {
     for (const sys of this.systems) sys(this.ctx);
     this.tiles.peek = false;
     checkWipe(this.ctx);
-    travel(this.ctx, this.tiles, this.query);
+    travel(this.ctx, this.tiles, this.query, this.crossing, this.departures);
 
     // End of tick: clear shared one-tick queues, remove the dead, publish tile changes.
     state.queues.use = [];
@@ -197,6 +209,71 @@ export class Simulation {
     const out = this.events;
     this.events = [];
     return out;
+  }
+
+  /** Who left this realm since last asked, for the realms they went to (see `crossing`). */
+  takeDepartures(): Departure[] {
+    return this.departures.splice(0);
+  }
+
+  /** Travellers from another realm come into this one (see travel.ts `arrive`): each plays again once they join. */
+  arrive(d: Departure): void {
+    arrive(this.ctx, this.tiles, this.query, d);
+  }
+
+  /**
+   * Into another realm with nobody: the realm we stand in is let go with everything still in it (handed to the friend who
+   * runs it from now on), or set aside (`keep`). Then the travellers arrive and join.
+   */
+  enterRealm(to: string, keep: boolean): void {
+    const { state } = this;
+    this.setAsideOrLetGo(keep);
+    const left = takeActive(state);
+    if (keep) state.stash[state.realm] = left;
+    const next = state.stash[to];
+    swapRealm(state, to, false);
+    if (next) {
+      const away = Math.max(0, state.tick - next.leftAt);
+      if (away > 0) state.catchUp = Math.min(away, 200);
+      else delete state.catchUp;
+    }
+    this.settle();
+  }
+
+  /**
+   * A realm another game of the party ran comes here to play (`pack`, realmPack.ts): the realm we stand in is let go
+   * (handed on) or set aside (`keep`). Everyone of it waits set aside in it until they join again.
+   */
+  enterPack(pack: RealmPack, keep: boolean): void {
+    const { state } = this;
+    this.setAsideOrLetGo(keep);
+    const left = takeActive(state);
+    if (keep) state.stash[state.realm] = left;
+    const w = worldOfPack(pack, (seed, cx, cy, realm) => Simulation.regenChunk(seed, cx, cy, realm), () => Simulation.newVolume());
+    delete state.stash[pack.realm];
+    putActive(state, pack.realm, w.world);
+    state.asleep = new Map(w.asleep);
+    Object.assign(state.absent, w.absent);
+    delete state.catchUp;
+    this.settle();
+  }
+
+  /** Characters still playing in the realm we leave: set aside in it (`keep`), or gone with it to whoever runs it now. */
+  private setAsideOrLetGo(keep: boolean): void {
+    if (keep) {
+      this.parkPlayers();
+      return;
+    }
+    for (const id of Object.values(this.state.players)) this.state.entities.delete(id);
+    this.state.players = {};
+    this.inputs.clear();
+  }
+
+  /** After the loaded realm changed under the systems: tiles read afresh, things found again. */
+  private settle(): void {
+    this.tiles.resetCache();
+    this.query.rebuild(this.state.entities.values());
+    this.events.push({ type: 'realmChanged', realm: this.state.realm, x: 0, y: 0 });
   }
 
   /** A guest's copy follows the host into another realm (the host announces it with `realmChanged`). */
@@ -220,6 +297,16 @@ export class Simulation {
             // A traveller we know: they come back exactly as they left, at the same spot.
             delete state.absent[c.playerId];
             back.player.name = c.name || back.player.name;
+            // Set aside in another realm than this one (the party went on without them): they join beside the party.
+            const left = back.player.leftIn;
+            delete back.player.leftIn;
+            if (left !== undefined && left !== state.realm) {
+              const at = this.findSpawn();
+              back.pos = { x: at.x, y: at.y };
+              back.z = this.tiles.ground(at.x, at.y);
+              back.vel = { x: 0, y: 0 };
+              back.vz = 0;
+            }
             back.prev = { x: back.pos.x, y: back.pos.y };
             back.prevZ = back.z;
             state.entities.set(back.id, back);
@@ -251,6 +338,7 @@ export class Simulation {
                 e.player.dialogue = null;
                 e.player.input = emptyInput(0, e.player.input.yaw);
               }
+              if (e.player) e.player.leftIn = state.realm;
               state.absent[c.playerId] = e;
             }
             state.entities.delete(id);
@@ -300,6 +388,7 @@ export class Simulation {
         if (e.actor) e.actor.holding = null;
         e.player.dialogue = null;
         e.player.input = emptyInput(0, e.player.input.yaw);
+        e.player.leftIn = state.realm;
         state.absent[pid] = e;
       }
       state.entities.delete(id);

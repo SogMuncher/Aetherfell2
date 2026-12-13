@@ -1,6 +1,6 @@
 // One realm as it stands, to hand to the machine that runs it next: everything the save keeps, and what the save lets go
 import { strFromU8, strToU8, unzlibSync, zlibSync } from 'fflate';
-import type { Chunk, Entity, FactionId, Home, JournalEntry, Location, Quest, RealmId, SimState, Volume, VolumeBrickData, WeatherState, WorldCheats } from '../../types';
+import type { Chunk, Entity, FactionId, Home, JournalEntry, Location, Quest, RealmId, RealmWorld, SimState, Volume, VolumeBrickData, WeatherState, WorldCheats } from '../../types';
 import { emptyQueues, unpackKey } from '../../types';
 import { type Regen, type SavedChunk, loadVolume, packChunks, unpackChunks } from './persistence';
 
@@ -83,7 +83,12 @@ export function realmPackOf(state: SimState): RealmPack {
 }
 
 export function packRealm(state: SimState): Uint8Array {
-  return zlibSync(strToU8(JSON.stringify(realmPackOf(state))), { level: 6 });
+  return zipPack(realmPackOf(state));
+}
+
+/** A package squeezed to send. */
+export function zipPack(p: RealmPack): Uint8Array {
+  return zlibSync(strToU8(JSON.stringify(p)), { level: 6 });
 }
 
 export function readRealmPack(bytes: Uint8Array): RealmPack | null {
@@ -156,4 +161,124 @@ export function stateFromPack(p: RealmPack, regen: Regen, makeVolume: () => Volu
   if (p.catchUp !== undefined) state.catchUp = p.catchUp;
   if (p.cheats !== undefined) state.cheats = p.cheats;
   return state;
+}
+
+/** Whose character waits in `realm`: one set aside there, or (from before characters kept their realm) in the active one. */
+function waitsIn(state: SimState, e: Entity, realm: RealmId): boolean {
+  return (e.player?.leftIn ?? state.realm) === realm;
+}
+
+/**
+ * The active realm, to hand to the friend who runs it from now on (src/party): as `realmPackOf`, but with only the
+ * characters set aside in it, and those taken out of this world's (they wait there now). The realm itself stays loaded
+ * here until the caller lets it go (`swapRealm` without keeping it, or `Simulation.enterPack`).
+ */
+export function packActive(state: SimState): RealmPack {
+  const p = realmPackOf(state);
+  p.absent = {};
+  for (const [pid, e] of Object.entries(state.absent)) {
+    if (!waitsIn(state, e, state.realm)) continue;
+    if (e.player) e.player.leftIn = state.realm;
+    p.absent[pid] = JSON.parse(JSON.stringify(e)) as Entity;
+    delete state.absent[pid];
+  }
+  return p;
+}
+
+/**
+ * A realm set aside here (`stash`), to hand to the friend who runs it from now on: taken out of the stash with the
+ * characters waiting in it. Its ground goes as changed pieces only (the rest regrows where it is needed), so the friend
+ * starts at once. Null if it is not set aside here.
+ */
+export function packStashed(state: SimState, realm: RealmId): RealmPack | null {
+  const w = state.stash[realm];
+  if (!w || realm === state.realm) return null;
+  const absent: Record<string, Entity> = {};
+  for (const [pid, e] of Object.entries(state.absent)) {
+    if (e.player?.leftIn !== realm) continue;
+    absent[pid] = e;
+    delete state.absent[pid];
+  }
+  const away = Math.max(0, state.tick - w.leftAt);
+  const pack: RealmPack = {
+    pack: PACK_VERSION,
+    seed: state.seed,
+    realm,
+    tick: state.tick,
+    rng: state.rng,
+    nextEntityId: state.nextEntityId,
+    players: {},
+    absent,
+    weather: state.weather,
+    factions: state.factions,
+    journal: state.journal,
+    quests: state.quests,
+    nextQuestId: state.nextQuestId,
+    homes: state.homes ?? [],
+    entities: w.entities,
+    asleep: [],
+    loaded: [],
+    chunks: packChunks(w.chunks),
+    volume: w.volume.allBricks(),
+    burning: w.burning,
+    damp: w.damp,
+    temp: w.temp,
+    later: w.later,
+    wear: w.tileWear,
+    regions: w.regions,
+    locations: w.locations,
+  };
+  // Time went on there while nobody was in it (fires, rain): as the party's own swap into it would catch up.
+  if (away > 0) pack.catchUp = Math.min(away, 200);
+  if (state.cheats !== undefined) pack.cheats = state.cheats;
+  delete state.stash[realm];
+  return JSON.parse(JSON.stringify(pack)) as RealmPack;
+}
+
+/** A package as a world to keep or play here: the realm, its sleepers, and its characters (all set aside, in it). */
+export interface PackedWorld {
+  world: RealmWorld;
+  asleep: [number, Entity[]][];
+  /** Every character of the realm, the ones that were playing too: they join again to play here. */
+  absent: Record<string, Entity>;
+}
+
+/** Opens a package into a world (changed ground only: the rest regrows where it is needed). */
+export function worldOfPack(p: RealmPack, regen: Regen, makeVolume: () => Volume): PackedWorld {
+  const entities = new Map(p.entities.map((e) => [e.id, e]));
+  const absent: Record<string, Entity> = {};
+  for (const [pid, e] of Object.entries(p.absent)) absent[pid] = e;
+  for (const [pid, id] of Object.entries(p.players)) {
+    const e = entities.get(id);
+    if (!e?.player) continue;
+    entities.delete(id);
+    if (e.actor) e.actor.holding = null;
+    e.player.dialogue = null;
+    absent[pid] = e;
+  }
+  for (const e of Object.values(absent)) if (e.player) e.player.leftIn = p.realm;
+  const world: RealmWorld = {
+    chunks: unpackChunks(p.chunks, p.seed, p.realm, regen),
+    volume: loadVolume(makeVolume(), p.volume) as RealmWorld['volume'],
+    entities: [...entities.values()],
+    burning: p.burning,
+    damp: p.damp,
+    temp: p.temp,
+    later: p.later,
+    tileWear: p.wear,
+    regions: p.regions,
+    locations: p.locations,
+    leftAt: p.tick,
+  };
+  return { world, asleep: p.asleep, absent };
+}
+
+/** A realm handed back with nobody left in it: set aside here (`stash`), its characters waiting in it. */
+export function stashPack(state: SimState, p: RealmPack, regen: Regen, makeVolume: () => Volume): boolean {
+  if (p.realm === state.realm) return false;
+  const w = worldOfPack(p, regen, makeVolume);
+  for (const [, list] of w.asleep) w.world.entities.push(...list);
+  state.stash[p.realm] = w.world;
+  Object.assign(state.absent, w.absent);
+  return true;
 }

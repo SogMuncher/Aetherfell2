@@ -30,6 +30,23 @@ export interface SimQueues {
   calls: { thing: ThingId; x: number; y: number; by: number }[];
 }
 
+/** One way taken into another realm (an entry of `SimQueues.travel`). */
+export type TravelTicket = SimQueues['travel'][number];
+
+/**
+ * Travellers who left this realm while others stayed (a party that parts): their characters, whoever went with them
+ * and what they carried, taken out of the realm as they were, for the realm they went to (`arrive` sets them down there).
+ */
+export interface Departure {
+  ticket: TravelTicket;
+  from: RealmId;
+  tick: number;
+  /** The travellers' characters, by player id. */
+  players: Record<string, Entity>;
+  /** Hired folk who went along and everything any of them carried. */
+  things: Entity[];
+}
+
 /**
  * What a realm keeps while the party is somewhere else: its tiles, cells, things, places and the clocks
  * on them. Exactly the fields of SimState that describe "the world around you" — swapping realms swaps
@@ -151,6 +168,8 @@ export interface SimContext {
   /** Near enough a player for things here to act (rules.awake). Far things sleep: their ground may not be loaded, and
    * reading it would build it again every time the world forgets it. */
   awake(x: number, y: number): boolean;
+  /** A party may part here: a way takes whoever stands near it and the others stay (they need not all gather first). */
+  readonly parting?: boolean;
   /** Ticks between looks for a thing here (rules.lod.pace): 1 beside a player, more further out. Brains and the like
    * scale their own waits by it, so a city of hundreds costs about what the few people round you cost. */
   every(x: number, y: number): number;

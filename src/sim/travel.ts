@@ -1,6 +1,6 @@
 // Moving the party between realms: travel through a way down or up, and a party wipe carrying them to the surface.
 import { CONTENT, isFollower } from '../content';
-import type { Entity, PassageRef, SimContext } from '../types';
+import type { Departure, Entity, PassageRef, SimContext, TravelTicket } from '../types';
 import { interactionSystem } from './interaction';
 import { openFloorNear, swapRealm } from './world/realms';
 import { meetTwin } from './world/passageTwin';
@@ -36,22 +36,67 @@ export function checkWipe(ctx: SimContext): void {
   state.journal.push({ tick: state.tick, day: state.weather.day, text: 'The party was lost in the underworld and carried back to the surface.' });
 }
 
-/** Takes the whole party into another realm: the world around them is swapped, they are set down together at the same spot. */
-export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): void {
+/**
+ * What the sim asks when a party may part (`Simulation.crossing`): `swap` takes the realm along as ever (the travellers
+ * are all of it), `out` hands them over (`departures`) for wherever their realm runs; the others stay and play on.
+ */
+export type Crossing = (t: TravelTicket, goers: string[]) => 'swap' | 'out';
+
+/** Takes the party into another realm: the world around them is swapped, they are set down together at the same spot. */
+export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash, crossing?: Crossing, out?: Departure[]): void {
   const { state } = ctx;
   catchingUp(ctx);
-  const t = state.queues.travel[0];
+  const tickets = state.queues.travel;
   state.queues.travel = [];
-  const here = t?.to === state.realm;
-  if (!t || (here && !t.magic) || !CONTENT.realms[t.to]) return;
+  // A party that may part: each way taken this tick takes whoever is near it (one ticket a traveller).
+  if (crossing && out) {
+    for (const t of tickets) {
+      if (!CONTENT.realms[t.to] || (t.to === state.realm && !t.magic)) continue;
+      if (t.to === state.realm) {
+        moveParty(ctx, tiles, query, t);
+        continue;
+      }
+      const goers = goersOf(ctx, t);
+      if (goers.length === 0) continue;
+      if (crossing(t, goers) === 'swap') {
+        moveParty(ctx, tiles, query, t);
+        return;
+      }
+      state.queues.use = [];
+      out.push(depart(ctx, query, t, goers));
+    }
+    return;
+  }
+  const t = tickets[0];
+  if (!t || (t.to === state.realm && !t.magic) || !CONTENT.realms[t.to]) return;
+  moveParty(ctx, tiles, query, t);
+}
+
+function moveParty(ctx: SimContext, tiles: WorldTiles, query: SpatialHash, t: TravelTicket): void {
+  const { state } = ctx;
+  const here = t.to === state.realm;
   state.queues.use = [];
   const elapsed = here ? 0 : swapRealm(state, t.to);
   if (!here) tiles.resetCache();
-  if (t.passage && !here && walkOn(ctx, tiles, t.passage)) {
-    catchUp(ctx, query, elapsed);
-    ctx.emit({ type: 'realmChanged', realm: t.to, x: t.x, y: t.y });
-    return;
-  }
+  const at = setDown(ctx, tiles, t, partyOf(state));
+  catchUp(ctx, query, elapsed);
+  if (!here) ctx.emit({ type: 'realmChanged', realm: t.to, x: at.x, y: at.y });
+}
+
+/** Everyone who goes with the party: the travellers and whoever they hired. */
+function partyOf(state: SimContext['state']): Entity[] {
+  const party: Entity[] = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e);
+  for (const e of state.entities.values()) if (isFollower(CONTENT, e)) party.push(e);
+  return party;
+}
+
+/**
+ * Sets travellers down where the way brought them, in the realm now active: on through a passage's twin, on a spot
+ * (a spell's), or together on clear floor round the way's mouth, raising the way back there. Returns the spot.
+ */
+function setDown(ctx: SimContext, tiles: WorldTiles, t: TravelTicket, party: Entity[]): { x: number; y: number } {
+  const { state } = ctx;
+  if (t.passage && walkOn(ctx, tiles, t.passage, party)) return { x: t.x, y: t.y };
   const def = CONTENT.realms[t.to];
   const spot = t.z !== undefined;
   const vol = state.volume;
@@ -67,8 +112,6 @@ export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): 
     if (!have) ctx.spawn(marker, base.x, base.y, { z: z0, prevZ: z0 });
   }
   // The travellers and whoever they hired: everyone `swapRealm` brought along is set down around the spot.
-  const party: Entity[] = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e);
-  for (const e of state.entities.values()) if (isFollower(CONTENT, e)) party.push(e);
   party.forEach((e, k) => {
     const a = (k / Math.max(1, party.length)) * Math.PI * 2 + 0.6;
     // Set down on a spot (an inn's floor), they stand close: anywhere else may be inside a wall.
@@ -90,8 +133,76 @@ export function travel(ctx: SimContext, tiles: WorldTiles, query: SpatialHash): 
       e.ai.aim = undefined;
     }
   });
-  catchUp(ctx, query, elapsed);
-  if (!here) ctx.emit({ type: 'realmChanged', realm: t.to, x: base.x, y: base.y });
+  return base;
+}
+
+/** The players a way takes: who took it, and everyone near its mouth (a wipe: everyone). */
+function goersOf(ctx: SimContext, t: TravelTicket): string[] {
+  const { state } = ctx;
+  const gather = CONTENT.realms[state.realm]?.gather ?? 8;
+  const out: string[] = [];
+  for (const [pid, id] of Object.entries(state.players)) {
+    const e = state.entities.get(id);
+    if (!e) continue;
+    if (t.wiped || id === t.by || Math.hypot(e.pos.x - t.x, e.pos.y - t.y) <= gather) out.push(pid);
+  }
+  return out;
+}
+
+/** Takes the travellers out of this realm (see `Departure`): with them go hired folk near the way and what any of them hold. */
+function depart(ctx: SimContext, query: SpatialHash, t: TravelTicket, goers: string[]): Departure {
+  const { state } = ctx;
+  const gather = CONTENT.realms[state.realm]?.gather ?? 8;
+  const going = new Set<number>();
+  const players: Record<string, Entity> = {};
+  for (const pid of goers) {
+    const id = state.players[pid];
+    const e = id !== undefined ? state.entities.get(id) : undefined;
+    if (!e) continue;
+    players[pid] = e;
+    going.add(e.id);
+  }
+  for (const e of state.entities.values()) if (isFollower(CONTENT, e) && (t.wiped || Math.hypot(e.pos.x - t.x, e.pos.y - t.y) <= gather)) going.add(e.id);
+  // What they hold goes with them (and what that holds); what holds one of them lets go.
+  const held = (e: Entity): boolean => {
+    for (let h = e.heldBy, n = 0; h !== null && n < 8; n++) {
+      if (going.has(h)) return true;
+      h = state.entities.get(h)?.heldBy ?? null;
+    }
+    return false;
+  };
+  for (const e of state.entities.values()) if (!going.has(e.id) && held(e)) going.add(e.id);
+  const things: Entity[] = [];
+  for (const id of going) {
+    const e = state.entities.get(id);
+    if (!e) continue;
+    if (e.heldBy !== null && !going.has(e.heldBy)) e.heldBy = null;
+    if (e.actor?.holding != null && !going.has(e.actor.holding)) e.actor.holding = null;
+    if (e.player) e.player.station = null;
+    state.entities.delete(id);
+    if (!e.player) things.push(e);
+  }
+  for (const pid of Object.keys(players)) delete state.players[pid];
+  for (const e of state.entities.values()) if (e.heldBy !== null && going.has(e.heldBy)) e.heldBy = null;
+  query.rebuild(state.entities.values());
+  return { ticket: t, from: state.realm, tick: state.tick, players, things };
+}
+
+/**
+ * Travellers from another realm (a `Departure`) come into this one, the active realm, and are set down where their way
+ * brought them. Their characters wait set aside there (`absent`, `leftIn` this realm) until each traveller joins.
+ */
+export function arrive(ctx: SimContext, tiles: WorldTiles, query: SpatialHash, d: Departure): void {
+  const { state } = ctx;
+  const all = [...Object.values(d.players), ...d.things];
+  for (const e of all) state.entities.set(e.id, e);
+  setDown(ctx, tiles, { ...d.ticket, to: state.realm }, all);
+  for (const [pid, e] of Object.entries(d.players)) {
+    state.entities.delete(e.id);
+    if (e.player) e.player.leftIn = state.realm;
+    state.absent[pid] = e;
+  }
+  query.rebuild(state.entities.values());
 }
 
 /** Catch-up passes run each tick: all at once they stalled the arrival by a frame or more (70 ms back from a short delve). */
@@ -122,7 +233,7 @@ function catchingUp(ctx: SimContext): void {
  * only lifted to the twin's level (the step, speed and last tick's motion go on, so the view never stalls); anyone else of
  * the party is set down a step past its way, on the side they arrive on (the twin's way faces back, so they cross nothing).
  */
-function walkOn(ctx: SimContext, tiles: WorldTiles, from: PassageRef): boolean {
+function walkOn(ctx: SimContext, tiles: WorldTiles, from: PassageRef, party: Entity[]): boolean {
   const { state } = ctx;
   const twin = meetTwin(ctx, tiles, from);
   const P = CONTENT.structures[from.id]?.passage;
@@ -132,8 +243,6 @@ function walkOn(ctx: SimContext, tiles: WorldTiles, from: PassageRef): boolean {
   const fy = from.rot & 1 ? from.w : from.d;
   let way: Entity | undefined;
   for (const e of state.entities.values()) if (e.passage === twin) way = e;
-  const party: Entity[] = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e);
-  for (const e of state.entities.values()) if (isFollower(CONTENT, e)) party.push(e);
   party.forEach((e, k) => {
     const inside = e.pos.x >= from.x && e.pos.x < from.x + fx && e.pos.y >= from.y && e.pos.y < from.y + fy && e.z <= from.z + 0.6 && e.z >= from.z - P.down[0] - P.down[1] - 1;
     if (!inside && way) {

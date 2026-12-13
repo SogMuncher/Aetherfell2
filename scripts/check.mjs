@@ -18,12 +18,12 @@ const AREAS = {
   rpg: ['makingSmoke', 'stationSmoke', 'buildSmoke', 'fightSmoke', 'townSmoke', 'barkSmoke', 'partySmoke', 'mechanicsSmoke', 'simSmoke', 'cheatsSmoke', 'dataSmoke', 'gearSmoke', 'outfitSmoke', 'senseSmoke', 'handsSmoke', 'glideSmoke', 'wilesSmoke', 'peopleSmoke', 'lifeSmoke', 'wildSmoke', 'tradeSmoke', 'questSmoke', 'downedSmoke'],
   content: ['dataSmoke', 'mechanicsSmoke'],
   audio: ['mechanicsSmoke', 'musicSmoke', 'roomSmoke'],
-  multiplayer: ['coopSmoke', 'netSmoke', 'crowdSmoke', 'authoritySmoke', 'realmPackSmoke', 'sessionSmoke', 'splitSmoke'],
+  multiplayer: ['coopSmoke', 'netSmoke', 'crowdSmoke', 'authoritySmoke', 'realmPackSmoke', 'sessionSmoke', 'splitSmoke', 'travelSmoke'],
   ui: [],
 };
 
 /** Smokes with checks on how many ms a step takes. */
-const TIMED = new Set(['citySmoke', 'simSmoke', 'crowdSmoke', 'sessionSmoke', 'realmPackSmoke', 'splitSmoke']);
+const TIMED = new Set(['citySmoke', 'simSmoke', 'crowdSmoke', 'sessionSmoke', 'realmPackSmoke', 'splitSmoke', 'travelSmoke']);
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
 const names = args.filter((a) => !a.startsWith('--'));

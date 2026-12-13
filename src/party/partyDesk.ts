@@ -1,23 +1,35 @@
 // The save host's desk for a split party: who runs which realm, their party roads, the shared record, copies, and links it carries
-import type { RealmId, SimState } from '../types';
+import type { Departure, RealmId, SimState } from '../types';
 import type { HostDoor, NetSession } from '../net';
+import { PREFIX } from '../net/peerSetup';
 import type { Road } from '../net/roads';
 import { RealmCopy, openCopy } from '../sim/persistence/realmMirror';
 import { SharedDesk, grantIds, recordOf } from '../sim/shared';
 import { sendParty } from './carried';
-import { type PartyMsg, asBytes, isPartyMessage, realmStation } from './partyMessages';
+import { type PartyMsg, SOON, asBytes, isPartyMessage, realmStation } from './partyMessages';
+import { PartyTravel } from './partyTravel';
+import { type HomeGame, wholeWorld } from './wholeWorld';
+
+export type { HomeGame } from './wholeWorld';
 
 /** The shared record goes to runners at most this often (ticks) when it changed, and this often anyway (the clock). */
 const RECORD_TICKS = 10;
 const RECORD_ANYWAY = 100;
 
-/** One realm a friend runs. */
-interface Runner {
+/** One realm a friend of the party runs, or is to run (it waits for whichever of its friends knocks first). */
+export interface Runner {
   realm: RealmId;
+  /** Who runs it ('' until one of its friends comes to the door and takes it on). */
   player: string;
   turn: number;
   station: string;
   road: Road | null;
+  /** The realm as it was handed out (the last word on it until copies come). */
+  start: Uint8Array;
+  /** The order to run it, not yet in the runner's hands (they get it when they knock). */
+  order: Extract<PartyMsg, { k: 'run' }> | null;
+  /** Travellers on their way in before the runner linked back (sent as `arrive` once it does). */
+  queued: Departure[];
   copy: RealmCopy;
   /** Copy pieces gathering: copy number and the pieces so far. */
   gathering: { n: number; pieces: (Uint8Array | null)[]; got: number } | null;
@@ -25,39 +37,58 @@ interface Runner {
   journalSent: number;
   /** Friends whose characters are there. */
   friends: string[];
+  /** Friends sent in since the runner last said who is there (it does not know of them yet). */
+  incoming: Set<string>;
+  /** We asked for the realm back, or let the runner go: its friends wait until it lands somewhere. */
+  leaving: boolean;
 }
 
 /**
  * Lives beside the save host's own host session. The party's code is the door for everyone: a friend whose character
  * is in a realm another friend runs is sent on there, or carried there through us when they cannot link up. Runners
- * report here on party roads; the master shared record, ids and the clock go back out from here.
+ * report here on party roads; the master shared record, ids and the clock go back out from here. Travel between the
+ * realms (who takes a realm on, realms coming home) is partyTravel.ts.
  */
 export class PartyDesk {
-  private readonly runners = new Map<RealmId, Runner>();
+  readonly runners = new Map<RealmId, Runner>();
   private readonly shared = new SharedDesk();
   /** Friends' roads we carry to runners, by the road's peer. */
   private readonly carried = new Map<string, { road: Road; runner: Runner }>();
+  private readonly turns = new Map<RealmId, number>();
   private mark = '';
   private sentAt = -1e9;
+  readonly travel: PartyTravel;
 
   constructor(
-    private readonly session: NetSession,
-    private readonly state: () => SimState,
-  ) {}
+    readonly session: NetSession,
+    readonly home: HomeGame,
+  ) {
+    this.travel = new PartyTravel(this);
+  }
+
+  state(): SimState {
+    return this.home.sim().state;
+  }
+
+  /** The party's door (our own station): where friends are told to knock again. */
+  get gate(): string {
+    return PREFIX + (this.session.status.code ?? '');
+  }
 
   /** What the save host's session needs to know about the party (net.ts HostDoor). */
   door(): HostDoor {
     return {
       door: (friend, cannot) => this.where(friend, cannot),
+      hold: (road, friend) => this.hold(road, friend),
       party: (road, first) => this.partyRoad(road, first),
       relay: (road, to, hello) => this.carry(road, to, hello),
     };
   }
 
-  /** Who runs a realm now (null: no friend; the save host keeps it). */
+  /** Who runs a realm now (null: nobody; the save host keeps it, or it waits for one of its friends). */
   runnerOf(realm: RealmId): { player: string; turn: number; station: string; linked: boolean } | null {
     const r = this.runners.get(realm);
-    return r ? { player: r.player, turn: r.turn, station: r.station, linked: r.road !== null } : null;
+    return r?.player ? { player: r.player, turn: r.turn, station: r.station, linked: r.road !== null } : null;
   }
 
   /** The save host's copy of a realm a friend runs. */
@@ -65,35 +96,80 @@ export class PartyDesk {
     return this.runners.get(realm)?.copy ?? null;
   }
 
+  /** The whole party's world to save: ours, with every realm a friend runs (or is to run) as last heard of. */
+  wholeWorld(): SimState {
+    return wholeWorld(this.state(), [...this.runners.values()], this.travel.waiting());
+  }
+
   /**
-   * From now on `player` runs `realm`, starting from `pack` (realmPack.ts), at a new turn: sent to them on their road as
-   * a guest here. Returns the station they will run it at.
+   * From now on `player` runs `realm` (or, `player` '', the first of `friends` to come to the door), starting from `pack`
+   * (realmPack.ts), at a new turn. A player playing here as a guest gets the order at once; anyone else when they knock.
+   * Returns the station it will run at.
    */
-  assign(realm: RealmId, player: string, pack: Uint8Array): string | null {
+  assign(realm: RealmId, player: string, pack: Uint8Array, friends: string[] = [player], queued: Departure[] = []): string | null {
     const code = this.session.status.code;
     if (!code) return null;
     const was = this.runners.get(realm);
-    const turn = (was?.turn ?? 0) + 1;
+    const turn = Math.max(was?.turn ?? 0, this.turns.get(realm) ?? 0) + 1;
+    this.turns.set(realm, turn);
     if (was?.road) {
       sendParty(was.road, { k: 'off', realm, turn: was.turn });
-      was.road.close();
+      const road = was.road;
+      setTimeout(() => road.close(), 2000);
     }
     const station = realmStation(code, realm, turn);
-    const state = this.state();
-    const run: PartyMsg = { k: 'run', realm, turn, station, pack, grant: grantIds(state), record: recordOf(state), weather: state.weather };
-    if (!this.session.sendParty(player, run)) return null;
-    this.runners.set(realm, { realm, player, turn, station, road: null, copy: new RealmCopy(realm), gathering: null, journalSent: 0, friends: [player] });
+    const r: Runner = { realm, player: '', turn, station, road: null, start: pack, order: null, queued, copy: new RealmCopy(realm), gathering: null, journalSent: 0, friends: [...new Set(friends.filter((f) => f))], incoming: new Set(), leaving: false };
+    this.runners.set(realm, r);
+    if (player) this.claim(r, player);
     return station;
   }
 
+  /** `player` takes the realm on: the order goes to them now if they play here, else when they knock. */
+  private claim(r: Runner, player: string): void {
+    const state = this.state();
+    r.player = player;
+    if (!r.friends.includes(player)) r.friends.push(player);
+    r.order = { k: 'run', realm: r.realm, turn: r.turn, station: r.station, player, pack: r.start, grant: grantIds(state), record: recordOf(state), weather: state.weather, arrive: r.queued.splice(0) };
+    if (this.session.sendParty(player, r.order)) r.order = null;
+  }
+
+  /** A realm nobody runs any more is let go of here (it came back, or the runner is let go). */
+  drop(r: Runner): void {
+    if (this.runners.get(r.realm) === r) this.runners.delete(r.realm);
+    r.leaving = true;
+    const road = r.road;
+    r.road = null;
+    if (road) setTimeout(() => road.close(), 2000);
+  }
+
   /** Where a friend arriving at our door plays (net.ts HostDoor.door). */
-  private where(friend: string, cannot: string | undefined): 'in' | { go: string } | { relay: string } {
-    for (const r of this.runners.values()) {
-      if (!r.friends.includes(friend) || r.player === friend) continue;
-      if (cannot === r.station && r.road) return { relay: r.station };
-      return { go: r.station };
+  private where(friend: string, cannot: string | undefined): 'in' | 'hold' | { go: string; wait?: number } | { relay: string } {
+    const wait = { go: this.gate, wait: SOON };
+    const at = this.travel.locate(friend);
+    if (at === 'wait') return wait;
+    if (at === 'home' || at === null) return 'in';
+    const r = at;
+    if (r.player === friend) return r.order ? 'hold' : wait;
+    if (!r.player && !r.leaving) {
+      this.claim(r, friend);
+      return r.order ? 'hold' : wait;
     }
-    return 'in';
+    if (r.leaving || !r.road) return wait;
+    if (cannot === r.station) return { relay: r.station };
+    return { go: r.station };
+  }
+
+  /** A friend to run a realm, held at the door: their order goes on this road (then it is let go). */
+  private hold(road: Road, friend: string): void {
+    const r = [...this.runners.values()].find((x) => x.player === friend && x.order);
+    const order = r?.order;
+    if (!r || !order) {
+      road.close();
+      return;
+    }
+    road.send({ t: 'party', msg: order });
+    r.order = null;
+    setTimeout(() => road.close(), 3000);
   }
 
   /** A road that opened with party business: a runner's, if it names a realm and turn it runs now. */
@@ -103,7 +179,7 @@ export class PartyDesk {
       return;
     }
     const r = this.runners.get(first.realm);
-    if (!r || r.turn !== first.turn || r.player !== first.player) {
+    if (!r || r.turn !== first.turn || r.player !== first.player || r.leaving) {
       sendParty(road, { k: 'off', realm: first.realm, turn: first.turn });
       setTimeout(() => road.close(), 2000);
       return;
@@ -126,6 +202,8 @@ export class PartyDesk {
     road.on('close', lost);
     road.on('error', lost);
     this.sendRecord(r);
+    for (const dep of r.queued.splice(0)) sendParty(road, { k: 'arrive', dep });
+    this.travel.linked(r);
   }
 
   private hear(r: Runner, data: unknown): void {
@@ -144,9 +222,13 @@ export class PartyDesk {
     if (!('realm' in m) || m.realm !== r.realm || m.turn !== r.turn) return;
     if (m.k === 'news') {
       if (this.shared.hear(this.state(), r.station, m.news)) this.sentAt = -1e9;
-    } else if (m.k === 'here') r.friends = m.friends;
-    else if (m.k === 'low' && r.road) sendParty(r.road, { k: 'grant', grant: grantIds(this.state()) });
+    } else if (m.k === 'here') {
+      for (const f of m.friends) r.incoming.delete(f);
+      r.friends = [...new Set([...m.friends, ...r.incoming])];
+    } else if (m.k === 'low' && r.road) sendParty(r.road, { k: 'grant', grant: grantIds(this.state()) });
     else if (m.k === 'copy') this.piece(r, m);
+    else if (m.k === 'cross') this.travel.crossed(r, m.dep, m.pack ? asBytes(m.pack) : null);
+    else if (m.k === 'given') this.travel.given(r, asBytes(m.pack));
   }
 
   /** A piece of a runner's copy; the whole copy, once all are in, is opened off the main thread and kept. */
@@ -194,8 +276,9 @@ export class PartyDesk {
     });
   }
 
-  /** Once a tick on the save host, after its own step: the shared record and the clock go out when due. */
+  /** Once a tick on the save host, after its own step: travel, then the shared record and the clock when due. */
   tick(): void {
+    this.travel.tick();
     if (!this.runners.size) return;
     const state = this.state();
     const mark = recordMark(state);

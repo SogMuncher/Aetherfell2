@@ -28,13 +28,10 @@ export function emptyRealm(tick: number): RealmWorld {
 }
 
 /**
- * Sets the world the party stands in aside and brings another in. Exactly the fields of SimState that
- * describe "the world around you" move (RealmWorld); the travellers stay. Every system then simply
- * works on whatever is loaded — there is no realm-specific code in them.
- * Returns how many ticks the realm being entered was left alone (0 for a new one).
+ * The active realm's world taken out of `state` as it stands (its sleepers woken first): everything in it but what
+ * `stays` keeps loaded (the travellers, for a swap). The fields of SimState that describe "the world around you".
  */
-export function swapRealm(state: SimState, to: RealmId): number {
-  if (to === state.realm) return 0;
+export function takeActive(state: SimState, stays: (e: Entity) => boolean = () => false): RealmWorld {
   const left: RealmWorld = {
     chunks: state.chunks,
     volume: state.volume as VolumeStore,
@@ -50,26 +47,45 @@ export function swapRealm(state: SimState, to: RealmId): number {
   };
   wakeAll(state);
   for (const [id, e] of state.entities) {
-    if (travelling(state, e)) continue;
+    if (stays(e)) continue;
     left.entities.push(e);
     state.entities.delete(id);
   }
-  state.stash[state.realm] = left;
+  return left;
+}
 
+/** `world` becomes the active realm (`realm`), its things among whatever is still loaded. */
+export function putActive(state: SimState, realm: RealmId, world: RealmWorld): void {
+  state.realm = realm;
+  state.chunks = world.chunks;
+  state.volume = world.volume;
+  state.burning = new Set(world.burning);
+  state.damp = new Set(world.damp);
+  state.temp = new Map(world.temp);
+  state.later = new Map(world.later);
+  state.tileWear = new Map(world.tileWear);
+  state.regions = new Set(world.regions);
+  state.locations = world.locations;
+  for (const e of world.entities) state.entities.set(e.id, e);
+  state.tileChanges.clear();
+}
+
+/**
+ * Sets the world the party stands in aside and brings another in. Exactly the fields of SimState that
+ * describe "the world around you" move (RealmWorld); the travellers stay. Every system then simply
+ * works on whatever is loaded — there is no realm-specific code in them.
+ * `keep` false: the world left is not set aside but let go with everything in it, the travellers too (another
+ * game of the party runs it from now on: src/party). Returns how many ticks the realm being entered was left alone
+ * (0 for a new one).
+ */
+export function swapRealm(state: SimState, to: RealmId, keep = true): number {
+  if (to === state.realm) return 0;
+  const left = takeActive(state, keep ? (e) => travelling(state, e) : () => false);
+  if (keep) state.stash[state.realm] = left;
+  else state.players = {};
   const next = state.stash[to] ?? emptyRealm(state.tick);
   delete state.stash[to];
-  state.realm = to;
-  state.chunks = next.chunks;
-  state.volume = next.volume;
-  state.burning = new Set(next.burning);
-  state.damp = new Set(next.damp);
-  state.temp = new Map(next.temp);
-  state.later = new Map(next.later);
-  state.tileWear = new Map(next.tileWear);
-  state.regions = new Set(next.regions);
-  state.locations = next.locations;
-  for (const e of next.entities) state.entities.set(e.id, e);
-  state.tileChanges.clear();
+  putActive(state, to, next);
   return Math.max(0, state.tick - next.leftAt);
 }
 

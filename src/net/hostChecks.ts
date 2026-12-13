@@ -74,7 +74,7 @@ export function isHostMessage(v: unknown): v is HostMessage {
     case 'events':
       return list(v.events, MAX_EVENTS, event);
     case 'go':
-      return str(v.station, 128) && v.station.length > 0;
+      return str(v.station, 128) && v.station.length > 0 && (v.wait === undefined || (typeof v.wait === 'number' && v.wait >= 0 && v.wait <= 10_000));
     case 'party':
       return 'msg' in v;
     default:
