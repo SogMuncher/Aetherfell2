@@ -8,6 +8,12 @@ import { apply } from './bodyMath';
 import { pack, rhash } from '../color';
 import { type CardSource, outline, stampCards } from './paintFinish';
 
+/**
+ * The painted key light. The light pass lights every sprite again, so this only gives form: its fill keeps a
+ * picture's mean near a building face of the same colour in the same light (was 0.44: creatures read ~30% darker).
+ */
+const BAKED = { fill: 0.56, shadow: 0.12, key: 0.7 };
+
 export function surfaceK(surface: Surface, lit: number, ux: number, uy: number, uz: number, spec: number): number {
   const h = rhash(Math.floor(ux), Math.floor(uy) * 7 + Math.floor(uz) * 13, 5);
   switch (surface) {
@@ -195,7 +201,7 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
         const off = 0.7 / ppm / nl;
         const sun = dot > 0 ? lightAt(bs, pi, [wx + wn[0] * off, wy + wn[1] * off, wz + wn[2] * off], L, rhash(i, j, 41)) : 1;
         const ground = Math.min(1, 0.7 + (0.3 * Math.max(0, wy)) / aoH);
-        const lit = (0.44 - (1 - sun) * 0.1 + 0.7 * Math.max(0, dot) * sun) * ground;
+        const lit = (BAKED.fill - (1 - sun) * BAKED.shadow + BAKED.key * Math.max(0, dot) * sun) * ground;
         const spec = Math.pow(Math.max(0, dot * towardViewer), 6) * sun;
         // Texture follows the part (in pixels of its own surface), so it does not swim as it moves.
         const ux3 = (o[0] + p.d[0] * t) * s.size[0] * ppm;
