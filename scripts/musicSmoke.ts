@@ -21,6 +21,8 @@ import { develop } from '../src/audio/music/phrasing';
 import type { Band, BarPlan, Beat } from '../src/audio/music/band';
 import type { Channel } from '../src/audio/music/mixer';
 import type { SimEvent } from '../src/types';
+import { Simulation, createState } from '../src/sim';
+import { landProbe } from '../src/audio/music/signalProbes';
 
 // --- Grid --------------------------------------------------------------------------------------
 const four: GridClock = { now: 10, next: 10.1, step: 3, stepDur: 0.1, meter: METERS.four };
@@ -188,6 +190,31 @@ check('deep sounds never need sky things (day, night, trees, wind)', crossed.len
 const kinds = Object.values(AMBIENT_SOUNDS);
 check('plenty of ambient sounds up top and below', kinds.filter((a) => a.where === 'sky').length >= 10 && kinds.filter((a) => a.where === 'deep').length >= 10);
 check('wandering styles can fall fully quiet for a while', STYLE_IDS.filter((id) => STYLES[id].silence >= 0.5).length >= 5);
+
+{
+  // Each biome lends its own mood (BiomeDef.mood): the steppe plays its open-plains music, the highlands their moor, the marsh the fen.
+  const sim = new Simulation(createState(4242));
+  sim.enqueue({ type: 'join', playerId: 'local', name: 'Tester' });
+  sim.step();
+  const me = sim.state.entities.get(sim.state.players['local'] ?? -1);
+  if (!me) throw new Error('no player');
+  const heard = (biome: string): string => {
+    for (let k = 0; k < 4000; k++) {
+      const x = ((k * 7919) % 200) * 300 - 30000, y = Math.floor(k / 200) * 300 - 3000;
+      if (![[0, 0], [40, 0], [-40, 0], [0, 40], [0, -40]].every(([dx, dy]) => sim.tiles.biome(x + (dx ?? 0), y + (dy ?? 0)) === biome)) continue;
+      me.pos.x = x;
+      me.pos.y = y;
+      const o = emptySignals();
+      landProbe({ state: sim.state, tiles: sim.tiles, me }, o);
+      return bestStyle(o, new Map(), 'wander');
+    }
+    return 'no such land';
+  };
+  check('out on the steppe the open-plains music plays', heard('steppe') === 'steppe', heard('steppe'));
+  check('up in the highlands the moor music plays', heard('highland') === 'moor', heard('highland'));
+  check('in the marsh the fen music plays', heard('marsh') === 'fen', heard('marsh'));
+  check('a plain meadow keeps the wandering music', heard('meadow') === 'wander', heard('meadow'));
+}
 
 {
   // Aboard the airship high over open country the voyage theme plays; a fight still takes over.

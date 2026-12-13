@@ -99,6 +99,10 @@ export interface BiomeDef {
   readonly canopy?: number;
   /** Steep slopes show bare rock from afar (default true). */
   readonly bareSlopes?: boolean;
+  /** Share of the realm's ground fog that lies here (default 1): thick over fen, thin over dry grass. */
+  readonly surfaceFog?: number;
+  /** How being out in it feels to the music (mood signal name → 0..1), as a place's `mood`. */
+  readonly mood?: Readonly<Record<string, number>>;
 }
 
 /** One layer of the land's shape: noise scaled to metres, added to the height. */

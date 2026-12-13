@@ -40,6 +40,8 @@ export const BIOMES: Record<string, BiomeDef> = {
     ],
     far: [104, 116, 82],
     map: [112, 118, 92],
+    surfaceFog: 1.3,
+    mood: { moor: 0.85 },
   },
   // Low, wet ground near the sea: sedge with sunken pools of peat and a few bushes.
   marsh: {
@@ -61,6 +63,8 @@ export const BIOMES: Record<string, BiomeDef> = {
     ],
     far: [74, 100, 60],
     map: [70, 98, 74],
+    surfaceFog: 2.4,
+    mood: { murk: 0.55 },
   },
   forest: {
     name: 'forest',
@@ -80,6 +84,7 @@ export const BIOMES: Record<string, BiomeDef> = {
     far: [56, 90, 42],
     map: [48, 86, 42],
     canopy: 90,
+    surfaceFog: 1.4,
   },
   steppe: {
     name: 'steppe',
@@ -97,6 +102,8 @@ export const BIOMES: Record<string, BiomeDef> = {
     ],
     far: [150, 136, 82],
     map: [160, 144, 90],
+    surfaceFog: 0.35,
+    mood: { plains: 0.85, wind: 0.15 },
   },
   meadow: {
     name: 'meadow',

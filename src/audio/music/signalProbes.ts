@@ -125,6 +125,21 @@ export const surroundingsProbe: SignalProbe = ({ state, tiles, me }, o) => {
   o.depth = clamp01(o.depth + enclosure * 0.9 + (built / samples) * 0.6);
 };
 
+/** Where the land round you is, a little around, so the mood fades in and out at a biome's edge. */
+const LAND_POINTS: readonly (readonly [number, number])[] = [[0, 0], [40, 0], [-40, 0], [0, 40], [0, -40]];
+
+export const landProbe: SignalProbe = ({ state, tiles, me }, o) => {
+  // Each biome says how it feels (content/biomes.ts `mood`): the steppe open and windy, the highlands wild, the marsh murky.
+  if (!CONTENT.realms[state.realm]?.sky) return;
+  const lent: Partial<Record<SignalName, number>> = {};
+  for (const [dx, dy] of LAND_POINTS) {
+    const mood = CONTENT.biomes[tiles.biome(me.pos.x + dx, me.pos.y + dy)]?.mood;
+    if (!mood) continue;
+    for (const [name, w] of Object.entries(mood)) if (isSignal(name)) lent[name] = (lent[name] ?? 0) + w / LAND_POINTS.length;
+  }
+  for (const [name, w] of Object.entries(lent)) if (isSignal(name)) o[name] = Math.max(o[name], w);
+};
+
 export const placesProbe: SignalProbe = ({ state, me }, o) => {
   // A whole realm can have a mood too (content/realms.ts): the underworld is deep, murky and old.
   const realm = CONTENT.realms[state.realm];
@@ -193,6 +208,7 @@ export const feelingsProbe: SignalProbe = (_v, o) => {
 export const PROBES: readonly { name: string; probe: SignalProbe }[] = [
   { name: 'sky', probe: skyProbe },
   { name: 'surroundings', probe: surroundingsProbe },
+  { name: 'land', probe: landProbe },
   { name: 'places', probe: placesProbe },
   { name: 'creatures', probe: creaturesProbe },
   { name: 'player', probe: playerProbe },

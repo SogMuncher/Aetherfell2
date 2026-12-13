@@ -36,6 +36,10 @@ export interface MoodSignals {
   ruin: number;
   /** Near a fen or marsh: damp, murky, croaking. */
   murk: number;
+  /** Out on open, dry grassland under a wide sky (the steppe). */
+  plains: number;
+  /** Up on wild, stony hill country (the highlands). */
+  moor: number;
   /** Near a fire or campfire. */
   warmth: number;
   /** Swells after a discovery or a learned rune, then fades. */
@@ -59,7 +63,7 @@ export type SignalName = keyof MoodSignals;
 
 export const SIGNAL_NAMES: readonly SignalName[] = [
   'danger', 'combat', 'threat', 'depth', 'dread', 'night', 'dusk', 'aurora', 'rain', 'storm', 'wind',
-  'altitude', 'vista', 'forest', 'water', 'snow', 'sand', 'settlement', 'ruin', 'murk', 'warmth', 'wonder',
+  'altitude', 'vista', 'forest', 'water', 'snow', 'sand', 'settlement', 'ruin', 'murk', 'plains', 'moor', 'warmth', 'wonder',
   'triumph', 'hurt', 'downed', 'speed', 'soaring', 'voyage', 'company',
 ];
 
