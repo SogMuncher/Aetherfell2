@@ -5,6 +5,7 @@ import { FEED, FriendFeed, ThingBook } from '../src/net/feed';
 import { GuestFeed } from '../src/net/guestFeed';
 import { packJson, recordThing } from '../src/net/wire';
 import type { Entity, EntitySnapshot, Vec2 } from '../src/types';
+import { emptyInput } from '../src/types';
 
 /** Caps on one update to one friend in the busiest place there is: squeezed bytes, and the host's time as a share of the old way's. */
 const MAX_BYTES = FEED.fastMax;
@@ -144,6 +145,15 @@ if (city) {
   const near = [...book.slots.values()].filter((s) => !s.e.player && Math.hypot(s.e.pos.x - fp.x, s.e.pos.y - fp.y) < FEED.near);
   const stale = near.filter((s) => recordThing(s.e, host.tick).json !== s.rec.json).length;
   check('things near a friend are sent as they are this very update', near.length > 0 && stale === 0, `${stale} of ${near.length} behind`);
+
+  // Everything a busy city does passes the friend's checks on host messages.
+  const seen: unknown[] = [];
+  for (let t = 0; t < 100; t++) {
+    sim.enqueue({ type: 'input', playerId: 'local', input: emptyInput(90_000 + t) });
+    seen.push(...(JSON.parse(JSON.stringify(sim.step())) as unknown[]));
+  }
+  const refused = seen.filter((ev) => !isHostMessage({ t: 'events', events: [ev] })).map((ev) => (ev as { type?: string }).type);
+  check('every event a busy city makes passes the friend\'s checks', seen.length > 0 && refused.length === 0, `${seen.length} events, refused: ${[...new Set(refused)].join(', ') || 'none'}`);
 
   // A lossy line: every third update lost. Later ones build on what the friend said it has, so nothing is missed.
   let n = 0;

@@ -27,7 +27,8 @@
 - Host input queue (`sim/inputQueue.ts` InputQueues): one input per tick; a tick with none holds the newest keys and stands in
   for the late input (numbered as it, so only its presses count when it lands), for up to 3 ticks. So the host moves a friend
   exactly one step per input and prediction matches (coopSmoke: uneven arrival).
-- Messages and validation: `net/messages.ts` (every incoming message is validated). Transport: `net/net.ts` (host), `net/guest.ts` (a guest's link).
+- Messages and validation: `net/messages.ts` checks what friends send, `net/hostChecks.ts` what the host sends (to the fields the guest's
+  world and drawing rely on); a message that still breaks on arrival is dropped with a console warning. Transport: `net/net.ts` (host), `net/guest.ts` (a guest's link).
 - Clock: `clock/ticker.ts` steps the sim in a hidden tab; `requestAnimationFrame` only draws.
 - Same build only: `hello` and `welcome` carry `net/build.ts` BUILD (`buildPlay.mjs` writes in a hash of the code); the host answers another
   with `refuse` and the guest stops with the reason in plain words (no rejoining). Dev servers and checks match anything.

@@ -4,7 +4,9 @@
  * `unknown` until it has been checked here.
  */
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
-import type { CheatValue, Entity, EntitySnapshot, GuestMessage, HostMessage, InputSnapshot, ItemStack, SharedLog, SimState, SnapDelta, ThrowAim, WearRequest } from '../types';
+
+export { isHostMessage } from './hostChecks';
+import type { CheatValue, Entity, EntitySnapshot, GuestMessage, HostMessage, InputSnapshot, ItemStack, SharedLog, SimState, ThrowAim, WearRequest } from '../types';
 
 export function isGuestMessage(v: unknown): v is GuestMessage {
   if (typeof v !== 'object' || v === null) return false;
@@ -28,24 +30,6 @@ export function isGuestMessage(v: unknown): v is GuestMessage {
     return typeof c.cheat === 'string' && c.cheat.length <= 32 && cleanCheatValue(c.value) !== undefined;
   }
   return false;
-}
-
-export function isHostMessage(v: unknown): v is HostMessage {
-  if (typeof v !== 'object' || v === null) return false;
-  const t = (v as { t?: unknown }).t;
-  if (t === 'shared') {
-    const log = (v as { log?: unknown }).log;
-    return typeof log === 'object' && log !== null && Array.isArray((log as { journal?: unknown }).journal) && typeof (log as { journalFrom?: unknown }).journalFrom === 'number';
-  }
-  if (t === 'snap') {
-    const s = (v as { snap?: unknown }).snap as Partial<Record<keyof SnapDelta, unknown>> | null | undefined;
-    return typeof s === 'object' && s !== null && Number.isInteger(s.tick) && Number.isInteger(s.base) && Array.isArray(s.put) && Array.isArray(s.patch) && Array.isArray(s.gone) && typeof s.players === 'object' && s.players !== null && typeof s.weather === 'object' && s.weather !== null;
-  }
-  if (t === 'refuse') {
-    const build = (v as { build?: unknown }).build;
-    return typeof build === 'string' && build.length <= 64;
-  }
-  return t === 'welcome' || t === 'events';
 }
 
 /** A cheat's argument from a peer: a short id, a finite number, or nothing (undefined = refused). */
