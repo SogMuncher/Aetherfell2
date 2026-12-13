@@ -86,6 +86,15 @@ export function workTicks(c: Content, r: RecipeDef, e: Entity, dt: number): numb
   return Math.round((r.seconds / dt) * (1 - Math.min(0.5, over * c.rules.crafting.faster)));
 }
 
+/** How far along the work under way is (0..1), and whether it waits for you to come back to where you began. */
+export function workProgress(c: Content, e: Entity): { recipe: RecipeDef; share: number; away: boolean } | null {
+  const w = e.actor?.working;
+  const r = w ? c.recipes[w.recipe] : undefined;
+  if (!w || !r) return null;
+  const ticks = e.player?.cheats?.quickCraft ? 1 : workTicks(c, r, e, TICK_DT);
+  return { recipe: r, share: Math.min(1, w.t / Math.max(1, ticks)), away: Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > c.rules.crafting.reach };
+}
+
 /** Puller's speed share with this cart behind: heavier loads and softer ground drag more. */
 export function towSpeed(c: Content, cart: Entity, ground: string): number {
   const d = thingDef(c, cart.def);
@@ -203,11 +212,3 @@ export const workplaceIn = (c: Content, near: readonly Entity[], e: Entity, kind
 export const keeperIn = (c: Content, near: readonly Entity[], at: Entity): Entity | undefined =>
   near.find((o) => !!o.npc && !o.dead && !!c.roles[o.npc.role]?.trade?.rent && Math.abs(o.z - at.z) < 1.5);
 
-/** How far along the work under way is (0..1), and whether it waits for you to come back to where you began. */
-export function workProgress(c: Content, e: Entity): { recipe: RecipeDef; share: number; away: boolean } | null {
-  const w = e.actor?.working;
-  const r = w ? c.recipes[w.recipe] : undefined;
-  if (!w || !r) return null;
-  const ticks = e.player?.cheats?.quickCraft ? 1 : workTicks(c, r, e, TICK_DT);
-  return { recipe: r, share: Math.min(1, w.t / Math.max(1, ticks)), away: Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > c.rules.crafting.reach };
-}
