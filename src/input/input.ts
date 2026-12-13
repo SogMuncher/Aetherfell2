@@ -14,7 +14,7 @@ export class InputSystem {
   readonly keyboard: Keyboard;
   readonly mouse: Mouse;
   private seq = 0;
-  private latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false };
+  private latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false, attack: false };
   private prepare: RuneId[] | null = null;
   private useItem: ItemId | null = null;
   private dropItem: ItemId | null = null;
@@ -78,7 +78,8 @@ export class InputSystem {
     if (k.consume('F9')) this.uiQueue.push('load');
     if (k.consume('Escape')) this.uiQueue.push('escape');
     if (k.consume('KeyO')) this.uiQueue.push('settings');
-    m.consume(0);
+    // A click quicker than a world step still swings: the press is held for one snapshot.
+    if (m.consume(0)) this.latched.attack = true;
     const out = this.uiQueue;
     this.uiQueue = [];
     return out;
@@ -173,7 +174,7 @@ export class InputSystem {
       sprint: k.isDown('ShiftLeft') || k.isDown('ShiftRight'),
       jump: this.latched.jump,
       jumpHeld: k.isDown('Space'),
-      attack: m.isDown(0),
+      attack: m.isDown(0) || this.latched.attack,
       block: m.isDown(2),
       interact: this.latched.interact,
       grab: this.latched.grab,
@@ -191,7 +192,7 @@ export class InputSystem {
       barter: this.barter,
       craft: this.craft,
     };
-    this.latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false };
+    this.latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false, attack: false };
     if (still) {
       snap.forward = snap.strafe = 0;
       snap.sprint = snap.jump = snap.jumpHeld = false;
