@@ -33,6 +33,10 @@ export const LAYOUT_CSS = `
 #ui .runebook .rune b { display: block; font-size: 22px; color: var(--rune); font-weight: normal; }
 #ui .runebook .rune.unknown { opacity: .45; }
 #ui .runebook .rune.unknown b { color: var(--dim); }
+#ui .craftbook .rune { opacity: .6; }
+#ui .craftbook .rune.ready, #ui .craftbook .rune.on { opacity: 1; }
+#ui .craftbook .rune.ready small { color: var(--gold); }
+#ui .craftbook .short, #ui .craftbook .doing.away { color: var(--warn); }
 #ui .bag { right: 16px; top: 44px; max-width: calc(100vw - 32px); box-sizing: border-box; }
 #ui .bag .bag-title { display: flex; justify-content: space-between; align-items: center; cursor: move; touch-action: none; }
 #ui .sack .bag-title { position: absolute; right: 18px; top: 4px; z-index: 2; }
@@ -87,6 +91,10 @@ export const LAYOUT_CSS = `
 #ui .info { position: absolute; left: 14px; top: 8px; font-size: 12px; white-space: pre; }
 #ui .net { position: absolute; right: 14px; top: 8px; font-size: 12px; text-align: right; white-space: pre; }
 #ui .prompt { position: absolute; left: 0; right: 0; bottom: 92px; text-align: center; font-size: 14px; }
+#ui .work { position: absolute; left: 50%; bottom: 122px; transform: translateX(-50%); padding: 3px 12px; font-size: 13px; white-space: nowrap; }
+#ui .work .fill { display: inline-block; width: 120px; height: 7px; margin: 0 6px; vertical-align: middle; border: 1px solid var(--edge); background: var(--ink-soft); }
+#ui .work .fill i { display: block; height: 100%; background: linear-gradient(var(--brass-lit), var(--brass)); transition: width .2s linear; }
+#ui .work.away { color: var(--warn); }
 #ui .cross { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: #fff8; box-shadow: 0 0 2px #000; }
 #ui .toast { position: absolute; left: 0; right: 0; top: 20%; text-align: center; font-size: clamp(26px, 5vw, 48px); color: var(--gold); letter-spacing: .04em; opacity: 0; transition: opacity 1s; padding: 0 16px; font-family: var(--serif); text-shadow: 2px 2px 0 #000, 0 0 18px #000; }
 #ui .toast small { display: block; font-size: 13px; letter-spacing: .2em; color: var(--text); text-transform: uppercase; }

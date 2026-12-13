@@ -130,3 +130,4 @@ export const CONTENT: Content = {
 
 const problems = validateContent(CONTENT);
 if (problems.length) console.error(`Content problems:\n  ${problems.join('\n  ')}`);
+export { workProgress } from './crafting';

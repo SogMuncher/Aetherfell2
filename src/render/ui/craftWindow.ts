@@ -1,7 +1,7 @@
 // The making window (K): recipes you know, what each needs against what you carry, and the work under way
 import type { Entity } from '../../types';
 import { bagOf } from '../../types';
-import { CONTENT, craftProblem, dialsOf, haveFor, parseGear, recipeAt, takeName, workTicks } from '../../content';
+import { CONTENT, craftProblem, dialsOf, haveFor, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
 import { makeMovable } from './movable';
 import { el, esc } from './pieces';
 
@@ -36,17 +36,19 @@ export class CraftWindow {
     const known = sh.known ?? [];
     if (!known.includes(this.pick)) this.pick = known[0] ?? '';
     const w = e.actor.working;
-    const wr = w ? CONTENT.recipes[w.recipe] : undefined;
-    const pct = w && wr ? Math.min(99, Math.floor((100 * w.t) / Math.max(1, workTicks(CONTENT, wr, e, 0.05)))) : -1;
-    const key = `${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${pct}|${JSON.stringify(this.want)}`;
+    const wp = workProgress(CONTENT, e);
+    const wr = wp?.recipe;
+    const pct = wp ? Math.min(99, Math.floor(100 * wp.share)) : -1;
+    const key = `${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${pct}|${wp?.away ?? ''}|${JSON.stringify(this.want)}`;
     if (key === this.key) return;
     this.key = key;
-    const list = known
+    // What you could make right now comes first and stands out; the rest keep the order they were learned in.
+    const ready = new Set(known.filter((id) => craftProblem(CONTENT, e, id) === null));
+    const list = [...known.filter((id) => ready.has(id)), ...known.filter((id) => !ready.has(id))]
       .map((id) => {
         const r = CONTENT.recipes[id];
         if (!r) return '';
-        const ready = craftProblem(CONTENT, e, id) === null ? ' ready' : '';
-        return `<button class="rune${id === this.pick ? ' on' : ''}${ready}" data-r="${esc(id)}"><small>${esc(r.name)}</small></button>`;
+        return `<button class="rune${id === this.pick ? ' on' : ''}${ready.has(id) ? ' ready' : ''}" data-r="${esc(id)}"><small>${esc(r.name)}</small></button>`;
       })
       .join('');
     const r = CONTENT.recipes[this.pick];
@@ -54,7 +56,7 @@ export class CraftWindow {
     const dials = form ? dialsOf(CONTENT.gear, form) : [];
     let detail = '<div class="problem">Pick things up to learn what they make.</div>';
     if (r) {
-      const needs = r.takes.map((t) => `<div>· ${t.count} ${esc(takeName(CONTENT, t))} <small>(you have ${haveFor(CONTENT, e, t)})</small></div>`).join('');
+      const needs = r.takes.map((t) => `<div${haveFor(CONTENT, e, t) < t.count ? ' class="short"' : ''}>· ${t.count} ${esc(takeName(CONTENT, t))} <small>(you have ${haveFor(CONTENT, e, t)})</small></div>`).join('');
       const extra = [r.tool ? `a tool to ${r.tool} with` : '', r.heat ? 'a fire close by' : '', recipeAt(CONTENT, r, e) ? `a ${Object.values(CONTENT.things).find((d) => d.workplace === recipeAt(CONTENT, r, e))?.name ?? ''}` : ''].filter(Boolean).join(', ');
       const why = craftProblem(CONTENT, e, this.pick);
       detail = `<div class="spellname">${esc(r.name)}</div>${needs}
@@ -63,7 +65,7 @@ export class CraftWindow {
         ${dials.length ? `<div>Made as you choose:</div>${dials.map((d) => `<div><small>${esc(d.id.replace(/([A-Z])/g, ' $1').toLowerCase())}</small> ${['', ...d.options].map((o) => `<button class="rune${(this.want[d.id] ?? '') === o ? ' on' : ''}" data-d="${esc(d.id)}" data-o="${esc(o)}"><small>${esc(o || 'any')}</small></button>`).join('')}</div>`).join('')}` : ''}
         ${why ? `<div class="problem">${esc(why)}</div>` : ''}`;
     }
-    const doing = wr ? `<div>Working on ${esc(wr.name.toLowerCase())}: ${pct}% <small>(stay put)</small></div>` : '';
+    const doing = wr ? `<div class="doing${wp?.away ? ' away' : ''}">Working on ${esc(wr.name.toLowerCase())}: ${pct}% <small>${wp?.away ? '(paused: go back to where you began)' : '(stay put)'}</small></div>` : '';
     this.el.innerHTML = `<div class="leaf"><h2>Making</h2><div class="grid">${list}</div>${doing}</div>
       <div class="leaf"><div class="preview">${detail}</div>
       <div class="row"><button data-act="make"${r && !w ? '' : ' disabled'}>Make</button><button data-act="stop"${w ? '' : ' disabled'}>Stop</button><button data-act="close">Close <kbd>K</kbd></button></div></div>`;

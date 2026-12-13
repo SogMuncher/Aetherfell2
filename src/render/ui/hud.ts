@@ -1,7 +1,7 @@
-// The always-on HUD: flasks, quick keys, prepared spell, compass band, day and party plates. Each part can be dragged.
+// The always-on HUD: flasks, quick keys, prepared spell, compass band, day and party plates, the work under way. Each part can be dragged.
 import type { Entity, ItemStack, NetStatus, SimState } from '../../types';
 import { bagOf } from '../../types';
-import { CONTENT, isNight, itemDef, overcastAt, rainAt, spellFor, spellKey } from '../../content';
+import { CONTENT, isNight, itemDef, overcastAt, rainAt, spellFor, spellKey, workProgress } from '../../content';
 import { iconUrl } from './bagParts';
 import { makeMovable } from './movable';
 import { el, esc } from './pieces';
@@ -16,6 +16,8 @@ export class Hud {
   private readonly compass: HTMLElement;
   private readonly info: HTMLElement;
   private readonly netEl: HTMLElement;
+  private readonly work: HTMLElement;
+  private workKey = '';
 
   constructor(host: HTMLElement) {
     const left = el('div', 'hud-left', host);
@@ -26,7 +28,8 @@ export class Hud {
     this.compass = el('div', 'band compass', host);
     this.info = el('div', 'band info', host);
     this.netEl = el('div', 'band net', host);
-    for (const [e, name] of [[left, 'hud.flasks'], [this.spellbar, 'hud.spell'], [this.compass, 'hud.compass'], [this.info, 'hud.day'], [this.netEl, 'hud.party']] as const) {
+    this.work = el('div', 'band work hidden', host);
+    for (const [e, name] of [[left, 'hud.flasks'], [this.spellbar, 'hud.spell'], [this.compass, 'hud.compass'], [this.info, 'hud.day'], [this.netEl, 'hud.party'], [this.work, 'hud.work']] as const) {
       e.dataset.drag = 'all';
       makeMovable(e, name);
     }
@@ -40,6 +43,7 @@ export class Hud {
       this.updateQuickbar(bagOf(e), quick);
       this.updateCompass(state, e);
     }
+    this.updateWork(e);
     const w = state.weather;
     const hours = Math.floor(w.time * 24);
     const mins = Math.floor((w.time * 24 - hours) * 60);
@@ -50,6 +54,18 @@ export class Hud {
     this.info.textContent = `Day ${w.day}  ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}  ${sky}, wind ${wind.toFixed(0)} m/s${w.aurora > 0 && isNight(CONTENT.rules.day, w.time) ? '  ✦ aurora' : ''}`;
     this.netEl.classList.toggle('busy', net.message !== '');
     this.netEl.textContent = net.role === 'solo' ? net.message || 'solo' : `${net.role}${net.code ? `  code ${net.code}` : ''}  ·  ${net.peers + 1} in party${net.message ? `\n${net.message}` : ''}`;
+  }
+
+  /** The work under way, while the making window is shut too: what, how far along, and whether it waits for you to come back. */
+  private updateWork(e: Entity | null): void {
+    const w = e ? workProgress(CONTENT, e) : null;
+    const key = w ? `${w.recipe.name}|${Math.floor(w.share * 50)}|${w.away}` : '';
+    if (key === this.workKey) return;
+    this.workKey = key;
+    this.work.classList.toggle('hidden', !w);
+    if (!w) return;
+    this.work.classList.toggle('away', w.away);
+    this.work.innerHTML = `${esc(w.recipe.name)}<span class="fill"><i style="width:${Math.round(w.share * 100)}%"></i></span>${w.away ? '<small>paused: go back</small>' : `${Math.floor(w.share * 100)}%`}`;
   }
 
   /** The quick-use belt: a pouch per key with the picture of what is in it and how many you carry. */
