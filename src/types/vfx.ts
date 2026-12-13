@@ -219,7 +219,7 @@ export interface ViewFeelDef {
    */
   flinch: { perDamage: number; cap: number; roll: number; recoil: number; stiff: number; damp: number };
   /**
-   * Where your eye rides (render/cameraEye.ts): `height` m over your feet (`downed` when knocked out), eased at `settle`/s.
+   * Where your eye rides (render/cameraEye.ts): `height` m over your feet (`downed` when knocked out, the view rolled `downedRoll` rad onto its side), eased at `settle`/s.
    * Walking bobs it: lowest at each footfall (one every `stride` m), `bob` m deep and `side` m across at `ref` m/s, more
    * when faster (at most `most` times), easing in and out at `ease`/s. Landing faster than `land.from` m/s dips it
    * `land.base` m plus `land.per` m a m/s over (at most `land.cap`), sprung back. A step up rising faster than `step.rise`
@@ -231,6 +231,7 @@ export interface ViewFeelDef {
   eye: {
     height: number;
     downed: number;
+    downedRoll: number;
     settle: number;
     stride: number;
     bob: number;

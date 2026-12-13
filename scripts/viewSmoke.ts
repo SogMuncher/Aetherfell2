@@ -212,6 +212,12 @@ const walkAt = (v: number) => (b: Body): void => {
   b.downed = true;
   const down = ride(60, eye, b, () => {});
   check('being knocked down lowers the eye over a moment, not in one frame', (down.z[0] as number) > ed.height - 0.3 && Math.abs((down.z[59] as number) - ed.downed) < 0.01, `${(down.z[0] as number).toFixed(2)} m then ${(down.z[59] as number).toFixed(2)} m`);
+  const lie = eye.step(b, 1 / 60, ed).roll;
+  check('lying knocked down the view rolls onto its side', Math.abs(lie - ed.downedRoll) < 0.01, `${lie.toFixed(2)} rad`);
+  b.downed = false;
+  const up: number[] = [];
+  for (let k = 0; k < 60; k++) up.push(eye.step(b, 1 / 60, ed).roll);
+  check('getting up rights the view smoothly', (up[0] as number) > ed.downedRoll * 0.8 && Math.abs(up[59] as number) < 0.01);
 }
 {
   // Afloat: treading water, then swimming, then wading out onto the bank.
@@ -328,6 +334,13 @@ const walkAt = (v: number) => (b: Body): void => {
     check('a thing dropped at your feet is not flung, even if you throw from the bag after', drop.shown(null) === null);
   }
   check('a thrown thing is gone at once and the empty hand rises from the hip', thrown.swapAt === 0 && thrown.seen[0]!.dip > 0.95 && thrown.jump < 0.12 && thrown.seen.at(-1)!.dip === 0);
+  {
+    const sw = new ViewSwap();
+    sw.raise();
+    const first = sw.dip;
+    for (let k = 0; k < 60; k++) sw.step(1 / 60, CONTENT.viewmodel.stow.time, CONTENT.viewmodel.fling.time);
+    check('getting up or closing the glider raises what is held from the hip', first > 0.95 && sw.dip === 0 && sw.shown('gear:sword:iron:common') === 'gear:sword:iron:common');
+  }
 }
 {
   // Working a recipe: frames at `hz` while the world ticks at 20 Hz, then the work stops.

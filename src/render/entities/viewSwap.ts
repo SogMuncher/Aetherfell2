@@ -28,6 +28,12 @@ export class ViewSwap {
     }
   }
 
+  /** The hands come back (getting up, the glider closed): what is held rises in from the hip. */
+  raise(): void {
+    this.old = this.flung = this.let = null;
+    this.t = 0.5;
+  }
+
   /** The thing that just left your hand was thrown (not dropped or broken): fling it out before it goes. */
   onThrown(): void {
     if (this.let) this.flung = { item: this.let, t: 0 };

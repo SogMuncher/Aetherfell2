@@ -68,6 +68,7 @@ export class ViewModel {
   private swayY = 0;
   private lastYaw = 0;
   private lastPitch = 0;
+  private away = false;
   private tipSpeed = 0;
   private lastTip: { x: number; y: number } | null = null;
   private lastWeapon: string | null | undefined = undefined;
@@ -99,7 +100,16 @@ export class ViewModel {
   draw(vp: Surface, e: Entity, env: Env, lm: LightMap, f: ViewFrame): void {
     const a = e.actor;
     const p = e.player;
-    if (!a || !p || p.downed > 0 || p.gliding) return;
+    if (!a || !p) return;
+    if (p.downed > 0 || p.gliding) {
+      // Out of the hands for now: when they come back, what is held rises in, and the turn made meanwhile is no swing.
+      this.away = true;
+      this.lastYaw = f.yaw;
+      this.lastPitch = f.pitch;
+      return;
+    }
+    if (this.away) this.swap.raise();
+    this.away = false;
     const vm = CONTENT.viewmodel;
     const W = vp.width;
     const H = vp.height;
