@@ -141,6 +141,29 @@ const tradeAt = (where: string, x: number, y: number, z: number): void => {
 tradeAt('ground', X + 10, Y + 14, gz(sim, X + 10, Y + 14));
 tradeAt('3D cell roof', X + 10, Y - 20, roofZ + 1);
 
+// ---- A crowd takes turns: many talkers close together voice a few lines at a time and do not echo each other. ----
+const crowd = (where: string, x: number, y: number, z: number): void => {
+  me.pos.x = x;
+  me.pos.y = y + 3;
+  me.z = me.prevZ = z;
+  const ids = new Set<number>();
+  for (let i = 0; i < 14; i++) {
+    const f = folk(x - 5 + (i % 7) * 1.5, y + (i < 7 ? -1 : 1));
+    f.z = f.prevZ = z;
+    ids.add(f.id);
+  }
+  const said: { tick: number; text: string }[] = [];
+  for (let t = 0; t < 20 * 60; t++) for (const ev of run(sim, 1)) if (ev.type === 'say' && ids.has(ev.speaker)) said.push({ tick: s.tick, text: ev.text });
+  const A = CONTENT.barkRules.airtime;
+  const most = Math.max(0, ...said.map((a) => said.filter((b) => b.tick >= a.tick && b.tick < a.tick + A.secs * 20).length));
+  const again = said.filter((a, i) => said.slice(0, i).some((b) => b.text === a.text && a.tick - b.tick < CONTENT.barkRules.again * 20)).length;
+  check(`${where}: a crowd of 14 voices a few lines at a time`, said.length > 3 && most <= A.lines + 1, `${said.length} lines in a minute, at most ${most} in ${A.secs} s`);
+  check(`${where}: and the same line is seldom heard twice in a row of minutes`, again <= said.length * 0.2, `${again} of ${said.length} said again`);
+  for (const id of ids) s.entities.delete(id);
+};
+crowd('ground', X - 4, Y + 10, gz(sim, X - 4, Y + 10));
+crowd('3D cell roof', X + 26, Y - 20, roofZ + 1);
+
 // ---- Charisma and personal colour: a hungry person talks of food; a reserved one warms to a charming traveller. ----
 const hungry = folk(X + 3, Y + 3);
 hungry.actor!.sheet.needs = { hunger: 1 };

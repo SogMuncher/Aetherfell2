@@ -125,7 +125,7 @@
   says a line (a 'say': bubble + its voice) for moments: events (hurt, kill, allyDied, fire, rain, thunder, magic, statuses as
   `status.<id>`), its brain turning to a behaviour (`do.<kind>`), its routine sending it somewhere (`go.<place word>`, else
   `go.work`), hired/dismissed, loot near, greeting a traveller, idle chatter. Lines: `content/barks.ts` + `barksFoes.ts` by set;
-  odds and quiet time: `content/speech.ts` `BARK_RULES`. Any moment may have `<moment>.<need>` or `<moment>.<like>` lines
+  odds and quiet time: `content/speech.ts` `BARK_RULES`. A crowd takes turns (`airtime`: calm moments and new talks keep quiet once a few lines were voiced close by; one voiced conversation per spot, the rest `hushed`) and a line said aloud is passed over for another for `again` s (`fresh`; memory beside the state, never saved). Any moment may have `<moment>.<need>` or `<moment>.<like>` lines
   (`barksTalk.ts`), said `personal` of the time by people with that need pressing or that like well above their kind's.
   Moments also include maimed/sawMaimed, trap/trapped, shatter, froze, doused, sawGlide, sawPickup, gearBroke, weather. Only talkers within earshot of a traveller bark.
   A moment's `.friend`/`.foe` lines are picked by how the speaker feels about {who} (`feelingOf`), else `.bold`/`.timid`

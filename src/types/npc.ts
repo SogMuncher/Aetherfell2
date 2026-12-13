@@ -17,6 +17,8 @@ export interface Chat {
   subject?: string;
   kind?: string;
   deal?: { id: string; price: number };
+  /** Begun while the crowd around had its say: talked through unheard (no bubbles, nothing overheard). */
+  hushed?: boolean;
 }
 
 /** A deed someone saw or heard of: who did it, to whom, where and on which day. Names are kept as the dead are removed. */

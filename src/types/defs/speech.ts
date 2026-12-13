@@ -59,6 +59,11 @@ export interface BarkRules {
   personal: number;
   /** Chance per moment where it differs from `chance`. */
   odds: Readonly<Record<string, number>>;
+  /** Seconds a line said aloud is passed over for another of the same moment (so a crowd does not echo itself). */
+  again: number;
+  /** A crowd takes turns: within `within` m of a speaker at most `lines` lines are voiced per `secs`; past that calm moments
+   * (those starting with a `calm` word) and new conversations keep quiet (they still talk, unheard). */
+  airtime: { secs: number; lines: number; within: number; calm: readonly string[] };
 }
 
 /** News: deeds people see or are told about, kept a while and passed on when they meet. */

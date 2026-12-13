@@ -60,4 +60,6 @@ export const BARK_RULES: BarkRules = {
     sawPickup: 0.15,
     weather: 0.15,
   },
+  again: 90,
+  airtime: { secs: 6, lines: 3, within: 14, calm: ['idle', 'greet', 'go.', 'do.routine', 'do.wander', 'do.seek', 'do.sate', 'do.errand', 'loot', 'weather', 'rain', 'sawPickup', 'sawGlide'] },
 };
