@@ -151,3 +151,24 @@ export interface ViewmodelDef {
   /** The flash, sparks and shock that mark a blow: how long they last (s), how many sparks per unit of power, how far they fly (screen heights). */
   impact: { flash: number; sparks: number; fly: number; gravity: number };
 }
+
+/** How your own view moves in first person (content/viewFeel.ts): shake and flinch from blows and landings. */
+export interface ViewFeelDef {
+  /**
+   * Shake: `trauma` 0..1 (blows add to it, it falls `decay`/s; the shake shown eases up to it at `attack`/s) moves the view by smooth noise at `hz`, up to
+   * `yaw`/`pitch`/`roll` radians at full trauma, scaled by trauma to the power `curve` (small jolts stay small).
+   */
+  shake: { hz: number; attack: number; decay: number; curve: number; yaw: number; pitch: number; roll: number };
+  /**
+   * Trauma added: per point of damage you take (at most `hurtCap` from one blow) and for a blow caught on your guard;
+   * your own blow landing (`blow` + `blowPower` x its power, `kill`/`parried` on top); a blow of yours on something hard
+   * close by (`strike` + `strikePower` x power, `recoil` when it bounces); a landing per m/s past `landFrom` (a plain jump
+   * lands below it); and the least it holds while a blow is fully wound up (`charged`).
+   */
+  jolt: { hurt: number; hurtCap: number; blocked: number; blow: number; blowPower: number; kill: number; parried: number; strike: number; strikePower: number; recoil: number; land: number; landFrom: number; charged: number };
+  /**
+   * Flinch: a blow you take turns the view away from where it came (`perDamage` radians a point, at most `cap`, `roll`
+   * of it as lean); a recoil off something hard snaps it up `recoil` rad; a spring (`stiff`, `damp`) brings it back.
+   */
+  flinch: { perDamage: number; cap: number; roll: number; recoil: number; stiff: number; damp: number };
+}

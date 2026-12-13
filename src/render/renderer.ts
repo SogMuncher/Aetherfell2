@@ -10,6 +10,8 @@ import { project } from './raycaster/camera';
 import type { Camera, Projection } from './raycaster/camera';
 import { SpriteRenderer } from './entities/spriteRenderer';
 import { ViewModel, type ViewFrame } from './entities/viewModel';
+import { CameraJolt } from './cameraJolt';
+import { CONTENT } from '../content';
 import type { Surface } from './vfx/glow';
 import { ViewGlider } from './entities/viewGlider';
 import { Particles } from './vfx/particles';
@@ -66,7 +68,7 @@ export class Renderer {
   private readonly fogStirs = new FogStirs();
   private flash = 0;
   private hurt = 0;
-  private shake = 0;
+  private readonly jolt = new CameraJolt();
   private bob = 0;
   /** How far the view leans into a sideways step (radians, right +). */
   private lean = 0;
@@ -110,18 +112,9 @@ export class Renderer {
     if (by != null) this.sprites.thrown(by);
     if (e.type === 'hit') {
       this.hitFlash.set(e.target, 0.6);
-      if (e.target === localId && e.damage > 0) {
-        this.hurt = Math.min(1, this.hurt + e.damage / 30);
-        this.shake = Math.min(6, this.shake + e.damage / 4);
-      }
-      if (e.source === localId) this.shake = Math.max(this.shake, e.parried ? 3 : 1.2 + (e.power ?? 0) * 3.5 + (e.killed ? 1 : 0));
+      if (e.target === localId && e.damage > 0) this.hurt = Math.min(1, this.hurt + e.damage / 30);
     }
-    // Striking a wall, door or tree: a heavy blow on something hard jolts the view; a solid recoil jolts it more.
-    const mine = localId !== null ? state.entities.get(localId) : undefined;
-    if (e.type === 'strike' && mine && Math.hypot(mine.pos.x - e.x, mine.pos.y - e.y) < 3.5) {
-      this.shake = Math.max(this.shake, 0.8 + e.power * 3 + (e.recoil ? 2.5 : 0));
-    }
-    if (e.type === 'land' && e.entity === localId) this.shake = Math.min(5, e.speed / 3);
+    this.jolt.onEvent(e, state, localId !== null ? state.entities.get(localId) : undefined, CONTENT.viewFeel);
   }
 
   render(f: FrameInput): void {
@@ -129,7 +122,6 @@ export class Renderer {
     this.time += f.dt;
     this.flash = Math.max(0, this.flash - f.dt * 3);
     this.hurt = Math.max(0, this.hurt - f.dt * 1.2);
-    this.shake = Math.max(0, this.shake - f.dt * 18);
     for (const [k, v] of this.hitFlash) {
       if (v <= f.dt * 3) this.hitFlash.delete(k);
       else this.hitFlash.set(k, v - f.dt * 3);
@@ -143,7 +135,8 @@ export class Renderer {
     }
     const me: Entity | undefined = f.localId !== null ? state.entities.get(f.localId) : undefined;
     // A fully wound-up blow makes the view tremble a little.
-    if (me?.actor?.charge?.full) this.shake = Math.max(this.shake, 0.7);
+    if (me?.actor?.charge?.full) this.jolt.hold(CONTENT.viewFeel.jolt.charged);
+    const jolt = this.jolt.step(f.dt, CONTENT.viewFeel, this.options.shake ? 1 : 0);
     let cx = 0;
     let cy = 0;
     let cz = Math.max(0, tiles.ground(0, 0)) + 28;
@@ -165,11 +158,10 @@ export class Renderer {
       x: cx,
       y: cy,
       z: cz,
-      yaw: f.yaw,
-      pitch: f.pitch,
-      shakeX: this.options.shake ? (Math.random() - 0.5) * this.shake : 0,
-      shakeY: this.options.shake ? (Math.random() - 0.5) * this.shake : 0,
-      roll: this.lean,
+      yaw: f.yaw + jolt.yaw,
+      // The look's up/down is a slope on screen (camBasis), not an angle: near level, a radian is 1 / (1.24 tan(fov/2)) of it.
+      pitch: f.pitch + jolt.pitch / (1.24 * Math.tan((this.options.fovDegrees * Math.PI) / 360)),
+      roll: this.lean + jolt.roll,
     };
     const p = project(cam, vp.width, vp.height, 0.5 / Math.tan((this.options.fovDegrees * Math.PI) / 360));
     this.lastProjection = p;
