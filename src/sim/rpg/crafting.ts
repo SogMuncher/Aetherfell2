@@ -1,7 +1,8 @@
 // Making things: recipes learned once every input has been in your bag, then worked from the bag over real seconds (sim/rpg)
-import type { Entity, SimContext } from '../../types';
+import type { Effect, Entity, SimContext } from '../../types';
+import type { EnchantPlan } from '../../content';
 import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
-import { craftProblem, fits, isDisabled, itemDef, madeItem, mended, recipeAt, thingDef, workTicks, workedOf } from '../../content';
+import { craftProblem, enchantPlan, fits, isDisabled, itemDef, madeItem, mended, misfireChance, recipeAt, thingDef, workTicks, workedOf } from '../../content';
 
 /** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
 export function touchBag(ctx: SimContext, e: Entity): void {
@@ -116,6 +117,7 @@ export function work(ctx: SimContext, e: Entity): void {
     return;
   }
   const bag = bagOf(e);
+  const plan = r.enchant ? enchantPlan(content, e) : undefined;
   for (const t of r.takes) {
     let left = t.count;
     for (const s of [...bag]) {
@@ -128,10 +130,31 @@ export function work(ctx: SimContext, e: Entity): void {
   }
   const worked = r.mend ? workedOf(content, a.weapon) : undefined;
   if (worked && a.weapon && removeItem(bag, worked.item, 1)) a.weapon = mended(a.weapon);
+  if (plan && typeof plan !== 'string' && bind(ctx, e, plan, misfireChance(content, r, e, plan.strength))) return;
   const made = madeItem(content, r, e, ctx.rng);
   if (made) addItem(bag, made, r.makes.count ?? 1);
   if (r.makes.thing) ctx.spawn(r.makes.thing, e.pos.x + Math.cos(e.angle) * 1.4, e.pos.y + Math.sin(e.angle) * 1.4, { z: e.z, prevZ: e.z });
   a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
   ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y });
-  tell(r.mend ? 'You mend it.' : `You made ${made ? (itemDef(content, made)?.name ?? r.name).toLowerCase() : r.name.toLowerCase()}.`);
+  tell(r.mend ? 'You mend it.' : plan ? 'The rune sinks into it and glows.' : `You made ${made ? (itemDef(content, made)?.name ?? r.name).toLowerCase() : r.name.toLowerCase()}.`);
+}
+
+/** Spends the rune and the shards (one went with the inputs) and binds them; a misfire bursts the rune's element around you instead. */
+function bind(ctx: SimContext, e: Entity, plan: EnchantPlan, misfire: number): boolean {
+  const bag = bagOf(e);
+  removeItem(bag, plan.rune, 1);
+  for (let n = plan.shards - 1; n > 0; n--) {
+    const s = bag.find((x) => itemDef(ctx.content, x.id)?.tags?.includes('shard'));
+    if (s) removeItem(bag, s.id, 1);
+  }
+  if (!ctx.rng.chance(misfire)) {
+    if (e.actor) e.actor.weapon = plan.id;
+    return false;
+  }
+  const en = ctx.content.gear.enchants[plan.enchant];
+  const radius = ctx.content.rules.crafting.misfire.radius;
+  const burst = (en?.hit ?? []).map((f) => ('amount' in f ? { ...f, amount: f.amount * 2 } : f)) as Effect[];
+  ctx.state.queues.effects.push({ target: { kind: 'area', x: e.pos.x, y: e.pos.y, z: e.z, radius }, effects: burst.length ? burst : [{ type: 'damage', amount: 8, kind: 'magic' }], source: e.id, from: null });
+  if (e.player) ctx.emit({ type: 'notice', player: e.id, text: 'The binding slips: the rune bursts in your hands.' });
+  return true;
 }

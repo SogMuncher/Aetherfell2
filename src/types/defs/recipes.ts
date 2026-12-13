@@ -40,6 +40,8 @@ export interface RecipeDef {
   grade?: boolean;
   /** Mends the worn piece in your hands with one of its material's `worked` item, at that workplace (no other inputs). */
   mend?: boolean;
+  /** Binds a rune stone from the bag into the held piece: every shard (tag 'shard') you carry, up to the strongest, adds strength; may misfire. */
+  enchant?: boolean;
   /** Learned by having touched every input (default true). */
   discover?: boolean;
 }
@@ -85,4 +87,6 @@ export interface CraftRules {
   watch: number;
   /** Graded gear: chance of crude at the needed level, and levels above it for fine and masterwork. */
   grade: { crude: number; fine: number; master: number };
+  /** Enchanting misfires (the rune bursts) by this chance, plus per strength, less per level of skill above the recipe's. */
+  misfire: { base: number; perStrength: number; perLevel: number; radius: number };
 }

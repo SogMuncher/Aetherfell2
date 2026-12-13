@@ -167,6 +167,8 @@ export interface EnchantDef {
   /** Colour of the glow in its picture. */
   glow: number;
   rarity: number;
+  /** The rune (a `rune:<id>` stone) that binds it into a piece at an altar. */
+  rune?: string;
 }
 
 /** Numbers a make dial can bend (multipliers): fighting numbers when held, protection when worn, and the piece itself. */
@@ -222,6 +224,9 @@ export interface GearTables {
     droppedWear: readonly [number, number];
     /** Chance a rolled piece carries an enchantment. */
     enchantChance: number;
+    /** Each strength above the first adds this share to an enchantment's numbers; `strongest` is the most a piece holds. */
+    enchantStep: number;
+    strongest: number;
   };
 }
 

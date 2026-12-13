@@ -24,5 +24,6 @@ export const RECIPES: Record<string, RecipeDef> = {
   silverBar: { name: 'Silver bar', takes: [{ item: 'silverOre', count: 2 }], makes: { item: 'silverBar' }, at: 'forge', skill: 'craft', level: 2, seconds: 10 },
   leather: { name: 'Leather', takes: [{ tag: 'hide', count: 1 }], makes: { item: 'leather', count: 2 }, at: 'tannery', skill: 'craft', seconds: 10 },
   mend: { name: 'Mending', takes: [], makes: {}, mend: true, skill: 'craft', seconds: 6 },
+  enchant: { name: 'Enchanting', takes: [{ tag: 'shard', count: 1 }], makes: {}, enchant: true, at: 'altar', skill: 'evocation', level: 2, seconds: 12 },
   cloth: { name: 'Cloth', takes: [{ tag: 'fibre', count: 6 }], makes: { item: 'cloth' }, at: 'loom', skill: 'craft', seconds: 8 },
 };

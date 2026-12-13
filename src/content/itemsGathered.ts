@@ -2,7 +2,7 @@
 import type { ItemDef, ItemId } from '../types';
 
 const raw = (name: string, weight: number, value: number, tint: number, o: Partial<ItemDef> = {}): ItemDef => ({ name, category: 'material', weight, value, tint, ...o });
-const ore = (name: string, value: number, tint: number, glow?: number): ItemDef => raw(name, 3, value, 0x5a524a, { tags: ['ore'], material: 'stone', look: { form: 'lump', fill: tint, ...(glow ? { glow } : {}) } });
+const ore = (name: string, value: number, tint: number, glow?: number): ItemDef => raw(name, 3, value, 0x5a524a, { tags: glow ? ['ore', 'shard'] : ['ore'], material: 'stone', look: { form: 'lump', fill: tint, ...(glow ? { glow } : {}) } });
 const bar = (name: string, value: number, tint: number): ItemDef => raw(name, 2, value, tint, { tags: ['metal'], material: 'metal', look: { form: 'ingot', fill: tint } });
 const tool = (name: string, tool: string, weight: number, value: number, parts: string[], shell: number): ItemDef => ({ name, category: 'tool', weight, value, tint: shell, material: 'metal', tool, look: { parts, shell } });
 
