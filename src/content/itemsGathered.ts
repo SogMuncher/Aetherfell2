@@ -3,6 +3,7 @@ import type { ItemDef, ItemId } from '../types';
 
 const raw = (name: string, weight: number, value: number, tint: number, o: Partial<ItemDef> = {}): ItemDef => ({ name, category: 'material', weight, value, tint, ...o });
 const ore = (name: string, value: number, tint: number, glow?: number): ItemDef => raw(name, 3, value, 0x5a524a, { tags: ['ore'], material: 'stone', look: { form: 'lump', fill: tint, ...(glow ? { glow } : {}) } });
+const bar = (name: string, value: number, tint: number): ItemDef => raw(name, 2, value, tint, { tags: ['metal'], material: 'metal', look: { form: 'ingot', fill: tint } });
 const tool = (name: string, tool: string, weight: number, value: number, parts: string[], shell: number): ItemDef => ({ name, category: 'tool', weight, value, tint: shell, material: 'metal', tool, look: { parts, shell } });
 
 /** Lumps carry the weight of what they are: hauling ore out of the deep is the work. */
@@ -21,6 +22,11 @@ export const GATHERED: Record<ItemId, ItemDef> = {
   peat: raw('Peat', 1.5, 1, 0x40301e, { material: 'peat', look: { form: 'lump' } }),
   rawhide: raw('Rawhide', 1.2, 5, 0x9a7458, { tags: ['hide'], material: 'fur' }),
   fibre: raw('Plant fibre', 0.1, 1, 0x7a8a48, { tags: ['fibre'], material: 'grass', look: { form: 'bundle', fill: 0x7a8a48 } }),
+  ironBar: bar('Iron bar', 18, 0x8a9098),
+  bronzeBar: bar('Bronze bar', 20, 0xb88a4a),
+  silverBar: bar('Silver bar', 50, 0xd8dce4),
+  leather: raw('Leather', 0.8, 9, 0x7a5232, { tags: ['leather'], material: 'fur', look: { form: 'bundle', fill: 0x7a5232 } }),
+  cloth: raw('Cloth', 0.4, 6, 0xc8b890, { tags: ['cloth'], material: 'cloth', look: { form: 'bundle', fill: 0xc8b890 } }),
   pick: tool('Pick', 'quarry', 3, 14, ['haft', 'pickHead'], 0x7a7a80),
   shovel: tool('Shovel', 'dig', 2.5, 10, ['haft', 'spade'], 0x8a8a8c),
   sickle: tool('Sickle', 'cut', 0.6, 8, ['grip', 'sickleBlade'], 0x9a9aa0),

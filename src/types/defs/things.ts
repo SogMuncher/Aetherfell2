@@ -181,6 +181,8 @@ export interface ThingDef {
   carry?: boolean;
   /** Hitched behind a body (F) and pulled along on wheels. */
   hitch?: HitchDef;
+  /** A workplace kind recipes ask for (`RecipeDef.at`): 'bench', 'forge', 'anvil', 'loom', 'tannery'. */
+  workplace?: string;
   /** Holds loot. With a lock, the key item is needed (or brute force). */
   container?: { loot: LootId; lock?: ItemId };
   /** Flies: its cells are built into the 3D layer and carried as one moving frame. */

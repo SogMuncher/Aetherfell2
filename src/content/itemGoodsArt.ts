@@ -1,4 +1,4 @@
-// Everyday item pictures as art pieces: vessels, torch, coin, key, food, pelt, shard, rune stone, bundle, lump
+// Everyday item pictures as art pieces: vessels, torch, coin, key, food, pelt, shard, rune stone, bundle, ingot, lump
 import type { ArtDef, ArtId, ArtPart } from '../types';
 
 /**
@@ -148,6 +148,10 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
     ],
     45, 0.8,
   ),
+  'item.ingot': goods([
+    { shape: 'box', at: [0, 0.08, 0], size: [0.3, 0.07, 0.12], color: 'fill', surface: 'metal' },
+    { shape: 'box', at: [0, 0.16, 0], size: [0.26, 0.015, 0.09], color: 'fill', surface: 'metal', shade: -0.1 },
+  ], 0, 0.25),
   'item.lump': goods([
     { shape: 'ball', at: [0, 0.3, 0], size: [0.26, 0.24, 0.24], color: 'fill', surface: 'stone' },
     { shape: 'ball', at: [-0.08, 0.4, 0.2], size: [0.03, 0.03, 0.03], color: 'glow', surface: 'glow', feature: 'glow' },

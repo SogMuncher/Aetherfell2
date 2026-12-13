@@ -28,15 +28,49 @@ export function touchBag(ctx: SimContext, e: Entity): void {
   }
 }
 
-/** A fire close by: a burning spot of ground or floor, or a thing that burns what touches it (a campfire). */
+/** A fire close by: a burning spot of ground or floor, or a thing that burns what touches it (a campfire, a forge). */
 function nearFire(ctx: SimContext, e: Entity): boolean {
   const reach = ctx.content.rules.crafting.heatReach;
-  for (const o of ctx.query.near(e.pos.x, e.pos.y, reach)) {
-    if ((o.status.burning ?? 0) > 0 || thingDef(ctx.content, o.def).contact?.effects.some((f) => f.type === 'heat')) return true;
-  }
+  if (nearThing(ctx, e, (o) => (o.status.burning ?? 0) > 0 || !!thingDef(ctx.content, o.def).contact?.effects.some((f) => f.type === 'heat'))) return true;
   const z = ctx.matter.cellAt(e.pos.x, e.pos.y, e.z - 0.2)?.z ?? GROUND_Z;
   for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) if (ctx.matter.get('fire', Math.floor(e.pos.x) + dx, Math.floor(e.pos.y) + dy, z) > 0) return true;
   return false;
+}
+
+/** Something within reach on the same floor (a workplace upstairs does not count). */
+function nearThing(ctx: SimContext, e: Entity, test: (o: Entity) => boolean): boolean {
+  return ctx.query.near(e.pos.x, e.pos.y, ctx.content.rules.crafting.heatReach).some((o) => !o.dead && Math.abs(o.z - e.z) < 1.5 && test(o));
+}
+
+const atStation = (ctx: SimContext, e: Entity, kind: string): boolean => nearThing(ctx, e, (o) => thingDef(ctx.content, o.def).workplace === kind);
+
+/** What the place lacks for this recipe (a fire, a workplace), or null. */
+function placeProblem(ctx: SimContext, e: Entity, id: string): string | null {
+  const r = ctx.content.recipes[id];
+  if (r?.heat && !nearFire(ctx, e)) return 'You need a fire close by.';
+  if (r?.at && !atStation(ctx, e, r.at)) return `You need to be at a ${stationName(ctx, r.at)}.`;
+  return null;
+}
+
+const stationName = (ctx: SimContext, kind: string): string => Object.values(ctx.content.things).find((d) => d.workplace === kind)?.name ?? kind;
+
+/** A traveller near a crafter at their workplace picks up, second by second, the first of their recipes they lack there. */
+export function watchCrafters(ctx: SimContext, e: Entity): void {
+  const sh = e.actor?.sheet;
+  if (!sh) return;
+  const known = (sh.known ??= []);
+  for (const o of ctx.query.near(e.pos.x, e.pos.y, ctx.content.rules.crafting.heatReach * 2)) {
+    const teach = o.npc && !o.dead ? ctx.content.roles[o.npc.role]?.trade?.teach : undefined;
+    const id = teach?.recipes.find((r) => !known.includes(r) && (!ctx.content.recipes[r]?.at || atStation(ctx, o, ctx.content.recipes[r]?.at ?? '')));
+    if (!id) continue;
+    const w = (sh.watched ??= {});
+    w[id] = (w[id] ?? 0) + 10 * ctx.dt;
+    if (w[id] < ctx.content.rules.crafting.watch) return;
+    delete w[id];
+    known.push(id);
+    if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `Watching ${o.npc?.name ?? 'them'} work, you see how to make ${ctx.content.recipes[id]?.name.toLowerCase() ?? id} (K).` });
+    return;
+  }
 }
 
 /** Begins working a recipe (or stops, for ''): told why not when it cannot be done. */
@@ -47,7 +81,7 @@ export function startWork(ctx: SimContext, e: Entity, id: string): void {
     delete a.working;
     return;
   }
-  const why = craftProblem(ctx.content, e, id) ?? (ctx.content.recipes[id]?.heat && !nearFire(ctx, e) ? 'You need a fire close by.' : null);
+  const why = craftProblem(ctx.content, e, id) ?? placeProblem(ctx, e, id);
   if (why) {
     if (e.player) ctx.emit({ type: 'notice', player: e.id, text: why });
     return;
@@ -73,7 +107,7 @@ export function work(ctx: SimContext, e: Entity): void {
   if (Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > content.rules.crafting.reach) return;
   if (++w.t < workTicks(content, r, e, ctx.dt)) return;
   delete a.working;
-  const why = craftProblem(content, e, w.recipe) ?? (r.heat && !nearFire(ctx, e) ? 'The fire is too far off.' : null);
+  const why = craftProblem(content, e, w.recipe) ?? placeProblem(ctx, e, w.recipe);
   if (why) {
     tell(why);
     return;

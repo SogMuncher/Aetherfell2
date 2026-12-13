@@ -41,6 +41,7 @@ import { SURFACES } from './surfaces';
 import { MATTER_STATES } from './matterStates';
 import { THINGS } from './things';
 import { MADE_ART, MADE_THINGS } from './thingsMade';
+import { STATION_ART, STATION_THINGS } from './stations';
 import { RECIPES } from './recipes';
 import { TILES, TILE_IDS } from './tiles';
 import { VIEWMODEL } from './viewmodel';
@@ -83,7 +84,7 @@ export const CONTENT: Content = {
   matterStates: MATTER_STATES,
   biomes: BIOMES,
   world: WORLD,
-  things: { ...THINGS, ...TOWN_THINGS, ...MADE_THINGS },
+  things: { ...THINGS, ...TOWN_THINGS, ...MADE_THINGS, ...STATION_THINGS },
   items: ITEMS,
   runes: RUNES,
   startingRunes: STARTING_RUNES,
@@ -107,7 +108,7 @@ export const CONTENT: Content = {
   making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...MADE_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...MADE_ART, ...STATION_ART },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,

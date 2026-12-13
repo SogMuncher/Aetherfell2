@@ -137,6 +137,8 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   opts.push({ label: ask.trade, action: 'trade' });
   const t = role?.trade;
   if (t?.mend && pl) opts.push({ label: fillText(t.mend.label, { price: askFor(ctx, npc, pl, t.mend.price) }), action: 'mend' });
+  const lesson = t?.teach && pl ? t.teach.recipes.find((r) => !pl.actor?.sheet.known?.includes(r)) : undefined;
+  if (t?.teach && pl && lesson) opts.push({ label: fillText(t.teach.label, { what: ctx.content.recipes[lesson]?.name.toLowerCase() ?? lesson, price: askFor(ctx, npc, pl, t.teach.price) }), action: 'teach', arg: lesson });
   if (t?.tend && pl) opts.push({ label: fillText(t.tend.label, { price: askFor(ctx, npc, pl, t.tend.price) }), action: 'tend' });
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
   opts.push(...partyOptions(ctx, npc, pl ? folkMood(ctx, npc, pl) : 0));
@@ -248,6 +250,16 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
         a.weapon = mended(a.weapon);
         text = mend.done;
       } else text = mend.broke;
+      break;
+    }
+    case 'teach': {
+      const teach = roleOf(ctx, npc)?.trade?.teach;
+      const known = (pl.actor.sheet.known ??= []);
+      if (!teach || !opt.arg || known.includes(opt.arg)) break;
+      if (removeItem(bagOf(pl), coin, askFor(ctx, npc, pl, teach.price))) {
+        known.push(opt.arg);
+        text = teach.done;
+      } else text = teach.broke;
       break;
     }
     case 'tend': {

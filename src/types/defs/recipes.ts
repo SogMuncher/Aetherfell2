@@ -34,6 +34,8 @@ export interface RecipeDef {
   seconds: number;
   /** Needs a fire close by (a lit spot or a thing that burns what touches it). */
   heat?: boolean;
+  /** A workplace kind (a thing's `workplace`) that must stand close by: 'bench', 'forge', 'anvil'... */
+  at?: string;
   /** Learned by having touched every input (default true). */
   discover?: boolean;
 }
@@ -73,6 +75,8 @@ export interface CraftRules {
   xp: number;
   /** Each level above the recipe's makes it this share quicker (at most half). */
   faster: number;
-  /** Metres around you a fire counts for `heat` recipes. */
+  /** Metres around you a fire or a workplace counts for `heat` and `at` recipes. */
   heatReach: number;
+  /** Seconds spent watching a crafter at their workplace that teach you one of their recipes. */
+  watch: number;
 }

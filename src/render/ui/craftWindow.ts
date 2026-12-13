@@ -51,7 +51,7 @@ export class CraftWindow {
     let detail = '<div class="problem">Pick things up to learn what they make.</div>';
     if (r) {
       const needs = r.takes.map((t) => `<div>· ${t.count} ${esc(takeName(CONTENT, t))} <small>(you have ${haveFor(CONTENT, e, t)})</small></div>`).join('');
-      const extra = [r.tool ? `a tool to ${r.tool} with` : '', r.heat ? 'a fire close by' : ''].filter(Boolean).join(', ');
+      const extra = [r.tool ? `a tool to ${r.tool} with` : '', r.heat ? 'a fire close by' : '', r.at ? `a ${Object.values(CONTENT.things).find((d) => d.workplace === r.at)?.name ?? r.at}` : ''].filter(Boolean).join(', ');
       const why = craftProblem(CONTENT, e, this.pick);
       detail = `<div class="spellname">${esc(r.name)}</div>${needs}
         ${extra ? `<div>Needs ${esc(extra)}.</div>` : ''}

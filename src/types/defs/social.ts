@@ -39,6 +39,8 @@ export interface TradeDef {
   /** Mends the worn weapon in your hands for a price. */
   mend?: { label: string; price: number; done: string; broke: string };
   /** Tends your body for a price: `use` lands on you like a draught; `whole` when there is nothing to tend. */
+  /** Teaches the first of `recipes` you do not know for a price ({what}, {price} in the label). */
+  teach?: { recipes: readonly string[]; label: string; price: number; done: string; broke: string };
   tend?: { label: string; price: number; use: Effect[]; done: string; broke: string; whole: string };
 }
 

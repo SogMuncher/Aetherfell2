@@ -4,7 +4,7 @@ import { isDisabled, itemDef, pluralName, raiseSkill, restStamina, skillXp, thin
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
 import { pickFromView, throwFromBag, throwHeld } from './throwing';
 import { heave, lift, tow } from './carrying';
-import { startWork, touchBag, work } from './crafting';
+import { startWork, touchBag, watchCrafters, work } from './crafting';
 
 /**
  * Progression: skills that grow by doing (blade, evocation, athletics, charisma, craft, labour), picking things up, making things,
@@ -55,7 +55,10 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     if (!e || !p) continue;
     if (p.input.craft !== null) startWork(ctx, e, p.input.craft);
     work(ctx, e);
-    if ((state.tick + e.id) % 10 === 0) touchBag(ctx, e);
+    if ((state.tick + e.id) % 10 === 0) {
+      touchBag(ctx, e);
+      watchCrafters(ctx, e);
+    }
     if (p.input.useItem) useItem(ctx, e, p, p.input.useItem);
     if (p.input.dropItem && removeItem(bagOf(e), p.input.dropItem, 1)) {
       const z = e.z + 1;
