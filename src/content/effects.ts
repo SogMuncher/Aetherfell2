@@ -10,15 +10,15 @@ export const EFFECTS: Record<string, BurstDef> = {
   // Blows
   parry: { kind: 'spark', count: 14, speed: 5, colour: 0xffe68c, glow: true, life: 0.35, size: 0.06 },
   block: { kind: 'spark', count: 7, speed: 3, colour: 0xffc878, glow: true, life: 0.3, size: 0.06 },
-  blood: { kind: 'blood', count: 8, speed: 2.5, colour: 0x961414, life: 0.6, size: 0.08 },
-  hitDust: { kind: 'dust', count: 8, speed: 2, colour: 0x967850, life: 0.6, size: 0.1 },
+  blood: { kind: 'blood', count: 8, speed: 2.5, colour: 0x9a1616, colourTo: 0x5c0c0c, life: 0.6, size: 0.08 },
+  hitDust: { kind: 'dust', count: 8, speed: 2, colour: 0x967850, colourTo: 0xb8a482, life: 0.6, size: 0.1 },
   strikeSpark: { kind: 'spark', count: 8, speed: 3.5, colour: 0xffdc8c, glow: true, life: 0.35, size: 0.05 },
-  strikeDust: { kind: 'dust', count: 5, speed: 2, colour: 0x96948c, life: 0.5, size: 0.07 },
+  strikeDust: { kind: 'dust', count: 5, speed: 2, colour: 0x96948c, colourTo: 0xbab8b0, life: 0.5, size: 0.07 },
   recoil: { kind: 'spark', count: 6, speed: 4.5, colour: 0xfff5c8, glow: true, life: 0.25, size: 0.05 },
   chargeGleam: { kind: 'spark', count: 5, speed: 1.2, colour: 0xfff0be, glow: true, life: 0.3, size: 0.04 },
   // Things breaking and falling
-  impact: { kind: 'dust', count: 4, speed: 2, colour: 0x8c785a, life: 0.6, size: 0.1 },
-  death: { kind: 'dust', count: 16, speed: 2, colour: 0x786450, life: 1, size: 0.12 },
+  impact: { kind: 'dust', count: 4, speed: 2, colour: 0x8c785a, colourTo: 0xab9878, life: 0.6, size: 0.1 },
+  death: { kind: 'dust', count: 16, speed: 2, colour: 0x786450, colourTo: 0x9c8c74, life: 1, size: 0.12 },
   splash: { kind: 'water', count: 10, speed: 3, colour: 0xaac8f0, colourTo: 0xf4faff, life: 0.9, size: 0.07 },
   // Drinking and eating: keyed by the item's category, tinted toward the item's own colour
   potion: { kind: 'magic', count: 16, speed: 0.6, colour: 0xf0f8ff, glow: true, life: 1.1, size: 0.07 },
