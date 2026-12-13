@@ -1,8 +1,9 @@
 // Headless checks for gathering and making: broken stuff yields to the right tool (ground and 3D cell), butchering,
-// recipes learned by touch, timed crafting from the bag (pauses away, needs fire), crates keep what is inside, a hitched cart follows
+// recipes learned by touch, timed crafting from the bag (pauses away, needs fire), crates keep what is inside, a hitched cart follows,
+// and the whole road from a felled tree to a made thing that a save keeps
 import { CONTENT, itemDef, towSpeed } from '../src/content';
 import type { Entity, EffectTarget } from '../src/types';
-import type { Simulation } from '../src/sim';
+import { Simulation } from '../src/sim';
 import { GROUND_Z, shapeByte } from '../src/types';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
@@ -177,6 +178,44 @@ for (const raised of [false, true]) {
   run(sim, 1, { craft: 'campfire' });
   run(sim, 140);
   check('a campfire recipe sets a campfire down in front', [...sim.state.entities.values()].filter((e) => e.def === 'campfire' && !e.dead).length === 2);
+}
+
+// The whole road: fell it, pick up what fell, learn from it, make it, and a save keeps what you know and made.
+for (const raised of [false, true]) {
+  const where = raised ? ' (3D cell)' : ' (ground)';
+  const { sim, me } = world();
+  if (me.actor) me.actor.weapon = AXE;
+  const bag = me.actor?.inventory ?? [];
+  bag.splice(0, bag.length, ...(raised ? [{ id: 'fibre', count: 2 }] : []));
+  const x = Math.floor(me.pos.x) + 1;
+  const y = Math.floor(me.pos.y);
+  const z = raised ? Math.floor(me.z) + 1 : GROUND_Z;
+  const [tile, drop, recipe, made] = raised ? ['woodWall', 'plank', 'torch', 'torch'] : ['oak', 'log', 'planks', 'plank'];
+  let target: EffectTarget = { kind: 'tile', x, y };
+  if (raised) {
+    sim.state.volume.set(x, y, z, shapeByte(shapeId('cube'), 0), tileCode(tile));
+    target = { kind: 'cell', x, y, z };
+  } else sim.tiles.setKind(x, y, tileCode(tile));
+  for (let n = 0; n < 40 && sim.matter.info(x, y, z)?.code === tileCode(tile); n++) blow(sim, me, target);
+  run(sim, 30);
+  for (const e of [...sim.state.entities.values()]) if (!e.dead && e.item?.id === drop) run(sim, 1, { pickUp: e.id });
+  const got = bag.filter((s) => s.id === drop).reduce((n, s) => n + s.count, 0);
+  check(`what the axe felled is picked up into the bag${where}`, got >= 1 && loose(sim, drop) === 0, `${got} in the bag, ${loose(sim, drop)} left lying`);
+  run(sim, 12);
+  check(`carrying it teaches ${recipe}${where}`, (sheetOf(me).known ?? []).includes(recipe), (sheetOf(me).known ?? []).join(','));
+  run(sim, 1, { craft: recipe });
+  run(sim, 40);
+  const t = me.actor?.working?.t ?? 0;
+  run(sim, 1, { craft: recipe });
+  check(`asking again mid-work keeps the progress${where}`, (me.actor?.working?.t ?? 0) > t, `${t} -> ${me.actor?.working?.t ?? 0}`);
+  run(sim, 120);
+  const has = bag.filter((s) => s.id === made).reduce((n, s) => n + s.count, 0);
+  check(`${recipe} made from what was gathered${where}`, has >= 1 && !me.actor?.working, JSON.stringify(bag));
+  const back = Simulation.fromSave(sim.save());
+  const pid = back?.state.players['local'];
+  const again = pid !== undefined ? back?.state.entities.get(pid) : undefined;
+  const kept = again?.actor?.inventory.filter((s) => s.id === made).reduce((n, s) => n + s.count, 0) ?? 0;
+  check(`a save keeps the recipe and what was made${where}`, kept === has && !!again?.actor?.sheet.known?.includes(recipe), `${kept} of ${has}`);
 }
 
 if (failures()) throw new Error(`${failures()} making check(s) failed`);

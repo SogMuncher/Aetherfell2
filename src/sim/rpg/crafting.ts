@@ -100,6 +100,9 @@ export function startWork(ctx: SimContext, e: Entity, id: string): void {
     return;
   }
   const [rid = '', choice] = id.split('?');
+  // Asking again for the work under way (P mid-work) keeps its progress, unless you have walked away from it.
+  const cur = a.working;
+  if (cur?.recipe === rid && Math.hypot(e.pos.x - cur.x, e.pos.y - cur.y) <= ctx.content.rules.crafting.reach) return;
   if (choice !== undefined) a.sheet.make = Object.fromEntries(choice.split('&').filter(Boolean).map((kv) => [kv.split('=')[0] ?? '', kv.split('=')[1] ?? '']));
   const r = ctx.content.recipes[rid];
   const why = craftProblem(ctx.content, e, rid) ?? placeProblem(ctx, e, rid) ?? (r ? buildProblem(ctx, e, r) : null);
@@ -125,6 +128,8 @@ export function work(ctx: SimContext, e: Entity): void {
     tell('The work is broken off.');
     return;
   }
+  // Healed while working: the next hurt still breaks it off.
+  w.hp = Math.max(w.hp, e.hp);
   if (Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > content.rules.crafting.reach) return;
   if (++w.t < (e.player?.cheats?.quickCraft ? 1 : workTicks(content, r, e, ctx.dt))) return;
   delete a.working;
