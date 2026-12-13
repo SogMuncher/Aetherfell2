@@ -146,6 +146,17 @@ const below: PassageRef = twin;
 const lift = twin.z - ref.z;
 check('you walk on where you were, only lifted to the twin level', Math.hypot(mid.x - nx, mid.y - ny) < 1 && Math.abs(me.z - before.z - lift) < 0.3 && Math.hypot(me.vel.x, me.vel.y) > 1, `dz ${(me.z - before.z).toFixed(2)} lift ${lift}`);
 check('a friend in the hallway walks on beside you', Math.abs(pal.z - before.pz - lift) < 0.3 && Math.hypot(pal.pos.x - px, pal.pos.y - py) < 0.5);
+check('you keep moving through the swap (no stalled tick: last position carries on, lifted)', Math.hypot(me.pos.x - me.prev.x, me.pos.y - me.prev.y) > 0.05 && Math.abs(me.z - me.prevZ) < 0.3);
+/** Walks `who` toward (x, y) for n ticks. */
+const stride = (who: string, e: Entity, x: number, y: number, n: number): void => {
+  for (let i = 0; i < n; i++) {
+    sim.enqueue({ type: 'input', playerId: who, input: { ...emptyInput(++seq, Math.atan2(y - e.pos.y, x - e.pos.x)), forward: 1 } });
+    sim.step();
+  }
+};
+stride('pal', pal, nx + (nx - px) * 2, ny + (ny - py) * 2, 12);
+check('the friend behind you walks on past the way too: the party stays below', sim.state.realm === 'underworld' && Math.hypot(pal.pos.x - px, pal.pos.y - py) > 1.5, `${Math.hypot(pal.pos.x - px, pal.pos.y - py).toFixed(1)} m on`);
+place(pal, me.pos.x, me.pos.y, me.z);
 {
   const s2 = sample(sim.state.volume, below).split(',');
   const s1 = surface.split(',');
@@ -168,9 +179,51 @@ walk(px, py);
 check('turning back past the way takes the party up into the same barrow', sim.state.realm === 'overworld' && Math.abs(me.z - way.z) < 0.3, `${sim.state.realm} dz ${(me.z - way.z).toFixed(2)}`);
 check('only one way down stands in it', [...sim.state.entities.values()].filter((e) => e.def === 'wayDown' && e.passage?.x === ref.x).length === 1);
 
+// Not all near: the way does not take you, and turning back keeps you on the surface (never into the twin's shut end below).
+{
+  const [fx, fy] = at(ref, 1, -6);
+  place(pal, fx, fy, sim.tiles.ground(fx, fy));
+  place(me, px, py, way.z);
+  walk(nx + (nx - px), ny + (ny - py));
+  const stayed = sim.state.realm === 'overworld';
+  walk(px, py);
+  check('a friend far off: walking past the way leaves you on the surface, and so does turning back', stayed && sim.state.realm === 'overworld' && Math.abs(me.z - way.z) < 0.3, sim.state.realm);
+  // From up at the mouth (outside the hallway), the friend is set down a step past the way below, on the side you arrive on.
+  const [ox, oy] = at(ref, 1, -1);
+  place(pal, ox, oy, sim.tiles.ground(ox, oy));
+  place(me, px, py, way.z);
+  walk(nx + (nx - px), ny + (ny - py));
+  const w2 = wayOf('wayUp');
+  const behind = w2 ? (pal.pos.x - w2.pos.x) * Math.cos(w2.angle) + (pal.pos.y - w2.pos.y) * Math.sin(w2.angle) : 0;
+  check('a friend from outside the hallway is set down below beside the way, on your side of it, on its floor', sim.state.realm === 'underworld' && !!w2 && behind < -0.5 && Math.abs(sim.state.volume.floorBelow(pal.pos.x, pal.pos.y, pal.z + 1) - w2.z) < 0.1, `${behind.toFixed(2)} m`);
+  stride('pal', pal, pal.pos.x - Math.cos(w2?.angle ?? 0) * 3, pal.pos.y - Math.sin(w2?.angle ?? 0) * 3, 20);
+  check('and walking on from there keeps the party below', sim.state.realm === 'underworld');
+  place(pal, me.pos.x, me.pos.y, me.z);
+  walk(px, py);
+}
+
+// Two of the party crowded against the hallway wall are pushed apart along it, never into it (and so never up onto it).
+{
+  const [wx, wy] = at(ref, 1, a);
+  const [sx, sy] = at(ref, 0, a);
+  const ux = sx - wx;
+  const uy = sy - wy;
+  place(me, wx + ux * 0.1, wy + uy * 0.1, way.z);
+  // Pal keeps pressing in from the hallway side (as a crowd does), tick after tick.
+  for (let i = 0; i < 10; i++) {
+    place(pal, me.pos.x - ux * 0.05, me.pos.y - uy * 0.05, me.z);
+    step(1);
+  }
+  const v = sim.state.volume;
+  const clear = (e: Entity): boolean => Math.abs(e.z - way.z) < 0.3 && !v.solidBetween(e.pos.x, e.pos.y, e.z + 0.6, e.z + 1.6);
+  check('two crowded against the hallway wall are pushed apart along it, never into or onto it', clear(me) && clear(pal), `z ${me.z.toFixed(2)} / ${pal.z.toFixed(2)} of ${way.z}`);
+}
+
 // The whole way on foot: in at the mouth, down the stair, along the hallway and past its middle.
 {
   const [ox, oy] = at(ref, 1, -2);
+  // The ruin's fire plates by the mouth are cleared: this walk is about the stair, and a plate's timing would decide it.
+  for (const e of [...sim.state.entities.values()]) if (CONTENT.things[e.def]?.contact && Math.hypot(e.pos.x - ox, e.pos.y - oy) < 12) sim.state.entities.delete(e.id);
   place(me, ox + 0.5, oy, sim.tiles.ground(ox + 0.5, oy));
   place(pal, ox + 0.5, oy, sim.tiles.ground(ox + 0.5, oy));
   const [fx, fy] = at(ref, 1, a);

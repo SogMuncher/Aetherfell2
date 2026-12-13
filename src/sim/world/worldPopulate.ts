@@ -66,7 +66,9 @@ export function standWay(ctx: SimContext, def: StructureDef, ref: PassageRef, re
   const way = report.way;
   const thing = def.passage?.way[ref.open];
   if (!way || !thing) return;
-  ctx.spawn(thing, way.x, way.y, { z: way.z, prevZ: way.z, angle: way.angle, passage: ref, ...(site !== undefined ? { site } : {}) });
+  // A way faces where it leads: on down the hallway at its top end, back up it at the bottom end (the twin's).
+  const angle = way.angle + (ref.open === 'bottom' ? Math.PI : 0);
+  ctx.spawn(thing, way.x, way.y, { z: way.z, prevZ: way.z, angle, passage: ref, ...(site !== undefined ? { site } : {}) });
 }
 
 /** Puts the things a building holds (beds, tables, chests, torches…) inside it. */
