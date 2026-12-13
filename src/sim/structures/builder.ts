@@ -10,6 +10,9 @@ import { buildPassage } from './builder/passage';
 
 export { STOREY } from '../buildRolls';
 
+/** Head room a walker needs under an eave or verge reaching out over the ground (folk are 1.75 m). */
+const UNDER_EAVE = 1.8;
+
 /**
  * Builds a structure from a recipe: picks a size and materials, snaps shapes into walls, floors,
  * stairs and a roof on a 1 m grid, optionally lets time knock bits down, and writes the result.
@@ -57,8 +60,9 @@ export function buildStructure(def: StructureDef, out: CellWriter, site: Structu
   let z0 = Infinity;
   let z1 = -Infinity;
   for (const c of p.cells.values()) {
-    // Eaves and verges only reach where nothing stands (a neighbour's wall keeps its blocks).
-    if (p.soft.has(key(c.lx, c.ly, c.lz)) && out.shapeAt(c.x, c.y, c.z) !== 0) continue;
+    // Eaves and verges only reach where nothing stands (a neighbour's wall keeps its blocks), and only where a walker still
+    // passes under them: on ground rising past the wall, a low eave would be a beam at head height across the way.
+    if (p.soft.has(key(c.lx, c.ly, c.lz)) && (out.shapeAt(c.x, c.y, c.z) !== 0 || (resolved.ground && c.z < resolved.ground(c.x + 0.5, c.y + 0.5) + UNDER_EAVE))) continue;
     out.set(c.x, c.y, c.z, c.shape, c.mat);
     if (c.x < x0) x0 = c.x;
     if (c.x > x1) x1 = c.x;
