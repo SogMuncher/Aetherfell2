@@ -1,2 +1,2 @@
-export { serialize, deserialize, saveToBrowser, loadFromBrowser, SAVE_VERSION } from './persistence';
+export { serialize, serializeSoon, storeSave, deserialize, saveToBrowser, loadFromBrowser, SAVE_VERSION } from './persistence';
 export type { LoadResult } from './persistence';

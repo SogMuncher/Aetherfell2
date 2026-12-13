@@ -1,4 +1,4 @@
-import { strFromU8, strToU8, unzlibSync, zlibSync } from 'fflate';
+import { strFromU8, strToU8, unzlibSync, zlib, zlibSync } from 'fflate';
 import type { Chunk, Entity, Home, JournalEntry, Location, Quest, RealmId, RealmWorld, SimState, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
 import { emptyQueues, packKey } from '../../types';
 import { CONTENT } from '../../content';
@@ -119,6 +119,18 @@ export type Regen = (seed: number, cx: number, cy: number, realm: RealmId) => Ch
 
 /** Only changed chunks are stored — everything else regrows from the seed. */
 export function serialize(state: SimState): Uint8Array {
+  return zlibSync(strToU8(saveText(state)), { level: 6 });
+}
+
+/** As `serialize`, but squeezed off the main thread (a worker in the browser): most of a save's time is the squeezing,
+ * which would otherwise freeze the game for a moment each autosave. The world is read at once; `done` gets null on failure. */
+export function serializeSoon(state: SimState, done: (bytes: Uint8Array | null) => void): void {
+  const text = strToU8(saveText(state));
+  zlib(text, { level: 6 }, (err, out) => done(err ? null : out));
+}
+
+/** The save file as text (what `serialize` squeezes). */
+function saveText(state: SimState): string {
   const chunks = packChunks(state.chunks);
   const kept = keepFolk(CONTENT, [...state.entities.values(), ...[...state.asleep.values()].flat()], state.locations);
   const stash: Record<RealmId, SavedRealm> = {};
@@ -165,7 +177,7 @@ export function serialize(state: SimState): Uint8Array {
     stash,
     partyCode: state.partyCode,
   };
-  return zlibSync(strToU8(JSON.stringify(file)), { level: 6 });
+  return JSON.stringify(file);
 }
 
 function isSaveFile(v: unknown): v is SaveFile {
@@ -260,7 +272,15 @@ const SLOT = 'aetherfell2.save';
 
 export function saveToBrowser(state: SimState): boolean {
   try {
-    const bytes = serialize(state);
+    return storeSave(serialize(state));
+  } catch {
+    return false;
+  }
+}
+
+/** Puts a serialized world in the browser's save slot; false when it cannot (storage full or blocked). */
+export function storeSave(bytes: Uint8Array): boolean {
+  try {
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     localStorage.setItem(SLOT, btoa(bin));
