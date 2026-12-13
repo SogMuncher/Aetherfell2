@@ -38,7 +38,8 @@ export interface JournalEntry {
   text: string;
 }
 
-export type QuestState = 'offered' | 'active' | 'done';
+/** `lost`: whoever gave it died before it was done, so nobody is left to report to (it drops out of the journal's list). */
+export type QuestState = 'offered' | 'active' | 'done' | 'lost';
 
 export interface Quest {
   id: number;
