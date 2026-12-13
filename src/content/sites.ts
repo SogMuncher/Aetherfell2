@@ -118,9 +118,15 @@ export const SITES: Record<SiteId, SiteDef> = {
     population: [
       { thing: 'campfire', count: 1, chance: 1, place: { at: 'centre' } },
       { thing: 'crate', count: 1, chance: 1, place: { at: 'centre', offset: [3, 1] } },
-      { thing: 'oilBarrel', count: 1, chance: 1, place: { at: 'centre', offset: [-3, 2] } },
+      { thing: 'oilBarrel', count: 1, chance: 0.7, place: { at: 'centre', offset: [-3, 2] } },
       { thing: 'chest', count: 1, chance: 1, place: { at: 'centre', offset: [1, -3] } },
       { thing: 'looseItem', count: 1, chance: 0.5, place: { at: 'centre', offset: [-1, -2] }, item: { id: 'glider', count: 1 } },
+      // What the hunters left lying about: no two camps quite alike.
+      { thing: 'barrel', count: 1, chance: 0.4, place: { at: 'centre', offset: [-3, -1] } },
+      { thing: 'bonePile', count: 1, chance: 0.35, place: { at: 'ring', min: 5, max: 8 } },
+      { thing: 'looseItem', count: 1, chance: 0.4, place: { at: 'centre', offset: [2, -2] }, item: { id: 'rawhide', count: 1 } },
+      { thing: 'looseItem', count: 1, chance: 0.3, place: { at: 'centre', offset: [-2, 3] }, item: { id: 'feather', count: 2 } },
+      { thing: 'looseItem', count: 1, chance: 0.25, place: { at: 'centre', offset: [1, 2] }, item: { id: 'spicedCider', count: 1 } },
     ],
   },
   // New places are added at the end so the regions older kinds already hold stay as they were.
@@ -141,6 +147,9 @@ export const SITES: Record<SiteId, SiteDef> = {
     population: [
       { thing: 'crate', count: 1, chance: 1, place: { at: 'centre', offset: [1, 1] } },
       { thing: 'barrel', count: 1, chance: 0.6, place: { at: 'centre', offset: [-2, 1] } },
+      { thing: 'barrel', count: 1, chance: 0.3, place: { at: 'centre', offset: [-2, -1] } },
+      { thing: 'crate', count: 1, chance: 0.4, place: { at: 'centre', offset: [2, -1] } },
+      { thing: 'looseItem', count: 1, chance: 0.3, place: { at: 'centre', offset: [0, 2] }, item: { id: 'fibre', count: 3 } },
     ],
   },
   /** An old watchtower standing alone on high ground. */
@@ -159,6 +168,10 @@ export const SITES: Record<SiteId, SiteDef> = {
     verb: 'climbed up to',
     population: [
       { thing: 'torch', count: 1, chance: 1, place: { at: 'centre', offset: [6, 0] } },
+      // The last watch left in a hurry, or never came back.
+      { thing: 'crate', count: 1, chance: 0.5, place: { at: 'centre', offset: [5, 3] } },
+      { thing: 'barrel', count: 1, chance: 0.35, place: { at: 'centre', offset: [-5, 3] } },
+      { thing: 'bonePile', count: 1, chance: 0.15, place: { at: 'ring', min: 6, max: 9 } },
     ],
   },
   /** A hamlet nobody lives in any more: tumbledown stone cottages, rubble and brush. */
