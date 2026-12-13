@@ -15,7 +15,7 @@ const AREAS = {
   realms: ['volumeSmoke', 'fineSmoke', 'doorSmoke', 'realmSmoke', 'passageSmoke', 'underSmoke', 'matterSmoke', 'matterFireSmoke', 'craftSmoke', 'shipSmoke'],
   world: ['worldSmoke', 'settlementSmoke', 'riverTownSmoke', 'citySmoke', 'gateSmoke', 'waysSmoke', 'waterSmoke', 'riverSmoke', 'matterSmoke', 'matterFireSmoke'],
   render: ['artSmoke', 'skySmoke', 'weatherSmoke', 'splashSmoke', 'particleSmoke', 'fogSmoke', 'poseSmoke', 'viewSmoke', 'lookSmoke'],
-  rpg: ['makingSmoke', 'stationSmoke', 'buildSmoke', 'fightSmoke', 'townSmoke', 'barkSmoke', 'partySmoke', 'mechanicsSmoke', 'simSmoke', 'cheatsSmoke', 'dataSmoke', 'gearSmoke', 'outfitSmoke', 'senseSmoke', 'handsSmoke', 'glideSmoke', 'wilesSmoke', 'peopleSmoke', 'lifeSmoke', 'wildSmoke', 'tradeSmoke'],
+  rpg: ['makingSmoke', 'stationSmoke', 'buildSmoke', 'fightSmoke', 'townSmoke', 'barkSmoke', 'partySmoke', 'mechanicsSmoke', 'simSmoke', 'cheatsSmoke', 'dataSmoke', 'gearSmoke', 'outfitSmoke', 'senseSmoke', 'handsSmoke', 'glideSmoke', 'wilesSmoke', 'peopleSmoke', 'lifeSmoke', 'wildSmoke', 'tradeSmoke', 'questSmoke'],
   content: ['dataSmoke', 'mechanicsSmoke'],
   audio: ['mechanicsSmoke', 'musicSmoke', 'roomSmoke'],
   multiplayer: ['coopSmoke', 'netSmoke', 'crowdSmoke', 'authoritySmoke', 'realmPackSmoke', 'sessionSmoke'],

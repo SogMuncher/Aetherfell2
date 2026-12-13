@@ -29,7 +29,7 @@ export interface QuestNews {
  */
 export const QUEST_PROGRESS: Record<Quest['kind'], 'add' | 'max' | 'local'> = { cull: 'add', explore: 'max', fetch: 'local' };
 
-const RANK: Record<QuestState, number> = { offered: 0, active: 1, done: 2 };
+const RANK: Record<QuestState, number> = { offered: 0, active: 1, done: 2, lost: 3 };
 
 /** The shared fields, the same lists every realm's world reads (journal, quests, factions, homes). */
 export interface SharedRecord {

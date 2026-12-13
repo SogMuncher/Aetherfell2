@@ -117,6 +117,7 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     const killer = state.entities.get(k.killer);
     const victim = thingDef(ctx.content, k.def);
     if (killer?.actor && victim.actor) killer.actor.sheet.skills.blade.xp += Math.max(3, Math.round((victim.health?.hp ?? 10) / 3));
+    giverGone(ctx, k.victim);
     // Quests are the travellers' business: only a traveller's kill counts.
     if (!killer?.player) continue;
     for (const q of state.quests) {
@@ -131,6 +132,20 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     }
   }
 };
+
+/** A quest giver died: their job, taken on or not, has nobody left to be done for (the journal says so if it was taken on). */
+function giverGone(ctx: SimContext, id: number): void {
+  const { state } = ctx;
+  for (const q of state.quests) {
+    if (q.giver !== id || q.state === 'done' || q.state === 'lost') continue;
+    if (q.state === 'active') {
+      const text = `Quest lost: ${q.title}. ${q.giverName} is dead, and nobody else will pay for it.`;
+      state.journal.push({ tick: state.tick, day: state.weather.day, text });
+      ctx.emit({ type: 'journal', text });
+    }
+    q.state = 'lost';
+  }
+}
 
 /**
  * Fetch and explore jobs: a fetch counts the most any traveller carries (it is handed over when
