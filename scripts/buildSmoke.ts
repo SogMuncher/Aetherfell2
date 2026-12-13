@@ -1,4 +1,4 @@
-// Building by hand: a wall cell laid where you look, stairs climbing away from you, nothing laid in thin air, a two-cell door, paving, a kit house where its ghost outline showed, homes claimed by a bed (ground and 3D floor)
+// Building by hand: a wall cell laid where you look, stairs climbing away from you, nothing laid in thin air, a two-cell door, paving only on open ground, a kit house where its ghost outline showed and only where nothing stands, homes claimed by a bed (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import type { SimContext } from '../src/types';
 import { bagOf, boundTo } from '../src/types';
@@ -115,6 +115,31 @@ for (const raised of [false, true]) {
   }
   check(`the ghost outline shown while raising is where the kit stands${where}`, inside > 40 && outside === 0, `${inside} in, ${outside} out`);
   check(`its bed makes it your home${where}`, (s.homes ?? []).length === 1 && !(s.homes?.[0]?.guarded ?? true), JSON.stringify(s.homes));
+  // A kit never cuts into what stands there already: a building, a boulder at its edge or someone in the way.
+  const refill = (): void => {
+    bag.splice(0, bag.length, { id: 'plank', count: 200 }, { id: 'roughStone', count: 40 }, { id: 'log', count: 20 }, { id: 'fibre', count: 60 }, { id: 'cloth', count: 4 }, { id: 'gear:axe:iron:common', count: 1 });
+  };
+  const planks = (): number => bag.find((b) => b.id === 'plank')?.count ?? 0;
+  refill();
+  craft('hovelKit', 500);
+  check(`a second kit is not raised into the first${where}`, planks() === 200 && (s.homes ?? []).length === 1, `${planks()} planks, ${(s.homes ?? []).length} homes`);
+  me.pos.x += 40;
+  me.prev.x = me.pos.x;
+  const site = kitSite(CONTENT.structures.hovel!, me, CONTENT.rules.crafting.kitDistance);
+  const ctx0 = (sim as unknown as { ctx: SimContext }).ctx;
+  const stander = ctx0.spawn('villager', (site.x0 + site.x1 + 1) / 2, (site.y0 + site.y1 + 1) / 2, { z: me.z, prevZ: me.z });
+  craft('hovelKit', 500);
+  check(`a kit is not raised over someone standing there${where}`, planks() === 200, `${planks()}`);
+  s.entities.delete(stander.id);
+  if (!raised) {
+    const was = sim.tiles.kind(site.x1 + 1, site.y0);
+    sim.tiles.setKind(site.x1 + 1, site.y0, tileCode('rock'));
+    craft('hovelKit', 500);
+    check('a boulder at its edge keeps a kit from rising', planks() === 200 && sim.tiles.kind(site.x1 + 1, site.y0) === tileCode('rock'), `${planks()}`);
+    sim.tiles.setKind(site.x1 + 1, site.y0, was);
+  }
+  me.pos.x -= 40;
+  me.prev.x = me.pos.x;
   yaw = Math.PI / 2;
   me.pos.x += 20;
   me.prev.x = me.pos.x;
