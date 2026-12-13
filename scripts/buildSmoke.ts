@@ -25,6 +25,7 @@ for (const raised of [false, true]) {
     run(sim, ticks, () => ({ pitch, yaw }));
   };
   const solid = (x: number, y: number, z: number): boolean => (sim as unknown as { ctx: { matter: { solid: (x: number, y: number, z: number) => boolean } } }).ctx.matter.solid(x, y, z);
+  const kindAt = (x: number, y: number, z: number): number => (sim as unknown as { ctx: { matter: { kind: (x: number, y: number, z: number) => number } } }).ctx.matter.kind(x, y, z);
   const solidAhead = (dz: number): boolean => [1, 2, 3].some((d) => solid(Math.floor(me.pos.x) + d, Math.floor(me.pos.y), Math.floor(me.z) + dz));
 
   bag.splice(0, bag.length, { id: 'plank', count: 200 }, { id: 'roughStone', count: 40 }, { id: 'log', count: 20 }, { id: 'fibre', count: 60 }, { id: 'cloth', count: 4 }, { id: 'gear:axe:iron:common', count: 1 });
@@ -45,6 +46,23 @@ for (const raised of [false, true]) {
     }
   }
   check(`a stair laid by hand climbs away from you every way you face${where}`, climbing === 4, `${climbing} of 4`);
+  // Every hand-laid piece goes down as its own stuff; a ridge runs across your view, its slopes falling to front and back.
+  known.push('logWall', 'daubWall', 'lowWall', 'stoneStair', 'fence', 'thatchRidge', 'shingleRoof', 'shingleRidge');
+  bag.push({ id: 'clay', count: 4 });
+  yaw = 0;
+  const laidWrong: string[] = [];
+  for (const id of ['logWall', 'daubWall', 'lowWall', 'stoneStair', 'fence', 'thatchRidge', 'shingleRoof', 'shingleRidge']) {
+    run(sim, 1, () => ({ craft: id, yaw }));
+    const at = run(sim, 100, () => ({ yaw })).find((e) => e.type === 'crafted')?.at;
+    const c = at ? [Math.floor(at.x), Math.floor(at.y), Math.floor(at.z)] as const : undefined;
+    if (!c || kindAt(c[0], c[1], c[2]) !== tileCode(CONTENT.recipes[id]?.makes.tile ?? '')) laidWrong.push(id);
+    else if (id === 'thatchRidge') {
+      const top = (dx: number, dy: number): number => s.volume.floorBelow(c[0] + 0.5 + dx, c[1] + 0.5 + dy, c[2] + 2);
+      if (!(top(0, 0) - top(-0.35, 0) > 0.2 && top(0, 0) - top(0.35, 0) > 0.2)) laidWrong.push('ridge across');
+    }
+    if (c) s.volume.set(c[0], c[1], c[2], 0, 0);
+  }
+  check(`log, daub, low wall, stone stair, fence, ridges and shingles are laid by hand${where}`, laidWrong.length === 0, laidWrong.join(','));
   yaw = 0;
   bag.splice(0, bag.length, { id: 'plank', count: 200 }, { id: 'roughStone', count: 40 }, { id: 'log', count: 20 }, { id: 'fibre', count: 60 }, { id: 'cloth', count: 4 }, { id: 'gear:axe:iron:common', count: 1 });
   craft('timberWall', 60);
