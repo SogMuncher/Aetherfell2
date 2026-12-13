@@ -7,7 +7,7 @@ import { keepFolk } from './keepFolk';
 /** Version 3: players know runes and carry a prepared spell. Older saves are refused. */
 export const SAVE_VERSION = 3;
 
-interface SavedChunk {
+export interface SavedChunk {
   cx: number;
   cy: number;
   kind: number[];
@@ -70,7 +70,7 @@ interface SaveFile {
   stash?: Record<RealmId, SavedRealm>;
 }
 
-function packChunks(chunks: ReadonlyMap<number, Chunk>): SavedChunk[] {
+export function packChunks(chunks: ReadonlyMap<number, Chunk>): SavedChunk[] {
   const out: SavedChunk[] = [];
   for (const c of chunks.values()) {
     if (!c.dirty) continue;
@@ -92,7 +92,7 @@ function packChunks(chunks: ReadonlyMap<number, Chunk>): SavedChunk[] {
   return out;
 }
 
-function unpackChunks(list: SavedChunk[], seed: number, realm: RealmId, regen: Regen): Map<number, Chunk> {
+export function unpackChunks(list: SavedChunk[], seed: number, realm: RealmId, regen: Regen): Map<number, Chunk> {
   const chunks = new Map<number, Chunk>();
   for (const sc of list) {
     const c = regen(seed, sc.cx, sc.cy, realm);
@@ -113,7 +113,7 @@ function unpackChunks(list: SavedChunk[], seed: number, realm: RealmId, regen: R
   return chunks;
 }
 
-type Regen = (seed: number, cx: number, cy: number, realm: RealmId) => Chunk;
+export type Regen = (seed: number, cx: number, cy: number, realm: RealmId) => Chunk;
 
 /** Only changed chunks are stored — everything else regrows from the seed. */
 export function serialize(state: SimState): Uint8Array {
@@ -246,7 +246,7 @@ export function deserialize(bytes: Uint8Array, regen: Regen, makeVolume: () => V
   };
 }
 
-function loadVolume(v: Volume, bricks: VolumeBrickData[] | undefined): Volume {
+export function loadVolume(v: Volume, bricks: VolumeBrickData[] | undefined): Volume {
   if (Array.isArray(bricks)) for (const b of bricks) v.importBrick(b);
   v.takeDirty();
   return v;

@@ -289,4 +289,8 @@ export class VolumeStore implements Volume {
   allBricks(): VolumeBrickData[] {
     return [...this.bricks.values()].map((b) => this.exportBrick(b));
   }
+
+  eachBrick(): IterableIterator<[number, VolumeBrick]> {
+    return this.bricks.entries();
+  }
 }

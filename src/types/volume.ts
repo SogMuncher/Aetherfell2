@@ -169,6 +169,8 @@ export interface Volume extends ReadonlyVolume {
   importBrick(d: VolumeBrickData): void;
   /** Every brick that holds anything, for saving. */
   allBricks(): VolumeBrickData[];
+  /** Every brick that holds anything, by key, as it is (read only: change cells through the methods above). */
+  eachBrick(): IterableIterator<[number, VolumeBrick]>;
 }
 
 /** A brick packed as runs of equal cells: [count, value, count, value…] — compact to save and send. */
