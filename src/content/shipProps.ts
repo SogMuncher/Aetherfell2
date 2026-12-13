@@ -22,7 +22,7 @@ export const PROP_FRAMES = 9;
 const RAD = Math.PI / 180;
 
 function prop(parts: ArtPart[], views?: number): ArtDef {
-  return { ppm: 36, variants: 1, colors: COLORS, parts, ...(views ? { views } : {}) };
+  return { ppm: 24, variants: 1, colors: COLORS, parts, ...(views ? { views } : {}) };
 }
 
 /**
