@@ -27,8 +27,22 @@ function solidTop(tiles: ReadonlyTiles, x: number, y: number): number {
 }
 
 /** Highest solid top under a body's footprint. */
-function topAt(tiles: ReadonlyTiles, x: number, y: number, r: number): number {
+export function topAt(tiles: ReadonlyTiles, x: number, y: number, r: number): number {
   return Math.max(solidTop(tiles, x - r, y - r), solidTop(tiles, x + r, y - r), solidTop(tiles, x - r, y + r), solidTop(tiles, x + r, y + r));
+}
+
+/** Spots round a stuck walker it may be set on, nearest first: a quarter, a half and a whole of its radius, eight ways. */
+const UNSTICK = [0.25, 0.5, 1].flatMap((k) => Array.from({ length: 8 }, (_, i) => ({ k, a: (i * Math.PI) / 4 })));
+
+function unstick(tiles: ReadonlyTiles, vol: ReadonlyVolume, e: Entity, r: number, clear: number, height: number): void {
+  for (const { k, a } of UNSTICK) {
+    const x = e.pos.x + Math.cos(a) * r * k;
+    const y = e.pos.y + Math.sin(a) * r * k;
+    if (topAt(tiles, x, y, r) > clear || volumeBlocked(vol, x, y, r * 0.8, clear, e.z + height)) continue;
+    e.pos.x = x;
+    e.pos.y = y;
+    return;
+  }
 }
 
 /** A solid surface resting at water level (ice): you walk on it instead of wading. */
@@ -163,6 +177,9 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     const flow = drift(ctx, e, d, dt);
     const kx = (e.kb?.x ?? 0) + flow.x;
     const ky = (e.kb?.y ?? 0) + flow.y;
+    // A walker with its middle clear but its edge inside a wall of the ground (set down or shoved there) would stand stuck
+    // for good, every step still touching that wall: it is set just clear of it, to the nearest spot round it that is free.
+    if (e.actor && topAt(tiles, e.pos.x, e.pos.y, r) > clear && !(solidTop(tiles, e.pos.x, e.pos.y) > clear)) unstick(tiles, vol, e, r, clear, d.body.height);
     const nx = e.pos.x + (e.vel.x + kx) * dt;
     if (!(topAt(tiles, nx, e.pos.y, r) > clear) && !volumeBlocked(vol, nx, e.pos.y, r * 0.8, clear, headAt(tiles, e, d, nx, e.pos.y)) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
       e.pos.x = nx;

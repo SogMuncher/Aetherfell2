@@ -1,7 +1,7 @@
 // Headless checks for the core mechanics: content validation, frost and ice, throwables, glider,
 // weapons, keys and locked chests, fire traps, and status rules. Prints PASS/FAIL per check.
 import { Simulation, createState } from '../src/sim';
-import { CONTENT, aimAngle, dirAngle, dragAngle, dragLook, lookDrag, feelAt, handlingOf, rowAt, fillText, itemDef, siteBaseName, spellFor, validateContent } from '../src/content';
+import { CONTENT, aimAngle, dirAngle, dragAngle, dragLook, lookDrag, feelAt, handlingOf, rowAt, fillText, itemDef, thingDef, siteBaseName, spellFor, validateContent } from '../src/content';
 import { siteInRegion } from '../src/sim/world/sites';
 import { ITEM_FORMS, itemWorldSize, paintItem } from '../src/render/entities/itemArt';
 import type { Entity, InputSnapshot, SwingDir } from '../src/types';
@@ -436,6 +436,26 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   const walled = lay(3.5, 0);
   run(sim, 1, () => ({ pickUp: walled.id }));
   check('no reaching through a wall', has() === 1 && !walled.dead);
+}
+
+// Bodies and walls: a shove never leaves a body's edge inside a wall, and a body found there walks out.
+{
+  const { sim, me } = world();
+  const x = 0;
+  const y = 900;
+  arena(sim, x, y, 10);
+  for (let j = -3; j <= 3; j++) sim.tiles.setKind(x + 2, y + j, Tile.StoneWall as 0);
+  const r = thingDef(CONTENT, me.def).body.radius;
+  put(me, sim, x + 2 - r - 0.05, y + 0.5);
+  const box = spawner(sim).spawn('cupboard', me.pos.x - 0.25, y + 0.5);
+  box.z = box.prevZ = sim.tiles.ground(box.pos.x, box.pos.y);
+  run(sim, 10);
+  check('a shove never puts a body\'s edge into a wall', me.pos.x + r <= x + 2 + 1e-6, `edge at ${(me.pos.x + r - x).toFixed(3)}`);
+  sim.state.entities.delete(box.id);
+  put(me, sim, x + 2 - r + 0.3, y + 0.5);
+  const from = me.pos.x;
+  run(sim, 20, () => ({ forward: 1, yaw: Math.PI / 2 }));
+  check('a body caught with its edge in a wall is set clear and walks on', Math.abs(me.pos.y - (y + 0.5)) > 1 && me.pos.x <= from + 1e-6, `moved ${(me.pos.y - y - 0.5).toFixed(2)}`);
 }
 
 // Item pictures are built from data: every item paints something, and weapons differ by their stats.
