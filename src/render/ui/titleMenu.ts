@@ -29,6 +29,12 @@ export function buildTitleMenu(menuEl: HTMLElement, hasSave: boolean, openSettin
       <div><kbd>F5</kbd> save · <kbd>F9</kbd> load · <kbd>F3</kbd> debug</div>
       <div><kbd>Esc</kbd>/<kbd>O</kbd> settings and debug cheats</div>
     </div>`;
+  // Enter in a field does what that row is for.
+  const press = (field: string, button: string): void => menuEl.querySelector(field)?.addEventListener('keydown', (ev) => {
+    if ((ev as KeyboardEvent).key === 'Enter') menuEl.querySelector<HTMLButtonElement>(button)?.click();
+  });
+  press('#af-code', 'button[data-a=join]');
+  press('#af-name', 'button[data-a=solo]');
   menuEl.querySelector('button[data-settings]')?.addEventListener('click', () => openSettings());
   menuEl.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
     b.addEventListener('click', () => {
@@ -41,8 +47,17 @@ export function buildTitleMenu(menuEl: HTMLElement, hasSave: boolean, openSettin
       } catch {
         /* storage may be blocked */
       }
-      // A new traveller is made first; continuing (or no friend's code yet) goes straight on.
-      if (a === 'continue' || (a === 'join' && !c)) onMenu(a, name, c);
+      // Join with no code yet: point at the empty field rather than do nothing.
+      if (a === 'join' && !c) {
+        const field = menuEl.querySelector<HTMLInputElement>('#af-code');
+        field?.classList.remove('want');
+        void field?.offsetWidth;
+        field?.classList.add('want');
+        field?.focus();
+        return;
+      }
+      // A new traveller is made first; continuing goes straight on.
+      if (a === 'continue') onMenu(a, name, c);
       else buildMaking(menuEl, name, preview, (m) => (m ? onMenu(a, name, c, m) : buildTitleMenu(menuEl, hasSave, openSettings, onMenu, preview)));
     });
   });
