@@ -123,6 +123,8 @@ export interface AiData {
   stuck?: number;
   /** Where it stood when `stuck` started counting (how far it really moved since, not how hard it pushed). */
   held?: Vec2;
+  /** A spot close by that it was held fast trying to reach (inside a wall, past a shut door): it waits near it instead of pushing at it again until tick `until`. */
+  balk?: { x: number; y: number; until: number };
   /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */
   shut?: { x: number; y: number; z: number; through: boolean };
   /** Flockmates it steers by in the air (ids, refreshed every few ticks). */

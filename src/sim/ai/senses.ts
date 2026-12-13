@@ -120,6 +120,12 @@ export function go(s: Senses, mode: AiMode, goal: Vec2 | null, target: number | 
 /** Like `go`, but walks a found way there (round houses, in through doors); straight at it when none is found. */
 export function goVia(s: Senses, mode: AiMode, to: Vec2): true {
   const ai = s.me.ai;
+  // A spot close by that it was held fast short of a moment ago: wait here beside it rather than push at it again.
+  const b = ai.balk;
+  if (b) {
+    if (s.ctx.state.tick >= b.until) delete ai.balk;
+    else if (Math.abs(b.x - to.x) + Math.abs(b.y - to.y) < 1 && Math.hypot(to.x - s.me.pos.x, to.y - s.me.pos.y) < 8) return go(s, 'idle', null);
+  }
   // Already walking a found way to that spot: keep it (a search opens thousands of cells; a stuck walker drops its way).
   if (ai.mode === mode && ai.path && ai.aim && Math.abs(ai.aim.x - to.x) + Math.abs(ai.aim.y - to.y) < 1) return true;
   // Heading straight there because no way was found last time: look again only now and then.

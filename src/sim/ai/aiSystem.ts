@@ -136,7 +136,7 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       if (onWay || (brain.doors && d > stop)) openAhead(ctx, e, dx, dy, d);
       // Pressing on but held fast (a wall corner the straight line grazes, a beam at head height): plan again from here.
       // Judged by how far it really got, since pushing against a wall keeps its velocity up while it goes nowhere.
-      if (d > stop && speed > 0 && ai.mode !== 'spar') held(ai, e.pos);
+      if (d > stop && speed > 0 && ai.mode !== 'spar') held(ai, e.pos, ctx.state.tick);
       else ai.stuck = 0;
       if (d > stop) {
         const dir = steer(ctx, e, Math.atan2(dy, dx), onWay ? d : Infinity);
@@ -189,7 +189,11 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
 };
 
 /** Counts ticks without getting a step from where it started counting; past 1.5 s the way and goal are dropped to be chosen again. */
-function held(ai: AiData, at: Vec2): void {
+/** A spot this near that a walker is held fast short of is let be for a while (`AiData.balk`): it waits beside it. */
+const BALK_NEAR = 6;
+const BALK_TICKS = 600;
+
+function held(ai: AiData, at: Vec2, tick: number): void {
   const from = ai.held;
   if (!from || !ai.stuck || Math.hypot(at.x - from.x, at.y - from.y) > 0.5) {
     ai.held = { x: at.x, y: at.y };
@@ -197,7 +201,8 @@ function held(ai: AiData, at: Vec2): void {
     return;
   }
   if (++ai.stuck <= 30) return;
-
+  const end = ai.aim ?? ai.goal;
+  if (end && Math.hypot(end.x - at.x, end.y - at.y) < BALK_NEAR) ai.balk = { x: end.x, y: end.y, until: tick + BALK_TICKS };
   delete ai.path;
   delete ai.aim;
   delete ai.held;
