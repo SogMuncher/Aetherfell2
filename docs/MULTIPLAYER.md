@@ -30,6 +30,10 @@
   exactly one step per input and prediction matches (coopSmoke: uneven arrival).
 - Messages and validation: `net/messages.ts` checks what friends send, `net/hostChecks.ts` what the host sends (to the fields the guest's
   world and drawing rely on); a message that still breaks on arrival is dropped with a console warning. Transport: `net/net.ts` (host), `net/guest.ts` (a guest's link).
+- Links (`net/roads.ts`): host and guest only see a `Station` (found by its id on the meeting server) and `Road`s (the sure road and the
+  fast one on the same link). PeerJS gives them in the game; `scripts/netKit.ts` MemoryNet gives them in memory for the checks (delay,
+  a lossy or missing fast road, pairs that cannot reach each other, bytes counted each way). `src/mainCoop.ts` CoopPlay is the co-op
+  half of main.ts (our player, one tick as host or guest, the guest's frame), so the checks run whole sessions through the game's own code.
 - Clock: `clock/ticker.ts` steps the sim in a hidden tab; `requestAnimationFrame` only draws.
 - Same build only: `hello` and `welcome` carry `net/build.ts` BUILD (`buildPlay.mjs` writes in a hash of the code); the host answers another
   with `refuse` and the guest stops with the reason in plain words (no rejoining). Dev servers and checks match anything.
@@ -47,4 +51,4 @@
 New message = type in `types/net.ts` + validator in `messages.ts` + handler in `net.ts`. New synced state belongs in `SimState`.
 
 ## Checks
-`scripts/coopSmoke.ts`, `scripts/netSmoke.ts` (lossy road, early updates, ship deck), `scripts/crowdSmoke.ts` (friends in a megacity and far apart: update size and host time capped, the friend's copy exact, lossy line, walking in) (every mechanic that touches state should hold for a guest too).
+`scripts/coopSmoke.ts`, `scripts/netSmoke.ts` (lossy road, early updates, ship deck), `scripts/crowdSmoke.ts` (friends in a megacity and far apart: update size and host time capped, the friend's copy exact, lossy line, walking in), `scripts/sessionSmoke.ts` (a host and two friends over MemoryNet: join, walk apart, agree; a host's change reaches all; a friend leaves; a lossy or missing fast road; a wrong code; host ms per tick and each friend's KB/s held to a budget) (every mechanic that touches state should hold for a guest too).

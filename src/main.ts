@@ -4,10 +4,9 @@
  */
 import { InputSystem } from './input';
 import { CONTENT, itemDef, soakAt } from './content';
-import { applySharedLog } from './net/messages';
-import { GuestView } from './net/prediction';
 import type { UiAction } from './input';
-import { GuestGround, Simulation, createState, previewTraveller, saveToBrowser } from './sim';
+import { Simulation, createState, previewTraveller, saveToBrowser } from './sim';
+import { CoopPlay } from './mainCoop';
 import { Autosave, hasSave, openSave } from './mainSave';
 import { NetSession } from './net';
 import { GameAudio } from './audio';
@@ -15,7 +14,7 @@ import { Renderer, GameUI } from './render';
 import type { MenuAction } from './render';
 import { SettingsStore } from './settings';
 import { SettingsLink } from './settingsLink';
-import type { BodyRegionId, CheatValue, Command, EntitySnapshot, ItemId, ItemStack, Making, RuneId, SimEvent, SimState, ThrowAim } from './types';
+import type { BodyRegionId, CheatValue, Command, ItemId, ItemStack, Making, RuneId, SimEvent, SimState, ThrowAim } from './types';
 import { startTicker } from './clock';
 import { JobPool } from './jobs/jobPool';
 import JobWorker from './jobs/jobWorker?worker&inline';
@@ -37,9 +36,23 @@ let sim = new Simulation(createState(Math.floor(Math.random() * 1e9)));
 // The far land and towns are built on other CPU cores (src/jobs), the same pool for every world loaded.
 const jobs = new JobPool(() => new JobWorker());
 let renderer = new Renderer(canvas, sim.sampler, sim.tiles, jobs);
-let localPlayerId = 'local';
 let running = false;
 net.coop = CONTENT.rules.coop;
+/** Co-op: our player, and each tick as host or guest (mainCoop.ts). */
+const play = new CoopPlay(sim, net, {
+  replaced: (next) => {
+    sim = next;
+    renderer.dispose();
+    renderer = new Renderer(canvas, sim.sampler, sim.tiles, jobs);
+    settingsLink.apply();
+  },
+  react: (events) => react(events),
+  guestCheat: (c) => guestCheat(c),
+  joined: () => {
+    running = true;
+    ui.closeMenu();
+  },
+});
 const ui = new GameUI(
   uiRoot,
   {
@@ -76,15 +89,8 @@ input.mouse.onUnlock = () => {
   ui.toggle('settings');
 };
 
-function replaceSim(next: Simulation): void {
-  sim = next;
-  renderer.dispose();
-  renderer = new Renderer(canvas as HTMLCanvasElement, sim.sampler, sim.tiles, jobs);
-  settingsLink.apply();
-}
-
 function startInto(state: SimState): void {
-  replaceSim(new Simulation(state));
+  play.replace(new Simulation(state));
   sim.parkPlayers();
 }
 const autosave = new Autosave(settings, () => (running && net.status.role !== 'guest' ? sim.state : null), (l) => ui.line(l));
@@ -102,7 +108,7 @@ function requestCheat(cheat: string, value: CheatValue): void {
     ui.line(net.sendCheat(cheat, value) ? 'Asked the host. If nothing happens, they have not allowed cheats for friends.' : 'Not connected to the host.');
     return;
   }
-  sim.enqueue({ type: 'cheat', playerId: localPlayerId, cheat, value });
+  sim.enqueue({ type: 'cheat', playerId: play.localPlayerId, cheat, value });
 }
 
 /** Host: a friend asked for a cheat. */
@@ -111,52 +117,25 @@ function guestCheat(c: Extract<Command, { type: 'cheat' }>): void {
 }
 
 function localEntityId(): number | null {
-  return sim.state.players[localPlayerId] ?? null;
+  return sim.state.players[play.localPlayerId] ?? null;
 }
 
 function startGame(action: MenuAction, name: string, code: string, making?: Making): void {
   audio.start();
   if (action === 'join') {
     if (!code) return;
-    net.join(code, name, {
-      welcome: (playerId, save) => {
-        const s = Simulation.fromSave(save);
-        if (!s) return;
-        localPlayerId = playerId;
-        view.reset();
-        replaceSim(s);
-        running = true;
-        ui.closeMenu();
-      },
-      shared: (log) => applySharedLog(sim.state, log),
-      snapshot: (snap) => applySnapshot(snap),
-      events: (events) => {
-        for (const e of events) {
-          if (e.type === 'realmChanged') sim.followRealm(e.realm);
-          else if (e.type === 'tileChanged') sim.tiles.setCell(e.x, e.y, e.cell);
-          else if (e.type === 'volumeChanged') sim.state.volume.importBrick(e.brick);
-        }
-        react(view.events(events, performance.now()));
-      },
-    }, making);
+    play.join(code, name, making);
     return;
   }
   if (action === 'continue') {
     // A missing or damaged save keeps the player on the menu, told why, never in a fresh world they did not ask for.
     if (!openSave(startInto, (l) => ui.line(l))) return;
   }
-  localPlayerId = 'local';
   autosave.restart();
-  sim.enqueue({ type: 'join', playerId: 'local', name, making });
-  if (action === 'host') net.startHost((c) => sim.enqueue(c), () => sim.save(), guestCheat);
+  play.play(name, making, action === 'host');
   running = true;
   ui.closeMenu();
   void canvas?.requestPointerLock();
-}
-
-/** Guest: adopt the host's entities (and replay our own unanswered inputs on top). */
-function applySnapshot(snap: EntitySnapshot): void {
-  view.adopt(sim, localPlayerId, snap, performance.now());
 }
 
 function react(events: SimEvent[]): void {
@@ -179,7 +158,7 @@ function handleUi(actions: UiAction[]): void {
         continue;
       }
       if (openSave(startInto, (l) => ui.line(l))) {
-        sim.enqueue({ type: 'join', playerId: localPlayerId, name: 'Wanderer' });
+        sim.enqueue({ type: 'join', playerId: play.localPlayerId, name: 'Wanderer' });
         ui.line('World loaded.');
       }
     } else if (a === 'host') {
@@ -203,10 +182,6 @@ let fps = 60;
 /** The world's own clock: when it last advanced (ms), and when the latest tick ran (for smooth drawing). */
 let clockAt = performance.now();
 let tickedAt = performance.now();
-/** Guest: our own foreseen movement over the host's updates. */
-const view = new GuestView();
-/** Guest: ground made ready ahead of us. */
-const ground = new GuestGround();
 
 /**
  * Advances the world in fixed 50 ms ticks by the real clock. Called by the background-proof ticker
@@ -225,22 +200,11 @@ function stepWorld(): void {
     steps++;
     tickedAt = now;
     const snap = input.snapshot(ui.blocking && !input.dialogueOpen, ui.menuOpen || ui.settings.open);
-    if (net.status.role === 'guest') {
-      net.sendInput(snap);
-      react(view.tick(sim, localPlayerId, snap));
-      ground.ready(sim, localPlayerId);
-    } else {
-      sim.enqueue({ type: 'input', playerId: localPlayerId, input: snap });
-      const events = sim.step();
-      net.broadcast(sim.state, events);
-      react(events);
-    }
+    play.tick(snap);
   }
   if (acc > TICK_MS * 5) acc = 0;
 }
 startTicker(stepWorld);
-/** Guest: when we last forgot far-away land (ms). */
-let trimmedAt = 0;
 
 function frame(now: number): void {
   const dt = Math.min(0.1, (now - last) / 1000);
@@ -257,22 +221,12 @@ function frame(now: number): void {
   stepWorld();
   if (running) {
     autosave.tick(now);
-    if (net.status.role === 'guest' && now - trimmedAt > 5000) {
-      trimmedAt = now;
-      const id = localEntityId();
-      const self = id !== null ? sim.state.entities.get(id) : undefined;
-      if (self) sim.trimAround(self.pos.x, self.pos.y);
-    }
+    play.frame(now);
   }
 
   const me = localEntityId();
   const meEntity = me !== null ? (sim.state.entities.get(me) ?? null) : null;
-  const guest = net.status.role === 'guest';
   const sinceTick = Math.min(1, Math.max(0, (now - tickedAt) / TICK_MS));
-  if (guest && running) {
-    view.present(sim.state, now);
-    react(view.due(now));
-  }
   const alpha = sinceTick;
   const menuYaw = now * 0.00004;
   renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt });
