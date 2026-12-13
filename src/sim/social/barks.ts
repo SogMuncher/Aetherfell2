@@ -191,12 +191,45 @@ export function dice(tick: number, id: number, salt: number): number {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 }
 
+/** Lines said aloud lately (text, tick, where): what a crowd just said, so nobody echoes it and a crowd takes turns. Only how
+ * things sound depends on it, so it lives beside the state, not in it (never saved, never sent). */
+type Voiced = { text: string; tick: number; x: number; y: number }[];
+const voicedBy = new WeakMap<object, Voiced>();
+function voiced(ctx: SimContext): Voiced {
+  let v = voicedBy.get(ctx.state);
+  if (!v) voicedBy.set(ctx.state, (v = []));
+  const old = ctx.state.tick - ctx.content.barkRules.again / ctx.dt;
+  while (v.length && ((v[0]?.tick ?? 0) < old || v.length > 96)) v.shift();
+  return v;
+}
+
+/** The crowd within `airtime.within` of this speaker has had its say for now. */
+export function crowded(ctx: SimContext, e: Entity): boolean {
+  const A = ctx.content.barkRules.airtime;
+  const since = ctx.state.tick - A.secs / ctx.dt;
+  let n = 0;
+  for (const s of voiced(ctx)) if (s.tick >= since && (s.x - e.pos.x) ** 2 + (s.y - e.pos.y) ** 2 < A.within * A.within && ++n >= A.lines) return true;
+  return false;
+}
+
+/** One of these lines, from the roll, passing over any said aloud within `again` seconds while another is left. */
+export function fresh(ctx: SimContext, lines: readonly string[], roll: number, fill: (l: string) => string = (l) => l): string {
+  const recent = new Set(voiced(ctx).map((s) => s.text));
+  const at = Math.floor(roll * lines.length);
+  for (let k = 0; k < lines.length; k++) {
+    const l = fill(lines[(at + k) % lines.length] ?? '');
+    if (!recent.has(l)) return l;
+  }
+  return fill(lines[at] ?? '');
+}
+
 /** Says a line for this moment if the speaker has one, a traveller is near enough to hear, it has been quiet long enough and the odds allow. */
 export function speak(ctx: SimContext, e: Entity, moment: string, who?: Entity, vars?: Readonly<Record<string, string>>): boolean {
   const { state, content } = ctx;
   const R = content.barkRules;
   if (e.player || e.dead || !e.ai || !moment) return false;
   if (!linesOf(ctx, e, moment, who, () => 0) || !heardBy(ctx, e)) return false;
+  if (R.airtime.calm.some((c) => moment.startsWith(c)) && crowded(ctx, e)) return false;
   const b = barkOf(ctx, e.ai, e);
   if (state.tick - b.at < R.quiet / ctx.dt) return false;
   if (dice(state.tick, e.id, moment.length + moment.charCodeAt(0)) >= (R.odds[moment] ?? R.chance)) return false;
@@ -213,20 +246,23 @@ export function lineFor(ctx: SimContext, e: Entity, moment: string, who?: Entity
   const roll = (k: number): number => dice(state.tick, e.id, moment.length + k);
   const lines = linesOf(ctx, e, moment, who, roll);
   if (!lines) return null;
-  return sentences(fillText(lines[Math.floor(roll(7) * lines.length)] ?? '', {
+  const words = {
     ...vars,
     name: e.npc?.name ?? thingDef(content, e.def).name,
     foe: nameOf(content, e.ai.target !== null ? state.entities.get(e.ai.target) : who),
     who: nameOf(content, who),
     place: vars?.place ?? placeName(content, barkOf(ctx, e.ai, e).place),
-  }));
+  };
+  return fresh(ctx, lines, roll(7), (l) => sentences(fillText(l, words)));
 }
 
 /** Says it aloud (bubble and voice) if a traveller is near enough to hear; the speaker's barks keep quiet a while after. */
 export function utter(ctx: SimContext, e: Entity, text: string): void {
   if (!text || !e.ai) return;
   barkOf(ctx, e.ai, e).at = ctx.state.tick;
-  if (heardBy(ctx, e)) ctx.emit({ type: 'say', speaker: e.id, text });
+  if (e.ai.chat?.hushed || !heardBy(ctx, e)) return;
+  ctx.emit({ type: 'say', speaker: e.id, text });
+  voiced(ctx).push({ text, tick: ctx.state.tick, x: e.pos.x, y: e.pos.y });
 }
 
 function barkOf(ctx: SimContext, ai: AiData, e: Entity): NonNullable<AiData['bark']> {

@@ -1,7 +1,7 @@
 // People talking to each other: one asks, the other answers through the same topics a traveller asks, aloud, so news spreads where you can hear it
 import type { Chat, DialogueOption, Entity, SimContext } from '../../types';
 import { feelingOf, fillText, itemDef } from '../../content';
-import { dice, lineFor, nameOf, utter } from './barks';
+import { crowded, dice, fresh, lineFor, nameOf, utter } from './barks';
 import { reply } from './answers';
 import { talks } from './news';
 import { folkBuy, folkDeal } from './trade';
@@ -52,8 +52,11 @@ function begin(ctx: SimContext, e: Entity, o: Entity): void {
     topics.push((all.splice(k, 1)[0] as [string, number])[0]);
   }
   const start = ctx.state.tick;
-  if (e.ai) e.ai.chat = { with: o.id, lead: true, step: 0, next: start, topics };
-  if (o.ai) o.ai.chat = { with: e.id, lead: false, step: 0, next: start, topics };
+  // One conversation at a time is voiced where folk stand close; the others talk on unheard.
+  const A = ctx.content.barkRules.airtime;
+  const hushed = crowded(ctx, e) || ctx.query.near(e.pos.x, e.pos.y, A.within).some((n) => n.ai?.chat && !n.ai.chat.hushed) || undefined;
+  if (e.ai) e.ai.chat = { with: o.id, lead: true, step: 0, next: start, topics, hushed };
+  if (o.ai) o.ai.chat = { with: e.id, lead: false, step: 0, next: start, topics, hushed };
 }
 
 function end(e: Entity, o: Entity | undefined): void {
@@ -121,7 +124,7 @@ function ask(ctx: SimContext, ch: Chat, turn: number, asker: Entity, other: Enti
     const subjects = Object.keys(content.talk.small);
     ch.subject = subjects[Math.floor(dice(state.tick, asker.id, 43) * subjects.length)];
     const lines = content.talk.small[ch.subject ?? '']?.ask ?? [];
-    utter(ctx, asker, lines[Math.floor(dice(state.tick, asker.id, 44) * lines.length)] ?? '');
+    utter(ctx, asker, lines.length ? fresh(ctx, lines, dice(state.tick, asker.id, 44)) : '');
     return;
   }
   const item = ch.deal ? (itemDef(content, ch.deal.id)?.name ?? ch.deal.id).toLowerCase() : '';
@@ -132,7 +135,7 @@ function ask(ctx: SimContext, ch: Chat, turn: number, asker: Entity, other: Enti
 function answerOf(ctx: SimContext, ch: Chat, topic: string, asker: Entity, other: Entity, about: Entity | undefined): void {
   const { state, content } = ctx;
   const roll = dice(state.tick, other.id, 61);
-  const pick = (l: readonly string[]): string => l[Math.floor(roll * l.length)] ?? '';
+  const pick = (l: readonly string[]): string => (l.length ? fresh(ctx, l, roll) : '');
   if (topic === 'trade') {
     const d = folkDeal(ctx, asker, other);
     ch.kind = d && ch.deal && d.id === ch.deal.id ? 'price' : 'no';
@@ -147,7 +150,7 @@ function answerOf(ctx: SimContext, ch: Chat, topic: string, asker: Entity, other
   const small = topic === 'chat' ? content.talk.small[ch.subject ?? ''] : undefined;
   utter(ctx, other, small && (said.kind === 'good' || said.kind === 'bad') ? pick(small[said.kind]) : said.text);
   ch.heard = said.news ? said.news.doer : undefined;
-  if (said.news) overheard(ctx, asker, other, said.text);
+  if (said.news && !ch.hushed) overheard(ctx, asker, other, said.text);
 }
 
 /** A traveller standing close writes down the news they overheard. */

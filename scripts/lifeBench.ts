@@ -29,6 +29,9 @@ for (const kind of kinds) {
   const barks = new Map<string, number>();
   let samples = 0;
   let dumped = 0;
+  let said = 0;
+  let again = 0;
+  const lastSaid = new Map<string, number>();
   let moving = 0;
   let slow = 0;
   let longWait = 0;
@@ -39,7 +42,12 @@ for (const kind of kinds) {
     const evs: readonly SimEvent[] = sim.step();
     for (const ev of evs) {
       const b = ev as { type: string; text?: string };
-      if (b.type === 'say' && b.text) barks.set(b.text, (barks.get(b.text) ?? 0) + 1);
+      if (b.type === 'say' && b.text) {
+        barks.set(b.text, (barks.get(b.text) ?? 0) + 1);
+        said++;
+        if (t - (lastSaid.get(b.text) ?? -1e9) < 20 * 60) again++;
+        lastSaid.set(b.text, t);
+      }
     }
     if (t % 4) continue;
     for (const e of sim.state.entities.values() as Iterable<Entity>) {
@@ -98,5 +106,6 @@ for (const kind of kinds) {
   console.log('held by:', [...by].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${v.toFixed(0)}s`).join(', '));
   console.log('worst:', episodes.sort((a, b) => b.secs - a.secs).slice(0, 6).map((e) => `${e.who} ${e.mode}/${e.doing} ${e.secs}s @${e.x},${e.y}`).join(' | '));
   console.log('modes:', [...modes].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k} ${((v / samples) * 100).toFixed(0)}%`).join(', '));
+  console.log(`lines said ${said} (${(said / minutes).toFixed(0)}/min), ${barks.size} different; said again within a minute ${((again / Math.max(1, said)) * 100).toFixed(0)}%`);
   if (process.env['BARKS']) console.log('barks:', [...barks].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${k} ${v}`).join(', '));
 }
