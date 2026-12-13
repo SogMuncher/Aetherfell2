@@ -207,6 +207,7 @@ function frame(now: number): void {
   })();
   const uiActions = input.poll();
   if (running) handleUi(uiActions);
+  if (running) input.turn(dt);
 
   stepWorld(now);
   if (running) {
