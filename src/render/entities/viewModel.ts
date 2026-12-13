@@ -12,6 +12,7 @@ import { ViewHands } from './viewHands';
 import { ViewSwap } from './viewSwap';
 import { ViewWork } from './viewWork';
 import { ViewTrail } from './viewTrail';
+import { ViewBreath } from './viewBreath';
 import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, swingOut, toHand } from './viewPose';
@@ -67,6 +68,7 @@ export class ViewModel {
   /** How much of the walk's bob the hand shows: none mid-swing, eased back after. */
   private walkMix = 1;
   private swimMix = 0;
+  private readonly breath = new ViewBreath();
   private readonly swap = new ViewSwap();
   private readonly work = new ViewWork();
   private swayX = 0;
@@ -198,10 +200,10 @@ export class ViewModel {
     this.swap.fling(pose, vm.fling);
     const base = { x: pose.x, y: pose.y, z: pose.z };
     const walk = Math.abs(Math.sin(f.bob));
-    // Walking bobs the hand in a figure of eight (faded out while swinging, never cut); breathing lifts it a little.
+    // Walking bobs the hand in a figure of eight (faded out while swinging, never cut); breathing lifts it, more when winded.
     this.walkMix += ((sw || c || a.working ? 0 : 1) - this.walkMix) * (1 - Math.exp(-vm.bobFade * dt));
     const bob = f.bobAmp * this.walkMix;
-    pose.y += (walk - 0.4) * vm.sway.walk * bob + Math.sin(f.time * 1.7) * vm.sway.breath * this.walkMix;
+    pose.y += (walk - 0.4) * vm.sway.walk * bob + this.breath.step(dt, a.sheet.stamina / Math.max(1, a.sheet.maxStamina), vm.sway) * this.walkMix;
     pose.x += Math.sin(f.bob) * vm.sway.walk * 0.6 * bob;
     this.inertia.apply(pose, f.eye, f.yaw, dt, vm.inertia);
     if (e.actor?.holding != null) pose.y += vm.carry.y;

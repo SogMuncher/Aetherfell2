@@ -146,8 +146,11 @@ export interface ViewmodelDef {
   motion: { aim: number; home: number; draw: number; lag: number; through: number; tapWind: number; windReach: number; hold: number };
   /** The hand dips when carrying something in the other. */
   carry: { y: number };
-  /** Walking, breathing and turning move the weapon: metres of travel, and how fast it catches up with the view. */
-  sway: { walk: number; breath: number; turn: number; follow: number };
+  /**
+   * Walking, breathing and turning move the weapon: metres of travel, and how fast it catches up with the view. Below
+   * `winded.from` of your stamina the breath grows up to `depth` times deeper and `rate` times quicker (on top), easing at `ease`/s.
+   */
+  sway: { walk: number; breath: number; turn: number; follow: number; winded: { from: number; depth: number; rate: number; ease: number } };
   /**
    * The item's weight (render/entities/viewInertia.ts): a change of your eye's speed swings it the other way, `side`,
    * `up` and `ahead` m per m/s (screen right, up, depth), on a spring (`stiff`, `damp`) back to the pose, never over

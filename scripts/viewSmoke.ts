@@ -9,6 +9,7 @@ import { ViewKick } from '../src/render/entities/viewKick';
 import { ViewSwap } from '../src/render/entities/viewSwap';
 import { ViewWork } from '../src/render/entities/viewWork';
 import { ViewTrail } from '../src/render/entities/viewTrail';
+import { ViewBreath } from '../src/render/entities/viewBreath';
 import { check, makeRng, spawner, world } from './smokeKit';
 
 const STEP = 50;
@@ -395,4 +396,18 @@ const walkAt = (v: number) => (b: Body): void => {
   const a = span(30);
   const b = span(144);
   check('a swing trail is as long at 144 frames a second as at 30', Math.abs(a - b) < 0.04 && Math.abs(b - CONTENT.viewmodel.trail.time) < 0.02, `${a.toFixed(3)} s and ${b.toFixed(3)} s`);
+}
+{
+  // Breathing: shallow and slow rested, deeper and quicker spent, and never a jump as stamina changes.
+  const sway = CONTENT.viewmodel.sway;
+  const br = new ViewBreath();
+  const run = (left: number, n: number): number[] => Array.from({ length: n }, () => br.step(1 / 60, left, sway));
+  const rested = run(1, 240);
+  const spent = run(0, 600);
+  const depth = (ys: number[]): number => Math.max(...ys.slice(-180)) - Math.min(...ys.slice(-180));
+  const all = [...rested, ...spent];
+  let jump = 0;
+  for (let k = 1; k < all.length; k++) jump = Math.max(jump, Math.abs(all[k]! - all[k - 1]!));
+  check('out of breath, the hand heaves deeper than at rest', depth(spent) > depth(rested) * 2.5, `${(depth(rested) * 1000).toFixed(1)} mm then ${(depth(spent) * 1000).toFixed(1)} mm`);
+  check('the breath never jumps as you tire', jump < 0.002, `${(jump * 1000).toFixed(2)} mm a frame at most`);
 }
