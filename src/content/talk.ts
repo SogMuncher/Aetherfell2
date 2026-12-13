@@ -66,7 +66,7 @@ export const TALK: TalkDef = {
   prompt: 'What do you want to know?',
   place: ['The {what}? Go {dir}, {dist}.', 'Head {dir}, {dist}. You cannot miss the {what}.', 'The {what} lies {dir} of here, {dist}.'],
   person: ['{name} the {role}? At this hour, {at}. That is {dir}, {dist}.', '{name}? Try {dir}, {dist}. Usually {at} about now.'],
-  self: 'Me? Just a {role}. Nothing worth a song.',
+  self: 'Me? Just {a:role}. Nothing worth a song.',
   me: 'You are talking to them.',
   dist: [[6, 'just over there'], [20, 'a stone’s throw away'], [60, 'a short walk'], [200, 'a fair walk'], [800, 'a long walk'], [1500, 'half a day’s travel'], [Infinity, 'many days’ travel']],
   at: { home: 'at home', square: 'about the square', edge: 'out past the houses', building: 'at the {what}' },

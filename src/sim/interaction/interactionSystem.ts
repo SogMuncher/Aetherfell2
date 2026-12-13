@@ -1,6 +1,6 @@
 import type { Effect, Entity, SimContext, SimSystem } from '../../types';
 import { GROUND_Z, TICK_RATE, bagOf, bindTo, countItem, packKey, removeItem, unpackSpot } from '../../types';
-import { isNight, itemDef, rollLoot, thingDef } from '../../content';
+import { aName, isNight, itemDef, rollLoot, thingDef } from '../../content';
 import { settleFilms } from './films';
 import { usePortal, walkWays } from './portal';
 
@@ -212,7 +212,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
         if (!inv || countItem(inv, cdef.lock) === 0) {
           ctx.emit({ type: 'locked', entity: t.id, x: t.pos.x, y: t.pos.y });
           const keyName = content.items[cdef.lock]?.name.toLowerCase() ?? 'key';
-          ctx.emit({ type: 'notice', player: pl.id, text: `It's locked. You need a ${keyName} — or something heavy enough to break it open.` });
+          ctx.emit({ type: 'notice', player: pl.id, text: `It's locked. You need ${aName(keyName)} — or something heavy enough to break it open.` });
           continue;
         }
         removeItem(inv, cdef.lock, 1);
@@ -241,7 +241,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       if (!inv || countItem(inv, lock.key) === 0) {
         ctx.emit({ type: 'locked', entity: u.player, x: u.tileX + 0.5, y: u.tileY + 0.5 });
         const keyName = content.items[lock.key]?.name.toLowerCase() ?? 'key';
-        ctx.emit({ type: 'notice', player: u.player, text: `It's locked. You need a ${keyName}, or break it down, or burn it.` });
+        ctx.emit({ type: 'notice', player: u.player, text: `It's locked. You need ${aName(keyName)}, or break it down, or burn it.` });
         continue;
       }
       removeItem(inv, lock.key, 1);

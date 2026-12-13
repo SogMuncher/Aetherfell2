@@ -1,7 +1,7 @@
 // Debug cheats for gathering and making: learn recipes, get what a recipe takes, piles of materials, set a skill, set down any thing
 import type { CheatDef, CheatValue, Content, Entity, ItemId, SimContext } from '../../types';
 import { addItem, bagOf } from '../../types';
-import { itemDef } from '../../content';
+import { aName, itemDef } from '../../content';
 
 /** Every item id there is, plain ones and the gear the recipes make. */
 function allItems(c: Content): ItemId[] {
@@ -44,7 +44,7 @@ export function craftCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
       }
       const tool = r.tool ? toolOf(content, r.tool) : undefined;
       if (tool && !bag.some((s) => itemDef(content, s.id)?.tool === r.tool) && itemDef(content, e.actor?.weapon ?? '')?.tool !== r.tool) addItem(bag, tool, 1);
-      tell(`what ${r.name.toLowerCase()} takes, ${a.times} times over${tool ? ', and a tool' : ''}${r.at ? ` (it is made at a ${r.at})` : ''}.`);
+      tell(`what ${r.name.toLowerCase()} takes, ${a.times} times over${tool ? ', and a tool' : ''}${r.at ? ` (it is made at ${aName(r.at)})` : ''}.`);
       return true;
     }
     case 'giveCategory': {
@@ -67,7 +67,7 @@ export function craftCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
       const y = e.pos.y + Math.sin(e.angle) * a.distance;
       const z = Math.max(e.z, ctx.tiles.ground(x, y));
       ctx.spawn(value, x, y, { z, prevZ: z, angle: e.angle + Math.PI });
-      tell(`a ${d.name.toLowerCase()} is set down.`);
+      tell(`${aName(d.name.toLowerCase())} is set down.`);
       return true;
     }
     default:

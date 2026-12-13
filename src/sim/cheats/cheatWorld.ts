@@ -3,7 +3,7 @@ import { raiseFacing } from '../raise';
 import type { CheatDef, CheatValue, Entity, SimContext } from '../../types';
 import { CHUNK_SIZE, GROUND_Z } from '../../types';
 import { aimCheat, moveTo } from './cheatAim';
-import { rainAt } from '../../content';
+import { aName, rainAt } from '../../content';
 
 /** The cheats of applyCheat.ts that reach beyond your own body and bag. */
 export function worldCheat(ctx: SimContext, e: Entity, def: CheatDef, value: CheatValue, tell: (text: string) => void): void {
@@ -75,7 +75,7 @@ export function worldCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
         const z = Math.max(0, tiles.ground(x, y));
         ctx.spawn(value, x, y, { z, prevZ: z, angle: e.angle + Math.PI });
       }
-      tell(count > 1 ? `${count} of them appear.` : `a ${thing.name.toLowerCase()} appears.`);
+      tell(count > 1 ? `${count} of them appear.` : `${aName(thing.name.toLowerCase())} appears.`);
       break;
     }
     case 'build': {

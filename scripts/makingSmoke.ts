@@ -1,7 +1,7 @@
 // Headless checks for gathering and making: broken stuff yields to the right tool (ground and 3D cell), butchering,
 // recipes learned by touch (also ones added after their goods were touched), timed crafting from the bag (pauses away, needs fire), crates keep what is inside, a hitched cart follows,
-// and the whole road from a felled tree to a made thing that a save keeps
-import { CONTENT, itemDef, towSpeed } from '../src/content';
+// and the whole road from a felled tree to a made thing that a save keeps; messages pick "a" or "an"
+import { CONTENT, aName, fillText, itemDef, towSpeed } from '../src/content';
 import type { Entity, EffectTarget } from '../src/types';
 import { Simulation } from '../src/sim';
 import { GROUND_Z, shapeByte } from '../src/types';
@@ -221,6 +221,9 @@ for (const raised of [false, true]) {
   const kept = again?.actor?.inventory.filter((s) => s.id === made).reduce((n, s) => n + s.count, 0) ?? 0;
   check(`a save keeps the recipe and what was made${where}`, kept === has && !!again?.actor?.sheet.known?.includes(recipe), `${kept} of ${has}`);
 }
+
+// Words put "an" before a vowel ("You need to be at an anvil") and "a" otherwise, in code and in {a:slot} text.
+check('messages say "an anvil" and "a forge"', aName('anvil') === 'an anvil' && aName('forge') === 'a forge' && aName('iron key') === 'an iron key' && fillText('Just {a:role}.', { role: 'elder' }) === 'Just an elder.');
 
 if (failures()) throw new Error(`${failures()} making check(s) failed`);
 console.log('all making checks passed');
