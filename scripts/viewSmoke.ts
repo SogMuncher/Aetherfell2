@@ -6,6 +6,7 @@ import { CONTENT } from '../src/content';
 import type { HandPose, SimEvent } from '../src/types';
 import { ViewInertia } from '../src/render/entities/viewInertia';
 import { ViewKick } from '../src/render/entities/viewKick';
+import { ViewSwap } from '../src/render/entities/viewSwap';
 import { check, makeRng, spawner, world } from './smokeKit';
 
 const STEP = 50;
@@ -284,4 +285,28 @@ const walkAt = (v: number) => (b: Body): void => {
     return lo;
   };
   check('a blow rings the item alike at 20, 60 and 144 frames a second', Math.abs(peak(20) - peak(144)) < 0.006 && Math.abs(peak(60) - peak(144)) < 0.002, `${peak(20).toFixed(3)} ${peak(60).toFixed(3)} ${peak(144).toFixed(3)} m`);
+}
+{
+  // Changing what is held: what shows and how far down it is, frame by frame at 60 Hz.
+  const run = (ev: Extract<SimEvent, { type: 'equip' }>, last: string | null, now: string | null) => {
+    const sw = new ViewSwap();
+    sw.onEquip(ev, last);
+    const seen: { shown: string | null; dip: number }[] = [{ shown: sw.shown(now), dip: sw.dip }];
+    for (let k = 0; k < 60; k++) {
+      sw.step(1 / 60, CONTENT.viewmodel.stow.time);
+      seen.push({ shown: sw.shown(now), dip: sw.dip });
+    }
+    let jump = 0;
+    for (let k = 1; k < seen.length; k++) jump = Math.max(jump, Math.abs(seen[k]!.dip - seen[k - 1]!.dip));
+    const swapAt = seen.findIndex((s) => s.shown === now);
+    return { seen, jump, swapAt };
+  };
+  const take = run({ type: 'equip', entity: 1, item: 'gear:axe:iron:common' }, 'gear:sword:iron:common', 'gear:axe:iron:common');
+  check('taking an axe from the pack lowers the sword first, then raises the axe, without a jump', take.seen[0]!.shown === 'gear:sword:iron:common' && take.seen[0]!.dip < 0.01 && take.swapAt > 10 && (take.seen[take.swapAt]!.dip > 0.95) && take.jump < 0.12 && take.seen.at(-1)!.dip === 0, `swaps at frame ${take.swapAt}, biggest step ${take.jump.toFixed(3)}`);
+  const draw = run({ type: 'equip', entity: 1, item: 'gear:sword:iron:common', sheathe: 'out' }, null, 'gear:sword:iron:common');
+  check('drawing from bare hands lowers the fists first', draw.seen[0]!.shown === null && draw.seen[0]!.dip < 0.01 && draw.swapAt > 10 && draw.jump < 0.12);
+  const away = run({ type: 'equip', entity: 1, item: null, sheathe: 'in' }, 'gear:sword:iron:common', null);
+  check('putting away lowers the item, then the fists rise', away.seen[0]!.shown === 'gear:sword:iron:common' && away.swapAt > 10 && away.jump < 0.12 && away.seen.at(-1)!.dip === 0);
+  const thrown = run({ type: 'equip', entity: 1, item: null }, 'gear:spear:iron:common', null);
+  check('a thrown thing is gone at once and the empty hand rises from the hip', thrown.swapAt === 0 && thrown.seen[0]!.dip > 0.95 && thrown.jump < 0.12 && thrown.seen.at(-1)!.dip === 0);
 }
