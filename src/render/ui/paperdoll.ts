@@ -1,7 +1,7 @@
 // The "you" window (C): your own figure, big and turnable, with what you wear on it; point at a part to see it, drag gear on or off it.
 import type { BodyRegionId, Entity, ItemId } from '../../types';
-import { HAND_SLOT } from '../../types';
-import { CONTENT, itemDef, skillXp } from '../../content';
+import { bagOf, HAND_SLOT } from '../../types';
+import { CONTENT, itemDef, skillXp, stackWeight } from '../../content';
 import { describe, iconUrl } from './bagParts';
 import { makeMovable } from './movable';
 import { dollStats } from './paperdollStats';
@@ -136,6 +136,8 @@ export class PaperdollWindow {
       Object.entries(p.skills).map(([k, v]) => `${k}${v.level}.${Math.floor((v.xp * 20) / skillXp(v.level))}`).join(','),
       Object.entries(e.status).filter(([, t]) => t > 0).map(([k, t]) => `${k}${Math.ceil(t / 20)}`).join(','),
       a?.weapon ?? '', p.stats.might, p.stats.grace, p.stats.will,
+      // The load line: picking something up must show, even standing still with full flasks.
+      stackWeight(bagOf(e)).toFixed(1),
     ].join('|');
     if (key === this.key) return;
     this.key = key;
