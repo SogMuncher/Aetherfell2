@@ -248,7 +248,8 @@ export class GameUI {
       if (this.book.open) this.book.update(e);
       if (this.making.open) this.making.update(e);
       this.downedEl.classList.toggle('hidden', p.downed <= 0);
-      if (p.downed > 0) setText(this.downedEl, `You are down — a friend can revive you (E). Waking in ${Math.ceil(p.downed / 20)}s`);
+      const wake = `you wake at the road in ${Math.ceil(p.downed / 20)}s`;
+      if (p.downed > 0) setText(this.downedEl, f.net.role === 'solo' ? `You are down. Alone, ${wake}.` : `You are down. A friend can revive you (E), or ${wake}.`);
       setHtml(this.prompt, promptText(f.state, e));
       this.dialogueKey = drawDialogue(this.dialogue, e, this.dialogueKey, (i) => this.cb.choose(i));
       const opts = p.dialogue?.options ?? [];
