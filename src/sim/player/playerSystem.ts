@@ -202,6 +202,9 @@ function wake(ctx: SimContext, e: Entity): void {
   e.z = ctx.tiles.ground(e.pos.x, e.pos.y) + 1;
   e.hp = Math.round(e.maxHp * 0.6);
   e.status = {};
+  // Up again whole, as a friend's revive leaves you: lost limbs grow back.
+  delete e.severed;
+  delete e.limbHarm;
   ctx.emit({ type: 'notice', player: e.id, text: 'You wake by the road, aching but alive. Your bag lies where you fell.' });
 }
 
