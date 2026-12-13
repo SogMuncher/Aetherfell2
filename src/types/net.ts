@@ -11,16 +11,37 @@ export type GuestMessage =
   /** `id` is the friend's own lasting id (kept in their browser), so their character waits for them between sessions. */
   | { t: 'hello'; name: string; id?: string; making?: Making }
   /** `earlier`: the few inputs before this one again, so one lost on the fast road costs nothing. */
-  | { t: 'input'; input: InputSnapshot; earlier?: InputSnapshot[] }
+  /** `ack`: the newest update we have built (the host builds the next ones on it); -1 = none yet. */
+  | { t: 'input'; input: InputSnapshot; earlier?: InputSnapshot[]; ack?: number }
   /** "Still here": sent on a timer, so a friend whose game is in the background is not let go. */
-  | { t: 'ping' }
+  | { t: 'ping'; ack?: number }
   /** Asking the host to run a debug cheat; the host decides whether friends may. */
   | { t: 'cheat'; cheat: string; value: CheatValue };
 
-/** Compact per-entity snapshot streamed host → guests. Entities are sent whole for now (lean first). */
+/** The world as a guest takes it in (built from a SnapDelta, or whole in the checks). */
 export interface EntitySnapshot {
   tick: number;
   entities: Entity[];
+  weather: WeatherState;
+  players: Record<string, number>;
+}
+
+/** A thing as it travels: no `prev`/`prevZ` (redrawn from `pos`), and the tick it was born instead of its age. */
+export type WireThing = Omit<Entity, 'prev' | 'prevZ' | 'age'> & { born: number };
+
+/** A thing's changed fields: id, fields set (`"ai.mode"` is one field of an object field), fields gone. */
+export type ThingPatch = [id: number, set: Record<string, unknown>, drop?: string[]];
+
+/**
+ * One update to one friend: only what changed since an update they said they have (`base`; -1 = from nothing).
+ * `put` = things new to them (whole), `patch` = changed fields, `gone` = things out of their reach or no more.
+ */
+export interface SnapDelta {
+  tick: number;
+  base: number;
+  put: WireThing[];
+  patch: ThingPatch[];
+  gone: number[];
   weather: WeatherState;
   players: Record<string, number>;
 }
@@ -42,7 +63,7 @@ export interface SharedLog {
 export type HostMessage =
   | { t: 'welcome'; playerId: string; save: Uint8Array }
   | { t: 'shared'; log: SharedLog }
-  | { t: 'snap'; snap: EntitySnapshot }
+  | { t: 'snap'; snap: SnapDelta }
   | { t: 'events'; events: SimEvent[] };
 
 export type NetRole = 'solo' | 'host' | 'guest';
