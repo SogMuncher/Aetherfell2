@@ -12,6 +12,7 @@ import type { CamBasis } from './glUtil';
 import { GRID, STRUCT_FS, STRUCT_VS } from './gpuStructShader';
 import { makeShapeTextures } from './gpuSolid';
 import { DepthCopy, inView, nearFirst, copyIfChanged } from './gpuOccluder';
+import { brickNear, freshReach } from './gpuBrickPick';
 
 /** All numbers live here. */
 const ZERO = { x: 0, y: 0, z: 0 };
@@ -197,21 +198,18 @@ export class GpuStructures {
   /** `vp0` = the view with the eye at 0 (depth from the eye-relative hit, exact however far out the cells are). */
   private drawView(vp: Float32Array, vp0: Float32Array, cam: CamBasis, w: number, h: number, time: number, eye: { x: number; y: number; z: number }, env: Env, vol: ReadonlyVolume, seen: Set<number>, tc: number, ts: number): void {
     const gl = this.gl;
-    const R2 = GPU_STRUCT.range * GPU_STRUCT.range;
     const gx0 = (Math.floor(eye.x) >> 4) - GRID.win;
     const gy0 = (Math.floor(eye.y) >> 4) - GRID.win;
     this.pageData.fill(0);
     this.count = 0;
+    // After a swap (another realm) hundreds of bricks are new at once: the nearest are copied first, so nothing near pops in late.
+    const reach = freshReach(vol.bricks, (key) => (this.resident.get(key)?.version ?? -1) >= 0, eye, gx0, gy0, GPU_STRUCT.range, this.fresh);
     for (const [key, b] of vol.bricks) {
-      const gx = b.bx - gx0;
-      const gy = b.by - gy0;
-      const gz = b.bz + GRID.zLow;
-      if (gx < 0 || gx >= GW || gy < 0 || gy >= GW || gz < 0 || gz >= GRID.zCount || b.count === 0) continue;
+      const d2 = brickNear(b, eye, gx0, gy0, GPU_STRUCT.range);
+      if (d2 < 0) continue;
+      const gx = b.bx - gx0, gy = b.by - gy0, gz = b.bz + GRID.zLow;
       const bx0 = b.bx * 16 + (b.box[0] ?? 0), by0 = b.by * 16 + (b.box[1] ?? 0), bz0 = b.bz * 16 + (b.box[2] ?? 0);
       const bx1 = b.bx * 16 + (b.box[3] ?? 16), by1 = b.by * 16 + (b.box[4] ?? 16), bz1 = b.bz * 16 + (b.box[5] ?? 16);
-      const nx = Math.max(bx0 - eye.x, 0, eye.x - bx1);
-      const ny = Math.max(by0 - eye.y, 0, eye.y - by1);
-      if (nx * nx + ny * ny > R2) continue;
       seen.add(key);
       let r = this.resident.get(key);
       if (!r) {
@@ -221,7 +219,7 @@ export class GpuStructures {
         this.resident.set(key, r);
       }
       // New bricks come first (their own budget); changed ones are re-checked a few a frame, so a busy world never starves new walls.
-      if (r.version < 0 ? this.fresh > 0 : r.version !== b.rev && this.budget > 0) {
+      if (r.version < 0 ? this.fresh > 0 && d2 <= reach : r.version !== b.rev && this.budget > 0) {
         if (r.version < 0) this.fresh--;
         else this.budget--;
         this.upload(b, r);
@@ -239,8 +237,7 @@ export class GpuStructures {
         far.set(this.dist);
         this.dist = far;
       }
-      const nz = Math.max(bz0 - eye.z, 0, eye.z - bz1);
-      this.dist[this.count] = nx * nx + ny * ny + nz * nz;
+      this.dist[this.count] = d2;
       this.instData.set([bx0, by0, bz0, r.slot, bx1, by1, bz1, r.fslot + 1, b.bx * 16, b.by * 16, b.bz * 16, 0], this.count * 12);
       this.count++;
     }
