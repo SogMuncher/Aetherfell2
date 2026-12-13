@@ -163,12 +163,16 @@ export class GuestLink {
       }
       // Nothing from before the host's world arrives belongs to the world on screen.
       if (!this.welcomed) return;
-      if (raw.t === 'snap') {
-        const snap = this.feed.take(raw.snap, this.playerId);
-        if (snap) h.snapshot(snap);
+      // A message that passed the checks yet still breaks on the way in is let go, not left to stop the game.
+      try {
+        if (raw.t === 'snap') {
+          const snap = this.feed.take(raw.snap, this.playerId);
+          if (snap) h.snapshot(snap);
+        } else if (raw.t === 'shared') h.shared(raw.log);
+        else h.events(raw.events);
+      } catch (err) {
+        console.warn('dropped a message from the host that would not apply', err);
       }
-      else if (raw.t === 'shared') h.shared(raw.log);
-      else h.events(raw.events);
     };
     const conn = peer.connect(PREFIX + code, { reliable: true });
     this.host = conn;

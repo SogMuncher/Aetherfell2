@@ -3,6 +3,7 @@ import { GuestGround, Simulation, createState } from '../src/sim';
 import { CHUNK_SIZE, packKey } from '../src/types';
 import { cleanInput, isGuestMessage, isHostMessage, snapshotFor } from '../src/net/messages';
 import { buildProblem } from '../src/net/build';
+import { SharedLogTracker } from '../src/net/messages';
 import { GuestView } from '../src/net/prediction';
 import type { Entity, EntitySnapshot, InputSnapshot } from '../src/types';
 import { emptyInput } from '../src/types';
@@ -201,4 +202,27 @@ function walk(lose: boolean): number {
   check('an older game that does not say its build is turned away', !!buildProblem('1a2b3c4d', undefined));
   check('the same build plays, and a dev build plays with anything', buildProblem('1a2b3c4d', '1a2b3c4d') === null && buildProblem('aetherfell-build-unset', '9f8e7d6c') === null && buildProblem('1a2b3c4d', 'aetherfell-build-unset') === null);
   check('the hello and the refusal carry the build', isGuestMessage({ t: 'hello', name: 'A', build: '1a2b3c4d' }) && !isGuestMessage({ t: 'hello', name: 'A', build: 5 }) && isHostMessage({ t: 'refuse', build: '1a2b3c4d' }) && !isHostMessage({ t: 'refuse' }));
+}
+
+// Every message from the host is checked to the fields our game relies on: real ones pass, broken ones are refused.
+{
+  const host = party(5150);
+  const log = new SharedLogTracker().next(host.state);
+  const t = { id: 7, def: 'rock', pos: { x: 1, y: 2 }, z: 0, angle: 0, hp: 5, born: 3 };
+  const snap = (over: Record<string, unknown>): unknown => ({ t: 'snap', snap: { tick: 10, base: -1, put: [t], patch: [], gone: [], weather: host.state.weather, players: { friend: 7 }, ...over } });
+  check('real host messages pass', isHostMessage({ t: 'shared', log }) && isHostMessage(snap({})) && isHostMessage(snap({ base: 8, put: [], patch: [[7, { 'pos.x': 3, 'ai.mode': 'idle' }, ['label']]] })) && isHostMessage({ t: 'events', events: [{ type: 'tileChanged', x: 1, y: 2, cell: { kind: 1 } }, { type: 'swing', entity: 7 }] }) && isHostMessage({ t: 'welcome', playerId: 'friend', save: new Uint8Array(4) }));
+  const broken: [string, unknown][] = [
+    ['a thing with no place', snap({ put: [{ ...t, pos: undefined }] })],
+    ['a patch moving a thing to nowhere', snap({ patch: [[7, { pos: 'here' }]] })],
+    ['a patch taking away its health', snap({ patch: [[7, {}, ['hp']]] })],
+    ['a patch three fields deep', snap({ patch: [[7, { 'a.b.c': 1 }]] })],
+    ['a traveller with no number', snap({ players: { friend: 'x' } })],
+    ['a tile change with no tile', { t: 'events', events: [{ type: 'tileChanged', x: 1, y: 2 }] }],
+    ['a brick with no cells', { t: 'events', events: [{ type: 'volumeChanged', brick: { bx: 0, by: 0, bz: 0 } }] }],
+    ['a welcome with no world', { t: 'welcome', playerId: 'friend' }],
+    ['the shared record with no journal', { t: 'shared', log: { journalFrom: 0 } }],
+    ['a kind of message we do not know', { t: 'boom' }],
+  ];
+  const let_ = broken.filter(([, m]) => isHostMessage(m)).map(([n]) => n);
+  check('broken host messages are refused', let_.length === 0, let_.join(', ') || `${broken.length} refused`);
 }
