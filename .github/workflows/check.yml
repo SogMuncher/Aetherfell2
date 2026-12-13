@@ -12,6 +12,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: node scripts/check.mjs all
+      # the merge-time page build must still run, or play.html silently stops updating
+      - run: node scripts/buildPlay.mjs
   # boots the built game in a browser: a shader that will not build (black screen) fails the PR
   boot:
     runs-on: ubuntu-latest
