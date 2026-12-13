@@ -17,6 +17,8 @@ export const COPY_TICKS = 20;
  * view) the next waits longer. The copy is only for a lost runner and the save, so it may lag a few seconds.
  */
 export const COPY_RATE = 12 * 1024;
+/** But never longer than this between copies (ticks): a lost runner costs the party at most a few seconds of its realm. */
+export const COPY_MOST = 60;
 /** Copies go in pieces of at most this (bytes), one a tick, so play on the same road never waits long behind one. */
 export const PIECE = 16 * 1024;
 /** Ask for the next id block when this share of ours is left. */
@@ -209,7 +211,7 @@ export class RealmRun {
         return;
       }
       this.copyN = take.news.n;
-      this.copyGap = Math.max(COPY_TICKS, Math.ceil((bytes.length / COPY_RATE) * 20));
+      this.copyGap = Math.min(COPY_MOST, Math.max(COPY_TICKS, Math.ceil((bytes.length / COPY_RATE) * 20)));
       this.pieces = [];
       for (let at = 0; at < bytes.length; at += PIECE) this.pieces.push(bytes.slice(at, at + PIECE));
       this.piece = 0;

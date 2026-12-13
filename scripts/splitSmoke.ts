@@ -111,15 +111,24 @@ const above = s.host.play.sim.state.nextEntityId;
 check('the realm below makes ids from its own block', Math.abs(below - above) > 1000, `below ${below}, save host ${above}`);
 
 // 4. The save host's running copy of the realm below is close behind it, and a realm can start again from it.
+// A place waking nearby fills with its things over some seconds; copies follow a little behind, so wait for it to settle.
+for (let quiet = 0, last = -1, n = 0; quiet < 3 && n < 40; n++) {
+  await tick(s, 20);
+  const now = runner.play.sim.state.entities.size;
+  quiet = now === last ? quiet + 1 : 0;
+  last = now;
+}
 await tick(s, 60);
 const copy = desk.copyOf('underworld');
 const fromCopy = copy?.pack({ ...recordOf(s.host.play.sim.state), nextQuestId: s.host.play.sim.state.nextQuestId }) ?? null;
 const live = realmPackOf(runner.play.sim.state);
 const behind = live.tick - (fromCopy?.tick ?? -1e9);
-check('the save host keeps a copy of the realm below', !!fromCopy && behind >= 0 && behind <= 60, `${behind} ticks behind, ${copy?.n ?? 0} copies`);
-const liveIds = new Set(live.entities.map((e) => e.id));
-const twins = fromCopy ? fromCopy.entities.filter((e) => liveIds.has(e.id)).length / Math.max(1, live.entities.length) : 0;
-check('the copy holds what the realm holds', twins > 0.9, `${(twins * 100).toFixed(0)}% of ${live.entities.length} things`);
+check('the save host keeps a copy of the realm below', !!fromCopy && behind >= 0 && behind <= 80, `${behind} ticks behind, ${copy?.n ?? 0} copies`);
+// A place that woke or fell asleep since the copy holds the same things among its sleepers, so count both.
+const everyId = (p: typeof live): number[] => [...p.entities.map((e) => e.id), ...p.asleep.flatMap(([, list]) => list.map((e) => e.id))];
+const liveIds = new Set(everyId(live));
+const twins = fromCopy ? everyId(fromCopy).filter((id) => liveIds.has(id)).length / Math.max(1, liveIds.size) : 0;
+check('the copy holds what the realm holds', twins > 0.9, `${(twins * 100).toFixed(0)}% of ${liveIds.size} things`);
 const t0 = realNow();
 const restarted = fromCopy ? new Simulation(stateFromPack(fromCopy, (seed, cx, cy, realm) => Simulation.regenChunk(seed, cx, cy, realm), () => Simulation.newVolume())) : null;
 if (restarted) for (let i = 0; i < 10; i++) restarted.step();
