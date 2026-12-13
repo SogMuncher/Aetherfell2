@@ -31,6 +31,8 @@ export class InputSystem {
   dialogueOpen = false;
   /** Settings: how fast the arrow keys turn you (1 = normal). */
   turnSpeed = 1;
+  /** The arrow keys' turn now (-1..1), eased so a tap nudges and a hold sweeps. */
+  private turning = 0;
   /** Quick-use keys 1..4. */
   readonly quick: QuickSlots;
   /** Set by main: the item picked in the open bag (a number key then puts it on that key). */
@@ -144,6 +146,15 @@ export class InputSystem {
     this.prepare = [...runes];
   }
 
+  /** Called every drawn frame while playing: the arrow keys turn you smoothly, 1.6 rad/s at normal speed. */
+  turn(dt: number): void {
+    const k = this.keyboard;
+    const want = (k.isDown('ArrowRight') ? 1 : 0) - (k.isDown('ArrowLeft') ? 1 : 0);
+    this.turning += (want - this.turning) * (1 - Math.exp(-dt / 0.06));
+    if (Math.abs(this.turning) < 1e-3 && want === 0) this.turning = 0;
+    this.mouse.yaw += this.turning * 1.6 * this.turnSpeed * dt;
+  }
+
   /**
    * Called once per sim tick. `frozen` (a panel has the mouse) drops clicks and actions but still delivers
    * what the panel asked for; you can still walk unless `still` (a menu is up).
@@ -153,8 +164,6 @@ export class InputSystem {
     const m = this.mouse;
     const fwd = (k.isDown('KeyW') || k.isDown('ArrowUp') ? 1 : 0) - (k.isDown('KeyS') || k.isDown('ArrowDown') ? 1 : 0);
     const str = (k.isDown('KeyD') ? 1 : 0) - (k.isDown('KeyA') ? 1 : 0);
-    if (k.isDown('ArrowLeft')) m.yaw -= 0.08 * this.turnSpeed;
-    if (k.isDown('ArrowRight')) m.yaw += 0.08 * this.turnSpeed;
     const snap: InputSnapshot = {
       seq: ++this.seq,
       forward: fwd,

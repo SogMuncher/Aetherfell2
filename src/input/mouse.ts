@@ -1,11 +1,16 @@
-/** Pointer-lock mouse look plus button state. Yaw is applied instantly so looking feels smooth at any sim rate. */
+// Pointer-lock mouse look plus button state. Yaw is applied instantly so looking feels smooth at any sim rate.
+import { LookFilter, lookUp } from './look';
+
 export class Mouse {
   yaw = 0;
   pitch = 0;
   sensitivity = 0.0022;
   /** Settings: mouse up looks down. */
   invertY = false;
+  /** The view's field of view (°): a step of the mouse up turns the view as far as a step sideways. */
+  fovDegrees = 60;
   locked = false;
+  private readonly filter = new LookFilter();
   private buttons = new Set<number>();
   private pressedButtons = new Set<number>();
 
@@ -16,13 +21,14 @@ export class Mouse {
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked;
       this.locked = document.pointerLockElement === element;
+      if (this.locked && !was) this.filter.restart();
       if (!this.locked) this.buttons.clear();
       if (was && !this.locked) this.onUnlock();
     });
     window.addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      if (!this.locked || !this.filter.accept(e.movementX, e.movementY)) return;
       this.yaw += e.movementX * this.sensitivity;
-      this.pitch = Math.max(-1, Math.min(1, this.pitch - e.movementY * this.sensitivity * 1.6 * (this.invertY ? -1 : 1)));
+      this.pitch = lookUp(this.pitch, -e.movementY * this.sensitivity * (this.invertY ? -1 : 1), this.fovDegrees);
     });
     window.addEventListener('mousedown', (e) => {
       if (!this.locked) return;

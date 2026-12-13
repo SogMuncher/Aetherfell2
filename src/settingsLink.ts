@@ -63,6 +63,7 @@ export class SettingsLink {
     this.resolution(0);
     input.mouse.sensitivity = 0.0022 * (settings.num('mouseSensitivity') / 100);
     input.mouse.invertY = settings.bool('invertMouse');
+    input.mouse.fovDegrees = settings.num('fieldOfView');
     input.turnSpeed = settings.num('turnSpeed') / 100;
     this.ui.setDebug(settings.bool('showFps'));
     audio.setPresent(!settings.bool('muteInBackground') || (document.visibilityState === 'visible' && document.hasFocus()));
