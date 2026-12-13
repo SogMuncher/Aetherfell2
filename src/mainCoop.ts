@@ -158,8 +158,14 @@ export class CoopPlay {
   /** Our turn running a realm is over: we come back in through the party's door, as everyone of the realm did. */
   private leaveRun(run: RealmRun): void {
     this.run = null;
-    // What we owe the save host and the friends' last word (sent on) go out before the roads are let go.
-    setTimeout(() => run.end(), 2500);
+    // What we owe the save host and the friends' last word (sent on) go out before the roads are let go: with the
+    // save host's road down, we wait a while for it to come back.
+    const since = performance.now();
+    const finish = (): void => {
+      if (run.unsent() === 0 || performance.now() - since > 10_000) run.end();
+      else setTimeout(finish, 500);
+    };
+    setTimeout(finish, 2500);
     const net = new NetSession(run.session.meeting);
     net.coop = run.session.coop;
     net.myId = run.session.myId;

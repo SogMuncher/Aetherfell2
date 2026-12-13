@@ -119,6 +119,9 @@ export interface SimState {
   absent: Record<string, Entity>;
   /** Homes travellers claimed by setting down a bed or hearth they made (missing in older saves). */
   homes?: Home[];
+  /** The code friends join this world by while it is hosted: kept with the save, so a save host that reloads opens
+   * the same door and its party finds it again. */
+  partyCode?: string;
   queues: SimQueues;
 }
 
