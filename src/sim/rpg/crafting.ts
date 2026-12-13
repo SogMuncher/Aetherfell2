@@ -1,7 +1,7 @@
 // Making things: recipes learned once every input has been in your bag, then worked from the bag over real seconds (sim/rpg)
 import type { Effect, Entity, SimContext } from '../../types';
 import type { EnchantPlan } from '../../content';
-import { build, buildProblem, claimHome } from './placing';
+import { build, buildProblem, buildSpot, claimHome } from './placing';
 import { outFrom } from './throwing';
 import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
 import { craftProblem, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
@@ -106,12 +106,14 @@ export function startWork(ctx: SimContext, e: Entity, id: string): void {
   if (cur?.recipe === rid && Math.hypot(e.pos.x - cur.x, e.pos.y - cur.y) <= ctx.content.rules.crafting.reach) return;
   if (choice !== undefined) a.sheet.make = Object.fromEntries(choice.split('&').filter(Boolean).map((kv) => [kv.split('=')[0] ?? '', kv.split('=')[1] ?? '']));
   const r = ctx.content.recipes[rid];
-  const why = craftProblem(ctx.content, e, rid) ?? placeProblem(ctx, e, rid) ?? (r ? buildProblem(ctx, e, r) : null);
+  // A cell laid by hand goes where you looked when you began, whichever way you turn while you work.
+  const at = r ? buildSpot(ctx, e, r) : undefined;
+  const why = craftProblem(ctx.content, e, rid) ?? placeProblem(ctx, e, rid) ?? (r ? buildProblem(ctx, e, r, at) : null);
   if (why) {
     if (e.player) ctx.emit({ type: 'notice', player: e.id, text: why });
     return;
   }
-  a.working = { recipe: rid, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp };
+  a.working = { recipe: rid, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp, ...(at ? { at } : {}) };
 }
 
 /** One tick of work: paused while you are away from where you began, broken off if you are hurt, done when the time is up. */
@@ -136,7 +138,7 @@ export function work(ctx: SimContext, e: Entity): void {
   delete a.working;
   // A crafter took the goods off their rack when they began (orders in sim/social, crafterWork).
   const crafter = !!e.npc;
-  const why = (crafter ? null : craftProblem(content, e, w.recipe)) ?? placeProblem(ctx, e, w.recipe) ?? buildProblem(ctx, e, r);
+  const why = (crafter ? null : craftProblem(content, e, w.recipe)) ?? placeProblem(ctx, e, w.recipe) ?? buildProblem(ctx, e, r, w.at);
   if (why) {
     tell(why);
     return;
@@ -155,9 +157,9 @@ export function work(ctx: SimContext, e: Entity): void {
     const at = outFrom(ctx, e, Math.cos(e.angle), Math.sin(e.angle), 1.4, e.z + 0.9);
     claimHome(ctx, e, ctx.spawn(r.makes.thing, at.x, at.y, { z: e.z, prevZ: e.z }));
   }
-  build(ctx, e, r);
+  const laid = build(ctx, e, r, w.at);
   a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
-  ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y });
+  ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y, ...(laid ? { at: laid } : {}) });
   tell(r.mend ? 'You mend it.' : plan ? 'The rune sinks into it and glows.' : `You made ${made ? (itemDef(content, made)?.name ?? r.name).toLowerCase() : r.name.toLowerCase()}.`);
 }
 

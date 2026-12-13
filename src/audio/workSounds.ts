@@ -27,7 +27,8 @@ export class WorkSounds {
       // The first sight of work under way only sets the count; a stroke sounds each time the count moves on.
       if (was === undefined || was === mark || w.t < every) continue;
       const r = CONTENT.recipes[w.recipe];
-      const out = r ? a.at(o.pos.x, o.pos.y, 40, o.z + 1, 0.8) : null;
+      // A cell laid by hand is struck where it goes.
+      const out = r ? (w.at ? a.at(w.at.x + 0.5, w.at.y + 0.5, 40, w.at.z + 0.5, 0.8) : a.at(o.pos.x, o.pos.y, 40, o.z + 1, 0.8)) : null;
       if (!r || !out) continue;
       const t = e.now + rnd(0, 0.04);
       const n = a.recent.hit(`work:${o.id}`, t, 0.3);
@@ -48,7 +49,7 @@ export class WorkSounds {
     if (ev.type !== 'crafted' || !a.e) return;
     const e = a.e;
     const r = CONTENT.recipes[ev.recipe];
-    const out = r ? a.at(ev.x, ev.y, 40) : null;
+    const out = r ? (ev.at ? a.at(ev.at.x, ev.at.y, 40, ev.at.z) : a.at(ev.x, ev.y, 40)) : null;
     if (!r || !out) return;
     const t = e.now;
     // The last, firmer blow on what was made; a thing set down lands with its weight.

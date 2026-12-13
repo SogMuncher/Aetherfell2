@@ -52,6 +52,13 @@ for (const raised of [false, true]) {
   craft('timberWall', 60);
   check(`the next one goes on top of it${where}`, solidAhead(1));
 
+  // Turning away while you work: the cell still goes where you looked when you began, and the work said where.
+  const side = (): boolean => [1, 2, 3].some((d) => solid(Math.floor(me.pos.x), Math.floor(me.pos.y) + d, Math.floor(me.z)));
+  run(sim, 1, () => ({ craft: 'timberWall', yaw: 0 }));
+  const aimed = me.actor?.working?.at;
+  const laid = run(sim, 60, () => ({ yaw: Math.PI / 2 })).find((e) => e.type === 'crafted');
+  check(`a cell laid while you turn away goes where you looked when you began${where}`, !!aimed && solid(aimed.x, aimed.y, aimed.z) && aimed.x > Math.floor(me.pos.x) && !side(), `${JSON.stringify(aimed)} side ${side()}`);
+  check(`its making is heard and seen at the cell${where}`, laid?.type === 'crafted' && !!laid.at && !!aimed && Math.floor(laid.at.x) === aimed.x && Math.floor(laid.at.y) === aimed.y, JSON.stringify(laid));
   yaw = Math.PI;
   craft('door', 120);
   const x = Math.floor(me.pos.x) - 2;
