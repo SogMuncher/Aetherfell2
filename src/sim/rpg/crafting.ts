@@ -160,7 +160,9 @@ export function work(ctx: SimContext, e: Entity): void {
   const laid = build(ctx, e, r, w.at);
   a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
   ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y, ...(laid ? { at: laid } : {}) });
-  tell(r.mend ? 'You mend it.' : plan ? 'The rune sinks into it and glows.' : `You made ${made ? (itemDef(content, made)?.name ?? r.name).toLowerCase() : r.name.toLowerCase()}.`);
+  const raised = r.makes.structure ? content.structures[r.makes.structure]?.name.toLowerCase() : undefined;
+  const done = raised ? `Your ${raised} stands.` : r.makes.ground ? 'You pave the ground.' : r.makes.tile ? `You lay the ${r.name.toLowerCase()}.` : r.makes.thing ? `You set down the ${r.name.toLowerCase()}.` : `You made ${made ? (itemDef(content, made)?.name ?? r.name).toLowerCase() : r.name.toLowerCase()}.`;
+  tell(r.mend ? 'You mend it.' : plan ? 'The rune sinks into it and glows.' : done);
 }
 
 /** Spends the rune and the shards (one went with the inputs) and binds them; a misfire bursts the rune's element around you instead. */
