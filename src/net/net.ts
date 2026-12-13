@@ -3,10 +3,25 @@ import type { CheatValue, Command, HostMessage, InputSnapshot, Making, NetStatus
 import { SharedLogTracker, cleanCheatValue, cleanFriendId, cleanInput, isGuestMessage, packFast, unpackFast } from './messages';
 import { FriendFeed, ThingBook } from './feed';
 import { BUILD, buildProblem } from './build';
-import { PREFIX, makeCode, netProblem } from './peerSetup';
+import { PREFIX, friendId, makeCode, netProblem } from './peerSetup';
 import { type Meeting, type Road, type Station, peerMeeting } from './roads';
 import type { Vec2 } from '../types';
 import { GuestLink, PING_MS, type CoopTimes, type GuestHandlers } from './guest';
+import type { GuestMessage } from '../types';
+
+/** How a host fits a split party (src/party): all optional; a plain host needs none. */
+export interface HostDoor {
+  /** The party's code (default: a new one). */
+  code?: string;
+  /** Our id on the meeting server (default: the party's code, for the save host; a runner's realm gate has its own). */
+  station?: string;
+  /** Where a friend arriving with this lasting id plays: here, at another station of the party, or through us to it. */
+  door?(friendId: string, cannot: string | undefined): 'in' | { go: string } | { relay: string };
+  /** A road that opened with a party message (a realm's runner): from now on it belongs to the party layer. */
+  party?(road: Road, first: unknown): void;
+  /** A friend's road for us to carry to another station (`hello`: what they said at our door). */
+  relay?(road: Road, to: string, hello: Extract<GuestMessage, { t: 'hello' }>): void;
+}
 
 export type { CoopTimes, GuestHandlers } from './guest';
 
@@ -38,27 +53,44 @@ export class NetSession {
   /** Host: tile changes gathered between snapshots; only the latest state of each tile is sent. */
   private tiles = new Map<string, SimEvent>();
   private enqueueLeave: (playerId: string) => void = () => {};
+  private enqueue: (c: Command) => void = () => {};
+  private makeSave: () => Uint8Array = () => new Uint8Array();
+  private cheat: (c: Extract<Command, { type: 'cheat' }>) => void = () => {};
+  private door: HostDoor = {};
+  private opened = false;
+  private onOpen: (() => void)[] = [];
+  /** This game's lasting co-op id (peerSetup friendId; the checks set their own). */
+  myId = friendId();
   coop: CoopTimes = { timeout: 20, loadGrace: 60, joinWait: 30, retries: 8 };
   /** Guest: the link to our host. */
   private readonly guest: GuestLink;
 
   /** `meeting`: how stations and roads are made (PeerJS in the game, in memory in the checks). */
-  constructor(private readonly meeting: Meeting = peerMeeting) {
+  constructor(readonly meeting: Meeting = peerMeeting) {
     this.guest = new GuestLink(this, meeting);
   }
 
   /**
    * Become a host. Joining friends turn into commands for the sim via `enqueue`. A friend's cheat
-   * request goes to `cheat`, which decides (host settings) whether to enqueue it.
+   * request goes to `cheat`, which decides (host settings) whether to enqueue it. `door` (src/party): when the party is
+   * split, which friends play here and which elsewhere, and which roads belong to the party layer.
    */
-  startHost(enqueue: (c: Command) => void, makeSave: () => Uint8Array, cheat: (c: Extract<Command, { type: 'cheat' }>) => void = () => {}): void {
-    const code = makeCode();
+  startHost(enqueue: (c: Command) => void, makeSave: () => Uint8Array, cheat: (c: Extract<Command, { type: 'cheat' }>) => void = () => {}, door: HostDoor = {}): void {
+    const code = door.code ?? makeCode();
     this.status = { role: 'host', code, peers: 0, message: 'opening the gates…' };
-    const peer = this.meeting(PREFIX + code);
+    const peer = this.meeting(door.station ?? PREFIX + code);
     this.peer = peer;
+    this.door = door;
+    this.enqueue = enqueue;
+    this.makeSave = makeSave;
+    this.cheat = cheat;
     this.enqueueLeave = (id) => enqueue({ type: 'leave', playerId: id });
+    this.opened = false;
     peer.on('open', () => {
-      this.status.message = 'share the code with friends';
+      this.opened = true;
+      this.status.message = door.station ? 'linked to the party' : 'share the code with friends';
+      const waiting = this.onOpen.splice(0);
+      for (const fn of waiting) fn();
     });
     peer.on('error', (type) => {
       this.status.message = netProblem(type);
@@ -71,52 +103,98 @@ export class NetSession {
         if (this.peer === peer && !peer.destroyed && peer.disconnected) peer.reconnect();
       }, 3000);
     });
-    peer.on('connection', (conn) => {
-      const hear = (data: unknown): void => {
-        const raw = data instanceof Uint8Array || data instanceof ArrayBuffer ? unpackFast(data) : data;
-        if (!isGuestMessage(raw)) return;
-        const g = this.guests.get(conn.peer);
-        if (g) g.heard = performance.now();
-        if (g && raw.t !== 'hello' && raw.t !== 'cheat' && raw.ack !== undefined) g.feed.ack(raw.ack);
-        if (raw.t === 'ping') return;
-        if (raw.t === 'hello') {
-          if (g) return;
-          // Another build would drift out of step: say so at the door (then let go once the word has gone out).
-          if (buildProblem(BUILD, raw.build)) {
-            const no: HostMessage = { t: 'refuse', build: BUILD };
-            conn.send(no);
-            setTimeout(() => conn.close(), 2000);
-            return;
-          }
-          // A friend's lasting id, unless someone connected already uses it (then this connection's own id).
-          const wanted = cleanFriendId(raw.id);
-          // The same friend rejoining before its old link was let go: that old link has stopped pinging, so drop it
-          // now rather than giving the friend a second character. (Two live tabs of one browser both ping, so stay apart.)
-          for (const [k, o] of this.guests) if (o.playerId === wanted && performance.now() - o.heard > PING_MS * 2) this.drop(k, o);
-          const taken = [...this.guests.values()].some((o) => o.playerId === wanted);
-          const playerId = wanted && !taken ? wanted : conn.peer;
-          this.guests.set(conn.peer, { road: conn, playerId, heard: performance.now() + this.coop.loadGrace * 1000, feed: new FriendFeed() });
-          this.status.peers = this.guests.size;
-          enqueue({ type: 'join', playerId, name: raw.name.slice(0, 16) || 'Friend', making: raw.making });
-          // Save is taken after the join command is queued; the guest's player appears in the next snapshot.
-          const msg: HostMessage = { t: 'welcome', playerId, save: makeSave(), build: BUILD };
-          conn.send(msg);
+    peer.on('connection', (road) => this.adopt(road));
+  }
+
+  /** Host: a road from our station to another (the party's save host), once the meeting server knows us. */
+  dial(id: string, ready: (road: Road) => void): void {
+    const peer = this.peer;
+    if (!peer || peer.destroyed) return;
+    if (this.opened) ready(peer.connect(id));
+    else this.onOpen.push(() => {
+      if (this.peer === peer && !peer.destroyed) ready(peer.connect(id));
+    });
+  }
+
+  /** Host: take in a road to a friend (from our station, or carried for them by the party's save host). */
+  adopt(conn: Road): void {
+    // Roads handed to the party layer (a runner's link, or one we carry elsewhere): nothing more of them is ours.
+    let gone = false;
+    const hear = (data: unknown): void => {
+      if (gone) return;
+      const raw = data instanceof Uint8Array || data instanceof ArrayBuffer ? unpackFast(data) : data;
+      if (!isGuestMessage(raw)) return;
+      const g = this.guests.get(conn.peer);
+      if (!g && raw.t === 'party') {
+        if (!this.door.party) return;
+        gone = true;
+        this.door.party(conn, raw.msg);
+        return;
+      }
+      if (g) g.heard = performance.now();
+      if (g && (raw.t === 'input' || raw.t === 'ping') && raw.ack !== undefined) g.feed.ack(raw.ack);
+      if (raw.t === 'ping' || raw.t === 'party') return;
+      if (raw.t === 'hello') {
+        if (g) return;
+        // Another build would drift out of step: say so at the door (then let go once the word has gone out).
+        if (buildProblem(BUILD, raw.build)) {
+          const no: HostMessage = { t: 'refuse', build: BUILD };
+          conn.send(no);
+          setTimeout(() => conn.close(), 2000);
           return;
         }
-        if (!g) return;
-        if (raw.t === 'cheat') cheat({ type: 'cheat', playerId: g.playerId, cheat: raw.cheat, value: cleanCheatValue(raw.value) ?? null });
-        // Inputs the friend sent before (again, in case the fast road lost them): the queue plays each number once.
-        else for (const i of [...(raw.earlier ?? []), raw.input]) enqueue({ type: 'input', playerId: g.playerId, input: cleanInput(i) });
-      };
-      conn.on('data', hear);
-      const gone = (): void => {
-        const g = this.guests.get(conn.peer);
-        if (!g || g.road !== conn) return;
-        this.drop(conn.peer, g);
-      };
-      conn.on('close', gone);
-      conn.on('error', gone);
-    });
+        // A friend's lasting id, unless someone connected already uses it (then this connection's own id).
+        const wanted = cleanFriendId(raw.id);
+        // Split party: a friend whose character is in a realm another friend runs plays there.
+        const where = wanted && this.door.door ? this.door.door(wanted, raw.cannot) : 'in';
+        if (where !== 'in') {
+          if ('go' in where) {
+            const go: HostMessage = { t: 'go', station: where.go };
+            conn.send(go);
+            setTimeout(() => conn.close(), 2000);
+          } else {
+            gone = true;
+            this.door.relay?.(conn, where.relay, raw);
+          }
+          return;
+        }
+        // The same friend rejoining before its old link was let go: that old link has stopped pinging, so drop it
+        // now rather than giving the friend a second character. (Two live tabs of one browser both ping, so stay apart.)
+        for (const [k, o] of this.guests) if (o.playerId === wanted && performance.now() - o.heard > PING_MS * 2) this.drop(k, o);
+        const taken = [...this.guests.values()].some((o) => o.playerId === wanted);
+        const playerId = wanted && !taken ? wanted : conn.peer;
+        this.guests.set(conn.peer, { road: conn, playerId, heard: performance.now() + this.coop.loadGrace * 1000, feed: new FriendFeed() });
+        this.status.peers = this.guests.size;
+        this.enqueue({ type: 'join', playerId, name: raw.name.slice(0, 16) || 'Friend', making: raw.making });
+        // Save is taken after the join command is queued; the guest's player appears in the next snapshot.
+        const msg: HostMessage = { t: 'welcome', playerId, save: this.makeSave(), build: BUILD };
+        conn.send(msg);
+        return;
+      }
+      if (!g) return;
+      if (raw.t === 'cheat') this.cheat({ type: 'cheat', playerId: g.playerId, cheat: raw.cheat, value: cleanCheatValue(raw.value) ?? null });
+      // Inputs the friend sent before (again, in case the fast road lost them): the queue plays each number once.
+      else for (const i of [...(raw.earlier ?? []), raw.input]) this.enqueue({ type: 'input', playerId: g.playerId, input: cleanInput(i) });
+    };
+    conn.on('data', hear);
+    const lost = (): void => {
+      const g = this.guests.get(conn.peer);
+      if (!g || g.road !== conn) return;
+      this.drop(conn.peer, g);
+    };
+    conn.on('close', lost);
+    conn.on('error', lost);
+  }
+
+  /** Host: party business for one friend playing here (src/party), by the sure road. */
+  sendParty(playerId: string, msg: unknown): boolean {
+    for (const g of this.guests.values()) {
+      if (g.playerId !== playerId || !g.road.open) continue;
+      const m: HostMessage = { t: 'party', msg };
+      g.road.send(m);
+      return true;
+    }
+    return false;
   }
 
   private drop(key: string, g: Guest): void {

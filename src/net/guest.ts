@@ -3,13 +3,15 @@ import type { CheatValue, EntitySnapshot, GuestMessage, InputSnapshot, Making, N
 import { inputHasPress, isHostMessage, packFast, unpackFast } from './messages';
 import { GuestFeed } from './guestFeed';
 import { BUILD, buildProblem } from './build';
-import { PREFIX, friendId, netProblem } from './peerSetup';
+import { PREFIX, netProblem } from './peerSetup';
 import type { Meeting, Road, Station } from './roads';
 
 /** A guest says "still here" this often (ms), even while its tab is in the background. */
 export const PING_MS = 2000;
 /** How often the guest checks for a silent host (ms). */
 const WATCH_MS = 1000;
+/** How long a link to a realm gate the save host sent us to may take to open before we ask the save host to carry it (ms). */
+const GATE_WAIT_MS = 8000;
 
 /** Co-op timings (seconds) and tries, set from `rules.coop`. */
 export interface CoopTimes {
@@ -29,12 +31,16 @@ export interface GuestHandlers {
   events(events: SimEvent[]): void;
   /** The party's journal, quests, places and faction feelings changed. */
   shared(log: SharedLog): void;
+  /** The party's own business (src/party), from the host we play with. */
+  party?(msg: unknown): void;
 }
 
 /** What the link needs from the session that owns it. */
 export interface GuestOwner {
   status: NetStatus;
   coop: CoopTimes;
+  /** This game's lasting co-op id. */
+  myId: string;
 }
 
 /**
@@ -50,6 +56,7 @@ export class GuestLink {
   private pinger: ReturnType<typeof setInterval> | null = null;
   private watcher: ReturnType<typeof setInterval> | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private gateTimer: ReturnType<typeof setTimeout> | null = null;
   /** The host's world has arrived at least once (so a lost link is worth rejoining). */
   private inGame = false;
   private welcomed = false;
@@ -75,7 +82,7 @@ export class GuestLink {
     this.inGame = false;
     this.tries = 0;
     this.making = making;
-    this.dial(code, name, h);
+    this.dial(code, name, h, PREFIX + code);
   }
 
   /** Let go of the host link, its timers and its peer. */
@@ -83,7 +90,8 @@ export class GuestLink {
     if (this.pinger) clearInterval(this.pinger);
     if (this.watcher) clearInterval(this.watcher);
     if (this.timer) clearTimeout(this.timer);
-    this.pinger = this.watcher = this.timer = null;
+    if (this.gateTimer) clearTimeout(this.gateTimer);
+    this.pinger = this.watcher = this.timer = this.gateTimer = null;
     const peer = this.peer;
     this.host?.close();
     this.peer = this.host = null;
@@ -113,7 +121,11 @@ export class GuestLink {
     this.host.send(msg);
   }
 
-  private dial(code: string, name: string, h: GuestHandlers): void {
+  /**
+   * One try at playing with the party of `code`, at `target` (its save host's station, or the realm gate the host sent
+   * us to). `cannot`: a gate we could not reach, so the host carries our link there itself.
+   */
+  private dial(code: string, name: string, h: GuestHandlers, target: string, cannot?: string): void {
     const coop = this.owner.coop;
     this.owner.status = { role: 'guest', code, peers: 0, message: 'finding your friend…' };
     this.welcomed = false;
@@ -123,21 +135,33 @@ export class GuestLink {
     const fail = (why: string): void => {
       if (this.peer !== peer) return;
       this.end();
+      // A realm gate we were sent to and never reached: ask the save host to carry our link there.
+      if (target !== PREFIX + code && !this.welcomed && cannot === undefined) {
+        this.dial(code, name, h, PREFIX + code, target);
+        return;
+      }
       if (this.inGame && this.tries < coop.retries) {
         const wait = Math.min(16000, 1000 * 2 ** this.tries++);
         this.owner.status = { role: 'guest', code, peers: 1, message: `${why} Rejoining in ${wait / 1000} s…` };
-        this.timer = setTimeout(() => this.dial(code, name, h), wait);
+        // Always back through the save host's door: it knows who runs our realm now.
+        this.timer = setTimeout(() => this.dial(code, name, h, PREFIX + code), wait);
         return;
       }
       this.owner.status = { role: this.inGame ? 'guest' : 'solo', code, peers: 0, message: this.inGame ? `${why} Reload and join again: your character waits for you.` : why };
     };
     this.timer = setTimeout(() => fail('Your friend did not answer in time. Check the code, and that their game is hosting, then try again.'), coop.joinWait * 1000);
     peer.on('error', (type) => fail(netProblem(type)));
-    peer.on('open', () => this.open(code, name, h, peer, fail));
+    // A realm gate that cannot be reached (both behind strict NATs) may never say so: don't wait the whole join time.
+    if (target !== PREFIX + code) {
+      this.gateTimer = setTimeout(() => {
+        if (this.peer === peer && !this.host?.open) fail('Could not link up with your friend.');
+      }, GATE_WAIT_MS);
+    }
+    peer.on('open', () => this.open(code, name, h, peer, fail, target, cannot));
   }
 
   /** The sure road, then the fast one, once our own peer is known to the meeting server. */
-  private open(code: string, name: string, h: GuestHandlers, peer: Station, fail: (why: string) => void): void {
+  private open(code: string, name: string, h: GuestHandlers, peer: Station, fail: (why: string) => void, target: string, cannot: string | undefined): void {
     const onData = (data: unknown): void => {
       // Everything but the welcome (which carries the save) comes packed by packFast.
       const raw = data instanceof Uint8Array || data instanceof ArrayBuffer ? unpackFast(data) : data;
@@ -148,6 +172,13 @@ export class GuestLink {
       if (other || raw.t === 'refuse') {
         this.inGame = false;
         fail(other ?? 'Your friend\'s game turned this one away.');
+        return;
+      }
+      // Our character is in a realm another friend runs: play there (back through the save host if that fails).
+      if (raw.t === 'go') {
+        if (this.peer !== peer || raw.station === target) return;
+        this.end();
+        this.dial(code, name, h, raw.station);
         return;
       }
       if (raw.t === 'welcome') {
@@ -170,16 +201,17 @@ export class GuestLink {
           const snap = this.feed.take(raw.snap, this.playerId);
           if (snap) h.snapshot(snap);
         } else if (raw.t === 'shared') h.shared(raw.log);
+        else if (raw.t === 'party') h.party?.(raw.msg);
         else h.events(raw.events);
       } catch (err) {
         console.warn('dropped a message from the host that would not apply', err);
       }
     };
-    const conn = peer.connect(PREFIX + code);
+    const conn = peer.connect(target);
     this.host = conn;
     conn.on('open', () => {
       this.owner.status.message = 'found your friend, fetching their world…';
-      const hello: GuestMessage = { t: 'hello', name, id: friendId(), making: this.making, build: BUILD };
+      const hello: GuestMessage = { t: 'hello', name, id: this.owner.myId, making: this.making, build: BUILD, cannot };
       conn.send(hello);
       // Timers keep running (slowly) in a background tab, unlike drawing: the host knows we are still here.
       this.pinger = setInterval(() => {

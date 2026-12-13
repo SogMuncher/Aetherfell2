@@ -10,14 +10,17 @@ import type { CheatValue } from './cheats';
 export type GuestMessage =
   /** `id` is the friend's own lasting id (kept in their browser), so their character waits for them between sessions. */
   /** `build`: which build of the game we run (net/build.ts); the host turns away another. */
-  | { t: 'hello'; name: string; id?: string; making?: Making; build?: string }
+  /** `cannot`: a station of this party we were sent to and could not reach (the host then carries our link there). */
+  | { t: 'hello'; name: string; id?: string; making?: Making; build?: string; cannot?: string }
   /** `earlier`: the few inputs before this one again, so one lost on the fast road costs nothing. */
   /** `ack`: the newest update we have built (the host builds the next ones on it); -1 = none yet. */
   | { t: 'input'; input: InputSnapshot; earlier?: InputSnapshot[]; ack?: number }
   /** "Still here": sent on a timer, so a friend whose game is in the background is not let go. */
   | { t: 'ping'; ack?: number }
   /** Asking the host to run a debug cheat; the host decides whether friends may. */
-  | { t: 'cheat'; cheat: string; value: CheatValue };
+  | { t: 'cheat'; cheat: string; value: CheatValue }
+  /** The party's own business (src/party): a road whose first message is one belongs to the party layer, not to play. */
+  | { t: 'party'; msg: unknown };
 
 /** The world as a guest takes it in (built from a SnapDelta, or whole in the checks). */
 export interface EntitySnapshot {
@@ -67,7 +70,11 @@ export type HostMessage =
   | { t: 'refuse'; build: string }
   | { t: 'shared'; log: SharedLog }
   | { t: 'snap'; snap: SnapDelta }
-  | { t: 'events'; events: SimEvent[] };
+  | { t: 'events'; events: SimEvent[] }
+  /** Your character is in a realm another friend runs: play there (`station`, its id on the meeting server). */
+  | { t: 'go'; station: string }
+  /** The party's own business (src/party), checked there. */
+  | { t: 'party'; msg: unknown };
 
 export type NetRole = 'solo' | 'host' | 'guest';
 

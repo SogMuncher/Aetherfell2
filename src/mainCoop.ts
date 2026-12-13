@@ -2,6 +2,9 @@
 import { applySharedLog } from './net/messages';
 import { GuestView } from './net/prediction';
 import type { NetSession } from './net';
+import { PartyDesk } from './party/partyDesk';
+import { isPartyMessage } from './party/partyMessages';
+import { RealmRun, type RunOrder } from './party/realmRun';
 import { GuestGround, Simulation } from './sim';
 import type { Command, InputSnapshot, Making, SimEvent } from './types';
 
@@ -33,15 +36,24 @@ export class CoopPlay {
   private readonly ground = new GuestGround();
   /** Guest: when we last forgot far-away land (ms). */
   private trimmedAt = 0;
+  /** Save host of a party that may split (src/party): who runs which realm. */
+  desk: PartyDesk | null = null;
+  /** We run one realm for the party (its save host has the rest). */
+  run: RealmRun | null = null;
 
   constructor(
     public sim: Simulation,
-    readonly net: NetSession,
+    public net: NetSession,
     private readonly hooks: CoopHooks,
   ) {}
 
   get guest(): boolean {
     return this.net.status.role === 'guest';
+  }
+
+  /** This game holds the whole world and may save it (solo, or the party's save host; not a guest or a realm's runner). */
+  get keepsSave(): boolean {
+    return !this.guest && this.run === null;
   }
 
   replace(next: Simulation): void {
@@ -53,13 +65,19 @@ export class CoopPlay {
   play(name: string, making: Making | undefined, host: boolean): void {
     this.localPlayerId = 'local';
     this.sim.enqueue({ type: 'join', playerId: 'local', name, making });
-    if (host) this.net.startHost((c) => this.sim.enqueue(c), () => this.sim.save(), (c) => this.hooks.guestCheat(c));
+    if (!host) return;
+    this.desk = new PartyDesk(this.net, () => this.sim.state);
+    this.net.startHost((c) => this.sim.enqueue(c), () => this.sim.save(), (c) => this.hooks.guestCheat(c), this.desk.door());
   }
 
   /** Join a friend's world by its code. Nothing changes here until their world arrives. */
   join(code: string, name: string, making?: Making): void {
-    this.net.join(code, name, {
+    // Everything below is for this session only: once we run a realm ourselves, the old link's words are no longer ours.
+    const net = this.net;
+    const mine = (): boolean => this.net === net;
+    net.join(code, name, {
       welcome: (playerId, save) => {
+        if (!mine()) return;
         const s = Simulation.fromSave(save);
         if (!s) return;
         this.localPlayerId = playerId;
@@ -67,9 +85,17 @@ export class CoopPlay {
         this.replace(s);
         this.hooks.joined();
       },
-      shared: (log) => applySharedLog(this.sim.state, log),
-      snapshot: (snap) => this.view.adopt(this.sim, this.localPlayerId, snap, performance.now()),
+      shared: (log) => {
+        if (mine()) applySharedLog(this.sim.state, log);
+      },
+      snapshot: (snap) => {
+        if (mine()) this.view.adopt(this.sim, this.localPlayerId, snap, performance.now());
+      },
+      party: (msg) => {
+        if (mine() && isPartyMessage(msg) && msg.k === 'run') this.runRealm(msg, code);
+      },
       events: (events) => {
+        if (!mine()) return;
         for (const e of events) {
           if (e.type === 'realmChanged') this.sim.followRealm(e.realm);
           else if (e.type === 'tileChanged') this.sim.tiles.setCell(e.x, e.y, e.cell);
@@ -78,6 +104,22 @@ export class CoopPlay {
         this.hooks.react(this.view.events(events, performance.now()));
       },
     }, making);
+  }
+
+  /** The party's save host asked us to run a realm: from now on we host it, and the old link to the save host is let go. */
+  private runRealm(order: RunOrder, code: string): void {
+    let run: RealmRun;
+    try {
+      run = new RealmRun(order, { meeting: this.net.meeting, code, coop: this.net.coop, myId: this.net.myId, playerId: this.localPlayerId, cheat: (c) => this.hooks.guestCheat(c) });
+    } catch (err) {
+      console.warn('could not take on a realm for the party', err);
+      return;
+    }
+    this.net.leave();
+    this.net = run.session;
+    this.run = run;
+    this.view.reset();
+    this.replace(run.sim);
   }
 
   /** One 50 ms tick with this game's keys. Solo/host: run the world and send what happened. Guest: send the keys and move ourselves at once. */
@@ -91,6 +133,8 @@ export class CoopPlay {
     this.sim.enqueue({ type: 'input', playerId: this.localPlayerId, input });
     const events = this.sim.step();
     this.net.broadcast(this.sim.state, events);
+    this.desk?.tick();
+    this.run?.after(events);
     this.hooks.react(events);
   }
 

@@ -1,4 +1,4 @@
-# One authority per realm (src/sim/shared.ts, src/sim/persistence/realmPack.ts, realmMirror.ts, src/net/realm*)
+# One authority per realm (src/sim/shared.ts, src/sim/persistence/realmPack.ts, realmMirror.ts, src/party/)
 
 **Purpose:** a party split between realms (some on the surface, some below) keeps playing everywhere. Each realm with a
 player in it is run by one player in it (its **runner**), with the same host code a single host uses today; the **save
@@ -37,5 +37,21 @@ let a realm's own rules know where they run (a realm is a world; who runs it is 
   every copy, mends itself after a lost one, and a realm restarted from it runs. Nothing in play uses it yet.
 - Step 3a (`sessionSmoke`): hosts and guests use links through one small interface (`net/roads.ts`), so whole sessions run in
   memory in the checks through the game's own co-op code (`mainCoop.ts`). Play is unchanged.
-- Next: the realm map, turns and friend-to-friend links; split travel; handovers and failures; time and bandwidth
-  limits checked in `authoritySmoke`.
+- Step 3b (`splitSmoke`): the save host can hand a realm to a friend, who runs it and feeds its friends; play still moves
+  the whole party (split travel is step 4). Measured in memory: the runner 3.6 ms a tick on average (worst 13 ms), 11 KB/s on
+  the party link, the save host's desk under 0.1 ms a tick, its copy about a second behind; a realm restarted from the copy
+  in 0.3 s; a friend relayed through the save host 11.5 KB/s, and its world agrees with the runner's.
+- Next: split travel; handovers and failures; time and bandwidth limits held through all of them.
+
+## Party links (src/party/)
+- `PartyDesk` (save host, beside its `NetSession`): the realm map. `assign` turns the old runner off and sends `run` (the realm's
+  pack, an id block, the shared record, the weather) to the friend on their own link; the runner answers from its new station
+  (`realmStation`: code, realm and turn), on a **party link** (first message `party`/`hello` with realm, turn, player).
+  News, copies in 16 KB pieces, its players (`here`) and grant requests (`low`) come up it; the record (`journalFrom` the
+  first changed line, `seen`, weather) goes down every 10 ticks when it changed, every 100 anyway.
+- `RealmRun` (the friend): its own host on the realm's station; it rebases its outbox on each record, adopts the save host's
+  weather, sends one copy piece a tick while the link has room, a new copy at most every 20 ticks and no more than 12 KB/s on
+  average; after the link drops it redials and starts copies over (`again`).
+- The code stays the party's door: a friend whose character is in a realm a friend runs is told `go` (the station); if it
+  cannot reach the station (`hello.cannot`), the save host carries its link over the party link (`via`, `CarriedRoad`).
+- A friend's guest gives up on a station that does not open in 8 s and goes back through the code.
