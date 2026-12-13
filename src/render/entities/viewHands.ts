@@ -13,6 +13,8 @@ export interface HandsFrame {
   guard: boolean;
   /** No swing, guard or charge under way: the bare fist rises into view to rest. */
   still: boolean;
+  /** Working a recipe (0..1): the off hand holds the piece. */
+  work: number;
   /** A spell being gathered (the caster's sheet). */
   channel: { spell: SpellId; t: number } | null;
   /** The walk's bob, the turn's drag and the item's weight on the main hand (m), shared by the other. */
@@ -39,7 +41,7 @@ export class ViewHands {
     const H = vp.height;
     const sp = f.channel ? spellFor(CONTENT, f.channel.spell) : undefined;
     const cast: { look: MoteLook; frac: number } | null = sp && f.channel ? { look: sp.look.motes, frac: Math.min(1, f.channel.t / Math.max(1, sp.channel)) } : null;
-    const want = cast ? def.cast : f.main ? (f.guard ? def.offGuard : def.off) : def.away;
+    const want = cast ? def.cast : f.main ? (f.guard ? def.offGuard : f.work > 0.5 ? def.work : def.off) : def.away;
     const off = this.off ?? (this.off = { ...def.away });
     const k = 1 - Math.exp(-def.follow * f.dt);
     off.x += (want.x - off.x) * k;

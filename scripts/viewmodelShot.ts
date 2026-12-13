@@ -163,5 +163,21 @@ for (const w of [null, 'gear:sword:iron:common']) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W / 2; x++) if (surface.pixels[y * W + x] !== before[y * W + x]) changed++;
   check(`casting lifts a glowing hand on the left (${w ?? 'fist'})`, changed > 300, `${changed} pixels`);
 }
+// Working a recipe: the hand at the top of a stroke, bare and with an axe (a run of frames so the motion eases in).
+for (const w of [null, 'gear:axe:iron:common']) {
+  pose(w, 'rest', 0);
+  const vm = new ViewModel();
+  shot(`still_work_${w ?? 'fist'}`, false, true, vm);
+  const before = surface.pixels.slice();
+  me.actor!.working = { recipe: 'planks', t: 0, x: me.pos.x, y: me.pos.y, hp: 99 };
+  for (let k = 0; k < 40; k++) {
+    me.actor!.working.t = k;
+    shot(`work_${w ?? 'fist'}_${k}`, false, false, vm);
+  }
+  let changed = 0;
+  for (let i = 0; i < before.length; i++) if (surface.pixels[i] !== before[i]) changed++;
+  delete me.actor!.working;
+  check(`working moves the hand (${w ?? 'fist'})`, changed > 300, `${changed} pixels`);
+}
 console.log(failed === 0 ? 'viewmodelShot: all passed' : `viewmodelShot: ${failed} failed`);
 if (failed) throw new Error('viewmodel checks failed');
