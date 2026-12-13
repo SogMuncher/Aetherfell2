@@ -4,6 +4,7 @@
  * so nothing can clip or run away.
  */
 import { Emitters } from './emitters';
+import type { Placement } from './emitters';
 import { RoomVerb } from './room';
 export interface ToneOpts {
   attack?: number;
@@ -285,7 +286,7 @@ export class AudioEngine {
    * listener in its own frame, `open` how clear the way is (0 behind walls: muffled, quieter, more echo), `prio` how much
    * it matters when channels run short. Null when everything playing matters more.
    */
-  spatial(right: number, up: number, ahead: number, open = 1, prio = 1): AudioNode | null {
-    return this.emitters.take({ right, up, ahead, open, prio });
+  spatial(right: number, up: number, ahead: number, open = 1, prio = 1, follow?: Placement['follow']): AudioNode | null {
+    return this.emitters.take({ right, up, ahead, open, prio, follow });
   }
 }

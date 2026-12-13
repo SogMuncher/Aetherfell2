@@ -40,6 +40,7 @@ export class Ambience {
     private e: AudioEngine,
     private at: (x: number, y: number, maxD: number) => AudioNode | null,
     private voiceOf: (ent: Entity) => VoiceProfile | null,
+    private pin: (x: number, y: number, z: number) => AudioNode | null,
   ) {
     this.layers = {
       wind: e.layer('lowpass', 420, 0.6, e.amb, true),
@@ -92,7 +93,7 @@ export class Ambience {
     s.wind = Math.min(1, wind / 8);
     s.dry = 1 - Math.min(1, rain * 2 + (sky ? soakAt(w, me.pos.x, me.pos.y) * 0.5 : 0));
     const day = !isNight(CONTENT.rules.day, w.time);
-    for (const [id, snd] of Object.entries(AMBIENT_SOUNDS)) this.maybe(id, snd, sky, day, now, openness);
+    for (const [id, snd] of Object.entries(AMBIENT_SOUNDS)) this.maybe(id, snd, sky, day, now, openness, me);
     // Creatures out there call now and then in their own voices: hunters by night, shy things by day.
     if (now > this.nextCall) {
       const awake = this.callers.filter((c) => (c.voice.calls === 'night' ? !day : c.voice.calls === 'day' ? day : false));
@@ -104,7 +105,7 @@ export class Ambience {
   }
 
   /** Plays a one-shot when it belongs here and now, and its time has come. */
-  private maybe(id: string, snd: AmbientSound, sky: boolean, day: boolean, now: number, openness: number): void {
+  private maybe(id: string, snd: AmbientSound, sky: boolean, day: boolean, now: number, openness: number, me: Entity): void {
     if ((snd.where === 'sky') !== sky || (snd.where === 'sky' && openness < 0.4) || (snd.time === 'day' && !day) || (snd.time === 'night' && day)) return;
     let strength = 1.5;
     for (const [k, need] of Object.entries(snd.needs ?? {}) as [AmbientNeed, number][]) {
@@ -121,7 +122,8 @@ export class Ambience {
     this.next.set(id, now + rnd(snd.every[0], snd.every[1]) / Math.max(0.5, Math.min(1.5, strength)));
     const dir = rnd(0, Math.PI * 2);
     const far = rnd(snd.far[0], snd.far[1]);
-    const out = this.e.spatial(Math.sin(dir) * far, snd.where === 'sky' ? far * rnd(0, 0.3) : 0, Math.cos(dir) * far, 1, 0.5);
+    // A spot out in the world, so the call stays there as you turn.
+    const out = this.pin(me.pos.x + Math.cos(dir) * far, me.pos.y + Math.sin(dir) * far, me.z + (snd.where === 'sky' ? far * rnd(0, 0.3) : 0));
     if (out) for (const p of snd.parts) this.part(out, p, now + (p.at ?? 0));
   }
 
