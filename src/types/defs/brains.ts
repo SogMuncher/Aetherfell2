@@ -34,6 +34,8 @@ export type BehaviourDef =
       upTo?: number;
       /** Only goes for enemies that come within this share of its senses (a boar charges what comes close). */
       within?: number;
+      /** Seconds after a kill that it lets other beasts and folk be (it has eaten); players it still goes for, and whoever goes for it, it fights. */
+      sated?: number;
     }
   /**
    * Casts at enemies it can see, the way a player does: picks one of the spells on its own sheet (`Sheet.spells`, whose

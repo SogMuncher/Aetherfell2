@@ -75,7 +75,7 @@
   treetops and roofs), lands (mode 'land') beside flockmates, by `lure` food or high up, and lifts off together;
   `actor.aloft` = no gravity (stunned flyers drop). `spook` bolts (flyers take off, walkers run) from fire, harm, another
   kind within `within`, or `ai.startled`, which `ecology/startle.ts` sets for brains with `startle` m from loud events;
-  its own kind within `spread` catch it. `hunt` takes `upTo` (prey mass ratio) and `within`; nobody chases a flyer overhead.
+  its own kind within `spread` catch it. `hunt` takes `upTo` (prey mass ratio), `within` and `sated` (seconds after a kill it lets beasts and folk go by, never players); nobody chases a flyer overhead.
   Wild cast: wolves, deer, finches, crows, foxes (den), hares, boars (sounder). Check: `wildSmoke`.
 - Needs (`content/needs.ts`: NEEDS, ERRANDS; `sheet.needs` 0..1, people only): grow by the hour, raise the behaviours they
   `drive` (`wantOf` in `waysOf`), ease at routine place words (`at`, 'work' = first morning place; may pay/earn coin,
