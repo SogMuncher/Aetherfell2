@@ -32,34 +32,59 @@ function build(tiles: WorldTiles, cx: number, cy: number, budget: Budget): void 
 
 /** Loads ground round the players, nearest first; `lastPos` (where each stood last step) gives where they are heading. */
 export function loadAhead(state: SimState, players: readonly Entity[], tiles: WorldTiles, ahead: number, lead: number, budget: Budget, lastPos: Map<number, Vec2>): void {
+  // Each place the players are in gets the step's budget of its own, so friends far apart each load as fast as one alone
+  // (a costly piece ends only its own place's step); what is left for later work is the least any place has left.
+  const of = placesOf(players, ahead);
+  const budgets = Array.from({ length: Math.max(1, ...of.map((k) => k + 1)) }, () => ({ left: budget.left, warm: budget.warm }));
   // Each player's spot, then where they will be `lead` seconds on (no further than the kept ground reaches past `ahead`).
-  const spots: { x: number; y: number; now: boolean }[] = [];
+  const spots: { x: number; y: number; now: boolean; b: Budget }[] = [];
   const most = (UNLOAD_KEEP - ahead - 1) * CHUNK_SIZE;
-  for (const p of players) {
+  players.forEach((p, n) => {
+    const b = budgets[of[n] ?? 0] ?? budget;
     const was = lastPos.get(p.id);
     lastPos.set(p.id, { x: p.pos.x, y: p.pos.y });
-    spots.push({ x: p.pos.x, y: p.pos.y, now: true });
-    if (!was) continue;
+    spots.push({ x: p.pos.x, y: p.pos.y, now: true, b });
+    if (!was) return;
     const dx = (p.pos.x - was.x) * 20 * lead;
     const dy = (p.pos.y - was.y) * 20 * lead;
     const k = Math.min(1, most / Math.max(1e-6, Math.hypot(dx, dy)));
     // A jump (a load, a fall through a pit, a realm) is not a heading.
-    if (Math.hypot(dx, dy) > 4 && Math.hypot(p.pos.x - was.x, p.pos.y - was.y) < 8) spots.push({ x: p.pos.x + dx * k, y: p.pos.y + dy * k, now: false });
-  }
-  for (let r = 0; r <= ahead && budget.left > 0; r++) {
+    if (Math.hypot(dx, dy) > 4 && Math.hypot(p.pos.x - was.x, p.pos.y - was.y) < 8) spots.push({ x: p.pos.x + dx * k, y: p.pos.y + dy * k, now: false, b });
+  });
+  for (let r = 0; r <= ahead && budgets.some((b) => b.left > 0); r++) {
     for (const p of spots) {
       const pcx = Math.floor(p.x / CHUNK_SIZE);
       const pcy = Math.floor(p.y / CHUNK_SIZE);
       // Ring r (square), so nearer chunks always come first.
-      for (let j = -r; j <= r && budget.left > 0; j++) {
-        for (let i = -r; i <= r && budget.left > 0; i++) {
+      for (let j = -r; j <= r && p.b.left > 0; j++) {
+        for (let i = -r; i <= r && p.b.left > 0; i++) {
           if (Math.max(Math.abs(i), Math.abs(j)) !== r || state.chunks.has(packKey(pcx + i, pcy + j))) continue;
           // The ground right round a traveller cannot wait (they jumped here): it is built at once, like a load.
-          build(tiles, pcx + i, pcy + j, r <= 1 && p.now ? { left: Infinity, warm: budget.warm } : budget);
+          build(tiles, pcx + i, pcy + j, r <= 1 && p.now ? { left: Infinity, warm: budget.warm } : p.b);
         }
       }
     }
   }
+  budget.left = Math.min(...budgets.map((b) => b.left));
+}
+
+/**
+ * Which place each player is in: a player joins the first one counted before whose ground (both rings of `ahead`
+ * chunks) overlaps theirs, or starts a new place. Each place loads with its own step's budget.
+ */
+export function placesOf(players: readonly Entity[], ahead: number): number[] {
+  const apart = (ahead * 2 + 1) * CHUNK_SIZE;
+  const of: number[] = [];
+  let n = 0;
+  players.forEach((p, i) => {
+    let at = -1;
+    for (let j = 0; j < i && at < 0; j++) {
+      const q = players[j];
+      if (q && Math.max(Math.abs(q.pos.x - p.pos.x), Math.abs(q.pos.y - p.pos.y)) < apart) at = of[j] ?? -1;
+    }
+    of.push(at >= 0 ? at : n++);
+  });
+  return of;
 }
 
 /** Builds missing chunks under a circle within the step's budget; true once all of them are in memory. */
