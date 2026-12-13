@@ -117,4 +117,15 @@ export const ROLES: Record<RoleId, RoleDef> = {
   },
 };
 
-export const VILLAGER_NAMES: readonly string[] = ['Aldric', 'Brenna', 'Cedric', 'Dagny', 'Edda', 'Fenwick', 'Gwen', 'Hobb', 'Isolde', 'Jory', 'Kestrel', 'Linnet', 'Marrow', 'Nell', 'Osric', 'Piety', 'Rook', 'Sabine', 'Tamsin', 'Wendel'];
+// Shuffled so neighbours rarely share a first letter; a length coprime with 3 keeps each town's names apart.
+export const VILLAGER_NAMES: readonly string[] = [
+  'Cuthbert', 'Arn', 'Yarrow', 'Saffi', 'Prudence', 'Rosamund', 'Alwin', 'Una', 'Wilmot', 'Brenna', 'Annis',
+  'Aldric', 'Kit', 'Odo', 'Ardith', 'Hale', 'Bede', 'Fulk', 'Peregrine', 'Quenna', 'Godwin', 'Cedric', 'Hester',
+  'Ebba', 'Osric', 'Greer', 'Kestrel', 'Colm', 'Rook', 'Verity', 'Mabel', 'Moll', 'Farrow', 'Joan', 'Thea', 'Wren',
+  'Margery', 'Tobin', 'Jago', 'Bryony', 'Agnes', 'Swithin', 'Della', 'Kenric', 'Clemence', 'Nell', 'Leofric',
+  'Dagny', 'Ivo', 'Sigrid', 'Garth', 'Lark', 'Jessamy', 'Ansel', 'Ulric', 'Emmet', 'Dunstan', 'Merrick', 'Nesta',
+  'Radulf', 'Freya', 'Hilda', 'Dorcas', 'Elspeth', 'Oswin', 'Tamsin', 'Ruth', 'Eadric', 'Sabine', 'Fenwick', 'Orrin',
+  'Wat', 'Winifred', 'Perrin', 'Tilda', 'Bram', 'Piety', 'Nyle', 'Thurstan', 'Idony', 'Mott', 'Selwyn', 'Cade',
+  'Isolde', 'Huw', 'Ingrid', 'Linnet', 'Edda', 'Bertram', 'Lorna', 'Hobb', 'Orla', 'Gisela', 'Marrow', 'Mildred',
+  'Jory', 'Gwen', 'Rowan', 'Harald', 'Wendel', 'Esme',
+];
