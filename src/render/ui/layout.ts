@@ -154,7 +154,11 @@ export const LAYOUT_CSS = `
 #ui .menu .keys { text-align: left; font-size: 12px; color: var(--text-soft); columns: 2; margin-top: 12px; }
 #ui .hidden { display: none !important; }
 #ui.prestart > :not(.menu):not(style) { display: none !important; }
-#ui.prestart > .net.busy { display: block !important; white-space: pre-wrap; max-width: 340px; font-size: 14px; }
+#ui.prestart > .net.busy, #ui.prestart > .log:not(:empty) { display: block !important; position: absolute; left: 50% !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; width: max-content; max-width: min(520px, calc(100vw - 32px)); text-align: center; white-space: pre-wrap; font-size: 14px; }
+#ui.prestart > .net.busy { bottom: 22px !important; }
+#ui.prestart > .log { bottom: 72px !important; }
+#ui .menu input.want { outline: 2px solid var(--warn); outline-offset: 1px; animation: af-want .32s ease-in-out 2; }
+@keyframes af-want { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 #ui .debug { position: absolute; left: 14px; top: 60px; font-size: 11px; white-space: pre; background: #0008; padding: 4px 6px; }
 #ui .downed { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font: 28px var(--serif); color: var(--warn); }
 #ui .say { position: absolute; transform: translate(-50%, -100%); font-size: 12px; white-space: nowrap; }
