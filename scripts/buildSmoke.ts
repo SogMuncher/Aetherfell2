@@ -59,7 +59,8 @@ for (const raised of [false, true]) {
   const kitBefore = box();
   const cells = (): Set<string> => {
     const out = new Set<string>();
-    for (let j = -24; j <= 4; j++) for (let i = -14; i <= 14; i++) for (let k = 0; k < 6; k++) {
+    // From below your feet too: on a slope the hovel stands partly lower than you.
+    for (let j = -24; j <= 4; j++) for (let i = -14; i <= 14; i++) for (let k = -4; k < 6; k++) {
       const [x, y, z] = [Math.floor(me.pos.x) + i, Math.floor(me.pos.y) + j, Math.floor(me.z) + k];
       if (solid(x, y, z)) out.add(`${x},${y},${z}`);
     }

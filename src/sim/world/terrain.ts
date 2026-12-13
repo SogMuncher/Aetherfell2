@@ -24,6 +24,13 @@ function smoothstep(a: number, b: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** 0..1 noise as `count` flat levels, each easing up to the next over the top `rise` share of its band. */
+function stepped(n: number, count: number, rise: number): number {
+  const v = Math.max(0, Math.min(0.9999, n)) * count;
+  const level = Math.floor(v);
+  return (level + smoothstep(1 - rise, 1, v - level)) / count;
+}
+
 export function octavesFor(detail: number): number {
   if (detail <= 1) return 6;
   if (detail <= 4) return 5;
@@ -41,21 +48,31 @@ export class Terrain implements WorldSampler {
     landsBySeed.set(seed, this);
   }
 
-  /** The bare shape of the land: the sum of content's land layers (continents, hills, mountains, bumps). */
+  /** The bare shape of the land: the sum of content's land layers (continents, hills, mountains, bumps), each where its masks allow. */
   rawGround(x: number, y: number, octaves = 6): number {
     const s = this.seed;
     let g = 0;
+    let moist = Number.NaN;
+    let warm = Number.NaN;
     for (const l of CONTENT.world.land) {
       if (l.nearOnly !== undefined && octaves < l.nearOnly) continue;
       let m = 1;
       if (l.mask) {
-        const k = l.mask;
-        m = smoothstep(k.from, k.to, fbm(s + k.salt, x / k.scale, y / k.scale, k.octaves));
+        for (const k of Array.isArray(l.mask) ? l.mask : [l.mask]) {
+          let v: number;
+          if (!('field' in k)) v = fbm(s + k.salt, x / k.scale, y / k.scale, k.octaves);
+          else if (k.field === 'land') v = g;
+          else if (k.field === 'moisture') v = Number.isNaN(moist) ? (moist = this.moisture(x, y)) : moist;
+          else v = Number.isNaN(warm) ? (warm = this.heat(x, y, 0)) : warm;
+          m *= smoothstep(k.from, k.to, v);
+          if (!(m > 0)) break;
+        }
         if (!(m > 0)) continue;
       }
       const o = Math.min(octaves, l.octaves);
-      const n = l.noise === 'ridge' ? ridge(s + l.salt, x / l.scale, y / l.scale, o) : fbm(s + l.salt, x / l.scale, y / l.scale, o);
-      g += l.mask ? (n - l.centre) * l.amount * m : (n - l.centre) * l.amount;
+      let n = l.noise === 'ridge' ? ridge(s + l.salt, x / l.scale, y / l.scale, o) : fbm(s + l.salt, x / l.scale, y / l.scale, o);
+      if (l.steps) n = stepped(n, l.steps.count, l.steps.rise);
+      g += (n - l.centre) * l.amount * m;
     }
     return g;
   }
@@ -170,9 +187,17 @@ export class Terrain implements WorldSampler {
     return fbm(this.seed + m.salt, x / m.scale, y / m.scale, m.octaves);
   }
 
-  /** The first biome (in content order) whose height and moisture bounds fit this point. */
+  /** Warmth 0..1 at a point `g` m high: a slow field of warm and cold lands, colder with height. */
+  heat(x: number, y: number, g: number): number {
+    const h = CONTENT.world.heat;
+    const n = (fbm(this.seed + h.salt, x / h.scale, y / h.scale, h.octaves) - 0.5) * h.contrast + h.mid;
+    return Math.max(0, Math.min(1, n - Math.max(0, g) * h.lapse));
+  }
+
+  /** The first biome (in content order) whose height, moisture and warmth bounds fit this point. */
   biomeAt(x: number, y: number, g: number): BiomeId {
     let m = Number.NaN;
+    let h = Number.NaN;
     let last: BiomeId = 'meadow';
     for (const [id, b] of Object.entries(CONTENT.biomes)) {
       last = id;
@@ -183,6 +208,11 @@ export class Terrain implements WorldSampler {
         if (Number.isNaN(m)) m = this.moisture(x, y);
         if (w.wetter !== undefined && !(m > w.wetter)) continue;
         if (w.drier !== undefined && !(m < w.drier)) continue;
+      }
+      if (w.warmer !== undefined || w.colder !== undefined) {
+        if (Number.isNaN(h)) h = this.heat(x, y, g);
+        if (w.warmer !== undefined && !(h > w.warmer)) continue;
+        if (w.colder !== undefined && !(h < w.colder)) continue;
       }
       return id;
     }

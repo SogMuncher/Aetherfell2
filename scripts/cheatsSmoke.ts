@@ -185,14 +185,15 @@ function cheat(sim: Simulation, id: string, value: CheatValue = null, who = 'loc
   const p = me.player;
   cheat(sim, 'maxHp', 500);
   cheat(sim, 'gold', 300);
-  cheat(sim, 'toCoords', '40 -25');
+  // Dry, level land on seed 777: the zaps below aim along the ground and soak it at your feet.
+  cheat(sim, 'toCoords', '-60 4');
   run(sim, 1);
   check('set max health fills it', me.maxHp === 500 && me.hp === 500);
   check('give money', (bagOf(me).find((s) => s.id === CONTENT.rules.currency)?.count ?? 0) >= 300);
-  check('teleport to a map spot', Math.abs(me.pos.x - 40) < 1 && Math.abs(me.pos.y + 25) < 1, `${me.pos.x.toFixed(0)}, ${me.pos.y.toFixed(0)}`);
+  check('teleport to a map spot', Math.abs(me.pos.x + 60) < 1 && Math.abs(me.pos.y - 4) < 1, `${me.pos.x.toFixed(0)}, ${me.pos.y.toFixed(0)}`);
   cheat(sim, 'toCoords', 'nowhere');
   run(sim, 1);
-  check('bad map spots are refused', Math.abs(me.pos.x - 40) < 1);
+  check('bad map spots are refused', Math.abs(me.pos.x + 60) < 1);
   cheat(sim, 'daySpeed', 0);
   run(sim, 1);
   const t0 = sim.state.weather.time;

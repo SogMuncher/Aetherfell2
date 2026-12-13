@@ -14,7 +14,10 @@ for (const raised of [false, true]) {
   const s = sim.state;
   const { spawn } = spawner(sim);
   if (raised) {
-    const z0 = Math.floor(me.z) + 2;
+    // Above the highest ground under it, so no hillside pokes through the floor.
+    let top = me.z;
+    for (let j = -20; j <= 20; j++) for (let i = -20; i <= 20; i++) top = Math.max(top, sim.tiles.ground(me.pos.x + i, me.pos.y + j));
+    const z0 = Math.floor(top) + 2;
     for (let j = -20; j <= 20; j++) for (let i = -20; i <= 20; i++) s.volume.set(Math.floor(me.pos.x) + i, Math.floor(me.pos.y) + j, z0, CUBE, STONE);
     me.z = me.prevZ = z0 + 1;
   }

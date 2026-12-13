@@ -9,14 +9,23 @@ export const WORLD: WorldGenDef = {
   land: [
     // Continents and seas.
     { noise: 'fbm', salt: 0, scale: 2600, octaves: 4, centre: 0.44, amount: 260 },
-    // Rolling hills.
-    { noise: 'fbm', salt: 50, scale: 380, octaves: 4, centre: 0.5, amount: 44 },
+    // Rolling hills, fading out on dry plains and on low coastal flats (steppe, marsh and beach lie flat).
+    { noise: 'fbm', salt: 50, scale: 380, octaves: 4, centre: 0.5, amount: 44, mask: [{ field: 'moisture', from: 0.42, to: 0.62 }, { field: 'land', from: 0, to: 26 }] },
+    // Dry tablelands: wide flats broken by low escarpments.
+    { noise: 'fbm', salt: 120, scale: 900, octaves: 2, centre: 0.5, amount: 42, steps: { count: 4, rise: 0.4 }, mask: { field: 'moisture', from: 0.46, to: 0.34 } },
+    // Wet uplands: broken knolls, cut by gullies, where woods grow.
+    { noise: 'fbm', salt: 130, scale: 110, octaves: 2, centre: 0.5, amount: 22, nearOnly: 3, mask: [{ field: 'moisture', from: 0.5, to: 0.6 }, { field: 'land', from: 6, to: 20 }] },
+    { noise: 'ridge', salt: 140, scale: 210, octaves: 3, centre: 0.33, amount: -14, nearOnly: 3, mask: [{ field: 'moisture', from: 0.52, to: 0.62 }, { field: 'land', from: 8, to: 22 }] },
     // Ridged mountain ranges, only where the range mask rises.
     { noise: 'ridge', salt: 70, scale: 640, octaves: 5, centre: 0, amount: 300, mask: { salt: 90, scale: 1500, octaves: 3, from: 0.5, to: 0.72 } },
+    // Rocky tors on high ground.
+    { noise: 'ridge', salt: 150, scale: 80, octaves: 2, centre: 0.3, amount: 10, nearOnly: 3, mask: { field: 'land', from: 70, to: 110 } },
     // Small bumps you feel underfoot (close up only).
     { noise: 'fbm', salt: 33, scale: 24, octaves: 2, centre: 0.5, amount: 2.2, nearOnly: 5 },
   ],
   moisture: { salt: 200, scale: 1100, octaves: 3 },
+  // Warm and cold lands some kilometres across; height cools them, so the snow line rises in warm lands and falls in cold.
+  heat: { salt: 230, scale: 5000, octaves: 3, contrast: 1.6, mid: 0.55, lapse: 0.0026 },
   woods: { salt: 300, scale: 90, from: 0.38, to: 0.66, min: 0.3, gain: 1.6 },
   // Ways join the places of the world: each place keeps a grade (content/sites.ts `way`) and a link is as good as the lesser end.
   roads: {
@@ -82,5 +91,5 @@ export const WORLD: WorldGenDef = {
       piers: [1, 3],
     },
   },
-  far: { rock: [122, 118, 110], steep: 0.78, snow: [228, 234, 244], snowLine: 150, snowJitter: 40, road: [128, 108, 76] },
+  far: { rock: [122, 118, 110], steep: 0.78, snow: [228, 234, 244], snowHeat: 0.18, snowJitter: 0.08, road: [128, 108, 76] },
 };
