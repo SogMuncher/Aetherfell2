@@ -4,6 +4,7 @@ import type { DataConnection } from 'peerjs';
 import type { CheatValue, EntitySnapshot, GuestMessage, InputSnapshot, Making, NetStatus, SharedLog, SimEvent } from '../types';
 import { inputHasPress, isHostMessage, packFast, unpackFast } from './messages';
 import { GuestFeed } from './guestFeed';
+import { BUILD, buildProblem } from './build';
 import { PREFIX, friendId, netProblem, openFast, peerOptions, sendFast } from './peerSetup';
 
 /** A guest says "still here" this often (ms), even while its tab is in the background. */
@@ -141,6 +142,13 @@ export class GuestLink {
       const raw = data instanceof Uint8Array || data instanceof ArrayBuffer ? unpackFast(data) : data;
       if (!isHostMessage(raw)) return;
       this.heard = performance.now();
+      // Another build: stop with the reason (rejoining would only be turned away again).
+      const other = raw.t === 'refuse' ? buildProblem(BUILD, raw.build) : raw.t === 'welcome' ? buildProblem(BUILD, raw.build) : null;
+      if (other || raw.t === 'refuse') {
+        this.inGame = false;
+        fail(other ?? 'Your friend\'s game turned this one away.');
+        return;
+      }
       if (raw.t === 'welcome') {
         if (this.timer) clearTimeout(this.timer);
         this.timer = null;
@@ -166,7 +174,7 @@ export class GuestLink {
     this.host = conn;
     conn.on('open', () => {
       this.owner.status.message = 'found your friend, fetching their world…';
-      const hello: GuestMessage = { t: 'hello', name, id: friendId(), making: this.making };
+      const hello: GuestMessage = { t: 'hello', name, id: friendId(), making: this.making, build: BUILD };
       void conn.send(hello);
       // Timers keep running (slowly) in a background tab, unlike drawing: the host knows we are still here.
       this.pinger = setInterval(() => {

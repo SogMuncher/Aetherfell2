@@ -9,7 +9,8 @@ import type { CheatValue } from './cheats';
 /** Guest → host */
 export type GuestMessage =
   /** `id` is the friend's own lasting id (kept in their browser), so their character waits for them between sessions. */
-  | { t: 'hello'; name: string; id?: string; making?: Making }
+  /** `build`: which build of the game we run (net/build.ts); the host turns away another. */
+  | { t: 'hello'; name: string; id?: string; making?: Making; build?: string }
   /** `earlier`: the few inputs before this one again, so one lost on the fast road costs nothing. */
   /** `ack`: the newest update we have built (the host builds the next ones on it); -1 = none yet. */
   | { t: 'input'; input: InputSnapshot; earlier?: InputSnapshot[]; ack?: number }
@@ -61,7 +62,9 @@ export interface SharedLog {
 
 /** Host → guest */
 export type HostMessage =
-  | { t: 'welcome'; playerId: string; save: Uint8Array }
+  | { t: 'welcome'; playerId: string; save: Uint8Array; build?: string }
+  /** Turned away at the door: the friend runs another build (`build` = the host's). */
+  | { t: 'refuse'; build: string }
   | { t: 'shared'; log: SharedLog }
   | { t: 'snap'; snap: SnapDelta }
   | { t: 'events'; events: SimEvent[] };
