@@ -77,7 +77,7 @@ export interface TileInfo {
   readonly meltsInto?: TileKind;
   /** How much of their speed sliding things keep each second (ice ≈ 0.6; default 0.02). */
   readonly slide?: number;
-  /** Colour seen from far away. Default: the average colour of its floor surface. */
+  /** Colour seen from far away, for a tile with no picture (a picture's own average is used). Default: its floor surface's average. */
   readonly far?: RGB;
   /** 0..1: how much leafy canopy it makes when seen from far away (trees 1). */
   readonly crown?: number;
