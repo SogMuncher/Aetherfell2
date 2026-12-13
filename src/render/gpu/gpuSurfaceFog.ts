@@ -117,7 +117,7 @@ export class GpuSurfaceFog {
     gl.bindVertexArray(null);
   }
 
-  /** Where fog lies from the realm, open water and damp land, worked out on coarse squares now and then. */
+  /** Where fog lies from the realm and its biomes, open water and damp land, worked out on coarse squares now and then. */
   private fillAmount(realm: string, env: Env, weather: WeatherState, eye: { x: number; y: number }, tiles: ReadonlyTiles): number {
     for (let j = 0; j <= SPAN; j++) {
       for (let i = 0; i <= SPAN; i++) {
@@ -138,7 +138,8 @@ export class GpuSurfaceFog {
         const x = this.ox + (i + 0.5) * AMOUNT;
         const y = this.oy + (j + 0.5) * AMOUNT;
         const wet = env.open ? Math.max(this.water.at(x, y) * F.from.water, Math.max(0, (airMoisture(x, y) - 0.55) * 2.5) * F.from.damp) : 0;
-        const a = Math.min(1, (base + wet) * k);
+        const lie = env.open ? (CONTENT.biomes[tiles.biome(x, y)]?.surfaceFog ?? 1) : 1;
+        const a = Math.min(1, (base * lie + wet) * k);
         this.amount[j * AN + i] = Math.round(a * 255);
         most = Math.max(most, a);
       }
