@@ -4,6 +4,7 @@ import { CONTENT, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
 import { Ambience } from './ambience';
 import type { SoundWorld } from './acoustics';
+import type { Spot } from './emitters';
 import { hear } from './soundPaths';
 import { MusicEngine, STYLE_IDS } from './music';
 import type { MusicStatus, StyleId } from './music';
@@ -73,7 +74,7 @@ export class GameAudio {
     e.sfx.gain.value = this.mix.effects;
     e.sfxEcho.gain.value = this.mix.effects;
     e.amb.gain.value = 0.9 * this.mix.ambience;
-    this.ambience = new Ambience(e, (x, y, d) => this.at(x, y, d, undefined, 0.6), (o) => this.voiceOf(o));
+    this.ambience = new Ambience(e, (x, y, d) => this.at(x, y, d, undefined, 0.6), (o) => this.voiceOf(o), (x, y, z) => this.pin(x, y, z, 0.5));
     try {
       const musicOut = e.ctx.createGain();
       musicOut.gain.value = MUSIC_TRIM;
@@ -183,14 +184,29 @@ export class GameAudio {
     const l = this.listener;
     // A sound with no height of its own sits on the ground where it is (the listener's height would bury it on a slope).
     const sz = z ?? this.tiles?.ground(x, y) ?? l.z;
-    if (!this.matter || w.d <= 1.2) return e.spatial(w.right, w.up, w.ahead, 1, prio);
+    // The sound stays where it happened while you turn and walk.
+    const here = (): readonly [Spot, null] => [this.where(x, y, z), null];
+    if (!this.matter || w.d <= 1.2) return e.spatial(w.right, w.up, w.ahead, 1, prio, here);
     const h = hear(this.matter, l.x, l.y, l.z, x, y, sz, e.room.points(), e.ctx.currentTime);
-    if (h.gain >= 1) return e.spatial(w.right, w.up, w.ahead, 1, prio);
-    if (!h.from || h.gain <= h.through) return e.spatial(w.right, w.up, w.ahead, h.through, prio);
+    if (h.gain >= 1) return e.spatial(w.right, w.up, w.ahead, 1, prio, here);
+    if (!h.from || h.gain <= h.through) return e.spatial(w.right, w.up, w.ahead, h.through, prio, here);
     // Heard from the opening it gets out by, as far away as the way it walks; its lows still come through the wall.
-    const o = this.where(h.from.x, h.from.y, h.from.z - 1.6);
+    const from = h.from;
+    const o = this.where(from.x, from.y, from.z - 1.6);
     const k = h.way / Math.max(0.5, o.d);
-    return e.emitters.take({ right: o.right * k, up: o.up * k, ahead: o.ahead * k, open: h.gain, prio, through: { right: w.right, up: w.up, ahead: w.ahead, level: h.through } });
+    const out = (): readonly [Spot, Spot] => {
+      const g = this.where(from.x, from.y, from.z - 1.6);
+      return [{ right: g.right * k, up: g.up * k, ahead: g.ahead * k }, this.where(x, y, z)];
+    };
+    return e.emitters.take({ right: o.right * k, up: o.up * k, ahead: o.ahead * k, open: h.gain, prio, through: { right: w.right, up: w.up, ahead: w.ahead, level: h.through }, follow: out });
+  }
+
+  /** A positioned output for a sound with no walls in the way (far calls, birds overhead): it keeps its place in the world. */
+  pin(x: number, y: number, z: number, prio = 1): AudioNode | null {
+    const e = this.e;
+    if (!e) return null;
+    const w = this.where(x, y, z);
+    return e.spatial(w.right, w.up, w.ahead, 1, prio, () => [this.where(x, y, z), null]);
   }
 
   /** Takes the timing of the line this speaker just voiced, so its words can be shown as they are heard. */
@@ -280,6 +296,7 @@ export class GameAudio {
       const key = this.music ? NOTE_NAMES.indexOf(this.music.status().key) : -1;
       if (key >= 0) this.keyRoot = key;
     }
+    e.emitters.follow();
     amb.update(state, tiles, me, dt);
     e.room.update(dt, me, matter, CONTENT.realms[state.realm]?.sky === false);
     this.crafts.update(this, state, me, dt);

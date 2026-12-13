@@ -9,6 +9,15 @@ export interface Placement {
   prio: number;
   /** A sound heard from an opening also comes straight through the wall, low and quiet, from where it really is. */
   through?: { right: number; up: number; ahead: number; level: number };
+  /** Where it is now in the listener's frame (it stays put in the world while you turn and walk); main spot, then the through spot. */
+  follow?: () => readonly [Spot, Spot | null];
+}
+
+/** Metres right, up and ahead of the listener. */
+export interface Spot {
+  right: number;
+  up: number;
+  ahead: number;
 }
 
 const POOL = {
@@ -25,6 +34,9 @@ const POOL = {
   wallTone: 380,
   /** Extra echo for a sound that only reaches you round walls (heard by its reflections). */
   wallEcho: 0.3,
+  /** Seconds between re-aiming held channels as the listener moves, and the glide to the new direction. */
+  followEvery: 0.05,
+  followGlide: 0.03,
 };
 
 interface Slot {
@@ -41,6 +53,7 @@ interface Use {
   until: number;
   slot: Slot;
   twin?: Use;
+  follow?: () => readonly [Spot, Spot | null];
 }
 
 export class Emitters {
@@ -48,6 +61,7 @@ export class Emitters {
   private readonly uses = new WeakMap<AudioNode, Use>();
   /** Sounds dropped because every channel held something more important (console: aetherfellMusic.sounds()). */
   dropped = 0;
+  private followAt = 0;
 
   constructor(
     private readonly ctx: AudioContext,
@@ -73,7 +87,7 @@ export class Emitters {
     this.aim(slot, p, d, level, tone, Math.min(1, d / (d + 12) + (1 - open) * POOL.wallEcho), now);
     const gain = ctx.createGain();
     gain.connect(slot.lp);
-    const use: Use = { gain, score, until: now + POOL.minHold, slot };
+    const use: Use = { gain, score, until: now + POOL.minHold, slot, follow: p.follow };
     slot.use = use;
     this.uses.set(gain, use);
     const th = p.through;
@@ -115,15 +129,34 @@ export class Emitters {
     }
   }
 
-  private aim(slot: Slot, p: { right: number; up: number; ahead: number }, d: number, level: number, tone: number, echo: number, now: number): void {
+  private aim(slot: Slot, p: Spot, d: number, level: number, tone: number, echo: number, now: number): void {
     slot.lp.frequency.setValueAtTime(tone, now);
     slot.level.gain.setValueAtTime(level, now);
     slot.echo.gain.setValueAtTime(echo, now);
+    this.point(slot, p, d, now, 0);
+  }
+
+  private point(slot: Slot, p: Spot, d: number, now: number, glide: number): void {
     // Right on top of the listener a direction means nothing: ease toward straight ahead.
     const near = Math.min(1, d / 1.5);
-    slot.panner.positionX.setValueAtTime(p.right * near, now);
-    slot.panner.positionY.setValueAtTime(p.up * near, now);
-    slot.panner.positionZ.setValueAtTime(-(p.ahead * near + (1 - near)), now);
+    const v = [p.right * near, p.up * near, -(p.ahead * near + (1 - near))] as const;
+    const ps = [slot.panner.positionX, slot.panner.positionY, slot.panner.positionZ];
+    ps.forEach((q, i) => (glide > 0 ? q.setTargetAtTime(v[i] ?? 0, now, glide) : q.setValueAtTime(v[i] ?? 0, now)));
+  }
+
+  /** Call every frame: sounds still playing keep their place in the world as the listener turns and walks. */
+  follow(): void {
+    const now = this.ctx.currentTime;
+    if (now < this.followAt) return;
+    this.followAt = now + POOL.followEvery;
+    for (const s of this.slots) {
+      const u = s.use;
+      if (!u?.follow || u.until <= now) continue;
+      const [main, through] = u.follow();
+      this.point(s, main, Math.hypot(main.right, main.up, main.ahead), now, POOL.followGlide);
+      const tw = u.twin;
+      if (tw && through && tw.slot.use === tw && tw.until > now) this.point(tw.slot, through, Math.hypot(through.right, through.up, through.ahead), now, POOL.followGlide);
+    }
   }
 
   /** How much the sound playing into `dst` matters (undefined for outputs that are not positioned). */
