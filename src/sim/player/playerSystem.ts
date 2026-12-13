@@ -198,8 +198,10 @@ function wake(ctx: SimContext, e: Entity): void {
   // Your waking spot by the road is on the surface: in a realm a wipe carries you out of (the underworld), you come
   // to beside a friend still on their feet instead (if none were, the party wipe has already taken you all up).
   const friend = ctx.content.realms[ctx.state.realm]?.wipe !== undefined ? standingFriend(ctx, e) : undefined;
-  e.pos.x = friend ? friend.pos.x : p.respawn.x;
-  e.pos.y = friend ? friend.pos.y : p.respawn.y;
+  const town = friend ? undefined : nearestTown(ctx, e);
+  const at = friend ? friend.pos : (town?.at ?? p.respawn);
+  e.pos.x = at.x;
+  e.pos.y = at.y;
   e.prev.x = e.pos.x;
   e.prev.y = e.pos.y;
   e.z = e.prevZ = friend ? friend.z : ctx.tiles.ground(e.pos.x, e.pos.y) + 1;
@@ -209,7 +211,26 @@ function wake(ctx: SimContext, e: Entity): void {
   // Up again whole, as a friend's revive leaves you: lost limbs grow back.
   delete e.severed;
   delete e.limbHarm;
-  ctx.emit({ type: 'notice', player: e.id, text: friend ? `You come to beside ${friend.player?.name ?? 'your friend'}, aching but alive. Your bag lies where you fell.` : 'You wake by the road, aching but alive. Your bag lies where you fell.' });
+  const where = friend ? `come to beside ${friend.player?.name ?? 'your friend'}` : town ? `wake in ${town.name}` : 'wake by the road';
+  ctx.emit({ type: 'notice', player: e.id, text: `You ${where}, aching but alive. Your bag lies where you fell.` });
+}
+
+/** The square of the peopled place the party has found that lies nearer where you fell than the road you set out from. */
+function nearestTown(ctx: SimContext, e: Entity): { at: { x: number; y: number }; name: string } | undefined {
+  const p = e.player;
+  if (!p) return undefined;
+  let best: { at: { x: number; y: number }; name: string } | undefined;
+  let bestD = Math.hypot(p.respawn.x - e.pos.x, p.respawn.y - e.pos.y);
+  for (const l of ctx.state.locations) {
+    const sq = l.landmarks?.square;
+    if (!l.discovered || !sq || !ctx.content.sites[l.kind]?.villagers?.length) continue;
+    const d = Math.hypot(sq.x - e.pos.x, sq.y - e.pos.y);
+    if (d < bestD) {
+      best = { at: sq, name: l.name };
+      bestD = d;
+    }
+  }
+  return best;
 }
 
 /** The nearest other traveller in this world who is on their feet. */

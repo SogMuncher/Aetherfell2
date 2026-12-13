@@ -9,7 +9,7 @@
   only a worn one opens (`wornGlider`). `glide.trail` = motes left behind each wingtip. Check: `glideSmoke`.
 - `rpg/rpgSystem.ts`: skills grow by doing, pick up/use/drop/wear items, shared party quest log. Bag layout is UI-only.
   The bag is `actor.inventory` (players and creatures alike, `bagOf(e)`); a thing's `carries` loot fills it at spawn and
-  all of it drops on death (plus `onDestroy.loot`). A player who wakes away (or a wiped party) leaves it as one
+  all of it drops on death (plus `onDestroy.loot`). A player who wakes alone comes to in the square of the nearest found peopled place nearer than `player.respawn`, else at it (`wake`, playerSystem); one who wakes away (or a wiped party) leaves the bag as one
   `rules.items.fallenBag` (a `store` thing, `spent`: gone once emptied, no `despawn`) where they fell. Creatures ask for the player's pick-up/throw via `actor.wantPick/wantThrow`.
   Big things (crates, pots, barrels) are lifted and heaved by everyone through `actor.holding` + `wantLift/wantHeave` (`rpg/carrying.ts`); the player's F key asks the same way.
 - Gathering and making (`content/crafting.ts`, `sim/rpg/crafting.ts`, check `makingSmoke`): broken stuff (tile, 3D cell, or a
