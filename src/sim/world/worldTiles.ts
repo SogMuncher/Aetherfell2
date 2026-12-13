@@ -2,6 +2,7 @@ import type { BiomeId, Chunk, ShownState, SimState, TileAccess, TileCellData, Ti
 import { CHUNK_SIZE, SHOWN_STATES, TICK_RATE, Tile, packKey } from '../../types';
 import { TILES } from '../../content/tiles';
 import { CONTENT } from '../../content';
+import { FILMS } from '../../content/matterStates';
 import { chunkRows, emptyChunk } from './chunkgen';
 import { buildSpansChunk } from './crossings';
 import { generateLatticeChunk, roofLatticeChunk } from './underworld';
@@ -216,7 +217,9 @@ export class WorldTiles implements TileAccess {
     return out;
   }
 
-  private touch(c: Chunk, x: number, y: number): void {
+  private touch(c: Chunk, x: number, y: number, film = false): void {
+    if (!film) delete c.filmOnly;
+    else if (!c.dirty) c.filmOnly = true;
     c.dirty = true;
     c.version++;
     this.state.tileChanges.add(packKey(Math.floor(x), Math.floor(y)));
@@ -227,7 +230,7 @@ export class WorldTiles implements TileAccess {
     const nv = Math.max(0, Math.min(255, Math.round(v)));
     if (c[field][i] === nv) return;
     c[field][i] = nv;
-    this.touch(c, x, y);
+    this.touch(c, x, y, FILMS.includes(field as ShownState));
   }
 
   setKind(x: number, y: number, kind: TileKind): void {
@@ -282,6 +285,7 @@ export class WorldTiles implements TileAccess {
     c.fuel[i] = cell.fuel;
     c.door[i] = cell.door;
     for (const s of SHOWN_STATES) c[s][i] = cell[s];
+    delete c.filmOnly;
     c.dirty = true;
     c.version++;
     const k = packKey(Math.floor(x), Math.floor(y));

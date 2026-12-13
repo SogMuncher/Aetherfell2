@@ -135,6 +135,8 @@ export interface Chunk {
   level: Float32Array;
   /** Changed since generation — only dirty chunks are saved. */
   dirty: boolean;
+  /** Its only changes so far were films that dry (wet, blood): once they have, it is as the seed made it again. */
+  filmOnly?: boolean;
   /** Bumped on every change so render caches know to rebuild. */
   version: number;
 }
