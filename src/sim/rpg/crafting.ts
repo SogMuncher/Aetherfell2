@@ -13,7 +13,6 @@ export function touchBag(ctx: SimContext, e: Entity): void {
   if (!sh || !e.actor) return;
   const touched = (sh.touched ??= []);
   const known = (sh.known ??= []);
-  let grew = false;
   const ids = bagOf(e).map((s) => s.id);
   if (e.actor.weapon) ids.push(e.actor.weapon);
   const learned: string[] = [];
@@ -26,10 +25,9 @@ export function touchBag(ctx: SimContext, e: Entity): void {
     for (const k of [id, ...(itemDef(ctx.content, id)?.tags ?? [])]) {
       if (touched.includes(k)) continue;
       touched.push(k);
-      grew = true;
     }
   }
-  if (!grew && !learned.length) return;
+  // Looked over every time, not only when something new was touched, so pieces added to the game later are learned from goods already handled.
   for (const [id, r] of Object.entries(ctx.content.recipes)) {
     if (r.discover === false || known.includes(id)) continue;
     if (!r.takes.every((t) => touched.includes(t.item ?? t.tag ?? ''))) continue;

@@ -1,5 +1,5 @@
 // Headless checks for gathering and making: broken stuff yields to the right tool (ground and 3D cell), butchering,
-// recipes learned by touch, timed crafting from the bag (pauses away, needs fire), crates keep what is inside, a hitched cart follows,
+// recipes learned by touch (also ones added after their goods were touched), timed crafting from the bag (pauses away, needs fire), crates keep what is inside, a hitched cart follows,
 // and the whole road from a felled tree to a made thing that a save keeps
 import { CONTENT, itemDef, towSpeed } from '../src/content';
 import type { Entity, EffectTarget } from '../src/types';
@@ -156,6 +156,10 @@ for (const raised of [false, true]) {
   run(sim, 12);
   const known = sheetOf(me).known ?? [];
   check('picking up the inputs teaches the recipe', known.includes('torch') && known.includes('bandage') && !known.includes('pick'), known.join(','));
+  // A piece added to the game after its goods were handled (an older save) is learned from what was touched before.
+  known.splice(known.indexOf('fence'), 1);
+  run(sim, 12);
+  check('a recipe added later is learned from goods already touched', (sheetOf(me).known ?? []).includes('fence'), (sheetOf(me).known ?? []).join(','));
   run(sim, 1, { craft: 'torch' });
   run(sim, 20);
   me.pos.x += 3;
