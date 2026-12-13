@@ -28,7 +28,7 @@ export const SKY: SkyDef = {
     overcast: [154, 162, 178],
   },
   sun: { size: 0.045, glow: [120, 80, 30], disc: [255, 240, 200], twilight: { warm: 0.7, cool: [0.3, 0.2, 0] } },
-  moon: { size: 0.03, colour: [210, 214, 226], halo: [120, 130, 160] },
+  moon: { size: 0.03, colour: [210, 214, 226], halo: [36, 39, 48] },
   stars: { density: 0.0035 },
   aurora: { colour: [40, 190, 120], edge: [0, 0, 60] },
   cloudRange: 40000,

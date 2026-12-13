@@ -15,7 +15,7 @@ precision highp float;
 in vec2 vNdc; out vec4 o;
 uniform vec3 uAuroraC, uAuroraE; uniform float uAurora;
 uniform vec3 uFwd, uRight, uUp, uEye, uZenith, uHorizon, uSunDir, uMoonDir, uSunGlow, uSunDisc, uMoonCol;
-uniform vec3 uCool; uniform float uWarm, uSpin;
+uniform vec3 uCool, uMoonHalo; uniform float uWarm, uSpin;
 uniform vec2 uTan; uniform float uOpen, uSunSize, uMoonSize, uDusk, uNight, uStarCut, uTime;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -38,9 +38,18 @@ void main(){
   c += uSunGlow * pow(max(0.0, sd), 8.0) * (0.4 + uDusk) * max(0.0, 1.0 - abs(d.z - uSunDir.z) * 1.5);
   if (sa < uSunSize) c += uSunDisc * (1.0 - sa / uSunSize);
   float ma = acos(clamp(dot(d, uMoonDir), -1.0, 1.0));
-  if (ma < uMoonSize && uMoonDir.z > -0.05) c = uMoonCol * (0.9 + 0.1 * vn(d.xy * 300.0));
+  if (uMoonDir.z > -0.05){
+    // Always opposite the sun, so always full: a soft halo, dark seas on its face and a dimmer rim.
+    c += uMoonHalo * pow(max(0.0, 1.0 - ma / (uMoonSize * 6.0)), 3.0) * uNight;
+    if (ma < uMoonSize){
+      vec3 mr = normalize(cross(uMoonDir, vec3(0.0, 0.0, 1.0))); vec3 mu = cross(mr, uMoonDir);
+      vec2 mp = vec2(dot(d, mr), dot(d, mu)) / uMoonSize; float r = ma / uMoonSize;
+      float seas = smoothstep(0.5, 0.72, vn(mp * 2.2 + 7.0) * 0.65 + vn(mp * 5.5 + 3.0) * 0.35);
+      c = uMoonCol * (1.0 - 0.26 * seas) * (0.78 + 0.22 * sqrt(max(0.0, 1.0 - r * r)));
+    }
+  }
   // Stars are fixed to the sky, which wheels round with the sun (uSpin), so they rise and set through the night.
-  if (uNight > 0.01 && e > 0.0){ vec3 q = floor(vec3(cos(uSpin) * d.x + sin(uSpin) * d.z, d.y, cos(uSpin) * d.z - sin(uSpin) * d.x) * 190.0); float s = h3(q); if (s > uStarCut) c += vec3(1.0) * uNight * (0.5 + 0.5 * h3(q + 3.1)); }
+  if (uNight > 0.01 && e > 0.0 && ma > uMoonSize){ vec3 q = floor(vec3(cos(uSpin) * d.x + sin(uSpin) * d.z, d.y, cos(uSpin) * d.z - sin(uSpin) * d.x) * 190.0); float s = h3(q); if (s > uStarCut) c += vec3(1.0) * uNight * (0.5 + 0.5 * h3(q + 3.1)); }
   if (uAurora > 0.0 && e > 0.08 && e < 1.1){
     float az = atan(d.y, d.x), el = atan(e);
     float band = sin(az * 3.0 + sin(az * 7.0 + uTime * 0.3) * 1.5 + uTime * 0.1) * 0.5 + 0.5;
@@ -74,7 +83,7 @@ export class GpuSky {
     u3('uMoonDir', env.moonDir, 1);
     u3('uCool', SKY.sun.twilight.cool, 1);
     gl.uniform1f(loc(gl, p, 'uWarm'), SKY.sun.twilight.warm);
-    u3('uSunGlow', SKY.sun.glow); u3('uSunDisc', SKY.sun.disc); u3('uMoonCol', SKY.moon.colour);
+    u3('uSunGlow', SKY.sun.glow); u3('uSunDisc', SKY.sun.disc); u3('uMoonCol', SKY.moon.colour); u3('uMoonHalo', SKY.moon.halo);
     gl.uniform2f(loc(gl, p, 'uTan'), cam.tanY * cam.aspect, cam.tanY);
     gl.uniform1f(loc(gl, p, 'uOpen'), env.open ? 1 : 0);
     gl.uniform1f(loc(gl, p, 'uSunSize'), SKY.sun.size);

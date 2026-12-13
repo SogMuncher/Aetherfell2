@@ -13,3 +13,4 @@
 - **One sun** (`env.ts` `arcDir`): `Env.sunDir`/`moonDir` are where the discs are drawn, and the light (`lx,ly,lz`) is the same arc point (held a little above the horizon), so the disc, sun rays, lens flare, shadows, water glints and lit cloud edges agree (they were up to 30 degrees apart at noon). skySmoke checks it.
 - Twilight (`gpuSky.ts`, `SKY.sun.twilight`): at dusk the low sky warms toward the sun and cools on the far side; it ramps in just above the horizon line, which stays the fog colour so far land still fades into it.
 - Stars are fixed to the sky, which turns with the sun's day angle (`uSpin` in gpuSky.ts): they rise and set through the night.
+- Moon (#?): full (it sits opposite the sun), with darker seas, a dimmer rim and a soft halo (`SKY.moon.halo`); stars no longer show through it.

@@ -64,6 +64,7 @@ export interface SkyDef {
   };
   /** `twilight`: at dusk the low sky toward the sun warms by `warm` × the glow colour and the side away from it loses `cool` of each channel (the bluer far side). */
   sun: { size: number; glow: Rgb; disc: Rgb; twilight: { warm: number; cool: readonly [number, number, number] } };
+  /** `halo`: glow added round the moon at full night, fading over six moon radii. */
   moon: { size: number; colour: Rgb; halo: Rgb };
   /** Share of sky points that hold a star (0.0035 ≈ a clear country night). */
   stars: { density: number };
