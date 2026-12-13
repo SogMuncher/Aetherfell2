@@ -103,8 +103,30 @@ export function barter(ctx: SimContext, npc: Entity, pl: Entity, giveWanted: rea
     if (s.count > fromRack) removeItem(bagOf(npc), s.id, s.count - fromRack);
     const id = itemDef(ctx.content, s.id)?.binds ? bindTo(s.id, ctx.state.realm, npc.pos.x, npc.pos.y, npc.z) : s.id;
     addItem(bagOf(pl), id, s.count);
-    ctx.emit({ type: 'pickup', player: pl.id, item: id, count: s.count });
+    if (pl.player) ctx.emit({ type: 'pickup', player: pl.id, item: id, count: s.count });
   }
   if (pl.actor) pl.actor.sheet.skills.charisma.xp += T.xp;
   return said;
+}
+
+/** What `buyer` would buy from `seller` for a pressing need: the thing that eases it most that the seller can spare and the buyer can pay for. */
+export function folkDeal(ctx: SimContext, buyer: Entity, seller: Entity): { id: ItemId; price: number } | undefined {
+  const { content } = ctx;
+  const P = content.barkRules.pressing;
+  const coin = countItem(bagOf(buyer), content.rules.currency);
+  let best: { id: ItemId; price: number } | undefined;
+  let most = P;
+  for (const st of goodsOf(seller)) {
+    if (st.id === content.rules.currency) continue;
+    const want = easing(ctx, buyer, st.id);
+    if (want < most || (st.count < 2 && easing(ctx, seller, st.id) >= P)) continue;
+    const price = ask(ctx, seller, buyer, st.id);
+    if (price <= coin) [best, most] = [{ id: st.id, price }, want];
+  }
+  return best;
+}
+
+/** The buyer pays the seller's price for one of it, through the same deal a traveller strikes; returns what the seller says. */
+export function folkBuy(ctx: SimContext, buyer: Entity, seller: Entity, d: { id: ItemId; price: number }): string {
+  return barter(ctx, seller, buyer, [{ id: ctx.content.rules.currency, count: d.price }], [{ id: d.id, count: 1 }]);
 }
