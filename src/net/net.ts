@@ -2,16 +2,15 @@
 import Peer from 'peerjs';
 import type { DataConnection } from 'peerjs';
 import type { CheatValue, Command, HostMessage, InputSnapshot, Making, NetStatus, SimEvent, SimState } from '../types';
-import { SharedLogTracker, cleanCheatValue, cleanFriendId, cleanInput, isGuestMessage, packFast, snapshotFor, unpackFast } from './messages';
+import { SharedLogTracker, cleanCheatValue, cleanFriendId, cleanInput, isGuestMessage, packFast, unpackFast } from './messages';
+import { FriendFeed, ThingBook } from './feed';
 import { PREFIX, makeCode, netProblem, BACKLOG, openFast, peerOptions, sendFast, sureHasRoom } from './peerSetup';
+import type { Vec2 } from '../types';
 import { GuestLink, PING_MS, type CoopTimes, type GuestHandlers } from './guest';
 
 export type { CoopTimes, GuestHandlers } from './guest';
 
 const SNAP_EVERY = 2;
-
-/** How far around each friend things are sent to them (metres). Things are drawn up to 160 m away. */
-const INTEREST = 220;
 
 interface Guest {
   /** The sure road: ordered and reliable. Joining, presses, events, the shared record. */
@@ -20,6 +19,8 @@ interface Guest {
   fast: RTCDataChannel | null;
   playerId: string;
   heard: number;
+  /** What this friend has been sent and has said it has (each update carries only what changed since). */
+  feed: FriendFeed;
 }
 
 /**
@@ -34,6 +35,8 @@ export class NetSession {
   private guests = new Map<string, Guest>();
   private tickCount = 0;
   private shared = new SharedLogTracker();
+  /** Host: everything any friend may be sent, recorded once per update for all of them. */
+  private book = new ThingBook();
   /** Host: tile changes gathered between snapshots; only the latest state of each tile is sent. */
   private tiles = new Map<string, SimEvent>();
   private enqueueLeave: (playerId: string) => void = () => {};
@@ -72,6 +75,7 @@ export class NetSession {
         if (!isGuestMessage(raw)) return;
         const g = this.guests.get(conn.peer);
         if (g) g.heard = performance.now();
+        if (g && raw.t !== 'hello' && raw.t !== 'cheat' && raw.ack !== undefined) g.feed.ack(raw.ack);
         if (raw.t === 'ping') return;
         if (raw.t === 'hello') {
           if (g) return;
@@ -82,7 +86,7 @@ export class NetSession {
           for (const [k, o] of this.guests) if (o.playerId === wanted && performance.now() - o.heard > PING_MS * 2) this.drop(k, o);
           const taken = [...this.guests.values()].some((o) => o.playerId === wanted);
           const playerId = wanted && !taken ? wanted : conn.peer;
-          this.guests.set(conn.peer, { sure: conn, fast, playerId, heard: performance.now() + this.coop.loadGrace * 1000 });
+          this.guests.set(conn.peer, { sure: conn, fast, playerId, heard: performance.now() + this.coop.loadGrace * 1000, feed: new FriendFeed() });
           this.status.peers = this.guests.size;
           enqueue({ type: 'join', playerId, name: raw.name.slice(0, 16) || 'Friend', making: raw.making });
           // Save is taken after the join command is queued; the guest's player appears in the next snapshot.
@@ -153,12 +157,22 @@ export class NetSession {
       for (const g of this.guests.values()) if (g.sure.open) void g.sure.send(msg);
     }
     if (!snapTick) return;
-    // A friend whose line is still busy with the last one skips this one: the next replaces it anyway.
+    const centers: Vec2[] = [];
     for (const g of this.guests.values()) {
-      const fastOpen = g.fast?.readyState === 'open';
-      if (fastOpen ? (g.fast?.bufferedAmount ?? 0) > BACKLOG : !sureHasRoom(g.sure)) continue;
-      const msg = packFast({ t: 'snap', snap: snapshotFor(state, g.playerId, INTEREST) });
-      if (!sendFast(g.fast, msg) && g.sure.open) void g.sure.send(msg);
+      const id = state.players[g.playerId];
+      const e = id !== undefined ? state.entities.get(id) : undefined;
+      if (e) centers.push(e.pos);
+    }
+    this.book.refresh(state, centers);
+    // A friend whose line is still busy with the last one skips this one: the next carries its changes too.
+    for (const g of this.guests.values()) {
+      const room = { fast: g.fast?.readyState === 'open' && g.fast.bufferedAmount <= BACKLOG, sure: sureHasRoom(g.sure) };
+      const up = g.feed.next(this.book, state, g.playerId, room);
+      if (!up) continue;
+      if (!up.sure && sendFast(g.fast, up.bytes)) continue;
+      if (!g.sure.open) continue;
+      void g.sure.send(up.bytes);
+      g.feed.wentSure(up.tick);
     }
     const log = this.shared.next(state);
     if (log) {

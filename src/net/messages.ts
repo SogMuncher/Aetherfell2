@@ -4,7 +4,7 @@
  * `unknown` until it has been checked here.
  */
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
-import type { CheatValue, Entity, EntitySnapshot, GuestMessage, HostMessage, InputSnapshot, ItemStack, SharedLog, SimState, ThrowAim, WearRequest } from '../types';
+import type { CheatValue, Entity, EntitySnapshot, GuestMessage, HostMessage, InputSnapshot, ItemStack, SharedLog, SimState, SnapDelta, ThrowAim, WearRequest } from '../types';
 
 export function isGuestMessage(v: unknown): v is GuestMessage {
   if (typeof v !== 'object' || v === null) return false;
@@ -14,6 +14,8 @@ export function isGuestMessage(v: unknown): v is GuestMessage {
     const plain = making === undefined || (typeof making === 'object' && making !== null && Array.isArray((making as { skills?: unknown }).skills) && typeof (making as { look?: unknown }).look === 'object');
     return typeof name === 'string' && name.length <= 64 && plain;
   }
+  const ack = (v as { ack?: unknown }).ack;
+  if (ack !== undefined && !(Number.isInteger(ack) && (ack as number) >= -1)) return false;
   if (t === 'ping') return true;
   if (t === 'input') {
     const { input, earlier } = v as { input?: unknown; earlier?: unknown };
@@ -34,7 +36,11 @@ export function isHostMessage(v: unknown): v is HostMessage {
     const log = (v as { log?: unknown }).log;
     return typeof log === 'object' && log !== null && Array.isArray((log as { journal?: unknown }).journal) && typeof (log as { journalFrom?: unknown }).journalFrom === 'number';
   }
-  return t === 'welcome' || t === 'snap' || t === 'events';
+  if (t === 'snap') {
+    const s = (v as { snap?: unknown }).snap as Partial<Record<keyof SnapDelta, unknown>> | null | undefined;
+    return typeof s === 'object' && s !== null && Number.isInteger(s.tick) && Number.isInteger(s.base) && Array.isArray(s.put) && Array.isArray(s.patch) && Array.isArray(s.gone) && typeof s.players === 'object' && s.players !== null && typeof s.weather === 'object' && s.weather !== null;
+  }
+  return t === 'welcome' || t === 'events';
 }
 
 /** A cheat's argument from a peer: a short id, a finite number, or nothing (undefined = refused). */
@@ -158,10 +164,14 @@ export function inputHasPress(i: InputSnapshot): boolean {
   return i.jump || i.interact || i.grab || i.cast || i.prepare !== null || i.useItem !== null || i.dropItem !== null || i.throwItem !== null || i.throwHeld || i.sheathe || i.pickUp !== null || i.wear !== null || i.stow !== null || i.barter !== null || i.choice !== null || i.craft !== null;
 }
 
+/** Travellers and whatever a traveller carries reach every friend, wherever they are. */
+export function alwaysSent(state: SimState, e: Entity): boolean {
+  return !!e.player || (e.heldBy !== null && !!state.entities.get(e.heldBy)?.player);
+}
+
 /**
- * What one friend is sent each update: everything within `radius` metres of their traveller, every
- * traveller, and whatever a traveller carries. Far things are left out (they are not drawn anyway),
- * which keeps updates small however big the world gets.
+ * Who sees what, whole: everything within `radius` metres of their traveller, and what `alwaysSent` sends.
+ * Far things are left out (they are not drawn anyway). The line itself sends only changes (net/feed.ts).
  */
 export function snapshotFor(state: SimState, playerId: string, radius: number): EntitySnapshot {
   const id = state.players[playerId];
@@ -170,7 +180,7 @@ export function snapshotFor(state: SimState, playerId: string, radius: number): 
   const entities: Entity[] = [];
   for (const e of state.entities.values()) {
     if (e.dead) continue;
-    if (!me || e.player || (e.heldBy !== null && state.entities.get(e.heldBy)?.player)) {
+    if (!me || alwaysSent(state, e)) {
       entities.push(e);
       continue;
     }

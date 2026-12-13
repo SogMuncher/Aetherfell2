@@ -3,11 +3,17 @@
 **Purpose:** host-authoritative P2P over PeerJS. Solo = a host with no guests. Net moves plain data; it knows no rules.
 **Never:** put rules in net; send non-plain objects; rename released ids (saves and messages store them).
 
-- Join: host sends a compressed save, then 10 Hz entity snapshots (within 220 m of that friend plus all travellers) and events.
+- Join: host sends a compressed save, then 10 Hz updates (things within `FEED.radius` m of that friend plus all travellers) and events.
+- Updates carry only changes (`net/feed.ts`, `wire.ts`, `guestFeed.ts`): each builds on the newest update the friend acked (`ack` on its
+  inputs and pings) or one sent by the sure road, so a lost one costs nothing. New things go whole, changed ones as changed fields
+  (object fields one level deep), `gone` for things out of reach. `ThingBook` records things once per update for all friends (cost follows
+  what is round the friends, never the world): near ones every update, far ones when they moved and every `FEED.recheck` updates.
+  Each update spends at most `FEED.budget`, nearest first (a city fills in over a second or two); the first, an oversized one, or one after
+  `FEED.ahead` unanswered goes by the sure road. The guest keeps its copy of things the host did not change.
 - Two roads per friend on one PeerJS link: reliable/ordered (join, presses, events, shared record) and `fast` (movement, snapshots).
   The fast road (`peerSetup.ts` openFast) is a negotiated RTCDataChannel with `maxRetransmits: 0` on the sure link's own
   connection. PeerJS's `reliable: false` still resends forever, so old snapshots used to pile up into growing delay.
-  Messages are `packFast` (JSON + deflate). Backpressure: a friend's snapshot is skipped while their road has > `BACKLOG` waiting.
+  Messages are `packFast` (JSON + deflate). Backpressure: a friend's update is skipped while the road it needs has > `BACKLOG` waiting.
 - Each fast input carries the 3 before it (`earlier`); the host queue plays each `seq` once, so lost messages cost nothing.
 - Guest foresight (`sim/foresight.ts` foreseen) moves us, the craft we are on (`craftOf`), its fittings and all aboard it
   (other crafts are drawn between updates like anything else), and runs our swings and wind-ups
@@ -37,4 +43,4 @@
 New message = type in `types/net.ts` + validator in `messages.ts` + handler in `net.ts`. New synced state belongs in `SimState`.
 
 ## Checks
-`scripts/coopSmoke.ts`, `scripts/netSmoke.ts` (lossy road, early updates, ship deck), `scripts/crowdSmoke.ts` (a friend in a megacity: update size and host time per update, capped) (every mechanic that touches state should hold for a guest too).
+`scripts/coopSmoke.ts`, `scripts/netSmoke.ts` (lossy road, early updates, ship deck), `scripts/crowdSmoke.ts` (friends in a megacity and far apart: update size and host time capped, the friend's copy exact, lossy line, walking in) (every mechanic that touches state should hold for a guest too).

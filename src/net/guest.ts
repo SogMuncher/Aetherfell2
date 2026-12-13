@@ -3,6 +3,7 @@ import Peer from 'peerjs';
 import type { DataConnection } from 'peerjs';
 import type { CheatValue, EntitySnapshot, GuestMessage, InputSnapshot, Making, NetStatus, SharedLog, SimEvent } from '../types';
 import { inputHasPress, isHostMessage, packFast, unpackFast } from './messages';
+import { GuestFeed } from './guestFeed';
 import { PREFIX, friendId, netProblem, openFast, peerOptions, sendFast } from './peerSetup';
 
 /** A guest says "still here" this often (ms), even while its tab is in the background. */
@@ -53,6 +54,9 @@ export class GuestLink {
   /** The host's world has arrived at least once (so a lost link is worth rejoining). */
   private inGame = false;
   private welcomed = false;
+  /** Rebuilds the world from the host's updates (each carries only changes). */
+  private readonly feed = new GuestFeed();
+  private playerId = '';
   private tries = 0;
   /** When the host was last heard from, and when the watchdog last ran (ms, performance.now). */
   private heard = 0;
@@ -101,8 +105,9 @@ export class GuestLink {
     const earlier = this.recent.slice();
     this.recent.push(input);
     if (this.recent.length > 3) this.recent.shift();
-    if (!inputHasPress(input) && sendFast(this.hostFast, packFast({ t: 'input', input, earlier }))) return;
-    const msg: GuestMessage = { t: 'input', input };
+    const ack = this.feed.newest;
+    if (!inputHasPress(input) && sendFast(this.hostFast, packFast({ t: 'input', input, earlier, ack }))) return;
+    const msg: GuestMessage = { t: 'input', input, ack };
     void this.host.send(msg);
   }
 
@@ -141,6 +146,8 @@ export class GuestLink {
         this.timer = null;
         this.welcomed = this.inGame = true;
         this.tries = 0;
+        this.playerId = raw.playerId;
+        this.feed.reset();
         this.owner.status.message = 'joined';
         this.owner.status.peers = 1;
         h.welcome(raw.playerId, raw.save instanceof Uint8Array ? raw.save : new Uint8Array(raw.save as ArrayBuffer));
@@ -148,7 +155,10 @@ export class GuestLink {
       }
       // Nothing from before the host's world arrives belongs to the world on screen.
       if (!this.welcomed) return;
-      if (raw.t === 'snap') h.snapshot(raw.snap);
+      if (raw.t === 'snap') {
+        const snap = this.feed.take(raw.snap, this.playerId);
+        if (snap) h.snapshot(snap);
+      }
       else if (raw.t === 'shared') h.shared(raw.log);
       else h.events(raw.events);
     };
@@ -161,7 +171,7 @@ export class GuestLink {
       // Timers keep running (slowly) in a background tab, unlike drawing: the host knows we are still here.
       this.pinger = setInterval(() => {
         if (!conn.open) return;
-        const ping: GuestMessage = { t: 'ping' };
+        const ping: GuestMessage = { t: 'ping', ack: this.feed.newest };
         void conn.send(ping);
       }, PING_MS);
       this.heard = this.watched = performance.now();
