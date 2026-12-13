@@ -16,7 +16,9 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
       if (held) held.heldBy = null;
       e.actor.holding = null;
     }
-    ctx.emit({ type: 'notice', player: e.id, text: 'You are down! A friend can revive you (E), or you will wake at the road.' });
+    // Only a traveller in this world with you can come and get you up; alone, you just wake at the road.
+    const friend = Object.values(state.players).some((id) => id !== e.id && state.entities.get(id)?.player);
+    ctx.emit({ type: 'notice', player: e.id, text: friend ? 'You are down! A friend can revive you (E), or you will wake at the road.' : 'You are down! You will wake at the road.' });
     ctx.emit({ type: 'journal', text: `${e.player.name} was struck down.` });
     return;
   }

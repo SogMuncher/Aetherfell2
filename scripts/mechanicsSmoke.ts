@@ -301,6 +301,25 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   check('and for the skill a kill trains', (me.actor?.sheet.skills.blade.xp ?? 0) > xp0 || (me.actor?.sheet.skills.blade.level ?? 1) > 1);
 }
 
+// Going down alone says you will wake at the road; with a friend in the world it says they can get you up.
+{
+  const { sim, me } = world();
+  const downNotice = (): string => {
+    me.hp = 1;
+    if (me.player) me.player.downed = 0;
+    sim.state.queues.effects.push({ target: { kind: 'entity', id: me.id }, effects: [{ type: 'damage', amount: 50, kind: 'blunt' }], source: null, from: null });
+    sim.enqueue({ type: 'input', playerId: 'local', input: emptyInput(9999, 0) });
+    const said = sim.step().find((ev) => ev.type === 'notice' && ev.text.startsWith('You are down'));
+    return said?.type === 'notice' ? said.text : '';
+  };
+  const alone = downNotice();
+  check('going down alone does not promise a friend', alone !== '' && !alone.includes('friend'), alone);
+  sim.enqueue({ type: 'join', playerId: 'friend', name: 'Friend' });
+  sim.step();
+  const together = downNotice();
+  check('going down with a friend about says they can revive you', together.includes('friend'), together);
+}
+
 // New content added purely as data (the fen round): cider warms you, quake composes, peat
 // smoulders, fens hold toads and villages have a brewer.
 {
