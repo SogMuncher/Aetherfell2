@@ -1,4 +1,4 @@
-import type { Entity, RealmId, RealmWorld, SimState, TileAccess } from '../../types';
+import type { Entity, ReadonlyVolume, RealmId, RealmWorld, SimState, TileAccess } from '../../types';
 import { CONTENT, isFollower } from '../../content';
 import { VolumeStore } from './volume';
 import { wakeAll } from './placeSleep';
@@ -73,12 +73,21 @@ export function swapRealm(state: SimState, to: RealmId): number {
   return Math.max(0, state.tick - next.leftAt);
 }
 
-/** The nearest clear, dry floor tile to (x, y): where a travelling party can stand. */
-export function openFloorNear(tiles: TileAccess, x: number, y: number, maxR = 40): { x: number; y: number } {
+/**
+ * The nearest clear, dry floor tile to (x, y): where a travelling party can stand. Given the 3D layer, also clear of its
+ * walls (a house, a mound) from a step over the ground to head height, so nobody wakes inside one or climbs out on its roof.
+ */
+export function openFloorNear(tiles: TileAccess, x: number, y: number, maxR = 40, vol?: ReadonlyVolume): { x: number; y: number } {
   const ok = (px: number, py: number): boolean => {
     for (const [dx, dy] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as const) {
       if (tiles.blocked(px + dx, py + dy) || tiles.info(px + dx, py + dy).liquid) return false;
     }
+    if (!vol?.bricks.size) return true;
+    // Standing on the ground or a low floor on it (not up in a mound's hallway or an upper storey), with head room all round.
+    const g = tiles.ground(px, py);
+    const s = vol.standAt(px, py, g, 1.8);
+    if (s > g + 0.6) return false;
+    for (const [dx, dy] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]] as const) if (vol.solidBetween(px + dx, py + dy, s + 0.6, s + 1.9)) return false;
     return true;
   };
   const fx = Math.floor(x) + 0.5;
