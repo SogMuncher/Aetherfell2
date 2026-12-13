@@ -103,8 +103,11 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
 
   const useSun = sunEl > -0.05;
   const [lx, ly, lz] = useSun ? arcDir(Math.max(0.05, sunEl), sunAz) : arcDir(Math.max(0.15, -sunEl), sunAz + Math.PI);
-  const sunPow = useSun ? clamp01(sunEl * 4 + 0.3) * (1 - overcast * 0.75) : 0.18 * (1 - overcast);
-  const warm = dusk;
+  // Morning and afternoon light: a little warmer and weaker while the sun is low, plain at noon.
+  const L = CONTENT.sky.sun.low;
+  const low = (1 - clamp01(sunEl / L.below)) ** 2 * (1 - overcast);
+  const sunPow = useSun ? clamp01(sunEl * 4 + 0.3) * (1 - overcast * 0.75) * (1 - L.dim * low) : 0.18 * (1 - overcast);
+  const warm = Math.max(dusk, L.warm * low);
   const sunR = useSun ? (0.95 + warm * 0.2) * sunPow : 0.32 * sunPow;
   const sunG = useSun ? (0.88 - warm * 0.18) * sunPow : 0.4 * sunPow;
   const sunB = useSun ? (0.78 - warm * 0.4) * sunPow : 0.62 * sunPow;
