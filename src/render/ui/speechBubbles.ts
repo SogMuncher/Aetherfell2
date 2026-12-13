@@ -30,7 +30,7 @@ interface Bubble {
 }
 
 /** Writes a style only when it changes (an unchanged write still dirties the page's styles). */
-function setStyle(el: HTMLElement, k: 'display' | 'left' | 'top', v: string): void {
+function setStyle(el: HTMLElement, k: 'display' | 'transform' | 'opacity' | 'zIndex', v: string): void {
   if (el.style[k] !== v) el.style[k] = v;
 }
 
@@ -90,8 +90,14 @@ export class SpeechBubbles {
         return true;
       }
       setStyle(b.el, 'display', '');
-      setStyle(b.el, 'left', `${rect.left + (this.at.sx / proj.W) * rect.width}px`);
-      setStyle(b.el, 'top', `${rect.top + (this.at.sy / proj.H) * rect.height}px`);
+      // Moved by transform, not left/top, so a talking crowd never re-lays out the page.
+      const x = Math.round(rect.left + (this.at.sx / proj.W) * rect.width);
+      const y = Math.round(rect.top + (this.at.sy / proj.H) * rect.height);
+      setStyle(b.el, 'transform', `translate(${x}px, ${y}px) translate(-50%, -100%)`);
+      // Nearer speakers stand in front, farther ones fade back, so a crowd's bubbles stay readable.
+      const d = this.at.depth;
+      setStyle(b.el, 'opacity', String(Math.round(20 * Math.max(0.35, Math.min(1, 1 - (d - 10) / 30))) / 20));
+      setStyle(b.el, 'zIndex', String(Math.max(1, 40 - Math.round(d))));
       return true;
     });
   }

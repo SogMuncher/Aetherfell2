@@ -79,7 +79,7 @@ export class GameUI {
     this.toastEl = el('div', 'toast', host);
     this.log = el('div', 'note log', host);
     makeMovable(this.log, 'hud.log');
-    this.says = new SpeechBubbles(el('div', '', host));
+    this.says = new SpeechBubbles(el('div', 'says', host));
     this.dialogue = el('div', 'panel page dialogue hidden', host);
     makeMovable(this.dialogue, 'dialogue');
     this.trade = new TradeBox(host, (give, take) => this.cb.barter(give, take));
