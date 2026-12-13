@@ -7,6 +7,12 @@ import { makeMovable } from './movable';
 import { el, esc, setHtml, setText } from './pieces';
 import { Vessels } from './vessels';
 
+/** A distance as the compass shows it, rounded so walking does not change it every step. */
+function distText(d: number): string {
+  if (d >= 1000) return `${(d / 1000).toFixed(1)}km`;
+  return `${d < 100 ? Math.round(d / 5) * 5 : Math.round(d / 10) * 10}m`;
+}
+
 export class Hud {
   private readonly vessels: Vessels;
   private readonly quickbar: HTMLElement;
@@ -133,16 +139,29 @@ export class Hud {
     mark(Math.PI, 'cardinal', 'W');
     mark(-Math.PI / 2, 'cardinal', 'N');
     for (let i = 0; i < 8; i++) mark((i * Math.PI) / 4 + Math.PI / 8, 'tick', '·');
-    for (const l of state.locations) {
-      const d = Math.hypot(l.pos.x - e.pos.x, l.pos.y - e.pos.y);
-      if (!l.discovered || d > 2500 || d < 6) continue;
-      mark(Math.atan2(l.pos.y - e.pos.y, l.pos.x - e.pos.x), 'loc', `◆${esc(l.name)} ${d > 1000 ? `${(d / 1000).toFixed(1)}km` : `${Math.round(d)}m`}`);
-    }
+    // Friends first, then places nearest first; a place whose name would run into one already shown keeps only its diamond.
+    const taken: [number, number][] = [];
+    const label = (ang: number, cls: string, text: string, plain: string, bare: string): void => {
+      let d = ang - e.angle;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (Math.abs(d) > fov / 2) return;
+      const x = (0.5 + d / fov) * width;
+      const half = plain.length * 3 + 4;
+      const free = !taken.some(([a, b]) => x - half < b && a < x + half);
+      if (free) taken.push([x - half, x + half]);
+      mark(ang, cls, free ? text : bare);
+    };
     for (const id of Object.values(state.players)) {
       const o = state.entities.get(id);
       if (!o || o === e || !o.player) continue;
-      mark(Math.atan2(o.pos.y - e.pos.y, o.pos.x - e.pos.x), 'friend', `● ${esc(o.player.name)}`);
+      const far = distText(Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y));
+      label(Math.atan2(o.pos.y - e.pos.y, o.pos.x - e.pos.x), 'friend', `● ${esc(o.player.name)} ${far}`, `● ${o.player.name} ${far}`, '●');
     }
+    const places = state.locations
+      .map((l) => ({ l, d: Math.hypot(l.pos.x - e.pos.x, l.pos.y - e.pos.y) }))
+      .filter(({ l, d }) => l.discovered && d <= 2500 && d >= 6)
+      .sort((p, q) => p.d - q.d);
+    for (const { l, d } of places) label(Math.atan2(l.pos.y - e.pos.y, l.pos.x - e.pos.x), 'loc', `◆${esc(l.name)} ${distText(d)}`, `◆${l.name} ${distText(d)}`, '◆');
     // Rewriting the strip every frame re-lays out the page; most frames it reads the same.
     setHtml(this.compass, parts.join(''));
   }
