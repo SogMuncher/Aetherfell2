@@ -1,4 +1,4 @@
-import type { DialogueOption, DialogueView, Entity, Quest, RoleDef, SimContext, SimSystem } from '../../types';
+import type { DialogueOption, DialogueView, Entity, Quest, QuestTemplate, RoleDef, SimContext, SimSystem } from '../../types';
 import { bagOf, addItem, countItem, removeItem } from '../../types';
 import { submenu } from './topics';
 import { moodWord, regard, reply } from './answers';
@@ -15,6 +15,12 @@ import { KEEPERS, dayPart, feelingOf, fillText, isNight, itemDef, keptDoorNear, 
 
 function roleOf(ctx: SimContext, npc: Entity): RoleDef | undefined {
   return npc.npc ? ctx.content.roles[npc.npc.role] : undefined;
+}
+/** The words of the quest this person offers: the one of their job's list they were given. */
+function questWords(ctx: SimContext, npc: Entity): QuestTemplate | undefined {
+  const qs = roleOf(ctx, npc)?.quests;
+  const q = ctx.state.quests.find((x) => x.id === npc.npc?.questId);
+  return qs?.[q?.template ?? 0];
 }
 export const socialSystem: SimSystem = (ctx: SimContext) => {
   const { state } = ctx;
@@ -132,9 +138,8 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   const ask = ctx.content.talk.ask;
   const opts: DialogueOption[] = [{ label: ask.where, action: 'where' }, { label: ask.about, action: 'about' }];
   const q = npc.npc?.questId != null ? ctx.state.quests.find((x) => x.id === npc.npc?.questId) : undefined;
-  const role = roleOf(ctx, npc);
-  if (q?.state === 'offered') opts.push({ label: role?.quest?.offer ?? 'Any work for me?', action: 'quest' });
-  if (q && questReady(q, pl)) opts.push({ label: role?.quest?.turnIn ?? 'It is done.', action: 'turnIn' });
+  if (q?.state === 'offered') opts.push({ label: questWords(ctx, npc)?.offer ?? 'Any work for me?', action: 'quest' });
+  if (q && questReady(q, pl)) opts.push({ label: questWords(ctx, npc)?.turnIn ?? 'It is done.', action: 'turnIn' });
   opts.push({ label: ask.trade, action: 'trade' });
   if (pl) opts.push(...serviceOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
@@ -214,7 +219,7 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
         q.state = 'active';
         q.since = state.tick;
         const { goal, plural } = questGoal(ctx, q);
-        text = fillText(roleOf(ctx, npc)?.quest?.ask ?? `${goal} and I will pay {reward} silver.`, { count: q.needed, reward: q.reward, plural, what: q.what ?? '' });
+        text = fillText(questWords(ctx, npc)?.ask ?? `${goal} and I will pay {reward} silver.`, { count: q.needed, reward: q.reward, plural, what: q.what ?? '' });
         state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest accepted: ${q.title}. ${goal}.` });
         ctx.emit({ type: 'journal', text: `Quest accepted: ${q.title}.` });
       }
@@ -229,7 +234,7 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
         addItem(bagOf(pl), coin, q.reward);
         const fv = state.factions[npc.faction];
         if (fv) fv[pl.faction] = Math.min(1, (fv[pl.faction] ?? 0) + 0.3);
-        text = roleOf(ctx, npc)?.quest?.thanks ?? 'You have our thanks.';
+        text = questWords(ctx, npc)?.thanks ?? 'You have our thanks.';
         state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest complete: ${q.title}. Earned ${q.reward} silver.` });
         ctx.emit({ type: 'journal', text: `Quest complete: ${q.title}.` });
         skills.charisma.xp += 10;
