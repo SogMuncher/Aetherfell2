@@ -23,6 +23,8 @@ export interface EyePlace {
   side: number;
   phase: number;
   amp: number;
+  /** The eye's height without the walk's bob. */
+  steady: number;
 }
 
 const wrapHalfTurn = (a: number): number => a - Math.PI * Math.round(a / Math.PI);
@@ -42,7 +44,7 @@ export class CameraEye {
   private last: { x: number; y: number; z: number } | null = null;
   private airVz = 0;
   private wasGround = true;
-  private readonly out: EyePlace = { z: 0, side: 0, phase: 0, amp: 0 };
+  private readonly out: EyePlace = { z: 0, side: 0, phase: 0, amp: 0, steady: 0 };
 
   /** A footstep of yours sounded: the bob leans halfway to its lowest point, so the dip and the sound stay together. */
   footstep(): void {
@@ -91,7 +93,8 @@ export class CameraEye {
     const o = this.out;
     o.phase = this.phase;
     o.amp = this.amp;
-    o.z = b.z + this.height + this.stepOff + this.dip - bob * def.bob * this.amp * (0.5 + 0.5 * Math.cos(2 * this.phase));
+    o.steady = b.z + this.height + this.stepOff + this.dip;
+    o.z = o.steady - bob * def.bob * this.amp * (0.5 + 0.5 * Math.cos(2 * this.phase));
     o.side = bob * def.side * this.amp * Math.sin(this.phase);
     return o;
   }

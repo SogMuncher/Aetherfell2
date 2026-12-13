@@ -136,6 +136,14 @@ export interface ViewmodelDef {
   carry: { y: number };
   /** Walking, breathing and turning move the weapon: metres of travel, and how fast it catches up with the view. */
   sway: { walk: number; breath: number; turn: number; follow: number };
+  /**
+   * The item's weight (render/entities/viewInertia.ts): a change of your eye's speed swings it the other way, `side`,
+   * `up` and `ahead` m per m/s (screen right, up, depth), on a spring (`stiff`, `damp`) back to the pose, never over
+   * `most` m; `tilt` rad of roll per m it is left aside; a jump of over `reset` m (a door) is ignored. Walking steadily moves nothing.
+   */
+  inertia: { side: number; up: number; ahead: number; stiff: number; damp: number; most: number; tilt: number; reset: number };
+  /** While you swing or wind up, the walk's bob on the hand fades out (and back in after) at this rate (1/s). */
+  bobFade: number;
   /** Blows ring through the weapon: spring stiffness and damping, how far a blow kicks it back (metres) and twists it (radians). */
   kick: { stiff: number; damp: number; push: number; twist: number };
   /**

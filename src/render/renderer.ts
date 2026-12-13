@@ -74,6 +74,7 @@ export class Renderer {
   /** The walk's phase (a footfall each half turn) and strength, for your hands. */
   private bob = 0;
   private bobAmp = 0;
+  private readonly steadyEye = { x: 0, y: 0, z: 0 };
   /** How far the view leans into a sideways step (radians, right +). */
   private lean = 0;
   private hitFlash = new Map<number, number>();
@@ -152,6 +153,9 @@ export class Renderer {
       const body = { x: cx, y: cy, z: lerp(me.prevZ, me.z, sa), onGround: !!me.actor?.onGround, vz: me.vz, speed: Math.hypot(me.vel.x, me.vel.y), carried: me.aboard !== undefined || me.ride !== undefined, downed: (me.player?.downed ?? 0) > 0 };
       const eye = this.eye.step(body, f.dt, CONTENT.viewFeel.eye, this.options.bob ? 1 : 0);
       cz = eye.z;
+      this.steadyEye.x = cx;
+      this.steadyEye.y = cy;
+      this.steadyEye.z = eye.steady;
       // The sway of each step moves the eye along the view's right.
       cx -= Math.sin(f.yaw) * eye.side;
       cy += Math.cos(f.yaw) * eye.side;
@@ -216,7 +220,7 @@ export class Renderer {
     this.particles.update(f.dt, wind, tiles, state.volume);
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.options.fovDegrees,
-      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind }) : null, realm: state.realm, time: this.time, ripples: this.ripples, fogStirs: this.fogStirs,
+      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind }) : null, realm: state.realm, time: this.time, ripples: this.ripples, fogStirs: this.fogStirs,
       post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : 0, levels: this.options.colourLevels, fx: this.options.fx },
     });
     return true;
