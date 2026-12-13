@@ -217,7 +217,7 @@ export interface Entity {
   towedBy?: number;
   /** Who last threw it (credited for what it breaks). */
   thrownBy: number | null;
-  /** A wanderer that picked up something of worth: it never wanders off with it (it stays until someone gets it back). */
+  /** A wanderer that picked something up: it never wanders off with it (it stays until someone gets it back). */
   took?: true;
   /** Ticks this entity has existed. */
   age: number;
