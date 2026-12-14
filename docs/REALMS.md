@@ -60,8 +60,9 @@
   `RealmDef.places.name` names the caves on the compass ("the depths beneath {name}").
 - `sky:false` = no sun/stars/clouds/rain; `ambient`, `fog`, `glow` (lamp carried), `mood` (music).
 - Passages (`StructureDef.passage`, form `passage`, `builder/passage.ts`; the `barrow` recipe): a population entry with
-  `build` (a site's stair down) joins the plan as that structure, mouth at the entry's spot (`siteFeatures.ts`; bare stair
-  if no room). Chunkgen sinks the ground inside its walls (`digPassages`), so its stair goes down into the land, then a
+  `build` (a site's stair down) joins the plan as that structure, mouth at the entry's spot (`siteStairs.ts`): the turn
+  that meets no building, else the one that meets the fewest cells of building, which leave the plan with their homes; only
+  water moves the mouth (nearest dry spot within 12 m), and a place nearly all under water gets none. Never stood up bare. Chunkgen sinks the ground inside its walls (`digPassages`), so its stair goes down into the land, then a
   square S of hallway and a second stair to a sealed foot (never in water). The drawn land sinks the same (`passageDig.ts`,
   `WorldSample.sunk`). Its way (`wayDown`, `portal.walk`: taken by crossing the line through it the way it faces, `angle`; the twin's
   way faces back up, so turning back crosses it, while a friend walking on behind, or a step back after a crossing refused
@@ -69,7 +70,7 @@
   `passageTwin.ts` meets (or raises once) the same hallway below, open at the foot, outside in the realm's rock, with a
   tunnel dug to open floor, solid things of that realm in it removed; the party walks on with its speed and motion, only lifted to the twin's level; anyone of it outside the hallway is set down a step past the twin's way, on the side they arrive on (`travel.ts walkOn`).
   Render eases the light between realms (`env.ts realmEase`), so the swap is unseen. Check: `passageSmoke.ts`.
-- Ways: `ThingDef.portal` (`descent` / `ascent`). Whole party must be within `RealmDef.gather` m. On return the
+- Ways: `ThingDef.portal`, always `walk` (no way is taken by pressing a key; a save's things of kinds that left the game are left behind on load; `stairSmoke.ts`). Whole party must be within `RealmDef.gather` m. On return the
   surface catches up (<= 200 interaction passes, 10 a tick: `SimState.catchUp`). `RealmDef.wipe` = where a downed party wakes (no `arrival` way is raised there: they must find a real one); a player who wakes unrevived (wipe or by the road) leaves their bag where they fell.
 - `RealmDef.scatter` lines what lies in every hall (`under` limits it to halls under given places); `habitats[].realm`
   says where a creature lives. There is one dungeon: every way down reaches the same network.
@@ -116,11 +117,11 @@
 
 ## Ruins
 Ruins are settlements gone to ruin: `village` layout in `content/sites.ts` with weighted `styles` (ring, street, cross, scatter) over decayed recipes
-(`ruinedKeep|Tower|Hall|Cottage`, `brokenWall`, `brokenGate`), so they share the builder, wall faces and far LOD. Their `descent` sits in the courtyard.
+(`ruinedKeep|Tower|Hall|Cottage`, `brokenWall`, `brokenGate`), so they share the builder, wall faces and far LOD. Their barrow sits in the courtyard.
 
 ## Add / change
 - New realm: a `REALMS` entry + portals/habitats naming it; new ground kind only if needed (ground generator).
 - New building: `structures` recipe. New shape: append to `shapeTable.ts` (never renumber). New door kind: a tile with `shape: 'door'` named in `materials.door`.
 
 ## Checks
-`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `underSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`.
+`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `passageSmoke.ts`, `stairSmoke.ts`, `underSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`.
