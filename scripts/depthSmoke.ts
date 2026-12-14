@@ -37,7 +37,7 @@ for (const t of Object.values(CONTENT.things)) {
     if (filled(big) !== filled(s)) cropped.push(`${id} side ${d} (${filled(s)} of ${filled(big)} px)`);
     // Rows below the foot line are those past h - foot·ppm.
     if (lowest(s) >= s.h - Math.round((s.foot ?? 0) * asm.ppm)) footShown++;
-    if (s.shape?.some((n, i) => i % 4 === 0 && n > 0)) nearShown++;
+    if (s.near?.some((n) => n > 0)) nearShown++;
   }
 }
 check('furniture painted from above keeps every pixel from every side and height (nothing cut off at the foot)', leaned.length > 3 && cropped.length === 0, `${leaned.length} looked down on; ${cropped.slice(0, 6).join(', ')}`);
@@ -51,7 +51,7 @@ check('  ... and every picture says how far each pixel stands toward the viewer'
     const s = new ArtBank(assemble('table', def, 0), 1, itemCard, true).sprite('idle', 0, 0);
     const j = lowest(s);
     let front = 0;
-    for (let i = 0; i < s.w; i++) front = Math.max(front, s.shape?.[(j * s.w + i) * 4] ?? 0);
+    for (let i = 0; i < s.w; i++) front = Math.max(front, s.near?.[j * s.w + i] ?? 0);
     check('a table\'s near legs stand toward the viewer, by at most half its width', front > 40 && front <= 255, `its feet ${front} of 255`);
   } else check('table art exists', false);
 }

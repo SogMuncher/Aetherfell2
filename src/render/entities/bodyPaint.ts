@@ -7,19 +7,12 @@ import type { Sprite } from './sprites';
 import { apply } from './bodyMath';
 import { pack, rhash } from '../color';
 import { type CardSource, outline, stampCards } from './paintFinish';
-import { facingBytes, shapeOf } from './paintShape';
 
 /**
  * The painted key light. The light pass lights every sprite again, so this only gives form: its fill keeps a
  * picture's mean near a building face of the same colour in the same light (was 0.44: creatures read ~30% darker).
  */
 const BAKED = { fill: 0.56, shadow: 0.12, key: 0.7 };
-/**
- * A picture for the world (`scene`): the light pass lights it from its painted facing, from wherever the sun and lamps
- * really are, and shades it where its own parts stand between it and a light. So only form toward the viewer is painted
- * (`face`), no key light: painted light under the scene's light made the far side twice as dark.
- */
-export const SCENE_BAKED = { fill: 0.68, face: 0.2 };
 
 export function surfaceK(surface: Surface, lit: number, ux: number, uy: number, uz: number, spec: number): number {
   const h = rhash(Math.floor(ux), Math.floor(uy) * 7 + Math.floor(uz) * 13, 5);
@@ -122,7 +115,7 @@ function drawnSize(s: Solid, ppm: number): Solid {
   return size[0] === a && size[1] === b && size[2] === c ? s : { ...s, size };
 }
 
-export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, hand: number, radius: number, top: number, cards?: CardSource, lean = 0, scene = false): Sprite {
+export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, hand: number, radius: number, top: number, cards?: CardSource, lean = 0): Sprite {
   const ca = Math.cos(lean);
   const sa = Math.sin(lean);
   // Always even, so the foot sits on the same pixel grid however far a held item reaches (the body never shifts).
@@ -149,7 +142,7 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
   const flat = solids.filter((s) => s.card);
   if (flat.length) solids = solids.filter((s) => !s.card);
   const back = 20;
-  const bs = scene ? [] : blockers(solids, L);
+  const bs = blockers(solids, L);
   // Things darken toward where they meet the ground (light can't reach under and between).
   const aoH = Math.min(0.3, Math.max(0.06, top * 0.18));
   const prep: Prepared[] = solids.map((s0) => {
@@ -183,7 +176,6 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
     if (i < 0) i = wearIds.push(s.wear) - 1;
     return i + 1;
   };
-  const facing = scene ? new Uint8Array(w * h * 2) : null;
   const wear = solids.some((s) => s.wear) || flat.some((s) => s.wear) ? new Uint8Array(w * h) : undefined;
   const n = [0, 0, 0];
   /** The normal at the nearest hit so far (intersect reuses `n`). */
@@ -274,14 +266,9 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
         const wy = R[1] * sx + U[1] * sy + D[1] * (t - back);
         const wz = R[2] * sx + U[2] * sy + D[2] * (t - back);
         const off = 0.7 / ppm / nl;
-        const sun = dot > 0 && !scene ? lightAt(bs, pi, [wx + wn[0] * off, wy + wn[1] * off, wz + wn[2] * off], L, rhash(i, j, 41)) : 1;
+        const sun = dot > 0 ? lightAt(bs, pi, [wx + wn[0] * off, wy + wn[1] * off, wz + wn[2] * off], L, rhash(i, j, 41)) : 1;
         const ground = Math.min(1, 0.7 + (0.3 * Math.max(0, wy)) / aoH);
-        const lit = scene ? (SCENE_BAKED.fill + SCENE_BAKED.face * Math.max(0, towardViewer)) * ground : (BAKED.fill - (1 - sun) * BAKED.shadow + BAKED.key * Math.max(0, dot) * sun) * ground;
-        if (facing) {
-          const f = facingBytes((wn[0] * R[0] + wn[1] * R[1] + wn[2] * R[2]) / nl, (wn[0] * U[0] + wn[1] * U[1] + wn[2] * U[2]) / nl);
-          facing[(j * w + i) * 2] = f[0];
-          facing[(j * w + i) * 2 + 1] = f[1];
-        }
+        const lit = (BAKED.fill - (1 - sun) * BAKED.shadow + BAKED.key * Math.max(0, dot) * sun) * ground;
         const spec = Math.pow(Math.max(0, dot * towardViewer), 6) * sun;
         // Texture follows the part (in pixels of its own surface), so it does not swim as it moves.
         const ux3 = (o[0] + p.d[0] * t) * s.size[0] * ppm;
@@ -308,12 +295,9 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
     }
   }
   outline(px, depth, w, h, shade);
-  // Card pixels (held items) are flat: they keep no facing where they cover a solid.
-  const under = facing && flat.length && cards ? depth.slice() : null;
   if (flat.length && cards) stampCards(flat, cards, { px, depth, regions, wear, wearCode, w, h, base, ppm, R, F });
   const out: Sprite = regions && shade ? { w, h, px, worldW: w / ppm, worldH: h / ppm, regions, shade } : { w, h, px, worldW: w / ppm, worldH: h / ppm };
-  if (under && facing) for (let o = 0; o < w * h; o++) if (depth[o] !== under[o]) facing[o * 2] = facing[o * 2 + 1] = 0;
-  out.shape = shapeOf(px, depth, facing, w, h, ppm, back);
+  out.near = nearOf(px, depth, w, h, ppm, back);
   if (base) out.foot = base / ppm;
   if (lean) out.lean = lean;
   if (wear) {
@@ -321,4 +305,19 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
     out.wearIds = wearIds;
   }
   return out;
+}
+
+/**
+ * Per pixel, how far along the view the surface shown there stands in front of the picture's plane through the foot,
+ * as 0..255 of (half the width + the height) (Sprite.near): the GPU puts each pixel at that depth, so a table's near
+ * legs stand over the floor in front of it and a body passing behind or beside it is hidden part by part.
+ */
+function nearOf(px: Uint32Array, depth: Float32Array, w: number, h: number, ppm: number, back: number): Uint8Array {
+  const near = new Uint8Array(w * h);
+  const k = (255 * ppm) / (w / 2 + h);
+  for (let o = 0; o < w * h; o++) {
+    const n = back - (depth[o] ?? back);
+    if (px[o] && n > 0) near[o] = Math.min(255, Math.round(n * k));
+  }
+  return near;
 }

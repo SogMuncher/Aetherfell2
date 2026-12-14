@@ -19,7 +19,6 @@ import type { GpuCasters } from './gpuCasters';
 import { FAR_SHADE_SHADER } from './gpuFarShade';
 import type { GpuFarShade } from './gpuFarShade';
 import { GpuLightSpread } from './gpuLightSpread';
-import { GPU_SPRITE_LIGHT, SPRITE_LIGHT_SHADER } from './gpuSpriteLight';
 
 /** The light pass's Video settings: `scale` 1/2/4 pixels per light sample, `sun` 0 off / 1 near shadows / 2 near and far, `sky` roofs block sky light, `ao` corner rays, `lights` per pixel, their shadows, reflections. */
 export interface LightQuality {
@@ -82,16 +81,12 @@ ${SOLID_UNIFORMS}
 ${CASTER_SHADER}
 ${SOLID_SHADER}
 ${FAR_SHADE_SHADER}
-${SPRITE_LIGHT_SHADER}
 out vec4 o;
 void main(){
   ivec2 px = min(ivec2(gl_FragCoord.xy) * SCALE + SCALE / 2, ivec2(uSize) - 1); // the pixel this light sample stands for
   vec4 al = texelFetch(uAlb, px, 0);
   if (al.a < 0.25) { o = vec4(0.0); return; }
   vec4 nr = texelFetch(uNrm, px, 0); vec3 n = normalize(nr.xyz * 2.0 - 1.0); bool sprite = al.a < 0.75;
-  // A sprite with a painted facing is lit by it (gpuSpriteLight.ts); its openness rides in the albedo's kind byte.
-  bool shaped = false; float open = 1.0, jit = 0.3 + fract(dot(vec2(px), vec2(0.7548777, 0.5698403)));
-  if (sprite) { vec3 sn = spriteNormal(nr, shaped); if (shaped) { n = sn; open = clamp((al.a - 0.3) * 2.5, 0.0, 1.0); } }
   int self = sprite ? int(nr.r * 255.0 + 0.5) + int(nr.g * 255.0 + 0.5) * 256 - 1 : -1; // which sprite this pixel is on: it never shades itself
   vec2 nd = (vec2(px) + 0.5) / uSize * 2.0 - 1.0; vec3 r = uFwd + uRight * nd.x * uTan.x + uUp * nd.y * uTan.y;
   float zn = texelFetch(uDepth, px, 0).r * 2.0 - 1.0; float zv = 2.0 * uNear * uFar / (uFar + uNear - zn * (uFar - uNear));
@@ -122,10 +117,9 @@ void main(){
   for (int i = 0; i < got; i++){
     vec4 L = texelFetch(uLights, ivec2(idx[i] * 2, row), 0); vec3 c = texelFetch(uLights, ivec2(idx[i] * 2 + 1, row), 0).rgb;
     vec3 to = L.xyz - from; float d = length(to); vec3 dir = to / max(d, 1e-4);
-    float ndl = shaped ? facingLit(dot(n, dir)) : sprite ? 1.0 : max(0.0, dot(n, dir)); if (ndl <= 0.0) continue;
-    float f = 1.0 - dd[i]; float k = f * f * (sprite ? ndl : 0.35 + 0.65 * ndl) * clamp((cut - dd[i]) / ${GPU_LIGHT.pick.toFixed(2)}, 0.0, 1.0);
+    float ndl = sprite ? 1.0 : max(0.0, dot(n, dir)); if (ndl <= 0.0) continue;
+    float f = 1.0 - dd[i]; float k = f * f * (sprite ? 1.0 : 0.35 + 0.65 * ndl) * clamp((cut - dd[i]) / ${GPU_LIGHT.pick.toFixed(2)}, 0.0, 1.0);
     if (LAMP_SHADOWS == 1 && d > 0.7 && nearW > 0.0) k *= mix(1.0, shadowRay(from, dir, d - 0.6, ${GPU_LIGHT.steps}, true, self), nearW);
-    if (shaped && i == 0 && d > 0.3 && nearW > 0.0) k *= selfShade(p, dir, min(${GPU_SPRITE_LIGHT.len.toFixed(2)}, d - 0.25), jit);
     lit += c * k;
   }
   // Sky light: open sky above or a roof, and the corners and creases near the point (ambient occlusion).
@@ -136,17 +130,15 @@ void main(){
     float an = spin + float(i) * ${(2 * Math.PI).toFixed(4)} / float(AO); vec3 dir = normalize(n + 0.9 * (cos(an) * tA + sin(an) * tB));
     ao -= nearW * ${(GPU_LIGHT.aoDark * GPU_LIGHT.ao).toFixed(2)} / float(AO) * (1.0 - shadowRay(from, dir, ${GPU_LIGHT.aoLen.toFixed(2)}, 5, false, -1));
   }
-  vec3 L = (sky > 0.5 ? uAmb : uAmb * ${GPU_LIGHT.indoor[0].toFixed(2)} + ${GPU_LIGHT.indoor[1].toFixed(2)}) * (shaped ? spriteSky(n, open) : ao) + lit;
+  vec3 L = (sky > 0.5 ? uAmb : uAmb * ${GPU_LIGHT.indoor[0].toFixed(2)} + ${GPU_LIGHT.indoor[1].toFixed(2)}) * ao + lit;
   // The sun or moon: through the near field (walls, cells, every sprite), then over the land far off, then the clouds.
   // Under rock (uSealed) only down a skylight's shaft, so only the near field: none when sun shadows are off.
   vec3 sd = normalize(uSunDir);
   float ndl = sprite ? 0.25 + 0.55 * max(0.0, sd.z) : max(0.0, dot(n, sd));
-  if (shaped) ndl *= facingLit(dot(n, sd)) * mix(1.0, open, ${GPU_SPRITE_LIGHT.openSun.toFixed(2)});
   if (uSealed > 0.5) {
 #if SUN > 0
     if (uSealed < 1.5 && ndl > 0.0 && sd.z > 0.0 && nearW > 0.0) {
       float vis = nearW * shadowRay(from, sd, 200.0, SUN > 1 ? ${GPU_LIGHT.sunSteps} : ${GPU_LIGHT.sunSteps / 2}, true, self);
-      if (shaped && vis > 0.0) vis *= selfShade(p, sd, ${GPU_SPRITE_LIGHT.len.toFixed(2)}, jit);
       L += uSun * ndl * vis;
     }
 #endif
@@ -165,7 +157,6 @@ void main(){
     // Past the near field's reach the land walk does it all; in between the two blend.
     if (sd.z > 0.0 && nearW < 1.0) vis = mix(landSun(from, sd, false), vis, nearW);
 #endif
-    if (shaped && vis > 0.0 && nearW > 0.0) vis *= selfShade(p, sd, ${GPU_SPRITE_LIGHT.len.toFixed(2)}, jit);
     L += uSun * ndl * vis * cloudShade(p);
   }
 #if SCALE == 1

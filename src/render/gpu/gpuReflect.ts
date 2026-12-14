@@ -50,7 +50,6 @@ vec3 sceneAt(ivec2 sp, float rad){
 // One bounce only: a second ray would cost a whole pass, and the shiny pixel's own colour there holds no reflection.
 vec3 seenAt(ivec2 sp, float rad, vec3 R){
   vec3 c = sceneAt(sp, rad); vec4 m = texelFetch(uNrm, sp, 0);
-  if (texelFetch(uAlb, sp, 0).a < 0.75) return c; // a sprite: its normal bytes hold its id and facing, not a shine
   float s = smoothstep(${GPU_REFLECT.water[0].toFixed(2)}, ${GPU_REFLECT.water[1].toFixed(2)}, m.a); if (s <= 0.0) return c;
   vec3 n2 = normalize(m.xyz * 2.0 - 1.0); vec3 R2 = reflect(R, n2); R2.z = abs(R2.z);
   float f = ${GPU_REFLECT.waterBase.toFixed(2)} + (1.0 - ${GPU_REFLECT.waterBase.toFixed(2)}) * pow(1.0 - abs(dot(R, n2)), 5.0);
@@ -101,7 +100,7 @@ void main(){
     // A shiny surface in front of the hit there (the ray dived under water to its bed): mirror that surface as water.
     if (onScreen(h, sp, w, edge)) {
       float tol = 0.4 + 0.04 * w, ds = lin(sp), seen = 1.0 - smoothstep(tol, tol * 2.5, abs(ds - w));
-      if (ds < w && texelFetch(uNrm, sp, 0).a > ${GPU_REFLECT.water[0].toFixed(2)} && texelFetch(uAlb, sp, 0).a >= 0.75) seen = 1.0;
+      if (ds < w && texelFetch(uNrm, sp, 0).a > ${GPU_REFLECT.water[0].toFixed(2)}) seen = 1.0;
       col = mix(col, seenAt(sp, min(${GPU_REFLECT.blur.toFixed(1)}, blurK * t / max(w, 1.0)), R), edge * seen);
     }
     col = mix(col, miss, smoothstep(${(GPU_REFLECT.rayLen * (1 - GPU_REFLECT.fade)).toFixed(1)}, ${GPU_REFLECT.rayLen.toFixed(1)}, t));

@@ -72,28 +72,13 @@ export function makeSurfaceAtlas(gl: WebGL2RenderingContext): WebGLTexture {
 
 /**
  * GLSL for solid passes. They do no lighting: each writes what its pixel is (`surfaceOut(albedo, normal, kind)`, kind 1 =
- * surface; sprites use `spriteOut(albedo, instance)`, lit from all sides and known by number to their own shadow, or
- * `spriteFacing(albedo, instance, n, open)` with the painted facing and openness, which the light pass lights by and
- * `spriteNormal` reads back) and puts only what glows plus the fog in the colour. The one light pass (`gpuLight.ts`) lights every pixel.
- * A sprite's normal bytes (b, a) are 0 when it has none; with one they are its facing folded onto a square (1..255).
+ * surface; sprites use `spriteOut(albedo, instance)`, lit from all sides and known by number to their own shadow) and puts only what glows plus the fog in the colour. The one light pass
+ * (`gpuLight.ts`) lights every pixel.
  */
 export const SURFACE_OUT = `
 layout(location = 1) out vec4 oAlb; layout(location = 2) out vec4 oNrm;
 void surfaceOut(vec3 albedo, vec3 n, float kind, float shine){ oAlb = vec4(clamp(albedo, 0.0, 1.0), kind); oNrm = vec4(n * 0.5 + 0.5, shine); }
-void spriteOut(vec3 albedo, int id){ oAlb = vec4(clamp(albedo, 0.0, 1.0), 0.5); oNrm = vec4(float((id + 1) & 255) / 255.0, float((id + 1) >> 8) / 255.0, 0.0, 0.0); }
-void spriteFacing(vec3 albedo, int id, vec3 n, float open){
-  spriteOut(albedo, id); oAlb.a = 0.3 + 0.4 * open;
-  n /= abs(n.x) + abs(n.y) + abs(n.z) + 1e-6; vec2 e = n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
-  oNrm.ba = (e * 0.5 + 0.5) * (254.0 / 255.0) + 1.0 / 255.0;
-}`;
-
-/** GLSL: a sprite pixel's facing from its normal bytes (`spriteFacing`), and whether it has one (`has`). */
-export const SPRITE_NORMAL = `
-vec3 spriteNormal(vec4 nr, out bool has){
-  has = nr.b > 0.5 / 255.0; vec2 e = (nr.ba * 255.0 - 1.0) / 254.0 * 2.0 - 1.0;
-  vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.0); n.xy += vec2(n.x >= 0.0 ? -t : t, n.y >= 0.0 ? -t : t);
-  return normalize(n);
-}`;
+void spriteOut(vec3 albedo, int id){ oAlb = vec4(clamp(albedo, 0.0, 1.0), 0.5); oNrm = vec4(float((id + 1) & 255) / 255.0, float((id + 1) >> 8) / 255.0, 0.0, 0.0); }`;
 
 /** Atlas slot of a tile code's surface: code*2 (floor) or code*2+1 (wall); 16 per row, TEX pixels each. */
 export const SURFACE_SHADER = `
