@@ -16,6 +16,7 @@ import { MusicRng } from './theory';
 import { Band } from './band';
 import type { BarPlan, Beat } from './band';
 import { barSec, localSec } from './beat';
+import { Songbook } from './melody';
 import { CuePlayer } from './cuePlayer';
 import type { GridClock } from './cuePlayer';
 import { reactionFor } from './reactions';
@@ -34,6 +35,7 @@ export class MusicEngine {
   private band: Band;
   private cues: CuePlayer;
   private theme: { deg: number; len: number }[];
+  private songbook = new Songbook();
   private section: Section | null = null;
   private sectionCount = 0;
   private bar = 0;
@@ -150,7 +152,7 @@ export class MusicEngine {
     const def = STYLES[style];
     const prev = this.section;
     const kind = def.urgent || !from ? 'main' : 'intro';
-    const sec = compose(this.rng, { style, def, kind, prev, theme: this.theme, mood: this.mood.current });
+    const sec = compose(this.rng, { style, def, kind, prev, theme: this.theme, mood: this.mood.current, songbook: this.songbook });
     if (from && from !== style) {
       this.mixer.setStyle(from, 0, STYLES[from].mix, t, def.urgent ? 0.8 : 5);
       // The new style's entrance cue wins; otherwise the old one says goodbye.
@@ -234,7 +236,7 @@ export class MusicEngine {
     if (this.bar >= sec.bars) {
       this.sectionCount++;
       const kind = nextKind(this.rng, sec.def, sec.kind, this.sectionCount);
-      this.section = compose(this.rng, { style: this.style, def: STYLES[this.style], kind, prev: sec, theme: this.theme, mood: this.mood.current });
+      this.section = compose(this.rng, { style: this.style, def: STYLES[this.style], kind, prev: sec, theme: this.theme, mood: this.mood.current, songbook: this.songbook });
       this.bar = 0;
       // Metric modulation: one pulse carries over exactly, so the new tempo lands at once.
       if (this.section.pivot) this.bpm = this.section.tempo * this.tempoDial;
