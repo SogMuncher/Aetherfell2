@@ -8,6 +8,7 @@ import { footfall } from '../src/render/vfx/footfalls';
 import type { TileKind } from '../src/types';
 import { PARTICLE_RULES } from '../src/content/particles';
 import { FogStirs } from '../src/render/vfx/fogStirs';
+import { eventPuffs } from '../src/render/vfx/eventPuffs';
 import { check, failures, world } from './smokeKit';
 
 for (const onCell of [false, true]) {
@@ -85,6 +86,28 @@ for (const onCell of [false, true]) {
   sim.state.volume.set(x, y, z0, shapeByte(shapeId('cube'), 0), tileCode('stoneWall'));
   me.z = z0 + 1;
   check('a step on a stone 3D floor over sand kicks nothing up (3D cell)', step() === 0, `${got.length}`);
+}
+// EVENT PUFFS: a door swinging stirs dust along its foot at the tile's middle, a fire going out leaves ash smoke and embers, nothing far off.
+{
+  const { sim, me } = world();
+  const got: { kind: string; x: number; y: number; z: number }[] = [];
+  const sink = { one: (d: { kind: string }, x: number, y: number, z: number): void => { got.push({ kind: d.kind, x, y, z }); } };
+  const tx = Math.floor(me.pos.x) + 2, ty = Math.floor(me.pos.y);
+  const g = sim.tiles.ground(tx + 0.5, ty + 0.5);
+  eventPuffs(sink, { type: 'doorToggled', x: tx, y: ty, open: true }, sim.state, sim.tiles, me.pos.x, me.pos.y);
+  const near = got.every((p) => Math.abs(p.x - tx - 0.5) <= 0.4 && Math.abs(p.y - ty - 0.5) <= 0.4);
+  check('a door swinging puffs dust at its foot and frame, around the tile middle', got.length > 0 && got.every((p) => p.kind === 'dust') && near && got.some((p) => p.z < g + 0.2) && got.some((p) => p.z > g + 1.5), `${got.length} motes`);
+  got.length = 0;
+  eventPuffs(sink, { type: 'burntOut', x: tx, y: ty }, sim.state, sim.tiles, me.pos.x, me.pos.y);
+  const kinds = new Set(got.map((p) => p.kind));
+  check('a fire going out leaves ash smoke, ash flecks and last embers', kinds.has('smoke') && kinds.has('crumb') && kinds.has('spark'), [...kinds].join(','));
+  got.length = 0;
+  eventPuffs(sink, { type: 'fizzle', entity: me.id }, sim.state, sim.tiles, me.pos.x, me.pos.y);
+  const ahead = got.length > 0 && got.every((p) => Math.hypot(p.x - me.pos.x, p.y - me.pos.y) > 0.4 && p.z > me.z + 1);
+  check('a fizzled spell smokes at the hand in front of the caster', ahead, `${got.length} motes`);
+  got.length = 0;
+  eventPuffs(sink, { type: 'doorToggled', x: tx, y: ty, open: false }, sim.state, sim.tiles, me.pos.x + 200, me.pos.y);
+  check('  ... and nothing puffs far from the eye', got.length === 0, `${got.length}`);
 }
 if (failures()) throw new Error(`${failures()} particle check(s) failed`);
 console.log('all particle checks passed');

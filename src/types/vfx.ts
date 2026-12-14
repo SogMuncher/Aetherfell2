@@ -1,4 +1,5 @@
 /** World motes that are not spells: fire, smoke, sparks, splashes, blood, dust, frost glitter. */
+import type { SimEvent } from './events';
 import type { SwingDir } from './input';
 export type ParticleKind = 'crumb' | 'flame' | 'smoke' | 'spark' | 'water' | 'magic' | 'blood' | 'dust' | 'leaf' | 'frost';
 
@@ -61,6 +62,30 @@ export interface BurstDef {
   life: number;
   /** Metres. */
   size: number;
+}
+
+/**
+ * A small puff of a content/effects.ts burst when something happens: a door swung, a chest opened, a fire gone out. One row per
+ * burst; an event may have several rows. The burst sits at the event's x, y (a tile's middle with `tile`), or at its entity.
+ */
+export interface EventPuffDef {
+  on: SimEvent['type'];
+  /** A row of content/effects.ts. */
+  burst: string;
+  /** The event's x, y name a tile: the puff is at its middle. */
+  tile?: boolean;
+  /** Metres over the ground (or over a 3D cell's floor, or the entity's feet) where it starts. */
+  z: number;
+  /** At the entity's hand (in front of it at this height) instead of at x, y. */
+  hand?: number;
+  /** Starts anywhere in a box this wide (m) and this tall, not at one point: dust along a door's foot, not out of its middle. */
+  spread?: number;
+  tall?: number;
+  /** Scale the burst's count and speed. */
+  count?: number;
+  speed?: number;
+  /** Share of events that puff (many tiles thawing at once need not all drip). */
+  chance?: number;
 }
 
 /**

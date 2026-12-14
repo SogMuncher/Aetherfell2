@@ -53,11 +53,13 @@ export class FogStirs {
     if (!rows) return;
     const ev = e as { x?: number; y?: number; z?: number; tx?: number; ty?: number; tz?: number; entity?: number; angle?: number; power?: number };
     const who = ev.entity !== undefined ? state.entities.get(ev.entity) : undefined;
-    const x = ev.x ?? who?.pos.x;
-    const y = ev.y ?? who?.pos.y;
-    if (x === undefined || y === undefined) return;
+    const x0 = ev.x ?? who?.pos.x;
+    const y0 = ev.y ?? who?.pos.y;
+    if (x0 === undefined || y0 === undefined) return;
     const seed = (time * 7.31) % 97;
     for (const row of rows) {
+      const x = row.tile ? x0 + 0.5 : x0;
+      const y = row.tile ? y0 + 0.5 : y0;
       const z = ev.z ?? (who ? who.z + (row.height ?? 0) : NaN);
       const power = 1 + (row.charge ?? 0) * (ev.power ?? 0);
       let dx = who ? Math.cos(who.angle) : 0;
