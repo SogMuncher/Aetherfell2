@@ -7,6 +7,7 @@ import { sense } from './senses';
 import { tendDoors } from './watch';
 import { pathWork } from './paths';
 import { flyStep } from './flocking';
+import { drive, facesFor, facesWhileStepping } from './gait';
 
 /**
  * Every creature (animal, monster or villager) thinks the same way: now and then it senses what is
@@ -118,12 +119,8 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
         e.angle = Math.atan2(dy, dx);
         if (Math.hypot(dx, dy) < rule.keep) {
           const dir = steer(ctx, e, e.angle + Math.PI);
-          e.vel.x += (Math.cos(dir) * base * 0.6 - e.vel.x) * 0.3;
-          e.vel.y += (Math.sin(dir) * base * 0.6 - e.vel.y) * 0.3;
-        } else {
-          e.vel.x *= 0.6;
-          e.vel.y *= 0.6;
-        }
+          drive(ctx, e, Math.cos(dir) * base * 0.6, Math.sin(dir) * base * 0.6);
+        } else drive(ctx, e, 0, 0);
         continue;
       }
     }
@@ -144,12 +141,14 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       else ai.stuck = 0;
       if (d > stop) {
         const dir = steer(ctx, e, Math.atan2(dy, dx), onWay ? d : Infinity);
-        e.vel.x += (Math.cos(dir) * speed - e.vel.x) * 0.3;
-        e.vel.y += (Math.sin(dir) * speed - e.vel.y) * 0.3;
+        drive(ctx, e, Math.cos(dir) * speed, Math.sin(dir) * speed);
         e.angle = dir;
-        if (ai.mode === 'spar' && target) e.angle = Math.atan2(target.pos.y - e.pos.y, target.pos.x - e.pos.x);
+        if (ai.mode === 'spar' && target) {
+          const foe = Math.atan2(target.pos.y - e.pos.y, target.pos.x - e.pos.x);
+          if (facesWhileStepping(ctx, e, dir - foe)) e.angle = foe;
+        }
       } else {
-        brake(e, 0.5);
+        drive(ctx, e, 0, 0);
         if (target) e.angle = Math.atan2(dy, dx);
         if (ai.mode === 'goto' || ai.mode === 'run' || ai.mode === 'wander') {
           // Next waypoint of a found way, or arrived.
@@ -160,7 +159,9 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
           }
         }
       }
-      if (target && (ai.mode === 'chase' || ai.mode === 'attack') && d < reach + tr && !a.swing && !a.charge && a.holding === null) {
+      // Committed to a blow: the body comes round to the foe whatever way the feet were going (gait.ts turns it).
+      if (target && a.swing && !a.swing.struck) e.angle = Math.atan2(target.pos.y - e.pos.y, target.pos.x - e.pos.x);
+      if (target && (ai.mode === 'chase' || ai.mode === 'attack') && d < reach + tr && !a.swing && !a.charge && a.holding === null && facesFor(e, Math.atan2(dy, dx))) {
         const wp = weaponStats(ctx.content, def, a.weapon);
         const dirs = wp?.swings && wp.swings.length ? wp.swings : SWING_DIRS;
         // Far reach favours the thrust, close quarters the sweeps; now and then a chop or a slash between.
@@ -186,9 +187,7 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
         const rule = brain.behaviours.find((b) => b.do === ai.doing);
         if (rule && 'growl' in rule && rng.chance(rule.growl)) ctx.emit({ type: 'growl', entity: e.id, x: e.pos.x, y: e.pos.y });
       }
-    } else {
-      brake(e, 0.6);
-    }
+    } else drive(ctx, e, 0, 0);
   }
 };
 
@@ -213,13 +212,6 @@ function held(ai: AiData, at: Vec2, tick: number): void {
   ai.goal = null;
   ai.stuck = 0;
   ai.think = 0;
-}
-
-/** Slows to a stop, and then truly stops (a still body rests in physics until it moves again). */
-function brake(e: Creature, f: number): void {
-  e.vel.x *= f;
-  e.vel.y *= f;
-  if (Math.abs(e.vel.x) + Math.abs(e.vel.y) < 0.05) e.vel.x = e.vel.y = 0;
 }
 
 /** Walking a found way: a shut door on the next stretch is opened the way a player does (it stays open behind). */

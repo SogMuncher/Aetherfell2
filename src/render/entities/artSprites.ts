@@ -1,6 +1,6 @@
 // Picks the picture for any entity drawn from art (creature, person, prop): which individual, pose, frame and side
 import type { ArtDef, ArtId, BodyLook, DressDef, Entity } from '../../types';
-import { CONTENT, thingDef } from '../../content';
+import { CONTENT, motionOf, thingDef } from '../../content';
 import { rhash } from '../color';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { viewBand } from './bodyPaint';
@@ -10,6 +10,7 @@ import { artColours, artFeatures } from './artGrow';
 import { dressed, outfitted } from './gearArt';
 import { limbAlone } from './limbArt';
 import { itemCard } from './itemCard';
+import { type BodyTurn, turnBody } from './bodyTurn';
 import type { Sprite } from './sprites';
 
 /**
@@ -56,6 +57,8 @@ interface Tracked {
   off: number;
   /** Its own resting angle, for things that do not walk. */
   spin: number;
+  /** How its head, chest and hips turn one after another (bodies that walk on their own). */
+  turn?: BodyTurn;
   /** The side shown last (-1 = none yet): it is kept until the view is clearly past the line to the next side. */
   dir: number;
   /** The lean band shown last (-1 = none yet), kept the same way. */
@@ -90,6 +93,8 @@ export function lookDress(look: BodyLook | undefined, dress: DressDef | undefine
 
 /** How far past the halfway line between two sides (in sides) the view must go before the picture turns, so it never flickers there. */
 const SIDE_STICK = 0.2;
+/** Within this many metres of the eye a body's upper-body twist is painted; past it the twist is too few pixels to see. */
+const TWIST_NEAR = 10;
 
 /**
  * Every entity with an art recipe goes through here. Things with a gait face where they go and
@@ -218,22 +223,31 @@ export class ArtSprites {
     for (const id in e.status) if ((e.status[id] ?? 0) > 0 && CONTENT.statuses[id]?.still) still = true;
     if (still && tr.held) return tr.held;
     const speed = Math.hypot(e.vel.x, e.vel.y);
-    const moving = !!def.gait && speed > 0.3;
+    const td = thingDef(CONTENT, e.def);
+    let turned: ReturnType<typeof turnBody>[1] | undefined;
+    if (def.gait && e.actor) {
+      const foe = e.ai?.target != null ? world?.things?.get(e.ai.target) : undefined;
+      [tr.turn, turned] = turnBody(tr.turn, e, motionOf(CONTENT, td), dt, foe?.pos);
+    }
+    // Shuffling round on the spot steps the feet as the hips swing (about a footprint's width per radian).
+    const stepping = !!turned && turned.shuffle > 1.2;
+    const moving = !!def.gait && (speed > 0.3 || stepping);
     if (def.gait) {
-      tr.phase += (dt * speed) / def.gait.stride;
+      const went = speed > 0.3 ? speed : stepping ? (turned?.shuffle ?? 0) * td.body.radius : 0;
+      tr.phase += ((turned?.back ? -dt : dt) * went) / def.gait.stride;
       tr.walked += dt * speed;
       tr.climbed += Math.min(1, Math.abs(e.z - tr.z));
       // vz exactly 0 off the ground: nothing moves it (a body the physics is not running), not a leap.
       tr.off = e.actor && !e.actor.onGround && e.vz !== 0 ? tr.off + dt : 0;
     }
     tr.z = e.z;
-    const facing = moving ? Math.atan2(e.vel.y, e.vel.x) : e.angle + tr.spin;
+    const facing = turned ? turned.facing : moving ? Math.atan2(e.vel.y, e.vel.x) : e.angle + tr.spin;
 
     // Downed, then a blow or throw, then a body state (content/postures.ts), then walking or resting; a state laid `over` goes on top.
     let pose: Pose = 'idle';
     let frame = 0;
     const act = def.gait ? moveFrame(e, this.throws.get(e.id), time) : null;
-    const cues = def.gait ? bodyCues(e, world, tr.off) : undefined;
+    const cues = def.gait ? bodyCues(e, world, tr.off, turned?.side) : undefined;
     const seed = rhash(e.id, 5, 55);
     const state = cues && !act ? postureFor(bank.asm, cues, false) : undefined;
     const ps = state ? CONTENT.postures[state] : undefined;
@@ -282,7 +296,10 @@ export class ArtSprites {
       this.lastPrune = time;
       for (const [eid, t] of this.tracked) if (time - t.last > 10) this.tracked.delete(eid), this.dressedNow.delete(eid);
     }
-    tr.held = { sprite: bank.sprite(pose, frame, dir, air, Math.max(0, tr.band)), scale: tr.scale, colours: tr.colours };
+    // A twist shows only near (a few pixels at most past TWIST_NEAR): farther bodies share their untwisted pictures.
+    const near = !!turned && 'cam' in p && (e.pos.x - p.cam.x) ** 2 + (e.pos.y - p.cam.y) ** 2 < TWIST_NEAR * TWIST_NEAR;
+    const band = Math.max(0, tr.band);
+    tr.held = { sprite: near && turned ? bank.sprite(pose, frame, dir, air, band, turned.twist, turned.key) : bank.sprite(pose, frame, dir, air, band), scale: tr.scale, colours: tr.colours };
     return tr.held;
   }
 }

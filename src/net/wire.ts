@@ -21,7 +21,7 @@ const SKIP = new Set(['prev', 'prevZ', 'age']);
  * flies with): only its own host's brain reads them, and some change every tick, so a friend is never sent them.
  * What a friend's game does read (`mode`, `target`, `doing`, `likes`, `feels`, `news`, …) still goes.
  */
-const BRAIN_NOTES = new Set(['think', 'stuck', 'held', 'balk', 'path', 'aim', 'flock', 'startled', 'perch', 'side', 'shut']);
+const BRAIN_NOTES = new Set(['think', 'stuck', 'held', 'balk', 'path', 'aim', 'flock', 'startled', 'perch', 'side', 'shut', 'yaw']);
 const skipsInner = (k: string, k2: string): boolean => k === 'ai' && BRAIN_NOTES.has(k2);
 
 /** `ai` without its working notes (the same object when it has none). */
