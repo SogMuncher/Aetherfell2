@@ -1,6 +1,6 @@
 // Shared parts of a city plan: wall piece sizes, the plan a city returns, and helpers to set buildings.
 import { type CompassSide, type DistrictDef, type PlannedStructure, type StructureDef, type TileKind, houseGeometry, turnToward } from '../../types';
-import type { House, Pt, Rect, Signpost, StreetRun } from './sites';
+import type { GatherSpot, House, Pt, Rect, Signpost, StreetRun } from './sites';
 import { structureSize } from '../../content/structures';
 import { CONTENT } from '../../content';
 
@@ -23,6 +23,8 @@ export interface CityPlan {
   paint: (x: number, y: number) => TileKind | null;
   radius: number;
   square: { x: number; y: number };
+  /** The heart's plaza and each quarter's, as gathering places. */
+  gathers: GatherSpot[];
   /** Where the streets leave the gates: roads from the world meet the city here. */
   mouths: { x: number; y: number }[];
   /** The ground each ward covers (cells), and where its wall's gates open: for things that must fit round a city (water, ports). */

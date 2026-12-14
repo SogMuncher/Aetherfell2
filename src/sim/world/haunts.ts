@@ -2,6 +2,7 @@
 import { turnCell, type SimContext } from '../../types';
 import type { House, SiteLayout } from './sites';
 import { houseFor } from './cityParts';
+import { offPlan, pickGather } from './siteGathers';
 
 /** A place's buildings by recipe id (worked out once per plan). */
 const kinds = new WeakMap<SiteLayout, Map<string, House[]>>();
@@ -34,18 +35,29 @@ export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home:
   const sx = site.square.x + 0.5;
   const sy = site.square.y + 0.5;
   if (word === 'home') return home;
-  if (word === 'square' || word === 'edge') {
-    // Spread over the whole open square, not bunched at its middle.
-    const around = Math.max(5, site.layout.shape === 'village' ? site.layout.square * 0.7 : 5);
+  if (word === 'square') {
+    // A gathering place near home (a plaza, the square, a church's steps), and somewhere open across it.
+    const g = pickGather(site, home, rng.next(), ctx.content.rules.sites.gather);
+    if (!g) return null;
     for (let tries = 0; tries < 16; tries++) {
       const a = rng.range(0, Math.PI * 2);
-      const r = word === 'square' ? rng.range(0, around) : site.radius + rng.range(2, 8);
+      const r = Math.sqrt(rng.next()) * g.r;
+      const x = g.x + Math.cos(a) * r;
+      const y = g.y + Math.sin(a) * r;
+      // Ground not loaded yet (far across a vast place) is taken as it is, never made just to look at it.
+      if (offPlan(site, x, y) && (!ctx.tiles.loaded(x, y) || openAt(ctx, x, y))) return { x, y };
+    }
+    return { x: g.x, y: g.y };
+  }
+  if (word === 'edge') {
+    for (let tries = 0; tries < 16; tries++) {
+      const a = rng.range(0, Math.PI * 2);
+      const r = site.radius + rng.range(2, 8);
       const x = sx + Math.cos(a) * r;
       const y = sy + Math.sin(a) * r;
-      // Ground not loaded yet (far across a vast place) is taken as it is, never made just to look at it.
       if (!ctx.tiles.loaded(x, y) || openAt(ctx, x, y)) return { x, y };
     }
-    return word === 'square' ? { x: sx, y: sy } : null;
+    return null;
   }
   // Any building raised here, not only the ones someone lives in (taverns, barns and halls have no householder).
   let best: House | null = null;

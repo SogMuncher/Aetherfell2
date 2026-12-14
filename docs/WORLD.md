@@ -64,6 +64,7 @@
 `scripts/worldSmoke.ts` (terrain, far view), `settlementSmoke.ts` (villages), `citySmoke.ts` (cities; both use `siteKit.ts`), `waysSmoke.ts`, `waterSmoke.ts`, `riverSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`.
 
 - Gates and roads agree: ways are routed from the all-gates layout (`rawSiteInRegion`); `siteInRegion` then returns a walled city with gates only where a way leaves (`setGateRule` in roads.ts; a shut gate is walled across), so no gate leads nowhere. A city's `footprint` is 8 m strips covering its wall. A route that would run through a city wall is dropped (`crossesWall` in wayRoute.ts). Checked in waysSmoke.
+- Gathering (`siteGathers.ts`): `SiteLayout.gathers` lists the heart plaza, each ward plaza, a village square and a spot before every building whose recipe has `gather` (church steps, market hall, tavern front); each person's 'square' haunt is one of them picked by weight / (1 + (d / `rules.sites.gather`)²) from home, spread over its `r` (citySmoke).
 - Town features (`siteFeatures.ts`, from recipe data): a recipe's `mound` raises it on a flat-topped hill (`SiteLayout.mounds`,
   added in `groundWith`); workplaces (`staff`) hang their trade's sign by the door; villages get a signpost on the square,
   city wards one on the plaza naming the districts down each main street and one where a main street enters a district

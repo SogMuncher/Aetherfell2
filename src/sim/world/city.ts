@@ -215,5 +215,5 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
     if (++rows % 8 === 0) yield;
   }
   const mouths = wall.gates.map((g) => ({ x: g.x + outward(g.side).x * OUT, y: g.y + outward(g.side).y * OUT }));
-  return { plan, houses, paint, radius: o.max + 14, square: { x: cx, y: cy + Math.floor(P * 0.6) }, mouths, footprint, gates: wall.gates.map((g) => ({ x: g.x, y: g.y })), signs, streets, districtAt: map.at };
+  return { plan, houses, paint, radius: o.max + 14, square: { x: cx, y: cy + Math.floor(P * 0.6) }, gathers: [{ x: cx, y: cy, r: P - 2, w: P }, ...map.quarters.map((q) => ({ x: q.x, y: q.y, r: q.kind.plaza - 1, w: q.kind.plaza }))], mouths, footprint, gates: wall.gates.map((g) => ({ x: g.x, y: g.y })), signs, streets, districtAt: map.at };
 }

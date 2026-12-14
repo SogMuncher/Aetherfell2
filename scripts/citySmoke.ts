@@ -273,6 +273,22 @@ function organic(c: SiteLayout, who: string): void {
     check('the part round you goes up in seconds, not all of it', !!loc()?.populated && ticks < 20 * 90 && up > 0 && up < patches / 2, `${ticks} ticks, ${up}/${patches} patches, ${Date.now() - t0} ms, ${sim.state.volume.bricks.size} bricks`);
     const folk = [...sim.state.entities.values()].filter((e) => e.npc && e.npc.locationId === loc()?.id);
     check('people live in the part that stands', folk.length >= 10, `${folk.length} residents`);
+    // Townsfolk spread over many gathering places (the heart, each quarter's plaza, church steps), not one spot.
+    const uses = new Map<number, number>();
+    for (const f of folk) {
+      const s = f.npc?.haunts['square'];
+      if (!s) continue;
+      let bi = -1;
+      let bd = Infinity;
+      c.gathers.forEach((g, i) => {
+        const d = Math.hypot(g.x - s.x, g.y - s.y) - g.r;
+        if (d < bd) (bd = d), (bi = i);
+      });
+      uses.set(bi, (uses.get(bi) ?? 0) + 1);
+    }
+    const most = Math.max(0, ...uses.values());
+    const went = [...uses.values()].reduce((t, n) => t + n, 0);
+    check('townsfolk gather in many places, not one spot', c.gathers.length > quarters.length && uses.size >= 3 && most <= went * 0.6, `${c.gathers.length} spots, ${uses.size} used by ${went}, busiest ${most}`);
     const t1 = Date.now();
     run(sim, 60);
     const per = (Date.now() - t1) / 60;

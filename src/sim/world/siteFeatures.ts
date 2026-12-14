@@ -7,6 +7,7 @@ import { hash2 } from './noise';
 import type { House, Mound, SiteLayout, Signpost } from './sites';
 import { featureRoll } from './siteKinds';
 import { indexPlan, structuresIn } from './siteIndex';
+import { gathersOf } from './siteGathers';
 
 const SIDE_NAMES: Record<CompassSide, string> = { n: 'north', e: 'east', s: 'south', w: 'west' };
 
@@ -64,7 +65,7 @@ export function finish(seed: number, laid: SiteLayout, wet: (x: number, y: numbe
     const text = [...ways].map(([sd, names]) => `${sideName(sd).replace(/^./, (c) => c.toUpperCase())}: ${names.join(', ')}.`).join(' ');
     signs.push({ thing: 'signpost', x: mid.x + 3.5, y: mid.y + 3.5, text: `Welcome to {place}.${text ? ` ${text}` : ''}` });
   }
-  return { ...site, mounds, workplaces, signs };
+  return { ...site, mounds, workplaces, signs, gathers: gathersOf(site) };
 }
 
 /**
