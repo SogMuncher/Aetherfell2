@@ -34,5 +34,24 @@ check('a row of burning ground shimmers over its nearest few spots only', w.coun
   const ring = packWarps(blast, viewProj({ x: 10, y: 0, z: 1.6 }, cam, 0.1, 1000), 640, 360, 1);
   check('  ... and a blast wave right in front of your eye fades out too', ring === 0, `${ring} rings`);
 }
+// Beside or behind you, a fire several metres off once stretched its shimmer over the whole view (it sits almost level with
+// the eye along the view, however far away): from every angle at or past your side, it now covers little or nothing.
+{
+  const cam = (pitch: number) => camBasis(0, pitch, 70, 16 / 9);
+  let most = 0, where = '';
+  for (let deg = 90; deg <= 180; deg += 15) for (let dist = 1; dist <= 10; dist++) for (let pitch = -1.2; pitch <= 1.21; pitch += 0.2) {
+    const a = (deg * Math.PI) / 180;
+    const fire = { data: new Float32Array([Math.cos(a) * dist, Math.sin(a) * dist, 0.4, AIR_WARPS.heat.width, 1, AIR_WARPS.heat.bend, 0, AIR_WARPS.heat.tall]), count: 1 };
+    if (!packWarps(fire, viewProj({ x: 0, y: 0, z: 1.6 }, cam(pitch), 0.1, 1000), 640, 360, 1)) continue;
+    let inside = 0, all = 0;
+    for (let py = 0; py < 360; py += 20) for (let px = 0; px < 640; px += 20) {
+      all++;
+      const u = (px - (A[0] ?? 0)) / Math.max(1, A[2] ?? 0), v = (py - (A[1] ?? 0)) / Math.max(1, B[3] ?? 0);
+      if (Math.abs(u) <= 1 && v >= -0.1 && v <= 1) inside++;
+    }
+    if (inside / all > most) (most = inside / all), (where = `${deg} deg, ${dist} m, pitch ${pitch.toFixed(1)}`);
+  }
+  check('a fire beside or behind you never shimmers over the whole view', most < 0.3, `most ${(most * 100).toFixed(0)}% of the screen (${where})`);
+}
 if (failures()) throw new Error(`${failures()} warp check(s) failed`);
 console.log('all warp checks passed');
