@@ -145,7 +145,8 @@ void main(){
   if (uSealed > 0.5) {
 #if SUN > 0
     if (uSealed < 1.5 && ndl > 0.0 && sd.z > 0.0 && nearW > 0.0) {
-      float vis = nearW * shadowRay(from, sd, 200.0, SUN > 1 ? ${GPU_LIGHT.sunSteps} : ${GPU_LIGHT.sunSteps / 2}, true, self);
+      // Full length at every quality: the walk must climb the whole shaft, and most rays stop at the roof at once.
+      float vis = nearW * skyRay(from, sd, 200.0, ${GPU_LIGHT.sunSteps}, true, self);
       if (shaped && vis > 0.0) vis *= selfShade(p, sd, ${GPU_SPRITE_LIGHT.len.toFixed(2)}, jit);
       L += uSun * ndl * vis;
     }
@@ -287,6 +288,7 @@ export class GpuLight {
     const sealed = !env.open;
     v3('uSun', sealed ? T : [env.sunR, env.sunG, env.sunB]);
     gl.uniform1f(loc(gl, p, 'uSealed'), sealed ? (T[0] + T[1] + T[2] > 0.002 ? 1 : 2) : 0);
+    gl.uniform1f(loc(gl, p, 'uSkyZ'), sealed ? env.skyZ : -1e9);
     v3('uAmb', [env.ambR, env.ambG, env.ambB]);
     gl.uniform2f(loc(gl, p, 'uTan'), cam.tanY * cam.aspect, cam.tanY);
     gl.uniform2f(loc(gl, p, 'uSize'), w, h);

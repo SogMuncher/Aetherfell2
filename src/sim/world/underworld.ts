@@ -8,7 +8,7 @@ import { hash2 } from './noise';
 import { emptyChunk } from './chunkgen';
 import { hall, hasHall, underAt, underFloor } from './underSpot';
 import { roomOf, biomeOf } from './underBiome';
-import { skyOpening } from './skylights';
+import { shaftAt, skyOpening } from './skylights';
 import { tierLevels, upperLevels } from './underLevels';
 import type { Spot } from './underSpot';
 import { nodeKey, PITCH, planFor } from './underPlan';
@@ -106,11 +106,19 @@ export function roofLatticeChunk(volume: Volume, seed: number, cx: number, cy: n
       if (u.deck !== null) volume.set(x, y, floor - 1, solid, u.deck);
       if (u.upper >= 0) upperLevels(volume, x, y, floor, u.upper, u.upperTile);
       if (u.tier) tierLevels(volume, x, y, floor, u.tier, u.upperTile);
-      // Under a skylight the roof is open to the sky (skylights.ts); round it the rock rises on as a shaft lining.
+      // Under a skylight the roof is open to the sky (skylights.ts); round it the rock rises on as a shaft lining,
+      // the shaft widening as it goes up.
       if (sky[j * W + i]) continue;
       let shaft = 0;
-      if (S) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (sky[(j + dj) * W + i + di]) shaft = S.chimney;
-      for (let z = floor + c; z < floor + top + shell + shaft; z++) volume.set(x, y, z, solid, mat);
+      let open = Infinity;
+      if (S) {
+        const a = shaftAt(seed, x, y);
+        if (a.lining) shaft = S.chimney;
+        open = a.open;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (sky[(j + dj) * W + i + di]) shaft = S.chimney;
+      }
+      const end = Math.min(floor + top + shell + shaft, floor + c + Math.ceil(open));
+      for (let z = floor + c; z < end; z++) volume.set(x, y, z, solid, mat);
       // Vaulting: under a roof three metres up or more, the rock curves down into a wall beside it (a round arch
       // half springing from the wall: -x, +x, -y, +y walls take turns 0, 2, 1, 3).
       if (c >= 3) {

@@ -71,7 +71,7 @@ export const REALMS: Record<RealmId, RealmDef> = {
         radius: [1.3, 2.6],
         cracks: [1, 3],
         crackLen: [3, 7],
-        chimney: 8,
+        chimney: 8, flare: 0.7,
         hole: 'sinkhole',
         crack: 'fissure',
         rim: 'rock',
