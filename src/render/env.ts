@@ -4,6 +4,8 @@
  */
 import type { SimState } from '../types';
 import { CONTENT, overcastAt, rainAt, sunAngle } from '../content';
+import { skylightsNear } from '../sim/world/skylights';
+import { underFloor } from '../sim/world/underSpot';
 
 export interface Env {
   /** Direction towards the main light (sun by day, moon by night), z up. */
@@ -41,6 +43,17 @@ export interface Env {
   flash: number;
   /** Open sky overhead (sun, stars, clouds) or rock (only lamps and fire light the way). */
   open: boolean;
+  /**
+   * Under rock near a skylight (sim/world/skylights.ts): the sun or moon light that falls down its shaft (0 elsewhere,
+   * and on open land, where `sunR..` light all), the soft sky light that spills round each hole's foot (`holes`, lit
+   * in `fill`), and the sky of the land above, seen up the shaft. `splash`: rain to splash wherever the sky is open,
+   * though not on you (set by the renderer).
+   */
+  through: [number, number, number];
+  fill: [number, number, number];
+  holes: { x: number; y: number; z: number; radius: number }[];
+  above: Env | null;
+  splash: number;
 }
 
 function mix3(a: [number, number, number], b: [number, number, number], t: number): [number, number, number] {
@@ -67,14 +80,56 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
     const [fr, fg, fb] = realm.fog;
     const a = realm.ambient;
     const fogc: [number, number, number] = [fr, fg, fb];
-    return {
+    const out: Env = {
       lx: 0, ly: 0.3, lz: 0.95, sunR: 0, sunG: 0, sunB: 0,
       ambR: a * (fr / 24 + 0.5), ambG: a * (fg / 24 + 0.5), ambB: a * (fb / 24 + 0.6),
       zenith: fogc, horizon: fogc, fog: fogc, fogDist: realm.fogDist, cloudLit: [0, 0, 0],
       day: 0, dusk: 0, night: 1, sunAz: 0, sunEl: -1, sunDir: [0, 0, -1], moonDir: [0, 0, -1], stars: 0, aurora: 0, cloud: 0, rain: 0,
-      time: state.weather.time, flash: 0, open: false,
+      time: state.weather.time, flash: 0, open: false, through: [0, 0, 0], fill: [0, 0, 0], holes: [], above: null, splash: 0,
     };
+    const S = realm.lattice?.skylights;
+    return S ? skylit(out, S, state, flash, x, y, sight, z) : out;
   }
+  return openEnv(state, flash, x, y, sight, z);
+}
+
+type SkylightDef = NonNullable<NonNullable<(typeof CONTENT.realms)[string]['lattice']>['skylights']>;
+
+/** Under rock, near skylights: the light of the land above comes down their shafts (the sun by day, the moon by night). */
+function skylit(out: Env, S: SkylightDef, state: SimState, flash: number, x: number, y: number, sight: number, z: number): Env {
+  const near = skylightsNear(state.seed, x, y, S.light.reach);
+  if (!near.length) return out;
+  const above = openEnv(state, flash, x, y, sight, z);
+  let k = 0;
+  const floor = underFloor();
+  for (const s of near) {
+    k = Math.max(k, 1 - smooth(S.light.reach * 0.4, S.light.reach, Math.hypot(s.cx - x, s.cy - y) - s.r));
+    out.holes.push({ x: s.cx, y: s.cy, z: floor + s.ceil - 0.5, radius: S.light.fill.radius });
+  }
+  // Sun by day, the moon's cool light by night, thinned by cloud; both come in only while high enough to reach down.
+  const t = clamp01((above.sunEl + 0.12) / 0.2);
+  const dim = 1 - Math.min(0.85, above.cloud * 0.6 + above.rain * 0.4);
+  const [mr, mg, mb] = S.light.moon;
+  const sun = S.light.sun;
+  out.through = [k * (above.sunR * sun * t + mr * (1 - t) * dim), k * (above.sunG * sun * t + mg * (1 - t) * dim), k * (above.sunB * sun * t + mb * (1 - t) * dim)];
+  const g = S.light.fill.gain * dim * k;
+  const sky = (i: number): number => ((above.zenith[i] ?? 0) / 255) * t + (S.light.moon[i] ?? 0) * 0.5 * (1 - t);
+  out.fill = [sky(0) * g, sky(1) * g, sky(2) * g];
+  out.lx = above.lx;
+  out.ly = above.ly;
+  out.lz = above.lz;
+  out.rain = above.rain;
+  out.above = above;
+  return out;
+}
+
+function smooth(a: number, b: number, v: number): number {
+  const t = clamp01((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+}
+
+/** The light and air under the open sky. */
+function openEnv(state: SimState, flash: number, x: number, y: number, sight: number, z: number): Env {
   const w = state.weather;
   const C = CONTENT.sky.colours;
   // Rain is local (only under storm cells): what matters is the rain where you stand.
@@ -146,6 +201,11 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
     time: w.time,
     flash,
     open: true,
+    through: [0, 0, 0],
+    fill: [0, 0, 0],
+    holes: [],
+    above: null,
+    splash: 0,
   };
 }
 

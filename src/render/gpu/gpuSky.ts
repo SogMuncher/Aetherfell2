@@ -14,7 +14,7 @@ const FS = `#version 300 es
 precision highp float;
 in vec2 vNdc; out vec4 o;
 uniform vec3 uAuroraC, uAuroraE; uniform float uAurora;
-uniform vec3 uFwd, uRight, uUp, uEye, uZenith, uHorizon, uSunDir, uMoonDir, uSunGlow, uSunDisc, uMoonCol;
+uniform vec3 uFwd, uRight, uUp, uEye, uZenith, uHorizon, uSunDir, uMoonDir, uSunGlow, uSunDisc, uMoonCol, uFog;
 uniform vec3 uCool, uMoonHalo; uniform float uWarm, uSpin;
 uniform vec2 uTan; uniform float uOpen, uSunSize, uMoonSize, uDusk, uNight, uStarCut, uTime;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -57,6 +57,8 @@ void main(){
     float a = uAurora * pow(band, 3.0) * curtain * sin((e - 0.08) / 1.02 * 3.14159);
     c += a * uAuroraC + a * (1.0 - e) * uAuroraE;
   }
+  // Seen from under rock (uOpen 2) the sky shows only up a skylight's shaft: lower in the dome it is the dark of the deep.
+  if (uOpen > 1.5) c = mix(uFog, c, smoothstep(0.6, 1.2, e));
   o = vec4(c, 1.0);
 }`;
 
@@ -69,8 +71,10 @@ export class GpuSky {
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
   }
 
-  draw(cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, time: number): void {
+  draw(cam: CamBasis, eye: { x: number; y: number; z: number }, under: Env, time: number): void {
     const gl = this.gl;
+    // Under rock near a skylight: the sky of the land above (env.ts `above`), for the view up its shaft.
+    const env = under.open ? under : under.above ?? under;
     const p = this.prog;
     const SKY = CONTENT.sky;
     gl.useProgram(p);
@@ -85,7 +89,8 @@ export class GpuSky {
     gl.uniform1f(loc(gl, p, 'uWarm'), SKY.sun.twilight.warm);
     u3('uSunGlow', SKY.sun.glow); u3('uSunDisc', SKY.sun.disc); u3('uMoonCol', SKY.moon.colour); u3('uMoonHalo', SKY.moon.halo);
     gl.uniform2f(loc(gl, p, 'uTan'), cam.tanY * cam.aspect, cam.tanY);
-    gl.uniform1f(loc(gl, p, 'uOpen'), env.open ? 1 : 0);
+    gl.uniform1f(loc(gl, p, 'uOpen'), under.open ? 1 : under.above ? 2 : 0);
+    u3('uFog', under.fog);
     gl.uniform1f(loc(gl, p, 'uSunSize'), SKY.sun.size);
     gl.uniform1f(loc(gl, p, 'uMoonSize'), SKY.moon.size);
     gl.uniform1f(loc(gl, p, 'uDusk'), env.dusk);

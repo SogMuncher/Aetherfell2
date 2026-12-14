@@ -8,6 +8,7 @@ import { hash2 } from './noise';
 import { emptyChunk } from './chunkgen';
 import { hall, hasHall, underAt, underFloor } from './underSpot';
 import { roomOf, biomeOf } from './underBiome';
+import { skyOpening } from './skylights';
 import { tierLevels, upperLevels } from './underLevels';
 import type { Spot } from './underSpot';
 import { nodeKey, PITCH, planFor } from './underPlan';
@@ -83,7 +84,14 @@ export function roofLatticeChunk(volume: Volume, seed: number, cx: number, cy: n
   const ceil = new Int16Array(W * W);
   const x0 = cx * CHUNK_SIZE - 1;
   const y0 = cy * CHUNK_SIZE - 1;
-  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) ceil[j * W + i] = Math.round(underAt(seed, x0 + i, y0 + j).ceil);
+  const sky = new Uint8Array(W * W);
+  const S = L?.skylights;
+  for (let j = 0; j < W; j++) {
+    for (let i = 0; i < W; i++) {
+      ceil[j * W + i] = Math.round(underAt(seed, x0 + i, y0 + j).ceil);
+      if (S) sky[j * W + i] = skyOpening(seed, x0 + i, y0 + j);
+    }
+  }
   for (let j = 1; j <= CHUNK_SIZE; j++) {
     for (let i = 1; i <= CHUNK_SIZE; i++) {
       const c = ceil[j * W + i] ?? 0;
@@ -94,16 +102,21 @@ export function roofLatticeChunk(volume: Volume, seed: number, cx: number, cy: n
       const y = y0 + j;
       const u = underAt(seed, x, y);
       const mat = u.wall;
-      for (let z = floor + c; z < floor + top + (L?.shell ?? 2); z++) volume.set(x, y, z, solid, mat);
+      const shell = L?.shell ?? 2;
+      if (u.deck !== null) volume.set(x, y, floor - 1, solid, u.deck);
+      if (u.upper >= 0) upperLevels(volume, x, y, floor, u.upper, u.upperTile);
+      if (u.tier) tierLevels(volume, x, y, floor, u.tier, u.upperTile);
+      // Under a skylight the roof is open to the sky (skylights.ts); round it the rock rises on as a shaft lining.
+      if (sky[j * W + i]) continue;
+      let shaft = 0;
+      if (S) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (sky[(j + dj) * W + i + di]) shaft = S.chimney;
+      for (let z = floor + c; z < floor + top + shell + shaft; z++) volume.set(x, y, z, solid, mat);
       // Vaulting: under a roof three metres up or more, the rock curves down into a wall beside it (a round arch
       // half springing from the wall: -x, +x, -y, +y walls take turns 0, 2, 1, 3).
       if (c >= 3) {
         const side = [ceil[j * W + i - 1], ceil[j * W + i + 1], ceil[(j - 1) * W + i], ceil[(j + 1) * W + i]].findIndex((n) => (n ?? 0) <= 0);
         if (side >= 0) volume.set(x, y, floor + c - 1, shapeByte(ARCH, [0, 2, 1, 3][side] ?? 0), mat);
       }
-      if (u.deck !== null) volume.set(x, y, floor - 1, solid, u.deck);
-      if (u.upper >= 0) upperLevels(volume, x, y, floor, u.upper, u.upperTile);
-      if (u.tier) tierLevels(volume, x, y, floor, u.tier, u.upperTile);
     }
   }
 }

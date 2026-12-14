@@ -84,9 +84,12 @@ export function resonate(x: Float32Array, rate: number, f: number, q: number, lv
 
 /** Seeded noise so a cached note sounds the same each time it is rebuilt. */
 function noise(seed: number): () => number {
-  let s = seed >>> 0 || 1;
+  // State in a typed array: a 32-bit value kept in a closure would not stay a small integer, and renders would slow.
+  const st = new Int32Array([seed | 0 || 1]);
   return () => {
+    let s = st[0] as number;
     s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+    st[0] = s;
     return ((s >>> 0) / 4294967296) * 2 - 1;
   };
 }
@@ -162,10 +165,10 @@ function strike(m: ModalModel, freq: number, bright: number, out: Float32Array, 
 }
 
 /** Renders one note, normalised to a peak of 1. Pure, so it can be checked without WebAudio. */
-export function renderModel(id: ModelId, freq: number, bright: number, rate = MODEL_RATE): Float32Array<ArrayBuffer> {
+export function renderModel(id: ModelId, freq: number, bright: number, rate = MODEL_RATE, cap = RING_CAP): Float32Array<ArrayBuffer> {
   const m = TABLE[id] as Model;
   const longest = m.kind === 'string' ? Math.min(RING_CAP, m.ring * Math.pow(220 / freq, 0.45)) : Math.max(...m.modes.map((x) => x[2]));
-  const len = Math.max(1, Math.round(rate * Math.min(RING_CAP, longest * 1.05 + 0.05)));
+  const len = Math.max(1, Math.round(rate * Math.min(cap, longest * 1.05 + 0.05)));
   const out = new Float32Array(len);
   const seed = Math.round(freq * 100) + Math.round(bright * 7);
   if (m.kind === 'string') {
@@ -186,8 +189,24 @@ export function renderModel(id: ModelId, freq: number, bright: number, rate = MO
 }
 
 /** Cached renders, one per model, whole tone and two brightnesses; a note in between is a nudge of playback rate. */
+/** Rendering time one frame may spend on new notes before a note borrows a render a tone or two away (ms). */
+const FRAME_MS = 4;
+const BORROW = [2, -2, 4, -4];
+/**
+ * Throwaway renders made between the first frames, short then longer (seconds of ring), so the renderer is compiled
+ * before a real note needs it: a cold first render takes tens of milliseconds, a warm one a few.
+ */
+const WARM = [0.4, 0.2, 0.1, 0.04];
+
+/**
+ * Cached renders, one per model, whole tone and two brightnesses; a note in between is a nudge of playback rate.
+ * A busy frame borrows a render a tone or two away and leaves the right one for `idle()` to make between frames.
+ */
 export class ModelBank {
   private cache = new Map<string, AudioBuffer>();
+  private queue: [ModelId, number, number][] = [];
+  private spent = 0;
+  private warm = WARM.length * Object.keys(MODELS).length;
   constructor(
     private ctx: BaseAudioContext,
     private cap = 80,
@@ -197,21 +216,62 @@ export class ModelBank {
     const midi = 69 + 12 * Math.log2(freq / 440);
     const root = Math.round(midi / 2) * 2;
     const b = bright > 0.55 ? 1 : 0;
-    const key = `${id}|${root}|${b}`;
-    let buf = this.cache.get(key);
-    if (buf) this.cache.delete(key);
-    else {
-      const rootF = 440 * Math.pow(2, (root - 69) / 12);
-      const data = renderModel(id, rootF, b ? 0.8 : 0.35);
-      buf = this.ctx.createBuffer(1, data.length, MODEL_RATE);
-      buf.copyToChannel(data, 0);
-      if (this.cache.size >= this.cap) {
-        const oldest = this.cache.keys().next().value;
-        if (oldest !== undefined) this.cache.delete(oldest);
+    let buf = this.take(id, root, b);
+    let at = root;
+    if (!buf && this.spent >= FRAME_MS) {
+      for (const d of BORROW) {
+        buf = this.take(id, root + d, b);
+        if (buf) {
+          at = root + d;
+          if (this.queue.length < 16 && !this.queue.some((q) => q[0] === id && q[1] === root && q[2] === b)) this.queue.push([id, root, b]);
+          break;
+        }
       }
     }
-    this.cache.set(key, buf);
-    return { buf, rate: Math.pow(2, (midi - root) / 12) };
+    if (!buf) buf = this.make(id, root, b);
+    return { buf, rate: Math.pow(2, (midi - at) / 12) };
+  }
+
+  /** Between frames: warm the renderer, make queued notes within `ms`, and open the next frame's budget. */
+  idle(ms = 2): void {
+    this.spent = 0;
+    if (!this.queue.length && !this.warm) return;
+    const until = performance.now() + ms;
+    const ids = Object.keys(MODELS) as ModelId[];
+    while (this.warm > 0 && performance.now() < until) {
+      this.warm--;
+      const id = ids[this.warm % ids.length] as ModelId;
+      renderModel(id, this.warm % 3 ? 207.65 : 220, this.warm % 2 ? 0.8 : 0.35, MODEL_RATE, WARM[Math.floor(this.warm / ids.length)]);
+    }
+    while (this.queue.length && performance.now() < until) {
+      const [id, root, b] = this.queue.shift() as [ModelId, number, number];
+      if (!this.cache.has(`${id}|${root}|${b}`)) this.make(id, root, b);
+    }
+    this.spent = 0;
+  }
+
+  private take(id: ModelId, root: number, b: number): AudioBuffer | undefined {
+    const key = `${id}|${root}|${b}`;
+    const buf = this.cache.get(key);
+    if (buf) {
+      this.cache.delete(key);
+      this.cache.set(key, buf);
+    }
+    return buf;
+  }
+
+  private make(id: ModelId, root: number, b: number): AudioBuffer {
+    const t = performance.now();
+    const data = renderModel(id, 440 * Math.pow(2, (root - 69) / 12), b ? 0.8 : 0.35);
+    const buf = this.ctx.createBuffer(1, data.length, MODEL_RATE);
+    buf.copyToChannel(data, 0);
+    if (this.cache.size >= this.cap) {
+      const oldest = this.cache.keys().next().value;
+      if (oldest !== undefined) this.cache.delete(oldest);
+    }
+    this.cache.set(`${id}|${root}|${b}`, buf);
+    this.spent += performance.now() - t;
+    return buf;
   }
 }
 

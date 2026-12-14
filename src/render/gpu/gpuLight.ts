@@ -77,7 +77,7 @@ const fs = (q: LightQuality): string => `#version 300 es
 #define LAMP_SHADOWS ${q.lampShadows ? 1 : 0}
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
 uniform sampler2D uAlb, uNrm, uDepth, uLights;
-uniform vec3 uEye, uFwd, uRight, uUp, uSunDir, uSun, uAmb; uniform vec2 uTan, uSize, uBin0; uniform float uNear, uFar, uFogDist; uniform int uCount;
+uniform vec3 uEye, uFwd, uRight, uUp, uSunDir, uSun, uAmb; uniform vec2 uTan, uSize, uBin0; uniform float uNear, uFar, uFogDist, uSealed; uniform int uCount;
 ${SOLID_UNIFORMS}
 ${CASTER_SHADER}
 ${SOLID_SHADER}
@@ -138,10 +138,19 @@ void main(){
   }
   vec3 L = (sky > 0.5 ? uAmb : uAmb * ${GPU_LIGHT.indoor[0].toFixed(2)} + ${GPU_LIGHT.indoor[1].toFixed(2)}) * (shaped ? spriteSky(n, open) : ao) + lit;
   // The sun or moon: through the near field (walls, cells, every sprite), then over the land far off, then the clouds.
+  // Under rock (uSealed) only down a skylight's shaft, so only the near field: none when sun shadows are off.
   vec3 sd = normalize(uSunDir);
   float ndl = sprite ? 0.25 + 0.55 * max(0.0, sd.z) : max(0.0, dot(n, sd));
   if (shaped) ndl *= facingLit(dot(n, sd)) * mix(1.0, open, ${GPU_SPRITE_LIGHT.openSun.toFixed(2)});
-  if (ndl > 0.0) {
+  if (uSealed > 0.5) {
+#if SUN > 0
+    if (uSealed < 1.5 && ndl > 0.0 && sd.z > 0.0 && nearW > 0.0) {
+      float vis = nearW * shadowRay(from, sd, 200.0, SUN > 1 ? ${GPU_LIGHT.sunSteps} : ${GPU_LIGHT.sunSteps / 2}, true, self);
+      if (shaped && vis > 0.0) vis *= selfShade(p, sd, ${GPU_SPRITE_LIGHT.len.toFixed(2)}, jit);
+      L += uSun * ndl * vis;
+    }
+#endif
+  } else if (ndl > 0.0) {
     float vis = 1.0;
 #if SUN > 0
     if (sd.z > 0.0 && nearW > 0.0) {
@@ -273,7 +282,11 @@ export class GpuLight {
     v3('uUp', cam.up);
     v3('uEye', [eye.x, eye.y, eye.z]);
     v3('uSunDir', [env.lx, env.ly, env.lz]);
-    v3('uSun', [env.sunR, env.sunG, env.sunB]);
+    // Under rock the only sun is what a skylight lets in (env.ts `through`); with none near, the sun part is skipped.
+    const T = env.through;
+    const sealed = !env.open;
+    v3('uSun', sealed ? T : [env.sunR, env.sunG, env.sunB]);
+    gl.uniform1f(loc(gl, p, 'uSealed'), sealed ? (T[0] + T[1] + T[2] > 0.002 ? 1 : 2) : 0);
     v3('uAmb', [env.ambR, env.ambG, env.ambB]);
     gl.uniform2f(loc(gl, p, 'uTan'), cam.tanY * cam.aspect, cam.tanY);
     gl.uniform2f(loc(gl, p, 'uSize'), w, h);

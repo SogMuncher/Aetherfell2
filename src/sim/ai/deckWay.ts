@@ -54,7 +54,7 @@ function clear(ctx: SimContext, s: Entity, cd: CraftDef, a: P3, b: P3): boolean 
     const near = (n - i) * (len / n) < 0.6;
     for (const k of near ? [0] : [0, -1, 1]) {
       const p = toWorld(s, cd, x + sx * k, y + sy * k);
-      if (Math.abs(vol.floorOn(s.id, p.x, p.y, z + 0.4) - z) > 0.3 || vol.solidBetween(p.x, p.y, z + 0.1, z + 1.7)) return false;
+      if (Math.abs(vol.floorOn(s.id, p.x, p.y, z + 0.4) - z) > 0.3 || vol.solidBetween(p.x, p.y, z + 0.3, z + 1.7)) return false;
     }
   }
   return true;

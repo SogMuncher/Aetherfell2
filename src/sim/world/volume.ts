@@ -65,12 +65,12 @@ export class VolumeStore implements Volume {
 
   fineAt(fx: number, fy: number, fz: number): number {
     const b = this.brickAt(brickKey(fx >> 5, fy >> 5, fz >> 5));
-    return b?.fine ? (b.fine.shape[fineIndex(fx, fy, fz)] ?? 0) : 0;
+    return b?.fine ? (b.fine.shapeAt(fineIndex(fx, fy, fz))) : 0;
   }
 
   fineMatAt(fx: number, fy: number, fz: number): number {
     const b = this.brickAt(brickKey(fx >> 5, fy >> 5, fz >> 5));
-    return b?.fine ? (b.fine.mat[fineIndex(fx, fy, fz)] ?? 0) : 0;
+    return b?.fine ? (b.fine.matAt(fineIndex(fx, fy, fz))) : 0;
   }
 
   /** Puts a fine cell in. A whole cell is split first (its shape becomes its eight best-matching halves). */

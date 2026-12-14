@@ -53,7 +53,15 @@
   well in the middle to drop down, a flight from the floor along the well to deck 1 and one up deck 1 to deck 2
   (`stairFine` a metre a tile, or a `rampLow`/`rampHigh` ramp half that, which narrows the decks to fit), flips rolled per
   hall (kept off the doorway line), `holes` = deck tiles fallen in (never on the way up). Old halls, mines (ramps) and
-  archives (book stacks) dig them; dark rivers keep out of them; `tierSmoke.ts` climbs both flights and drops off the deck. `lattice.streams` = rivers of the dark alone (noise band; bridged where corridors/ways cross).
+  archives (book stacks) dig them; dark rivers keep out of them; `tierSmoke.ts` climbs both flights and drops off the deck. **Skylights**
+  (`skylights.ts`, `lattice.skylights`): a `share` of halls at least `minHall` half wide whose roof is `minCeil`+ m high (not
+  great halls) open a ragged hole over the middle (in a tiered hall, over its well) and 1–3 cracks from it, only where the
+  land above is clear of places (and their barrows and walk-in stairs), ways and water within `clear` m. Below,
+  `roofLatticeChunk` leaves those roof cells out and raises a rock lining `chimney` m round them; above, chunkgen lays the
+  same tiles as a `sinkhole` (solid: no one walks in) and `fissure`s, sinks the ground `sink` m into it (terrainSample sinks
+  the drawn land the same) and drops boulders (`rim`) on its lip. All from the seed, so a party sees the same holes. The light
+  comes down them in render/env.ts (sun by day, `light.moon` by night); rain falls through (`volume.openSky` is true under the
+  hole, so splashes, wet floors and soaked travellers follow). `skylightSmoke.ts`. `lattice.streams` = rivers of the dark alone (noise band; bridged where corridors/ways cross).
   Furnishing (`underFurnish.ts`): realm + biome + room scatter per hall; `at` middle/corner/wall/any/path (path = out in
   a corridor: traps); mounted things are felt onto a real wall face (`onWall`), never doorways or air; a spot another thing's body already covers is
   nudged 1.5 m or skipped (a chest never lands in a sarcophagus; `query.near` sees things made earlier the same tick).
@@ -159,4 +167,4 @@ Ruins are settlements gone to ruin: `village` layout in `content/sites.ts` with 
 - New building: `structures` recipe. New shape: append to `shapeTable.ts` (never renumber). New door kind: a tile with `shape: 'door'` named in `materials.door`.
 
 ## Checks
-`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `passageSmoke.ts`, `stairSmoke.ts`, `underSmoke.ts`, `tierSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`, `shipKindsSmoke.ts`, `helmSmoke.ts`, `crewSmoke.ts`, `fleetSmoke.ts`.
+`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `passageSmoke.ts`, `stairSmoke.ts`, `underSmoke.ts`, `tierSmoke.ts`, `skylightSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`, `shipKindsSmoke.ts`, `helmSmoke.ts`, `crewSmoke.ts`, `fleetSmoke.ts`.
