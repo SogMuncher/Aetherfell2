@@ -158,10 +158,13 @@ export interface WardDef {
   streets?: StreetStyle;
 }
 
-/** Parts of made-up place names: {a} is one of `first`, {base} is a first part and one of `last`. */
-export interface PlaceWords {
-  first: readonly string[];
-  last: readonly string[];
+/**
+ * A way of making up names from parts: each `{part}` in a pattern is filled with one word of that part's list.
+ * New name styles (another tongue, a guild's bynames) are only data: add a style and point a site at it.
+ */
+export interface NameStyle {
+  parts: Readonly<Record<string, readonly string[]>>;
+  patterns: readonly string[];
 }
 
 export interface SiteDef {
@@ -178,8 +181,10 @@ export interface SiteDef {
   biomes?: BiomeWeights;
   /** Metres the place covers. */
   radius: number;
-  /** Name patterns, one picked per place: {base} is a made-up place name ("Ashford"), {a} its first part ("Ash"). */
+  /** Name patterns, one picked per place: {base} is a made-up place name ("Ashford") of name style 'place', {a} etc. its parts. */
   name: readonly string[];
+  /** The name style its villagers are named by (default 'folk'). */
+  folk?: string;
   layout: SiteLayoutDef;
   /** What villagers say about it in a rumour: {name} and {base} as above. */
   rumour: string;
