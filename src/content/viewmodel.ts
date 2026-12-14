@@ -14,7 +14,7 @@ const arc = (pivot: [number, number, number], from: ArcKey, hit: ArcKey, to: Arc
 export const VIEWMODEL: ViewmodelDef = {
   focal: 1.0,
   warp: { side: 0.36, flat: 0.3, shear: 0.35, taper: 0.5, long: 0.6 },
-  rest: pose(0.28, -0.28, 0.52, -0.3, 0.42, 0.5),
+  rest: pose(0.28, -0.25, 0.52, -0.3, 0.42, 0.5),
   guard: pose(0.1, -0.2, 0.55, -1.45, 0.5, 0.2),
   // Thrust: pulled back low and pointing ahead, driven straight out, held there.
   thrust: arc([0.2, -0.3, -2], key([0.17, -0.23, 0.42], [-0.2, 0.6, 0.75], 0.4), key([0.07, -0.15, 0.62], [-0.1, 0.55, 0.83], 0.3), key([0.07, -0.16, 0.66], [-0.1, 0.52, 0.85], 0.3)),
@@ -29,7 +29,7 @@ export const VIEWMODEL: ViewmodelDef = {
   work: { place: { x: -0.07, y: -0.03, z: 0.04 }, lift: 0.09, back: 0.03, tip: 0.5, rise: 0.72, ring: 0.3, stir: 0.035, ease: 7, pause: 0.25 },
   hands: {
     size: 0.045,
-    glove: 0x7a5536,
+    arm: { shoulder: { x: 0.19, y: -0.26, z: -0.02 }, upper: 0.3, fore: 0.27, bend: { x: 0.5, y: -1, z: -0.2 }, wrist: 0.033, elbow: 0.045, inHand: 0.18, near: 0.1, skin: 'skin', sleeve: 'sleeve', cuff: 0.18, texels: 15, region: 'arms', overHand: { cloth: 0.85, skin: 0.25 } },
     off: { x: -0.27, y: -0.3, z: 0.52 },
     offGuard: { x: -0.13, y: -0.2, z: 0.5 },
     work: { x: -0.17, y: -0.2, z: 0.52 },

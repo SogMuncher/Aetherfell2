@@ -9,6 +9,7 @@ import type { Warp, WarpPoints } from './spriteWarp';
 import { ViewKick } from './viewKick';
 import { ViewInertia } from './viewInertia';
 import { ViewHands } from './viewHands';
+import { armLook, drawHand } from './viewArm';
 import { ViewSwap } from './viewSwap';
 import { ViewWork } from './viewWork';
 import { ViewTrail } from './viewTrail';
@@ -48,7 +49,7 @@ export interface ViewFrame {
 }
 
 export class ViewModel {
-  private readonly pts: WarpPoints = { tip: { x: 0, y: 0 }, mid: { x: 0, y: 0 } };
+  private readonly pts: WarpPoints = { tip: { x: 0, y: 0 }, mid: { x: 0, y: 0 }, hand: { x: 0, y: 0 } };
   private readonly motes = new ViewMotes();
   /** The pose being shown (settles toward where the hand should be), and where the current swing set off from. */
   private cur: Pose3 | null = null;
@@ -275,8 +276,15 @@ export class ViewModel {
       this.trail.paint(vp, strength, fire ? 255 : lerp(tc.r, 255, wl), cg, fire ? (held?.b ?? 0.3) * 255 : lerp(tc.b, 255, wl));
     }
 
-    // --- The item itself.
-    if (sprite) blitWarped(vp, sprite, warp, pts);
+    // --- The item itself, and the hand closed round it (warmed by its flame, which is drawn after).
+    const look = armLook(e, vm.hands.arm);
+    if (sprite) {
+      blitWarped(vp, sprite, warp, pts);
+      const h = pts.hand ?? pts.mid;
+      const gl = Math.hypot(pts.tip.x - h.x, pts.tip.y - h.y);
+      const grip = gl > 1 ? { x: (pts.tip.x - h.x) / gl, y: (pts.tip.y - h.y) / gl } : { x: Math.sin(pose.lean), y: -Math.cos(pose.lean) };
+      drawHand(vp, pose, h.x, h.y, vm.hands.size * sc, 1, look, warp.r, warp.g, warp.b, grip);
+    }
 
     // --- Light on top: the flame and its glow, a charged item's gleam.
     if (sprite && held?.flame) this.motes.flame(vp, pts.tip.x, pts.tip.y, warp.side / (H * 0.65), held, f, dt, H);
@@ -302,7 +310,7 @@ export class ViewModel {
     }
     // Bare hands (nothing held, not hauling something in both arms), and the other hand raised to gather a spell.
     const bare = shown === null && a.holding == null;
-    this.hands.draw(vp, { main: bare ? pose : null, guard: !!a.guard, still: !a.swing && !a.guard && !a.charge, work: this.work.mix, climbing: !!p.climbing, eyeZ: f.eye.z, channel: a.sheet.channel ?? null, moved, r: warp.r, g: warp.g, b: warp.b, dt, time: f.time }, vm.hands, vm.focal);
+    this.hands.draw(vp, { main: bare ? pose : null, guard: !!a.guard, still: !a.swing && !a.guard && !a.charge, work: this.work.mix, climbing: !!p.climbing, eyeZ: f.eye.z, channel: a.sheet.channel ?? null, moved, look, r: warp.r, g: warp.g, b: warp.b, dt, time: f.time }, vm.hands, vm.focal);
     this.motes.fx(vp, dt, H);
   }
 }

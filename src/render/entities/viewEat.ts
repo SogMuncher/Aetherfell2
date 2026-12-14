@@ -4,7 +4,7 @@ import { CONTENT, itemDef } from '../../content';
 import type { Surface } from '../vfx/glow';
 import { blitWarped, heldSprite } from './spriteWarp';
 import type { WarpPoints } from './spriteWarp';
-import { paintFist } from './viewFist';
+import { drawHand, type ArmLook } from './viewArm';
 import { smooth } from './viewPose';
 
 type Point = { x: number; y: number; z: number };
@@ -33,7 +33,7 @@ export class ViewEat {
     return this.item !== null;
   }
 
-  draw(vp: Surface, dt: number, def: ViewmodelDef['hands'], focal: number, r: number, g: number, b: number, moved: Point): void {
+  draw(vp: Surface, dt: number, def: ViewmodelDef['hands'], focal: number, r: number, g: number, b: number, moved: Point, look: ArmLook): void {
     const id = this.item;
     if (id === null) return;
     const e = def[this.how];
@@ -56,6 +56,8 @@ export class ViewEat {
     blitWarped(vp, heldSprite(id, def0), { x, y, side: e.size * sc, angle: e.lean + tip * e.tip, along: 1, across: 1, shear: 0, taper: 0, r, g, b, flare: 0 }, this.pts);
     // The hand round the thing's middle, below it.
     const m = this.pts.mid;
-    paintFist(vp, m.x * 0.6 + x * 0.4, m.y * 0.6 + y * 0.4 + def.size * sc * 0.5, def.size * sc * 0.85, -1, r, g, b, def.glove);
+    const hx = m.x * 0.6 + x * 0.4;
+    const hy = m.y * 0.6 + y * 0.4 + def.size * sc * 0.5;
+    drawHand(vp, { x: (hx - vp.width / 2) / sc, y: (H / 2 - hy) / sc, z: p.z }, hx, hy, def.size * sc * 0.85, -1, look, r, g, b);
   }
 }

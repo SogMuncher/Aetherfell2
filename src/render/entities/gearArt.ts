@@ -71,6 +71,42 @@ function heldCard(h: ArtPart, id: string): ArtPart | null {
   return { shape: 'ball', at: h.at, size: [r, r, r], color: '#000000', tilt: hold.tilt, card: id, act: 'grip', wear: HAND_SLOT, ...(parent ? { parent } : {}) };
 }
 
+/** How a worn piece looks wherever it is drawn (on a body, on your own arm in first person): colours by slot, texture, and the parts its features lay over its shell. */
+export interface WornLook {
+  colour(slot: string): number;
+  surface: Surface;
+  details: readonly ArtPart[];
+  /** Its make's stretch of the shell, [forward, up, side]. */
+  grow?: Vec3;
+}
+
+const looks = new Map<string, WornLook | null>();
+
+/** Worn item `id`'s look (fresh: wear only rusts the bag picture). */
+export function wornLook(id: string): WornLook | null {
+  const key = base(id);
+  let w = looks.get(key);
+  if (w !== undefined) return w;
+  const d = fresh(key);
+  w = null;
+  if (d) {
+    const { dress, colours, art } = itemRecipe(d);
+    const slots = Object.keys(art.colors);
+    const piece = (d.look?.parts?.[0] ?? '').split('.')[0] ?? '';
+    const has = new Set(dress.features ?? []);
+    const grow = d.look?.grow?.[piece];
+    w = {
+      colour: (slot) => colours[slots.indexOf(slot) + 1] ?? 0xff808080,
+      surface: dress.surfaces?.shell ?? 'cloth',
+      details: (CONTENT.art[`worn.${piece}`]?.parts ?? []).filter((q) => !q.feature || (q.feature.startsWith('!') ? !has.has(q.feature.slice(1)) : has.has(q.feature))),
+      ...(grow ? { grow } : {}),
+    };
+  }
+  if (looks.size > 200) looks.clear();
+  looks.set(key, w);
+  return w;
+}
+
 /** Strips the wear count off an item id: the same piece looks the same however worn. */
 const base = (id: string): string => id.split('@')[0] ?? id;
 
@@ -132,19 +168,13 @@ export function dressed(id: ArtId, def: ArtDef, wornBy: Readonly<Record<string, 
   const hides: string[] = [];
   for (const [region, item] of worn) {
     const fit = CONTENT.gear.regions[region]?.fit;
-    const d = fresh(item);
-    if (!fit || !d) continue;
-    const { dress, colours, art } = itemRecipe(d);
-    const slots = Object.keys(art.colors);
-    const colour = (slot: string): string => hexOf(colours[slots.indexOf(slot) + 1] ?? 0x808080);
+    const w = fit ? wornLook(item) : null;
+    if (!fit || !w) continue;
+    const colour = (slot: string): string => hexOf(w.colour(slot));
     const color = colour('shell');
-    const surface = dress.surfaces?.shell ?? 'cloth';
-    const piece = (d.look?.parts?.[0] ?? '').split('.')[0] ?? '';
+    const { surface, details, grow: g } = w;
     // A heavier make is a bulkier shell; its cut, work and trims are laid over it.
-    const g = d.look?.grow?.[piece];
     const fitted = g ? { grow: [fit.grow[0] * g[0], fit.grow[1] * g[1], fit.grow[2] * g[2]] as Vec3, shift: fit.shift } : fit;
-    const has = new Set(dress.features ?? []);
-    const details = (CONTENT.art[`worn.${piece}`]?.parts ?? []).filter((q) => !q.feature || (q.feature.startsWith('!') ? !has.has(q.feature.slice(1)) : has.has(q.feature)));
     for (const p of parts) if (p.wear === region) {
       const s = shell(p, fitted, color, surface);
       if (!s) continue;
