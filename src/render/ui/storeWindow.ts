@@ -9,7 +9,8 @@ import { makeMovable } from './movable';
 
 /**
  * A store is a bag that stays where it is: the same leather area, pictures and dragging as your own bag. Opening it
- * opens your bag beside it; drag a thing from one to the other to put it in or take it out.
+ * opens your bag beside it; drag a thing from one to the other to put it in or take it out, or
+ * shift-click it to send the whole stack across.
  */
 export class StoreWindow {
   private readonly el: HTMLDivElement;
@@ -48,6 +49,12 @@ export class StoreWindow {
         this.area.sent(id);
         this.bag.area.landAt(id, x, y);
       },
+      send: (id) => {
+        if (this.entity === null || !this.bag.open) return false;
+        this.stow(this.entity, id, false);
+        this.area.sent(id);
+        return true;
+      },
     });
     this.bag.area.targets.unshift({
       tag: (_id, x, y) => (this.entity !== null && this.area.contains(x, y) ? 'stow' : null),
@@ -56,6 +63,12 @@ export class StoreWindow {
         this.stow(this.entity, id, true);
         this.bag.area.sent(id);
         this.area.landAt(id, x, y);
+      },
+      send: (id) => {
+        if (this.entity === null) return false;
+        this.stow(this.entity, id, true);
+        this.bag.area.sent(id);
+        return true;
       },
     });
   }
