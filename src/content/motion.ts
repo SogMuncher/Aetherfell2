@@ -7,9 +7,9 @@ import type { Content, MotionDef, ThingDef } from '../types';
  */
 export const MOTIONS: Readonly<Record<string, MotionDef>> = {
   // Can sidestep and back off at a fair pace; the head leads a turn, the chest follows, the hips last.
-  biped: { turn: 540, turnRun: 260, accel: 9, brake: 13, side: 0.85, back: 0.75, mass: 70, twist: { torso: 0.4, head: 0.6 }, reach: 80, hips: 50, lag: 0.14, lead: 0.12 },
+  biped: { turn: 540, turnRun: 260, accel: 9, brake: 13, side: 0.85, back: 0.75, mass: 70, twist: { torso: 0.4, head: 0.6 }, reach: 80, hips: 50, lag: 0.22, lead: 0.16 },
   // Goes where it faces: to go aside it must turn, so it swings round in an arc. The neck turns first.
-  quadruped: { turn: 380, turnRun: 170, accel: 10, brake: 12, side: 0.3, back: 0.15, mass: 50, twist: { neck: 1 }, reach: 50, hips: 15, lag: 0.1, lead: 0.1 },
+  quadruped: { turn: 380, turnRun: 170, accel: 10, brake: 12, side: 0.3, back: 0.15, mass: 50, twist: { neck: 1 }, reach: 50, hips: 15, lag: 0.14, lead: 0.12 },
   // Squat and springy: turns on the spot in a hop, slow to go sideways.
   hopper: { turn: 420, turnRun: 220, accel: 9, brake: 12, side: 0.35, back: 0.15, mass: 18, twist: { neck: 1 }, reach: 40, hips: 0, lag: 0.08, lead: 0.08 },
   // A bird on the ground: quick little turns of the head and the body after it.

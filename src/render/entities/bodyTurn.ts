@@ -5,12 +5,22 @@ import { TICK_DT } from '../../types';
 const DEG = Math.PI / 180;
 const wrap = (a: number): number => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 const clamp = (v: number, m: number): number => Math.max(-m, Math.min(m, v));
-/** Degrees of the whole upper body's twist between the pictures painted for it, and how far past halfway to the next before it changes (no flicker). */
-const TWIST_STEP = 20;
+/**
+ * The chest and the head each turn in steps of their own (degrees) for their pictures, at most so many steps either
+ * way; each changes only once it is this far past halfway to the next step (no flicker).
+ */
+const CHEST_STEP = 15;
+const CHEST_LEVELS = 3;
+const HEAD_STEP = 22;
+const HEAD_LEVELS = 3;
 const TWIST_STICK = 0.7;
-/** Most steps of twist either way. */
-const TWIST_LEVELS = 4;
-const TWIST_KEYS = Array.from({ length: TWIST_LEVELS * 2 + 1 }, (_, i) => (i === TWIST_LEVELS ? '' : `t${i - TWIST_LEVELS}`));
+const keyOf = (c: number, h: number): string => (c || h ? `c${c}h${h}` : '');
+/** Shares of the body's `reach` the waist (chest over hips) and the neck (head over chest) can turn. */
+const WAIST = 0.55;
+const NECK = 0.85;
+/** The chest follows the facing in this share of the hips' lag; the head swings to where it looks in this share. */
+const CHEST_LAG = 0.45;
+const HEAD_LAG = 0.25;
 /** How far to the side of where it faces (degrees) the way it goes must be before it sidesteps, and before it backs off. */
 const SIDESTEP = 50;
 const BACKING = 125;
@@ -30,8 +40,14 @@ export interface BodyTurn {
   was: number;
   age: number;
   rate: number;
-  /** How far the upper body is twisted over the hips, in steps of TWIST_STEP degrees. */
-  level: number;
+  /** Where the chest and the head face (world radians) and how fast each turns. */
+  chest: number;
+  chestSpin: number;
+  head: number;
+  headSpin: number;
+  /** Their pictures' twists, in steps of CHEST_STEP over the hips and HEAD_STEP over the chest. */
+  chestLevel: number;
+  headLevel: number;
   /** Standing, it has begun stepping its feet round under itself and goes on until they are there. */
   stepping: boolean;
 }
@@ -57,7 +73,7 @@ const out: { facing: number; twist: Record<string, number>; key: string; back: b
  */
 export function turnBody(t: BodyTurn | undefined, e: Entity, m: MotionDef, dt: number, foe: { x: number; y: number } | undefined): [BodyTurn, Turned] {
   const look = e.angle;
-  if (!t) t = { hips: look, spin: 0, was: look, age: e.age, rate: 0, level: 0, stepping: false };
+  if (!t) t = { hips: look, spin: 0, chest: look, chestSpin: 0, head: look, headSpin: 0, was: look, age: e.age, rate: 0, chestLevel: 0, headLevel: 0, stepping: false };
   if (e.age !== t.age) {
     const raw = wrap(look - t.was) / (Math.max(1, e.age - t.age) * TICK_DT);
     t.rate = t.rate * 0.4 + raw * 0.6;
@@ -89,36 +105,45 @@ export function turnBody(t: BodyTurn | undefined, e: Entity, m: MotionDef, dt: n
     if (t.stepping) want = look;
   }
   if (speed > 0.3) t.stepping = false;
-  // Hips follow on a spring over `lag` seconds, a little past and back.
-  const w = 2 / Math.max(0.02, m.lag);
+  // Head, chest and hips each follow on a spring (a little past and back): the head quickest, the hips over `lag` seconds.
+  const lag = Math.max(0.02, m.lag);
   const steps = Math.max(1, Math.ceil(dt / 0.01));
   const h = dt / steps;
+  const wh = 2 / Math.max(0.02, lag * HEAD_LAG);
+  const wc = 2 / Math.max(0.02, lag * CHEST_LAG);
+  const w = 2 / lag;
   for (let i = 0; i < steps; i++) {
+    t.headSpin += (wh * wh * wrap(head - t.head) - 2 * SETTLE * wh * t.headSpin) * h;
+    t.head = wrap(t.head + t.headSpin * h);
+    t.chestSpin += (wc * wc * wrap(look - t.chest) - 2 * SETTLE * wc * t.chestSpin) * h;
+    t.chest = wrap(t.chest + t.chestSpin * h);
     t.spin += (w * w * wrap(want - t.hips) - 2 * SETTLE * w * t.spin) * h;
     t.hips = wrap(t.hips + t.spin * h);
   }
-  // Never twisted further than the body bends: past it, the hips are dragged round.
+  // Never twisted further than the body bends: past it, the hips (then the chest) are dragged round.
   const over = wrap(look - t.hips);
   if (Math.abs(over) > reach) t.hips = wrap(look - clamp(over, reach));
+  const waist = reach * WAIST;
+  const neck = reach * NECK;
+  const hasChest = 'torso' in m.twist;
+  if (!hasChest) t.chest = t.hips;
+  else if (Math.abs(wrap(t.chest - t.hips)) > waist) t.chest = wrap(t.hips + clamp(wrap(t.chest - t.hips), waist));
+  if (Math.abs(wrap(t.head - t.chest)) > neck) t.head = wrap(t.chest + clamp(wrap(t.head - t.chest), neck));
 
-  // One twist for the whole upper body (so a picture is one of a few, not one per mix of joints), shared out by the
-  // body's row: the chest takes its share of the turn over the hips, the neck and head the rest and the lead.
-  const body = wrap(look - t.hips) / DEG;
-  const lead = clamp(wrap(head - look), reach) / DEG;
-  const total = body + lead;
-  const was = t.level;
-  t.level = Math.abs(total / TWIST_STEP - was) > 0.5 + TWIST_STICK * 0.5 ? clamp(Math.round(total / TWIST_STEP), TWIST_LEVELS) : was;
+  // Pictures: the chest's turn over the hips and the head's over the chest, each in a few steps (a picture is one of
+  // a few, not one per angle). The head's turn is shared by every role but the torso by its weight (neck and head).
+  const step = (deg: number, size: number, most: number, was: number): number =>
+    Math.abs(deg / size - was) > 0.5 + TWIST_STICK * 0.5 ? clamp(Math.round(deg / size), most) : was;
+  t.chestLevel = hasChest ? step(wrap(t.chest - t.hips) / DEG, CHEST_STEP, CHEST_LEVELS, t.chestLevel) : 0;
+  t.headLevel = step(wrap(t.head - t.chest) / DEG, HEAD_STEP, HEAD_LEVELS, t.headLevel);
   const tw = out.twist;
   for (const r in tw) delete tw[r];
-  if (t.level !== 0) {
-    const all = t.level * TWIST_STEP;
-    const chest = m.twist.torso ?? 0;
-    let upper = 0;
-    for (const r in m.twist) if (r !== 'torso') upper += m.twist[r] ?? 0;
-    // Our angles grow to the right; a body's own yaw grows to its left.
-    for (const r in m.twist) tw[r] = -(r === 'torso' ? chest * all : ((m.twist[r] ?? 0) / (upper || 1)) * (1 - chest) * all);
-  }
-  const key = TWIST_KEYS[t.level + TWIST_LEVELS] ?? '';
+  let upper = 0;
+  for (const r in m.twist) if (r !== 'torso') upper += m.twist[r] ?? 0;
+  // Our angles grow to the right; a body's own yaw grows to its left.
+  if (t.chestLevel) tw.torso = -t.chestLevel * CHEST_STEP;
+  if (t.headLevel) for (const r in m.twist) if (r !== 'torso') tw[r] = -((m.twist[r] ?? 0) / (upper || 1)) * t.headLevel * HEAD_STEP;
+  const key = keyOf(t.chestLevel, t.headLevel);
   out.facing = t.hips;
   out.key = key;
   out.back = back;

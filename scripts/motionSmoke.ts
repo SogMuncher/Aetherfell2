@@ -10,7 +10,9 @@ import { drive } from '../src/sim/ai/gait';
 import type { SimContext } from '../src/types';
 import { turnBody } from '../src/render/entities/bodyTurn';
 import { bodyCues, postureFor } from '../src/render/entities/bodyCues';
-import { assemble } from '../src/render/entities/assembler';
+import { assemble, poseFrames, poseSolids } from '../src/render/entities/assembler';
+import { outfitted } from '../src/render/entities/gearArt';
+import type { ArtDef } from '../src/types';
 import { check, failures, run, spawner, world } from './smokeKit';
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
@@ -96,15 +98,38 @@ for (const raised of [false, true]) {
   guard.vel.x = guard.vel.y = 0;
   let [t, now] = turnBody(undefined, guard, m, 1 / 60, undefined);
   const hipsAt = now.facing;
-  guard.angle = 1.2;
+  // Turning round on the spot at its body's rate (a sim step every third picture): note when each part has turned 40 degrees.
+  const crossed = { head: -1, chest: -1, hips: -1 };
+  let headMost = 0;
+  let chestMost = 0;
+  const rate = (m.turn * Math.PI) / 180 / 20;
+  for (let f = 0; f < 150; f++) {
+    if (f % 3 === 0) {
+      guard.angle = Math.min(Math.PI, guard.angle + rate);
+      guard.age++;
+    }
+    [t, now] = turnBody(t, guard, m, 1 / 60, undefined);
+    const chestAt = now.facing - (now.twist.torso ?? 0) / 57.3;
+    const headAt = chestAt - (now.twist.head ?? 0) / 57.3;
+    headMost = Math.max(headMost, Math.abs(now.twist.head ?? 0));
+    chestMost = Math.max(chestMost, Math.abs(now.twist.torso ?? 0));
+    const past = (k: 'head' | 'chest' | 'hips', at: number): void => {
+      if (crossed[k] < 0 && wrap(at - hipsAt) > 0.7) crossed[k] = f;
+    };
+    past('head', headAt);
+    past('chest', chestAt);
+    past('hips', now.facing);
+  }
+  check(`turning round, a person's head comes round first, the chest next, the hips and legs last${where}`, crossed.head >= 0 && crossed.head < crossed.chest && crossed.chest < crossed.hips, `40 degrees round at pictures head ${crossed.head}, chest ${crossed.chest}, hips ${crossed.hips}`);
+  check(`the head and chest turn far enough to see (head 40+ degrees over the chest, chest 30+ over the hips)${where}`, headMost >= 40 && chestMost >= 30, `head ${headMost}, chest ${chestMost}`);
+  check(`then the hips and legs come round under it and the twist settles${where}`, Math.abs(wrap(now.facing - Math.PI)) < 0.12 && !now.key, `hips ${(now.facing * 57.3).toFixed(0)}, key '${now.key}'`);
+  // Its head watches a foe off to the side before the rest of it turns.
+  guard.angle = 0;
   guard.age++;
-  [t, now] = turnBody(t, guard, m, 1 / 60, foe);
-  const headFirst = Math.abs(now.twist.head ?? 0);
-  const chestFirst = Math.abs(now.twist.torso ?? 0);
-  const hipsFirst = Math.abs(wrap(now.facing - hipsAt));
-  for (let i = 0; i < 90; i++) [t, now] = turnBody(t, guard, m, 1 / 60, foe);
-  check(`a person's head turns before the chest, the chest before the hips${where}`, headFirst > chestFirst && chestFirst > 0 && hipsFirst < 0.2, `head ${headFirst}, chest ${chestFirst}, hips ${(hipsFirst * 57.3).toFixed(0)} degrees`);
-  check(`then the hips and legs come round and the twist settles${where}`, Math.abs(wrap(now.facing - 1.2)) < 0.15 && Math.abs(now.twist.torso ?? 0) < 25, `hips ${(now.facing * 57.3).toFixed(0)}, chest ${now.twist.torso ?? 0}`);
+  t = undefined as unknown as typeof t;
+  [t, now] = turnBody(undefined, guard, m, 1 / 60, undefined);
+  for (let i = 0; i < 20; i++) [t, now] = turnBody(t, guard, m, 1 / 60, foe);
+  check(`a person's head turns to watch a foe off to the side while its body stays${where}`, Math.abs(now.twist.head ?? 0) >= 40 && Math.abs(wrap(now.facing)) < 0.05, `head ${now.twist.head ?? 0}, hips ${(now.facing * 57.3).toFixed(0)}`);
   // Walking one way while facing another is a sidestep or a backstep in the picture.
   guard.angle = 0;
   guard.age++;
@@ -127,14 +152,20 @@ for (const raised of [false, true]) {
   }
   const things = sim.state.entities;
   const look = (e: Entity): [string | undefined, string | undefined] => {
-    const asm = assemble(CONTENT.things[e.def]!.sprite as string, CONTENT.art[CONTENT.things[e.def]!.sprite as string]!, 0);
+    const id = CONTENT.things[e.def]!.sprite as string;
+    const bare = CONTENT.art[id] as ArtDef;
+    const asm = assemble(id, outfitted(id, bare, e)?.def ?? bare, 0);
     const cues = bodyCues(e, { tiles: sim.tiles, wind: sim.state.weather.wind, things }, 0);
     return [postureFor(asm, cues, false), postureFor(asm, cues, true)];
   };
+  const armsFor = (e: Entity): string => (e.actor?.weapon ? 'ready' : 'fists');
   const [stand, arms] = look(guard);
-  check(`a person squared up to a foe stands in a guard${where}`, stand === 'stance' && arms === 'ready', `${stand} + ${arms}`);
+  check(`a person squared up to a foe stands in a guard, weapon or fists up${where}`, stand === 'stance' && arms === armsFor(guard), `${stand} + ${arms}, holding ${guard.actor?.weapon ?? 'nothing'}`);
+  if (guard.actor) guard.actor.swing = { dir: 'overhead', t: 2, strikeAt: 6, recover: 12, power: 0, struck: false } as never;
+  check(`swinging squared up, its feet keep the guard's footing${where}`, look(guard)[0] === 'stance', `${look(guard).join(' + ')}`);
+  if (guard.actor) guard.actor.swing = null;
   guard.vel.x = 2;
-  check(`stepping in to fight keeps the guard up but the feet walk${where}`, look(guard)[0] !== 'stance' && look(guard)[1] === 'ready', `${look(guard).join(' + ')}`);
+  check(`stepping in to fight keeps the guard up but the feet walk${where}`, look(guard)[0] !== 'stance' && look(guard)[1] === armsFor(guard), `${look(guard).join(' + ')}`);
   const beast = make('wolf', 2, 2);
   beast.vel.x = beast.vel.y = 0;
   if (beast.ai && beast.actor) {
@@ -145,7 +176,23 @@ for (const raised of [false, true]) {
   check(`a wolf squared up to its prey crouches, head low${where}`, look(beast)[0] === 'crouch' && look(beast)[1] === 'prowl', `${look(beast).join(' + ')}`);
   if (guard.ai) guard.ai.mode = 'idle';
   guard.vel.x = 0;
-  check(`out of a fight a person stands as before${where}`, look(guard)[0] !== 'stance' && look(guard)[1] !== 'ready', `${look(guard).join(' + ')}`);
+  check(`out of a fight a person stands as before${where}`, look(guard)[0] !== 'stance' && look(guard)[1] !== armsFor(guard), `${look(guard).join(' + ')}`);
+}
+
+// A blow plays on the arms, chest and head over legs that go on walking or stepping: the feet move through the blow,
+// the arms swing as in the blow alone.
+{
+  const def = CONTENT.art['raider'] as ArtDef;
+  const asm = assemble('raider', def, 0);
+  const of = (act: string): number[] => asm.joints.flatMap((j, i) => (j.part.act === act ? [i] : []));
+  const at = (pose: string, frame: number, joints: number[]): string =>
+    poseSolids(asm, pose, frame).filter((q) => joints.includes(q.joint)).map((q) => q.c.map((v) => v.toFixed(2)).join(',')).join(' ');
+  const legs = [...of('leg'), ...of('shin')];
+  const arm = [...of('arm'), ...of('fore')];
+  check('a blow over walking legs has a picture for each step of the legs and of the blow', poseFrames(def, 'walk*overhead') === 4 * 6 && poseFrames(def, 'sidestep*thrust') === 4 * 6, `${poseFrames(def, 'walk*overhead')}, ${poseFrames(def, 'sidestep*thrust')}`);
+  check('through a blow over walking legs the feet keep stepping', at('walk*overhead', 0 * 6 + 2, legs) !== at('walk*overhead', 2 * 6 + 2, legs));
+  const swing = (pose: string, f: number): string => poseSolids(asm, pose, f).filter((q) => arm.includes(q.joint)).length.toString();
+  check('over walking legs the arms swing the blow, not the walk', at('walk*overhead', 6 + 0, arm) !== at('walk*overhead', 6 + 2, arm) && swing('walk*overhead', 8) === swing('overhead', 2) && at('walk*overhead', 6 + 2, arm) !== at('walk', 2, arm));
 }
 
 if (failures()) throw new Error(`${failures()} motion check(s) failed`);
