@@ -1,10 +1,12 @@
-// Your own arm in first person: its colours (your skin and sleeve, or the piece worn on your arms) and where the forearm runs on screen
-import type { Entity, Surface, ViewmodelDef } from '../../types';
+// Your own arm and hand in first person: its colours (your skin and sleeve, or the piece worn on your arms), where the arm runs, and the hand posed on it
+import type { Entity, HandGestureDef, HandGripDef, HandShape, Surface, ViewmodelDef } from '../../types';
 import { CONTENT, thingDef } from '../../content';
 import { artColours } from './artGrow';
 import { lookDress } from './artSprites';
 import { wornLook, type WornLook } from './gearArt';
 import { paintHand } from './viewFist';
+import { BAR } from './viewFistLook';
+import { WRIST, dot, gestureFrame, gripFrame, poseHand, type HandFrame, type HandPart } from './handRig';
 
 /** How your arms look: packed colours of your own skin and sleeve, and the piece worn on them (if any). */
 export interface ArmLook {
@@ -50,34 +52,38 @@ export interface ArmSpan {
   r1: number;
   t0: number;
   t1: number;
+  /** How far ahead of the eye each end is (m). */
+  z0: number;
+  z1: number;
 }
 
 const sub = (a: Pt, b: Pt): Pt => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const len = (a: Pt): number => Math.hypot(a.x, a.y, a.z);
 const along = (a: Pt, d: Pt, k: number): Pt => ({ x: a.x + d.x * k, y: a.y + d.y * k, z: a.z + d.z * k });
 
-/**
- * The arm behind a hand at `hand` (m right, up and ahead of the eye; `side` 1 right, -1 left): the elbow found from the
- * shoulder and the two bone lengths, bent toward `bend`; both stretches projected (cut where they come nearer the eye than
- * `near` m), moved so the wrist lands on the hand's screen point (`hx`, `hy`). Writes into `out`; returns how many.
- */
-export function armSpans(hand: Pt, side: number, hx: number, hy: number, W: number, H: number, focal: number, def: ViewmodelDef['hands']['arm'], out: ArmSpan[]): number {
+/** The elbow of the arm reaching to `hand` (m right, up and ahead of the eye; `side` 1 right, -1 left): from the shoulder and the two bone lengths, bent toward `bend`. */
+export function elbowOf(hand: Pt, side: number, def: ViewmodelDef['hands']['arm']): Pt {
   const S = { x: def.shoulder.x * side, y: def.shoulder.y, z: def.shoulder.z };
   const D = sub(hand, S);
   const d = Math.max(1e-4, len(D));
   const u = { x: D.x / d, y: D.y / d, z: D.z / d };
-  let E: Pt;
-  if (d >= def.upper + def.fore - 1e-4) E = along(hand, u, -def.fore);
-  else {
-    // Law of cosines: the elbow's distance along the shoulder-hand line and out from it, toward the bend.
-    const a = (def.upper * def.upper - def.fore * def.fore + d * d) / (2 * d);
-    const h = Math.sqrt(Math.max(0, def.upper * def.upper - a * a));
-    const b0 = { x: def.bend.x * side, y: def.bend.y, z: def.bend.z };
-    const dot = b0.x * u.x + b0.y * u.y + b0.z * u.z;
-    const b = { x: b0.x - u.x * dot, y: b0.y - u.y * dot, z: b0.z - u.z * dot };
-    const bl = Math.max(1e-4, len(b));
-    E = along(along(S, u, a), b, h / bl);
-  }
+  if (d >= def.upper + def.fore - 1e-4) return along(hand, u, -def.fore);
+  // Law of cosines: the elbow's distance along the shoulder-hand line and out from it, toward the bend.
+  const a = (def.upper * def.upper - def.fore * def.fore + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, def.upper * def.upper - a * a));
+  const b0 = { x: def.bend.x * side, y: def.bend.y, z: def.bend.z };
+  const k = b0.x * u.x + b0.y * u.y + b0.z * u.z;
+  const b = { x: b0.x - u.x * k, y: b0.y - u.y * k, z: b0.z - u.z * k };
+  const bl = Math.max(1e-4, len(b));
+  return along(along(S, u, a), b, h / bl);
+}
+
+/**
+ * The arm behind a wrist at `hand` with its elbow at `E`: both stretches projected (cut where they come nearer the eye than
+ * `near` m), moved so the wrist lands on the screen point (`hx`, `hy`). Writes into `out`; returns how many.
+ */
+export function armSpans(hand: Pt, E: Pt, side: number, hx: number, hy: number, W: number, H: number, focal: number, def: ViewmodelDef['hands']['arm'], out: ArmSpan[]): number {
+  const S = { x: def.shoulder.x * side, y: def.shoulder.y, z: def.shoulder.z };
   const sc0 = (focal * H) / Math.max(def.near, hand.z);
   const ox = hx - (W / 2 + hand.x * sc0);
   const oy = hy - (H / 2 - hand.y * sc0);
@@ -89,7 +95,7 @@ export function armSpans(hand: Pt, side: number, hx: number, hy: number, W: numb
     const qq = cut < 1 ? along(p, sub(q, p), cut) : q;
     const sp = (focal * H) / p.z;
     const sq = (focal * H) / qq.z;
-    const o = out[n] ?? (out[n] = { x0: 0, y0: 0, r0: 0, x1: 0, y1: 0, r1: 0, t0: 0, t1: 0 });
+    const o = out[n] ?? (out[n] = { x0: 0, y0: 0, r0: 0, x1: 0, y1: 0, r1: 0, t0: 0, t1: 0, z0: 0, z1: 0 });
     o.x0 = W / 2 + p.x * sp + ox;
     o.y0 = H / 2 - p.y * sp + oy;
     o.r0 = rp * sp;
@@ -98,23 +104,95 @@ export function armSpans(hand: Pt, side: number, hx: number, hy: number, W: numb
     o.r1 = (rp + (rq - rp) * cut) * sq;
     o.t0 = tp;
     o.t1 = tp + (tq - tp) * cut;
+    o.z0 = p.z;
+    o.z1 = qq.z;
     n++;
     return cut === 1;
   };
   const upper = def.upper > 0 ? 1 + def.upper / def.fore : 1;
-  // The forearm's line starts inside the hand: its first stretch (the cuff of what is worn) shows past the wrist.
   if (span(hand, E, def.wrist, def.elbow, -def.inHand, 1)) span(E, S, def.elbow, def.elbow * 1.15, 1, upper);
   return n;
 }
 
 const spans: ArmSpan[] = [];
+const parts: HandPart[] = [];
 
-/**
- * Paints one of your hands at `at` (m from the eye; on screen at `sx`, `sy`, `size` px to the knuckles) with its arm behind it,
- * in light `r`/`g`/`b`: the back of the fist, or wrapped round a thing held along `grip` (screen way, past the thumb).
- */
-export function drawHand(vp: { width: number; height: number; pixels: Uint32Array }, at: Pt, sx: number, sy: number, size: number, side: number, look: ArmLook, r: number, g: number, b: number, grip: { x: number; y: number } | null = null, bar?: number): void {
+/** One of your hands to draw: held up at `at` (m from the eye), seen at `sx`/`sy` on screen. */
+export interface HandHold {
+  at: Pt;
+  sx: number;
+  sy: number;
+  /** 1 right, -1 left. */
+  side: number;
+  look: ArmLook;
+  r: number;
+  g: number;
+  b: number;
+  /** Closed round a thing running along `axis` (unit, past the index finger) through `at`, as `def` says. */
+  grip?: { axis: Pt; def: HandGripDef };
+  /** Else a free hand held this way, its middle at `at`. */
+  gesture?: HandGestureDef;
+  shape: HandShape;
+  /** A bar through the fist along the grip (a glider's brake), packed colour. */
+  bar?: number;
+  /** Size against the usual. */
+  scale?: number;
+}
+
+const norm = (v: Pt): Pt => {
+  const l = len(v) || 1;
+  return { x: v.x / l, y: v.y / l, z: v.z / l };
+};
+
+/** Paints a hand (jointed, closed and turned as `hold` says) with its forearm and upper arm behind it, bent at the wrist no more than its grip allows. */
+export function drawHand(vp: { width: number; height: number; pixels: Uint32Array }, hold: HandHold): void {
   const vm = CONTENT.viewmodel;
-  const n = armSpans(at, side, sx, sy, vp.width, vp.height, vm.focal, vm.hands.arm, spans);
-  paintHand(vp, { x: sx, y: sy, size, side, grip, ...(bar !== undefined ? { bar } : {}), r, g, b, arm: spans, arms: n }, look, vm.hands.arm.cuff, vm.hands.arm.texels);
+  const hd = vm.hands;
+  const def = hd.arm;
+  const side = hold.side;
+  const h = hd.size * (hold.scale ?? 1);
+  const at = hold.at;
+  const fore0 = norm(sub(elbowOf(at, side, def), at));
+  let f: HandFrame;
+  let o: Pt;
+  let bend = hd.grips.default.bend;
+  if (hold.grip) {
+    f = gripFrame(hold.grip.axis, fore0, hold.grip.def.slant, side);
+    // The thing runs through the hand below the knuckles: the knuckles sit off from it.
+    o = { x: -(f.y.x * hd.hold.y + f.z.x * hd.hold.z) * h, y: -(f.y.y * hd.hold.y + f.z.y * hd.hold.z) * h, z: -(f.y.z * hd.hold.y + f.z.z * hd.hold.z) * h };
+    bend = hold.grip.def.bend;
+  } else {
+    const g = hold.gesture ?? hd.gestures.rest;
+    f = gestureFrame(g.fingers, g.back, side);
+    o = { x: -f.y.x * h, y: -f.y.y * h, z: -f.y.z * h };
+  }
+  let n = poseHand(parts, f, o, hold.shape, h);
+  if (hold.bar !== undefined) {
+    const p = parts[n] ?? (parts[n] = { c: { x: 0, y: 0, z: 0 }, a: [f.x, f.y, f.z], r: [0, 0, 0], id: BAR, back: false, nail: false });
+    p.c = { x: 0, y: 0, z: 0 };
+    p.a = [f.x, f.y, f.z];
+    p.r = [h * 1.6, h * 0.2, h * 0.2];
+    p.id = BAR;
+    n++;
+  }
+  // The wrist, and the forearm off it: toward where the shoulder would put the elbow, turned back if the wrist would bend too far.
+  const wr = { x: o.x + (f.y.x * WRIST.y + f.z.x * WRIST.z) * h, y: o.y + (f.y.y * WRIST.y + f.z.y * WRIST.z) * h, z: o.z + (f.y.z * WRIST.y + f.z.z * WRIST.z) * h };
+  const Wp = { x: at.x + wr.x, y: at.y + wr.y, z: at.z + wr.z };
+  let F = norm(sub(elbowOf(Wp, side, def), Wp));
+  const th = Math.acos(Math.max(-1, Math.min(1, dot(F, f.y))));
+  if (th > bend && th < 3.1) {
+    const k = bend / th;
+    const a = Math.sin((1 - k) * th) / Math.sin(th);
+    const b = Math.sin(k * th) / Math.sin(th);
+    F = norm({ x: f.y.x * a + F.x * b, y: f.y.y * a + F.y * b, z: f.y.z * a + F.z * b });
+  }
+  const E = along(Wp, F, def.fore);
+  const H = vp.height;
+  const fh = vm.focal * H;
+  const z = Math.max(def.near, at.z);
+  const s = fh / z;
+  const ax = at.x / z;
+  const ay = at.y / z;
+  const m = armSpans(Wp, E, side, hold.sx + s * (wr.x - ax * wr.z), hold.sy - s * (wr.y - ay * wr.z), vp.width, H, vm.focal, def, spans);
+  paintHand(vp, { x: hold.sx, y: hold.sy, z, s, ax, ay, fh, parts, n, o, fy: f.y, h, ...(hold.bar !== undefined ? { bar: hold.bar } : {}), r: hold.r, g: hold.g, b: hold.b, arm: spans, arms: m }, hold.look, def.cuff, def.texels);
 }

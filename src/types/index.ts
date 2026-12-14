@@ -18,6 +18,7 @@ export * from './cheats';
 export * from './palettes';
 export * from './sky';
 export * from './vfx';
+export * from './viewmodel';
 export * from './volume';
 export * from './craft';
 export * from './crew';

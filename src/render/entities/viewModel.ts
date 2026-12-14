@@ -1,6 +1,6 @@
 // The held item in first person: its picture warped along the swing paths, sheathing, trail, impact flash and flame.
 import type { Entity, HandPose, SimEvent, SimState, SwingDir } from '../../types';
-import { CONTENT, actorHandling, chargeTicks, heldLight, itemDef, lookDrag, spellFor, thingDef } from '../../content';
+import { CONTENT, parseGear, actorHandling, chargeTicks, heldLight, itemDef, lookDrag, spellFor, thingDef } from '../../content';
 import type { Env, LightMap } from '../lighting';
 import type { Surface } from '../vfx/glow';
 import { VIEW_ART, blitWarped, heldSprite, warpPoints } from './spriteWarp';
@@ -14,6 +14,7 @@ import { ViewWork } from './viewWork';
 import { ViewSwingFx, type SwingColours } from './viewSwingFx';
 import { ViewBreath } from './viewBreath';
 import { itemWorldSize } from './itemArt';
+import { itemForm } from './itemLook';
 import { ViewMotes } from './viewFx';
 import { ViewFlame } from './viewFlame';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, swingOut, toHand } from './viewPose';
@@ -289,9 +290,10 @@ export class ViewModel {
     if (sprite) {
       blitWarped(vp, sprite, warp, pts);
       const h = pts.hand ?? pts.mid;
-      const gl = Math.hypot(pts.tip.x - h.x, pts.tip.y - h.y);
-      const grip = gl > 1 ? { x: (pts.tip.x - h.x) / gl, y: (pts.tip.y - h.y) / gl } : { x: Math.sin(pose.lean), y: -Math.cos(pose.lean) };
-      drawHand(vp, pose, h.x, h.y, vm.hands.size * sc, 1, look, warp.r, warp.g, warp.b, grip);
+      const p3 = fromHand(pose);
+      const grips = vm.hands.grips;
+      const gd = (item && (grips[itemForm(item)] ?? grips[parseGear(CONTENT.gear, shown ?? '')?.form ?? ''])) || grips.default;
+      drawHand(vp, { at: pose, sx: h.x, sy: h.y, side: 1, look, r: warp.r, g: warp.g, b: warp.b, grip: { axis: { x: p3.dx, y: p3.dy, z: p3.dz }, def: gd }, shape: vm.hands.shapes[gd.shape] });
     }
 
     // --- Light on top: the flame and its glow, a charged item's gleam.
