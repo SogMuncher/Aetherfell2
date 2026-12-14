@@ -142,10 +142,8 @@ export const LAYOUT_CSS = `
 #ui .side .places { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 #ui .side .day { margin: 8px 0 2px; font-size: 12px; color: var(--brass); letter-spacing: .06em; break-after: avoid; }
 #ui .side .entry { margin: 0 0 4px; break-inside: avoid; }
-#ui .map { left: 50%; top: 50%; transform: translate(-50%, -50%); }
-#ui .map .map-view { position: relative; width: min(70vh, 86vw); height: min(70vh, 86vw); }
-#ui .map canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-#ui .map canvas.marks { position: absolute; inset: 0; image-rendering: auto; pointer-events: none; }
+#ui .map-names { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#ui .map-name { position: absolute; left: 0; top: 0; font-size: 13px; white-space: nowrap; will-change: transform; text-shadow: 0 0 4px #000, 1px 1px 0 #000; }
 #ui .menu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box; text-align: center; }
 #ui .menu h1 { font: 52px var(--serif); margin: 4px 0 0; color: var(--gold); letter-spacing: .05em; }
 #ui .menu .sub { color: var(--dim); margin-bottom: 14px; }

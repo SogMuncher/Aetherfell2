@@ -9,7 +9,7 @@ import type { BarkRules, BarkSet } from './defs/speech';
 import type { GearTables } from './gear';
 import type { HudTheme, RulesDef } from './defs/rules';
 import type { RecipeDef } from './defs/recipes';
-import type { UiLookDef } from './defs/ui';
+import type { MiniMapDef, UiLookDef } from './defs/ui';
 import type { ItemDef } from './defs/items';
 import type { ArtDef, ArtId, MoveDef, MoveId, PostureDef } from './art';
 import type { MaterialDef, RealmDef, ThingDef } from './defs/things';
@@ -34,7 +34,7 @@ export type { ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
 export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules } from './defs/rules';
 export type { YieldDef, RecipeDef, RecipeTake, HitchDef, GatherRules, CarryRules, CraftRules } from './defs/recipes';
 export type { NeedId, NeedPlace, NeedDef, ErrandDef, ErrandStage, Errand, LifeRules } from './defs/needs';
-export type { UiGrain, UiMaterialDef, UiPieceId, UiPieceDef, UiLookDef, UiShapeDef } from './defs/ui';
+export type { UiGrain, UiMaterialDef, UiPieceId, UiPieceDef, UiLookDef, UiShapeDef, MiniMapDef } from './defs/ui';
 
 
 /** Every registry, collected by src/content/index.ts. Systems receive it as ctx.content. */
@@ -106,6 +106,8 @@ export interface Content {
   viewmodel: ViewmodelDef;
   /** How your own view shakes, flinches and moves in first person (content/viewFeel.ts). */
   viewFeel: ViewFeelDef;
+  /** The map (M): the knee-high miniature of the land round you (content/miniMap.ts). */
+  miniMap: MiniMapDef;
   /** How bodies move their joints through each swing and the throw, seen from outside (content/moves.ts). */
   moves: Readonly<Record<MoveId, MoveDef>>;
   /** Body states seen from outside (swimming, gliding, climbing, in the air, casting), in the order they are tried (content/postures.ts). */

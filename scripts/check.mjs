@@ -14,7 +14,7 @@ const AREAS = {
   combat: ['mechanicsSmoke', 'runebookSmoke', 'spellFormsSmoke', 'fireSmoke', 'gearSmoke', 'outfitSmoke', 'limbSmoke', 'fightSmoke', 'torchSmoke', 'senseSmoke', 'wilesSmoke', 'fallSmoke'],
   realms: ['volumeSmoke', 'fineSmoke', 'doorSmoke', 'realmSmoke', 'passageSmoke', 'underSmoke', 'matterSmoke', 'matterFireSmoke', 'craftSmoke', 'shipSmoke'],
   world: ['worldSmoke', 'settlementSmoke', 'riverTownSmoke', 'citySmoke', 'gateSmoke', 'waysSmoke', 'waterSmoke', 'riverSmoke', 'matterSmoke', 'matterFireSmoke'],
-  render: ['artSmoke', 'styleSmoke', 'skySmoke', 'weatherSmoke', 'splashSmoke', 'particleSmoke', 'warpSmoke', 'fogSmoke', 'poseSmoke', 'viewSmoke', 'lookSmoke', 'cullSmoke'],
+  render: ['artSmoke', 'styleSmoke', 'skySmoke', 'weatherSmoke', 'splashSmoke', 'particleSmoke', 'warpSmoke', 'fogSmoke', 'poseSmoke', 'viewSmoke', 'lookSmoke', 'cullSmoke', 'miniMapSmoke'],
   rpg: ['makingSmoke', 'stationSmoke', 'buildSmoke', 'pieceSmoke', 'fightSmoke', 'townSmoke', 'barkSmoke', 'partySmoke', 'mechanicsSmoke', 'simSmoke', 'cheatsSmoke', 'dataSmoke', 'gearSmoke', 'outfitSmoke', 'senseSmoke', 'handsSmoke', 'glideSmoke', 'wilesSmoke', 'peopleSmoke', 'lifeSmoke', 'wildSmoke', 'tradeSmoke', 'questSmoke', 'downedSmoke'],
   content: ['dataSmoke', 'mechanicsSmoke'],
   audio: ['mechanicsSmoke', 'musicSmoke', 'roomSmoke'],

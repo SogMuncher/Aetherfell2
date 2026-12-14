@@ -14,6 +14,8 @@ import type { LightMap } from '../lighting';
 import type { Surface } from '../vfx/glow';
 import { GpuAir } from './gpuAir';
 import { GpuSpeedLines } from './gpuSpeedLines';
+import { GpuMiniMap } from './gpuMiniMap';
+import type { MiniLabel, MiniMapFrame } from '../miniMap';
 import { GpuClouds } from './gpuClouds';
 import { GpuGodRays, sunOnScreen } from './gpuGodRays';
 import { GpuBloom } from './gpuBloom';
@@ -80,6 +82,8 @@ export interface GpuFrame {
   ripples: Ripples;
   /** What stirs the surface fog this frame. */
   fogStirs: FogStirs;
+  /** The map's miniature round you, while it is open or closing (null: none). */
+  miniMap: MiniMapFrame | null;
   /** Air bent by heat and blasts (post pass). */
   airWarps?: WarpData;
   post: PostParams;
@@ -115,6 +119,7 @@ export class GpuRenderer {
   private readonly rays: GpuGodRays;
   private readonly air: GpuAir;
   private readonly speedLines: GpuSpeedLines;
+  private readonly miniMap: GpuMiniMap;
   private readonly post: GpuPost;
   private readonly bloom: GpuBloom;
   private readonly timer: TimerExt | null;
@@ -155,6 +160,7 @@ export class GpuRenderer {
     this.rays = new GpuGodRays(gl);
     this.air = new GpuAir(gl);
     this.speedLines = new GpuSpeedLines(gl);
+    this.miniMap = new GpuMiniMap(gl, this.terrain);
     this.post = new GpuPost(gl);
     this.bloom = new GpuBloom(gl);
     this.light.program(quality);
@@ -162,6 +168,11 @@ export class GpuRenderer {
     this.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as TimerExt | null;
     host.insertAdjacentElement('afterend', this.canvas);
     host.style.opacity = '0';
+  }
+
+  /** Names over the map's marks, placed on screen this frame. */
+  get mapLabels(): readonly MiniLabel[] {
+    return this.miniMap.labels;
   }
 
   /** True once the shaders are built (a broken one throws). */
@@ -241,11 +252,13 @@ export class GpuRenderer {
     this.clouds.draw(cam, f.eye, f.env, f.weather, w, h, this.post.depthTexture, this.post.litTarget, this.post.sceneTarget, NEAR, FAR, f.time);
     this.rays.draw(cam, f.env, w, h, this.post.depthTexture, this.clouds.cover, this.post.sceneTarget, { eye: f.eye, solid: this.solid, casters: this.casters, farShade: this.farShade, near: NEAR, far: FAR, amount: f.post.fx.shafts });
     gl.viewport(0, 0, w, h);
-    this.surfaceFog.draw(viewProj(ORIGIN, cam, NEAR, FAR), f.eye, f.env, f.time, this.solid, this.light, f.post.fx.pixelFog, f.ripples);
+    const vp0 = viewProj(ORIGIN, cam, NEAR, FAR);
+    this.surfaceFog.draw(vp0, f.eye, f.env, f.time, this.solid, this.light, f.post.fx.pixelFog, f.ripples);
     if (this.frames % 30 === 1) this.biomeAir = CONTENT.biomes[this.sampler.sample(f.eye.x, f.eye.y, 1).biome]?.air;
     const air = CONTENT.realms[f.realm]?.air ?? this.biomeAir;
     this.air.draw(vp, f.eye, air, f.time, 0.35 + 0.65 * f.env.day, f.env.open ? f.weather.wind : STILL);
     this.speedLines.draw(vp, f.eye, f.time, 0.35 + 0.65 * f.env.day);
+    this.miniMap.draw(vp0, f.eye, f.env, f.miniMap, f.time);
     this.motes.drawShine(vp, cam, f.env, h, f.motes);
     this.fx.drawRain(f.env, w, h, f.windSide, f.time);
     const hand = this.overlay.begin(w, h);

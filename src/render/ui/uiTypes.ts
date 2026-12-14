@@ -1,6 +1,7 @@
 // The UI's shapes: what the title menu can ask for, the callbacks GameUI calls out with, and what it is given each frame.
 import type { BodyRegionId, CheatValue, Entity, ItemId, ItemStack, Making, NetStatus, RuneId, SimState, ThrowAim } from '../../types';
 import type { Projection } from '../raycaster/camera';
+import type { MiniLabel } from '../miniMap';
 
 export type MenuAction = 'solo' | 'host' | 'join' | 'continue';
 
@@ -39,6 +40,8 @@ export interface UiFrame {
   local: Entity | null;
   net: NetStatus;
   proj: Projection | null;
+  /** Names over the map's marks while its miniature stands (renderer.mapLabels). */
+  mapLabels: readonly MiniLabel[];
   /** Quick-use keys 1..4: item id, '@throwable' or ''. */
   quick: readonly string[];
   fps: number;

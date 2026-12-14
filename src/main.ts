@@ -76,7 +76,6 @@ const ui = new GameUI(
     preview: (m: Making) => previewTraveller(CONTENT, m),
     cheat: (id: string, value: CheatValue) => requestCheat(id, value),
   },
-  () => sim.terrain,
   hasSave(),
   settings,
 );
@@ -220,6 +219,7 @@ function frame(now: number): void {
   const sinceTick = clock.alpha(now);
   const alpha = sinceTick;
   const menuYaw = now * 0.00004;
+  renderer.miniMap.open = ui.mapOpen;
   renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt });
   audio.update(sim.state, sim.tiles, sim.matter, meEntity, dt);
   const st = renderer.stats;
@@ -228,6 +228,7 @@ function frame(now: number): void {
     local: meEntity,
     net: play.net.status,
     proj: renderer.lastProjection,
+    mapLabels: renderer.mapLabels,
     quick: input.quick.slots,
     fps,
     debug: meEntity
