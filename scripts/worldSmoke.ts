@@ -245,7 +245,7 @@ else {
   let fading = 0;
   let beyond = 0;
   let minFade = 1;
-  flora.each(tiles, at.x, at.y, 1, 0, 0, 1, (b, fade) => {
+  flora.each(tiles, at.x, at.y, tiles.ground(at.x, at.y) + 1.6, 1, 0, 0, 1, (b, fade) => {
     const d = Math.hypot(b.x - at.x, b.y - at.y);
     if (d < FLORA_FADE) near += fade === 1 ? 1 : 0;
     else if (d <= FLORA_RANGE) {

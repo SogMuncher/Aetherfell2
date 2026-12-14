@@ -36,9 +36,9 @@ export interface Assembled extends Built {
 export function artVariants(def: ArtDef): number {
   return Math.max(1, Math.round(def.variants ?? 6));
 }
-/** The sides it is drawn from: 1, or 8. */
-export function artViews(def: ArtDef): number {
-  return (def.views ?? VIEW_DIRS) <= 1 ? 1 : VIEW_DIRS;
+/** The sides it is drawn from: its own count (1..16), else 16 for a still thing standing in the world (`still`), else 8. */
+export function artViews(def: ArtDef, still = false): number {
+  return Math.max(1, Math.min(STILL_VIEWS, Math.round(def.views ?? (still ? STILL_VIEWS : VIEW_DIRS))));
 }
 /** The seed shape `variant` of recipe `id` is built from. */
 export function variantSeed(id: ArtId, variant: number): number {
@@ -98,7 +98,8 @@ export class ArtBank {
     grounded = false,
   ) {
     this.banded = grounded && !asm.def.gait;
-    this.nviews = this.banded && artViews(asm.def) > 1 ? STILL_VIEWS : artViews(asm.def);
+    this.nviews = artViews(asm.def, this.banded);
+    this.bands = this.banded ? Math.max(1, Math.min(LOW_VIEW.bands.length, Math.round(asm.def.above ?? LOW_VIEW.bands.length))) : 1;
     this.flows = !!asm.def.gait && asm.joints.some((j) => j.part.flow);
     this.lean = grounded ? lowViewLean(asm.def, poseSolids(asm, 'idle', 0)) : 0;
   }
@@ -106,6 +107,10 @@ export class ArtBank {
   private readonly lean: number;
   /** A still thing standing in the world: painted at the lean of how steeply it is looked down on (LOW_VIEW.bands). */
   readonly banded: boolean;
+  /** How many look-down views it has (1 = level only). */
+  readonly bands: number;
+  /** The last picture asked for was a stand-in (painting time ran out): ask again next frame. */
+  stoodIn = false;
 
   /** The colours this individual was built with, for a copy that brings none of its own. */
   get colours(): Uint32Array {
@@ -135,11 +140,13 @@ export class ArtBank {
     const n = this.nviews;
     const d = n === 1 ? 0 : ((dir % n) + n) % n;
     const a = this.flows ? air : 0;
-    const lean = this.banded ? Math.max(this.lean, LOW_VIEW.bands[band] ?? 0) : this.lean;
+    const lean = this.banded ? Math.max(this.lean, LOW_VIEW.bands[Math.min(band, this.bands - 1)] ?? 0) : this.lean;
     const key = `${pose}|${a}|${f}|${d}|${lean}`;
     const hit = this.pics.get(key);
+    this.stoodIn = false;
     if (hit) return hit;
     if (performance.now() > budgetEnd) {
+      this.stoodIn = true;
       // Out of time: stand in with a picture that FACES THE SAME WAY (another moment of this pose,
       // then of any pose), so it never turns sideways; one side it was never drawn from is painted anyway.
       for (let k = 1; k < nf; k++) {
@@ -149,6 +156,7 @@ export class ArtBank {
       const side = this.sides[d];
       if (side?.length) return side[side.length - 1]!;
     }
+    this.stoodIn = false;
     const room = this.roomOf(pose);
     const s = paintSolids(poseSolids(this.asm, pose, f, a), this.asm.ppm, (d / n) * Math.PI * 2, this.hand, room.radius, room.top, this.cards, lean);
     this.pics.set(key, s);

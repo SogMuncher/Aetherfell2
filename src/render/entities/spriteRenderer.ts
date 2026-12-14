@@ -174,7 +174,7 @@ export class SpriteRenderer {
       this.entity(e, def, x, y, z, Math.hypot(dx, dy), p, state, alphaOf, time, hitFlash, world);
     }
     // Flora after: when a dense forest passes the GPU's billboard cap, trees drop out, never creatures or items.
-    this.flora.each(tiles, p.cam.x, p.cam.y, p.FX, p.FY, p.RX, p.RY, (t, fade, burning) => {
+    this.flora.each(tiles, p.cam.x, p.cam.y, p.cam.z, p.FX, p.FY, p.RX, p.RY, (t, fade, burning) => {
       const b = this.add(t.x, t.y, t.z, t.sprite, p, false, burning ? 0.3 : 0, 0, t.scale, t.tint, fade, t.colours);
       if (b) this.cull.drawn(t, -1, fade);
     });

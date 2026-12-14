@@ -54,6 +54,8 @@ export const FORMS: Record<ArtId, ArtDef> = {
     features: { fruit: 0.2 },
     vary: 0.15,
     variants: 8,
+    // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
+    views: 8,
     parts: trunk({
       radius: [0.3, 0.42],
       length: [2.0, 2.6],
@@ -85,6 +87,8 @@ export const FORMS: Record<ArtId, ArtDef> = {
     features: { snowy: 0.25 },
     vary: 0.15,
     variants: 8,
+    // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
+    views: 8,
     parts: [
       { shape: 'cone', size: [[0.18, 0.26], [2.2, 2.8], 0], color: 'bark', surface: 'bark', lift: -0.1 },
       {
@@ -105,6 +109,8 @@ export const FORMS: Record<ArtId, ArtDef> = {
     colors: { bark: ['#ddd8cc', '#e8e4da', '#cfc9bc'], leaf: ['#7aa040', '#86a84a', '#6e9a3e', '#a8a83a'] },
     vary: 0.15,
     variants: 8,
+    // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
+    views: 8,
     parts: trunk({
       radius: [0.14, 0.2],
       length: [3.1, 3.7],
@@ -132,6 +138,8 @@ export const FORMS: Record<ArtId, ArtDef> = {
     colors: { bark: ['#5a4a36', '#4e4232'], leaf: ['#6e9a48', '#7aa452', '#648e44'] },
     vary: 0.12,
     variants: 6,
+    // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
+    views: 8,
     parts: trunk({
       radius: [0.34, 0.46],
       length: [1.8, 2.4],
@@ -148,6 +156,8 @@ export const FORMS: Record<ArtId, ArtDef> = {
     ppm: 8,
     colors: { bark: ['#2a2422', '#332a26', '#241f1e'] },
     variants: 5,
+    // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
+    views: 8,
     vary: 0.1,
     parts: trunk({
       radius: [0.22, 0.32],
@@ -162,6 +172,8 @@ export const FORMS: Record<ArtId, ArtDef> = {
     ppm: 8,
     colors: { bark: ['#8a8278', '#7a7268', '#958c80'] },
     variants: 6,
+    // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
+    views: 8,
     vary: 0.15,
     parts: trunk({
       radius: [0.22, 0.3],
