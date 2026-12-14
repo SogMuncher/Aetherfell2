@@ -4,7 +4,7 @@ import { CONTENT } from '../../content';
 import { PARTICLE_RULES } from '../../content/particles';
 import { type Gusts, gustMotes } from './moteGusts';
 
-/** Floats per particle in `data`, the GPU's vertex layout (gpu/gpuMotes.ts): x y z size, r g b glow, life fade palette opacity. */
+/** Floats per particle in `data`, the GPU's vertex layout (gpu/gpuMotes.ts): x y z size, r g b glow, life fade streak opacity. */
 export const MOTE_STRIDE = 12;
 /** Walls and 3D cells are checked each time a particle crosses a line of this grid (m). */
 const GRID = 0.5;
@@ -88,7 +88,7 @@ export class Motes {
     d[o + 7] = s.glow ?? 0;
     d[o + 8] = 1;
     d[o + 9] = k?.fade ?? 0.3;
-    d[o + 10] = 1;
+    d[o + 10] = k?.streak ?? 0;
     d[o + 11] = s.opacity ?? k?.opacity ?? 1;
     this.vel[n * 3] = s.vx;
     this.vel[n * 3 + 1] = s.vy;
