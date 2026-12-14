@@ -27,7 +27,7 @@ import { type Crossing, arrive, checkWipe, travel } from './travel';
 import { type RealmPack, worldOfPack } from './persistence/realmPack';
 import { playerSystem } from './player';
 import { rpgSystem } from './rpg';
-import { craftSystem } from './craft';
+import { craftSystem, skySystem } from './craft';
 import { foresee } from './foresight';
 import { barkSystem, newsSystem, socialSystem } from './social';
 import { statusSystem } from './statuses';
@@ -162,6 +162,7 @@ export class Simulation {
       ecologySystem,
       rpgSystem,
       craftSystem,
+      skySystem,
       socialSystem,
       newsSystem,
       barkSystem,

@@ -73,6 +73,8 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
       continue;
     }
     if (handles && o !== me && !o.actor && !o.item && !o.dead && o.heldBy === null) {
+      // A ship's crew leave its own stores and fittings be (a raider would smash its own cargo and walk off the rail).
+      if (me.crew && (o.aboard === me.crew.craft || o.ride?.craft === me.crew.craft)) continue;
       const d = Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y, o.z - me.z);
       if (d <= range && ctx.matter.clearLine(me.pos.x, me.pos.y, eye, o.pos.x, o.pos.y, o.z + 0.3)) props.push({ e: o, d });
       continue;

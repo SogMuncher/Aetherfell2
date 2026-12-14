@@ -12,7 +12,7 @@ export function frameOf(e: Entity, cd: CraftDef): VolumeFrame | null {
 }
 
 /** A point in craft metres (x forward, y across from the box corner) -> the world. */
-export function aboard(e: Entity, cd: CraftDef, x: number, y: number): { x: number; y: number } {
+export function aboard(e: Pick<Entity, 'pos' | 'angle'>, cd: CraftDef, x: number, y: number): { x: number; y: number } {
   const c = Math.cos(e.angle);
   const s = Math.sin(e.angle);
   const dx = x - cd.pivot[0];

@@ -166,5 +166,6 @@ export const RULES: RulesDef = {
   gather: { toolStrike: 3, toolWear: 0.15, without: 0.34, perLevel: 0.08, xp: 4 },
   carry: { base: 30, perMight: 4, perLabour: 3, xp: 0.06 },
   crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20, placeReach: 3.5, kitDistance: 3, stroke: 14, grade: { crude: 0.35, fine: 3, master: 6 }, misfire: { base: 0.15, perStrength: 0.12, perLevel: 0.05, radius: 2.5 } },
+  skies: { every: 20, show: 300, fold: 420, most: 4, pace: 0.8, near: 30, renew: 6, recall: 90, call: 260 },
   life: { every: 100, plan: 800, send: 2, out: 64, pace: 1.3, heal: 0.08, fade: 0.97, faint: 0.05, keep: 40, area: 256, band: { bond: 0.5, share: 0.5, gap: 1.6 } },
 };

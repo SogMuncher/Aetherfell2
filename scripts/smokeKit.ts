@@ -1,6 +1,7 @@
 // Shared helpers for the headless smoke checks: seeded rng, flat arena, a joined traveller, PASS/FAIL counting
 import { Simulation, createState } from '../src/sim';
-import type { Entity, InputSnapshot, Rng, Sheet } from '../src/types';
+import type { Entity, InputSnapshot, Rng, Sheet, SimContext } from '../src/types';
+import { fold } from '../src/sim/craft/skyLive';
 import { Tile, emptyInput } from '../src/types';
 /** A small seeded random source for the checks (the sim has its own). */
 export function makeRng(seed: number): Rng {
@@ -25,6 +26,17 @@ export function arena(sim: Simulation, me: Entity, x = 18000, y = 18000, r = 40)
   me.pos.y = me.prev.y = y + 0.5;
   me.z = me.prevZ = sim.tiles.ground(x, y);
   me.vel.x = me.vel.y = me.vz = 0;
+  calmSkies(sim);
+}
+
+/** No sky company sails by unasked (as no creature wanders in): a check that wants them puts them back (`delete skies`). */
+export function calmSkies(sim: Simulation): void {
+  const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+  for (const f of sim.state.skies?.fleets ?? []) {
+    const ship = f.live !== undefined ? sim.state.entities.get(f.live) : undefined;
+    if (ship) fold(ctx, f, ship);
+  }
+  sim.state.skies = { fleets: [], next: 0 };
 }
 
 let failed = 0;

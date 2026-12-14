@@ -1,6 +1,7 @@
 // Content type + re-exports of defs/*
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
 import type { CrewDef, CrewPostDef } from './crew';
+import type { VoyageDef } from './fleet';
 import type { BrainDef, HabitatDef, LootDef } from './defs/brains';
 import type { BrainId, FactionId, ItemId, LootId, MaterialId, RealmId, RoleId, RuneId, SiteId, StatusId, ThingId } from './defs/ids';
 import type { BurstDef, ParticleDef, ParticleKind, ViewFeelDef, ViewmodelDef } from './vfx';
@@ -66,6 +67,8 @@ export interface Content {
   /** Ships' companies and the posts they keep aboard (content/crews.ts). */
   crews: Readonly<Record<string, CrewDef>>;
   crewPosts: Readonly<Record<string, CrewPostDef>>;
+  /** Voyages sky companies make (content/voyages.ts). */
+  voyages: Readonly<Record<string, VoyageDef>>;
   factions: Readonly<Record<FactionId, FactionDef>>;
   loot: Readonly<Record<LootId, LootDef>>;
   habitats: readonly HabitatDef[];

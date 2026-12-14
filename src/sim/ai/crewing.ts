@@ -1,7 +1,8 @@
 // Ships' crews at their posts: while all is calm a crew member boards their ship by its rope ladder, keeps their post aboard (finding the way round the hatch and up the stairs), and sleeps in a hammock after dark
-import type { CraftDef, Creature, CrewPostDef, DeckWalk, Entity, SimContext } from '../../types';
+import type { CraftDef, Creature, CrewPostDef, Entity, SimContext } from '../../types';
 import { isDark, thingDef } from '../../content';
 import { drive } from './gait';
+import { type P3, deckOf, toLocal, toWorld, walkDeck } from './deckWay';
 
 /** Modes a crew member's own brain may be in and still be left to keep their post (any other is a fight, a flight, a fire). */
 const CALM = new Set(['idle', 'wander', 'graze', 'goto']);
@@ -11,91 +12,6 @@ const CLIMB = 2.4;
 const STAND = 0.8;
 /** How near its spot by the fitting counts as there (a bulwark or the fitting itself may keep a body a little off it). */
 const ARRIVE = 0.55;
-/** Seconds between finding the way again (a walkway point, or straight there). */
-const REPLAN = 0.5;
-
-type P3 = readonly [number, number, number];
-
-/** Craft metres to the world, and back. */
-function toWorld(s: Entity, cd: CraftDef, x: number, y: number): { x: number; y: number } {
-  const c = Math.cos(s.angle);
-  const n = Math.sin(s.angle);
-  const dx = x - cd.pivot[0];
-  const dy = y - cd.pivot[1];
-  return { x: s.pos.x + dx * c - dy * n, y: s.pos.y + dx * n + dy * c };
-}
-function toLocal(s: Entity, cd: CraftDef, x: number, y: number): [number, number] {
-  const c = Math.cos(s.angle);
-  const n = Math.sin(s.angle);
-  const dx = x - s.pos.x;
-  const dy = y - s.pos.y;
-  return [cd.pivot[0] + dx * c + dy * n, cd.pivot[1] - dx * n + dy * c];
-}
-
-/** Each walkway's shortest distances between its points (worked out once per kind of ship). */
-const apart = new WeakMap<DeckWalk, number[][]>();
-function distances(w: DeckWalk): number[][] {
-  let d = apart.get(w);
-  if (d) return d;
-  const n = w.points.length;
-  d = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : Infinity)));
-  for (const [a, b] of w.links) {
-    const [pa, pb] = [w.points[a], w.points[b]];
-    d[a][b] = d[b][a] = Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]);
-  }
-  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (d[i][k] + d[k][j] < d[i][j]) d[i][j] = d[i][k] + d[k][j];
-  apart.set(w, d);
-  return d;
-}
-
-/** Is there deck all along from a to b (no hatch, no edge, no step) with nothing in the way of a body a little either side? */
-function clear(ctx: SimContext, s: Entity, cd: CraftDef, a: P3, b: P3): boolean {
-  if (Math.abs(a[2] - b[2]) > 0.4) return false;
-  const vol = ctx.state.volume;
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const n = Math.max(1, Math.ceil(len / 0.25));
-  const [sx, sy] = len > 0 ? [(-(b[1] - a[1]) / len) * 0.25, ((b[0] - a[0]) / len) * 0.25] : [0, 0];
-  const z = s.z + a[2];
-  for (let i = 1; i <= n; i++) {
-    const x = a[0] + ((b[0] - a[0]) * i) / n;
-    const y = a[1] + ((b[1] - a[1]) * i) / n;
-    for (const k of [0, -1, 1]) {
-      const p = toWorld(s, cd, x + sx * k, y + sy * k);
-      if (Math.abs(vol.floorOn(s.id, p.x, p.y, z + 0.4) - z) > 0.3 || vol.solidBetween(p.x, p.y, z + 0.1, z + 1.7)) return false;
-    }
-  }
-  return true;
-}
-
-/** The next place to make for on the way from `me` to `to` (craft metres): straight there if the way is clear, else along the walkway, joining it at a point in plain reach and leaving it at one in plain reach of `to`. */
-function nextStep(ctx: SimContext, s: Entity, cd: CraftDef, me: P3, to: P3): P3 {
-  const w = cd.walk;
-  if (!w || clear(ctx, s, cd, me, to)) return to;
-  const d = distances(w);
-  const span = (p: P3, q: P3): number => Math.hypot(p[0] - q[0], p[1] - q[1]);
-  // Walkway points in plain reach of a spot (none clear: the nearest on its deck).
-  const reach = (p: P3): number[] => {
-    const deck = w.points.map((q, i) => (Math.abs(q[2] - p[2]) < 0.6 ? i : -1)).filter((i) => i >= 0);
-    const ok = deck.filter((i) => span(p, w.points[i]) < 0.5 || clear(ctx, s, cd, p, w.points[i]));
-    return ok.length ? ok : deck.sort((i, j) => span(p, w.points[i]) - span(p, w.points[j])).slice(0, 1);
-  };
-  const outs = reach(to);
-  let best: P3 = to;
-  let bd = Infinity;
-  for (const i of reach(me)) {
-    for (const j of outs) {
-      const len = span(me, w.points[i]) + d[i][j] + span(w.points[j], to);
-      if (len >= bd) continue;
-      bd = len;
-      if (span(me, w.points[i]) >= 0.5) best = w.points[i];
-      else if (i === j) best = to;
-      // Already at the point: on to the next one along the way.
-      else best = w.points.find((_, k) => k !== i && Math.abs(d[i][k] + d[k][j] - d[i][j]) < 1e-6 && w.links.some(([a, b]) => (a === i && b === k) || (b === i && a === k))) ?? to;
-    }
-  }
-  return best;
-}
-
 /** Where its keeper stands by each fitting (craft metres), found once: the first clear spot of deck round it, behind it first. */
 const stands = new WeakMap<Entity, P3>();
 function standBy(ctx: SimContext, s: Entity, cd: CraftDef, fit: Entity, z: number): P3 {
@@ -156,10 +72,58 @@ function choose(ctx: SimContext, e: Creature, s: Entity, post: CrewPostDef, rest
 }
 
 /** Off its ship: walk to the foot of its rope ladder and climb aboard (once the ship is low enough for the ladder to reach the ground). */
+/** The ship's rope ladder, hanging over its side. */
+const ladderOf = (ctx: SimContext, s: Entity, cd: CraftDef): Entity | undefined =>
+  ctx.query.near(s.pos.x, s.pos.y, Math.hypot(cd.size[0], cd.size[1])).find((o) => o.tether?.craft === s.id && thingDef(ctx.content, o.def).links);
+
+/**
+ * Ashore while the ship waits (sim/craft/skyLive.ts sets `ashore`): over the deck to the ladder, down it, then about the
+ * spot ashore (their own brain idles or wanders there). Null when there is no way down (the ladder does not reach the
+ * ground: the ship is aloft): they keep their post.
+ */
+function goAshore(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: number, spot: { x: number; y: number }): boolean | null {
+  const c = e.crew;
+  const ladder = ladderOf(ctx, s, cd);
+  const top = ladder?.tether?.top;
+  if (!c) return null;
+  if (c.down) {
+    // Hand under hand down the ladder; at its foot, let go.
+    const foot = Math.max(ladder?.z ?? -Infinity, ctx.tiles.ground(e.pos.x, e.pos.y));
+    if (!ladder || e.z <= foot + 0.1) {
+      c.down = false;
+      return true;
+    }
+    e.vel.x = (ladder.pos.x - e.pos.x) * 3;
+    e.vel.y = (ladder.pos.y - e.pos.y) * 3;
+    e.vz = -CLIMB;
+    return true;
+  }
+  if (e.aboard === s.id) {
+    if (!ladder || !top || ladder.z - ctx.tiles.ground(ladder.pos.x, ladder.pos.y) > 1.5) return null;
+    const [lx, ly] = toLocal(s, cd, top.x, top.y);
+    if (walkDeck(ctx, e, s, cd, [lx, ly + 1.2, deckOf(cd, top.z - s.z)], speed, 0.5)) return true;
+    // Over the rail and onto the ladder.
+    release(ctx, e);
+    c.via = null;
+    c.down = true;
+    e.pos.x = top.x;
+    e.pos.y = top.y;
+    e.vel.x = e.vel.y = e.vz = 0;
+    return true;
+  }
+  const dx = spot.x - e.pos.x;
+  const dy = spot.y - e.pos.y;
+  const d = Math.hypot(dx, dy);
+  if (d < 10) return false;
+  drive(ctx, e, (dx / d) * speed, (dy / d) * speed);
+  e.angle = Math.atan2(dy, dx);
+  return true;
+}
+
 function board(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: number): boolean {
   const c = e.crew;
   if (!c) return false;
-  const ladder = ctx.query.near(s.pos.x, s.pos.y, Math.hypot(cd.size[0], cd.size[1])).find((o) => o.tether?.craft === s.id && thingDef(ctx.content, o.def).links);
+  const ladder = ladderOf(ctx, s, cd);
   const top = ladder?.tether?.top;
   if (!ladder || !top) return false;
   const dx = ladder.pos.x - e.pos.x;
@@ -221,6 +185,10 @@ export function crewStep(ctx: SimContext, e: Creature, base: number): boolean {
     return false;
   }
   const speed = base * 0.55;
+  if (c.ashore || c.down) {
+    const busy = goAshore(ctx, e, s, cd, speed, c.ashore ?? e.pos);
+    if (busy !== null) return busy;
+  }
   if (e.aboard !== s.id) return board(ctx, e, s, cd, speed);
   const post = ctx.content.crewPosts[c.post];
   const crewDef = Object.values(ctx.content.crews).find((k) => k.ship === s.def);
@@ -232,29 +200,8 @@ export function crewStep(ctx: SimContext, e: Creature, base: number): boolean {
     drive(ctx, e, 0, 0);
     return true;
   }
-  // Which deck a height is on: the nearest walkway height (the hold floor, the main deck, the stern deck).
-  const deck = (z: number): number => (cd.walk?.points ?? []).reduce((b, p) => (Math.abs(p[2] - z) < Math.abs(b - z) ? p[2] : b), Infinity);
-  const to = standBy(ctx, s, cd, fit, deck(r.z));
-  const [mx, my] = toLocal(s, cd, e.pos.x, e.pos.y);
-  const me: P3 = [mx, my, deck(e.z - s.z)];
-  // A walkway point is kept until reached (half way down a stair the nearest point is back up it); the last leg straight to the post is looked at again now and then.
-  const every = Math.round(REPLAN / ctx.dt);
-  if (!c.via || (c.via[0] === to[0] && c.via[1] === to[1] && ctx.state.tick % every === e.id % every)) c.via = nextStep(ctx, s, cd, me, to);
-  const via = c.via;
-  const goal = toWorld(s, cd, via[0], via[1]);
-  const dx = goal.x - e.pos.x;
-  const dy = goal.y - e.pos.y;
-  const d = Math.hypot(dx, dy);
-  const end = via[0] === to[0] && via[1] === to[1];
-  if (d > (end ? ARRIVE : 0.45)) {
-    drive(ctx, e, (dx / d) * speed, (dy / d) * speed);
-    e.angle = Math.atan2(dy, dx);
-    return true;
-  }
-  if (!end) {
-    c.via = null;
-    return true;
-  }
+  const to = standBy(ctx, s, cd, fit, deckOf(cd, r.z));
+  if (walkDeck(ctx, e, s, cd, to, speed, ARRIVE)) return true;
   // At the post: take the station (unless a player has it), and face the work, or out over the side.
   drive(ctx, e, 0, 0);
   const at = toWorld(s, cd, r.x, r.y);
