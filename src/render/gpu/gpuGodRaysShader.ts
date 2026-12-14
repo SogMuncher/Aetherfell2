@@ -41,7 +41,7 @@ void main(){
 export const SHAFT_FS = (n: number, steps: number): string => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
 uniform sampler2D uDepth; uniform vec3 uEye, uFwd, uRight, uUp, uSunDir; uniform vec2 uTan, uSize, uHalf;
-uniform float uNear, uFar, uReach, uDens, uOpen, uFwdK;
+uniform float uNear, uFar, uReach, uDens, uOpen, uFwdK, uCloudK;
 ${SOLID_UNIFORMS}
 ${CASTER_SHADER}
 ${SOLID_SHADER}
@@ -59,7 +59,7 @@ void main(){
   for (int i = 0; i < ${n}; i++){
     float t = (float(i) + j) * dt; vec3 p = uEye + dir * t;
     float w = exp(-1.5 * t / uReach); // far air fades out, so the end of the walk never shows as an edge
-    lit += shadowRay(p, uSunDir, 64.0, ${steps}, true, -1) * cloudShade(p) * w * dt; seen += w * dt;
+    lit += shadowRay(p, uSunDir, 64.0, ${steps}, true, -1) * mix(1.0, cloudShade(p), uCloudK) * w * dt; seen += w * dt;
   }
   // Air that is all sunlit (an open field) only hazes a little: beams are for light cut into shafts by shade around them.
   float frac = lit / max(seen, 1e-3);

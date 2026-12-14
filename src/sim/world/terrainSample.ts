@@ -6,6 +6,7 @@ import { carve } from './water';
 import { farBuiltAt } from './farPlaces';
 import { nearGround } from './bridgeEnds';
 import { passageSink } from './passageDig';
+import { skySink } from './skylights';
 
 function farRoad(land: Terrain, x: number, y: number, g: number, detail: number): number {
   const r = CONTENT.world.roads;
@@ -27,8 +28,8 @@ export function sampleLand(land: Terrain, x: number, y: number, detail: number):
     if (ws && detail > 32) g = carve(g, ws);
     if (ws && ws.edge < 0) water = ws.level;
   }
-  // Near cells show bridge ends level with their ramps and barrows' sunk ground, as the chunks have them (else the land is drawn over the stair).
-  const sunk = detail <= 2 ? passageSink(land.sitesNear(x, y), x, y) : 0;
+  // Near cells show bridge ends level with their ramps and barrows' (and skylights') sunk ground, as the chunks have them (else the land is drawn over the stair).
+  const sunk = detail <= 2 ? passageSink(land.sitesNear(x, y), x, y) + skySink(land.seed, x, y) : 0;
   if (detail <= 2) g = nearGround(land, x, y, g) - sunk;
   const biome = land.biomeAt(x, y, g);
   let built: TileKind | null = null;

@@ -5,6 +5,7 @@ import { CONTENT, heldLight, thingDef, spellFor } from '../content';
 
 export { computeEnv } from './env';
 import { realmEase } from './env';
+import type { Env } from './env';
 export type { Env } from './env';
 
 /** One light in the world this frame (a torch, a flame, a spell, a lamp): the one list every renderer lights from. */
@@ -41,7 +42,7 @@ export class LightMap {
   private tiles: ReadonlyTiles | null = null;
 
   /** `alphaOf` = how far between its last two ticks each thing is drawn (lights stay with their sprites). */
-  build(state: SimState, tiles: ReadonlyTiles, camX: number, camY: number, time: number, alphaOf: (e: Entity) => number): void {
+  build(state: SimState, tiles: ReadonlyTiles, camX: number, camY: number, time: number, alphaOf: (e: Entity) => number, env?: Env): void {
     this.tiles = tiles;
     const lights = this.lights;
     lights.length = 0;
@@ -83,6 +84,11 @@ export class LightMap {
         const e = state.entities.get(pid);
         if (e) add(glow, realmEase.share, lerp(e.prev.x, e.pos.x, alphaOf(e)), lerp(e.prev.y, e.pos.y, alphaOf(e)), e.z + 1.4, e.id, true);
       }
+    }
+    // Under rock, the sky's soft light spills round the foot of each skylight's shaft (env.ts `holes`).
+    if (env && env.fill[0] + env.fill[1] + env.fill[2] > 0.002) {
+      const [r, g, b] = env.fill;
+      for (const h of env.holes) if (near(h.x, h.y, h.radius)) lights.push({ x: h.x, y: h.y, z: h.z, r, g, b, radius: h.radius, shadow: true });
     }
     let n = 0;
     if (fire) {

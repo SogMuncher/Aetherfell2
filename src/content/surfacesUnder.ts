@@ -86,4 +86,13 @@ export const UNDER_SURFACES: Record<string, SurfaceDef> = {
       { kind: 'grain', salt: 323, amount: 12 },
     ],
   },
+  // The dark of a hole down into the deep: near black rock fading into nothing.
+  abyss: {
+    base: [14, 13, 15],
+    spin: true,
+    layers: [
+      { kind: 'noise', salt: 391, cells: 4, amount: [8, 8, 9] },
+      { kind: 'speckle', salt: 392, chance: 0.04, add: [16, 15, 14] },
+    ],
+  },
 };

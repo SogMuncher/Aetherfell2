@@ -132,6 +132,28 @@ export interface RealmDef {
     streams?: { scale: number; width: number; share: number };
     /** Depth 0..1: 0 at a way out, 1 at `far` m or more from the nearest one (sim/world/underDepth.ts). */
     depth?: { far: number };
+    /**
+     * Openings in the roofs of tall halls up to the land (sim/world/skylights.ts): `share` of halls at least `minCeil` m
+     * tall and `minHall` m from middle to wall get one, kept `clear` m from any place, way or water up top. A hole of
+     * `radius` m with `cracks` cracks `crackLen` m long; `chimney` m of rock line the shaft above the roof. Up top: `hole`
+     * and `crack` tiles, the ground sunk `sink` m. `light`: the sun (`sun`, a share of the land's) or moon (`moon`, its
+     * colour) falls through; a soft `fill` lamp of the sky's light (`gain`, `radius` m) hangs under each hole, out to `reach` m.
+     */
+    skylights?: {
+      share: number;
+      minCeil: number;
+      minHall: number;
+      clear: number;
+      radius: readonly [number, number];
+      cracks: readonly [number, number];
+      crackLen: readonly [number, number];
+      chimney: number;
+      hole: string;
+      crack: string;
+      rim: string;
+      sink: number;
+      light: { sun: number; moon: readonly [number, number, number]; fill: { gain: number; radius: number }; reach: number };
+    };
   };
   /** The land's places that have a cavern beneath them are places here too, named by this pattern (`{name}` = the place above). */
   places?: { name: string };
