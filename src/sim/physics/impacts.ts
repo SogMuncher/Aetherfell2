@@ -30,7 +30,7 @@ export function impacts(ctx: SimContext, e: Entity, d: ThingDef, hit: boolean, s
               from: { x: e.pos.x - e.vel.x, y: e.pos.y - e.vel.y },
             });
           }
-          ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, strength: Math.min(1, dmg / 30 + 0.2) });
+          ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z + d.body.height * 0.5, strength: Math.min(1, dmg / 30 + 0.2) });
           if (d.health) hurt(ctx, e.id, o.id, Math.round(dmg * 0.6), 'blunt');
           e.vel.x *= -0.2;
           e.vel.y *= -0.2;
@@ -53,7 +53,7 @@ export function impacts(ctx: SimContext, e: Entity, d: ThingDef, hit: boolean, s
         });
       }
       if (impact.shatter) {
-        ctx.emit({ type: 'shatter', entity: e.id, x: e.pos.x, y: e.pos.y });
+        ctx.emit({ type: 'shatter', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z + d.body.height * 0.5 });
         if (d.health) hurt(ctx, e.id, e.thrownBy ?? e.id, 9999, 'blunt');
         else e.dead = true;
       }

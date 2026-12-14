@@ -7,7 +7,7 @@ export const AIR_WARPS: AirWarpDef = {
   fill: [0.35, 0.7],
   rings: [
     { from: 'spellBurst', size: 1.5, last: 0.5, bend: 4 },
-    { from: 'impact', size: 1.6, last: 0.35, bend: 2.5, height: 0.3, over: { field: 'strength', at: 0.3 } },
+    { from: 'impact', size: 1.6, last: 0.35, bend: 2.5, over: { field: 'strength', at: 0.3 } },
     { from: 'land', size: 1.8, last: 0.3, bend: 2.5, height: 0.1, over: { field: 'speed', at: 8 } },
     { from: 'hit', size: 1, last: 0.22, bend: 2.5, over: { field: 'power', at: 0.75 } },
     { from: 'trapSprung', size: 3, last: 0.5, bend: 3, height: 0.3 },
