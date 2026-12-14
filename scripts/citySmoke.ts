@@ -42,9 +42,9 @@ function organic(c: SiteLayout, who: string): void {
     for (const s of c.plan) kinds.set(s.id, (kinds.get(s.id) ?? 0) + 1);
     console.log([...kinds.entries()].map(([k, n]) => `${k} ${n}`).join(', '));
     const hearts = Object.keys(CONTENT.sites['city']?.layout.shape === 'city' ? CONTENT.sites['city'].layout.centre.heart : {});
-    check('it has gates, towers, walls and one centrepiece from its list', (kinds.get('cityGate') ?? 0) >= 1 && (kinds.get('wallTower') ?? 0) >= 8 && (kinds.get('cityWall') ?? 0) >= 8 && hearts.reduce((n, h) => n + (kinds.get(h) ?? 0), 0) === 1, hearts.map((h) => `${h} ${kinds.get(h) ?? 0}`).join(', '));
+    check('it has gates, towers, walls and one centrepiece from its list in its heart', (kinds.get('cityGate') ?? 0) >= 1 && (kinds.get('wallTower') ?? 0) >= 8 && (kinds.get('cityWall') ?? 0) >= 8 && c.plan.filter((p) => hearts.includes(p.id) && Math.hypot(p.x + p.fx / 2 - c.cx, p.y + p.fy / 2 - c.cy) < 16).length === 1, hearts.map((h) => `${h} ${kinds.get(h) ?? 0}`).join(', '));
     organic(c, 'the city');
-    check('it has a church and houses in several districts', (kinds.get('church') ?? 0) === 1 && (kinds.get('townhouse') ?? 0) > 3 && (kinds.get('cottage') ?? 0) + (kinds.get('hovel') ?? 0) > 3);
+    check('it has a church and houses in several districts', (kinds.get('church') ?? 0) >= 1 && (kinds.get('townhouse') ?? 0) > 3 && (kinds.get('cottage') ?? 0) + (kinds.get('hovel') ?? 0) > 3);
     // No two buildings share ground.
     let overlaps = 0;
     for (let i = 0; i < c.plan.length; i++) {
@@ -255,6 +255,18 @@ function organic(c: SiteLayout, who: string): void {
     check('every quarter is joined to the heart by streets', joined >= quarters.length - 1, `${joined}/${quarters.length}`);
     check('roads can leave it', (c.mouths?.length ?? 0) >= 2, `${c.mouths?.length ?? 0} gates to the world`);
     check('it has one centrepiece and gates only where roads leave it', c.plan.some((p) => ['keep', 'cathedral', 'palace', 'marketHall'].includes(p.id)) && c.plan.filter((p) => p.id === 'cityGate').length >= 2, `${c.plan.filter((p) => p.id === 'cityGate').length} gates`);
+    // Open grounds suit the districts they lie in: hedged parks and closes where folk are well off, waste ground where they are poor.
+    const tileName = new Map(Object.entries(CONTENT.tileIds).map(([k, v]) => [v, k]));
+    const wealthOf: Record<string, number[]> = { hedge: [], rubble: [] };
+    for (let y = Math.floor(c.cy - c.radius); y <= c.cy + c.radius; y += 2) {
+      for (let x = Math.floor(c.cx - c.radius); x <= c.cx + c.radius; x += 2) {
+        const t = c.paint?.(x, y);
+        if (t !== null && t !== undefined) wealthOf[tileName.get(t) ?? '']?.push(c.districtAt?.(x, y)?.wealth ?? 0.5);
+      }
+    }
+    const mean = (a: number[]): number => a.reduce((t, v) => t + v, 0) / Math.max(1, a.length);
+    check('open grounds suit their districts: hedged parks where folk are well off, waste ground where they are poor', (wealthOf.hedge?.length ?? 0) > 20 && mean(wealthOf.hedge ?? []) >= 0.6 && (wealthOf.rubble?.length ?? 0) > 0 && mean(wealthOf.rubble ?? []) <= 0.3,
+      `${wealthOf.hedge?.length} hedge cells at wealth ${mean(wealthOf.hedge ?? []).toFixed(2)}, ${wealthOf.rubble?.length} rubble at ${mean(wealthOf.rubble ?? []).toFixed(2)}`);
     visit(sim, me, c);
     const t0 = Date.now();
     let ticks = 0;

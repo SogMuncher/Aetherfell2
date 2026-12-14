@@ -183,14 +183,16 @@ check('content validates', validateContent(CONTENT).length === 0, validateConten
       const bank = c.districtAt?.(x, y)?.river?.bank?.tile;
       return bank !== undefined && c.paint?.(x, y) === tileCode(bank);
     };
+    // Open grounds (parks, commons) are walked across too; their paths, trees and hedges are not streets.
+    const inGround = (x: number, y: number): boolean => (c.grounds ?? []).some((g) => x >= g.x0 && x <= g.x1 && y >= g.y0 && y <= g.y1);
     const paved = (x: number, y: number): boolean => {
       const t = c.paint?.(x, y);
-      return t !== null && t !== undefined && t !== ground && !bankAt(x, y);
+      return t !== null && t !== undefined && t !== ground && !bankAt(x, y) && !inGround(x, y);
     };
     while (stack.length > 0) {
       const [x, y] = stack.pop()!;
       // Streets cross rivers on bridges, so the walk goes on over water.
-      if (seen.has(key(x, y)) || !(paved(x, y) || bankAt(x, y) || (Math.abs(x - c.cx) <= r && Math.abs(y - c.cy) <= r && isWater(4321, x, y)))) continue;
+      if (seen.has(key(x, y)) || !(paved(x, y) || bankAt(x, y) || inGround(x, y) || (Math.abs(x - c.cx) <= r && Math.abs(y - c.cy) <= r && isWater(4321, x, y)))) continue;
       seen.add(key(x, y));
       stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
     }

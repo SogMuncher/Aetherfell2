@@ -1,6 +1,7 @@
 // Places as data: villages, ruins, camps, farms, cities and megacities, with their layouts (districts and wards: sitesWards.ts).
 import type { SiteDef, SiteId } from '../types';
 import { Tile as T } from '../types';
+import { CITY_GROUNDS } from './sitesGrounds';
 import { CITY_DISTRICTS, WARD_KINDS } from './sitesWards';
 
 /**
@@ -253,6 +254,7 @@ export const SITES: Record<SiteId, SiteDef> = {
       districts: CITY_DISTRICTS,
       tiles: { main: T.Flagstone, street: T.Road, ground: T.Grass },
       residents: 90,
+      grounds: { count: [3, 5], kinds: CITY_GROUNDS },
       terrace: { levels: [0, 3], step: 2, reach: 0.45, ramp: 4, wobble: 0.2 },
     },
     staffed: 32,
@@ -306,6 +308,7 @@ export const SITES: Record<SiteId, SiteDef> = {
       districts: CITY_DISTRICTS,
       tiles: { main: T.Flagstone, street: T.Road, ground: T.Grass },
       residents: 900,
+      grounds: { count: [22, 30], kinds: CITY_GROUNDS },
       terrace: { levels: [1, 5], step: 3, reach: 0.4, ramp: 5, wobble: 0.25 },
       quarters: { heart: 110, spacing: 104, kinds: WARD_KINDS },
     },
