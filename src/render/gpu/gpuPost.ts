@@ -7,6 +7,7 @@
  */
 import { compile, loc, makeTexture } from './glUtil';
 import { TONEMAP_SHADER, TONEMAPS } from './gpuTonemap';
+import { sendWarps, WARP_SHADER, type WarpData } from './gpuWarp';
 
 /** The scene colour target's format: half floats where the card can draw them, so light past white survives to the tonemapper. */
 export function sceneFormat(gl: WebGL2RenderingContext): { internal: number; type: number } {
@@ -24,6 +25,7 @@ in vec2 vUv; out vec4 o;
 const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 const vec3 LUM = vec3(0.3, 0.59, 0.11);
 ${TONEMAP_SHADER}
+${WARP_SHADER}
 // Lens flare: a glow and a flat streak on the sun, a faint ring, and ghosts strung along the line through the middle of
 // the view, all as much as the sun's disc is open sky (not hidden by land, walls or cloud).
 float open_(vec2 t){
@@ -48,7 +50,7 @@ vec3 flare(vec2 uv){
   return f * uSunCol * vis * uSun.z;
 }
 void main(){
-  ivec2 px = ivec2(gl_FragCoord.xy);
+  ivec2 px = warpPx(ivec2(gl_FragCoord.xy));
   vec2 q = gl_FragCoord.xy - uSize * 0.5; float r2 = dot(q, q) / dot(uSize * 0.5, uSize * 0.5);
   vec3 c = texelFetch(uScene, px, 0).rgb;
   // Colour fringe: red and blue drift apart toward the edges, like a cheap lens.
@@ -106,8 +108,10 @@ export interface PostFx {
   shafts: number;
   /** Surface fog drawn in the ground textures' own pixels, in a few steps of thickness. */
   pixelFog: boolean;
+  /** Heat shimmer and blast rings bending the air (0 off .. 1). */
+  warp: number;
 }
-export const POST_FX_DEFAULT: Readonly<PostFx> = { bloom: 0.4, flare: true, vignette: 0.4, grain: 0.15, fringe: 0, grade: 'vivid', tonemap: 'off', shafts: 0.7, pixelFog: false };
+export const POST_FX_DEFAULT: Readonly<PostFx> = { bloom: 0.4, flare: true, vignette: 0.4, grain: 0.15, fringe: 0, grade: 'vivid', tonemap: 'off', shafts: 0.7, pixelFog: false, warp: 1 };
 
 export interface PostParams {
   hurt: number;
@@ -124,6 +128,9 @@ export interface PostInputs {
   sun: readonly [number, number, number];
   sunCol: readonly [number, number, number];
   time: number;
+  /** Bent air this frame (vfx/airWarps.ts) and the view-projection to put it on the screen. */
+  warps?: WarpData;
+  vp?: Float32Array;
 }
 
 export class GpuPost {
@@ -250,6 +257,7 @@ export class GpuPost {
     gl.uniform1f(loc(gl, pr, 'uGrain'), fx.grain);
     gl.uniform1f(loc(gl, pr, 'uFringe'), fx.fringe);
     gl.uniform1f(loc(gl, pr, 'uTime'), x.time);
+    sendWarps(gl, pr, x.warps, x.vp, this.w, this.h, fx.warp);
     gl.uniform1f(loc(gl, pr, 'uHasCl'), x.clouds ? 1 : 0);
     gl.uniform3f(loc(gl, pr, 'uSun'), x.sun[0], x.sun[1], fx.flare ? x.sun[2] : 0);
     gl.uniform3f(loc(gl, pr, 'uSunCol'), x.sunCol[0], x.sunCol[1], x.sunCol[2]);
