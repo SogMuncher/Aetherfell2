@@ -42,26 +42,31 @@ try {
   for (let reach = 300; !s && reach <= 2400; reach *= 2) s = skylightsNear(at.seed, at.x, at.y, reach).sort((a, c) => Math.hypot(a.cx - at.x, a.cy - at.y) - Math.hypot(c.cx - at.x, c.cy - at.y))[0] ?? null;
   if (!s) throw new Error('no skylight near spawn');
   console.log('skylight', JSON.stringify({ cx: s.cx, cy: s.cy, r: s.r, ceil: s.ceil, hx: s.hx, hy: s.hy }));
-  const pose = (x, y, z) => p.evaluate(([x, y, z]) => { const s = window.aetherfell.sim(); const e = s.state.entities.get(Object.values(s.state.players)[0]); e.pos.x = e.prev.x = x; e.pos.y = e.prev.y = y; if (z !== null) { e.z = e.prevZ = z; e.vz = 0; } }, [x, y, z]);
+  // Holds the player at a spot every frame (flying drifts), so each view is taken from where it says.
+  await p.evaluate(() => { const f = () => { const h = window.__hold; if (h) { const s = window.aetherfell.sim(); const e = s.state.entities.get(Object.values(s.state.players)[0]); e.pos.x = e.prev.x = h.x; e.pos.y = e.prev.y = h.y; e.z = e.prevZ = h.z; e.vel.x = e.vel.y = e.vz = 0; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  const pose = (x, y, z) => p.evaluate(([x, y, z]) => { window.__hold = x === null ? null : { x, y, z }; }, [x, y, z]);
   const off = Math.max(1, Math.min(s.hx, s.hy) - 1.2);
-  console.log('canvases', JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('canvas')].map((c) => [c.width, c.height, getComputedStyle(c).zIndex]))));
-  await p.addStyleTag({ content: 'body * { visibility: hidden !important } canvas:first-of-type { visibility: visible !important }' });
+  // Hide the HUD but keep the full-window game canvases.
+  await p.evaluate(() => { const st = document.createElement('style'); st.textContent = 'body * { visibility: hidden !important } .probe-keep { visibility: visible !important }'; document.head.append(st); for (const c of document.querySelectorAll('canvas')) { const r = c.getBoundingClientRect(); if (r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9) c.classList.add('probe-keep'); } });
   await cheat('time', 12);
   await cheat('toCoords', `${s.cx + s.r + 9} ${s.cy}`); await look(Math.PI, -0.55); await shot('0-surface-hole-day', 24);
   await cheat('toCoords', `${s.cx + s.r + 2} ${s.cy}`); await look(Math.PI, -1); await shot('0b-surface-hole-close', 16);
   await cheat('realm', 'underworld'); await p.waitForTimeout(6000); await frames(10);
   await cheat('fly');
-  const view = async (tag) => {
-    await pose(s.cx - off, s.cy, null); await look(0, 0.1); await shot(`${tag}-a-floor-level`, 20);
-    await pose(s.cx - off, s.cy, 5); await look(0, 0.75); await shot(`${tag}-b-up-at-hole`, 16);
-    await pose(s.cx - off, s.cy, 7); await look(0, -0.9); await shot(`${tag}-c-down-at-lit-floor`, 16);
-  };
   await cheat('toCoords', `${s.cx - off} ${s.cy}`); await p.waitForTimeout(3000);
+  const floor = (await me()).z - 3;
+  console.log('floor', floor, 'ceil', s.ceil);
+  const view = async (tag) => {
+    await pose(s.cx - off, s.cy, floor); await look(0, 0.35); await shot(`${tag}-a-across-the-hall`, 20);
+    await pose(s.cx - off, s.cy, floor + 4); await look(0, 1); await shot(`${tag}-b-up-at-hole`, 16);
+    await pose(s.cx - off, s.cy, floor + 5); await look(0, -1); await shot(`${tag}-c-down-at-lit-floor`, 16);
+  };
   await view('1-noon');
   await cheat('time', 16); await view('2-afternoon');
   await cheat('time', 23); await view('3-night');
-  await cheat('time', 2); await pose(s.cx - off, s.cy, 7); await look(0, -0.9); await shot('4-late-night-c-down-at-lit-floor', 16);
+  await cheat('time', 2); await pose(s.cx - off, s.cy, floor + 5); await look(0, -1); await shot('4-late-night-c-down-at-lit-floor', 16);
   await cheat('time', 12); await cheat('weather', 'rain'); await p.waitForTimeout(3000); await view('5-rain');
+  await pose(null, 0, 0);
   if (errs.length) { console.log('FAIL page errors:', errs.slice(0, 5).join('\n')); code = 1; } else console.log('PASS no page or shader errors');
   await b.close();
 } catch (e) { console.log('FAIL', e); code = 1; } finally { server.kill(); }
