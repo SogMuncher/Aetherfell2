@@ -2,6 +2,8 @@
 import { packKey } from '../src/types';
 import { AIR_WARPS } from '../src/content/airWarps';
 import { AirWarps, WARP_STRIDE } from '../src/render/vfx/airWarps';
+import { A, B, packWarps } from '../src/render/gpu/gpuWarp';
+import { camBasis, viewProj } from '../src/render/gpu/glUtil';
 import { check, failures, world } from './smokeKit';
 
 const { sim, me } = world();
@@ -21,5 +23,16 @@ w.collect(sim.state, sim.tiles, x, y, 12);
 let nearest = true;
 for (let i = 0; i < w.count; i++) if ((w.data[i * WARP_STRIDE + 4] ?? 0) !== 1 || (w.data[i * WARP_STRIDE] ?? 0) > x + 2 + AIR_WARPS.heat.most * 2 + 1) nearest = false;
 check('a row of burning ground shimmers over its nearest few spots only', w.count === AIR_WARPS.heat.most && nearest, `${w.count} warps`);
+// On screen: a fire across the clearing shimmers; the same fire at your feet fades out instead of bending the whole view.
+{
+  const fire = { data: new Float32Array([10, 0, 0.4, AIR_WARPS.heat.width, 1, AIR_WARPS.heat.bend, 0, AIR_WARPS.heat.tall]), count: 1 };
+  const cam = camBasis(0, 0, 70, 16 / 9);
+  const seen = (dist: number): number => (packWarps(fire, viewProj({ x: 10 - dist, y: 0, z: 1.6 }, cam, 0.1, 1000), 640, 360, 1) ? (B[1] ?? 0) : 0);
+  const far = seen(10), mid = seen(5), close = seen(1);
+  check('a fire 10 m off shimmers, one by your feet does not fill the view', far > 0 && close === 0 && (A[3] ?? 0) >= 0, `bend at 10 m ${far.toFixed(2)}, 5 m ${mid.toFixed(2)}, 1 m ${close.toFixed(2)}`);
+  const blast = { data: new Float32Array([11.5, 0, 1.6, 1.8, 0, 3, 0.5, 0]), count: 1 };
+  const ring = packWarps(blast, viewProj({ x: 10, y: 0, z: 1.6 }, cam, 0.1, 1000), 640, 360, 1);
+  check('  ... and a blast wave right in front of your eye fades out too', ring === 0, `${ring} rings`);
+}
 if (failures()) throw new Error(`${failures()} warp check(s) failed`);
 console.log('all warp checks passed');
