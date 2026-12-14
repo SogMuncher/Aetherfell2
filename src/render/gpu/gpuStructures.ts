@@ -24,6 +24,8 @@ const ATLAS = 32 * GPU_STRUCT.tile;
 /** Fine cells of split bricks: each fine slot is 32 layers of 32 × 32 laid 8 × 4 (256 × 128); 16 × 32 slots (towns split many bricks). */
 const FINE_ATLAS = 4096;
 const FINE_SLOTS = 512;
+/** Rows of 16 fine slots the atlas starts with (4 MB); it doubles as towns split more bricks, up to 32 rows (32 MB). */
+const FINE_ROWS = 4;
 const CORNERS = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1]);
 const INDICES = new Uint8Array([0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5]);
 
@@ -45,7 +47,8 @@ export class GpuStructures {
   private readonly inst: WebGLBuffer;
   private readonly atlas: WebGLTexture;
   private readonly stateAtlas: WebGLTexture;
-  private readonly fineAtlas: WebGLTexture;
+  private fineAtlas: WebGLTexture;
+  private fineRows = FINE_ROWS;
   private readonly fineFree: number[] = [];
   private readonly fineData = new Uint8Array(FINE_CELLS * 2);
   private readonly stateData = new Uint8Array(4096 * 4 * STATE_LAYERS);
@@ -95,8 +98,8 @@ export class GpuStructures {
     }
     this.atlas = makeTexture(gl, gl.RG8UI, ATLAS, ATLAS, gl.RG_INTEGER, gl.UNSIGNED_BYTE);
     this.stateAtlas = makeTextureArray(gl, gl.RGBA8, ATLAS, ATLAS, STATE_LAYERS, gl.RGBA, gl.UNSIGNED_BYTE);
-    this.fineAtlas = makeTexture(gl, gl.RG8UI, FINE_ATLAS, FINE_ATLAS, gl.RG_INTEGER, gl.UNSIGNED_BYTE);
-    for (let i = FINE_SLOTS - 1; i >= 0; i--) this.fineFree.push(i);
+    this.fineAtlas = makeTexture(gl, gl.RG8UI, FINE_ATLAS, FINE_ROWS * 128, gl.RG_INTEGER, gl.UNSIGNED_BYTE);
+    for (let i = FINE_ROWS * 16 - 1; i >= 0; i--) this.fineFree.push(i);
     this.page = makeTexture(gl, gl.R16UI, GW * GW, GRID.zCount, gl.RED_INTEGER, gl.UNSIGNED_SHORT);
     [this.pieces, this.shapeIdx] = makeShapeTextures(gl);
   }
@@ -106,7 +109,7 @@ export class GpuStructures {
     this.free.length = 0;
     for (let i = GPU_STRUCT.slots - 1; i >= 0; i--) this.free.push(i);
     this.fineFree.length = 0;
-    for (let i = FINE_SLOTS - 1; i >= 0; i--) this.fineFree.push(i);
+    for (let i = this.fineRows * 16 - 1; i >= 0; i--) this.fineFree.push(i);
   }
 
   /** Copies a brick's cells into its atlas tile if they differ from what is there. Returns false when nothing changed. */
@@ -154,7 +157,7 @@ export class GpuStructures {
       r.fslot = -1;
       return;
     }
-    if (r.fslot < 0) r.fslot = this.fineFree.pop() ?? -1;
+    if (r.fslot < 0) r.fslot = this.fineFree.pop() ?? this.growFine();
     if (r.fslot < 0) return;
     const t = this.fineData;
     t.fill(0);
@@ -171,6 +174,33 @@ export class GpuStructures {
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.bindTexture(gl.TEXTURE_2D, this.fineAtlas);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, (r.fslot % 16) * 256, Math.floor(r.fslot / 16) * 128, 256, 128, gl.RG_INTEGER, gl.UNSIGNED_BYTE, t);
+  }
+
+  /** Twice the fine slots (what the atlas held is copied across on the GPU); a free slot, or -1 when it is full size. */
+  private growFine(): number {
+    if (this.fineRows * 16 >= FINE_SLOTS) return -1;
+    const gl = this.gl;
+    const rows = Math.min(FINE_SLOTS / 16, this.fineRows * 2);
+    const old = this.fineAtlas;
+    const grown = makeTexture(gl, gl.RG8UI, FINE_ATLAS, rows * 128, gl.RG_INTEGER, gl.UNSIGNED_BYTE);
+    const was = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, old, 0);
+    gl.bindTexture(gl.TEXTURE_2D, grown);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, FINE_ATLAS, this.fineRows * 128);
+    // A driver that will not copy integer texels: every brick with split cells is copied in again instead.
+    if (gl.getError() !== gl.NO_ERROR) {
+      console.warn('fine atlas: copy refused, copying bricks in again');
+      for (const r of this.resident.values()) if (r.fslot >= 0) r.version = -1;
+    }
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was);
+    gl.deleteFramebuffer(fb);
+    gl.deleteTexture(old);
+    this.fineAtlas = grown;
+    for (let i = rows * 16 - 1; i >= this.fineRows * 16; i--) this.fineFree.push(i);
+    this.fineRows = rows;
+    return this.fineFree.pop() ?? -1;
   }
 
   /**
