@@ -10,8 +10,8 @@ import type { Meeting, Road, Station } from './roads';
 export const PING_MS = 2000;
 /** How often the guest checks for a silent host (ms). */
 const WATCH_MS = 1000;
-/** How long a link to a realm gate the save host sent us to may take to open before we ask the save host to carry it (ms). */
-const GATE_WAIT_MS = 8000;
+/** How long a link to another station may take to open before it is given up (a gate: the save host carries it instead). */
+export const LINK_WAIT_MS = 8000;
 /** Sent on (`go`) this many times in a row without being let in: the party cannot settle where we play, so stop. */
 const MOST_HOPS = 40;
 
@@ -162,7 +162,7 @@ export class GuestLink {
     if (target !== PREFIX + code) {
       this.gateTimer = setTimeout(() => {
         if (this.peer === peer && !this.host?.open) fail('Could not link up with your friend.');
-      }, GATE_WAIT_MS);
+      }, LINK_WAIT_MS);
     }
     peer.on('open', () => this.open(code, name, h, peer, fail, target, cannot));
   }

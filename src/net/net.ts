@@ -6,7 +6,7 @@ import { BUILD, buildProblem } from './build';
 import { PREFIX, friendId, makeCode, netProblem } from './peerSetup';
 import { type Meeting, type Road, type Station, peerMeeting } from './roads';
 import type { Vec2 } from '../types';
-import { GuestLink, PING_MS, type CoopTimes, type GuestHandlers } from './guest';
+import { GuestLink, LINK_WAIT_MS, PING_MS, type CoopTimes, type GuestHandlers } from './guest';
 import type { GuestMessage } from '../types';
 
 /** How a host fits a split party (src/party): all optional; a plain host needs none. */
@@ -67,6 +67,8 @@ export class NetSession {
   private door: HostDoor = {};
   private opened = false;
   private onOpen: (() => void)[] = [];
+  /** Host: our dials not open yet, each given up when the station it called is not there. */
+  private dialing = new Set<() => void>();
   /** This game's lasting co-op id (peerSetup friendId; the checks set their own). */
   myId = friendId();
   coop: CoopTimes = { timeout: 20, loadGrace: 60, joinWait: 30, retries: 8 };
@@ -111,6 +113,7 @@ export class NetSession {
         return;
       }
       this.status.message = netProblem(type);
+      if (type === 'peer-unavailable') for (const give of [...this.dialing]) give();
     });
     // Losing the meeting server (a network blip, or a background tab missing heartbeats) keeps friends already
     // here, but new ones could no longer find us: keep reconnecting.
@@ -124,12 +127,36 @@ export class NetSession {
   }
 
   /** Host: a road from our station to another (the party's save host), once the meeting server knows us. */
-  dial(id: string, ready: (road: Road) => void): void {
+  /**
+   * `failed`: the station called is not there, or the road did not open in time. A road to a missing station never
+   * opens or closes by itself (PeerJS only says so on our own station), so without this a dial could wait forever.
+   */
+  dial(id: string, ready: (road: Road) => void, failed: () => void = () => {}): void {
     const peer = this.peer;
     if (!peer || peer.destroyed) return;
-    if (this.opened) ready(peer.connect(id));
+    const call = (): void => {
+      const road = peer.connect(id);
+      let ended = false;
+      const give = (): void => {
+        if (ended) return;
+        end();
+        road.close();
+        failed();
+      };
+      const timer = setTimeout(give, LINK_WAIT_MS);
+      const end = (): void => {
+        ended = true;
+        clearTimeout(timer);
+        this.dialing.delete(give);
+      };
+      this.dialing.add(give);
+      road.on('open', end);
+      road.on('close', end);
+      ready(road);
+    };
+    if (this.opened) call();
     else this.onOpen.push(() => {
-      if (this.peer === peer && !peer.destroyed) ready(peer.connect(id));
+      if (this.peer === peer && !peer.destroyed) call();
     });
   }
 

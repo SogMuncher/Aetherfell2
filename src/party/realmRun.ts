@@ -19,8 +19,14 @@ export const COPY_TICKS = 20;
 export const COPY_RATE = 12 * 1024;
 /** But never longer than this between copies (ticks): a lost runner costs the party at most a few seconds of its realm. */
 export const COPY_MOST = 60;
-/** Copies go in pieces of at most this (bytes), one a tick, so play on the same road never waits long behind one. */
+/** Copies go in pieces of at most this (bytes), so play on the same road never waits long behind one. */
 export const PIECE = 16 * 1024;
+/**
+ * A copy goes at most this fast (bytes a second): a whole one (after a failover or a relink) all at once would take a
+ * friend's whole upload for a moment, just as it also sends the world to someone joining it.
+ */
+export const COPY_BURST = 64 * 1024;
+const PIECE_TICKS = Math.ceil((PIECE / COPY_BURST) * 20);
 /** Ask for the next id block when this share of ours is left. */
 const LOW = 0.25;
 
@@ -68,6 +74,8 @@ export class RealmRun {
   private pieces: Uint8Array[] = [];
   private piece = 0;
   private squeezing = false;
+  /** When the last piece of a copy went (tick). */
+  private pieceAt = -Infinity;
   /** Moves on whenever copies start again from nothing: a copy squeezed before that is let go. */
   private round = 0;
   private copyAt = 0;
@@ -107,6 +115,13 @@ export class RealmRun {
 
   /** Our party road to the save host (again after it drops). */
   private link(): void {
+    // Once per try, however it ended (closed, errored, never opened).
+    let tried = false;
+    const again = (): void => {
+      if (tried || this.off) return;
+      tried = true;
+      setTimeout(() => this.link(), 2000);
+    };
     this.session.dial(PREFIX + this.setup.code, (road) => {
       road.on('open', () => {
         this.party = road;
@@ -123,11 +138,11 @@ export class RealmRun {
         this.party = null;
         for (const c of this.carried.values()) c.shut();
         this.carried.clear();
-        if (!this.off) setTimeout(() => this.link(), 2000);
+        again();
       };
       road.on('close', lost);
       road.on('error', lost);
-    });
+    }, again);
   }
 
   private hear(data: unknown): void {
@@ -270,12 +285,13 @@ export class RealmRun {
     this.copy(state.tick);
   }
 
-  /** One piece of the copy a tick; a new copy once the last has gone and `COPY_TICKS` have passed. */
+  /** The copy a piece at a time (`COPY_BURST`); a new copy once the last has gone and `COPY_TICKS` have passed. */
   private copy(tick: number): void {
     const party = this.party;
     if (!party) return;
     if (this.piece < this.pieces.length) {
-      if (!party.hasRoom()) return;
+      if (!party.hasRoom() || tick - this.pieceAt < PIECE_TICKS) return;
+      this.pieceAt = tick;
       const bytes = this.pieces[this.piece];
       if (bytes) this.tell({ k: 'copy', realm: this.realm, turn: this.turn, n: this.copyN, i: this.piece, of: this.pieces.length, bytes });
       this.piece++;
