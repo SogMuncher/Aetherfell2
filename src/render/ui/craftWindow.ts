@@ -35,7 +35,7 @@ export class CraftWindow {
 
   constructor(host: HTMLElement, private readonly cb: CraftCallbacks) {
     this.el = el('div', 'panel book runebook craftbook hidden', host);
-    makeMovable(this.el, 'craftbook');
+    makeMovable(this.el, 'craftbook', true);
   }
 
   toggle(force?: boolean): void {

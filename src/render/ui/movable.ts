@@ -1,4 +1,4 @@
-// One drag behaviour for every window and HUD part: grab its frame or title, drop it anywhere; remembered per screen.
+// One drag behaviour for every window and HUD part: grab its frame or title, drop it anywhere, pull a window's corner to size it; remembered per screen.
 import type { Spot } from './bagParts';
 import { toUi, UI_SCALE_EVENT, uiView } from './uiScale';
 
@@ -8,38 +8,72 @@ const GRIP = 'h1, h2, h3, .grip';
 /** Never starts a drag, so clicks and other drags inside still work. */
 const OWN = 'button, input, select, textarea, a, [data-tip-own]';
 
-function readLayout(): Record<string, Spot> {
+const SIZES = 'aetherfell2.sizes';
+/** How near the bottom-right corner (layer pixels) a press starts sizing, and the smallest a window gets. */
+const CORNER = 16;
+const MIN_W = 220;
+const MIN_H = 140;
+
+interface Size {
+  w: number;
+  h: number;
+}
+
+function readStore<T>(key: string): Record<string, T> {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE) ?? '{}') as unknown;
-    return raw && typeof raw === 'object' ? (raw as Record<string, Spot>) : {};
+    const raw = JSON.parse(localStorage.getItem(key) ?? '{}') as unknown;
+    return raw && typeof raw === 'object' ? (raw as Record<string, T>) : {};
   } catch {
     return {};
   }
 }
 
-function writeLayout(all: Record<string, Spot>): void {
+function writeStore(key: string, all: object): void {
   try {
-    localStorage.setItem(STORE, JSON.stringify(all));
+    localStorage.setItem(key, JSON.stringify(all));
   } catch {
     /* storage may be blocked */
   }
 }
+
+const readLayout = (): Record<string, Spot> => readStore<Spot>(STORE);
+const writeLayout = (all: Record<string, Spot>): void => writeStore(STORE, all);
 
 const RESET = 'aetherfell2-layout-reset';
 
 /** Forgets every moved piece and puts each back where its style puts it, now. */
 export function resetLayout(): void {
   writeLayout({});
+  writeStore(SIZES, {});
   window.dispatchEvent(new Event(RESET));
 }
 
 /**
  * Lets `el` be dragged around the screen and remembers where, under `name`. It stays fully on screen.
- * Double-click a grip to put it back where it started.
+ * Double-click a grip to put it back where it started. With `sized`, pulling its bottom-right corner sizes it
+ * (what no longer fits scrolls); double-click the corner for its own size again.
  */
-export function makeMovable(el: HTMLElement, name: string): void {
+export function makeMovable(el: HTMLElement, name: string, sized = false): void {
   let win: Spot | null = readLayout()[name] ?? null;
   const home = { left: el.style.left, top: el.style.top, right: el.style.right, bottom: el.style.bottom, transform: el.style.transform };
+  let size: Size | null = sized ? (readStore<Size>(SIZES)[name] ?? null) : null;
+  const own = { width: el.style.width, height: el.style.height, maxWidth: el.style.maxWidth, maxHeight: el.style.maxHeight, overflow: el.style.overflow, boxSizing: el.style.boxSizing };
+  const fit = (): void => {
+    if (!size) return;
+    const view = uiView();
+    el.style.boxSizing = 'border-box';
+    el.style.maxWidth = 'none';
+    el.style.maxHeight = 'none';
+    el.style.overflow = 'auto';
+    el.style.width = `${Math.round(Math.max(MIN_W, Math.min(view.w, size.w)))}px`;
+    el.style.height = `${Math.round(Math.max(MIN_H, Math.min(view.h, size.h)))}px`;
+  };
+  const atCorner = (ev: PointerEvent): boolean => {
+    if (!sized) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && toUi(r.right - ev.clientX) < CORNER && toUi(r.bottom - ev.clientY) < CORNER && ev.clientX <= r.right && ev.clientY <= r.bottom;
+  };
+  let pull: { id: number; sx: number; sy: number; w: number; h: number } | null = null;
   const place = (): void => {
     if (!win) return;
     const w = el.offsetWidth;
@@ -63,8 +97,20 @@ export function makeMovable(el: HTMLElement, name: string): void {
     return t === el || el.dataset.drag === 'all' || !!t.closest(GRIP);
   };
   let grab: { id: number; ox: number; oy: number } | null = null;
+  // Caught before the window's own pointer handling, so a corner pull never also drags what lies under it.
   el.addEventListener('pointerdown', (ev) => {
-    if (ev.button !== 0 || !isGrip(ev.target)) return;
+    if (ev.button !== 0 || !atCorner(ev)) return;
+    const r = el.getBoundingClientRect();
+    if (!win) win = { x: toUi(r.left), y: toUi(r.top) };
+    place();
+    pull = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, w: el.offsetWidth, h: el.offsetHeight };
+    el.setPointerCapture(ev.pointerId);
+    el.classList.add('dragging');
+    ev.preventDefault();
+    ev.stopPropagation();
+  }, true);
+  el.addEventListener('pointerdown', (ev) => {
+    if (pull || ev.button !== 0 || !isGrip(ev.target)) return;
     const r = el.getBoundingClientRect();
     grab = { id: ev.pointerId, ox: toUi(ev.clientX - r.left), oy: toUi(ev.clientY - r.top) };
     el.setPointerCapture(ev.pointerId);
@@ -72,11 +118,24 @@ export function makeMovable(el: HTMLElement, name: string): void {
     ev.preventDefault();
   });
   el.addEventListener('pointermove', (ev) => {
+    if (pull && pull.id === ev.pointerId) {
+      size = { w: pull.w + toUi(ev.clientX - pull.sx), h: pull.h + toUi(ev.clientY - pull.sy) };
+      fit();
+      return;
+    }
+    if (sized && !grab) el.classList.toggle('at-corner', atCorner(ev));
     if (!grab || grab.id !== ev.pointerId) return;
     win = { x: toUi(ev.clientX) - grab.ox, y: toUi(ev.clientY) - grab.oy };
     place();
   });
   const end = (ev: PointerEvent): void => {
+    if (pull && pull.id === ev.pointerId) {
+      pull = null;
+      el.classList.remove('dragging');
+      saveSize();
+      save();
+      return;
+    }
     if (!grab || grab.id !== ev.pointerId) return;
     grab = null;
     el.classList.remove('dragging');
@@ -88,15 +147,42 @@ export function makeMovable(el: HTMLElement, name: string): void {
     win = null;
     Object.assign(el.style, home);
   };
+  el.addEventListener('pointerleave', () => el.classList.remove('at-corner'));
+  const saveSize = (): void => {
+    const all = readStore<Size>(SIZES);
+    if (size) all[name] = { w: Math.round(size.w), h: Math.round(size.h) };
+    else delete all[name];
+    writeStore(SIZES, all);
+  };
+  const ownSize = (): void => {
+    size = null;
+    Object.assign(el.style, own);
+  };
   el.addEventListener('dblclick', (ev) => {
+    if (el.classList.contains('at-corner')) {
+      ownSize();
+      saveSize();
+      ev.stopPropagation();
+      return;
+    }
     if (!isGrip(ev.target)) return;
     goHome();
     save();
   });
-  window.addEventListener(RESET, goHome);
-  window.addEventListener('resize', place);
-  window.addEventListener(UI_SCALE_EVENT, place);
+  window.addEventListener(RESET, () => {
+    goHome();
+    if (sized) ownSize();
+  });
+  window.addEventListener('resize', () => {
+    fit();
+    place();
+  });
+  window.addEventListener(UI_SCALE_EVENT, () => {
+    fit();
+    place();
+  });
   // Hidden windows have no size yet: place them again once they show.
   new ResizeObserver(place).observe(el);
+  fit();
   place();
 }

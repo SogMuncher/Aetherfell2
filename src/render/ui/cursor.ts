@@ -49,5 +49,6 @@ export function cursorCss(t: HudTheme): string {
 html, body, canvas, #ui * { cursor: ${plain} !important; }
 #ui button, #ui select, #ui label, #ui input, #ui summary, #ui .bag-item, #ui .doll-slot.full, #ui .bag-title, #ui .doll-title, canvas.grabbable { cursor: ${lit} !important; }
 #ui input[type=text], #ui input[type=search], #ui textarea { cursor: text !important; }
+#ui .at-corner, #ui .at-corner * { cursor: nwse-resize !important; }
 `;
 }

@@ -18,7 +18,7 @@ export class Runebook {
 
   constructor(host: HTMLElement, private readonly cb: RunebookCallbacks) {
     this.el = el('div', 'panel book runebook hidden', host);
-    makeMovable(this.el, 'runebook');
+    makeMovable(this.el, 'runebook', true);
   }
 
   /** Closing with B (no force) prepares the runes laid in, if they make a spell. */
