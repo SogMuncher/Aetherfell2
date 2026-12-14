@@ -36,7 +36,7 @@ try {
   await cheat('god'); await cheat('endless'); await cheat('daySpeed', 0); await cheat('unseen'); await cheat('weather', 'clear'); await cheat('time', 11);
   await cheat('allRunes');
   // Every frame here takes many seconds in software GL: only steady poses are shown, with the HUD hidden so the hands show.
-  await p.evaluate(() => { const c = document.querySelector('canvas'); for (const el of document.body.querySelectorAll('*')) if (el !== c && !el.contains(c)) el.style.visibility = 'hidden'; });
+  await p.evaluate(() => { for (const el of document.body.querySelectorAll('*')) if (el.tagName !== 'CANVAS' && !el.querySelector('canvas')) el.style.visibility = 'hidden'; });
   await hold('gear:sword:iron:common'); await shot('a-sword-rest', 3);
   await latch('attack'); await shot('b-sword-thrust');
   await shot('c-sword-after', 2);
