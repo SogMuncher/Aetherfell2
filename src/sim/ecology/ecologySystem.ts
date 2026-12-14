@@ -74,11 +74,11 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
   if (!players.length) return;
 
   // Things that wander off when nobody is around. What belongs to a place never does: it sleeps with its place
-  // (sim/world/placeSleep.ts) and is back when someone comes near. Nor does a thief with what it picked up (`took`),
-  // or a raider whose raid is still on (sim/world/raids.ts).
+  // (sim/world/placeSleep.ts) and is back when someone comes near. Nor does a thief with what it picked up (`took`), nor a ship's crew,
+  // nor a raider whose raid is still on (sim/world/raids.ts).
   for (const e of state.entities.values()) {
     const own = thingDef(ctx.content, e.def).despawn;
-    if (own === undefined || e.heldBy !== null || e.site !== undefined || e.took || (e.ai?.raid && state.tick < e.ai.raid.until)) continue;
+    if (own === undefined || e.heldBy !== null || e.site !== undefined || e.took || e.crew || (e.ai?.raid && state.tick < e.ai.raid.until)) continue;
     if (!players.some((p) => Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < own)) e.dead = true;
   }
 

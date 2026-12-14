@@ -95,6 +95,14 @@
 - Deck dressing is data: `content/crafts.ts dress()` places pennants, a figurehead or skull, bell, galley stove, chart
   table, hammocks, rope coils, sandbags (and a cog's cargo nets) from the plan; things in `thingsShips.ts DECK_THINGS`,
   art in `content/shipDeckProps.ts`.
+- Ship crews are data: `content/crews.ts` (`CREWS`: who, which ship, posts, where they sleep; `CREW_POSTS`: the fittings a
+  post keeps, whether it works its station, keeps the night watch, roams between tasks, looks out). `crewShip`
+  (`sim/craft/crewBuild.ts`) puts a company aboard; `sim/ai/crewing.ts` runs each member while their brain is calm:
+  board by the rope ladder, keep the post (a clear spot by the fitting, found once), go below to the hammocks after dark
+  (the rest keep watch), and find the way along the plan's walkway (`content/shipWalk.ts`: points and links round the
+  hatch, up the stairs, through the cabin door) when the way is not clear. A foe it cannot reach from a ship aloft is let
+  be; any other fight is its brain's. Crews never despawn. A ship with a `course` is flown there by whoever keeps its
+  helm (`sim/craft/crewHelm.ts`), working the wheel and levers as a player would; nobody at the helm, nobody steers.
 - A craft's hull is ordinary cells of the 3D layer kept at a quiet dock (`rules.crafts.dock`) and shown elsewhere as a
   moving **frame** (`VolumeFrame`, `sim/world/volumeFrames.ts`): `floorBelow/ceilingAbove/solidBetween/topAt` also ask
   every frame, `cellOf` maps a world point to the frame's cell, `placeOf` maps a cell back (fire light/smoke/sound). So
@@ -143,4 +151,4 @@ Ruins are settlements gone to ruin: `village` layout in `content/sites.ts` with 
 - New building: `structures` recipe. New shape: append to `shapeTable.ts` (never renumber). New door kind: a tile with `shape: 'door'` named in `materials.door`.
 
 ## Checks
-`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `passageSmoke.ts`, `stairSmoke.ts`, `underSmoke.ts`, `tierSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`, `shipKindsSmoke.ts`, `helmSmoke.ts`.
+`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `passageSmoke.ts`, `stairSmoke.ts`, `underSmoke.ts`, `tierSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`, `shipKindsSmoke.ts`, `helmSmoke.ts`, `crewSmoke.ts`.

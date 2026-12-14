@@ -7,6 +7,7 @@ import type { Chat, News, NpcData } from './npc';
 import type { PlayerData, Sheet } from './player';
 import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
+import type { CrewData } from './crew';
 import type { PassageRef } from './structures';
 
 
@@ -270,6 +271,8 @@ export interface Entity {
   aboard?: number;
   /** A station's control. */
   control?: ControlData;
+  /** One of a ship's crew (sim/ai/crewing.ts): while all is calm, kept at their post aboard. */
+  crew?: CrewData;
   /** Chained to a craft (its anchor): it can never be further than the chain from its tie, and resting it holds the craft. */
   tether?: TetherData;
   /** What is kept in it (a hold, a chest you can fill). */

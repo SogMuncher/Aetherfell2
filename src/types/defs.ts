@@ -1,5 +1,6 @@
 // Content type + re-exports of defs/*
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
+import type { CrewDef, CrewPostDef } from './crew';
 import type { BrainDef, HabitatDef, LootDef } from './defs/brains';
 import type { BrainId, FactionId, ItemId, LootId, MaterialId, RealmId, RoleId, RuneId, SiteId, StatusId, ThingId } from './defs/ids';
 import type { BurstDef, ParticleDef, ParticleKind, ViewFeelDef, ViewmodelDef } from './vfx';
@@ -64,6 +65,9 @@ export interface Content {
   runeOrder: readonly RuneId[];
   statuses: Readonly<Record<StatusId, StatusDef>>;
   brains: Readonly<Record<BrainId, BrainDef>>;
+  /** Ships' companies and the posts they keep aboard (content/crews.ts). */
+  crews: Readonly<Record<string, CrewDef>>;
+  crewPosts: Readonly<Record<string, CrewPostDef>>;
   factions: Readonly<Record<FactionId, FactionDef>>;
   loot: Readonly<Record<LootId, LootDef>>;
   habitats: readonly HabitatDef[];

@@ -2,6 +2,7 @@
 import { RAIDS } from './raids';
 import { BIOMES } from './biomes';
 import { BRAINS, FACTIONS, HABITATS } from './living';
+import { CREWS, CREW_POSTS } from './crews';
 import type { Content } from '../types';
 import { EFFECTS } from './effects';
 import { PARTICLES } from './particles';
@@ -108,6 +109,8 @@ export const CONTENT: Content = {
   runeOrder: RUNE_ORDER,
   statuses: STATUSES,
   brains: BRAINS,
+  crews: CREWS,
+  crewPosts: CREW_POSTS,
   factions: FACTIONS,
   loot: LOOT,
   habitats: HABITATS,

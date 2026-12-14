@@ -1,6 +1,7 @@
 // Airship hulls from a few measures: hull, envelope, decks, stairs, cuts and the fittings every ship has, swept from a ShipPlan
 import type { CraftDef, Fitting, HullBox } from '../types';
 import { sweep, type Sweep } from './hullSweep';
+import { deckWalk } from './shipWalk';
 
 const Q = Math.PI / 2;
 
@@ -209,6 +210,7 @@ export function shipCraft(p: ShipPlan, fly: Flight, extra: (f: ShipFrame) => Fit
     pivot: [p.length / 2, f.yc],
     hull,
     fittings: [...fittings(f), ...extra(f)],
+    walk: deckWalk(f),
     ...fly,
   };
 }
