@@ -17,6 +17,7 @@ import { Band } from './band';
 import type { BarPlan, Beat } from './band';
 import { barSec, localSec } from './beat';
 import { Songbook } from './melody';
+import { Arc, activeLayers, layerLevel } from './orchestra';
 import { CuePlayer } from './cuePlayer';
 import type { GridClock } from './cuePlayer';
 import { reactionFor } from './reactions';
@@ -36,6 +37,7 @@ export class MusicEngine {
   private cues: CuePlayer;
   private theme: { deg: number; len: number }[];
   private songbook = new Songbook();
+  private arc = new Arc();
   private section: Section | null = null;
   private sectionCount = 0;
   private bar = 0;
@@ -152,7 +154,8 @@ export class MusicEngine {
     const def = STYLES[style];
     const prev = this.section;
     const kind = def.urgent || !from ? 'main' : 'intro';
-    const sec = compose(this.rng, { style, def, kind, prev, theme: this.theme, mood: this.mood.current, songbook: this.songbook });
+    this.arc.restart(this.rng, 0);
+    const sec = compose(this.rng, { style, def, kind, prev, theme: this.theme, mood: this.mood.current, songbook: this.songbook, arc: this.arc.at(this.rng, 0, 0) });
     if (from && from !== style) {
       this.mixer.setStyle(from, 0, STYLES[from].mix, t, def.urgent ? 0.8 : 5);
       // The new style's entrance cue wins; otherwise the old one says goodbye.
@@ -236,7 +239,7 @@ export class MusicEngine {
     if (this.bar >= sec.bars) {
       this.sectionCount++;
       const kind = nextKind(this.rng, sec.def, sec.kind, this.sectionCount);
-      this.section = compose(this.rng, { style: this.style, def: STYLES[this.style], kind, prev: sec, theme: this.theme, mood: this.mood.current, songbook: this.songbook });
+      this.section = compose(this.rng, { style: this.style, def: STYLES[this.style], kind, prev: sec, theme: this.theme, mood: this.mood.current, songbook: this.songbook, arc: this.arc.at(this.rng, this.sectionCount, 0) });
       this.bar = 0;
       // Metric modulation: one pulse carries over exactly, so the new tempo lands at once.
       if (this.section.pivot) this.bpm = this.section.tempo * this.tempoDial;
@@ -254,18 +257,13 @@ export class MusicEngine {
     this.tempoDial = dial.tempo;
     this.mixer.setTempo(this.bpm, t);
     let energy = 0.4;
-    try { energy = Math.max(0, Math.min(1, def.energy(m) + dial.energy)); } catch { energy = 0.4; }
+    // The long arc lifts and lowers the music over several sections (`orchestraData.ts` ARC).
+    const arc = this.arc.energy(this.rng, this.sectionCount, this.bar / Math.max(1, sec.bars));
+    try { energy = Math.max(0, Math.min(1, def.energy(m) + dial.energy + arc)); } catch { energy = 0.4; }
     if (sec.kind === 'lift') energy = Math.min(1, energy + 0.18);
     if (sec.kind === 'intro') energy = Math.min(energy, 0.2 + this.bar * 0.12);
-    const active = def.layers.map((l) => {
-      if (sec.kind === 'rest') return !sec.silent && l.enter <= 0 && (l.role === 'pad' || l.role === 'drone' || l.role === 'texture');
-      if (sec.kind === 'break' && (l.role === 'perc' || l.role === 'bass' || l.role === 'stab')) return false;
-      return energy >= l.enter && (l.leave === undefined || energy < l.leave) && !this.rng.chance(CHAOS.layerRests);
-    });
-    def.layers.forEach((l, i) => {
-      const ch = this.channelFor(i, l);
-      this.mixer.setChannel(ch, active[i] ? l.level * (sec.kind === 'rest' ? 0.6 : 1) : 0, t);
-    });
+    const active = activeLayers(sec, energy, this.bar, this.rng);
+    def.layers.forEach((l, i) => this.mixer.setChannel(this.channelFor(i, l), active[i] ? layerLevel(sec, l) : 0, t));
     // The mood dials brighten or muffle the whole style (hurt, night, depth…).
     this.mixer.shade(this.style, Math.min(18000, def.mix.tone * dial.tone), t);
 

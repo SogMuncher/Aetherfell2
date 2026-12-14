@@ -17,7 +17,7 @@ const AREAS = {
   render: ['artSmoke', 'styleSmoke', 'depthSmoke', 'skySmoke', 'weatherSmoke', 'splashSmoke', 'particleSmoke', 'warpSmoke', 'fogSmoke', 'poseSmoke', 'viewSmoke', 'lookSmoke', 'cullSmoke', 'miniMapSmoke'],
   rpg: ['makingSmoke', 'stationSmoke', 'buildSmoke', 'pieceSmoke', 'fightSmoke', 'townSmoke', 'barkSmoke', 'partySmoke', 'mechanicsSmoke', 'simSmoke', 'cheatsSmoke', 'dataSmoke', 'gearSmoke', 'outfitSmoke', 'senseSmoke', 'handsSmoke', 'glideSmoke', 'wilesSmoke', 'peopleSmoke', 'lifeSmoke', 'wildSmoke', 'tradeSmoke', 'questSmoke', 'downedSmoke'],
   content: ['dataSmoke', 'mechanicsSmoke'],
-  audio: ['mechanicsSmoke', 'musicSmoke', 'harmonySmoke', 'timeSmoke', 'melodySmoke', 'roomSmoke'],
+  audio: ['mechanicsSmoke', 'musicSmoke', 'harmonySmoke', 'timeSmoke', 'melodySmoke', 'orchestraSmoke', 'roomSmoke'],
   multiplayer: ['coopSmoke', 'netSmoke', 'crowdSmoke', 'authoritySmoke', 'realmPackSmoke', 'sessionSmoke', 'splitSmoke', 'travelSmoke', 'failSmoke'],
   ui: [],
 };

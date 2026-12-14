@@ -9,6 +9,7 @@ import type { LayerDef } from './styles';
 import type { Section } from './composer';
 import { FEEL, strumOf } from './phrasing';
 import { MelodyLine, descant } from './melodyLine';
+import { ORCHESTRA } from './orchestraData';
 import { CHAOS } from './chaos';
 import type { Chord } from './theory';
 import { MusicRng, bassDegree, chordPitchClasses, degreeToSemis, mtof, voiceLead } from './theory';
@@ -230,6 +231,9 @@ export class Band {
     const midi = midiOf(b.sec, deg, l.lo, l.hi);
     this.heard = { midi, dir: Math.sign(midi - this.heard.midi) };
     this.play(l.instrument, ch, t, midi, dur, vel, PRIORITY.melody, l.bright);
+    // A second instrument doubles the line an octave up (an octave down if that would be shrill).
+    const d = b.sec.double;
+    if (d && l === b.sec.def.layers.find((x) => x.role === 'melody')) this.play(d, ch, t, midi + (midi > 79 ? -12 : 12), dur, vel * ORCHESTRA.double, PRIORITY.counter, l.bright);
     if (!l.harmony || !this.rng.chance(l.harmony)) return;
     const under = this.rng.chance(0.7) ? 2 : 5;
     const drop = degreeToSemis(b.sec.mode, deg) - degreeToSemis(b.sec.mode, deg - under);
