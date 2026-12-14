@@ -126,11 +126,11 @@ export class TileBillboards {
   }
 
   /**
-   * Calls `fn` for every tile billboard within its range of the camera and in front of it, with its
-   * fade (1 = solid, towards 0 = mostly see-through) and whether it is burning. (rx, ry) is the
-   * camera's right vector: it says which way round the screen is, so each object shows the right side.
+   * Calls `fn` for every tile billboard within its range of the camera and in front of it, or nearer than `reach` m on
+   * any side (still casting a shadow into view), with its fade (1 = solid, towards 0 = mostly see-through) and whether it
+   * is burning. (rx, ry) is the camera's right vector: it says which way round the screen is, so each object shows the right side.
    */
-  each(tiles: ReadonlyTiles, camX: number, camY: number, fx: number, fy: number, rx: number, ry: number, fn: (b: TileBillboard, fade: number, burning: boolean) => void): void {
+  each(tiles: ReadonlyTiles, camX: number, camY: number, fx: number, fy: number, rx: number, ry: number, fn: (b: TileBillboard, fade: number, burning: boolean) => void, reach = 0): void {
     const hand = -ry * fx + rx * fy < 0 ? -1 : 1;
     if (hand !== this.hand) {
       // Mirrored screen: the cached objects point at pictures painted the other way round.
@@ -146,16 +146,16 @@ export class TileBillboards {
     const span = FLORA_RANGE - FLORA_FADE;
     for (let cy = camCy - R; cy <= camCy + R; cy++) {
       for (let cx = camCx - R; cx <= camCx + R; cx++) {
-        // Skip whole chunks behind the camera.
+        // Skip whole chunks behind the camera and out of reach.
         const mx = (cx + 0.5) * CHUNK_SIZE - camX;
         const my = (cy + 0.5) * CHUNK_SIZE - camY;
-        if (mx * fx + my * fy < -CHUNK_SIZE) continue;
+        if (mx * fx + my * fy < -CHUNK_SIZE && mx * mx + my * my > (reach + CHUNK_SIZE) ** 2) continue;
         if (mx * mx + my * my > (FLORA_RANGE + CHUNK_SIZE) * (FLORA_RANGE + CHUNK_SIZE)) continue;
         for (const t of this.chunkFlora(tiles, cx, cy).items) {
           const dx = t.x - camX;
           const dy = t.y - camY;
-          if (dx * fx + dy * fy < 0.25) continue;
           const d2 = dx * dx + dy * dy;
+          if (dx * fx + dy * fy < 0.25 && d2 > reach * reach) continue;
           if (d2 > t.range * t.range) continue;
           // Trees hand over to the far canopy over the fixed band; smaller things fade over the last part of their range.
           const fadeFrom = t.range >= FLORA_RANGE ? FLORA_FADE : t.range * 0.7;
