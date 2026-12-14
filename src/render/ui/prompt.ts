@@ -13,7 +13,9 @@ export function promptText(state: SimState, e: Entity): string {
   if (p.station != null) {
     const at = state.entities.get(p.station);
     const st = at ? thingDef(CONTENT, at.def).station : undefined;
-    return st ? `${st.axis === 'strafe' ? '<kbd>A</kbd>/<kbd>D</kbd>' : '<kbd>W</kbd>/<kbd>S</kbd>'} work the ${esc(at ? thingName(at) : '')} (it eases back if you let go) — <kbd>E</kbd> step away, it stays set` : '';
+    if (!st?.axis) return '';
+    const reach = (st.works ?? []).map((w) => `${keysOf(w.axis)} ${esc(channelName(w.channel))}`).join(', ');
+    return `${keysOf(st.axis)} work the ${esc(at ? thingName(at) : '')}${reach ? `, ${reach}` : ' (it eases back if you let go)'} — <kbd>E</kbd> step away, it stays set`;
   }
   let best: Entity | null = null;
   let bd = 2.8;
@@ -49,6 +51,13 @@ export function promptText(state: SimState, e: Entity): string {
     else if (d.contact) text = `${aOr(name)} ${name}. Something heavy stepping on it would set it off.`;
   }
   return text;
+}
+
+const keysOf = (axis: string): string => (axis === 'strafe' ? '<kbd>A</kbd>/<kbd>D</kbd>' : axis === 'rise' ? '<kbd>Space</kbd>/<kbd>Shift</kbd>' : '<kbd>W</kbd>/<kbd>S</kbd>');
+
+/** What a channel is called aboard: the name of the station that works it (the throttle, the altitude lever). */
+function channelName(channel: string): string {
+  return Object.values(CONTENT.things).find((t) => t.station?.channel === channel && t.station.axis)?.name ?? channel;
 }
 
 /** 'A' or 'An' before a name. */
