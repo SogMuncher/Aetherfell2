@@ -21,7 +21,7 @@ try {
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) errs.push(m.text()); });
-  await p.addInitScript(() => localStorage.setItem('aetherfell2.settings', JSON.stringify({})));
+  await p.addInitScript(() => { localStorage.setItem('aetherfell2.settings', JSON.stringify({})); let a = 1234567; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
   await p.goto(`http://localhost:${PORT}/`);
   await p.waitForSelector('[data-a=solo]', { timeout: 90000 });
   await p.click('[data-a=solo]', { noWaitAfter: true });
@@ -33,7 +33,7 @@ try {
   await frames(5);
   const cheat = (c, v = null) => p.evaluate(([c, v]) => { const s = window.aetherfell.sim(); const pid = Object.keys(s.state.players)[0]; s.enqueue({ type: 'cheat', playerId: pid, cheat: c, value: v }); }, [c, v]);
   const shot = async (name, n = 12) => { await frames(n); const png = await p.screenshot({ path: `shots/${name}.png` }); const t = png.toString('base64'); for (let i = 0; i < t.length; i += 6000) console.log(`IMG ${name} ${i} ${t.slice(i, i + 6000)}`); console.log('shot', name); };
-  await cheat('god'); await cheat('daySpeed', 0); await cheat('unseen');
+  await cheat('god'); await cheat('daySpeed', 0); await cheat('unseen'); await cheat('weather', 'clear');
   await cheat('time', 18.5); await shot('1-sunset');
   await cheat('time', 10); await shot('2-morning');
   await cheat('horde', 'raider'); await cheat('spawn', 'wolf'); await shot('3-group-day', 20);
