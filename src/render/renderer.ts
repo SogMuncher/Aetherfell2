@@ -152,6 +152,7 @@ export class Renderer {
     const me: Entity | undefined = f.localId !== null ? state.entities.get(f.localId) : undefined;
     // A fully wound-up blow makes the view tremble a little.
     if (me?.actor?.charge?.full) this.jolt.hold(CONTENT.viewFeel.jolt.charged);
+    this.jolt.follow(me, CONTENT.viewFeel);
     const jolt = this.jolt.step(f.dt, CONTENT.viewFeel, this.options.shake ? 1 : 0);
     let cx = 0;
     let cy = 0;

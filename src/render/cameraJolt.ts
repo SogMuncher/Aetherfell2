@@ -1,5 +1,6 @@
 // Jolts of your own view: smooth shake from blows taken, landed and caught and from hard landings, and a flinch away from a blow.
 import type { Entity, SimEvent, SimState, ViewFeelDef } from '../types';
+import { thrustShare } from '../content';
 
 /** What the jolts add to the view this frame (radians; pitch is turned into the view's own look units by the caller). */
 export interface ViewJolt {
@@ -37,6 +38,9 @@ export class CameraJolt {
   private readonly at = { yaw: 0, pitch: 0, roll: 0 };
   private readonly vel = { yaw: 0, pitch: 0, roll: 0 };
   private readonly out: ViewJolt = { yaw: 0, pitch: 0, roll: 0 };
+  /** Your own swing last seen (its tick, so a new one is told apart), and whether its letting go has moved the view yet. */
+  private swingT = -1;
+  private swung = false;
 
   add(amount: number): void {
     this.trauma = Math.min(1, this.trauma + Math.max(0, amount));
@@ -73,6 +77,25 @@ export class CameraJolt {
     } else if (e.type === 'land' && e.entity === me.id) {
       this.add((e.speed - j.landFrom) * j.land);
     }
+  }
+
+  /** Your own swing carries the view a little the way the blade moves, once, as it is let go (render only, like every jolt). */
+  follow(me: Entity | undefined, def: ViewFeelDef): void {
+    const sw = me?.actor?.swing;
+    if (!sw) {
+      this.swingT = -1;
+      return;
+    }
+    if (sw.t < this.swingT || this.swingT < 0) this.swung = false;
+    this.swingT = sw.t;
+    if (this.swung || sw.t < sw.strikeAt) return;
+    this.swung = true;
+    const k = def.swing.base + sw.power;
+    // Screen angle (0 right, down positive); a thrust drives straight ahead and turns nothing.
+    const cut = (1 - thrustShare(sw.angle)) * k;
+    const mx = Math.cos(sw.angle);
+    const my = Math.sin(sw.angle);
+    this.flinch(-mx * def.swing.turn * cut, -my * def.swing.turn * cut, -mx * def.swing.roll * cut);
   }
 
   /** Keeps at least this much shake while it is asked for each frame (a fully wound-up blow). */

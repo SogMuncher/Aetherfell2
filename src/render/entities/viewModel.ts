@@ -2,7 +2,6 @@
 import type { Entity, HandPose, SimEvent, SimState, SwingDir } from '../../types';
 import { CONTENT, actorHandling, chargeTicks, heldLight, itemDef, lookDrag, spellFor, thingDef } from '../../content';
 import type { Env, LightMap } from '../lighting';
-import { glowDisc, glowLine } from '../vfx/glow';
 import type { Surface } from '../vfx/glow';
 import { blitWarped, heldSprite, warpPoints } from './spriteWarp';
 import type { Warp, WarpPoints } from './spriteWarp';
@@ -12,7 +11,7 @@ import { ViewHands } from './viewHands';
 import { armLook, drawHand } from './viewArm';
 import { ViewSwap } from './viewSwap';
 import { ViewWork } from './viewWork';
-import { ViewTrail } from './viewTrail';
+import { ViewSwingFx, type SwingColours } from './viewSwingFx';
 import { ViewBreath } from './viewBreath';
 import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
@@ -61,7 +60,10 @@ export class ViewModel {
   private aimS = 0;
   private drawn = 0;
   /** Remembered tip and ribbon-start positions on screen, newest last. */
-  private readonly trail = new ViewTrail();
+  private readonly fx = new ViewSwingFx();
+  /** Whether this swing has been let go yet, and seconds since the hand last stopped following through. */
+  private let = false;
+  private homeT = 1;
   private readonly light = new Float32Array(3);
   private readonly kick = new ViewKick();
   private readonly inertia = new ViewInertia();
@@ -99,7 +101,7 @@ export class ViewModel {
     } else if (e.type === 'spellCast' || e.type === 'fizzle' || e.type === 'consumed' || e.type === 'pickup') {
       this.hands.onEvent(e, localId, CONTENT.viewmodel.hands);
     } else if (e.type === 'equip' && e.entity === localId) {
-      this.trail.clear();
+      this.fx.clear();
       this.lastTip = null;
       this.swap.onEquip(e, this.lastWeapon);
     }
@@ -127,7 +129,7 @@ export class ViewModel {
     const item = shown === null ? null : itemDef(CONTENT, shown) ?? null;
     if (a.weapon !== this.lastWeapon) {
       this.lastWeapon = a.weapon;
-      this.trail.clear();
+      this.fx.clear();
       this.lastTip = null;
     }
     const held = heldLight(CONTENT, e);
@@ -152,14 +154,22 @@ export class ViewModel {
     if (sw) {
       const arc = arcFor(vm, sw.angle);
       // A new swing sets off from wherever the hand was.
-      if (!this.start || sw.angle !== this.swingAngle || sw.t < this.swingT) this.start = { pose: { ...cur }, s0: this.aimS, drawn: this.drawn };
+      if (!this.start || sw.angle !== this.swingAngle || sw.t < this.swingT) {
+        this.start = { pose: { ...cur }, s0: this.aimS, drawn: this.drawn };
+        this.let = false;
+      }
       this.swingAngle = sw.angle;
       this.swingT = sw.t;
       const at = sw.t + al;
       const after = (at - sw.strikeAt) / Math.max(1, sw.recover - sw.strikeAt);
+      if (at >= sw.strikeAt && !this.let) {
+        this.let = true;
+        this.fx.release(vm);
+      }
+      this.homeT = arc && after < mo.through ? 0 : this.homeT + dt;
       if (arc && at < sw.strikeAt) Object.assign(cur, swingIn(arc, this.start, at / Math.max(1, sw.strikeAt), mo.tapWind, mo.lag));
       else if (arc && after < mo.through) Object.assign(cur, swingOut(arc, after / mo.through, mo.lag));
-      else settle(cur, rest, mo.home, dt);
+      else settle(cur, rest, mo.home * smooth(this.homeT / mo.ease), dt);
       glow = sw.power * (1 - Math.min(1, sw.t / Math.max(1, sw.recover)));
     } else {
       this.start = null;
@@ -189,7 +199,9 @@ export class ViewModel {
         shake = frac * 0.006 + (c.full ? 0.004 : 0);
         glow = c.full ? 0.6 + 0.4 * Math.sin((c.t + al) * 0.9) : frac * 0.35;
       } else {
-        settle(cur, rest, a.guard ? mo.aim : mo.home, dt);
+        // Home after a blow speeds up from a standstill rather than jerking back.
+        this.homeT += dt;
+        settle(cur, rest, a.guard ? mo.aim : mo.home * Math.max(0.15, smooth(this.homeT / mo.ease)), dt);
       }
     }
     // Changing what is held: down to the hip and the new thing back up.
@@ -262,19 +274,13 @@ export class ViewModel {
     this.lastTip = sprite ? { x: tx(), y: ty() } : null;
     if (frozen) this.tipSpeed *= 0.5;
 
-    // --- The ribbon behind a fast sweep, under the item.
-    if (sprite) this.trail.push(tx(), ty(), pts.mid.x, pts.mid.y, f.time, vm.trail.time);
+    // --- The sweep behind a fast blade, under the item. A spell soaked into the weapon colours it and clings to the blade.
     const tr = vm.trail;
     const strength = clamp((this.tipSpeed - tr.from) / tr.from, 0, 1) * tr.strength * (frozen ? 0.5 : 1);
-    // A spell soaked into the weapon colours its trail and its flash, and clings to the blade.
     const brand = e.actor?.brand ? spellFor(CONTENT, e.actor.brand.spell)?.look.motes : undefined;
-    if (strength > 0.02) {
-      const fire = held?.flame && !brand;
-      const tc = brand?.core ?? item?.weapon?.tint ?? { r: 220, g: 220, b: 230 };
-      const wl = brand ? 0.2 : 0.55;
-      const cg = fire ? lerp(held?.g ?? 0.6, 1, 0.3) * 255 : lerp(tc.g, 255, wl);
-      this.trail.paint(vp, strength, fire ? 255 : lerp(tc.r, 255, wl), cg, fire ? (held?.b ?? 0.3) * 255 : lerp(tc.b, 255, wl));
-    }
+    const colours: SwingColours = { tint: item?.weapon?.tint, brand, flame: held?.flame ? { g: held.g ?? 0.6, b: held.b ?? 0.3 } : null };
+    if (sprite) this.fx.push(pts.tip, pts.hand ?? pts.mid, f.time, vm);
+    this.fx.under(vp, strength, colours, vm);
 
     // --- The item itself, and the hand closed round it (warmed by its flame, which is drawn after).
     const look = armLook(e, vm.hands.arm);
@@ -289,25 +295,10 @@ export class ViewModel {
     // --- Light on top: the flame and its glow, a charged item's gleam.
     if (sprite && held?.flame) this.motes.flame(vp, pts.tip.x, pts.tip.y, warp.side / (H * 0.65), held, f, dt, H);
     if (sprite && brand) this.motes.brand(vp, pts.mid, pts.tip, brand, f, dt, H);
-    if (glow > 0.05 && sprite) {
-      const gr = item?.weapon?.tint ?? { r: 255, g: 220, b: 160 };
-      glowDisc(vp, pts.tip.x, pts.tip.y, H * (0.02 + glow * 0.05), lerp(gr.r, 255, 0.5), lerp(gr.g, 255, 0.5), lerp(gr.b, 255, 0.4), 0.25 + glow * 0.4);
-    }
-    // A landed blow flashes where the weapon meets it: a bright core and a short star of streaks.
     const kick = this.kick;
-    if (kick.flash > 0 && (sprite || shown === null)) {
-      const k = Math.min(1.5, kick.flash / Math.max(0.01, vm.impact.flash));
-      const r = H * (0.025 + Math.min(1.5, kick.flashPower) * 0.03) * (1.4 - k * 0.4);
-      const ic = brand?.core ?? { r: 255, g: 236, b: 200 };
-      const il = brand?.edge ?? { r: 255, g: 245, b: 220 };
-      glowDisc(vp, pts.tip.x, pts.tip.y, r * (brand ? 2.6 : 1.8), ic.r, ic.g, ic.b, 0.35 * k);
-      glowDisc(vp, pts.tip.x, pts.tip.y, r * 0.6, 255, 255, 255, 0.8 * k);
-      for (let i = 0; i < 4; i++) {
-        const an = i * 1.5708 + 0.4;
-        glowLine(vp, pts.tip.x, pts.tip.y, pts.tip.x + Math.cos(an) * r * 2.4, pts.tip.y + Math.sin(an) * r * 2.4, il.r, il.g, il.b, 0.7 * k, 0.15);
-      }
-      kick.flash = Math.max(0, kick.flash - dt);
-    }
+    const flash = kick.flash > 0 && (sprite || shown === null) ? kick.flash / Math.max(0.01, vm.impact.flash) : 0;
+    if (sprite || flash > 0) this.fx.over(vp, pts.tip, pts.hand ?? pts.mid, sprite ? glow : 0, flash, kick.flashPower, colours, vm, dt);
+    kick.flash = Math.max(0, kick.flash - dt);
     // Bare hands (nothing held, not hauling something in both arms), and the other hand raised to gather a spell.
     const bare = shown === null && a.holding == null;
     this.hands.draw(vp, { main: bare ? pose : null, guard: !!a.guard, still: !a.swing && !a.guard && !a.charge, work: this.work.mix, climbing: !!p.climbing, eyeZ: f.eye.z, channel: a.sheet.channel ?? null, moved, look, r: warp.r, g: warp.g, b: warp.b, dt, time: f.time }, vm.hands, vm.focal);
