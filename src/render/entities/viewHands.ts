@@ -3,11 +3,13 @@ import type { HandPose, MoteLook, SimEvent, SpellId, ViewmodelDef } from '../../
 import { CONTENT, spellFor } from '../../content';
 import { glowDisc } from '../vfx/glow';
 import type { Surface } from '../vfx/glow';
-import { paintFist } from './viewFist';
+import { drawHand, type ArmLook } from './viewArm';
 import { smooth } from './viewPose';
 import { ViewEat } from './viewEat';
 
 type Point = { x: number; y: number; z: number };
+/** A chain climbed runs straight up through both fists. */
+const UP = { x: 0, y: -1 };
 
 /** What the hands show this frame. `main`: the right fist's pose when nothing is held (null = an item is in it). */
 export interface HandsFrame {
@@ -24,6 +26,8 @@ export interface HandsFrame {
   channel: { spell: SpellId; t: number } | null;
   /** The walk's bob, the turn's drag and the item's weight on the main hand (m), shared by the other. */
   moved: Point;
+  /** Your arms' colours and gear. */
+  look: ArmLook;
   /** Light on the hands (multipliers). */
   r: number;
   g: number;
@@ -84,16 +88,17 @@ export class ViewHands {
     off.x += (want.x - off.x) * k;
     off.y += (want.y - off.y) * k;
     off.z += (want.z - off.z) * k;
-    const at = (p: Point): { x: number; y: number; s: number } => {
+    const at = (p: Point): { x: number; y: number; s: number; p: Point } => {
       const sc = (focal * H) / Math.max(0.15, p.z);
-      return { x: W / 2 + p.x * sc, y: H / 2 - p.y * sc, s: def.size * sc };
+      return { x: W / 2 + p.x * sc, y: H / 2 - p.y * sc, s: def.size * sc, p };
     };
+    const paint = (h: { x: number; y: number; s: number; p: Point }, side: number, grip: { x: number; y: number } | null = null): void => drawHand(vp, h.p, h.x, h.y, h.s, side, f.look, f.r, f.g, f.b, grip);
     // A gathering spell trembles the hand a little as it nears its full strength.
     const shiver = cast ? cast.frac * def.shiver : 0;
     const shake = shiver + judder;
     const left = at({ x: off.x + f.moved.x + rel.push.x * out + Math.sin(f.time * 47) * shake, y: off.y + f.moved.y + rel.push.y * out + Math.cos(f.time * 39) * shake, z: off.z + f.moved.z + rel.push.z * out });
     if (left.y - left.s < H) {
-      paintFist(vp, left.x, left.y, left.s, -1, f.r, f.g, f.b, def.glove);
+      paint(left, -1);
       if (this.freed) {
         const fade = 1 - this.freed.t / rel.time;
         const c = this.freed.look.core;
@@ -119,15 +124,15 @@ export class ViewHands {
       for (const side of [1, -1] as const) {
         const reach = Math.cos(ph + (side > 0 ? 0 : Math.PI)) * c.reach;
         const h = at({ x: c.x * side + f.moved.x * 0.3, y: c.y + reach + rise, z: c.z - Math.abs(reach) * 0.3 });
-        if (h.y - h.s < H) paintFist(vp, h.x, h.y, h.s, side, f.r, f.g, f.b, def.glove);
+        if (h.y - h.s < H) paint(h, side, UP);
       }
     }
     this.lift += ((f.main && f.still ? 1 : 0) - this.lift) * k;
     if (f.main) {
       const l = def.rest;
       const right = at({ x: f.main.x + l.x * this.lift, y: f.main.y + l.y * this.lift, z: f.main.z + l.z * this.lift });
-      if (right.y - right.s < H) paintFist(vp, right.x, right.y, right.s, 1, f.r, f.g, f.b, def.glove);
+      if (right.y - right.s < H) paint(right, 1);
     }
-    this.eat.draw(vp, f.dt, def, focal, f.r, f.g, f.b, f.moved);
+    this.eat.draw(vp, f.dt, def, focal, f.r, f.g, f.b, f.moved, f.look);
   }
 }

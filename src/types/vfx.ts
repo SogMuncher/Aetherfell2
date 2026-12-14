@@ -1,6 +1,7 @@
 /** World motes that are not spells: fire, smoke, sparks, splashes, blood, dust, frost glitter. */
 import type { SimEvent } from './events';
 import type { SwingDir } from './input';
+import type { Surface } from './art';
 export type ParticleKind = 'crumb' | 'flame' | 'smoke' | 'spark' | 'water' | 'magic' | 'blood' | 'dust' | 'leaf' | 'frost';
 
 export const PARTICLE_KINDS: readonly ParticleKind[] = ['crumb', 'flame', 'smoke', 'spark', 'water', 'magic', 'blood', 'dust', 'leaf', 'frost'];
@@ -187,7 +188,7 @@ export interface ViewmodelDef {
    */
   inertia: { side: number; up: number; ahead: number; stiff: number; damp: number; most: number; tilt: number; reset: number };
   /**
-   * Bare hands (render/entities/viewHands.ts): fists `size` m from middle to knuckles in `glove` colour. The other (left)
+   * Bare hands (render/entities/viewHands.ts): fists `size` m from middle to knuckles, in your own skin, on your arm (`arm`). The other (left)
    * hand waits at `off` (at `offGuard` with your guard up, at `work` holding the piece you work), rises to `cast` while you gather a spell (glowing `glow` of its
    * size, more as it readies, trembling `shiver` m when nearly ready) and goes `away` below the view when an item is held;
    * it moves there at `follow`/s. Places are like a HandPose's: m right, up and ahead of the eye. The bare right fist
@@ -198,7 +199,14 @@ export interface ViewmodelDef {
    */
   hands: {
     size: number;
-    glove: number;
+    /**
+     * Your arm behind each hand (render/entities/viewArm.ts): from the right `shoulder` (m right, up, ahead of the eye; the
+     * left mirrored) the `upper` arm and the `fore`arm (m), the elbow bending toward `bend`, `wrist`/`elbow` m thick at each
+     * end of the forearm (whose line starts `inHand` of its length inside the hand), cut where nearer the eye than `near` m. Its colours are your body's `skin` and `sleeve` colour
+     * slots, a plain sleeve showing `cuff` of the forearm bare, all painted on a grid `texels` cells from the hand's middle to its knuckles; what you wear on `region` covers it instead, its own parts
+     * (bands, plates, studs) laid on as on your body, and a piece of a texture in `overHand` reaches that share over the back of the hand.
+     */
+    arm: { shoulder: { x: number; y: number; z: number }; upper: number; fore: number; bend: { x: number; y: number; z: number }; wrist: number; elbow: number; inHand: number; near: number; skin: string; sleeve: string; cuff: number; texels: number; region: string; overHand: Readonly<Partial<Record<Surface, number>>> };
     off: { x: number; y: number; z: number };
     offGuard: { x: number; y: number; z: number };
     work: { x: number; y: number; z: number };

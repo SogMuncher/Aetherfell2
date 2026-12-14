@@ -1,4 +1,6 @@
+// A held item's picture warped to read as 3D in first person: tilted, foreshortened, slanted and tapered
 import { paintItem } from './itemArt';
+import { CONTENT } from '../../content';
 
 /** First-person pictures are finer: near the eye, their pixels match a person standing close by. */
 const VIEW_ART = 56;
@@ -17,6 +19,8 @@ export interface HeldSprite {
   px: Uint32Array;
   /** Distance from grip to farthest pixel, in picture widths. */
   tipLen: number;
+  /** Where the hand closes round it, in picture widths along it (`GEAR.hand.hold.grip` of the way from its foot to its tip). */
+  hold: number;
 }
 
 const GRIP_U = 0.1;
@@ -30,13 +34,17 @@ export function heldSprite(id: string, def: ItemDef | undefined): HeldSprite {
   if (!s) {
     const px = paintItem(def, VIEW_ART);
     let tipLen = 0.3;
+    let foot = Infinity;
     for (let y = 0; y < VIEW_ART; y++) {
       for (let x = 0; x < VIEW_ART; x++) {
         if ((px[y * VIEW_ART + x] as number) >>> 24 < 128) continue;
-        tipLen = Math.max(tipLen, ((x + 0.5) / VIEW_ART - GRIP_U - ((y + 0.5) / VIEW_ART - GRIP_V)) * R2);
+        const a = ((x + 0.5) / VIEW_ART - GRIP_U - ((y + 0.5) / VIEW_ART - GRIP_V)) * R2;
+        tipLen = Math.max(tipLen, a);
+        foot = Math.min(foot, a);
       }
     }
-    s = { px, tipLen };
+    if (!Number.isFinite(foot)) foot = 0;
+    s = { px, tipLen, hold: foot + (tipLen - foot) * CONTENT.gear.hand.hold.grip };
     sprites.set(id, s);
   }
   return s;
@@ -76,6 +84,8 @@ export interface WarpJob {
 export interface WarpPoints {
   tip: { x: number; y: number };
   mid: { x: number; y: number };
+  /** Where the hand holds it. */
+  hand?: { x: number; y: number };
 }
 
 /** Where the picture's middle and tip land on screen under `w` (no painting). */
@@ -102,6 +112,7 @@ function place(s: HeldSprite, w: Warp, out?: WarpPoints): Place {
   if (out) {
     fwd(s.tipLen, 0, out.tip);
     fwd(s.tipLen * 0.4, 0, out.mid);
+    if (out.hand) fwd(s.hold, 0, out.hand);
   }
   return fwd;
 }

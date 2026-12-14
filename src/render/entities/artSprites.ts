@@ -77,7 +77,7 @@ interface Dressed {
 }
 
 /** A traveller's chosen look laid over its dress: exact colours, features on or off, stretched taller or wider. */
-function lookDress(look: BodyLook | undefined, dress: DressDef | undefined): DressDef | undefined {
+export function lookDress(look: BodyLook | undefined, dress: DressDef | undefined): DressDef | undefined {
   if (!look) return dress;
   const colors: Record<string, readonly string[]> = { ...dress?.colors };
   for (const [slot, c] of Object.entries(look.colors)) colors[slot] = [c];

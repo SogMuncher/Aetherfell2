@@ -6,12 +6,11 @@ import { computeEnv, LightMap } from '../src/render/lighting';
 import type { Surface } from '../src/render/vfx/glow';
 import type { Entity, SpellId, SwingDir } from '../src/types';
 import { dirAngle } from '../src/content';
+import { png } from './shotPng';
 
 declare const process: { env: Record<string, string | undefined> };
 const fsName = 'node:fs';
-const zName = 'node:zlib';
 const fs = (await import(/* @vite-ignore */ fsName)) as { writeFileSync(path: string, data: Uint8Array): void; mkdirSync(path: string, o: { recursive: boolean }): void };
-const zlib = (await import(/* @vite-ignore */ zName)) as { deflateSync(b: Uint8Array): Uint8Array };
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -19,55 +18,6 @@ function check(name: string, ok: boolean, detail = ''): void {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
 }
 
-const crcTable = new Uint32Array(256).map((_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-function crc(b: Uint8Array): number {
-  let c = 0xffffffff;
-  for (const x of b) c = (crcTable[(c ^ x) & 255] as number) ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-function png(w: number, h: number, px: Uint32Array, scale: number): Uint8Array {
-  const W = w * scale;
-  const H = h * scale;
-  const raw = new Uint8Array((W * 4 + 1) * H);
-  for (let y = 0; y < H; y++) {
-    raw[y * (W * 4 + 1)] = 0;
-    for (let x = 0; x < W; x++) {
-      const c = px[Math.floor(y / scale) * w + Math.floor(x / scale)] as number;
-      const o = y * (W * 4 + 1) + 1 + x * 4;
-      raw[o] = c & 255;
-      raw[o + 1] = (c >>> 8) & 255;
-      raw[o + 2] = (c >>> 16) & 255;
-      raw[o + 3] = 255;
-    }
-  }
-  const chunk = (type: string, data: Uint8Array): Uint8Array => {
-    const out = new Uint8Array(12 + data.length);
-    const dv = new DataView(out.buffer);
-    dv.setUint32(0, data.length);
-    for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-    out.set(data, 8);
-    dv.setUint32(8 + data.length, crc(out.subarray(4, 8 + data.length)));
-    return out;
-  };
-  const head = new Uint8Array(13);
-  const dv = new DataView(head.buffer);
-  dv.setUint32(0, W);
-  dv.setUint32(4, H);
-  head[8] = 8;
-  head[9] = 6;
-  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', new Uint8Array(0))];
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let o = 0;
-  for (const p of parts) {
-    out.set(p, o);
-    o += p.length;
-  }
-  return out;
-}
 
 const W = 320;
 const H = 200;
@@ -290,6 +240,18 @@ for (const w of [null, 'gear:axe:iron:common']) {
   delete me.player!.climbing;
   const seen = ys.slice(30);
   check('climbing a chain shows both fists on it, moving hand over hand', seen.every((y) => y > 0) && Math.max(...seen) - Math.min(...seen) > 4, `${Math.min(...seen).toFixed(0)}..${Math.max(...seen).toFixed(0)} px`);
+}
+// What is worn on the arms covers your forearm (its own bands and plates) and cloth wraps reach over the hand.
+{
+  const bare = (pose(null, 'rest', 0), shot('arms_bare', false), surface.pixels.slice());
+  for (const piece of ['gear:bracers:iron:common', 'gear:wraps:linen:common']) {
+    me.worn = { arms: piece };
+    shot(`arms_${piece.split(':')[1]}`, false);
+    let changed = 0;
+    for (let i = 0; i < bare.length; i++) if (bare[i] !== surface.pixels[i]) changed++;
+    check(`${piece.split(':')[1]} on the arms change how your arm looks`, changed > 300, `${changed} pixels`);
+  }
+  delete me.worn;
 }
 console.log(failed === 0 ? 'viewmodelShot: all passed' : `viewmodelShot: ${failed} failed`);
 if (failed) throw new Error('viewmodel checks failed');

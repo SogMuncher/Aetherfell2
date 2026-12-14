@@ -1,11 +1,12 @@
-// Your own open glider in first person: a cloth canopy that inflates overhead, strains and flutters with airspeed, sags when slow, leans in the wind and banks into turns, its lines held in your two gloved hands
+// Your own open glider in first person: a cloth canopy that inflates overhead, strains and flutters with airspeed, sags when slow, leans in the wind and banks into turns, its lines held in your two hands
 import type { Entity } from '../../types';
 import { CONTENT, wornGlider } from '../../content';
 import type { Env, LightMap } from '../lighting';
 import type { Surface } from '../vfx/glow';
 import { fx } from '../vfx/particleKinds';
 import type { ViewFrame } from './viewModel';
-import { paintFist } from './viewFist';
+import { armLook, drawHand } from './viewArm';
+import { hex } from '../color';
 
 /**
  * All numbers live here. Lengths are shares of the screen height (`span`, `hands`, `drift`, `lag` of its width), times in seconds.
@@ -22,8 +23,8 @@ const CANOPY = {
   drift: 0.03, tip: 0.04, buffet: 0.006,
   /** The wing lags behind a turn (per radian/s); diving lifts it away, pulling up swings it down into view. */
   lag: 0.035, dive: 0.05,
-  /** Fists: how far apart, how low, how big; how far a brake pulls down; glove and toggle colours. */
-  hands: 0.3, handY: 0.97, fist: 0.085, pull: 0.07, glove: 0x7a5536, toggle: 0x9a7a48,
+  /** Fists: how far apart, how low, how big, how far ahead (m); how far a brake pulls down; toggle colour. */
+  hands: 0.3, handY: 0.97, fist: 0.085, ahead: 0.42, pull: 0.07, toggle: 0x9a7a48,
 } as const;
 
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
@@ -165,6 +166,7 @@ export class ViewGlider {
     // Your fists on the brakes: they come up as the wing opens, pull down when you climb, and the inside one pulls into a turn.
     const lineCol = rgb(tr * 0.25 * lr, tg * 0.25 * lg, tb * 0.25 * lb);
     const fist = H * C.fist;
+    const look = armLook(e, CONTENT.viewmodel.hands.arm);
     for (const side of [-1, 1]) {
       const brake = clamp(-this.dive, 0, 1) * 0.5 + clamp(side * this.roll / C.maxBank, 0, 1) * 0.6 + slack * 0.3;
       const hx = cx + side * W * C.hands + (side * H * 0.04 + W * 0.04) * roll;
@@ -178,7 +180,8 @@ export class ViewGlider {
         const ly = front(u, lx);
         curve(vp, lx, ly, (lx + hx) / 2 + lean, (ly + hy - fist) / 2 + bow, hx, hy - fist * 0.8, lineCol);
       }
-      paintFist(vp, hx, hy, fist, side, lr, lg, lb, C.glove, C.toggle);
+      const sc = (CONTENT.viewmodel.focal * H) / C.ahead;
+      drawHand(vp, { x: (hx - W / 2) / sc, y: (H / 2 - hy) / sc, z: C.ahead }, hx, hy, fist, side, look, lr, lg, lb, null, hex(C.toggle));
     }
   }
 }
