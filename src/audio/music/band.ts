@@ -232,7 +232,7 @@ export class Band {
     const { sec, plan, step, bar } = b;
     const steps = sec.meter.steps;
     const phraseBar = bar % 4;
-    const pos = (phraseBar % 2) * steps + step;
+    const pos = (phraseBar % 2) * sec.span + step;
     const cadence = phraseBar === 3;
     if (plan.melodyRests && !cadence) return;
     // Bars 3–4 answer bars 1–2: shifted up a step and ending on a long chord tone.
@@ -269,7 +269,7 @@ export class Band {
     const melodyOn = plan.active.some((a, k) => a && sec.def.layers[k]?.role === 'melody');
     if (plan.melodyRests || !melodyOn) {
       // Take the tune while the melody breathes, an octave apart.
-      const pos = ((bar % 4) % 2) * steps + step;
+      const pos = ((bar % 4) % 2) * sec.span + step;
       for (const n of this.phrases.motif(sec, bar, this.rng)) {
         if (n.step !== pos) continue;
         this.play(l.instrument, ch, t, midiOf(sec, n.deg, l.lo, l.hi), stepDur * n.len * 0.9, 0.7 * lift, PRIORITY.counter, l.bright);

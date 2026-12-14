@@ -11,6 +11,7 @@ import type { MoodSignals } from './signals';
 import { harmonyMood, progression } from './harmony';
 import { FAMILY, KEY_MOVES, LIFT_MOVES } from './harmonyData';
 import { twist } from './twists';
+import { nextMeter, sectionTempo, timeFlavour, timePlan } from './time';
 import { GROOVES, grooveOn } from './grooves';
 
 export type SectionKind = 'intro' | 'main' | 'lift' | 'break' | 'rest';
@@ -34,6 +35,16 @@ export interface Section {
   tempo: number;
   meterId: MeterId;
   meter: Meter;
+  /** The section's own bar length in steps: the motif's half (bars in another meter keep its grid). */
+  span: number;
+  /** Bars in another meter (`time.ts`): stretched or pressed cadences, hemiolas, mixed meters. */
+  meterAt: (MeterId | null)[];
+  /** Tempo share at each bar's start, one past the end: rubato, ritardando, accelerando. */
+  tempoAt: number[];
+  /** The tempo jumped here by metric modulation: snap to it, don't glide. */
+  pivot: boolean;
+  /** Drum patterns for the bars in another meter. */
+  drumsFor: Partial<Record<MeterId, Map<number, number[]>>>;
   bars: number;
   /** Chord for each bar. */
   chordAt: Chord[];
@@ -200,17 +211,20 @@ export function compose(r: MusicRng, o: ComposeOpts): Section {
     modeId = r.pick(def.modes);
   }
   const mode = MODES[modeId];
-  let tempo = r.range(def.tempo[0], def.tempo[1]);
-  if (sameStyle && prev) tempo = Math.max(def.tempo[0], Math.min(def.tempo[1], prev.tempo + r.range(-5, 5)));
-  if (o.kind === 'lift') tempo = Math.min(def.tempo[1] + 6, tempo + 4);
-  const meterId = o.meter ?? (sameStyle && prev && r.chance(0.6) ? prev.meterId : r.pick(def.meters));
+  const tf = timeFlavour(def, hm);
+  const was = sameStyle ? prev : null;
+  const meterId = o.meter ?? nextMeter(r, def, was, tf);
   const meter = METERS[meterId];
+  const { tempo, pivot } = sectionTempo(r, def, was, o.kind, meterId, hm, tf);
   const silent = o.kind === 'rest' && r.chance(def.silence);
   const bars = o.kind === 'intro' ? (tempo < 72 || meter.steps > 16 ? 2 : 4) : o.kind === 'rest' ? r.pick(silent ? [8, 12, 16] : [4, 6, 8]) : r.pick(def.sectionBars);
   const h = progression(r, def, modeId, bars, o.kind, hm);
+  const time = o.meter ? { meterAt: new Array<MeterId | null>(bars).fill(null), tempoAt: new Array<number>(bars + 1).fill(1) } : timePlan(r, meterId, bars, o.kind, h.ends, hm, tf);
+  const drumsFor: Partial<Record<MeterId, Map<number, number[]>>> = {};
+  for (const id of time.meterAt) if (id && !drumsFor[id]) drumsFor[id] = buildDrums(r, def, METERS[id], id);
   const useTheme = def.melody.theme && r.chance(o.kind === 'lift' ? 0.7 : 0.35);
   const motif = buildMotif(r, def, meter, useTheme ? o.theme : null);
-  return twist(r, { style: o.style, def, kind: o.kind, key, modeId, mode, tempo, meterId, meter, bars, chordAt: h.chordAt, chordStarts: h.starts, halfAt: h.halfAt, pedalAt: h.pedalAt, motif, drums: buildDrums(r, def, meter, meterId), silent });
+  return twist(r, { style: o.style, def, kind: o.kind, key, modeId, mode, tempo, pivot, meterId, meter, span: meter.steps, meterAt: time.meterAt, tempoAt: time.tempoAt, drumsFor, bars, chordAt: h.chordAt, chordStarts: h.starts, halfAt: h.halfAt, pedalAt: h.pedalAt, motif, drums: buildDrums(r, def, meter, meterId), silent });
 }
 
 /** Next section kind inside the same style. */

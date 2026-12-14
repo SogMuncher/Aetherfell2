@@ -74,6 +74,8 @@ function apply(r: MusicRng, id: TwistId, sec: Section): Section {
     case 'shine':
       return { ...sec, def: { ...def, mix: { ...def.mix, tone: Math.min(18000, def.mix.tone * 1.6), echo: def.mix.echo * 0.6 } } };
     case 'lurch':
+      // A metric modulation already chose its tempo exactly.
+      if (sec.pivot) return sec;
       return { ...sec, tempo: Math.max(36, Math.min(200, sec.tempo * r.pick(TWISTS.lurch))) };
     case 'shift':
       return { ...sec, key: (((sec.key + r.pick(TWISTS.shift)) % 12) + 12) % 12 };

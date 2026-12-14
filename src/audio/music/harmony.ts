@@ -27,6 +27,8 @@ export interface Harmony {
   halfAt: (Chord | null)[];
   /** A degree the bass holds through these bars while the chords move above it. */
   pedalAt: (number | null)[];
+  /** The cadence a phrase closes on, on its last bar (time.ts stretches or presses these bars). */
+  ends: (CadenceKind | null)[];
 }
 
 interface Slot {
@@ -192,6 +194,7 @@ export function progression(r: MusicRng, def: StyleDef, modeId: ModeId, bars: nu
   const written = r.chance(f.written) ? r.pick(def.progressions) : null;
   const wi = { i: 1 };
   const slots: Slot[] = [];
+  const ends = new Array<CadenceKind | null>(bars).fill(null);
   for (let p = 0, start = 0; start < bars; p++, start += phraseBars) {
     const len = Math.min(phraseBars, bars - start);
     const lastPhrase = start + len >= bars;
@@ -200,9 +203,10 @@ export function progression(r: MusicRng, def: StyleDef, modeId: ModeId, bars: nu
     const lastD = slots[slots.length - 1]?.tok.d ?? 0;
     const first = p === 0 ? (written?.[0] ?? 0) : r.chance(0.5) ? 0 : walk(r, fam, lastD, -1);
     slots.push(...phrase(r, def, fam, f, len, per, cadKind, first, written, wi));
+    ends[start + len - 1] = cadKind;
   }
   colour(r, slots, fam, home, f, mood, kind !== 'intro' && kind !== 'break');
-  const out: Harmony = { chordAt: [], starts: [], halfAt: [], pedalAt: [] };
+  const out: Harmony = { chordAt: [], starts: [], halfAt: [], pedalAt: [], ends };
   for (const s of slots) {
     const chord = toChord(s.tok, s.bars - (s.half ? 0.5 : 0), home);
     const half = s.half ? toChord(s.half, 0.5, home) : null;
