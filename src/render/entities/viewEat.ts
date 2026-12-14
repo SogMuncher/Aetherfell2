@@ -6,6 +6,7 @@ import { blitWarped, heldSprite } from './spriteWarp';
 import type { WarpPoints } from './spriteWarp';
 import { drawHand, type ArmLook } from './viewArm';
 import { smooth } from './viewPose';
+import { mixShape } from './handRig';
 
 type Point = { x: number; y: number; z: number };
 
@@ -18,6 +19,7 @@ export class ViewEat {
   private item: string | null = null;
   private how: 'eat' | 'take' = 'eat';
   private t = 1;
+  private readonly shape = { curl: [0, 0, 0, 0], spread: 0, thumb: 0 };
   private readonly pts: WarpPoints = { tip: { x: 0, y: 0 }, mid: { x: 0, y: 0 } };
 
   start(item: string, how: 'eat' | 'take'): void {
@@ -54,10 +56,12 @@ export class ViewEat {
     const def0 = itemDef(CONTENT, id);
     if (y - e.size * sc > H) return;
     blitWarped(vp, heldSprite(id, def0), { x, y, side: e.size * sc, angle: e.lean + tip * e.tip, along: 1, across: 1, shear: 0, taper: 0, r, g, b, flare: 0 }, this.pts);
-    // The hand round the thing's middle, below it.
+    // The hand round the thing's middle: reaching open for something picked up and closing on it as it rises.
     const m = this.pts.mid;
     const hx = m.x * 0.6 + x * 0.4;
-    const hy = m.y * 0.6 + y * 0.4 + def.size * sc * 0.5;
-    drawHand(vp, { x: (hx - vp.width / 2) / sc, y: (H / 2 - hy) / sc, z: p.z }, hx, hy, def.size * sc * 0.85, -1, look, r, g, b);
+    const hy = m.y * 0.6 + y * 0.4 + def.size * sc * 0.3;
+    const a = e.lean + tip * e.tip;
+    const shape = this.how === 'take' ? (mixShape(this.shape, def.shapes.open, def.shapes.cup, smooth(Math.min(1, u / e.rise))), this.shape) : def.shapes.grip;
+    drawHand(vp, { at: { x: (hx - vp.width / 2) / sc, y: (H / 2 - hy) / sc, z: p.z }, sx: hx, sy: hy, side: -1, look, r, g, b, grip: { axis: { x: Math.sin(a), y: Math.cos(a), z: 0 }, def: def.grips.default }, shape, scale: 0.85 });
   }
 }
