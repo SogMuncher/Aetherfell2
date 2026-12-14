@@ -76,6 +76,11 @@
   Strong beats sit on chord tones or lean in by appoggiatura and resolve; cadences land on the tonic when closed and the
   2nd/5th when open, prepared by suspensions. `Songbook` remembers a style's themes and brings them back (lifts most).
   The counter's descant (`descant`) moves against the melody and avoids parallel fifths/octaves. Check: `melodySmoke`.
+- Orchestration (`orchestra.ts`, `orchestraData.ts`): each section takes a `TEXTURES` entry (full, thin, chorale, rhythmic,
+  solo, build where layers join bar by bar, tutti with the melody doubled an octave up by another instrument); danger
+  picks rhythm and tutti, wonder chorale. The lead melody, `key` layers and an urgent style's drums are never muted. A long
+  `ARC` over 3 to 6 sections lifts and lowers energy (±`depth`) and its high points may double the melody. Check:
+  `orchestraSmoke`.
 - Phrasing (`phrasing.ts` data): `FEEL` (per-role lateness, four-bar loudness arch, bass walks into chord changes),
   `DEVELOP` (each section states its motif plainly, later phrases sequence/invert/retrograde/ornament/fragment it).
 - Drones (`role: 'drone'`) follow the chords: each chord change may bring one (layer `chance`), on the root or voice-led

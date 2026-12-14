@@ -14,6 +14,9 @@ import { twist } from './twists';
 import { Songbook, pickForm, writeMotif } from './melody';
 import type { MelodyForm } from './melodyData';
 import type { CadenceKind } from './harmonyData';
+import { orchestrate } from './orchestra';
+import type { TextureId } from './orchestraData';
+import type { InstrumentId } from './instruments';
 import { nextMeter, sectionTempo, timeFlavour, timePlan } from './time';
 import { GROOVES, grooveOn } from './grooves';
 
@@ -61,6 +64,10 @@ export interface Section {
   motif: MotifNote[];
   /** How the melody builds each four bars from it (`melodyData.ts` FORMS). */
   form: MelodyForm;
+  /** Who plays and who leads this section (`orchestraData.ts` TEXTURES). */
+  texture: TextureId;
+  /** A second instrument doubling the melody an octave up. */
+  double: InstrumentId | null;
   /** The cadence each harmonic phrase closes on, on its last bar. */
   ends: (CadenceKind | null)[];
   /** Drum hits per layer index: a loudness per step, 0 = none (ghost notes are soft). */
@@ -157,6 +164,8 @@ export interface ComposeOpts {
   mood?: MoodSignals;
   /** Themes this style has played, any of which may come back. */
   songbook?: Songbook;
+  /** How high the long arc stands (-1..1): high points may double the melody. */
+  arc?: number;
 }
 
 export function compose(r: MusicRng, o: ComposeOpts): Section {
@@ -199,7 +208,7 @@ export function compose(r: MusicRng, o: ComposeOpts): Section {
   const recalled = o.songbook?.recall(r, o.style, o.kind, meter) ?? null;
   const motif = recalled ?? writeMotif(r, def, meter, useTheme ? o.theme : null, hm);
   if (!recalled && !useTheme) o.songbook?.keep(o.style, motif);
-  return twist(r, { style: o.style, def, kind: o.kind, key, modeId, mode, tempo, pivot, meterId, meter, span: meter.steps, meterAt: time.meterAt, tempoAt: time.tempoAt, drumsFor, bars, chordAt: h.chordAt, chordStarts: h.starts, halfAt: h.halfAt, pedalAt: h.pedalAt, motif, form: pickForm(r), ends: h.ends, drums: buildDrums(r, def, meter, meterId), silent });
+  return twist(r, { style: o.style, def, kind: o.kind, key, modeId, mode, tempo, pivot, meterId, meter, span: meter.steps, meterAt: time.meterAt, tempoAt: time.tempoAt, drumsFor, bars, chordAt: h.chordAt, chordStarts: h.starts, halfAt: h.halfAt, pedalAt: h.pedalAt, motif, form: pickForm(r), ends: h.ends, ...orchestrate(r, def, o.kind, hm, o.arc ?? 0), drums: buildDrums(r, def, meter, meterId), silent });
 }
 
 /** Next section kind inside the same style. */
