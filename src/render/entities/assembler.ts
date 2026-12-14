@@ -135,6 +135,15 @@ export class ArtBank {
 
   private roomOf(pose: Pose): { radius: number; top: number } {
     let room = this.room.get(pose);
+    const star = pose.indexOf('*');
+    if (!room && star > 0 && !pose.includes('+')) {
+      // A blow over legs reaches as far as the legs' pose and the blow's do (a little spare for the two together):
+      // its many pictures need not all be posed just to size its canvas.
+      const legs = this.roomOf(pose.slice(0, star));
+      const blow = this.roomOf(pose.slice(star + 1));
+      room = { radius: Math.max(legs.radius, blow.radius) * 1.05, top: Math.max(legs.top, blow.top) * 1.05 };
+      this.room.set(pose, room);
+    }
     if (!room) {
       const sets: Solid[][] = [];
       for (let i = 0; i < poseFrames(this.asm.def, pose); i++) for (const air of this.flows ? AIR_EXTREMES : [0]) sets.push(poseSolids(this.asm, pose, i, air));
