@@ -50,8 +50,8 @@ export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location,
       const d = rng.range(def.range[0], def.range[1]);
       const x = home.x + Math.cos(a) * d;
       const y = home.y + Math.sin(a) * d;
-      // Dry land, out of every place.
-      if (!Number.isNaN(land.waterLevelAt(x, y)) || places.some((l) => Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + 30)) continue;
+      // Dry land (rivers, lakes, the sea; the plateau without its buildings' pads, so no city plan is laid out for it), out of every place.
+      if (!Number.isNaN(land.streamLevelAt(x, y)) || land.ground(x, y, 6, false) < 0 || places.some((l) => Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + 30)) continue;
       return { way: [home, { x, y }], prey };
     }
     return null;

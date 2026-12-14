@@ -1,5 +1,5 @@
 // Ships' crews as data: the posts a crew member keeps aboard, who crews which kind of ship, and the walkways between decks
-import type { ThingId } from './defs/ids';
+import type { SiteId, ThingId } from './defs/ids';
 
 /** One post aboard: the fittings it is kept at, and how. Crew members are ordinary people; this only says where they go while all is calm. */
 export interface CrewPostDef {
@@ -22,6 +22,16 @@ export interface CrewDef {
   ship: ThingId;
   /** Where off-watch hands sleep after dark. */
   rest: ThingId;
+  /** How many such companies sail the land's skies. */
+  fleets: number;
+  /** Kinds of place they make their home by (the first known one of these, else any). */
+  homes: readonly SiteId[];
+  /** Their needs and how much each grows an hour (0..1); voyages ease them. */
+  needs: Readonly<Record<string, number>>;
+  /** The voyages they make (content/voyages.ts), chosen by their needs. */
+  voyages: readonly string[];
+  /** What a company is called: one of these, by the dice. */
+  names: readonly string[];
 }
 
 /** A crew member: their craft and post; `fit` the fitting they are kept by now and when they next move on; `via` the next walkway point (craft metres). */
@@ -31,8 +41,14 @@ export interface CrewData {
   fit?: number;
   next?: number;
   via?: readonly [number, number, number] | null;
-  /** On the rope ladder, going up. */
+  /** Closest it has come to `via` (m) and the tick it last got closer: no nearer for a while, the way is found again. */
+  gain?: readonly [number, number];
+  /** On the rope ladder, going up... */
   climb?: boolean;
+  /** ...or down it, going ashore. */
+  down?: boolean;
+  /** Ashore while the ship waits (a voyage's `ashore` posts): about this spot, until called back aboard. */
+  ashore?: { x: number; y: number };
 }
 
 /** Where a crewed ship is bound: flown by whoever is at its helm (null: holds where it is). `land` settles there. */

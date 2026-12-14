@@ -1,0 +1,65 @@
+// Sky companies far from everyone, drawn as one far picture of their ship each where their unit flies (no crew, no cells)
+import type { Entity, SimState, ThingDef, WorldSampler } from '../../types';
+import { CONTENT, thingDef } from '../../content';
+import { makeEntity } from '../../sim/templates';
+import { unitAt } from '../../sim/craft/skyVoyage';
+
+/** Stand-ins' ids, far above any thing's (negative ids are the culler's tiles). */
+const BASE = 2 ** 30;
+/** A stand-in looks up the ground again once its unit has flown this far (m): the far ground is costly to sample. */
+const REGROUND = 24;
+
+interface Stand {
+  e: Entity;
+  ground: number;
+  gx: number;
+  gy: number;
+}
+
+/** Kept stand-ins (one entity each, made once) for the companies whose ship is not built near a player. */
+export class FarFleets {
+  private readonly stands = new Map<number, Stand>();
+  private sampler: WorldSampler | null = null;
+
+  use(sampler: WorldSampler): void {
+    this.sampler = sampler;
+  }
+
+  /** Each far company within its ship's `far` of (cx, cy), drawn between ticks by `alphaOf`. */
+  each(state: SimState, alphaOf: (e: Entity) => number, cx: number, cy: number, draw: (e: Entity, def: ThingDef, x: number, y: number, z: number, d: number) => void): void {
+    const fleets = state.skies?.fleets;
+    if (!fleets?.length) {
+      if (this.stands.size) this.stands.clear();
+      return;
+    }
+    if (this.stands.size > fleets.length + 8) this.stands.clear();
+    for (const f of fleets) {
+      // A built ship is a thing of its own (a friend's copy may be out of their feed: then its unit stands in).
+      if (f.lost || (f.live !== undefined && state.entities.has(f.live))) continue;
+      const ship = CONTENT.crews[f.crew]?.ship;
+      if (!ship) continue;
+      const def = thingDef(CONTENT, ship);
+      const now = unitAt(f, state.tick);
+      if (Math.hypot(now.x - cx, now.y - cy) > (def.far ?? 160) + 4) continue;
+      let s = this.stands.get(f.id);
+      if (!s || s.e.def !== ship) {
+        s = { e: makeEntity(CONTENT, BASE + f.id, ship, now.x, now.y), ground: 0, gx: Infinity, gy: 0 };
+        this.stands.set(f.id, s);
+      }
+      const at = unitAt(f, state.tick - 1 + alphaOf(s.e));
+      const d = Math.hypot(at.x - cx, at.y - cy);
+      if (Math.abs(at.x - s.gx) + Math.abs(at.y - s.gy) > REGROUND) {
+        s.ground = Math.max(0, this.sampler?.sample(at.x, at.y, REGROUND).ground ?? 0);
+        s.gx = at.x;
+        s.gy = at.y;
+      }
+      const e = s.e;
+      const z = s.ground + (def.craft?.called.cruise ?? 30);
+      if (f.stage === 'out') e.angle = Math.atan2(f.to.y - f.from.y, f.to.x - f.from.x);
+      e.prev.x = e.pos.x = at.x;
+      e.prev.y = e.pos.y = at.y;
+      e.prevZ = e.z = z;
+      draw(e, def, at.x, at.y, z, d);
+    }
+  }
+}

@@ -1,6 +1,7 @@
 // How a thing travels to friends: its fields as JSON (for the host to tell what changed) and patches laid back on (guest)
 import { deflateSync, strToU8 } from 'fflate';
 import type { Entity, ThingPatch, WireThing } from '../types';
+import { asSent } from './riders';
 
 /**
  * A thing as last sent, kept as JSON so the host can tell at a glance whether it changed (same text = same thing)
@@ -22,13 +23,15 @@ const SKIP = new Set(['prev', 'prevZ', 'age']);
  * What a friend's game does read (`mode`, `target`, `doing`, `likes`, `feels`, `news`, …) still goes.
  */
 const BRAIN_NOTES = new Set(['think', 'stuck', 'held', 'balk', 'path', 'aim', 'flock', 'startled', 'perch', 'side', 'shut', 'yaw']);
-const skipsInner = (k: string, k2: string): boolean => k === 'ai' && BRAIN_NOTES.has(k2);
+/** A hand's working notes on the way across its deck (sim/ai/deckWay.ts): only the host's brain reads them. */
+const CREW_NOTES = new Set(['via', 'gain']);
+const skipsInner = (k: string, k2: string): boolean => (k === 'ai' && BRAIN_NOTES.has(k2)) || (k === 'crew' && CREW_NOTES.has(k2));
 
 /** `ai` without its working notes (the same object when it has none). */
-function brainForFriends(ai: unknown): unknown {
+function brainForFriends(ai: unknown, notes = BRAIN_NOTES): unknown {
   if (!plainObject(ai)) return ai;
   let out: Record<string, unknown> | null = null;
-  for (const k of BRAIN_NOTES) if (ai[k] !== undefined) (out ??= { ...ai })[k] = undefined;
+  for (const k of notes) if (ai[k] !== undefined) (out ??= { ...ai })[k] = undefined;
   return out ?? ai;
 }
 
@@ -36,13 +39,18 @@ function plainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+/** No crafts: things aboard are told as they are. Give the world's things (`crafts`) to send them by their place aboard. */
+const NONE: ReadonlyMap<number, Entity> = new Map();
+
 /** The thing as it would be sent, as one JSON text: the cheap way to tell whether it changed (`recordThing` gives the same text). */
-export function thingJson(e: Entity, tick: number): string {
-  return JSON.stringify({ ...e, prev: undefined, prevZ: undefined, age: undefined, ai: brainForFriends(e.ai), born: tick - e.age });
+export function thingJson(thing: Entity, tick: number, crafts: ReadonlyMap<number, Entity> = NONE): string {
+  const e = asSent(thing, crafts);
+  return JSON.stringify({ ...e, prev: undefined, prevZ: undefined, age: undefined, ai: brainForFriends(e.ai), crew: brainForFriends(e.crew, CREW_NOTES), born: tick - e.age });
 }
 
 /** Records a thing as it is now (`tick` = the host's tick, to turn its age into the tick it was born). */
-export function recordThing(e: Entity, tick: number): ThingRec {
+export function recordThing(thing: Entity, tick: number, crafts: ReadonlyMap<number, Entity> = NONE): ThingRec {
+  const e = asSent(thing, crafts);
   const top = new Map<string, string>();
   const inner = new Map<string, Map<string, string>>();
   const fields: Record<string, unknown> = e as unknown as Record<string, unknown>;

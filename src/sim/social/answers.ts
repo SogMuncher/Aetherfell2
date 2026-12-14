@@ -4,6 +4,7 @@ import { feelingOf, fillText, pressing, siteBaseName, sway, thingDef } from '../
 import { dice, lineFor, nameOf, traitsOf } from './barks';
 import { gossip, hear } from './news';
 import { answer, direction, distanceWords } from './topics';
+import { skyRumour } from './skyTalk';
 
 /** An answer, and the news it passed on if it told some. */
 export interface Said {
@@ -117,6 +118,13 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
     else hear(ctx, asker, n);
     xp(2);
     return { text, news: n, kind: 'news' };
+  }
+  // Talk of the sky companies about (who flies where), as often as of a place, when there is no fresh news.
+  const sky = n ? null : skyRumour(ctx, npc, (roll * 13) % 1);
+  if (sky && (!l || (roll * 3) % 1 < 0.5)) {
+    if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Rumour from ${who}: ${sky}` });
+    xp(2);
+    return { text: toned(sky), kind: 'place' };
   }
   if (!l) return { text: toned(asker.player ? 'Nothing new. You seem to know these parts better than me.' : T.noNews[Math.floor(roll * T.noNews.length)] ?? ''), kind: 'none' };
   const d = Math.hypot(l.pos.x - npc.pos.x, l.pos.y - npc.pos.y);

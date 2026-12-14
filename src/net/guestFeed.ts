@@ -2,6 +2,7 @@
 import type { Entity, EntitySnapshot, SnapDelta, WireThing } from '../types';
 import { craftOf, foreseen } from '../sim/foresight';
 import { applyPatch, thingFrom } from './wire';
+import { placeAboard } from './riders';
 
 /** Updates kept to build on (the host builds on the newest we said we have; a few seconds' worth covers a slow answer). */
 const KEEP = 40;
@@ -68,7 +69,8 @@ export class GuestFeed {
       out.push(e);
     }
     this.made = made;
-    return out;
+    const lost = placeAboard(out);
+    return lost.size ? out.filter((e) => !lost.has(e)) : out;
   }
 }
 

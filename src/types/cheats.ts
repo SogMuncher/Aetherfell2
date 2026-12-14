@@ -39,6 +39,8 @@ export interface WorldCheats {
   stopAi?: boolean;
   /** How fast the day clock runs (absent = 1, 0 = the sun stands still). */
   daySpeed?: number;
+  /** A sky company of this crew asked for (sim/craft/skies.ts brings one past whoever asked, then clears it). */
+  callFleet?: { crew: string; by: number };
 }
 export type WorldFlag = 'stopAi';
 /** A number a cheat can set on yourself (the number argument). */
@@ -73,6 +75,8 @@ export type CheatArg =
 export type CheatAction =
   | { type: 'toggle'; flag: CheatFlag }
   | { type: 'worldToggle'; flag: WorldFlag }
+  /** Brings a sky company of the chosen crew past you (the choice argument). */
+  | { type: 'callFleet' }
   /** Day clock speed (the number argument). */
   | { type: 'daySpeed' }
   /** Full health for you, or for every traveller (getting the downed up). */

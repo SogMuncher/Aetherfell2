@@ -123,7 +123,7 @@ function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number, posts: readon
     const p = state.entities.get(id);
     return !!p && Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < content.rules.awake;
   });
-  const ground = near ? groundUnder(ctx, e, cd, e.pos.x, e.pos.y, e.angle) : -Infinity;
+  const ground = near ? groundNow(ctx, e, cd) : -Infinity;
   const rest = ground + cd.clearance;
   // Levers first (a helm reaches the levers it works; a crew's helmsman flies their course), then every channel is read.
   for (const o of posts) {
@@ -169,8 +169,8 @@ function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number, posts: readon
   c.spin = turn * cd.turn.rate;
   c.vz = powered ? climb * cd.climb.rate : -cd.sink;
   // Never into the ground, never above the top of the air: rising ground it cannot climb over in time stops it like a wall.
-  if (near && Number.isFinite(ground)) {
-    const ahead = groundUnder(ctx, e, cd, e.pos.x + c.vel.x * dt, e.pos.y + c.vel.y * dt, e.angle + c.spin * dt) + cd.clearance;
+  if (near && Number.isFinite(ground) && e.z - ground < HIGH) {
+    const ahead = groundUnder(ctx, cd, e.pos.x + c.vel.x * dt, e.pos.y + c.vel.y * dt, e.angle + c.spin * dt) + cd.clearance;
     if (ahead > Math.max(rest, e.z) + cd.climb.rate * dt) {
       c.vel.x = 0;
       c.vel.y = 0;
@@ -192,9 +192,24 @@ function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number, posts: readon
   }
 }
 
+/** Metres over the ground beyond which a craft is high: its ground is looked for only every `SPARE` ticks, and nothing ahead can stop it within a tick. */
+const HIGH = 8;
+const SPARE = 5;
+const under = new WeakMap<Entity, { g: number; x: number; y: number; a: number }>();
+
+/** The highest ground under the craft now: every tick while low and moving, now and then while high over the land or still. */
+function groundNow(ctx: SimContext, e: Entity, cd: CraftDef): number {
+  const had = under.get(e);
+  const still = had && Math.abs(had.x - e.pos.x) + Math.abs(had.y - e.pos.y) < 0.02 && Math.abs(had.a - e.angle) < 0.002;
+  if (had && (still || e.z - had.g > HIGH) && (ctx.state.tick + e.id) % SPARE) return had.g;
+  const g = groundUnder(ctx, cd, e.pos.x, e.pos.y, e.angle);
+  under.set(e, { g, x: e.pos.x, y: e.pos.y, a: e.angle });
+  return g;
+}
+
 /** The highest ground or building under the craft's whole box (every metre across it), were it at (x, y) turned to `yaw`. */
-function groundUnder(ctx: SimContext, e: Entity, cd: CraftDef, x: number, y: number, yaw: number): number {
-  const at = { ...e, pos: { x, y }, angle: yaw };
+function groundUnder(ctx: SimContext, cd: CraftDef, x: number, y: number, yaw: number): number {
+  const at = { pos: { x, y }, angle: yaw };
   const [x0, y0] = cd.low ?? [0, 0];
   const nx = Math.ceil(cd.size[0] - x0);
   const ny = Math.ceil(cd.size[1] - y0);

@@ -13,6 +13,7 @@ import { GPU_STRUCT } from '../gpu/gpuStructures';
 import type { Hidden } from '../gpu/gpuHiZ';
 import type { CueWorld } from './bodyCues';
 import { stateArt, tieBetween } from './spriteState';
+import { FarFleets } from './farFleets';
 
 /** 0 where the 3D layer's cells are fully drawn, 1 where they have faded out (gpuStructShader's `away`). */
 function farFade(d: number): number {
@@ -99,6 +100,8 @@ export class SpriteRenderer {
   }
 
   /** How each thing was last drawn, so its breaking can crumble that very picture (vfx/crumble.ts). */
+  /** Sky companies far from everyone, as one picture each (Renderer gives it the far ground). */
+  readonly fleets = new FarFleets();
   private drawn = new Map<number, DrawnBody & CullKey & { at: number }>();
   private pruned = 0;
   private remember(e: Entity, x: number, y: number, z: number, sprite: Sprite, scale: number, flip: boolean, colours: Uint32Array | null, time: number): void {
@@ -173,6 +176,8 @@ export class SpriteRenderer {
       if (hidden && !def.craft && !e.tether && dx * dx + dy * dy > HIDE_NEAR * HIDE_NEAR && hidden(x, y, z, def.body.radius + 0.5, def.body.height * 1.3 + 0.5)) continue;
       this.entity(e, def, x, y, z, Math.hypot(dx, dy), p, state, alphaOf, time, hitFlash, world);
     }
+    // Sky companies far from everyone: one picture of their ship each, where their unit flies.
+    this.fleets.each(state, alphaOf, p.cam.x, p.cam.y, (e, def, x, y, z, d) => this.entity(e, def, x, y, z, d, p, state, alphaOf, time, hitFlash, world));
     // Flora after: when a dense forest passes the GPU's billboard cap, trees drop out, never creatures or items.
     this.flora.each(tiles, p.cam.x, p.cam.y, p.cam.z, p.FX, p.FY, p.RX, p.RY, (t, fade, burning) => {
       const b = this.add(t.x, t.y, t.z, t.sprite, p, false, burning ? 0.3 : 0, 0, t.scale, t.tint, fade, t.colours);

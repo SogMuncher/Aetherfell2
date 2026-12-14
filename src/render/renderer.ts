@@ -98,6 +98,7 @@ export class Renderer {
     this.lod = new TerrainLod(sampler, tiles, jobs);
     this.world = tiles;
     this.sampler = sampler;
+    this.sprites.fleets.use(sampler);
     farColours(); // paints the tiles' pictures once while loading, not in the first frame that paints far land
   }
 
