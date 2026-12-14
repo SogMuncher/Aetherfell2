@@ -124,15 +124,8 @@ async function scene(o: SceneOpts): Promise<Record<string, number | string>> {
   for (const o of [
     { ...F, tag: 'full' },
     { ...SX, tag: 'sfx' },
-    { ...SX, tag: 'sfx bypass', bypass: true },
-    { ...SX, tag: 'sfx noFollow', noFollow: true },
-    { ...SX, tag: 'sfx cap60', sfxCap: 60 },
     { ...MX, tag: 'music' },
-    { ...MX, tag: 'music cap60', musicCap: 60 },
-    { ...IX, tag: 'idle' },
-    { ...IX, tag: 'idle noRoom', noRoom: true },
-    { ...IX, tag: 'idle noBeds', noBeds: true },
-    { ...IX, tag: 'idle noRoom noBeds', noRoom: true, noBeds: true },
+    { kind: 'village', secs: 10, tag: 'full' },
   ] as SceneOpts[]) {
     try { res.push(await scene(o)); } catch (err) { res.push({ scene: o.kind, error: String(err) }); }
   }
