@@ -1,17 +1,29 @@
-// Your hands and forearms painted straight into the first-person view: a fist from behind or wrapped round what it holds, on a lit forearm in your sleeve or arm gear
+// Your hands and forearms painted straight into the first-person view: the jointed hand's parts traced cell by cell, nearest first, on a lit forearm in your sleeve or arm gear
 import type { Surface } from '../vfx/glow';
 import type { ArmLook, ArmSpan } from './viewArm';
-import { AMB, ARM, armAt, BACK, BAR, DIF, GRIP, LX, LY, LZ, textured, type Lump } from './viewFistLook';
+import { AMB, ARM, armAt, BAR, DIF, LX, LY, LZ, textured } from './viewFistLook';
+import type { HandPart, V3 } from './handRig';
+import { ch, scaled, toView } from './viewFistGrid';
 
-/** One hand to paint: its middle and size (px from middle to knuckles), side (-1 left, 1 right), its arm behind it and the light on it. */
+/**
+ * One hand to paint: its anchor (the point held, or the hand's middle) on screen at `x`, `y`, `z` m ahead, `s` px per m there,
+ * `ax`/`ay` the anchor's x/z and y/z (the way the eye looks at it), `fh` px per m at 1 m; its jointed parts (m from the
+ * anchor), the knuckles' middle `o` and the hand's wrist way `fy` (for what a worn piece covers), `h` m per hand size.
+ */
 export interface HandShot {
   x: number;
   y: number;
-  size: number;
-  side: number;
-  /** Wrapped round something held, seen from beside it: the held thing's way on screen (unit, past the thumb). Null: the back of the fist. */
-  grip: { x: number; y: number } | null;
-  /** A bar through the fist (a glider's brake), packed colour. */
+  z: number;
+  s: number;
+  ax: number;
+  ay: number;
+  fh: number;
+  parts: readonly HandPart[];
+  n: number;
+  o: V3;
+  fy: V3;
+  h: number;
+  /** A bar through the fist (a glider's brake), packed colour: the part with id BAR. */
   bar?: number;
   r: number;
   g: number;
@@ -21,47 +33,69 @@ export interface HandShot {
 }
 
 
-/** `h` on a grid `g` times coarser. */
-function scaled(h: HandShot, g: number): HandShot {
-  for (let i = 0; i < h.arms; i++) {
-    const a = h.arm[i] as ArmSpan;
-    const o = cells[i] ?? (cells[i] = { ...a });
-    o.x0 = a.x0 / g;
-    o.y0 = a.y0 / g;
-    o.r0 = a.r0 / g;
-    o.x1 = a.x1 / g;
-    o.y1 = a.y1 / g;
-    o.r1 = a.r1 / g;
-    o.t0 = a.t0;
-    o.t1 = a.t1;
-  }
-  return { ...h, x: h.x / g, y: h.y / g, size: h.size / g, arm: cells };
-}
-const cells: ArmSpan[] = [];
+// Each part's screen box, then for each of its three axes the ray's coordinate along it: per px across, per px down, at the anchor, per m deeper.
+const STRIDE = 17;
+let coef = new Float64Array(0);
+let act = new Int32Array(0);
 
 let col = new Uint32Array(0);
 let ids = new Uint8Array(0);
-let row = new Uint32Array(0);
+let zb = new Float32Array(0);
 
-const ch = (c: number, s: number): number => (c >>> s) & 255;
+
+// The light in view space (x right, y up, z ahead): the screen's upper left, toward you.
+const VL = { x: LX, y: -LY, z: -LZ };
 
 /**
  * Paints hand `h` and its arm into the view in your own colours (`look`): lit from the upper left like every picture,
- * banded into a few shades, edged dark where it meets the scene and where parts lie over each other.
+ * banded into a few shades, edged dark where it meets the scene and where a part lies in front of another.
  * `cuff`: how much of the forearm shows bare skin below a plain sleeve.
  */
 export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, cuff: number, texels: number): void {
   // Painted on a coarser grid (`texels` from the middle to the knuckles), each cell a square of screen pixels, as pictures are.
-  const g = Math.max(1, Math.floor(shot.size / texels));
+  const g = Math.max(1, Math.floor((shot.h * shot.s) / texels));
   const h = g === 1 ? shot : scaled(shot, g);
   const W = Math.ceil(vp.width / g);
   const H = Math.ceil(vp.height / g);
-  const s = h.size;
-  // The box it can cover: the fist and every stretch of arm, cut to the view (one more pixel all round for the edge).
-  let x0 = h.x - s * 1.7;
-  let x1 = h.x + s * 1.7;
-  let y0 = h.y - s * 1.7;
-  let y1 = h.y + s * 1.7;
+  const s = h.s;
+  // Each part's box on screen, and its ray coefficients.
+  if (coef.length < h.n * STRIDE) coef = new Float64Array(h.n * STRIDE * 2);
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  for (let k = 0; k < h.n; k++) {
+    const q = h.parts[k] as HandPart;
+    const o = k * STRIDE;
+    const cx = h.x + s * (q.c.x - h.ax * q.c.z);
+    const cy = h.y - s * (q.c.y - h.ay * q.c.z);
+    const rr = s * Math.max(q.r[0], q.r[1], q.r[2]) * (1.05 + Math.abs(h.ax) + Math.abs(h.ay));
+    coef[o] = cx - rr;
+    coef[o + 1] = cy - rr;
+    coef[o + 2] = cx + rr;
+    coef[o + 3] = cy + rr;
+    let A = 0;
+    for (let j = 0; j < 3; j++) {
+      const e = q.a[j] as V3;
+      const r = q.r[j] as number;
+      const b = o + 5 + j * 4;
+      coef[b] = e.x / (r * s);
+      coef[b + 1] = -e.y / (r * s);
+      coef[b + 2] = -(q.c.x * e.x + q.c.y * e.y + q.c.z * e.z) / r;
+      const d = (h.ax * e.x + h.ay * e.y + e.z) / r;
+      coef[b + 3] = d;
+      A += d * d;
+    }
+    coef[o + 4] = A;
+    x0 = Math.min(x0, cx - rr);
+    x1 = Math.max(x1, cx + rr);
+    y0 = Math.min(y0, cy - rr);
+    y1 = Math.max(y1, cy + rr);
+  }
+  const hx0 = x0;
+  const hx1 = x1;
+  const hy0 = y0;
+  const hy1 = y1;
   for (let i = 0; i < h.arms; i++) {
     const a = h.arm[i] as ArmSpan;
     const r = Math.max(a.r0, a.r1);
@@ -79,9 +113,10 @@ export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, cuff: numb
   if (col.length < n) {
     col = new Uint32Array(n * 2);
     ids = new Uint8Array(n * 2);
+    zb = new Float32Array(n * 2);
   }
   ids.fill(0, 0, n);
-  if (row.length < bw) row = new Uint32Array(bw * 2);
+  zb.fill(Infinity, 0, n);
   const put = (i: number, c: number, bright: number, glow: boolean): void => {
     let b = Math.round(Math.max(0.12, Math.min(1.45, bright)) * 9) / 9;
     if (glow) b = 1.3;
@@ -137,6 +172,10 @@ export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, cuff: numb
         }
         const i = (y - by) * bw + (x - bx);
         const nz = Math.sqrt(1 - c * c);
+        const zl = a.z0 + (a.z1 - a.z0) * t;
+        const z = zl - (nz * rr * zl) / h.fh;
+        if (z >= (zb[i] as number)) continue;
+        zb[i] = z;
         const lam = Math.max(0, qx * c * LX + qy * c * LY + nz * LZ);
         const along = a.t0 + (a.t1 - a.t0) * t;
         const m = armAt(look, along, c, cuff);
@@ -145,147 +184,95 @@ export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, cuff: numb
       }
     }
   }
-  // --- The hand: lumps in its own axes, the wrist's way down the arm and the thumb's way across.
-  const first = h.arms > 0 ? (h.arm[0] as ArmSpan) : null;
-  let vx = first ? first.x1 - first.x0 : h.side * 0.35;
-  let vy = first ? first.y1 - first.y0 : 1;
-  let vl = Math.hypot(vx, vy) || 1;
-  vx /= vl;
-  vy /= vl;
-  let tx: number;
-  let ty: number;
-  if (h.grip) {
-    tx = h.grip.x;
-    ty = h.grip.y;
-    // The wrist lies square to what is held, on the side the arm comes from.
-    const d = vx * tx + vy * ty;
-    vx -= tx * d;
-    vy -= ty * d;
-    vl = Math.hypot(vx, vy);
-    if (vl < 0.2) {
-      vx = -ty;
-      vy = tx;
-      if (vy < 0) {
-        vx = -vx;
-        vy = -vy;
-      }
-      vl = 1;
-    }
-    vx /= vl;
-    vy /= vl;
-  } else {
-    tx = -vy * h.side;
-    ty = vx * h.side;
-  }
-  const lumps = h.grip ? GRIP : BACK;
-  const hx0 = Math.max(bx, Math.floor(h.x - s * 1.6));
-  const hx1 = Math.min(bx + bw - 1, Math.ceil(h.x + s * 1.6));
-  const hy0 = Math.max(by, Math.floor(h.y - s * 1.6));
-  const hy1 = Math.min(by + bh - 1, Math.ceil(h.y + s * 1.6));
+  // --- The hand: each cell's ray traced through every part whose box it is in; the nearest hit is lit by its own curve.
   const piece = look.piece;
   const cover = piece ? look.overHand : 0;
   const nail = (((ch(look.skin, 0) + 255) >> 1) | (((ch(look.skin, 8) + 230) >> 1) << 8) | (((ch(look.skin, 16) + 220) >> 1) << 16) | 0xff000000) >>> 0;
-  for (let y = hy0; y <= hy1; y++) {
-    for (let x = hx0; x <= hx1; x++) {
-      const ox = x + 0.5 - h.x;
-      const oy = y + 0.5 - h.y;
-      const u = (ox * tx + oy * ty) / s;
-      const v = (ox * vx + oy * vy) / s;
+  const vl = Math.hypot(h.ax, h.ay, 1);
+  const cx0 = Math.max(bx, Math.floor(hx0));
+  const cx1 = Math.min(bx + bw - 1, Math.ceil(hx1));
+  const cy0 = Math.max(by, Math.floor(hy0));
+  const cy1 = Math.min(by + bh - 1, Math.ceil(hy1));
+  if (act.length < h.n) act = new Int32Array(h.n * 2);
+  for (let y = cy0; y <= cy1; y++) {
+    const v = y + 0.5 - h.y;
+    const fy = y + 0.5;
+    // The parts this row of cells crosses.
+    let na = 0;
+    let rx0 = Infinity;
+    let rx1 = -Infinity;
+    for (let k = 0; k < h.n; k++) {
+      const o = k * STRIDE;
+      if (fy < (coef[o + 1] as number) || fy > (coef[o + 3] as number)) continue;
+      act[na++] = o;
+      rx0 = Math.min(rx0, coef[o] as number);
+      rx1 = Math.max(rx1, coef[o + 2] as number);
+    }
+    const ex0 = Math.max(cx0, Math.floor(rx0));
+    const ex1 = Math.min(cx1, Math.ceil(rx1));
+    for (let x = ex0; x <= ex1; x++) {
+      const u = x + 0.5 - h.x;
+      const fx = x + 0.5;
+      let best = -1;
+      let bt = Infinity;
+      for (let a = 0; a < na; a++) {
+        const o = act[a] as number;
+        if (fx < (coef[o] as number) || fx > (coef[o + 2] as number)) continue;
+        const w0 = (coef[o + 5] as number) * u + (coef[o + 6] as number) * v + (coef[o + 7] as number);
+        const w1 = (coef[o + 9] as number) * u + (coef[o + 10] as number) * v + (coef[o + 11] as number);
+        const w2 = (coef[o + 13] as number) * u + (coef[o + 14] as number) * v + (coef[o + 15] as number);
+        const d0 = coef[o + 8] as number;
+        const d1 = coef[o + 12] as number;
+        const d2 = coef[o + 16] as number;
+        const A = coef[o + 4] as number;
+        const B = 2 * (w0 * d0 + w1 * d1 + w2 * d2);
+        const C = w0 * w0 + w1 * w1 + w2 * w2 - 1;
+        const disc = B * B - 4 * A * C;
+        if (disc < 0) continue;
+        const t = (-B - Math.sqrt(disc)) / (2 * A);
+        if (t < bt) {
+          bt = t;
+          best = o / STRIDE;
+        }
+      }
+      if (best < 0) continue;
       const i = (y - by) * bw + (x - bx);
-      // A bar held: a short round rod through the fist, under the fingers.
-      if (h.bar !== undefined && Math.abs(v + 0.4) < 0.2 && Math.abs(u) < 1.35) {
-        const c = (v + 0.4) / 0.2;
-        const nz = Math.sqrt(Math.max(0, 1 - c * c));
-        put(i, h.bar, AMB + DIF * Math.max(0, vx * c * LX + vy * c * LY + nz * LZ), false);
-        ids[i] = BAR;
-      }
-      for (let k = lumps.length - 1; k >= 0; k--) {
-        const q = lumps[k] as Lump;
-        let du = u - q.u;
-        let dv = v - q.v;
-        if (q.rs) {
-          const a = du * q.rc - dv * q.rs;
-          dv = du * q.rs + dv * q.rc;
-          du = a;
-        }
-        const nu = du / q.ru;
-        const nv = dv / q.rv;
-        const au = nu < 0 ? -nu : nu;
-        const av = nv < 0 ? -nv : nv;
-        if (au > 1 || av > 1) continue;
-        const u2 = au * au;
-        const v2 = av * av;
-        if ((q.p === 2 ? u2 + v2 : u2 * u2 + v2 * v2) > 1) continue;
-        // A dome over the lump: its slope turned back onto the screen.
-        const sx = (nu * tx + nv * vx) * 0.8;
-        const sy = (nu * ty + nv * vy) * 0.8;
-        const nz = Math.sqrt(Math.max(0, 1 - sx * sx - sy * sy));
-        const lam = Math.max(0, sx * LX + sy * LY + nz * LZ);
-        const covered = q.back && cover > 0 && v > 0.95 - cover * 1.7;
-        if (covered && piece) {
-          put(i, piece.colour('shell'), textured(piece.surface, lam, lam, v * 0.35, u * 0.3, x, y) * q.tone, false);
-        } else {
-          // Fingertips curl away into shadow.
-          const curl = h.grip && q.id >= 3 && q.id <= 6 && nv < -0.55 ? 0.82 : 1;
-          put(i, q.nail ? nail : look.skin, textured('skin', lam, lam, 0, 0, x, y) * q.tone * curl, false);
-        }
-        ids[i] = q.id;
-        break;
-      }
-    }
-  }
-  // --- Onto the view: a dark rim outside, a darker line along the edge of each part that lies over another.
-  const px = vp.pixels;
-  const VW = vp.width;
-  const VH = vp.height;
-  // Each row of cells: its colours worked out once, painted into the first screen row, then copied down the rest.
-  for (let y = 0; y < bh; y++) {
-    const yy = by + y;
-    if (yy < 0 || yy >= H) continue;
-    let any = false;
-    for (let x = 0; x < bw; x++) {
-      const i = y * bw + x;
-      const id = ids[i] as number;
-      const l = x > 0 ? (ids[i - 1] as number) : 0;
-      const r = x < bw - 1 ? (ids[i + 1] as number) : 0;
-      const u = y > 0 ? (ids[i - bw] as number) : 0;
-      const d = y < bh - 1 ? (ids[i + bw] as number) : 0;
-      let c = 0;
-      if (id === 0) {
-        if (l || r || u || d) {
-          const k = col[l ? i - 1 : r ? i + 1 : u ? i - bw : i + bw] as number;
-          c = (0xff000000 | (((ch(k, 16) * 0.28) | 0) << 16) | (((ch(k, 8) * 0.25) | 0) << 8) | ((ch(k, 0) * 0.25) | 0)) >>> 0;
-        }
+      const z = h.z + bt;
+      if (z >= (zb[i] as number)) continue;
+      zb[i] = z;
+      const q = h.parts[best] as HandPart;
+      const o = best * STRIDE;
+      // Where on the part (its own units), and the surface's way there.
+      const l0 = (coef[o + 5] as number) * u + (coef[o + 6] as number) * v + (coef[o + 7] as number) + bt * (coef[o + 8] as number);
+      const l1 = (coef[o + 9] as number) * u + (coef[o + 10] as number) * v + (coef[o + 11] as number) + bt * (coef[o + 12] as number);
+      const l2 = (coef[o + 13] as number) * u + (coef[o + 14] as number) * v + (coef[o + 15] as number) + bt * (coef[o + 16] as number);
+      const [e0, e1, e2] = q.a;
+      const k0 = l0 / q.r[0];
+      const k1 = l1 / q.r[1];
+      const k2 = l2 / q.r[2];
+      let nx = e0.x * k0 + e1.x * k1 + e2.x * k2;
+      let ny = e0.y * k0 + e1.y * k1 + e2.y * k2;
+      let nz = e0.z * k0 + e1.z * k1 + e2.z * k2;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl;
+      ny /= nl;
+      nz /= nl;
+      const lam = Math.max(0, nx * VL.x + ny * VL.y + nz * VL.z);
+      // Turned toward you it is lit full; edge-on it dims, so each round part reads as round.
+      const face = Math.max(0, -(nx * h.ax + ny * h.ay + nz) / vl);
+      const shade = 0.8 + 0.2 * face;
+      if (q.id === BAR) {
+        put(i, h.bar ?? 0xff303030, (AMB + DIF * lam) * shade, false);
+      } else if (q.nail && l0 > 0.15 && l2 > 0.45) {
+        put(i, nail, textured('skin', lam, lam, 0, 0, x, y) * 1.15 * shade, false);
       } else {
-        c = col[i] as number;
-        if ((l && l < id) || (r && r < id) || (u && u < id) || (d && d < id)) c = (0xff000000 | (((ch(c, 16) * 0.66) | 0) << 16) | (((ch(c, 8) * 0.64) | 0) << 8) | ((ch(c, 0) * 0.66) | 0)) >>> 0;
+        // A worn piece reaching over the hand covers the back parts from the wrist down to its reach.
+        const hy = ((u / s + h.ax * bt - h.o.x) * h.fy.x + (-v / s + h.ay * bt - h.o.y) * h.fy.y + (bt - h.o.z) * h.fy.z) / h.h;
+        if (piece && cover > 0 && q.back && hy > 2.2 - cover * 2.6) put(i, piece.colour('shell'), textured(piece.surface, lam, lam, hy * 0.2, l1 * 0.3, x, y) * shade, false);
+        else put(i, look.skin, textured('skin', lam, lam, 0, 0, x, y) * shade, false);
       }
-      row[x] = c;
-      if (c) any = true;
-    }
-    if (!any) continue;
-    const sy = yy * g;
-    const ey = Math.min(VH, sy + g);
-    const top = sy * VW;
-    for (let x = 0; x < bw; x++) {
-      const c = row[x] as number;
-      if (!c) continue;
-      const x0 = (bx + x) * g;
-      const x1 = Math.min(VW, x0 + g);
-      for (let o = top + x0; o < top + x1; o++) px[o] = c;
-    }
-    // The same row again below, run by run of painted cells (so whatever lies between shows through).
-    for (let x = 0; x < bw; ) {
-      if (!row[x]) {
-        x++;
-        continue;
-      }
-      let e = x;
-      while (e < bw && row[e]) e++;
-      const a = top + (bx + x) * g;
-      const b = top + Math.min(VW, (bx + e) * g);
-      for (let yr = sy + 1; yr < ey; yr++) px.copyWithin(a + (yr - sy) * VW, a, b);
-      x = e;
+      ids[i] = q.id;
     }
   }
+  toView(vp, g, bx, by, bw, bh, col, ids, zb, h.h * 0.15);
 }

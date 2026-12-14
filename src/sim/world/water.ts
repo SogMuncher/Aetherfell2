@@ -216,6 +216,11 @@ export function isWater(seed: number, x: number, y: number): boolean {
   return s !== null && s.edge < 0;
 }
 
+/** Traces a few more river courses round (x, y) within `r` m (as `warmWater`); true once all there are ready. */
+export function warmWaterAround(seed: number, x: number, y: number, r: number): boolean {
+  return warmWater(landOf(seed), x - r, y - r, x + r, y + r);
+}
+
 /** Is there any water within `margin` metres of this point? */
 export function waterNear(seed: number, x: number, y: number, margin: number): boolean {
   const s = waterSpot(landOf(seed), x, y);

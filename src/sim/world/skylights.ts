@@ -38,12 +38,24 @@ export interface Skylight {
 export const skylightDef = (): Skylights | undefined => CONTENT.realms['underworld']?.lattice?.skylights;
 
 /**
- * Metres past a chunk the land read by its skylights reaches (openSkylights looks at halls this far out, and each checks
- * the ways and water round it): what chunk building readies first, so no way or plan is worked out all at once.
+ * The land a chunk's skylights read (openSkylights asks the halls round its middle, and each that may hold one checks the
+ * ways and water round it), a box a hall: what chunk building readies first, so no way or plan is worked out all at once.
+ * Only the cheap roll is asked here, so the box may hold halls that turn out to have no skylight.
  */
-export function skylightPad(): number {
+export function skylightLand(seed: number, x0: number, y0: number, x1: number, y1: number): [number, number, number, number][] {
   const S = skylightDef();
-  return S ? (Math.ceil((CHUNK_SIZE + PITCH) / PITCH) + 1) * PITCH + S.clear + S.radius[1] + S.crackLen[1] : 0;
+  const out: [number, number, number, number][] = [];
+  if (!S) return out;
+  const reach = S.clear + S.radius[1] + S.crackLen[1];
+  const n = Math.ceil((CHUNK_SIZE + PITCH) / PITCH);
+  const ci = Math.floor((x0 + x1) / 2 / PITCH);
+  const cj = Math.floor((y0 + y1) / 2 / PITCH);
+  for (let j = cj - n; j <= cj + n; j++) {
+    for (let i = ci - n; i <= ci + n; i++) {
+      if (hash2(seed + 4601, i, j) < S.share) out.push([i * PITCH - reach, j * PITCH - reach, (i + 1) * PITCH + reach, (j + 1) * PITCH + reach]);
+    }
+  }
+  return out;
 }
 
 const cache = new Map<number, Skylight | null>();

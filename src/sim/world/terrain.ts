@@ -8,7 +8,7 @@ import { generateChunk } from './chunkgen';
 import { wayHit } from './roads';
 import { farWayHit, warmFar } from './farWays';
 import { warmLand } from './landWarm';
-import { skylightPad } from './skylights';
+import { skylightLand } from './skylights';
 import { warmBridges } from './streetBridges';
 import { farFormsIn, printsMade, warmPrints } from './farPlaces';
 import { landsBySeed } from './wayParts';
@@ -264,6 +264,8 @@ export class Terrain implements WorldSampler {
   }
   prepare(x0: number, y0: number, x1: number, y1: number, detail: number): boolean {
     const r = CONTENT.world.roads;
+    // A chunk's skylights read the ways and water round halls further out (skylights.ts): only those are readied that far.
+    if (detail <= 2) for (const b of skylightLand(this.seed, x0, y0, x1, y1)) if (!(warmWater(this, ...b) && warmLand(this, ...b, false))) return false;
     if (detail <= 16) {
       // Ground built here levels into bridges whose ends stand this far round it (bridgeEnds.ts spansNear): ready them too.
       const A = CONTENT.world.water.approach;
@@ -272,14 +274,6 @@ export class Terrain implements WorldSampler {
       y0 -= pad;
       x1 += pad;
       y1 += pad;
-    }
-    if (detail <= 2) {
-      // A chunk's skylights read the ways and water round halls further out still (skylights.ts).
-      const sky = skylightPad();
-      x0 -= sky;
-      y0 -= sky;
-      x1 += sky;
-      y1 += sky;
     }
     // Far ground reads place shapes (water), routed ways and town prints (farPlaces.ts), each made a piece at a time first.
     const places = detail > 16 && detail <= CONTENT.world.places.sight;

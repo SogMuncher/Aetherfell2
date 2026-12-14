@@ -22,8 +22,9 @@ export interface Budget {
 function build(tiles: WorldTiles, cx: number, cy: number, budget: Budget): void {
   const x0 = cx * CHUNK_SIZE;
   const y0 = cy * CHUNK_SIZE;
-  // One costly piece (a way, a city plan: about a chunk's work) ends the step, unless the ground cannot wait.
-  while (budget.warm && !budget.warm.prepare(x0, y0, x0 + CHUNK_SIZE, y0 + CHUNK_SIZE, 1)) {
+  // One costly piece (a way, a city plan: about a chunk's work) ends the step, unless the ground cannot wait. A chunk
+  // already part built had its land readied before its first rows.
+  while (budget.warm && !tiles.started(cx, cy) && !budget.warm.prepare(x0, y0, x0 + CHUNK_SIZE, y0 + CHUNK_SIZE, 1)) {
     if (budget.left === Infinity) continue;
     budget.left = 0;
     return;
