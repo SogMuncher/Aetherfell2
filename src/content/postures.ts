@@ -144,7 +144,8 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
       torso: [[0, -12, 0], [0, -14, 0], [0, -12, 0]],
     },
   },
-  // Squared up to a foe: the weapon held up and out front, the other hand raised to guard, laid over standing or stepping.
+  // Squared up to a foe holding a weapon: elbow bent, the weapon at the waist angled up toward the foe; the empty
+  // hand hangs loose, a little bent, ready to come up. Laid over standing or stepping.
   ready: {
     when: ['fighting'],
     over: true,
@@ -152,10 +153,25 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
     drive: 'time',
     pace: 1,
     roles: {
-      arm: [[-34, 0, -6]],
-      fore: [[-62, 0, 0]],
-      off: [[-30, 0, 8]],
-      offFore: [[-76, 0, 0]],
+      arm: [[-20, 0, 8]],
+      fore: [[-70, 0, 0]],
+      grip: [[45, 0, 0]],
+      off: [[-16, 0, -12]],
+      offFore: [[-60, 0, 0]],
+    },
+  },
+  // Squared up bare-handed: both fists up before the chest, the lead one a little further out.
+  fists: {
+    when: ['fighting'],
+    over: true,
+    frames: 1,
+    drive: 'time',
+    pace: 1,
+    roles: {
+      arm: [[-22, 0, 10]],
+      fore: [[-100, 0, 0]],
+      off: [[-34, 0, -10]],
+      offFore: [[-92, 0, 0]],
     },
   },
   // A beast squared up, standing or circling: head and neck held low toward the foe.

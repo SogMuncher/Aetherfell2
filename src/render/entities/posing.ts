@@ -5,7 +5,10 @@ import { IDENT, type Xform, about, apply, compose, mul, rollM, tiltM, yawM } fro
 import type { Solid } from './artGrow';
 import type { Assembled } from './assembler';
 
-/** What a thing is doing in a picture: 'idle', 'walk', 'down', a body move, a body state, or `base+state` (a state laid over a pose). */
+/**
+ * What a thing is doing in a picture: 'idle', 'walk', 'down', a body move, a body state, `legs*move` (a move played on the
+ * roles it names over the rest of the body walking, sidestepping or standing guard) or `base+state` (a state laid over a pose).
+ */
 export type Pose = string;
 /** Pictures along a move: half wound, wound up (held while charging), mid-swing, release, follow-through, settling back. */
 export const MOVE_FRAMES = 6;
@@ -19,9 +22,21 @@ export function splitPose(pose: Pose): [string, PostureDef | undefined] {
   const i = pose.indexOf('+');
   return i < 0 ? [pose, undefined] : [pose.slice(0, i), CONTENT.postures[pose.slice(i + 1)]];
 }
-function baseFrames(base: string): number {
-  return POSE_FRAMES[base] ?? (isMove(base) ? MOVE_FRAMES : (CONTENT.postures[base]?.frames ?? 1));
+/** Steps of a leg cycle under a move (a blow is over in moments: its legs need few pictures). */
+const LEG_KEYS = 4;
+/** A pose's legs and the move played over them (`legs*move`), or the pose alone. */
+function layers(base: string): [string, string | undefined] {
+  const i = base.indexOf('*');
+  return i < 0 ? [base, undefined] : [base.slice(0, i), base.slice(i + 1)];
 }
+const plainFrames = (base: string): number => POSE_FRAMES[base] ?? (isMove(base) ? MOVE_FRAMES : (CONTENT.postures[base]?.frames ?? 1));
+const legKeys = (legs: string): number => Math.min(LEG_KEYS, plainFrames(legs));
+function baseFrames(base: string): number {
+  const [legs, move] = layers(base);
+  return move ? legKeys(legs) * MOVE_FRAMES : plainFrames(base);
+}
+/** Frames of the legs under a move (its pictures are legs frame × MOVE_FRAMES + move frame). */
+export const movingLegFrames = (def: ArtDef, legs: string): number => (def.gait ? legKeys(legs) : 1);
 /** Frames in a pose: only things with a gait move. A laid-over state multiplies them (base frame × its frames + its frame). */
 export function poseFrames(def: ArtDef, pose: Pose): number {
   if (!def.gait) return 1;
@@ -75,18 +90,22 @@ const standing = new WeakMap<object, number>();
 export function poseSolids(asm: Assembled, pose: Pose, frame: number, air = 0, twist?: Readonly<Record<string, number>>): Solid[] {
   const def = asm.def;
   const g = def.gait;
-  const [base, over] = splitPose(pose);
+  const [whole, over] = splitPose(pose);
+  const [base, layered] = layers(whole);
   const no = over?.frames ?? 1;
-  const bf = Math.floor(frame / no);
-  const nb = g ? baseFrames(base) : 1;
+  const af0 = Math.floor(frame / no);
+  const nb = g ? (layered ? legKeys(base) : baseFrames(base)) : 1;
+  const bf = layered ? Math.floor(af0 / MOVE_FRAMES) % nb : af0;
+  const mf = layered ? af0 % MOVE_FRAMES : af0;
   // A walk runs its cycle backwards: tilts tip the top forward, so a falling wave is the foot swinging forward (lifted, knee bent).
   const t = (base === 'walk' ? -bf : bf) / nb;
-  const move = isMove(base) ? CONTENT.moves[base] : undefined;
-  const post = move ? undefined : CONTENT.postures[base];
+  const moveId = layered ?? base;
+  const move = isMove(moveId) ? CONTENT.moves[moveId] : undefined;
+  const post = move && !layered ? undefined : CONTENT.postures[base];
   const loop = post?.drive !== 'rise';
   const pu = post && !loop ? (nb > 1 ? bf / (nb - 1) : 0) : bf / nb;
   const ou = over ? (frame % no) / no : 0;
-  const step = MOVE_STEPS[bf] ?? MOVE_STEPS[0]!;
+  const step = MOVE_STEPS[mf] ?? MOVE_STEPS[0]!;
   const [af, as] = airOf(air);
   const airSpeed = Math.hypot(af, as);
   const breath = move ? 0 : Math.sin(pu * Math.PI * 2);
@@ -102,17 +121,18 @@ export function poseSolids(asm: Assembled, pose: Pose, frame: number, air = 0, t
     let turn = ZERO;
     const wave = Math.sin((t + jt.phase) * Math.PI * 2);
     const laid = over && p.act ? over.roles[p.act] : undefined;
+    // A move played over legs turns only the roles it names; the rest walk, step or stand as they were.
+    const moved = !!move && !!p.act && (!layered || !!move.roles[p.act]);
     if (laid) turn = turnAt(laid, ou, true);
-    else {
+    else if (moved) {
+      const keys = move.roles[p.act!];
+      const a = keyTurn(keys, step[0]);
+      const b = keyTurn(keys, step[1]);
+      turn = [mix(a[0], b[0], step[2]), mix(a[1], b[1], step[2]), mix(a[2], b[2], step[2])];
+    } else {
       if (base === 'walk' && p.stride?.roll) flap = p.stride.swing * (1 + wave) * jt.side;
       else if (base === 'walk' && p.stride) swing += p.stride.swing * (p.stride.fold ? Math.max(0, wave) : wave);
       if (base === 'idle' && p.idle) swing += p.idle * wave;
-      if (move && p.act) {
-        const keys = move.roles[p.act];
-        const a = keyTurn(keys, step[0]);
-        const b = keyTurn(keys, step[1]);
-        turn = [mix(a[0], b[0], step[2]), mix(a[1], b[1], step[2]), mix(a[2], b[2], step[2])];
-      }
       const own = post && p.act ? post.roles[p.act] : undefined;
       if (own) turn = turnAt(own, pu, loop);
       else if (post?.stride && p.stride && !p.stride.roll) {
@@ -140,16 +160,19 @@ export function poseSolids(asm: Assembled, pose: Pose, frame: number, air = 0, t
     const rise = g.hop ? g.bounce * Math.max(0, Math.sin(t * Math.PI * 2)) : g.bounce * (0.5 - 0.5 * Math.cos(t * Math.PI * 4));
     body = { a: IDENT, b: [0, rise, 0] };
     if (g.sway && !g.hop) body = compose(body, about(rollM(g.sway * Math.sin(t * Math.PI * 2)), [0, 0, 0]));
-  } else if (move && def.attack) {
-    const at = (k: number): number => (k < 0 ? 0 : (move.body[k] ?? 0));
-    const k = mix(at(step[0]), at(step[1]), step[2]);
-    body = compose({ a: IDENT, b: [def.attack.lunge * k, 0, 0] }, about(tiltM(def.attack.lean * k), [0, 0, 0]));
   } else if (base === 'down') {
     body = about(rollM(88), [0, 0, 0]);
   } else if (post?.tilt) {
     let h = standing.get(asm);
     if (h === undefined) standing.set(asm, (h = solidBox(asm.solids).max[1]));
     body = about(tiltM(numAt(post.tilt, pu, loop)), [0, h * (post.at ?? 0.5), 0]);
+  }
+  if (move && def.attack) {
+    // The blow's lean and lunge on top of whatever the legs do (half the lunge while they walk or step: the feet carry it).
+    const at = (k: number): number => (k < 0 ? 0 : (move.body[k] ?? 0));
+    const k = mix(at(step[0]), at(step[1]), step[2]);
+    const lunge = def.attack.lunge * k * (layered && (base === 'walk' || post?.drive === 'ground') ? 0.5 : 1);
+    body = compose(body, compose({ a: IDENT, b: [lunge, 0, 0] }, about(tiltM(def.attack.lean * k), [0, 0, 0])));
   }
   if (def.tilt) body = compose(about(tiltM(def.tilt), [0, 0, 0]), body);
   const out: Solid[] = [];
