@@ -84,6 +84,8 @@ export interface PlayerData {
   pieceTurn?: number;
   /** Tick of a press made while a blow could not begin yet (late in a swing, in hitstop): it begins one soon after. */
   attackQueued?: number;
+  /** Where the view looked at that press (the blow it begins goes the way the view has been dragged since). */
+  attackLook?: { yaw: number; pitch: number };
   dialogue: DialogueView | null;
   /** Ticks until the next interact is allowed. */
   cooldown: number;

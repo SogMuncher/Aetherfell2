@@ -75,6 +75,12 @@ export interface RulesDef {
       buffer: number;
     };
     /**
+     * Chaining blows (players): a press during a swing, kept `buffer` ticks, cuts the rest of its recovery short once `from` of
+     * the recovery after the hit has passed, and the next blow begins at once, as long as you have the stamina to begin one.
+     * Each blow in a chain winds up `windup` times as long as a fresh one (a running chain flows), and costs `stamina` times its stamina.
+     */
+    chain: { buffer: number; from: number; windup: number; stamina: number };
+    /**
      * How weapons handle unless they say otherwise (content/handling.ts): a profile per damage kind,
      * then weight: every kg above `mid` multiplies wind-up, swing, charge and stamina by `slow`, and
      * hitstop, hitstun and knockback by `heft` (below `mid`, the other way). `thrown` = an item with no weapon of its own.
