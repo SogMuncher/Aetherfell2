@@ -3,7 +3,7 @@ import type { Entity, HandPose, SimEvent, SimState, SwingDir } from '../../types
 import { CONTENT, actorHandling, chargeTicks, heldLight, itemDef, lookDrag, spellFor, thingDef } from '../../content';
 import type { Env, LightMap } from '../lighting';
 import type { Surface } from '../vfx/glow';
-import { blitWarped, heldSprite, warpPoints } from './spriteWarp';
+import { VIEW_ART, blitWarped, heldSprite, warpPoints } from './spriteWarp';
 import type { Warp, WarpPoints } from './spriteWarp';
 import { ViewKick } from './viewKick';
 import { ViewInertia } from './viewInertia';
@@ -15,6 +15,7 @@ import { ViewSwingFx, type SwingColours } from './viewSwingFx';
 import { ViewBreath } from './viewBreath';
 import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
+import { ViewFlame } from './viewFlame';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, swingOut, toHand } from './viewPose';
 import { arcFor } from './viewArc';
 import type { Pose3, SwingStart } from './viewPose';
@@ -23,7 +24,7 @@ import type { Pose3, SwingStart } from './viewPose';
  * The item in your hand: its flat item picture (itemArt.ts), tilted, foreshortened, slanted and
  * tapered by the swing's pose so it reads as 3D motion (spriteWarp.ts), with a swing trail, hit
  * flashes and sparks. One animation for every held item, torches included. All numbers are in
- * content/viewmodel.ts; the flame comes from the item's light, sparks from the world's effect table.
+ * content/viewmodel.ts; the flame (viewFlame.ts) from the item's light and content/viewmodel.ts `flame`, sparks from the world's effect table.
  */
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -50,6 +51,7 @@ export interface ViewFrame {
 export class ViewModel {
   private readonly pts: WarpPoints = { tip: { x: 0, y: 0 }, mid: { x: 0, y: 0 }, hand: { x: 0, y: 0 } };
   private readonly motes = new ViewMotes();
+  private readonly fire = new ViewFlame();
   /** The pose being shown (settles toward where the hand should be), and where the current swing set off from. */
   private cur: Pose3 | null = null;
   private start: SwingStart | null = null;
@@ -293,7 +295,8 @@ export class ViewModel {
     }
 
     // --- Light on top: the flame and its glow, a charged item's gleam.
-    if (sprite && held?.flame) this.motes.flame(vp, pts.tip.x, pts.tip.y, warp.side / (H * 0.65), held, f, dt, H);
+    if (sprite && held?.flame) this.fire.paint(vp, pts.tip.x, pts.tip.y, warp.side / VIEW_ART, ((H / 200) * warp.side) / (H * 0.65), held, vm.flame, f.time, dt);
+    else this.fire.reset();
     if (sprite && brand) this.motes.brand(vp, pts.mid, pts.tip, brand, f, dt, H);
     const kick = this.kick;
     const flash = kick.flash > 0 && (sprite || shown === null) ? kick.flash / Math.max(0.01, vm.impact.flash) : 0;

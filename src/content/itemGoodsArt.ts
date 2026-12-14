@@ -6,13 +6,14 @@ import type { ArtDef, ArtId, ArtPart } from '../types';
  * shape in `look.form` (or gets one from what it is, render/entities/itemLook.ts); vessels pick a
  * body ('item.vessel.round'…). Colours come from the item: fill (its tint or liquid), shell, glow
  * and the materials of its kind (glass, cork, clay, wood). Features: sparkle (motes in a liquid),
- * low (a vessel less than about half full), glow (a lit mark). The side axis (+) faces the viewer.
+ * low (a vessel less than about half full), glow (a lit mark), lit (a burning head's fire, left off
+ * the first-person picture, where the fire is drawn live). The side axis (+) faces the viewer.
  */
 
-const GOODS = { fill: ['@clay'], shell: ['@stone'], glass: ['#c8dce8'], cork: ['@plank'], clay: ['@clay'], wood: ['@haft'], rag: ['@rag'], glow: ['@aether'], flame: ['@ember'], bone: ['#e6dcc8'] };
+const GOODS = { fill: ['@clay'], shell: ['@stone'], glass: ['#c8dce8'], cork: ['@plank'], clay: ['@clay'], wood: ['@haft'], rag: ['@rag'], glow: ['@aether'], flame: ['@ember'], bone: ['#e6dcc8'], strap: ['#3a2818'], twine: ['#8a6a44'], cord: ['#5a4430'], iron: ['@iron'], pitch: ['#3e3224'], char: ['#1e140c'] };
 
 function goods(parts: ArtPart[], tilt = 0, metres = 0.3): ArtDef {
-  return { metres, colors: GOODS, features: { sparkle: 0, low: 0, glow: 0, stroke1: 0.5, stroke2: 0.5, stroke3: 0.5, stroke4: 0.5, stroke5: 0.5 }, tilt, variants: 1, views: 1, parts };
+  return { metres, colors: GOODS, features: { sparkle: 0, low: 0, glow: 0, lit: 1, stroke1: 0.5, stroke2: 0.5, stroke3: 0.5, stroke4: 0.5, stroke5: 0.5 }, tilt, variants: 1, views: 1, parts };
 }
 
 /** Liquid seen through the front of the glass: full, or only the lower part when `low`. */
@@ -52,18 +53,33 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
   'item.torch': {
     ...goods(
       [
-        { shape: 'drum', at: [0, 0.3, 0], size: [0.024, 0.3, 0.024], color: 'wood', surface: 'wood' },
-        { shape: 'ball', at: [0, 0.02, 0], size: [0.028, 0.03, 0.028], color: 'wood', surface: 'wood' },
-        { shape: 'cone', at: [0, 0.56, 0], size: [0.032, 0.08, 0.032], color: 'wood', surface: 'wood', tilt: 180 },
-        { shape: 'drum', at: [0, 0.62, 0], size: [0.05, 0.035, 0.05], color: 'rag', surface: 'cloth', yaw: 20 },
-        { shape: 'drum', at: [0.004, 0.67, 0], size: [0.056, 0.035, 0.056], color: 'rag', surface: 'cloth', tilt: 6 },
-        { shape: 'drum', at: [-0.003, 0.72, 0], size: [0.052, 0.035, 0.052], color: 'rag', surface: 'cloth', tilt: -5 },
-        { shape: 'drum', at: [0, 0.645, 0], size: [0.058, 0.006, 0.058], color: '#2a1c12', tilt: 8 },
-        { shape: 'drum', at: [0, 0.695, 0], size: [0.06, 0.006, 0.06], color: '#2a1c12', tilt: -8 },
-        { shape: 'ball', at: [0, 0.76, 0], size: [0.05, 0.035, 0.05], color: '#1e140c', surface: 'smooth' },
-        { shape: 'cone', at: [0, 0.74, 0], size: [0.075, 0.3, 0.075], color: 'flame', surface: 'glow' },
-        { shape: 'cone', at: [-0.03, 0.78, 0.02], size: [0.035, 0.2, 0.035], color: 'flame', surface: 'glow', tilt: -14 },
-        { shape: 'cone', at: [0, 0.76, 0.05], size: [0.04, 0.18, 0.03], color: '#fff2c0', surface: 'glow' },
+        // A tapered ash shaft, a knob at its foot and a leather wrap where the hand goes.
+        { shape: 'drum', at: [0, 0.2, 0], size: [0.026, 0.17, 0.026], color: 'wood', surface: 'wood' },
+        { shape: 'drum', at: [0, 0.45, 0], size: [0.031, 0.1, 0.031], color: 'wood', surface: 'wood' },
+        { shape: 'ball', at: [0, 0.03, 0], size: [0.038, 0.03, 0.038], color: 'wood', surface: 'wood' },
+        { shape: 'drum', at: [0, 0.22, 0], size: [0.034, 0.1, 0.034], color: 'strap', surface: 'cloth' },
+        { shape: 'drum', at: [0, 0.135, 0], size: [0.037, 0.01, 0.037], color: 'twine', tilt: 10 },
+        { shape: 'drum', at: [0, 0.31, 0], size: [0.037, 0.01, 0.037], color: 'twine', tilt: -10 },
+        // An iron cup holding the head, and its rim.
+        { shape: 'cone', at: [0, 0.54, 0], size: [0.05, 0.07, 0.05], color: 'iron', surface: 'metal', tilt: 180 },
+        { shape: 'drum', at: [0, 0.555, 0], size: [0.054, 0.012, 0.054], color: 'iron', surface: 'metal' },
+        // The head: rag wound in a fat bundle, tied with cord, soaked dark with pitch at the top.
+        { shape: 'drum', at: [0, 0.6, 0], size: [0.058, 0.04, 0.058], color: 'rag', surface: 'cloth', yaw: 20 },
+        { shape: 'drum', at: [0.004, 0.655, 0], size: [0.066, 0.035, 0.066], color: 'rag', surface: 'cloth', tilt: 7 },
+        { shape: 'drum', at: [-0.003, 0.705, 0], size: [0.062, 0.035, 0.062], color: 'pitch', surface: 'cloth', tilt: -5 },
+        { shape: 'drum', at: [0, 0.628, 0], size: [0.07, 0.007, 0.07], color: 'cord', tilt: 9 },
+        { shape: 'drum', at: [0, 0.683, 0], size: [0.07, 0.007, 0.07], color: 'cord', tilt: -9 },
+        { shape: 'ball', at: [0, 0.74, 0], size: [0.06, 0.035, 0.06], color: 'char', surface: 'smooth' },
+        // Coals glowing in the wrap.
+        { shape: 'ball', at: [0.02, 0.705, 0.06], size: [0.012, 0.01, 0.01], color: 'flame', surface: 'glow', feature: 'lit' },
+        { shape: 'ball', at: [-0.03, 0.735, 0.05], size: [0.014, 0.01, 0.012], color: 'flame', surface: 'glow', feature: 'lit' },
+        { shape: 'ball', at: [0.035, 0.66, 0.06], size: [0.009, 0.008, 0.008], color: 'flame', surface: 'glow', feature: 'lit' },
+        // Its fire, in tongues: a wide orange body, a yellow heart and a white root, licks to the sides.
+        { shape: 'cone', at: [0, 0.73, 0], size: [0.078, 0.36, 0.072], color: 'flame', surface: 'glow', feature: 'lit' },
+        { shape: 'cone', at: [-0.035, 0.75, 0.01], size: [0.034, 0.2, 0.03], color: 'flame', surface: 'glow', tilt: -16, feature: 'lit' },
+        { shape: 'cone', at: [0.035, 0.75, 0.01], size: [0.03, 0.17, 0.03], color: 'flame', surface: 'glow', tilt: 14, feature: 'lit' },
+        { shape: 'cone', at: [0, 0.74, 0.04], size: [0.048, 0.2, 0.03], color: '#ffd46a', surface: 'glow', feature: 'lit' },
+        { shape: 'cone', at: [0, 0.74, 0.07], size: [0.03, 0.1, 0.02], color: '#fff4d0', surface: 'glow', feature: 'lit' },
       ],
       40,
     ),

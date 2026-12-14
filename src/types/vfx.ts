@@ -260,6 +260,37 @@ export interface ViewmodelDef {
   glint: { time: number; size: number; strength: number };
   /** The flash, sparks and shock that mark a blow: how long they last (s), how many sparks per unit of power, how far they fly (screen heights). */
   impact: { flash: number; sparks: number; fly: number; gravity: number };
+  /** A held torch's fire (render/entities/viewFlame.ts). */
+  flame: ViewFlameDef;
+}
+
+/**
+ * A burning head's fire in first person. Sizes are in units of the held picture (about 1/200 of the screen at its usual size).
+ * It is `height` tall and `width` across its widest, both trembling by `flicker`; it swings `sway.amount` of its height to the
+ * side `sway.hz` times a second. Moving the head drags its tip back by the head's speed x `drag` seconds (speed smoothed at
+ * `follow`/s), at most `most` heights; dragged all the way it grows `stretch` longer, `thin` narrower, and its middle stays
+ * `bend` of a height nearer upright. Its edges lick (`lick.waves` waves up its height, running at `lick.speed`, `lick.depth`
+ * deep); above `fork.from` of its height it parts into tongues `fork.depth` deep, wavering at `fork.wobble`. Heat falls `cool`
+ * from head to tip and picks the colour: the first of `bands` whose `heat` it reaches (hottest first), at `alpha`. `halo` is
+ * the light round it; `cinders` a second fly up at `rise`, `spread` to the sides, living `life` [shortest, longest] seconds.
+ */
+export interface ViewFlameDef {
+  height: number;
+  width: number;
+  flicker: number;
+  sway: { hz: number; amount: number };
+  drag: number;
+  follow: number;
+  most: number;
+  stretch: number;
+  thin: number;
+  bend: number;
+  lick: { waves: number; speed: number; depth: number };
+  fork: { from: number; depth: number; wobble: number };
+  cool: number;
+  bands: readonly { heat: number; colour: number; alpha: number }[];
+  halo: { size: number; strength: number };
+  cinders: { rate: number; rise: number; spread: number; life: readonly [number, number] };
 }
 
 /** How your own view moves in first person (content/viewFeel.ts): shake and flinch from blows and landings. */
