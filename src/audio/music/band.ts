@@ -7,8 +7,8 @@ import type { Synth } from './synth';
 import type { Channel } from './mixer';
 import type { LayerDef } from './styles';
 import type { Section } from './composer';
-import { FEEL, Phrases, strumOf } from './phrasing';
-import { chordDegreeSet } from './composer';
+import { FEEL, strumOf } from './phrasing';
+import { MelodyLine, descant } from './melodyLine';
 import { CHAOS } from './chaos';
 import type { Chord } from './theory';
 import { MusicRng, bassDegree, chordPitchClasses, degreeToSemis, mtof, voiceLead } from './theory';
@@ -23,7 +23,10 @@ import type { LayerRole } from './styleTypes';
 export class Band {
   readonly voicings = new Map<number, number[]>();
   private arpIndex = new Map<number, number>();
-  private phrases = new Phrases();
+  private line = new MelodyLine();
+  /** The melody note last sung and which way it moved (the descant answers it). */
+  private heard = { midi: 0, dir: 0 };
+  private lastPair: [number, number] | null = null;
   private bass: BassLines;
   private trims: VoiceTrims;
 
@@ -54,22 +57,6 @@ export class Band {
     } catch {
       // A broken patch must not stop the rest of the band.
     }
-  }
-
-  /** Nearest chord tone (as a degree) to a melody degree. */
-  private snap(deg: number, chord: Chord): number {
-    const set = chordDegreeSet(chord);
-    let best = deg;
-    let bestD = Infinity;
-    for (let d = deg - 3; d <= deg + 3; d++) {
-      if (!set.includes(((d % 7) + 7) % 7)) continue;
-      const dist = Math.abs(d - deg);
-      if (dist < bestD) {
-        bestD = dist;
-        best = d;
-      }
-    }
-    return best;
   }
 
   chordNotes(sec: Section, chord: Chord, lo: number, hi: number): number[] {
@@ -230,32 +217,18 @@ export class Band {
 
   private melody(b: Beat, l: LayerDef, ch: Channel, t: number, stepDur: number, lift: number): void {
     const { sec, plan, step, bar } = b;
-    const steps = sec.meter.steps;
-    const phraseBar = bar % 4;
-    const pos = (phraseBar % 2) * sec.span + step;
-    const cadence = phraseBar === 3;
-    if (plan.melodyRests && !cadence) return;
-    // Bars 3–4 answer bars 1–2: shifted up a step and ending on a long chord tone.
-    const shift = phraseBar >= 2 ? (sec.key % 2 === 0 ? 1 : -1) * (bar % 8 >= 4 ? 2 : 1) : 0;
-    if (cadence && step >= steps / 2) {
-      if (step === Math.floor(steps / 2)) {
-        const deg = this.snap(plan.last ? 0 : this.rng.pick([0, 2, 4]), plan.chord);
-        this.sing(b, l, ch, t, deg, stepDur * (steps / 2) * 0.95, 0.85 * lift);
-      }
-      return;
-    }
-    for (const n of this.phrases.motif(sec, bar, this.rng)) {
-      if (n.step !== pos) continue;
-      let deg = n.deg + shift;
-      if (sec.meter.beats.includes(step)) deg = this.snap(deg, plan.chord);
-      const vel = (sec.meter.accents.includes(step) ? 0.95 : 0.8) * lift;
-      this.sing(b, l, ch, t, deg, stepDur * n.len * 0.92, vel);
+    // A breathing bar rests, except where a phrase closes on its cadence.
+    const cadence = bar % 4 === 3 || bar === sec.bars - 1;
+    if (plan.melodyRests && (!cadence || step < sec.meter.steps / 2)) return;
+    for (const n of this.line.tune(sec, bar, plan, this.rng)) {
+      if (n.step === step) this.sing(b, l, ch, t, n.deg, stepDur * n.len * 0.92, n.vel * lift);
     }
   }
 
   /** One melody note, and now and then a softer second voice a third or sixth below it, in the scale. */
   private sing(b: Beat, l: LayerDef, ch: Channel, t: number, deg: number, dur: number, vel: number): void {
     const midi = midiOf(b.sec, deg, l.lo, l.hi);
+    this.heard = { midi, dir: Math.sign(midi - this.heard.midi) };
     this.play(l.instrument, ch, t, midi, dur, vel, PRIORITY.melody, l.bright);
     if (!l.harmony || !this.rng.chance(l.harmony)) return;
     const under = this.rng.chance(0.7) ? 2 : 5;
@@ -269,22 +242,16 @@ export class Band {
     const melodyOn = plan.active.some((a, k) => a && sec.def.layers[k]?.role === 'melody');
     if (plan.melodyRests || !melodyOn) {
       // Take the tune while the melody breathes, an octave apart.
-      const pos = ((bar % 4) % 2) * sec.span + step;
-      for (const n of this.phrases.motif(sec, bar, this.rng)) {
-        if (n.step !== pos) continue;
-        this.play(l.instrument, ch, t, midiOf(sec, n.deg, l.lo, l.hi), stepDur * n.len * 0.9, 0.7 * lift, PRIORITY.counter, l.bright);
+      for (const n of this.line.tune(sec, bar, plan, this.rng)) {
+        if (n.step === step) this.play(l.instrument, ch, t, midiOf(sec, n.deg, l.lo, l.hi), stepDur * n.len * 0.9, 0.75 * n.vel * lift, PRIORITY.counter, l.bright);
       }
       return;
     }
     // Otherwise a slow descant on chord tones.
     if (step === 0 || step === Math.floor(steps / 2)) {
       if (!this.rng.chance(0.7)) return;
-      const deg = chordDegreeSet(plan.chord)[step === 0 ? 1 : 2] ?? 0;
-      const prev = this.voicings.get(i)?.[0];
-      let midi = midiOf(sec, deg, l.lo, l.hi);
-      if (prev !== undefined && Math.abs(midi - prev) > 7) midi += midi > prev ? -12 : 12;
-      if (midi < l.lo) midi += 12;
-      if (midi > l.hi) midi -= 12;
+      const midi = descant(sec, plan.chord, l.lo, l.hi, this.voicings.get(i)?.[0], this.heard, this.lastPair, this.rng);
+      this.lastPair = [midi, this.heard.midi];
       this.voicings.set(i, [midi]);
       this.play(l.instrument, ch, t, midi, stepDur * (steps / 2) * 0.9, 0.6 * lift, PRIORITY.counter, l.bright);
     }

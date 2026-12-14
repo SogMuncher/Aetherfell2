@@ -11,6 +11,9 @@ import type { MoodSignals } from './signals';
 import { harmonyMood, progression } from './harmony';
 import { FAMILY, KEY_MOVES, LIFT_MOVES } from './harmonyData';
 import { twist } from './twists';
+import { Songbook, pickForm, writeMotif } from './melody';
+import type { MelodyForm } from './melodyData';
+import type { CadenceKind } from './harmonyData';
 import { nextMeter, sectionTempo, timeFlavour, timePlan } from './time';
 import { GROOVES, grooveOn } from './grooves';
 
@@ -56,6 +59,10 @@ export interface Section {
   pedalAt: (number | null)[];
   /** Two-bar melody phrase. */
   motif: MotifNote[];
+  /** How the melody builds each four bars from it (`melodyData.ts` FORMS). */
+  form: MelodyForm;
+  /** The cadence each harmonic phrase closes on, on its last bar. */
+  ends: (CadenceKind | null)[];
   /** Drum hits per layer index: a loudness per step, 0 = none (ghost notes are soft). */
   drums: Map<number, number[]>;
   /** A rest with no music at all, only the world's own sounds. */
@@ -87,42 +94,6 @@ export function worldTheme(seed: number): { deg: number; len: number }[] {
   const last = out[out.length - 1];
   if (last) last.deg = r.pick([0, 4, 7]);
   return out;
-}
-
-function buildMotif(r: MusicRng, def: StyleDef, meter: Meter, theme: { deg: number; len: number }[] | null): MotifNote[] {
-  const span = meter.steps * 2;
-  const scale = meter.steps / 16;
-  const notes: MotifNote[] = [];
-  if (theme) {
-    let step = 0;
-    for (const n of theme) {
-      const len = Math.max(1, Math.round(n.len * scale));
-      if (step >= span) break;
-      notes.push({ step, len: Math.min(len, span - step), deg: n.deg });
-      step += len;
-    }
-    return notes;
-  }
-  let step = r.chance(0.3) ? r.pick([2, 4]) : 0;
-  let deg = r.pick([0, 2, 4, 4, 7]);
-  while (step < span) {
-    const cell = r.pick(def.melody.cells);
-    for (const raw of cell) {
-      if (step >= span) break;
-      const len = Math.max(1, Math.round(raw * scale));
-      notes.push({ step, len: Math.min(len, span - step), deg });
-      step += len;
-      const leap = def.melody.leap;
-      let move = r.int(leap * 2 + 1) - leap;
-      if (move === 0 && r.chance(0.6)) move = r.chance(0.5) ? 1 : -1;
-      deg = Math.max(-3, Math.min(11, deg + move));
-    }
-    // Breathe between cells now and then.
-    if (r.chance(def.melody.space * 0.6)) step += r.pick([2, 4]);
-  }
-  const last = notes[notes.length - 1];
-  if (last) last.deg = r.pick([0, 2, 4, 7]);
-  return notes;
 }
 
 function buildDrums(r: MusicRng, def: StyleDef, meter: Meter, meterId: MeterId): Map<number, number[]> {
@@ -184,6 +155,8 @@ export interface ComposeOpts {
   meter?: MeterId;
   /** The mood when it is written: tension and wonder colour its harmony and key moves. */
   mood?: MoodSignals;
+  /** Themes this style has played, any of which may come back. */
+  songbook?: Songbook;
 }
 
 export function compose(r: MusicRng, o: ComposeOpts): Section {
@@ -223,8 +196,10 @@ export function compose(r: MusicRng, o: ComposeOpts): Section {
   const drumsFor: Partial<Record<MeterId, Map<number, number[]>>> = {};
   for (const id of time.meterAt) if (id && !drumsFor[id]) drumsFor[id] = buildDrums(r, def, METERS[id], id);
   const useTheme = def.melody.theme && r.chance(o.kind === 'lift' ? 0.7 : 0.35);
-  const motif = buildMotif(r, def, meter, useTheme ? o.theme : null);
-  return twist(r, { style: o.style, def, kind: o.kind, key, modeId, mode, tempo, pivot, meterId, meter, span: meter.steps, meterAt: time.meterAt, tempoAt: time.tempoAt, drumsFor, bars, chordAt: h.chordAt, chordStarts: h.starts, halfAt: h.halfAt, pedalAt: h.pedalAt, motif, drums: buildDrums(r, def, meter, meterId), silent });
+  const recalled = o.songbook?.recall(r, o.style, o.kind, meter) ?? null;
+  const motif = recalled ?? writeMotif(r, def, meter, useTheme ? o.theme : null, hm);
+  if (!recalled && !useTheme) o.songbook?.keep(o.style, motif);
+  return twist(r, { style: o.style, def, kind: o.kind, key, modeId, mode, tempo, pivot, meterId, meter, span: meter.steps, meterAt: time.meterAt, tempoAt: time.tempoAt, drumsFor, bars, chordAt: h.chordAt, chordStarts: h.starts, halfAt: h.halfAt, pedalAt: h.pedalAt, motif, form: pickForm(r), ends: h.ends, drums: buildDrums(r, def, meter, meterId), silent });
 }
 
 /** Next section kind inside the same style. */

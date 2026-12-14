@@ -70,6 +70,12 @@
   `tempoAt` per bar shapes rubato, ritardando into closing cadences and accelerando through lifts (carried on). Mood:
   danger presses (higher in range, more accel, fewer rits), wonder lingers (`MOOD_TIME`). `TIME` per style
   (`StyleDef.time`). Melody keeps the section's own grid (`Section.span`). Check: `timeSmoke`.
+- Melody (`melody.ts` writes motifs, `melodyLine.ts` plays them, `melodyData.ts` data): a motif's rhythm comes from the
+  style's cells and its pitches follow a `CONTOURS` shape (mood picks: danger falls, wonder rises) with gap fill after
+  leaps. Each four bars take a `FORMS` shape (period, sentence with harmonic sequence and fragmentation, answer, rounded).
+  Strong beats sit on chord tones or lean in by appoggiatura and resolve; cadences land on the tonic when closed and the
+  2nd/5th when open, prepared by suspensions. `Songbook` remembers a style's themes and brings them back (lifts most).
+  The counter's descant (`descant`) moves against the melody and avoids parallel fifths/octaves. Check: `melodySmoke`.
 - Phrasing (`phrasing.ts` data): `FEEL` (per-role lateness, four-bar loudness arch, bass walks into chord changes),
   `DEVELOP` (each section states its motif plainly, later phrases sequence/invert/retrograde/ornament/fragment it).
 - Drones (`role: 'drone'`) follow the chords: each chord change may bring one (layer `chance`), on the root or voice-led
