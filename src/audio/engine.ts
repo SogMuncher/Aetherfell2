@@ -1,11 +1,12 @@
 /**
  * Sound building blocks. Every sound in the game is made from three things: an oscillator,
- * a burst of filtered noise, and an envelope — routed through a soft hall reverb and a limiter
+ * a burst of filtered noise, and an envelope — routed through the room's echo and a limiter
  * so nothing can clip or run away.
  */
 import { Emitters } from './emitters';
 import type { Placement } from './emitters';
 import { RoomVerb } from './room';
+import { kRate } from './kRate';
 export interface ToneOpts {
   attack?: number;
   /** Start frequency to glide from. */
@@ -39,6 +40,12 @@ export interface NoiseOpts {
  */
 const VOICES = { soft: 160, hard: 320, matters: 0.2 };
 
+/**
+ * How far ahead the browser renders sound. 'interactive' (the default, ~10 ms) leaves no slack: a busy frame on a
+ * loaded machine starves it and the output crackles. 'balanced' (~20-40 ms) keeps it fed; still fine for footsteps and hits.
+ */
+const OUTPUT: { latency: AudioContextLatencyCategory } = { latency: 'balanced' };
+
 export class AudioEngine {
   /** Live one-shot sources. */
   private voices = 0;
@@ -48,8 +55,6 @@ export class AudioEngine {
   readonly master: GainNode;
   readonly sfx: GainNode;
   readonly amb: GainNode;
-  readonly music: GainNode;
-  readonly reverb: ConvolverNode;
   /** The echo of the space the listener is in (effects and ambience; the music keeps its own hall). */
   readonly room: RoomVerb;
   /** Extra echo of distant effects; follows the effects level (GameAudio sets both). */
@@ -61,7 +66,7 @@ export class AudioEngine {
   readonly muffle: BiquadFilterNode;
 
   constructor() {
-    const ctx = new AudioContext();
+    const ctx = new AudioContext({ latencyHint: OUTPUT.latency });
     this.ctx = ctx;
     this.master = ctx.createGain();
     this.master.gain.value = 0.6;
@@ -75,7 +80,7 @@ export class AudioEngine {
     lim.ratio.value = 12;
     lim.attack.value = 0.003;
     lim.release.value = 0.2;
-    this.muffle = ctx.createBiquadFilter();
+    this.muffle = kRate(ctx.createBiquadFilter());
     this.muffle.type = 'lowpass';
     this.muffle.frequency.value = ctx.sampleRate / 2;
     this.master.connect(this.muffle);
@@ -86,19 +91,11 @@ export class AudioEngine {
     this.noise = this.makePinkNoise(3);
     // Long enough that a steady bed is never heard to loop, and two beds never share a stretch.
     this.bed = this.makePinkNoise(9, 2);
-    this.reverb = ctx.createConvolver();
-    this.reverb.buffer = this.makeHall(2.6);
-    const revOut = ctx.createGain();
-    revOut.gain.value = 0.8;
-    this.reverb.connect(revOut);
-    revOut.connect(this.master);
-
     this.room = new RoomVerb(ctx, this.master);
     this.sfx = this.bus(1, 0.5, this.room.input);
     this.sfxEcho = ctx.createGain();
     this.sfxEcho.connect(this.room.input);
     this.amb = this.bus(0.9, 0.6, this.room.input);
-    this.music = this.bus(0.35, 0.6, this.reverb);
     this.emitters = new Emitters(ctx, this.sfx, this.sfxEcho);
   }
 
@@ -152,22 +149,6 @@ export class AudioEngine {
     return buf;
   }
 
-  /** Decaying noise impulse response, darker towards the tail: a soft stone hall. */
-  private makeHall(seconds: number): AudioBuffer {
-    const n = Math.floor(this.ctx.sampleRate * seconds);
-    const buf = this.ctx.createBuffer(2, n, this.ctx.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = buf.getChannelData(c);
-      let lp = 0;
-      for (let i = 0; i < n; i++) {
-        const t = i / n;
-        lp += (Math.random() * 2 - 1 - lp) * (0.6 - 0.45 * t);
-        d[i] = lp * Math.pow(1 - t, 2.4) * (i < 400 ? i / 400 : 1) * 0.6;
-      }
-    }
-    return buf;
-  }
-
   get now(): number {
     return this.ctx.currentTime;
   }
@@ -212,7 +193,7 @@ export class AudioEngine {
     this.envelope(g, t, o.attack ?? 0.005, Math.min(0.25, level), dur, o.hold);
     let head: AudioNode = osc;
     if (o.band) {
-      const bf = ctx.createBiquadFilter();
+      const bf = kRate(ctx.createBiquadFilter());
       bf.type = 'bandpass';
       bf.frequency.setValueAtTime(o.band.freq, t);
       if (o.band.to) bf.frequency.exponentialRampToValueAtTime(o.band.to, t + dur);
@@ -254,7 +235,7 @@ export class AudioEngine {
     src.loop = true;
     this.voices++;
     src.onended = () => { this.voices--; };
-    const f = ctx.createBiquadFilter();
+    const f = kRate(ctx.createBiquadFilter());
     f.type = type;
     f.frequency.setValueAtTime(freq, t);
     f.Q.value = o.q ?? 0.7;
@@ -274,7 +255,7 @@ export class AudioEngine {
     const buf = wide ? this.bed : this.noise;
     src.buffer = buf;
     src.loop = true;
-    const filter = ctx.createBiquadFilter();
+    const filter = kRate(ctx.createBiquadFilter());
     filter.type = type;
     filter.frequency.value = freq;
     filter.Q.value = q;

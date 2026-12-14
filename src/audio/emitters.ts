@@ -1,3 +1,4 @@
+import { kRate } from './kRate';
 // Positioned sound outputs: a fixed pool of 3D channels (HRTF) shared by importance, each muffled by distance and walls.
 
 /** Where a sound is and how it reaches the ear: metres in the listener's frame, `open` 0 walled off .. 1 clear, `prio` its weight. */
@@ -198,11 +199,11 @@ export class Emitters {
 
   private make(): Slot {
     const ctx = this.ctx;
-    const lp = ctx.createBiquadFilter();
+    const lp = kRate(ctx.createBiquadFilter());
     lp.type = 'lowpass';
     lp.Q.value = 0.5;
     const level = ctx.createGain();
-    const panner = ctx.createPanner();
+    const panner = kRate(ctx.createPanner());
     panner.panningModel = 'HRTF';
     // Loudness by distance is ours (level), so the panner only places the sound.
     panner.rolloffFactor = 0;
