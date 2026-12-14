@@ -1,8 +1,11 @@
-// SHIP CREWS: a company keeps its posts aboard (helm, chart table, stove, hands about the ship), finds its way between decks, sleeps after dark, flies its course while someone keeps the helm, and boards by the rope ladder
+// SHIP CREWS: a company keeps its posts aboard (helm, chart table, stove, hands about the ship), finds its way between decks, sleeps after dark, flies its course while someone keeps the helm, and boards by the rope ladder; poses at its fittings; party members ride along on the player's airship
 import { check, failures, openSpot, run as step, world } from './matterKit';
 import { buildCraft } from '../src/sim/craft/craftBuild';
 import { crewShip } from '../src/sim/craft/crewBuild';
 import { atPost } from '../src/sim/ai/crewing';
+import { toWorld } from '../src/sim/ai/deckWay';
+import { bodyCues, postureFor } from '../src/render/entities/bodyCues';
+import { assemble } from '../src/render/entities/assembler';
 import { CONTENT, thingDef } from '../src/content';
 import type { Entity, SimContext } from '../src/types';
 
@@ -59,6 +62,12 @@ const [helm] = by('helm');
 check('the helmsman takes the wheel', of('shipWheel').control?.by === helm?.id && off(helm) < NEAR, where());
 check('the navigator keeps the chart table and the cook the galley stove (in the cabin, through its door)', fitOf(by('navigator')[0]) === 'chartTable' && off(by('navigator')[0]) < NEAR && fitOf(by('cook')[0]) === 'galleyStove' && off(by('cook')[0]) < NEAR, where());
 check('everyone finds their way to their post, none falls down the hatch', crew.every((e) => off(e) < NEAR && e.aboard === ship.id), where());
+// At their fittings they stand as the work wants: hands on the wheel, bent over the chart, stirring the pot.
+const asm = assemble(thingDef(CONTENT, 'skyhand').sprite as string, CONTENT.art[thingDef(CONTENT, 'skyhand').sprite as string]!, 0);
+const pose = (e: Entity | undefined): string => (e ? postureFor(asm, bodyCues(e, { tiles: sim.tiles, wind: s.weather.wind, things: s.entities }, 0), false) ?? '-' : '-');
+const stances = new Set([...Object.values(CONTENT.things).map((d) => d.stance), ...Object.values(CONTENT.crewPosts).map((d) => d.stance)].filter((k) => k));
+const rows = new Set(Object.values(CONTENT.postures).map((p) => p.stance));
+check('crew at the wheel, the chart table and the stove stand as the work wants, and every stance has its pose', pose(helm) === 'helm' && pose(by('navigator')[0]) === 'study' && pose(by('cook')[0]) === 'stir' && [...stances].every((k) => rows.has(k)), `${pose(helm)} ${pose(by('navigator')[0])} ${pose(by('cook')[0])}`);
 const before = by('hand').map((e) => e.crew?.fit);
 run(45);
 check('the hands go about the ship from one task to another', by('hand').some((e, i) => e.crew?.fit !== before[i]) && by('hand').every((e) => off(e) < NEAR || e.crew?.via), where());
@@ -105,6 +114,39 @@ for (let t = 0; t < 30; t++) {
 }
 const sk = [...s.entities.values()].find((o) => o.id === late.crew?.fit);
 check('a hand ashore walks to the rope ladder, climbs it and goes to work aboard', late.aboard === skiff.id && sk?.ride?.craft === skiff.id && Math.abs(late.z - skiff.z - sk.ride.z) < 0.6, `${late.aboard} ${(late.z - skiff.z).toFixed(2)} m, ${sk?.def}`);
+// The party's own airship moored: a party member follows their leader up its ladder, keeps near them aboard, and comes down after them.
+for (const o of [...s.entities.values()]) {
+  if (o.craft) s.volume.dropFrame(o.id);
+  if (o.craft || o.ride || o.crew || o.tether) s.entities.delete(o.id);
+}
+const ad = thingDef(CONTENT, 'airship').craft;
+const own = ad && buildCraft(ctx, 'airship', kx, ky, sim.tiles.ground(kx, ky) + ad.clearance, 0);
+if (!own || !ad?.walk) throw new Error('no airship');
+const deck = ad.walk.points.reduce((b, p) => (p[2] < b[2] ? p : b));
+const on = toWorld(own, ad, deck[0], deck[1]);
+Object.assign(me.pos, on);
+Object.assign(me.prev, on);
+me.z = me.prevZ = own.z + deck[2] + 0.05;
+const mate = ctx.spawn('villager', kx + 7, ky - 10);
+mate.faction = me.faction;
+const keep = (): void => {
+  for (const e of [...s.entities.values()]) if (e.ai && !e.crew && e !== mate && Math.hypot(e.pos.x - me.pos.x, e.pos.y - me.pos.y) < 200) s.entities.delete(e.id);
+};
+for (let t = 0; t < 40; t++) {
+  keep();
+  run(1);
+}
+const near = Math.hypot(mate.pos.x - me.pos.x, mate.pos.y - me.pos.y);
+const steering = [...s.entities.values()].some((o) => o.control?.by === mate.id);
+check('a party member climbs the ladder after you onto your airship, keeps near you aboard and takes no station', me.aboard === own.id && mate.aboard === own.id && mate.crew?.post === 'passenger' && near < 3.5 && !steering, `you ${me.aboard} them ${mate.aboard} ${mate.crew?.post} ${near.toFixed(1)} m`);
+Object.assign(me.pos, { x: kx, y: ky - 22 });
+Object.assign(me.prev, me.pos);
+me.z = me.prevZ = sim.tiles.ground(kx, ky - 22);
+for (let t = 0; t < 40; t++) {
+  keep();
+  run(1);
+}
+check('when you go ashore they climb down after you and follow on foot', mate.aboard !== own.id && !mate.crew && Math.abs(mate.z - sim.tiles.ground(mate.pos.x, mate.pos.y)) < 0.5 && Math.hypot(mate.pos.x - me.pos.x, mate.pos.y - me.pos.y) < 12, `${mate.aboard} ${mate.crew?.post} ${(mate.z - sim.tiles.ground(mate.pos.x, mate.pos.y)).toFixed(1)} m up, ${Math.hypot(mate.pos.x - me.pos.x, mate.pos.y - me.pos.y).toFixed(1)} m off`);
 // Every company on its own kind of ship finds its posts, and every ship's walkways run over deck.
 for (const [name, def] of Object.entries(CONTENT.crews)) {
   for (const o of [...s.entities.values()]) {

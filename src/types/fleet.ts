@@ -55,6 +55,8 @@ export interface Fleet {
   target?: number;
   /** The craft entity while it is near a player. */
   live?: number;
+  /** Flying this leg up in the clouds: the height it cruises at (m), coming down near its end. */
+  high?: number;
   /** Gone (sunk, taken, its crew dead): a new company takes its place at `end`. */
   lost?: boolean;
 }
@@ -85,6 +87,8 @@ export interface SkyRules {
   recall: number;
   /** A called ship (the cheat) is set this far from whoever called, flying past them. */
   call: number;
+  /** Heights (m) a leg flown up in the clouds is cruised at, lowest and highest (a crew's `clouds` says how often). */
+  clouds: readonly [number, number];
   /** Townsfolk speak of companies whose unit or ship is within this many metres (sim/social/skyTalk.ts). */
   talk: number;
 }
@@ -103,7 +107,7 @@ export function isSkies(v: unknown): v is Skies {
       if (typeof f !== 'object' || f === null) return false;
       const o = f as Record<string, unknown>;
       return Number.isInteger(o.id) && typeof o.crew === 'string' && typeof o.name === 'string' && typeof o.voyage === 'string' && (o.stage === 'out' || o.stage === 'there') &&
-        pt(o.home) && pt(o.from) && pt(o.to) && n(o.start) && n(o.end) && typeof o.needs === 'object' && o.needs !== null;
+        pt(o.home) && pt(o.from) && pt(o.to) && n(o.start) && n(o.end) && (o.high === undefined || n(o.high)) && typeof o.needs === 'object' && o.needs !== null;
     })
   );
 }

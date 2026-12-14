@@ -1,5 +1,6 @@
 // Body states seen from outside as data rows: gliding, climbing, swimming, treading water, in the air, sidestepping, squared up to a foe, casting (left hand)
 import type { PostureDef, Turn } from '../types';
+import { ABOARD_POSTURES } from './posturesAboard';
 
 /**
  * Turns are [tilt, yaw, roll] as in content/moves.ts: tilt negative raises a hanging limb forward, 'off' is the left
@@ -180,4 +181,6 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
       head: [[16, 0, 0]],
     },
   },
+  // At a ship's fittings (content/posturesAboard.ts).
+  ...ABOARD_POSTURES,
 };

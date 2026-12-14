@@ -3,7 +3,7 @@ import type { CraftData, CraftDef, Entity, SimContext } from '../../types';
 import { thingDef } from '../../content';
 
 /** Turn, thrust and climb (each -1..1) that take a craft to (x, y): turning to face it, easing off near it, cruising high then settling if it is to `land`. */
-export function steer(e: Entity, cd: CraftDef, c: CraftData, x: number, y: number, ground: number, rest: number, land: boolean): { turn: number; thrust: number; climb: number; arrived: boolean } {
+export function steer(e: Entity, cd: CraftDef, c: CraftData, x: number, y: number, ground: number, rest: number, land: boolean, high = 0): { turn: number; thrust: number; climb: number; arrived: boolean } {
   const dx = x - e.pos.x;
   const dy = y - e.pos.y;
   const dist = Math.hypot(dx, dy);
@@ -11,7 +11,10 @@ export function steer(e: Entity, cd: CraftDef, c: CraftData, x: number, y: numbe
   const arrived = dist < cd.called.near;
   const turn = arrived ? 0 : Math.max(-1, Math.min(1, off * 2));
   const thrust = arrived ? 0 : Math.max(0, Math.cos(off)) * Math.max(0.2, Math.min(1, (dist - cd.called.near) / 30));
-  const want = !Number.isFinite(ground) ? e.z : !land || dist > cd.called.near * 3 ? ground + cd.called.cruise : rest;
+  // Up in the clouds until near enough to sink back down to its cruise (or rest) by the time it gets there.
+  const down = ((high - ground) / Math.max(0.5, cd.climb.rate)) * cd.thrust.speed * (1 + cd.air.speed);
+  const cruise = Math.max(ground + cd.called.cruise, dist > down + cd.called.near ? high : 0);
+  const want = !Number.isFinite(ground) ? e.z : !land || dist > cd.called.near * 3 ? cruise : rest;
   const climb = Math.max(-1, Math.min(1, (want - e.z) / 4));
   return { turn, thrust, climb, arrived: arrived && Math.hypot(c.vel.x, c.vel.y) < 0.6 };
 }
@@ -26,7 +29,7 @@ export function crewHelm(ctx: SimContext, e: Entity, cd: CraftDef, c: CraftData,
   const { state, content } = ctx;
   const helm = posts.find((o) => o.control?.by != null && thingDef(content, o.def).station?.works && state.entities.get(o.control.by)?.crew?.craft === e.id);
   if (!helm) return;
-  const s = steer(e, cd, c, course.x, course.y, ground, rest, course.land);
+  const s = steer(e, cd, c, course.x, course.y, ground, rest, course.land, course.high);
   const want = new Map([[cd.turn.channel, s.turn], [cd.thrust.channel, s.thrust], [cd.climb.channel, s.climb]]);
   for (const o of posts) {
     const ctl = o.control;

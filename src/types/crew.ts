@@ -13,6 +13,10 @@ export interface CrewPostDef {
   roam?: number;
   /** Faces out over the side rather than toward its fitting (a lookout). */
   lookout?: boolean;
+  /** How its keeper stands at their fitting, over the fitting's own `stance` (a lookout shading their eyes). */
+  stance?: string;
+  /** A passenger's: keeps near the player of its side who is aboard (a party member riding along), keeping no fitting. */
+  follows?: boolean;
 }
 
 /** A ship's company: who they are, which posts they keep (one person each, in this order), and the ship they sail. */
@@ -24,6 +28,8 @@ export interface CrewDef {
   rest: ThingId;
   /** How many such companies sail the land's skies. */
   fleets: number;
+  /** Share of its legs flown up in the clouds (rules.skies.clouds). */
+  clouds: number;
   /** Kinds of place they make their home by (the first known one of these, else any). */
   homes: readonly SiteId[];
   /** Their needs and how much each grows an hour (0..1); voyages ease them. */
@@ -56,6 +62,8 @@ export interface CourseData {
   x: number;
   y: number;
   land: boolean;
+  /** Cruised at this height (m) up in the clouds until near enough to come down. */
+  high?: number;
 }
 
 /** Walkways between a ship's decks (craft metres: x, y, deck height): points, and which pairs are joined by a clear way. */

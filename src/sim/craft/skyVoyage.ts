@@ -88,6 +88,11 @@ export function setOff(ctx: SimContext, f: Fleet, leg: Leg, at: Vec2): void {
   f.end = ctx.state.tick + legTicks(ctx, f, at, leg.to);
   if (leg.target === undefined) delete f.target;
   else f.target = leg.target;
+  // Some legs are flown up in the clouds (raiders hide there; traders ride the calmer, faster air).
+  const r = dice(ctx.state, f, f.start ^ 0x5c1d);
+  const [lo, hi] = ctx.content.rules.skies.clouds;
+  if (r.next() < (ctx.content.crews[f.crew]?.clouds ?? 0)) f.high = Math.round(lo + r.next() * (hi - lo));
+  else delete f.high;
 }
 
 /** Arrived: it stays as long as the voyage's dice say. Far from anyone, one roll says how it went (it may be lost, or its prey). */

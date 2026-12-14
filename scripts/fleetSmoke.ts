@@ -1,8 +1,9 @@
 // SKY COMPANIES: traders, adventurers and raiders choose voyages by their needs, fly them as cheap units far off and as real ships with crews near a player, go ashore, and fold away again
 import { check, failures, openSpot, run as step, world } from './matterKit';
 import { CONTENT, thingDef } from '../src/content';
-import { choose, unitAt } from '../src/sim/craft/skyVoyage';
+import { choose, setOff, unitAt } from '../src/sim/craft/skyVoyage';
 import { clearSpot } from '../src/sim/craft/skyLive';
+import { steer } from '../src/sim/craft/crewHelm';
 import type { CraftDef, Entity, Fleet, SimContext, Skies } from '../src/types';
 import { isSkies } from '../src/types';
 import type { SimState } from '../src/types';
@@ -134,6 +135,34 @@ run(1.5);
 const called = fleets.find((f) => f.crew === 'raiders' && f.live !== undefined);
 const cs = called?.live !== undefined ? s.entities.get(called.live) : undefined;
 check('called (the cheat), a raider sloop comes out of the sky beside you, crewed', !!cs && cs.def === 'skySloop' && Math.abs(Math.hypot(cs.pos.x - me.pos.x, cs.pos.y - me.pos.y) - R.call) < 30, `${cs?.def} ${cs ? Math.hypot(cs.pos.x - me.pos.x, cs.pos.y - me.pos.y).toFixed(0) : ''} m`);
+
+// Some legs go up in the clouds: raiders most often, each at its own height in the clouds' band; the rest keep low.
+{
+  const [lo, hi] = R.clouds;
+  const share = (crew: string): number => {
+    const f = { ...fleets[0]!, crew, from: { x: 0, y: 0 } } as Fleet;
+    let up = 0;
+    for (let k = 0; k < 400; k++) {
+      s.tick += 7;
+      setOff(ctx, f, { id: 'trade', to: { x: 3000, y: 0 } } as Parameters<typeof setOff>[2], { x: 0, y: 0 });
+      if (f.high !== undefined) up += f.high >= lo && f.high <= hi ? 1 : -1000;
+    }
+    s.tick -= 2800;
+    return up / 400;
+  };
+  const traders = share('traders');
+  const raiders = share('raiders');
+  check('some legs are flown up in the clouds (raiders more often than traders), always within the clouds\' band', traders > 0.15 && traders < 0.35 && raiders > traders && raiders < 0.6, `traders ${traders}, raiders ${raiders}`);
+}
+if (cs?.craft) {
+  // Up into the clouds while the way is long, then down to cruise before it gets there (and its ship's air reaches that high).
+  const cd = thingDef(CONTENT, cs.def).craft as CraftDef;
+  const at = (z: number, ahead: number): number => {
+    const e = { ...cs, pos: { x: 0, y: 0 }, z, angle: 0 } as Entity;
+    return steer(e, cd, cs.craft as NonNullable<Entity['craft']>, ahead, 0, 0, 0, false, 420).climb;
+  };
+  check('a ship bound far off climbs up into the clouds, and sinks back to cruise near the end of its leg', at(100, 6000) > 0.9 && at(415, 6000) > 0 && at(420, 150) < -0.9 && cd.air.top >= R.clouds[1], `${at(100, 6000)} ${at(415, 6000)} ${at(420, 150)}, top ${cd.air.top}`);
+}
 
 // Seen from afar: a company with no ship built is one picture of its ship where its unit flies; a built one is drawn as itself.
 const distant = fleets.find((f) => !f.lost && f.live === undefined);
