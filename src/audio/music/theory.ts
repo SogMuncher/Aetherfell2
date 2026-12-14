@@ -50,6 +50,37 @@ export interface Chord {
   color: ChordColor;
   /** Bars this chord lasts. */
   bars: number;
+  /** Applied chord: it is the dominant (or leading-tone chord) of this degree, so it borrows that key's notes. */
+  of?: number;
+  /** Borrowed from another mode on the same tonic (a minor iv in major, a major V in minor). */
+  borrow?: ModeId;
+  /** Which chord tone is in the bass: 0 root, 1 third, 2 fifth. */
+  inv?: number;
+}
+
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const HARMONIC = [0, 2, 3, 5, 7, 8, 11];
+
+/**
+ * The seven notes in play while a chord sounds. An applied chord takes them from the key of the degree it leads to,
+ * letter by letter (V/V in C sharpens F, V/vi sharpens G), so melody and bass bend with it; a borrowed chord uses its mode.
+ */
+export function localScale(mode: readonly number[], c: Chord): readonly number[] {
+  if (c.borrow) return MODES[c.borrow];
+  if (c.of === undefined) return mode;
+  const of = ((c.of % 7) + 7) % 7;
+  const r = mode[of] ?? 0;
+  const minor = ((((mode[(of + 2) % 7] ?? 0) - r) % 12) + 12) % 12 === 3;
+  const key = minor ? HARMONIC : MAJOR;
+  return mode.map((m, d) => {
+    const p = r + (key[(((d - of) % 7) + 7) % 7] ?? 0);
+    return m + ((((p - m + 6) % 12) + 12) % 12) - 6;
+  });
+}
+
+/** Scale degree in the bass: the root, or the third or fifth when the chord is inverted. */
+export function bassDegree(c: Chord): number {
+  return c.degree + (c.inv === 1 ? 2 : c.inv === 2 ? 4 : 0);
 }
 
 /** Scale degrees (relative to the tonic) that make up a chord. */
@@ -73,7 +104,8 @@ export function chordDegrees(c: Chord): number[] {
 
 /** Pitch classes (0..11, relative to C) of a chord in a key. */
 export function chordPitchClasses(root: number, mode: readonly number[], c: Chord): number[] {
-  return chordDegrees(c).map((d) => (((root + degreeToSemis(mode, d)) % 12) + 12) % 12);
+  const scale = localScale(mode, c);
+  return chordDegrees(c).map((d) => (((root + degreeToSemis(scale, d)) % 12) + 12) % 12);
 }
 
 /**

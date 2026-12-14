@@ -2,6 +2,7 @@
  * Adding a mood = adding one entry to one of those tables. The conductor blends by itself. */
 import type { MeterId, StyleDef } from './styleTypes';
 import type { MoodSignals } from './signals';
+import type { Section } from './composer';
 import { STYLES_DANGER } from './stylesDanger';
 import { STYLES_DAY } from './stylesDay';
 import { STYLES_PLACES } from './stylesPlaces';
@@ -53,4 +54,22 @@ export interface MusicStatus {
   energy: number;
   voices: number;
   lastCue: string;
+}
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+/** What is playing, for the console. */
+export function statusOf(style: StyleId, s: Section | null, bpm: number, energy: number, voices: number, lastCue: string): MusicStatus {
+  return {
+    style,
+    styleName: STYLES[style].name,
+    section: s?.kind ?? '-',
+    key: s ? NOTE_NAMES[s.key] ?? '?' : '-',
+    mode: s?.modeId ?? '-',
+    tempo: Math.round(bpm),
+    meter: s?.meterId ?? 'four',
+    energy: Math.round(energy * 100) / 100,
+    voices,
+    lastCue,
+  };
 }

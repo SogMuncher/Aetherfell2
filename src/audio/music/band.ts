@@ -11,7 +11,7 @@ import { FEEL, Phrases, strumOf } from './phrasing';
 import { chordDegreeSet } from './composer';
 import { CHAOS } from './chaos';
 import type { Chord } from './theory';
-import { MusicRng, chordPitchClasses, degreeToSemis, mtof, voiceLead } from './theory';
+import { MusicRng, bassDegree, chordPitchClasses, degreeToSemis, mtof, voiceLead } from './theory';
 
 export { PRIORITY, midiOf } from './beat';
 export type { BarPlan, Beat } from './beat';
@@ -93,7 +93,7 @@ export class Band {
     const many = (l.voices ?? 1) > 1;
     const notes = many
       ? voiceLead(chordPitchClasses(b.sec.key, b.sec.mode, chord), this.voicings.get(i) ?? null, l.lo, l.hi, l.voices ?? 2)
-      : [midiOf(b.sec, chord.degree, l.lo, l.hi)];
+      : [midiOf(b.sec, b.plan.pedal ?? bassDegree(chord), l.lo, l.hi)];
     if (many) this.voicings.set(i, notes);
     for (const n of notes) this.play(l.instrument, b.channel(i, l), t, n, dur, (l.vel ?? 0.8) * (0.7 + energy * 0.3), PRIORITY.drone, l.bright);
   }
@@ -138,9 +138,12 @@ export class Band {
         }
         case 'bass': {
           const changes = sec.chordStarts[b.bar + 1] === true && this.rng.chance(FEEL.approach);
-          const h = this.bass.hit(sec, i, l, step, energy, chord.degree, changes ? (sec.chordAt[b.bar + 1]?.degree ?? null) : null);
+          const next = sec.chordAt[b.bar + 1];
+          const h = this.bass.hit(sec, i, l, step, energy, chord.degree, changes && next ? bassDegree(next) : null);
           if (!h) return;
-          const low = midiOf(sec, h.deg, l.lo, l.hi);
+          // A pedal holds its note through every chord; an inverted chord stands on its third or fifth.
+          const deg = plan.pedal ?? (h.deg === chord.degree ? bassDegree(chord) : h.deg);
+          const low = midiOf(sec, deg, l.lo, l.hi);
           const midi = h.up && low + 12 <= l.hi + 5 ? low + 12 : low;
           this.play(l.instrument, ch, t, midi, stepDur * h.len * 0.92, (l.vel ?? 0.85) * h.vel * human() * lift, pri);
           break;

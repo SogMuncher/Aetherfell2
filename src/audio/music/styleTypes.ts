@@ -9,6 +9,7 @@ import type { BassFigureId } from './bassLines';
 import type { MoodSignals } from './signals';
 import type { ChordColor, ModeId } from './theory';
 import type { InstrumentId } from './instruments';
+import type { HarmonyFlavour } from './harmonyData';
 
 export interface Meter {
   /** Sixteenth-note steps per bar. */
@@ -106,6 +107,8 @@ export interface StyleDef {
   progressions: readonly (readonly number[])[];
   /** Bars per chord options. */
   chordBars: readonly number[];
+  /** How eagerly this style reaches for applied, borrowed and mediant chords, pedals and suspensions (`harmonyData.ts` FLAVOUR). */
+  harmony?: Partial<HarmonyFlavour>;
   colors: Partial<Record<ChordColor, number>>;
   /** 0..0.5 shuffle on off-beat sixteenths. */
   swing: number;

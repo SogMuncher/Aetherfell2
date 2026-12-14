@@ -8,13 +8,14 @@ import { MusicMixer } from './mixer';
 import type { Channel } from './mixer';
 import type { GameView } from './signals';
 import { MoodTracker } from './signals';
-import { STYLES, bestStyle, styleScore } from './styles';
+import { STYLES, bestStyle, statusOf, styleScore } from './styles';
 import type { LayerDef, MusicStatus, StyleId } from './styles';
 import type { Section } from './composer';
 import { compose, nextKind, worldTheme } from './composer';
 import { MusicRng } from './theory';
 import { Band } from './band';
 import type { BarPlan, Beat } from './band';
+import { localSec } from './beat';
 import { CuePlayer } from './cuePlayer';
 import type { GridClock } from './cuePlayer';
 import { reactionFor } from './reactions';
@@ -24,8 +25,6 @@ import { dials } from './modulators';
 
 const LOOKAHEAD = 0.3;
 const SAMPLE_EVERY = 0.5;
-
-const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 export class MusicEngine {
   readonly mood = new MoodTracker();
@@ -53,6 +52,9 @@ export class MusicEngine {
   private pendingVotes = 0;
   private forced: StyleId | null = null;
   private plan: BarPlan | null = null;
+  /** The bar's plan once its second chord takes over, and the step where that happens. */
+  private halfPlan: BarPlan | null = null;
+  private halfStep = 8;
   private sampleTimer = 0;
   private level = 0.8;
   private started = false;
@@ -91,19 +93,7 @@ export class MusicEngine {
   }
 
   status(): MusicStatus {
-    const s = this.section;
-    return {
-      style: this.style,
-      styleName: STYLES[this.style].name,
-      section: s?.kind ?? '-',
-      key: s ? NOTE_NAMES[s.key] ?? '?' : '-',
-      mode: s?.modeId ?? '-',
-      tempo: Math.round(this.bpm),
-      meter: s?.meterId ?? 'four',
-      energy: Math.round((this.plan?.energy ?? 0) * 100) / 100,
-      voices: this.synth.active,
-      lastCue: this.lastCue,
-    };
+    return statusOf(this.style, this.section, this.bpm, this.plan?.energy ?? 0, this.synth.active, this.lastCue);
   }
 
   onEvent(ev: SimEvent, localId: number | null): void {
@@ -127,7 +117,8 @@ export class MusicEngine {
     const sec = this.section;
     const plan = this.plan;
     if (!sec || !plan) return null;
-    return { sec, plan, bar: this.bar, step: this.step, channel: (i, l) => this.channelFor(i, l), quiet: (r, t) => this.cues.quiet(r, t), sway: (t) => this.cues.swayAt(t) };
+    const p = this.halfPlan && this.step >= this.halfStep ? this.halfPlan : plan;
+    return { sec: localSec(sec, p.chord), plan: p, bar: this.bar, step: this.step, channel: (i, l) => this.channelFor(i, l), quiet: (r, t) => this.cues.quiet(r, t), sway: (t) => this.cues.swayAt(t) };
   }
 
   /** Call every frame. `view` is null when there is no local player yet. */
@@ -159,7 +150,7 @@ export class MusicEngine {
     const def = STYLES[style];
     const prev = this.section;
     const kind = def.urgent || !from ? 'main' : 'intro';
-    const sec = compose(this.rng, { style, def, kind, prev, theme: this.theme });
+    const sec = compose(this.rng, { style, def, kind, prev, theme: this.theme, mood: this.mood.current });
     if (from && from !== style) {
       this.mixer.setStyle(from, 0, STYLES[from].mix, t, def.urgent ? 0.8 : 5);
       // The new style's entrance cue wins; otherwise the old one says goodbye.
@@ -191,6 +182,7 @@ export class MusicEngine {
     if (!sec) return;
     const t = this.nextStepAt;
     if (this.step === 0) this.barStart(t);
+    else if (this.step === this.halfStep && this.halfPlan) this.halfStart(t);
     const cur = this.section ?? sec;
     const target = cur.tempo * this.tempoDial;
     this.bpm += (target - this.bpm) * this.glide;
@@ -239,7 +231,7 @@ export class MusicEngine {
     if (this.bar >= sec.bars) {
       this.sectionCount++;
       const kind = nextKind(this.rng, sec.def, sec.kind, this.sectionCount);
-      this.section = compose(this.rng, { style: this.style, def: STYLES[this.style], kind, prev: sec, theme: this.theme });
+      this.section = compose(this.rng, { style: this.style, def: STYLES[this.style], kind, prev: sec, theme: this.theme, mood: this.mood.current });
       this.bar = 0;
     } else if (this.bar > 1 && sec.kind !== 'rest' && this.rng.chance(TWISTS.turn)) {
       // Mid-section the arrangement turns: fresh twists over the style's own core, marked by a small fill.
@@ -273,7 +265,10 @@ export class MusicEngine {
     const chord = sec.chordAt[this.bar] ?? { degree: 0, color: 'triad', bars: 1 };
     const phraseBar = this.bar % 4;
     const melodyRests = (phraseBar === 1 || phraseBar === 3) && this.rng.chance(def.melody.space * 0.5);
-    this.plan = { t, chord, energy, active, melodyRests, last: this.bar === sec.bars - 1 };
+    const half = sec.halfAt[this.bar] ?? null;
+    this.plan = { t, chord, energy, active, melodyRests, last: this.bar === sec.bars - 1, half, pedal: sec.pedalAt[this.bar] ?? null };
+    this.halfPlan = half ? { ...this.plan, chord: half } : null;
+    this.halfStep = sec.meter.beats[Math.floor(sec.meter.beats.length / 2)] ?? Math.floor(sec.meter.steps / 2);
 
     const barDur = (15 / this.bpm) * sec.meter.steps;
     const beat = this.beat();
@@ -291,6 +286,20 @@ export class MusicEngine {
     if (l0 && this.rng.chance(CHAOS.rogue)) this.band.rogue(beat, this.rng.pick(ROGUES), this.channelFor(0, l0), t, stepDur);
     if (this.rng.chance(CHAOS.tempo)) this.bpm *= 1 + this.rng.range(-CHAOS.tempoBy, CHAOS.tempoBy);
     this.barSteps = sec.meter.steps - (this.rng.chance(CHAOS.shortBar) ? 1 + this.rng.int(2) : 0);
+  }
+
+  /** Halfway through a bar the second chord takes over: pads and drones move to it. */
+  private halfStart(t: number): void {
+    const sec = this.section;
+    const plan = this.halfPlan;
+    const beat = this.beat();
+    if (!sec || !plan || !beat) return;
+    const rest = (15 / this.bpm) * (sec.meter.steps - this.halfStep);
+    sec.def.layers.forEach((l, i) => {
+      if (!plan.active[i]) return;
+      if (l.role === 'pad') this.band.pad(beat, i, l, plan.chord, t, rest, plan.energy);
+      if (l.role === 'drone' && this.rng.chance(l.chance ?? 0.9)) this.band.drone(beat, i, l, plan.chord, t, rest, plan.energy);
+    });
   }
 
   private channelFor(i: number, l: LayerDef): Channel {

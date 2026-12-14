@@ -3,7 +3,7 @@ import type { Channel } from './mixer';
 import type { LayerDef } from './styles';
 import type { Section } from './composer';
 import type { Chord } from './theory';
-import { degreeToSemis } from './theory';
+import { degreeToSemis, localScale } from './theory';
 import type { SwayNow } from './sway';
 
 /** How important each role is when the orchestra is crowded (1 = never dropped). */
@@ -18,6 +18,22 @@ export interface BarPlan {
   active: boolean[];
   melodyRests: boolean;
   last: boolean;
+  /** Second chord from the middle of the bar. */
+  half?: Chord | null;
+  /** Degree the bass holds under this bar's chords. */
+  pedal?: number | null;
+}
+
+const views = new WeakMap<Chord, { sec: Section; view: Section }>();
+
+/** The section as heard under one chord: an applied or borrowed chord brings its own notes for melody, bass and cues. */
+export function localSec(sec: Section, chord: Chord): Section {
+  if (chord.of === undefined && !chord.borrow) return sec;
+  const hit = views.get(chord);
+  if (hit && hit.sec === sec) return hit.view;
+  const view = { ...sec, mode: localScale(sec.mode, chord) };
+  views.set(chord, { sec, view });
+  return view;
 }
 
 /** Where the music is right now: what the band needs to play one step. */
