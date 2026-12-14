@@ -174,7 +174,7 @@ export class BagWindow {
 
   /**
    * With the bag open the mouse is free, so things lying in the world can be pulled straight into
-   * it: press on a loose item in the view, drag it over the bag and let go. The sim decides whether
+   * it: press on a loose item in the view, drag it over the bag and let go, or just click it. The sim decides whether
    * you can actually reach it (distance and walls); this only finds what is under the cursor.
    */
   private listenToView(): void {
@@ -213,9 +213,12 @@ export class BagWindow {
     const end = (ev: PointerEvent): void => {
       const d = this.worldDrag;
       if (!d || d.pointer !== ev.pointerId) return;
-      if (d.ghost && this.targetAt(ev.clientX, ev.clientY) === 'doll' && this.inReach(d.entity) && itemDef(CONTENT, d.item)?.armour) {
+      if (!d.ghost) {
+        // A click, no drag: into the bag, wherever there is room.
+        if (this.inReach(d.entity)) this.cb.pickUp(d.entity);
+      } else if (this.targetAt(ev.clientX, ev.clientY) === 'doll' && this.inReach(d.entity) && itemDef(CONTENT, d.item)?.armour) {
         this.cb.wearFrom(d.entity);
-      } else if (d.ghost && this.targetAt(ev.clientX, ev.clientY) === 'bag' && this.inReach(d.entity)) {
+      } else if (this.targetAt(ev.clientX, ev.clientY) === 'bag' && this.inReach(d.entity)) {
         // It lands in the bag where you let go of it.
         this.area.landAt(d.item, ev.clientX, ev.clientY);
         this.cb.pickUp(d.entity);
