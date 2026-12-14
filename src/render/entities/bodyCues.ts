@@ -41,7 +41,8 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (sidestep) cues.add('sidestep');
   stanceNow = manning(e, world);
   if (stanceNow) cues.add('manning');
-  if (a && !a.swing && !a.charge && squaredUp(e, world)) cues.add('fighting');
+  // Squared up, a blow keeps the guard's footing under it (the arms play the blow over it).
+  if (a && squaredUp(e, world)) cues.add('fighting');
   if (world && swimming(world.tiles, e.pos.x, e.pos.y, e.z)) cues.add('swimming');
   else if (a && !a.onGround && !a.aloft && offGround >= AIR_AFTER) cues.add('airborne');
   return cues;
