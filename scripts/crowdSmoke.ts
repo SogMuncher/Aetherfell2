@@ -90,7 +90,7 @@ function compare(f: Friend, within: number): Diff {
       if (d <= within) missing++;
       continue;
     }
-    if (canon(JSON.parse(recordThing(g, host.tick).json)) !== canon(JSON.parse(slot.rec.json))) wrong++;
+    if (canon(JSON.parse(recordThing(g, host.tick, mine).json)) !== canon(JSON.parse(slot.rec.json))) wrong++;
   }
   const extra = [...mine.keys()].filter((id) => !host.entities.has(id)).length;
   return { wrong, missing, extra };
@@ -154,7 +154,7 @@ if (city) {
   // Things near a friend are never stale: they are looked over every update.
   const fp = body('friend')?.pos ?? { x: 0, y: 0 };
   const near = [...book.slots.values()].filter((s) => !s.e.player && Math.hypot(s.e.pos.x - fp.x, s.e.pos.y - fp.y) < FEED.near);
-  const stale = near.filter((s) => recordThing(s.e, host.tick).json !== s.rec.json).length;
+  const stale = near.filter((s) => recordThing(s.e, host.tick, host.entities).json !== s.rec.json).length;
   check('things near a friend are sent as they are this very update', near.length > 0 && stale === 0, `${stale} of ${near.length} behind`);
 
   // Everything a busy city does passes the friend's checks on host messages.

@@ -1,3 +1,4 @@
+import type { Skies } from './fleet';
 import type { Chunk, TileAccess } from './tiles';
 import type { Entity } from './entities';
 import type { Content, FactionId, ItemId, RealmId, ThingId } from './defs';
@@ -119,6 +120,8 @@ export interface SimState {
   absent: Record<string, Entity>;
   /** Homes travellers claimed by setting down a bed or hearth they made (missing in older saves). */
   homes?: Home[];
+  /** Sky companies of the land realm (sim/craft/skies.ts); absent until the first places are known. */
+  skies?: Skies;
   /** The code friends join this world by while it is hosted: kept with the save, so a save host that reloads opens
    * the same door and its party finds it again. */
   partyCode?: string;
