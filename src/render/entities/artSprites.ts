@@ -114,8 +114,11 @@ export class ArtSprites {
   private lastPrune = 0;
   /** When each thrower let go (NaN until its next picture takes the time). */
   private throws = new Map<number, number>();
-  /** Pixels per metre times this: the paperdoll paints the same bodies finer than the world does. */
-  constructor(private readonly detail = 1) {}
+  /** Pixels per metre times `detail`: the paperdoll paints the same bodies finer than the world does, and unlit by the scene (`scene` false: light painted in). */
+  constructor(
+    private readonly detail = 1,
+    private readonly scene = true,
+  ) {}
 
   /** Limb `k` of `region` of `e` alone, in what is worn there, from the side it was last seen: what flies off as it is cut. */
   limb(e: Entity, region: string, k: number): { sprite: Sprite; scale: number; colours: Uint32Array } | null {
@@ -123,7 +126,7 @@ export class ArtSprites {
     const alone = tr ? limbAlone(tr.bare, region, k) : null;
     if (!tr || !alone) return null;
     const def = dressed(`${tr.art}#${region}${k}`, alone, e.worn ?? {}, null, null).def;
-    const bank = new ArtBank(assemble(tr.art, def, tr.variant, e.npc ? CONTENT.roles[e.npc.role]?.dress : undefined), 1, itemCard);
+    const bank = new ArtBank(assemble(tr.art, def, tr.variant, e.npc ? CONTENT.roles[e.npc.role]?.dress : undefined), 1, itemCard, false, this.scene);
     return { sprite: bank.sprite('idle', 0, Math.max(0, tr.dir)), scale: tr.scale, colours: tr.colours };
   }
 
@@ -138,7 +141,7 @@ export class ArtSprites {
     if (!def) return null;
     let held = this.banks.get(`still|${id}`);
     if (!held) {
-      held = { bank: new ArtBank(assemble(id, def, 0), 1, itemCard), used: 0 };
+      held = { bank: new ArtBank(assemble(id, def, 0), 1, itemCard, false, this.scene), used: 0 };
       this.banks.set(`still|${id}`, held);
     }
     held.used = Infinity;
@@ -213,7 +216,7 @@ export class ArtSprites {
         for (let i = 0; i < BANKS / 4; i++) this.banks.delete(old[i]?.[0] ?? '');
       }
       const asm = assemble(id, def, tr.variant, dress);
-      held = { bank: new ArtBank(this.detail === 1 ? asm : { ...asm, ppm: asm.ppm * this.detail }, hand, itemCard, !thingDef(CONTENT, e.def).craft), used: time };
+      held = { bank: new ArtBank(this.detail === 1 ? asm : { ...asm, ppm: asm.ppm * this.detail }, hand, itemCard, !thingDef(CONTENT, e.def).craft, this.scene), used: time };
       this.banks.set(bkey, held);
     }
     held.used = time;

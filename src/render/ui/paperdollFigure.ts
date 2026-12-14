@@ -31,7 +31,7 @@ export class DollFigure {
   hover: string | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement, detail = 3) {
-    this.art = new ArtSprites(detail);
+    this.art = new ArtSprites(detail, false);
   }
 
   /** One step round (wheel notch or a drag across); +1 turns it clockwise seen from above. */

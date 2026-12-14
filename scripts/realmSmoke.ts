@@ -103,6 +103,8 @@ check('content validates (realms, portals, habitats)', validateContent(CONTENT).
         }
       }
     }
+    const roofAt = new Int16Array(S * S);
+    for (let i = 0; i < S * S; i++) roofAt[i] = Math.round(underAt(seed, x0 + (i % S), y0 + Math.floor(i / S)).ceil);
     const seen = new Uint8Array(S * S * Z);
     const todo: number[] = [];
     for (let i = 0; i < S * S; i++) if (!solidTile[i]) { seen[i * Z + floor] = 1; todo.push(i * Z + floor); }
@@ -116,7 +118,9 @@ check('content validates (realms, portals, habitats)', validateContent(CONTENT).
         const ni = ny * S + nx;
         if (solidTile[ni] || seen[ni * Z + nz] || v.shapeAt(x0 + nx, y0 + ny, nz) > 0) continue;
         seen[ni * Z + nz] = 1;
-        for (let zz = floor; zz < nz; zz++) if (v.shapeAt(x0 + nx, y0 + ny, zz) > 0) { above++; break; }
+        // Above the roof (cells from its clear height up), not on a floor built inside the hall (a gallery or a deck).
+        const roof = floor + (roofAt[ni] ?? 0);
+        for (let zz = roof; zz < nz; zz++) if (v.shapeAt(x0 + nx, y0 + ny, zz) > 0) { above++; break; }
         todo.push(ni * Z + nz);
       }
     }

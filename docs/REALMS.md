@@ -46,8 +46,14 @@
   `underBiome.ts`): regions ~`lattice.zone` m across (halls, caves, crypts, mines, archives, grottoes), likelier under
   the land biomes they `favours`. A biome sets rock/vein tiles, floors, 'rooms' or 'caves' shape, hall sizes, heights,
   link chance, rubble, doors (share locked) and scatter; its weighted **rooms** add pillars, wall `lining` (shelves),
-  a `gallery` (slab walkway on two walls + fine stair, `underLevels.ts`), `sink` (ramped pit), `pool` (flooded pit) and
-  scatter. `lattice.streams` = rivers of the dark alone (noise band; bridged where corridors/ways cross).
+  a `gallery` (slab walkway on two walls + fine stair, `underLevels.ts`), `tiers` (stacked floors, below), `sink`
+  (ramped pit), `pool` (flooded pit) and scatter. **Tiered halls** (`underTiers.ts`, written by `underLevels.ts`
+  `tierLevels`): squared halls ≥ 9 m across, clear of land rivers and caves, built `levels` floors high (2–3,
+  `height` m apart; the roof rises to fit): deck 1 round all four walls (2–3 tiles), deck 2 over two of them, an open
+  well in the middle to drop down, a flight from the floor along the well to deck 1 and one up deck 1 to deck 2
+  (`stairFine` a metre a tile, or a `rampLow`/`rampHigh` ramp half that, which narrows the decks to fit), flips rolled per
+  hall (kept off the doorway line), `holes` = deck tiles fallen in (never on the way up). Old halls, mines (ramps) and
+  archives (book stacks) dig them; dark rivers keep out of them; `tierSmoke.ts` climbs both flights and drops off the deck. `lattice.streams` = rivers of the dark alone (noise band; bridged where corridors/ways cross).
   Furnishing (`underFurnish.ts`): realm + biome + room scatter per hall; `at` middle/corner/wall/any/path (path = out in
   a corridor: traps); mounted things are felt onto a real wall face (`onWall`), never doorways or air; a spot another thing's body already covers is
   nudged 1.5 m or skipped (a chest never lands in a sarcophagus; `query.near` sees things made earlier the same tick).
@@ -137,4 +143,4 @@ Ruins are settlements gone to ruin: `village` layout in `content/sites.ts` with 
 - New building: `structures` recipe. New shape: append to `shapeTable.ts` (never renumber). New door kind: a tile with `shape: 'door'` named in `materials.door`.
 
 ## Checks
-`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `passageSmoke.ts`, `stairSmoke.ts`, `underSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`, `shipKindsSmoke.ts`, `helmSmoke.ts`.
+`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `passageSmoke.ts`, `stairSmoke.ts`, `underSmoke.ts`, `tierSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`, `shipKindsSmoke.ts`, `helmSmoke.ts`.

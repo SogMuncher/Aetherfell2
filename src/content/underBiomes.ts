@@ -27,6 +27,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
       { weight: 1, scatter: [{ thing: 'altar', chance: 1, at: 'middle' }, { thing: 'candles', chance: 0.8, at: 'corner' }, { thing: 'candles', chance: 0.8, at: 'corner' }] },
       { weight: 1, scatter: [{ thing: 'weaponRack', chance: 0.9, at: 'wall' }, { thing: 'weaponRack', chance: 0.6, at: 'wall' }, { thing: 'crate', chance: 0.6, at: 'corner' }] },
       { weight: 2, gallery: 'flagstone', scatter: [{ thing: 'raider', chance: 0.3, at: 'any' }] },
+      { weight: 3, tiers: { levels: 3, height: 4, deck: 'flagstone', holes: 0.03 }, scatter: [{ thing: 'raider', chance: 0.4, at: 'any' }, { thing: 'urn', chance: 0.6, at: 'corner' }] },
       { weight: 1, sink: 1.5, scatter: [{ thing: 'bonePile', chance: 0.8, at: 'any' }, { thing: 'bonePile', chance: 0.6, at: 'any' }] },
     ],
     scatter: [
@@ -105,6 +106,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
       { weight: 2, scatter: [{ thing: 'crate', chance: 1, at: 'any' }, { thing: 'barrel', chance: 0.8, at: 'any' }, { thing: 'oilBarrel', chance: 0.8, at: 'corner' }, { thing: 'oilBarrel', chance: 0.5, at: 'corner' }] },
       { weight: 1, sink: 2, pool: true },
       { weight: 1, gallery: 'darkPlanks', pillars: { tile: 'timberProp', every: 3 } },
+      { weight: 2, tiers: { levels: 3, height: 3, deck: 'darkPlanks', climb: 'ramp', holes: 0.06 } },
     ],
     scatter: [
       { thing: 'mineLamp', chance: 0.7, at: 'wall' },
@@ -128,6 +130,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
     rooms: [
       { weight: 3, lining: { tile: 'bookshelf', share: 0.85 }, scatter: [{ thing: 'lectern', chance: 0.7, at: 'any' }, { thing: 'candles', chance: 0.7, at: 'corner' }] },
       { weight: 2, gallery: 'darkPlanks', lining: { tile: 'bookshelf', share: 0.7 }, scatter: [{ thing: 'lectern', chance: 1, at: 'middle' }] },
+      { weight: 3, tiers: { levels: 3, height: 4, deck: 'darkPlanks' }, lining: { tile: 'bookshelf', share: 0.8 }, scatter: [{ thing: 'lectern', chance: 0.8, at: 'middle' }] },
       { weight: 1, pillars: { tile: 'bookshelf', every: 3 }, scatter: [{ thing: 'lectern', chance: 0.8, at: 'any' }, { thing: 'lectern', chance: 0.6, at: 'any' }, { thing: 'candles', chance: 1, at: 'corner' }] },
     ],
     scatter: [

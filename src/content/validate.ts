@@ -141,7 +141,7 @@ export function validateContent(c: Content): string[] {
     for (const [bid, b] of Object.entries(r.lattice?.biomes ?? {})) {
       const bw = `${w} biome '${bid}'`;
       const tiles = [b.wall, b.floor, b.corridorFloor, b.vein?.tile, b.rubble?.tile, b.doors?.tile, b.doors?.lockedTile];
-      for (const room of b.rooms) tiles.push(room.floor, room.pillars?.tile, room.lining?.tile, room.gallery);
+      for (const room of b.rooms) tiles.push(room.floor, room.pillars?.tile, room.lining?.tile, room.gallery, room.tiers?.deck);
       for (const t of tiles) if (t !== undefined) need(t in c.tileIds, bw, `tile '${t}'`);
       for (const sc of [...(b.scatter ?? []), ...b.rooms.flatMap((room) => room.scatter ?? [])]) need(sc.thing in c.things, bw, `thing '${sc.thing}'`);
     }

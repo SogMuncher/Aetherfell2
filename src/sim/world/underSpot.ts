@@ -8,6 +8,7 @@ import { nodeKey, PITCH, planFor } from './underPlan';
 import { biomeOf } from './underBiome';
 import { underDepth } from './underDepth';
 import { bend, doorOf, hall, inHall, link, roomTile } from './underRooms';
+import type { TierTile } from './underTiers';
 
 export { hall, hasHall } from './underRooms';
 
@@ -39,8 +40,10 @@ export interface UnderSpot {
   wall: TileKind;
   /** -1, or a level above: 0..2 a stair tile from its foot, 3 a gallery walkway (underRooms.ts). */
   upper: number;
-  /** What that level is made of. */
+  /** What that level is made of (a tiered hall's decks and flights too). */
   upperTile: TileKind;
+  /** Stacked floors over this tile (underTiers.ts), or null. */
+  tier: TierTile | null;
 }
 
 type Lattice = NonNullable<RealmDef['lattice']>;
@@ -48,7 +51,7 @@ const FALLBACK: Lattice = { tile: 'caveRock', shell: 2, corridor: 4, hall: 7, wa
 const lattice = (): Lattice => CONTENT.realms['underworld']?.lattice ?? FALLBACK;
 export const underFloor = (): number => CONTENT.realms['underworld']?.floor ?? 2;
 
-const make = (spot: Spot, ceil: number, wall: TileKind, tile: TileKind | null = null): UnderSpot => ({ spot, ceil, bed: underFloor(), level: Number.NaN, tile, deck: null, wall, upper: -1, upperTile: wall });
+const make = (spot: Spot, ceil: number, wall: TileKind, tile: TileKind | null = null): UnderSpot => ({ spot, ceil, bed: underFloor(), level: Number.NaN, tile, deck: null, wall, upper: -1, upperTile: wall, tier: null });
 
 /** The deck tile of the way of this rank (its bridge deck on the surface). */
 function deckOf(rank: number): TileKind {
@@ -110,7 +113,7 @@ export function underAt(seed: number, x: number, y: number): UnderSpot {
   // Rivers of the dark alone: a winding band where the noise crosses its middle, in the parts of the land that have them.
   const st = L.streams;
   const great = s.spot === 'hall' && planFor(seed, Math.floor(x / PITCH), Math.floor(y / PITCH)).boost.has(nodeKey(Math.floor(x / PITCH), Math.floor(y / PITCH)));
-  if (st && !great && valueNoise(seed + 4202, x / (st.scale * 4), y / (st.scale * 4)) < st.share) {
+  if (st && !great && !s.tier && valueNoise(seed + 4202, x / (st.scale * 4), y / (st.scale * 4)) < st.share) {
     const edge = (Math.abs(valueNoise(seed + 4201, x / st.scale, y / st.scale) - 0.5) - st.width) * st.scale * 2;
     if (edge < L.water.bank) {
       const crossing = s.spot === 'corridor' || s.spot === 'way';
@@ -122,6 +125,7 @@ export function underAt(seed: number, x: number, y: number): UnderSpot {
           s.spot = crossing ? 'bridge' : 'water';
           s.tile = null;
           s.upper = -1;
+          s.tier = null;
         }
       }
     }
@@ -136,9 +140,16 @@ function dryAt(seed: number, x: number, y: number, L: Lattice, nb: UnderBiomeDef
     const rt = roomTile(seed, x, y, g);
     const great = planFor(seed, g.i, g.j).boost.has(nodeKey(g.i, g.j));
     const lift = nb.shape === 'caves' ? Math.round((valueNoise(seed + 4113, x / 6, y / 6) - 0.5) * 4) : 0;
-    const s = make('hall', (great ? Math.max(nb.height, L.hall) : nb.height) + lift, wall, rt.tile ?? floorOf(seed, x, y, nb, g.room.floor ?? nb.floor));
+    // A flight's foot is always bare floor (no fallen stone in the way).
+    const plain = rt.tier?.flight ? tileCode(g.room.floor ?? nb.floor) : null;
+    const s = make('hall', (great ? Math.max(nb.height, L.hall) : nb.height) + lift, wall, rt.tile ?? plain ?? floorOf(seed, x, y, nb, g.room.floor ?? nb.floor));
     s.upper = rt.upper;
     if (g.room.gallery !== undefined) s.upperTile = tileCode(g.room.gallery);
+    if (rt.rise > 0) {
+      s.ceil = Math.max(s.ceil, rt.rise);
+      s.tier = rt.tier;
+      if (g.room.tiers) s.upperTile = tileCode(g.room.tiers.deck);
+    }
     if (rt.sink > 0) {
       s.bed -= rt.sink;
       s.ceil += Math.round(rt.sink);
