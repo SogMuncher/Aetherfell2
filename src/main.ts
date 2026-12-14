@@ -169,7 +169,6 @@ function handleUi(actions: UiAction[]): void {
       // This Escape already freed the mouse and opened the settings (see below).
     } else {
       ui.toggle(a);
-      if (ui.blocking) input.mouse.release();
     }
   }
 }
@@ -206,6 +205,7 @@ function frame(now: number): void {
   })();
   const uiActions = input.poll();
   if (running) handleUi(uiActions);
+  if (running) input.mouse.follow(ui.blocking);
   if (running) input.turn(dt);
 
   stepWorld(now);

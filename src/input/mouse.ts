@@ -14,9 +14,11 @@ export class Mouse {
   private buttons = new Set<number>();
   private pressedButtons = new Set<number>();
 
-  constructor(element: HTMLElement) {
+  private wasFree = false;
+
+  constructor(private readonly element: HTMLElement) {
     element.addEventListener('click', () => {
-      if (!this.locked && this.wantsLock()) void element.requestPointerLock();
+      if (!this.locked && this.wantsLock()) this.capture();
     });
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked;
@@ -57,5 +59,20 @@ export class Mouse {
 
   release(): void {
     if (this.locked) document.exitPointerLock();
+  }
+
+  /** Asks for the pointer; the browser may say no (no recent click or key), and then a click on the view takes it. */
+  capture(): void {
+    Promise.resolve(this.element.requestPointerLock()).catch(() => {});
+  }
+
+  /**
+   * Called every frame: keeps the pointer in step with the windows, whatever opened them (a key, a chest, a talk).
+   * It is freed the moment one that needs it shows, and caught again when the last one closes, if the page may still take it.
+   */
+  follow(free: boolean): void {
+    if (free && this.locked) this.release();
+    if (!free && this.wasFree && !this.locked && this.wantsLock() && (navigator.userActivation?.isActive ?? true)) this.capture();
+    this.wasFree = free;
   }
 }
