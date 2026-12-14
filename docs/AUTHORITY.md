@@ -93,8 +93,8 @@ let a realm's own rules know where they run (a realm is a world; who runs it is 
   News, copies in 16 KB pieces, its players (`here`) and grant requests (`low`) come up it; the record (`journalFrom` the
   first changed line, `seen`, weather) goes down every 10 ticks when it changed, every 100 anyway.
 - `RealmRun` (the friend): its own host on the realm's station; it rebases its outbox on each record, adopts the save host's
-  weather, sends one copy piece a tick while the link has room, a new copy every 20 ticks at most and every 60 at least, waiting
-  longer after a big one so copies average about 12 KB/s; after the link drops it redials and starts copies over (`again`).
+  weather, sends copy pieces while the link has room, at most 64 KB/s (`COPY_BURST`: a whole copy after a failover must not take a friend's upload), a new copy every 20 ticks at most and every 60 at least, waiting
+  longer after a big one so copies average about 12 KB/s; after the link drops, or a dial to the save host never opens (it is reloading), it redials every 2 s and starts copies over (`again`).
 - The code stays the party's door: a friend whose character is in a realm a friend runs is told `go` (the station); if it
   cannot reach the station (`hello.cannot`), the save host carries its link over the party link (`via`, `CarriedRoad`).
 - A friend's guest gives up on a station that does not open in 8 s and goes back through the code.
