@@ -92,7 +92,7 @@ try {
     const h = await cdp.send('Runtime.getHeapUsage');
     const g = await p.evaluate(() => window.__probe.gpu());
     const c = await p.evaluate(() => window.__probe.canvases());
-    const w = await p.evaluate(() => { const s = window.aetherfell.sim().state; return { things: s.entities.size, bricks: s.volume.bricks.size, chunks: s.chunks.size, asleep: [...s.asleep.values()].reduce((a, l) => a + l.length, 0) }; });
+    const w = await p.evaluate(() => { const s = window.aetherfell.sim().state; return { tick: s.tick, things: s.entities.size, bricks: s.volume.bricks.size, chunks: s.chunks.size, asleep: [...s.asleep.values()].reduce((a, l) => a + l.length, 0) }; });
     const row = { name, heapMB: +(h.usedSize / 1048576).toFixed(1), gpuMB: +(g.total / 1048576).toFixed(1), canvasMB: +(c.bytes / 1048576).toFixed(1), frameMs: +f.mean.toFixed(1), p95: +f.p95.toFixed(1), worst: +f.max.toFixed(0), over50: f.over50, frames: f.n, ...w };
     rows.push(row);
     console.log('ROW', JSON.stringify(row));
@@ -112,10 +112,10 @@ try {
   await cheat('realm', 'underworld'); await measure('underworld', 25000);
   await cheat('realm', 'overworld'); await p.waitForTimeout(10000);
   for (let k = 0; k < 10; k++) { await cheat('ahead', 3000); await p.waitForTimeout(8000); }
-  await measure('after 30 km', 10000);
+  await measure('after 30 km', 60000);
   writeFileSync('shots/rows.json', JSON.stringify(rows, null, 1));
   console.log('TABLE');
-  for (const r of rows) console.log(`| ${r.name} | ${r.heapMB} | ${r.gpuMB} | ${r.canvasMB} | ${r.frameMs} | ${r.p95} | ${r.worst} | ${r.over50}/${r.frames} | ${r.things} | ${r.bricks} |`);
+  for (const r of rows) console.log(`| ${r.name} | ${r.heapMB} | ${r.gpuMB} | ${r.canvasMB} | ${r.frameMs} | ${r.p95} | ${r.worst} | ${r.over50}/${r.frames} | ${r.things} | ${r.bricks} | ${r.chunks} | ${r.tick} |`);
   if (errs.length) { console.log('PAGE ERRORS', errs.slice(0, 5).join('\n')); }
   await b.close();
 } catch (e) { console.log('FAIL', e); code = 1; } finally { server.kill(); }
