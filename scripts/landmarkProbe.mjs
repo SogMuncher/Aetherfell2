@@ -15,7 +15,7 @@ let code = 0;
 try {
   for (let i = 0; i < 120; i++) { if (await fetch(`http://localhost:${PORT}/`).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 500)); }
   const b = await chromium.launch({ channel: 'chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await b.newPage({ viewport: { width: 640, height: 360 } });
+  const p = await b.newPage({ viewport: { width: 960, height: 540 } });
   p.setDefaultTimeout(600000);
   const frames = (n) => p.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const errs = [];
@@ -47,15 +47,15 @@ try {
     await cheat('toCoords', `${Math.round(x)} ${Math.round(y)}`);
     await p.waitForTimeout(1500);
     await p.evaluate(([up, yaw, pitch]) => { const s = window.aetherfell.sim(); const e = s.state.entities.get(Object.values(s.state.players)[0]); e.z += up; e.vel.z = 0; const m = window.aetherfell.input.mouse; m.yaw = yaw; m.pitch = pitch; }, [up, Math.atan2(-Math.sin(side), -Math.cos(side)), pitch]);
-    await p.waitForTimeout(20000);
+    await p.waitForTimeout(30000);
     await p.evaluate(([yaw, pitch]) => { const m = window.aetherfell.input.mouse; m.yaw = yaw; m.pitch = pitch; }, [Math.atan2(-Math.sin(side), -Math.cos(side)), pitch]);
     await shot(name, 20);
   };
-  await view('1-far-1200m', 1200, Math.PI / 2, 4);
-  await view('2-far-600m', 600, Math.PI / 2, 4);
-  await view('3-mid-250m', 250, Math.PI / 2, 4);
-  await view('4-near-70m', 70, Math.PI / 2, 2, 0.3);
-  await view('5-side-400m', 400, 0, 30, -0.05);
+  await view('1-far-1000m-high', 1000, Math.PI / 2, 70, -0.04);
+  await view('2-far-600m-high', 600, Math.PI / 2, 40, -0.03);
+  await view('3-mid-300m', 300, Math.PI / 2, 14, 0.02);
+  await view('4-near-120m', 120, Math.PI / 2, 4, 0.18);
+  await view('5-west-450m-high', 450, Math.PI, 35, -0.03);
   if (errs.length) console.log('page errors:', errs.slice(0, 5).join('\n'));
   await b.close();
 } catch (e) { console.log('FAIL', e); code = 1; } finally { server.kill(); }
