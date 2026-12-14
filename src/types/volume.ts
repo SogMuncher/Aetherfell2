@@ -33,8 +33,12 @@ export function fineIndex(fx: number, fy: number, fz: number): number {
 }
 
 export interface FineCells {
-  readonly shape: Uint8Array;
-  readonly mat: Uint8Array;
+  /** Shape and material of fine cell `i` (`fineIndex`); 0 where none. */
+  shapeAt(i: number): number;
+  matAt(i: number): number;
+  put(i: number, shape: number, mat: number): void;
+  /** Every half of every split cell, empty halves included. */
+  each(f: (i: number, shape: number, mat: number) => void): void;
 }
 
 /** Lasting number of a brick, from its place in the grid. */
