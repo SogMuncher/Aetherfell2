@@ -1,4 +1,4 @@
-// Who sails the skies: the posts a crew keeps aboard, each kind of ship's company, and the people who crew them (sky hands, adventurers; raiders are the ground's own)
+// Who sails the skies: the posts a crew keeps aboard, each kind of ship's company (and what drives it), and the people who crew them (sky hands, adventurers; raiders are the ground's own)
 import type { CrewDef, CrewPostDef, ThingDef, ThingId } from '../types';
 import { FOLK_VOICE, TRAVELLER_VOICE } from './speech';
 import { STYLES } from './living';
@@ -22,9 +22,21 @@ export const CREW_POSTS: Record<string, CrewPostDef> = {
 
 /** Companies, by what they are out for (sim/craft voyages choose by their needs); the ship is their kind's own. */
 export const CREWS: Record<string, CrewDef> = {
-  traders: { person: 'skyhand', ship: 'skyCog', posts: ['helm', 'navigator', 'engine', 'cook', 'hand', 'hand'], rest: 'hammock' },
-  adventurers: { person: 'adventurer', ship: 'skySkiff', posts: ['helm', 'lookout', 'navigator', 'hand'], rest: 'hammock' },
-  raiders: { person: 'raider', ship: 'skySloop', posts: ['helm', 'lookout', 'engine', 'hand', 'hand', 'hand'], rest: 'hammock' },
+  traders: {
+    person: 'skyhand', ship: 'skyCog', posts: ['helm', 'navigator', 'engine', 'cook', 'hand', 'hand'], rest: 'hammock',
+    fleets: 4, homes: ['city', 'megacity', 'village'], needs: { coin: 0.09, stores: 0.05, rest: 0.035 }, voyages: ['trade', 'resupply', 'home'],
+    names: ['Gilded Gull', 'Patient Mare', 'Saltwind', 'Copper Kettle', 'Long Ledger', 'Morning Bale', 'Second Chance', 'Weigher\'s Luck'],
+  },
+  adventurers: {
+    person: 'adventurer', ship: 'skySkiff', posts: ['helm', 'lookout', 'navigator', 'hand'], rest: 'hammock',
+    fleets: 2, homes: ['village', 'hamlet', 'city'], needs: { glory: 0.1, coin: 0.04, rest: 0.05 }, voyages: ['delve', 'trade', 'home'],
+    names: ['Lantern Company', 'the Far Seekers', 'Brass Oath', 'the Wayward Five', 'Ember Band', 'the Last Map'],
+  },
+  raiders: {
+    person: 'raider', ship: 'skySloop', posts: ['helm', 'lookout', 'engine', 'hand', 'hand', 'hand'], rest: 'hammock',
+    fleets: 2, homes: ['ruin', 'camp', 'fen', 'watchtower'], needs: { plunder: 0.11, stores: 0.06, rest: 0.03 }, voyages: ['prowl', 'raid', 'home'],
+    names: ['Red Kestrel', 'the Gallows Wind', 'Black Tithe', 'Crow\'s Due', 'Hollow Moon', 'the Knife Cloud'],
+  },
 };
 
 /** People of the sky: hands who crew traders' ships, and adventuring parties in skiffs of their own. */

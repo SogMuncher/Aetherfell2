@@ -4,6 +4,7 @@ import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import type { Entity, InputSnapshot, SimEvent } from '../src/types';
 import { emptyInput, shapeByte } from '../src/types';
+import { calmSkies } from './smokeKit';
 
 let failed = 0;
 /** How many checks have failed so far. */
@@ -31,6 +32,7 @@ export function world(seed = 4242): { sim: Simulation; me: Entity } {
   w.wind = { x: 0, y: 0 };
   w.windTarget = { x: 0, y: 0 };
   w.nextShift = 1e9;
+  calmSkies(sim);
   return { sim, me };
 }
 export function flatten(sim: Simulation, x: number, y: number, r: number, kind: number): void {

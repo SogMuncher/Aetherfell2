@@ -118,7 +118,8 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
   // Lively things, and resting ones whose turn it is (lod.rest): a city's thousands of props cost nothing in between.
   for (const list of [ctx.query.lively(), ctx.query.resting()]) for (const e of list) {
     // Bodies far from every player sleep: their ground may not even be loaded, and asking for it would regrow it every tick.
-    if (e.dead) continue;
+    // Fittings bolted to a craft are set in place by the craft's motion (craftMotion.ts): nothing here moves them.
+    if (e.dead || (e.ride && !e.actor && e.heldBy === null)) continue;
     // At rest (a still thing, or folk standing on their feet): looked at once every `lod.rest` ticks (times the pace
     // further off), so a lost floor still drops it.
     if (e.heldBy === null && (still(e) || standing(e)) && e.thrownBy === null && (state.tick + e.id) % (rest * ctx.every(e.pos.x, e.pos.y)) !== 0) continue;
@@ -173,6 +174,8 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     const r = d.body.radius;
     // Solid things only block below their top; walkers and gliders can step up a little onto them.
     const clear = e.z + (e.actor ? MAX_STEP : 0.05);
+    // Aboard a craft, the land's trees and rocks under the hull do not stand in the way on its deck.
+    const land = e.aboard != null ? Infinity : clear;
     // Horizontal movement with sliding along walls.
     // Knockback rides on top of the body's own velocity.
     // So does the current of running water (things it carries keep its speed in their own).
@@ -181,15 +184,15 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     const ky = (e.kb?.y ?? 0) + flow.y;
     // A walker with its middle clear but its edge inside a wall of the ground (set down or shoved there) would stand stuck
     // for good, every step still touching that wall: it is set just clear of it, to the nearest spot round it that is free.
-    if (e.actor && topAt(tiles, e.pos.x, e.pos.y, r) > clear && !(solidTop(tiles, e.pos.x, e.pos.y) > clear)) unstick(tiles, vol, e, r, clear, d.body.height);
+    if (e.actor && topAt(tiles, e.pos.x, e.pos.y, r) > land && !(solidTop(tiles, e.pos.x, e.pos.y) > clear)) unstick(tiles, vol, e, r, clear, d.body.height);
     const nx = e.pos.x + (e.vel.x + kx) * dt;
-    if (!(topAt(tiles, nx, e.pos.y, r) > clear) && !volumeBlocked(vol, nx, e.pos.y, r * 0.8, clear, headAt(tiles, e, d, nx, e.pos.y)) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
+    if (!(topAt(tiles, nx, e.pos.y, r) > land) && !volumeBlocked(vol, nx, e.pos.y, r * 0.8, clear, headAt(tiles, e, d, nx, e.pos.y)) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
       e.pos.x = nx;
     } else {
       struck = bounce(ctx, e, d, 'x') || struck;
     }
     const ny = e.pos.y + (e.vel.y + ky) * dt;
-    if (!(topAt(tiles, e.pos.x, ny, r) > clear) && !volumeBlocked(vol, e.pos.x, ny, r * 0.8, clear, headAt(tiles, e, d, e.pos.x, ny)) && !(onGround0 && e.actor && tiles.ground(e.pos.x, ny) - floor0 > MAX_STEP)) {
+    if (!(topAt(tiles, e.pos.x, ny, r) > land) && !volumeBlocked(vol, e.pos.x, ny, r * 0.8, clear, headAt(tiles, e, d, e.pos.x, ny)) && !(onGround0 && e.actor && tiles.ground(e.pos.x, ny) - floor0 > MAX_STEP)) {
       e.pos.y = ny;
     } else {
       struck = bounce(ctx, e, d, 'y') || struck;
@@ -205,7 +208,7 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     // Vertical. Gliders sink slowly; the player system sets their fall speed.
     const floor = floorUnder(tiles, vol, e, d);
     // Gliders, climbers (on a chain), flying creatures and flyers (a debug cheat) steer their own climb and fall.
-    if (!e.player?.gliding && !e.player?.climbing && !e.crew?.climb && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * dt;
+    if (!e.player?.gliding && !e.player?.climbing && !e.crew?.climb && !e.crew?.down && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * dt;
     const z0 = e.z;
     e.z += e.vz * dt;
     stirWater(ctx, e, d, z0);

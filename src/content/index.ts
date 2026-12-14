@@ -3,6 +3,7 @@ import { RAIDS } from './raids';
 import { BIOMES } from './biomes';
 import { BRAINS, FACTIONS, HABITATS } from './living';
 import { CREWS, CREW_POSTS } from './crews';
+import { VOYAGES } from './voyages';
 import type { Content } from '../types';
 import { EFFECTS } from './effects';
 import { PARTICLES } from './particles';
@@ -111,6 +112,7 @@ export const CONTENT: Content = {
   brains: BRAINS,
   crews: CREWS,
   crewPosts: CREW_POSTS,
+  voyages: VOYAGES,
   factions: FACTIONS,
   loot: LOOT,
   habitats: HABITATS,

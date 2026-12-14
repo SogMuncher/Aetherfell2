@@ -1,6 +1,7 @@
 // Host: what each friend is sent, only what changed since an update they have, nearest first within a budget per update
 import type { Entity, SimState, Vec2 } from '../types';
 import { alwaysSent } from './messages';
+import { sentPlace } from './riders';
 import { type ThingRec, packJson, patchJson, recordThing, thingJson } from './wire';
 
 /** How updates to friends are shaped. Sizes are bytes of JSON before squeezing (about 6x smaller on the line). */
@@ -29,12 +30,13 @@ interface Slot {
   look: number[];
 }
 
-function glance(e: Entity, into: number[]): number[] {
+function glance(e: Entity, into: number[], all: ReadonlyMap<number, Entity>): number[] {
   const a = e.actor;
-  into[0] = e.pos.x;
-  into[1] = e.pos.y;
-  into[2] = e.z;
-  into[3] = e.angle;
+  const p = sentPlace(e, all);
+  into[0] = p ? p.x : e.pos.x;
+  into[1] = p ? p.y : e.pos.y;
+  into[2] = p ? p.z : e.z;
+  into[3] = p ? p.angle : e.angle;
   into[4] = e.hp;
   into[5] = e.heldBy ?? -1;
   into[6] = a?.swing?.t ?? -1;
@@ -43,9 +45,10 @@ function glance(e: Entity, into: number[]): number[] {
 }
 
 /** Whether what `glance` saw is unchanged (no garbage made for the thousands of things that are). */
-function glancesSame(look: number[], e: Entity): boolean {
+function glancesSame(look: number[], e: Entity, all: ReadonlyMap<number, Entity>): boolean {
   const a = e.actor;
-  return look[0] === e.pos.x && look[1] === e.pos.y && look[2] === e.z && look[3] === e.angle && look[4] === e.hp && look[5] === (e.heldBy ?? -1) && look[6] === (a?.swing?.t ?? -1) && look[7] === (a?.charge?.t ?? -1);
+  const p = e.ride || e.aboard != null ? sentPlace(e, all) : null;
+  return look[0] === (p ? p.x : e.pos.x) && look[1] === (p ? p.y : e.pos.y) && look[2] === (p ? p.z : e.z) && look[3] === (p ? p.angle : e.angle) && look[4] === e.hp && look[5] === (e.heldBy ?? -1) && look[6] === (a?.swing?.t ?? -1) && look[7] === (a?.charge?.t ?? -1);
 }
 
 /**
@@ -69,12 +72,12 @@ export class ThingBook {
       for (const c of centers) d2 = Math.min(d2, (e.pos.x - c.x) ** 2 + (e.pos.y - c.y) ** 2);
       if (!always && d2 > reach) continue;
       const was = old.get(e.id);
-      const still = !!was && was.e === e && glancesSame(was.look, e);
-      const look = was && still ? was.look : glance(e, was?.look ?? []);
+      const still = !!was && was.e === e && glancesSame(was.look, e, state.entities);
+      const look = was && still ? was.look : glance(e, was?.look ?? [], state.entities);
       const fresh = !still || d2 <= near || (e.id + this.turn) % FEED.recheck === 0;
       let rec = was?.rec;
       if (fresh || !rec) {
-        if (!rec || rec.json !== thingJson(e, state.tick)) rec = recordThing(e, state.tick);
+        if (!rec || rec.json !== thingJson(e, state.tick, state.entities)) rec = recordThing(e, state.tick, state.entities);
       }
       next.set(e.id, { rec, e, always, look });
     }
