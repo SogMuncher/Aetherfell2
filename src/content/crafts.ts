@@ -48,6 +48,49 @@ function goods(f: ShipFrame, rows: readonly (readonly [string, number, number])[
   });
 }
 
+/** How a kind is dressed: its pennant and figurehead, and how many hammocks hang in its hold. */
+interface Dress {
+  pennant: string;
+  head: string;
+  hammocks: number;
+}
+
+/**
+ * What makes it look lived in: a pennant at the bowsprit's end and another astern, a figurehead under the stem, the
+ * bell forward, a galley stove and chart table in the cabin, hammocks slung along the hold's sides, coiled rope by the
+ * stays and ballast bags hung over the rail between them.
+ */
+function dress(f: ShipFrame, d: Dress): Fitting[] {
+  const p = f.plan;
+  const { yc } = f;
+  const L = p.length;
+  const inner = (x: number): number => p.beam * f.width(x) - 1.2;
+  const cabin = Math.min(2.2, p.beam * f.width(1) - 1.4);
+  const sling = p.beam * 0.8 - 0.9;
+  const out: Fitting[] = [
+    { thing: d.pennant, at: [L - 1.3 + p.bowsprit, yc, p.main + 1] },
+    { thing: d.pennant, at: [0.6, yc - 2, p.quarter] },
+    { thing: d.head, at: [L + 0.3, yc, p.main - 1.3] },
+    { thing: 'shipBell', at: [p.hatch + 4.2, yc + Math.min(1.4, inner(p.hatch + 4.2)), p.main] },
+    { thing: 'galleyStove', at: [0.9, yc - cabin, p.main] },
+    { thing: 'chartTable', at: [p.aft - 2.3, yc + Math.min(1.9, cabin), p.main], face: Q },
+  ];
+  for (let i = 0; i < d.hammocks; i++) {
+    const x = p.aft - 1 + Math.floor(i / 2) * 2.4;
+    out.push({ thing: 'hammock', at: [x, yc + (i % 2 ? sling : -sling), p.floor] });
+  }
+  p.stays.forEach((x, i) => {
+    const side = i % 2 ? -1 : 1;
+    out.push({ thing: 'ropeCoil', at: [x + 0.9, yc + side * inner(x + 0.9), p.main], face: x });
+    const next = p.stays[i + 1];
+    if (next === undefined) return;
+    // Ballast bags hooked over the bulwark's cap, hanging outboard, half-way between two stays.
+    const m = Math.round((x + next) / 2) + 0.25;
+    for (const s of [-1, 1]) out.push({ thing: 'sandbags', at: [m, f.edgeY(m, s) + 0.25 + s * 0.25, p.main + 0.1], face: s * Q });
+  });
+  return out;
+}
+
 /** The party's own airship (a horn calls it): a sturdy all-rounder. */
 export const AIRSHIP_PLAN: ShipPlan = {
   length: 22,
@@ -147,6 +190,7 @@ export const AIRSHIP: CraftDef = shipCraft(AIRSHIP_PLAN, fly(9, 0.5, 0.35, 4, 0.
   ...stations(f, 600),
   ...goods(f, [['crate', 8.6, -2.05], ['crate', 8.6, -2.05], ['barrel', 7.5, -1.85], ['crate', 11.4, -2.05], ['barrel', 12.4, -1.85], ['crate', 9.2, 2.05], ['crate', 10.4, 2.05], ['barrel', 8, 1.95]]),
   ...lamps(f, [9, 16]),
+  ...dress(f, { pennant: 'pennantWhite', head: 'figurehead', hammocks: 2 }),
 ]);
 
 export const SKY_COG: CraftDef = shipCraft(COG_PLAN, fly(6, 0.35, 0.22, 3, 0.7, 0.8), (f) => [
@@ -156,18 +200,24 @@ export const SKY_COG: CraftDef = shipCraft(COG_PLAN, fly(6, 0.35, 0.22, 3, 0.7, 
     ['crate', 8, 3], ['crate', 9.2, 3], ['crate', 9.2, 3], ['barrel', 10.4, 2.8], ['crate', 16.5, 2.4], ['barrel', 17.6, 2], ['crate', 16.5, -2.4],
   ]),
   ...lamps(f, [9, 16, 19]),
+  ...dress(f, { pennant: 'pennantGold', head: 'figurehead', hammocks: 4 }),
+  // Goods that would not fit below, lashed down on deck under nets.
+  { thing: 'cargoNet', at: [17.8, f.yc + 2.4, COG_PLAN.main], face: 0.2 },
+  { thing: 'cargoNet', at: [8.2, f.yc - 2.6, COG_PLAN.main], face: -0.1 },
 ]);
 
 export const SKY_SLOOP: CraftDef = shipCraft(SLOOP_PLAN, fly(13, 0.7, 0.5, 5, 1, 0.6), (f) => [
   ...stations(f, 1200),
   ...goods(f, [['crate', 6.8, -1.6], ['barrel', 7.8, 1.5], ['barrel', 11.5, -1.4]]),
   ...lamps(f, [7, 13]),
+  ...dress(f, { pennant: 'pennantRed', head: 'skullhead', hammocks: 4 }),
 ]);
 
 export const SKY_SKIFF: CraftDef = shipCraft(SKIFF_PLAN, fly(10, 0.55, 0.4, 4.5, 0.8, 0.65), (f) => [
   ...stations(f, 1200),
   ...goods(f, [['crate', 6.8, -1.9], ['barrel', 7.8, 1.8], ['crate', 12.4, -1.9], ['crate', 12.4, 1.9]]),
   ...lamps(f, [8, 14]),
+  ...dress(f, { pennant: 'pennantBlue', head: 'figurehead', hammocks: 4 }),
 ]);
 
 /** Each kind's plan, by the thing that flies it (the tightness check and the far pictures read them). */

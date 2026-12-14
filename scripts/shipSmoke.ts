@@ -1,23 +1,11 @@
-// THE AIRSHIP'S BUILD: a tight hull and envelope, stations on both decks, a hold among crates, lanterns, windsock, a call ignores the wind, the anchor and its climbable chain, only what is on it is carried, never into the ground, still near it
+// THE AIRSHIP IN THE WORLD: windsock, a call ignores the wind, the anchor and its climbable chain, only what is on it is carried, never into the ground, still near it
 import { check, failures, openSpot, world } from './matterKit';
-import { leaks } from './hullTight';
 import { aboard } from '../src/sim/craft/craftMotion';
-import { AIRSHIP, ENVELOPE_SWEEP, HULL_SWEEP } from '../src/content/crafts';
 import { CONTENT, thingDef } from '../src/content';
 import type { Entity, InputSnapshot } from '../src/types';
 import { emptyInput } from '../src/types';
 import { TILES } from '../src/content/tiles';
 
-const hull = leaks(HULL_SWEEP);
-const env = leaks(ENVELOPE_SWEEP);
-check('the hull has no gaps between its curved planks (outside air never reaches the hold)', hull.count === 0, hull.at);
-check('nor does the envelope', env.count === 0, env.at);
-const fit = (thing: string): number[] => AIRSHIP.fittings.filter((f) => f.thing === thing).map((f) => f.at[2]);
-check('stations stand on both decks: the helm up on the stern deck, the altitude lever and the aether tank on the main deck', fit('shipWheel')[0] === 7 && fit('altitudeLever')[0] === 4.5 && fit('fuelTank')[0] === 4.5);
-const hold = AIRSHIP.fittings.find((f) => f.thing === 'shipHold');
-const goods = AIRSHIP.fittings.filter((f) => (f.thing === 'crate' || f.thing === 'barrel') && hold && Math.hypot(f.at[0] - hold.at[0], f.at[1] - hold.at[1]) < 5 && f.at[2] >= 1.5 && f.at[2] < 4.5);
-check('the hold is below deck among crates and barrels', !!hold && hold.at[2] === 1.5 && goods.length >= 5, `${goods.length} goods`);
-check('lanterns light the decks, the hold and the cabin', fit('shipLamp').length >= 6 && !!thingDef(CONTENT, 'shipLamp').light);
 
 const { sim, me } = world();
 const s = sim.state;
@@ -134,6 +122,8 @@ const ag = sim.tiles.ground(anchor.pos.x, anchor.pos.y);
 moveShip(anchor.pos.x - 8.25, anchor.pos.y - 7 - 3.7, ag + lift);
 run(20);
 
+// No wildlife about the chain's foot (a wolf shoving the climber aside is a different test).
+for (const e of [...s.entities.values()]) if (e.actor && !e.player && !e.ride && e.aboard !== ship.id && Math.hypot(e.pos.x - anchor.pos.x, e.pos.y - anchor.pos.y) < 40) s.entities.delete(e.id);
 // Climb the chain from the ground up onto the cathead.
 const t0 = anchor.tether?.top;
 if (!t0) throw new Error('no chain');

@@ -109,6 +109,14 @@ export const LAYOUT_CSS = `
 #ui .work .fill { display: inline-block; width: 120px; height: 7px; margin: 0 6px; vertical-align: middle; border: 1px solid var(--edge); background: var(--ink-soft); }
 #ui .work .fill i { display: block; height: 100%; background: linear-gradient(var(--brass-lit), var(--brass)); transition: width .2s linear; }
 #ui .work.away { color: var(--warn); }
+#ui .helm { position: absolute; right: 14px; bottom: 150px; padding: 5px 10px; font-size: 12px; white-space: pre; min-width: 220px; }
+#ui .helm .dial b { color: var(--gold); }
+#ui .helm .dial b.low { color: var(--warn); }
+#ui .helm .lever { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+#ui .helm .lever span:first-child { width: 96px; color: var(--dim); }
+#ui .helm .fill { position: relative; flex: 1; height: 7px; border: 1px solid var(--edge); background: var(--ink-soft); }
+#ui .helm .fill i { position: absolute; top: 0; bottom: 0; background: linear-gradient(var(--brass-lit), var(--brass)); }
+#ui .helm .fill.mid::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--dim); }
 #ui .cross { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: #fff8; box-shadow: 0 0 2px #000; }
 #ui .toast { position: absolute; left: 0; right: 0; top: 20%; text-align: center; font-size: clamp(26px, 5cqw, 48px); color: var(--gold); letter-spacing: .04em; opacity: 0; transition: opacity 1s; padding: 0 16px; font-family: var(--serif); text-shadow: 2px 2px 0 #000, 0 0 18px #000; }
 #ui .toast small { display: block; font-size: 13px; letter-spacing: .2em; color: var(--text); text-transform: uppercase; }
