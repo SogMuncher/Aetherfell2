@@ -30,6 +30,10 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
   square pixel (`PARTICLE_RULES.pixel`, whole pixels up to its kind's `pixels`) in flat arrays, moved by its kind's row in
   `content/particles.ts` (weight, wind, drag, swirl, jitter, collide, bounce, wall, scatter, rest, slide, ageInAir, landLife,
   fade, dim): falls, takes the wind, bounces off ground/3D floors/walls/ceilings, slides to rest, dithers out. New kind = new row.
+  The air's pushes move them too (`vfx/moteGusts.ts`): every `surfaceFog.stirs` row with a `gust` (swings at hand height
+  along the blade's arc, hits, spell casts/blasts/beams, landings, impacts, splashes, bodies and bolts going by, flying too)
+  is a 3D gust each frame (`FogStirs.gusts`); a particle inside takes on its speed at its kind's `gust` rate (smoke, leaves,
+  flames, spell motes swirl; sparks, blood barely), and one lying still is lifted when the push could carry it. Nothing sent: all from events.
   `gpu/gpuMotes.ts` draws them: lit ones (glow < 0.5) in the surface pass, shining ones added after the light pass.
   Each has an `opacity` (kind row or spawn); all fade out near the eye (`PARTICLE_RULES.near`). Spell parts are see-through
   by `SPELL_OPACITY` unless the look's `anchors` name them (bolt body always solid).
