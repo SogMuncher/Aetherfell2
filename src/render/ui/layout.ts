@@ -1,7 +1,7 @@
 // Layout of the HUD and windows: positions and sizes only. Looks come from the pieces (pieces.ts).
 /** Where each window and HUD part sits and how big it is. What they are made of: pieces.ts. */
 export const LAYOUT_CSS = `
-#ui { --serif: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif; font: 15px/1.4 var(--serif); color: var(--text); text-shadow: 1px 1px 0 #000; user-select: none; }
+#ui { container-type: size; --serif: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif; font: 15px/1.4 var(--serif); color: var(--text); text-shadow: 1px 1px 0 #000; user-select: none; }
 #ui .hud-left { position: absolute; left: 10px; bottom: 6px; pointer-events: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 #ui .hud-left .vessels { display: inline-flex; gap: 10px; align-items: flex-end; padding: 0 16px 22px; }
 #ui .vessel { width: 52px; height: 104px; image-rendering: pixelated; }
@@ -20,7 +20,7 @@ export const LAYOUT_CSS = `
 #ui .spellbar .glyphs { font-size: 22px; color: var(--rune); letter-spacing: 4px; text-shadow: 0 0 6px var(--rune), 1px 1px 0 #000; }
 #ui .spellbar .name { color: var(--bright); }
 #ui .dim { color: var(--dim); }
-#ui .runebook { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 72px; }
+#ui .runebook { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(920px, calc(100cqw - 24px)); max-height: calc(100cqh - 40px); overflow: auto; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 72px; }
 #ui .runebook h3 { margin: 10px 0 4px; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; }
 #ui .runebook .slots { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 10px 0; }
 #ui .runebook .slot { width: 64px; height: 64px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 28px; color: var(--rune); margin: 0; padding: 0; }
@@ -41,7 +41,7 @@ export const LAYOUT_CSS = `
 #ui .craftbook .rune.ready, #ui .craftbook .rune.on { opacity: 1; }
 #ui .craftbook .rune.ready small { color: var(--gold); }
 #ui .craftbook .short, #ui .craftbook .doing.away { color: var(--warn); }
-#ui .bag { right: 16px; top: 44px; max-width: calc(100vw - 32px); box-sizing: border-box; }
+#ui .bag { right: 16px; top: 44px; max-width: calc(100cqw - 32px); box-sizing: border-box; }
 #ui .bag .bag-title { display: flex; justify-content: space-between; align-items: center; cursor: move; touch-action: none; }
 #ui .sack .bag-title { position: absolute; right: 18px; top: 4px; z-index: 2; }
 #ui .sack .bag-title h2 { display: none; }
@@ -61,7 +61,7 @@ export const LAYOUT_CSS = `
 #ui .bag-label b { display: block; color: var(--gold); font-weight: normal; font-size: 12px; }
 #ui .bag .bag-foot { margin-top: 6px; font-size: 11px; }
 #ui .bag .bag-foot .heavy { color: var(--warn); }
-#ui .doll { left: 16px; top: 44px; width: min(720px, calc(100vw - 32px)); box-sizing: border-box; max-height: calc(100vh - 60px); overflow: auto; }
+#ui .doll { left: 16px; top: 44px; width: min(720px, calc(100cqw - 32px)); box-sizing: border-box; max-height: calc(100cqh - 60px); overflow: auto; }
 #ui .doll .doll-title { display: flex; justify-content: space-between; align-items: center; }
 #ui .doll .doll-title h2 { margin: 0 0 6px; }
 #ui .doll .doll-title button { padding: 0 8px; font-size: 16px; line-height: 20px; }
@@ -85,7 +85,7 @@ export const LAYOUT_CSS = `
 #ui .doll .doll-status { display: inline-block; margin: 0 4px 2px 0; padding: 0 5px; background: var(--ink); border: 1px solid var(--brass-faint); }
 #ui .doll .doll-status small { color: var(--dim); }
 #ui .doll .heavy { color: var(--warn); }
-#ui .compass { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); width: min(440px, 70vw); height: 26px; overflow: hidden; box-sizing: border-box; }
+#ui .compass { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); width: min(440px, 70cqw); height: 26px; overflow: hidden; box-sizing: border-box; }
 #ui .compass span { position: absolute; top: 5px; transform: translateX(-50%); font-size: 12px; white-space: nowrap; }
 #ui .compass .cardinal { color: var(--gold); font-weight: bold; }
 #ui .compass .loc { color: var(--place); font-size: 10px; top: 4px; }
@@ -100,17 +100,17 @@ export const LAYOUT_CSS = `
 #ui .work .fill i { display: block; height: 100%; background: linear-gradient(var(--brass-lit), var(--brass)); transition: width .2s linear; }
 #ui .work.away { color: var(--warn); }
 #ui .cross { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: #fff8; box-shadow: 0 0 2px #000; }
-#ui .toast { position: absolute; left: 0; right: 0; top: 20%; text-align: center; font-size: clamp(26px, 5vw, 48px); color: var(--gold); letter-spacing: .04em; opacity: 0; transition: opacity 1s; padding: 0 16px; font-family: var(--serif); text-shadow: 2px 2px 0 #000, 0 0 18px #000; }
+#ui .toast { position: absolute; left: 0; right: 0; top: 20%; text-align: center; font-size: clamp(26px, 5cqw, 48px); color: var(--gold); letter-spacing: .04em; opacity: 0; transition: opacity 1s; padding: 0 16px; font-family: var(--serif); text-shadow: 2px 2px 0 #000, 0 0 18px #000; }
 #ui .toast small { display: block; font-size: 13px; letter-spacing: .2em; color: var(--text); text-transform: uppercase; }
-#ui .log { position: absolute; left: 14px; bottom: 132px; width: min(440px, 60vw); font-size: 13px; pointer-events: auto; }
+#ui .log { position: absolute; left: 14px; bottom: 132px; width: min(440px, 60cqw); font-size: 13px; pointer-events: auto; }
 #ui .log:empty { display: none; }
 #ui .log div { opacity: .95; transition: opacity .6s; }
 #ui .panel { position: absolute; pointer-events: auto; }
 #ui .title-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; column-span: all; }
 #ui .title-row h2 { margin: 0 0 6px; }
 #ui .title-row button { padding: 0 8px; font-size: 16px; line-height: 20px; }
-#ui .dialogue { left: 50%; bottom: 110px; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
-#ui .trade { left: 50%; top: 40px; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+#ui .dialogue { left: 50%; bottom: 110px; transform: translateX(-50%); width: min(640px, calc(100cqw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+#ui .trade { left: 50%; top: 40px; transform: translateX(-50%); width: min(640px, calc(100cqw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
 #ui .trade .cols { display: flex; gap: 10px; } #ui .trade .col { flex: 1; min-width: 0; } #ui .trade h3 { margin: 0 0 4px; }
 #ui .trade .goods { display: flex; flex-wrap: wrap; gap: 3px; max-height: 150px; overflow-y: auto; padding: 4px; background: #0003; border: 1px solid var(--edge); }
 #ui .trade .ware { position: relative; width: 44px; height: 44px; padding: 0; } #ui .trade .ware img { width: 40px; height: 40px; image-rendering: pixelated; }
@@ -135,7 +135,7 @@ export const LAYOUT_CSS = `
 #ui .dialogue .outs { display: flex; justify-content: flex-end; gap: 6px; }
 #ui .dialogue .outs:empty { display: none; }
 #ui .dialogue .outs button { opacity: 0.8; }
-#ui .side { right: 16px; top: 44px; width: min(820px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow: auto; box-sizing: border-box; columns: 2; column-gap: 72px; }
+#ui .side { right: 16px; top: 44px; width: min(820px, calc(100cqw - 32px)); max-height: calc(100cqh - 120px); overflow: auto; box-sizing: border-box; columns: 2; column-gap: 72px; }
 #ui .side h2 { column-span: all; }
 #ui .side .q { margin: 2px 0; break-inside: avoid; }
 #ui .side .q.done { color: var(--dim); }
@@ -144,16 +144,16 @@ export const LAYOUT_CSS = `
 #ui .side .entry { margin: 0 0 4px; break-inside: avoid; }
 #ui .map-names { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 #ui .map-name { position: absolute; left: 0; top: 0; font-size: 13px; white-space: nowrap; will-change: transform; text-shadow: 0 0 4px #000, 1px 1px 0 #000; }
-#ui .menu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box; text-align: center; }
+#ui .menu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100cqw - 32px)); max-height: calc(100cqh - 32px); overflow: auto; box-sizing: border-box; text-align: center; }
 #ui .menu h1 { font: 52px var(--serif); margin: 4px 0 0; color: var(--gold); letter-spacing: .05em; }
 #ui .menu .sub { color: var(--dim); margin-bottom: 14px; }
 #ui .menu input { width: 160px; }
 #ui .menu .row { margin: 8px 0; }
-#ui .menu.making { width: min(780px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
+#ui .menu.making { width: min(780px, calc(100cqw - 32px)); max-height: calc(100cqh - 32px); overflow: auto; }
 #ui .menu.making h1 { font-size: 34px; }
 #ui .make-body { display: flex; gap: 14px; align-items: stretch; text-align: left; }
 #ui .make-body .doll-stage { flex: none; display: flex; align-items: flex-end; background: radial-gradient(ellipse at 50% 88%, var(--stage-glow), #0000 55%), radial-gradient(ellipse at 50% 40%, #0000 40%, #0006); }
-#ui .make-body canvas { display: block; max-height: calc(100vh - 170px); image-rendering: pixelated; touch-action: none; cursor: ew-resize; }
+#ui .make-body canvas { display: block; max-height: calc(100cqh - 170px); image-rendering: pixelated; touch-action: none; cursor: ew-resize; }
 #ui .make-side { flex: 1; padding: 8px 14px; }
 #ui .make-side h3 { margin: 8px 0 4px; }
 #ui .make-picks { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -164,7 +164,7 @@ export const LAYOUT_CSS = `
 #ui .menu .keys { text-align: left; font-size: 12px; color: var(--text-soft); columns: 2; margin-top: 12px; }
 #ui .hidden { display: none !important; }
 #ui.prestart > :not(.menu):not(style) { display: none !important; }
-#ui.prestart > .net.busy, #ui.prestart > .log:not(:empty) { display: block !important; position: absolute; left: 50% !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; width: max-content; max-width: min(520px, calc(100vw - 32px)); text-align: center; white-space: pre-wrap; font-size: 14px; }
+#ui.prestart > .net.busy, #ui.prestart > .log:not(:empty) { display: block !important; position: absolute; left: 50% !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; width: max-content; max-width: min(520px, calc(100cqw - 32px)); text-align: center; white-space: pre-wrap; font-size: 14px; }
 #ui.prestart > .net.busy { bottom: 22px !important; }
 #ui.prestart > .log { bottom: 72px !important; }
 #ui .menu input.want { outline: 2px solid var(--warn); outline-offset: 1px; animation: af-want .32s ease-in-out 2; }

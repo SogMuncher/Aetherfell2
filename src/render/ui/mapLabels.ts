@@ -2,6 +2,7 @@
 import { CONTENT } from '../../content';
 import type { MiniLabel } from '../miniMap';
 import { el } from './pieces';
+import { screenRect } from './uiScale';
 
 function setStyle(e: HTMLElement, k: 'display' | 'transform' | 'opacity' | 'color', v: string): void {
   if (e.style[k] !== v) e.style[k] = v;
@@ -12,8 +13,6 @@ export class MapLabels {
   open = false;
   private readonly layer: HTMLElement;
   private readonly names: HTMLElement[] = [];
-  private rect: DOMRect | undefined;
-  private rectOf: HTMLElement | null = null;
 
   constructor(host: HTMLElement) {
     this.layer = el('div', 'map-names', host);
@@ -23,19 +22,8 @@ export class MapLabels {
     this.open = force ?? !this.open;
   }
 
-  /** The screen's page rect, measured only on resize, so moving names never forces a page layout. */
-  private screenRect(): DOMRect | undefined {
-    const canvas = document.getElementById('screen');
-    if (canvas !== this.rectOf) {
-      this.rectOf = canvas;
-      this.rect = undefined;
-      if (canvas) new ResizeObserver(() => (this.rect = undefined)).observe(canvas);
-    }
-    return (this.rect ??= canvas?.getBoundingClientRect());
-  }
-
   update(labels: readonly MiniLabel[]): void {
-    const rect = labels.length ? this.screenRect() : undefined;
+    const rect = labels.length ? screenRect() : undefined;
     const hud = CONTENT.hud;
     let i = 0;
     if (rect) {

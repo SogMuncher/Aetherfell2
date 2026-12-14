@@ -68,6 +68,7 @@ export const SETTINGS: readonly SettingDef[] = [
   { id: 'turnSpeed', group: 'Controls', label: 'Arrow-key turning speed', kind: 'slider', min: 25, max: 300, step: 5, value: 100, format: pct },
 
   // Game
+  { id: 'uiScale', group: 'Game', section: 'Interface', label: 'Interface size', help: 'Makes the windows, writing and HUD bigger or smaller.', kind: 'slider', min: 50, max: 200, step: 5, value: 100, format: pct },
   {
     id: 'autosave',
     group: 'Game',
