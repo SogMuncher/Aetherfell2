@@ -5,6 +5,8 @@ import { SparseFine } from './fineCells';
 /** Scratch for writing fine cells out and reading them in, in the dense form saves and the network use. */
 const denseShape = new Uint8Array(FINE_CELLS);
 const denseMat = new Uint8Array(FINE_CELLS);
+const wholeShape = new Uint8Array(BRICK_CELLS);
+const wholeMat = new Uint8Array(BRICK_CELLS);
 
 /** A brick of the 3D layer as data: run-packed for saves and the network, and the fresh state arrays of a brick. */
 
@@ -50,7 +52,8 @@ export function newMatter(): BrickMatter {
 
 export function packBrick(b: VolumeBrick): VolumeBrickData {
   const m = b.matter;
-  const out: VolumeBrickData = { bx: b.bx, by: b.by, bz: b.bz, shape: pack(b.shape), mat: pack(b.mat) };
+  b.cells.dense(wholeShape, wholeMat);
+  const out: VolumeBrickData = { bx: b.bx, by: b.by, bz: b.bz, shape: pack(wholeShape), mat: pack(wholeMat) };
   if (b.fine) {
     if (b.fine instanceof SparseFine) b.fine.dense(denseShape, denseMat);
     else {

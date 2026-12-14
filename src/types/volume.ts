@@ -32,6 +32,18 @@ export function fineIndex(fx: number, fy: number, fz: number): number {
   return ((fz & 31) << 10) | ((fy & 31) << 5) | (fx & 31);
 }
 
+/** A brick's 4096 whole cells: shape byte and material of each (`cellIndex`), 0 where empty. */
+export interface CoarseCells {
+  shapeAt(i: number): number;
+  matAt(i: number): number;
+  /** Puts a cell in (shape 0 clears it, and its material). */
+  put(i: number, shape: number, mat: number): void;
+  /** Every filled cell. */
+  each(f: (i: number, shape: number, mat: number) => void): void;
+  /** All 4096 shapes and materials written into the arrays given. */
+  dense(shape: Uint8Array, mat: Uint8Array): void;
+}
+
 export interface FineCells {
   /** Shape and material of fine cell `i` (`fineIndex`); 0 where none. */
   shapeAt(i: number): number;
@@ -78,8 +90,8 @@ export interface VolumeBrick {
   readonly bx: number;
   readonly by: number;
   readonly bz: number;
-  readonly shape: Uint8Array;
-  readonly mat: Uint8Array;
+  /** Its cells' shapes and materials. */
+  readonly cells: CoarseCells;
   /** State of the cells (wet, fire…), or null while nothing has happened to any of them. */
   matter: BrickMatter | null;
   /** Non-empty cells. */
