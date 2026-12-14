@@ -21,7 +21,7 @@ export const VIEWMODEL: ViewmodelDef = {
   // Any cut, at any angle: drawn back against the way it will move, across the front, out the other side. A level sweep
   // stays level; a chop starts high and keeps the blade raised into the hit; diagonals are what lies between.
   cut: { hit: [0.03, -0.1, 0.6], travel: 0.2, sink: 0.12, back: 0.45, drop: 0.28, blade: { from: [-0.75, 0.6, 0], hit: [0.7, 0.7, 1.1], to: [0.95, 0.3, 0] }, roll: { side: 1.4, down: 0.4 } },
-  motion: { aim: 11, home: 7, draw: 0.3, lag: 0.35, through: 0.45, tapWind: 0.45, windReach: 0.25, hold: 0.08 },
+  motion: { aim: 11, home: 7, draw: 0.3, lag: 0.35, through: 0.45, tapWind: 0.45, windReach: 0.25, hold: 0.08, ease: 0.14 },
   carry: { y: -0.12 },
   sway: { walk: 0.012, breath: 0.004, turn: 0.35, follow: 9, winded: { from: 0.5, depth: 2.5, rate: 1.3, ease: 0.8 } },
   inertia: { side: 0.15, up: 0.1, ahead: 0.12, stiff: 120, damp: 16, most: 0.06, tilt: 2, reset: 2 },
@@ -66,6 +66,7 @@ export const VIEWMODEL: ViewmodelDef = {
   fling: { x: -0.16, y: 0.16, z: 0.45, pitch: -0.5, time: 0.11 },
   swim: { low: 0.1, ease: 4, up: 18 },
   stow: { time: 0.55, pose: pose(0.36, -0.78, 0.45, 0.5, 1.0, 1.1) },
-  trail: { time: 0.15, from: 1.1, strength: 0.5 },
+  trail: { time: 0.16, from: 1.1, strength: 0.55, root: 0.62, tail: 0.12, fade: 1.6, body: 0.55, edge: { width: 0.12, strength: 1.5 }, bend: 0.025, pieces: 6 },
+  glint: { time: 0.12, size: 0.035, strength: 0.75 },
   impact: { flash: 0.16, sparks: 7, fly: 0.35, gravity: 1.6 },
 };

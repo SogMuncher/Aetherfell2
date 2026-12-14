@@ -171,9 +171,10 @@ export interface ViewmodelDef {
    * turn the mouse, and back to rest after a blow; `draw` = how much further back (share of the arc) a full
    * charge draws it; `windReach` = how far (radians) past the thrust's radius the view must turn from where the blow began to
    * wind fully into a cut; `hold` = how far (m) at most the hand reaches back toward where the blow began; `lag` = how far the tip trails the hand into the blow and whips past it after;
-   * `through` = share of the recovery spent following through; `tapWind` = share of a quick tap spent drawing back.
+   * `through` = share of the recovery spent following through; `tapWind` = share of a quick tap spent drawing back;
+   * `ease` = seconds over which the way home after the follow-through picks up speed (so the blade never jerks back from a standstill).
    */
-  motion: { aim: number; home: number; draw: number; lag: number; through: number; tapWind: number; windReach: number; hold: number };
+  motion: { aim: number; home: number; draw: number; lag: number; through: number; tapWind: number; windReach: number; hold: number; ease: number };
   /** The hand dips when carrying something in the other. */
   carry: { y: number };
   /**
@@ -248,8 +249,15 @@ export interface ViewmodelDef {
   fling: { x: number; y: number; z: number; pitch: number; time: number };
   /** Afloat, what is held hangs `low` of the way to the hip (eased at `ease`/s), out of the strokes, coming up at `up`/s when you swing, guard or wind up. */
   swim: { low: number; ease: number; up: number };
-  /** A fast sweep leaves a ribbon: how many seconds it remembers, the tip speed (screen heights per second) it begins at, and its strength. */
-  trail: { time: number; from: number; strength: number };
+  /**
+   * A fast sweep leaves a crescent behind the blade: how many seconds it remembers, the tip speed (screen heights per second) it begins at,
+   * and its strength. It runs from the tip in to `root` of the way to the hand, narrowing as it ages to `tail` of that width; `fade` = how
+   * fast it fades with age (power); `body` = its inner glow, `edge` = a brighter band `width` of the way in along the tip's own path.
+   * Each step of the tip is cut into pieces about `bend` screen heights long (at most `pieces`) so the curve stays round at any frame rate.
+   */
+  trail: { time: number; from: number; strength: number; root: number; tail: number; fade: number; body: number; edge: { width: number; strength: number }; bend: number; pieces: number };
+  /** A gleam that runs from the grip to the tip as a blow lands its swing: over `time` s, `size` screen heights across, at `strength`. */
+  glint: { time: number; size: number; strength: number };
   /** The flash, sparks and shock that mark a blow: how long they last (s), how many sparks per unit of power, how far they fly (screen heights). */
   impact: { flash: number; sparks: number; fly: number; gravity: number };
 }
@@ -273,6 +281,11 @@ export interface ViewFeelDef {
    * of it as lean); a recoil off something hard snaps it up `recoil` rad; a spring (`stiff`, `damp`) brings it back.
    */
   flinch: { perDamage: number; cap: number; roll: number; recoil: number; stiff: number; damp: number };
+  /**
+   * Your own swing carries the view a little with it as it is let go (on the flinch's spring): `turn` rad/s the way the blade
+   * moves (sideways and up or down), `roll` rad/s leaning into it, both times (`base` + the blow's charge).
+   */
+  swing: { turn: number; roll: number; base: number };
   /**
    * Where your eye rides (render/cameraEye.ts): `height` m over your feet (`downed` when knocked out, the view rolled `downedRoll` rad onto its side), eased at `settle`/s.
    * Walking bobs it: lowest at each footfall (one every `stride` m), `bob` m deep and `side` m across at `ref` m/s, more
