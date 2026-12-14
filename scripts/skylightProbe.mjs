@@ -29,9 +29,7 @@ try {
   await p.goto(`http://localhost:${PORT}/`);
   await p.waitForSelector('[data-a=solo]', { timeout: 90000 });
   await p.click('[data-a=solo]', { noWaitAfter: true });
-  await p.waitForSelector('[data-m=go]', { timeout: 90000 });
-  const picks = await p.$$('button[data-s]'); for (const b of picks.slice(0, 2)) await b.click();
-  await p.click('[data-m=go]', { noWaitAfter: true });
+  if (await p.waitForSelector('[data-m=go]', { timeout: 8000 }).then(() => true, () => false)) await p.click('[data-m=go]', { noWaitAfter: true }).catch(() => {});
   await p.waitForTimeout(12000);
   await frames(5);
   const cheat = (c, v = null) => p.evaluate(([c, v]) => { const s = window.aetherfell.sim(); const pid = Object.keys(s.state.players)[0]; s.enqueue({ type: 'cheat', playerId: pid, cheat: c, value: v }); }, [c, v]);
