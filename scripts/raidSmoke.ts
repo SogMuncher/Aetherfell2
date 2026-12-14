@@ -1,0 +1,68 @@
+// RAIDS: a band falls on a village (fights its folk, robs, sets things alight, makes off when its time is up), and cutthroats come down the road at a traveller.
+import { check, failures, find, run, visit, world } from './siteKit';
+import { CONTENT } from '../src/content';
+import { raid } from '../src/sim/world';
+import type { Entity, SimContext } from '../src/types';
+
+const { sim, me } = world(4242);
+const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+const v = find(sim, 'village');
+check('a village to raid', !!v);
+if (v) {
+  visit(sim, me, v);
+  const loc = () => sim.state.locations.find((l) => l.name === v.name);
+  for (let t = 0; t < 20 * 60 && !loc()?.populated; t++) run(sim, 1);
+  const l = loc();
+  check('the village fills with its folk', !!l?.populated);
+  // The traveller watches from well off, out of the raiders' sight.
+  me.pos.x = v.cx + 0.5;
+  me.pos.y = v.cy + v.radius + 45;
+  me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y);
+  const def = CONTENT.raids.find((r) => r.name === 'village raid');
+  const folk = (): Entity[] => [...sim.state.entities.values()].filter((e) => e.npc && e.npc.locationId === l?.id && !e.dead);
+  const before = folk().length;
+  const made = def && l ? raid(ctx, def, l) : 0;
+  check('a raid on it sets off a band at its edge', made >= 4, `${made} raiders`);
+  const band = (): Entity[] => [...sim.state.entities.values()].filter((e) => e.ai?.raid && !e.dead);
+  const startD = Math.min(...band().map((e) => Math.hypot(e.pos.x - v.cx, e.pos.y - v.cy)));
+  let closest = startD;
+  let hurt = 0;
+  let robbed = 0;
+  for (let t = 0; t < 20 * 90; t++) {
+    run(sim, 1);
+    for (const e of band()) closest = Math.min(closest, Math.hypot(e.pos.x - v.cx, e.pos.y - v.cy));
+    if (t % 20 === 0) {
+      hurt = Math.max(hurt, folk().filter((e) => e.hp < e.maxHp).length + (before - folk().length));
+      robbed = Math.max(robbed, band().reduce((n, e) => n + (e.actor?.inventory.length ?? 0), 0));
+    }
+  }
+  let burning = 0;
+  for (let y = Math.floor(v.cy - v.radius); y <= v.cy + v.radius; y++) {
+    for (let x = Math.floor(v.cx - v.radius); x <= v.cx + v.radius; x++) {
+      const g = Math.floor(sim.tiles.ground(x, y));
+      for (let z = g; z <= g + 6; z++) if (ctx.matter.get('fire', x, y, z) > 0 || ctx.matter.get('soot', x, y, z) > 0) burning++;
+    }
+  }
+  check('the band makes for the middle of the village', closest < Math.max(12, v.radius * 0.4), `from ${startD.toFixed(0)} m to ${closest.toFixed(0)} m off its middle`);
+  check('they fall on its folk', hurt > 0, `${hurt} folk hurt or killed`);
+  check('and set things alight', burning > 0, `${burning} cells burning or sooted`);
+  console.log(`robbed: ${robbed} things in the band's bags`);
+  // Time up: the survivors make off the way they came.
+  for (const e of band()) if (e.ai?.raid) e.ai.raid.until = sim.state.tick;
+  run(sim, 20 * 3);
+  check('when its time is up the band makes off', band().every((e) => e.ai?.home.x === e.ai?.raid?.off.x));
+}
+
+// The road: cutthroats gather out of sight and come down at the traveller.
+const r2 = world(777);
+const ctx2 = (r2.sim as unknown as { ctx: SimContext }).ctx;
+const road = CONTENT.raids.find((r) => r.name === 'road ambush');
+const made = road ? raid(ctx2, road, r2.me) : 0;
+const cut = [...r2.sim.state.entities.values()].filter((e) => e.ai?.raid);
+const d0 = Math.min(...cut.map((e) => Math.hypot(e.pos.x - r2.me.pos.x, e.pos.y - r2.me.pos.y)));
+check('a road ambush gathers out of sight', made >= 2 && d0 > 30, `${made} raiders, nearest ${d0.toFixed(0)} m off`);
+run(r2.sim, 20 * 30);
+const d1 = Math.min(...cut.filter((e) => !e.dead).map((e) => Math.hypot(e.pos.x - r2.me.pos.x, e.pos.y - r2.me.pos.y)));
+check('and comes at the traveller', d1 < 8 || r2.me.hp < r2.me.maxHp, `nearest ${d1.toFixed(0)} m off, traveller at ${r2.me.hp}/${r2.me.maxHp}`);
+
+if (failures() > 0) throw new Error(`${failures()} raid check(s) failed`);

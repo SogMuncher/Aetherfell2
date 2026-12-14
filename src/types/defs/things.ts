@@ -135,7 +135,8 @@ export interface RealmDef {
     /**
      * Openings in the roofs of tall halls up to the land (sim/world/skylights.ts): `share` of halls at least `minCeil` m
      * tall and `minHall` m from middle to wall get one, kept `clear` m from any place, way or water up top. A hole of
-     * `radius` m with `cracks` cracks `crackLen` m long; `chimney` m of rock line the shaft above the roof. Up top: `hole`
+     * `radius` m with `cracks` cracks `crackLen` m long; `chimney` m of rock line the shaft above the roof, which widens
+     * `flare` m for each metre up (so a slanting sun or moon still finds the floor and its patch creeps). Up top: `hole`
      * and `crack` tiles, the ground sunk `sink` m. `light`: the sun (`sun`, a share of the land's) or moon (`moon`, its
      * colour) falls through; a soft `fill` lamp of the sky's light (`gain`, `radius` m) hangs under each hole, out to `reach` m.
      */
@@ -148,6 +149,7 @@ export interface RealmDef {
       cracks: readonly [number, number];
       crackLen: readonly [number, number];
       chimney: number;
+      flare: number;
       hole: string;
       crack: string;
       rim: string;

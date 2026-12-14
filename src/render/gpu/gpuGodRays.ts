@@ -140,6 +140,7 @@ export class GpuGodRays {
       gl.uniform1f(loc(gl, p, 'uOpen'), S.open);
       gl.uniform1f(loc(gl, p, 'uFwdK'), S.forward);
       gl.uniform1f(loc(gl, p, 'uCloudK'), env.open ? 1 : 0);
+      gl.uniform1f(loc(gl, p, 'uSkyZ'), env.open ? -1e9 : env.skyZ);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     gl.colorMask(true, true, true, true);

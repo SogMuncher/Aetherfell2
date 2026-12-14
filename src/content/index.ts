@@ -1,4 +1,5 @@
 // collects every table into CONTENT, re-exports helpers, runs validation
+import { RAIDS } from './raids';
 import { BIOMES } from './biomes';
 import { BRAINS, FACTIONS, HABITATS } from './living';
 import { CREWS, CREW_POSTS } from './crews';
@@ -113,6 +114,7 @@ export const CONTENT: Content = {
   factions: FACTIONS,
   loot: LOOT,
   habitats: HABITATS,
+  raids: RAIDS,
   sites: SITES,
   structures: STRUCTURES,
   recipes: ALL_RECIPES,

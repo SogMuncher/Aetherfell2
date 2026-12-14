@@ -70,13 +70,14 @@ bool shapeBlocks(int byte, vec3 o, vec3 d, float len){
 
 /** GLSL uniforms of the field; put them before CASTER_SHADER (gpuCasters.ts) and SOLID_SHADER. */
 export const SOLID_UNIFORMS = `
-uniform highp sampler3D uSolid; uniform highp sampler2D uGround; uniform ivec3 uSolid0;
+uniform highp sampler3D uSolid; uniform highp sampler2D uGround; uniform ivec3 uSolid0; uniform float uSkyZ;
 ${SHAPE_SHADER}
 ${FRAME_SHADER}`;
 
 /**
  * GLSL: `solidShape(cell)` (0 empty, 255 whole block, else the 3D layer's shape byte), `groundAt(xy)` and
- * `shadowRay(from, dir, length, steps, sprites, selfSprite)` (1 = reaches, 0 = blocked). Shaped cells (roofs, slopes, slabs)
+ * `shadowRay(from, dir, length, steps, sprites, selfSprite)` (1 = reaches, 0 = blocked), and `skyRay` (the same for sun or
+ * moon, which under rock must climb out up a skylight's shaft). Shaped cells (roofs, slopes, slabs)
  * block only where the ray really passes through their pieces, so they shade by their true shape, themselves included.
  */
 export const SOLID_SHADER = `
@@ -112,7 +113,15 @@ float rayHit(vec3 o, vec3 d, float len, int steps, bool sprites, int self){
   }
   return -1.0;
 }
-float shadowRay(vec3 o, vec3 d, float len, int steps, bool sprites, int self){ return rayHit(o, d, len, steps, sprites, self) < 0.0 ? 1.0 : 0.0; }`;
+float shadowRay(vec3 o, vec3 d, float len, int steps, bool sprites, int self){ return rayHit(o, d, len, steps, sprites, self) < 0.0 ? 1.0 : 0.0; }
+// The sun or moon under rock (uSkyZ, the top of the skylight shafts near; below -1e8 on open land, where it is shadowRay):
+// lit only by a ray that climbs clear to that height, so a walk that runs out of steps in a big cave is dark, not lit.
+float skyRay(vec3 o, vec3 d, float len, int steps, bool sprites, int self){
+  if (uSkyZ < -1e8) return shadowRay(o, d, len, steps, sprites, self);
+  float up = (uSkyZ - o.z) / max(d.z, 1e-4);
+  if (up > float(steps - 2) / (abs(d.x) + abs(d.y) + abs(d.z))) return 0.0;
+  return shadowRay(o, d, max(up, 0.01), steps, sprites, self);
+}`;
 
 export class GpuSolid {
   private readonly solid: WebGLTexture;
@@ -195,16 +204,14 @@ export class GpuSolid {
       const by = b.by * BRICK_SIZE - oy;
       const bz = b.bz * BRICK_SIZE - oz;
       if (bx >= S || by >= S || bz >= H || bx + BRICK_SIZE <= 0 || by + BRICK_SIZE <= 0 || bz + BRICK_SIZE <= 0) continue;
-      for (let c = 0; c < BRICK_SIZE * BRICK_SIZE * BRICK_SIZE; c++) {
-        if ((b.shape[c] ?? 0) === 0) continue;
+      b.cells.each((c, byte) => {
         const i = bx + (c & 15);
         const j = by + ((c >> 4) & 15);
         const z = bz + (c >> 8);
-        if (i < 0 || j < 0 || z < 0 || i >= S || j >= S || z >= H) continue;
-        const byte = b.shape[c] ?? 0;
+        if (i < 0 || j < 0 || z < 0 || i >= S || j >= S || z >= H) return;
         // A split cell shades like a block when at least half of it is filled.
         cells[(z * S + j) * S + i] = (byte & 63) === SHAPE_CUBE || ((byte & 63) === SHAPE_FINE && fineFill(vol, i + ox, j + oy, z + oz) >= 4) ? 255 : (byte & 63) === SHAPE_FINE ? 0 : byte;
-      }
+      });
     }
   }
 

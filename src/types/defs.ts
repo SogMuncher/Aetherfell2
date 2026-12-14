@@ -18,6 +18,7 @@ import type { PaletteDef, PaletteId } from './palettes';
 import type { ShownState, StateLookDef } from './matter';
 import type { RuneDef, StatusDef } from './defs/magic';
 import type { NameStyle, SiteDef } from './defs/sites';
+import type { RaidDef } from './defs/raids';
 import type { SkyDef, SurfaceFogDef } from './sky';
 import type { StructureDef } from './volume';
 import type { ErrandDef, NeedDef } from './defs/needs';
@@ -27,6 +28,7 @@ export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, Burs
 export type { BreakDef, ItemCategory, ItemForm, VesselBody, ItemLook, ItemDef, GlideDef } from './defs/items';
 export type { Delivery, DeliveryType, SpellDef, MoteLook, SpellLook, SpellPart, EssenceLook, LookTweak, EssencePart, FormPart, AugmentPart, RuneDef, StatusDef } from './defs/magic';
 export type { BehaviourDef, BehaviourKind, BrainDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';
+export type { RaidDef } from './defs/raids';
 export type { SiteLayoutDef, CompassSide, DistrictDef, DistrictRiver, Landmark, GroundDef, CityLayout, WardDef, NameStyle, SiteDef, StreetStyle, VillageStyle } from './defs/sites';
 export type { QuestTemplate, QuestWords, TradeDef, RoleDef, FactionDef, DayPart, Routine, TalkDef } from './defs/social';
 export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/speech';
@@ -69,6 +71,8 @@ export interface Content {
   factions: Readonly<Record<FactionId, FactionDef>>;
   loot: Readonly<Record<LootId, LootDef>>;
   habitats: readonly HabitatDef[];
+  /** Raids: bands that waylay the roads or fall on a place (content/raids.ts). */
+  raids: readonly RaidDef[];
   sites: Readonly<Record<SiteId, SiteDef>>;
   /** Recipes for buildings in the 3D layer, by id (content/structures.ts). */
   structures: Readonly<Record<string, StructureDef>>;
