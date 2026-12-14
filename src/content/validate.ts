@@ -55,7 +55,7 @@ export function validateContent(c: Content): string[] {
     if (s.materials.wall.length === 0 || s.materials.floor.length === 0 || s.materials.roof.length === 0) out.push(`${w}: needs at least one wall, floor and roof material`);
     if (!(s.width[0] >= 3 && s.width[0] <= s.width[1] && s.width[1] <= 30 && s.depth[0] >= 3 && s.depth[0] <= s.depth[1] && s.depth[1] <= 30)) out.push(`${w}: footprint must run from 3 to 30 metres`);
     for (const f of s.furnish ?? []) need(f.thing in c.things, w, `furnishing thing '${f.thing}'`);
-    if (s.storeys && !(s.storeys[0] >= 1 && s.storeys[0] <= s.storeys[1] && s.storeys[1] <= 8)) out.push(`${w}: storeys run from 1 to 8`);
+    if (s.storeys && !(s.storeys[0] >= 1 && s.storeys[0] <= s.storeys[1] && s.storeys[1] <= 16)) out.push(`${w}: storeys run from 1 to 16 (a spire or great tower may go that high)`);
   }
   if (!(c.rules.chunks.ahead >= 3 && c.rules.chunks.ahead < 7 && c.rules.chunks.rows >= 4)) out.push('rules.chunks: ahead 3..6 (covers the near flora, inside the 7 chunks unloading keeps), rows >= 4');
   if (c.rules.sites.keep <= c.rules.sites.fill) out.push('rules.sites: keep must be further than fill, or places empty before anyone arrives');
