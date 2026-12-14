@@ -40,7 +40,17 @@ function inBox(e: Entity, cd: CraftDef, x: number, y: number): boolean {
 export function craftMotion(ctx: SimContext): void {
   const { state, dt, content } = ctx;
   const vol = state.volume;
-  for (const e of ctx.query.lively()) {
+  // One walk over everything, once a tick: what is fixed aboard each craft and who was standing on it. Each craft then
+  // looks only at these and at what is near it, so many ships cost little more than one.
+  const crafts = ctx.query.lively().filter((e) => e.craft);
+  if (crafts.length === 0) return;
+  const fixed = new Map<number, Entity[]>();
+  const was = new Map<number, Entity[]>();
+  for (const o of state.entities.values()) {
+    if (o.ride) push(fixed, o.ride.craft, o);
+    else if (o.aboard != null) push(was, o.aboard, o);
+  }
+  for (const e of crafts) {
     const c = e.craft;
     const cd = c ? thingDef(content, e.def).craft : undefined;
     const f0 = cd ? frameOf(e, cd) : null;
@@ -55,7 +65,9 @@ export function craftMotion(ctx: SimContext): void {
     // Their speed is their own relative to the craft; coming in they lose the craft's speed, and leaving (a jump over
     // the side, the plank) they keep it.
     const riders: Entity[] = [];
-    for (const o of state.entities.values()) {
+    const reach = Math.hypot(cd.size[0], cd.size[1]) + 4;
+    const near = ctx.query.near(e.pos.x, e.pos.y, reach).filter((o) => o.aboard !== e.id);
+    for (const o of [...(was.get(e.id) ?? []), ...near]) {
       if (o === e || o.dead || o.ride || o.craft || o.heldBy !== null || o.player?.station != null) continue;
       const inBody = o.z >= e.z - 0.1 && o.z < e.z + cd.size[2] + 1.5 && inBox(e, cd, o.pos.x, o.pos.y);
       const inside = inBody && (o.aboard === e.id || vol.floorOn(e.id, o.pos.x, o.pos.y, o.z + 0.1) > -Infinity);
@@ -95,8 +107,8 @@ export function craftMotion(ctx: SimContext): void {
     }
     const f1 = frameOf(e, cd);
     if (f1) vol.setFrame(f1);
-    for (const o of state.entities.values()) {
-      if (!o.ride || o.ride.craft !== e.id) continue;
+    for (const o of fixed.get(e.id) ?? []) {
+      if (!o.ride) continue;
       const at = aboard(e, cd, o.ride.x, o.ride.y);
       o.pos.x = at.x;
       o.pos.y = at.y;
@@ -121,4 +133,10 @@ export function craftMotion(ctx: SimContext): void {
       pl.vz = 0;
     }
   }
+}
+
+function push(m: Map<number, Entity[]>, k: number, o: Entity): void {
+  const l = m.get(k);
+  if (l) l.push(o);
+  else m.set(k, [o]);
 }
