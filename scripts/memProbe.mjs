@@ -68,7 +68,7 @@ try {
   const cdp = await p.context().newCDPSession(p);
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
-  p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) errs.push(m.text()); });
+  p.on('console', (m) => { if ((m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) || /atlas/i.test(m.text())) errs.push(m.text()); });
   await p.addInitScript(() => localStorage.setItem('aetherfell2.settings', JSON.stringify({})));
   await p.addInitScript(instrument, SEED);
   await p.goto(`http://localhost:${PORT}/`);
@@ -99,6 +99,10 @@ try {
     console.log('GPU', name, g.n, g.top.join(' | '));
     console.log('CANVAS', name, c.n, c.big.join(' '));
     await p.screenshot({ path: `shots/${rows.length}-${name}.png` });
+    if (/city|under/.test(name)) {
+      const b64 = (await p.screenshot({ type: 'jpeg', quality: 45 })).toString('base64');
+      for (let o = 0; o < b64.length; o += 4000) console.log(`IMG ${PORT}-${name.replace(/ /g, '_')} ${o} ${b64.slice(o, o + 4000)}`);
+    }
   };
   await cheat('god'); await cheat('daySpeed', 0); await cheat('time', 12); await cheat('unseen');
   await measure('spawn', 2000);
