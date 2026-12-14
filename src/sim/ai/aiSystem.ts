@@ -8,6 +8,7 @@ import { tendDoors } from './watch';
 import { pathWork } from './paths';
 import { flyStep } from './flocking';
 import { drive, facesFor, facesWhileStepping } from './gait';
+import { crewStep } from './crewing';
 
 /**
  * Every creature (animal, monster or villager) thinks the same way: now and then it senses what is
@@ -64,6 +65,8 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
     }
     // Any other way of moving is on its feet.
     if (a.aloft) a.aloft = false;
+    // A ship's crew keeps their post aboard while all is calm (sim/ai/crewing.ts).
+    if (e.crew && crewStep(ctx, e, base)) continue;
 
     let target = ai.target !== null ? state.entities.get(ai.target) : undefined;
     if (target && (target.dead || (target.player && target.player.downed > 0))) {

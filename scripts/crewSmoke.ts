@@ -1,0 +1,143 @@
+// SHIP CREWS: a company keeps its posts aboard (helm, chart table, stove, hands about the ship), finds its way between decks, sleeps after dark, flies its course while someone keeps the helm, and boards by the rope ladder
+import { check, failures, openSpot, run as step, world } from './matterKit';
+import { buildCraft } from '../src/sim/craft/craftBuild';
+import { crewShip } from '../src/sim/craft/crewBuild';
+import { atPost } from '../src/sim/ai/crewing';
+import { CONTENT, thingDef } from '../src/content';
+import type { Entity, SimContext } from '../src/types';
+
+const { sim, me } = world();
+const s = sim.state;
+const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+const run = (sec: number): void => void step(sim, Math.round(sec / ctx.dt));
+Object.assign(me.pos, openSpot(sim, me.pos.x, me.pos.y));
+me.z = sim.tiles.ground(me.pos.x, me.pos.y);
+s.weather.time = 0.5;
+/** No wildlife about (a wolf picking a fight with a crew member is a different test). */
+const calm = (): void => {
+  for (const e of [...s.entities.values()]) if (e.ai && !e.crew && Math.hypot(e.pos.x - me.pos.x, e.pos.y - me.pos.y) < 200) s.entities.delete(e.id);
+};
+calm();
+const cd = thingDef(CONTENT, 'skyCog').craft;
+if (!cd) throw new Error('no cog');
+const x = me.pos.x + 30;
+const y = me.pos.y;
+const ship = buildCraft(ctx, 'skyCog', x, y, sim.tiles.ground(x, y) + cd.clearance, 0);
+if (!ship?.craft) throw new Error('no ship');
+const fits = [...s.entities.values()].filter((e) => e.ride?.craft === ship.id);
+const of = (thing: string): Entity => {
+  const f = fits.find((e) => e.def === thing);
+  if (!f) throw new Error(`no ${thing}`);
+  return f;
+};
+const tank = of('fuelTank');
+if (tank.control) tank.control.v = 900;
+const crew = crewShip(ctx, ship, 'traders');
+check('a trader\'s company of six comes aboard, a hand to each post', crew.length === 6 && crew.every((e) => e.aboard === ship.id && e.def === 'skyhand'));
+const local = (e: Entity): [number, number, number] => {
+  const c = Math.cos(ship.angle);
+  const n = Math.sin(ship.angle);
+  const dx = e.pos.x - ship.pos.x;
+  const dy = e.pos.y - ship.pos.y;
+  return [cd.pivot[0] + dx * c + dy * n, cd.pivot[1] - dx * n + dy * c, e.z - ship.z];
+};
+/** How far a crew member stands from the fitting they keep (craft metres; Infinity if off its deck). At it: within NEAR. */
+const off = (e: Entity): number => {
+  const f = e.crew?.fit !== undefined ? s.entities.get(e.crew.fit) : undefined;
+  const r = f?.ride;
+  if (!r) return Infinity;
+  const [lx, ly, lz] = local(e);
+  return Math.abs(lz - r.z) > 0.6 ? Infinity : Math.hypot(lx - r.x, ly - r.y);
+};
+const NEAR = 1.4;
+const by = (post: string): Entity[] => crew.filter((e) => e.crew?.post === post);
+const fitOf = (e: Entity): string => (e.crew?.fit !== undefined ? s.entities.get(e.crew.fit)?.def ?? '-' : '-');
+const where = (): string => crew.map((e) => `${e.crew?.post}:${fitOf(e)}:${off(e).toFixed(1)}`).join(' ');
+
+run(25);
+const [helm] = by('helm');
+check('the helmsman takes the wheel', of('shipWheel').control?.by === helm?.id && off(helm) < NEAR, where());
+check('the navigator keeps the chart table and the cook the galley stove (in the cabin, through its door)', fitOf(by('navigator')[0]) === 'chartTable' && off(by('navigator')[0]) < NEAR && fitOf(by('cook')[0]) === 'galleyStove' && off(by('cook')[0]) < NEAR, where());
+check('everyone finds their way to their post, none falls down the hatch', crew.every((e) => off(e) < NEAR && e.aboard === ship.id), where());
+const before = by('hand').map((e) => e.crew?.fit);
+run(45);
+check('the hands go about the ship from one task to another', by('hand').some((e, i) => e.crew?.fit !== before[i]) && by('hand').every((e) => off(e) < NEAR || e.crew?.via), where());
+
+s.weather.time = 0.9;
+run(30);
+const sleepers = crew.filter((e) => fitOf(e) === 'hammock' && off(e) < NEAR);
+const hammocks = fits.filter((f) => f.def === 'hammock').length;
+check('after dark those off watch sleep in the hammocks, one to each; the rest keep the night watch at their posts', sleepers.length === Math.min(hammocks, 5) && new Set(sleepers.map((e) => e.crew?.fit)).size === sleepers.length && crew.every((e) => off(e) < NEAR) && of('shipWheel').control?.by === helm?.id, where());
+s.weather.time = 0.5;
+run(15);
+
+const x0 = ship.pos.x;
+ship.craft.course = { x: x0 + 400, y: ship.pos.y + 60, land: false };
+run(12);
+const went = Math.hypot(ship.pos.x - x0, ship.pos.y - y);
+check('bound somewhere, the helmsman flies it there with the wheel and the levers', went > 20 && (of('throttleLever').control?.v ?? 0) > 0.2, `${went.toFixed(0)} m, throttle ${(of('throttleLever').control?.v ?? 0).toFixed(2)}`);
+check('the company stays aboard in flight', crew.every((e) => e.aboard === ship.id), where());
+const turned = ship.angle;
+if (helm) s.entities.delete(helm.id);
+ship.craft.course = { x: ship.pos.x - 400, y: ship.pos.y, land: false };
+run(5);
+check('with nobody at the helm nobody steers it round', Math.abs(ship.angle - turned) < 0.2, `${(ship.angle - turned).toFixed(2)} rad`);
+
+// A skiff moored on the open flat (no wall or roof under it to hold it up): a hand ashore walks to its rope ladder and climbs aboard.
+const sd = thingDef(CONTENT, 'skySkiff').craft;
+const flat = (cx: number, cy: number): boolean => {
+  for (let dx = -16; dx <= 16; dx += 2) for (let dy = -12; dy <= 12; dy += 2) if (s.volume.worldTop(cx + dx, cy + dy) > sim.tiles.ground(cx, cy) || Math.abs(sim.tiles.ground(cx + dx, cy + dy) - sim.tiles.ground(cx, cy)) > 0.6) return false;
+  return true;
+};
+let kx = me.pos.x;
+let ky = me.pos.y;
+for (let r = 0; r < 200 && !flat(kx, ky); r += 8) [kx, ky] = [me.pos.x + r * Math.cos(r), me.pos.y + r * Math.sin(r)];
+// Stand by it, so it is awake.
+Object.assign(me.pos, { x: kx, y: ky - 20 });
+me.z = me.prevZ = sim.tiles.ground(kx, ky - 20);
+const skiff = buildCraft(ctx, 'skySkiff', kx, ky, sim.tiles.ground(kx, ky) + (sd?.clearance ?? 1), 0);
+if (!skiff) throw new Error('no skiff');
+const late = ctx.spawn('adventurer', kx + 6, ky - 9);
+late.crew = { craft: skiff.id, post: 'hand' };
+for (let t = 0; t < 30; t++) {
+  calm();
+  run(1);
+}
+const sk = [...s.entities.values()].find((o) => o.id === late.crew?.fit);
+check('a hand ashore walks to the rope ladder, climbs it and goes to work aboard', late.aboard === skiff.id && sk?.ride?.craft === skiff.id && Math.abs(late.z - skiff.z - sk.ride.z) < 0.6, `${late.aboard} ${(late.z - skiff.z).toFixed(2)} m, ${sk?.def}`);
+// Every company on its own kind of ship finds its posts, and every ship's walkways run over deck.
+for (const [name, def] of Object.entries(CONTENT.crews)) {
+  for (const o of [...s.entities.values()]) {
+    if (o.craft) s.volume.dropFrame(o.id);
+    if (o.craft || o.ride || o.crew) s.entities.delete(o.id);
+  }
+  const kd = thingDef(CONTENT, def.ship).craft;
+  const it = kd && buildCraft(ctx, def.ship, kx, ky, sim.tiles.ground(kx, ky) + 30, 0);
+  if (!it || !kd?.walk) throw new Error(`no ${def.ship}`);
+  for (const f of s.entities.values()) if (f.ride?.craft === it.id && f.def === 'fuelTank' && f.control) f.control.v = 900;
+  run(0.5);
+  const at = (p: readonly number[]): { x: number; y: number } => {
+    const c = Math.cos(it.angle);
+    const n = Math.sin(it.angle);
+    return { x: it.pos.x + (p[0] - kd.pivot[0]) * c - (p[1] - kd.pivot[1]) * n, y: it.pos.y + (p[0] - kd.pivot[0]) * n + (p[1] - kd.pivot[1]) * c };
+  };
+  const bad = kd.walk.links.filter(([a, b]) => {
+    const [pa, pb] = [kd.walk?.points[a] ?? [0, 0, 0], kd.walk?.points[b] ?? [0, 0, 0]];
+    return [0, 0.25, 0.5, 0.75, 1].some((k) => {
+      const q = at([pa[0] + (pb[0] - pa[0]) * k, pa[1] + (pb[1] - pa[1]) * k]);
+      const z = pa[2] + (pb[2] - pa[2]) * k;
+      return Math.abs(s.volume.floorOn(it.id, q.x, q.y, it.z + z + 0.6) - it.z - z) > 0.6 || s.volume.solidBetween(q.x, q.y, it.z + z + 0.7, it.z + z + 1.6);
+    });
+  });
+  const company = crewShip(ctx, it, name);
+  run(20);
+  // Hands and the engine keeper move from task to task: each is to be found at a post at some point over the next 12 s.
+  const seen = new Set<Entity>();
+  for (let t = 0; t < 24; t++) {
+    run(0.5);
+    for (const e of company) if (atPost(ctx, e)) seen.add(e);
+  }
+  const lost = company.filter((e) => !seen.has(e));
+  check(`the ${name} on their ${def.ship} each find a post, along walkways that run over deck`, bad.length === 0 && lost.length === 0 && company.length === def.posts.length, `links off deck ${JSON.stringify(bad)}, lost ${lost.map((e) => e.crew?.post).join(',')}`);
+}
+if (failures() > 0) throw new Error('crew checks failed');

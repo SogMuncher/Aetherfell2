@@ -1,6 +1,7 @@
 // Crafts (an airship): a box of 3D cells flown as one body, worked from stations by named control channels
 import type { ItemId, ThingId } from './defs/ids';
 import type { Vec2 } from './math';
+import type { CourseData, DeckWalk } from './crew';
 
 /** One box of hull cells in the craft's own metres: x forward along the keel, y across, z up from the keel; end exclusive. `shape: null` cuts it out. */
 export interface HullBox {
@@ -61,6 +62,8 @@ export interface CraftDef {
   clearance: number;
   /** Called (a horn): cruises this high over the ground, then settles within `near` m of the caller. */
   called: { cruise: number; near: number };
+  /** Walkways between its decks, for crews (content/shipWalk.ts). */
+  walk?: DeckWalk;
 }
 
 /** Which keys move a station: forward/back (W/S), left/right (A/D), or up/down (jump/sprint: Space/Shift). */
@@ -104,6 +107,8 @@ export interface CraftData {
   prevYaw: number;
   /** Flying to a caller by itself (a horn) until it settles there. */
   goal: Vec2 | null;
+  /** Where its crew is taking it: flown only while one of them is at the helm. */
+  course?: CourseData | null;
 }
 
 /** Fixed aboard a craft: where in its metres, and facing. */
