@@ -4,18 +4,17 @@ import type { House, SiteLayout } from './sites';
 import { houseFor } from './cityParts';
 import { offPlan, pickGather } from './siteGathers';
 
-/** A place's buildings by recipe id (worked out once per plan). */
+/** A place's buildings of each recipe id asked for (worked out once per plan and id: most ids, the dwellings, never are). */
 const kinds = new WeakMap<SiteLayout, Map<string, House[]>>();
-function byKind(site: SiteLayout): Map<string, House[]> {
+function ofKind(site: SiteLayout, id: string): House[] {
   let m = kinds.get(site);
-  if (m) return m;
-  kinds.set(site, (m = new Map()));
-  for (const s of site.plan) {
-    const list = m.get(s.id) ?? [];
-    list.push(houseFor(s));
-    m.set(s.id, list);
-  }
-  return m;
+  if (!m) kinds.set(site, (m = new Map()));
+  let list = m.get(id);
+  if (list) return list;
+  list = [];
+  for (const s of site.plan) if (s.id === id) list.push(houseFor(s));
+  m.set(id, list);
+  return list;
 }
 
 
@@ -61,7 +60,7 @@ export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home:
   }
   // Any building raised here, not only the ones someone lives in (taverns, barns and halls have no householder).
   let best: House | null = null;
-  for (const h of byKind(site).get(word) ?? []) {
+  for (const h of ofKind(site, word)) {
     if (!best || Math.hypot(h.x0 - home.x, h.y0 - home.y) < Math.hypot(best.x0 - home.x, best.y0 - home.y)) best = h;
   }
   if (!best) return null;
