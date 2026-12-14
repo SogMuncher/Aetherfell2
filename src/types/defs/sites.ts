@@ -186,6 +186,11 @@ export interface SiteDef {
   /** The name style its villagers are named by (default 'folk'). */
   folk?: string;
   layout: SiteLayoutDef;
+  /**
+   * How much of the land's own rise and fall the place keeps instead of lying dead flat: a share rolled from `keep`, at most
+   * `most` m up or down, in full out to `reach[0]` of its radius and gone by `reach[1]` (a city's wall stays level).
+   */
+  relief?: { keep: readonly [number, number]; most: number; reach: readonly [number, number] };
   /** What villagers say about it in a rumour: {name} and {base} as above. */
   rumour: string;
   /** How being near it feels to the music (mood signal name → strength 0..1). */

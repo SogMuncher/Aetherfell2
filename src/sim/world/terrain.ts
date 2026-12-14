@@ -3,7 +3,7 @@ import { CONTENT } from '../../content';
 import { fbm, ridge } from './noise';
 import { REGION_SIZE, greatAround, rawSiteInRegion, siteInRegion } from './sites';
 import type { SiteLayout } from './sites';
-import { moundsAt } from './siteIndex';
+import { moundsAt, structuresIn } from './siteIndex';
 import { generateChunk } from './chunkgen';
 import { wayHit } from './roads';
 import { farWayHit, warmFar } from './farWays';
@@ -13,10 +13,33 @@ import { farFormsIn, printsMade, warmPrints } from './farPlaces';
 import { landsBySeed } from './wayParts';
 import type { WayHit } from './roads';
 import { carve, warmWater, waterSpot } from './water';
-import { shapesNear, terraceLift } from './siteShape';
+import { reliefLift, shapesNear, terraceLift } from './siteShape';
 import type { WaterSpot } from './water';
 import { sampleLand } from './terrainSample';
 import { biomeOf, heatAt, moistureAt } from './climate';
+
+/** Metres past a building's footprint its pad stays level, and where it has eased back into the land. */
+const PAD_FLAT = 1;
+const PAD_EASE = 5;
+/** Over this many metres inside a place's edge the pads ease out, so no step forms where they end. */
+const PAD_RIM = 10;
+
+/** Ground `g` eased onto the level pads of the buildings round (x, y): each pad at the land's height under its middle. */
+function padded(site: Parameters<typeof structuresIn>[0], x: number, y: number, g: number, level: (p: { x: number; y: number }) => number): number {
+  let sum = 0;
+  let w = 0;
+  for (const p of structuresIn(site, Math.floor(x - PAD_EASE), Math.floor(y - PAD_EASE), Math.floor(x + PAD_EASE), Math.floor(y + PAD_EASE))) {
+    const md = Math.hypot(Math.max(p.x - x, 0, x - p.x - p.fx), Math.max(p.y - y, 0, y - p.y - p.fy));
+    const k = 1 - smoothstep(PAD_FLAT, PAD_EASE, md);
+    if (k <= 0) continue;
+    // Whole metres, like a plateau: the floor raised on it sits flush, no steps up to the door.
+    sum += k * Math.round(level({ x: p.x + p.fx / 2, y: p.y + p.fy / 2 }));
+    w += k;
+  }
+  if (w <= 0) return g;
+  // Where pads meet (an alley between two) they share the ground; past them the land comes back.
+  return w >= 1 ? sum / w : sum + g * (1 - w);
+}
 
 /** Metres beyond a place's radius over which its plateau blends into the land. */
 const PLATEAU_EDGE = 80;
@@ -110,22 +133,28 @@ export class Terrain implements WorldSampler {
     // left hanging beside a plateau. A river is cut after: it runs on through a place, just under its levelled ground.
     const ws = this.waterSpotAt(x, y, spread);
     if (ws && !ws.flows) g = carve(g, ws);
-    g = this.levelled(x, y, g, mounds);
+    // A place's relief fades out toward a river running through it, so its banks and quays stand at the place's level.
+    g = this.levelled(x, y, g, mounds, ws && ws.flows ? smoothstep(0, ws.reach ?? ws.bank, ws.edge) : 1);
     if (ws && ws.flows) g = carve(g, ws);
     return g;
   }
 
   /** Ground `g` with the places round (x, y) levelled into their plateaus and mounds raised ('raw': from the plan before gates, no ways). */
-  levelled(x: number, y: number, g: number, mounds: boolean | 'raw'): number {
+  levelled(x: number, y: number, g: number, mounds: boolean | 'raw', relief = 1): number {
     const probe = (px: number, py: number): number => this.rawGround(px, py, 3);
     for (const s of shapesNear(this.seed, x, y, probe)) {
       const d = Math.hypot(x - s.cx, y - s.cy);
       const outer = s.radius + PLATEAU_EDGE;
       if (d >= outer) continue;
-      g = g + (this.flatOf(s) + terraceLift(s, x, y) - g) * (1 - smoothstep(s.radius, outer, d));
+      const lift = terraceLift(s, x, y) + (s.relief && relief > 0 ? reliefLift(s, x, y, probe(x, y)) * relief : 0);
+      g = g + (this.flatOf(s) + lift - g) * (1 - smoothstep(s.radius, outer, d));
       if (!mounds) continue;
+      const plan = (mounds === 'raw' ? rawSiteInRegion : siteInRegion)(this.seed, s.rx, s.ry, probe);
+      // On sloping ground each building stands on its own level pad, cut into the rise and filled below, easing out to the land.
+      const fade = 1 - smoothstep(s.radius - PAD_RIM, s.radius, d);
+      if (plan && s.relief && fade > 0) g += (padded(plan, x, y, g, (p) => this.flatOf(s) + terraceLift(s, p.x, p.y) + reliefLift(s, p.x, p.y, probe(p.x, p.y)) * relief) - g) * fade;
       // Mounds raise a building (a keep, a manor) on a flat top with sloping sides (only here is the full plan read).
-      for (const m of moundsAt((mounds === 'raw' ? rawSiteInRegion : siteInRegion)(this.seed, s.rx, s.ry, probe)?.mounds ?? [], x, y)) {
+      for (const m of moundsAt(plan?.mounds ?? [], x, y)) {
         const md = Math.hypot(Math.max(m.x0 - x, 0, x - m.x1 - 1), Math.max(m.y0 - y, 0, y - m.y1 - 1));
         if (md < m.skirt) g += m.h * (1 - smoothstep(0, m.skirt, md));
       }
@@ -154,6 +183,7 @@ export class Terrain implements WorldSampler {
       if (near <= 0) continue;
       if (s.flows) {
         // A river runs on through, its surface settling just under the levelled ground between low banks.
+        s.reach ??= s.bank;
         s.level += (this.flatOf(p) - T.sink - s.level) * near;
         s.bank += (T.bank - s.bank) * near;
       } else k = Math.min(k, 1 - Math.min(1, near / 0.125));

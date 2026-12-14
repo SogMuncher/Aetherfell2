@@ -209,7 +209,9 @@ check('a freezing blast on deck frosts them', s.volume.cellGet('frost', cold.x, 
 // The rope ladder: moored, walk up to it from the ground, climb it and step aboard through the gap in the rail.
 const ladder = of('ropeLadder');
 // Somewhere clear of trees and rocks round the foot of the ladder.
-const clear = (): boolean => [-1, 0, 1].every((a) => [-1, 0, 1].every((b) => !sim.tiles.blocked(ladder.pos.x + a, ladder.pos.y + b)));
+// Level enough too: on a hillside the hull rests on the high side and the ladder hangs short of the ground.
+const level = (): boolean => [-12, 0, 12].every((a) => [-12, 0, 12].every((b) => Math.abs(sim.tiles.ground(ship.pos.x + a, ship.pos.y + b) - sim.tiles.ground(ladder.pos.x, ladder.pos.y)) < 1.5));
+const clear = (): boolean => level() && [-1, 0, 1].every((a) => [-1, 0, 1].every((b) => !sim.tiles.blocked(ladder.pos.x + a, ladder.pos.y + b)));
 const base = { x: me.pos.x + 30, y: me.pos.y };
 for (let k = 0; k < 40 && (k === 0 || !clear()); k++) {
   moveShip(base.x + (k % 8) * 9, base.y + Math.floor(k / 8) * 9, ship.z);

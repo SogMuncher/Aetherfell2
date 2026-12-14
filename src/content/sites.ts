@@ -17,6 +17,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     biomes: { weights: { meadow: 1.5, steppe: 1, forest: 0.7, highland: 0.5, snow: 0.4, marsh: 0.3 } },
     radius: 58,
     name: ['{base}'],
+    relief: { keep: [0.45, 0.85], most: 5, reach: [0.55, 1.1] },
     layout: { shape: 'village', houses: [9, 15], square: 9, ring: [13, 48], buildings: { cottage: 5, hall: 2, smithy: 1 }, centre: 'well', path: T.Road, ground: T.Grass, bend: 0.22,
       // Each village rolls one of these: add a row (or change a weight) for a new kind of village.
       styles: [
@@ -52,6 +53,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     radius: 42,
     name: ['Ruins of {base}', '{base} Ruins'],
     // Raised in the 3D layer like any settlement. Each ruin rolls one of these layouts: add a row (or change a weight) for a new kind.
+    relief: { keep: [0.6, 1], most: 6, reach: [0.6, 1.2] },
     layout: { shape: 'village', houses: [6, 9], square: 6, ring: [11, 30], buildings: { ruinedKeep: 2, ruinedTower: 2, brokenWall: 3, brokenGate: 1 }, path: T.Flagstone, ground: T.Brush,
       styles: [
         { weight: 3, pattern: 'ring' },
@@ -110,6 +112,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     biomes: { weights: { forest: 1.8, highland: 1.2, steppe: 0.8, snow: 0.6, marsh: 0.6, meadow: 0.4 } },
     radius: 10,
     name: ["{a}'s Camp", '{base} Camp'],
+    relief: { keep: [0.6, 1], most: 4, reach: [0.6, 1.2] },
     layout: { shape: 'clearing', inner: 5, innerTile: T.Ash, clear: 9, floor: T.Grass },
     rumour: "a hunters' camp",
     mood: { warmth: 0.6 },
@@ -138,6 +141,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     biomes: { weights: { meadow: 2, steppe: 1.4, forest: 0.4, highland: 0.3, snow: 0.2, marsh: 0.1 } },
     radius: 32,
     name: ['{base} Farm', '{base} Grange'],
+    relief: { keep: [0.5, 0.9], most: 4, reach: [0.6, 1.2] },
     layout: { shape: 'village', houses: [3, 5], square: 4, ring: [9, 24], buildings: { farmhouse: 2, barn: 1 }, path: T.Road, ground: T.Grass },
     rumour: 'a farm out at {base}, where they always need a hand',
     mood: { settlement: 0.6, warmth: 0.3 },
@@ -182,6 +186,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     biomes: { weights: { forest: 1.6, highland: 1.6, snow: 1.2, steppe: 0.6, meadow: 0.5 } },
     radius: 46,
     name: ['Old {base}', 'Little {base}'],
+    relief: { keep: [0.5, 0.9], most: 5, reach: [0.6, 1.2] },
     layout: { shape: 'village', houses: [7, 11], square: 5, ring: [11, 36], buildings: { ruinedCottage: 1 }, path: T.Brush, ground: T.Grass },
     rumour: 'the empty cottages of old {base}; nobody says why they left',
     mood: { ruin: 0.7, murk: 0.2 },
@@ -221,6 +226,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     ground: [3, 45],
     radius: 170,
     name: ['{base}'],
+    relief: { keep: [0.35, 0.7], most: 8, reach: [0.3, 0.52] },
     layout: {
       shape: 'city',
       size: [105, 126],
@@ -273,6 +279,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     ground: [3, 30],
     radius: 800,
     name: ['{base}'],
+    relief: { keep: [0.3, 0.6], most: 14, reach: [0.34, 0.53] },
     layout: {
       shape: 'city',
       size: [620, 680],
