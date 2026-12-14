@@ -31,20 +31,19 @@ try {
   // Holds attack for ms while dragging the view by (dy, dp) radians, as a player's mouse would, then lets go.
   const swing = (ms, dy, dp) => p.evaluate(([ms, dy, dp]) => new Promise((r) => { const inp = window.aetherfell.input; const t0 = performance.now(); let last = t0; const f = () => { const now = performance.now(); const k = Math.min(1, (now - t0) / ms) - Math.min(1, (last - t0) / ms); inp.mouse.yaw += dy * k; inp.mouse.pitch += dp * k; last = now; if (now - t0 < ms) { inp.latched.attack = true; requestAnimationFrame(f); } else r(); }; f(); }), [ms, dy, dp]);
   const latch = (k) => p.evaluate((k) => { window.aetherfell.input.latched[k] = true; }, k);
-  const shot = async (name, n = 0) => { if (n) await frames(n); const png = await p.screenshot({ path: `shots/${name}.png`, clip: { x: 160, y: 120, width: 480, height: 240 } }); const t = png.toString('base64'); for (let i = 0; i < t.length; i += 6000) console.log(`IMG ${name} ${i} ${t.slice(i, i + 6000)}`); console.log('shot', name, Date.now()); };
+  const shot = async (name, n = 0) => { if (n) await frames(n); const png = await p.screenshot({ path: `shots/${name}.png`, clip: { x: 0, y: 90, width: 640, height: 270 } }); const t = png.toString('base64'); for (let i = 0; i < t.length; i += 6000) console.log(`IMG ${name} ${i} ${t.slice(i, i + 6000)}`); console.log('shot', name, Date.now()); };
   const burst = async (name, k) => { for (let i = 0; i < k; i++) await shot(`${name}-${i}`); };
   await cheat('god'); await cheat('endless'); await cheat('daySpeed', 0); await cheat('unseen'); await cheat('weather', 'clear'); await cheat('time', 11);
-  await cheat('allRunes'); await cheat('giveItem', 'bread');
-  await hold('gear:sword:iron:common'); await shot('s0-rest', 30);
-  await swing(350, 0.6, 0); await burst('s1-left', 6); await frames(40);
-  await swing(350, 0, -0.5); await burst('s2-overhead', 6); await frames(40);
-  await swing(120, 0, 0); await burst('s3-thrust', 5); await frames(40);
-  await swing(250, -0.6, 0); await swing(250, 0.6, 0); await burst('s4-chain', 8); await frames(40);
-  await p.evaluate(() => window.aetherfell.input.queuePrepare(['fire'])); await frames(6);
-  await latch('cast'); await burst('c1-cast', 8); await frames(60);
-  await p.evaluate(() => window.aetherfell.input.queueUse('bread')); await burst('e1-eat', 6); await frames(40);
-  await hold('torch'); await shot('t0-rest', 30); await swing(300, 0.6, 0); await burst('t1-left', 5);
-  await hold(null); await shot('f0-rest', 30); await swing(300, 0.6, 0); await burst('f1-punch', 5);
+  await cheat('allRunes');
+  // Every frame here takes many seconds in software GL: only steady poses are shown, with the HUD hidden so the hands show.
+  await p.evaluate(() => { const c = document.querySelector('canvas'); for (const el of document.body.querySelectorAll('*')) if (el !== c && !el.contains(c)) el.style.visibility = 'hidden'; });
+  await hold('gear:sword:iron:common'); await shot('a-sword-rest', 3);
+  await latch('attack'); await shot('b-sword-thrust');
+  await shot('c-sword-after', 2);
+  await p.evaluate(() => window.aetherfell.input.queuePrepare(['fire'])); await frames(2);
+  await latch('cast'); await shot('d-cast'); await shot('e-cast-later');
+  await hold('torch'); await shot('f-torch-rest', 3);
+  await hold(null); await shot('g-fists', 3);
   if (errs.length) { console.log('FAIL page errors:', errs.slice(0, 5).join('\n')); code = 1; } else console.log('PASS no page errors');
   await b.close();
 } catch (e) { console.log('FAIL', e); code = 1; } finally { server.kill(); }
