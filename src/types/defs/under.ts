@@ -26,6 +26,12 @@ export interface UnderRoomDef {
   lining?: { tile: string; share: number };
   /** A raised walkway of this tile along two walls, reached by a stair (halls 7 m tall and 9 m across or more): a second level to fight from. */
   gallery?: string;
+  /**
+   * Stacked floors (squared halls 9 m across or more; the roof rises to fit): decks of `deck` round an open well you can
+   * drop down, `levels` floors in all (2 or 3, the ground counted) each `height` m over the last, joined by a `climb`
+   * (a stair, 1 m up a metre; or a ramp, half that, where it fits). `holes`: share of the upper decks' tiles fallen in.
+   */
+  tiers?: { levels: number; height: number; deck: string; climb?: 'stair' | 'ramp'; holes?: number };
   /** The floor is sunk this many metres, ramped down from the doorways: a pit to fall, push or wade into. */
   sink?: number;
   /** The sunk middle stands flooded. */
