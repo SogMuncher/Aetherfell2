@@ -4,6 +4,7 @@ import type { AirWarpDef } from '../types';
 export const AIR_WARPS: AirWarpDef = {
   most: 8,
   heat: { most: 4, reach: 32, tall: 2.4, width: 0.7, bend: 1.4 },
+  fill: [0.35, 0.7],
   rings: [
     { from: 'spellBurst', size: 1.5, last: 0.5, bend: 4 },
     { from: 'impact', size: 1.6, last: 0.35, bend: 2.5, height: 0.3, over: { field: 'strength', at: 0.3 } },

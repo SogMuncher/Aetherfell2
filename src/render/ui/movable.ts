@@ -1,5 +1,6 @@
 // One drag behaviour for every window and HUD part: grab its frame or title, drop it anywhere; remembered per screen.
 import type { Spot } from './bagParts';
+import { toUi, UI_SCALE_EVENT, uiView } from './uiScale';
 
 const STORE = 'aetherfell2.layout';
 /** What starts a drag: the frame itself, a heading or a `.grip` (title bar). `data-drag="all"` makes the whole piece a grip. */
@@ -44,8 +45,9 @@ export function makeMovable(el: HTMLElement, name: string): void {
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     if (!w || !h) return;
-    el.style.left = `${Math.max(0, Math.min(window.innerWidth - w, win.x))}px`;
-    el.style.top = `${Math.max(0, Math.min(window.innerHeight - h, win.y))}px`;
+    const view = uiView();
+    el.style.left = `${Math.max(0, Math.min(view.w - w, win.x))}px`;
+    el.style.top = `${Math.max(0, Math.min(view.h - h, win.y))}px`;
     el.style.right = 'auto';
     el.style.bottom = 'auto';
     el.style.transform = 'none';
@@ -64,14 +66,14 @@ export function makeMovable(el: HTMLElement, name: string): void {
   el.addEventListener('pointerdown', (ev) => {
     if (ev.button !== 0 || !isGrip(ev.target)) return;
     const r = el.getBoundingClientRect();
-    grab = { id: ev.pointerId, ox: ev.clientX - r.left, oy: ev.clientY - r.top };
+    grab = { id: ev.pointerId, ox: toUi(ev.clientX - r.left), oy: toUi(ev.clientY - r.top) };
     el.setPointerCapture(ev.pointerId);
     el.classList.add('dragging');
     ev.preventDefault();
   });
   el.addEventListener('pointermove', (ev) => {
     if (!grab || grab.id !== ev.pointerId) return;
-    win = { x: ev.clientX - grab.ox, y: ev.clientY - grab.oy };
+    win = { x: toUi(ev.clientX) - grab.ox, y: toUi(ev.clientY) - grab.oy };
     place();
   });
   const end = (ev: PointerEvent): void => {
@@ -93,6 +95,7 @@ export function makeMovable(el: HTMLElement, name: string): void {
   });
   window.addEventListener(RESET, goHome);
   window.addEventListener('resize', place);
+  window.addEventListener(UI_SCALE_EVENT, place);
   // Hidden windows have no size yet: place them again once they show.
   new ResizeObserver(place).observe(el);
   place();

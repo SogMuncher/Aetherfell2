@@ -24,6 +24,7 @@ import type { SpokenLine } from './speechBubbles';
 import type { SettingsStore } from '../../settings';
 
 import type { UiCallbacks, UiFrame } from './uiTypes';
+import { setUiScale } from './uiScale';
 export type { MenuAction, UiCallbacks, UiFrame } from './uiTypes';
 
 export class GameUI {
@@ -128,6 +129,11 @@ export class GameUI {
   }
 
   /** The frame-rate and details corner (F3, or the Video setting). */
+  /** Interface size: 1 = as designed. */
+  setScale(s: number): void {
+    setUiScale(this.root, s);
+  }
+
   setDebug(on: boolean): void {
     this.debugOn = on;
     this.debugEl.classList.toggle('hidden', !on);

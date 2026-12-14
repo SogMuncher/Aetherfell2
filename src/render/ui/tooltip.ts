@@ -1,4 +1,5 @@
 // Click notes for the whole page: single-click anything with data-tip (or a title) and a small note shows beside the cursor.
+import { toUi, uiView } from './uiScale';
 /**
  * One tip box for everything. Windows just put the words on their elements:
  * `el.dataset.tip = 'Name\nmore lines'` (the first line is the heading). A plain `title` is taken
@@ -65,11 +66,15 @@ export class Tooltips {
     this.el.classList.remove('hidden');
   }
 
-  private place(x: number, y: number): void {
+  /** `px, py`: the pointer on the page. The note sits in the scaled layer, so it is placed in the layer's pixels. */
+  private place(px: number, py: number): void {
+    const x = toUi(px);
+    const y = toUi(py);
+    const view = uiView();
     const w = this.el.offsetWidth;
     const h = this.el.offsetHeight;
-    const left = x + 18 + w > innerWidth ? x - w - 8 : x + 18;
-    const top = y + 20 + h > innerHeight ? y - h - 8 : y + 20;
+    const left = x + 18 + w > view.w ? x - w - 8 : x + 18;
+    const top = y + 20 + h > view.h ? y - h - 8 : y + 20;
     this.el.style.left = `${Math.max(2, left)}px`;
     this.el.style.top = `${Math.max(2, top)}px`;
   }

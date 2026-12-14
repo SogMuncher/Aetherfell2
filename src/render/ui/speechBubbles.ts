@@ -4,6 +4,7 @@ import { CONTENT, thingDef } from '../../content';
 import { toScreen } from '../raycaster/camera';
 import type { Projection } from '../raycaster/camera';
 import { el, esc } from './pieces';
+import { screenRect } from './uiScale';
 
 /** When each part of a voiced line is heard: ms on the page clock, and seconds/characters marks. */
 export type SpokenLine = { start: number; marks: readonly { at: number; chars: number }[] };
@@ -39,23 +40,7 @@ export class SpeechBubbles {
   private last = performance.now();
   private readonly at = { sx: 0, sy: 0, depth: 0 };
 
-  // The screen's place on the page, measured again only when it may have moved: measuring every frame forced a layout.
-  private rect: DOMRect | undefined;
-  private rectOf: HTMLElement | null = null;
-
-  constructor(private readonly layer: HTMLElement) {
-    addEventListener('resize', () => (this.rect = undefined));
-  }
-
-  private screenRect(): DOMRect | undefined {
-    const canvas = document.getElementById('screen');
-    if (canvas !== this.rectOf) {
-      this.rectOf = canvas;
-      this.rect = undefined;
-      if (canvas) new ResizeObserver(() => (this.rect = undefined)).observe(canvas);
-    }
-    return (this.rect ??= canvas?.getBoundingClientRect());
-  }
+  constructor(private readonly layer: HTMLElement) {}
 
   add(speaker: number, said: string, voiced: SpokenLine | null): void {
     const text = said.length > 64 ? `${said.slice(0, 61)}…` : said;
@@ -71,7 +56,7 @@ export class SpeechBubbles {
     const now = performance.now();
     const k = 1 - Math.exp(-Math.min(0.1, (now - this.last) / 1000) / GLIDE);
     this.last = now;
-    const rect = this.list.length ? this.screenRect() : undefined;
+    const rect = this.list.length ? screenRect() : undefined;
     this.list = this.list.filter((b) => {
       const sp = state.entities.get(b.speaker);
       if (now > b.until || !sp) {

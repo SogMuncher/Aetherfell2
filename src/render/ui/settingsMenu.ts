@@ -12,7 +12,7 @@ export interface SettingsMenuCallbacks {
 type Tab = SettingGroup | 'Debug cheats';
 
 const CSS = `
-#ui .settings { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(940px, calc(100vw - 24px)); height: min(600px, calc(100vh - 40px)); box-sizing: border-box; z-index: 20; display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; }
+#ui .settings { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(940px, calc(100cqw - 24px)); height: min(600px, calc(100cqh - 40px)); box-sizing: border-box; z-index: 20; display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; }
 #ui.prestart > .settings:not(.hidden) { display: grid !important; }
 #ui .settings .leaf { min-height: 0; display: flex; flex-direction: column; }
 #ui .settings .tabs, #ui .settings .subs { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin-bottom: 10px; }

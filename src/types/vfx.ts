@@ -315,4 +315,6 @@ export interface AirWarpDef {
   /** Heat over big fires (burning ground and cells, campfires and hearths): the nearest `most` within `reach` m shimmer `tall` m up, `width` m each side, `bend` px. */
   heat: { most: number; reach: number; tall: number; width: number; bend: number };
   rings: readonly AirRingDef[];
+  /** Share of the screen's height a warp may cover: it fades out from the first to the second, so heat or a blast right by the eye never bends the whole view. */
+  fill: [number, number];
 }
