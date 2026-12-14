@@ -1,7 +1,7 @@
 // Workplaces, crafters and enchanting: recipes at a bench/forge/anvil, smelting, gear made (as chosen) and mended, teaching for coin or by being watched, crafters stocking their rack, orders and rent, runes bound at an altar (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import { spawner } from './smokeKit';
-import { CONTENT, parseGear, withWear } from '../src/content';
+import { CONTENT, pieceOf, parseGear, withWear } from '../src/content';
 import { makeOf } from '../src/content/gearMakes';
 import type { Entity, RoleId } from '../src/types';
 import { addItem, bagOf, countItem } from '../src/types';
@@ -27,9 +27,13 @@ for (const raised of [false, true]) {
   const bag = bagOf(me);
   const known = (me.actor?.sheet.known ?? []) as string[];
   if (me.actor) me.actor.sheet.known = known;
-  const craft = (id: string, ticks: number): void => {
+  // A workbench or crate is made as a piece, then held and placed with a click.
+  const craft = (id: string, ticks: number, yaw = 0): void => {
     run(sim, 1, () => ({ craft: id }));
     run(sim, ticks);
+    if (!bag.some((x) => x.id === pieceOf(id))) return;
+    run(sim, 1, () => ({ useItem: pieceOf(id), yaw }));
+    run(sim, 1, () => ({ click: true, yaw }));
   };
 
   bag.splice(0, bag.length, { id: 'plank', count: 12 }, { id: 'log', count: 2 }, { id: 'gear:axe:iron:common', count: 1 });
@@ -39,7 +43,8 @@ for (const raised of [false, true]) {
   craft('workbench', 300);
   const bench = [...s.entities.values()].find((e) => e.def === 'workbench' && !e.dead);
   check(`a workbench is made and set down${where}`, !!bench);
-  craft('crate', 260);
+  // Set down beside you, not into the bench in front.
+  craft('crate', 260, Math.PI / 2);
   check(`at the workbench the crate is made${where}`, [...s.entities.values()].some((e) => e.def === 'storeCrate' && !e.dead));
 
   addItem(bag, 'ironOre', 2);

@@ -1,6 +1,6 @@
-// Making seen: a puff of what is worked at the hands on each stroke of anyone working close by (in step with its sound), and a glint when it is done
+// Making seen: a puff of what is worked at the hands on each stroke of anyone working close by (in step with its sound), a glint when it is done, and a settling puff where a piece is placed
 import type { BurstDef, SimEvent, SimState } from '../../types';
-import { CONTENT, itemDef, madeMaterial, workMaterials } from '../../content';
+import { CONTENT, itemDef, madeMaterial, pieceOf, placesInWorld, workMaterials } from '../../content';
 import { fx } from './particleKinds';
 import type { MoteSink } from './thingEmitters';
 
@@ -28,30 +28,31 @@ export class WorkDust {
       const d = tint(fx('workDust'), m?.debris?.colour);
       // Motes at your own eye are faded out: yours (the body the eye is in) fly up a little farther ahead.
       const ahead = d0 < 0.6 ? HANDS.own : HANDS.ahead;
-      // A cell laid by hand puffs where it goes, on its near face.
-      const [x, y, z] = w.at ? [w.at.x + 0.5, w.at.y + 0.5, w.at.z + 0.5] : [o.pos.x + Math.cos(o.angle) * ahead, o.pos.y + Math.sin(o.angle) * ahead, o.z + HANDS.up];
+      const [x, y, z] = [o.pos.x + Math.cos(o.angle) * ahead, o.pos.y + Math.sin(o.angle) * ahead, o.z + HANDS.up];
       for (let i = 0; i < d.count; i++) out.one(d, x, y, z, (Math.random() - 0.5) * d.speed, (Math.random() - 0.5) * d.speed, Math.random() * d.speed);
     }
     this.seen = now;
   }
 
   onEvent(out: MoteSink, e: SimEvent, state: SimState, localId: number | null): void {
-    if (e.type !== 'crafted') return;
+    if (e.type !== 'crafted' && e.type !== 'placed') return;
     const r = CONTENT.recipes[e.recipe];
     const who = state.entities.get(e.entity);
     if (!r || !who) return;
-    const made = r.makes.item ? itemDef(CONTENT, r.makes.item)?.tint : CONTENT.materials[madeMaterial(CONTENT, r)]?.debris?.colour;
+    const stuff = CONTENT.materials[madeMaterial(CONTENT, r)]?.debris?.colour;
+    const made = r.makes.item ? itemDef(CONTENT, r.makes.item)?.tint : placesInWorld(r) ? (itemDef(CONTENT, pieceOf(e.recipe))?.tint ?? stuff) : stuff;
     const d = fx('crafted');
     const glint: BurstDef = made === undefined ? d : { ...d, colourTo: made };
     const ahead = e.entity === localId ? HANDS.own : HANDS.ahead;
-    // What was laid or raised glints where it now stands, with a settling puff of its own stuff.
-    const [x, y, z] = e.at ? [e.at.x, e.at.y, e.at.z] : [who.pos.x + Math.cos(who.angle) * ahead, who.pos.y + Math.sin(who.angle) * ahead, who.z + HANDS.up];
+    // What was made glints at the hands; a piece placed glints where it now stands, with a settling puff of its own stuff.
+    const at = e.type === 'placed' ? e : undefined;
+    const [x, y, z] = at ? [at.x, at.y, at.z] : [who.pos.x + Math.cos(who.angle) * ahead, who.pos.y + Math.sin(who.angle) * ahead, who.z + HANDS.up];
     for (let i = 0; i < d.count; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = d.speed * (0.4 + Math.random() * 0.6);
       out.one(glint, x, y, z + Math.random() * 0.2, Math.cos(a) * s, Math.sin(a) * s, d.speed * (0.3 + Math.random()), 0.7 + Math.random() * 0.6);
     }
-    const settle = e.at && !r.makes.item ? tint(fx('workDust'), CONTENT.materials[madeMaterial(CONTENT, r)]?.debris?.colour) : undefined;
-    if (settle && e.at) for (let i = 0; i < settle.count * 2; i++) out.one(settle, e.at.x + (Math.random() - 0.5), e.at.y + (Math.random() - 0.5), e.at.z - 0.4, (Math.random() - 0.5) * settle.speed, (Math.random() - 0.5) * settle.speed, Math.random() * settle.speed * 0.5);
+    const settle = at ? tint(fx('workDust'), stuff) : undefined;
+    if (settle && at) for (let i = 0; i < settle.count * 2; i++) out.one(settle, at.x + (Math.random() - 0.5), at.y + (Math.random() - 0.5), at.z - 0.4, (Math.random() - 0.5) * settle.speed, (Math.random() - 0.5) * settle.speed, Math.random() * settle.speed * 0.5);
   }
 }

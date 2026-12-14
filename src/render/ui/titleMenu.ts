@@ -18,7 +18,7 @@ const KEYS: readonly string[] = [
   '<kbd>1</kbd>–<kbd>4</kbd> quick use (draught, flask, bread…) · in the bag, click an item then a number to change a key',
   '<kbd>I</kbd>/<kbd>Tab</kbd> bag (drag items onto the world to throw, or things lying nearby into the bag)',
   '<kbd>C</kbd> you: armour on a paperdoll, stats, skills, afflictions (double-click armour in the bag to wear it, drag anything onto the hands to hold it)',
-  '<kbd>K</kbd> making · <kbd>P</kbd> make the last thing again',
+  '<kbd>K</kbd> making · <kbd>P</kbd> make the last thing again · walls, floors, kits and furniture are made as pieces: hold one, look where it goes, <kbd>LMB</kbd> place · <kbd>T</kbd> turn it',
   '<kbd>J</kbd> journal · <kbd>M</kbd> map',
   '<kbd>F5</kbd> save · <kbd>F9</kbd> load · <kbd>F3</kbd> frame rate',
   '<kbd>Esc</kbd>/<kbd>O</kbd> settings and debug cheats · <kbd>Esc</kbd> also closes windows and leaves a conversation',

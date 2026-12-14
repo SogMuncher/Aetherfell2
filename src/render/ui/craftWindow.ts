@@ -11,13 +11,14 @@ export interface CraftCallbacks {
   close(): void;
 }
 
-/** Where what a recipe makes ends up, for what is built or set down rather than packed. */
+/** Where what a recipe makes ends up, for what is built or set down rather than packed: each is made as a piece to hold and place (sim/rpg/pieces). */
 function where(r: RecipeDef): string {
   const m = r.makes;
-  if (m.structure) return 'Raised a few steps ahead with its door toward you, where nothing stands yet.';
-  if (m.ground) return 'Paves the bare ground a step ahead of you. P paves the next.';
-  if (m.tile) return 'Laid where you look when you begin, held by the ground or a piece beside it. P lays the next.';
-  if (m.thing) return CONTENT.things[m.thing]?.claims ? 'Set down in front of you; it makes this place your home.' : 'Set down in front of you.';
+  const hold = 'Made as a piece for your pack. Hold it and a ghost shows where it goes as you look; click to place it, T to turn it.';
+  if (m.structure) return `${hold} It stands a few steps ahead with its door toward you, where nothing stands yet.`;
+  if (m.ground) return `${hold} It paves the bare ground you look at.`;
+  if (m.tile) return `${hold} It needs the ground or a piece beside it to hold it up.`;
+  if (m.thing) return CONTENT.things[m.thing]?.claims ? `${hold} Where it stands becomes your home.` : hold;
   return '';
 }
 

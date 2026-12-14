@@ -46,6 +46,7 @@ import { MADE_ART, MADE_THINGS } from './thingsMade';
 import { STATION_ART, STATION_THINGS } from './stations';
 import { RECIPES } from './recipes';
 import { gearRecipes, recipeNotes } from './gearRecipes';
+import { pieceItems } from './pieces';
 import { TILES, TILE_IDS } from './tiles';
 import { VIEWMODEL } from './viewmodel';
 import { VIEW_FEEL } from './viewFeel';
@@ -79,11 +80,13 @@ export { dialsOf, makeFor, type MakeDial } from './gearMakes';
 export { gearEffect, gearId, gearItem, parseGear, pickRegion, rollGear, rollOutfit } from './gearItems';
 export { breakOf, carryLimit, gearCondition, heldLight, itemDef, itemWeapon, mended, takeBlows, weaponStats, withWear, wornGlider, wornWeight } from './itemDefs';
 export { gearProblems } from './gearCheck';
+export { pieceOf, placedBy, placesInWorld } from './pieces';
 export { actorHandling, chargeTicks, feelAt, handlingOf, thrownDamage, tunedValue, tuneHeld } from './handling';
 export { aimAngle, blendShape, dirAngle, dirBlend, dragAngle, dragLook, lookDrag, nearestDir, rowAt, thrustShare, valueAt, wrapAngle } from './swingAngle';
 
 /** Every definition in the game, in one object. */
 const ALL_RECIPES = { ...RECIPES, ...gearRecipes(GEAR) };
+const ALL_THINGS = { ...THINGS, ...TOWN_THINGS, ...MADE_THINGS, ...STATION_THINGS };
 
 export const CONTENT: Content = {
   materials: MATERIALS,
@@ -93,8 +96,8 @@ export const CONTENT: Content = {
   matterStates: MATTER_STATES,
   biomes: BIOMES,
   world: WORLD,
-  things: { ...THINGS, ...TOWN_THINGS, ...MADE_THINGS, ...STATION_THINGS },
-  items: { ...ITEMS, ...recipeNotes(ALL_RECIPES) },
+  things: ALL_THINGS,
+  items: { ...ITEMS, ...recipeNotes(ALL_RECIPES), ...pieceItems(ALL_RECIPES, { items: ITEMS, tiles: TILES, things: ALL_THINGS, materials: MATERIALS }) },
   runes: RUNES,
   startingRunes: STARTING_RUNES,
   runeOrder: RUNE_ORDER,

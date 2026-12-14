@@ -80,6 +80,8 @@ export interface PlayerData {
   input: InputSnapshot;
   /** Previous attack button state — used to detect presses. */
   prevAttack: boolean;
+  /** Quarter turns (0..3) added to a held building piece on top of facing you (T turns it). */
+  pieceTurn?: number;
   /** Tick of a press made while a blow could not begin yet (late in a swing, in hitstop): it begins one soon after. */
   attackQueued?: number;
   dialogue: DialogueView | null;

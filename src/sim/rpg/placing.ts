@@ -1,4 +1,4 @@
-// Building by hand: cells of the 3D layer laid where you look, ground paved, kits raised, and homes claimed by a bed or hearth you set down
+// Building by hand: cells of the 3D layer laid where you look, ground paved, kits raised, things set down, and homes claimed by a bed or hearth you set down
 import type { Entity, RecipeDef, SimContext } from '../../types';
 import { shapeByte } from '../../types';
 import { facingRot, kitSite, kitSize, thingDef } from '../../content';
@@ -8,8 +8,8 @@ import { raiseFacing } from '../raise';
 
 export type Spot = { x: number; y: number; z: number; turn?: number };
 
-/** Walls and panels face you; stairs and ramps climb away from you. */
-const cellTurn = (e: Entity, r: RecipeDef): number => facingRot(e) + (climbs(shapeId(r.makes.shape ?? 'cube')) ? 1 : 0);
+/** Walls and panels face you; stairs and ramps climb away from you; each T turns the held piece a quarter more. */
+const cellTurn = (e: Entity, r: RecipeDef): number => facingRot(e) + (e.player?.pieceTurn ?? 0) + (climbs(shapeId(r.makes.shape ?? 'cube')) ? 1 : 0);
 
 /** The empty cell in front of what your gaze meets (or where it ends), settled down its column until something holds it, like a laid brick. */
 function aimCell(ctx: SimContext, e: Entity): Spot {
@@ -30,27 +30,65 @@ function gazeCell(ctx: SimContext, e: Entity): Spot {
   const dx = Math.cos(e.angle) * Math.cos(pitch);
   const dy = Math.sin(e.angle) * Math.cos(pitch);
   const dz = Math.sin(pitch);
+  const reach = ctx.content.rules.crafting.placeReach;
   const at = (s: number): Spot => ({ x: Math.floor(e.pos.x + dx * s), y: Math.floor(e.pos.y + dy * s), z: Math.floor(eye + dz * s) });
-  let last = at(0.6);
-  for (let s = 0.6; s <= ctx.content.rules.crafting.placeReach; s += 0.2) {
+  // A solid thing in the way (a bench, a chest, someone) stops the gaze too, so a piece goes in front of it, not into it.
+  const bodies = ctx.query.near(e.pos.x, e.pos.y, reach + 1).filter((o) => o !== e && !o.dead && thingDef(ctx.content, o.def).body.solid);
+  const meets = (px: number, py: number, pz: number): boolean => bodies.some((o) => {
+    const b = thingDef(ctx.content, o.def).body;
+    return Math.hypot(px - o.pos.x, py - o.pos.y) < b.radius && pz >= o.z && pz <= o.z + b.height;
+  });
+  const overlaps = (c: Spot): boolean => bodies.some((o) => {
+    const b = thingDef(ctx.content, o.def).body;
+    return Math.abs(o.pos.x - c.x - 0.5) < 0.5 + b.radius && Math.abs(o.pos.y - c.y - 0.5) < 0.5 + b.radius && o.z < c.z + 1 && o.z + b.height > c.z;
+  });
+  // Your own cell until the gaze has passed through a free one: a wall met at once is never the answer.
+  let last = at(0);
+  let free = last;
+  for (let s = 0.6; s <= reach; s += 0.2) {
     const c = at(s);
-    if (ctx.matter.solid(c.x, c.y, c.z) || eye + dz * s < ctx.tiles.ground(c.x + 0.5, c.y + 0.5)) return last;
+    const [px, py, pz] = [e.pos.x + dx * s, e.pos.y + dy * s, eye + dz * s];
+    if (meets(px, py, pz)) return free;
+    const ground = ctx.tiles.ground(c.x + 0.5, c.y + 0.5);
+    // A wall, tree or rock of the ground tiles stops it as a cell does, up to its height.
+    const tile = ctx.tiles.blocked(c.x + 0.5, c.y + 0.5) && pz < ground + (ctx.tiles.info(c.x, c.y).height ?? 3);
+    if (ctx.matter.solid(c.x, c.y, c.z) || pz < ground || tile) return last;
     last = c;
+    if (!overlaps(c)) free = c;
   }
-  // Nothing met: an arm's length ahead.
-  return at(1.5);
+  // Nothing met: an arm's length ahead, or past what stands there.
+  return overlaps(at(1.5)) ? free : at(1.5);
+}
+
+/** The open cell your gaze reaches, settled down to the ground or the floor under it: where a thing set down stands. */
+function restCell(ctx: SimContext, e: Entity): Spot {
+  const c = gazeCell(ctx, e);
+  const ground = Math.floor(ctx.tiles.ground(c.x + 0.5, c.y + 0.5));
+  while (c.z > ground && !ctx.matter.solid(c.x, c.y, c.z - 1)) c.z--;
+  return c;
+}
+
+/** A thing stands on open ground or a floor: not in water, a tree, a rock, a wall or someone. */
+function thingProblem(ctx: SimContext, c: Spot, me: Entity): string | null {
+  const ground = Math.floor(ctx.tiles.ground(c.x + 0.5, c.y + 0.5));
+  if (c.z <= ground) {
+    const info = ctx.tiles.info(c.x, c.y);
+    if (info.liquid) return 'It cannot stand in water.';
+    if (ctx.tiles.blocked(c.x + 0.5, c.y + 0.5)) return `The ${info.name} is in the way.`;
+  }
+  return placeProblem(ctx, c, 1, me);
 }
 
 /** Free (no cell, no body, above the ground) and held up by the ground or a cell beside it. */
-function placeProblem(ctx: SimContext, c: Spot, tall: number): string | null {
+function placeProblem(ctx: SimContext, c: Spot, tall: number, me?: Entity): string | null {
   const ground = Math.floor(ctx.tiles.ground(c.x + 0.5, c.y + 0.5));
   if (c.z < ground) return 'The ground is in the way.';
   for (let k = 0; k < tall; k++) if (ctx.matter.solid(c.x, c.y, c.z + k)) return 'Something is already there.';
-  const inside = ctx.query.near(c.x + 0.5, c.y + 0.5, 1.2).some((o) => {
+  const inside = ctx.query.near(c.x + 0.5, c.y + 0.5, 1.2).find((o) => {
     const b = thingDef(ctx.content, o.def).body;
     return !o.dead && b.solid && Math.abs(o.pos.x - c.x - 0.5) < 0.5 + b.radius && Math.abs(o.pos.y - c.y - 0.5) < 0.5 + b.radius && o.z < c.z + tall && o.z + b.height > c.z;
   });
-  if (inside) return 'Someone is standing there.';
+  if (inside) return inside === me ? 'You are standing there.' : inside.actor ? 'Someone is standing there.' : `The ${thingDef(ctx.content, inside.def).name.toLowerCase()} is in the way.`;
   return held(ctx, c, tall) ? null : 'Nothing would hold it up there.';
 }
 
@@ -91,13 +129,14 @@ function kitProblem(ctx: SimContext, e: Entity, structure: string): string | nul
   return inside ? 'Someone is standing where it would go.' : null;
 }
 
-/** The cell (or ground tile, for paving) a recipe laid by hand goes in, where you look now; kits and the rest have none. */
+/** The cell (or ground tile, for paving; or spot a thing stands on) a piece goes in, where you look now; kits have none (they stand where you face). */
 export function buildSpot(ctx: SimContext, e: Entity, r: RecipeDef): Spot | undefined {
   const m = r.makes;
-  if (!m.tile || m.structure) return undefined;
+  if (m.structure) return undefined;
+  if (m.thing) return { ...restCell(ctx, e), turn: (facingRot(e) + (e.player?.pieceTurn ?? 0)) & 3 };
+  if (!m.tile) return undefined;
   if (!m.ground) return { ...aimCell(ctx, e), turn: cellTurn(e, r) & 3 };
-  const x = Math.floor(e.pos.x + Math.cos(e.angle) * 1.2);
-  const y = Math.floor(e.pos.y + Math.sin(e.angle) * 1.2);
+  const { x, y } = gazeCell(ctx, e);
   return { x, y, z: Math.floor(ctx.tiles.ground(x + 0.5, y + 0.5)) };
 }
 
@@ -106,9 +145,10 @@ export function buildProblem(ctx: SimContext, e: Entity, r: RecipeDef, at?: Spot
   const m = r.makes;
   if (m.structure) return kitProblem(ctx, e, m.structure);
   const spot = at ?? buildSpot(ctx, e, r);
+  if (m.thing && spot) return thingProblem(ctx, spot, e);
   if (!m.tile || !spot) return null;
   if (m.ground) return paveProblem(ctx, e, m.tile, spot);
-  return placeProblem(ctx, spot, m.tall ?? 1);
+  return placeProblem(ctx, spot, m.tall ?? 1, e);
 }
 
 /** Lays the recipe's cell, paving or building (at `at`, else where you look); things it sets down that claim a home do so. Returns the middle of what was laid. */
@@ -121,6 +161,13 @@ export function build(ctx: SimContext, e: Entity, r: RecipeDef, at?: Spot): Spot
     return { x: (b.x0 + b.x1 + 1) / 2, y: (b.y0 + b.y1 + 1) / 2, z: e.z };
   }
   const c = at ?? buildSpot(ctx, e, r);
+  if (m.thing && c) {
+    // It stands with its front to you, turned a quarter more for each T.
+    const z = c.z > Math.floor(ctx.tiles.ground(c.x + 0.5, c.y + 0.5)) ? c.z : ctx.tiles.ground(c.x + 0.5, c.y + 0.5);
+    const angle = ((c.turn ?? 0) - 1) * (Math.PI / 2);
+    claimHome(ctx, e, ctx.spawn(m.thing, c.x + 0.5, c.y + 0.5, { z, prevZ: z, angle }));
+    return { x: c.x + 0.5, y: c.y + 0.5, z };
+  }
   if (!m.tile || !c) return undefined;
   if (m.ground) {
     ctx.tiles.setKind(c.x, c.y, tileCode(m.tile));

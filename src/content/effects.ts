@@ -36,6 +36,9 @@ export const EFFECTS: Record<string, BurstDef> = {
   workDust: { kind: 'dust', count: 3, speed: 0.9, colour: 0x9a8a70, life: 0.45, size: 0.05 },
   crafted: { kind: 'magic', count: 14, speed: 0.8, colour: 0xffe6a8, colourTo: 0xfff8e8, glow: true, life: 0.9, size: 0.05 },
   kitGhost: { kind: 'magic', count: 1, speed: 0, colour: 0xc8dcff, colourTo: 0xf0f6ff, glow: true, life: 0.4, size: 0.12 },
+  // A held building piece's ghost, laid again many times a second so it follows the view: pale where it can go, red where it cannot
+  pieceGhost: { kind: 'magic', count: 1, speed: 0, colour: 0xc8dcff, colourTo: 0xf0f6ff, glow: true, life: 0.14, size: 0.09 },
+  pieceGhostBad: { kind: 'magic', count: 1, speed: 0, colour: 0xff7a64, colourTo: 0xffb4a0, glow: true, life: 0.14, size: 0.09 },
   glideTrail: { kind: 'magic', count: 1, speed: 0, colour: 0x3cf0ff, colourTo: 0xc8ffff, glow: true, life: 1.6, size: 0.24 },
   torchFlame: { kind: 'flame', count: 1, speed: 0, colour: 0xff9632, colourTo: 0xffdc32, glow: true, life: 0.35, size: 0.14 },
   burningBody: { kind: 'flame', count: 1, speed: 0, colour: 0xff8c28, glow: true, life: 0.5, size: 0.22 },

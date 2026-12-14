@@ -109,6 +109,8 @@ export interface ItemDef {
   tool?: string;
   /** Families it counts for in recipes ('hide', 'meat'). */
   tags?: readonly string[];
+  /** A building piece: held in the hands it is placed where you aim with a click, as this recipe makes it (content/pieces.ts). */
+  places?: string;
 }
 
 /** How a glider flies. It must be worn to open. */

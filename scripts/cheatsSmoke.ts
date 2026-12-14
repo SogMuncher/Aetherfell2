@@ -1,7 +1,7 @@
 // Headless checks for the settings list and the debug cheats (which travel as sim commands).
 // Prints PASS/FAIL per check.
 import { Simulation, createState } from '../src/sim';
-import { CONTENT, tunedValue } from '../src/content';
+import { CONTENT, pieceOf, tunedValue } from '../src/content';
 import { CHEATS } from '../src/content/cheats';
 import { SETTINGS, SettingsStore } from '../src/settings';
 import type { CheatValue, Entity, InputSnapshot } from '../src/types';
@@ -257,7 +257,12 @@ function cheat(sim: Simulation, id: string, value: CheatValue = null, who = 'loc
   const before = bagOf(me).length;
   run(sim, 1, { craft: 'anvil' });
   run(sim, 3);
-  check('instant free making sets an anvil down with nothing spent', [...sim.state.entities.values()].some((e) => e.def === 'anvil' && !e.dead) && bagOf(me).length === before, `${bagOf(me).length}/${before}`);
+  // Made as a piece, then held and placed, turned away from the forge (what was in the hands goes in the pack).
+  const wielded = me.actor?.weapon ? 1 : 0;
+  run(sim, 1, { useItem: pieceOf('anvil'), yaw: Math.PI });
+  run(sim, 1, { click: true, yaw: Math.PI });
+  run(sim, 1);
+  check('instant free making sets an anvil down with nothing spent', [...sim.state.entities.values()].some((e) => e.def === 'anvil' && !e.dead) && bagOf(me).length === before + wielded, `${bagOf(me).length}/${before}+${wielded}`);
 }
 
 if (failed) throw new Error(`${failed} cheat check(s) failed`);

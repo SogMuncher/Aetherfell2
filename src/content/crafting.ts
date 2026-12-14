@@ -6,6 +6,7 @@ import { gearId, parseGear } from './gearItems';
 import { makeFor } from './gearMakes';
 import { rollLoot, stackWeight, thingDef } from './helpers';
 import { tileCode } from './tiles';
+import { pieceOf, placesInWorld } from './pieces';
 
 /** The tool kind of what is in the hands, if it is one. */
 export function heldTool(c: Content, e: Entity | undefined): string | undefined {
@@ -179,8 +180,9 @@ export function misfireChance(c: Content, r: RecipeDef, e: Entity, strength: num
 }
 
 /** How many of what a recipe makes are in `stack` (gear of its form and material, of any grade or make). */
-export function madeCount(c: Content, stack: readonly ItemStack[], r: RecipeDef): number {
-  const id = r.makes.item;
+export function madeCount(c: Content, stack: readonly ItemStack[], r: RecipeDef, rid?: string): number {
+  // A wall, kit or thing is kept as its piece (content/pieces).
+  const id = r.makes.item ?? (rid && placesInWorld(r) ? pieceOf(rid) : undefined);
   const g = id && r.grade ? parseGear(c.gear, id) : null;
   return stack.reduce((n, s) => {
     const h = g ? parseGear(c.gear, s.id) : null;

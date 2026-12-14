@@ -71,6 +71,10 @@ export interface InputSnapshot {
   barter: { give: ItemStack[]; take: ItemStack[] } | null;
   /** The craft window: start working this recipe ('' stops the work). */
   craft: string | null;
+  /** The attack button went down since the last snapshot (edge): places a held building piece. */
+  click: boolean;
+  /** T: turn a held building piece a quarter more. */
+  turnPiece: boolean;
 }
 
 export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
@@ -100,5 +104,7 @@ export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
     stow: null,
     barter: null,
     craft: null,
+    click: false,
+    turnPiece: false,
   };
 }
