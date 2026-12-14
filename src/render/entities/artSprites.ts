@@ -3,7 +3,8 @@ import type { ArtDef, ArtId, BodyLook, DressDef, Entity } from '../../types';
 import { CONTENT, thingDef } from '../../content';
 import { rhash } from '../color';
 import { sideFrom, type Projection } from '../raycaster/camera';
-import { ArtBank, VIEW_DIRS, artVariants, assemble, poseFrames, variantSeed, type Pose } from './assembler';
+import { viewBand } from './bodyPaint';
+import { ArtBank, artVariants, assemble, poseFrames, variantSeed, type Pose } from './assembler';
 import { airFor, bodyCues, postureFor, postureFrame, type CueWorld } from './bodyCues';
 import { artColours, artFeatures } from './artGrow';
 import { dressed, outfitted } from './gearArt';
@@ -57,6 +58,8 @@ interface Tracked {
   spin: number;
   /** The side shown last (-1 = none yet): it is kept until the view is clearly past the line to the next side. */
   dir: number;
+  /** The lean band shown last (-1 = none yet), kept the same way. */
+  band: number;
   last: number;
   /** The picture shown last (held while frozen). */
   held?: { sprite: Sprite; scale: number; colours: Uint32Array };
@@ -184,6 +187,7 @@ export class ArtSprites {
         // Fixed things (stations, furniture) and crafts (the far airship picture) face the way they were set; loose ones lie any which way.
         spin: def.gait || thingDef(CONTENT, e.def).body.anchored || thingDef(CONTENT, e.def).craft ? 0 : rhash(e.id, 2, 211) * Math.PI * 2,
         dir: -1,
+        band: -1,
         last: time,
       };
       this.tracked.set(e.id, tr);
@@ -261,12 +265,15 @@ export class ArtSprites {
       const { rx, ry } = sideFrom(p, e.pos.x, e.pos.y);
       const rf = rx * Math.cos(a) + ry * Math.sin(a);
       const rs = -rx * Math.sin(a) + ry * Math.cos(a);
-      const v = (Math.atan2(rs, rf) / (Math.PI * 2)) * VIEW_DIRS;
+      const n = bank.nviews;
+      const v = (Math.atan2(rs, rf) / (Math.PI * 2)) * n;
       let off = v - tr.dir;
-      off -= Math.round(off / VIEW_DIRS) * VIEW_DIRS;
-      if (tr.dir < 0 || Math.abs(off) > 0.5 + SIDE_STICK) tr.dir = ((Math.round(v) % VIEW_DIRS) + VIEW_DIRS) % VIEW_DIRS;
+      off -= Math.round(off / n) * n;
+      if (tr.dir < 0 || Math.abs(off) > 0.5 + SIDE_STICK) tr.dir = ((Math.round(v) % n) + n) % n;
       dir = tr.dir;
     }
+    // How steeply the eye looks down on a still thing (to its middle) picks how far down it is painted from.
+    if (bank.banded && !('dir' in p)) tr.band = viewBand(Math.atan2(p.cam.z - e.z - bank.top * 0.5, Math.hypot(e.pos.x - p.cam.x, e.pos.y - p.cam.y)), tr.band);
 
     const th = this.throws.get(e.id);
     if (th !== undefined && Number.isNaN(th)) this.throws.set(e.id, time);
@@ -275,7 +282,7 @@ export class ArtSprites {
       this.lastPrune = time;
       for (const [eid, t] of this.tracked) if (time - t.last > 10) this.tracked.delete(eid), this.dressedNow.delete(eid);
     }
-    tr.held = { sprite: bank.sprite(pose, frame, dir, air), scale: tr.scale, colours: tr.colours };
+    tr.held = { sprite: bank.sprite(pose, frame, dir, air, Math.max(0, tr.band)), scale: tr.scale, colours: tr.colours };
     return tr.held;
   }
 }

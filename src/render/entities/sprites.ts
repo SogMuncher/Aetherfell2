@@ -12,8 +12,10 @@ export interface Sprite {
   worldH: number;
   /** Metres the picture reaches below the thing's foot (a thing painted from above shows its near edge lower). */
   foot?: number;
-  /** Per pixel, how far toward the viewer the surface shown stands in front of the picture's plane, 0..255 of worldW / 2. */
+  /** Per pixel, how far along the view the surface shown stands in front of the picture's plane, 0..255 of worldW / 2 + worldH. */
   near?: Uint8Array;
+  /** Radians it was painted looking down: the billboard leans back as much, so the picture faces such a view. */
+  lean?: number;
   /**
    * Colour regions, when the picture has them: per pixel, which region (1..) it belongs to, or 0
    * for its own colour in `px`. The drawer fills region pixels from the individual's colours.

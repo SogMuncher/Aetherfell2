@@ -57,8 +57,22 @@ export function surfaceK(surface: Surface, lit: number, ux: number, uy: number, 
   }
 }
 
-/** How far a still, flat-topped thing is viewed from above (radians), and the slab that earns it. */
-const LOW_VIEW = { lean: 0.22, area: 0.4, rise: 0.4 };
+/**
+ * How far a still, flat-topped thing is viewed from above at the least (radians), and the slab that earns it.
+ * `bands`: the leans a still thing standing in the world is painted at, picked by how steeply the eye looks down on it
+ * (`viewBand`); `stick` holds a band until the view is clearly past the middle to the next one.
+ */
+export const LOW_VIEW = { lean: 0.22, area: 0.4, rise: 0.4, bands: [0, 0.22, 0.45, 0.7], stick: 0.04 } as const;
+
+/** The lean band for an eye looking down on a thing at `elev` radians, keeping band `cur` near the line between two. */
+export function viewBand(elev: number, cur: number): number {
+  const b = LOW_VIEW.bands;
+  let best = 0;
+  for (let i = 1; i < b.length; i++) if (Math.abs(elev - (b[i] ?? 0)) < Math.abs(elev - (b[best] ?? 0))) best = i;
+  if (cur < 0 || cur === best) return best;
+  const edge = ((b[cur] ?? 0) + (b[best] ?? 0)) / 2;
+  return Math.abs(elev - edge) > LOW_VIEW.stick ? best : cur;
+}
 
 /**
  * How far to look down on a thing when painting it, from its own shape: a still thing built around a wide level slab
@@ -233,8 +247,9 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
   outline(px, depth, w, h, shade);
   if (flat.length && cards) stampCards(flat, cards, { px, depth, regions, wear, wearCode, w, h, base, ppm, R, F });
   const out: Sprite = regions && shade ? { w, h, px, worldW: w / ppm, worldH: h / ppm, regions, shade } : { w, h, px, worldW: w / ppm, worldH: h / ppm };
-  out.near = nearOf(px, depth, w, h, base, ppm, back, ca, sa);
+  out.near = nearOf(px, depth, w, h, ppm, back);
   if (base) out.foot = base / ppm;
+  if (lean) out.lean = lean;
   if (wear) {
     out.wear = wear;
     out.wearIds = wearIds;
@@ -243,22 +258,16 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
 }
 
 /**
- * Per pixel, how far (level, toward the viewer) the surface shown there stands in front of the picture's plane through
- * the foot, as 0..255 of half the picture's width (Sprite.near): the GPU puts each pixel at that depth, so a table's
- * near legs stand over the floor in front of it and a body passing behind or beside it is hidden part by part.
+ * Per pixel, how far along the view the surface shown there stands in front of the picture's plane through the foot,
+ * as 0..255 of (half the width + the height) (Sprite.near): the GPU puts each pixel at that depth, so a table's near
+ * legs stand over the floor in front of it and a body passing behind or beside it is hidden part by part.
  */
-function nearOf(px: Uint32Array, depth: Float32Array, w: number, h: number, base: number, ppm: number, back: number, ca: number, sa: number): Uint8Array {
+function nearOf(px: Uint32Array, depth: Float32Array, w: number, h: number, ppm: number, back: number): Uint8Array {
   const near = new Uint8Array(w * h);
-  const k = 255 / (w / ppm / 2);
-  for (let j = 0; j < h; j++) {
-    const sy = (h - base - j - 0.5) / ppm;
-    for (let i = 0; i < w; i++) {
-      const o = j * w + i;
-      if (!px[o]) continue;
-      // Level distance toward the viewer of the ray's hit (F·P = sy·sin + (t - back)·cos).
-      const n = (back - (depth[o] ?? back)) * ca - sy * sa;
-      if (n > 0) near[o] = Math.min(255, Math.round(n * k));
-    }
+  const k = (255 * ppm) / (w / 2 + h);
+  for (let o = 0; o < w * h; o++) {
+    const n = back - (depth[o] ?? back);
+    if (px[o] && n > 0) near[o] = Math.min(255, Math.round(n * k));
   }
   return near;
 }
