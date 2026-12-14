@@ -60,7 +60,7 @@ export function fourLegs(p: FourLegs): ArtPart[] {
   const h = headOf(p);
   const b = p.body;
   const limb = (id: string, at: number, thick: number, phase: number): ArtPart[] => [
-    { id, shape: 'box', at: v(at, (cy + knee) / 2, p.legApart), size: v(thick * 1.3, (cy - knee) / 2 + thick * 0.5, thick), pivot: v(at, cy, p.legApart), color: 'coat', surface: 'fur', mirror: true, wear: 'legs', stride: { swing: p.swing, phase, lift: 0.05 } },
+    { id, shape: 'box', at: v(at, (cy + knee) / 2, p.legApart), size: v(thick * 1.3, (cy - knee) / 2 + thick * 0.5, thick), pivot: v(at, cy, p.legApart), color: 'coat', surface: 'fur', mirror: true, wear: 'legs', stride: { swing: p.swing, phase, lift: 0.05 }, act: id },
     { id: `${id}Low`, parent: id, shape: 'box', at: v(at, knee / 2 + p.leg * 0.3, p.legApart), size: v(thick * 0.7, knee / 2, thick * 0.7), pivot: v(at, knee, p.legApart), color: 'legs', surface: 'fur', mirror: true, wear: 'legs', stride: { swing: p.swing * 1.2, phase: phase + 0.12, fold: true } },
     { parent: `${id}Low`, shape: 'box', at: v(at + p.leg * 0.25, p.leg * 0.32, p.legApart), size: v(p.leg * 0.95, p.leg * 0.32, p.leg * 0.75), color: p.foot, surface: 'smooth', mirror: true, wear: 'legs' },
   ];

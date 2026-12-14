@@ -9,7 +9,7 @@ import { RealmSampler } from './realmSampler';
 import { Watchers } from './awake';
 import { Matter, Terrain, VolumeStore, WorldTiles, createWorldSystem, unloadFarChunks } from './world';
 import { SpatialHash, physicsSystem } from './physics';
-import { aiSystem } from './ai';
+import { aiSystem, turnSystem } from './ai';
 import { applyCheat, cheatSystem } from './cheats';
 import { buildStructure } from './structures';
 import { cheatDef } from '../content/cheats';
@@ -151,6 +151,7 @@ export class Simulation {
       playerSystem,
       cheatSystem,
       aiSystem,
+      turnSystem,
       meleeSystem,
       magicSystem,
       physicsSystem,
@@ -164,6 +165,7 @@ export class Simulation {
       socialSystem,
       newsSystem,
       barkSystem,
+      turnSystem,
     ];
   }
 

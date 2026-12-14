@@ -1,4 +1,4 @@
-// Body states seen from outside as data rows: gliding, climbing, swimming, treading water, in the air, casting (left hand)
+// Body states seen from outside as data rows: gliding, climbing, swimming, treading water, in the air, sidestepping, squared up to a foe, casting (left hand)
 import type { PostureDef, Turn } from '../types';
 
 /**
@@ -87,6 +87,49 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
       head: [[-6, 0, 0], [0, 0, 0], [4, 0, 0], [-10, 0, 0]],
     },
   },
+  // Stepping sideways while facing ahead (squared up to a foe, or a friend strafing): feet out and together in turn.
+  sidestep: {
+    when: ['moving', 'sidestep'],
+    frames: 4,
+    drive: 'ground',
+    pace: 0.9,
+    roles: {
+      leg: [[-4, 0, -5], [-3, 0, -15], [-4, 0, -5], [-1, 0, 2]],
+      shin: [[8, 0, 0], [20, 0, 0], [8, 0, 0], [4, 0, 0]],
+      torso: [[4, 0, 0]],
+    },
+    tilt: [2],
+  },
+  // Squared up to a foe and standing: knees bent and apart, weight forward, chin down (the arms come from 'ready').
+  stance: {
+    when: ['fighting'],
+    unless: ['moving', 'swimming', 'airborne'],
+    frames: 2,
+    drive: 'time',
+    pace: 1.4,
+    roles: {
+      leg: [[-16, 0, -8], [-18, 0, -8]],
+      shin: [[28, 0, 0], [32, 0, 0]],
+      torso: [[10, 0, 0], [12, 0, 0]],
+      head: [[-8, 0, 0], [-9, 0, 0]],
+    },
+    tilt: [3, 4],
+    at: 0.3,
+  },
+  // A four-legged body squared up: forelegs braced out front, haunches set back, head and neck low.
+  crouch: {
+    when: ['fighting'],
+    unless: ['moving', 'swimming', 'airborne'],
+    frames: 2,
+    drive: 'time',
+    pace: 1.2,
+    roles: {
+      neck: [[24, 0, 0], [27, 0, 0]],
+      foreleg: [[-14, 0, -5], [-15, 0, -5]],
+      hindleg: [[14, 0, -4], [16, 0, -4]],
+    },
+    tilt: [6, 7],
+  },
   // Casting with the left hand (the right holds the weapon): the empty arm held out, the palm working the spell.
   cast: {
     when: ['casting'],
@@ -99,6 +142,29 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
       offFore: [[-30, 0, 0], [-16, 0, 0], [-24, 0, 0]],
       torso: [[0, -12, 0], [0, -14, 0], [0, -12, 0]],
     },
+  },
+  // Squared up to a foe: the weapon held up and out front, the other hand raised to guard, laid over standing or stepping.
+  ready: {
+    when: ['fighting'],
+    over: true,
+    frames: 1,
+    drive: 'time',
+    pace: 1,
+    roles: {
+      arm: [[-34, 0, -6]],
+      fore: [[-62, 0, 0]],
+      off: [[-30, 0, 8]],
+      offFore: [[-76, 0, 0]],
+    },
+  },
+  // A beast squared up, standing or circling: head and neck held low toward the foe.
+  prowl: {
+    when: ['fighting'],
+    over: true,
+    frames: 1,
+    drive: 'time',
+    pace: 1,
+    roles: { neck: [[22, 0, 0]] },
   },
   // At work on a recipe (a smith at the anvil, anyone at a bench): bent over it, the working arm rising and striking.
   work: {

@@ -151,7 +151,7 @@ export class SpriteRenderer {
     for (const b of this.list) this.pool.push(b);
     this.list.length = 0;
     this.cull.begin();
-    const world = { tiles, wind: state.weather.wind };
+    const world = { tiles, wind: state.weather.wind, things: state.entities };
     // One painting budget for the whole frame, opened before anything picks a picture: opened later,
     // creatures always found it spent and kept one picture per side (no walking, no swings).
     artPaintBudget(PAINT_BUDGET_MS);

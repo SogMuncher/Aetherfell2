@@ -54,6 +54,7 @@ import { VIEW_FEEL } from './viewFeel';
 import { MINI_MAP } from './miniMap';
 import { MOVES } from './moves';
 import { POSTURES } from './postures';
+import { MOTIONS } from './motion';
 import { WORLD } from './world';
 import { validateContent } from './validate';
 
@@ -137,8 +138,10 @@ export const CONTENT: Content = {
   miniMap: MINI_MAP,
   moves: MOVES,
   postures: POSTURES,
+  motions: MOTIONS,
 };
 
 const problems = validateContent(CONTENT);
 if (problems.length) console.error(`Content problems:\n  ${problems.join('\n  ')}`);
 export { workProgress } from './crafting';
+export { headingShare, motionOf, motionScale } from './motion';
