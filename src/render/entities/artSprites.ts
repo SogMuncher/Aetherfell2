@@ -4,7 +4,8 @@ import { CONTENT, motionOf, thingDef } from '../../content';
 import { rhash } from '../color';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { viewBand } from './bodyPaint';
-import { ArtBank, BODY_STEPS, artVariants, assemble, poseFrames, variantSeed, type Pose } from './assembler';
+import { ArtBank, BODY_STEPS, MOVE_FRAMES, artVariants, assemble, poseFrames, variantSeed, type Pose } from './assembler';
+import { movingLegFrames } from './posing';
 import { airFor, bodyCues, postureFor, postureFrame, type CueWorld } from './bodyCues';
 import { artColours, artFeatures } from './artGrow';
 import { dressed, outfitted } from './gearArt';
@@ -254,11 +255,20 @@ export class ArtSprites {
     const act = def.gait ? moveFrame(e, this.throws.get(e.id), time) : null;
     const cues = def.gait ? bodyCues(e, world, tr.off, turned?.side) : undefined;
     const seed = rhash(e.id, 5, 55);
-    const state = cues && !act ? postureFor(bank.asm, cues, false) : undefined;
+    const state = cues ? postureFor(bank.asm, cues, false) : undefined;
     const ps = state ? CONTENT.postures[state] : undefined;
     if (e.player && e.player.downed > 0) pose = 'down';
-    else if (act) [pose, frame] = act;
-    else if (state && ps) {
+    else if (act) {
+      [pose, frame] = act;
+      // A blow plays on the arms, chest and head over legs that go on walking, sidestepping or standing guard.
+      const legs = state && ps ? state : moving ? 'walk' : undefined;
+      if (legs) {
+        const nl = movingLegFrames(def, legs);
+        const lf = state && ps ? Math.floor((postureFrame(ps, e, time, tr.walked, tr.climbed, seed) * nl) / ps.frames) : Math.floor(tr.phase * nl);
+        frame += (((lf % nl) + nl) % nl) * MOVE_FRAMES;
+        pose = `${legs}*${pose}`;
+      }
+    } else if (state && ps) {
       pose = state;
       frame = postureFrame(ps, e, time, tr.walked, tr.climbed, seed);
     } else if (moving) {
@@ -267,7 +277,7 @@ export class ArtSprites {
     } else {
       frame = Math.floor((time * 0.7 + seed) * poseFrames(def, 'idle'));
     }
-    const over = cues && pose !== 'down' ? postureFor(bank.asm, cues, true) : undefined;
+    const over = cues && pose !== 'down' && !act ? postureFor(bank.asm, cues, true) : undefined;
     const os = over ? CONTENT.postures[over] : undefined;
     if (over && os) {
       const nb = poseFrames(def, pose);
@@ -305,7 +315,7 @@ export class ArtSprites {
       for (const [eid, t] of this.tracked) if (time - t.last > 10) this.tracked.delete(eid), this.dressedNow.delete(eid);
     }
     // A twist shows only near (a few pixels at most past TWIST_NEAR): farther bodies share their untwisted pictures.
-    const near = !!turned && 'cam' in p && (e.pos.x - p.cam.x) ** 2 + (e.pos.y - p.cam.y) ** 2 < TWIST_NEAR * TWIST_NEAR;
+    const near = !!turned && !act && 'cam' in p && (e.pos.x - p.cam.x) ** 2 + (e.pos.y - p.cam.y) ** 2 < TWIST_NEAR * TWIST_NEAR;
     const band = Math.max(0, tr.band);
     tr.held = { sprite: near && turned ? bank.sprite(pose, frame, dir, air, band, turned.twist, turned.key) : bank.sprite(pose, frame, dir, air, band), scale: tr.scale, colours: tr.colours };
     return tr.held;
