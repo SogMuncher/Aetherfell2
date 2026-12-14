@@ -21,7 +21,8 @@ jobs:
           git worktree add /tmp/old FETCH_HEAD
           cp scripts/memProbe.mjs scripts/probeSpots.ts /tmp/old/scripts/
           ln -s "$PWD/node_modules" /tmp/old/node_modules
-          cd /tmp/old && npx esbuild scripts/probeSpots.ts --bundle --platform=node --format=esm --outfile=/tmp/pb/ps.mjs && npx vite build && node scripts/memProbe.mjs
+          pkill -f "vite preview" || true
+          cd /tmp/old && export PORT=4180 && npx esbuild scripts/probeSpots.ts --bundle --platform=node --format=esm --outfile=/tmp/pb/ps.mjs && npx vite build && node scripts/memProbe.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots, path: shots/ }

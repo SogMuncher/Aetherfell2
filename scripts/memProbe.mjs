@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const req = createRequire(import.meta.url);
 const { chromium } = req(req.resolve('playwright', { paths: [process.cwd(), execSync('npm root -g').toString().trim()] }));
-const PORT = 4179;
+const PORT = Number(process.env.PORT ?? 4179);
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 mkdirSync('shots', { recursive: true });
 const SEED = 123456;
