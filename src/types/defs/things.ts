@@ -219,6 +219,8 @@ export interface ThingDef {
   craft?: CraftDef;
   /** Worked by a player standing at it (a wheel, a lever, a fuel tank). */
   station?: StationDef;
+  /** How whoever keeps or works it stands at it: a body state of content/postures.ts with this `stance`. */
+  stance?: string;
   /** Keeps items put into it (E opens it beside the bag). */
   store?: { slots: number; /** Gone once emptied (a fallen bag). */ spent?: boolean };
   /** Its chain's greatest length when fitted with a `tie` (an anchor): a chain you can climb. */

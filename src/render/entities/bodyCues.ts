@@ -1,6 +1,6 @@
 // What a body is doing that its picture shows (swimming, gliding, climbing, in the air, casting, working, sidestepping, squared up to a foe), read from its own state so every player sees it on every body, and the body state (content/postures.ts) that plays it
 import type { BodyCue, Entity, PostureDef, ReadonlyTiles } from '../../types';
-import { CONTENT, swimming } from '../../content';
+import { CONTENT, swimming, thingDef } from '../../content';
 import type { Assembled } from './assembler';
 import { airKey } from './posing';
 
@@ -16,7 +16,19 @@ export interface CueWorld {
 const AIR_AFTER = 0.12;
 
 const cues = new Set<BodyCue>();
-/** Its cues now (the set is reused: read it at once). */
+let stanceNow: string | undefined;
+/** Metres from the fitting it keeps within which a body standing still is at it (keepers stand a little behind). */
+const AT_FITTING = 1.8;
+
+/** How a body stands at the fitting it keeps or works (its post's stance, else the fitting's), when it is there and still. */
+function manning(e: Entity, world: CueWorld | undefined): string | undefined {
+  const id = e.player?.station ?? e.crew?.fit;
+  const fit = id != null ? world?.things?.get(id) : undefined;
+  if (!fit || Math.hypot(e.vel.x, e.vel.y) > 0.3) return undefined;
+  if (!e.player && Math.hypot(fit.pos.x - e.pos.x, fit.pos.y - e.pos.y) > AT_FITTING) return undefined;
+  return (e.crew ? CONTENT.crewPosts[e.crew.post]?.stance : undefined) ?? thingDef(CONTENT, fit.def).stance;
+}
+/** Its cues now (the set, and the stance postureFor reads, are reused: read them at once). */
 /** `sidestep`: its hips are square to where it faces while it goes sideways (bodyTurn.ts). */
 export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: number, sidestep = false): ReadonlySet<BodyCue> {
   cues.clear();
@@ -27,6 +39,8 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (a?.sheet.channel) cues.add('casting');
   if (a?.working) cues.add('working');
   if (sidestep) cues.add('sidestep');
+  stanceNow = manning(e, world);
+  if (stanceNow) cues.add('manning');
   if (a && !a.swing && !a.charge && squaredUp(e, world)) cues.add('fighting');
   if (world && swimming(world.tiles, e.pos.x, e.pos.y, e.z)) cues.add('swimming');
   else if (a && !a.onGround && !a.aloft && offGround >= AIR_AFTER) cues.add('airborne');
@@ -53,7 +67,7 @@ export function postureFor(asm: Assembled, now: ReadonlySet<BodyCue>, over: bool
   if (!has) roleSets.set(asm, (has = new Set(asm.joints.map((j) => j.part.act ?? ''))));
   rows ??= Object.entries(CONTENT.postures);
   for (const [id, p] of rows) {
-    if (!!p.over !== over || !p.when.every((c) => now.has(c)) || p.unless?.some((c) => now.has(c))) continue;
+    if (!!p.over !== over || !p.when.every((c) => now.has(c)) || p.unless?.some((c) => now.has(c)) || (p.stance !== undefined && p.stance !== stanceNow)) continue;
     if (Object.keys(p.roles).every((r) => has.has(r))) return id;
   }
   return undefined;

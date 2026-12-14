@@ -185,6 +185,7 @@ export function crewStep(ctx: SimContext, e: Creature, base: number): boolean {
     return false;
   }
   const speed = base * 0.55;
+  if (ctx.content.crewPosts[c.post]?.follows) return passenger(ctx, e, s, cd, speed);
   if (c.ashore || c.down) {
     const busy = goAshore(ctx, e, s, cd, speed, c.ashore ?? e.pos);
     if (busy !== null) return busy;
@@ -207,6 +208,70 @@ export function crewStep(ctx: SimContext, e: Creature, base: number): boolean {
   const at = toWorld(s, cd, r.x, r.y);
   if (post.works && fit.control && (fit.control.by === null || !ctx.state.entities.get(fit.control.by)?.player)) fit.control.by = e.id;
   e.angle = post.lookout ? s.angle + (r.y < cd.pivot[1] ? -Math.PI / 2 : Math.PI / 2) : Math.atan2(at.y - e.pos.y, at.x - e.pos.x);
+  return true;
+}
+
+/** How near the one they follow a passenger keeps on deck (m). */
+const BESIDE = 1.8;
+/** How far off a ship's rope ladder a party member may be and still go up it after their leader (m). */
+const JOIN = 40;
+
+/** The nearest player of its side aboard the ship (the one a passenger keeps with). */
+function leadAboard(ctx: SimContext, e: Entity, s: Entity): Entity | undefined {
+  let best: Entity | undefined;
+  let bd = Infinity;
+  for (const id of Object.values(ctx.state.players)) {
+    const p = ctx.state.entities.get(id);
+    const d = p && !p.dead && p.aboard === s.id && p.faction === e.faction ? Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) : Infinity;
+    if (p && d < bd) [best, bd] = [p, d];
+  }
+  return best;
+}
+
+/**
+ * A party member riding along (a `follows` post): up the rope ladder after their leader, then about the deck near them,
+ * taking no station. Leader gone ashore: down the ladder after them once it reaches the ground (aloft, they wait aboard).
+ */
+function passenger(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: number): boolean {
+  const c = e.crew;
+  if (!c) return false;
+  const lead = leadAboard(ctx, e, s);
+  if (!lead) {
+    if (c.climb) [c.climb, c.down] = [false, true];
+    if (e.aboard !== s.id && !c.down) {
+      delete e.crew;
+      return false;
+    }
+    const busy = goAshore(ctx, e, s, cd, speed, e.pos);
+    if (busy === false) delete e.crew;
+    if (busy !== null) return busy;
+    drive(ctx, e, 0, 0);
+    return true;
+  }
+  c.down = false;
+  if (e.aboard !== s.id) return board(ctx, e, s, cd, speed);
+  const [lx, ly] = toLocal(s, cd, lead.pos.x, lead.pos.y);
+  if (walkDeck(ctx, e, s, cd, [Math.round(lx), Math.round(ly), deckOf(cd, lead.z - s.z)], speed * 1.4, BESIDE)) return true;
+  drive(ctx, e, 0, 0);
+  e.angle = Math.atan2(lead.pos.y - e.pos.y, lead.pos.x - e.pos.x);
+  return true;
+}
+
+/**
+ * A party member whose leader is aboard a ship comes along as a passenger, if the ship's rope ladder hangs down to the
+ * ground near enough (crewStep then takes them up it and about the deck). True while they ride along (or are boarding or leaving).
+ */
+export function boardWith(ctx: SimContext, me: Creature, lead: Entity): boolean {
+  if (me.crew) return ctx.content.crewPosts[me.crew.post]?.follows === true;
+  const post = Object.keys(ctx.content.crewPosts).find((k) => ctx.content.crewPosts[k]?.follows);
+  const s = lead.aboard !== undefined ? ctx.state.entities.get(lead.aboard) : undefined;
+  const cd = s?.craft && !s.dead ? thingDef(ctx.content, s.def).craft : undefined;
+  if (!post || !s || !cd) return false;
+  if (me.aboard !== s.id) {
+    const ladder = ladderOf(ctx, s, cd);
+    if (!ladder || ladder.z - ctx.tiles.ground(ladder.pos.x, ladder.pos.y) > 1.5 || Math.hypot(ladder.pos.x - me.pos.x, ladder.pos.y - me.pos.y) > JOIN) return false;
+  }
+  me.crew = { craft: s.id, post };
   return true;
 }
 

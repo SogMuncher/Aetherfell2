@@ -73,7 +73,7 @@ export function clearSpot(ctx: SimContext, cd: CraftDef, p: Vec2, yaw: number): 
 function setCourse(ctx: SimContext, f: Fleet, ship: Entity): void {
   const v = ctx.content.voyages[f.voyage];
   if (!ship.craft) return;
-  ship.craft.course = f.stage === 'out' ? { x: f.to.x, y: f.to.y, land: !!v?.land } : { x: ship.pos.x, y: ship.pos.y, land: !!v?.land };
+  ship.craft.course = f.stage === 'out' ? { x: f.to.x, y: f.to.y, land: !!v?.land, ...(f.high ? { high: f.high } : {}) } : { x: ship.pos.x, y: ship.pos.y, land: !!v?.land };
 }
 
 /** Its crew, and how many are back aboard. */
@@ -118,7 +118,7 @@ export function materialize(ctx: SimContext, f: Fleet): Entity | null {
   // Set down on open ground (near level, so a little over the ground where its pivot is); else aloft, clear of all round,
   // coming down once the ground there can be judged (keepLive).
   const landed = f.stage === 'there' && !!v?.land && ctx.tiles.loaded(at.x, at.y);
-  const z = landed ? ctx.tiles.ground(at.x, at.y) + cd.clearance + 2.5 : groundAround(ctx, at) + cd.called.cruise;
+  const z = landed ? ctx.tiles.ground(at.x, at.y) + cd.clearance + 2.5 : Math.max(groundAround(ctx, at) + cd.called.cruise, f.stage === 'out' ? (f.high ?? 0) : 0);
   // Built with its pivot at the unit's spot: the hull reaches back and to the sides from there.
   const ship = buildCraft(ctx, crew.ship, at.x, at.y, z, yaw);
   if (!ship) return null;

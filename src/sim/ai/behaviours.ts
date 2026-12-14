@@ -9,6 +9,7 @@ import { cover, lure, mend } from './wiles';
 import { errand, sate, seek } from './needsWays';
 import { flock, spook } from './flocking';
 import { kindle, march } from './raiding';
+import { boardWith } from './crewing';
 
 /**
  * The shared library of behaviours every creature brain picks from (content/living.ts).
@@ -97,6 +98,8 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
       return (isEnemy(s, o) || theirs) && Math.hypot(o.e.pos.x - by.pos.x, o.e.pos.y - by.pos.y) < b.guard;
     });
     if (foe) return engage(s, foe.e, b.style);
+    // Gone aboard a ship: up its ladder after them and about the deck (sim/ai/crewing.ts).
+    if (boardWith(ctx, me, by)) return go(s, 'idle', null);
     // A spot a little short of them, on this side (not into their back).
     const k = ld > 0 ? (b.near * 0.6) / ld : 0;
     const spot = { x: by.pos.x + (me.pos.x - by.pos.x) * k, y: by.pos.y + (me.pos.y - by.pos.y) * k };

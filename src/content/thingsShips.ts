@@ -22,11 +22,11 @@ const DECK_THINGS: Record<ThingId, ThingDef> = {
   figurehead: deck('figurehead', 'figurehead', 1),
   skullhead: deck('horned skull', 'skullhead', 1, 'stone'),
   hammock: deck('hammock', 'hammock', 1, 'cloth'),
-  galleyStove: deck('galley stove', 'galleyStove', 0.8, 'metal', { light: { r: 1, g: 0.6, b: 0.3, radius: 5, flicker: 0.25, flame: true, at: 0.3 } }),
-  chartTable: deck('chart table', 'chartTable', 0.95),
-  ropeCoil: deck('coil of rope', 'ropeCoil', 0.2, 'cloth'),
-  sandbags: deck('ballast bags', 'sandbags', 1, 'cloth'),
-  cargoNet: deck('netted cargo', 'cargoNet', 0.8, 'cloth'),
+  galleyStove: deck('galley stove', 'galleyStove', 0.8, 'metal', { stance: 'stir', light: { r: 1, g: 0.6, b: 0.3, radius: 5, flicker: 0.25, flame: true, at: 0.3 } }),
+  chartTable: deck('chart table', 'chartTable', 0.95, 'wood', { stance: 'study' }),
+  ropeCoil: deck('coil of rope', 'ropeCoil', 0.2, 'cloth', { stance: 'haul' }),
+  sandbags: deck('ballast bags', 'sandbags', 1, 'cloth', { stance: 'haul' }),
+  cargoNet: deck('netted cargo', 'cargoNet', 0.8, 'cloth', { stance: 'haul' }),
 };
 
 /** A ship: its hull is cells of the 3D layer flown as one frame; from afar its picture (`<id>Far`) stands in for them, seen out to 1.5 km. */
@@ -55,6 +55,7 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
       channel: 'helm', axis: 'strafe', rate: 1.2, decay: 1.4, seat: [-0.9, 0], text: 'Take the wheel', gauge: 9,
       works: [{ channel: 'throttle', axis: 'forward', rate: 0.5 }, { channel: 'lift', axis: 'rise', rate: 1, decay: 1.4 }],
     },
+    stance: 'helm',
     sprite: 'shipWheel',
   },
   throttleLever: {
@@ -62,6 +63,7 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     body: { radius: 0.35, height: 1.2, mass: 60, solid: false, anchored: true },
     material: 'wood',
     station: { channel: 'throttle', axis: 'forward', rate: 0.8, decay: 0.6, seat: [0.9, 0], text: 'Work the throttle', gauge: 9 },
+    stance: 'lever',
     sprite: 'throttleLever',
   },
   altitudeLever: {
@@ -69,6 +71,7 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     body: { radius: 0.35, height: 1.2, mass: 60, solid: false, anchored: true },
     material: 'wood',
     station: { channel: 'lift', axis: 'forward', rate: 1, decay: 1.4, seat: [0.9, 0], text: 'Work the altitude lever', gauge: 9 },
+    stance: 'lever',
     sprite: 'altitudeLever',
   },
   anchorWinch: {
@@ -76,6 +79,7 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     body: { radius: 0.35, height: 1.2, mass: 60, solid: false, anchored: true },
     material: 'wood',
     station: { channel: 'weigh', axis: 'forward', rate: 1, decay: 2, seat: [0.9, 0], text: 'Work the anchor winch (forward hauls it in)', gauge: 9 },
+    stance: 'crank',
     sprite: 'anchorWinch',
   },
   fuelTank: {
@@ -84,6 +88,7 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     material: 'metal',
     station: { channel: 'fuel', text: 'Feed it a rune shard', feed: { item: 'runeShard', amount: 300, max: 1500 }, gauge: 9 },
     light: { r: 0.4, g: 0.9, b: 0.85, radius: 4, flicker: 0.05, flame: false, at: 0.9 },
+    stance: 'tend',
     sprite: 'fuelTank',
   },
   shipHold: {
@@ -91,6 +96,7 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     body: { radius: 0.5, height: 0.8, mass: 150, solid: false, anchored: true },
     material: 'wood',
     store: { slots: 24 },
+    stance: 'haul',
     sprite: 'chest',
   },
   shipLamp: {
