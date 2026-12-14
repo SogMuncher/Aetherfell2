@@ -36,6 +36,22 @@ function writeStore(key: string, all: object): void {
   }
 }
 
+/** Pieces in the order last touched; each one's z-index is its place, so the one you touched lies on top (kept below the settings book and notes). */
+const order: HTMLElement[] = [];
+const ownLayer = new WeakSet<HTMLElement>();
+function raise(el: HTMLElement): void {
+  const i = order.indexOf(el);
+  if (i >= 0 && i === order.length - 1) return;
+  // A piece with its own layer in the styles (the settings book) keeps it.
+  if (i < 0 && (ownLayer.has(el) || getComputedStyle(el).zIndex !== 'auto')) {
+    ownLayer.add(el);
+    return;
+  }
+  if (i >= 0) order.splice(i, 1);
+  order.push(el);
+  order.forEach((e, k) => (e.style.zIndex = String(k + 1)));
+}
+
 const readLayout = (): Record<string, Spot> => readStore<Spot>(STORE);
 const writeLayout = (all: Record<string, Spot>): void => writeStore(STORE, all);
 
@@ -99,6 +115,7 @@ export function makeMovable(el: HTMLElement, name: string, sized = false): void 
   let grab: { id: number; ox: number; oy: number } | null = null;
   // Caught before the window's own pointer handling, so a corner pull never also drags what lies under it.
   el.addEventListener('pointerdown', (ev) => {
+    raise(el);
     if (ev.button !== 0 || !atCorner(ev)) return;
     const r = el.getBoundingClientRect();
     if (!win) win = { x: toUi(r.left), y: toUi(r.top) };
@@ -182,7 +199,14 @@ export function makeMovable(el: HTMLElement, name: string, sized = false): void 
     place();
   });
   // Hidden windows have no size yet: place them again once they show.
-  new ResizeObserver(place).observe(el);
+  // A window that comes into view lies on top of what was opened before it.
+  let shown = false;
+  new ResizeObserver(() => {
+    const now = el.offsetWidth > 0;
+    if (now && !shown) raise(el);
+    shown = now;
+    place();
+  }).observe(el);
   fit();
   place();
 }
