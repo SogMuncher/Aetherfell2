@@ -19,7 +19,10 @@
   shoves come from gear data (`EnchantDef.push`, e.g. "of thunder"). Ground tiles and
   3D cells are hit by the same `strikeSpot`. Wear lives in `SimState.tileWear`.
   A press while a swing or hitstop is still running is kept `charge.buffer` ticks (`PlayerState.attackQueued`) and starts the next
-  swing as soon as the hands are free, so a click just before a swing ends is never lost.
+  swing as soon as the hands are free, so a click just before a swing ends is never lost. Chaining (`combat.chain`): a press during a
+  swing is kept `chain.buffer` ticks; once the blow has landed and `chain.from` of its follow-through has passed it cuts the rest short
+  and the next blow begins that tick (if there is stamina to begin), winding up `chain.windup` times as long (`SwingState.chain` counts
+  the run). The next blow goes the way the view was dragged since its press (`PlayerState.attackLook`). Guests foresee it with the same rules (`coopSmoke`).
 - Gear (`content/gear.ts`, made by `gearItems.ts`): weapons and armour are one table of forms x materials x qualities x
   enchantments (`gear:<form>:<material>:<quality>[:<enchant>]`). Armour: `Entity.worn` (part -> id), `pickRegion` picks the
   part hit. Hands: `actor.weapon` holds ANY item (paperdoll hand slot); `itemWeapon` swings it (its own weapon, else

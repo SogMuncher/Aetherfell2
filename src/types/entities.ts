@@ -24,6 +24,8 @@ export interface SwingState {
   struck: boolean;
   /** How wound-up it was when let go, 0 (a tap) .. 1 (fully charged). */
   power: number;
+  /** How many blows came before this one in an unbroken chain (none: the first). */
+  chain?: number;
 }
 
 /** A blow being wound up: the button is held (or the creature is gathering itself) before the swing is let go. */
@@ -39,6 +41,8 @@ export interface ChargeState {
   hold: number;
   /** Reached full strength (the cue has been given). */
   full: boolean;
+  /** Begun by cutting the last swing short: how many blows came before it in the chain. */
+  chain?: number;
 }
 
 export interface ActorData {

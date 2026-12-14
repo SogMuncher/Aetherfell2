@@ -564,6 +564,41 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
     }
     check('a tap just before a swing ends is not lost: the next swing follows', tapped > 0 && swings === 2, `${swings} swings, second tap at tick ${tapped}`);
   }
+  // Chaining: pressing again mid-swing cuts the follow-through short and the next blow comes at once, while stamina lasts.
+  {
+    const mash = (stamina: number, every: number): { gaps: number[]; chained: number; recover: number; dirs: number[] } => {
+      const { sim, me } = world();
+      arena(sim, x, y);
+      put(me, sim, x + 0.5, y + 0.5);
+      if (me.actor) me.actor.weapon = 'gear:sword:iron:common';
+      sheetOf(me).stamina = stamina;
+      const starts: number[] = [];
+      const dirs: number[] = [];
+      let chained = 0;
+      let recover = 0;
+      for (let i = 0; i < 70; i++) {
+        // Each press drags the view a little the opposite way from the last: the chain swings back and forth.
+        const k = Math.floor(i / every);
+        const look = dragLook(0, 0, k % 2 ? Math.PI : 0, i % every === 0 ? 0 : 0.2);
+        sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(i, 0), attack: i % every === 0, ...look } });
+        for (const ev of sim.step()) {
+          if (ev.type !== 'swing' || ev.entity !== me.id) continue;
+          starts.push(i);
+          dirs.push(ev.angle);
+          if (!recover) recover = me.actor?.swing?.recover ?? 0;
+          if ((me.actor?.swing?.chain ?? 0) > 0) chained++;
+        }
+      }
+      return { gaps: starts.slice(1).map((t, j) => t - (starts[j] as number)), chained, recover, dirs };
+    };
+    const fast = mash(500, 3);
+    check('pressing again mid-swing chains blows: each follows before the last has recovered', fast.chained >= 3 && fast.gaps.every((g) => g < fast.recover), `${fast.chained} chained, gaps ${fast.gaps.join(',')} vs recovery ${fast.recover}`);
+    const cuts = fast.dirs.map((a) => Math.cos(a));
+    check('a chained blow goes the way the view was dragged after its press', cuts.some((c) => c > 0.5) && cuts.some((c) => c < -0.5), cuts.map((c) => c.toFixed(1)).join(','));
+    // Nearly spent: the chain breaks once there is not stamina to begin the next blow (it waits to regrow).
+    const tired = mash(CONTENT.rules.combat.charge.begin + 4, 3);
+    check('a chain lasts only while there is stamina for the next blow', tired.chained < fast.chained && tired.gaps.length < fast.gaps.length, `${tired.chained} chained of ${tired.gaps.length + 1} blows, rested ${fast.chained} of ${fast.gaps.length + 1}`);
+  }
   // Analog swings: any angle, its numbers blended from the two named ways beside it.
   const D = duel('downRight', 1);
   check('a diagonal slash lands and throws the way it cuts, less sideways than a sweep', D.dmg > 0 && D.kb.y * Rr.kb.y > 0 && Math.abs(D.kb.y) < Math.abs(Rr.kb.y), `slash ${D.kb.y.toFixed(2)} sweep ${Rr.kb.y.toFixed(2)}`);

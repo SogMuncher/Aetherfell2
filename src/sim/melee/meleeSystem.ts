@@ -70,10 +70,25 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
     }
 
     // A press while the last blow still plays out (or in hitstop) is kept a moment, so a quick follow-up is not lost.
-    if (p && pressed && (a.swing || a.charge || (e.freeze ?? 0) > 0)) p.attackQueued = state.tick;
+    if (p && pressed && (a.swing || a.charge || (e.freeze ?? 0) > 0)) {
+      p.attackQueued = state.tick;
+      // Where the view looked at the press: the blow it begins goes the way the view has been dragged since.
+      p.attackLook = { yaw: p.input.yaw, pitch: p.input.pitch };
+    }
 
     // Hitstop: a solid blow holds both bodies still; the swing waits where it is.
     if ((e.freeze ?? 0) > 0) continue;
+
+    // Chaining: a kept press cuts a landed swing's follow-through short, and the next blow begins this very tick.
+    let chain = 0;
+    const sw0 = a.swing;
+    if (p && sw0 && sw0.struck && !guard && !disabled && p.attackQueued !== undefined && state.tick - p.attackQueued <= rules.chain.buffer) {
+      if (sw0.t >= sw0.strikeAt + Math.ceil(rules.chain.from * (sw0.recover - sw0.strikeAt)) && (a.sheet.stamina >= ch.begin || p.cheats?.endless)) {
+        chain = (sw0.chain ?? 0) + 1;
+        a.swing = null;
+        pressed = true;
+      }
+    }
 
     // Begin winding a blow up.
     if (!a.swing && !a.charge && !disabled) {
@@ -81,8 +96,11 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
         const queued = p.attackQueued !== undefined && state.tick - p.attackQueued <= ch.buffer;
         // A building piece in hand is placed by the click (sim/rpg/pieces), not swung.
         if ((pressed || queued) && a.holding === null && !guard && !itemDef(content, a.weapon ?? '')?.places && (a.sheet.stamina >= ch.begin || p.cheats?.endless)) {
+          const look = !pressed || chain > 0 ? (p.attackLook ?? { yaw: p.input.yaw, pitch: p.input.pitch }) : { yaw: p.input.yaw, pitch: p.input.pitch };
           delete p.attackQueued;
-          a.charge = { dir: nearestDir(aim), angle: aim, look: { yaw: p.input.yaw, pitch: p.input.pitch }, t: 0, hold: 0, full: false };
+          delete p.attackLook;
+          a.charge = { dir: nearestDir(aim), angle: aim, look, t: 0, hold: 0, full: false };
+          if (chain > 0) a.charge.chain = chain;
           ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });
         }
       } else if (want !== null && a.sheet.stamina >= ch.begin) {
@@ -99,6 +117,7 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
       const hd = actorHandling(content, def, a.weapon);
       let release = false;
       if (p) {
+        if (c.look) aim = aimAngle(dragAngle(lookDrag(c.look.yaw, c.look.pitch, p.input.yaw, p.input.pitch), ch.aimRadius), weapon?.swings);
         c.angle = aim;
         c.dir = nearestDir(aim);
         if (held) {
@@ -117,7 +136,7 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
         c.full = true;
         ctx.emit({ type: 'charge', entity: e.id, stage: 'full', x: e.pos.x, y: e.pos.y });
       }
-      if (release) launch(ctx, e, c.angle, c.t, weapon, hd);
+      if (release) launch(ctx, e, c.angle, c.t, weapon, hd, c.chain ?? 0);
     }
 
     const sw = a.swing;
@@ -139,7 +158,7 @@ export function chargeFraction(ctx: SimContext, t: number, hd: Handling | null, 
 }
 
 /** Lets a wound-up blow go: sets the swing in motion. A quick tap still has most of its windup ahead; a charged blow snaps out. */
-function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon: WeaponStats | null, hd: Handling | null): void {
+function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon: WeaponStats | null, hd: Handling | null, chain = 0): void {
   const a = e.actor;
   if (!a) return;
   const rules = ctx.content.rules.combat;
@@ -148,12 +167,14 @@ function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon:
   const slow = weapon?.speed ?? 1;
   const ang = hd ? feelAt(hd, angle) : undefined;
   const dir = nearestDir(angle);
-  const strikeAt = frac > 0 ? Math.max(1, Math.round(rules.charge.snap * (ang?.swing ?? 1))) : Math.max(1, Math.round(sh.windup * slow * (ang?.windup ?? 1)) - held);
+  const flow = chain > 0 ? rules.chain.windup : 1;
+  const strikeAt = frac > 0 ? Math.max(1, Math.round(rules.charge.snap * (ang?.swing ?? 1))) : Math.max(1, Math.round(sh.windup * slow * (ang?.windup ?? 1) * flow) - held);
   const recover = strikeAt + Math.round(sh.recover * slow * (ang?.swing ?? 1) * (1 + frac * 0.35));
   const s = e.actor?.sheet;
-  if (s && !e.player?.cheats?.endless) s.stamina = Math.max(0, s.stamina - sh.stamina * (1 + frac * 0.5) * (hd?.stamina ?? 1) * (ang?.stamina ?? 1));
+  if (s && !e.player?.cheats?.endless) s.stamina = Math.max(0, s.stamina - sh.stamina * (1 + frac * 0.5) * (hd?.stamina ?? 1) * (ang?.stamina ?? 1) * (chain > 0 ? rules.chain.stamina : 1));
   a.charge = null;
   a.swing = { dir, angle, t: 0, strikeAt, recover, struck: false, power: frac };
+  if (chain > 0) a.swing.chain = chain;
   ctx.emit({ type: 'swing', entity: e.id, dir, angle, x: e.pos.x, y: e.pos.y, power: frac });
 }
 

@@ -378,6 +378,45 @@ function tick(sim: Simulation, friend: Partial<InputSnapshot>[] = []): void {
   check('an older update arriving late is ignored', !view.adopt(guest, 'friend', { tick: 1, entities: [], weather: guest.state.weather, players: guest.state.players }));
 }
 
+// A guest mashing the attack button on a laggy line: their chained blows show at once and are the very blows the host swings.
+{
+  const host = party(9191);
+  for (let i = 0; i < 20; i++) tick(host);
+  const guest = Simulation.fromSave(host.save());
+  if (!guest) throw new Error('no guest copy');
+  const view = new GuestView();
+  const LAG = 3;
+  const toHost: { at: number; input: InputSnapshot }[] = [];
+  const toGuest: { at: number; snap: EntitySnapshot }[] = [];
+  const fid = player(host, 'friend').id;
+  const gid = guest.state.players['friend'] ?? -1;
+  const hostSwings: number[] = [];
+  const shownSwings: number[] = [];
+  let chainedShown = 0;
+  let seq = 0;
+  for (let t = 0; t < 90; t++) {
+    const input: InputSnapshot = { ...emptyInput(++seq, 0.7), attack: t < 60 && t % 3 === 0 };
+    for (const ev of view.tick(guest, 'friend', input)) if (ev.type === 'swing' && ev.entity === gid) {
+      shownSwings.push(t);
+      if ((guest.state.entities.get(gid)?.actor?.swing?.chain ?? 0) > 0) chainedShown++;
+    }
+    toHost.push({ at: t + LAG, input });
+    while (toHost[0] && toHost[0].at <= t) {
+      const m = toHost.shift();
+      if (m) host.enqueue({ type: 'input', playerId: 'friend', input: m.input });
+    }
+    host.enqueue({ type: 'input', playerId: 'local', input: emptyInput(++hostSeq) });
+    for (const ev of host.step()) if (ev.type === 'swing' && ev.entity === fid) hostSwings.push(t);
+    if (t % 2 === 0) toGuest.push({ at: t + LAG, snap: JSON.parse(JSON.stringify(snapshotFor(host.state, 'friend', 220))) as EntitySnapshot });
+    while (toGuest[0] && toGuest[0].at <= t) {
+      const m = toGuest.shift();
+      if (m) view.adopt(guest, 'friend', m.snap);
+    }
+  }
+  check('a guest\'s chained blows show at once on their own screen', chainedShown >= 3, `${chainedShown} chained of ${shownSwings.length} shown`);
+  check('the host swings the guest\'s chain blow for blow, just later', hostSwings.length === shownSwings.length && hostSwings.every((t, i) => t - (shownSwings[i] as number) === LAG), `host ${hostSwings.join(',')} / shown ${shownSwings.join(',')}`);
+}
+
 // Each friend is sent only what is near them (plus every traveller); friends keep a lasting id.
 {
   const sim = party(4545);
