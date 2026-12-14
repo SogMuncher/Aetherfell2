@@ -96,6 +96,8 @@ export class ArtBank {
     private cards?: CardSource,
     /** A thing standing in the world (not a craft, seen from the air): may be looked down on, by its shape. */
     grounded = false,
+    /** Pictures lit by the scene (paintSolids `scene`): facing kept, no painted key light. The UI's figures pass false. */
+    private readonly scene = true,
   ) {
     this.banded = grounded && !asm.def.gait;
     this.nviews = artViews(asm.def, this.banded);
@@ -163,7 +165,7 @@ export class ArtBank {
     }
     this.stoodIn = false;
     const room = this.roomOf(pose);
-    const s = paintSolids(poseSolids(this.asm, pose, f, a, twist), this.asm.ppm, (d / n) * Math.PI * 2, this.hand, room.radius, room.top, this.cards, lean);
+    const s = paintSolids(poseSolids(this.asm, pose, f, a, twist), this.asm.ppm, (d / n) * Math.PI * 2, this.hand, room.radius, room.top, this.cards, lean, this.scene);
     this.pics.set(key, s);
     (this.sides[d] ??= []).push(s);
     return s;
