@@ -35,8 +35,6 @@ uniform mat4 uVP; uniform vec3 uRight, uEye;
 in vec4 aPos; in vec4 aRect; in vec4 aTint; in vec4 aFx; in vec4 aSize;
 out vec2 vUv; flat out int fId, fPal; flat out vec4 fRect; flat out vec4 fTint; flat out vec4 fFx; flat out vec3 fBase; out vec3 vWorld;
 void main(){
-  // Out of view, kept only to cast its shadow: nothing to draw.
-  if (aFx.z <= 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
   // Each sprite turns to face the camera's POSITION (upright), so turning or tilting the view never swings it round.
   vec2 to = aPos.xy - uEye.xy; float tl = length(to);

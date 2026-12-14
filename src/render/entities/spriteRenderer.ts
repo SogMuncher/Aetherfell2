@@ -3,7 +3,8 @@ import type { Entity, ReadonlyTiles, SimState, ThingDef } from '../../types';
 import { CONTENT, thingDef } from '../../content';
 import { lerp } from '../lighting';
 import { sideFrom, type Projection } from '../raycaster/camera';
-import { TileBillboards } from '../raycaster/tileBillboards';
+import { TileBillboards, type TileBillboard } from '../raycaster/tileBillboards';
+import { CULL_FADE, CullFade, type CullKey } from './cullFade';
 import { itemSprite, missingSprite } from './sprites';
 import type { Sprite } from './sprites';
 import { ArtSprites } from './artSprites';
@@ -25,12 +26,8 @@ const PAINT_BUDGET_MS = 4;
 const HIDE_NEAR = 4;
 /** Metres beyond the edges of the view a thing is still drawn (its picture's half width, with room to spare). */
 const VIEW_MARGIN = 4;
-/**
- * Culling without popping: a thing out of view still casts its shadow out to `shadowReach` m (shadows are traced in the
- * 96 m solid field round the eye, so keep it under 48), and things dither out over the last `farFade` share of their `far`.
- */
-export const SPRITE_CULL = { shadowReach: 44, farFade: 0.15 } as const;
-const REACH2 = SPRITE_CULL.shadowReach ** 2;
+/** Things dither out over the last `farFade` share of their `far` (culled ones fade by time: cullFade.ts). */
+export const SPRITE_CULL = { farFade: 0.15 } as const;
 /** The farthest any thing is drawn (m, squared, with a tick's travel spare): most of a city's folk are passed over before their def is looked up. */
 const MAX_FAR2 = (Math.max(160, ...Object.values(CONTENT.things).map((d) => d.far ?? 0)) + 4) ** 2;
 
@@ -49,7 +46,7 @@ export interface Billboard {
   tr: number;
   tg: number;
   tb: number;
-  /** 0..1 opacity, drawn as a dither so distant trees hand over to the far canopy; 0: not drawn, only casts its shadow. */
+  /** 0..1 opacity, drawn as a dither so distant trees hand over to the far canopy. */
   fade: number;
   /** 0..1 strength of its shadow, dithered over its picture. */
   shade: number;
@@ -66,23 +63,23 @@ export class SpriteRenderer {
   /** Turn so far of each spinning fitting (a propeller) and when it was last drawn. */
   private spins = new Map<number, { turn: number; at: number }>();
   private list: Billboard[] = [];
-  /** Out of view this frame, kept only as shadow casters (after everything drawn, so a full cap drops them first). */
-  private casting: Billboard[] = [];
-  private later: Entity[] = [];
+  private cull = new CullFade();
   private pool: Billboard[] = [];
   private art = new ArtSprites();
 
-  private add(x: number, y: number, z: number, sprite: Sprite, p: Projection, flip = false, heat = 0, flash = 0, scale = 1, tint: { r: number; g: number; b: number } | null = null, fade = 1, colours: Uint32Array | null = null): void {
+  private add(x: number, y: number, z: number, sprite: Sprite, p: Projection, flip = false, heat = 0, flash = 0, scale = 1, tint: { r: number; g: number; b: number } | null = null, fade = 1, colours: Uint32Array | null = null): Billboard | null {
     const dx = x - p.cam.x;
     const dy = y - p.cam.y;
     const fwd = dx * p.FX + dy * p.FY;
+    if (fwd < 0.25) return null;
     const right = dx * p.RX + dy * p.RY;
-    // A picture beside the eye still reaches forward into view by up to half its width.
-    const half = (sprite.worldW * scale) / 2;
-    const seen = fwd + half >= 0.25 && dx * dx + dy * dy >= 0.25 && Math.abs(right) <= fwd * 2 + 4 + half;
-    if (!seen && dx * dx + dy * dy > REACH2) return;
+    if (Math.abs(right) > fwd * 2 + 4) return null;
+    return this.make(x, y, z, sprite, fwd, flip, heat, flash, scale, tint, fade, colours);
+  }
+
+  private make(x: number, y: number, z: number, sprite: Sprite, depth: number, flip: boolean, heat: number, flash: number, scale: number, tint: { r: number; g: number; b: number } | null, fade: number, colours: Uint32Array | null): Billboard {
     const b = this.pool.pop() ?? { x: 0, y: 0, z: 0, sprite, flip, heat, flash, scale, depth: 0, tr: 1, tg: 1, tb: 1, fade, shade: fade, colours };
-    b.fade = seen ? fade : 0;
+    b.fade = fade;
     b.shade = fade;
     b.colours = colours;
     b.tr = tint ? 0.4 + (tint.r / 255) * 0.6 : 1;
@@ -96,12 +93,13 @@ export class SpriteRenderer {
     b.heat = heat;
     b.flash = flash;
     b.scale = scale;
-    b.depth = fwd;
-    (seen ? this.list : this.casting).push(b);
+    b.depth = depth;
+    this.list.push(b);
+    return b;
   }
 
   /** How each thing was last drawn, so its breaking can crumble that very picture (vfx/crumble.ts). */
-  private drawn = new Map<number, DrawnBody & { at: number }>();
+  private drawn = new Map<number, DrawnBody & CullKey & { at: number }>();
   private pruned = 0;
   private remember(e: Entity, x: number, y: number, z: number, sprite: Sprite, scale: number, flip: boolean, colours: Uint32Array | null, time: number): void {
     const b = this.drawn.get(e.id);
@@ -152,8 +150,7 @@ export class SpriteRenderer {
   collect(p: Projection, state: SimState, tiles: ReadonlyTiles, localId: number | null, alphaOf: (e: Entity) => number, time: number, hitFlash: Map<number, number>, hidden: Hidden | null = null): readonly Billboard[] {
     for (const b of this.list) this.pool.push(b);
     this.list.length = 0;
-    this.casting.length = 0;
-    this.later.length = 0;
+    this.cull.begin();
     const world = { tiles, wind: state.weather.wind };
     // One painting budget for the whole frame, opened before anything picks a picture: opened later,
     // creatures always found it spent and kept one picture per side (no walking, no swings).
@@ -169,41 +166,41 @@ export class SpriteRenderer {
       const def = thingDef(CONTENT, e.def);
       const far = def.far ?? 160;
       if (dx * dx + dy * dy > far * far) continue;
-      // Out of view (behind, or off either side by more than a big thing's width): only its shadow, once the seen are painted.
+      // Out of view (behind, or off either side by more than a big thing's width): no picture is picked or painted.
       const ahead = dx * p.FX + dy * p.FY;
-      if (!def.craft && !e.tether && (ahead < -VIEW_MARGIN || Math.abs(dx * p.RX + dy * p.RY) > ((ahead + VIEW_MARGIN) * p.W) / (2 * p.F) + VIEW_MARGIN)) {
-        if (dx * dx + dy * dy <= REACH2) this.later.push(e);
-        continue;
-      }
+      if (!def.craft && !e.tether && (ahead < -VIEW_MARGIN || Math.abs(dx * p.RX + dy * p.RY) > ((ahead + VIEW_MARGIN) * p.W) / (2 * p.F) + VIEW_MARGIN)) continue;
       // Wholly behind walls (a dense city hides most of its folk): a box a little bigger than the body, for what it holds.
       if (hidden && !def.craft && !e.tether && dx * dx + dy * dy > HIDE_NEAR * HIDE_NEAR && hidden(x, y, z, def.body.radius + 0.5, def.body.height * 1.3 + 0.5)) continue;
       this.entity(e, def, x, y, z, Math.hypot(dx, dy), p, state, alphaOf, time, hitFlash, world);
     }
     // Flora after: when a dense forest passes the GPU's billboard cap, trees drop out, never creatures or items.
-    this.flora.each(
-      tiles,
-      p.cam.x,
-      p.cam.y,
-      p.FX,
-      p.FY,
-      p.RX,
-      p.RY,
-      (t, fade, burning) => {
-        this.add(t.x, t.y, t.z, t.sprite, p, false, burning ? 0.3 : 0, 0, t.scale, t.tint, fade, t.colours);
-      },
-      SPRITE_CULL.shadowReach,
-    );
-    for (const e of this.later) {
-      const alpha = alphaOf(e);
-      const x = lerp(e.prev.x, e.pos.x, alpha);
-      const y = lerp(e.prev.y, e.pos.y, alpha);
-      this.entity(e, thingDef(CONTENT, e.def), x, y, lerp(e.prevZ, e.z, alpha), Math.hypot(x - p.cam.x, y - p.cam.y), p, state, alphaOf, time, hitFlash, world);
-    }
-    for (const b of this.casting) this.list.push(b);
+    this.flora.each(tiles, p.cam.x, p.cam.y, p.FX, p.FY, p.RX, p.RY, (t, fade, burning) => {
+      const b = this.add(t.x, t.y, t.z, t.sprite, p, false, burning ? 0.3 : 0, 0, t.scale, t.tint, fade, t.colours);
+      if (b) this.cull.drawn(t, -1, fade);
+    });
+    // Just culled (left the view, behind a wall): dissolves, picture and shadow, last in the list so a full cap drops it first.
+    this.cull.end(time, (key, id) => this.stillThere(key, id, state, alphaOf) && (key.x - p.cam.x) ** 2 + (key.y - p.cam.y) ** 2 <= CULL_FADE.reach ** 2, (k, fade) => {
+      this.make(k.x, k.y, k.z, k.sprite, 0, k.flip ?? false, 0, 0, k.scale, k.tint ?? null, fade, k.colours);
+    });
     return this.list;
   }
 
-  /** One thing's billboard at its drawn place, `d` m from the eye (`add` keeps it as a shadow only when out of view). */
+  /** A culled thing is faded only while it still stands (a broken one crumbles instead); an entity's copy follows it. */
+  private stillThere(key: CullKey, id: number, state: SimState, alphaOf: (e: Entity) => number): boolean {
+    if (id < 0) {
+      const t = key as TileBillboard;
+      return t.chunk.kind[t.idx] === t.kind;
+    }
+    const e = state.entities.get(id);
+    if (!e || this.drawn.get(id) !== key) return false;
+    const a = alphaOf(e);
+    key.x = lerp(e.prev.x, e.pos.x, a);
+    key.y = lerp(e.prev.y, e.pos.y, a);
+    key.z = lerp(e.prevZ, e.z, a) - (e.player && e.player.downed > 0 ? 0.6 : 0);
+    return true;
+  }
+
+  /** One thing's billboard at its drawn place, `d` m from the eye. */
   private entity(e: Entity, def: ThingDef, x: number, y: number, z: number, d: number, p: Projection, state: SimState, alphaOf: (e: Entity) => number, time: number, hitFlash: Map<number, number>, world: CueWorld): void {
     // A craft is drawn as its cells up close; its picture dithers in over the same band its cells dither out.
     // Anything else dithers out over the last part of its range instead of stopping dead there.
@@ -246,8 +243,10 @@ export class SpriteRenderer {
       if (st.light) glow = 0.4;
       else if (st.tint) tint = st.tint;
     }
-    this.add(x, y, z - sink, s, p, facing, glow, flash, scale, tint, fade, colours);
+    const b = this.add(x, y, z - sink, s, p, facing, glow, flash, scale, tint, fade, colours);
     this.remember(e, x, y, z - sink, s, scale, facing, colours, time);
+    const rec = this.drawn.get(e.id);
+    if (b && rec) this.cull.drawn(rec, e.id, fade);
   }
 
   /** A chain from its tie aboard down to the ring of the thing at (x, y, z): links every 0.15 m, sagging a little when slack. */
