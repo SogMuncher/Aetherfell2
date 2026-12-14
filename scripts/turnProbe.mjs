@@ -1,6 +1,6 @@
 /**
  * Diagnostic only (never merged): boots the bundled game in CI's real Chromium (software GPU), fails on any shader
- * error, and prints screenshots of a person turning round (head, chest, then hips) and squaring up to fight, frame by frame on a paused clock.
+ * error, and prints screenshots of a person turning round (head, chest, then hips) and squaring up to fight, frame by frame on a clock the probe winds by hand.
  */
 import { execSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -21,7 +21,6 @@ try {
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) errs.push(m.text()); });
-  await p.clock.install();
   await p.addInitScript(() => { localStorage.setItem('aetherfell2.settings', JSON.stringify({})); let a = 1234567; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
   await p.goto(`http://localhost:${PORT}/`);
   await p.waitForSelector('[data-a=solo]', { timeout: 90000 });
@@ -54,24 +53,27 @@ try {
   }, start);
   const face = (to) => p.evaluate((to) => { const s = window.aetherfell.sim(); const me = Object.values(s.state.players)[0]; const e = s.state.entities.get(window.__probe); e.angle = me.angle + to; return e.angle; }, to);
   console.log('placed', await place(Math.PI / 2 - 0.9));
-  await frames(40);
-  await shot('0-start', 4);
-  await p.clock.pauseAt(await p.evaluate(() => Date.now() + 200));
-  const step = async (name, ms) => { await p.clock.runFor(ms); await shot(name, 0); };
+  // From here the page's clock and frames are wound by hand: each shot shows exactly the moment asked for.
+  await p.evaluate(() => {
+    const t0 = performance.now();
+    window.__t = t0;
+    performance.now = () => window.__t;
+    window.__q = [];
+    window.requestAnimationFrame = (cb) => { window.__q.push(cb); return 0; };
+  });
+  const wind = (ms) => p.evaluate((ms) => { for (let el = 0; el < ms; el += 1000 / 60) { window.__t += 1000 / 60; const q = window.__q; window.__q = []; for (const cb of q) cb(window.__t); } }, ms);
+  const step = async (name, ms) => { await wind(ms); await shot(name, 0); };
+  await wind(1500);
+  await shot('0-start', 0);
   await face(Math.PI);
   for (const [i, ms] of [[1, 50], [2, 50], [3, 50], [4, 50], [5, 50], [6, 50], [7, 100], [8, 150], [9, 300]]) await step(`turn-${i}-${ms}`, ms);
   // Its head watches something off to the side while the body stays: then the chest, then the feet follow.
-  await p.clock.resume();
-  console.log('placed', await place(Math.PI / 2)); await frames(40); await shot('w-0', 4);
-  await p.clock.pauseAt(await p.evaluate(() => Date.now() + 200));
+  console.log('placed', await place(Math.PI / 2)); await wind(1500); await shot('w-0', 0);
   await face(Math.PI / 2 + 1.3);
   for (const [i, ms] of [[1, 60], [2, 60], [3, 60], [4, 120], [5, 300]]) await step(`watch-${i}-${ms}`, ms);
   // Minds back on, seen: the raider squares up and fights (stance, guard, blows over moving legs).
-  await p.clock.resume();
-  await cheat('stopAi'); await cheat('unseen'); await frames(60);
-  await p.clock.pauseAt(await p.evaluate(() => Date.now() + 200));
-  for (let i = 0; i < 10; i++) await step(`fight-${i}`, 180);
-  await p.clock.resume();
+  await cheat('stopAi'); await cheat('unseen'); await wind(3000);
+  for (let i = 0; i < 12; i++) await step(`fight-${i}`, 160);
   if (errs.length) { console.log('FAIL page errors:', errs.slice(0, 5).join('\n')); code = 1; } else console.log('PASS no page or shader errors');
   await b.close();
 } catch (e) { console.log('FAIL', e); code = 1; } finally { server.kill(); }
