@@ -33,7 +33,7 @@ export type SimEvent =
   | { type: 'doorToggled'; x: number; y: number; open: boolean }
   | { type: 'doorJammed'; x: number; y: number }
   | { type: 'thrown'; entity: number; x: number; y: number }
-  | { type: 'impact'; entity: number; x: number; y: number; strength: number }
+  | { type: 'impact'; entity: number; x: number; y: number; /** Height of the thing's middle where it struck (m). */ z: number; strength: number }
   | { type: 'propBroken'; def: ThingId; x: number; y: number }
   | { type: 'pickup'; player: number; item: ItemId; count: number }
   | { type: 'footstep'; entity: number; x: number; y: number; surface: string }
@@ -62,7 +62,7 @@ export type SimEvent =
   | { type: 'trapSprung'; entity: number; x: number; y: number }
   | { type: 'froze'; x: number; y: number; z?: number }
   | { type: 'thawed'; x: number; y: number; z?: number }
-  | { type: 'shatter'; entity: number; x: number; y: number }
+  | { type: 'shatter'; entity: number; x: number; y: number; /** Height of its middle where it broke (m). */ z: number }
   /** A recipe was finished (sim/rpg/crafting.ts). */
   | { type: 'crafted'; entity: number; recipe: string; x: number; y: number }
   /** A building piece was placed (laid, paved, raised or set down) by `entity`: `x`,`y`,`z` the middle of what now stands. */

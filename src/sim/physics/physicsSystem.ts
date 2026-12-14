@@ -222,7 +222,7 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     if (e.z <= floor) {
       if (e.vz < -7) {
         ctx.emit({ type: 'land', entity: e.id, speed: -e.vz });
-        if (!e.actor && d.body.mass >= 1) ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, strength: Math.min(1, (-e.vz * d.body.mass) / 300) });
+        if (!e.actor && d.body.mass >= 1) ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z + d.body.height * 0.5, strength: Math.min(1, (-e.vz * d.body.mass) / 300) });
         if (e.actor && e.vz < -14 && !plunge(tiles, e, floor)) hurt(ctx, e.id, e.id, Math.round((-e.vz - 14) * 4), 'fall');
       }
       if (e.vz < -3 && e.thrownBy !== null) struck = true;
@@ -265,7 +265,7 @@ function bounce(ctx: SimContext, e: Entity, d: ThingDef, axis: 'x' | 'y'): boole
   let hard = false;
   if (!e.actor && Math.abs(v) > 6) {
     hard = true;
-    ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, strength: Math.min(1, (Math.abs(v) * d.body.mass) / 250) });
+    ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z + d.body.height * 0.5, strength: Math.min(1, (Math.abs(v) * d.body.mass) / 250) });
     if (d.health && d.carry) hurt(ctx, e.id, e.thrownBy ?? e.id, Math.round(Math.abs(v) * 3), 'blunt');
   }
   if (!e.actor && Math.abs(v) > 3 && e.thrownBy !== null) hard = true;

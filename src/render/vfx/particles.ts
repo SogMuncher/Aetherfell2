@@ -207,7 +207,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         this.play(fx('douse'), e.x + 0.5, e.y + 0.5, e.z !== undefined && e.z !== GROUND_Z ? e.z + 0.5 : 0.4);
         break;
       case 'impact':
-        this.play(fx('impact'), e.x, e.y, 0.2, 1 + e.strength * 3);
+        this.play(fx('impact'), e.x, e.y, e.z, 1 + e.strength * 3);
         break;
       case 'death':
         this.play(fx('death'), e.x, e.y, 0.5);

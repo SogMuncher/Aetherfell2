@@ -53,5 +53,14 @@ check('a row of burning ground shimmers over its nearest few spots only', w.coun
   }
   check('a fire beside or behind you never shimmers over the whole view', most < 0.3, `most ${(most * 100).toFixed(0)}% of the screen (${where})`);
 }
+// A thrown thing breaking high on a wall (gone by the time the effect is drawn): its ring is where it broke, not on the ground.
+{
+  const { sim, me } = world();
+  const w = new AirWarps();
+  const g = sim.tiles.ground(me.pos.x + 3, me.pos.y);
+  w.onEvent({ type: 'impact', entity: 999999, x: me.pos.x + 3, y: me.pos.y, z: g + 2.2, strength: 0.8 }, sim.state, 20);
+  w.collect(sim.state, sim.tiles, me.pos.x, me.pos.y, 20.05);
+  check('a thing smashing high on a wall throws its ring where it broke, not on the ground', w.count === 1 && Math.abs((w.data[2] ?? 0) - g - 2.2) < 1e-6, `ring at ${((w.data[2] ?? 0) - g).toFixed(2)} m over the ground`);
+}
 if (failures()) throw new Error(`${failures()} warp check(s) failed`);
 console.log('all warp checks passed');
