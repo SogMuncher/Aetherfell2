@@ -1,6 +1,6 @@
 // The one sprite assembler: builds any art recipe (creature, tree, prop), poses it and paints it from 8 sides, on demand
 import type { ArtDef, ArtId, DressDef } from '../../types';
-import { lowViewLean, paintSolids } from './bodyPaint';
+import { LOW_VIEW, lowViewLean, paintSolids } from './bodyPaint';
 import type { CardSource } from './paintFinish';
 import { artColours, buildArt, type Built, type Solid } from './artGrow';
 import type { Sprite } from './sprites';
@@ -18,6 +18,8 @@ export { MOVE_FRAMES, poseFrames, poseSolids, solidBox, type Pose } from './posi
 
 /** Directions a thing is drawn from (0 = seen side-on, its right side to the viewer's right). */
 export const VIEW_DIRS = 8;
+/** Sides of a still thing standing in the world: one pose, so twice the sides costs little and it turns smoothly as you walk round it. */
+export const STILL_VIEWS = 16;
 const DEFAULT_PPM = 10;
 
 /** One built individual, ready to pose and paint. */
@@ -95,12 +97,15 @@ export class ArtBank {
     /** A thing standing in the world (not a craft, seen from the air): may be looked down on, by its shape. */
     grounded = false,
   ) {
-    this.nviews = artViews(asm.def);
+    this.banded = grounded && !asm.def.gait;
+    this.nviews = this.banded && artViews(asm.def) > 1 ? STILL_VIEWS : artViews(asm.def);
     this.flows = !!asm.def.gait && asm.joints.some((j) => j.part.flow);
     this.lean = grounded ? lowViewLean(asm.def, poseSolids(asm, 'idle', 0)) : 0;
   }
-  /** How far the view dips below level when painting this thing (0 for most). */
+  /** How far the view dips below level when painting this thing at least (0 for most). */
   private readonly lean: number;
+  /** A still thing standing in the world: painted at the lean of how steeply it is looked down on (LOW_VIEW.bands). */
+  readonly banded: boolean;
 
   /** The colours this individual was built with, for a copy that brings none of its own. */
   get colours(): Uint32Array {
@@ -123,28 +128,29 @@ export class ArtBank {
     return room;
   }
 
-  /** Frame `frame` of `pose` from side `dir`, in the air past it (`air`, posing.airKey). */
-  sprite(pose: Pose, frame: number, dir: number, air = 0): Sprite {
+  /** Frame `frame` of `pose` from side `dir`, in the air past it (`air`, posing.airKey), looked down on at lean band `band`. */
+  sprite(pose: Pose, frame: number, dir: number, air = 0, band = 0): Sprite {
     const nf = poseFrames(this.asm.def, pose);
     const f = ((frame % nf) + nf) % nf;
     const n = this.nviews;
     const d = n === 1 ? 0 : ((dir % n) + n) % n;
     const a = this.flows ? air : 0;
-    const key = `${pose}|${a}|${f}|${d}`;
+    const lean = this.banded ? Math.max(this.lean, LOW_VIEW.bands[band] ?? 0) : this.lean;
+    const key = `${pose}|${a}|${f}|${d}|${lean}`;
     const hit = this.pics.get(key);
     if (hit) return hit;
     if (performance.now() > budgetEnd) {
       // Out of time: stand in with a picture that FACES THE SAME WAY (another moment of this pose,
       // then of any pose), so it never turns sideways; one side it was never drawn from is painted anyway.
       for (let k = 1; k < nf; k++) {
-        const near = this.pics.get(`${pose}|${a}|${(f + k) % nf}|${d}`);
+        const near = this.pics.get(`${pose}|${a}|${(f + k) % nf}|${d}|${lean}`);
         if (near) return near;
       }
       const side = this.sides[d];
       if (side?.length) return side[side.length - 1]!;
     }
     const room = this.roomOf(pose);
-    const s = paintSolids(poseSolids(this.asm, pose, f, a), this.asm.ppm, (d / VIEW_DIRS) * Math.PI * 2, this.hand, room.radius, room.top, this.cards, this.lean);
+    const s = paintSolids(poseSolids(this.asm, pose, f, a), this.asm.ppm, (d / n) * Math.PI * 2, this.hand, room.radius, room.top, this.cards, lean);
     this.pics.set(key, s);
     (this.sides[d] ??= []).push(s);
     return s;

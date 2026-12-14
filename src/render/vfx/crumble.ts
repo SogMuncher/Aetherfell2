@@ -65,6 +65,10 @@ export function crumble(m: Motes, b: DrawnBody, eyeX: number, eyeY: number, volu
   const kux = blow ? blow.kx / kl : 0;
   const kuy = blow ? blow.ky / kl : 0;
   const W = s.worldW * b.scale;
+  // A picture painted looking down leans back about its foot as gpuSprites draws it.
+  const foot = (s.foot ?? 0) * b.scale;
+  const ca = Math.cos(s.lean ?? 0);
+  const sa = Math.sin(s.lean ?? 0);
   const H = s.worldH * b.scale;
   const size = W / s.w;
   // The billboard's own sideways axis (it faces the eye's position, as gpuSprites draws it).
@@ -82,10 +86,11 @@ export function crumble(m: Motes, b: DrawnBody, eyeX: number, eyeY: number, volu
       const u = (i + 0.5) / s.w;
       const qx = (b.flip ? 1 - u : u) - 0.5;
       const qy = 1 - (j + 0.5) / s.h;
-      const x = b.x + rx * qx * W;
-      const y = b.y + ry * qx * W;
+      const up = qy * H - foot;
+      const x = b.x + rx * qx * W + ry * up * sa;
+      const y = b.y + ry * qx * W - rx * up * sa;
       const life = CRUMBLE.life[0] + Math.random() * (CRUMBLE.life[1] - CRUMBLE.life[0]);
-      const n = m.add({ kind: 'crumb', x, y, z: b.z - (s.foot ?? 0) * b.scale + qy * H, vx: 0, vy: 0, vz: 0, life, size, r: (c & 255) / 255, g: ((c >> 8) & 255) / 255, b: ((c >> 16) & 255) / 255 });
+      const n = m.add({ kind: 'crumb', x, y, z: b.z + up * ca, vx: 0, vy: 0, vz: 0, life, size, r: (c & 255) / 255, g: ((c >> 8) & 255) / 255, b: ((c >> 16) & 255) / 255 });
       if (n < 0) return;
       // Out from the middle of the body and a little up; the top lets go last, as if it crumbles from the feet.
       const out = (Math.random() - 0.5) * CRUMBLE.spread;

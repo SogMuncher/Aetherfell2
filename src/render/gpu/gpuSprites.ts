@@ -33,14 +33,19 @@ vec3 spriteColour(vec4 c, int pal){
 const VS = `#version 300 es
 uniform mat4 uVP; uniform vec3 uRight, uEye;
 in vec4 aPos; in vec4 aRect; in vec4 aTint; in vec4 aFx; in vec4 aSize;
-out vec2 vUv; flat out int fId, fPal; flat out vec4 fRect; flat out vec4 fTint; flat out vec4 fFx; flat out vec3 fBase; flat out vec2 fSize; out vec3 vWorld;
+out vec2 vUv; flat out int fId, fPal; flat out vec4 fRect; flat out vec4 fTint; flat out vec4 fFx; flat out vec3 fBase; flat out vec3 fNear; out vec3 vWorld;
 void main(){
   vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
   // Each sprite turns to face the camera's POSITION (upright), so turning or tilting the view never swings it round.
   vec2 to = aPos.xy - uEye.xy; float tl = length(to);
   vec3 right = tl > 1e-3 ? vec3(-to.y / tl, to.x / tl, 0.0) : uRight;
-  vec3 p = aPos.xyz + right * (q.x - 0.5) * aSize.x + vec3(0.0, 0.0, q.y * aSize.y);
-  fId = gl_InstanceID; fPal = int(aPos.w); vUv = vec2(aFx.w > 0.5 ? 1.0 - q.x : q.x, 1.0 - q.y); fRect = aRect; fTint = aTint; fFx = aFx; fBase = aPos.xyz; fSize = vec2(aSize.x, aSize.w); vWorld = p;
+  // A picture painted looking down (Sprite.lean) leans back as much about its foot, so it faces such a view; rows under
+  // the foot (its near edge) come toward the eye. Level pictures: lean 0, an upright quad from aPos up.
+  float ca = cos(aTint.w), sa = sin(aTint.w), foot = aSize.w;
+  vec3 base = vec3(aPos.xy, aPos.z + foot * ca);
+  vec3 up = vec3(vec2(right.y, -right.x) * sa, ca);
+  vec3 p = base + right * (q.x - 0.5) * aSize.x + up * (q.y * aSize.y - foot);
+  fId = gl_InstanceID; fPal = int(aPos.w); vUv = vec2(aFx.w > 0.5 ? 1.0 - q.x : q.x, 1.0 - q.y); fRect = aRect; fTint = aTint; fFx = aFx; fBase = aPos.xyz; fNear = vec3(aSize.x * 0.5 + aSize.y, base.z, aSize.x * 0.5); vWorld = p;
   gl_Position = uVP * vec4(p, 1.0);
 }`;
 const FS = `#version 300 es
@@ -48,7 +53,7 @@ precision highp float;
 uniform sampler2D uAtlas, uPal, uNear; uniform mat4 uVP; uniform vec3 uEye, uFog; uniform float uFogDist;
 ${SURFACE_OUT}
 ${SPRITE_COLOUR}
-in vec2 vUv; flat in int fId, fPal; flat in vec4 fRect; flat in vec4 fTint; flat in vec4 fFx; flat in vec3 fBase; flat in vec2 fSize; in vec3 vWorld; layout(location = 0) out vec4 o;
+in vec2 vUv; flat in int fId, fPal; flat in vec4 fRect; flat in vec4 fTint; flat in vec4 fFx; flat in vec3 fBase; flat in vec3 fNear; in vec3 vWorld; layout(location = 0) out vec4 o;
 const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 void main(){
   ivec2 px = ivec2(gl_FragCoord.xy);
@@ -56,15 +61,14 @@ void main(){
   ivec2 t = ivec2(fRect.xy) + clamp(ivec2(vUv * fRect.zw), ivec2(0), ivec2(fRect.zw) - 1);
   vec4 c = texelFetch(uAtlas, t, 0);
   if (c.a < 0.5) discard;
-  // Depth sprite: the pixel is set back to where its surface really stands, toward the eye (Sprite.near), so near
-  // legs win over the floor in front and things meet other things part by part. Rows below the foot (a thing seen
-  // from above) are kept over the ground they would sink into, never pulled past the thing's own half width.
-  vec3 toEye = uEye - vWorld; float hl = max(length(toEye.xy), 1e-3);
-  float pull = texelFetch(uNear, t, 0).r * fSize.x * 0.5;
-  float ground = fBase.z + fSize.y;
-  if (vWorld.z < ground && toEye.z > 1e-3) pull = max(pull, min(fSize.x * 0.5, (ground - vWorld.z) / toEye.z * hl + 0.02));
-  pull = min(pull, hl * 0.75);
-  if (pull > 0.0){ vec4 cp = uVP * vec4(vWorld + toEye * (pull / hl), 1.0); gl_FragDepth = clamp(cp.z / cp.w * 0.5 + 0.5, 0.0, 1.0); }
+  // Depth sprite: the pixel is set toward the eye to where its surface really stands (Sprite.near), so near legs win
+  // over the floor in front and things meet other things part by part. Rows below the foot (a thing seen from above)
+  // are kept over the ground they would sink into, never pulled past the thing's own half width.
+  vec3 toEye = uEye - vWorld; float len = max(length(toEye), 1e-3);
+  float pull = texelFetch(uNear, t, 0).r * fNear.x;
+  if (vWorld.z < fNear.y && toEye.z > 1e-3) pull = max(pull, min(fNear.z, (fNear.y - vWorld.z) / toEye.z * len + 0.02));
+  pull = min(pull, len * 0.75);
+  if (pull > 0.0){ vec4 cp = uVP * vec4(vWorld + toEye * (pull / len), 1.0); gl_FragDepth = clamp(cp.z / cp.w * 0.5 + 0.5, 0.0, 1.0); }
   else gl_FragDepth = gl_FragCoord.z;
   // A colour-region pixel: this individual's colour for the region, at the picture's shade there.
   c.rgb = spriteColour(c, fPal);
@@ -209,9 +213,11 @@ export class GpuSprites {
       }
       d[o] = b.x;
       d[o + 1] = b.y;
-      // The quad starts below the foot by as much as the picture reaches under it (`foot`, also passed on).
+      // The quad starts below the foot by as much as the picture reaches under it (`foot`, passed on with `lean`):
+      // its bottom edge, as an upright card for the shadow casters.
       const foot = (b.sprite.foot ?? 0) * b.scale;
-      d[o + 2] = b.z - foot;
+      const lean = b.sprite.lean ?? 0;
+      d[o + 2] = b.z - foot * Math.cos(lean);
       d[o + 3] = coded && b.colours ? this.rowFor(b.colours) : -1;
       d[o + 4] = slot.x;
       d[o + 5] = slot.y;
@@ -220,7 +226,7 @@ export class GpuSprites {
       d[o + 8] = b.tr;
       d[o + 9] = b.tg;
       d[o + 10] = b.tb;
-      d[o + 11] = 0;
+      d[o + 11] = lean;
       d[o + 12] = b.heat;
       d[o + 13] = b.flash;
       d[o + 14] = b.fade;

@@ -82,7 +82,8 @@ export class GpuCasters {
       const y = d[o + 1] ?? 0;
       const z = d[o + 2] ?? 0;
       const hw = (d[o + 16] ?? 0) / 2;
-      const h = d[o + 17] ?? 0;
+      // A picture painted looking down leans back (gpuSprites): as an upright card it stands only as tall as it rises.
+      const h = (d[o + 17] ?? 0) * Math.cos(d[o + 11] ?? 0);
       // Three texels per caster, rows of ROW casters back to back: caster i starts at float i * 12 (no per-frame arrays).
       const q = i * 12;
       c[q] = x;
