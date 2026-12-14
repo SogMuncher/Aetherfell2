@@ -7,6 +7,7 @@ import { missingSprite } from '../entities/sprites';
 import type { Sprite } from '../entities/sprites';
 import type { DrawnBody } from '../vfx/crumble';
 import { ArtBank, artVariants, assemble } from '../entities/assembler';
+import { viewBand } from '../entities/bodyPaint';
 import { artColours } from '../entities/artGrow';
 
 /** Trees and rocks are drawn as pictures out to this distance (m)... */
@@ -15,6 +16,8 @@ export const FLORA_RANGE = 90;
 export const FLORA_FADE = 62;
 /** Distance by which the far terrain's canopy is at full height. */
 export const CANOPY_FULL = FLORA_RANGE + 14;
+/** Past this distance (m) a thing with more than 8 sides shows every other one: they differ by less than a pixel there, and half the pictures fit the atlas. */
+export const FLORA_FULL_SIDES = 24;
 
 export interface TileBillboard {
   /** The frame it was last drawn in (render/entities/cullFade.ts). */
@@ -39,6 +42,10 @@ export interface TileBillboard {
   tint: { r: number; g: number; b: number };
   /** Drawn out to this distance; small things stop sooner than trees. */
   range: number;
+  /** The look-down view shown last (-1 = none yet), held until the view is clearly past the line to the next. */
+  band: number;
+  /** Side and view of `sprite` (side × 8 + band), or -1: while they stay the same the picture is not looked up again. */
+  shown: number;
 }
 
 interface ChunkFlora {
@@ -73,7 +80,7 @@ export class TileBillboards {
     const key = `${formId}|${variant}|${this.hand}`;
     let b = this.banks.get(key);
     if (!b) {
-      b = new ArtBank(assemble(formId, form, variant), this.hand);
+      b = new ArtBank(assemble(formId, form, variant), this.hand, undefined, true);
       this.banks.set(key, b);
       if (!this.ranges.has(formId)) this.ranges.set(formId, rangeFor(b.top));
     }
@@ -122,7 +129,7 @@ export class TileBillboards {
         } else sprite = missingSprite();
         // Each one a touch warmer, cooler, lighter or darker than its neighbours.
         const tint = { r: 255 - rhash(x, y, 6) * 26, g: 255 - rhash(x, y, 7) * 18, b: 255 - rhash(x, y, 8) * 30 };
-        const it: TileBillboard = { kind: c.kind[idx] ?? 0, x: x + 0.5 + jx, y: y + 0.5 + jy, z: tiles.ground(x + 0.5, y + 0.5), sprite: sprite ?? missingSprite(), scale, chunk: c, idx, bank, yaw: rhash(x, y, 5) * Math.PI * 2, colours, tint, range };
+        const it: TileBillboard = { kind: c.kind[idx] ?? 0, x: x + 0.5 + jx, y: y + 0.5 + jy, z: tiles.ground(x + 0.5, y + 0.5), sprite: sprite ?? missingSprite(), scale, chunk: c, idx, bank, yaw: rhash(x, y, 5) * Math.PI * 2, colours, tint, range, band: -1, shown: -1 };
         const old = prev?.get(idx);
         items.push(old && old.kind === it.kind ? Object.assign(old, it) : it);
       }
@@ -138,7 +145,7 @@ export class TileBillboards {
    * fade (1 = solid, towards 0 = mostly see-through) and whether it is burning. (rx, ry) is the
    * camera's right vector: it says which way round the screen is, so each object shows the right side.
    */
-  each(tiles: ReadonlyTiles, camX: number, camY: number, fx: number, fy: number, rx: number, ry: number, fn: (b: TileBillboard, fade: number, burning: boolean) => void): void {
+  each(tiles: ReadonlyTiles, camX: number, camY: number, camZ: number, fx: number, fy: number, rx: number, ry: number, fn: (b: TileBillboard, fade: number, burning: boolean) => void): void {
     const hand = -ry * fx + rx * fy < 0 ? -1 : 1;
     if (hand !== this.hand) {
       // Mirrored screen: the cached objects point at pictures painted the other way round.
@@ -169,10 +176,14 @@ export class TileBillboards {
           const fadeFrom = t.range >= FLORA_RANGE ? FLORA_FADE : t.range * 0.7;
           const fade = d2 <= fadeFrom * fadeFrom ? 1 : 1 - (Math.sqrt(d2) - fadeFrom) / (t.range >= FLORA_RANGE ? span : t.range - fadeFrom);
           if (t.bank) {
-            if (t.bank.nviews === 1) t.sprite = t.bank.sprite('idle', 0, 0);
-            else {
+            const d = Math.sqrt(d2) || 1;
+            // How steeply the eye looks down on its middle picks how far down it is painted from.
+            if (t.bank.bands > 1) t.band = viewBand(Math.atan2(camZ - t.z - t.bank.top * t.scale * 0.5, d), t.band);
+            const band = Math.max(0, t.band);
+            const n = t.bank.nviews;
+            let side = 0;
+            if (n > 1) {
               // The side seen: the object's facing measured against the line from the camera to it.
-              const d = Math.sqrt(d2) || 1;
               const vx = dx / d;
               const vy = dy / d;
               const ox = turn > 0 ? -vy : vy;
@@ -180,7 +191,13 @@ export class TileBillboards {
               const ca = Math.cos(t.yaw);
               const sa = Math.sin(t.yaw);
               const psi = Math.atan2(-ox * sa + oy * ca, ox * ca + oy * sa);
-              t.sprite = t.bank.sprite('idle', 0, Math.round((psi / (Math.PI * 2)) * t.bank.nviews));
+              const step = n > 8 && d > FLORA_FULL_SIDES ? 2 : 1;
+              side = (((Math.round((psi / (Math.PI * 2)) * (n / step)) * step) % n) + n) % n;
+            }
+            const shown = side * 8 + band;
+            if (shown !== t.shown) {
+              t.sprite = t.bank.sprite('idle', 0, side, 0, band);
+              t.shown = t.bank.stoodIn ? -1 : shown;
             }
           }
           fn(t, fade, (t.chunk.fire[t.idx] ?? 0) > 0);

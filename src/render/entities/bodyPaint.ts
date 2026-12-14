@@ -101,6 +101,8 @@ export function lowViewLean(def: ArtDef, solids: readonly Solid[]): number {
  */
 /** Thinnest a long part is drawn (pixels from its axis): a leg, antler or haft finer than a pixel would only show where it crosses pixel centres, flickering in and out as it moves. A cone tapers, so its base gets twice that. */
 const THIN_PX = 0.5;
+/** Pixels across that share one list of the solids that can reach them (painting). */
+const SPAN = 8;
 
 /** The solid as painted: long parts thinner than a pixel widened to one (light and shadows keep the true size). */
 function drawnSize(s: Solid, ppm: number): Solid {
@@ -176,42 +178,90 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
   };
   const wear = solids.some((s) => s.wear) || flat.some((s) => s.wear) ? new Uint8Array(w * h) : undefined;
   const n = [0, 0, 0];
+  /** The normal at the nearest hit so far (intersect reuses `n`). */
+  const nb = [0, 0, 0];
   const o: [number, number, number] = [0, 0, 0];
+  // Per row only the solids whose circle reaches it, and only the nearest hit of a pixel is lit (shadow rays are the
+  // costly part): a tree's crown of overlapping leaf balls was lit once per ball it passed through, and every pixel
+  // tested every ball. Same picture, several times faster.
+  // Each row's solids and where across it each one's circle reaches (x0..x1), then per run of SPAN pixels only those reaching it.
+  const rowSolids = new Int32Array(prep.length);
+  const spanSolids = new Int32Array(prep.length);
+  const x0 = new Float64Array(prep.length);
+  const x1 = new Float64Array(prep.length);
   for (let j = 0; j < h; j++) {
     const sy = (h - base - j - 0.5) / ppm;
+    let rows = 0;
+    for (let pi = 0; pi < prep.length; pi++) {
+      const p = prep[pi] as Prepared;
+      const ey = sy - p.by;
+      const reach = p.br2 - ey * ey;
+      if (reach < 0) continue;
+      const hw = Math.sqrt(reach);
+      x0[pi] = p.bx - hw;
+      x1[pi] = p.bx + hw;
+      rowSolids[rows++] = pi;
+    }
+    let spans = 0;
     for (let i = 0; i < w; i++) {
       const sx = (i + 0.5 - w / 2) / ppm;
+      if (i % SPAN === 0) {
+        const lo = sx;
+        const hi = sx + (SPAN - 1) / ppm;
+        spans = 0;
+        for (let r = 0; r < rows; r++) {
+          const pi = rowSolids[r] as number;
+          if ((x1[pi] as number) >= lo && (x0[pi] as number) <= hi) spanSolids[spans++] = pi;
+        }
+      }
       let best = Infinity;
+      let win = -1;
       let col = 0;
       let reg = 0;
       let kk = 1;
       let wr = 0;
-      for (let pi = 0; pi < prep.length; pi++) {
+      for (let r = 0; r < spans; r++) {
+        const pi = spanSolids[r] as number;
+        if (sx < (x0[pi] as number) || sx > (x1[pi] as number)) continue;
         const p = prep[pi] as Prepared;
-        const ex = sx - p.bx;
-        const ey = sy - p.by;
-        if (ex * ex + ey * ey > p.br2) continue;
         o[0] = p.o0[0] + p.ox[0] * sx + p.oy[0] * sy;
         o[1] = p.o0[1] + p.ox[1] * sx + p.oy[1] * sy;
         o[2] = p.o0[2] + p.ox[2] * sx + p.oy[2] * sy;
         const t = intersect(p.s.shape, o, p.d, n);
         if (t < 0 || t >= best) continue;
-        const s = p.s;
-        // Normal back to creature space (inverse-transpose of rotation × scale).
-        const nx = (n[0] ?? 0) / s.size[0];
-        const ny = (n[1] ?? 0) / s.size[1];
-        const nz = (n[2] ?? 0) / s.size[2];
-        const wn = apply(s.a, nx, ny, nz);
-        const nl = Math.hypot(wn[0], wn[1], wn[2]) || 1;
-        const dot = (wn[0] * L[0] + wn[1] * L[1] + wn[2] * L[2]) / nl;
-        // Highlight: light reflected toward the viewer.
-        const towardViewer = -(wn[0] * D[0] + wn[1] * D[1] + wn[2] * D[2]) / nl;
         // Foliage: the edges that turn away from the viewer are full of gaps you see through.
-        if (s.surface === 'leaves') {
-          const edge = 1 - Math.abs(towardViewer);
+        if (p.s.surface === 'leaves') {
+          // The normal turned back to the thing's space, as `apply` does, without making an array per hit.
+          const a = p.s.a;
+          const nx = (n[0] ?? 0) / p.s.size[0];
+          const ny = (n[1] ?? 0) / p.s.size[1];
+          const nz = (n[2] ?? 0) / p.s.size[2];
+          const w0 = (a[0] ?? 0) * nx + (a[1] ?? 0) * ny + (a[2] ?? 0) * nz;
+          const w1 = (a[3] ?? 0) * nx + (a[4] ?? 0) * ny + (a[5] ?? 0) * nz;
+          const w2 = (a[6] ?? 0) * nx + (a[7] ?? 0) * ny + (a[8] ?? 0) * nz;
+          const edge = 1 - Math.abs((w0 * D[0] + w1 * D[1] + w2 * D[2]) / (Math.sqrt(w0 * w0 + w1 * w1 + w2 * w2) || 1));
           if (rhash(i, j, 31 + pi) < 0.06 + edge * edge * 0.85) continue;
         }
         best = t;
+        win = pi;
+        nb[0] = n[0] ?? 0;
+        nb[1] = n[1] ?? 0;
+        nb[2] = n[2] ?? 0;
+      }
+      if (win >= 0) {
+        const pi = win;
+        const p = prep[pi] as Prepared;
+        const t = best;
+        o[0] = p.o0[0] + p.ox[0] * sx + p.oy[0] * sy;
+        o[1] = p.o0[1] + p.ox[1] * sx + p.oy[1] * sy;
+        o[2] = p.o0[2] + p.ox[2] * sx + p.oy[2] * sy;
+        const s = p.s;
+        // Normal back to creature space (inverse-transpose of rotation × scale).
+        const wn = apply(s.a, (nb[0] ?? 0) / s.size[0], (nb[1] ?? 0) / s.size[1], (nb[2] ?? 0) / s.size[2]);
+        const nl = Math.sqrt(wn[0] * wn[0] + wn[1] * wn[1] + wn[2] * wn[2]) || 1;
+        const dot = (wn[0] * L[0] + wn[1] * L[1] + wn[2] * L[2]) / nl;
+        // Highlight: light reflected toward the viewer.
+        const towardViewer = -(wn[0] * D[0] + wn[1] * D[1] + wn[2] * D[2]) / nl;
         const wx = R[0] * sx + U[0] * sy + D[0] * (t - back);
         const wy = R[1] * sx + U[1] * sy + D[1] * (t - back);
         const wz = R[2] * sx + U[2] * sy + D[2] * (t - back);

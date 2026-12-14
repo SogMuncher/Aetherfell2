@@ -163,8 +163,10 @@ export interface ArtDef {
   parts: readonly ArtPart[];
   /** How many different shapes are built (default 6). Each placed thing is one of them, in its own colours. */
   variants?: number;
-  /** Sides it is drawn from: 8 (default), or 1 for things that look the same from everywhere. */
+  /** Sides it is drawn from (1..16): default 8, or 16 for a still thing standing in the world; 1 for things that look the same from everywhere. */
   views?: number;
+  /** Still things standing in the world: how many of the look-down views (LOW_VIEW.bands, 1..4, default all) it has; 1 keeps it level. */
+  above?: number;
   /** Each placed one is this much bigger or smaller at most (0.15 = ±15%). */
   vary?: number;
   /** It walks: animated walk/rest/attack poses, and it faces where it goes. */
