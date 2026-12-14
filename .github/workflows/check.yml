@@ -15,6 +15,13 @@ jobs:
       - run: npm i -g playwright && playwright install --with-deps --no-shell chromium
       - run: npx esbuild scripts/probeSpots.ts --bundle --platform=node --format=esm --outfile=/tmp/pb/ps.mjs
       - run: npx vite build && node scripts/memProbe.mjs
+      # The same scenes on main as it stood before the memory work (d0f9b46), for a fair before/after.
+      - run: |
+          git fetch --depth=1 origin d0f9b46000fe5af7655da9ec53a4ece33eda6c12
+          git worktree add /tmp/old FETCH_HEAD
+          cp scripts/memProbe.mjs scripts/probeSpots.ts /tmp/old/scripts/
+          ln -s "$PWD/node_modules" /tmp/old/node_modules
+          cd /tmp/old && npx esbuild scripts/probeSpots.ts --bundle --platform=node --format=esm --outfile=/tmp/pb/ps.mjs && npx vite build && node scripts/memProbe.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots, path: shots/ }
