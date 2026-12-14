@@ -120,6 +120,10 @@
   (`sim/craft/skyLive.ts`), setting down on open ground (`clearSpot`: no roof, few trees, near level), the `ashore` posts
   going down the ladder; past `fold` they fold back into the unit. At most `most` ships at once. Lost companies are
   replaced after `renew` hours. The Call a sky ship cheat brings one past you. Host-only; saved with the realm.
+  A unit with no ship built is drawn as its ship's far picture where it flies, out to the ship's `far`
+  (`render/entities/farFleets.ts`: one kept stand-in each, ground looked up every 24 m). Friends get the legs in the
+  shared log (`SharedLog.skies`, needs left out; sent only when a leg changes). Townsfolk asked for rumours tell of a
+  company within `talk` m by its voyage's `told` line (`sim/social/skyTalk.ts`).
 - A craft's hull is ordinary cells of the 3D layer kept at a quiet dock (`rules.crafts.dock`) and shown elsewhere as a
   moving **frame** (`VolumeFrame`, `sim/world/volumeFrames.ts`): `floorBelow/ceilingAbove/solidBetween/topAt` also ask
   every frame, `cellOf` maps a world point to the frame's cell, `placeOf` maps a cell back (fire light/smoke/sound). So

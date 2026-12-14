@@ -27,6 +27,8 @@ export interface VoyageDef {
   robs?: Readonly<Record<string, number>>;
   /** Chance, far from anyone, that it goes badly and the company is lost (hunted prey: the chance the prey is). */
   risk: number;
+  /** What townsfolk say of a company on it: {name} the company, {place} where it is bound, {prey} the company it hunts, {dir} and {dist} where it is. */
+  told: string;
 }
 
 export type FleetStage = 'out' | 'there';
@@ -83,6 +85,8 @@ export interface SkyRules {
   recall: number;
   /** A called ship (the cheat) is set this far from whoever called, flying past them. */
   call: number;
+  /** Townsfolk speak of companies whose unit or ship is within this many metres (sim/social/skyTalk.ts). */
+  talk: number;
 }
 
 /** True for a well-formed Skies from a save or another computer (anything else is dropped and the companies start anew). */
