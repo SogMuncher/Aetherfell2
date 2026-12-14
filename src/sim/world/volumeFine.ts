@@ -54,7 +54,7 @@ export function setFineCell(v: FineStore, fx: number, fy: number, fz: number, sh
   let main = mat;
   let most = 0;
   for (const [m, n] of tally) if (n > most) [main, most] = [m, n];
-  b.mat[cellIndex(x, y, z)] = main;
+  b.cells.put(cellIndex(x, y, z), b.cells.shapeAt(cellIndex(x, y, z)), main);
   v.touch(b);
   v.version++;
   return true;

@@ -87,7 +87,7 @@ function build(id: string, seed: number, x = 0, y = 0, z = 0, rot = 0, into = ne
 }
 const signature = (v: VolumeStore): string => {
   let h = 0;
-  for (const b of v.bricks.values()) for (let i = 0; i < b.shape.length; i++) h = (Math.imul(h, 31) + (b.shape[i] ?? 0) * 7 + (b.mat[i] ?? 0) + b.bx * 3 + b.by * 5 + b.bz * 11) | 0;
+  for (const b of v.bricks.values()) for (let i = 0; i < 4096; i++) h = (Math.imul(h, 31) + b.cells.shapeAt(i) * 7 + b.cells.matAt(i) + b.bx * 3 + b.by * 5 + b.bz * 11) | 0;
   return `${v.bricks.size}:${h}`;
 };
 {

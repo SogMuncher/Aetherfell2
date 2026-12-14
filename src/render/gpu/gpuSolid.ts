@@ -204,16 +204,14 @@ export class GpuSolid {
       const by = b.by * BRICK_SIZE - oy;
       const bz = b.bz * BRICK_SIZE - oz;
       if (bx >= S || by >= S || bz >= H || bx + BRICK_SIZE <= 0 || by + BRICK_SIZE <= 0 || bz + BRICK_SIZE <= 0) continue;
-      for (let c = 0; c < BRICK_SIZE * BRICK_SIZE * BRICK_SIZE; c++) {
-        if ((b.shape[c] ?? 0) === 0) continue;
+      b.cells.each((c, byte) => {
         const i = bx + (c & 15);
         const j = by + ((c >> 4) & 15);
         const z = bz + (c >> 8);
-        if (i < 0 || j < 0 || z < 0 || i >= S || j >= S || z >= H) continue;
-        const byte = b.shape[c] ?? 0;
+        if (i < 0 || j < 0 || z < 0 || i >= S || j >= S || z >= H) return;
         // A split cell shades like a block when at least half of it is filled.
         cells[(z * S + j) * S + i] = (byte & 63) === SHAPE_CUBE || ((byte & 63) === SHAPE_FINE && fineFill(vol, i + ox, j + oy, z + oz) >= 4) ? 255 : (byte & 63) === SHAPE_FINE ? 0 : byte;
-      }
+      });
     }
   }
 
