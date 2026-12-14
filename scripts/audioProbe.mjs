@@ -6,14 +6,13 @@ const req = createRequire(import.meta.url);
 const { chromium } = req(req.resolve('playwright', { paths: [process.cwd(), execSync('npm root -g').toString().trim()] }));
 const bundle = (dir, out) => execSync(`npx esbuild ${dir}/scripts/audioProbe.ts --bundle --format=iife --platform=browser --define:process.env={} --outfile=${out} --log-level=warning`, { stdio: 'inherit' });
 bundle('.', '/tmp/fix.js');
-execSync('git fetch -q --depth=1 origin main && git worktree add -q /tmp/base FETCH_HEAD && cp scripts/audioProbe.ts /tmp/base/scripts/ && ln -s $PWD/node_modules /tmp/base/node_modules', { stdio: 'inherit' });
-bundle('/tmp/base', '/tmp/base.js');
+
 const b = await chromium.launch({ channel: 'chromium' });
 const p = await b.newPage();
 p.setDefaultTimeout(600000);
 p.on('console', (m) => console.log('page:', m.text()));
 p.on('pageerror', (e) => console.log('pageerror:', String(e)));
-for (const round of [1, 2]) for (const which of ['base', 'fix']) {
+for (const round of [1]) for (const which of ['fix']) {
   await p.goto('about:blank');
   await p.addScriptTag({ content: readFileSync(`/tmp/${which}.js`, 'utf8') });
   const r = await p.evaluate(() => window.__probe());

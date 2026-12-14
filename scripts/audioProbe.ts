@@ -38,7 +38,7 @@ async function micro(): Promise<Record<string, number>> {
   return out;
 }
 
-interface SceneOpts { kind: string; secs: number; panning?: PanningModelType; music?: boolean; sfx?: boolean; noMusic?: boolean; noRoom?: boolean; noAmb?: boolean; pannerValue?: boolean; tag?: string }
+interface SceneOpts { kind: string; secs: number; panning?: PanningModelType; music?: boolean; sfx?: boolean; noMusic?: boolean; noRoom?: boolean; noAmb?: boolean; noBeds?: boolean; bypass?: boolean; noFollow?: boolean; sfxCap?: number; musicCap?: number; pannerValue?: boolean; tag?: string }
 async function scene(o: SceneOpts): Promise<Record<string, number | string>> {
   const { sim, me } = world();
   if (o.kind === 'fight') {
@@ -76,6 +76,12 @@ async function scene(o: SceneOpts): Promise<Record<string, number | string>> {
   const A = audio as unknown as Record<string, unknown>;
   const e = A.e as { ctx: OfflineAudioContext; live: number; emitters: { busy(): number }; room: { input: AudioNode; update: () => void } };
   if (o.noMusic) A.music = null;
+  if (o.noBeds) for (const l of Object.values((A.ambience as { layers: Record<string, { gain: GainNode }> }).layers)) l.gain.disconnect();
+  const em = e.emitters as unknown as Record<string, unknown>;
+  if (o.bypass) em.take = function (this: { ctx: AudioContext; out: AudioNode }): AudioNode { const g = this.ctx.createGain(); g.connect(this.out); return g; };
+  if (o.noFollow) em.follow = (): void => {};
+  if (o.sfxCap) { const E = e as unknown as { admit: (d: AudioNode, end: number) => boolean; voices: number }; const adm = E.admit.bind(E); E.admit = (d, end) => E.voices < o.sfxCap! && adm(d, end); }
+  if (o.musicCap && A.music) ((A.music as Record<string, unknown>).synth as { budget: number }).budget = o.musicCap;
   if (o.noRoom) { e.room.input.disconnect(); e.room.update = (): void => {}; }
   if (o.noAmb) (A.ambience as { update: () => void }).update = (): void => {};
   const ctx = e.ctx;
@@ -112,12 +118,21 @@ async function scene(o: SceneOpts): Promise<Record<string, number | string>> {
 (window as unknown as Record<string, unknown>).__probe = async (): Promise<unknown> => {
   const res: unknown[] = [];
   const F = { kind: 'fight', secs: 10 };
+  const SX = { ...F, noMusic: true, noAmb: true, noRoom: true };
+  const MX = { ...F, sfx: false, noAmb: true, noRoom: true };
+  const IX = { ...F, sfx: false, noMusic: true, noAmb: true };
   for (const o of [
     { ...F, tag: 'full' },
-    { ...F, tag: 'idle', sfx: false, noMusic: true, noAmb: true },
-    { ...F, tag: 'musicOnly', sfx: false, noAmb: true, noRoom: true },
-    { ...F, tag: 'sfxOnly', noMusic: true, noAmb: true, noRoom: true },
-    { kind: 'village', secs: 10, tag: 'full' },
+    { ...SX, tag: 'sfx' },
+    { ...SX, tag: 'sfx bypass', bypass: true },
+    { ...SX, tag: 'sfx noFollow', noFollow: true },
+    { ...SX, tag: 'sfx cap60', sfxCap: 60 },
+    { ...MX, tag: 'music' },
+    { ...MX, tag: 'music cap60', musicCap: 60 },
+    { ...IX, tag: 'idle' },
+    { ...IX, tag: 'idle noRoom', noRoom: true },
+    { ...IX, tag: 'idle noBeds', noBeds: true },
+    { ...IX, tag: 'idle noRoom noBeds', noRoom: true, noBeds: true },
   ] as SceneOpts[]) {
     try { res.push(await scene(o)); } catch (err) { res.push({ scene: o.kind, error: String(err) }); }
   }
