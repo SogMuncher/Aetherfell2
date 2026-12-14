@@ -49,7 +49,8 @@ import { check, failures, hit, spawner, world } from './smokeKit';
     hit(sim, r, 50);
   }
   sim.step();
-  for (const e of sim.state.entities.values()) if (e.item?.id === 'gear:cuirass:iron:common') drops++;
+  // A dropped piece may carry its wear in its id (`@`), so match the piece itself.
+  for (const e of sim.state.entities.values()) if (e.item?.id.split('@')[0] === 'gear:cuirass:iron:common') drops++;
   check('what a fallen creature wore can be found on it', drops > 3 && drops < 20, `${drops}/20`);
 }
 

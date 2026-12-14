@@ -157,7 +157,8 @@ export interface RulesDef {
    */
   /** `stage`: from how far out (past a place's edge) its ground starts loading, so it can rise as soon as the party is within `fill`. */
   /** `gather`: metres from home at which a gathering place draws a person a half as strongly (crowds spread over a city's squares). */
-  sites: { fill: number; keep: number; stage: number; gather: number };
+  /** `warm`: a city's plan is worked out while the party is within this many metres of its edge. */
+  sites: { fill: number; keep: number; stage: number; gather: number; warm: number };
   /** World ground loaded ahead of need: every chunk within `ahead` chunks of a traveller, nearest first, built `rows`
    * tile rows a step (a chunk is about 65) after the land's costly pieces under it (ways, city plans; one a step),
    * so neither a step nor a frame (drawing reads only loaded ground) ever builds much at once. */

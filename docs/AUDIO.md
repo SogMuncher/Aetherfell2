@@ -54,7 +54,9 @@
   tuned by allpass with pluck position, double courses and wooden body resonances; bars, bells, tines and skins are banks
   of struck modes. Each note is rendered once per whole tone and brightness into a cached buffer (`ModelBank`, LRU 80)
   and replayed by playback rate: one source per note instead of an oscillator stack. New plucked/struck instrument = a
-  `MODELS` row + one `modelled(...)` line.
+  `MODELS` row + one `modelled(...)` line. Like `EnsembleBank`, the bank warms its renderer between the first frames and,
+  past `FRAME_MS` in one frame, borrows a render a tone or two away and makes the right one in `idle()` (`Synth.idle()`,
+  called by the conductor each update), so no first note stutters (a render is 0.2 to 3.5 ms once warm).
 - Harmony (`harmony.ts` writes, `harmonyData.ts` data): a section is phrases of 4/8/16 bars, each a body (the style's
   written progression, or a walk on `MOVES` per mode family) and a cadence (`CADENCES`: closed, open = half cadence,
   deceptive); pairs make question and answer. Colour on top: applied dominants (`Chord.of`: the chord takes the target's

@@ -111,6 +111,34 @@ export function skyOpening(seed: number, x: number, y: number): 0 | 1 | 2 {
   return 0;
 }
 
+/**
+ * The shaft over tile (x, y), for the roof there: `lining` when the tile stands round a shaft (its rock rises `chimney` m
+ * more), and `open` m above the roof's underside where the widening shaft (`flare`) has eaten up to it (Infinity: not
+ * reached). A hole or crack tile is open from the bottom (skyOpening).
+ */
+export function shaftAt(seed: number, x: number, y: number): { lining: boolean; open: number } {
+  const S = skylightDef();
+  if (!S) return NONE;
+  // A big hall's edge can stand in the next node's square, so look round it too.
+  const ni = Math.floor(x / PITCH);
+  const nj = Math.floor(y / PITCH);
+  let s: Skylight | null = null;
+  for (let j = nj - 1; j <= nj + 1; j++) for (let i = ni - 1; i <= ni + 1; i++) {
+    const t = skylightOf(seed, i, j);
+    if (t && (!s || Math.hypot(x + 0.5 - t.cx, y + 0.5 - t.cy) < Math.hypot(x + 0.5 - s.cx, y + 0.5 - s.cy))) s = t;
+  }
+  if (!s) return NONE;
+  const dx = x + 0.5 - s.cx;
+  const dy = y + 0.5 - s.cy;
+  const d = Math.hypot(dx, dy);
+  const top = s.r + (S.chimney + (CONTENT.realms['underworld']?.lattice?.shell ?? 2)) * S.flare;
+  if (d > top + 1.5) return NONE;
+  // The rim keeps a metre of rock at least; the shaft stays inside the hall's walls.
+  const inside = Math.abs(dx) <= s.hx - 0.5 && Math.abs(dy) <= s.hy - 0.5;
+  return { lining: true, open: inside && S.flare > 0 && d <= top ? Math.max(1, (d - s.r) / S.flare) : Infinity };
+}
+const NONE = { lining: false, open: Infinity };
+
 /** The skylights whose hall lies within `reach` m of (x, y). */
 export function skylightsNear(seed: number, x: number, y: number, reach: number): Skylight[] {
   const out: Skylight[] = [];

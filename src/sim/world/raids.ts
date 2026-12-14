@@ -1,0 +1,124 @@
+// Raids (content/raids.ts): now and then a band of raiders gathers out of sight and makes for a traveller on the road or a settlement.
+import type { Entity, Location, RaidDef, SimContext, SimSystem, Vec2 } from '../../types';
+import { TICK_RATE } from '../../types';
+import { isDark } from '../../content';
+import { makeRng } from '../rng';
+
+/** Raids roll their own dice (from the seed and tick), so looking for one never shifts what the shared `ctx.rng` gives other systems. */
+let rolled: { ctx: SimContext; tick: number; r: ReturnType<typeof makeRng> } | null = null;
+function dice(ctx: SimContext): ReturnType<typeof makeRng> {
+  if (rolled?.ctx !== ctx || rolled.tick !== ctx.state.tick) rolled = { ctx, tick: ctx.state.tick, r: makeRng({ rng: (ctx.state.seed ^ Math.imul(ctx.state.tick + 1, 0x9e3779b1) ^ 0x5a1d) | 0 }) };
+  return rolled.r;
+}
+
+/** Seconds between looks (and the chance of a raid is spread over them). */
+const EVERY = 2;
+
+/**
+ * Starts raids round the travellers and sends raiders whose time is up off home. A raider on a raid makes for its mark
+ * as its home; its brain does the rest (fights who it hates, smashes stores, robs, `kindle`s). Nothing here is kept
+ * outside the raiders themselves, so a raid needs no saving and nothing extra goes to other players.
+ */
+export const raidSystem: SimSystem = (ctx: SimContext) => {
+  const { state } = ctx;
+  if (state.tick % (EVERY * TICK_RATE) !== 0 || state.realm !== 'overworld') return;
+  // Time up: the survivors make off the way they came (and are gone once nobody is near: their own `despawn`).
+  for (const e of state.entities.values()) {
+    const r = e.ai?.raid;
+    if (r && state.tick >= r.until && e.ai) e.ai.home = r.off;
+  }
+  const players = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e && !e.dead);
+  if (!players.length || !ctx.content.raids.length) return;
+  const dark = isDark(ctx.content, state.realm, state.weather.time);
+  const share = (EVERY / (ctx.content.rules.day.minutes * 60)) * (state.cheats?.daySpeed ?? 1);
+  for (const def of ctx.content.raids) {
+    const p = (dark ? def.perDay.night : def.perDay.day) * share;
+    if (p <= 0) continue;
+    if (def.mark === 'road') {
+      for (const pl of players) if (dice(ctx).chance(p) && onWay(ctx, def, pl)) raid(ctx, def, pl);
+    } else {
+      for (const l of state.locations) {
+        if (!l.populated || !def.sites?.includes(l.kind) || !players.some((pl) => Math.hypot(pl.pos.x - l.pos.x, pl.pos.y - l.pos.y) < l.radius + 60)) continue;
+        if (dice(ctx).chance(p)) raid(ctx, def, l);
+      }
+    }
+  }
+};
+
+/** Starts a raid on a traveller (a road raid) or a place now; how many raiders it set off (0: none, too many about already or no room). */
+export function raid(ctx: SimContext, def: RaidDef, on: Entity | Location): number {
+  const place = 'kind' in on && 'radius' in on && 'populated' in on ? (on as Location) : null;
+  const mark = place ? (place.landmarks?.['square'] ?? place.pos) : on.pos;
+  const at = place ? edgeStart(ctx, def, place) : roadStart(ctx, def, mark);
+  return at ? start(ctx, def, mark, at, place, place ? undefined : on.id) : 0;
+}
+
+/** A raid begins: the band gathers at `at` and makes for `mark`. */
+function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Location | null, prey: number | undefined): number {
+  const kinds = new Set(def.band.map((b) => b.thing));
+  let near = 0;
+  for (const o of ctx.query.near(mark.x, mark.y, 120)) if (kinds.has(o.def) && !o.dead) near++;
+  if (near > def.crowd) return 0;
+  let made = 0;
+  const until = ctx.state.tick + Math.round((def.minutes / 60) * (ctx.content.rules.day.minutes * 60 * TICK_RATE) / 24);
+  for (const b of def.band) {
+    const n = b.count[0] + dice(ctx).int(b.count[1] - b.count[0] + 1);
+    for (let i = 0, tries = 0; i < n && tries < n * 6; tries++) {
+      const x = at.x + dice(ctx).range(-4, 4);
+      const y = at.y + dice(ctx).range(-4, 4);
+      if (!fit(ctx, x, y)) continue;
+      i++;
+      const z = ctx.tiles.ground(x, y);
+      const e = ctx.spawn(b.thing, x, y, { z, prevZ: z });
+      if (!e.ai) continue;
+      e.ai.home = { x: mark.x, y: mark.y };
+      e.ai.raid = prey === undefined ? { until, off: { x: at.x, y: at.y } } : { until, off: { x: at.x, y: at.y }, prey };
+      made++;
+    }
+  }
+  if (made && def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', place?.name ?? 'the road') });
+  return made;
+}
+
+/** Is the traveller on (or beside) a way of one of the raid's grades, well clear of lived-in places? */
+function onWay(ctx: SimContext, def: RaidDef, pl: Entity): boolean {
+  const ways = def.ways;
+  if (!ways) return false;
+  const tiles = new Set(ways.grades.map((g) => ctx.content.tileIds[ctx.content.world.roads.grades[g]?.tile ?? ''] ?? -1));
+  let on = false;
+  for (const [dx, dy] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]] as const) if (tiles.has(ctx.tiles.kind(pl.pos.x + dx, pl.pos.y + dy))) on = true;
+  if (!on) return false;
+  return !ctx.state.locations.some((l) => !!ctx.content.sites[l.kind]?.villagers?.length && Math.hypot(l.pos.x - pl.pos.x, l.pos.y - pl.pos.y) < l.radius + ways.clear);
+}
+
+/** Open dry ground `from` metres off the traveller, on the way itself if one lies there. */
+function roadStart(ctx: SimContext, def: RaidDef, from: Vec2): Vec2 | null {
+  let open: Vec2 | null = null;
+  for (let t = 0; t < 16; t++) {
+    const a = dice(ctx).range(0, Math.PI * 2);
+    const d = dice(ctx).range(def.from[0], def.from[1]);
+    const x = from.x + Math.cos(a) * d;
+    const y = from.y + Math.sin(a) * d;
+    if (!fit(ctx, x, y)) continue;
+    const g = ctx.content.world.roads.grades;
+    if (def.ways?.grades.some((w) => ctx.content.tileIds[g[w]?.tile ?? ''] === ctx.tiles.kind(x, y))) return { x, y };
+    open ??= { x, y };
+  }
+  return open;
+}
+
+/** Open dry ground `from` metres past a place's edge (below 0: inside it). */
+function edgeStart(ctx: SimContext, def: RaidDef, l: Location): Vec2 | null {
+  for (let t = 0; t < 16; t++) {
+    const a = dice(ctx).range(0, Math.PI * 2);
+    const d = l.radius + dice(ctx).range(def.from[0], def.from[1]);
+    const x = l.pos.x + Math.cos(a) * d;
+    const y = l.pos.y + Math.sin(a) * d;
+    if (fit(ctx, x, y)) return { x, y };
+  }
+  return null;
+}
+
+function fit(ctx: SimContext, x: number, y: number): boolean {
+  return !ctx.tiles.blocked(x, y) && !ctx.tiles.info(x, y).liquid && ctx.tiles.ground(x, y) > 0.5;
+}

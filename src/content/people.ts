@@ -100,7 +100,7 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
   raider: person({
     name: 'raider',
     faction: 'cabal',
-    mind: { style: STYLES.brawler, reserve: [0.3, 0.7], likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, cover: 5.5, lure: 5, heave: 4.6, throw: 4.3, hunt: 4, grab: 3, smash: 2.5, lift: 2, follow: 1.5, wander: 1 } },
+    mind: { style: STYLES.brawler, reserve: [0.3, 0.7], likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, cover: 5.5, lure: 5, heave: 4.6, throw: 4.3, hunt: 4, grab: 3, kindle: 2.8, smash: 2.5, lift: 2, march: 1.8, follow: 1.5, wander: 1 } },
     outfit: [
       { chance: 0.6, roll: { region: 'hand', form: 'axe', materials: ['iron', 'bronze'], qualities: ['crude', 'common'] } },
       { chance: 1, roll: { region: 'hand', materials: ['metal'], qualities: ['crude', 'common'] } },

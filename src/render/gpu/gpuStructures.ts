@@ -114,14 +114,15 @@ export class GpuStructures {
     const gl = this.gl;
     const slot = r.slot;
     const t = this.tileData;
-    for (let i = 0; i < 4096; i++) {
+    t.fill(0);
+    b.cells.each((i, s, m) => {
       const x = i & 15;
       const y = (i >> 4) & 15;
       const z = i >> 8;
       const o = (((z >> 2) * 16 + y) * 64 + (z & 3) * 16 + x) * 2;
-      t[o] = b.shape[i] ?? 0;
-      t[o + 1] = b.mat[i] ?? 0;
-    }
+      t[o] = s;
+      t[o + 1] = m;
+    });
     const m = b.matter;
     const ts = this.stateData;
     if (m) {
@@ -156,15 +157,16 @@ export class GpuStructures {
     if (r.fslot < 0) r.fslot = this.fineFree.pop() ?? -1;
     if (r.fslot < 0) return;
     const t = this.fineData;
-    const f = b.fine;
-    for (let i = 0; i < FINE_CELLS; i++) {
+    t.fill(0);
+    // Only split cells hold fine cells: the rest of the slot stays empty.
+    b.fine.each((i, shape, mat) => {
       const x = i & 31;
       const y = (i >> 5) & 31;
       const z = i >> 10;
       const o = (((z >> 3) * 32 + y) * 256 + (z & 7) * 32 + x) * 2;
-      t[o] = f.shape[i] ?? 0;
-      t[o + 1] = f.mat[i] ?? 0;
-    }
+      t[o] = shape;
+      t[o + 1] = mat;
+    });
     const gl = this.gl;
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.bindTexture(gl.TEXTURE_2D, this.fineAtlas);

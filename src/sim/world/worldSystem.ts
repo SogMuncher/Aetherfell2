@@ -1,5 +1,5 @@
 import { type Entity, type Location, type PlannedStructure, type SimContext, type SimSystem, type Vec2, packKey, unpackKey } from '../../types';
-import { REGION_SIZE, type SiteLayout, greatAround, siteInRegion, siteStep } from './sites';
+import { REGION_SIZE, type SiteLayout, greatAround, siteInRegion, siteSpot, siteStep } from './sites';
 import type { Terrain } from './terrain';
 import type { WorldTiles } from './worldTiles';
 import { populate, raise, refill } from './worldPopulate';
@@ -16,7 +16,6 @@ export { unloadFarChunks } from './worldLoad';
  * untouched far-away chunks so memory stays flat no matter how far you travel.
  */
 export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSystem {
-  const layouts = new Map<number, SiteLayout>();
   /** A vast place's plan by patch (worked out once a session per place). */
   const patches = new Map<number, Map<number, PlannedStructure[]>>();
   const patchesOf = (id: number, site: SiteLayout): Map<number, PlannedStructure[]> => {
@@ -31,6 +30,15 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
   /** Where each player stood last step, so ground loads where they are heading (walking, gliding or aboard a ship alike). */
   const lastPos = new Map<number, Vec2>();
   const probe = (x: number, y: number): number => terrain.rawGround(x, y, 3);
+  /** Plans of the places the party is near, held while it is (sites.ts keeps only the few cities used last). */
+  const near = new Map<number, SiteLayout | null>();
+  const siteOf = (loc: Location): SiteLayout | null => {
+    const hit = near.get(loc.id);
+    if (hit !== undefined) return hit;
+    const site = siteInRegion(terrain.seed, Math.floor(loc.pos.x / REGION_SIZE), Math.floor(loc.pos.y / REGION_SIZE), probe);
+    near.set(loc.id, site);
+    return site;
+  };
 
   return (ctx: SimContext) => {
     const { state } = ctx;
@@ -41,7 +49,6 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
     // Each realm keeps its own places (they travel with it): start the bookkeeping over when the party changes realm.
     if (state.realm !== realmSeen) {
       realmSeen = state.realm;
-      layouts.clear();
       patches.clear();
       placed.clear();
       placedCount = 0;
@@ -63,6 +70,8 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
     const realm = ctx.content.realms[state.realm];
     const below = realm?.places;
     const landed = realm?.ground === 'surface';
+    // A step that already worked on a plan leaves the warming of others for a later one (one slow piece a step at most).
+    let worked = false;
     for (const p of landed || below ? players : []) {
       const rx = Math.floor(p.pos.x / REGION_SIZE);
       const ry = Math.floor(p.pos.y / REGION_SIZE);
@@ -79,6 +88,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
           if (placed.has(key)) continue;
           // A city's plan is worked a few streets a step: its place registers once that is done.
           if (!siteStep(state.seed, ax, ay, probe)) {
+            worked = true;
             state.regions.delete(key);
             continue;
           }
@@ -99,10 +109,11 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
           };
           state.locations.push(loc);
           placedCount = state.locations.length;
-          layouts.set(loc.id, site);
         }
       }
     }
+
+    if ((landed || below) && !worked && state.tick % WARM_EVERY === 0) warmCities(state.seed, players, ctx.content.rules.sites.warm, probe, (k) => ctx.content.sites[k]?.layout.shape === 'city');
 
     for (const loc of state.locations) {
       let nearest = Infinity;
@@ -115,16 +126,18 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
         }
       }
       const fill = ctx.content.rules.sites.fill;
+      // Far away a vast place's patch index goes (it is worked out again from the plan if the party comes back).
+      if (nearest - loc.radius > ctx.content.rules.sites.warm) (patches.delete(loc.id), near.delete(loc.id));
       const ruin = landed ? 0 : (ctx.content.sites[loc.kind]?.under?.ruin ?? 0);
       // A place wider than the fill distance (a megacity) goes up a patch at a time round the players, and fills as it goes.
       if (loc.radius > fill && nearest - loc.radius < fill) {
-        const site = layouts.get(loc.id) ?? siteInRegion(state.seed, Math.floor(loc.pos.x / REGION_SIZE), Math.floor(loc.pos.y / REGION_SIZE), probe);
+        const site = siteOf(loc);
         if (site) risePatch(ctx, loc, site, patchesOf(loc.id, site), players, fill, landed ? 0 : ruin > 0 ? ruin : -1, landed, tiles, budget);
       }
       // A place goes up only once the ground under it is built (a few rows a step, from `sites.stage` out, so it is ready
       // as the party arrives), never in one long step; one someone already stands in (arrived by a jump) cannot wait.
       else if (!loc.populated && nearest - loc.radius < ctx.content.rules.sites.stage && loadArea(state, tiles, loc.pos, loc.radius, nearest < loc.radius ? { ...budget, left: Infinity } : budget) && nearest - loc.radius < fill) {
-        const site = layouts.get(loc.id) ?? siteInRegion(state.seed, Math.floor(loc.pos.x / REGION_SIZE), Math.floor(loc.pos.y / REGION_SIZE), probe);
+        const site = siteOf(loc);
         // Buildings go up first, a few every tick; people and things move in once they stand.
         // Below the land a place is only its own buildings, fallen (`under.ruin`), with nobody living there.
         if (!site || (!landed && ruin <= 0) || raise(ctx, loc, site.plan, ruin, who?.pos)) {
@@ -133,8 +146,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       }
       // Folk a save left out come back as the party comes near their homes.
       if (loc.dropped && loc.populated && nearest - loc.radius < fill) {
-        const site = layouts.get(loc.id) ?? siteInRegion(state.seed, Math.floor(loc.pos.x / REGION_SIZE), Math.floor(loc.pos.y / REGION_SIZE), probe);
-        if (site) layouts.set(loc.id, site);
+        const site = siteOf(loc);
         if (site) refill(ctx, loc, site, (x, y) => tiles.loaded(x, y) && players.some((p) => Math.hypot(p.pos.x - x, p.pos.y - y) < fill));
       }
       if (!loc.discovered && who && nearest < loc.radius + 8) {
@@ -157,6 +169,30 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
 
 
 
+
+/**
+ * sites.ts keeps only the few city plans used last (each is several MB), so one passed long ago is worked out again:
+ * here, a few streets a step, for every city within `warm` m of a player (its middle, or its edge for a vast one), so
+ * none is ever worked out in one long step when the ground near the party asks for it. One city at a time.
+ */
+/** Steps between looks for cities to warm (a look reads ~100 regions; a plan takes a few hundred steps to work out). */
+const WARM_EVERY = 5;
+
+function warmCities(seed: number, players: readonly Entity[], warm: number, probe: (x: number, y: number) => number, isCity: (kind: string) => boolean): void {
+  const n = Math.ceil(warm / REGION_SIZE);
+  for (const p of players) {
+    const rx = Math.floor(p.pos.x / REGION_SIZE);
+    const ry = Math.floor(p.pos.y / REGION_SIZE);
+    const spots = greatAround(seed, rx, ry, n, probe).map((g) => [g.rx, g.ry] as const);
+    for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) spots.push([rx + i, ry + j]);
+    for (const [ax, ay] of spots) {
+      const sp = siteSpot(seed, ax, ay, probe);
+      if (!sp || !isCity(sp.kind)) continue;
+      if (!siteStep(seed, ax, ay, probe)) return;
+      siteInRegion(seed, ax, ay, probe);
+    }
+  }
+}
 
 function byPatch(plan: readonly PlannedStructure[]): Map<number, PlannedStructure[]> {
   const out = new Map<number, PlannedStructure[]>();
