@@ -15,7 +15,7 @@ import { compose, nextKind, worldTheme } from './composer';
 import { MusicRng } from './theory';
 import { Band } from './band';
 import type { BarPlan, Beat } from './band';
-import { localSec } from './beat';
+import { barSec, localSec } from './beat';
 import { CuePlayer } from './cuePlayer';
 import type { GridClock } from './cuePlayer';
 import { reactionFor } from './reactions';
@@ -107,7 +107,7 @@ export class MusicEngine {
   cue(id: string, at?: number): boolean {
     const beat = this.beat();
     if (!beat || !this.section) return false;
-    const clock: GridClock = { now: this.ctx.currentTime, next: this.nextStepAt, step: this.step, stepDur: 15 / this.bpm, meter: this.section.meter };
+    const clock: GridClock = { now: this.ctx.currentTime, next: this.nextStepAt, step: this.step, stepDur: 15 / this.bpm, meter: barSec(this.section, this.bar).meter };
     const ok = this.cues.play(id, beat, clock, this.theme, at);
     if (ok) this.lastCue = id;
     return ok;
@@ -118,7 +118,7 @@ export class MusicEngine {
     const plan = this.plan;
     if (!sec || !plan) return null;
     const p = this.halfPlan && this.step >= this.halfStep ? this.halfPlan : plan;
-    return { sec: localSec(sec, p.chord), plan: p, bar: this.bar, step: this.step, channel: (i, l) => this.channelFor(i, l), quiet: (r, t) => this.cues.quiet(r, t), sway: (t) => this.cues.swayAt(t) };
+    return { sec: localSec(barSec(sec, this.bar), p.chord), plan: p, bar: this.bar, step: this.step, channel: (i, l) => this.channelFor(i, l), quiet: (r, t) => this.cues.quiet(r, t), sway: (t) => this.cues.swayAt(t) };
   }
 
   /** Call every frame. `view` is null when there is no local player yet. */
@@ -184,7 +184,10 @@ export class MusicEngine {
     if (this.step === 0) this.barStart(t);
     else if (this.step === this.halfStep && this.halfPlan) this.halfStart(t);
     const cur = this.section ?? sec;
-    const target = cur.tempo * this.tempoDial;
+    const steps = barSec(cur, this.bar).meter.steps;
+    // Rubato, ritardando and accelerando: the tempo share glides from this bar's mark to the next.
+    const a = cur.tempoAt[this.bar] ?? 1;
+    const target = cur.tempo * this.tempoDial * (a + ((cur.tempoAt[this.bar + 1] ?? a) - a) * (this.step / steps));
     this.bpm += (target - this.bpm) * this.glide;
     const stepDur = 15 / this.bpm;
     // Swing pushes off-beat sixteenths late.
@@ -193,7 +196,7 @@ export class MusicEngine {
     if (beat) this.band.step(beat, swung, stepDur);
     this.step++;
     this.nextStepAt += stepDur;
-    if (this.step >= Math.min(this.barSteps, cur.meter.steps)) {
+    if (this.step >= Math.min(this.barSteps, steps)) {
       this.step = 0;
       this.bar++;
       this.styleBars++;
@@ -233,12 +236,14 @@ export class MusicEngine {
       const kind = nextKind(this.rng, sec.def, sec.kind, this.sectionCount);
       this.section = compose(this.rng, { style: this.style, def: STYLES[this.style], kind, prev: sec, theme: this.theme, mood: this.mood.current });
       this.bar = 0;
+      // Metric modulation: one pulse carries over exactly, so the new tempo lands at once.
+      if (this.section.pivot) this.bpm = this.section.tempo * this.tempoDial;
     } else if (this.bar > 1 && sec.kind !== 'rest' && this.rng.chance(TWISTS.turn)) {
       // Mid-section the arrangement turns: fresh twists over the style's own core, marked by a small fill.
       this.section = twist(this.rng, { ...sec, def: STYLES[this.style] }, true);
       this.cue('turn', t);
     }
-    sec = this.section ?? sec;
+    sec = barSec(this.section ?? sec, this.bar);
     this.mixer.setStyle(this.style, sec.def.mix.level, sec.def.mix, t, 2);
 
     const def = sec.def;

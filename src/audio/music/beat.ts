@@ -1,6 +1,7 @@
 // Where the music is for one step (the section, the bar's plan, how reactions bend it), and placing degrees in a register.
 import type { Channel } from './mixer';
-import type { LayerDef } from './styles';
+import type { LayerDef, MeterId } from './styles';
+import { METERS } from './styles';
 import type { Section } from './composer';
 import type { Chord } from './theory';
 import { degreeToSemis, localScale } from './theory';
@@ -34,6 +35,19 @@ export function localSec(sec: Section, chord: Chord): Section {
   const view = { ...sec, mode: localScale(sec.mode, chord) };
   views.set(chord, { sec, view });
   return view;
+}
+
+const meterViews = new WeakMap<Section, Map<MeterId, Section>>();
+
+/** The section as heard in one bar: a bar in another meter (`time.ts`) brings its own beats, accents and drums. */
+export function barSec(sec: Section, bar: number): Section {
+  const id = sec.meterAt[bar];
+  if (!id || id === sec.meterId) return sec;
+  let views = meterViews.get(sec);
+  if (!views) meterViews.set(sec, (views = new Map()));
+  let v = views.get(id);
+  if (!v) views.set(id, (v = { ...sec, meterId: id, meter: METERS[id], drums: sec.drumsFor[id] ?? sec.drums }));
+  return v;
 }
 
 /** Where the music is right now: what the band needs to play one step. */

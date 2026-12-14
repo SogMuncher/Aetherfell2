@@ -73,7 +73,7 @@ export class Phrases {
     if (this.of !== sec.motif || this.phrase !== phrase) {
       this.of = sec.motif;
       this.phrase = phrase;
-      this.notes = develop(sec.motif, r, sec.meter.steps * 2, phrase === 0);
+      this.notes = develop(sec.motif, r, sec.span * 2, phrase === 0);
     }
     return this.notes;
   }

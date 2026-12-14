@@ -10,6 +10,7 @@ import type { MoodSignals } from './signals';
 import type { ChordColor, ModeId } from './theory';
 import type { InstrumentId } from './instruments';
 import type { HarmonyFlavour } from './harmonyData';
+import type { TimeFlavour } from './timeData';
 
 export interface Meter {
   /** Sixteenth-note steps per bar. */
@@ -30,6 +31,11 @@ export const METERS = {
   nine: { steps: 18, beats: [0, 6, 12], accents: [0] },
   eleven: { steps: 22, beats: [0, 4, 8, 14, 18], accents: [0, 8] },
   twelve: { steps: 24, beats: [0, 6, 12, 18], accents: [0, 12] },
+  /** The same lengths grouped another way (`timeData.ts`): 6/4 against 12/8, 5 as 2+3, 7 as 3+2+2, 9 as 2+2+2+3. */
+  sixFour: { steps: 24, beats: [0, 4, 8, 12, 16, 20], accents: [0, 12] },
+  five23: { steps: 20, beats: [0, 4, 8, 12, 16], accents: [0, 8] },
+  seven322: { steps: 14, beats: [0, 6, 10], accents: [0] },
+  nine2223: { steps: 18, beats: [0, 4, 8, 12], accents: [0] },
 } satisfies Record<string, Meter>;
 
 export type MeterId = keyof typeof METERS;
@@ -109,6 +115,8 @@ export interface StyleDef {
   chordBars: readonly number[];
   /** How eagerly this style reaches for applied, borrowed and mediant chords, pedals and suspensions (`harmonyData.ts` FLAVOUR). */
   harmony?: Partial<HarmonyFlavour>;
+  /** How freely this style bends time: meter changes, metric modulation, rubato (`timeData.ts` TIME). */
+  time?: Partial<TimeFlavour>;
   colors: Partial<Record<ChordColor, number>>;
   /** 0..0.5 shuffle on off-beat sixteenths. */
   swing: number;

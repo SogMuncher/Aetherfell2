@@ -63,6 +63,13 @@
   tonic/dominant pedals (`pedalAt`). `FLAVOUR` per style (`StyleDef.harmony`); tension pulls dominants, dark borrowings
   and pedals, wonder pulls mediants and bright colour (`MOOD_BEND`); key moves between sections are `KEY_MOVES`/`LIFT_MOVES`
   (+ relative major/minor). Check: `harmonySmoke`.
+- Time (`time.ts` writes, `timeData.ts` data): the next section keeps its meter, regroups the same length (5 as 3+2 or
+  2+3, 7, 9, 6/4 against 12/8) or takes another; a meter change may modulate (`pivot`: the beat keeps its length and the
+  tempo jumps, conductor snaps). Bar by bar (`meterAt`, views via `barSec`): cadences stretch (`extend`), half cadences
+  press on (`truncate`), the bar before a cadence crosses the beat (`hemiola`), or whole sections alternate meters (`mix`).
+  `tempoAt` per bar shapes rubato, ritardando into closing cadences and accelerando through lifts (carried on). Mood:
+  danger presses (higher in range, more accel, fewer rits), wonder lingers (`MOOD_TIME`). `TIME` per style
+  (`StyleDef.time`). Melody keeps the section's own grid (`Section.span`). Check: `timeSmoke`.
 - Phrasing (`phrasing.ts` data): `FEEL` (per-role lateness, four-bar loudness arch, bass walks into chord changes),
   `DEVELOP` (each section states its motif plainly, later phrases sequence/invert/retrograde/ornament/fragment it).
 - Drones (`role: 'drone'`) follow the chords: each chord change may bring one (layer `chance`), on the root or voice-led

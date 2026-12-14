@@ -46,6 +46,22 @@ export const GROOVES: Readonly<Record<MeterId, Readonly<Record<GroovePart, reado
     low: ['X.....x.....X.....x.....', 'X..x..X.....X..x..X..x..'],
     hands: ['..g.g.X.g.g...g.g.X.g.g.', 'x.gx.gX.gx.gx.gx.gX.gx.g'],
   },
+  sixFour: {
+    low: ['X.......x.......X.......', 'X.....x.X.......X...x...'],
+    hands: ['....X.......X.......X...', 'g...X..g....X..g.g..X.g.'],
+  },
+  five23: {
+    low: ['X.......X...x.......', 'X..x....X.......x...'],
+    hands: ['....X.......X...X...', 'g...X..g..g.X.g.X...'],
+  },
+  seven322: {
+    low: ['X.....x...x...', 'X..x..X...X...'],
+    hands: ['..g...X...X.g.', 'g.g.g.X.g.X...'],
+  },
+  nine2223: {
+    low: ['X...x...X...x.....', 'X.......X...x..x..'],
+    hands: ['..g.X.g...g.X.g.g.', 'g...X...g...X..g..'],
+  },
 };
 
 /** A groove pattern laid onto a bar of `steps` sixteenths, as a velocity per step (0 = no hit). */
