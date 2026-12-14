@@ -6,6 +6,7 @@
  */
 
 import { ModelBank } from './models';
+import { EnsembleBank } from './ensemble';
 import { kRate } from '../kRate';
 
 export interface Note {
@@ -28,12 +29,14 @@ export class Synth {
   active = 0;
   budget = 120;
   readonly models: ModelBank;
+  readonly ensembles: EnsembleBank;
 
   constructor(
     readonly ctx: BaseAudioContext,
     readonly noise: AudioBuffer,
   ) {
     this.models = new ModelBank(ctx);
+    this.ensembles = new EnsembleBank(ctx);
   }
 
   /** May a new note start? Low-priority notes give way first when the orchestra is busy. */
