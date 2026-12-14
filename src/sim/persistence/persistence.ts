@@ -198,6 +198,9 @@ function isSaveFile(v: unknown): v is SaveFile {
   );
 }
 
+/** Things whose kind has left the game (the old press-E stairs) stay behind with the save. */
+const known = (list: Entity[]): Entity[] => list.filter((e) => e.def in CONTENT.things);
+
 /**
  * Rebuilds a state from bytes. `regen` regrows a pristine chunk from the seed so saved
  * values can be laid over it (heights are never stored).
@@ -218,7 +221,7 @@ export function deserialize(bytes: Uint8Array, regen: Regen, makeVolume: () => V
     stash[id] = {
       chunks: unpackChunks(w.chunks, f.seed, id, regen),
       volume: loadVolume(makeVolume(), w.volume),
-      entities: w.entities,
+      entities: known(w.entities),
       burning: w.burning,
       damp: w.damp,
       temp: w.temp,
@@ -235,7 +238,7 @@ export function deserialize(bytes: Uint8Array, regen: Regen, makeVolume: () => V
     tick: f.tick,
     rng: f.rng,
     nextEntityId: f.nextEntityId,
-    entities: new Map(f.entities.map((e) => [e.id, e])),
+    entities: new Map(known(f.entities).map((e) => [e.id, e])),
     asleep: new Map(),
     players: f.players,
     chunks,

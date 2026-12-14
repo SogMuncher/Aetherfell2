@@ -160,8 +160,8 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
           continue;
         }
         if (!featureRoll(ctx.state.seed, site.rx, site.ry, ei, n, entry.chance)) continue;
-        // Raised as its structure instead (a stair down as a barrow), when the place had room for one.
-        if (entry.build && site.plan.some((st) => st.id === entry.build)) continue;
+        // Raised as its structure instead (a stair down as a barrow, whose way comes with it): never stood up bare.
+        if (entry.build) continue;
         const at = spot(ctx, site, p, houseIdx, here);
         if (!at) continue;
         place(ctx, entry.thing, at.x, at.y, entry.item ? { item: { ...entry.item }, site: loc.id } : { site: loc.id });

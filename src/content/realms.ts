@@ -18,7 +18,6 @@ export const REALMS: Record<RealmId, RealmDef> = {
     fogDist: 2600,
     surfaceFog: 0.22,
     gather: 8,
-    arrival: { thing: 'descent' },
   },
   /**
    * The Underworld: a lattice of halls, galleries and corridors laid out exactly beneath the land, one
@@ -65,7 +64,6 @@ export const REALMS: Record<RealmId, RealmDef> = {
       streams: { scale: 150, width: 0.012, share: 0.45 },
     },
     places: { name: 'the depths beneath {name}' },
-    arrival: { thing: 'ascent' },
     wipe: 'overworld',
     gather: 8,
     mood: { murk: 1, ruin: 0.6 },

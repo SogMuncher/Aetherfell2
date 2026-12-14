@@ -207,26 +207,6 @@ export const PROPS: Record<ArtId, ArtDef> = {
     ],
     features: { spit: 0.25, pot: 0.25 },
   },
-  stairDown: {
-    ppm: 20,
-    variants: 2,
-    colors: { stone: ['@stone'], dark: ['#0a080e'], step: ['#4a4650', '#56525c'] },
-    parts: [
-      { shape: 'drum', align: true, size: [0.62, 0.03, 0], color: 'dark', surface: 'stone' },
-      { shape: 'box', align: true, count: 3, size: [0.5, 0.03, 0.1], raise: 0.01, color: 'step', surface: 'stone' },
-      { shape: 'box', count: [9, 11], size: [[0.12, 0.17], [0.08, 0.14], [0.12, 0.17]], spread: [0.66, 0.74], lean: [0, 10], color: 'stone', surface: 'stone', shade: 0.12 },
-    ],
-  },
-  stairUp: {
-    ppm: 20,
-    variants: 2,
-    colors: { stone: ['@stone'], light: ['#e8eef8', '#d8e4f4'], step: ['#4a4650', '#56525c'] },
-    parts: [
-      { shape: 'drum', align: true, size: [0.62, 0.03, 0], color: 'light', surface: 'glow' },
-      { shape: 'box', align: true, count: 3, size: [0.5, 0.03, 0.1], raise: 0.01, color: 'step', surface: 'stone' },
-      { shape: 'box', count: [9, 11], size: [[0.12, 0.17], [0.08, 0.14], [0.12, 0.17]], spread: [0.66, 0.74], lean: [0, 10], color: 'stone', surface: 'stone', shade: 0.12 },
-    ],
-  },
   plate: {
     ppm: 20,
     variants: 2,

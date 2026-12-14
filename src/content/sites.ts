@@ -41,7 +41,7 @@ export const SITES: Record<SiteId, SiteDef> = {
       { thing: 'oilBarrel', count: 1, chance: 0.7, place: { at: 'centre', offset: [-3, 2] } },
       { thing: 'crate', count: 1, chance: 1, place: { at: 'centre', offset: [3, -2] } },
       // Some villages stand over an old stair nobody likes to talk about.
-      { thing: 'descent', count: 1, chance: 0.25, place: { at: 'centre', offset: [-4, 3] }, build: 'barrow' },
+      { thing: 'wayDown', count: 1, chance: 0.25, place: { at: 'centre', offset: [-4, 3] }, build: 'barrow' },
     ],
   },
   ruin: {
@@ -75,7 +75,7 @@ export const SITES: Record<SiteId, SiteDef> = {
       { thing: 'torch', count: 1, chance: 1, place: { at: 'centre', offset: [3, 0] } },
       { thing: 'torch', count: 1, chance: 1, place: { at: 'centre', offset: [-9, 4] } },
       // The old stair under the ruins goes down into the underworld.
-      { thing: 'descent', count: 1, chance: 1, place: { at: 'centre', offset: [0, 3] }, build: 'barrow' },
+      { thing: 'wayDown', count: 1, chance: 1, place: { at: 'centre', offset: [0, 3] }, build: 'barrow' },
       { thing: 'oilBarrel', count: 4, chance: 1, place: { at: 'ring', min: 8, max: 22 } },
       { thing: 'wolf', count: 3, chance: 1, place: { at: 'ring', min: 40, max: 46 } },
       // Whoever has made the ruins home: a hedge-mage who throws spells from a distance, and cutthroats.
@@ -99,7 +99,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     population: [
       { thing: 'looseItem', count: 1, chance: 1, place: { at: 'centre' }, item: { id: 'runeShard', count: 1 } },
       // The stones hum because of what lies under them.
-      { thing: 'descent', count: 1, chance: 0.8, place: { at: 'centre', offset: [0, 2] }, build: 'barrow' },
+      { thing: 'wayDown', count: 1, chance: 0.8, place: { at: 'centre', offset: [0, 2] }, build: 'barrow' },
       { thing: 'offeringUrn', count: 2, chance: 0.8, place: { at: 'ring', min: 2, max: 4 } },
     ],
   },

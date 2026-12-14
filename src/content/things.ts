@@ -161,15 +161,6 @@ export const THINGS: Record<ThingId, ThingDef> = {
     contact: { minMass: 15, cooldown: 60, reach: 0.6, radius: 2.4, effects: [{ type: 'heat', amount: 1 }, { type: 'damage', amount: 9, kind: 'fire' }] },
     sprite: 'plate',
   },
-  /** A way down: a stair mouth in the ground. The whole party goes together, if all are near. */
-  descent: {
-    name: 'stair down',
-    body: { radius: 0.7, height: 0.2, mass: 900, solid: false, anchored: true },
-    material: 'stone',
-    portal: { to: 'underworld', text: 'You go down the worn steps into the dark…' },
-    light: { r: 0.3, g: 0.2, b: 0.5, radius: 4, flicker: 0.1 },
-    sprite: 'stairDown',
-  },
   /** Mid-way through a barrow's hallway: walking past it takes the party on into the underworld (the same hallway goes on there). */
   wayDown: {
     name: 'the way down',
@@ -185,15 +176,6 @@ export const THINGS: Record<ThingId, ThingDef> = {
     material: 'stone',
     portal: { to: 'overworld', text: 'A breath of open air comes down the steps.', walk: 0.9 },
     sprite: null,
-  },
-  /** The way back up, where you came down. */
-  ascent: {
-    name: 'stair up',
-    body: { radius: 0.7, height: 0.2, mass: 900, solid: false, anchored: true },
-    material: 'stone',
-    portal: { to: 'overworld', text: 'You climb the steps up into the light…' },
-    light: { r: 0.55, g: 0.55, b: 0.7, radius: 9, flicker: 0.05 },
-    sprite: 'stairUp',
   },
   /** A rune-driven airship: its hull is cells of the 3D layer flown as one frame (content/crafts.ts). A horn calls it. */
   airship: {
