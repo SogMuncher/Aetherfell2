@@ -75,10 +75,10 @@ export class GameUI {
     this.news = new News(host);
     this.says = new SpeechBubbles(el('div', 'says', host));
     this.dialogue = el('div', 'panel page dialogue hidden', host);
-    makeMovable(this.dialogue, 'dialogue');
+    makeMovable(this.dialogue, 'dialogue', true);
     this.trade = new TradeBox(host, (give, take) => this.cb.barter(give, take));
     this.side = el('div', 'panel book side hidden', host);
-    makeMovable(this.side, 'journal');
+    makeMovable(this.side, 'journal', true);
     this.side.addEventListener('click', (ev) => {
       if (ev.target instanceof Element && ev.target.closest('[data-close]')) this.toggle('journal');
     });

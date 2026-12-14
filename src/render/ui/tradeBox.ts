@@ -18,7 +18,7 @@ export class TradeBox {
     this.el = document.createElement('div');
     this.el.className = 'panel page trade hidden';
     host.appendChild(this.el);
-    makeMovable(this.el, 'trade');
+    makeMovable(this.el, 'trade', true);
     this.el.addEventListener('click', (ev) => this.press(ev, false));
     this.el.addEventListener('contextmenu', (ev) => this.press(ev, true));
   }

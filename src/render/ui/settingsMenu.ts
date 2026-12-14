@@ -76,7 +76,7 @@ export class SettingsMenu {
     this.el = document.createElement('div');
     this.el.className = 'panel book settings hidden';
     host.appendChild(this.el);
-    makeMovable(this.el, 'settings');
+    makeMovable(this.el, 'settings', true);
     // A reset or a change made elsewhere (F3) shows up in the open menu.
     this.store.onChange(() => {
       if (this.open && this.tab !== 'Debug cheats') this.syncValues();

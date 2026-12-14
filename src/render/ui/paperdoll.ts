@@ -64,7 +64,7 @@ export class PaperdollWindow {
     this.el.innerHTML = `<div class="doll-title grip"><h2>You</h2><button data-close>×</button></div>
       <div class="doll-body"><div class="doll-stage"><canvas></canvas></div><div class="page doll-side"></div></div>`;
     host.appendChild(this.el);
-    makeMovable(this.el, 'doll');
+    makeMovable(this.el, 'doll', true);
     const canvas = this.el.querySelector<HTMLCanvasElement>('canvas');
     const side = this.el.querySelector<HTMLElement>('.doll-side');
     const heading = this.el.querySelector<HTMLElement>('h2');

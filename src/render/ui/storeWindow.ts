@@ -38,7 +38,7 @@ export class StoreWindow {
     this.area = new BagArea(host, this.el, this.spots, {});
     this.el.appendChild(this.area.el);
     this.el.querySelector('button[data-close]')?.addEventListener('click', () => this.toggle(null));
-    makeMovable(this.el, 'store');
+    makeMovable(this.el, 'store', true);
     // Out of the store into the bag, and from the bag into the store.
     this.area.targets.push({
       tag: (_id, x, y) => (this.bag.open && this.bag.area.contains(x, y) ? 'take' : null),
