@@ -18,7 +18,7 @@
   narrow-band sounds need a higher `level`).
   The beds are steered 10 times a second (`STEER`); gusts come one by one at uneven gaps, each with its own length and
   strength, and the leaves stir harder as one passes. Nearby fire (bed and crackles) leans toward the side the burning is on
-  (`STEER.firePan`), less as it surrounds you; a downpour (`STEER.rain`) stays under your own steps and nearby voices. Under a roof the rain's hiss drops and dulls and its drops drum overhead (`STEER.roof`). With your head under water
+  (`STEER.firePan`), less as it surrounds you; a downpour (`STEER.rain`) stays under your own steps and nearby voices. Under a roof the rain's hiss drops and dulls and its drops drum overhead (`STEER.roof`). Under rock it is heard only near a skylight, pouring down its shaft (`STEER.shaft` m from its rim, louder nearer), dulled until you stand under the hole. With your head under water
   (as the view shows it) everything is dulled through `engine.muffle` and the water's rumble closes round you (`STEER.under`).
   Thunder (`worldSounds.ts` `THUNDER`) leans toward the side it struck on: the crack clearly, the roll only a little.
 - 3D: `engine.spatial(right, up, ahead, open, prio)` takes one of 48 pooled HRTF channels (`emitters.ts`); when all are

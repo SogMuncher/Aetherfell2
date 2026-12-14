@@ -248,14 +248,17 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     this.work.emit(this, state, camX, camY);
     emitRapids(this, tiles, camX, camY, dt);
     // Rain splashes on the ground around the eye.
-    if (env.rain > 0.05) {
-      const count = env.rain * 60 * dt * 20;
+    // Under rock only where a skylight lets it in (env.splash), so the rain shows falling through the hole from beside it.
+    const rain = env.open ? env.rain : env.splash;
+    if (rain > 0.05) {
+      const count = rain * 60 * dt * 20;
       for (let i = 0; i < count; i++) {
         const a = Math.random() * Math.PI * 2;
         const d = 1 + Math.random() * 14;
         const x = camX + Math.cos(a) * d;
         const y = camY + Math.sin(a) * d;
         const g = Math.max(0, tiles.ground(x, y));
+        if (!env.open && !state.volume.openSky(x, y, g + 0.3)) continue;
         this.one(fx('rainSplash'), x, y, g + 0.02, 0, 0, 0.6);
       }
     }

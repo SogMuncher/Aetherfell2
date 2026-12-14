@@ -266,9 +266,17 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
   const last = via?.[via.length - 1];
   check('ground: a way is found in through a shut door tile (not just up to it)', !!last && Math.hypot(last.x - home.x, last.y - home.y) < 1, JSON.stringify(last));
   const v = folk(bx + 0.5, by - 9.5, { home, haunts: { home } });
-  calm(20 * 30, v, home);
+  // Once home they may potter back out later, so "behind them" is the door seen shut while they are inside.
+  let best = Infinity;
+  let shut = false;
+  for (let t = 0; t < 20 * 30; t++) {
+    calm(1, v, home);
+    best = Math.min(best, near);
+    if (best <= 1.8 && v.pos.y > by - 2.4 && ctx.matter.doorOpen(bx, by - 3, GROUND_Z) === false) shut = true;
+  }
+  near = best;
   check('ground: a villager opens a door tile to get home', near <= 1.8, `came within ${near.toFixed(1)} m`);
-  check('ground: and shuts it behind them', ctx.matter.doorOpen(bx, by - 3, GROUND_Z) === false);
+  check('ground: and shuts it behind them', shut);
 
   const def = CONTENT.structures['cottage'];
   if (!def) throw new Error('no cottage');

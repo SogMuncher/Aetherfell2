@@ -9,6 +9,7 @@ import { structuresIn } from './sites';
 import type { SiteLayout } from './sites';
 import type { WaterSpot } from './water';
 import { passageDepth } from './passageDig';
+import { openSkylights } from './skylights';
 import { harbourTile, harboursNear } from './crossings';
 import { approachGround, spansNear, underDeck } from './bridgeEnds';
 
@@ -120,6 +121,7 @@ export function* chunkRows(terrain: Terrain, cx: number, cy: number): Generator<
     yield;
   }
   digPassages(c, sites);
+  openSkylights(c, seed);
   return c;
 }
 

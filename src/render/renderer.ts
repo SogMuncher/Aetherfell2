@@ -194,7 +194,8 @@ export class Renderer {
     const reach = LEVEL_CELL.indexOf(this.options.viewDistance as (typeof LEVEL_CELL)[number]);
     this.lod.reach = reach < 0 ? LEVEL_CELL.indexOf(256) : reach;
     const env = realmEase.step(state.realm, computeEnv(state, this.flash, cx, cy, (LEVEL_CELL[this.lod.reach] ?? 128) / 128, cz), performance.now() / 1000);
-    // Under a roof no rain falls on you (the streaks and splashes stop).
+    // Under a roof no rain falls on you (the streaks and splashes stop). Under rock it still splashes where a skylight lets it in.
+    if (!env.open) env.splash = env.rain;
     if (env.rain > 0 && !state.volume.openSky(cx, cy, cz + 0.3)) env.rain = 0;
     this.lastEnv = env;
     if (!this.renderGpu(f, p, cam, env, cx, cy, cz, me)) return;
@@ -222,7 +223,7 @@ export class Renderer {
     // by the time since that tick, like the view; a guest's view places the rest each frame (prev = pos). One on the host.
     const craft = me?.aboard ?? me?.ride?.craft;
     const alphaOf = (e: Entity): number => (e.id === f.localId || (craft !== undefined && (e.id === craft || e.ride?.craft === craft || e.aboard === craft)) || (me?.actor?.holding ?? null) === e.id ? (f.selfAlpha ?? f.alpha) : f.alpha);
-    this.lightmap.build(state, tiles, cx, cy, this.time, alphaOf);
+    this.lightmap.build(state, tiles, cx, cy, this.time, alphaOf, env);
     const billboards = this.sprites.collect(p, state, tiles, f.localId, alphaOf, this.time, this.hitFlash, this.gpu.hiz.tester(cam));
     const wl = tiles.waterLevel(cx, cy);
     const underwater = me && cz < wl && tiles.ground(cx, cy) < wl ? Math.min(1, (wl - cz) * 2) : 0;
