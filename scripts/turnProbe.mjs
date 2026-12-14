@@ -33,7 +33,7 @@ try {
   await frames(5);
   const cheat = (c, v = null) => p.evaluate(([c, v]) => { const s = window.aetherfell.sim(); const pid = Object.keys(s.state.players)[0]; s.enqueue({ type: 'cheat', playerId: pid, cheat: c, value: v }); }, [c, v]);
   const shot = async (name, n = 12) => { if (n) await frames(n);
-    console.log('state', name, await p.evaluate(() => { const s = window.aetherfell.sim(); const me = s.state.entities.get(Object.values(s.state.players)[0]); const r = s.state.entities.get(window.__probe); return JSON.stringify({ hp: me?.hp, max: me?.maxHp, down: me?.player?.downed, look: me?.player?.look, z: me?.z, vz: me?.vz, rAng: r?.angle, rHp: r?.hp, status: me?.status, t: window.__t }); })); const png = await p.screenshot({ path: `shots/${name}.png` }); const t = png.toString('base64'); for (let i = 0; i < t.length; i += 6000) console.log(`IMG ${name} ${i} ${t.slice(i, i + 6000)}`); console.log('shot', name); };
+    console.log('state', name, await p.evaluate(() => { const s = window.aetherfell.sim(); const me = s.state.entities.get(Object.values(s.state.players)[0]); const r = s.state.entities.get(window.__probe); return JSON.stringify({ hp: me?.hp, max: me?.maxHp, down: me?.player?.downed, look: me?.player?.look, z: me?.z, vz: me?.vz, rAng: r?.angle, rHp: r?.hp, status: me?.status, hits: window.__hits?.slice(-6), t: window.__t }); })); const png = await p.screenshot({ path: `shots/${name}.png` }); const t = png.toString('base64'); for (let i = 0; i < t.length; i += 6000) console.log(`IMG ${name} ${i} ${t.slice(i, i + 6000)}`); console.log('shot', name); };
   await cheat('god'); await cheat('daySpeed', 0); await cheat('unseen'); await cheat('weather', 'clear'); await cheat('time', 11);
   await cheat('banish'); await frames(10); await cheat('stopAi'); await frames(5);
   await cheat('spawn', 'raider'); await frames(10);
@@ -61,6 +61,9 @@ try {
     performance.now = () => window.__t;
     window.__q = [];
     window.requestAnimationFrame = (cb) => { window.__q.push(cb); return 0; };
+    // Blows on the eye would wash the view red and shake it: note who struck and keep them off the screen.
+    const s = window.aetherfell.sim(); const me = Object.values(s.state.players)[0]; const st = s.step.bind(s); window.__hits = [];
+    s.step = () => st().filter((e) => !(e.type === 'hit' && e.target === me) || (window.__hits.push(`${e.source}:${e.damage}`), false));
   });
   const wind = (ms) => p.evaluate((ms) => { for (let el = 0; el < ms; el += 1000 / 60) { window.__t += 1000 / 60; const q = window.__q; window.__q = []; for (const cb of q) cb(window.__t); } }, ms);
   const step = async (name, ms) => { await wind(ms); await shot(name, 0); };
@@ -71,10 +74,10 @@ try {
   // Its head watches something off to the side while the body stays: then the chest, then the feet follow.
   console.log('placed', await place(Math.PI / 2)); await wind(1500); await shot('w-0', 0);
   await face(Math.PI / 2 + 1.3);
-  for (const [i, ms] of [[1, 80], [2, 120], [3, 300]]) await step(`watch-${i}-${ms}`, ms);
+  for (const [i, ms] of [[1, 100], [2, 300]]) await step(`watch-${i}-${ms}`, ms);
   // Minds back on, seen: the raider squares up and fights (stance, guard, blows over moving legs).
   await cheat('stopAi'); await cheat('unseen'); await wind(3000);
-  for (let i = 0; i < 5; i++) await step(`fight-${i}`, 200);
+  for (let i = 0; i < 3; i++) await step(`fight-${i}`, 250);
   if (errs.length) { console.log('FAIL page errors:', errs.slice(0, 5).join('\n')); code = 1; } else console.log('PASS no page or shader errors');
   await b.close();
 } catch (e) { console.log('FAIL', e); code = 1; } finally { server.kill(); }
