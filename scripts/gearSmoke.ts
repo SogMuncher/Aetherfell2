@@ -248,7 +248,7 @@ import { check, failures, hit, makeRng, nextSeq, run, spawner, world, sheetOf } 
       for (let i = -1; i <= 3; i++) for (let j = -1; j <= 1; j++) sim.state.volume.set(x + i, y + j, z0, shapeByte(shapeId('cube'), 0), tileCode('stoneWall'));
       z = me.z = me.prevZ = z0 + 1;
     }
-    const foe = spawner(sim).spawn('raider', me.pos.x + 1.3, me.pos.y, { z, prevZ: z });
+    const foe = spawner(sim).spawn('raider', me.pos.x + 1.3, me.pos.y, { z, prevZ: z, worn: {} });
     if (me.actor) me.actor.weapon = weapon;
     me.angle = 0;
     let hold = 0;
