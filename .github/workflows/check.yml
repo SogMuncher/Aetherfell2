@@ -3,32 +3,18 @@ on:
   pull_request:
 concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
 jobs:
-  sim:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: node scripts/check.mjs all
-      # the merge-time page build must still run, or play.html silently stops updating
-      - run: node scripts/buildPlay.mjs
-  # boots the built game in a browser: a shader that will not build (black screen) fails the PR
+  # Diagnostic branch (never merged): measures memory and frame cost in set scenes in a real browser.
   boot:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm i -g playwright && playwright install --with-deps --no-shell chromium
-      - run: npm run check:boot
-  # the one required check: a skipped or failed job above must not count as passing
-  check:
-    if: always()
-    needs: [sim, boot]
-    runs-on: ubuntu-latest
-    steps:
-      - run: test "${{ needs.sim.result }}" = success && test "${{ needs.boot.result }}" = success
+      - run: npx esbuild scripts/probeSpots.ts --bundle --platform=node --format=esm --outfile=/tmp/pb/ps.mjs
+      - run: npx vite build && node scripts/memProbe.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots/ }
