@@ -61,6 +61,8 @@ export class Motes {
   private readonly cell = new Int32Array(MAX * 2);
   /** 1 once it lies still (a passing push can lift it again: moteGusts.ts). */
   readonly resting = new Uint8Array(MAX);
+  /** 1 while it slides on a floor: it feels its kind's `roll` of the wind and its life runs. */
+  private readonly ground = new Uint8Array(MAX);
   /** Index of its kind in PARTICLE_KINDS. */
   readonly kind = new Uint8Array(MAX);
   /** Its own physics: pull down (m/s²), drag, swirl, flutter. */
@@ -95,7 +97,7 @@ export class Motes {
     this.vel[n * 3 + 2] = s.vz;
     this.hold[n] = 0;
     this.max[n] = this.life[n] = s.life;
-    this.resting[n] = 0;
+    this.resting[n] = this.ground[n] = 0;
     this.kind[n] = ki;
     const p = n * 4;
     this.phys[p] = s.lift !== undefined ? -s.lift : (k?.weight ?? 1) * G;
@@ -136,7 +138,7 @@ export class Motes {
     for (let n = 0; n < this.count; n++) {
       const k = KIND[this.kind[n] ?? 0];
       if (!k) continue;
-      if (this.resting[n] || k.ageInAir) {
+      if (this.resting[n] || this.ground[n] || k.ageInAir) {
         this.life[n] = (this.life[n] ?? 0) - dt;
         if ((this.life[n] ?? 0) <= 0) continue;
       }
@@ -180,7 +182,7 @@ export class Motes {
     const v = this.vel;
     const o = n * MOTE_STRIDE;
     const p = n * 4;
-    const g = Math.min(1, k.wind * dt);
+    const g = Math.min(1, k.wind * (this.ground[n] ? k.roll : 1) * dt);
     let vx = (v[n * 3] ?? 0) + (wind.x - (v[n * 3] ?? 0)) * g;
     let vy = (v[n * 3 + 1] ?? 0) + (wind.y - (v[n * 3 + 1] ?? 0)) * g;
     let vz = (v[n * 3 + 2] ?? 0) - (this.phys[p] ?? 0) * dt;
@@ -242,6 +244,7 @@ export class Motes {
       }
       if (moved) this.place(n, x, y, oz + 0.05, volume);
       const fl = Math.max(this.floor[n] ?? -Infinity, tiles.ground(x, y));
+      this.ground[n] = 0;
       if (z <= fl) {
         z = fl;
         if (k.landLife !== undefined) this.life[n] = Math.min(this.life[n] ?? 0, k.landLife);
@@ -255,6 +258,7 @@ export class Motes {
         } else {
           // Too slow to bounce: it slides to a stop.
           vz = 0;
+          this.ground[n] = 1;
           const f = Math.max(0, 1 - k.slide * dt);
           vx *= f;
           vy *= f;
@@ -282,6 +286,7 @@ export class Motes {
     this.max[to] = this.max[from] ?? 0;
     this.floor[to] = this.floor[from] ?? 0;
     this.resting[to] = this.resting[from] ?? 0;
+    this.ground[to] = this.ground[from] ?? 0;
     this.kind[to] = this.kind[from] ?? 0;
     this.pal[to] = this.pal[from] ?? -1;
   }

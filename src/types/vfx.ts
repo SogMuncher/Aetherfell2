@@ -32,7 +32,9 @@ export interface ParticleDef {
   /** Slower than this (m/s) it stops bouncing and slides, losing `slide` of its speed a second, then lies still. */
   rest: number;
   slide: number;
-  /** Its life runs while it flies (false: only once it lies still, like the crumble's pixels). */
+  /** Share of the wind it still feels while on a floor: light things skitter on in a strong wind, the rest settle. */
+  roll: number;
+  /** Its life runs while it flies (false: only once it is down on a floor, like the crumble's pixels). */
   ageInAir: boolean;
   /** Once it touches a floor it has at most this many seconds left (drops soak in, sparks die). None: lives on. */
   landLife?: number;

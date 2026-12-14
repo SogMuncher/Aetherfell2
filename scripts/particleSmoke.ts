@@ -2,7 +2,7 @@
 import { CONTENT } from '../src/content';
 import { tileCode } from '../src/content/tiles';
 import { shapeId } from '../src/content/shapes';
-import { shapeByte } from '../src/types';
+import { PARTICLE_KINDS, shapeByte } from '../src/types';
 import { Particles } from '../src/render/vfx/particles';
 import { footfall } from '../src/render/vfx/footfalls';
 import type { TileKind } from '../src/types';
@@ -48,6 +48,17 @@ for (const onCell of [false, true]) {
   let up = 0;
   for (let t = 0; t < 20; t++) { gusty(1 / 60); up = Math.max(up, (m.data[2] ?? 0) - fz); }
   check(`a spell blast lifts a crumb lying on the floor and throws it away from the blast${at}`, lying && up > 0.05 && (m.data[0] ?? 0) < x - 0.1, `lying ${lying}, up ${up.toFixed(2)}, dx ${((m.data[0] ?? 0) - x).toFixed(2)}`);
+  // A steady gale: every kind still ends (its life runs while it slides too), and a crumb on the floor settles.
+  m.count = 0;
+  const gale = { x: 12, y: 0 };
+  for (const kind of PARTICLE_KINDS) for (let i = 0; i < 8; i++) p.spawn({ kind, x, y, z: fz + 1, vx: Math.cos(i) * 2, vy: Math.sin(i) * 2, vz: 1, life: 3, size: 0.1, r: 200, g: 200, b: 200, glow: false });
+  step(6, gale);
+  check(`in a steady gale no particle outlives its life by more than its fall${at}`, m.count === 0, `${m.count} left`);
+  p.spawn({ kind: 'crumb', x, y, z: fz + 0.05, vx: 0, vy: 0, vz: 0, life: 30, size: 0.1, r: 200, g: 100, b: 50, glow: false });
+  step(1, gale);
+  const sx = m.data[0] ?? 0;
+  step(2, gale);
+  check(`  ... and a crumb on the floor settles instead of sliding on with it${at}`, m.resting[0] === 1 && Math.abs((m.data[0] ?? 0) - sx) < 0.01, `resting ${m.resting[0]}, slid ${((m.data[0] ?? 0) - sx).toFixed(2)} m`);
   if (!onCell) {
     m.count = 0;
     const ax = me.pos.x + Math.cos(me.angle) * 1.1, ay = me.pos.y + Math.sin(me.angle) * 1.1, az = me.z + 1.1;

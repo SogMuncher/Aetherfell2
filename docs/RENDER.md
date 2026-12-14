@@ -28,8 +28,9 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
 - Matter states (soot, wet, blood, oil, frost, red ice, fire) are never drawn by swapping materials: `content/matterStates.ts` says how each blends (shade, cover colour or surface, glint, glow, rain), `gpu/gpuStates.ts` `blendStates` draws them on ground, tile walls and 3D cells; far land gets `stateLooks.tintFar`.
 - ONE particle system, `vfx/motes.ts`: every particle (crumbs, sparks, flames, smoke, drops, blood, dust, spell motes) is a
   square pixel (`PARTICLE_RULES.pixel`, whole pixels up to its kind's `pixels`) in flat arrays, moved by its kind's row in
-  `content/particles.ts` (weight, wind, drag, swirl, jitter, collide, bounce, wall, scatter, rest, slide, ageInAir, landLife,
+  `content/particles.ts` (weight, wind, drag, swirl, jitter, collide, bounce, wall, scatter, rest, slide, roll, ageInAir, landLife,
   fade, dim): falls, takes the wind, bounces off ground/3D floors/walls/ceilings, slides to rest, dithers out. New kind = new row.
+  On a floor a particle keeps only its `roll` share of the wind (light ones skitter, the rest settle) and its life runs.
   The air's pushes move them too (`vfx/moteGusts.ts`): every `surfaceFog.stirs` row with a `gust` (swings at hand height
   along the blade's arc, hits, spell casts/blasts/beams, landings, impacts, splashes, bodies and bolts going by, flying too)
   is a 3D gust each frame (`FogStirs.gusts`); a particle inside takes on its speed at its kind's `gust` rate (smoke, leaves,
