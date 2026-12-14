@@ -1,11 +1,11 @@
-// The map's miniature on the graphics card: a knee-high model of the land round you, drawn from the far terrain's own textures.
+// The map's miniature on the graphics card: a knee-high clod of the land floating over runes, drawn from the far terrain's own textures.
 import { CONTENT } from '../../content';
 import type { Env } from '../lighting';
 import type { MiniLabel, MiniMapFrame } from '../miniMap';
 import { LEVEL_CELL } from '../raycaster/terrainLod';
 import { compile, loc } from './glUtil';
 import { GPU_TERRAIN, type GpuTerrain } from './gpuTerrain';
-import { MINI_FS, MINI_MARKS, MINI_VS } from './gpuMiniMapShader';
+import { MINI_FS, MINI_MARKS, MINI_MOTES, MINI_VS } from './gpuMiniMapShader';
 
 /** '#rrggbb' or '#rrggbbaa' as 0..1 colour (the alpha dims it). */
 function rgbOf(hex: string): [number, number, number] {
@@ -27,6 +27,7 @@ export class GpuMiniMap {
   private readonly prog: WebGLProgram;
   private readonly vao: WebGLVertexArrayObject;
   private readonly marks = new Float32Array(MINI_MARKS * 4);
+  private readonly motes = new Float32Array(MINI_MOTES * 4);
   /** Names over the marks, worked out with this frame's view. */
   readonly labels: MiniLabel[] = [];
 
@@ -49,8 +50,13 @@ export class GpuMiniMap {
     const cx0 = Math.floor(f.x / vox);
     const cy0 = Math.floor(f.y / vox);
     const L = d.look;
-    const lo = -(d.down + d.tier * s * 2);
-    const hi = Math.max(d.up + 0.2, d.marks.beamHeight) + 0.05;
+    const isl = d.island;
+    const landLo = -(isl.rim + isl.depth * (1 + isl.rough * 0.5)) - d.tier * s * 2;
+    const landHi = d.up + 0.35;
+    const floor = f.feet - f.base;
+    const half = d.radius * Math.max(1.12, d.runes.radius + 0.05);
+    const lo = Math.min(landLo, floor) - 0.02;
+    const hi = Math.max(landHi, d.marks.beamHeight + d.marks.orb * 3, d.motes.height) + 0.05;
     const cx = f.x - eye.x;
     const cy = f.y - eye.y;
     const cz = f.base - eye.z;
@@ -58,8 +64,10 @@ export class GpuMiniMap {
     gl.bindVertexArray(this.vao);
     gl.uniformMatrix4fv(loc(gl, p, 'uVP0'), false, vp0);
     gl.uniform3f(loc(gl, p, 'uC'), cx, cy, cz);
-    gl.uniform3f(loc(gl, p, 'uLo'), -d.radius, -d.radius, lo);
-    gl.uniform3f(loc(gl, p, 'uHi'), d.radius, d.radius, hi);
+    gl.uniform3f(loc(gl, p, 'uLo'), -half, -half, lo);
+    gl.uniform3f(loc(gl, p, 'uHi'), half, half, hi);
+    gl.uniform2f(loc(gl, p, 'uLand'), landLo, landHi);
+    gl.uniform1f(loc(gl, p, 'uFloor'), floor);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, lv.tex);
     gl.activeTexture(gl.TEXTURE1);
@@ -81,7 +89,7 @@ export class GpuMiniMap {
     gl.uniform1f(loc(gl, p, 'uHouses'), d.relief.houses / d.relief.land);
     gl.uniform1f(loc(gl, p, 'uFront'), f.front);
     gl.uniform1f(loc(gl, p, 'uBand'), d.open.band);
-    gl.uniform1f(loc(gl, p, 'uWire'), d.open.wire);
+    gl.uniform1f(loc(gl, p, 'uOpenGlow'), d.open.glow);
     gl.uniform1f(loc(gl, p, 'uOver'), d.open.overshoot);
     gl.uniform1f(loc(gl, p, 'uShown'), f.shown);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
@@ -96,16 +104,22 @@ export class GpuMiniMap {
     gl.uniform1f(loc(gl, p, 'uSides'), L.sides);
     gl.uniform1f(loc(gl, p, 'uPatch'), L.patch);
     gl.uniform1f(loc(gl, p, 'uLeaves'), L.leaves);
+    gl.uniform1f(loc(gl, p, 'uSat'), L.saturation);
     gl.uniform1f(loc(gl, p, 'uSoilDepth'), L.soilDepth);
-    gl.uniform1f(loc(gl, p, 'uOpacity'), L.opacity);
     gl.uniform3f(loc(gl, p, 'uSoil'), L.soil[0] / 255, L.soil[1] / 255, L.soil[2] / 255);
     gl.uniform2f(loc(gl, p, 'uWater'), L.water.glint, L.water.speed);
-    gl.uniform4f(loc(gl, p, 'uLine'), L.line[0] / 255, L.line[1] / 255, L.line[2] / 255, L.lineWidth);
-    gl.uniform1f(loc(gl, p, 'uLineGlow'), L.lineGlow);
-    gl.uniform4f(loc(gl, p, 'uRim'), L.rim[0] / 255, L.rim[1] / 255, L.rim[2] / 255, L.rimGlow);
-    gl.uniform1f(loc(gl, p, 'uRimW'), L.rimWidth);
-    gl.uniform3f(loc(gl, p, 'uScan'), L.scan.density, L.scan.speed, L.scan.glow);
-    gl.uniform3f(loc(gl, p, 'uSweep'), L.sweep.seconds, L.sweep.width, L.sweep.glow);
+    const night = 1 - (env.open ? env.day : 0);
+    gl.uniform3f(loc(gl, p, 'uArc'), L.arcane[0] / 255, L.arcane[1] / 255, L.arcane[2] / 255);
+    gl.uniform3f(loc(gl, p, 'uEdge'), L.edgeGlow * (0.6 + 0.4 * night), L.edgeWidth, L.underGlow);
+    gl.uniform4f(loc(gl, p, 'uIsl'), isl.depth, isl.rim, isl.rough, 0);
+    gl.uniform3f(loc(gl, p, 'uRock'), isl.rock[0] / 255, isl.rock[1] / 255, isl.rock[2] / 255);
+    const ru = d.runes;
+    gl.uniform4f(loc(gl, p, 'uRune'), d.radius * ru.radius, ru.width, ru.glyphs, ru.spin);
+    gl.uniform2f(loc(gl, p, 'uRuneLook'), ru.glow * (0.6 + 0.4 * night), 0);
+    this.sparks(f, time, floor);
+    gl.uniform4fv(loc(gl, p, 'uMote'), this.motes);
+    gl.uniform1i(loc(gl, p, 'uMotes'), Math.min(MINI_MOTES, d.motes.count));
+    gl.uniform2f(loc(gl, p, 'uMoteLook'), d.motes.size, d.motes.glow * (0.6 + 0.4 * night));
     const hud = CONTENT.hud;
     const cols = [rgbOf(hud.mapFound), rgbOf(hud.mapUnknown), rgbOf(hud.mapFriend), rgbOf(hud.mapFoe)].flat();
     gl.uniform3fv(loc(gl, p, 'uMarkCol'), cols);
@@ -118,14 +132,37 @@ export class GpuMiniMap {
     gl.uniform4fv(loc(gl, p, 'uMark'), this.marks);
     gl.uniform1i(loc(gl, p, 'uMarks'), n);
     gl.uniform4f(loc(gl, p, 'uBeam'), d.marks.beam, d.marks.beamHeight, d.marks.beamGlow, d.marks.pulse);
+    gl.uniform1f(loc(gl, p, 'uOrb'), d.marks.orb);
     gl.uniform4f(loc(gl, p, 'uYou'), Math.cos(f.angle), Math.sin(f.angle), d.marks.you, 0);
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
-    gl.disable(gl.BLEND);
+    // The land is solid; the runes, sparks and pillars add their light over what lies behind (premultiplied).
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (d.overWorld) gl.depthFunc(gl.ALWAYS);
     gl.drawArrays(gl.TRIANGLES, 0, 36);
     gl.depthFunc(gl.LESS);
+    gl.disable(gl.BLEND);
     this.label(vp0, f, cx, cy, cz, k);
+  }
+
+  /** The sparks' places this frame (round its middle, metres over its base) and how bright each is: each drifts up from the
+   * ground on a slow turn, brightest midway, then starts again. */
+  private sparks(f: MiniMapFrame, time: number, floor: number): void {
+    const m = CONTENT.miniMap.motes;
+    const R = CONTENT.miniMap.radius;
+    const n = Math.min(MINI_MOTES, m.count);
+    for (let i = 0; i < n; i++) {
+      const h1 = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+      const h2 = (Math.sin(i * 78.233) * 12543.123) % 1;
+      const h3 = (Math.sin(i * 37.719) * 24634.6345) % 1;
+      const r = R * (0.55 + 0.55 * Math.abs(h2));
+      const ang = i * 2.39996 + (time * Math.PI * 2 * (0.6 + 0.8 * Math.abs(h1))) / m.spin;
+      const span = m.height - floor;
+      const life = (Math.abs(h3) + (time * m.rise) / span) % 1;
+      const bright = Math.sin(Math.PI * life) * Math.min(1, f.shown * 1.5);
+      this.motes.set([Math.cos(ang) * r, Math.sin(ang) * r, floor + life * span, bright], i * 4);
+    }
   }
 
   /** Each named mark's name, just over its beam's top, placed by this frame's view. */
@@ -139,7 +176,7 @@ export class GpuMiniMap {
       if (rise < 0.5) continue;
       const x = cx + mx;
       const y = cy + my;
-      const z = cz + d.marks.beamHeight * rise + 0.03;
+      const z = cz + d.marks.beamHeight * rise + d.marks.orb * 3.5;
       const w = (vp0[3] ?? 0) * x + (vp0[7] ?? 0) * y + (vp0[11] ?? 0) * z + (vp0[15] ?? 0);
       if (w < 0.1) continue;
       const sx = ((vp0[0] ?? 0) * x + (vp0[4] ?? 0) * y + (vp0[8] ?? 0) * z + (vp0[12] ?? 0)) / w;

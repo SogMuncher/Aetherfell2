@@ -1,4 +1,4 @@
-// The map's miniature as each frame draws it: how far it has opened, where it stands round you, and the marks on it.
+// The map's miniature as each frame draws it: how far it has opened, the spot it stands on (where you opened it), its marks.
 import type { Entity, MiniMapDef, SimState } from '../types';
 import { CONTENT } from '../content';
 
@@ -24,10 +24,12 @@ export interface MiniMapFrame {
   front: number;
   /** 0 closed .. 1 fully open, eased. */
   shown: number;
-  /** Where you stand (world), the height of its base, the ground's height under you, which way you face. */
+  /** Where it stands (world: where you opened it), the height of its base and of the ground it stands on, the land's height
+   * there (the model's level), and which way you face. */
   x: number;
   y: number;
   base: number;
+  feet: number;
   ground: number;
   angle: number;
   marks: readonly MiniMark[];
@@ -44,40 +46,67 @@ export function miniFront(shown: number, d: MiniMapDef): number {
   return shown * (d.radius + d.open.band);
 }
 
-/** The base's height over your feet at a share shown: it climbs from the floor to knee height as it opens. */
+/** The base's height at a share shown, over the ground it stands on: it climbs from the floor to knee height as it opens. */
 export function miniBase(feet: number, shown: number, d: MiniMapDef): number {
   return feet + d.height * (1 - d.open.lift * (1 - shown));
+}
+
+/** Where it was opened: it stays there while you walk round it. */
+interface Anchor {
+  x: number;
+  y: number;
+  feet: number;
+  ground: number;
+  realm: string;
 }
 
 export class MiniMap {
   /** Wanted open (the M key); the miniature grows or sinks toward it. */
   open = false;
+  /** Set when it folded away by itself (you walked off or changed realm): the map key's state should follow. */
+  folded = false;
   private phase = 0;
-  private ground = NaN;
+  private wasOpen = false;
+  private anchor: Anchor | null = null;
   private readonly marks: MiniMark[] = [];
-  private readonly out: MiniMapFrame = { front: 0, shown: 0, x: 0, y: 0, base: 0, ground: 0, angle: 0, marks: this.marks };
+  private readonly out: MiniMapFrame = { front: 0, shown: 0, x: 0, y: 0, base: 0, feet: 0, ground: 0, angle: 0, marks: this.marks };
 
-  /** Moves the opening on by `dt` seconds; null while wholly closed (nothing to draw). */
+  /** Moves the opening on by `dt` seconds; null while wholly closed (nothing to draw). You stand at x, y on `feet` over
+   * land of height `groundHere`; those are taken as its spot when it opens. */
   step(dt: number, state: SimState, me: Entity | undefined, x: number, y: number, feet: number, groundHere: number): MiniMapFrame | null {
     const d = CONTENT.miniMap;
     if (!me) this.open = false;
+    const a = this.anchor;
+    const away = !!a && (Math.hypot(x - a.x, y - a.y) > d.leave || a.realm !== state.realm);
+    if (this.open && away) {
+      if (this.wasOpen) {
+        this.open = false;
+        this.folded = true;
+      } else {
+        // Opened again somewhere else before the last one had sunk: it starts afresh here.
+        this.phase = 0;
+        this.anchor = null;
+      }
+    }
+    this.wasOpen = this.open;
+    if (this.open && !this.anchor) this.anchor = { x, y, feet, ground: groundHere, realm: state.realm };
     this.phase = Math.max(0, Math.min(1, this.phase + (this.open ? dt / d.open.seconds : -dt / d.close.seconds)));
-    if (this.phase <= 0 || !me) {
-      this.ground = NaN;
+    const at = this.anchor;
+    if (this.phase <= 0 || !me || !at) {
+      this.anchor = null;
       return null;
     }
-    // The land's height under you eases, so walking over a rise never jolts the whole model.
-    this.ground = Number.isNaN(this.ground) ? groundHere : this.ground + (groundHere - this.ground) * Math.min(1, dt * 4);
     const shown = miniEase(this.phase);
     const o = this.out;
     o.shown = shown;
     o.front = miniFront(shown, d);
-    o.x = x;
-    o.y = y;
-    o.base = miniBase(feet, shown, d);
-    o.ground = this.ground;
+    o.x = at.x;
+    o.y = at.y;
+    o.base = miniBase(at.feet, shown, d);
+    o.feet = at.feet;
+    o.ground = at.ground;
     o.angle = me.angle;
-    this.collect(state, me, x, y, d);
+    this.collect(state, me, at.x, at.y, d);
     return o;
   }
 

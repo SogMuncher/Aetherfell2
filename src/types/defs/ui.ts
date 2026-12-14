@@ -79,10 +79,10 @@ type Rgb = readonly [number, number, number];
 
 /** The map (M): a knee-high miniature of the land round you, how it looks and how it opens and closes (content/miniMap.ts). */
 export interface MiniMapDef {
-  /** Metres from you to its rim as it stands round you, and its base over your feet (knee height). */
+  /** Metres from its middle to its rim as it stands, and its base over the ground where you opened it (knee height). */
   radius: number;
   height: number;
-  /** World metres from you to the rim, and world metres one block of land stands for (a power of two: the far land's cells). */
+  /** World metres from its middle to the rim, and world metres one block of land stands for (a power of two: the far land's cells). */
   reach: number;
   block: number;
   /** How many times taller than true scale the land, its trees and its buildings stand. */
@@ -96,6 +96,8 @@ export interface MiniMapDef {
   overWorld: boolean;
   /** Most blocks one ray crosses (cost cap on the graphics card). */
   steps: number;
+  /** It stays where you opened it: walk further than this (metres) from that spot, or change realm, and it folds away. */
+  leave: number;
   look: {
     /** Light of its own (share of its colour), more at night, so it reads in the dark. */
     glow: number;
@@ -106,31 +108,33 @@ export interface MiniMapDef {
     /** Earth showing on the sides under the top blocks, reached `soilDepth` blocks down. */
     soil: Rgb;
     soilDepth: number;
-    /** Colour drift from block to block (share), and darker leaves on wooded blocks. */
+    /** Colour drift from block to block (share), darker leaves on wooded blocks, and how much richer than true the colours are. */
     patch: number;
     leaves: number;
+    saturation: number;
     /** Water: how much it glints and how fast. */
     water: { glint: number; speed: number };
-    /** Thin light along every block's edge (colour, width as a share of a block, strength). */
-    line: Rgb;
-    lineWidth: number;
-    lineGlow: number;
-    /** The rim's glow (colour, strength, width in blocks). */
-    rim: Rgb;
-    rimGlow: number;
-    rimWidth: number;
-    /** Faint bands of light rising through it (per metre, metres a second, strength). */
-    scan: { density: number; speed: number; glow: number };
-    /** A beam sweeping round over the land like a lighthouse (seconds a turn, width as share of a turn, strength). */
-    sweep: { seconds: number; width: number; glow: number };
-    /** Share of pixels drawn (the rest dithered away: a hint of see-through). */
-    opacity: number;
+    /** The magic's own colour: the runes, the dust, the light in the stone and round the edge. */
+    arcane: Rgb;
+    /** Glow on the outer sides (strength, width in metres) and from the stone underneath (strength). */
+    edgeGlow: number;
+    edgeWidth: number;
+    underGlow: number;
   };
-  /** Marks on it: beams over places and friends (radius, height in metres, glow), your own arrow, how many places and names. */
-  marks: { beam: number; beamHeight: number; beamGlow: number; pulse: number; you: number; places: number; names: number };
-  /** Opening: seconds, the width of the growing edge (metres), the share of it drawn as bare outlines, the rise's overshoot,
-   * and how much of the knee height it climbs up from your feet. */
-  open: { seconds: number; band: number; wire: number; overshoot: number; lift: number };
-  /** Closing: seconds (it sinks back to your feet from the rim inwards). */
+  /** The land floats as a torn-up clod: rock hangs under it, deepest in the middle (metres), thinnest at the rim, rough by this share. */
+  island: { depth: number; rim: number; rough: number; rock: Rgb };
+  /** A ring of runes on the ground under it: its radius (share of the land's), ring width (metres), glyphs round it,
+   * seconds a turn, strength. */
+  runes: { radius: number; width: number; glyphs: number; spin: number; glow: number };
+  /** Sparks of magic drifting up round it: how many (at most 32), size and how high they rise (metres), metres a second,
+   * seconds a turn round it, strength. */
+  motes: { count: number; size: number; height: number; rise: number; spin: number; glow: number };
+  /** Marks on it: soft pillars of light over places and friends (width, height in metres, glow, the glowing orb atop them),
+   * how fast they pulse, your own arrow, how many places and names. */
+  marks: { beam: number; beamHeight: number; beamGlow: number; orb: number; pulse: number; you: number; places: number; names: number };
+  /** Opening: seconds, the width of the growing edge (metres), how bright fresh land flares as it is conjured, the rise's
+   * overshoot, and how much of the knee height it climbs up from the ground. */
+  open: { seconds: number; band: number; glow: number; overshoot: number; lift: number };
+  /** Closing: seconds (it sinks back to the ground from the rim inwards). */
   close: { seconds: number };
 }

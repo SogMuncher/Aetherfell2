@@ -221,6 +221,11 @@ function frame(now: number): void {
   const menuYaw = now * 0.00004;
   renderer.miniMap.open = ui.mapOpen;
   renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt });
+  // The miniature folds away by itself when you walk off from where you opened it: the map key follows.
+  if (renderer.miniMap.folded) {
+    renderer.miniMap.folded = false;
+    if (ui.mapOpen) ui.toggle('map');
+  }
   audio.update(sim.state, sim.tiles, sim.matter, meEntity, dt);
   const st = renderer.stats;
   ui.update({
