@@ -11,6 +11,8 @@ export interface DropTarget {
   tag(id: ItemId, x: number, y: number): string | null;
   /** Let go here (only called where `tag` gave a word). */
   drop(id: ItemId, x: number, y: number, shown: number): void;
+  /** Shift-click: send the whole stack here with no place to aim at; false when this target can't take it now. */
+  send?(id: ItemId): boolean;
 }
 
 /**
@@ -210,6 +212,7 @@ export class BagArea {
     if (!d || d.pointer !== ev.pointerId) return;
     if (!d.ghost) {
       this.drag = null;
+      if (ev.shiftKey && this.targets.some((t) => t.send?.(d.id) === true)) return;
       this.click(d.id);
       return;
     }
