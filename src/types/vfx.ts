@@ -40,6 +40,8 @@ export interface ParticleDef {
   opacity: number;
   /** Largest size an effect may give it, in pixels (all particles are whole pixels of one size). */
   pixels: number;
+  /** Drawn as a streak along its flight: the last this many seconds of its path (a spark's or a drop's motion trail). None: one square. */
+  streak?: number;
   /** Multiplies its birth colour to get the colour it dies in. */
   dim: readonly [number, number, number];
 }
@@ -263,4 +265,29 @@ export interface ViewFeelDef {
     step: { rise: number; rate: number; most: number; deepest: number; reset: number };
     swim: { tread: number; still: number; rate: number; stroke: number; side: number };
   };
+}
+
+/** A ring of bent air thrown out by an event (content/airWarps.ts): drawn by the post pass bending what is behind it. */
+export interface AirRingDef {
+  /** The event type it comes from (at its x, y, z; else its entity's place). */
+  from: string;
+  /** Widest the ring grows (m); a spell's blast times its burst radius. */
+  size: number;
+  /** Seconds it takes to spread and die. */
+  last: number;
+  /** Pixels it bends the picture at its start, for a ring about 30 px across on screen (smaller far off). */
+  bend: number;
+  /** Metres over the event's place (or its entity's feet). */
+  height?: number;
+  /** Only when this field of the event (power, speed, strength) is at least `at`. */
+  over?: { field: string; at: number };
+}
+
+/** Air bent by heat and blasts, drawn in the post pass (render/vfx/airWarps.ts, gpu/gpuWarp.ts). */
+export interface AirWarpDef {
+  /** Most warps drawn at once (the shader's list). */
+  most: number;
+  /** Heat over big fires (burning ground and cells, campfires and hearths): the nearest `most` within `reach` m shimmer `tall` m up, `width` m each side, `bend` px. */
+  heat: { most: number; reach: number; tall: number; width: number; bend: number };
+  rings: readonly AirRingDef[];
 }

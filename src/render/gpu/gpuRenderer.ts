@@ -28,6 +28,7 @@ import { GpuHiZ } from './gpuHiZ';
 import { GpuSolid } from './gpuSolid';
 import { GpuSurfaceFog } from './gpuSurfaceFog';
 import type { FogStirs } from '../vfx/fogStirs';
+import type { WarpData } from './gpuWarp';
 import { GpuCasters } from './gpuCasters';
 import { GpuFarShade } from './gpuFarShade';
 import { GpuSprites } from './gpuSprites';
@@ -83,6 +84,8 @@ export interface GpuFrame {
   fogStirs: FogStirs;
   /** The map's miniature round you, while it is open or closing (null: none). */
   miniMap: MiniMapFrame | null;
+  /** Air bent by heat and blasts (post pass). */
+  airWarps?: WarpData;
   post: PostParams;
 }
 
@@ -268,7 +271,7 @@ export class GpuRenderer {
     const sun = sunOnScreen(cam, f.env);
     const edge = 1 - Math.max(0, Math.min(1, (Math.max(Math.abs(sun.sx), Math.abs(sun.sy)) - 1) / 0.3));
     const e = f.env;
-    this.post.finish(f.post, { bloom, clouds: this.clouds.cover, sun: [sun.sx * 0.5 + 0.5, sun.sy * 0.5 + 0.5, sun.seen * edge], sunCol: [e.sunR, e.sunG, e.sunB], time: f.time });
+    this.post.finish(f.post, { bloom, clouds: this.clouds.cover, sun: [sun.sx * 0.5 + 0.5, sun.sy * 0.5 + 0.5, sun.seen * edge], sunCol: [e.sunR, e.sunG, e.sunB], time: f.time, warps: f.airWarps, vp });
     if (timing && this.timer && this.query) gl.endQuery(this.timer.TIME_ELAPSED_EXT);
   }
 

@@ -35,6 +35,8 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
   is a 3D gust each frame (`FogStirs.gusts`); a particle inside takes on its speed at its kind's `gust` rate (smoke, leaves,
   flames, spell motes swirl; sparks, blood barely), and one lying still is lifted when the push could carry it. Nothing sent: all from events.
   `gpu/gpuMotes.ts` draws them: lit ones (glow < 0.5) in the surface pass, shining ones added after the light pass.
+  A kind with a `streak` (sparks, drops, blood, frost) is drawn as a line along its last `streak` s of flight, fading to the tail
+  (the point grown to cover it, the fragment keeping the line's pixels; at most `PARTICLE_RULES.streakMost` px).
   Each has an `opacity` (kind row or spawn); all fade out near the eye (`PARTICLE_RULES.near`). Spell parts are see-through
   by `SPELL_OPACITY` unless the look's `anchors` name them (bolt body always solid).
 - `vfx/particles.ts` + `particleKinds.ts`: events and emitters into it; spell motes keep their rune `look` pull/drag/swirl;
