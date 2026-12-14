@@ -150,7 +150,7 @@ export const RULES: RulesDef = {
   films: { every: 20, thin: 4, carry: 0.9, most: 0.4, spread: 0.06 },
   bleed: { perDamage: 0.12, most: 3 },
   current: { steep: [0.0002, 0.006], speed: 1.3, rush: [0.03, 0.2], rushSpeed: 3.5, grip: 50, spray: { tries: 240, reach: 24 }, bank: 3 },
-  sites: { fill: 180, keep: 280, stage: 360, gather: 70 },
+  sites: { fill: 180, keep: 280, stage: 360, gather: 70, warm: 1000 },
   chunks: { ahead: 4, rows: 32, lead: 4 },
   hireFee: 50,
   awake: 200,

@@ -127,6 +127,41 @@ function isWetAt(seed: number, x: number, y: number): boolean {
 
 const cache = new Map<string, SiteLayout | null>();
 const finalCache = new Map<string, SiteLayout>();
+/**
+ * A city's plan is several MB (its street grid, district map, thousands of buildings): only the most recently used few
+ * are kept in each cache. One asked for again is worked out again, the same (the world system warms the plans of
+ * cities the party comes near a few streets a step, so none is ever worked out in one long step where anyone is).
+ */
+const CITY_KEEP = 6;
+
+/** Keys of each cache's cities, least recently used first (a handful: asking the same city again is one comparison). */
+const order = new Map<Map<string, unknown>, string[]>([[cache, []], [finalCache, []]]);
+
+/** The cached place at `key`; a city is marked used last. */
+function recall<T extends SiteLayout | null>(m: Map<string, T>, key: string): T | undefined {
+  const hit = m.get(key);
+  if (hit?.layout.shape === 'city') {
+    const o = order.get(m)!;
+    if (o[o.length - 1] !== key) {
+      const i = o.indexOf(key);
+      if (i >= 0) o.splice(i, 1);
+      o.push(key);
+    }
+  }
+  return hit;
+}
+
+/** Keeps `v` at `key`; past CITY_KEEP cities the least recently used city plans go. */
+function keep<T extends SiteLayout | null>(m: Map<string, T>, key: string, v: T): void {
+  const o = order.get(m)!;
+  if (m.size > (m === cache ? 4096 : 1024)) (m.clear(), (o.length = 0));
+  m.set(key, v);
+  if (v?.layout.shape !== 'city') return;
+  const i = o.indexOf(key);
+  if (i >= 0) o.splice(i, 1);
+  o.push(key);
+  while (o.length > CITY_KEEP) m.delete(o.shift()!);
+}
 const finishing = new Set<string>();
 
 
@@ -190,7 +225,7 @@ function finalStep(seed: number, rx: number, ry: number, rawGround: (x: number, 
   const l = site?.layout;
   if (!site || l?.shape !== 'city' || !gateRule.current || site.gates.length === 0) return site;
   const key = `${seed}:${rx}:${ry}`;
-  const done = finalCache.get(key);
+  const done = recall(finalCache, key);
   if (done) return done;
   if (finishing.has(key)) return site;
   finishing.add(key);
@@ -200,8 +235,7 @@ function finalStep(seed: number, rx: number, ry: number, rawGround: (x: number, 
     const c = advance(`final:${key}`, () => cityPlanSteps(seed, rx, ry, site.cx, site.cy, l, wetter(seed), open), slices);
     if (!c) return undefined;
     const out = finish(seed, { ...site, plan: c.plan, index: indexPlan(c.plan), paint: c.paint, mouths: c.mouths, gates: c.gates, houses: c.houses, square: c.square, gathers: c.gathers, signs: c.signs, streets: c.streets, districtAt: c.districtAt, grounds: c.grounds }, wetter(seed));
-    if (finalCache.size > 1024) finalCache.clear();
-    finalCache.set(key, out);
+    keep(finalCache, key, out);
     return out;
   } finally {
     finishing.delete(key);
@@ -268,7 +302,7 @@ export function rawSiteInRegion(seed: number, rx: number, ry: number, rawGround:
 
 function rawStep(seed: number, rx: number, ry: number, rawGround: (x: number, y: number) => number, slices: number): SiteLayout | null | undefined {
   const key = `${seed}:${rx}:${ry}`;
-  const hit = cache.get(key);
+  const hit = recall(cache, key);
   if (hit !== undefined) return hit;
   const sp = siteSpot(seed, rx, ry, rawGround);
   const def = sp ? CONTENT.sites[sp.kind] : undefined;
@@ -278,9 +312,8 @@ function rawStep(seed: number, rx: number, ry: number, rawGround: (x: number, y:
     c = advance(`raw:${key}`, () => cityPlanSteps(seed, rx, ry, sp.cx, sp.cy, l, wetter(seed)), slices);
     if (!c) return undefined;
   }
-  if (cache.size > 4096) cache.clear();
   const site = sp && def ? layout(seed, sp.kind, def, rx, ry, sp.cx, sp.cy, c) : null;
-  cache.set(key, site);
+  keep(cache, key, site);
   return site;
 }
 
