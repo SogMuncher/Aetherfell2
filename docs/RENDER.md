@@ -47,6 +47,8 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
   out. A thrown thing breaking on impact (`shatter`, thrown `itemBroke`) bursts: some flung back off what it hit, a spray round, never faster than `shatter.energy` x its speed. A death never bursts. Crumbs carry the thing's
   velocity; a weapon hit (`hit.knock`, `angle`, `power`) knocks the pixels in its path (a band along the blade's analog angle; sweep: middle band, overhead: vertical
   band, thrust: centre hole; size by charge) at the shove speed. artSmoke checks cut shape and energy. Numbers in `CRUMBLE`.
+- `vfx/footfalls.ts`: a footstep or a landing on loose ground (a material's `kick`: earth, sand, snow, ash, peat, grass) throws its `debris`
+  back off the heel, more at a run, and a hard landing a low ring; wet ground throws mud; a 3D floor counts as what it is made of. Numbers in `FOOTFALL`.
 - `vfx/breaks.ts`: routes every break event (death, shatter, itemBroke, tileBroken) to the crumble, no per-thing code:
   items broken in hands use their bag picture, tiles their billboard or a panel of their wall surface. No dust bursts.
 
