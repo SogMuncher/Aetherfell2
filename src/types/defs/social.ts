@@ -21,6 +21,10 @@ export type QuestTemplate = QuestWords &
 
 export interface QuestWords {
   reward: number;
+  /** How often it is offered beside the job's other quests (default 1). */
+  weight?: number;
+  /** Only offered at these kinds of place (default: wherever the job lives). */
+  sites?: readonly SiteId[];
   /** {place} = the village name. */
   title: string;
   /** Dialogue option that asks about it. */
@@ -121,7 +125,8 @@ export interface TalkDef {
   /** Asked for news, people pass on a deed they know of: lines by deed ({doer}, {whom}, {place}, {when}); `when` = today, yesterday, earlier. */
   gossip: { lines: Readonly<Record<string, readonly string[]>>; mine: Readonly<Record<string, readonly string[]>>; when: readonly [string, string, string] };
   /** Small talk between folk: per subject the opener and the answer, warm (good) or put off (bad). */
-  small: Readonly<Record<string, { ask: readonly string[]; good: readonly string[]; bad: readonly string[] }>>;
+  /** Small-talk subjects: lines to raise it and to answer well or badly; `weight` how often it comes up (default 1), `roles` only these jobs raise it. */
+  small: Readonly<Record<string, { ask: readonly string[]; good: readonly string[]; bad: readonly string[]; weight?: number; roles?: readonly string[] }>>;
   /** Hiring folk into the party: option labels ({fee}) and their answers. */
   party: { hire: string; joined: string; broke: string; gear: string; dismiss: string; left: string };
   /** Doors kept at night (tile `watch`): how long they leave it open, their answer, and the notice at a barred one. */
