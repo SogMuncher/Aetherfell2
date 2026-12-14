@@ -143,6 +143,7 @@ export const CIVIC_STRUCTURES: Record<string, StructureDef> = {
   },
   church: {
     name: 'church',
+    gather: { r: 5, weight: 7 },
     form: 'house',
     width: [9, 11],
     depth: [14, 16],

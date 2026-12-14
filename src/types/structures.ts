@@ -71,6 +71,8 @@ export interface StructureDef {
   passage?: PassageDef;
   /** Folk this building's routine sends here stand outside its front, either side of the door (a gate's watch keeps it from outside). */
   post?: 'front';
+  /** Folk gather out in front of it (church steps, a market hall's porch): a spot `r` m across, drawing them as `weight`. */
+  gather?: { r: number; weight: number };
 }
 
 /**
