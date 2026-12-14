@@ -9,6 +9,7 @@ import { CellGrid, type Outline, at, bowed, depthIn, outline, pointAt, radiusAt 
 import { cityWall, gateSpot, outward } from './cityWall';
 import { BUILD_IN, districtMap } from './cityQuarters';
 import { type Lots, MAIN, PLAZA, STREET, landmarks, lineStreets } from './cityLots';
+import { groundGathers, groundIndex, groundTileAt, layGrounds } from './cityGrounds';
 
 /** Is there water at this spot? (Supplied by the world: rivers and lakes are not built on.) */
 /** Water at a spot, or (with `margin`) within that many metres of it. */
@@ -174,6 +175,13 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
   const heart = weighted(l.centre.heart, rr(5)(1)) ?? 'keep';
   landmarks(L, cx, cy, [{ structure: heart, at: [0, 0], rot: 2 }, ...l.centre.landmarks], 10);
   map.quarters.forEach((q, i) => landmarks(L, q.x, q.y, q.kind.landmarks, 100 + i * 10));
+  // Open grounds among the houses, suited to how well off each district is: parks and closes for the rich, commons for the poor.
+  const raised: Record<string, number> = {};
+  for (const p of plan) raised[p.id] = (raised[p.id] ?? 0) + 1;
+  const gc = l.grounds?.count ?? [0, 0];
+  const grounds = l.grounds ? layGrounds(L, l.grounds.kinds, gc[0] + Math.floor(rr(6)(1) * (gc[1] - gc[0] + 1)), { x: cx, y: cy, r: P }, wet, raised) : [];
+  for (const g of grounds) if (g.def.sign) sign(g.mx + 1, g.y0 + 1, g.def.sign);
+  const groundsAt = groundIndex(grounds);
   const dwellings: House[] = [];
   yield;
   for (const { s, def } of yield* lineStreets(L, [...mains, ...rings, ...spokes])) if (def.dwelling !== false) dwellings.push(houseFor(s));
@@ -192,6 +200,10 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
     // A district's own banks (mud along a poor quarter's river), off its streets.
     const bank = c !== MAIN && c !== PLAZA && c !== STREET ? map.at(x, y)?.river?.bank : undefined;
     if (bank && wet(x, y, bank.within)) return CONTENT.tileIds[bank.tile] ?? null;
+    if (c < STREET && grounds.length) {
+      const t = groundTileAt(groundsAt, seed, x, y, (a, b) => grid.get(a, b));
+      if (t !== null) return t;
+    }
     if (c === MAIN || c === PLAZA) return l.tiles.main;
     if (c === STREET) return map.paving(x, y).street;
     return depthIn(o, x + 0.5, y + 0.5) >= -14 ? map.paving(x, y).ground : null;
@@ -215,5 +227,5 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
     if (++rows % 8 === 0) yield;
   }
   const mouths = wall.gates.map((g) => ({ x: g.x + outward(g.side).x * OUT, y: g.y + outward(g.side).y * OUT }));
-  return { plan, houses, paint, radius: o.max + 14, square: { x: cx, y: cy + Math.floor(P * 0.6) }, gathers: [{ x: cx, y: cy, r: P - 2, w: P }, ...map.quarters.map((q) => ({ x: q.x, y: q.y, r: q.kind.plaza - 1, w: q.kind.plaza }))], mouths, footprint, gates: wall.gates.map((g) => ({ x: g.x, y: g.y })), signs, streets, districtAt: map.at };
+  return { plan, houses, paint, radius: o.max + 14, square: { x: cx, y: cy + Math.floor(P * 0.6) }, gathers: [{ x: cx, y: cy, r: P - 2, w: P }, ...map.quarters.map((q) => ({ x: q.x, y: q.y, r: q.kind.plaza - 1, w: q.kind.plaza })), ...groundGathers(grounds)], mouths, footprint, gates: wall.gates.map((g) => ({ x: g.x, y: g.y })), signs, streets, districtAt: map.at, grounds: grounds.map((g) => ({ name: g.def.name, x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1 })) };
 }

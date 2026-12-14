@@ -107,6 +107,13 @@ export interface SiteLayout {
   paint?: (x: number, y: number) => TileKind | null;
   /** The city district at a cell (how it meets its river: banks, walls, bridges). */
   districtAt?: (x: number, y: number) => DistrictDef | undefined;
+  /** A city's open grounds (parks, commons, a cathedral's close): their name and whole-cell box. */
+  grounds?: NamedRect[];
+}
+
+/** A named whole-cell box. */
+export interface NamedRect extends Rect {
+  name: string;
 }
 
 
@@ -192,7 +199,7 @@ function finalStep(seed: number, rx: number, ry: number, rawGround: (x: number, 
     if (!open) return site;
     const c = advance(`final:${key}`, () => cityPlanSteps(seed, rx, ry, site.cx, site.cy, l, wetter(seed), open), slices);
     if (!c) return undefined;
-    const out = finish(seed, { ...site, plan: c.plan, index: indexPlan(c.plan), paint: c.paint, mouths: c.mouths, gates: c.gates, houses: c.houses, square: c.square, gathers: c.gathers, signs: c.signs, streets: c.streets, districtAt: c.districtAt }, wetter(seed));
+    const out = finish(seed, { ...site, plan: c.plan, index: indexPlan(c.plan), paint: c.paint, mouths: c.mouths, gates: c.gates, houses: c.houses, square: c.square, gathers: c.gathers, signs: c.signs, streets: c.streets, districtAt: c.districtAt, grounds: c.grounds }, wetter(seed));
     if (finalCache.size > 1024) finalCache.clear();
     finalCache.set(key, out);
     return out;
@@ -282,7 +289,7 @@ function layout(seed: number, kind: LocationKind, def: SiteDef, rx: number, ry: 
   const wet = wetter(seed);
   const name = siteName(seed, rx, ry, kind);
   if (l.shape === 'city' && c) {
-    return finish(seed, { kind, rx, ry, cx, cy, radius: c.radius, name, layout: l, houses: c.houses, plan: c.plan, index: indexPlan(c.plan), square: c.square, gathers: c.gathers, paint: c.paint, mouths: c.mouths, footprint: c.footprint, gates: c.gates, signs: c.signs, streets: c.streets, districtAt: c.districtAt, mounds: [], workplaces: [] }, wet);
+    return finish(seed, { kind, rx, ry, cx, cy, radius: c.radius, name, layout: l, houses: c.houses, plan: c.plan, index: indexPlan(c.plan), square: c.square, gathers: c.gathers, paint: c.paint, mouths: c.mouths, footprint: c.footprint, gates: c.gates, signs: c.signs, streets: c.streets, districtAt: c.districtAt, grounds: c.grounds, mounds: [], workplaces: [] }, wet);
   }
   const v = l.shape === 'village' ? villageLayout(seed, l, rx, ry, cx, cy, wet) : { houses: [], plan: [] };
   const r = def.radius;

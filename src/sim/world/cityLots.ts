@@ -33,7 +33,7 @@ function clear(L: Lots, x0: number, y0: number, x1: number, y1: number, onPlaza:
 }
 
 /** Do all four corners of the box keep `keepIn` metres inside the wall? */
-function inside(L: Lots, x0: number, y0: number, x1: number, y1: number): boolean {
+export function inside(L: Lots, x0: number, y0: number, x1: number, y1: number): boolean {
   for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]] as const) if (depthIn(L.o, x + 0.5, y + 0.5) < L.keepIn) return false;
   return true;
 }

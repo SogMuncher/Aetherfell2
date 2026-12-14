@@ -68,6 +68,8 @@ export interface DistrictDef {
   sign?: string;
   /** How it meets a river running through it (default: the town's bridges, plain banks). */
   river?: DistrictRiver;
+  /** How well off it is, 0 the poorest .. 1 the richest (default 0.5): which grounds (parks, closes, commons) suit it. */
+  wealth?: number;
 }
 
 /** A district's river: its bridges, its banks. Tile ids. */
@@ -80,6 +82,31 @@ export interface DistrictRiver {
   bank?: { tile: string; within: number };
   /** A retaining wall: the bank filled with `block` up to the street, a low wall (`edge` shape, default 'parapet') along the water. */
   wall?: { block: string; edge?: string };
+}
+
+/**
+ * Open ground a city lays out among its houses, suited to how well off the district round it is: a park, a common, an
+ * orchard, a cathedral's close, a castle's grounds (sim/world/cityGrounds.ts). A new kind is a new row of data.
+ */
+export interface GroundDef {
+  name: string;
+  weight: number;
+  /** The district wealth (0 poor .. 1 rich) it suits. */
+  wealth: readonly [number, number];
+  /** Metres across, [low, high]. */
+  size: readonly [number, number];
+  /** At most this many in one city (default: any number). */
+  most?: number;
+  /** A building raised in its middle, its front toward the city's heart (left out: open ground). */
+  structure?: string;
+  /** Tile ids: its ground; a rim round it, open where paths and streets cross; paths crossing its middle; a tile at the very middle. */
+  tiles: { ground: string; rim?: string; path?: string; middle?: string };
+  /** Tiles strewn over its open ground, each on that share of the cells (trees, flowers, woodpiles). */
+  strew?: readonly { tile: string; share: number }[];
+  /** How many folk it draws to gather there, like a plaza of that width (left out: none). */
+  gather?: number;
+  /** What the sign where its north path meets its edge reads. */
+  sign?: string;
 }
 
 /** A building set in the middle of a city, at an offset from its centre, its front towards the middle. */
@@ -139,6 +166,8 @@ export interface CityLayout {
   tiles: { main: TileKind; street: TileKind; ground: TileKind };
   /** Most people who live in it. */
   residents: number;
+  /** Open grounds laid among its houses: `count` of them ([low, high], rolled per city), each a kind from `kinds` that suits the district where it falls. */
+  grounds?: { count: readonly [number, number]; kinds: readonly GroundDef[] };
   /**
    * A megacity: the old city is only its `heart` (that many metres round the plaza, where `districts` lie); the rest is split
    * into quarters about `spacing` metres apart, each of a kind picked by weight, with its own plaza, landmarks, districts and
