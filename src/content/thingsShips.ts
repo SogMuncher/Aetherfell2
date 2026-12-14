@@ -1,6 +1,33 @@
-// Airships and what is fitted aboard them: hulls (content/crafts.ts), stations, hold, lanterns, anchor, ladder, propeller, plank
+// Airships and what is fitted aboard them: hulls (content/crafts.ts), stations, hold, lanterns, anchor, ladder, propeller, plank, deck dressing
 import type { CraftDef, ThingDef, ThingId } from '../types';
 import { AIRSHIP, SKY_COG, SKY_SKIFF, SKY_SLOOP } from './crafts';
+
+/** A fitting that only dresses the ship (art in content/shipDeckProps.ts): fixed aboard, walked through, never in the way. */
+const deck = (name: string, sprite: string, height: number, material: ThingDef['material'] = 'wood', extra: Partial<ThingDef> = {}): ThingDef => ({
+  name,
+  body: { radius: 0.3, height, mass: 20, solid: false, anchored: true },
+  material,
+  sprite,
+  ...extra,
+});
+
+/** What makes a ship look lived in: placed per kind by its plan (content/crafts.ts). */
+const DECK_THINGS: Record<ThingId, ThingDef> = {
+  shipBell: deck('ship\'s bell', 'shipBell', 0.9, 'metal'),
+  // Pennants are vanes, like the windsock: they stream downwind.
+  pennantRed: deck('pennant', 'pennantRed', 1.8, 'cloth', { vane: true }),
+  pennantGold: deck('pennant', 'pennantGold', 1.8, 'cloth', { vane: true }),
+  pennantBlue: deck('pennant', 'pennantBlue', 1.8, 'cloth', { vane: true }),
+  pennantWhite: deck('pennant', 'pennantWhite', 1.8, 'cloth', { vane: true }),
+  figurehead: deck('figurehead', 'figurehead', 1),
+  skullhead: deck('horned skull', 'skullhead', 1, 'stone'),
+  hammock: deck('hammock', 'hammock', 1, 'cloth'),
+  galleyStove: deck('galley stove', 'galleyStove', 0.8, 'metal', { light: { r: 1, g: 0.6, b: 0.3, radius: 5, flicker: 0.25, flame: true, at: 0.3 } }),
+  chartTable: deck('chart table', 'chartTable', 0.95),
+  ropeCoil: deck('coil of rope', 'ropeCoil', 0.2, 'cloth'),
+  sandbags: deck('ballast bags', 'sandbags', 1, 'cloth'),
+  cargoNet: deck('netted cargo', 'cargoNet', 0.8, 'cloth'),
+};
 
 /** A ship: its hull is cells of the 3D layer flown as one frame; from afar its picture (`<id>Far`) stands in for them, seen out to 1.5 km. */
 const ship = (id: string, name: string, craft: CraftDef): ThingDef => ({
@@ -23,7 +50,11 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     name: 'ship\'s wheel',
     body: { radius: 0.45, height: 1.4, mass: 120, solid: false, anchored: true },
     material: 'wood',
-    station: { channel: 'helm', axis: 'strafe', rate: 1.2, decay: 1.4, seat: [-0.9, 0], text: 'Take the wheel', gauge: 9 },
+    // At the wheel the whole ship is in hand: A/D steer, W/S set the throttle (it holds), Space/Shift climb and sink.
+    station: {
+      channel: 'helm', axis: 'strafe', rate: 1.2, decay: 1.4, seat: [-0.9, 0], text: 'Take the wheel', gauge: 9,
+      works: [{ channel: 'throttle', axis: 'forward', rate: 0.5 }, { channel: 'lift', axis: 'rise', rate: 1, decay: 1.4 }],
+    },
     sprite: 'shipWheel',
   },
   throttleLever: {
@@ -111,4 +142,5 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     onJump: [{ type: 'push', force: 10, lift: 9 }],
     sprite: null,
   },
+  ...DECK_THINGS,
 };

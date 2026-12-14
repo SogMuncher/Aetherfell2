@@ -4,7 +4,7 @@ import { CONTENT, motionOf, thingDef } from '../../content';
 import { rhash } from '../color';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { viewBand } from './bodyPaint';
-import { ArtBank, artVariants, assemble, poseFrames, variantSeed, type Pose } from './assembler';
+import { ArtBank, BODY_STEPS, artVariants, assemble, poseFrames, variantSeed, type Pose } from './assembler';
 import { airFor, bodyCues, postureFor, postureFrame, type CueWorld } from './bodyCues';
 import { artColours, artFeatures } from './artGrow';
 import { dressed, outfitted } from './gearArt';
@@ -95,6 +95,8 @@ export function lookDress(look: BodyLook | undefined, dress: DressDef | undefine
 const SIDE_STICK = 0.2;
 /** Within this many metres of the eye a body's upper-body twist is painted; past it the twist is too few pixels to see. */
 const TWIST_NEAR = 10;
+/** Within this many metres of the eye a walking body is shown from half sides as well (16 in all). */
+const FINE_NEAR = 16;
 
 /**
  * Every entity with an art recipe goes through here. Things with a gait face where they go and
@@ -283,10 +285,13 @@ export class ArtSprites {
       const rf = rx * Math.cos(a) + ry * Math.sin(a);
       const rs = -rx * Math.sin(a) + ry * Math.cos(a);
       const n = bank.nviews;
+      // A walking body near the eye is shown from half sides too (BODY_STEPS); farther, whole sides only.
+      // A blow is over in moments: it keeps to whole sides (its pictures are many and each is seen only briefly).
+      const k = bank.fine && !act && (e.pos.x - p.cam.x) ** 2 + (e.pos.y - p.cam.y) ** 2 < FINE_NEAR * FINE_NEAR ? BODY_STEPS : 1;
       const v = (Math.atan2(rs, rf) / (Math.PI * 2)) * n;
       let off = v - tr.dir;
       off -= Math.round(off / n) * n;
-      if (tr.dir < 0 || Math.abs(off) > 0.5 + SIDE_STICK) tr.dir = ((Math.round(v) % n) + n) % n;
+      if (tr.dir < 0 || Math.abs(off) > (0.5 + SIDE_STICK) / k || (k === 1 && tr.dir % 1 !== 0)) tr.dir = ((((Math.round(v * k) / k) % n) + n) % n);
       dir = tr.dir;
     }
     // How steeply the eye looks down on a still thing (to its middle) picks how far down it is painted from.

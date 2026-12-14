@@ -20,6 +20,12 @@ export { MOVE_FRAMES, poseFrames, poseSolids, solidBox, type Pose } from './posi
 export const VIEW_DIRS = 8;
 /** Sides of a still thing standing in the world: one pose, so twice the sides costs little and it turns smoothly as you walk round it. */
 export const STILL_VIEWS = 16;
+/**
+ * Pictures between two of the VIEW_DIRS sides of a body that walks (it turns all the time, so near the eye it is painted
+ * in half steps too: 16 sides). Half sides are asked for as `dir` x.5; far off only whole sides are asked for, so crowds
+ * paint no more than before, and out of time a half side is stood in for by the whole side beside it.
+ */
+export const BODY_STEPS = 2;
 const DEFAULT_PPM = 10;
 
 /** One built individual, ready to pose and paint. */
@@ -103,8 +109,11 @@ export class ArtBank {
     this.nviews = artViews(asm.def, this.banded);
     this.bands = this.banded ? Math.max(1, Math.min(LOW_VIEW.bands.length, Math.round(asm.def.above ?? LOW_VIEW.bands.length))) : 1;
     this.flows = !!asm.def.gait && asm.joints.some((j) => j.part.flow);
+    this.fine = !!asm.def.gait && this.nviews > 1;
     this.lean = grounded ? lowViewLean(asm.def, poseSolids(asm, 'idle', 0)) : 0;
   }
+  /** A body that walks: also painted from half sides (BODY_STEPS). */
+  readonly fine: boolean;
   /** How far the view dips below level when painting this thing at least (0 for most). */
   private readonly lean: number;
   /** A still thing standing in the world: painted at the lean of how steeply it is looked down on (LOW_VIEW.bands). */
@@ -143,31 +152,38 @@ export class ArtBank {
     const nf = poseFrames(this.asm.def, pose);
     const f = ((frame % nf) + nf) % nf;
     const n = this.nviews;
-    const d = n === 1 ? 0 : ((dir % n) + n) % n;
+    const k = this.fine ? BODY_STEPS : 1;
+    const d = n === 1 ? 0 : ((((Math.round(dir * k) / k) % n) + n) % n);
     const a = this.flows ? air : 0;
     const lean = this.banded ? Math.max(this.lean, LOW_VIEW.bands[Math.min(band, this.bands - 1)] ?? 0) : this.lean;
     const key = `${pose}|${a}|${f}|${d}|${lean}|${tk}`;
     const hit = this.pics.get(key);
     this.stoodIn = false;
     if (hit) return hit;
+    const side = Math.round(d * k);
     if (performance.now() > budgetEnd) {
       this.stoodIn = true;
-      // Out of time: stand in with a picture that FACES THE SAME WAY (this moment untwisted, another moment of this
-      // pose, then of any pose), so it never turns sideways; one side it was never drawn from is painted anyway.
+      // Out of time: stand in with a picture that FACES THE SAME WAY (this moment untwisted, a half side's whole side
+      // beside it, another moment of this pose, then of any pose), so it never turns sideways; one side it was never
+      // drawn from is painted anyway.
       const plain = tk ? this.pics.get(`${pose}|${a}|${f}|${d}|${lean}|`) : undefined;
       if (plain) return plain;
-      for (let k = 1; k < nf; k++) {
-        const near = this.pics.get(`${pose}|${a}|${(f + k) % nf}|${d}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${(f + k) % nf}|${d}|${lean}|`);
+      if (d % 1) {
+        const whole = this.pics.get(`${pose}|${a}|${f}|${Math.floor(d)}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${f}|${Math.ceil(d) % n}|${lean}|${tk}`);
+        if (whole) return whole;
+      }
+      for (let j = 1; j < nf; j++) {
+        const near = this.pics.get(`${pose}|${a}|${(f + j) % nf}|${d}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${(f + j) % nf}|${d}|${lean}|`);
         if (near) return near;
       }
-      const side = this.sides[d];
-      if (side?.length) return side[side.length - 1]!;
+      const drawn = this.sides[side] ?? (d % 1 ? this.sides[side - 1] ?? this.sides[(side + 1) % (n * k)] : undefined);
+      if (drawn?.length) return drawn[drawn.length - 1]!;
     }
     this.stoodIn = false;
     const room = this.roomOf(pose);
     const s = paintSolids(poseSolids(this.asm, pose, f, a, twist), this.asm.ppm, (d / n) * Math.PI * 2, this.hand, room.radius, room.top, this.cards, lean, this.scene);
     this.pics.set(key, s);
-    (this.sides[d] ??= []).push(s);
+    (this.sides[side] ??= []).push(s);
     return s;
   }
 }
