@@ -60,13 +60,14 @@ export function packWarps(warps: WarpData | undefined, vp: Float32Array | undefi
     const z = d[o + 2]!;
     const kind = d[o + 4]!;
     const c = project(x, y, z);
-    if (c[3] < 0.3) continue;
-    // Its size on screen: the reach (and heat's column) measured upward from its middle.
+    // Its size on screen: the reach (and heat's column) measured upward from its middle. Any of them behind or level with
+    // the eye would stretch it across the whole view (a fire beside or behind you while you look down), so none is drawn.
     const up = project(x, y, z + d[o + 3]!);
-    const reach = Math.hypot(up[0] - c[0], up[1] - c[1]);
     const top = kind > 0.5 ? project(x, y, z + d[o + 7]!) : c;
+    if (!(c[3] >= 0.3 && up[3] >= 0.3 && top[3] >= 0.3)) continue;
+    const reach = Math.hypot(up[0] - c[0], up[1] - c[1]);
     const tall = Math.hypot(top[0] - c[0], top[1] - c[1]);
-    if (reach < 1 || c[0] < -reach * 2 || c[0] > w + reach * 2 || c[1] < -reach * 2 - tall || c[1] > h + reach * 2) continue;
+    if (!(reach >= 1) || !(tall >= 0) || c[0] < -reach * 2 || c[0] > w + reach * 2 || c[1] < -reach * 2 - tall || c[1] > h + reach * 2) continue;
     // Close by it would cover the whole view: fade it out as it grows past its share of the screen.
     const size = Math.max(reach * 2, tall);
     const near = 1 - Math.min(1, Math.max(0, (size - f0 * h) / ((f1 - f0) * h)));
