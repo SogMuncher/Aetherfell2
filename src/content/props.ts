@@ -28,8 +28,9 @@ function barrel(o: { tarred: boolean }): ArtDef {
     band(0.312, 0.88, 0.03, 'hoop'),
     band(0.35, 0.36, 0.025, 'hoop'),
     band(0.35, 0.62, 0.025, 'hoop'),
-    // Dark seams between the staves, a lid of boards, or a tap low on the belly.
-    { shape: 'box', feature: 'staves', count: [10, 12], size: [0.012, 0.4, 0.012], spread: 0.34, raise: 0.08, color: 'seam' },
+    // Seams between the staves (a shade under the wood, few enough to leave whole staves between: at 20 px/m each is a
+    // full pixel, and a dozen near-black ones read as a cage), a lid of boards, or a tap low on the belly.
+    { shape: 'box', feature: 'staves', count: [6, 8], size: [0.012, 0.4, 0.012], spread: 0.34, raise: 0.08, color: 'seam' },
     { shape: 'drum', feature: 'lid', align: true, size: [0.29, 0.015, 0], raise: 0.96, color: 'wood', surface: 'wood' },
     { shape: 'drum', feature: 'tap', at: [0.37, 0.2, 0], tilt: 90, size: [0.025, 0.05, 0.025], color: 'hoop', surface: 'metal' },
   ];
@@ -38,7 +39,7 @@ function barrel(o: { tarred: boolean }): ArtDef {
     parts.push({ shape: 'drum', align: true, size: [0.05, 0.02, 0], raise: 0.95, offset: [0.15, 0, 0], color: '#1e1812' });
     parts.push({ shape: 'box', align: true, size: [0.04, 0.3, 0.06], raise: 0.35, offset: [0.33, 0, 0], color: '#1e1812' });
   }
-  return { ppm: 20, variants: 3, vary: 0.06, features: { staves: 0.6, lid: 0.5, tap: 0.2 }, build: { tall: [0.8, 1.12], wide: [0.9, 1.1] }, colors: { wood: [o.tarred ? '@tarred' : '@plank'], hoop: ['@iron', '@brass'], seam: ['#2a1c12'] }, parts };
+  return { ppm: 20, variants: 3, vary: 0.06, features: { staves: 0.6, lid: 0.5, tap: 0.2 }, build: { tall: [0.8, 1.12], wide: [0.9, 1.1] }, colors: { wood: [o.tarred ? '@tarred' : '@plank'], hoop: ['@iron', '@brass'], seam: ['#4a3322', '#43301f'] }, parts };
 }
 
 function urn(o: { sealed: boolean }): ArtDef {
