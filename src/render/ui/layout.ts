@@ -41,6 +41,16 @@ export const LAYOUT_CSS = `
 #ui .craftbook .rune.ready, #ui .craftbook .rune.on { opacity: 1; }
 #ui .craftbook .rune.ready small { color: var(--gold); }
 #ui .craftbook .short, #ui .craftbook .doing.away { color: var(--warn); }
+#ui .craftbook details.group { margin: 2px 0; }
+#ui .craftbook summary { list-style: none; display: flex; justify-content: space-between; padding: 3px 4px; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--edge); }
+#ui .craftbook summary::-webkit-details-marker { display: none; }
+#ui .craftbook summary::before { content: '▸'; margin-right: 6px; color: var(--dim); }
+#ui .craftbook details[open] > summary::before { content: '▾'; }
+#ui .craftbook summary small { margin-left: auto; color: var(--dim); letter-spacing: 0; }
+#ui .craftbook summary small.ready { color: var(--gold); }
+#ui .craftbook details > .grid { padding: 6px 0 4px; }
+#ui .craftbook .dial { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+#ui .craftbook .dial small { min-width: 96px; }
 #ui .bag { right: 16px; top: 44px; max-width: calc(100cqw - 32px); box-sizing: border-box; }
 #ui .bag .bag-title { display: flex; justify-content: space-between; align-items: center; cursor: move; touch-action: none; }
 #ui .sack .bag-title { position: absolute; right: 18px; top: 4px; z-index: 2; }

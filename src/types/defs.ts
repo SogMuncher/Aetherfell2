@@ -8,7 +8,7 @@ import type { MakingRules } from './player';
 import type { BarkRules, BarkSet } from './defs/speech';
 import type { GearTables } from './gear';
 import type { HudTheme, RulesDef } from './defs/rules';
-import type { RecipeDef } from './defs/recipes';
+import type { CraftGroupDef, RecipeDef } from './defs/recipes';
 import type { MiniMapDef, UiLookDef } from './defs/ui';
 import type { ItemDef } from './defs/items';
 import type { ArtDef, ArtId, MoveDef, MoveId, PostureDef } from './art';
@@ -32,6 +32,7 @@ export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/
 export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/handling';
 export type { ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
 export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules } from './defs/rules';
+export type { CraftGroupDef, CraftMakes } from './defs/recipes';
 export type { YieldDef, RecipeDef, RecipeTake, HitchDef, GatherRules, CarryRules, CraftRules } from './defs/recipes';
 export type { NeedId, NeedPlace, NeedDef, ErrandDef, ErrandStage, Errand, LifeRules } from './defs/needs';
 export type { UiGrain, UiMaterialDef, UiPieceId, UiPieceDef, UiLookDef, UiShapeDef, MiniMapDef } from './defs/ui';
@@ -69,6 +70,8 @@ export interface Content {
   structures: Readonly<Record<string, StructureDef>>;
   /** What can be made from what (content/recipes.ts). */
   recipes: Readonly<Record<string, RecipeDef>>;
+  /** The making window's dropdowns, in the order shown (content/craftGroups.ts). */
+  craftGroups: readonly CraftGroupDef[];
   roles: Readonly<Record<RoleId, RoleDef>>;
   /** What people need and the errands that meet it (content/needs.ts). */
   needs: Readonly<Record<string, NeedDef>>;
