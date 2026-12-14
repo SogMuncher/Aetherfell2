@@ -44,7 +44,7 @@ const VOICES = { soft: 160, hard: 320, matters: 0.2 };
  * How far ahead the browser renders sound. 'interactive' (the default, ~10 ms) leaves no slack: a busy frame on a
  * loaded machine starves it and the output crackles. 'balanced' (~20-40 ms) keeps it fed; still fine for footsteps and hits.
  */
-const OUTPUT: { latency: AudioContextLatencyCategory } = { latency: 'balanced' };
+const OUTPUT: { latency: AudioContextLatencyCategory; lead: [number, number] } = { latency: 'balanced', lead: [0.005, 0.03] };
 
 export class AudioEngine {
   /** Live one-shot sources. */
@@ -52,6 +52,8 @@ export class AudioEngine {
   /** Positioned outputs, shared by importance. */
   readonly emitters: Emitters;
   readonly ctx: AudioContext;
+  /** Seconds ahead of the clock that new sounds start (see `now`). */
+  private readonly lead: number;
   readonly master: GainNode;
   readonly sfx: GainNode;
   readonly amb: GainNode;
@@ -68,6 +70,7 @@ export class AudioEngine {
   constructor() {
     const ctx = new AudioContext({ latencyHint: OUTPUT.latency });
     this.ctx = ctx;
+    this.lead = Math.min(OUTPUT.lead[1], Math.max(OUTPUT.lead[0], ctx.baseLatency || 0));
     this.master = ctx.createGain();
     this.master.gain.value = 0.6;
     const hp = ctx.createBiquadFilter();
@@ -149,8 +152,13 @@ export class AudioEngine {
     return buf;
   }
 
+  /**
+   * When a sound asked for now can start. The browser renders several blocks at a time, and while it does the clock the
+   * game reads is a few blocks behind: a sound started "now" would begin part-way through its attack, at full level, and
+   * click. Starting one output buffer ahead (`OUTPUT.lead` bounds it) lets every attack play from silence.
+   */
   get now(): number {
-    return this.ctx.currentTime;
+    return this.ctx.currentTime + this.lead;
   }
 
   private envelope(g: GainNode, t: number, attack: number, level: number, dur: number, hold?: number): void {
