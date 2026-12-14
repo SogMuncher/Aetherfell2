@@ -12,7 +12,7 @@ import type { CraftGroupDef, RecipeDef } from './defs/recipes';
 import type { MiniMapDef, UiLookDef } from './defs/ui';
 import type { ItemDef } from './defs/items';
 import type { ArtDef, ArtId, MoveDef, MoveId, PostureDef } from './art';
-import type { MaterialDef, RealmDef, ThingDef } from './defs/things';
+import type { MaterialDef, MotionDef, RealmDef, ThingDef } from './defs/things';
 import type { PaletteDef, PaletteId } from './palettes';
 import type { ShownState, StateLookDef } from './matter';
 import type { RuneDef, StatusDef } from './defs/magic';
@@ -23,7 +23,7 @@ import type { StructureDef } from './volume';
 import type { ErrandDef, NeedDef } from './defs/needs';
 
 export type { MaterialId, ThingId, ItemId, SpellId, RuneId, StatusId, BrainId, LootId, SiteId, FactionId, RoleId, SpriteId, RealmId } from './defs/ids';
-export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, Burst, RealmDef, ThingDef, FlyDef } from './defs/things';
+export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, Burst, RealmDef, ThingDef, FlyDef, MotionDef } from './defs/things';
 export type { BreakDef, ItemCategory, ItemForm, VesselBody, ItemLook, ItemDef, GlideDef } from './defs/items';
 export type { Delivery, DeliveryType, SpellDef, MoteLook, SpellLook, SpellPart, EssenceLook, LookTweak, EssencePart, FormPart, AugmentPart, RuneDef, StatusDef } from './defs/magic';
 export type { BehaviourDef, BehaviourKind, BrainDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';
@@ -119,4 +119,6 @@ export interface Content {
   moves: Readonly<Record<MoveId, MoveDef>>;
   /** Body states seen from outside (swimming, gliding, climbing, in the air, casting), in the order they are tried (content/postures.ts). */
   postures: Readonly<Record<string, PostureDef>>;
+  /** How each kind of body turns and gathers speed, and turns its parts in pictures (content/motion.ts). */
+  motions: Readonly<Record<string, MotionDef>>;
 }

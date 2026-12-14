@@ -145,6 +145,10 @@ for (const raised of [false, true]) {
     for (let j = -18; j <= -1; j++) for (let i = -9; i <= 9; i++) for (let k = 0; k < 4; k++) if (solid(Math.floor(me.pos.x) + i, Math.floor(me.pos.y) + j, Math.floor(me.z) + k)) n++;
     return n;
   };
+  // Unseen while raising kits: a wolf wandering by and biting breaks off the work, which is not what these check.
+  const player = me.player!;
+  const cheatsWere = player.cheats;
+  player.cheats = { ...cheatsWere, unseen: true };
   const kitBefore = box();
   const cells = (): Set<string> => {
     const out = new Set<string>();
@@ -196,6 +200,7 @@ for (const raised of [false, true]) {
     sim.tiles.setKind(site.x1 + 1, site.y0, was);
   }
   run(sim, 1, () => ({ wear: { do: 'remove', region: 'hand' }, yaw }));
+  player.cheats = cheatsWere;
   me.pos.x -= 40;
   me.prev.x = me.pos.x;
   yaw = Math.PI / 2;

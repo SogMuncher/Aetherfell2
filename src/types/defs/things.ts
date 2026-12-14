@@ -175,6 +175,8 @@ export interface ThingDef {
     weapon: WeaponStats;
     /** Also flies (sim/ai/flocking.ts): holds itself up in the air while its brain flies or lands. */
     fly?: FlyDef;
+    /** How its body turns and gathers speed: a row of content/motion.ts (default 'biped'). */
+    motion?: string;
   };
   brain?: BrainId;
   /** A person's own likes, fighting style and magic (content/people.ts); their body is everyone's. */
@@ -245,6 +247,28 @@ export interface ThingDef {
   voice?: 'howl' | 'bleat' | 'grunt' | 'chirp' | 'caw' | 'bark' | 'squeal';
   /** Bleeds when hit (blood particles). */
   bleeds?: boolean;
+}
+
+/** How a kind of body turns and gathers speed, and how its parts turn one after another in pictures (content/motion.ts). */
+export interface MotionDef {
+  /** Degrees a second it turns standing, and at full speed (a running body turns wide). */
+  turn: number;
+  turnRun: number;
+  /** Metres a second, each second, it speeds up and slows down by. */
+  accel: number;
+  brake: number;
+  /** Share of its speed kept going sideways and backwards (facing one way, going another). */
+  side: number;
+  back: number;
+  /** Mass (kg) the numbers are for: heavier turns and starts slower, lighter quicker. */
+  mass: number;
+  /** Pictures: the share of a turn above the hips each joint role takes (torso, neck, head), at most `reach` degrees in all. */
+  twist: Readonly<Record<string, number>>;
+  reach: number;
+  /** Pictures: degrees the hips turn toward a sidestep, seconds they lag a turn, seconds the head looks ahead into one. */
+  hips: number;
+  lag: number;
+  lead: number;
 }
 
 /** How a creature flies: flocks of its own kind steer together (boids) and come down to perch. */

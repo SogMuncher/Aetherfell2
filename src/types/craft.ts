@@ -63,10 +63,24 @@ export interface CraftDef {
   called: { cruise: number; near: number };
 }
 
+/** Which keys move a station: forward/back (W/S), left/right (A/D), or up/down (jump/sprint: Space/Shift). */
+export type StationAxis = 'forward' | 'strafe' | 'rise';
+
+/** Another channel the one at a station works from there with other keys (the helm reaches throttle and lift). */
+export interface StationWork {
+  channel: string;
+  axis: StationAxis;
+  rate: number;
+  /** Back toward the middle a second while let be (0: it holds where it was set, as a throttle does). */
+  decay?: number;
+}
+
 export interface StationDef {
   channel: string;
-  /** Moved by the movement keys of the one working it: forward/back or left/right. Without it the station is fed (`feed`). */
-  axis?: 'forward' | 'strafe';
+  /** Moved by the movement keys of the one working it. Without it the station is fed (`feed`). */
+  axis?: StationAxis;
+  /** Other stations aboard it reaches: their levers move as if worked by hand, unless someone stands at them. */
+  works?: readonly StationWork[];
   /** Change a second while pushed; back toward the middle a second while manned and let be. */
   rate?: number;
   decay?: number;

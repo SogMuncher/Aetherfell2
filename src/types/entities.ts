@@ -137,6 +137,8 @@ export interface AiData {
   fed?: number;
   /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */
   shut?: { x: number; y: number; z: number; through: boolean };
+  /** The way its body faced at the end of the last step (sim/ai/gait.ts turns it toward `angle` no faster than it can). */
+  yaw?: number;
   /** Flockmates it steers by in the air (ids, refreshed every few ticks). */
   flock?: number[];
   /** Height of the perch it is coming down on (mode 'land'). */

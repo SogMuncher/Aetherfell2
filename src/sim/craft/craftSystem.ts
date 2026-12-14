@@ -1,5 +1,5 @@
 // Crafts: stations taken and fed, horn calls answered, and flight worked out from the stations' channels, wind and thin air
-import type { CraftDef, Entity, SimContext, SimSystem, StationDef, ThingId } from '../../types';
+import type { CraftDef, Entity, InputSnapshot, SimContext, SimSystem, StationAxis, StationDef, ThingId } from '../../types';
 import { bagOf, countItem, removeItem } from '../../types';
 import { aName, itemDef, thingDef } from '../../content';
 import { aboard, craftMotion } from './craftMotion';
@@ -33,9 +33,20 @@ export const craftSystem: SimSystem = (ctx: SimContext) => {
     }
   }
   for (const call of state.queues.calls) answer(ctx, call);
-  for (const e of ctx.query.lively()) {
-    const cd = e.craft && !e.dead ? thingDef(content, e.def).craft : undefined;
-    if (cd) fly(ctx, e, cd, dt);
+  // Every station aboard each craft, found in one walk over everything (not one walk per craft).
+  const crafts = ctx.query.lively().filter((e) => e.craft && !e.dead);
+  const posts = new Map<number, Entity[]>();
+  if (crafts.length > 0) {
+    for (const o of state.entities.values()) {
+      if (!o.ride || !o.control) continue;
+      const l = posts.get(o.ride.craft);
+      if (l) l.push(o);
+      else posts.set(o.ride.craft, [o]);
+    }
+  }
+  for (const e of crafts) {
+    const cd = thingDef(content, e.def).craft;
+    if (cd) fly(ctx, e, cd, dt, posts.get(e.id) ?? []);
   }
   holdChains(ctx);
   craftMotion(ctx);
@@ -100,18 +111,21 @@ function answer(ctx: SimContext, call: { thing: ThingId; x: number; y: number; b
 }
 
 /** Speed, climb and turn for one tick, from the stations (or the call it is answering), the wind and the thin air. */
-function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number): void {
+function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number, posts: readonly Entity[]): void {
   const { state, content } = ctx;
   const c = e.craft;
   if (!c) return;
   const channel = new Map<string, number>();
   const tanks: Entity[] = [];
-  for (const o of state.entities.values()) {
-    if (o.ride?.craft !== e.id || !o.control) continue;
+  // Levers first (a helm reaches the levers it works), then every channel is read.
+  for (const o of posts) {
     const st = thingDef(content, o.def).station;
-    if (!st) continue;
+    if (st?.axis && o.control) work(ctx, state.entities.get(o.control.by ?? -1), o, st, dt, c, posts);
+  }
+  for (const o of posts) {
+    const st = thingDef(content, o.def).station;
+    if (!st || !o.control) continue;
     if (st.channel === cd.fuel) tanks.push(o);
-    if (st.axis) work(state.entities.get(o.control.by ?? -1), o, st, dt, c);
     channel.set(st.channel, (channel.get(st.channel) ?? 0) + o.control.v);
   }
   const get = (name: string): number => Math.max(-1, Math.min(1, channel.get(name) ?? 0));
@@ -201,19 +215,39 @@ function groundUnder(ctx: SimContext, e: Entity, cd: CraftDef, x: number, y: num
   return g;
 }
 
-/** A manned lever follows its worker's keys and eases back to the middle when they let go; taking it over ends a call. */
-function work(pl: Entity | undefined, o: Entity, st: StationDef, dt: number, c: { goal: unknown }): void {
+/** How hard the keys of one axis are pushed: W/S, A/D, or Space (up) and Shift (down). */
+function pushOf(input: InputSnapshot, axis: StationAxis): number {
+  if (axis === 'forward') return input.forward;
+  if (axis === 'strafe') return input.strafe;
+  return input.jumpHeld ? 1 : input.sprint ? -1 : 0;
+}
+
+/** A lever's value moved by a push (or eased back toward the middle when let be); any push ends a call. */
+function nudge(ctl: { v: number }, push: number, rate: number, decay: number, dt: number, c: { goal: unknown }): void {
+  if (Math.abs(push) > 0.1) {
+    ctl.v += push * rate * dt;
+    c.goal = null;
+  } else ctl.v -= Math.sign(ctl.v) * Math.min(Math.abs(ctl.v), decay * dt);
+  ctl.v = Math.max(-1, Math.min(1, ctl.v));
+}
+
+/**
+ * A manned lever follows its worker's keys and eases back to the middle when they let go; taking it over ends a call.
+ * A station that `works` others (the helm) moves their levers too, by other keys, unless someone stands at them.
+ */
+function work(ctx: SimContext, pl: Entity | undefined, o: Entity, st: StationDef, dt: number, c: { goal: unknown }, posts: readonly Entity[]): void {
   const ctl = o.control;
-  if (!ctl) return;
+  if (!ctl || !st.axis) return;
   if (!pl || pl.dead || pl.player?.station !== o.id) {
     ctl.by = null;
     return;
   }
   const input = pl.player.input;
-  const push = st.axis === 'forward' ? input.forward : input.strafe;
-  if (Math.abs(push) > 0.1) {
-    ctl.v += push * (st.rate ?? 1) * dt;
-    c.goal = null;
-  } else ctl.v -= Math.sign(ctl.v) * Math.min(Math.abs(ctl.v), (st.decay ?? 1) * dt);
-  ctl.v = Math.max(-1, Math.min(1, ctl.v));
+  nudge(ctl, pushOf(input, st.axis), st.rate ?? 1, st.decay ?? 1, dt, c);
+  for (const w of st.works ?? []) {
+    const t = posts.find((q) => q !== o && q.control && thingDef(ctx.content, q.def).station?.channel === w.channel);
+    const tc = t?.control;
+    if (!tc || (tc.by !== null && tc.by !== pl.id && ctx.state.entities.get(tc.by)?.player?.station === t?.id)) continue;
+    nudge(tc, pushOf(input, w.axis), w.rate, w.decay ?? 0, dt, c);
+  }
 }

@@ -1,4 +1,4 @@
-// What a body is doing that its picture shows (swimming, gliding, climbing, in the air, casting, working), read from its own state so every player sees it on every body, and the body state (content/postures.ts) that plays it
+// What a body is doing that its picture shows (swimming, gliding, climbing, in the air, casting, working, sidestepping, squared up to a foe), read from its own state so every player sees it on every body, and the body state (content/postures.ts) that plays it
 import type { BodyCue, Entity, PostureDef, ReadonlyTiles } from '../../types';
 import { CONTENT, swimming } from '../../content';
 import type { Assembled } from './assembler';
@@ -8,6 +8,8 @@ import { airKey } from './posing';
 export interface CueWorld {
   tiles: ReadonlyTiles;
   wind: { x: number; y: number };
+  /** Every thing, to find what a body fights (its head turns to watch it). */
+  things?: ReadonlyMap<number, Entity>;
 }
 
 /** Seconds off the ground before a body shows it is in the air (a step down a stair is not a jump). */
@@ -15,7 +17,8 @@ const AIR_AFTER = 0.12;
 
 const cues = new Set<BodyCue>();
 /** Its cues now (the set is reused: read it at once). */
-export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: number): ReadonlySet<BodyCue> {
+/** `sidestep`: its hips are square to where it faces while it goes sideways (bodyTurn.ts). */
+export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: number, sidestep = false): ReadonlySet<BodyCue> {
   cues.clear();
   const a = e.actor;
   if (Math.hypot(e.vel.x, e.vel.y) > 0.3) cues.add('moving');
@@ -23,9 +26,23 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (e.player?.climbing) cues.add('climbing');
   if (a?.sheet.channel) cues.add('casting');
   if (a?.working) cues.add('working');
+  if (sidestep) cues.add('sidestep');
+  if (a && !a.swing && !a.charge && squaredUp(e, world)) cues.add('fighting');
   if (world && swimming(world.tiles, e.pos.x, e.pos.y, e.z)) cues.add('swimming');
   else if (a && !a.onGround && !a.aloft && offGround >= AIR_AFTER) cues.add('airborne');
   return cues;
+}
+
+/** Metres from its foe within which a body closing in on it squares up (further off, it runs at it). */
+const SQUARE_UP = 4;
+/** In a fight with its foe close: circling it, or closing in on it at arm's length. */
+function squaredUp(e: Entity, world: CueWorld | undefined): boolean {
+  const ai = e.ai;
+  if (!ai || ai.target === null) return false;
+  if (ai.mode === 'spar') return true;
+  if (ai.mode !== 'chase' && ai.mode !== 'attack') return false;
+  const foe = world?.things?.get(ai.target);
+  return !!foe && Math.hypot(foe.pos.x - e.pos.x, foe.pos.y - e.pos.y) < SQUARE_UP;
 }
 
 const roleSets = new WeakMap<Assembled, Set<string>>();
@@ -36,7 +53,7 @@ export function postureFor(asm: Assembled, now: ReadonlySet<BodyCue>, over: bool
   if (!has) roleSets.set(asm, (has = new Set(asm.joints.map((j) => j.part.act ?? ''))));
   rows ??= Object.entries(CONTENT.postures);
   for (const [id, p] of rows) {
-    if (!!p.over !== over || !p.when.every((c) => now.has(c))) continue;
+    if (!!p.over !== over || !p.when.every((c) => now.has(c)) || p.unless?.some((c) => now.has(c))) continue;
     if (Object.keys(p.roles).every((r) => has.has(r))) return id;
   }
   return undefined;

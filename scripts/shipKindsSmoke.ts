@@ -1,12 +1,20 @@
-// SHIP KINDS: every ship plan has a tight hull and envelope, its stations and a far picture; many ships at once keep their own cells, and a wreck's slot is reused cleanly
+// SHIP KINDS: the airship's stations on both decks, hold and lanterns; every ship plan has a tight hull and envelope, its stations and a far picture; many ships at once keep their own cells, and a wreck's slot is reused cleanly
 import { check, failures, world } from './matterKit';
 import { leaks } from './hullTight';
 import { aboard } from '../src/sim/craft/craftMotion';
 import { buildCraft } from '../src/sim/craft/craftBuild';
-import { SHIP_PLANS } from '../src/content/crafts';
+import { AIRSHIP, SHIP_PLANS } from '../src/content/crafts';
 import { shipFrame, shipSweeps } from '../src/content/shipPlan';
 import { CONTENT, thingDef } from '../src/content';
 import type { Entity, SimContext } from '../src/types';
+
+// The party's airship: stations on both decks, a hold among crates and barrels, lanterns.
+const fit = (thing: string): number[] => AIRSHIP.fittings.filter((f) => f.thing === thing).map((f) => f.at[2]);
+check('stations stand on both decks: the helm up on the stern deck, the altitude lever and the aether tank on the main deck', fit('shipWheel')[0] === 7 && fit('altitudeLever')[0] === 4.5 && fit('fuelTank')[0] === 4.5);
+const hold = AIRSHIP.fittings.find((f) => f.thing === 'shipHold');
+const goods = AIRSHIP.fittings.filter((f) => (f.thing === 'crate' || f.thing === 'barrel') && hold && Math.hypot(f.at[0] - hold.at[0], f.at[1] - hold.at[1]) < 5 && f.at[2] >= 1.5 && f.at[2] < 4.5);
+check('the hold is below deck among crates and barrels', !!hold && hold.at[2] === 1.5 && goods.length >= 5, `${goods.length} goods`);
+check('lanterns light the decks, the hold and the cabin', fit('shipLamp').length >= 6 && !!thingDef(CONTENT, 'shipLamp').light);
 
 const kinds = Object.keys(SHIP_PLANS);
 check('there are several kinds of ship', kinds.length >= 4, kinds.join(', '));

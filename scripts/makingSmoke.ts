@@ -93,6 +93,9 @@ for (const raised of [false, true]) {
 for (const raised of [false, true]) {
   const where = raised ? ' (3D cell)' : ' (ground)';
   const { sim, me } = world();
+  // Only the tool and the wall: a wolf coming by would knock the swinger off their spot.
+  for (const o of [...sim.state.entities.values()]) if (o.ai && !o.player) sim.state.entities.delete(o.id);
+  sim.state.cheats = { ...sim.state.cheats, stopAi: true };
   me.angle = 0;
   const x = Math.floor(me.pos.x) + 1;
   const y = Math.floor(me.pos.y);

@@ -6,6 +6,7 @@ import { iconUrl } from './bagParts';
 import { makeMovable } from './movable';
 import { el, esc, setHtml, setText } from './pieces';
 import { Vessels } from './vessels';
+import { HelmPanel } from './helmPanel';
 
 /** A distance as the compass shows it, rounded so walking does not change it every step. */
 function distText(d: number): string {
@@ -27,6 +28,7 @@ export class Hud {
   private readonly work: HTMLElement;
   private workKey = '';
   private workPct = -1;
+  private readonly helm: HelmPanel;
 
   constructor(host: HTMLElement) {
     const left = el('div', 'hud-left', host);
@@ -42,6 +44,7 @@ export class Hud {
       e.dataset.drag = 'all';
       makeMovable(e, name);
     }
+    this.helm = new HelmPanel(host);
     new ResizeObserver(() => (this.compassWidth = this.compass.clientWidth || 400)).observe(this.compass);
   }
 
@@ -54,6 +57,7 @@ export class Hud {
       this.updateCompass(state, e);
     }
     this.updateWork(e);
+    this.helm.update(state, e);
     const w = state.weather;
     const hours = Math.floor(w.time * 24);
     const mins = Math.floor((w.time * 24 - hours) * 60);

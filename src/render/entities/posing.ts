@@ -71,8 +71,8 @@ const ZERO: Turn = [0, 0, 0];
 const keyTurn = (keys: { windup: Turn; strike: Turn; follow: Turn } | undefined, k: number): Turn => (!keys || k < 0 ? ZERO : k === 0 ? keys.windup : k === 1 ? keys.strike : keys.follow);
 const standing = new WeakMap<object, number>();
 
-/** Places every solid for frame `frame` of `pose` in air `air` (airKey): joints swing about their pivots, the body bounces, lunges, tips or lies down. */
-export function poseSolids(asm: Assembled, pose: Pose, frame: number, air = 0): Solid[] {
+/** Places every solid for frame `frame` of `pose` in air `air` (airKey), parts turned over the hips by `twist` (degrees per role): joints swing about their pivots, the body bounces, lunges, tips or lies down. */
+export function poseSolids(asm: Assembled, pose: Pose, frame: number, air = 0, twist?: Readonly<Record<string, number>>): Solid[] {
   const def = asm.def;
   const g = def.gait;
   const [base, over] = splitPose(pose);
@@ -127,7 +127,8 @@ export function poseSolids(asm: Assembled, pose: Pose, frame: number, air = 0): 
       swing += lean(-af * p.flow.drag) + p.flow.flutter * airSpeed * Math.sin((pu + 0.25 + jt.phase) * Math.PI * 2);
       flap += lean(-as * p.flow.drag);
     }
-    let own = about(mul(yawM(turn[1] * jt.side), mul(tiltM(swing + turn[0]), rollM(turn[2] * jt.side + flap))), jt.pivot);
+    const tw = twist && p.act ? (twist[p.act] ?? 0) : 0;
+    let own = about(mul(yawM(turn[1] * jt.side + tw), mul(tiltM(swing + turn[0]), rollM(turn[2] * jt.side + flap))), jt.pivot);
     const lift = (base === 'walk' ? (p.stride?.lift ?? 0) * Math.max(0, Math.cos((t + jt.phase) * Math.PI * 2)) : 0) + (p.breath ?? 0) * breath;
     if (lift) own = compose({ a: IDENT, b: [0, lift, 0] }, own);
     const x = jt.parent >= 0 && depth < 16 ? compose(place(jt.parent, depth + 1), own) : own;

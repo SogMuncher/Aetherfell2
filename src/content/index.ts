@@ -22,6 +22,7 @@ import { MATERIALS } from './materials';
 import { PALETTES } from './palettes';
 import { PROPS } from './props';
 import { SHIP_PROPS } from './shipProps';
+import { SHIP_DECK_ART } from './shipDeckProps';
 import { UNDER_PROPS } from './propsUnder';
 import { REALMS } from './realms';
 import { ROLES } from './roles';
@@ -55,6 +56,7 @@ import { VIEW_FEEL } from './viewFeel';
 import { MINI_MAP } from './miniMap';
 import { MOVES } from './moves';
 import { POSTURES } from './postures';
+import { MOTIONS } from './motion';
 import { WORLD } from './world';
 import { validateContent } from './validate';
 
@@ -125,7 +127,7 @@ export const CONTENT: Content = {
   making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,
@@ -139,8 +141,10 @@ export const CONTENT: Content = {
   miniMap: MINI_MAP,
   moves: MOVES,
   postures: POSTURES,
+  motions: MOTIONS,
 };
 
 const problems = validateContent(CONTENT);
 if (problems.length) console.error(`Content problems:\n  ${problems.join('\n  ')}`);
 export { workProgress } from './crafting';
+export { headingShare, motionOf, motionScale } from './motion';

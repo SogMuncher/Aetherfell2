@@ -1,90 +1,35 @@
-import { type Patch, nyq } from './synth';
+import type { Patch } from './synth';
+import { playEnsemble } from './ensemble';
+import type { EnsembleId } from './ensembleData';
 
+/** Gain per rendered voice so each sits where its old oscillator patch did (measured offline, loudest 400 ms). */
+const LEVEL: Record<EnsembleId, number> = { flute: 0.195, ocarina: 0.176, fiddle: 0.186, horn: 0.18, strings: 0.138, cello: 0.31, warmPad: 0.175 };
 
-/** Wooden flute: soft tone, breath, delayed vibrato. */
-export const flute: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const end = s.adsr(g.gain, n.t, n.dur, n.vel * 0.13, 0.07, 0.2, 0.8, 0.18);
-  const o = s.osc('sine', n.freq, n.t, end, g);
-  s.vibrato(o.frequency, n.freq, 0.007, 5.2, n.t, Math.min(0.35, n.dur * 0.5), end);
-  const g2 = s.gain(g);
-  g2.gain.value = 0.18;
-  s.osc('triangle', n.freq * 2, n.t, end, g2, 0, false);
-  const bg = s.gain(out);
-  s.adsr(bg.gain, n.t, n.dur * 0.6, n.vel * 0.035, 0.03, 0.15, 0.4, 0.1);
-  s.noiseSrc(n.t, end, s.filter('bandpass', n.freq * 2, 2.5, bg));
-};
+/** A rendered voice with the swell the old patch had: attack, decay, sustain, release. */
+const voice = (id: EnsembleId, a: (dur: number) => number, d: number, sus: number, r: number, bright = 0.5): Patch => (s, out, n) =>
+  playEnsemble(s, out, id, n.t, n.freq, n.dur, n.vel * LEVEL[id], n.bright ?? bright, { a: a(n.dur), d, s: sus, r });
 
-/** Low wooden whistle with a breathy, hollow tone — for nights and lonely places. */
-export const ocarina: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const end = s.adsr(g.gain, n.t, n.dur, n.vel * 0.14, 0.12, 0.3, 0.75, 0.35);
-  const lp = s.filter('lowpass', n.freq * 2.5, 0.7, g);
-  const o = s.osc('triangle', n.freq, n.t, end, lp);
-  s.vibrato(o.frequency, n.freq, 0.01, 4.4, n.t, 0.4, end);
-  const bg = s.gain(out);
-  s.adsr(bg.gain, n.t, n.dur, n.vel * 0.02, 0.1, 0.2, 0.6, 0.2);
-  s.noiseSrc(n.t, end, s.filter('bandpass', n.freq * 3, 3, bg));
-};
+/** Wooden flute: breath around a round tone, a chiff, vibrato that blooms. */
+export const flute = voice('flute', () => 0.07, 0.2, 0.8, 0.18);
 
-/** Fiddle: bowed saw with vibrato through a bright body — for village dances. */
-export const fiddle: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const end = s.adsr(g.gain, n.t, n.dur, n.vel * 0.075, 0.04, 0.15, 0.85, 0.12);
-  const body2 = s.filter('peaking', 2600, 1.5, g);
-  body2.gain.value = 4;
-  const body = s.filter('peaking', 520, 1.4, body2);
-  body.gain.value = 6;
-  const lp = s.filter('lowpass', Math.min(nyq(s), 5200), 0.6, body);
-  const o = s.osc('sawtooth', n.freq, n.t, end, lp);
-  s.vibrato(o.frequency, n.freq, 0.009, 6, n.t, Math.min(0.2, n.dur * 0.4), end);
-};
+/** Low wooden whistle with a breathy, hollow tone, for nights and lonely places. */
+export const ocarina = voice('ocarina', () => 0.12, 0.3, 0.75, 0.35, 0.3);
 
-/** Horn: brassy filter swell, a pair of detuned saws. Heroic melodies and stabs. */
-export const horn: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const a = Math.min(0.12, n.dur * 0.3);
-  const end = s.adsr(g.gain, n.t, n.dur, n.vel * 0.075, a, 0.3, 0.8, 0.25);
-  const bright = n.bright ?? 0.5;
-  const lp = s.filter('lowpass', 300, 1.2, g);
-  lp.frequency.setValueAtTime(n.freq * 1.2, n.t);
-  lp.frequency.linearRampToValueAtTime(Math.min(nyq(s), n.freq * (3 + bright * 5)), n.t + a + 0.05);
-  lp.frequency.setTargetAtTime(n.freq * (2.2 + bright * 2), n.t + a + 0.05, 0.4);
-  const o1 = s.osc('sawtooth', n.freq, n.t, end, lp, -4);
-  s.osc('sawtooth', n.freq, n.t, end, lp, 5, false);
-  s.vibrato(o1.frequency, n.freq, 0.004, 5, n.t, 0.3, end);
-};
+/** Fiddle: one bowed string through a bright body, rosin on the attack, for village dances. */
+export const fiddle = voice('fiddle', () => 0.04, 0.15, 0.85, 0.12);
 
-/** String section pad: three detuned saws per note, slow bloom. */
-export const strings: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const end = s.adsr(g.gain, n.t, n.dur, n.vel * 0.045, Math.min(1.2, 0.25 + n.dur * 0.25), 0.6, 0.85, 1.1);
-  const lp = s.filter('lowpass', Math.min(nyq(s), n.freq * (2.5 + (n.bright ?? 0.5) * 4)), 0.4, g);
-  s.osc('sawtooth', n.freq, n.t, end, lp, -9);
-  s.osc('sawtooth', n.freq, n.t, end, lp, 8, false);
-  s.osc('sawtooth', n.freq * 0.5, n.t, end, lp, 2, false);
-};
+/** A pair of horns that lip up into the note. Heroic melodies and stabs. */
+export const horn = voice('horn', (dur) => Math.min(0.12, dur * 0.3), 0.3, 0.8, 0.25);
 
-/** Short bowed strings for ostinatos. */
-export const spiccato: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const end = s.adsr(g.gain, n.t, Math.min(n.dur, 0.12), n.vel * 0.09, 0.008, 0.08, 0.4, 0.08);
-  const lp = s.filter('lowpass', Math.min(nyq(s), n.freq * (3 + (n.bright ?? 0.5) * 5)), 0.8, g);
-  s.osc('sawtooth', n.freq, n.t, end, lp, -6);
-  s.osc('sawtooth', n.freq, n.t, end, lp, 6, false);
-};
+/** A string section: four players, wide, slow bloom. */
+export const strings = voice('strings', (dur) => Math.min(1.2, 0.25 + dur * 0.25), 0.6, 0.85, 1.1);
 
+/** Short bowed strings for ostinatos: the section's bite with no sustain. */
+export const spiccato: Patch = (s, out, n) =>
+  playEnsemble(s, out, 'strings', n.t, n.freq, Math.min(n.dur, 0.12), n.vel * LEVEL.strings * 2, n.bright ?? 0.6, { a: 0.008, d: 0.08, s: 0.4, r: 0.08 });
 
-/** Bowed low strings: cello and double bass together. */
-export const cello: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const end = s.adsr(g.gain, n.t, n.dur, n.vel * 0.11, Math.min(0.25, n.dur * 0.2), 0.3, 0.85, 0.4);
-  const lp = s.filter('lowpass', Math.min(nyq(s), n.freq * 4), 0.7, g);
-  const o = s.osc('sawtooth', n.freq, n.t, end, lp, -3);
-  s.osc('sawtooth', n.freq, n.t, end, lp, 4, false);
-  s.vibrato(o.frequency, n.freq, 0.004, 5, n.t, 0.4, end);
-  s.sub('sine', n.freq * 0.5, n.t, end, g, 0.5);
-};
+/** Bowed low strings: cellos and basses together. */
+export const cello = voice('cello', (dur) => Math.min(0.25, dur * 0.2), 0.3, 0.85, 0.4);
 
 /** A dark drone: detuned saws through a slowly breathing lowpass, plus a sub. */
 export const drone: Patch = (s, out, n) => {
@@ -104,12 +49,5 @@ export const drone: Patch = (s, out, n) => {
   s.sub('sine', n.freq * 0.5, n.t, end, g, 0.8);
 };
 
-/** Warm pad for calm moments: soft triangles and a gentle filter. */
-export const warmPad: Patch = (s, out, n) => {
-  const g = s.gain(out);
-  const end = s.adsr(g.gain, n.t, n.dur, n.vel * 0.07, Math.min(1.5, 0.4 + n.dur * 0.3), 0.8, 0.8, 1.6);
-  const lp = s.filter('lowpass', Math.min(nyq(s), n.freq * (2 + (n.bright ?? 0.4) * 3)), 0.5, g);
-  s.osc('triangle', n.freq, n.t, end, lp, -6);
-  s.osc('triangle', n.freq, n.t, end, lp, 6, false);
-  s.osc('sawtooth', n.freq * 2, n.t, end, s.filter('lowpass', n.freq * 2.5, 0.5, lp), 0, false);
-};
+/** Warm pad for calm moments: soft hollow tones, many players drifting apart. */
+export const warmPad = voice('warmPad', (dur) => Math.min(1.5, 0.4 + dur * 0.3), 0.8, 0.8, 1.6, 0.4);

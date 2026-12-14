@@ -81,6 +81,11 @@
   picks rhythm and tutti, wonder chorale. The lead melody, `key` layers and an urgent style's drums are never muted. A long
   `ARC` over 3 to 6 sections lifts and lowers energy (±`depth`) and its high points may double the melody. Check:
   `orchestraSmoke`.
+- Sustained voices (`ensemble.ts` renders, `ensembleData.ts` data): strings, fiddle, cello, flute, ocarina, horns and
+  the warm pad are rendered once per whole tone (like `models.ts`): a band-limited tone source through body resonances,
+  several players with their own detune, drift and delayed vibrato, bow or breath noise with an attack burst, then an
+  onset and a crossfaded loop played by one looping buffer source. `LEVEL` in `patchesSustained.ts` keeps each where its
+  old oscillator patch sat (measured offline), so `TRIM_DB` holds. Check: `ensembleSmoke`.
 - Phrasing (`phrasing.ts` data): `FEEL` (per-role lateness, four-bar loudness arch, bass walks into chord changes),
   `DEVELOP` (each section states its motif plainly, later phrases sequence/invert/retrograde/ornament/fragment it).
 - Drones (`role: 'drone'`) follow the chords: each chord change may bring one (layer `chance`), on the root or voice-led

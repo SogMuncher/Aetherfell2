@@ -65,7 +65,7 @@ export const MODEL_RATE = 32000;
 const RING_CAP = 6;
 
 /** A one-pole-pair resonator (RBJ bandpass) run over a block, mixed back in at `lvl`. */
-function resonate(x: Float32Array, rate: number, f: number, q: number, lvl: number, out: Float32Array): void {
+export function resonate(x: Float32Array, rate: number, f: number, q: number, lvl: number, out: Float32Array): void {
   if (f >= rate * 0.45) return;
   const w = (2 * Math.PI * f) / rate;
   const alpha = Math.sin(w) / (2 * q);
