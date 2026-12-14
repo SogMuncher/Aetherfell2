@@ -39,6 +39,12 @@ export class Synth {
     this.ensembles = new EnsembleBank(ctx);
   }
 
+  /** Between frames: the rendered banks warm up and make the notes a busy frame borrowed. */
+  idle(): void {
+    this.ensembles.idle();
+    this.models.idle();
+  }
+
   /** May a new note start? Low-priority notes give way first when the orchestra is busy. */
   allow(priority: number): boolean {
     if (this.active < this.budget * 0.7) return true;
