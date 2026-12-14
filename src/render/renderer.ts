@@ -226,7 +226,7 @@ export class Renderer {
     this.wakes.collect(state, tiles, cx, cy, alphaOf, f.dt, this.time, this.ripples, this.particles);
     this.fogStirs.collect(this.wakes.bodies, tiles, env.open ? state.weather.wind : null, this.time);
     const wind = state.weather.wind;
-    this.particles.update(f.dt, wind, tiles, state.volume);
+    this.particles.update(f.dt, wind, tiles, state.volume, this.fogStirs.gusts);
     const mx = me ? lerp(me.prev.x, me.pos.x, f.selfAlpha ?? f.alpha) : cx;
     const my = me ? lerp(me.prev.y, me.pos.y, f.selfAlpha ?? f.alpha) : cy;
     const miniMap = this.miniMap.step(f.dt, state, me, mx, my, me ? lerp(me.prevZ, me.z, f.selfAlpha ?? f.alpha) : cz, tiles.ground(mx, my));

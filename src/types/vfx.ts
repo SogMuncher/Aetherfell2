@@ -13,6 +13,8 @@ export interface ParticleDef {
   weight: number;
   /** Per second: how fast it takes on the wind's speed (0 = the wind can't move it). */
   wind: number;
+  /** Per second: how fast it takes on a passing push's speed (a blade, a spell, a blast, a body going by: render/vfx/moteGusts.ts). */
+  gust: number;
   /** Per second: speed lost to the air in every direction (0 = keeps flying). */
   drag: number;
   /** Turns per second it curls around the vertical, and random flutter in m/s. */

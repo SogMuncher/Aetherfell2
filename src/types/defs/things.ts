@@ -33,6 +33,8 @@ export interface MaterialDef {
   hardness: number;
   /** What flies off when it is struck: a kind of mote the renderer knows, its colour (0xRRGGBB), how many and how big. */
   debris?: { kind: 'dust' | 'leaf' | 'frost' | 'water'; colour: number; amount: number; size: number };
+  /** Loose ground: share of its debris a footfall kicks up (a hard landing more, in a ring). None: firm underfoot. */
+  kick?: number;
   /** What breaking it drops (a tile's own `yield` comes first). */
   yield?: YieldDef;
   /** How hard wheels roll over it (cart drag ×, default 1). */

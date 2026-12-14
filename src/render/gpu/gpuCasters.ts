@@ -3,11 +3,12 @@
  * Each billboard the sprite pass drew last frame is filed under the 1 m columns of the solid field it covers (two per
  * column); a shadow ray crossing a column meets the sprite as a card turned toward the ray and is blocked where the
  * picture is solid. A caster around the ray's start or end (the pixel's own sprite, the hand holding the torch) is skipped.
+ * A fading caster (`shade` < 1) blocks only some of its picture's texels, so its shadow dissolves with it instead of popping.
  */
 import { loc, makeTexture } from './glUtil';
 import { GPU_SOLID } from './gpuSolid';
 
-export const GPU_CASTERS = { max: 4096, perColumn: 2, minFade: 0.5 } as const;
+export const GPU_CASTERS = { max: 4096, perColumn: 2 } as const;
 const S = GPU_SOLID.size;
 const ROW = 64;
 
@@ -19,6 +20,7 @@ const ROW = 64;
 export const CASTER_SHADER = `
 uniform highp sampler2D uCastGrid, uCasters; uniform highp sampler2D uAtlas; uniform vec2 uCastFace;
 int gCastK = -1; ivec2 gCastTx; // the last sprite a ray met and the picture texel it met (reflections colour it)
+float castDither(ivec2 tx){ uint h = uint(tx.x) * 73856093u ^ uint(tx.y) * 19349663u; h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15; return float(h & 1023u) / 1024.0; }
 vec4 castT(int k, int j){ return texelFetch(uCasters, ivec2((k % ${ROW}) * 3 + j, k / ${ROW}), 0); }
 bool castBlocks(int k, vec3 o, vec3 d, float len, vec3 e){
   vec4 a = castT(k, 0); vec4 c = castT(k, 2);
@@ -34,6 +36,7 @@ bool castBlocks(int k, vec3 o, vec3 d, float len, vec3 e){
   vec4 b = castT(k, 1);
   ivec2 tx = ivec2(b.xy) + clamp(ivec2(vec2(u, 1.0 - v) * b.zw), ivec2(0), ivec2(b.zw) - 1);
   if (texelFetch(uAtlas, tx, 0).a <= 0.5) return false;
+  if (c.w < 1.0 && castDither(tx) >= c.w) return false;
   gCastK = k; gCastTx = tx; return true;
 }
 int castPal(int k){ return int(castT(k, 2).z); }
@@ -66,7 +69,7 @@ export class GpuCasters {
     this.casters = makeTexture(gl, gl.RGBA32F, ROW * 3, GPU_CASTERS.max / ROW, gl.RGBA, gl.FLOAT);
   }
 
-  /** Files last frame's billboards (`GpuSprites.casters`, stride 20: xyz, rect, tint, fx(z fade, w flip), size) under the field's columns. */
+  /** Files last frame's billboards (`GpuSprites.casters`, stride 20: xyz, rect, tint, fx(z fade, w flip), size(xy, z shade)) under the field's columns. */
   update(list: CasterList, ox: number, oy: number): void {
     const { g, c } = this;
     g.fill(0);
@@ -90,8 +93,9 @@ export class GpuCasters {
       c[q + 8] = h;
       c[q + 9] = d[o + 15] ?? 0;
       c[q + 10] = d[o + 3] ?? -1; // palette row, for reflections
-      c[q + 11] = 0;
-      if ((d[o + 14] ?? 0) < GPU_CASTERS.minFade || hw <= 0 || h <= 0) continue;
+      const shade = d[o + 18] ?? 0;
+      c[q + 11] = shade;
+      if (shade <= 0 || hw <= 0 || h <= 0) continue;
       const i0 = Math.max(0, Math.floor(x - hw) - ox);
       const i1 = Math.min(S - 1, Math.floor(x + hw) - ox);
       const j0 = Math.max(0, Math.floor(y - hw) - oy);

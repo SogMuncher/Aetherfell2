@@ -35,6 +35,8 @@ uniform mat4 uVP; uniform vec3 uRight, uEye;
 in vec4 aPos; in vec4 aRect; in vec4 aTint; in vec4 aFx; in vec4 aSize;
 out vec2 vUv; flat out int fId, fPal; flat out vec4 fRect; flat out vec4 fTint; flat out vec4 fFx; flat out vec3 fBase; out vec3 vWorld;
 void main(){
+  // Out of view, kept only to cast its shadow: nothing to draw.
+  if (aFx.z <= 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
   // Each sprite turns to face the camera's POSITION (upright), so turning or tilting the view never swings it round.
   vec2 to = aPos.xy - uEye.xy; float tl = length(to);
@@ -97,7 +99,7 @@ export class GpuSprites {
   private readonly data = new Float32Array(STRIDE * GPU_SPRITES.max);
   /** Billboards drawn in the last frame. */
   drawn = 0;
-  /** Last frame's billboards as shadow casters: per billboard x,y,z, atlas rect, size, flip (see `draw`), and the atlas. */
+  /** Last frame's billboards as shadow casters: per billboard x,y,z, atlas rect, size, flip, shade (see `draw`), and the atlas. */
   get casters(): { data: Float32Array; count: number; stride: number; atlas: WebGLTexture; pal: WebGLTexture } {
     return { data: this.data, count: this.drawn, stride: STRIDE, atlas: this.atlas, pal: this.pal };
   }
@@ -208,7 +210,7 @@ export class GpuSprites {
       d[o + 15] = b.flip ? 1 : 0;
       d[o + 16] = b.sprite.worldW * b.scale;
       d[o + 17] = b.sprite.worldH * b.scale;
-      d[o + 18] = 0;
+      d[o + 18] = b.shade;
       d[o + 19] = 0;
       o += STRIDE;
     }

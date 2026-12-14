@@ -14,7 +14,7 @@ const AREAS = {
   combat: ['mechanicsSmoke', 'runebookSmoke', 'spellFormsSmoke', 'fireSmoke', 'gearSmoke', 'outfitSmoke', 'limbSmoke', 'fightSmoke', 'torchSmoke', 'senseSmoke', 'wilesSmoke', 'fallSmoke'],
   realms: ['volumeSmoke', 'fineSmoke', 'doorSmoke', 'realmSmoke', 'passageSmoke', 'underSmoke', 'matterSmoke', 'matterFireSmoke', 'craftSmoke', 'shipSmoke'],
   world: ['worldSmoke', 'settlementSmoke', 'riverTownSmoke', 'citySmoke', 'gateSmoke', 'waysSmoke', 'waterSmoke', 'riverSmoke', 'matterSmoke', 'matterFireSmoke'],
-  render: ['artSmoke', 'styleSmoke', 'skySmoke', 'weatherSmoke', 'splashSmoke', 'particleSmoke', 'fogSmoke', 'poseSmoke', 'viewSmoke', 'lookSmoke', 'miniMapSmoke'],
+  render: ['artSmoke', 'styleSmoke', 'skySmoke', 'weatherSmoke', 'splashSmoke', 'particleSmoke', 'fogSmoke', 'poseSmoke', 'viewSmoke', 'lookSmoke', 'cullSmoke', 'miniMapSmoke'],
   rpg: ['makingSmoke', 'stationSmoke', 'buildSmoke', 'pieceSmoke', 'fightSmoke', 'townSmoke', 'barkSmoke', 'partySmoke', 'mechanicsSmoke', 'simSmoke', 'cheatsSmoke', 'dataSmoke', 'gearSmoke', 'outfitSmoke', 'senseSmoke', 'handsSmoke', 'glideSmoke', 'wilesSmoke', 'peopleSmoke', 'lifeSmoke', 'wildSmoke', 'tradeSmoke', 'questSmoke', 'downedSmoke'],
   content: ['dataSmoke', 'mechanicsSmoke'],
   audio: ['mechanicsSmoke', 'musicSmoke', 'roomSmoke'],
@@ -24,6 +24,18 @@ const AREAS = {
 
 /** Smokes with checks on how many ms a step takes. */
 const TIMED = new Set(['citySmoke', 'simSmoke', 'crowdSmoke', 'sessionSmoke', 'realmPackSmoke', 'splitSmoke', 'travelSmoke', 'failSmoke']);
+/** The game's off-thread squeezing, done on the checks' own clock (scripts/fflateKit.ts says why). */
+const FFLATE_KIT = {
+  name: 'fflate-kit',
+  setup(b) {
+    b.onResolve({ filter: /^fflate$/ }, () => ({ path: `${process.cwd()}/scripts/fflateKit.ts` }));
+  },
+};
+/**
+ * Every check rolls the same dice each run: the sim has its own (ctx.rng), but particles, party codes and ids use
+ * Math.random, and a check that passed or failed by luck could not be run again to see why.
+ */
+const SAME_DICE = 'Math.random=(()=>{let a=0x9e3779b9;return()=>{a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};})();';
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
 const names = args.filter((a) => !a.startsWith('--'));
@@ -69,6 +81,8 @@ if (list.length) {
   await build({
     entryPoints: list.map((s) => `scripts/${s}.ts`),
     bundle: true, platform: 'node', format: 'esm', outdir, logLevel: 'warning',
+    plugins: [FFLATE_KIT],
+    banner: { js: SAME_DICE },
   });
   const results = new Array(list.length);
   // Scripts that time steps in ms run alone afterwards: beside other checks on a small CI box they measure the crowding.

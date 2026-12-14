@@ -30,6 +30,10 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
   square pixel (`PARTICLE_RULES.pixel`, whole pixels up to its kind's `pixels`) in flat arrays, moved by its kind's row in
   `content/particles.ts` (weight, wind, drag, swirl, jitter, collide, bounce, wall, scatter, rest, slide, ageInAir, landLife,
   fade, dim): falls, takes the wind, bounces off ground/3D floors/walls/ceilings, slides to rest, dithers out. New kind = new row.
+  The air's pushes move them too (`vfx/moteGusts.ts`): every `surfaceFog.stirs` row with a `gust` (swings at hand height
+  along the blade's arc, hits, spell casts/blasts/beams, landings, impacts, splashes, bodies and bolts going by, flying too)
+  is a 3D gust each frame (`FogStirs.gusts`); a particle inside takes on its speed at its kind's `gust` rate (smoke, leaves,
+  flames, spell motes swirl; sparks, blood barely), and one lying still is lifted when the push could carry it. Nothing sent: all from events.
   `gpu/gpuMotes.ts` draws them: lit ones (glow < 0.5) in the surface pass, shining ones added after the light pass.
   Each has an `opacity` (kind row or spawn); all fade out near the eye (`PARTICLE_RULES.near`). Spell parts are see-through
   by `SPELL_OPACITY` unless the look's `anchors` name them (bolt body always solid).
@@ -43,6 +47,8 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
   out. A thrown thing breaking on impact (`shatter`, thrown `itemBroke`) bursts: some flung back off what it hit, a spray round, never faster than `shatter.energy` x its speed. A death never bursts. Crumbs carry the thing's
   velocity; a weapon hit (`hit.knock`, `angle`, `power`) knocks the pixels in its path (a band along the blade's analog angle; sweep: middle band, overhead: vertical
   band, thrust: centre hole; size by charge) at the shove speed. artSmoke checks cut shape and energy. Numbers in `CRUMBLE`.
+- `vfx/footfalls.ts`: a footstep or a landing on loose ground (a material's `kick`: earth, sand, snow, ash, peat, grass) throws its `debris`
+  back off the heel, more at a run, and a hard landing a low ring; wet ground throws mud; a 3D floor counts as what it is made of. Numbers in `FOOTFALL`.
 - `vfx/breaks.ts`: routes every break event (death, shatter, itemBroke, tileBroken) to the crumble, no per-thing code:
   items broken in hands use their bag picture, tiles their billboard or a panel of their wall surface. No dust bursts.
 

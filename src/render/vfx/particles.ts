@@ -7,10 +7,12 @@ import { emitThings, type MoteSink } from './thingEmitters';
 import { emitGlideTrails } from './glideTrails';
 import { emitKitGhosts } from './kitGhost';
 import { WorkDust } from './workDust';
+import { footfall } from './footfalls';
 import { emitRapids, emitSplash } from './splashEmitter';
 import { spellBeam, spellBurst, spellCone, spellGlow, spellHand, spellNova, spellTrail, spellWard, type SpellSink } from './spellEmitters';
 import { type KindMote, fx } from './particleKinds';
 import { Motes } from './motes';
+import type { Gusts } from './moteGusts';
 import { PARTICLE_RULES } from '../../content/particles';
 
 
@@ -30,6 +32,10 @@ export class Particles implements FireSink, MoteSink, SpellSink {
   readonly motes = new Motes();
   private time = 0;
   private work = new WorkDust();
+  /** The ground and the eye as of the last frame, for events that read what is underfoot. */
+  private tiles: ReadonlyTiles | null = null;
+  private camX = 0;
+  private camY = 0;
   opacity = 1;
   get clock(): number {
     return this.time;
@@ -170,6 +176,10 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         else if (del.type !== 'body') spellHand(this, d.look, c.pos.x, c.pos.y, c.z, c.angle);
         break;
       }
+      case 'footstep':
+      case 'land':
+        if (this.tiles) footfall(this, e, state, this.tiles, this.camX, this.camY);
+        break;
       case 'trapSprung':
         // The floor breathes fire: a ring of flame rolling outwards.
         {
@@ -226,6 +236,9 @@ export class Particles implements FireSink, MoteSink, SpellSink {
 
   /** Feed continuous emitters (burning tiles, burning bodies, torches, projectiles, rapids, kit ghosts, rain splashes). */
   emit(state: SimState, tiles: ReadonlyTiles, camX: number, camY: number, dt: number, env: Env): void {
+    this.tiles = tiles;
+    this.camX = camX;
+    this.camY = camY;
     emitFire(this, state, tiles, camX, camY, dt);
     emitThings(this, state, camX, camY, dt);
     emitGlideTrails(this, state, camX, camY);
@@ -246,9 +259,9 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     }
   }
 
-  /** Moves every particle one frame on (the wind in m/s; the ground and the 3D layer to land on). */
-  update(dt: number, wind: Vec2, tiles: ReadonlyTiles, volume: ReadonlyVolume): void {
+  /** Moves every particle one frame on (the wind in m/s; the ground and the 3D layer to land on; blades, spells and bodies pushing the air). */
+  update(dt: number, wind: Vec2, tiles: ReadonlyTiles, volume: ReadonlyVolume, gusts?: Gusts): void {
     this.time += dt;
-    this.motes.update(dt, wind, tiles, volume);
+    this.motes.update(dt, wind, tiles, volume, gusts);
   }
 }

@@ -15,7 +15,41 @@ export function check(name: string, ok: boolean, detail = ''): void {
 let clock = 0;
 /** This machine's own clock, for measuring costs. */
 export const realNow = performance.now.bind(performance);
+/** This machine's own timer (Node's own, which nothing here replaces). */
+const realTimeout = (globalThis as unknown as { process: { getBuiltinModule(id: 'node:timers'): { setTimeout(fn: () => void, ms: number): unknown } } }).process.getBuiltinModule('node:timers').setTimeout;
 performance.now = () => clock;
+
+// The game's timers (rejoin waits, pings, hand-over waits) run on the same clock: on the machine's own they would fire
+// after more or fewer ticks the busier the machine, and a check would test the machine, not the game.
+interface Timer {
+  at: number;
+  every: number;
+  fn: () => void;
+}
+const timers = new Map<number, Timer>();
+let timerId = 0;
+function addTimer(fn: unknown, ms: unknown, every: boolean, args: unknown[]): number {
+  const wait = Math.max(every ? 1 : 0, Number(ms) || 0);
+  const id = ++timerId;
+  if (typeof fn === 'function') timers.set(id, { at: clock + wait, every: every ? wait : 0, fn: () => (fn as (...a: unknown[]) => void)(...args) });
+  return id;
+}
+const dropTimer = (id: unknown): void => void timers.delete(Number(id));
+const g = globalThis as unknown as Record<string, unknown>;
+g['setTimeout'] = (fn: unknown, ms?: unknown, ...args: unknown[]) => addTimer(fn, ms, false, args);
+g['setInterval'] = (fn: unknown, ms?: unknown, ...args: unknown[]) => addTimer(fn, ms, true, args);
+g['clearTimeout'] = dropTimer;
+g['clearInterval'] = dropTimer;
+/** Every timer due by now, earliest first (one set while these run waits for its own time, as in a browser). */
+function runTimers(): void {
+  const due = [...timers].filter(([, t]) => t.at <= clock).sort((a, b) => a[1].at - b[1].at || a[0] - b[0]);
+  for (const [id, t] of due) {
+    if (timers.get(id) !== t) continue;
+    if (t.every) t.at += t.every;
+    else timers.delete(id);
+    t.fn();
+  }
+}
 export const exit = (globalThis as unknown as { process: { exit: (n: number) => void } }).process.exit;
 
 export interface Player {
@@ -62,13 +96,14 @@ export interface Session {
 }
 
 /** Lets work the game does off its main thread (squeezing copies) finish, as it would between frames. */
-const yieldNow = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+const yieldNow = (): Promise<void> => new Promise((r) => realTimeout(r, 0));
 
 /** One tick for every game: the network moves, then each plays its keys and draws a frame. */
 export async function tick(s: Session, n = 1): Promise<void> {
   for (let k = 0; k < n; k++) {
     await yieldNow();
     clock += 50;
+    runTimers();
     s.net.advance();
     for (const p of [s.host, ...s.friends]) {
       if (p !== s.host && !p.joined) continue;
