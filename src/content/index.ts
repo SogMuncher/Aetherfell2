@@ -45,6 +45,7 @@ import { THINGS } from './things';
 import { MADE_ART, MADE_THINGS } from './thingsMade';
 import { STATION_ART, STATION_THINGS } from './stations';
 import { RECIPES } from './recipes';
+import { CRAFT_GROUPS } from './craftGroups';
 import { gearRecipes, recipeNotes } from './gearRecipes';
 import { pieceItems } from './pieces';
 import { TILES, TILE_IDS } from './tiles';
@@ -110,6 +111,7 @@ export const CONTENT: Content = {
   sites: SITES,
   structures: STRUCTURES,
   recipes: ALL_RECIPES,
+  craftGroups: CRAFT_GROUPS,
   roles: { ...ROLES, ...TOWN_ROLES },
   needs: NEEDS,
   errands: ERRANDS,

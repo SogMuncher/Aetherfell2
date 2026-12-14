@@ -1,7 +1,7 @@
-// The making window (K): recipes you know, what each needs against what you carry, and the work under way
-import type { Entity, ItemStack, RecipeDef } from '../../types';
+// The making window (K): recipes you know in dropdown groups, what each needs against what you carry, and the work under way
+import type { CraftGroupDef, CraftMakes, Entity, ItemStack, RecipeDef } from '../../types';
 import { bagOf } from '../../types';
-import { CONTENT, aName, craftProblem, dialsOf, haveFor, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
+import { CONTENT, aName, craftProblem, dialsOf, haveFor, itemDef, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
 import { makeMovable } from './movable';
 import { el, esc } from './pieces';
 
@@ -22,6 +22,46 @@ function where(r: RecipeDef): string {
   return '';
 }
 
+function makesKind(r: RecipeDef): CraftMakes {
+  const m = r.makes;
+  return m.structure ? 'structure' : m.ground ? 'ground' : m.tile ? 'tile' : m.thing ? 'thing' : 'item';
+}
+
+function fits(g: CraftGroupDef, r: RecipeDef): boolean {
+  if (g.makes && !g.makes.includes(makesKind(r))) return false;
+  const item = r.makes.item ? itemDef(CONTENT, r.makes.item) : undefined;
+  if (g.category && !(item && g.category.includes(item.category))) return false;
+  if (g.has) {
+    const made: object | undefined = item ?? (r.makes.thing ? CONTENT.things[r.makes.thing] : undefined);
+    if (!made || !g.has.some((t) => t in made)) return false;
+  }
+  return !g.work || g.work.some((w) => r[w]);
+}
+
+/** Recipes never change, so each one's group is worked out once. */
+const groupCache = new Map<string, number>();
+function groupOf(id: string): number {
+  let g = groupCache.get(id);
+  if (g === undefined) {
+    const r = CONTENT.recipes[id];
+    g = r ? CONTENT.craftGroups.findIndex((d) => fits(d, r)) : -1;
+    if (g < 0) g = CONTENT.craftGroups.length;
+    groupCache.set(id, g);
+  }
+  return g;
+}
+
+const OPEN_KEY = 'aetherfell2.craftGroups';
+
+function readOpen(): Set<string> | null {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(OPEN_KEY) ?? 'null');
+    return Array.isArray(raw) ? new Set(raw.filter((v): v is string => typeof v === 'string')) : null;
+  } catch {
+    return null;
+  }
+}
+
 export class CraftWindow {
   readonly el: HTMLElement;
   open = false;
@@ -32,10 +72,16 @@ export class CraftWindow {
   private want: Record<string, string> = {};
   private cart: readonly ItemStack[] = [];
   private cartName = '';
+  /** Dropdowns left open, remembered on this computer; null until first shown (then the picked recipe's group opens). */
+  private opened = readOpen();
 
   constructor(host: HTMLElement, private readonly cb: CraftCallbacks) {
     this.el = el('div', 'panel book runebook craftbook hidden', host);
     makeMovable(this.el, 'craftbook', true);
+  }
+
+  private groupName(i: number): string {
+    return CONTENT.craftGroups[i]?.name ?? 'Other';
   }
 
   toggle(force?: boolean): void {
@@ -65,11 +111,20 @@ export class CraftWindow {
     this.key = key;
     // What you could make right now comes first and stands out; the rest keep the order they were learned in.
     const ready = new Set(known.filter((id) => craftProblem(CONTENT, e, id, cart) === null));
-    const list = [...known.filter((id) => ready.has(id)), ...known.filter((id) => !ready.has(id))]
-      .map((id) => {
-        const r = CONTENT.recipes[id];
-        if (!r) return '';
-        return `<button class="rune${id === this.pick ? ' on' : ''}${ready.has(id) ? ' ready' : ''}" data-r="${esc(id)}"><small>${esc(r.name)}</small></button>`;
+    const groups: string[][] = [];
+    for (const id of [...known.filter((id) => ready.has(id)), ...known.filter((id) => !ready.has(id))]) {
+      if (CONTENT.recipes[id]) (groups[groupOf(id)] ??= []).push(id);
+    }
+    const opened = (this.opened ??= new Set(this.pick ? [this.groupName(groupOf(this.pick))] : []));
+    const list = groups
+      .map((ids, gi) => {
+        if (!ids?.length) return '';
+        const name = this.groupName(gi);
+        const now = ids.filter((id) => ready.has(id)).length;
+        const buttons = ids
+          .map((id) => `<button class="rune${id === this.pick ? ' on' : ''}${ready.has(id) ? ' ready' : ''}" data-r="${esc(id)}"><small>${esc(CONTENT.recipes[id]?.name ?? id)}</small></button>`)
+          .join('');
+        return `<details class="group" data-g="${esc(name)}"${opened.has(name) ? ' open' : ''}><summary>${esc(name)}<small${now ? ' class="ready"' : ''}>${now || ids.length}</small></summary><div class="grid">${buttons}</div></details>`;
       })
       .join('');
     const r = CONTENT.recipes[this.pick];
@@ -90,11 +145,11 @@ export class CraftWindow {
         ${extra ? `<div>Needs ${esc(extra)}.</div>` : ''}
         ${where(r) ? `<div><small>${esc(where(r))}</small></div>` : ''}
         <div>${esc(r.skill)} · about ${Math.round(workTicks(CONTENT, r, e, 1))} s at your hands</div>
-        ${dials.length ? `<div>Made as you choose:</div>${dials.map((d) => `<div><small>${esc(d.id.replace(/([A-Z])/g, ' $1').toLowerCase())}</small> ${['', ...d.options].map((o) => `<button class="rune${(this.want[d.id] ?? '') === o ? ' on' : ''}" data-d="${esc(d.id)}" data-o="${esc(o)}"><small>${esc(o || 'any')}</small></button>`).join('')}</div>`).join('')}` : ''}
+        ${dials.length ? `<div>Made as you choose:</div>${dials.map((d) => `<label class="dial"><small>${esc(d.id.replace(/([A-Z])/g, ' $1').toLowerCase())}</small><select data-d="${esc(d.id)}">${['', ...d.options].map((o) => `<option value="${esc(o)}"${(this.want[d.id] ?? '') === o ? ' selected' : ''}>${esc(o || 'any')}</option>`).join('')}</select></label>`).join('')}` : ''}
         ${why ? `<div class="problem">${esc(why)}</div>` : ''}`;
     }
     const doing = wr ? `<div class="doing${wp?.away ? ' away' : ''}">Working on ${esc(wr.name.toLowerCase())}: <span class="pct">${pct}%</span> <small>${wp?.away ? '(paused: go back to where you began)' : '(stay put)'}</small></div>` : '';
-    this.el.innerHTML = `<div class="leaf"><h2>Making</h2><div class="grid">${list}</div>${doing}</div>
+    this.el.innerHTML = `<div class="leaf"><h2>Making</h2><div class="groups">${list}</div>${doing}</div>
       <div class="leaf"><div class="preview">${detail}</div>
       <div class="row"><button data-act="make"${r && !w ? '' : ' disabled'}>Make</button><button data-act="stop"${w ? '' : ' disabled'}>Stop</button><button data-act="close">Close <kbd>K</kbd></button></div></div>`;
     this.pct = this.el.querySelector('.pct');
@@ -104,10 +159,22 @@ export class CraftWindow {
         this.update(e);
       }),
     );
-    this.el.querySelectorAll<HTMLElement>('button[data-d]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const d = b.dataset.d ?? '';
-        if (b.dataset.o) this.want[d] = b.dataset.o;
+    this.el.querySelectorAll<HTMLDetailsElement>('details[data-g]').forEach((g) =>
+      g.addEventListener('toggle', () => {
+        const name = g.dataset.g ?? '';
+        if (g.open) opened.add(name);
+        else opened.delete(name);
+        try {
+          localStorage.setItem(OPEN_KEY, JSON.stringify([...opened]));
+        } catch {
+          /* storage may be blocked */
+        }
+      }),
+    );
+    this.el.querySelectorAll<HTMLSelectElement>('select[data-d]').forEach((s) =>
+      s.addEventListener('change', () => {
+        const d = s.dataset.d ?? '';
+        if (s.value) this.want[d] = s.value;
         else delete this.want[d];
         this.update(e);
       }),

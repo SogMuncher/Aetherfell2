@@ -1,6 +1,7 @@
 // Shapes for gathering, recipes and hauling: what broken stuff yields, a recipe row, a hitch, and their world-wide numbers
 import type { SkillId } from '../player';
 import type { ItemId, LootId, ThingId } from './ids';
+import type { ItemCategory } from './items';
 
 /** What breaking a kind of stuff drops (a material's or a tile's own): a loot table rolled where it gave way. */
 export interface YieldDef {
@@ -107,4 +108,22 @@ export interface CraftRules {
   grade: { crude: number; fine: number; master: number };
   /** Enchanting misfires (the rune bursts) by this chance, plus per strength, less per level of skill above the recipe's. */
   misfire: { base: number; perStrength: number; perLevel: number; radius: number };
+}
+
+/** What a recipe makes, as the making window groups it. */
+export type CraftMakes = 'item' | 'thing' | 'tile' | 'ground' | 'structure';
+
+/**
+ * A dropdown heading in the making window. A recipe sits under the first group whose every given rule it meets
+ * (inside one list, any entry will do); a group with no rules takes whatever is left.
+ */
+export interface CraftGroupDef {
+  name: string;
+  makes?: readonly CraftMakes[];
+  /** The made item's category. */
+  category?: readonly ItemCategory[];
+  /** A trait on the made item or thing ('light', 'workplace', 'armour'...). */
+  has?: readonly string[];
+  /** A recipe flag. */
+  work?: readonly ('mend' | 'enchant' | 'grade')[];
 }
