@@ -5,6 +5,7 @@ import { shapeId } from '../src/content/shapes';
 import { shapeByte } from '../src/types';
 import { Particles } from '../src/render/vfx/particles';
 import { PARTICLE_RULES } from '../src/content/particles';
+import { FogStirs } from '../src/render/vfx/fogStirs';
 import { check, failures, world } from './smokeKit';
 
 for (const onCell of [false, true]) {
@@ -32,6 +33,28 @@ for (const onCell of [false, true]) {
   check(`smoke rises and the wind carries it${at}`, (m.data[2] ?? 0) > fz + 1 && (m.data[0] ?? 0) > x + 1, `dz ${((m.data[2] ?? 0) - fz - 1).toFixed(2)}, dx ${((m.data[0] ?? 0) - x).toFixed(2)}`);
   const size = m.data[3] ?? 0;
   check(`every particle is whole pixels, no bigger than its kind allows${at}`, Math.abs(size - CONTENT.particles.smoke.pixels * PARTICLE_RULES.pixel) < 1e-6, `${size}`);
+  // Gusts: the same rows that stir the fog push particles, the light ones most; one lying still is lifted.
+  const stirs = new FogStirs();
+  let time = 10;
+  const gusty = (s: number): void => { for (let t = 0; t < s * 60; t++) { time += 1 / 60; stirs.collect([], sim.tiles, null, time); p.update(1 / 60, { x: 0, y: 0 }, sim.tiles, sim.state.volume, stirs.gusts); } };
+  m.count = 0;
+  p.spawn({ kind: 'crumb', x, y, z: fz + 0.05, vx: 0, vy: 0, vz: 0, life: 5, size: 0.1, r: 200, g: 100, b: 50, glow: false });
+  step(0.5);
+  const lying = m.resting[0] === 1;
+  stirs.onEvent({ type: 'spellBurst', spell: 'x', x: x + 1, y, z: fz + 0.2 }, sim.state, time);
+  let up = 0;
+  for (let t = 0; t < 20; t++) { gusty(1 / 60); up = Math.max(up, (m.data[2] ?? 0) - fz); }
+  check(`a spell blast lifts a crumb lying on the floor and throws it away from the blast${at}`, lying && up > 0.05 && (m.data[0] ?? 0) < x - 0.1, `lying ${lying}, up ${up.toFixed(2)}, dx ${((m.data[0] ?? 0) - x).toFixed(2)}`);
+  if (!onCell) {
+    m.count = 0;
+    const ax = me.pos.x + Math.cos(me.angle) * 1.1, ay = me.pos.y + Math.sin(me.angle) * 1.1, az = me.z + 1.1;
+    p.spawn({ kind: 'smoke', x: ax, y: ay, z: az, vx: 0, vy: 0, vz: 0, life: 3, size: 0.2, r: 90, g: 90, b: 90, glow: false });
+    p.spawn({ kind: 'spark', x: ax, y: ay, z: az, vx: 0, vy: 0, vz: 0, life: 3, size: 0.1, r: 255, g: 200, b: 90, glow: true });
+    stirs.onEvent({ type: 'swing', entity: me.id, dir: 'right', angle: 0, x: me.pos.x, y: me.pos.y, power: 1 }, sim.state, time);
+    gusty(0.4);
+    const moved = (i: number): number => Math.hypot((m.data[i * 12] ?? 0) - ax, (m.data[i * 12 + 1] ?? 0) - ay);
+    check('a swung blade sweeps the smoke in its path away, a heavy spark barely moves', moved(0) > 0.4 && moved(1) < moved(0) * 0.5, `smoke ${moved(0).toFixed(2)} m, spark ${moved(1).toFixed(2)} m`);
+  }
 }
 if (failures()) throw new Error(`${failures()} particle check(s) failed`);
 console.log('all particle checks passed');

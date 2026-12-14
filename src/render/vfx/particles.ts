@@ -11,6 +11,7 @@ import { emitRapids, emitSplash } from './splashEmitter';
 import { spellBeam, spellBurst, spellCone, spellGlow, spellHand, spellNova, spellTrail, spellWard, type SpellSink } from './spellEmitters';
 import { type KindMote, fx } from './particleKinds';
 import { Motes } from './motes';
+import type { Gusts } from './moteGusts';
 import { PARTICLE_RULES } from '../../content/particles';
 
 
@@ -246,9 +247,9 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     }
   }
 
-  /** Moves every particle one frame on (the wind in m/s; the ground and the 3D layer to land on). */
-  update(dt: number, wind: Vec2, tiles: ReadonlyTiles, volume: ReadonlyVolume): void {
+  /** Moves every particle one frame on (the wind in m/s; the ground and the 3D layer to land on; blades, spells and bodies pushing the air). */
+  update(dt: number, wind: Vec2, tiles: ReadonlyTiles, volume: ReadonlyVolume, gusts?: Gusts): void {
     this.time += dt;
-    this.motes.update(dt, wind, tiles, volume);
+    this.motes.update(dt, wind, tiles, volume, gusts);
   }
 }

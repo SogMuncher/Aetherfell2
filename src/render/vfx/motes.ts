@@ -2,6 +2,7 @@
 import { PARTICLE_KINDS, type ParticleKind, type ReadonlyTiles, type ReadonlyVolume, type Vec2 } from '../../types';
 import { CONTENT } from '../../content';
 import { PARTICLE_RULES } from '../../content/particles';
+import { type Gusts, gustMotes } from './moteGusts';
 
 /** Floats per particle in `data`, the GPU's vertex layout (gpu/gpuMotes.ts): x y z size, r g b glow, life fade palette opacity. */
 export const MOTE_STRIDE = 12;
@@ -58,8 +59,10 @@ export class Motes {
   private readonly max = new Float32Array(MAX);
   private readonly floor = new Float32Array(MAX);
   private readonly cell = new Int32Array(MAX * 2);
-  private readonly resting = new Uint8Array(MAX);
-  private readonly kind = new Uint8Array(MAX);
+  /** 1 once it lies still (a passing push can lift it again: moteGusts.ts). */
+  readonly resting = new Uint8Array(MAX);
+  /** Index of its kind in PARTICLE_KINDS. */
+  readonly kind = new Uint8Array(MAX);
   /** Its own physics: pull down (m/s²), drag, swirl, flutter. */
   private readonly phys = new Float32Array(MAX * 4);
   /** Colour at birth and at death (0..1), and its palette (index into `pals`, -1 none). */
@@ -125,8 +128,9 @@ export class Motes {
     this.floor[n] = volume.floorBelow(x, y, z);
   }
 
-  /** Moves every particle one frame on; `wind` in metres a second. */
-  update(dt: number, wind: Vec2, tiles: ReadonlyTiles, volume: ReadonlyVolume): void {
+  /** Moves every particle one frame on; `wind` in metres a second, `gusts` the pushes passing through the air this frame. */
+  update(dt: number, wind: Vec2, tiles: ReadonlyTiles, volume: ReadonlyVolume, gusts?: Gusts): void {
+    if (gusts) gustMotes(this, gusts, dt);
     const d = this.data;
     let w = 0;
     for (let n = 0; n < this.count; n++) {

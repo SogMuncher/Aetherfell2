@@ -162,6 +162,10 @@ export interface FogStirDef {
   sweep?: number;
   /** Push grows by this share of how wound up the blow was (the event's power, 0..1). */
   charge?: number;
+  /** Wind it gives the one particle system's particles (m/s at the middle; for bodies a share of their speed). None: they don't feel it. */
+  gust?: number;
+  /** Metres over the event's entity where it pushes particles (a blade at hand height); events with their own height use that. */
+  height?: number;
 }
 
 /**
