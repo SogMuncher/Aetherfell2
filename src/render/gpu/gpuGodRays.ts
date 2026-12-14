@@ -63,7 +63,10 @@ export class GpuGodRays {
   draw(cam: CamBasis, env: Env, w: number, h: number, depth: WebGLTexture, clouds: WebGLTexture | null, sceneFbo: WebGLFramebuffer, world: ShaftWorld): void {
     const R = CONTENT.sky.rays;
     const S = CONTENT.sky.shafts;
-    if (!env.open) return;
+    // Under rock only the shafts, and only down a skylight (env.ts `through`), in its light.
+    const T = env.through;
+    const sky = env.open ? [env.sunR, env.sunG, env.sunB] : T;
+    if (!env.open && T[0] + T[1] + T[2] <= 0.002) return;
     const { sx, sy, seen } = sunOnScreen(cam, env);
     // Broken cloud shows shafts best (clear sky has nothing to cut them, full overcast no sun); low sun makes them longer and warmer.
     const k = R.strength * seen * (0.75 + 0.6 * Math.min(1, env.cloud * 2) * (1 - env.rain)) * (1 + 0.5 * env.dusk) * (1 - Math.max(0, Math.min(1, (Math.max(Math.abs(sx), Math.abs(sy)) - 1) / 0.9)));
@@ -136,6 +139,7 @@ export class GpuGodRays {
       gl.uniform1f(loc(gl, p, 'uDens'), S.density);
       gl.uniform1f(loc(gl, p, 'uOpen'), S.open);
       gl.uniform1f(loc(gl, p, 'uFwdK'), S.forward);
+      gl.uniform1f(loc(gl, p, 'uCloudK'), env.open ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     gl.colorMask(true, true, true, true);
@@ -150,7 +154,7 @@ export class GpuGodRays {
     gl.uniform2f(loc(gl, p, 'uTexel'), 1 / hw, 1 / hh);
     const kr = k > 0.002 ? k : 0;
     gl.uniform3f(loc(gl, p, 'uCol'), env.sunR * kr, env.sunG * kr, env.sunB * kr);
-    gl.uniform3f(loc(gl, p, 'uShaft'), env.sunR * ks, env.sunG * ks, env.sunB * ks);
+    gl.uniform3f(loc(gl, p, 'uShaft'), (sky[0] ?? 0) * ks, (sky[1] ?? 0) * ks, (sky[2] ?? 0) * ks);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); // screen: brightens the dark, never past white
     gl.depthMask(false);

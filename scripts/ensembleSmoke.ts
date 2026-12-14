@@ -1,6 +1,6 @@
 // Rendered sustained voices (no WebAudio): every voice renders clean, normalised and quickly, the loop joins without a click, loud is brighter than soft, and sections are wider than soloists.
 import { check, failures } from './smokeKit';
-import { renderEnsemble } from '../src/audio/music/ensemble';
+import { EnsembleBank, renderEnsemble } from '../src/audio/music/ensemble';
 import { ENSEMBLES, RENDER } from '../src/audio/music/ensembleData';
 import type { EnsembleId } from '../src/audio/music/ensembleData';
 import { MODEL_RATE } from '../src/audio/music/models';
@@ -50,5 +50,22 @@ check('the onset leaves room for the vibrato to bloom before the loop', ids.ever
   return delay * 1.15 + 0.2 <= renderEnsemble(id, 220, 0.3).loopStart - RENDER.fade + 1e-6;
 }));
 check('renders repeat exactly, so a rebuilt note sounds the same', renderEnsemble('horn', 196, 0.3).data[0]?.[5000] === renderEnsemble('horn', 196, 0.3).data[0]?.[5000]);
+
+{
+  // The bank: before it has warmed, a missing tone comes as a short draft and the full render follows between frames;
+  // once warm, one frame never renders far past its budget, borrowing a neighbour's render instead.
+  const ctx = { createBuffer: (_c: number, len: number) => ({ len, copyToChannel: () => {} }) } as unknown as BaseAudioContext;
+  const bank = new EnsembleBank(ctx);
+  const first = bank.get('strings', 196, 0.3);
+  check('a tone asked for before warming is a draft', first.loopEnd < 1);
+  for (let i = 0; i < 400; i++) bank.idle(2);
+  check('between frames the draft is replaced by the full render', bank.get('strings', 196, 0.3).loopEnd > 1.5);
+  bank.idle(2);
+  const t = performance.now();
+  let drafts = 0;
+  for (let midi = 40; midi < 80; midi += 2) if (bank.get('horn', 440 * Math.pow(2, (midi - 69) / 12), 0.3).loopEnd < 1.5) drafts++;
+  const spent = performance.now() - t;
+  check(`a busy frame drafts or borrows rather than rendering everything (${drafts}/20 drafted, ${spent.toFixed(1)} ms)`, drafts >= 10);
+}
 
 if (failures()) throw new Error(`${failures()} ensemble check(s) failed`);

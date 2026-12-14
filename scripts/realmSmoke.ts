@@ -6,6 +6,7 @@ import { Simulation, createState } from '../src/sim';
 import { CONTENT, validateContent } from '../src/content';
 import { generateLatticeChunk, latticeSpot, PITCH, roofLatticeChunk } from '../src/sim/world/underworld';
 import { underAt } from '../src/sim/world/underSpot';
+import { skyOpening } from '../src/sim/world/skylights';
 import { landOf } from '../src/sim/world/terrain';
 import { wayHit } from '../src/sim/world/roads';
 import { VolumeStore } from '../src/sim/world/volume';
@@ -120,6 +121,8 @@ check('content validates (realms, portals, habitats)', validateContent(CONTENT).
         seen[ni * Z + nz] = 1;
         // Above the roof (cells from its clear height up), not on a floor built inside the hall (a gallery or a deck).
         const roof = floor + (roofAt[ni] ?? 0);
+        // A skylight's shaft is open to the sky on purpose (skylightSmoke): its air above the roof counts as the sky's.
+        if (nz >= roof && skyOpening(seed, x0 + nx, y0 + ny)) continue;
         for (let zz = roof; zz < nz; zz++) if (v.shapeAt(x0 + nx, y0 + ny, zz) > 0) { above++; break; }
         todo.push(ni * Z + nz);
       }

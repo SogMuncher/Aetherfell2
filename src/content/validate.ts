@@ -137,6 +137,7 @@ export function validateContent(c: Content): string[] {
     if (r.arrival !== undefined) need(r.arrival.thing in c.things, w, `arrival thing '${r.arrival.thing}'`);
     if (r.wipe !== undefined) need(r.wipe in c.realms, w, `wipe realm '${r.wipe}'`);
     if (r.lattice !== undefined) need(r.lattice.tile in c.tileIds, w, `lattice tile '${r.lattice.tile}'`);
+    for (const t of [r.lattice?.skylights?.hole, r.lattice?.skylights?.crack, r.lattice?.skylights?.rim]) if (t !== undefined) need(t in c.tileIds, w, `skylight tile '${t}'`);
     for (const sc of r.scatter ?? []) for (const u of sc.under ?? []) need(u in c.sites, w, `scatter site '${u}'`);
     for (const [bid, b] of Object.entries(r.lattice?.biomes ?? {})) {
       const bw = `${w} biome '${bid}'`;

@@ -7,6 +7,7 @@ import type { AudioEngine } from './engine';
 import { AMBIENT_SOUNDS } from './ambientSounds';
 import type { AmbientNeed, AmbientPart, AmbientSound } from './ambientSounds';
 import { rnd, speak } from './sfx';
+import { skyNearness } from '../sim/world/skylights';
 import type { VoiceProfile } from './sfx';
 
 interface Layer {
@@ -36,6 +37,8 @@ const STEER = {
   under: { muffle: 450, water: 0.14 },
   /** Under a roof in the rain: the hiss drops to `hiss` and darkens to `tone` Hz, and drops drum on the roof (`taps` a second at full rain, dull knocks of `tap` Hz, left, middle or right). */
   roof: { hiss: 0.35, tone: 500, taps: 14, level: 0.2, tap: [280, 800] as const, spread: 0.5 },
+  /** Under rock: rain pouring down a skylight's shaft is heard out to this many metres from its rim. */
+  shaft: 22,
 };
 
 /**
@@ -132,11 +135,14 @@ export class Ambience {
     const gusting = this.gusting(now);
     set(L.gust, ((wind > 3 ? (wind - 3) * 0.006 : 0) * gusting + altitude * 0.03 * gusting) * openness, 500 + gusting * 900);
     // Rain falls only under storm cells, and only up top; under a roof the hiss dulls and the drops drum overhead.
-    const pour = sky ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) : 0;
-    const roofed = pour > 0 && !state.volume.openSky(me.pos.x, me.pos.y, me.z + 1);
+    // Under rock, rain is heard only near a skylight, pouring down its shaft, dulled until you stand in it.
     const R = STEER.roof;
-    const rain = pour * (roofed ? R.hiss : 1);
-    set(L.rain, rain * STEER.rain, roofed ? R.tone : 1400 + rain * 1200);
+    const near = sky ? 1 : skyNearness(state.seed, me.pos.x, me.pos.y, STEER.shaft);
+    const pour = near > 0 ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) * near : 0;
+    const covered = pour > 0 && !state.volume.openSky(me.pos.x, me.pos.y, me.z + 1);
+    const roofed = sky && covered;
+    const rain = pour * (covered ? R.hiss : 1);
+    set(L.rain, rain * STEER.rain, covered ? R.tone : 1400 + rain * 1200);
     if (roofed) {
       for (let n = Math.floor(pour * R.taps * STEER.every + Math.random()); n > 0; n--) {
         const at = this.roofAt[Math.floor(Math.random() * this.roofAt.length)];
