@@ -85,7 +85,7 @@ export function crumble(m: Motes, b: DrawnBody, eyeX: number, eyeY: number, volu
       const x = b.x + rx * qx * W;
       const y = b.y + ry * qx * W;
       const life = CRUMBLE.life[0] + Math.random() * (CRUMBLE.life[1] - CRUMBLE.life[0]);
-      const n = m.add({ kind: 'crumb', x, y, z: b.z + qy * H, vx: 0, vy: 0, vz: 0, life, size, r: (c & 255) / 255, g: ((c >> 8) & 255) / 255, b: ((c >> 16) & 255) / 255 });
+      const n = m.add({ kind: 'crumb', x, y, z: b.z - (s.foot ?? 0) * b.scale + qy * H, vx: 0, vy: 0, vz: 0, life, size, r: (c & 255) / 255, g: ((c >> 8) & 255) / 255, b: ((c >> 16) & 255) / 255 });
       if (n < 0) return;
       // Out from the middle of the body and a little up; the top lets go last, as if it crumbles from the feet.
       const out = (Math.random() - 0.5) * CRUMBLE.spread;

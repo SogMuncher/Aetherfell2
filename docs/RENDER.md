@@ -62,5 +62,5 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
 ## Checks
 `npm run check:boot` boots the bundle in a browser (not in CI; run it before reporting renderer or startup changes).
 A new `Renderer` is made on every world swap (join, load): always `dispose()` the old one first.
-`scripts/artSmoke.ts`, `skySmoke.ts`, `viewSmoke.ts` (first-person feel); `npx tsc --noEmit`.
+`scripts/artSmoke.ts`, `depthSmoke.ts` (nothing cropped, per-pixel depth), `skySmoke.ts`, `viewSmoke.ts` (first-person feel); `npx tsc --noEmit`.
 - Smooth drawing between 50 ms world steps: `clock/tickClock.ts` times each frame from when the newest step fell DUE (not when the ticker ran it), and a frame runs only steps due by its own time, so the view moves evenly at any refresh rate.

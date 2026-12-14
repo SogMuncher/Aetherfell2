@@ -33,22 +33,22 @@ vec3 spriteColour(vec4 c, int pal){
 const VS = `#version 300 es
 uniform mat4 uVP; uniform vec3 uRight, uEye;
 in vec4 aPos; in vec4 aRect; in vec4 aTint; in vec4 aFx; in vec4 aSize;
-out vec2 vUv; flat out int fId, fPal; flat out vec4 fRect; flat out vec4 fTint; flat out vec4 fFx; flat out vec3 fBase; out vec3 vWorld;
+out vec2 vUv; flat out int fId, fPal; flat out vec4 fRect; flat out vec4 fTint; flat out vec4 fFx; flat out vec3 fBase; flat out vec2 fSize; out vec3 vWorld;
 void main(){
   vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
   // Each sprite turns to face the camera's POSITION (upright), so turning or tilting the view never swings it round.
   vec2 to = aPos.xy - uEye.xy; float tl = length(to);
   vec3 right = tl > 1e-3 ? vec3(-to.y / tl, to.x / tl, 0.0) : uRight;
   vec3 p = aPos.xyz + right * (q.x - 0.5) * aSize.x + vec3(0.0, 0.0, q.y * aSize.y);
-  fId = gl_InstanceID; fPal = int(aPos.w); vUv = vec2(aFx.w > 0.5 ? 1.0 - q.x : q.x, 1.0 - q.y); fRect = aRect; fTint = aTint; fFx = aFx; fBase = aPos.xyz; vWorld = p;
+  fId = gl_InstanceID; fPal = int(aPos.w); vUv = vec2(aFx.w > 0.5 ? 1.0 - q.x : q.x, 1.0 - q.y); fRect = aRect; fTint = aTint; fFx = aFx; fBase = aPos.xyz; fSize = vec2(aSize.x, aSize.w); vWorld = p;
   gl_Position = uVP * vec4(p, 1.0);
 }`;
 const FS = `#version 300 es
 precision highp float;
-uniform sampler2D uAtlas, uPal; uniform vec3 uEye, uFog; uniform float uFogDist;
+uniform sampler2D uAtlas, uPal, uNear; uniform mat4 uVP; uniform vec3 uEye, uFog; uniform float uFogDist;
 ${SURFACE_OUT}
 ${SPRITE_COLOUR}
-in vec2 vUv; flat in int fId, fPal; flat in vec4 fRect; flat in vec4 fTint; flat in vec4 fFx; flat in vec3 fBase; in vec3 vWorld; layout(location = 0) out vec4 o;
+in vec2 vUv; flat in int fId, fPal; flat in vec4 fRect; flat in vec4 fTint; flat in vec4 fFx; flat in vec3 fBase; flat in vec2 fSize; in vec3 vWorld; layout(location = 0) out vec4 o;
 const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 void main(){
   ivec2 px = ivec2(gl_FragCoord.xy);
@@ -56,6 +56,16 @@ void main(){
   ivec2 t = ivec2(fRect.xy) + clamp(ivec2(vUv * fRect.zw), ivec2(0), ivec2(fRect.zw) - 1);
   vec4 c = texelFetch(uAtlas, t, 0);
   if (c.a < 0.5) discard;
+  // Depth sprite: the pixel is set back to where its surface really stands, toward the eye (Sprite.near), so near
+  // legs win over the floor in front and things meet other things part by part. Rows below the foot (a thing seen
+  // from above) are kept over the ground they would sink into, never pulled past the thing's own half width.
+  vec3 toEye = uEye - vWorld; float hl = max(length(toEye.xy), 1e-3);
+  float pull = texelFetch(uNear, t, 0).r * fSize.x * 0.5;
+  float ground = fBase.z + fSize.y;
+  if (vWorld.z < ground && toEye.z > 1e-3) pull = max(pull, min(fSize.x * 0.5, (ground - vWorld.z) / toEye.z * hl + 0.02));
+  pull = min(pull, hl * 0.75);
+  if (pull > 0.0){ vec4 cp = uVP * vec4(vWorld + toEye * (pull / hl), 1.0); gl_FragDepth = clamp(cp.z / cp.w * 0.5 + 0.5, 0.0, 1.0); }
+  else gl_FragDepth = gl_FragCoord.z;
   // A colour-region pixel: this individual's colour for the region, at the picture's shade there.
   c.rgb = spriteColour(c, fPal);
   // Burning and hit flashes glow on their own; the light pass lights the rest.
@@ -74,7 +84,7 @@ interface Slot {
   h: number;
 }
 
-const UNIFORMS = ['uAtlas', 'uPal', 'uVP', 'uRight', 'uEye', 'uFog', 'uFogDist'] as const;
+const UNIFORMS = ['uAtlas', 'uPal', 'uNear', 'uVP', 'uRight', 'uEye', 'uFog', 'uFogDist'] as const;
 
 export class GpuSprites {
   private readonly prog: WebGLProgram;
@@ -82,6 +92,8 @@ export class GpuSprites {
   private readonly buf: WebGLBuffer;
   private readonly atlas: WebGLTexture;
   private readonly pal: WebGLTexture;
+  /** Per atlas texel, how far its surface stands toward the viewer (Sprite.near; 0 for flat pictures). */
+  private readonly near: WebGLTexture;
   private readonly u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
   /** Per picture: its slot with colour regions coded (`coded`) and/or as painted (`plain`, for no individual colours). */
   private slots = new Map<Sprite, { coded?: Slot; plain?: Slot }>();
@@ -120,6 +132,7 @@ export class GpuSprites {
     gl.bindVertexArray(null);
     this.atlas = makeTexture(gl, gl.RGBA8, GPU_SPRITES.atlas, GPU_SPRITES.atlas, gl.RGBA, gl.UNSIGNED_BYTE);
     this.pal = makeTexture(gl, gl.RGBA8, GPU_SPRITES.atlas, PAL_LINES, gl.RGBA, gl.UNSIGNED_BYTE);
+    this.near = makeTexture(gl, gl.R8, GPU_SPRITES.atlas, GPU_SPRITES.atlas, gl.RED, gl.UNSIGNED_BYTE);
   }
 
   /** Empties the atlas; only ever between filling two frames' instances, so no queued billboard points at a reused slot. */
@@ -154,6 +167,10 @@ export class GpuSprites {
     gl.bindTexture(gl.TEXTURE_2D, this.atlas);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, this.shelfX, this.shelfY, s.w, s.h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer));
+    gl.bindTexture(gl.TEXTURE_2D, this.near);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, this.shelfX, this.shelfY, s.w, s.h, gl.RED, gl.UNSIGNED_BYTE, s.near ?? new Uint8Array(s.w * s.h));
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     const slot = { x: this.shelfX, y: this.shelfY, w: s.w, h: s.h };
     this.shelfX += s.w;
     this.shelfH = Math.max(this.shelfH, s.h);
@@ -192,7 +209,9 @@ export class GpuSprites {
       }
       d[o] = b.x;
       d[o + 1] = b.y;
-      d[o + 2] = b.z;
+      // The quad starts below the foot by as much as the picture reaches under it (`foot`, also passed on).
+      const foot = (b.sprite.foot ?? 0) * b.scale;
+      d[o + 2] = b.z - foot;
       d[o + 3] = coded && b.colours ? this.rowFor(b.colours) : -1;
       d[o + 4] = slot.x;
       d[o + 5] = slot.y;
@@ -209,7 +228,7 @@ export class GpuSprites {
       d[o + 16] = b.sprite.worldW * b.scale;
       d[o + 17] = b.sprite.worldH * b.scale;
       d[o + 18] = b.shade;
-      d[o + 19] = 0;
+      d[o + 19] = foot;
       o += STRIDE;
     }
     this.drawn = o / STRIDE;
@@ -249,6 +268,9 @@ export class GpuSprites {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.pal);
     gl.uniform1i(u.uPal, 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.near);
+    gl.uniform1i(u.uNear, 2);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniformMatrix4fv(u.uVP, false, vp);
     // Level right (a leaning view never tips the billboards: they stand upright in the world).

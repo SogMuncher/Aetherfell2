@@ -26,6 +26,8 @@ export interface Canvas {
   wearCode?: (s: Solid) => number;
   w: number;
   h: number;
+  /** Rows of the picture below the foot (looked down on). */
+  base: number;
   ppm: number;
   R: readonly [number, number, number];
   F: readonly [number, number, number];
@@ -37,12 +39,12 @@ export interface Canvas {
  * swings with its joint. Hidden only where the body is nearer than the grip.
  */
 export function stampCards(cards: readonly Solid[], source: CardSource, c: Canvas): void {
-  const { w, h, ppm, R, F } = c;
+  const { w, h, base, ppm, R, F } = c;
   for (const s of cards) {
     const pic = s.card ? source(s.card, ppm) : undefined;
     if (!pic) continue;
     const gx = (s.c[0] * R[0] + s.c[1] * R[1] + s.c[2] * R[2]) * ppm + w / 2;
-    const gy = h - s.c[1] * ppm;
+    const gy = h - base - s.c[1] * ppm;
     // Grip depth pulled a hand's thickness toward the viewer, so the item shows over its own fist and forearm.
     const d = s.c[0] * F[0] + s.c[1] * F[1] + s.c[2] * F[2] + 20 - HAND_DEPTH;
     // Where its up axis points on the picture (y down); straight at the viewer reads as up.

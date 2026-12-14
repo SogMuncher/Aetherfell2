@@ -100,15 +100,18 @@ function drawnSize(s: Solid, ppm: number): Solid {
 }
 
 export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, hand: number, radius: number, top: number, cards?: CardSource, lean = 0): Sprite {
+  const ca = Math.cos(lean);
+  const sa = Math.sin(lean);
   // Always even, so the foot sits on the same pixel grid however far a held item reaches (the body never shifts).
   const w = 2 * (Math.ceil(radius * ppm) + 1);
-  const h = Math.max(2, Math.ceil(top * ppm) + 1);
+  // Looked down on, the near edge of the footprint drops below the foot and the far top rises: the picture
+  // reaches `base` rows under the foot so nothing is cropped (it was: tables and beds lost their front legs).
+  const base = Math.ceil(radius * sa * ppm);
+  const h = Math.max(2, Math.ceil((top * ca + radius * sa) * ppm) + 1 + base);
   // View axes in the creature's [forward, up, side] space.
   const R: [number, number, number] = [Math.cos(psi), 0, Math.sin(psi)];
   const F: [number, number, number] = [-Math.sin(psi) * hand, 0, Math.cos(psi) * hand];
   // The picture's up axis and the ray direction, both dipped by `lean` (at 0: straight up, and F).
-  const ca = Math.cos(lean);
-  const sa = Math.sin(lean);
   const U: [number, number, number] = [F[0] * sa, ca, F[2] * sa];
   const D: [number, number, number] = [F[0] * ca, -sa, F[2] * ca];
   // Light from above, a little left of and in front of the viewer.
@@ -161,7 +164,7 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
   const n = [0, 0, 0];
   const o: [number, number, number] = [0, 0, 0];
   for (let j = 0; j < h; j++) {
-    const sy = (h - j - 0.5) / ppm;
+    const sy = (h - base - j - 0.5) / ppm;
     for (let i = 0; i < w; i++) {
       const sx = (i + 0.5 - w / 2) / ppm;
       let best = Infinity;
@@ -228,11 +231,34 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
     }
   }
   outline(px, depth, w, h, shade);
-  if (flat.length && cards) stampCards(flat, cards, { px, depth, regions, wear, wearCode, w, h, ppm, R, F });
+  if (flat.length && cards) stampCards(flat, cards, { px, depth, regions, wear, wearCode, w, h, base, ppm, R, F });
   const out: Sprite = regions && shade ? { w, h, px, worldW: w / ppm, worldH: h / ppm, regions, shade } : { w, h, px, worldW: w / ppm, worldH: h / ppm };
+  out.near = nearOf(px, depth, w, h, base, ppm, back, ca, sa);
+  if (base) out.foot = base / ppm;
   if (wear) {
     out.wear = wear;
     out.wearIds = wearIds;
   }
   return out;
+}
+
+/**
+ * Per pixel, how far (level, toward the viewer) the surface shown there stands in front of the picture's plane through
+ * the foot, as 0..255 of half the picture's width (Sprite.near): the GPU puts each pixel at that depth, so a table's
+ * near legs stand over the floor in front of it and a body passing behind or beside it is hidden part by part.
+ */
+function nearOf(px: Uint32Array, depth: Float32Array, w: number, h: number, base: number, ppm: number, back: number, ca: number, sa: number): Uint8Array {
+  const near = new Uint8Array(w * h);
+  const k = 255 / (w / ppm / 2);
+  for (let j = 0; j < h; j++) {
+    const sy = (h - base - j - 0.5) / ppm;
+    for (let i = 0; i < w; i++) {
+      const o = j * w + i;
+      if (!px[o]) continue;
+      // Level distance toward the viewer of the ray's hit (F·P = sy·sin + (t - back)·cos).
+      const n = (back - (depth[o] ?? back)) * ca - sy * sa;
+      if (n > 0) near[o] = Math.min(255, Math.round(n * k));
+    }
+  }
+  return near;
 }
