@@ -20,5 +20,6 @@ export * from './sky';
 export * from './vfx';
 export * from './volume';
 export * from './craft';
+export * from './crew';
 export * from './matter';
 export * from './gear';

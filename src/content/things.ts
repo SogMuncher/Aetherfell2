@@ -2,6 +2,7 @@
 import type { ThingDef, ThingId } from '../types';
 import { CREATURES } from './creatures';
 import { PEOPLE } from './people';
+import { SKY_PEOPLE } from './crews';
 import { SHIP_THINGS } from './thingsShips';
 import { UNDER_THINGS } from './thingsUnder';
 import { LOOSE_THINGS } from './thingsLoose';
@@ -13,6 +14,7 @@ import { LOOSE_THINGS } from './thingsLoose';
 export const THINGS: Record<ThingId, ThingDef> = {
   ...CREATURES,
   ...PEOPLE,
+  ...SKY_PEOPLE,
   barrel: {
     name: 'barrel',
     body: { radius: 0.35, height: 1, mass: 40, solid: true },
