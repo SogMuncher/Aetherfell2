@@ -73,6 +73,19 @@ export interface StructureDef {
   post?: 'front';
   /** Folk gather out in front of it (church steps, a market hall's porch): a spot `r` m across, drawing them as `weight`. */
   gather?: { r: number; weight: number };
+  /**
+   * Raised with it when it stands as a city landmark (a cathedral's spire, a keep's towers and curtain walls): each at `at`
+   * metres from its middle, `at[0]` to its right and `at[1]` ahead of its front, `size` (across, along its front) fixed or
+   * rolled from the companion's recipe. One that will not fit is left out.
+   */
+  companions?: readonly Companion[];
+}
+
+/** A building raised beside another as part of one landmark (StructureDef.companions). */
+export interface Companion {
+  structure: string;
+  at: readonly [number, number];
+  size?: readonly [number, number];
 }
 
 /**

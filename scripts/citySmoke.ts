@@ -11,6 +11,7 @@ import { WARD_KINDS } from '../src/content/sitesWards';
 import { type SiteLayout, siteSpot, siteStep } from '../src/sim/world/sites';
 import { CONTENT } from '../src/content';
 import { isWater } from '../src/sim/world/water';
+import { submenu } from '../src/sim/social/topics';
 
 /** Walls and streets follow the land: the wall steps along many lines with no long straight stretch, streets run every way. */
 function organic(c: SiteLayout, who: string): void {
@@ -62,6 +63,12 @@ function organic(c: SiteLayout, who: string): void {
     check('no two buildings overlap', overlaps === 0, `${overlaps} overlaps`);
     // Districts look their own: their buildings carry the district's materials, their streets its paving.
     const looks = new Set(c.plan.flatMap((p) => p.look?.wall ?? []));
+    // Its great landmark stands well above the roofs, so it is seen from afar (far views draw every planned building).
+    const peakOf = (q: (typeof c.plan)[number]): number => { const d = CONTENT.structures[q.id]; return d ? farForm(d, q).peak : 0; };
+    const roofs = c.plan.filter((q) => CONTENT.structures[q.id]?.dwelling !== false).map(peakOf).sort((a, b) => b - a);
+    const great = Math.max(...c.plan.filter((q) => CONTENT.structures[q.id]?.companions || /spire|Tower|steeple/.test(q.id)).map(peakOf));
+    const house = roofs[Math.floor(roofs.length * 0.05)] ?? 0;
+    check('a great landmark rises far above the houses', great >= 24 && great >= house + 10, `landmark ${great} m, tall houses ${house} m`);
     check('districts give their buildings their own materials', looks.size >= 6, `${looks.size} wall materials across districts`);
     const paving = new Set<number>();
     for (let y = c.cy - 110; y <= c.cy + 110; y += 2) for (let x = c.cx - 110; x <= c.cx + 110; x += 2) paving.add(c.paint?.(x, y) ?? -1);
@@ -99,6 +106,13 @@ function organic(c: SiteLayout, who: string): void {
     const folk = [...sim.state.entities.values()].filter((e) => e.npc && e.npc.locationId === l?.id);
     // Residents (at most 30) plus the staff of its busiest workplaces (at most 16, up to 3 each).
     check('its people live in its houses', folk.length > 0 && folk.length <= 90 + 32 * 6, `${folk.length} residents`);
+    // Asked the way, townsfolk name its great sights first: the centrepiece and its open grounds.
+    {
+      const ctx = (sim as unknown as { ctx: Parameters<typeof submenu>[0] }).ctx;
+      const asked = folk[0] ? submenu(ctx, folk[0], 'places').map((o) => o.arg ?? '') : [];
+      const great = asked[0] ? !!CONTENT.structures[asked[0]]?.companions || !CONTENT.structures[asked[0]] : false;
+      check('asked the way, townsfolk name its great sights first', great && !!l?.landmarks?.[asked[0] ?? ''], asked.slice(0, 4).join(', '));
+    }
     // Its trades: guards from the keep and barracks, keepers in the inns and shops, each shop's sign by its door.
     const roles = new Set(folk.map((e) => e.npc?.role));
     check('guards, innkeepers and makers work in their buildings', folk.some((e) => e.def === 'guard') && roles.has('innkeeper') && ['smith', 'tailor', 'carpenter', 'alchemist'].some((r) => roles.has(r)), [...roles].join(', '));
@@ -220,7 +234,9 @@ function organic(c: SiteLayout, who: string): void {
     }
     organic(c, 'its');
     // One wall rings it all: no wall piece stands in its middle.
-    const innerWall = c.plan.filter((q) => /wall|gate/i.test(q.id) && Math.hypot(q.x - c.cx, q.y - c.cy) < c.radius * 0.6).length;
+    // A landmark's own walls (a castle's bailey) are part of the landmark, not a city wall.
+    const own = new Set(Object.values(CONTENT.structures).flatMap((d) => d.companions?.map((k) => k.structure) ?? []));
+    const innerWall = c.plan.filter((q) => /wall|gate/i.test(q.id) && !own.has(q.id) && Math.hypot(q.x - c.cx, q.y - c.cy) < c.radius * 0.6).length;
     check('no walls inside the districts', innerWall === 0, `${innerWall} inner wall pieces`);
     check('gates open on the outer wall', c.gates.length >= 2, `${c.gates.length} gates`);
     let overlaps = 0;

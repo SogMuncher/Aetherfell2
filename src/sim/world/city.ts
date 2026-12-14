@@ -72,7 +72,8 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
     return true;
   };
   const wall = cityWall(o, gates, l.walls, Math.floor(r(7) * 2147483647));
-  wall.pieces.forEach(push);
+  // The wall's ground is taken, so no house is ever set into a tower where the wall bends inward.
+  for (const w of wall.pieces) if (push(w)) taken.fill(w.x, w.y, w.x + w.fx - 1, w.y + w.fy - 1, 1);
   yield;
 
   // Plazas: the paved square at the heart, and a round one in the middle of each quarter.
