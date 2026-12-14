@@ -27,3 +27,25 @@ export const PARTICLES: Record<ParticleKind, ParticleDef> = {
   leaf: { weight: 0.1, wind: 2, drag: 1, swirl: 0.3, jitter: 0.3, collide: true, bounce: 0.1, wall: 0.2, scatter: 0.3, rest: 0.5, slide: 5, ageInAir: true, landLife: 2, fade: 0.3, opacity: 1, pixels: 1, dim: [1, 1, 1] },
   frost: { ...STILL, weight: 0.2, wind: 1, collide: true, bounce: 0.2, wall: 0.3, scatter: 0.4, rest: 0.5, slide: 6, ageInAir: true, landLife: 0.5, fade: 0.4, opacity: 1, pixels: 1, dim: [0.85, 0.95, 1] },
 };
+
+/**
+ * Footfalls on loose ground (a material's `kick`): each step throws a few motes of its debris back and up off the heel,
+ * more at a run; a landing throws a low ring, more the harder it was. Wet ground throws mud (the debris darkened) instead.
+ */
+export const FOOTFALL = {
+  /** Motes a step at walking pace (times the material's debris amount and kick), up to `run` times that at a sprint (m/s over `walk`). */
+  step: 0.5,
+  walk: 3,
+  run: 2.5,
+  /** Thrown back against the stride at this share of it, up at 0.3-1 m/s, from within `spread` m of the heel. */
+  back: 0.3,
+  up: [0.3, 1] as const,
+  spread: 0.15,
+  /** A landing faster than `land[0]` m/s throws a ring: `land[1]` motes per m/s over that, at most `land[2]` times a step's. */
+  land: [3, 0.9, 6] as const,
+  /** Wet over this (0..255) the ground throws mud: water motes in its debris colour times `mud`. */
+  wet: 90,
+  mud: 0.55,
+  /** Only bodies this near the eye (m). */
+  range: 40,
+};
