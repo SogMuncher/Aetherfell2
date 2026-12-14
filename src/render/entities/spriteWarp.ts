@@ -3,7 +3,8 @@ import { paintItem } from './itemArt';
 import { CONTENT } from '../../content';
 
 /** First-person pictures are finer: near the eye, their pixels match a person standing close by. */
-const VIEW_ART = 56;
+/** Pixels across a held picture. */
+export const VIEW_ART = 56;
 import type { ItemDef } from '../../types';
 import type { Surface } from '../vfx/glow';
 
@@ -28,11 +29,11 @@ const GRIP_V = 0.9;
 const R2 = Math.SQRT1_2;
 const sprites = new Map<string, HeldSprite>();
 
-/** The picture of an item, with its tip measured once. */
+/** The picture of an item, with its tip measured once: drawn bare, as a torch's fire is drawn live over it (viewFlame.ts). */
 export function heldSprite(id: string, def: ItemDef | undefined): HeldSprite {
   let s = sprites.get(id);
   if (!s) {
-    const px = paintItem(def, VIEW_ART);
+    const px = paintItem(def, VIEW_ART, true);
     let tipLen = 0.3;
     let foot = Infinity;
     for (let y = 0; y < VIEW_ART; y++) {
