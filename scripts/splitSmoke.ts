@@ -112,10 +112,11 @@ const above = s.host.play.sim.state.nextEntityId;
 check('the realm below makes ids from its own block', Math.abs(below - above) > 1000, `below ${below}, save host ${above}`);
 
 // 4. The save host's running copy of the realm below is close behind it, and a realm can start again from it.
-// A place waking nearby fills with its things over some seconds; copies follow a little behind, so wait for it to settle.
-for (let quiet = 0, last = -1, n = 0; quiet < 3 && n < 40; n++) {
+// A place waking nearby fills with its things over some seconds, after its ground is built a piece a step; copies follow
+// a little behind, so wait for both to settle.
+for (let quiet = 0, last = '', n = 0; quiet < 3 && n < 40; n++) {
   await tick(s, 20);
-  const now = runner.play.sim.state.entities.size;
+  const now = `${runner.play.sim.state.entities.size}:${runner.play.sim.state.chunks.size}`;
   quiet = now === last ? quiet + 1 : 0;
   last = now;
 }

@@ -120,7 +120,14 @@ check('a way takes whoever is near it: two friends go down, the others stay', !!
 check('one of them runs the underworld, the save host still runs the surface', down?.play.sim.state.realm === 'underworld' && s.host.play.sim.state.realm === 'overworld');
 check('every character is in exactly one place', census().ok, census().detail);
 
-// They play below and above at once.
+// They play below and above at once, once the ground below has finished building round them (a piece a step), so the
+// measure is of playing, not of a place still waking.
+for (let quiet = 0, last = -1, n = 0; quiet < 3 && n < 40; n++) {
+  await tick(s, 20);
+  const now = down?.play.sim.state.chunks.size ?? 0;
+  quiet = now === last ? quiet + 1 : 0;
+  last = now;
+}
 for (const p of everyone) p.forward = 1;
 fa.yaw = 0.4;
 fb.yaw = 2.2;
