@@ -57,7 +57,8 @@
   (`skylights.ts`, `lattice.skylights`): a `share` of halls at least `minHall` half wide whose roof is `minCeil`+ m high (not
   great halls) open a ragged hole over the middle (in a tiered hall, over its well) and 1–3 cracks from it, only where the
   land above is clear of places (and their barrows and walk-in stairs), ways and water within `clear` m. Below,
-  `roofLatticeChunk` leaves those roof cells out and raises a rock lining `chimney` m round them; above, chunkgen lays the
+  `roofLatticeChunk` leaves those roof cells out and raises a rock lining `chimney` m round them, the shaft widening `flare`
+  m per metre up inside the hall (`shaftAt`), so a slanting sun or moon still reaches the floor near midday and midnight; above, chunkgen lays the
   same tiles as a `sinkhole` (solid: no one walks in) and `fissure`s, sinks the ground `sink` m into it (terrainSample sinks
   the drawn land the same) and drops boulders (`rim`) on its lip. All from the seed, so a party sees the same holes. The light
   comes down them in render/env.ts (sun by day, `light.moon` by night); rain falls through (`volume.openSky` is true under the

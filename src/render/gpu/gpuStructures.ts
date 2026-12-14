@@ -114,14 +114,15 @@ export class GpuStructures {
     const gl = this.gl;
     const slot = r.slot;
     const t = this.tileData;
-    for (let i = 0; i < 4096; i++) {
+    t.fill(0);
+    b.cells.each((i, s, m) => {
       const x = i & 15;
       const y = (i >> 4) & 15;
       const z = i >> 8;
       const o = (((z >> 2) * 16 + y) * 64 + (z & 3) * 16 + x) * 2;
-      t[o] = b.shape[i] ?? 0;
-      t[o + 1] = b.mat[i] ?? 0;
-    }
+      t[o] = s;
+      t[o + 1] = m;
+    });
     const m = b.matter;
     const ts = this.stateData;
     if (m) {

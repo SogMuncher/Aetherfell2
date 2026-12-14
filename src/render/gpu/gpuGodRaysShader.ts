@@ -59,7 +59,7 @@ void main(){
   for (int i = 0; i < ${n}; i++){
     float t = (float(i) + j) * dt; vec3 p = uEye + dir * t;
     float w = exp(-1.5 * t / uReach); // far air fades out, so the end of the walk never shows as an edge
-    lit += shadowRay(p, uSunDir, 64.0, ${steps}, true, -1) * mix(1.0, cloudShade(p), uCloudK) * w * dt; seen += w * dt;
+    lit += skyRay(p, uSunDir, 64.0, ${steps}, true, -1) * mix(1.0, cloudShade(p), uCloudK) * w * dt; seen += w * dt;
   }
   // Air that is all sunlit (an open field) only hazes a little: beams are for light cut into shafts by shade around them.
   float frac = lit / max(seen, 1e-3);

@@ -46,12 +46,14 @@ export interface Env {
   /**
    * Under rock near a skylight (sim/world/skylights.ts): the sun or moon light that falls down its shaft (0 elsewhere,
    * and on open land, where `sunR..` light all), the soft sky light that spills round each hole's foot (`holes`, lit
-   * in `fill`), and the sky of the land above, seen up the shaft. `splash`: rain to splash wherever the sky is open,
+   * in `fill`), and the sky of the land above, seen up the shaft; `skyZ`, the height a ray must climb to up a shaft to
+   * reach the sky (the top of the nearest shafts' rock). `splash`: rain to splash wherever the sky is open,
    * though not on you (set by the renderer).
    */
   through: [number, number, number];
   fill: [number, number, number];
   holes: { x: number; y: number; z: number; radius: number }[];
+  skyZ: number;
   above: Env | null;
   splash: number;
 }
@@ -85,7 +87,7 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
       ambR: a * (fr / 24 + 0.5), ambG: a * (fg / 24 + 0.5), ambB: a * (fb / 24 + 0.6),
       zenith: fogc, horizon: fogc, fog: fogc, fogDist: realm.fogDist, cloudLit: [0, 0, 0],
       day: 0, dusk: 0, night: 1, sunAz: 0, sunEl: -1, sunDir: [0, 0, -1], moonDir: [0, 0, -1], stars: 0, aurora: 0, cloud: 0, rain: 0,
-      time: state.weather.time, flash: 0, open: false, through: [0, 0, 0], fill: [0, 0, 0], holes: [], above: null, splash: 0,
+      time: state.weather.time, flash: 0, open: false, through: [0, 0, 0], fill: [0, 0, 0], holes: [], skyZ: -1e9, above: null, splash: 0,
     };
     const S = realm.lattice?.skylights;
     return S ? skylit(out, S, state, flash, x, y, sight, z) : out;
@@ -102,9 +104,11 @@ function skylit(out: Env, S: SkylightDef, state: SimState, flash: number, x: num
   const above = openEnv(state, flash, x, y, sight, z);
   let k = 0;
   const floor = underFloor();
+  const shell = CONTENT.realms['underworld']?.lattice?.shell ?? 2;
   for (const s of near) {
     k = Math.max(k, 1 - smooth(S.light.reach * 0.4, S.light.reach, Math.hypot(s.cx - x, s.cy - y) - s.r));
     out.holes.push({ x: s.cx, y: s.cy, z: floor + s.ceil - 0.5, radius: S.light.fill.radius });
+    out.skyZ = Math.max(out.skyZ, floor + Math.round(s.ceil) + shell + S.chimney);
   }
   // Sun by day, the moon's cool light by night, thinned by cloud; both come in only while high enough to reach down.
   const t = clamp01((above.sunEl + 0.12) / 0.2);
@@ -204,6 +208,7 @@ function openEnv(state: SimState, flash: number, x: number, y: number, sight: nu
     through: [0, 0, 0],
     fill: [0, 0, 0],
     holes: [],
+    skyZ: -1e9,
     above: null,
     splash: 0,
   };
@@ -241,6 +246,7 @@ function blendEnv(a: Env, b: Env, t: number): Env {
   const out = { ...b } as unknown as Record<string, unknown>;
   const from = a as unknown as Record<string, unknown>;
   for (const [k, y] of Object.entries(b)) {
+    if (k === 'skyZ') continue; // a height, not a light: the new realm's from the first frame
     const x = from[k];
     if (typeof x === 'number' && typeof y === 'number') out[k] = x + (y - x) * t;
     else if (Array.isArray(x) && Array.isArray(y)) out[k] = y.map((v: number, i) => (typeof x[i] === 'number' ? (x[i] as number) + (v - (x[i] as number)) * t : v));
