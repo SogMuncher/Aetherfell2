@@ -127,7 +127,7 @@ export class MusicEngine {
 
   /** Call every frame. `view` is null when there is no local player yet. */
   update(now: number, dt: number, view: GameView | null): void {
-    this.synth.ensembles.idle();
+    this.synth.idle();
     if (view) {
       this.listener = { x: view.me.pos.x, y: view.me.pos.y };
       this.sampleTimer -= dt;
