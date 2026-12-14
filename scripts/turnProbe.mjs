@@ -39,7 +39,7 @@ try {
   // Stand the raider 3.2 m ahead of the eye, side on, a little turned away; then let its body turn it to face the eye.
   const place = (start) => p.evaluate((start) => {
     const s = window.aetherfell.sim();
-    const me = Object.values(s.state.players)[0];
+    const me = s.state.entities.get(Object.values(s.state.players)[0]);
     let best = null;
     for (const e of s.state.entities.values()) if (e !== me && e.ai && !e.dead && (!best || Math.hypot(e.pos.x - me.pos.x, e.pos.y - me.pos.y) < Math.hypot(best.pos.x - me.pos.x, best.pos.y - me.pos.y))) best = e;
     if (!best) return 'none';
@@ -51,7 +51,7 @@ try {
     window.__probe = best.id;
     return `${best.def} weapon ${best.actor?.weapon} at ${best.pos.x.toFixed(1)},${best.pos.y.toFixed(1)}`;
   }, start);
-  const face = (to) => p.evaluate((to) => { const s = window.aetherfell.sim(); const me = Object.values(s.state.players)[0]; const e = s.state.entities.get(window.__probe); e.angle = me.angle + to; return e.angle; }, to);
+  const face = (to) => p.evaluate((to) => { const s = window.aetherfell.sim(); const me = s.state.entities.get(Object.values(s.state.players)[0]); const e = s.state.entities.get(window.__probe); e.angle = me.angle + to; return e.angle; }, to);
   console.log('placed', await place(Math.PI / 2 - 0.9));
   // From here the page's clock and frames are wound by hand: each shot shows exactly the moment asked for.
   await p.evaluate(() => {
