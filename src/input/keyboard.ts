@@ -32,6 +32,9 @@ export class Keyboard {
 
 const GAME_KEYS = new Set(['Space', 'Tab', 'F3', 'F5', 'F9', 'KeyQ']);
 
+/** Fields that take typed letters. A clicked slider, tick box or dropdown keeps the focus but must not swallow the game's keys. */
+const TYPED = new Set(['text', 'search', 'number', 'password', 'email', 'url', 'tel']);
+
 function isTypingTarget(t: EventTarget | null): boolean {
-  return t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement;
+  return t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && TYPED.has(t.type)) || (t instanceof HTMLElement && t.isContentEditable);
 }
