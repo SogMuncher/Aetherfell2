@@ -1,4 +1,4 @@
-import type { BurstDef } from '../types';
+import type { BurstDef, EventPuffDef } from '../types';
 
 /**
  * Bursts of motes for things that happen in the world (not spells: those have their own look in
@@ -28,6 +28,15 @@ export const EFFECTS: Record<string, BurstDef> = {
   douse: { kind: 'smoke', count: 6, speed: 0.8, colour: 0xc8c8c8, life: 2, size: 0.4 },
   frostCreep: { kind: 'frost', count: 4, speed: 1.5, colour: 0xd2f0ff, glow: true, life: 0.8, size: 0.08 },
   trapFire: { kind: 'flame', count: 70, speed: 5, colour: 0xff7828, colourTo: 0xffc828, glow: true, life: 0.7, size: 0.3 },
+  // Small things happening: a door or lid stirring old dust, a fire dying to ash, ice letting go, a spell failing in the hand
+  doorDust: { kind: 'dust', count: 7, speed: 0.6, colour: 0x8c7c64, colourTo: 0xb4a68c, life: 1.1, size: 0.05 },
+  lidDust: { kind: 'dust', count: 9, speed: 0.7, colour: 0x9a8a70, colourTo: 0xc8b898, life: 1.3, size: 0.05 },
+  lockGlint: { kind: 'spark', count: 3, speed: 0.7, colour: 0xfff0c8, glow: true, life: 0.22, size: 0.03 },
+  ashWisp: { kind: 'smoke', count: 3, speed: 0.35, colour: 0x6e6a66, colourTo: 0x8e8a86, life: 3, size: 0.35 },
+  ashFleck: { kind: 'crumb', count: 6, speed: 0.8, colour: 0x4e4a48, colourTo: 0x8a8682, life: 0.8, size: 0.04 },
+  lastEmbers: { kind: 'spark', count: 5, speed: 1.1, colour: 0xff9a46, colourTo: 0xffc878, glow: true, life: 0.9, size: 0.04 },
+  thawDrip: { kind: 'water', count: 4, speed: 0.3, colour: 0xb4d4f4, life: 0.5, size: 0.04 },
+  fizzleSmoke: { kind: 'smoke', count: 5, speed: 0.6, colour: 0x8a8494, colourTo: 0xb4aec0, life: 1.2, size: 0.14 },
   // Continuous: one mote each time
   tileFlame: { kind: 'flame', count: 1, speed: 0, colour: 0xff7828, colourTo: 0xffd228, glow: true, life: 0.7, size: 0.18 },
   tileSmoke: { kind: 'smoke', count: 1, speed: 0, colour: 0x464240, life: 4, size: 0.5 },
@@ -48,3 +57,20 @@ export const EFFECTS: Record<string, BurstDef> = {
   ember: { kind: 'spark', count: 1, speed: 0, colour: 0xffbe5a, glow: true, life: 0.15, size: 0.07 },
   rainSplash: { kind: 'water', count: 1, speed: 0, colour: 0xbed2f0, life: 0.18, size: 0.05 },
 };
+
+/** Which of the bursts above a happening gives off, and where (render/vfx/eventPuffs.ts plays them). */
+/** Only within this many metres of the eye. */
+export const PUFF_RANGE = 40;
+
+export const EVENT_PUFFS: readonly EventPuffDef[] = [
+  { on: 'doorToggled', burst: 'doorDust', tile: true, z: 0.05, spread: 0.8 },
+  { on: 'doorToggled', burst: 'doorDust', tile: true, z: 1.9, spread: 0.8, count: 0.5, speed: 0.4 },
+  { on: 'doorJammed', burst: 'doorDust', tile: true, z: 1, spread: 0.8, tall: 1.4, count: 0.6 },
+  { on: 'containerOpened', burst: 'lidDust', z: 0.6, spread: 0.5 },
+  { on: 'unlocked', burst: 'lockGlint', z: 0.9 },
+  { on: 'burntOut', burst: 'ashWisp', tile: true, z: 0.2, spread: 0.6 },
+  { on: 'burntOut', burst: 'ashFleck', tile: true, z: 0.1, spread: 0.8 },
+  { on: 'burntOut', burst: 'lastEmbers', tile: true, z: 0.15, spread: 0.6 },
+  { on: 'thawed', burst: 'thawDrip', tile: true, z: 0.15, spread: 0.8, chance: 0.4 },
+  { on: 'fizzle', burst: 'fizzleSmoke', z: 1.2, hand: 0.6 },
+];

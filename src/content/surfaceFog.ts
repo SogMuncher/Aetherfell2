@@ -44,5 +44,7 @@ export const SURFACE_FOG: SurfaceFogDef = {
     { from: 'land', push: 3, radius: 1.2, burst: true, last: 0.3, gust: 3 },
     { from: 'ignited', push: 2, radius: 1.5, burst: true, last: 1, clear: 0.4, gust: 1.5 },
     { from: 'splash', push: 3, radius: 1.5, burst: true, last: 0.3, gust: 2 },
+    { from: 'doorToggled', push: 3, radius: 1.3, burst: true, last: 0.4, gust: 2.5, tile: true },
+    { from: 'containerOpened', push: 2, radius: 0.9, burst: true, last: 0.3, gust: 1.5 },
   ],
 };

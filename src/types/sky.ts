@@ -166,6 +166,8 @@ export interface FogStirDef {
   gust?: number;
   /** Metres over the event's entity where it pushes particles (a blade at hand height); events with their own height use that. */
   height?: number;
+  /** The event's x, y name a tile (a door): push at its middle. */
+  tile?: boolean;
 }
 
 /**

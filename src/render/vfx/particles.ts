@@ -8,6 +8,7 @@ import { emitGlideTrails } from './glideTrails';
 import { emitKitGhosts } from './kitGhost';
 import { WorkDust } from './workDust';
 import { footfall } from './footfalls';
+import { eventPuffs } from './eventPuffs';
 import { emitRapids, emitSplash } from './splashEmitter';
 import { spellBeam, spellBurst, spellCone, spellGlow, spellHand, spellNova, spellTrail, spellWard, type SpellSink } from './spellEmitters';
 import { type KindMote, fx } from './particleKinds';
@@ -106,6 +107,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
 
   onEvent(e: SimEvent, state: SimState, localId: number | null): void {
     this.work.onEvent(this, e, state, localId);
+    eventPuffs(this, e, state, this.tiles, this.camX, this.camY);
     switch (e.type) {
       case 'hit': {
         if (e.parried) this.play(fx('parry'), e.x, e.y, e.z);

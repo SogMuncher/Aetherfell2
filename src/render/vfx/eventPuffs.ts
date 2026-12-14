@@ -1,0 +1,54 @@
+// Small puffs of the one particle system when something happens: the rows of content/effects.ts EVENT_PUFFS, played at the event
+import { type BurstDef, GROUND_Z, type EventPuffDef, type ReadonlyTiles, type SimEvent, type SimState } from '../../types';
+import { EVENT_PUFFS, PUFF_RANGE } from '../../content/effects';
+import { fx } from './particleKinds';
+
+/** Where the motes go: one mote of a burst, moving as given (vfx/particles.ts). */
+export interface PuffSink {
+  one(d: BurstDef, x: number, y: number, z: number, vx: number, vy: number, vz: number, lifeMul?: number, sizeMul?: number): void;
+}
+
+const ROWS = new Map<SimEvent['type'], EventPuffDef[]>();
+for (const r of EVENT_PUFFS) {
+  const list = ROWS.get(r.on);
+  if (list) list.push(r);
+  else ROWS.set(r.on, [r]);
+}
+
+/** Play every row for this event near the eye. Reads only the event and what guests already have: nothing new is sent. */
+export function eventPuffs(out: PuffSink, e: SimEvent, state: SimState, tiles: ReadonlyTiles | null, eyeX: number, eyeY: number): void {
+  const rows = ROWS.get(e.type);
+  if (!rows) return;
+  const ev = e as { x?: number; y?: number; z?: number; entity?: number };
+  const who = ev.entity !== undefined ? state.entities.get(ev.entity) : undefined;
+  for (const r of rows) {
+    if (r.chance !== undefined && Math.random() >= r.chance) continue;
+    let x = ev.x ?? who?.pos.x;
+    let y = ev.y ?? who?.pos.y;
+    if (x === undefined || y === undefined) continue;
+    if (r.tile) {
+      x += 0.5;
+      y += 0.5;
+    }
+    let base = ev.z !== undefined && ev.z !== GROUND_Z ? ev.z : who ? who.z : (tiles?.ground(x, y) ?? 0);
+    if (r.hand !== undefined && who) {
+      x = who.pos.x + Math.cos(who.angle) * r.hand;
+      y = who.pos.y + Math.sin(who.angle) * r.hand;
+      base = who.z;
+    }
+    if (Math.hypot(x - eyeX, y - eyeY) > PUFF_RANGE) continue;
+    const d = fx(r.burst);
+    const n = Math.round(d.count * (r.count ?? 1));
+    const speed = d.speed * (r.speed ?? 1);
+    const w = r.spread ?? 0;
+    const h = r.tall ?? 0;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.3 + Math.random() * 0.7);
+      const px = x + (Math.random() - 0.5) * w;
+      const py = y + (Math.random() - 0.5) * w;
+      const pz = base + r.z + Math.random() * h;
+      out.one(d, px, py, pz, Math.cos(a) * s, Math.sin(a) * s, Math.random() * speed, 0.6 + Math.random() * 0.6);
+    }
+  }
+}
