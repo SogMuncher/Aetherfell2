@@ -5,6 +5,7 @@ import { hash2, valueNoise } from './noise';
 import { nodeKey, PITCH, planFor } from './underPlan';
 import { biomeOf, roomOf } from './underBiome';
 import { underDepth } from './underDepth';
+import { tierCeil, tierPlan, tierTile, type TierTile } from './underTiers';
 
 /**
  * The hall lattice, dug by each node's biome (underBiome.ts): squared halls and straight corridors ('rooms') or rounded
@@ -94,12 +95,20 @@ export interface RoomTile {
   sink: number;
   /** -1, or what of an upper level is over this tile: 0..2 the stair's tiles from its foot, 3 the gallery. */
   upper: number;
+  /** Stacked floors over this tile (underTiers.ts), and the least clear height the hall needs for them (0 = none). */
+  tier: TierTile | null;
+  rise: number;
 }
 
 /** The room plan at one hall tile. */
 export function roomTile(seed: number, x: number, y: number, g: InHall): RoomTile {
   const { h, dx, dy, room } = g;
-  const out: RoomTile = { tile: null, sink: 0, upper: -1 };
+  const out: RoomTile = { tile: null, sink: 0, upper: -1, tier: null, rise: 0 };
+  const tp = tierPlan(seed, g);
+  if (tp) {
+    out.tier = tierTile(seed, x, y, g, tp);
+    out.rise = tierCeil(tp.tiers);
+  }
   const gallery = galleryFits(g);
   const stair = gallery && dy === -h.hy + 2 && dx >= -h.hx && dx <= -h.hx + 2;
   if (gallery) {
@@ -110,7 +119,7 @@ export function roomTile(seed: number, x: number, y: number, g: InHall): RoomTil
     const ramp = Math.max(1, Math.ceil(room.sink * 2));
     out.sink = room.sink * Math.min(1, g.inset / ramp);
   }
-  if (stair) return out;
+  if (stair || out.tier?.flight) return out;
   const mx = g.i * PITCH + 8;
   const my = g.j * PITCH + 8;
   const edge = Math.abs(dx) === h.hx ? Math.abs(y - my) > 1 : Math.abs(dy) === h.hy ? Math.abs(x - mx) > 1 : false;

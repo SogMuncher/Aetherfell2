@@ -8,7 +8,7 @@ import { hash2 } from './noise';
 import { emptyChunk } from './chunkgen';
 import { hall, hasHall, underAt, underFloor } from './underSpot';
 import { roomOf, biomeOf } from './underBiome';
-import { upperLevels } from './underLevels';
+import { tierLevels, upperLevels } from './underLevels';
 import type { Spot } from './underSpot';
 import { nodeKey, PITCH, planFor } from './underPlan';
 
@@ -103,6 +103,7 @@ export function roofLatticeChunk(volume: Volume, seed: number, cx: number, cy: n
       }
       if (u.deck !== null) volume.set(x, y, floor - 1, solid, u.deck);
       if (u.upper >= 0) upperLevels(volume, x, y, floor, u.upper, u.upperTile);
+      if (u.tier) tierLevels(volume, x, y, floor, u.tier, u.upperTile);
     }
   }
 }
