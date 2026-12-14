@@ -84,19 +84,26 @@ export function bowed(a: Pt, b: Pt, bend: number, ph: number, calmA = 0, calmB =
 
 /** A grid of cells over a box, one byte each (what a city lays where). */
 export class CellGrid {
-  readonly data: Uint8Array;
+  private cells: Uint8Array;
   constructor(readonly x0: number, readonly y0: number, readonly w: number, readonly h: number) {
-    this.data = new Uint8Array(w * h);
+    this.cells = new Uint8Array(w * h);
+  }
+  get data(): Uint8Array {
+    return this.cells;
+  }
+  /** Lets go of the cells (a grid only planning needs): it reads 0 everywhere after. */
+  release(): void {
+    this.cells = new Uint8Array(0);
   }
   get(x: number, y: number): number {
     const i = x - this.x0;
     const j = y - this.y0;
-    return i < 0 || j < 0 || i >= this.w || j >= this.h ? 0 : (this.data[j * this.w + i] ?? 0);
+    return i < 0 || j < 0 || i >= this.w || j >= this.h ? 0 : (this.cells[j * this.w + i] ?? 0);
   }
   set(x: number, y: number, v: number): void {
     const i = x - this.x0;
     const j = y - this.y0;
-    if (i >= 0 && j >= 0 && i < this.w && j < this.h) this.data[j * this.w + i] = v;
+    if (i >= 0 && j >= 0 && i < this.w && j < this.h) this.cells[j * this.w + i] = v;
   }
   /** Marks every cell whose middle lies within `w / 2` of the polyline with `v` (never lowering a higher mark). */
   line(pts: readonly Pt[], w: number, v: number): void {
