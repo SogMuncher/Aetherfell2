@@ -5,6 +5,10 @@ import { choose, unitAt } from '../src/sim/craft/skyVoyage';
 import { clearSpot } from '../src/sim/craft/skyLive';
 import type { CraftDef, Entity, Fleet, SimContext, Skies } from '../src/types';
 import { isSkies } from '../src/types';
+import type { SimState } from '../src/types';
+import { FarFleets } from '../src/render/entities/farFleets';
+import { SharedLogTracker, applySharedLog } from '../src/net/messages';
+import { skyRumour } from '../src/sim/social/skyTalk';
 
 const { sim, me } = world();
 const s = sim.state;
@@ -130,6 +134,34 @@ run(1.5);
 const called = fleets.find((f) => f.crew === 'raiders' && f.live !== undefined);
 const cs = called?.live !== undefined ? s.entities.get(called.live) : undefined;
 check('called (the cheat), a raider sloop comes out of the sky beside you, crewed', !!cs && cs.def === 'skySloop' && Math.abs(Math.hypot(cs.pos.x - me.pos.x, cs.pos.y - me.pos.y) - R.call) < 30, `${cs?.def} ${cs ? Math.hypot(cs.pos.x - me.pos.x, cs.pos.y - me.pos.y).toFixed(0) : ''} m`);
+
+// Seen from afar: a company with no ship built is one picture of its ship where its unit flies; a built one is drawn as itself.
+const distant = fleets.find((f) => !f.lost && f.live === undefined);
+if (distant) {
+  const u = unitAt(distant, s.tick);
+  const seen: { id: number; x: number; y: number; z: number }[] = [];
+  new FarFleets().each(s, () => 1, u.x + 800, u.y, (e, _d, x, y, z) => seen.push({ id: e.id, x, y, z }));
+  const it = seen.find((v) => v.id === 2 ** 30 + distant.id);
+  const builtSeen = fleets.some((f) => f.live !== undefined && s.entities.has(f.live) && seen.some((v) => v.id === 2 ** 30 + f.id));
+  check('from 800 m a far company is one ship picture where its unit is, up in the sky; built ships are not drawn twice', !!it && Math.hypot(it.x - u.x, it.y - u.y) < 1 && it.z > 10 && !builtSeen, `${seen.length} seen`);
+} else check('a company far off to look at', false);
+// Townsfolk talk of a company about: by name, on the voyage it is on.
+if (distant) {
+  const u = unitAt(distant, s.tick);
+  const heard = new Set<string>();
+  for (let r = 0; r < 1; r += 0.05) heard.add(skyRumour(ctx, { pos: { x: u.x + 500, y: u.y } } as Entity, r) ?? '');
+  const told = [...heard].find((t) => t.includes(distant.name));
+  check('townsfolk near a company tell of it by name and voyage; none far from all', !!told && !/\{\w+\}/.test(told) && skyRumour(ctx, { pos: { x: u.x + 9e5, y: u.y } } as Entity, 0.5) === null, told ?? [...heard].join(' | '));
+}
+// A friend is sent the legs (not the needs, which grow every look) and sees the same far ships.
+const tracker = new SharedLogTracker();
+const sent = tracker.next(s);
+for (const f of fleets) for (const k in f.needs) f.needs[k] = (f.needs[k] ?? 0) + 0.01;
+const again = tracker.next(s);
+const friend = { journal: [], quests: [], locations: [], factions: {} } as unknown as SimState;
+if (sent) applySharedLog(friend, sent);
+const bytes = JSON.stringify(sent?.skies ?? null).length;
+check('a friend gets every company\'s leg once, not again for needs alone, small', friend.skies?.fleets.length === fleets.length && friend.skies.fleets.every((f, i) => f.to.x === fleets[i]?.to.x && f.end === fleets[i]?.end && Object.keys(f.needs).length === 0) && !again?.skies && bytes < 4000, `${friend.skies?.fleets.length}/${fleets.length}, ${bytes} B, resent ${!!again?.skies}`);
 
 // Kept in a save as plain data, and the same world plays out the same.
 check('the companies save and load as plain data', isSkies(JSON.parse(JSON.stringify(s.skies))));
