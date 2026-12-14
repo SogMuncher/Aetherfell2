@@ -1,6 +1,6 @@
 // Which kind of place a region holds and its name: pure rolls of the seed per region (great places claim room round them).
 import type { LocationKind } from '../../types';
-import { CONTENT, biomeShare, biomeTop, fillText } from '../../content';
+import { CONTENT, biomeShare, biomeTop, composeName, fillText } from '../../content';
 import { hash2 } from './noise';
 import { biomeOf } from './climate';
 
@@ -14,11 +14,9 @@ export function featureRoll(seed: number, rx: number, ry: number, k: number, n: 
 }
 
 export function siteName(seed: number, rx: number, ry: number, kind: LocationKind): string {
-  const { first, last } = CONTENT.placeWords;
-  const a = first[Math.floor(hash2(seed + 11, rx, ry) * first.length)] ?? 'Ash';
-  const b = last[Math.floor(hash2(seed + 12, rx, ry) * last.length)] ?? 'ford';
-  const names = CONTENT.sites[kind]?.name ?? [];
-  return fillText(names[Math.floor(hash2(seed + 13, rx, ry) * names.length)] ?? '{base}', { a, base: a + b });
+  const at = (list: readonly string[], salt: number): string | undefined => list[Math.floor(hash2(seed + salt, rx, ry) * list.length)];
+  const base = composeName(CONTENT.nameStyles.place, (list, slot) => at(list, 11 + slot));
+  return fillText(at(CONTENT.sites[kind]?.name ?? [], 13) ?? '{base}', { ...base.words, base: base.name });
 }
 
 /** A steady number for a site id, so its rolls depend on its name, not on where it is listed. */

@@ -1,0 +1,36 @@
+// Name styles: lists of name parts and patterns that join them; generic code fills one pattern per name (types/defs/sites.ts NameStyle).
+import type { NameStyle } from '../types';
+
+/** Every first part also reads alone ("The Thorn Stones", "Crow Watch"). */
+const PLACE_FIRST: readonly string[] = [
+  'Ash', 'Bram', 'Cor', 'Dun', 'El', 'Fen', 'Gar', 'Hal', 'Ire', 'Kel', 'Lor', 'Mor', 'Nor', 'Os', 'Pell', 'Rav', 'Sel', 'Thorn', 'Ul', 'Wyn',
+  'Alder', 'Black', 'Brack', 'Cald', 'Crow', 'Dray', 'Eld', 'Glen', 'Grey', 'Hart', 'Hawk', 'Holl', 'Lang', 'Mill', 'Oak', 'Pen', 'Red',
+  'Rook', 'Stan', 'Stock', 'Tarn', 'Wil', 'Wolf', 'Yar', 'Bry', 'Ced', 'Ock', 'Wend',
+];
+
+const PLACE_LAST: readonly string[] = [
+  'brook', 'ford', 'mere', 'wick', 'stead', 'holt', 'hollow', 'gate', 'barrow', 'moor', 'field', 'crest', 'well', 'dell', 'haven', 'reach',
+  'ton', 'by', 'ley', 'thorpe', 'worth', 'ham', 'combe', 'den', 'shaw', 'side', 'bury', 'low', 'ridge', 'wood', 'cliff', 'burn',
+];
+
+// Shuffled so neighbours rarely share a first letter; a length coprime with 3 keeps each town's names apart.
+const GIVEN: readonly string[] = [
+  'Cuthbert', 'Arn', 'Yarrow', 'Saffi', 'Prudence', 'Rosamund', 'Alwin', 'Una', 'Wilmot', 'Brenna', 'Annis',
+  'Aldric', 'Kit', 'Odo', 'Ardith', 'Hale', 'Bede', 'Fulk', 'Peregrine', 'Quenna', 'Godwin', 'Cedric', 'Hester',
+  'Ebba', 'Osric', 'Greer', 'Kestrel', 'Colm', 'Rook', 'Verity', 'Mabel', 'Moll', 'Farrow', 'Joan', 'Thea', 'Wren',
+  'Margery', 'Tobin', 'Jago', 'Bryony', 'Agnes', 'Swithin', 'Della', 'Kenric', 'Clemence', 'Nell', 'Leofric',
+  'Dagny', 'Ivo', 'Sigrid', 'Garth', 'Lark', 'Jessamy', 'Ansel', 'Ulric', 'Emmet', 'Dunstan', 'Merrick', 'Nesta',
+  'Radulf', 'Freya', 'Hilda', 'Dorcas', 'Elspeth', 'Oswin', 'Tamsin', 'Ruth', 'Eadric', 'Sabine', 'Fenwick', 'Orrin',
+  'Wat', 'Winifred', 'Perrin', 'Tilda', 'Bram', 'Piety', 'Nyle', 'Thurstan', 'Idony', 'Mott', 'Selwyn', 'Cade',
+  'Isolde', 'Huw', 'Ingrid', 'Linnet', 'Edda', 'Bertram', 'Lorna', 'Hobb', 'Orla', 'Gisela', 'Marrow', 'Mildred',
+  'Jory', 'Gwen', 'Rowan', 'Harald', 'Wendel', 'Esme',
+];
+
+/**
+ * 'place' makes the {base} of a place name ("Ashford"); a site's own `name` patterns wrap it and may use its parts ({a}).
+ * 'folk' names villagers; a site can name its folk by another style (`SiteDef.folk`).
+ */
+export const NAME_STYLES: Readonly<Record<string, NameStyle>> = {
+  place: { parts: { a: PLACE_FIRST, b: PLACE_LAST }, patterns: ['{a}{b}'] },
+  folk: { parts: { given: GIVEN }, patterns: ['{given}'] },
+};

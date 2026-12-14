@@ -1,5 +1,5 @@
 import { CONTENT } from './index';
-import type { ActorData, Content, News, ReadonlyTiles, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, SkillId, StatusDef, ThingDef } from '../types';
+import type { ActorData, Content, NameStyle, News, ReadonlyTiles, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, SkillId, StatusDef, ThingDef } from '../types';
 import { itemDef } from './itemDefs';
 import { rollGear } from './gearItems';
 
@@ -17,6 +17,17 @@ export function fillText(template: string, vars: Readonly<Record<string, string 
 /** "wolves" for a wolf: the definition's plural, or its name plus s. */
 export function pluralName(def: ThingDef): string {
   return def.plural ?? `${def.name}s`;
+}
+
+/**
+ * A name made from a style: one pattern, then one word per `{part}` in it. `pick` chooses from a list, told which
+ * slot it is choosing (-1 the pattern, else the part's place in `style.parts`), so callers keep their own rolls.
+ */
+export function composeName(style: NameStyle | undefined, pick: (list: readonly string[], slot: number) => string | undefined): { name: string; words: Record<string, string> } {
+  const words: Record<string, string> = {};
+  if (!style) return { name: '', words };
+  Object.entries(style.parts).forEach(([part, list], slot) => (words[part] = pick(list, slot) ?? ''));
+  return { name: fillText(pick(style.patterns, -1) ?? '', words), words };
 }
 
 /** The made-up part of a place's name ("Ashford" from "Ruins of Ashford"), read back through its site's name pattern. */

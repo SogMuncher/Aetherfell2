@@ -23,7 +23,7 @@ import { PROPS } from './props';
 import { SHIP_PROPS } from './shipProps';
 import { UNDER_PROPS } from './propsUnder';
 import { REALMS } from './realms';
-import { ROLES, VILLAGER_NAMES } from './roles';
+import { ROLES } from './roles';
 import { TOWN_ROLES } from './rolesTown';
 import { TOWN_THINGS } from './thingsTown';
 import { TALK } from './talk';
@@ -34,7 +34,7 @@ import { MAKING } from './making';
 import { ERRANDS, NEEDS } from './needs';
 import { RUNES, RUNE_ORDER, STARTING_RUNES } from './runes';
 import { SITES } from './sites';
-import { PLACE_WORDS } from './placeNames';
+import { NAME_STYLES } from './names';
 import { SKY } from './sky';
 import { SURFACE_FOG } from './surfaceFog';
 import { STATUSES } from './statuses';
@@ -54,7 +54,7 @@ import { POSTURES } from './postures';
 import { WORLD } from './world';
 import { validateContent } from './validate';
 
-export { aName, fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, rollLoot, raiseSkill, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming } from './helpers';
+export { aName, composeName, fillText, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, rollLoot, raiseSkill, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming } from './helpers';
 export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf, workMaterials, madeMaterial } from './crafting';
 export { validateContent } from './validate';
 export { biomeShare, biomeTop } from './biomes';
@@ -112,8 +112,7 @@ export const CONTENT: Content = {
   talk: TALK,
   barks: BARKS,
   barkRules: BARK_RULES,
-  villagerNames: VILLAGER_NAMES,
-  placeWords: PLACE_WORDS,
+  nameStyles: NAME_STYLES,
   rules: RULES,
   making: MAKING,
   gear: GEAR,

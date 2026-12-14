@@ -1,6 +1,6 @@
 import { type Entity, type Location, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
-import { fillText, thingDef } from '../../content';
+import { composeName, fillText, thingDef } from '../../content';
 import { hauntSpot } from './haunts';
 import { featureRoll } from './siteKinds';
 
@@ -233,8 +233,8 @@ export function refill(ctx: SimContext, loc: Location, site: SiteLayout, here: (
 function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, h: House, idx: number): void {
   const { state } = ctx;
   const job = ctx.content.roles[role];
-  const names = ctx.content.villagerNames;
-  const name = names[(loc.id * 7 + idx * 3) % names.length] ?? 'Nell';
+  const style = ctx.content.nameStyles[ctx.content.sites[loc.kind]?.folk ?? 'folk'];
+  const name = composeName(style, (list, slot) => list[(loc.id * 7 + idx * 3 + Math.max(0, slot) * 13) % list.length]).name || 'Nell';
   const g = h.geometry;
   const home = { x: g.home.x + 0.5, y: g.home.y + 0.5 };
   const door = { out: { x: g.out.x + 0.5, y: g.out.y + 0.5 }, in: { x: g.in.x + 0.5, y: g.in.y + 0.5 }, room: g.interior };
