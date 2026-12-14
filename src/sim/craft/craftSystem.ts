@@ -145,7 +145,6 @@ function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number, posts: readon
   let climb = get(cd.climb.channel);
   if (cd.weigh && get(cd.weigh) > 0.95) haulIn(ctx, e);
 
-
   if (c.goal && powered) {
     const s = steer(e, cd, c, c.goal.x, c.goal.y, ground, rest, true);
     ({ turn, thrust, climb } = s);

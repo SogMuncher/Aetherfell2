@@ -12,8 +12,8 @@ export interface Sprite {
   worldH: number;
   /** Metres the picture reaches below the thing's foot (a thing painted from above shows its near edge lower). */
   foot?: number;
-  /** Per pixel, how far along the view the surface shown stands in front of the picture's plane, 0..255 of worldW / 2 + worldH. */
-  near?: Uint8Array;
+  /** Per pixel [near, facing x, facing y, openness] for the light pass (paintShape.ts `shapeOf`). */
+  shape?: Uint8Array;
   /** Radians it was painted looking down: the billboard leans back as much, so the picture faces such a view. */
   lean?: number;
   /**

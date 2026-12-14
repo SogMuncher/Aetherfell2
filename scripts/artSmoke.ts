@@ -168,6 +168,38 @@ check('content (palettes, prop forms, dress colours) validates', validateContent
   }
 }
 
+// 9b. A body that walks is drawn from 16 sides near the eye (half sides between the 8), from 8 far off (no more painting
+// for crowds); walking round a standing person shows each.
+{
+  const { sim, me } = world();
+  const { spawn } = spawner(sim);
+  const sprites = new SpriteRenderer();
+  const sides = (dist: number): number => {
+    const w = spawn('villager', me.pos.x + 3, me.pos.y, {});
+    if (w.ai) w.ai.think = 1e9;
+    sim.state.cheats = { ...sim.state.cheats, stopAi: true };
+    const pics = new Set<unknown>();
+    for (let f = 0; f < 320; f++) {
+      const a = (f / 320) * Math.PI * 2;
+      const cam = { x: w.pos.x + Math.cos(a) * dist, y: w.pos.y + Math.sin(a) * dist, z: me.z + 1.6, yaw: a + Math.PI, pitch: 0 } as Camera;
+      artPaintBudget(-1);
+      const bb = sprites.collect(project(cam, 320, 200), sim.state, sim.tiles, me.id, () => 1, 0, new Map());
+      const mine = bb.find((b) => Math.abs(b.x - w.pos.x) < 0.01 && Math.abs(b.y - w.pos.y) < 0.01);
+      if (mine) pics.add(mine.sprite);
+    }
+    sim.state.entities.delete(w.id);
+    return pics.size;
+  };
+  const near = sides(5);
+  const far = sides(24);
+  check('walking round a person near the eye shows 16 sides of them, far off 8', near >= 16 && far <= 9, `${near} near, ${far} far`);
+  const bank = new ArtBank(assemble('raider', CONTENT.art.raider as ArtDef, 0), 1);
+  const sig = (s: { px: Uint32Array }): string => Array.from(s.px).join(',');
+  check('a half side is its own picture, between the whole sides beside it', sig(bank.sprite('idle', 0, 2.5)) !== sig(bank.sprite('idle', 0, 2)) && sig(bank.sprite('idle', 0, 2.5)) !== sig(bank.sprite('idle', 0, 3)));
+  const oak = new ArtBank(assemble('oak', CONTENT.art.oak as ArtDef, 1), 1);
+  check('a thing that does not walk keeps whole sides', oak.sprite('idle', 0, 2.5) === oak.sprite('idle', 0, 2) || oak.sprite('idle', 0, 2.5) === oak.sprite('idle', 0, 3));
+}
+
 // Body moves: every swing direction and the throw is its own picture, and the picture follows the sim's timing.
 {
   const bank = new ArtBank(assemble('raider', CONTENT.art['raider'] as ArtDef, 0), 1);

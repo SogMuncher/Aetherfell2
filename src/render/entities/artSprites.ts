@@ -4,7 +4,7 @@ import { CONTENT, motionOf, thingDef } from '../../content';
 import { rhash } from '../color';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { viewBand } from './bodyPaint';
-import { ArtBank, artVariants, assemble, poseFrames, variantSeed, type Pose } from './assembler';
+import { ArtBank, BODY_STEPS, artVariants, assemble, poseFrames, variantSeed, type Pose } from './assembler';
 import { airFor, bodyCues, postureFor, postureFrame, type CueWorld } from './bodyCues';
 import { artColours, artFeatures } from './artGrow';
 import { dressed, outfitted } from './gearArt';
@@ -95,6 +95,8 @@ export function lookDress(look: BodyLook | undefined, dress: DressDef | undefine
 const SIDE_STICK = 0.2;
 /** Within this many metres of the eye a body's upper-body twist is painted; past it the twist is too few pixels to see. */
 const TWIST_NEAR = 10;
+/** Within this many metres of the eye a walking body is shown from half sides as well (16 in all). */
+const FINE_NEAR = 16;
 
 /**
  * Every entity with an art recipe goes through here. Things with a gait face where they go and
@@ -112,8 +114,11 @@ export class ArtSprites {
   private lastPrune = 0;
   /** When each thrower let go (NaN until its next picture takes the time). */
   private throws = new Map<number, number>();
-  /** Pixels per metre times this: the paperdoll paints the same bodies finer than the world does. */
-  constructor(private readonly detail = 1) {}
+  /** Pixels per metre times `detail`: the paperdoll paints the same bodies finer than the world does, and unlit by the scene (`scene` false: light painted in). */
+  constructor(
+    private readonly detail = 1,
+    private readonly scene = true,
+  ) {}
 
   /** Limb `k` of `region` of `e` alone, in what is worn there, from the side it was last seen: what flies off as it is cut. */
   limb(e: Entity, region: string, k: number): { sprite: Sprite; scale: number; colours: Uint32Array } | null {
@@ -121,7 +126,7 @@ export class ArtSprites {
     const alone = tr ? limbAlone(tr.bare, region, k) : null;
     if (!tr || !alone) return null;
     const def = dressed(`${tr.art}#${region}${k}`, alone, e.worn ?? {}, null, null).def;
-    const bank = new ArtBank(assemble(tr.art, def, tr.variant, e.npc ? CONTENT.roles[e.npc.role]?.dress : undefined), 1, itemCard);
+    const bank = new ArtBank(assemble(tr.art, def, tr.variant, e.npc ? CONTENT.roles[e.npc.role]?.dress : undefined), 1, itemCard, false, this.scene);
     return { sprite: bank.sprite('idle', 0, Math.max(0, tr.dir)), scale: tr.scale, colours: tr.colours };
   }
 
@@ -136,7 +141,7 @@ export class ArtSprites {
     if (!def) return null;
     let held = this.banks.get(`still|${id}`);
     if (!held) {
-      held = { bank: new ArtBank(assemble(id, def, 0), 1, itemCard), used: 0 };
+      held = { bank: new ArtBank(assemble(id, def, 0), 1, itemCard, false, this.scene), used: 0 };
       this.banks.set(`still|${id}`, held);
     }
     held.used = Infinity;
@@ -211,7 +216,7 @@ export class ArtSprites {
         for (let i = 0; i < BANKS / 4; i++) this.banks.delete(old[i]?.[0] ?? '');
       }
       const asm = assemble(id, def, tr.variant, dress);
-      held = { bank: new ArtBank(this.detail === 1 ? asm : { ...asm, ppm: asm.ppm * this.detail }, hand, itemCard, !thingDef(CONTENT, e.def).craft), used: time };
+      held = { bank: new ArtBank(this.detail === 1 ? asm : { ...asm, ppm: asm.ppm * this.detail }, hand, itemCard, !thingDef(CONTENT, e.def).craft, this.scene), used: time };
       this.banks.set(bkey, held);
     }
     held.used = time;
@@ -280,10 +285,13 @@ export class ArtSprites {
       const rf = rx * Math.cos(a) + ry * Math.sin(a);
       const rs = -rx * Math.sin(a) + ry * Math.cos(a);
       const n = bank.nviews;
+      // A walking body near the eye is shown from half sides too (BODY_STEPS); farther, whole sides only.
+      // A blow is over in moments: it keeps to whole sides (its pictures are many and each is seen only briefly).
+      const k = bank.fine && !act && (e.pos.x - p.cam.x) ** 2 + (e.pos.y - p.cam.y) ** 2 < FINE_NEAR * FINE_NEAR ? BODY_STEPS : 1;
       const v = (Math.atan2(rs, rf) / (Math.PI * 2)) * n;
       let off = v - tr.dir;
       off -= Math.round(off / n) * n;
-      if (tr.dir < 0 || Math.abs(off) > 0.5 + SIDE_STICK) tr.dir = ((Math.round(v) % n) + n) % n;
+      if (tr.dir < 0 || Math.abs(off) > (0.5 + SIDE_STICK) / k || (k === 1 && tr.dir % 1 !== 0)) tr.dir = ((((Math.round(v * k) / k) % n) + n) % n);
       dir = tr.dir;
     }
     // How steeply the eye looks down on a still thing (to its middle) picks how far down it is painted from.
