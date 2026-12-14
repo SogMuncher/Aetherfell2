@@ -1,6 +1,6 @@
 import { type Entity, type Location, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
-import { composeName, fillText, thingDef } from '../../content';
+import { composeName, fillText, pickWeighted, thingDef } from '../../content';
 import { hauntSpot } from './haunts';
 import { featureRoll } from './siteKinds';
 
@@ -248,8 +248,8 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
   const stock = (job?.stock ?? []).map((st) => ({ ...st }));
   let questId: number | null = null;
   const qs = job?.quests ?? [];
-  const template = (loc.id * 5 + idx) % Math.max(1, qs.length);
-  const qt = qs[template];
+  const qt = pickWeighted(qs, (total) => (loc.id * 5 + idx) % total, (q) => !q.sites || q.sites.includes(loc.kind));
+  const template = qt ? qs.indexOf(qt) : 0;
   if (qt) {
     questId = state.nextQuestId++;
     state.quests.push({

@@ -98,7 +98,7 @@
   (`Errand.band`: lead, slot, size), walk in file behind the leader, share the danger and stay as long. Each brings home a
   story (`ErrandDef.story`, a News on themselves; `lost` for a companion who did not come back), told first-person
   (`talk.gossip.mine`) and retold by others.
-- `social/`: dialogue, trade, quests from `content/roles.ts` templates (a job lists several; each person gets one by place and seat, kept as `quest.template`). `topics.ts`: Daggerfall-style menus "Where is..."
+- `social/`: dialogue, trade, quests from `content/roles.ts` templates (a job lists several; each person gets one by place and seat via `pickWeighted`, by `weight` and `sites`, kept as `quest.template`). `topics.ts`: Daggerfall-style menus "Where is..."
   (places = `Location.landmarks`, people = where `hauntNow` says they are) and "Tell me about..." (rumours, `RoleDef.about`);
   all words in `content/talk.ts`. "Tell me about..." also asks about themselves (their keenest like, a pressing need),
   what they need, what they make of you or of someone in town (their feeling + news they know of them), or to pass the
@@ -110,7 +110,7 @@
   (`ask.<topic>` bark lines, topics in `talk.together`), answering with `reply`, and reacting (`heard`/`react.<topic>`),
   aloud near a traveller; news only spreads this way, and a traveller close by gets overheard news in the journal.
   A talk is hello (`chat.hello`/`helloBack`), turns, goodbye (`chat.bye`/`byeBack`); reactions follow how the answer
-  went (`react.<topic>.<kind>`, `Said.kind`); small talk has matched subjects (`talk.small`); a `trade` turn buys what
+  went (`react.<topic>.<kind>`, `Said.kind`); small talk has matched subjects (`talk.small`, picked by `weight`, `roles` limits who raises one); a `trade` turn buys what
   eases a pressing need at the seller's price (`folkDeal`/`folkBuy` in trade.ts, words `talk.trade.folk`).
   Trade (`trade.ts`, words and numbers `talk.trade`): every person has "Let us trade.", a trade box (`DialogueView.trade`)
   of their goods (rack `npc.stock` + bag, coin too) and your bag; input `barter` {give, take}. They ask value x (1 + ask

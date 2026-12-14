@@ -30,6 +30,23 @@ export function composeName(style: NameStyle | undefined, pick: (list: readonly 
   return { name: fillText(pick(style.patterns, -1) ?? '', words), words };
 }
 
+/**
+ * One entry of a list where each takes `weight` slots (default 1), skipping those `fits` turns down. `at(total)` is the
+ * caller's own roll in [0, total), so with even weights a pick is just the old `list[roll % length]`.
+ */
+export function pickWeighted<T extends { weight?: number }>(list: readonly T[], at: (total: number) => number, fits: (e: T) => boolean = () => true): T | undefined {
+  let total = 0;
+  for (const e of list) if (fits(e)) total += Math.max(0, e.weight ?? 1);
+  if (total <= 0) return undefined;
+  let left = at(total);
+  for (const e of list) {
+    if (!fits(e)) continue;
+    left -= Math.max(0, e.weight ?? 1);
+    if (left < 0) return e;
+  }
+  return undefined;
+}
+
 /** The made-up part of a place's name ("Ashford" from "Ruins of Ashford"), read back through its site's name pattern. */
 export function siteBaseName(c: Content, kind: string, name: string): string {
   for (const pattern of c.sites[kind]?.name ?? []) {

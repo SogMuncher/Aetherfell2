@@ -4,7 +4,7 @@ import { colourProblem, paletteProblems } from './palettes';
 import { artProblems } from './artCheck';
 import { gearProblems } from './gearCheck';
 import { recipeProblems } from './recipeCheck';
-import { nameProblems } from './nameCheck';
+import { varietyProblems } from './varietyCheck';
 import { itemDef } from './itemDefs';
 import { spellFor, spellKey } from './spellcraft';
 import { tileTableProblems } from './tiles';
@@ -47,7 +47,7 @@ export function validateContent(c: Content): string[] {
   if (!(sm.cell > 0 && sm.count >= 16 && sm.tall >= 8 && sm.step > 0 && sm.rise >= 0 && sm.spread >= 0 && sm.spread <= 0.2 && sm.fade >= 0 && sm.ext > 0)) out.push('sky smoke: positive cell, step and ext, count >= 16, tall >= 8, spread 0..0.2');
   out.push(...validateShapes());
   out.push(...gearProblems(c));
-  out.push(...recipeProblems(c), ...nameProblems(c));
+  out.push(...recipeProblems(c), ...varietyProblems(c));
   for (const [id, s] of Object.entries(c.structures)) {
     const w = `structure '${id}'`;
     const mats = [...s.materials.wall, ...(s.materials.trim ?? []), ...s.materials.floor, ...s.materials.roof, ...(s.materials.foundation ?? [])];

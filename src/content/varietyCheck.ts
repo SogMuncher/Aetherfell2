@@ -1,7 +1,7 @@
-// Checks name styles: every {part} a pattern names exists, every list has words, and sites point at real styles.
+// Checks the data that variety is picked from: name styles and sites' name patterns, quest and small-talk weights and limits.
 import type { Content } from '../types';
 
-export function nameProblems(c: Content): string[] {
+export function varietyProblems(c: Content): string[] {
   const out: string[] = [];
   const fills = (pattern: string): string[] => [...pattern.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? '');
   for (const [id, st] of Object.entries(c.nameStyles)) {
@@ -15,6 +15,19 @@ export function nameProblems(c: Content): string[] {
     if (!((s.folk ?? 'folk') in c.nameStyles)) out.push(`site '${id}': folk name style '${s.folk ?? 'folk'}' is missing`);
     if (!s.name.length) out.push(`site '${id}': no name patterns`);
     for (const p of s.name) for (const f of fills(p)) if (f !== 'base' && !(place && f in place.parts)) out.push(`site '${id}': name '${p}' names unknown part '${f}'`);
+  }
+  const weight = (w: number | undefined, where: string): void => {
+    if (w !== undefined && !(w > 0)) out.push(`${where}: weight must be above 0`);
+  };
+  for (const [id, r] of Object.entries(c.roles)) {
+    (r.quests ?? []).forEach((q, i) => {
+      weight(q.weight, `role '${id}' quest ${i}`);
+      for (const k of q.sites ?? []) if (!(k in c.sites)) out.push(`role '${id}' quest ${i}: unknown site '${k}'`);
+    });
+  }
+  for (const [id, s] of Object.entries(c.talk.small)) {
+    weight(s.weight, `small talk '${id}'`);
+    for (const r of s.roles ?? []) if (!(r in c.roles)) out.push(`small talk '${id}': unknown role '${r}'`);
   }
   return out;
 }
