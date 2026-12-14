@@ -4,7 +4,7 @@ import { finish } from './siteFeatures';
 import { villageLayout, villagePaint } from './siteVillage';
 import { gateRule } from './gateRule';
 import { hash2 } from './noise';
-import { isWater, waterNear } from './water';
+import { isWater, warmWaterAround, waterNear } from './water';
 import { indexPlan } from './siteIndex';
 import { cityPlanSteps } from './city';
 import type { CityPlan } from './cityParts';
@@ -201,6 +201,8 @@ export function siteFinished(seed: number, rx: number, ry: number, rawGround: (x
  */
 export function siteStep(seed: number, rx: number, ry: number, rawGround: (x: number, y: number) => number, final = true): boolean {
   if (!cache.has(`${seed}:${rx}:${ry}`)) {
+    // A city's plan asks for the water all over its ground: those rivers are traced a few a step first.
+    if (!pending.has(`raw:${seed}:${rx}:${ry}`) && !riversReady(seed, rx, ry, rawGround)) return false;
     rawStep(seed, rx, ry, rawGround, SLICES);
     return false;
   }
@@ -210,6 +212,14 @@ export function siteStep(seed: number, rx: number, ry: number, rawGround: (x: nu
   if (raw && gateRule.warm && !gateRule.warm(seed, raw)) return false;
   finalStep(seed, rx, ry, rawGround, SLICES);
   return false;
+}
+
+/** True once the rivers under a city's whole ground (its widest outline and the streets past it) are traced, or it is no city. */
+function riversReady(seed: number, rx: number, ry: number, rawGround: (x: number, y: number) => number): boolean {
+  const sp = siteSpot(seed, rx, ry, rawGround);
+  const l = sp ? CONTENT.sites[sp.kind]?.layout : undefined;
+  if (!sp || l?.shape !== 'city') return true;
+  return warmWaterAround(seed, sp.cx, sp.cy, l.size[1] * (1 + l.wobble) + 48);
 }
 
 /**

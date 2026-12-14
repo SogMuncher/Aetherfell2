@@ -184,7 +184,7 @@ export const CIVIC_STRUCTURES: Record<string, StructureDef> = {
     staff: { roles: ['guard'], count: 2 },
     width: [13, 15],
     depth: [13, 15],
-    storeys: [3, 3],
+    storeys: [7, 7],
     roof: 'flat',
     parapet: true,
     windowEvery: 3,

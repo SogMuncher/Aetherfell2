@@ -19,7 +19,8 @@ export function textured(tex: Texture, lambert: number, spec: number, along: num
   if (tex === 'skin' || tex === 'scales') {
     const s2 = spec * spec;
     const s4 = s2 * s2;
-    return (AMB + DIF * lambert) * (0.96 + 0.04 * grain) + 0.14 * s4 * s4 * s2;
+    // No grain: banded into flat tones, grain would only speckle the edges between them.
+    return AMB + DIF * lambert + 0.14 * s4 * s4 * s2;
   }
   return (AMB + DIF * lambert) * (0.95 + 0.05 * grain);
 }

@@ -1,5 +1,6 @@
 // Your own arm and hand in first person: its colours (your skin and sleeve, or the piece worn on your arms), where the arm runs, and the hand posed on it
 import type { Entity, HandGestureDef, HandGripDef, HandShape, Surface, ViewmodelDef } from '../../types';
+import type { HeldCover } from './heldCover';
 import { CONTENT, thingDef } from '../../content';
 import { artColours } from './artGrow';
 import { lookDress } from './artSprites';
@@ -137,6 +138,8 @@ export interface HandHold {
   bar?: number;
   /** Size against the usual. */
   scale?: number;
+  /** A held item painted just before: the hand closes round it, nearer parts over it, farther ones hidden behind. */
+  cover?: HeldCover;
 }
 
 const norm = (v: Pt): Pt => {
@@ -194,5 +197,5 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   const ax = at.x / z;
   const ay = at.y / z;
   const m = armSpans(Wp, E, side, hold.sx + s * (wr.x - ax * wr.z), hold.sy - s * (wr.y - ay * wr.z), vp.width, H, vm.focal, def, spans);
-  paintHand(vp, { x: hold.sx, y: hold.sy, z, s, ax, ay, fh, parts, n, o, fy: f.y, h, ...(hold.bar !== undefined ? { bar: hold.bar } : {}), r: hold.r, g: hold.g, b: hold.b, arm: spans, arms: m }, hold.look, def.cuff, def.texels);
+  paintHand(vp, { x: hold.sx, y: hold.sy, z, s, ax, ay, fh, parts, n, o, fy: f.y, h, ...(hold.bar !== undefined ? { bar: hold.bar } : {}), r: hold.r, g: hold.g, b: hold.b, arm: spans, arms: m }, hold.look, def, hold.cover);
 }

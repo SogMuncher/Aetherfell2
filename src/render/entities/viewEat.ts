@@ -1,5 +1,6 @@
 // Eating, drinking or picking up, in first person: the thing comes up in your other hand (to your mouth), and goes.
 import type { ViewmodelDef } from '../../types';
+import { heldCover } from './heldCover';
 import { CONTENT, itemDef } from '../../content';
 import type { Surface } from '../vfx/glow';
 import { blitWarped, heldSprite } from './spriteWarp';
@@ -55,13 +56,19 @@ export class ViewEat {
     const y = H / 2 - p.y * sc;
     const def0 = itemDef(CONTENT, id);
     if (y - e.size * sc > H) return;
-    blitWarped(vp, heldSprite(id, def0), { x, y, side: e.size * sc, angle: e.lean + tip * e.tip, along: 1, across: 1, shear: 0, taper: 0, r, g, b, flare: 0 }, this.pts);
+    blitWarped(vp, heldSprite(id, def0), { x, y, side: e.size * sc, angle: e.lean + tip * e.tip, along: 1, across: 1, shear: 0, taper: 0, r, g, b, flare: 0 }, this.pts, heldCover);
+    // The thing stands upright through the hand at its depth: fingers nearer close over it, the palm lies behind.
+    heldCover.z0 = Math.max(CONTENT.viewmodel.hands.arm.near, p.z);
+    heldCover.zx = 0;
+    heldCover.zy = 0;
+    heldCover.on = true;
     // The hand round the thing's middle: reaching open for something picked up and closing on it as it rises.
     const m = this.pts.mid;
     const hx = m.x * 0.6 + x * 0.4;
     const hy = m.y * 0.6 + y * 0.4 + def.size * sc * 0.3;
     const a = e.lean + tip * e.tip;
     const shape = this.how === 'take' ? (mixShape(this.shape, def.shapes.open, def.shapes.cup, smooth(Math.min(1, u / e.rise))), this.shape) : def.shapes.grip;
-    drawHand(vp, { at: { x: (hx - vp.width / 2) / sc, y: (H / 2 - hy) / sc, z: p.z }, sx: hx, sy: hy, side: -1, look, r, g, b, grip: { axis: { x: Math.sin(a), y: Math.cos(a), z: 0 }, def: def.grips.default }, shape, scale: 0.85 });
+    drawHand(vp, { at: { x: (hx - vp.width / 2) / sc, y: (H / 2 - hy) / sc, z: p.z }, sx: hx, sy: hy, side: -1, look, r, g, b, grip: { axis: { x: Math.sin(a), y: Math.cos(a), z: 0 }, def: def.grips.default }, shape, scale: 0.85, cover: heldCover });
+    heldCover.on = false;
   }
 }

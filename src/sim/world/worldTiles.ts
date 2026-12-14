@@ -53,6 +53,11 @@ export class WorldTiles implements TileAccess {
 
   /** Builds up to `rows` more rows of chunk (cx, cy) and returns the rows left over (it is in memory once done).
    * The halls below are built whole, each costing a chunk's rows (the land's costly pieces they follow are readied first). */
+  /** True while a chunk is part built here (its land was readied before its first rows). */
+  started(cx: number, cy: number): boolean {
+    return this.growing.get(packKey(cx, cy))?.realm === this.state.realm;
+  }
+
   grow(cx: number, cy: number, rows: number): number {
     const key = packKey(cx, cy);
     if (this.state.chunks.has(key)) return rows;

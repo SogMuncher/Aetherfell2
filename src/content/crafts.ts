@@ -8,6 +8,8 @@ const LAMP_TALL = 0.62;
 
 /** Thin air from 40 m over 180 m, and the ceiling, the same for every ship. */
 const AIR = { base: 40, span: 180, speed: 1.5, calm: 0.75, top: 260 };
+/** The sky companies' ships go up into the clouds (rules.skies.clouds) on some legs. */
+const CLOUD_AIR = { ...AIR, top: 520 };
 
 /** The helm on the stern deck with the throttle beside it, a windsock at the taffrail, the altitude lever on the main deck and the aether tank in the cabin. */
 function stations(f: ShipFrame, fuel: number): Fitting[] {
@@ -172,7 +174,7 @@ export const SKIFF_PLAN: ShipPlan = {
   mats: { hull: 'hullPlank', trim: 'post', cloth: 'sailBlue' },
 };
 
-const fly = (speed: number, accel: number, turn: number, climb: number, sink: number, wind: number): Flight => ({
+const fly = (speed: number, accel: number, turn: number, climb: number, sink: number, wind: number, air = AIR): Flight => ({
   thrust: { channel: 'throttle', speed, accel },
   turn: { channel: 'helm', rate: turn },
   climb: { channel: 'lift', rate: climb },
@@ -181,7 +183,7 @@ const fly = (speed: number, accel: number, turn: number, climb: number, sink: nu
   sink,
   wind,
   still: 4,
-  air: AIR,
+  air,
   clearance: 0.3,
   called: { cruise: 30, near: 16 },
 });
@@ -194,7 +196,7 @@ export const AIRSHIP: CraftDef = shipCraft(AIRSHIP_PLAN, fly(9, 0.5, 0.35, 4, 0.
   ...dress(f, { pennant: 'pennantWhite', head: 'figurehead', hammocks: 2 }),
 ]);
 
-export const SKY_COG: CraftDef = shipCraft(COG_PLAN, fly(6, 0.35, 0.22, 3, 0.7, 0.8), (f) => [
+export const SKY_COG: CraftDef = shipCraft(COG_PLAN, fly(6, 0.35, 0.22, 3, 0.7, 0.8, CLOUD_AIR), (f) => [
   ...stations(f, 1500),
   ...goods(f, [
     ['crate', 8, -3], ['crate', 8, -3], ['crate', 9.2, -3], ['barrel', 10.4, -2.8], ['crate', 13.2, -3], ['crate', 13.2, -3], ['barrel', 14.4, -2.8],
@@ -207,14 +209,14 @@ export const SKY_COG: CraftDef = shipCraft(COG_PLAN, fly(6, 0.35, 0.22, 3, 0.7, 
   { thing: 'cargoNet', at: [8.2, f.yc - 2.6, COG_PLAN.main], face: -0.1 },
 ]);
 
-export const SKY_SLOOP: CraftDef = shipCraft(SLOOP_PLAN, fly(13, 0.7, 0.5, 5, 1, 0.6), (f) => [
+export const SKY_SLOOP: CraftDef = shipCraft(SLOOP_PLAN, fly(13, 0.7, 0.5, 5, 1, 0.6, CLOUD_AIR), (f) => [
   ...stations(f, 1200),
   ...goods(f, [['crate', 6.8, -1.6], ['barrel', 7.8, 1.5], ['barrel', 11.5, -1.4]]),
   ...lamps(f, [7, 13]),
   ...dress(f, { pennant: 'pennantRed', head: 'skullhead', hammocks: 4 }),
 ]);
 
-export const SKY_SKIFF: CraftDef = shipCraft(SKIFF_PLAN, fly(10, 0.55, 0.4, 4.5, 0.8, 0.65), (f) => [
+export const SKY_SKIFF: CraftDef = shipCraft(SKIFF_PLAN, fly(10, 0.55, 0.4, 4.5, 0.8, 0.65, CLOUD_AIR), (f) => [
   ...stations(f, 1200),
   ...goods(f, [['crate', 6.8, -1.9], ['barrel', 7.8, 1.8], ['crate', 12.4, -1.9], ['crate', 12.4, 1.9]]),
   ...lamps(f, [8, 14]),

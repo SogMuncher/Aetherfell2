@@ -112,6 +112,10 @@
   hatch, up the stairs, through the cabin door) when the way is not clear. A foe it cannot reach from a ship aloft is let
   be; any other fight is its brain's. Crews never despawn. A ship with a `course` is flown there by whoever keeps its
   helm (`sim/craft/crewHelm.ts`), working the wheel and levers as a player would; nobody at the helm, nobody steers.
+  Standing still at its fitting a keeper shows the fitting's (or post's) `stance` (`content/posturesAboard.ts`: wheel,
+  lever, winch, tank, chart, stove, lines, lookout; `bodyCues` adds `manning`). A party member whose leader is aboard a
+  ship with its ladder down joins as a `follows` post (`passenger`): up the ladder, near the leader on deck, no station;
+  the leader ashore, down after them (aloft, they wait aboard).
 - Sky companies (`state.skies`, `sim/craft/skies.ts`): each crew sails `fleets` named companies from homes near places of
   its `homes` kinds. Needs (`needs`, grown per game hour) pick the voyage (`content/voyages.ts`: where to, whether it sets
   down, who goes ashore, how long it stays, what it eases, its risk); raiders hunt traders (`to: 'prey'`). Far from
@@ -119,7 +123,8 @@
   stay turns out); within `rules.skies.show` of a player its ship and crew are built and fly the leg for real
   (`sim/craft/skyLive.ts`), setting down on open ground (`clearSpot`: no roof, few trees, near level), the `ashore` posts
   going down the ladder; past `fold` they fold back into the unit. At most `most` ships at once. Lost companies are
-  replaced after `renew` hours. The Call a sky ship cheat brings one past you. Host-only; saved with the realm.
+  replaced after `renew` hours. A share of legs (crew `clouds`) are flown up at `rules.skies.clouds` heights (`Fleet.high`,
+  `CourseData.high`; sky ships' `air.top` 520), sinking back to cruise near the end. The Call a sky ship cheat brings one past you. Host-only; saved with the realm.
   A unit with no ship built is drawn as its ship's far picture where it flies, out to the ship's `far`
   (`render/entities/farFleets.ts`: one kept stand-in each, ground looked up every 24 m). Friends get the legs in the
   shared log (`SharedLog.skies`, needs left out; sent only when a leg changes). Townsfolk asked for rumours tell of a

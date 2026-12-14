@@ -162,7 +162,7 @@ export class SharedLogTracker {
 /** What a friend needs of the sky companies, as a key that changes only when a leg does (needs grow every look and are not sent). */
 function legsKey(state: SimState): string {
   let k = '';
-  for (const f of state.skies?.fleets ?? []) k += `${f.id},${f.crew},${f.stage},${f.start},${f.end},${f.to.x},${f.to.y},${f.live ?? ''},${f.lost ? 1 : 0};`;
+  for (const f of state.skies?.fleets ?? []) k += `${f.id},${f.crew},${f.stage},${f.start},${f.end},${f.to.x},${f.to.y},${f.live ?? ''},${f.lost ? 1 : 0},${f.high ?? ''};`;
   return k;
 }
 
