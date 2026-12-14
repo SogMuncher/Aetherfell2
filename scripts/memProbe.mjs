@@ -75,7 +75,7 @@ try {
   await p.waitForSelector('[data-a=solo]', { timeout: 120000 });
   await p.click('[data-a=solo]', { noWaitAfter: true });
   await p.waitForSelector('[data-m=go]', { timeout: 120000 });
-  const picks = await p.$$('button[data-s]'); for (const k of picks.slice(0, 2)) await k.click();
+  for (let k = 0; k < 2; k++) { const ps = await p.$$('button[data-s]'); await ps[k]?.click().catch(() => {}); }
   await p.click('[data-m=go]', { noWaitAfter: true });
   await p.waitForTimeout(15000);
   const seed = await p.evaluate(() => window.aetherfell.sim().state.seed);
