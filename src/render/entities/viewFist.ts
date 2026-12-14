@@ -1,9 +1,12 @@
 // Your hands and forearms painted straight into the first-person view: the jointed hand's parts traced cell by cell, nearest first, on a lit forearm in your sleeve or arm gear
 import type { Surface } from '../vfx/glow';
+import type { HeldCover } from './heldCover';
+import type { ViewmodelDef } from '../../types';
 import type { ArmLook, ArmSpan } from './viewArm';
 import { AMB, ARM, armAt, BAR, DIF, LX, LY, LZ, textured } from './viewFistLook';
 import type { HandPart, V3 } from './handRig';
 import { ch, scaled, toView } from './viewFistGrid';
+import { GLOW, nearestTone, shadeCells, toneCells } from './viewFistTone';
 
 /**
  * One hand to paint: its anchor (the point held, or the hand's middle) on screen at `x`, `y`, `z` m ahead, `s` px per m there,
@@ -34,6 +37,7 @@ export interface HandShot {
 
 
 // Each part's screen box, then for each of its three axes the ray's coordinate along it: per px across, per px down, at the anchor, per m deeper.
+const FLAT = 1.8;
 const STRIDE = 17;
 let coef = new Float64Array(0);
 let act = new Int32Array(0);
@@ -51,7 +55,10 @@ const VL = { x: LX, y: -LY, z: -LZ };
  * banded into a few shades, edged dark where it meets the scene and where a part lies in front of another.
  * `cuff`: how much of the forearm shows bare skin below a plain sleeve.
  */
-export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, cuff: number, texels: number): void {
+export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, def: ViewmodelDef['hands']['arm'], held?: HeldCover): void {
+  const cuff = def.cuff;
+  const texels = def.texels;
+  const tones = def.tones;
   // Painted on a coarser grid (`texels` from the middle to the knuckles), each cell a square of screen pixels, as pictures are.
   const g = Math.max(1, Math.floor((shot.h * shot.s) / texels));
   const h = g === 1 ? shot : scaled(shot, g);
@@ -117,18 +124,10 @@ export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, cuff: numb
   }
   ids.fill(0, 0, n);
   zb.fill(Infinity, 0, n);
+  const cells = toneCells(n);
   const put = (i: number, c: number, bright: number, glow: boolean): void => {
-    let b = Math.round(Math.max(0.12, Math.min(1.45, bright)) * 9) / 9;
-    if (glow) b = 1.3;
-    // Shadows on skin and leather run warm, as light through them does.
-    const warm = b < 0.75 ? 1 - (0.75 - b) * 0.25 : 1;
-    const lr = glow ? 1 : h.r;
-    const lg = glow ? 1 : h.g * warm;
-    const lb = glow ? 1 : h.b * warm * warm;
-    const r = Math.min(255, ch(c, 0) * b * lr);
-    const g = Math.min(255, ch(c, 8) * b * lg);
-    const bl = Math.min(255, ch(c, 16) * b * lb);
-    col[i] = (0xff000000 | (bl << 16) | (g << 8) | r) >>> 0;
+    cells.base[i] = c;
+    cells.tone[i] = glow ? GLOW : nearestTone(tones, bright);
   };
   // --- The arm: each stretch a lit, tapering round limb.
   for (let k = 0; k < h.arms; k++) {
@@ -250,9 +249,10 @@ export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, cuff: numb
       const k0 = l0 / q.r[0];
       const k1 = l1 / q.r[1];
       const k2 = l2 / q.r[2];
-      let nx = e0.x * k0 + e1.x * k1 + e2.x * k2;
-      let ny = e0.y * k0 + e1.y * k1 + e2.y * k2;
-      let nz = e0.z * k0 + e1.z * k1 + e2.z * k2;
+      // Leaned toward the part's back, so each part shades as a few broad planes, as drawn, not a speckle of small curves.
+      let nx = e0.x * k0 + e1.x * k1 + e2.x * k2 + e2.x * FLAT;
+      let ny = e0.y * k0 + e1.y * k1 + e2.y * k2 + e2.y * FLAT;
+      let nz = e0.z * k0 + e1.z * k1 + e2.z * k2 + e2.z * FLAT;
       const nl = Math.hypot(nx, ny, nz) || 1;
       nx /= nl;
       ny /= nl;
@@ -274,5 +274,6 @@ export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, cuff: numb
       ids[i] = q.id;
     }
   }
-  toView(vp, g, bx, by, bw, bh, col, ids, zb, h.h * 0.15);
+  shadeCells(col, ids, bw, bh, tones, h.r, h.g, h.b);
+  toView(vp, g, bx, by, bw, bh, col, ids, zb, h.h * 0.35, held);
 }

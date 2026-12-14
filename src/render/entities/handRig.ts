@@ -24,10 +24,10 @@ export interface HandPart {
 
 // The bones in hand sizes (middle to knuckles): each finger's place on the knuckle line, its three bone lengths, thickness and natural fan.
 const FINGERS = [
-  { x: 0.62, len: [0.95, 0.58, 0.5], r: 0.21, fan: 0.22 },
-  { x: 0.2, len: [1.02, 0.66, 0.55], r: 0.22, fan: 0.06 },
-  { x: -0.2, len: [0.95, 0.62, 0.52], r: 0.205, fan: -0.1 },
-  { x: -0.58, len: [0.78, 0.48, 0.44], r: 0.18, fan: -0.3 },
+  { x: 0.62, len: [0.95, 0.58, 0.5], r: 0.19, fan: 0.22 },
+  { x: 0.2, len: [1.02, 0.66, 0.55], r: 0.2, fan: 0.06 },
+  { x: -0.2, len: [0.95, 0.62, 0.52], r: 0.185, fan: -0.1 },
+  { x: -0.58, len: [0.78, 0.48, 0.44], r: 0.16, fan: -0.3 },
 ] as const;
 // Joint bends (rad) of a fully curled finger, knuckle to tip.
 const BENDS = [1.48, 1.83, 1.05] as const;
@@ -42,7 +42,7 @@ const THUMB = {
 } as const;
 // Palm, its two pads, the wrist: centre and radii in hand sizes.
 const BODY = [
-  { c: { x: 0, y: 0.95, z: -0.04 }, r: [0.98, 1.02, 0.38] },
+  { c: { x: 0, y: 0.95, z: -0.04 }, r: [0.98, 1.02, 0.33] },
   { c: { x: 0.5, y: 1.3, z: -0.25 }, r: [0.4, 0.55, 0.33] },
   { c: { x: -0.45, y: 1.4, z: -0.18 }, r: [0.45, 0.55, 0.32] },
   { c: { x: 0, y: 2.05, z: -0.02 }, r: [0.72, 0.5, 0.45] },
@@ -91,7 +91,7 @@ export function poseHand(out: HandPart[], f: HandFrame, o: V3, shape: HandShape,
   for (const b of BODY) put(at(b.c.x, b.c.y, b.c.z), f.x, f.y, f.z, b.r[0], b.r[1], b.r[2], 2, true, false);
   for (let k = 0; k < 4; k++) {
     const g = FINGERS[k] as (typeof FINGERS)[number];
-    put(at(g.x, 0.02, 0.08), f.x, f.y, f.z, 0.25, 0.25, 0.25, 2, true, false);
+    put(at(g.x, 0.02, 0.06), f.x, f.y, f.z, 0.23, 0.24, 0.22, 2, true, false);
     const c = shape.curl[k] ?? 0;
     const psi = g.fan * (0.3 + shape.spread);
     const sp = Math.sin(psi);
@@ -103,14 +103,14 @@ export function poseHand(out: HandPart[], f: HandFrame, o: V3, shape: HandShape,
     for (let j = 0; j < 3; j++) {
       phi += c * (BENDS[j] as number);
       const L = g.len[j] as number;
-      const r = g.r * (1 - j * 0.08);
+      const r = g.r * (1 - j * 0.13);
       const sf = Math.sin(phi);
       const cf = Math.cos(phi);
       // Along the bone, and out of its back (curling turns both toward the palm).
       const dx = sp * cf;
       const dy = -cp * cf;
       const dz = -sf;
-      put(at(px + (dx * L) / 2, py + (dy * L) / 2, pz + (dz * L) / 2), way(dx, dy, dz), way(cp, sp, 0), way(sp * sf, -cp * sf, cf), L / 2 + r * 0.6, r, r, 3 + k, false, j === 2);
+      put(at(px + (dx * L) / 2, py + (dy * L) / 2, pz + (dz * L) / 2), way(dx, dy, dz), way(cp, sp, 0), way(sp * sf, -cp * sf, cf), L / 2 + r * 0.8, r * 0.9, r * 0.84, 3 + k, false, j === 2);
       px += dx * L;
       py += dy * L;
       pz += dz * L;

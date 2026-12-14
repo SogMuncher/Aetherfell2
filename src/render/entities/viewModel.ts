@@ -1,20 +1,20 @@
 // The held item in first person: its picture warped along the swing paths, sheathing, trail, impact flash and flame.
 import type { Entity, HandPose, SimEvent, SimState, SwingDir } from '../../types';
-import { CONTENT, parseGear, actorHandling, chargeTicks, heldLight, itemDef, lookDrag, spellFor, thingDef } from '../../content';
+import { CONTENT, actorHandling, chargeTicks, heldLight, itemDef, lookDrag, spellFor, thingDef } from '../../content';
 import type { Env, LightMap } from '../lighting';
 import type { Surface } from '../vfx/glow';
-import { VIEW_ART, blitWarped, heldSprite, warpPoints } from './spriteWarp';
-import type { Warp, WarpPoints } from './spriteWarp';
+import { VIEW_ART, heldSprite, warpPoints } from './spriteWarp';
+import { drawHeld, heldWarp } from './viewHeld';
+import type { WarpPoints } from './spriteWarp';
 import { ViewKick } from './viewKick';
 import { ViewInertia } from './viewInertia';
 import { ViewHands } from './viewHands';
-import { armLook, drawHand } from './viewArm';
+import { armLook } from './viewArm';
 import { ViewSwap } from './viewSwap';
 import { ViewWork } from './viewWork';
 import { ViewSwingFx, type SwingColours } from './viewSwingFx';
 import { ViewBreath } from './viewBreath';
 import { itemWorldSize } from './itemArt';
-import { itemForm } from './itemLook';
 import { ViewMotes } from './viewFx';
 import { ViewFlame } from './viewFlame';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, swingOut, toHand } from './viewPose';
@@ -28,7 +28,6 @@ import type { Pose3, SwingStart } from './viewPose';
  * content/viewmodel.ts; the flame (viewFlame.ts) from the item's light and content/viewmodel.ts `flame`, sparks from the world's effect table.
  */
 
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
 
 export interface ViewFrame {
@@ -240,29 +239,11 @@ export class ViewModel {
     }
 
     // --- Pose to picture: the same flat sprite, tilted and foreshortened so it reads as 3D.
-    const wv = vm.warp;
-    const z = Math.max(0.15, pose.z);
-    const sc = (vm.focal * H) / z;
-    const gx = W / 2 + pose.x * sc;
-    const gy = H / 2 - pose.y * sc;
     const light = this.light;
     lm.sample(e.pos.x, e.pos.y, e.z + 1.4, light);
-    const flick = held ? 1 - held.flicker * 0.5 + Math.sin(f.time * 17) * held.flicker * 0.25 + Math.sin(f.time * 29) * held.flicker * 0.25 : 1;
-    const lit = (amb: number, sun: number, l: number, own: number): number => Math.min(1.5, (Math.max(0.22, amb * 0.8 + l * 0.55) + sun * 0.3 + own * flick * 0.35));
-    const warp: Warp = {
-      x: gx,
-      y: gy,
-      side: wv.side * pose.reach * sc * (shown ? Math.max(1, itemWorldSize(itemDef(CONTENT, shown))) ** wv.long : 1),
-      angle: pose.lean,
-      along: Math.cos(pose.pitch),
-      across: lerp(wv.flat, 1, Math.abs(Math.cos(pose.roll))),
-      shear: Math.sin(pose.roll) * wv.shear,
-      taper: Math.sin(pose.pitch) * wv.taper,
-      r: lit(env.ambR, env.sunR, light[0] ?? 0, held?.r ?? 0),
-      g: lit(env.ambG, env.sunG, light[1] ?? 0, held?.g ?? 0),
-      b: lit(env.ambB, env.sunB, light[2] ?? 0, held?.b ?? 0),
-      flare: glow,
-    };
+    const warp = heldWarp(vm, W, H, pose, shown ? Math.max(1, itemWorldSize(itemDef(CONTENT, shown))) : 1, env, light, held, glow, f.time);
+    const gx = warp.x;
+    const gy = warp.y;
     const pts = this.pts;
     pts.tip.x = pts.mid.x = gx;
     pts.tip.y = pts.mid.y = gy;
@@ -287,14 +268,7 @@ export class ViewModel {
 
     // --- The item itself, and the hand closed round it (warmed by its flame, which is drawn after).
     const look = armLook(e, vm.hands.arm);
-    if (sprite) {
-      blitWarped(vp, sprite, warp, pts);
-      const h = pts.hand ?? pts.mid;
-      const p3 = fromHand(pose);
-      const grips = vm.hands.grips;
-      const gd = (item && (grips[itemForm(item)] ?? grips[parseGear(CONTENT.gear, shown ?? '')?.form ?? ''])) || grips.default;
-      drawHand(vp, { at: pose, sx: h.x, sy: h.y, side: 1, look, r: warp.r, g: warp.g, b: warp.b, grip: { axis: { x: p3.dx, y: p3.dy, z: p3.dz }, def: gd }, shape: vm.hands.shapes[gd.shape] });
-    }
+    if (sprite) drawHeld(vp, sprite, warp, pts, pose, item, shown ?? '', look, vm);
 
     // --- Light on top: the flame and its glow, a charged item's gleam.
     if (sprite && held?.flame) this.fire.paint(vp, pts.tip.x, pts.tip.y, warp.side / VIEW_ART, ((H / 200) * warp.side) / (H * 0.65), held, vm.flame, f.time, dt);

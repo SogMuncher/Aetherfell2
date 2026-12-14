@@ -136,10 +136,10 @@ export interface ViewmodelDef {
      * Your arm behind each hand (render/entities/viewArm.ts): from the right `shoulder` (m right, up, ahead of the eye; the
      * left mirrored) the `upper` arm and the `fore`arm (m), the elbow bending toward `bend`, `wrist`/`elbow` m thick at each
      * end of the forearm (whose line starts `inHand` of its length inside the hand), cut where nearer the eye than `near` m. Its colours are your body's `skin` and `sleeve` colour
-     * slots, a plain sleeve showing `cuff` of the forearm bare, all painted on a grid `texels` cells from the hand's middle to its knuckles; what you wear on `region` covers it instead, its own parts
+     * slots, a plain sleeve showing `cuff` of the forearm bare, all painted on a grid `texels` cells from the hand's middle to its knuckles in flat bands of brightness `tones`; what you wear on `region` covers it instead, its own parts
      * (bands, plates, studs) laid on as on your body, and a piece of a texture in `overHand` reaches that share over the back of the hand.
      */
-    arm: { shoulder: { x: number; y: number; z: number }; upper: number; fore: number; bend: { x: number; y: number; z: number }; wrist: number; elbow: number; inHand: number; near: number; skin: string; sleeve: string; cuff: number; texels: number; region: string; overHand: Readonly<Partial<Record<Surface, number>>> };
+    arm: { shoulder: { x: number; y: number; z: number }; upper: number; fore: number; bend: { x: number; y: number; z: number }; wrist: number; elbow: number; inHand: number; near: number; skin: string; sleeve: string; cuff: number; texels: number; tones: readonly number[]; region: string; overHand: Readonly<Partial<Record<Surface, number>>> };
     off: { x: number; y: number; z: number };
     offGuard: { x: number; y: number; z: number };
     work: { x: number; y: number; z: number };
