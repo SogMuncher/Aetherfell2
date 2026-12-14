@@ -1,4 +1,4 @@
-// The map's miniature, headless: it opens and closes over the times in its data, rises to knee height, and marks nearby places and friends.
+// The map's miniature, headless: it opens and closes over its data's times, rises to knee height, stays where it was opened, and marks places and friends.
 import { CONTENT } from '../src/content';
 import { MiniMap, miniBase, miniEase, miniFront } from '../src/render/miniMap';
 import type { Location } from '../src/types';
@@ -9,9 +9,10 @@ const { sim, me } = world();
 const x = me.pos.x;
 const y = me.pos.y;
 const mini = new MiniMap();
+let px = x;
 const play = (seconds: number): ReturnType<MiniMap['step']> => {
   let f: ReturnType<MiniMap['step']> = null;
-  for (let t = 0; t < seconds; t += 1 / 60) f = mini.step(1 / 60, sim.state, me, x, y, me.z, me.z);
+  for (let t = 0; t < seconds; t += 1 / 60) f = mini.step(1 / 60, sim.state, me, px, y, me.z, me.z);
   return f;
 };
 
@@ -47,6 +48,20 @@ check('while opening, the base starts at your feet', Math.abs(miniBase(me.z, 0, 
   check('the nearest places in reach are marked, up to the limit', places.length === d.marks.places && places.every((m) => Math.hypot(m.x - x, m.y - y) <= d.reach), `${places.length} marked`);
   check('only found places get names, no more than the limit', places.filter((m) => m.name).length === Math.min(d.marks.names, Math.ceil(d.marks.places / 2)) && places.every((m) => !m.name || m.kind === 0));
   check('a friend past the rim stands on the rim, toward them', !!pal && Math.abs(Math.hypot(pal.x - x, pal.y - y) - d.reach * 0.96) < 1e-6 && pal.x > x && pal.name === 'Friend', pal ? `${Math.hypot(pal.x - x, pal.y - y).toFixed(0)} m out` : 'no friend mark');
+}
+{
+  // It stays where it was opened while you walk round it, and folds away once you walk off.
+  const at = mini.step(1 / 60, sim.state, me, x + 2, y - 1.5, me.z + 0.3, me.z + 0.3);
+  check('walking round it, it stays where it was opened', !!at && at.x === x && at.y === y && !!full && at.base === full.base);
+  const gone = mini.step(1 / 60, sim.state, me, x + d.leave + 1, y, me.z, me.z);
+  check('walking off, it folds away and says so', mini.folded && !mini.open && !!gone && gone.shown < 1);
+  mini.folded = false;
+  for (let t = 0; t < d.close.seconds + 0.1; t += 1 / 60) mini.step(1 / 60, sim.state, me, x, y, me.z, me.z);
+  mini.open = true;
+  const fresh = mini.step(1 / 60, sim.state, me, x + 30, y, me.z, me.z);
+  check('opened again elsewhere, it stands at the new spot', !!fresh && fresh.x === x + 30 && !mini.folded);
+  px = x + 30;
+  play(d.open.seconds + 0.1);
 }
 mini.open = false;
 const sinking = play(d.close.seconds / 2);

@@ -1,12 +1,15 @@
-// GLSL for the map's miniature: a box round you whose far faces march each pixel's ray through the land's blocks (columns).
+// GLSL for the map's miniature: a clod of the land floating over a ring of runes, each pixel's ray marched through its blocks.
 /**
  * The land is the far terrain's own level textures (heights, canopy, buildings, colour, water), so the model matches the
- * world and costs no work on the CPU. Each block's column grows out from you as `uFront` passes it (bare outlines first,
- * overshooting into place); beams stand over the marks, and your arrow lies on the block under you. Lit by its own light.
+ * world and costs no work on the CPU. Blocks stand from a rocky underside (deepest in the middle) up to the land's top, and
+ * rise out of it as `uFront` passes them, flaring with magic as they are conjured. Light shines up from the stone and round
+ * its edge; runes turn on the ground beneath; sparks drift up round it; soft pillars of light stand over places and friends;
+ * your arrow lies on the block in the middle. Glows add onto the scene (premultiplied), the land itself is solid.
  */
 
-/** Most marks the shader takes (places and friends). */
+/** Most marks and sparks the shader takes. */
 export const MINI_MARKS = 40;
+export const MINI_MOTES = 32;
 
 export const MINI_VS = `#version 300 es
 uniform mat4 uVP0; uniform vec3 uC; uniform vec3 uLo; uniform vec3 uHi;
@@ -21,37 +24,37 @@ void main(){
 
 export const MINI_FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-uniform mat4 uVP0; uniform vec3 uC; uniform vec3 uLo; uniform vec3 uHi;
+uniform mat4 uVP0; uniform vec3 uC; uniform vec3 uLo; uniform vec3 uHi; uniform vec2 uLand;
 uniform sampler2D uH; uniform sampler2D uCol;
 uniform ivec2 uTex0; uniform int uM; uniform ivec2 uCell0; uniform vec2 uF;
 uniform float uS, uR, uRef, uVk, uUp, uDown, uTier, uTrees, uHouses;
-uniform float uFront, uBand, uWire, uOver, uShown, uTime; uniform int uSteps;
+uniform float uFront, uBand, uOver, uShown, uTime, uFloor; uniform int uSteps;
 uniform vec3 uL; uniform vec3 uSun; uniform float uDay;
-uniform float uGlow, uShade, uSides, uPatch, uLeaves, uSoilDepth, uOpacity;
+uniform float uGlow, uShade, uSides, uPatch, uLeaves, uSat, uSoilDepth;
 uniform vec3 uSoil; uniform vec2 uWater;
-uniform vec4 uLine; uniform float uLineGlow; uniform vec4 uRim; uniform float uRimW;
-uniform vec3 uScan; uniform vec3 uSweep;
+uniform vec3 uArc; uniform vec3 uEdge; uniform float uOpenGlow;
+uniform vec4 uIsl; uniform vec3 uRock;
+uniform vec4 uRune; uniform vec2 uRuneLook;
+uniform vec4 uMote[${MINI_MOTES}]; uniform int uMotes; uniform vec2 uMoteLook;
 uniform vec4 uMark[${MINI_MARKS}]; uniform vec3 uMarkCol[4]; uniform int uMarks;
-uniform vec4 uBeam; uniform vec4 uYou;
+uniform vec4 uBeam; uniform float uOrb; uniform vec4 uYou;
 in vec3 vRel; out vec4 o;
 
-struct Cell { float top; float q; vec4 col; vec3 h; float d; };
+struct Cell { float top; float bot; float q; vec4 col; vec3 h; float d; float r; };
 
 float hash(ivec2 c){ uint h = uint(c.x) * 1664525u ^ uint(c.y) * 22695477u; h ^= h >> 13; h *= 1274126177u; h ^= h >> 16; return float(h & 65535u) / 65535.0; }
-float bayer(ivec2 p){
-  const int B[16] = int[16](0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5);
-  return (float(B[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
-}
+float hash1(float x){ return fract(sin(x * 12.9898) * 43758.5453); }
 // Rise with an overshoot (back-out): 0 at q 0, 1 at q 1.
 float grow(float q){ float t = q - 1.0; return 1.0 + (uOver + 1.0) * t * t * t + uOver * t * t; }
+float band(float x, float at, float w){ return 1.0 - smoothstep(0.0, w, abs(x - at)); }
 
-// One block's column (top in blocks over the base) and its look; top far below when it is not standing yet.
+// One block's column (from its rocky foot to its top, in blocks over the base) and its look; none when not standing yet.
 Cell cellAt(ivec2 c){
   Cell k;
   vec2 mc = (vec2(c) + 0.5 - uF) * uS;
   k.d = length(mc);
   k.q = clamp((uFront - k.d) / uBand, 0.0, 1.0);
-  k.top = -1e9; k.col = vec4(0.0); k.h = vec3(0.0);
+  k.top = -1e9; k.bot = 0.0; k.col = vec4(0.0); k.h = vec3(0.0); k.r = hash(c + uCell0);
   if (k.d > uR || k.q <= 0.0) return k;
   ivec2 t = clamp(uTex0 + c * uM, ivec2(0), textureSize(uH, 0) - 1);
   k.h = texelFetch(uH, t, 0).rgb;
@@ -59,18 +62,14 @@ Cell cellAt(ivec2 c){
   float dh = (k.h.r - uRef) * uVk;
   float land = dh > 0.0 ? uUp * tanh(dh / uUp) : -uDown * tanh(-dh / uDown);
   if (k.col.a < 0.99) land += (k.h.g * uTrees + k.h.b * uHouses) * uVk;
-  float lo = uLo.z / uS;
-  float top = lo + (land / uS - lo) * grow(k.q);
-  k.top = max(lo + uTier, floor(top / uTier + 0.5) * uTier);
+  float e = k.d / uR;
+  float under = uIsl.y + uIsl.x * sqrt(max(0.0, 1.0 - e * e)) * (1.0 - uIsl.z * 0.5 + uIsl.z * k.r);
+  float bot = floor(-under / uS / uTier) * uTier;
+  float full = max(land / uS, bot + uTier);
+  float top = bot + (full - bot) * grow(k.q);
+  k.top = max(bot + uTier, floor(top / uTier + 0.5) * uTier);
+  k.bot = bot;
   return k;
-}
-
-// How near a face's edge a point is (in blocks): block edges on tops, block seams and the top edge on sides.
-float edgeOf(vec3 p, vec3 n, float top){
-  if (n.z > 0.5) { vec2 f = fract(p.xy); return min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)); }
-  float a = fract(n.x != 0.0 ? p.y : p.x);
-  float z = fract(top - p.z);
-  return min(min(a, 1.0 - a), min(z, 1.0 - z));
 }
 
 void main(){
@@ -80,76 +79,153 @@ void main(){
   vec3 ta = (uLo - ro) / ds, tb = (uHi - ro) / ds;
   vec3 tmn = min(ta, tb), tmx = max(ta, tb);
   float t0 = max(max(tmn.x, tmn.y), tmn.z), t1 = min(min(tmx.x, tmx.y), tmx.z);
-  // Only the box's far faces march (the near ones would do the same work twice).
+  // Only the box's far faces draw (the near ones would do the same work twice).
   if (t1 <= max(t0, 0.0) || abs(length(vRel) - t1) > 0.01 + 0.01 * t1) discard;
-  int axis = t0 == tmn.x ? 0 : (t0 == tmn.y ? 1 : 2);
   t0 = max(t0, 0.0);
+  // March only where the land can be: inside its round edge (and a block more) and between its lowest and highest blocks.
+  float rc = uR + uS;
+  float A = dot(ds.xy, ds.xy), B = dot(ro.xy, ds.xy), C = dot(ro.xy, ro.xy) - rc * rc, D = B * B - A * C;
+  float mt0 = 1e9, mt1 = -1e9;
+  if (D > 0.0 && A > 1e-10) { float sq = sqrt(D); mt0 = (-B - sq) / A; mt1 = (-B + sq) / A; }
+  float za = (uLand.x - ro.z) / ds.z, zb = (uLand.y - ro.z) / ds.z;
+  mt0 = max(max(mt0, min(za, zb)), t0); mt1 = min(min(mt1, max(za, zb)), t1);
   vec3 ov = vec3(ro.xy / uS + uF, ro.z / uS);
   vec3 dv = ds / uS;
-  vec3 p0 = ov + dv * t0;
-  ivec2 c = ivec2(floor(p0.xy));
-  ivec2 st = ivec2(dv.x > 0.0 ? 1 : -1, dv.y > 0.0 ? 1 : -1);
-  vec2 tD = abs(1.0 / dv.xy);
-  vec2 tM = (vec2(c) + max(vec2(st), 0.0) - ov.xy) / dv.xy;
-  float tIn = t0, tHit = -1.0;
+  float tHit = -1.0;
   vec3 n = vec3(0.0, 0.0, 1.0);
-  Cell hit; hit.top = -1e9; hit.q = 0.0; hit.d = 0.0; hit.col = vec4(0.0); hit.h = vec3(0.0);
+  Cell hit; hit.top = -1e9; hit.bot = 0.0; hit.q = 0.0; hit.d = 0.0; hit.r = 0.0; hit.col = vec4(0.0); hit.h = vec3(0.0);
+  ivec2 c = ivec2(0);
   ivec2 hc = c;
-  for (int i = 0; i < uSteps; i++) {
-    float tOut = min(min(tM.x, tM.y), t1);
-    Cell k = cellAt(c);
-    if (k.top > -1e8) {
-      float zIn = ov.z + dv.z * tIn, zOut = ov.z + dv.z * tOut, th = -1.0;
-      vec3 nn = vec3(0.0, 0.0, 1.0);
-      if (zIn <= k.top) { th = tIn; if (axis == 0) nn = vec3(-float(st.x), 0.0, 0.0); else if (axis == 1) nn = vec3(0.0, -float(st.y), 0.0); }
-      else if (zOut <= k.top) th = (k.top - ov.z) / dv.z;
-      // The growing edge stands as bare outlines: a ray through a block's inside goes on.
-      if (th >= 0.0 && (k.q >= uWire || edgeOf(ov + dv * th, nn, k.top) < uLine.w * 1.5)) { tHit = th; n = nn; hit = k; hc = c; break; }
+  if (mt1 > mt0) {
+    vec3 p0 = ov + dv * mt0;
+    c = ivec2(floor(p0.xy));
+    ivec2 st = ivec2(dv.x > 0.0 ? 1 : -1, dv.y > 0.0 ? 1 : -1);
+    vec2 tD = abs(1.0 / dv.xy);
+    vec2 tM = (vec2(c) + max(vec2(st), 0.0) - ov.xy) / dv.xy;
+    vec2 tE = (vec2(c) + max(vec2(-st), 0.0) - ov.xy) / dv.xy;
+    int axis = tE.x > tE.y ? 0 : 1;
+    float tIn = mt0;
+    for (int i = 0; i < uSteps; i++) {
+      float tOut = min(min(tM.x, tM.y), mt1);
+      Cell k = cellAt(c);
+      if (k.top > -1e8) {
+        float zIn = ov.z + dv.z * tIn, zOut = ov.z + dv.z * tOut, th = -1.0;
+        vec3 nn = vec3(0.0, 0.0, 1.0);
+        if (zIn <= k.top && zIn >= k.bot) { th = tIn; nn = axis == 0 ? vec3(-float(st.x), 0.0, 0.0) : vec3(0.0, -float(st.y), 0.0); }
+        else if (zIn > k.top && zOut <= k.top) th = (k.top - ov.z) / dv.z;
+        else if (zIn < k.bot && zOut >= k.bot) { th = (k.bot - ov.z) / dv.z; nn = vec3(0.0, 0.0, -1.0); }
+        if (th >= 0.0) { tHit = th; n = nn; hit = k; hc = c; break; }
+      }
+      if (tOut >= mt1) break;
+      if (tM.x < tM.y) { c.x += st.x; tIn = tM.x; tM.x += tD.x; axis = 0; } else { c.y += st.y; tIn = tM.y; tM.y += tD.y; axis = 1; }
     }
-    if (tOut >= t1) break;
-    if (tM.x < tM.y) { c.x += st.x; tIn = tM.x; tM.x += tD.x; axis = 0; } else { c.y += st.y; tIn = tM.y; tM.y += tD.y; axis = 1; }
   }
   float tEnd = tHit >= 0.0 ? tHit : t1;
   vec3 col = vec3(0.0);
+  float a = 0.0;
   if (tHit >= 0.0) {
+    a = 1.0;
     vec3 p = ov + dv * tHit;
     vec2 mp = (p.xy - uF) * uS;
+    float dpt = length(mp);
     bool water = hit.col.a > 0.99;
-    vec3 base = hit.col.rgb * (1.0 + (hash(hc + uCell0) - 0.5) * 2.0 * uPatch);
+    float r2 = hash(hc * 7 + uCell0 + ivec2(int(floor(p.z / uTier)), 3));
+    vec3 base = hit.col.rgb * (1.0 + (hit.r - 0.5) * 2.0 * uPatch);
+    base = mix(vec3(dot(base, vec3(0.299, 0.587, 0.114))), base, uSat);
     if (n.z > 0.5 && !water && hit.h.g > 0.5) base *= uLeaves;
-    if (n.z < 0.5) base = mix(base * uSides, uSoil, clamp((hit.top - p.z - 0.5) / uSoilDepth, 0.0, 1.0));
+    float below = hit.top - p.z;
+    vec3 rock = uRock * (0.8 + 0.4 * r2);
+    float stone = 0.0;
+    if (n.z < -0.5) stone = 1.0;
+    else if (n.z < 0.5) {
+      base = mix(base * uSides, uSoil * (0.85 + 0.3 * r2), clamp((below - 0.5) / uSoilDepth, 0.0, 1.0));
+      stone = clamp((below - uSoilDepth - 0.5) / 2.0, 0.0, 1.0);
+    }
+    base = mix(base, rock, stone);
     if (water && n.z > 0.5) base += uWater.x * pow(max(0.0, sin(mp.x * 31.0 + mp.y * 17.0 + uTime * uWater.y * 6.2832)), 12.0);
     float lam = max(0.0, dot(n, uL));
     vec3 light = mix(vec3(1.0), mix(vec3(0.55), uSun, 0.7) * (0.45 + 0.75 * lam), uShade);
     col = base * light * (0.35 + 0.65 * uDay) + base * uGlow;
-    float holo = 1.0 - hit.q;
-    float line = 1.0 - smoothstep(uLine.w * 0.5, uLine.w, edgeOf(p, n, hit.top));
-    col += uLine.rgb * line * uLineGlow * (0.5 + 2.0 * holo);
-    col += uLine.rgb * 4.0 * hit.q * (1.0 - hit.q) * 0.9;
-    float dpt = length(mp);
-    col += uRim.rgb * uRim.w * smoothstep(uR - uRimW * uS, uR, dpt) * (n.z < 0.5 ? 1.0 : 0.35);
-    float s = fract(atan(mp.y, mp.x) / 6.2832 + 0.5 - uTime / uSweep.x);
-    col += uLine.rgb * uSweep.z * exp(-s / uSweep.y) * (n.z > 0.5 ? 1.0 : 0.4);
-    col += uLine.rgb * uScan.z * smoothstep(0.8, 1.0, fract((p.z * uS) * uScan.x - uTime * uScan.y * uScan.x));
+    // Magic in the stone: light rising from underneath, brightest deep down, and a few glowing seams.
+    float deep = clamp(-p.z * uS / (uIsl.x + uIsl.y), 0.0, 1.0);
+    float pulse = 0.7 + 0.3 * sin(uTime * 1.3 + hit.r * 6.2832);
+    col += uArc * uEdge.z * stone * deep * deep * pulse;
+    col += uArc * uEdge.z * 3.0 * stone * step(0.94, r2) * pulse;
+    // The outer edge glows softly, as if the land were cut out of the world with light.
+    float out1 = smoothstep(uR - uEdge.y, uR + uS * 0.5, dpt) * step(0.0, dot(n.xy, mp));
+    col += uArc * uEdge.x * out1 * (n.z > 0.5 ? 0.35 : 1.0);
+    // Land that has only just risen flares with the magic that called it up.
+    col += uArc * uOpenGlow * 4.0 * hit.q * (1.0 - hit.q);
   }
-  float a = tHit >= 0.0 ? 1.0 : 0.0;
-  // Beams over places and friends: thin upright light, rising with the land under it.
+  vec3 glow = vec3(0.0);
+  float tGlow = t1;
+  float fade = smoothstep(0.0, 0.3, uShown);
+  // Runes on the ground beneath: two rings and a band of glyphs, turning slowly, drawn round as it opens.
+  if (dir.z < -1e-4) {
+    float tf = (uFloor - ro.z) / dir.z;
+    if (tf > 0.0 && tf < tEnd) {
+      vec2 pf = ro.xy + dir.xy * tf;
+      float r = length(pf);
+      float ang = atan(pf.y, pf.x) / 6.2832 + 0.5;
+      float R1 = uRune.x, w = uRune.y;
+      float g = band(r, R1, w) + 0.8 * band(r, R1 - 6.0 * w, w * 0.7) + 0.5 * band(r, R1 + 2.5 * w, w * 0.5);
+      float spun = ang + uTime / uRune.w;
+      float gi = floor(spun * uRune.z);
+      float u = fract(spun * uRune.z), v = (r - (R1 - 5.0 * w)) / (4.0 * w);
+      if (v > 0.0 && v < 1.0) {
+        float hb = hash1(gi + 17.0);
+        float sw = 0.12;
+        float s1 = step(0.3, hb) * band(u, 0.5, sw);
+        float s2 = step(0.5, fract(hb * 7.0)) * band(v, 0.5, sw * 1.5) * step(0.2, u) * step(u, 0.8);
+        float s3 = step(0.6, fract(hb * 13.0)) * band(u - 0.5, (v - 0.5) * 0.8, sw);
+        float s4 = step(0.7, fract(hb * 29.0)) * band(length(vec2(u - 0.5, (v - 0.5) * 0.6)), 0.28, sw);
+        g += max(max(s1, s2), max(s3, s4)) * smoothstep(0.0, 0.15, v) * smoothstep(1.0, 0.85, v);
+      }
+      float drawn = smoothstep(0.0, 0.02, uShown * 1.3 - fract(ang + 0.25));
+      float k = uRuneLook.x * g * drawn * (0.8 + 0.2 * sin(uTime * 2.0 + ang * 25.0));
+      glow += uArc * k;
+      if (k > 0.05) tGlow = min(tGlow, tf);
+    }
+  }
+  // Soft pillars of light over places and friends, an orb bobbing on each, rising with the land under them.
   for (int i = 0; i < uMarks; i++) {
     vec4 m = uMark[i];
     vec2 q2 = ro.xy - m.xy;
-    float A = dot(dir.xy, dir.xy), B = dot(q2, dir.xy), C = dot(q2, q2) - uBeam.x * uBeam.x;
-    float D = B * B - A * C;
-    if (D < 0.0 || A < 1e-8) continue;
-    float tb = (-B - sqrt(D)) / A;
-    if (tb < 0.0 || tb > tEnd) continue;
+    float Ad = dot(dir.xy, dir.xy);
+    if (Ad < 1e-8) continue;
     float rise = clamp((uFront - length(m.xy)) / uBand, 0.0, 1.0);
-    float z = ro.z + dir.z * tb, top = uBeam.y * rise;
-    if (z < uLo.z || z > top) continue;
-    float k = (1.0 - smoothstep(top * 0.55, top, z)) * uBeam.z * (0.75 + 0.25 * sin(uTime * uBeam.w + float(i) * 1.7)) * m.w;
-    col = mix(col, uMarkCol[int(m.z)] * (1.0 + k), 0.7 * min(1.0, k));
-    a = max(a, 0.7 * min(1.0, k));
+    if (rise <= 0.0) continue;
+    float pul = 0.8 + 0.2 * sin(uTime * uBeam.w + float(i) * 1.7);
+    vec3 mc = uMarkCol[int(m.z)];
+    float top = uBeam.y * rise;
+    float tq = -dot(q2, dir.xy) / Ad;
+    if (tq > 0.0 && tq < tEnd) {
+      float dist = length(q2 + dir.xy * tq);
+      float z = ro.z + dir.z * tq;
+      float k = uBeam.z * exp(-dist * dist / (uBeam.x * uBeam.x)) * (1.0 - smoothstep(top * 0.35, top, z)) * step(-0.05, z) * pul * m.w;
+      glow += mc * k;
+      if (k > 0.1) tGlow = min(tGlow, tq);
+    }
+    vec3 P = vec3(m.xy, top + uOrb * (1.5 + 0.5 * sin(uTime * 1.7 + float(i))));
+    float to = dot(P - ro, dir);
+    if (to > 0.0 && to < tEnd) {
+      float d3 = length(ro + dir * to - P);
+      float k = uBeam.z * m.w * pul * (2.5 * exp(-d3 * d3 / (uOrb * uOrb * 0.2)) + 0.4 * exp(-d3 * d3 / (uOrb * uOrb * 2.0)));
+      glow += mc * k * rise;
+      if (k > 0.1) tGlow = min(tGlow, to);
+    }
   }
-  // Your arrow, lying on the block under you, pointing the way you face.
+  // Sparks drifting up round it.
+  for (int i = 0; i < uMotes; i++) {
+    vec4 m = uMote[i];
+    float tq = dot(m.xyz - ro, dir);
+    if (tq <= 0.0 || tq >= tEnd) continue;
+    float d = length(ro + dir * tq - m.xyz);
+    float s = uMoteLook.x;
+    glow += uArc * uMoteLook.y * m.w * (exp(-d * d / (s * s)) + 0.12 * exp(-d * d / (s * s * 16.0)));
+  }
+  glow *= fade;
+  // Your arrow, lying on the block in the middle, pointing the way you face.
   Cell me = cellAt(ivec2(floor(uF)));
   if (me.top > -1e8 && abs(dir.z) > 1e-4) {
     float ty = (me.top * uS + 0.012 - ro.z) / dir.z;
@@ -159,8 +235,9 @@ void main(){
       if (u <= s && u >= -0.5 * s + v * 0.9 && v <= (s - u) * 0.55) { col = uMarkCol[3] * (1.6 + 0.4 * sin(uTime * 4.0)); a = 1.0; tEnd = ty; }
     }
   }
-  if (a <= 0.0 || bayer(ivec2(gl_FragCoord.xy)) > uOpacity * a * smoothstep(0.0, 0.35, uShown)) discard;
-  o = vec4(col, 1.0);
-  vec4 cp = uVP0 * vec4(dir * tEnd, 1.0);
-  gl_FragDepth = (cp.z / cp.w) * 0.5 + 0.5;
+  float ga = clamp(max(glow.r, max(glow.g, glow.b)) * 0.25, 0.0, 0.6);
+  if (a <= 0.0 && ga < 0.002) discard;
+  o = vec4(col * a + glow, max(a, ga));
+  vec4 cp = uVP0 * vec4(dir * (a > 0.0 ? tEnd : tGlow), 1.0);
+  gl_FragDepth = clamp((cp.z / cp.w) * 0.5 + 0.5, 0.0, 1.0);
 }`;
