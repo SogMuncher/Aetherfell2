@@ -79,6 +79,10 @@ export type BehaviourDef =
   | { do: 'heave'; range: [number, number]; chance: number }
   /** Goes to a thing within `within` metres that spills loot when broken (crates, urns) and hits it until it breaks. */
   | { do: 'smash'; within: number; chance: number }
+  /** On a raid only: finds something that burns (thatch, timber, a haystack) within `within` metres, goes to it and sets it alight. */
+  | { do: 'kindle'; within: number; chance: number }
+  /** On a raid only: makes for its mark (the traveller it waylays, or the place it falls on) until within `near` metres; once its time is up, off the way it came. */
+  | { do: 'march'; near: number }
   /**
    * Below `below` of its health: drinks or eats something from its bag that heals (the player's own use of it), else,
    * with no enemy in sight (fled, or hidden in cover), rests and gets back `rest` health a second.

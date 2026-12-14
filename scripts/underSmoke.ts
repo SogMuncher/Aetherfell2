@@ -166,6 +166,8 @@ if (stairAt) {
   let storm = 0;
   for (let k = 0; k < 400; k++) storm = Math.max(storm, rainAt(CONTENT.sky, s.weather, me.pos.x + k * 10, me.pos.y));
   check('a storm rages on the surface overhead (else this check proves nothing)', storm > 0.5, storm.toFixed(2));
+  // Kept alive: a creature that kills the traveller sends them back up to the storm, which is not what this checks.
+  me.hp = me.maxHp = 1e9;
   let heard = 0;
   for (let t = 0; t < 30; t++) heard += run(sim, 100).filter((e) => e.type === 'thunder' || e.type === 'rain').length;
   check('no rain showers or lightning reach anyone under rock', heard === 0, `${heard}`);
