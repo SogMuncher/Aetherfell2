@@ -37,6 +37,15 @@ export interface Skylight {
 
 export const skylightDef = (): Skylights | undefined => CONTENT.realms['underworld']?.lattice?.skylights;
 
+/**
+ * Metres past a chunk the land read by its skylights reaches (openSkylights looks at halls this far out, and each checks
+ * the ways and water round it): what chunk building readies first, so no way or plan is worked out all at once.
+ */
+export function skylightPad(): number {
+  const S = skylightDef();
+  return S ? (Math.ceil((CHUNK_SIZE + PITCH) / PITCH) + 1) * PITCH + S.clear + S.radius[1] + S.crackLen[1] : 0;
+}
+
 const cache = new Map<number, Skylight | null>();
 let cacheSeed = Number.NaN;
 
