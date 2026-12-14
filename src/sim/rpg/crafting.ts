@@ -1,11 +1,10 @@
 // Making things: recipes learned once every input has been in your bag, then worked from the bag over real seconds (sim/rpg)
 import type { Effect, Entity, RecipeDef, SimContext } from '../../types';
 import type { EnchantPlan } from '../../content';
-import { build, buildProblem, buildSpot, claimHome, noteTheft } from './placing';
+import { noteTheft } from './placing';
 import { pulled } from './carrying';
-import { outFrom } from './throwing';
 import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
-import { aName, craftProblem, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
+import { aName, craftProblem, pieceOf, placesInWorld, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
 
 /** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
 export function touchBag(ctx: SimContext, e: Entity): void {
@@ -104,15 +103,13 @@ export function startWork(ctx: SimContext, e: Entity, id: string): void {
   const cur = a.working;
   if (cur?.recipe === rid && Math.hypot(e.pos.x - cur.x, e.pos.y - cur.y) <= ctx.content.rules.crafting.reach) return;
   if (choice !== undefined) a.sheet.make = Object.fromEntries(choice.split('&').filter(Boolean).map((kv) => [kv.split('=')[0] ?? '', kv.split('=')[1] ?? '']));
-  const r = ctx.content.recipes[rid];
-  // A cell laid by hand goes where you looked when you began, whichever way you turn while you work.
-  const at = r ? buildSpot(ctx, e, r) : undefined;
-  const why = craftProblem(ctx.content, e, rid, pulled(ctx, e)?.stored) ?? placeProblem(ctx, e, rid) ?? (r ? buildProblem(ctx, e, r, at) : null);
+  // Walls, floors, kits and things are made as pieces to hold and place (sim/rpg/pieces), so where they go is chosen when you place them.
+  const why = craftProblem(ctx.content, e, rid, pulled(ctx, e)?.stored) ?? placeProblem(ctx, e, rid);
   if (why) {
     if (e.player) ctx.emit({ type: 'notice', player: e.id, text: why });
     return;
   }
-  a.working = { recipe: rid, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp, ...(at ? { at } : {}) };
+  a.working = { recipe: rid, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp };
 }
 
 /** Inputs come out of the bag first, then out of the cart you pull; taking from someone's guarded cart is theft as from any store. */
@@ -148,7 +145,7 @@ export function work(ctx: SimContext, e: Entity): void {
   delete a.working;
   // A crafter took the goods off their rack when they began (orders in sim/social, crafterWork).
   const crafter = !!e.npc;
-  const why = (crafter ? null : craftProblem(content, e, w.recipe, pulled(ctx, e)?.stored)) ?? placeProblem(ctx, e, w.recipe) ?? buildProblem(ctx, e, r, w.at);
+  const why = (crafter ? null : craftProblem(content, e, w.recipe, pulled(ctx, e)?.stored)) ?? placeProblem(ctx, e, w.recipe);
   if (why) {
     tell(why);
     return;
@@ -159,19 +156,14 @@ export function work(ctx: SimContext, e: Entity): void {
   const worked = r.mend ? workedOf(content, a.weapon) : undefined;
   if (worked && a.weapon && removeItem(bag, worked.item, 1)) a.weapon = mended(a.weapon);
   if (plan && typeof plan !== 'string' && bind(ctx, e, plan, misfireChance(content, r, e, plan.strength))) return;
-  const made = madeItem(content, r, e, ctx.rng);
+  const piece = placesInWorld(r);
+  const made = piece ? pieceOf(w.recipe) : madeItem(content, r, e, ctx.rng);
   const buyer = w.for !== undefined ? ctx.state.entities.get(w.for) : undefined;
   if (made) addItem(buyer && !buyer.dead ? bagOf(buyer) : e.npc ? e.npc.stock : bag, made, r.makes.count ?? 1);
   if (buyer?.player && made) ctx.emit({ type: 'notice', player: buyer.id, text: `${e.npc?.name ?? 'The crafter'} has finished your ${(itemDef(content, made)?.name ?? r.name).toLowerCase()}; it is in your pack.` });
-  if (r.makes.thing) {
-    const at = outFrom(ctx, e, Math.cos(e.angle), Math.sin(e.angle), 1.4, e.z + 0.9);
-    claimHome(ctx, e, ctx.spawn(r.makes.thing, at.x, at.y, { z: e.z, prevZ: e.z }));
-  }
-  const laid = build(ctx, e, r, w.at);
   a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
-  ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y, ...(laid ? { at: laid } : {}) });
-  const raised = r.makes.structure ? content.structures[r.makes.structure]?.name.toLowerCase() : undefined;
-  const done = raised ? `Your ${raised} stands.` : r.makes.ground ? 'You pave the ground.' : r.makes.tile ? `You lay the ${r.name.toLowerCase()}.` : r.makes.thing ? `You set down the ${r.name.toLowerCase()}.` : `You made ${made ? (itemDef(content, made)?.name ?? r.name).toLowerCase() : r.name.toLowerCase()}.`;
+  ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y });
+  const done = piece ? `Your ${r.name.toLowerCase()} is ready. Hold it, look where it goes and click to place it.` : `You made ${made ? (itemDef(content, made)?.name ?? r.name).toLowerCase() : r.name.toLowerCase()}.`;
   tell(r.mend ? 'You mend it.' : plan ? 'The rune sinks into it and glows.' : done);
 }
 
@@ -203,7 +195,7 @@ export function crafterWork(ctx: SimContext, e: Entity): void {
   for (const id of mk.recipes) {
     const r = ctx.content.recipes[id];
     const o = r?.at ? stationNear(ctx, e, r.at) : undefined;
-    if (!r || (r.at && !o) || madeCount(ctx.content, rack, r) >= mk.keep || shortOf(ctx.content, rack, r)) continue;
+    if (!r || (r.at && !o) || madeCount(ctx.content, rack, r, id) >= mk.keep || shortOf(ctx.content, rack, r)) continue;
     takeInputs(ctx.content, rack, r);
     if (o) e.angle = Math.atan2(o.pos.y - e.pos.y, o.pos.x - e.pos.x);
     e.actor.working = { recipe: id, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp };

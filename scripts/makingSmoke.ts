@@ -1,7 +1,7 @@
 // Headless checks for gathering and making: broken stuff yields to the right tool (ground and 3D cell), butchering,
 // recipes learned by touch (also ones added after their goods were touched), timed crafting from the bag (pauses away, needs fire), crates keep what is inside, a hitched cart follows,
 // and the whole road from a felled tree to a made thing that a save keeps; messages pick "a" or "an"
-import { CONTENT, aName, fillText, itemDef, towSpeed } from '../src/content';
+import { CONTENT, pieceOf, aName, fillText, itemDef, towSpeed } from '../src/content';
 import type { Entity, EffectTarget } from '../src/types';
 import { Simulation } from '../src/sim';
 import { GROUND_Z, shapeByte } from '../src/types';
@@ -181,7 +181,9 @@ for (const raised of [false, true]) {
   run(sim, 12);
   run(sim, 1, { craft: 'campfire' });
   run(sim, 140);
-  check('a campfire recipe sets a campfire down in front', [...sim.state.entities.values()].filter((e) => e.def === 'campfire' && !e.dead).length === 2);
+  run(sim, 1, { useItem: pieceOf('campfire') });
+  run(sim, 1, { click: true });
+  check('a campfire made is held and set down in front', [...sim.state.entities.values()].filter((e) => e.def === 'campfire' && !e.dead).length === 2);
 }
 
 // The whole road: fell it, pick up what fell, learn from it, make it, and a save keeps what you know and made.

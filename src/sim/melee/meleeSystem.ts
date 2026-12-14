@@ -79,7 +79,8 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
     if (!a.swing && !a.charge && !disabled) {
       if (p) {
         const queued = p.attackQueued !== undefined && state.tick - p.attackQueued <= ch.buffer;
-        if ((pressed || queued) && a.holding === null && !guard && (a.sheet.stamina >= ch.begin || p.cheats?.endless)) {
+        // A building piece in hand is placed by the click (sim/rpg/pieces), not swung.
+        if ((pressed || queued) && a.holding === null && !guard && !itemDef(content, a.weapon ?? '')?.places && (a.sheet.stamina >= ch.begin || p.cheats?.endless)) {
           delete p.attackQueued;
           a.charge = { dir: nearestDir(aim), angle: aim, look: { yaw: p.input.yaw, pitch: p.input.pitch }, t: 0, hold: 0, full: false };
           ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });

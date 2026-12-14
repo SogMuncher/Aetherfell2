@@ -21,8 +21,8 @@
   starts `actor.working`, ticks by real seconds (paused past `crafting.reach`, broken off if hurt), takes inputs, gives an item or
   sets a thing down. Window: `render/ui/craftWindow.ts` (K). Skills `craft`, `labour` (carry limit `rules.carry`).
   Laid by hand (`rpg/placing.ts`, check `buildSmoke`): walls, panels and doors face you; slopes and ridges (`climbs`: stairs, ramps, ridges) climb away from you, a ridge running across.
-  A cell or paving laid by hand goes in `working.at` with its turn, fixed when the work began (`buildSpot`); its ghost (`vfx/kitGhost.ts`), strokes, dust and the `crafted.at` finish are there. Kits check room first (`kitProblem`).
-  Heard and seen (`workMaterials`/`madeMaterial`): a stroke each `crafting.stroke` ticks of `actor.working` (`audio/workSounds.ts`, `vfx/workDust.ts`), `crafted` the finish.
+  Pieces (`content/pieces.ts`, `sim/rpg/pieces.ts`, check `pieceSmoke`): every recipe that lays a cell, paves, raises a kit or sets a thing down makes a derived item `piece:<recipe>` (`ItemDef.places`) into the pack, nothing more. Held (use it, or the paperdoll hand), `handlePiece` keeps `actor.aim` (spot from `buildSpot`, `ok`, kit cells `x1`/`y1`) each tick for the ghost (`vfx/kitGhost.ts`, red when it cannot go); input `click` places it (`build`, event `placed` for sound and dust) and the next of its kind comes to hand; `turnPiece` (T) adds `player.pieceTurn`. Melee does not swing a piece. The gaze stops at solid things too. Kits check room first (`kitProblem`) and stand where you face.
+  Heard and seen (`workMaterials`/`madeMaterial`): a stroke each `crafting.stroke` ticks of `actor.working` (`audio/workSounds.ts`, `vfx/workDust.ts`), `crafted` the finish, `placed` a piece landing.
   Workplaces (`content/stations.ts`, check `stationSmoke`): a recipe's `at` needs a thing whose `workplace` kind stands within
   `heatReach` on the same floor (bench, forge (also heat), anvil, tannery, loom); smithies and workshops are furnished with them.
   Gear (`content/gearRecipes.ts`): every form x material with a `worked` item gets a `make:<form>:<material>` row (`grade`: quality by

@@ -1,10 +1,10 @@
-// Building by hand: a wall cell laid where you look (from the cart you pull too), stairs climbing away from you, nothing laid in thin air, a two-cell door, paving only on open ground, a kit house where its ghost outline showed and only where nothing stands, homes claimed by a bed (ground and 3D floor)
+// Building by hand, each piece made then held and placed with a click: a wall cell laid where you look (from the cart you pull too), stairs climbing away from you, nothing laid in thin air, a two-cell door, paving only on open ground, a kit house where its ghost outline showed and only where nothing stands, homes claimed by a bed (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import type { SimContext } from '../src/types';
-import { bagOf, boundTo } from '../src/types';
+import { bagOf, boundTo, removeItem } from '../src/types';
 import { roadCart } from '../src/sim/world/errandScene';
 import { tileCode } from '../src/content/tiles';
-import { CONTENT, kitSite } from '../src/content';
+import { CONTENT, kitSite, pieceOf } from '../src/content';
 
 for (const raised of [false, true]) {
   const where = raised ? ' on a 3D floor' : '';
@@ -20,9 +20,14 @@ for (const raised of [false, true]) {
   const known = me.actor ? (me.actor.sheet.known ??= []) : [];
   known.push('woodStair', 'timberWall', 'door', 'paving', 'bed', 'hovelKit', 'workbench');
   if (me.actor) me.actor.sheet.skills.labour.level = 5;
-  const craft = (id: string, ticks: number, pitch = 0): void => {
-    run(sim, 1, () => ({ craft: id, pitch, yaw }));
-    run(sim, ticks, () => ({ pitch, yaw }));
+  // Made into a piece, taken in hand, aimed for a tick and placed with a click (sim/rpg/pieces).
+  const place = (id: string, pitch = 0): ReturnType<typeof run> => {
+    const out = me.actor?.weapon === pieceOf(id) ? [] : run(sim, 1, () => ({ useItem: pieceOf(id), pitch, yaw }));
+    return out.concat(run(sim, 1, () => ({ pitch, yaw })), run(sim, 1, () => ({ click: true, pitch, yaw })));
+  };
+  const craft = (id: string, ticks: number, pitch = 0): ReturnType<typeof run> => {
+    const out = run(sim, 1, () => ({ craft: id, pitch, yaw })).concat(run(sim, ticks, () => ({ pitch, yaw })));
+    return out.concat(place(id, pitch));
   };
   const solid = (x: number, y: number, z: number): boolean => (sim as unknown as { ctx: { matter: { solid: (x: number, y: number, z: number) => boolean } } }).ctx.matter.solid(x, y, z);
   const kindAt = (x: number, y: number, z: number): number => (sim as unknown as { ctx: { matter: { kind: (x: number, y: number, z: number) => number } } }).ctx.matter.kind(x, y, z);
@@ -52,8 +57,7 @@ for (const raised of [false, true]) {
   yaw = 0;
   const laidWrong: string[] = [];
   for (const id of ['logWall', 'daubWall', 'lowWall', 'stoneStair', 'fence', 'thatchRidge', 'shingleRoof', 'shingleRidge']) {
-    run(sim, 1, () => ({ craft: id, yaw }));
-    const at = run(sim, 100, () => ({ yaw })).find((e) => e.type === 'crafted')?.at;
+    const at = craft(id, 100).find((e) => e.type === 'placed');
     const c = at ? [Math.floor(at.x), Math.floor(at.y), Math.floor(at.z)] as const : undefined;
     if (!c || kindAt(c[0], c[1], c[2]) !== tileCode(CONTENT.recipes[id]?.makes.tile ?? '')) laidWrong.push(id);
     else if (id === 'thatchRidge') {
@@ -70,13 +74,17 @@ for (const raised of [false, true]) {
   craft('timberWall', 60);
   check(`the next one goes on top of it${where}`, solidAhead(1));
 
-  // Turning away while you work: the cell still goes where you looked when you began, and the work said where.
+  // Held, the piece's ghost follows your view: turn away and the click lays it where you look now, and its landing is heard and seen there.
   const side = (): boolean => [1, 2, 3].some((d) => solid(Math.floor(me.pos.x), Math.floor(me.pos.y) + d, Math.floor(me.z)));
   run(sim, 1, () => ({ craft: 'timberWall', yaw: 0 }));
-  const aimed = me.actor?.working?.at;
-  const laid = run(sim, 60, () => ({ yaw: Math.PI / 2 })).find((e) => e.type === 'crafted');
-  check(`a cell laid while you turn away goes where you looked when you began${where}`, !!aimed && solid(aimed.x, aimed.y, aimed.z) && aimed.x > Math.floor(me.pos.x) && !side(), `${JSON.stringify(aimed)} side ${side()}`);
-  check(`its making is heard and seen at the cell${where}`, laid?.type === 'crafted' && !!laid.at && !!aimed && Math.floor(laid.at.x) === aimed.x && Math.floor(laid.at.y) === aimed.y, JSON.stringify(laid));
+  run(sim, 60, () => ({ yaw: 0 }));
+  run(sim, 1, () => ({ useItem: pieceOf('timberWall'), yaw: 0 }));
+  const first = { ...me.actor?.aim };
+  run(sim, 2, () => ({ yaw: Math.PI / 2 }));
+  const aimed = { ...me.actor?.aim };
+  const laid = run(sim, 1, () => ({ click: true, yaw: Math.PI / 2 })).find((e) => e.type === 'placed');
+  check(`a held piece's ghost follows your view and the click lays it where you look now${where}`, first.x !== undefined && first.x > Math.floor(me.pos.x) && aimed.y !== undefined && aimed.y > Math.floor(me.pos.y) && side(), `${JSON.stringify(first)} -> ${JSON.stringify(aimed)} side ${side()}`);
+  check(`its landing is heard and seen at the cell${where}`, laid?.type === 'placed' && Math.floor(laid.x) === aimed.x && Math.floor(laid.y) === aimed.y, JSON.stringify(laid));
   // What you lack is taken from the cart you pull: the making window and the work both count its goods.
   const kept = bag.splice(0, bag.length, ...bag.filter((x) => x.id !== 'plank'));
   const tug = (sim as unknown as { ctx: SimContext }).ctx.spawn('handcart', me.pos.x, me.pos.y - 1.5, { z: me.z, prevZ: me.z });
@@ -84,6 +92,8 @@ for (const raised of [false, true]) {
   if (me.actor) me.actor.towing = tug.id;
   tug.towedBy = me.id;
   const told = run(sim, 1, () => ({ craft: 'timberWall', yaw: Math.PI / 2 })).concat(run(sim, 60, () => ({ yaw: Math.PI / 2 })));
+  // The pieces made from it go in the pack; none is laid here.
+  removeItem(bag, pieceOf('timberWall'), 1);
   check(`a cell is built from planks in the handcart you pull${where}`, (tug.stored.find((x) => x.id === 'plank')?.count ?? 0) === 8 && told.some((e) => e.type === 'notice' && e.text.includes('handcart')), JSON.stringify(tug.stored));
   if (me.actor) me.actor.towing = null;
   delete tug.towedBy;
@@ -97,29 +107,36 @@ for (const raised of [false, true]) {
   check(`a door stands two cells tall${where}`, doorCells === 2, `${doorCells}`);
 
   if (!raised) {
-    yaw = Math.PI / 2;
-    craft('paving', 80);
-    const k = sim.tiles.kind(Math.floor(me.pos.x), Math.floor(me.pos.y + 1.2));
-    check('paving lays flagstones on the ground', k === tileCode('flagstone'), `${k} ${tileCode('flagstone')}`);
-    const stone = (): number => bag.find((b) => b.id === 'roughStone')?.count ?? 0;
-    const had = stone();
-    craft('paving', 80);
-    check('paving where it is already paved takes no stone', stone() === had, `${had} -> ${stone()}`);
-    const [tx, ty] = [Math.floor(me.pos.x + 1.2), Math.floor(me.pos.y)];
+    // Paving goes on the ground tile you look down at (behind you, away from the walls just laid).
+    yaw = -Math.PI / 2;
+    const down = -0.6;
+    const laidAt = craft('paving', 80, down).find((e) => e.type === 'placed');
+    const pave = laidAt?.type === 'placed' ? { x: Math.floor(laidAt.x), y: Math.floor(laidAt.y) } : undefined;
+    const k = pave ? sim.tiles.kind(pave.x, pave.y) : -1;
+    check('paving lays flagstones on the ground you look at', !!pave && pave.y < Math.floor(me.pos.y) && k === tileCode('flagstone'), `${k} ${tileCode('flagstone')} ${JSON.stringify(pave)}`);
+    const flags = (): number => bag.find((b) => b.id === pieceOf('paving'))?.count ?? 0;
+    const piece = (): boolean => me.actor?.weapon === pieceOf('paving');
+    run(sim, 1, () => ({ craft: 'paving', pitch: down, yaw }));
+    run(sim, 80, () => ({ pitch: down, yaw }));
+    const told = place('paving', down);
+    check('paving where it is already paved is not laid, and the piece stays in hand', piece() && told.some((e) => e.type === 'notice' && e.text.includes('paved there already')), `${piece()} ${flags()}`);
+    const tx = pave?.x ?? 0;
+    const ty = pave?.y ?? 0;
     sim.tiles.setKind(tx, ty, tileCode('oak'));
-    yaw = 0;
-    craft('paving', 80);
-    check('paving does not bury a tree', sim.tiles.kind(tx, ty) === tileCode('oak') && stone() === had, `${sim.tiles.kind(tx, ty)} ${stone()}`);
+    // Looking at a tree, the gaze stops at it: the paving goes on the ground before it, never over it.
+    const before = place('paving', down).find((e) => e.type === 'placed');
+    check('paving does not bury a tree', sim.tiles.kind(tx, ty) === tileCode('oak') && (!before || Math.floor(before.type === 'placed' ? before.y : 0) !== ty), `${sim.tiles.kind(tx, ty)} ${JSON.stringify(before)}`);
     sim.tiles.setKind(tx, ty, tileCode('grass'));
+    run(sim, 1, () => ({ wear: { do: 'remove', region: 'hand' }, yaw }));
     const later = s.later.size;
     sim.tiles.setKind(Math.floor(me.pos.x) + 5, Math.floor(me.pos.y) + 5, tileCode('stump'));
     check('a felled tree\'s stump is due to grow back', s.later.size === later + 1);
   }
 
   if (raised) {
-    const had = bag.find((b) => b.id === 'roughStone')?.count ?? 0;
-    craft('paving', 80);
-    check('paving is not laid on the ground from up on a floor', (bag.find((b) => b.id === 'roughStone')?.count ?? 0) === had);
+    const told = craft('paving', 80, -0.6);
+    check('paving is not laid on the ground from up on a floor', me.actor?.weapon === pieceOf('paving') && told.some((e) => e.type === 'notice' && e.text.includes('open ground')));
+    run(sim, 1, () => ({ wear: { do: 'remove', region: 'hand' }, yaw }));
   }
 
   yaw = -Math.PI / 2;
@@ -156,31 +173,37 @@ for (const raised of [false, true]) {
   const refill = (): void => {
     bag.splice(0, bag.length, { id: 'plank', count: 200 }, { id: 'roughStone', count: 40 }, { id: 'log', count: 20 }, { id: 'fibre', count: 60 }, { id: 'cloth', count: 4 }, { id: 'gear:axe:iron:common', count: 1 });
   };
-  const planks = (): number => bag.find((b) => b.id === 'plank')?.count ?? 0;
+  // A kit that cannot stand stays in your hands.
+  const kitHeld = (): boolean => me.actor?.weapon === pieceOf('hovelKit');
   refill();
   craft('hovelKit', 500);
-  check(`a second kit is not raised into the first${where}`, planks() === 200 && (s.homes ?? []).length === 1, `${planks()} planks, ${(s.homes ?? []).length} homes`);
+  check(`a second kit is not raised into the first${where}`, kitHeld() && (s.homes ?? []).length === 1, `${me.actor?.weapon}, ${(s.homes ?? []).length} homes`);
   me.pos.x += 40;
   me.prev.x = me.pos.x;
+  // Settled on the ground there first: a kit is judged from where you stand.
+  run(sim, 40, () => ({ yaw }));
   const site = kitSite(CONTENT.structures.hovel!, me, CONTENT.rules.crafting.kitDistance);
   const ctx0 = (sim as unknown as { ctx: SimContext }).ctx;
   const stander = ctx0.spawn('villager', (site.x0 + site.x1 + 1) / 2, (site.y0 + site.y1 + 1) / 2, { z: me.z, prevZ: me.z });
-  craft('hovelKit', 500);
-  check(`a kit is not raised over someone standing there${where}`, planks() === 200, `${planks()}`);
+  place('hovelKit');
+  check(`a kit is not raised over someone standing there${where}`, kitHeld() && !!me.actor?.aim && !me.actor.aim.ok, `${me.actor?.weapon} ${JSON.stringify(me.actor?.aim)}`);
   s.entities.delete(stander.id);
   if (!raised) {
     const was = sim.tiles.kind(site.x1 + 1, site.y0);
     sim.tiles.setKind(site.x1 + 1, site.y0, tileCode('rock'));
-    craft('hovelKit', 500);
-    check('a boulder at its edge keeps a kit from rising', planks() === 200 && sim.tiles.kind(site.x1 + 1, site.y0) === tileCode('rock'), `${planks()}`);
+    place('hovelKit');
+    check('a boulder at its edge keeps a kit from rising', kitHeld() && sim.tiles.kind(site.x1 + 1, site.y0) === tileCode('rock'), `${me.actor?.weapon}`);
     sim.tiles.setKind(site.x1 + 1, site.y0, was);
   }
+  run(sim, 1, () => ({ wear: { do: 'remove', region: 'hand' }, yaw }));
   me.pos.x -= 40;
   me.prev.x = me.pos.x;
   yaw = Math.PI / 2;
   me.pos.x += 20;
   me.prev.x = me.pos.x;
   craft('workbench', 300);
+  // The bed beside the bench, not into it.
+  yaw = 0;
   craft('bed', 300);
   check(`a bed set down far off claims a second home${where}`, (s.homes ?? []).length === 2, `${(s.homes ?? []).length}`);
   const bed = [...s.entities.values()].filter((o) => o.def === 'bed' && !o.dead).sort((p, q) => Math.hypot(p.pos.x - me.pos.x, p.pos.y - me.pos.y) - Math.hypot(q.pos.x - me.pos.x, q.pos.y - me.pos.y))[0];

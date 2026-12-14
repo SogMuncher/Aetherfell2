@@ -1,7 +1,7 @@
 // Headless checks: creatures carry a bag (players' own kind), spill all of it when they die, and their brains
 // grab loose items (and do not wander off with them) and throw them with the player's pick-up and throw, on the ground and on a 3D floor;
 // nothing that leaves your hands, or that you build, ends up inside a wall.
-import { CONTENT, thingDef } from '../src/content';
+import { CONTENT, pieceOf, thingDef } from '../src/content';
 import type { BehaviourKind, BrainDef, Entity } from '../src/types';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
@@ -150,15 +150,18 @@ for (const raised of [false, true]) {
   }
   check(`what leaves the hands against a wall lands on this side of it${where}`, lost.length === 0, lost.join(', '));
 
-  // A campfire (or any made thing) built while facing the wall stands this side of it too.
+  // A campfire (or any made thing) placed while pressed against a wall never goes into or past it: with no room this side it stays in hand.
   me.pos.x = me.prev.x = wx - r - 0.05;
   me.pos.y = me.prev.y = y0 + 0.5;
   if (me.player) me.player.cheats = { quickCraft: true, freeCraft: true };
   const before = new Set(s.entities.keys());
   run(sim, 1, { craft: 'campfire', yaw: 0 });
   run(sim, 3, { yaw: 0 });
+  run(sim, 1, { useItem: pieceOf('campfire'), yaw: 0 });
+  run(sim, 1, { click: true, yaw: 0 });
   const fire = [...s.entities.values()].find((e) => !before.has(e.id) && e.def === 'campfire');
-  check(`a campfire built facing a wall stands this side of it${where}`, !!fire && fire.pos.x < wx, fire ? (fire.pos.x - wx).toFixed(2) : 'none built');
+  const kept = me.actor?.weapon === pieceOf('campfire');
+  check(`a campfire placed facing a wall never goes into it${where}`, fire ? fire.pos.x < wx : kept, fire ? (fire.pos.x - wx).toFixed(2) : `none built, kept ${kept}`);
 }
 
 if (failures()) throw new Error(`${failures()} hands check(s) failed`);

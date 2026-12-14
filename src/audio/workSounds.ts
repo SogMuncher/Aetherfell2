@@ -1,6 +1,6 @@
-// Making sounds: the strokes of anyone working a recipe close by (read from state, in step with the work), and the finish with the made thing knocking into the pack
+// Making sounds: the strokes of anyone working a recipe close by (read from state, in step with the work), the finish with the made thing or piece knocking into the pack, and a piece landing where it is placed
 import type { DamageKind, Entity, SimEvent, SimState } from '../types';
-import { CONTENT, madeMaterial, workMaterials } from '../content';
+import { CONTENT, madeMaterial, placesInWorld, workMaterials } from '../content';
 import { fatigue, jit, rnd, strike } from './sfx';
 import type { GameAudio } from './gameAudio';
 
@@ -27,8 +27,7 @@ export class WorkSounds {
       // The first sight of work under way only sets the count; a stroke sounds each time the count moves on.
       if (was === undefined || was === mark || w.t < every) continue;
       const r = CONTENT.recipes[w.recipe];
-      // A cell laid by hand is struck where it goes.
-      const out = r ? (w.at ? a.at(w.at.x + 0.5, w.at.y + 0.5, 40, w.at.z + 0.5, 0.8) : a.at(o.pos.x, o.pos.y, 40, o.z + 1, 0.8)) : null;
+      const out = r ? a.at(o.pos.x, o.pos.y, 40, o.z + 1, 0.8) : null;
       if (!r || !out) continue;
       const t = e.now + rnd(0, 0.04);
       const n = a.recent.hit(`work:${o.id}`, t, 0.3);
@@ -46,16 +45,24 @@ export class WorkSounds {
   }
 
   onEvent(a: GameAudio, ev: SimEvent, localId: number | null): void {
-    if (ev.type !== 'crafted' || !a.e) return;
+    if ((ev.type !== 'crafted' && ev.type !== 'placed') || !a.e) return;
     const e = a.e;
     const r = CONTENT.recipes[ev.recipe];
-    const out = r ? (ev.at ? a.at(ev.at.x, ev.at.y, 40, ev.at.z) : a.at(ev.x, ev.y, 40)) : null;
+    const out = r ? (ev.type === 'placed' ? a.at(ev.x, ev.y, 40, ev.z) : a.at(ev.x, ev.y, 40)) : null;
     if (!r || !out) return;
     const t = e.now;
-    // The last, firmer blow on what was made; a thing set down lands with its weight.
-    strike(e, out, t, soundOf(madeMaterial(CONTENT, r)), { strength: 0.55, mass: r.makes.thing || r.makes.structure ? 160 : 40 });
+    const sound = soundOf(madeMaterial(CONTENT, r));
+    if (ev.type === 'placed') {
+      // A piece set in place lands with its weight, and settles with a second, softer knock.
+      const mass = r.makes.thing || r.makes.structure ? 160 : r.makes.ground ? 25 : 60;
+      strike(e, out, t, sound, { strength: jit(0.6, 0.15), mass });
+      strike(e, out, t + jit(0.07, 0.3), sound, { strength: 0.2, mass: mass * 0.6 });
+      return;
+    }
+    // The last, firmer blow on what was made.
+    strike(e, out, t, sound, { strength: 0.55, mass: 40 });
     // Your own: it goes into the pack with a rustle and a little rising chime.
-    if (ev.entity === localId && r.makes.item) {
+    if (ev.entity === localId && (r.makes.item || placesInWorld(r))) {
       e.burst(e.sfx, t + jit(0.12, 0.2), jit(0.25, 0.2), 0.05, 'bandpass', jit(1800, 0.2), { q: 0.8, attack: 0.04 });
       strike(e, e.sfx, t + 0.18, 'metal', { strength: 0.12, mass: 0.4 });
       strike(e, e.sfx, t + 0.27, 'metal', { strength: 0.1, mass: 0.25 });
