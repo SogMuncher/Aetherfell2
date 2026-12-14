@@ -68,7 +68,7 @@ function organic(c: SiteLayout, who: string): void {
     const roofs = c.plan.filter((q) => CONTENT.structures[q.id]?.dwelling !== false).map(peakOf).sort((a, b) => b - a);
     const great = Math.max(...c.plan.filter((q) => CONTENT.structures[q.id]?.companions || /spire|Tower|steeple/.test(q.id)).map(peakOf));
     const house = roofs[Math.floor(roofs.length * 0.05)] ?? 0;
-    check('a great landmark rises far above the houses', great >= 24 && great >= house + 10, `landmark ${great} m, tall houses ${house} m`);
+    check('a great landmark rises far above the houses', great >= 36 && great >= house + 20, `landmark ${great} m, tall houses ${house} m`);
     check('districts give their buildings their own materials', looks.size >= 6, `${looks.size} wall materials across districts`);
     const paving = new Set<number>();
     for (let y = c.cy - 110; y <= c.cy + 110; y += 2) for (let x = c.cx - 110; x <= c.cx + 110; x += 2) paving.add(c.paint?.(x, y) ?? -1);
