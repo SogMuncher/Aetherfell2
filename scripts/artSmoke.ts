@@ -156,6 +156,7 @@ check('content (palettes, prop forms, dress colours) validates', validateContent
       const a = (f / 240) * Math.PI * 2;
       w.vel.x = Math.cos(a) * 1.5;
       w.vel.y = Math.sin(a) * 1.5;
+      w.angle = a; // the sim turns a walker's body to where it goes (sim/ai/gait); pictures follow the body
       const cam = { x: me.pos.x, y: me.pos.y, z: me.z + 1.6, yaw: 0, pitch: 0 } as Camera;
       artPaintBudget(-1); // last frame's painting time is long over
       const bb = sprites.collect(project(cam, 320, 200), sim.state, sim.tiles, me.id, () => 1, f / 60, new Map());

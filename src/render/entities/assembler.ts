@@ -133,24 +133,29 @@ export class ArtBank {
     return room;
   }
 
-  /** Frame `frame` of `pose` from side `dir`, in the air past it (`air`, posing.airKey), looked down on at lean band `band`. */
-  sprite(pose: Pose, frame: number, dir: number, air = 0, band = 0): Sprite {
+  /**
+   * Frame `frame` of `pose` from side `dir`, in the air past it (`air`, posing.airKey), looked down on at lean band `band`,
+   * its parts turned by `twist` (key `tk`: bodyTurn.ts).
+   */
+  sprite(pose: Pose, frame: number, dir: number, air = 0, band = 0, twist?: Readonly<Record<string, number>>, tk = ''): Sprite {
     const nf = poseFrames(this.asm.def, pose);
     const f = ((frame % nf) + nf) % nf;
     const n = this.nviews;
     const d = n === 1 ? 0 : ((dir % n) + n) % n;
     const a = this.flows ? air : 0;
     const lean = this.banded ? Math.max(this.lean, LOW_VIEW.bands[Math.min(band, this.bands - 1)] ?? 0) : this.lean;
-    const key = `${pose}|${a}|${f}|${d}|${lean}`;
+    const key = `${pose}|${a}|${f}|${d}|${lean}|${tk}`;
     const hit = this.pics.get(key);
     this.stoodIn = false;
     if (hit) return hit;
     if (performance.now() > budgetEnd) {
       this.stoodIn = true;
-      // Out of time: stand in with a picture that FACES THE SAME WAY (another moment of this pose,
-      // then of any pose), so it never turns sideways; one side it was never drawn from is painted anyway.
+      // Out of time: stand in with a picture that FACES THE SAME WAY (this moment untwisted, another moment of this
+      // pose, then of any pose), so it never turns sideways; one side it was never drawn from is painted anyway.
+      const plain = tk ? this.pics.get(`${pose}|${a}|${f}|${d}|${lean}|`) : undefined;
+      if (plain) return plain;
       for (let k = 1; k < nf; k++) {
-        const near = this.pics.get(`${pose}|${a}|${(f + k) % nf}|${d}|${lean}`);
+        const near = this.pics.get(`${pose}|${a}|${(f + k) % nf}|${d}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${(f + k) % nf}|${d}|${lean}|`);
         if (near) return near;
       }
       const side = this.sides[d];
@@ -158,7 +163,7 @@ export class ArtBank {
     }
     this.stoodIn = false;
     const room = this.roomOf(pose);
-    const s = paintSolids(poseSolids(this.asm, pose, f, a), this.asm.ppm, (d / n) * Math.PI * 2, this.hand, room.radius, room.top, this.cards, lean);
+    const s = paintSolids(poseSolids(this.asm, pose, f, a, twist), this.asm.ppm, (d / n) * Math.PI * 2, this.hand, room.radius, room.top, this.cards, lean);
     this.pics.set(key, s);
     (this.sides[d] ??= []).push(s);
     return s;

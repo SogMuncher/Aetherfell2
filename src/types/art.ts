@@ -200,7 +200,7 @@ export type Turn = readonly [number, number, number];
 export type MoveId = SwingDir | 'throw';
 
 /** What a body is doing that its picture can show, read from its own state (render/entities/bodyCues.ts): any body, player or not. */
-export type BodyCue = 'moving' | 'airborne' | 'swimming' | 'gliding' | 'climbing' | 'casting' | 'working';
+export type BodyCue = 'moving' | 'airborne' | 'swimming' | 'gliding' | 'climbing' | 'casting' | 'working' | 'sidestep' | 'fighting';
 
 /**
  * A body state seen from outside (content/postures.ts). It shows on a body carrying every role it lists, when every cue in
@@ -210,6 +210,8 @@ export type BodyCue = 'moving' | 'airborne' | 'swimming' | 'gliding' | 'climbing
  */
 export interface PostureDef {
   when: readonly BodyCue[];
+  /** Not while any of these hold. */
+  unless?: readonly BodyCue[];
   over?: boolean;
   /** Pictures round one cycle. */
   frames: number;
