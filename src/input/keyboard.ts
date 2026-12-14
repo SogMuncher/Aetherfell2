@@ -10,7 +10,11 @@ export class Keyboard {
       this.held.add(e.code);
       if (GAME_KEYS.has(e.code)) e.preventDefault();
     });
-    target.addEventListener('keyup', (e) => this.held.delete(e.code));
+    target.addEventListener('keyup', (e) => {
+      this.held.delete(e.code);
+      // Alt alone would otherwise wake the browser's own menu.
+      if (e.code === 'AltLeft') e.preventDefault();
+    });
     target.addEventListener('blur', () => this.held.clear());
   }
 
@@ -30,7 +34,7 @@ export class Keyboard {
   }
 }
 
-const GAME_KEYS = new Set(['Space', 'Tab', 'F3', 'F5', 'F9', 'KeyQ']);
+const GAME_KEYS = new Set(['Space', 'Tab', 'F3', 'F5', 'F9', 'KeyQ', 'AltLeft']);
 
 /** Fields that take typed letters. A clicked slider, tick box or dropdown keeps the focus but must not swallow the game's keys. */
 const TYPED = new Set(['text', 'search', 'number', 'password', 'email', 'url', 'tel']);

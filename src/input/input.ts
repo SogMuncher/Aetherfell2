@@ -29,6 +29,11 @@ export class InputSystem {
   private uiQueue: UiAction[] = [];
   /** Set by main while a conversation is open: number keys pick replies. */
   dialogueOpen = false;
+
+  /** Left Alt held: the pointer shows without opening anything (to click the HUD or a loose item, or move a piece). */
+  get pointerHeld(): boolean {
+    return this.keyboard.isDown('AltLeft');
+  }
   /** Settings: how fast the arrow keys turn you (1 = normal). */
   turnSpeed = 1;
   /** The arrow keys' turn now (-1..1), eased so a tap nudges and a hold sweeps. */
