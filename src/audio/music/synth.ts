@@ -6,6 +6,7 @@
  */
 
 import { ModelBank } from './models';
+import { kRate } from '../kRate';
 
 export interface Note {
   /** Start time on the audio clock. */
@@ -73,7 +74,7 @@ export class Synth {
   }
 
   filter(type: BiquadFilterType, freq: number, q: number, dst: AudioNode): BiquadFilterNode {
-    const f = this.ctx.createBiquadFilter();
+    const f = kRate(this.ctx.createBiquadFilter());
     f.type = type;
     f.frequency.value = Math.min(freq, this.ctx.sampleRate * 0.45);
     f.Q.value = q;

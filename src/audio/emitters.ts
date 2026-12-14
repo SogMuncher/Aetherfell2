@@ -1,3 +1,4 @@
+import { kRate } from './kRate';
 // Positioned sound outputs: a fixed pool of 3D channels (HRTF) shared by importance, each muffled by distance and walls.
 
 /** Where a sound is and how it reaches the ear: metres in the listener's frame, `open` 0 walled off .. 1 clear, `prio` its weight. */
@@ -34,9 +35,14 @@ const POOL = {
   wallTone: 380,
   /** Extra echo for a sound that only reaches you round walls (heard by its reflections). */
   wallEcho: 0.3,
-  /** Seconds between re-aiming held channels as the listener moves, and the glide to the new direction. */
+  /** Seconds between re-aiming held channels as the listener moves. */
   followEvery: 0.05,
-  followGlide: 0.03,
+  /**
+   * A held channel is re-aimed only once its direction has turned this far (radians, ~3 degrees) or its distance changed
+   * by this fraction: every new direction makes the 3D panner blend two ear filters, which costs double while it lasts.
+   */
+  turn: 0.05,
+  reach: 0.08,
 };
 
 interface Slot {
@@ -45,6 +51,8 @@ interface Slot {
   panner: PannerNode;
   echo: GainNode;
   use: Use | null;
+  /** Where the panner was last pointed (listener frame), so small moves can be skipped. */
+  aimed: [number, number, number] | null;
 }
 
 interface Use {
@@ -141,15 +149,26 @@ export class Emitters {
     set(slot.lp.frequency, tone);
     set(slot.level.gain, level);
     set(slot.echo.gain, echo);
-    this.point(slot, p, d, now, glide ? POOL.steal / 3 : 0);
+    slot.aimed = null;
+    this.point(slot, p, d, now);
   }
 
-  private point(slot: Slot, p: Spot, d: number, now: number, glide: number): void {
+  /** Points the panner; a step, not a glide: the HRTF panner blends between directions itself, and a glide would keep it blending. */
+  private point(slot: Slot, p: Spot, d: number, now: number): void {
     // Right on top of the listener a direction means nothing: ease toward straight ahead.
     const near = Math.min(1, d / 1.5);
-    const v = [p.right * near, p.up * near, -(p.ahead * near + (1 - near))] as const;
-    const ps = [slot.panner.positionX, slot.panner.positionY, slot.panner.positionZ];
-    ps.forEach((q, i) => (glide > 0 ? q.setTargetAtTime(v[i] ?? 0, now, glide) : q.setValueAtTime(v[i] ?? 0, now)));
+    const v: [number, number, number] = [p.right * near, p.up * near, -(p.ahead * near + (1 - near))];
+    const a = slot.aimed;
+    if (a) {
+      const la = Math.hypot(a[0], a[1], a[2]);
+      const lv = Math.hypot(v[0], v[1], v[2]);
+      const cos = (a[0] * v[0] + a[1] * v[1] + a[2] * v[2]) / Math.max(1e-6, la * lv);
+      if (cos > Math.cos(POOL.turn) && Math.abs(lv - la) <= POOL.reach * la) return;
+    }
+    slot.aimed = v;
+    slot.panner.positionX.setValueAtTime(v[0], now);
+    slot.panner.positionY.setValueAtTime(v[1], now);
+    slot.panner.positionZ.setValueAtTime(v[2], now);
   }
 
   /** Call every frame: sounds still playing keep their place in the world as the listener turns and walks. */
@@ -161,9 +180,9 @@ export class Emitters {
       const u = s.use;
       if (!u?.follow || u.until <= now) continue;
       const [main, through] = u.follow();
-      this.point(s, main, Math.hypot(main.right, main.up, main.ahead), now, POOL.followGlide);
+      this.point(s, main, Math.hypot(main.right, main.up, main.ahead), now);
       const tw = u.twin;
-      if (tw && through && tw.slot.use === tw && tw.until > now) this.point(tw.slot, through, Math.hypot(through.right, through.up, through.ahead), now, POOL.followGlide);
+      if (tw && through && tw.slot.use === tw && tw.until > now) this.point(tw.slot, through, Math.hypot(through.right, through.up, through.ahead), now);
     }
   }
 
@@ -198,11 +217,11 @@ export class Emitters {
 
   private make(): Slot {
     const ctx = this.ctx;
-    const lp = ctx.createBiquadFilter();
+    const lp = kRate(ctx.createBiquadFilter());
     lp.type = 'lowpass';
     lp.Q.value = 0.5;
     const level = ctx.createGain();
-    const panner = ctx.createPanner();
+    const panner = kRate(ctx.createPanner());
     panner.panningModel = 'HRTF';
     // Loudness by distance is ours (level), so the panner only places the sound.
     panner.rolloffFactor = 0;
@@ -212,7 +231,7 @@ export class Emitters {
     panner.connect(this.out);
     level.connect(echo);
     echo.connect(this.echoOut);
-    const s: Slot = { lp, level, panner, echo, use: null };
+    const s: Slot = { lp, level, panner, echo, use: null, aimed: null };
     this.slots.push(s);
     return s;
   }

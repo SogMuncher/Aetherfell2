@@ -3,7 +3,9 @@
 **Purpose:** react to sim events and state with WebAudio. No sample files. Never writes sim state.
 **Never:** hard-code a sound per creature/spell id. Sounds derive from traits (material sound class, body, brain, effects).
 
-- `engine.ts`: oscillator + filtered noise + envelope, through reverb and limiter. `gameAudio.ts` `GameAudio`: listens to
+- `engine.ts`: oscillator + filtered noise + envelope, through the room's echo and a limiter. Output asks for a `balanced`
+  buffer (`OUTPUT.latency`) so a busy main thread doesn't starve it; steered filters and panners use `kRate.ts` (automation
+  once per 128-sample block, not per sample). `gameAudio.ts` `GameAudio`: listens to
   events (music hookup; `bodySounds.ts` + `worldSounds.ts` play each event's effect; `craftSounds.ts` = airship hum,
   rigging wind, propeller chop and creaks by speed, gusts and rope thrums aboard, hull bumps on a sudden stop, anchor chain
   rattle while it winds in and a clank when stowed, lever notches, `station`/`call`/`answer` events). Aboard, signal `voyage` picks the
@@ -20,7 +22,7 @@
   Thunder (`worldSounds.ts` `THUNDER`) leans toward the side it struck on: the crack clearly, the roll only a little.
 - 3D: `engine.spatial(right, up, ahead, open, prio)` takes one of 48 pooled HRTF channels (`emitters.ts`); when all are
   busy the least important (loudness x prio, less as it nears its end) fades out for the newcomer, so nothing important is
-  ever dropped; a channel taken from a sound still fading glides to its new place and level, so the fade never clicks. Held channels are re-aimed 20 times a second (`follow`), so a sound stays where it happened as you turn and walk. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`
+  ever dropped; a channel taken from a sound still fading glides to its new level and tone, so the fade never clicks. Held channels are re-checked 20 times a second (`follow`), so a sound stays where it happened as you turn and walk, but the HRTF is only re-aimed when the direction moves more than `POOL.turn` (0.05 rad) or the distance more than `POOL.reach` (8%): each re-aim makes the HRTF crossfade, the main cost in a fight. A channel stays taken exactly as long as notes are scheduled into it. `GameAudio.at(x, y, maxD, z?, prio?)`
   turns a world point into that frame and asks `soundPaths.ts` `hear()` how it gets to the ear. Blocked: the
   best way out (edges by the blockage, else an A* walk of <=96 1 m cells to the first spot that sees the ear, e.g. the
   door, else a bounce off a traced wall spot) becomes where it is heard from, at the walked distance, duller per detour;
@@ -89,7 +91,7 @@
   section may turn mid-way (cue `turn`). The core never twists: first melody layer (or first layer), drums, `key: true` layers.
   Stingers pick among `forms` too.
 - Mix: sliders are squared (perceptual). Music volume sits after its glue compressor (`mixer.vol`); music trim 0.4 under
-  the effects; the master limiter (-8 dB) is a safety net only. Speech and creature voices were raised to sit above music.
+  the effects; the master limiter (-8 dB) is a safety net only. Reverb sends settle to exactly 0 (`mixer.settle`) so an unused hall rests. Speech and creature voices were raised to sit above music.
 - Console: `aetherfellMusic.status()`, `.cue('parry')`.
 
 ## Add / change
