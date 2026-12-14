@@ -171,7 +171,8 @@ export interface RulesDef {
    * `rest` ticks, staggered, so a city's thousands of pots and chairs cost almost nothing until something moves them. */
   lod: { pace: readonly (readonly [number, number])[]; rest: number; paths: number };
   /** Where crafts keep their cells in the 3D layer (a quiet corner nobody walks to), one box every `spacing` m along x. */
-  crafts: { dock: { x: number; y: number; z: number }; spacing: number };
+  /** Crafts' cells live at the dock, in slots `spacing` apart, `row` to a row. */
+  crafts: { dock: { x: number; y: number; z: number }; spacing: number; row: number };
   /** Co-op (seconds): a friend silent for `timeout` is let go (plus `loadGrace` just after joining, while their
    * world builds); a guest waits `joinWait` for the host's world and, once playing, tries `retries` times to rejoin. */
   coop: {

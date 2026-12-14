@@ -128,6 +128,10 @@ const BASE: Record<string, TileEntry> = {
   // A ship's tarred hull strakes (decked over in planks) and the sailcloth of an airship's envelope.
   hullPlank: { durability: 240, breaksInto: 'woodFloor', name: 'hull planking', floor: 'planks', wall: 'hull', material: 'wood', shape: 'block', solid: true, flammability: 0.12, fuel: 255, far: [126, 84, 52] },
   sailcloth: { durability: 30, breaksInto: 'ash', name: 'sailcloth', floor: 'canvas', wall: 'canvas', material: 'cloth', shape: 'block', solid: true, flammability: 0.6, fuel: 90, far: [214, 200, 168] },
+  hullTar: { durability: 240, breaksInto: 'woodFloor', name: 'tarred planking', floor: 'planks', wall: 'hullTar', material: 'wood', shape: 'block', solid: true, flammability: 0.16, fuel: 255, far: [62, 48, 40] },
+  sailRed: { durability: 30, breaksInto: 'ash', name: 'red sailcloth', floor: 'canvasRed', wall: 'canvasRed', material: 'cloth', shape: 'block', solid: true, flammability: 0.6, fuel: 90, far: [138, 40, 34] },
+  sailStripe: { durability: 30, breaksInto: 'ash', name: 'striped sailcloth', floor: 'canvasStripe', wall: 'canvasStripe', material: 'cloth', shape: 'block', solid: true, flammability: 0.6, fuel: 90, far: [214, 180, 120] },
+  sailBlue: { durability: 30, breaksInto: 'ash', name: 'blue sailcloth', floor: 'canvasBlue', wall: 'canvasBlue', material: 'cloth', shape: 'block', solid: true, flammability: 0.6, fuel: 90, far: [118, 140, 160] },
   // The living rock of the underworld: you cannot dig through it, nor climb over it.
   caveRock: { name: 'living rock', floor: 'rock', wall: 'rock', material: 'stone', shape: 'block', solid: true, height: 30, far: [38, 34, 40] },
   caveFloor: { name: 'cave floor', floor: 'rock', material: 'stone', far: [52, 48, 54] },

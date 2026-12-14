@@ -11,12 +11,12 @@ export function buildCraft(ctx: SimContext, thing: ThingId, x: number, y: number
   const cd = thingDef(ctx.content, thing).craft;
   if (!cd) return null;
   const e = ctx.spawn(thing, x, y, { z, prevZ: z, angle: yaw });
-  const { dock, spacing } = ctx.content.rules.crafts;
-  const a = { x: dock.x + (e.id % 64) * spacing, y: dock.y, z: dock.z };
+  const a = freeSlot(ctx, e);
   e.craft = { anchor: a, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null };
   const vol = ctx.state.volume;
-  const [lx, ly] = cd.low ?? [0, 0];
-  for (let cx = lx; cx < cd.size[0]; cx++) for (let cy = ly; cy < cd.size[1]; cy++) for (let cz = 0; cz < cd.size[2]; cz++) vol.set(a.x + cx, a.y + cy, a.z + cz, 0, 0);
+  // The slot may have held a bigger ship once: clear room for the biggest kind there is.
+  const [lo, hi] = slotRoom(ctx);
+  for (let cx = lo[0]; cx < hi[0]; cx++) for (let cy = lo[1]; cy < hi[1]; cy++) for (let cz = 0; cz < hi[2]; cz++) vol.set(a.x + cx, a.y + cy, a.z + cz, 0, 0);
   for (const b of cd.hull) {
     const shape = b.shape ? shapeByte(shapeId(b.shape), b.rot ?? 0) : 0;
     const mat = b.shape && b.mat ? tileCode(b.mat) : 0;
@@ -43,3 +43,30 @@ export function buildCraft(ctx: SimContext, thing: ThingId, x: number, y: number
   return e;
 }
 
+
+/** The first dock slot no living craft holds (rows of `row`, `spacing` apart), so two ships never share their cells. */
+function freeSlot(ctx: SimContext, self: Entity): { x: number; y: number; z: number } {
+  const { dock, spacing, row } = ctx.content.rules.crafts;
+  const used = new Set<number>();
+  for (const o of ctx.state.entities.values()) {
+    if (o === self || o.dead || !o.craft) continue;
+    used.add(Math.round((o.craft.anchor.x - dock.x) / spacing) + Math.round((o.craft.anchor.y - dock.y) / spacing) * row);
+  }
+  let i = 0;
+  while (used.has(i)) i++;
+  return { x: dock.x + (i % row) * spacing, y: dock.y + Math.floor(i / row) * spacing, z: dock.z };
+}
+
+/** The box (from the anchor) that holds every kind of craft: what a slot clears before a ship is built in it. */
+function slotRoom(ctx: SimContext): [[number, number], [number, number, number]] {
+  const lo: [number, number] = [0, 0];
+  const hi: [number, number, number] = [0, 0, 0];
+  for (const t of Object.values(ctx.content.things)) {
+    const cd = t.craft;
+    if (!cd) continue;
+    lo[0] = Math.min(lo[0], cd.low?.[0] ?? 0);
+    lo[1] = Math.min(lo[1], cd.low?.[1] ?? 0);
+    for (let k = 0; k < 3; k++) hi[k] = Math.max(hi[k] ?? 0, cd.size[k] ?? 0);
+  }
+  return [lo, hi];
+}

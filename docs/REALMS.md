@@ -76,6 +76,12 @@
   says where a creature lives. There is one dungeon: every way down reaches the same network.
 
 ## Crafts: the airship (`sim/craft`, `content/crafts.ts`, `types/craft.ts`)
+- Ship kinds are data: a `ShipPlan` (`content/shipPlan.ts`: length, beam, deck heights, envelope, stays, hatch, ladder,
+  plank, cathead, materials) generates hull, envelope, stairs, cuts and standard fittings; `content/crafts.ts` adds
+  flight numbers, stations, lamps and cargo per kind (airship, trader's cog, raider sloop, skiff; `SHIP_PLANS`). Their far
+  pictures are made from the plan (`content/shipFar.ts`). Each craft takes the first free dock slot (`rules.crafts`,
+  `row` to a row) and clears room for the biggest kind; a frame view draws only its own slot's bricks, and none past
+  `GPU_STRUCT.range`. `craftMotion` walks all entities once a tick, then each craft looks only near itself.
 - A craft's hull is ordinary cells of the 3D layer kept at a quiet dock (`rules.crafts.dock`) and shown elsewhere as a
   moving **frame** (`VolumeFrame`, `sim/world/volumeFrames.ts`): `floorBelow/ceilingAbove/solidBetween/topAt` also ask
   every frame, `cellOf` maps a world point to the frame's cell, `placeOf` maps a cell back (fire light/smoke/sound). So
@@ -124,4 +130,4 @@ Ruins are settlements gone to ruin: `village` layout in `content/sites.ts` with 
 - New building: `structures` recipe. New shape: append to `shapeTable.ts` (never renumber). New door kind: a tile with `shape: 'door'` named in `materials.door`.
 
 ## Checks
-`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `passageSmoke.ts`, `stairSmoke.ts`, `underSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`.
+`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `passageSmoke.ts`, `stairSmoke.ts`, `underSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`, `shipKindsSmoke.ts`.

@@ -183,8 +183,10 @@ export class GpuStructures {
     this.fresh = GPU_STRUCT.freshPerFrame;
     this.drawView(vp, viewProj(ZERO, cam, near, far), cam, w, h, time, eye, env, vol, seen, 1, 0);
     for (const f of views) {
+      // A ship out of reach draws nothing (its far picture stands in); one in reach draws only its own slot's bricks.
+      if (Math.hypot(f.wx - eye.x, f.wy - eye.y) > GPU_STRUCT.range + Math.hypot(f.x1 - f.x0, f.y1 - f.y0)) continue;
       const v = frameView(vp, cam, eye, f);
-      this.drawView(v.vp, viewProj(ZERO, v.cam, near, far), v.cam, w, h, time, v.eye, env, vol, seen, v.c, v.s);
+      this.drawView(v.vp, viewProj(ZERO, v.cam, near, far), v.cam, w, h, time, v.eye, env, vol, seen, v.c, v.s, f);
     }
     for (const [key, r] of this.resident) {
       if (!seen.has(key)) {
@@ -196,7 +198,7 @@ export class GpuStructures {
   }
 
   /** `vp0` = the view with the eye at 0 (depth from the eye-relative hit, exact however far out the cells are). */
-  private drawView(vp: Float32Array, vp0: Float32Array, cam: CamBasis, w: number, h: number, time: number, eye: { x: number; y: number; z: number }, env: Env, vol: ReadonlyVolume, seen: Set<number>, tc: number, ts: number): void {
+  private drawView(vp: Float32Array, vp0: Float32Array, cam: CamBasis, w: number, h: number, time: number, eye: { x: number; y: number; z: number }, env: Env, vol: ReadonlyVolume, seen: Set<number>, tc: number, ts: number, clip?: VolumeFrame): void {
     const gl = this.gl;
     const gx0 = (Math.floor(eye.x) >> 4) - GRID.win;
     const gy0 = (Math.floor(eye.y) >> 4) - GRID.win;
@@ -210,6 +212,7 @@ export class GpuStructures {
       const gx = b.bx - gx0, gy = b.by - gy0, gz = b.bz + GRID.zLow;
       const bx0 = b.bx * 16 + (b.box[0] ?? 0), by0 = b.by * 16 + (b.box[1] ?? 0), bz0 = b.bz * 16 + (b.box[2] ?? 0);
       const bx1 = b.bx * 16 + (b.box[3] ?? 16), by1 = b.by * 16 + (b.box[4] ?? 16), bz1 = b.bz * 16 + (b.box[5] ?? 16);
+      if (clip && (bx1 <= clip.x0 || bx0 >= clip.x1 || by1 <= clip.y0 || by0 >= clip.y1 || bz1 <= clip.z0 || bz0 >= clip.z1)) continue;
       seen.add(key);
       let r = this.resident.get(key);
       if (!r) {
