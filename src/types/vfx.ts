@@ -40,6 +40,8 @@ export interface ParticleDef {
   opacity: number;
   /** Largest size an effect may give it, in pixels (all particles are whole pixels of one size). */
   pixels: number;
+  /** Drawn as a streak along its flight: the last this many seconds of its path (a spark's or a drop's motion trail). None: one square. */
+  streak?: number;
   /** Multiplies its birth colour to get the colour it dies in. */
   dim: readonly [number, number, number];
 }
