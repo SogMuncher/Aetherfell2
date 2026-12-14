@@ -1,6 +1,7 @@
 import { DROP_BELOW, ICON, PICK_PAD, STORE, type Spot, type WorldDrag, clamp01, iconUrl, readStore } from './bagParts';
 import { BagArea, type DropTarget } from './bagArea';
 import { makeMovable } from './movable';
+import { toUi } from './uiScale';
 import { CONTENT, carryLimit, itemDef, stackWeight, thingDef, wornWeight } from '../../content';
 import type { Entity, ItemId, SimState, ThrowAim } from '../../types';
 import { bagOf, HAND_SLOT } from '../../types';
@@ -201,8 +202,8 @@ export class BagWindow {
         this.host.appendChild(g);
         d.ghost = g;
       }
-      d.ghost.style.left = `${ev.clientX - ICON / 2}px`;
-      d.ghost.style.top = `${ev.clientY - ICON / 2}px`;
+      d.ghost.style.left = `${toUi(ev.clientX) - ICON / 2}px`;
+      d.ghost.style.top = `${toUi(ev.clientY) - ICON / 2}px`;
       const reach = this.inReach(d.entity);
       const over = this.targetAt(ev.clientX, ev.clientY);
       const tag = reach === null ? '✕' : !reach ? 'too far' : over === 'bag' ? 'into the bag' : over === 'doll' ? (itemDef(CONTENT, d.item)?.armour ? 'wear it' : '✕') : '';

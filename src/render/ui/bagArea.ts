@@ -3,6 +3,7 @@ import { AREA_H, AREA_W, type Drag, ICON, type Icon, type Spot, clamp01, describ
 import { CONTENT, itemDef } from '../../content';
 import type { ItemId, ItemStack } from '../../types';
 import { rhash } from '../color';
+import { toUi } from './uiScale';
 
 /** Somewhere else a picture can be let go of (another bag, the paperdoll, the view). */
 export interface DropTarget {
@@ -102,7 +103,7 @@ export class BagArea {
   /** Something arriving from elsewhere lands where it was let go (a picture centred on the point). */
   landAt(id: ItemId, x: number, y: number): void {
     const r = this.el.getBoundingClientRect();
-    const s = { x: clamp01((x - ICON / 2 - r.left) / (AREA_W - ICON)), y: clamp01((y - ICON / 2 - r.top) / (AREA_H - ICON)) };
+    const s = { x: clamp01((toUi(x - r.left) - ICON / 2) / (AREA_W - ICON)), y: clamp01((toUi(y - r.top) - ICON / 2) / (AREA_H - ICON)) };
     this.spots.set(id, s);
     const icon = this.icons.get(id);
     if (icon) {
@@ -171,7 +172,7 @@ export class BagArea {
     ev.preventDefault();
     el.setPointerCapture(ev.pointerId);
     const r = el.getBoundingClientRect();
-    this.drag = { id, el, pointer: ev.pointerId, sx: ev.clientX, sy: ev.clientY, ox: ev.clientX - r.left, oy: ev.clientY - r.top, ghost: null };
+    this.drag = { id, el, pointer: ev.pointerId, sx: ev.clientX, sy: ev.clientY, ox: toUi(ev.clientX - r.left), oy: toUi(ev.clientY - r.top), ghost: null };
   }
 
   private target(id: ItemId, x: number, y: number): { t: DropTarget; tag: string } | null {
@@ -196,8 +197,8 @@ export class BagArea {
       d.el.classList.add('lifted');
       this.label.classList.add('hidden');
     }
-    d.ghost.style.left = `${ev.clientX - d.ox}px`;
-    d.ghost.style.top = `${ev.clientY - d.oy}px`;
+    d.ghost.style.left = `${toUi(ev.clientX) - d.ox}px`;
+    d.ghost.style.top = `${toUi(ev.clientY) - d.oy}px`;
     // Tell the player what letting go here will do.
     const tag = this.contains(ev.clientX, ev.clientY) ? '' : (this.target(d.id, ev.clientX, ev.clientY)?.tag ?? '✕');
     const t = d.ghost.querySelector<HTMLElement>('.tag');
@@ -214,7 +215,7 @@ export class BagArea {
     }
     if (this.contains(ev.clientX, ev.clientY)) {
       const r = this.el.getBoundingClientRect();
-      const s = { x: clamp01((ev.clientX - d.ox - r.left) / (AREA_W - ICON)), y: clamp01((ev.clientY - d.oy - r.top) / (AREA_H - ICON)) };
+      const s = { x: clamp01((toUi(ev.clientX - r.left) - d.ox) / (AREA_W - ICON)), y: clamp01((toUi(ev.clientY - r.top) - d.oy) / (AREA_H - ICON)) };
       this.spots.set(d.id, s);
       this.placeIcon(d.el, s);
       // The last thing you touched sits on top.

@@ -67,6 +67,7 @@ export class SettingsLink {
     input.mouse.fovDegrees = settings.num('fieldOfView');
     input.turnSpeed = settings.num('turnSpeed') / 100;
     this.ui.setDebug(settings.bool('showFps'));
+    this.ui.setScale(settings.num('uiScale') / 100);
     audio.setPresent(!settings.bool('muteInBackground') || (document.visibilityState === 'visible' && document.hasFocus()));
   }
 

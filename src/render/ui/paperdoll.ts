@@ -4,6 +4,7 @@ import { bagOf, HAND_SLOT } from '../../types';
 import { CONTENT, itemDef, skillXp, stackWeight } from '../../content';
 import { describe, iconUrl } from './bagParts';
 import { makeMovable } from './movable';
+import { toUi } from './uiScale';
 import { dollStats } from './paperdollStats';
 import { DollFigure } from './paperdollFigure';
 
@@ -197,8 +198,8 @@ export class PaperdollWindow {
       this.host.appendChild(g);
       d.ghost = g;
     }
-    d.ghost.style.left = `${ev.clientX - 20}px`;
-    d.ghost.style.top = `${ev.clientY - 20}px`;
+    d.ghost.style.left = `${toUi(ev.clientX) - 20}px`;
+    d.ghost.style.top = `${toUi(ev.clientY) - 20}px`;
     const t = d.ghost.querySelector<HTMLElement>('.tag');
     const text = this.contains(ev.clientX, ev.clientY) ? '' : 'take off';
     if (t && t.textContent !== text) t.textContent = text;
