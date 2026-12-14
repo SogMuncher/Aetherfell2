@@ -20,7 +20,8 @@ import { streetBridges } from './streetBridges';
  */
 
 export interface Harbour {
-  site: SiteLayout;
+  /** Where its place is (just that: a harbour kept the whole plan alive, a city's several MB, after the place was passed). */
+  site: Pick<SiteLayout, 'cx' | 'cy' | 'radius'>;
   /** Paved way from the place's edge to the quay, and the quay itself (a rectangle of cells). */
   road: { a: Pt; b: Pt; half: number };
   quay: { x0: number; y0: number; x1: number; y1: number };
@@ -151,7 +152,7 @@ function planHarbour(land: Terrain, site: SiteLayout, key: string): Harbour | nu
   const mid = (lmin + lmax + 1) / 2;
   const foot = axis === 'x' ? { x: qa + 0.5, y: mid } : { x: mid, y: qa + 0.5 };
   const edge = { x: site.cx + (foot.x - site.cx) * ((site.radius - 6) / Math.max(1, Math.hypot(foot.x - site.cx, foot.y - site.cy))), y: site.cy + (foot.y - site.cy) * ((site.radius - 6) / Math.max(1, Math.hypot(foot.x - site.cx, foot.y - site.cy))) };
-  return { site, road: { a: edge, b: foot, half: 1.6 }, quay, spans };
+  return { site: { cx: site.cx, cy: site.cy, radius: site.radius }, road: { a: edge, b: foot, half: 1.6 }, quay, spans };
 }
 
 /** Harbours of the places within reach of the 3×3 regions round a point. */
