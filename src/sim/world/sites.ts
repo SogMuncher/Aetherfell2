@@ -134,28 +134,33 @@ const finalCache = new Map<string, SiteLayout>();
  */
 const CITY_KEEP = 6;
 
-/** The cached place at `key`, moved to the back of the line (most recently used) when it is a city. */
+/** Keys of each cache's cities, least recently used first (a handful: asking the same city again is one comparison). */
+const order = new Map<Map<string, unknown>, string[]>([[cache, []], [finalCache, []]]);
+
+/** The cached place at `key`; a city is marked used last. */
 function recall<T extends SiteLayout | null>(m: Map<string, T>, key: string): T | undefined {
   const hit = m.get(key);
   if (hit?.layout.shape === 'city') {
-    m.delete(key);
-    m.set(key, hit);
+    const o = order.get(m)!;
+    if (o[o.length - 1] !== key) {
+      const i = o.indexOf(key);
+      if (i >= 0) o.splice(i, 1);
+      o.push(key);
+    }
   }
   return hit;
 }
 
 /** Keeps `v` at `key`; past CITY_KEEP cities the least recently used city plans go. */
 function keep<T extends SiteLayout | null>(m: Map<string, T>, key: string, v: T): void {
+  const o = order.get(m)!;
+  if (m.size > (m === cache ? 4096 : 1024)) (m.clear(), (o.length = 0));
   m.set(key, v);
   if (v?.layout.shape !== 'city') return;
-  let cities = 0;
-  for (const x of m.values()) if (x?.layout.shape === 'city') cities++;
-  for (const [k, x] of m) {
-    if (cities <= CITY_KEEP) break;
-    if (x?.layout.shape !== 'city') continue;
-    m.delete(k);
-    cities--;
-  }
+  const i = o.indexOf(key);
+  if (i >= 0) o.splice(i, 1);
+  o.push(key);
+  while (o.length > CITY_KEEP) m.delete(o.shift()!);
 }
 const finishing = new Set<string>();
 
@@ -230,7 +235,6 @@ function finalStep(seed: number, rx: number, ry: number, rawGround: (x: number, 
     const c = advance(`final:${key}`, () => cityPlanSteps(seed, rx, ry, site.cx, site.cy, l, wetter(seed), open), slices);
     if (!c) return undefined;
     const out = finish(seed, { ...site, plan: c.plan, index: indexPlan(c.plan), paint: c.paint, mouths: c.mouths, gates: c.gates, houses: c.houses, square: c.square, gathers: c.gathers, signs: c.signs, streets: c.streets, districtAt: c.districtAt, grounds: c.grounds }, wetter(seed));
-    if (finalCache.size > 1024) finalCache.clear();
     keep(finalCache, key, out);
     return out;
   } finally {
@@ -308,7 +312,6 @@ function rawStep(seed: number, rx: number, ry: number, rawGround: (x: number, y:
     c = advance(`raw:${key}`, () => cityPlanSteps(seed, rx, ry, sp.cx, sp.cy, l, wetter(seed)), slices);
     if (!c) return undefined;
   }
-  if (cache.size > 4096) cache.clear();
   const site = sp && def ? layout(seed, sp.kind, def, rx, ry, sp.cx, sp.cy, c) : null;
   keep(cache, key, site);
   return site;
