@@ -181,7 +181,8 @@ export class ViewGlider {
         curve(vp, lx, ly, (lx + hx) / 2 + lean, (ly + hy - fist) / 2 + bow, hx, hy - fist * 0.8, lineCol);
       }
       const sc = (CONTENT.viewmodel.focal * H) / C.ahead;
-      drawHand(vp, { x: (hx - W / 2) / sc, y: (H / 2 - hy) / sc, z: C.ahead }, hx, hy, fist, side, look, lr, lg, lb, null, hex(C.toggle));
+      const hd = CONTENT.viewmodel.hands;
+      drawHand(vp, { at: { x: (hx - W / 2) / sc, y: (H / 2 - hy) / sc, z: C.ahead }, sx: hx, sy: hy, side, look, r: lr, g: lg, b: lb, grip: { axis: { x: -side, y: 0, z: 0 }, def: hd.grips.default }, shape: hd.shapes.grip, bar: hex(C.toggle), scale: fist / (hd.size * sc) });
     }
   }
 }
