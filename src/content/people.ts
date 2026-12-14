@@ -26,7 +26,7 @@ const BODY = {
 type Kind = Pick<ThingDef, 'name' | 'faction' | 'outfit' | 'carries' | 'sprite' | 'speech' | 'talk' | 'despawn' | 'onDestroy'> & Required<Pick<ThingDef, 'mind'>>;
 
 /** A person: everyone's body, the shared `person` brain, and their own kind's starting self. */
-function person(kind: Kind): ThingDef {
+export function person(kind: Kind): ThingDef {
   return { ...BODY, brain: 'person', ...kind };
 }
 

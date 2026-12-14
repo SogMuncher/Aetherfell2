@@ -5,6 +5,7 @@ import { aName, itemDef, thingDef } from '../../content';
 import { aboard, craftMotion } from './craftMotion';
 import { buildCraft } from './craftBuild';
 import { haulIn, holdChains } from './tether';
+import { crewHelm, steer } from './crewHelm';
 
 /**
  * A craft (the airship) flies from whatever its stations say: each station writes one named channel, the craft's
@@ -117,11 +118,19 @@ function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number, posts: readon
   if (!c) return;
   const channel = new Map<string, number>();
   const tanks: Entity[] = [];
-  // Levers first (a helm reaches the levers it works), then every channel is read.
+  // The highest ground anywhere under it, while anyone is near enough for it to be loaded.
+  const near = Object.values(state.players).some((id) => {
+    const p = state.entities.get(id);
+    return !!p && Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < content.rules.awake;
+  });
+  const ground = near ? groundUnder(ctx, e, cd, e.pos.x, e.pos.y, e.angle) : -Infinity;
+  const rest = ground + cd.clearance;
+  // Levers first (a helm reaches the levers it works; a crew's helmsman flies their course), then every channel is read.
   for (const o of posts) {
     const st = thingDef(content, o.def).station;
     if (st?.axis && o.control) work(ctx, state.entities.get(o.control.by ?? -1), o, st, dt, c, posts);
   }
+  crewHelm(ctx, e, cd, c, posts, ground, rest);
   for (const o of posts) {
     const st = thingDef(content, o.def).station;
     if (!st || !o.control) continue;
@@ -136,25 +145,10 @@ function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number, posts: readon
   let climb = get(cd.climb.channel);
   if (cd.weigh && get(cd.weigh) > 0.95) haulIn(ctx, e);
 
-  // The highest ground anywhere under it, while anyone is near enough for it to be loaded.
-  const near = Object.values(state.players).some((id) => {
-    const p = state.entities.get(id);
-    return !!p && Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < content.rules.awake;
-  });
-  const ground = near ? groundUnder(ctx, e, cd, e.pos.x, e.pos.y, e.angle) : -Infinity;
-  const rest = ground + cd.clearance;
-
   if (c.goal && powered) {
-    const dx = c.goal.x - e.pos.x;
-    const dy = c.goal.y - e.pos.y;
-    const dist = Math.hypot(dx, dy);
-    const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - e.angle), Math.cos(Math.atan2(dy, dx) - e.angle));
-    const arrived = dist < cd.called.near;
-    turn = arrived ? 0 : Math.max(-1, Math.min(1, off * 2));
-    thrust = arrived ? 0 : Math.max(0, Math.cos(off)) * Math.max(0.2, Math.min(1, (dist - cd.called.near) / 30));
-    const want = !Number.isFinite(ground) ? e.z : dist > cd.called.near * 3 ? ground + cd.called.cruise : rest;
-    climb = Math.max(-1, Math.min(1, (want - e.z) / 4));
-    if (arrived && Math.hypot(c.vel.x, c.vel.y) < 0.6 && e.z - rest < 0.3) c.goal = null;
+    const s = steer(e, cd, c, c.goal.x, c.goal.y, ground, rest, true);
+    ({ turn, thrust, climb } = s);
+    if (s.arrived && e.z - rest < 0.3) c.goal = null;
   }
   if (!powered) {
     thrust = 0;
@@ -238,6 +232,8 @@ function nudge(ctl: { v: number }, push: number, rate: number, decay: number, dt
 function work(ctx: SimContext, pl: Entity | undefined, o: Entity, st: StationDef, dt: number, c: { goal: unknown }, posts: readonly Entity[]): void {
   const ctl = o.control;
   if (!ctl || !st.axis) return;
+  // A crew member keeps it: their helm (crewHelm) sets the levers.
+  if (pl?.crew && !pl.player && !pl.dead) return;
   if (!pl || pl.dead || pl.player?.station !== o.id) {
     ctl.by = null;
     return;
