@@ -56,6 +56,8 @@ export class GameUI {
   /** The timing of the line a speaker just voiced (set by main from the audio), so bubbles type in step. */
   spokenBy: (speaker: number) => SpokenLine | null = () => null;
   menuOpen = true;
+  /** Left Alt held for the pointer (main.ts). */
+  pointerHeld = false;
 
   constructor(
     host: HTMLElement,
@@ -96,6 +98,7 @@ export class GameUI {
     this.bag.dollAt = (x, y) => this.doll.contains(x, y);
     this.bag.dollSlotAt = (x, y) => this.doll.slotAt(x, y);
     this.bag.dollOpen = () => this.doll.open;
+    this.bag.pointerHeld = () => this.pointerHeld;
     this.map = new MapLabels(host);
     this.debugEl = el('div', 'debug hidden', host);
     this.downedEl = el('div', 'downed hidden', host, 'You are down…');

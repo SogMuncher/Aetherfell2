@@ -44,6 +44,8 @@ export class BagWindow {
   /** Set by the interface: is this screen point over the paperdoll window, and is it open (it also lets things be dragged out of the world). */
   dollAt: (x: number, y: number) => boolean = () => false;
   dollOpen: () => boolean = () => false;
+  /** The pointer shown by holding Left Alt, with no window open: loose things can be taken too. */
+  pointerHeld: () => boolean = () => false;
   /** Set by the interface: the paperdoll slot (body part or hands) under this screen point. */
   dollSlotAt: (x: number, y: number) => string | null = () => null;
 
@@ -179,7 +181,7 @@ export class BagWindow {
    */
   private listenToView(): void {
     window.addEventListener('pointerdown', (ev) => {
-      if ((!this.open && !this.dollOpen()) || ev.button !== 0 || this.area.dragging || this.worldDrag) return;
+      if ((!this.open && !this.dollOpen() && !this.pointerHeld()) || ev.button !== 0 || this.area.dragging || this.worldDrag) return;
       if (this.targetAt(ev.clientX, ev.clientY) !== 'view') return;
       const hit = this.worldItemAt(ev.clientX, ev.clientY);
       if (!hit) return;
@@ -189,7 +191,7 @@ export class BagWindow {
     window.addEventListener('pointermove', (ev) => {
       const d = this.worldDrag;
       if (!d) {
-        if ((this.open || this.dollOpen()) && !this.area.dragging) this.hover(ev.clientX, ev.clientY);
+        if ((this.open || this.dollOpen() || this.pointerHeld()) && !this.area.dragging) this.hover(ev.clientX, ev.clientY);
         return;
       }
       if (d.pointer !== ev.pointerId) return;

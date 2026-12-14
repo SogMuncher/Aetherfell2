@@ -79,7 +79,9 @@ const ui = new GameUI(
   hasSave(),
   settings,
 );
-input.mouse.wantsLock = () => running && !ui.blocking;
+/** A window needs the pointer, or Left Alt is held for it. */
+const pointerFree = (): boolean => ui.blocking || input.pointerHeld;
+input.mouse.wantsLock = () => running && !pointerFree();
 /** Escape while the mouse is captured frees it in the browser: treat that as "open the settings". */
 let unlockedAt = -1e9;
 input.mouse.onUnlock = () => {
@@ -205,7 +207,8 @@ function frame(now: number): void {
   })();
   const uiActions = input.poll();
   if (running) handleUi(uiActions);
-  if (running) input.mouse.follow(ui.blocking);
+  ui.pointerHeld = input.pointerHeld;
+  if (running) input.mouse.follow(pointerFree());
   if (running) input.turn(dt);
 
   stepWorld(now);
