@@ -194,6 +194,7 @@ export const STRUCTURES: Record<string, StructureDef> = {
   },
   tavern: {
     name: 'tavern',
+    gather: { r: 3, weight: 3 },
     form: 'house',
     // An inn: the keeper sells food and drink; the beds upstairs are for travellers.
     staff: { roles: ['innkeeper'], count: 1 },
