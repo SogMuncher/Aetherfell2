@@ -58,6 +58,7 @@ export class SettingsLink {
         tonemap: settings.str('tonemap'),
         shafts: settings.num('lightShafts') / 100,
         pixelFog: settings.bool('pixelFog'),
+        warp: settings.num('airWarp') / 100,
       },
     };
     this.resolution(0);
