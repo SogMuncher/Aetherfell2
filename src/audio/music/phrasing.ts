@@ -64,14 +64,14 @@ export function develop(motif: readonly MotifNote[], r: MusicRng, span: number, 
 
 /** This phrase's take on a section's motif (plain first, then developed), worked out once per four bars. */
 export class Phrases {
-  private sec: Section | null = null;
+  private of: readonly MotifNote[] | null = null;
   private phrase = -1;
   private notes: readonly MotifNote[] = [];
 
   motif(sec: Section, bar: number, r: MusicRng): readonly MotifNote[] {
     const phrase = Math.floor(bar / 4);
-    if (this.sec !== sec || this.phrase !== phrase) {
-      this.sec = sec;
+    if (this.of !== sec.motif || this.phrase !== phrase) {
+      this.of = sec.motif;
       this.phrase = phrase;
       this.notes = develop(sec.motif, r, sec.meter.steps * 2, phrase === 0);
     }

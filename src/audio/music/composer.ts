@@ -5,8 +5,11 @@
 import type { MeterId, StyleDef, StyleId } from './styles';
 import { METERS } from './styles';
 import type { Meter } from './styles';
-import type { Chord, ChordColor, ModeId } from './theory';
+import type { Chord, ModeId } from './theory';
 import { MODES, MusicRng, chordDegrees, euclid } from './theory';
+import type { MoodSignals } from './signals';
+import { harmonyMood, progression } from './harmony';
+import { FAMILY, KEY_MOVES, LIFT_MOVES } from './harmonyData';
 import { twist } from './twists';
 import { GROOVES, grooveOn } from './grooves';
 
@@ -36,6 +39,10 @@ export interface Section {
   chordAt: Chord[];
   /** True on bars where a new chord starts. */
   chordStarts: boolean[];
+  /** A chord that takes over halfway through the bar (`harmony.ts`). */
+  halfAt: (Chord | null)[];
+  /** A degree the bass holds under the chords in these bars. */
+  pedalAt: (number | null)[];
   /** Two-bar melody phrase. */
   motif: MotifNote[];
   /** Drum hits per layer index: a loudness per step, 0 = none (ghost notes are soft). */
@@ -69,46 +76,6 @@ export function worldTheme(seed: number): { deg: number; len: number }[] {
   const last = out[out.length - 1];
   if (last) last.deg = r.pick([0, 4, 7]);
   return out;
-}
-
-function pickColor(r: MusicRng, colors: Partial<Record<ChordColor, number>>): ChordColor {
-  const keys = Object.keys(colors) as ChordColor[];
-  if (keys.length === 0) return 'triad';
-  return r.weighted(keys, (k) => colors[k] ?? 0);
-}
-
-/** Spreads a progression over the section, with occasional substitutions so repeats differ. */
-function buildChords(r: MusicRng, def: StyleDef, bars: number): { chordAt: Chord[]; starts: boolean[] } {
-  const chordAt: Chord[] = [];
-  const starts: boolean[] = [];
-  const prog = r.pick(def.progressions);
-  const per = r.pick(def.chordBars);
-  let i = 0;
-  let pass = 0;
-  while (chordAt.length < bars) {
-    let degree = prog[i % prog.length] ?? 0;
-    // Second time round, sometimes swap a chord for its relative (a third below/above).
-    if (pass > 0 && i % prog.length !== 0 && r.chance(0.25)) degree = (degree + r.pick([2, 5])) % 7;
-    const color = pickColor(r, def.colors);
-    const ch: Chord = { degree, color, bars: per };
-    for (let b = 0; b < per && chordAt.length < bars; b++) {
-      chordAt.push(ch);
-      starts.push(b === 0);
-    }
-    i++;
-    if (i % prog.length === 0) pass++;
-  }
-  // End sections on something that leads home: the dominant or the tonic.
-  if (bars >= 4 && r.chance(0.5)) {
-    const last = bars - 1;
-    const prev = chordAt[last];
-    const ch: Chord = { degree: r.pick([4, 0, 3]), color: 'triad', bars: 1 };
-    if (prev && prev.degree !== ch.degree) {
-      chordAt[last] = ch;
-      starts[last] = true;
-    }
-  }
-  return { chordAt, starts };
 }
 
 function buildMotif(r: MusicRng, def: StyleDef, meter: Meter, theme: { deg: number; len: number }[] | null): MotifNote[] {
@@ -204,18 +171,29 @@ export interface ComposeOpts {
   theme: { deg: number; len: number }[];
   /** Force the meter (previews). */
   meter?: MeterId;
+  /** The mood when it is written: tension and wonder colour its harmony and key moves. */
+  mood?: MoodSignals;
 }
 
 export function compose(r: MusicRng, o: ComposeOpts): Section {
   const { def, prev } = o;
   const sameStyle = prev !== null && prev.style === o.style;
+  const hm = harmonyMood(o.mood);
   // Key: within a style drift gently (stay, a fifth, or a lift); across styles land close by.
   let key: number;
   let modeId: ModeId;
   if (sameStyle && prev) {
-    const move = o.kind === 'lift' ? r.pick([2, 5, 7]) : r.chance(0.55) ? 0 : r.pick([5, 7, -2, 2]);
+    const moves = o.kind === 'lift' ? LIFT_MOVES : KEY_MOVES;
+    const move = r.weighted(moves, (m) => m.w + (m.tension ?? 0) * hm.tension + (m.wonder ?? 0) * hm.wonder).by;
     key = (((prev.key + move) % 12) + 12) % 12;
     modeId = r.chance(0.7) && def.modes.includes(prev.modeId) ? prev.modeId : r.pick(def.modes);
+    // Up a minor third into a major mode (or down one into minor) keeps the very same notes: the relative key.
+    const flip = (fam: string): boolean => fam === 'major' || fam === 'lydian' || fam === 'mixolydian';
+    const rel = def.modes.find((m) => flip(FAMILY[m]) !== flip(FAMILY[prev.modeId]));
+    if (move === 0 && rel && r.chance(0.12)) {
+      key = (((prev.key + (flip(FAMILY[rel]) ? 3 : -3)) % 12) + 12) % 12;
+      modeId = rel;
+    }
   } else {
     const roots = def.roots.map((m) => ((m % 12) + 12) % 12);
     key = prev ? r.weighted(roots, (k) => 4 - fifthsDistance(k, prev.key) + 0.5) : r.pick(roots);
@@ -229,10 +207,10 @@ export function compose(r: MusicRng, o: ComposeOpts): Section {
   const meter = METERS[meterId];
   const silent = o.kind === 'rest' && r.chance(def.silence);
   const bars = o.kind === 'intro' ? (tempo < 72 || meter.steps > 16 ? 2 : 4) : o.kind === 'rest' ? r.pick(silent ? [8, 12, 16] : [4, 6, 8]) : r.pick(def.sectionBars);
-  const { chordAt, starts } = buildChords(r, def, bars);
+  const h = progression(r, def, modeId, bars, o.kind, hm);
   const useTheme = def.melody.theme && r.chance(o.kind === 'lift' ? 0.7 : 0.35);
   const motif = buildMotif(r, def, meter, useTheme ? o.theme : null);
-  return twist(r, { style: o.style, def, kind: o.kind, key, modeId, mode, tempo, meterId, meter, bars, chordAt, chordStarts: starts, motif, drums: buildDrums(r, def, meter, meterId), silent });
+  return twist(r, { style: o.style, def, kind: o.kind, key, modeId, mode, tempo, meterId, meter, bars, chordAt: h.chordAt, chordStarts: h.starts, halfAt: h.halfAt, pedalAt: h.pedalAt, motif, drums: buildDrums(r, def, meter, meterId), silent });
 }
 
 /** Next section kind inside the same style. */

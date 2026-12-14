@@ -55,6 +55,14 @@
   of struck modes. Each note is rendered once per whole tone and brightness into a cached buffer (`ModelBank`, LRU 80)
   and replayed by playback rate: one source per note instead of an oscillator stack. New plucked/struck instrument = a
   `MODELS` row + one `modelled(...)` line.
+- Harmony (`harmony.ts` writes, `harmonyData.ts` data): a section is phrases of 4/8/16 bars, each a body (the style's
+  written progression, or a walk on `MOVES` per mode family) and a cadence (`CADENCES`: closed, open = half cadence,
+  deceptive); pairs make question and answer. Colour on top: applied dominants (`Chord.of`: the chord takes the target's
+  key, so melody and bass sharpen with it via `localSec`), borrowed twins (`Chord.borrow`, `BORROWS`), chromatic mediants,
+  inversions so the bass walks (`Chord.inv`), cadential 6/4, suspensions, a second chord from mid-bar (`halfAt`) and
+  tonic/dominant pedals (`pedalAt`). `FLAVOUR` per style (`StyleDef.harmony`); tension pulls dominants, dark borrowings
+  and pedals, wonder pulls mediants and bright colour (`MOOD_BEND`); key moves between sections are `KEY_MOVES`/`LIFT_MOVES`
+  (+ relative major/minor). Check: `harmonySmoke`.
 - Phrasing (`phrasing.ts` data): `FEEL` (per-role lateness, four-bar loudness arch, bass walks into chord changes),
   `DEVELOP` (each section states its motif plainly, later phrases sequence/invert/retrograde/ornament/fragment it).
 - Drones (`role: 'drone'`) follow the chords: each chord change may bring one (layer `chance`), on the root or voice-led
