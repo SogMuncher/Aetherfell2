@@ -5,7 +5,8 @@
 
 - `engine.ts`: oscillator + filtered noise + envelope, through the room's echo and a limiter. Output asks for a `balanced`
   buffer (`OUTPUT.latency`) so a busy main thread doesn't starve it; steered filters and panners use `kRate.ts` (automation
-  once per 128-sample block, not per sample). `gameAudio.ts` `GameAudio`: listens to
+  once per 128-sample block, not per sample). `engine.now` is the clock plus one output buffer
+  (`OUTPUT.lead`), so a sound started while the browser renders ahead still plays its attack from silence. `gameAudio.ts` `GameAudio`: listens to
   events (music hookup; `bodySounds.ts` + `worldSounds.ts` play each event's effect; `craftSounds.ts` = airship hum,
   rigging wind, propeller chop and creaks by speed, gusts and rope thrums aboard, hull bumps on a sudden stop, anchor chain
   rattle while it winds in and a clank when stowed, lever notches, `station`/`call`/`answer` events). Aboard, signal `voyage` picks the
