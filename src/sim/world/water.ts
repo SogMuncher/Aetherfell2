@@ -26,6 +26,8 @@ export interface WaterSpot {
   bank: number;
   /** A river (it may run on through a place, under its levelled ground); a lake keeps out of places. */
   flows: boolean;
+  /** The river's own bank width before a place narrowed it (a place's relief fades in over it). */
+  reach?: number;
 }
 
 function smoothstep(a: number, b: number, x: number): number {

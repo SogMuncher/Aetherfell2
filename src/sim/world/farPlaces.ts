@@ -108,8 +108,9 @@ function* bake(site: SiteLayout, land: Land): Generator<void, Print | null> {
     if (!recipe) continue;
     const f = farForm(p.look ? { ...recipe, materials: { ...recipe.materials, ...p.look } } : recipe, p);
     // Its floor on the levelled place, without working out the water round it (a river in town runs between the buildings).
-    const mx = p.x + p.fx / 2, my = p.y + p.fy / 2;
-    const z = Math.ceil((land.levelled ? land.levelled(mx, my, land.rawGround(mx, my, 6), 'raw') : land.rawGround(mx, my, 6)) - 0.05);
+    // The builder's own rule: the floor at the highest of its ground (on sloping streets, at its high corner).
+    const at = (x: number, y: number): number => (land.levelled ? land.levelled(x, y, land.rawGround(x, y, 6), 'raw') : land.rawGround(x, y, 6));
+    const z = Math.ceil(Math.max(at(p.x + p.fx / 2, p.y + p.fy / 2), at(p.x + 0.5, p.y + 0.5), at(p.x + p.fx - 0.5, p.y + 0.5), at(p.x + 0.5, p.y + p.fy - 0.5), at(p.x + p.fx - 0.5, p.y + p.fy - 0.5)) - 0.05);
     forms.set([p.x, p.y, p.fx, p.fy, Math.max(0, z), f.top, f.peak, f.roof, f.wall, f.roofMat, ...litOf(recipe)], n * FORM);
     if (++n % 256 === 0) yield;
   }
