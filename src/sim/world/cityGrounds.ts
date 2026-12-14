@@ -32,7 +32,12 @@ export function layGrounds(L: Lots, kinds: readonly GroundDef[], count: number, 
   const out: LaidGround[] = [];
   const made = new Map<GroundDef, number>();
   const raised: Record<string, number> = { ...used };
-  for (let t = 0; t < count * 14 && out.length < count; t++) {
+  // The great landmarks first (`first`), each try for one of them, then every kind until the count is laid.
+  const great = kinds.some((k) => k.first) ? 12 : 0;
+  const greatMost = Math.ceil(count / 8);
+  let greats = 0;
+  for (let t = 0; t < count * 14 + great && out.length < count; t++) {
+    if (t < great && greats >= greatMost) t = great;
     const r = (k: number): number => L.roll(700 + k, t);
     const th = r(1) * Math.PI * 2;
     const far = radiusAt(L.o, th) - L.keepIn;
@@ -43,7 +48,7 @@ export function layGrounds(L: Lots, kinds: readonly GroundDef[], count: number, 
     const fits: Record<number, number> = {};
     kinds.forEach((k, i) => {
       const most = (made.get(k) ?? 0) >= (k.most ?? Infinity) || (k.structure !== undefined && (raised[k.structure] ?? 0) >= (k.most ?? Infinity));
-      if (!most && wealth >= k.wealth[0] && wealth <= k.wealth[1]) fits[i] = k.weight;
+      if (!most && (t >= great || k.first) && wealth >= k.wealth[0] && wealth <= k.wealth[1]) fits[i] = k.weight;
     });
     const pick = weighted(fits, r(3));
     const def = pick === null ? undefined : kinds[Number(pick)];
@@ -74,6 +79,7 @@ export function layGrounds(L: Lots, kinds: readonly GroundDef[], count: number, 
     L.taken.fill(x0, y0, x1, y1, 1);
     made.set(def, (made.get(def) ?? 0) + 1);
     out.push({ def, x0, y0, x1, y1, mx, my, building });
+    if (def.first) greats++;
   }
   return out;
 }

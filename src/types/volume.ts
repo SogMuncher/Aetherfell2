@@ -1,6 +1,6 @@
 import type { ShownState } from './matter';
 export { turnCell, houseGeometry, turnToward } from './structures';
-export type { StructureMaterials, RoofKind, StructureDef, Furnish, Furnishing, StructureSite, StructureReport, PlannedStructure, HouseGeometry, PassageDef, PassageRef } from './structures';
+export type { StructureMaterials, RoofKind, StructureDef, Companion, Furnish, Furnishing, StructureSite, StructureReport, PlannedStructure, HouseGeometry, PassageDef, PassageRef } from './structures';
 /**
  * The 3D layer: a sparse grid of 1 m cells (each can be split into eight half-metre fine cells) that can hold overhangs, floors above floors, stairs,
  * roofs and bridges — everything the flat tile map cannot. A cell is a simple shape (a cube, a slab,

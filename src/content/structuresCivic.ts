@@ -144,6 +144,8 @@ export const CIVIC_STRUCTURES: Record<string, StructureDef> = {
   church: {
     name: 'church',
     gather: { r: 5, weight: 7 },
+    // As a city landmark: a steeple behind it.
+    companions: [{ structure: 'steeple', at: [0, -12] }],
     form: 'house',
     width: [9, 11],
     depth: [14, 16],
@@ -176,6 +178,7 @@ export const CIVIC_STRUCTURES: Record<string, StructureDef> = {
   },
   keep: {
     name: 'keep',
+    gather: { r: 6, weight: 6 },
     form: 'house',
     mound: { height: 4, chance: 0.75 },
     staff: { roles: ['guard'], count: 2 },
@@ -196,6 +199,15 @@ export const CIVIC_STRUCTURES: Record<string, StructureDef> = {
       { thing: 'cupboard', count: 2, at: 'wall', floors: 'any' },
     ],
     materials: { wall: ['towerWall', 'stoneWall', 'basalt', 'ashlar'], trim: ['stoneWall', 'ashlar'], floor: ['flagstone', 'woodFloor', 'marble'], roof: ['flagstone'], foundation: ['stoneWall'] },
+    // As a city's castle: a bailey of four round towers and curtain walls, a gate in the front wall.
+    companions: [
+      ...[-14, 14].flatMap((x) => [-14, 14].map((y) => ({ structure: 'castleTower', at: [x, y] as const }))),
+      { structure: 'curtainWall', at: [0, -14], size: [21, 3] },
+      { structure: 'curtainWall', at: [-14, 0], size: [3, 21] },
+      { structure: 'curtainWall', at: [14, 0], size: [3, 21] },
+      { structure: 'curtainWall', at: [-7, 14], size: [7, 3] },
+      { structure: 'curtainWall', at: [7, 14], size: [7, 3] },
+    ],
   },
   // ---- City defences ----
   wallTower: {

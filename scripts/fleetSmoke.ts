@@ -116,7 +116,9 @@ const ashore = goers.filter((o) => o.aboard !== moored?.id && moored && o.z - si
 const stay = crew.filter((o) => o.crew?.post === 'helm');
 check('set down to trade, the hands, cook and navigator go down the ladder and ashore; the helmsman stays aboard', goers.length > 0 && ashore.length === goers.length && stay.every((o) => o.aboard === moored?.id), `${ashore.length}/${goers.length} ashore`);
 near.end = s.tick;
-run(R.recall + 5);
+// Until it sets off (a quick boarding may leave within seconds), not so long that it flies out of sight and folds.
+for (let i = 0; i < R.recall + 5 && near.stage !== 'out'; i++) run(1);
+run(5);
 check('time to go: everyone is back aboard (or left behind) and the ship sets off', near.stage === 'out' && [...s.entities.values()].filter((o) => o.crew?.craft === moored?.id).every((o) => o.aboard === moored?.id), `${near.stage} ${[...s.entities.values()].filter((o) => o.crew?.craft === moored?.id && o.aboard !== moored?.id).length} still off`);
 
 // Its whole crew dead: the company is lost, the ship left for the taking; a new company comes in time.

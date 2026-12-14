@@ -1,5 +1,5 @@
 // Fills a city along its streets: landmarks by its plazas, then houses and shops lining every street, fronts to it, yards behind.
-import type { DistrictDef, Landmark, PlannedStructure, StructureDef } from '../../types';
+import type { Companion, DistrictDef, Landmark, PlannedStructure, StructureDef } from '../../types';
 import { turnToward } from '../../types';
 import { CONTENT } from '../../content';
 import { structureSize } from '../../content/structures';
@@ -50,6 +50,8 @@ function take(L: Lots, s: PlannedStructure): boolean {
  */
 export function landmarks(L: Lots, mx: number, my: number, list: readonly Landmark[], salt: number): PlannedStructure[] {
   const out: PlannedStructure[] = [];
+  // Companions wait until every landmark of the plaza stands, so a castle's walls never push its neighbours out.
+  const after: (() => void)[] = [];
   list.forEach((m, i) => {
     const def = CONTENT.structures[m.structure];
     if (!def) return;
@@ -64,11 +66,46 @@ export function landmarks(L: Lots, mx: number, my: number, list: readonly Landma
       const y0 = Math.round(py - fy / 2) + oy;
       if (!clear(L, x0, y0, x0 + fx - 1, y0 + fy - 1, true)) continue;
       const s = planned(m.structure, x0, y0, rot, w, d, Math.floor(L.roll(salt + i, 3) * 2147483647));
-      if (take(L, s)) out.push(s);
+      if (!take(L, s)) return;
+      out.push(s);
+      def.companions?.forEach((c, k) =>
+        after.push(() => {
+          const t = companion(L, c, x0 + fx / 2, y0 + fy / 2, rot, salt * 31 + i * 7 + k);
+          if (t) out.push(t);
+        }),
+      );
       return;
     }
   });
+  for (const f of after) f();
   return out;
+}
+
+/**
+ * A landmark's companion (StructureDef.companions) at its offset in the main building's frame, facing as it does; a wall
+ * longer than it is deep turns to run along its length. It may touch its own landmark but not overlap anything, and keeps
+ * off streets; left out where it will not fit.
+ */
+function companion(L: Lots, c: Companion, mx: number, my: number, rot: number, salt: number): PlannedStructure | null {
+  const def = CONTENT.structures[c.structure];
+  if (!def) return null;
+  const [sw, sd] = c.size ?? structureSize(def, L.roll(salt, 1), L.roll(salt, 2));
+  // Front normals by turn (types/structures.ts turnToward); the right hand is the front turned a quarter clockwise.
+  const F = [[0, -1], [1, 0], [0, 1], [-1, 0]][rot & 3] as [number, number];
+  const px = mx - F[1] * c.at[0] + F[0] * c.at[1];
+  const py = my + F[0] * c.at[0] + F[1] * c.at[1];
+  const turn = def.form === 'wall' && sw < sd;
+  const r = turn ? (rot + 1) & 3 : rot;
+  const [w, d] = turn ? [sd, sw] : [sw, sd];
+  const fx = r & 1 ? d : w;
+  const fy = r & 1 ? w : d;
+  const x0 = Math.round(px - fx / 2);
+  const y0 = Math.round(py - fy / 2);
+  const x1 = x0 + fx - 1;
+  const y1 = y0 + fy - 1;
+  if (L.grid.any(x0, y0, x1, y1, STREET) || L.taken.any(x0, y0, x1, y1, 1) || !inside(L, x0, y0, x1, y1)) return null;
+  const s = planned(c.structure, x0, y0, r, w, d, Math.floor(L.roll(salt, 3) * 2147483647));
+  return take(L, s) ? s : null;
 }
 
 /** Sets a building by a street at `p`, on the side `n` points to: front square to the street, as near it as the ground allows. */

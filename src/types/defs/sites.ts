@@ -97,8 +97,10 @@ export interface GroundDef {
   size: readonly [number, number];
   /** At most this many in one city (default: any number). */
   most?: number;
-  /** A building raised in its middle, its front toward the city's heart (left out: open ground). */
+  /** A building raised in its middle, its front toward the city's heart (left out: open ground); its companions come with it. */
   structure?: string;
+  /** Laid before the other kinds (a city's great landmarks), so they get room before parks and yards fill it. */
+  first?: boolean;
   /** Tile ids: its ground; a rim round it, open where paths and streets cross; paths crossing its middle; a tile at the very middle. */
   tiles: { ground: string; rim?: string; path?: string; middle?: string };
   /** Tiles strewn over its open ground, each on that share of the cells (trees, flowers, woodpiles). */

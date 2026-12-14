@@ -181,6 +181,12 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
     const was = landmarks[h.building];
     if (!was || Math.hypot(at.x - sq.x, at.y - sq.y) < Math.hypot(was.x - sq.x, was.y - sq.y)) landmarks[h.building] = at;
   }
+  // A city's open grounds by name (the castle grounds, the cathedral close): folk send you to the nearest of each.
+  for (const g of loc.landmarks ? [] : (site.grounds ?? [])) {
+    const at = { x: (g.x0 + g.x1 + 1) / 2, y: (g.y0 + g.y1 + 1) / 2 };
+    const was = landmarks[g.name];
+    if (!was || Math.hypot(at.x - sq.x, at.y - sq.y) < Math.hypot(was.x - sq.x, was.y - sq.y)) landmarks[g.name] = at;
+  }
   loc.landmarks ??= landmarks;
   // Only those whose home is in `here` take a turn of the tick's share (the rest of a vast place's folk cost nothing).
   for (const [idx, st] of seatsOf(ctx, site).entries()) {
