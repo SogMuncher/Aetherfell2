@@ -74,3 +74,63 @@ export interface UiLookDef {
   materials: Readonly<Record<string, UiMaterialDef>>;
   pieces: Readonly<Record<UiPieceId, UiPieceDef>>;
 }
+
+type Rgb = readonly [number, number, number];
+
+/** The map (M): a knee-high miniature of the land round you, how it looks and how it opens and closes (content/miniMap.ts). */
+export interface MiniMapDef {
+  /** Metres from you to its rim as it stands round you, and its base over your feet (knee height). */
+  radius: number;
+  height: number;
+  /** World metres from you to the rim, and world metres one block of land stands for (a power of two: the far land's cells). */
+  reach: number;
+  block: number;
+  /** How many times taller than true scale the land, its trees and its buildings stand. */
+  relief: { land: number; trees: number; houses: number };
+  /** Metres the land may rise over / sink under the base: higher peaks flatten softly into it. */
+  up: number;
+  down: number;
+  /** Heights rise in steps of this share of a block (1: whole cubes). */
+  tier: number;
+  /** Drawn over everything near (true), or hidden behind what stands nearer (false). */
+  overWorld: boolean;
+  /** Most blocks one ray crosses (cost cap on the graphics card). */
+  steps: number;
+  look: {
+    /** Light of its own (share of its colour), more at night, so it reads in the dark. */
+    glow: number;
+    nightGlow: number;
+    /** How much the sun and its own light shade its faces, and how dark its sides are. */
+    sunShade: number;
+    sides: number;
+    /** Earth showing on the sides under the top blocks, reached `soilDepth` blocks down. */
+    soil: Rgb;
+    soilDepth: number;
+    /** Colour drift from block to block (share), and darker leaves on wooded blocks. */
+    patch: number;
+    leaves: number;
+    /** Water: how much it glints and how fast. */
+    water: { glint: number; speed: number };
+    /** Thin light along every block's edge (colour, width as a share of a block, strength). */
+    line: Rgb;
+    lineWidth: number;
+    lineGlow: number;
+    /** The rim's glow (colour, strength, width in blocks). */
+    rim: Rgb;
+    rimGlow: number;
+    rimWidth: number;
+    /** Faint bands of light rising through it (per metre, metres a second, strength). */
+    scan: { density: number; speed: number; glow: number };
+    /** A beam sweeping round over the land like a lighthouse (seconds a turn, width as share of a turn, strength). */
+    sweep: { seconds: number; width: number; glow: number };
+    /** Share of pixels drawn (the rest dithered away: a hint of see-through). */
+    opacity: number;
+  };
+  /** Marks on it: beams over places and friends (radius, height in metres, glow), your own arrow, how many places and names. */
+  marks: { beam: number; beamHeight: number; beamGlow: number; pulse: number; you: number; places: number; names: number };
+  /** Opening: seconds, the width of the growing edge (metres), the share of it drawn as bare outlines, the rise's overshoot,
+   * and how much of the knee height it climbs up from your feet. */
+  open: { seconds: number; band: number; wire: number; overshoot: number; lift: number };
+  /** Closing: seconds (it sinks back to your feet from the rim inwards). */
+  close: { seconds: number };
+}

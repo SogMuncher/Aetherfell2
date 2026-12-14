@@ -8,6 +8,7 @@ import { Viewport } from './viewport';
 import { LEVEL_CELL, TerrainLod } from './raycaster/terrainLod';
 import { farColours } from './raycaster/lodLooks';
 import { project } from './raycaster/camera';
+import { MiniMap, type MiniLabel } from './miniMap';
 import type { Camera, Projection } from './raycaster/camera';
 import { SpriteRenderer } from './entities/spriteRenderer';
 import { ViewModel, type ViewFrame } from './entities/viewModel';
@@ -82,6 +83,8 @@ export class Renderer {
   private afloat = false;
   private hitFlash = new Map<number, number>();
   lastProjection: Projection | null = null;
+  /** The map (M): the knee-high miniature of the land round you; `open` is set from the interface. */
+  readonly miniMap = new MiniMap();
   lastEnv: Env | null = null;
   stats = { gpuMs: 0, totalMs: 0 };
   /** Look options from the settings menu (main.ts keeps these up to date). */
@@ -224,12 +227,20 @@ export class Renderer {
     this.fogStirs.collect(this.wakes.bodies, tiles, env.open ? state.weather.wind : null, this.time);
     const wind = state.weather.wind;
     this.particles.update(f.dt, wind, tiles, state.volume);
+    const mx = me ? lerp(me.prev.x, me.pos.x, f.selfAlpha ?? f.alpha) : cx;
+    const my = me ? lerp(me.prev.y, me.pos.y, f.selfAlpha ?? f.alpha) : cy;
+    const miniMap = this.miniMap.step(f.dt, state, me, mx, my, me ? lerp(me.prevZ, me.z, f.selfAlpha ?? f.alpha) : cz, tiles.ground(mx, my));
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.options.fovDegrees,
-      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind, swim: this.afloat }) : null, realm: state.realm, time: this.time, ripples: this.ripples, fogStirs: this.fogStirs,
+      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind, swim: this.afloat }) : null, realm: state.realm, time: this.time, ripples: this.ripples, fogStirs: this.fogStirs, miniMap,
       post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : 0, levels: this.options.colourLevels, fx: this.options.fx },
     });
     return true;
+  }
+
+  /** Names over the map's marks, placed on screen this frame (0..1 of the view across and down). */
+  get mapLabels(): readonly MiniLabel[] {
+    return this.gpu?.mapLabels ?? [];
   }
 
   /** Your own hands in the view: the held item, and over it the glider while it is open. */

@@ -50,6 +50,7 @@ import { pieceItems } from './pieces';
 import { TILES, TILE_IDS } from './tiles';
 import { VIEWMODEL } from './viewmodel';
 import { VIEW_FEEL } from './viewFeel';
+import { MINI_MAP } from './miniMap';
 import { MOVES } from './moves';
 import { POSTURES } from './postures';
 import { WORLD } from './world';
@@ -131,6 +132,7 @@ export const CONTENT: Content = {
   particles: PARTICLES,
   viewmodel: VIEWMODEL,
   viewFeel: VIEW_FEEL,
+  miniMap: MINI_MAP,
   moves: MOVES,
   postures: POSTURES,
 };

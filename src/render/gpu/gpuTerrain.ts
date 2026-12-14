@@ -92,10 +92,10 @@ export class GpuTerrain {
     return ch ? (ch.kind[(ty - ch.cy * CHUNK_SIZE) * CHUNK_SIZE + (tx - ch.cx * CHUNK_SIZE)] ?? 255) : 255;
   }
 
-  /** A level's heights (r ground, g canopy x0.1, b buildings x0.1) for passes that walk the land (sun shadows far away). */
-  heights(L: number): { tex: WebGLTexture; ox: number; oy: number; cs: number } | null {
+  /** A level's heights (r ground, g canopy x0.1, b buildings x0.1) and colours (a: water) for passes that walk the land (sun shadows far away, the map's miniature). */
+  heights(L: number): { tex: WebGLTexture; col: WebGLTexture; ox: number; oy: number; cs: number } | null {
     const l = this.levels[L];
-    return l && l.valid ? { tex: l.hTex, ox: l.ox, oy: l.oy, cs: l.cs } : null;
+    return l && l.valid ? { tex: l.hTex, col: l.cTex, ox: l.ox, oy: l.oy, cs: l.cs } : null;
   }
 
   forget(): void {

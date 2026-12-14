@@ -1,5 +1,5 @@
 // GameUI: owns the HUD and every window, opens and closes them, routes sim events to them.
-import type { ItemId, SimEvent, SimState, WorldSampler } from '../../types';
+import type { ItemId, SimEvent, SimState } from '../../types';
 import { CONTENT, itemDef, spellFor } from '../../content';
 import { LAYOUT_CSS } from './layout';
 import { dressPieces, el, piecesCss, setHtml, setText, themeCss } from './pieces';
@@ -9,7 +9,7 @@ import { drawDialogue, drawJournal } from './pages';
 import { buildTitleMenu } from './titleMenu';
 import { Runebook } from './runebook';
 import { CraftWindow } from './craftWindow';
-import { MapWindow } from './mapWindow';
+import { MapLabels } from './mapLabels';
 import { makeMovable } from './movable';
 import { BagWindow } from './bag';
 import { promptText } from './prompt';
@@ -31,7 +31,7 @@ export class GameUI {
   private hud: Hud;
   private book: Runebook;
   private making: CraftWindow;
-  private map: MapWindow;
+  private map: MapLabels;
   private prompt: HTMLElement;
   private readonly news: News;
   private dialogue: HTMLElement;
@@ -59,7 +59,6 @@ export class GameUI {
   constructor(
     host: HTMLElement,
     private readonly cb: UiCallbacks,
-    sampler: () => WorldSampler | null,
     hasSave: boolean,
     store: SettingsStore,
   ) {
@@ -96,7 +95,7 @@ export class GameUI {
     this.bag.dollAt = (x, y) => this.doll.contains(x, y);
     this.bag.dollSlotAt = (x, y) => this.doll.slotAt(x, y);
     this.bag.dollOpen = () => this.doll.open;
-    this.map = new MapWindow(host, sampler, () => this.toggle('map'));
+    this.map = new MapLabels(host);
     this.debugEl = el('div', 'debug hidden', host);
     this.downedEl = el('div', 'downed hidden', host, 'You are down…');
     this.menuEl = el('div', 'panel menu', host);
@@ -118,9 +117,14 @@ export class GameUI {
     this.settings.toggle(false);
   }
 
+  /** True while the map's miniature is wanted open (it leaves the mouse to look round it). */
+  get mapOpen(): boolean {
+    return this.map.open;
+  }
+
   /** True while a panel that needs the mouse is open. */
   get blocking(): boolean {
-    return this.menuOpen || this.settings.open || this.sideMode !== null || this.map.open || this.book.open || this.making.open || this.bag.open || this.doll.open || this.store.open || !this.dialogue.classList.contains('hidden');
+    return this.menuOpen || this.settings.open || this.sideMode !== null || this.book.open || this.making.open || this.bag.open || this.doll.open || this.store.open || !this.dialogue.classList.contains('hidden');
   }
 
   /** The frame-rate and details corner (F3, or the Video setting). */
@@ -263,12 +267,12 @@ export class GameUI {
       this.bag.update(e, f.proj, f.state);
       this.store.update(f.state, e);
       this.doll.update(this.store.mate(f.state) ?? e);
-      if (this.map.open) this.map.update(f.state, e);
     }
     this.hud.update(f.state, f.local, f.quick, f.net);
     if (this.debugOn) setText(this.debugEl, `${f.fps.toFixed(0)} fps\n${f.debug}`);
     this.settings.update(f.state, f.local, f.net.role, !this.menuOpen);
     this.says.update(f.state, f.proj);
+    this.map.update(f.mapLabels);
   }
 
   /** A quick key was pressed: its pouch lights up (or shakes red when it is empty). */
