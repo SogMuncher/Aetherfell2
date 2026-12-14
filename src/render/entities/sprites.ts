@@ -10,6 +10,10 @@ export interface Sprite {
   /** Size in metres when drawn in the world. */
   worldW: number;
   worldH: number;
+  /** Metres the picture reaches below the thing's foot (a thing painted from above shows its near edge lower). */
+  foot?: number;
+  /** Per pixel, how far toward the viewer the surface shown stands in front of the picture's plane, 0..255 of worldW / 2. */
+  near?: Uint8Array;
   /**
    * Colour regions, when the picture has them: per pixel, which region (1..) it belongs to, or 0
    * for its own colour in `px`. The drawer fills region pixels from the individual's colours.
