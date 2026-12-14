@@ -1,6 +1,7 @@
 // Room sound: the traced space (acoustics.ts) drives one echo network and early reflections off the real walls
 import type { Entity } from '../types';
 import { Acoustics, type Space, type SoundWorld } from './acoustics';
+import { kRate } from './kRate';
 
 /** The echo: a diffuser, then eight delay lines fed back through a lossless mix; each line loses per pass what the traced echo time asks. */
 const REVERB = {
@@ -65,7 +66,7 @@ export class RoomVerb {
     REVERB.lines.forEach((sec, i) => {
       const delay = ctx.createDelay(0.1);
       delay.delayTime.value = sec;
-      const shelf = ctx.createBiquadFilter();
+      const shelf = kRate(ctx.createBiquadFilter());
       shelf.type = 'highshelf';
       shelf.frequency.value = REVERB.split;
       const gain = ctx.createGain();
@@ -86,7 +87,7 @@ export class RoomVerb {
     this.wet.connect(out);
     for (let i = 0; i < 8; i++) {
       const delay = ctx.createDelay(0.5);
-      const lp = ctx.createBiquadFilter();
+      const lp = kRate(ctx.createBiquadFilter());
       lp.type = 'lowpass';
       const gain = ctx.createGain();
       gain.gain.value = 0;

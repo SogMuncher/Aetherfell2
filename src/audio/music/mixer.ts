@@ -3,6 +3,17 @@
  * channel per layer, a shared hall, a long dark cavern reverb and a tempo-synced echo.
  */
 import type { StyleId } from './styles';
+import { kRate } from '../kRate';
+
+/**
+ * Glides a send or level to `v`; one going to nothing lands on exactly 0 after seven time constants (-61 dB), since a
+ * glide alone never gets there and a reverb fed even a whisper keeps working: at 0 the long cave and hall rest.
+ */
+function settle(p: AudioParam, v: number, t: number, tau: number): void {
+  p.cancelScheduledValues(t);
+  p.setTargetAtTime(v, t, tau);
+  if (v === 0) p.setValueAtTime(0, t + tau * 7);
+}
 
 export interface Channel {
   input: GainNode;
@@ -128,11 +139,11 @@ export class MusicMixer {
     const ctx = this.ctx;
     const input = ctx.createGain();
     input.gain.value = 0;
-    const tone = ctx.createBiquadFilter();
+    const tone = kRate(ctx.createBiquadFilter());
     tone.type = 'lowpass';
     tone.frequency.value = 9000;
     tone.Q.value = 0.5;
-    const shelf = ctx.createBiquadFilter();
+    const shelf = kRate(ctx.createBiquadFilter());
     shelf.type = 'highshelf';
     shelf.frequency.value = 2200;
     const swell = ctx.createGain();
@@ -157,11 +168,11 @@ export class MusicMixer {
   setStyle(style: StyleId, level: number, mix: { hall: number; cave: number; echo: number; tone: number }, t: number, fade: number): void {
     const b = this.bus(style);
     b.target = level;
-    b.input.gain.setTargetAtTime(level, t, Math.max(0.02, fade / 3));
+    settle(b.input.gain, level, t, Math.max(0.02, fade / 3));
     b.tone.frequency.setTargetAtTime(mix.tone, t, 0.8);
-    b.hall.gain.setTargetAtTime(mix.hall, t, 0.8);
-    b.cave.gain.setTargetAtTime(mix.cave, t, 0.8);
-    b.echo.gain.setTargetAtTime(mix.echo, t, 0.8);
+    settle(b.hall.gain, mix.hall, t, 0.8);
+    settle(b.cave.gain, mix.cave, t, 0.8);
+    settle(b.echo.gain, mix.echo, t, 0.8);
   }
 
   /** Tone filter on one bus moved by the moment (e.g. muffled when hurt). */
