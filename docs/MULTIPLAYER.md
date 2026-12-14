@@ -36,6 +36,8 @@
   fast one on the same link). PeerJS gives them in the game; `scripts/netKit.ts` MemoryNet gives them in memory for the checks (delay,
   a lossy or missing fast road, pairs that cannot reach each other, bytes counted each way). `src/mainCoop.ts` CoopPlay is the co-op
   half of main.ts (our player, one tick as host or guest, the guest's frame), so the checks run whole sessions through the game's own code.
+  `scripts/coopKit.ts` runs them on one test clock (50 ms a tick): `performance.now`, the game's timers and its off-thread squeezing
+  (`scripts/fflateKit.ts`) all move with it, so a check plays out the same on any machine; only ms budgets use the real clock (`machineKit`).
 - Clock: `clock/ticker.ts` steps the sim in a hidden tab; `requestAnimationFrame` only draws.
 - Same build only: `hello` and `welcome` carry `net/build.ts` BUILD (`buildPlay.mjs` writes in a hash of the code); the host answers another
   with `refuse` and the guest stops with the reason in plain words (no rejoining). Dev servers and checks match anything.
