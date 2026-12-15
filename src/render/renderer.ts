@@ -3,6 +3,7 @@ import type { JobPool } from '../jobs/jobPool';
 import type { Entity, ReadonlyTiles, SimEvent, SimState, VolumeFrame, WorldSampler } from '../types';
 import { computeEnv, LightMap, lerp, poseBetween } from './lighting';
 import { realmEase } from './env';
+import { FlashLight } from './flashLight';
 import type { Env } from './lighting';
 import { Viewport } from './viewport';
 import { LEVEL_CELL, TerrainLod } from './raycaster/terrainLod';
@@ -77,7 +78,7 @@ export class Renderer {
   private readonly wakes = new Wakes();
   private readonly fogStirs = new FogStirs();
   private readonly airWarps = new AirWarps();
-  private flash = 0;
+  private readonly flashLight = new FlashLight();
   private hurt = 0;
   private readonly jolt = new CameraJolt();
   private readonly eye = new CameraEye();
@@ -128,7 +129,7 @@ export class Renderer {
     if (e.type === 'thunder') {
       // A bolt anywhere in sight is drawn; only a near one lights up everything.
       this.gpu?.strike(e.x, e.y, this.time);
-      this.flash = Math.max(this.flash, cam ? 1 - Math.hypot(e.x - cam.x, e.y - cam.y) / 2500 : 0);
+      if (cam) this.flashLight.strike(e.x, e.y, this.time, cam.x, cam.y);
     }
     const by = e.type === 'thrown' ? state.entities.get(e.entity)?.thrownBy : null;
     if (by != null) this.sprites.thrown(by);
@@ -143,7 +144,6 @@ export class Renderer {
   render(f: FrameInput): void {
     const t0 = performance.now();
     this.time += f.dt;
-    this.flash = Math.max(0, this.flash - f.dt * 3);
     this.hurt = Math.max(0, this.hurt - f.dt * 1.2);
     for (const [k, v] of this.hitFlash) {
       if (v <= f.dt * 3) this.hitFlash.delete(k);
@@ -200,7 +200,8 @@ export class Renderer {
     // View distance: the coarsest far ground drawn (128 m cells reach about 8 km), and the clear air widens with it.
     const reach = LEVEL_CELL.indexOf(this.options.viewDistance as (typeof LEVEL_CELL)[number]);
     this.lod.reach = reach < 0 ? LEVEL_CELL.indexOf(256) : reach;
-    const env = realmEase.step(state.realm, computeEnv(state, this.flash, cx, cy, (LEVEL_CELL[this.lod.reach] ?? 128) / 128, cz), performance.now() / 1000);
+    const lit = realmEase.step(state.realm, computeEnv(state, this.flashLight.level(this.time), cx, cy, (LEVEL_CELL[this.lod.reach] ?? 128) / 128, cz), performance.now() / 1000);
+    const env = this.flashLight.light(lit, this.time, { x: cx, y: cy, z: cz }, tiles);
     // Under a roof no rain falls on you (the streaks and splashes stop). Under rock it still splashes where a skylight lets it in.
     if (!env.open) env.splash = env.rain;
     if (env.rain > 0 && !state.volume.openSky(cx, cy, cz + 0.3)) env.rain = 0;

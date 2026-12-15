@@ -16,6 +16,7 @@ import type { GpuSolid } from './gpuSolid';
 import type { GpuCasters } from './gpuCasters';
 import type { GpuFarShade } from './gpuFarShade';
 import { GpuLightSpread } from './gpuLightSpread';
+import { boltShare } from '../flashLight';
 import { BINS, GPU_LIGHT, K, LIGHT_VS, lightFs, type LightQuality } from './gpuLightShader';
 export { GPU_LIGHT, LIGHT_DEFAULT, LIGHT_LIST, type LightQuality } from './gpuLightShader';
 
@@ -139,6 +140,7 @@ export class GpuLight {
     gl.uniform1f(loc(gl, p, 'uNear'), near);
     gl.uniform1f(loc(gl, p, 'uFar'), far);
     gl.uniform1f(loc(gl, p, 'uFogDist'), env.fogDist);
+    gl.uniform1f(loc(gl, p, 'uBolt'), env.open ? boltShare(env.flash) : 0);
     gl.uniform1f(loc(gl, p, 'uCTime'), time % 3600);
     gl.uniform1i(loc(gl, p, 'uCount'), Math.max(1, Math.min(GPU_LIGHT.maxPerPixel, q.lights)));
     gl.drawArrays(gl.TRIANGLES, 0, 3);

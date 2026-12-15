@@ -62,7 +62,7 @@ export const lightFs = (q: LightQuality): string => `#version 300 es
 #define LAMP_SHADOWS ${q.lampShadows ? 1 : 0}
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
 uniform sampler2D uAlb, uNrm, uDepth, uLights;
-uniform vec3 uEye, uFwd, uRight, uUp, uSunDir, uSun, uAmb; uniform vec2 uTan, uSize, uBin0; uniform float uNear, uFar, uFogDist, uSealed; uniform int uCount;
+uniform vec3 uEye, uFwd, uRight, uUp, uSunDir, uSun, uAmb; uniform vec2 uTan, uSize, uBin0; uniform float uNear, uFar, uFogDist, uSealed, uBolt; uniform int uCount;
 ${SOLID_UNIFORMS}
 ${CASTER_SHADER}
 ${SOLID_SHADER}
@@ -154,7 +154,7 @@ void main(){
     if (sd.z > 0.0 && nearW < 1.0) vis = mix(landSun(from, sd, false), vis, nearW);
 #endif
     if (shaped && vis > 0.0 && nearW > 0.0) vis *= selfShade(p, sd, ${GPU_SPRITE_LIGHT.len.toFixed(2)}, jit);
-    L += uSun * ndl * vis * cloudShade(p);
+    L += uSun * ndl * vis * mix(cloudShade(p), 1.0, uBolt); // a lightning flash comes from under the clouds
     sunVis = vis;
   }
   // Sunlit water throws a moving net of light on its shallow bed and on the walls and banks beside it.
