@@ -2,7 +2,7 @@
 import type { ReadonlyTiles, SimState } from '../../types';
 import { CONTENT, thingDef } from '../../content';
 import { BREATH } from '../../content/particles';
-import { heatAt } from '../../sim/world/climate';
+import { landChill } from '../../sim/world/feltCold';
 import type { Env } from '../env';
 import { fx, type KindMote } from './particleKinds';
 import type { NearBody } from './wakes';
@@ -11,8 +11,7 @@ const B = BREATH;
 
 /** How far under the cold line the air is where the eye stands (0: warm enough that no breath shows). */
 export function chillAt(state: SimState, tiles: ReadonlyTiles, env: Pick<Env, 'open' | 'night'>, x: number, y: number): number {
-  if (!env.open) return 0;
-  return Math.max(0, B.cold + B.night * env.night - heatAt(state.seed, x, y, tiles.ground(x, y)));
+  return landChill(state.seed, x, y, tiles.ground(x, y), env.open, env.night);
 }
 
 /** Each breathing body near the eye breathes out once per its breath (faster when it runs), a small puff out of its mouth. */

@@ -1,9 +1,9 @@
 // Your own body in trouble, as the whole view shows it: badly hurt (colour drains, the edges beat red with your heart) and
 // freezing (frost creeps in from the edges, melting back by a fire). Numbers in content/screenFeel.ts; drawn in gpuPost.
 import type { Entity, ReadonlyTiles, SimState } from '../types';
-import { unpackKey, unpackSpot } from '../types';
 import { CONTENT } from '../content';
 import { chillAt } from './vfx/breath';
+import { feltCold } from '../sim/world/feltCold';
 import type { Env } from './env';
 
 /** What the finishing pass gets: wound (drain, red edge now, reach) and frost (amount, grain, cover) and their colours. */
@@ -57,26 +57,6 @@ export class ScreenFeel {
 
   /** How frosted the view should be here and now, 0..most: the land's chill, wet clothes, cold on you, less by a fire. */
   private chill(state: SimState, tiles: ReadonlyTiles, env: Pick<Env, 'open' | 'night'>, me: Entity): number {
-    const C = CONTENT.screenFeel.cold;
-    const st = me.status;
-    if ((st[C.warmStatus] ?? 0) > 0) return 0;
-    let c = ((chillAt(state, tiles, env, me.pos.x, me.pos.y) - C.start) / (C.full - C.start)) * ((st.wet ?? 0) > 0 ? C.wet : 1);
-    for (const [id, v] of Object.entries(C.statuses)) if ((st[id] ?? 0) > 0) c = Math.max(c, v);
-    if (c <= 0) return 0;
-    let fire = 0;
-    const r2 = C.reach * C.reach;
-    const near = (x: number, y: number): void => {
-      const dd = sq(x - me.pos.x) + sq(y - me.pos.y);
-      if (dd < r2) fire += C.perFire * (1 - Math.sqrt(dd) / C.reach);
-    };
-    for (const k of state.burning) {
-      const p = unpackKey(k);
-      near(p.x, p.y);
-    }
-    for (const k of state.volume.burningCells) {
-      const p = unpackSpot(k);
-      near(p.x, p.y);
-    }
-    return Math.max(0, Math.min(C.most, c) * (1 - Math.min(1, fire)));
+    return feltCold(state, me, chillAt(state, tiles, env, me.pos.x, me.pos.y));
   }
 }

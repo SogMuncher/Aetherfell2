@@ -1,9 +1,7 @@
 // Travellers' hunger, tiredness and cold while the world's Traveller needs switch is on: they grow, ease and slow stamina and healing
 import type { Entity, SimContext, SimSystem } from '../../types';
-import { unpackKey, unpackSpot } from '../../types';
 import { isNight, skyOver, ticksPerHour } from '../../content';
-import { BREATH } from '../../content/particles';
-import { heatAt } from './climate';
+import { feltCold, landChill } from './feltCold';
 
 /**
  * One look a second (rules.travel.every), travellers only. Hunger and rest grow by their perDay in content/needs.ts,
@@ -90,27 +88,7 @@ function clear(ctx: SimContext, e: Entity): void {
  * cold on the body, less by a fire, none while warmed by a hot drink. */
 function chillOn(ctx: SimContext, e: Entity): number {
   const { state, content } = ctx;
-  const C = content.screenFeel.cold;
-  const st = e.status;
-  if ((st[C.warmStatus] ?? 0) > 0) return 0;
   const open = skyOver(content, state.realm) && state.volume.openSky(e.pos.x, e.pos.y, e.z + 1.8);
-  const land = open ? Math.max(0, BREATH.cold + (isNight(content.rules.day, state.weather.time) ? BREATH.night : 0) - heatAt(state.seed, e.pos.x, e.pos.y, ctx.tiles.ground(e.pos.x, e.pos.y))) : 0;
-  let c = ((land - C.start) / (C.full - C.start)) * ((st.wet ?? 0) > 0 ? C.wet : 1);
-  for (const [id, v] of Object.entries(C.statuses)) if ((st[id] ?? 0) > 0) c = Math.max(c, v);
-  if (c <= 0) return 0;
-  let fire = 0;
-  const r2 = C.reach * C.reach;
-  const near = (x: number, y: number): void => {
-    const dd = (x - e.pos.x) ** 2 + (y - e.pos.y) ** 2;
-    if (dd < r2) fire += C.perFire * (1 - Math.sqrt(dd) / C.reach);
-  };
-  for (const k of state.burning) {
-    const p = unpackKey(k);
-    near(p.x, p.y);
-  }
-  for (const k of state.volume.burningCells) {
-    const p = unpackSpot(k);
-    near(p.x, p.y);
-  }
-  return Math.max(0, Math.min(C.most, c) * (1 - Math.min(1, fire)));
+  const night = isNight(content.rules.day, state.weather.time) ? 1 : 0;
+  return feltCold(state, e, landChill(state.seed, e.pos.x, e.pos.y, ctx.tiles.ground(e.pos.x, e.pos.y), open, night));
 }
