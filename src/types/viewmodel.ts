@@ -97,16 +97,21 @@ export interface ViewmodelDef {
     drop: number;
     blade: { from: readonly [number, number, number]; hit: readonly [number, number, number]; to: readonly [number, number, number] };
     roll: { side: number; down: number };
+    /** The follow-through: how far past the hit the hand travels and sinks (shares of `travel` and `sink`); the arm, not the wrist, carries the blade there. */
+    follow: { travel: number; sink: number };
   };
   /**
    * How it moves between poses: `aim` and `home` are how fast (1/s) it settles on the wound-up pose while you
    * turn the mouse, and back to rest after a blow; `draw` = how much further back (share of the arc) a full
    * charge draws it; `windReach` = how far (radians) past the thrust's radius the view must turn from where the blow began to
    * wind fully into a cut; `hold` = how far (m) at most the hand reaches back toward where the blow began; `lag` = how far the tip trails the hand into the blow and whips past it after;
+   * `whip` = how far the tip runs ahead of the hand after the hit; `edge` (0..1) = how much of the blade's turn after the hit the
+   * arm carries (the wrist holding its angle, the edge in line with the cut), reached `settle` of the way into the follow-through; `turn` = how many times the arm's own turn round the pivot the blade turns
+   * through it (shoulder and elbow together sweep it further than the hand's path alone);
    * `through` = share of the recovery spent following through; `tapWind` = share of a quick tap spent drawing back;
    * `ease` = seconds over which the way home after the follow-through picks up speed (so the blade never jerks back from a standstill).
    */
-  motion: { aim: number; home: number; draw: number; lag: number; through: number; tapWind: number; windReach: number; hold: number; ease: number };
+  motion: { aim: number; home: number; draw: number; lag: number; whip: number; edge: number; settle: number; turn: number; through: number; tapWind: number; windReach: number; hold: number; ease: number };
   /** The hand dips when carrying something in the other. */
   carry: { y: number };
   /**
@@ -196,12 +201,22 @@ export interface ViewmodelDef {
    * and its strength. It runs from the tip in to `root` of the way to the hand, narrowing as it ages to `tail` of that width; `fade` = how
    * fast it fades with age (power); `body` = its inner glow, `edge` = a brighter band `width` of the way in along the tip's own path.
    * Each step of the tip is cut into pieces about `bend` screen heights long (at most `pieces`) so the curve stays round at any frame rate.
+   * What a blow drags after it (see `bite`) is painted over it at `smear` strength, and a fully smeared trail lasts `linger` times as long.
    */
-  trail: { time: number; from: number; strength: number; root: number; tail: number; fade: number; body: number; edge: { width: number; strength: number }; bend: number; pieces: number };
+  trail: { time: number; from: number; strength: number; root: number; tail: number; fade: number; body: number; edge: { width: number; strength: number }; bend: number; pieces: number; smear: number; linger: number };
   /** A gleam that runs from the grip to the tip as a blow lands its swing: over `time` s, `size` screen heights across, at `strength`. */
   glint: { time: number; size: number; strength: number };
   /** The flash, sparks and shock that mark a blow: how long they last (s), how many sparks per unit of power, how far they fly (screen heights). */
   impact: { flash: number; sparks: number; fly: number; gravity: number };
+  /**
+   * How a blow you land meets what it struck: a body that bleeds (`flesh`), caught on a guard (`hard`), else its material,
+   * `soft` to `hard` by its hardness. `colour` = what the trail drags after the blow (packed; null: the material's own dust,
+   * none if it has none), `smear` = how much of the trail it takes over, fading over `time` s; `drops`/`sparks` = how many fly
+   * off the tip as it cuts on; `sink` = how far (m) the blade presses on into it while the blow is held (hitstop), `shake` =
+   * how hard (m) it trembles there; `drag` = how slowly it cuts on through after (0..1); `ring` = how hard the weapon rings
+   * back (times the usual). `body`: the struck body trembles `shake` m side to side, `hz` a second, while the blow holds it.
+   */
+  bite: { flesh: BiteLook; soft: BiteLook; hard: BiteLook; body: { shake: number; hz: number } };
   /** A held torch's fire (render/entities/viewFlame.ts). */
   flame: ViewFlameDef;
 }
@@ -233,4 +248,17 @@ export interface ViewFlameDef {
   bands: readonly { heat: number; colour: number; alpha: number }[];
   halo: { size: number; strength: number };
   cinders: { rate: number; rise: number; spread: number; life: readonly [number, number] };
+}
+
+/** One kind of meeting between a blade and what it struck (ViewmodelDef['bite']). */
+export interface BiteLook {
+  colour: number | null;
+  smear: number;
+  time: number;
+  drops: number;
+  sparks: number;
+  sink: number;
+  shake: number;
+  drag: number;
+  ring: number;
 }

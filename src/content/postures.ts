@@ -1,4 +1,4 @@
-// Body states seen from outside as data rows: gliding, climbing, swimming, treading water, in the air, sidestepping, squared up to a foe, casting (left hand)
+// Body states seen from outside as data rows: reeling from a blow, gliding, climbing, swimming, treading water, in the air, sidestepping, squared up to a foe, casting (left hand)
 import type { PostureDef, Turn } from '../types';
 import { ABOARD_POSTURES } from './posturesAboard';
 
@@ -16,6 +16,36 @@ const REACH: Turn[] = [[-168, 0, 8], [-140, 0, 6], [-100, 0, 6], [-130, 0, 8]];
 const REACH_FORE: Turn[] = [[-15, 0, 0], [-45, 0, 0], [-85, 0, 0], [-50, 0, 0]];
 
 export const POSTURES: Readonly<Record<string, PostureDef>> = {
+  // Staggered by a blow (hitstun): rocked back on its heels, chest and head thrown back, arms flung out to catch its balance.
+  reel: {
+    when: ['reeling'],
+    frames: 2,
+    drive: 'time',
+    pace: 0.5,
+    roles: {
+      torso: [[-12, 6, 0], [-16, 8, 0]],
+      head: [[-16, 0, 6], [-20, 0, 8]],
+      arm: [[-40, 0, 32], [-52, 0, 38]],
+      fore: [[-25, 0, 0], [-35, 0, 0]],
+      off: [[-44, 0, -34], [-56, 0, -40]],
+      offFore: [[-30, 0, 0], [-40, 0, 0]],
+    },
+    tilt: [-8, -10],
+    at: 0.3,
+  },
+  // A four-legged body staggered: reared back onto its haunches, head flung up, forelegs braced out front.
+  rear: {
+    when: ['reeling'],
+    frames: 2,
+    drive: 'time',
+    pace: 0.5,
+    roles: {
+      neck: [[-18, 0, 0], [-24, 0, 0]],
+      foreleg: [[-22, 0, -8], [-26, 0, -8]],
+      hindleg: [[12, 0, -6], [14, 0, -6]],
+    },
+    tilt: [-6, -8],
+  },
   // Hanging under the glider: both hands up on its bar, body leaning into the air, legs trailing and swaying.
   glide: {
     when: ['gliding'],

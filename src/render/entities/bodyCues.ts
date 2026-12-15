@@ -39,6 +39,8 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (a?.sheet.channel) cues.add('casting');
   if (a?.working) cues.add('working');
   if (sidestep) cues.add('sidestep');
+  // Staggered by a blow (hitstun): it reels back.
+  for (const id in e.status) if ((e.status[id] ?? 0) > 0 && CONTENT.statuses[id]?.tags?.includes('stun')) cues.add('reeling');
   stanceNow = manning(e, world);
   if (stanceNow) cues.add('manning');
   // Squared up, a blow keeps the guard's footing under it (the arms play the blow over it).

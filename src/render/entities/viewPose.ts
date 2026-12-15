@@ -145,8 +145,59 @@ export function swingIn(a: SwingArcDef, st: SwingStart, u: number, tapWind: numb
   return p;
 }
 
-/** After the hit: the follow-through, `f` (0..1) of it, slowing down, the tip whipping a little ahead of the hand. */
-export function swingOut(a: SwingArcDef, f: number, lag: number): Pose3 {
+/** Turns unit `v` by `times` the turn that carries unit `a` onto unit `b` (about the line square to both). */
+function turnBy(a: readonly number[], b: readonly number[], v: readonly number[], times = 1): [number, number, number] {
+  const a0 = a[0] ?? 0, a1 = a[1] ?? 0, a2 = a[2] ?? 0;
+  const b0 = b[0] ?? 0, b1 = b[1] ?? 0, b2 = b[2] ?? 0;
+  const v0 = v[0] ?? 0, v1 = v[1] ?? 0, v2 = v[2] ?? 0;
+  const kx = a1 * b2 - a2 * b1, ky = a2 * b0 - a0 * b2, kz = a0 * b1 - a1 * b0;
+  const l = Math.hypot(kx, ky, kz);
+  if (l < 1e-6) return [v0, v1, v2];
+  const ux = kx / l, uy = ky / l, uz = kz / l;
+  const an = Math.atan2(l, a0 * b0 + a1 * b1 + a2 * b2) * times;
+  const s = Math.sin(an);
+  const c = Math.cos(an);
+  const d = ux * v0 + uy * v1 + uz * v2;
+  // Rodrigues: v cos + (u x v) sin + u (u.v)(1 - cos).
+  return norm([
+    v0 * c + (uy * v2 - uz * v1) * s + ux * d * (1 - c),
+    v1 * c + (uz * v0 - ux * v2) * s + uy * d * (1 - c),
+    v2 * c + (ux * v1 - uy * v0) * s + uz * d * (1 - c),
+  ]);
+}
+
+/** Away from the swing's pivot to the hand (unit): the way the whole arm points as it carries the blade round. */
+function armWay(a: SwingArcDef, h: Pose3): [number, number, number] {
+  return norm([h.x - a.pivot[0], h.y - a.pivot[1], h.z - a.pivot[2]]);
+}
+
+/**
+ * After the hit: the follow-through, `f` (0..1) of it, slowing down. `edge` (0..1) of the blade's turn after the hit
+ * comes from the arm swinging round the pivot, the wrist holding the angle it struck at (reached `settle` of the way
+ * in), so the edge stays in line with the cut instead of the wrist rolling over.
+ */
+export function swingOut(a: SwingArcDef, f: number, lag: number, edge = 0, settle = 0.2, turn = 1): Pose3 {
   const e = 1 - Math.pow(1 - clamp01(f), 2.2);
-  return arcAt(a, 1 + e, 1 + Math.min(1, e + lag * e * (1 - e)));
+  const p = arcAt(a, 1 + e, 1 + Math.min(1, e + lag * e * (1 - e)));
+  const k = edge * smooth(e / Math.max(1e-3, settle));
+  if (k <= 0) return p;
+  const h = arcAt(a, 1);
+  const d = slerp([p.dx, p.dy, p.dz], turnBy(armWay(a, h), armWay(a, p), [h.dx, h.dy, h.dz], turn), k);
+  p.dx = d[0];
+  p.dy = d[1];
+  p.dz = d[2];
+  return p;
+}
+
+/**
+ * The way the hand's heel faces through the follow-through: `fore` (the forearm's way, unit, at the hit) carried round with
+ * the arm as the blade is, so hand and blade turn as one and the grip never rolls; `k` is how much it counts (as swingOut's edge).
+ */
+export function heldWay(a: SwingArcDef, f: number, edge: number, settle: number, turn: number, fore: readonly number[], out: { x: number; y: number; z: number; k: number }): void {
+  const e = 1 - Math.pow(1 - clamp01(f), 2.2);
+  const v = turnBy(armWay(a, arcAt(a, 1)), armWay(a, arcAt(a, 1 + e)), fore, turn);
+  out.x = v[0];
+  out.y = v[1];
+  out.z = v[2];
+  out.k = edge * smooth(e / Math.max(1e-3, settle));
 }
