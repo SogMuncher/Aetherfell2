@@ -285,6 +285,12 @@ check('content still validates', validateContent(CONTENT).length === 0, validate
   check('a spark warms dry grass without lighting it', sim.matter.get('temp', X + 1, Y + 2, GROUND_Z) > 0 && sim.matter.get('fire', X + 1, Y + 2, GROUND_Z) === 0);
   run(sim, 1500);
   check('and the warmth fades back to the surroundings', sim.matter.get('temp', X + 1, Y + 2, GROUND_Z) === 0 && !sim.state.temp.has(spotKey(X + 1, Y + 2, GROUND_Z)));
+  // Far from everyone, by the clock: heat is forgotten, cold waits at 0 to thaw what it froze when someone comes back.
+  const [hot, cold] = [spotKey(X + 4000, Y, GROUND_Z), spotKey(X + 4000, Y + 2, GROUND_Z)];
+  sim.state.temp.set(hot, 20);
+  sim.state.temp.set(cold, -20);
+  run(sim, 25 * CONTENT.rules.temperature.every);
+  check('heat far from everyone fades too, and cold waits at 0', !sim.state.temp.has(hot) && sim.state.temp.get(cold) === 0, `${sim.state.temp.get(hot)} / ${sim.state.temp.get(cold)}`);
 }
 
 console.log(failures() === 0 ? 'matter checks passed' : `${failures()} matter checks FAILED`);

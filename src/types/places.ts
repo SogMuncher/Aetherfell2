@@ -116,8 +116,8 @@ export interface PlaceRules {
   forget: number;
   /** A new record's purse, in silver per seat of the place (a guess at its folk). */
   purse: number;
-  /** Newcomers: a place at least this safe takes in one newcomer to an empty seat with this chance a day. */
-  settle: { safety: number; perDay: number };
+  /** Newcomers: a place at least this safe takes in one newcomer to an empty seat with this chance a day, `each` more for every other empty seat (empty houses draw families). */
+  settle: { safety: number; perDay: number; each: number };
   /** Metres round a place within which a deed done there counts for it (beyond its radius). */
   reach: number;
   goods: GoodsRules;
