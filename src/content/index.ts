@@ -4,6 +4,7 @@ import { BIOMES } from './biomes';
 import { BRAINS, FACTIONS, HABITATS } from './living';
 import { CREWS, CREW_POSTS } from './crews';
 import { VOYAGES } from './voyages';
+import { PLACE_EVENTS } from './places';
 import type { Content } from '../types';
 import { EFFECTS } from './effects';
 import { PARTICLES } from './particles';
@@ -113,6 +114,7 @@ export const CONTENT: Content = {
   crews: CREWS,
   crewPosts: CREW_POSTS,
   voyages: VOYAGES,
+  places: PLACE_EVENTS,
   factions: FACTIONS,
   loot: LOOT,
   habitats: HABITATS,

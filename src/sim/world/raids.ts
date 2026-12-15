@@ -76,6 +76,7 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
       made++;
     }
   }
+  if (made && place && def.note) ctx.state.queues.places.push({ place: place.id, what: def.note });
   if (made && def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', place?.name ?? 'the road') });
   return made;
 }

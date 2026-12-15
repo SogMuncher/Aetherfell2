@@ -9,6 +9,8 @@ import type { SiteId, ThingId } from './ids';
  */
 export interface RaidDef {
   name: string;
+  /** A note it leaves on the record of the place it falls on (content/places.ts). */
+  note?: string;
   /** What it falls on: a traveller on a way between places, or a lived-in place. */
   mark: 'road' | 'place';
   /** Place raids: the kinds of place it falls on. */
