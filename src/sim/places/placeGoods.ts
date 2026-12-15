@@ -5,6 +5,7 @@ import { itemDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { foodIn, isFood, shortage, wantsAt, wantsOf, type PlaceWants } from '../stores';
 import { putQuests } from './placeQuests';
+import { mendWants } from './aftermath';
 
 /**
  * Runs with the records' upkeep (every `rules.places.every` ticks), only for places whose folk are about: one pass over
@@ -57,6 +58,8 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, w: PlaceWants): void {
       if (n > 0 && removeItem(goods, s.id, n)) addItem(rack, s.id, n);
     }
   }
+  // What fire took is mended from the store: it keeps what that wants.
+  for (const [id, n] of mendWants(content, b)) w.want.set(id, (w.want.get(id) ?? 0) + n);
   trim(content, goods, w);
 }
 
@@ -91,7 +94,9 @@ export function moveGoods(ctx: SimContext, b: PlaceBook, n: PlaceNote, def: Plac
   if (def.take) for (const s of [...goods]) removeItem(goods, s.id, Math.round(s.count * def.take));
   if (!def.bring) return;
   const { state, content } = ctx;
-  const w = wantsAt(state, content, n.place);
+  const at = wantsAt(state, content, n.place);
+  const w = { ...at, want: new Map(at.want) };
+  for (const [id, k] of mendWants(content, b)) w.want.set(id, (w.want.get(id) ?? 0) + k);
   const lacks = (id: string): number => {
     const { want, have } = shortage(content, goods, w, id);
     return Math.ceil(Math.max(0, want - have) * (def.bring ?? 0));

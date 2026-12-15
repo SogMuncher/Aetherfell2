@@ -112,6 +112,13 @@ export const TALK: TalkDef = {
     left: 'As you like. I will find my own way home.',
   },
   watch: { seconds: 40, pass: 8, yes: 'At this hour? Go on then, be quick about it.', barred: 'It is barred for the night. Ask a guard to open it.' },
+  after: {
+    douse: ['Fire! Bring water!', 'Quick, before it spreads!', 'Wet it down, wet it all down!'],
+    look: ['What was that?', 'Who is there?', 'I heard something over here.'],
+    body: ['Oh no. It is {name}.', 'Gods, {name}...', 'Someone fetch help. It is {name}.'],
+    bury: ['Rest easy, {name}.', 'We will not forget you, {name}.', 'Sleep now, {name}.'],
+    mend: ['This beam will do.', 'Good as new, near enough.', 'One more board and it is done.'],
+  },
   law: {
     cry: { pilfered: ['Thief! Guards!', 'Hey! Put that back!', 'Stop, thief!'], killed: ['Murder! Murder! Guards!', 'Help! They have killed someone!', 'Guards! Guards!'] },
     stop: ['You there! Stop. You owe the watch {fine} silver. Pay up or answer for it.', 'Hold it right there. {fine} silver for what you did, or we do this the hard way.', 'Not so fast. The watch wants {fine} silver from you.'],

@@ -161,6 +161,20 @@ export class Matter implements MatterAccess {
     if (to && z === Math.floor(this.tiles.ground(x + 0.5, y + 0.5)) && !this.tiles.info(x, y).liquid) this.tiles.setKind(x, y, kind);
   }
 
+  shapeAt(x: number, y: number, z: number): number {
+    return z === GROUND_Z ? 0 : this.vol.shapeAt(x, y, z);
+  }
+
+  restore(x: number, y: number, z: number, shape: number, kind: TileKind): void {
+    if (z === GROUND_Z) this.tiles.setKind(x, y, kind);
+    else if (shape !== 0) {
+      this.vol.set(x, y, z, shape, kind);
+      this.set('fuel', x, y, z, TILES[kind]?.fuel ?? 0);
+    }
+    this.set('soot', x, y, z, 0);
+    this.set('wear', x, y, z, 0);
+  }
+
   exposed(x: number, y: number, z: number): boolean {
     return z === GROUND_Z ? this.vol.openSky(x, y, this.tiles.ground(x + 0.5, y + 0.5)) : this.vol.openSky(x, y, z + 1);
   }

@@ -62,6 +62,7 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
   const seen: Seen[] = [];
   const items: { e: Entity; d: number }[] = [];
   const props: { e: Entity; d: number }[] = [];
+  if (me.ai.likes && !caught.has(me)) catchUp(ctx.content, me);
   const ways = waysOf(brain, me.ai.likes, ctx.content, me.actor.sheet.needs);
   const looks = ways.some((b) => b.do === 'grab');
   const handles = ways.some((b) => b.do === 'lift' || b.do === 'smash' || b.do === 'cover' || b.do === 'lure');
@@ -94,6 +95,16 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
   items.sort((a, b) => a.d - b.d);
   props.sort((a, b) => a.d - b.d);
   return { ctx, me, brain, ways, night, range, fire, seen, items, props };
+}
+
+// People whose likes were rolled before their kind learnt a new behaviour (a saved world) take their kind's for it, once.
+const caught = new WeakSet<Entity>();
+function catchUp(c: Content, me: Creature): void {
+  caught.add(me);
+  const likes = me.ai.likes;
+  const kind = thingDef(c, me.def).mind?.likes;
+  if (!likes || !kind) return;
+  for (const [k, v] of Object.entries(kind)) if (!(k in likes) && v) likes[k as BehaviourKind] = v;
 }
 
 /**

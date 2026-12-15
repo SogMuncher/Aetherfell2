@@ -28,8 +28,9 @@ if (v) {
   let closest = startD;
   let hurt = 0;
   let robbed = 0;
+  let lit = 0;
   for (let t = 0; t < 20 * 90; t++) {
-    run(sim, 1);
+    for (const ev of sim.step()) if (ev.type === 'ignited') lit++;
     for (const e of band()) closest = Math.min(closest, Math.hypot(e.pos.x - v.cx, e.pos.y - v.cy));
     if (t % 20 === 0) {
       hurt = Math.max(hurt, folk().filter((e) => e.hp < e.maxHp).length + (before - folk().length));
@@ -45,7 +46,8 @@ if (v) {
   }
   check('the band makes for the middle of the village', closest < Math.max(12, v.radius * 0.4), `from ${startD.toFixed(0)} m to ${closest.toFixed(0)} m off its middle`);
   check('they fall on its folk', hurt > 0, `${hurt} folk hurt or killed`);
-  check('and set things alight', burning > 0, `${burning} cells burning or sooted`);
+  // Its folk put fires out (sim/places/aftermath.ts), so count what was lit as well as what still burns.
+  check('and set things alight', burning > 0 || lit > 0, `${lit} lit, ${burning} cells burning or sooted now`);
   console.log(`robbed: ${robbed} things in the band's bags`);
   // Time up: the survivors make off the way they came.
   for (const e of band()) if (e.ai?.raid) e.ai.raid.until = sim.state.tick;

@@ -71,13 +71,14 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
         continue;
       }
       matter.set('fuel', x, y, z, 0);
+      const shape = matter.shapeAt(x, y, z);
       matter.setKind(x, y, z, inf.burnsInto);
       // What burned leaves its soot on the solid stuff around it.
       matter.forNeighbours(x, y, z, (nx, ny, nz, w) => {
         if (w < 0.9) return;
         if (matter.info(nx, ny, nz)?.shape === 'block') matter.set('soot', nx, ny, nz, matter.get('soot', nx, ny, nz) + 70);
       });
-      ctx.emit({ type: 'burntOut', x, y, z });
+      ctx.emit({ type: 'burntOut', x, y, z, tile: inf.code, shape });
       continue;
     }
     // Spread every few ticks, staggered so fires do not pulse in lockstep.

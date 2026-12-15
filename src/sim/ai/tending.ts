@@ -1,0 +1,105 @@
+// Folk seeing to trouble in their own place (ai.tend, set by sim/places/aftermath.ts): fires put out, noises looked into, their dead buried, burnt walls mended
+import type { BehaviourDef, SimContext } from '../../types';
+import { GROUND_Z } from '../../types';
+import { fillText } from '../../content';
+import { type Senses, go, goVia } from './senses';
+
+/**
+ * Goes to the spot and does the job there (rules.after):
+ * - douse: wets the nearest burning spot within `douse.reach` cells each time it thinks, moving on to the next until
+ *   none is left;
+ * - look: stands and looks `look.ticks`;
+ * - bury: looks at the body first, then digs `bury.dig` ticks at the grave spot and lays the grave (tile `bury.grave`);
+ * - mend: works `mend.work` ticks, then puts back what stood there (its plank was taken from the store when it was sent).
+ * A fight comes first (hurt, or a foe close by); the job is dropped at `until` whatever came of it.
+ */
+export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): boolean {
+  const { me, ctx } = s;
+  const t = me.ai.tend;
+  if (!t) return false;
+  const tick = ctx.state.tick;
+  if (tick >= t.until || me.npc?.locationId !== t.place) {
+    delete me.ai.tend;
+    return false;
+  }
+  if (s.seen.some((o) => o.provoked || (o.feeling < -0.3 && o.d < 6))) return false;
+  const A = ctx.content.rules.after;
+  const W = ctx.content.talk.after;
+  const digging = t.job === 'bury' && t.at !== undefined && tick - t.at >= A.look.ticks && t.gx !== undefined && t.gy !== undefined;
+  const to = digging ? { x: (t.gx ?? 0) + 0.5, y: (t.gy ?? 0) + 0.5 } : { x: t.x + 0.5, y: t.y + 0.5 };
+  const near = t.job === 'douse' ? A.douse.near : A.look.near;
+  const d = Math.hypot(to.x - me.pos.x, to.y - me.pos.y);
+  if (d > near) return goVia(s, t.job === 'douse' ? 'run' : 'goto', to);
+  me.angle = Math.atan2(to.y - me.pos.y, to.x - me.pos.x);
+  const say = (lines: readonly string[]): void => {
+    if (t.said || !lines.length) return;
+    t.said = true;
+    ctx.emit({ type: 'say', speaker: me.id, text: fillText(lines[me.id % lines.length] ?? '', { name: t.name ?? '' }) });
+  };
+  switch (t.job) {
+    case 'douse': {
+      const f = burningNear(ctx, t.x, t.y, t.z, A.douse.reach, me.pos.x, me.pos.y);
+      if (!f) break;
+      say(W.douse);
+      const target = f.z === GROUND_Z ? ({ kind: 'tile', x: f.x, y: f.y } as const) : ({ kind: 'cell', x: f.x, y: f.y, z: f.z } as const);
+      ctx.state.queues.effects.push({ target, effects: [{ type: 'soak', amount: A.douse.soak }], source: me.id, from: null });
+      [t.x, t.y, t.z] = [f.x, f.y, f.z];
+      return go(s, 'idle', null);
+    }
+    case 'look':
+      t.at ??= tick;
+      say(W.look);
+      if (tick - t.at < A.look.ticks) return go(s, 'idle', null);
+      break;
+    case 'bury':
+      t.at ??= tick;
+      if (!digging) {
+        say(W.body);
+        return go(s, 'idle', null);
+      }
+      t.dug ??= tick;
+      if (tick - t.dug < A.bury.dig) return go(s, 'idle', null);
+      layGrave(ctx, t.gx ?? 0, t.gy ?? 0);
+      delete t.said;
+      say(W.bury);
+      ctx.state.queues.places.push({ place: t.place, what: 'buried', by: t.name ?? '' });
+      break;
+    case 'mend': {
+      // Not where it would wall itself (or anyone) in.
+      if (d < 0.9) return go(s, 'goto', { x: to.x + ((me.pos.x - to.x) / (d || 1)) * 1.5, y: to.y + ((me.pos.y - to.y) / (d || 1)) * 1.5 });
+      t.at ??= tick;
+      if (tick - t.at < A.mend.work) return go(s, 'idle', null);
+      if (ctx.query.near(to.x, to.y, 0.8).some((o) => o.actor && !o.dead && o.z < t.z + 1 && o.z + 1.6 > t.z)) return go(s, 'idle', null);
+      if (ctx.matter.kind(t.x, t.y, t.z) === -1 || t.z === GROUND_Z) ctx.matter.restore(t.x, t.y, t.z, t.shape ?? 0, t.tile ?? 0);
+      say(W.mend);
+      break;
+    }
+  }
+  delete me.ai.tend;
+  return go(s, 'idle', null);
+}
+
+/** The burning spot (ground or cell) within `reach` cells of (x, y, z) nearest the one putting it out, if any. */
+export function burningNear(ctx: SimContext, x: number, y: number, z: number, reach: number, fx: number, fy: number): { x: number; y: number; z: number } | undefined {
+  const m = ctx.matter;
+  let best: { x: number; y: number; z: number } | undefined;
+  let bd = Infinity;
+  const take = (cx: number, cy: number, cz: number): void => {
+    if (m.get('fire', cx, cy, cz) <= 0) return;
+    const dd = (cx + 0.5 - fx) ** 2 + (cy + 0.5 - fy) ** 2;
+    if (dd < bd) [best, bd] = [{ x: cx, y: cy, z: cz }, dd];
+  };
+  const base = z === GROUND_Z ? Math.floor(ctx.tiles.ground(x + 0.5, y + 0.5)) : z;
+  for (let j = -reach; j <= reach; j++) {
+    for (let i = -reach; i <= reach; i++) {
+      take(x + i, y + j, GROUND_Z);
+      for (let k = base - 1; k <= base + 4; k++) take(x + i, y + j, k);
+    }
+  }
+  return best;
+}
+
+function layGrave(ctx: SimContext, x: number, y: number): void {
+  const kind = ctx.content.tileIds[ctx.content.rules.after.bury.grave];
+  if (kind !== undefined && !ctx.tiles.info(x, y).solid) ctx.tiles.setKind(x, y, kind);
+}

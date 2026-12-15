@@ -6,6 +6,7 @@ import { keepStores, moveGoods } from './placeGoods';
 import { moveBands } from './bands';
 import { showBands } from './bandLive';
 import { fell } from '../bandsNear';
+import { aftermath } from './aftermath';
 
 /**
  * Other systems queue notes (state.queues.places); here each is applied once through its row of content/places.ts.
@@ -21,6 +22,7 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
     return;
   }
   for (const k of state.queues.kills) deathNote(ctx, k.killer, state.entities.get(k.victim));
+  aftermath(ctx, (id) => (state.locations[id]?.id === id ? bookFor(ctx, (state.ledger ??= { books: {} }), state.locations[id]) : undefined));
   if (notes.length) {
     const L = (state.ledger ??= { books: {} });
     for (const n of notes) apply(ctx, L, n);
@@ -60,6 +62,8 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   if (def.standing) b.standing = clamp(b.standing + def.standing, -1, 1);
   if (n.seat !== undefined && !b.empty.includes(n.seat)) b.empty.push(n.seat);
   if (n.pay) b.coin += n.pay;
+  if (def.buries && b.dead) b.dead = b.dead.filter((d) => d.name !== n.by);
+  if (b.dead && !b.dead.length) delete b.dead;
   if (def.wanted !== undefined && n.by !== undefined) owe(b, n.by, def.wanted ? (n.fine ?? 0) : 0);
   if (n.goods?.length || def.bring || (def.take && b.goods)) moveGoods(ctx, b, n, def);
   if (!def.told) return;

@@ -13,7 +13,8 @@ export type SimEvent =
   /** The party went to another realm: everything in view is a different place now (friends are sent the new world). */
   | { type: 'realmChanged'; realm: string; x: number; y: number }
   | { type: 'ignited'; x: number; y: number; z?: number }
-  | { type: 'burntOut'; x: number; y: number; z?: number }
+  /** `tile` and `shape` are what stood there (a cell's shape; 0 on the ground). */
+  | { type: 'burntOut'; x: number; y: number; z?: number; tile?: number; shape?: number }
   | { type: 'doused'; x: number; y: number; z?: number }
   | { type: 'swing'; entity: number; dir: SwingDir; /** Analog angle (radians, see SwingDir). */ angle: number; x: number; y: number; /** 0..1 how wound up it was. */ power: number }
   /** Winding a blow up: `start` when the button goes down, `full` when it can be wound no further. */

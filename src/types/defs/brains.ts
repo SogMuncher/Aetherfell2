@@ -83,6 +83,8 @@ export type BehaviourDef =
   | { do: 'kindle'; within: number; chance: number }
   /** The watch: goes to the traveller its place is owed by (`ai.arrest`), stands before them within `near` metres and tells them; time up unpaid, it hates them (and hunts them). */
   | { do: 'arrest'; near: number }
+  /** Sees to trouble in its own place (`ai.tend`: a fire, a noise, a body, a burnt spot): sim/ai/tending.ts. */
+  | { do: 'tend' }
   /** On a raid: makes for its mark (the traveller it waylays, or the place it falls on) until within `near` metres; once its time is up, off the way it came. One of a band on a trip (`ai.trek`): walks there. */
   | { do: 'march'; near: number }
   /**

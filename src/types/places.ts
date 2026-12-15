@@ -47,6 +47,14 @@ export interface PlaceBook {
   quest?: { id: number; at: number };
   /** Silver owed to its watch, by traveller name, for what they were seen to do here (content/places.ts `wanted`). */
   wanted?: Record<string, number>;
+  /** What fire took of its buildings, to mend from its store (sim/places/aftermath.ts): [x, y, z, shape, tile] for each spot, flat. */
+  burnt?: number[];
+  /** Tick the next burnt spot may be mended. */
+  mendAt?: number;
+  /** Its dead still to bury, where they fell; `by` is whoever went to see to them. */
+  dead?: { name: string; x: number; y: number; z: number; by?: number }[];
+  /** Graves laid by the place so far (the next one goes in the row after them). */
+  graves?: number;
 }
 
 /** Every place's record, by location id. */
@@ -92,6 +100,8 @@ export interface PlaceEventDef {
   bring?: number;
   /** The doer owes the watch the note's fine (true), or is quits with it (false). */
   wanted?: boolean;
+  /** Its note lays one of the place's dead (by name, `by`) to rest. */
+  buries?: true;
   /** Folk remember it and tell of it: {by} who, {place} the place, {when} how long ago. Left out: not kept in the log. */
   told?: string;
 }
@@ -164,6 +174,24 @@ export interface LawRules {
   deeds: Record<string, string>;
   /** Roles that keep the law (the watch). */
   watch: readonly string[];
+}
+
+/**
+ * After a raid or a fight (rules.after, sim/places/aftermath.ts, sim/ai/tending.ts): folk within `answer` metres go to put
+ * out fires in their place (`douse`: stand within `near`, wet the burning spots within `reach` cells, up to `crew` of
+ * them a fire), to see what a death or a crash was (`look`: stand `ticks` there) and to bury their dead (`dig` ticks at
+ * a grave by the place: tile `grave` on a tile of `on`, `out` metres past its edge, `row` graves a row `gap` metres
+ * apart, `most` dead kept waiting). What fire took of its buildings is mended from its store, `per` spots a game hour by someone working
+ * `work` ticks at each, each spot costing one of `cost` (by material; a material not listed is not mended), `most`
+ * spots remembered. A look at each place's trouble every `every` ticks: nothing per tick.
+ */
+export interface AfterRules {
+  every: number;
+  answer: number;
+  douse: { near: number; reach: number; crew: number; soak: number };
+  look: { near: number; ticks: number };
+  bury: { dig: number; grave: string; out: number; row: number; gap: number; most: number; on: readonly string[] };
+  mend: { per: number; work: number; most: number; cost: Record<string, string> };
 }
 
 /**
