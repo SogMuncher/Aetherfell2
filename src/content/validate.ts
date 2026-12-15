@@ -312,6 +312,18 @@ export function validateContent(c: Content): string[] {
     if ((r.mark === 'place') !== !!r.sites) out.push(`${w}: a place raid names its sites, a road raid none`);
   }
   for (const [k, v] of Object.entries(c.voyages)) if (v.note) need(v.note in c.places, `voyage '${k}'`, `place note '${v.note}'`);
+  for (const [k, b] of Object.entries(c.bands)) {
+    const w = `band '${k}'`;
+    need(b.member in c.things, w, `thing '${b.member}'`);
+    for (const t of b.trips) need(t in c.trips, w, `trip '${t}'`);
+    for (const h of b.homes) need(h in c.sites, w, `site '${h}'`);
+  }
+  for (const [k, t] of Object.entries(c.trips)) {
+    const w = `trip '${k}'`;
+    for (const n of [t.note, t.fails]) if (n) need(n in c.places, w, `place note '${n}'`);
+    if (t.raid) need(c.raids.some((r) => r.name === t.raid), w, `raid '${t.raid}'`);
+    for (const s of t.sites ?? []) need(s in c.sites, w, `site '${s}'`);
+  }
   for (const [k, q] of Object.entries(c.eventQuests)) {
     const w = `event quest '${k}'`;
     for (const on of q.on) need(on in c.places, w, `place note '${on}'`);

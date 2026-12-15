@@ -3,6 +3,7 @@ import type { Entity, Location, RaidDef, SimContext, SimSystem, Vec2 } from '../
 import { TICK_RATE } from '../../types';
 import { isDark } from '../../content';
 import { makeRng } from '../rng';
+import { bandNear } from '../bandsNear';
 
 /** Raids roll their own dice (from the seed and tick), so looking for one never shifts what the shared `ctx.rng` gives other systems. */
 let rolled: { ctx: SimContext; tick: number; r: ReturnType<typeof makeRng> } | null = null;
@@ -37,24 +38,29 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
     if (def.mark === 'road') {
       for (const pl of players) if (dice(ctx).chance(p) && onWay(ctx, def, pl)) raid(ctx, def, pl);
     } else {
+      // A raid on a place comes from a band of its kind about (content/bands.ts): one bound there falls on it, one near may.
+      const kind = Object.keys(ctx.content.bands).find((k) => ctx.content.bands[k]?.member === def.band[0]?.thing);
       for (const l of state.locations) {
         if (!l.populated || !def.sites?.includes(l.kind) || !players.some((pl) => Math.hypot(pl.pos.x - l.pos.x, pl.pos.y - l.pos.y) < l.radius + 60)) continue;
-        if (dice(ctx).chance(p)) raid(ctx, def, l);
+        const b = kind ? bandNear(state, kind, l.pos, ctx.content.rules.bands.reach) : undefined;
+        if (kind && !b) continue;
+        const due = !!b && b.stage === 'there' && !b.hit && b.target === l.id && ctx.content.trips[b.trip]?.raid === def.name;
+        if (due || dice(ctx).chance(p)) raid(ctx, def, l, b?.id);
       }
     }
   }
 };
 
 /** Starts a raid on a traveller (a road raid) or a place now; how many raiders it set off (0: none, too many about already or no room). */
-export function raid(ctx: SimContext, def: RaidDef, on: Entity | Location): number {
+export function raid(ctx: SimContext, def: RaidDef, on: Entity | Location, band?: number): number {
   const place = 'kind' in on && 'radius' in on && 'populated' in on ? (on as Location) : null;
   const mark = place ? (place.landmarks?.['square'] ?? place.pos) : on.pos;
   const at = place ? edgeStart(ctx, def, place) : roadStart(ctx, def, mark);
-  return at ? start(ctx, def, mark, at, place, place ? undefined : on.id) : 0;
+  return at ? start(ctx, def, mark, at, place, place ? undefined : on.id, band) : 0;
 }
 
 /** A raid begins: the band gathers at `at` and makes for `mark`. */
-function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Location | null, prey: number | undefined): number {
+function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Location | null, prey: number | undefined, band?: number): number {
   const kinds = new Set(def.band.map((b) => b.thing));
   let near = 0;
   for (const o of ctx.query.near(mark.x, mark.y, 120)) if (kinds.has(o.def) && !o.dead) near++;
@@ -73,10 +79,11 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
       if (!e.ai) continue;
       e.ai.home = { x: mark.x, y: mark.y };
       e.ai.raid = prey === undefined ? { until, off: { x: at.x, y: at.y } } : { until, off: { x: at.x, y: at.y }, prey };
+      if (band !== undefined) e.ai.raid.band = band;
       made++;
     }
   }
-  if (made && place && def.note) ctx.state.queues.places.push({ place: place.id, what: def.note, foe: def.band[0]?.thing, n: made });
+  if (made && place && def.note) ctx.state.queues.places.push({ place: place.id, what: def.note, foe: def.band[0]?.thing, n: made, ...(band === undefined ? {} : { band }) });
   if (made && def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', place?.name ?? 'the road') });
   return made;
 }
