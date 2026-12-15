@@ -28,6 +28,18 @@ export const EVENT_QUESTS: Record<string, EventQuestDef> = {
     turnIn: 'I brought food for the larder.',
     thanks: 'That will see us through. Bless you.',
   },
+  escort: {
+    on: ['caravanTrade'],
+    kind: 'escort',
+    givers: ['trader', 'innkeeper', 'elder'],
+    reward: 30,
+    title: 'See {by} safe on the road',
+    offer: 'Who are the carters in town?',
+    ask: 'That is {by}, here to trade. The roads are bad of late. Go with them to their next stop and see them there whole, and {reward} silver is yours.',
+    turnIn: 'I saw {by} safe to their stop.',
+    thanks: 'Good. They will come back this way, then. Here, as promised.',
+    found: '{by} came safe to their stop. Go back to {giver} for your pay.',
+  },
   lost: {
     on: ['lost'],
     kind: 'find',

@@ -48,11 +48,12 @@ export function kindle(s: Senses, b: Def<'kindle'>): boolean {
   return go(s, 'idle', null);
 }
 
-/** On a raid: makes for its mark at a steady pace (the traveller it waylays, else its home: the place it falls on), and once its time is up, off home. */
+/** On a raid: makes for its mark at a steady pace (the traveller it waylays, else its home: the place it falls on), and once its time is up, off home. On a band's trip: to where it goes. */
 export function march(s: Senses, b: Def<'march'>): boolean {
   const { me, ctx } = s;
   const raid = me.ai.raid;
-  if (!raid) return false;
+  const trek = me.ai.trek;
+  if (!raid) return !!trek && Math.hypot(trek.x - me.pos.x, trek.y - me.pos.y) >= b.near && goVia(s, 'goto', { x: trek.x, y: trek.y });
   const done = ctx.state.tick >= raid.until;
   const prey = !done && raid.prey !== undefined ? ctx.state.entities.get(raid.prey) : undefined;
   const to = done ? raid.off : prey && !prey.dead ? prey.pos : me.ai.home;

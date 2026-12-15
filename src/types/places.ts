@@ -16,6 +16,8 @@ export interface PlaceEvent {
   realm?: RealmId;
   /** A quest was made of it (content/eventQuests.ts). */
   asked?: true;
+  /** The band (id) it was. */
+  band?: number;
 }
 
 /**
@@ -135,7 +137,7 @@ export interface GoodsRules {
  */
 export interface EventQuestDef extends EventQuestWords {
   on: readonly string[];
-  kind: 'cull' | 'fetch' | 'find';
+  kind: 'cull' | 'fetch' | 'find' | 'escort';
   givers: readonly string[];
   item?: string;
   count?: number;

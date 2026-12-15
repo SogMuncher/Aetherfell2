@@ -14,7 +14,10 @@ export function putQuests(ctx: SimContext, id: number, b: PlaceBook, folk: reado
   const perDay = ticksPerHour(content) * 24;
   if (b.quest) {
     const q = state.quests.find((x) => x.id === b.quest?.id);
-    const open = q && (q.state === 'active' || (q.state === 'offered' && state.tick - b.quest.at < Q.stale * perDay));
+    // An escort is only to be had while its caravan is still in town.
+    const band = q?.kind === 'escort' ? state.ledger?.bands?.list.find((x) => x.id === q.band) : undefined;
+    const left = q?.kind === 'escort' && q.state === 'offered' && (!band || band.lost || band.stage !== 'there' || band.target !== id);
+    const open = q && !left && (q.state === 'active' || (q.state === 'offered' && state.tick - b.quest.at < Q.stale * perDay));
     if (open) return;
     if (q) state.quests.splice(state.quests.indexOf(q), 1);
     delete b.quest;
@@ -42,6 +45,9 @@ function make(ctx: SimContext, id: number, b: PlaceBook, key: string, def: Event
   if (!loc || !giver.npc) return undefined;
   const target = def.kind === 'cull' ? ev.foe : def.kind === 'fetch' ? def.item : ev.by;
   if (!target || (def.kind === 'find' && !ev.at)) return undefined;
+  // Escort: the caravan it names must still be in town.
+  const band = def.kind === 'escort' ? state.ledger?.bands?.list.find((x) => x.id === ev.band) : undefined;
+  if (def.kind === 'escort' && (!band || band.lost || band.stage !== 'there' || band.target !== id)) return undefined;
   const reward = Math.min(def.reward, Math.floor(b.coin));
   b.coin -= reward;
   return {
@@ -58,5 +64,6 @@ function make(ctx: SimContext, id: number, b: PlaceBook, key: string, def: Event
     state: 'offered',
     reward,
     ...(ev.at ? { at: { x: ev.at.x, y: ev.at.y }, realm: ev.realm } : {}),
+    ...(band ? { band: band.id, came: band.came ?? 0 } : {}),
   };
 }

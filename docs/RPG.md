@@ -173,6 +173,11 @@
   `note`/`fails` on the place's record). A place raid near a traveller needs a band of its member kind within
   `bands.reach`; one bound there and arrived raids at once (`hit`: once a stay); raiders carry `ai.raid.band`, deaths thin
   it. Places below a trip's `wary` safety are passed over. Folk tell of bands (`placeTalk.bandRumour`). Check: `bandSmoke.ts`.
+- Bands up close (`sim/places/bandLive.ts`, `rules.bands.look/show/fold/most`): within `show` of a traveller a band is
+  set out for real: at camp its `pitch` (fire, a `stash` strongbox while not `looted`) and members round it; on the road
+  members with `ai.trek` (walked by `march`). `Band.live` holds their ids; they don't despawn; past `fold` they fold back
+  (size = who stands). A live raid is the band's own members (`charge`). A caravan seen to a stop sets `seen`; `escort`
+  event quests (on `caravanTrade`) are done on the next stop seen, lost if it got there alone. Check: `bandLiveSmoke.ts`.
 
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.

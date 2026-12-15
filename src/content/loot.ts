@@ -95,6 +95,16 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: '', gear: { materials: ['linen', 'wool', 'leather'] }, min: 1, max: 1, chance: 0.25 },
     ],
   },
+  /** A raider band's plunder (the strongbox at its camp). */
+  stash: {
+    entries: [
+      { item: 'coin', min: 8, max: 30, chance: 1 },
+      { item: 'bread', min: 2, max: 5, chance: 0.7 },
+      { item: 'spicedCider', min: 1, max: 3, chance: 0.4 },
+      { item: 'healingDraught', min: 1, max: 2, chance: 0.4 },
+      { item: '', gear: { qualities: ['common', 'fine'] }, min: 1, max: 1, chance: 0.35 },
+    ],
+  },
   ruinChest: {
     entries: [
       { item: 'coin', min: 10, max: 40, chance: 1 },
