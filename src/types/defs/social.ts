@@ -122,6 +122,8 @@ export interface TalkDef {
   /** Below this feeling for the party, people will not give directions. */
   refuseBelow: number;
   refuse: readonly string[];
+  /** How folk speak of their own place's record (sim/places): under `afraid` safety they are uneasy; past `good`/`bad` standing they say what the place thinks of the party. */
+  town: { afraid: number; good: number; bad: number; uneasy: readonly string[]; liked: readonly string[]; hated: readonly string[] };
   /** Asked for news, people pass on a deed they know of: lines by deed ({doer}, {whom}, {place}, {when}); `when` = today, yesterday, earlier. */
   gossip: { lines: Readonly<Record<string, readonly string[]>>; mine: Readonly<Record<string, readonly string[]>>; when: readonly [string, string, string] };
   /** Small talk between folk: per subject the opener and the answer, warm (good) or put off (bad). */

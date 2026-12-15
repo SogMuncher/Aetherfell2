@@ -12,5 +12,6 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   died: {},
   lost: { safety: -0.05, told: '{by} went out {when} and never came back.' },
   defended: { safety: 0.05, standing: 0.12, told: '{by} stood with us against the raiders {when}.' },
+  settled: { told: 'A new family moved into the empty house {when}.' },
   helped: { standing: 0.25, told: '{by} did us a good turn {when}.' },
 };

@@ -5,6 +5,7 @@ import { dice, lineFor, nameOf, traitsOf } from './barks';
 import { gossip, hear } from './news';
 import { answer, direction, distanceWords } from './topics';
 import { skyRumour } from './skyTalk';
+import { placeNews } from './placeTalk';
 
 /** An answer, and the news it passed on if it told some. */
 export interface Said {
@@ -118,6 +119,13 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
     else hear(ctx, asker, n);
     xp(2);
     return { text, news: n, kind: 'news' };
+  }
+  // What happened here lately, when there is no fresh deed to tell (or half the time, if there is no far place to tell of either).
+  const home = n ? null : placeNews(ctx, npc, (roll * 5) % 1);
+  if (home && (!l || roll < 0.6)) {
+    if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Heard from ${who}: ${home}` });
+    xp(2);
+    return { text: toned(home), kind: 'news' };
   }
   // Talk of the sky companies about (who flies where), as often as of a place, when there is no fresh news.
   const sky = n ? null : skyRumour(ctx, npc, (roll * 13) % 1);

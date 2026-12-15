@@ -72,6 +72,14 @@ export const TALK: TalkDef = {
   at: { home: 'at home', square: 'about the square', edge: 'out past the houses', building: 'at the {what}' },
   refuseBelow: -0.25,
   refuse: ['Find it yourself.', 'I have nothing to say to your sort.', 'Ask someone else.', 'Do I look like a signpost?', 'Not for you, I will not.'],
+  town: {
+    afraid: 0.5,
+    good: 0.3,
+    bad: -0.3,
+    uneasy: ['Folk here are on edge. Keep your blade sheathed.', 'We keep the doors barred now, after what happened.', 'Forgive us if we seem jumpy. These are hard days.'],
+    liked: ['Folk here remember what you did for us.', 'You are welcome here, after all you have done.', 'Your name is spoken kindly in this place.'],
+    hated: ['Folk here know what you did. Watch yourself.', 'You have some nerve showing your face here.', 'Nobody here has forgotten you.'],
+  },
   gossip: {
     lines: {
       killed: ['They found {whom} dead out by {place} {when}. {doer}, they are saying.', 'Have you heard? {whom} was killed near {place} {when}. It was {doer} did it.', 'Word is {doer} killed {whom} out by {place}, {when}.'],
