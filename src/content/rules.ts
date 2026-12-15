@@ -170,6 +170,13 @@ export const RULES: RulesDef = {
     goods: { eat: 0.3, larder: 3, food: 'bread', start: 0.5, cap: 2, loose: 12, most: 10, pang: 0.25, bite: 0.6, price: [0.75, 1.8] },
     quests: { fresh: 3, stale: 4, reach: 14 } },
   law: { see: 18, dark: 0.45, fine: 3, least: 10, blood: 250, call: 70, wait: 25, shun: -0.5, carry: 3, every: 40, heard: { killed: 'heardKilled', pilfered: 'heardThieved' }, deeds: { murdered: 'killed', thieved: 'pilfered' }, watch: ['guard'] },
+  after: {
+    every: 20, answer: 40,
+    douse: { near: 2.4, reach: 2, crew: 3, soak: 1 },
+    look: { near: 2, ticks: 60 },
+    bury: { dig: 200, grave: 'grave', out: 5, row: 6, gap: 1.8, most: 8, on: ['grass', 'brush', 'snow', 'sand', 'mud', 'sedge', 'peat', 'ash'] },
+    mend: { per: 2, work: 100, most: 120, cost: { wood: 'plank', grass: 'plank' } },
+  },
   bands: { every: 600, reach: 900, near: 350, talk: 1500, look: 40, show: 140, fold: 220, most: 3 },
   skies: { every: 20, show: 300, fold: 420, most: 4, pace: 0.8, near: 30, renew: 6, recall: 90, call: 260, clouds: [330, 470], talk: 3000 },
   life: { every: 100, plan: 800, send: 2, out: 64, pace: 1.3, heal: 0.08, fade: 0.97, faint: 0.05, keep: 40, area: 256, band: { bond: 0.5, share: 0.5, gap: 1.6 } },

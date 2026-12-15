@@ -1,0 +1,157 @@
+// AFTERMATH: a town's folk put out its fires, go to see what a death was, bury their dead in a grave by the town, and mend what fire took from planks in its store.
+import { check, failures, find, run, visit, world } from './siteKit';
+import { CONTENT } from '../src/content';
+import { ignite } from '../src/sim/effects/spotEffects';
+import type { Entity, SimContext } from '../src/types';
+import { GROUND_Z, addItem, countItem } from '../src/types';
+
+const { sim, me } = world(4242);
+const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+const v = find(sim, 'village');
+if (v) visit(sim, me, v);
+const l = v ? sim.state.locations.find((x) => x.name === v.name) : undefined;
+for (let t = 0; t < 20 * 60 && l && !l.populated; t++) run(sim, 1);
+check('a village', !!l?.populated);
+const A = CONTENT.rules.after;
+sim.state.weather.time = 0.5;
+const folk = (): Entity[] => [...sim.state.entities.values()].filter((e) => e.npc?.locationId === l?.id && !e.dead && !!e.ai);
+const book = () => (l ? sim.state.ledger?.books[l.id] : undefined);
+const said: string[] = [];
+const runSay = (ticks: number, until?: () => boolean): void => {
+  for (let i = 0; i < ticks; i++) {
+    for (const ev of sim.step()) if (ev.type === 'say') said.push(ev.text);
+    if (until?.()) return;
+  }
+};
+
+/** A wooden cell of a building in the village with open air beside it (somewhere to stand). */
+const woodCell = (skip: Set<string>): { x: number; y: number; z: number } | undefined => {
+  if (!l) return undefined;
+  for (let r = 4; r < l.radius; r += 2) {
+    for (let a = 0; a < 24; a++) {
+      const x = Math.floor(l.pos.x + Math.cos(a / 3.82) * r);
+      const y = Math.floor(l.pos.y + Math.sin(a / 3.82) * r);
+      const g = Math.floor(ctx.tiles.ground(x + 0.5, y + 0.5));
+      for (let z = g; z < g + 3; z++) {
+        const inf = ctx.matter.info(x, y, z);
+        if (!inf || z === GROUND_Z || inf.material !== 'wood' || inf.flammability <= 0 || skip.has(`${x},${y},${z}`)) continue;
+        return { x, y, z };
+      }
+    }
+  }
+  return undefined;
+};
+
+if (l) {
+  const used = new Set<string>();
+  // A fire in the village: folk come and put it out.
+  const c = woodCell(used);
+  check('a timber wall in the village', !!c);
+  if (c) {
+    used.add(`${c.x},${c.y},${c.z}`);
+    ignite(ctx, c.x, c.y, c.z, 1);
+    let sent = 0;
+    runSay(20 * 40, () => {
+      sent = Math.max(sent, folk().filter((e) => e.ai?.tend?.job === 'douse').length);
+      return sent > 0 && ctx.matter.get('fire', c.x, c.y, c.z) <= 0 && !folk().some((e) => e.ai?.tend?.job === 'douse');
+    });
+    check('folk are sent to the fire, a few at most', sent >= 1 && sent <= A.douse.crew, `sent ${sent}`);
+    check('they call for water and put it out', ctx.matter.get('fire', c.x, c.y, c.z) <= 0 && said.some((s) => CONTENT.talk.after.douse.includes(s)), said.slice(-3).join(' | '));
+  }
+  // A wall that burns out is kept to mend, and mended from planks in the store.
+  const w = woodCell(used);
+  if (w) {
+    used.add(`${w.x},${w.y},${w.z}`);
+    const was = ctx.matter.kind(w.x, w.y, w.z);
+    ctx.matter.set('fuel', w.x, w.y, w.z, 1);
+    ctx.matter.set('fire', w.x, w.y, w.z, 100);
+    run(sim, 3);
+    check('a burnt-out wall is gone and kept in the record to mend', ctx.matter.kind(w.x, w.y, w.z) !== was && (book()?.burnt?.length ?? 0) >= 5, `burnt ${book()?.burnt?.length}`);
+    check('the town tells of the fire', !!book()?.log.some((e) => e.what === 'burnt'));
+    const b = book();
+    if (b) {
+      b.goods ??= [];
+      addItem(b.goods, 'plank', 4);
+      const planks = countItem(b.goods, 'plank');
+      b.mendAt = sim.state.tick;
+      let worker = false;
+      runSay(20 * 40, () => {
+        worker ||= folk().some((e) => e.ai?.tend?.job === 'mend');
+        return ctx.matter.kind(w.x, w.y, w.z) === was;
+      });
+      check('someone goes to mend it, and it stands again', worker && ctx.matter.kind(w.x, w.y, w.z) === was);
+      check('it cost a plank from the store', countItem(b.goods, 'plank') === planks - 1, `${countItem(b.goods, 'plank')} of ${planks}`);
+      check('mended: the record is cleared and the town tells of it', !b.burnt && !!b.log.some((e) => e.what === 'mended'));
+      // Days behind with nobody to do it, the backlog is mended at once.
+      const w2 = woodCell(used);
+      if (w2) {
+        const was2 = ctx.matter.kind(w2.x, w2.y, w2.z);
+        ctx.matter.set('fuel', w2.x, w2.y, w2.z, 1);
+        ctx.matter.set('fire', w2.x, w2.y, w2.z, 100);
+        run(sim, 3);
+        b.mendAt = sim.state.tick - Math.round((CONTENT.rules.places.every * 0 + 5 * (20 * 60 * 60)) / A.mend.per);
+        run(sim, A.every + 1);
+        check('days behind: mended at once', ctx.matter.kind(w2.x, w2.y, w2.z) === was2);
+      }
+      // No planks: it waits.
+      const w3 = woodCell(used);
+      if (w3) {
+        b.goods = b.goods.filter((s) => s.id !== 'plank');
+        ctx.matter.set('fuel', w3.x, w3.y, w3.z, 1);
+        ctx.matter.set('fire', w3.x, w3.y, w3.z, 100);
+        run(sim, 3);
+        b.mendAt = sim.state.tick;
+        run(sim, 20 * 10);
+        check('no planks in store: it waits', ctx.matter.kind(w3.x, w3.y, w3.z) === -1 && (b.burnt?.length ?? 0) >= 5);
+      }
+    }
+  }
+  // A stranger dies at the edge of the village: someone goes to see.
+  const near = folk()[0];
+  if (near) {
+    const sx = near.pos.x + 7;
+    const sy = near.pos.y;
+    const r = ctx.spawn('raider', sx, sy, { z: ctx.tiles.ground(sx, sy), prevZ: ctx.tiles.ground(sx, sy) });
+    run(sim, 1);
+    r.hp = 0;
+    r.dead = true;
+    sim.state.queues.kills.push({ killer: near.id, def: r.def, victim: r.id });
+    let looker: Entity | undefined;
+    let close = false;
+    runSay(20 * 30, () => {
+      looker ??= folk().find((e) => e.ai?.tend?.job === 'look');
+      if (looker) close ||= Math.hypot(looker.pos.x - sx, looker.pos.y - sy) < A.look.near + 0.8;
+      return close;
+    });
+    check('a death in the village: one of its folk goes to see', !!looker && close, looker ? `${Math.hypot(looker.pos.x - sx, looker.pos.y - sy).toFixed(1)} m` : 'nobody');
+  }
+  // One of its own dies: they are buried in a grave by the village.
+  const dead = folk().find((e) => e.npc?.role !== 'guard' && e.npc?.name);
+  if (dead?.npc) {
+    const name = dead.npc.name;
+    const graves0 = book()?.graves ?? 0;
+    dead.hp = 0;
+    dead.dead = true;
+    sim.state.queues.kills.push({ killer: -1, def: dead.def, victim: dead.id });
+    run(sim, 1);
+    check('the dead are kept to bury', !!book()?.dead?.some((d) => d.name === name));
+    let digger: Entity | undefined;
+    runSay(20 * 180, () => {
+      digger ??= folk().find((e) => e.ai?.tend?.job === 'bury');
+      return !book()?.dead?.length;
+    });
+    const g = digger?.ai?.tend;
+    check('someone goes to them and buries them', !!digger && !book()?.dead && (book()?.graves ?? 0) === graves0 + 1, digger ? '' : 'nobody');
+    check('the town remembers the burial', !!book()?.log.some((e) => e.what === 'buried' && e.by === name));
+    check('words over the grave', said.some((s) => s.includes(name)));
+    // The grave tile stands past the village's edge.
+    let grave = false;
+    const code = CONTENT.tileIds[A.bury.grave];
+    for (let dy = -l.radius - 20; dy <= l.radius + 20 && !grave; dy++) for (let dx = -l.radius - 20; dx <= l.radius + 20; dx++) if (ctx.tiles.kind(Math.floor(l.pos.x) + dx, Math.floor(l.pos.y) + dy) === code && Math.hypot(dx, dy) > l.radius) grave = true;
+    check('a grave by the village', grave && g === undefined);
+  }
+  const size = JSON.stringify(book() ?? {}).length;
+  check('the record stays small', size < 4000, `${size} B`);
+}
+if (failures() > 0) throw new Error(`${failures()} aftermath check(s) failed`);
+console.log('aftermath smoke ok');

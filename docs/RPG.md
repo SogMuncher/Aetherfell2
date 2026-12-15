@@ -184,6 +184,14 @@
   silver owed (`fine`, `blood` for a killing), the witness cries out and guards within `call` get `ai.arrest` (pay or
   fight). Unseen: `slain` only. `payFine` (talk) squares it. Other towns learn only from news (`heard` rows) and bands with
   `word` trips (`passWord`). No world-wide penalty for player kills of folk any more. Check: `lawSmoke.ts`.
+- Aftermath (`sim/places/aftermath.ts`, `sim/ai/tending.ts`, `rules.after`, `talk.after`): fires lit, things smashed and
+  deaths in a lived place raise alarms (kept in memory only); every `after.every` ticks the nearest free folk get `ai.tend`
+  (behaviour `tend`): up to `douse.crew` to a fire (wet the nearest burning spot, `fleeFire` skipped), one to look at a
+  noise or death. Its own dead go in `PlaceBook.dead`: one of its folk looks at them, then digs a grave (tile `grave`) in
+  rows past the edge (`bury`), note `buried`. Burnt building cells/walls (`burntOut` carries tile and shape) go in
+  `PlaceBook.burnt`, mended `mend.per` a game hour from the store (`mend.cost` by material; the store wants them), by a
+  worker up close or all at once when days behind; notes `burnt`, `mended`. Old saves' folk pick up new likes
+  (`senses.ts catchUp`). Check: `aftermathSmoke.ts`.
 
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.

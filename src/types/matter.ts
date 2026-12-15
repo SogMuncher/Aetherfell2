@@ -86,6 +86,10 @@ export interface MatterAccess {
   get(field: MatterField, x: number, y: number, z: number): number;
   set(field: MatterField, x: number, y: number, z: number, v: number): void;
   /** Swaps the material (burnt away, broken, water to ice). A cell whose new material is not a solid block disappears, leaving that stuff on the ground below if it stood there. */
+  /** A cell's shape byte (0: empty, or a ground spot). */
+  shapeAt(x: number, y: number, z: number): number;
+  /** Puts back what stood at a spot (a burnt wall mended): its tile, and a cell's shape; fresh fuel, no soot or wear. */
+  restore(x: number, y: number, z: number, shape: number, kind: TileKind): void;
   setKind(x: number, y: number, z: number, kind: TileKind): void;
   /** Open to the sky above it, so rain and sun reach it. */
   exposed(x: number, y: number, z: number): boolean;

@@ -3,6 +3,22 @@ import type { ArtDef, ArtId } from '../types';
 import { BARK_BROWN, STONE_GREY } from './forms';
 
 export const YARD_FORMS: Record<ArtId, ArtDef> = {
+  /** A grave by a town: a long mound of turned earth, a wooden marker or a small headstone at its head, flowers on some. */
+  grave: {
+    ppm: 16,
+    colors: { earth: ['#5a4632', '#4e3c2a', '#614a34'], wood: ['@plank'], stone: STONE_GREY, flower: ['#d8c060', '#c87890', '#e8e0d0'] },
+    features: { stone: 0.45, flowers: 0.4 },
+    variants: 6,
+    vary: 0.08,
+    build: { tall: [0.9, 1.1], wide: [0.9, 1.1] },
+    parts: [
+      { shape: 'ball', align: true, size: [0.9, 0.16, 0.4], lift: -0.06, color: 'earth', surface: 'stone', shade: 0.1 },
+      { shape: 'box', feature: '!stone', at: [-0.85, 0.42, 0], size: [0.04, 0.42, 0.04], color: 'wood', surface: 'wood' },
+      { shape: 'box', feature: '!stone', at: [-0.85, 0.62, 0], size: [0.035, 0.035, 0.2], color: 'wood', surface: 'wood' },
+      { shape: 'box', feature: 'stone', at: [-0.85, 0.3, 0], size: [0.06, 0.3, 0.24], color: 'stone', surface: 'stone', shade: 0.1 },
+      { shape: 'ball', feature: 'flowers', count: [2, 4], size: [0.05, 0.04, 0], spread: [0.15, 0.4], raise: 0.12, color: 'flower', surface: 'leaves' },
+    ],
+  },
   /** A haystack, round and thatched, with a peaked top. */
   haystack: {
     ppm: 12,

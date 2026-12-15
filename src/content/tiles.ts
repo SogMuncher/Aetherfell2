@@ -86,6 +86,7 @@ const BASE: Record<string, TileEntry> = {
   mushrooms: { name: 'mushrooms', floor: 'grass', material: 'grass', shape: 'billboard', sprite: 'mushrooms', flammability: 0.05, fuel: 30 },
   flowers: { name: 'wild flowers', floor: 'grass', material: 'grass', shape: 'billboard', sprite: 'flowers', leafy: 0.3, sway: 0.12, flammability: 0.15, fuel: 40 },
   reeds: { name: 'reeds', floor: 'sedge', material: 'grass', shape: 'billboard', sprite: 'reeds', leafy: 0.4, sway: 0.15, flammability: 0.55, fuel: 70 },
+  grave: { name: 'grave', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'grave', height: 0.8 },
   cairn: { name: 'cairn', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'cairn', height: 1.5 },
   oreOutcrop: { durability: 220, breaksInto: 'gravel', yield: { loot: 'yield.ore', tool: 'quarry', skill: 'labour' }, name: 'ore-stained outcrop', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'oreOutcrop', height: 1.4 },
   crystals: { name: 'crystal outcrop', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'crystals', height: 1.2 },

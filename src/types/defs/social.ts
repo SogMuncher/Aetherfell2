@@ -141,6 +141,8 @@ export interface TalkDef {
    * the option to pay ({fine}) and its answers, what a guard says to someone who owes, folk who will not talk to you,
    * and the journal after a killing seen or unseen.
    */
+  /** Folk seeing to trouble in their place (sim/ai/tending.ts): said once on getting there; {name} the dead. */
+  after: { douse: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[] };
   law: { cry: Readonly<Record<string, readonly string[]>>; stop: readonly string[]; pay: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
   trade: TradeRules;
 }

@@ -11,6 +11,7 @@ import { flock, spook } from './flocking';
 import { kindle, march } from './raiding';
 import { boardWith } from './crewing';
 import { arrest } from './watch';
+import { tend } from './tending';
 
 /**
  * The shared library of behaviours every creature brain picks from (content/living.ts).
@@ -29,7 +30,8 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   },
 
   fleeFire(s, b) {
-    if (s.fire.count === 0 || !s.ctx.rng.chance(b.chance)) return false;
+    // Folk sent to put a fire out stand up to it (sim/ai/tending.ts).
+    if (s.fire.count === 0 || s.me.ai.tend?.job === 'douse' || !s.ctx.rng.chance(b.chance)) return false;
     return runAlong(s, -s.fire.x, -s.fire.y, b.distance);
   },
 
@@ -169,6 +171,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   kindle,
   march,
   arrest,
+  tend,
   mend,
   cover,
   lure,
