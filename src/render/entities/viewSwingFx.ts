@@ -32,19 +32,19 @@ export class ViewSwingFx {
     this.glint = vm.glint.time;
   }
 
-  /** This frame's tip and grip (px) join the sweep's memory: its root lies `trail.root` of the way from the tip to the grip. */
-  push(tip: At, hand: At, time: number, vm: ViewmodelDef): void {
+  /** This frame's tip and grip (px) join the sweep's memory, `smear` of it what the blade struck: its root lies `trail.root` of the way from the tip to the grip. */
+  push(tip: At, hand: At, time: number, vm: ViewmodelDef, smear = 0): void {
     const k = vm.trail.root;
-    this.trail.push(tip.x, tip.y, tip.x + (hand.x - tip.x) * k, tip.y + (hand.y - tip.y) * k, time, vm.trail.time);
+    this.trail.push(tip.x, tip.y, tip.x + (hand.x - tip.x) * k, tip.y + (hand.y - tip.y) * k, time, vm.trail.time * (1 + vm.trail.linger * smear), smear);
   }
 
-  /** The sweep, painted under the item, at `strength` (0..1). */
-  under(vp: Surface, strength: number, c: SwingColours, vm: ViewmodelDef): void {
+  /** The sweep, painted under the item, at `strength` (0..1); `smear` the colour of what the blade struck and drags along. */
+  under(vp: Surface, strength: number, c: SwingColours, vm: ViewmodelDef, smear?: Rgb): void {
     if (strength <= 0.02) return;
     const tc = c.brand?.core ?? c.tint ?? WHITE;
     const wl = c.brand ? 0.2 : 0.55;
-    if (c.flame && !c.brand) this.trail.paint(vp, strength, 255, lerp(c.flame.g, 1, 0.3) * 255, c.flame.b * 255, vm.trail);
-    else this.trail.paint(vp, strength, lerp(tc.r, 255, wl), lerp(tc.g, 255, wl), lerp(tc.b, 255, wl), vm.trail);
+    if (c.flame && !c.brand) this.trail.paint(vp, strength, 255, lerp(c.flame.g, 1, 0.3) * 255, c.flame.b * 255, vm.trail, smear);
+    else this.trail.paint(vp, strength, lerp(tc.r, 255, wl), lerp(tc.g, 255, wl), lerp(tc.b, 255, wl), vm.trail, smear);
   }
 
   /**

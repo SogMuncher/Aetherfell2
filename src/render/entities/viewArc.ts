@@ -1,6 +1,8 @@
 // First-person swing paths at any analog angle: cuts made from one recipe by the way the blade moves, blended into the thrust.
 import type { ArcKey, SwingArcDef, ViewmodelDef } from '../../types';
 import { blendShape, thrustShare } from '../../content';
+import { arcAt, heldWay, swingOut, type Pose3 } from './viewPose';
+import { elbowOf } from './viewArm';
 
 type V3 = [number, number, number];
 
@@ -22,7 +24,7 @@ export function cutArc(vm: ViewmodelDef, a: number): SwingArcDef {
     pivot: [c.hit[0], c.hit[1] - c.drop * Math.abs(my), c.hit[2] - c.back],
     from: key(hand(-1, c.sink), blade(c.blade.from)),
     hit: key(hand(0, 0), blade(c.blade.hit)),
-    to: key(hand(1, c.sink * 0.8), blade(c.blade.to)),
+    to: key(hand(c.follow.travel, c.sink * c.follow.sink), blade(c.blade.to)),
   };
 }
 
@@ -34,4 +36,14 @@ export function arcFor(vm: ViewmodelDef, a: number, wind = 1): SwingArcDef {
   const k = 1 - (1 - thrustShare(a)) * Math.max(0, Math.min(1, wind));
   if (k >= 1) return vm.thrust;
   return k <= 0 ? cutArc(vm, a) : blendShape(cutArc(vm, a), vm.thrust, k);
+}
+
+/** The follow-through `f` (0..1) of the way after the hit, into `cur`, and the forearm's way the grip keeps through it (heldWay). */
+export function followThrough(vm: ViewmodelDef, arc: SwingArcDef, f: number, cur: Pose3, wrist: { x: number; y: number; z: number; k: number }): void {
+  const mo = vm.motion;
+  Object.assign(cur, swingOut(arc, f, mo.whip, mo.edge, mo.settle, mo.turn));
+  const h = arcAt(arc, 1);
+  const E = elbowOf(h, 1, vm.hands.arm);
+  const l = Math.hypot(E.x - h.x, E.y - h.y, E.z - h.z) || 1;
+  heldWay(arc, f, mo.edge, mo.settle, mo.turn, [(E.x - h.x) / l, (E.y - h.y) / l, (E.z - h.z) / l], wrist);
 }

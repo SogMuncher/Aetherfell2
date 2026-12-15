@@ -1,5 +1,5 @@
-// The sweep a fast swing leaves behind the held item in first person: a curved crescent with a bright cutting edge, kept by time so it looks alike at any frame rate.
-import { glowTriangle } from '../vfx/glow';
+// The sweep a fast swing leaves behind the held item in first person: a curved crescent with a bright cutting edge (or, after a blow, a smear of what it struck), kept by time so it looks alike at any frame rate.
+import { glowTriangle, smearTriangle } from '../vfx/glow';
 import type { Surface } from '../vfx/glow';
 import type { ViewmodelDef } from '../../types';
 
@@ -9,6 +9,8 @@ interface TrailPoint {
   rx: number;
   ry: number;
   t: number;
+  /** How much of this moment is a smear of what the blade struck (0..1) instead of light. */
+  m: number;
 }
 
 type TrailDef = ViewmodelDef['trail'];
@@ -29,20 +31,21 @@ export class ViewTrail {
     this.points.length = 0;
   }
 
-  /** Adds this frame's tip and ribbon root (px) at `time` s and drops what is older than `span` s. */
-  push(tx: number, ty: number, rx: number, ry: number, time: number, span: number): void {
-    this.points.push({ tx, ty, rx, ry, t: time });
+  /** Adds this frame's tip and ribbon root (px) at `time` s, `m` of it smear, and drops what is older than `span` s. */
+  push(tx: number, ty: number, rx: number, ry: number, time: number, span: number, m = 0): void {
+    this.points.push({ tx, ty, rx, ry, t: time, m });
     while (this.points.length > 2 && time - (this.points[0] as TrailPoint).t > span) this.points.shift();
   }
 
   /**
    * Paints the sweep, `strength` 0..1, in colour r, g, b (0..255): newest at full width from root to tip, narrowing
    * toward the tip as it ages so the tail is a thin sliver; a brighter band along the tip's own path is the edge that cut.
+   * Where points carry smear, that much of it is laid over in `smear`'s colour instead (it covers, it does not shine).
    */
-  paint(vp: Surface, strength: number, r: number, g: number, b: number, def: TrailDef): void {
+  paint(vp: Surface, strength: number, r: number, g: number, b: number, def: TrailDef, smear?: { r: number; g: number; b: number }): void {
     const pts = this.points;
     const n = pts.length;
-    if (strength <= 0.02 || n < 2) return;
+    if ((strength <= 0.02 && !smear) || n < 2) return;
     const t0 = (pts[0] as TrailPoint).t;
     const span = Math.max(1e-3, (pts[n - 1] as TrailPoint).t - t0);
     const step = Math.max(2, vp.height * def.bend);
@@ -64,7 +67,11 @@ export class ViewTrail {
         // Age 0 (oldest) .. 1 (newest), by time, not by count, so a high frame rate does not make it fainter or shorter.
         const a0 = (p1.t + (p2.t - p1.t) * u0 - t0) / span;
         const a1 = (p1.t + (p2.t - p1.t) * u1 - t0) / span;
-        band(vp, A, B, a0, a1, strength, r, g, b, def);
+        const m0 = smear ? p1.m + (p2.m - p1.m) * u0 : 0;
+        const m1 = smear ? p1.m + (p2.m - p1.m) * u1 : 0;
+        // Where the smear mostly covers it, the sweep under it is not painted at all.
+        if (Math.min(m0, m1) < 0.5) band(vp, A, B, a0, a1, strength * (1 - Math.min(m0, m1)), r, g, b, def, false);
+        if (smear && (m0 > 0 || m1 > 0)) band(vp, A, B, a0, a1, def.smear * Math.max(m0, m1), smear.r, smear.g, smear.b, def, true);
       }
     }
   }
@@ -78,7 +85,8 @@ function at(o: { tx: number; ty: number; rx: number; ry: number }, p0: TrailPoin
 }
 
 /** One piece of the sweep between two moments: an edge band at the tip and the soft body inside it. */
-function band(vp: Surface, A: { tx: number; ty: number; rx: number; ry: number }, B: typeof A, a0: number, a1: number, s: number, r: number, g: number, b: number, def: TrailDef): void {
+function band(vp: Surface, A: { tx: number; ty: number; rx: number; ry: number }, B: typeof A, a0: number, a1: number, s: number, r: number, g: number, b: number, def: TrailDef, cover: boolean): void {
+  const tri = cover ? smearTriangle : glowTriangle;
   const k0 = s * Math.pow(0.08 + 0.92 * a0, def.fade);
   const k1 = s * Math.pow(0.08 + 0.92 * a1, def.fade);
   // How far in from the tip the body reaches: all the way to the root when new, a sliver when old.
@@ -98,8 +106,8 @@ function band(vp: Surface, A: { tx: number; ty: number; rx: number; ry: number }
   const kb1 = k1 * def.body;
   const ke0 = k0 * def.edge.strength;
   const ke1 = k1 * def.edge.strength;
-  glowTriangle(vp, A.tx, A.ty, ke0, B.tx, B.ty, ke1, ex1, ey1, kb1, r, g, b);
-  glowTriangle(vp, A.tx, A.ty, ke0, ex1, ey1, kb1, ex0, ey0, kb0, r, g, b);
-  glowTriangle(vp, ex0, ey0, kb0, ex1, ey1, kb1, ix1, iy1, 0, r, g, b);
-  glowTriangle(vp, ex0, ey0, kb0, ix1, iy1, 0, ix0, iy0, 0, r, g, b);
+  tri(vp, A.tx, A.ty, ke0, B.tx, B.ty, ke1, ex1, ey1, kb1, r, g, b);
+  tri(vp, A.tx, A.ty, ke0, ex1, ey1, kb1, ex0, ey0, kb0, r, g, b);
+  tri(vp, ex0, ey0, kb0, ex1, ey1, kb1, ix1, iy1, 0, r, g, b);
+  tri(vp, ex0, ey0, kb0, ix1, iy1, 0, ix0, iy0, 0, r, g, b);
 }

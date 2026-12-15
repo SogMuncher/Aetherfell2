@@ -80,8 +80,7 @@ export function glowLine(s: Surface, x0: number, y0: number, x1: number, y1: num
   }
 }
 
-/** Fills a triangle with additive light whose strength at each corner is given (smoothly shared between them). */
-export function glowTriangle(s: Surface, x0: number, y0: number, k0: number, x1: number, y1: number, k1: number, x2: number, y2: number, k2: number, r: number, g: number, b: number): void {
+function triangle(s: Surface, x0: number, y0: number, k0: number, x1: number, y1: number, k1: number, x2: number, y2: number, k2: number, r: number, g: number, b: number, cover: boolean): void {
   const area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
   if (Math.abs(area) < 0.01) return;
   const W = s.width;
@@ -123,10 +122,26 @@ export function glowTriangle(s: Surface, x0: number, y0: number, k0: number, x1:
       if (k <= 0) continue;
       const i = row + x;
       const c = px[i] as number;
+      if (cover) {
+        const m = k > 1 ? 1 : k;
+        if (c >>> 24 === 0 && s.clear) px[i] = (((m * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0;
+        else px[i] = (0xff000000 | (((((c >>> 16) & 255) * (1 - m) + b * m) | 0) << 16) | (((((c >>> 8) & 255) * (1 - m) + g * m) | 0) << 8) | (((c & 255) * (1 - m) + r * m) | 0)) >>> 0;
+        continue;
+      }
       const R = (c & 255) + r * k;
       const G = ((c >>> 8) & 255) + g * k;
       const B = ((c >>> 16) & 255) + b * k;
       px[i] = ((c & 0xff000000) | ((B > 255 ? 255 : B | 0) << 16) | ((G > 255 ? 255 : G | 0) << 8) | (R > 255 ? 255 : R | 0)) >>> 0;
     }
   }
+}
+
+/** Fills a triangle with additive light whose strength at each corner is given (smoothly shared between them). */
+export function glowTriangle(s: Surface, x0: number, y0: number, k0: number, x1: number, y1: number, k1: number, x2: number, y2: number, k2: number, r: number, g: number, b: number): void {
+  triangle(s, x0, y0, k0, x1, y1, k1, x2, y2, k2, r, g, b, false);
+}
+
+/** The same triangle mixed over what is behind instead of lit onto it (a smear of blood or mud), `k` its cover at each corner; r, g, b whole 0..255. */
+export function smearTriangle(s: Surface, x0: number, y0: number, k0: number, x1: number, y1: number, k1: number, x2: number, y2: number, k2: number, r: number, g: number, b: number): void {
+  triangle(s, x0, y0, k0, x1, y1, k1, x2, y2, k2, r | 0, g | 0, b | 0, true);
 }

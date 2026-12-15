@@ -134,6 +134,8 @@ export interface HandHold {
   /** Else a free hand held this way, its middle at `at`. */
   gesture?: HandGestureDef;
   shape: HandShape;
+  /** The forearm's way (unit, from the wrist) the grip takes its turn from, `k` (0..1) of it over where the shoulder puts the elbow: a swing holding its edge. */
+  fore?: { x: number; y: number; z: number; k: number };
   /** A bar through the fist along the grip (a glider's brake), packed colour. */
   bar?: number;
   /** Size against the usual. */
@@ -155,7 +157,9 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   const side = hold.side;
   const h = hd.size * (hold.scale ?? 1);
   const at = hold.at;
-  const fore0 = norm(sub(elbowOf(at, side, def), at));
+  let fore0 = norm(sub(elbowOf(at, side, def), at));
+  const hf = hold.fore;
+  if (hf && hf.k > 0) fore0 = norm({ x: fore0.x + (hf.x - fore0.x) * hf.k, y: fore0.y + (hf.y - fore0.y) * hf.k, z: fore0.z + (hf.z - fore0.z) * hf.k });
   let f: HandFrame;
   let o: Pt;
   let bend = hd.grips.default.bend;
@@ -189,6 +193,8 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
     const b = Math.sin(k * th) / Math.sin(th);
     F = norm({ x: f.y.x * a + F.x * b, y: f.y.y * a + F.y * b, z: f.y.z * a + F.z * b });
   }
+  // A swing holding its edge turns hand and forearm as one, from the elbow.
+  if (hf && hf.k > 0) F = norm({ x: F.x + (hf.x - F.x) * hf.k, y: F.y + (hf.y - F.y) * hf.k, z: F.z + (hf.z - F.z) * hf.k });
   const E = along(Wp, F, def.fore);
   const H = vp.height;
   const fh = vm.focal * H;

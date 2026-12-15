@@ -18,9 +18,11 @@ import { ViewBreath } from './viewBreath';
 import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
 import { ViewFlame } from './viewFlame';
-import { arcAt, fromHand, mix, settle, smooth, swingIn, swingOut, toHand } from './viewPose';
-import { arcFor } from './viewArc';
+import { arcAt, fromHand, mix, settle, smooth, swingIn, toHand } from './viewPose';
+import { arcFor, followThrough } from './viewArc';
+import { ViewBite } from './viewBite';
 import type { Pose3, SwingStart } from './viewPose';
+import type { ViewFrame } from './viewFrame';
 
 /**
  * The item in your hand: its flat item picture (itemArt.ts), tilted, foreshortened, slanted and
@@ -31,23 +33,7 @@ import type { Pose3, SwingStart } from './viewPose';
 
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
 
-export interface ViewFrame {
-  yaw: number;
-  pitch: number;
-  /** The walk's phase (a footfall each half turn) and strength (0 still, 1 walking, more running). */
-  bob: number;
-  bobAmp: number;
-  /** Your eye's place in the world without the walk's bob (the item's weight swings against its changes of speed). */
-  eye: { x: number; y: number; z: number };
-  /** 0..1 between sim ticks, for your own traveller. */
-  alpha: number;
-  dt: number;
-  time: number;
-  /** The wind where you are (m/s). */
-  wind: { readonly x: number; readonly y: number };
-  /** Afloat in deep water. */
-  swim?: boolean;
-}
+export type { ViewFrame } from './viewFrame';
 
 export class ViewModel {
   private readonly pts: WarpPoints = { tip: { x: 0, y: 0 }, mid: { x: 0, y: 0 }, hand: { x: 0, y: 0 } };
@@ -86,6 +72,9 @@ export class ViewModel {
   private lastTip: { x: number; y: number } | null = null;
   private lastWeapon: string | null | undefined = undefined;
   private readonly stains = new ViewStains();
+  /** The forearm's way the grip holds through a follow-through (see heldWay). */
+  private readonly wrist = { x: 0, y: 0, z: 0, k: 0 };
+  private readonly bite = new ViewBite();
 
   /** Remembers blows you land so the next frames can flash, throw sparks and kick the weapon. */
   onEvent(e: SimEvent, state: SimState, localId: number | null): void {
@@ -93,14 +82,15 @@ export class ViewModel {
     const me = state.entities.get(localId);
     if (!me?.actor) return;
     this.stains.onEvent(e, state, localId);
+    const ring = this.bite.onEvent(e, state, localId)?.ring ?? 1;
     // Only your own swings ring the item (a hit with a way of swinging); a thrown thing landing or breaking does not.
     if (e.type === 'hit' && e.source === localId && e.dir) {
       // Heavier blows (longer hitstop) ring harder.
-      this.kick.landed(clamp((e.power ?? 0) + Math.min(0.6, e.damage / 40) + (e.hold ?? 0) * 0.08, 0, 1.4));
+      this.kick.landed(clamp((e.power ?? 0) + Math.min(0.6, e.damage / 40) + (e.hold ?? 0) * 0.08, 0, 1.4) * ring);
     } else if (e.type === 'hit' && e.target === localId && (e.blocked || e.parried)) {
       this.kick.caught(e, me.angle);
     } else if (e.type === 'strike' && e.source === localId) {
-      this.kick.landed(clamp(e.power, 0, 1.2));
+      this.kick.landed(clamp(e.power, 0, 1.2) * ring);
     } else if (e.type === 'thrown' && state.entities.get(e.entity)?.thrownBy === localId) {
       this.swap.onThrown();
     } else if (e.type === 'spellCast' || e.type === 'fizzle' || e.type === 'consumed' || e.type === 'pickup') {
@@ -142,6 +132,7 @@ export class ViewModel {
     // A solid blow holds still for its hitstop.
     const frozen = (e.freeze ?? 0) > 0;
     const al = frozen ? 0 : f.alpha;
+    this.bite.step(dt, frozen);
 
     // --- Where the hand is: along the swing's arc (content/viewmodel.ts), settling smoothly between poses.
     const mo = vm.motion;
@@ -162,6 +153,7 @@ export class ViewModel {
       if (!this.start || sw.angle !== this.swingAngle || sw.t < this.swingT) {
         this.start = { pose: { ...cur }, s0: this.aimS, drawn: this.drawn };
         this.let = false;
+        this.bite.done();
       }
       this.swingAngle = sw.angle;
       this.swingT = sw.t;
@@ -173,10 +165,12 @@ export class ViewModel {
       }
       this.homeT = arc && after < mo.through ? 0 : this.homeT + dt;
       if (arc && at < sw.strikeAt) Object.assign(cur, swingIn(arc, this.start, at / Math.max(1, sw.strikeAt), mo.tapWind, mo.lag));
-      else if (arc && after < mo.through) Object.assign(cur, swingOut(arc, after / mo.through, mo.lag));
+      // Cutting on through what it met drags the first of the follow-through.
+      else if (arc && after < mo.through) followThrough(vm, arc, Math.pow(after / mo.through, 1 + this.bite.drag()), cur, this.wrist);
       else settle(cur, rest, mo.home * smooth(this.homeT / mo.ease), dt);
       glow = sw.power * (1 - Math.min(1, sw.t / Math.max(1, sw.recover)));
     } else {
+      this.bite.done();
       this.start = null;
       this.aimS = 0;
       this.drawn = 0;
@@ -209,6 +203,8 @@ export class ViewModel {
         settle(cur, rest, a.guard ? mo.aim : mo.home * Math.max(0.15, smooth(this.homeT / mo.ease)), dt);
       }
     }
+    // Out of the follow-through the hand lets its held edge go as it heads home.
+    if (!sw || (sw.t + al - sw.strikeAt) / Math.max(1, sw.recover - sw.strikeAt) >= mo.through || sw.t + al < sw.strikeAt) this.wrist.k *= Math.exp(-mo.home * dt);
     // Changing what is held: down to the hip and the new thing back up.
     const low = f.swim && !sw && !c && !a.guard ? vm.swim.low : 0;
     this.swimMix += (low - this.swimMix) * (1 - Math.exp(-(low < this.swimMix ? vm.swim.up : vm.swim.ease) * dt));
@@ -235,7 +231,7 @@ export class ViewModel {
     const moved = { x: pose.x - base.x, y: pose.y - base.y, z: pose.z - base.z };
     // A blow rings through it (spring), and a held-still blow trembles.
     this.kick.apply(pose, dt);
-    const buzz = frozen ? 0.006 : shake;
+    const buzz = frozen ? this.bite.hold(pose, true, sw?.angle ?? 0) || 0.006 : shake;
     if (buzz) {
       pose.x += Math.sin(f.time * 90) * buzz;
       pose.y += Math.cos(f.time * 77) * buzz;
@@ -259,6 +255,7 @@ export class ViewModel {
     // How fast the tip moves, in screen heights per second.
     if (sprite && this.lastTip) this.tipSpeed += (Math.hypot(tx() - this.lastTip.x, ty() - this.lastTip.y) / H / dt - this.tipSpeed) * (1 - Math.exp(-22 * dt));
     else this.tipSpeed = 0;
+    if (sprite && this.lastTip) this.bite.fling(this.motes, tx(), ty(), (tx() - this.lastTip.x) / dt, (ty() - this.lastTip.y) / dt, H);
     this.lastTip = sprite ? { x: tx(), y: ty() } : null;
     if (frozen) this.tipSpeed *= 0.5;
 
@@ -267,12 +264,12 @@ export class ViewModel {
     const strength = clamp((this.tipSpeed - tr.from) / tr.from, 0, 1) * tr.strength * (frozen ? 0.5 : 1);
     const brand = e.actor?.brand ? spellFor(CONTENT, e.actor.brand.spell)?.look.motes : undefined;
     const colours: SwingColours = { tint: item?.weapon?.tint, brand, flame: held?.flame ? { g: held.g ?? 0.6, b: held.b ?? 0.3 } : null };
-    if (sprite) this.fx.push(pts.tip, pts.hand ?? pts.mid, f.time, vm);
-    this.fx.under(vp, strength, colours, vm);
+    if (sprite) this.fx.push(pts.tip, pts.hand ?? pts.mid, f.time, vm, this.bite.smear());
+    this.fx.under(vp, strength, colours, vm, this.bite.colour());
 
     // --- The item itself, and the hand closed round it (warmed by its flame, which is drawn after).
     const look = armLook(e, vm.hands.arm);
-    if (sprite) drawHeld(vp, sprite, warp, pts, pose, item, shown ?? '', look, vm);
+    if (sprite) drawHeld(vp, sprite, warp, pts, pose, item, shown ?? '', look, vm, this.wrist);
 
     // --- Light on top: the flame and its glow, a charged item's gleam.
     if (sprite && held?.flame) this.fire.paint(vp, pts.tip.x, pts.tip.y, warp.side / VIEW_ART, ((H / 200) * warp.side) / (H * 0.65), held, vm.flame, f.time, dt);
