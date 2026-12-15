@@ -120,7 +120,7 @@
 - Travelling groups (`state.groups`, `sim/groupSystem.ts`, `sim/groupClock.ts`, `content/groups.ts`, `content/journeys.ts`,
   `rules.groups`): sky companies and ground bands are one system. Each kind is a data row (`way` sky or ground, `count`,
   `homes`, `member`, `needs`, `journeys`, `renew`; `ship` for a crew's ship, `size`/`pitch` for a band). Needs (grown per
-  game hour) pick the journey worth most (where to, stay, eases, risk, `note`, `told` rumour); raiders hunt prey. Far
+  game hour) pick the journey worth most (where to, stay, eases, risk, `note`, `told` rumour); raiders and patrols hunt prey within `reach` (`meets`, `wards`, `show`, `storms`: RPG.md). Far
   from everyone a group is a record moved by the clock (two points and two ticks, one roll on arrival); within its way's
   `show` (`rules.groups.ways`) the way builds it (`GROUP_WAYS` in simLoop: `craft/skyLive.ts` ship and crew, setting down
   on open ground with `ashore` posts down the ladder; `places/groundWay.ts` people and camp), at most `most` per way,

@@ -19,6 +19,8 @@ export interface JourneyDef {
   /** How far from the place's middle they stop, in its radii (default 1: at its edge). */
   off?: number;
   /** Posts whose keepers go ashore while a ship is set down there. */
+  /** Its hands ashore fall on the place as raiders do (rob, fight, set it alight) until the stay is up. */
+  storms?: true;
   ashore?: readonly string[];
   /** Game hours they stay once there. */
   stay: readonly [number, number];
@@ -37,6 +39,17 @@ export interface JourneyDef {
   raid?: string;
   /** It carries word: the bad deeds heard of at one stop told at the next (rules.law). */
   word?: true;
+  /** Hunting: only prey within this many metres of where it sets off. */
+  reach?: number;
+  /** Far off, its risk is per foe that keeps the place (wild or hostile things living there): a cleared place is safe. */
+  meets?: true;
+  /** Notes on the record of its home town (the nearest place of its kind's homes): `tells` on getting there (hunting: on catching its prey), `missed` when it is lost (where it was last). */
+  tells?: string;
+  missed?: string;
+  /** While on it (out or there), places within this many metres of where it is bound are on guard: bands pass them over, no raid starts there or on a traveller near it. */
+  wards?: number;
+  /** There by day, its members put on a show where they stand (rules.groups.show): folk of the place gather to watch unless they are afraid, and the crowd is what eases `need`, up to `most` watchers; `note` goes on the place's record with the crowd's size. */
+  show?: { most: number; need: string; note: string };
   /** What folk say of a group on it: {name}, {place} where it is bound, {prey} the group it hunts, {dir} and {dist} where it is. */
   told: string;
 }
@@ -106,6 +119,8 @@ export interface Group {
   high?: number;
   /** It fell on its target live this stay: once is enough. */
   hit?: boolean;
+  /** Most watchers its show drew this stay. */
+  crowd?: number;
   /** Its stash was taken; a raid that went its way fills it again. `stash`: the id of the one set out at its camp now. */
   looted?: boolean;
   stash?: number;
@@ -143,6 +158,8 @@ export interface GroupRules {
   ways: Readonly<Record<string, GroupWayRules>>;
   /** A place raid near a traveller comes from a raider group within `reach` of it; one bound for a place with a traveller within `near` leaves it to the live raid. */
   raid: { reach: number; near: number };
+  /** Shows: ticks between looks, how far folk come from, the ring they stand in round the players (m), how safe the place must feel for folk to come out. */
+  show: { every: number; reach: number; ring: readonly [number, number]; safe: number };
   /** Ships: their share of full speed far off, how near is there, seconds a ship waits for its crew ashore, cloud cruising heights. */
   ship: { pace: number; near: number; recall: number; clouds: readonly [number, number] };
 }

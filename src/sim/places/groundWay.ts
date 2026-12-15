@@ -1,6 +1,8 @@
 // The ground way of a travelling group: near a traveller its members and camp are set out where its record says, walked on its journey for real, and folded back into the record once nobody is near
 import type { Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
 import { arrive, finish, groupAt, legTicks, lose } from '../groupClock';
+import { GROUND_Z } from '../../types';
+import { isNight, thingDef } from '../../content';
 
 /** At its camp (a journey that stays home): its camp's things are set out round its middle. */
 const atCamp = (ctx: SimContext, b: Group): boolean => b.stage === 'there' && ctx.content.journeys[b.journey]?.to === 'home';
@@ -80,11 +82,46 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
     leaveCamp(ctx, b);
     finish(ctx, b, mid);
     for (const e of hands) if (e.ai) e.ai.trek = { x: b.to.x, y: b.to.y };
-  }
+  } else if (content.journeys[b.journey]?.show) show(ctx, b, hands, mid);
   const near = players.some((p) => Math.hypot(p.pos.x - cx, p.pos.y - cy) < (content.rules.groups.ways[content.groups[b.kind]?.way ?? '']?.fold ?? 0));
   if (near) return true;
   fold(ctx, b, mid);
   return false;
+}
+
+/**
+ * A show in the place it came to, by day: its members play where they stand (ai.tend 'perform'), and free folk of the
+ * place within `reach` come to stand round and watch (`watch`), unless the place is too afraid to come out. The most
+ * watchers at once is its crowd (what its take eases).
+ */
+function show(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): void {
+  const { state, content } = ctx;
+  const S = content.journeys[b.journey]?.show;
+  const R = content.rules.groups.show;
+  const loc = b.target !== undefined ? state.locations[b.target] : undefined;
+  if (!S || !loc) return;
+  const on = !isNight(content.rules.day, state.weather.time) && (state.ledger?.books[loc.id]?.safety ?? 1) >= R.safe;
+  if (!on) return;
+  const until = Math.min(b.end, state.tick + R.every * 3);
+  const spot = { place: loc.id, x: mid.x, y: mid.y, z: GROUND_Z, until };
+  for (const e of hands) if (e.ai && !e.ai.raid && e.ai.mode !== 'attack' && e.ai.mode !== 'flee') e.ai.tend = { ...(e.ai.tend?.job === 'perform' ? e.ai.tend : {}), job: 'perform', ...spot };
+  let n = 0;
+  for (const e of ctx.query.near(mid.x, mid.y, R.reach)) {
+    const ai = e.ai;
+    if (!ai || e.dead || e.npc?.locationId !== loc.id) continue;
+    if (ai.tend?.job === 'watch') {
+      ai.tend.until = until;
+      n++;
+      continue;
+    }
+    if (n >= S.most || ai.tend || ai.arrest || ai.raid || e.errand || ai.mode === 'attack' || ai.mode === 'chase' || ai.mode === 'flee' || !thingDef(content, e.def).mind?.likes.tend) continue;
+    ai.tend = { job: 'watch', ...spot };
+    ai.think = 0;
+    n++;
+  }
+  // Travellers standing in the crowd count too.
+  for (const p of ctx.query.near(mid.x, mid.y, R.ring[1] + 3)) if (p.player && !p.dead) n++;
+  b.crowd = Math.max(b.crowd ?? 0, n);
 }
 
 /** Come to the end of its leg with a traveller by: there for its stay (a raid is the raid system's: it is bound there), at its camp or where it stands. */

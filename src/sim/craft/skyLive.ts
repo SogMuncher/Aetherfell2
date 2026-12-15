@@ -98,6 +98,11 @@ function shore(ctx: SimContext, f: Group, ship: Entity, on: boolean): void {
       continue;
     }
     if (!c.ashore) c.via = null;
+    // Raiders set down: their hands ashore fall on the place till the stay is up, then make back for the ship.
+    if (v.storms && l && o.ai && o.ai.raid?.until !== f.end) {
+      o.ai.raid = { until: f.end, off: { x: ship.pos.x, y: ship.pos.y } };
+      o.ai.home = { ...(l.landmarks?.['square'] ?? l.pos) };
+    }
     const k = (o.id % 7) - 3;
     c.ashore = { x: ship.pos.x + Math.cos(a) * 16 + Math.cos(a + Math.PI / 2) * k * 2.5, y: ship.pos.y + Math.sin(a) * 16 + Math.sin(a + Math.PI / 2) * k * 2.5 };
   }

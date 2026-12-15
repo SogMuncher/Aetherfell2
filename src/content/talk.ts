@@ -118,6 +118,9 @@ export const TALK: TalkDef = {
     body: ['Oh no. It is {name}.', 'Gods, {name}...', 'Someone fetch help. It is {name}.'],
     bury: ['Rest easy, {name}.', 'We will not forget you, {name}.', 'Sleep now, {name}.'],
     mend: ['This beam will do.', 'Good as new, near enough.', 'One more board and it is done.'],
+    sow: ['There. It will come up again.', 'Seed in, and pray for rain.', 'Burnt or not, the ground still gives.'],
+    perform: ['Gather round, good people!', 'A song for the square!', 'Another! You know this one!', 'A coin for the players, if it pleased you!', 'Clap along now!'],
+    cheer: ['Bravo!', 'Again, again!', 'Ha! I know this one.', 'Now that is music.', 'Play the one about the miller!'],
   },
   law: {
     cry: { pilfered: ['Thief! Guards!', 'Hey! Put that back!', 'Stop, thief!'], killed: ['Murder! Murder! Guards!', 'Help! They have killed someone!', 'Guards! Guards!'] },

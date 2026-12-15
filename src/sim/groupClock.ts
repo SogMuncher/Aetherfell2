@@ -2,6 +2,7 @@
 import type { Content, Entity, Group, Groups, JourneyDef, SimContext, SimState, Vec2 } from '../types';
 import { thingDef, ticksPerHour } from '../content';
 import { makeRng } from './rng';
+import { foesAt, tellHome, warded } from './groupMarks';
 
 /** A group's own dice for one moment: the same rolls on every computer and after a load, never the shared stream. */
 export const dice = (state: SimState, id: number, salt: number): ReturnType<typeof makeRng> =>
@@ -41,13 +42,14 @@ function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2,
     for (const o of state.groups?.list ?? []) {
       if (o === g || o.lost || !j.prey?.includes(o.kind)) continue;
       const d = Math.hypot(o.to.x - at.x, o.to.y - at.y);
+      if (j.reach !== undefined && d > j.reach) continue;
       if (d < bd) [best, bd] = [o, d];
     }
     return best ? { id, to: { ...best.to }, target: best.id } : null;
   }
   const off = j.off ?? 1;
   const near = state.locations
-    .filter((l) => j.sites?.includes(l.kind) && Math.hypot(l.pos.x - at.x, l.pos.y - at.y) > l.radius * off + 60 && (state.ledger?.books[l.id]?.safety ?? 1) >= (j.wary ?? 0))
+    .filter((l) => j.sites?.includes(l.kind) && Math.hypot(l.pos.x - at.x, l.pos.y - at.y) > l.radius * off + 60 && (state.ledger?.books[l.id]?.safety ?? 1) >= (j.wary ?? 0) && !(j.raid && warded(state, ctx.content, l.pos)))
     .sort((a, b) => Math.hypot(a.pos.x - at.x, a.pos.y - at.y) - Math.hypot(b.pos.x - at.x, b.pos.y - at.y))
     .slice(0, 3);
   if (!near.length) return null;
@@ -116,17 +118,23 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
     const prey = state.groups?.list.find((o) => o.id === g.target);
     const p = prey ? groupAt(prey, state.tick) : undefined;
     if (!prey || !p || prey.lost || prey.live || Math.hypot(p.x - g.to.x, p.y - g.to.y) > 200) return;
-    if (r.chance(j.risk)) lose(ctx, prey);
-    else for (const [k, w] of Object.entries(j.robs ?? {})) if (k in prey.needs) prey.needs[k] = Math.min(1, (prey.needs[k] ?? 0) + w);
+    if (r.chance(j.risk)) {
+      lose(ctx, prey);
+      tellHome(ctx, g, j.tells);
+    } else for (const [k, w] of Object.entries(j.robs ?? {})) if (k in prey.needs) prey.needs[k] = Math.min(1, (prey.needs[k] ?? 0) + w);
     return;
   }
-  if (far && r.chance(j.risk)) {
+  // Far off, a journey that meets what keeps the place runs its risk once per foe there (none left: safe).
+  const risk = j.meets && loc ? 1 - (1 - j.risk) ** foesAt(state, content, loc) : j.risk;
+  if (far && r.chance(risk)) {
     if (j.fails && loc) state.queues.places.push({ place: loc.id, what: j.fails, by: g.name, band: g.id });
     if (g.size === undefined) lose(ctx, g);
     else if ((g.size -= 1 + r.int(2)) <= 0) lose(ctx, g);
     return;
   }
   if (far && j.raid) delete g.looted;
+  // Far off a show draws as many as the place feels safe enough to send out.
+  if (j.show) g.crowd = far && loc ? Math.round(j.show.most * (state.ledger?.books[loc.id]?.safety ?? 1)) : 0;
   if (j.note && loc && !(j.raid && !far)) state.queues.places.push({ place: loc.id, what: j.note, by: g.name, band: g.id, ...(g.size !== undefined && def ? { foe: def.member, n: g.size } : {}) });
   if (j.word && loc) passWord(ctx, g, loc.id);
 }
@@ -152,12 +160,19 @@ export function passWord(ctx: SimContext, g: Group, place: number): void {
 /** Done there: the needs it came for are eased and it sets off from `at` on the journey its needs call for most. */
 export function finish(ctx: SimContext, g: Group, at: Vec2): void {
   const j = ctx.content.journeys[g.journey];
-  if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, (g.needs[k] ?? 0) - w);
+  // A show's take is its crowd.
+  const crowd = j?.show ? Math.min(1, (g.crowd ?? 0) / j.show.most) : 1;
+  if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, (g.needs[k] ?? 0) - w * (k === j.show?.need ? crowd : 1));
+  // Through its stay whole: word home (a pilgrimage come back safe).
+  if (j && j.to !== 'prey') tellHome(ctx, g, j.tells);
+  if (j?.show && g.target !== undefined && (g.crowd ?? 0) > 0) ctx.state.queues.places.push({ place: g.target, what: j.show.note, by: g.name, n: g.crowd ?? 0 });
+  delete g.crowd;
   setOff(ctx, g, choose(ctx, g, at), at);
 }
 
 /** Gone (sunk, taken, killed to the last, scattered): a new group of its kind takes its place at its home after its `renew` hours. */
 export function lose(ctx: SimContext, g: Group): void {
+  if (!g.lost) tellHome(ctx, g, ctx.content.journeys[g.journey]?.missed, groupAt(g, ctx.state.tick));
   g.lost = true;
   if (g.size !== undefined) g.size = 0;
   delete g.live;

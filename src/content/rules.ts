@@ -181,6 +181,7 @@ export const RULES: RulesDef = {
     every: 20,
     ways: { sky: { show: 300, fold: 420, most: 4, call: 260, talk: 3000 }, ground: { show: 140, fold: 220, most: 3, call: 60, talk: 1500 } },
     raid: { reach: 900, near: 350 },
+    show: { every: 40, reach: 45, ring: [3.5, 6.5], safe: 0.4 },
     ship: { pace: 0.8, near: 30, recall: 90, clouds: [330, 470] },
   },
   // Travellers' hunger, tiredness and cold, while the world's Traveller needs switch is on: one look a second.

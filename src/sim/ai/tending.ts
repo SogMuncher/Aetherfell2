@@ -10,7 +10,10 @@ import { type Senses, go, goVia } from './senses';
  *   none is left;
  * - look: stands and looks `look.ticks`;
  * - bury: looks at the body first, then digs `bury.dig` ticks at the grave spot and lays the grave (tile `bury.grave`);
- * - mend: works `mend.work` ticks, then puts back what stood there (its plank was taken from the store when it was sent).
+ * - mend: works `mend.work` ticks, then puts back what stood there (its plank was taken from the store when it was sent);
+ *   sow is the same for a burnt field (the ground it puts back grows on by itself);
+ * - perform: a travelling player plays where they stand, turning to the crowd, now and then calling out;
+ * - watch: stands in the ring round a show (rules.groups.show.ring, each at their own spot), facing it, and cheers once.
  * A fight comes first (hurt, or a foe close by); the job is dropped at `until` whatever came of it.
  */
 export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): boolean {
@@ -18,7 +21,7 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   const t = me.ai.tend;
   if (!t) return false;
   const tick = ctx.state.tick;
-  if (tick >= t.until || me.npc?.locationId !== t.place) {
+  if (tick >= t.until || (t.job !== 'perform' && me.npc?.locationId !== t.place)) {
     delete me.ai.tend;
     return false;
   }
@@ -27,6 +30,7 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   const W = ctx.content.talk.after;
   const digging = t.job === 'bury' && t.at !== undefined && tick - t.at >= A.look.ticks && t.gx !== undefined && t.gy !== undefined;
   const to = digging ? { x: (t.gx ?? 0) + 0.5, y: (t.gy ?? 0) + 0.5 } : { x: t.x + 0.5, y: t.y + 0.5 };
+  if (t.job === 'perform' || t.job === 'watch') return show(s, t);
   const near = t.job === 'douse' ? A.douse.near : A.look.near;
   const d = Math.hypot(to.x - me.pos.x, to.y - me.pos.y);
   if (d > near) return goVia(s, t.job === 'douse' ? 'run' : 'goto', to);
@@ -64,6 +68,7 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
       say(W.bury);
       ctx.state.queues.places.push({ place: t.place, what: 'buried', by: t.name ?? '' });
       break;
+    case 'sow':
     case 'mend': {
       // Not where it would wall itself (or anyone) in.
       if (d < 0.9) return go(s, 'goto', { x: to.x + ((me.pos.x - to.x) / (d || 1)) * 1.5, y: to.y + ((me.pos.y - to.y) / (d || 1)) * 1.5 });
@@ -71,11 +76,32 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
       if (tick - t.at < A.mend.work) return go(s, 'idle', null);
       if (ctx.query.near(to.x, to.y, 0.8).some((o) => o.actor && !o.dead && o.z < t.z + 1 && o.z + 1.6 > t.z)) return go(s, 'idle', null);
       if (ctx.matter.kind(t.x, t.y, t.z) === -1 || t.z === GROUND_Z) ctx.matter.restore(t.x, t.y, t.z, t.shape ?? 0, t.tile ?? 0);
-      say(W.mend);
+      say(t.job === 'sow' ? W.sow : W.mend);
       break;
     }
   }
   delete me.ai.tend;
+  return go(s, 'idle', null);
+}
+
+/** Playing to a crowd, or watching one: to the spot (a watcher to their place in the ring), then facing the show. */
+function show(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
+  const { me, ctx } = s;
+  const R = ctx.content.rules.groups.show;
+  const W = ctx.content.talk.after;
+  const a = (me.id * 2.39996) % (Math.PI * 2);
+  const r = R.ring[0] + ((me.id * 7) % 10) / 10 * (R.ring[1] - R.ring[0]);
+  const to = t.job === 'watch' ? { x: t.x + Math.cos(a) * r, y: t.y + Math.sin(a) * r } : { x: t.x, y: t.y };
+  const d = Math.hypot(to.x - me.pos.x, to.y - me.pos.y);
+  if (d > (t.job === 'watch' ? 1.2 : 3)) return goVia(s, 'goto', to);
+  // Performers turn among the crowd; watchers face the players.
+  const face = t.job === 'watch' ? Math.atan2(t.y - me.pos.y, t.x - me.pos.x) : Math.atan2(Math.sin(ctx.state.tick / 30 + me.id), Math.cos(ctx.state.tick / 30 + me.id));
+  me.angle = face;
+  const lines = t.job === 'watch' ? W.cheer : W.perform;
+  if (t.job === 'perform' ? ctx.state.tick % 400 === me.id % 400 : !t.said) {
+    t.said = true;
+    if (lines.length) ctx.emit({ type: 'say', speaker: me.id, text: lines[(me.id + Math.floor(ctx.state.tick / 400)) % lines.length] ?? '' });
+  }
   return go(s, 'idle', null);
 }
 
