@@ -43,6 +43,8 @@ export interface SurfaceDef {
   readonly drift?: { readonly hue?: number; readonly sat?: number; readonly light?: number };
   /** Each placed cell turns and mirrors the whole picture at random (for looks with no direction: grass, rock, sand). */
   readonly spin?: boolean;
+  /** Feet leave prints in it (render/vfx/tracks.ts): how deep 0..1, how much darker the print's floor 0..1; `wet`: only where the ground is wet (mud). */
+  readonly print?: { readonly dent: number; readonly dark: number; readonly wet?: boolean };
   /** How much it mirrors its surroundings, 0..1 (ice, polished stone, metal); reflections read it. */
   readonly shine?: number;
   /** How much a wet, oily or frosted film soaks into it instead of lying on top, 0..1 (dirt, grass, thatch high; stone,
