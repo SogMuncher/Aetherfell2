@@ -168,7 +168,7 @@
   (rout the raiders: `foe`, `n` kept on the event), fetch of an item or a kind (`food`; handed goods go to the store),
   find (reach `at` in `realm`). Done, lost or untaken for `stale` days: dropped from `state.quests`. Talk in
   `social/questTalk.ts` (options carry the quest id). Check: `eventQuestSmoke.ts`.
-- Ground bands (raiders, caravans) are travelling groups (REALMS.md, `content/groups.ts`). A place raid near a traveller
+- Ground bands (raiders, caravans, pilgrims, troupes of players, road patrols) are travelling groups (REALMS.md, `content/groups.ts`). A place raid near a traveller
   needs a group of its member kind with a `raid` journey within `rules.groups.raid.reach`; one bound there and arrived
   raids at once (`hit`: once a stay); raiders carry `ai.raid.band`, deaths thin `size`. Places below a journey's `wary`
   safety are passed over. Up close (`places/groundWay.ts`): at camp its `pitch` (fire, a `stash` strongbox while not

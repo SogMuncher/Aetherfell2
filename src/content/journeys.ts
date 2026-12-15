@@ -26,4 +26,12 @@ export const JOURNEYS: Record<string, JourneyDef> = {
   lurk: { to: 'home', stay: [4, 10], eases: { coin: 0.1 }, risk: 0, told: 'There is smoke from a camp to the {dir} most nights. {name}, they say.' },
   haul: { to: 'place', sites: ['city', 'megacity', 'village'], stay: [4, 10], eases: { trade: 0.8 }, risk: 0.06, note: 'caravanTrade', fails: 'caravanLost', word: true, told: '{name} is on the road to {place} with a load of goods.' },
   rest: { to: 'home', stay: [8, 20], eases: { rest: 0.8 }, risk: 0, told: '{name} is resting up to the {dir} before the next run.' },
+  /** On foot to an old stone ring or ruin to pray. */
+  pilgrimage: { to: 'place', sites: ['stones', 'ruin'], off: 1.2, stay: [2, 6], eases: { faith: 0.9 }, risk: 0.04, told: '{name} are walking to {place} on pilgrimage.' },
+  /** A show in a town square for coin. */
+  perform: { to: 'place', sites: TOWNS, stay: [3, 8], eases: { coin: 0.8 }, risk: 0.03, told: '{name} are on the road to {place} to put on a show. Worth seeing.' },
+  /** Walk the roads out to the villages and farms and keep them safe. */
+  patrol: { to: 'place', sites: ['village', 'farmstead', 'hamlet'], stay: [1, 3], eases: { duty: 0.9 }, risk: 0.05, told: '{name} are walking the road out to {place}. The roads are safer for it.' },
+  /** Stop at camp to rest. */
+  halt: { to: 'home', stay: [8, 20], eases: { rest: 0.8 }, risk: 0, told: '{name} have made camp to the {dir} to rest.' },
 };
