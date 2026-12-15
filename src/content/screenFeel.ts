@@ -15,7 +15,7 @@ export const SCREEN_FEEL: ScreenFeelDef = {
     colour: [150, 6, 10],
   },
   cold: {
-    /** The land's chill (render/vfx/breath chillAt: under a sky, colder at night) where frost starts and where it is full; wet makes it bite `wet` times as hard. Snowfields by day give a little at the corners, by night or soaked much more. */
+    /** The land's chill (sim/world/feltCold landChill: under a sky, colder at night) where frost starts and where it is full; wet makes it bite `wet` times as hard. Snowfields by day give a little at the corners, by night or soaked much more. */
     start: 0.15, full: 0.6, wet: 1.6,
     /** Frost straight from being chilled or frozen through. */
     statuses: { chilled: 0.6, frozen: 1 },
