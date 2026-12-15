@@ -2,7 +2,7 @@
 import type { Vec2 } from '../math';
 import type { BehaviourKind } from './brains';
 import type { ItemCategory } from './items';
-import type { RealmId, RoleId, ThingId } from './ids';
+import type { RealmId, RoleId, StatusId, ThingId } from './ids';
 
 export type NeedId = string;
 
@@ -110,4 +110,20 @@ export interface LifeRules {
   area: number;
   /** Parties: least feeling between companions, how much each companion shares the danger, and the walking gap (m). */
   band: { bond: number; share: number; gap: number };
+}
+
+/**
+ * Travellers' own needs (rules.travel), only while the world's Traveller needs switch is on (sim/world/travelNeeds.ts).
+ * Each need here but the chill one grows as townsfolk's do (its perDay in content/needs.ts) and eases by the same `sate`
+ * food and beds; the chill one follows how cold it is where you stand. Past a stage's level you have its status, and
+ * statuses slow stamina and healing (StatusDef rest and mend). Nothing here ever hurts.
+ */
+export interface TravelRules {
+  /** Ticks between looks. */
+  every: number;
+  /** Stages of each need, lowest first: from `at` on, you have `status` (a higher stage takes the lower one's place). */
+  stages: Record<NeedId, readonly { at: number; status: StatusId }[]>;
+  /** The need that follows the land's chill (the frost on the screen reads the same numbers), and how fast it rises
+   * toward it and falls back, per game hour. */
+  chill: { need: NeedId; rise: number; fall: number };
 }

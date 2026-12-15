@@ -26,6 +26,12 @@ export const STATUSES: Record<StatusId, StatusDef> = {
   /** Wet and chilled: stiff and helpless until it thaws; heat that catches breaks it free. */
   frozen: status({ name: 'Frozen', tags: ['cold'], cancels: ['wet', 'burning', 'chilled'], blockedBy: ['warmed'], move: 0, disables: true, still: true, tint: { r: 120, g: 200, b: 255 }, motes: { fx: 'frozenGlint', rate: 8, rise: 0 } }),
   /** Warm right through (a hot drink): cold cannot get a grip, and it shakes off a chill. */
+  // A traveller's needs (rules.travel): none of them hurts, they only slow how fast stamina comes back and wounds heal.
+  hungry: status({ name: 'Hungry', tags: ['need'], rest: 0.7, mend: 0.6, lasting: true }),
+  starving: status({ name: 'Starving', tags: ['need'], cancels: ['hungry'], rest: 0.4, mend: 0.3, lasting: true }),
+  tired: status({ name: 'Tired', tags: ['need'], rest: 0.6, mend: 0.8, lasting: true }),
+  exhausted: status({ name: 'Exhausted', tags: ['need'], cancels: ['tired'], rest: 0.35, mend: 0.6, lasting: true }),
+  shivering: status({ name: 'Shivering', tags: ['need', 'cold'], rest: 0.7, mend: 0.6, lasting: true }),
   warmed: status({ name: 'Warmed', tags: ['warm'], cancels: ['chilled'], blockedBy: ['wet'], tint: { r: 255, g: 200, b: 150 } }),
   staggered: status({ name: 'Staggered', tags: ['stun'], move: 0.2, disables: true }),
   quickened: status({ name: 'Quickened', tags: ['haste'], move: 1.35, tint: { r: 225, g: 220, b: 255 } }),

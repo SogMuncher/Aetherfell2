@@ -7,7 +7,7 @@ import { LatticeSampler, generateLatticeChunk } from './world/underworld';
 import { InputQueues } from './inputQueue';
 import { RealmSampler } from './realmSampler';
 import { Watchers } from './awake';
-import { Matter, Terrain, VolumeStore, WorldTiles, createWorldSystem, raidSystem, unloadFarChunks } from './world';
+import { Matter, Terrain, VolumeStore, WorldTiles, createWorldSystem, raidSystem, travelSystem, unloadFarChunks } from './world';
 import { SpatialHash, physicsSystem } from './physics';
 import { aiSystem, turnSystem } from './ai';
 import { applyCheat, cheatSystem } from './cheats';
@@ -161,6 +161,7 @@ export class Simulation {
       effectsSystem,
       // After effects: this tick's kills and blows are still in the queues for side and personal memories.
       ecologySystem,
+      travelSystem,
       raidSystem,
       rpgSystem,
       craftSystem,

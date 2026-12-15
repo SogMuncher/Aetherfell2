@@ -179,5 +179,15 @@ export const RULES: RulesDef = {
   },
   bands: { every: 600, reach: 900, near: 350, talk: 1500, look: 40, show: 140, fold: 220, most: 3 },
   skies: { every: 20, show: 300, fold: 420, most: 4, pace: 0.8, near: 30, renew: 6, recall: 90, call: 260, clouds: [330, 470], talk: 3000 },
+  // Travellers' hunger, tiredness and cold, while the world's Traveller needs switch is on: one look a second.
+  travel: {
+    every: 20,
+    stages: {
+      hunger: [{ at: 0.6, status: 'hungry' }, { at: 0.9, status: 'starving' }],
+      rest: [{ at: 0.65, status: 'tired' }, { at: 0.92, status: 'exhausted' }],
+      cold: [{ at: 0.35, status: 'shivering' }],
+    },
+    chill: { need: 'cold', rise: 0.8, fall: 2 },
+  },
   life: { every: 100, plan: 800, send: 2, out: 64, pace: 1.3, heal: 0.08, fade: 0.97, faint: 0.05, keep: 40, area: 256, band: { bond: 0.5, share: 0.5, gap: 1.6 } },
 };

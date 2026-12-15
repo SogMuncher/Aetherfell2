@@ -83,6 +83,7 @@
 - Needs (`content/needs.ts`: NEEDS, ERRANDS; `sheet.needs` 0..1, people only): grow by the hour, raise the behaviours they
   `drive` (`wantOf` in `waysOf`), ease at routine place words (`at`, 'work' = first morning place; may pay/earn coin,
   `ecology/needs.ts`) and by `sate` effects on food. Behaviours `sate`, `seek`, `errand` (`ai/needsWays.ts`).
+- Traveller needs (`rules.travel`, `sim/world/travelNeeds.ts`, check `needsSmoke`): only while the world switch `cheats.needs` is on (World cheats, Traveller needs; off by default). Each second hunger and rest grow by their NEEDS perDay and ease by the same `sate` (food, the bed); `chill.need` follows the land's chill with the numbers the frost on screen reads. Past a stage its `lasting` status goes on; statuses' `rest`/`mend` give `sheet.rested`/`mends`, read by `restStamina` and the heal effect. Never hurts; switched off, all of it is cleared.
 - Life away (`world/awayLife.ts`, `rules.life`): each place sends needy folk on errands (journey along the road to a
   neighbour, hunt/trap in the wild for prey whose drops fit, delve down the nearest way down); far away they are never
   stepped, each stage ends by the clock (`errandWay.ts`), one roll settles a hunt or delve (loot, wounds, or `lost`: they

@@ -102,6 +102,7 @@ export const CHEATS: readonly CheatDef[] = [
   { id: 'zap', group: 'Look at it', name: 'Zap what you look at', help: 'Puts the effect on the creature, thing, wall or ground in the middle of your view (up to 60 m).', arg: { kind: 'choice', options: ZAPS.map((z) => ({ value: z.value, label: z.label })) }, action: { type: 'zap', reach: 60, zaps: ZAPS } },
 
   { id: 'stopAi', group: 'World', name: 'Stop every mind', help: 'Creatures and villagers stop thinking and stand still.', arg: none, action: { type: 'worldToggle', flag: 'stopAi' } },
+  { id: 'travelNeeds', group: 'World', name: 'Traveller needs', help: 'Travellers get hungry, tired and cold. Each slows how fast your stamina comes back and your wounds heal; none of them can kill you. Eat to ease hunger, sleep in a bed for tiredness, and stand by a fire or out of the open for cold.', arg: none, action: { type: 'worldToggle', flag: 'needs' } },
   { id: 'daySpeed', group: 'World', name: 'Day speed', help: 'How fast the sun moves (0 = stands still, 1 = normal).', arg: num(0, 60, 0.5, 0, '×'), action: { type: 'daySpeed' } },
   { id: 'time', group: 'World', name: 'Set time of day', help: 'Moves the sun to the chosen hour.', arg: { kind: 'number', min: 0, max: 23.5, step: 0.5, value: 12, unit: ':00' }, action: { type: 'setTime' } },
   {
