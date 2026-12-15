@@ -2,7 +2,7 @@ import type { Entity, ItemId, PlayerData, SimContext, SimSystem, SkillId } from 
 import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
 import { fillText, isDisabled, itemDef, kindCount, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
-import { outFrom, pickFromView, throwFromBag, throwHeld } from './throwing';
+import { outFrom, pickFromView, throwFromBag, throwHeld, tookFrom } from './throwing';
 import { heave, lift, tow } from './carrying';
 import { crafterWork, startWork, touchBag, watchCrafters, work } from './crafting';
 import { noteTheft } from './placing';
@@ -24,6 +24,7 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     addItem(bagOf(pl), it.item.id, it.item.count);
     it.dead = true;
     ctx.emit({ type: 'pickup', player: pl.id, item: it.item.id, count: it.item.count });
+    tookFrom(ctx, pl, it, it.item.id, it.item.count);
   }
 
   // Everyone lifts and heaves big things the same way (players' keys and creatures' brains ask alike).
@@ -288,6 +289,7 @@ function stow(ctx: SimContext, e: Entity, s: { entity: number; item: ItemId; put
   removeItem(from, s.item, n);
   addItem(to, s.item, n);
   if (room && !s.put) noteTheft(ctx, e, t);
+  if (room && !s.put) tookFrom(ctx, e, t, s.item, n);
   if (room?.spent && kept.length === 0) t.dead = true;
 }
 

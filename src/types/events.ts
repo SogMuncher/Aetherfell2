@@ -69,6 +69,8 @@ export type SimEvent =
   | { type: 'placed'; entity: number; recipe: string; x: number; y: number; z: number }
   /** Taken from a store in a guarded home that is not theirs: `owner` is the home's first owner (a player id). */
   | { type: 'stole'; entity: number; owner: string; x: number; y: number }
+  /** A traveller took something belonging to a place (a thing it set out, `site`): theft if its folk see it (sim/social/law.ts). */
+  | { type: 'took'; entity: number; place: number; item: ItemId; count: number; x: number; y: number; z: number }
   /** An item broke (in the hands or flying into something). */
   | { type: 'itemBroke'; item: ItemId; x: number; y: number; z: number; /** The loose item that broke, if it was one. */ entity?: number }
   | { type: 'glide'; entity: number; open: boolean }

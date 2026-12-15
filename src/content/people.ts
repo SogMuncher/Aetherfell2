@@ -56,7 +56,7 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
   guard: person({
     name: 'guard',
     faction: 'village',
-    mind: { style: STYLES.soldier, reserve: [0.1, 0.35], likes: { fleeFire: 9, retreat: 8, mend: 7, follow: 6, cover: 5.5, defend: 5, hunt: 4.5, sate: 3, errand: 3.5, seek: 1.4, routine: 2, wander: 1 } },
+    mind: { style: STYLES.soldier, reserve: [0.1, 0.35], likes: { fleeFire: 9, retreat: 8, mend: 7, follow: 6, cover: 5.5, arrest: 5.2, defend: 5, hunt: 4.5, sate: 3, errand: 3.5, seek: 1.4, routine: 2, wander: 1 } },
     outfit: [
       { chance: 0.3, roll: { region: 'hand', form: 'halberd', materials: ['iron'], qualities: ['common'] } },
       { chance: 1, roll: { region: 'hand', form: 'spear', materials: ['iron', 'bronze'], qualities: ['common'] } },

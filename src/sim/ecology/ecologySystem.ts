@@ -42,11 +42,13 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
   const night = isDark(ctx.content, state.realm, t);
   if (state.tick % 20 === 0) changeOverTime(ctx);
 
-  // Faction memory: a faction resents whoever kills its own, and warms to whoever kills its enemies.
+  // Faction memory: a faction resents whoever kills its own, and warms to whoever kills its enemies. A traveller's
+  // deeds against town folk are judged by that town alone (its record: sim/social/law.ts), not by every town.
+  const folk = ctx.content.rules.factions.folk;
   for (const k of state.queues.kills) {
     const killer = state.entities.get(k.killer);
     const victim = thingDef(ctx.content, k.def);
-    if (!killer || !victim.faction || killer.faction === victim.faction) continue;
+    if (!killer || !victim.faction || killer.faction === victim.faction || (killer.player && victim.faction === folk)) continue;
     for (const [f, feels] of Object.entries(state.factions)) {
       if (f === killer.faction) continue;
       const toVictim = f === victim.faction ? 1 : (feels[victim.faction] ?? 0);
@@ -54,7 +56,6 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
       if (f === victim.faction) feels[killer.faction] = Math.max(-1, before - 0.6);
       else if (toVictim < -0.5) feels[killer.faction] = Math.min(1, before + 0.03);
     }
-    if (victim.talk && killer.player) ctx.emit({ type: 'journal', text: 'Word of the killing will spread. Villagers will not forget.' });
   }
   personalFeelings(ctx);
   startle(ctx);
@@ -64,7 +65,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
     if (!e.npc || !e.actor || e.actor.lastAttacker === null || e.invuln !== 1) continue;
     const att = state.entities.get(e.actor.lastAttacker);
     const feels = state.factions[e.faction];
-    if (att && feels && att.faction !== e.faction) feels[att.faction] = Math.max(-1, (feels[att.faction] ?? 0) - 0.08);
+    if (att && feels && att.faction !== e.faction && !(att.player && e.faction === folk)) feels[att.faction] = Math.max(-1, (feels[att.faction] ?? 0) - 0.08);
   }
 
   if (state.tick % 40 !== 0) return;

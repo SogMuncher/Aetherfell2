@@ -83,6 +83,25 @@ function arrive(ctx: SimContext, b: Band, players: readonly Entity[]): void {
   }
   if (t.raid) delete b.looted;
   if (t.note && loc) state.queues.places.push({ place: loc.id, what: t.note, by: b.name, foe: content.bands[b.kind]?.member, n: b.size, band: b.id });
+  if (t.word && loc) passWord(ctx, b, loc.id);
+}
+
+/** A band that carries word tells a place the bad deeds it heard of at its last stop, and takes this place's fresh ones on (rules.law). */
+export function passWord(ctx: SimContext, b: Band, place: number): void {
+  const { state, content } = ctx;
+  const L = content.rules.law;
+  for (const w of b.word ?? []) {
+    const row = L.heard[w.what];
+    if (row) state.queues.places.push({ place, what: row, by: w.by, of: w.of });
+  }
+  const since = state.weather.day - content.rules.places.fresh;
+  const word: NonNullable<Band['word']> = [];
+  for (const e of state.ledger?.books[place]?.log ?? []) {
+    const what = L.deeds[e.what];
+    if (what && e.by !== undefined && e.of !== undefined && e.day >= since) word.push({ what, by: e.by, of: e.of });
+  }
+  if (word.length) b.word = word.slice(-L.carry);
+  else delete b.word;
 }
 
 /** Done there: the needs it came for eased, and off on the trip its needs call for most. */

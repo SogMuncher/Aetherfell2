@@ -6,6 +6,7 @@ import { barter, tradeView } from './trade';
 import { serviceAnswer, serviceOptions } from './services';
 import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
+import { lawOptions, oweWords, payFine, shunned } from './law';
 import { KEEPERS, dayPart, feelingOf, isNight, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
 
 /**
@@ -23,8 +24,9 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     const pl = state.entities.get(u.player);
     if (!npc?.npc || npc.dead || !pl?.player) continue;
     const mood = folkMood(ctx, npc, pl);
-    if (mood < -0.5) {
-      ctx.emit({ type: 'say', speaker: npc.id, text: 'Keep away from me, murderer!' });
+    const shun = mood < -0.5 ? 'Keep away from me, murderer!' : shunned(ctx, npc);
+    if (shun) {
+      ctx.emit({ type: 'say', speaker: npc.id, text: shun });
       continue;
     }
     pl.player.dialogue = openDialogue(ctx, npc, pl);
@@ -102,7 +104,8 @@ function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const r = regard(ctx, npc, pl);
   const tone = ctx.content.talk.tone;
   const curt = r < ctx.content.talk.charm.cold ? (tone.cold[npc.id % tone.cold.length] ?? '').trim() : '';
-  return curt ? `${curt} ${hour}${placeMood(ctx, npc)}` : `${hour}${flavour}${role}${mood}${placeMood(ctx, npc)}`;
+  const owe = oweWords(ctx, npc, pl);
+  return curt ? `${curt} ${hour}${placeMood(ctx, npc)}${owe}` : `${hour}${flavour}${role}${mood}${placeMood(ctx, npc)}${owe}`;
 }
 
 function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[] {
@@ -110,7 +113,7 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   const opts: DialogueOption[] = [{ label: ask.where, action: 'where' }, { label: ask.about, action: 'about' }];
   opts.push(...questOptions(ctx, npc, pl));
   opts.push({ label: ask.trade, action: 'trade' });
-  if (pl) opts.push(...serviceOptions(ctx, npc, pl));
+  if (pl) opts.push(...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
   opts.push(...partyOptions(ctx, npc, pl ? folkMood(ctx, npc, pl) : 0));
   opts.push({ label: ask.farewell, action: 'farewell' });
@@ -185,6 +188,9 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       break;
     case 'turnIn':
       text = turnInQuest(ctx, npc, pl, opt.arg) ?? text;
+      break;
+    case 'payFine':
+      text = payFine(ctx, npc, pl);
       break;
     case 'trade':
       return { ...view(ctx, npc, pl, ctx.content.talk.prompt, optionsFor(ctx, npc, pl)), trade: tradeView(ctx, npc, pl) };

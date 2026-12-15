@@ -1,12 +1,13 @@
 // News: people remember deeds they see (who hurt or killed whom, where), pass them on when they meet, and are swayed by what they hear
 import type { Entity, News, SimContext, SimSystem } from '../../types';
-import { fillText, isCreature, keepNews, sway, thingDef } from '../../content';
+import { fillText, isCreature, isDark, keepNews, sway, thingDef } from '../../content';
 import { nameOf, sentences } from './barks';
 import { chatStep } from './chat';
+import { lawStep } from './law';
 
 /**
- * A deed (`NewsRules.deeds`) is remembered by every talker within `rules.people.witness` of it, victim included (their
- * own side's feelings come from ecology). It is passed on in conversation (chat.ts: asked for news, they tell the
+ * A deed (`NewsRules.deeds`) is remembered by every talker within `rules.people.witness` of it (`rules.law.dark` times that
+ * when it is dark) who has a clear line to it, victim included (their own side's feelings come from ecology). It is passed on in conversation (chat.ts: asked for news, they tell the
  * freshest piece the asker lacks, aloud). News lives on the person (`ai.news`), so it goes wherever they go.
  */
 export const newsSystem: SimSystem = (ctx: SimContext) => {
@@ -15,7 +16,9 @@ export const newsSystem: SimSystem = (ctx: SimContext) => {
   const seen = (did: string, doer: Entity | undefined, whom: Entity | undefined, at = whom?.pos): void => {
     if (!doer || !whom || !at || doer === whom || N.deeds[did] === undefined) return;
     const n = deed(ctx, did, doer, whom);
-    for (const o of ctx.query.near(at.x, at.y, content.rules.people.witness)) if (o !== doer && talks(ctx, o)) remember(ctx, o, n);
+    const z = whom.z + 0.6;
+    const range = content.rules.people.witness * (isDark(content, state.realm, state.weather.time) ? content.rules.law.dark : 1);
+    for (const o of ctx.query.near(at.x, at.y, range)) if (o !== doer && talks(ctx, o) && (o === whom || ctx.matter.clearLine(o.pos.x, o.pos.y, o.z + 1.5, at.x, at.y, z))) remember(ctx, o, n);
   };
   for (const k of state.queues.kills) seen('killed', state.entities.get(k.killer), state.entities.get(k.victim));
   for (const ev of ctx.heard) {
@@ -25,6 +28,7 @@ export const newsSystem: SimSystem = (ctx: SimContext) => {
     const t = state.entities.get(ev.target);
     if (t?.actor && !t.dead) seen('hurt', state.entities.get(ev.source), t);
   }
+  lawStep(ctx);
   chatStep(ctx);
 };
 
@@ -36,6 +40,10 @@ export function hear(ctx: SimContext, o: Entity, n: News): void {
   if (!doer || doer === o || n.whom === o.id) return;
   const toWhom = o.ai?.feels?.[n.whom] ?? (n.whomSide === o.faction ? 1 : (state.factions[o.faction]?.[n.whomSide] ?? 0));
   sway(state.factions, content.rules.people.remember, o, doer, -(content.barkRules.news.deeds[n.did] ?? 0) * toWhom);
+  // A place hears of a traveller's deed against folk elsewhere and thinks less of them (rules.law.heard), once.
+  const row = content.rules.law.heard[n.did];
+  const loc = o.npc ? state.locations[o.npc.locationId] : undefined;
+  if (row && doer.player && n.whomSide === content.rules.factions.folk && loc && loc.name !== n.place) state.queues.places.push({ place: loc.id, what: row, by: n.doerName, of: n.whom });
 }
 
 /** Someone who keeps and tells news: a living person with bark lines, not a traveller. */
@@ -43,7 +51,8 @@ export function talks(ctx: SimContext, e: Entity): boolean {
   return !e.player && !e.dead && isCreature(e) && !!thingDef(ctx.content, e.def).speech?.barks;
 }
 
-function deed(ctx: SimContext, did: string, doer: Entity, whom: Entity): News {
+/** A deed as news: who did what to whom, near which place, on which day. */
+export function deed(ctx: SimContext, did: string, doer: Entity, whom: Entity): News {
   const { state, content } = ctx;
   const N = content.barkRules.news;
   let place = N.wilds;
@@ -55,7 +64,7 @@ function deed(ctx: SimContext, did: string, doer: Entity, whom: Entity): News {
   return { did, doer: doer.id, doerName: nameOf(content, doer), whom: whom.id, whomName: nameOf(content, whom), whomSide: whom.faction, place, day: state.weather.day };
 }
 
-function remember(ctx: SimContext, o: Entity, n: News): void {
+export function remember(ctx: SimContext, o: Entity, n: News): void {
   keepNews(ctx.content, o, n);
 }
 
