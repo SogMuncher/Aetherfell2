@@ -84,7 +84,7 @@ export function answer(ctx: SimContext, npc: Entity, opt: DialogueOption, mood: 
   if (!who?.npc) return pick(talk.refuse);
   if (who === npc) return talk.me;
   const word = hauntNow(ctx.content, ctx.state.weather, who);
-  const at = word === 'home' || word === 'square' || word === 'edge' ? talk.at[word] : fillText(talk.at.building, { what: placeName(ctx, word) });
+  const at = word === 'field' ? talk.at.edge : word === 'home' || word === 'square' || word === 'edge' ? talk.at[word] : fillText(talk.at.building, { what: placeName(ctx, word) });
   const d = Math.hypot(who.pos.x - npc.pos.x, who.pos.y - npc.pos.y);
   return capital(fillText(pick(talk.person), { name: who.npc.name, role: who.npc.role, at, dir: direction(npc.pos, who.pos), dist: distanceWords(ctx, d) }));
 }

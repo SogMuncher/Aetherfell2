@@ -1,7 +1,7 @@
 import type { DistrictDef, HouseGeometry, LocationKind, PlannedStructure, SiteDef, SiteLayoutDef, TileKind } from '../../types';
 import { CONTENT } from '../../content';
 import { finish } from './siteFeatures';
-import { villageLayout, villagePaint } from './siteVillage';
+import { villageFields, villageLayout, villagePaint } from './siteVillage';
 import { gateRule } from './gateRule';
 import { hash2 } from './noise';
 import { isWater, warmWaterAround, waterNear } from './water';
@@ -109,6 +109,8 @@ export interface SiteLayout {
   districtAt?: (x: number, y: number) => DistrictDef | undefined;
   /** A city's open grounds (parks, commons, a cathedral's close): their name and whole-cell box. */
   grounds?: NamedRect[];
+  /** A village's worked fields (whole-cell boxes): rows of crop its farmers tend. */
+  fields?: Rect[];
 }
 
 /** A named whole-cell box. */
@@ -336,6 +338,7 @@ function layout(seed: number, kind: LocationKind, def: SiteDef, rx: number, ry: 
   }
   const v = l.shape === 'village' ? villageLayout(seed, l, rx, ry, cx, cy, wet) : { houses: [], plan: [] };
   const r = def.radius;
-  const paint = l.shape === 'village' ? villagePaint(seed, l, cx, cy, r, v.houses) : undefined;
-  return finish(seed, { kind, rx, ry, cx, cy, radius: r, name, layout: l, houses: v.houses, plan: v.plan, index: indexPlan(v.plan), square: { x: cx, y: cy }, gathers: l.shape === 'village' && l.square > 0 ? [{ x: cx, y: cy, r: Math.max(4, l.square * 0.7), w: l.square }] : [], ...(paint ? { paint } : {}), footprint: [{ x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r }], gates: [], signs: [], streets: [], mounds: [], workplaces: [] }, wet);
+  const fields = l.shape === 'village' ? villageFields(seed, l, cx, cy, r, v.houses, wet) : [];
+  const paint = l.shape === 'village' ? villagePaint(seed, l, cx, cy, r, v.houses, fields) : undefined;
+  return finish(seed, { kind, rx, ry, cx, cy, radius: r, name, layout: l, houses: v.houses, plan: v.plan, index: indexPlan(v.plan), square: { x: cx, y: cy }, gathers: l.shape === 'village' && l.square > 0 ? [{ x: cx, y: cy, r: Math.max(4, l.square * 0.7), w: l.square }] : [], ...(paint ? { paint } : {}), ...(fields.length ? { fields } : {}), footprint: [{ x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r }], gates: [], signs: [], streets: [], mounds: [], workplaces: [] }, wet);
 }

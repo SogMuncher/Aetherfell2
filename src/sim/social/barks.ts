@@ -294,6 +294,6 @@ export function nameOf(c: Content, e: Entity | undefined): string {
 function placeName(c: Content, word: string): string {
   if (word === 'home' || word === '') return 'home';
   if (word === 'square') return 'the square';
-  if (word === 'edge') return 'the fields';
+  if (word === 'edge' || word === 'field') return 'the fields';
   return `the ${(c.structures[word]?.name ?? word).toLowerCase()}`;
 }

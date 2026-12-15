@@ -174,6 +174,11 @@
   safety are passed over. Up close (`places/groundWay.ts`): at camp its `pitch` (fire, a `stash` strongbox while not
   `looted`), on the road members with `ai.trek`; `live` holds their ids. A caravan seen to a stop sets `seen`; `escort`
   event quests (on `caravanTrade`) are done on the next stop seen, lost if it got there alone.
+- Fields (check `fieldSmoke.ts`): a village layout's `fields` lays plots (`site.fields`, `villageFields`) of `crop` rows with
+  `between` furrows; farmers' routine word `field` puts them in one by day. A tile with `sown` (wheat, sprouts) burnt in a
+  place is kept in `b.burnt` as its furrow and sown again (tend `sow`, cost by material: earth costs grain); furrows grow
+  `later` to sprouts then wheat. Unsown spots cut roles with `fields` (`rules.places.goods.field` each). Ripe wheat reaps
+  to grain (`bake` makes bread). Raiders' `kindle` burns it on a place raid, not on an ambush (`raid.prey`).
 - Travellers you meet (`sim/groupMarks.ts`, check `travellerLiveSmoke.ts`): a `show` journey (troupe) by day in a place
   safe enough plays the square (tend `perform`); free folk within `show.reach` gather in a ring to `watch`; the crowd
   (players count) is the take on its need and a `show` record row; far off the crowd is `most` x safety. The `revelry`

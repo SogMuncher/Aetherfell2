@@ -1,4 +1,4 @@
-// Yard things grown from parts: haystacks, woodpiles and wells (merged into smallForms.ts)
+// Yard things grown from parts: haystacks, wheat and shoots in the fields, woodpiles and wells (merged into smallForms.ts)
 import type { ArtDef, ArtId } from '../types';
 import { BARK_BROWN, STONE_GREY } from './forms';
 
@@ -18,6 +18,30 @@ export const YARD_FORMS: Record<ArtId, ArtDef> = {
       { shape: 'box', feature: 'stone', at: [-0.85, 0.3, 0], size: [0.06, 0.3, 0.24], color: 'stone', surface: 'stone', shade: 0.1 },
       { shape: 'ball', feature: 'flowers', count: [2, 4], size: [0.05, 0.04, 0], spread: [0.15, 0.4], raise: 0.12, color: 'flower', surface: 'leaves' },
     ],
+  },
+  /** Ripe wheat standing in its row: a thick stand of golden stalks, each with a bearded ear, a few bent over. */
+  wheat: {
+    ppm: 14,
+    colors: { stalk: ['#c8a850', '#d4b45a', '#b8983e'], ear: ['#d8b860', '#c8a44a', '#e0c46a'] },
+    features: { bent: 0.5 },
+    views: 1,
+    variants: 6,
+    vary: 0.15,
+    parts: [
+      { shape: 'cone', count: [14, 22], size: [0.012, [0.85, 1.1], 0], spread: [0, 0.48], lean: [0, 10], color: 'stalk', surface: 'leaves', shade: 0.12,
+        children: [{ shape: 'ball', size: [0.035, [0.1, 0.14], 0], lift: -0.45, color: 'ear', shade: 0.1 }] },
+      { shape: 'cone', feature: 'bent', count: [2, 5], size: [0.012, [0.7, 0.9], 0], spread: [0.1, 0.45], lean: [25, 45], color: 'stalk', surface: 'leaves',
+        children: [{ shape: 'ball', size: [0.035, [0.1, 0.13], 0], lift: -0.45, color: 'ear' }] },
+    ],
+  },
+  /** Young green shoots in a furrow. */
+  sprouts: {
+    ppm: 16,
+    colors: { leaf: ['#6a9a3a', '#7aaa44', '#5a8a34'] },
+    views: 1,
+    variants: 4,
+    vary: 0.2,
+    parts: [{ shape: 'cone', count: [10, 16], size: [0.012, [0.12, 0.25], 0], spread: [0, 0.48], lean: [0, 30], color: 'leaf', surface: 'leaves', shade: 0.1 }],
   },
   /** A haystack, round and thatched, with a peaked top. */
   haystack: {

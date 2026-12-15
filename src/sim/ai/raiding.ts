@@ -32,7 +32,8 @@ function fuelNear(ctx: SimContext, me: Entity, within: number): Spot | null {
 export function kindle(s: Senses, b: Def<'kindle'>): boolean {
   const { me, ctx } = s;
   const raid = me.ai.raid;
-  if (!raid || ctx.state.tick >= raid.until) return false;
+  // An ambush on a traveller is about the traveller: only a raid on a place puts it to the torch.
+  if (!raid || ctx.state.tick >= raid.until || raid.prey !== undefined) return false;
   if (raid.fire && !burns(ctx, raid.fire)) delete raid.fire;
   if (!raid.fire) {
     if (!ctx.rng.chance(b.chance)) return false;

@@ -133,6 +133,8 @@ export interface GoodsRules {
   /** What a new store's larder starts with, and the share of the folk's wants it starts with besides. */
   food: ItemId;
   start: number;
+  /** Share of a field worker's yield lost for each burnt field spot not yet sown again. */
+  field: number;
   /** A store keeps at most `cap` times what is wanted of a thing, or `loose` of a thing nobody wants. */
   cap: number;
   loose: number;

@@ -138,9 +138,10 @@ export const ROLES: Record<RoleId, RoleDef> = {
   farmer: {
     greeting: '',
     about: 'Up before the sun, out in the fields till dusk.',
-    routine: { morning: ['edge'], afternoon: ['edge', 'barn', 'square'], evening: ['tavern', 'home'] },
+    routine: { morning: ['field', 'field', 'edge'], afternoon: ['field', 'barn', 'square'], evening: ['tavern', 'home'] },
     stock: [],
     yields: [{ id: 'bread', count: 3 }],
+    fields: true,
     trade: { favours: ['food', 'tool'] },
     dress: { colors: { tunic: ['#6e7a3c', '#7a6040', '#8c7850'], hat: ['#c8a85a'] } },
   },

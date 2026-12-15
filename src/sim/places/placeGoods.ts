@@ -45,7 +45,12 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, w: PlaceWants): void {
   const r = makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x165667b1) ^ state.tick) | 0 });
   // Whole portions only: what a day's work makes, rounded by a roll.
   const some = (n: number): number => Math.floor(n) + (r.chance(n - Math.floor(n)) ? 1 : 0);
-  for (const f of w.folk) for (const y of (f.npc && content.roles[f.npc.role]?.yields) || []) put(goods, y.id, some(y.count * days));
+  // Burnt rows not yet sown again cut what the fields bring in.
+  const bare = Math.max(0, 1 - sowing(content, b) * G.field);
+  for (const f of w.folk) {
+    const role = f.npc ? content.roles[f.npc.role] : undefined;
+    for (const y of role?.yields ?? []) put(goods, y.id, some(y.count * days * (role?.fields ? bare : 1)));
+  }
   if (eat(content, goods, some(w.folk.length * G.eat * days)) > 0) {
     state.queues.places.push({ place: id, what: 'hungry' });
     for (const f of w.folk) if (f.actor?.sheet.needs) f.actor.sheet.needs.hunger = Math.min(1, (f.actor.sheet.needs.hunger ?? 0) + G.pang);
@@ -109,3 +114,11 @@ const put = (goods: ItemStack[], id: string, n: number): void => {
   if (n > 0) addItem(goods, id, n);
 };
 const itemValue = (c: Content, id: string): number => itemDef(c, id)?.value ?? 0;
+
+/** Field spots burnt in a place and not yet sown again (they grow back once sown: their tile changes `later`). */
+export function sowing(c: Content, b: PlaceBook): number {
+  const s = b.burnt ?? [];
+  let n = 0;
+  for (let i = 4; i < s.length; i += 5) if (c.tiles[s[i] ?? 0]?.later) n++;
+  return n;
+}
