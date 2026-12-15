@@ -2,7 +2,7 @@
 import type { Band, Bands, Entity, Ledger, SimContext, SimState, TripDef, Vec2 } from '../../types';
 import { ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
-import { bandAt } from '../bandsNear';
+import { bandAt, lose } from '../bandsNear';
 
 /** A band's own dice for one moment, from the seed: the same after a load, never the shared stream. */
 const dice = (state: SimState, id: number, salt: number): ReturnType<typeof makeRng> =>
@@ -26,6 +26,8 @@ export function moveBands(ctx: SimContext, L: Ledger): void {
       continue;
     }
     for (const [k, r] of Object.entries(content.bands[b.kind]?.needs ?? {})) b.needs[k] = Math.min(1, (b.needs[k] ?? 0) + r * grow);
+    // About for real near a traveller: kept where it stands (bandLive.ts), not by the clock.
+    if (b.live) continue;
     if (b.stage === 'out' && state.tick >= b.end) arrive(ctx, b, players);
     else if (b.stage === 'there' && state.tick >= b.end) finish(ctx, b);
   }
@@ -68,20 +70,23 @@ function arrive(ctx: SimContext, b: Band, players: readonly Entity[]): void {
   b.stage = 'there';
   b.start = state.tick;
   b.end = state.tick + (t ? Math.round(r.range(t.stay[0], t.stay[1]) * ticksPerHour(content)) : 0);
+  b.came = (b.came ?? 0) + 1;
+  b.seen = false;
   if (!t) return;
   const loc = b.target !== undefined ? state.locations[b.target] : undefined;
   if (t.raid && loc && players.some((p) => Math.hypot(p.pos.x - loc.pos.x, p.pos.y - loc.pos.y) < loc.radius + content.rules.bands.near)) return;
   if (r.chance(t.risk)) {
     b.size -= 1 + r.int(2);
-    if (t.fails && loc) state.queues.places.push({ place: loc.id, what: t.fails, by: b.name });
+    if (t.fails && loc) state.queues.places.push({ place: loc.id, what: t.fails, by: b.name, band: b.id });
     if (b.size <= 0) lose(ctx, b);
     return;
   }
-  if (t.note && loc) state.queues.places.push({ place: loc.id, what: t.note, by: b.name, foe: content.bands[b.kind]?.member, n: b.size });
+  if (t.raid) delete b.looted;
+  if (t.note && loc) state.queues.places.push({ place: loc.id, what: t.note, by: b.name, foe: content.bands[b.kind]?.member, n: b.size, band: b.id });
 }
 
 /** Done there: the needs it came for eased, and off on the trip its needs call for most. */
-function finish(ctx: SimContext, b: Band): void {
+export function finish(ctx: SimContext, b: Band): void {
   const { state, content } = ctx;
   const t = content.trips[b.trip];
   if (t) for (const [k, w] of Object.entries(t.eases)) if (k in b.needs) b.needs[k] = Math.max(0, (b.needs[k] ?? 0) - w);
@@ -119,36 +124,4 @@ function whereTo(ctx: SimContext, b: Band, t: TripDef, at: Vec2, r: ReturnType<t
   const l = r.pick(near);
   const a = Math.atan2(at.y - l.pos.y, at.x - l.pos.x);
   return { to: { x: l.pos.x + Math.cos(a) * l.radius, y: l.pos.y + Math.sin(a) * l.radius }, target: l.id };
-}
-
-/** Gone (killed to the last, scattered): a new band of its kind takes its place after `renew` hours. */
-export function lose(ctx: SimContext, b: Band): void {
-  b.lost = true;
-  b.size = 0;
-  b.start = ctx.state.tick;
-  b.end = ctx.state.tick + Math.round((ctx.content.bands[b.kind]?.renew ?? 48) * ticksPerHour(ctx.content));
-}
-
-/** A live raid by a band on a place near a traveller (its note names the band): it stays there a while, then goes on as if it had come by the clock. */
-export function struck(ctx: SimContext, B: Bands, id: number, place: number): void {
-  const b = B.list.find((x) => x.id === id && !x.lost);
-  if (!b) return;
-  const trip = Object.entries(ctx.content.trips).find(([k, t]) => t.raid && ctx.content.bands[b.kind]?.trips.includes(k));
-  const at = bandAt(b, ctx.state.tick);
-  b.trip = trip?.[0] ?? b.trip;
-  b.target = place;
-  b.stage = 'there';
-  b.from = at;
-  b.to = at;
-  b.hit = true;
-  b.start = ctx.state.tick;
-  b.end = ctx.state.tick + Math.round((trip?.[1].stay[0] ?? 1) * ticksPerHour(ctx.content));
-}
-
-/** One of a band was killed (a raider of a live raid): a band killed to the last is gone. */
-export function fell(ctx: SimContext, B: Bands, id: number): void {
-  const b = B.list.find((x) => x.id === id && !x.lost);
-  if (!b) return;
-  b.size--;
-  if (b.size <= 0) lose(ctx, b);
 }

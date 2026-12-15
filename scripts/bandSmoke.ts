@@ -70,8 +70,8 @@ if (band && c.l) {
   band.from = band.to = { x: c.l.pos.x + c.l.radius, y: c.l.pos.y };
   band.end = c.sim.state.tick + 20 * 600;
   run(c.sim, 41);
-  const live = [...c.sim.state.entities.values()].filter((e) => e.ai?.raid?.band === band.id && !e.dead);
-  check('a band bound for the village the traveller is in raids it live', live.length > 0, `${live.length} raiders of ${band.name}`);
+  const live = [...c.sim.state.entities.values()].filter((e) => e.ai?.band === band.id && !e.dead);
+  check('a band bound for the village the traveller is in raids it live', live.length > 0 && live.every((e) => band.live?.includes(e.id)), `${live.length} raiders of ${band.name}`);
   check('the raid is put on the village\'s record', !!c.sim.state.ledger?.books[c.l.id]?.log.some((e) => e.what === 'raided'));
   check('and the band has struck (it raids once a stay)', !!band.hit);
   const size = band.size;
@@ -79,7 +79,7 @@ if (band && c.l) {
   r.hp = 0;
   r.dead = true;
   c.sim.state.queues.kills.push({ killer: c.me.id, def: r.def, victim: r.id });
-  run(c.sim, 2);
+  run(c.sim, CONTENT.rules.bands.look + 1);
   check('a raider cut down thins its band', band.size === size - 1, `${size} -> ${band.size}`);
   const folk = [...c.sim.state.entities.values()].find((e) => e.npc && e.npc.locationId === c.l?.id);
   const said = folk ? bandRumour(c.ctx, folk, 0) ?? bandRumour(c.ctx, folk, 0.99) : null;

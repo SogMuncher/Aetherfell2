@@ -32,6 +32,8 @@ export interface BandDef {
   /** Kinds of place they make camp by, and how far out (m) from its middle. */
   homes: readonly SiteId[];
   camp: readonly [number, number];
+  /** What their camp holds, set out round its middle when a traveller comes near (sim/places/bandLive.ts); a `stash` holds their plunder and is only there while not taken. */
+  pitch: readonly { thing: ThingId; at: readonly [number, number]; stash?: true }[];
   /** Who they are and how many, [low, high]. */
   member: ThingId;
   size: readonly [number, number];
@@ -65,6 +67,14 @@ export interface Band {
   size: number;
   /** It fell on its target live (near a traveller) this stay: once is enough. */
   hit?: boolean;
+  /** Near a traveller: the ids of its members and its camp's things, about for real (sim/places/bandLive.ts). */
+  live?: number[];
+  /** Its stash was taken; a raid that went its way fills it again. `stash`: the id of the one set out at its camp now. */
+  looted?: boolean;
+  stash?: number;
+  /** How many trips it has come to the end of, and whether the last was seen by a traveller (an escort). */
+  came?: number;
+  seen?: boolean;
   /** Gone: a new band of its kind takes its place at `end`. */
   lost?: boolean;
 }
@@ -85,4 +95,9 @@ export interface BandRules {
   near: number;
   /** Townsfolk speak of bands within this many metres. */
   talk: number;
+  /** Ticks between looks at which bands should be about for real: within `show` metres of a traveller they are, beyond `fold` they are a record again, at most `most` at once. */
+  look: number;
+  show: number;
+  fold: number;
+  most: number;
 }

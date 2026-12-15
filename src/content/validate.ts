@@ -316,6 +316,7 @@ export function validateContent(c: Content): string[] {
     const w = `band '${k}'`;
     need(b.member in c.things, w, `thing '${b.member}'`);
     for (const t of b.trips) need(t in c.trips, w, `trip '${t}'`);
+    for (const g of b.pitch) need(g.thing in c.things, w, `thing '${g.thing}'`);
     for (const h of b.homes) need(h in c.sites, w, `site '${h}'`);
   }
   for (const [k, t] of Object.entries(c.trips)) {

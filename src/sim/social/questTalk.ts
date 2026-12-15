@@ -32,6 +32,7 @@ function questGoal(ctx: SimContext, q: Quest): { goal: string; plural: string } 
     return { goal: `Bring ${q.needed} ${plural}`, plural };
   }
   if (q.kind === 'find') return { goal: `Find where ${q.targetKind} was last`, plural: q.targetKind };
+  if (q.kind === 'escort') return { goal: `See ${q.targetKind} safe to their stop`, plural: q.targetKind };
   return { goal: `Find ${q.what ?? 'the place'}`, plural: q.what ?? 'the place' };
 }
 

@@ -1,0 +1,105 @@
+// BANDS UP CLOSE: a band's camp (fire, strongbox, its members) set out as a traveller comes near and folded back as they go; a caravan walks its trip for real; seeing one safe is a quest.
+import { check, failures, find, run, visit, world } from './siteKit';
+import { CONTENT } from '../src/content';
+import { moveBands } from '../src/sim/places/bands';
+import { putQuests } from '../src/sim/places/placeQuests';
+import type { Band, Entity, Ledger, SimContext } from '../src/types';
+
+const { sim, me } = world(4242);
+const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+const v = find(sim, 'village');
+if (v) visit(sim, me, v);
+const l = v ? sim.state.locations.find((x) => x.name === v.name) : undefined;
+for (let t = 0; t < 20 * 60 && l && !l.populated; t++) run(sim, 1);
+check('a village', !!l?.populated);
+const L = (sim.state.ledger ??= { books: {} }) as Ledger;
+moveBands(ctx, L);
+const R = CONTENT.rules.bands;
+const look = (): void => run(sim, R.look + 1);
+const things = (b: Band): Entity[] => (b.live ?? []).map((id) => sim.state.entities.get(id)).filter((e): e is Entity => !!e);
+const raiders = L.bands?.list.find((b) => b.kind === 'raiders');
+const caravan = L.bands?.list.find((b) => b.kind === 'caravan');
+// Every other band far off, so only the one looked at comes near.
+for (const b of L.bands?.list ?? []) if (b !== raiders && b !== caravan && l) b.home = b.from = b.to = { x: l.pos.x + 9000, y: l.pos.y };
+
+if (raiders && caravan && l && v) {
+  if (caravan) caravan.home = caravan.from = caravan.to = { x: l.pos.x + 9000, y: l.pos.y };
+  // A raider camp just outside the village, where the traveller stands.
+  const camp = { x: v.cx + 0.5, y: v.cy + v.radius + 70 };
+  Object.assign(raiders, { home: camp, from: camp, to: camp, stage: 'there', trip: 'lurk', start: sim.state.tick, end: sim.state.tick + 20 * 3600 });
+  me.pos = { x: camp.x, y: camp.y - 30 };
+  me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y);
+  run(sim, 3);
+  look();
+  const at = things(raiders);
+  const defs = at.map((e) => e.def);
+  check('near its camp the band is there for real', defs.includes('campfire') && defs.includes('stash') && at.filter((e) => e.ai?.band === raiders.id).length === raiders.size, defs.join(' '));
+  check('its members keep to camp', at.filter((e) => e.ai?.band === raiders.id).every((e) => Math.hypot(e.ai!.home.x - camp.x, e.ai!.home.y - camp.y) < 1));
+  const box = sim.state.entities.get(raiders.stash ?? -1);
+  if (box?.container) box.container.opened = true;
+  const ids = raiders.live ?? [];
+  me.pos = { x: camp.x, y: camp.y - 600 };
+  run(sim, 3);
+  look();
+  check('nobody near: the camp is a record again', !raiders.live && ids.every((id) => !sim.state.entities.has(id)));
+  check('a strongbox opened is marked taken', !!raiders.looted);
+  me.pos = { x: camp.x, y: camp.y - 30 };
+  run(sim, 3);
+  look();
+  check('come back: the camp again, without the strongbox', things(raiders).some((e) => e.def === 'campfire') && !things(raiders).some((e) => e.def === 'stash'));
+  for (const e of things(raiders)) if (e.ai?.band === raiders.id) [e.hp, e.dead] = [0, true];
+  look();
+  check('cut down to the last, the band is gone', !!raiders.lost);
+
+  // A caravan on the road comes to the village for real, with the traveller by.
+  const edge = { x: v.cx + 0.5, y: v.cy + v.radius * 0.5 };
+  const start = { x: edge.x, y: edge.y + 40 };
+  Object.assign(caravan, { from: start, to: edge, stage: 'out', trip: 'haul', target: l.id, start: sim.state.tick, end: sim.state.tick + 20 * 60 });
+  me.pos = { x: start.x + 3, y: start.y };
+  run(sim, 3);
+  look();
+  check('a caravan near the traveller walks for real', things(caravan).length === caravan.size && things(caravan).every((e) => e.ai?.trek?.x === edge.x));
+  const came = caravan.came ?? 0;
+  for (let t = 0; t < 20 * 90 && caravan.stage === 'out'; t++) run(sim, 1);
+  check('it comes to the village (seen)', caravan.stage === 'there' && !!caravan.seen && (caravan.came ?? 0) === came + 1);
+  run(sim, 2);
+  const book = sim.state.ledger?.books[l.id];
+  check('its trade is on the village\'s record', !!book?.log.some((e) => e.what === 'caravanTrade' && e.band === caravan.id));
+  // Asked to see it safe on the road; the next stop reached with the traveller by is the quest done.
+  const folk = [...sim.state.entities.values()].filter((e) => e.npc?.locationId === l.id && !e.dead);
+  if (book) {
+    for (const e of book.log) delete e.asked;
+    delete book.quest;
+    book.coin = 100;
+    book.log = book.log.filter((e) => e.what === 'caravanTrade');
+    putQuests(ctx, l.id, book, folk);
+  }
+  const q = sim.state.quests.find((x) => x.kind === 'escort');
+  check('the place puts an escort quest', !!q && q.band === caravan.id && q.targetKind === caravan.name, q?.title ?? '');
+  if (q) {
+    q.state = 'active';
+    // Off again, a short way, the traveller with them.
+    const next = { x: edge.x + 20, y: edge.y };
+    caravan.end = sim.state.tick;
+    look();
+    caravan.to = next;
+    for (const e of things(caravan)) if (e.ai) e.ai.trek = { ...next };
+    for (let t = 0; t < 20 * 90 && caravan.stage === 'out'; t++) {
+      run(sim, 1);
+      me.pos = { x: next.x, y: next.y + 6 };
+    }
+    run(sim, 21);
+    check('seen safe to its stop: the escort is done', q.progress >= q.needed && q.state === 'active', `${q.progress}/${q.needed} ${q.state}`);
+    // Another escort, but the caravan goes on alone (folded, arriving by the clock): lost.
+    const q2 = { ...q, id: sim.state.nextQuestId++, progress: 0, came: caravan.came ?? 0 };
+    sim.state.quests.push(q2);
+    me.pos = { x: next.x, y: next.y - 800 };
+    run(sim, 3);
+    look();
+    Object.assign(caravan, { stage: 'out', end: sim.state.tick, start: sim.state.tick - 100 });
+    moveBands(ctx, L);
+    run(sim, 21);
+    check('not seen there: the escort is lost', q2.state === 'lost' && !caravan.live);
+  }
+}
+if (failures() > 0) throw new Error(`${failures()} band up-close check(s) failed`);

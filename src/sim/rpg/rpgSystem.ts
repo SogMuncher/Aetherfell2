@@ -170,6 +170,17 @@ function questProgress(ctx: SimContext): void {
       const since = q.since ?? 0;
       const found = state.locations.find((l) => l.kind === q.targetKind && l.discovered && (l.discoveredAt ?? -1) >= since);
       if (found) q.progress = q.needed;
+    } else if (q.kind === 'escort' && q.progress < q.needed) {
+      // Escort: done when the caravan next comes to the end of a leg with a traveller by; lost if it is gone or got there alone.
+      const b = state.ledger?.bands?.list.find((x) => x.id === q.band);
+      if (!b || b.lost || ((b.came ?? 0) > (q.came ?? 0) && !b.seen)) {
+        q.state = 'lost';
+        const text = `Quest failed: ${q.targetKind} did not come safe to their stop.`;
+        state.journal.push({ tick: state.tick, day: state.weather.day, text });
+        ctx.emit({ type: 'journal', text });
+        continue;
+      }
+      if ((b.came ?? 0) > (q.came ?? 0)) q.progress = q.needed;
     } else if (q.kind === 'find' && q.at && q.progress < q.needed && (q.realm ?? 'overworld') === state.realm) {
       // Find: a traveller reaches the spot in its realm.
       const { x, y } = q.at;
@@ -181,7 +192,7 @@ function questProgress(ctx: SimContext): void {
     }
     if (before < q.needed && q.progress >= q.needed) {
       const found = q.event ? ctx.content.eventQuests[q.event]?.found : undefined;
-      const text = q.kind === 'fetch' ? `Quest: you have what ${q.giverName} asked for. Bring it back.` : found ? `Quest: ${fillText(found, { by: q.targetKind })}` : `Quest: you found ${q.what ?? 'the place'}. Return to ${q.giverName}.`;
+      const text = q.kind === 'fetch' ? `Quest: you have what ${q.giverName} asked for. Bring it back.` : found ? `Quest: ${fillText(found, { by: q.targetKind, giver: q.giverName })}` : `Quest: you found ${q.what ?? 'the place'}. Return to ${q.giverName}.`;
       state.journal.push({ tick: state.tick, day: state.weather.day, text });
       ctx.emit({ type: 'journal', text });
     }

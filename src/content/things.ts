@@ -49,6 +49,15 @@ export const THINGS: Record<ThingId, ThingDef> = {
     container: { loot: 'chest' },
     sprite: 'chest',
   },
+  /** A raider band's strongbox at its camp (content/bands.ts): what they took on their raids. */
+  stash: {
+    name: 'strongbox',
+    body: { radius: 0.45, height: 0.7, mass: 90, solid: true },
+    material: 'wood',
+    health: { hp: 80, armor: 3 },
+    container: { loot: 'stash' },
+    sprite: 'chest',
+  },
   bed: {
     name: 'bed',
     body: { radius: 0.5, height: 0.5, mass: 200, solid: true, anchored: true },

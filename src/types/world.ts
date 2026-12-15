@@ -48,7 +48,7 @@ export interface Quest {
   title: string;
   giver: number;
   giverName: string;
-  kind: 'cull' | 'fetch' | 'explore' | 'find';
+  kind: 'cull' | 'fetch' | 'explore' | 'find' | 'escort';
   /** Which of the giver's job `quests` this is (their words come from it). */
   template?: number;
   /** Made from something that befell a place (a row of content/eventQuests.ts, whose words it uses; sim/places). */
@@ -58,6 +58,9 @@ export interface Quest {
   /** Find: the spot to reach, and its realm (left out: the land). */
   at?: Vec2;
   realm?: RealmId;
+  /** Escort: the band (a caravan) to see safe to its next stop, and how many stops it had made when it was asked. */
+  band?: number;
+  came?: number;
   /** Explore: how the journal names the place. */
   what?: string;
   /** Tick it was taken on. */

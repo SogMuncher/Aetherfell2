@@ -3,7 +3,9 @@ import type { Entity, Ledger, Location, PlaceBook, PlaceNote, SimContext, SimSys
 import { thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { keepStores, moveGoods } from './placeGoods';
-import { fell, moveBands, struck } from './bands';
+import { moveBands } from './bands';
+import { showBands } from './bandLive';
+import { fell } from '../bandsNear';
 
 /**
  * Other systems queue notes (state.queues.places); here each is applied once through its row of content/places.ts.
@@ -30,6 +32,7 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
     keepStores(ctx, L, (id) => (state.locations[id]?.id === id ? bookFor(ctx, L, state.locations[id]) : undefined));
   }
   if (state.tick % content.rules.bands.every === 0) moveBands(ctx, (state.ledger ??= { books: {} }));
+  if (state.tick % content.rules.bands.look === 0 && state.ledger?.bands) showBands(ctx, state.ledger.bands);
 };
 
 /** A place's record, made on first need with a purse sized by the folk living there now. */
@@ -49,7 +52,6 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   const def = content.places[n.what];
   if (!loc || loc.id !== n.place || !def) return;
   const b = bookFor(ctx, L, loc);
-  if (n.band !== undefined && L.bands) struck(ctx, L.bands, n.band, n.place);
   if (def.take) b.coin = Math.round(b.coin * (1 - def.take));
   if (def.coin) b.coin = Math.max(0, b.coin + def.coin);
   if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
@@ -61,7 +63,7 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   // The same thing by the same hand on the same day is one memory (a fight of many blows).
   if (b.log.some((e) => e.what === n.what && e.by === n.by && e.day === day)) return;
   // What a quest made of it needs: who raided and how many, where the lost were last.
-  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.at ? { at: n.at, realm: n.realm } : {}) });
+  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.at ? { at: n.at, realm: n.realm } : {}) });
   if (b.log.length > content.rules.places.log) b.log.shift();
 }
 
@@ -75,7 +77,7 @@ function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void
     state.queues.places.push(by === undefined ? { place: v.npc.locationId, what: 'killed' } : { place: v.npc.locationId, what: k?.player ? 'murdered' : 'killed', by });
     return;
   }
-  if (v.ai?.raid?.band !== undefined && state.ledger?.bands) fell(ctx, state.ledger.bands, v.ai.raid.band);
+  if (v.ai?.band !== undefined && state.ledger?.bands) fell(ctx, state.ledger.bands, v.ai.band, v.id);
   if (!v.ai?.raid || !k?.player) return;
   const R = content.rules.places;
   const near = state.locations.find((l) => Math.hypot(l.pos.x - v.pos.x, l.pos.y - v.pos.y) < l.radius + R.reach && !!content.sites[l.kind]?.villagers);
