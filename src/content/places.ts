@@ -20,6 +20,7 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   mended: { safety: 0.04, told: 'The last of the fire damage was mended {when}.' },
   lost: { safety: -0.05, told: '{by} went out {when} and never came back.' },
   defended: { safety: 0.05, standing: 0.12, told: '{by} stood with us against the raiders {when}.' },
+  repelled: { safety: 0.05, told: '{by} came at us {when}, but our folk drove them off.' },
   settled: { told: 'A new family moved into the empty house {when}.' },
   stocked: {},
   caravanTrade: { coin: 25, safety: 0.03, bring: 0.4, told: '{by} came in {when} with carts of goods.' },

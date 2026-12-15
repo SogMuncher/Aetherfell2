@@ -117,7 +117,8 @@ function settle(ctx: SimContext, id: number, b: PlaceBook, days: number): void {
   const loc = state.locations[id];
   if (!loc || loc.id !== id) return;
   const r = makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x2c1b3c6d) ^ state.tick) | 0 });
-  if (!r.chance(Math.min(1, content.rules.places.settle.perDay * days))) return;
+  const S = content.rules.places.settle;
+  if (!r.chance(Math.min(1, S.perDay * (1 + S.each * (b.empty.length - 1)) * days))) return;
   const seat = b.empty.shift() as number;
   (loc.kin ??= {})[seat] = (loc.kin[seat] ?? 0) + 1;
   (loc.dropped ??= []).push(seat);

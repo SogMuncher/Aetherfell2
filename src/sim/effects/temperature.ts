@@ -67,8 +67,14 @@ export function settleTemperatures(ctx: SimContext): void {
   if (state.temp.size === 0 || state.tick % rule.every !== 0) return;
   for (const key of matter.warm()) {
     const { x, y, z } = unpackSpot(key);
-    // Heat far from everyone waits (its ground may not be loaded); it settles once someone comes back.
-    if (!ctx.awake(x, y)) continue;
+    // Far from everyone (its ground may not be loaded) a spot only cools or warms by the clock: heat gone is forgotten,
+    // a cold spot waits at 0 to thaw what it froze once someone comes back.
+    if (!ctx.awake(x, y)) {
+      const t = state.temp.get(key) ?? 0;
+      if (t > 0 && t <= rule.relax) state.temp.delete(key);
+      else if (t !== 0) state.temp.set(key, t > 0 ? t - rule.relax : Math.min(0, t + rule.relax));
+      continue;
+    }
     if (!matter.info(x, y, z)) {
       state.temp.delete(key);
       continue;

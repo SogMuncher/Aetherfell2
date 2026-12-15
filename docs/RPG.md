@@ -156,6 +156,9 @@
   only, saved with the land realm, never on the wire. A safe place gives an empty seat to a newcomer (`settle`: the seat
   goes back on `Location.dropped`, `Location.kin` gives them a new name). Folk tell its fresh events (`social/placeTalk.ts`,
   rumours) and greet by its mood (`talk.town`). Check: `placeSmoke.ts`.
+  Newcomers come faster the more seats stand empty (`settle.each`); a raid that goes badly far off is `repelled`.
+  Long world run (no player, many game days, a day-by-day record, story log and a healthy-world verdict):
+  `node scripts/soakRun.mjs soakWorld <seed> <days> [hop] [out]` (`soakJudge.ts` is the list; `soakVerdict` re-judges a record).
 - Town stores (`sim/places/placeGoods.ts`, `sim/stores.ts`, `rules.places.goods`): `PlaceBook.goods` is a place's common
   store, kept up with the records' upkeep only while its folk are about (days since `fed`, at most `most`). Role
   `yields` add to it, folk eat `eat` a day from its larder (dry: a `hungry` note and hungrier folk, who go hunting),
