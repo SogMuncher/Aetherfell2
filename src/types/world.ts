@@ -1,6 +1,6 @@
 import type { Vec2 } from './math';
 
-import type { SiteId } from './defs';
+import type { RealmId, SiteId } from './defs';
 
 export type LocationKind = SiteId;
 
@@ -48,11 +48,16 @@ export interface Quest {
   title: string;
   giver: number;
   giverName: string;
-  kind: 'cull' | 'fetch' | 'explore';
+  kind: 'cull' | 'fetch' | 'explore' | 'find';
   /** Which of the giver's job `quests` this is (their words come from it). */
   template?: number;
-  /** Creature to cull, item to fetch, or kind of place to find. */
+  /** Made from something that befell a place (a row of content/eventQuests.ts, whose words it uses; sim/places). */
+  event?: string;
+  /** Creature to cull, item (or kind of item) to fetch, kind of place to explore, or whom to find. */
   targetKind: string;
+  /** Find: the spot to reach, and its realm (left out: the land). */
+  at?: Vec2;
+  realm?: RealmId;
   /** Explore: how the journal names the place. */
   what?: string;
   /** Tick it was taken on. */

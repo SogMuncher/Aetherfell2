@@ -8,6 +8,13 @@ export interface PlaceEvent {
   what: string;
   day: number;
   by?: string;
+  /** Raids: who came and how many. Lost: where they were last, and in which realm. */
+  foe?: string;
+  n?: number;
+  at?: Vec2;
+  realm?: RealmId;
+  /** A quest was made of it (content/eventQuests.ts). */
+  asked?: true;
 }
 
 /**
@@ -31,6 +38,8 @@ export interface PlaceBook {
   goods?: ItemStack[];
   /** Tick the store was last kept up (yields in, food eaten, racks filled); missing: not started yet. */
   fed?: number;
+  /** The quest its folk have open for travellers (content/eventQuests.ts), one at a time, and the tick it was put. */
+  quest?: { id: number; at: number };
 }
 
 /** Every place's record, by location id. */
@@ -51,6 +60,9 @@ export interface PlaceNote {
   realm?: RealmId;
   /** Goods brought home to the place's store (a hunt, a trapline, a mine). */
   goods?: ItemStack[];
+  /** Raids: who came (a thing id) and how many. */
+  foe?: string;
+  n?: number;
 }
 
 /** What one kind of event does to a place's record (content/places.ts). */
@@ -84,6 +96,8 @@ export interface PlaceRules {
   /** Metres round a place within which a deed done there counts for it (beyond its radius). */
   reach: number;
   goods: GoodsRules;
+  /** Event quests: offered for an event at most this many days old; a quest nobody took is dropped this many days after; how near (m) counts as finding a spot. */
+  quests: { fresh: number; stale: number; reach: number };
 }
 
 /** How a place's store is kept and how it moves prices (rules.places.goods). */
@@ -104,6 +118,35 @@ export interface GoodsRules {
   /** Prices: ((wanted + 1) / (had + 1)) ^ bite, held within `price`. */
   bite: number;
   price: [number, number];
+}
+
+/**
+ * A quest a place's folk put to travellers after something befell them, as data (content/eventQuests.ts): made by the
+ * town records for its newest fresh event of a kind in `on`, given by the first of its folk whose job is in `givers`.
+ * - cull: rout the raiders (their kind and up to `most` of how many came);
+ * - fetch: bring `count` of `item` (an item, or a kind of item such as food), which goes into the place's store;
+ * - find: reach the spot where a lost one of theirs was last (`at`, their realm).
+ * Words take {by} (whom it befell or who did it), {place}, {count}, {plural}, {reward}, {where} (find: how far and which way).
+ */
+export interface EventQuestDef extends EventQuestWords {
+  on: readonly string[];
+  kind: 'cull' | 'fetch' | 'find';
+  givers: readonly string[];
+  item?: string;
+  count?: number;
+  most?: number;
+}
+
+export interface EventQuestWords {
+  /** Silver, paid out of the place's purse (less if it holds less). */
+  reward: number;
+  title: string;
+  offer: string;
+  ask: string;
+  turnIn: string;
+  thanks: string;
+  /** Find: what the journal says when the spot is reached. */
+  found?: string;
 }
 
 /** A loaded record that looks right enough to use (a bad one is dropped and rebuilt as things happen). */

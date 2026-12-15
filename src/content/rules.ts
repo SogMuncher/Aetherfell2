@@ -167,7 +167,8 @@ export const RULES: RulesDef = {
   carry: { base: 30, perMight: 4, perLabour: 3, xp: 0.06 },
   crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20, placeReach: 3.5, kitDistance: 3, stroke: 14, grade: { crude: 0.35, fine: 3, master: 6 }, misfire: { base: 0.15, perStrength: 0.12, perLevel: 0.05, radius: 2.5 } },
   places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, reach: 60, settle: { safety: 0.7, perDay: 0.6 },
-    goods: { eat: 0.3, larder: 3, food: 'bread', start: 0.5, cap: 2, loose: 12, most: 10, pang: 0.25, bite: 0.6, price: [0.75, 1.8] } },
+    goods: { eat: 0.3, larder: 3, food: 'bread', start: 0.5, cap: 2, loose: 12, most: 10, pang: 0.25, bite: 0.6, price: [0.75, 1.8] },
+    quests: { fresh: 3, stale: 4, reach: 14 } },
   skies: { every: 20, show: 300, fold: 420, most: 4, pace: 0.8, near: 30, renew: 6, recall: 90, call: 260, clouds: [330, 470], talk: 3000 },
   life: { every: 100, plan: 800, send: 2, out: 64, pace: 1.3, heal: 0.08, fade: 0.97, faint: 0.05, keep: 40, area: 256, band: { bond: 0.5, share: 0.5, gap: 1.6 } },
 };

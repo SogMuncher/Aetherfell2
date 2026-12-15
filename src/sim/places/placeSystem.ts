@@ -57,7 +57,8 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   const day = state.weather.day;
   // The same thing by the same hand on the same day is one memory (a fight of many blows).
   if (b.log.some((e) => e.what === n.what && e.by === n.by && e.day === day)) return;
-  b.log.push(n.by === undefined ? { what: n.what, day } : { what: n.what, day, by: n.by });
+  // What a quest made of it needs: who raided and how many, where the lost were last.
+  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.at ? { at: n.at, realm: n.realm } : {}) });
   if (b.log.length > content.rules.places.log) b.log.shift();
 }
 

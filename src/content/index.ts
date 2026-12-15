@@ -5,6 +5,7 @@ import { BRAINS, FACTIONS, HABITATS } from './living';
 import { CREWS, CREW_POSTS } from './crews';
 import { VOYAGES } from './voyages';
 import { PLACE_EVENTS } from './places';
+import { EVENT_QUESTS } from './eventQuests';
 import type { Content } from '../types';
 import { EFFECTS } from './effects';
 import { PARTICLES } from './particles';
@@ -115,6 +116,7 @@ export const CONTENT: Content = {
   crewPosts: CREW_POSTS,
   voyages: VOYAGES,
   places: PLACE_EVENTS,
+  eventQuests: EVENT_QUESTS,
   factions: FACTIONS,
   loot: LOOT,
   habitats: HABITATS,
@@ -153,5 +155,5 @@ export const CONTENT: Content = {
 
 const problems = validateContent(CONTENT);
 if (problems.length) console.error(`Content problems:\n  ${problems.join('\n  ')}`);
-export { workProgress } from './crafting';
+export { kindCount, takeKind, workProgress } from './crafting';
 export { headingShare, motionOf, motionScale } from './motion';

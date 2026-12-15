@@ -1,9 +1,10 @@
-// Town stores kept by the clock: work adds its yield, folk eat from the larder, racks are filled again, and notes move goods in and out
+// Town stores kept by the clock (work adds its yield, folk eat from the larder, racks fill again), notes moving goods, and quests put
 import type { Content, Entity, ItemStack, Ledger, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
 import { addItem, countItem, removeItem } from '../../types';
 import { itemDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { foodIn, isFood, shortage, wantsAt, wantsOf, type PlaceWants } from '../stores';
+import { putQuests } from './placeQuests';
 
 /**
  * Runs with the records' upkeep (every `rules.places.every` ticks), only for places whose folk are about: one pass over
@@ -21,7 +22,9 @@ export function keepStores(ctx: SimContext, L: Ledger, bookOf: (id: number) => P
   }
   for (const [id, folk] of homes) {
     const b = L.books[id] ?? bookOf(id);
-    if (b) keep(ctx, id, b, wantsOf(ctx.content, folk));
+    if (!b) continue;
+    keep(ctx, id, b, wantsOf(ctx.content, folk));
+    putQuests(ctx, id, b, folk);
   }
 }
 
