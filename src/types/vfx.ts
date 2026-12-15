@@ -169,3 +169,9 @@ export interface AirWarpDef {
   /** Share of the screen's height a warp may cover: it fades out from the first to the second, so heat or a blast right by the eye never bends the whole view. */
   fill: [number, number];
 }
+
+/** How your whole view feels when hurt or freezing (content/screenFeel.ts). */
+export interface ScreenFeelDef {
+  wound: { from: number; rise: number; fall: number; drain: number; edge: number; reach: number; bpm: readonly [number, number]; pulse: number; colour: readonly [number, number, number] };
+  cold: { start: number; full: number; wet: number; statuses: Readonly<Record<string, number>>; reach: number; perFire: number; warmStatus: string; creep: number; melt: number; most: number; grain: number; cover: number; colour: readonly [number, number, number]; every: number };
+}
