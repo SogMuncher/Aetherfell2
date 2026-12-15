@@ -54,6 +54,20 @@ export class ViewMotes {
     glowDisc(vp, tip.x, tip.y, 9 * scale * pulse, m.core.r, m.core.g, m.core.b, 0.3);
   }
 
+  /** `n` motes thrown off at (x, y) px, about along (vx, vy) px/s and scattered round it (drops of what a blade struck, sparks off a hard one). */
+  fling(x: number, y: number, vx: number, vy: number, n: number, kind: 'drop' | 'spark', c: { r: number; g: number; b: number }, H: number): void {
+    const v = Math.hypot(vx, vy);
+    const most = H * 3;
+    const k = v > most ? most / v : 1;
+    for (let i = 0; i < n; i++) {
+      const a = (Math.random() - 0.5) * 1.1;
+      const sp = (0.35 + Math.random() * 0.75) * k;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      this.motes.push({ x, y, vx: (vx * ca - vy * sa) * sp, vy: (vx * sa + vy * ca) * sp - H * 0.15 * Math.random(), life: 0.35 + Math.random() * 0.35, age: 0, size: 1, r: c.r, g: c.g, b: c.b, kind });
+    }
+  }
+
   /** Motes, flashes and sparks: advance them and paint them. */
   fx(vp: Surface, dt: number, H: number): void {
     const g = CONTENT.viewmodel.impact.gravity * H;
@@ -87,8 +101,10 @@ export class ViewMotes {
       } else if (m.kind === 'wisp') {
         glowDisc(vp, m.x, m.y, m.size * (1 - t * 0.5), m.r, m.g, m.b, 0.6 * (1 - t), 0.3);
       } else if (m.kind === 'drop') {
-        blendPixel(vp, m.x, m.y, m.r, m.g, m.b, 0.9 * (1 - t * 0.5));
-        blendPixel(vp, m.x, m.y + 1, m.r, m.g, m.b, 0.55 * (1 - t));
+        // A drop a few pixels across at any screen size, with a fainter tail where it just was.
+        const s = Math.max(1, Math.round(H / 240));
+        for (let j = 0; j < s; j++) for (let k = 0; k < s; k++) blendPixel(vp, m.x + j, m.y + k, m.r, m.g, m.b, 0.9 * (1 - t * 0.5));
+        blendPixel(vp, px, py, m.r, m.g, m.b, 0.5 * (1 - t));
       } else {
         const rr = (m.size + t * 4) * (H / 200);
         for (let j = -2; j <= 2; j++) {
