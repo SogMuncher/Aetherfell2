@@ -134,7 +134,7 @@
   Moments also include maimed/sawMaimed, trap/trapped, shatter, froze, doused, sawGlide, sawPickup, gearBroke, weather. Only talkers within earshot of a traveller bark.
   A moment's `.friend`/`.foe` lines are picked by how the speaker feels about {who} (`feelingOf`), else `.bold`/`.timid`
   (timid = likes panic); onlookers say `sawHurt` and `deathNear` with {by}.
-- News (`social/news.ts`): talkers within `people.witness` remember deeds (`news.deeds`: killed, hurt) on `ai.news`; once
+- News (`social/news.ts`): talkers within `people.witness` (same sight test as the law: `sim/witness.ts` `sightRange`/`sees`) remember deeds (`news.deeds`: killed, hurt) on `ai.news`; once
   a second one may tell the freshest to a person beside it (`tell.<deed>` line), who likes the doer less or more by how
   they feel about the victim (`heard` line). News rides on the person, so travellers carry it. "News and rumours" in
   talk gives gossip (`talk.gossip`) or an unfound place. Personal feelings now drive greetings, refusals and "murderer!".

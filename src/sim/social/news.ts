@@ -1,6 +1,7 @@
 // News: people remember deeds they see (who hurt or killed whom, where), pass them on when they meet, and are swayed by what they hear
 import type { Entity, News, SimContext, SimSystem } from '../../types';
-import { fillText, isCreature, isDark, keepNews, sway, thingDef } from '../../content';
+import { fillText, isCreature, keepNews, sway, thingDef } from '../../content';
+import { sees, sightRange } from '../witness';
 import { nameOf, sentences } from './barks';
 import { chatStep } from './chat';
 import { lawStep } from './law';
@@ -17,8 +18,7 @@ export const newsSystem: SimSystem = (ctx: SimContext) => {
     if (!doer || !whom || !at || doer === whom || N.deeds[did] === undefined) return;
     const n = deed(ctx, did, doer, whom);
     const z = whom.z + 0.6;
-    const range = content.rules.people.witness * (isDark(content, state.realm, state.weather.time) ? content.rules.law.dark : 1);
-    for (const o of ctx.query.near(at.x, at.y, range)) if (o !== doer && talks(ctx, o) && (o === whom || ctx.matter.clearLine(o.pos.x, o.pos.y, o.z + 1.5, at.x, at.y, z))) remember(ctx, o, n);
+    for (const o of ctx.query.near(at.x, at.y, sightRange(ctx, content.rules.people.witness))) if (o !== doer && talks(ctx, o) && (o === whom || sees(ctx, o, at.x, at.y, z))) remember(ctx, o, n);
   };
   for (const k of state.queues.kills) seen('killed', state.entities.get(k.killer), state.entities.get(k.victim));
   for (const ev of ctx.heard) {
