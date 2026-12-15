@@ -7,13 +7,13 @@ import type { TileEntry } from './tiles';
  * burns and breaks like any wall above.
  */
 export const UNDER_TILES: Record<string, TileEntry> = {
-  cryptWall: { name: 'tomb masonry', floor: 'cryptStone', wall: 'cryptStone', material: 'stone', shape: 'block', solid: true, height: 30, far: [70, 66, 62] },
-  cryptFloor: { name: 'worn grave slabs', floor: 'cryptFloor', material: 'stone', far: [74, 70, 66] },
+  cryptWall: { name: 'tomb masonry', floor: 'cryptStone', wall: 'cryptStone', material: 'stone', shape: 'block', solid: true, height: 30, far: [70, 66, 62], moss: 0.2 },
+  cryptFloor: { name: 'worn grave slabs', floor: 'cryptFloor', material: 'stone', far: [74, 70, 66], moss: 0.15 },
   mineRock: { name: 'hewn rock', floor: 'mineRock', wall: 'mineRock', material: 'stone', shape: 'block', solid: true, height: 30, far: [64, 54, 46] },
   richVein: { durability: 280, breaksInto: 'mineRock', yield: { loot: 'yield.oreRich', tool: 'quarry', skill: 'labour' }, name: 'rich ore vein', floor: 'ore', wall: 'ore', material: 'stone', shape: 'block', solid: true, height: 30, far: [90, 66, 56] },
   deepVein: { durability: 320, breaksInto: 'mineRock', yield: { loot: 'yield.oreDeep', tool: 'quarry', skill: 'labour' }, name: 'glittering vein', floor: 'ore', wall: 'ore', material: 'stone', shape: 'block', solid: true, height: 30, far: [86, 92, 100] },
   oreVein: { durability: 240, breaksInto: 'mineRock', yield: { loot: 'yield.ore', tool: 'quarry', skill: 'labour' }, name: 'ore vein', floor: 'ore', wall: 'ore', material: 'stone', shape: 'block', solid: true, height: 30, far: [80, 70, 60] },
-  flowstone: { name: 'flowstone', floor: 'flowstone', wall: 'flowstone', material: 'stone', shape: 'block', solid: true, height: 30, far: [96, 86, 74] },
+  flowstone: { name: 'flowstone', floor: 'flowstone', wall: 'flowstone', material: 'stone', shape: 'block', solid: true, height: 30, far: [96, 86, 74], moss: 0.45 },
   // Pit props hold up the roof of a mine: wood, so a fire down there runs along them.
   timberProp: { durability: 120, breaksInto: 'rubble', name: 'pit prop', floor: 'planks', wall: 'wood', material: 'wood', shape: 'block', solid: true, flammability: 0.12, fuel: 255, height: 30, far: [92, 64, 40] },
   stalagmite: { name: 'stalagmite', floor: 'rock', material: 'stone', shape: 'billboard', solid: true, sprite: 'boulder', height: 1.3 },

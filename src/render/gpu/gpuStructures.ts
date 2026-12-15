@@ -3,6 +3,7 @@
  * into one atlas texture (shape + material per cell); each brick's box is rasterised and every pixel walks the cells inside it,
  * paints the hit from the material's surface textures, and writes its own depth. Shapes come from `content/shapes.ts` as textures.
  */
+import type { MossRings } from './gpuMoss';
 import type { ReadonlyVolume, VolumeBrick, VolumeFrame } from '../../types';
 import { FINE_CELLS } from '../../types';
 import type { Env } from '../lighting';
@@ -103,6 +104,8 @@ export class GpuStructures {
     this.page = makeTexture(gl, gl.R16UI, GW * GW, GRID.zCount, gl.RED_INTEGER, gl.UNSIGNED_SHORT);
     [this.pieces, this.shapeIdx] = makeShapeTextures(gl);
   }
+
+  private moss: MossRings | null = null;
 
   forget(): void {
     this.resident.clear();
@@ -207,7 +210,8 @@ export class GpuStructures {
    * Draws the bricks around the eye, then each moving frame (an airship) from its own point of view: the eye and view are
    * turned into the frame's cells and the projection carries them back, so its bricks march exactly like a building's.
    */
-  draw(vp: Float32Array, cam: CamBasis, w: number, h: number, time: number, eye: { x: number; y: number; z: number }, env: Env, vol: ReadonlyVolume, near: number, far: number, views: readonly VolumeFrame[] = []): void {
+  draw(vp: Float32Array, cam: CamBasis, w: number, h: number, time: number, eye: { x: number; y: number; z: number }, env: Env, vol: ReadonlyVolume, near: number, far: number, views: readonly VolumeFrame[], moss: MossRings): void {
+    this.moss = moss;
     this.bricks = 0;
     if (vol.bricks.size === 0) return;
     const seen = new Set<number>();
@@ -295,6 +299,7 @@ export class GpuStructures {
     bindStateLooks(gl, p, 6);
     gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain > 0 ? 0.5 : 0);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
+    this.moss?.bind(gl, p, time);
     gl.uniform2f(loc(gl, p, 'uTurn'), tc, ts);
     gl.uniformMatrix4fv(loc(gl, p, 'uVP'), false, vp);
     gl.uniform3f(loc(gl, p, 'uFwd'), cam.fwd[0], cam.fwd[1], cam.fwd[2]);

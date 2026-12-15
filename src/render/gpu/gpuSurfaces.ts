@@ -4,6 +4,7 @@ import { TILES } from '../../content/tiles';
 import { SURFACE_DRIFT, SURFACE_SOAK, SURFACES } from '../../content/surfaces';
 import { surfaceTexture, TEX } from '../materials';
 import { makeTexture } from './glUtil';
+import { tileMoss } from './gpuMoss';
 import { STATE_SURFACES } from '../stateLooks';
 
 /**
@@ -56,6 +57,7 @@ export function makeSurfaceAtlas(gl: WebGL2RenderingContext): WebGLTexture {
       const i = code * 2 + wall;
       drift.set(driftTexel(id), i * 4);
       gloss(id, i);
+      drift[(DRIFT_ROWS * DRIFT_W + i) * 4 + 2] = Math.round(tileMoss(code) * 255);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, (i % 16) * TEX, Math.floor(i / 16) * TEX, TEX, TEX, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(tex.px.buffer, tex.px.byteOffset, tex.px.byteLength));
     }
   }
@@ -112,6 +114,7 @@ float surfShine = 0.0;
 // surf() (neighbour blends after it keep it), or by the pass itself where it has no surface (far land); -1 = not known.
 float surfGloss = -1.0;
 float surfGlossOf(int mat, bool wall){ int idx = mat * 2 + (wall ? 1 : 0); return texelFetch(uSurf, ivec2(idx % ${DRIFT_W}, ${SLOT_ROWS} + ${DRIFT_ROWS} + idx / ${DRIFT_W}), 0).r; }
+float surfMossOf(int mat){ int idx = mat * 2; return texelFetch(uSurf, ivec2(idx % ${DRIFT_W}, ${SLOT_ROWS} + ${DRIFT_ROWS} + idx / ${DRIFT_W}), 0).b; }
 float surfWaveOf(int mat){ int idx = mat * 2; return texelFetch(uSurf, ivec2(idx % ${DRIFT_W}, ${SLOT_ROWS} + ${DRIFT_ROWS} + idx / ${DRIFT_W}), 0).g; }
 void surfLodFrom(vec2 texelsPerPixel){
   float y = log2(max(max(texelsPerPixel.x, texelsPerPixel.y), 1.0)) + 0.2;
