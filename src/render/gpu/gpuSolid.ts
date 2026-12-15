@@ -12,8 +12,9 @@ import { SHAPE_COUNT, SHAPE_CUBE, SHAPE_FINE, SHAPE_PIECES, SHAPE_START } from '
 import { loc, makeTexture } from './glUtil';
 import { GPU_TILE_BLOCKS } from './gpuTileBlocks';
 import { FRAME_SHADER, GpuFrameShade } from './gpuFrameShade';
+import { fillWater } from './gpuSolidWater';
 
-export const GPU_SOLID = { size: 96, height: 48, step: 8, rebuildEvery: 12 } as const;
+export const GPU_SOLID = { size: 96, height: 48, step: 8, rebuildEvery: 12, waterEvery: 8 } as const;
 const S = GPU_SOLID.size;
 const H = GPU_SOLID.height;
 
@@ -128,7 +129,9 @@ export class GpuSolid {
   private readonly ground: WebGLTexture;
   private readonly shapes: [WebGLTexture, WebGLTexture];
   private readonly cells = new Uint8Array(S * S * H);
-  private readonly heights = new Float32Array((S + 1) * (S + 1));
+  /** Per corner: ground, nearest water's surface, nearness to it (gpuSolidWater.ts), unused; all but nearness less `oz`. */
+  private readonly heights = new Float32Array((S + 1) * (S + 1) * 4);
+  private readonly scratch = [new Float32Array((S + 1) * (S + 1)), new Float32Array((S + 1) * (S + 1))] as const;
   private ox = NaN;
   private oy = NaN;
   private oz = NaN;
@@ -149,7 +152,7 @@ export class GpuSolid {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, S + 1, S + 1, 0, gl.RED, gl.FLOAT, null);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, S + 1, S + 1, 0, gl.RGBA, gl.FLOAT, null);
     this.shapes = makeShapeTextures(gl);
   }
 
@@ -160,24 +163,26 @@ export class GpuSolid {
     const oy = Math.floor(eye.y / st) * st - S / 2;
     const oz = Math.floor(eye.z / st) * st - H / 2;
     const due = this.frame++ % GPU_SOLID.rebuildEvery === 0;
-    if (!due && ox === this.ox && oy === this.oy && oz === this.oz && vol.version === this.version) return;
+    const moved = ox !== this.ox || oy !== this.oy || oz !== this.oz;
+    if (!due && !moved && vol.version === this.version) return;
     this.ox = ox;
     this.oy = oy;
     this.oz = oz;
     this.version = vol.version;
-    this.build(tiles, vol);
+    this.build(tiles, vol, moved || this.frame % (GPU_SOLID.rebuildEvery * GPU_SOLID.waterEvery) === 1);
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_3D, this.solid);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, S, S, H, gl.RED, gl.UNSIGNED_BYTE, this.cells);
     gl.bindTexture(gl.TEXTURE_2D, this.ground);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S + 1, S + 1, gl.RED, gl.FLOAT, this.heights);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S + 1, S + 1, gl.RGBA, gl.FLOAT, this.heights);
   }
 
-  private build(tiles: ReadonlyTiles, vol: ReadonlyVolume): void {
+  private build(tiles: ReadonlyTiles, vol: ReadonlyVolume, water: boolean): void {
     const { ox, oy, oz, cells, heights } = this;
     cells.fill(0);
-    for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) heights[j * (S + 1) + i] = tiles.ground(ox + i, oy + j) - oz;
+    for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) heights[(j * (S + 1) + i) * 4] = tiles.ground(ox + i, oy + j) - oz;
+    if (water) fillWater(heights, tiles, ox, oy, oz, S, this.scratch[0], this.scratch[1]); // water moves seldom: on a move, else now and then
     // Tile walls and closed doors, the same boxes the tile-block pass draws.
     for (let cy = Math.floor(oy / CHUNK_SIZE); cy * CHUNK_SIZE < oy + S; cy++) {
       for (let cx = Math.floor(ox / CHUNK_SIZE); cx * CHUNK_SIZE < ox + S; cx++) {
