@@ -53,6 +53,7 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
 - `vfx/footfalls.ts`: a footstep or a landing on loose ground (a material's `kick`: earth, sand, snow, ash, peat, grass) throws its `debris`
 - `vfx/eventPuffs.ts`: small puffs when something happens, one row per burst in `EVENT_PUFFS` (`content/effects.ts`): a door stirs dust at its foot and frame, a chest lid dust, a lock a glint, a fire gone out ash smoke, flecks and embers, a thaw drips, a fizzled spell smokes at the hand. Doors and lids also push air (`surfaceFog.stirs`, `tile` = at the tile middle).
   back off the heel, more at a run, and a hard landing a low ring; wet ground throws mud; a 3D floor counts as what it is made of. Numbers in `FOOTFALL`.
+- `vfx/airDust.ts` (numbers `content/airDust.ts`): while the eye is sheltered (no sky, or a roof of cells over it) `count` fine `mote` particles hang in the air around it, and more drift down each nearby sky shaft (`env.holes`). They are lit by the one light pass like any lit mote, so they only show where a sun or moon beam, a doorway's light or a torch falls on them; passing bodies and swings stir them (moteGusts). Check: `airDustSmoke`.
 - `vfx/breaks.ts`: routes every break event (death, shatter, itemBroke, tileBroken) to the crumble, no per-thing code:
   items broken in hands use their bag picture, tiles their billboard or a panel of their wall surface. No dust bursts.
 
