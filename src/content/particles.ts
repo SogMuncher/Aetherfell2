@@ -50,3 +50,11 @@ export const FOOTFALL = {
   /** Only bodies this near the eye (m). */
   range: 40,
 };
+
+/**
+ * Breath in cold air: a living body of a `breath` material (flesh, fur) within `range` m of the eye puffs its `burst` from the
+ * mouth (`mouth`: share of its height up, of its radius forward) every `every[0]` s at rest, down to `every[1]` s at `run` m/s,
+ * out along its facing at `out` m/s, `opacity` solid. Only under a sky, where the land's warmth there (0..1) is under `cold`,
+ * `night` more at full night; the colder, the bigger the puff (up to `most` x).
+ */
+export const BREATH = { cold: 0.3, night: 0.12, range: 24, every: [3.4, 1.5] as const, run: 4, out: 0.45, burst: 'breath', opacity: 0.45, mouth: [0.86, 0.9] as const, most: 1.6 };

@@ -56,6 +56,9 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
   back off the heel, more at a run, and a hard landing a low ring; wet ground throws mud; a 3D floor counts as what it is made of. Numbers in `FOOTFALL`.
 - `vfx/breaks.ts`: routes every break event (death, shatter, itemBroke, tileBroken) to the crumble, no per-thing code:
   items broken in hands use their bag picture, tiles their billboard or a panel of their wall surface. No dust bursts.
+- Breath (`vfx/breath.ts`, rules `content/particles.ts` BREATH, burst `breath`): living bodies of a `breath` material (flesh, fur)
+  near the eye puff faint smoke motes from the mouth each breath (quicker at a run) where the land's warmth (`heatAt`, colder
+  at night) is under the cold line and there is a sky. Render-only. Check: `breathSmoke`.
 
 ## Add / change
 - New creature/plant/prop look: one `ArtDef` entry (`content/looks.ts`, `forms.ts`, `smallForms.ts`, `props.ts` all feed `CONTENT.art`; colours in `palettes.ts`), no render code.

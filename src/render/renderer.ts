@@ -26,6 +26,8 @@ import { FogStirs } from './vfx/fogStirs';
 import { AirWarps } from './vfx/airWarps';
 import { LIGHT_DEFAULT, type LightQuality } from './gpu/gpuLight';
 import { POST_FX_DEFAULT, type PostFx } from './gpu/gpuPost';
+import { breathe } from './vfx/breath';
+
 
 export interface FrameInput {
   state: SimState;
@@ -230,6 +232,7 @@ export class Renderer {
     const underwater = me && cz < wl && tiles.ground(cx, cy) < wl ? Math.min(1, (wl - cz) * 2) : 0;
     this.particles.emit(state, tiles, cx, cy, f.dt, env);
     this.wakes.collect(state, tiles, cx, cy, alphaOf, f.dt, this.time, this.ripples, this.particles);
+    breathe(this.particles, state, tiles, env, this.wakes.bodies, cx, cy, this.time, f.dt);
     this.fogStirs.collect(this.wakes.bodies, tiles, env.open ? state.weather.wind : null, this.time);
     this.airWarps.collect(state, tiles, cx, cy, this.time);
     const wind = state.weather.wind;
