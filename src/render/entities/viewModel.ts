@@ -4,6 +4,7 @@ import { CONTENT, actorHandling, chargeTicks, heldLight, itemDef, lookDrag, spel
 import type { Env, LightMap } from '../lighting';
 import type { Surface } from '../vfx/glow';
 import { VIEW_ART, heldSprite, warpPoints } from './spriteWarp';
+import { ViewStains } from './viewStains';
 import { drawHeld, heldWarp } from './viewHeld';
 import type { WarpPoints } from './spriteWarp';
 import { ViewKick } from './viewKick';
@@ -84,12 +85,14 @@ export class ViewModel {
   private tipSpeed = 0;
   private lastTip: { x: number; y: number } | null = null;
   private lastWeapon: string | null | undefined = undefined;
+  private readonly stains = new ViewStains();
 
   /** Remembers blows you land so the next frames can flash, throw sparks and kick the weapon. */
   onEvent(e: SimEvent, state: SimState, localId: number | null): void {
     if (localId === null) return;
     const me = state.entities.get(localId);
     if (!me?.actor) return;
+    this.stains.onEvent(e, state, localId);
     // Only your own swings ring the item (a hit with a way of swinging); a thrown thing landing or breaking does not.
     if (e.type === 'hit' && e.source === localId && e.dir) {
       // Heavier blows (longer hitstop) ring harder.
@@ -247,7 +250,8 @@ export class ViewModel {
     const pts = this.pts;
     pts.tip.x = pts.mid.x = gx;
     pts.tip.y = pts.mid.y = gy;
-    const sprite = item && shown !== null ? heldSprite(shown, item) : null;
+    this.stains.step(shown, dt, env.rain > 0 && env.open, !!f.swim);
+    const sprite = item && shown !== null ? this.stains.sprite(shown, heldSprite(shown, item)) : null;
     const tx = (): number => pts.tip.x;
     const ty = (): number => pts.tip.y;
     // Measure first (the trail is painted under the item), then paint the item.
