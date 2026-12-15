@@ -17,7 +17,7 @@ export type SiteLayoutDef =
    * the middle they stand (default [14, 22]; [0, 0] puts a lone building in the middle). `centre`
    * is a tile id set in the middle of the square (a well). `bend`: paths to the doors curve by up to this share of their length.
    */
-  | { shape: 'village'; houses: [number, number]; square: number; buildings: Readonly<Record<string, number>>; path: TileKind; ground: TileKind; ring?: [number, number]; centre?: string; styles?: VillageStyle[]; bend?: number }
+  | { shape: 'village'; houses: [number, number]; square: number; buildings: Readonly<Record<string, number>>; path: TileKind; ground: TileKind; ring?: [number, number]; centre?: string; styles?: VillageStyle[]; bend?: number; fields?: VillageFields }
   /** Concentric crumbling walls (radii in metres) with gaps you can slip through. */
   | { shape: 'rings'; rings: number[]; wall: TileKind; gap: number; floor: TileKind; scatter: { tile: TileKind; chance: number } }
   /** A circle of standing pieces on cleared ground. */
@@ -243,4 +243,13 @@ export interface SiteDef {
    * of the place's own, clear height at the rim and the middle. `ruin`: the place's own buildings stand in it, this far fallen (0..1).
    */
   under?: { hall: number; reach: number; density: number; cavern?: { size: number; height: readonly [number, number] }; ruin?: number };
+}
+
+/** A village's worked fields: `count` plots ([low, high]) of `size` metres ([short, long] side), `ring` metres out from the middle, rows of `crop` with `between` (a furrow to walk) between them. */
+export interface VillageFields {
+  count: readonly [number, number];
+  ring: readonly [number, number];
+  size: readonly [number, number];
+  crop: string;
+  between: string;
 }

@@ -88,8 +88,33 @@ function pickBuilding(weights: Readonly<Record<string, number>>, roll: number): 
 }
 
 /** The ground a village lays (plots, the square, paths bowing out to each door), for the ground underfoot and its far print alike. */
-export function villagePaint(seed: number, l: VillageDef, cx: number, cy: number, radius: number, houses: readonly House[]): (x: number, y: number) => TileKind | null {
+/** A village's worked fields: plots out past the houses, clear of them, of each other and of water, inside the place. */
+export function villageFields(seed: number, l: VillageDef, cx: number, cy: number, radius: number, houses: readonly House[], wet: (x: number, y: number) => boolean): Rect[] {
+  const F = l.fields;
+  if (!F) return [];
+  const out: Rect[] = [];
+  const n = F.count[0] + Math.floor(hash2(seed + 300, cx, cy) * (F.count[1] - F.count[0] + 1));
+  const clear = (a: Rect, b: Rect, gap: number): boolean => a.x1 + gap < b.x0 || b.x1 + gap < a.x0 || a.y1 + gap < b.y0 || b.y1 + gap < a.y0;
+  for (let t = 0; out.length < n && t < n * 8; t++) {
+    const h = (k: number): number => hash2(seed + 301 + t * 13 + k, cx, cy);
+    const a = h(0) * Math.PI * 2;
+    const r = F.ring[0] + h(1) * (F.ring[1] - F.ring[0]);
+    const [w, d] = h(2) < 0.5 ? [F.size[1], F.size[0]] : [F.size[0], F.size[1]];
+    const x0 = Math.round(cx + Math.cos(a) * r - w / 2);
+    const y0 = Math.round(cy + Math.sin(a) * r - d / 2);
+    const f = { x0, y0, x1: x0 + w - 1, y1: y0 + d - 1 };
+    const corners = [[f.x0, f.y0], [f.x1, f.y0], [f.x0, f.y1], [f.x1, f.y1]] as const;
+    if (corners.some(([x, y]) => Math.hypot(x - cx, y - cy) > radius || wet(x, y))) continue;
+    if (houses.some((o) => !clear(f, o.bounds, 2)) || out.some((o) => !clear(f, o, 3))) continue;
+    out.push(f);
+  }
+  return out;
+}
+
+export function villagePaint(seed: number, l: VillageDef, cx: number, cy: number, radius: number, houses: readonly House[], fields: readonly Rect[] = []): (x: number, y: number) => TileKind | null {
   const centre = l.centre !== undefined ? tileCode(l.centre) : null;
+  const crop = l.fields ? tileCode(l.fields.crop) : null;
+  const between = l.fields ? tileCode(l.fields.between) : null;
   return (x, y) => {
     const d = Math.hypot(x - cx, y - cy);
     if (d > radius + 2) return null;
@@ -101,6 +126,11 @@ export function villagePaint(seed: number, l: VillageDef, cx: number, cy: number
     if (centre !== null && x === cx && y === cy) return centre;
     if (d < l.square) return l.path;
     for (const h of houses) if (onPath(x, y, cx, cy, h.doorX, h.doorY, (l.bend ?? 0) * (hash2(seed + 92, h.doorX, h.doorY) * 2 - 1))) return l.path;
+    // Rows of crop with a furrow between, along the field's long side.
+    for (const f of fields) {
+      if (x < f.x0 || x > f.x1 || y < f.y0 || y > f.y1 || crop === null || between === null) continue;
+      return ((f.x1 - f.x0 >= f.y1 - f.y0 ? y - f.y0 : x - f.x0) % 2 === 0 ? crop : between);
+    }
     return d < radius ? l.ground : null;
   };
 }

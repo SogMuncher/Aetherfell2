@@ -112,12 +112,14 @@ check('content validates', validateContent(CONTENT).length === 0, validateConten
     // In the morning each goes to the place their job names (the smithy, the square, the fields...), round houses and through doors.
     sim.state.weather.time = 0.35;
     run(sim, 20 * 90);
-    const there = folk.filter((e) => {
+    // Those gone off on an errand or a journey are elsewhere for good reason.
+    const home2 = folk.filter((e) => !e.errand);
+    const there = home2.filter((e) => {
       const spot = e.npc?.haunts[hauntNow(CONTENT, sim.state.weather, e)];
       return !!spot && Math.hypot(spot.x - e.pos.x, spot.y - e.pos.y) < 6;
     });
     const places = new Set(folk.map((e) => hauntNow(CONTENT, sim.state.weather, e)));
-    check('in the morning they reach their own work places', there.length >= Math.ceil(folk.length * 0.8), `${there.length}/${folk.length} there, places ${[...places].join(',')}`);
+    check('in the morning they reach their own work places', there.length >= Math.ceil(home2.length * 0.8), `${there.length}/${home2.length} there, places ${[...places].join(',')}`);
     check('and those are not all the same place', places.size > 1);
   }
 }
