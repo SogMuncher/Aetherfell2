@@ -17,6 +17,7 @@ export const SURFACE_DRIFT = { hue: 6, sat: 0.12, light: 0.09 } as const;
 
 export const SURFACES: Record<string, SurfaceDef> = {
   grass: {
+    wave: 1,
     soak: 0.85,
     base: [58, 102, 40],
     spin: true,
@@ -26,6 +27,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   brush: {
+    wave: 0.7,
     soak: 0.85,
     base: [148, 128, 70],
     spin: true,
@@ -41,6 +43,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     layers: [{ kind: 'grain', salt: 5, amount: [8, 11, 12] }],
   },
   sedge: {
+    wave: 0.9,
     soak: 0.8,
     base: [70, 96, 52],
     layers: [

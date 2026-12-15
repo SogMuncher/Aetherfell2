@@ -17,6 +17,7 @@ import { FarTrees } from './gpuCanopy';
 import type { Ripples } from './gpuWater';
 import { terrainShaders } from './gpuTerrainShader';
 import { LIQUID_SHINE } from './gpuSurfaces';
+import type { WindSway } from './gpuSway';
 
 /** All numbers live here. */
 export const GPU_TERRAIN = { cells: 128, snapCells: 16, levels: LEVEL_CELL.length, refillEvery: 10, recolourEvery: 15, texLevels: 2, texFade: [30, 90], sink: 0.03, farSoak: 0.75 } as const;
@@ -180,7 +181,7 @@ export class GpuTerrain {
     l.recolour = false;
   }
 
-  draw(vp: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, ripples: Ripples): void {
+  draw(vp: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, ripples: Ripples, sway: WindSway): void {
     const gl = this.gl;
     const p = this.prog;
     gl.useProgram(p);
@@ -203,6 +204,7 @@ export class GpuTerrain {
     bindStateLooks(gl, p, 6);
     gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain > 0 ? 0.5 : 0);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
+    gl.uniform4fv(loc(gl, p, 'uWave'), sway.wave);
     ripples.bind(gl, p);
     // Far land has no surface per spot: its films shine like `farSoak` ground, its water like the liquid tiles' surfaces.
     gl.uniform2f(loc(gl, p, 'uFarFilm'), 1 - GPU_TERRAIN.farSoak, LIQUID_SHINE);

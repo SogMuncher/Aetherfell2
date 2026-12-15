@@ -53,6 +53,8 @@ export interface Billboard {
   shade: number;
   /** This one's colours for the picture's colour regions (null: the picture's own colours). */
   colours: Uint32Array | null;
+  /** Share of its height its top bends in the wind (plants: gpu/gpuSway.ts); 0 or none stands still. */
+  sway?: number;
 }
 
 /**
@@ -95,6 +97,7 @@ export class SpriteRenderer {
     b.flash = flash;
     b.scale = scale;
     b.depth = depth;
+    b.sway = 0;
     this.list.push(b);
     return b;
   }
@@ -181,7 +184,10 @@ export class SpriteRenderer {
     // Flora after: when a dense forest passes the GPU's billboard cap, trees drop out, never creatures or items.
     this.flora.each(tiles, p.cam.x, p.cam.y, p.cam.z, p.FX, p.FY, p.RX, p.RY, (t, fade, burning) => {
       const b = this.add(t.x, t.y, t.z, t.sprite, p, false, burning ? 0.3 : 0, 0, t.scale, t.tint, fade, t.colours);
-      if (b) this.cull.drawn(t, -1, fade);
+      if (b) {
+        b.sway = t.sway;
+        this.cull.drawn(t, -1, fade);
+      }
     });
     // Just culled (left the view, behind a wall): dissolves, picture and shadow, last in the list so a full cap drops it first.
     this.cull.end(time, (key, id) => this.stillThere(key, id, state, alphaOf) && (key.x - p.cam.x) ** 2 + (key.y - p.cam.y) ** 2 <= CULL_FADE.reach ** 2, (k, fade) => {

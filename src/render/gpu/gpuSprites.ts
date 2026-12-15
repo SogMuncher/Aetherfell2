@@ -10,85 +10,14 @@ import type { Billboard } from '../entities/spriteRenderer';
 import type { Sprite } from '../entities/sprites';
 import type { Env } from '../lighting';
 import { compile, loc, makeTexture } from './glUtil';
-import { SURFACE_OUT } from './gpuSurfaces';
 import type { CamBasis } from './glUtil';
+import { packFlip, type WindSway } from './gpuSway';
+import { GPU_SPRITES, PAL_PER_LINE, REGION_A, SPRITE_FS, SPRITE_VS } from './gpuSpritesShader';
 
-/** All numbers live here. `palW` colours per palette row (regions 1..palW-1), `palRows` rows (more than `max`, so one frame always fits). */
-export const GPU_SPRITES = { atlas: 2048, max: 4096, palW: 32, palRows: 8192 } as const;
+export { GPU_SPRITES, SPRITE_COLOUR } from './gpuSpritesShader';
+
 const STRIDE = 20;
-const PAL_PER_LINE = GPU_SPRITES.atlas / GPU_SPRITES.palW;
 const PAL_LINES = GPU_SPRITES.palRows / PAL_PER_LINE;
-/** Atlas alpha byte marking a colour-region pixel (r = region, g = shade); still > 0.5 for shadow casters. */
-const REGION_A = 254;
-
-/** GLSL (needs \`uPal\`): an atlas texel's colour, its colour region filled from palette row \`pal\` (-1: as painted). */
-export const SPRITE_COLOUR = `
-vec3 spriteColour(vec4 c, int pal){
-  if (c.a >= ${(REGION_A + 0.5) / 255} || pal < 0) return c.rgb;
-  int reg = int(c.r * 255.0 + 0.5);
-  vec3 col = texelFetch(uPal, ivec2((pal % ${PAL_PER_LINE}) * ${GPU_SPRITES.palW} + reg, pal / ${PAL_PER_LINE}), 0).rgb;
-  return min(vec3(1.0), col * (c.g * 255.0 / ${SHADE_ONE}.0));
-}`;
-
-const VS = `#version 300 es
-uniform mat4 uVP; uniform vec3 uRight, uEye;
-in vec4 aPos; in vec4 aRect; in vec4 aTint; in vec4 aFx; in vec4 aSize;
-out vec2 vUv; flat out int fId, fPal; flat out vec4 fRect; flat out vec4 fTint; flat out vec4 fFx; flat out vec3 fBase; flat out vec3 fNear; out vec3 vWorld;
-flat out vec3 fRight, fUp, fFace;
-void main(){
-  vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
-  // Each sprite turns to face the camera's POSITION (upright), so turning or tilting the view never swings it round.
-  vec2 to = aPos.xy - uEye.xy; float tl = length(to);
-  vec3 right = tl > 1e-3 ? vec3(-to.y / tl, to.x / tl, 0.0) : uRight;
-  // A picture painted looking down (Sprite.lean) leans back as much about its foot, so it faces such a view; rows under
-  // the foot (its near edge) come toward the eye. Level pictures: lean 0, an upright quad from aPos up.
-  float ca = cos(aTint.w), sa = sin(aTint.w), foot = aSize.w;
-  vec3 base = vec3(aPos.xy, aPos.z + foot * ca);
-  vec3 up = vec3(vec2(right.y, -right.x) * sa, ca);
-  vec3 p = base + right * (q.x - 0.5) * aSize.x + up * (q.y * aSize.y - foot);
-  // The picture's axes in the world, for its painted facing: right (mirrored when flipped), up, and toward the eye.
-  fRight = aFx.w > 0.5 ? -right : right; fUp = up; fFace = vec3(vec2(-right.y, right.x) * ca, sa);
-  fId = gl_InstanceID; fPal = int(aPos.w); vUv = vec2(aFx.w > 0.5 ? 1.0 - q.x : q.x, 1.0 - q.y); fRect = aRect; fTint = aTint; fFx = aFx; fBase = aPos.xyz; fNear = vec3(aSize.x * 0.5 + aSize.y, base.z, aSize.x * 0.5); vWorld = p;
-  gl_Position = uVP * vec4(p, 1.0);
-}`;
-const FS = `#version 300 es
-precision highp float;
-uniform sampler2D uAtlas, uPal, uShape; uniform mat4 uVP; uniform vec3 uEye, uFog; uniform float uFogDist;
-${SURFACE_OUT}
-${SPRITE_COLOUR}
-in vec2 vUv; flat in int fId, fPal; flat in vec4 fRect; flat in vec4 fTint; flat in vec4 fFx; flat in vec3 fBase; flat in vec3 fNear; in vec3 vWorld;
-flat in vec3 fRight, fUp, fFace; layout(location = 0) out vec4 o;
-const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-void main(){
-  ivec2 px = ivec2(gl_FragCoord.xy);
-  if (fFx.z < 1.0 && BAYER[(px.y & 3) * 4 + (px.x & 3)] >= floor(fFx.z * 16.0 + 0.5)) discard;
-  ivec2 t = ivec2(fRect.xy) + clamp(ivec2(vUv * fRect.zw), ivec2(0), ivec2(fRect.zw) - 1);
-  vec4 c = texelFetch(uAtlas, t, 0);
-  if (c.a < 0.5) discard;
-  // Depth sprite: the pixel is set toward the eye to where its surface really stands (Sprite.near), so near legs win
-  // over the floor in front and things meet other things part by part. Rows below the foot (a thing seen from above)
-  // are kept over the ground they would sink into, never pulled past the thing's own half width.
-  vec3 toEye = uEye - vWorld; float len = max(length(toEye), 1e-3);
-  vec4 sh = texelFetch(uShape, t, 0);
-  float pull = sh.r * fNear.x;
-  if (vWorld.z < fNear.y && toEye.z > 1e-3) pull = max(pull, min(fNear.z, (fNear.y - vWorld.z) / toEye.z * len + 0.02));
-  pull = min(pull, len * 0.75);
-  if (pull > 0.0){ vec4 cp = uVP * vec4(vWorld + toEye * (pull / len), 1.0); gl_FragDepth = clamp(cp.z / cp.w * 0.5 + 0.5, 0.0, 1.0); }
-  else gl_FragDepth = gl_FragCoord.z;
-  // A colour-region pixel: this individual's colour for the region, at the picture's shade there.
-  c.rgb = spriteColour(c, fPal);
-  // Burning and hit flashes glow on their own; the light pass lights the rest.
-  vec3 alb = c.rgb * fTint.rgb;
-  vec3 emit = alb * (vec3(fFx.x, fFx.x * 0.45, fFx.x * 0.1) + vec3(fFx.y * 2.0, fFx.y * 0.4, fFx.y * 0.4));
-  // A painted facing: the light pass lights it from where the lights are (Sprite.shape); flat pictures from all sides.
-  if (sh.g > 0.0) {
-    vec2 e = (sh.gb * 255.0 - 1.0) / 254.0 * 2.0 - 1.0;
-    spriteFacing(alb, fId, fRight * e.x + fUp * e.y + fFace * sqrt(max(0.0, 1.0 - dot(e, e))), sh.a);
-  } else spriteOut(alb, fId);
-  float f = min(0.97, 1.0 - exp(-length(vWorld - uEye) / uFogDist));
-  o = vec4(emit * (1.0 - f) + uFog * f, 1.0);
-}`;
-
 
 /** The shape of a picture painted without one: on the picture's plane, no facing, open. */
 function flatShape(n: number): Uint8Array {
@@ -104,7 +33,7 @@ interface Slot {
   h: number;
 }
 
-const UNIFORMS = ['uAtlas', 'uPal', 'uShape', 'uVP', 'uRight', 'uEye', 'uFog', 'uFogDist'] as const;
+const UNIFORMS = ['uAtlas', 'uPal', 'uShape', 'uVP', 'uRight', 'uEye', 'uFog', 'uFogDist', 'uSway'] as const;
 
 export class GpuSprites {
   private readonly prog: WebGLProgram;
@@ -135,7 +64,7 @@ export class GpuSprites {
   }
 
   constructor(private readonly gl: WebGL2RenderingContext) {
-    this.prog = compile(gl, VS, FS);
+    this.prog = compile(gl, SPRITE_VS, SPRITE_FS);
     const p = this.prog;
     this.u = Object.fromEntries(UNIFORMS.map((n) => [n, loc(gl, p, n)])) as Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
@@ -244,7 +173,7 @@ export class GpuSprites {
       d[o + 12] = b.heat;
       d[o + 13] = b.flash;
       d[o + 14] = b.fade;
-      d[o + 15] = b.flip ? 1 : 0;
+      d[o + 15] = packFlip(b.flip, b.sway ?? 0);
       d[o + 16] = b.sprite.worldW * b.scale;
       d[o + 17] = b.sprite.worldH * b.scale;
       d[o + 18] = b.shade;
@@ -255,7 +184,7 @@ export class GpuSprites {
     return true;
   }
 
-  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, list: readonly Billboard[]): void {
+  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, list: readonly Billboard[], sway: WindSway): void {
     const gl = this.gl;
     const n = Math.min(GPU_SPRITES.max, list.length);
     // Palette rows only start over between frames, and there are more rows than one frame can use.
@@ -297,6 +226,7 @@ export class GpuSprites {
     const fl = Math.max(1e-6, Math.hypot(cam.fwd[0], cam.fwd[1]));
     gl.uniform3f(u.uRight, -cam.fwd[1] / fl, cam.fwd[0] / fl, 0);
     gl.uniform3f(u.uEye, eye.x, eye.y, eye.z);
+    gl.uniform4fv(u.uSway, sway.lean);
     gl.uniform3f(u.uFog, env.fog[0] / 255, env.fog[1] / 255, env.fog[2] / 255);
     gl.uniform1f(u.uFogDist, env.fogDist);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
