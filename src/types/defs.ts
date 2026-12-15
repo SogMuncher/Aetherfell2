@@ -2,6 +2,7 @@
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
 import type { CrewDef, CrewPostDef } from './crew';
 import type { VoyageDef } from './fleet';
+import type { PlaceEventDef } from './places';
 import type { BrainDef, HabitatDef, LootDef } from './defs/brains';
 import type { BrainId, FactionId, ItemId, LootId, MaterialId, RealmId, RoleId, RuneId, SiteId, StatusId, ThingId } from './defs/ids';
 import type { BurstDef, ParticleDef, ParticleKind, ViewFeelDef } from './vfx';
@@ -72,6 +73,8 @@ export interface Content {
   crewPosts: Readonly<Record<string, CrewPostDef>>;
   /** Voyages sky companies make (content/voyages.ts). */
   voyages: Readonly<Record<string, VoyageDef>>;
+  /** What each kind of event does to a place's record (content/places.ts). */
+  places: Readonly<Record<string, PlaceEventDef>>;
   factions: Readonly<Record<FactionId, FactionDef>>;
   loot: Readonly<Record<LootId, LootDef>>;
   habitats: readonly HabitatDef[];

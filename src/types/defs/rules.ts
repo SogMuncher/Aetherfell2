@@ -1,5 +1,6 @@
 // Shapes of the world-wide rules (content/rules.ts): tuning not tied to one definition
 import type { SkyRules } from '../fleet';
+import type { PlaceRules } from '../places';
 import type { DamageKind } from '../effects';
 import type { FactionId, ItemId, MaterialId, RuneId, StatusId, ThingId } from './ids';
 import type { ItemStack } from '../items';
@@ -203,6 +204,7 @@ export interface RulesDef {
   people: { spread: number; hurt: number; saved: number; witness: number; remember: number };
   life: LifeRules;
   skies: SkyRules;
+  places: PlaceRules;
   gather: GatherRules;
   carry: CarryRules;
   crafting: CraftRules;

@@ -31,6 +31,14 @@ const R2 = Math.SQRT1_2;
 const sprites = new Map<string, HeldSprite>();
 
 /** The picture of an item, with its tip measured once: drawn bare, as a torch's fire is drawn live over it (viewFlame.ts). */
+/** A picture pixel's place along the item from the grip toward the tip, and across it, in picture widths. */
+export function alongOf(x: number, y: number): number {
+  return ((x + 0.5) / VIEW_ART - GRIP_U - ((y + 0.5) / VIEW_ART - GRIP_V)) * R2;
+}
+export function acrossOf(x: number, y: number): number {
+  return ((x + 0.5) / VIEW_ART - GRIP_U + ((y + 0.5) / VIEW_ART - GRIP_V)) * R2;
+}
+
 export function heldSprite(id: string, def: ItemDef | undefined): HeldSprite {
   let s = sprites.get(id);
   if (!s) {
@@ -40,7 +48,7 @@ export function heldSprite(id: string, def: ItemDef | undefined): HeldSprite {
     for (let y = 0; y < VIEW_ART; y++) {
       for (let x = 0; x < VIEW_ART; x++) {
         if ((px[y * VIEW_ART + x] as number) >>> 24 < 128) continue;
-        const a = ((x + 0.5) / VIEW_ART - GRIP_U - ((y + 0.5) / VIEW_ART - GRIP_V)) * R2;
+        const a = alongOf(x, y);
         tipLen = Math.max(tipLen, a);
         foot = Math.min(foot, a);
       }

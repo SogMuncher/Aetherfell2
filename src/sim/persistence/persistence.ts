@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzlibSync, zlib, zlibSync } from 'fflate';
-import type { Chunk, Entity, Home, JournalEntry, Location, Quest, RealmId, RealmWorld, SimState, Skies, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
-import { emptyQueues, isSkies, packKey } from '../../types';
+import type { Chunk, Entity, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Skies, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
+import { emptyQueues, isLedger, isSkies, packKey } from '../../types';
 import { CONTENT } from '../../content';
 import { keepFolk } from './keepFolk';
 
@@ -62,6 +62,7 @@ interface SaveFile {
   homes?: Home[];
   /** The land realm's sky companies (added with them; older saves start their own). */
   skies?: Skies;
+  ledger?: Ledger;
   /** Characters of travellers who were not present (added after version 3; older saves have none). */
   absent?: Record<string, Entity>;
   /** The 3D layer, a brick at a time (added after version 3; older saves have none). */
@@ -173,6 +174,7 @@ function saveText(state: SimState): string {
     quests: state.quests,
     homes: state.homes ?? [],
     ...(state.skies ? { skies: state.skies } : {}),
+    ...(state.ledger ? { ledger: state.ledger } : {}),
     nextQuestId: state.nextQuestId,
     absent: state.absent,
     volume: state.volume.allBricks(),
@@ -262,6 +264,7 @@ export function deserialize(bytes: Uint8Array, regen: Regen, makeVolume: () => V
     quests: f.quests,
     homes: Array.isArray(f.homes) ? f.homes : [],
     ...(isSkies(f.skies) ? { skies: f.skies } : {}),
+    ...(isLedger(f.ledger) ? { ledger: f.ledger } : {}),
     nextQuestId: f.nextQuestId,
     absent: typeof f.absent === 'object' && f.absent !== null ? f.absent : {},
     partyCode: typeof f.partyCode === 'string' && /^[A-Z0-9]{6}$/.test(f.partyCode) ? f.partyCode : undefined,

@@ -1,4 +1,5 @@
 import type { Skies } from './fleet';
+import type { Ledger, PlaceNote } from './places';
 import type { Chunk, TileAccess } from './tiles';
 import type { Entity } from './entities';
 import type { Content, FactionId, ItemId, RealmId, ThingId } from './defs';
@@ -29,6 +30,8 @@ export interface SimQueues {
   travel: { to: RealmId; x: number; y: number; by: number; wiped?: boolean; magic?: boolean; z?: number; passage?: PassageRef }[];
   /** Things called to a spot (a horn calling the airship): their own system answers. Cleared at the end of the tick. */
   calls: { thing: ThingId; x: number; y: number; by: number }[];
+  /** What happened to the land's places this tick, for their records (sim/places). Cleared once applied. */
+  places: PlaceNote[];
 }
 
 /** One way taken into another realm (an entry of `SimQueues.travel`). */
@@ -122,6 +125,8 @@ export interface SimState {
   homes?: Home[];
   /** Sky companies of the land realm (sim/craft/skies.ts); absent until the first places are known. */
   skies?: Skies;
+  /** The land realm's town records (sim/places), host only; absent until something happens at a place. */
+  ledger?: Ledger;
   /** The code friends join this world by while it is hosted: kept with the save, so a save host that reloads opens
    * the same door and its party finds it again. */
   partyCode?: string;
@@ -184,7 +189,7 @@ export interface SimContext {
 export type SimSystem = (ctx: SimContext) => void;
 
 export function emptyQueues(): SimQueues {
-  return { effects: [], use: [], kills: [], travel: [], calls: [] };
+  return { effects: [], use: [], kills: [], travel: [], calls: [], places: [] };
 }
 
 /** A spot claimed as home: who it belongs to (player ids), how far it reaches, and whether a town's guard watches it. */

@@ -238,6 +238,7 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
         state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest complete: ${q.title}. Earned ${q.reward} silver.` });
         ctx.emit({ type: 'journal', text: `Quest complete: ${q.title}.` });
         skills.charisma.xp += 10;
+        if (npc.npc) state.queues.places.push({ place: npc.npc.locationId, what: 'helped', by: pl.player?.name ?? 'A traveller' });
       }
       break;
     }

@@ -1,0 +1,88 @@
+// Town records: applies what happened at the land's places (raids, deaths, the party's deeds) and keeps the records by the clock
+import type { Entity, Ledger, Location, PlaceBook, PlaceNote, SimContext, SimSystem } from '../../types';
+import { thingDef, ticksPerHour } from '../../content';
+
+/**
+ * Other systems queue notes (state.queues.places); here each is applied once through its row of content/places.ts.
+ * A record is made the first time something happens at a place, so a place nothing touched costs nothing. Upkeep
+ * (safety coming back, standing fading) runs every `rules.places.every` ticks over the records there are, never per
+ * tick. Host only: records are saved with the land realm and never sent to friends.
+ */
+export const placeSystem: SimSystem = (ctx: SimContext) => {
+  const { state, content } = ctx;
+  const notes = state.queues.places;
+  if (content.realms[state.realm]?.ground !== 'surface') {
+    notes.length = 0;
+    return;
+  }
+  for (const k of state.queues.kills) deathNote(ctx, k.killer, state.entities.get(k.victim));
+  if (notes.length) {
+    const L = (state.ledger ??= { books: {} });
+    for (const n of notes) apply(ctx, L, n);
+    notes.length = 0;
+  }
+  if (state.ledger && state.tick % content.rules.places.every === 0) upkeep(ctx, state.ledger);
+};
+
+/** A place's record, made on first need with a purse sized by the folk living there now. */
+export function bookFor(ctx: SimContext, L: Ledger, loc: Location): PlaceBook {
+  let b = L.books[loc.id];
+  if (b) return b;
+  let folk = 0;
+  for (const e of ctx.state.entities.values()) if (e.site === loc.id && e.npc) folk++;
+  b = { coin: Math.round(Math.max(1, folk) * ctx.content.rules.places.purse), safety: 1, standing: 0, empty: [], log: [], kept: ctx.state.tick };
+  L.books[loc.id] = b;
+  return b;
+}
+
+function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
+  const { state, content } = ctx;
+  const loc = state.locations[n.place];
+  const def = content.places[n.what];
+  if (!loc || loc.id !== n.place || !def) return;
+  const b = bookFor(ctx, L, loc);
+  if (def.take) b.coin = Math.round(b.coin * (1 - def.take));
+  if (def.coin) b.coin = Math.max(0, b.coin + def.coin);
+  if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
+  if (def.standing) b.standing = clamp(b.standing + def.standing, -1, 1);
+  if (n.seat !== undefined && !b.empty.includes(n.seat)) b.empty.push(n.seat);
+  if (!def.told) return;
+  const day = state.weather.day;
+  // The same thing by the same hand on the same day is one memory (a fight of many blows).
+  if (b.log.some((e) => e.what === n.what && e.by === n.by && e.day === day)) return;
+  b.log.push(n.by === undefined ? { what: n.what, day } : { what: n.what, day, by: n.by });
+  if (b.log.length > content.rules.places.log) b.log.shift();
+}
+
+/** A death with credit: the folk of a place mourn their own (and mark who did it); a raider downed by a traveller near a place is a defence. */
+function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void {
+  const { state, content } = ctx;
+  if (!v) return;
+  const k = state.entities.get(killer);
+  const by = k?.player?.name ?? k?.npc?.name ?? (k ? aName(thingDef(content, k.def).name) : undefined);
+  if (v.npc && v.faction === content.rules.factions.folk) {
+    state.queues.places.push(by === undefined ? { place: v.npc.locationId, what: 'killed' } : { place: v.npc.locationId, what: k?.player ? 'murdered' : 'killed', by });
+    return;
+  }
+  if (!v.ai?.raid || !k?.player) return;
+  const R = content.rules.places;
+  const near = state.locations.find((l) => Math.hypot(l.pos.x - v.pos.x, l.pos.y - v.pos.y) < l.radius + R.reach && !!content.sites[l.kind]?.villagers);
+  if (near) state.queues.places.push({ place: near.id, what: 'defended', by });
+}
+
+/** Quiet time: safety comes back and the party's name here fades toward nothing, by the days gone since the last look. */
+function upkeep(ctx: SimContext, L: Ledger): void {
+  const { state, content } = ctx;
+  const R = content.rules.places;
+  const perDay = ticksPerHour(content) * 24;
+  for (const b of Object.values(L.books)) {
+    const days = (state.tick - b.kept) / perDay;
+    b.kept = state.tick;
+    if (days <= 0) continue;
+    b.safety = Math.min(1, b.safety + R.calm * days);
+    b.standing = b.standing > 0 ? Math.max(0, b.standing - R.forget * days) : Math.min(0, b.standing + R.forget * days);
+  }
+}
+
+const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+const aName = (n: string): string => `${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${n.toLowerCase()}`;
