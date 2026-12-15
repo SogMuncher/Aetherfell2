@@ -178,6 +178,12 @@
   members with `ai.trek` (walked by `march`). `Band.live` holds their ids; they don't despawn; past `fold` they fold back
   (size = who stands). A live raid is the band's own members (`charge`). A caravan seen to a stop sets `seen`; `escort`
   event quests (on `caravanTrade`) are done on the next stop seen, lost if it got there alone. Check: `bandLiveSmoke.ts`.
+- Town law (`sim/social/law.ts`, `sim/witness.ts`, `rules.law`, place rows `murdered/thieved/slain/paid/heard*`): taking a
+  town's things (a `took` event: picked from a site or store) or killing its folk is judged by that town alone, and only if a
+  townsperson sees it (`seenBy`: range `see`, ×`dark` at night, clear line). Seen: the place's record logs it, `wanted` adds
+  silver owed (`fine`, `blood` for a killing), the witness cries out and guards within `call` get `ai.arrest` (pay or
+  fight). Unseen: `slain` only. `payFine` (talk) squares it. Other towns learn only from news (`heard` rows) and bands with
+  `word` trips (`passWord`). No world-wide penalty for player kills of folk any more. Check: `lawSmoke.ts`.
 
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.

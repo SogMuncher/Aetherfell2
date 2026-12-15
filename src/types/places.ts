@@ -18,6 +18,8 @@ export interface PlaceEvent {
   asked?: true;
   /** The band (id) it was. */
   band?: number;
+  /** The deed heard of (news: the one it was done to), so a place hears of it once. */
+  of?: number;
 }
 
 /**
@@ -43,6 +45,8 @@ export interface PlaceBook {
   fed?: number;
   /** The quest its folk have open for travellers (content/eventQuests.ts), one at a time, and the tick it was put. */
   quest?: { id: number; at: number };
+  /** Silver owed to its watch, by traveller name, for what they were seen to do here (content/places.ts `wanted`). */
+  wanted?: Record<string, number>;
 }
 
 /** Every place's record, by location id. */
@@ -70,6 +74,11 @@ export interface PlaceNote {
   /** Raids: who came (a thing id) and how many. */
   foe?: string;
   n?: number;
+  /** The law: the fine it adds to what `by` owes here, or silver paid into the purse (a fine paid off). */
+  fine?: number;
+  pay?: number;
+  /** The deed heard of (news), so a place hears of it once. */
+  of?: number;
 }
 
 /** What one kind of event does to a place's record (content/places.ts). */
@@ -81,6 +90,8 @@ export interface PlaceEventDef {
   take?: number;
   /** Share of what the place lacks brought in to its store (traders). */
   bring?: number;
+  /** The doer owes the watch the note's fine (true), or is quits with it (false). */
+  wanted?: boolean;
   /** Folk remember it and tell of it: {by} who, {place} the place, {when} how long ago. Left out: not kept in the log. */
   told?: string;
 }
@@ -125,6 +136,34 @@ export interface GoodsRules {
   /** Prices: ((wanted + 1) / (had + 1)) ^ bite, held within `price`. */
   bite: number;
   price: [number, number];
+}
+
+/**
+ * The law in the land's places (rules.law): what a place's folk see, they judge, and only that place.
+ * - `see` metres a townsperson notices a deed in (`dark` times that by night), with a clear line to it;
+ * - a theft owes `fine` times what was taken (at least `least` silver), a killing `blood`;
+ * - the watch of a place come to whoever owes it within `call` metres, and give them `wait` seconds to pay;
+ * - a place whose standing of you is `shun` or worse will not talk to you;
+ * - other places hear of a deed by news (a person told it, a caravan bringing it: `carry` deeds at most) and think
+ *   less of you by `heard` (theft and killing rows of content/places.ts);
+ * - looked at every `every` ticks.
+ */
+export interface LawRules {
+  see: number;
+  dark: number;
+  fine: number;
+  least: number;
+  blood: number;
+  call: number;
+  wait: number;
+  shun: number;
+  carry: number;
+  every: number;
+  /** A deed (news) and the row of content/places.ts a place that hears of it gets; a place's row and the deed it is (what a caravan carries off). */
+  heard: Record<string, string>;
+  deeds: Record<string, string>;
+  /** Roles that keep the law (the watch). */
+  watch: readonly string[];
 }
 
 /**

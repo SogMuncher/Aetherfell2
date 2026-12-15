@@ -52,29 +52,41 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   const def = content.places[n.what];
   if (!loc || loc.id !== n.place || !def) return;
   const b = bookFor(ctx, L, loc);
+  // A deed heard of (news, a caravan's word) counts once at a place.
+  if (n.of !== undefined && def.wanted === undefined && b.log.some((e) => e.what === n.what && e.of === n.of && e.by === n.by)) return;
   if (def.take) b.coin = Math.round(b.coin * (1 - def.take));
   if (def.coin) b.coin = Math.max(0, b.coin + def.coin);
   if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
   if (def.standing) b.standing = clamp(b.standing + def.standing, -1, 1);
   if (n.seat !== undefined && !b.empty.includes(n.seat)) b.empty.push(n.seat);
+  if (n.pay) b.coin += n.pay;
+  if (def.wanted !== undefined && n.by !== undefined) owe(b, n.by, def.wanted ? (n.fine ?? 0) : 0);
   if (n.goods?.length || def.bring || (def.take && b.goods)) moveGoods(ctx, b, n, def);
   if (!def.told) return;
   const day = state.weather.day;
   // The same thing by the same hand on the same day is one memory (a fight of many blows).
   if (b.log.some((e) => e.what === n.what && e.by === n.by && e.day === day)) return;
   // What a quest made of it needs: who raided and how many, where the lost were last.
-  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.at ? { at: n.at, realm: n.realm } : {}) });
+  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.at ? { at: n.at, realm: n.realm } : {}), ...(n.of === undefined ? {} : { of: n.of }) });
   if (b.log.length > content.rules.places.log) b.log.shift();
 }
 
-/** A death with credit: the folk of a place mourn their own (and mark who did it); a raider downed by a traveller near a place is a defence. */
+/** What `by` owes this place's watch: more by `fine`, or nothing (paid off, 0). */
+function owe(b: PlaceBook, by: string, fine: number): void {
+  const w = (b.wanted ??= {});
+  if (fine > 0) w[by] = (w[by] ?? 0) + fine;
+  else delete w[by];
+  if (!Object.keys(w).length) delete b.wanted;
+}
+
+/** A death with credit: the folk of a place mourn their own (a traveller's killing is the law's: sim/social/law.ts); a raider downed by a traveller near a place is a defence. */
 function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void {
   const { state, content } = ctx;
   if (!v) return;
   const k = state.entities.get(killer);
   const by = k?.player?.name ?? k?.npc?.name ?? (k ? aName(thingDef(content, k.def).name) : undefined);
   if (v.npc && v.faction === content.rules.factions.folk) {
-    state.queues.places.push(by === undefined ? { place: v.npc.locationId, what: 'killed' } : { place: v.npc.locationId, what: k?.player ? 'murdered' : 'killed', by });
+    if (!k?.player) state.queues.places.push(by === undefined ? { place: v.npc.locationId, what: 'killed' } : { place: v.npc.locationId, what: 'killed', by });
     return;
   }
   if (v.ai?.band !== undefined && state.ledger?.bands) fell(ctx, state.ledger.bands, v.ai.band, v.id);

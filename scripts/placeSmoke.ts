@@ -43,9 +43,13 @@ if (v) {
   const s1 = b()?.standing ?? 0;
   check('downing a raider there raises the party\'s standing', s1 > 0 && !!b()?.log.some((e) => e.what === 'defended' && e.by === me.player?.name), `standing ${s1.toFixed(2)}`);
   const seat = folk?.npc?.seat;
+  // In daylight, beside another of its folk, so the killing is seen (sim/social/law.ts).
+  const by = [...sim.state.entities.values()].find((e) => !!e.npc && e.npc.locationId === l?.id && !e.dead && e !== folk && !!e.actor);
+  sim.state.weather.time = 0.5;
+  if (folk && by) [folk.pos, folk.z] = [{ x: by.pos.x + 2, y: by.pos.y }, by.z];
   if (folk) kill(folk);
   run(sim, 3);
-  check('killing one of its folk sinks it and empties a seat', (b()?.standing ?? 0) < s1 - 0.4 && seat !== undefined && !!b()?.empty.includes(seat), `standing ${b()?.standing.toFixed(2)}, empty ${b()?.empty.join(',')}`);
+  check('killing one of its folk in sight sinks it and empties a seat', (b()?.standing ?? 0) < s1 - 0.4 && seat !== undefined && !!b()?.empty.includes(seat), `standing ${b()?.standing.toFixed(2)}, empty ${b()?.empty.join(',')}`);
   // A lost errand is noted with where it happened.
   sim.state.queues.places.push({ place: l?.id ?? -1, what: 'lost', by: 'Tam', at: { x: 1, y: 2 }, realm: 'underworld' });
   run(sim, 1);

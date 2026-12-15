@@ -151,6 +151,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'cover', within: 8, near: 4, below: 0.35, recharge: true },
       { do: 'avoid', within: 0.8, distance: 16, trust: 0.1, untilProvoked: true },
       { do: 'lure', within: 12, chance: 0.3 },
+      { do: 'arrest', near: 2.4 },
       { do: 'defend' },
       { do: 'cast', keep: 6, cooldown: [24, 50] },
       { do: 'heave', range: [1, 9], chance: 0.6 },

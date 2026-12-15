@@ -1,6 +1,7 @@
-// Keepers tend their doors (tile `watch`: a city gate and its guards): shut them at nightfall, open them by day; one acts at a time.
-import type { Creature, SimContext } from '../../types';
-import { KEEPERS, isNight, keptDoorNear } from '../../content';
+// The watch: keepers tend their doors (tile `watch`: a city gate and its guards) and go to stop whoever their place is owed by (rules.law)
+import type { BehaviourDef, Creature, SimContext } from '../../types';
+import { KEEPERS, fillText, isNight, keptDoorNear, sway } from '../../content';
+import { type Senses, go, goVia } from './senses';
 
 /** How far (m) from a kept door another keeper's hold on it, or their use of it, counts as the same door. */
 const HOLD_REACH = 10;
@@ -26,4 +27,35 @@ export function tendDoors(ctx: SimContext, e: Creature): void {
   const tick = ctx.state.tick;
   if (night && ctx.query.near(spot[0] + 0.5, spot[1] + 0.5, HOLD_REACH).some((o) => o !== e && o.npc?.role === n.role && (o.npc.letThrough ?? 0) > tick)) return;
   ctx.state.queues.use.push({ player: e.id, tileX: spot[0], tileY: spot[1], z: spot[2], entity: null });
+}
+
+/**
+ * Sent to stop a traveller who owes their place (sim/social/law.ts sets `ai.arrest`): goes to them, stands before them
+ * and tells them once what they owe. Once its time is up unpaid, it hates them (its `hunt` takes over). Hurt, its `defend`
+ * answers first; paid, the law takes the arrest off.
+ */
+export function arrest(s: Senses, b: Extract<BehaviourDef, { do: 'arrest' }>): boolean {
+  const { me, ctx } = s;
+  const a = me.ai.arrest;
+  if (!a) return false;
+  const who = ctx.state.entities.get(a.who);
+  if (!who || who.dead || s.seen.some((o) => o.provoked)) {
+    if (!who || who.dead) delete me.ai.arrest;
+    return false;
+  }
+  const T = ctx.content.talk.law;
+  if (ctx.state.tick >= a.until) {
+    delete me.ai.arrest;
+    sway(ctx.state.factions, ctx.content.rules.people.remember, me, who, -2);
+    if (a.said && T.fight.length) ctx.emit({ type: 'say', speaker: me.id, text: T.fight[me.id % T.fight.length] ?? '' });
+    return false;
+  }
+  const d = Math.hypot(who.pos.x - me.pos.x, who.pos.y - me.pos.y);
+  if (d > b.near) return goVia(s, d > b.near * 4 ? 'run' : 'goto', { x: who.pos.x, y: who.pos.y });
+  me.angle = Math.atan2(who.pos.y - me.pos.y, who.pos.x - me.pos.x);
+  if (!a.said && T.stop.length) {
+    a.said = true;
+    ctx.emit({ type: 'say', speaker: me.id, text: fillText(T.stop[me.id % T.stop.length] ?? '', { fine: a.fine }) });
+  }
+  return go(s, 'idle', null);
 }

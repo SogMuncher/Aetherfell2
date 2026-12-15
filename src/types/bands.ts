@@ -20,6 +20,8 @@ export interface TripDef {
   fails?: string;
   /** Raids: the raid (content/raids.ts) it is when it falls on a place a traveller is at. */
   raid?: string;
+  /** It carries word: the bad deeds heard of at one stop told at the next (rules.law). */
+  word?: true;
   /** What folk say of a band on it: {name} the band, {place} where it is bound, {dir} which way it is. */
   told: string;
 }
@@ -75,6 +77,8 @@ export interface Band {
   /** How many trips it has come to the end of, and whether the last was seen by a traveller (an escort). */
   came?: number;
   seen?: boolean;
+  /** A caravan's word: bad deeds (row, by whom, of whom) it heard of at its last stop, told at the next. */
+  word?: { what: string; by: string; of: number }[];
   /** Gone: a new band of its kind takes its place at `end`. */
   lost?: boolean;
 }

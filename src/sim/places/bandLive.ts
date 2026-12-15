@@ -2,7 +2,7 @@
 import type { Band, Bands, Entity, SimContext, Vec2 } from '../../types';
 import { ticksPerHour } from '../../content';
 import { bandAt, lose } from '../bandsNear';
-import { finish } from './bands';
+import { finish, passWord } from './bands';
 
 /**
  * Every `bands.look` ticks: a band within `bands.show` of a traveller in the land is made (at most `bands.most` at
@@ -132,6 +132,7 @@ function there(ctx: SimContext, b: Band, mid: Vec2): void {
   }
   const loc = b.target !== undefined ? state.locations[b.target] : undefined;
   if (t?.note && !t.raid && loc) state.queues.places.push({ place: loc.id, what: t.note, by: b.name, foe: content.bands[b.kind]?.member, n: b.size, band: b.id });
+  if (t?.word && loc) passWord(ctx, b, loc.id);
 }
 
 /** Off from camp: its things are taken down, the stash with them (if it was opened or broken, it is marked taken). */

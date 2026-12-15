@@ -136,6 +136,12 @@ export interface TalkDef {
   /** Doors kept at night (tile `watch`): how long they leave it open, their answer, and the notice at a barred one. */
   /** `seconds`: how long a guard who agreed holds the gate up; `pass`: how long a keeper who opened it at night to walk through holds it. */
   watch: { yes: string; barred: string; seconds: number; pass: number };
+  /**
+   * The law (sim/social/law.ts): what a witness cries out (`cry`, by deed), what the watch says coming to you ({fine}),
+   * the option to pay ({fine}) and its answers, what a guard says to someone who owes, folk who will not talk to you,
+   * and the journal after a killing seen or unseen.
+   */
+  law: { cry: Readonly<Record<string, readonly string[]>>; stop: readonly string[]; pay: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
   trade: TradeRules;
 }
 
