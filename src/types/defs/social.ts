@@ -55,8 +55,10 @@ export interface TradeDef {
 export interface RoleDef {
   /** Added to the greeting. */
   greeting: string;
-  /** What they keep on the rack. */
+  /** What they keep on the rack (filled again from their place's store). */
   stock: ItemStack[];
+  /** What their work adds to their place's store each day (a farmer's bread, a brewer's cider). */
+  yields?: ItemStack[];
   /** Work they may offer; each person of the job offers one of these. */
   quests?: readonly QuestTemplate[];
   trade?: TradeDef;

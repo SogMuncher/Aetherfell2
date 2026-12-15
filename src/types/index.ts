@@ -24,5 +24,6 @@ export * from './craft';
 export * from './crew';
 export * from './fleet';
 export * from './places';
+export * from './bands';
 export * from './matter';
 export * from './gear';

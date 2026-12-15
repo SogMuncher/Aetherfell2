@@ -1,4 +1,4 @@
-import type { Entity, SimContext, SimSystem } from '../../types';
+import type { Entity, SimContext, SimState, SimSystem } from '../../types';
 import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
 import { biomeShare, biomeTop, feelingOf, isDark, soakAt, sway as swayFeeling, thingDef } from '../../content';
 import { liveNeeds } from './needs';
@@ -75,10 +75,10 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
 
   // Things that wander off when nobody is around. What belongs to a place never does: it sleeps with its place
   // (sim/world/placeSleep.ts) and is back when someone comes near. Nor does a thief with what it picked up (`took`), nor a ship's crew,
-  // nor a raider whose raid is still on (sim/world/raids.ts).
+  // nor a raider whose raid is still on (sim/world/raids.ts), nor one of a band on the ground (folded into its record: sim/places/bandLive.ts).
   for (const e of state.entities.values()) {
     const own = thingDef(ctx.content, e.def).despawn;
-    if (own === undefined || e.heldBy !== null || e.site !== undefined || e.took || e.crew || (e.ai?.raid && state.tick < e.ai.raid.until)) continue;
+    if (own === undefined || e.heldBy !== null || e.site !== undefined || e.took || e.crew || (e.ai?.raid && state.tick < e.ai.raid.until) || kept(state, e)) continue;
     if (!players.some((p) => Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < own)) e.dead = true;
   }
 
@@ -141,4 +141,10 @@ function changeOverTime(ctx: SimContext): void {
     tiles.setKind(x, y, later.into);
     if (++done >= 200) break;
   }
+}
+
+/** One of a band on the ground that the band still keeps (an orphan of one long gone wanders off like anyone). */
+function kept(state: SimState, e: Entity): boolean {
+  const id = e.ai?.band;
+  return id !== undefined && !!state.ledger?.bands?.list.some((b) => b.id === id && !!b.live?.includes(e.id));
 }

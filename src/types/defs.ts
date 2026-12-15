@@ -2,7 +2,8 @@
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
 import type { CrewDef, CrewPostDef } from './crew';
 import type { VoyageDef } from './fleet';
-import type { PlaceEventDef } from './places';
+import type { EventQuestDef, PlaceEventDef } from './places';
+import type { BandDef, TripDef } from './bands';
 import type { BrainDef, HabitatDef, LootDef } from './defs/brains';
 import type { BrainId, FactionId, ItemId, LootId, MaterialId, RealmId, RoleId, RuneId, SiteId, StatusId, ThingId } from './defs/ids';
 import type { BurstDef, ParticleDef, ParticleKind, ViewFeelDef } from './vfx';
@@ -75,6 +76,11 @@ export interface Content {
   voyages: Readonly<Record<string, VoyageDef>>;
   /** What each kind of event does to a place's record (content/places.ts). */
   places: Readonly<Record<string, PlaceEventDef>>;
+  /** Quests made from what befell a place (sim/places). */
+  eventQuests: Readonly<Record<string, EventQuestDef>>;
+  /** Raider bands and caravans, and the trips they make (sim/places/bands.ts). */
+  bands: Readonly<Record<string, BandDef>>;
+  trips: Readonly<Record<string, TripDef>>;
   factions: Readonly<Record<FactionId, FactionDef>>;
   loot: Readonly<Record<LootId, LootDef>>;
   habitats: readonly HabitatDef[];

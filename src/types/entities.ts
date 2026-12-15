@@ -134,6 +134,9 @@ export interface AiData {
   balk?: { x: number; y: number; until: number };
   /** On a raid (content/raids.ts): until tick `until` it makes for its mark (`prey`, the traveller it waylays, else its home), then off to `off`; `fire` is what it means to set alight. */
   raid?: { until: number; off: Vec2; prey?: number; fire?: { x: number; y: number; z: number } };
+  /** One of a band on the ground (sim/places/bands.ts, by id); `trek` is where its trip takes it (march walks it there). */
+  band?: number;
+  trek?: Vec2;
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
   /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */

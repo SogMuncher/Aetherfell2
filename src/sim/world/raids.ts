@@ -1,8 +1,9 @@
 // Raids (content/raids.ts): now and then a band of raiders gathers out of sight and makes for a traveller on the road or a settlement.
-import type { Entity, Location, RaidDef, SimContext, SimSystem, Vec2 } from '../../types';
+import type { Band, Entity, Location, RaidDef, SimContext, SimSystem, Vec2 } from '../../types';
 import { TICK_RATE } from '../../types';
 import { isDark } from '../../content';
 import { makeRng } from '../rng';
+import { bandNear, struck } from '../bandsNear';
 
 /** Raids roll their own dice (from the seed and tick), so looking for one never shifts what the shared `ctx.rng` gives other systems. */
 let rolled: { ctx: SimContext; tick: number; r: ReturnType<typeof makeRng> } | null = null;
@@ -37,30 +38,36 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
     if (def.mark === 'road') {
       for (const pl of players) if (dice(ctx).chance(p) && onWay(ctx, def, pl)) raid(ctx, def, pl);
     } else {
+      // A raid on a place comes from a band of its kind about (content/bands.ts): one bound there falls on it, one near may.
+      const kind = Object.keys(ctx.content.bands).find((k) => ctx.content.bands[k]?.member === def.band[0]?.thing);
       for (const l of state.locations) {
         if (!l.populated || !def.sites?.includes(l.kind) || !players.some((pl) => Math.hypot(pl.pos.x - l.pos.x, pl.pos.y - l.pos.y) < l.radius + 60)) continue;
-        if (dice(ctx).chance(p)) raid(ctx, def, l);
+        const b = kind ? bandNear(state, kind, l.pos, ctx.content.rules.bands.reach) : undefined;
+        if (kind && !b) continue;
+        const due = !!b && b.stage === 'there' && !b.hit && b.target === l.id && ctx.content.trips[b.trip]?.raid === def.name;
+        if (due && b?.live?.length) charge(ctx, def, l, b);
+        else if (due || dice(ctx).chance(p)) raid(ctx, def, l, b);
       }
     }
   }
 };
 
 /** Starts a raid on a traveller (a road raid) or a place now; how many raiders it set off (0: none, too many about already or no room). */
-export function raid(ctx: SimContext, def: RaidDef, on: Entity | Location): number {
+export function raid(ctx: SimContext, def: RaidDef, on: Entity | Location, band?: Band): number {
   const place = 'kind' in on && 'radius' in on && 'populated' in on ? (on as Location) : null;
   const mark = place ? (place.landmarks?.['square'] ?? place.pos) : on.pos;
   const at = place ? edgeStart(ctx, def, place) : roadStart(ctx, def, mark);
-  return at ? start(ctx, def, mark, at, place, place ? undefined : on.id) : 0;
+  return at ? start(ctx, def, mark, at, place, place ? undefined : on.id, band) : 0;
 }
 
 /** A raid begins: the band gathers at `at` and makes for `mark`. */
-function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Location | null, prey: number | undefined): number {
+function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Location | null, prey: number | undefined, band?: Band): number {
   const kinds = new Set(def.band.map((b) => b.thing));
   let near = 0;
   for (const o of ctx.query.near(mark.x, mark.y, 120)) if (kinds.has(o.def) && !o.dead) near++;
   if (near > def.crowd) return 0;
   let made = 0;
-  const until = ctx.state.tick + Math.round((def.minutes / 60) * (ctx.content.rules.day.minutes * 60 * TICK_RATE) / 24);
+  const until = untilOf(ctx, def);
   for (const b of def.band) {
     const n = b.count[0] + dice(ctx).int(b.count[1] - b.count[0] + 1);
     for (let i = 0, tries = 0; i < n && tries < n * 6; tries++) {
@@ -73,12 +80,42 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
       if (!e.ai) continue;
       e.ai.home = { x: mark.x, y: mark.y };
       e.ai.raid = prey === undefined ? { until, off: { x: at.x, y: at.y } } : { until, off: { x: at.x, y: at.y }, prey };
+      // Of a band on the ground: it is the band, about for real now (sim/places/bandLive.ts keeps it).
+      if (band) {
+        e.ai.band = band.id;
+        (band.live ??= []).push(e.id);
+      }
       made++;
     }
   }
-  if (made && place && def.note) ctx.state.queues.places.push({ place: place.id, what: def.note });
+  if (made && band && place) struck(ctx, band, place.id);
+  if (made && place && def.note) ctx.state.queues.places.push({ place: place.id, what: def.note, foe: def.band[0]?.thing, n: made, ...(band ? { by: band.name, band: band.id } : {}) });
   if (made && def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', place?.name ?? 'the road') });
   return made;
+}
+
+/** Game minutes of a raid as ticks from now. */
+function untilOf(ctx: SimContext, def: RaidDef): number {
+  return ctx.state.tick + Math.round((def.minutes / 60) * (ctx.content.rules.day.minutes * 60 * TICK_RATE) / 24);
+}
+
+/** A band about for real falls on the place it came to: its own members raid it, no new ones are made. */
+function charge(ctx: SimContext, def: RaidDef, l: Location, b: Band): void {
+  const mark = l.landmarks?.['square'] ?? l.pos;
+  const until = untilOf(ctx, def);
+  let n = 0;
+  for (const id of b.live ?? []) {
+    const e = ctx.state.entities.get(id);
+    if (!e?.ai || e.dead || e.ai.band !== b.id) continue;
+    e.ai.raid = { until, off: { x: e.pos.x, y: e.pos.y } };
+    e.ai.home = { x: mark.x, y: mark.y };
+    delete e.ai.trek;
+    n++;
+  }
+  if (!n) return;
+  struck(ctx, b, l.id);
+  if (def.note) ctx.state.queues.places.push({ place: l.id, what: def.note, foe: def.band[0]?.thing, n, by: b.name, band: b.id });
+  if (def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', l.name) });
 }
 
 /** Is the traveller on (or beside) a way of one of the raid's grades, well clear of lived-in places? */

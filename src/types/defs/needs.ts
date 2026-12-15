@@ -57,6 +57,8 @@ export interface ErrandDef {
   eases: Record<NeedId, number>;
   /** Kinds of item sold for coin when there. */
   sell?: ItemCategory[];
+  /** What they bring home to their place's store, by category (the rest stays in their bag). */
+  store?: ItemCategory[];
   /** Most companions who go along (housemates, or those whose own needs call them to it). */
   band?: number;
   /** The deed they tell of afterwards (talk.gossip lines); the prey, or the place they went, is its `whom`. */
