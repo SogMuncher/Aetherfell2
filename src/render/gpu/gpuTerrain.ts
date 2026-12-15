@@ -15,6 +15,7 @@ import { CANOPY_FULL, FLORA_FADE } from '../raycaster/tileBillboards';
 import { GPU_STRUCT } from './gpuStructures';
 import { FarTrees } from './gpuCanopy';
 import type { Ripples } from './gpuWater';
+import type { GpuTracks } from './gpuTracks';
 import { terrainShaders } from './gpuTerrainShader';
 import { LIQUID_SHINE } from './gpuSurfaces';
 import type { WindSway } from './gpuSway';
@@ -55,6 +56,8 @@ export class GpuTerrain {
   private readonly levels: Level[] = [];
   private frame = 0;
   private paintedSeen = 0;
+  /** The footprint map, read by the near levels. */
+  tracks: GpuTracks | null = null;
 
   constructor(private readonly gl: WebGL2RenderingContext, private readonly lod: TerrainLod, private readonly tiles: ReadonlyTiles, private readonly surf: WebGLTexture) {
     const sh = terrainShaders(V);
@@ -202,6 +205,7 @@ export class GpuTerrain {
     gl.uniform2f(loc(gl, p, 'uLift'), GPU_STRUCT.range - GPU_STRUCT.fade, GPU_STRUCT.range);
     gl.uniform1f(loc(gl, p, 'uDay'), env.day);
     bindStateLooks(gl, p, 6);
+    this.tracks?.bind(p, 7);
     gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain > 0 ? 0.5 : 0);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
     gl.uniform4fv(loc(gl, p, 'uWave'), sway.wave);

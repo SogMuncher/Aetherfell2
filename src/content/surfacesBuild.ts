@@ -187,6 +187,7 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
   },
   // Trodden mud with puddles.
   mud: {
+    print: { dent: 0.8, dark: 0.35 },
     soak: 0.4,
     base: [88, 70, 50],
     spin: true,
