@@ -106,7 +106,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         break;
       }
       case 'heal':
-        if (!downed) e.hp = Math.min(e.maxHp, e.hp + eff.amount * scale);
+        if (!downed) e.hp = Math.min(e.maxHp, e.hp + eff.amount * scale * (e.actor?.sheet.mends ?? 1));
         break;
       case 'restore':
         if (e.actor) {

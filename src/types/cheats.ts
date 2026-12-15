@@ -37,12 +37,14 @@ export type CheatFlag = 'god' | 'fly' | 'endless' | 'noclip' | 'oneHit' | 'unsee
 export interface WorldCheats {
   /** Creatures stop thinking and stand still. */
   stopAi?: boolean;
+  /** Travellers get hungry, tired and cold (rules.travel). */
+  needs?: boolean;
   /** How fast the day clock runs (absent = 1, 0 = the sun stands still). */
   daySpeed?: number;
   /** A sky company of this crew asked for (sim/craft/skies.ts brings one past whoever asked, then clears it). */
   callFleet?: { crew: string; by: number };
 }
-export type WorldFlag = 'stopAi';
+export type WorldFlag = 'stopAi' | 'needs';
 /** A number a cheat can set on yourself (the number argument). */
 export type CheatStat = 'skills' | 'stats' | 'maxHp' | 'maxMana' | 'maxStamina' | 'speed';
 /** One choice of the "zap what you look at" cheat: what it is called and what it does. */

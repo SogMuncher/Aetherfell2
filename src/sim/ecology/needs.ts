@@ -15,7 +15,8 @@ export function liveNeeds(ctx: SimContext): void {
   for (const e of ctx.query.lively()) {
     const needs = e.actor?.sheet.needs;
     const bag = e.actor?.inventory;
-    if (!needs || !bag || e.dead) continue;
+    // A traveller's needs are their own (sim/world/travelNeeds.ts).
+    if (!needs || !bag || e.dead || e.player) continue;
     growNeeds(content, needs, hours);
     const n = e.npc;
     if (!n || e.errand) continue;

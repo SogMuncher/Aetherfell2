@@ -33,8 +33,12 @@ export interface Sheet {
   spells?: SpellHabit[];
   stats: Stats;
   skills: Record<SkillId, Skill>;
-  /** How pressing each need is (0..1, content/needs.ts); people only, travellers have none. */
+  /** How pressing each need is (0..1, content/needs.ts); travellers have some only while the world's needs switch is on. */
   needs?: Record<string, number>;
+  /** Stamina comes back this many times as fast, from what ails you (absent = 1; set by sim/world/travelNeeds.ts). */
+  rested?: number;
+  /** Healing does this many times as much (absent = 1). */
+  mends?: number;
   /** Items and tags picked up so far (travellers): a recipe whose every input is here is learned. */
   touched?: string[];
   /** Recipes known (ids in content/recipes.ts). */

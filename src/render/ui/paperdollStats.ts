@@ -37,7 +37,7 @@ export function dollStats(e: Entity): string {
     .join('');
   const afflictions = Object.entries(e.status)
     .filter(([, t]) => t > 0)
-    .map(([id, t]) => `<span class="doll-status">${esc(CONTENT.statuses[id]?.name ?? id)} <small>${Math.ceil(t / 20)}s</small></span>`)
+    .map(([id, t]) => `<span class="doll-status">${esc(CONTENT.statuses[id]?.name ?? id)}${CONTENT.statuses[id]?.lasting ? '' : ` <small>${Math.ceil(t / 20)}s</small>`}</span>`)
     .join('');
   const load = stackWeight(bagOf(e)) + wornWeight(CONTENT, e.worn);
   const limit = carryLimit(CONTENT, sheet);

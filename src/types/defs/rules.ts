@@ -10,7 +10,7 @@ import type { SwingDir } from '../input';
 import type { ItemCategory } from './items';
 import type { HandlingDef } from './handling';
 import type { Routine } from './social';
-import type { LifeRules } from './needs';
+import type { LifeRules, TravelRules } from './needs';
 
 import type { ReactionDef, SwingDef, TouchDef } from './swingRules';
 import type { CarryRules, CraftRules, GatherRules } from './recipes';
@@ -204,6 +204,8 @@ export interface RulesDef {
    */
   people: { spread: number; hurt: number; saved: number; witness: number; remember: number };
   life: LifeRules;
+  /** Travellers' hunger, tiredness and cold (off unless the world's switch is on). */
+  travel: TravelRules;
   skies: SkyRules;
   places: PlaceRules;
   bands: BandRules;

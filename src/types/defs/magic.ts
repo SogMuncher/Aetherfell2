@@ -239,4 +239,10 @@ export interface StatusDef {
   weak?: Partial<Record<DamageKind, number>>;
   /** Locks the body rigid: its picture stops moving (frozen solid). */
   still?: boolean;
+  /** Stamina comes back this many times as fast while it lasts (hungry, tired). */
+  rest?: number;
+  /** Healing does this many times as much while it lasts. */
+  mend?: number;
+  /** Stays while its cause does, not for a time: shown without a countdown. */
+  lasting?: true;
 }

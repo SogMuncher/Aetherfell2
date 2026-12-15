@@ -62,7 +62,7 @@ export const THINGS: Record<ThingId, ThingDef> = {
     name: 'bed',
     body: { radius: 0.5, height: 0.5, mass: 200, solid: true, anchored: true },
     material: 'wood',
-    use: { effects: [{ type: 'heal', amount: 25 }, { type: 'restore', stat: 'stamina', amount: 100 }], text: 'You lie down for a while and feel better for it.', cooldown: 400 },
+    use: { effects: [{ type: 'sate', need: 'rest', amount: 1 }, { type: 'heal', amount: 25 }, { type: 'restore', stat: 'stamina', amount: 100 }], text: 'You lie down for a while and feel better for it.', cooldown: 400 },
     claims: 12,
     sprite: 'bed',
   },

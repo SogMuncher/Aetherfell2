@@ -178,7 +178,7 @@ export function holdsLoot(c: Content, o: Entity): boolean {
 /** Stamina comes back while a body is not sprinting: slowly behind a raised guard or while winding a blow up. */
 export function restStamina(c: Content, a: ActorData, dt: number): void {
   const s = a.sheet;
-  s.stamina = Math.min(s.maxStamina, s.stamina + (a.guard ? 4 : 14) * (a.charge ? c.rules.combat.charge.regen : 1) * dt);
+  s.stamina = Math.min(s.maxStamina, s.stamina + (a.guard ? 4 : 14) * (a.charge ? c.rules.combat.charge.regen : 1) * (s.rested ?? 1) * dt);
 }
 
 type Sides = Readonly<Record<FactionId, Readonly<Record<FactionId, number>>>>;
