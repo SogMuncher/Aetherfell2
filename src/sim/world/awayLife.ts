@@ -48,6 +48,10 @@ function finish(ctx: SimContext, e: Entity, def: ErrandDef, live: boolean): void
     const share = 1 + ((er.band?.size ?? 1) - 1) * content.rules.life.band.share;
     if (r.chance((def.risk * danger) / share / (1 + skill * 0.1))) {
       er.stage = 'lost';
+      if (e.npc) {
+        const at = errandAt(e, ctx.state.tick, content.rules.life.band.gap)?.at ?? e.pos;
+        ctx.state.queues.places.push({ place: e.npc.locationId, what: 'lost', by: e.npc.name, at: { x: at.x, y: at.y }, realm: errandRealm(content, e), ...(e.npc.seat !== undefined ? { seat: e.npc.seat } : {}) });
+      }
       for (const o of mates(ctx, e)) story(ctx, o, def, 'lost', e);
       return;
     }
