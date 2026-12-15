@@ -1,0 +1,173 @@
+// Travelling groups as data: every kind (sky companies, raider bands, caravans…), the journeys their needs send them on, and each group's record (a unit by the clock far off, real near a traveller)
+import type { SiteId, ThingId } from './defs/ids';
+import type { Vec2 } from './math';
+import type { Entity } from './entities';
+import type { SimContext } from './state';
+
+/**
+ * One kind of journey a group makes. Its needs pick it (the one that eases the most pressing ones), it decides where
+ * they go, and once there they stay a while and those needs are eased.
+ */
+export interface JourneyDef {
+  /** A known place of one of `sites` (not the one they are at), their own home, or another group (`prey`). */
+  to: 'place' | 'home' | 'prey';
+  sites?: readonly SiteId[];
+  /** Kinds of group it hunts, for `to: 'prey'`. */
+  prey?: readonly string[];
+  /** A ship sets down there (moored at the edge of the place) rather than holding over it. */
+  land?: boolean;
+  /** How far from the place's middle they stop, in its radii (default 1: at its edge). */
+  off?: number;
+  /** Posts whose keepers go ashore while a ship is set down there. */
+  ashore?: readonly string[];
+  /** Game hours they stay once there. */
+  stay: readonly [number, number];
+  /** Places whose safety is below this are on guard (raided lately): the group looks elsewhere. */
+  wary?: number;
+  /** How much of each need being there eases (0..1). */
+  eases: Readonly<Record<string, number>>;
+  /** Hunting: how much each need of a robbed prey grows. */
+  robs?: Readonly<Record<string, number>>;
+  /** Chance, far from anyone, that it goes badly: a group counted by heads loses one or two, any other is lost whole (hunting: the chance the prey is). */
+  risk: number;
+  /** Notes left on the place's record on getting there (content/places.ts): `note` when it goes well, `fails` when it does not. */
+  note?: string;
+  fails?: string;
+  /** The raid (content/raids.ts) it is when it falls on a place a traveller is at. */
+  raid?: string;
+  /** It carries word: the bad deeds heard of at one stop told at the next (rules.law). */
+  word?: true;
+  /** What folk say of a group on it: {name}, {place} where it is bound, {prey} the group it hunts, {dir} and {dist} where it is. */
+  told: string;
+}
+
+/** A ship's company: the ship, the posts kept aboard (one person each, in this order), where off-watch hands sleep. */
+export interface GroupShipDef {
+  thing: ThingId;
+  posts: readonly string[];
+  rest: ThingId;
+  /** Share of its legs flown up in the clouds (rules.groups.ship.clouds). */
+  clouds: number;
+}
+
+/** One kind of travelling group (content/groups.ts). */
+export interface GroupDef {
+  /** How it is about near a traveller (a row of rules.groups.ways): 'sky' a ship and crew, 'ground' people on foot and a camp. */
+  way: string;
+  names: readonly string[];
+  /** How many roam the land at once. */
+  count: number;
+  /** Kinds of place they make their home by, and how far out past its edge (m). */
+  homes: readonly SiteId[];
+  out: readonly [number, number];
+  /** Who they are. */
+  member: ThingId;
+  /** Counted by heads, [low, high] (a raid or a fight thins them); absent: a ship's company, one per post, lost whole. */
+  size?: readonly [number, number];
+  /** Metres a second far off; absent: its ship's full speed times rules.groups.ship.pace. */
+  pace?: number;
+  /** How fast each need grows, per game hour (0..1). */
+  needs: Readonly<Record<string, number>>;
+  journeys: readonly string[];
+  /** Game hours before a group that is gone is replaced by a new one at its home. */
+  renew: number;
+  /** What their camp holds, set out round its middle near a traveller; a `stash` holds their plunder and is only there while not taken. */
+  pitch?: readonly { thing: ThingId; at: readonly [number, number]; stash?: true }[];
+  ship?: GroupShipDef;
+}
+
+export type GroupStage = 'out' | 'there';
+
+/**
+ * A travelling group. Far from everyone it is only this record, on a straight leg by the clock (nothing steps, nothing
+ * is built); near a traveller its way (rules.groups.ways) builds it for real (`live`) and it goes the same leg.
+ */
+export interface Group {
+  id: number;
+  kind: string;
+  name: string;
+  home: Vec2;
+  /** 0 (met) .. 1 (pressing), by need id. */
+  needs: Record<string, number>;
+  journey: string;
+  stage: GroupStage;
+  /** The leg: from where, to where, from tick to tick (`stage` 'there': waiting at `to` until `end`). */
+  from: Vec2;
+  to: Vec2;
+  start: number;
+  end: number;
+  /** The place (location id) or group (hunting) it is bound for. */
+  target?: number;
+  /** How many of them are left (a kind counted by heads). */
+  size?: number;
+  /** About for real: its things (a ship first, then nothing else; on foot its members and camp). */
+  live?: number[];
+  /** Flying this leg up in the clouds: the height it cruises at (m), coming down near its end. */
+  high?: number;
+  /** It fell on its target live this stay: once is enough. */
+  hit?: boolean;
+  /** Its stash was taken; a raid that went its way fills it again. `stash`: the id of the one set out at its camp now. */
+  looted?: boolean;
+  stash?: number;
+  /** How many legs it has come to the end of, and whether the last was seen by a traveller (an escort). */
+  came?: number;
+  seen?: boolean;
+  /** Word it carries: bad deeds (row, by whom, of whom) heard of at its last stop, told at the next. */
+  word?: { what: string; by: string; of: number }[];
+  /** Gone: a new group of its kind takes its place at `end`. */
+  lost?: boolean;
+}
+
+/** Every group of the land realm, and the next id to give. */
+export interface Groups {
+  list: Group[];
+  next: number;
+}
+
+/** How groups of one way are kept near travellers (rules.groups.ways). Metres. */
+export interface GroupWayRules {
+  /** Built when a traveller in the land comes this near, folded back once nobody is within `fold`; at most `most` at once, nearest first. */
+  show: number;
+  fold: number;
+  most: number;
+  /** A called group (the cheat) is set this far to the side of whoever called. */
+  call: number;
+  /** Townsfolk speak of groups this near. */
+  talk: number;
+}
+
+/** How groups are kept (rules.groups). */
+export interface GroupRules {
+  /** Ticks between looks at every group (legs, arrivals, who comes near). */
+  every: number;
+  ways: Readonly<Record<string, GroupWayRules>>;
+  /** A place raid near a traveller comes from a raider group within `reach` of it; one bound for a place with a traveller within `near` leaves it to the live raid. */
+  raid: { reach: number; near: number };
+  /** Ships: their share of full speed far off, how near is there, seconds a ship waits for its crew ashore, cloud cruising heights. */
+  ship: { pace: number; near: number; recall: number; clouds: readonly [number, number] };
+}
+
+/** A way of being about near a traveller (wired in sim/simLoop.ts): builds a group where its record says, keeps it (false: a record again, or lost). */
+export interface GroupWay {
+  make(ctx: SimContext, g: Group): boolean;
+  keep(ctx: SimContext, g: Group, players: readonly Entity[]): boolean;
+}
+
+/** True for a well-formed Groups from a save or another computer (anything else is dropped and the groups start anew). */
+export function isGroups(v: unknown): v is Groups {
+  if (typeof v !== 'object' || v === null) return false;
+  const { list, next } = v as { list?: unknown; next?: unknown };
+  const n = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x);
+  const pt = (x: unknown): boolean => typeof x === 'object' && x !== null && n((x as Vec2).x) && n((x as Vec2).y);
+  return (
+    Number.isInteger(next) &&
+    Array.isArray(list) &&
+    list.length <= 512 &&
+    list.every((g: unknown) => {
+      if (typeof g !== 'object' || g === null) return false;
+      const o = g as Record<string, unknown>;
+      return Number.isInteger(o.id) && typeof o.kind === 'string' && typeof o.name === 'string' && typeof o.journey === 'string' && (o.stage === 'out' || o.stage === 'there') &&
+        pt(o.home) && pt(o.from) && pt(o.to) && n(o.start) && n(o.end) && (o.high === undefined || n(o.high)) && (o.live === undefined || Array.isArray(o.live)) && typeof o.needs === 'object' && o.needs !== null;
+    })
+  );
+}

@@ -4,8 +4,8 @@ import { feelingOf, fillText, pressing, siteBaseName, sway, thingDef } from '../
 import { dice, lineFor, nameOf, traitsOf } from './barks';
 import { gossip, hear } from './news';
 import { answer, direction, distanceWords } from './topics';
-import { skyRumour } from './skyTalk';
-import { bandRumour, placeNews } from './placeTalk';
+import { groupRumour } from './groupTalk';
+import { placeNews } from './placeTalk';
 
 /** An answer, and the news it passed on if it told some. */
 export interface Said {
@@ -127,10 +127,9 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
     xp(2);
     return { text: toned(home), kind: 'news' };
   }
-  // Talk of the sky companies about (who flies where), as often as of a place, when there is no fresh news,
-  // ...or of the bands and caravans on the ground, whichever the roll favours.
+  // Talk of the travelling groups about (who flies or goes where), as often as of a place, when there is no fresh news.
   const r2 = (roll * 13) % 1;
-  const sky = n ? null : r2 < 0.5 ? (bandRumour(ctx, npc, r2 * 2) ?? skyRumour(ctx, npc, r2)) : (skyRumour(ctx, npc, r2) ?? bandRumour(ctx, npc, r2));
+  const sky = n ? null : groupRumour(ctx, npc, r2);
   if (sky && (!l || (roll * 3) % 1 < 0.5)) {
     if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Rumour from ${who}: ${sky}` });
     xp(2);

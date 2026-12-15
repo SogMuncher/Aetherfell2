@@ -8,7 +8,7 @@ const LAMP_TALL = 0.62;
 
 /** Thin air from 40 m over 180 m, and the ceiling, the same for every ship. */
 const AIR = { base: 40, span: 180, speed: 1.5, calm: 0.75, top: 260 };
-/** The sky companies' ships go up into the clouds (rules.skies.clouds) on some legs. */
+/** The sky companies' ships go up into the clouds (rules.groups.ship.clouds) on some legs. */
 const CLOUD_AIR = { ...AIR, top: 520 };
 
 /** The helm on the stern deck with the throttle beside it, a windsock at the taffrail, the altitude lever on the main deck and the aether tank in the cabin. */

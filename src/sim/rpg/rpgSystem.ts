@@ -173,7 +173,7 @@ function questProgress(ctx: SimContext): void {
       if (found) q.progress = q.needed;
     } else if (q.kind === 'escort' && q.progress < q.needed) {
       // Escort: done when the caravan next comes to the end of a leg with a traveller by; lost if it is gone or got there alone.
-      const b = state.ledger?.bands?.list.find((x) => x.id === q.band);
+      const b = state.groups?.list.find((x) => x.id === q.band);
       if (!b || b.lost || ((b.came ?? 0) > (q.came ?? 0) && !b.seen)) {
         q.state = 'lost';
         const text = `Quest failed: ${q.targetKind} did not come safe to their stop.`;

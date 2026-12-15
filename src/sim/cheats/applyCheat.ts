@@ -32,11 +32,11 @@ export function applyCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
       tell(`${def.name} ${on ? 'on' : 'off'}.`);
       break;
     }
-    case 'callFleet': {
-      const crew = typeof value === 'string' ? content.crews[value] : undefined;
-      if (!crew || typeof value !== 'string') return tell('no such company.');
-      (state.cheats ??= {}).callFleet = { crew: value, by: e.id };
-      tell(`a ${value} ship is on its way past you.`);
+    case 'callGroup': {
+      const def = typeof value === 'string' ? content.groups[value] : undefined;
+      if (!def || typeof value !== 'string') return tell('no such group.');
+      (state.cheats ??= {}).callGroup = { kind: value, by: e.id };
+      tell(`${def.ship ? 'a ship of' : 'a band of'} ${value} is on its way past you.`);
       break;
     }
     case 'daySpeed':

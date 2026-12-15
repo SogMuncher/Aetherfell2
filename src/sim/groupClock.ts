@@ -1,0 +1,239 @@
+// Travelling groups by the clock, sky or ground: their needs pick a journey, a leg takes them there, and far from anyone one roll at each arrival says how it went
+import type { Content, Entity, Group, Groups, JourneyDef, SimContext, SimState, Vec2 } from '../types';
+import { thingDef, ticksPerHour } from '../content';
+import { makeRng } from './rng';
+
+/** A group's own dice for one moment: the same rolls on every computer and after a load, never the shared stream. */
+export const dice = (state: SimState, id: number, salt: number): ReturnType<typeof makeRng> =>
+  makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x9e3779b1) ^ Math.imul(salt | 0, 0x85ebca6b)) | 0 });
+
+/** Where a group far from anyone is now: along its leg by the clock (there: at its end). */
+export function groupAt(g: Group, tick: number): Vec2 {
+  if (g.stage === 'there' || g.end <= g.start) return { x: g.to.x, y: g.to.y };
+  const k = Math.max(0, Math.min(1, (tick - g.start) / (g.end - g.start)));
+  return { x: g.from.x + (g.to.x - g.from.x) * k, y: g.from.y + (g.to.y - g.from.y) * k };
+}
+
+/** Ticks a group takes from a to b far off: its kind's pace, or its ship's full speed times rules.groups.ship.pace. */
+export function legTicks(ctx: SimContext, g: Group, a: Vec2, b: Vec2): number {
+  const { content } = ctx;
+  const def = content.groups[g.kind];
+  const ship = def?.ship ? thingDef(content, def.ship.thing).craft?.thrust.speed : undefined;
+  const pace = def?.pace ?? (ship ?? 6) * content.rules.groups.ship.pace;
+  return Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / pace / ctx.dt));
+}
+
+const hours = (c: Content, span: readonly [number, number], r: ReturnType<typeof makeRng>): number => Math.round(r.range(span[0], span[1]) * ticksPerHour(c));
+
+interface Leg {
+  id: string;
+  to: Vec2;
+  target?: number;
+}
+
+/** Where a journey takes a group standing at `at`: home, its prey's next stop, or one of the three nearest known places of its kinds not on guard (not the one it is at). */
+function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2, r: ReturnType<typeof makeRng>): Leg | null {
+  const { state } = ctx;
+  if (j.to === 'home') return { id, to: { ...g.home } };
+  if (j.to === 'prey') {
+    let best: Group | null = null;
+    let bd = Infinity;
+    for (const o of state.groups?.list ?? []) {
+      if (o === g || o.lost || !j.prey?.includes(o.kind)) continue;
+      const d = Math.hypot(o.to.x - at.x, o.to.y - at.y);
+      if (d < bd) [best, bd] = [o, d];
+    }
+    return best ? { id, to: { ...best.to }, target: best.id } : null;
+  }
+  const off = j.off ?? 1;
+  const near = state.locations
+    .filter((l) => j.sites?.includes(l.kind) && Math.hypot(l.pos.x - at.x, l.pos.y - at.y) > l.radius * off + 60 && (state.ledger?.books[l.id]?.safety ?? 1) >= (j.wary ?? 0))
+    .sort((a, b) => Math.hypot(a.pos.x - at.x, a.pos.y - at.y) - Math.hypot(b.pos.x - at.x, b.pos.y - at.y))
+    .slice(0, 3);
+  if (!near.length) return null;
+  const l = r.pick(near);
+  // At its edge, on the side it comes from.
+  const a = Math.atan2(at.y - l.pos.y, at.x - l.pos.x) + r.range(-0.4, 0.4);
+  return { id, to: { x: l.pos.x + Math.cos(a) * l.radius * off, y: l.pos.y + Math.sin(a) * l.radius * off }, target: l.id };
+}
+
+/** The journey (of its kind's list) that eases its needs most and has somewhere to go, from `at`; none: it rests where it is. */
+export function choose(ctx: SimContext, g: Group, at: Vec2): Leg {
+  const { content, state } = ctx;
+  const r = dice(state, g.id, state.tick);
+  let best: Leg | null = null;
+  let score = -1;
+  for (const id of content.groups[g.kind]?.journeys ?? []) {
+    const j = content.journeys[id];
+    if (!j) continue;
+    const s = Object.entries(j.eases).reduce((n, [k, w]) => n + (g.needs[k] ?? 0) * w, 0) + r.next() * 0.05;
+    if (s <= score) continue;
+    const leg = whereTo(ctx, g, id, j, at, r);
+    if (leg) [best, score] = [leg, s];
+  }
+  return best ?? { id: 'home', to: { ...at } };
+}
+
+/** Sets a group off on a journey from `at`. */
+export function setOff(ctx: SimContext, g: Group, leg: Leg, at: Vec2): void {
+  g.journey = leg.id;
+  g.stage = 'out';
+  delete g.hit;
+  g.from = { ...at };
+  g.to = leg.to;
+  g.start = ctx.state.tick;
+  g.end = ctx.state.tick + legTicks(ctx, g, at, leg.to);
+  if (leg.target === undefined) delete g.target;
+  else g.target = leg.target;
+  // Some ships' legs are flown up in the clouds (raiders hide there; traders ride the calmer, faster air).
+  const ship = ctx.content.groups[g.kind]?.ship;
+  const r = dice(ctx.state, g.id, g.start ^ 0x5c1d);
+  const [lo, hi] = ctx.content.rules.groups.ship.clouds;
+  if (ship && r.next() < ship.clouds) g.high = Math.round(lo + r.next() * (hi - lo));
+  else delete g.high;
+}
+
+/**
+ * Arrived: it stays as long as the journey's dice say, its note on the place's record. Far from anyone (`far`) one
+ * roll says how it went: it may lose some (or all) of its number, or catch its prey; a raid on a place a traveller is
+ * near is left to the live raid (sim/world/raids.ts). Near a traveller a raid's note is the raid's own.
+ */
+export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonly Entity[] = []): void {
+  const { state, content } = ctx;
+  const j = content.journeys[g.journey];
+  const def = content.groups[g.kind];
+  const r = dice(state, g.id, g.end);
+  g.stage = 'there';
+  g.start = state.tick;
+  g.end = state.tick + (j ? hours(content, j.stay, r) : 0);
+  g.came = (g.came ?? 0) + 1;
+  g.seen = !far;
+  if (!j) return;
+  const loc = j.to === 'place' && g.target !== undefined ? state.locations[g.target] : undefined;
+  if (far && j.raid && loc && players.some((p) => Math.hypot(p.pos.x - loc.pos.x, p.pos.y - loc.pos.y) < loc.radius + content.rules.groups.raid.near)) return;
+  if (far && j.to === 'prey') {
+    // The hunt: only a prey that is there too (far off as well) can be caught; it may be lost, else it is robbed.
+    const prey = state.groups?.list.find((o) => o.id === g.target);
+    const p = prey ? groupAt(prey, state.tick) : undefined;
+    if (!prey || !p || prey.lost || prey.live || Math.hypot(p.x - g.to.x, p.y - g.to.y) > 200) return;
+    if (r.chance(j.risk)) lose(ctx, prey);
+    else for (const [k, w] of Object.entries(j.robs ?? {})) if (k in prey.needs) prey.needs[k] = Math.min(1, (prey.needs[k] ?? 0) + w);
+    return;
+  }
+  if (far && r.chance(j.risk)) {
+    if (j.fails && loc) state.queues.places.push({ place: loc.id, what: j.fails, by: g.name, band: g.id });
+    if (g.size === undefined) lose(ctx, g);
+    else if ((g.size -= 1 + r.int(2)) <= 0) lose(ctx, g);
+    return;
+  }
+  if (far && j.raid) delete g.looted;
+  if (j.note && loc && !(j.raid && !far)) state.queues.places.push({ place: loc.id, what: j.note, by: g.name, band: g.id, ...(g.size !== undefined && def ? { foe: def.member, n: g.size } : {}) });
+  if (j.word && loc) passWord(ctx, g, loc.id);
+}
+
+/** A group that carries word tells a place the bad deeds it heard of at its last stop, and takes this place's fresh ones on (rules.law). */
+export function passWord(ctx: SimContext, g: Group, place: number): void {
+  const { state, content } = ctx;
+  const L = content.rules.law;
+  for (const w of g.word ?? []) {
+    const row = L.heard[w.what];
+    if (row) state.queues.places.push({ place, what: row, by: w.by, of: w.of });
+  }
+  const since = state.weather.day - content.rules.places.fresh;
+  const word: NonNullable<Group['word']> = [];
+  for (const e of state.ledger?.books[place]?.log ?? []) {
+    const what = L.deeds[e.what];
+    if (what && e.by !== undefined && e.of !== undefined && e.day >= since) word.push({ what, by: e.by, of: e.of });
+  }
+  if (word.length) g.word = word.slice(-L.carry);
+  else delete g.word;
+}
+
+/** Done there: the needs it came for are eased and it sets off from `at` on the journey its needs call for most. */
+export function finish(ctx: SimContext, g: Group, at: Vec2): void {
+  const j = ctx.content.journeys[g.journey];
+  if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, (g.needs[k] ?? 0) - w);
+  setOff(ctx, g, choose(ctx, g, at), at);
+}
+
+/** Gone (sunk, taken, killed to the last, scattered): a new group of its kind takes its place at its home after its `renew` hours. */
+export function lose(ctx: SimContext, g: Group): void {
+  g.lost = true;
+  if (g.size !== undefined) g.size = 0;
+  delete g.live;
+  g.start = ctx.state.tick;
+  g.end = ctx.state.tick + Math.round((ctx.content.groups[g.kind]?.renew ?? 48) * ticksPerHour(ctx.content));
+}
+
+/** A new group at `home`: a name no group about has (all taken: any), needs part grown, its number rolled, waiting there a while before its first journey. */
+export function newGroup(ctx: SimContext, id: number, kind: string, home: Vec2): Group {
+  const { content, state } = ctx;
+  const def = content.groups[kind];
+  const r = dice(state, id, state.tick + 7);
+  const needs: Record<string, number> = {};
+  for (const k of Object.keys(def?.needs ?? {})) needs[k] = r.range(0, 0.6);
+  const all = def?.names ?? [];
+  const free = all.filter((n) => !state.groups?.list.some((o) => !o.lost && o.name === n));
+  const name = free.length ? r.pick(free) : all.length ? r.pick(all) : kind;
+  const size = def?.size ? def.size[0] + r.int(def.size[1] - def.size[0] + 1) : undefined;
+  return {
+    id, kind, name, home: { ...home }, needs, journey: 'home', stage: 'there', from: { ...home }, to: { ...home },
+    start: state.tick, end: state.tick + Math.round(r.range(0.1, 2) * ticksPerHour(content)), ...(size === undefined ? {} : { size }),
+  };
+}
+
+/** New groups for kinds short of their number, each with its home out past the edge of a known place of its kinds. */
+export function muster(ctx: SimContext, G: Groups): void {
+  const { state, content } = ctx;
+  for (const [kind, def] of Object.entries(content.groups)) {
+    let have = 0;
+    for (const g of G.list) if (g.kind === kind) have++;
+    if (have >= def.count) continue;
+    const homes = state.locations.filter((l) => def.homes.includes(l.kind));
+    for (; have < def.count && homes.length; have++) {
+      const id = G.next++;
+      const r = dice(state, id, 1);
+      const l = r.pick(homes);
+      const a = r.range(0, Math.PI * 2);
+      const d = l.radius + r.range(def.out[0], def.out[1]);
+      G.list.push(newGroup(ctx, id, kind, { x: l.pos.x + Math.cos(a) * d, y: l.pos.y + Math.sin(a) * d }));
+    }
+  }
+}
+
+/** The nearest group of a kind within `reach` of a spot (none: no record, or none about). */
+export function groupNear(state: SimState, kind: string, at: Vec2, reach: number): Group | undefined {
+  let best: Group | undefined;
+  let bd = reach;
+  for (const g of state.groups?.list ?? []) {
+    if (g.lost || g.kind !== kind) continue;
+    const p = groupAt(g, state.tick);
+    const d = Math.hypot(p.x - at.x, p.y - at.y);
+    if (d < bd) [best, bd] = [g, d];
+  }
+  return best;
+}
+
+/** A live raid by a group on a place near a traveller (sim/world/raids.ts): it stays there a while, its stash full again, then goes on as if it had come by the clock. */
+export function struck(ctx: SimContext, g: Group, place: number): void {
+  const { content } = ctx;
+  const id = content.groups[g.kind]?.journeys.find((k) => content.journeys[k]?.raid);
+  const j = id ? content.journeys[id] : undefined;
+  const at = groupAt(g, ctx.state.tick);
+  g.journey = id ?? g.journey;
+  g.target = place;
+  g.stage = 'there';
+  g.from = at;
+  g.to = at;
+  g.hit = true;
+  delete g.looted;
+  g.start = ctx.state.tick;
+  g.end = ctx.state.tick + Math.round((j?.stay[0] ?? 1) * ticksPerHour(content));
+}
+
+/** One of a group was killed (one about for real is counted where it stands): a group killed to the last is gone. */
+export function fell(ctx: SimContext, G: Groups, id: number, who: number): void {
+  const g = G.list.find((x) => x.id === id && !x.lost);
+  if (!g || g.size === undefined || g.live?.includes(who)) return;
+  if (--g.size <= 0) lose(ctx, g);
+}

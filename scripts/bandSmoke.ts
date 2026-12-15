@@ -1,12 +1,15 @@
-// BANDS: raider bands and caravans kept as records by the clock; far off they arrive with one roll, near a traveller a raid comes from the band itself.
+// BANDS: raider bands and caravans, travelling groups on foot kept as records by the clock; far off they arrive with one roll, near a traveller a raid comes from the band itself.
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT, ticksPerHour } from '../src/content';
-import { moveBands } from '../src/sim/places/bands';
 import { placeSystem } from '../src/sim/places';
-import { bandAt } from '../src/sim/bandsNear';
-import { bandRumour } from '../src/sim/social/placeTalk';
-import { isLedger } from '../src/types';
+import { groupAt } from '../src/sim/groupClock';
+import { lookAtGroups } from '../src/sim/groupSystem';
+import { GROUP_WAYS } from '../src/sim/simLoop';
+import { groupRumour } from '../src/sim/social/groupTalk';
+import { isGroups } from '../src/types';
 import type { Entity, Ledger, PlaceNote, SimContext } from '../src/types';
+
+const moveBands = (ctx: SimContext): void => lookAtGroups(ctx, GROUP_WAYS);
 
 function town(seed: number) {
   const w = world(seed);
@@ -22,15 +25,16 @@ function town(seed: number) {
 function farDays(t: ReturnType<typeof town>, days: number): PlaceNote[] {
   const { sim, me, ctx } = t;
   me.pos.x += 5000;
-  const every = CONTENT.rules.bands.every;
+  const every = CONTENT.rules.groups.every;
   const looks = Math.round((days * 24 * ticksPerHour(CONTENT)) / every);
   const notes: PlaceNote[] = [];
-  // The town records' own system: notes applied (a raided place is on guard), upkeep, and a look at the bands each `every` ticks.
+  // A look at the groups each `every` ticks, and the town records' own system: notes applied (a raided place is on guard), upkeep.
   sim.state.tick = Math.ceil(sim.state.tick / (every * 2)) * every * 2;
   for (let i = 0; i < looks; i++) {
     sim.state.tick += every;
-    placeSystem(ctx);
+    moveBands(ctx);
     notes.push(...sim.state.queues.places);
+    placeSystem(ctx);
   }
   me.pos.x -= 5000;
   return notes;
@@ -38,10 +42,10 @@ function farDays(t: ReturnType<typeof town>, days: number): PlaceNote[] {
 
 const a = town(4242);
 check('a village to camp by', !!a.l?.populated);
-moveBands(a.ctx, a.L);
-const list = () => a.L.bands?.list ?? [];
+moveBands(a.ctx);
+const list = () => (a.sim.state.groups?.list ?? []).filter((g) => CONTENT.groups[g.kind]?.way === 'ground');
 const kinds = (k: string) => list().filter((b) => b.kind === k && !b.lost);
-check('bands muster by known places', kinds('raiders').length === CONTENT.bands['raiders']?.bands && kinds('caravan').length === CONTENT.bands['caravan']?.bands, list().map((b) => `${b.name} (${b.size})`).join(', '));
+check('bands muster by known places', kinds('raiders').length === CONTENT.groups['raiders']?.count && kinds('caravan').length === CONTENT.groups['caravan']?.count, list().map((b) => `${b.name} (${b.size})`).join(', '));
 check('each band its own name', new Set(list().map((b) => b.name)).size === list().length);
 const notes = farDays(a, 6);
 const raided = notes.filter((n) => n.what === 'raided');
@@ -49,22 +53,22 @@ const traded = notes.filter((n) => n.what === 'caravanTrade');
 check('far off, raider bands fall on the village by the clock', raided.length > 0 && raided.every((n) => list().some((b) => b.name === n.by) && n.foe === 'raider' && (n.n ?? 0) > 0), `${raided.length} raids`);
 check('and caravans come to trade', traded.length > 0, `${traded.length} visits`);
 check('needs stay in bounds', list().every((b) => Object.values(b.needs).every((v) => v >= 0 && v <= 1)));
-check('bands keep moving between trips', new Set(list().map((b) => b.trip)).size > 1 || list().some((b) => b.stage === 'out'), list().map((b) => `${b.trip}/${b.stage}`).join(' '));
-const p = list()[0] ? bandAt(list()[0]!, a.sim.state.tick) : undefined;
+check('bands keep moving between trips', new Set(list().map((b) => b.journey)).size > 1 || list().some((b) => b.stage === 'out'), list().map((b) => `${b.journey}/${b.stage}`).join(' '));
+const p = list()[0] ? groupAt(list()[0]!, a.sim.state.tick) : undefined;
 check('a band\'s place by the clock is along its leg', !!p && Number.isFinite(p.x) && Number.isFinite(p.y));
 
 // The same seed and clock make the same bands (a host change or a load sees the same).
 const b2 = town(4242);
-moveBands(b2.ctx, b2.L);
+moveBands(b2.ctx);
 farDays(b2, 6);
-check('the same seed gives the same bands', JSON.stringify(b2.L.bands) === JSON.stringify(a.L.bands));
+check('the same seed gives the same bands', JSON.stringify(b2.sim.state.groups) === JSON.stringify(a.sim.state.groups));
 
 // Near a traveller: a band bound for the village does not fall on it far off; the raid comes live and names it.
 const c = town(4242);
-moveBands(c.ctx, c.L);
-const band = c.L.bands?.list.find((b) => b.kind === 'raiders');
+moveBands(c.ctx);
+const band = c.sim.state.groups?.list.find((b) => b.kind === 'raiders');
 if (band && c.l) {
-  band.trip = 'plunder';
+  band.journey = 'plunder';
   band.stage = 'there';
   band.target = c.l.id;
   band.from = band.to = { x: c.l.pos.x + c.l.radius, y: c.l.pos.y };
@@ -79,19 +83,19 @@ if (band && c.l) {
   r.hp = 0;
   r.dead = true;
   c.sim.state.queues.kills.push({ killer: c.me.id, def: r.def, victim: r.id });
-  run(c.sim, CONTENT.rules.bands.look + 1);
-  check('a raider cut down thins its band', band.size === size - 1, `${size} -> ${band.size}`);
+  run(c.sim, CONTENT.rules.groups.every + 1);
+  check('a raider cut down thins its band', band.size === (size ?? 0) - 1, `${size} -> ${band.size}`);
   const folk = [...c.sim.state.entities.values()].find((e) => e.npc && e.npc.locationId === c.l?.id);
-  const said = folk ? bandRumour(c.ctx, folk, 0) ?? bandRumour(c.ctx, folk, 0.99) : null;
-  check('townsfolk speak of bands about', !!said && c.L.bands!.list.some((b) => said.toLowerCase().includes(b.name.toLowerCase())), said ?? '');
+  const said = folk ? [0, 0.2, 0.4, 0.6, 0.8, 0.99].map((r) => groupRumour(c.ctx, folk, r)).find((t) => t && list().some((b) => t.toLowerCase().includes(b.name.toLowerCase()))) ?? null : null;
+  check('townsfolk speak of bands about', !!said && (c.sim.state.groups?.list ?? []).some((b) => said.toLowerCase().includes(b.name.toLowerCase())), said ?? '');
 }
 
 // No band about: no raid on a place, however likely the dice.
 const d = town(4242);
 const vr = CONTENT.raids.find((r) => r.name === 'village raid');
 if (vr && d.l) {
-  moveBands(d.ctx, d.L);
-  for (const b of d.L.bands?.list ?? []) b.from = b.to = b.home = { x: d.l.pos.x + 9000, y: d.l.pos.y };
+  moveBands(d.ctx);
+  for (const b of d.sim.state.groups?.list ?? []) b.from = b.to = b.home = { x: d.l.pos.x + 9000, y: d.l.pos.y };
   const was = vr.perDay;
   (vr as { perDay: { day: number; night: number } }).perDay = { day: 1e6, night: 1e6 };
   run(d.sim, 41);
@@ -100,15 +104,15 @@ if (vr && d.l) {
 }
 
 // Saved with the records, small, and read back.
-const saved = JSON.stringify(a.L);
-check('bands are saved with the town records', isLedger(JSON.parse(saved)) && saved.includes('"bands"'), `${(JSON.stringify(a.L.bands).length / 1024).toFixed(2)} KB for ${list().length} bands`);
+const saved = JSON.stringify(a.sim.state.groups);
+check('groups save and load as plain data', isGroups(JSON.parse(saved)), `${(saved.length / 1024).toFixed(2)} KB for ${a.sim.state.groups?.list.length} groups`);
 
 // Cost: a look at every band.
 const t0 = performance.now();
 for (let i = 0; i < 2000; i++) {
-  a.sim.state.tick += CONTENT.rules.bands.every;
-  moveBands(a.ctx, a.L);
+  a.sim.state.tick += CONTENT.rules.groups.every;
+  moveBands(a.ctx);
   a.sim.state.queues.places.length = 0;
 }
-console.log(`a look at all bands: ${((performance.now() - t0) / 2000 * 1000).toFixed(1)} µs (every ${CONTENT.rules.bands.every} ticks)`);
+console.log(`a look at all groups: ${((performance.now() - t0) / 2000 * 1000).toFixed(1)} µs (every ${CONTENT.rules.groups.every} ticks)`);
 if (failures() > 0) throw new Error(`${failures()} band check(s) failed`);

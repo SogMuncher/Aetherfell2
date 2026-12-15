@@ -311,19 +311,24 @@ export function validateContent(c: Content): string[] {
     if (r.note) need(r.note in c.places, w, `place note '${r.note}'`);
     if ((r.mark === 'place') !== !!r.sites) out.push(`${w}: a place raid names its sites, a road raid none`);
   }
-  for (const [k, v] of Object.entries(c.voyages)) if (v.note) need(v.note in c.places, `voyage '${k}'`, `place note '${v.note}'`);
-  for (const [k, b] of Object.entries(c.bands)) {
-    const w = `band '${k}'`;
-    need(b.member in c.things, w, `thing '${b.member}'`);
-    for (const t of b.trips) need(t in c.trips, w, `trip '${t}'`);
-    for (const g of b.pitch) need(g.thing in c.things, w, `thing '${g.thing}'`);
-    for (const h of b.homes) need(h in c.sites, w, `site '${h}'`);
+  for (const [k, g] of Object.entries(c.groups)) {
+    const w = `group '${k}'`;
+    need(g.member in c.things, w, `thing '${g.member}'`);
+    need(g.way in c.rules.groups.ways, w, `way '${g.way}'`);
+    for (const j of g.journeys) need(j in c.journeys, w, `journey '${j}'`);
+    for (const p of g.pitch ?? []) need(p.thing in c.things, w, `thing '${p.thing}'`);
+    for (const h of g.homes) need(h in c.sites, w, `site '${h}'`);
+    if (g.ship) {
+      need(g.ship.thing in c.things, w, `thing '${g.ship.thing}'`);
+      for (const p of g.ship.posts) need(p in c.crewPosts, w, `crew post '${p}'`);
+    }
   }
-  for (const [k, t] of Object.entries(c.trips)) {
-    const w = `trip '${k}'`;
+  for (const [k, t] of Object.entries(c.journeys)) {
+    const w = `journey '${k}'`;
     for (const n of [t.note, t.fails]) if (n) need(n in c.places, w, `place note '${n}'`);
     if (t.raid) need(c.raids.some((r) => r.name === t.raid), w, `raid '${t.raid}'`);
     for (const s of t.sites ?? []) need(s in c.sites, w, `site '${s}'`);
+    for (const p of t.prey ?? []) need(p in c.groups, w, `group '${p}'`);
   }
   for (const [k, q] of Object.entries(c.eventQuests)) {
     const w = `event quest '${k}'`;

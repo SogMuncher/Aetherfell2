@@ -54,6 +54,8 @@ if (v) {
   const dear = trader ? dearAt(sim.state, CONTENT, trader, 'bread') : 0;
   check('bread grows dear when the larder is bare', dear > cheap && dear <= G.price[1], `${cheap.toFixed(2)} -> ${dear.toFixed(2)}`);
   const hunger0 = trader?.actor?.sheet.needs?.hunger ?? 0;
+  // No sky trader or caravan comes in to fill it over those days (the jump would bring every one in at once).
+  for (const g of sim.state.groups?.list ?? []) Object.assign(g, { lost: true, end: Number.MAX_SAFE_INTEGER });
   later(3);
   check('a dry larder is remembered and folk grow hungry', !!b()?.log.some((e) => e.what === 'hungry') && (trader?.actor?.sheet.needs?.hunger ?? 0) > hunger0);
   // Traders off a sky ship bring what the place lacks.

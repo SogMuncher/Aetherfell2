@@ -177,8 +177,12 @@ export const RULES: RulesDef = {
     bury: { dig: 200, grave: 'grave', out: 5, row: 6, gap: 1.8, most: 8, on: ['grass', 'brush', 'snow', 'sand', 'mud', 'sedge', 'peat', 'ash'] },
     mend: { per: 2, work: 100, most: 120, cost: { wood: 'plank', grass: 'plank' } },
   },
-  bands: { every: 600, reach: 900, near: 350, talk: 1500, look: 40, show: 140, fold: 220, most: 3 },
-  skies: { every: 20, show: 300, fold: 420, most: 4, pace: 0.8, near: 30, renew: 6, recall: 90, call: 260, clouds: [330, 470], talk: 3000 },
+  groups: {
+    every: 20,
+    ways: { sky: { show: 300, fold: 420, most: 4, call: 260, talk: 3000 }, ground: { show: 140, fold: 220, most: 3, call: 60, talk: 1500 } },
+    raid: { reach: 900, near: 350 },
+    ship: { pace: 0.8, near: 30, recall: 90, clouds: [330, 470] },
+  },
   // Travellers' hunger, tiredness and cold, while the world's Traveller needs switch is on: one look a second.
   travel: {
     every: 20,

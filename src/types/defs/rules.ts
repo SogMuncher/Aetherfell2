@@ -1,7 +1,6 @@
 // Shapes of the world-wide rules (content/rules.ts): tuning not tied to one definition
-import type { SkyRules } from '../fleet';
+import type { GroupRules } from '../groups';
 import type { AfterRules, LawRules, PlaceRules } from '../places';
-import type { BandRules } from '../bands';
 import type { DamageKind } from '../effects';
 import type { FactionId, ItemId, MaterialId, RuneId, StatusId, ThingId } from './ids';
 import type { ItemStack } from '../items';
@@ -206,9 +205,8 @@ export interface RulesDef {
   life: LifeRules;
   /** Travellers' hunger, tiredness and cold (off unless the world's switch is on). */
   travel: TravelRules;
-  skies: SkyRules;
+  groups: GroupRules;
   places: PlaceRules;
-  bands: BandRules;
   law: LawRules;
   after: AfterRules;
   gather: GatherRules;

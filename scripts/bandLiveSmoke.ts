@@ -1,9 +1,10 @@
-// BANDS UP CLOSE: a band's camp (fire, strongbox, its members) set out as a traveller comes near and folded back as they go; a caravan walks its trip for real; seeing one safe is a quest.
+// BANDS UP CLOSE: a ground group's camp (fire, strongbox, its members) set out as a traveller comes near and folded back as they go; a caravan walks its journey for real; seeing one safe is a quest.
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
-import { moveBands } from '../src/sim/places/bands';
+import { lookAtGroups } from '../src/sim/groupSystem';
+import { GROUP_WAYS } from '../src/sim/simLoop';
 import { putQuests } from '../src/sim/places/placeQuests';
-import type { Band, Entity, Ledger, SimContext } from '../src/types';
+import type { Entity, Group, SimContext } from '../src/types';
 
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
@@ -12,21 +13,20 @@ if (v) visit(sim, me, v);
 const l = v ? sim.state.locations.find((x) => x.name === v.name) : undefined;
 for (let t = 0; t < 20 * 60 && l && !l.populated; t++) run(sim, 1);
 check('a village', !!l?.populated);
-const L = (sim.state.ledger ??= { books: {} }) as Ledger;
-moveBands(ctx, L);
-const R = CONTENT.rules.bands;
-const look = (): void => run(sim, R.look + 1);
-const things = (b: Band): Entity[] => (b.live ?? []).map((id) => sim.state.entities.get(id)).filter((e): e is Entity => !!e);
-const raiders = L.bands?.list.find((b) => b.kind === 'raiders');
-const caravan = L.bands?.list.find((b) => b.kind === 'caravan');
-// Every other band far off, so only the one looked at comes near.
-for (const b of L.bands?.list ?? []) if (b !== raiders && b !== caravan && l) b.home = b.from = b.to = { x: l.pos.x + 9000, y: l.pos.y };
+lookAtGroups(ctx, GROUP_WAYS);
+const list = sim.state.groups?.list ?? [];
+const look = (): void => run(sim, CONTENT.rules.groups.every + 1);
+const things = (b: Group): Entity[] => (b.live ?? []).map((id) => sim.state.entities.get(id)).filter((e): e is Entity => !!e);
+const raiders = list.find((b) => b.kind === 'raiders');
+const caravan = list.find((b) => b.kind === 'caravan');
+// Every other group far off, so only the one looked at comes near.
+for (const b of list) if (b !== raiders && b !== caravan && l) b.home = b.from = b.to = { x: l.pos.x + 9000, y: l.pos.y };
 
 if (raiders && caravan && l && v) {
   if (caravan) caravan.home = caravan.from = caravan.to = { x: l.pos.x + 9000, y: l.pos.y };
   // A raider camp just outside the village, where the traveller stands.
   const camp = { x: v.cx + 0.5, y: v.cy + v.radius + 70 };
-  Object.assign(raiders, { home: camp, from: camp, to: camp, stage: 'there', trip: 'lurk', start: sim.state.tick, end: sim.state.tick + 20 * 3600 });
+  Object.assign(raiders, { home: camp, from: camp, to: camp, stage: 'there', journey: 'lurk', start: sim.state.tick, end: sim.state.tick + 20 * 3600 });
   me.pos = { x: camp.x, y: camp.y - 30 };
   me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y);
   run(sim, 3);
@@ -54,7 +54,7 @@ if (raiders && caravan && l && v) {
   // A caravan on the road comes to the village for real, with the traveller by.
   const edge = { x: v.cx + 0.5, y: v.cy + v.radius * 0.5 };
   const start = { x: edge.x, y: edge.y + 40 };
-  Object.assign(caravan, { from: start, to: edge, stage: 'out', trip: 'haul', target: l.id, start: sim.state.tick, end: sim.state.tick + 20 * 60 });
+  Object.assign(caravan, { from: start, to: edge, stage: 'out', journey: 'haul', target: l.id, start: sim.state.tick, end: sim.state.tick + 20 * 60 });
   me.pos = { x: start.x + 3, y: start.y };
   run(sim, 3);
   look();
@@ -97,7 +97,7 @@ if (raiders && caravan && l && v) {
     run(sim, 3);
     look();
     Object.assign(caravan, { stage: 'out', end: sim.state.tick, start: sim.state.tick - 100 });
-    moveBands(ctx, L);
+    lookAtGroups(ctx, GROUP_WAYS);
     run(sim, 21);
     check('not seen there: the escort is lost', q2.state === 'lost' && !caravan.live);
   }

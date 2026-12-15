@@ -6,8 +6,9 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 
 export { isHostMessage } from './hostChecks';
-import type { CheatValue, Entity, EntitySnapshot, GuestMessage, HostMessage, InputSnapshot, ItemStack, JournalEntry, SharedLog, SimState, ThrowAim, WearRequest } from '../types';
-import { isSkies } from '../types';
+import type { CheatValue, Entity, EntitySnapshot, Group, GuestMessage, HostMessage, InputSnapshot, ItemStack, JournalEntry, SharedLog, SimState, ThrowAim, WearRequest } from '../types';
+import { isGroups } from '../types';
+import { CONTENT } from '../content';
 
 export function isGuestMessage(v: unknown): v is GuestMessage {
   if (typeof v !== 'object' || v === null) return false;
@@ -131,7 +132,7 @@ export class SharedLogTracker {
   private quests = '';
   private places = '';
   private factions = '';
-  private skies = '';
+  private ships = '';
 
   next(state: SimState): SharedLog | null {
     const quests = JSON.stringify(state.quests);
@@ -139,9 +140,9 @@ export class SharedLogTracker {
     for (const l of state.locations) if (l.discovered) found++;
     const places = `${state.locations.length}|${found}`;
     const factions = JSON.stringify(state.factions);
-    const skies = legsKey(state);
+    const ships = legsKey(state);
     const from = this.sent ? journalFrom(this.sent, state.journal) : 0;
-    if (this.sent && from === state.journal.length && from === this.sent.length && quests === this.quests && places === this.places && factions === this.factions && skies === this.skies) return null;
+    if (this.sent && from === state.journal.length && from === this.sent.length && quests === this.quests && places === this.places && factions === this.factions && ships === this.ships) return null;
     const log: SharedLog = { journalFrom: from, journal: state.journal.slice(from) };
     if (quests !== this.quests) {
       log.quests = state.quests;
@@ -149,20 +150,23 @@ export class SharedLogTracker {
     }
     if (places !== this.places) log.locations = state.locations;
     if (factions !== this.factions) log.factions = state.factions;
-    if (skies !== this.skies && state.skies) log.skies = { fleets: state.skies.fleets.map((f) => ({ ...f, needs: {} })), next: state.skies.next };
+    if (ships !== this.ships && state.groups) log.groups = { list: shipsOf(state).map(({ word: _, ...g }) => ({ ...g, needs: {} })), next: state.groups.next };
     this.sent = state.journal.slice();
     this.quests = quests;
     this.places = places;
     this.factions = factions;
-    this.skies = skies;
+    this.ships = ships;
     return log;
   }
 }
 
+/** The groups a friend draws far off: those with a ship (the rest are the host's alone). */
+const shipsOf = (state: SimState): Group[] => (state.groups?.list ?? []).filter((g) => CONTENT.groups[g.kind]?.ship);
+
 /** What a friend needs of the sky companies, as a key that changes only when a leg does (needs grow every look and are not sent). */
 function legsKey(state: SimState): string {
   let k = '';
-  for (const f of state.skies?.fleets ?? []) k += `${f.id},${f.crew},${f.stage},${f.start},${f.end},${f.to.x},${f.to.y},${f.live ?? ''},${f.lost ? 1 : 0},${f.high ?? ''};`;
+  for (const f of shipsOf(state)) k += `${f.id},${f.kind},${f.stage},${f.start},${f.end},${f.to.x},${f.to.y},${f.live?.[0] ?? ''},${f.lost ? 1 : 0},${f.high ?? ''};`;
   return k;
 }
 
@@ -191,7 +195,7 @@ export function applySharedLog(state: SimState, log: SharedLog): void {
   if (typeof log.nextQuestId === 'number') state.nextQuestId = log.nextQuestId;
   if (log.locations) state.locations = log.locations;
   if (log.factions) state.factions = log.factions;
-  if (log.skies && isSkies(log.skies)) state.skies = log.skies;
+  if (log.groups && isGroups(log.groups)) state.groups = log.groups;
 }
 
 /** A friend's lasting id as they sent it: short letters and digits only, or null (then their connection id is used). */

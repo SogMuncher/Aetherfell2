@@ -1,0 +1,29 @@
+// What travelling groups set out to do (trade, haul, delve, prowl, raid, plunder, rest…), each easing some of their needs
+import type { JourneyDef } from '../types';
+
+const TOWNS = ['village', 'hamlet', 'city', 'megacity'] as const;
+
+/**
+ * Journeys, by id. A free group takes the one of its kind's list that eases its needs most (sim/groupClock.ts). Far from
+ * anyone it goes by the clock and one roll; near a traveller it is walked or flown there for real and lived through.
+ */
+export const JOURNEYS: Record<string, JourneyDef> = {
+  /** Carry goods to a town's market: coin in, stores filled. */
+  trade: { to: 'place', sites: TOWNS, land: true, off: 1.15, ashore: ['hand', 'cook', 'navigator'], stay: [2, 5], eases: { coin: 0.8, stores: 0.4 }, risk: 0.01, note: 'skyTrade', told: 'The {name} is flying for {place} with a full hold. Traders, they are.' },
+  /** Buy food and aether at a farm or small village. */
+  resupply: { to: 'place', sites: ['farmstead', 'hamlet', 'village'], land: true, off: 1.2, ashore: ['hand'], stay: [1, 3], eases: { stores: 0.9 }, risk: 0.01, note: 'skyResupply', told: 'The {name} is putting in at {place} for food and aether.' },
+  /** Delve a ruin, stone ring, old tower or fen for what lies there: glory, and something to sell. */
+  delve: { to: 'place', sites: ['ruin', 'stones', 'watchtower', 'fen'], land: true, off: 1.3, ashore: ['lookout', 'navigator', 'hand'], stay: [3, 7], eases: { glory: 0.9, coin: 0.3 }, risk: 0.08, told: 'Adventurers on the {name} have gone after whatever lies at {place}.' },
+  /** Hunt a trader's ship on its way and take what it carries. */
+  prowl: { to: 'prey', prey: ['traders'], stay: [0.5, 1.5], eases: { plunder: 0.8, stores: 0.3 }, robs: { coin: 0.5, stores: 0.4 }, risk: 0.25, told: 'Raiders in the {name} are hunting the {prey} across the sky. Traders fly scared.' },
+  /** Set down at the edge of a farm, hamlet or camp and take what they can. */
+  skyRaid: { to: 'place', sites: ['farmstead', 'hamlet', 'camp'], land: true, off: 1.1, ashore: ['hand', 'lookout'], stay: [1, 2], eases: { plunder: 0.7, stores: 0.6 }, risk: 0.1, note: 'skyRaided', told: 'Raiders! The {name} was seen heading for {place}. Pity anyone there.' },
+  /** Back to their own mooring to rest and mend. */
+  home: { to: 'home', land: true, stay: [4, 9], eases: { rest: 1, stores: 0.2 }, risk: 0, told: 'The {name} is going home to its mooring, {dist} to the {dir}.' },
+  /** On foot, fall on a village or farm not on its guard. */
+  plunder: { to: 'place', sites: ['village', 'farmstead'], wary: 0.85, stay: [1, 3], eases: { coin: 0.7, food: 0.5 }, risk: 0.12, note: 'raided', raid: 'village raid', told: '{name} were seen on the move toward {place}. Keep your doors barred.' },
+  forage: { to: 'home', stay: [8, 20], eases: { food: 0.4 }, risk: 0.02, told: '{name} have a camp out to the {dir}. Folk give it a wide berth.' },
+  lurk: { to: 'home', stay: [4, 10], eases: { coin: 0.1 }, risk: 0, told: 'There is smoke from a camp to the {dir} most nights. {name}, they say.' },
+  haul: { to: 'place', sites: ['city', 'megacity', 'village'], stay: [4, 10], eases: { trade: 0.8 }, risk: 0.06, note: 'caravanTrade', fails: 'caravanLost', word: true, told: '{name} is on the road to {place} with a load of goods.' },
+  rest: { to: 'home', stay: [8, 20], eases: { rest: 0.8 }, risk: 0, told: '{name} is resting up to the {dir} before the next run.' },
+};

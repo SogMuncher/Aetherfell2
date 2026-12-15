@@ -2,6 +2,7 @@
 import { Simulation, createState } from '../src/sim';
 import type { Entity, InputSnapshot, Rng, Sheet, SimContext } from '../src/types';
 import { fold } from '../src/sim/craft/skyLive';
+import { newGroup } from '../src/sim/groupClock';
 import { Tile, emptyInput } from '../src/types';
 /** A small seeded random source for the checks (the sim has its own). */
 export function makeRng(seed: number): Rng {
@@ -29,14 +30,23 @@ export function arena(sim: Simulation, me: Entity, x = 18000, y = 18000, r = 40)
   calmSkies(sim);
 }
 
-/** No sky company sails by unasked (as no creature wanders in): a check that wants them puts them back (`delete skies`). */
+/** No ship group sails by unasked (as no creature wanders in): each ship kind's places are held by groups gone for good. A check that wants them puts them back (`delete groups`). */
 export function calmSkies(sim: Simulation): void {
   const ctx = (sim as unknown as { ctx: SimContext }).ctx;
-  for (const f of sim.state.skies?.fleets ?? []) {
-    const ship = f.live !== undefined ? sim.state.entities.get(f.live) : undefined;
-    if (ship) fold(ctx, f, ship);
+  const G = (sim.state.groups ??= { list: [], next: 0 });
+  for (const [kind, def] of Object.entries(ctx.content.groups)) {
+    if (!def.ship) continue;
+    let have = 0;
+    for (const g of G.list) {
+      if (g.kind !== kind) continue;
+      have++;
+      const ship = g.live?.[0] !== undefined ? sim.state.entities.get(g.live[0]) : undefined;
+      if (ship) fold(ctx, g, ship);
+      Object.assign(g, { lost: true, end: Number.MAX_SAFE_INTEGER });
+      delete g.live;
+    }
+    for (; have < def.count; have++) G.list.push({ ...newGroup(ctx, G.next++, kind, { x: 0, y: 0 }), lost: true, end: Number.MAX_SAFE_INTEGER });
   }
-  sim.state.skies = { fleets: [], next: 0 };
 }
 
 let failed = 0;

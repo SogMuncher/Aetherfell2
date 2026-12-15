@@ -5,7 +5,7 @@ import type { JournalEntry, Location, Quest, WeatherState } from './world';
 import type { FactionId } from './defs';
 import type { Making } from './player';
 import type { CheatValue } from './cheats';
-import type { Skies } from './fleet';
+import type { Groups } from './groups';
 
 /** Guest → host */
 export type GuestMessage =
@@ -62,8 +62,8 @@ export interface SharedLog {
   nextQuestId?: number;
   locations?: Location[];
   factions?: Record<FactionId, Record<FactionId, number>>;
-  /** The sky companies' legs (their needs left out: only the host chooses), so a friend sees far ships fly where the host's do. */
-  skies?: Skies;
+  /** The sky companies' legs (ships only, their needs left out: only the host chooses), so a friend sees far ships fly where the host's do. */
+  groups?: Groups;
 }
 
 /** Host → guest */

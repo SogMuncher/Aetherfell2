@@ -2,7 +2,7 @@
 import type { Entity, SimState, ThingDef, WorldSampler } from '../../types';
 import { CONTENT, thingDef } from '../../content';
 import { makeEntity } from '../../sim/templates';
-import { unitAt } from '../../sim/craft/skyVoyage';
+import { groupAt } from '../../sim/groupClock';
 
 /** Stand-ins' ids, far above any thing's (negative ids are the culler's tiles). */
 const BASE = 2 ** 30;
@@ -27,7 +27,7 @@ export class FarFleets {
 
   /** Each far company within its ship's `far` of (cx, cy), drawn between ticks by `alphaOf`. */
   each(state: SimState, alphaOf: (e: Entity) => number, cx: number, cy: number, draw: (e: Entity, def: ThingDef, x: number, y: number, z: number, d: number) => void): void {
-    const fleets = state.skies?.fleets;
+    const fleets = state.groups?.list;
     if (!fleets?.length) {
       if (this.stands.size) this.stands.clear();
       return;
@@ -35,18 +35,17 @@ export class FarFleets {
     if (this.stands.size > fleets.length + 8) this.stands.clear();
     for (const f of fleets) {
       // A built ship is a thing of its own (a friend's copy may be out of their feed: then its unit stands in).
-      if (f.lost || (f.live !== undefined && state.entities.has(f.live))) continue;
-      const ship = CONTENT.crews[f.crew]?.ship;
-      if (!ship) continue;
+      const ship = CONTENT.groups[f.kind]?.ship?.thing;
+      if (f.lost || (f.live?.[0] !== undefined && state.entities.has(f.live[0])) || !ship) continue;
       const def = thingDef(CONTENT, ship);
-      const now = unitAt(f, state.tick);
+      const now = groupAt(f, state.tick);
       if (Math.hypot(now.x - cx, now.y - cy) > (def.far ?? 160) + 4) continue;
       let s = this.stands.get(f.id);
       if (!s || s.e.def !== ship) {
         s = { e: makeEntity(CONTENT, BASE + f.id, ship, now.x, now.y), ground: 0, gx: Infinity, gy: 0 };
         this.stands.set(f.id, s);
       }
-      const at = unitAt(f, state.tick - 1 + alphaOf(s.e));
+      const at = groupAt(f, state.tick - 1 + alphaOf(s.e));
       const d = Math.hypot(at.x - cx, at.y - cy);
       if (Math.abs(at.x - s.gx) + Math.abs(at.y - s.gy) > REGROUND) {
         s.ground = Math.max(0, this.sampler?.sample(at.x, at.y, REGROUND).ground ?? 0);

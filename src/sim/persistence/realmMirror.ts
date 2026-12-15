@@ -3,10 +3,10 @@ import { strFromU8, strToU8, unzlib, unzlibSync, zlib, zlibSync } from 'fflate';
 import type { Chunk, Entity, RealmId, SimEvent, SimState, VolumeBrick, VolumeBrickData } from '../../types';
 import { brickKey, packKey } from '../../types';
 import { type SavedChunk, packChunks } from './persistence';
-import { PACK_VERSION, type RealmPack, packedLedger, packedSkies } from './realmPack';
+import { PACK_VERSION, type RealmPack, packedLedger, packedGroups } from './realmPack';
 
 /** Fields sent whole, and only when they differ from what was sent last time. */
-const WHOLE = ['players', 'absent', 'weather', 'cheats', 'catchUp', 'burning', 'damp', 'temp', 'later', 'wear', 'regions', 'locations', 'loaded', 'asleep', 'skies', 'ledger'] as const;
+const WHOLE = ['players', 'absent', 'weather', 'cheats', 'catchUp', 'burning', 'damp', 'temp', 'later', 'wear', 'regions', 'locations', 'loaded', 'asleep', 'groups', 'ledger'] as const;
 type Whole = (typeof WHOLE)[number];
 
 /** One copy's worth of changes: against copy `base` (-1: from nothing, everything is in it). */
@@ -48,7 +48,7 @@ function wholeOf(state: SimState): Record<Whole, unknown> {
     locations: state.locations,
     loaded: [...state.chunks.keys()],
     asleep: [...state.asleep].map(([place, folk]) => [place, folk.map((e) => e.id)]),
-    skies: packedSkies(state, state.realm) ?? null,
+    groups: packedGroups(state, state.realm) ?? null,
     ledger: packedLedger(state, state.realm) ?? null,
   };
 }
@@ -319,7 +319,7 @@ export class RealmCopy {
     };
     if (w.catchUp !== null && w.catchUp !== undefined) pack.catchUp = w.catchUp as number;
     if (w.cheats !== null && w.cheats !== undefined) pack.cheats = w.cheats as NonNullable<RealmPack['cheats']>;
-    if (w.skies !== null && w.skies !== undefined) pack.skies = w.skies as NonNullable<RealmPack['skies']>;
+    if (w.groups !== null && w.groups !== undefined) pack.groups = w.groups as NonNullable<RealmPack['groups']>;
     if (w.ledger !== null && w.ledger !== undefined) pack.ledger = w.ledger as NonNullable<RealmPack['ledger']>;
     return JSON.parse(JSON.stringify(pack)) as RealmPack;
   }

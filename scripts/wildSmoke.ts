@@ -7,6 +7,7 @@ import { sense } from '../src/sim/ai/senses';
 import { attempt } from '../src/sim/ai/behaviours';
 import type { Creature, Entity, SimContext } from '../src/types';
 import { GROUND_Z, Tile, shapeByte } from '../src/types';
+import { calmSkies } from './smokeKit';
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -31,6 +32,8 @@ function world(): { sim: Simulation; ctx: SimContext; me: Entity; g: number } {
   w.time = 0.5;
   const ctx = (sim as unknown as { ctx: SimContext }).ctx;
   for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) sim.tiles.setKind(X + i, Y + j, Tile.Grass as 0);
+  // No passing ship over these scripted scenes.
+  calmSkies(sim);
   for (const e of [...sim.state.entities.values()]) if (!e.player) sim.state.entities.delete(e.id);
   // Keep the habitat spawner from adding strangers.
   (ctx.content.habitats as unknown[]).length = 0;

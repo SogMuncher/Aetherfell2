@@ -27,8 +27,9 @@ import { type Crossing, arrive, checkWipe, travel } from './travel';
 import { type RealmPack, worldOfPack } from './persistence/realmPack';
 import { playerSystem } from './player';
 import { rpgSystem } from './rpg';
-import { craftSystem, skySystem } from './craft';
-import { placeSystem } from './places';
+import { craftSystem, skyWay } from './craft';
+import { groundWay, placeSystem } from './places';
+import { groupSystem } from './groupSystem';
 import { foresee } from './foresight';
 import { barkSystem, newsSystem, socialSystem } from './social';
 import { statusSystem } from './statuses';
@@ -36,6 +37,8 @@ import { weatherSystem } from './weather';
 
 export { createState } from './simState';
 
+/** How travelling groups are about near a traveller, by their kind's `way` (rules.groups.ways). */
+export const GROUP_WAYS = { sky: skyWay, ground: groundWay };
 
 /**
  * The headless simulation. Owns system order; the only place that imports sim submodules.
@@ -165,7 +168,8 @@ export class Simulation {
       raidSystem,
       rpgSystem,
       craftSystem,
-      skySystem,
+      // Travelling groups: each way of being about near a traveller is its folder's own.
+      (ctx) => groupSystem(ctx, GROUP_WAYS),
       socialSystem,
       newsSystem,
       placeSystem,

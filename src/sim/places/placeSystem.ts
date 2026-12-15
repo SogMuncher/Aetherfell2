@@ -3,9 +3,7 @@ import type { Entity, Ledger, Location, PlaceBook, PlaceNote, SimContext, SimSys
 import { thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { keepStores, moveGoods } from './placeGoods';
-import { moveBands } from './bands';
-import { showBands } from './bandLive';
-import { fell } from '../bandsNear';
+import { fell } from '../groupClock';
 import { aftermath } from './aftermath';
 
 /**
@@ -33,8 +31,6 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
     upkeep(ctx, L);
     keepStores(ctx, L, (id) => (state.locations[id]?.id === id ? bookFor(ctx, L, state.locations[id]) : undefined));
   }
-  if (state.tick % content.rules.bands.every === 0) moveBands(ctx, (state.ledger ??= { books: {} }));
-  if (state.tick % content.rules.bands.look === 0 && state.ledger?.bands) showBands(ctx, state.ledger.bands);
 };
 
 /** A place's record, made on first need with a purse sized by the folk living there now. */
@@ -93,7 +89,7 @@ function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void
     if (!k?.player) state.queues.places.push(by === undefined ? { place: v.npc.locationId, what: 'killed' } : { place: v.npc.locationId, what: 'killed', by });
     return;
   }
-  if (v.ai?.band !== undefined && state.ledger?.bands) fell(ctx, state.ledger.bands, v.ai.band, v.id);
+  if (v.ai?.band !== undefined && state.groups) fell(ctx, state.groups, v.ai.band, v.id);
   if (!v.ai?.raid || !k?.player) return;
   const R = content.rules.places;
   const near = state.locations.find((l) => Math.hypot(l.pos.x - v.pos.x, l.pos.y - v.pos.y) < l.radius + R.reach && !!content.sites[l.kind]?.villagers);

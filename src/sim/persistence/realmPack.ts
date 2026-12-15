@@ -1,7 +1,7 @@
 // One realm as it stands, to hand to the machine that runs it next: everything the save keeps, and what the save lets go
 import { strFromU8, strToU8, unzlibSync, zlibSync } from 'fflate';
-import type { Chunk, Entity, FactionId, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Skies, Volume, VolumeBrickData, WeatherState, WorldCheats } from '../../types';
-import { emptyQueues, isLedger, isSkies, unpackKey } from '../../types';
+import type { Chunk, Entity, FactionId, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Groups, Volume, VolumeBrickData, WeatherState, WorldCheats } from '../../types';
+import { emptyQueues, isLedger, isGroups, unpackKey } from '../../types';
 import { CONTENT } from '../../content';
 import { type Regen, type SavedChunk, loadVolume, packChunks, unpackChunks } from './persistence';
 
@@ -31,7 +31,7 @@ export interface RealmPack {
   nextQuestId: number;
   homes: Home[];
   /** The land realm's sky companies (only in its own pack). */
-  skies?: Skies;
+  groups?: Groups;
   ledger?: Ledger;
   entities: Entity[];
   asleep: [number, Entity[]][];
@@ -55,9 +55,9 @@ export function packedLedger(state: SimState, realm: RealmId): Ledger | undefine
   return state.ledger && CONTENT.realms[realm]?.ground === 'surface' ? state.ledger : undefined;
 }
 
-/** The sky companies, kept with the land realm only (they sail its skies). */
-export function packedSkies(state: SimState, realm: RealmId): Skies | undefined {
-  return state.skies && CONTENT.realms[realm]?.ground === 'surface' ? state.skies : undefined;
+/** The travelling groups, kept with the land realm only (they go about its land and skies). */
+export function packedGroups(state: SimState, realm: RealmId): Groups | undefined {
+  return state.groups && CONTENT.realms[realm]?.ground === 'surface' ? state.groups : undefined;
 }
 
 export function realmPackOf(state: SimState): RealmPack {
@@ -77,7 +77,7 @@ export function realmPackOf(state: SimState): RealmPack {
     quests: state.quests,
     nextQuestId: state.nextQuestId,
     homes: state.homes ?? [],
-    ...(packedSkies(state, state.realm) ? { skies: state.skies } : {}),
+    ...(packedGroups(state, state.realm) ? { groups: state.groups } : {}),
     ...(packedLedger(state, state.realm) ? { ledger: state.ledger } : {}),
     entities: [...state.entities.values()],
     asleep: [...state.asleep],
@@ -172,7 +172,7 @@ export function stateFromPack(p: RealmPack, regen: Regen, makeVolume: () => Volu
     nextQuestId: p.nextQuestId,
     absent: p.absent,
     homes: p.homes,
-    ...(isSkies(p.skies) ? { skies: p.skies } : {}),
+    ...(isGroups(p.groups) ? { groups: p.groups } : {}),
     ...(isLedger(p.ledger) ? { ledger: p.ledger } : {}),
     queues: emptyQueues(),
   };
@@ -233,7 +233,7 @@ export function packStashed(state: SimState, realm: RealmId): RealmPack | null {
     quests: state.quests,
     nextQuestId: state.nextQuestId,
     homes: state.homes ?? [],
-    ...(packedSkies(state, realm) ? { skies: state.skies } : {}),
+    ...(packedGroups(state, realm) ? { groups: state.groups } : {}),
     ...(state.ledger && CONTENT.realms[realm]?.ground === 'surface' ? { ledger: state.ledger } : {}),
     entities: w.entities,
     asleep: [],
