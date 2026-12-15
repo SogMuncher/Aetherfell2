@@ -199,7 +199,7 @@ export function validateContent(c: Content): string[] {
   if (share <= 0) out.push('sites: no kind of place has a chance above 0');
   for (const [id, r] of Object.entries(c.roles)) {
     const w = `role '${id}'`;
-    for (const s of r.stock) need(!!itemDef(c, s.id), w, `item '${s.id}'`);
+    for (const s of [...r.stock, ...(r.yields ?? [])]) need(!!itemDef(c, s.id), w, `item '${s.id}'`);
     for (const q of r.quests ?? []) {
       if (q.kind === 'cull') need(q.target in c.things, w, `thing '${q.target}'`);
       if (q.kind === 'fetch') need(q.item in c.items, w, `item '${q.item}'`);
@@ -209,6 +209,7 @@ export function validateContent(c: Content): string[] {
   }
   const ru = c.rules;
   need(ru.currency in c.items, 'rules', `currency item '${ru.currency}'`);
+  need(itemDef(c, ru.places.goods.food)?.category === 'food', 'rules.places.goods', `food item '${ru.places.goods.food}'`);
   for (const r of [ru.reactions.heat, ru.reactions.soak, ru.reactions.chill]) {
     need(r.status in c.statuses, 'rules.reactions', `status '${r.status}'`);
     if (r.longerWhile) need(r.longerWhile.status in c.statuses, 'rules.reactions', `status '${r.longerWhile.status}'`);
@@ -311,5 +312,24 @@ export function validateContent(c: Content): string[] {
     if ((r.mark === 'place') !== !!r.sites) out.push(`${w}: a place raid names its sites, a road raid none`);
   }
   for (const [k, v] of Object.entries(c.voyages)) if (v.note) need(v.note in c.places, `voyage '${k}'`, `place note '${v.note}'`);
+  for (const [k, b] of Object.entries(c.bands)) {
+    const w = `band '${k}'`;
+    need(b.member in c.things, w, `thing '${b.member}'`);
+    for (const t of b.trips) need(t in c.trips, w, `trip '${t}'`);
+    for (const g of b.pitch) need(g.thing in c.things, w, `thing '${g.thing}'`);
+    for (const h of b.homes) need(h in c.sites, w, `site '${h}'`);
+  }
+  for (const [k, t] of Object.entries(c.trips)) {
+    const w = `trip '${k}'`;
+    for (const n of [t.note, t.fails]) if (n) need(n in c.places, w, `place note '${n}'`);
+    if (t.raid) need(c.raids.some((r) => r.name === t.raid), w, `raid '${t.raid}'`);
+    for (const s of t.sites ?? []) need(s in c.sites, w, `site '${s}'`);
+  }
+  for (const [k, q] of Object.entries(c.eventQuests)) {
+    const w = `event quest '${k}'`;
+    for (const on of q.on) need(on in c.places, w, `place note '${on}'`);
+    for (const r of q.givers) need(r in c.roles, w, `role '${r}'`);
+    if (q.kind === 'fetch') need(!!q.item && (!!itemDef(c, q.item) || Object.values(c.items).some((i) => i.category === q.item)), w, `item or kind '${q.item}'`);
+  }
   return out;
 }

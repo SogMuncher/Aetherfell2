@@ -5,6 +5,7 @@ import { dice, lineFor, nameOf, traitsOf } from './barks';
 import { gossip, hear } from './news';
 import { answer, direction, distanceWords } from './topics';
 import { skyRumour } from './skyTalk';
+import { bandRumour, placeNews } from './placeTalk';
 
 /** An answer, and the news it passed on if it told some. */
 export interface Said {
@@ -119,8 +120,17 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
     xp(2);
     return { text, news: n, kind: 'news' };
   }
-  // Talk of the sky companies about (who flies where), as often as of a place, when there is no fresh news.
-  const sky = n ? null : skyRumour(ctx, npc, (roll * 13) % 1);
+  // What happened here lately, when there is no fresh deed to tell (or half the time, if there is no far place to tell of either).
+  const home = n ? null : placeNews(ctx, npc, (roll * 5) % 1);
+  if (home && (!l || roll < 0.6)) {
+    if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Heard from ${who}: ${home}` });
+    xp(2);
+    return { text: toned(home), kind: 'news' };
+  }
+  // Talk of the sky companies about (who flies where), as often as of a place, when there is no fresh news,
+  // ...or of the bands and caravans on the ground, whichever the roll favours.
+  const r2 = (roll * 13) % 1;
+  const sky = n ? null : r2 < 0.5 ? (bandRumour(ctx, npc, r2 * 2) ?? skyRumour(ctx, npc, r2)) : (skyRumour(ctx, npc, r2) ?? bandRumour(ctx, npc, r2));
   if (sky && (!l || (roll * 3) % 1 < 0.5)) {
     if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Rumour from ${who}: ${sky}` });
     xp(2);

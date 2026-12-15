@@ -81,7 +81,7 @@ export type BehaviourDef =
   | { do: 'smash'; within: number; chance: number }
   /** On a raid only: finds something that burns (thatch, timber, a haystack) within `within` metres, goes to it and sets it alight. */
   | { do: 'kindle'; within: number; chance: number }
-  /** On a raid only: makes for its mark (the traveller it waylays, or the place it falls on) until within `near` metres; once its time is up, off the way it came. */
+  /** On a raid: makes for its mark (the traveller it waylays, or the place it falls on) until within `near` metres; once its time is up, off the way it came. One of a band on a trip (`ai.trek`): walks there. */
   | { do: 'march'; near: number }
   /**
    * Below `below` of its health: drinks or eats something from its bag that heals (the player's own use of it), else,

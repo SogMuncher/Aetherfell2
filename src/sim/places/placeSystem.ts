@@ -1,12 +1,17 @@
 // Town records: applies what happened at the land's places (raids, deaths, the party's deeds) and keeps the records by the clock
 import type { Entity, Ledger, Location, PlaceBook, PlaceNote, SimContext, SimSystem } from '../../types';
 import { thingDef, ticksPerHour } from '../../content';
+import { makeRng } from '../rng';
+import { keepStores, moveGoods } from './placeGoods';
+import { moveBands } from './bands';
+import { showBands } from './bandLive';
+import { fell } from '../bandsNear';
 
 /**
  * Other systems queue notes (state.queues.places); here each is applied once through its row of content/places.ts.
  * A record is made the first time something happens at a place, so a place nothing touched costs nothing. Upkeep
- * (safety coming back, standing fading) runs every `rules.places.every` ticks over the records there are, never per
- * tick. Host only: records are saved with the land realm and never sent to friends.
+ * (safety coming back, standing fading, stores kept: placeGoods.ts) runs every `rules.places.every` ticks over the records there
+ * are, never per tick. Host only: records are saved with the land realm and never sent to friends.
  */
 export const placeSystem: SimSystem = (ctx: SimContext) => {
   const { state, content } = ctx;
@@ -21,7 +26,13 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
     for (const n of notes) apply(ctx, L, n);
     notes.length = 0;
   }
-  if (state.ledger && state.tick % content.rules.places.every === 0) upkeep(ctx, state.ledger);
+  if (state.tick % content.rules.places.every === 0) {
+    const L = (state.ledger ??= { books: {} });
+    upkeep(ctx, L);
+    keepStores(ctx, L, (id) => (state.locations[id]?.id === id ? bookFor(ctx, L, state.locations[id]) : undefined));
+  }
+  if (state.tick % content.rules.bands.every === 0) moveBands(ctx, (state.ledger ??= { books: {} }));
+  if (state.tick % content.rules.bands.look === 0 && state.ledger?.bands) showBands(ctx, state.ledger.bands);
 };
 
 /** A place's record, made on first need with a purse sized by the folk living there now. */
@@ -46,11 +57,13 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
   if (def.standing) b.standing = clamp(b.standing + def.standing, -1, 1);
   if (n.seat !== undefined && !b.empty.includes(n.seat)) b.empty.push(n.seat);
+  if (n.goods?.length || def.bring || (def.take && b.goods)) moveGoods(ctx, b, n, def);
   if (!def.told) return;
   const day = state.weather.day;
   // The same thing by the same hand on the same day is one memory (a fight of many blows).
   if (b.log.some((e) => e.what === n.what && e.by === n.by && e.day === day)) return;
-  b.log.push(n.by === undefined ? { what: n.what, day } : { what: n.what, day, by: n.by });
+  // What a quest made of it needs: who raided and how many, where the lost were last.
+  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.at ? { at: n.at, realm: n.realm } : {}) });
   if (b.log.length > content.rules.places.log) b.log.shift();
 }
 
@@ -64,6 +77,7 @@ function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void
     state.queues.places.push(by === undefined ? { place: v.npc.locationId, what: 'killed' } : { place: v.npc.locationId, what: k?.player ? 'murdered' : 'killed', by });
     return;
   }
+  if (v.ai?.band !== undefined && state.ledger?.bands) fell(ctx, state.ledger.bands, v.ai.band, v.id);
   if (!v.ai?.raid || !k?.player) return;
   const R = content.rules.places;
   const near = state.locations.find((l) => Math.hypot(l.pos.x - v.pos.x, l.pos.y - v.pos.y) < l.radius + R.reach && !!content.sites[l.kind]?.villagers);
@@ -75,13 +89,27 @@ function upkeep(ctx: SimContext, L: Ledger): void {
   const { state, content } = ctx;
   const R = content.rules.places;
   const perDay = ticksPerHour(content) * 24;
-  for (const b of Object.values(L.books)) {
+  for (const [id, b] of Object.entries(L.books)) {
     const days = (state.tick - b.kept) / perDay;
     b.kept = state.tick;
     if (days <= 0) continue;
     b.safety = Math.min(1, b.safety + R.calm * days);
     b.standing = b.standing > 0 ? Math.max(0, b.standing - R.forget * days) : Math.min(0, b.standing + R.forget * days);
+    if (b.empty.length && b.safety >= R.settle.safety) settle(ctx, Number(id), b, days);
   }
+}
+
+/** A safe place takes in a newcomer to an empty seat now and then: remade from the seed with a name of their own as the party comes near. */
+function settle(ctx: SimContext, id: number, b: PlaceBook, days: number): void {
+  const { state, content } = ctx;
+  const loc = state.locations[id];
+  if (!loc || loc.id !== id) return;
+  const r = makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x2c1b3c6d) ^ state.tick) | 0 });
+  if (!r.chance(Math.min(1, content.rules.places.settle.perDay * days))) return;
+  const seat = b.empty.shift() as number;
+  (loc.kin ??= {})[seat] = (loc.kin[seat] ?? 0) + 1;
+  (loc.dropped ??= []).push(seat);
+  state.queues.places.push({ place: id, what: 'settled' });
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));

@@ -81,6 +81,8 @@ export interface TileInfo {
   readonly far?: RGB;
   /** 0..1: how much leafy canopy it makes when seen from far away (trees 1). */
   readonly crown?: number;
+  /** Colour of the leaves it sheds (0xRRGGBB): drifting down in the wind, showered off when struck (render/vfx/leafFall.ts). None: sheds none. */
+  readonly leaf?: number;
   /** 0..1: how much living green it is (trees, bushes, ferns): wind rustles it and the music hears woodland. */
   readonly leafy?: number;
   /** Share of its height its top bends in a full wind (content/sway.ts); trees a little, ferns and reeds a lot. None: stands still. */
@@ -97,6 +99,8 @@ export interface TileInfo {
   readonly later?: TileLater<TileKind>;
   /** What breaking it drops, over its material's yield. */
   readonly yield?: YieldDef;
+  /** 0..1: how much glowing moss and fungus grows on it, floor and wall (content/glowMoss.ts); the rings of light from steps run through it. */
+  readonly moss?: number;
 }
 
 /** "Becomes X after N minutes" (content/tiles.ts names the tile by id; the table holds its code). */

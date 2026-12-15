@@ -1,6 +1,6 @@
 import type { Vec2 } from './math';
 
-import type { SiteId } from './defs';
+import type { RealmId, SiteId } from './defs';
 
 export type LocationKind = SiteId;
 
@@ -30,6 +30,8 @@ export interface Location {
   landmarks?: Record<string, Vec2>;
   /** Folk seats left out of a save (nothing lasting about them): remade from the seed as the party comes near. */
   dropped?: number[];
+  /** Newcomers who took a seat after its last holder died, by seat: they get their own name (sim/places). */
+  kin?: Record<number, number>;
 }
 
 export interface JournalEntry {
@@ -46,11 +48,19 @@ export interface Quest {
   title: string;
   giver: number;
   giverName: string;
-  kind: 'cull' | 'fetch' | 'explore';
+  kind: 'cull' | 'fetch' | 'explore' | 'find' | 'escort';
   /** Which of the giver's job `quests` this is (their words come from it). */
   template?: number;
-  /** Creature to cull, item to fetch, or kind of place to find. */
+  /** Made from something that befell a place (a row of content/eventQuests.ts, whose words it uses; sim/places). */
+  event?: string;
+  /** Creature to cull, item (or kind of item) to fetch, kind of place to explore, or whom to find. */
   targetKind: string;
+  /** Find: the spot to reach, and its realm (left out: the land). */
+  at?: Vec2;
+  realm?: RealmId;
+  /** Escort: the band (a caravan) to see safe to its next stop, and how many stops it had made when it was asked. */
+  band?: number;
+  came?: number;
   /** Explore: how the journal names the place. */
   what?: string;
   /** Tick it was taken on. */

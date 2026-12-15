@@ -192,11 +192,14 @@ export function crafterWork(ctx: SimContext, e: Entity): void {
   const mk = e.npc && e.actor && !e.actor.working ? ctx.content.roles[e.npc.role]?.trade?.make : undefined;
   if (!mk || !e.npc || !e.actor) return;
   const rack = e.npc.stock;
+  // What the rack lacks may come from their place's common store (town records, sim/places).
+  const store = ctx.state.ledger?.books[e.npc.locationId]?.goods ?? [];
   for (const id of mk.recipes) {
     const r = ctx.content.recipes[id];
     const o = r?.at ? stationNear(ctx, e, r.at) : undefined;
-    if (!r || (r.at && !o) || madeCount(ctx.content, rack, r, id) >= mk.keep || shortOf(ctx.content, rack, r)) continue;
-    takeInputs(ctx.content, rack, r);
+    if (!r || (r.at && !o) || madeCount(ctx.content, rack, r, id) >= mk.keep) continue;
+    if (shortOf(ctx.content, rack, r) && (!store.length || shortOf(ctx.content, [...rack, ...store], r))) continue;
+    takeInputs(ctx.content, rack, r, store);
     if (o) e.angle = Math.atan2(o.pos.y - e.pos.y, o.pos.x - e.pos.x);
     e.actor.working = { recipe: id, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp };
     return;

@@ -6,6 +6,7 @@ import type { SimState } from '../types';
 import { CONTENT, overcastAt, rainAt, sunAngle } from '../content';
 import { skylightsNear } from '../sim/world/skylights';
 import { underFloor } from '../sim/world/underSpot';
+import { FLASH_LIGHT } from '../content/flashLight';
 
 export interface Env {
   /** Direction towards the main light (sun by day, moon by night), z up. */
@@ -172,7 +173,7 @@ function openEnv(state: SimState, flash: number, x: number, y: number, sight: nu
   const sunB = useSun ? (0.78 - warm * 0.4) * sunPow : 0.62 * sunPow;
   // Cloud takes the direct sun away and spreads part of it back as fill from the whole sky.
   const amb = 0.2 + day * 0.27 * (1 + overcast * CONTENT.sky.overcastFill);
-  const fl = flash * 0.9;
+  const fl = flash * FLASH_LIGHT.ambient;
   // Only the haze of clear air: mist, cloud and rain thin the sight where they really are, drawn as volumes by the cloud march.
   const fogDist = 3400 * sight * (1 - night * 0.45);
   const fog = horizon;

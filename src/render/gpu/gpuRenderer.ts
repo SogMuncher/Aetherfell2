@@ -3,6 +3,7 @@
  * view, one shared depth buffer, passes in this order: sky, terrain (LOD clipmap), air motes, post (dither, tints).
  * Read-only on sim state; the CPU renderer stays alongside until the last stage is verified (docs/GPU-RENDER.md).
  */
+import type { MossRings } from './gpuMoss';
 import type { JobPool } from '../../jobs/jobPool';
 import { CONTENT } from '../../content';
 import type { AirDef, WorldSampler } from '../../types';
@@ -84,6 +85,8 @@ export interface GpuFrame {
   /** Rings on the water from things that fell or waded in. */
   ripples: Ripples;
   tracks: Tracks;
+  /** Rings of light running out through glowing moss from steps. */
+  moss: MossRings;
   /** What stirs the surface fog this frame. */
   fogStirs: FogStirs;
   /** The map's miniature round you, while it is open or closing (null: none). */
@@ -239,10 +242,10 @@ export class GpuRenderer {
     this.sky.draw(cam, f.eye, f.env, f.time);
     this.post.surfaces(true);
     this.sway.update(f.env.open ? f.weather.wind : STILL, f.time);
-    this.terrain.draw(vp, f.eye, f.env, f.time, f.ripples, this.sway);
-    this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time);
+    this.terrain.draw(vp, f.eye, f.env, f.time, f.ripples, this.sway, f.moss);
+    this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss);
     this.structures.scene = this.post.sceneTarget;
-    this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames);
+    this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames ?? [], f.moss);
     this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume);
     this.hiz.capture(this.post.depthTexture, w, h, vp, f.eye, NEAR, FAR, this.post.sceneTarget);
     this.sprites.draw(vp, cam, f.eye, f.env, f.billboards, this.sway);

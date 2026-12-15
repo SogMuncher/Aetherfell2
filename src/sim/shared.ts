@@ -27,7 +27,7 @@ export interface QuestNews {
  * How a quest's progress joins up when several realms move it: kills add up ('add'); a found place counts once
  * ('max'); what is carried is counted by each realm from its own travellers when it matters ('local': never sent).
  */
-export const QUEST_PROGRESS: Record<Quest['kind'], 'add' | 'max' | 'local'> = { cull: 'add', explore: 'max', fetch: 'local' };
+export const QUEST_PROGRESS: Record<Quest['kind'], 'add' | 'max' | 'local'> = { cull: 'add', explore: 'max', fetch: 'local', find: 'max', escort: 'max' };
 
 const RANK: Record<QuestState, number> = { offered: 0, active: 1, done: 2, lost: 3 };
 

@@ -152,7 +152,32 @@
   holds a land place's purse, safety, the party's standing there, empty seats and its last few events. Systems queue
   `state.queues.places` notes (raids `RaidDef.note`, sky calls `VoyageDef.note`, lost errands, deaths and their killers,
   quests done); `placeSystem` applies them and mends safety/standing every `every` ticks. Made on first event, host
-  only, saved with the land realm, never on the wire. Check: `placeSmoke.ts`.
+  only, saved with the land realm, never on the wire. A safe place gives an empty seat to a newcomer (`settle`: the seat
+  goes back on `Location.dropped`, `Location.kin` gives them a new name). Folk tell its fresh events (`social/placeTalk.ts`,
+  rumours) and greet by its mood (`talk.town`). Check: `placeSmoke.ts`.
+- Town stores (`sim/places/placeGoods.ts`, `sim/stores.ts`, `rules.places.goods`): `PlaceBook.goods` is a place's common
+  store, kept up with the records' upkeep only while its folk are about (days since `fed`, at most `most`). Role
+  `yields` add to it, folk eat `eat` a day from its larder (dry: a `hungry` note and hungrier folk, who go hunting),
+  racks refill toward role `stock`. Errands with `store` categories bring their finds home; a row's `take` empties a
+  share, `bring` fills a share of what is lacking (sky traders). Crafters draw missing inputs from it. Prices
+  (`social/trade.ts` ask and bid) times `scarcity`: ((wanted+1)/(had+1))^`bite` within `price`. Check: `goodsSmoke.ts`.
+- Event quests (`sim/places/placeQuests.ts`, rows in `content/eventQuests.ts`, `rules.places.quests`): at upkeep a place
+  whose folk are about turns its newest fresh unasked log event (raided, hungry, lost...) into one quest at a time
+  (`PlaceBook.quest`), given by the first folk whose job a row names; reward set aside from the purse. Kinds: cull
+  (rout the raiders: `foe`, `n` kept on the event), fetch of an item or a kind (`food`; handed goods go to the store),
+  find (reach `at` in `realm`). Done, lost or untaken for `stale` days: dropped from `state.quests`. Talk in
+  `social/questTalk.ts` (options carry the quest id). Check: `eventQuestSmoke.ts`.
+- Ground bands (`sim/places/bands.ts`, `sim/bandsNear.ts`, `content/bands.ts`, `rules.bands`): raider bands and caravans
+  are records in `Ledger.bands` (host only, saved), looked at every `bands.every` ticks: needs grow, the trip worth most
+  (`TRIPS`, needs × eases) picks a leg, `bandAt` places them by the clock. Far from anyone, arriving is one roll (`risk`;
+  `note`/`fails` on the place's record). A place raid near a traveller needs a band of its member kind within
+  `bands.reach`; one bound there and arrived raids at once (`hit`: once a stay); raiders carry `ai.raid.band`, deaths thin
+  it. Places below a trip's `wary` safety are passed over. Folk tell of bands (`placeTalk.bandRumour`). Check: `bandSmoke.ts`.
+- Bands up close (`sim/places/bandLive.ts`, `rules.bands.look/show/fold/most`): within `show` of a traveller a band is
+  set out for real: at camp its `pitch` (fire, a `stash` strongbox while not `looted`) and members round it; on the road
+  members with `ai.trek` (walked by `march`). `Band.live` holds their ids; they don't despawn; past `fold` they fold back
+  (size = who stands). A live raid is the band's own members (`charge`). A caravan seen to a stop sets `seen`; `escort`
+  event quests (on `caravanTrade`) are done on the next stop seen, lost if it got there alone. Check: `bandLiveSmoke.ts`.
 
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.

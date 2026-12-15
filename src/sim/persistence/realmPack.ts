@@ -50,6 +50,11 @@ export interface RealmPack {
 }
 
 /** The active realm as plain data, sharing nothing with the live state (safe to keep while the realm runs on). */
+/** The town records (and the bands on the ground), kept with the land realm only. */
+export function packedLedger(state: SimState, realm: RealmId): Ledger | undefined {
+  return state.ledger && CONTENT.realms[realm]?.ground === 'surface' ? state.ledger : undefined;
+}
+
 /** The sky companies, kept with the land realm only (they sail its skies). */
 export function packedSkies(state: SimState, realm: RealmId): Skies | undefined {
   return state.skies && CONTENT.realms[realm]?.ground === 'surface' ? state.skies : undefined;
@@ -73,7 +78,7 @@ export function realmPackOf(state: SimState): RealmPack {
     nextQuestId: state.nextQuestId,
     homes: state.homes ?? [],
     ...(packedSkies(state, state.realm) ? { skies: state.skies } : {}),
-    ...(state.ledger && CONTENT.realms[state.realm]?.ground === 'surface' ? { ledger: state.ledger } : {}),
+    ...(packedLedger(state, state.realm) ? { ledger: state.ledger } : {}),
     entities: [...state.entities.values()],
     asleep: [...state.asleep],
     loaded,

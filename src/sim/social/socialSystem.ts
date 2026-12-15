@@ -1,11 +1,12 @@
-import type { DialogueOption, DialogueView, Entity, Quest, QuestTemplate, RoleDef, SimContext, SimSystem } from '../../types';
-import { bagOf, addItem, countItem, removeItem } from '../../types';
+import type { DialogueOption, DialogueView, Entity, SimContext, SimSystem } from '../../types';
 import { submenu } from './topics';
 import { moodWord, regard, reply } from './answers';
 import { partyChoice, partyOptions } from './party';
 import { barter, tradeView } from './trade';
 import { serviceAnswer, serviceOptions } from './services';
-import { KEEPERS, dayPart, feelingOf, fillText, isNight, itemDef, keptDoorNear, pluralName, rainAt, skyOver, thingDef } from '../../content';
+import { placeMood } from './placeTalk';
+import { questOptions, takeQuest, turnInQuest } from './questTalk';
+import { KEEPERS, dayPart, feelingOf, isNight, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
 
 /**
  * Conversation: greetings that depend on the hour and on what the party has done, rumours that
@@ -13,15 +14,6 @@ import { KEEPERS, dayPart, feelingOf, fillText, isNight, itemDef, keptDoorNear, 
  * asks of you comes from their role in content/roles.ts; what they say about a place from its site.
  */
 
-function roleOf(ctx: SimContext, npc: Entity): RoleDef | undefined {
-  return npc.npc ? ctx.content.roles[npc.npc.role] : undefined;
-}
-/** The words of the quest this person offers: the one of their job's list they were given. */
-function questWords(ctx: SimContext, npc: Entity): QuestTemplate | undefined {
-  const qs = roleOf(ctx, npc)?.quests;
-  const q = ctx.state.quests.find((x) => x.id === npc.npc?.questId);
-  return qs?.[q?.template ?? 0];
-}
 export const socialSystem: SimSystem = (ctx: SimContext) => {
   const { state } = ctx;
 
@@ -110,36 +102,13 @@ function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const r = regard(ctx, npc, pl);
   const tone = ctx.content.talk.tone;
   const curt = r < ctx.content.talk.charm.cold ? (tone.cold[npc.id % tone.cold.length] ?? '').trim() : '';
-  return curt ? `${curt} ${hour}` : `${hour}${flavour}${role}${mood}`;
-}
-
-/** What a quest asks, in a few words for the journal ("Kill 3 wolves", "Bring 2 wolf pelts"). */
-function questGoal(ctx: SimContext, q: Quest): { goal: string; plural: string } {
-  if (q.kind === 'cull') {
-    const plural = pluralName(thingDef(ctx.content, q.targetKind));
-    return { goal: `Kill ${q.needed} ${plural}`, plural };
-  }
-  if (q.kind === 'fetch') {
-    const name = (itemDef(ctx.content, q.targetKind)?.name ?? q.targetKind).toLowerCase();
-    const plural = q.needed > 1 && !name.endsWith('s') ? `${name}s` : name;
-    return { goal: `Bring ${q.needed} ${plural}`, plural };
-  }
-  return { goal: `Find ${q.what ?? 'the place'}`, plural: q.what ?? 'the place' };
-}
-
-/** Is the job done, as far as this traveller can show? (A fetch needs the goods in their own bag.) */
-function questReady(q: Quest, pl: Entity | undefined): boolean {
-  if (q.state !== 'active') return false;
-  if (q.kind === 'fetch') return !!pl?.player && countItem(bagOf(pl), q.targetKind) >= q.needed;
-  return q.progress >= q.needed;
+  return curt ? `${curt} ${hour}${placeMood(ctx, npc)}` : `${hour}${flavour}${role}${mood}${placeMood(ctx, npc)}`;
 }
 
 function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[] {
   const ask = ctx.content.talk.ask;
   const opts: DialogueOption[] = [{ label: ask.where, action: 'where' }, { label: ask.about, action: 'about' }];
-  const q = npc.npc?.questId != null ? ctx.state.quests.find((x) => x.id === npc.npc?.questId) : undefined;
-  if (q?.state === 'offered') opts.push({ label: questWords(ctx, npc)?.offer ?? 'Any work for me?', action: 'quest' });
-  if (q && questReady(q, pl)) opts.push({ label: questWords(ctx, npc)?.turnIn ?? 'It is done.', action: 'turnIn' });
+  opts.push(...questOptions(ctx, npc, pl));
   opts.push({ label: ask.trade, action: 'trade' });
   if (pl) opts.push(...serviceOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
@@ -163,8 +132,6 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
   const { state } = ctx;
   const p = pl.player;
   if (!p || !pl.actor) return null;
-  const skills = pl.actor.sheet.skills;
-  const coin = ctx.content.rules.currency;
   let text = '';
   switch (opt.action) {
     case 'farewell':
@@ -213,35 +180,12 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       const back = opt.action === 'place' ? 'places' : opt.action === 'person' ? 'people' : opt.action === 'opinion' ? 'opinions' : 'about';
       return view(ctx, npc, pl, text, submenu(ctx, npc, back));
     }
-    case 'quest': {
-      const q = state.quests.find((x) => x.id === npc.npc?.questId);
-      if (q && q.state === 'offered') {
-        q.state = 'active';
-        q.since = state.tick;
-        const { goal, plural } = questGoal(ctx, q);
-        text = fillText(questWords(ctx, npc)?.ask ?? `${goal} and I will pay {reward} silver.`, { count: q.needed, reward: q.reward, plural, what: q.what ?? '' });
-        state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest accepted: ${q.title}. ${goal}.` });
-        ctx.emit({ type: 'journal', text: `Quest accepted: ${q.title}.` });
-      }
+    case 'quest':
+      text = takeQuest(ctx, npc, opt.arg) ?? text;
       break;
-    }
-    case 'turnIn': {
-      const q = state.quests.find((x) => x.id === npc.npc?.questId);
-      if (q && questReady(q, pl)) {
-        if (q.kind === 'fetch' && !removeItem(bagOf(pl), q.targetKind, q.needed)) break;
-        q.progress = q.needed;
-        q.state = 'done';
-        addItem(bagOf(pl), coin, q.reward);
-        const fv = state.factions[npc.faction];
-        if (fv) fv[pl.faction] = Math.min(1, (fv[pl.faction] ?? 0) + 0.3);
-        text = questWords(ctx, npc)?.thanks ?? 'You have our thanks.';
-        state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest complete: ${q.title}. Earned ${q.reward} silver.` });
-        ctx.emit({ type: 'journal', text: `Quest complete: ${q.title}.` });
-        skills.charisma.xp += 10;
-        if (npc.npc) state.queues.places.push({ place: npc.npc.locationId, what: 'helped', by: pl.player?.name ?? 'A traveller' });
-      }
+    case 'turnIn':
+      text = turnInQuest(ctx, npc, pl, opt.arg) ?? text;
       break;
-    }
     case 'trade':
       return { ...view(ctx, npc, pl, ctx.content.talk.prompt, optionsFor(ctx, npc, pl)), trade: tradeView(ctx, npc, pl) };
     default:
