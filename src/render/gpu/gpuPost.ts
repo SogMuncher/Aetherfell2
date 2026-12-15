@@ -7,6 +7,7 @@
  */
 import { compile, loc, makeTexture } from './glUtil';
 import { TONEMAP_SHADER, TONEMAPS } from './gpuTonemap';
+import type { ScreenFeelOut } from '../screenFeel';
 import { sendWarps, WARP_SHADER, type WarpData } from './gpuWarp';
 
 /** The scene colour target's format: half floats where the card can draw them, so light past white survives to the tonemapper. */
@@ -21,11 +22,16 @@ const FS = `#version 300 es
 precision highp float;
 uniform sampler2D uScene, uBloom, uDepth, uCl; uniform vec2 uSize; uniform float uLevels, uHurt, uUnder, uDown;
 uniform float uBloomK, uVig, uGrain, uFringe, uTime, uHasCl; uniform vec3 uSun, uSunCol, uTint, uLift, uTone; uniform vec2 uGrade;
+uniform vec3 uWound, uWoundCol, uFrost, uFrostCol;
 in vec2 vUv; out vec4 o;
 const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 const vec3 LUM = vec3(0.3, 0.59, 0.11);
 ${TONEMAP_SHADER}
 ${WARP_SHADER}
+// Frost on the view: value noise fixed to the screen, chunky at the game's pixel size.
+float fh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float fn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(fh(i), fh(i + vec2(1.0, 0.0)), f.x), mix(fh(i + vec2(0.0, 1.0)), fh(i + 1.0), f.x), f.y); }
 // Lens flare: a glow and a flat streak on the sun, a faint ring, and ghosts strung along the line through the middle of
 // the view, all as much as the sun's disc is open sky (not hidden by land, walls or cloud).
 float open_(vec2 t){
@@ -69,6 +75,18 @@ void main(){
   c.r += (200.0 - c.r) * uHurt * r2; c.gb *= 1.0 - uHurt * r2 * 0.6;
   c = vec3(c.r * (1.0 - uUnder * 0.6), c.g * (1.0 - uUnder * 0.3) + 20.0 * uUnder, c.b * (1.0 - uUnder * 0.1) + 40.0 * uUnder);
   l = dot(c, LUM); c += (vec3(l) - c) * uDown;
+  // Badly hurt: colour drains toward grey and the edges beat red (render/screenFeel.ts).
+  if (uWound.x + uWound.y > 0.0){
+    l = dot(c, LUM); c += (vec3(l) - c) * uWound.x;
+    c = mix(c, uWoundCol, smoothstep(uWound.z, 1.0, r2) * uWound.y);
+  }
+  // Freezing: frost grows in from the edges and corners, crystals first, then a pale sheet.
+  if (uFrost.x > 0.0){
+    vec2 fu = gl_FragCoord.xy / uSize.y * uFrost.y; float n = fn(fu) * 0.65 + fn(fu * 3.7) * 0.35;
+    vec2 ed = abs(vUv - 0.5) * 2.0; float e = mix(max(ed.x, ed.y), sqrt(r2), 0.5);
+    float m = smoothstep(1.05 - uFrost.x, 1.25 - uFrost.x, e + (n - 0.5) * 0.45);
+    c = mix(c, uFrostCol * (0.82 + 0.3 * n), m * uFrost.z);
+  }
   float step_ = 255.0 / (uLevels - 1.0);
   float d = (BAYER[(px.y & 3) * 4 + (px.x & 3)] / 16.0 - 0.5) * step_;
   c = floor((c + d) / step_ + 0.5) * step_;
@@ -117,6 +135,8 @@ export interface PostParams {
   hurt: number;
   underwater: number;
   downed: number;
+  /** Badly hurt and freezing (render/screenFeel.ts); absent = neither. */
+  feel?: ScreenFeelOut;
   levels: number;
   fx: PostFx;
 }
@@ -252,6 +272,13 @@ export class GpuPost {
     gl.uniform1f(loc(gl, pr, 'uHurt'), p.hurt);
     gl.uniform1f(loc(gl, pr, 'uUnder'), p.underwater);
     gl.uniform1f(loc(gl, pr, 'uDown'), p.downed);
+    const fe = p.feel;
+    gl.uniform3f(loc(gl, pr, 'uWound'), fe ? fe.wound[0] : 0, fe ? fe.wound[1] : 0, fe ? fe.wound[2] : 0);
+    gl.uniform3f(loc(gl, pr, 'uFrost'), fe ? fe.frost[0] : 0, fe ? fe.frost[1] : 1, fe ? fe.frost[2] : 0);
+    if (fe) {
+      gl.uniform3fv(loc(gl, pr, 'uWoundCol'), fe.woundCol);
+      gl.uniform3fv(loc(gl, pr, 'uFrostCol'), fe.frostCol);
+    }
     gl.uniform1f(loc(gl, pr, 'uBloomK'), x.bloom ? fx.bloom * 0.8 : 0);
     gl.uniform1f(loc(gl, pr, 'uVig'), fx.vignette);
     gl.uniform1f(loc(gl, pr, 'uGrain'), fx.grain);

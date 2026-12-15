@@ -6,7 +6,7 @@ import type { EventQuestDef, PlaceEventDef } from './places';
 import type { BandDef, TripDef } from './bands';
 import type { BrainDef, HabitatDef, LootDef } from './defs/brains';
 import type { BrainId, FactionId, ItemId, LootId, MaterialId, RealmId, RoleId, RuneId, SiteId, StatusId, ThingId } from './defs/ids';
-import type { BurstDef, ParticleDef, ParticleKind, ViewFeelDef } from './vfx';
+import type { BurstDef, ParticleDef, ParticleKind, ScreenFeelDef, ViewFeelDef } from './vfx';
 import type { ViewmodelDef } from './viewmodel';
 import type { FactionDef, RoleDef, TalkDef } from './defs/social';
 import type { MakingRules } from './player';
@@ -130,6 +130,8 @@ export interface Content {
   viewmodel: ViewmodelDef;
   /** How your own view shakes, flinches and moves in first person (content/viewFeel.ts). */
   viewFeel: ViewFeelDef;
+  /** How your whole view feels when badly hurt or freezing (content/screenFeel.ts). */
+  screenFeel: ScreenFeelDef;
   /** The map (M): the knee-high miniature of the land round you (content/miniMap.ts). */
   miniMap: MiniMapDef;
   /** How bodies move their joints through each swing and the throw, seen from outside (content/moves.ts). */
