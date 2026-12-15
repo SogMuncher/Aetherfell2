@@ -3,6 +3,7 @@ import type { Entity, Ledger, Location, PlaceBook, PlaceNote, SimContext, SimSys
 import { thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { keepStores, moveGoods } from './placeGoods';
+import { fell, moveBands, struck } from './bands';
 
 /**
  * Other systems queue notes (state.queues.places); here each is applied once through its row of content/places.ts.
@@ -28,6 +29,7 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
     upkeep(ctx, L);
     keepStores(ctx, L, (id) => (state.locations[id]?.id === id ? bookFor(ctx, L, state.locations[id]) : undefined));
   }
+  if (state.tick % content.rules.bands.every === 0) moveBands(ctx, (state.ledger ??= { books: {} }));
 };
 
 /** A place's record, made on first need with a purse sized by the folk living there now. */
@@ -47,6 +49,7 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   const def = content.places[n.what];
   if (!loc || loc.id !== n.place || !def) return;
   const b = bookFor(ctx, L, loc);
+  if (n.band !== undefined && L.bands) struck(ctx, L.bands, n.band, n.place);
   if (def.take) b.coin = Math.round(b.coin * (1 - def.take));
   if (def.coin) b.coin = Math.max(0, b.coin + def.coin);
   if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
@@ -72,6 +75,7 @@ function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void
     state.queues.places.push(by === undefined ? { place: v.npc.locationId, what: 'killed' } : { place: v.npc.locationId, what: k?.player ? 'murdered' : 'killed', by });
     return;
   }
+  if (v.ai?.raid?.band !== undefined && state.ledger?.bands) fell(ctx, state.ledger.bands, v.ai.raid.band);
   if (!v.ai?.raid || !k?.player) return;
   const R = content.rules.places;
   const near = state.locations.find((l) => Math.hypot(l.pos.x - v.pos.x, l.pos.y - v.pos.y) < l.radius + R.reach && !!content.sites[l.kind]?.villagers);

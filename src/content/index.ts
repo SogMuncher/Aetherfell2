@@ -6,6 +6,7 @@ import { CREWS, CREW_POSTS } from './crews';
 import { VOYAGES } from './voyages';
 import { PLACE_EVENTS } from './places';
 import { EVENT_QUESTS } from './eventQuests';
+import { BANDS, TRIPS } from './bands';
 import type { Content } from '../types';
 import { EFFECTS } from './effects';
 import { PARTICLES } from './particles';
@@ -117,6 +118,8 @@ export const CONTENT: Content = {
   voyages: VOYAGES,
   places: PLACE_EVENTS,
   eventQuests: EVENT_QUESTS,
+  bands: BANDS,
+  trips: TRIPS,
   factions: FACTIONS,
   loot: LOOT,
   habitats: HABITATS,

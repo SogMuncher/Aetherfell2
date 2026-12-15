@@ -167,6 +167,12 @@
   (rout the raiders: `foe`, `n` kept on the event), fetch of an item or a kind (`food`; handed goods go to the store),
   find (reach `at` in `realm`). Done, lost or untaken for `stale` days: dropped from `state.quests`. Talk in
   `social/questTalk.ts` (options carry the quest id). Check: `eventQuestSmoke.ts`.
+- Ground bands (`sim/places/bands.ts`, `sim/bandsNear.ts`, `content/bands.ts`, `rules.bands`): raider bands and caravans
+  are records in `Ledger.bands` (host only, saved), looked at every `bands.every` ticks: needs grow, the trip worth most
+  (`TRIPS`, needs × eases) picks a leg, `bandAt` places them by the clock. Far from anyone, arriving is one roll (`risk`;
+  `note`/`fails` on the place's record). A place raid near a traveller needs a band of its member kind within
+  `bands.reach`; one bound there and arrived raids at once (`hit`: once a stay); raiders carry `ai.raid.band`, deaths thin
+  it. Places below a trip's `wary` safety are passed over. Folk tell of bands (`placeTalk.bandRumour`). Check: `bandSmoke.ts`.
 
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.
