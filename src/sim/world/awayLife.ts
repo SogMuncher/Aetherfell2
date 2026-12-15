@@ -7,7 +7,7 @@
  * went). Near the party the live world walks them instead (the `errand` behaviour); this only moves them on to the
  * next stage, the same either way. Rolls come from the person and the tick, not the shared stream.
  */
-import type { Content, Entity, ErrandDef, Location, SimContext } from '../../types';
+import type { Content, Entity, ErrandDef, ItemStack, Location, SimContext } from '../../types';
 import { addItem } from '../../types';
 import { errandRealm, isCreature, itemDef, pickErrand, rollLoot, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
@@ -86,7 +86,24 @@ function advance(ctx: SimContext, e: Entity, live: boolean): void {
   const reached = live ? (!!end && Math.hypot(end.x - e.pos.x, end.y - e.pos.y) < 4) || t >= er.end * 2 - er.start : t >= er.end;
   if (er.stage === 'out' && reached) arrive(ctx, e, def, live);
   else if (er.stage === 'there' && t >= er.end) finish(ctx, e, def, live);
-  else if (er.stage === 'back' && reached) delete e.errand;
+  else if (er.stage === 'back' && reached) {
+    home(ctx, e, def);
+    delete e.errand;
+  }
+}
+
+/** Home again: what the errand was for (game, pelts, ore) goes into their place's store. */
+function home(ctx: SimContext, e: Entity, def: ErrandDef): void {
+  if (!def.store || !e.npc || !e.actor) return;
+  const goods: ItemStack[] = [];
+  const bag = e.actor.inventory;
+  for (const st of [...bag]) {
+    const cat = itemDef(ctx.content, st.id)?.category;
+    if (!cat || !def.store.includes(cat)) continue;
+    bag.splice(bag.indexOf(st), 1);
+    goods.push(st);
+  }
+  if (goods.length) ctx.state.queues.places.push({ place: e.npc.locationId, what: 'stocked', by: e.npc.name, goods });
 }
 
 /** Who of a place may set out now, and on what: the errand their needs, job and likes draw them to most, if it has a way. */

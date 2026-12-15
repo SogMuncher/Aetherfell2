@@ -20,7 +20,7 @@ if (v) {
   check('the village fills', !!l?.populated);
   const log = new SharedLogTracker();
   log.next(sim.state);
-  check('no record before anything happens', !sim.state.ledger?.books[l?.id ?? -1]);
+  check('nothing remembered before anything happens', !sim.state.ledger?.books[l?.id ?? -1]?.log.length);
   const def = CONTENT.raids.find((r) => r.name === 'village raid');
   if (def && l) raid(ctx, def, l);
   run(sim, 2);

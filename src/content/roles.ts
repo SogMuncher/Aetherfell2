@@ -140,6 +140,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     about: 'Up before the sun, out in the fields till dusk.',
     routine: { morning: ['edge'], afternoon: ['edge', 'barn', 'square'], evening: ['tavern', 'home'] },
     stock: [],
+    yields: [{ id: 'bread', count: 3 }],
     trade: { favours: ['food', 'tool'] },
     dress: { colors: { tunic: ['#6e7a3c', '#7a6040', '#8c7850'], hat: ['#c8a85a'] } },
   },
@@ -152,6 +153,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { id: 'spicedCider', count: 6 },
       { id: 'antidote', count: 2 },
     ],
+    yields: [{ id: 'spicedCider', count: 2 }],
     quests: [
       {
         kind: 'cull',

@@ -3,6 +3,7 @@ import type { Entity, ItemId, ItemStack, SimContext, TradeView } from '../../typ
 import { addItem, bagOf, bindTo, countItem, removeItem, unbound } from '../../types';
 import { itemDef, sway } from '../../content';
 import { regard } from './answers';
+import { dearAt } from '../stores';
 
 /** How they take you, held to -1..1 (feeling + charisma - reserve). */
 function warmth(ctx: SimContext, npc: Entity, pl: Entity): number {
@@ -25,7 +26,7 @@ function easing(ctx: SimContext, npc: Entity, id: ItemId): number {
 }
 
 function ask(ctx: SimContext, npc: Entity, pl: Entity, id: ItemId): number {
-  return id === ctx.content.rules.currency ? 1 : askFor(ctx, npc, pl, itemDef(ctx.content, id)?.value ?? 0);
+  return id === ctx.content.rules.currency ? 1 : askFor(ctx, npc, pl, (itemDef(ctx.content, id)?.value ?? 0) * dearAt(ctx.state, ctx.content, npc, id));
 }
 
 function bid(ctx: SimContext, npc: Entity, pl: Entity, id: ItemId): number {
@@ -36,7 +37,8 @@ function bid(ctx: SimContext, npc: Entity, pl: Entity, id: ItemId): number {
   const favours = (npc.npc && ctx.content.roles[npc.npc.role]?.trade?.favours) ?? [];
   const liked = favours.includes(def.category) || favours.includes(unbound(id));
   const share = B.pay + B.regard * warmth(ctx, npc, pl) + (liked ? B.favoured : 0) + B.need * easing(ctx, npc, id);
-  return Math.max(0, Math.round(def.value * Math.min(B.most, share)));
+  // Scarce at their place: they ask more for it and give more for yours (town stores, sim/stores.ts).
+  return Math.max(0, Math.round(def.value * Math.min(B.most, share) * dearAt(ctx.state, ctx.content, npc, id)));
 }
 
 /** All they would part with: the rack first, then their bag (their coin too). */
