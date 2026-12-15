@@ -20,7 +20,7 @@ export const STATE_SURFACE_BASE = 512;
 const SLOT_ROWS = (32 + Math.ceil(STATE_SURFACES.length / 16)) * TEX;
 const DRIFT_W = 16 * TEX;
 const SLOTS = STATE_SURFACE_BASE + STATE_SURFACES.length;
-/** Rows of drift texels; a second set of as many rows below holds each surface's gloss (1 - soak) in red. */
+/** Rows of drift texels; a second set of as many rows below holds each surface's gloss (1 - soak) in red and its grass `wave` in green. */
 const DRIFT_ROWS = Math.ceil(SLOTS / DRIFT_W);
 
 /** How shiny the shiniest liquid tile's surface is (far water, which knows no tile of its own). */
@@ -42,7 +42,11 @@ export function makeSurfaceAtlas(gl: WebGL2RenderingContext): WebGLTexture {
   // rows above and below them at a distance and the ground shows a line along every tile edge.
   const atlas = makeTexture(gl, gl.RGBA8, DRIFT_W, SLOT_ROWS + Math.ceil((2 * DRIFT_ROWS) / TEX) * TEX, gl.RGBA, gl.UNSIGNED_BYTE);
   const drift = new Uint8Array(2 * DRIFT_ROWS * DRIFT_W * 4);
-  const gloss = (id: string, i: number): void => void (drift[(DRIFT_ROWS * DRIFT_W + i) * 4] = Math.round(surfaceGloss(id) * 255));
+  const gloss = (id: string, i: number): void => {
+    const at = (DRIFT_ROWS * DRIFT_W + i) * 4;
+    drift[at] = Math.round(surfaceGloss(id) * 255);
+    drift[at + 1] = Math.round(Math.min(1, Math.max(0, SURFACES[id]?.wave ?? 0)) * 255);
+  };
   const fallback = surfaceTexture('grass');
   for (let code = 0; code < 256; code++) {
     const info: TileInfo | undefined = TILES[code];
@@ -108,6 +112,7 @@ float surfShine = 0.0;
 // surf() (neighbour blends after it keep it), or by the pass itself where it has no surface (far land); -1 = not known.
 float surfGloss = -1.0;
 float surfGlossOf(int mat, bool wall){ int idx = mat * 2 + (wall ? 1 : 0); return texelFetch(uSurf, ivec2(idx % ${DRIFT_W}, ${SLOT_ROWS} + ${DRIFT_ROWS} + idx / ${DRIFT_W}), 0).r; }
+float surfWaveOf(int mat){ int idx = mat * 2; return texelFetch(uSurf, ivec2(idx % ${DRIFT_W}, ${SLOT_ROWS} + ${DRIFT_ROWS} + idx / ${DRIFT_W}), 0).g; }
 void surfLodFrom(vec2 texelsPerPixel){
   float y = log2(max(max(texelsPerPixel.x, texelsPerPixel.y), 1.0)) + 0.2;
   surfLod = min(int(floor(y)), ${SURFACE_MIX.lods}); surfLodT = surfLod < ${SURFACE_MIX.lods} ? smoothstep(0.6, 1.0, fract(y)) : 0.0;

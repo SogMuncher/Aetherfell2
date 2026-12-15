@@ -1,11 +1,12 @@
 // The near ground's own picture: each tile's surface, neighbours blended at their edges, water's drifting with its flow.
 import { SURFACE_MIX } from './gpuSurfaces';
+import { SWAY_GROUND } from './gpuSway';
 
 /**
  * GLSL for the terrain fragment shader, after its uniforms (uCode, uOrigin, uCell, uTexFade) and inputs (vPos, vFlow,
  * vCell, vA: the triangle's own cell) and the surface, state and water shaders. `terrainPicture` mixes the tiles' picture into the far colour by distance.
  */
-export const TERRAIN_PICTURE = `
+export const TERRAIN_PICTURE = `${SWAY_GROUND}
 // A cell's floor at this texel, drifted for that cell (this tile's surface if the cell is colour only).
 vec3 floorAt(ivec2 c, uint own, vec2 uv){ uint k = texelFetch(uCode, clamp(c, ivec2(0), textureSize(uCode, 0) - 1), 0).r;
   return surf(int(k == 255u ? own : k), false, uv, ivec3(ivec2(floor(uOrigin / uCell + 0.5)) + c, 0)); }
@@ -31,7 +32,7 @@ vec3 terrainPicture(vec3 base, float d){
     if (vA > 0.99) {
       vec2 sw = waterSway(vPos.xy); float fw = flowWeight();
       t = groundTex(uv - (flowShift(vFlow, 0.0) + sw) * 16.0, ci, code, f) * fw + groundTex(uv - (flowShift(vFlow, 0.5) + sw) * 16.0, ci, code, f) * (1.0 - fw);
-    } else t = groundTex(uv, ci, code, f);
+    } else t = groundTex(uv, ci, code, f) * (1.0 + grassWave(vPos.xy) * surfWaveOf(int(code)));
     base = mix(t, base, smoothstep(uTexFade.x, uTexFade.y, d));
   }
   return base;

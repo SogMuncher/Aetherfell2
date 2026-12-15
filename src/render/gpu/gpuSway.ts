@@ -1,0 +1,53 @@
+// Wind on plants and grass for the GPU: the frame's lean and grass-wave uniforms, and the GLSL that bends billboards and lightens grass
+import type { Vec2 } from '../../types';
+import { SWAY } from '../../content/sway';
+
+const f = (n: number): string => n.toFixed(4);
+
+/** A billboard's flip and sway share one float: the sign flips it, the size past 1 is its sway (gpuSprites, gpuCasters). */
+export function packFlip(flip: boolean, sway: number): number {
+  return (flip ? -1 : 1) * (1 + Math.max(0, sway));
+}
+
+/** The frame's wind as the shaders read it: `lean` (direction x strength, time) for pictures, `wave` (direction, strength, run) for grass. */
+export class WindSway {
+  readonly lean = new Float32Array(4);
+  readonly wave = new Float32Array(4);
+  private run = 0;
+  private last = Number.NaN;
+
+  update(wind: Vec2, time: number): void {
+    const s = Math.hypot(wind.x, wind.y);
+    const k = Math.min(1, s / SWAY.full);
+    const dx = s > 1e-3 ? wind.x / s : 1;
+    const dy = s > 1e-3 ? wind.y / s : 0;
+    const dt = Number.isNaN(this.last) ? 0 : Math.max(0, Math.min(0.25, time - this.last));
+    this.last = time;
+    // Whole band lengths come off the run, so the bands never jump.
+    this.run = (this.run + s * SWAY.wave.speed * dt) % (SWAY.wave.length * 64);
+    this.lean.set([dx * k, dy * k, time, 0]);
+    this.wave.set([dx, dy, k, this.run]);
+  }
+}
+
+/** Vertex GLSL: `swayed(p, foot, sway, height, up)` bends a picture's corner `p` (`up` 0 at its foot, 1 at its top). */
+export const SWAY_VERTEX = `
+uniform vec4 uSway;
+vec3 swayed(vec3 p, vec3 foot, float sw, float h, float up){
+  if (sw <= 0.0) return p;
+  float ph = foot.x * 0.37 + foot.y * 0.61;
+  float t = uSway.z * mix(${f(SWAY.beat[1])}, ${f(SWAY.beat[0])}, clamp(h / ${f(SWAY.tall)}, 0.0, 1.0)) * 6.2832 + ph;
+  vec2 lean = uSway.xy * (0.7 + 0.3 * sin(t)) + vec2(sin(t * 1.31), cos(t * 0.87 + ph)) * (${f(SWAY.still)} + length(uSway.xy) * ${f(SWAY.flutter)});
+  return p + vec3(lean * sw * h * up * up, 0.0);
+}`;
+
+/** Fragment GLSL: `grassWave(p)`, the lightening (or slight darkening) of wavy ground at world spot p. */
+export const SWAY_GROUND = `
+uniform vec4 uWave;
+float grassWave(vec2 p){
+  if (uWave.z <= 0.0) return 0.0;
+  vec2 d = uWave.xy;
+  float a = (dot(p, d) - uWave.w) / ${f(SWAY.wave.length)} + 0.35 * sin(dot(p, vec2(-d.y, d.x)) / ${f(SWAY.wave.length * 1.7)});
+  float b = 0.5 + 0.5 * sin(a * 6.2832);
+  return (b * b * b - 0.3) * ${f(SWAY.wave.gain)} * uWave.z;
+}`;

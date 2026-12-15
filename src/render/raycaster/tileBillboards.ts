@@ -42,6 +42,8 @@ export interface TileBillboard {
   tint: { r: number; g: number; b: number };
   /** Drawn out to this distance; small things stop sooner than trees. */
   range: number;
+  /** Share of its height its top bends in a full wind (its tile's `sway`). */
+  sway: number;
   /** The look-down view shown last (-1 = none yet), held until the view is clearly past the line to the next. */
   band: number;
   /** Side and view of `sprite` (side × 8 + band), or -1: while they stay the same the picture is not looked up again. */
@@ -129,7 +131,7 @@ export class TileBillboards {
         } else sprite = missingSprite();
         // Each one a touch warmer, cooler, lighter or darker than its neighbours.
         const tint = { r: 255 - rhash(x, y, 6) * 26, g: 255 - rhash(x, y, 7) * 18, b: 255 - rhash(x, y, 8) * 30 };
-        const it: TileBillboard = { kind: c.kind[idx] ?? 0, x: x + 0.5 + jx, y: y + 0.5 + jy, z: tiles.ground(x + 0.5, y + 0.5), sprite: sprite ?? missingSprite(), scale, chunk: c, idx, bank, yaw: rhash(x, y, 5) * Math.PI * 2, colours, tint, range, band: -1, shown: -1 };
+        const it: TileBillboard = { kind: c.kind[idx] ?? 0, x: x + 0.5 + jx, y: y + 0.5 + jy, z: tiles.ground(x + 0.5, y + 0.5), sprite: sprite ?? missingSprite(), scale, chunk: c, idx, bank, yaw: rhash(x, y, 5) * Math.PI * 2, colours, tint, range, sway: info.sway ?? 0, band: -1, shown: -1 };
         const old = prev?.get(idx);
         items.push(old && old.kind === it.kind ? Object.assign(old, it) : it);
       }
