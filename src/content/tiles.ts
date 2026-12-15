@@ -39,6 +39,8 @@ export interface TileEntry {
   later?: TileLater<string>;
   /** What breaking it drops, over its material's own yield. */
   yield?: YieldDef;
+  /** A crop: burnt in a place, its folk sow it back as this (from the store; content/rules after.mend). */
+  sown?: string;
   moss?: number;
 }
 
@@ -86,6 +88,11 @@ const BASE: Record<string, TileEntry> = {
   mushrooms: { name: 'mushrooms', floor: 'grass', material: 'grass', shape: 'billboard', sprite: 'mushrooms', flammability: 0.05, fuel: 30 },
   flowers: { name: 'wild flowers', floor: 'grass', material: 'grass', shape: 'billboard', sprite: 'flowers', leafy: 0.3, sway: 0.12, flammability: 0.15, fuel: 40 },
   reeds: { name: 'reeds', floor: 'sedge', material: 'grass', shape: 'billboard', sprite: 'reeds', leafy: 0.4, sway: 0.15, flammability: 0.55, fuel: 70 },
+  // Worked fields: furrows sprout, sprouts ripen; ripe grain reaps (a sickle) to grain, burns to stubble that folk sow again.
+  furrow: { durability: 14, breaksInto: 'furrow', yield: { loot: 'yield.clay', tool: 'dig', skill: 'labour', without: 0 }, name: 'ploughed furrow', floor: 'mud', material: 'earth', later: { into: 'sprouts', minutes: [10, 20] } },
+  sprouts: { durability: 4, breaksInto: 'furrow', name: 'green shoots', floor: 'mud', material: 'grass', shape: 'billboard', sprite: 'sprouts', leafy: 0.3, sway: 0.08, flammability: 0.2, fuel: 30, burnsInto: 'stubble', sown: 'furrow', later: { into: 'wheat', minutes: [20, 40] } },
+  wheat: { durability: 6, breaksInto: 'furrow', yield: { loot: 'yield.grain', tool: 'cut', skill: 'labour', without: 0.3 }, name: 'ripe wheat', floor: 'mud', material: 'grass', shape: 'billboard', sprite: 'wheat', leafy: 0.4, sway: 0.2, height: 1.1, flammability: 0.8, fuel: 80, burnsInto: 'stubble', sown: 'furrow' },
+  stubble: { name: 'burnt stubble', floor: 'ash', material: 'ash', later: { into: 'grass', minutes: [60, 120] } },
   grave: { name: 'grave', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'grave', height: 0.8 },
   cairn: { name: 'cairn', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'cairn', height: 1.5 },
   oreOutcrop: { durability: 220, breaksInto: 'gravel', yield: { loot: 'yield.ore', tool: 'quarry', skill: 'labour' }, name: 'ore-stained outcrop', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'oreOutcrop', height: 1.4 },
@@ -205,6 +212,7 @@ function build(): { byCode: Record<TileKind, TileInfo>; ids: Record<string, Tile
       ...(e.watch ? { watch: e.watch } : {}),
       ...(e.later ? { later: { ...e.later, into: ref(e.later.into) ?? 0 } } : {}),
       ...(e.yield ? { yield: e.yield } : {}),
+      ...(e.sown !== undefined ? { sown: ref(e.sown) ?? 0 } : {}),
       ...(e.moss !== undefined ? { moss: e.moss } : {}),
     };
     byCode[info.code] = info;

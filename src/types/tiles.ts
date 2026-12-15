@@ -99,6 +99,8 @@ export interface TileInfo {
   readonly later?: TileLater<TileKind>;
   /** What breaking it drops, over its material's yield. */
   readonly yield?: YieldDef;
+  /** A crop: burnt in a place, its folk sow it back as this. */
+  readonly sown?: TileKind;
   /** 0..1: how much glowing moss and fungus grows on it, floor and wall (content/glowMoss.ts); the rings of light from steps run through it. */
   readonly moss?: number;
 }

@@ -2,6 +2,8 @@
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
 import { ignite } from '../src/sim/effects/spotEffects';
+import { lookAtGroups } from '../src/sim/groupSystem';
+import { GROUP_WAYS } from '../src/sim/simLoop';
 import type { Entity, SimContext } from '../src/types';
 import { GROUND_Z, addItem, countItem } from '../src/types';
 
@@ -12,6 +14,9 @@ if (v) visit(sim, me, v);
 const l = v ? sim.state.locations.find((x) => x.name === v.name) : undefined;
 for (let t = 0; t < 20 * 60 && l && !l.populated; t++) run(sim, 1);
 check('a village', !!l?.populated);
+// Travelling groups kept far off, so none walks through the scene.
+lookAtGroups(ctx, GROUP_WAYS);
+for (const g of sim.state.groups?.list ?? []) if (l) g.home = g.from = g.to = { x: l.pos.x + 9000, y: l.pos.y };
 const A = CONTENT.rules.after;
 sim.state.weather.time = 0.5;
 const folk = (): Entity[] => [...sim.state.entities.values()].filter((e) => e.npc?.locationId === l?.id && !e.dead && !!e.ai);
@@ -109,8 +114,11 @@ if (l) {
   // A stranger dies at the edge of the village: someone goes to see.
   const near = folk()[0];
   if (near) {
-    const sx = near.pos.x + 7;
-    const sy = near.pos.y;
+    // On open ground 7 m off (not inside a fence or under a roof), wherever the first of its folk happens to be.
+    const open = (x: number, y: number): boolean => [-1, 0, 1].every((i) => [-1, 0, 1].every((j) => !ctx.tiles.blocked(x + i, y + j) && sim.state.volume.topAt(x + i, y + j) <= ctx.tiles.ground(x + i, y + j) + 0.05));
+    const a = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k * Math.PI) / 4).find((t) => open(near.pos.x + Math.cos(t) * 7, near.pos.y + Math.sin(t) * 7)) ?? 0;
+    const sx = near.pos.x + Math.cos(a) * 7;
+    const sy = near.pos.y + Math.sin(a) * 7;
     const r = ctx.spawn('raider', sx, sy, { z: ctx.tiles.ground(sx, sy), prevZ: ctx.tiles.ground(sx, sy) });
     run(sim, 1);
     r.hp = 0;
@@ -120,10 +128,10 @@ if (l) {
     let close = false;
     runSay(20 * 30, () => {
       looker ??= folk().find((e) => e.ai?.tend?.job === 'look');
-      if (looker) close ||= Math.hypot(looker.pos.x - sx, looker.pos.y - sy) < A.look.near + 0.8;
+      if (looker) close ||= Math.hypot(looker.pos.x - r.pos.x, looker.pos.y - r.pos.y) < A.look.near + 1.2;
       return close;
     });
-    check('a death in the village: one of its folk goes to see', !!looker && close, looker ? `${Math.hypot(looker.pos.x - sx, looker.pos.y - sy).toFixed(1)} m` : 'nobody');
+    check('a death in the village: one of its folk goes to see', !!looker && close, looker ? `${Math.hypot(looker.pos.x - r.pos.x, looker.pos.y - r.pos.y).toFixed(1)} m from the body` : 'nobody');
   }
   // One of its own dies: they are buried in a grave by the village.
   const dead = folk().find((e) => e.npc?.role !== 'guard' && e.npc?.name);

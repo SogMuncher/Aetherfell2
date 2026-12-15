@@ -21,6 +21,7 @@ export const GATHERED: Record<ItemId, ItemDef> = {
   clay: raw('Clay', 2, 2, 0xa05c38, { material: 'clay', look: { form: 'slab' } }),
   peat: raw('Peat', 1.5, 1, 0x40301e, { material: 'peat', look: { form: 'turf' } }),
   rawhide: raw('Rawhide', 1.2, 5, 0x9a7458, { tags: ['hide'], material: 'fur' }),
+  grain: raw('Grain', 0.3, 1, 0xc8a850, { tags: ['grain'], material: 'grass', look: { form: 'sheaf' } }),
   fibre: raw('Plant fibre', 0.1, 1, 0x7a8a48, { tags: ['fibre'], material: 'grass', look: { form: 'sheaf' } }),
   ironBar: bar('Iron bar', 18, 0x8a9098),
   bronzeBar: bar('Bronze bar', 20, 0xb88a4a),

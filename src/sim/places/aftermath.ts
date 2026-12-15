@@ -101,11 +101,13 @@ function placeAt(ctx: SimContext, x: number, y: number): number {
   return l && Math.hypot(x - l.pos.x, y - l.pos.y) < l.radius + reach ? l.id : -1;
 }
 
-/** A building part burnt out in a place: kept to mend (if its material can be mended) and told of. */
-function burnt(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, x: number, y: number, z: number, shape: number, tile: number): void {
+/** A building part (or a crop) burnt out in a place: kept to mend (or sow again, if its material can be) and told of. */
+function burnt(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, x: number, y: number, z: number, shape: number, burned: number): void {
   const { content } = ctx;
+  const crop = content.tiles[burned]?.sown;
+  const tile = crop ?? burned;
   const inf = content.tiles[tile];
-  if (!inf || !(inf.material in content.rules.after.mend.cost) || (z === GROUND_Z && inf.shape !== 'block' && inf.shape !== 'door')) return;
+  if (!inf || !(inf.material in content.rules.after.mend.cost) || (crop === undefined && z === GROUND_Z && inf.shape !== 'block' && inf.shape !== 'door')) return;
   const place = placeAt(ctx, x, y);
   const b = place >= 0 ? bookOf(place) : undefined;
   if (!b) return;
@@ -206,7 +208,8 @@ function mend(ctx: SimContext, place: number, b: PlaceBook): void {
     if (n === 0 && behind < 2) {
       const e = helpers(ctx, place, x, y, 1)[0];
       if (!e?.ai) return;
-      e.ai.tend = { job: 'mend', place, x, y, z, shape, tile, until: state.tick + 20 * 60 };
+      // A field is sown again (what grows by itself), a building mended.
+      e.ai.tend = { job: content.tiles[tile]?.later ? 'sow' : 'mend', place, x, y, z, shape, tile, until: state.tick + 20 * 60 };
       e.ai.think = 0;
     } else ctx.matter.restore(x, y, z, shape, tile);
     removeItem(b.goods ?? [], cost, 1);

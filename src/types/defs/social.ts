@@ -59,6 +59,8 @@ export interface RoleDef {
   stock: ItemStack[];
   /** What their work adds to their place's store each day (a farmer's bread, a brewer's cider). */
   yields?: ItemStack[];
+  /** Their yield grows in the place's fields: burnt rows not yet sown again cut it (rules.places.goods.field). */
+  fields?: true;
   /** Work they may offer; each person of the job offers one of these. */
   quests?: readonly QuestTemplate[];
   trade?: TradeDef;

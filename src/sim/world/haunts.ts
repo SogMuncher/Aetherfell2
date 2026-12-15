@@ -26,7 +26,7 @@ function openAt(ctx: SimContext, x: number, y: number): boolean {
 
 /**
  * One person's spot for a place word of a routine: 'home', 'square' (somewhere open near the middle),
- * 'edge' (out past the houses) or a building recipe id (a clear cell inside the nearest such building).
+ * 'edge' (out past the houses), 'field' (in one of its fields) or a building recipe id (a clear cell inside the nearest such building).
  * Null when the place has none, so the routine skips that word.
  */
 export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home: { x: number; y: number }): { x: number; y: number } | null {
@@ -47,6 +47,15 @@ export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home:
       if (offPlan(site, x, y) && (!ctx.tiles.loaded(x, y) || openAt(ctx, x, y))) return { x, y };
     }
     return { x: g.x, y: g.y };
+  }
+  if (word === 'field') {
+    // Somewhere in one of its fields, the nearest home first more often than not.
+    const fs = site.fields ?? [];
+    if (!fs.length) return null;
+    const near = [...fs].sort((a, b) => Math.hypot(a.x0 - home.x, a.y0 - home.y) - Math.hypot(b.x0 - home.x, b.y0 - home.y));
+    const f = rng.chance(0.7) ? near[0] : near[rng.int(near.length)];
+    if (!f) return null;
+    return { x: f.x0 + rng.int(f.x1 - f.x0 + 1) + 0.5, y: f.y0 + rng.int(f.y1 - f.y0 + 1) + 0.5 };
   }
   if (word === 'edge') {
     for (let tries = 0; tries < 16; tries++) {

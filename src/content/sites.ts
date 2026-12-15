@@ -20,6 +20,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     name: ['{base}'],
     relief: { keep: [0.45, 0.85], most: 5, reach: [0.55, 1.1] },
     layout: { shape: 'village', houses: [9, 15], square: 9, ring: [13, 48], buildings: { cottage: 5, hall: 2, smithy: 1 }, centre: 'well', path: T.Road, ground: T.Grass, bend: 0.22,
+      fields: { count: [2, 4], ring: [30, 50], size: [8, 14], crop: 'wheat', between: 'furrow' },
       // Each village rolls one of these: add a row (or change a weight) for a new kind of village.
       styles: [
         { weight: 4, pattern: 'ring' },
@@ -140,10 +141,11 @@ export const SITES: Record<SiteId, SiteDef> = {
     ground: [2, 60],
     // Farms on good soil.
     biomes: { weights: { meadow: 2, steppe: 1.4, forest: 0.4, highland: 0.3, snow: 0.2, marsh: 0.1 } },
-    radius: 32,
+    radius: 44,
     name: ['{base} Farm', '{base} Grange'],
     relief: { keep: [0.5, 0.9], most: 4, reach: [0.6, 1.2] },
-    layout: { shape: 'village', houses: [3, 5], square: 4, ring: [9, 24], buildings: { farmhouse: 2, barn: 1 }, path: T.Road, ground: T.Grass },
+    layout: { shape: 'village', houses: [3, 5], square: 4, ring: [9, 24], buildings: { farmhouse: 2, barn: 1 }, path: T.Road, ground: T.Grass,
+      fields: { count: [2, 4], ring: [28, 36], size: [8, 12], crop: 'wheat', between: 'furrow' } },
     rumour: 'a farm out at {base}, where they always need a hand',
     mood: { settlement: 0.6, warmth: 0.3 },
     way: { grade: 'road', links: 2 },
