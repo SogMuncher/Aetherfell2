@@ -1,4 +1,4 @@
-// Travelling groups as data: sky companies (traders, adventurers, raiders aloft) and ground bands (raiders, caravans), each by its way, needs and journeys
+// Travelling groups as data: sky companies (traders, adventurers, raiders aloft) and ground bands (raiders, caravans, pilgrims, troupes, patrols), each by its way, needs and journeys
 import type { GroupDef } from '../types';
 
 /**
@@ -35,5 +35,23 @@ export const GROUPS: Record<string, GroupDef> = {
     pitch: [{ thing: 'campfire', at: [0, 0] }, { thing: 'handcart', at: [-3, 1.5] }],
     needs: { trade: 0.03, rest: 0.015 }, journeys: ['haul', 'rest'],
     names: ['Orrin\'s train', 'the Saltway carts', 'the Brightwater wagons', 'Hale and Daughters', 'the Mill Road carts'],
+  },
+  pilgrims: {
+    way: 'ground', member: 'villager', count: 2, size: [3, 6], pace: 0.7, homes: ['village', 'hamlet', 'city'], out: [80, 160], renew: 48,
+    pitch: [{ thing: 'campfire', at: [0, 0] }],
+    needs: { faith: 0.02, rest: 0.015 }, journeys: ['pilgrimage', 'halt'],
+    names: ['the Grey Walkers', 'the Stone Seekers', 'the Lantern Pilgrims', 'the Barefoot Brothers', 'the Quiet Road'],
+  },
+  troupe: {
+    way: 'ground', member: 'villager', count: 2, size: [2, 4], pace: 0.9, homes: ['city', 'megacity', 'village'], out: [100, 180], renew: 36,
+    pitch: [{ thing: 'campfire', at: [0, 0] }, { thing: 'handcart', at: [-3, 1.5] }],
+    needs: { coin: 0.03, rest: 0.015 }, journeys: ['perform', 'halt'],
+    names: ['the Merry Lanterns', 'the Painted Wagon', 'the Harp and Drum', 'the Larkfield Players', 'the Twelfth Night Troupe'],
+  },
+  patrol: {
+    way: 'ground', member: 'guard', count: 2, size: [3, 5], pace: 1.0, homes: ['city', 'megacity', 'village'], out: [60, 120], renew: 24,
+    pitch: [{ thing: 'campfire', at: [0, 0] }],
+    needs: { duty: 0.03, rest: 0.015 }, journeys: ['hunt', 'patrol', 'halt'],
+    names: ['the Road Watch', 'the Grey Cloaks', 'the Shire Watch', 'the March Wardens', 'the Lamplight Watch'],
   },
 };

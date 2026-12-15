@@ -32,6 +32,8 @@ export interface MoodSignals {
   sand: number;
   /** Near a village or people. */
   settlement: number;
+  /** At a show: travelling players playing close by (they stand to play, ai.tend 'perform'). */
+  revelry: number;
   /** Inside an old ruin. */
   ruin: number;
   /** Near a fen or marsh: damp, murky, croaking. */
@@ -63,7 +65,7 @@ export type SignalName = keyof MoodSignals;
 
 export const SIGNAL_NAMES: readonly SignalName[] = [
   'danger', 'combat', 'threat', 'depth', 'dread', 'night', 'dusk', 'aurora', 'rain', 'storm', 'wind',
-  'altitude', 'vista', 'forest', 'water', 'snow', 'sand', 'settlement', 'ruin', 'murk', 'plains', 'moor', 'warmth', 'wonder',
+  'altitude', 'vista', 'forest', 'water', 'snow', 'sand', 'settlement', 'revelry', 'ruin', 'murk', 'plains', 'moor', 'warmth', 'wonder',
   'triumph', 'hurt', 'downed', 'speed', 'soaring', 'voyage', 'company',
 ];
 

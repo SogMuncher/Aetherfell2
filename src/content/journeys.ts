@@ -17,7 +17,7 @@ export const JOURNEYS: Record<string, JourneyDef> = {
   /** Hunt a trader's ship on its way and take what it carries. */
   prowl: { to: 'prey', prey: ['traders'], stay: [0.5, 1.5], eases: { plunder: 0.8, stores: 0.3 }, robs: { coin: 0.5, stores: 0.4 }, risk: 0.25, told: 'Raiders in the {name} are hunting the {prey} across the sky. Traders fly scared.' },
   /** Set down at the edge of a farm, hamlet or camp and take what they can. */
-  skyRaid: { to: 'place', sites: ['farmstead', 'hamlet', 'camp'], land: true, off: 1.1, ashore: ['hand', 'lookout'], stay: [1, 2], eases: { plunder: 0.7, stores: 0.6 }, risk: 0.1, note: 'skyRaided', told: 'Raiders! The {name} was seen heading for {place}. Pity anyone there.' },
+  skyRaid: { to: 'place', sites: ['farmstead', 'hamlet', 'camp'], land: true, off: 1.1, ashore: ['hand', 'lookout'], storms: true, stay: [1, 2], eases: { plunder: 0.7, stores: 0.6 }, risk: 0.1, note: 'skyRaided', told: 'Raiders! The {name} was seen heading for {place}. Pity anyone there.' },
   /** Back to their own mooring to rest and mend. */
   home: { to: 'home', land: true, stay: [4, 9], eases: { rest: 1, stores: 0.2 }, risk: 0, told: 'The {name} is going home to its mooring, {dist} to the {dir}.' },
   /** On foot, fall on a village or farm not on its guard. */
@@ -26,4 +26,14 @@ export const JOURNEYS: Record<string, JourneyDef> = {
   lurk: { to: 'home', stay: [4, 10], eases: { coin: 0.1 }, risk: 0, told: 'There is smoke from a camp to the {dir} most nights. {name}, they say.' },
   haul: { to: 'place', sites: ['city', 'megacity', 'village'], stay: [4, 10], eases: { trade: 0.8 }, risk: 0.06, note: 'caravanTrade', fails: 'caravanLost', word: true, told: '{name} is on the road to {place} with a load of goods.' },
   rest: { to: 'home', stay: [8, 20], eases: { rest: 0.8 }, risk: 0, told: '{name} is resting up to the {dir} before the next run.' },
+  /** On foot to an old stone ring or ruin to pray. */
+  pilgrimage: { to: 'place', sites: ['stones', 'ruin'], off: 0.3, stay: [2, 6], eases: { faith: 0.9 }, risk: 0.12, meets: true, tells: 'pilgrimsBack', missed: 'lost', told: '{name} are walking to {place} on pilgrimage. Whatever lives there had better be gone.' },
+  /** A show in a town square for coin. */
+  perform: { to: 'place', sites: TOWNS, off: 0.12, stay: [3, 8], eases: { coin: 0.9 }, risk: 0.03, show: { most: 10, need: 'coin', note: 'show' }, told: '{name} are on the road to {place} to put on a show. Worth seeing.' },
+  /** Walk the roads out to the villages and farms and keep them safe. */
+  patrol: { to: 'place', sites: ['village', 'farmstead', 'hamlet'], stay: [1, 3], eases: { duty: 0.9 }, risk: 0.05, wards: 260, told: '{name} are walking the road out to {place}. The roads are safer for it.' },
+  /** Go after a raider band camped near home and break it. */
+  hunt: { to: 'prey', prey: ['raiders'], reach: 700, stay: [1, 2], eases: { duty: 1 }, risk: 0.45, tells: 'bandBroken', wards: 260, told: '{name} have gone after {prey}. There will be a fight.' },
+  /** Stop at camp to rest. */
+  halt: { to: 'home', stay: [8, 20], eases: { rest: 0.8 }, risk: 0, told: '{name} have made camp to the {dir} to rest.' },
 };

@@ -168,12 +168,19 @@
   (rout the raiders: `foe`, `n` kept on the event), fetch of an item or a kind (`food`; handed goods go to the store),
   find (reach `at` in `realm`). Done, lost or untaken for `stale` days: dropped from `state.quests`. Talk in
   `social/questTalk.ts` (options carry the quest id). Check: `eventQuestSmoke.ts`.
-- Ground bands (raiders, caravans) are travelling groups (REALMS.md, `content/groups.ts`). A place raid near a traveller
+- Ground bands (raiders, caravans, pilgrims, troupes of players, road patrols) are travelling groups (REALMS.md, `content/groups.ts`). A place raid near a traveller
   needs a group of its member kind with a `raid` journey within `rules.groups.raid.reach`; one bound there and arrived
   raids at once (`hit`: once a stay); raiders carry `ai.raid.band`, deaths thin `size`. Places below a journey's `wary`
   safety are passed over. Up close (`places/groundWay.ts`): at camp its `pitch` (fire, a `stash` strongbox while not
   `looted`), on the road members with `ai.trek`; `live` holds their ids. A caravan seen to a stop sets `seen`; `escort`
   event quests (on `caravanTrade`) are done on the next stop seen, lost if it got there alone.
+- Travellers you meet (`sim/groupMarks.ts`, check `travellerLiveSmoke.ts`): a `show` journey (troupe) by day in a place
+  safe enough plays the square (tend `perform`); free folk within `show.reach` gather in a ring to `watch`; the crowd
+  (players count) is the take on its need and a `show` record row; far off the crowd is `most` x safety. The `revelry`
+  music signal picks the street-players style. A `meets` journey (pilgrimage) far off risks once per foe still keeping
+  the place (`foesAt`); losses send a `lost` note with `at` home (a find quest), a safe return `pilgrimsBack`. A `wards`
+  journey (patrol, hunt) keeps road ambushes and place raids off within that range; `hunt` goes after a raider band
+  within `reach` of home (`bandBroken` when caught). A `storms` sky journey sends its hands ashore on `ai.raid`.
 - Town law (`sim/social/law.ts`, `sim/witness.ts`, `rules.law`, place rows `murdered/thieved/slain/paid/heard*`): taking a
   town's things (a `took` event: picked from a site or store) or killing its folk is judged by that town alone, and only if a
   townsperson sees it (`seenBy`: range `see`, ×`dark` at night, clear line). Seen: the place's record logs it, `wanted` adds

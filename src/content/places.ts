@@ -25,5 +25,8 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   caravanTrade: { coin: 25, safety: 0.03, bring: 0.4, told: '{by} came in {when} with carts of goods.' },
   caravanLost: { safety: -0.08, told: '{by} never got here {when}. Raiders on the road, folk say.' },
   hungry: { safety: -0.05, told: 'The larder ran dry {when}. We are on short rations.' },
+  show: { safety: 0.05, told: '{by} played the square {when}. Folk still hum the tunes.' },
+  pilgrimsBack: { told: '{by} came back from their pilgrimage {when}, all of them. They say the road out there is quiet now.' },
+  bandBroken: { safety: 0.08, told: '{by} broke up a raider band out past the fields {when}.' },
   helped: { standing: 0.25, told: '{by} did us a good turn {when}.' },
 };

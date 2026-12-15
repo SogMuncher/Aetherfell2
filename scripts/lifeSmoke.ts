@@ -1,7 +1,9 @@
 // Needs and life away: people eat, pay and earn where their needs ease, set out on errands, keep to them while away and come back (ground and 3D cells)
 import { CONTENT } from '../src/content';
 import { tileCode } from '../src/content/tiles';
-import type { Entity, Location, NpcData } from '../src/types';
+import { lookAtGroups } from '../src/sim/groupSystem';
+import { GROUP_WAYS } from '../src/sim/simLoop';
+import type { Entity, Location, NpcData, SimContext } from '../src/types';
 import { countItem } from '../src/types';
 import { OUT } from '../src/sim/world/placeSleep';
 import { emptyRealm } from '../src/sim/world/realms';
@@ -26,6 +28,9 @@ for (const raised of [false, true]) {
     for (let j = -20; j <= 20; j++) for (let i = -20; i <= 20; i++) s.volume.set(X + i, Y + j, z0, CUBE, STONE);
     me.z = me.prevZ = z0 + 1;
   }
+  // Travelling groups kept far off, so none walks through the scene.
+  lookAtGroups((sim as unknown as { ctx: SimContext }).ctx, GROUP_WAYS);
+  for (const g of s.groups?.list ?? []) g.home = g.from = g.to = { x: X + 9000, y: Y };
   const at = { z: me.z, prevZ: me.z };
   me.hp = me.maxHp = 99999;
   const loc: Location = { id: s.locations.length, kind: 'village', name: 'Testby', pos: { x: X, y: Y }, radius: 20, discovered: true, populated: true };

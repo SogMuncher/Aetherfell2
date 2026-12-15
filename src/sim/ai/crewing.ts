@@ -114,7 +114,8 @@ function goAshore(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: 
   const dx = spot.x - e.pos.x;
   const dy = spot.y - e.pos.y;
   const d = Math.hypot(dx, dy);
-  if (d < 10) return false;
+  // Near the spot, or ashore on a raid: their own brain leads.
+  if (d < 10 || (e.ai?.raid && ctx.state.tick < e.ai.raid.until)) return false;
   drive(ctx, e, (dx / d) * speed, (dy / d) * speed);
   e.angle = Math.atan2(dy, dx);
   return true;

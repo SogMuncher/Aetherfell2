@@ -165,9 +165,11 @@ export const creaturesProbe: SignalProbe = ({ state, me }, o) => {
   let threat = 0;
   let friends = 0;
   let people = 0;
+  let show = 0;
   for (const e of state.entities.values()) {
     if (e.id === me.id || e.dead) continue;
     const d = Math.hypot(e.pos.x - me.pos.x, e.pos.y - me.pos.y);
+    if (e.ai?.tend?.job === 'perform' && d < 35) show = Math.max(show, 1 - Math.max(0, d - 12) / 23);
     if (d > 70) continue;
     if (e.player) {
       if (d < 40) friends++;
@@ -186,6 +188,7 @@ export const creaturesProbe: SignalProbe = ({ state, me }, o) => {
   o.threat = clamp01(threat * 0.7);
   o.company = clamp01(friends / 3);
   o.settlement = Math.max(o.settlement, clamp01(people / 3));
+  o.revelry = clamp01(show);
 };
 
 export const playerProbe: SignalProbe = ({ me }, o) => {

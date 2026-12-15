@@ -200,6 +200,11 @@ check('a friend gets every company\'s leg once, not again for needs alone, small
 
 // Kept in a save as plain data, and the same world plays out the same.
 check('the companies save and load as plain data', isGroups(JSON.parse(JSON.stringify(s.groups))));
+// The land under a seed is made once a process and kept, so the first world readies its ground slower than the next
+// (bands near a traveller come up later): warm it once so both compared worlds start alike.
+const warm = world(77);
+delete warm.sim.state.groups;
+step(warm.sim, 3000);
 const a = world(77);
 const b = world(77);
 delete a.sim.state.groups;

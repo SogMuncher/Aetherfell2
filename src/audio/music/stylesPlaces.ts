@@ -40,6 +40,38 @@ export const STYLES_PLACES = {
     energy: (s) => c(0.4 + s.settlement * 0.35 + s.company * 0.25 - s.night * 0.2),
   },
 
+  /** Travelling players in the square: a quick, bright jig of fiddle, pipe and drum, the crowd clapping along. */
+  show: {
+    name: 'Street players',
+    tempo: [112, 132],
+    meters: ['sixEight', 'sixEight', 'four', 'nine'],
+    modes: ['mixolydian', 'ionian', 'dorian'],
+    roots: [50, 55, 57, 52],
+    progressions: [[0, 4, 0, 4], [0, 3, 4, 0], [0, 6, 3, 4], [0, 3, 0, 4]],
+    chordBars: [1, 1, 2],
+    colors: { triad: 5, power: 1, sus4: 1 },
+    swing: 0.16,
+    rest: 0.04,
+    silence: 0.03,
+    sectionBars: [8, 16],
+    melody: { cells: DANCE_CELLS, leap: 3, space: 0.12, theme: true },
+    layers: [
+      { role: 'perc', instrument: 'bodhran', lo: 0, hi: 0, level: 0.55, enter: 0, on: 'accents', ghost: 0.4, pan: -0.2 },
+      { role: 'melody', instrument: 'fiddle', lo: 62, hi: 84, level: 0.8, enter: 0, pan: 0.15, harmony: 0.35 },
+      { role: 'bass', instrument: 'pluckBass', lo: 36, hi: 50, level: 0.55, enter: 0.05, figures: ['jig', 'lilt', 'walk'] },
+      { role: 'arp', instrument: 'lute', lo: 52, hi: 72, level: 0.6, enter: 0.1, rate: 2, shape: 'updown', pan: -0.3 },
+      { role: 'perc', instrument: 'clap', lo: 0, hi: 0, level: 0.45, enter: 0.15, on: 'offbeats', chance: 0.85 },
+      { role: 'perc', instrument: 'tambourine', lo: 0, hi: 0, level: 0.4, enter: 0.2, on: 'hands', pan: 0.3 },
+      { role: 'counter', instrument: 'lowWhistle', lo: 64, hi: 84, level: 0.45, enter: 0.3, pan: -0.15 },
+      { role: 'drone', instrument: 'hurdyGurdy', lo: 38, hi: 50, level: 0.3, enter: 0.4, bright: 0.4 },
+    ],
+    leads: ['fiddle', 'lowWhistle', 'flute', 'reed'],
+    mix: { level: 0.9, hall: 0.25, cave: 0, echo: 0.2, tone: 9000 },
+    minBars: 8,
+    affinity: (s) => s.revelry * 1.7 * (1 - s.danger),
+    energy: (s) => c(0.75 + s.revelry * 0.25 - s.night * 0.1),
+  },
+
   /** Snowfields and ice: bitter cold, wind and empty white. */
   snow: {
     name: 'Snowfields',
