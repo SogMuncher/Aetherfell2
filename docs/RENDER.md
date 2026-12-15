@@ -65,6 +65,7 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
 
 ## Add / change
 - New creature/plant/prop look: one `ArtDef` entry (`content/looks.ts`, `forms.ts`, `smallForms.ts`, `props.ts` all feed `CONTENT.art`; colours in `palettes.ts`), no render code.
+- Falling leaves (`vfx/leafFall.ts`, numbers `content/leaves.ts`): a tile with a `leaf` colour sheds leaves (the `leaf` mote kind): a shower from the crown when struck, and a few a second from trees near the eye, many more in a strong wind. Struck wood throws its debris as bouncing `crumb` chips. Check: `leafSmoke`.
 - New draw pass: read state + content only; keep per-frame work budgeted.
 
 ## Checks

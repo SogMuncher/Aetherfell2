@@ -10,6 +10,7 @@ import { WorkDust } from './workDust';
 import { footfall } from './footfalls';
 import { eventPuffs } from './eventPuffs';
 import { emitRapids, emitSplash } from './splashEmitter';
+import { dropLeaves, shakeLeaves } from './leafFall';
 import { spellBeam, spellBurst, spellCone, spellGlow, spellHand, spellNova, spellTrail, spellWard, type SpellSink } from './spellEmitters';
 import { type KindMote, fx } from './particleKinds';
 import { Motes } from './motes';
@@ -143,6 +144,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         if (hard >= CONTENT.rules.combat.surface.spark && e.weapon !== 'blunt') this.play(fx('strikeSpark'), e.x, e.y, e.z, 1 + e.power * 1.5, 1 + e.power * 0.6);
         else if (hard >= 0.5) this.play(fx('strikeDust'), e.x, e.y, e.z, 1 + e.power * 1.6);
         if (e.recoil) this.play(fx('recoil'), e.x, e.y, e.z);
+        if (this.tiles) shakeLeaves(this, e, this.tiles);
         break;
       }
       case 'charge': {
@@ -247,6 +249,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     emitKitGhosts(this, state, camX, camY, dt);
     this.work.emit(this, state, camX, camY);
     emitRapids(this, tiles, camX, camY, dt);
+    if (env.open) dropLeaves(this, tiles, state.weather.wind, camX, camY, dt);
     // Rain splashes on the ground around the eye.
     // Under rock only where a skylight lets it in (env.splash), so the rain shows falling through the hole from beside it.
     const rain = env.open ? env.rain : env.splash;
