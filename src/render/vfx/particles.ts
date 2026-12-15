@@ -52,11 +52,11 @@ export class Particles implements FireSink, MoteSink, SpellSink {
   /** A world mote of one of the fixed kinds. */
   spawn(p: KindMote): void {
     const dim = CONTENT.particles[p.kind].dim;
-    this.put(p.kind, p.x, p.y, p.z, p.vx, p.vy, p.vz, p.life, p.size, p.r, p.g, p.b, p.r * dim[0], p.g * dim[1], p.b * dim[2], p.glow ? 1 : 0);
+    this.put(p.kind, p.x, p.y, p.z, p.vx, p.vy, p.vz, p.life, p.size, p.r, p.g, p.b, p.r * dim[0], p.g * dim[1], p.b * dim[2], p.glow ? 1 : 0, null, p.opacity === undefined ? undefined : { opacity: p.opacity });
   }
 
   /** Every effect's particle goes in here: its size made whole pixels (as many as its kind allows), colours 0..255. */
-  private put(kind: ParticleKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, r: number, g: number, b: number, r2: number, g2: number, b2: number, glow: number, pal: readonly number[] | null = null, own?: { lift: number; drag?: number; swirl?: number; jitter?: number; opacity?: number }): void {
+  private put(kind: ParticleKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, r: number, g: number, b: number, r2: number, g2: number, b2: number, glow: number, pal: readonly number[] | null = null, own?: { lift?: number; drag?: number; swirl?: number; jitter?: number; opacity?: number }): void {
     const px = PARTICLE_RULES.pixel;
     const n = Math.max(1, Math.min(CONTENT.particles[kind].pixels, Math.round(size / px)));
     this.motes.add({ kind, x, y, z, vx, vy, vz, life, size: n * px, r: r / 255, g: g / 255, b: b / 255, r2: r2 / 255, g2: g2 / 255, b2: b2 / 255, glow, pal, ...own });
