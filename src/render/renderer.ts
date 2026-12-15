@@ -20,13 +20,17 @@ import type { Surface } from './vfx/glow';
 import { ViewGlider } from './entities/viewGlider';
 import { Particles } from './vfx/particles';
 import { Breaks } from './vfx/breaks';
+import { AirDust } from './vfx/airDust';
 import { GpuRenderer } from './gpu/gpuRenderer';
 import { Ripples } from './gpu/gpuWater';
+import { Tracks } from './vfx/tracks';
 import { Wakes } from './vfx/wakes';
 import { FogStirs } from './vfx/fogStirs';
 import { AirWarps } from './vfx/airWarps';
 import { LIGHT_DEFAULT, type LightQuality } from './gpu/gpuLight';
 import { POST_FX_DEFAULT, type PostFx } from './gpu/gpuPost';
+import { breathe } from './vfx/breath';
+
 
 export interface FrameInput {
   state: SimState;
@@ -59,6 +63,7 @@ export class Renderer {
   readonly particles = new Particles();
   /** Dying bodies falling apart into their pixels. */
   private readonly breaks = new Breaks();
+  private readonly dust = new AirDust();
   private readonly world: ReadonlyTiles;
   private lightmap = new LightMap();
   private viewModel = new ViewModel();
@@ -69,6 +74,7 @@ export class Renderer {
   private readonly sampler: WorldSampler;
   private time = 0;
   private readonly ripples = new Ripples();
+  private readonly tracks = new Tracks();
   private readonly moss = new MossRings();
   private readonly wakes = new Wakes();
   private readonly fogStirs = new FogStirs();
@@ -228,21 +234,24 @@ export class Renderer {
     const craft = me?.aboard ?? me?.ride?.craft;
     const alphaOf = (e: Entity): number => (e.id === f.localId || (craft !== undefined && (e.id === craft || e.ride?.craft === craft || e.aboard === craft)) || (me?.actor?.holding ?? null) === e.id ? (f.selfAlpha ?? f.alpha) : f.alpha);
     this.lightmap.build(state, tiles, cx, cy, this.time, alphaOf, env);
+    this.dust.emit(this.particles, tiles, state.volume, env, { x: cx, y: cy, z: cz }, f.dt);
     const billboards = this.sprites.collect(p, state, tiles, f.localId, alphaOf, this.time, this.hitFlash, this.gpu.hiz.tester(cam));
     const wl = tiles.waterLevel(cx, cy);
     const underwater = me && cz < wl && tiles.ground(cx, cy) < wl ? Math.min(1, (wl - cz) * 2) : 0;
     this.particles.emit(state, tiles, cx, cy, f.dt, env);
     this.wakes.collect(state, tiles, cx, cy, alphaOf, f.dt, this.time, this.ripples, this.particles);
+    breathe(this.particles, state, tiles, env, this.wakes.bodies, cx, cy, this.time, f.dt);
     this.fogStirs.collect(this.wakes.bodies, tiles, env.open ? state.weather.wind : null, this.time);
     this.airWarps.collect(state, tiles, cx, cy, this.time);
     const wind = state.weather.wind;
     this.particles.update(f.dt, wind, tiles, state.volume, this.fogStirs.gusts);
+    this.tracks.step(this.wakes.bodies, tiles, state.volume, cx, cy, f.dt);
     const mx = me ? lerp(me.prev.x, me.pos.x, f.selfAlpha ?? f.alpha) : cx;
     const my = me ? lerp(me.prev.y, me.pos.y, f.selfAlpha ?? f.alpha) : cy;
     const miniMap = this.miniMap.step(f.dt, state, me, mx, my, me ? lerp(me.prevZ, me.z, f.selfAlpha ?? f.alpha) : cz, tiles.ground(mx, my));
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.options.fovDegrees,
-      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind, swim: this.afloat }) : null, realm: state.realm, time: this.time, ripples: this.ripples, moss: this.moss, fogStirs: this.fogStirs, airWarps: this.airWarps, miniMap,
+      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind, swim: this.afloat }) : null, realm: state.realm, time: this.time, ripples: this.ripples, tracks: this.tracks, moss: this.moss, fogStirs: this.fogStirs, airWarps: this.airWarps, miniMap,
       post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : 0, levels: this.options.colourLevels, fx: this.options.fx },
     });
     return true;

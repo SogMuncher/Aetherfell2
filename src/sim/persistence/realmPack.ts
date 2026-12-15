@@ -1,7 +1,7 @@
 // One realm as it stands, to hand to the machine that runs it next: everything the save keeps, and what the save lets go
 import { strFromU8, strToU8, unzlibSync, zlibSync } from 'fflate';
-import type { Chunk, Entity, FactionId, Home, JournalEntry, Location, Quest, RealmId, RealmWorld, SimState, Skies, Volume, VolumeBrickData, WeatherState, WorldCheats } from '../../types';
-import { emptyQueues, isSkies, unpackKey } from '../../types';
+import type { Chunk, Entity, FactionId, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Skies, Volume, VolumeBrickData, WeatherState, WorldCheats } from '../../types';
+import { emptyQueues, isLedger, isSkies, unpackKey } from '../../types';
 import { CONTENT } from '../../content';
 import { type Regen, type SavedChunk, loadVolume, packChunks, unpackChunks } from './persistence';
 
@@ -32,6 +32,7 @@ export interface RealmPack {
   homes: Home[];
   /** The land realm's sky companies (only in its own pack). */
   skies?: Skies;
+  ledger?: Ledger;
   entities: Entity[];
   asleep: [number, Entity[]][];
   /** Every loaded piece of ground, in the order the world holds them; the untouched ones are regrown from the seed. */
@@ -72,6 +73,7 @@ export function realmPackOf(state: SimState): RealmPack {
     nextQuestId: state.nextQuestId,
     homes: state.homes ?? [],
     ...(packedSkies(state, state.realm) ? { skies: state.skies } : {}),
+    ...(state.ledger && CONTENT.realms[state.realm]?.ground === 'surface' ? { ledger: state.ledger } : {}),
     entities: [...state.entities.values()],
     asleep: [...state.asleep],
     loaded,
@@ -166,6 +168,7 @@ export function stateFromPack(p: RealmPack, regen: Regen, makeVolume: () => Volu
     absent: p.absent,
     homes: p.homes,
     ...(isSkies(p.skies) ? { skies: p.skies } : {}),
+    ...(isLedger(p.ledger) ? { ledger: p.ledger } : {}),
     queues: emptyQueues(),
   };
   if (p.catchUp !== undefined) state.catchUp = p.catchUp;
@@ -226,6 +229,7 @@ export function packStashed(state: SimState, realm: RealmId): RealmPack | null {
     nextQuestId: state.nextQuestId,
     homes: state.homes ?? [],
     ...(packedSkies(state, realm) ? { skies: state.skies } : {}),
+    ...(state.ledger && CONTENT.realms[realm]?.ground === 'surface' ? { ledger: state.ledger } : {}),
     entities: w.entities,
     asleep: [],
     loaded: [],

@@ -3,6 +3,7 @@ import { STATE_SHADER } from './gpuStates';
 import { CANOPY_SHADER, GPU_CANOPY } from './gpuCanopy';
 import { GPU_WATER, WATER_SHADER } from './gpuWater';
 import { TERRAIN_PICTURE } from './gpuTerrainPicture';
+import { TRACKS_SHADER } from './gpuTracks';
 import { SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
 import { MOSS_SHADER } from './gpuMoss';
 
@@ -44,6 +45,7 @@ ${SURFACE_OUT}
 ${STATE_SHADER}
 ${CANOPY_SHADER}
 ${WATER_SHADER}
+${TRACKS_SHADER}
 uniform vec3 uEye; uniform vec3 uFog; uniform float uFogDist;
 uniform vec4 uHole; uniform usampler2D uCode; uniform vec2 uOrigin; uniform float uCell; uniform float uTexOn; uniform vec2 uTexFade;
 uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay; uniform vec2 uFarFilm;
@@ -92,6 +94,7 @@ void main(){
   }
   vec3 moss = vec3(0.0);
   if (uTexOn > 0.5 && vA <= 0.99) {
+    n = trackDent(vPos.xy, base, n); // footprints in snow, sand and mud
     uint mc = texelFetch(uCode, vCell, 0).r;
     if (mc != 255u) moss = mossOn(int(mc), false, vPos, d, base); // glowing moss underground
     base = blendStates(base, sc, vPos.xy * 16.0, uRainWet, 0.7 + 0.3 * sin(uTime * 20.0 + vPos.x * 3.0), glow);

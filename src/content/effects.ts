@@ -33,6 +33,7 @@ export const EFFECTS: Record<string, BurstDef> = {
   lidDust: { kind: 'dust', count: 9, speed: 0.7, colour: 0x9a8a70, colourTo: 0xc8b898, life: 1.3, size: 0.05 },
   lockGlint: { kind: 'spark', count: 3, speed: 0.7, colour: 0xfff0c8, glow: true, life: 0.22, size: 0.03 },
   ashWisp: { kind: 'smoke', count: 3, speed: 0.35, colour: 0x6e6a66, colourTo: 0x8e8a86, life: 3, size: 0.35 },
+  breath: { kind: 'smoke', count: 5, speed: 0.12, colour: 0xe4eaf0, life: 1.1, size: 0.05 },
   ashFleck: { kind: 'crumb', count: 6, speed: 0.8, colour: 0x4e4a48, colourTo: 0x8a8682, life: 0.8, size: 0.04 },
   lastEmbers: { kind: 'spark', count: 5, speed: 1.1, colour: 0xff9a46, colourTo: 0xffc878, glow: true, life: 0.9, size: 0.04 },
   thawDrip: { kind: 'water', count: 4, speed: 0.3, colour: 0xb4d4f4, life: 0.5, size: 0.04 },

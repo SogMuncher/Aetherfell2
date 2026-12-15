@@ -82,6 +82,8 @@ function wake(ctx: SimContext, e: Entity, at?: Vec2): boolean {
 export function fall(ctx: SimContext, e: Entity): void {
   if (e.errand?.stage !== 'lost') return;
   delete e.errand;
+  // Their seat was given up when they were lost (sim/places): a newcomer may hold it now.
+  if (e.npc) delete e.npc.seat;
   ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: [{ type: 'damage', amount: e.maxHp * 20, kind: 'cut' }], source: null, from: null });
 }
 

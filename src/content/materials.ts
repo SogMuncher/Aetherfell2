@@ -6,8 +6,8 @@ export function mat(p: Partial<MaterialDef> & { name: string; sound: MaterialDef
 
 /** How stuff reacts physically. Every tile and thing made of a material behaves the same way. */
 export const MATERIALS: Record<MaterialId, MaterialDef> = {
-  flesh: mat({ name: 'flesh', sound: 'flesh', hardness: 0.1, flammability: 0.9, burnTicks: 90, resist: { cold: 1.2 } }),
-  fur: mat({ name: 'fur', sound: 'flesh', hardness: 0.1, flammability: 1, burnTicks: 110, resist: { cold: 0.6 }, yield: { loot: 'yield.hide', tool: 'cut', skill: 'craft', without: 0 } }),
+  flesh: mat({ name: 'flesh', sound: 'flesh', breath: true, hardness: 0.1, flammability: 0.9, burnTicks: 90, resist: { cold: 1.2 } }),
+  fur: mat({ name: 'fur', sound: 'flesh', breath: true, hardness: 0.1, flammability: 1, burnTicks: 110, resist: { cold: 0.6 }, yield: { loot: 'yield.hide', tool: 'cut', skill: 'craft', without: 0 } }),
   wood: mat({ name: 'wood', sound: 'wood', hardness: 0.4, debris: { kind: 'dust', colour: 0x9a7048, amount: 7, size: 0.07 }, flammability: 1, burnTicks: 160, resist: { cut: 0.8, pierce: 0.5, blunt: 1.3, fire: 1.5, poison: 0, cold: 0.3 }, floats: true, yield: { loot: 'yield.wood', tool: 'chop', skill: 'labour' } }),
   ironWood: mat({ name: 'iron-bound wood', sound: 'metal', hardness: 0.65, debris: { kind: 'dust', colour: 0x6a5a48, amount: 5, size: 0.06 }, flammability: 0.3, burnTicks: 120, resist: { cut: 0.3, pierce: 0.2, blunt: 1.2, fire: 0.8, poison: 0, cold: 0.2 } }),
   stone: mat({ name: 'stone', sound: 'stone', hardness: 0.85, debris: { kind: 'dust', colour: 0x8c8a84, amount: 9, size: 0.06 }, resist: { cut: 0.15, pierce: 0.1, blunt: 0.8, fire: 0, poison: 0, cold: 0 }, roll: 0.9, yield: { loot: 'yield.stone', tool: 'quarry', skill: 'labour' } }),

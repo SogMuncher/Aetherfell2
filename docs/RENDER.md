@@ -44,6 +44,7 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
 - `vfx/particles.ts` + `particleKinds.ts`: events and emitters into it; spell motes keep their rune `look` pull/drag/swirl;
   `spellEmitters.ts` draws a mote's `streak` as a dash along its flight, cones as a sheet filling the cone, novas as even rings.
   Your own brand is drawn on the held blade (`viewFx.brand`) and tints the swing trail and hit flash.
+- **Footprints** (`vfx/tracks.ts`, `gpu/gpuTracks.ts`, numbers `content/tracks.ts`): near bodies (wakes' list) count strides from where they are drawn and press oval prints into a wrapping RG8 map (dent, dark; 512² at 12/m, ~21 m around the eye) when their ground's surface has `print` (`wet`: only when wet = mud). Not on 3D floors, in water or in the air. Prints fade every second (only over the box that holds any); the terrain FS darkens and bends normals down the walls (`trackDent`). Render-only, nothing on the wire. Check: `tracksSmoke`.
 - `vfx/crumble.ts`: THE break look. A thing's last drawn picture (`SpriteRenderer.takeDrawn`, any entity) falls apart 1:1
   into its pixels: `crumb` particles of the one particle system (its row keeps the old crumble numbers), lit in the
   surface pass, so the one light pass lights them like sprites (torches, spells, shadow). Gravity, light wind drag; they
@@ -51,11 +52,16 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
   out. A thrown thing breaking on impact (`shatter`, thrown `itemBroke`) bursts: some flung back off what it hit, a spray round, never faster than `shatter.energy` x its speed. A death never bursts. Crumbs carry the thing's
   velocity; a weapon hit (`hit.knock`, `angle`, `power`) knocks the pixels in its path (a band along the blade's analog angle; sweep: middle band, overhead: vertical
   band, thrust: centre hole; size by charge) at the shove speed. artSmoke checks cut shape and energy. Numbers in `CRUMBLE`.
+- **Blood and grime on the held item** (`entities/viewStains.ts`, numbers `content/viewStains.ts`): your landed blows add blood (target `bleeds`) or grime (the rest; a strike into loose ground), per item id; rain under the open sky and swimming wash it off. Shown in `levels` steps, each a stained copy of the held picture made once (blotches and runs on the striking end, past `from` toward the tip). Check: `viewStainsSmoke`.
 - `vfx/footfalls.ts`: a footstep or a landing on loose ground (a material's `kick`: earth, sand, snow, ash, peat, grass) throws its `debris`
 - `vfx/eventPuffs.ts`: small puffs when something happens, one row per burst in `EVENT_PUFFS` (`content/effects.ts`): a door stirs dust at its foot and frame, a chest lid dust, a lock a glint, a fire gone out ash smoke, flecks and embers, a thaw drips, a fizzled spell smokes at the hand. Doors and lids also push air (`surfaceFog.stirs`, `tile` = at the tile middle).
   back off the heel, more at a run, and a hard landing a low ring; wet ground throws mud; a 3D floor counts as what it is made of. Numbers in `FOOTFALL`.
+- `vfx/airDust.ts` (numbers `content/airDust.ts`): while the eye is sheltered (no sky, or a roof of cells over it) `count` fine `mote` particles hang in the air around it, and more drift down each nearby sky shaft (`env.holes`). They are lit by the one light pass like any lit mote, so they only show where a sun or moon beam, a doorway's light or a torch falls on them; passing bodies and swings stir them (moteGusts). Check: `airDustSmoke`.
 - `vfx/breaks.ts`: routes every break event (death, shatter, itemBroke, tileBroken) to the crumble, no per-thing code:
   items broken in hands use their bag picture, tiles their billboard or a panel of their wall surface. No dust bursts.
+- Breath (`vfx/breath.ts`, rules `content/particles.ts` BREATH, burst `breath`): living bodies of a `breath` material (flesh, fur)
+  near the eye puff faint smoke motes from the mouth each breath (quicker at a run) where the land's warmth (`heatAt`, colder
+  at night) is under the cold line and there is a sky. Render-only. Check: `breathSmoke`.
 
 ## Add / change
 - New creature/plant/prop look: one `ArtDef` entry (`content/looks.ts`, `forms.ts`, `smallForms.ts`, `props.ts` all feed `CONTENT.art`; colours in `palettes.ts`), no render code.

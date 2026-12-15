@@ -42,6 +42,8 @@ import { GpuStructures } from './gpuStructures';
 import { GpuFarLights } from './gpuFarLights';
 import { GpuFarBuildings } from './gpuFarBuildings';
 import { GpuTerrain } from './gpuTerrain';
+import { GpuTracks } from './gpuTracks';
+import type { Tracks } from '../vfx/tracks';
 import { GpuTileBlocks } from './gpuTileBlocks';
 import { camBasis, compileAhead, compilesDone, viewProj } from './glUtil';
 import type { Ripples } from './gpuWater';
@@ -82,6 +84,7 @@ export interface GpuFrame {
   time: number;
   /** Rings on the water from things that fell or waded in. */
   ripples: Ripples;
+  tracks: Tracks;
   /** Rings of light running out through glowing moss from steps. */
   moss: MossRings;
   /** What stirs the surface fog this frame. */
@@ -147,6 +150,7 @@ export class GpuRenderer {
     this.hiz = new GpuHiZ(gl);
     this.solid = new GpuSolid(gl);
     this.terrain = new GpuTerrain(gl, lod, tiles, surf);
+    this.terrain.tracks = new GpuTracks(gl);
     this.casters = new GpuCasters(gl);
     this.farShade = new GpuFarShade(gl, this.terrain);
     this.structures = new GpuStructures(gl, surf);
@@ -228,6 +232,7 @@ export class GpuRenderer {
     const cam = camBasis(f.yaw, f.pitch, f.fovDegrees, w / h, f.roll ?? 0);
     const vp = viewProj(f.eye, cam, NEAR, FAR);
     this.terrain.update(f.eye.x, f.eye.y);
+    this.terrain.tracks?.upload(f.tracks);
     this.light.upload(f.lightmap.lights, f.eye.x, f.eye.y);
     this.solid.update(f.eye, f.tiles, f.volume, f.frames);
     // The air and its cloud shadows are built before the light pass reads them.
@@ -249,7 +254,7 @@ export class GpuRenderer {
     this.casters.update(this.sprites.casters, this.solid.origin.x, this.solid.origin.y);
     // Every pixel's surface is known now: light all of them in one pass (sky, sun, lights, each with its shadow rays).
     const s = this.post.surfaceTextures;
-    this.light.draw(cam, f.eye, f.env, f.light, s.alb, s.nrm, this.post.depthTexture, this.post.litTarget, this.solid, this.casters, this.farShade, w, h, NEAR, FAR);
+    this.light.draw(cam, f.eye, f.env, f.light, s.alb, s.nrm, this.post.depthTexture, this.post.litTarget, this.solid, this.casters, this.farShade, w, h, NEAR, FAR, f.time);
     // Shiny surfaces (wet, ice, polished stuff) mirror the lit scene: from the screen or by a ray through the solid field.
     if (f.light.reflections !== 'off') this.reflect.draw(f.light.reflections === 'traced', cam, vp, f.eye, f.env, s.alb, s.nrm, this.post.depthTexture, this.post.sceneTarget, this.post.litTarget, this.solid, this.casters, w, h, NEAR, FAR);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.post.sceneTarget);

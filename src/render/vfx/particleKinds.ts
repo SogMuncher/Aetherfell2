@@ -25,4 +25,6 @@ export interface KindMote {
   g: number;
   b: number;
   glow: boolean;
+  /** 0..1, how much it hides what is behind it (else its kind's). */
+  opacity?: number;
 }

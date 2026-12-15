@@ -28,6 +28,7 @@ import { type RealmPack, worldOfPack } from './persistence/realmPack';
 import { playerSystem } from './player';
 import { rpgSystem } from './rpg';
 import { craftSystem, skySystem } from './craft';
+import { placeSystem } from './places';
 import { foresee } from './foresight';
 import { barkSystem, newsSystem, socialSystem } from './social';
 import { statusSystem } from './statuses';
@@ -166,6 +167,7 @@ export class Simulation {
       skySystem,
       socialSystem,
       newsSystem,
+      placeSystem,
       barkSystem,
       turnSystem,
     ];
@@ -202,7 +204,11 @@ export class Simulation {
     for (const e of state.entities.values()) {
       if (!e.dead) continue;
       if (e.player) e.dead = false;
-      else state.entities.delete(e.id);
+      else {
+        // A place's own folk leave a seat a newcomer may take (sim/places).
+        if (e.npc?.seat !== undefined && e.site !== undefined) state.queues.places.push({ place: e.npc.locationId, what: 'died', seat: e.npc.seat });
+        state.entities.delete(e.id);
+      }
     }
     for (const k of state.tileChanges) {
       const { x, y } = unpackKey(k);

@@ -1,8 +1,8 @@
 /** World motes that are not spells: fire, smoke, sparks, splashes, blood, dust, frost glitter. */
 import type { SimEvent } from './events';
-export type ParticleKind = 'crumb' | 'flame' | 'smoke' | 'spark' | 'water' | 'magic' | 'blood' | 'dust' | 'leaf' | 'frost';
+export type ParticleKind = 'crumb' | 'flame' | 'smoke' | 'spark' | 'water' | 'magic' | 'blood' | 'dust' | 'leaf' | 'frost' | 'mote';
 
-export const PARTICLE_KINDS: readonly ParticleKind[] = ['crumb', 'flame', 'smoke', 'spark', 'water', 'magic', 'blood', 'dust', 'leaf', 'frost'];
+export const PARTICLE_KINDS: readonly ParticleKind[] = ['crumb', 'flame', 'smoke', 'spark', 'water', 'magic', 'blood', 'dust', 'leaf', 'frost', 'mote'];
 
 /**
  * How one kind of particle moves, lands and fades (content/particles.ts). Every particle in the game is a square pixel

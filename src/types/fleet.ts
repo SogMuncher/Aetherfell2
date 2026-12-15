@@ -27,6 +27,8 @@ export interface VoyageDef {
   robs?: Readonly<Record<string, number>>;
   /** Chance, far from anyone, that it goes badly and the company is lost (hunted prey: the chance the prey is). */
   risk: number;
+  /** A note it leaves on the record of the place it calls at (content/places.ts). */
+  note?: string;
   /** What townsfolk say of a company on it: {name} the company, {place} where it is bound, {prey} the company it hunts, {dir} and {dist} where it is. */
   told: string;
 }

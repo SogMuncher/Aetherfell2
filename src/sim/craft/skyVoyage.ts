@@ -103,6 +103,7 @@ export function arrive(ctx: SimContext, f: Fleet, far: boolean): void {
   f.stage = 'there';
   f.start = state.tick;
   f.end = state.tick + (v ? hours(content, v.stay, r) : 0);
+  if (v?.note && v.to === 'place' && f.target !== undefined) state.queues.places.push({ place: f.target, what: v.note, by: f.name });
   if (!far || !v) return;
   if (v.to === 'prey') {
     // The hunt: only a prey that is there too (far off as well) can be caught; it may be lost, else it is robbed.

@@ -54,12 +54,14 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   sand: {
+    print: { dent: 0.7, dark: 0.2 },
     soak: 0.7,
     base: [196, 178, 128],
     spin: true,
     layers: [{ kind: 'grain', salt: 4, amount: [30, 26, 20] }],
   },
   trail: {
+    print: { dent: 0.5, dark: 0.4, wet: true },
     soak: 0.65,
     base: [112, 98, 64],
     spin: true,
@@ -77,6 +79,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   road: {
+    print: { dent: 0.5, dark: 0.4, wet: true },
     soak: 0.4,
     base: [124, 104, 74],
     layers: [
@@ -152,6 +155,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   snow: {
+    print: { dent: 1, dark: 0.12 },
     soak: 0.6,
     base: [222, 228, 238],
     spin: true,
@@ -244,6 +248,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   peat: {
+    print: { dent: 0.7, dark: 0.35, wet: true },
     soak: 0.85,
     base: [74, 56, 38],
     spin: true,
