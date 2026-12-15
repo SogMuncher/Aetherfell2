@@ -4,6 +4,7 @@
  * Heights and colours live in textures; the vertex shader displaces a fixed grid. Each level hides the part the
  * finer one already covers. Fog is depth based. Read-only on the sim.
  */
+import type { MossRings } from './gpuMoss';
 import { compile, loc, makeTexture, makeTextureArray } from './glUtil';
 import { bindStateLooks, STATE_LAYERS } from './gpuStates';
 import type { Env } from '../lighting';
@@ -181,7 +182,7 @@ export class GpuTerrain {
     l.recolour = false;
   }
 
-  draw(vp: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, ripples: Ripples, sway: WindSway): void {
+  draw(vp: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, ripples: Ripples, sway: WindSway, moss: MossRings): void {
     const gl = this.gl;
     const p = this.prog;
     gl.useProgram(p);
@@ -206,6 +207,7 @@ export class GpuTerrain {
     gl.uniform1f(loc(gl, p, 'uTime'), time);
     gl.uniform4fv(loc(gl, p, 'uWave'), sway.wave);
     ripples.bind(gl, p);
+    moss.bind(gl, p, time);
     // Far land has no surface per spot: its films shine like `farSoak` ground, its water like the liquid tiles' surfaces.
     gl.uniform2f(loc(gl, p, 'uFarFilm'), 1 - GPU_TERRAIN.farSoak, LIQUID_SHINE);
     for (let L = 0; L < this.levels.length; L++) {

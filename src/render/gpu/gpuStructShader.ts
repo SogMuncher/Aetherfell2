@@ -1,4 +1,5 @@
 import { SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
+import { MOSS_SHADER } from './gpuMoss';
 import { STATE_SHADER } from './gpuStates';
 import { SHAPE_SHADER } from './gpuSolid';
 import { SHAPE_FINE } from '../../content/shapes';
@@ -29,6 +30,7 @@ uniform highp sampler2D uOcc; uniform float uOccOn;
 uniform vec3 uFwd, uRight, uUp; uniform vec3 uRes; /* x,y = target size, z = tanY */ uniform float uTime; uniform float uRainWet; uniform vec2 uFade; uniform usampler2D uAtlas, uPage, uFine; uniform ivec2 uGrid0;
 in vec3 vWorld; flat in vec4 fB0; flat in vec4 fB1; flat in vec4 fB2; layout(location = 0) out vec4 o;
 ${SURFACE_SHADER}
+${MOSS_SHADER}
 ${STATE_SHADER}
 ${SURFACE_OUT}
 ${SHAPE_SHADER}
@@ -161,8 +163,9 @@ void main(){
   // What has happened to this cell (the same matter states the sim's rules use), blended over its own surface.
   vec3 glow = vec3(0.0);
   col = blendStates(col, ivec2((slot % 32) * 64 + (cell.z - origin.z & 3) * 16 + (cell.x - origin.x), (slot / 32) * 64 + ((cell.z - origin.z) >> 2) * 16 + (cell.y - origin.y)), suv, open ? uRainWet : 0.0, 0.75 + 0.25 * sin(uTime * 40.0 + float(cell.x) * 1.7 + float(cell.y) * 2.3 + float(cell.z)), glow);
+  vec3 moss = mossOn(mat, wall, w, th, col);
   surfaceOut(col, vec3(uTurn.x * n.x - uTurn.y * n.y, uTurn.y * n.x + uTurn.x * n.y, n.z), 1.0, surfShine);
   float f = min(0.97, 1.0 - exp(-th / uFogDist));
-  o = vec4(col * glow * (1.0 - f) + uFog * f, 1.0);
+  o = vec4((col * glow + moss) * (1.0 - f) + uFog * f, 1.0);
   vec4 cp = uVP0 * vec4(d * th, 1.0); gl_FragDepth = (cp.z / cp.w) * 0.5 + 0.5;
 }`;

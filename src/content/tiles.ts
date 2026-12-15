@@ -38,6 +38,7 @@ export interface TileEntry {
   later?: TileLater<string>;
   /** What breaking it drops, over its material's own yield. */
   yield?: YieldDef;
+  moss?: number;
 }
 
 /**
@@ -134,8 +135,8 @@ const BASE: Record<string, TileEntry> = {
   sailStripe: { durability: 30, breaksInto: 'ash', name: 'striped sailcloth', floor: 'canvasStripe', wall: 'canvasStripe', material: 'cloth', shape: 'block', solid: true, flammability: 0.6, fuel: 90, far: [214, 180, 120] },
   sailBlue: { durability: 30, breaksInto: 'ash', name: 'blue sailcloth', floor: 'canvasBlue', wall: 'canvasBlue', material: 'cloth', shape: 'block', solid: true, flammability: 0.6, fuel: 90, far: [118, 140, 160] },
   // The living rock of the underworld: you cannot dig through it, nor climb over it.
-  caveRock: { name: 'living rock', floor: 'rock', wall: 'rock', material: 'stone', shape: 'block', solid: true, height: 30, far: [38, 34, 40] },
-  caveFloor: { name: 'cave floor', floor: 'rock', material: 'stone', far: [52, 48, 54] },
+  caveRock: { name: 'living rock', floor: 'rock', wall: 'rock', material: 'stone', shape: 'block', solid: true, height: 30, far: [38, 34, 40], moss: 0.5 },
+  caveFloor: { name: 'cave floor', floor: 'rock', material: 'stone', far: [52, 48, 54], moss: 0.6 },
   peat: { durability: 16, breaksInto: 'peat', name: 'peat bog', floor: 'peat', material: 'peat', flammability: 0.2, fuel: 255 },
 };
 
@@ -201,6 +202,7 @@ function build(): { byCode: Record<TileKind, TileInfo>; ids: Record<string, Tile
       ...(e.watch ? { watch: e.watch } : {}),
       ...(e.later ? { later: { ...e.later, into: ref(e.later.into) ?? 0 } } : {}),
       ...(e.yield ? { yield: e.yield } : {}),
+      ...(e.moss !== undefined ? { moss: e.moss } : {}),
     };
     byCode[info.code] = info;
   }

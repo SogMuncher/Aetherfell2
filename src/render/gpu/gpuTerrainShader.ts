@@ -4,6 +4,7 @@ import { CANOPY_SHADER, GPU_CANOPY } from './gpuCanopy';
 import { GPU_WATER, WATER_SHADER } from './gpuWater';
 import { TERRAIN_PICTURE } from './gpuTerrainPicture';
 import { SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
+import { MOSS_SHADER } from './gpuMoss';
 
 /** Vertex and fragment shaders for a grid of `v` x `v` vertices. */
 export const terrainShaders = (v: number): { vs: string; fs: string } => ({ vs: VS(v), fs: FS });
@@ -38,6 +39,7 @@ void main(){
 const FS = `#version 300 es
 precision highp float; precision highp usampler2D;
 ${SURFACE_SHADER}
+${MOSS_SHADER}
 ${SURFACE_OUT}
 ${STATE_SHADER}
 ${CANOPY_SHADER}
@@ -88,13 +90,16 @@ void main(){
     if (stHash(tu + 31.7) < w.y) sc.y += f.y < 0.5 ? -1 : 1;
     sc = clamp(sc, ivec2(0), textureSize(uC, 0) - 1);
   }
+  vec3 moss = vec3(0.0);
   if (uTexOn > 0.5 && vA <= 0.99) {
+    uint mc = texelFetch(uCode, vCell, 0).r;
+    if (mc != 255u) moss = mossOn(int(mc), false, vPos, d, base); // glowing moss underground
     base = blendStates(base, sc, vPos.xy * 16.0, uRainWet, 0.7 + 0.3 * sin(uTime * 20.0 + vPos.x * 3.0), glow);
     // Puddles (films that ripple, as wet): fine rings from steps, splashes and rain; no heave, no white water.
     float pw = smoothstep(0.55, 1.0, stateRipple(vCell, uRainWet)) * (1.0 - smoothstep(${GPU_WATER.fine[0]}.0, ${GPU_WATER.fine[1]}.0, d));
     if (pw > 0.01) n = normalize(n + vec3(-puddleRings(vPos.xy, px, uRainWet) * pw, 0.0));
   }
-  vec3 emit = base * glow;
+  vec3 emit = base * glow + moss;
   if (vA > 0.99) {
     float glint = d < 900.0 && h2(floor(vPos.xy * 0.5 + vec2(floor(uTime * 2.0), 0.0))) > 0.992 ? (1.4 * uDay + 0.3) * 0.31 : 0.0;
     base = mix(base * 0.75 + uHorizon * 0.25 + glint, vec3(${GPU_WATER.foam.join(', ')}), foam); // a quarter sky, lit like the ground; foam white

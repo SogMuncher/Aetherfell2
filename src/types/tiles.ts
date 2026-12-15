@@ -97,6 +97,8 @@ export interface TileInfo {
   readonly later?: TileLater<TileKind>;
   /** What breaking it drops, over its material's yield. */
   readonly yield?: YieldDef;
+  /** 0..1: how much glowing moss and fungus grows on it, floor and wall (content/glowMoss.ts); the rings of light from steps run through it. */
+  readonly moss?: number;
 }
 
 /** "Becomes X after N minutes" (content/tiles.ts names the tile by id; the table holds its code). */
