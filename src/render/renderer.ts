@@ -19,6 +19,7 @@ import type { Surface } from './vfx/glow';
 import { ViewGlider } from './entities/viewGlider';
 import { Particles } from './vfx/particles';
 import { Breaks } from './vfx/breaks';
+import { AirDust } from './vfx/airDust';
 import { GpuRenderer } from './gpu/gpuRenderer';
 import { Ripples } from './gpu/gpuWater';
 import { Tracks } from './vfx/tracks';
@@ -61,6 +62,7 @@ export class Renderer {
   readonly particles = new Particles();
   /** Dying bodies falling apart into their pixels. */
   private readonly breaks = new Breaks();
+  private readonly dust = new AirDust();
   private readonly world: ReadonlyTiles;
   private lightmap = new LightMap();
   private viewModel = new ViewModel();
@@ -229,6 +231,7 @@ export class Renderer {
     const craft = me?.aboard ?? me?.ride?.craft;
     const alphaOf = (e: Entity): number => (e.id === f.localId || (craft !== undefined && (e.id === craft || e.ride?.craft === craft || e.aboard === craft)) || (me?.actor?.holding ?? null) === e.id ? (f.selfAlpha ?? f.alpha) : f.alpha);
     this.lightmap.build(state, tiles, cx, cy, this.time, alphaOf, env);
+    this.dust.emit(this.particles, tiles, state.volume, env, { x: cx, y: cy, z: cz }, f.dt);
     const billboards = this.sprites.collect(p, state, tiles, f.localId, alphaOf, this.time, this.hitFlash, this.gpu.hiz.tester(cam));
     const wl = tiles.waterLevel(cx, cy);
     const underwater = me && cz < wl && tiles.ground(cx, cy) < wl ? Math.min(1, (wl - cz) * 2) : 0;
