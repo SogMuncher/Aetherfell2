@@ -152,7 +152,9 @@
   holds a land place's purse, safety, the party's standing there, empty seats and its last few events. Systems queue
   `state.queues.places` notes (raids `RaidDef.note`, sky calls `VoyageDef.note`, lost errands, deaths and their killers,
   quests done); `placeSystem` applies them and mends safety/standing every `every` ticks. Made on first event, host
-  only, saved with the land realm, never on the wire. Check: `placeSmoke.ts`.
+  only, saved with the land realm, never on the wire. A safe place gives an empty seat to a newcomer (`settle`: the seat
+  goes back on `Location.dropped`, `Location.kin` gives them a new name). Folk tell its fresh events (`social/placeTalk.ts`,
+  rumours) and greet by its mood (`talk.town`). Check: `placeSmoke.ts`.
 
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.

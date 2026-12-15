@@ -1,6 +1,7 @@
 // Town records: applies what happened at the land's places (raids, deaths, the party's deeds) and keeps the records by the clock
 import type { Entity, Ledger, Location, PlaceBook, PlaceNote, SimContext, SimSystem } from '../../types';
 import { thingDef, ticksPerHour } from '../../content';
+import { makeRng } from '../rng';
 
 /**
  * Other systems queue notes (state.queues.places); here each is applied once through its row of content/places.ts.
@@ -75,13 +76,27 @@ function upkeep(ctx: SimContext, L: Ledger): void {
   const { state, content } = ctx;
   const R = content.rules.places;
   const perDay = ticksPerHour(content) * 24;
-  for (const b of Object.values(L.books)) {
+  for (const [id, b] of Object.entries(L.books)) {
     const days = (state.tick - b.kept) / perDay;
     b.kept = state.tick;
     if (days <= 0) continue;
     b.safety = Math.min(1, b.safety + R.calm * days);
     b.standing = b.standing > 0 ? Math.max(0, b.standing - R.forget * days) : Math.min(0, b.standing + R.forget * days);
+    if (b.empty.length && b.safety >= R.settle.safety) settle(ctx, Number(id), b, days);
   }
+}
+
+/** A safe place takes in a newcomer to an empty seat now and then: remade from the seed with a name of their own as the party comes near. */
+function settle(ctx: SimContext, id: number, b: PlaceBook, days: number): void {
+  const { state, content } = ctx;
+  const loc = state.locations[id];
+  if (!loc || loc.id !== id) return;
+  const r = makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x2c1b3c6d) ^ state.tick) | 0 });
+  if (!r.chance(Math.min(1, content.rules.places.settle.perDay * days))) return;
+  const seat = b.empty.shift() as number;
+  (loc.kin ??= {})[seat] = (loc.kin[seat] ?? 0) + 1;
+  (loc.dropped ??= []).push(seat);
+  state.queues.places.push({ place: id, what: 'settled' });
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));

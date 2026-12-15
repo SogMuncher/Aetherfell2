@@ -5,6 +5,7 @@ import { moodWord, regard, reply } from './answers';
 import { partyChoice, partyOptions } from './party';
 import { barter, tradeView } from './trade';
 import { serviceAnswer, serviceOptions } from './services';
+import { placeMood } from './placeTalk';
 import { KEEPERS, dayPart, feelingOf, fillText, isNight, itemDef, keptDoorNear, pluralName, rainAt, skyOver, thingDef } from '../../content';
 
 /**
@@ -110,7 +111,7 @@ function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const r = regard(ctx, npc, pl);
   const tone = ctx.content.talk.tone;
   const curt = r < ctx.content.talk.charm.cold ? (tone.cold[npc.id % tone.cold.length] ?? '').trim() : '';
-  return curt ? `${curt} ${hour}` : `${hour}${flavour}${role}${mood}`;
+  return curt ? `${curt} ${hour}${placeMood(ctx, npc)}` : `${hour}${flavour}${role}${mood}${placeMood(ctx, npc)}`;
 }
 
 /** What a quest asks, in a few words for the journal ("Kill 3 wolves", "Bring 2 wolf pelts"). */

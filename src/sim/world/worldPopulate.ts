@@ -240,7 +240,8 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
   const { state } = ctx;
   const job = ctx.content.roles[role];
   const style = ctx.content.nameStyles[ctx.content.sites[loc.kind]?.folk ?? 'folk'];
-  const name = composeName(style, (list, slot) => list[(loc.id * 7 + idx * 3 + Math.max(0, slot) * 13) % list.length]).name || 'Nell';
+  const gen = loc.kin?.[idx] ?? 0;
+  const name = composeName(style, (list, slot) => list[(loc.id * 7 + idx * 3 + Math.max(0, slot) * 13 + gen * 17) % list.length]).name || 'Nell';
   const g = h.geometry;
   const home = { x: g.home.x + 0.5, y: g.home.y + 0.5 };
   const door = { out: { x: g.out.x + 0.5, y: g.out.y + 0.5 }, in: { x: g.in.x + 0.5, y: g.in.y + 0.5 }, room: g.interior };

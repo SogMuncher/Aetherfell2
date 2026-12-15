@@ -30,6 +30,8 @@ export interface Location {
   landmarks?: Record<string, Vec2>;
   /** Folk seats left out of a save (nothing lasting about them): remade from the seed as the party comes near. */
   dropped?: number[];
+  /** Newcomers who took a seat after its last holder died, by seat: they get their own name (sim/places). */
+  kin?: Record<number, number>;
 }
 
 export interface JournalEntry {

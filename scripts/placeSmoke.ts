@@ -6,6 +6,7 @@ import { realmPackOf } from '../src/sim/persistence/realmPack';
 import { SharedLogTracker } from '../src/net/messages';
 import { ticksPerHour } from '../src/content';
 import type { Entity, SimContext } from '../src/types';
+import { placeMood, placeNews } from '../src/sim/social/placeTalk';
 
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
@@ -57,6 +58,19 @@ if (v) {
   sim.state.tick -= 1;
   run(sim, 1);
   check('quiet days mend its safety', (b()?.safety ?? 0) > low + 0.3, `${low.toFixed(2)} -> ${b()?.safety.toFixed(2)}`);
+  // A newcomer takes the dead villager's seat, with a name of their own.
+  const oldName = folk?.npc?.name;
+  check('a safe place takes in a newcomer to the empty seat', seat !== undefined && !!l?.kin?.[seat] && !b()?.empty.includes(seat), `kin ${JSON.stringify(l?.kin)}`);
+  run(sim, 20 * 5);
+  const comer = [...sim.state.entities.values()].find((e) => e.npc?.locationId === l?.id && e.npc?.seat === seat && !e.dead);
+  check('they move in as the party is near, named anew', !!comer && comer.npc?.name !== oldName, `${oldName} -> ${comer?.npc?.name}`);
+  // Folk speak of what happened and of how the place feels.
+  const talker = [...sim.state.entities.values()].find((e) => e.npc?.locationId === l?.id && !e.dead);
+  const said = talker ? placeNews(ctx, talker, 0) : null;
+  check('folk tell of the place\'s latest events', !!said && /moved|killed|lost|raiders/i.test(said), said ?? '');
+  const bb = b();
+  if (bb) bb.standing = -0.9;
+  check('and say what the place thinks of the party', !!talker && placeMood(ctx, talker).length > 0, talker ? placeMood(ctx, talker) : '');
   // Kept with the land realm; nothing of it goes to friends.
   const pack = JSON.parse(JSON.stringify(realmPackOf(sim.state))) as { ledger?: { books: Record<string, unknown> } };
   check('the record is saved with the land', !!pack.ledger?.books[String(l?.id)]);
