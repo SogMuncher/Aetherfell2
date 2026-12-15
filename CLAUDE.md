@@ -17,8 +17,8 @@ traits, never ids. No theme packs, no per-feature special cases. Free to change 
 3. Read only: this file + the ONE area doc below. Find files with `grep -i <word> docs/CODE-MAP.md` (don't read it whole;
    it is generated and git-ignored: missing -> `npm run codemap`; never edit or commit it), then grep code and read only the lines you need.
    Never read whole big files or whole data tables.
-4. Files stay under ~300 lines, one purpose each, first line a `//` comment saying its purpose (CODE-MAP copies it).
-   Touching a file over 300 (`npm run codemap` lists them): split it first.
+4. One purpose per file, first line a `//` comment saying its purpose (CODE-MAP copies it). ~300 lines is a
+   reading-efficiency guideline, not a hard limit: split a big file only when that cuts what future work has to read.
 5. Keep this file and `docs/ARCHITECTURE.md` short. Changed an area -> update its doc in a few lines.
 6. Check with `npm run check <area>` (tsc + that area's checks, failures only; also refreshes CODE-MAP). Full run is CI's.
 7. Several threads share this folder: stay in your area. Two threads at most; one task per thread.
