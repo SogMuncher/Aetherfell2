@@ -5,7 +5,7 @@ import type { PlaceEventDef } from '../types';
 export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   raided: { safety: -0.45, take: 0.3, told: 'Raiders fell on us {when}. We are still counting what they took.' },
   skyRaided: { safety: -0.4, take: 0.25, told: 'The {by} came down out of the sky {when} and robbed us blind.' },
-  skyTrade: { coin: 30, safety: 0.05, told: 'Traders off the {by} came through {when}. Good silver changed hands.' },
+  skyTrade: { coin: 30, safety: 0.05, bring: 0.5, told: 'Traders off the {by} came through {when}. Good silver changed hands.' },
   skyResupply: { coin: 12, told: 'The {by} put in {when} for food. They paid fair.' },
   killed: { safety: -0.15, told: 'We lost one of ours to {by} {when}.' },
   murdered: { safety: -0.2, standing: -0.6, told: '{by} killed one of ours {when}. Nobody here forgets that.' },
@@ -13,5 +13,7 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   lost: { safety: -0.05, told: '{by} went out {when} and never came back.' },
   defended: { safety: 0.05, standing: 0.12, told: '{by} stood with us against the raiders {when}.' },
   settled: { told: 'A new family moved into the empty house {when}.' },
+  stocked: {},
+  hungry: { safety: -0.05, told: 'The larder ran dry {when}. We are on short rations.' },
   helped: { standing: 0.25, told: '{by} did us a good turn {when}.' },
 };

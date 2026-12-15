@@ -50,6 +50,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'burlapGlider', count: 1 },
       { id: 'plank', count: 8 },
     ],
+    yields: [{ id: 'plank', count: 2 }],
     trade: {
       favours: ['tool'],
       make: { recipes: ['make:staff:oak'], keep: 1, label: 'Make to order: {what} ({price}c)', price: 12, done: 'A good straight stave, then. It will be yours when it is planed.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
@@ -70,6 +71,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'firePot', count: 2 },
       { id: 'frostFlask', count: 2 },
     ],
+    yields: [{ id: 'healingDraught', count: 1 }, { id: 'antidote', count: 1 }],
     trade: { favours: ['potion', 'material'] },
     quests: [
       {
@@ -97,6 +99,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'antidote', count: 4 },
       { id: 'vigourTonic', count: 2 },
     ],
+    yields: [{ id: 'healingDraught', count: 1 }],
     trade: {
       favours: ['potion', 'food'],
       tend: {

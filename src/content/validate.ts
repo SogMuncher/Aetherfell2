@@ -199,7 +199,7 @@ export function validateContent(c: Content): string[] {
   if (share <= 0) out.push('sites: no kind of place has a chance above 0');
   for (const [id, r] of Object.entries(c.roles)) {
     const w = `role '${id}'`;
-    for (const s of r.stock) need(!!itemDef(c, s.id), w, `item '${s.id}'`);
+    for (const s of [...r.stock, ...(r.yields ?? [])]) need(!!itemDef(c, s.id), w, `item '${s.id}'`);
     for (const q of r.quests ?? []) {
       if (q.kind === 'cull') need(q.target in c.things, w, `thing '${q.target}'`);
       if (q.kind === 'fetch') need(q.item in c.items, w, `item '${q.item}'`);
@@ -209,6 +209,7 @@ export function validateContent(c: Content): string[] {
   }
   const ru = c.rules;
   need(ru.currency in c.items, 'rules', `currency item '${ru.currency}'`);
+  need(itemDef(c, ru.places.goods.food)?.category === 'food', 'rules.places.goods', `food item '${ru.places.goods.food}'`);
   for (const r of [ru.reactions.heat, ru.reactions.soak, ru.reactions.chill]) {
     need(r.status in c.statuses, 'rules.reactions', `status '${r.status}'`);
     if (r.longerWhile) need(r.longerWhile.status in c.statuses, 'rules.reactions', `status '${r.longerWhile.status}'`);

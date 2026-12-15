@@ -2,12 +2,13 @@
 import type { Entity, Ledger, Location, PlaceBook, PlaceNote, SimContext, SimSystem } from '../../types';
 import { thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
+import { keepStores, moveGoods } from './placeGoods';
 
 /**
  * Other systems queue notes (state.queues.places); here each is applied once through its row of content/places.ts.
  * A record is made the first time something happens at a place, so a place nothing touched costs nothing. Upkeep
- * (safety coming back, standing fading) runs every `rules.places.every` ticks over the records there are, never per
- * tick. Host only: records are saved with the land realm and never sent to friends.
+ * (safety coming back, standing fading, stores kept: placeGoods.ts) runs every `rules.places.every` ticks over the records there
+ * are, never per tick. Host only: records are saved with the land realm and never sent to friends.
  */
 export const placeSystem: SimSystem = (ctx: SimContext) => {
   const { state, content } = ctx;
@@ -22,7 +23,11 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
     for (const n of notes) apply(ctx, L, n);
     notes.length = 0;
   }
-  if (state.ledger && state.tick % content.rules.places.every === 0) upkeep(ctx, state.ledger);
+  if (state.tick % content.rules.places.every === 0) {
+    const L = (state.ledger ??= { books: {} });
+    upkeep(ctx, L);
+    keepStores(ctx, L, (id) => (state.locations[id]?.id === id ? bookFor(ctx, L, state.locations[id]) : undefined));
+  }
 };
 
 /** A place's record, made on first need with a purse sized by the folk living there now. */
@@ -47,6 +52,7 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
   if (def.standing) b.standing = clamp(b.standing + def.standing, -1, 1);
   if (n.seat !== undefined && !b.empty.includes(n.seat)) b.empty.push(n.seat);
+  if (n.goods?.length || def.bring || (def.take && b.goods)) moveGoods(ctx, b, n, def);
   if (!def.told) return;
   const day = state.weather.day;
   // The same thing by the same hand on the same day is one memory (a fight of many blows).

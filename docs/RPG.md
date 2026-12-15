@@ -155,6 +155,12 @@
   only, saved with the land realm, never on the wire. A safe place gives an empty seat to a newcomer (`settle`: the seat
   goes back on `Location.dropped`, `Location.kin` gives them a new name). Folk tell its fresh events (`social/placeTalk.ts`,
   rumours) and greet by its mood (`talk.town`). Check: `placeSmoke.ts`.
+- Town stores (`sim/places/placeGoods.ts`, `sim/stores.ts`, `rules.places.goods`): `PlaceBook.goods` is a place's common
+  store, kept up with the records' upkeep only while its folk are about (days since `fed`, at most `most`). Role
+  `yields` add to it, folk eat `eat` a day from its larder (dry: a `hungry` note and hungrier folk, who go hunting),
+  racks refill toward role `stock`. Errands with `store` categories bring their finds home; a row's `take` empties a
+  share, `bring` fills a share of what is lacking (sky traders). Crafters draw missing inputs from it. Prices
+  (`social/trade.ts` ask and bid) times `scarcity`: ((wanted+1)/(had+1))^`bite` within `price`. Check: `goodsSmoke.ts`.
 
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.
