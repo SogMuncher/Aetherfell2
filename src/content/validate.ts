@@ -312,5 +312,11 @@ export function validateContent(c: Content): string[] {
     if ((r.mark === 'place') !== !!r.sites) out.push(`${w}: a place raid names its sites, a road raid none`);
   }
   for (const [k, v] of Object.entries(c.voyages)) if (v.note) need(v.note in c.places, `voyage '${k}'`, `place note '${v.note}'`);
+  for (const [k, q] of Object.entries(c.eventQuests)) {
+    const w = `event quest '${k}'`;
+    for (const on of q.on) need(on in c.places, w, `place note '${on}'`);
+    for (const r of q.givers) need(r in c.roles, w, `role '${r}'`);
+    if (q.kind === 'fetch') need(!!q.item && (!!itemDef(c, q.item) || Object.values(c.items).some((i) => i.category === q.item)), w, `item or kind '${q.item}'`);
+  }
   return out;
 }

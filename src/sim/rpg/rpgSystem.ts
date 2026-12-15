@@ -1,6 +1,6 @@
 import type { Entity, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
 import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
-import { isDisabled, itemDef, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
+import { fillText, isDisabled, itemDef, kindCount, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
 import { outFrom, pickFromView, throwFromBag, throwHeld } from './throwing';
 import { heave, lift, tow } from './carrying';
@@ -163,16 +163,25 @@ function questProgress(ctx: SimContext): void {
       let most = 0;
       for (const id of Object.values(state.players)) {
         const inv = state.entities.get(id)?.actor?.inventory;
-        if (inv) most = Math.max(most, countItem(inv, q.targetKind));
+        if (inv) most = Math.max(most, kindCount(ctx.content, inv, q.targetKind));
       }
       q.progress = Math.min(q.needed, most);
     } else if (q.kind === 'explore' && q.progress < q.needed) {
       const since = q.since ?? 0;
       const found = state.locations.find((l) => l.kind === q.targetKind && l.discovered && (l.discoveredAt ?? -1) >= since);
       if (found) q.progress = q.needed;
+    } else if (q.kind === 'find' && q.at && q.progress < q.needed && (q.realm ?? 'overworld') === state.realm) {
+      // Find: a traveller reaches the spot in its realm.
+      const { x, y } = q.at;
+      const reach = ctx.content.rules.places.quests.reach;
+      for (const id of Object.values(state.players)) {
+        const p = state.entities.get(id);
+        if (p && Math.hypot(p.pos.x - x, p.pos.y - y) < reach) q.progress = q.needed;
+      }
     }
     if (before < q.needed && q.progress >= q.needed) {
-      const text = q.kind === 'fetch' ? `Quest: you have what ${q.giverName} asked for. Bring it back.` : `Quest: you found ${q.what ?? 'the place'}. Return to ${q.giverName}.`;
+      const found = q.event ? ctx.content.eventQuests[q.event]?.found : undefined;
+      const text = q.kind === 'fetch' ? `Quest: you have what ${q.giverName} asked for. Bring it back.` : found ? `Quest: ${fillText(found, { by: q.targetKind })}` : `Quest: you found ${q.what ?? 'the place'}. Return to ${q.giverName}.`;
       state.journal.push({ tick: state.tick, day: state.weather.day, text });
       ctx.emit({ type: 'journal', text });
     }

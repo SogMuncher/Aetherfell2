@@ -161,6 +161,12 @@
   racks refill toward role `stock`. Errands with `store` categories bring their finds home; a row's `take` empties a
   share, `bring` fills a share of what is lacking (sky traders). Crafters draw missing inputs from it. Prices
   (`social/trade.ts` ask and bid) times `scarcity`: ((wanted+1)/(had+1))^`bite` within `price`. Check: `goodsSmoke.ts`.
+- Event quests (`sim/places/placeQuests.ts`, rows in `content/eventQuests.ts`, `rules.places.quests`): at upkeep a place
+  whose folk are about turns its newest fresh unasked log event (raided, hungry, lost...) into one quest at a time
+  (`PlaceBook.quest`), given by the first folk whose job a row names; reward set aside from the purse. Kinds: cull
+  (rout the raiders: `foe`, `n` kept on the event), fetch of an item or a kind (`food`; handed goods go to the store),
+  find (reach `at` in `realm`). Done, lost or untaken for `stale` days: dropped from `state.quests`. Talk in
+  `social/questTalk.ts` (options carry the quest id). Check: `eventQuestSmoke.ts`.
 
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.

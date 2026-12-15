@@ -50,6 +50,25 @@ export function fits(c: Content, take: RecipeTake, id: string): boolean {
   return take.item !== undefined ? take.item === id : !!take.tag && !!itemDef(c, id)?.tags?.includes(take.tag);
 }
 
+/** How many of an item, or of a kind of item (`food`), are in a stack. */
+export const kindCount = (c: Content, inv: readonly ItemStack[], target: string): number =>
+  inv.reduce((n, s) => n + (s.id === target || itemDef(c, s.id)?.category === target ? s.count : 0), 0);
+
+/** Takes `count` of an item or kind of item out of a stack and returns what was taken (check `kindCount` first). */
+export function takeKind(c: Content, inv: ItemStack[], target: string, count: number): ItemStack[] {
+  const out: ItemStack[] = [];
+  let left = count;
+  for (const s of [...inv]) {
+    if (left <= 0) break;
+    if (s.id !== target && itemDef(c, s.id)?.category !== target) continue;
+    const n = Math.min(left, s.count);
+    removeItem(inv, s.id, n);
+    out.push({ id: s.id, count: n });
+    left -= n;
+  }
+  return out;
+}
+
 /** How many of a recipe input you have: in your bag, and in the cart you pull (`cart`, its stored goods). */
 export function haveFor(c: Content, e: Entity, take: RecipeTake, cart: readonly ItemStack[] = []): number {
   return [...bagOf(e), ...cart].reduce((n, s) => n + (fits(c, take, s.id) ? s.count : 0), 0);
