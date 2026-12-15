@@ -1,6 +1,6 @@
 // Which underworld biome a hall node lies in, and which room its hall is: rolled from the seed, swayed by the land above
 import type { RealmDef, UnderBiomeDef, UnderRoomDef } from '../../types';
-import { CONTENT } from '../../content';
+import { CONTENT, latticeRealmDef } from '../../content';
 import { hash2, valueNoise } from './noise';
 import { landOf } from './terrain';
 import { PITCH } from './underPlan';
@@ -24,7 +24,7 @@ export interface NodeBiome {
 const cache = new Map<number, NodeBiome>();
 let cacheSeed = Number.NaN;
 
-const lattice = (): Lattice | undefined => CONTENT.realms['underworld']?.lattice;
+const lattice = (): Lattice | undefined => latticeRealmDef(CONTENT)?.lattice;
 
 /** The biome of hall node (i, j). */
 export function biomeOf(seed: number, i: number, j: number): NodeBiome {

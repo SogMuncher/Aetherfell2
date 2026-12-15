@@ -3,7 +3,7 @@
  * horizon (or the cloud you stand in) so far land always fades into the sky behind it. Every drawer reads this one Env.
  */
 import type { SimState } from '../types';
-import { CONTENT, overcastAt, rainAt, sunAngle } from '../content';
+import { CONTENT, latticeRealmDef, overcastAt, rainAt, sunAngle } from '../content';
 import { skylightsNear } from '../sim/world/skylights';
 import { underFloor } from '../sim/world/underSpot';
 import { FLASH_LIGHT } from '../content/flashLight';
@@ -105,7 +105,7 @@ function skylit(out: Env, S: SkylightDef, state: SimState, flash: number, x: num
   const above = openEnv(state, flash, x, y, sight, z);
   let k = 0;
   const floor = underFloor();
-  const shell = CONTENT.realms['underworld']?.lattice?.shell ?? 2;
+  const shell = latticeRealmDef(CONTENT)?.lattice?.shell ?? 2;
   for (const s of near) {
     k = Math.max(k, 1 - smooth(S.light.reach * 0.4, S.light.reach, Math.hypot(s.cx - x, s.cy - y) - s.r));
     out.holes.push({ x: s.cx, y: s.cy, z: floor + s.ceil - 0.5, radius: S.light.fill.radius });
