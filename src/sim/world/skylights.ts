@@ -2,7 +2,7 @@
 import type { Chunk, RealmDef } from '../../types';
 import { CHUNK_SIZE } from '../../types';
 import { TILES, tileCode } from '../../content/tiles';
-import { CONTENT } from '../../content';
+import { CONTENT, latticeRealmDef } from '../../content';
 import { hash2, valueNoise } from './noise';
 import { landOf } from './terrain';
 import { wayHit } from './roads';
@@ -35,7 +35,7 @@ export interface Skylight {
   cracks: { angle: number; len: number; wob: number }[];
 }
 
-export const skylightDef = (): Skylights | undefined => CONTENT.realms['underworld']?.lattice?.skylights;
+export const skylightDef = (): Skylights | undefined => latticeRealmDef(CONTENT)?.lattice?.skylights;
 
 /**
  * The land a chunk's skylights read (openSkylights asks the halls round its middle, and each that may hold one checks the
@@ -152,7 +152,7 @@ export function shaftAt(seed: number, x: number, y: number): { lining: boolean; 
   const dx = x + 0.5 - s.cx;
   const dy = y + 0.5 - s.cy;
   const d = Math.hypot(dx, dy);
-  const top = s.r + (S.chimney + (CONTENT.realms['underworld']?.lattice?.shell ?? 2)) * S.flare;
+  const top = s.r + (S.chimney + (latticeRealmDef(CONTENT)?.lattice?.shell ?? 2)) * S.flare;
   if (d > top + 1.5) return NONE;
   // The rim keeps a metre of rock at least; the shaft stays inside the hall's walls.
   const inside = Math.abs(dx) <= s.hx - 0.5 && Math.abs(dy) <= s.hy - 0.5;

@@ -1,5 +1,6 @@
 // Where an errand leads, from the seed: the road to a neighbouring place, a spot in the wild where prey lives, or a way down
 import type { Content, ErrandDef, Location, Rng, ThingId, Vec2 } from '../../types';
+import { latticeRealm } from '../../content';
 import { landOf } from './terrain';
 import { REGION_SIZE } from './siteKinds';
 import { siteShape } from './siteShape';
@@ -59,7 +60,8 @@ export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location,
   const down = wayDownNear(seed, home.x, home.y, def.range[1]);
   if (!down) return null;
   // Down the stair, then on through the deep to a spot as far below as they dare.
-  const realm = def.realm ?? 'underworld';
+  const realm = def.realm ?? latticeRealm(c);
+  if (realm === undefined) return null;
   const a = rng.range(0, Math.PI * 2);
   const d = rng.range(0.15, 1) * (c.realms[realm]?.lattice?.depth?.far ?? 800);
   const spot = { x: down.x + Math.cos(a) * d, y: down.y + Math.sin(a) * d };

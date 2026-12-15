@@ -30,6 +30,7 @@ import { SHIP_PROPS } from './shipProps';
 import { SHIP_DECK_ART } from './shipDeckProps';
 import { UNDER_PROPS } from './propsUnder';
 import { REALMS } from './realms';
+export { latticeRealm, latticeRealmDef } from './realms';
 import { ROLES } from './roles';
 import { TOWN_ROLES } from './rolesTown';
 import { TOWN_THINGS } from './thingsTown';

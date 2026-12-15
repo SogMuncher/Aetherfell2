@@ -1,5 +1,5 @@
 import type { RealmDef, TileKind, UnderBiomeDef } from '../../types';
-import { CONTENT } from '../../content';
+import { CONTENT, latticeRealmDef } from '../../content';
 import { tileCode, TILES } from '../../content/tiles';
 import { hash2, valueNoise } from './noise';
 import { landOf } from './terrain';
@@ -48,8 +48,8 @@ export interface UnderSpot {
 
 type Lattice = NonNullable<RealmDef['lattice']>;
 const FALLBACK: Lattice = { tile: 'caveRock', shell: 2, corridor: 4, hall: 7, way: { widen: 1, height: [4, 6, 9] }, water: { bank: 3, height: 6, rise: 0.4, max: 18, sink: 0.35, depth: 2.4 } };
-const lattice = (): Lattice => CONTENT.realms['underworld']?.lattice ?? FALLBACK;
-export const underFloor = (): number => CONTENT.realms['underworld']?.floor ?? 2;
+const lattice = (): Lattice => latticeRealmDef(CONTENT)?.lattice ?? FALLBACK;
+export const underFloor = (): number => latticeRealmDef(CONTENT)?.floor ?? 2;
 
 const make = (spot: Spot, ceil: number, wall: TileKind, tile: TileKind | null = null): UnderSpot => ({ spot, ceil, bed: underFloor(), level: Number.NaN, tile, deck: null, wall, upper: -1, upperTile: wall, tier: null });
 

@@ -1,5 +1,5 @@
 // How deep a spot of the underworld is: 0 at a way out (a place's stair down), 1 at `lattice.depth.far` m or more from the nearest
-import { CONTENT } from '../../content';
+import { CONTENT, latticeRealm } from '../../content';
 import { landOf } from './terrain';
 import { REGION_SIZE, siteSpot } from './sites';
 import { featureRoll } from './siteKinds';
@@ -38,7 +38,8 @@ function waysNear(seed: number, rx: number, ry: number, far: number): number[] {
 }
 
 /** 0..1 at (x, y) for a realm whose lattice has `depth`; 0 when it has none. */
-export function underDepth(seed: number, x: number, y: number, realm = 'underworld'): number {
+export function underDepth(seed: number, x: number, y: number, realm = latticeRealm(CONTENT)): number {
+  if (realm === undefined) return 0;
   const far = CONTENT.realms[realm]?.lattice?.depth?.far;
   if (!far) return 0;
   const pts = waysNear(seed, Math.floor(x / REGION_SIZE), Math.floor(y / REGION_SIZE), far);

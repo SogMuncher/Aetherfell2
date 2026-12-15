@@ -1,7 +1,7 @@
 // The underworld's chunks: tiles, water and ground from `underAt`, a sealed rock roof as 3D cells, hall spots, far sampler
 import type { Chunk, SamplerSource, TileKind, Volume, WorldSample, WorldSampler } from '../../types';
 import { CHUNK_SIZE, shapeByte } from '../../types';
-import { CONTENT } from '../../content';
+import { CONTENT, latticeRealmDef } from '../../content';
 import { shapeId } from '../../content/shapes';
 import { tileCode, TILES } from '../../content/tiles';
 import { hash2 } from './noise';
@@ -77,7 +77,7 @@ export function generateLatticeChunk(seed: number, cx: number, cy: number): Chun
  * get above the rock. Decks over water are laid here too. Living rock itself is a tile wall far taller than any roof.
  */
 export function roofLatticeChunk(volume: Volume, seed: number, cx: number, cy: number): void {
-  const L = CONTENT.realms['underworld']?.lattice;
+  const L = latticeRealmDef(CONTENT)?.lattice;
   const floor = underFloor();
   const solid = shapeByte(CUBE, 0);
   const W = CHUNK_SIZE + 2;

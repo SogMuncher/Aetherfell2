@@ -22,7 +22,7 @@ const EVERY = 2;
  */
 export const raidSystem: SimSystem = (ctx: SimContext) => {
   const { state } = ctx;
-  if (state.tick % (EVERY * TICK_RATE) !== 0 || state.realm !== 'overworld') return;
+  if (state.tick % (EVERY * TICK_RATE) !== 0 || ctx.content.realms[state.realm]?.ground !== 'surface') return;
   // Time up: the survivors make off the way they came (and are gone once nobody is near: their own `despawn`).
   for (const e of state.entities.values()) {
     const r = e.ai?.raid;

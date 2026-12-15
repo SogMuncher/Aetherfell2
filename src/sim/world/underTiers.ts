@@ -1,6 +1,6 @@
 // Stacked floors in underworld halls: which upper decks stand over a tile, and which flight of a stair or ramp climbs it
 import type { UnderRoomDef } from '../../types';
-import { CONTENT } from '../../content';
+import { CONTENT, latticeRealmDef } from '../../content';
 import { hash2 } from './noise';
 import { landOf } from './terrain';
 import { nodeKey, PITCH, planFor } from './underPlan';
@@ -64,7 +64,7 @@ export function tierPlan(seed: number, g: InHall): Full | null {
 /** True when no river of the land nor a place's cave reaches into the hall (either would take tiles out of its floors). */
 function clear(seed: number, g: InHall): boolean {
   const land = landOf(seed);
-  const bank = CONTENT.realms['underworld']?.lattice?.water.bank ?? 3;
+  const bank = latticeRealmDef(CONTENT)?.lattice?.water.bank ?? 3;
   const caverns = planFor(seed, g.i, g.j).caverns;
   for (let y = g.h.cy - g.h.hy; y <= g.h.cy + g.h.hy; y += 2) {
     for (let x = g.h.cx - g.h.hx; x <= g.h.cx + g.h.hx; x += 2) {

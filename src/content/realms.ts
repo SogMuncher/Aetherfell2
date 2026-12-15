@@ -1,4 +1,4 @@
-import type { RealmDef, RealmId } from '../types';
+import type { Content, RealmDef, RealmId } from '../types';
 import { UNDER_BIOMES } from './underBiomes';
 
 /**
@@ -84,4 +84,16 @@ export const REALMS: Record<RealmId, RealmDef> = {
     gather: 8,
     mood: { murk: 1, ruin: 0.6 },
   },
+};
+
+/** The realm laid out as a lattice of halls beneath the land, if any: found by its `lattice`, never by name. */
+export function latticeRealm(content: Pick<Content, 'realms'>): RealmId | undefined {
+  for (const id in content.realms) if (content.realms[id]?.lattice) return id;
+  return undefined;
+}
+
+/** That realm's definition (its lattice, floor, skylights). */
+export const latticeRealmDef = (content: Pick<Content, 'realms'>): RealmDef | undefined => {
+  const id = latticeRealm(content);
+  return id === undefined ? undefined : content.realms[id];
 };

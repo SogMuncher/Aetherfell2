@@ -37,6 +37,7 @@
   realms as above; otherwise the goers leave as a `Departure` (their bodies, followers and what they hold) for whoever
   runs the other realm (`Simulation.arrive`), and the rest play on (docs/AUTHORITY.md, split travel).
 - `RealmDef.ground`: `'surface'` or `'lattice'` (the underworld, 1:1 under the land, roof = 3D cells).
+  Code finds the lattice realm by its data (`latticeRealm`/`latticeRealmDef`), never by its name.
   Dispatch points: `WorldTiles.chunk()` and `Simulation.regenChunk()`.
 - The underworld is the land read again (`underSpot.ts` `underAt`, data `RealmDef.lattice` + `SiteDef.under`):
   rivers/lakes run on below with shores (a way crossing them = a deck of its bridge tile); places with `under.cavern`
