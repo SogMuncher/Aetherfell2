@@ -1,6 +1,7 @@
 import type { CheatArg, CheatDef, CheatZap, HandlingTune, SwingDir } from '../types';
 import { SWING_DIRS } from '../types/input';
 import { REALMS } from './realms';
+import { GROUPS } from './groups';
 
 /** Held-item handling numbers the cheats can set: name, help, and the slider's top and step. */
 const ANGLE_TUNES = [
@@ -115,12 +116,12 @@ export const CHEATS: readonly CheatDef[] = [
   },
   { id: 'build', group: 'World', name: 'Build a building', help: 'Raises the chosen building a few steps ahead of you, door facing you. Trees in its way come down.', arg: { kind: 'structure' }, action: { type: 'build', distance: 8 } },
   {
-    id: 'skyShip',
+    id: 'callGroup',
     group: 'World',
-    name: 'Call a sky ship',
-    help: 'One of the sky companies (traders, adventurers or raiders) flies past you a few hundred metres off, crew and all.',
-    arg: { kind: 'choice', options: [{ value: 'traders', label: 'Traders' }, { value: 'adventurers', label: 'Adventurers' }, { value: 'raiders', label: 'Raiders' }] },
-    action: { type: 'callFleet' },
+    name: 'Call a travelling group',
+    help: 'A group of the chosen kind goes past you: a sky company flies by a few hundred metres off, crew and all; a band on foot comes by a stone\'s throw away.',
+    arg: { kind: 'choice', options: Object.keys(GROUPS).map((k) => ({ value: k, label: k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()) })) },
+    action: { type: 'callGroup' },
   },
   { id: 'spawn', group: 'World', name: 'Spawn creature', help: 'Brings the chosen creature to life a few steps in front of you.', arg: { kind: 'creature' }, action: { type: 'spawn', distance: 5 } },
   { id: 'horde', group: 'World', name: 'Spawn a pack', help: 'Six of the chosen creature in a ring ahead of you.', arg: { kind: 'creature' }, action: { type: 'spawn', distance: 8, count: 6 } },

@@ -1,10 +1,10 @@
-// A sky company near a player: its ship and crew built where its unit is, flown along its voyage for real, and folded back into a unit once nobody is near
-import type { CraftDef, Entity, Fleet, SimContext, Vec2 } from '../../types';
+// The sky way of a travelling group: near a player its ship and crew are built where its record is, flown along its journey for real, and folded back into the record once nobody is near
+import type { CraftDef, Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
 import { thingDef } from '../../content';
 import { buildCraft } from './craftBuild';
 import { aboard } from './craftMotion';
 import { crewShip } from './crewBuild';
-import { arrive, finish, legTicks, lose, unitAt } from './skyVoyage';
+import { arrive, finish, groupAt, legTicks, lose } from '../groupClock';
 
 /** The highest ground (or roof) round a spot, about a ship's length across: what a ship built there must clear. */
 function groundAround(ctx: SimContext, p: Vec2): number {
@@ -70,8 +70,8 @@ export function clearSpot(ctx: SimContext, cd: CraftDef, p: Vec2, yaw: number): 
 }
 
 /** Where its helmsman is taking it now: its leg's end, or where it waits (held or set down there). */
-function setCourse(ctx: SimContext, f: Fleet, ship: Entity): void {
-  const v = ctx.content.voyages[f.voyage];
+function setCourse(ctx: SimContext, f: Group, ship: Entity): void {
+  const v = ctx.content.journeys[f.journey];
   if (!ship.craft) return;
   ship.craft.course = f.stage === 'out' ? { x: f.to.x, y: f.to.y, land: !!v?.land, ...(f.high ? { high: f.high } : {}) } : { x: ship.pos.x, y: ship.pos.y, land: !!v?.land };
 }
@@ -83,9 +83,9 @@ function handsOf(ctx: SimContext, ship: Entity): Entity[] {
   return out;
 }
 
-/** Set down there: the voyage's `ashore` posts go ashore, toward the place (`on`); or everyone is called back aboard. */
-function shore(ctx: SimContext, f: Fleet, ship: Entity, on: boolean): void {
-  const v = ctx.content.voyages[f.voyage];
+/** Set down there: the journey's `ashore` posts go ashore, toward the place (`on`); or everyone is called back aboard. */
+function shore(ctx: SimContext, f: Group, ship: Entity, on: boolean): void {
+  const v = ctx.content.journeys[f.journey];
   const l = on && v?.to === 'place' && f.target !== undefined ? ctx.state.locations[f.target] : undefined;
   const a = l ? Math.atan2(l.pos.y - ship.pos.y, l.pos.x - ship.pos.x) : ship.angle;
   for (const o of handsOf(ctx, ship)) {
@@ -103,15 +103,15 @@ function shore(ctx: SimContext, f: Fleet, ship: Entity, on: boolean): void {
   }
 }
 
-/** Builds a company's ship and crew where its unit is now, the helmsman at the wheel, bound where its voyage takes it. */
-export function materialize(ctx: SimContext, f: Fleet): Entity | null {
+/** Builds a company's ship and crew where its record is now, the helmsman at the wheel, bound where its journey takes it. */
+function materialize(ctx: SimContext, f: Group): Entity | null {
   const { content, state } = ctx;
-  const crew = content.crews[f.crew];
-  const cd = crew ? thingDef(content, crew.ship).craft : undefined;
+  const crew = content.groups[f.kind]?.ship;
+  const cd = crew ? thingDef(content, crew.thing).craft : undefined;
   if (!crew || !cd) return null;
-  const v = content.voyages[f.voyage];
+  const v = content.journeys[f.journey];
   // Set down there: on open ground near its spot, not on a roof or a tree.
-  const unit = unitAt(f, state.tick);
+  const unit = groupAt(f, state.tick);
   const yaw = f.stage === 'out' ? Math.atan2(f.to.y - unit.y, f.to.x - unit.x) : (f.id * 2.399) % (Math.PI * 2);
   const at = f.stage === 'there' && v?.land ? clearSpot(ctx, cd, unit, yaw) : unit;
   if (f.stage === 'there') f.to = { ...at };
@@ -120,9 +120,9 @@ export function materialize(ctx: SimContext, f: Fleet): Entity | null {
   const landed = f.stage === 'there' && !!v?.land && ctx.tiles.loaded(at.x, at.y);
   const z = landed ? ctx.tiles.ground(at.x, at.y) + cd.clearance + 2.5 : Math.max(groundAround(ctx, at) + cd.called.cruise, f.stage === 'out' ? (f.high ?? 0) : 0);
   // Built with its pivot at the unit's spot: the hull reaches back and to the sides from there.
-  const ship = buildCraft(ctx, crew.ship, at.x, at.y, z, yaw);
+  const ship = buildCraft(ctx, crew.thing, at.x, at.y, z, yaw);
   if (!ship) return null;
-  const hands = crewShip(ctx, ship, f.crew);
+  const hands = crewShip(ctx, ship, f.kind);
   for (const o of state.entities.values()) {
     if (o.ride?.craft !== ship.id || !o.control) continue;
     const st = thingDef(content, o.def).station;
@@ -131,14 +131,14 @@ export function materialize(ctx: SimContext, f: Fleet): Entity | null {
     const helm = hands.find((h) => h.crew && content.crewPosts[h.crew.post]?.works);
     if (st?.works && helm) o.control.by = helm.id;
   }
-  f.live = ship.id;
+  f.live = [ship.id];
   setCourse(ctx, f, ship);
   if (f.stage === 'there') shore(ctx, f, ship, true);
   return ship;
 }
 
 /** The ship, its fittings, crew and anything aboard or held by them leave the world: the company is a unit again. */
-export function fold(ctx: SimContext, f: Fleet, ship: Entity): void {
+export function fold(ctx: SimContext, f: Group, ship: Entity): void {
   const { state } = ctx;
   const gone = new Set<number>([ship.id]);
   for (const o of state.entities.values()) {
@@ -167,12 +167,12 @@ function heldUp(ctx: SimContext, ship: Entity, cd: CraftDef): boolean {
 
 /**
  * One look at a company whose ship is about: lost if the ship is gone or nobody of its crew is left (the ship stays,
- * free for the taking); its voyage moved on as the ship arrives and its stay runs out; folded once nobody is near.
+ * free for the taking); its journey moved on as the ship arrives and its stay runs out; folded once nobody is near.
  * Returns false once it is a unit again (or lost).
  */
-export function keepLive(ctx: SimContext, f: Fleet, players: readonly Entity[]): boolean {
+function keepLive(ctx: SimContext, f: Group, players: readonly Entity[]): boolean {
   const { state, content } = ctx;
-  const ship = f.live === undefined ? undefined : state.entities.get(f.live);
+  const ship = f.live?.[0] === undefined ? undefined : state.entities.get(f.live[0]);
   if (!ship?.craft || ship.dead) {
     lose(ctx, f);
     return false;
@@ -183,15 +183,16 @@ export function keepLive(ctx: SimContext, f: Fleet, players: readonly Entity[]):
     lose(ctx, f);
     return false;
   }
-  const R = content.rules.skies;
-  const v = content.voyages[f.voyage];
+  const R = content.rules.groups.ship;
+  const reach = content.rules.groups.ways[content.groups[f.kind]?.way ?? '']?.fold ?? 0;
+  const v = content.journeys[f.journey];
   const p = ship.pos;
   if (f.stage === 'out') {
     // Hunting: it follows its prey's ship or unit.
-    const prey = v?.to === 'prey' ? state.skies?.fleets.find((o) => o.id === f.target && !o.lost) : undefined;
+    const prey = v?.to === 'prey' ? state.groups?.list.find((o) => o.id === f.target && !o.lost) : undefined;
     if (prey) {
-      const ps = prey.live !== undefined ? state.entities.get(prey.live) : undefined;
-      f.to = ps ? { x: ps.pos.x, y: ps.pos.y } : unitAt(prey, state.tick);
+      const ps = prey.live?.[0] !== undefined ? state.entities.get(prey.live[0]) : undefined;
+      f.to = ps ? { x: ps.pos.x, y: ps.pos.y } : groupAt(prey, state.tick);
       setCourse(ctx, f, ship);
     }
     // Coming in to land: its spot moved to open ground once in sight of it (a clear spot is its own).
@@ -232,8 +233,11 @@ export function keepLive(ctx: SimContext, f: Fleet, players: readonly Entity[]):
       setCourse(ctx, f, ship);
     }
   }
-  const near = players.some((o) => o.aboard === ship.id || (o.player?.station != null && state.entities.get(o.player.station)?.ride?.craft === ship.id) || Math.hypot(o.pos.x - p.x, o.pos.y - p.y) < R.fold);
+  const near = players.some((o) => o.aboard === ship.id || (o.player?.station != null && state.entities.get(o.player.station)?.ride?.craft === ship.id) || Math.hypot(o.pos.x - p.x, o.pos.y - p.y) < reach);
   if (near) return true;
   fold(ctx, f, ship);
   return false;
 }
+
+/** Ships and their crews, for the travelling groups of the sky. */
+export const skyWay: GroupWay = { make: (ctx, g) => !!materialize(ctx, g), keep: keepLive };

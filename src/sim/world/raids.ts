@@ -1,9 +1,9 @@
 // Raids (content/raids.ts): now and then a band of raiders gathers out of sight and makes for a traveller on the road or a settlement.
-import type { Band, Entity, Location, RaidDef, SimContext, SimSystem, Vec2 } from '../../types';
+import type { Group, Entity, Location, RaidDef, SimContext, SimSystem, Vec2 } from '../../types';
 import { TICK_RATE } from '../../types';
 import { isDark } from '../../content';
 import { makeRng } from '../rng';
-import { bandNear, struck } from '../bandsNear';
+import { groupNear, struck } from '../groupClock';
 
 /** Raids roll their own dice (from the seed and tick), so looking for one never shifts what the shared `ctx.rng` gives other systems. */
 let rolled: { ctx: SimContext; tick: number; r: ReturnType<typeof makeRng> } | null = null;
@@ -38,13 +38,13 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
     if (def.mark === 'road') {
       for (const pl of players) if (dice(ctx).chance(p) && onWay(ctx, def, pl)) raid(ctx, def, pl);
     } else {
-      // A raid on a place comes from a band of its kind about (content/bands.ts): one bound there falls on it, one near may.
-      const kind = Object.keys(ctx.content.bands).find((k) => ctx.content.bands[k]?.member === def.band[0]?.thing);
+      // A raid on a place comes from a group of its folk about that goes raiding on foot (content/groups.ts): one bound there falls on it, one near may.
+      const kind = Object.keys(ctx.content.groups).find((k) => ctx.content.groups[k]?.member === def.band[0]?.thing && !!ctx.content.groups[k]?.journeys.some((j) => ctx.content.journeys[j]?.raid));
       for (const l of state.locations) {
         if (!l.populated || !def.sites?.includes(l.kind) || !players.some((pl) => Math.hypot(pl.pos.x - l.pos.x, pl.pos.y - l.pos.y) < l.radius + 60)) continue;
-        const b = kind ? bandNear(state, kind, l.pos, ctx.content.rules.bands.reach) : undefined;
+        const b = kind ? groupNear(state, kind, l.pos, ctx.content.rules.groups.raid.reach) : undefined;
         if (kind && !b) continue;
-        const due = !!b && b.stage === 'there' && !b.hit && b.target === l.id && ctx.content.trips[b.trip]?.raid === def.name;
+        const due = !!b && b.stage === 'there' && !b.hit && b.target === l.id && ctx.content.journeys[b.journey]?.raid === def.name;
         if (due && b?.live?.length) charge(ctx, def, l, b);
         else if (due || dice(ctx).chance(p)) raid(ctx, def, l, b);
       }
@@ -53,7 +53,7 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
 };
 
 /** Starts a raid on a traveller (a road raid) or a place now; how many raiders it set off (0: none, too many about already or no room). */
-export function raid(ctx: SimContext, def: RaidDef, on: Entity | Location, band?: Band): number {
+export function raid(ctx: SimContext, def: RaidDef, on: Entity | Location, band?: Group): number {
   const place = 'kind' in on && 'radius' in on && 'populated' in on ? (on as Location) : null;
   const mark = place ? (place.landmarks?.['square'] ?? place.pos) : on.pos;
   const at = place ? edgeStart(ctx, def, place) : roadStart(ctx, def, mark);
@@ -61,7 +61,7 @@ export function raid(ctx: SimContext, def: RaidDef, on: Entity | Location, band?
 }
 
 /** A raid begins: the band gathers at `at` and makes for `mark`. */
-function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Location | null, prey: number | undefined, band?: Band): number {
+function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Location | null, prey: number | undefined, band?: Group): number {
   const kinds = new Set(def.band.map((b) => b.thing));
   let near = 0;
   for (const o of ctx.query.near(mark.x, mark.y, 120)) if (kinds.has(o.def) && !o.dead) near++;
@@ -100,7 +100,7 @@ function untilOf(ctx: SimContext, def: RaidDef): number {
 }
 
 /** A band about for real falls on the place it came to: its own members raid it, no new ones are made. */
-function charge(ctx: SimContext, def: RaidDef, l: Location, b: Band): void {
+function charge(ctx: SimContext, def: RaidDef, l: Location, b: Group): void {
   const mark = l.landmarks?.['square'] ?? l.pos;
   const until = untilOf(ctx, def);
   let n = 0;

@@ -148,14 +148,16 @@ for (let t = 0; t < 40; t++) {
 }
 check('when you go ashore they climb down after you and follow on foot', mate.aboard !== own.id && !mate.crew && Math.abs(mate.z - sim.tiles.ground(mate.pos.x, mate.pos.y)) < 0.5 && Math.hypot(mate.pos.x - me.pos.x, mate.pos.y - me.pos.y) < 12, `${mate.aboard} ${mate.crew?.post} ${(mate.z - sim.tiles.ground(mate.pos.x, mate.pos.y)).toFixed(1)} m up, ${Math.hypot(mate.pos.x - me.pos.x, mate.pos.y - me.pos.y).toFixed(1)} m off`);
 // Every company on its own kind of ship finds its posts, and every ship's walkways run over deck.
-for (const [name, def] of Object.entries(CONTENT.crews)) {
+for (const [name, group] of Object.entries(CONTENT.groups)) {
+  const def = group.ship;
+  if (!def) continue;
   for (const o of [...s.entities.values()]) {
     if (o.craft) s.volume.dropFrame(o.id);
     if (o.craft || o.ride || o.crew) s.entities.delete(o.id);
   }
-  const kd = thingDef(CONTENT, def.ship).craft;
-  const it = kd && buildCraft(ctx, def.ship, kx, ky, sim.tiles.ground(kx, ky) + 30, 0);
-  if (!it || !kd?.walk) throw new Error(`no ${def.ship}`);
+  const kd = thingDef(CONTENT, def.thing).craft;
+  const it = kd && buildCraft(ctx, def.thing, kx, ky, sim.tiles.ground(kx, ky) + 30, 0);
+  if (!it || !kd?.walk) throw new Error(`no ${def.thing}`);
   for (const f of s.entities.values()) if (f.ride?.craft === it.id && f.def === 'fuelTank' && f.control) f.control.v = 900;
   run(0.5);
   const at = (p: readonly number[]): { x: number; y: number } => {
@@ -180,6 +182,6 @@ for (const [name, def] of Object.entries(CONTENT.crews)) {
     for (const e of company) if (atPost(ctx, e)) seen.add(e);
   }
   const lost = company.filter((e) => !seen.has(e));
-  check(`the ${name} on their ${def.ship} each find a post, along walkways that run over deck`, bad.length === 0 && lost.length === 0 && company.length === def.posts.length, `links off deck ${JSON.stringify(bad)}, lost ${lost.map((e) => e.crew?.post).join(',')}`);
+  check(`the ${name} on their ${def.thing} each find a post, along walkways that run over deck`, bad.length === 0 && lost.length === 0 && company.length === def.posts.length, `links off deck ${JSON.stringify(bad)}, lost ${lost.map((e) => e.crew?.post).join(',')}`);
 }
 if (failures() > 0) throw new Error('crew checks failed');

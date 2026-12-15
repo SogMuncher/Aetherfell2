@@ -2,7 +2,6 @@
 import type { Vec2 } from './math';
 import type { ItemId, RealmId } from './defs/ids';
 import type { ItemStack } from './items';
-import type { Bands } from './bands';
 
 /** Something that happened at or to a place, as its folk remember it (`by`: who did it or whom it befell). */
 export interface PlaceEvent {
@@ -60,8 +59,6 @@ export interface PlaceBook {
 /** Every place's record, by location id. */
 export interface Ledger {
   books: Record<number, PlaceBook>;
-  /** Raider bands and caravans on the land (sim/places/bands.ts). */
-  bands?: Bands;
 }
 
 /** A note to a place's record: sim systems queue these (state.queues.places) and the place system applies them. */
@@ -226,9 +223,8 @@ export interface EventQuestWords {
 /** A loaded record that looks right enough to use (a bad one is dropped and rebuilt as things happen). */
 export function isLedger(v: unknown): v is Ledger {
   if (typeof v !== 'object' || v === null) return false;
-  const { books, bands } = v as { books?: unknown; bands?: { list?: unknown } };
+  const { books } = v as { books?: unknown };
   if (typeof books !== 'object' || books === null) return false;
-  if (bands !== undefined && (typeof bands !== 'object' || bands === null || !Array.isArray(bands.list) || bands.list.length > 1000)) return false;
   const all = Object.values(books as Record<string, unknown>);
   return all.length <= 100_000 && all.every((b) => typeof b === 'object' && b !== null && typeof (b as PlaceBook).safety === 'number' && Array.isArray((b as PlaceBook).log) && Array.isArray((b as PlaceBook).empty));
 }

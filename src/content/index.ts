@@ -2,11 +2,11 @@
 import { RAIDS } from './raids';
 import { BIOMES } from './biomes';
 import { BRAINS, FACTIONS, HABITATS } from './living';
-import { CREWS, CREW_POSTS } from './crews';
-import { VOYAGES } from './voyages';
+import { CREW_POSTS } from './crews';
+import { GROUPS } from './groups';
+import { JOURNEYS } from './journeys';
 import { PLACE_EVENTS } from './places';
 import { EVENT_QUESTS } from './eventQuests';
-import { BANDS, TRIPS } from './bands';
 import type { Content } from '../types';
 import { EFFECTS } from './effects';
 import { PARTICLES } from './particles';
@@ -115,13 +115,11 @@ export const CONTENT: Content = {
   runeOrder: RUNE_ORDER,
   statuses: STATUSES,
   brains: BRAINS,
-  crews: CREWS,
   crewPosts: CREW_POSTS,
-  voyages: VOYAGES,
+  groups: GROUPS,
+  journeys: JOURNEYS,
   places: PLACE_EVENTS,
   eventQuests: EVENT_QUESTS,
-  bands: BANDS,
-  trips: TRIPS,
   factions: FACTIONS,
   loot: LOOT,
   habitats: HABITATS,

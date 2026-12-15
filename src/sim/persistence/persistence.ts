@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzlibSync, zlib, zlibSync } from 'fflate';
-import type { Chunk, Entity, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Skies, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
-import { emptyQueues, isLedger, isSkies, packKey } from '../../types';
+import type { Chunk, Entity, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Groups, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
+import { emptyQueues, isLedger, isGroups, packKey } from '../../types';
 import { CONTENT } from '../../content';
 import { keepFolk } from './keepFolk';
 
@@ -60,8 +60,8 @@ interface SaveFile {
   quests: Quest[];
   nextQuestId: number;
   homes?: Home[];
-  /** The land realm's sky companies (added with them; older saves start their own). */
-  skies?: Skies;
+  /** The land realm's travelling groups (older saves start their own). */
+  groups?: Groups;
   ledger?: Ledger;
   /** Characters of travellers who were not present (added after version 3; older saves have none). */
   absent?: Record<string, Entity>;
@@ -173,7 +173,7 @@ function saveText(state: SimState): string {
     journal: state.journal,
     quests: state.quests,
     homes: state.homes ?? [],
-    ...(state.skies ? { skies: state.skies } : {}),
+    ...(state.groups ? { groups: state.groups } : {}),
     ...(state.ledger ? { ledger: state.ledger } : {}),
     nextQuestId: state.nextQuestId,
     absent: state.absent,
@@ -263,7 +263,7 @@ export function deserialize(bytes: Uint8Array, regen: Regen, makeVolume: () => V
     journal: f.journal,
     quests: f.quests,
     homes: Array.isArray(f.homes) ? f.homes : [],
-    ...(isSkies(f.skies) ? { skies: f.skies } : {}),
+    ...(isGroups(f.groups) ? { groups: f.groups } : {}),
     ...(isLedger(f.ledger) ? { ledger: f.ledger } : {}),
     nextQuestId: f.nextQuestId,
     absent: typeof f.absent === 'object' && f.absent !== null ? f.absent : {},

@@ -147,5 +147,5 @@ function changeOverTime(ctx: SimContext): void {
 /** One of a band on the ground that the band still keeps (an orphan of one long gone wanders off like anyone). */
 function kept(state: SimState, e: Entity): boolean {
   const id = e.ai?.band;
-  return id !== undefined && !!state.ledger?.bands?.list.some((b) => b.id === id && !!b.live?.includes(e.id));
+  return id !== undefined && !!state.groups?.list.some((b) => b.id === id && !!b.live?.includes(e.id));
 }

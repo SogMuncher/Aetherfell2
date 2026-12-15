@@ -1,4 +1,4 @@
-import type { Skies } from './fleet';
+import type { Groups } from './groups';
 import type { Ledger, PlaceNote } from './places';
 import type { Chunk, TileAccess } from './tiles';
 import type { Entity } from './entities';
@@ -123,8 +123,8 @@ export interface SimState {
   absent: Record<string, Entity>;
   /** Homes travellers claimed by setting down a bed or hearth they made (missing in older saves). */
   homes?: Home[];
-  /** Sky companies of the land realm (sim/craft/skies.ts); absent until the first places are known. */
-  skies?: Skies;
+  /** Travelling groups of the land realm, sky and ground (sim/groupClock.ts), host only but for ships' legs; absent until the first places are known. */
+  groups?: Groups;
   /** The land realm's town records (sim/places), host only; absent until something happens at a place. */
   ledger?: Ledger;
   /** The code friends join this world by while it is hosted: kept with the save, so a save host that reloads opens

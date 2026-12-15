@@ -1,0 +1,144 @@
+// The ground way of a travelling group: near a traveller its members and camp are set out where its record says, walked on its journey for real, and folded back into the record once nobody is near
+import type { Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
+import { arrive, finish, groupAt, legTicks, lose } from '../groupClock';
+
+/** At its camp (a journey that stays home): its camp's things are set out round its middle. */
+const atCamp = (ctx: SimContext, b: Group): boolean => b.stage === 'there' && ctx.content.journeys[b.journey]?.to === 'home';
+
+/** Sets a group out where its record puts it: its camp if it is at home, its members round it (making for their leg's end if on the road). */
+function make(ctx: SimContext, b: Group): boolean {
+  const { state, content } = ctx;
+  const def = content.groups[b.kind];
+  const at = groupAt(b, state.tick);
+  const middle = atCamp(ctx, b) ? b.home : at;
+  if (!def || !ctx.tiles.loaded(middle.x, middle.y)) return false;
+  const ids: number[] = [];
+  const put = (thing: string, x: number, y: number): Entity | null => {
+    if (ctx.tiles.blocked(x, y) || ctx.tiles.info(x, y).liquid) return null;
+    const z = ctx.tiles.ground(x, y);
+    const e = ctx.spawn(thing, x, y, { z, prevZ: z });
+    ids.push(e.id);
+    return e;
+  };
+  if (atCamp(ctx, b)) {
+    for (const g of def.pitch ?? []) {
+      if (g.stash && b.looted) continue;
+      const e = put(g.thing, b.home.x + g.at[0], b.home.y + g.at[1]);
+      if (e && g.stash) b.stash = e.id;
+    }
+  }
+  const size = b.size ?? 1;
+  for (let i = 0, tries = 0; i < size && tries < size * 6; tries++) {
+    const a = (tries / Math.max(1, size)) * Math.PI * 2 + b.id;
+    const r = atCamp(ctx, b) ? 3.5 + (tries % 3) : 1.5 + (tries % 4);
+    const e = put(def.member, middle.x + Math.cos(a) * r, middle.y + Math.sin(a) * r);
+    if (!e) continue;
+    i++;
+    if (!e.ai) continue;
+    e.ai.band = b.id;
+    e.ai.home = { x: middle.x, y: middle.y };
+    if (b.stage === 'out') e.ai.trek = { x: b.to.x, y: b.to.y };
+  }
+  if (!ids.length) return false;
+  b.live = ids;
+  return true;
+}
+
+/** Its members still about and standing. */
+function members(ctx: SimContext, b: Group): Entity[] {
+  const out: Entity[] = [];
+  for (const id of b.live ?? []) {
+    const e = ctx.state.entities.get(id);
+    if (e && !e.dead && e.ai?.band === b.id) out.push(e);
+  }
+  return out;
+}
+
+/**
+ * One look at a group about: gone once none of it stands; on the road, there once its middle is (seen: a traveller
+ * was by); at the end of its stay, off again. Folded back into its record (where they stand, how many) once nobody
+ * is near. Returns false once it is a record again (or gone).
+ */
+function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
+  const { state, content } = ctx;
+  const hands = members(ctx, b);
+  if (!hands.length) {
+    lose(ctx, b);
+    return false;
+  }
+  b.size = hands.length;
+  let cx = 0;
+  let cy = 0;
+  for (const e of hands) [cx, cy] = [cx + e.pos.x / hands.length, cy + e.pos.y / hands.length];
+  const mid = { x: cx, y: cy };
+  // A raid ended: the raiders take up their journey again.
+  for (const e of hands) if (e.ai?.raid && state.tick >= e.ai.raid.until) delete e.ai.raid;
+  if (b.stage === 'out') {
+    const late = state.tick >= b.end + (b.end - b.start);
+    if (Math.hypot(b.to.x - cx, b.to.y - cy) < 10 || late) there(ctx, b, mid);
+  } else if (state.tick >= b.end && !hands.some((e) => e.ai?.raid)) {
+    leaveCamp(ctx, b);
+    finish(ctx, b, mid);
+    for (const e of hands) if (e.ai) e.ai.trek = { x: b.to.x, y: b.to.y };
+  }
+  const near = players.some((p) => Math.hypot(p.pos.x - cx, p.pos.y - cy) < (content.rules.groups.ways[content.groups[b.kind]?.way ?? '']?.fold ?? 0));
+  if (near) return true;
+  fold(ctx, b, mid);
+  return false;
+}
+
+/** Come to the end of its leg with a traveller by: there for its stay (a raid is the raid system's: it is bound there), at its camp or where it stands. */
+function there(ctx: SimContext, b: Group, mid: Vec2): void {
+  const { state, content } = ctx;
+  arrive(ctx, b, false);
+  b.from = mid;
+  b.to = content.journeys[b.journey]?.to === 'home' ? { ...b.home } : mid;
+  for (const id of b.live ?? []) {
+    const e = state.entities.get(id);
+    if (e?.ai?.band === b.id) delete e.ai.trek;
+  }
+}
+
+/** Off from camp: its things are taken down, the stash with them (if it was opened or broken, it is marked taken). */
+function leaveCamp(ctx: SimContext, b: Group): void {
+  const { state } = ctx;
+  const keep: number[] = [];
+  for (const id of b.live ?? []) {
+    const e = state.entities.get(id);
+    if (e?.ai?.band === b.id) keep.push(id);
+    else if (e) state.entities.delete(id);
+  }
+  packStash(ctx, b);
+  b.live = keep;
+}
+
+/** The stash set out at camp: opened, broken or gone, it was taken; either way it leaves the world with the camp. */
+function packStash(ctx: SimContext, b: Group): void {
+  if (b.stash === undefined) return;
+  const e = ctx.state.entities.get(b.stash);
+  if (!e || e.dead || e.container?.opened) b.looted = true;
+  if (e) ctx.state.entities.delete(e.id);
+  delete b.stash;
+}
+
+/** Nobody near: the group is a record again, where its members stand, as many as are left; its leg goes on by the clock. */
+function fold(ctx: SimContext, b: Group, mid: Vec2): void {
+  const { state } = ctx;
+  for (const id of b.live ?? []) {
+    const e = state.entities.get(id);
+    if (e && id !== b.stash) state.entities.delete(id);
+  }
+  packStash(ctx, b);
+  delete b.live;
+  if (b.stage === 'out') {
+    b.from = mid;
+    b.start = state.tick;
+    b.end = state.tick + legTicks(ctx, b, mid, b.to);
+  } else if (!atCamp(ctx, b)) b.to = mid;
+}
+
+/**
+ * People on foot and their camp, for the travelling groups of the ground. Members are ordinary people (`ai.band`;
+ * `ai.trek` where their leg takes them): they fight, are robbed and die like anyone, and what is left of them is what the record keeps.
+ */
+export const groundWay: GroupWay = { make, keep };

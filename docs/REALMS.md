@@ -117,19 +117,17 @@
   lever, winch, tank, chart, stove, lines, lookout; `bodyCues` adds `manning`). A party member whose leader is aboard a
   ship with its ladder down joins as a `follows` post (`passenger`): up the ladder, near the leader on deck, no station;
   the leader ashore, down after them (aloft, they wait aboard).
-- Sky companies (`state.skies`, `sim/craft/skies.ts`): each crew sails `fleets` named companies from homes near places of
-  its `homes` kinds. Needs (`needs`, grown per game hour) pick the voyage (`content/voyages.ts`: where to, whether it sets
-  down, who goes ashore, how long it stays, what it eases, its risk); raiders hunt traders (`to: 'prey'`). Far from
-  everyone a company is a unit flown by the clock (`sim/craft/skyVoyage.ts`: two points and two ticks, one roll for how a
-  stay turns out); within `rules.skies.show` of a player its ship and crew are built and fly the leg for real
-  (`sim/craft/skyLive.ts`), setting down on open ground (`clearSpot`: no roof, few trees, near level), the `ashore` posts
-  going down the ladder; past `fold` they fold back into the unit. At most `most` ships at once. Lost companies are
-  replaced after `renew` hours. A share of legs (crew `clouds`) are flown up at `rules.skies.clouds` heights (`Fleet.high`,
-  `CourseData.high`; sky ships' `air.top` 520), sinking back to cruise near the end. The Call a sky ship cheat brings one past you. Host-only; saved with the realm.
-  A unit with no ship built is drawn as its ship's far picture where it flies, out to the ship's `far`
-  (`render/entities/farFleets.ts`: one kept stand-in each, ground looked up every 24 m). Friends get the legs in the
-  shared log (`SharedLog.skies`, needs left out; sent only when a leg changes). Townsfolk asked for rumours tell of a
-  company within `talk` m by its voyage's `told` line (`sim/social/skyTalk.ts`).
+- Travelling groups (`state.groups`, `sim/groupSystem.ts`, `sim/groupClock.ts`, `content/groups.ts`, `content/journeys.ts`,
+  `rules.groups`): sky companies and ground bands are one system. Each kind is a data row (`way` sky or ground, `count`,
+  `homes`, `member`, `needs`, `journeys`, `renew`; `ship` for a crew's ship, `size`/`pitch` for a band). Needs (grown per
+  game hour) pick the journey worth most (where to, stay, eases, risk, `note`, `told` rumour); raiders hunt prey. Far
+  from everyone a group is a record moved by the clock (two points and two ticks, one roll on arrival); within its way's
+  `show` (`rules.groups.ways`) the way builds it (`GROUP_WAYS` in simLoop: `craft/skyLive.ts` ship and crew, setting down
+  on open ground with `ashore` posts down the ladder; `places/groundWay.ts` people and camp), at most `most` per way,
+  folding back past `fold`. A share of ship legs fly up at `rules.groups.ship.clouds`. Far ships are drawn by
+  `render/entities/farFleets.ts`; friends get ship legs in `SharedLog.groups` (needs left out). Folk tell of a group within
+  its way's `talk` (`sim/social/groupTalk.ts`). The Call a travelling group cheat brings one past you. Host-only; saved with
+  the land realm. Checks: `fleetSmoke.ts`, `bandSmoke.ts`, `bandLiveSmoke.ts`.
 - A craft's hull is ordinary cells of the 3D layer kept at a quiet dock (`rules.crafts.dock`) and shown elsewhere as a
   moving **frame** (`VolumeFrame`, `sim/world/volumeFrames.ts`): `floorBelow/ceilingAbove/solidBetween/topAt` also ask
   every frame, `cellOf` maps a world point to the frame's cell, `placeOf` maps a cell back (fire light/smoke/sound). So

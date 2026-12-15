@@ -1,9 +1,8 @@
 // Content type + re-exports of defs/*
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
-import type { CrewDef, CrewPostDef } from './crew';
-import type { VoyageDef } from './fleet';
+import type { CrewPostDef } from './crew';
 import type { EventQuestDef, PlaceEventDef } from './places';
-import type { BandDef, TripDef } from './bands';
+import type { GroupDef, JourneyDef } from './groups';
 import type { BrainDef, HabitatDef, LootDef } from './defs/brains';
 import type { BrainId, FactionId, ItemId, LootId, MaterialId, RealmId, RoleId, RuneId, SiteId, StatusId, ThingId } from './defs/ids';
 import type { BurstDef, ParticleDef, ParticleKind, ScreenFeelDef, ViewFeelDef } from './vfx';
@@ -69,18 +68,15 @@ export interface Content {
   runeOrder: readonly RuneId[];
   statuses: Readonly<Record<StatusId, StatusDef>>;
   brains: Readonly<Record<BrainId, BrainDef>>;
-  /** Ships' companies and the posts they keep aboard (content/crews.ts). */
-  crews: Readonly<Record<string, CrewDef>>;
+  /** The posts a ship's crew keeps aboard (content/crews.ts). */
   crewPosts: Readonly<Record<string, CrewPostDef>>;
-  /** Voyages sky companies make (content/voyages.ts). */
-  voyages: Readonly<Record<string, VoyageDef>>;
+  /** Travelling groups (sky companies, bands, caravans…) and the journeys they make (content/groups.ts, journeys.ts). */
+  groups: Readonly<Record<string, GroupDef>>;
+  journeys: Readonly<Record<string, JourneyDef>>;
   /** What each kind of event does to a place's record (content/places.ts). */
   places: Readonly<Record<string, PlaceEventDef>>;
   /** Quests made from what befell a place (sim/places). */
   eventQuests: Readonly<Record<string, EventQuestDef>>;
-  /** Raider bands and caravans, and the trips they make (sim/places/bands.ts). */
-  bands: Readonly<Record<string, BandDef>>;
-  trips: Readonly<Record<string, TripDef>>;
   factions: Readonly<Record<FactionId, FactionDef>>;
   loot: Readonly<Record<LootId, LootDef>>;
   habitats: readonly HabitatDef[];

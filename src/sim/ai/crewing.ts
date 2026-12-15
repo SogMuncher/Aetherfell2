@@ -192,7 +192,7 @@ export function crewStep(ctx: SimContext, e: Creature, base: number): boolean {
   }
   if (e.aboard !== s.id) return board(ctx, e, s, cd, speed);
   const post = ctx.content.crewPosts[c.post];
-  const crewDef = Object.values(ctx.content.crews).find((k) => k.ship === s.def);
+  const crewDef = Object.values(ctx.content.groups).find((k) => k.ship?.thing === s.def)?.ship;
   if (!post) return false;
   const night = isDark(ctx.content, ctx.state.realm, ctx.state.weather.time);
   const fit = choose(ctx, e, s, post, crewDef?.rest ?? 'hammock', night);
