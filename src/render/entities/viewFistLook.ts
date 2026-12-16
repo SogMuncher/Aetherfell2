@@ -26,7 +26,7 @@ export function textured(tex: Texture, lambert: number, spec: number, along: num
 }
 const frac = (v: number): number => v - Math.floor(v);
 
-/** Colour (packed) and texture of the arm at `along` (0 wrist .. 1 elbow, more up the upper arm), `across` (-1..1 over its face). */
+/** Colour (packed) and texture of the arm at `along` (0 wrist .. 1 elbow, more past it), `across` (-1..1 over its face). */
 const mat: { c: number; tex: Texture } = { c: 0, tex: 'cloth' };
 const is = (c: number, tex: Texture): { c: number; tex: Texture } => {
   mat.c = c;
@@ -35,7 +35,7 @@ const is = (c: number, tex: Texture): { c: number; tex: Texture } => {
 };
 export function armAt(look: ArmLook, along: number, across: number, cuff: number): { c: number; tex: Texture } {
   const piece = look.piece;
-  if (!piece) return along < cuff ? is(look.skin, 'skin') : is(look.sleeve, 'cloth');
+  if (!piece) return along < cuff ? is(look.glove, look.gloveTex) : is(look.sleeve, 'cloth');
   if (along <= 1) {
     // The piece's own parts in its shell's units (bands round it, plates and studs on its face), as on a body.
     const y = -1 + 2 * along;

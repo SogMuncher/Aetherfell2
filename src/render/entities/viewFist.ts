@@ -5,7 +5,7 @@ import type { ViewmodelDef } from '../../types';
 import type { ArmLook, ArmSpan } from './viewArm';
 import { AMB, ARM, armAt, BAR, DIF, LX, LY, LZ, textured } from './viewFistLook';
 import type { HandPart, V3 } from './handRig';
-import { ch, scaled, toView } from './viewFistGrid';
+import { scaled, toView } from './viewFistGrid';
 import { GLOW, nearestTone, shadeCells, toneCells } from './viewFistTone';
 
 /**
@@ -23,8 +23,6 @@ export interface HandShot {
   fh: number;
   parts: readonly HandPart[];
   n: number;
-  o: V3;
-  fy: V3;
   h: number;
   /** A bar through the fist (a glider's brake), packed colour: the part with id BAR. */
   bar?: number;
@@ -184,9 +182,9 @@ export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, def: Viewm
     }
   }
   // --- The hand: each cell's ray traced through every part whose box it is in; the nearest hit is lit by its own curve.
-  const piece = look.piece;
-  const cover = piece ? look.overHand : 0;
-  const nail = (((ch(look.skin, 0) + 255) >> 1) | (((ch(look.skin, 8) + 230) >> 1) << 8) | (((ch(look.skin, 16) + 220) >> 1) << 16) | 0xff000000) >>> 0;
+  // Gloved: what is worn on the arms dresses the whole hand, else the plain glove.
+  const glove = look.piece ? look.piece.colour('shell') : look.glove;
+  const gloveTex = look.piece ? look.piece.surface : look.gloveTex;
   const vl = Math.hypot(h.ax, h.ay, 1);
   const cx0 = Math.max(bx, Math.floor(hx0));
   const cx1 = Math.min(bx + bw - 1, Math.ceil(hx1));
@@ -263,13 +261,8 @@ export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, def: Viewm
       const shade = 0.8 + 0.2 * face;
       if (q.id === BAR) {
         put(i, h.bar ?? 0xff303030, (AMB + DIF * lam) * shade, false);
-      } else if (q.nail && l0 > 0.15 && l2 > 0.45) {
-        put(i, nail, textured('skin', lam, lam, 0, 0, x, y) * 1.15 * shade, false);
       } else {
-        // A worn piece reaching over the hand covers the back parts from the wrist down to its reach.
-        const hy = ((u / s + h.ax * bt - h.o.x) * h.fy.x + (-v / s + h.ay * bt - h.o.y) * h.fy.y + (bt - h.o.z) * h.fy.z) / h.h;
-        if (piece && cover > 0 && q.back && hy > 2.2 - cover * 2.6) put(i, piece.colour('shell'), textured(piece.surface, lam, lam, hy * 0.2, l1 * 0.3, x, y) * shade, false);
-        else put(i, look.skin, textured('skin', lam, lam, 0, 0, x, y) * shade, false);
+        put(i, glove, textured(gloveTex, lam, lam, l0 * 0.2, l1 * 0.3, x, y) * shade, false);
       }
       ids[i] = q.id;
     }
