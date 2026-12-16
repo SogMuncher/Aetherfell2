@@ -19,7 +19,7 @@ import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
 import { ViewFlame } from './viewFlame';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, toHand } from './viewPose';
-import { arcFor, followThrough } from './viewArc';
+import { arcFor, followThrough, sweepPlane } from './viewArc';
 import { ViewBite } from './viewBite';
 import type { Pose3, SwingStart } from './viewPose';
 import type { ViewFrame } from './viewFrame';
@@ -74,6 +74,8 @@ export class ViewModel {
   private readonly stains = new ViewStains();
   /** The forearm's way the grip holds through a follow-through (see heldWay). */
   private readonly wrist = { x: 0, y: 0, z: 0, k: 0 };
+  /** The plane the blade sweeps through: through a blow the hand turns in it, never rolling (see sweepPlane). */
+  private readonly plane = { x: 0, y: 1, z: 0, k: 0 };
   private readonly bite = new ViewBite();
 
   /** Remembers blows you land so the next frames can flash, throw sparks and kick the weapon. */
@@ -164,6 +166,7 @@ export class ViewModel {
         this.fx.release(vm);
       }
       this.homeT = arc && after < mo.through ? 0 : this.homeT + dt;
+      sweepPlane(arc, this.plane, mo.square, mo.aim, dt);
       if (arc && at < sw.strikeAt) Object.assign(cur, swingIn(arc, this.start, at / Math.max(1, sw.strikeAt), mo.tapWind, mo.lag));
       // Cutting on through what it met drags the first of the follow-through.
       else if (arc && after < mo.through) followThrough(vm, arc, Math.pow(after / mo.through, 1 + this.bite.drag()), cur, this.wrist);
@@ -195,11 +198,13 @@ export class ViewModel {
           goal.y -= Math.sin(back.angle) * reach * this.drawn;
         }
         settle(cur, goal, mo.aim, dt);
+        sweepPlane(arc, this.plane, mo.square * this.drawn, mo.aim, dt);
         shake = frac * 0.006 + (c.full ? 0.004 : 0);
         glow = c.full ? 0.6 + 0.4 * Math.sin((c.t + al) * 0.9) : frac * 0.35;
       } else {
         // Home after a blow speeds up from a standstill rather than jerking back.
         this.homeT += dt;
+        this.plane.k *= Math.exp(-mo.home * dt);
         settle(cur, rest, a.guard ? mo.aim : mo.home * Math.max(0.15, smooth(this.homeT / mo.ease)), dt);
       }
     }
@@ -269,7 +274,7 @@ export class ViewModel {
 
     // --- The item itself, and the hand closed round it (warmed by its flame, which is drawn after).
     const look = armLook(e, vm.hands.arm);
-    if (sprite) drawHeld(vp, sprite, warp, pts, pose, item, shown ?? '', look, vm, this.wrist);
+    if (sprite) drawHeld(vp, sprite, warp, pts, pose, item, shown ?? '', look, vm, this.wrist, this.plane);
 
     // --- Light on top: the flame and its glow, a charged item's gleam.
     if (sprite && held?.flame) this.fire.paint(vp, pts.tip.x, pts.tip.y, warp.side / VIEW_ART, ((H / 200) * warp.side) / (H * 0.65), held, vm.flame, f.time, dt);

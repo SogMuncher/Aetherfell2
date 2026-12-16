@@ -38,6 +38,35 @@ export function arcFor(vm: ViewmodelDef, a: number, wind = 1): SwingArcDef {
   return k <= 0 ? cutArc(vm, a) : blendShape(cutArc(vm, a), vm.thrust, k);
 }
 
+/**
+ * Eases `out` (a unit way, `k` how much it counts) toward the plane the blade sweeps through on `arc`, `want` of it: the
+ * hand turns in that plane and its back never rolls over (sign is free, so a cut back the other way keeps it).
+ * A sweep under ~30 degrees (a thrust) leaves the wrist free.
+ */
+export function sweepPlane(arc: SwingArcDef, out: { x: number; y: number; z: number; k: number }, want: number, rate: number, dt: number): void {
+  const a = arc.from.d;
+  const b = arc.to.d;
+  let x = a[1] * b[2] - a[2] * b[1];
+  let y = a[2] * b[0] - a[0] * b[2];
+  let z = a[0] * b[1] - a[1] * b[0];
+  const l = Math.hypot(x, y, z) / ((Math.hypot(...a) * Math.hypot(...b)) || 1);
+  const e = 1 - Math.exp(-rate * dt);
+  if (l > 1e-3) {
+    if (x * out.x + y * out.y + z * out.z < 0) [x, y, z] = [-x, -y, -z];
+    const m = Math.hypot(x, y, z);
+    const w = out.k > 0.01 ? e : 1;
+    const nx = out.x + (x / m - out.x) * w;
+    const ny = out.y + (y / m - out.y) * w;
+    const nz = out.z + (z / m - out.z) * w;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    out.x = nx / nl;
+    out.y = ny / nl;
+    out.z = nz / nl;
+  }
+  const t = Math.min(1, l / 0.5);
+  out.k += (want * t * t * (3 - 2 * t) - out.k) * e;
+}
+
 /** The follow-through `f` (0..1) of the way after the hit, into `cur`, and the forearm's way the grip keeps through it (heldWay). */
 export function followThrough(vm: ViewmodelDef, arc: SwingArcDef, f: number, cur: Pose3, wrist: { x: number; y: number; z: number; k: number }): void {
   const mo = vm.motion;

@@ -21,7 +21,7 @@ export const VIEWMODEL: ViewmodelDef = {
   // Any cut, at any angle: drawn back against the way it will move, across the front, out the other side. A level sweep
   // stays level; a chop starts high and keeps the blade raised into the hit; diagonals are what lies between.
   cut: { hit: [0.03, -0.1, 0.6], travel: 0.2, sink: 0.12, back: 0.45, drop: 0.28, blade: { from: [-0.75, 0.6, 0], hit: [0.7, 0.7, 1.1], to: [0.95, 0.3, 0] }, roll: { side: 1.4, down: 0.4 }, follow: { travel: 1.2, sink: 1.1 } },
-  motion: { aim: 11, home: 7, draw: 0.3, lag: 0.35, whip: 0, edge: 1, settle: 0.2, turn: 2.2, through: 0.45, tapWind: 0.45, windReach: 0.25, hold: 0.08, ease: 0.14 },
+  motion: { aim: 11, home: 7, draw: 0.3, lag: 0.35, whip: 0, edge: 1, settle: 0.2, turn: 2.2, through: 0.45, tapWind: 0.45, windReach: 0.25, hold: 0.08, ease: 0.14, square: 1 },
   carry: { y: -0.12 },
   sway: { walk: 0.012, breath: 0.004, turn: 0.35, follow: 9, winded: { from: 0.5, depth: 2.5, rate: 1.3, ease: 0.8 } },
   inertia: { side: 0.15, up: 0.1, ahead: 0.12, stiff: 120, damp: 16, most: 0.06, tilt: 2, reset: 2 },
@@ -29,7 +29,7 @@ export const VIEWMODEL: ViewmodelDef = {
   work: { place: { x: -0.07, y: -0.03, z: 0.04 }, lift: 0.09, back: 0.03, tip: 0.5, rise: 0.72, ring: 0.3, stir: 0.035, ease: 7, pause: 0.25 },
   hands: {
     size: 0.045,
-    arm: { shoulder: { x: 0.19, y: -0.26, z: -0.02 }, upper: 0.3, fore: 0.27, bend: { x: 0.5, y: -1, z: -0.2 }, wrist: 0.033, elbow: 0.045, inHand: 0, near: 0.1, skin: 'skin', sleeve: 'sleeve', cuff: 0.18, texels: 8, tones: [0.5, 0.78, 1.05], region: 'arms', overHand: { cloth: 0.85, skin: 0.25 } },
+    arm: { shoulder: { x: 0.19, y: -0.26, z: -0.02 }, upper: 0.3, fore: 0.27, bend: { x: 0.5, y: -1, z: -0.2 }, wrist: 0.033, elbow: 0.045, inHand: 0, near: 0.1, sleeve: 'sleeve', glove: { rgb: 0xa47e56, surface: 'skin' }, cuff: 0.3, texels: 9, tones: [0.42, 0.66, 0.9, 1.12], region: 'arms' },
     off: { x: -0.27, y: -0.3, z: 0.52 },
     offGuard: { x: -0.13, y: -0.2, z: 0.5 },
     work: { x: -0.17, y: -0.2, z: 0.52 },
@@ -42,7 +42,7 @@ export const VIEWMODEL: ViewmodelDef = {
     take: { from: { x: -0.22, y: -0.7, z: 0.45 }, to: { x: -0.14, y: -0.15, z: 0.4 }, size: 0.1, time: 0.55, rise: 0.35, fall: 0.4, lean: 0.5, tip: 0 },
     shapes: {
       fist: { curl: [1, 1, 1, 1], spread: 0, thumb: 1 },
-      grip: { curl: [0.78, 0.82, 0.85, 0.88], spread: 0, thumb: 0.8 },
+      grip: { curl: [0.9, 0.93, 0.95, 0.97], spread: 0, thumb: 0.9 },
       open: { curl: [0.05, 0.04, 0.06, 0.1], spread: 0.9, thumb: 0.1 },
       rest: { curl: [0.35, 0.45, 0.52, 0.6], spread: 0.25, thumb: 0.35 },
       claw: { curl: [0.55, 0.55, 0.58, 0.62], spread: 1, thumb: 0.25 },

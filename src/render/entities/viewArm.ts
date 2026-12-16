@@ -5,22 +5,23 @@ import { CONTENT, thingDef } from '../../content';
 import { artColours } from './artGrow';
 import { lookDress } from './artSprites';
 import { wornLook, type WornLook } from './gearArt';
+import { hex } from '../color';
 import { paintHand } from './viewFist';
 import { BAR } from './viewFistLook';
 import { WRIST, dot, gestureFrame, gripFrame, poseHand, type HandFrame, type HandPart } from './handRig';
 
 /** How your arms look: packed colours of your own skin and sleeve, and the piece worn on them (if any). */
 export interface ArmLook {
-  skin: number;
   sleeve: number;
+  /** The plain glove's colour and texture, when nothing is worn on the arms. */
+  glove: number;
+  gloveTex: Surface;
   piece: WornLook | null;
-  /** Share of the back of the hand the piece reaches over (by its texture: wraps cover the knuckles). */
-  overHand: number;
 }
 
 type Pt = { x: number; y: number; z: number };
 
-const PLAIN: ArmLook = { skin: 0xff5a8cc0, sleeve: 0xff32465a, piece: null, overHand: 0 };
+const PLAIN: ArmLook = { sleeve: 0xff32465a, glove: 0xff324a5c, gloveTex: 'skin', piece: null };
 let last: { key: string; look: ArmLook } | null = null;
 
 /** `e`'s arms as you see them: its own body colours (as others see it), dressed in what it wears on its arms. */
@@ -31,19 +32,19 @@ export function armLook(e: Entity, def: ViewmodelDef['hands']['arm']): ArmLook {
   if (last?.key === key) return last.look;
   const id = thingDef(CONTENT, e.def).sprite;
   const art = id ? CONTENT.art[id] : undefined;
-  let out = PLAIN;
+  let out: ArmLook = { ...PLAIN, glove: hex(def.glove.rgb), gloveTex: def.glove.surface };
   if (art) {
     const colours = artColours(art, e.id * 31 + 7, lookDress(look, undefined));
     const slots = Object.keys(art.colors);
     const at = (slot: string, or: number): number => colours[slots.indexOf(slot) + 1] ?? or;
     const piece = worn ? wornLook(worn) : null;
-    out = { skin: at(def.skin, PLAIN.skin), sleeve: at(def.sleeve, PLAIN.sleeve), piece, overHand: piece ? def.overHand[piece.surface as Surface] ?? 0 : 0 };
+    out = { ...out, sleeve: at(def.sleeve, PLAIN.sleeve), piece };
   }
   last = { key, look: out };
   return out;
 }
 
-/** One stretch of the arm on screen: from (x0, y0) to (x1, y1), `r0`/`r1` px thick at each end; `t0`/`t1` its place along the forearm (0 wrist, 1 elbow, more up the upper arm). */
+/** One stretch of the arm on screen: from (x0, y0) to (x1, y1), `r0`/`r1` px thick at each end; `t0`/`t1` its place along the forearm (0 wrist, 1 elbow, more past it). */
 export interface ArmSpan {
   x0: number;
   y0: number;
@@ -80,11 +81,10 @@ export function elbowOf(hand: Pt, side: number, def: ViewmodelDef['hands']['arm'
 }
 
 /**
- * The arm behind a wrist at `hand` with its elbow at `E`: both stretches projected (cut where they come nearer the eye than
+ * The forearm behind a wrist at `hand` toward `E`, running straight on past it (no elbow shown): both stretches projected (cut where they come nearer the eye than
  * `near` m), moved so the wrist lands on the screen point (`hx`, `hy`). Writes into `out`; returns how many.
  */
-export function armSpans(hand: Pt, E: Pt, side: number, hx: number, hy: number, W: number, H: number, focal: number, def: ViewmodelDef['hands']['arm'], out: ArmSpan[]): number {
-  const S = { x: def.shoulder.x * side, y: def.shoulder.y, z: def.shoulder.z };
+export function armSpans(hand: Pt, E: Pt, hx: number, hy: number, W: number, H: number, focal: number, def: ViewmodelDef['hands']['arm'], out: ArmSpan[]): number {
   const sc0 = (focal * H) / Math.max(def.near, hand.z);
   const ox = hx - (W / 2 + hand.x * sc0);
   const oy = hy - (H / 2 - hand.y * sc0);
@@ -111,7 +111,8 @@ export function armSpans(hand: Pt, E: Pt, side: number, hx: number, hy: number, 
     return cut === 1;
   };
   const upper = def.upper > 0 ? 1 + def.upper / def.fore : 1;
-  if (span(hand, E, def.wrist, def.elbow, -def.inHand, 1)) span(E, S, def.elbow, def.elbow * 1.15, 1, upper);
+  const L = len(sub(E, hand)) || 1;
+  if (span(hand, E, def.wrist, def.elbow, -def.inHand, 1)) span(E, along(E, sub(E, hand), def.upper / L), def.elbow, def.elbow * 1.15, 1, upper);
   return n;
 }
 
@@ -136,6 +137,8 @@ export interface HandHold {
   shape: HandShape;
   /** The forearm's way (unit, from the wrist) the grip takes its turn from, `k` (0..1) of it over where the shoulder puts the elbow: a swing holding its edge. */
   fore?: { x: number; y: number; z: number; k: number };
+  /** The plane a blow sweeps through (unit normal), `k` (0..1) of the way: the forearm kept in it so the hand never rolls. */
+  plane?: { x: number; y: number; z: number; k: number };
   /** A bar through the fist along the grip (a glider's brake), packed colour. */
   bar?: number;
   /** Size against the usual. */
@@ -149,7 +152,7 @@ const norm = (v: Pt): Pt => {
   return { x: v.x / l, y: v.y / l, z: v.z / l };
 };
 
-/** Paints a hand (jointed, closed and turned as `hold` says) with its forearm and upper arm behind it, bent at the wrist no more than its grip allows. */
+/** Paints a hand (jointed, closed and turned as `hold` says) with its forearm behind it, bent at the wrist no more than its grip allows. */
 export function drawHand(vp: { width: number; height: number; pixels: Uint32Array }, hold: HandHold): void {
   const vm = CONTENT.viewmodel;
   const hd = vm.hands;
@@ -160,6 +163,14 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   let fore0 = norm(sub(elbowOf(at, side, def), at));
   const hf = hold.fore;
   if (hf && hf.k > 0) fore0 = norm({ x: fore0.x + (hf.x - fore0.x) * hf.k, y: fore0.y + (hf.y - fore0.y) * hf.k, z: fore0.z + (hf.z - fore0.z) * hf.k });
+  const pl = hold.plane;
+  const flat = (v: Pt): Pt => {
+    if (!pl || pl.k <= 0) return v;
+    const d = dot(v, pl) * pl.k;
+    const w = { x: v.x - pl.x * d, y: v.y - pl.y * d, z: v.z - pl.z * d };
+    return len(w) > 0.2 ? norm(w) : v;
+  };
+  fore0 = flat(fore0);
   let f: HandFrame;
   let o: Pt;
   let bend = hd.grips.default.bend;
@@ -175,7 +186,7 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   }
   let n = poseHand(parts, f, o, hold.shape, h);
   if (hold.bar !== undefined) {
-    const p = parts[n] ?? (parts[n] = { c: { x: 0, y: 0, z: 0 }, a: [f.x, f.y, f.z], r: [0, 0, 0], id: BAR, back: false, nail: false });
+    const p = parts[n] ?? (parts[n] = { c: { x: 0, y: 0, z: 0 }, a: [f.x, f.y, f.z], r: [0, 0, 0], id: BAR });
     p.c = { x: 0, y: 0, z: 0 };
     p.a = [f.x, f.y, f.z];
     p.r = [h * 1.6, h * 0.2, h * 0.2];
@@ -202,6 +213,6 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   const s = fh / z;
   const ax = at.x / z;
   const ay = at.y / z;
-  const m = armSpans(Wp, E, side, hold.sx + s * (wr.x - ax * wr.z), hold.sy - s * (wr.y - ay * wr.z), vp.width, H, vm.focal, def, spans);
-  paintHand(vp, { x: hold.sx, y: hold.sy, z, s, ax, ay, fh, parts, n, o, fy: f.y, h, ...(hold.bar !== undefined ? { bar: hold.bar } : {}), r: hold.r, g: hold.g, b: hold.b, arm: spans, arms: m }, hold.look, def, hold.cover);
+  const m = armSpans(Wp, E, hold.sx + s * (wr.x - ax * wr.z), hold.sy - s * (wr.y - ay * wr.z), vp.width, H, vm.focal, def, spans);
+  paintHand(vp, { x: hold.sx, y: hold.sy, z, s, ax, ay, fh, parts, n, h, ...(hold.bar !== undefined ? { bar: hold.bar } : {}), r: hold.r, g: hold.g, b: hold.b, arm: spans, arms: m }, hold.look, def, hold.cover);
 }

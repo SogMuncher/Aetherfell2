@@ -88,14 +88,15 @@ export function toView(vp: Surface, g: number, bx: number, by: number, bw: numbe
         const cz = rowZ[x] as number;
         const x0 = (bx + x) * g;
         const x1 = Math.min(VW, x0 + g);
+        // Judged once per cell, so the line where the item passes behind the hand runs along the cells, not in specks.
+        const front = cv.z0 + cv.zy * ((sy + ey) / 2) + cv.zx * ((x0 + x1) / 2) < cz;
         for (let yr = sy; yr < ey; yr++) {
           const my = yr - cv.y0;
           const inY = my >= 0 && my < cv.h;
-          const zr = cv.z0 + cv.zy * (yr + 0.5);
           let o = yr * VW + x0;
           for (let xx = x0; xx < x1; xx++, o++) {
             const mx = xx - cv.x0;
-            if (inY && mx >= 0 && mx < cv.w && cv.mask[my * cv.w + mx] && zr + cv.zx * (xx + 0.5) < cz) continue;
+            if (front && inY && mx >= 0 && mx < cv.w && cv.mask[my * cv.w + mx]) continue;
             px[o] = c;
           }
         }
