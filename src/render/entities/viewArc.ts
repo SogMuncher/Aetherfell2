@@ -43,6 +43,8 @@ export interface BladeLock {
   k: number;
   n: V3;
   s: number;
+  /** 0 for a thrust, 1 for a full sweep: how much the true edge leads. */
+  sweep: number;
   roll: number;
 }
 
@@ -50,7 +52,10 @@ export interface BladeLock {
 export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want: number, rate: number, dt: number): void {
   const a = norm3([...arc.from.d]);
   const b = norm3([...arc.to.d]);
-  let n = norm3([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]);
+  const c: V3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const t = Math.min(1, Math.hypot(...c) / 0.5);
+  lock.sweep = t * t * (3 - 2 * t);
+  let n = norm3(c);
   // A thrust sweeps no plane: the forearm lies below the blade.
   if (Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) > 0.97) n = norm3([a[2], 0, -a[0]]);
   const h = arc.hit;
