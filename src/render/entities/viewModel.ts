@@ -52,6 +52,8 @@ export class ViewModel {
   private readonly fx = new ViewSwingFx();
   /** Whether this swing has been let go yet, and seconds since the hand last stopped following through. */
   private let = false;
+  /** The blow's follow-through has ended and the hand was taken round below to come home. */
+  private under = false;
   private homeT = 1;
   private readonly light = new Float32Array(3);
   private readonly kick = new ViewKick();
@@ -156,6 +158,7 @@ export class ViewModel {
       if (!this.start || sw.angle !== this.swingAngle || sw.t < this.swingT) {
         this.start = { pose: { ...cur }, s0: this.aimS, drawn: this.drawn };
         this.let = false;
+        this.under = false;
         this.bite.done();
       }
       this.swingAngle = sw.angle;
@@ -167,11 +170,21 @@ export class ViewModel {
         this.fx.release(vm);
       }
       this.homeT = arc && after < mo.through ? 0 : this.homeT + dt;
-      lockTo(vm, arc, this.lock, mo.square, mo.aim, dt);
+      const through = !!arc && (at < sw.strikeAt || after < mo.through);
+      lockTo(vm, arc, this.lock, through ? mo.square : 0, mo.aim, dt);
       if (arc && at < sw.strikeAt) Object.assign(cur, swingIn(arc, this.start, at / Math.max(1, sw.strikeAt), mo.tapWind, mo.lag));
       // Cutting on through what it met drags the first of the follow-through.
       else if (arc && after < mo.through) followThrough(vm, arc, Math.pow(after / mo.through, 1 + this.bite.drag()), cur);
-      else settle(cur, rest, mo.home * smooth(this.homeT / mo.ease), dt);
+      else {
+        // A cut ends out of view: going home back along its path would read as the arm bouncing back.
+        if (!this.under && this.lock.sweep > 0.5) {
+          Object.assign(cur, fromHand(vm.stow.pose));
+          this.fx.clear();
+          this.lastTip = null;
+        }
+        this.under = true;
+        settle(cur, rest, mo.home * smooth(this.homeT / mo.ease), dt);
+      }
       glow = sw.power * (1 - Math.min(1, sw.t / Math.max(1, sw.recover)));
     } else {
       this.bite.done();
@@ -192,7 +205,7 @@ export class ViewModel {
         const full = chargeTicks(CONTENT, hd, c.angle);
         const frac = c.t <= ch.tap ? 0 : Math.min(1, (c.t + al - ch.tap) / Math.max(1, full - ch.tap));
         this.drawn = smooth((c.t + al) / 6);
-        this.aimS = -mo.draw * frac;
+        this.aimS = mo.ready * this.lock.sweep - mo.draw * frac;
         const goal = mix(rest, arcAt(arc, this.aimS), this.drawn);
         if (back) {
           goal.x += Math.cos(back.angle) * reach * this.drawn;
