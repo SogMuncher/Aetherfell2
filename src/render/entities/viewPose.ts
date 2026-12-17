@@ -122,10 +122,10 @@ export interface SwingStart {
  * The swing's pose `u` (0..1) of the way to the hit: a tap first draws back, then the blade accelerates
  * into the blow with the tip trailing the hand; whatever the pose was at the start blends into the arc.
  */
-export function swingIn(a: SwingArcDef, st: SwingStart, u: number, tapWind: number, lag: number): Pose3 {
+export function swingIn(a: SwingArcDef, st: SwingStart, u: number, tapWind: number, lag: number, snap = 1.7): Pose3 {
   const ws = tapWind * (1 - st.drawn);
   const x = ws > 0 && u < ws ? 0 : clamp01((u - ws) / Math.max(1e-3, 1 - ws));
-  const e = Math.pow(x, 1.7);
+  const e = Math.pow(x, snap);
   const s = st.s0 + (1 - st.s0) * e;
   const sb = s - lag * (s - st.s0) * (1 - x);
   const p = arcAt(a, s, sb);
