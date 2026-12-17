@@ -24,12 +24,28 @@ export function cutArc(vm: ViewmodelDef, a: number): SwingArcDef {
   const my = m0[1];
   const roll = -m0[0] * c.roll.side + Math.abs(my) * c.roll.down;
   const way = (an: number): V3 => [u[0] * Math.cos(an) + m[0] * Math.sin(an), u[1] * Math.cos(an) + m[1] * Math.sin(an), u[2] * Math.cos(an) + m[2] * Math.sin(an)];
+  const n = cross3(u, m);
   const key = (an: number): ArcKey => {
     const o = way(an);
-    return { at: [P[0] + o[0] * R, P[1] + o[1] * R, P[2] + o[2] * R], d: way(an + c.lead), roll };
+    return { at: [P[0] + o[0] * R, P[1] + o[1] * R, P[2] + o[2] * R], d: bladeOn(vm, n, o), roll };
   };
   return { pivot: [P[0], P[1], P[2]], from: key(-c.sweep.from), hit: key(0), to: key(c.sweep.to) };
 }
+
+/**
+ * The blade's way for a hand `o` (unit, from the pivot) round a sweep turning about `n`: `cut.lead` rad ahead of straight
+ * out, lifted `cut.rise` rad off the sweep toward the upper left, so the point runs higher than the hands (a cone, not a disc).
+ */
+export function bladeOn(vm: ViewmodelDef, n: V3, o: V3): V3 {
+  const c = vm.cut;
+  const t = cross3(n, o);
+  const a: V3 = [o[0] * Math.cos(c.lead) + t[0] * Math.sin(c.lead), o[1] * Math.cos(c.lead) + t[1] * Math.sin(c.lead), o[2] * Math.cos(c.lead) + t[2] * Math.sin(c.lead)];
+  const up = n[0] * 0.5 - n[1] >= 0 ? -1 : 1;
+  const cr = Math.cos(c.rise);
+  const sr = Math.sin(c.rise) * up;
+  return norm3([a[0] * cr + n[0] * sr, a[1] * cr + n[1] * sr, a[2] * cr + n[2] * sr]);
+}
+const cross3 = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /**
  * The path for analog angle `a`, `wind` (0..1) of the way from the thrust to it: angles near straight up are the
@@ -48,6 +64,8 @@ export interface BladeLock {
   s: number;
   /** 0 for a thrust, 1 for a full sweep: how much the true edge leads. */
   sweep: number;
+  /** The sweep's pivot: the blade's way is set from where the hand is round it. */
+  p: V3;
   roll: number;
 }
 
@@ -59,9 +77,15 @@ export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want
   const c: V3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const t = Math.min(1, Math.hypot(...c) / 0.5);
   lock.sweep = t * t * (3 - 2 * t);
-  let n = norm3(c);
+  // The turn axis is the hands' (they circle the pivot; a lifted blade sweeps a cone, whose ends cross off the axis).
+  const pv = arc.pivot;
+  const ha = norm3([arc.from.at[0] - pv[0], arc.from.at[1] - pv[1], arc.from.at[2] - pv[2]]);
+  const hb = norm3([arc.hit.at[0] - pv[0], arc.hit.at[1] - pv[1], arc.hit.at[2] - pv[2]]);
+  const hc = cross3(ha, hb);
+  let n = Math.hypot(...hc) > 0.3 ? norm3(hc) : norm3(c);
   // A thrust sweeps no plane: the forearm lies below the blade.
   if (Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) > 0.97) n = norm3([a[2], 0, -a[0]]);
+  lock.p = [pv[0], pv[1], pv[2]];
   const h = arc.hit;
   const at = { x: h.at[0], y: h.at[1], z: h.at[2] };
   const E = elbowOf(at, 1, vm.hands.arm);
@@ -85,6 +109,19 @@ export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want
 export function lockBlade(vm: ViewmodelDef, p: Pose3, lock: BladeLock, fore: { x: number; y: number; z: number; k: number }): void {
   fore.k = lock.k;
   if (lock.k <= 1e-3) return;
+  if (lock.sweep > 0) {
+    // The blade's way follows only where the hand is round the pivot: the wrist cannot turn while the arc runs.
+    const n = lock.n;
+    const r: V3 = [p.x - lock.p[0], p.y - lock.p[1], p.z - lock.p[2]];
+    const kn = dot3(r, n);
+    const o = norm3([r[0] - n[0] * kn, r[1] - n[1] * kn, r[2] - n[2] * kn]);
+    const D = bladeOn(vm, n, o);
+    const k = lock.k * lock.sweep;
+    const d = norm3([p.dx + (D[0] - p.dx) * k, p.dy + (D[1] - p.dy) * k, p.dz + (D[2] - p.dz) * k]);
+    p.dx = d[0];
+    p.dy = d[1];
+    p.dz = d[2];
+  }
   const B = back(norm3([p.dx, p.dy, p.dz]), lock.n, vm.motion.wrist * lock.s);
   // In a sweep it also angles off the plane toward the lower right by `cut.tuck`: fixed through the blow, so still stiff.
   const n = lock.n;

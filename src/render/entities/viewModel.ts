@@ -74,7 +74,7 @@ export class ViewModel {
   private readonly stains = new ViewStains();
   /** The forearm's way the grip holds through a blow (see lockBlade). */
   private readonly wrist = { x: 0, y: 0, z: 0, k: 0 };
-  private readonly lock: BladeLock = { k: 0, n: [0, 1, 0], s: 1, sweep: 0, roll: 0 };
+  private readonly lock: BladeLock = { k: 0, n: [0, 1, 0], s: 1, sweep: 0, p: [0, 0, 0], roll: 0 };
   /** The sweep's turn axis and how much it counts, for the edge and knuckles leading (viewHeld). */
   private readonly edge = { x: 0, y: 1, z: 0, k: 0 };
   private readonly bite = new ViewBite();

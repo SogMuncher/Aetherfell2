@@ -95,6 +95,8 @@ export interface ViewmodelDef {
     /** How far the forearm angles off the sweep's plane toward the lower right (so it never points at the eye). */
     tuck: number;
     lead: number;
+    /** Rad the blade lifts off the sweep toward the upper left: hands low, point sweeping higher. */
+    rise: number;
     roll: { side: number; down: number };
   };
   /**
