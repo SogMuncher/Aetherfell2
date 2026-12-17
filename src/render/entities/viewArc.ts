@@ -9,7 +9,7 @@ type V3 = [number, number, number];
 /**
  * A cut whose blade moves along screen angle `a` (radians, 0 = right, PI/2 = down). The sweep's plane holds the line of
  * sight and that screen way, so the whole blade slides across the view at one steady slant: hand, blade and forearm turn
- * as one stiff piece about a pivot behind the hand on the side it comes from, the blade `lead` rad ahead of straight out.
+ * as one stiff piece on a wide arc about a pivot far behind, so it nearly slides: the forearm pulls ahead and the blade trails `lead` rad back.
  */
 export function cutArc(vm: ViewmodelDef, a: number): SwingArcDef {
   const c = vm.cut;
@@ -17,7 +17,7 @@ export function cutArc(vm: ViewmodelDef, a: number): SwingArcDef {
   const n: V3 = [-m[1], m[0], 0];
   // Nudged off the eye toward the shoulder, so the blade shows a sliver of depth instead of a perfect line.
   const sd = shoulderSide(vm, n) * c.drop;
-  const P: V3 = [n[0] * sd - m[0] * c.side, n[1] * sd - m[1] * c.side, c.back];
+  const P: V3 = [n[0] * sd + m[0] * c.side, n[1] * sd + m[1] * c.side, c.back];
   const roll = -m[0] * c.roll.side + Math.abs(m[1]) * c.roll.down;
   const key = (an: number): ArcKey => {
     const o: V3 = [m[0] * Math.sin(an), m[1] * Math.sin(an), Math.cos(an)];
@@ -117,10 +117,11 @@ export function lockBlade(vm: ViewmodelDef, p: Pose3, lock: BladeLock, fore: { x
   }
   let F = back(norm3([p.dx, p.dy, p.dz]), lock.n, vm.motion.wrist * lock.s);
   if (lock.sweep > 0) {
-    // In a sweep the forearm runs back toward the pivot (the rope) dropped `cut.low` m to the shoulder's side, where the elbow is.
-    const n = lock.n;
-    const q = vm.cut.low * shoulderSide(vm, n);
-    const S = norm3([lock.p[0] + n[0] * q - p.x, lock.p[1] + n[1] * q - p.y, lock.p[2] + n[2] * q - p.z]);
+    // In a sweep the forearm runs on from the blade's line, bent `cut.low` of the way toward the shoulder.
+    const sh = vm.hands.arm.shoulder;
+    const w = norm3([sh.x - p.x, sh.y - p.y, sh.z - p.z]);
+    const q = vm.cut.low;
+    const S = norm3([-p.dx + w[0] * q, -p.dy + w[1] * q, -p.dz + w[2] * q]);
     const k = lock.sweep;
     F = norm3([F[0] + (S[0] - F[0]) * k, F[1] + (S[1] - F[1]) * k, F[2] + (S[2] - F[2]) * k]);
   }
