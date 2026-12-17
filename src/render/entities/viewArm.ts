@@ -187,6 +187,12 @@ function edgeFrame(f: HandFrame, e: { x: number; y: number; z: number; k: number
   return { x, y, z: { x: z.x * side, y: z.y * side, z: z.z * side } };
 }
 
+/** `F` turned `w.k` of the way to `w`: a held blow sets the forearm's way outright, so it turns with the blade as one. */
+function toward(F: Pt, w: { x: number; y: number; z: number; k: number } | undefined): Pt {
+  if (!w || w.k <= 0) return F;
+  return norm({ x: F.x + (w.x - F.x) * w.k, y: F.y + (w.y - F.y) * w.k, z: F.z + (w.z - F.z) * w.k });
+}
+
 /** Paints a hand (jointed, closed and turned as `hold` says) with its forearm behind it, bent at the wrist no more than its grip allows. */
 export function drawHand(vp: { width: number; height: number; pixels: Uint32Array }, hold: HandHold): void {
   const vm = CONTENT.viewmodel;
@@ -196,7 +202,7 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   const h = hd.size * (hold.scale ?? 1);
   const at = hold.at;
   const hf = hold.fore;
-  const fore0 = norm(sub(elbowOf(at, side, def, hf), at));
+  const fore0 = toward(norm(sub(elbowOf(at, side, def, hf), at)), hf);
   let f: HandFrame;
   let o: Pt;
   let bend = hd.grips.default.bend;
@@ -227,7 +233,7 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   // The wrist, and the forearm off it: toward where the shoulder would put the elbow, turned back if the wrist would bend too far.
   const wr = { x: o.x + (f.y.x * WRIST.y + f.z.x * WRIST.z) * h, y: o.y + (f.y.y * WRIST.y + f.z.y * WRIST.z) * h, z: o.z + (f.y.z * WRIST.y + f.z.z * WRIST.z) * h };
   const Wp = { x: at.x + wr.x, y: at.y + wr.y, z: at.z + wr.z };
-  let F = norm(sub(elbowOf(Wp, side, def, hf), Wp));
+  let F = toward(norm(sub(elbowOf(Wp, side, def, hf), Wp)), hf);
   const Y = armY ?? f.y;
   const th = Math.acos(Math.max(-1, Math.min(1, dot(F, Y))));
   if (th > bend && th < 3.1) {
