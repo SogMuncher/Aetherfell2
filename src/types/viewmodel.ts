@@ -84,21 +84,18 @@ export interface ViewmodelDef {
   thrust: SwingArcDef;
   /**
    * Every cut is made from this, at any analog angle, by the way the blade moves on screen (render/entities/viewArc.ts):
-   * the hand at the hit (`hit`), travelling `travel` m along the cut either side and pulled in `sink` m at both ends,
-   * curving about a pivot `back` m behind it (and `drop` m below it for a chop). The blade points [along the cut, ahead,
-   * up] at drawn back, hit and follow-through (`up` counts only for downward cuts, which hold the blade up longer), its
-   * flat twisted `roll.side` by sideways motion and `roll.down` by up/down motion. Angles near up blend into the thrust.
+   * hand, blade and forearm swing as one stiff piece round `pivot` (the body's turn), the hand at `hit` in front, the
+   * forearm running back toward the pivot and the blade `lead` rad ahead of straight out (the wrist's set); `sweep` = rad drawn back before the hit and carried on after it (sum
+   * under PI). Its flat is twisted `roll.side` by sideways motion and `roll.down` by up/down motion. Angles near up blend into the thrust.
    */
   cut: {
+    pivot: readonly [number, number, number];
     hit: readonly [number, number, number];
-    travel: number;
-    sink: number;
-    back: number;
-    drop: number;
-    blade: { from: readonly [number, number, number]; hit: readonly [number, number, number]; to: readonly [number, number, number] };
+    sweep: { from: number; to: number };
+    /** How far the forearm angles off the sweep's plane toward the lower right (so it never points at the eye). */
+    tuck: number;
+    lead: number;
     roll: { side: number; down: number };
-    /** The follow-through: how far past the hit the hand travels and sinks (shares of `travel` and `sink`); the arm, not the wrist, carries the blade there. */
-    follow: { travel: number; sink: number };
   };
   /**
    * How it moves between poses: `aim` and `home` are how fast (1/s) it settles on the wound-up pose while you

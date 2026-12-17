@@ -7,25 +7,28 @@ import { elbowOf } from './viewArm';
 type V3 = [number, number, number];
 
 /**
- * A cut whose blade moves along screen angle `a` (radians, 0 = right, PI/2 = down): drawn back against that way, through
- * the hit in front, out the other side, the hand curving about a pivot behind it (below it for a chop).
+ * A cut whose blade moves along screen angle `a` (radians, 0 = right, PI/2 = down): hand, blade and forearm turn as one
+ * stiff piece about the body's pivot, the forearm running back toward it and the blade `lead` rad ahead of straight out, from drawn back through the hit in front
+ * to the follow-through, so nothing turns at the wrist and the edge leads the whole way.
  */
 export function cutArc(vm: ViewmodelDef, a: number): SwingArcDef {
   const c = vm.cut;
-  // The way it moves in view terms (x right, y up).
-  const mx = Math.cos(a);
-  const my = -Math.sin(a);
-  const down = Math.max(0, -my);
-  const hand = (s: number, sink: number): V3 => [c.hit[0] + mx * c.travel * s, c.hit[1] + my * c.travel * s, c.hit[2] - sink];
-  const blade = (k: readonly [number, number, number]): V3 => [mx * k[0], my * k[0] + k[2] * down, k[1]];
-  const roll = -mx * c.roll.side + Math.abs(my) * c.roll.down;
-  const key = (at: V3, d: V3): ArcKey => ({ at, d, roll });
-  return {
-    pivot: [c.hit[0], c.hit[1] - c.drop * Math.abs(my), c.hit[2] - c.back],
-    from: key(hand(-1, c.sink), blade(c.blade.from)),
-    hit: key(hand(0, 0), blade(c.blade.hit)),
-    to: key(hand(c.follow.travel, c.sink * c.follow.sink), blade(c.blade.to)),
+  const P = c.pivot;
+  const r: V3 = [c.hit[0] - P[0], c.hit[1] - P[1], c.hit[2] - P[2]];
+  const R = Math.hypot(...r);
+  const u = norm3([...r]);
+  // The way it moves in view terms (x right, y up), squared to the arm.
+  const m0: V3 = [Math.cos(a), -Math.sin(a), 0];
+  const k = dot3(m0, u);
+  const m = norm3([m0[0] - u[0] * k, m0[1] - u[1] * k, m0[2] - u[2] * k]);
+  const my = m0[1];
+  const roll = -m0[0] * c.roll.side + Math.abs(my) * c.roll.down;
+  const way = (an: number): V3 => [u[0] * Math.cos(an) + m[0] * Math.sin(an), u[1] * Math.cos(an) + m[1] * Math.sin(an), u[2] * Math.cos(an) + m[2] * Math.sin(an)];
+  const key = (an: number): ArcKey => {
+    const o = way(an);
+    return { at: [P[0] + o[0] * R, P[1] + o[1] * R, P[2] + o[2] * R], d: way(an + c.lead), roll };
   };
+  return { pivot: [P[0], P[1], P[2]], from: key(-c.sweep.from), hit: key(0), to: key(c.sweep.to) };
 }
 
 /**
@@ -45,6 +48,8 @@ export interface BladeLock {
   s: number;
   /** 0 for a thrust, 1 for a full sweep: how much the true edge leads. */
   sweep: number;
+  /** The swing's pivot: a sweep's forearm runs from the hand back toward it. */
+  p: V3;
   roll: number;
 }
 
@@ -67,7 +72,9 @@ export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want
   const plus = back(d, n, w);
   const minus = back(d, n, -w);
   lock.n = n;
-  lock.s = dot3(plus, ik) >= dot3(minus, ik) ? 1 : -1;
+  lock.p = [arc.pivot[0], arc.pivot[1], arc.pivot[2]];
+  // A sweep's forearm trails the blade so the knuckles lead; a thrust's lies on the side the shoulder puts it.
+  lock.s = lock.sweep > 0.5 || dot3(plus, ik) >= dot3(minus, ik) ? 1 : -1;
   lock.roll = h.roll;
   lock.k += (want - lock.k) * (1 - Math.exp(-rate * dt));
 }
@@ -80,7 +87,17 @@ export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want
 export function lockBlade(vm: ViewmodelDef, p: Pose3, lock: BladeLock, fore: { x: number; y: number; z: number; k: number }): void {
   fore.k = lock.k;
   if (lock.k <= 1e-3) return;
-  const F = back(norm3([p.dx, p.dy, p.dz]), lock.n, vm.motion.wrist * lock.s);
+  const B = back(norm3([p.dx, p.dy, p.dz]), lock.n, vm.motion.wrist * lock.s);
+  const t = lock.sweep;
+  // Toward the pivot, angled off the sweep toward the lower right by `cut.tuck` (fixed through the blow, so still stiff).
+  const n = lock.n;
+  const sg = n[0] * 0.5 - n[1] >= 0 ? 1 : -1;
+  const q = vm.cut.tuck * sg;
+  const P = norm3([lock.p[0] - p.x, lock.p[1] - p.y, lock.p[2] - p.z]);
+  P[0] += n[0] * q;
+  P[1] += n[1] * q;
+  P[2] += n[2] * q;
+  const F = norm3([B[0] + (P[0] - B[0]) * t, B[1] + (P[1] - B[1]) * t, B[2] + (P[2] - B[2]) * t]);
   p.roll += (lock.roll - p.roll) * lock.k;
   fore.x = F[0];
   fore.y = F[1];

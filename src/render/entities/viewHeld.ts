@@ -35,7 +35,11 @@ export function heldWarp(vm: ViewmodelDef, W: number, H: number, pose: HandPose,
   let across = lerp(wv.flat, 1, Math.abs(Math.cos(pose.roll)));
   const p3 = fromHand(pose);
   const E = edge && edge.k > 0.5 ? edgeOf(edge, { x: p3.dx, y: p3.dy, z: p3.dz }) : null;
-  if (E) {
+  if (E && edge) {
+    // Held edge-on in the sweep: only as much flat shows as the sweep's plane tilts toward the eye.
+    const v = Math.hypot(pose.x, pose.y, z);
+    const geo = Math.max(wv.flat, Math.abs(edge.x * pose.x + edge.y * pose.y + edge.z * z) / v);
+    across += (geo - across) * edge.k;
     // The picture's edge is on its left: on screen that is against the way across (cos, sin of the lean).
     const ex = E.x - (pose.x / z) * E.z;
     const ey = -(E.y - (pose.y / z) * E.z);
