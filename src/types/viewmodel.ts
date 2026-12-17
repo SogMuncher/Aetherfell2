@@ -111,7 +111,7 @@ export interface ViewmodelDef {
    * `through` = share of the recovery spent following through; `tapWind` = share of a quick tap spent drawing back;
    * `ease` = seconds over which the way home after the follow-through picks up speed (so the blade never jerks back from a standstill).
    */
-  motion: { aim: number; home: number; draw: number; lag: number; whip: number; edge: number; settle: number; turn: number; through: number; tapWind: number; windReach: number; hold: number; ease: number; square: number };
+  motion: { aim: number; home: number; draw: number; lag: number; whip: number; edge: number; settle: number; turn: number; through: number; tapWind: number; windReach: number; hold: number; ease: number; square: number; wrist: number };
   /** The hand dips when carrying something in the other. */
   carry: { y: number };
   /**
@@ -127,8 +127,8 @@ export interface ViewmodelDef {
   inertia: { side: number; up: number; ahead: number; stiff: number; damp: number; most: number; tilt: number; reset: number };
   /**
    * Bare hands (render/entities/viewHands.ts): fists `size` m from middle to knuckles, in your own skin, on your arm (`arm`). The other (left)
-   * hand waits at `off` (at `offGuard` with your guard up, at `work` holding the piece you work), rises to `cast` while you gather a spell (glowing `glow` of its
-   * size, more as it readies, trembling `shiver` m when nearly ready) and goes `away` below the view when an item is held;
+   * hand stays `away` below the view unless it has something to do: at `work` holding the piece you work, at `cast` while you gather a spell (glowing `glow` of its
+   * size, more as it readies, trembling `shiver` m when nearly ready);
    * it moves there at `follow`/s. Places are like a HandPose's: m right, up and ahead of the eye. The bare right fist
    * rises by `rest` while no swing, guard or charge is under way, so it sits in view rather than at the bottom edge.
    * Holding a chain, what is held goes down and both fists grip it at `climb` (each `x` m either side), reaching
@@ -141,13 +141,11 @@ export interface ViewmodelDef {
      * Your arm behind each hand (render/entities/viewArm.ts): from the right `shoulder` (m right, up, ahead of the eye; the
      * left mirrored) the `upper` arm and the `fore`arm (m), the elbow bending toward `bend`, `wrist`/`elbow` m thick at each
      * end of the forearm (whose line starts `inHand` of its length inside the hand), cut where nearer the eye than `near` m. Only hand and forearm show:
-     * past the elbow the forearm runs straight on `upper` m, out of view. The hand is gloved: a plain `glove` (colour 0xRRGGBB, texture) whose cuff covers `cuff` of the forearm
+     * past the elbow the forearm runs straight on `past` m, out of view; swung round to spare the wrist (lockBlade), the elbow keeps `clear` m from the eye. The hand is gloved: a plain `glove` (colour 0xRRGGBB, texture) whose cuff covers `cuff` of the forearm
      * below your `sleeve` colour slot, all painted on a grid `texels` cells from the hand's middle to its knuckles in flat bands of brightness `tones`; what you wear on `region` covers
      * arm and hand instead, its own parts (bands, plates, studs) laid on as on your body.
      */
-    arm: { shoulder: { x: number; y: number; z: number }; upper: number; fore: number; bend: { x: number; y: number; z: number }; wrist: number; elbow: number; inHand: number; near: number; sleeve: string; glove: { rgb: number; surface: Surface }; cuff: number; texels: number; tones: readonly number[]; region: string };
-    off: { x: number; y: number; z: number };
-    offGuard: { x: number; y: number; z: number };
+    arm: { shoulder: { x: number; y: number; z: number }; upper: number; fore: number; past: number; clear: number; bend: { x: number; y: number; z: number }; wrist: number; elbow: number; inHand: number; near: number; sleeve: string; glove: { rgb: number; surface: Surface }; cuff: number; texels: number; tones: readonly number[]; region: string };
     work: { x: number; y: number; z: number };
     cast: { x: number; y: number; z: number };
     away: { x: number; y: number; z: number };

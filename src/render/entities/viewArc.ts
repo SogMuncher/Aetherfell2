@@ -1,7 +1,7 @@
 // First-person swing paths at any analog angle: cuts made from one recipe by the way the blade moves, blended into the thrust.
 import type { ArcKey, SwingArcDef, ViewmodelDef } from '../../types';
 import { blendShape, thrustShare } from '../../content';
-import { arcAt, heldWay, swingOut, type Pose3 } from './viewPose';
+import { swingOut, type Pose3 } from './viewPose';
 import { elbowOf } from './viewArm';
 
 type V3 = [number, number, number];
@@ -38,41 +38,72 @@ export function arcFor(vm: ViewmodelDef, a: number, wind = 1): SwingArcDef {
   return k <= 0 ? cutArc(vm, a) : blendShape(cutArc(vm, a), vm.thrust, k);
 }
 
-/**
- * Eases `out` (a unit way, `k` how much it counts) toward the plane the blade sweeps through on `arc`, `want` of it: the
- * hand turns in that plane and its back never rolls over (sign is free, so a cut back the other way keeps it).
- * A sweep under ~30 degrees (a thrust) leaves the wrist free.
- */
-export function sweepPlane(arc: SwingArcDef, out: { x: number; y: number; z: number; k: number }, want: number, rate: number, dt: number): void {
-  const a = arc.from.d;
-  const b = arc.to.d;
-  let x = a[1] * b[2] - a[2] * b[1];
-  let y = a[2] * b[0] - a[0] * b[2];
-  let z = a[0] * b[1] - a[1] * b[0];
-  const l = Math.hypot(x, y, z) / ((Math.hypot(...a) * Math.hypot(...b)) || 1);
-  const e = 1 - Math.exp(-rate * dt);
-  if (l > 1e-3) {
-    if (x * out.x + y * out.y + z * out.z < 0) [x, y, z] = [-x, -y, -z];
-    const m = Math.hypot(x, y, z);
-    const w = out.k > 0.01 ? e : 1;
-    const nx = out.x + (x / m - out.x) * w;
-    const ny = out.y + (y / m - out.y) * w;
-    const nz = out.z + (z / m - out.z) * w;
-    const nl = Math.hypot(nx, ny, nz) || 1;
-    out.x = nx / nl;
-    out.y = ny / nl;
-    out.z = nz / nl;
-  }
-  const t = Math.min(1, l / 0.5);
-  out.k += (want * t * t * (3 - 2 * t) - out.k) * e;
+/** A blow's hold on the wrist: how much it counts, the plane the blade sweeps (unit normal), which way round it the forearm lies, and the roll. */
+export interface BladeLock {
+  k: number;
+  n: V3;
+  s: number;
+  roll: number;
 }
 
-/** The follow-through `f` (0..1) of the way after the hit, into `cur`, and the forearm's way the grip keeps through it (heldWay). */
-export function followThrough(vm: ViewmodelDef, arc: SwingArcDef, f: number, cur: Pose3, wrist: { x: number; y: number; z: number; k: number }): void {
+/** Takes `arc`'s sweep as the blow's hold on the wrist, easing `lock.k` toward `want` (0..1) and its roll from the hit. */
+export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want: number, rate: number, dt: number): void {
+  const a = norm3([...arc.from.d]);
+  const b = norm3([...arc.to.d]);
+  let n = norm3([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]);
+  // A thrust sweeps no plane: the forearm lies below the blade.
+  if (Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) > 0.97) n = norm3([a[2], 0, -a[0]]);
+  const h = arc.hit;
+  const at = { x: h.at[0], y: h.at[1], z: h.at[2] };
+  const E = elbowOf(at, 1, vm.hands.arm);
+  const ik = norm3([E.x - at.x, E.y - at.y, E.z - at.z]);
+  const d = norm3([...h.d]);
+  const w = vm.motion.wrist;
+  const plus = back(d, n, w);
+  const minus = back(d, n, -w);
+  lock.n = n;
+  lock.s = dot3(plus, ik) >= dot3(minus, ik) ? 1 : -1;
+  lock.roll = h.roll;
+  lock.k += (want - lock.k) * (1 - Math.exp(-rate * dt));
+}
+
+/**
+ * Holds the wrist through a blow (`lock.k` of the way): the forearm runs back from the hand `motion.wrist` rad off the
+ * blade's line, turned in the sweep's plane, and the roll is kept, so hand, forearm and blade turn as one with no twist
+ * from the end of the wind-up to the end of the swing. Writes the roll into `p` and the forearm's way into `fore`.
+ */
+export function lockBlade(vm: ViewmodelDef, p: Pose3, lock: BladeLock, fore: { x: number; y: number; z: number; k: number }): void {
+  fore.k = lock.k;
+  if (lock.k <= 1e-3) return;
+  const F = back(norm3([p.dx, p.dy, p.dz]), lock.n, vm.motion.wrist * lock.s);
+  p.roll += (lock.roll - p.roll) * lock.k;
+  fore.x = F[0];
+  fore.y = F[1];
+  fore.z = F[2];
+}
+
+/** Back along blade `d`, turned `an` rad toward the sweep's plane normal `n` side (about the line square to both). */
+function back(d: V3, n: V3, an: number): V3 {
+  const k = dot3(n, d);
+  const m = norm3([n[0] - d[0] * k, n[1] - d[1] * k, n[2] - d[2] * k]);
+  return rot([-d[0], -d[1], -d[2]], m, an);
+}
+const dot3 = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** `v` turned `an` rad about unit `u`. */
+function rot(v: V3, u: V3, an: number): V3 {
+  const c = Math.cos(an);
+  const s = Math.sin(an);
+  const d = dot3(u, v);
+  return [v[0] * c + (u[1] * v[2] - u[2] * v[1]) * s + u[0] * d * (1 - c), v[1] * c + (u[2] * v[0] - u[0] * v[2]) * s + u[1] * d * (1 - c), v[2] * c + (u[0] * v[1] - u[1] * v[0]) * s + u[2] * d * (1 - c)];
+}
+
+const norm3 = (v: V3): V3 => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+
+/** The follow-through `f` (0..1) of the way after the hit, into `cur`. */
+export function followThrough(vm: ViewmodelDef, arc: SwingArcDef, f: number, cur: Pose3): void {
   const mo = vm.motion;
   Object.assign(cur, swingOut(arc, f, mo.whip, mo.edge, mo.settle, mo.turn));
-  const h = arcAt(arc, 1);
-  const E = elbowOf(h, 1, vm.hands.arm);
-  const l = Math.hypot(E.x - h.x, E.y - h.y, E.z - h.z) || 1;
-  heldWay(arc, f, mo.edge, mo.settle, mo.turn, [(E.x - h.x) / l, (E.y - h.y) / l, (E.z - h.z) / l], wrist);
 }

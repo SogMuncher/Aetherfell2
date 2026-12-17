@@ -63,8 +63,11 @@ const sub = (a: Pt, b: Pt): Pt => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z })
 const len = (a: Pt): number => Math.hypot(a.x, a.y, a.z);
 const along = (a: Pt, d: Pt, k: number): Pt => ({ x: a.x + d.x * k, y: a.y + d.y * k, z: a.z + d.z * k });
 
-/** The elbow of the arm reaching to `hand` (m right, up and ahead of the eye; `side` 1 right, -1 left): from the shoulder and the two bone lengths, bent toward `bend`. */
-export function elbowOf(hand: Pt, side: number, def: ViewmodelDef['hands']['arm']): Pt {
+/**
+ * The elbow of the arm reaching to `hand` (m right, up and ahead of the eye; `side` 1 right, -1 left): from the shoulder and
+ * the two bone lengths, bent toward `bend`, or swung round toward where `want` (the forearm's way from the hand, `k` of it) puts it.
+ */
+export function elbowOf(hand: Pt, side: number, def: ViewmodelDef['hands']['arm'], want?: { x: number; y: number; z: number; k: number }): Pt {
   const S = { x: def.shoulder.x * side, y: def.shoulder.y, z: def.shoulder.z };
   const D = sub(hand, S);
   const d = Math.max(1e-4, len(D));
@@ -73,11 +76,22 @@ export function elbowOf(hand: Pt, side: number, def: ViewmodelDef['hands']['arm'
   // Law of cosines: the elbow's distance along the shoulder-hand line and out from it, toward the bend.
   const a = (def.upper * def.upper - def.fore * def.fore + d * d) / (2 * d);
   const h = Math.sqrt(Math.max(0, def.upper * def.upper - a * a));
-  const b0 = { x: def.bend.x * side, y: def.bend.y, z: def.bend.z };
+  let b0 = { x: def.bend.x * side, y: def.bend.y, z: def.bend.z };
+  if (want && want.k > 0) {
+    const C = along(S, u, a);
+    const w = norm({ x: hand.x + want.x * def.fore - C.x, y: hand.y + want.y * def.fore - C.y, z: hand.z + want.z * def.fore - C.z });
+    const b1 = norm(b0);
+    b0 = { x: b1.x + (w.x - b1.x) * want.k, y: b1.y + (w.y - b1.y) * want.k, z: b1.z + (w.z - b1.z) * want.k };
+  }
   const k = b0.x * u.x + b0.y * u.y + b0.z * u.z;
   const b = { x: b0.x - u.x * k, y: b0.y - u.y * k, z: b0.z - u.z * k };
   const bl = Math.max(1e-4, len(b));
-  return along(along(S, u, a), b, h / bl);
+  const E = along(along(S, u, a), b, h / bl);
+  // Never swung up in front of your face: there it would fill the view.
+  const room = Math.min(1, Math.max(0, (len(E) - def.clear) / def.clear));
+  if (!want || want.k <= 0 || room >= 1) return E;
+  const E0 = elbowOf(hand, side, def);
+  return { x: E0.x + (E.x - E0.x) * room, y: E0.y + (E.y - E0.y) * room, z: E0.z + (E.z - E0.z) * room };
 }
 
 /**
@@ -110,9 +124,9 @@ export function armSpans(hand: Pt, E: Pt, hx: number, hy: number, W: number, H: 
     n++;
     return cut === 1;
   };
-  const upper = def.upper > 0 ? 1 + def.upper / def.fore : 1;
+  const upper = 1 + def.past / def.fore;
   const L = len(sub(E, hand)) || 1;
-  if (span(hand, E, def.wrist, def.elbow, -def.inHand, 1)) span(E, along(E, sub(E, hand), def.upper / L), def.elbow, def.elbow * 1.15, 1, upper);
+  if (span(hand, E, def.wrist, def.elbow, -def.inHand, 1)) span(E, along(E, sub(E, hand), def.past / L), def.elbow, def.elbow * 1.15, 1, upper);
   return n;
 }
 
@@ -135,10 +149,8 @@ export interface HandHold {
   /** Else a free hand held this way, its middle at `at`. */
   gesture?: HandGestureDef;
   shape: HandShape;
-  /** The forearm's way (unit, from the wrist) the grip takes its turn from, `k` (0..1) of it over where the shoulder puts the elbow: a swing holding its edge. */
+  /** The forearm's way (unit, from the wrist), `k` (0..1) of it over where the shoulder puts the elbow: a blow holding the wrist. */
   fore?: { x: number; y: number; z: number; k: number };
-  /** The plane a blow sweeps through (unit normal), `k` (0..1) of the way: the forearm kept in it so the hand never rolls. */
-  plane?: { x: number; y: number; z: number; k: number };
   /** A bar through the fist along the grip (a glider's brake), packed colour. */
   bar?: number;
   /** Size against the usual. */
@@ -160,17 +172,8 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   const side = hold.side;
   const h = hd.size * (hold.scale ?? 1);
   const at = hold.at;
-  let fore0 = norm(sub(elbowOf(at, side, def), at));
   const hf = hold.fore;
-  if (hf && hf.k > 0) fore0 = norm({ x: fore0.x + (hf.x - fore0.x) * hf.k, y: fore0.y + (hf.y - fore0.y) * hf.k, z: fore0.z + (hf.z - fore0.z) * hf.k });
-  const pl = hold.plane;
-  const flat = (v: Pt): Pt => {
-    if (!pl || pl.k <= 0) return v;
-    const d = dot(v, pl) * pl.k;
-    const w = { x: v.x - pl.x * d, y: v.y - pl.y * d, z: v.z - pl.z * d };
-    return len(w) > 0.2 ? norm(w) : v;
-  };
-  fore0 = flat(fore0);
+  const fore0 = norm(sub(elbowOf(at, side, def, hf), at));
   let f: HandFrame;
   let o: Pt;
   let bend = hd.grips.default.bend;
@@ -196,7 +199,7 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   // The wrist, and the forearm off it: toward where the shoulder would put the elbow, turned back if the wrist would bend too far.
   const wr = { x: o.x + (f.y.x * WRIST.y + f.z.x * WRIST.z) * h, y: o.y + (f.y.y * WRIST.y + f.z.y * WRIST.z) * h, z: o.z + (f.y.z * WRIST.y + f.z.z * WRIST.z) * h };
   const Wp = { x: at.x + wr.x, y: at.y + wr.y, z: at.z + wr.z };
-  let F = norm(sub(elbowOf(Wp, side, def), Wp));
+  let F = norm(sub(elbowOf(Wp, side, def, hf), Wp));
   const th = Math.acos(Math.max(-1, Math.min(1, dot(F, f.y))));
   if (th > bend && th < 3.1) {
     const k = bend / th;
@@ -204,8 +207,6 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
     const b = Math.sin(k * th) / Math.sin(th);
     F = norm({ x: f.y.x * a + F.x * b, y: f.y.y * a + F.y * b, z: f.y.z * a + F.z * b });
   }
-  // A swing holding its edge turns hand and forearm as one, from the elbow.
-  if (hf && hf.k > 0) F = norm({ x: F.x + (hf.x - F.x) * hf.k, y: F.y + (hf.y - F.y) * hf.k, z: F.z + (hf.z - F.z) * hf.k });
   const E = along(Wp, F, def.fore);
   const H = vp.height;
   const fh = vm.focal * H;
