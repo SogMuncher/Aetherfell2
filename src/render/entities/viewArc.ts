@@ -99,7 +99,12 @@ export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want
   const sw = norm3([sh.x - at.x, sh.y - at.y, sh.z - at.z]);
   const q = vm.cut.low;
   lock.d = d;
-  lock.f = norm3([-d[0] + sw[0] * q, -d[1] + sw[1] * q, -d[2] + sw[2] * q]);
+  const f = norm3([-d[0] + sw[0] * q, -d[1] + sw[1] * q, -d[2] + sw[2] * q]);
+  // Never aimed much straight back at the eye: end-on, its cut end shows as a club.
+  const fz = Math.max(f[2], -vm.cut.face);
+  const fl = Math.hypot(f[0], f[1]) || 1;
+  const fs = Math.sqrt(1 - fz * fz) / fl;
+  lock.f = [f[0] * fs, f[1] * fs, fz];
   lock.k += (want - lock.k) * (1 - Math.exp(-rate * dt));
 }
 

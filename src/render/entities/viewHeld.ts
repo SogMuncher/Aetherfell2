@@ -11,8 +11,8 @@ import { fromHand } from './viewPose';
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-/** A cut's turn axis (unit) and how much it counts: the true edge leads along it crossed with the blade. */
-export type EdgeAxis = { x: number; y: number; z: number; k: number };
+/** A cut's turn axis (unit) and how much it counts: the true edge leads along it crossed with the blade. `s` (+1/-1, 0 = not yet) is the picture's side, kept for the whole blow. */
+export type EdgeAxis = { x: number; y: number; z: number; k: number; s?: number };
 
 /** The way the true edge leads for a blade along `d` (unit) in a cut turning about `n`, or null. */
 function edgeOf(n: EdgeAxis | undefined, d: { x: number; y: number; z: number }): { x: number; y: number; z: number } | null {
@@ -82,7 +82,9 @@ export function projectWarp(w: Warp, s: HeldSprite, pose: HandPose, vm: Viewmode
   const ex = E.x - (pose.x / zg) * E.z;
   const ey = -(E.y - (pose.y / zg) * E.z);
   const a = Math.abs(w.across);
-  w.across = Math.cos(w.angle) * ex + Math.sin(w.angle) * ey > 0 ? -a : a;
+  // Picked once a blow and then kept: turning the picture over mid-swing would be the blade twisting.
+  if (!edge?.s) edge!.s = Math.cos(w.angle) * ex + Math.sin(w.angle) * ey > 0 ? -1 : 1;
+  w.across = a * (edge?.s ?? 1);
 }
 
 /**

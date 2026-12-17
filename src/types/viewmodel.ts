@@ -98,6 +98,8 @@ export interface ViewmodelDef {
     sweep: { from: number; to: number };
     /** How far the forearm bends off the blade's line toward the shoulder (1 = halfway). */
     low: number;
+    /** The most (0..1) the forearm points back toward the eye. */
+    face: number;
     lead: number;
     roll: { side: number; down: number };
   };

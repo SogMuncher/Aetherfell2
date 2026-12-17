@@ -76,7 +76,7 @@ export class ViewModel {
   private readonly wrist = { x: 0, y: 0, z: 0, k: 0 };
   private readonly lock: BladeLock = { k: 0, n: [0, 1, 0], s: 1, sweep: 0, p: [0, 0, 0], roll: 0, d: [0, 0, 1], f: [0, 0, -1] };
   /** The sweep's turn axis and how much it counts, for the edge and knuckles leading (viewHeld). */
-  private readonly edge = { x: 0, y: 1, z: 0, k: 0 };
+  private readonly edge = { x: 0, y: 1, z: 0, k: 0, s: 0 };
   private readonly bite = new ViewBite();
 
   /** Remembers blows you land so the next frames can flash, throw sparks and kick the weapon. */
@@ -219,6 +219,7 @@ export class ViewModel {
     this.edge.y = this.lock.n[1];
     this.edge.z = this.lock.n[2];
     this.edge.k = this.lock.k * this.lock.sweep;
+    if (this.edge.k <= 0.5) this.edge.s = 0;
     const pose: HandPose = toHand(dip > 0 ? mix(locked, fromHand(vm.stow.pose), dip) : locked);
     if (this.work.apply(pose, e, al, dt, vm.work)) this.kick.knock(vm.work.ring);
     this.swap.fling(pose, vm.fling);
