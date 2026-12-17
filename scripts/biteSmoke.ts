@@ -1,38 +1,36 @@
-// SWING BITE: the follow-through keeps the edge in line with the hand (no wrist roll), a blow bites by what it met (blood, dust, sparks), and the trail drags its smear
+// SWING BITE: a swing keeps the edge in line with the hand (no wrist roll), a blow bites by what it met (blood, dust, sparks), and the trail drags its smear
 import { CONTENT, thingDef } from '../src/content';
-import { arcFor } from '../src/render/entities/viewArc';
-import { arcAt, heldWay, swingOut } from '../src/render/entities/viewPose';
-import { elbowOf } from '../src/render/entities/viewArm';
+import { arcFor, lockBlade, lockTo, type BladeLock } from '../src/render/entities/viewArc';
+import { arcAt } from '../src/render/entities/viewPose';
 import { ViewBite } from '../src/render/entities/viewBite';
 import { ViewSwingFx } from '../src/render/entities/viewSwingFx';
 import type { Surface } from '../src/render/vfx/glow';
 import { check, failures, spawner, world } from './smokeKit';
 
 const vm = CONTENT.viewmodel;
-const mo = vm.motion;
 const deg = (a: readonly number[], b: readonly number[]): number => {
   const d = (a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!) / (Math.hypot(a[0]!, a[1]!, a[2]!) * Math.hypot(b[0]!, b[1]!, b[2]!));
   return (Math.acos(Math.max(-1, Math.min(1, d))) * 180) / Math.PI;
 };
 
-// Through the second half of every cut the blade keeps its angle to the forearm the hand holds: hand and blade turn as one.
+// From the end of the wind-up to the end of every swing the blade keeps its angle to the forearm the hand holds: hand and blade turn as one.
 let worst = 0;
 for (let k = 0; k < 8; k++) {
   const arc = arcFor(vm, (k / 8) * Math.PI * 2);
   if (!arc) continue;
-  const h = arcAt(arc, 1);
-  const E = elbowOf(h, 1, vm.hands.arm);
-  const l = Math.hypot(E.x - h.x, E.y - h.y, E.z - h.z) || 1;
-  const fore = [(E.x - h.x) / l, (E.y - h.y) / l, (E.z - h.z) / l];
-  const at0 = deg([h.dx, h.dy, h.dz], fore);
+  const lock: BladeLock = { k: 0, n: [0, 1, 0], s: 1, roll: 0 };
+  lockTo(vm, arc, lock, 1, 1e9, 1);
   const w = { x: 0, y: 0, z: 0, k: 0 };
-  for (let f = 0.35; f <= 1.001; f += 0.13) {
-    const p = swingOut(arc, f, mo.whip, mo.edge, mo.settle, mo.turn);
-    heldWay(arc, f, mo.edge, mo.settle, mo.turn, fore, w);
-    worst = Math.max(worst, Math.abs(deg([p.dx, p.dy, p.dz], [w.x, w.y, w.z]) - at0));
+  let at0 = -1;
+  for (let s = 0; s <= 2.001; s += 0.1) {
+    const p = arcAt(arc, s);
+    lockBlade(vm, p, lock, w);
+    const a = deg([p.dx, p.dy, p.dz], [w.x, w.y, w.z]);
+    if (at0 < 0) at0 = a;
+    worst = Math.max(worst, Math.abs(a - at0));
   }
 }
-check('after the hit the blade keeps its angle to the hand through the follow-through (no wrist roll)', worst < 4, `${worst.toFixed(1)} deg`);
+check('through the whole swing the blade keeps its angle to the forearm (no wrist roll or bend)', worst < 4, `${worst.toFixed(1)} deg`);
 
 // What a blow meets decides how it bites: blood off what bleeds, dust off soft things, sparks and a harder ring off stone.
 const { sim, me } = world();

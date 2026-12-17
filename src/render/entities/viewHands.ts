@@ -86,7 +86,7 @@ export class ViewHands {
     }
     this.fizzled = Math.max(0, this.fizzled - f.dt);
     const judder = (this.fizzled / rel.time) * rel.judder;
-    const want = f.climbing || this.eat.busy ? def.away : cast || this.freed || this.fizzled > 0 ? def.cast : f.main ? (f.guard ? def.offGuard : f.work > 0.5 ? def.work : def.off) : def.away;
+    const want = f.climbing || this.eat.busy ? def.away : cast || this.freed || this.fizzled > 0 ? def.cast : f.work > 0.5 ? def.work : def.away;
     const off = this.off ?? (this.off = { ...def.away });
     // Eating or drinking takes the other hand at once (it comes back up from below after).
     if (this.eat.busy) Object.assign(off, def.away);

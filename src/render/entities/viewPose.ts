@@ -189,15 +189,3 @@ export function swingOut(a: SwingArcDef, f: number, lag: number, edge = 0, settl
   return p;
 }
 
-/**
- * The way the hand's heel faces through the follow-through: `fore` (the forearm's way, unit, at the hit) carried round with
- * the arm as the blade is, so hand and blade turn as one and the grip never rolls; `k` is how much it counts (as swingOut's edge).
- */
-export function heldWay(a: SwingArcDef, f: number, edge: number, settle: number, turn: number, fore: readonly number[], out: { x: number; y: number; z: number; k: number }): void {
-  const e = 1 - Math.pow(1 - clamp01(f), 2.2);
-  const v = turnBy(armWay(a, arcAt(a, 1)), armWay(a, arcAt(a, 1 + e)), fore, turn);
-  out.x = v[0];
-  out.y = v[1];
-  out.z = v[2];
-  out.k = edge * smooth(e / Math.max(1e-3, settle));
-}

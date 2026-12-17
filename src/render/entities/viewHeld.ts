@@ -38,7 +38,7 @@ export function heldWarp(vm: ViewmodelDef, W: number, H: number, pose: HandPose,
  * Paints the item and the hand round it. The hand's grip runs the way the picture landed on screen (its depth from the pose),
  * and the item's depth is that line's, so whatever of the hand lies nearer covers it and the rest lies behind it.
  */
-export function drawHeld(vp: Surface, sprite: HeldSprite, warp: Warp, pts: WarpPoints, pose: HandPose, item: ItemDef | null, shown: string, look: ArmLook, vm: ViewmodelDef, fore?: HandHold['fore'], plane?: HandHold['plane']): void {
+export function drawHeld(vp: Surface, sprite: HeldSprite, warp: Warp, pts: WarpPoints, pose: HandPose, item: ItemDef | null, shown: string, look: ArmLook, vm: ViewmodelDef, fore?: HandHold['fore']): void {
   blitWarped(vp, sprite, warp, pts, heldCover);
   const h = pts.hand ?? pts.mid;
   const p3 = fromHand(pose);
@@ -78,6 +78,6 @@ export function drawHeld(vp: Surface, sprite: HeldSprite, warp: Warp, pts: WarpP
   heldCover.zx = ux * q;
   heldCover.zy = uy * q;
   heldCover.on = true;
-  drawHand(vp, { at: pose, sx: h.x, sy: h.y, side: 1, look, r: warp.r, g: warp.g, b: warp.b, grip: { axis, def: gd }, shape: vm.hands.shapes[gd.shape], cover: heldCover, ...(fore ? { fore } : {}), ...(plane ? { plane } : {}) });
+  drawHand(vp, { at: pose, sx: h.x, sy: h.y, side: 1, look, r: warp.r, g: warp.g, b: warp.b, grip: { axis, def: gd }, shape: vm.hands.shapes[gd.shape], cover: heldCover, ...(fore ? { fore } : {}) });
   heldCover.on = false;
 }

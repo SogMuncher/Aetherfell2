@@ -19,7 +19,7 @@ import { itemWorldSize } from './itemArt';
 import { ViewMotes } from './viewFx';
 import { ViewFlame } from './viewFlame';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, toHand } from './viewPose';
-import { arcFor, followThrough, sweepPlane } from './viewArc';
+import { arcFor, followThrough, lockBlade, lockTo, type BladeLock } from './viewArc';
 import { ViewBite } from './viewBite';
 import type { Pose3, SwingStart } from './viewPose';
 import type { ViewFrame } from './viewFrame';
@@ -72,10 +72,9 @@ export class ViewModel {
   private lastTip: { x: number; y: number } | null = null;
   private lastWeapon: string | null | undefined = undefined;
   private readonly stains = new ViewStains();
-  /** The forearm's way the grip holds through a follow-through (see heldWay). */
+  /** The forearm's way the grip holds through a blow (see lockBlade). */
   private readonly wrist = { x: 0, y: 0, z: 0, k: 0 };
-  /** The plane the blade sweeps through: through a blow the hand turns in it, never rolling (see sweepPlane). */
-  private readonly plane = { x: 0, y: 1, z: 0, k: 0 };
+  private readonly lock: BladeLock = { k: 0, n: [0, 1, 0], s: 1, roll: 0 };
   private readonly bite = new ViewBite();
 
   /** Remembers blows you land so the next frames can flash, throw sparks and kick the weapon. */
@@ -166,10 +165,10 @@ export class ViewModel {
         this.fx.release(vm);
       }
       this.homeT = arc && after < mo.through ? 0 : this.homeT + dt;
-      sweepPlane(arc, this.plane, mo.square, mo.aim, dt);
+      lockTo(vm, arc, this.lock, mo.square, mo.aim, dt);
       if (arc && at < sw.strikeAt) Object.assign(cur, swingIn(arc, this.start, at / Math.max(1, sw.strikeAt), mo.tapWind, mo.lag));
       // Cutting on through what it met drags the first of the follow-through.
-      else if (arc && after < mo.through) followThrough(vm, arc, Math.pow(after / mo.through, 1 + this.bite.drag()), cur, this.wrist);
+      else if (arc && after < mo.through) followThrough(vm, arc, Math.pow(after / mo.through, 1 + this.bite.drag()), cur);
       else settle(cur, rest, mo.home * smooth(this.homeT / mo.ease), dt);
       glow = sw.power * (1 - Math.min(1, sw.t / Math.max(1, sw.recover)));
     } else {
@@ -198,23 +197,23 @@ export class ViewModel {
           goal.y -= Math.sin(back.angle) * reach * this.drawn;
         }
         settle(cur, goal, mo.aim, dt);
-        sweepPlane(arc, this.plane, mo.square * this.drawn, mo.aim, dt);
+        lockTo(vm, arc, this.lock, mo.square * this.drawn, mo.aim, dt);
         shake = frac * 0.006 + (c.full ? 0.004 : 0);
         glow = c.full ? 0.6 + 0.4 * Math.sin((c.t + al) * 0.9) : frac * 0.35;
       } else {
         // Home after a blow speeds up from a standstill rather than jerking back.
         this.homeT += dt;
-        this.plane.k *= Math.exp(-mo.home * dt);
+        this.lock.k *= Math.exp(-mo.home * dt);
         settle(cur, rest, a.guard ? mo.aim : mo.home * Math.max(0.15, smooth(this.homeT / mo.ease)), dt);
       }
     }
-    // Out of the follow-through the hand lets its held edge go as it heads home.
-    if (!sw || (sw.t + al - sw.strikeAt) / Math.max(1, sw.recover - sw.strikeAt) >= mo.through || sw.t + al < sw.strikeAt) this.wrist.k *= Math.exp(-mo.home * dt);
     // Changing what is held: down to the hip and the new thing back up.
     const low = f.swim && !sw && !c && !a.guard ? vm.swim.low : 0;
     this.swimMix += (low - this.swimMix) * (1 - Math.exp(-(low < this.swimMix ? vm.swim.up : vm.swim.ease) * dt));
     const dip = Math.max(this.swap.dip, smooth(this.hands.climb), this.swimMix);
-    const pose: HandPose = toHand(dip > 0 ? mix(cur, fromHand(vm.stow.pose), dip) : cur);
+    const locked = { ...cur };
+    lockBlade(vm, locked, this.lock, this.wrist);
+    const pose: HandPose = toHand(dip > 0 ? mix(locked, fromHand(vm.stow.pose), dip) : locked);
     if (this.work.apply(pose, e, al, dt, vm.work)) this.kick.knock(vm.work.ring);
     this.swap.fling(pose, vm.fling);
     const base = { x: pose.x, y: pose.y, z: pose.z };
@@ -274,7 +273,7 @@ export class ViewModel {
 
     // --- The item itself, and the hand closed round it (warmed by its flame, which is drawn after).
     const look = armLook(e, vm.hands.arm);
-    if (sprite) drawHeld(vp, sprite, warp, pts, pose, item, shown ?? '', look, vm, this.wrist, this.plane);
+    if (sprite) drawHeld(vp, sprite, warp, pts, pose, item, shown ?? '', look, vm, this.wrist);
 
     // --- Light on top: the flame and its glow, a charged item's gleam.
     if (sprite && held?.flame) this.fire.paint(vp, pts.tip.x, pts.tip.y, warp.side / VIEW_ART, ((H / 200) * warp.side) / (H * 0.65), held, vm.flame, f.time, dt);
