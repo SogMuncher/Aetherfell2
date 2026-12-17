@@ -74,7 +74,9 @@ export class ViewModel {
   private readonly stains = new ViewStains();
   /** The forearm's way the grip holds through a blow (see lockBlade). */
   private readonly wrist = { x: 0, y: 0, z: 0, k: 0 };
-  private readonly lock: BladeLock = { k: 0, n: [0, 1, 0], s: 1, roll: 0 };
+  private readonly lock: BladeLock = { k: 0, n: [0, 1, 0], s: 1, sweep: 0, roll: 0 };
+  /** The sweep's turn axis and how much it counts, for the edge and knuckles leading (viewHeld). */
+  private readonly edge = { x: 0, y: 1, z: 0, k: 0 };
   private readonly bite = new ViewBite();
 
   /** Remembers blows you land so the next frames can flash, throw sparks and kick the weapon. */
@@ -213,6 +215,10 @@ export class ViewModel {
     const dip = Math.max(this.swap.dip, smooth(this.hands.climb), this.swimMix);
     const locked = { ...cur };
     lockBlade(vm, locked, this.lock, this.wrist);
+    this.edge.x = this.lock.n[0];
+    this.edge.y = this.lock.n[1];
+    this.edge.z = this.lock.n[2];
+    this.edge.k = this.lock.k * this.lock.sweep;
     const pose: HandPose = toHand(dip > 0 ? mix(locked, fromHand(vm.stow.pose), dip) : locked);
     if (this.work.apply(pose, e, al, dt, vm.work)) this.kick.knock(vm.work.ring);
     this.swap.fling(pose, vm.fling);
@@ -244,7 +250,7 @@ export class ViewModel {
     // --- Pose to picture: the same flat sprite, tilted and foreshortened so it reads as 3D.
     const light = this.light;
     lm.sample(e.pos.x, e.pos.y, e.z + 1.4, light);
-    const warp = heldWarp(vm, W, H, pose, shown ? Math.max(1, itemWorldSize(itemDef(CONTENT, shown))) : 1, env, light, held, glow, f.time);
+    const warp = heldWarp(vm, W, H, pose, shown ? Math.max(1, itemWorldSize(itemDef(CONTENT, shown))) : 1, env, light, held, glow, f.time, this.edge);
     const gx = warp.x;
     const gy = warp.y;
     const pts = this.pts;
@@ -273,7 +279,7 @@ export class ViewModel {
 
     // --- The item itself, and the hand closed round it (warmed by its flame, which is drawn after).
     const look = armLook(e, vm.hands.arm);
-    if (sprite) drawHeld(vp, sprite, warp, pts, pose, item, shown ?? '', look, vm, this.wrist);
+    if (sprite) drawHeld(vp, sprite, warp, pts, pose, item, shown ?? '', look, vm, this.wrist, this.edge);
 
     // --- Light on top: the flame and its glow, a charged item's gleam.
     if (sprite && held?.flame) this.fire.paint(vp, pts.tip.x, pts.tip.y, warp.side / VIEW_ART, ((H / 200) * warp.side) / (H * 0.65), held, vm.flame, f.time, dt);

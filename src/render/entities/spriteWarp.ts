@@ -154,7 +154,7 @@ export function blitWarped(vp: Surface, s: HeldSprite, w: Warp, out: WarpPoints,
   const by1 = Math.min(vp.height - 1, Math.ceil(y1) + 1);
   if (cover) coverBox(cover, bx0, by0, bx1, by1);
   const along = Math.abs(w.along) < 0.12 ? (w.along < 0 ? -0.12 : 0.12) : w.along;
-  const across = Math.max(0.12, w.across);
+  const across = Math.abs(w.across) < 0.12 ? (w.across < 0 ? -0.12 : 0.12) : w.across;
   const flare = w.flare * 70;
   if (vp.warped) {
     if (bx1 >= bx0 && by1 >= by0) vp.warped.push({ s, w: { ...w, along, across }, box: [bx0, by0, bx1, by1] });

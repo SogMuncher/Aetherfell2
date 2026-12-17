@@ -8,7 +8,7 @@ import { wornLook, type WornLook } from './gearArt';
 import { hex } from '../color';
 import { paintHand } from './viewFist';
 import { BAR } from './viewFistLook';
-import { WRIST, dot, gestureFrame, gripFrame, poseHand, type HandFrame, type HandPart } from './handRig';
+import { WRIST, cross, dot, gestureFrame, gripFrame, poseHand, type HandFrame, type HandPart } from './handRig';
 
 /** How your arms look: packed colours of your own skin and sleeve, and the piece worn on them (if any). */
 export interface ArmLook {
@@ -144,8 +144,11 @@ export interface HandHold {
   r: number;
   g: number;
   b: number;
-  /** Closed round a thing running along `axis` (unit, past the index finger) through `at`, as `def` says. */
-  grip?: { axis: Pt; def: HandGripDef };
+  /**
+   * Closed round a thing running along `axis` (unit, past the index finger) through `at`, as `def` says; in a cut, `edge`
+   * (unit, square to `axis`) is the way its true edge leads, and the knuckles lead with it, `k` (0..1) of the way.
+   */
+  grip?: { axis: Pt; def: HandGripDef; edge?: { x: number; y: number; z: number; k: number } };
   /** Else a free hand held this way, its middle at `at`. */
   gesture?: HandGestureDef;
   shape: HandShape;
@@ -164,6 +167,26 @@ const norm = (v: Pt): Pt => {
   return { x: v.x / l, y: v.y / l, z: v.z / l };
 };
 
+/** Grip frame `f` turned `e.k` of the way to the one whose knuckles (the hand's -y) lead along edge `e`: the hand locked to the blade. */
+function edgeFrame(f: HandFrame, e: { x: number; y: number; z: number; k: number }, lim: number, side: number): HandFrame {
+  const x = f.x;
+  // Turned about the blade only as far as keeps the knuckles within `lim` of the leading edge: no flip, the wrist still follows the forearm.
+  const ke = -dot(e, x);
+  const L = norm({ x: -e.x - x.x * ke, y: -e.y - x.y * ke, z: -e.z - x.z * ke });
+  const Lq = cross(x, L);
+  const th = Math.atan2(dot(f.y, Lq), dot(f.y, L));
+  const want = Math.max(-lim, Math.min(lim, th));
+  const an = (want - th) * e.k;
+  const c = Math.cos(an);
+  const s = Math.sin(an);
+  const v = f.y;
+  const d = dot(x, v);
+  const r = cross(x, v);
+  const y = norm({ x: v.x * c + r.x * s + x.x * d * (1 - c), y: v.y * c + r.y * s + x.y * d * (1 - c), z: v.z * c + r.z * s + x.z * d * (1 - c) });
+  const z = cross(y, x);
+  return { x, y, z: { x: z.x * side, y: z.y * side, z: z.z * side } };
+}
+
 /** Paints a hand (jointed, closed and turned as `hold` says) with its forearm behind it, bent at the wrist no more than its grip allows. */
 export function drawHand(vp: { width: number; height: number; pixels: Uint32Array }, hold: HandHold): void {
   const vm = CONTENT.viewmodel;
@@ -177,8 +200,13 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   let f: HandFrame;
   let o: Pt;
   let bend = hd.grips.default.bend;
+  // The forearm's bend is held to the grip before the edge turn: that turn is the forearm rolling, not the wrist bending.
+  let armY: Pt | undefined;
   if (hold.grip) {
     f = gripFrame(hold.grip.axis, fore0, hold.grip.def.slant, side);
+    armY = f.y;
+    const ed = hold.grip.edge;
+    if (ed && ed.k > 0) f = edgeFrame(f, ed, vm.motion.lead, side);
     // The thing runs through the hand below the knuckles: the knuckles sit off from it.
     o = { x: -(f.y.x * hd.hold.y + f.z.x * hd.hold.z) * h, y: -(f.y.y * hd.hold.y + f.z.y * hd.hold.z) * h, z: -(f.y.z * hd.hold.y + f.z.z * hd.hold.z) * h };
     bend = hold.grip.def.bend;
@@ -200,12 +228,13 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   const wr = { x: o.x + (f.y.x * WRIST.y + f.z.x * WRIST.z) * h, y: o.y + (f.y.y * WRIST.y + f.z.y * WRIST.z) * h, z: o.z + (f.y.z * WRIST.y + f.z.z * WRIST.z) * h };
   const Wp = { x: at.x + wr.x, y: at.y + wr.y, z: at.z + wr.z };
   let F = norm(sub(elbowOf(Wp, side, def, hf), Wp));
-  const th = Math.acos(Math.max(-1, Math.min(1, dot(F, f.y))));
+  const Y = armY ?? f.y;
+  const th = Math.acos(Math.max(-1, Math.min(1, dot(F, Y))));
   if (th > bend && th < 3.1) {
     const k = bend / th;
     const a = Math.sin((1 - k) * th) / Math.sin(th);
     const b = Math.sin(k * th) / Math.sin(th);
-    F = norm({ x: f.y.x * a + F.x * b, y: f.y.y * a + F.y * b, z: f.y.z * a + F.z * b });
+    F = norm({ x: Y.x * a + F.x * b, y: Y.y * a + F.y * b, z: Y.z * a + F.z * b });
   }
   const E = along(Wp, F, def.fore);
   const H = vp.height;

@@ -11,11 +11,36 @@ import { fromHand } from './viewPose';
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-/** The flat picture tilted and foreshortened for `pose` so it reads as 3D, lit by the place and its own light. */
-export function heldWarp(vm: ViewmodelDef, W: number, H: number, pose: HandPose, size: number, env: Env, light: Float32Array, held: HeldLightDef | undefined, glow: number, time: number): Warp {
+/** A cut's turn axis (unit) and how much it counts: the true edge leads along it crossed with the blade. */
+export type EdgeAxis = { x: number; y: number; z: number; k: number };
+
+/** The way the true edge leads for a blade along `d` (unit) in a cut turning about `n`, or null. */
+function edgeOf(n: EdgeAxis | undefined, d: { x: number; y: number; z: number }): { x: number; y: number; z: number } | null {
+  if (!n || n.k <= 0) return null;
+  const x = n.y * d.z - n.z * d.y;
+  const y = n.z * d.x - n.x * d.z;
+  const z = n.x * d.y - n.y * d.x;
+  const l = Math.hypot(x, y, z);
+  return l > 1e-3 ? { x: x / l, y: y / l, z: z / l } : null;
+}
+
+/**
+ * The flat picture tilted and foreshortened for `pose` so it reads as 3D, lit by the place and its own light. In a cut
+ * (`edge`) the picture is turned over whenever that keeps its edge side leading on screen.
+ */
+export function heldWarp(vm: ViewmodelDef, W: number, H: number, pose: HandPose, size: number, env: Env, light: Float32Array, held: HeldLightDef | undefined, glow: number, time: number, edge?: EdgeAxis): Warp {
   const wv = vm.warp;
   const z = Math.max(0.15, pose.z);
   const sc = (vm.focal * H) / z;
+  let across = lerp(wv.flat, 1, Math.abs(Math.cos(pose.roll)));
+  const p3 = fromHand(pose);
+  const E = edge && edge.k > 0.5 ? edgeOf(edge, { x: p3.dx, y: p3.dy, z: p3.dz }) : null;
+  if (E) {
+    // The picture's edge is on its left: on screen that is against the way across (cos, sin of the lean).
+    const ex = E.x - (pose.x / z) * E.z;
+    const ey = -(E.y - (pose.y / z) * E.z);
+    if (Math.cos(pose.lean) * ex + Math.sin(pose.lean) * ey > 0) across = -across;
+  }
   const flick = held ? 1 - held.flicker * 0.5 + Math.sin(time * 17) * held.flicker * 0.25 + Math.sin(time * 29) * held.flicker * 0.25 : 1;
   const lit = (amb: number, sun: number, l: number, own: number): number => Math.min(1.5, Math.max(0.22, amb * 0.8 + l * 0.55) + sun * 0.3 + own * flick * 0.35);
   return {
@@ -24,7 +49,7 @@ export function heldWarp(vm: ViewmodelDef, W: number, H: number, pose: HandPose,
     side: wv.side * pose.reach * sc * size ** wv.long,
     angle: pose.lean,
     along: Math.cos(pose.pitch),
-    across: lerp(wv.flat, 1, Math.abs(Math.cos(pose.roll))),
+    across,
     shear: Math.sin(pose.roll) * wv.shear,
     taper: Math.sin(pose.pitch) * wv.taper,
     r: lit(env.ambR, env.sunR, light[0] ?? 0, held?.r ?? 0),
@@ -38,7 +63,7 @@ export function heldWarp(vm: ViewmodelDef, W: number, H: number, pose: HandPose,
  * Paints the item and the hand round it. The hand's grip runs the way the picture landed on screen (its depth from the pose),
  * and the item's depth is that line's, so whatever of the hand lies nearer covers it and the rest lies behind it.
  */
-export function drawHeld(vp: Surface, sprite: HeldSprite, warp: Warp, pts: WarpPoints, pose: HandPose, item: ItemDef | null, shown: string, look: ArmLook, vm: ViewmodelDef, fore?: HandHold['fore']): void {
+export function drawHeld(vp: Surface, sprite: HeldSprite, warp: Warp, pts: WarpPoints, pose: HandPose, item: ItemDef | null, shown: string, look: ArmLook, vm: ViewmodelDef, fore?: HandHold['fore'], edge?: EdgeAxis): void {
   blitWarped(vp, sprite, warp, pts, heldCover);
   const h = pts.hand ?? pts.mid;
   const p3 = fromHand(pose);
@@ -78,6 +103,7 @@ export function drawHeld(vp: Surface, sprite: HeldSprite, warp: Warp, pts: WarpP
   heldCover.zx = ux * q;
   heldCover.zy = uy * q;
   heldCover.on = true;
-  drawHand(vp, { at: pose, sx: h.x, sy: h.y, side: 1, look, r: warp.r, g: warp.g, b: warp.b, grip: { axis, def: gd }, shape: vm.hands.shapes[gd.shape], cover: heldCover, ...(fore ? { fore } : {}) });
+  const E = edgeOf(edge, axis);
+  drawHand(vp, { at: pose, sx: h.x, sy: h.y, side: 1, look, r: warp.r, g: warp.g, b: warp.b, grip: { axis, def: gd, ...(E ? { edge: { ...E, k: edge?.k ?? 0 } } : {}) }, shape: vm.hands.shapes[gd.shape], cover: heldCover, ...(fore ? { fore } : {}) });
   heldCover.on = false;
 }

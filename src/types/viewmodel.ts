@@ -109,9 +109,10 @@ export interface ViewmodelDef {
    * arm carries (the wrist holding its angle, the edge in line with the cut), reached `settle` of the way into the follow-through; `turn` = how many times the arm's own turn round the pivot the blade turns
    * through it (shoulder and elbow together sweep it further than the hand's path alone);
    * `through` = share of the recovery spent following through; `tapWind` = share of a quick tap spent drawing back;
+   * `lead` = rad the knuckles may turn off the leading edge in a locked blow;
    * `ease` = seconds over which the way home after the follow-through picks up speed (so the blade never jerks back from a standstill).
    */
-  motion: { aim: number; home: number; draw: number; lag: number; whip: number; edge: number; settle: number; turn: number; through: number; tapWind: number; windReach: number; hold: number; ease: number; square: number; wrist: number };
+  motion: { aim: number; home: number; draw: number; lag: number; whip: number; edge: number; settle: number; turn: number; through: number; tapWind: number; windReach: number; hold: number; ease: number; square: number; wrist: number; lead: number };
   /** The hand dips when carrying something in the other. */
   carry: { y: number };
   /**
