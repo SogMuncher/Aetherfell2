@@ -85,7 +85,7 @@ export interface ViewmodelDef {
   /**
    * Every cut is made from this, at any analog angle, by the way the blade moves on screen (render/entities/viewArc.ts):
    * hand, blade and forearm swing as one stiff piece round `pivot` (the body's turn), the hand at `hit` in front, the
-   * forearm running back toward the pivot and the blade `lead` rad ahead of straight out (the wrist's set); `sweep` = rad drawn back before the hit and carried on after it (sum
+   * blade `lead` rad ahead of straight out from it (0: hilt toward you, point away), the forearm trailing it; `sweep` = rad drawn back before the hit and carried on after it (each
    * under PI). Its flat is twisted `roll.side` by sideways motion and `roll.down` by up/down motion. Angles near up blend into the thrust.
    */
   cut: {
@@ -95,6 +95,8 @@ export interface ViewmodelDef {
     /** How far the forearm angles off the sweep's plane toward the lower right (so it never points at the eye). */
     tuck: number;
     lead: number;
+    /** Rad the blade lifts off the sweep toward the upper left: hands low, point sweeping higher. */
+    rise: number;
     roll: { side: number; down: number };
   };
   /**

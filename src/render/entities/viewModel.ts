@@ -5,7 +5,7 @@ import type { Env, LightMap } from '../lighting';
 import type { Surface } from '../vfx/glow';
 import { VIEW_ART, heldSprite, warpPoints } from './spriteWarp';
 import { ViewStains } from './viewStains';
-import { drawHeld, heldWarp } from './viewHeld';
+import { drawHeld, projectWarp, heldWarp } from './viewHeld';
 import type { WarpPoints } from './spriteWarp';
 import { ViewKick } from './viewKick';
 import { ViewInertia } from './viewInertia';
@@ -250,7 +250,8 @@ export class ViewModel {
     // --- Pose to picture: the same flat sprite, tilted and foreshortened so it reads as 3D.
     const light = this.light;
     lm.sample(e.pos.x, e.pos.y, e.z + 1.4, light);
-    const warp = heldWarp(vm, W, H, pose, shown ? Math.max(1, itemWorldSize(itemDef(CONTENT, shown))) : 1, env, light, held, glow, f.time, this.edge);
+    const metres = shown ? Math.max(1, itemWorldSize(itemDef(CONTENT, shown))) : 1;
+    const warp = heldWarp(vm, W, H, pose, metres, env, light, held, glow, f.time, this.edge);
     const gx = warp.x;
     const gy = warp.y;
     const pts = this.pts;
@@ -258,6 +259,7 @@ export class ViewModel {
     pts.tip.y = pts.mid.y = gy;
     this.stains.step(shown, dt, env.rain > 0 && env.open, !!f.swim);
     const sprite = item && shown !== null ? this.stains.sprite(shown, heldSprite(shown, item)) : null;
+    if (sprite) projectWarp(warp, sprite, pose, vm, H, metres, this.edge);
     const tx = (): number => pts.tip.x;
     const ty = (): number => pts.tip.y;
     // Measure first (the trail is painted under the item), then paint the item.
