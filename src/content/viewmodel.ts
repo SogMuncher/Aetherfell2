@@ -13,14 +13,14 @@ const arc = (pivot: [number, number, number], from: ArcKey, hit: ArcKey, to: Arc
  */
 export const VIEWMODEL: ViewmodelDef = {
   focal: 1.0,
-  warp: { side: 0.36, flat: 0.3, shear: 0.35, taper: 0.5, long: 0.6 },
+  warp: { side: 1, flat: 0.3, shear: 0.35, taper: 0.5, long: 1 },
   rest: pose(0.28, -0.25, 0.52, -0.3, 0.42, 0.5),
   guard: pose(0.1, -0.2, 0.55, -1.45, 0.5, 0.2),
   // Thrust: pulled back low and pointing ahead, driven straight out, held there.
-  thrust: arc([0.2, -0.3, -2], key([0.17, -0.23, 0.42], [-0.1, 0.55, 0.83], 0.4), key([0.07, -0.15, 0.62], [-0.1, 0.55, 0.83], 0.3), key([0.07, -0.16, 0.66], [-0.1, 0.52, 0.85], 0.3)),
+  thrust: arc([0.2, -0.3, -2], key([0.17, -0.15, 0.42], [-0.1, 0.55, 0.83], 0.4), key([0.07, -0.15, 0.62], [-0.1, 0.55, 0.83], 0.3), key([0.07, -0.16, 0.66], [-0.1, 0.52, 0.85], 0.3)),
   // Any cut, at any angle: drawn back off the view against the way it will move, then the blade slides across it at one slant.
   cut: { side: 0, back: -1.5, drop: 0.06, reach: 2, sweep: { from: 0.5, to: 0.6 }, lead: -1, low: 0.8, face: 0.6, roll: { side: 1.4, down: 0.4 } },
-  motion: { aim: 11, home: 7, draw: 0, lag: 0, whip: 0, edge: 0, settle: 0.2, turn: 2.2, through: 0.45, tapWind: 0.45, windReach: 0.25, hold: 0, ease: 0.14, square: 1, wrist: 0.7, lead: 0.4 },
+  motion: { aim: 11, home: 7, ready: 0.88, draw: 0.16, lag: 0, whip: 0, edge: 0, settle: 0.2, turn: 2.2, through: 0.45, tapWind: 0.45, windReach: 0.25, hold: 0, ease: 0.14, square: 1, wrist: 0.7, lead: 0.4 },
   carry: { y: -0.12 },
   sway: { walk: 0.012, breath: 0.004, turn: 0.35, follow: 9, winded: { from: 0.5, depth: 2.5, rate: 1.3, ease: 0.8 } },
   inertia: { side: 0.15, up: 0.1, ahead: 0.12, stiff: 120, damp: 16, most: 0.06, tilt: 2, reset: 2 },

@@ -105,7 +105,7 @@ export interface ViewmodelDef {
   };
   /**
    * How it moves between poses: `aim` and `home` are how fast (1/s) it settles on the wound-up pose while you
-   * turn the mouse, and back to rest after a blow; `draw` = how much further back (share of the arc) a full
+   * turn the mouse, and back to rest after a blow; `ready` = where on the arc (0 = drawn back off the view, 1 = the hit) the hand waits, in view, while you aim; `draw` = how much further back (share of the arc) a full
    * charge draws it; `windReach` = how far (radians) past the thrust's radius the view must turn from where the blow began to
    * wind fully into a cut; `hold` = how far (m) at most the hand reaches back toward where the blow began; `lag` = how far the tip trails the hand into the blow and whips past it after;
    * `whip` = how far the tip runs ahead of the hand after the hit; `edge` (0..1) = how much of the blade's turn after the hit the
@@ -113,9 +113,9 @@ export interface ViewmodelDef {
    * through it (shoulder and elbow together sweep it further than the hand's path alone);
    * `through` = share of the recovery spent following through; `tapWind` = share of a quick tap spent drawing back;
    * `lead` = rad the knuckles may turn off the leading edge in a locked blow;
-   * `ease` = seconds over which the way home after the follow-through picks up speed (so the blade never jerks back from a standstill).
+   * `ease` = seconds over which the way home after the follow-through picks up speed (so the blade never jerks back from a standstill); a cut, ended out of view, comes home up from below (`stow.pose`) instead of back along its path.
    */
-  motion: { aim: number; home: number; draw: number; lag: number; whip: number; edge: number; settle: number; turn: number; through: number; tapWind: number; windReach: number; hold: number; ease: number; square: number; wrist: number; lead: number };
+  motion: { aim: number; home: number; ready: number; draw: number; lag: number; whip: number; edge: number; settle: number; turn: number; through: number; tapWind: number; windReach: number; hold: number; ease: number; square: number; wrist: number; lead: number };
   /** The hand dips when carrying something in the other. */
   carry: { y: number };
   /**
