@@ -89,14 +89,16 @@ export interface ViewmodelDef {
    * under PI). Its flat is twisted `roll.side` by sideways motion and `roll.down` by up/down motion. Angles near up blend into the thrust.
    */
   cut: {
-    pivot: readonly [number, number, number];
-    hit: readonly [number, number, number];
+    /** The pivot: `side` m back toward where the cut comes from, `back` m ahead of the eye, `drop` m off the eye's plane toward the shoulder. */
+    side: number;
+    back: number;
+    drop: number;
+    /** Hand to pivot (m). */
+    reach: number;
     sweep: { from: number; to: number };
-    /** How far the forearm angles off the sweep's plane toward the lower right (so it never points at the eye). */
-    tuck: number;
+    /** How far (m) below the pivot, to the shoulder's side, the forearm runs back toward. */
+    low: number;
     lead: number;
-    /** Rad the blade lifts off the sweep toward the upper left: hands low, point sweeping higher. */
-    rise: number;
     roll: { side: number; down: number };
   };
   /**

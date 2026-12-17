@@ -7,43 +7,36 @@ import { elbowOf } from './viewArm';
 type V3 = [number, number, number];
 
 /**
- * A cut whose blade moves along screen angle `a` (radians, 0 = right, PI/2 = down): hand, blade and forearm turn as one
- * stiff piece about the body's pivot, the forearm running back toward it and the blade `lead` rad ahead of straight out, from drawn back through the hit in front
- * to the follow-through, so nothing turns at the wrist and the edge leads the whole way.
+ * A cut whose blade moves along screen angle `a` (radians, 0 = right, PI/2 = down). The sweep's plane holds the line of
+ * sight and that screen way, so the whole blade slides across the view at one steady slant: hand, blade and forearm turn
+ * as one stiff piece about a pivot behind the hand on the side it comes from, the blade `lead` rad ahead of straight out.
  */
 export function cutArc(vm: ViewmodelDef, a: number): SwingArcDef {
   const c = vm.cut;
-  const P = c.pivot;
-  const r: V3 = [c.hit[0] - P[0], c.hit[1] - P[1], c.hit[2] - P[2]];
-  const R = Math.hypot(...r);
-  const u = norm3([...r]);
-  // The way it moves in view terms (x right, y up), squared to the arm.
-  const m0: V3 = [Math.cos(a), -Math.sin(a), 0];
-  const k = dot3(m0, u);
-  const m = norm3([m0[0] - u[0] * k, m0[1] - u[1] * k, m0[2] - u[2] * k]);
-  const my = m0[1];
-  const roll = -m0[0] * c.roll.side + Math.abs(my) * c.roll.down;
-  const way = (an: number): V3 => [u[0] * Math.cos(an) + m[0] * Math.sin(an), u[1] * Math.cos(an) + m[1] * Math.sin(an), u[2] * Math.cos(an) + m[2] * Math.sin(an)];
-  const n = cross3(u, m);
+  const m: V3 = [Math.cos(a), -Math.sin(a), 0];
+  const n: V3 = [-m[1], m[0], 0];
+  // Nudged off the eye toward the shoulder, so the blade shows a sliver of depth instead of a perfect line.
+  const sd = shoulderSide(vm, n) * c.drop;
+  const P: V3 = [n[0] * sd - m[0] * c.side, n[1] * sd - m[1] * c.side, c.back];
+  const roll = -m[0] * c.roll.side + Math.abs(m[1]) * c.roll.down;
   const key = (an: number): ArcKey => {
-    const o = way(an);
-    return { at: [P[0] + o[0] * R, P[1] + o[1] * R, P[2] + o[2] * R], d: bladeOn(vm, n, o), roll };
+    const o: V3 = [m[0] * Math.sin(an), m[1] * Math.sin(an), Math.cos(an)];
+    return { at: [P[0] + o[0] * c.reach, P[1] + o[1] * c.reach, P[2] + o[2] * c.reach], d: bladeOn(vm, n, o), roll };
   };
-  return { pivot: [P[0], P[1], P[2]], from: key(-c.sweep.from), hit: key(0), to: key(c.sweep.to) };
+  return { pivot: P, from: key(-c.sweep.from), hit: key(0), to: key(c.sweep.to) };
 }
 
-/**
- * The blade's way for a hand `o` (unit, from the pivot) round a sweep turning about `n`: `cut.lead` rad ahead of straight
- * out, lifted `cut.rise` rad off the sweep toward the upper left, so the point runs higher than the hands (a cone, not a disc).
- */
+/** +1 or -1: which side of a sweep turning about `n` the shoulder is on. */
+const shoulderSide = (vm: ViewmodelDef, n: V3): number => {
+  const s = vm.hands.arm.shoulder;
+  return n[0] * s.x + n[1] * s.y + n[2] * s.z >= 0 ? 1 : -1;
+};
+
+/** The blade's way for a hand `o` (unit, from the pivot) round a sweep turning about `n`: `cut.lead` rad ahead of straight out. */
 export function bladeOn(vm: ViewmodelDef, n: V3, o: V3): V3 {
-  const c = vm.cut;
+  const l = vm.cut.lead;
   const t = cross3(n, o);
-  const a: V3 = [o[0] * Math.cos(c.lead) + t[0] * Math.sin(c.lead), o[1] * Math.cos(c.lead) + t[1] * Math.sin(c.lead), o[2] * Math.cos(c.lead) + t[2] * Math.sin(c.lead)];
-  const up = n[0] * 0.5 - n[1] >= 0 ? -1 : 1;
-  const cr = Math.cos(c.rise);
-  const sr = Math.sin(c.rise) * up;
-  return norm3([a[0] * cr + n[0] * sr, a[1] * cr + n[1] * sr, a[2] * cr + n[2] * sr]);
+  return norm3([o[0] * Math.cos(l) + t[0] * Math.sin(l), o[1] * Math.cos(l) + t[1] * Math.sin(l), o[2] * Math.cos(l) + t[2] * Math.sin(l)]);
 }
 const cross3 = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
@@ -122,11 +115,15 @@ export function lockBlade(vm: ViewmodelDef, p: Pose3, lock: BladeLock, fore: { x
     p.dy = d[1];
     p.dz = d[2];
   }
-  const B = back(norm3([p.dx, p.dy, p.dz]), lock.n, vm.motion.wrist * lock.s);
-  // In a sweep it also angles off the plane toward the lower right by `cut.tuck`: fixed through the blow, so still stiff.
-  const n = lock.n;
-  const q = vm.cut.tuck * lock.sweep * (n[0] * 0.5 - n[1] >= 0 ? 1 : -1);
-  const F = norm3([B[0] + n[0] * q, B[1] + n[1] * q, B[2] + n[2] * q]);
+  let F = back(norm3([p.dx, p.dy, p.dz]), lock.n, vm.motion.wrist * lock.s);
+  if (lock.sweep > 0) {
+    // In a sweep the forearm runs back toward the pivot (the rope) dropped `cut.low` m to the shoulder's side, where the elbow is.
+    const n = lock.n;
+    const q = vm.cut.low * shoulderSide(vm, n);
+    const S = norm3([lock.p[0] + n[0] * q - p.x, lock.p[1] + n[1] * q - p.y, lock.p[2] + n[2] * q - p.z]);
+    const k = lock.sweep;
+    F = norm3([F[0] + (S[0] - F[0]) * k, F[1] + (S[1] - F[1]) * k, F[2] + (S[2] - F[2]) * k]);
+  }
   p.roll += (lock.roll - p.roll) * lock.k;
   fore.x = F[0];
   fore.y = F[1];
