@@ -18,7 +18,7 @@ let worst = 0;
 for (let k = 0; k < 8; k++) {
   const arc = arcFor(vm, (k / 8) * Math.PI * 2);
   if (!arc) continue;
-  const lock: BladeLock = { k: 0, n: [0, 1, 0], s: 1, sweep: 0, p: [0, 0, 0], roll: 0 };
+  const lock: BladeLock = { k: 0, n: [0, 1, 0], s: 1, sweep: 0, roll: 0 };
   lockTo(vm, arc, lock, 1, 1e9, 1);
   const w = { x: 0, y: 0, z: 0, k: 0 };
   let at0 = -1;

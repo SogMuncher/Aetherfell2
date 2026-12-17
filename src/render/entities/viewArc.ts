@@ -48,15 +48,14 @@ export interface BladeLock {
   s: number;
   /** 0 for a thrust, 1 for a full sweep: how much the true edge leads. */
   sweep: number;
-  /** The swing's pivot: a sweep's forearm runs from the hand back toward it. */
-  p: V3;
   roll: number;
 }
 
 /** Takes `arc`'s sweep as the blow's hold on the wrist, easing `lock.k` toward `want` (0..1) and its roll from the hit. */
 export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want: number, rate: number, dt: number): void {
+  // From the drawn-back blade to the hit's: a full sweep may pass half a turn, which would cross from and to the wrong way.
   const a = norm3([...arc.from.d]);
-  const b = norm3([...arc.to.d]);
+  const b = norm3([...arc.hit.d]);
   const c: V3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const t = Math.min(1, Math.hypot(...c) / 0.5);
   lock.sweep = t * t * (3 - 2 * t);
@@ -72,7 +71,6 @@ export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want
   const plus = back(d, n, w);
   const minus = back(d, n, -w);
   lock.n = n;
-  lock.p = [arc.pivot[0], arc.pivot[1], arc.pivot[2]];
   // A sweep's forearm trails the blade so the knuckles lead; a thrust's lies on the side the shoulder puts it.
   lock.s = lock.sweep > 0.5 || dot3(plus, ik) >= dot3(minus, ik) ? 1 : -1;
   lock.roll = h.roll;
@@ -88,16 +86,10 @@ export function lockBlade(vm: ViewmodelDef, p: Pose3, lock: BladeLock, fore: { x
   fore.k = lock.k;
   if (lock.k <= 1e-3) return;
   const B = back(norm3([p.dx, p.dy, p.dz]), lock.n, vm.motion.wrist * lock.s);
-  const t = lock.sweep;
-  // Toward the pivot, angled off the sweep toward the lower right by `cut.tuck` (fixed through the blow, so still stiff).
+  // In a sweep it also angles off the plane toward the lower right by `cut.tuck`: fixed through the blow, so still stiff.
   const n = lock.n;
-  const sg = n[0] * 0.5 - n[1] >= 0 ? 1 : -1;
-  const q = vm.cut.tuck * sg;
-  const P = norm3([lock.p[0] - p.x, lock.p[1] - p.y, lock.p[2] - p.z]);
-  P[0] += n[0] * q;
-  P[1] += n[1] * q;
-  P[2] += n[2] * q;
-  const F = norm3([B[0] + (P[0] - B[0]) * t, B[1] + (P[1] - B[1]) * t, B[2] + (P[2] - B[2]) * t]);
+  const q = vm.cut.tuck * lock.sweep * (n[0] * 0.5 - n[1] >= 0 ? 1 : -1);
+  const F = norm3([B[0] + n[0] * q, B[1] + n[1] * q, B[2] + n[2] * q]);
   p.roll += (lock.roll - p.roll) * lock.k;
   fore.x = F[0];
   fore.y = F[1];

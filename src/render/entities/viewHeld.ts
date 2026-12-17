@@ -40,10 +40,6 @@ export function heldWarp(vm: ViewmodelDef, W: number, H: number, pose: HandPose,
     const v = Math.hypot(pose.x, pose.y, z);
     const geo = Math.max(wv.flat, Math.abs(edge.x * pose.x + edge.y * pose.y + edge.z * z) / v);
     across += (geo - across) * edge.k;
-    // The picture's edge is on its left: on screen that is against the way across (cos, sin of the lean).
-    const ex = E.x - (pose.x / z) * E.z;
-    const ey = -(E.y - (pose.y / z) * E.z);
-    if (Math.cos(pose.lean) * ex + Math.sin(pose.lean) * ey > 0) across = -across;
   }
   const flick = held ? 1 - held.flicker * 0.5 + Math.sin(time * 17) * held.flicker * 0.25 + Math.sin(time * 29) * held.flicker * 0.25 : 1;
   const lit = (amb: number, sun: number, l: number, own: number): number => Math.min(1.5, Math.max(0.22, amb * 0.8 + l * 0.55) + sun * 0.3 + own * flick * 0.35);
@@ -61,6 +57,32 @@ export function heldWarp(vm: ViewmodelDef, W: number, H: number, pose: HandPose,
     b: lit(env.ambB, env.sunB, light[2] ?? 0, held?.b ?? 0),
     flare: glow,
   };
+}
+
+/**
+ * Lays the picture along the item's true line in view: grip and tip projected from where they are, so the far end
+ * shrinks as it points away (perspective, not a guess from the pitch), at the item's true length. In a held blow the flat is not twisted and the
+ * picture's edge (its left) is turned to the side the cut moves toward.
+ */
+export function projectWarp(w: Warp, s: HeldSprite, pose: HandPose, vm: ViewmodelDef, H: number, metres: number, edge?: EdgeAxis): void {
+  const F = vm.focal * H;
+  const zg = Math.max(0.15, pose.z);
+  const d = fromHand(pose);
+  // Its true length in metres (the picture's width is `metres`), however small its drawn width is kept.
+  const L = s.tipLen * metres * pose.reach;
+  const tz = Math.max(0.05, pose.z + d.dz * L);
+  const sx = F * ((pose.x + d.dx * L) / tz - pose.x / zg);
+  const sy = -F * ((pose.y + d.dy * L) / tz - pose.y / zg);
+  w.taper = tz / zg - 1;
+  w.angle = Math.atan2(sx, -sy);
+  w.along = Math.hypot(sx, sy) / Math.max(1e-6, (s.tipLen * w.side) / (1 + w.taper));
+  const E = edge && edge.k > 0.5 ? edgeOf(edge, { x: d.dx, y: d.dy, z: d.dz }) : null;
+  if (!E) return;
+  w.shear = 0;
+  const ex = E.x - (pose.x / zg) * E.z;
+  const ey = -(E.y - (pose.y / zg) * E.z);
+  const a = Math.abs(w.across);
+  w.across = Math.cos(w.angle) * ex + Math.sin(w.angle) * ey > 0 ? -a : a;
 }
 
 /**
