@@ -94,12 +94,17 @@ export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want
   // A sweep's forearm trails the blade so the knuckles lead; a thrust's lies on the side the shoulder puts it.
   lock.s = lock.sweep > 0.5 || dot3(plus, ik) >= dot3(minus, ik) ? 1 : -1;
   lock.roll = h.roll;
-  // The forearm runs on from the blade's line, bent `cut.low` of the way toward the shoulder.
+  // The forearm runs from the blade's line `cut.low` of the way round toward the shoulder, so it leaves the view low and
+  // never crosses it; at least `cut.wrist` rad off the line, which the grip's slant takes up (the wrist stays straight).
   const sh = vm.hands.arm.shoulder;
   const sw = norm3([sh.x - at.x, sh.y - at.y, sh.z - at.z]);
-  const q = vm.cut.low;
+  const kd = -dot3(sw, d);
+  const u = norm3([sw[0] + d[0] * kd, sw[1] + d[1] * kd, sw[2] + d[2] * kd]);
+  const an = Math.max(vm.cut.wrist, Math.acos(Math.max(-1, Math.min(1, kd))) * vm.cut.low);
+  const cq = Math.cos(an);
+  const sq = Math.sin(an);
   lock.d = d;
-  const f = norm3([-d[0] + sw[0] * q, -d[1] + sw[1] * q, -d[2] + sw[2] * q]);
+  const f: V3 = [-d[0] * cq + u[0] * sq, -d[1] * cq + u[1] * sq, -d[2] * cq + u[2] * sq];
   // Never aimed much straight back at the eye: end-on, its cut end shows as a club.
   const fz = Math.max(f[2], -vm.cut.face);
   const fl = Math.hypot(f[0], f[1]) || 1;

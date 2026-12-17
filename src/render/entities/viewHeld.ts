@@ -68,8 +68,8 @@ export function projectWarp(w: Warp, s: HeldSprite, pose: HandPose, vm: Viewmode
   const F = vm.focal * H;
   const zg = Math.max(0.15, pose.z);
   const d = fromHand(pose);
-  // Its true length in metres (the picture's width is `metres`), however small its drawn width is kept.
-  const L = s.tipLen * metres * pose.reach;
+  // Its length on the picture's own scale (one picture width is `warp.side` x metres^`long`), so nothing is stretched.
+  const L = s.tipLen * vm.warp.side * metres ** vm.warp.long * pose.reach;
   const tz = Math.max(0.05, pose.z + d.dz * L);
   const sx = F * ((pose.x + d.dx * L) / tz - pose.x / zg);
   const sy = -F * ((pose.y + d.dy * L) / tz - pose.y / zg);

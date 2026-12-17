@@ -75,7 +75,7 @@ export interface ViewmodelDef {
   focal: number;
   /**
    * How the flat picture is warped: its width in metres, the narrowest its flat gets when twisted edge-on, how much a twist
-   * slants it, and how much its far end shrinks. `long`: a picture spanning more than a metre (a halberd) is drawn larger by its metres to this power.
+   * slants it, and how much its far end shrinks. `long`: a picture spanning more than a metre (a halberd) is drawn larger by its metres to this power. One picture width is `side` x metres^`long` m, for its width and its length alike.
    */
   warp: { side: number; flat: number; shear: number; taper: number; long: number };
   rest: HandPose;
@@ -96,8 +96,9 @@ export interface ViewmodelDef {
     /** Hand to pivot (m). */
     reach: number;
     sweep: { from: number; to: number };
-    /** How far the forearm bends off the blade's line toward the shoulder (1 = halfway). */
+    /** Share (0..1) of the way from the blade's line round to the shoulder the forearm runs, at least `wrist` rad off the line. */
     low: number;
+    wrist: number;
     /** The most (0..1) the forearm points back toward the eye. */
     face: number;
     lead: number;
@@ -105,7 +106,7 @@ export interface ViewmodelDef {
   };
   /**
    * How it moves between poses: `aim` and `home` are how fast (1/s) it settles on the wound-up pose while you
-   * turn the mouse, and back to rest after a blow; `ready` = where on the arc (0 = drawn back off the view, 1 = the hit) the hand waits, in view, while you aim; `draw` = how much further back (share of the arc) a full
+   * turn the mouse, and back to rest after a blow; `snap` = how late the blow gathers speed (power of its ease from the wind-up into the hit); `ready` = where on the arc (0 = drawn back off the view, 1 = the hit) the hand waits, in view, while you aim; `draw` = how much further back (share of the arc) a full
    * charge draws it; `windReach` = how far (radians) past the thrust's radius the view must turn from where the blow began to
    * wind fully into a cut; `hold` = how far (m) at most the hand reaches back toward where the blow began; `lag` = how far the tip trails the hand into the blow and whips past it after;
    * `whip` = how far the tip runs ahead of the hand after the hit; `edge` (0..1) = how much of the blade's turn after the hit the
@@ -115,7 +116,7 @@ export interface ViewmodelDef {
    * `lead` = rad the knuckles may turn off the leading edge in a locked blow;
    * `ease` = seconds over which the way home after the follow-through picks up speed (so the blade never jerks back from a standstill); a cut, ended out of view, comes home up from below (`stow.pose`) instead of back along its path.
    */
-  motion: { aim: number; home: number; ready: number; draw: number; lag: number; whip: number; edge: number; settle: number; turn: number; through: number; tapWind: number; windReach: number; hold: number; ease: number; square: number; wrist: number; lead: number };
+  motion: { aim: number; home: number; ready: number; snap: number; draw: number; lag: number; whip: number; edge: number; settle: number; turn: number; through: number; tapWind: number; windReach: number; hold: number; ease: number; square: number; wrist: number; lead: number };
   /** The hand dips when carrying something in the other. */
   carry: { y: number };
   /**

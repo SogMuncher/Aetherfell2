@@ -172,7 +172,7 @@ export class ViewModel {
       this.homeT = arc && after < mo.through ? 0 : this.homeT + dt;
       const through = !!arc && (at < sw.strikeAt || after < mo.through);
       lockTo(vm, arc, this.lock, through ? mo.square : 0, mo.aim, dt);
-      if (arc && at < sw.strikeAt) Object.assign(cur, swingIn(arc, this.start, at / Math.max(1, sw.strikeAt), mo.tapWind, mo.lag));
+      if (arc && at < sw.strikeAt) Object.assign(cur, swingIn(arc, this.start, at / Math.max(1, sw.strikeAt), mo.tapWind, mo.lag, mo.snap));
       // Cutting on through what it met drags the first of the follow-through.
       else if (arc && after < mo.through) followThrough(vm, arc, Math.pow(after / mo.through, 1 + this.bite.drag()), cur);
       else {
