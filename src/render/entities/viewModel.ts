@@ -42,6 +42,7 @@ export class ViewModel {
   /** The pose being shown (settles toward where the hand should be), and where the current swing set off from. */
   private cur: Pose3 | null = null;
   private start: SwingStart | null = null;
+  private cock0 = 0;
   private swingAngle: number | null = null;
   /** While winding up: the way the blade leans (screen x / y) times how far into it, following the turning view smoothly. */
   private swingT = 0;
@@ -76,7 +77,7 @@ export class ViewModel {
   private readonly stains = new ViewStains();
   /** The forearm's way the grip holds through a blow (see lockBlade). */
   private readonly wrist = { x: 0, y: 0, z: 0, k: 0 };
-  private readonly lock: BladeLock = { k: 0, n: [0, 1, 0], sweep: 0, p: [0, 0, 0], roll: 0, d: [0, 0, 1], f: [0, 0, -1] };
+  private readonly lock: BladeLock = { k: 0, n: [0, 1, 0], sweep: 0, p: [0, 0, 0], roll: 0, d: [0, 0, 1], f: [0, 0, -1], c: 0 };
   /** The sweep's turn axis and how much it counts, for the edge and knuckles leading (viewHeld). */
   private readonly edge = { x: 0, y: 1, z: 0, k: 0, s: 0 };
   private readonly bite = new ViewBite();
@@ -157,6 +158,7 @@ export class ViewModel {
       // A new swing sets off from wherever the hand was.
       if (!this.start || sw.angle !== this.swingAngle || sw.t < this.swingT) {
         this.start = { pose: { ...cur }, s0: this.aimS, drawn: this.drawn };
+        this.cock0 = this.lock.c;
         this.let = false;
         this.under = false;
         this.bite.done();
@@ -172,6 +174,9 @@ export class ViewModel {
       this.homeT = arc && after < mo.through ? 0 : this.homeT + dt;
       const through = !!arc && (at < sw.strikeAt || after < mo.through);
       lockTo(vm, arc, this.lock, through ? mo.square : 0, mo.aim, dt);
+      const u = at / Math.max(1, sw.strikeAt);
+      // Uncocked late, as the hand's own speed comes, so the tip whips out through the hit.
+      this.lock.c = u < 1 ? this.cock0 * (1 - Math.pow(u, mo.snap)) : -mo.cock.past * smooth(Math.min(1, after / mo.through));
       if (arc && at < sw.strikeAt) Object.assign(cur, swingIn(arc, this.start, at / Math.max(1, sw.strikeAt), mo.tapWind, mo.lag, mo.snap));
       // Cutting on through what it met drags the first of the follow-through.
       else if (arc && after < mo.through) followThrough(vm, arc, Math.pow(after / mo.through, 1 + this.bite.drag()), cur);
@@ -206,6 +211,7 @@ export class ViewModel {
         const frac = c.t <= ch.tap ? 0 : Math.min(1, (c.t + al - ch.tap) / Math.max(1, full - ch.tap));
         this.drawn = smooth((c.t + al) / 6);
         this.aimS = mo.ready * this.lock.sweep - mo.draw * frac;
+        this.lock.c = mo.cock.back * this.drawn * (mo.cock.rest + (1 - mo.cock.rest) * frac);
         const goal = mix(rest, arcAt(arc, this.aimS), this.drawn);
         if (back) {
           goal.x += Math.cos(back.angle) * reach * this.drawn;

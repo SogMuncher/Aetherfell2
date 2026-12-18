@@ -61,6 +61,8 @@ export interface BladeLock {
   /** The hit's blade and the forearm the hand holds there. */
   d: V3;
   f: V3;
+  /** Rad the wrist has the tip cocked back against the cut's way (negative: flung on past). */
+  c: number;
 }
 
 /** Takes `arc`'s sweep as the blow's hold on the wrist, easing `lock.k` toward `want` (0..1) and its roll from the hit. */
@@ -134,6 +136,14 @@ export function lockBlade(vm: ViewmodelDef, p: Pose3, lock: BladeLock, fore: { x
   // The hit's forearm turned with the blade about the blow's axis: stiff, so the wrist never bends.
   const D: V3 = [p.dx, p.dy, p.dz];
   const F = rot(lock.f, lock.n, Math.atan2(dot3(lock.n, cross3(lock.d, D)), dot3(lock.d, D)));
+  // The wrist alone cocks the tip back in the wind-up and flings it past after the hit; the forearm stays where it was.
+  const ck = lock.c * lock.k * lock.sweep;
+  if (ck !== 0) {
+    const B = rot(D, lock.n, -ck);
+    p.dx = B[0];
+    p.dy = B[1];
+    p.dz = B[2];
+  }
   p.roll += (lock.roll - p.roll) * lock.k;
   fore.x = F[0];
   fore.y = F[1];
