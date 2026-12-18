@@ -133,7 +133,8 @@ if (v) {
     keeper.z = hearth.z;
     keeper.actor.working = undefined;
     crafterWork(ctx, keeper);
-    check('the innkeeper bakes grain into bread by the hearth', keeper.actor.working?.recipe === 'bake', `${keeper.actor.working?.recipe}`);
+    const job = keeper.actor.working as { recipe: string } | undefined;
+    check('the innkeeper bakes grain into bread by the hearth', job?.recipe === 'bake', `${job?.recipe}`);
   } else check('an innkeeper by a hearth', false, `${!!keeper} ${!!hearth}`);
   check('the store stays small', JSON.stringify(goods()).length < 1500, `${JSON.stringify(goods()).length} bytes`);
 }
