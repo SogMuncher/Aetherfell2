@@ -41,13 +41,30 @@ vec3 swayed(vec3 p, vec3 foot, float sw, float h, float up){
   return p + vec3(lean * sw * h * up * up, 0.0);
 }`;
 
-/** Fragment GLSL: `grassWave(p)`, the lightening (or slight darkening) of wavy ground at world spot p. */
+/**
+ * Fragment GLSL: `grassWave(p)`, the lightening (or slight darkening) of wavy ground at world spot p: gust patches of
+ * laid-over blades, three noise octaves rolling downwind at different speeds over a fixed warp, so no band repeats.
+ */
 export const SWAY_GROUND = `
 uniform vec4 uWave;
+// The lattice repeats every 64 cells and each octave rolls a whole number of cells per band, so the run's wrap never jumps.
+float windHash(ivec2 c){
+  uvec2 u = uvec2(c & 63);
+  uint h = (u.x * 1597334677u) ^ (u.y * 3812015801u);
+  h = (h ^ (h >> 15u)) * 2246822519u;
+  return float((h ^ (h >> 13u)) & 65535u) / 65535.0;
+}
+float windNoise(vec2 q){
+  vec2 i = floor(q), f = q - i; f = f * f * (3.0 - 2.0 * f);
+  ivec2 c = ivec2(i);
+  return mix(mix(windHash(c), windHash(c + ivec2(1, 0)), f.x), mix(windHash(c + ivec2(0, 1)), windHash(c + ivec2(1, 1)), f.x), f.y);
+}
 float grassWave(vec2 p){
   if (uWave.z <= 0.0) return 0.0;
   vec2 d = uWave.xy;
-  float a = (dot(p, d) - uWave.w) / ${f(SWAY.wave.length)} + 0.35 * sin(dot(p, vec2(-d.y, d.x)) / ${f(SWAY.wave.length * 1.7)});
-  float b = 0.5 + 0.5 * sin(a * 6.2832);
-  return (b * b * b - 0.3) * ${f(SWAY.wave.gain)} * uWave.z;
+  vec2 q = vec2(dot(p, d), dot(p, vec2(-d.y, d.x)) * ${f(SWAY.wave.across)}) / ${f(SWAY.wave.length)};
+  q += (vec2(windNoise(q * 0.5 + 7.0), windNoise(q * 0.5 + 23.0)) - 0.5) * 1.4;
+  float r = uWave.w / ${f(SWAY.wave.length)};
+  float n = 0.55 * windNoise(q - vec2(r, 0.0)) + 0.3 * windNoise(q * 2.3 + vec2(-2.0 * r, 17.0)) + 0.15 * windNoise(q * 4.7 + vec2(-5.0 * r, 41.0));
+  return (smoothstep(0.42, 0.8, n) - 0.3) * ${f(SWAY.wave.gain)} * uWave.z;
 }`;
