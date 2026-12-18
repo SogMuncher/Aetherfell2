@@ -206,11 +206,8 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   let f: HandFrame;
   let o: Pt;
   let bend = hd.grips.default.bend;
-  // The forearm's bend is held to the grip before the edge turn: that turn is the forearm rolling, not the wrist bending.
-  let armY: Pt | undefined;
   if (hold.grip) {
     f = gripFrame(hold.grip.axis, fore0, hold.grip.def.slant, side);
-    armY = f.y;
     const ed = hold.grip.edge;
     if (ed && ed.k > 0) f = edgeFrame(f, ed, vm.motion.lead, side);
     // The thing runs through the hand below the knuckles: the knuckles sit off from it.
@@ -234,14 +231,14 @@ export function drawHand(vp: { width: number; height: number; pixels: Uint32Arra
   const wr = { x: o.x + (f.y.x * WRIST.y + f.z.x * WRIST.z) * h, y: o.y + (f.y.y * WRIST.y + f.z.y * WRIST.z) * h, z: o.z + (f.y.z * WRIST.y + f.z.z * WRIST.z) * h };
   const Wp = { x: at.x + wr.x, y: at.y + wr.y, z: at.z + wr.z };
   let F = toward(norm(sub(elbowOf(Wp, side, def, hf), Wp)), hf);
-  const Y = armY ?? f.y;
-  const th = Math.acos(Math.max(-1, Math.min(1, dot(F, Y))));
-  if (th > bend && th < 3.1) {
-    const k = bend / th;
-    const a = Math.sin((1 - k) * th) / Math.sin(th);
-    const b = Math.sin(k * th) / Math.sin(th);
-    F = norm({ x: Y.x * a + F.x * b, y: Y.y * a + F.y * b, z: Y.z * a + F.z * b });
-  }
+  // Held to what a wrist can do, in the hand's own frame: tipped toward the little finger or thumb, bent toward palm or back.
+  const A = f;
+  const fy = dot(F, A.y);
+  const dv = Math.max(-def.ulnar, Math.min(def.radial, Math.atan2(dot(F, A.x), fy)));
+  const fl = Math.max(-bend, Math.min(bend, Math.atan2(dot(F, A.z), fy)));
+  const tx = Math.tan(dv);
+  const tz = Math.tan(fl);
+  F = norm({ x: A.y.x + A.x.x * tx + A.z.x * tz, y: A.y.y + A.x.y * tx + A.z.y * tz, z: A.y.z + A.x.z * tx + A.z.z * tz });
   const E = along(Wp, F, def.fore);
   const H = vp.height;
   const fh = vm.focal * H;

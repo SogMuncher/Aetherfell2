@@ -20,7 +20,7 @@ export const VIEWMODEL: ViewmodelDef = {
   thrust: arc([0.2, -0.3, -2], key([0.17, -0.15, 0.42], [-0.12, 0.2, 0.97], 0.4), key([0.07, -0.15, 0.62], [-0.08, 0.15, 0.99], 0.3), key([0.07, -0.16, 0.66], [-0.08, 0.15, 0.99], 0.3)),
   // Any cut, at any angle: drawn back off the view against the way it will move, then the blade slides across it at one slant.
   cut: { side: 0, back: -1.5, drop: 0.06, reach: 2, sweep: { from: 0.5, to: 0.8 }, lead: -1, low: 0.85, wrist: 0.35, face: 0.6, roll: { side: 1.4, down: 0.4 } },
-  motion: { aim: 11, home: 7, ready: 0.88, snap: 3, draw: 0.16, lag: 0, whip: 0, edge: 0, settle: 0.2, turn: 2.2, through: 0.45, tapWind: 0.45, windReach: 0.25, hold: 0, ease: 0.14, square: 1, wrist: 0.7, lead: 0.4 },
+  motion: { aim: 11, home: 7, ready: 0.88, snap: 3, draw: 0.16, lag: 0, whip: 0, edge: 0, settle: 0.2, turn: 2.2, through: 0.45, tapWind: 0.45, windReach: 0.25, hold: 0, ease: 0.14, square: 1, lead: 0.4 },
   carry: { y: -0.12 },
   sway: { walk: 0.012, breath: 0.004, turn: 0.35, follow: 9, winded: { from: 0.5, depth: 2.5, rate: 1.3, ease: 0.8 } },
   inertia: { side: 0.15, up: 0.1, ahead: 0.12, stiff: 120, damp: 16, most: 0.06, tilt: 2, reset: 2 },
@@ -28,7 +28,7 @@ export const VIEWMODEL: ViewmodelDef = {
   work: { place: { x: -0.07, y: -0.03, z: 0.04 }, lift: 0.09, back: 0.03, tip: 0.5, rise: 0.72, ring: 0.3, stir: 0.035, ease: 7, pause: 0.25 },
   hands: {
     size: 0.045,
-    arm: { shoulder: { x: 0.19, y: -0.26, z: -0.02 }, upper: 0.3, fore: 0.27, past: 0.45, clear: 0.2, bend: { x: 0.5, y: -1, z: -0.2 }, wrist: 0.033, elbow: 0.045, inHand: 0, near: 0.14, sleeve: 'sleeve', glove: { rgb: 0xa47e56, surface: 'skin' }, cuff: 0.3, texels: 9, tones: [0.42, 0.66, 0.9, 1.12], region: 'arms' },
+    arm: { shoulder: { x: 0.19, y: -0.26, z: -0.02 }, upper: 0.3, fore: 0.27, past: 0.45, clear: 0.2, bend: { x: 0.5, y: -1, z: -0.2 }, wrist: 0.033, elbow: 0.045, inHand: 0, near: 0.14, ulnar: 0.6, radial: 0.3, fade: { from: 0.04, to: 0.3 }, sleeve: 'sleeve', glove: { rgb: 0xa47e56, surface: 'skin' }, cuff: 0.3, texels: 9, tones: [0.42, 0.66, 0.9, 1.12], region: 'arms' },
     work: { x: -0.17, y: -0.2, z: 0.52 },
     cast: { x: -0.17, y: -0.15, z: 0.46 },
     away: { x: -0.3, y: -0.75, z: 0.5 },
@@ -48,7 +48,7 @@ export const VIEWMODEL: ViewmodelDef = {
     shapeRate: 14,
     hold: { y: 0.2, z: -0.66 },
     grips: {
-      default: { slant: 1.3, bend: 0.75, shape: 'grip' },
+      default: { slant: 0.7, bend: 0.75, shape: 'grip' },
       dagger: { slant: 0.8, bend: 0.85, shape: 'grip' },
       spear: { slant: 0.3, bend: 0.6, shape: 'grip' },
       halberd: { slant: 0.3, bend: 0.6, shape: 'grip' },
