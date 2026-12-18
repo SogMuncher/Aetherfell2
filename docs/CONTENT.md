@@ -26,6 +26,7 @@ Thing traits (systems act on these): `body` `health` `material` `actor` `brain` 
 `onImpact` `onDestroy` `contact` `projectile` `talk` `portal` `use` `mount` `sprite` `sounds`.
 
 ## Recipes (content only unless noted)
+The rule: a new kind goes in the table of its *type*. These lines show where common types live; they are not a full list.
 - Creature: `things` + `habitats` entry. New behaviour *kind* needs code (see RPG.md).
 - Potion/food: `items.use: Effect[]`. Throwable: `thrown {speed}`. Break reaction: `onBreak {radius, effects, into}`. Light: `items.light`.
   Any item can be held, swung, thrown and broken by default (`rules.items`); `durability`/`weapon` only to override.

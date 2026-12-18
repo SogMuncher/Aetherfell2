@@ -7,7 +7,7 @@ Details live in the other docs (see the table in `CLAUDE.md`).
 
 **Things are data. Rules are systems. Everything that happens is an effect.**
 
-- A wolf, a barrel, an oil flask, a fire rune, being on fire, a village or a realm is a **definition**:
+- Every kind of thing, state, place or realm (a creature and a rune alike) is a **definition**:
   a plain entry in `src/content/`, in the table of its *type*. New kind of thing = new entry.
 - A **system** (`src/sim/*`) owns one rule for anything with the right traits ("has a brain",
   "material is flammable"). It never checks "is this a wolf?".
@@ -41,6 +41,7 @@ ground generator only for a new kind of ground) and portals/habitats that name i
 4. Did I add a second way to ask the same question (a new `isInside`, `burnsAt`)? Use or extend the existing one.
 5. Does it work in every realm, with the party split or whole, after save/load and for a guest?
 6. New mechanic → check added to `scripts/*Smoke.ts`, on ground *and* on a cell.
+7. Can a player standing there watch it really happen, join in and change it? If not, it is unfinished (no stand-ins).
 
 ## Layers and imports
 
