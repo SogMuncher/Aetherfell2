@@ -53,8 +53,11 @@ const VL = { x: LX, y: -LY, z: -LZ };
  * banded into a few shades, edged dark where it meets the scene and where a part lies in front of another.
  * `cuff`: how much of the forearm shows bare skin below a plain sleeve.
  */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+
 export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, def: ViewmodelDef['hands']['arm'], held?: HeldCover): void {
   const cuff = def.cuff;
+  const fade = def.fade;
   const texels = def.texels;
   const tones = def.tones;
   // Painted on a coarser grid (`texels` from the middle to the knuckles), each cell a square of screen pixels, as pictures are.
@@ -172,9 +175,11 @@ export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, def: Viewm
         const zl = a.z0 + (a.z1 - a.z0) * t;
         const z = zl - (nz * rr * zl) / h.fh;
         if (z >= (zb[i] as number)) continue;
+        const along = a.t0 + (a.t1 - a.t0) * t;
+        // Thinned out past the wrist in an ordered dither, so the forearm melts away and never walls off the view.
+        if (along > fade.from && (along - fade.from) / (fade.to - fade.from) > BAYER[(y & 3) * 4 + (x & 3)]!) continue;
         zb[i] = z;
         const lam = Math.max(0, qx * c * LX + qy * c * LY + nz * LZ);
-        const along = a.t0 + (a.t1 - a.t0) * t;
         const m = armAt(look, along, c, cuff);
         put(i, m.c, textured(m.tex, lam, Math.max(0, lam), along, c, x, y) * (0.82 + 0.18 * nz), m.tex === 'glow');
         ids[i] = ARM;

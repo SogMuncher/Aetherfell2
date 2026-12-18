@@ -52,7 +52,7 @@ export interface HandGestureDef {
   shape: HandShapeId;
 }
 export type HandGesture = 'punch' | 'rest' | 'guard' | 'cast' | 'release' | 'fizzle' | 'work' | 'reach' | 'hold';
-/** How a hand closes round a thing held: square across the palm, or diagonally (at most `slant` rad) when it points on along the forearm; the wrist bends at most `bend` rad from the forearm; closed as `shape`. */
+/** How a hand closes round a thing held: square across the palm, or diagonally (at most `slant` rad) when it points on along the forearm; the wrist bends at most `bend` rad toward the palm or the back of the hand; closed as `shape`. */
 export interface HandGripDef {
   slant: number;
   bend: number;
@@ -116,7 +116,7 @@ export interface ViewmodelDef {
    * `lead` = rad the knuckles may turn off the leading edge in a locked blow;
    * `ease` = seconds over which the way home after the follow-through picks up speed (so the blade never jerks back from a standstill); a cut, ended out of view, comes home up from below (`stow.pose`) instead of back along its path.
    */
-  motion: { aim: number; home: number; ready: number; snap: number; draw: number; lag: number; whip: number; edge: number; settle: number; turn: number; through: number; tapWind: number; windReach: number; hold: number; ease: number; square: number; wrist: number; lead: number };
+  motion: { aim: number; home: number; ready: number; snap: number; draw: number; lag: number; whip: number; edge: number; settle: number; turn: number; through: number; tapWind: number; windReach: number; hold: number; ease: number; square: number; lead: number };
   /** The hand dips when carrying something in the other. */
   carry: { y: number };
   /**
@@ -145,12 +145,12 @@ export interface ViewmodelDef {
     /**
      * Your arm behind each hand (render/entities/viewArm.ts): from the right `shoulder` (m right, up, ahead of the eye; the
      * left mirrored) the `upper` arm and the `fore`arm (m), the elbow bending toward `bend`, `wrist`/`elbow` m thick at each
-     * end of the forearm (whose line starts `inHand` of its length inside the hand), cut where nearer the eye than `near` m. Only hand and forearm show:
+     * end of the forearm (whose line starts `inHand` of its length inside the hand), cut where nearer the eye than `near` m. The wrist tips the hand at most `ulnar` rad toward the little finger and `radial` toward the thumb; the forearm thins away from `fade.from` to `fade.to` of its length. Only hand and forearm show:
      * past the elbow the forearm runs straight on `past` m, out of view; swung round to spare the wrist (lockBlade), the elbow keeps `clear` m from the eye. The hand is gloved: a plain `glove` (colour 0xRRGGBB, texture) whose cuff covers `cuff` of the forearm
      * below your `sleeve` colour slot, all painted on a grid `texels` cells from the hand's middle to its knuckles in flat bands of brightness `tones`; what you wear on `region` covers
      * arm and hand instead, its own parts (bands, plates, studs) laid on as on your body.
      */
-    arm: { shoulder: { x: number; y: number; z: number }; upper: number; fore: number; past: number; clear: number; bend: { x: number; y: number; z: number }; wrist: number; elbow: number; inHand: number; near: number; sleeve: string; glove: { rgb: number; surface: Surface }; cuff: number; texels: number; tones: readonly number[]; region: string };
+    arm: { shoulder: { x: number; y: number; z: number }; upper: number; fore: number; past: number; clear: number; bend: { x: number; y: number; z: number }; wrist: number; elbow: number; inHand: number; near: number; ulnar: number; radial: number; fade: { from: number; to: number }; sleeve: string; glove: { rgb: number; surface: Surface }; cuff: number; texels: number; tones: readonly number[]; region: string };
     work: { x: number; y: number; z: number };
     cast: { x: number; y: number; z: number };
     away: { x: number; y: number; z: number };

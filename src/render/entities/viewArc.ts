@@ -2,7 +2,6 @@
 import type { ArcKey, SwingArcDef, ViewmodelDef } from '../../types';
 import { blendShape, thrustShare } from '../../content';
 import { swingOut, type Pose3 } from './viewPose';
-import { elbowOf } from './viewArm';
 
 type V3 = [number, number, number];
 
@@ -54,7 +53,6 @@ export function arcFor(vm: ViewmodelDef, a: number, wind = 1): SwingArcDef {
 export interface BladeLock {
   k: number;
   n: V3;
-  s: number;
   /** 0 for a thrust, 1 for a full sweep: how much the true edge leads. */
   sweep: number;
   /** The sweep's pivot: the blade's way is set from where the hand is round it. */
@@ -84,23 +82,21 @@ export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want
   lock.p = [pv[0], pv[1], pv[2]];
   const h = arc.hit;
   const at = { x: h.at[0], y: h.at[1], z: h.at[2] };
-  const E = elbowOf(at, 1, vm.hands.arm);
-  const ik = norm3([E.x - at.x, E.y - at.y, E.z - at.z]);
   const d = norm3([...h.d]);
-  const w = vm.motion.wrist;
-  const plus = back(d, n, w);
-  const minus = back(d, n, -w);
   lock.n = n;
-  // A sweep's forearm trails the blade so the knuckles lead; a thrust's lies on the side the shoulder puts it.
-  lock.s = lock.sweep > 0.5 || dot3(plus, ik) >= dot3(minus, ik) ? 1 : -1;
   lock.roll = h.roll;
   // The forearm runs from the blade's line `cut.low` of the way round toward the shoulder, so it leaves the view low and
   // never crosses it; at least `cut.wrist` rad off the line, which the grip's slant takes up (the wrist stays straight).
   const sh = vm.hands.arm.shoulder;
   const sw = norm3([sh.x - at.x, sh.y - at.y, sh.z - at.z]);
   const kd = -dot3(sw, d);
-  const u = norm3([sw[0] + d[0] * kd, sw[1] + d[1] * kd, sw[2] + d[2] * kd]);
-  const an = Math.max(vm.cut.wrist, Math.acos(Math.max(-1, Math.min(1, kd))) * vm.cut.low);
+  const us = norm3([sw[0] + d[0] * kd, sw[1] + d[1] * kd, sw[2] + d[2] * kd]);
+  // A thrust's forearm lies above the blade's line, the pommel hanging below the wrist: run in from the shoulder, the palm would face up.
+  const ku = -d[1];
+  const uu = norm3([d[0] * ku, 1 + d[1] * ku, d[2] * ku]);
+  const k = lock.sweep;
+  const u = norm3([uu[0] + (us[0] - uu[0]) * k, uu[1] + (us[1] - uu[1]) * k, uu[2] + (us[2] - uu[2]) * k]);
+  const an = Math.max(vm.cut.wrist, Math.acos(Math.max(-1, Math.min(1, kd))) * vm.cut.low * k);
   const cq = Math.cos(an);
   const sq = Math.sin(an);
   lock.d = d;
@@ -134,27 +130,15 @@ export function lockBlade(vm: ViewmodelDef, p: Pose3, lock: BladeLock, fore: { x
     p.dy = d[1];
     p.dz = d[2];
   }
-  let F = back(norm3([p.dx, p.dy, p.dz]), lock.n, vm.motion.wrist * lock.s);
-  if (lock.sweep > 0) {
-    // The hit's forearm turned with the blade about the sweep's axis: stiff, so the wrist never bends.
-    const n = lock.n;
-    const D: V3 = [p.dx, p.dy, p.dz];
-    const S = rot(lock.f, n, Math.atan2(dot3(n, cross3(lock.d, D)), dot3(lock.d, D)));
-    const k = lock.sweep;
-    F = norm3([F[0] + (S[0] - F[0]) * k, F[1] + (S[1] - F[1]) * k, F[2] + (S[2] - F[2]) * k]);
-  }
+  // The hit's forearm turned with the blade about the blow's axis: stiff, so the wrist never bends.
+  const D: V3 = [p.dx, p.dy, p.dz];
+  const F = rot(lock.f, lock.n, Math.atan2(dot3(lock.n, cross3(lock.d, D)), dot3(lock.d, D)));
   p.roll += (lock.roll - p.roll) * lock.k;
   fore.x = F[0];
   fore.y = F[1];
   fore.z = F[2];
 }
 
-/** Back along blade `d`, turned `an` rad toward the sweep's plane normal `n` side (about the line square to both). */
-function back(d: V3, n: V3, an: number): V3 {
-  const k = dot3(n, d);
-  const m = norm3([n[0] - d[0] * k, n[1] - d[1] * k, n[2] - d[2] * k]);
-  return rot([-d[0], -d[1], -d[2]], m, an);
-}
 const dot3 = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** `v` turned `an` rad about unit `u`. */
 function rot(v: V3, u: V3, an: number): V3 {
