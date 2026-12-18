@@ -15,6 +15,14 @@ on, and that **ripples** into at least two other systems, both ways (it changes 
 smoke check showing that a player standing there would see it happen. A rumour or label that promises what the world
 never shows is a bug. Don't build anything that fails this; make it real or remove it.
 
+**Values over examples (Sock):**
+- An example in any doc, brief or note only illustrates a principle. Never treat it as the task, a list or a spec;
+  work from the principle and the existing systems.
+- Immersion comes from simulation, not graphics (they are low-fi retro pixels): things must really act and react,
+  visibly, through the shared systems.
+- No fake features: no stand-ins, abstract notes or pretend interactions. A background system the player can't see,
+  join or change is unfinished. If something can only be faked cheaply, say so and ask first.
+
 ## Strict rules (for me)
 1. Do exactly what was asked, at the detail asked. Light way over heavy way. No bonus features, no new subsystems.
    Unsure -> one short question first.
