@@ -91,18 +91,19 @@ export function lockTo(vm: ViewmodelDef, arc: SwingArcDef, lock: BladeLock, want
   const sw = norm3([sh.x - at.x, sh.y - at.y, sh.z - at.z]);
   const kd = -dot3(sw, d);
   const us = norm3([sw[0] + d[0] * kd, sw[1] + d[1] * kd, sw[2] + d[2] * kd]);
-  // A thrust's forearm lies above the blade's line, the pommel hanging below the wrist: run in from the shoulder, the palm would face up.
+  // A thrust's forearm runs on the blade's line, just above it (the pommel under the wrist, thumb on top); from the shoulder side the palm would face up.
   const ku = -d[1];
   const uu = norm3([d[0] * ku, 1 + d[1] * ku, d[2] * ku]);
   const k = lock.sweep;
   const u = norm3([uu[0] + (us[0] - uu[0]) * k, uu[1] + (us[1] - uu[1]) * k, uu[2] + (us[2] - uu[2]) * k]);
-  const an = Math.max(vm.cut.wrist, Math.acos(Math.max(-1, Math.min(1, kd))) * vm.cut.low * k);
+  const an = vm.cut.stab + (Math.max(vm.cut.wrist, Math.acos(Math.max(-1, Math.min(1, kd))) * vm.cut.low) - vm.cut.stab) * k;
   const cq = Math.cos(an);
   const sq = Math.sin(an);
   lock.d = d;
   const f: V3 = [-d[0] * cq + u[0] * sq, -d[1] * cq + u[1] * sq, -d[2] * cq + u[2] * sq];
   // Never aimed much straight back at the eye: end-on, its cut end shows as a club.
-  const fz = Math.max(f[2], -vm.cut.face);
+  // A thrust's runs straight back at you, as a real arm's does; the fade past the wrist keeps it a stub.
+  const fz = Math.max(f[2], -(1 + (vm.cut.face - 1) * k));
   const fl = Math.hypot(f[0], f[1]) || 1;
   const fs = Math.sqrt(1 - fz * fz) / fl;
   lock.f = [f[0] * fs, f[1] * fs, fz];

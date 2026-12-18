@@ -99,6 +99,8 @@ export interface ViewmodelDef {
     /** Share (0..1) of the way from the blade's line round to the shoulder the forearm runs, at least `wrist` rad off the line. */
     low: number;
     wrist: number;
+    /** Rad a thrust's forearm runs above the blade's line (nearly on it, as a real arm stabs). */
+    stab: number;
     /** The most (0..1) the forearm points back toward the eye. */
     face: number;
     lead: number;
