@@ -17,6 +17,7 @@ import { GPU_STRUCT } from './gpuStructures';
 import { FarTrees } from './gpuCanopy';
 import type { Ripples } from './gpuWater';
 import type { GpuTracks } from './gpuTracks';
+import type { GpuSurfaceFog } from './gpuSurfaceFog';
 import { terrainShaders } from './gpuTerrainShader';
 import { LIQUID_SHINE } from './gpuSurfaces';
 import type { WindSway } from './gpuSway';
@@ -59,6 +60,7 @@ export class GpuTerrain {
   private paintedSeen = 0;
   /** The footprint map, read by the near levels. */
   tracks: GpuTracks | null = null;
+  air: GpuSurfaceFog | null = null;
 
   constructor(private readonly gl: WebGL2RenderingContext, private readonly lod: TerrainLod, private readonly tiles: ReadonlyTiles, private readonly surf: WebGLTexture) {
     const sh = terrainShaders(V);
@@ -207,6 +209,7 @@ export class GpuTerrain {
     gl.uniform1f(loc(gl, p, 'uDay'), env.day);
     bindStateLooks(gl, p, 6);
     this.tracks?.bind(p, 7);
+    this.air?.bindAir(p, 8);
     gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain > 0 ? 0.5 : 0);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
     gl.uniform4fv(loc(gl, p, 'uWave'), sway.wave);
