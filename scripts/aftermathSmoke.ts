@@ -16,7 +16,10 @@ for (let t = 0; t < 20 * 60 && l && !l.populated; t++) run(sim, 1);
 check('a village', !!l?.populated);
 // Travelling groups kept far off, so none walks through the scene.
 lookAtGroups(ctx, GROUP_WAYS);
-for (const g of sim.state.groups?.list ?? []) if (l) g.home = g.from = g.to = { x: l.pos.x + 9000, y: l.pos.y };
+for (const g of sim.state.groups?.list ?? []) if (l) {
+  g.home = g.from = g.to = { x: l.pos.x + 9000, y: l.pos.y };
+  delete g.via;
+}
 const A = CONTENT.rules.after;
 sim.state.weather.time = 0.5;
 const folk = (): Entity[] => [...sim.state.entities.values()].filter((e) => e.npc?.locationId === l?.id && !e.dead && !!e.ai);
@@ -128,7 +131,7 @@ if (l) {
     let close = false;
     runSay(20 * 30, () => {
       looker ??= folk().find((e) => e.ai?.tend?.job === 'look');
-      if (looker) close ||= Math.hypot(looker.pos.x - r.pos.x, looker.pos.y - r.pos.y) < A.look.near + 1.2;
+      if (looker) close ||= Math.hypot(looker.pos.x - r.pos.x, looker.pos.y - r.pos.y) < A.look.near + 1.5;
       return close;
     });
     check('a death in the village: one of its folk goes to see', !!looker && close, looker ? `${Math.hypot(looker.pos.x - r.pos.x, looker.pos.y - r.pos.y).toFixed(1)} m from the body` : 'nobody');

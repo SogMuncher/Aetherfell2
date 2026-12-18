@@ -30,18 +30,18 @@ export function arena(sim: Simulation, me: Entity, x = 18000, y = 18000, r = 40)
   calmSkies(sim);
 }
 
-/** No ship group sails by unasked (as no creature wanders in): each ship kind's places are held by groups gone for good. A check that wants them puts them back (`delete groups`). */
+/** No travelling group comes by unasked (as no creature wanders in; bands keep to roads that may pass the arena): each kind's places are held by groups gone for good. A check that wants them puts them back (`delete groups`). */
 export function calmSkies(sim: Simulation): void {
   const ctx = (sim as unknown as { ctx: SimContext }).ctx;
   const G = (sim.state.groups ??= { list: [], next: 0 });
   for (const [kind, def] of Object.entries(ctx.content.groups)) {
-    if (!def.ship) continue;
     let have = 0;
     for (const g of G.list) {
       if (g.kind !== kind) continue;
       have++;
       const ship = g.live?.[0] !== undefined ? sim.state.entities.get(g.live[0]) : undefined;
-      if (ship) fold(ctx, g, ship);
+      if (def.ship && ship) fold(ctx, g, ship);
+      else for (const id of g.live ?? []) sim.state.entities.delete(id);
       Object.assign(g, { lost: true, end: Number.MAX_SAFE_INTEGER });
       delete g.live;
     }
