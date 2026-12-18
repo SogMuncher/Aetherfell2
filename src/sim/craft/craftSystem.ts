@@ -119,7 +119,8 @@ function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number, posts: readon
   const channel = new Map<string, number>();
   const tanks: Entity[] = [];
   // The highest ground anywhere under it, while anyone is near enough for it to be loaded.
-  const near = Object.values(state.players).some((id) => {
+  // A crew setting down on ground that is loaded reads it too (else it hovers, held where it was, just past a traveller's reach).
+  const near = (!!c.course?.land && ctx.tiles.loaded(e.pos.x, e.pos.y)) || Object.values(state.players).some((id) => {
     const p = state.entities.get(id);
     return !!p && Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < content.rules.awake;
   });
@@ -208,7 +209,7 @@ function groundNow(ctx: SimContext, e: Entity, cd: CraftDef): number {
 }
 
 /** The highest ground or building under the craft's whole box (every metre across it), were it at (x, y) turned to `yaw`. */
-function groundUnder(ctx: SimContext, cd: CraftDef, x: number, y: number, yaw: number): number {
+export function groundUnder(ctx: SimContext, cd: CraftDef, x: number, y: number, yaw: number): number {
   const at = { pos: { x, y }, angle: yaw };
   const [x0, y0] = cd.low ?? [0, 0];
   const nx = Math.ceil(cd.size[0] - x0);

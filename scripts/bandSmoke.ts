@@ -2,7 +2,8 @@
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT, ticksPerHour } from '../src/content';
 import { placeSystem } from '../src/sim/places';
-import { groupAt } from '../src/sim/groupClock';
+import { groupAt, keepRoad } from '../src/sim/groupClock';
+import { netOf } from '../src/sim/world/wayParts';
 import { lookAtGroups } from '../src/sim/groupSystem';
 import { GROUP_WAYS } from '../src/sim/simLoop';
 import { groupRumour } from '../src/sim/social/groupTalk';
@@ -113,6 +114,23 @@ for (let i = 0; i < 2000; i++) {
   a.sim.state.tick += CONTENT.rules.groups.every;
   moveBands(a.ctx);
   a.sim.state.queues.places.length = 0;
+}
+// Bands keep to the roads: a leg between two places joined by a known way follows it, near and far.
+{
+  const r = town(4242);
+  moveBands(r.ctx);
+  const G = r.sim.state.groups?.list ?? [];
+  const band = G.find((g) => CONTENT.groups[g.kind]?.way === 'ground');
+  const way = [...netOf(r.sim.state.seed).ways.values()].find((w) => !!w && w.pts.length > 8);
+  const a = way?.pts[0];
+  const b = way?.pts[way.pts.length - 1];
+  if (band && way && a && b) {
+    Object.assign(band, { stage: 'out', from: { x: a.x, y: a.y }, to: { x: b.x, y: b.y }, start: r.sim.state.tick, end: r.sim.state.tick + 10000 });
+    keepRoad(r.ctx, band, band.from);
+    const mid = groupAt(band, r.sim.state.tick + 5000);
+    const off = Math.min(...way.pts.map((p) => Math.hypot(p.x - mid.x, p.y - mid.y)));
+    check('a band on foot keeps to the road between places: half way along its leg it is on the way, not cutting across', (band.via?.length ?? 0) > 2 && off < 20, `${band.via?.length ?? 0} road points, ${off.toFixed(1)} m off the way`);
+  } else check('a band on foot keeps to the road between places', false, `band ${!!band}, way ${!!way}`);
 }
 console.log(`a look at all groups: ${((performance.now() - t0) / 2000 * 1000).toFixed(1)} µs (every ${CONTENT.rules.groups.every} ticks)`);
 if (failures() > 0) throw new Error(`${failures()} band check(s) failed`);

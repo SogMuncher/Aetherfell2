@@ -2,6 +2,7 @@
 import type { CraftDef, Creature, CrewPostDef, Entity, SimContext } from '../../types';
 import { isDark, thingDef } from '../../content';
 import { drive } from './gait';
+import { findPath } from './paths';
 import { type P3, deckOf, toLocal, toWorld, walkDeck } from './deckWay';
 
 /** Modes a crew member's own brain may be in and still be left to keep their post (any other is a fight, a flight, a fire). */
@@ -114,11 +115,33 @@ function goAshore(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: 
   const dx = spot.x - e.pos.x;
   const dy = spot.y - e.pos.y;
   const d = Math.hypot(dx, dy);
-  // Near the spot, or ashore on a raid: their own brain leads.
-  if (d < 10 || (e.ai?.raid && ctx.state.tick < e.ai.raid.until)) return false;
+  // Near the spot, or ashore on a raid: their own brain leads. Else they walk there by the streets, round walls and houses.
+  if (d < 10 || (e.ai?.raid && ctx.state.tick < e.ai.raid.until)) {
+    delete c.walk;
+    return false;
+  }
+  walkTo(ctx, e, spot, speed);
+  return true;
+}
+
+/** How often (ticks) a walker with no way found looks for one again. */
+const REFIND = 100;
+
+/** On foot toward `to` by a way found round walls and houses (straight at it while none is found), kept on the crew record so their brain's choices never drop it. */
+function walkTo(ctx: SimContext, e: Creature, to: { x: number; y: number }, speed: number): void {
+  const c = e.crew;
+  if (!c) return;
+  let w = c.walk;
+  if (!w || Math.abs(w.to.x - to.x) + Math.abs(w.to.y - to.y) > 1 || (!w.path.length && ctx.state.tick % REFIND === e.id % REFIND)) {
+    w = c.walk = { to: { x: to.x, y: to.y }, path: findPath(ctx, e.pos, to, e.z, e.npc?.role) ?? [] };
+  }
+  while (w.path.length && Math.hypot((w.path[0] as { x: number }).x - e.pos.x, (w.path[0] as { y: number }).y - e.pos.y) < 0.8) w.path.shift();
+  const g = w.path[0] ?? to;
+  const dx = g.x - e.pos.x;
+  const dy = g.y - e.pos.y;
+  const d = Math.hypot(dx, dy) || 1;
   drive(ctx, e, (dx / d) * speed, (dy / d) * speed);
   e.angle = Math.atan2(dy, dx);
-  return true;
 }
 
 function board(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: number): boolean {
@@ -146,6 +169,12 @@ function board(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: num
     return true;
   }
   const d = Math.hypot(dx, dy);
+  // Far from the ship (back from the town): by a way found round walls; near it, straight to the ladder.
+  if (d > 12) {
+    walkTo(ctx, e, ladder.pos, speed);
+    return true;
+  }
+  delete c.walk;
   if (d > 0.45) {
     drive(ctx, e, (dx / d) * speed, (dy / d) * speed);
     e.angle = Math.atan2(dy, dx);
@@ -287,3 +316,4 @@ export function atPost(ctx: SimContext, e: Entity): boolean {
   const w = toWorld(s, cd, at[0], at[1]);
   return Math.hypot(e.pos.x - w.x, e.pos.y - w.y) < ARRIVE + 0.25 && Math.abs(e.z - s.z - at[2]) < 0.4;
 }
+

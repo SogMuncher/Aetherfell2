@@ -4,6 +4,8 @@ import { thingDef } from '../../content';
 import { buildCraft } from './craftBuild';
 import { aboard } from './craftMotion';
 import { crewShip } from './crewBuild';
+import { groundUnder } from './craftSystem';
+
 import { arrive, finish, groupAt, legTicks, lose } from '../groupClock';
 
 /** The highest ground (or roof) round a spot, about a ship's length across: what a ship built there must clear. */
@@ -17,8 +19,12 @@ function groundAround(ctx: SimContext, p: Vec2): number {
 
 /** Metres round a landing spot that must be loaded before it is judged (about a house across). */
 const SPARE = 24;
+/** Metres from a set-down ship to a place's square its hands still walk into. */
+const INTO = 260;
+/** Metres round the hull kept clear of roofs and slopes: a ship settles within a few metres of its spot. */
+const ROOM = 1;
 /** Trees or rocks a ship may set down over, at most. */
-const FEW = 6;
+const FEW = 8;
 
 /**
  * Open ground near a spot to set a ship of `cd` down on, lying to `yaw`: the spot itself or the nearest of rings round it
@@ -37,9 +43,9 @@ export function clearSpot(ctx: SimContext, cd: CraftDef, p: Vec2, yaw: number): 
     let lo = Infinity;
     let hi = -Infinity;
     let n = 0;
-    // The hull's box seen from above, half a metre to spare.
-    for (let i = x0 - 0.5; i <= cd.size[0] + 0.5; i += 1) {
-      for (let j = y0 - 0.5; j <= cd.size[1] + 0.5; j += 1) {
+    // The hull's box seen from above with room to settle a little off the spot, on the whole metres its own ground is read at (craftSystem groundUnder).
+    for (let i = x0 - ROOM; i <= cd.size[0] + ROOM; i += 1) {
+      for (let j = y0 - ROOM; j <= cd.size[1] + ROOM; j += 1) {
         const q = aboard(at, cd, i, j);
         if (tiles.blocked(q.x, q.y) && ++n > FEW) return Infinity;
         const g = tiles.ground(q.x, q.y);
@@ -73,7 +79,7 @@ export function clearSpot(ctx: SimContext, cd: CraftDef, p: Vec2, yaw: number): 
 function setCourse(ctx: SimContext, f: Group, ship: Entity): void {
   const v = ctx.content.journeys[f.journey];
   if (!ship.craft) return;
-  ship.craft.course = f.stage === 'out' ? { x: f.to.x, y: f.to.y, land: !!v?.land, ...(f.high ? { high: f.high } : {}) } : { x: ship.pos.x, y: ship.pos.y, land: !!v?.land };
+  ship.craft.course = f.stage === 'out' ? { x: f.to.x, y: f.to.y, land: !!v?.land, ...(f.high ? { high: f.high } : {}) } : v?.land ? { x: f.to.x, y: f.to.y, land: true } : { x: ship.pos.x, y: ship.pos.y, land: false };
 }
 
 /** Its crew, and how many are back aboard. */
@@ -104,6 +110,13 @@ function shore(ctx: SimContext, f: Group, ship: Entity, on: boolean): void {
       o.ai.home = { ...(l.landmarks?.['square'] ?? l.pos) };
     }
     const k = (o.id % 7) - 3;
+    // Bound for a place close by: into it, about its square (their business there); else a little way off the ship.
+    const into = l && !v.storms ? (l.landmarks?.['square'] ?? l.pos) : undefined;
+    if (into && Math.hypot(into.x - ship.pos.x, into.y - ship.pos.y) < INTO) {
+      const r = 3 + (o.id % 3) * 2;
+      c.ashore = { x: into.x + Math.cos(o.id * 2.4) * r, y: into.y + Math.sin(o.id * 2.4) * r };
+      continue;
+    }
     c.ashore = { x: ship.pos.x + Math.cos(a) * 16 + Math.cos(a + Math.PI / 2) * k * 2.5, y: ship.pos.y + Math.sin(a) * 16 + Math.sin(a + Math.PI / 2) * k * 2.5 };
   }
 }
@@ -162,14 +175,6 @@ export function fold(ctx: SimContext, f: Group, ship: Entity): void {
   delete f.live;
 }
 
-/** Its helmsman would bring it lower (the lift lever pulled down) and it does not come: it rests on something. */
-function heldUp(ctx: SimContext, ship: Entity, cd: CraftDef): boolean {
-  for (const o of ctx.state.entities.values()) {
-    if (o.ride?.craft === ship.id && o.control && thingDef(ctx.content, o.def).station?.channel === cd.climb.channel) return o.control.v < -0.3;
-  }
-  return false;
-}
-
 /**
  * One look at a company whose ship is about: lost if the ship is gone or nobody of its crew is left (the ship stays,
  * free for the taking); its journey moved on as the ship arrives and its stay runs out; folded once nobody is near.
@@ -212,17 +217,18 @@ function keepLive(ctx: SimContext, f: Group, players: readonly Entity[]): boolea
     const slow = Math.hypot(ship.craft.vel.x, ship.craft.vel.y) < 1.5;
     if (Math.hypot(f.to.x - p.x, f.to.y - p.y) < R.near && (slow || !v?.land)) {
       arrive(ctx, f, false);
-      f.to = { x: p.x, y: p.y };
+      // Setting down: on the open spot it chose; else it holds where it is.
+      if (!v?.land) f.to = { x: p.x, y: p.y };
       setCourse(ctx, f, ship);
       shore(ctx, f, ship, true);
     }
   } else if (state.tick < f.end) {
-    // Set down, it keeps to open ground: come to rest on a roof or tree (one raised since its spot was chosen), it moves off.
+    // Set down, it keeps to open ground: come to rest high on a roof or wall (one raised since its spot was chosen, or turned onto), it moves off.
     const cd = thingDef(content, ship.def).craft;
-    const perched = !!cd && ship.z - ctx.tiles.ground(p.x, p.y) > cd.clearance + 3 && Math.hypot(f.to.x - p.x, f.to.y - p.y) < R.near && Math.abs(ship.craft.vz) < 0.2 && heldUp(ctx, ship, cd);
+    const perched = !!cd && ship.z - ctx.tiles.ground(p.x, p.y) > cd.clearance + 3 && Math.hypot(f.to.x - p.x, f.to.y - p.y) < R.near && Math.abs(ship.craft.vz) < 0.2 && ship.z <= groundUnder(ctx, cd, p.x, p.y, ship.angle) + cd.clearance + 0.5;
     if (cd && v?.land && perched) {
-      const c = clearSpot(ctx, cd, f.to, ship.angle);
-      if (c.x !== f.to.x || c.y !== f.to.y) {
+      const c = clearSpot(ctx, cd, p, ship.angle);
+      if ((c.x !== p.x || c.y !== p.y) && (c.x !== f.to.x || c.y !== f.to.y)) {
         f.to = c;
         ship.craft.course = { x: c.x, y: c.y, land: true };
         shore(ctx, f, ship, true);

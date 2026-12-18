@@ -124,7 +124,13 @@
   from everyone a group is a record moved by the clock (two points and two ticks, one roll on arrival); within its way's
   `show` (`rules.groups.ways`) the way builds it (`GROUP_WAYS` in simLoop: `craft/skyLive.ts` ship and crew, setting down
   on open ground with `ashore` posts down the ladder; `places/groundWay.ts` people and camp), at most `most` per way,
-  folding back past `fold`. A share of ship legs fly up at `rules.groups.ship.clouds`. Far ships are drawn by
+  folding back past `fold`. Bands on foot keep to roads: `setOff` lays `Group.via` from ways already routed
+  (`world/groupRoads.ts roadVia`, nothing routed there; none known: straight, tried again when made near a traveller),
+  `groupAt`/`legTicks` follow it and members trek point by point. A ship sets down right on its clear spot (helm
+  arrives within 2.5 m on a `land` course; the spot keeps 1 m of room round the hull), moves off a roof it rests on,
+  and reads the ground whenever it is loaded; hands ashore walk to the place's square (within 260 m) by a found way
+  (`crew.walk`) and back to the ladder. A resting anchor pulls a ship at most 3 m/s. Far stand-ins keep their
+  picture up close (no cells to take over). A share of ship legs fly up at `rules.groups.ship.clouds`. Far ships are drawn by
   `render/entities/farFleets.ts`; friends get ship legs in `SharedLog.groups` (needs left out). Folk tell of a group within
   its way's `talk` (`sim/social/groupTalk.ts`). The Call a travelling group cheat brings one past you. Host-only; saved with
   the land realm. Checks: `fleetSmoke.ts`, `bandSmoke.ts`, `bandLiveSmoke.ts`.

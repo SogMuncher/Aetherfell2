@@ -109,6 +109,8 @@ export interface Group {
   to: Vec2;
   start: number;
   end: number;
+  /** On foot: the road it keeps to between `from` and `to` (points in order, passed ones dropped once it is about). */
+  via?: Vec2[];
   /** The place (location id) or group (hunting) it is bound for. */
   target?: number;
   /** How many of them are left (a kind counted by heads). */

@@ -60,9 +60,13 @@ export function holdChains(ctx: SimContext): void {
         c.vz += uz * away;
       }
       if (h > 0.01) {
+        // At most this speed toward it (added each tick it would fling a resting ship off at tens of m/s).
         const pull = Math.min(3, over * 2);
-        c.vel.x += (dx / h) * pull;
-        c.vel.y += (dy / h) * pull;
+        const toward = (c.vel.x * dx + c.vel.y * dy) / h;
+        if (toward < pull) {
+          c.vel.x += (dx / h) * (pull - toward);
+          c.vel.y += (dy / h) * (pull - toward);
+        }
       }
       continue;
     }
