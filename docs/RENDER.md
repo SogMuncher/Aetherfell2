@@ -44,7 +44,7 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
 - `vfx/particles.ts` + `particleKinds.ts`: events and emitters into it; spell motes keep their rune `look` pull/drag/swirl;
   `spellEmitters.ts` draws a mote's `streak` as a dash along its flight, cones as a sheet filling the cone, novas as even rings.
   Your own brand is drawn on the held blade (`viewFx.brand`) and tints the swing trail and hit flash.
-- **Footprints** (`vfx/tracks.ts`, `gpu/gpuTracks.ts`, numbers `content/tracks.ts`): near bodies (wakes' list) count strides from where they are drawn and press oval prints into a wrapping RG8 map (dent, dark; 512² at 12/m, ~21 m around the eye) when their ground's surface has `print` (`wet`: only when wet = mud). Not on 3D floors, in water or in the air. Prints fade every second (only over the box that holds any); the terrain FS darkens and bends normals down the walls (`trackDent`). Render-only, nothing on the wire. Check: `tracksSmoke`.
+- **Footprints** (`vfx/tracks.ts`, `gpu/gpuTracks.ts`, numbers `content/tracks.ts`): near bodies (wakes' list) count strides from where they are drawn and press oval prints into a wrapping RG8 map (dent, dark; 512² at 12/m, ~21 m around the eye) when their ground's surface has `print` (`wet`: only when wet = mud; grass, brush and sedge take a shallow dark one: trodden blades, which also stop rolling in the wind). Not on 3D floors, in water or in the air. Prints fade every second (only over the box that holds any); the terrain FS darkens and bends normals down the walls (`trackDent`). Render-only, nothing on the wire. Check: `tracksSmoke`.
 - `vfx/crumble.ts`: THE break look. A thing's last drawn picture (`SpriteRenderer.takeDrawn`, any entity) falls apart 1:1
   into its pixels: `crumb` particles of the one particle system (its row keeps the old crumble numbers), lit in the
   surface pass, so the one light pass lights them like sprites (torches, spells, shadow). Gravity, light wind drag; they
@@ -74,5 +74,5 @@ A new `Renderer` is made on every world swap (join, load): always `dispose()` th
 `scripts/artSmoke.ts`, `depthSmoke.ts` (nothing cropped, per-pixel depth), `skySmoke.ts`, `viewSmoke.ts` (first-person feel), `biteSmoke.ts` (follow-through edge, hit bite and smear); `npx tsc --noEmit`.
 - Smooth drawing between 50 ms world steps: `clock/tickClock.ts` times each frame from when the newest step fell DUE (not when the ticker ran it), and a frame runs only steps due by its own time, so the view moves evenly at any refresh rate.
 - Wind on plants (`gpu/gpuSway.ts`, rules `content/sway.ts`): a tile's `sway` bends its billboard's top downwind (gusting, a slow
-  breath in still air; packed into the flip float, so casters read the sign), a surface's `wave` rolls light bands of laid-over
+  breath in still air; packed into the flip float, so casters read the sign), a surface's `wave` rolls gust patches (3 noise octaves at different speeds over a warp, never one sine: it read as stripes) of laid-over
   blades across grass ground in the terrain picture. One `WindSway` per frame feeds both. Check: `swaySmoke`.

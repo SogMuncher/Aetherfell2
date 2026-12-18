@@ -1,4 +1,4 @@
-// TRACKS: feet press fading prints into snow, sand and wet ground (not grass, not dry road), never through a 3D floor walked on above
+// TRACKS: feet press fading prints into snow, sand and wet ground and squash grass darker (not dry road), never through a 3D floor walked on above
 import { CONTENT, thingDef } from '../src/content';
 import { tileCode } from '../src/content/tiles';
 import { shapeId } from '../src/content/shapes';
@@ -58,7 +58,16 @@ check('prints left far behind are wiped, not shown again on new ground', far.dat
 lay('sand', 0);
 check('sand takes prints', prints(walk(new Tracks())) > 0);
 lay('grass', 0);
-check('grass takes none', prints(walk(new Tracks())) === 0);
+const trod = new Tracks();
+const trodden = prints(walk(trod));
+let dent = 0;
+let dark = 0;
+for (let x = x0; x < x0 + 7; x += 0.02) for (const y of [y0 + TRACKS.side * r, y0 - TRACKS.side * r]) {
+  const [a, b] = trod.at(x, y);
+  dent = Math.max(dent, a);
+  dark = Math.max(dark, b);
+}
+check('grass is squashed darker where feet tread, barely dented', trodden > 0 && dark > 100 && dent < dark / 3, `prints ${trodden} dent ${dent} dark ${dark}`);
 lay('road', 0);
 check('a dry road takes none', prints(walk(new Tracks())) === 0);
 lay('road', 255);
@@ -71,6 +80,6 @@ check('a body in the air over snow leaves none', prints(walk(new Tracks(), undef
 const zf = Math.floor(sim.tiles.ground(x0, y0)) + 3;
 for (let x = -2; x < 10; x++) sim.state.volume.set(Math.floor(x0) + x, Math.floor(y0), zf, shapeByte(shapeId('cube'), 0), tileCode('stoneWall'));
 check('walking on a 3D floor over snow leaves no print on the snow below (3D cell)', prints(walk(new Tracks(), zf + 1)) === 0);
-check('snow, sand and mud take prints; stone and grass never', ['snow', 'sand', 'mud'].every((s) => !!SURFACES[s]?.print) && !SURFACES['stone']?.print && !SURFACES['grass']?.print);
+check('snow, sand, mud and grass take prints; stone never', ['snow', 'sand', 'mud', 'grass'].every((s) => !!SURFACES[s]?.print) && !SURFACES['stone']?.print);
 if (failures()) throw new Error(`${failures()} tracks check(s) failed`);
 console.log('all tracks checks passed');

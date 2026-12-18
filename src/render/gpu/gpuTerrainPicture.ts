@@ -32,7 +32,7 @@ vec3 terrainPicture(vec3 base, float d){
     if (vA > 0.99) {
       vec2 sw = waterSway(vPos.xy); float fw = flowWeight();
       t = groundTex(uv - (flowShift(vFlow, 0.0) + sw) * 16.0, ci, code, f) * fw + groundTex(uv - (flowShift(vFlow, 0.5) + sw) * 16.0, ci, code, f) * (1.0 - fw);
-    } else t = groundTex(uv, ci, code, f) * (1.0 + grassWave(vPos.xy) * surfWaveOf(int(code)));
+    } else t = groundTex(uv, ci, code, f) * (1.0 + grassWave(vPos.xy) * surfWaveOf(int(code)) * (1.0 - trackAt(vPos.xy).y)); // trodden blades lie still
     base = mix(t, base, smoothstep(uTexFade.x, uTexFade.y, d));
   }
   return base;
