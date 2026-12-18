@@ -82,7 +82,7 @@ const ladderOf = (ctx: SimContext, s: Entity, cd: CraftDef): Entity | undefined 
  * spot ashore (their own brain idles or wanders there). Null when there is no way down (the ladder does not reach the
  * ground: the ship is aloft): they keep their post.
  */
-function goAshore(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: number, spot: { x: number; y: number }): boolean | null {
+function goAshore(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: number, spot: { x: number; y: number }, dealing = false): boolean | null {
   const c = e.crew;
   const ladder = ladderOf(ctx, s, cd);
   const top = ladder?.tether?.top;
@@ -116,7 +116,13 @@ function goAshore(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: 
   const dy = spot.y - e.pos.y;
   const d = Math.hypot(dx, dy);
   // Near the spot, or ashore on a raid: their own brain leads. Else they walk there by the streets, round walls and houses.
-  if (d < 10 || (e.ai?.raid && ctx.state.tick < e.ai.raid.until)) {
+  if (dealing && d < ctx.content.rules.groups.deal.near * 0.8) {
+    delete c.walk;
+    drive(ctx, e, 0, 0);
+    e.angle = Math.atan2(dy, dx);
+    return true;
+  }
+  if (!dealing && (d < 10 || (e.ai?.raid && ctx.state.tick < e.ai.raid.until))) {
     delete c.walk;
     return false;
   }
@@ -217,7 +223,9 @@ export function crewStep(ctx: SimContext, e: Creature, base: number): boolean {
   const speed = base * 0.55;
   if (ctx.content.crewPosts[c.post]?.follows) return passenger(ctx, e, s, cd, speed);
   if (c.ashore || c.down) {
-    const busy = goAshore(ctx, e, s, cd, speed, c.ashore ?? e.pos);
+    // Come to trade: to the one they deal with, wherever they stand (sim/social/visits.ts strikes the deal).
+    const dealer = e.ai.deal ? ctx.state.entities.get(e.ai.deal.with) : undefined;
+    const busy = goAshore(ctx, e, s, cd, speed, dealer && !c.down && e.aboard !== s.id ? dealer.pos : (c.ashore ?? e.pos), !!dealer);
     if (busy !== null) return busy;
   }
   if (e.aboard !== s.id) return board(ctx, e, s, cd, speed);

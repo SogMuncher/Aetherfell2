@@ -154,5 +154,9 @@ export const TALK: TalkDef = {
       price: ['I can spare some {item}. {price} coin and it is yours.', 'Aye, {item}. Call it {price} coin.', 'For you? {price} coin for the {item}.'],
       none: ['Sorry, I need what I have.', 'Not today. I am short myself.', 'I have none to spare.'],
     },
+    visit: {
+      offer: ['{item} from {name}, {n} of them, good as you will find. {price} coin?', 'Fresh in with {name}: {item}, {n} of them. {price} coin takes the lot.', 'You will want this {item}. {price} coin for {n}.'],
+      ask: ['Have you {item} to spare? We are short aboard.', 'We could use {item}. What will you take?', 'Any {item}? We pay in silver.'],
+    },
   },
 };

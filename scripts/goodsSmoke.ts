@@ -58,11 +58,14 @@ if (v) {
   for (const g of sim.state.groups?.list ?? []) Object.assign(g, { lost: true, end: Number.MAX_SAFE_INTEGER });
   later(3);
   check('a dry larder is remembered and folk grow hungry', !!b()?.log.some((e) => e.what === 'hungry') && (trader?.actor?.sheet.needs?.hunger ?? 0) > hunger0);
-  // Traders off a sky ship bring what the place lacks.
+  // Traders off a sky ship trade in the goods they carry (nothing out of thin air: a note with none brings none).
   const lack = foodIn(CONTENT, goods());
   sim.state.queues.places.push({ place: l?.id ?? -1, what: 'skyTrade', by: 'Kestrel' });
   run(sim, 1);
-  check('traders bring food to a bare larder', foodIn(CONTENT, goods()) > lack, `${lack} -> ${foodIn(CONTENT, goods())}`);
+  check('traders with no goods bring nothing', foodIn(CONTENT, goods()) === lack, `${lack} -> ${foodIn(CONTENT, goods())}`);
+  sim.state.queues.places.push({ place: l?.id ?? -1, what: 'skyTrade', by: 'Kestrel', goods: [{ id: 'bread', count: 6 }] });
+  run(sim, 1);
+  check('traders bring the food they carry to a bare larder', foodIn(CONTENT, goods()) > lack, `${lack} -> ${foodIn(CONTENT, goods())}`);
   // A crafter out of bars works from the store.
   const smith = folk.find((e) => e.npc?.role === 'smith');
   if (smith?.npc && smith.actor && bb) {

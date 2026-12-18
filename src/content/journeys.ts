@@ -2,6 +2,10 @@
 import type { JourneyDef } from '../types';
 
 const TOWNS = ['village', 'hamlet', 'city', 'megacity'] as const;
+/** What traders bring to sell: wares the towns' racks keep and stores want. */
+const WARES = ['ironBar', 'bronzeBar', 'leather', 'cloth', 'spicedCider', 'antidote', 'aetherCrystal'] as const;
+/** What carts haul between towns. */
+const HAUL = ['plank', 'grain', 'bread', 'cloth', 'leather', 'ironBar'] as const;
 
 /**
  * Journeys, by id. A free group takes the one of its kind's list that eases its needs most (sim/groupClock.ts). Far from
@@ -9,9 +13,9 @@ const TOWNS = ['village', 'hamlet', 'city', 'megacity'] as const;
  */
 export const JOURNEYS: Record<string, JourneyDef> = {
   /** Carry goods to a town's market: coin in, stores filled. */
-  trade: { to: 'place', sites: TOWNS, land: true, off: 1.15, ashore: ['hand', 'cook', 'navigator'], stay: [2, 5], eases: { coin: 0.8, stores: 0.4 }, risk: 0.01, note: 'skyTrade', told: 'The {name} is flying for {place} with a full hold. Traders, they are.' },
+  trade: { to: 'place', sites: TOWNS, land: true, cargo: { goods: WARES, stacks: [2, 4], count: [2, 5] }, buys: ['bread'], off: 1.15, ashore: ['hand', 'cook', 'navigator'], stay: [2, 5], eases: { coin: 0.8, stores: 0.4 }, risk: 0.01, note: 'skyTrade', told: 'The {name} is flying for {place} with a full hold. Traders, they are.' },
   /** Buy food and aether at a farm or small village. */
-  resupply: { to: 'place', sites: ['farmstead', 'hamlet', 'village'], land: true, off: 1.2, ashore: ['hand'], stay: [1, 3], eases: { stores: 0.9 }, risk: 0.01, note: 'skyResupply', told: 'The {name} is putting in at {place} for food and aether.' },
+  resupply: { to: 'place', sites: ['farmstead', 'hamlet', 'village'], land: true, buys: ['bread', 'grain'], off: 1.2, ashore: ['hand'], stay: [1, 3], eases: { stores: 0.9 }, risk: 0.01, note: 'skyResupply', told: 'The {name} is putting in at {place} for food and aether.' },
   /** Delve a ruin, stone ring, old tower or fen for what lies there: glory, and something to sell. */
   delve: { to: 'place', sites: ['ruin', 'stones', 'watchtower', 'fen'], land: true, off: 1.3, ashore: ['lookout', 'navigator', 'hand'], stay: [3, 7], eases: { glory: 0.9, coin: 0.3 }, risk: 0.08, told: 'Adventurers on the {name} have gone after whatever lies at {place}.' },
   /** Hunt a trader's ship on its way and take what it carries. */
@@ -24,7 +28,7 @@ export const JOURNEYS: Record<string, JourneyDef> = {
   plunder: { to: 'place', sites: ['village', 'farmstead'], wary: 0.85, stay: [1, 3], eases: { coin: 0.7, food: 0.5 }, risk: 0.12, note: 'raided', fails: 'repelled', raid: 'village raid', told: '{name} were seen on the move toward {place}. Keep your doors barred.' },
   forage: { to: 'home', stay: [8, 20], eases: { food: 0.4 }, risk: 0.02, told: '{name} have a camp out to the {dir}. Folk give it a wide berth.' },
   lurk: { to: 'home', stay: [4, 10], eases: { coin: 0.1 }, risk: 0, told: 'There is smoke from a camp to the {dir} most nights. {name}, they say.' },
-  haul: { to: 'place', sites: ['city', 'megacity', 'village'], stay: [4, 10], eases: { trade: 0.8 }, risk: 0.06, note: 'caravanTrade', fails: 'caravanLost', word: true, told: '{name} is on the road to {place} with a load of goods.' },
+  haul: { to: 'place', sites: ['city', 'megacity', 'village'], cargo: { goods: HAUL, stacks: [2, 3], count: [3, 8] }, buys: ['spicedCider'], stay: [4, 10], eases: { trade: 0.8 }, risk: 0.06, note: 'caravanTrade', fails: 'caravanLost', word: true, told: '{name} is on the road to {place} with a load of goods.' },
   rest: { to: 'home', stay: [8, 20], eases: { rest: 0.8 }, risk: 0, told: '{name} is resting up to the {dir} before the next run.' },
   /** On foot to an old stone ring or ruin to pray. */
   pilgrimage: { to: 'place', sites: ['stones', 'ruin'], off: 0.3, stay: [2, 6], eases: { faith: 0.9 }, risk: 0.12, meets: true, tells: 'pilgrimsBack', missed: 'lost', told: '{name} are walking to {place} on pilgrimage. Whatever lives there had better be gone.' },

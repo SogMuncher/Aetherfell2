@@ -129,6 +129,19 @@ for (let i = 0; i < 2000; i++) {
     keepRoad(r.ctx, band, band.from);
     const mid = groupAt(band, r.sim.state.tick + 5000);
     const off = Math.min(...way.pts.map((p) => Math.hypot(p.x - mid.x, p.y - mid.y)));
+    // Far off, a caravan's goods go into the store of the place it trades at.
+    const cv = G.find((g) => g.kind === 'caravan');
+    const at = r.sim.state.locations.find((x) => ['village', 'city'].includes(x.kind));
+    if (cv && at) {
+      Object.assign(cv, { stage: 'out', journey: 'haul', target: at.id, from: { ...at.pos }, to: { ...at.pos }, start: r.sim.state.tick - 10, end: r.sim.state.tick - 1, cargo: [{ id: 'plank', count: 5 }] });
+      delete cv.via;
+      r.me.pos.x += 5000;
+      r.sim.state.queues.places.length = 0;
+      moveBands(r.ctx);
+      const n = r.sim.state.queues.places.find((q) => q.band === cv.id);
+      check('far off, a caravan trades its real goods into the place\'s store', !!n?.goods?.some((s) => s.id === 'plank' && s.count === 5) && !cv.cargo, n?.what ?? 'no note');
+      r.me.pos.x -= 5000;
+    }
     check('a band on foot keeps to the road between places: half way along its leg it is on the way, not cutting across', (band.via?.length ?? 0) > 2 && off < 20, `${band.via?.length ?? 0} road points, ${off.toFixed(1)} m off the way`);
   } else check('a band on foot keeps to the road between places', false, `band ${!!band}, way ${!!way}`);
 }

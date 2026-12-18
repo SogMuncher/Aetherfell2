@@ -5,7 +5,7 @@ import type { PlaceEventDef } from '../types';
 export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   raided: { safety: -0.45, take: 0.3, told: 'Raiders fell on us {when}. We are still counting what they took.' },
   skyRaided: { safety: -0.4, take: 0.25, told: 'The {by} came down out of the sky {when} and robbed us blind.' },
-  skyTrade: { coin: 30, safety: 0.05, bring: 0.5, told: 'Traders off the {by} came through {when}. Good silver changed hands.' },
+  skyTrade: { coin: 30, safety: 0.05, told: 'Traders off the {by} came through {when}. Good silver changed hands.' },
   skyResupply: { coin: 12, told: 'The {by} put in {when} for food. They paid fair.' },
   killed: { safety: -0.15, told: 'We lost one of ours to {by} {when}.' },
   murdered: { safety: -0.2, standing: -0.6, wanted: true, told: '{by} killed one of ours {when}. Nobody here forgets that.' },
@@ -23,7 +23,7 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   repelled: { safety: 0.05, told: '{by} came at us {when}, but our folk drove them off.' },
   settled: { told: 'A new family moved into the empty house {when}.' },
   stocked: {},
-  caravanTrade: { coin: 25, safety: 0.03, bring: 0.4, told: '{by} came in {when} with carts of goods.' },
+  caravanTrade: { coin: 25, safety: 0.03, told: '{by} came in {when} with carts of goods.' },
   caravanLost: { safety: -0.08, told: '{by} never got here {when}. Raiders on the road, folk say.' },
   hungry: { safety: -0.05, told: 'The larder ran dry {when}. We are on short rations.' },
   show: { safety: 0.05, told: '{by} played the square {when}. Folk still hum the tunes.' },

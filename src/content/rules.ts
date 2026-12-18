@@ -183,6 +183,8 @@ export const RULES: RulesDef = {
     raid: { reach: 900, near: 350 },
     show: { every: 40, reach: 45, ring: [3.5, 6.5], safe: 0.4 },
     ship: { pace: 0.8, near: 30, recall: 90, clouds: [330, 470] },
+    // Visitors come to trade: sellers within `reach` of where they come in; one offer or ask each `every` ticks, standing within `near`.
+    deal: { reach: 160, near: 2.2, every: 60 },
   },
   // Travellers' hunger, tiredness and cold, while the world's Traveller needs switch is on: one look a second.
   travel: {

@@ -7,6 +7,7 @@ import { crewShip } from './crewBuild';
 import { groundUnder } from './craftSystem';
 
 import { arrive, finish, groupAt, legTicks, lose } from '../groupClock';
+import { dealAt, endDeals, gather, handOut } from '../groupGoods';
 
 /** The highest ground (or roof) round a spot, about a ship's length across: what a ship built there must clear. */
 function groundAround(ctx: SimContext, p: Vec2): number {
@@ -94,7 +95,12 @@ function shore(ctx: SimContext, f: Group, ship: Entity, on: boolean): void {
   const v = ctx.content.journeys[f.journey];
   const l = on && v?.to === 'place' && f.target !== undefined ? ctx.state.locations[f.target] : undefined;
   const a = l ? Math.atan2(l.pos.y - ship.pos.y, l.pos.x - ship.pos.x) : ship.angle;
-  for (const o of handsOf(ctx, ship)) {
+  const hands = handsOf(ctx, ship);
+  // Come to trade: those who go ashore deal with the place's sellers nearest its square; called back, the deals are off.
+  const goers = hands.filter((o) => on && !!v?.land && !!o.crew && !!v.ashore?.includes(o.crew.post));
+  if (!on) endDeals(hands);
+  else if (l && !v?.storms && !goers.some((o) => o.ai?.deal)) dealAt(ctx, f, goers, l.id, l.landmarks?.['square'] ?? l.pos);
+  for (const o of hands) {
     const c = o.crew;
     if (!c) continue;
     // A new way to walk: the walkway point it was keeping is no use now.
@@ -141,6 +147,9 @@ function materialize(ctx: SimContext, f: Group): Entity | null {
   const ship = buildCraft(ctx, crew.thing, at.x, at.y, z, yaw);
   if (!ship) return null;
   const hands = crewShip(ctx, ship, f.kind);
+  // Its goods are carried by those who go ashore with them (any hand if none of its posts does).
+  const goers = hands.filter((h) => h.crew && v?.ashore?.includes(h.crew.post));
+  handOut(f, goers.length ? goers : hands);
   for (const o of state.entities.values()) {
     if (o.ride?.craft !== ship.id || !o.control) continue;
     const st = thingDef(content, o.def).station;
@@ -163,6 +172,7 @@ export function fold(ctx: SimContext, f: Group, ship: Entity): void {
     if (o.ride?.craft === ship.id || o.tether?.craft === ship.id || o.crew?.craft === ship.id || (o.aboard === ship.id && !o.player)) gone.add(o.id);
   }
   for (const o of state.entities.values()) if (o.heldBy !== null && gone.has(o.heldBy)) gone.add(o.id);
+  gather(ctx, f, handsOf(ctx, ship));
   for (const id of gone) state.entities.delete(id);
   state.volume.dropFrame(ship.id);
   // Its leg goes on from here, by the clock.

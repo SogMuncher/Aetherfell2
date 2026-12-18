@@ -54,7 +54,9 @@ export function march(s: Senses, b: Def<'march'>): boolean {
   const { me, ctx } = s;
   const raid = me.ai.raid;
   const trek = me.ai.trek;
-  if (!raid) return !!trek && Math.hypot(trek.x - me.pos.x, trek.y - me.pos.y) >= b.near && goVia(s, 'goto', { x: trek.x, y: trek.y });
+  // Come to trade, they walk right up to the one they deal with.
+  const near = me.ai.deal ? ctx.content.rules.groups.deal.near * 0.8 : b.near;
+  if (!raid) return !!trek && Math.hypot(trek.x - me.pos.x, trek.y - me.pos.y) >= near && goVia(s, 'goto', { x: trek.x, y: trek.y });
   const done = ctx.state.tick >= raid.until;
   const prey = !done && raid.prey !== undefined ? ctx.state.entities.get(raid.prey) : undefined;
   const to = done ? raid.off : prey && !prey.dead ? prey.pos : me.ai.home;
