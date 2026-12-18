@@ -19,7 +19,7 @@ export const VIEWMODEL: ViewmodelDef = {
   // Thrust: pulled back low and pointing ahead, driven straight out, held there.
   thrust: arc([0.2, -0.3, -2], key([0.17, -0.15, 0.42], [-0.12, 0.2, 0.97], 0.4), key([0.07, -0.15, 0.62], [-0.08, 0.15, 0.99], 0.3), key([0.07, -0.16, 0.66], [-0.08, 0.15, 0.99], 0.3)),
   // Any cut, at any angle: drawn back off the view against the way it will move, then the blade slides across it at one slant.
-  cut: { side: 0, back: -1.5, drop: 0.06, reach: 2, sweep: { from: 0.5, to: 0.8 }, lead: -1, low: 0.85, wrist: 0.35, face: 0.6, roll: { side: 1.4, down: 0.4 } },
+  cut: { side: 0, back: -1.5, drop: 0.06, reach: 2, sweep: { from: 0.5, to: 0.8 }, lead: -1, low: 0.85, wrist: 0.35, stab: 0.2, face: 0.6, roll: { side: 1.4, down: 0.4 } },
   motion: { aim: 11, home: 7, ready: 0.88, snap: 3, draw: 0.16, lag: 0, whip: 0, edge: 0, settle: 0.2, turn: 2.2, through: 0.45, tapWind: 0.45, windReach: 0.25, hold: 0, ease: 0.14, square: 1, lead: 0.4 },
   carry: { y: -0.12 },
   sway: { walk: 0.012, breath: 0.004, turn: 0.35, follow: 9, winded: { from: 0.5, depth: 2.5, rate: 1.3, ease: 0.8 } },
@@ -48,7 +48,7 @@ export const VIEWMODEL: ViewmodelDef = {
     shapeRate: 14,
     hold: { y: 0.2, z: -0.66 },
     grips: {
-      default: { slant: 0.7, bend: 0.75, shape: 'grip' },
+      default: { slant: 1, bend: 0.75, shape: 'grip' },
       dagger: { slant: 0.8, bend: 0.85, shape: 'grip' },
       spear: { slant: 0.3, bend: 0.6, shape: 'grip' },
       halberd: { slant: 0.3, bend: 0.6, shape: 'grip' },
