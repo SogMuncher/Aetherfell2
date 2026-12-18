@@ -40,6 +40,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     verb: 'came upon the village of',
     villagers: ['elder', 'guard', 'trader', 'brewer', 'farmer', 'farmer', 'trader', 'farmer'],
     population: [
+      { thing: 'storehouse', count: 1, chance: 1, place: { at: 'store', offset: [-3, -3] } },
       { thing: 'torch', count: 1, chance: 1, place: { at: 'centre', offset: [2, 2] } },
       { thing: 'oilBarrel', count: 1, chance: 0.7, place: { at: 'centre', offset: [-3, 2] } },
       { thing: 'crate', count: 1, chance: 1, place: { at: 'centre', offset: [3, -2] } },
@@ -152,6 +153,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     verb: 'came upon',
     villagers: ['farmer'],
     population: [
+      { thing: 'storehouse', count: 1, chance: 1, place: { at: 'store', offset: [-3, -3] } },
       { thing: 'crate', count: 1, chance: 1, place: { at: 'centre', offset: [1, 1] } },
       { thing: 'barrel', count: 1, chance: 0.6, place: { at: 'centre', offset: [-2, 1] } },
       { thing: 'barrel', count: 1, chance: 0.3, place: { at: 'centre', offset: [-2, -1] } },
@@ -267,6 +269,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     verb: 'came to the gates of',
     villagers: ['trader', 'guard', 'tailor', 'carpenter', 'brewer', 'smith', 'farmer', 'trader', 'alchemist', 'healer', 'guard', 'elder', 'innkeeper'],
     population: [
+      { thing: 'storehouse', count: 1, chance: 1, place: { at: 'store', offset: [-3, -3] } },
       { thing: 'oilBarrel', count: 10, chance: 1, place: { at: 'ring', min: 8, max: 120 } },
       { thing: 'crate', count: 14, chance: 1, place: { at: 'ring', min: 8, max: 120 } },
       { thing: 'torch', count: 16, chance: 1, place: { at: 'ring', min: 6, max: 120 } },
@@ -322,6 +325,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     verb: 'beheld the vastness of',
     villagers: ['trader', 'guard', 'tailor', 'carpenter', 'brewer', 'smith', 'farmer', 'trader', 'alchemist', 'healer', 'guard', 'elder', 'innkeeper'],
     population: [
+      { thing: 'storehouse', count: 1, chance: 1, place: { at: 'store', offset: [-3, -3] } },
       { thing: 'oilBarrel', count: 120, chance: 1, place: { at: 'ring', min: 8, max: 680 } },
       { thing: 'crate', count: 150, chance: 1, place: { at: 'ring', min: 8, max: 680 } },
       { thing: 'torch', count: 240, chance: 1, place: { at: 'ring', min: 6, max: 680 } },

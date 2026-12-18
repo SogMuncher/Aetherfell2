@@ -109,6 +109,8 @@ export interface SiteLayout {
   districtAt?: (x: number, y: number) => DistrictDef | undefined;
   /** A city's open grounds (parks, commons, a cathedral's close): their name and whole-cell box. */
   grounds?: NamedRect[];
+  /** Where its common stores stand (a city: by the heart's plaza and each quarter's); left out, by the main square. */
+  stores?: Pt[];
   /** A village's worked fields (whole-cell boxes): rows of crop its farmers tend. */
   fields?: Rect[];
 }
@@ -246,7 +248,7 @@ function finalStep(seed: number, rx: number, ry: number, rawGround: (x: number, 
     if (!open) return site;
     const c = advance(`final:${key}`, () => cityPlanSteps(seed, rx, ry, site.cx, site.cy, l, wetter(seed), open), slices);
     if (!c) return undefined;
-    const out = finish(seed, { ...site, plan: c.plan, index: indexPlan(c.plan), paint: c.paint, mouths: c.mouths, gates: c.gates, houses: c.houses, square: c.square, gathers: c.gathers, signs: c.signs, streets: c.streets, districtAt: c.districtAt, grounds: c.grounds }, wetter(seed));
+    const out = finish(seed, { ...site, plan: c.plan, index: indexPlan(c.plan), paint: c.paint, mouths: c.mouths, gates: c.gates, houses: c.houses, square: c.square, gathers: c.gathers, stores: c.stores, signs: c.signs, streets: c.streets, districtAt: c.districtAt, grounds: c.grounds }, wetter(seed));
     keep(finalCache, key, out);
     return out;
   } finally {

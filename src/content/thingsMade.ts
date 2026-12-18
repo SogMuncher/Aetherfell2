@@ -12,6 +12,15 @@ export const MADE_THINGS: Record<ThingId, ThingDef> = {
     store: { slots: 16 },
     sprite: 'crate',
   },
+  /** A place's common store: its farmers carry their grain in, its sellers fetch their stock out, raiders and thieves empty it. */
+  storehouse: {
+    name: 'common store',
+    body: { radius: 0.8, height: 1.4, mass: 400, solid: true },
+    material: 'wood',
+    health: { hp: 120, armor: 2 },
+    store: { slots: 60, common: true },
+    sprite: 'grainBin',
+  },
   /** Hitched behind you (F) it rolls after you; mud, sand and snow drag, stairs and walls stop it. */
   handcart: {
     name: 'handcart',
@@ -25,6 +34,22 @@ export const MADE_THINGS: Record<ThingId, ThingDef> = {
 };
 
 export const MADE_ART: Record<ArtId, ArtDef> = {
+  grainBin: {
+    ppm: 20,
+    variants: 2,
+    vary: 0.06,
+    colors: { wood: ['@plank'], lid: ['@plank'], iron: ['#3a3a40', '#4a4440'], sack: ['#c8b088', '#b8a070'] },
+    parts: [
+      { shape: 'box', at: [0, 0.62, 0], size: [0.72, 0.6, 0.55], color: 'wood', surface: 'wood' },
+      { shape: 'box', at: [0, 1.25, 0], size: [0.78, 0.05, 0.6], color: 'lid', surface: 'wood' },
+      { shape: 'box', at: [0, 0.3, 0], size: [0.74, 0.03, 0.57], color: 'iron', surface: 'metal' },
+      { shape: 'box', at: [0, 0.95, 0], size: [0.74, 0.03, 0.57], color: 'iron', surface: 'metal' },
+      { shape: 'box', at: [0.66, 0.08, 0.5], size: [0.06, 0.08, 0.06], color: 'wood', surface: 'wood', mirror: true },
+      { shape: 'box', at: [-0.66, 0.08, 0.5], size: [0.06, 0.08, 0.06], color: 'wood', surface: 'wood', mirror: true },
+      { shape: 'ball', at: [0.3, 1.42, 0.1], size: [0.22, 0.16, 0.2], color: 'sack', surface: 'cloth' },
+      { shape: 'ball', at: [-0.25, 1.4, -0.15], size: [0.2, 0.14, 0.18], color: 'sack', surface: 'cloth' },
+    ],
+  },
   handcart: {
     ppm: 20,
     variants: 2,

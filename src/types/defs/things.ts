@@ -224,7 +224,7 @@ export interface ThingDef {
   /** How whoever keeps or works it stands at it: a body state of content/postures.ts with this `stance`. */
   stance?: string;
   /** Keeps items put into it (E opens it beside the bag). */
-  store?: { slots: number; /** Gone once emptied (a fallen bag). */ spent?: boolean };
+  store?: { slots: number; /** Gone once emptied (a fallen bag). */ spent?: boolean; /** A place's common store (its food, wares and silver): its folk fill it and take from it by hand. */ common?: boolean };
   /** Its chain's greatest length when fitted with a `tie` (an anchor): a chain you can climb. */
   chain?: number;
   /** Fitted aboard, it turns to point downwind (a windsock). */

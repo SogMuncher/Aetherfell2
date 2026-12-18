@@ -5,7 +5,8 @@ import { ignite } from '../src/sim/effects/spotEffects';
 import { lookAtGroups } from '../src/sim/groupSystem';
 import { GROUP_WAYS } from '../src/sim/simLoop';
 import type { Entity, SimContext } from '../src/types';
-import { GROUND_Z, addItem, countItem } from '../src/types';
+import { GROUND_Z, addItem, countItem, removeItem } from '../src/types';
+import { storeNear } from '../src/sim/stores';
 
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
@@ -78,18 +79,20 @@ if (l) {
     check('the town tells of the fire', !!book()?.log.some((e) => e.what === 'burnt'));
     const b = book();
     if (b) {
-      b.goods ??= [];
-      addItem(b.goods, 'plank', 4);
-      const planks = countItem(b.goods, 'plank');
+      const sg = (l && storeNear(sim.state, CONTENT, l.id, w.x, w.y, true)?.stored) || [];
+      addItem(sg, 'plank', 4);
+      const planks = countItem(sg, 'plank');
       b.mendAt = sim.state.tick;
       let worker = false;
-      runSay(20 * 40, () => {
+      let carried = false;
+      runSay(20 * 120, () => {
         worker ||= folk().some((e) => e.ai?.tend?.job === 'mend');
+        carried ||= folk().some((e) => e.ai?.tend?.job === 'mend' && e.actor?.weapon === 'plank');
         return ctx.matter.kind(w.x, w.y, w.z) === was;
       });
       check('someone goes to mend it, and it stands again', worker && ctx.matter.kind(w.x, w.y, w.z) === was);
-      check('it cost a plank from the store', countItem(b.goods, 'plank') === planks - 1, `${countItem(b.goods, 'plank')} of ${planks}`);
-      check('mended: the record is cleared and the town tells of it', !b.burnt && !!b.log.some((e) => e.what === 'mended'));
+      check('it cost a plank, fetched from the store and carried there in hand', carried && countItem(sg, 'plank') === planks - 1, `carried ${carried}, ${countItem(sg, 'plank')} of ${planks}`);
+      check('mended: its spot is off the record and the town tells of it', !(b.burnt ?? []).some((_, i) => i % 5 === 0 && b.burnt?.[i] === w.x && b.burnt[i + 1] === w.y && b.burnt[i + 2] === w.z) && !!b.log.some((e) => e.what === 'mended'));
       // Days behind with nobody to do it, the backlog is mended at once.
       const w2 = woodCell(used);
       if (w2) {
@@ -104,7 +107,7 @@ if (l) {
       // No planks: it waits.
       const w3 = woodCell(used);
       if (w3) {
-        b.goods = b.goods.filter((s) => s.id !== 'plank');
+        removeItem(sg, 'plank', countItem(sg, 'plank'));
         ctx.matter.set('fuel', w3.x, w3.y, w3.z, 1);
         ctx.matter.set('fire', w3.x, w3.y, w3.z, 100);
         run(sim, 3);

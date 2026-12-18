@@ -1,7 +1,8 @@
 // Folk seeing to trouble in their own place (ai.tend, set by sim/places/aftermath.ts): fires put out, noises looked into, their dead buried, burnt walls mended
 import type { BehaviourDef, SimContext } from '../../types';
-import { GROUND_Z } from '../../types';
-import { fillText } from '../../content';
+import { GROUND_Z, addItem, countItem, removeItem } from '../../types';
+import { fillText, thingDef } from '../../content';
+import { emptyHand, takeInHand } from './chores';
 import { type Senses, go, goVia } from './senses';
 
 /**
@@ -10,8 +11,8 @@ import { type Senses, go, goVia } from './senses';
  *   none is left;
  * - look: stands and looks `look.ticks`;
  * - bury: looks at the body first, then digs `bury.dig` ticks at the grave spot and lays the grave (tile `bury.grave`);
- * - mend: works `mend.work` ticks, then puts back what stood there (its plank was taken from the store when it was sent);
- *   sow is the same for a burnt field (the ground it puts back grows on by itself);
+ * - mend: fetches what it takes (a plank) from the store `from` in hand, works `mend.work` ticks, then puts back what stood
+ *   there; sow is the same for a burnt or reaped field with seed grain in hand (the ground it puts back grows on by itself);
  * - perform: a travelling player plays where they stand, turning to the crowd, now and then calling out;
  * - watch: stands in the ring round a show (rules.groups.show.ring, each at their own spot), facing it, and cheers once.
  * A fight comes first (hurt, or a foe close by); the job is dropped at `until` whatever came of it.
@@ -23,6 +24,7 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   const tick = ctx.state.tick;
   if (tick >= t.until || (t.job !== 'perform' && me.npc?.locationId !== t.place)) {
     delete me.ai.tend;
+    if (t.got) emptyHand(ctx, me);
     return false;
   }
   if (s.seen.some((o) => o.provoked || (o.feeling < -0.3 && o.d < 6))) return false;
@@ -31,6 +33,19 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   const digging = t.job === 'bury' && t.at !== undefined && tick - t.at >= A.look.ticks && t.gx !== undefined && t.gy !== undefined;
   const to = digging ? { x: (t.gx ?? 0) + 0.5, y: (t.gy ?? 0) + 0.5 } : { x: t.x + 0.5, y: t.y + 0.5 };
   if (t.job === 'perform' || t.job === 'watch') return show(s, t);
+  // What the job takes (seed grain, a plank) is fetched from the store first and carried there in hand.
+  if (t.item && t.from !== undefined && !t.got) {
+    const st = ctx.state.entities.get(t.from);
+    if (!st?.stored || st.dead || countItem(st.stored, t.item) < 1) {
+      delete me.ai.tend;
+      return false;
+    }
+    if (Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > thingDef(ctx.content, st.def).body.radius + 1.1) return goVia(s, 'goto', { x: st.pos.x, y: st.pos.y });
+    removeItem(st.stored, t.item, 1);
+    addItem(me.actor.inventory, t.item, 1);
+    takeInHand(ctx, me, t.item);
+    t.got = true;
+  }
   const near = t.job === 'douse' ? A.douse.near : A.look.near;
   const d = Math.hypot(to.x - me.pos.x, to.y - me.pos.y);
   if (d > near) return goVia(s, t.job === 'douse' ? 'run' : 'goto', to);
@@ -76,6 +91,11 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
       if (tick - t.at < A.mend.work) return go(s, 'idle', null);
       if (ctx.query.near(to.x, to.y, 0.8).some((o) => o.actor && !o.dead && o.z < t.z + 1 && o.z + 1.6 > t.z)) return go(s, 'idle', null);
       if (ctx.matter.kind(t.x, t.y, t.z) === -1 || t.z === GROUND_Z) ctx.matter.restore(t.x, t.y, t.z, t.shape ?? 0, t.tile ?? 0);
+      // Sown or built in: what was carried for it is used up.
+      if (t.got && t.item && me.actor.weapon === t.item) {
+        me.actor.weapon = null;
+        emptyHand(ctx, me);
+      }
       say(t.job === 'sow' ? W.sow : W.mend);
       break;
     }
