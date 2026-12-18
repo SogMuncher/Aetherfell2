@@ -137,6 +137,8 @@ export interface AiData {
   /** One of a band on the ground (sim/places/bands.ts, by id); `trek` is where its trip takes it (march walks it there). */
   band?: number;
   trek?: Vec2;
+  /** Come to trade: the person of the place it deals with, what it sells and what it buys (sim/social/visits.ts). */
+  deal?: { with: number; sells: readonly ItemId[]; buys: readonly ItemId[] };
   /** The watch: come to traveller `who`, who owes their place `fine` silver, until tick `until` (then fight them); `said` once it has told them. */
   arrest?: { who: number; fine: number; until: number; said?: true };
   /**

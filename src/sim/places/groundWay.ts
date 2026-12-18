@@ -1,6 +1,7 @@
 // The ground way of a travelling group: near a traveller its members and camp are set out where its record says, walked on its journey for real, and folded back into the record once nobody is near
 import type { Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
 import { arrive, finish, keepRoad, legAt, legTicks, lose } from '../groupClock';
+import { dealAt, endDeals, gather, handOut } from '../groupGoods';
 import { GROUND_Z } from '../../types';
 import { isNight, thingDef } from '../../content';
 
@@ -57,6 +58,8 @@ function make(ctx: SimContext, b: Group): boolean {
   }
   if (!ids.length) return false;
   b.live = ids;
+  handOut(b, members(ctx, b));
+  if (b.stage === 'there' && b.target !== undefined) dealAt(ctx, b, members(ctx, b), b.target, middle);
   return true;
 }
 
@@ -97,10 +100,17 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
     const late = state.tick >= b.end + (b.end - b.start);
     if (Math.hypot(b.to.x - cx, b.to.y - cy) < 10 || late) there(ctx, b, mid);
   } else if (state.tick >= b.end && !hands.some((e) => e.ai?.raid)) {
+    endDeals(hands);
     leaveCamp(ctx, b);
     finish(ctx, b, mid);
     for (const e of hands) if (e.ai) e.ai.trek = nextStop(b);
   } else if (content.journeys[b.journey]?.show) show(ctx, b, hands, mid);
+  else for (const e of hands) {
+    // Come to trade: to the one each deals with (sim/social/visits.ts strikes the deal there).
+    const s = e.ai?.deal ? state.entities.get(e.ai.deal.with) : undefined;
+    if (e.ai && s) e.ai.trek = { x: s.pos.x, y: s.pos.y };
+    else if (e.ai?.trek && b.stage === 'there') delete e.ai.trek;
+  }
   const near = players.some((p) => Math.hypot(p.pos.x - cx, p.pos.y - cy) < (content.rules.groups.ways[content.groups[b.kind]?.way ?? '']?.fold ?? 0));
   if (near) return true;
   fold(ctx, b, mid);
@@ -146,6 +156,7 @@ function show(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): v
 function there(ctx: SimContext, b: Group, mid: Vec2): void {
   const { state, content } = ctx;
   arrive(ctx, b, false);
+  if (b.target !== undefined) dealAt(ctx, b, members(ctx, b), b.target, mid);
   b.from = mid;
   b.to = content.journeys[b.journey]?.to === 'home' ? { ...b.home } : mid;
   for (const id of b.live ?? []) {
@@ -179,6 +190,7 @@ function packStash(ctx: SimContext, b: Group): void {
 /** Nobody near: the group is a record again, where its members stand, as many as are left; its leg goes on by the clock. */
 function fold(ctx: SimContext, b: Group, mid: Vec2): void {
   const { state } = ctx;
+  gather(ctx, b, members(ctx, b));
   for (const id of b.live ?? []) {
     const e = state.entities.get(id);
     if (e && id !== b.stash) state.entities.delete(id);

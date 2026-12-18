@@ -3,6 +3,7 @@ import { submenu } from './topics';
 import { moodWord, regard, reply } from './answers';
 import { partyChoice, partyOptions } from './party';
 import { barter, tradeView } from './trade';
+import { visitDeals } from './visits';
 import { serviceAnswer, serviceOptions } from './services';
 import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
@@ -64,6 +65,7 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     if (next) next.log = [...said, `You: ${opt.label}`, ...(next.text && next.text !== ctx.content.talk.prompt ? [`${next.speakerName}: ${next.text}`] : [])].slice(-LOG);
     p.dialogue = next;
   }
+  visitDeals(ctx);
 };
 
 /** Lines of the conversation kept for the window. */

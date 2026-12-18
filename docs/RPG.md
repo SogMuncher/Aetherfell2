@@ -177,6 +177,12 @@
   safety are passed over. Up close (`places/groundWay.ts`): at camp its `pitch` (fire, a `stash` strongbox while not
   `looted`), on the road members with `ai.trek`; `live` holds their ids. A caravan seen to a stop sets `seen`; `escort`
   event quests (on `caravanTrade`) are done on the next stop seen, lost if it got there alone.
+- Visits that trade (`sim/groupGoods.ts`, `sim/social/visits.ts`, `JourneyDef.cargo/buys`, `rules.groups.deal`): a trade or
+  haul journey sets out with real goods (`Group.cargo`, rolled from `cargo.goods`); up close they are in its people's bags
+  (`handOut`, back on the record at fold: `gather`). There, each goer gets `ai.deal` with a seller of the place nearest where
+  it came in (a role with stock), walks up, offers aloud (`talk.trade.visit`) and barters through the trade box rules: its
+  goods for the seller's coin at the seller's bid, then buys what it came for. Far off the note carries the goods into the
+  store (no `bring` any more). Checks: `bandLiveSmoke`, `bandSmoke`, `goodsSmoke`.
 - Fields (check `fieldSmoke.ts`): a village layout's `fields` lays plots (`site.fields`, `villageFields`) of `crop` rows with
   `between` furrows; farmers' routine word `field` puts them in one by day. A tile with `sown` (wheat, sprouts) burnt in a
   place is kept in `b.burnt` as its furrow and sown again (tend `sow`, cost by material: earth costs grain); furrows grow

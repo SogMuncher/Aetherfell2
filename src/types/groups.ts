@@ -1,5 +1,6 @@
 // Travelling groups as data: every kind (sky companies, raider bands, caravans…), the journeys their needs send them on, and each group's record (a unit by the clock far off, real near a traveller)
-import type { SiteId, ThingId } from './defs/ids';
+import type { ItemId, SiteId, ThingId } from './defs/ids';
+import type { ItemStack } from './items';
 import type { Vec2 } from './math';
 import type { Entity } from './entities';
 import type { SimContext } from './state';
@@ -39,6 +40,10 @@ export interface JourneyDef {
   raid?: string;
   /** It carries word: the bad deeds heard of at one stop told at the next (rules.law). */
   word?: true;
+  /** Goods it sets out carrying (rolled from `goods`: `stacks` kinds, `count` of each), sold to the place's folk there; far off they go into its store. */
+  cargo?: { goods: readonly ItemId[]; stacks: readonly [number, number]; count: readonly [number, number] };
+  /** What it buys there from the place's folk with what it took for its goods. */
+  buys?: readonly ItemId[];
   /** Hunting: only prey within this many metres of where it sets off. */
   reach?: number;
   /** Far off, its risk is per foe that keeps the place (wild or hostile things living there): a cleared place is safe. */
@@ -131,6 +136,8 @@ export interface Group {
   seen?: boolean;
   /** Word it carries: bad deeds (row, by whom, of whom) heard of at its last stop, told at the next. */
   word?: { what: string; by: string; of: number }[];
+  /** The goods it carries now (its journey's `cargo`; up close, in its people's bags). */
+  cargo?: ItemStack[];
   /** Gone: a new group of its kind takes its place at `end`. */
   lost?: boolean;
 }
@@ -164,6 +171,8 @@ export interface GroupRules {
   show: { every: number; reach: number; ring: readonly [number, number]; safe: number };
   /** Ships: their share of full speed far off, how near is there, seconds a ship waits for its crew ashore, cloud cruising heights. */
   ship: { pace: number; near: number; recall: number; clouds: readonly [number, number] };
+  /** Visitors who come to trade: how far round where they come in sellers are looked for, how near they stand to deal, ticks between offers. */
+  deal: { reach: number; near: number; every: number };
 }
 
 /** A way of being about near a traveller (wired in sim/simLoop.ts): builds a group where its record says, keeps it (false: a record again, or lost). */

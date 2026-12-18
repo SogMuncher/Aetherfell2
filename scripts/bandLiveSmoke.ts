@@ -4,6 +4,8 @@ import { CONTENT } from '../src/content';
 import { lookAtGroups } from '../src/sim/groupSystem';
 import { GROUP_WAYS } from '../src/sim/simLoop';
 import { putQuests } from '../src/sim/places/placeQuests';
+import { handOut } from '../src/sim/groupGoods';
+import { bagOf, countItem } from '../src/types';
 import type { Entity, Group, SimContext } from '../src/types';
 
 const { sim, me } = world(4242);
@@ -59,12 +61,24 @@ if (raiders && caravan && l && v) {
   run(sim, 3);
   look();
   check('a caravan near the traveller walks for real', things(caravan).length === caravan.size && things(caravan).every((e) => e.ai?.trek?.x === edge.x));
+  // It carries real goods in its people's bags.
+  caravan.cargo = [{ id: 'plank', count: 6 }];
+  handOut(caravan, things(caravan));
+  const coinOf = (): number => things(caravan).reduce((n, e) => n + countItem(bagOf(e), CONTENT.rules.currency), 0);
+  const racks = (): number => [...sim.state.entities.values()].reduce((n, e) => n + (e.npc?.locationId === l.id ? countItem(e.npc.stock ?? [], 'plank') + countItem(bagOf(e), 'plank') : 0), 0);
+  const coin0 = coinOf();
+  const planks0 = racks();
   const came = caravan.came ?? 0;
   for (let t = 0; t < 20 * 90 && caravan.stage === 'out'; t++) run(sim, 1);
   check('it comes to the village (seen)', caravan.stage === 'there' && !!caravan.seen && (caravan.came ?? 0) === came + 1);
   run(sim, 2);
   const book = sim.state.ledger?.books[l.id];
   check('its trade is on the village\'s record', !!book?.log.some((e) => e.what === 'caravanTrade' && e.band === caravan.id));
+  // There, its people walk up to the village's sellers, offer their goods aloud and barter them for real coin.
+  const said: string[] = [];
+  for (let t = 0; t < 20 * 120 && racks() <= planks0; t++) for (const ev of sim.step()) if (ev.type === 'say' && things(caravan).some((e) => e.id === ev.speaker)) said.push(ev.text);
+  const sold = things(caravan).reduce((n, e) => n + countItem(bagOf(e), 'plank'), 0);
+  check('come to trade, its people sell their goods to the village\'s sellers for coin, saying so', racks() > planks0 && sold < 6 && coinOf() > coin0 && said.length > 0, `racks ${planks0}->${racks()}, left ${sold}, coin ${coin0}->${coinOf()}, "${said[0] ?? ''}"`);
   // Asked to see it safe on the road; the next stop reached with the traveller by is the quest done.
   const folk = [...sim.state.entities.values()].filter((e) => e.npc?.locationId === l.id && !e.dead);
   if (book) {

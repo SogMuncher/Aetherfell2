@@ -110,6 +110,22 @@ export function choose(ctx: SimContext, g: Group, at: Vec2): Leg {
   return best ?? { id: 'home', to: { ...at } };
 }
 
+/** The goods its journey sets out carrying (left over from before kept: a trader sells what it could not shift last time). */
+function loadCargo(ctx: SimContext, g: Group): void {
+  const c = ctx.content.journeys[g.journey]?.cargo;
+  if (!c) return;
+  const r = dice(ctx.state, g.id, ctx.state.tick ^ 0xca76);
+  const goods = (g.cargo ??= []);
+  const kinds = [...c.goods];
+  for (let i = r.int(c.stacks[1] - c.stacks[0] + 1) + c.stacks[0]; i > 0 && kinds.length; i--) {
+    const id = kinds.splice(r.int(kinds.length), 1)[0] as string;
+    const n = c.count[0] + r.int(c.count[1] - c.count[0] + 1);
+    const had = goods.find((s) => s.id === id);
+    if (had) had.count = Math.max(had.count, n);
+    else goods.push({ id, count: n });
+  }
+}
+
 /** Sets a group off on a journey from `at`. */
 export function setOff(ctx: SimContext, g: Group, leg: Leg, at: Vec2): void {
   g.journey = leg.id;
@@ -118,6 +134,7 @@ export function setOff(ctx: SimContext, g: Group, leg: Leg, at: Vec2): void {
   g.from = { ...at };
   g.to = leg.to;
   keepRoad(ctx, g, at);
+  loadCargo(ctx, g);
   g.start = ctx.state.tick;
   g.end = ctx.state.tick + legTicks(ctx, g, at, leg.to);
   if (leg.target === undefined) delete g.target;
@@ -171,7 +188,10 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
   if (far && j.raid) delete g.looted;
   // Far off a show draws as many as the place feels safe enough to send out.
   if (j.show) g.crowd = far && loc ? Math.round(j.show.most * (state.ledger?.books[loc.id]?.safety ?? 1)) : 0;
-  if (j.note && loc && !(j.raid && !far)) state.queues.places.push({ place: loc.id, what: j.note, by: g.name, band: g.id, ...(g.size !== undefined && def ? { foe: def.member, n: g.size } : {}) });
+  // Far off its goods go into the place's store as it trades; up close its people sell them to the folk themselves.
+  const goods = far && j.cargo && g.cargo?.length ? g.cargo : undefined;
+  if (goods) delete g.cargo;
+  if (j.note && loc && !(j.raid && !far)) state.queues.places.push({ place: loc.id, what: j.note, by: g.name, band: g.id, ...(g.size !== undefined && def ? { foe: def.member, n: g.size } : {}), ...(goods ? { goods } : {}) });
   if (j.word && loc) passWord(ctx, g, loc.id);
 }
 

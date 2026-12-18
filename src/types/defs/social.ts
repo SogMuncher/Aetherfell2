@@ -170,6 +170,8 @@ export interface TradeRules {
   said: { fair: readonly string[]; grudging: readonly string[]; glad: readonly string[]; no: readonly string[] };
   /** Folk selling to each other: the seller names a price ({item}, {price}), or has none to spare. */
   folk: { price: readonly string[]; none: readonly string[] };
+  /** A visiting trader offering its goods ({item}, {n}, {price}, {name}) and asking for what it came to buy ({item}). */
+  visit: { offer: readonly string[]; ask: readonly string[] };
 }
 
 /** When people strike up talk with each other and what about; asks and reactions are bark moments `ask.<topic>` / `react.<topic>` / `heard`. */
