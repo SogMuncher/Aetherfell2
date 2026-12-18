@@ -3,25 +3,59 @@ import type { Content, Entity, Group, Groups, JourneyDef, SimContext, SimState, 
 import { thingDef, ticksPerHour } from '../content';
 import { makeRng } from './rng';
 import { foesAt, tellHome, warded } from './groupMarks';
+import { roadVia } from './world/groupRoads';
 
 /** A group's own dice for one moment: the same rolls on every computer and after a load, never the shared stream. */
 export const dice = (state: SimState, id: number, salt: number): ReturnType<typeof makeRng> =>
   makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x9e3779b1) ^ Math.imul(salt | 0, 0x85ebca6b)) | 0 });
 
-/** Where a group far from anyone is now: along its leg by the clock (there: at its end). */
-export function groupAt(g: Group, tick: number): Vec2 {
-  if (g.stage === 'there' || g.end <= g.start) return { x: g.to.x, y: g.to.y };
-  const k = Math.max(0, Math.min(1, (tick - g.start) / (g.end - g.start)));
-  return { x: g.from.x + (g.to.x - g.from.x) * k, y: g.from.y + (g.to.y - g.from.y) * k };
+/** The whole leg as points: from, along its road (if it keeps to one), to. */
+const legOf = (g: Group, a: Vec2, b: Vec2): Vec2[] => [a, ...(g.via ?? []), b];
+
+function lengthOf(pts: readonly Vec2[]): number {
+  let d = 0;
+  for (let i = 1; i < pts.length; i++) d += Math.hypot((pts[i] as Vec2).x - (pts[i - 1] as Vec2).x, (pts[i] as Vec2).y - (pts[i - 1] as Vec2).y);
+  return d;
 }
 
-/** Ticks a group takes from a to b far off: its kind's pace, or its ship's full speed times rules.groups.ship.pace. */
+/** Where a group is along its leg by the clock (there: at its end), and how many road points it has passed. */
+export function legAt(g: Group, tick: number): { at: Vec2; passed: number } {
+  if (g.stage === 'there' || g.end <= g.start) return { at: { x: g.to.x, y: g.to.y }, passed: 0 };
+  const k = Math.max(0, Math.min(1, (tick - g.start) / (g.end - g.start)));
+  const pts = legOf(g, g.from, g.to);
+  let left = lengthOf(pts) * k;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1] as Vec2;
+    const b = pts[i] as Vec2;
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    if (left <= d || i === pts.length - 1) {
+      const t = d > 0 ? Math.min(1, left / d) : 1;
+      return { at: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, passed: i - 1 };
+    }
+    left -= d;
+  }
+  return { at: { x: g.to.x, y: g.to.y }, passed: 0 };
+}
+
+/** Where a group far from anyone is now: along its leg by the clock (there: at its end). */
+export function groupAt(g: Group, tick: number): Vec2 {
+  return legAt(g, tick).at;
+}
+
+/** Ticks a group takes from a to b (along its road) far off: its kind's pace, or its ship's full speed times rules.groups.ship.pace. */
 export function legTicks(ctx: SimContext, g: Group, a: Vec2, b: Vec2): number {
   const { content } = ctx;
   const def = content.groups[g.kind];
   const ship = def?.ship ? thingDef(content, def.ship.thing).craft?.thrust.speed : undefined;
   const pace = def?.pace ?? (ship ?? 6) * content.rules.groups.ship.pace;
-  return Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / pace / ctx.dt));
+  return Math.max(1, Math.round(lengthOf(legOf(g, a, b)) / pace / ctx.dt));
+}
+
+/** A band on foot keeps to the roads from `at` to its leg's end, where a known road joins them (none: straight across). */
+export function keepRoad(ctx: SimContext, g: Group, at: Vec2): void {
+  const via = ctx.content.groups[g.kind]?.way === 'ground' && g.stage === 'out' ? roadVia(ctx.state.seed, at, g.to) : null;
+  if (via) g.via = via;
+  else delete g.via;
 }
 
 const hours = (c: Content, span: readonly [number, number], r: ReturnType<typeof makeRng>): number => Math.round(r.range(span[0], span[1]) * ticksPerHour(c));
@@ -83,6 +117,7 @@ export function setOff(ctx: SimContext, g: Group, leg: Leg, at: Vec2): void {
   delete g.hit;
   g.from = { ...at };
   g.to = leg.to;
+  keepRoad(ctx, g, at);
   g.start = ctx.state.tick;
   g.end = ctx.state.tick + legTicks(ctx, g, at, leg.to);
   if (leg.target === undefined) delete g.target;
@@ -106,6 +141,7 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
   const def = content.groups[g.kind];
   const r = dice(state, g.id, g.end);
   g.stage = 'there';
+  delete g.via;
   g.start = state.tick;
   g.end = state.tick + (j ? hours(content, j.stay, r) : 0);
   g.came = (g.came ?? 0) + 1;
@@ -238,6 +274,7 @@ export function struck(ctx: SimContext, g: Group, place: number): void {
   g.journey = id ?? g.journey;
   g.target = place;
   g.stage = 'there';
+  delete g.via;
   g.from = at;
   g.to = at;
   g.hit = true;

@@ -182,7 +182,7 @@ export class SpriteRenderer {
       this.entity(e, def, x + p.RX * fz, y + p.RY * fz, z, Math.hypot(dx, dy), p, state, alphaOf, time, hitFlash, world);
     }
     // Sky companies far from everyone: one picture of their ship each, where their unit flies.
-    this.fleets.each(state, alphaOf, p.cam.x, p.cam.y, (e, def, x, y, z, d) => this.entity(e, def, x, y, z, d, p, state, alphaOf, time, hitFlash, world));
+    this.fleets.each(state, alphaOf, p.cam.x, p.cam.y, (e, def, x, y, z, d) => this.entity(e, def, x, y, z, d, p, state, alphaOf, time, hitFlash, world, true));
     // Flora after: when a dense forest passes the GPU's billboard cap, trees drop out, never creatures or items.
     this.flora.each(tiles, p.cam.x, p.cam.y, p.cam.z, p.FX, p.FY, p.RX, p.RY, (t, fade, burning) => {
       const b = this.add(t.x, t.y, t.z, t.sprite, p, false, burning ? 0.3 : 0, 0, t.scale, t.tint, fade, t.colours);
@@ -214,11 +214,12 @@ export class SpriteRenderer {
   }
 
   /** One thing's billboard at its drawn place, `d` m from the eye. */
-  private entity(e: Entity, def: ThingDef, x: number, y: number, z: number, d: number, p: Projection, state: SimState, alphaOf: (e: Entity) => number, time: number, hitFlash: Map<number, number>, world: CueWorld): void {
+  private entity(e: Entity, def: ThingDef, x: number, y: number, z: number, d: number, p: Projection, state: SimState, alphaOf: (e: Entity) => number, time: number, hitFlash: Map<number, number>, world: CueWorld, stand = false): void {
     // A craft is drawn as its cells up close; its picture dithers in over the same band its cells dither out.
-    // Anything else dithers out over the last part of its range instead of stopping dead there.
+    // Anything else dithers out over the last part of its range instead of stopping dead there. A far fleet's stand-in
+    // has no cells to take over up close (no ship built yet, or a friend's not in their feed): its picture stays.
     const far = def.far ?? 160;
-    const fade = def.craft ? farFade(d) : Math.min(1, (far - d) / (far * SPRITE_CULL.farFade));
+    const fade = def.craft && !stand ? farFade(d) : Math.min(1, (far - d) / (far * SPRITE_CULL.farFade));
     if (fade <= 0) return;
     // Creatures, people and props are built from their art recipe: an opened container shows its `…Open` recipe if it has one.
     // A chain or rope ladder hangs from its tie aboard a craft, drawn where the craft is drawn (even with no picture of its own).

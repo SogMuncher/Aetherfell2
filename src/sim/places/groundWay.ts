@@ -1,19 +1,33 @@
 // The ground way of a travelling group: near a traveller its members and camp are set out where its record says, walked on its journey for real, and folded back into the record once nobody is near
 import type { Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
-import { arrive, finish, groupAt, legTicks, lose } from '../groupClock';
+import { arrive, finish, keepRoad, legAt, legTicks, lose } from '../groupClock';
 import { GROUND_Z } from '../../types';
 import { isNight, thingDef } from '../../content';
 
 /** At its camp (a journey that stays home): its camp's things are set out round its middle. */
 const atCamp = (ctx: SimContext, b: Group): boolean => b.stage === 'there' && ctx.content.journeys[b.journey]?.to === 'home';
 
+/** Where its members walk next: the next point of its road, or its leg's end. */
+const nextStop = (b: Group): Vec2 => ({ ...(b.via?.[0] ?? b.to) });
+
+/** On the road and about: its leg starts again from where it is now, along what is left of its road (found now if it had none: the ways near a traveller are known). */
+function rebase(ctx: SimContext, b: Group, at: Vec2, passed: number): void {
+  if (b.stage !== 'out') return;
+  if (b.via) b.via = b.via.slice(passed);
+  else keepRoad(ctx, b, at);
+  b.from = { ...at };
+  b.start = ctx.state.tick;
+  b.end = ctx.state.tick + legTicks(ctx, b, at, b.to);
+}
+
 /** Sets a group out where its record puts it: its camp if it is at home, its members round it (making for their leg's end if on the road). */
 function make(ctx: SimContext, b: Group): boolean {
   const { state, content } = ctx;
   const def = content.groups[b.kind];
-  const at = groupAt(b, state.tick);
+  const { at, passed } = legAt(b, state.tick);
   const middle = atCamp(ctx, b) ? b.home : at;
   if (!def || !ctx.tiles.loaded(middle.x, middle.y)) return false;
+  rebase(ctx, b, at, passed);
   const ids: number[] = [];
   const put = (thing: string, x: number, y: number): Entity | null => {
     if (ctx.tiles.blocked(x, y) || ctx.tiles.info(x, y).liquid) return null;
@@ -39,7 +53,7 @@ function make(ctx: SimContext, b: Group): boolean {
     if (!e.ai) continue;
     e.ai.band = b.id;
     e.ai.home = { x: middle.x, y: middle.y };
-    if (b.stage === 'out') e.ai.trek = { x: b.to.x, y: b.to.y };
+    if (b.stage === 'out') e.ai.trek = nextStop(b);
   }
   if (!ids.length) return false;
   b.live = ids;
@@ -76,12 +90,16 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
   // A raid ended: the raiders take up their journey again.
   for (const e of hands) if (e.ai?.raid && state.tick >= e.ai.raid.until) delete e.ai.raid;
   if (b.stage === 'out') {
+    // Along its road a point at a time: the next once the middle of the band is by this one.
+    while (b.via?.[0] && Math.hypot(b.via[0].x - cx, b.via[0].y - cy) < 10) b.via.shift();
+    if (b.via && !b.via.length) delete b.via;
+    for (const e of hands) if (e.ai && !e.ai.raid) e.ai.trek = nextStop(b);
     const late = state.tick >= b.end + (b.end - b.start);
     if (Math.hypot(b.to.x - cx, b.to.y - cy) < 10 || late) there(ctx, b, mid);
   } else if (state.tick >= b.end && !hands.some((e) => e.ai?.raid)) {
     leaveCamp(ctx, b);
     finish(ctx, b, mid);
-    for (const e of hands) if (e.ai) e.ai.trek = { x: b.to.x, y: b.to.y };
+    for (const e of hands) if (e.ai) e.ai.trek = nextStop(b);
   } else if (content.journeys[b.journey]?.show) show(ctx, b, hands, mid);
   const near = players.some((p) => Math.hypot(p.pos.x - cx, p.pos.y - cy) < (content.rules.groups.ways[content.groups[b.kind]?.way ?? '']?.fold ?? 0));
   if (near) return true;
