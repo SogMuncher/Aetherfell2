@@ -1,11 +1,15 @@
-// TOWN STORES: a place's store starts with its larder, work fills it, folk eat from it and racks refill from it; raids take, hunts and traders bring; crafters draw on it; prices follow scarcity.
+// TOWN STORES: each city quarter has a real common store (a chest you can open and rob); sellers walk there and carry stock back in hand, crafters fetch what they work; unseen days are caught up; raids take, hunts and traders bring; prices follow scarcity.
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT, thingDef, ticksPerHour } from '../src/content';
 import { crafterWork } from '../src/sim/rpg/crafting';
-import { dearAt, foodIn } from '../src/sim/stores';
-import { countItem, type Entity, type SimContext } from '../src/types';
+import { rackWants, dearAt, foodIn, goodsOf, purseOf, storeNear, storesOf } from '../src/sim/stores';
+import { addItem, countItem, removeItem, type Entity, type SimContext } from '../src/types';
 
 const G = CONTENT.rules.places.goods;
+/** Needs eased, so they stay at home and work (no errand calls them away). */
+const calm = (e: Entity): void => {
+  for (const k of Object.keys(e.actor?.sheet.needs ?? {})) if (e.actor?.sheet.needs) e.actor.sheet.needs[k] = 0;
+};
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
 const v = find(sim, 'city');
@@ -21,72 +25,116 @@ if (v) {
   const loc = () => sim.state.locations.find((l) => l.name === v.name);
   for (let t = 0; t < 20 * 60 && !loc()?.populated; t++) run(sim, 1);
   const l = loc();
+  const id = l?.id ?? -1;
   check('the city fills', !!l?.populated);
   later(0);
-  const b = () => sim.state.ledger?.books[l?.id ?? -1];
-  const goods = () => b()?.goods ?? [];
-  const folk = [...sim.state.entities.values()].filter((e): e is Entity => !!e.npc && e.npc.locationId === l?.id && !e.dead);
-  check('its store starts with a larder', foodIn(CONTENT, goods()) >= Math.ceil(folk.length * G.eat * G.larder), `${foodIn(CONTENT, goods())} food for ${folk.length} folk`);
-  // A rack sold bare fills again from the store after a day.
+  const b = () => sim.state.ledger?.books[id];
+  const stores = storesOf(sim.state, CONTENT, id);
+  check('the city has a common store by its plaza and each quarter\'s', stores.length >= 1 && stores.length === (v.stores?.length ?? 1) && stores.every((s) => !!thingDef(CONTENT, s.def).store?.common), `${stores.length} stores of ${v.stores?.length}`);
+  const folk = [...sim.state.entities.values()].filter((e): e is Entity => !!e.npc && e.npc.locationId === id && !e.dead);
   const inn = folk.find((e) => (CONTENT.roles[e.npc?.role ?? '']?.stock ?? []).some((s) => s.id === 'bread'));
+  const st = inn ? storeNear(sim.state, CONTENT, id, inn.pos.x, inn.pos.y, true) : undefined;
+  const goods = () => st?.stored ?? [];
+  check('its store starts with a larder and silver', foodIn(CONTENT, goods()) > 0 && purseOf(sim.state, CONTENT, id) > 0, `${foodIn(CONTENT, goods())} food, ${purseOf(sim.state, CONTENT, id)} silver`);
+  // Watched: a seller whose rack runs bare walks to the store and carries the bread back in hand.
+  if (inn?.npc && inn.ai && st?.stored) {
+    inn.npc.stock = inn.npc.stock.filter((s) => s.id !== 'bread');
+    delete inn.errand;
+    calm(inn);
+    addItem(st.stored, 'bread', 10);
+    const bread0 = countItem(st.stored, 'bread');
+    sim.state.weather.time = 0.5;
+    let walked = false;
+    let held = false;
+    for (let i = 0; i < 20 * 240 && countItem(inn.npc.stock, 'bread') === 0; i++) {
+      sim.state.weather.time = 0.5;
+      run(sim, 1);
+      walked ||= inn.ai.chore?.job === 'fetch' && inn.ai.chore.item === 'bread';
+      held ||= walked && inn.actor?.weapon === 'bread';
+    }
+    check('a seller fetches bread from the store by hand to a bare rack', walked && held && countItem(inn.npc.stock, 'bread') > 0 && countItem(st.stored, 'bread') < bread0, `fetch ${walked}, in hand ${held}, rack ${countItem(inn.npc.stock, 'bread')},, store ${bread0} -> ${countItem(st.stored, 'bread')}`);
+  } else check('a seller of bread by a store', false);
+  // Unseen days are caught up: racks filled, farmers' grain and bread in, food eaten.
   if (inn?.npc) inn.npc.stock = inn.npc.stock.filter((s) => s.id !== 'bread');
-  const bread0 = countItem(goods(), 'bread');
+  const grain0 = countItem(goods(), 'grain');
   later(1);
-  check('a bare rack is filled again from the store', !!inn && countItem(inn.npc?.stock ?? [], 'bread') > 0, `rack bread ${countItem(inn?.npc?.stock ?? [], 'bread')}`);
-  check('farmers\' bread comes into the store and folk eat from it', countItem(goods(), 'bread') !== bread0, `${bread0} -> ${countItem(goods(), 'bread')}`);
+  check('days nobody saw: a bare rack is filled again from the store', !!inn && countItem(inn.npc?.stock ?? [], 'bread') > 0, `rack bread ${countItem(inn?.npc?.stock ?? [], 'bread')}`);
+  check('days nobody saw: farmers\' grain comes into the store', countItem(goodsOf(sim.state, CONTENT, id), 'grain') > grain0 || storesOf(sim.state, CONTENT, id).some((s) => countItem(s.stored ?? [], 'grain') > 0));
   // Hunters bring their game home.
-  sim.state.queues.places.push({ place: l?.id ?? -1, what: 'stocked', by: 'Tam', goods: [{ id: 'venison', count: 3 }] });
+  const venison0 = countItem(goodsOf(sim.state, CONTENT, id), 'venison');
+  sim.state.queues.places.push({ place: id, what: 'stocked', by: 'Tam', goods: [{ id: 'venison', count: 3 }] });
   run(sim, 1);
-  check('a hunt brings its game into the store', countItem(goods(), 'venison') >= 3);
+  check('a hunt brings its game into the store', countItem(goodsOf(sim.state, CONTENT, id), 'venison') >= venison0 + 3);
   check('hunting and mining errands bring home what they went for', !!CONTENT.errands['hunt']?.store?.includes('food') && !!CONTENT.errands['mine']?.store?.includes('material'));
-  // A raid carries off a share of it.
-  const before = goods().reduce((n, s) => n + s.count, 0);
-  sim.state.queues.places.push({ place: l?.id ?? -1, what: 'raided' });
+  // A raid carries off a share of it, silver too.
+  const all = (): number => goodsOf(sim.state, CONTENT, id).reduce((n, s) => n + s.count, 0);
+  const before = all();
+  const purse0 = purseOf(sim.state, CONTENT, id);
+  sim.state.queues.places.push({ place: id, what: 'raided' });
   run(sim, 1);
-  const after = goods().reduce((n, s) => n + s.count, 0);
-  check('a raid takes a share of the store', after < before, `${before} -> ${after}`);
+  check('a raid takes a share of the store and its silver', all() < before && purseOf(sim.state, CONTENT, id) < purse0, `${before} -> ${all()}, silver ${purse0} -> ${purseOf(sim.state, CONTENT, id)}`);
   // An empty larder: food gets dear, folk go hungry and say so.
   const trader = folk.find((e) => e.npc?.role === 'trader') ?? folk[0];
   const cheap = trader ? dearAt(sim.state, CONTENT, trader, 'bread') : 0;
-  const bb = b();
-  if (bb) bb.goods = (bb.goods ?? []).filter((s) => CONTENT.items[s.id]?.category !== 'food');
+  for (const s of storesOf(sim.state, CONTENT, id)) for (const g of [...(s.stored ?? [])]) if (CONTENT.items[g.id]?.category === 'food') removeItem(s.stored ?? [], g.id, g.count);
   run(sim, 1);
   const dear = trader ? dearAt(sim.state, CONTENT, trader, 'bread') : 0;
   check('bread grows dear when the larder is bare', dear > cheap && dear <= G.price[1], `${cheap.toFixed(2)} -> ${dear.toFixed(2)}`);
   const hunger0 = trader?.actor?.sheet.needs?.hunger ?? 0;
-  // No sky trader or caravan comes in to fill it over those days (the jump would bring every one in at once).
   for (const g of sim.state.groups?.list ?? []) Object.assign(g, { lost: true, end: Number.MAX_SAFE_INTEGER });
+  for (const f of folk) if (f.npc && CONTENT.roles[f.npc.role]?.yields) f.npc.role = 'trader';
   later(3);
   check('a dry larder is remembered and folk grow hungry', !!b()?.log.some((e) => e.what === 'hungry') && (trader?.actor?.sheet.needs?.hunger ?? 0) > hunger0);
   // Traders off a sky ship trade in the goods they carry (nothing out of thin air: a note with none brings none).
-  const lack = foodIn(CONTENT, goods());
-  sim.state.queues.places.push({ place: l?.id ?? -1, what: 'skyTrade', by: 'Kestrel' });
+  const food = (): number => foodIn(CONTENT, goodsOf(sim.state, CONTENT, id));
+  const lack = food();
+  sim.state.queues.places.push({ place: id, what: 'skyTrade', by: 'Kestrel' });
   run(sim, 1);
-  check('traders with no goods bring nothing', foodIn(CONTENT, goods()) === lack, `${lack} -> ${foodIn(CONTENT, goods())}`);
-  sim.state.queues.places.push({ place: l?.id ?? -1, what: 'skyTrade', by: 'Kestrel', goods: [{ id: 'bread', count: 6 }] });
+  check('traders with no goods bring no food', food() === lack, `${lack} -> ${food()}`);
+  sim.state.queues.places.push({ place: id, what: 'skyTrade', by: 'Kestrel', goods: [{ id: 'bread', count: 6 }] });
   run(sim, 1);
-  check('traders bring the food they carry to a bare larder', foodIn(CONTENT, goods()) > lack, `${lack} -> ${foodIn(CONTENT, goods())}`);
-  // A crafter out of bars works from the store.
+  check('traders bring the food they carry into the store', food() > lack, `${lack} -> ${food()}`);
+  // A smith out of bars fetches them from the store, then forges from the rack.
   const smith = folk.find((e) => e.npc?.role === 'smith');
-  if (smith?.npc && smith.actor && bb) {
-    smith.npc.stock = smith.npc.stock.filter((s) => s.id !== 'ironBar' && !s.id.startsWith('gear:sword'));
+  const at = CONTENT.recipes['make:helm:iron']?.at;
+  const anvil = smith ? [...sim.state.entities.values()].find((o) => o.site === id && thingDef(CONTENT, o.def).workplace === at) : undefined;
+  const sst = smith ? storeNear(sim.state, CONTENT, id, smith.pos.x, smith.pos.y, true) : undefined;
+  if (smith?.npc && smith.actor && smith.ai && anvil && sst?.stored) {
+    smith.npc.stock = smith.npc.stock.filter((s) => s.id !== 'ironBar' && !s.id.startsWith('gear:'));
+    // Their rack has all else it keeps, so the bars are what they go for.
+    for (const [k, n] of rackWants(CONTENT, smith)) if (k !== 'ironBar' && !k.startsWith('gear:')) addItem(smith.npc.stock, k, Math.max(0, n - countItem(smith.npc.stock, k)));
+    for (const [k] of rackWants(CONTENT, smith)) if (k.startsWith('gear:')) removeItem(sst.stored, k, countItem(sst.stored, k));
     smith.actor.working = undefined;
-    bb.goods = (bb.goods ?? []).filter((s) => s.id !== 'ironBar');
-    bb.goods.push({ id: 'ironBar', count: 9 });
-    const at = CONTENT.recipes['make:helm:iron']?.at;
-    const anvil = [...sim.state.entities.values()].find((o) => o.site === l?.id && thingDef(CONTENT, o.def).workplace === at);
-    if (anvil) {
-      smith.pos = { x: anvil.pos.x + 0.6, y: anvil.pos.y };
-      smith.z = anvil.z;
+    delete smith.errand;
+    calm(smith);
+    addItem(sst.stored, 'ironBar', 9);
+    const bars = countItem(sst.stored, 'ironBar');
+    sim.state.weather.time = 0.5;
+    let fetched = false;
+    for (let i = 0; i < 20 * 300 && countItem(smith.npc.stock, 'ironBar') === 0; i++) {
+      sim.state.weather.time = 0.5;
       run(sim, 1);
-      smith.actor.working = undefined;
+      fetched ||= smith.ai.chore?.job === 'fetch' && smith.ai.chore.item === 'ironBar' && smith.actor.weapon === 'ironBar';
     }
-    const bars = countItem(bb.goods, 'ironBar');
+    check('a smith out of bars carries them from the store to the rack', fetched && countItem(smith.npc.stock, 'ironBar') > 0 && countItem(sst.stored, 'ironBar') < bars, `carried ${fetched}, rack ${countItem(smith.npc.stock, 'ironBar')}, store ${countItem(sst.stored, 'ironBar')}/${bars}`);
+    smith.pos = { x: anvil.pos.x + 0.6, y: anvil.pos.y };
+    smith.z = anvil.z;
+    smith.actor.working = undefined;
     crafterWork(ctx, smith);
-    const job = smith.actor.working as { recipe: string } | undefined;
-    check('a smith out of bars forges from the store', !!job && countItem(bb.goods, 'ironBar') < bars, `working ${job?.recipe}, store bars ${countItem(bb.goods, 'ironBar')}, by ${at} ${!!anvil}`);
-  } else check('a smith in the city', false);
-  // Kept small: a store holds a few kinds of thing, not the world.
-  check('the store stays small', JSON.stringify(goods()).length < 1200, `${JSON.stringify(goods()).length} bytes`);
+    check('then forges from the rack', !!smith.actor.working);
+  } else check('a smith in the city by a store', false);
+  // The innkeeper bakes the farmers' grain into bread by the hearth.
+  const keeper = folk.find((e) => e.npc?.role === 'innkeeper');
+  const hearth = keeper ? [...sim.state.entities.values()].find((o) => o.site === id && o.def === 'hearth' && Math.hypot(o.pos.x - (keeper.npc?.haunts['tavern']?.x ?? 0), o.pos.y - (keeper.npc?.haunts['tavern']?.y ?? 0)) < 20) : undefined;
+  if (keeper?.npc && keeper.actor && hearth) {
+    keeper.npc.stock = keeper.npc.stock.filter((s) => s.id !== 'bread');
+    addItem(keeper.npc.stock, 'grain', 6);
+    keeper.pos = { x: hearth.pos.x + 0.8, y: hearth.pos.y };
+    keeper.z = hearth.z;
+    keeper.actor.working = undefined;
+    crafterWork(ctx, keeper);
+    check('the innkeeper bakes grain into bread by the hearth', keeper.actor.working?.recipe === 'bake', `${keeper.actor.working?.recipe}`);
+  } else check('an innkeeper by a hearth', false, `${!!keeper} ${!!hearth}`);
+  check('the store stays small', JSON.stringify(goods()).length < 1500, `${JSON.stringify(goods()).length} bytes`);
 }
 if (failures() > 0) throw new Error(`${failures()} town store check(s) failed`);

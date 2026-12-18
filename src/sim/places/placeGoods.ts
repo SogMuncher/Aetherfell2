@@ -1,19 +1,20 @@
-// Town stores kept by the clock (work adds its yield, folk eat from the larder, racks fill again), notes moving goods, and quests put
+// Town stores caught up for time nobody saw (work's yield in, food eaten, racks filled), notes moving goods and silver, and quests put
 import type { Content, Entity, ItemStack, Ledger, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
 import { addItem, countItem, removeItem } from '../../types';
 import { itemDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
-import { foodIn, isFood, shortage, wantsAt, wantsOf, type PlaceWants } from '../stores';
+import { foodIn, isFood, storeNear, storesOf, takeFrom, wantsOf, type PlaceWants } from '../stores';
 import { putQuests } from './placeQuests';
 import { mendWants } from './aftermath';
 
 /**
- * Runs with the records' upkeep (every `rules.places.every` ticks), only for places whose folk are about: one pass over
- * the entities groups them by home, then each place catches up the days since it was last kept (at most `goods.most`),
- * so a place out of sight costs nothing and picks up where it left off.
+ * Runs with the records' upkeep (every `rules.places.every` ticks), only for places whose folk are about. A place's
+ * stores are real chests (things with `store.common`): while folk are about everything going in or out is carried by
+ * hand (sim/ai/chores.ts), so here each store standing in the world only catches up time nobody saw (a gap past
+ * `goods.unseen` game hours, at most `goods.most` days): its folk's yields in, a day's food eaten, racks filled.
  */
 export function keepStores(ctx: SimContext, L: Ledger, bookOf: (id: number) => PlaceBook | undefined): void {
-  const { state } = ctx;
+  const { state, content } = ctx;
   const homes = new Map<number, Entity[]>();
   for (const e of state.entities.values()) {
     if (!e.npc || e.dead || e.site === undefined) continue;
@@ -24,28 +25,39 @@ export function keepStores(ctx: SimContext, L: Ledger, bookOf: (id: number) => P
   for (const [id, folk] of homes) {
     const b = L.books[id] ?? bookOf(id);
     if (!b) continue;
-    keep(ctx, id, b, wantsOf(ctx.content, folk));
+    // Each store keeps the folk who live nearest it (a city quarter's).
+    const by = new Map<Entity, Entity[]>();
+    for (const f of folk) {
+      const s = storeNear(state, content, id, f.npc?.home.x ?? f.pos.x, f.npc?.home.y ?? f.pos.y, true);
+      if (!s) continue;
+      const l = by.get(s);
+      if (l) l.push(f);
+      else by.set(s, [f]);
+    }
+    for (const [s, mine] of by) keep(ctx, id, b, s, wantsOf(content, mine));
     putQuests(ctx, id, b, folk);
   }
 }
 
-function keep(ctx: SimContext, id: number, b: PlaceBook, w: PlaceWants): void {
+function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: PlaceWants): void {
   const { state, content } = ctx;
   const G = content.rules.places.goods;
-  const goods = (b.goods ??= []);
-  if (b.fed === undefined) {
-    b.fed = state.tick;
+  const goods = (store.stored ??= []);
+  if (store.fed === undefined) {
+    store.fed = state.tick;
     put(goods, G.food, w.larder);
     for (const [item, n] of w.want) put(goods, item, Math.floor(n * G.start));
+    put(goods, content.rules.currency, Math.round(w.folk.length * content.rules.places.purse));
     return;
   }
-  const days = Math.min(G.most, (state.tick - b.fed) / (ticksPerHour(content) * 24));
-  b.fed = state.tick;
-  if (days <= 0) return;
-  const r = makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x165667b1) ^ state.tick) | 0 });
+  const gap = state.tick - store.fed;
+  store.fed = state.tick;
+  if (gap < G.unseen * ticksPerHour(content)) return;
+  const days = Math.min(G.most, gap / (ticksPerHour(content) * 24));
+  const r = makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x165667b1) ^ Math.imul(store.id + 1, 0x2c1b3c6d) ^ state.tick) | 0 });
   // Whole portions only: what a day's work makes, rounded by a roll.
   const some = (n: number): number => Math.floor(n) + (r.chance(n - Math.floor(n)) ? 1 : 0);
-  // Burnt rows not yet sown again cut what the fields bring in.
+  // Burnt or reaped rows not yet sown again cut what the fields bring in.
   const bare = Math.max(0, 1 - sowing(content, b) * G.field);
   for (const f of w.folk) {
     const role = f.npc ? content.roles[f.npc.role] : undefined;
@@ -64,7 +76,7 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, w: PlaceWants): void {
     }
   }
   // What fire took is mended from the store: it keeps what that wants.
-  for (const [id, n] of mendWants(content, b)) w.want.set(id, (w.want.get(id) ?? 0) + n);
+  for (const [k, n] of mendWants(content, b)) w.want.set(k, (w.want.get(k) ?? 0) + n);
   trim(content, goods, w);
 }
 
@@ -81,33 +93,35 @@ function eat(c: Content, goods: ItemStack[], portions: number): number {
   return left;
 }
 
-/** A store holds what it has room for: `cap` times its larder of food, `cap` times what is wanted of a ware, `loose` of anything nobody keeps. */
+/** A store holds what it has room for: `cap` times its larder of food, `cap` times what is wanted of a ware, `loose` of anything nobody keeps (silver is kept). */
 function trim(c: Content, goods: ItemStack[], w: PlaceWants): void {
   const G = c.rules.places.goods;
   let spoil = foodIn(c, goods) - Math.max(G.loose, w.larder * G.cap);
   for (const s of [...goods]) {
+    if (s.id === c.rules.currency) continue;
     const over = isFood(c, s.id) ? Math.min(s.count, Math.max(0, spoil)) : s.count - Math.max((w.want.get(s.id) ?? 0) * G.cap, G.loose);
     if (isFood(c, s.id)) spoil -= over;
     if (over > 0) removeItem(goods, s.id, over);
   }
 }
 
-/** A note's goods: brought home (`goods`), carried off by raiders (`take`), or brought by traders for what the place lacks (`bring`). */
-export function moveGoods(ctx: SimContext, b: PlaceBook, n: PlaceNote, def: PlaceEventDef): void {
-  const goods = (b.goods ??= []);
-  for (const s of n.goods ?? []) put(goods, s.id, s.count);
-  if (def.take) for (const s of [...goods]) removeItem(goods, s.id, Math.round(s.count * def.take));
-  if (!def.bring) return;
+/**
+ * A note's goods and silver, in the stores themselves (awake or asleep; a place with none standing yet keeps nothing):
+ * brought home (`goods`, into the store nearest the middle), carried off by raiders (`take`: a share of every store),
+ * or paid in or out (`coin`, `pay`).
+ */
+export function moveGoods(ctx: SimContext, n: PlaceNote, def: PlaceEventDef): void {
   const { state, content } = ctx;
-  const at = wantsAt(state, content, n.place);
-  const w = { ...at, want: new Map(at.want) };
-  for (const [id, k] of mendWants(content, b)) w.want.set(id, (w.want.get(id) ?? 0) + k);
-  const lacks = (id: string): number => {
-    const { want, have } = shortage(content, goods, w, id);
-    return Math.ceil(Math.max(0, want - have) * (def.bring ?? 0));
-  };
-  put(goods, content.rules.places.goods.food, lacks(content.rules.places.goods.food));
-  for (const id of w.want.keys()) if (!isFood(content, id)) put(goods, id, lacks(id));
+  const loc = state.locations[n.place];
+  const all = storesOf(state, content, n.place);
+  const home = loc ? storeNear(state, content, n.place, loc.pos.x, loc.pos.y) : all[0];
+  if (!home) return;
+  const goods = (home.stored ??= []);
+  for (const s of n.goods ?? []) put(goods, s.id, s.count);
+  if (def.take) for (const e of all) for (const s of [...(e.stored ?? [])]) removeItem(e.stored ?? [], s.id, Math.round(s.count * def.take));
+  const coin = (def.coin ?? 0) + (n.pay ?? 0);
+  if (coin > 0) put(goods, content.rules.currency, coin);
+  else if (coin < 0) takeFrom(state, content, n.place, content.rules.currency, -coin);
 }
 
 const put = (goods: ItemStack[], id: string, n: number): void => {
@@ -115,7 +129,7 @@ const put = (goods: ItemStack[], id: string, n: number): void => {
 };
 const itemValue = (c: Content, id: string): number => itemDef(c, id)?.value ?? 0;
 
-/** Field spots burnt in a place and not yet sown again (they grow back once sown: their tile changes `later`). */
+/** Field spots burnt or reaped in a place and not yet sown again (they grow back once sown: their tile changes `later`). */
 export function sowing(c: Content, b: PlaceBook): number {
   const s = b.burnt ?? [];
   let n = 0;

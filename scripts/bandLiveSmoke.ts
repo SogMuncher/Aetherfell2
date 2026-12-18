@@ -84,7 +84,6 @@ if (raiders && caravan && l && v) {
   if (book) {
     for (const e of book.log) delete e.asked;
     delete book.quest;
-    book.coin = 100;
     book.log = book.log.filter((e) => e.what === 'caravanTrade');
     putQuests(ctx, l.id, book, folk);
   }

@@ -1,6 +1,7 @@
 // Event quests: a place puts what befell it to travellers (rout the raiders, fill the larder, find the lost), one at a time, and lets old ones go
 import type { EventQuestDef, Entity, PlaceBook, PlaceEvent, Quest, SimContext } from '../../types';
 import { fillText, ticksPerHour } from '../../content';
+import { takeFrom } from '../stores';
 
 /**
  * Runs with the stores' upkeep for a place whose folk are about. Its open quest is let go once done, lost or left
@@ -29,7 +30,7 @@ export function putQuests(ctx: SimContext, id: number, b: PlaceBook, folk: reado
     for (const [key, def] of Object.entries(content.eventQuests)) {
       if (!def.on.includes(ev.what)) continue;
       const giver = def.givers.map((r) => folk.find((f) => f.npc?.role === r && !f.dead && !f.errand)).find((f) => !!f);
-      const q = giver && make(ctx, id, b, key, def, ev, giver);
+      const q = giver && make(ctx, id, key, def, ev, giver);
       if (!q) continue;
       ev.asked = true;
       state.quests.push(q);
@@ -39,7 +40,7 @@ export function putQuests(ctx: SimContext, id: number, b: PlaceBook, folk: reado
   }
 }
 
-function make(ctx: SimContext, id: number, b: PlaceBook, key: string, def: EventQuestDef, ev: PlaceEvent, giver: Entity): Quest | undefined {
+function make(ctx: SimContext, id: number, key: string, def: EventQuestDef, ev: PlaceEvent, giver: Entity): Quest | undefined {
   const { state } = ctx;
   const loc = state.locations[id];
   if (!loc || !giver.npc) return undefined;
@@ -48,8 +49,7 @@ function make(ctx: SimContext, id: number, b: PlaceBook, key: string, def: Event
   // Escort: the caravan it names must still be in town.
   const band = def.kind === 'escort' ? state.groups?.list.find((x) => x.id === ev.band) : undefined;
   if (def.kind === 'escort' && (!band || band.lost || band.stage !== 'there' || band.target !== id)) return undefined;
-  const reward = Math.min(def.reward, Math.floor(b.coin));
-  b.coin -= reward;
+  const reward = takeFrom(state, ctx.content, id, ctx.content.rules.currency, def.reward);
   return {
     id: state.nextQuestId++,
     title: fillText(def.title, { place: loc.name, by: ev.by ?? '' }),
