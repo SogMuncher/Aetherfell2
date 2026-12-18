@@ -60,6 +60,7 @@ export class GpuSurfaceFog {
   private lastTime = 0;
   private realm = '';
   private readonly wind = { x: 0, y: 0 };
+  private airLive = false;
 
   constructor(private readonly gl: WebGL2RenderingContext, clouds: GpuClouds) {
     this.ok = gl.getExtension('EXT_color_buffer_float') !== null;
@@ -152,6 +153,16 @@ export class GpuSurfaceFog {
   }
 
   /** One step of the fluid (call once a frame, after the solid field is current). */
+  /** For a program that includes SWAY_GROUND: the field's air (uAir) and its corner (uAirW, z 0 while it is idle). */
+  bindAir(p: WebGLProgram, unit: number): void {
+    const gl = this.gl;
+    const on = this.ok && this.airLive && !Number.isNaN(this.ox);
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, this.vel[0]);
+    gl.uniform1i(loc(gl, p, 'uAir'), unit);
+    gl.uniform4f(loc(gl, p, 'uAirW'), on ? this.ox : 0, on ? this.oy : 0, on ? 1 : 0, 0);
+  }
+
   step(time: number, realm: string, env: Env, weather: WeatherState, eye: { x: number; y: number }, solid: GpuSolid, clouds: GpuClouds, stirs: FogStirs, tiles: ReadonlyTiles): void {
     if (!this.ok) return;
     const gl = this.gl;
@@ -166,8 +177,10 @@ export class GpuSurfaceFog {
     this.oy = o.y;
     if (moved || this.frame++ % AMOUNT_EVERY === 0) this.wanted = this.fillAmount(realm, env, weather, eye, tiles);
     const live = env.open && clouds.fogLive;
-    if (this.wanted > 0.01 || live) this.lastWant = time;
-    if (time - this.lastWant > LINGER) return;
+    // Open air keeps the field running with no fog to show: grass lies over with its air.
+    if (this.wanted > 0.01 || live || env.open) this.lastWant = time;
+    this.airLive = time - this.lastWant <= LINGER;
+    if (!this.airLive) return;
     const dt = Math.min(time - this.lastTime, 1 / 30);
     this.lastTime = time;
     if (dt <= 0) return;
