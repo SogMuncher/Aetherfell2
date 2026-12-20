@@ -86,7 +86,8 @@
 - Held fire: a blow that meets no body puts the weapon's non-damage `effects` (a torch's heat) into the spot it strikes,
   or, for a chop reaching below the feet, the ground in front (`meleeSurface.ts`); striking a burning spot kindles it.
   `ItemDef.quench`/`kindle` (sim/heldReact.ts) swap the held item: touch rows with `held` (water over the hand, rain)
-  and aimed soaks put a torch out (`doused`), any heat on the body lights it (`ignited`); recipe `relight` at a fire.
+  and any water or frost aimed at the body (spells, `rime` blows; kinds in `quench.by`) put a torch out (`doused`), any heat
+  lights it (`ignited`); a brand soaking into the hand meets what it holds; recipe `relight` at a fire.
   Check: `torchFireSmoke.ts`.
 
 ## Add / change
