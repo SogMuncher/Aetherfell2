@@ -1,8 +1,9 @@
-import type { Effect, Entity, SimContext, SimSystem } from '../../types';
+import type { Effect, Entity, SimContext, SimSystem, ThingDef } from '../../types';
 import { GROUND_Z, TICK_RATE, bagOf, bindTo, countItem, packKey, removeItem, unpackSpot } from '../../types';
-import { aName, isNight, itemDef, rollLoot, thingDef } from '../../content';
+import { aName, isNight, itemDef, rainAt, rollLoot, soakAt, thingDef } from '../../content';
 import { settleFilms } from './films';
 import { usePortal, walkWays } from './portal';
+import { openWater, splash } from '../splash';
 
 const HEAT: readonly Effect[] = [{ type: 'heat', amount: 1 }];
 
@@ -140,6 +141,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
         state.queues.effects.push({ target: { kind: 'tile', x: e.pos.x, y: e.pos.y }, effects: m.onLand, source: null, from: null });
       } else if (e.age > m.life) e.dead = true;
     }
+    if (def.drips) drip(ctx, e, def.drips);
     if (def.use && e.cooldown > 0) e.cooldown--;
     // Traps and campfires: something heavy enough touching it sets it off, then it rests.
     const c = def.contact;
@@ -280,4 +282,35 @@ function bindHome(ctx: SimContext, pl: Entity, t: Entity): void {
     n++;
   }
   if (n) ctx.emit({ type: 'notice', player: pl.id, text: 'Your return scrolls are bound to home now.' });
+}
+
+/**
+ * A seep lets a drop go from the roof over it now and then (oftener while rain soaks the land above), only near someone.
+ * `cooldown` holds the tick of what comes next (so the seep does not change, nor go out to friends, every tick): the next
+ * drop, or negated, the landing of the one falling; landing, it soaks what it hits or rings on water.
+ */
+function drip(ctx: SimContext, e: Entity, d: NonNullable<ThingDef['drips']>): void {
+  const now = ctx.state.tick;
+  if (Math.abs(e.cooldown) > now) return;
+  const { x, y } = e.pos;
+  const pool = openWater(ctx.tiles, x, y);
+  const to = pool !== null && pool > e.z ? pool : e.z;
+  const roof = ctx.state.volume.ceilingAbove(x, y, e.z + 0.5);
+  if (e.cooldown < 0) {
+    splash(ctx, x, y, to, d.drop, 0.03, 0, 0, -Math.sqrt(2 * 9.8 * Math.max(0.5, Number.isFinite(roof) ? roof - to : 0)));
+    if (to === e.z) {
+      const cell = ctx.matter.cellAt(x, y, e.z - 0.1);
+      ctx.state.queues.effects.push({ target: cell ? { kind: 'cell', x: cell.x, y: cell.y, z: cell.z } : { kind: 'tile', x: Math.floor(x), y: Math.floor(y) }, effects: [{ type: 'soak', amount: d.soak }], source: null, from: null });
+    }
+    const w = ctx.state.weather;
+    const wet = Math.max(rainAt(ctx.content.sky, w, x, y), soakAt(w, x, y));
+    e.cooldown = now + Math.max(1, Math.round((ctx.rng.range(d.every[0], d.every[1]) * TICK_RATE) / (1 + d.rain * wet)));
+    return;
+  }
+  if (!ctx.awake(x, y) || !Number.isFinite(roof)) {
+    e.cooldown = now + TICK_RATE * 5;
+    return;
+  }
+  ctx.emit({ type: 'drip', x, y, z: roof - 0.05, to });
+  e.cooldown = -(now + Math.max(1, Math.round(Math.sqrt((2 * (roof - to)) / 9.8) * TICK_RATE)));
 }

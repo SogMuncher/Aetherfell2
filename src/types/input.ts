@@ -37,6 +37,8 @@ export interface InputSnapshot {
   /** View pitch, -1..1 (purely for aiming throws and spells). */
   pitch: number;
   sprint: boolean;
+  /** Held down: crouch. */
+  crouch: boolean;
   /** Pressed this tick (edge). */
   jump: boolean;
   /** Held down — keeps a glider open. */
@@ -85,6 +87,7 @@ export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
     yaw,
     pitch: 0,
     sprint: false,
+    crouch: false,
     jump: false,
     jumpHeld: false,
     attack: false,

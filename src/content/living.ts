@@ -33,6 +33,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'retreat', below: 0.25, distance: 16 },
       { do: 'mend', below: 0.6, rest: 2 },
       { do: 'hunt', growl: 0.15, style: STYLES.beast, sated: 120 },
+      { do: 'heed', ticks: 600 },
       { do: 'wander', roam: 20, chance: 0.08 },
     ],
   },
@@ -60,6 +61,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'fleeFire', chance: 1, distance: 14 },
       { do: 'retreat', below: 0.2, distance: 16 },
       { do: 'hunt', growl: 0.15 },
+      { do: 'heed', ticks: 600 },
       { do: 'lurk', roam: 3, chance: 0.04 },
     ],
   },
@@ -100,6 +102,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'retreat', below: 0.5, distance: 18 },
       { do: 'hunt', growl: 0.05, upTo: 1, style: STYLES.beast, sated: 90 },
       { do: 'mend', below: 0.6, rest: 1 },
+      { do: 'heed', ticks: 600 },
       { do: 'wander', roam: 25, chance: 0.08 },
     ],
   },
@@ -159,6 +162,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'retreat', below: 0.2, distance: 16 },
       { do: 'defend', style: STYLES.beast },
       { do: 'hunt', growl: 0.25, within: 0.35 },
+      { do: 'heed', ticks: 600 },
       { do: 'graze', chance: 0.5, ticks: [40, 100] },
       { do: 'wander', roam: 15, chance: 0.06 },
     ],
@@ -169,7 +173,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
    */
   person: {
     sense: 15,
-    nightSense: 1.2,
+    nightSense: 0.5,
     hate: -0.3,
     doors: true,
     behaviours: [
@@ -188,6 +192,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'heave', range: [1, 9], chance: 0.6 },
       { do: 'throw', range: [4, 12], chance: 0.35, anything: false },
       { do: 'hunt', growl: 0.15 },
+      { do: 'heed', ticks: 600 },
       { do: 'grab', within: 8, keep: 8, chance: 0.6 },
       { do: 'smash', within: 8, chance: 0.4 },
       { do: 'kindle', within: 10, chance: 0.25 },
@@ -230,9 +235,9 @@ export const HABITATS: HabitatDef[] = [
   { thing: 'boar', tiles: [Tile.Brush, Tile.Grass], day: 2, night: 2, group: [1, 3], nightGroup: [1, 3], clear: 40, biomes: { weights: { forest: 2, marsh: 1.2, meadow: 0.4, steppe: 0.3, highland: 0.3, snow: 0 } } },
   { thing: 'bogToad', tiles: [Tile.Peat], day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
   // Under the land (realm 'underworld'), always night: each biome's own floor says who lives there.
-  { realm: 'underworld', thing: 'wolf', tiles: [T('flagstone'), T('caveFloor'), T('mud')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2] },
-  { realm: 'underworld', thing: 'hexer', tiles: [T('flagstone'), T('cryptFloor'), T('tiledFloor')], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1] },
-  { realm: 'underworld', thing: 'raider', tiles: [T('flagstone'), T('gravel')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2] },
+  { realm: 'underworld', thing: 'wolf', tiles: [T('flagstone'), T('caveFloor'), T('mud')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 30 },
+  { realm: 'underworld', thing: 'hexer', tiles: [T('flagstone'), T('cryptFloor'), T('tiledFloor')], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 30 },
+  { realm: 'underworld', thing: 'raider', tiles: [T('flagstone'), T('gravel')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 30 },
   { realm: 'underworld', thing: 'bat', tiles: [T('caveFloor'), T('mud'), T('gravel'), T('flagstone')], day: 6, night: 6, group: [3, 6], nightGroup: [3, 6] },
   { realm: 'underworld', thing: 'caveRat', tiles: [T('flagstone'), T('cryptFloor'), T('gravel'), T('tiledFloor'), T('caveFloor')], day: 3, night: 3, group: [1, 3], nightGroup: [1, 3] },
 ];

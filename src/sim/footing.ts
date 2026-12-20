@@ -1,0 +1,40 @@
+// How feet meet the ground under any walker: the pace they keep (snow, sand, mud, wading) and the momentum they hold (ice, frost)
+import { type Entity, GROUND_Z, type SimContext, SHOWN_STATES } from '../types';
+
+/** The spot a body at (x, y, z) stands on: the 3D cell under its feet, else the ground tile. */
+function spotUnder(ctx: SimContext, x: number, y: number, z: number): { x: number; y: number; z: number; cell: boolean } {
+  const cell = ctx.matter.cellAt(x, y, z - 0.05);
+  return cell ? { ...cell, cell: true } : { x: Math.floor(x), y: Math.floor(y), z: GROUND_Z, cell: false };
+}
+
+/** How much of its speed a thing resting here keeps each second: its material's slide, made slicker by states on it (frost). */
+export function slideAt(ctx: SimContext, x: number, y: number, z: number): number {
+  const s = spotUnder(ctx, x, y, z);
+  let slide = ctx.matter.info(s.x, s.y, s.z)?.slide ?? 0.02;
+  for (const id of SHOWN_STATES) {
+    const to = ctx.content.matterStates[id].slide;
+    if (to === undefined) continue;
+    const w = ctx.matter.get(id, s.x, s.y, s.z) / 255;
+    if (w > 0 && to > slide) slide += (to - slide) * w;
+  }
+  return slide;
+}
+
+/** Feet on the ground here (rules.footing): `step` is the share of its pace a walker keeps, `keep` the share of its old speed it holds this tick. */
+export function footing(ctx: SimContext, e: Entity): { step: number; keep: number } {
+  const { content, matter, tiles } = ctx;
+  const f = content.rules.footing;
+  const s = spotUnder(ctx, e.pos.x, e.pos.y, e.z);
+  const info = matter.info(s.x, s.y, s.z);
+  const mat = info ? content.materials[info.material] : undefined;
+  let step = mat?.step ?? 1;
+  // Soaked loose ground is mud: the looser it is, the more it sucks at the feet.
+  if (mat?.kick) step *= 1 - f.mud * mat.kick * (matter.get('wet', s.x, s.y, s.z) / 255);
+  if (!s.cell) {
+    const depth = tiles.waterLevel(e.pos.x, e.pos.y) - Math.max(e.z, tiles.ground(e.pos.x, e.pos.y));
+    if (depth > 0) step /= 1 + depth * f.wade;
+  }
+  const slick = (slideAt(ctx, e.pos.x, e.pos.y, e.z) - f.firm) / (1 - f.firm);
+  // Linear in slickness, not a power: a power keeps half the speed on the faintest frost.
+  return { step, keep: slick > 0 ? Math.pow(Math.min(0.95, slick * f.grip), ctx.dt * 20) : 0 };
+}

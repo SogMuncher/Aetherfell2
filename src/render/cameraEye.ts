@@ -17,6 +17,8 @@ export interface EyeBody {
   downed: boolean;
   /** Afloat in deep water: the eye rides the swim (treading water, a slow rise with each stroke), not footfalls. */
   swim: boolean;
+  /** Share of the standing eye height it is at (crouching sinks it; 1 standing). */
+  low: number;
 }
 
 /** The eye this frame: its height (m), how far it sways to the right (m), the bob's phase and strength (0 still, 1 walking). */
@@ -62,7 +64,7 @@ export class CameraEye {
 
   /** `bob` 0 stills the bob and sway (the head bob setting off); the rest stays. */
   step(b: EyeBody, dt: number, def: ViewFeelDef['eye'], bob = 1): EyePlace {
-    const want = b.downed ? def.downed : def.height;
+    const want = b.downed ? def.downed : def.height * b.low;
     const ease = 1 - Math.exp(-def.settle * dt);
     this.height = this.height === null ? want : this.height + (want - this.height) * ease;
     this.roll += ((b.downed ? def.downedRoll : 0) - this.roll) * ease;

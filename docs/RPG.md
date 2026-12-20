@@ -14,7 +14,7 @@
   Big things (crates, pots, barrels) are lifted and heaved by everyone through `actor.holding` + `wantLift/wantHeave` (`rpg/carrying.ts`); the player's F key asks the same way.
 - Gathering and making (`content/crafting.ts`, `sim/rpg/crafting.ts`, check `makingSmoke`): broken stuff (tile, 3D cell, or a
   killed thing) rolls its `yield` (tile's own, else its material's: a loot table, a `tool` kind, a skill) for whoever broke it:
-  the held item's `tool` (gear forms and items) lands blows `gather.toolStrike` harder and drops all of it, else `without`.
+  the held item's `tool` (gear forms and items) lands blows `gather.toolStrike` harder and drops all of it, else `without`; what breaks into more rock (a vein into hewn rock) drops it at the struck face.
   A digging tool with nothing in the way strikes the ground in front (grass, brush, paths, gravel, sedge, sand, mud, peat break into themselves, only to their tool).
   A tool striking its own stuff wears `gather.toolWear` of a plain blow (tools carry their own `durability`). Raw item pictures: `content/itemRawArt.ts`.
   Recipes (`content/recipes.ts`): every input touched (bag scan, items + `tags`, `sheet.touched`) -> `sheet.known`; input `craft`
@@ -71,8 +71,18 @@
   any building in the site plan counts, not only dwellings; every building kind a village lists is raised at least once).
   Folk start the day at home. A walker held fast for 1.5 s (judged by how far it really got, `ai.stuck`/`ai.held`) plans again, and one held short of a spot a few steps off (walled in, past a shut door) waits beside it for 30 s instead of pressing at it (`ai.balk`); a goal past one search box is searched in stages; the way needs head room for a 1.75 m body; steering feels ahead with the body's whole footprint, so a line that grazes a trunk or pillar turns aside instead of catching a shoulder. A walker never goes for prey on the wing. Bodies move by their body type (`content/motion.ts`, `actor.motion`, default biped; `sim/ai/gait.ts`, check `motionSmoke`): brains say where to go and face, `drive` gathers and sheds speed at `accel`/`brake` and only reaches full speed going the way the body faces (`side`, `back` shares: people sidestep and back off, beasts turn to go), and `turnSystem` (run right after the brains and again last, one tick's turning shared) turns the body at most `turn` (standing) to `turnRun` (at full speed) degrees a second, scaled by size, faster winding up a blow; a blow starts only once the body has come round to its foe (`facesFor`) and stays on it through the wind-up. `ai.yaw` is a working note (not sent). `scripts/lifeBench.ts <kinds> <minutes>` counts held walkers, odd spots, repeated barks and wild deaths (with what dealt the last blow) in a village, a city or the wild. `scripts/fightBench.ts [rounds]` pits AI sides against each other on a flat meadow (fight length, swings landed, wins).
   Sensing counts height and needs a clear line eye to eye (`matter.clearLine`: ground, walls, doors, 3D cells); an attacker
-  is noticed anyway. Night eyesight and wildlife both ask `isDark` (content/day.ts): the underworld is always dark.
-- `ecology/`: wildlife comes and goes by habitat and time of day (`clear`: stays that far outside places with villagers); factions remember what the party did.
+  is noticed anyway. Night eyesight and wildlife both ask `isDark` (content/day.ts): the underworld is always dark. In the dark
+  how far someone is seen hangs on the light where they stand (`sim/lightAt.ts`, the same LightDefs the picture uses: held
+  torches, lamps, spells, burning bodies/ground/cells, the underworld lamp): sense × `nightSense` in the black, up to full sense
+  in full light; law and news witnesses the same (`witness.ts sightRange`, `law.dark`). Check `senseSmoke`.
+- Hearing (`ecology/startle.ts`): each event type carries `rules.senses.loud` m (footsteps by speed, worn kg and ground sound,
+  `senses.step`). `startle` brains bolt within their own `startle` m; brains with `heed` get `ai.heard` for a noise someone of
+  another side made that they cannot see (steps only from those they dislike) and walk over (`heed`, not while on a job/errand/band/crew).
+- Pace (`content/pace.ts bodyPace`): one rule for player and AI (Athletics, swim, guard, wind-up, load past `carryLimit`, tow; `rules.pace`). Check `paceSmoke`.
+- `ecology/`: wildlife comes out of herds (`sim/herds.ts`, `state.herds`, saved): each `rules.herds.size` m stretch keeps a count per wild kind
+  (`per` × the habitat's most at once, grows back in `regrow` days); spawns take from it (only where no traveller sees the spot,
+  else out at `herds.far`), wanderers going away give back, kills and far hunts (awayLife, errandScene quarry) thin it. Check `herdSmoke`.
+  Factions remember what the party did; `clear`: stays that far outside places with villagers.
   Flyers (`actor.fly`: speed, climb, cruise height, spacing, flock radius; `ai/flocking.ts`): behaviour `flock` steers boids
   each tick in mode 'fly' (keep apart, match, close in, one heading picked by the oldest bird up, height over ground,
   treetops and roofs), lands (mode 'land') beside flockmates, by `lure` food or high up, and lifts off together;
@@ -90,7 +100,9 @@
   wake dead where they fell, bag spilled). Sleepers are filed by area (`placeSleep.ts`, OUT list for errands) and caught
   up on waking (needs, healing, fading feelings, routine spot). Which errand: `pickErrand` weighs need, job (`jobs`: the
   need may be less pressing) and likes (`drawn`). Met at the spot (arriving live or woken there, `errandScene.ts`) they
-  lay their `camp` and their `quarry` is about. A `realm` errand (delve) passes its way's `door` (the stair) into that
+  lay their `camp` and their `quarry` is about. A `dig` errand (mine) is only for those carrying that tool (smiths' `tools`: a pick);
+  at the spot they pick up what lies loose of their `store` kinds, else strike the nearest face yielding to it, ore veins before plain rock
+  (`ai/digging.ts`, tiles or cells), so live miners bring home what they really dug (`mineSmoke.ts`). A `realm` errand (delve) passes its way's `door` (the stair) into that
   realm (`errandRealm`); at a barrow the way runs in at its mouth, down its stair to the hallway's way and out of the twin below
   (`passageWalk.ts`), so delvers are seen walking down and up; kept realms run their errand folk by the clock and hand them over (`crossRealms`), so delvers
   are met in the deep and climb back out. Saves keep only folk with something lasting
@@ -228,5 +240,14 @@
 - Town trades (`content/rolesTown.ts`): a recipe's `staff` puts its roles to work there (living over the shop, at most
   the site's `staffed` buildings); `RoleDef.body` picks the creature (guards: `guard`, armed, likes defend/hunt), `sign` the shop sign.
 
+## Feet and crouching
+- `sim/footing.ts`: `step` (`MaterialDef.step` for snow, sand, peat, ash; soaked loose ground = mud; wading depth) goes
+  into `bodyPace` as `ground` for players and every brain; `keep` (ground slicker than `rules.footing.firm`: tile
+  `slide`, frost/blood) holds momentum in the player's walk and `ai/gait.ts drive`, so ice slides. Physics' `slideAt` lives there.
+- Crouch (hold X, `input.crouch` -> `actor.crouch`, any body): `bodyHeight` x `rules.crouch.height` for collisions,
+  eye and sight lines; `pace.crouch`, steps `senses.step.crouch` as loud (startle, sound), seen from `senses.crouch` of
+  the (lit) sight range (`ai/senses.ts`); stands up only with headroom.
+  Postures `stoop`/`creep` (cue `crouching`). Check: `footingSmoke.ts`.
+
 ## Checks
-`scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).
+`scripts/footingSmoke.ts`, `scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).

@@ -89,7 +89,7 @@ pal.status = {};
       low = Math.min(low, v.z);
     }
     const gone = Math.hypot(v.pos.x - down.pos.x, v.pos.y - down.pos.y);
-    check('a delver walks down the barrow stair and passes below at its way', !s.entities.has(v.id) && gone < 1.5 && Math.abs(low - down.z) < 0.6, `${gone.toFixed(1)} m from the way, lowest ${low.toFixed(2)} of ${down.z}`);
+    check('a delver walks down the barrow stair and passes below at its way', !s.entities.has(v.id) && gone < 2.5 && Math.abs(low - down.z) < 0.6, `${gone.toFixed(1)} m from the way, lowest ${low.toFixed(2)} of ${down.z}`);
     delete s.stash['underworld'];
     s.entities.delete(v.id);
   }

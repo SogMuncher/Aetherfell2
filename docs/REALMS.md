@@ -41,7 +41,7 @@
   Dispatch points: `WorldTiles.chunk()` and `Simulation.regenChunk()`.
 - The underworld is the land read again (`underSpot.ts` `underAt`, data `RealmDef.lattice` + `SiteDef.under`):
   rivers/lakes run on below with shores (a way crossing them = a deck of its bridge tile); places with `under.cavern`
-  get a big open cave (`under.ruin` > 0: the place's own buildings stand in it, decayed); every road/path/trail is an
+  get a big open cave (`under.ruin` > 0: the place's own buildings stand in it, decayed; `under.folk`: a share of its fallen houses lived in by folk of those roles, a hearth at each door, kept on their routine by the same people systems; they take no errands up, and hostile habitats with `clear` keep off; `dwellersSmoke`); every road/path/trail is an
   artery on its exact line, taller for greater ways, paved by rank with kerbs and wall lamps (`lattice.way`); the rest is
   halls + corridors on a 16 m grid (`underPlan.ts`, `underRooms.ts`), dug by **biomes** (`content/underBiomes.ts`,
   `underBiome.ts`): regions ~`lattice.zone` m across (halls, caves, crypts, mines, archives, grottoes), likelier under
@@ -90,7 +90,9 @@
   surface catches up (<= 200 interaction passes, 10 a tick: `SimState.catchUp`). `RealmDef.wipe` = where a downed party wakes (no `arrival` way is raised there: they must find a real one); a player who wakes unrevived (wipe or by the road) leaves their bag where they fell.
 - `RealmDef.scatter` lines what lies in every hall (`under` limits it to halls under given places); `habitats[].realm`
   says where a creature lives; below, a habitat's `tiles` are biome floors, so each biome has its own life (bats roost in
-  caves, grottoes and mines, cave rats carry off food and gnaw urns open, hexers keep crypts and archives). Flyers under a
+  caves, grottoes and mines, cave rats carry off food and gnaw urns open, hexers keep crypts and archives). **Seeps** (`seep`, `ThingDef.drips`, in caves, grottoes and a few halls)
+  let drops fall from the roof: a `drip` event (drawn falling), then a splash where it lands (heard; rings on water), a soak
+  (wet floor, puts out fire), oftener while it rains on the land above (`rainAt`/`soakAt`); `dripSmoke.ts`. Flyers under a
   roof steer by the floor beneath and the ceiling over them and turn from walls (`ai/flocking.ts`). `underLifeSmoke.ts`. There is one dungeon: every way down reaches the same network.
 
 ## Crafts: the airship (`sim/craft`, `content/crafts.ts`, `types/craft.ts`)

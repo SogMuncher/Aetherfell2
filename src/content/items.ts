@@ -69,6 +69,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     tint: 0xe8a040,
     look: { form: 'torch', glow: 0xffb050 },
     light: { r: 1, g: 0.62, b: 0.28, radius: 9, flicker: 0.25, flame: true },
+    quench: { into: 'spentTorch', soak: 12 },
     durability: 90,
     material: 'wood',
     // A broken brand scatters its fire.
@@ -82,6 +83,19 @@ export const ITEMS: Record<ItemId, ItemDef> = {
       tint: { r: 232, g: 160, b: 64 },
       effects: [{ type: 'heat', amount: 1 }, { type: 'damage', amount: 2, kind: 'fire' }],
     }),
+  },
+  // A torch the water put out: a stick with a sodden head until fire touches it again.
+  spentTorch: {
+    name: 'Doused torch',
+    category: 'weapon',
+    weight: 0.8,
+    value: 1,
+    tint: 0x6a5038,
+    look: { form: 'torch' },
+    kindle: 'torch',
+    durability: 90,
+    material: 'wood',
+    weapon: weapon('Doused torch', { damage: 6, kind: 'blunt', reach: 1.8, speed: 0.95, push: 0.8, tint: { r: 106, g: 80, b: 56 } }),
   },
   // Gliders, worst to best: worn on the back, the cloth decides how they fly (`GlideDef`). Burlap only slows your fall; wyvern hide soars.
   burlapGlider: { name: 'Burlap glider', category: 'tool', material: 'cloth', weight: 2.5, value: 25, tint: 0x9a8058, armour: BACK, glide: { sink: 2.4, speed: 6.5, soar: 0, drag: 1, top: 8, grip: 0.05, trail: 'glideTrail' } },

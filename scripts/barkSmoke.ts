@@ -153,7 +153,14 @@ const crowd = (where: string, x: number, y: number, z: number): void => {
     ids.add(f.id);
   }
   const said: { tick: number; text: string }[] = [];
-  for (let t = 0; t < 20 * 60; t++) for (const ev of run(sim, 1)) if (ev.type === 'say' && ids.has(ev.speaker)) said.push({ tick: s.tick, text: ev.text });
+  // Only chatter is measured: a wild beast that wanders up from the herds would start a fight and its shouts.
+  const tame = (): void => {
+    for (const o of [...s.entities.values()]) if (o.faction === CONTENT.rules.factions.default && o.actor && Math.hypot(o.pos.x - x, o.pos.y - y) < 80) s.entities.delete(o.id);
+  };
+  for (let t = 0; t < 20 * 60; t++) {
+    tame();
+    for (const ev of run(sim, 1)) if (ev.type === 'say' && ids.has(ev.speaker)) said.push({ tick: s.tick, text: ev.text });
+  }
   const A = CONTENT.barkRules.airtime;
   const most = Math.max(0, ...said.map((a) => said.filter((b) => b.tick >= a.tick && b.tick < a.tick + A.secs * 20).length));
   const again = said.filter((a, i) => said.slice(0, i).some((b) => b.text === a.text && a.tick - b.tick < CONTENT.barkRules.again * 20)).length;

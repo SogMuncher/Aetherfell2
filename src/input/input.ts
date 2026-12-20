@@ -179,6 +179,7 @@ export class InputSystem {
       yaw: m.yaw,
       pitch: m.pitch,
       sprint: k.isDown('ShiftLeft') || k.isDown('ShiftRight'),
+      crouch: k.isDown('KeyX'),
       jump: this.latched.jump,
       jumpHeld: k.isDown('Space'),
       attack: m.isDown(0) || this.latched.attack,
@@ -204,7 +205,7 @@ export class InputSystem {
     this.latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false, attack: false, block: false, turnPiece: false };
     if (still) {
       snap.forward = snap.strafe = 0;
-      snap.sprint = snap.jump = snap.jumpHeld = false;
+      snap.sprint = snap.crouch = snap.jump = snap.jumpHeld = false;
     }
     if (frozen) {
       snap.attack = snap.block = false;

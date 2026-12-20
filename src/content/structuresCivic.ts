@@ -39,7 +39,6 @@ export const CIVIC_STRUCTURES: Record<string, StructureDef> = {
     roof: 'flat',
     windowEvery: 3,
     decay: 0.7,
-    dwelling: false,
     furnish: [{ thing: 'chest', count: 1, at: 'corner', floors: 'any' }, { thing: 'urn', count: [1, 2], at: 'wall', floors: 'any' }],
     materials: {
       wall: ['ruinWall'],
@@ -70,7 +69,6 @@ export const CIVIC_STRUCTURES: Record<string, StructureDef> = {
     roof: 'flat',
     windowEvery: 3,
     decay: 0.5,
-    dwelling: false,
     furnish: [{ thing: 'table', count: 1, at: 'middle', chance: 0.6 }, { thing: 'urn', count: [1, 3], at: 'wall', floors: 'any' }, { thing: 'chest', count: 1, at: 'corner', chance: 0.4 }, { thing: 'barrel', count: [0, 2], at: 'corner' }],
     materials: { wall: ['ruinWall'], floor: ['flagstone'], roof: ['flagstone'] },
   },
