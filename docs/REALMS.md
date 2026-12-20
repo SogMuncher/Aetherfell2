@@ -90,7 +90,9 @@
   surface catches up (<= 200 interaction passes, 10 a tick: `SimState.catchUp`). `RealmDef.wipe` = where a downed party wakes (no `arrival` way is raised there: they must find a real one); a player who wakes unrevived (wipe or by the road) leaves their bag where they fell.
 - `RealmDef.scatter` lines what lies in every hall (`under` limits it to halls under given places); `habitats[].realm`
   says where a creature lives; below, a habitat's `tiles` are biome floors, so each biome has its own life (bats roost in
-  caves, grottoes and mines, cave rats carry off food and gnaw urns open, hexers keep crypts and archives). Flyers under a
+  caves, grottoes and mines, cave rats carry off food and gnaw urns open, hexers keep crypts and archives). **Seeps** (`seep`, `ThingDef.drips`, in caves, grottoes and a few halls)
+  let drops fall from the roof: a `drip` event (drawn falling), then a splash where it lands (heard; rings on water), a soak
+  (wet floor, puts out fire), oftener while it rains on the land above (`rainAt`/`soakAt`); `dripSmoke.ts`. Flyers under a
   roof steer by the floor beneath and the ceiling over them and turn from walls (`ai/flocking.ts`). `underLifeSmoke.ts`. There is one dungeon: every way down reaches the same network.
 
 ## Crafts: the airship (`sim/craft`, `content/crafts.ts`, `types/craft.ts`)
