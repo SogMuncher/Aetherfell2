@@ -15,6 +15,15 @@ const plate = (name: string, sprite: string, radius: number, effects: NonNullabl
 });
 
 export const UNDER_THINGS: Record<ThingId, ThingDef> = {
+  /** Water seeping through the rock overhead: drops fall from the roof here, wetting the floor or ringing the water below, oftener in rain above. */
+  seep: {
+    name: 'seep',
+    body: { radius: 0.1, height: 0.1, mass: 0.1, solid: false, ghost: true },
+    material: 'water',
+    drips: { every: [3, 9], rain: 4, soak: 0.6, drop: 0.15 },
+    unshared: true,
+    sprite: null,
+  },
   /** A stone coffin. Prise it open with E, or smash it: the dead were buried with their things. */
   sarcophagus: {
     name: 'sarcophagus',
