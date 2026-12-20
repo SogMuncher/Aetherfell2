@@ -14,7 +14,7 @@
   Big things (crates, pots, barrels) are lifted and heaved by everyone through `actor.holding` + `wantLift/wantHeave` (`rpg/carrying.ts`); the player's F key asks the same way.
 - Gathering and making (`content/crafting.ts`, `sim/rpg/crafting.ts`, check `makingSmoke`): broken stuff (tile, 3D cell, or a
   killed thing) rolls its `yield` (tile's own, else its material's: a loot table, a `tool` kind, a skill) for whoever broke it:
-  the held item's `tool` (gear forms and items) lands blows `gather.toolStrike` harder and drops all of it, else `without`.
+  the held item's `tool` (gear forms and items) lands blows `gather.toolStrike` harder and drops all of it, else `without`; what breaks into more rock (a vein into hewn rock) drops it at the struck face.
   A digging tool with nothing in the way strikes the ground in front (grass, brush, paths, gravel, sedge, sand, mud, peat break into themselves, only to their tool).
   A tool striking its own stuff wears `gather.toolWear` of a plain blow (tools carry their own `durability`). Raw item pictures: `content/itemRawArt.ts`.
   Recipes (`content/recipes.ts`): every input touched (bag scan, items + `tags`, `sheet.touched`) -> `sheet.known`; input `craft`
@@ -90,7 +90,9 @@
   wake dead where they fell, bag spilled). Sleepers are filed by area (`placeSleep.ts`, OUT list for errands) and caught
   up on waking (needs, healing, fading feelings, routine spot). Which errand: `pickErrand` weighs need, job (`jobs`: the
   need may be less pressing) and likes (`drawn`). Met at the spot (arriving live or woken there, `errandScene.ts`) they
-  lay their `camp` and their `quarry` is about. A `realm` errand (delve) passes its way's `door` (the stair) into that
+  lay their `camp` and their `quarry` is about. A `dig` errand (mine) is only for those carrying that tool (smiths' `tools`: a pick);
+  at the spot they pick up what lies loose of their `store` kinds, else strike the nearest face yielding to it, ore veins before plain rock
+  (`ai/digging.ts`, tiles or cells), so live miners bring home what they really dug (`mineSmoke.ts`). A `realm` errand (delve) passes its way's `door` (the stair) into that
   realm (`errandRealm`); at a barrow the way runs in at its mouth, down its stair to the hallway's way and out of the twin below
   (`passageWalk.ts`), so delvers are seen walking down and up; kept realms run their errand folk by the clock and hand them over (`crossRealms`), so delvers
   are met in the deep and climb back out. Saves keep only folk with something lasting
