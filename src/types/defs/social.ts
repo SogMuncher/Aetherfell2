@@ -146,7 +146,7 @@ export interface TalkDef {
    * and the journal after a killing seen or unseen.
    */
   /** Folk seeing to trouble in their place (sim/ai/tending.ts): said once on getting there; {name} the dead. */
-  after: { douse: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[] };
+  after: { douse: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[]; pray: readonly string[] };
   law: { cry: Readonly<Record<string, readonly string[]>>; stop: readonly string[]; pay: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
   trade: TradeRules;
 }

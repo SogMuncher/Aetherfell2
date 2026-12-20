@@ -98,12 +98,16 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
     stuck(ctx, b, hands, mid);
     for (const e of hands) if (e.ai && !e.ai.raid) e.ai.trek = nextStop(b);
     if (b.stage === 'out' && Math.hypot(b.to.x - cx, b.to.y - cy) < 10) there(ctx, b, mid);
+    ward(ctx, b, hands, mid);
   } else if (state.tick >= b.end && !hands.some((e) => e.ai?.raid)) {
     endDeals(hands);
     leaveCamp(ctx, b);
     finish(ctx, b, mid, goodsOf(ctx, b, hands));
     for (const e of hands) if (e.ai) e.ai.trek = nextStop(b);
+  } else if (ward(ctx, b, hands, mid)) {
+    // Keeping the peace: after the raiders.
   } else if (content.journeys[b.journey]?.show) show(ctx, b, hands, mid);
+  else if (content.journeys[b.journey]?.rite) rite(ctx, b, hands);
   else for (const e of hands) {
     // Come to trade: to the one each deals with (sim/social/visits.ts strikes the deal there).
     const s = e.ai?.deal ? state.entities.get(e.ai.deal.with) : undefined;
@@ -175,6 +179,59 @@ function show(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): v
   // Travellers standing in the crowd count too.
   for (const p of ctx.query.near(mid.x, mid.y, R.ring[1] + 3)) if (p.player && !p.dead) n++;
   b.crowd = Math.max(b.crowd ?? 0, n);
+}
+
+/**
+ * A rite at the place it came to (a pilgrimage): each member to their own spot round its heart (`ring` m out), there to
+ * keep it (ai.tend 'pray') until the stay is up. Whatever lives there meets them as it would anyone: they break off to
+ * fight or run, and only the time they kept it counts (`kept`, the share of the stay, what eases the rite's need).
+ */
+function rite(ctx: SimContext, b: Group, hands: readonly Entity[]): void {
+  const { state, content } = ctx;
+  const Ri = content.journeys[b.journey]?.rite;
+  const loc = b.target !== undefined ? state.locations[b.target] : undefined;
+  if (!Ri || !loc) return;
+  const heart = loc.pos;
+  const stay = Math.max(1, b.end - b.start);
+  let at = 0;
+  hands.forEach((e, i) => {
+    const ai = e.ai;
+    if (!ai || ai.mode === 'attack' || ai.mode === 'flee' || ai.mode === 'chase') return;
+    if (ai.tend?.job !== 'pray') {
+      const { x, y } = standAt(ctx, heart, Ri.ring, (i / Math.max(1, hands.length)) * Math.PI * 2 + b.id);
+      ai.tend = { job: 'pray', stance: Ri.stance, place: loc.id, x, y, z: GROUND_Z, gx: heart.x, gy: heart.y, until: b.end };
+    }
+    delete ai.trek;
+    const t = ai.tend;
+    if (t && Math.hypot(t.x - e.pos.x, t.y - e.pos.y) < 3 && Math.hypot(e.vel.x, e.vel.y) < 0.3) at++;
+  });
+  b.kept = Math.min(1, (b.kept ?? 0) + (at / Math.max(1, hands.length)) * (content.rules.groups.every / stay));
+}
+
+/** A warding band (a patrol) goes after the nearest raider about within its `wards` of it: it walks to them till it sees them, and its brains fight it out. False when none is about. */
+function ward(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): boolean {
+  const w = ctx.content.journeys[b.journey]?.wards;
+  if (!w) return false;
+  let foe: Entity | undefined;
+  let fd = Infinity;
+  for (const e of ctx.query.near(mid.x, mid.y, w)) {
+    if (!e.ai?.raid || e.dead || e.ai.band === b.id) continue;
+    const d = Math.hypot(e.pos.x - mid.x, e.pos.y - mid.y);
+    if (d < fd) [foe, fd] = [e, d];
+  }
+  if (!foe) return false;
+  for (const e of hands) if (e.ai && !e.ai.raid) e.ai.trek = { x: foe.pos.x, y: foe.pos.y };
+  return true;
+}
+
+/** Open ground to stand on round `heart`, `ring` m out at angle `a` (further out, up to four times, past rubble and walls). */
+function standAt(ctx: SimContext, heart: Vec2, ring: number, a: number): Vec2 {
+  for (let r = ring; r <= ring * 4; r += 1.5) {
+    const x = heart.x + Math.cos(a) * r;
+    const y = heart.y + Math.sin(a) * r;
+    if (!ctx.tiles.blocked(x, y) && !ctx.tiles.info(x, y).liquid && ctx.state.volume.worldTop(x, y) <= ctx.tiles.ground(x, y) + 0.5) return { x, y };
+  }
+  return { x: heart.x + Math.cos(a) * ring, y: heart.y + Math.sin(a) * ring };
 }
 
 /** Come to the end of its leg with a traveller by: there for its stay (a raid is the raid system's: it is bound there), at its camp or where it stands. */

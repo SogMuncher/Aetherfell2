@@ -135,6 +135,7 @@ export function setOff(ctx: SimContext, g: Group, leg: Leg, at: Vec2): void {
   g.stage = 'out';
   delete g.hit;
   delete g.stall;
+  delete g.kept;
   g.from = { ...at };
   g.to = leg.to;
   keepRoad(ctx, g, at);
@@ -224,7 +225,10 @@ export function finish(ctx: SimContext, g: Group, at: Vec2, left?: number): void
   const crowd = j?.show ? Math.min(1, (g.crowd ?? 0) / j.show.most) : 1;
   const sold = j?.cargo && left !== undefined && g.brought ? Math.max(0, 1 - left / g.brought) : 1;
   delete g.brought;
-  if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, (g.needs[k] ?? 0) - w * (k === j.show?.need ? crowd : sold));
+  // A rite kept up close counts by the share of the stay its people kept it (far off, the whole stay).
+  const kept = j?.rite && g.seen ? Math.min(1, g.kept ?? 0) : 1;
+  delete g.kept;
+  if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, (g.needs[k] ?? 0) - w * (k === j.show?.need ? crowd : k === j.rite?.need ? kept : sold));
   // Through its stay whole: word home (a pilgrimage come back safe).
   if (j && j.to !== 'prey') tellHome(ctx, g, j.tells);
   if (j?.show && g.target !== undefined && (g.crowd ?? 0) > 0) ctx.state.queues.places.push({ place: g.target, what: j.show.note, by: g.name, n: g.crowd ?? 0 });
@@ -289,6 +293,19 @@ export function groupNear(state: SimState, kind: string, at: Vec2, reach: number
     if (d < bd) [best, bd] = [g, d];
   }
   return best;
+}
+
+/** A raid has fallen near a spot a group wards: it makes for it now, on its warding journey, from where it is (about: its people's middle), to fight it out there. */
+export function answer(ctx: SimContext, g: Group, spot: Vec2): void {
+  const { state, content } = ctx;
+  if (g.lost || (g.stage === 'out' && Math.hypot(g.to.x - spot.x, g.to.y - spot.y) < 20)) return;
+  const id = content.journeys[g.journey]?.wards ? g.journey : content.groups[g.kind]?.journeys.find((k) => content.journeys[k]?.wards);
+  if (!id) return;
+  let at = groupAt(g, state.tick);
+  const people = (g.live ?? []).map((i) => state.entities.get(i)).filter((e): e is Entity => !!e && !e.dead && e.ai?.band === g.id);
+  if (people.length) at = { x: people.reduce((n, e) => n + e.pos.x, 0) / people.length, y: people.reduce((n, e) => n + e.pos.y, 0) / people.length };
+  setOff(ctx, g, { id, to: { x: spot.x, y: spot.y } }, at);
+  for (const e of people) if (e.ai) e.ai.trek = { ...(g.via?.[0] ?? g.to) };
 }
 
 /** A live raid by a group on a place near a traveller (sim/world/raids.ts): it stays there a while, its stash full again, then goes on as if it had come by the clock. */

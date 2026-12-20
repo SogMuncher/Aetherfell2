@@ -3,8 +3,8 @@ import type { Group, Entity, Location, RaidDef, SimContext, SimSystem, Vec2 } fr
 import { TICK_RATE } from '../../types';
 import { isDark } from '../../content';
 import { makeRng } from '../rng';
-import { groupNear, struck } from '../groupClock';
-import { warded } from '../groupMarks';
+import { answer, groupNear, struck } from '../groupClock';
+import { wardOf } from '../groupMarks';
 
 /** Raids roll their own dice (from the seed and tick), so looking for one never shifts what the shared `ctx.rng` gives other systems. */
 let rolled: { ctx: SimContext; tick: number; r: ReturnType<typeof makeRng> } | null = null;
@@ -37,18 +37,27 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
     const p = (dark ? def.perDay.night : def.perDay.day) * share;
     if (p <= 0) continue;
     if (def.mark === 'road') {
-      for (const pl of players) if (dice(ctx).chance(p) && onWay(ctx, def, pl) && !warded(state, ctx.content, pl.pos)) raid(ctx, def, pl);
+      // Where a patrol wards the road the raid still falls, and the patrol makes for it: the fight is real, not called off.
+      for (const pl of players) {
+        if (!dice(ctx).chance(p) || !onWay(ctx, def, pl)) continue;
+        const w = wardOf(state, ctx.content, pl.pos);
+        if (raid(ctx, def, pl) > 0 && w) answer(ctx, w, pl.pos);
+      }
     } else {
       // A raid on a place comes from a group of its folk about that goes raiding on foot (content/groups.ts): one bound there falls on it, one near may.
       const kind = Object.keys(ctx.content.groups).find((k) => ctx.content.groups[k]?.member === def.band[0]?.thing && !!ctx.content.groups[k]?.journeys.some((j) => ctx.content.journeys[j]?.raid));
       for (const l of state.locations) {
         if (!l.populated || !def.sites?.includes(l.kind) || !players.some((pl) => Math.hypot(pl.pos.x - l.pos.x, pl.pos.y - l.pos.y) < l.radius + 60)) continue;
         const b = kind ? groupNear(state, kind, l.pos, ctx.content.rules.groups.raid.reach) : undefined;
-        // A patrol about keeps the place: no raid starts while it wards it.
-        if ((kind && !b) || warded(state, ctx.content, l.pos)) continue;
+        if (kind && !b) continue;
         const due = !!b && b.stage === 'there' && !b.hit && b.target === l.id && ctx.content.journeys[b.journey]?.raid === def.name;
-        if (due && b?.live?.length) charge(ctx, def, l, b);
-        else if (due || dice(ctx).chance(p)) raid(ctx, def, l, b);
+        const w = wardOf(state, ctx.content, l.pos);
+        const mark = l.landmarks?.['square'] ?? l.pos;
+        // A patrol warding the place does not stop the raid: it marches to meet it, and they fight it out in the streets.
+        if (due && b?.live?.length) {
+          charge(ctx, def, l, b);
+          if (w) answer(ctx, w, mark);
+        } else if ((due || dice(ctx).chance(p)) && raid(ctx, def, l, b) > 0 && w) answer(ctx, w, mark);
       }
     }
   }

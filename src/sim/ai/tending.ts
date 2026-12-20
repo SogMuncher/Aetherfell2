@@ -14,7 +14,8 @@ import { type Senses, go, goVia } from './senses';
  * - mend: fetches what it takes (a plank) from the store `from` in hand, works `mend.work` ticks, then puts back what stood
  *   there; sow is the same for a burnt or reaped field with seed grain in hand (the ground it puts back grows on by itself);
  * - perform: a travelling player plays where they stand, turning to the crowd, now and then calling out;
- * - watch: stands in the ring round a show (rules.groups.show.ring, each at their own spot), facing it, and cheers once.
+ * - watch: stands in the ring round a show (rules.groups.show.ring, each at their own spot), facing it, and cheers once;
+ * - pray: a pilgrim stands at their spot by the heart of the place, facing it, in the rite's stance, now and then praying aloud.
  * A fight comes first (hurt, or a foe close by); the job is dropped at `until` whatever came of it.
  */
 export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): boolean {
@@ -22,7 +23,7 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   const t = me.ai.tend;
   if (!t) return false;
   const tick = ctx.state.tick;
-  if (tick >= t.until || (t.job !== 'perform' && me.npc?.locationId !== t.place)) {
+  if (tick >= t.until || (t.job !== 'perform' && t.job !== 'pray' && me.npc?.locationId !== t.place)) {
     delete me.ai.tend;
     if (t.got) emptyHand(ctx, me);
     return false;
@@ -33,6 +34,7 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   const digging = t.job === 'bury' && t.at !== undefined && tick - t.at >= A.look.ticks && t.gx !== undefined && t.gy !== undefined;
   const to = digging ? { x: (t.gx ?? 0) + 0.5, y: (t.gy ?? 0) + 0.5 } : { x: t.x + 0.5, y: t.y + 0.5 };
   if (t.job === 'perform' || t.job === 'watch') return show(s, t);
+  if (t.job === 'pray') return pray(s, t);
   // What the job takes (seed grain, a plank) is fetched from the store first and carried there in hand.
   if (t.item && t.from !== undefined && !t.got) {
     const st = ctx.state.entities.get(t.from);
@@ -121,6 +123,23 @@ function show(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
   if (t.job === 'perform' ? ctx.state.tick % 400 === me.id % 400 : !t.said) {
     t.said = true;
     if (lines.length) ctx.emit({ type: 'say', speaker: me.id, text: lines[(me.id + Math.floor(ctx.state.tick / 400)) % lines.length] ?? '' });
+  }
+  return go(s, 'idle', null);
+}
+
+/** At a rite: to their spot (`x`, `y`), then facing the heart of the place (`gx`, `gy`), praying aloud now and then. */
+function pray(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
+  const { me, ctx } = s;
+  const d = Math.hypot(t.x - me.pos.x, t.y - me.pos.y);
+  // Held short of it a step away (rubble, a fallen stone): it prays where it stands.
+  if (d > 1 && !(d < 3 && me.ai.balk)) return goVia(s, 'goto', { x: t.x, y: t.y });
+  me.angle = Math.atan2((t.gy ?? t.y) - me.pos.y, (t.gx ?? t.x) - me.pos.x);
+  const lines = ctx.content.talk.after.pray;
+  // A brain thinks only now and then: the last prayer's tick is kept (`at`), each praying in their own time.
+  const tick = ctx.state.tick;
+  if (lines.length && (t.at === undefined ? (tick + me.id * 97) % 120 < 10 : tick - t.at >= 500 + (me.id % 7) * 40)) {
+    t.at = tick;
+    ctx.emit({ type: 'say', speaker: me.id, text: lines[(me.id + Math.floor(tick / 500)) % lines.length] ?? '' });
   }
   return go(s, 'idle', null);
 }

@@ -8,16 +8,19 @@ function at(g: Group, tick: number): Vec2 {
   return { x: g.from.x + (g.to.x - g.from.x) * k, y: g.from.y + (g.to.y - g.from.y) * k };
 }
 
-/** Is a spot on guard: within `wards` of a group on a warding journey, where it is now or where it is bound. */
-export function warded(state: SimState, content: Content, spot: Vec2): boolean {
+/** The group that keeps a spot on guard: within `wards` of one on a warding journey, where it is now or where it is bound (none: undefined). */
+export function wardOf(state: SimState, content: Content, spot: Vec2): Group | undefined {
   for (const g of state.groups?.list ?? []) {
     const w = g.lost ? undefined : content.journeys[g.journey]?.wards;
     if (!w) continue;
     const p = at(g, state.tick);
-    if (Math.hypot(p.x - spot.x, p.y - spot.y) < w || Math.hypot(g.to.x - spot.x, g.to.y - spot.y) < w) return true;
+    if (Math.hypot(p.x - spot.x, p.y - spot.y) < w || Math.hypot(g.to.x - spot.x, g.to.y - spot.y) < w) return g;
   }
-  return false;
+  return undefined;
 }
+
+/** Is a spot on guard (bands choosing where to go pass it over). */
+export const warded = (state: SimState, content: Content, spot: Vec2): boolean => wardOf(state, content, spot) !== undefined;
 
 /** Living things that keep a place and would fall on folk (a ruin's hexer, its wolves, raiders camped there), awake or asleep. */
 export function foesAt(state: SimState, content: Content, l: Location): number {
