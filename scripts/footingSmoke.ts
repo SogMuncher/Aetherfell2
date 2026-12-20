@@ -51,6 +51,10 @@ const stop = coast();
 lane(X, Y + 16, 'ice');
 const slide = coast();
 check('on ice you slide on after letting go; on stone you stop', slide > 1 && stop < 0.3, `ice ${slide.toFixed(2)} m, stone ${stop.toFixed(2)} m`);
+lane(X, Y + 20, 'flagstone');
+for (let i = -1; i <= 13; i++) ctx.matter.set('frost', X + i, Y + 20, -2048, 255);
+const frosty = coast();
+check('a rime of frost on stone barely lets you slide (only ice really does)', frosty < 0.5, `frost ${frosty.toFixed(2)} m`);
 
 // Any brain walks by the same pace rule: a wolf on the snow lane is slowed as you are.
 {
