@@ -1,4 +1,5 @@
 // TOWN RECORDS: a raid, a killing, a defence and a lost errand change a place's record; quiet days mend it; it is saved and never sent to friends.
+import { purseOf } from '../src/sim/stores';
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
 import { raid } from '../src/sim/world';
@@ -21,12 +22,16 @@ if (v) {
   const log = new SharedLogTracker();
   log.next(sim.state);
   check('nothing remembered before anything happens', !sim.state.ledger?.books[l?.id ?? -1]?.log.length);
+  // An upkeep: its store fills for the first time (food, wares, silver).
+  sim.state.tick += CONTENT.rules.places.every - (sim.state.tick % CONTENT.rules.places.every) - 1;
+  run(sim, 2);
   const def = CONTENT.raids.find((r) => r.name === 'village raid');
   if (def && l) raid(ctx, def, l);
   run(sim, 2);
   const b = () => sim.state.ledger?.books[l?.id ?? -1];
-  const coin0 = Math.round((b()?.coin ?? 0) / (1 - (CONTENT.places['raided']?.take ?? 0)));
-  check('a raid lowers the place\'s safety and purse and is remembered', (b()?.safety ?? 1) < 0.6 && (b()?.coin ?? 0) < coin0 && !!b()?.log.some((e) => e.what === 'raided'), `safety ${b()?.safety.toFixed(2)}, purse ${b()?.coin}`);
+  const purse = (): number => purseOf(sim.state, CONTENT, l?.id ?? -1);
+  const coin0 = Math.round(purse() / (1 - (CONTENT.places['raided']?.take ?? 0)));
+  check('a raid lowers the place\'s safety and purse and is remembered', (b()?.safety ?? 1) < 0.6 && purse() < coin0 && !!b()?.log.some((e) => e.what === 'raided'), `safety ${b()?.safety.toFixed(2)}, purse ${purse()}`);
   // The traveller cuts down a raider by the village, then a villager.
   const raider = [...sim.state.entities.values()].find((e) => e.ai?.raid && !e.dead);
   const folk = [...sim.state.entities.values()].find((e): e is Entity => !!e.npc && e.npc.locationId === l?.id && !e.dead && e.npc.seat !== undefined);

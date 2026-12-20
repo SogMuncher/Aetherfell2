@@ -1,4 +1,5 @@
 // EVENT QUESTS: a raid, a dry larder and a lost errand each become a quest a place puts to travellers, one at a time; rout, bring food and find work; old ones go.
+import { goodsOf, purseOf } from '../src/sim/stores';
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT, ticksPerHour } from '../src/content';
 import { questOptions, takeQuest, turnInQuest } from '../src/sim/social/questTalk';
@@ -30,11 +31,11 @@ if (v) {
   // A raid: the guard or elder asks for the raiders to be routed.
   sim.state.queues.places.push({ place: id, what: 'raided', foe: 'bandit', n: 4 });
   run(sim, 1);
-  const purse = b()?.coin ?? 0;
+  const purse = purseOf(sim.state, CONTENT, id);
   later(0);
   const rout = open();
   check('a raid becomes a quest to rout the raiders', rout?.kind === 'cull' && rout.targetKind === 'bandit' && rout.needed === 4 && rout.state === 'offered', `${rout?.kind} ${rout?.targetKind} x${rout?.needed}`);
-  check('its reward is set aside from the place\'s purse', !!rout && (b()?.coin ?? 0) === purse - rout.reward, `${purse} -> ${b()?.coin}, reward ${rout?.reward}`);
+  check('its reward is set aside from the place\'s purse', !!rout && purseOf(sim.state, CONTENT, id) === purse - rout.reward, `${purse} -> ${purseOf(sim.state, CONTENT, id)}, reward ${rout?.reward}`);
   const g = giverOf();
   check('its giver offers it', !!g && ['guard', 'elder'].includes(g.npc?.role ?? '') && questOptions(ctx, g, me).some((o) => o.action === 'quest' && o.arg === String(rout?.id)), g?.npc?.role ?? 'nobody');
   const asked = g ? takeQuest(ctx, g, String(rout?.id)) : undefined;
@@ -59,10 +60,10 @@ if (v) {
   addItem(bagOf(me), 'bread', 3);
   run(sim, 21);
   check('any food counts toward it', (food?.progress ?? 0) >= (food?.needed ?? 99) && !!fg && questOptions(ctx, fg, me).some((o) => o.action === 'turnIn'), `${food?.progress}/${food?.needed}`);
-  const store0 = b()?.goods?.reduce((n, s) => n + (CONTENT.items[s.id]?.category === 'food' ? s.count : 0), 0) ?? 0;
+  const store0 = goodsOf(sim.state, CONTENT, id).reduce((n, s) => n + (CONTENT.items[s.id]?.category === 'food' ? s.count : 0), 0) ?? 0;
   if (fg && food) turnInQuest(ctx, fg, me, String(food.id));
   run(sim, 1);
-  const store1 = b()?.goods?.reduce((n, s) => n + (CONTENT.items[s.id]?.category === 'food' ? s.count : 0), 0) ?? 0;
+  const store1 = goodsOf(sim.state, CONTENT, id).reduce((n, s) => n + (CONTENT.items[s.id]?.category === 'food' ? s.count : 0), 0) ?? 0;
   check('the food goes into the place\'s larder', food?.state === 'done' && store1 >= store0 + 8, `${store0} -> ${store1}`);
   // Someone lost on an errand: find where they were last.
   const spot = { x: (l?.pos.x ?? 0) + 90, y: l?.pos.y ?? 0 };

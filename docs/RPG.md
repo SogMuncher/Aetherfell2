@@ -159,12 +159,15 @@
   Newcomers come faster the more seats stand empty (`settle.each`); a raid that goes badly far off is `repelled`.
   Long world run (no player, many game days, a day-by-day record, story log and a healthy-world verdict):
   `node scripts/soakRun.mjs soakWorld <seed> <days> [hop] [out]` (`soakJudge.ts` is the list; `soakVerdict` re-judges a record).
-- Town stores (`sim/places/placeGoods.ts`, `sim/stores.ts`, `rules.places.goods`): `PlaceBook.goods` is a place's common
-  store, kept up with the records' upkeep only while its folk are about (days since `fed`, at most `most`). Role
-  `yields` add to it, folk eat `eat` a day from its larder (dry: a `hungry` note and hungrier folk, who go hunting),
-  racks refill toward role `stock`. Errands with `store` categories bring their finds home; a row's `take` empties a
-  share, `bring` fills a share of what is lacking (sky traders). Crafters draw missing inputs from it. Prices
-  (`social/trade.ts` ask and bid) times `scarcity`: ((wanted+1)/(had+1))^`bite` within `price`. Check: `goodsSmoke.ts`.
+- Town stores (`sim/stores.ts`, `sim/places/placeGoods.ts`, `rules.places.goods`): a place's store is real chests, things with
+  `store.common` (`storehouse`, population `at: 'store'`: by a village's square, by a city's heart and each quarter's plaza,
+  `SiteLayout.stores`), holding its food, wares and silver (the purse: `purseOf`). Folk take from and put in only by hand
+  (`sim/ai/chores.ts`, behaviour `chores`, `ai.chore`): by day only (night puts a chore down) reap ripe crops near their haunt with the tool for them (role `tools`),
+  pick up what fell, haul their role's `yields` to the nearest store with one in hand, and fetch what their rack lacks
+  (`rackWants`: role stock + recipe inputs) back to it in hand; crafters work only from the rack. Each store catches up only
+  time nobody saw (`fed` gap over `unseen` hours, at most `most` days, its nearest folk): yields in, `eat` a day, racks filled.
+  Notes move goods and silver in the stores themselves (asleep too): errand finds and trade goods in, raids `take` a share.
+  Prices (`social/trade.ts`) times `scarcity` over the stores standing now. Robbing a store is a `took` like any. Check: `goodsSmoke.ts`.
 - Event quests (`sim/places/placeQuests.ts`, rows in `content/eventQuests.ts`, `rules.places.quests`): at upkeep a place
   whose folk are about turns its newest fresh unasked log event (raided, hungry, lost...) into one quest at a time
   (`PlaceBook.quest`), given by the first folk whose job a row names; reward set aside from the purse. Kinds: cull
@@ -184,10 +187,11 @@
   goods for the seller's coin at the seller's bid, then buys what it came for. Far off the note carries the goods into the
   store (no `bring` any more). Checks: `bandLiveSmoke`, `bandSmoke`, `goodsSmoke`.
 - Fields (check `fieldSmoke.ts`): a village layout's `fields` lays plots (`site.fields`, `villageFields`) of `crop` rows with
-  `between` furrows; farmers' routine word `field` puts them in one by day. A tile with `sown` (wheat, sprouts) burnt in a
-  place is kept in `b.burnt` as its furrow and sown again (tend `sow`, cost by material: earth costs grain); furrows grow
-  `later` to sprouts then wheat. Unsown spots cut roles with `fields` (`rules.places.goods.field` each). Ripe wheat reaps
-  to grain (`bake` makes bread). Raiders' `kindle` burns it on a place raid, not on an ambush (`raid.prey`).
+  `between` furrows; farmers' routine word `field` puts them in one by day, where they reap (chores). A `sown` tile burnt,
+  or cut where its ground has no `later` (wheat reaps to `reaped` earth), is kept in `b.burnt` as its furrow and sown
+  again (tend `sow`: the cost by material, earth = grain, fetched from the store `from` in hand first; mend fetches its
+  plank the same way); furrows grow `later` to sprouts then wheat. Unsown spots cut roles with `fields` (`goods.field` each)
+  in unseen time. Innkeepers bake grain into bread at the hearth (`trade.make`). Raiders' `kindle` burns it on a place raid, not on an ambush (`raid.prey`).
 - Travellers you meet (`sim/groupMarks.ts`, check `travellerLiveSmoke.ts`): a `show` journey (troupe) by day in a place
   safe enough plays the square (tend `perform`); free folk within `show.reach` gather in a ring to `watch`; the crowd
   (players count) is the take on its need and a `show` record row; far off the crowd is `most` x safety. The `revelry`

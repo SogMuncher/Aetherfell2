@@ -3,6 +3,7 @@ import type { Content, Entity, ItemId, Location, PlaceBook, SimContext, SimState
 import { GROUND_Z, countItem, removeItem } from '../../types';
 import { thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
+import { storeNear } from '../stores';
 
 /**
  * What happens there this tick (fires lit and burnt out, things smashed, deaths: ctx.heard and the kills) is sorted to
@@ -55,7 +56,12 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
   };
   for (const ev of ctx.heard) {
     if (ev.type === 'ignited') raise('douse', ev.x, ev.y, ev.z ?? GROUND_Z);
-    else if (ev.type === 'tileBroken') raise('look', ev.x, ev.y, ev.z ?? GROUND_Z);
+    else if (ev.type === 'tileBroken') {
+      // A crop cut where it will not grow back by itself (reaped wheat) is sown again; anything else broken is looked into.
+      const was = content.tiles[ev.tile];
+      if (was?.sown !== undefined && was.breaksInto !== undefined && !content.tiles[was.breaksInto]?.later) burnt(ctx, bookOf, ev.x, ev.y, ev.z ?? GROUND_Z, 0, ev.tile, false);
+      else raise('look', ev.x, ev.y, ev.z ?? GROUND_Z);
+    }
     else if (ev.type === 'burntOut' && ev.tile !== undefined) burnt(ctx, bookOf, ev.x, ev.y, ev.z ?? GROUND_Z, ev.shape ?? 0, ev.tile);
   }
   for (const k of state.queues.kills) {
@@ -102,7 +108,7 @@ function placeAt(ctx: SimContext, x: number, y: number): number {
 }
 
 /** A building part (or a crop) burnt out in a place: kept to mend (or sow again, if its material can be) and told of. */
-function burnt(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, x: number, y: number, z: number, shape: number, burned: number): void {
+function burnt(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, x: number, y: number, z: number, shape: number, burned: number, told = true): void {
   const { content } = ctx;
   const crop = content.tiles[burned]?.sown;
   const tile = crop ?? burned;
@@ -112,7 +118,7 @@ function burnt(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
   const b = place >= 0 ? bookOf(place) : undefined;
   if (!b) return;
   const spots = (b.burnt ??= []);
-  if (!spots.length) ctx.state.queues.places.push({ place, what: 'burnt' });
+  if (!spots.length && told) ctx.state.queues.places.push({ place, what: 'burnt' });
   if (spots.length / 5 < content.rules.after.mend.most) spots.push(x, y, z, shape, tile);
   b.mendAt ??= ctx.state.tick + ticksPerHour(content) / content.rules.after.mend.per;
 }
@@ -189,37 +195,51 @@ function graveSpot(ctx: SimContext, loc: Location, from: number): { x: number; y
   return undefined;
 }
 
-/** One burnt spot mended (its cost taken from the store) by someone sent to it; days behind with nobody about, the rest at once. */
+/** One burnt or reaped spot mended or sown by someone sent to fetch its cost from the store and do it; days behind with nobody about, the rest at once. */
 function mend(ctx: SimContext, place: number, b: PlaceBook): void {
   const { state, content } = ctx;
   const M = content.rules.after.mend;
   const spots = b.burnt ?? [];
   const gap = ticksPerHour(content) / M.per;
   const behind = Math.floor((state.tick - (b.mendAt ?? state.tick)) / gap);
-  for (let n = 0; n <= behind && spots.length; n++) {
+  // A spot that cannot be done yet (its ground not here, nothing in store for it) waits its turn at the back.
+  let waits = 0;
+  for (let n = 0; n <= behind && spots.length && waits < spots.length / 5; ) {
     const [x = 0, y = 0, z = 0, shape = 0, tile = 0] = spots;
-    if (!ctx.tiles.loaded(x, y)) return;
     const cost = costOf(content, tile);
-    if (!cost || (z !== GROUND_Z && ctx.matter.kind(x, y, z) !== -1)) {
+    if (!cost || (z !== GROUND_Z && ctx.tiles.loaded(x, y) && ctx.matter.kind(x, y, z) !== -1)) {
       spots.splice(0, 5);
       continue;
     }
-    if (countItem(b.goods ?? [], cost) < 1) return;
-    if (n === 0 && behind < 2) {
+    const live = n === 0 && behind < 2;
+    const store = ctx.tiles.loaded(x, y) ? storeNear(state, content, place, x, y, live) : undefined;
+    if (!store || countItem(store.stored ?? [], cost) < 1) {
+      spots.push(...spots.splice(0, 5));
+      waits++;
+      continue;
+    }
+    if (live) {
       const e = helpers(ctx, place, x, y, 1)[0];
       if (!e?.ai) return;
-      // A field is sown again (what grows by itself), a building mended.
-      e.ai.tend = { job: content.tiles[tile]?.later ? 'sow' : 'mend', place, x, y, z, shape, tile, until: state.tick + 20 * 60 };
+      // A field is sown again (what grows by itself), a building mended; what it takes is fetched from the store by hand.
+      e.ai.tend = { job: content.tiles[tile]?.later ? 'sow' : 'mend', place, x, y, z, shape, tile, item: cost, from: store.id, until: state.tick + 20 * 120 };
       e.ai.think = 0;
-    } else ctx.matter.restore(x, y, z, shape, tile);
-    removeItem(b.goods ?? [], cost, 1);
+    } else {
+      ctx.matter.restore(x, y, z, shape, tile);
+      removeItem(store.stored ?? [], cost, 1);
+    }
     spots.splice(0, 5);
     b.mendAt = state.tick + gap;
+    n++;
+    waits = 0;
   }
   if (!spots.length) {
     delete b.burnt;
     delete b.mendAt;
-    state.queues.places.push({ place, what: 'mended' });
+    // Told only when fire did it (sowing after the reaping is no news).
+    let fire = false;
+    for (const e of b.log) if (e.what === 'burnt' || e.what === 'mended') fire = e.what === 'burnt';
+    if (fire) state.queues.places.push({ place, what: 'mended' });
   }
 }
 

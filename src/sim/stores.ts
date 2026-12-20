@@ -1,9 +1,9 @@
-// Town stores: what a place's folk want on hand and how short of it they are; read by town records, trade prices and crafters
-import type { Content, Entity, ItemId, ItemStack, PlaceBook, SimState } from '../types';
-import { countItem } from '../types';
-import { itemDef } from '../content';
+// Town stores: a place's common stores (real chests its folk fill and take from by hand), what its folk want on hand and how short of it they are
+import type { Content, Entity, ItemId, ItemStack, SimState } from '../types';
+import { addItem, countItem, removeItem } from '../types';
+import { itemDef, thingDef } from '../content';
 
-/** What the folk of a place want on hand: their racks as their roles keep them, and a larder of food. */
+/** What the folk of a place want on hand: their racks as their roles keep them (and what their recipes take), and a larder of food. */
 export interface PlaceWants {
   folk: Entity[];
   want: Map<ItemId, number>;
@@ -12,8 +12,32 @@ export interface PlaceWants {
 
 export function wantsOf(c: Content, folk: Entity[]): PlaceWants {
   const want = new Map<ItemId, number>();
-  for (const f of folk) for (const s of (f.npc && c.roles[f.npc.role]?.stock) || []) want.set(s.id, (want.get(s.id) ?? 0) + s.count);
+  for (const f of folk) for (const [id, n] of rackWants(c, f)) want.set(id, (want.get(id) ?? 0) + n);
   return { folk, want, larder: Math.ceil(folk.length * c.rules.places.goods.eat * c.rules.places.goods.larder) };
+}
+
+/** What one seller keeps on the rack: their role's stock, and enough of what their recipes take to make `keep` of each. */
+export function rackWants(c: Content, f: Entity): Map<ItemId, number> {
+  const want = new Map<ItemId, number>();
+  const role = f.npc ? c.roles[f.npc.role] : undefined;
+  for (const s of role?.stock ?? []) want.set(s.id, (want.get(s.id) ?? 0) + s.count);
+  const mk = role?.trade?.make;
+  for (const id of mk?.recipes ?? []) {
+    for (const t of c.recipes[id]?.takes ?? []) {
+      // A recipe taking a kind (any grain) asks for the first raw item of that kind.
+      const item = t.item ?? (t.tag ? firstOfTag(c, t.tag) : undefined);
+      if (item && mk) want.set(item, Math.max(want.get(item) ?? 0, t.count * mk.keep));
+    }
+  }
+  return want;
+}
+
+const tagged = new WeakMap<Content, Map<string, ItemId | undefined>>();
+function firstOfTag(c: Content, tag: string): ItemId | undefined {
+  let m = tagged.get(c);
+  if (!m) tagged.set(c, (m = new Map()));
+  if (!m.has(tag)) m.set(tag, Object.keys(c.items).find((id) => c.items[id]?.tags?.includes(tag) && c.items[id]?.category !== 'food'));
+  return m.get(tag);
 }
 
 export const isFood = (c: Content, id: ItemId): boolean => itemDef(c, id)?.category === 'food';
@@ -25,6 +49,65 @@ export function foodIn(c: Content, goods: readonly ItemStack[]): number {
   return n;
 }
 
+// Every place's stores, found once a second (awake and asleep alike: a far place's store still fills and empties).
+const index = new WeakMap<SimState, { tick: number; by: Map<number, Entity[]> }>();
+
+/** A place's common stores (things with `store.common` that belong to it), standing now. */
+export function storesOf(state: SimState, c: Content, place: number): Entity[] {
+  let ix = index.get(state);
+  if (!ix || state.tick - ix.tick >= 20 || state.tick < ix.tick) {
+    const by = new Map<number, Entity[]>();
+    const add = (e: Entity): void => {
+      if (e.site === undefined || e.dead || !e.stored || !thingDef(c, e.def).store?.common) return;
+      const l = by.get(e.site);
+      if (l) l.push(e);
+      else by.set(e.site, [e]);
+    };
+    for (const e of state.entities.values()) add(e);
+    for (const l of state.asleep.values()) for (const e of l) add(e);
+    ix = { tick: state.tick, by };
+    index.set(state, ix);
+  }
+  return (ix.by.get(place) ?? []).filter((e) => !e.dead);
+}
+
+/** The store of a place nearest a spot; `awake` only one standing in the world now (one folk can walk to). */
+export function storeNear(state: SimState, c: Content, place: number, x: number, y: number, awake = false): Entity | undefined {
+  let best: Entity | undefined;
+  let bd = Infinity;
+  for (const e of storesOf(state, c, place)) {
+    if (awake && state.entities.get(e.id) !== e) continue;
+    const d = (e.pos.x - x) ** 2 + (e.pos.y - y) ** 2;
+    if (d < bd) [best, bd] = [e, d];
+  }
+  return best;
+}
+
+/** All that a place's stores standing in the world now hold, together. */
+export function goodsOf(state: SimState, c: Content, place: number): ItemStack[] {
+  const out: ItemStack[] = [];
+  for (const e of storesOf(state, c, place)) if (state.entities.get(e.id) === e) for (const s of e.stored ?? []) addItem(out, s.id, s.count);
+  return out;
+}
+
+/** The silver in all of a place's stores (its purse). */
+export function purseOf(state: SimState, c: Content, place: number): number {
+  let n = 0;
+  for (const e of storesOf(state, c, place)) n += countItem(e.stored ?? [], c.rules.currency);
+  return n;
+}
+
+/** Takes up to `n` of a thing out of a place's stores (fullest first); returns how many came out. */
+export function takeFrom(state: SimState, c: Content, place: number, id: ItemId, n: number): number {
+  let got = 0;
+  for (const e of storesOf(state, c, place).sort((a, z) => countItem(z.stored ?? [], id) - countItem(a.stored ?? [], id))) {
+    const k = Math.min(n - got, countItem(e.stored ?? [], id));
+    if (k > 0 && removeItem(e.stored ?? [], id, k)) got += k;
+    if (got >= n) break;
+  }
+  return got;
+}
+
 /** What a place wants of a thing (food: its larder), and what it has of it (in store, and on its folk's racks for wares). */
 export function shortage(c: Content, goods: readonly ItemStack[], w: PlaceWants, id: ItemId): { want: number; have: number } {
   if (isFood(c, id)) return { want: w.larder, have: foodIn(c, goods) };
@@ -33,31 +116,36 @@ export function shortage(c: Content, goods: readonly ItemStack[], w: PlaceWants,
   return { want: w.want.get(id) ?? 0, have };
 }
 
-/** How dear a thing is at a place from how short of it they are: 1 when they have what they want or keep none of it. */
-export function scarcity(c: Content, book: PlaceBook | undefined, w: PlaceWants, id: ItemId): number {
-  if (!book?.goods || id === c.rules.currency) return 1;
+/** How dear a thing is from how short of it the place is: 1 when they have what they want or keep none of it. */
+export function scarcity(c: Content, goods: readonly ItemStack[], w: PlaceWants, id: ItemId): number {
+  if (id === c.rules.currency) return 1;
   const G = c.rules.places.goods;
-  const { want, have } = shortage(c, book.goods, w, id);
+  const { want, have } = shortage(c, goods, w, id);
   if (want <= 0) return 1;
   return Math.max(G.price[0], Math.min(G.price[1], ((want + 1) / (have + 1)) ** G.bite));
 }
 
-// One look over the folk per place per tick, however many prices are asked (a trade box prices every line).
-const seen = new WeakMap<SimState, { tick: number; place: number; w: PlaceWants }>();
+// One look over the folk and stores per place per tick, however many prices are asked (a trade box prices every line).
+const seen = new WeakMap<SimState, { tick: number; place: number; w: PlaceWants; goods: ItemStack[] }>();
 
 /** The wants of the folk of a place who are about now (none: a place out of sight). */
 export function wantsAt(state: SimState, c: Content, place: number): PlaceWants {
-  const s = seen.get(state);
-  if (s && s.tick === state.tick && s.place === place) return s.w;
-  const folk: Entity[] = [];
-  for (const e of state.entities.values()) if (e.npc && !e.dead && e.npc.locationId === place && e.site !== undefined) folk.push(e);
-  const w = wantsOf(c, folk);
-  seen.set(state, { tick: state.tick, place, w });
-  return w;
+  return lookAt(state, c, place).w;
 }
 
-/** The price factor for a thing at the place a person lives (1 with no store there yet). */
+function lookAt(state: SimState, c: Content, place: number): { w: PlaceWants; goods: ItemStack[] } {
+  const s = seen.get(state);
+  if (s && s.tick === state.tick && s.place === place) return s;
+  const folk: Entity[] = [];
+  for (const e of state.entities.values()) if (e.npc && !e.dead && e.npc.locationId === place && e.site !== undefined) folk.push(e);
+  const out = { tick: state.tick, place, w: wantsOf(c, folk), goods: goodsOf(state, c, place) };
+  seen.set(state, out);
+  return out;
+}
+
+/** The price factor for a thing at the place a person lives (1 where no store stands). */
 export function dearAt(state: SimState, c: Content, npc: Entity, id: ItemId): number {
-  const book = npc.npc ? state.ledger?.books[npc.npc.locationId] : undefined;
-  return book?.goods && npc.npc ? scarcity(c, book, wantsAt(state, c, npc.npc.locationId), id) : 1;
+  if (!npc.npc || !storesOf(state, c, npc.npc.locationId).length) return 1;
+  const { w, goods } = lookAt(state, c, npc.npc.locationId);
+  return scarcity(c, goods, w, id);
 }

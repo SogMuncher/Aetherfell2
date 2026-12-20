@@ -33,13 +33,11 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
   }
 };
 
-/** A place's record, made on first need with a purse sized by the folk living there now. */
+/** A place's record, made on first need (its purse is the silver in its stores). */
 export function bookFor(ctx: SimContext, L: Ledger, loc: Location): PlaceBook {
   let b = L.books[loc.id];
   if (b) return b;
-  let folk = 0;
-  for (const e of ctx.state.entities.values()) if (e.site === loc.id && e.npc) folk++;
-  b = { coin: Math.round(Math.max(1, folk) * ctx.content.rules.places.purse), safety: 1, standing: 0, empty: [], log: [], kept: ctx.state.tick };
+  b = { safety: 1, standing: 0, empty: [], log: [], kept: ctx.state.tick };
   L.books[loc.id] = b;
   return b;
 }
@@ -52,16 +50,13 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   const b = bookFor(ctx, L, loc);
   // A deed heard of (news, a caravan's word) counts once at a place.
   if (n.of !== undefined && def.wanted === undefined && b.log.some((e) => e.what === n.what && e.of === n.of && e.by === n.by)) return;
-  if (def.take) b.coin = Math.round(b.coin * (1 - def.take));
-  if (def.coin) b.coin = Math.max(0, b.coin + def.coin);
   if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
   if (def.standing) b.standing = clamp(b.standing + def.standing, -1, 1);
   if (n.seat !== undefined && !b.empty.includes(n.seat)) b.empty.push(n.seat);
-  if (n.pay) b.coin += n.pay;
   if (def.buries && b.dead) b.dead = b.dead.filter((d) => d.name !== n.by);
   if (b.dead && !b.dead.length) delete b.dead;
   if (def.wanted !== undefined && n.by !== undefined) owe(b, n.by, def.wanted ? (n.fine ?? 0) : 0);
-  if (n.goods?.length || def.bring || (def.take && b.goods)) moveGoods(ctx, b, n, def);
+  if (n.goods?.length || def.take || def.coin || n.pay) moveGoods(ctx, n, def);
   if (!def.told) return;
   const day = state.weather.day;
   // The same thing by the same hand on the same day is one memory (a fight of many blows).

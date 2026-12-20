@@ -12,6 +12,7 @@ import { kindle, march } from './raiding';
 import { boardWith } from './crewing';
 import { arrest } from './watch';
 import { tend } from './tending';
+import { chores } from './chores';
 
 /**
  * The shared library of behaviours every creature brain picks from (content/living.ts).
@@ -172,6 +173,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   march,
   arrest,
   tend,
+  chores,
   mend,
   cover,
   lure,
