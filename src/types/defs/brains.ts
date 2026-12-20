@@ -71,6 +71,11 @@ export type BehaviourDef =
    */
   | { do: 'throw'; range: [number, number]; chance: number; anything?: boolean }
   /**
+   * Holding a launcher (a bow) with ammo for it in the bag, draws on an enemy `range` metres away with a clear line and
+   * looses when fully drawn, aimed high enough to carry: the very draw and loose a player makes.
+   */
+  | { do: 'shoot'; range: [number, number]; chance: number }
+  /**
    * Walks over to a big thing it can lift (crate, pot, barrel) within `within` metres and takes it up in
    * both hands, the same lift a player makes. Carrying one, it sets it down again now and then (`setDown`).
    */

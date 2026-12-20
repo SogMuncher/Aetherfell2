@@ -1,5 +1,5 @@
 import type { Content, GearRoll, Rng } from '../types';
-import { HAND_SLOT } from '../types';
+import { AMMO_SLOT, HAND_SLOT } from '../types';
 import { rollGear } from './gearItems';
 import { itemDef } from './itemDefs';
 
@@ -14,14 +14,15 @@ export function gearProblems(c: Content): string[] {
   if (t.regions[HAND_SLOT]) out.push(`gear region '${HAND_SLOT}': the hands are a slot of their own, not a body part`);
   if (!t.hand.at.length) out.push('gear hand: needs a box on the paperdoll');
   const families = new Set(Object.values(t.materials).map((m) => m.family));
-  const slotOk = (s: string): boolean => s === HAND_SLOT || !!t.regions[s];
+  const slotOk = (s: string): boolean => s === HAND_SLOT || s === AMMO_SLOT || !!t.regions[s];
   for (const [id, f] of Object.entries(t.forms)) {
     const w = `gear form '${id}'`;
     if (!slotOk(f.slot)) out.push(`${w}: unknown slot '${f.slot}'`);
-    if (f.slot === HAND_SLOT ? !f.weapon : f.armor === undefined) out.push(`${w}: held forms need a weapon, worn ones armor`);
+    if (f.slot === HAND_SLOT || f.slot === AMMO_SLOT ? !f.weapon : f.armor === undefined) out.push(`${w}: held forms need a weapon, worn ones armor`);
     if (!f.families.some((fam) => families.has(fam))) out.push(`${w}: no material is made of any of its families`);
     if (!(f.weight >= 0 && f.durability > 0 && (f.armor ?? 0) >= 0 && (f.weapon?.damage ?? 0) >= 0)) out.push(`${w}: numbers must be positive`);
     if (!f.parts.length) out.push(`${w}: needs at least one picture part`);
+    if (f.weapon?.shoots && !Object.values(t.forms).some((o) => o.ammo === f.weapon?.shoots?.ammo)) out.push(`${w}: looses '${f.weapon.shoots.ammo}' but no form is that ammo`);
   }
   for (const [id, m] of Object.entries(t.materials)) {
     if (!(m.material in c.materials)) out.push(`gear material '${id}': unknown material '${m.material}'`);

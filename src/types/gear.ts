@@ -4,12 +4,16 @@ import type { SwingDir } from './input';
 import type { MaterialId } from './defs';
 import type { ItemId } from './defs';
 import type { Surface, Vec3 } from './art';
+import type { FlightDef, ShootDef } from './defs/things';
 
 /** A part of a body that armour can cover (content/gear.ts: head, torso, arms, legs). */
 export type BodyRegionId = string;
 
 /** The slot for what is held in the hands. Gear made for it is swung; anything else put there is swung as it is. */
 export const HAND_SLOT = 'hand';
+
+/** Gear made to be loosed from a launcher (arrows): carried in the bag, never worn, and no hand roll picks it. */
+export const AMMO_SLOT = 'ammo';
 
 /** Where a piece of gear goes: a part of the body, or the hands. */
 export type GearSlot = BodyRegionId;
@@ -79,6 +83,8 @@ export interface GearWeaponBase {
   charge?: number;
   /** How it handles where that differs from its kind and weight (types/defs/handling.ts). */
   handling?: HandlingDef;
+  /** A launcher: its speed grows with the material's power and the make's `push` (draw weight). */
+  shoots?: ShootDef;
 }
 
 /**
@@ -102,10 +108,18 @@ export interface GearFormDef {
   parts: readonly string[];
   /** What pieces of this form work as when gathering or making (`ItemDef.tool`). */
   tool?: string;
+  /** Made this many at a time (arrows by the sheaf), with `needs` besides the worked material. */
+  batch?: { count: number; needs?: readonly { item: ItemId; count: number }[] };
+  /** Ammo for launchers of this kind (`ItemDef.ammo`). */
+  ammo?: string;
+  /** Flies point-first and lodges where it strikes (`ItemDef.flies`). */
+  flies?: FlightDef;
   /** Pieces stretched for this form, [forward, up, side] (a halberd's haft is far longer than an axe's). Item art is in metres, so this sets its true length. */
   grow?: Readonly<Record<string, Vec3>>;
   /** 0 (cloth) .. 1 (plates): how much of the picture is hard plate. Materials add to it. */
   plate: number;
+  /** Held this share of the way up from its foot (`ItemLook.grip`). */
+  grip?: number;
 }
 
 /** What gear can be made of. */
@@ -183,6 +197,10 @@ export interface GearMakeOption {
   /** Features switched on in its picture and where it is worn (content/itemWornArt.ts). */
   features?: readonly string[];
   stats?: Partial<Record<GearStatKey, number>>;
+  /** Strikes with this kind of harm instead of its form's (a broad arrowhead cuts, a blunt one bruises). */
+  kind?: DamageKind;
+  /** Effects on whatever it strikes (barbs make wounds bleed). */
+  hit?: readonly Effect[];
   /** How common it is (default 1). */
   rarity?: number;
 }
@@ -247,6 +265,8 @@ export interface GearRoll {
 export interface OutfitEntry {
   chance: number;
   roll: GearRoll;
+  /** Comes with this in the bag when rolled (a loot table: a bow's arrows). */
+  with?: string;
 }
 
 /** A request to change what a traveller wears or holds (an input, like using an item). */

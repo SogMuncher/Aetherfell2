@@ -198,6 +198,12 @@ export interface ViewmodelDef {
   block: { dirs: Readonly<Partial<Record<SwingDir, { x: number; y: number; z: number; roll: number }>>>; base: number; charge: number; damage: number; cap: number; shove: number; parry: number; flash: number; parryFlash: number };
   /** Sheathing and drawing (R): seconds for the whole move, and the pose at the hip the item dips to between. */
   stow: { time: number; pose: HandPose };
+  /**
+   * A launcher in hand (a bow): held at `rest`, raised and drawn toward `drawn` as the blow is wound up (it trembles once
+   * full, `strain`), and `kick`ed when let go. The nocked shaft lies from `cheek` (m from the eye) to the grip, its point
+   * `ahead` m past the grip undrawn, none at full draw, drawn `thin` of its picture's width.
+   */
+  shoot: { rest: HandPose; drawn: HandPose; strain: number; kick: number; cheek: { x: number; y: number; z: number }; ahead: number; thin: number };
   /** Throwing what is held (G): it is shown flung out by (`x`, `y`, `z`) m, tipped `pitch` rad, over `time` s, then gone. */
   fling: { x: number; y: number; z: number; pitch: number; time: number };
   /** Afloat, what is held hangs `low` of the way to the hip (eased at `ease`/s), out of the strokes, coming up at `up`/s when you swing, guard or wind up. */

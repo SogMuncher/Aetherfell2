@@ -46,12 +46,15 @@ export function makeEntity(content: Content, id: number, def: ThingId, x: number
  */
 export function dress(content: Content, e: Entity, rng: Rng): void {
   const d = content.things[e.def];
+  let withs: string[] = [];
   if (d?.outfit && !e.worn && !e.actor?.weapon) {
     const got = rollOutfit(content.gear, rng, d.outfit, d.wears ?? []);
     if (got.worn) e.worn = got.worn;
     if (got.held && e.actor) e.actor.weapon = got.held;
+    withs = got.with;
   }
   if (d?.carries && e.actor && e.actor.inventory.length === 0) for (const s of rollLoot(content, d.carries, rng, e.deep)) addItem(e.actor.inventory, s.id, s.count);
+  for (const l of withs) if (e.actor) for (const s of rollLoot(content, l, rng, e.deep)) addItem(e.actor.inventory, s.id, s.count);
   // A person's likes stray a little from their kind's, so no two act quite alike.
   if (d?.mind && e.ai && !e.ai.likes) {
     const spread = content.rules.people.spread;

@@ -16,7 +16,7 @@ import type { ArtDef, ArtId, ArtPart, Vec3, WornLook } from '../types';
  * bevels; a thinner, wider copy in the edge colour shows as the ground edge round them.
  */
 
-const WEAPON = { metal: ['@iron'], edge: ['#dfe4ea'], dark: ['#50545c'], fittings: ['@brass'], grip: ['@leather'], haft: ['@haft'], gem: ['#5ac8e6'], rune: ['@aether'] };
+const WEAPON = { metal: ['@iron'], edge: ['#dfe4ea'], dark: ['#50545c'], fittings: ['@brass'], grip: ['@leather'], haft: ['@haft'], gem: ['#5ac8e6'], rune: ['@aether'], feather: ['#d6cdb8'], string: ['#e4dcc0'] };
 const WRAP = '#2a1e14';
 const METAL = ['metal', 'edge', 'dark'];
 
@@ -48,6 +48,23 @@ const gem = (y: number, z: number): ArtPart => ({ shape: 'ball', at: [0, y, z], 
 const socket = (y: number, r = 0.042, h = 0.1): ArtPart[] => [part('cone', 'metal', [0, y, 0], [r, h, r]), part('drum', 'dark', [0, y + 0.006, 0], [r * 1.06, 0.006, r * 1.06])];
 /** A bar across the hilt (tilted to lie along forward). */
 const bar = (x: number, y: number, half: number, r: number, tilt = 90): ArtPart => part('drum', 'fittings', [x, y, 0], [r, half, r], { tilt });
+
+/** One limb of a bow from the grip up (`s` = 1) or down (-1): three tapering lengths bending back toward the string, a recurve flicking its tip out ahead. */
+const limb = (s: number, recurve = false): ArtPart[] => {
+  const y = (v: number): number => 0.5 + s * v;
+  const wood = (x: number, v: number, r: number, h: number, tilt: number): ArtPart => part('drum', 'metal', [x, y(v), 0], [r, h, r * 0.8], { tilt: s * tilt, surface: 'wood' });
+  return [
+    wood(-0.008, 0.15, 0.019, 0.09, -10),
+    wood(-0.04, 0.31, 0.015, 0.085, -22),
+    wood(-0.082, 0.43, 0.011, 0.045, -30),
+    part('ball', 'dark', [-0.104, y(0.465), 0], [0.012, 0.012, 0.012]),
+    ...(recurve ? [wood(-0.088, 0.49, 0.009, 0.032, 40)] : []),
+  ];
+};
+/** The stave's middle: a wrapped grip with an arrow rest on its left. */
+const BOW_GRIP: ArtPart[] = [part('drum', 'metal', [0, 0.5, 0], [0.022, 0.07, 0.018], { surface: 'wood' }), part('drum', 'grip', [0.002, 0.5, 0], [0.024, 0.05, 0.02])];
+/** An arrowhead's socket on the shaft, lashed on. */
+const lash = (y: number): ArtPart[] => [part('drum', 'dark', [0, y, 0], [0.013, 0.025, 0.013])];
 
 /** A haft: wood with a leather wrap where the hands go and a swelled butt; a staff may be shod in metal or end in a knob. */
 const HAFT: ArtPart[] = [
@@ -201,6 +218,18 @@ export const ITEM_WEAPON_ART: Record<ArtId, ArtDef> = {
     part('ball', 'metal', [0.085, 0.76, 0], [0.024, 0.024, 0.024]),
     part('ball', 'metal', [0, 0.9, 0.085], [0.024, 0.024, 0.024]),
   ]),
+  // Bows stand from the lower tip (up 0) to the upper (up 1), the stave ahead and the string behind (-forward).
+  'item.bowStave': weapon([...BOW_GRIP, ...limb(1), ...limb(-1)]),
+  'item.bowStave.recurve': weapon([...BOW_GRIP, ...limb(1, true), ...limb(-1, true)]),
+  'item.bowString': weapon([part('drum', 'string', [-0.104, 0.5, 0], [0.007, 0.465, 0.007], { surface: 'cloth' })]),
+  // Arrows stand from the nock (up 0) to the point; a picture 1 m across, so a 0.75 m shaft reads at its true length.
+  'item.shaft': weapon([part('drum', 'haft', [0, 0.37, 0], [0.011, 0.36, 0.011]), part('drum', 'dark', [0, 0.012, 0], [0.012, 0.012, 0.012])]),
+  'item.fletching': weapon([0, 120, 240].map((yaw): ArtPart => part('box', 'feather', [0, 0.1, 0], [0.028, 0.065, 0.003], { yaw, surface: 'cloth' }))),
+  'item.arrowHead': weapon([...lash(0.71), ...plate('cone', [0, 0.73, 0], [0.026, 0.07, 0.006])]),
+  'item.arrowHead.broad': weapon([...lash(0.71), ...plate('cone', [0, 0.73, 0], [0.045, 0.075, 0.006]), ...plate('cone', [0, 0.74, 0], [0.045, 0.018, 0.006], { tilt: 180 })]),
+  'item.arrowHead.bodkin': weapon([...lash(0.71), part('cone', 'metal', [0, 0.72, 0], [0.012, 0.1, 0.012], { yaw: 45 })]),
+  'item.arrowHead.barbed': weapon([...lash(0.71), ...plate('cone', [0, 0.74, 0], [0.024, 0.07, 0.006]), part('cone', 'metal', [-0.014, 0.75, 0], [0.008, 0.04, 0.006], { tilt: 160 }), part('cone', 'metal', [0.014, 0.75, 0], [0.008, 0.04, 0.006], { tilt: -160 })]),
+  'item.arrowHead.blunt': weapon([...lash(0.71), part('drum', 'metal', [0, 0.745, 0], [0.024, 0.03, 0.024]), part('ball', 'edge', [0, 0.775, 0], [0.022, 0.012, 0.022])]),
   'item.spearHead': weapon([
     ...socket(0.8),
     ...plate('cone', [0, 0.96, 0], [0.075, 0.07, 0.012], { tilt: 180 }),

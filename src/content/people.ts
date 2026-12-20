@@ -56,8 +56,9 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
   guard: person({
     name: 'guard',
     faction: 'village',
-    mind: { style: STYLES.soldier, reserve: [0.1, 0.35], likes: { fleeFire: 9, retreat: 8, mend: 7, follow: 6, cover: 5.5, arrest: 5.2, defend: 5, hunt: 4.5, heed: 4.2, tend: 3.8, sate: 3, errand: 3.5, march: 2.2, seek: 1.4, routine: 2, wander: 1 } },
+    mind: { style: STYLES.soldier, reserve: [0.1, 0.35], likes: { fleeFire: 9, retreat: 8, mend: 7, follow: 6, cover: 5.5, arrest: 5.2, defend: 5, hunt: 4.5, heed: 4.2, tend: 3.8, sate: 3, errand: 3.5, march: 2.2, seek: 1.4, routine: 2, wander: 1, shoot: 5.1 } },
     outfit: [
+      { chance: 0.35, roll: { region: 'hand', form: 'bow', qualities: ['common'] }, with: 'quiver' },
       { chance: 0.3, roll: { region: 'hand', form: 'halberd', materials: ['iron'], qualities: ['common'] } },
       { chance: 1, roll: { region: 'hand', form: 'spear', materials: ['iron', 'bronze'], qualities: ['common'] } },
       { chance: 1, roll: { region: 'torso', form: 'cuirass', materials: ['leather', 'iron'], qualities: ['common'] } },
@@ -103,6 +104,7 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
     mind: { style: STYLES.brawler, reserve: [0.3, 0.7], likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, cover: 5.5, lure: 5, heave: 4.6, throw: 4.3, hunt: 4, heed: 3.5, grab: 3, kindle: 2.8, smash: 2.5, lift: 2, march: 1.8, follow: 1.5, wander: 1 } },
     outfit: [
       { chance: 0.6, roll: { region: 'hand', form: 'axe', materials: ['iron', 'bronze'], qualities: ['crude', 'common'] } },
+      { chance: 0.25, roll: { region: 'hand', form: 'bow', qualities: ['crude', 'common'] }, with: 'quiver' },
       { chance: 1, roll: { region: 'hand', materials: ['metal'], qualities: ['crude', 'common'] } },
       { chance: 0.85, roll: { region: 'torso', materials: ['leather', 'iron', 'bronze'], qualities: ['crude', 'common'] } },
       { chance: 0.5, roll: { region: 'head', materials: ['leather', 'iron', 'bronze'], qualities: ['crude', 'common'] } },

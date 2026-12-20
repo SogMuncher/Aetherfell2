@@ -3,6 +3,7 @@ import { actorHandling, aimAngle, chargeTicks, dirAngle, dragAngle, lookDrag, fe
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld } from './meleeSurface';
 import { brandBlow } from './meleeBrand';
+import { looseFrom } from './meleeShoot';
 
 /** How hard a shove of weight 1 pushes, in m/s (the weapon's own push and the swing's knock scale it). */
 const KNOCK = 2.2;
@@ -82,7 +83,7 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
     // Chaining: a kept press cuts a landed swing's follow-through short, and the next blow begins this very tick.
     let chain = 0;
     const sw0 = a.swing;
-    if (p && sw0 && sw0.struck && !guard && !disabled && p.attackQueued !== undefined && state.tick - p.attackQueued <= rules.chain.buffer) {
+    if (p && sw0 && sw0.struck && !weapon?.shoots && !guard && !disabled && p.attackQueued !== undefined && state.tick - p.attackQueued <= rules.chain.buffer) {
       if (sw0.t >= sw0.strikeAt + Math.ceil(rules.chain.from * (sw0.recover - sw0.strikeAt)) && (a.sheet.stamina >= ch.begin || p.cheats?.endless)) {
         chain = (sw0.chain ?? 0) + 1;
         a.swing = null;
@@ -164,6 +165,10 @@ function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon:
   const rules = ctx.content.rules.combat;
   const sh = rowAt(rules.swings, angle);
   const frac = chargeFraction(ctx, held, hd, angle);
+  if (weapon?.shoots) {
+    looseFrom(ctx, e, weapon, weapon.shoots, frac, angle);
+    return;
+  }
   const slow = weapon?.speed ?? 1;
   const ang = hd ? feelAt(hd, angle) : undefined;
   const dir = nearestDir(angle);

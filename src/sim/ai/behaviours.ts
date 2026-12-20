@@ -2,7 +2,7 @@ import type { BehaviourDef, BehaviourKind, Entity } from '../../types';
 import { TICK_RATE } from '../../types';
 import { hauntNow, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
 import { type Senses, busy, clearShot, go, goVia, isEnemy, runAlong, runFrom } from './senses';
-import { grab, throwAt } from './handling';
+import { grab, shootAt, throwAt } from './handling';
 import { heaveAt, liftUp, smash } from './carrying';
 import { engage } from './tactics';
 import { cover, lure, mend } from './wiles';
@@ -179,6 +179,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   grab,
 
   throw: throwAt,
+  shoot: shootAt,
   lift: liftUp,
   heave: heaveAt,
   smash,

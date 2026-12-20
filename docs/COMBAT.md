@@ -33,6 +33,12 @@
   `rules.items.improvised`). Every item has durability (`rules.items.durability` by category); wear rides in the id
   (`id@wear`, `content/itemDefs.ts`). At 0 it breaks via `ctx.breakItem` (`sim/breakage.ts`): its `onBreak` burst + `into`.
   Thrown items take a blow when they strike (`physics/impacts.ts`). G (`throwHeld`) throws the held item or drops it when looking down.
+- Bows (`bow` form, `weapon.shoots`) and arrows (`arrow` form, slot `ammo`, `ammo`/`flies`/`batch` data; heads are a make pick with `kind`/`hit`):
+  drawing is the blow's charge; letting go (`sim/melee/meleeShoot.ts`) looses the first fitting ammo in the bag through the hands' own throw
+  (`ThrowAim.speed`), so it flies, strikes and breaks like any thrown item. A thrown item's harm = its blow x handling `thrown` x speed /
+  `rules.items.strikeSpeed`, with its kind and effects. Fast loose things move in short steps (physics). `flies` items lodge (`Entity.stuck`)
+  in walls, ground or a body (riding with it, falling when it dies or the wall goes) and are drawn along their line (render/entities/flightStrip.ts).
+  Brains `shoot` (sim/ai/handling.ts) with the same draw; outfits' `with` loot gives archers a quiver. Check: `bowSmoke`.
 - Handling (`content/handling.ts`, types `types/defs/handling.ts`): every weapon gets one flat `Handling`: per swing angle
   wind-up, swing time, damage (never above 1), knockback, stamina and optional damage kind (back of an axe = blunt), plus
   charge time, charge damage, stamina, hitstop, hitstun and thrown damage. Worked out from `rules.combat.handling` (profile per

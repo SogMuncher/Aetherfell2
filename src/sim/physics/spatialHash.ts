@@ -2,7 +2,7 @@
 import type { Entity, SpatialQuery } from '../../types';
 
 const CELL = 4;
-const lively = (e: Entity): boolean => !!e.actor || e.vel.x !== 0 || e.vel.y !== 0 || e.vz !== 0 || !!e.kb || e.heldBy !== null || e.thrownBy !== null || !!e.projectile || !!e.craft;
+const lively = (e: Entity): boolean => !!e.actor || e.vel.x !== 0 || e.vel.y !== 0 || e.vz !== 0 || !!e.kb || e.heldBy !== null || e.thrownBy !== null || !!e.projectile || !!e.craft || e.stuck?.in !== undefined;
 /** A small-integer key for a grid cell; cells 131 km apart share one, and near() checks distance anyway. */
 const key = (cx: number, cy: number): number => (cx & 0x7fff) * 0x8000 + (cy & 0x7fff);
 

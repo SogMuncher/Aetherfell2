@@ -1,6 +1,6 @@
-// Brain behaviours for hands: grabbing loose items into the bag and throwing them at enemies (the player's own pick-up and throw).
+// Brain behaviours for hands: grabbing loose items into the bag, throwing them at enemies and shooting a bow (the player's own pick-up, throw and draw).
 import type { BehaviourDef, ItemDef } from '../../types';
-import { itemDef, throwSpeed } from '../../content';
+import { actorHandling, chargeTicks, dirAngle, itemDef, itemWeapon, thingDef, throwSpeed } from '../../content';
 import { type Senses, clearShot, go, isEnemy } from './senses';
 
 type Def<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
@@ -49,3 +49,32 @@ export function throwAt(s: Senses, b: Def<'throw'>): boolean {
   me.actor.wantThrow = { item: pick.id, yaw, lift, power: 1 };
   return go(s, 'idle', null, foe.e.id);
 }
+
+/** Draws a launcher in hand on an enemy in range with a clear line and lets it go at full draw (actor.wantSwing + wantCharge, aimLift). */
+export function shootAt(s: Senses, b: Def<'shoot'>): boolean {
+  const { me, ctx } = s;
+  const a = me.actor;
+  const sh = a.weapon ? itemWeapon(ctx.content, a.weapon)?.shoots : undefined;
+  if (!sh || !a.inventory.some((st) => st.count > 0 && itemDef(ctx.content, st.id)?.ammo === sh.ammo)) return false;
+  const foe = s.seen.find((o) => isEnemy(s, o) && o.d >= b.range[0] && o.d <= b.range[1] && clearShot(s, o.e));
+  if (!foe) return false;
+  const drawing = !!a.charge || !!a.swing;
+  if (!drawing && !ctx.rng.chance(b.chance)) return false;
+  const dx = foe.e.pos.x - me.pos.x;
+  const dy = foe.e.pos.y - me.pos.y;
+  const flat = Math.max(0.5, Math.hypot(dx, dy));
+  const dz = foe.e.z + thingDef(ctx.content, foe.e.def).body.height * 0.6 - (me.z + ctx.content.rules.items.looseFrom);
+  // Straight at the chest, raised by the arc a full draw needs to carry that far; a steady hand, not a perfect one.
+  const lift = Math.atan2(dz, flat) + 0.5 * Math.asin(Math.min(1, (ctx.content.rules.gravity * flat) / (sh.speed * sh.speed)));
+  me.angle = Math.atan2(dy, dx);
+  a.aimLift = lift + ctx.rng.range(-AIM_WOBBLE, AIM_WOBBLE);
+  if (!drawing) {
+    const angle = dirAngle('thrust');
+    a.wantSwing = angle;
+    a.wantCharge = chargeTicks(ctx.content, actorHandling(ctx.content, thingDef(ctx.content, me.def), a.weapon), angle);
+  }
+  return go(s, 'idle', null, foe.e.id);
+}
+
+/** How far off (radians, either way) a creature's aim may be. */
+const AIM_WOBBLE = 0.025;

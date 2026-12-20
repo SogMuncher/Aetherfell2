@@ -82,6 +82,25 @@ export interface WeaponStats {
   charge?: number;
   /** How it handles, where it differs from what its damage kind and weight give (content/handling.ts). */
   handling?: HandlingDef;
+  /** A launcher (a bow): a drawn blow let go looses ammo from the bag instead of swinging. */
+  shoots?: ShootDef;
+}
+
+/** How a launcher looses: drawing it is the blow's charge, letting go sends the first fitting ammo in the bag along the look. */
+export interface ShootDef {
+  /** What it looses: items whose `ammo` is this. */
+  ammo: string;
+  /** Speed (m/s) at full draw. */
+  speed: number;
+  /** Share of that speed a quick tap still gives. */
+  tap: number;
+  /** Ticks to set the next one to the string (times the weapon's `speed`). */
+  nock: number;
+}
+
+/** Flies point-first (an arrow): drawn along its flight, and striking at `stick` m/s or more it lodges there (wall, ground or body) instead of bouncing. */
+export interface FlightDef {
+  stick: number;
 }
 
 /** A burst of effects around a point. */

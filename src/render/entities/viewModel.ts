@@ -16,6 +16,8 @@ import { ViewWork } from './viewWork';
 import { ViewSwingFx, type SwingColours } from './viewSwingFx';
 import { ViewBreath } from './viewBreath';
 import { itemWorldSize } from './itemArt';
+import { flightStrip } from './flightStrip';
+import { drawNock } from './viewNock';
 import { ViewMotes } from './viewFx';
 import { ViewFlame } from './viewFlame';
 import { arcAt, fromHand, mix, settle, smooth, swingIn, toHand } from './viewPose';
@@ -147,13 +149,33 @@ export class ViewModel {
     const dpit = (f.pitch - this.lastPitch) / dt;
     this.lastYaw = f.yaw;
     this.lastPitch = f.pitch;
-    const rest = fromHand(a.guard ? vm.guard : vm.rest);
+    // A launcher is held and drawn its own way (content/viewmodel.ts `shoot`), never swung along an arc.
+    const bow = item?.weapon?.shoots;
+    const rest = fromHand(bow ? vm.shoot.rest : a.guard ? vm.guard : vm.rest);
+    let nockDraw = -1;
     const cur = this.cur ?? (this.cur = { ...rest });
     let shake = 0;
     let glow = 0;
     const sw = a.swing;
     const c = a.charge;
-    if (sw) {
+    if (bow && (sw || c)) {
+      this.start = null;
+      this.aimS = 0;
+      this.lock.k *= Math.exp(-mo.home * dt);
+      if (c) {
+        const full = chargeTicks(CONTENT, actorHandling(CONTENT, thingDef(CONTENT, e.def), a.weapon), c.angle);
+        const frac = Math.min(1, (c.t + al) / Math.max(1, full));
+        settle(cur, mix(rest, fromHand(vm.shoot.drawn), smooth(frac)), mo.aim, dt);
+        shake = c.full ? vm.shoot.strain * (1 + Math.min(2, (c.t - full) / 20)) : 0;
+        nockDraw = frac;
+        this.swingT = -1;
+      } else if (sw) {
+        // Let go: the bow jumps in the hand, then comes down to be set again.
+        if (this.swingT < 0 || sw.t < this.swingT) this.kick.knock(vm.shoot.kick);
+        this.swingT = sw.t;
+        settle(cur, rest, mo.home, dt);
+      }
+    } else if (sw) {
       const arc = arcFor(vm, sw.angle);
       // A new swing sets off from wherever the hand was.
       if (!this.start || sw.angle !== this.swingAngle || sw.t < this.swingT) {
@@ -302,6 +324,21 @@ export class ViewModel {
     // --- The item itself, and the hand closed round it (warmed by its flame, which is drawn after).
     const look = armLook(e, vm.hands.arm);
     if (sprite) drawHeld(vp, sprite, warp, pts, pose, item, shown ?? '', look, vm, this.wrist, this.edge);
+    const nocked = bow && nockDraw >= 0 ? a.inventory.find((st) => st.count > 0 && itemDef(CONTENT, st.id)?.ammo === bow.ammo)?.id : undefined;
+    if (nocked && sprite) {
+      // The point rests at the grip as it is drawn on screen (the hand's own place, not the pose's), and runs back past the cheek.
+      const sh = vm.shoot;
+      const g = pts.hand ?? pts.mid;
+      const F = vm.focal * H;
+      const zt = pose.z + sh.ahead * (1 - smooth(nockDraw));
+      const tip = { x: ((g.x - W / 2) * zt) / F, y: (-(g.y - H / 2) * zt) / F + 0.02, z: zt };
+      const dx = tip.x - sh.cheek.x;
+      const dy = tip.y - sh.cheek.y;
+      const dz = tip.z - sh.cheek.z;
+      const len = Math.max(1e-3, Math.hypot(dx, dy, dz));
+      const L = flightStrip(nocked)?.length ?? 0.75;
+      drawNock(vp, nocked, { x: tip.x - (dx / len) * L, y: tip.y - (dy / len) * L, z: tip.z - (dz / len) * L }, tip, vm.focal, sh.thin, warp.r, warp.g, warp.b);
+    }
 
     // --- Light on top: the flame and its glow, a charged item's gleam.
     if (sprite && held?.flame) this.fire.paint(vp, pts.tip.x, pts.tip.y, warp.side / VIEW_ART, ((H / 200) * warp.side) / (H * 0.65), held, vm.flame, f.time, dt);

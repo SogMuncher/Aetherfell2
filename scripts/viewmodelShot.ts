@@ -253,5 +253,21 @@ for (const w of [null, 'gear:axe:iron:common']) {
   }
   delete me.worn;
 }
+// A bow: held low at rest, raised and drawn with an arrow on the string while the blow is wound up.
+{
+  const bow = 'gear:bow:yew:common~4242';
+  pose(bow, 'rest', 0);
+  me.actor!.inventory.push({ id: 'gear:arrow:iron:common~77', count: 3 });
+  const vm = new ViewModel();
+  check('a bow draws at rest', shot('bow_rest', false, true, vm) > 400);
+  const rest = surface.pixels.slice();
+  me.actor!.charge = { dir: 'thrust', angle: dirAngle('thrust'), look: { yaw: 0.3, pitch: 0 }, t: 40, hold: 0, full: true };
+  for (let k = 0; k < 30; k++) shot('bow_drawn', false, false, vm);
+  let changed = 0;
+  for (let i = 0; i < rest.length; i++) if (rest[i] !== surface.pixels[i]) changed++;
+  check('drawing a bow raises it with an arrow on the string', changed > 800, `${changed} pixels`);
+  me.actor!.charge = null;
+  me.actor!.inventory.length = 0;
+}
 console.log(failed === 0 ? 'viewmodelShot: all passed' : `viewmodelShot: ${failed} failed`);
 if (failed) throw new Error('viewmodel checks failed');

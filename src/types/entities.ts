@@ -74,6 +74,8 @@ export interface ActorData {
   wantGuard: boolean;
   /** Set by a controller together with `wantSwing`: ticks to wind the blow up before letting it go (0 = a quick one). */
   wantCharge?: number;
+  /** Set by a controller: how far above level (radians) a launcher in hand looses (a player's comes from the look). */
+  aimLift?: number;
   /** A blow being wound up. */
   charge?: ChargeState | null;
   /** Stats, skills, stamina, aether and runes: the same sheet for travellers and everyone else (types/player.ts). */
@@ -247,6 +249,8 @@ export interface Entity {
   towedBy?: number;
   /** Who last threw it (credited for what it breaks). */
   thrownBy: number | null;
+  /** Lodged where it struck (an arrow in a wall, the ground or a body), pointing along `d` (unit, the way it flew). */
+  stuck?: StuckState;
   /** A wanderer that picked something up: it never wanders off with it (it stays until someone gets it back). */
   took?: true;
   /** Ticks this entity has existed. */
@@ -302,4 +306,14 @@ export interface Entity {
   stored?: ItemStack[];
   /** A common store: tick its place last caught up the work done there unseen (sim/places/placeGoods.ts). */
   fed?: number;
+}
+
+/**
+ * Where a lodged thing sits. In a body (`in`), `at` is its place from the body's feet turned into the body's own frame
+ * (x ahead, y left) and `d` likewise, so it rides with the body; elsewhere `d` is in the world.
+ */
+export interface StuckState {
+  d: { x: number; y: number; z: number };
+  in?: number;
+  at?: { x: number; y: number; z: number };
 }

@@ -54,7 +54,7 @@ export function heldSprite(id: string, def: ItemDef | undefined): HeldSprite {
       }
     }
     if (!Number.isFinite(foot)) foot = 0;
-    s = { px, tipLen, hold: foot + (tipLen - foot) * CONTENT.gear.hand.hold.grip };
+    s = { px, tipLen, hold: foot + (tipLen - foot) * (def?.look?.grip ?? CONTENT.gear.hand.hold.grip) };
     sprites.set(id, s);
   }
   return s;

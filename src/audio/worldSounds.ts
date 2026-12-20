@@ -1,7 +1,7 @@
 // Sounds of things in the world: statuses, doors, throws, impacts, fire, water, jumps, pickups, chests, speech, thunder (split from gameAudio.ts)
 import type { SimEvent, SimState } from '../types';
 import { CONTENT, itemDef, thingDef, spellFor } from '../content';
-import { creak, fatigue, jit, murmur, talk, rnd, runeMotif, statusOn, step, strike, swing } from './sfx';
+import { creak, fatigue, jit, murmur, quiver, talk, rnd, runeMotif, statusOn, step, strike, swing } from './sfx';
 
 import type { GameAudio } from './gameAudio';
 import type { AudioEngine } from './engine';
@@ -58,6 +58,14 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       const mass = ent ? thingDef(CONTENT, ent.def).body.mass : 5;
       // Heavier things leave the hands with a deeper, slower whoosh.
       if (out) swing(e, out, t, { reach: 2, speed: Math.min(1.5, Math.max(0.5, Math.pow(10 / Math.max(0.5, mass), 0.25))), level: 0.1 });
+      break;
+    }
+    case 'lodge': {
+      const out = a.at(ev.x, ev.y, 30);
+      if (!out) break;
+      const cls = ev.soft ? 'flesh' : a.tiles ? CONTENT.materials[a.tiles.info(ev.x, ev.y).material]?.sound ?? 'wood' : 'wood';
+      strike(e, out, t, cls, { strength: Math.min(1, ev.speed / 45), mass: 0.4, weapon: 'pierce' });
+      if (!ev.soft) quiver(e, out, t, 0.03);
       break;
     }
     case 'impact': {
