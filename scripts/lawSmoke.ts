@@ -79,7 +79,8 @@ if (l && v) {
     for (let t = 0; t < 40 && guard.ai?.arrest; t++) run(sim, 1);
     check('not paid in time, the guard turns on you', !guard.ai?.arrest && (guard.ai?.feels?.[me.id] ?? 0) < -0.5, `${guard.ai?.feels?.[me.id]}`);
     if (guard.ai?.feels) delete guard.ai.feels[me.id];
-    place(guard, spot.x + 600, spot.y);
+    // Out of sight of the killings, but near enough to stay awake with the place (rules.sites.keep) for the last check.
+    place(guard, spot.x + 230, spot.y);
 
     // Killings: unseen, a body found; seen, murder.
     const kill = (e: Entity): void => {
