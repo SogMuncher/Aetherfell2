@@ -42,6 +42,12 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       if (Math.random() < 0.35 + ev.power * 0.5) a.say(ent, 'attack', (mine ? 0.5 : 0.9) * (0.7 + ev.power * 0.5), 30);
       break;
     }
+    case 'runeLinked': {
+      // Each rune drawn sounds its own note, so a spell drawn is a little tune anyone near can hear.
+      const out = a.at(ev.x, ev.y, 18, ev.z);
+      if (out) runeMotif(e, out, t, CONTENT, [ev.rune], a.keyRoot, ev.entity === localId ? 0.03 : 0.02);
+      break;
+    }
     case 'charge': {
       const out = a.at(ev.x, ev.y, 25, state.entities.get(ev.entity)?.z);
       if (!out) break;

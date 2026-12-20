@@ -20,6 +20,8 @@ export const magicSystem: SimSystem = (ctx: SimContext) => {
     const press = e.player ? e.player.input.cast : !!a.wantCast;
     a.wantCast = false;
     if ((e.player?.downed ?? 0) > 0 || isDisabled(content, e.status)) {
+      // A spell knocked out of the hand (staggered, frozen, felled) fizzles where everyone sees and hears it.
+      if (s.channel) ctx.emit({ type: 'fizzle', entity: e.id });
       delete s.channel;
       continue;
     }
@@ -39,7 +41,7 @@ export const magicSystem: SimSystem = (ctx: SimContext) => {
     if (!press) continue;
     const def = spellFor(content, spellKey(s.prepared));
     if (!def) {
-      if (e.player) ctx.emit({ type: 'notice', player: e.id, text: 'No spell prepared. Open your runebook (B).' });
+      if (e.player) ctx.emit({ type: 'notice', player: e.id, text: 'No spell prepared. Hold B to raise your runebook and draw one.' });
     } else if (s.mana < def.cost) ctx.emit({ type: 'fizzle', entity: e.id });
     else {
       s.channel = { spell: def.id, t: 0 };

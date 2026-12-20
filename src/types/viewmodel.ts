@@ -175,6 +175,8 @@ export interface ViewmodelDef {
      */
     eat: BringDef;
     take: BringDef;
+    /** The runebook raised (render/entities/viewRunes.ts): `time` x `rise` s to come up or go down, tipped `tip` rad open toward you. */
+    book: BringDef;
     follow: number;
     glow: number;
     shiver: number;

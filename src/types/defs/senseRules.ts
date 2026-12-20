@@ -12,6 +12,9 @@ export interface PaceRules {
   athletics: number;
   /** Share of walking speed while crouched. */
   crouch: number;
+  /** Share of walking speed while gathering a spell, and while drawing runes in a raised runebook. */
+  channel: number;
+  draw: number;
 }
 
 export interface SenseRules {

@@ -112,6 +112,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   darkPearl: { name: 'Dark pearl', category: 'material', weight: 0.1, value: 60, tint: 0x8a70c0 },
   /** Bought from an innkeeper it is bound to that inn: read it (a long while, standing unhurt) and the party is carried back there. */
   returnScroll: { name: 'Return scroll', category: 'tool', weight: 0.1, value: 35, tint: 0xe0d0a8, look: { form: 'scroll' }, channel: 240, binds: true, use: [{ type: 'travel' }] },
+  /** Carried, you can raise it and draw a new spell from the runes you know (hold B); lose it and your spell stays as it was. */
+  runebook: { name: 'Runebook', category: 'tool', weight: 0.9, value: 45, tint: 0x6a2c22, look: { form: 'book' }, tool: 'runebook' },
   /** Blow it to call the airship to you (it is built the first time); blow it again to send it somewhere new. */
   skyHorn: { name: 'Sky horn', category: 'tool', weight: 0.6, value: 40, tint: 0xd8c8a0, material: 'wood', look: { form: 'horn' }, calls: 'airship' },
   ...runeStones(),

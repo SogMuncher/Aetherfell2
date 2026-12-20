@@ -246,3 +246,19 @@ export interface StatusDef {
   /** Stays while its cause does, not for a time: shown without a countdown. */
   lasting?: true;
 }
+
+/**
+ * The runebook raised (input/runeDraw.ts, render/entities/viewRunes.ts): known runes float on one ring round where you
+ * looked, `step` rad apart (the ring at least `least`, at most `most` rad across its radius), a gap of one step between
+ * kinds. The pen links a rune it passes within `hit` rad of; it moves `pen` times the mouse's turn and stays within
+ * `reach` radii. Let go of the key within `tap` s without linking and the book opens on its pages instead.
+ */
+export interface RuneRingRules {
+  step: number;
+  least: number;
+  most: number;
+  hit: number;
+  pen: number;
+  reach: number;
+  tap: number;
+}

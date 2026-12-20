@@ -1,6 +1,7 @@
 import type { BodyRegionId, BreakDef, Content, Entity, HeldLightDef, ItemDef, ItemId, ThingDef, WeaponStats } from '../types';
 import { joinWear, splitWear, unbound } from '../types';
 import { gearItem } from './gearItems';
+import { spellFor, spellKey } from './spellcraft';
 
 /**
  * One way to read any item id: a table entry or a piece of gear, plus how worn this one is
@@ -86,10 +87,28 @@ export function weaponStats(c: Content, def: ThingDef, held: ItemId | null): Wea
   return (held ? itemWeapon(c, held) : null) ?? def.actor?.weapon ?? null;
 }
 
-/** The light an actor carries because of what it holds (a torch in the hand), if any. */
+/** The light an actor carries: what it holds (a torch in the hand), else the magic in its other hand (a spell gathering, runes drawn). */
 export function heldLight(c: Content, e: Entity): HeldLightDef | undefined {
   const w = e.actor?.weapon;
-  return w ? itemDef(c, w)?.light : undefined;
+  return (w ? itemDef(c, w)?.light : undefined) ?? handLight(c, e);
+}
+
+const handLights = new Map<string, HeldLightDef | null>();
+/** A gathering spell glows with its own light; runes being drawn glow fainter, in the colour of what they make so far. */
+function handLight(c: Content, e: Entity): HeldLightDef | undefined {
+  const s = e.actor?.sheet;
+  const id = s?.channel?.spell ?? (s?.drawing?.length ? spellKey(s.drawing) : '');
+  if (!s || !id) return undefined;
+  const key = `${s.channel ? 'c' : 'd'}${id}`;
+  let L = handLights.get(key);
+  if (L === undefined) {
+    // Runes that make no spell yet still glow with their elements.
+    const sp = spellFor(c, id) ?? spellFor(c, spellKey((s.channel ? [] : (s.drawing ?? [])).filter((r) => c.runes[r]?.essence)));
+    const k = s.channel ? 0.7 : 0.45;
+    L = sp ? { ...sp.light, radius: sp.light.radius * k, at: 1.3, flame: false } : null;
+    handLights.set(key, L);
+  }
+  return L ?? undefined;
 }
 
 /** The glider worn on the body, if any (the one that soars best, should several be worn). */

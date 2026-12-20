@@ -25,6 +25,8 @@ export function bodyPace(c: Content, e: Entity, o: { held: ThingDef | null; swim
   if (!o.feather && bodyLoad(c, e, o.held) > carryLimit(c, a.sheet)) k *= P.over;
   if (o.tow !== undefined) k *= o.tow;
   if (a.crouch) k *= P.crouch;
+  if (a.sheet.channel) k *= P.channel;
+  else if (a.sheet.drawing) k *= P.draw;
   if (o.ground !== undefined) k *= o.ground;
   return k * moveFactor(c, e.status);
 }
