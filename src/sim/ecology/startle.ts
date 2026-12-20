@@ -26,7 +26,7 @@ function loudness(ctx: SimContext, ev: SimEvent): number {
   const e = ctx.state.entities.get(ev.entity);
   if (!e) return 0;
   const speed = Math.hypot(e.vel.x, e.vel.y) / S.step.pace;
-  return Math.min(S.step.most, m * speed * (1 + wornWeight(ctx.content, e.worn) * S.step.worn) * (S.step.ground[ev.surface] ?? 1));
+  return Math.min(S.step.most, m * speed * (1 + wornWeight(ctx.content, e.worn) * S.step.worn) * (S.step.ground[ev.surface] ?? 1) * (e.actor?.crouch ? S.step.crouch : 1));
 }
 
 /** Runs after every other system of the tick has had its say, so every noise of the tick is heard. */

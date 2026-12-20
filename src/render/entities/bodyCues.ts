@@ -41,6 +41,7 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (e.player?.climbing) cues.add('climbing');
   if (a?.sheet.channel) cues.add('casting');
   if (a?.working) cues.add('working');
+  if (a?.crouch) cues.add('crouching');
   if (sidestep) cues.add('sidestep');
   // Staggered by a blow (hitstun): it reels back.
   for (const id in e.status) if ((e.status[id] ?? 0) > 0 && CONTENT.statuses[id]?.tags?.includes('stun')) cues.add('reeling');

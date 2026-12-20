@@ -41,6 +41,8 @@ export interface MaterialDef {
   yield?: YieldDef;
   /** How hard wheels roll over it (cart drag ×, default 1). */
   roll?: number;
+  /** Share of their pace feet keep walking on it (deep snow, soft sand; default 1). */
+  step?: number;
 }
 
 export interface LightDef {

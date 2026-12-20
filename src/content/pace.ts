@@ -11,9 +11,10 @@ export function bodyLoad(c: Content, e: Entity, held: ThingDef | null): number {
 
 /**
  * Share of its own walking speed a body moves at now: Athletics, deep water, a raised guard, a blow wound up, a load past
- * its limit (`feather` lifts that), a cart in tow (`tow`, its share), and its conditions.
+ * its limit (`feather` lifts that), a cart in tow (`tow`, its share), crouching, the ground underfoot (`ground`, sim/footing.ts
+ * step: snow, mud, wading) and its conditions.
  */
-export function bodyPace(c: Content, e: Entity, o: { held: ThingDef | null; swimming: boolean; tow?: number; feather?: boolean }): number {
+export function bodyPace(c: Content, e: Entity, o: { held: ThingDef | null; swimming: boolean; tow?: number; feather?: boolean; ground?: number }): number {
   const a = e.actor;
   if (!a) return moveFactor(c, e.status);
   const P = c.rules.pace;
@@ -23,5 +24,7 @@ export function bodyPace(c: Content, e: Entity, o: { held: ThingDef | null; swim
   if (a.charge != null) k *= c.rules.combat.charge.slow;
   if (!o.feather && bodyLoad(c, e, o.held) > carryLimit(c, a.sheet)) k *= P.over;
   if (o.tow !== undefined) k *= o.tow;
+  if (a.crouch) k *= P.crouch;
+  if (o.ground !== undefined) k *= o.ground;
   return k * moveFactor(c, e.status);
 }

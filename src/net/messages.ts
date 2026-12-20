@@ -58,6 +58,7 @@ export function cleanInput(raw: unknown): InputSnapshot {
     yaw: n(i.yaw),
     pitch: clamp(n(i.pitch)),
     sprint: b(i.sprint),
+    crouch: b(i.crouch),
     jump: b(i.jump),
     jumpHeld: b(i.jumpHeld),
     attack: b(i.attack),

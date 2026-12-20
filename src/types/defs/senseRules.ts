@@ -10,13 +10,17 @@ export interface PaceRules {
   held: number;
   /** Speed added per Athletics level above the first. */
   athletics: number;
+  /** Share of walking speed while crouched. */
+  crouch: number;
 }
 
 export interface SenseRules {
   /** Metres each kind of moment is heard at (listeners `BrainDef.startle` bolt within their own reach of it). */
   loud: Partial<Record<SimEvent['type'], number>>;
   /** A footstep is heard `loud.footstep` m at `pace` m/s, scaled by speed, `worn` per kg of armour and the ground's sound (`ground`), at most `most` m. */
-  step: { pace: number; worn: number; most: number; ground: Readonly<Record<string, number>> };
+  step: { pace: number; worn: number; most: number; ground: Readonly<Record<string, number>>; /** Share as loud crouched (on top of the slower pace). */ crouch: number };
+  /** Share of how far eyes make out a crouching body (by day, or `litSight` of its light by night). */
+  crouch: number;
   /** How far lights at a spot reach when asking how lit it is (metres; the largest light radius about). */
   lightReach: number;
 }

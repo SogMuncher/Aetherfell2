@@ -101,6 +101,36 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
     tilt: [8, 10, 8, 6],
     rise: [-0.05, -0.02, -0.05, -0.08],
   },
+  // Crouched and still: thighs up level, knees deep and apart, back bent over them, head up to look ahead.
+  stoop: {
+    when: ['crouching'],
+    unless: ['moving', 'swimming', 'airborne', 'climbing', 'gliding'],
+    frames: 2,
+    drive: 'time',
+    pace: 2.4,
+    roles: {
+      leg: [[-78, 0, -10], [-76, 0, -10]],
+      shin: [[112, 0, 0], [110, 0, 0]],
+      torso: [[28, 0, 0], [30, 0, 0]],
+      head: [[-22, 0, 0], [-24, 0, 0]],
+    },
+    rise: [-0.5, -0.49],
+  },
+  // Creeping along crouched: the legs keep their stride, low and bent, the back hunched over them.
+  creep: {
+    when: ['crouching', 'moving'],
+    unless: ['swimming', 'airborne', 'climbing', 'gliding'],
+    frames: 2,
+    drive: 'ground',
+    pace: 1.1,
+    roles: {
+      shin: [[70, 0, 0], [62, 0, 0]],
+      torso: [[32, 0, 0], [30, 0, 0]],
+      head: [[-24, 0, 0], [-22, 0, 0]],
+    },
+    stride: 0.6,
+    rise: [-0.36, -0.4],
+  },
   // In the air: knees tucked and arms up as it springs, opening out at the top, then arms out and legs reaching as it falls.
   jump: {
     when: ['airborne'],

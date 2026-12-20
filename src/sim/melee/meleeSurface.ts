@@ -1,6 +1,8 @@
 import type { Entity, SimContext, SwingState, WeaponStats } from '../../types';
 import { GROUND_Z } from '../../types';
 import { heldTool, rowAt, spotYield, takeBlows } from '../../content';
+import { heldMeets } from '../heldReact';
+import { openWater } from '../splash';
 
 /**
  * What is in the hands takes `loss` blows. Any item can be swung, so any item wears: when nothing
@@ -55,9 +57,13 @@ export function strikeSurface(ctx: SimContext, e: Entity, sw: SwingState, w: Wea
     const g = tiles.info(gx, gy);
     if (g.durability !== undefined && spotYield(content, g)?.tool === tool && Math.abs(tiles.ground(gx, gy) - e.z) < 1.2 && !ctx.matter.cellAt(gx, gy, e.z - 0.2)) hit = { x: gx, y: gy, tx: Math.floor(gx), ty: Math.floor(gy), tz: GROUND_Z };
   }
-  if (!hit) return;
+  if (!hit) {
+    if (sh.tip.low <= 0) tipToGround(ctx, e, w, reach);
+    return;
+  }
   const inf = ctx.matter.info(hit.tx, hit.ty, hit.tz);
   if (!inf) return;
+  touchSpot(ctx, e, w, hit.tx, hit.ty, hit.tz);
   const mat = content.materials[inf.material];
   const hard = mat?.hardness ?? 0.2;
   const surf = rules.surface;
@@ -97,4 +103,25 @@ export function strikeSurface(ctx: SimContext, e: Entity, sw: SwingState, w: Wea
       from: null,
     });
   }
+}
+
+/** What the weapon carries (a torch's fire) goes into the spot it strikes, and a fire there lights it in turn. */
+function touchSpot(ctx: SimContext, e: Entity, w: WeaponStats, x: number, y: number, z: number): void {
+  const carried = w.effects?.filter((f) => f.type !== 'damage');
+  if (carried?.length) ctx.state.queues.effects.push({ target: z === GROUND_Z ? { kind: 'tile', x, y } : { kind: 'cell', x, y, z }, effects: carried, source: e.id, from: { x: e.pos.x, y: e.pos.y } });
+  if (ctx.matter.get('fire', x, y, z) > 0) heldMeets(ctx, e, [{ type: 'heat', amount: 1 }], 1);
+}
+
+/** A blow that reaches below the feet with nothing in the way meets the ground in front (grass, a floor) or dips into the water there. */
+function tipToGround(ctx: SimContext, e: Entity, w: WeaponStats, reach: number): void {
+  const x = e.pos.x + Math.cos(e.angle) * reach * 0.75;
+  const y = e.pos.y + Math.sin(e.angle) * reach * 0.75;
+  const lvl = openWater(ctx.tiles, x, y);
+  if (lvl !== null && lvl > e.z - 0.3) {
+    heldMeets(ctx, e, [{ type: 'soak', amount: Infinity }], 1);
+    return;
+  }
+  const cell = ctx.matter.cellAt(x, y, e.z - 0.2);
+  if (cell) touchSpot(ctx, e, w, cell.x, cell.y, cell.z);
+  else if (Math.abs(ctx.tiles.ground(x, y) - e.z) < 1.2) touchSpot(ctx, e, w, Math.floor(x), Math.floor(y), GROUND_Z);
 }

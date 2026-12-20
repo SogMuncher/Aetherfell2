@@ -8,6 +8,7 @@ import { tendDoors } from './watch';
 import { pathWork } from './paths';
 import { flyStep } from './flocking';
 import { drive, facesFor, facesWhileStepping } from './gait';
+import { footing } from '../footing';
 import { crewStep } from './crewing';
 
 /**
@@ -49,7 +50,7 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
     const reach = weaponStats(ctx.content, def, a.weapon)?.reach ?? 1.4;
     const inArms = a.holding !== null ? ctx.state.entities.get(a.holding) : undefined;
     // The same pace rule as a traveller's: a full bag, plate, a crate in the arms, deep water or a raised guard slow it.
-    const base = (def.actor?.speed ?? 3) * bodyPace(ctx.content, e, { held: inArms ? thingDef(ctx.content, inArms.def) : null, swimming: !a.aloft && !!ctx.tiles.info(e.pos.x, e.pos.y).liquid && isSwimming(ctx.tiles, e.pos.x, e.pos.y, e.z) });
+    const base = (def.actor?.speed ?? 3) * bodyPace(ctx.content, e, { held: inArms ? thingDef(ctx.content, inArms.def) : null, swimming: !a.aloft && !!ctx.tiles.info(e.pos.x, e.pos.y).liquid && isSwimming(ctx.tiles, e.pos.x, e.pos.y, e.z), ground: a.onGround && !a.aloft ? footing(ctx, e).step : undefined });
 
     // Ways found this step are shared out (rules.lod.paths cells): once spent, the rest think next step instead of all at once.
     if (--ai.think <= 0 && pathWork() > ctx.content.rules.lod.paths) ai.think = 1;

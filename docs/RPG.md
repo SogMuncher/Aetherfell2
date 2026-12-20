@@ -240,5 +240,14 @@
 - Town trades (`content/rolesTown.ts`): a recipe's `staff` puts its roles to work there (living over the shop, at most
   the site's `staffed` buildings); `RoleDef.body` picks the creature (guards: `guard`, armed, likes defend/hunt), `sign` the shop sign.
 
+## Feet and crouching
+- `sim/footing.ts`: `step` (`MaterialDef.step` for snow, sand, peat, ash; soaked loose ground = mud; wading depth) goes
+  into `bodyPace` as `ground` for players and every brain; `keep` (ground slicker than `rules.footing.firm`: tile
+  `slide`, frost/blood) holds momentum in the player's walk and `ai/gait.ts drive`, so ice slides. Physics' `slideAt` lives there.
+- Crouch (hold X, `input.crouch` -> `actor.crouch`, any body): `bodyHeight` x `rules.crouch.height` for collisions,
+  eye and sight lines; `pace.crouch`, steps `senses.step.crouch` as loud (startle, sound), seen from `senses.crouch` of
+  the (lit) sight range (`ai/senses.ts`); stands up only with headroom.
+  Postures `stoop`/`creep` (cue `crouching`). Check: `footingSmoke.ts`.
+
 ## Checks
-`scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).
+`scripts/footingSmoke.ts`, `scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).

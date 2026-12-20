@@ -6,7 +6,7 @@ import { buildMaking } from './making';
 
 /** The key list under the menu, one line each (markup: keys in kbd tags). */
 const KEYS: readonly string[] = [
-  '<kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint',
+  '<kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · hold <kbd>X</kbd> to crouch',
   '<kbd>Space</kbd> jump · hold in the air to glide',
   '<kbd>LMB</kbd> swing · <b>hold</b> to wind up a heavy blow (costs stamina)',
   'mouse sideways = sweep that way · still = thrust · pull down = chop. Walls, doors and trees can be struck too',

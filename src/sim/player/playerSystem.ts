@@ -3,6 +3,7 @@ import { GROUND_Z, unpackSpot } from '../../types';
 import { bodyLoad, bodyPace, carryLimit, composeSpell, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
 import { climbChain } from './climbing';
 import { glideStep } from './gliding';
+import { footing } from '../footing';
 
 const JUMP_SPEED = 7.2;
 const STRIDE = 1.7;
@@ -71,9 +72,15 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     const towed = a.towing != null ? state.entities.get(a.towing) : undefined;
     const load = bodyLoad(content, e, heldDef);
     const tow = towed ? towSpeed(content, towed, tiles.info(towed.pos.x, towed.pos.y).material) : undefined;
-    let speed = (def.actor?.speed ?? 4) * bodyPace(content, e, { held: heldDef, swimming, tow, feather: !!p.cheats?.feather });
+    // Crouching down any time on your feet; standing up again only where there is room over your head.
+    const low = input.crouch && !swimming && !p.gliding && !manning;
+    if (low) a.crouch = true;
+    else if (a.crouch && roomToStand(ctx, e, def.body.height, def.body.radius)) delete a.crouch;
+    // Deep snow, sand, mud and water drag at the feet; on ice and frost they can't stop or turn at once.
+    const feet = a.onGround && !swimming ? footing(ctx, e) : null;
+    let speed = (def.actor?.speed ?? 4) * bodyPace(content, e, { held: heldDef, swimming, tow, feather: !!p.cheats?.feather, ground: feet?.step });
     const winding = a.charge != null;
-    const sprinting = input.sprint && a.sheet.stamina > 1 && len > 0.1 && !swimming && !winding;
+    const sprinting = input.sprint && !a.crouch && a.sheet.stamina > 1 && len > 0.1 && !swimming && !winding;
     if (sprinting) speed *= 1.7;
     if ((towed || load > limit / 2) && len > 0.1) a.sheet.skills.labour.xp += cr.xp;
     speed *= p.cheats?.speed ?? 1;
@@ -90,9 +97,14 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       // On a chain: the climbing rules set the speed.
     } else if (p.gliding && glide) {
       glideStep(e, glide, cos, sin, input.pitch, input.forward, state.weather.wind, updraft(ctx, e), dt);
-    } else if (a.onGround || swimming) {
+    } else if (swimming) {
       e.vel.x = mx * speed;
       e.vel.y = my * speed;
+    } else if (feet) {
+      const tx = mx * speed;
+      const ty = my * speed;
+      e.vel.x = tx + (e.vel.x - tx) * feet.keep;
+      e.vel.y = ty + (e.vel.y - ty) * feet.keep;
     } else {
       // In the air you keep your momentum (a leap, a fling off a plank) and can only push a little more along your keys.
       const m = Math.hypot(mx, my);
@@ -278,4 +290,13 @@ function jumpFrom(ctx: SimContext, e: Entity): void {
     ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: od.onJump, source: o.id, from: { x: o.pos.x - Math.cos(o.angle) * back, y: o.pos.y - Math.sin(o.angle) * back } });
     return;
   }
+}
+
+/** Whether a crouching body has the headroom to stand up where it is (no floor, beam or roof of the 3D layer in the way). */
+function roomToStand(ctx: SimContext, e: Entity, height: number, radius: number): boolean {
+  const vol = ctx.state.volume;
+  const r = radius * 0.5;
+  const z0 = e.z + height * ctx.content.rules.crouch.height;
+  const z1 = e.z + height;
+  return !(vol.solidBetween(e.pos.x - r, e.pos.y - r, z0, z1) || vol.solidBetween(e.pos.x + r, e.pos.y - r, z0, z1) || vol.solidBetween(e.pos.x - r, e.pos.y + r, z0, z1) || vol.solidBetween(e.pos.x + r, e.pos.y + r, z0, z1));
 }

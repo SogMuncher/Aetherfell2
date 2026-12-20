@@ -61,6 +61,8 @@ export interface ActorData {
   guard: SwingDir | null;
   /** Tick the guard went up — guarding just before a hit is a parry. */
   guardSince: number;
+  /** Crouched low (rules.crouch): shorter, slower, quieter, harder to see. */
+  crouch?: boolean;
   /** Things that want this actor dead stay mad for a while. */
   lastAttacker: number | null;
   onGround: boolean;
