@@ -43,8 +43,8 @@ export const REALMS: Record<RealmId, RealmDef> = {
       { thing: 'chest', chance: 0.8, at: 'middle', under: ['ruin', 'stones', 'city', 'hamlet'] },
       { thing: 'urn', chance: 0.7, at: 'wall', under: ['village', 'farmstead', 'hamlet', 'city'] },
       { thing: 'crate', chance: 0.6, at: 'wall', under: ['village', 'city', 'watchtower'] },
-      { thing: 'hexer', chance: 0.55, at: 'corner', under: ['ruin', 'stones', 'city'] },
-      { thing: 'raider', chance: 0.5, at: 'corner', under: ['ruin', 'hamlet', 'city'] },
+      { thing: 'hexer', chance: 0.55, at: 'corner', under: ['stones'] },
+      { thing: 'raider', chance: 0.5, at: 'corner', under: ['hamlet'] },
       { thing: 'wolf', chance: 0.4, at: 'wall', under: ['village', 'watchtower'] },
       // Far from any way out: vaults that want a key, and those who keep the keys.
       { thing: 'ruinChest', chance: 0.3, at: 'middle', deep: 0.5 },
