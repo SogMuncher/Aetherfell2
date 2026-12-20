@@ -258,6 +258,9 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
     const kx = ux * sh.knock.along + -sin * side * sh.knock.side;
     const ky = uy * sh.knock.along + cos * side * sh.knock.side;
     const mag = Math.hypot(kx, ky);
+    // Running or dropping into a blow carries the body's own speed into its harm (not its shove: knockback stays as tuned).
+    const along = (e.vel.x + (e.kb?.x ?? 0)) * ux + (e.vel.y + (e.kb?.y ?? 0)) * uy + Math.max(0, -e.vz) * rules.momentum.drop;
+    const rush = Math.min(rules.momentum.most, 1 + Math.max(0, along) * rules.momentum.per);
     const force = KNOCK * w.push * mag * ang.knock * (1 + frac * (rules.charge.push - 1));
     ctx.state.queues.effects.push({
       target: { kind: 'entity', id: o.id },
@@ -267,7 +270,7 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
         { type: 'push', force, lift: sh.knock.lift + frac * 0.6, angle: mag > 0.001 ? Math.atan2(ky, kx) : undefined },
         ...(w.effects ?? []),
       ],
-      scale: sh.damage * ang.damage * skill * (0.9 + ctx.rng.next() * 0.2),
+      scale: sh.damage * ang.damage * skill * rush * (0.9 + ctx.rng.next() * 0.2),
       full: sh.damage * ang.damage * prowess * hd.chargeDamage * 1.1,
       source: e.id,
       from: { x: e.pos.x, y: e.pos.y },

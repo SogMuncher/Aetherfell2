@@ -21,7 +21,7 @@
 - Guest foresight (`sim/foresight.ts` foreseen) moves us, the craft we are on (`craftOf`), its fittings and all aboard it
   (other crafts are drawn between updates like anything else), and runs our swings and wind-ups
   (melee; the blow's harm is thrown away, the host deals it); `GuestView.adopt` eases each foreseen thing by its own error.
-  Our own event kinds in `rules.coop.foresee` (swing, charge, steps, jump…) are heard at once and the host's copies dropped.
+  Our own event kinds in `rules.coop.foresee` (swing, charge, steps, jump…) are heard at once and the host's copies dropped; our blows (`hit`, `strike`) are matched first (`GuestView.felt`), so a blow foresight missed still shows.
 - Everything else (`net/timeline.ts`): kept updates are played back `rules.coop.behind` ticks (+ measured wobble) behind the
   host's clock (learned from arrivals), positions and blow/wind-up timers in between; others' events wait for that moment.
 - A guest's own ground: `sim/guestGround.ts` builds chunks round and ahead of it each tick by the host's budget (`loadAhead`).

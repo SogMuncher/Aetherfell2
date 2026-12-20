@@ -24,6 +24,16 @@ const EASE_WITHIN = 4;
 /** How much of the difference is kept after each update (the rest is corrected). */
 const EASE_KEEP = 0.6;
 
+/** Inputs past the host's answer a felt blow waits for the host's copy (its events can come after the update). */
+const FELT_KEEP = 20;
+
+/** What tells a foreseen blow and the host's copy of it apart: a body struck (and how it took it) or a wall's kind. */
+function feltKey(ev: SimEvent): string {
+  if (ev.type === 'hit') return `hit:${ev.target}:${ev.blocked}:${ev.parried}`;
+  if (ev.type === 'strike') return `strike:${ev.tile}`;
+  return ev.type;
+}
+
 /** Where a foreseen thing was drawn before an update. */
 interface Shown {
   x: number;
@@ -42,8 +52,11 @@ export class GuestView {
   private me: number | undefined;
   /** The craft we are on (it and all aboard it are foreseen with us). */
   private craft: number | undefined;
+  /** Blows of ours already felt by foresight (on a body or a wall), by input, until the host's copy is dropped. */
+  private felt: { key: string; seq: number }[] = [];
 
   reset(): void {
+    this.felt = [];
     this.unanswered = [];
     this.others.reset();
     this.me = undefined;
@@ -54,6 +67,7 @@ export class GuestView {
   tick(sim: Replica, playerId: string, input: InputSnapshot): SimEvent[] {
     if (sim.state.players[playerId] === undefined) return [];
     const heard = sim.predict(playerId, input);
+    for (const ev of heard) if (!('entity' in ev)) this.felt.push({ key: feltKey(ev), seq: input.seq });
     this.unanswered.push(input);
     if (this.unanswered.length > KEEP) this.unanswered.shift();
     return heard;
@@ -79,6 +93,15 @@ export class GuestView {
     for (const ev of events) {
       const who = 'entity' in ev ? ev.entity : undefined;
       if (who === this.me && kinds.includes(ev.type)) continue;
+      if (who === undefined && 'source' in ev && ev.source === this.me && kinds.includes(ev.type)) {
+        // The host's copy of a blow we already felt is dropped; one foresight missed (a dodge, a guard) still shows.
+        const key = feltKey(ev);
+        const i = this.felt.findIndex((f) => f.key === key);
+        if (i >= 0) {
+          this.felt.splice(i, 1);
+          continue;
+        }
+      }
       if (who !== undefined && who !== this.me) this.others.later(ev, now, CONTENT.rules.coop.behind);
       else at.push(ev);
     }
@@ -123,6 +146,7 @@ export class GuestView {
     if (!me?.player) return true;
     const answered = me.player.input.seq;
     this.unanswered = this.unanswered.filter((s) => s.seq > answered);
+    this.felt = this.felt.filter((f) => f.seq > answered - FELT_KEEP);
     for (const s of this.unanswered) sim.predict(playerId, s);
     // The host's truth plus our unanswered inputs is where things are now; small differences from what was drawn
     // are eased away over a few updates, each thing by its own difference (a deck and its riders move as one).

@@ -92,6 +92,12 @@ export interface RulesDef {
     hitstun: { status: StatusId; base: number; perDamage: number; charged: number; max: number };
     /** Hitstop: a solid blow freezes both bodies for a moment (ticks). */
     hitstop: { base: number; perDamage: number; charged: number; max: number; blocked: number; parried: number; kill: number };
+    /** The striker's own speed toward the foe (m/s, a drop counts `drop` of its fall) adds `per` of the blow's harm each, up to `most` times it. */
+    momentum: { per: number; drop: number; most: number };
+    /** A body shoved into a wall faster than `speed` (m/s) thuds: `harm` blunt per m/s over it (times its mass / 70), `strength` m/s makes the loudest thud. */
+    slam: { speed: number; harm: number; strength: number };
+    /** A blow from behind on one not fighting the striker does `damage` times as much and staggers `stun` times as long. */
+    unaware: { damage: number; stun: number };
     /** Striking walls, doors, trees and stone. */
     surface: {
       /** Hits of wear on a weapon per unit of hardness, by damage kind (missing = 1). */

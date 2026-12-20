@@ -1,12 +1,13 @@
 // A guest's foresight: one tick of its own traveller (and the craft it is on) by the host's rules, touching nothing else
 import { CONTENT } from '../content';
-import { type Entity, type InputSnapshot, type SimContext, type SimEvent, type SimState, emptyQueues } from '../types';
+import { type Entity, type InputSnapshot, type MatterAccess, type SimContext, type SimEvent, type SimState, emptyQueues } from '../types';
 import { SpatialHash, physicsSystem } from './physics';
 import { makeEntity } from './templates';
 import { makeRng } from './simState';
 import { playerSystem } from './player';
 import { craftMotion } from './craft';
 import { meleeSystem } from './melee';
+import { applyToEntity } from './effects/entityEffects';
 
 /**
  * Besides a guest's own traveller and what it holds, these move in its foresight: the craft it is on, what is fixed
@@ -16,6 +17,19 @@ import { meleeSystem } from './melee';
 export function foreseen(o: Entity, craft: number | undefined): boolean {
   if (craft === undefined) return false;
   return o.id === craft || o.ride?.craft === craft || o.aboard === craft;
+}
+
+/** How far round a swinging traveller (m, each way) bodies are copied into its foresight. */
+const NEAR = 6;
+
+/** The world as foresight sees it: read as it is, never written (a foreseen blow on a copy must not stain the real ground). */
+function still(m: MatterAccess): MatterAccess {
+  const v: MatterAccess = Object.create(m);
+  v.set = () => {};
+  v.setDoor = () => {};
+  v.setKind = () => {};
+  v.restore = () => {};
+  return v;
 }
 
 /** The craft a traveller is on, if any. */
@@ -36,15 +50,25 @@ export function foresee(base: SimContext, state: SimState, playerId: string, inp
   if (held) own.set(held.id, held);
   const craft = craftOf(e);
   for (const o of real.entities.values()) if (foreseen(o, craft)) own.set(o.id, o);
-  const mini: SimState = { ...real, entities: own, players: { [playerId]: e.id }, queues: emptyQueues(), tileChanges: new Set() };
+  // Mid-swing, copies of the bodies within reach stand in the foresight too, so a blow on them is felt at once (the copies are thrown away).
+  const near = new Map<number, Entity>();
+  if (e.actor?.swing) {
+    for (const o of real.entities.values()) {
+      if (own.has(o.id) || o.dead || !o.actor || Math.abs(o.pos.x - e.pos.x) > NEAR || Math.abs(o.pos.y - e.pos.y) > NEAR) continue;
+      near.set(o.id, structuredClone(o));
+    }
+  }
+  const all = near.size ? new Map([...own, ...near]) : own;
+  const mini: SimState = { ...real, entities: all, players: { [playerId]: e.id }, queues: emptyQueues(), tileChanges: new Set() };
   const query = new SpatialHash();
   const ctx: SimContext = {
     ...base,
     state: mini,
     query,
     rng: makeRng({ ...mini, rng: real.tick }),
+    matter: still(base.matter),
     emit: (ev) => {
-      if ('entity' in ev && ev.entity === e.id && kinds.includes(ev.type)) heard.push(ev);
+      if (kinds.includes(ev.type) && (('entity' in ev && ev.entity === e.id) || ('source' in ev && ev.source === e.id))) heard.push(ev);
     },
     heard: [],
     spawn: (thing, x, y, init) => makeEntity(CONTENT, -1, thing, x, y, init),
@@ -58,10 +82,14 @@ export function foresee(base: SimContext, state: SimState, playerId: string, inp
   }
   // Moving and swinging are foreseen (a blow's harm is only queued here and thrown away). Presses (use, grab, talk…) wait for the host's answer.
   e.player.input = { ...input, interact: false, grab: false, cast: false, prepare: null, useItem: null, dropItem: null, throwItem: null, pickUp: null, wear: null, choice: null, stow: null };
-  query.rebuild(own.values());
+  query.rebuild(all.values());
   playerSystem(ctx);
   meleeSystem(ctx);
   physicsSystem(ctx);
   craftMotion(ctx);
+  for (const r of mini.queues.effects) {
+    const o = r.swing && r.source === e.id && r.target.kind === 'entity' ? near.get(r.target.id) : undefined;
+    if (o) applyToEntity(ctx, o, r);
+  }
   return heard;
 }
