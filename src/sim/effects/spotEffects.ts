@@ -1,6 +1,7 @@
 import { type DamageKind, type Effect, type EffectRequest, GROUND_Z, type SimContext, unpackSpot } from '../../types';
 import { warm } from './temperature';
 import { gather, gatherStrike, spotYield } from '../../content';
+import { ownerOf } from '../whose';
 
 /** Blunt and magical force batters structures even without a swing (a bursting barrel, a thunder rune). */
 export function batters(e: Effect): boolean {
@@ -23,7 +24,7 @@ export function applyToSpot(ctx: SimContext, x: number, y: number, z: number, r:
   for (const eff of r.effects) {
     switch (eff.type) {
       case 'heat':
-        warm(ctx, x, y, z, eff.amount * scale * ctx.content.rules.temperature.perHeat);
+        warm(ctx, x, y, z, eff.amount * scale * ctx.content.rules.temperature.perHeat, r.source ?? undefined);
         break;
       case 'soak': {
         if (matter.get('fire', x, y, z) > 0) {
@@ -56,8 +57,8 @@ export function applyToSpot(ctx: SimContext, x: number, y: number, z: number, r:
         const dx = x + 0.5 - r.from.x;
         const dy = y + 0.5 - r.from.y;
         const d = Math.hypot(dx, dy) || 1;
-        ignite(ctx, Math.floor(x + 0.5 + (dx / d) * 1.5), Math.floor(y + 0.5 + (dy / d) * 1.5), z, 1);
-        ignite(ctx, Math.floor(x + 0.5 + (dx / d) * 2.5), Math.floor(y + 0.5 + (dy / d) * 2.5), z, 1);
+        ignite(ctx, Math.floor(x + 0.5 + (dx / d) * 1.5), Math.floor(y + 0.5 + (dy / d) * 1.5), z, 1, r.source ?? undefined);
+        ignite(ctx, Math.floor(x + 0.5 + (dx / d) * 2.5), Math.floor(y + 0.5 + (dy / d) * 2.5), z, 1, r.source ?? undefined);
         break;
       }
       case 'spawn':
@@ -100,16 +101,19 @@ export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amo
     matter.setKind(cx, cy, k, inf.breaksInto);
   }
   if (door && z === GROUND_Z) ctx.tiles.setDoor(x, y, 0);
-  ctx.emit({ type: 'tileBroken', x, y, z, tile: inf.code });
+  ctx.emit({ type: 'tileBroken', x, y, z, tile: inf.code, ...(source !== null ? { by: source } : {}) });
   const drops = yd ? gather(content, yd, by, ctx.rng) : [];
   if (!drops.length) return;
+  // What a place's field or house gives is still the place's: taking it up is theft (sim/social/law.ts).
+  const own = ownerOf(ctx, x, y, z, inf.code);
+  const site = own >= 0 ? own : undefined;
   // Broken into more rock (a vein into hewn rock), what it gave falls out at the face that was struck, not inside it.
   if (by && (z === GROUND_Z ? ctx.tiles.blocked(x + 0.5, y + 0.5) : matter.solid(x, y, z))) {
     const dx = by.pos.x - (x + 0.5);
     const dy = by.pos.y - (y + 0.5);
     const l = Math.hypot(dx, dy) || 1;
-    ctx.dropItems(x + 0.5 + (dx / l) * 0.9, y + 0.5 + (dy / l) * 0.9, by.z + 0.3, drops);
-  } else ctx.dropItems(x + 0.5, y + 0.5, z === GROUND_Z ? ctx.tiles.ground(x + 0.5, y + 0.5) + 0.3 : z + 0.5, drops);
+    ctx.dropItems(x + 0.5 + (dx / l) * 0.9, y + 0.5 + (dy / l) * 0.9, by.z + 0.3, drops, site);
+  } else ctx.dropItems(x + 0.5, y + 0.5, z === GROUND_Z ? ctx.tiles.ground(x + 0.5, y + 0.5) + 0.3 : z + 0.5, drops, site);
 }
 
 /** Wear from blows mends a little as time goes by — on the ground and in the walls alike. */
@@ -125,7 +129,7 @@ export function mendWear(ctx: SimContext): void {
 }
 
 /** Fire needs fuel (or oil) and dryness, wherever it is. Amount below 1 is a chance. */
-export function ignite(ctx: SimContext, x: number, y: number, z: number, amount: number): boolean {
+export function ignite(ctx: SimContext, x: number, y: number, z: number, amount: number, by?: number): boolean {
   const { state, matter } = ctx;
   const inf = matter.info(x, y, z);
   if (!inf) return false;
@@ -138,7 +142,7 @@ export function ignite(ctx: SimContext, x: number, y: number, z: number, amount:
   if (matter.wetness(x, y, z) > (oil > 0 ? 230 : 140)) return false;
   if (amount < 1 && !ctx.rng.chance(amount)) return false;
   matter.set('fire', x, y, z, oil > 0 ? 200 : 110);
-  ctx.emit({ type: 'ignited', x, y, z });
+  ctx.emit({ type: 'ignited', x, y, z, ...(by !== undefined ? { by } : {}) });
   void state;
   return true;
 }

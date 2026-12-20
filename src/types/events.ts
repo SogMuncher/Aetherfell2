@@ -12,7 +12,7 @@ export type SimEvent =
   | { type: 'volumeChanged'; brick: VolumeBrickData }
   /** The party went to another realm: everything in view is a different place now (friends are sent the new world). */
   | { type: 'realmChanged'; realm: string; x: number; y: number }
-  | { type: 'ignited'; x: number; y: number; z?: number }
+  | { type: 'ignited'; x: number; y: number; z?: number; by?: number }
   /** `tile` and `shape` are what stood there (a cell's shape; 0 on the ground). */
   | { type: 'burntOut'; x: number; y: number; z?: number; tile?: number; shape?: number }
   | { type: 'doused'; x: number; y: number; z?: number }
@@ -22,7 +22,7 @@ export type SimEvent =
   | { type: 'hit'; target: number; source: number; damage: number; blocked: boolean; parried: boolean; x: number; y: number; z: number; dir?: SwingDir; /** The swing's analog angle (radians, see SwingDir). */ angle?: number; power?: number; /** Ticks of hitstop. */ hold?: number; killed?: boolean; /** The blow's shove (m/s, along the ground). */ knock?: { x: number; y: number }; /** Body part struck (x, y, z are on it). */ region?: string }
   /** A weapon struck a wall, door, tree or stone. */
   | { type: 'strike'; /** Who swung. */ source: number; x: number; y: number; z: number; tile: number; material: string; weapon: DamageKind; power: number; recoil: boolean }
-  | { type: 'tileBroken'; x: number; y: number; tile: number; z?: number }
+  | { type: 'tileBroken'; x: number; y: number; tile: number; z?: number; by?: number }
   | { type: 'death'; entity: number; def: ThingId; x: number; y: number }
   | { type: 'spellCast'; entity: number; spell: SpellId; x: number; y: number }
   | { type: 'spellBurst'; spell: SpellId; x: number; y: number; z: number }
@@ -79,6 +79,8 @@ export type SimEvent =
   | { type: 'stole'; entity: number; owner: string; x: number; y: number }
   /** A traveller took something belonging to a place (a thing it set out, `site`): theft if its folk see it (sim/social/law.ts). */
   | { type: 'took'; entity: number; place: number; item: ItemId; count: number; x: number; y: number; z: number }
+  /** Someone used a place's thing that makes a home (lay in its bed): the law hears it as `use` (rules.law.crimes). */
+  | { type: 'used'; entity: number; place: number; x: number; y: number; z: number }
   /** An item broke (in the hands or flying into something). */
   | { type: 'itemBroke'; item: ItemId; x: number; y: number; z: number; /** The loose item that broke, if it was one. */ entity?: number }
   | { type: 'glide'; entity: number; open: boolean }

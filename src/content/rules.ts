@@ -190,7 +190,19 @@ export const RULES: RulesDef = {
   places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, reach: 60, keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
     goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, bite: 0.6, price: [0.75, 1.8] },
     quests: { fresh: 3, stale: 4, reach: 14 } },
-  law: { see: 18, dark: 0.45, fine: 3, least: 10, blood: 250, call: 70, wait: 25, shun: -0.5, carry: 3, every: 40, heard: { killed: 'heardKilled', pilfered: 'heardThieved' }, deeds: { murdered: 'killed', thieved: 'pilfered' }, watch: ['guard'] },
+  law: {
+    see: 18, dark: 0.45, least: 10, hush: 600, again: 'fined', call: 70, wait: 25, shun: -0.5, carry: 3, every: 40,
+    crimes: {
+      killed: { on: 'kill', record: 'murdered', fine: 250, unseen: 'slain', journal: true },
+      pilfered: { on: 'take', record: 'thieved', worth: 3 },
+      smashed: { on: 'break', record: 'vandal', fine: 15 },
+      burned: { on: 'burn', record: 'arson', fine: 80 },
+      trespass: { on: 'use', record: 'trespass', fine: 10 },
+    },
+    heard: { killed: 'heardKilled', pilfered: 'heardThieved', smashed: 'heardVandal', burned: 'heardArson' },
+    deeds: { murdered: 'killed', thieved: 'pilfered', vandal: 'smashed', arson: 'burned' },
+    watch: ['guard'],
+  },
   after: {
     every: 20, answer: 40,
     douse: { near: 2.4, reach: 2, crew: 3, soak: 1 },
