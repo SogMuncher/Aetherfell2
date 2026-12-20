@@ -134,7 +134,7 @@ export const FILLS_PER_TICK = 12;
  * Fills a place with its people and things, a few a tick (`loc.filled` counts how far it got, so a save mid-way carries on);
  * true once all are in. `here` limits it to the spots of one patch (a vast place fills as it goes up).
  */
-export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here: (x: number, y: number) => boolean = () => true): boolean {
+export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here: (x: number, y: number) => boolean = () => true, below = false): boolean {
   const def = ctx.content.sites[site.kind];
   if (!def) return true;
   const from = loc.filled ?? 0;
@@ -154,8 +154,8 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
     loc.filled = stop ? k : undefined;
     return !stop;
   };
-  // The population list, as data.
-  for (const [ei, entry] of def.population.entries()) {
+  // The population list, as data (the land's: below, the fallen place keeps only its folk).
+  for (const [ei, entry] of below ? [] : def.population.entries()) {
     const p = entry.place;
     const slots = p.at === 'house' ? site.houses.map((_, i) => i).filter((i) => i >= p.first && (i - p.first) % p.every === 0) : p.at === 'store' ? storeSpots(site).map((_, i) => i) : [-1];
     for (const houseIdx of slots) {
@@ -180,7 +180,7 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
   // Signposts and shop signs, reading what the layout wrote on them.
   if (!mine()) {
     if (stop) return done();
-  } else for (const sg of site.signs) if (here(sg.x, sg.y)) place(ctx, sg.thing, sg.x, sg.y, { site: loc.id, label: fillText(sg.text, { place: loc.name }) });
+  } else for (const sg of below ? [] : site.signs) if (here(sg.x, sg.y)) place(ctx, sg.thing, sg.x, sg.y, { site: loc.id, label: fillText(sg.text, { place: loc.name }) });
   // Where each kind of building stands (outside its door), for giving directions; the nearest to the middle of each kind.
   const sq = { x: site.square.x + 0.5, y: site.square.y + 0.5 };
   const landmarks: Record<string, { x: number; y: number }> = { square: sq };
@@ -197,13 +197,15 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
   }
   loc.landmarks ??= landmarks;
   // Only those whose home is in `here` take a turn of the tick's share (the rest of a vast place's folk cost nothing).
-  for (const [idx, st] of seatsOf(ctx, site).entries()) {
+  const hearth = below ? def.under?.folk?.hearth : undefined;
+  for (const [idx, st] of seatsOf(ctx, site, below).entries()) {
     if (!here(st.h.geometry.home.x, st.h.geometry.home.y)) continue;
     if (!mine()) {
       if (stop) return done();
       continue;
     }
     settle(ctx, loc, site, st.role, st.h, idx);
+    if (hearth) place(ctx, hearth, st.h.geometry.out.x + 0.5, st.h.geometry.out.y + 0.5, { site: loc.id });
     made++;
   }
   return done();
@@ -213,9 +215,16 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
  * A place's folk in order (each one's seat): one villager per house, taking the site's roles in turn; then the staff of
  * each workplace, who live over the shop. What each role sells, asks and wears, and the body it has, is data.
  */
-function seatsOf(ctx: SimContext, site: SiteLayout): { role: string; h: House }[] {
-  const roles = ctx.content.sites[site.kind]?.villagers ?? [];
+function seatsOf(ctx: SimContext, site: SiteLayout, below: boolean): { role: string; h: House }[] {
   const out: { role: string; h: House }[] = [];
+  if (below) {
+    const folk = ctx.content.sites[site.kind]?.under?.folk;
+    if (!folk) return out;
+    let n = 0;
+    for (const h of site.houses) if (((h.structure.seed >>> 3) % 1000) / 1000 < folk.share) out.push({ role: folk.roles[n++ % folk.roles.length] ?? 'farmer', h });
+    return out;
+  }
+  const roles = ctx.content.sites[site.kind]?.villagers ?? [];
   if (roles.length > 0) for (const [idx, h] of site.houses.entries()) out.push({ role: roles[idx % roles.length] ?? 'farmer', h });
   for (const h of site.workplaces) {
     const staff = ctx.content.structures[h.building]?.staff;
@@ -229,8 +238,8 @@ function seatsOf(ctx: SimContext, site: SiteLayout): { role: string; h: House }[
 }
 
 /** Folk a save left out (nothing lasting about them) moving back in round `here`, a few a tick, remade from the seed. */
-export function refill(ctx: SimContext, loc: Location, site: SiteLayout, here: (x: number, y: number) => boolean): void {
-  const seats = seatsOf(ctx, site);
+export function refill(ctx: SimContext, loc: Location, site: SiteLayout, here: (x: number, y: number) => boolean, below = false): void {
+  const seats = seatsOf(ctx, site, below);
   let made = 0;
   loc.dropped = (loc.dropped ?? []).filter((idx) => {
     const st = seats[idx];

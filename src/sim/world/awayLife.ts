@@ -109,6 +109,8 @@ function home(ctx: SimContext, e: Entity, def: ErrandDef): void {
 /** Who of a place may set out now, and on what: the errand their needs, job and likes draw them to most, if it has a way. */
 function sendOut(ctx: SimContext, loc: Location, folk: Entity[], room: number): number {
   const { content, state } = ctx;
+  // Every errand's way starts out on the land (roads, the wild, a barrow down), so folk who live below stay below.
+  if (content.realms[state.realm]?.ground !== 'surface') return 0;
   const r = makeRng({ rng: (state.seed ^ Math.imul(loc.id + 1, 0x27d4eb2d) ^ state.tick) | 0 });
   let sent = 0;
   for (let tries = 0; tries < content.rules.life.send * 3 && sent < Math.min(room, content.rules.life.send) && folk.length; tries++) {

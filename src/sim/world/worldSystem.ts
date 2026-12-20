@@ -129,25 +129,26 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       // Far away a vast place's patch index goes (it is worked out again from the plan if the party comes back).
       if (nearest - loc.radius > ctx.content.rules.sites.warm) (patches.delete(loc.id), near.delete(loc.id));
       const ruin = landed ? 0 : (ctx.content.sites[loc.kind]?.under?.ruin ?? 0);
+      const folk = landed || (ruin > 0 && !!ctx.content.sites[loc.kind]?.under?.folk);
       // A place wider than the fill distance (a megacity) goes up a patch at a time round the players, and fills as it goes.
       if (loc.radius > fill && nearest - loc.radius < fill) {
         const site = siteOf(loc);
-        if (site) risePatch(ctx, loc, site, patchesOf(loc.id, site), players, fill, landed ? 0 : ruin > 0 ? ruin : -1, landed, tiles, budget);
+        if (site) risePatch(ctx, loc, site, patchesOf(loc.id, site), players, fill, landed ? 0 : ruin > 0 ? ruin : -1, folk, !landed, tiles, budget);
       }
       // A place goes up only once the ground under it is built (a few rows a step, from `sites.stage` out, so it is ready
       // as the party arrives), never in one long step; one someone already stands in (arrived by a jump) cannot wait.
       else if (!loc.populated && nearest - loc.radius < ctx.content.rules.sites.stage && loadArea(state, tiles, loc.pos, loc.radius, nearest < loc.radius ? { ...budget, left: Infinity } : budget) && nearest - loc.radius < fill) {
         const site = siteOf(loc);
         // Buildings go up first, a few every tick; people and things move in once they stand.
-        // Below the land a place is only its own buildings, fallen (`under.ruin`), with nobody living there.
+        // Below the land a place is only its own buildings, fallen (`under.ruin`), and whoever lives in them (`under.folk`).
         if (!site || (!landed && ruin <= 0) || raise(ctx, loc, site.plan, ruin, who?.pos)) {
-          if (!site || !landed || populate(ctx, loc, site)) loc.populated = true;
+          if (!site || !folk || populate(ctx, loc, site, undefined, !landed)) loc.populated = true;
         }
       }
       // Folk a save left out come back as the party comes near their homes.
       if (loc.dropped && loc.populated && nearest - loc.radius < fill) {
         const site = siteOf(loc);
-        if (site) refill(ctx, loc, site, (x, y) => tiles.loaded(x, y) && players.some((p) => Math.hypot(p.pos.x - x, p.pos.y - y) < fill));
+        if (site) refill(ctx, loc, site, (x, y) => tiles.loaded(x, y) && players.some((p) => Math.hypot(p.pos.x - x, p.pos.y - y) < fill), !landed);
       }
       if (!loc.discovered && who && nearest < loc.radius + 8) {
         loc.discovered = true;
@@ -210,7 +211,7 @@ function byPatch(plan: readonly PlannedStructure[]): Map<number, PlannedStructur
  * then moves its people and things in (`people`). `ruin` < 0: nothing of it stands here. So a megacity costs only what
  * the party has come near, never its thousands of buildings at once.
  */
-function risePatch(ctx: SimContext, loc: Location, site: SiteLayout, patches: Map<number, PlannedStructure[]>, players: readonly Entity[], fill: number, ruin: number, people: boolean, tiles: WorldTiles, budget: Budget): void {
+function risePatch(ctx: SimContext, loc: Location, site: SiteLayout, patches: Map<number, PlannedStructure[]>, players: readonly Entity[], fill: number, ruin: number, people: boolean, below: boolean, tiles: WorldTiles, budget: Budget): void {
   if (ruin < 0) return;
   const raised = (loc.raised ??= []);
   const dist = (k: number, p: Entity): number => {
@@ -234,7 +235,7 @@ function risePatch(ctx: SimContext, loc: Location, site: SiteLayout, patches: Ma
   if (!loadArea(ctx.state, tiles, { x: (x + 0.5) * PATCH, y: (y + 0.5) * PATCH }, PATCH_LOAD, inside ? { ...budget, left: Infinity } : budget)) return;
   const near = players.reduce((a, p) => (dist(k, p) < dist(k, a) ? p : a));
   if (!raise(ctx, loc, patches.get(k) ?? [], ruin, near.pos, site.plan.length)) return;
-  if (people && !populate(ctx, loc, site, (qx, qy) => Math.floor(qx / PATCH) === x && Math.floor(qy / PATCH) === y)) return;
+  if (people && !populate(ctx, loc, site, (qx, qy) => Math.floor(qx / PATCH) === x && Math.floor(qy / PATCH) === y, below)) return;
   raised.push(k);
   loc.populated = true;
   loc.patch = undefined;
