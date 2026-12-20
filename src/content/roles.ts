@@ -89,6 +89,8 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { id: 'ironBar', count: 6 },
       { id: 'bronzeBar', count: 3 },
     ],
+    // Smiths dig their own ore below (the mine errand) with it.
+    tools: ['pick'],
     trade: {
       favours: ['weapon', 'armour', 'material'],
       make: { recipes: ['make:sword:iron', 'make:axe:iron', 'make:dagger:iron', 'make:helm:iron', 'make:spear:bronze'], keep: 1, label: 'Forge to order: {what} ({price}c)', price: 12, done: 'Leave it with me. It will be yours when it has cooled.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },

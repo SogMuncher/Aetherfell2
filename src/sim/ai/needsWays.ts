@@ -4,6 +4,8 @@ import { countItem } from '../../types';
 import { errandRealm, isDark, itemDef, needSpot, pressing } from '../../content';
 import { type Senses, go, goVia } from './senses';
 import { engage } from './tactics';
+import { dig } from './digging';
+import { emptyHand } from './chores';
 
 type Def<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
 
@@ -46,10 +48,14 @@ export function errand(s: Senses, b: Def<'errand'>): boolean {
   if (!er || er.stage === 'lost' || er.way.length === 0) return false;
   // Through the door into another realm: gone down (or up) until the world takes them over there.
   if (errandRealm(ctx.content, me) !== ctx.state.realm) return go(s, 'idle', null);
+  // Off the work: the tool goes back in the bag (a weapon put away for it comes back to hand).
+  if (er.stage !== 'there' && me.actor.weapon && itemDef(ctx.content, me.actor.weapon)?.category === 'tool') emptyHand(ctx, me);
   if (er.stage === 'there') {
     const prey = er.prey ? s.seen.find((o) => o.e.def === er.prey && !o.e.dead) : undefined;
     if (prey) return engage(s, prey.e, undefined);
     const spot = er.way[er.way.length - 1] as Vec2;
+    const def = ctx.content.errands[er.kind];
+    if (def?.dig && dig(s, spot, b.potter + 3, def.dig, def.store ?? [])) return true;
     // After dark those who made camp keep close to it.
     const r = ctx.content.errands[er.kind]?.camp && isDark(ctx.content, ctx.state.realm, ctx.state.weather.time) ? 2 : b.potter;
     const end = me.ai.aim ?? me.ai.goal;
