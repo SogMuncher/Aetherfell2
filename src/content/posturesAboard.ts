@@ -1,4 +1,4 @@
-// How people stand at a ship's fittings as data rows (cue 'manning', picked by the fitting's or post's `stance`): the wheel, a lever, the winch, the tank, the chart table, the stove, the lines, the lookout
+// How people stand at their work as data rows (cue 'manning', picked by the fitting's, post's or job's `stance`): the wheel, a lever, the winch, the tank, the chart table, the stove, the lines, the lookout, a rite
 import type { PostureDef, Turn } from '../types';
 
 /** A cycle of keys started half way round, the other hand of a pair (rolled the other way). */
@@ -51,6 +51,13 @@ export const ABOARD_POSTURES: Readonly<Record<string, PostureDef>> = {
     tilt: [2],
   }),
   // Leaning on the chart table: one hand flat on the map, the other tracing a course, head bent over it.
+  // At a rite: hands pressed together at the chest, head bowed, swaying a little.
+  pray: row('pray', {
+    frames: 2,
+    pace: 3,
+    roles: { arm: [[-20, 0, -18]], fore: [[-85, 0, 0], [-80, 0, 0]], off: [[-20, 0, 18]], offFore: [[-85, 0, 0], [-80, 0, 0]], head: [[22, 0, 0], [18, 0, 0]], torso: [[6, 0, 0], [8, 0, 0]] },
+    tilt: [1, 2],
+  }),
   study: row('study', {
     frames: 3,
     pace: 6,

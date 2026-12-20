@@ -196,8 +196,11 @@
   safe enough plays the square (tend `perform`); free folk within `show.reach` gather in a ring to `watch`; the crowd
   (players count) is the take on its need and a `show` record row; far off the crowd is `most` x safety. The `revelry`
   music signal picks the street-players style. A `meets` journey (pilgrimage) far off risks once per foe still keeping
-  the place (`foesAt`); losses send a `lost` note with `at` home (a find quest), a safe return `pilgrimsBack`. A `wards`
-  journey (patrol, hunt) keeps road ambushes and place raids off within that range; `hunt` goes after a raider band
+  the place (`foesAt`); losses send a `lost` note with `at` home (a find quest), a safe return `pilgrimsBack`. A `rite`
+  journey (pilgrimage) up close sends its people to spots round the place's heart to pray (tend `pray`, stance `pray`);
+  the share of the stay kept (`Group.kept`) eases its need. A trade eases by the share of goods really sold (`brought`).
+  A raid within a `wards` journey's range (patrol, hunt) still falls, and the band makes for it (`answer`): up close it
+  treks to the nearest raider and its guards fight; `hunt` goes after a raider band
   within `reach` of home (`bandBroken` when caught). A `storms` sky journey sends its hands ashore on `ai.raid`.
 - Town law (`sim/social/law.ts`, `sim/witness.ts`, `rules.law`, place rows `murdered/thieved/slain/paid/heard*`): taking a
   town's things (a `took` event: picked from a site or store) or killing its folk is judged by that town alone, and only if a

@@ -9,10 +9,26 @@ export function handOut(g: Group, people: readonly Entity[]): void {
   delete g.cargo;
 }
 
-/** What is left of its journey's goods in its people's bags goes back on its record (they leave the world next). */
+/** Every kind of goods any journey of its kind carries (what it trades in, whatever journey it is on now). */
+function wares(ctx: SimContext, g: Group): Set<string> {
+  const out = new Set<string>();
+  for (const j of ctx.content.groups[g.kind]?.journeys ?? []) for (const id of ctx.content.journeys[j]?.cargo?.goods ?? []) out.add(id);
+  return out;
+}
+
+/** How many of its goods it has now: in its people's bags and still on its record. */
+export function goodsOf(ctx: SimContext, g: Group, people: readonly Entity[]): number {
+  const goods = wares(ctx, g);
+  let n = 0;
+  for (const s of g.cargo ?? []) if (goods.has(s.id)) n += s.count;
+  for (const e of people) for (const id of goods) n += countItem(bagOf(e), id);
+  return n;
+}
+
+/** What is left of its goods in its people's bags goes back on its record (they leave the world next). */
 export function gather(ctx: SimContext, g: Group, people: readonly Entity[]): void {
-  const goods = ctx.content.journeys[g.journey]?.cargo?.goods;
-  if (!goods) return;
+  const goods = wares(ctx, g);
+  if (!goods.size) return;
   for (const e of people) {
     const bag = bagOf(e);
     for (const id of goods) {
@@ -38,6 +54,9 @@ function sellersAt(ctx: SimContext, place: number, at: { x: number; y: number })
 export function dealAt(ctx: SimContext, g: Group, people: readonly Entity[], place: number, at: { x: number; y: number }): void {
   const j = ctx.content.journeys[g.journey];
   if (!j || (!j.cargo && !j.buys)) return;
+  // Goods loaded since it was made (set off again while about) are shared out first, then counted: what it sells is what its take is.
+  handOut(g, people);
+  if (j.cargo) g.brought = goodsOf(ctx, g, people);
   const sellers = sellersAt(ctx, place, at);
   people.forEach((e, i) => {
     const s = sellers[i % Math.max(1, sellers.length)];

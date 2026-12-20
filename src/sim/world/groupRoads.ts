@@ -1,57 +1,79 @@
-// The roads a band on foot keeps to: ways already routed between places, joined end to end from the place nearest its start to the place nearest its goal
+// The roads a band on foot keeps to: the network of links between places (from the seed), each leg along its routed way where it is known and along the way it will be routed where not
 import type { Vec2 } from '../../types';
 import { REGION_SIZE } from './siteKinds';
-import { type Way, netOf } from './wayParts';
+import { type Land, chosen, dist, landsBySeed, netOf, siteKey, spotsAround } from './wayParts';
+import { linkOf, route } from './wayRoute';
+import type { SiteSpot } from './sites';
 
-/** A place this far (m) from a way's end still counts as at it. */
+/** A place this far (m) from a leg's end still counts as where it starts or ends. */
 const REACH = 450;
 /** Points along the road at least this far apart (m): a band's waypoints, and what its record keeps. */
 const STEP = 18;
+/** Regions looked at round a leg's box (the road may swing out past its ends). */
+const MARGIN = 2;
+/** Most regions one leg looks over: a leg longer than this goes straight (no band walks that far in one go). */
+const MOST = 900;
 
-/** Which end of a way belongs to which place: the end nearer that place's region middle. */
-function ends(w: Way): { a: string; b: string; pa: Vec2; pb: Vec2 } | null {
-  const [a, b] = w.key.split('~');
-  const p0 = w.pts[0];
-  const p1 = w.pts[w.pts.length - 1];
-  if (!a || !b || !p0 || !p1) return null;
-  const [ax, ay] = a.split(',').map(Number) as [number, number];
-  const mx = (ax + 0.5) * REGION_SIZE;
-  const my = (ay + 0.5) * REGION_SIZE;
-  const first = Math.hypot(p0.x - mx, p0.y - my) <= Math.hypot(p1.x - mx, p1.y - my);
-  return first ? { a, b, pa: p0, pb: p1 } : { a, b, pa: p1, pb: p0 };
+interface Edge {
+  to: string;
+  a: SiteSpot;
+  b: SiteSpot;
+  len: number;
+}
+
+/** The road between two linked places as points from `a` to `b`: its routed way when known, else the bend it is first tried on; null when it was found to have no way. */
+function legPts(land: Land, a: SiteSpot, b: SiteSpot): Vec2[] | null {
+  const link = linkOf(land, a, b);
+  if (!link) return null;
+  const w = netOf(land.seed).ways.get(link.key);
+  if (w === null) return null;
+  const pts = w ? w.pts : route(link.pa, link.pb, 0, link.def.wander, link.phase);
+  const fwd = siteKey(link.p) === siteKey(a);
+  return fwd ? pts : [...pts].reverse();
 }
 
 /**
- * The road from `from` to `to` over ways already known (routed for the ground or the far view; nothing is routed here),
- * as points STEP apart; null when no known road joins places near both ends or it is far longer than going straight.
+ * The road from `from` to `to` over the links between places (the same on every machine: the network is the seed's,
+ * and a way not routed yet is followed along the bend it is tried on first), as points STEP apart; null when no link
+ * joins places near both ends or the road is far longer than going straight.
  */
 export function roadVia(seed: number, from: Vec2, to: Vec2): Vec2[] | null {
-  const ways = netOf(seed).ways;
-  const edges = new Map<string, { to: string; w: Way; len: number; fwd: boolean }[]>();
+  const land = landsBySeed.get(seed);
+  if (!land) return null;
+  const rx0 = Math.floor(Math.min(from.x, to.x) / REGION_SIZE) - MARGIN;
+  const ry0 = Math.floor(Math.min(from.y, to.y) / REGION_SIZE) - MARGIN;
+  const rx1 = Math.floor(Math.max(from.x, to.x) / REGION_SIZE) + MARGIN;
+  const ry1 = Math.floor(Math.max(from.y, to.y) / REGION_SIZE) + MARGIN;
+  if ((rx1 - rx0 + 1) * (ry1 - ry0 + 1) > MOST) return null;
+  const cx = (rx0 + rx1) >> 1;
+  const cy = (ry0 + ry1) >> 1;
+  const spots = new Map<string, SiteSpot>();
+  for (const s of spotsAround(land, cx, cy, Math.max(cx - rx0, cy - ry0))) if (s.rx >= rx0 && s.rx <= rx1 && s.ry >= ry0 && s.ry <= ry1) spots.set(siteKey(s), s);
+  const edges = new Map<string, Edge[]>();
+  const add = (a: SiteSpot, b: SiteSpot): void => {
+    const k = siteKey(a);
+    const l = edges.get(k) ?? edges.set(k, []).get(k);
+    const to = siteKey(b);
+    if (l && !l.some((e) => e.to === to)) l.push({ to, a, b, len: dist({ x: a.cx, y: a.cy }, { x: b.cx, y: b.cy }) });
+  };
   let start = '';
   let goal = '';
   let ds = REACH;
   let dg = REACH;
-  for (const w of ways.values()) {
-    if (!w || w.pts.length < 2) continue;
-    const e = ends(w);
-    if (!e) continue;
-    let len = 0;
-    for (let i = 1; i < w.pts.length; i++) len += Math.hypot((w.pts[i] as Vec2).x - (w.pts[i - 1] as Vec2).x, (w.pts[i] as Vec2).y - (w.pts[i - 1] as Vec2).y);
-    const first = e.pa === w.pts[0];
-    (edges.get(e.a) ?? edges.set(e.a, []).get(e.a))?.push({ to: e.b, w, len, fwd: first });
-    (edges.get(e.b) ?? edges.set(e.b, []).get(e.b))?.push({ to: e.a, w, len, fwd: !first });
-    for (const [k, p] of [[e.a, e.pa], [e.b, e.pb]] as const) {
-      const s = Math.hypot(p.x - from.x, p.y - from.y);
-      if (s < ds) [start, ds] = [k, s];
-      const g = Math.hypot(p.x - to.x, p.y - to.y);
-      if (g < dg) [goal, dg] = [k, g];
+  for (const [k, s] of spots) {
+    for (const o of chosen(land, s)) {
+      const t = spots.get(o);
+      if (!t) continue;
+      add(s, t);
+      add(t, s);
     }
+    const c = { x: s.cx, y: s.cy };
+    if (dist(c, from) < ds) [start, ds] = [k, dist(c, from)];
+    if (dist(c, to) < dg) [goal, dg] = [k, dist(c, to)];
   }
   if (!start || !goal || start === goal) return null;
-  // Shortest road between the two places (few nodes: the known ways round the travellers).
   const best = new Map<string, number>([[start, 0]]);
-  const came = new Map<string, { from: string; w: Way; fwd: boolean }>();
+  const came = new Map<string, Edge>();
   const open = new Set([start]);
   while (open.size) {
     let n = '';
@@ -63,27 +85,32 @@ export function roadVia(seed: number, from: Vec2, to: Vec2): Vec2[] | null {
       const d = nd + ed.len;
       if (d >= (best.get(ed.to) ?? Infinity)) continue;
       best.set(ed.to, d);
-      came.set(ed.to, { from: n, w: ed.w, fwd: ed.fwd });
+      came.set(ed.to, ed);
       open.add(ed.to);
     }
   }
   const total = best.get(goal);
-  if (total === undefined || total > Math.hypot(to.x - from.x, to.y - from.y) * 2.5 + 400) return null;
-  const legs: { w: Way; fwd: boolean }[] = [];
+  if (total === undefined || total > dist(from, to) * 2.5 + 400) return null;
+  const legs: Edge[] = [];
   for (let k = goal; k !== start; ) {
     const c = came.get(k);
     if (!c) return null;
-    legs.unshift({ w: c.w, fwd: c.fwd });
-    k = c.from;
+    legs.unshift(c);
+    k = siteKey(c.a);
   }
   const out: Vec2[] = [];
   let last: Vec2 = from;
-  for (const { w, fwd } of legs) {
-    const pts = fwd ? w.pts : [...w.pts].reverse();
-    for (const p of pts) {
-      if (Math.hypot(p.x - last.x, p.y - last.y) < STEP) continue;
+  for (const ed of legs) {
+    // A link found to have no way (water it cannot bridge): straight on to the next place.
+    for (const p of legPts(land, ed.a, ed.b) ?? [{ x: ed.b.cx, y: ed.b.cy }]) {
+      if (dist(p, last) < STEP) continue;
       out.push((last = { x: p.x, y: p.y }));
     }
   }
-  return out.length ? out : null;
+  // Joined part way along (a band met on the road): from the point by where it stands to the one by its leg's end.
+  const near = (q: Vec2): number => out.reduce((bi, p, i) => (dist(p, q) < dist(out[bi] as Vec2, q) ? i : bi), 0);
+  const i = near(from);
+  const j = near(to);
+  const kept = i <= j ? out.slice(i, j + 1) : [];
+  return kept.length ? kept : null;
 }

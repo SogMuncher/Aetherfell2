@@ -46,9 +46,23 @@ export function craftMotion(ctx: SimContext): void {
   if (crafts.length === 0) return;
   const fixed = new Map<number, Entity[]>();
   const was = new Map<number, Entity[]>();
+  const hung = new Map<number, Entity[]>();
   for (const o of state.entities.values()) {
     if (o.ride) push(fixed, o.ride.craft, o);
     else if (o.aboard != null) push(was, o.aboard, o);
+    // Holding on to a chain tied to a craft (its ladder, its anchor's): carried with that craft, not left behind as it moves.
+    const tie = o.clings !== undefined && !o.dead ? state.entities.get(o.clings)?.tether?.craft : undefined;
+    if (tie !== undefined && o.aboard === undefined) push(hung, tie, o);
+    else if (o.hangs !== undefined) {
+      // Let go: off with the speed of the craft it hung from.
+      const k = o.aboard === undefined ? state.entities.get(o.hangs)?.craft : undefined;
+      if (k) {
+        o.vel.x += k.vel.x;
+        o.vel.y += k.vel.y;
+        o.vz += k.vz;
+      }
+      delete o.hangs;
+    }
   }
   for (const e of crafts) {
     const c = e.craft;
@@ -68,14 +82,16 @@ export function craftMotion(ctx: SimContext): void {
     const reach = Math.hypot(cd.size[0], cd.size[1]) + 4;
     const near = ctx.query.near(e.pos.x, e.pos.y, reach).filter((o) => o.aboard !== e.id);
     for (const o of [...(was.get(e.id) ?? []), ...near]) {
-      if (o === e || o.dead || o.ride || o.craft || o.heldBy !== null || o.player?.station != null) continue;
+      // A thing chained to another craft is held by that one's chain, never carried off by this one's box.
+      if (o === e || o.dead || o.ride || o.craft || o.heldBy !== null || o.player?.station != null || (o.tether && o.tether.craft !== e.id)) continue;
       const inBody = o.z >= e.z - 0.1 && o.z < e.z + cd.size[2] + 1.5 && inBox(e, cd, o.pos.x, o.pos.y);
       const inside = inBody && (o.aboard === e.id || vol.floorOn(e.id, o.pos.x, o.pos.y, o.z + 0.1) > -Infinity);
       if (inside === (o.aboard === e.id)) {
         if (inside) riders.push(o);
         continue;
       }
-      const k = inside ? -1 : 1;
+      // Off its ladder onto the deck its speed was already the craft's own.
+      const k = o.hangs === e.id ? 0 : inside ? -1 : 1;
       o.vel.x += k * (c.vel.x - c.spin * (o.pos.y - e.pos.y));
       o.vel.y += k * (c.vel.y + c.spin * (o.pos.x - e.pos.x));
       o.vz += k * c.vz;
@@ -96,6 +112,10 @@ export function craftMotion(ctx: SimContext): void {
     e.angle += c.spin * dt;
     const cs = Math.cos(c.spin * dt);
     const sn = Math.sin(c.spin * dt);
+    for (const o of hung.get(e.id) ?? []) {
+      o.hangs = e.id;
+      if (o.aboard !== e.id) riders.push(o);
+    }
     for (const o of riders) {
       const rx = o.pos.x - ox;
       const ry = o.pos.y - oy;

@@ -27,6 +27,7 @@ export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, Grou
   const players = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e && !e.dead);
   const grow = R.every / ticksPerHour(content);
   const live: Record<string, number> = {};
+  let bodies = 0;
   const come: [Group, number][] = [];
   for (let i = 0; i < G.list.length; i++) {
     const g = G.list[i] as Group;
@@ -39,7 +40,10 @@ export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, Grou
     if (!def || !way) continue;
     for (const [k, r] of Object.entries(def.needs)) g.needs[k] = Math.min(1, (g.needs[k] ?? 0) + r * grow);
     if (g.live) {
-      if (land && way.keep(ctx, g, players)) live[def.way] = (live[def.way] ?? 0) + 1;
+      if (land && way.keep(ctx, g, players)) {
+        live[def.way] = (live[def.way] ?? 0) + 1;
+        bodies += bodiesOf(ctx, g);
+      }
       continue;
     }
     if (g.stage === 'out' && state.tick >= g.end) arrive(ctx, g, true, players);
@@ -52,9 +56,15 @@ export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, Grou
   }
   for (const [g] of come.sort((a, b) => a[1] - b[1])) {
     const w = content.groups[g.kind]?.way ?? '';
-    if ((live[w] ?? 0) < (R.ways[w]?.most ?? 0) && ways[w]?.make(ctx, g)) live[w] = (live[w] ?? 0) + 1;
+    const n = bodiesOf(ctx, g);
+    if ((live[w] ?? 0) >= (R.ways[w]?.most ?? 0) || bodies + n > R.bodies || !ways[w]?.make(ctx, g)) continue;
+    live[w] = (live[w] ?? 0) + 1;
+    bodies += n;
   }
 }
+
+/** People a group puts about: its ship's company, or its members. */
+const bodiesOf = (ctx: SimContext, g: Group): number => ctx.content.groups[g.kind]?.ship?.posts.length ?? g.size ?? 1;
 
 /** The cheat: a group of the kind asked for sets off from a spot its way's `call` metres to the side of whoever called, made at once. */
 function call(ctx: SimContext, ways: Readonly<Record<string, GroupWay>>): void {

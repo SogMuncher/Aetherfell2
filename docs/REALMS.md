@@ -125,10 +125,14 @@
   game hour) pick the journey worth most (where to, stay, eases, risk, `note`, `told` rumour); raiders and patrols hunt prey within `reach` (`meets`, `wards`, `show`, `storms`: RPG.md). Far
   from everyone a group is a record moved by the clock (two points and two ticks, one roll on arrival); within its way's
   `show` (`rules.groups.ways`) the way builds it (`GROUP_WAYS` in simLoop: `craft/skyLive.ts` ship and crew, setting down
-  on open ground with `ashore` posts down the ladder; `places/groundWay.ts` people and camp), at most `most` per way,
-  folding back past `fold`. Bands on foot keep to roads: `setOff` lays `Group.via` from ways already routed
-  (`world/groupRoads.ts roadVia`, nothing routed there; none known: straight, tried again when made near a traveller),
-  `groupAt`/`legTicks` follow it and members trek point by point. A ship sets down right on its clear spot (helm
+  on open ground with `ashore` posts down the ladder; `places/groundWay.ts` people and camp), nearest first while their people fit
+  `rules.groups.bodies` (and `most` per way), folding back past `fold` (ground: `rules.awake`, past it they would freeze).
+  Bands on foot keep to roads: `setOff` lays `Group.via` over the seed's links between places (`world/groupRoads.ts
+  roadVia`: routed ways where known, else the bend each is first tried on), found afresh when made near a traveller;
+  `groupAt`/`legTicks` follow it and members trek point by point. A band about getting no nearer (`rules.groups.stuck`,
+  `Group.stall`) tries another road, then turns back home, then camps where it is: never arrives by the clock.
+  Anyone holding a chain tied to a craft (`Entity.clings`: a crew climbing its ladder, a player on the anchor chain) is
+  carried with it and lets go with its speed (`hangs`); a thing chained to one craft never rides another's box. A ship sets down right on its clear spot (helm
   arrives within 2.5 m on a `land` course; the spot keeps 1 m of room round the hull), moves off a roof it rests on,
   and reads the ground whenever it is loaded; hands ashore walk to the place's square (within 260 m) by a found way
   (`crew.walk`) and back to the ladder. A resting anchor pulls a ship at most 3 m/s. Far stand-ins keep their

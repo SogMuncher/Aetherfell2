@@ -31,7 +31,7 @@ export const JOURNEYS: Record<string, JourneyDef> = {
   haul: { to: 'place', sites: ['city', 'megacity', 'village'], cargo: { goods: HAUL, stacks: [2, 3], count: [3, 8] }, buys: ['spicedCider'], stay: [4, 10], eases: { trade: 0.8 }, risk: 0.06, note: 'caravanTrade', fails: 'caravanLost', word: true, told: '{name} is on the road to {place} with a load of goods.' },
   rest: { to: 'home', stay: [8, 20], eases: { rest: 0.8 }, risk: 0, told: '{name} is resting up to the {dir} before the next run.' },
   /** On foot to an old stone ring or ruin to pray. */
-  pilgrimage: { to: 'place', sites: ['stones', 'ruin'], off: 0.3, stay: [2, 6], eases: { faith: 0.9 }, risk: 0.12, meets: true, tells: 'pilgrimsBack', missed: 'lost', told: '{name} are walking to {place} on pilgrimage. Whatever lives there had better be gone.' },
+  pilgrimage: { to: 'place', sites: ['stones', 'ruin'], off: 0.3, stay: [2, 6], eases: { faith: 0.9 }, rite: { need: 'faith', stance: 'pray', ring: 4 }, risk: 0.12, meets: true, tells: 'pilgrimsBack', missed: 'lost', told: '{name} are walking to {place} on pilgrimage. Whatever lives there had better be gone.' },
   /** A show in a town square for coin. */
   perform: { to: 'place', sites: TOWNS, off: 0.12, stay: [3, 8], eases: { coin: 0.9 }, risk: 0.03, show: { most: 10, need: 'coin', note: 'show' }, told: '{name} are on the road to {place} to put on a show. Worth seeing.' },
   /** Walk the roads out to the villages and farms and keep them safe. */

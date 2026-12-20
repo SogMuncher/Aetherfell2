@@ -22,6 +22,9 @@ const AT_FITTING = 1.8;
 
 /** How a body stands at the fitting it keeps or works (its post's stance, else the fitting's), when it is there and still. */
 function manning(e: Entity, world: CueWorld | undefined): string | undefined {
+  // At a job that has its own stance (a rite), once there and still.
+  const t = e.ai?.tend;
+  if (t?.stance && Math.hypot(e.vel.x, e.vel.y) < 0.3 && Math.hypot(t.x - e.pos.x, t.y - e.pos.y) < 3) return t.stance;
   const id = e.player?.station ?? e.crew?.fit;
   const fit = id != null ? world?.things?.get(id) : undefined;
   if (!fit || Math.hypot(e.vel.x, e.vel.y) > 0.3) return undefined;

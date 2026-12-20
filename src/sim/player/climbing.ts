@@ -16,7 +16,7 @@ export function climbChain(ctx: SimContext, e: Entity, input: InputSnapshot, onG
   const p = e.player;
   if (!p) return false;
   const mid = { x: e.pos.x, y: e.pos.y, z: e.z + 0.9 };
-  let chain: { top: { x: number; y: number; z: number }; bot: { x: number; y: number; z: number } } | null = null;
+  let chain: { top: { x: number; y: number; z: number }; bot: { x: number; y: number; z: number }; id: number } | null = null;
   for (const o of ctx.state.entities.values()) {
     const top = o.tether?.top;
     if (!top || o.dead || o.heldBy === e.id) continue;
@@ -30,24 +30,27 @@ export function climbChain(ctx: SimContext, e: Entity, input: InputSnapshot, onG
     const l2 = vx * vx + vy * vy + vz * vz;
     const s = l2 > 0 ? Math.max(0, Math.min(1, ((mid.x - top.x) * vx + (mid.y - top.y) * vy + (mid.z - top.z) * vz) / l2)) : 0;
     if (Math.hypot(top.x + vx * s - mid.x, top.y + vy * s - mid.y, top.z + vz * s - mid.z) < REACH) {
-      chain = { top, bot };
+      chain = { top, bot, id: o.id };
       break;
     }
   }
   if (!chain || (onGround && !p.climbing && input.forward <= 0.1)) {
     p.climbing = false;
+    delete e.clings;
     return false;
   }
   const cos = Math.cos(input.yaw);
   const sin = Math.sin(input.yaw);
   if (input.jump && p.climbing) {
     p.climbing = false;
+    delete e.clings;
     e.vel.x = -cos * 3;
     e.vel.y = -sin * 3;
     e.vz = 3;
     return false;
   }
   p.climbing = true;
+  e.clings = chain.id;
   p.gliding = false;
   const { top, bot } = chain;
   // Along the chain (however steep it hangs) toward its top, or its bottom while you look down.
@@ -66,6 +69,7 @@ export function climbChain(ctx: SimContext, e: Entity, input: InputSnapshot, onG
   if (e.z + e.vz * ctx.dt > top.z) e.vz = Math.max(0, (top.z - e.z) / ctx.dt);
   if (onGround && e.vz <= 0) {
     p.climbing = false;
+    delete e.clings;
     return false;
   }
   // At the top, forward steps onto a floor ahead (the deck, or the beam the chain hangs from).

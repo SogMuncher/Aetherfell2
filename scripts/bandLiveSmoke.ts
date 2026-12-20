@@ -6,6 +6,7 @@ import { GROUP_WAYS } from '../src/sim/simLoop';
 import { putQuests } from '../src/sim/places/placeQuests';
 import { handOut } from '../src/sim/groupGoods';
 import { bagOf, countItem } from '../src/types';
+import { CUBE, STONE, openSpot } from './matterKit';
 import type { Entity, Group, SimContext } from '../src/types';
 
 const { sim, me } = world(4242);
@@ -114,5 +115,102 @@ if (raiders && caravan && l && v) {
     run(sim, 21);
     check('not seen there: the escort is lost', q2.state === 'lost' && !caravan.live);
   }
+}
+// Bound for a spot walled all round: no way in. It never gets there by the clock: it tries another way, then turns back for home, walking.
+const walled = list.find((b) => b !== raiders && b !== caravan && !['patrol', 'pilgrims'].includes(b.kind) && CONTENT.groups[b.kind]?.way === 'ground' && !b.lost);
+if (walled && l) {
+  const o = openSpot(sim, l.pos.x + l.radius + 160, l.pos.y);
+  const goal = { x: o.x + 40, y: o.y };
+  const gz = Math.floor(sim.tiles.ground(goal.x, goal.y));
+  for (let a = 0; a < 360; a += 1) for (let h = -1; h < 5; h++) sim.state.volume.set(Math.floor(goal.x + Math.cos((a * Math.PI) / 180) * 16), Math.floor(goal.y + Math.sin((a * Math.PI) / 180) * 16), gz + h, CUBE, STONE);
+  for (const b of list) if (b.live && b !== walled) delete b.live;
+  Object.assign(walled, { stage: 'out', journey: 'trade', home: { x: o.x - 60, y: o.y }, from: { ...o }, to: goal, start: sim.state.tick, end: sim.state.tick + 200, size: 3 });
+  delete walled.via;
+  delete walled.live;
+  me.pos = { x: o.x, y: o.y + 25 };
+  look();
+  const S = CONTENT.rules.groups.stuck;
+  const span = S.looks * S.back * (CONTENT.rules.groups.every + 1) + 200;
+  let inside = false;
+  let back = false;
+  let turnedAt = Infinity;
+  for (let t = 0; t < span + 400; t++) {
+    run(sim, 1);
+    const at = things(walled).filter((e) => e.ai?.band === walled.id);
+    if (at.some((e) => Math.hypot(e.pos.x - goal.x, e.pos.y - goal.y) < 15)) inside = true;
+    if (!back && walled.journey === 'home') [back, turnedAt] = [true, t];
+    if (at[0]) me.pos = { x: at[0].pos.x, y: at[0].pos.y + 25 };
+  }
+  const mid = things(walled).filter((e) => e.ai?.band === walled.id);
+  const d = mid.length ? Math.hypot(mid[0]!.pos.x - goal.x, mid[0]!.pos.y - goal.y) : 0;
+  check('a band whose way is shut tries another, then turns back for home on foot (never arrives by the clock)', !inside && back && walled.stage === 'out' && (walled.stall?.tries ?? 0) <= 1 && d > 20 && mid.every((e) => Math.hypot(e.ai!.trek!.x - walled.home.x, e.ai!.trek!.y - walled.home.y) < 1 || (walled.via?.length ?? 0) > 0), `in ${inside}, turned back ${back} after ${(turnedAt / 20).toFixed(0)} s, ${walled.stage}/${walled.journey}, ${d.toFixed(0)} m off the shut spot`);
+}
+const far = (b: Group): void => {
+  for (const id of b.live ?? []) sim.state.entities.delete(id);
+  delete b.live;
+  if (l) Object.assign(b, { stage: 'there', journey: 'halt', home: { x: l.pos.x + 9000, y: l.pos.y }, from: { x: l.pos.x + 9000, y: l.pos.y }, to: { x: l.pos.x + 9000, y: l.pos.y }, start: sim.state.tick, end: sim.state.tick + 99999 });
+};
+// Pilgrims come to a holy place up close: each to a spot round its heart, praying aloud there; the time they kept it is what eases their faith.
+const pilgrims = list.find((b) => b.kind === 'pilgrims' && !b.lost);
+const site = sim.state.locations.filter((x) => CONTENT.journeys.pilgrimage?.sites?.includes(x.kind)).sort((a, b) => Math.hypot(a.pos.x - me.pos.x, a.pos.y - me.pos.y) - Math.hypot(b.pos.x - me.pos.x, b.pos.y - me.pos.y))[0];
+if (pilgrims && site) {
+  for (const b of list) if (b !== pilgrims) far(b);
+  me.pos = { x: site.pos.x + 20, y: site.pos.y + 20 };
+  for (let t = 0; t < 20 * 30 && !sim.tiles.loaded(site.pos.x, site.pos.y); t++) run(sim, 1);
+  // Nothing lives there now (what keeps a place fighting them is the brains' own business, tested with fights).
+  const clear = (): void => {
+    for (const e of [...sim.state.entities.values()]) if (e.ai && e.ai.band !== pilgrims.id && !e.player && Math.hypot(e.pos.x - site.pos.x, e.pos.y - site.pos.y) < 150) sim.state.entities.delete(e.id);
+  };
+  clear();
+  const edge = { x: site.pos.x + site.radius * 0.3, y: site.pos.y };
+  Object.assign(pilgrims, { stage: 'out', journey: 'pilgrimage', target: site.id, from: { x: edge.x + 40, y: edge.y }, to: edge, start: sim.state.tick, end: sim.state.tick + 600, size: 4 });
+  delete pilgrims.via;
+  pilgrims.needs.faith = 1;
+  look();
+  const said: string[] = [];
+  let praying = 0;
+  for (let t = 0; t < 20 * 150; t++) {
+    if (t % 20 === 0) clear();
+    for (const ev of sim.step()) if (ev.type === 'say' && things(pilgrims).some((e) => e.id === ev.speaker)) said.push(ev.text);
+    if (pilgrims.stage === 'there') pilgrims.end = Math.max(pilgrims.end, sim.state.tick + 20 * 60);
+    praying = Math.max(praying, things(pilgrims).filter((e) => e.ai?.tend?.job === 'pray' && Math.hypot(e.ai.tend.x - e.pos.x, e.ai.tend.y - e.pos.y) < 1.5).length);
+  }
+  const kept = pilgrims.kept ?? 0;
+  pilgrims.end = sim.state.tick;
+  look();
+  check('pilgrims walk to the holy place, stand round its heart praying aloud, and their faith eases by the time they kept it', pilgrims.stage === 'out' && praying >= 3 && said.some((x) => CONTENT.talk.after.pray.includes(x)) && kept > 0.15 && (pilgrims.needs.faith ?? 1) < 1 - 0.9 * kept + 0.05, `${praying} praying, kept ${kept.toFixed(2)}, faith ${(pilgrims.needs.faith ?? 1).toFixed(2)}, "${said.find((x) => CONTENT.talk.after.pray.includes(x)) ?? ''}"`);
+}
+// A raid falls on a village a patrol wards: it is not called off; the patrol marches to the square and they fight it out.
+const patrol = list.find((b) => b.kind === 'patrol' && !b.lost);
+const raidDef = CONTENT.raids.find((d) => d.mark === 'place' && l && d.sites?.includes(l.kind));
+const band = list.find((b) => b.kind === 'raiders' && !b.lost);
+check('a patrol, a raider band and a village raid to test with', !!patrol && !!band && !!raidDef, `${patrol?.kind} ${band?.kind} ${raidDef?.name}`);
+if (patrol && band && l && raidDef) {
+  for (const b of list) if (b !== patrol && b !== band) far(b);
+  far(band);
+  Object.assign(band, { home: { x: l.pos.x + 500, y: l.pos.y }, from: { x: l.pos.x + 500, y: l.pos.y }, to: { x: l.pos.x + 500, y: l.pos.y }, size: 4 });
+  const post = { x: l.pos.x - l.radius - 60, y: l.pos.y };
+  Object.assign(patrol, { stage: 'there', journey: 'patrol', target: l.id, home: { ...post }, from: { ...post }, to: { ...post }, start: sim.state.tick, end: sim.state.tick + 99999, size: 4 });
+  delete patrol.live;
+  const sq = l.landmarks?.['square'] ?? l.pos;
+  me.pos = { x: sq.x + 6, y: sq.y + 6 };
+  const was = { ...raidDef.perDay };
+  raidDef.perDay.day = raidDef.perDay.night = 1e6;
+  let raidersAbout = 0;
+  for (let t = 0; t < 20 * 6 && !raidersAbout; t++) {
+    run(sim, 1);
+    raidersAbout = [...sim.state.entities.values()].filter((e) => e.ai?.raid && !e.dead).length;
+  }
+  Object.assign(raidDef.perDay, was);
+  const bound = Math.hypot(patrol.to.x - sq.x, patrol.to.y - sq.y);
+  let blows = 0;
+  for (let t = 0; t < 20 * 120 && blows === 0; t++) {
+    run(sim, 1);
+    for (const e of things(patrol)) {
+      const foe = e.actor?.lastAttacker != null ? sim.state.entities.get(e.actor.lastAttacker) : undefined;
+      if (foe?.ai?.raid || (e.ai?.target != null && sim.state.entities.get(e.ai.target)?.ai?.raid && e.ai.mode === 'attack')) blows++;
+    }
+  }
+  check('a raid on a village a patrol wards still falls; the patrol marches to the square and fights the raiders', raidersAbout > 0 && bound < 5 && !!patrol.live && blows > 0, `${raidersAbout} raiders, patrol bound ${bound.toFixed(0)} m from the square, about ${!!patrol.live}, ${blows} blows`);
 }
 if (failures() > 0) throw new Error(`${failures()} band up-close check(s) failed`);

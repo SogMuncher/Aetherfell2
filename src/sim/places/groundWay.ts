@@ -1,7 +1,7 @@
 // The ground way of a travelling group: near a traveller its members and camp are set out where its record says, walked on its journey for real, and folded back into the record once nobody is near
 import type { Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
-import { arrive, finish, keepRoad, legAt, legTicks, lose } from '../groupClock';
-import { dealAt, endDeals, gather, handOut } from '../groupGoods';
+import { arrive, finish, keepRoad, leftOf, legAt, legTicks, lose, setOff } from '../groupClock';
+import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
 import { GROUND_Z } from '../../types';
 import { isNight, thingDef } from '../../content';
 
@@ -11,11 +11,10 @@ const atCamp = (ctx: SimContext, b: Group): boolean => b.stage === 'there' && ct
 /** Where its members walk next: the next point of its road, or its leg's end. */
 const nextStop = (b: Group): Vec2 => ({ ...(b.via?.[0] ?? b.to) });
 
-/** On the road and about: its leg starts again from where it is now, along what is left of its road (found now if it had none: the ways near a traveller are known). */
-function rebase(ctx: SimContext, b: Group, at: Vec2, passed: number): void {
+/** On the road and about: its leg starts again from where it is now, along its road found afresh (the ways near a traveller are routed, so it walks on them, not beside them). */
+function rebase(ctx: SimContext, b: Group, at: Vec2): void {
   if (b.stage !== 'out') return;
-  if (b.via) b.via = b.via.slice(passed);
-  else keepRoad(ctx, b, at);
+  keepRoad(ctx, b, at);
   b.from = { ...at };
   b.start = ctx.state.tick;
   b.end = ctx.state.tick + legTicks(ctx, b, at, b.to);
@@ -25,10 +24,10 @@ function rebase(ctx: SimContext, b: Group, at: Vec2, passed: number): void {
 function make(ctx: SimContext, b: Group): boolean {
   const { state, content } = ctx;
   const def = content.groups[b.kind];
-  const { at, passed } = legAt(b, state.tick);
+  const { at } = legAt(b, state.tick);
   const middle = atCamp(ctx, b) ? b.home : at;
   if (!def || !ctx.tiles.loaded(middle.x, middle.y)) return false;
-  rebase(ctx, b, at, passed);
+  rebase(ctx, b, at);
   const ids: number[] = [];
   const put = (thing: string, x: number, y: number): Entity | null => {
     if (ctx.tiles.blocked(x, y) || ctx.tiles.info(x, y).liquid) return null;
@@ -96,15 +95,19 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
     // Along its road a point at a time: the next once the middle of the band is by this one.
     while (b.via?.[0] && Math.hypot(b.via[0].x - cx, b.via[0].y - cy) < 10) b.via.shift();
     if (b.via && !b.via.length) delete b.via;
+    stuck(ctx, b, hands, mid);
     for (const e of hands) if (e.ai && !e.ai.raid) e.ai.trek = nextStop(b);
-    const late = state.tick >= b.end + (b.end - b.start);
-    if (Math.hypot(b.to.x - cx, b.to.y - cy) < 10 || late) there(ctx, b, mid);
+    if (b.stage === 'out' && Math.hypot(b.to.x - cx, b.to.y - cy) < 10) there(ctx, b, mid);
+    ward(ctx, b, hands, mid);
   } else if (state.tick >= b.end && !hands.some((e) => e.ai?.raid)) {
     endDeals(hands);
     leaveCamp(ctx, b);
-    finish(ctx, b, mid);
+    finish(ctx, b, mid, goodsOf(ctx, b, hands));
     for (const e of hands) if (e.ai) e.ai.trek = nextStop(b);
+  } else if (ward(ctx, b, hands, mid)) {
+    // Keeping the peace: after the raiders.
   } else if (content.journeys[b.journey]?.show) show(ctx, b, hands, mid);
+  else if (content.journeys[b.journey]?.rite) rite(ctx, b, hands);
   else for (const e of hands) {
     // Come to trade: to the one each deals with (sim/social/visits.ts strikes the deal there).
     const s = e.ai?.deal ? state.entities.get(e.ai.deal.with) : undefined;
@@ -115,6 +118,32 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
   if (near) return true;
   fold(ctx, b, mid);
   return false;
+}
+
+/**
+ * Getting no nearer its leg's end (a river, a wall, a cliff in the way): first it looks for another road from where it
+ * stands and its people find their ways afresh; still stuck, it turns back for home; stuck on the way home, it makes camp
+ * where it stands. Never there by the clock: wherever it gets to, it walked.
+ */
+function stuck(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): void {
+  const S = ctx.content.rules.groups.stuck;
+  const left = leftOf(b, mid);
+  const st = (b.stall ??= { left, looks: 0, tries: 0 });
+  if (left < st.left - S.gain) [st.left, st.looks] = [left, 0];
+  else if (++st.looks >= S.looks) {
+    st.looks = 0;
+    st.left = left;
+    st.tries++;
+    for (const e of hands) if (e.ai) delete e.ai.path;
+    if (st.tries < S.back) {
+      rebase(ctx, b, mid);
+    } else if (b.journey !== 'home') setOff(ctx, b, { id: 'home', to: { ...b.home } }, mid);
+    else {
+      b.home = { ...mid };
+      b.to = { ...mid };
+      there(ctx, b, mid);
+    }
+  }
 }
 
 /**
@@ -150,6 +179,59 @@ function show(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): v
   // Travellers standing in the crowd count too.
   for (const p of ctx.query.near(mid.x, mid.y, R.ring[1] + 3)) if (p.player && !p.dead) n++;
   b.crowd = Math.max(b.crowd ?? 0, n);
+}
+
+/**
+ * A rite at the place it came to (a pilgrimage): each member to their own spot round its heart (`ring` m out), there to
+ * keep it (ai.tend 'pray') until the stay is up. Whatever lives there meets them as it would anyone: they break off to
+ * fight or run, and only the time they kept it counts (`kept`, the share of the stay, what eases the rite's need).
+ */
+function rite(ctx: SimContext, b: Group, hands: readonly Entity[]): void {
+  const { state, content } = ctx;
+  const Ri = content.journeys[b.journey]?.rite;
+  const loc = b.target !== undefined ? state.locations[b.target] : undefined;
+  if (!Ri || !loc) return;
+  const heart = loc.pos;
+  const stay = Math.max(1, b.end - b.start);
+  let at = 0;
+  hands.forEach((e, i) => {
+    const ai = e.ai;
+    if (!ai || ai.mode === 'attack' || ai.mode === 'flee' || ai.mode === 'chase') return;
+    if (ai.tend?.job !== 'pray') {
+      const { x, y } = standAt(ctx, heart, Ri.ring, (i / Math.max(1, hands.length)) * Math.PI * 2 + b.id);
+      ai.tend = { job: 'pray', stance: Ri.stance, place: loc.id, x, y, z: GROUND_Z, gx: heart.x, gy: heart.y, until: b.end };
+    }
+    delete ai.trek;
+    const t = ai.tend;
+    if (t && Math.hypot(t.x - e.pos.x, t.y - e.pos.y) < 3 && Math.hypot(e.vel.x, e.vel.y) < 0.3) at++;
+  });
+  b.kept = Math.min(1, (b.kept ?? 0) + (at / Math.max(1, hands.length)) * (content.rules.groups.every / stay));
+}
+
+/** A warding band (a patrol) goes after the nearest raider about within its `wards` of it: it walks to them till it sees them, and its brains fight it out. False when none is about. */
+function ward(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): boolean {
+  const w = ctx.content.journeys[b.journey]?.wards;
+  if (!w) return false;
+  let foe: Entity | undefined;
+  let fd = Infinity;
+  for (const e of ctx.query.near(mid.x, mid.y, w)) {
+    if (!e.ai?.raid || e.dead || e.ai.band === b.id) continue;
+    const d = Math.hypot(e.pos.x - mid.x, e.pos.y - mid.y);
+    if (d < fd) [foe, fd] = [e, d];
+  }
+  if (!foe) return false;
+  for (const e of hands) if (e.ai && !e.ai.raid) e.ai.trek = { x: foe.pos.x, y: foe.pos.y };
+  return true;
+}
+
+/** Open ground to stand on round `heart`, `ring` m out at angle `a` (further out, up to four times, past rubble and walls). */
+function standAt(ctx: SimContext, heart: Vec2, ring: number, a: number): Vec2 {
+  for (let r = ring; r <= ring * 4; r += 1.5) {
+    const x = heart.x + Math.cos(a) * r;
+    const y = heart.y + Math.sin(a) * r;
+    if (!ctx.tiles.blocked(x, y) && !ctx.tiles.info(x, y).liquid && ctx.state.volume.worldTop(x, y) <= ctx.tiles.ground(x, y) + 0.5) return { x, y };
+  }
+  return { x: heart.x + Math.cos(a) * ring, y: heart.y + Math.sin(a) * ring };
 }
 
 /** Come to the end of its leg with a traveller by: there for its stay (a raid is the raid system's: it is bound there), at its camp or where it stands. */

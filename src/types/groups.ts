@@ -55,6 +55,8 @@ export interface JourneyDef {
   wards?: number;
   /** There by day, its members put on a show where they stand (rules.groups.show): folk of the place gather to watch unless they are afraid, and the crowd is what eases `need`, up to `most` watchers; `note` goes on the place's record with the crowd's size. */
   show?: { most: number; need: string; note: string };
+  /** There, its members go to the heart of the place (within `ring` m of it) and keep a rite there in `stance` (ai.tend 'pray'), saying its lines now and then; the share of its stay they spend at it is what eases `need`. */
+  rite?: { need: string; stance: string; ring: number };
   /** What folk say of a group on it: {name}, {place} where it is bound, {prey} the group it hunts, {dir} and {dist} where it is. */
   told: string;
 }
@@ -124,10 +126,16 @@ export interface Group {
   live?: number[];
   /** Flying this leg up in the clouds: the height it cruises at (m), coming down near its end. */
   high?: number;
+  /** About on the road and getting no nearer: the least it had left to go (m), looks since, and how often it has tried another way. */
+  stall?: { left: number; looks: number; tries: number };
+  /** Goods it had when it came in to trade up close: what it sold of them is how much its trade eased its needs. */
+  brought?: number;
   /** It fell on its target live this stay: once is enough. */
   hit?: boolean;
   /** Most watchers its show drew this stay. */
   crowd?: number;
+  /** Share (0..1) of its stay its people have spent at its rite. */
+  kept?: number;
   /** Its stash was taken; a raid that went its way fills it again. `stash`: the id of the one set out at its camp now. */
   looted?: boolean;
   stash?: number;
@@ -165,12 +173,16 @@ export interface GroupRules {
   /** Ticks between looks at every group (legs, arrivals, who comes near). */
   every: number;
   ways: Readonly<Record<string, GroupWayRules>>;
+  /** Most people of all groups about at once (a ship's company, a band's members), the nearest groups first: what costs, not how many groups. */
+  bodies: number;
   /** A place raid near a traveller comes from a raider group within `reach` of it; one bound for a place with a traveller within `near` leaves it to the live raid. */
   raid: { reach: number; near: number };
   /** Shows: ticks between looks, how far folk come from, the ring they stand in round the players (m), how safe the place must feel for folk to come out. */
   show: { every: number; reach: number; ring: readonly [number, number]; safe: number };
   /** Ships: their share of full speed far off, how near is there, seconds a ship waits for its crew ashore, cloud cruising heights. */
   ship: { pace: number; near: number; recall: number; clouds: readonly [number, number] };
+  /** A band about that gets no `gain` m nearer in `looks` looks tries another road; stuck again `back` times, it turns back (on its way home: camps there). */
+  stuck: { gain: number; looks: number; back: number };
   /** Visitors who come to trade: how far round where they come in sellers are looked for, how near they stand to deal, ticks between offers. */
   deal: { reach: number; near: number; every: number };
 }

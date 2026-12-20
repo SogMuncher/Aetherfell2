@@ -121,6 +121,7 @@ export const TALK: TalkDef = {
     sow: ['There. It will come up again.', 'Seed in, and pray for rain.', 'Burnt or not, the ground still gives.'],
     perform: ['Gather round, good people!', 'A song for the square!', 'Another! You know this one!', 'A coin for the players, if it pleased you!', 'Clap along now!'],
     cheer: ['Bravo!', 'Again, again!', 'Ha! I know this one.', 'Now that is music.', 'Play the one about the miller!'],
+    pray: ['Old ones, hear us.', 'We have walked far to stand here.', 'Keep the road safe for us going home.', 'For those who are not with us.', 'Let this place be quiet again.'],
   },
   law: {
     cry: { pilfered: ['Thief! Guards!', 'Hey! Put that back!', 'Stop, thief!'], killed: ['Murder! Murder! Guards!', 'Help! They have killed someone!', 'Guards! Guards!'] },

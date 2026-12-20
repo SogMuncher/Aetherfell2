@@ -148,7 +148,7 @@ export interface AiData {
    * something to go and look at, a body to bury (`name`; its grave at `gx, gy`) or a burnt spot to mend (`shape`, `tile`).
    * `at` is when it got there (work timed from it); dropped at tick `until` whatever came of it.
    */
-  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'perform' | 'watch'; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). */ item?: ItemId; from?: number; got?: true };
+  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'perform' | 'watch' | 'pray'; /** How it stands at the job once there (a posture row's `stance`). */ stance?: string; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). */ item?: ItemId; from?: number; got?: true };
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
   /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */
@@ -284,6 +284,10 @@ export interface Entity {
   ride?: RideData;
   /** Inside a craft's box (on its decks, or jumping or falling in its air): moves with it, its speed taken relative to it. */
   aboard?: number;
+  /** Holding on to a chained thing (a ship's rope ladder, its anchor chain): carried with the craft the chain is tied to. */
+  clings?: number;
+  /** The craft whose chain it was carried on last tick: letting go, it keeps that craft's speed. */
+  hangs?: number;
   /** A station's control. */
   control?: ControlData;
   /** One of a ship's crew (sim/ai/crewing.ts): while all is calm, kept at their post aboard. */
