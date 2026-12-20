@@ -173,7 +173,8 @@
   sampled every metre under the whole box, buildings included (`volume.worldTop`, the world's own cells): below it the craft is lifted out at once, ground rising faster than it can
   climb stops it. Within `still` m of its resting height the wind leaves it be (full share at twice that).
   Render: frames, chains (their tie follows the drawn craft) and lights use `poseBetween`; on a guest, what it
-  foresees (crafts, fittings, itself) is drawn by its own tick time. Not yet: view does not turn with it.
+  foresees (crafts, fittings, itself) is drawn by its own tick time. A rider's view turns with the drawn craft
+  (`render/rideTurn.ts` adds its turn to the mouse look each frame, host and guest alike; `craftSmoke`).
 
 ## Ruins
 Ruins are settlements gone to ruin: `village` layout in `content/sites.ts` with weighted `styles` (ring, street, cross, scatter) over decayed recipes

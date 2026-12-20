@@ -7,7 +7,7 @@ import type { SimEvent } from '../src/types';
 import { emptyInput } from '../src/types';
 import { CONTENT, ticksPerHour } from '../src/content';
 import { rainAt } from '../src/content/skyWeather';
-import { foodIn, scarcity, wantsAt } from '../src/sim/stores';
+import { foodIn, goodsOf, purseOf, scarcity, storesOf, wantsAt } from '../src/sim/stores';
 
 declare const process: { argv: string[]; memoryUsage(): { heapUsed: number } };
 const fsName = 'node:fs';
@@ -88,8 +88,9 @@ function dayRow(day: number, ms: number): DayRow {
   for (const [id, b] of Object.entries(books)) {
     const loc = S.locations[Number(id)];
     const w = wantsAt(S, CONTENT, Number(id));
-    const food = b.goods && b.fed !== undefined ? foodIn(CONTENT, b.goods) : -1;
-    places.push({ id: Number(id), kind: loc?.kind ?? '?', folk: folkOf.get(Number(id)) ?? 0, coin: b.coin, safety: +b.safety.toFixed(2), standing: +b.standing.toFixed(2), empty: b.empty.length, food, dear: +scarcity(CONTENT, b, w, CONTENT.rules.places.goods.food).toFixed(2), quest: b.quest?.id ?? -1, dead: b.dead?.length ?? 0, burnt: (b.burnt?.length ?? 0) / 5 });
+    const goods = goodsOf(S, CONTENT, Number(id));
+    const food = storesOf(S, CONTENT, Number(id)).some((e) => e.fed !== undefined) ? foodIn(CONTENT, goods) : -1;
+    places.push({ id: Number(id), kind: loc?.kind ?? '?', folk: folkOf.get(Number(id)) ?? 0, coin: purseOf(S, CONTENT, Number(id)), safety: +b.safety.toFixed(2), standing: +b.standing.toFixed(2), empty: b.empty.length, food, dear: +scarcity(CONTENT, goods, w, CONTENT.rules.places.goods.food).toFixed(2), quest: b.quest?.id ?? -1, dead: b.dead?.length ?? 0, burnt: (b.burnt?.length ?? 0) / 5 });
     for (const e of b.log) {
       const key = `${id}:${e.what}:${e.day}:${e.by ?? ''}:${e.foe ?? ''}`;
       if (seenLog.has(key)) continue;

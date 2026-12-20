@@ -1,4 +1,4 @@
-import { type Entity, type Location, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
+import { addItem, type Entity, type Location, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
 import { composeName, fillText, pickWeighted, thingDef } from '../../content';
 import { hauntSpot } from './haunts';
@@ -98,6 +98,11 @@ export function spot(ctx: SimContext, site: SiteLayout, p: Placement, houseIdx: 
     if (p.at === 'centre') {
       x += p.offset?.[0] ?? 0;
       y += p.offset?.[1] ?? 0;
+    } else if (p.at === 'store') {
+      const at = storeSpots(site)[houseIdx] ?? site.square;
+      // Beside the spot if it is taken (a well, a market stall).
+      x = at.x + 0.5 + (p.offset?.[0] ?? 0) + (tries ? ctx.rng.range(-3, 3) : 0);
+      y = at.y + 0.5 + (p.offset?.[1] ?? 0) + (tries ? ctx.rng.range(-3, 3) : 0);
     } else if (p.at === 'ring') {
       const a = ctx.rng.range(0, Math.PI * 2);
       const d = ctx.rng.range(p.min, p.max);
@@ -114,10 +119,13 @@ export function spot(ctx: SimContext, site: SiteLayout, p: Placement, houseIdx: 
     if (!here(x, y)) return null;
     // Not inside or on top of anything built in the 3D layer.
     if (!ctx.tiles.blocked(x, y) && !ctx.tiles.info(x, y).liquid && ctx.state.volume.topAt(x, y) <= ctx.tiles.ground(x, y) + 0.05) return { x, y };
-    if (p.at !== 'ring') return null;
+    if (p.at !== 'ring' && p.at !== 'store') return null;
   }
   return null;
 }
+
+/** Where a place's common stores stand: its layout's spots (a city's quarters), else its square. */
+const storeSpots = (site: SiteLayout): readonly { x: number; y: number }[] => site.stores ?? [site.square];
 
 /** How many people or things a place moves in per tick (a whole town at once is a stall; this is done in well under a second). */
 export const FILLS_PER_TICK = 12;
@@ -149,7 +157,7 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
   // The population list, as data.
   for (const [ei, entry] of def.population.entries()) {
     const p = entry.place;
-    const slots = p.at === 'house' ? site.houses.map((_, i) => i).filter((i) => i >= p.first && (i - p.first) % p.every === 0) : [-1];
+    const slots = p.at === 'house' ? site.houses.map((_, i) => i).filter((i) => i >= p.first && (i - p.first) % p.every === 0) : p.at === 'store' ? storeSpots(site).map((_, i) => i) : [-1];
     for (const houseIdx of slots) {
       // A house outside `here` (elsewhere in a vast place) takes no turn of the share.
       const h = site.houses[houseIdx];
@@ -277,6 +285,7 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
   }
   // They start the day at home and walk out to wherever their routine sends them.
   const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, questId, stock, seat: idx } });
+  for (const t of job?.tools ?? []) if (v.actor) addItem(v.actor.inventory, t, 1);
   const q = questId === null ? undefined : state.quests.find((qq) => qq.id === questId);
   if (q) q.giver = v.id;
 }

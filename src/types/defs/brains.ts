@@ -85,6 +85,8 @@ export type BehaviourDef =
   | { do: 'arrest'; near: number }
   /** Sees to trouble in its own place (`ai.tend`: a fire, a noise, a body, a burnt spot): sim/ai/tending.ts. */
   | { do: 'tend' }
+  /** Work by hand with real things (sim/ai/chores.ts): reap ripe crops near the haunt with the tool for them, carry what the job yields to the store, fetch what the rack lacks from it. */
+  | { do: 'chores'; field: number; load: number; reach: number; chance: number }
   /** On a raid: makes for its mark (the traveller it waylays, or the place it falls on) until within `near` metres; once its time is up, off the way it came. One of a band on a trip (`ai.trek`): walks there. */
   | { do: 'march'; near: number }
   /**
@@ -223,7 +225,9 @@ export type Placement =
   | { at: 'centre'; offset?: [number, number] }
   | { at: 'ring'; min: number; max: number }
   /** Inside each house (villages). `every` picks every n-th house starting at `first`. */
-  | { at: 'house'; every: number; first: number; corner: 'near' | 'far' };
+  | { at: 'house'; every: number; first: number; corner: 'near' | 'far' }
+  /** One at each spot the layout keeps for a common store (a village's square, each city quarter's plaza). */
+  | { at: 'store'; offset?: [number, number] };
 
 export interface PopulationEntry {
   thing: ThingId;

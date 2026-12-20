@@ -26,8 +26,6 @@ export interface PlaceEvent {
  * events change it (sim/places), and prices, talk, newcomers and quests read it.
  */
 export interface PlaceBook {
-  /** Silver in the place's purse. */
-  coin: number;
   /** 0 (afraid) .. 1 (at ease): raids and deaths lower it, quiet days bring it back. */
   safety: number;
   /** -1 .. 1: what this place thinks of the party (their deeds here and nearby). */
@@ -38,10 +36,6 @@ export interface PlaceBook {
   log: PlaceEvent[];
   /** Tick of the last upkeep. */
   kept: number;
-  /** The place's common store (food, wares, materials), kept up while its folk are about (sim/places/placeGoods.ts). */
-  goods?: ItemStack[];
-  /** Tick the store was last kept up (yields in, food eaten, racks filled); missing: not started yet. */
-  fed?: number;
   /** The quest its folk have open for travellers (content/eventQuests.ts), one at a time, and the tick it was put. */
   quest?: { id: number; at: number };
   /** Silver owed to its watch, by traveller name, for what they were seen to do here (content/places.ts `wanted`). */
@@ -93,8 +87,6 @@ export interface PlaceEventDef {
   standing?: number;
   /** Share of the purse and the store taken (raids). */
   take?: number;
-  /** Share of what the place lacks brought in to its store (traders). */
-  bring?: number;
   /** The doer owes the watch the note's fine (true), or is quits with it (false). */
   wanted?: boolean;
   /** Its note lays one of the place's dead (by name, `by`) to rest. */
@@ -114,7 +106,7 @@ export interface PlaceRules {
   /** Safety regained per game day, and standing drifting back toward 0 per game day. */
   calm: number;
   forget: number;
-  /** A new record's purse, in silver per seat of the place (a guess at its folk). */
+  /** A new store's silver, for each of the folk it keeps. */
   purse: number;
   /** Newcomers: a place at least this safe takes in one newcomer to an empty seat with this chance a day, `each` more for every other empty seat (empty houses draw families). */
   settle: { safety: number; perDay: number; each: number };
@@ -138,8 +130,9 @@ export interface GoodsRules {
   /** A store keeps at most `cap` times what is wanted of a thing, or `loose` of a thing nobody wants. */
   cap: number;
   loose: number;
-  /** Most days caught up at once when folk come back into sight. */
+  /** Most days caught up at once when folk come back into sight; a gap under `unseen` game hours was watched (all done by hand). */
   most: number;
+  unseen: number;
   /** How much hungrier each of its folk get when the larder runs dry (they go hunting). */
   pang: number;
   /** Prices: ((wanted + 1) / (had + 1)) ^ bite, held within `price`. */

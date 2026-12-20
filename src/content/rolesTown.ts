@@ -15,7 +15,10 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'spicedCider', count: 8 },
       { id: 'returnScroll', count: 3 },
     ],
-    trade: { favours: ['food'] },
+    trade: {
+      favours: ['food'],
+      make: { recipes: ['bake'], keep: 4, label: 'Bake to order: {what} ({price}c)', price: 2, done: 'It goes in by the fire now. Come back when it smells right.', busy: 'The oven is full. Give it a moment.', out: 'No flour in the house. Bring me grain and I will bake.', broke: 'Bread costs coin, friend.' },
+    },
   },
   tailor: {
     greeting: ' Your cloak has seen better days.',
