@@ -31,7 +31,7 @@
   for the late input (numbered as it, so only its presses count when it lands), for up to 3 ticks. So the host moves a friend
   exactly one step per input and prediction matches (coopSmoke: uneven arrival).
 - Messages and validation: `net/messages.ts` checks what friends send, `net/hostChecks.ts` what the host sends (to the fields the guest's
-  world and drawing rely on); a message that still breaks on arrival is dropped with a console warning. Transport: `net/net.ts` (host), `net/guest.ts` (a guest's link).
+  world and drawing rely on); a message that still breaks on arrival is dropped with a console warning. Transport: `net/net.ts` (host), `hostPost.ts` (what the host sends each tick), `hostDoor.ts` (split-party door), `net/guest.ts` (a guest's link).
 - Links (`net/roads.ts`): host and guest only see a `Station` (found by its id on the meeting server) and `Road`s (the sure road and the
   fast one on the same link). PeerJS gives them in the game; `scripts/netKit.ts` MemoryNet gives them in memory for the checks (delay,
   a lossy or missing fast road, pairs that cannot reach each other, bytes counted each way). `src/mainCoop.ts` CoopPlay is the co-op

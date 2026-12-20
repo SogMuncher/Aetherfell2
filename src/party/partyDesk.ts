@@ -6,52 +6,14 @@ import type { Road } from '../net/roads';
 import { packStashed, zipPack } from '../sim/persistence/realmPack';
 import { RealmCopy, openCopy } from '../sim/persistence/realmMirror';
 import { SharedDesk, grantIds, recordOf } from '../sim/shared';
+import { LOST_MS, QUIET_MS, RecordPost, type Runner, gatherPiece } from './runner';
 import { sendParty } from './carried';
 import { type PartyMsg, SOON, asBytes, isPartyMessage, realmStation } from './partyMessages';
 import { PartyTravel } from './partyTravel';
 import { type HomeGame, wholeWorld } from './wholeWorld';
 
 export type { HomeGame } from './wholeWorld';
-
-/** The shared record goes to runners at most this often (ticks) when it changed, and this often anyway (the clock). */
-const RECORD_TICKS = 10;
-const RECORD_ANYWAY = 100;
-/**
- * A runner we lost touch with: after this long without its party road (ms) its realm goes on from our copy, with the
- * friends whose characters are in it (the first to knock runs it). A road that goes quiet this long counts as lost.
- */
-export const LOST_MS = 8000;
-const QUIET_MS = 20_000;
-
-/** One realm a friend of the party runs, or is to run (it waits for whichever of its friends knocks first). */
-export interface Runner {
-  realm: RealmId;
-  /** Who runs it ('' until one of its friends comes to the door and takes it on). */
-  player: string;
-  turn: number;
-  station: string;
-  road: Road | null;
-  /** The realm as it was handed out (the last word on it until copies come). */
-  start: Uint8Array;
-  /** The order to run it, not yet in the runner's hands (they get it when they knock). */
-  order: Extract<PartyMsg, { k: 'run' }> | null;
-  /** Travellers on their way in before the runner linked back (sent as `arrive` once it does). */
-  queued: Departure[];
-  copy: RealmCopy;
-  /** Copy pieces gathering: copy number and the pieces so far. */
-  gathering: { n: number; pieces: (Uint8Array | null)[]; got: number } | null;
-  /** Journal lines this runner has had from us on its current road. */
-  journalSent: number;
-  /** Friends whose characters are there. */
-  friends: string[];
-  /** Friends sent in since the runner last said who is there (it does not know of them yet). */
-  incoming: Set<string>;
-  /** We asked for the realm back, or let the runner go: its friends wait until it lands somewhere. */
-  leaving: boolean;
-  /** When we last heard from it on its party road, and when that road went (null: it has one, or never had). */
-  heard: number;
-  lostAt: number | null;
-}
+export { LOST_MS, type Runner } from './runner';
 
 /**
  * Lives beside the save host's own host session. The party's code is the door for everyone: a friend whose character
@@ -65,8 +27,7 @@ export class PartyDesk {
   /** Friends' roads we carry to runners, by the road's peer. */
   private readonly carried = new Map<string, { road: Road; runner: Runner }>();
   private readonly turns = new Map<RealmId, number>();
-  private mark = '';
-  private sentAt = -1e9;
+  private readonly post = new RecordPost(this.shared);
   readonly travel: PartyTravel;
 
   constructor(
@@ -238,7 +199,7 @@ export class PartyDesk {
     };
     road.on('close', lost);
     road.on('error', lost);
-    this.sendRecord(r);
+    this.post.send(r, this.state());
     for (const dep of r.queued.splice(0)) sendParty(road, { k: 'arrive', dep });
     this.travel.linked(r);
   }
@@ -280,7 +241,7 @@ export class PartyDesk {
     }
     if (!('realm' in m) || m.realm !== r.realm || m.turn !== r.turn) return;
     if (m.k === 'news') {
-      if (this.shared.hear(this.state(), r.station, m.news)) this.sentAt = -1e9;
+      if (this.shared.hear(this.state(), r.station, m.news)) this.post.soon();
     } else if (m.k === 'here') {
       for (const f of m.friends) r.incoming.delete(f);
       r.friends = [...new Set([...m.friends, ...r.incoming])];
@@ -292,19 +253,8 @@ export class PartyDesk {
 
   /** A piece of a runner's copy; the whole copy, once all are in, is opened off the main thread and kept. */
   private piece(r: Runner, m: Extract<PartyMsg, { k: 'copy' }>): void {
-    if (!r.gathering || r.gathering.n !== m.n || r.gathering.pieces.length !== m.of) r.gathering = { n: m.n, pieces: new Array<Uint8Array | null>(m.of).fill(null), got: 0 };
-    const g = r.gathering;
-    if (g.pieces[m.i] === null) g.got++;
-    g.pieces[m.i] = asBytes(m.bytes);
-    if (g.got < g.pieces.length) return;
-    r.gathering = null;
-    const all = new Uint8Array(g.pieces.reduce((n, p) => n + (p?.length ?? 0), 0));
-    let at = 0;
-    for (const p of g.pieces) {
-      if (!p) continue;
-      all.set(p, at);
-      at += p.length;
-    }
+    const all = gatherPiece(r, m);
+    if (!all) return;
     const turn = r.turn;
     openCopy(all, (news) => {
       if (this.runners.get(r.realm) !== r || r.turn !== turn) return;
@@ -345,27 +295,6 @@ export class PartyDesk {
       if (r.road && now - r.heard > QUIET_MS) r.road.close();
       else if (!r.road && r.lostAt !== null && now - r.lostAt > LOST_MS) this.travel.lost(r);
     }
-    const state = this.state();
-    const mark = recordMark(state);
-    const due = state.tick - this.sentAt;
-    if (due < RECORD_TICKS || (mark === this.mark && due < RECORD_ANYWAY)) return;
-    this.mark = mark;
-    this.sentAt = state.tick;
-    for (const r of this.runners.values()) this.sendRecord(r);
+    this.post.tick(this.state(), this.runners.values());
   }
-
-  private sendRecord(r: Runner): void {
-    if (!r.road) return;
-    const state = this.state();
-    const record = recordOf(state);
-    const from = Math.min(r.journalSent, record.journal.length);
-    record.journal = record.journal.slice(from);
-    r.journalSent = from + record.journal.length;
-    sendParty(r.road, { k: 'record', record, journalFrom: from, seen: this.shared.seen(r.station), weather: state.weather });
-  }
-}
-
-/** A cheap mark of the shared record: it differs whenever anything in it changed. */
-function recordMark(state: SimState): string {
-  return `${state.journal.length}|${JSON.stringify(state.quests)}|${JSON.stringify(state.factions)}|${state.homes?.length ?? 0}`;
 }

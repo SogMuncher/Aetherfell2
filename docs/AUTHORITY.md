@@ -74,7 +74,7 @@ let a realm's own rules know where they run (a realm is a world; who runs it is 
   The save writes the whole world (`wholeWorld`): each runner's realm from its copy, travellers on their way at the
   way they took.
 
-## Failures (src/party/partyDesk.ts, partyTravel.ts, realmRun.ts)
+## Failures (src/party/partyDesk.ts, runner.ts, partyTravel.ts, realmRun.ts)
 - A runner is lost when its party road has been gone 8 s (`LOST_MS`), quiet 20 s, or it knocks again with no road (its
   game started over). Its realm goes on from the save host's newest copy as an unclaimed record whose friends are the
   characters in that copy and anyone on their way there; the first to knock runs it. A crossing heard on an old turn's

@@ -4,7 +4,8 @@ import type { Crossing } from '../sim/travel';
 import { type RealmPack, packActive, packStashed, readRealmPack, zipPack } from '../sim/persistence/realmPack';
 import { emptyRealm } from '../sim/world/realms';
 import { sendParty } from './carried';
-import type { PartyDesk, Runner } from './partyDesk';
+import type { PartyDesk } from './partyDesk';
+import type { Runner } from './runner';
 
 /** How long the save host waits for a friend to hand back their realm before taking it from its copy (ms). */
 export const GIVE_WAIT_MS = 10_000;
