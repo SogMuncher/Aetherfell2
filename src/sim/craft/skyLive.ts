@@ -7,7 +7,7 @@ import { crewShip } from './crewBuild';
 import { groundUnder } from './craftSystem';
 
 import { arrive, finish, groupAt, legTicks, lose } from '../groupClock';
-import { dealAt, endDeals, gather, handOut } from '../groupGoods';
+import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
 
 /** The highest ground (or roof) round a spot, about a ship's length across: what a ship built there must clear. */
 function groundAround(ctx: SimContext, p: Vec2): number {
@@ -250,7 +250,7 @@ function keepLive(ctx: SimContext, f: Group, players: readonly Entity[]): boolea
     const out = hands.filter((o) => o.aboard !== ship.id);
     if (!out.length || state.tick >= f.end + Math.round(R.recall / ctx.dt)) {
       for (const o of out) delete o.crew;
-      finish(ctx, f, { x: p.x, y: p.y });
+      finish(ctx, f, { x: p.x, y: p.y }, goodsOf(ctx, f, hands));
       setCourse(ctx, f, ship);
     }
   }

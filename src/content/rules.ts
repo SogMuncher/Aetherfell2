@@ -179,12 +179,15 @@ export const RULES: RulesDef = {
   },
   groups: {
     every: 20,
-    ways: { sky: { show: 300, fold: 420, most: 4, call: 260, talk: 3000 }, ground: { show: 140, fold: 220, most: 3, call: 60, talk: 1500 } },
+    // Ground bands fold by rules.awake (200): past it their people would stand frozen. How many are about is the `bodies` budget, nearest first.
+    ways: { sky: { show: 300, fold: 420, most: 10, call: 260, talk: 3000 }, ground: { show: 170, fold: 200, most: 12, call: 60, talk: 1500 } },
+    bodies: 90,
     raid: { reach: 900, near: 350 },
     show: { every: 40, reach: 45, ring: [3.5, 6.5], safe: 0.4 },
     ship: { pace: 0.8, near: 30, recall: 90, clouds: [330, 470] },
     // Visitors come to trade: sellers within `reach` of where they come in; one offer or ask each `every` ticks, standing within `near`.
     deal: { reach: 160, near: 2.2, every: 60 },
+    stuck: { gain: 4, looks: 30, back: 2 },
   },
   // Travellers' hunger, tiredness and cold, while the world's Traveller needs switch is on: one look a second.
   travel: {

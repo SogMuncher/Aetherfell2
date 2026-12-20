@@ -207,6 +207,18 @@ function outOfReach(ctx: SimContext, e: Creature, s: Entity): boolean {
  * the rest of their brain's steering is skipped. A fight, a fire or a fall is left to their brain as for anyone.
  */
 export function crewStep(ctx: SimContext, e: Creature, base: number): boolean {
+  const busy = crewTick(ctx, e, base);
+  // On the rope ladder they hold on to it, so they are carried with the ship as it moves (craftMotion.ts).
+  const c = e.crew;
+  const s = c && (c.climb || c.down) ? ctx.state.entities.get(c.craft) : undefined;
+  const cd = s?.craft ? thingDef(ctx.content, s.def).craft : undefined;
+  const ladder = s && cd ? ladderOf(ctx, s, cd) : undefined;
+  if (ladder) e.clings = ladder.id;
+  else delete e.clings;
+  return busy;
+}
+
+function crewTick(ctx: SimContext, e: Creature, base: number): boolean {
   const c = e.crew;
   if (!c) return false;
   const s = ctx.state.entities.get(c.craft);

@@ -6,6 +6,7 @@ import { GROUP_WAYS } from '../src/sim/simLoop';
 import { putQuests } from '../src/sim/places/placeQuests';
 import { handOut } from '../src/sim/groupGoods';
 import { bagOf, countItem } from '../src/types';
+import { CUBE, STONE, openSpot } from './matterKit';
 import type { Entity, Group, SimContext } from '../src/types';
 
 const { sim, me } = world(4242);
@@ -115,5 +116,34 @@ if (raiders && caravan && l && v) {
     run(sim, 21);
     check('not seen there: the escort is lost', q2.state === 'lost' && !caravan.live);
   }
+}
+// Bound for a spot walled all round: no way in. It never gets there by the clock: it tries another way, then turns back for home, walking.
+const walled = list.find((b) => b !== raiders && b !== caravan && CONTENT.groups[b.kind]?.way === 'ground' && !b.lost);
+if (walled && l) {
+  const o = openSpot(sim, l.pos.x + l.radius + 160, l.pos.y);
+  const goal = { x: o.x + 40, y: o.y };
+  const gz = Math.floor(sim.tiles.ground(goal.x, goal.y));
+  for (let a = 0; a < 360; a += 1) for (let h = -1; h < 5; h++) sim.state.volume.set(Math.floor(goal.x + Math.cos((a * Math.PI) / 180) * 16), Math.floor(goal.y + Math.sin((a * Math.PI) / 180) * 16), gz + h, CUBE, STONE);
+  for (const b of list) if (b.live && b !== walled) delete b.live;
+  Object.assign(walled, { stage: 'out', journey: 'trade', home: { x: o.x - 60, y: o.y }, from: { ...o }, to: goal, start: sim.state.tick, end: sim.state.tick + 200, size: 3 });
+  delete walled.via;
+  delete walled.live;
+  me.pos = { x: o.x, y: o.y + 25 };
+  look();
+  const S = CONTENT.rules.groups.stuck;
+  const span = S.looks * S.back * (CONTENT.rules.groups.every + 1) + 200;
+  let inside = false;
+  let back = false;
+  let turnedAt = Infinity;
+  for (let t = 0; t < span + 400; t++) {
+    run(sim, 1);
+    const at = things(walled).filter((e) => e.ai?.band === walled.id);
+    if (at.some((e) => Math.hypot(e.pos.x - goal.x, e.pos.y - goal.y) < 15)) inside = true;
+    if (!back && walled.journey === 'home') [back, turnedAt] = [true, t];
+    if (at[0]) me.pos = { x: at[0].pos.x, y: at[0].pos.y + 25 };
+  }
+  const mid = things(walled).filter((e) => e.ai?.band === walled.id);
+  const d = mid.length ? Math.hypot(mid[0]!.pos.x - goal.x, mid[0]!.pos.y - goal.y) : 0;
+  check('a band whose way is shut tries another, then turns back for home on foot (never arrives by the clock)', !inside && back && walled.stage === 'out' && (walled.stall?.tries ?? 0) <= 1 && d > 20 && mid.every((e) => Math.hypot(e.ai!.trek!.x - walled.home.x, e.ai!.trek!.y - walled.home.y) < 1 || (walled.via?.length ?? 0) > 0), `in ${inside}, turned back ${back} after ${(turnedAt / 20).toFixed(0)} s, ${walled.stage}/${walled.journey}, ${d.toFixed(0)} m off the shut spot`);
 }
 if (failures() > 0) throw new Error(`${failures()} band up-close check(s) failed`);

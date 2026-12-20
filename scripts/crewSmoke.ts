@@ -114,6 +114,26 @@ for (let t = 0; t < 30; t++) {
 }
 const sk = [...s.entities.values()].find((o) => o.id === late.crew?.fit);
 check('a hand ashore walks to the rope ladder, climbs it and goes to work aboard', late.aboard === skiff.id && sk?.ride?.craft === skiff.id && Math.abs(late.z - skiff.z - sk.ride.z) < 0.6, `${late.aboard} ${(late.z - skiff.z).toFixed(2)} m, ${sk?.def}`);
+// Halfway up the ladder as the skiff sets off and swings round: the climber holds on, carried with it, and comes aboard.
+const late2 = ctx.spawn('adventurer', kx + 6, ky - 9);
+late2.crew = { craft: skiff.id, post: 'hand' };
+for (let t = 0; t < 200 && !late2.crew?.climb; t++) {
+  calm();
+  run(0.05);
+}
+const levers = [...s.entities.values()].filter((o) => o.ride?.craft === skiff.id && o.control && o.control.by === null && [sd?.thrust.channel, sd?.turn.channel].includes(thingDef(CONTENT, o.def).station?.channel));
+for (const o of levers) if (o.control) o.control.v = 1;
+const ladder2 = [...s.entities.values()].find((o) => o.tether?.craft === skiff.id && thingDef(CONTENT, o.def).links);
+let drift = 0;
+const sx = skiff.pos.x;
+const sy = skiff.pos.y;
+for (let t = 0; t < 60 && late2.aboard !== skiff.id; t++) {
+  run(0.05);
+  if (ladder2 && late2.crew?.climb) drift = Math.max(drift, Math.hypot(late2.pos.x - ladder2.pos.x, late2.pos.y - ladder2.pos.y));
+}
+for (const o of levers) if (o.control) o.control.v = 0;
+run(2);
+check('a climber halfway up the ladder as the ship sets off and turns holds on, carried with it, and comes aboard', late2.aboard === skiff.id && drift < 0.8 && Math.hypot(skiff.pos.x - sx, skiff.pos.y - sy) > 2, `aboard ${late2.aboard === skiff.id}, ${drift.toFixed(2)} m off the ladder, ship moved ${Math.hypot(skiff.pos.x - sx, skiff.pos.y - sy).toFixed(1)} m`);
 // The party's own airship moored: a party member follows their leader up its ladder, keeps near them aboard, and comes down after them.
 for (const o of [...s.entities.values()]) {
   if (o.craft) s.volume.dropFrame(o.id);

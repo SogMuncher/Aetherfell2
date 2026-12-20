@@ -18,6 +18,9 @@ function lengthOf(pts: readonly Vec2[]): number {
   return d;
 }
 
+/** Metres of its leg still to go from `at`: along what is left of its road, then to its end. */
+export const leftOf = (g: Group, at: Vec2): number => lengthOf(legOf(g, at, g.to));
+
 /** Where a group is along its leg by the clock (there: at its end), and how many road points it has passed. */
 export function legAt(g: Group, tick: number): { at: Vec2; passed: number } {
   if (g.stage === 'there' || g.end <= g.start) return { at: { x: g.to.x, y: g.to.y }, passed: 0 };
@@ -131,6 +134,7 @@ export function setOff(ctx: SimContext, g: Group, leg: Leg, at: Vec2): void {
   g.journey = leg.id;
   g.stage = 'out';
   delete g.hit;
+  delete g.stall;
   g.from = { ...at };
   g.to = leg.to;
   keepRoad(ctx, g, at);
@@ -213,12 +217,14 @@ export function passWord(ctx: SimContext, g: Group, place: number): void {
   else delete g.word;
 }
 
-/** Done there: the needs it came for are eased and it sets off from `at` on the journey its needs call for most. */
-export function finish(ctx: SimContext, g: Group, at: Vec2): void {
+/** Done there: the needs it came for are eased (up close, a trade by as much as it really sold: `left` goods of those it came in with) and it sets off from `at` on the journey its needs call for most. */
+export function finish(ctx: SimContext, g: Group, at: Vec2, left?: number): void {
   const j = ctx.content.journeys[g.journey];
   // A show's take is its crowd.
   const crowd = j?.show ? Math.min(1, (g.crowd ?? 0) / j.show.most) : 1;
-  if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, (g.needs[k] ?? 0) - w * (k === j.show?.need ? crowd : 1));
+  const sold = j?.cargo && left !== undefined && g.brought ? Math.max(0, 1 - left / g.brought) : 1;
+  delete g.brought;
+  if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, (g.needs[k] ?? 0) - w * (k === j.show?.need ? crowd : sold));
   // Through its stay whole: word home (a pilgrimage come back safe).
   if (j && j.to !== 'prey') tellHome(ctx, g, j.tells);
   if (j?.show && g.target !== undefined && (g.crowd ?? 0) > 0) ctx.state.queues.places.push({ place: g.target, what: j.show.note, by: g.name, n: g.crowd ?? 0 });

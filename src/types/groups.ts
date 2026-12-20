@@ -124,6 +124,10 @@ export interface Group {
   live?: number[];
   /** Flying this leg up in the clouds: the height it cruises at (m), coming down near its end. */
   high?: number;
+  /** About on the road and getting no nearer: the least it had left to go (m), looks since, and how often it has tried another way. */
+  stall?: { left: number; looks: number; tries: number };
+  /** Goods it had when it came in to trade up close: what it sold of them is how much its trade eased its needs. */
+  brought?: number;
   /** It fell on its target live this stay: once is enough. */
   hit?: boolean;
   /** Most watchers its show drew this stay. */
@@ -165,12 +169,16 @@ export interface GroupRules {
   /** Ticks between looks at every group (legs, arrivals, who comes near). */
   every: number;
   ways: Readonly<Record<string, GroupWayRules>>;
+  /** Most people of all groups about at once (a ship's company, a band's members), the nearest groups first: what costs, not how many groups. */
+  bodies: number;
   /** A place raid near a traveller comes from a raider group within `reach` of it; one bound for a place with a traveller within `near` leaves it to the live raid. */
   raid: { reach: number; near: number };
   /** Shows: ticks between looks, how far folk come from, the ring they stand in round the players (m), how safe the place must feel for folk to come out. */
   show: { every: number; reach: number; ring: readonly [number, number]; safe: number };
   /** Ships: their share of full speed far off, how near is there, seconds a ship waits for its crew ashore, cloud cruising heights. */
   ship: { pace: number; near: number; recall: number; clouds: readonly [number, number] };
+  /** A band about that gets no `gain` m nearer in `looks` looks tries another road; stuck again `back` times, it turns back (on its way home: camps there). */
+  stuck: { gain: number; looks: number; back: number };
   /** Visitors who come to trade: how far round where they come in sellers are looked for, how near they stand to deal, ticks between offers. */
   deal: { reach: number; near: number; every: number };
 }

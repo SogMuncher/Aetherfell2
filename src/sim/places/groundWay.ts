@@ -1,7 +1,7 @@
 // The ground way of a travelling group: near a traveller its members and camp are set out where its record says, walked on its journey for real, and folded back into the record once nobody is near
 import type { Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
-import { arrive, finish, keepRoad, legAt, legTicks, lose } from '../groupClock';
-import { dealAt, endDeals, gather, handOut } from '../groupGoods';
+import { arrive, finish, keepRoad, leftOf, legAt, legTicks, lose, setOff } from '../groupClock';
+import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
 import { GROUND_Z } from '../../types';
 import { isNight, thingDef } from '../../content';
 
@@ -11,11 +11,10 @@ const atCamp = (ctx: SimContext, b: Group): boolean => b.stage === 'there' && ct
 /** Where its members walk next: the next point of its road, or its leg's end. */
 const nextStop = (b: Group): Vec2 => ({ ...(b.via?.[0] ?? b.to) });
 
-/** On the road and about: its leg starts again from where it is now, along what is left of its road (found now if it had none: the ways near a traveller are known). */
-function rebase(ctx: SimContext, b: Group, at: Vec2, passed: number): void {
+/** On the road and about: its leg starts again from where it is now, along its road found afresh (the ways near a traveller are routed, so it walks on them, not beside them). */
+function rebase(ctx: SimContext, b: Group, at: Vec2): void {
   if (b.stage !== 'out') return;
-  if (b.via) b.via = b.via.slice(passed);
-  else keepRoad(ctx, b, at);
+  keepRoad(ctx, b, at);
   b.from = { ...at };
   b.start = ctx.state.tick;
   b.end = ctx.state.tick + legTicks(ctx, b, at, b.to);
@@ -25,10 +24,10 @@ function rebase(ctx: SimContext, b: Group, at: Vec2, passed: number): void {
 function make(ctx: SimContext, b: Group): boolean {
   const { state, content } = ctx;
   const def = content.groups[b.kind];
-  const { at, passed } = legAt(b, state.tick);
+  const { at } = legAt(b, state.tick);
   const middle = atCamp(ctx, b) ? b.home : at;
   if (!def || !ctx.tiles.loaded(middle.x, middle.y)) return false;
-  rebase(ctx, b, at, passed);
+  rebase(ctx, b, at);
   const ids: number[] = [];
   const put = (thing: string, x: number, y: number): Entity | null => {
     if (ctx.tiles.blocked(x, y) || ctx.tiles.info(x, y).liquid) return null;
@@ -96,13 +95,13 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
     // Along its road a point at a time: the next once the middle of the band is by this one.
     while (b.via?.[0] && Math.hypot(b.via[0].x - cx, b.via[0].y - cy) < 10) b.via.shift();
     if (b.via && !b.via.length) delete b.via;
+    stuck(ctx, b, hands, mid);
     for (const e of hands) if (e.ai && !e.ai.raid) e.ai.trek = nextStop(b);
-    const late = state.tick >= b.end + (b.end - b.start);
-    if (Math.hypot(b.to.x - cx, b.to.y - cy) < 10 || late) there(ctx, b, mid);
+    if (b.stage === 'out' && Math.hypot(b.to.x - cx, b.to.y - cy) < 10) there(ctx, b, mid);
   } else if (state.tick >= b.end && !hands.some((e) => e.ai?.raid)) {
     endDeals(hands);
     leaveCamp(ctx, b);
-    finish(ctx, b, mid);
+    finish(ctx, b, mid, goodsOf(ctx, b, hands));
     for (const e of hands) if (e.ai) e.ai.trek = nextStop(b);
   } else if (content.journeys[b.journey]?.show) show(ctx, b, hands, mid);
   else for (const e of hands) {
@@ -115,6 +114,32 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
   if (near) return true;
   fold(ctx, b, mid);
   return false;
+}
+
+/**
+ * Getting no nearer its leg's end (a river, a wall, a cliff in the way): first it looks for another road from where it
+ * stands and its people find their ways afresh; still stuck, it turns back for home; stuck on the way home, it makes camp
+ * where it stands. Never there by the clock: wherever it gets to, it walked.
+ */
+function stuck(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): void {
+  const S = ctx.content.rules.groups.stuck;
+  const left = leftOf(b, mid);
+  const st = (b.stall ??= { left, looks: 0, tries: 0 });
+  if (left < st.left - S.gain) [st.left, st.looks] = [left, 0];
+  else if (++st.looks >= S.looks) {
+    st.looks = 0;
+    st.left = left;
+    st.tries++;
+    for (const e of hands) if (e.ai) delete e.ai.path;
+    if (st.tries < S.back) {
+      rebase(ctx, b, mid);
+    } else if (b.journey !== 'home') setOff(ctx, b, { id: 'home', to: { ...b.home } }, mid);
+    else {
+      b.home = { ...mid };
+      b.to = { ...mid };
+      there(ctx, b, mid);
+    }
+  }
 }
 
 /**

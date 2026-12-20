@@ -94,7 +94,8 @@ check('its helmsman flies it on along the voyage', !!ship && ship.pos.y - y0 > 3
 for (const f of fleets) if (f !== near) Object.assign(f, { stage: 'there', from: { x: me.pos.x - 100, y: me.pos.y - 100 }, to: { x: me.pos.x - 100 - f.id * 40, y: me.pos.y - 100 }, start: s.tick, end: s.tick + 99999 });
 run(2);
 const built = fleets.filter((f) => f.live !== undefined).length;
-check(`at most ${R.most} companies' ships are about at once; the rest stay units`, built === R.most, `${built}`);
+const crews = [...s.entities.values()].filter((o) => o.crew).length;
+check(`all near are about while they fit: at most ${R.most} ships and ${CONTENT.rules.groups.bodies} people of all groups at once`, built === Math.min(fleets.filter((f) => f.live !== undefined || Math.hypot(unitAt(f, s.tick).x - me.pos.x, unitAt(f, s.tick).y - me.pos.y) < R.show).length, R.most) && crews <= CONTENT.rules.groups.bodies, `${built} of ${fleets.length}, ${crews} aboard`);
 
 // Everyone far away again: folded back into units, their leg going on from where the ship was.
 const last = ship ? { x: ship.pos.x, y: ship.pos.y } : { x: 0, y: 0 };

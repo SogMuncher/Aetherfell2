@@ -282,6 +282,10 @@ export interface Entity {
   ride?: RideData;
   /** Inside a craft's box (on its decks, or jumping or falling in its air): moves with it, its speed taken relative to it. */
   aboard?: number;
+  /** Holding on to a chained thing (a ship's rope ladder, its anchor chain): carried with the craft the chain is tied to. */
+  clings?: number;
+  /** The craft whose chain it was carried on last tick: letting go, it keeps that craft's speed. */
+  hangs?: number;
   /** A station's control. */
   control?: ControlData;
   /** One of a ship's crew (sim/ai/crewing.ts): while all is calm, kept at their post aboard. */
