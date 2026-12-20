@@ -1,9 +1,9 @@
 // Raises a building in front of someone with its door toward them, clears the plants in its way and sets its furniture (cheats and kits)
-import type { Entity, SimContext, StructureDef, StructureReport } from '../types';
+import type { Entity, Furnishing, SimContext, StructureDef, StructureReport } from '../types';
 import { facingRot } from '../content';
 
-/** Raised `distance` m ahead of `e` (`size` fixed, or rolled); furniture spawned is handed to `placed` (a kit claims a home by its bed). */
-export function raiseFacing(ctx: SimContext, def: StructureDef, e: Entity, distance: number, placed?: (o: Entity) => void, size?: readonly [number, number]): StructureReport {
+/** Raised `distance` m ahead of `e` (`size` fixed, or rolled); furniture spawned is handed to `placed` (a kit claims a home by its bed), or kept in `hold` to be set in later. */
+export function raiseFacing(ctx: SimContext, def: StructureDef, e: Entity, distance: number, placed?: (o: Entity) => void, size?: readonly [number, number], hold?: Furnishing[]): StructureReport {
   const { tiles, content } = ctx;
   const lookX = Math.cos(e.angle);
   const lookY = Math.sin(e.angle);
@@ -14,7 +14,8 @@ export function raiseFacing(ctx: SimContext, def: StructureDef, e: Entity, dista
   for (let x = r.x0 - 1; x <= r.x1 + 1; x++) {
     for (let y = r.y0 - 1; y <= r.y1 + 1; y++) if (tiles.blocked(x + 0.5, y + 0.5) || tiles.info(x, y).shape === 'billboard') tiles.setKind(x, y, content.tileIds.grass ?? 0);
   }
-  for (const f of r.furnishings) {
+  if (hold) hold.push(...r.furnishings);
+  else for (const f of r.furnishings) {
     const o = ctx.spawn(f.thing, f.x, f.y, { z: f.z, prevZ: f.z, angle: f.angle });
     placed?.(o);
   }

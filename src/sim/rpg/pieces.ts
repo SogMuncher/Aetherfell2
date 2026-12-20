@@ -23,14 +23,23 @@ export function handlePiece(ctx: SimContext, e: Entity, p: PlayerData): void {
   const spot = buildSpot(ctx, e, r);
   const why = buildProblem(ctx, e, r, spot);
   a.aim = { recipe: itemDef(ctx.content, id)?.places ?? '', ok: why === null, ...aimedAt(ctx, e, r, spot) };
-  if (!p.input.click || isDisabled(ctx.content, e.status)) return;
+  // Held down, the button lays the piece again and again where it can go, so a wall or a floor runs on as you look along it.
+  const lay = ctx.content.rules.crafting.lay;
+  const again = p.input.attack && !p.input.click && !r.makes.structure && why === null && ctx.state.tick >= (p.layAt ?? Infinity);
+  if (!p.input.attack) delete p.layAt;
+  if (!(p.input.click || again) || isDisabled(ctx.content, e.status)) return;
   const tell = (text: string): void => ctx.emit({ type: 'notice', player: e.id, text });
   if (why) {
     tell(why);
     return;
   }
-  const laid = build(ctx, e, r, spot);
+  if (r.makes.structure && a.raising) {
+    tell(`Finish raising your ${a.raising.name} first.`);
+    return;
+  }
+  const laid = build(ctx, e, r, a.aim.recipe, spot);
   if (!laid) return;
+  p.layAt = ctx.state.tick + (again ? lay : lay * 2);
   ctx.emit({ type: 'placed', entity: e.id, recipe: a.aim.recipe, x: laid.x, y: laid.y, z: laid.z });
   // The next piece of the same kind comes to hand from the pack, so a wall goes up click after click.
   if (!removeItem(bagOf(e), id, 1)) {
@@ -39,8 +48,7 @@ export function handlePiece(ctx: SimContext, e: Entity, p: PlayerData): void {
     ctx.emit({ type: 'equip', entity: e.id, item: null });
     tell(`That was your last ${r.name.toLowerCase()}.`);
   }
-  const raised = r.makes.structure ? ctx.content.structures[r.makes.structure]?.name.toLowerCase() : undefined;
-  if (raised) tell(`Your ${raised} stands.`);
+  if (a.raising) tell(`The frame of your ${a.raising.name} goes up while you stay by it; friends standing by lend a hand.`);
 }
 
 /** The spot as the ghost draws it: the cell or tile, or a kit's whole ground (it stands where you face, door toward you). */
