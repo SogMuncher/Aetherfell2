@@ -51,6 +51,8 @@ export interface ErrandDef {
   prey?: ItemCategory;
   /** Chance of never coming back at even odds; scaled by the danger met against the person's health and skills. */
   risk: number;
+  /** Work done at the spot with a tool of this kind (a pick's 'quarry'): only those who carry one go; there they strike the rock that yields to it, the richest first, and pick up what it gives. */
+  dig?: string;
   /** Below: what is found there (a loot table rolled at the depth reached). */
   loot?: string;
   /** Needs met once it is done. */
