@@ -24,7 +24,7 @@
   and the next blow begins that tick (if there is stamina to begin), winding up `chain.windup` times as long (`SwingState.chain` counts
   the run). The next blow goes the way the view was dragged since its press (`PlayerState.attackLook`). Guests foresee it with the same rules (`coopSmoke`).
 - Blow feel (`rules.combat`): `momentum` adds the striker's speed toward the foe (and a drop) to a blow's harm, not its shove;
-  `unaware` raises harm and stagger for a blow from behind on a brain not fighting the striker; `slam`: a body's knockback
+  `unaware` raises harm and stagger for a blow from behind on a brain in no fight (no target, not chasing/striking/fleeing); `slam`: a body's knockback
   into a wall (physics `bounce`) makes an `impact` and blunt harm by speed and mass. A guest's foresight copies bodies within
   reach while it swings and applies its own blow to the copies, so its `hit`/`strike` show at once; `GuestView.felt` drops the host's matching copy.
 - Gear (`content/gear.ts`, made by `gearItems.ts`): weapons and armour are one table of forms x materials x qualities x

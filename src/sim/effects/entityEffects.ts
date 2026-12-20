@@ -12,6 +12,9 @@ export const PHYSICAL = new Set(['cut', 'blunt', 'pierce', 'fall']);
 // Bodies
 
 /** Two bodies on one side (the party and those they hired, a village…) whose faction does not hurt its own. */
+/** Brain modes of one already in a fight (chasing, striking, casting, sparring or running from a foe). */
+const FIGHTING: ReadonlySet<string> = new Set(['chase', 'attack', 'cast', 'spar', 'flee']);
+
 function friendly(ctx: SimContext, src: Entity | undefined, e: Entity): boolean {
   return !!src && src !== e && src.faction === e.faction && !ctx.content.factions[e.faction]?.friendlyFire;
 }
@@ -40,8 +43,8 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   let mult = 1;
   let blocked = false;
   let parried = false;
-  // Caught unaware: struck from behind by someone it is not fighting.
-  const unaware = !!r.swing && !!src && !!e.ai && src !== e && !facing(e, src.pos.x, src.pos.y) && e.ai.target !== src.id;
+  // Caught unaware: struck from behind while in no fight at all (one busy with another foe has its guard up).
+  const unaware = !!r.swing && !!src && !!e.ai && src !== e && !FIGHTING.has(e.ai.mode) && e.ai.target === null && !facing(e, src.pos.x, src.pos.y);
   if (unaware) mult = combat.unaware.damage;
   if (r.swing) {
     if (e.invuln > 0 && r.source !== e.id) return;
