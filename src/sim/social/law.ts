@@ -101,9 +101,10 @@ function bookOf(ctx: SimContext, npc: Entity): PlaceBook | undefined {
   return npc.npc ? ctx.state.ledger?.books[npc.npc.locationId] : undefined;
 }
 
-/** Folk of a place that thinks this badly of the party will not talk: what they say instead. */
-export function shunned(ctx: SimContext, npc: Entity): string | null {
+/** Folk of a place that thinks this badly of the party will not talk: what they say instead. Its watch still takes what is owed. */
+export function shunned(ctx: SimContext, npc: Entity, pl: Entity): string | null {
   const b = bookOf(ctx, npc);
+  if (watchOwed(ctx, npc, pl)) return null;
   const lines = ctx.content.talk.law.shun;
   return b && b.standing <= ctx.content.rules.law.shun ? (lines[npc.id % lines.length] ?? null) : null;
 }

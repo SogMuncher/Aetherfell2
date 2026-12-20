@@ -204,7 +204,10 @@
   townsperson sees it (`seenBy`: range `see`, ×`dark` at night, clear line). Seen: the place's record logs it, `wanted` adds
   silver owed (`fine`, `blood` for a killing), the witness cries out and guards within `call` get `ai.arrest` (pay or
   fight). Unseen: `slain` only. `payFine` (talk) squares it. Other towns learn only from news (`heard` rows) and bands with
-  `word` trips (`passWord`). No world-wide penalty for player kills of folk any more. Check: `lawSmoke.ts`.
+  `word` trips (`passWord`); a heard row's `bounty` is then owed there too, so its watch comes to collect (a price on your
+  head travels with the news). A guard you owe always hears you out. The party's `standing` in a town feeds `regard`
+  (`talk.charm.name`): warmer or colder talk and dearer or cheaper trade. A town below `rules.places.keepIn` safety keeps
+  indoors by day (its folk use the rain routine). No world-wide penalty for player kills of folk. Checks: `lawSmoke`, `tradeSmoke`, `townSmoke`.
 - Aftermath (`sim/places/aftermath.ts`, `sim/ai/tending.ts`, `rules.after`, `talk.after`): fires lit, things smashed and
   deaths in a lived place raise alarms (kept in memory only); every `after.every` ticks the nearest free folk get `ai.tend`
   (behaviour `tend`): up to `douse.crew` to a fire (wet the nearest burning spot, `fleeFire` skipped), one to look at a

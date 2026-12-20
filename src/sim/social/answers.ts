@@ -21,10 +21,12 @@ export function reserveOf(ctx: SimContext, e: Entity): number {
   return lo + (hi - lo) * dice(0, e.id, 77);
 }
 
-/** How kindly `npc` answers `asker`: their feeling for them, lifted by the asker's charisma, less their own reserve. */
+/** How kindly `npc` answers `asker`: their feeling for them and the party's name in their town, lifted by the asker's charisma, less their own reserve. */
 export function regard(ctx: SimContext, npc: Entity, asker: Entity): number {
+  const C = ctx.content.talk.charm;
   const lvl = asker.actor?.sheet.skills.charisma.level ?? 1;
-  return feelingOf(ctx.state.factions, npc, asker) + (lvl - 1) * ctx.content.talk.charm.perLevel - reserveOf(ctx, npc);
+  const name = asker.player && npc.npc ? (ctx.state.ledger?.books[npc.npc.locationId]?.standing ?? 0) * C.name : 0;
+  return feelingOf(ctx.state.factions, npc, asker) + name + (lvl - 1) * C.perLevel - reserveOf(ctx, npc);
 }
 
 /** The word for how someone takes you ('guarded', 'friendly'...). */

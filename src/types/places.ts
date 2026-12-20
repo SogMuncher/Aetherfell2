@@ -89,6 +89,8 @@ export interface PlaceEventDef {
   take?: number;
   /** The doer owes the watch the note's fine (true), or is quits with it (false). */
   wanted?: boolean;
+  /** Silver the doer now owes this place's watch (word of a crime done elsewhere: a price on their head). */
+  bounty?: number;
   /** Its note lays one of the place's dead (by name, `by`) to rest. */
   buries?: true;
   /** Folk remember it and tell of it: {by} who, {place} the place, {when} how long ago. Left out: not kept in the log. */
@@ -110,6 +112,8 @@ export interface PlaceRules {
   purse: number;
   /** Newcomers: a place at least this safe takes in one newcomer to an empty seat with this chance a day, `each` more for every other empty seat (empty houses draw families). */
   settle: { safety: number; perDay: number; each: number };
+  /** Below this safety its folk keep indoors by day (the rain routine). */
+  keepIn: number;
   /** Metres round a place within which a deed done there counts for it (beyond its radius). */
   reach: number;
   goods: GoodsRules;

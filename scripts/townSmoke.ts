@@ -137,15 +137,22 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
 {
   const v = folk(X, Y + 12, { role: 'smith', haunts: { home: { x: X, y: Y }, smithy: { x: X + 1, y: Y }, tavern: { x: X + 2, y: Y }, square: { x: X + 3, y: Y } } });
   s.weather.time = 0.3;
-  check('a smith spends the morning at the smithy', hauntNow(CONTENT, s.weather, v) === 'smithy', hauntNow(CONTENT, s.weather, v));
+  check('a smith spends the morning at the smithy', hauntNow(CONTENT, s, v) === 'smithy', hauntNow(CONTENT, s, v));
   s.weather.time = 0.9;
-  check('and the night at home', hauntNow(CONTENT, s.weather, v) === 'home');
+  check('and the night at home', hauntNow(CONTENT, s, v) === 'home');
+  s.weather.time = 0.3;
+  const tr = folk(X, Y + 14, { role: 'trader', haunts: { home: { x: X, y: Y }, tavern: { x: X + 2, y: Y }, square: { x: X + 3, y: Y } } });
+  const calm = hauntNow(CONTENT, s, tr);
+  s.ledger = { books: { ...(s.ledger?.books ?? {}), [tr.npc?.locationId ?? 0]: { safety: 0.2, standing: 0, empty: [], log: [], kept: 0 } } };
+  const shaken = hauntNow(CONTENT, s, tr);
+  delete s.ledger.books[tr.npc?.locationId ?? 0];
+  check('a town shaken by raids or killings keeps indoors by day', calm === 'square' && (shaken === 'tavern' || shaken === 'home'), `${calm} -> ${shaken}`);
   const days = new Set<string>();
   const t = folk(X, Y + 13, { role: 'farmer', haunts: { home: { x: X, y: Y }, tavern: { x: X + 2, y: Y }, square: { x: X + 3, y: Y } } });
   s.weather.time = 0.75;
   for (let d = 0; d < 12; d++) {
     s.weather.day = d;
-    days.add(hauntNow(CONTENT, s.weather, t));
+    days.add(hauntNow(CONTENT, s, t));
   }
   check('evenings differ from day to day', days.size > 1, [...days].join(','));
 }

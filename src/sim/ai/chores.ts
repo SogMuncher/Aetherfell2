@@ -34,7 +34,7 @@ export function chores(s: Senses, b: Def): boolean {
   }
   if (c) end(ctx, me);
   if (!ctx.rng.chance(b.chance)) return false;
-  const spot = n.haunts[hauntNow(ctx.content, ctx.state.weather, me)] ?? n.home;
+  const spot = n.haunts[hauntNow(ctx.content, ctx.state, me)] ?? n.home;
   const carried = yieldsIn(s);
   const crop = carried < b.load ? ripeNear(ctx, me, spot.x, spot.y, b.field) : undefined;
   if (crop) return start(s, { job: 'reap', x: crop.x, y: crop.y, until: ctx.state.tick + 20 * 60 });

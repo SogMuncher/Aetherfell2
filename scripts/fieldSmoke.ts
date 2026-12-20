@@ -38,7 +38,7 @@ if (v && farmer?.npc) {
   // A morning: the farmer goes out into the fields.
   sim.state.weather.time = 0.3;
   // A morning their round takes them to the field (some mornings it is the edge of the farm).
-  for (let d = 0; d < 12 && hauntNow(CONTENT, sim.state.weather, farmer) !== 'field'; d++) sim.state.weather.day++;
+  for (let d = 0; d < 12 && hauntNow(CONTENT, sim.state, farmer) !== 'field'; d++) sim.state.weather.day++;
   let out = false;
   for (let i = 0; i < 20 * 120 && !out; i++) {
     sim.state.weather.time = 0.3;
