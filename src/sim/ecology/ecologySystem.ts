@@ -1,4 +1,4 @@
-import type { Entity, SimContext, SimState, SimSystem } from '../../types';
+import type { Entity, SimContext, SimState, SimSystem, SiteDef } from '../../types';
 import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
 import { biomeShare, biomeTop, feelingOf, isDark, soakAt, sway as swayFeeling, thingDef } from '../../content';
 import { liveNeeds } from './needs';
@@ -41,6 +41,9 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
   const t = state.weather.time;
   // Under rock it is always dark: no sun to keep the dangerous things away.
   const night = isDark(ctx.content, state.realm, t);
+  // On the land a place's villagers live in it; below the land only its fallen houses' folk do.
+  const land = ctx.content.realms[state.realm]?.ground === 'surface';
+  const livedIn = (d: SiteDef | undefined): boolean => (land ? !!d?.villagers?.length : !!d?.under?.folk);
   if (state.tick % 20 === 0) changeOverTime(ctx);
 
   // Faction memory: a faction resents whoever kills its own, and warms to whoever kills its enemies. A traveller's
@@ -114,7 +117,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
         const w = biomeShare(h.biomes, tiles.biome(x, y));
         if (count >= cap * w || rng.next() > w) continue;
       }
-      if (h.clear !== undefined && state.locations.some((l) => !!ctx.content.sites[l.kind]?.villagers?.length && Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + (h.clear ?? 0))) continue;
+      if (h.clear !== undefined && state.locations.some((l) => livedIn(ctx.content.sites[l.kind]) && Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + (h.clear ?? 0))) continue;
       const [lo, hi] = night ? h.nightGroup : h.group;
       const pack = Math.min(left, lo + rng.int(hi - lo + 1));
       let out = 0;

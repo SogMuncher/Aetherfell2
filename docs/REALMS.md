@@ -41,7 +41,7 @@
   Dispatch points: `WorldTiles.chunk()` and `Simulation.regenChunk()`.
 - The underworld is the land read again (`underSpot.ts` `underAt`, data `RealmDef.lattice` + `SiteDef.under`):
   rivers/lakes run on below with shores (a way crossing them = a deck of its bridge tile); places with `under.cavern`
-  get a big open cave (`under.ruin` > 0: the place's own buildings stand in it, decayed); every road/path/trail is an
+  get a big open cave (`under.ruin` > 0: the place's own buildings stand in it, decayed; `under.folk`: a share of its fallen houses lived in by folk of those roles, a hearth at each door, kept on their routine by the same people systems; they take no errands up, and hostile habitats with `clear` keep off; `dwellersSmoke`); every road/path/trail is an
   artery on its exact line, taller for greater ways, paved by rank with kerbs and wall lamps (`lattice.way`); the rest is
   halls + corridors on a 16 m grid (`underPlan.ts`, `underRooms.ts`), dug by **biomes** (`content/underBiomes.ts`,
   `underBiome.ts`): regions ~`lattice.zone` m across (halls, caves, crypts, mines, archives, grottoes), likelier under
