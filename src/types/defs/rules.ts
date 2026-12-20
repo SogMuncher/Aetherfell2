@@ -212,6 +212,14 @@ export interface RulesDef {
   gather: GatherRules;
   carry: CarryRules;
   crafting: CraftRules;
+  /**
+   * Feet on the ground (sim/footing.ts), for every walker alike. Ground slicker than `firm` (its slide, frost on it) holds
+   * momentum: each second feet keep ((slide - firm) / (1 - firm)) ^ `grip` of the speed they would change. Loose ground
+   * (a material with `kick`) soaked full slows feet to `mud` of their pace; wading slows them by 1 / (1 + depth x `wade`).
+   */
+  footing: { firm: number; grip: number; mud: number; wade: number };
+  /** Crouching: body and eye `height` of standing, `speed` of the pace, steps `steps` as loud, seen from `seen` as far. */
+  crouch: { height: number; speed: number; steps: number; seen: number };
 }
 
 /** Colours of the screen furniture (content/hud.ts), as CSS colours. */

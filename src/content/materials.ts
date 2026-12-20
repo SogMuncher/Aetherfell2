@@ -20,11 +20,11 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
   // Ground materials (tiles).
   grass: mat({ name: 'grass', sound: 'soft', hardness: 0.05, debris: { kind: 'leaf', colour: 0x4a7a38, amount: 6, size: 0.07 }, kick: 0.3, roll: 1.2, yield: { loot: 'yield.fibre', tool: 'cut', skill: 'craft' } }),
   earth: mat({ name: 'earth', sound: 'soft', hardness: 0.25, debris: { kind: 'dust', colour: 0x7a6248, amount: 6, size: 0.08 }, kick: 0.4, roll: 1.1 }),
-  sand: mat({ name: 'sand', sound: 'sand', hardness: 0.1, debris: { kind: 'dust', colour: 0xc8b078, amount: 6, size: 0.06 }, kick: 0.6, roll: 1.8, yield: { loot: 'yield.sand', tool: 'dig', skill: 'labour', without: 0 } }),
-  snow: mat({ name: 'snow', sound: 'snow', hardness: 0.05, debris: { kind: 'frost', colour: 0xe8f0f8, amount: 7, size: 0.07 }, kick: 0.7, roll: 1.8 }),
+  sand: mat({ name: 'sand', sound: 'sand', hardness: 0.1, debris: { kind: 'dust', colour: 0xc8b078, amount: 6, size: 0.06 }, kick: 0.6, roll: 1.8, step: 0.85, yield: { loot: 'yield.sand', tool: 'dig', skill: 'labour', without: 0 } }),
+  snow: mat({ name: 'snow', sound: 'snow', hardness: 0.05, debris: { kind: 'frost', colour: 0xe8f0f8, amount: 7, size: 0.07 }, kick: 0.7, roll: 1.8, step: 0.7 }),
   water: mat({ name: 'water', sound: 'water', hardness: 0, debris: { kind: 'water', colour: 0xaac8f0, amount: 8, size: 0.09 } }),
   ice: mat({ name: 'ice', sound: 'ice', hardness: 0.5, debris: { kind: 'frost', colour: 0xd0eaff, amount: 8, size: 0.07 } }),
-  ash: mat({ name: 'ash', sound: 'soft', hardness: 0.02, debris: { kind: 'dust', colour: 0x5a5654, amount: 6, size: 0.08 }, kick: 0.7 }),
+  ash: mat({ name: 'ash', sound: 'soft', hardness: 0.02, debris: { kind: 'dust', colour: 0x5a5654, amount: 6, size: 0.08 }, kick: 0.7, step: 0.9 }),
   /** Fen ground: slow to catch, but once alight it smoulders for a very long time. */
-  peat: mat({ name: 'peat', sound: 'soft', hardness: 0.1, debris: { kind: 'dust', colour: 0x40301e, amount: 6, size: 0.08 }, kick: 0.35, flammability: 0.4, burnTicks: 400, roll: 1.6, yield: { loot: 'yield.peat', tool: 'dig', skill: 'labour', without: 0 } }),
+  peat: mat({ name: 'peat', sound: 'soft', hardness: 0.1, debris: { kind: 'dust', colour: 0x40301e, amount: 6, size: 0.08 }, kick: 0.35, flammability: 0.4, burnTicks: 400, roll: 1.6, step: 0.85, yield: { loot: 'yield.peat', tool: 'dig', skill: 'labour', without: 0 } }),
 };

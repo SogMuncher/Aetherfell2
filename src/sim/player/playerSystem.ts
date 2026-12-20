@@ -3,6 +3,7 @@ import { GROUND_Z, bagOf, unpackSpot } from '../../types';
 import { carryLimit, composeSpell, isDisabled, moveFactor, liftable, restStamina, stackWeight, swimming as isSwimming, thingDef, towSpeed, wornGlider, wornWeight } from '../../content';
 import { climbChain } from './climbing';
 import { glideStep } from './gliding';
+import { footing } from '../footing';
 
 const JUMP_SPEED = 7.2;
 const STRIDE = 1.7;
@@ -72,7 +73,12 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     const load = stackWeight(bagOf(e)) + wornWeight(content, e.worn) + (heldDef ? heldDef.body.mass * 0.25 : 0);
     let speed = (def.actor?.speed ?? 4) * (1 + (a.sheet.skills.athletics.level - 1) * 0.03);
     const winding = a.charge != null;
-    const sprinting = input.sprint && a.sheet.stamina > 1 && len > 0.1 && !swimming && !winding;
+    // Crouching down any time on your feet; standing up again only where there is room over your head.
+    const low = input.crouch && !swimming && !p.gliding && !manning;
+    if (low) a.crouch = true;
+    else if (a.crouch && roomToStand(ctx, e, def.body.height, def.body.radius)) delete a.crouch;
+    if (a.crouch) speed *= content.rules.crouch.speed;
+    const sprinting = input.sprint && !a.crouch && a.sheet.stamina > 1 && len > 0.1 && !swimming && !winding;
     if (sprinting) speed *= 1.7;
     if (swimming) speed *= 0.5;
     if (a.guard) speed *= 0.5;
@@ -95,9 +101,16 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       // On a chain: the climbing rules set the speed.
     } else if (p.gliding && glide) {
       glideStep(e, glide, cos, sin, input.pitch, input.forward, state.weather.wind, updraft(ctx, e), dt);
-    } else if (a.onGround || swimming) {
+    } else if (swimming) {
       e.vel.x = mx * speed;
       e.vel.y = my * speed;
+    } else if (a.onGround) {
+      // Deep snow, sand, mud and water drag at the feet; on ice and frost they can't stop or turn at once.
+      const f = footing(ctx, e);
+      const tx = mx * speed * f.step;
+      const ty = my * speed * f.step;
+      e.vel.x = tx + (e.vel.x - tx) * f.keep;
+      e.vel.y = ty + (e.vel.y - ty) * f.keep;
     } else {
       // In the air you keep your momentum (a leap, a fling off a plank) and can only push a little more along your keys.
       const m = Math.hypot(mx, my);
@@ -283,4 +296,13 @@ function jumpFrom(ctx: SimContext, e: Entity): void {
     ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: od.onJump, source: o.id, from: { x: o.pos.x - Math.cos(o.angle) * back, y: o.pos.y - Math.sin(o.angle) * back } });
     return;
   }
+}
+
+/** Whether a crouching body has the headroom to stand up where it is (no floor, beam or roof of the 3D layer in the way). */
+function roomToStand(ctx: SimContext, e: Entity, height: number, radius: number): boolean {
+  const vol = ctx.state.volume;
+  const r = radius * 0.5;
+  const z0 = e.z + height * ctx.content.rules.crouch.height;
+  const z1 = e.z + height;
+  return !(vol.solidBetween(e.pos.x - r, e.pos.y - r, z0, z1) || vol.solidBetween(e.pos.x + r, e.pos.y - r, z0, z1) || vol.solidBetween(e.pos.x - r, e.pos.y + r, z0, z1) || vol.solidBetween(e.pos.x + r, e.pos.y + r, z0, z1));
 }

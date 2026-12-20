@@ -17,6 +17,9 @@ export const RULES: RulesDef = {
     { from: 'water', min: 0.3, every: 5, effects: [{ type: 'soak', amount: 1 }] },
     { from: 'rain', min: 0.3, every: 20, effects: [{ type: 'soak', amount: 0.4 }], scaled: true },
     { from: 'wet', min: 200, every: 20, effects: [{ type: 'soak', amount: 0.3 }] },
+    // Water over the hand puts out a torch at once; a downpour beats it out within a few seconds, a shower takes longer.
+    { from: 'water', min: 1.1, every: 5, effects: [{ type: 'soak', amount: 50 }], held: true },
+    { from: 'rain', min: 0.3, every: 20, effects: [{ type: 'soak', amount: 1 }], scaled: true, held: true },
   ],
   temperature: { perHeat: 150, perChill: 60, jitter: 15, meltPerDegree: 4, dryPerDegree: 1.5, burns: 80, freezes: -30, thaws: -5, relax: 1, every: 15, limit: 400 },
   frost: { wetNeeded: 60, fade: 12 },
@@ -165,6 +168,8 @@ export const RULES: RulesDef = {
   people: { spread: 0.2, hurt: 0.35, saved: 0.25, witness: 16, remember: 12 },
   gather: { toolStrike: 3, toolWear: 0.15, without: 0.34, perLevel: 0.08, xp: 4 },
   carry: { base: 30, perMight: 4, perLabour: 3, xp: 0.06 },
+  footing: { firm: 0.05, grip: 2.5, mud: 0.6, wade: 0.45 },
+  crouch: { height: 0.62, speed: 0.45, steps: 0.35, seen: 0.5 },
   crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20, placeReach: 3.5, kitDistance: 3, stroke: 14, grade: { crude: 0.35, fine: 3, master: 6 }, misfire: { base: 0.15, perStrength: 0.12, perLevel: 0.05, radius: 2.5 } },
   places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, reach: 60, keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
     goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, bite: 0.6, price: [0.75, 1.8] },

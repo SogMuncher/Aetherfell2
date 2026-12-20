@@ -1,7 +1,7 @@
 // What a creature notices when it stops to think, and the small moves every behaviour shares.
 import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Content, Creature, Entity, FactionId, SimContext, Vec2 } from '../../types';
 import { unpackSpot } from '../../types';
-import { thingDef, wantOf } from '../../content';
+import { bodyHeight, thingDef, wantOf } from '../../content';
 import { findPath } from './paths';
 
 /** Someone the creature can see (in range in 3D, with a clear line from eye to eye). */
@@ -84,10 +84,11 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
     if (o.player && (o.player.downed > 0 || o.player.cheats?.unseen)) continue;
     // Height counts (a foe on a rampart above is farther than its shadow), and walls, floors and hills hide
     // what is behind them. Whoever just hurt it is noticed anyway.
-    const oz = o.z + thingDef(ctx.content, o.def).body.height * 0.85;
+    // Someone crouching is lower (a crate or a low wall hides them) and harder to make out at all (rules.crouch).
+    const oz = o.z + bodyHeight(ctx.content, o) * 0.85;
     const d = Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y, oz - eye);
-    if (d > range) continue;
     const provoked = me.actor.lastAttacker === o.id;
+    if (d > range * (o.actor.crouch && !provoked ? ctx.content.rules.crouch.seen : 1)) continue;
     if (!provoked && !ctx.matter.clearLine(me.pos.x, me.pos.y, eye, o.pos.x, o.pos.y, oz)) continue;
     seen.push({ e: o, d, feeling: me.ai.feels?.[o.id] ?? (o.faction === me.faction ? 1 : (feels[o.faction] ?? 0)), provoked });
   }

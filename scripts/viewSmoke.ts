@@ -127,7 +127,7 @@ function ride(frames: number, eye: CameraEye, body: Body, move: (b: Body, k: num
   }
   return { z, side };
 }
-const fresh = (): Body => ({ x: 0, y: 0, z: 10, onGround: true, vz: 0, speed: 0, carried: false, downed: false, swim: false });
+const fresh = (): Body => ({ x: 0, y: 0, z: 10, onGround: true, vz: 0, speed: 0, carried: false, downed: false, swim: false, low: 1 });
 const walkAt = (v: number) => (b: Body): void => {
   b.x += v / 60;
   b.speed = v;

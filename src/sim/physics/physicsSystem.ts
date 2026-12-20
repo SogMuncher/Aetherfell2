@@ -1,10 +1,10 @@
 // Moves everything: gravity, ground, ice and water (floating, carried by the current), collisions with sliding, bodies pushed apart.
 import type { Entity, ReadonlyTiles, ReadonlyVolume, SimContext, SimSystem, ThingDef, TileInfo } from '../../types';
-import { GROUND_Z, SHOWN_STATES } from '../../types';
-import { thingDef } from '../../content';
+import { bodyHeight, thingDef } from '../../content';
 import { impacts } from './impacts';
 import { separateBodies } from './separate';
 import { drift, stirWater } from '../splash';
+import { slideAt } from '../footing';
 
 export const MAX_STEP = 0.55;
 /** Knockback left after each tick (it fades in about a third of a second). */
@@ -48,22 +48,6 @@ function unstick(tiles: ReadonlyTiles, vol: ReadonlyVolume, e: Entity, r: number
 }
 
 /** A solid surface resting at water level (ice): you walk on it instead of wading. */
-/** How much of its speed a thing resting here keeps each second: its material's slide, made slicker by states on it (frost). */
-function slideAt(ctx: SimContext, x: number, y: number, z: number): number {
-  const cell = ctx.matter.cellAt(x, y, z - 0.05);
-  const sx = cell ? cell.x : Math.floor(x);
-  const sy = cell ? cell.y : Math.floor(y);
-  const sz = cell ? cell.z : GROUND_Z;
-  let slide = ctx.matter.info(sx, sy, sz)?.slide ?? 0.02;
-  for (const id of SHOWN_STATES) {
-    const to = ctx.content.matterStates[id].slide;
-    if (to === undefined) continue;
-    const w = ctx.matter.get(id, sx, sy, sz) / 255;
-    if (w > 0 && to > slide) slide += (to - slide) * w;
-  }
-  return slide;
-}
-
 function standsOnWater(info: TileInfo): boolean {
   return info.level && !info.liquid;
 }
@@ -93,8 +77,8 @@ export function volumeBlocked(vol: ReadonlyVolume, x: number, y: number, r: numb
 }
 
 /** Where the head would be after a step: a walker on rising ground is lifted with it (else it walks its head into a low roof). */
-function headAt(tiles: ReadonlyTiles, e: Entity, d: ThingDef, x: number, y: number): number {
-  return (e.actor && e.actor.onGround ? Math.max(e.z, tiles.ground(x, y)) : e.z) + d.body.height;
+function headAt(tiles: ReadonlyTiles, e: Entity, h: number, x: number, y: number): number {
+  return (e.actor && e.actor.onGround ? Math.max(e.z, tiles.ground(x, y)) : e.z) + h;
 }
 
 /** Floor under a body: the ground, the top of a tree, rock or wall, or a floor, stair or roof of the 3D layer. */
@@ -163,10 +147,11 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     const thrower = e.thrownBy;
     const speed0 = Math.hypot(e.vel.x, e.vel.y, e.vz);
     let struck = false;
+    const h = bodyHeight(ctx.content, e, d);
 
     // A walker caught inside something of the 3D layer (raised round them, or put down inside a floor) climbs out on top.
-    if (e.actor && volumeBlocked(vol, e.pos.x, e.pos.y, d.body.radius * 0.5, e.z + (e.actor.aloft ? 0.05 : MAX_STEP), e.z + d.body.height * 0.9)) {
-      e.z = e.prevZ = vol.standAt(e.pos.x, e.pos.y, e.z, d.body.height);
+    if (e.actor && volumeBlocked(vol, e.pos.x, e.pos.y, d.body.radius * 0.5, e.z + (e.actor.aloft ? 0.05 : MAX_STEP), e.z + h * 0.9)) {
+      e.z = e.prevZ = vol.standAt(e.pos.x, e.pos.y, e.z, h);
       e.vz = 0;
     }
     const floor0 = floorUnder(tiles, vol, e, d);
@@ -184,15 +169,15 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     const ky = (e.kb?.y ?? 0) + flow.y;
     // A walker with its middle clear but its edge inside a wall of the ground (set down or shoved there) would stand stuck
     // for good, every step still touching that wall: it is set just clear of it, to the nearest spot round it that is free.
-    if (e.actor && topAt(tiles, e.pos.x, e.pos.y, r) > land && !(solidTop(tiles, e.pos.x, e.pos.y) > clear)) unstick(tiles, vol, e, r, clear, d.body.height);
+    if (e.actor && topAt(tiles, e.pos.x, e.pos.y, r) > land && !(solidTop(tiles, e.pos.x, e.pos.y) > clear)) unstick(tiles, vol, e, r, clear, h);
     const nx = e.pos.x + (e.vel.x + kx) * dt;
-    if (!(topAt(tiles, nx, e.pos.y, r) > land) && !volumeBlocked(vol, nx, e.pos.y, r * 0.8, clear, headAt(tiles, e, d, nx, e.pos.y)) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
+    if (!(topAt(tiles, nx, e.pos.y, r) > land) && !volumeBlocked(vol, nx, e.pos.y, r * 0.8, clear, headAt(tiles, e, h, nx, e.pos.y)) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
       e.pos.x = nx;
     } else {
       struck = bounce(ctx, e, d, 'x') || struck;
     }
     const ny = e.pos.y + (e.vel.y + ky) * dt;
-    if (!(topAt(tiles, e.pos.x, ny, r) > land) && !volumeBlocked(vol, e.pos.x, ny, r * 0.8, clear, headAt(tiles, e, d, e.pos.x, ny)) && !(onGround0 && e.actor && tiles.ground(e.pos.x, ny) - floor0 > MAX_STEP)) {
+    if (!(topAt(tiles, e.pos.x, ny, r) > land) && !volumeBlocked(vol, e.pos.x, ny, r * 0.8, clear, headAt(tiles, e, h, e.pos.x, ny)) && !(onGround0 && e.actor && tiles.ground(e.pos.x, ny) - floor0 > MAX_STEP)) {
       e.pos.y = ny;
     } else {
       struck = bounce(ctx, e, d, 'y') || struck;
@@ -217,8 +202,8 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
       const rr = r * 0.8;
       const from = e.z + 0.3;
       const roof = Math.min(vol.ceilingAbove(e.pos.x, e.pos.y, from), vol.ceilingAbove(e.pos.x - rr, e.pos.y - rr, from), vol.ceilingAbove(e.pos.x + rr, e.pos.y - rr, from), vol.ceilingAbove(e.pos.x - rr, e.pos.y + rr, from), vol.ceilingAbove(e.pos.x + rr, e.pos.y + rr, from));
-      if (e.z + d.body.height > roof) {
-        e.z = roof - d.body.height - 0.01;
+      if (e.z + h > roof) {
+        e.z = roof - h - 0.01;
         e.vz = 0;
       }
     }

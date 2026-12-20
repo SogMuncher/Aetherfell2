@@ -228,5 +228,13 @@
 - Town trades (`content/rolesTown.ts`): a recipe's `staff` puts its roles to work there (living over the shop, at most
   the site's `staffed` buildings); `RoleDef.body` picks the creature (guards: `guard`, armed, likes defend/hunt), `sign` the shop sign.
 
+## Feet and crouching
+- `sim/footing.ts` (shared by the player and `ai/gait.ts drive`): `MaterialDef.step` (snow, sand, peat, ash), soaked
+  loose ground (`kick` x wet = mud) and wading depth slow feet; ground slicker than `rules.footing.firm` (tile `slide`,
+  frost/blood states) keeps momentum, so ice slides. Physics' `slideAt` lives there too.
+- Crouch (hold X, `input.crouch` -> `actor.crouch`, any body): `bodyHeight` x `rules.crouch.height` for collisions,
+  eye and sight lines; slower, quieter steps, seen from `seen` as far (`ai/senses.ts`); stands up only with headroom.
+  Postures `stoop`/`creep` (cue `crouching`). Check: `footingSmoke.ts`.
+
 ## Checks
-`scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).
+`scripts/footingSmoke.ts`, `scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).

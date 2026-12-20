@@ -1,6 +1,7 @@
 // What bodies get from what they stand in or on: one data-driven pass over ground tiles and 3D cells alike
 import { type Entity, GROUND_Z, type SimContext, type TouchDef } from '../../types';
 import { rainAt, thingDef } from '../../content';
+import { heldMeets } from '../heldReact';
 
 /**
  * Every body takes its turn: the spot under its feet is the 3D cell it stands on, or the ground tile when
@@ -29,6 +30,10 @@ export function touchBodies(ctx: SimContext): void {
       const v = amount(ctx, e, spot, row);
       if (v < row.min) continue;
       const scale = (row.scaled ? v : 1) * pace;
+      if (row.held) {
+        heldMeets(ctx, e, row.effects, scale);
+        continue;
+      }
       const r = { target: { kind: 'entity' as const, id: e.id }, effects: row.effects, source: null, from: null };
       state.queues.effects.push(scale !== 1 ? { ...r, scale } : r);
     }
