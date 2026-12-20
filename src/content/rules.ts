@@ -168,7 +168,7 @@ export const RULES: RulesDef = {
   people: { spread: 0.2, hurt: 0.35, saved: 0.25, witness: 16, remember: 12 },
   gather: { toolStrike: 3, toolWear: 0.15, without: 0.34, perLevel: 0.08, xp: 4 },
   carry: { base: 30, perMight: 4, perLabour: 3, xp: 0.06 },
-  footing: { firm: 0.05, grip: 2.5, mud: 0.6, wade: 0.45 },
+  footing: { firm: 0.25, grip: 1.9, mud: 0.6, wade: 0.45 },
   crouch: { height: 0.62 },
   pace: { swim: 0.5, guard: 0.5, over: 0.55, held: 0.25, athletics: 0.03, crouch: 0.45 },
   senses: {

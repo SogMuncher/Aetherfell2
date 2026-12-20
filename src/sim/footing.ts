@@ -35,5 +35,6 @@ export function footing(ctx: SimContext, e: Entity): { step: number; keep: numbe
     if (depth > 0) step /= 1 + depth * f.wade;
   }
   const slick = (slideAt(ctx, e.pos.x, e.pos.y, e.z) - f.firm) / (1 - f.firm);
-  return { step, keep: slick > 0 ? Math.pow(slick, f.grip * ctx.dt) : 0 };
+  // Linear in slickness, not a power: a power keeps half the speed on the faintest frost.
+  return { step, keep: slick > 0 ? Math.pow(Math.min(0.95, slick * f.grip), ctx.dt * 20) : 0 };
 }
