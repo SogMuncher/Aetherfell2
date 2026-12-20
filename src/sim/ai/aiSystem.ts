@@ -1,7 +1,7 @@
 import type { AiData, Creature, SimContext, SimSystem, Vec2 } from '../../types';
 import { GROUND_Z } from '../../types';
 import { SWING_DIRS } from '../../types';
-import { dirAngle, isCreature, isDark, isDisabled, isPanicking, moveFactor, thingDef, weaponStats } from '../../content';
+import { bodyPace, dirAngle, isCreature, isDark, isDisabled, isPanicking, swimming as isSwimming, thingDef, weaponStats } from '../../content';
 import { decide } from './behaviours';
 import { sense } from './senses';
 import { tendDoors } from './watch';
@@ -47,7 +47,9 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
     const brain = def.brain ? ctx.content.brains[def.brain] : undefined;
     if (!brain) continue;
     const reach = weaponStats(ctx.content, def, a.weapon)?.reach ?? 1.4;
-    const base = (def.actor?.speed ?? 3) * moveFactor(ctx.content, e.status);
+    const inArms = a.holding !== null ? ctx.state.entities.get(a.holding) : undefined;
+    // The same pace rule as a traveller's: a full bag, plate, a crate in the arms, deep water or a raised guard slow it.
+    const base = (def.actor?.speed ?? 3) * bodyPace(ctx.content, e, { held: inArms ? thingDef(ctx.content, inArms.def) : null, swimming: !a.aloft && !!ctx.tiles.info(e.pos.x, e.pos.y).liquid && isSwimming(ctx.tiles, e.pos.x, e.pos.y, e.z) });
 
     // Ways found this step are shared out (rules.lod.paths cells): once spent, the rest think next step instead of all at once.
     if (--ai.think <= 0 && pathWork() > ctx.content.rules.lod.paths) ai.think = 1;
@@ -128,7 +130,6 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       }
     }
     if (isPanicking(ctx.content, e.status)) speed = base * 1.2;
-    if (a.charge) speed *= ctx.content.rules.combat.charge.slow;
 
     if (goal) {
       const dx = goal.x - e.pos.x;

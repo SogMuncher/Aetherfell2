@@ -111,7 +111,13 @@ for (const raised of [false, true]) {
   const d = held ? itemDef(CONTENT, held) : undefined;
   const lost = d ? (d.durability ?? 0) - (d.wear ?? 0) : Infinity;
   check(`a pick swung at an ore vein wears only a little${where}`, !!d && lost <= 30, `held ${held} lost ${lost}`);
-  const ore = ['copperOre', 'tinOre', 'ironOre'].reduce((n, id) => n + loose(sim, id), 0);
+  const oreNow = (): number => ['copperOre', 'tinOre', 'ironOre'].reduce((n, id) => n + loose(sim, id), 0);
+  // A vein yields nothing about one time in twelve (yield.ore chances): a second and third vein make the check sure.
+  for (let v = 0; v < 2 && oreNow() === 0; v++) {
+    wall();
+    for (let i = 0; i < 1200; i++) run(sim, 1, { attack: i % 20 < 2 });
+  }
+  const ore = oreNow();
   check(`the pick breaks an ore vein into ore${where}`, ore >= 1, `${ore}, lost ${lost}`);
   if (raised) continue;
   sim.tiles.setKind(x, y, tileCode('grass'));

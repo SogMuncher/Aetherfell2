@@ -13,6 +13,7 @@ import type { LifeRules, TravelRules } from './needs';
 
 import type { ReactionDef, SwingDef, TouchDef } from './swingRules';
 import type { CarryRules, CraftRules, GatherRules } from './recipes';
+import type { HerdRules, PaceRules, SenseRules } from './senseRules';
 
 export type { ReactionDef, SwingDef, TouchDef } from './swingRules';
 
@@ -212,6 +213,9 @@ export interface RulesDef {
   gather: GatherRules;
   carry: CarryRules;
   crafting: CraftRules;
+  pace: PaceRules;
+  senses: SenseRules;
+  herds: HerdRules;
 }
 
 /** Colours of the screen furniture (content/hud.ts), as CSS colours. */

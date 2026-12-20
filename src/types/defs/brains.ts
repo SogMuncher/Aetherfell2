@@ -109,6 +109,8 @@ export type BehaviourDef =
   | { do: 'sate'; above: number }
   /** Goes to the routine place where its most pressing need eases (`NeedDef.at`) once past `above`, if it can pay. */
   | { do: 'seek'; above: number }
+  /** Goes to see what a noise it could not see the cause of was (rules.senses.loud), for at most `ticks` after hearing it. */
+  | { do: 'heed'; ticks: number }
   /**
    * Bolts from a fright: a loud noise (`BrainDef.startle`), fire, being hurt, or another kind of creature within `within`
    * metres. A flyer takes to the air, a walker runs; `distance` metres away. Its own kind within `spread` m bolt with it.
@@ -180,7 +182,7 @@ export interface BrainDef {
   nightSense: number;
   /** Its side's feeling (-1..1) towards another side below which that side counts as an enemy. */
   hate: number;
-  /** Loud things this many metres off (blows, crashes, thunder, bursts) make it think at once (`spook` bolts from them). */
+  /** Loud things heard within this many metres (rules.senses.loud: blows, crashes, footsteps) make it think at once (`spook` bolts from them). */
   startle?: number;
   /** Uses doors as a player does: opens a shut one in its way and shuts it again behind. */
   doors?: boolean;
