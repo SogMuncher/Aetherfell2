@@ -164,6 +164,7 @@ export class GpuRenderer {
     this.sky = new GpuSky(gl);
     this.clouds = new GpuClouds(gl);
     this.surfaceFog = new GpuSurfaceFog(gl, this.clouds);
+    this.terrain.air = this.surfaceFog;
     this.clouds.map.useJobs(jobs, () => sampler.source?.()?.seed ?? null);
     this.farShade.setClouds(this.clouds.map);
     this.rays = new GpuGodRays(gl);

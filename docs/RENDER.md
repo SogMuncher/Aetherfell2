@@ -74,5 +74,5 @@ A new `Renderer` is made on every world swap (join, load): always `dispose()` th
 `scripts/artSmoke.ts`, `depthSmoke.ts` (nothing cropped, per-pixel depth), `skySmoke.ts`, `viewSmoke.ts` (first-person feel), `biteSmoke.ts` (follow-through edge, hit bite and smear); `npx tsc --noEmit`.
 - Smooth drawing between 50 ms world steps: `clock/tickClock.ts` times each frame from when the newest step fell DUE (not when the ticker ran it), and a frame runs only steps due by its own time, so the view moves evenly at any refresh rate.
 - Wind on plants (`gpu/gpuSway.ts`, rules `content/sway.ts`): a tile's `sway` bends its billboard's top downwind (gusting, a slow
-  breath in still air; packed into the flip float, so casters read the sign), a surface's `wave` rolls gust patches (3 noise octaves at different speeds over a warp, never one sine: it read as stripes) of laid-over
+  breath in still air; packed into the flip float, so casters read the sign), a surface's `wave` lays blades over with the surface fog's air near the eye (`bindAir`: its eddies and every stir; the field runs in open air even with no fog), and past that field rolls gust patches (3 noise octaves at different speeds over a warp, never one sine: it read as stripes) of laid-over
   blades across grass ground in the terrain picture. One `WindSway` per frame feeds both. Check: `swaySmoke`.
