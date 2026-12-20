@@ -10,7 +10,7 @@ export function grab(s: Senses, b: Def<'grab'>): boolean {
   const { me, ctx } = s;
   const carried = me.actor.inventory.reduce((n, st) => n + st.count, 0);
   if (carried >= b.keep) return false;
-  const want = s.items.find((o) => o.d <= b.within && o.e.item && (!b.throwables || !!itemDef(ctx.content, o.e.item.id)?.thrown));
+  const want = s.items.find((o) => o.d <= b.within && o.e.item && (!b.throwables || !!itemDef(ctx.content, o.e.item.id)?.thrown) && (!b.want || itemDef(ctx.content, o.e.item.id)?.category === b.want));
   if (!want) return false;
   // Already on its way to this one: keep going without rolling again.
   const onIt = me.ai.doing === 'grab' && me.ai.goal !== null && Math.hypot(me.ai.goal.x - want.e.pos.x, me.ai.goal.y - want.e.pos.y) < 0.5;

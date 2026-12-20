@@ -112,6 +112,37 @@ export const CREATURES: Record<ThingId, ThingDef> = {
     limbs: { legs: 4 },
     bleeds: true,
   },
+  /** Roosts in colonies on the ledges and floors of the dark below; streams away from light, fire, noise and anyone near. */
+  bat: {
+    name: 'bat',
+    body: { radius: 0.12, height: 0.16, mass: 0.03, solid: false },
+    material: 'fur',
+    health: { hp: 3, armor: 0 },
+    faction: 'wild',
+    actor: { motion: 'bird', speed: 1, weapon: natural('Teeth', 1, 'pierce', 0.3), fly: { speed: 8, climb: 4, height: [1.5, 5], space: 0.7, near: 7 } },
+    brain: 'roost',
+    despawn: 100,
+    sprite: 'bat',
+    voice: 'chirp',
+    bleeds: true,
+  },
+  /** Scurries through the halls below after food: carries off what lies about, gnaws urns and crates open, scatters from fire. */
+  caveRat: {
+    name: 'cave rat',
+    body: { radius: 0.14, height: 0.2, mass: 0.6, solid: true },
+    material: 'fur',
+    health: { hp: 8, armor: 0 },
+    faction: 'wild',
+    actor: { motion: 'quadruped', speed: 6, weapon: natural('Teeth', 2, 'pierce', 0.6) },
+    brain: 'gnawer',
+    onDestroy: { loot: 'caveRat' },
+    despawn: 120,
+    sprite: 'caveRat',
+    voice: 'squeal',
+    wears: ['head', 'torso', 'legs'],
+    limbs: { legs: 4 },
+    bleeds: true,
+  },
   /** Roots about in the brush and charges whatever comes too close: people, foxes, even wolves. */
   boar: {
     name: 'boar',

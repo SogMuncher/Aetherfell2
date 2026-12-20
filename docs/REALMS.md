@@ -89,7 +89,9 @@
 - Ways: `ThingDef.portal`, always `walk` (no way is taken by pressing a key; a save's things of kinds that left the game are left behind on load; `stairSmoke.ts`). Whole party must be within `RealmDef.gather` m. On return the
   surface catches up (<= 200 interaction passes, 10 a tick: `SimState.catchUp`). `RealmDef.wipe` = where a downed party wakes (no `arrival` way is raised there: they must find a real one); a player who wakes unrevived (wipe or by the road) leaves their bag where they fell.
 - `RealmDef.scatter` lines what lies in every hall (`under` limits it to halls under given places); `habitats[].realm`
-  says where a creature lives. There is one dungeon: every way down reaches the same network.
+  says where a creature lives; below, a habitat's `tiles` are biome floors, so each biome has its own life (bats roost in
+  caves, grottoes and mines, cave rats carry off food and gnaw urns open, hexers keep crypts and archives). Flyers under a
+  roof steer by the floor beneath and the ceiling over them and turn from walls (`ai/flocking.ts`). `underLifeSmoke.ts`. There is one dungeon: every way down reaches the same network.
 
 ## Crafts: the airship (`sim/craft`, `content/crafts.ts`, `types/craft.ts`)
 - Ship kinds are data: a `ShipPlan` (`content/shipPlan.ts`: length, beam, deck heights, envelope, stays, hatch, ladder,
@@ -182,4 +184,4 @@ Ruins are settlements gone to ruin: `village` layout in `content/sites.ts` with 
 - New building: `structures` recipe. New shape: append to `shapeTable.ts` (never renumber). New door kind: a tile with `shape: 'door'` named in `materials.door`.
 
 ## Checks
-`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `passageSmoke.ts`, `stairSmoke.ts`, `underSmoke.ts`, `tierSmoke.ts`, `skylightSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`, `shipKindsSmoke.ts`, `helmSmoke.ts`, `crewSmoke.ts`, `fleetSmoke.ts`.
+`scripts/volumeSmoke.ts`, `fineSmoke.ts`, `doorSmoke.ts`, `realmSmoke.ts`, `passageSmoke.ts`, `stairSmoke.ts`, `underSmoke.ts`, `underLifeSmoke.ts`, `tierSmoke.ts`, `skylightSmoke.ts`, `matterSmoke.ts`, `matterFireSmoke.ts`, `craftSmoke.ts`, `shipSmoke.ts`, `shipKindsSmoke.ts`, `helmSmoke.ts`, `crewSmoke.ts`, `fleetSmoke.ts`.

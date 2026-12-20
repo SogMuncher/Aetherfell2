@@ -165,15 +165,15 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     let struck = false;
 
     // A walker caught inside something of the 3D layer (raised round them, or put down inside a floor) climbs out on top.
-    if (e.actor && volumeBlocked(vol, e.pos.x, e.pos.y, d.body.radius * 0.5, e.z + MAX_STEP, e.z + d.body.height * 0.9)) {
+    if (e.actor && volumeBlocked(vol, e.pos.x, e.pos.y, d.body.radius * 0.5, e.z + (e.actor.aloft ? 0.05 : MAX_STEP), e.z + d.body.height * 0.9)) {
       e.z = e.prevZ = vol.standAt(e.pos.x, e.pos.y, e.z, d.body.height);
       e.vz = 0;
     }
     const floor0 = floorUnder(tiles, vol, e, d);
     const onGround0 = e.z <= floor0 + 0.05;
     const r = d.body.radius;
-    // Solid things only block below their top; walkers and gliders can step up a little onto them.
-    const clear = e.z + (e.actor ? MAX_STEP : 0.05);
+    // Solid things only block below their top; walkers and gliders can step up a little onto them (a flyer in the air steps on nothing).
+    const clear = e.z + (e.actor && !e.actor.aloft ? MAX_STEP : 0.05);
     // Aboard a craft, the land's trees and rocks under the hull do not stand in the way on its deck.
     const land = e.aboard != null ? Infinity : clear;
     // Horizontal movement with sliding along walls.
@@ -215,7 +215,7 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     if (e.vz > 0 && vol.bricks.size > 0) {
       // Heads bump on ceilings, rafters and the undersides of floors above.
       const rr = r * 0.8;
-      const from = e.z + 0.3;
+      const from = e.z + Math.min(0.3, d.body.height * 0.5);
       const roof = Math.min(vol.ceilingAbove(e.pos.x, e.pos.y, from), vol.ceilingAbove(e.pos.x - rr, e.pos.y - rr, from), vol.ceilingAbove(e.pos.x + rr, e.pos.y - rr, from), vol.ceilingAbove(e.pos.x - rr, e.pos.y + rr, from), vol.ceilingAbove(e.pos.x + rr, e.pos.y + rr, from));
       if (e.z + d.body.height > roof) {
         e.z = roof - d.body.height - 0.01;

@@ -1,5 +1,6 @@
 // Flyers: boid flocking in the air, coming down to perch on the ground, roofs or treetops, and bolting when spooked
 import type { BehaviourDef, Creature, FlyDef, SimContext, Vec2 } from '../../types';
+import { TICK_RATE } from '../../types';
 import { isCreature, thingDef } from '../../content';
 import { type Senses, runAlong } from './senses';
 
@@ -8,9 +9,11 @@ type Way<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
 /** Most flockmates one bird steers by: boids need only a few neighbours. */
 const MATES = 7;
 
-/** Height of the highest thing here: the ground, a treetop or rock, or the top of the 3D layer (a roof). */
-function under(ctx: SimContext, x: number, y: number): number {
+/** Height of the highest thing under a flyer at height z: the ground, a treetop or rock, the top of the 3D layer (a roof), or under a roof the floor beneath. */
+function under(ctx: SimContext, x: number, y: number, z: number): number {
   const g = ctx.tiles.ground(x, y);
+  // Under a roof (a cave, a bridge, a house) the column's top is the roof itself: steer by the floor beneath instead.
+  if (covered(ctx, x, y, z)) return Math.max(g, ctx.state.volume.floorBelow(x, y, z + 0.5));
   let h = Math.max(g, ctx.state.volume.topAt(x, y));
   if (ctx.tiles.blocked(x, y)) {
     const t = ctx.tiles.info(x, y).height;
@@ -19,9 +22,16 @@ function under(ctx: SimContext, x: number, y: number): number {
   return h;
 }
 
+const covered = (ctx: SimContext, x: number, y: number, z: number): boolean => Number.isFinite(ctx.state.volume.ceilingAbove(x, y, z));
+
 /** Where a bird can sit here, or NaN (open water, a wall with no top). */
-function perchAt(ctx: SimContext, x: number, y: number): number {
+function perchAt(ctx: SimContext, x: number, y: number, z: number): number {
   const g = ctx.tiles.ground(x, y);
+  if (covered(ctx, x, y, z)) {
+    if (ctx.tiles.blocked(x, y)) return NaN;
+    const f = ctx.state.volume.floorBelow(x, y, z + 0.5);
+    return f > g ? f : ctx.tiles.info(x, y).liquid ? NaN : g;
+  }
   const top = ctx.state.volume.topAt(x, y);
   if (ctx.tiles.blocked(x, y)) {
     const t = ctx.tiles.info(x, y).height;
@@ -46,6 +56,37 @@ function takeOff(e: Creature, f: FlyDef, dx: number, dy: number, far: number): t
 }
 
 const flying = (e: Creature): boolean => e.ai.mode === 'fly' || e.ai.mode === 'land';
+
+/** Rock or a wall of cells a flyer at height z (h tall) would fly into at (x, y). */
+function walled(ctx: SimContext, x: number, y: number, z: number, h: number): boolean {
+  if (ctx.tiles.blocked(x, y)) {
+    const t = ctx.tiles.info(x, y).height;
+    if (ctx.tiles.ground(x, y) + (t > 0 ? t : 4) > z) return true;
+  }
+  return ctx.state.volume.solidBetween(x, y, z + 0.05, z + h);
+}
+
+const TURNS = [0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI];
+
+/** Heading into a wall it cannot clear (rock up to a cave's roof, a house side), it turns to the nearest clear way and makes that its goal. */
+function steerClear(ctx: SimContext, e: Creature, h: number): void {
+  const goal = e.ai.goal;
+  if (!goal) return;
+  const dx = goal.x - e.pos.x;
+  const dy = goal.y - e.pos.y;
+  const far = Math.hypot(dx, dy);
+  if (far < 0.5) return;
+  const a = Math.atan2(dy, dx);
+  const clear = (b: number, d: number): boolean => !walled(ctx, e.pos.x + Math.cos(b) * d, e.pos.y + Math.sin(b) * d, e.z, h);
+  if (clear(a, 1.2)) return;
+  for (const t of TURNS) {
+    const b = a + t;
+    if (!clear(b, 1.2) || !clear(b, 3)) continue;
+    const go = Math.max(far, 6);
+    e.ai.goal = { x: e.pos.x + Math.cos(b) * go, y: e.pos.y + Math.sin(b) * go };
+    return;
+  }
+}
 
 /** Bolts from a fright; its own kind close by catch it a moment later. */
 export function spook(s: Senses, b: Way<'spook'>): boolean {
@@ -130,7 +171,7 @@ function perchSpot(s: Senses, b: Way<'flock'>, down: Creature | undefined): { x:
     for (let i = 0; i < 4; i++) {
       const px = x + rng.range(-r, r);
       const py = y + rng.range(-r, r);
-      const z = perchAt(ctx, px, py);
+      const z = perchAt(ctx, px, py, me.z);
       if (Number.isFinite(z)) return { x: px, y: py, z };
     }
     return null;
@@ -193,6 +234,7 @@ export function flyStep(ctx: SimContext, e: Creature, f: FlyDef): void {
     n++;
   }
   const landing = ai.mode === 'land';
+  if (!landing && (ctx.state.tick + e.id) % 4 === 0 ) steerClear(ctx, e, thingDef(ctx.content, e.def).body.height);
   const goal = ai.goal;
   let vx = 0;
   let vy = 0;
@@ -217,16 +259,20 @@ export function flyStep(ctx: SimContext, e: Creature, f: FlyDef): void {
     vy *= top / sp;
   }
   // Keep its own height over what is under it and just ahead (a tree, a roof); landing, come down onto the perch.
-  const floor = Math.max(under(ctx, e.pos.x, e.pos.y), under(ctx, e.pos.x + e.vel.x * 0.4, e.pos.y + e.vel.y * 0.4));
+  const floor = Math.max(under(ctx, e.pos.x, e.pos.y, e.z), under(ctx, e.pos.x + e.vel.x * 0.4, e.pos.y + e.vel.y * 0.4, e.z));
   const [lo, hi] = f.height;
   let want = floor + lo + ((e.id % 7) / 6) * (hi - lo);
   if (n && !landing) want = (want + cz / n) * 0.5;
   if (landing) want = gd < 2.5 ? (ai.perch ?? floor) : Math.max(ai.perch ?? floor, floor) + lo * 0.5;
+  // Never up into a roof: under one it flies in the room left between floor and ceiling.
+  const roof = ctx.state.volume.ceilingAbove(e.pos.x, e.pos.y, e.z + 0.05) - thingDef(ctx.content, e.def).body.height - 0.3;
+  if (want > roof) want = Math.max(floor + 0.3, roof);
   const vz = Math.max(-f.climb * 1.5, Math.min(f.climb, (want - e.z) * 1.5 + sz * f.speed));
   e.vel.x += (vx - e.vel.x) * 0.2;
   e.vel.y += (vy - e.vel.y) * 0.2;
   e.vz += (vz - e.vz) * 0.3;
   if (!landing && e.z < floor + 0.3) e.vz = Math.max(e.vz, f.climb * 0.5);
+  if (e.vz > 0 && e.z + e.vz / TICK_RATE > roof) e.vz = Math.max(0, (roof - e.z) * TICK_RATE);
   if (Math.hypot(e.vel.x, e.vel.y) > 0.2) e.angle = Math.atan2(e.vel.y, e.vel.x);
   if (landing && goal && gd < 0.4 && Math.abs(e.z - (ai.perch ?? e.z)) < 0.4) {
     e.pos.x = goal.x;

@@ -26,6 +26,7 @@ export const LOOT: Record<LootId, LootDef> = {
   crow: { entries: [{ item: 'feather', min: 1, max: 2, chance: 1 }] },
   fox: { entries: [{ item: 'foxPelt', min: 1, max: 1, chance: 1 }] },
   hare: { entries: [{ item: 'hareMeat', min: 1, max: 1, chance: 1 }] },
+  caveRat: { entries: [{ item: 'ratMeat', min: 1, max: 1, chance: 0.8 }] },
   boar: { entries: [{ item: 'boarMeat', min: 2, max: 2, chance: 1 }, { item: 'boarTusk', min: 1, max: 2, chance: 0.6 }] },
   villager: { entries: [{ item: 'coin', min: 5, max: 14, chance: 1 }, { item: 'bread', min: 1, max: 2, chance: 0.5 }] },
   // What a bold one brings back from a trip down a way into the underworld (rolled at the depth they reached).
