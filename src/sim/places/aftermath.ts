@@ -236,7 +236,11 @@ function mend(ctx: SimContext, place: number, b: PlaceBook): void {
   if (!spots.length) {
     delete b.burnt;
     delete b.mendAt;
-    // Told only when fire did it (sowing after the reaping is no news).
+  }
+  // Told once the last spot fire took stands again (fields still to sow after the reaping are no news, and no reason to wait).
+  let left = false;
+  for (let i = 4; i < spots.length; i += 5) if (!content.tiles[spots[i] ?? 0]?.later) left = true;
+  if (!left) {
     let fire = false;
     for (const e of b.log) if (e.what === 'burnt' || e.what === 'mended') fire = e.what === 'burnt';
     if (fire) state.queues.places.push({ place, what: 'mended' });

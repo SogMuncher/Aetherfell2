@@ -122,7 +122,7 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
     let pushing = 0;
     for (let t = 0; t < 600; t++) {
       run(sim, 1);
-      if (v.ai?.mode === 'goto' && Math.hypot(spot.x - v.pos.x, spot.y - v.pos.y) < 6) pushing++;
+      if (v.ai?.mode === 'goto' && v.ai.doing !== 'heed' && Math.hypot(spot.x - v.pos.x, spot.y - v.pos.y) < 6) pushing++;
     }
     check(`${layer}: a walker kept from a near spot it cannot reach waits beside it instead of pressing on`, pushing < 150, `${pushing} of 600 ticks pressing`);
     s.entities.delete(v.id);

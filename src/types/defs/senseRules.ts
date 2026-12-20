@@ -1,0 +1,34 @@
+// Rules for what every body shares: how far noises carry, how light at a spot changes who is seen, how load slows, and how wild herds thin and grow back
+import type { SimEvent } from '../events';
+
+export interface PaceRules {
+  /** Share of walking speed in deep water, with a guard up, and when the load is past the limit. */
+  swim: number;
+  guard: number;
+  over: number;
+  /** Share of a held thing's mass that counts towards the load (it is carried in both arms, not on the back). */
+  held: number;
+  /** Speed added per Athletics level above the first. */
+  athletics: number;
+}
+
+export interface SenseRules {
+  /** Metres each kind of moment is heard at (listeners `BrainDef.startle` bolt within their own reach of it). */
+  loud: Partial<Record<SimEvent['type'], number>>;
+  /** A footstep is heard `loud.footstep` m at `pace` m/s, scaled by speed, `worn` per kg of armour and the ground's sound (`ground`), at most `most` m. */
+  step: { pace: number; worn: number; most: number; ground: Readonly<Record<string, number>> };
+  /** How far lights at a spot reach when asking how lit it is (metres; the largest light radius about). */
+  lightReach: number;
+}
+
+export interface HerdRules {
+  /** Side of a herd's stretch of land (m): each stretch keeps its own count of each wild kind. */
+  size: number;
+  /** A stretch holds this many times a habitat's most-at-once of its kind when full. */
+  per: number;
+  /** Game days an emptied stretch takes to fill again. */
+  regrow: number;
+  /** Wildlife turns up at `ring` metres from a traveller, or out at `far` where any traveller could see that spot. */
+  ring: [number, number];
+  far: [number, number];
+}

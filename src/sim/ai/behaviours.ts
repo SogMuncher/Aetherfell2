@@ -155,6 +155,19 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     return go(s, 'graze', null);
   },
 
+  heed(s, b) {
+    const { me, ctx } = s;
+    const h = me.ai.heard;
+    // Someone sent on a job, out on an errand, marching with a band or at a ship's post keeps to it.
+    if (!h || me.ai.tend || me.ai.arrest || me.errand || me.ai.band !== undefined || me.crew) return false;
+    // Got there (or gave up): whatever it was is in sight now, or nothing was.
+    if (ctx.state.tick - h.at > b.ticks || Math.hypot(h.x - me.pos.x, h.y - me.pos.y) < 2.5) {
+      delete me.ai.heard;
+      return false;
+    }
+    return busy(s, 'heed', 'goto') || goVia(s, 'goto', { x: h.x, y: h.y });
+  },
+
   lurk(s, b) {
     if (busy(s, 'lurk', 'wander')) return true;
     const { rng } = s.ctx;

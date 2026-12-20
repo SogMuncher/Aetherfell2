@@ -16,6 +16,7 @@ import { errandAt, retime, walkTicks } from './errandWay';
 import { meetScene } from './errandScene';
 import { planWay } from './errandPlan';
 import { gather, mates, story } from './errandBand';
+import { herdLeft, herdTake, isHerd } from '../herds';
 
 const dice = (ctx: SimContext, e: Pick<Entity, 'id'>, salt: number): ReturnType<typeof makeRng> => makeRng({ rng: (ctx.state.seed ^ Math.imul(e.id, 0x9e3779b1) ^ Math.imul(salt, 0x85ebca6b)) | 0 });
 
@@ -56,7 +57,15 @@ function finish(ctx: SimContext, e: Entity, def: ErrandDef, live: boolean): void
       return;
     }
     const table = prey?.onDestroy?.loot ?? def.loot;
-    if (table) for (let n = prey ? 1 + r.int(2) : 1; n > 0; n--) for (const s of rollLoot(content, table, r, er.deep ?? 0)) addItem(bag, s.id, s.count);
+    let n = prey ? 1 + r.int(2) : 1;
+    // Game taken far off comes out of the same herd the party would meet there: a hunted-out wood sends hunters home empty-handed.
+    const realm = errandRealm(content, e);
+    if (er.prey && isHerd(ctx, er.prey, realm)) {
+      const spot = er.way[er.way.length - 1] ?? e.pos;
+      n = Math.min(n, Math.floor(herdLeft(ctx, er.prey, spot.x, spot.y, realm)));
+      herdTake(ctx, er.prey, spot.x, spot.y, n, realm);
+    }
+    if (table) for (; n > 0; n--) for (const s of rollLoot(content, table, r, er.deep ?? 0)) addItem(bag, s.id, s.count);
     if (r.chance(Math.min(0.9, def.risk * 3 * danger))) e.hp = Math.max(1, e.hp * r.range(0.35, 0.9));
   }
   // What they went to sell goes for its worth in coin.

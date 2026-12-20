@@ -3,6 +3,7 @@ import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
 import { biomeShare, biomeTop, feelingOf, isDark, soakAt, sway as swayFeeling, thingDef } from '../../content';
 import { liveNeeds } from './needs';
 import { startle } from './startle';
+import { herdLeft, herdTake, isHerd } from '../herds';
 
 
 /**
@@ -32,8 +33,8 @@ function personalFeelings(ctx: SimContext): void {
 }
 
 /**
- * The living world: wildlife comes and goes around the party according to habitat and time of
- * day, and factions remember what the party did. (Daily routines are a brain behaviour: sim/ai.)
+ * The living world: wildlife comes out of the herds of the land around the party (sim/herds.ts) by habitat and time of
+ * day, and goes back to them out of everyone's way, and factions remember what the party did. (Daily routines are a brain behaviour: sim/ai.)
  */
 export const ecologySystem: SimSystem = (ctx: SimContext) => {
   const { state, rng, tiles } = ctx;
@@ -83,20 +84,32 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
   for (const e of state.entities.values()) {
     const own = thingDef(ctx.content, e.def).despawn;
     if (own === undefined || e.heldBy !== null || e.site !== undefined || e.took || e.crew || (e.ai?.raid && state.tick < e.ai.raid.until) || kept(state, e)) continue;
-    if (!players.some((p) => Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < own)) e.dead = true;
+    if (players.some((p) => Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < own)) continue;
+    e.dead = true;
+    // A wild beast that wanders off is still out there: it goes back into its stretch's count, not out of the world.
+    if (e.actor && !e.npc && isHerd(ctx, e.def)) herdTake(ctx, e.def, e.pos.x, e.pos.y, -1);
   }
 
+  const H = ctx.content.rules.herds;
   for (const p of players) {
     for (const h of ctx.content.habitats) {
       if ((h.realm ?? 'overworld') !== state.realm) continue;
       const cap = night ? h.night : h.day;
       let count = 0;
-      for (const o of ctx.query.near(p.pos.x, p.pos.y, 70)) if (o.def === h.thing) count++;
+      for (const o of ctx.query.near(p.pos.x, p.pos.y, H.far[1])) if (o.def === h.thing) count++;
       if (count >= cap * biomeTop(h.biomes)) continue;
       const a = rng.range(0, Math.PI * 2);
-      const d = rng.range(45, 65);
-      const x = p.pos.x + Math.cos(a) * d;
-      const y = p.pos.y + Math.sin(a) * d;
+      let d = rng.range(H.ring[0], H.ring[1]);
+      let x = p.pos.x + Math.cos(a) * d;
+      let y = p.pos.y + Math.sin(a) * d;
+      // Never out of thin air in front of someone: a spot a traveller could see is pushed out to where a beast is a speck.
+      if (players.some((o) => ctx.matter.clearLine(o.pos.x, o.pos.y, o.z + 1.6, x, y, tiles.ground(x, y) + 0.8))) {
+        d = rng.range(H.far[0], H.far[1]);
+        x = p.pos.x + Math.cos(a) * d;
+        y = p.pos.y + Math.sin(a) * d;
+      }
+      const left = Math.floor(herdLeft(ctx, h.thing, x, y));
+      if (left <= 0) continue;
       const kind = tiles.kind(x, y);
       if (!h.tiles.includes(kind) || tiles.ground(x, y) < 0.5) continue;
       if (h.biomes) {
@@ -106,14 +119,17 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
       }
       if (h.clear !== undefined && state.locations.some((l) => livedIn(ctx.content.sites[l.kind]) && Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + (h.clear ?? 0))) continue;
       const [lo, hi] = night ? h.nightGroup : h.group;
-      const pack = lo + rng.int(hi - lo + 1);
+      const pack = Math.min(left, lo + rng.int(hi - lo + 1));
+      let out = 0;
       for (let i = 0; i < pack; i++) {
         const sx = x + rng.range(-2, 2);
         const sy = y + rng.range(-2, 2);
         if (tiles.blocked(sx, sy)) continue;
         const z = tiles.ground(sx, sy);
         ctx.spawn(h.thing, sx, sy, { z, prevZ: z });
+        out++;
       }
+      herdTake(ctx, h.thing, x, y, out);
     }
   }
 };

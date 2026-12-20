@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
-import { GROUND_Z, bagOf, unpackSpot } from '../../types';
-import { carryLimit, composeSpell, isDisabled, moveFactor, liftable, restStamina, stackWeight, swimming as isSwimming, thingDef, towSpeed, wornGlider, wornWeight } from '../../content';
+import { GROUND_Z, unpackSpot } from '../../types';
+import { bodyLoad, bodyPace, carryLimit, composeSpell, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
 import { climbChain } from './climbing';
 import { glideStep } from './gliding';
 
@@ -69,19 +69,14 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     const cr = content.rules.carry;
     const limit = carryLimit(content, a.sheet);
     const towed = a.towing != null ? state.entities.get(a.towing) : undefined;
-    const load = stackWeight(bagOf(e)) + wornWeight(content, e.worn) + (heldDef ? heldDef.body.mass * 0.25 : 0);
-    let speed = (def.actor?.speed ?? 4) * (1 + (a.sheet.skills.athletics.level - 1) * 0.03);
+    const load = bodyLoad(content, e, heldDef);
+    const tow = towed ? towSpeed(content, towed, tiles.info(towed.pos.x, towed.pos.y).material) : undefined;
+    let speed = (def.actor?.speed ?? 4) * bodyPace(content, e, { held: heldDef, swimming, tow, feather: !!p.cheats?.feather });
     const winding = a.charge != null;
     const sprinting = input.sprint && a.sheet.stamina > 1 && len > 0.1 && !swimming && !winding;
     if (sprinting) speed *= 1.7;
-    if (swimming) speed *= 0.5;
-    if (a.guard) speed *= 0.5;
-    if (winding) speed *= content.rules.combat.charge.slow;
-    if (load > limit && !p.cheats?.feather) speed *= 0.55;
-    if (towed) speed *= towSpeed(content, towed, tiles.info(towed.pos.x, towed.pos.y).material);
     if ((towed || load > limit / 2) && len > 0.1) a.sheet.skills.labour.xp += cr.xp;
     speed *= p.cheats?.speed ?? 1;
-    speed *= moveFactor(content, e.status);
 
     // Gliding: hold jump while falling to open the glider worn on your back. Wind carries you; fires below lift you.
     const glide = wornGlider(content, e)?.glide ?? null;

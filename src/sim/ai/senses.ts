@@ -3,6 +3,7 @@ import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Content, Creature, 
 import { unpackSpot } from '../../types';
 import { thingDef, wantOf } from '../../content';
 import { findPath } from './paths';
+import { lightOn, litSight } from '../lightAt';
 
 /** Someone the creature can see (in range in 3D, with a clear line from eye to eye). */
 export interface Seen {
@@ -67,7 +68,9 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
   const looks = ways.some((b) => b.do === 'grab');
   const handles = ways.some((b) => b.do === 'lift' || b.do === 'smash' || b.do === 'cover' || b.do === 'lure');
   const eye = me.z + thingDef(ctx.content, me.def).body.height * 0.85;
-  for (const o of ctx.query.near(me.pos.x, me.pos.y, range)) {
+  // In the dark how far it sees someone hangs on the light where they stand: a torch is a beacon, the black hides.
+  const far = night ? brain.sense : range;
+  for (const o of ctx.query.near(me.pos.x, me.pos.y, far)) {
     if (looks && o.item && !o.dead && o.heldBy === null) {
       const d = Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y, o.z - me.z);
       if (d <= range && ctx.matter.clearLine(me.pos.x, me.pos.y, eye, o.pos.x, o.pos.y, o.z + 0.1)) items.push({ e: o, d });
@@ -86,7 +89,7 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
     // what is behind them. Whoever just hurt it is noticed anyway.
     const oz = o.z + thingDef(ctx.content, o.def).body.height * 0.85;
     const d = Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y, oz - eye);
-    if (d > range) continue;
+    if (d > (night ? brain.sense * litSight(brain.nightSense, lightOn(ctx, o)) : range)) continue;
     const provoked = me.actor.lastAttacker === o.id;
     if (!provoked && !ctx.matter.clearLine(me.pos.x, me.pos.y, eye, o.pos.x, o.pos.y, oz)) continue;
     seen.push({ e: o, d, feeling: me.ai.feels?.[o.id] ?? (o.faction === me.faction ? 1 : (feels[o.faction] ?? 0)), provoked });
