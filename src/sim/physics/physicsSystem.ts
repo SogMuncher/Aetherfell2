@@ -257,6 +257,19 @@ function bounce(ctx: SimContext, e: Entity, d: ThingDef, axis: 'x' | 'y'): boole
     if (d.health && d.carry) hurt(ctx, e.id, e.thrownBy ?? e.id, Math.round(Math.abs(v) * 3), 'blunt');
   }
   if (!e.actor && Math.abs(v) > 3 && e.thrownBy !== null) hard = true;
+  if (e.actor && e.kb) {
+    // A body thrown into a wall (knockback, not its own walking) slams: a thud and blunt harm by speed and weight.
+    const k = axis === 'x' ? e.kb.x : e.kb.y;
+    const sl = ctx.content.rules.combat.slam;
+    const over = Math.abs(k) - sl.speed;
+    if (over > 0) {
+      hard = true;
+      ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z + d.body.height * 0.5, strength: Math.min(1, Math.abs(k) / sl.strength) });
+      hurt(ctx, e.id, e.actor.lastAttacker ?? e.id, Math.round(over * sl.harm * (d.body.mass / 70)), 'blunt');
+    }
+    if (axis === 'x') e.kb.x = 0;
+    else e.kb.y = 0;
+  }
   if (axis === 'x') e.vel.x = e.actor ? 0 : -e.vel.x * 0.3;
   else e.vel.y = e.actor ? 0 : -e.vel.y * 0.3;
   return hard;

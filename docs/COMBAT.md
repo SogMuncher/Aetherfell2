@@ -23,6 +23,10 @@
   swing is kept `chain.buffer` ticks; once the blow has landed and `chain.from` of its follow-through has passed it cuts the rest short
   and the next blow begins that tick (if there is stamina to begin), winding up `chain.windup` times as long (`SwingState.chain` counts
   the run). The next blow goes the way the view was dragged since its press (`PlayerState.attackLook`). Guests foresee it with the same rules (`coopSmoke`).
+- Blow feel (`rules.combat`): `momentum` adds the striker's speed toward the foe (and a drop) to a blow's harm, not its shove;
+  `unaware` raises harm and stagger for a blow from behind on a brain in no fight (no target, not chasing/striking/fleeing); `slam`: a body's knockback
+  into a wall (physics `bounce`) makes an `impact` and blunt harm by speed and mass. A guest's foresight copies bodies within
+  reach while it swings and applies its own blow to the copies, so its `hit`/`strike` show at once; `GuestView.felt` drops the host's matching copy.
 - Gear (`content/gear.ts`, made by `gearItems.ts`): weapons and armour are one table of forms x materials x qualities x
   enchantments (`gear:<form>:<material>:<quality>[:<enchant>]`). Armour: `Entity.worn` (part -> id), `pickRegion` picks the
   part hit. Hands: `actor.weapon` holds ANY item (paperdoll hand slot); `itemWeapon` swings it (its own weapon, else
@@ -92,4 +96,4 @@
 - The first-person weapon picture is render-side (see RENDER.md); combat never reads it.
 
 ## Checks
-`scripts/mechanicsSmoke.ts`, `runebookSmoke.ts`, `spellFormsSmoke.ts`, `fireSmoke.ts`, `gearSmoke.ts`, `outfitSmoke.ts`, `limbSmoke.ts`, `torchSmoke.ts`, `torchFireSmoke.ts`, `senseSmoke.ts`, `fallSmoke.ts` (drops onto ground, floors and water).
+`scripts/mechanicsSmoke.ts`, `runebookSmoke.ts`, `spellFormsSmoke.ts`, `fireSmoke.ts`, `gearSmoke.ts`, `outfitSmoke.ts`, `limbSmoke.ts`, `torchSmoke.ts`, `torchFireSmoke.ts`, `senseSmoke.ts`, `fallSmoke.ts` (drops onto ground, floors and water), `blowFeelSmoke.ts` (guest blows at once, wall slams, momentum, unaware).

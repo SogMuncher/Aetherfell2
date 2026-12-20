@@ -97,6 +97,9 @@ export const RULES: RulesDef = {
     },
     hitstun: { status: 'staggered', base: 2, perDamage: 0.12, charged: 6, max: 14 },
     hitstop: { base: 1, perDamage: 0.07, charged: 2, max: 4, blocked: 1, parried: 3, kill: 1 },
+    momentum: { per: 0.06, drop: 0.5, most: 1.6 },
+    slam: { speed: 4, harm: 4, strength: 12 },
+    unaware: { damage: 1.5, stun: 1.6 },
     surface: {
       // Hits of wear on the weapon per striking of something of full hardness (stone is about .85).
       wear: { cut: 3, pierce: 2.5, blunt: 1.2 },
@@ -159,7 +162,7 @@ export const RULES: RulesDef = {
   awake: 200,
   lod: { pace: [[32, 1], [64, 2], [120, 4], [200, 8]], rest: 8, paths: 2000 },
   crafts: { dock: { x: -60000, y: -60000, z: 64 }, spacing: 48, row: 32 },
-  coop: { timeout: 20, loadGrace: 60, joinWait: 30, retries: 8, foresee: ['swing', 'charge', 'footstep', 'jump', 'land', 'glide'], behind: 3 },
+  coop: { timeout: 20, loadGrace: 60, joinWait: 30, retries: 8, foresee: ['swing', 'charge', 'footstep', 'jump', 'land', 'glide', 'strike', 'hit'], behind: 3 },
   day: { minutes: 16, sunrise: 0.25, nightFrom: 0.8, nightUntil: 0.23, morningUntil: 0.45, afternoonUntil: 0.7 },
   // Folk with no routine of their own: out and about by day, the tavern or home of an evening, in out of the rain.
   routine: { night: ['home'], morning: ['square', 'marketHall', 'edge'], afternoon: ['square', 'marketHall', 'tavern', 'cathedral', 'edge'], evening: ['tavern', 'square', 'cathedral', 'home'], rain: ['home', 'tavern', 'marketHall'] },
