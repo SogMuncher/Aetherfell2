@@ -69,7 +69,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     tint: 0xe8a040,
     look: { form: 'torch', glow: 0xffb050 },
     light: { r: 1, g: 0.62, b: 0.28, radius: 9, flicker: 0.25, flame: true },
-    quench: { into: 'spentTorch', soak: 12 },
+    quench: { into: 'spentTorch', soak: 0.3, by: ['soak', 'chill'] },
     durability: 90,
     material: 'wood',
     // A broken brand scatters its fire.
