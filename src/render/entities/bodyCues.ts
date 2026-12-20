@@ -39,7 +39,7 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (Math.hypot(e.vel.x, e.vel.y) > 0.3) cues.add('moving');
   if (e.player?.gliding) cues.add('gliding');
   if (e.player?.climbing) cues.add('climbing');
-  if (a?.sheet.channel) cues.add('casting');
+  if (a?.sheet.channel || a?.sheet.drawing) cues.add('casting');
   if (a?.working) cues.add('working');
   if (a?.crouch) cues.add('crouching');
   if (sidestep) cues.add('sidestep');

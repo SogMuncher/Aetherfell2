@@ -5,7 +5,7 @@ import { ViewModel } from '../src/render/entities/viewModel';
 import { computeEnv, LightMap } from '../src/render/lighting';
 import type { Surface } from '../src/render/vfx/glow';
 import type { Entity, SpellId, SwingDir } from '../src/types';
-import { dirAngle } from '../src/content';
+import { CONTENT, dirAngle, runeRing } from '../src/content';
 import { png } from './shotPng';
 
 declare const process: { env: Record<string, string | undefined> };
@@ -268,6 +268,29 @@ for (const w of [null, 'gear:axe:iron:common']) {
   check('drawing a bow raises it with an arrow on the string', changed > 800, `${changed} pixels`);
   me.actor!.charge = null;
   me.actor!.inventory.length = 0;
+}
+// The runebook raised: the book comes up in the other hand, the runes float round where you looked, the line glows.
+{
+  pose('gear:sword:iron:common', 'rest', 0);
+  const bare = (shot('book_down', true), surface.pixels.slice());
+  const ring = runeRing(CONTENT, CONTENT.runeOrder);
+  const vm = new ViewModel();
+  const view = { yaw: 0.3, pitch: 0, spots: ring.spots, radius: ring.radius, pen: { x: 0.1, y: 0.05 }, links: ['fire', 'nova'], over: null };
+  for (let k = 0; k < 40; k++) {
+    backdrop(surface, true);
+    vm.draw(surface, me, computeEnv(sim.state, 0, me.pos.x, me.pos.y), lm, { yaw: 0.3, pitch: 0, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: 0 }, alpha: 0, dt: 1 / 60, time: k / 60, wind: { x: 0, y: 0 }, runes: { view, fov: 60, aspect: W / H } });
+  }
+  if (dir) fs.writeFileSync(`${dir}/book_up.png`, png(W, H, surface.pixels, 3));
+  let book = 0;
+  let runes = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (bare[i] === surface.pixels[i]) continue;
+    if (x < W * 0.45 && y > H * 0.55) book++;
+    else if (y < H * 0.5) runes++;
+  }
+  check('the raised runebook shows in the other hand, low on the left', book > 300, `${book} pixels`);
+  check('and the runes float round the middle of the view, linked by a glowing line', runes > 150, `${runes} pixels`);
 }
 console.log(failed === 0 ? 'viewmodelShot: all passed' : `viewmodelShot: ${failed} failed`);
 if (failed) throw new Error('viewmodel checks failed');

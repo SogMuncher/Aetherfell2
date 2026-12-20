@@ -54,6 +54,14 @@ for (const raised of [false, true]) {
   const last = run(sim, 1, () => ({ yaw: 0, click: true }));
   check(`the last piece leaves the hands empty, and says so${where}`, me.actor?.weapon === null && !me.actor.aim && last.some((e) => e.type === 'notice' && e.text.includes('last')), `${me.actor?.weapon}`);
 
+  // Held down after the click, the button goes on laying: one press, a run of pieces.
+  bag.push({ id: pieceOf('timberWall'), count: 3 });
+  const side = Math.PI / 2;
+  run(sim, 1, () => ({ useItem: pieceOf('timberWall'), yaw: side }));
+  const held = run(sim, 1, () => ({ yaw: side, attack: true, click: true })).concat(run(sim, 40, () => ({ yaw: side, attack: true })));
+  const runOf = held.filter((e) => e.type === 'placed').length;
+  check(`holding the button keeps laying the piece in hand${where}`, runOf >= 2, `${runOf} laid`);
+
   // T turns a stair a quarter: it is laid turned, the ghost turned with it first.
   run(sim, 1, () => ({ craft: 'woodStair', yaw: Math.PI }));
   run(sim, 80, () => ({ yaw: Math.PI }));

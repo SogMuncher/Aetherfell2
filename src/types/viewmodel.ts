@@ -175,6 +175,8 @@ export interface ViewmodelDef {
      */
     eat: BringDef;
     take: BringDef;
+    /** The runebook raised (render/entities/viewRunes.ts): `time` x `rise` s to come up or go down, tipped `tip` rad open toward you. */
+    book: BringDef;
     follow: number;
     glow: number;
     shiver: number;
@@ -190,6 +192,8 @@ export interface ViewmodelDef {
   work: { place: { x: number; y: number; z: number }; lift: number; back: number; tip: number; rise: number; ring: number; stir: number; ease: number; pause: number };
   /** Blows ring through the weapon: spring stiffness and damping, how far a blow kicks it back (metres) and twists it (radians). */
   kick: { stiff: number; damp: number; push: number; twist: number };
+  /** A piece you place: the hand pushes it `push` m out and `dip` m down onto its spot, then springs back. */
+  place: { push: number; dip: number };
   /**
    * A blow caught on your guard throws the item the way that strike travelled: a jolt per way of swinging
    * (m/s on screen x / y / depth, rad/s of roll), times base + charge x `charge` + damage / `damage` (at most `cap`);

@@ -23,6 +23,8 @@ export interface HandsFrame {
   /** Holding on to a chain, and the eye's height (m): both fists grip it, hand over hand as you climb. */
   climbing: boolean;
   eyeZ: number;
+  /** The runebook is up in the other hand (render/entities/viewRunes.ts draws it and that hand). */
+  book: boolean;
   /** A spell being gathered (the caster's sheet). */
   channel: { spell: SpellId; t: number } | null;
   /** The walk's bob, the turn's drag and the item's weight on the main hand (m), shared by the other. */
@@ -86,10 +88,10 @@ export class ViewHands {
     }
     this.fizzled = Math.max(0, this.fizzled - f.dt);
     const judder = (this.fizzled / rel.time) * rel.judder;
-    const want = f.climbing || this.eat.busy ? def.away : cast || this.freed || this.fizzled > 0 ? def.cast : f.work > 0.5 ? def.work : def.away;
+    const want = f.climbing || this.eat.busy || f.book ? def.away : cast || this.freed || this.fizzled > 0 ? def.cast : f.work > 0.5 ? def.work : def.away;
     const off = this.off ?? (this.off = { ...def.away });
     // Eating or drinking takes the other hand at once (it comes back up from below after).
-    if (this.eat.busy) Object.assign(off, def.away);
+    if (this.eat.busy || f.book) Object.assign(off, def.away);
     const k = 1 - Math.exp(-def.follow * f.dt);
     off.x += (want.x - off.x) * k;
     off.y += (want.y - off.y) * k;

@@ -10,6 +10,7 @@ import type { WarpPoints } from './spriteWarp';
 import { ViewKick } from './viewKick';
 import { ViewInertia } from './viewInertia';
 import { ViewHands } from './viewHands';
+import { ViewRunes } from './viewRunes';
 import { armLook } from './viewArm';
 import { ViewSwap } from './viewSwap';
 import { ViewWork } from './viewWork';
@@ -62,6 +63,7 @@ export class ViewModel {
   private readonly kick = new ViewKick();
   private readonly inertia = new ViewInertia();
   private readonly hands = new ViewHands();
+  private readonly runes = new ViewRunes();
   /** How much of the walk's bob the hand shows: none mid-swing, eased back after. */
   private walkMix = 1;
   private swimMix = 0;
@@ -97,6 +99,8 @@ export class ViewModel {
       this.kick.landed(clamp((e.power ?? 0) + Math.min(0.6, e.damage / 40) + (e.hold ?? 0) * 0.08, 0, 1.4) * ring);
     } else if (e.type === 'hit' && e.target === localId && (e.blocked || e.parried)) {
       this.kick.caught(e, me.angle);
+    } else if (e.type === 'placed' && e.entity === localId && !e.course) {
+      this.kick.setDown();
     } else if (e.type === 'strike' && e.source === localId) {
       this.kick.landed(clamp(e.power, 0, 1.2) * ring);
     } else if (e.type === 'thrown' && state.entities.get(e.entity)?.thrownBy === localId) {
@@ -350,7 +354,8 @@ export class ViewModel {
     kick.flash = Math.max(0, kick.flash - dt);
     // Bare hands (nothing held, not hauling something in both arms), and the other hand raised to gather a spell.
     const bare = shown === null && a.holding == null;
-    this.hands.draw(vp, { main: bare ? pose : null, guard: !!a.guard, still: !a.swing && !a.guard && !a.charge, work: this.work.mix, climbing: !!p.climbing, eyeZ: f.eye.z, channel: a.sheet.channel ?? null, moved, look, r: warp.r, g: warp.g, b: warp.b, dt, time: f.time }, vm.hands, vm.focal);
+    this.hands.draw(vp, { main: bare ? pose : null, guard: !!a.guard, still: !a.swing && !a.guard && !a.charge, work: this.work.mix, climbing: !!p.climbing, eyeZ: f.eye.z, book: this.runes.busy, channel: a.sheet.channel ?? null, moved, look, r: warp.r, g: warp.g, b: warp.b, dt, time: f.time }, vm.hands, vm.focal);
+    this.runes.draw(vp, e, f, vm.hands.book, vm.focal, warp, moved, look);
     this.motes.fx(vp, dt, H);
   }
 }

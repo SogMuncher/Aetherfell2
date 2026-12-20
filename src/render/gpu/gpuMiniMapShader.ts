@@ -5,7 +5,11 @@
  * rise out of it as `uFront` passes them, flaring with magic as they are conjured. Light shines up from the stone and round
  * its edge; runes turn on the ground beneath; sparks drift up round it; soft pillars of light stand over places and friends;
  * your arrow lies on the block in the middle. Glows add onto the scene (premultiplied), the land itself is solid.
+ * Over it hangs the real sky, read from the world's own cloud maps: clouds drift with the wind and shade the land, storm
+ * cores rain onto it and wet it, lightning lights them; by night its towns' windows are lit.
  */
+import { CONTENT } from '../../content';
+import { SKY_READ } from './gpuSkyMapShader';
 
 /** Most marks and sparks the shader takes. */
 export const MINI_MARKS = 40;
@@ -38,6 +42,9 @@ uniform vec4 uRune; uniform vec2 uRuneLook;
 uniform vec4 uMote[${MINI_MOTES}]; uniform int uMotes; uniform vec2 uMoteLook;
 uniform vec4 uMark[${MINI_MARKS}]; uniform vec3 uMarkCol[4]; uniform int uMarks;
 uniform vec4 uBeam; uniform float uOrb; uniform vec4 uYou;
+uniform vec2 uAt; uniform float uWk; uniform vec4 uSky; uniform vec4 uSkyLook; uniform int uSlices;
+uniform vec4 uRain; uniform vec3 uRainCol; uniform vec4 uLamp; uniform float uLampShare; uniform float uFlash;
+${SKY_READ(CONTENT.sky.layers.length, CONTENT.sky.look.map.length)}
 in vec3 vRel; out vec4 o;
 
 struct Cell { float top; float bot; float q; vec4 col; vec3 h; float d; float r; };
@@ -47,6 +54,21 @@ float hash1(float x){ return fract(sin(x * 12.9898) * 43758.5453); }
 // Rise with an overshoot (back-out): 0 at q 0, 1 at q 1.
 float grow(float q){ float t = q - 1.0; return 1.0 + (uOver + 1.0) * t * t * t + uOver * t * t; }
 float band(float x, float at, float w){ return 1.0 - smoothstep(0.0, w, abs(x - at)); }
+// World spot under a point of the model (metres from its middle), and the model height of a world height in the cloud slab.
+vec2 worldOf(vec2 mp){ return uAt + mp * uWk; }
+float slabZ(float w){ return uSky.z + (w - uSky.x) / (uSky.y - uSky.x) * uSky.w; }
+// skyWeather rainFrom: how hard the thickest rain layer over world spot w rains (0..1).
+float rainOver(vec2 w){
+  float r = 0.0;
+  for (int l = 0; l < ${CONTENT.sky.layers.length}; l++){
+    if (uLC[l].w < 0.5) continue;
+    Col c = colOf(l, mapAt(l, w - uDrift));
+    if (c.e <= 0.0 || c.wet <= 0.01) continue;
+    float from = uRain.w * (1.0 - 0.4 * c.wet);
+    r = max(r, clamp((densOf(l, c.e) - from) / (1.0 - from), 0.0, 1.0) * (0.4 + 0.6 * c.wet));
+  }
+  return r;
+}
 
 // One block's column (from its rocky foot to its top, in blocks over the base) and its look; none when not standing yet.
 Cell cellAt(ivec2 c){
@@ -143,9 +165,14 @@ void main(){
     }
     base = mix(base, rock, stone);
     if (water && n.z > 0.5) base += uWater.x * pow(max(0.0, sin(mp.x * 31.0 + mp.y * 17.0 + uTime * uWater.y * 6.2832)), 12.0);
+    vec2 wp = worldOf(mp);
+    if (n.z > 0.5 && !water) base *= 1.0 - uRain.z * rainOver(wp);
     float lam = max(0.0, dot(n, uL));
-    vec3 light = mix(vec3(1.0), mix(vec3(0.55), uSun, 0.7) * (0.45 + 0.75 * lam), uShade);
-    col = base * light * (0.35 + 0.65 * uDay) + base * uGlow;
+    float sh = mix(1.0, cloudShade(vec3(wp, hit.h.r)), uSkyLook.y);
+    vec3 light = mix(vec3(1.0), mix(vec3(0.55), uSun, 0.7) * (0.45 + 0.75 * lam * sh), uShade);
+    col = base * light * (0.35 + 0.65 * uDay * sh) + base * (uGlow + uFlash * 0.4);
+    // Lit windows in its towns by night.
+    if (!water && hit.h.b > 1.0 && n.z < 0.5 && r2 > 1.0 - uLampShare) col += uLamp.rgb * uLamp.w * (0.85 + 0.15 * sin(uTime * 3.0 + r2 * 40.0));
     // Magic in the stone: light rising from underneath, brightest deep down, and a few glowing seams.
     float deep = clamp(-p.z * uS / (uIsl.x + uIsl.y), 0.0, 1.0);
     float pulse = 0.7 + 0.3 * sin(uTime * 1.3 + hit.r * 6.2832);
@@ -225,6 +252,54 @@ void main(){
     glow += uArc * uMoteLook.y * m.w * (exp(-d * d / (s * s)) + 0.12 * exp(-d * d / (s * s * 16.0)));
   }
   glow *= fade;
+  // The sky over it: each cloud layer's real heaps cut in slices across the slab, then rain from storm cores to the land.
+  vec3 cc = vec3(0.0); float ca = 0.0; float tCloud = 1e9;
+  if (abs(dir.z) > 1e-4) {
+    vec3 skyLit = mix(vec3(0.55), uSun, 0.7) * (0.3 + 0.7 * uDay) + uGlow + uFlash;
+    int nl = ${CONTENT.sky.layers.length};
+    for (int i = 0; i < nl * uSlices; i++) {
+      int j = dir.z < 0.0 ? i : nl * uSlices - 1 - i;
+      int l = j / uSlices; int sl = uSlices - 1 - (j - l * uSlices);
+      vec4 A = uLA[l];
+      if (A.x < uSky.x) continue;
+      float w = A.x + (A.y + A.z) * (float(sl) + 0.5) / float(uSlices);
+      float tz = (slabZ(w) - ro.z) / dir.z;
+      if (tz <= t0 || tz >= tEnd) continue;
+      vec2 pm = ro.xy + dir.xy * tz;
+      float dm = length(pm);
+      float edge = (1.0 - smoothstep(uR * 0.8, uR, dm)) * clamp((uFront - dm) / uBand, 0.0, 1.0);
+      if (edge <= 0.0) continue;
+      vec2 pd = worldOf(pm) - uDrift;
+      float hf; Col c = colOf(l, mapAt(l, pd));
+      float k = shapeAt(l, c, vec3(pd, w), hf) * uLB[l].w * edge;
+      if (k <= 0.01) continue;
+      float sa = clamp(k * uSkyLook.x * 2.0 / float(uSlices), 0.0, 1.0) * (1.0 - ca);
+      cc += uLC[l].x * mix(1.0 - uLC[l].y, 1.0, hf) * skyLit * sa;
+      ca += sa;
+      tCloud = min(tCloud, tz);
+    }
+    float zb = slabZ(uSky.x);
+    float rv = 0.0;
+    for (int i = 0; i < 4; i++) {
+      float tz = (zb * (float(i) + 0.5) / 4.0 - ro.z) / dir.z;
+      if (tz <= t0 || tz >= tEnd) continue;
+      vec3 pr = ro + dir * tz;
+      float dm = length(pr.xy);
+      if (dm > uR) continue;
+      float r = rainOver(worldOf(pr.xy));
+      if (r <= 0.0) continue;
+      float h = hash(ivec2(floor(pr.xy / 0.01)) + ivec2(i * 37, 11));
+      float dash = step(0.6, fract(pr.z * 9.0 + uTime * uRain.y * 9.0 + h * 7.0));
+      rv += r * (0.35 + 0.65 * dash * step(0.5, h)) * clamp((uFront - dm) / uBand, 0.0, 1.0) * 0.25;
+    }
+    float ra = clamp(rv * uRain.x, 0.0, 0.6) * (1.0 - ca);
+    cc += uRainCol * (0.3 + 0.7 * uDay + uFlash) * ra;
+    ca += ra;
+    ca *= fade; cc *= fade;
+  }
+  col = cc + col * a * (1.0 - ca);
+  a = ca + a * (1.0 - ca);
+  if (ca > 0.1) tGlow = min(tGlow, tCloud);
   // Your arrow, lying on the block in the middle, pointing the way you face.
   Cell me = cellAt(ivec2(floor(uF)));
   if (me.top > -1e8 && abs(dir.z) > 1e-4) {
@@ -237,7 +312,7 @@ void main(){
   }
   float ga = clamp(max(glow.r, max(glow.g, glow.b)) * 0.25, 0.0, 0.6);
   if (a <= 0.0 && ga < 0.002) discard;
-  o = vec4(col * a + glow, max(a, ga));
+  o = vec4(col + glow, max(a, ga));
   vec4 cp = uVP0 * vec4(dir * (a > 0.0 ? tEnd : tGlow), 1.0);
   gl_FragDepth = clamp((cp.z / cp.w) * 0.5 + 0.5, 0.0, 1.0);
 }`;

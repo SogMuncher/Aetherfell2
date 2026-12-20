@@ -55,6 +55,8 @@ export interface InputSnapshot {
   cast: boolean;
   /** Runes picked in the runebook to prepare as the new spell this tick ([] clears it). */
   prepare: RuneId[] | null;
+  /** The runebook raised in the other hand: the runes linked so far this draw, in order (null = the book is down). Held, not a press. */
+  drawing: RuneId[] | null;
   useItem: ItemId | null;
   dropItem: ItemId | null;
   /** An item dragged out of the bag and let go over the view (thrown or dropped there). */
@@ -98,6 +100,7 @@ export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
     grab: false,
     cast: false,
     prepare: null,
+    drawing: null,
     useItem: null,
     dropItem: null,
     throwItem: null,
@@ -112,4 +115,24 @@ export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
     click: false,
     turnPiece: false,
   };
+}
+
+/** One rune floating round a raised runebook: radians right of and up from where you looked as it came up. */
+export interface RingSpot {
+  rune: RuneId;
+  x: number;
+  y: number;
+}
+
+/** What the view shows of the runebook while it is up (input/runeDraw.ts draws it, render/entities/viewRunes.ts shows it). */
+export interface RuneDrawView {
+  /** Where you looked as the book came up: the ring floats round it. */
+  yaw: number;
+  pitch: number;
+  spots: readonly RingSpot[];
+  radius: number;
+  /** The pen (radians from the ring's middle), the runes linked in order, and the one the pen rests on. */
+  pen: { x: number; y: number };
+  links: readonly RuneId[];
+  over: RuneId | null;
 }

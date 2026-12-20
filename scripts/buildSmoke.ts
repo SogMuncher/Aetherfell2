@@ -161,7 +161,14 @@ for (const raised of [false, true]) {
   };
   const was = cells();
   craft('hovelKit', 500);
-  check(`a kit raises a whole hovel${where}`, box() > kitBefore + 40, `${box() - kitBefore}`);
+  const footing = box() - kitBefore;
+  check(`a kit's frame starts from its lowest course and rises while you stay by it${where}`, footing < 40 && !!me.actor?.raising && !(s.homes ?? []).length, `${footing} laid, raising ${!!me.actor?.raising}`);
+  const toLay = me.actor?.raising?.cells.length ?? 0;
+  run(sim, 40, () => ({ pitch: 0, yaw }));
+  const course = (toLay - (me.actor?.raising?.cells.length ?? 0)) / 5;
+  check(`the frame goes up stroke by stroke${where}`, course > 0 && course <= CONTENT.rules.crafting.raise.cells * 3, `${course} cells in 2 s`);
+  run(sim, 900, () => ({ pitch: 0, yaw }));
+  check(`a kit raises a whole hovel${where}`, box() > kitBefore + 40 && !me.actor?.raising && !me.actor?.working, `${box() - kitBefore}`);
   const ghost = kitSite(CONTENT.structures.hovel!, me, CONTENT.rules.crafting.kitDistance);
   let inside = 0;
   let outside = 0;

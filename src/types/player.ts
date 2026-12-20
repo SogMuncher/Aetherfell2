@@ -29,6 +29,8 @@ export interface Sheet {
   prepared: RuneId[];
   /** A spell being channelled: let go when `t` reaches its channel time. */
   channel?: { spell: SpellId; t: number };
+  /** Runes being linked in a raised runebook right now (everyone sees the hand glow and hears each rune). */
+  drawing?: RuneId[];
   /** Spells a brain picks from to prepare (when and how readily); players prepare theirs in the runebook. */
   spells?: SpellHabit[];
   stats: Stats;
@@ -86,6 +88,8 @@ export interface PlayerData {
   prevAttack: boolean;
   /** Quarter turns (0..3) added to a held building piece on top of facing you (T turns it). */
   pieceTurn?: number;
+  /** Tick the held piece may next be laid by holding the button down. */
+  layAt?: number;
   /** Tick of a press made while a blow could not begin yet (late in a swing, in hitstop): it begins one soon after. */
   attackQueued?: number;
   /** Where the view looked at that press (the blow it begins goes the way the view has been dragged since). */

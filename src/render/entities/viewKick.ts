@@ -30,6 +30,13 @@ export class ViewKick {
     this.v.r += (Math.random() < 0.5 ? -1 : 1) * vm.kick.twist * (0.5 + power) * 8;
   }
 
+  /** A piece set in place: the hand thrusts out and down with it, then springs back. */
+  setDown(): void {
+    const p = CONTENT.viewmodel.place;
+    this.v.z += p.push * 14;
+    this.v.y -= p.dip * 14;
+  }
+
   /** A blow caught on your guard (or parried), seen from `yaw`: thrown the way it came. */
   caught(h: Hit, yaw: number): void {
     const b = CONTENT.viewmodel.block;

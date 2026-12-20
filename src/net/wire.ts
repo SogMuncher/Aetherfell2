@@ -25,7 +25,8 @@ const SKIP = new Set(['prev', 'prevZ', 'age']);
 const BRAIN_NOTES = new Set(['think', 'stuck', 'held', 'balk', 'path', 'aim', 'flock', 'startled', 'heard', 'perch', 'side', 'shut', 'yaw']);
 /** A hand's working notes on the way across its deck (sim/ai/deckWay.ts): only the host's brain reads them. */
 const CREW_NOTES = new Set(['via', 'gain']);
-const skipsInner = (k: string, k2: string): boolean => (k === 'ai' && BRAIN_NOTES.has(k2)) || (k === 'crew' && CREW_NOTES.has(k2));
+// A rising kit's cells to come: friends see them as they are laid in the 3D layer.
+const skipsInner = (k: string, k2: string): boolean => (k === 'ai' && BRAIN_NOTES.has(k2)) || (k === 'crew' && CREW_NOTES.has(k2)) || (k === 'actor' && k2 === 'raising');
 
 /** `ai` without its working notes (the same object when it has none). */
 function brainForFriends(ai: unknown, notes = BRAIN_NOTES): unknown {

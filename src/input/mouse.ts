@@ -10,6 +10,8 @@ export class Mouse {
   /** The view's field of view (°): a step of the mouse up turns the view as far as a step sideways. */
   fovDegrees = 60;
   locked = false;
+  /** While the runebook is raised the mouse moves this pen (radians right and up) instead of the view (input/runeDraw.ts). */
+  pen: { x: number; y: number; speed: number } | null = null;
   private readonly filter = new LookFilter();
   private buttons = new Set<number>();
   private pressedButtons = new Set<number>();
@@ -29,6 +31,12 @@ export class Mouse {
     });
     window.addEventListener('mousemove', (e) => {
       if (!this.locked || !this.filter.accept(e.movementX, e.movementY)) return;
+      const pen = this.pen;
+      if (pen) {
+        pen.x += e.movementX * this.sensitivity * pen.speed;
+        pen.y -= e.movementY * this.sensitivity * pen.speed * (this.invertY ? -1 : 1);
+        return;
+      }
       this.yaw += e.movementX * this.sensitivity;
       this.pitch = lookUp(this.pitch, -e.movementY * this.sensitivity * (this.invertY ? -1 : 1), this.fovDegrees);
     });

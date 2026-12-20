@@ -36,4 +36,7 @@ export const MINI_MAP: MiniMapDef = {
   marks: { beam: 0.016, beamHeight: 0.5, beamGlow: 1.1, orb: 0.028, pulse: 1.6, you: 0.07, places: 32, names: 10 },
   open: { seconds: 1.6, band: 0.8, glow: 1.4, overshoot: 0.3, lift: 1 },
   close: { seconds: 0.8 },
+  sky: { from: 150, to: 3600, gap: 0.08, depth: 0.32, slices: 3, opacity: 0.8, shadow: 1, flash: 1.5 },
+  rain: { veil: 0.7, fall: 0.9, colour: [168, 184, 206], wet: 0.3 },
+  lights: { colour: [255, 184, 108], glow: 1.4, share: 0.4 },
 };

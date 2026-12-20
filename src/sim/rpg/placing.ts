@@ -1,10 +1,10 @@
 // Building by hand: cells of the 3D layer laid where you look, ground paved, kits raised, things set down, and homes claimed by a bed or hearth you set down
 import type { Entity, RecipeDef, SimContext } from '../../types';
 import { shapeByte } from '../../types';
-import { facingRot, kitSite, kitSize, thingDef } from '../../content';
+import { facingRot, kitSite, thingDef } from '../../content';
 import { climbs, shapeId } from '../../content/shapes';
 import { tileCode } from '../../content/tiles';
-import { raiseFacing } from '../raise';
+import { startRaising } from './raising';
 
 export type Spot = { x: number; y: number; z: number; turn?: number };
 
@@ -151,14 +151,12 @@ export function buildProblem(ctx: SimContext, e: Entity, r: RecipeDef, at?: Spot
   return placeProblem(ctx, spot, m.tall ?? 1, e);
 }
 
-/** Lays the recipe's cell, paving or building (at `at`, else where you look); things it sets down that claim a home do so. Returns the middle of what was laid. */
-export function build(ctx: SimContext, e: Entity, r: RecipeDef, at?: Spot): Spot | undefined {
+/** Lays the recipe's cell, paving or building (at `at`, else where you look; a kit's frame then rises as you work by it); things it sets down that claim a home do so. Returns the middle of what was laid. */
+export function build(ctx: SimContext, e: Entity, r: RecipeDef, recipe: string, at?: Spot): Spot | undefined {
   const m = r.makes;
   if (m.structure) {
     const def = ctx.content.structures[m.structure];
-    if (!def) return undefined;
-    const b = raiseFacing(ctx, def, e, ctx.content.rules.crafting.kitDistance, (o) => claimHome(ctx, e, o), kitSize(def));
-    return { x: (b.x0 + b.x1 + 1) / 2, y: (b.y0 + b.y1 + 1) / 2, z: e.z };
+    return def ? startRaising(ctx, e, recipe, def, (o) => claimHome(ctx, e, o)) : undefined;
   }
   const c = at ?? buildSpot(ctx, e, r);
   if (m.thing && c) {

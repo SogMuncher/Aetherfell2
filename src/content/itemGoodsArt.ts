@@ -1,4 +1,4 @@
-// Everyday item pictures as art pieces: vessels, torch, coin, key, food, pelt, shard, rune stone, bundle, ingot, lump
+// Everyday item pictures as art pieces: vessels, torch, coin, key, book, food, pelt, shard, rune stone, bundle, ingot, lump
 import type { ArtDef, ArtId, ArtPart } from '../types';
 
 /**
@@ -106,6 +106,16 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
     { shape: 'box', at: [0, 0.4, 0.06], size: [0.03, 0.12, 0.02], color: '#8a2020', tilt: 60 },
     { shape: 'ball', at: [0.02, 0.38, 0.09], size: [0.05, 0.05, 0.03], color: '#a02828', surface: 'smooth' },
   ]),
+  'item.book': goods([
+    { shape: 'box', at: [0.02, 0.45, -0.02], size: [0.25, 0.32, 0.05], color: 'bone' },
+    { shape: 'box', at: [0, 0.45, 0.05], size: [0.26, 0.34, 0.02], color: 'fill', surface: 'cloth' },
+    { shape: 'box', at: [-0.25, 0.45, 0.01], size: [0.04, 0.36, 0.1], color: 'strap', surface: 'cloth' },
+    { shape: 'box', at: [0.26, 0.45, 0.04], size: [0.05, 0.05, 0.03], color: 'iron', surface: 'metal' },
+    { shape: 'box', at: [0.22, 0.75, 0.06], size: [0.05, 0.05, 0.02], color: 'iron', surface: 'metal' },
+    { shape: 'box', at: [0.22, 0.15, 0.06], size: [0.05, 0.05, 0.02], color: 'iron', surface: 'metal' },
+    { shape: 'box', at: [0, 0.5, 0.07], size: [0.02, 0.12, 0.01], color: 'glow', surface: 'glow' },
+    { shape: 'box', at: [0.03, 0.53, 0.07], size: [0.05, 0.015, 0.01], color: 'glow', surface: 'glow', tilt: 35 },
+  ], 0, 0.26),
   'item.loaf': goods([
     { shape: 'ball', at: [0, 0.3, 0], size: [0.36, 0.18, 0.2], color: 'fill' },
     { shape: 'box', at: [-0.12, 0.44, 0.05], size: [0.015, 0.03, 0.08], color: 'bone', tilt: 20 },

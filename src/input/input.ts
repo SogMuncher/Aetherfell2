@@ -1,7 +1,9 @@
-import type { BodyRegionId, InputSnapshot, ItemId, ItemStack, RuneId, ThrowAim, WearRequest } from '../types';
+import type { BodyRegionId, InputSnapshot, ItemId, ItemStack, RuneDrawView, RuneId, ThrowAim, WearRequest } from '../types';
 import { Keyboard } from './keyboard';
 import { Mouse } from './mouse';
 import { QUICK_SLOTS, QuickSlots } from './quickSlots';
+import { RuneDraw } from './runeDraw';
+import { CONTENT, composeSpell } from '../content';
 
 /** Local UI actions that never touch the simulation. */
 export type UiAction = 'inventory' | 'paperdoll' | 'journal' | 'map' | 'runebook' | 'debug' | 'save' | 'load' | 'escape' | 'host' | 'settings' | 'craft';
@@ -42,6 +44,12 @@ export class InputSystem {
   readonly quick: QuickSlots;
   /** Set by main: the item picked in the open bag (a number key then puts it on that key). */
   pickedItem: () => ItemId | null = () => null;
+  /** Set by main: the runes you know if you carry a runebook to draw them in (null: none, and main has said so). */
+  runebook: () => readonly RuneId[] | null = () => null;
+  /** The runebook raised in the other hand. */
+  private readonly book = new RuneDraw();
+  /** A mouse button used on the book swings or guards nothing until it is let go. */
+  private hush = false;
   /** Set by main: told when a key gets a new item. */
   onQuickSet: (key: number, id: ItemId) => void = () => undefined;
   /** Set by main: told when a quick key is pressed to use what is in it (0-based), so its pouch can answer. */
@@ -62,6 +70,7 @@ export class InputSystem {
     if (k.consume('KeyG')) this.latched.throwHeld = true;
     if (k.consume('KeyR')) this.latched.sheathe = true;
     if (k.consume('KeyT')) this.latched.turnPiece = true;
+    this.drawRunes();
     if (k.consume('KeyQ') || m.consume(1)) this.latched.cast = true;
     if (k.consume('Space')) this.latched.jump = true;
     for (let i = 0; i < 6; i++) {
@@ -74,7 +83,6 @@ export class InputSystem {
     if (k.consume('KeyI') || k.consume('Tab')) this.uiQueue.push('inventory');
     if (k.consume('KeyC')) this.uiQueue.push('paperdoll');
     if (k.consume('KeyJ')) this.uiQueue.push('journal');
-    if (k.consume('KeyB')) this.uiQueue.push('runebook');
     if (k.consume('KeyK')) this.uiQueue.push('craft');
     // P works the last recipe again: lay the next wall cell without opening the window.
     if (k.consume('KeyP') && this.lastCraft) this.craft = this.lastCraft;
@@ -90,6 +98,42 @@ export class InputSystem {
     const out = this.uiQueue;
     this.uiQueue = [];
     return out;
+  }
+
+  /**
+   * Hold B with the view caught: the runebook comes up and the mouse draws between its runes (the view holds still).
+   * Let go and the line is your spell; click or Q casts it at once; right click takes back a rune; a quick tap opens the
+   * book's pages (or closes them), as does B while a window has the pointer.
+   */
+  private drawRunes(): void {
+    const k = this.keyboard;
+    const m = this.mouse;
+    const book = this.book;
+    if (this.hush && !m.isDown(0) && !m.isDown(2)) this.hush = false;
+    if (k.consume('KeyB')) {
+      if (!m.locked) this.uiQueue.push('runebook');
+      else {
+        const known = this.runebook();
+        if (known) book.raise(CONTENT, m, known, performance.now());
+      }
+    }
+    if (!book.up) return;
+    this.hush = true;
+    book.step(CONTENT, m);
+    if (m.consume(2)) book.undo();
+    const castNow = m.consume(0) || k.consume('KeyQ');
+    if (!castNow && k.isDown('KeyB') && m.locked) return;
+    const { links, tapped } = book.lower(CONTENT, m, performance.now());
+    if (!m.locked) return;
+    const made = links.length ? composeSpell(CONTENT, links) : null;
+    if (links.length) this.prepare = links;
+    if (castNow && (!made || made.ok)) this.latched.cast = true;
+    else if (tapped) this.uiQueue.push('runebook');
+  }
+
+  /** What the view shows of the raised runebook, if it is up. */
+  runeView(): RuneDrawView | null {
+    return this.book.shown();
   }
 
   /** A quick key: with an item picked in the open bag, the key takes it; otherwise use what it holds. */
@@ -182,12 +226,13 @@ export class InputSystem {
       crouch: k.isDown('KeyX'),
       jump: this.latched.jump,
       jumpHeld: k.isDown('Space'),
-      attack: m.isDown(0) || this.latched.attack,
-      block: m.isDown(2) || this.latched.block,
+      attack: !this.hush && (m.isDown(0) || this.latched.attack),
+      block: !this.hush && (m.isDown(2) || this.latched.block),
       interact: this.latched.interact,
       grab: this.latched.grab,
       cast: this.latched.cast,
       prepare: this.prepare,
+      drawing: this.book.up ? [...this.book.links] : null,
       useItem: this.useItem,
       dropItem: this.dropItem,
       throwItem: this.throwItem,

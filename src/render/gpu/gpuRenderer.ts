@@ -171,6 +171,7 @@ export class GpuRenderer {
     this.air = new GpuAir(gl);
     this.speedLines = new GpuSpeedLines(gl);
     this.miniMap = new GpuMiniMap(gl, this.terrain);
+    this.miniMap.setClouds(this.clouds.map);
     this.post = new GpuPost(gl);
     this.bloom = new GpuBloom(gl);
     this.light.program(quality);

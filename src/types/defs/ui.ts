@@ -137,4 +137,13 @@ export interface MiniMapDef {
   open: { seconds: number; band: number; glow: number; overshoot: number; lift: number };
   /** Closing: seconds (it sinks back to the ground from the rim inwards). */
   close: { seconds: number };
+  /** The real sky over the land it shows, read from the same cloud maps as the world's: cloud layers whose world heights
+   * lie between `from` and `to` (m) float in a slab `gap` m over its highest land and `depth` m deep, each cut in `slices`
+   * (at most 4), at most `opacity` thick; `shadow` how much their shadows darken the land; `flash` how bright lightning lights them. */
+  sky: { from: number; to: number; gap: number; depth: number; slices: number; opacity: number; shadow: number; flash: number };
+  /** Rain falling from its storm cores to the land: veil strength, how fast its streaks fall (m/s of the model), colour,
+   * and how much darker rained-on land looks. */
+  rain: { veil: number; fall: number; colour: Rgb; wet: number };
+  /** Lit windows in its towns by night: colour, strength, the share of house blocks lit. */
+  lights: { colour: Rgb; glow: number; share: number };
 }

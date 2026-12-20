@@ -1,8 +1,9 @@
 // Making things: recipes learned once every input has been in your bag, then worked from the bag over real seconds (sim/rpg)
 import type { Effect, Entity, RecipeDef, SimContext } from '../../types';
 import type { EnchantPlan } from '../../content';
-import { noteTheft } from './placing';
+import { claimHome, noteTheft } from './placing';
 import { pulled } from './carrying';
+import { leaveRaising, raiseStep } from './raising';
 import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
 import { aName, craftProblem, pieceOf, placesInWorld, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
 
@@ -94,11 +95,17 @@ export function watchCrafters(ctx: SimContext, e: Entity): void {
 export function startWork(ctx: SimContext, e: Entity, id: string): void {
   const a = e.actor;
   if (!a) return;
+  const [rid = '', choice] = id.split('?');
+  // A kit's frame is not dropped for other work: stopping leaves it half raised.
+  if (a.raising && rid !== a.working?.recipe) {
+    if (id === '') leaveRaising(ctx, e);
+    else if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `Finish raising your ${a.raising.name} first.` });
+    return;
+  }
   if (id === '') {
     delete a.working;
     return;
   }
-  const [rid = '', choice] = id.split('?');
   // Asking again for the work under way (P mid-work) keeps its progress, unless you have walked away from it.
   const cur = a.working;
   if (cur?.recipe === rid && Math.hypot(e.pos.x - cur.x, e.pos.y - cur.y) <= ctx.content.rules.crafting.reach) return;
@@ -129,6 +136,10 @@ export function work(ctx: SimContext, e: Entity): void {
   const w = a?.working;
   if (!a || !w) return;
   const { content } = ctx;
+  if (a.raising) {
+    raiseStep(ctx, e, (o) => claimHome(ctx, e, o));
+    return;
+  }
   const r = content.recipes[w.recipe];
   const tell = (text: string): void => {
     if (e.player) ctx.emit({ type: 'notice', player: e.id, text });
