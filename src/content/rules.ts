@@ -19,7 +19,7 @@ export const RULES: RulesDef = {
     { from: 'wet', min: 200, every: 20, effects: [{ type: 'soak', amount: 0.3 }] },
     // Water over the hand puts out a torch at once; a downpour beats it out within a few seconds, a shower takes longer.
     { from: 'water', min: 1.1, every: 5, effects: [{ type: 'soak', amount: 50 }], held: true },
-    { from: 'rain', min: 0.3, every: 20, effects: [{ type: 'soak', amount: 1 }], scaled: true, held: true },
+    { from: 'rain', min: 0.3, every: 20, effects: [{ type: 'soak', amount: 0.025 }], scaled: true, held: true },
   ],
   temperature: { perHeat: 150, perChill: 60, jitter: 15, meltPerDegree: 4, dryPerDegree: 1.5, burns: 80, freezes: -30, thaws: -5, relax: 1, every: 15, limit: 400 },
   frost: { wetNeeded: 60, fade: 12 },

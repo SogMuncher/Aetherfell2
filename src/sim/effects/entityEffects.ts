@@ -165,8 +165,8 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
       case 'soak':
       case 'chill':
         react(ctx, e, reactions[eff.type], eff.amount, scale, mat);
-        // Fire lights what is held; water thrown or cast at a body douses it (wading and rain reach the hands by touch rows).
-        if (eff.type === 'heat' || (eff.type === 'soak' && r.source !== null)) heldMeets(ctx, e, [eff], scale);
+        // Fire lights what is held; water or frost thrown, cast or struck at a body snuffs it (wading and rain reach the hands by touch rows).
+        if (eff.type === 'heat' || r.source !== null) heldMeets(ctx, e, [eff], scale);
         break;
       case 'coat':
         coatUnder(ctx, e, { ...r, effects: [eff] });

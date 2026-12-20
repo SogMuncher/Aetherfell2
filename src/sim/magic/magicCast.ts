@@ -1,6 +1,7 @@
 // Letting a spell go in its form: bolts, glyphs and sprites fly out, beams, waves and novas strike at once, auras and brands soak in
 import type { Entity, SimContext, SpellDef } from '../../types';
 import { spellFor, thingDef } from '../../content';
+import { heldMeets } from '../heldReact';
 import { body, burstArea, fan, foeNear, friendsNear, hitBody, pitchTo, solidAt } from './spellAim';
 
 const EYE = 1.45;
@@ -173,7 +174,11 @@ function imbue(ctx: SimContext, e: Entity, o: Entity, def: SpellDef, power: numb
   const d = def.delivery;
   if (!a) return;
   if (d.type === 'body') a.aura = { spell: def.id, owner: e.id, ticks: d.ticks, power, left: 0 };
-  else if (d.type === 'brand') a.brand = { spell: def.id, owner: e.id, ticks: d.ticks, power, left: d.charges };
+  else if (d.type === 'brand') {
+    a.brand = { spell: def.id, owner: e.id, ticks: d.ticks, power, left: d.charges };
+    // Soaking into the hand, a brand meets what the hand holds: fire lights a doused torch, water or frost snuffs a lit one.
+    heldMeets(ctx, o, def.hit, power);
+  }
   if (o !== e) ctx.emit({ type: 'spellBurst', spell: def.id, x: o.pos.x, y: o.pos.y, z: o.z + 1 });
 }
 

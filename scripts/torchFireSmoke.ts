@@ -1,11 +1,11 @@
 // A burning torch in the hand: its blows light thatch and dry brush, water over it or a soaking puts it out, fire lights it again.
-import { check, failures, run, world } from './smokeKit';
+import { check, failures, run, sheetOf, spawner, world } from './smokeKit';
 import { CONTENT, dirAngle, heldLight, itemDef, rainAt, thingDef, weaponStats } from '../src/content';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import { strikeSurface } from '../src/sim/melee/meleeSurface';
 import { GROUND_Z, shapeByte } from '../src/types';
-import type { Entity, SimContext, SwingDir, SwingState } from '../src/types';
+import type { Entity, RuneId, SimContext, SwingDir, SwingState } from '../src/types';
 import type { Simulation } from '../src/sim';
 
 const ctxOf = (sim: Simulation): SimContext => (sim as unknown as { ctx: SimContext }).ctx;
@@ -109,6 +109,71 @@ if (a) {
   run(sim, 2);
   check('fire touching you lights the doused torch again', !!heldLight(CONTENT, me)?.flame, `holding ${a.weapon}`);
   check('lighting it again keeps its wear', a.weapon !== null && itemDef(CONTENT, a.weapon)?.durability === 90);
+}
+
+// Spells: your own brand soaking into the hand lights or snuffs what it holds; a bolt does the same to whoever it hits.
+/** Casts these runes (aimed straight ahead) and lets the spell play out. */
+function cast(runes: RuneId[]): void {
+  sheetOf(me).runes = [...CONTENT.runeOrder];
+  sheetOf(me).maxMana = sheetOf(me).mana = 99999;
+  run(sim, 1, { prepare: runes });
+  run(sim, 1, { cast: true });
+  run(sim, 60);
+}
+if (a) {
+  const x = 18000;
+  const y = 18030;
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 8; i++) sim.tiles.setKind(x + i, y + j, tileCode('flagstone') as 0);
+  place(sim, me, x, y);
+  a.weapon = 'spentTorch';
+  cast(['fire', 'brand']);
+  check('a fire brand cast into your hand lights the doused torch in it', !!heldLight(CONTENT, me)?.flame, `holding ${a.weapon}`);
+  delete a.brand;
+  for (const el of ['water', 'frost'] as RuneId[]) {
+    a.weapon = 'torch';
+    cast([el, 'brand']);
+    check(`a ${el} brand cast into your hand snuffs the torch in it`, !heldLight(CONTENT, me), `holding ${a.weapon}`);
+    delete a.brand;
+  }
+  // Someone else holding a torch, 4 m ahead on a flat stone floor (3D cells): a water bolt puts it out, a fire bolt lights it again.
+  a.weapon = null;
+  let top = -Infinity;
+  for (let i = -2; i <= 8; i++) top = Math.max(top, sim.tiles.ground(x + i + 0.5, y + 0.5));
+  const fz = Math.ceil(top) + 2;
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 8; i++) sim.state.volume.set(x + i, y + j, fz, shapeByte(shapeId('cube'), 0), tileCode('flagstone'));
+  const z = fz + 1;
+  me.pos.x = me.prev.x = x + 0.5;
+  me.pos.y = me.prev.y = y + 0.5;
+  me.z = me.prevZ = z;
+  me.vel.x = me.vel.y = me.vz = 0;
+  const holder = spawner(sim).spawn('raider', x + 4.5, y + 0.5, { z, prevZ: z, worn: {} });
+  if (holder.actor) holder.actor.weapon = 'torch';
+  const hold = (): void => {
+    holder.freeze = 5;
+    holder.pos.x = holder.prev.x = x + 4.5;
+    holder.pos.y = holder.prev.y = y + 0.5;
+  };
+  hold();
+  const pitch = Math.atan2(1.2 - 1.45, 4) / 0.9;
+  for (const [el, lit] of [['water', false], ['fire', true]] as const) {
+    sheetOf(me).runes = [...CONTENT.runeOrder];
+    sheetOf(me).maxMana = sheetOf(me).mana = 99999;
+    if (holder.actor) holder.actor.weapon = lit ? 'spentTorch' : 'torch';
+    run(sim, 1, { prepare: [el, 'bolt'] });
+    for (let t = 0; t < 60; t++) {
+      hold();
+      run(sim, 1, { cast: t === 0, pitch });
+    }
+    check(`a ${el} bolt ${lit ? 'lights' : 'snuffs'} the torch another body holds`, !!heldLight(CONTENT, holder)?.flame === lit, `holding ${holder.actor?.weapon}, hp ${holder.hp}/${holder.maxHp}`);
+  }  // An enchanted blade's blow does the same: rime snuffs the torch of the one it strikes, embers light it.
+  for (const [en, lit] of [['rime', false], ['embers', true]] as const) {
+    if (holder.actor) holder.actor.weapon = lit ? 'spentTorch' : 'torch';
+    const w = weaponStats(CONTENT, thingDef(CONTENT, me.def), `gear:sword:iron:common:${en}`);
+    sim.state.queues.effects.push({ target: { kind: 'entity', id: holder.id }, effects: [...(w?.effects ?? [])], source: me.id, from: { x: me.pos.x, y: me.pos.y }, swing: 'right' });
+    run(sim, 2);
+    check(`a blade ${en === 'rime' ? 'of rime snuffs' : 'of embers lights'} the torch of the one it strikes`, !!heldLight(CONTENT, holder)?.flame === lit, `holding ${holder.actor?.weapon}`);
+  }
+
 }
 if (failures()) throw new Error(`${failures()} torch fire check(s) failed`);
 console.log('all torch fire checks passed');
