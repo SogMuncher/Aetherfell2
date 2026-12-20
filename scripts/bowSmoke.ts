@@ -187,6 +187,21 @@ for (const raised of [false, true]) {
     check(`the bow's magic rides the shot ${where}`, sent);
     check(`the shaft's venom lands ${where}`, venom, JSON.stringify(foe.status));
     check(`the bow's fire lands on top ${where}`, foe.maxHp - foe.hp > plainLoss + 1, `${foe.maxHp - foe.hp} vs ${plainLoss}`);
+    // A rime bow's arrow snuffs a torch in the hand it strikes; an ember arrow lights it again.
+    if (foe.actor) foe.actor.weapon = 'torch';
+    if (me.actor) {
+      me.actor.weapon = 'gear:bow:yew:common:rime~4242';
+      addItem(me.actor.inventory, ARROW, 2);
+    }
+    shoot(sim, 30, 12);
+    const snuffed = foe.actor?.weapon === 'spentTorch';
+    check(`a frost arrow snuffs a held torch ${where}`, snuffed, String(foe.actor?.weapon));
+    if (me.actor) me.actor.weapon = 'gear:bow:yew:common:embers~4242';
+    // Still chilled, the frost on the body would snuff it again; and passers-by must not step into the shot.
+    delete foe.status.chilled;
+    for (const o of sim.state.entities.values()) if (o.actor && o !== me && o !== foe && Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y) < 30) o.pos.y += 60;
+    shoot(sim, 30, 12);
+    check(`a fire arrow lights it again ${where}`, snuffed && foe.actor?.weapon === 'torch', String(foe.actor?.weapon));
   }
 
   // A raider archer draws on you and looses, with the same draw a player makes (held to full, not a tap).
