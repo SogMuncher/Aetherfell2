@@ -1,7 +1,7 @@
 // Moves everything: gravity, ground, ice and water (floating, carried by the current), collisions with sliding, bodies pushed apart.
-import type { Entity, ReadonlyTiles, ReadonlyVolume, SimContext, SimSystem, ThingDef, TileInfo } from '../../types';
-import { bodyHeight, thingDef } from '../../content';
-import { impacts } from './impacts';
+import type { Entity, ReadonlyTiles, ReadonlyVolume, SimContext, SimSystem, StuckState, ThingDef, TileInfo } from '../../types';
+import { bodyHeight, itemDef, thingDef } from '../../content';
+import { impacts, shotMagic } from './impacts';
 import { separateBodies } from './separate';
 import { drift, stirWater } from '../splash';
 import { slideAt } from '../footing';
@@ -13,6 +13,11 @@ const KB_FADE = 0.8;
 const WALK_STEP = 0.5;
 /** Water at least this deep (m) takes a fall from any height. */
 const DIVE_DEPTH = 2;
+/** Longest move a flying thing makes in one go (m): under a body's width and a thin wall's. */
+const FLIGHT_STEP = 0.2;
+const MAX_STEPS = 16;
+/** How far ahead of a lodged thing (m, along its flight) whatever holds it is looked for: gone, it falls. */
+const HOLD_DEPTH = 0.4;
 
 function blockedAt(tiles: ReadonlyTiles, x: number, y: number, r: number): boolean {
   return tiles.blocked(x - r, y - r) || tiles.blocked(x + r, y - r) || tiles.blocked(x - r, y + r) || tiles.blocked(x + r, y + r);
@@ -97,7 +102,6 @@ function floorUnder(tiles: ReadonlyTiles, vol: ReadonlyVolume, e: Entity, d: Thi
  */
 export const physicsSystem: SimSystem = (ctx: SimContext) => {
   const { state, tiles, content } = ctx;
-  const vol = state.volume;
   const rest = Math.max(1, content.rules.lod.rest);
   // Lively things, and resting ones whose turn it is (lod.rest): a city's thousands of props cost nothing in between.
   for (const list of [ctx.query.lively(), ctx.query.resting()]) for (const e of list) {
@@ -106,7 +110,7 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     if (e.dead || (e.ride && !e.actor && e.heldBy === null)) continue;
     // At rest (a still thing, or folk standing on their feet): looked at once every `lod.rest` ticks (times the pace
     // further off), so a lost floor still drops it.
-    if (e.heldBy === null && (still(e) || standing(e)) && e.thrownBy === null && (state.tick + e.id) % (rest * ctx.every(e.pos.x, e.pos.y)) !== 0) continue;
+    if (e.heldBy === null && e.stuck?.in === undefined && (still(e) || standing(e)) && e.thrownBy === null && (state.tick + e.id) % (rest * ctx.every(e.pos.x, e.pos.y)) !== 0) continue;
     if (!ctx.awake(e.pos.x, e.pos.y)) continue;
     // Folk walking on the ground far off move every few ticks, that many ticks at once (never so far a step skips a wall).
     const pace = e.actor && !e.player && !e.kb && e.actor.onGround && e.vz === 0 ? walkPace(ctx, e) : 1;
@@ -132,6 +136,7 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
         continue;
       }
     }
+    if (e.stuck && held(ctx, e, e.stuck)) continue;
     if (d.body.ghost || e.player?.cheats?.noclip) {
       // Light things (and noclip cheaters) drift freely; their own systems decide when they land.
       e.pos.x += e.vel.x * dt;
@@ -143,98 +148,167 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     if ((e.freeze ?? 0) > 0) continue;
     if (d.body.anchored && e.vel.x === 0 && e.vel.y === 0 && e.vz === 0) continue;
 
-    // Who threw it, as it was before this tick (landing can end the throw).
-    const thrower = e.thrownBy;
-    const speed0 = Math.hypot(e.vel.x, e.vel.y, e.vz);
-    let struck = false;
-    const h = bodyHeight(ctx.content, e, d);
-
-    // A walker caught inside something of the 3D layer (raised round them, or put down inside a floor) climbs out on top.
-    if (e.actor && volumeBlocked(vol, e.pos.x, e.pos.y, d.body.radius * 0.5, e.z + (e.actor.aloft ? 0.05 : MAX_STEP), e.z + h * 0.9)) {
-      e.z = e.prevZ = vol.standAt(e.pos.x, e.pos.y, e.z, h);
-      e.vz = 0;
-    }
-    const floor0 = floorUnder(tiles, vol, e, d);
-    const onGround0 = e.z <= floor0 + 0.05;
-    const r = d.body.radius;
-    // Solid things only block below their top; walkers and gliders can step up a little onto them (a flyer in the air steps on nothing).
-    const clear = e.z + (e.actor && !e.actor.aloft ? MAX_STEP : 0.05);
-    // Aboard a craft, the land's trees and rocks under the hull do not stand in the way on its deck.
-    const land = e.aboard != null ? Infinity : clear;
-    // Horizontal movement with sliding along walls.
-    // Knockback rides on top of the body's own velocity.
-    // So does the current of running water (things it carries keep its speed in their own).
-    const flow = drift(ctx, e, d, dt);
-    const kx = (e.kb?.x ?? 0) + flow.x;
-    const ky = (e.kb?.y ?? 0) + flow.y;
-    // A walker with its middle clear but its edge inside a wall of the ground (set down or shoved there) would stand stuck
-    // for good, every step still touching that wall: it is set just clear of it, to the nearest spot round it that is free.
-    if (e.actor && topAt(tiles, e.pos.x, e.pos.y, r) > land && !(solidTop(tiles, e.pos.x, e.pos.y) > clear)) unstick(tiles, vol, e, r, clear, h);
-    const nx = e.pos.x + (e.vel.x + kx) * dt;
-    if (!(topAt(tiles, nx, e.pos.y, r) > land) && !volumeBlocked(vol, nx, e.pos.y, r * 0.8, clear, headAt(tiles, e, h, nx, e.pos.y)) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
-      e.pos.x = nx;
-    } else {
-      struck = bounce(ctx, e, d, 'x') || struck;
-    }
-    const ny = e.pos.y + (e.vel.y + ky) * dt;
-    if (!(topAt(tiles, e.pos.x, ny, r) > land) && !volumeBlocked(vol, e.pos.x, ny, r * 0.8, clear, headAt(tiles, e, h, e.pos.x, ny)) && !(onGround0 && e.actor && tiles.ground(e.pos.x, ny) - floor0 > MAX_STEP)) {
-      e.pos.y = ny;
-    } else {
-      struck = bounce(ctx, e, d, 'y') || struck;
-    }
-
-    // Knockback fades against the ground; a body flung into the air keeps it until it lands.
-    if (e.kb && onGround0) {
-      e.kb.x *= KB_FADE;
-      e.kb.y *= KB_FADE;
-      if (Math.abs(e.kb.x) + Math.abs(e.kb.y) < 0.2) delete e.kb;
-    }
-
-    // Vertical. Gliders sink slowly; the player system sets their fall speed.
-    const floor = floorUnder(tiles, vol, e, d);
-    // Gliders, climbers (on a chain), flying creatures and flyers (a debug cheat) steer their own climb and fall.
-    if (!e.player?.gliding && !e.player?.climbing && !e.crew?.climb && !e.crew?.down && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * dt;
-    const z0 = e.z;
-    e.z += e.vz * dt;
-    stirWater(ctx, e, d, z0);
-    if (e.vz > 0 && vol.bricks.size > 0) {
-      // Heads bump on ceilings, rafters and the undersides of floors above.
-      const rr = r * 0.8;
-      const from = e.z + 0.3;
-      const roof = Math.min(vol.ceilingAbove(e.pos.x, e.pos.y, from), vol.ceilingAbove(e.pos.x - rr, e.pos.y - rr, from), vol.ceilingAbove(e.pos.x + rr, e.pos.y - rr, from), vol.ceilingAbove(e.pos.x - rr, e.pos.y + rr, from), vol.ceilingAbove(e.pos.x + rr, e.pos.y + rr, from));
-      if (e.z + h > roof) {
-        e.z = roof - h - 0.01;
-        e.vz = 0;
-      }
-    }
-    if (e.z <= floor) {
-      if (e.vz < -7) {
-        ctx.emit({ type: 'land', entity: e.id, speed: -e.vz });
-        if (!e.actor && d.body.mass >= 1) ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z + d.body.height * 0.5, strength: Math.min(1, (-e.vz * d.body.mass) / 300) });
-        if (e.actor && e.vz < -14 && !plunge(tiles, e, floor)) hurt(ctx, e.id, e.id, Math.round((-e.vz - 14) * 4), 'fall');
-      }
-      if (e.vz < -3 && e.thrownBy !== null) struck = true;
-      e.z = floor;
-      e.vz = 0;
-      if (!e.actor) {
-        // Things slide a long way on slick ground (ice, frost); afloat, the water's drag (drift) slows them instead.
-        const f = flow.wet ? 1 : Math.pow(slideAt(ctx, e.pos.x, e.pos.y, e.z), dt);
-        e.vel.x *= f;
-        e.vel.y *= f;
-        if (Math.abs(e.vel.x) + Math.abs(e.vel.y) < 0.05) {
-          e.vel.x = 0;
-          e.vel.y = 0;
-          e.thrownBy = null;
-        }
-      }
-    }
-    if (e.actor) e.actor.onGround = e.z <= floor + 0.05;
-
-    struck = impacts(ctx, e, d, struck, speed0, thrower);
+    // Fast loose things move in short steps, so an arrow never passes through a thin wall or a body between two ticks.
+    const steps = e.actor ? 1 : Math.min(MAX_STEPS, Math.max(1, Math.ceil((Math.hypot(e.vel.x, e.vel.y, e.vz) * dt) / FLIGHT_STEP)));
+    for (let i = 0; i < steps && !e.dead && !e.stuck; i++) move(ctx, e, d, dt / steps);
   }
 
   separateBodies(ctx);
 };
+
+/**
+ * A lodged thing stays: in a body it rides along (set where it went in, turned with the body); in a wall, floor or the
+ * ground it stays put while that is still there. Its body dead or fallen, or what held it gone, it falls loose.
+ */
+function held(ctx: SimContext, e: Entity, st: StuckState): boolean {
+  if (st.in !== undefined) {
+    const h = ctx.state.entities.get(st.in);
+    if (h && !h.dead && !((h.player?.downed ?? 0) > 0) && st.at) {
+      const c = Math.cos(h.angle);
+      const s = Math.sin(h.angle);
+      e.pos.x = h.pos.x + st.at.x * c - st.at.y * s;
+      e.pos.y = h.pos.y + st.at.x * s + st.at.y * c;
+      e.z = h.z + st.at.z;
+      e.vel.x = h.vel.x;
+      e.vel.y = h.vel.y;
+      return true;
+    }
+  } else {
+    const { tiles } = ctx;
+    const x = e.pos.x + st.d.x * HOLD_DEPTH;
+    const y = e.pos.y + st.d.y * HOLD_DEPTH;
+    const z = e.z + st.d.z * HOLD_DEPTH;
+    const g = tiles.ground(x, y);
+    if (z <= g + 0.05 || (tiles.blocked(x, y) && z < g + tiles.info(x, y).height) || ctx.state.volume.solidBetween(x, y, z - 0.1, z + 0.1)) return true;
+  }
+  delete e.stuck;
+  e.vel.x = e.vel.y = 0;
+  e.vz = -0.01;
+  return false;
+}
+
+/** How far round where a shot bites in its magic reaches (m). */
+const SHOT_SPLASH = 0.6;
+
+/** Something flying point-first and fast enough (`ItemDef.flies`) goes into what it struck and stays, pointing the way it flew. */
+function lodge(ctx: SimContext, e: Entity, speed: number): boolean {
+  const f = e.item && e.thrownBy !== null ? itemDef(ctx.content, e.item.id)?.flies : undefined;
+  if (!f || speed < f.stick) return false;
+  const k = 1 / Math.max(1e-3, speed);
+  e.stuck = { d: { x: e.vel.x * k, y: e.vel.y * k, z: e.vz * k } };
+  // What the shot carries works on the wall or ground it bites into (fire takes in timber, frost on stone); harm and shoves are for bodies.
+  const matter = shotMagic(ctx, e).filter((f) => f.type === 'heat' || f.type === 'chill' || f.type === 'soak' || f.type === 'coat');
+  if (matter.length) ctx.state.queues.effects.push({ target: { kind: 'area', x: e.pos.x, y: e.pos.y, z: e.z, radius: SHOT_SPLASH }, effects: matter, source: e.thrownBy, from: null });
+  e.vel.x = e.vel.y = e.vz = 0;
+  e.thrownBy = null;
+  delete e.sentBy;
+  ctx.emit({ type: 'lodge', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z, soft: false, speed });
+  return true;
+}
+
+/** One move of a body over `dt`: sliding along walls, falling, landing, and striking whatever it flies into. */
+function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
+  const { tiles } = ctx;
+  const vol = ctx.state.volume;
+  // Who threw it, as it was before this tick (landing can end the throw).
+  const thrower = e.thrownBy;
+  const speed0 = Math.hypot(e.vel.x, e.vel.y, e.vz);
+  let struck = false;
+  const h = bodyHeight(ctx.content, e, d);
+
+  // A walker caught inside something of the 3D layer (raised round them, or put down inside a floor) climbs out on top.
+  if (e.actor && volumeBlocked(vol, e.pos.x, e.pos.y, d.body.radius * 0.5, e.z + (e.actor.aloft ? 0.05 : MAX_STEP), e.z + h * 0.9)) {
+    e.z = e.prevZ = vol.standAt(e.pos.x, e.pos.y, e.z, h);
+    e.vz = 0;
+  }
+  const floor0 = floorUnder(tiles, vol, e, d);
+  const onGround0 = e.z <= floor0 + 0.05;
+  const r = d.body.radius;
+  // Solid things only block below their top; walkers and gliders can step up a little onto them (a flyer in the air steps on nothing).
+  const clear = e.z + (e.actor && !e.actor.aloft ? MAX_STEP : 0.05);
+  // Aboard a craft, the land's trees and rocks under the hull do not stand in the way on its deck.
+  const land = e.aboard != null ? Infinity : clear;
+  // Horizontal movement with sliding along walls.
+  // Knockback rides on top of the body's own velocity.
+  // So does the current of running water (things it carries keep its speed in their own).
+  const flow = drift(ctx, e, d, dt);
+  const kx = (e.kb?.x ?? 0) + flow.x;
+  const ky = (e.kb?.y ?? 0) + flow.y;
+  // A walker with its middle clear but its edge inside a wall of the ground (set down or shoved there) would stand stuck
+  // for good, every step still touching that wall: it is set just clear of it, to the nearest spot round it that is free.
+  if (e.actor && topAt(tiles, e.pos.x, e.pos.y, r) > land && !(solidTop(tiles, e.pos.x, e.pos.y) > clear)) unstick(tiles, vol, e, r, clear, h);
+  const nx = e.pos.x + (e.vel.x + kx) * dt;
+  if (!(topAt(tiles, nx, e.pos.y, r) > land) && !volumeBlocked(vol, nx, e.pos.y, r * 0.8, clear, headAt(tiles, e, h, nx, e.pos.y)) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
+    e.pos.x = nx;
+  } else if (lodge(ctx, e, speed0)) {
+    struck = true;
+  } else {
+    struck = bounce(ctx, e, d, 'x') || struck;
+  }
+  const ny = e.pos.y + (e.vel.y + ky) * dt;
+  if (!(topAt(tiles, e.pos.x, ny, r) > land) && !volumeBlocked(vol, e.pos.x, ny, r * 0.8, clear, headAt(tiles, e, h, e.pos.x, ny)) && !(onGround0 && e.actor && tiles.ground(e.pos.x, ny) - floor0 > MAX_STEP)) {
+    e.pos.y = ny;
+  } else if (lodge(ctx, e, speed0)) {
+    struck = true;
+  } else {
+    struck = bounce(ctx, e, d, 'y') || struck;
+  }
+
+  // Knockback fades against the ground; a body flung into the air keeps it until it lands.
+  if (e.kb && onGround0) {
+    e.kb.x *= KB_FADE;
+    e.kb.y *= KB_FADE;
+    if (Math.abs(e.kb.x) + Math.abs(e.kb.y) < 0.2) delete e.kb;
+  }
+
+  if (e.stuck) return impacts(ctx, e, d, struck, speed0, thrower);
+  // Vertical. Gliders sink slowly; the player system sets their fall speed.
+  const floor = floorUnder(tiles, vol, e, d);
+  // Gliders, climbers (on a chain), flying creatures and flyers (a debug cheat) steer their own climb and fall.
+  if (!e.player?.gliding && !e.player?.climbing && !e.crew?.climb && !e.crew?.down && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * dt;
+  const z0 = e.z;
+  e.z += e.vz * dt;
+  stirWater(ctx, e, d, z0);
+  if (e.vz > 0 && vol.bricks.size > 0) {
+    // Heads bump on ceilings, rafters and the undersides of floors above.
+    const rr = r * 0.8;
+    const from = e.z + 0.3;
+    const roof = Math.min(vol.ceilingAbove(e.pos.x, e.pos.y, from), vol.ceilingAbove(e.pos.x - rr, e.pos.y - rr, from), vol.ceilingAbove(e.pos.x + rr, e.pos.y - rr, from), vol.ceilingAbove(e.pos.x - rr, e.pos.y + rr, from), vol.ceilingAbove(e.pos.x + rr, e.pos.y + rr, from));
+    if (e.z + h > roof) {
+      e.z = roof - h - 0.01;
+      e.vz = 0;
+    }
+  }
+  if (e.z <= floor) {
+    // Point-first into soil, sand or a floor (not water, where it floats).
+    if (tiles.waterLevel(e.pos.x, e.pos.y) <= floor - 0.05 && lodge(ctx, e, speed0)) {
+      e.z = floor;
+      return impacts(ctx, e, d, true, speed0, thrower);
+    }
+    if (e.vz < -7) {
+      ctx.emit({ type: 'land', entity: e.id, speed: -e.vz });
+      if (!e.actor && d.body.mass >= 1) ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z + d.body.height * 0.5, strength: Math.min(1, (-e.vz * d.body.mass) / 300) });
+      if (e.actor && e.vz < -14 && !plunge(tiles, e, floor)) hurt(ctx, e.id, e.id, Math.round((-e.vz - 14) * 4), 'fall');
+    }
+    if (e.vz < -3 && e.thrownBy !== null) struck = true;
+    e.z = floor;
+    e.vz = 0;
+    if (!e.actor) {
+      // Things slide a long way on slick ground (ice, frost); afloat, the water's drag (drift) slows them instead.
+      const f = flow.wet ? 1 : Math.pow(slideAt(ctx, e.pos.x, e.pos.y, e.z), dt);
+      e.vel.x *= f;
+      e.vel.y *= f;
+      if (Math.abs(e.vel.x) + Math.abs(e.vel.y) < 0.05) {
+        e.vel.x = 0;
+        e.vel.y = 0;
+        e.thrownBy = null;
+      }
+    }
+  }
+  if (e.actor) e.actor.onGround = e.z <= floor + 0.05;
+
+  return impacts(ctx, e, d, struck, speed0, thrower);
+}
 
 /** Landing in water deep enough to take the fall (not on ice, not on a floor over it): a dive, not a crash. */
 function plunge(tiles: ReadonlyTiles, e: Entity, floor: number): boolean {

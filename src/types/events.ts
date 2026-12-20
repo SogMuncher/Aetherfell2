@@ -35,6 +35,10 @@ export type SimEvent =
   | { type: 'doorToggled'; x: number; y: number; open: boolean }
   | { type: 'doorJammed'; x: number; y: number }
   | { type: 'thrown'; entity: number; x: number; y: number }
+  /** A launcher let go (a bowstring's snap): `power` 0..1 how far it was drawn, `ammo` whether anything flew. */
+  | { type: 'loose'; entity: number; x: number; y: number; z: number; power: number; ammo: boolean }
+  /** Something flying point-first lodged where it struck: `soft` = in a body. */
+  | { type: 'lodge'; entity: number; x: number; y: number; z: number; soft: boolean; speed: number }
   | { type: 'impact'; entity: number; x: number; y: number; /** Height of the thing's middle where it struck (m). */ z: number; strength: number }
   | { type: 'propBroken'; def: ThingId; x: number; y: number }
   | { type: 'pickup'; player: number; item: ItemId; count: number }

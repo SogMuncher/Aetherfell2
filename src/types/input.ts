@@ -13,6 +13,8 @@ export interface ThrowAim {
   yaw: number;
   lift: number;
   power: number;
+  /** Loosed from a launcher at this speed (m/s), straight along the aim, instead of thrown by `power`. */
+  speed?: number;
 }
 
 /**

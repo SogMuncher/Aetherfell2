@@ -39,7 +39,7 @@ export function itemCard(id: string, ppm: number): CardPic | undefined {
     }
   }
   if (!count) return undefined;
-  const g = lo + (hi - lo) * hold.grip;
+  const g = lo + (hi - lo) * (def.look?.grip ?? hold.grip);
   const m = side / count;
   const card: CardPic = { px: sprite.px, n, size, grip: [g * ux - m * uy, g * uy + m * ux], axis: [ux, uy] };
   if (cards.size > 300) cards.clear();

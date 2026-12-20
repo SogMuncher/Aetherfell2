@@ -1,6 +1,6 @@
 import type { Entity, ItemId, PlayerData, SimContext, ThrowAim } from '../../types';
 import { bagOf, addItem, removeItem } from '../../types';
-import { itemDef, throwSpeed } from '../../content';
+import { itemDef, itemWeapon, throwSpeed } from '../../content';
 
 /** Below this much of the screen height, letting go is a gentle drop instead of a throw. */
 const DROP_BELOW = 0.15;
@@ -64,6 +64,10 @@ function letGo(ctx: SimContext, e: Entity, aim: ThrowAim, atFeet = false): void 
   const power = Math.max(0, Math.min(1, Number.isFinite(aim.power) ? aim.power : 0));
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
+  if (aim.speed !== undefined && Number.isFinite(aim.speed)) {
+    loose(ctx, e, aim.item, cos, sin, lift, Math.max(1, Math.min(120, aim.speed)));
+    return;
+  }
   if (power < DROP_BELOW) {
     const z = e.z + 0.9;
     const near = atFeet ? 0.35 : 0.7;
@@ -91,6 +95,22 @@ function letGo(ctx: SimContext, e: Entity, aim: ThrowAim, atFeet = false): void 
     thrownBy: e.id,
   });
   ctx.emit({ type: 'thrown', entity: it.id, x: it.pos.x, y: it.pos.y });
+}
+
+/** Loosed from a launcher: straight out along the aim from the eye, no lob, the shooter's own speed carried with it. */
+function loose(ctx: SimContext, e: Entity, item: ItemId, cos: number, sin: number, lift: number, sp: number): void {
+  const z = e.z + ctx.content.rules.items.looseFrom;
+  const at = outFrom(ctx, e, cos, sin, 0.4, z);
+  const bow = e.actor?.weapon && itemWeapon(ctx.content, e.actor.weapon)?.shoots ? e.actor.weapon : undefined;
+  ctx.spawn('looseItem', at.x, at.y, {
+    z,
+    prevZ: z,
+    vel: { x: cos * Math.cos(lift) * sp + e.vel.x, y: sin * Math.cos(lift) * sp + e.vel.y },
+    vz: Math.sin(lift) * sp,
+    item: { id: item, count: 1 },
+    thrownBy: e.id,
+    ...(bow ? { sentBy: bow } : {}),
+  });
 }
 
 /**

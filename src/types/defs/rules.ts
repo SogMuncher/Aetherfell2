@@ -269,6 +269,12 @@ export interface ItemRules {
   dropPitch: number;
   /** A thrown item flying into something at least this fast (m/s) takes a blow. */
   impactSpeed: number;
+  /** A thrown or loosed item flying this fast (m/s) strikes as hard as its swung blow (times its handling's `thrown`); harm grows with speed. */
+  strikeSpeed: number;
+  /** Tangent of the look's rise per unit of pitch (the view is sheared, not turned): where the middle of the view points, for launchers. */
+  lookTan: number;
+  /** Height above the feet (m) a launcher looses from: the eye, where it is aimed. */
+  looseFrom: number;
   /** What a fallen player's bag becomes where they fell (a thing with a `store`): it never wanders off. */
   fallenBag: ThingId;
 }

@@ -196,3 +196,17 @@ export function creak(e: AudioEngine, out: AudioNode, t: number, dur: number, le
   e.tone(out, 'sawtooth', rate, t, dur, level, { ...opts, band: { freq: body, q: 7, to: body * jit(1, 0.15) } });
   e.tone(out, 'sawtooth', rate * 1.01, t, dur, level * 0.5, { ...opts, band: { freq: body * 2.3, q: 9 } });
 }
+
+/** A bowstring let go: its slap on the stave and short low thrum, and with a shaft away its hiss (`power` 0..1 how far it was drawn). */
+export function twang(e: AudioEngine, out: AudioNode, t: number, power: number, flew: boolean, level: number): void {
+  const f = jit(92, 0.12) * (1 + power * 0.35);
+  e.tone(out, 'triangle', f * 1.7, t, 0.2 + power * 0.08, level * (0.5 + power * 0.5), { to: f, tremolo: 0.55, tremoloRate: rnd(26, 38), attack: 0.003 });
+  e.burst(out, t, 0.05, level * (0.6 + power * 0.6), 'bandpass', jit(1400, 0.2), { q: 1.4, to: 600, attack: 0.002 });
+  e.burst(out, t, 0.08, level * 0.45, 'lowpass', jit(260, 0.15), { attack: 0.003 });
+  if (flew) e.burst(out, t + 0.02, 0.16, level * (0.25 + power * 0.35), 'bandpass', jit(2600, 0.15), { q: 3, to: 1300, attack: 0.03 });
+}
+
+/** A shaft gone in and left standing: the bite of its point (as `strike` gives it), then the shaft quivering. */
+export function quiver(e: AudioEngine, out: AudioNode, t: number, level: number): void {
+  e.tone(out, 'triangle', jit(68, 0.2), t + 0.01, jit(0.32, 0.2), level, { tremolo: 0.85, tremoloRate: rnd(17, 26), attack: 0.004 });
+}

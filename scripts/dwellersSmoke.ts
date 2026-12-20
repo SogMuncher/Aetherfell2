@@ -29,6 +29,8 @@ if (ruin) {
   const v = sim.state.volume;
   const roofed = here.filter((e) => Number.isFinite(v.ceilingAbove(e.npc?.home.x ?? 0, e.npc?.home.y ?? 0, sim.tiles.ground(e.npc?.home.x ?? 0, e.npc?.home.y ?? 0) + 0.5)));
   check('their homes are in the fallen buildings under the cavern roof (3D cells over them)', roofed.length === here.length, `${roofed.length}/${here.length}`);
+  // Hold their lives fixed: whatever roams the cavern that run is down to the shared dice, and this checks their routine.
+  for (const e of here) e.hp = e.maxHp = 1e9;
   const start = new Map(here.map((e) => [e.id, { x: e.pos.x, y: e.pos.y }]));
   sim.state.weather.time = 0.3;
   let errands = 0;

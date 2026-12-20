@@ -41,6 +41,10 @@ export const GEAR: GearTables = {
     spear: { name: 'spear', slot: 'hand', families: ['metal'], weapon: { damage: 9.4, kind: 'pierce', reach: 2.9, speed: 0.9, push: 0.8, swings: ['thrust', 'overhead'], charge: 0.3 }, weight: 1.9, value: 12, durability: 82, parts: ['haft', 'spearHead'], grow: { haft: [1, 1.8, 1] }, plate: 1 },
     dagger: { name: 'dagger', slot: 'hand', families: ['metal'], weapon: { damage: 6.5, kind: 'pierce', reach: 1.4, speed: 0.6, push: 0.5, charge: 0.15 }, weight: 0.5, value: 5, durability: 55, parts: ['grip', 'guard', 'blade.dagger', 'pommel'], grow: { grip: [1, 0.6, 1] }, plate: 1, tool: 'cut' },
     halberd: { name: 'halberd', slot: 'hand', families: ['metal'], weapon: { damage: 14.5, kind: 'cut', reach: 3.1, speed: 1.7, push: 1.6, charge: 0.7, handling: { angles: { thrust: { damage: 0.8, kind: 'pierce' } } } }, weight: 3.6, value: 26, durability: 110, parts: ['haft', 'halberdHead'], grow: { haft: [1, 1.95, 1] }, plate: 1 },
+    // Loosed, not swung: drawing is the blow's charge; let go, the first arrow in the bag flies along the look. Swung, it is a stick.
+    bow: { name: 'bow', slot: 'hand', families: ['wood'], weapon: { damage: 3, kind: 'blunt', reach: 1.5, push: 0.6, charge: 1, shoots: { ammo: 'arrow', speed: 55, tap: 0.3, nock: 12 }, handling: { charge: 1.6, stamina: 0.55 } }, weight: 0.9, value: 14, durability: 110, parts: ['bowStave', 'bowString'], grip: 0.5, grow: { bowStave: [1, 1.45, 1], bowString: [1, 1.45, 1] }, plate: 0 },
+    // Flies point-first whatever its head (handling `thrown`), so a loosed shaft at five times `rules.items.strikeSpeed` strikes like a charged blow.
+    arrow: { name: 'arrow', slot: 'ammo', families: ['wood', 'metal'], ammo: 'arrow', flies: { stick: 12 }, batch: { count: 12, needs: [{ item: 'feather', count: 2 }, { item: 'plank', count: 1 }] }, weapon: { damage: 2.6, kind: 'pierce', reach: 0.8, speed: 0.6, push: 0.4, handling: { thrown: 1.5 } }, weight: 0.05, value: 1, durability: 3, parts: ['shaft', 'fletching', 'arrowHead'], plate: 0.2 },
     staff: { name: 'staff', slot: 'hand', families: ['wood'], weapon: { damage: 7.5, kind: 'blunt', reach: 1.8, swings: CUTS, charge: 0.2 }, weight: 1.6, value: 3, durability: 50, parts: ['haft'], grow: { haft: [1, 1.85, 1] }, plate: 0 },
   },
   materials: {
@@ -50,6 +54,8 @@ export const GEAR: GearTables = {
     oak: { name: 'oak', family: 'wood', material: 'wood', tint: 0x7a5a38, power: 0.8, weight: 0.8, durability: 1, value: 0.5, resist: { fire: 1.3 }, rarity: 3, plate: 0, worked: { item: 'plank', at: 'bench' }, surface: 'wood' },
     bronze: { name: 'bronze', family: 'metal', material: 'metal', tint: 0xb88a4a, power: 1.3, weight: 1.2, durability: 1.4, value: 2, resist: { fire: 0.9 }, rarity: 2, plate: 1, worked: { item: 'bronzeBar', at: 'anvil', level: 2 }, surface: 'metal' },
     iron: { name: 'iron', family: 'metal', material: 'metal', tint: 0x9aa0a8, power: 1.6, weight: 1.3, durability: 1.7, value: 2.6, resist: { fire: 0.9 }, rarity: 2, plate: 1, worked: { item: 'ironBar', at: 'anvil', level: 3 }, surface: 'metal' },
+    yew: { name: 'yew', family: 'wood', material: 'wood', tint: 0x9a5a34, power: 1.05, weight: 0.85, durability: 1.2, value: 1.4, resist: { fire: 1.3 }, rarity: 1.2, plate: 0, surface: 'wood' },
+    ash: { name: 'ash', family: 'wood', material: 'wood', tint: 0xc0a478, power: 0.9, weight: 0.9, durability: 1.1, value: 0.8, resist: { fire: 1.3 }, rarity: 2.5, plate: 0, surface: 'wood' },
     steel: { name: 'steel', family: 'metal', material: 'metal', tint: 0xc4ccd8, power: 2, weight: 1.2, durability: 2.2, value: 4.5, resist: { fire: 0.85, cold: 1.05 }, rarity: 0.7, plate: 1, surface: 'metal' },
   },
   qualities: {
@@ -61,7 +67,7 @@ export const GEAR: GearTables = {
   enchants: {
     embers: { name: 'of embers', hit: [{ type: 'heat', amount: 0.6 }, { type: 'damage', amount: 3, kind: 'fire' }], resist: { fire: 0.6 }, value: 2.5, glow: 0xff8a30, rune: 'fire', rarity: 2 },
     rime: { name: 'of rime', hit: [{ type: 'chill', amount: 0.6 }, { type: 'damage', amount: 3, kind: 'cold' }], resist: { cold: 0.6 }, value: 2.5, glow: 0x9ad8ff, rune: 'frost', rarity: 2 },
-    venom: { name: 'of venom', slots: ['hand'], hit: [{ type: 'status', id: 'poisoned', ticks: 60 }], value: 2.2, glow: 0x7ad050, rune: 'rot', rarity: 1.5 },
+    venom: { name: 'of venom', slots: ['hand', 'ammo'], hit: [{ type: 'status', id: 'poisoned', ticks: 60 }], value: 2.2, glow: 0x7ad050, rune: 'rot', rarity: 1.5 },
     warding: { name: 'of warding', resist: { magic: 0.7 }, power: 1.2, value: 2, glow: 0xc8b8ff, rune: 'life', rarity: 1.5 },
     thunder: { name: 'of thunder', slots: ['hand'], push: 5, value: 2.4, glow: 0xb8d0ff, rune: 'lightning', rarity: 1 },
     enduring: { name: 'of enduring', durability: 1.8, value: 1.6, glow: 0xe8d890, rune: 'earth', rarity: 2 },
@@ -78,6 +84,10 @@ export const GEAR: GearTables = {
     hammerHead: { forms: ['hammer'], pick: { piece: 'hammerHead', options: { plain: { rarity: 1.5 }, beaked: { swap: true, word: 'beaked', stats: { damage: 1.08, push: 0.9 } }, maul: { swap: true, word: 'round-headed', stats: { push: 1.2, damage: 0.95 } } } } },
     spearHead: { forms: ['spear'], pick: { piece: 'spearHead', options: { plain: { rarity: 1.5 }, leaf: { swap: true, stats: { damage: 1.03 } }, winged: { swap: true, word: 'winged', stats: { push: 1.2, weight: 1.05 } }, awl: { swap: true, word: 'needle', stats: { damage: 1.08, durability: 0.85 } } } } },
     staffEnds: { forms: ['staff'], pick: { options: { plain: { rarity: 1.5 }, shod: { features: ['shod'], word: 'iron-shod', stats: { durability: 1.3, weight: 1.1 } }, knobbed: { features: ['knob'], word: 'knobbed', stats: { damage: 1.15, push: 1.1, weight: 1.1 } } } } },
+    // A longer stave draws heavier (a faster shaft) and takes longer to set the next to its string.
+    stave: { forms: ['bow'], scale: { stats: { push: 0.18, speed: 0.12, weight: 0.15, value: 0.1 }, grow: { bowStave: [0, 0.28, 0], bowString: [0, 0.28, 0] }, words: ['short', 'long'] } },
+    bowCut: { forms: ['bow'], pick: { piece: 'bowStave', options: { self: { rarity: 2 }, recurve: { swap: true, word: 'recurved', stats: { push: 1.12, durability: 0.9, value: 1.3 } } } } },
+    arrowHead: { forms: ['arrow'], pick: { piece: 'arrowHead', options: { leaf: { rarity: 1.5 }, broad: { swap: true, word: 'broadhead', kind: 'cut', stats: { damage: 1.15, durability: 0.85 } }, bodkin: { swap: true, word: 'bodkin', stats: { damage: 1.05, durability: 1.5 } }, barbed: { swap: true, word: 'barbed', hit: [{ type: 'status', id: 'bleeding', ticks: 90 }], stats: { durability: 0.8, value: 1.3 } }, blunt: { swap: true, word: 'blunt', kind: 'blunt', stats: { damage: 0.8, push: 3, durability: 2 } } } } },
     bulk: { forms: ['cap', 'helm', 'tunic', 'cuirass', 'wraps', 'bracers', 'leggings', 'greaves'], scale: { stats: { armor: 0.12, weight: 0.18, durability: 0.1 }, grow: { headgear: [0.08, 0, 0.08], torsowear: [0.12, 0, 0.12], armwear: [0.12, 0, 0.12], legwear: [0.12, 0, 0.12] }, words: ['light', 'heavy'] } },
     helmCut: { forms: ['helm'], pick: { options: { open: { rarity: 1.5 }, nasal: { features: ['nasal'], stats: { armor: 1.05 } }, visored: { features: ['visor'], word: 'visored', stats: { armor: 1.12, weight: 1.1 } }, crested: { features: ['crest'], word: 'crested', stats: { value: 1.25 } } } } },
     capCut: { forms: ['cap'], pick: { options: { plain: { rarity: 1.5 }, brimmed: { features: ['brim'], word: 'brimmed', stats: { value: 1.1 } }, hooded: { features: ['hood'], word: 'hooded', stats: { armor: 1.1, weight: 1.2 } } } } },

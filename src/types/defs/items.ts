@@ -1,6 +1,6 @@
 import type { ArmourStats } from '../gear';
 import type { Surface, Vec3 } from '../art';
-import type { HeldLightDef, WeaponStats } from './things';
+import type { FlightDef, HeldLightDef, WeaponStats } from './things';
 import type { Effect } from '../effects';
 import type { ItemId, MaterialId, RuneId, ThingId } from './ids';
 
@@ -52,6 +52,8 @@ export interface ItemLook {
   features?: readonly string[];
   /** Pieces stretched along [forward, up, side] about their foot (a long blade); pieces above move with them. */
   grow?: Readonly<Record<string, Vec3>>;
+  /** Share of the way from its foot to its tip it is held at (a bow in its middle; default `GEAR.hand.hold.grip`). */
+  grip?: number;
 }
 
 /** What happens where an item breaks (a flask shatters and splashes, a torch scatters fire). */
@@ -80,6 +82,10 @@ export interface ItemDef {
   binds?: boolean;
   /** Made to be thrown: using it throws it at this speed (it still has to break to burst). */
   thrown?: { speed: number };
+  /** Loosed by launchers whose `shoots.ammo` is this (an arrow by a bow). */
+  ammo?: string;
+  /** Flies point-first and lodges where it strikes. */
+  flies?: FlightDef;
   /**
    * Blows (or hard landings) it takes before it breaks. Every item has some: left out, the
    * category's number in `rules.items.durability` is used. A resolved item always has it.

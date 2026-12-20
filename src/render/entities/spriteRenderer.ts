@@ -1,12 +1,13 @@
 import type { DrawnBody } from '../vfx/crumble';
 import type { Entity, ReadonlyTiles, SimState, ThingDef } from '../../types';
-import { CONTENT, thingDef } from '../../content';
+import { CONTENT, itemDef, mended, parseGear, thingDef } from '../../content';
 import { lerp } from '../lighting';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { TileBillboards, type TileBillboard } from '../raycaster/tileBillboards';
 import { CULL_FADE, CullFade, type CullKey } from './cullFade';
 import { itemSprite, missingSprite } from './sprites';
 import type { Sprite } from './sprites';
+import { flightStrip } from './flightStrip';
 import { ArtSprites } from './artSprites';
 import { artPaintBudget } from './assembler';
 import { GPU_STRUCT } from '../gpu/gpuStructures';
@@ -61,6 +62,26 @@ export interface Billboard {
  * Billboards: trees, rocks and other grown world objects near the eye (render/raycaster/tileBillboards.ts), and every
  * entity — creatures, people, props, items. Gathered each frame for the GPU to draw and light.
  */
+/** Below this speed (m/s) an unlodged flier is drawn lying like any item. */
+const FLIGHT_SHOWN = 3;
+/** How deep a lodged point goes in (m). */
+const BURIED = 0.1;
+/** How brightly a shot carrying magic (its own or its bow's) shines. */
+const SHOT_GLOW = 0.5;
+
+/** The colours of the magic a shot carries, the shaft's and the bow's mixed: none, no tint. */
+function shotTint(e: Entity): { r: number; g: number; b: number } | null {
+  const glows: number[] = [];
+  for (const id of [e.item?.id, e.sentBy]) {
+    const g = id ? parseGear(CONTENT.gear, mended(id)) : null;
+    const c = g?.enchant ? CONTENT.gear.enchants[g.enchant]?.glow : undefined;
+    if (c !== undefined) glows.push(c);
+  }
+  if (!glows.length) return null;
+  const mix = (sh: number): number => Math.round(glows.reduce((n, c) => n + ((c >> sh) & 255), 0) / glows.length);
+  return { r: mix(16), g: mix(8), b: mix(0) };
+}
+
 export class SpriteRenderer {
   private flora = new TileBillboards();
   /** Turn so far of each spinning fitting (a propeller) and when it was last drawn. */
@@ -225,6 +246,7 @@ export class SpriteRenderer {
     // A chain or rope ladder hangs from its tie aboard a craft, drawn where the craft is drawn (even with no picture of its own).
     const tie = e.tether ? tieBetween(state, e.tether, alphaOf) : undefined;
     if (tie) this.chain(tie, x, y, z, p, def.links);
+    if (e.item && this.flight(e, x, y, z, p, state, fade)) return;
     let s: Sprite | null;
     let facing = false;
     let scale = 1;
@@ -275,6 +297,41 @@ export class SpriteRenderer {
       const t = i / n;
       this.add(top.x + (x - top.x) * t, top.y + (y - top.y) * t, top.z + (bz - top.z) * t - sag * 4 * t * (1 - t) - 0.08, link.sprite, p, false, 0, 0, 1, null, 1, link.colours);
     }
+  }
+
+  /**
+   * Something flying point-first (an arrow): drawn along the way it flies, or the way it went in where it is lodged
+   * (turned with the body it is in), its point a little buried. False when it is neither, and so drawn as any item.
+   */
+  private flight(e: Entity, x: number, y: number, z: number, p: Projection, state: SimState, fade: number): boolean {
+    if (!e.item || !itemDef(CONTENT, e.item.id)?.flies) return false;
+    const st = e.stuck;
+    let dx: number;
+    let dy: number;
+    let dz: number;
+    if (st) {
+      const h = st.in !== undefined ? state.entities.get(st.in) : undefined;
+      const c = h ? Math.cos(h.angle) : 1;
+      const sn = h ? Math.sin(h.angle) : 0;
+      dx = st.d.x * c - st.d.y * sn;
+      dy = st.d.x * sn + st.d.y * c;
+      dz = st.d.z;
+    } else {
+      const v = Math.hypot(e.vel.x, e.vel.y, e.vz);
+      if (v < FLIGHT_SHOWN) return false;
+      dx = e.vel.x / v;
+      dy = e.vel.y / v;
+      dz = e.vz / v;
+    }
+    const strip = flightStrip(e.item.id);
+    if (!strip) return false;
+    const tip = st ? BURIED : strip.length * 0.5;
+    const tint = shotTint(e);
+    for (const dot of strip.dots) {
+      const k = tip - (1 - dot.at) * strip.length;
+      this.add(x + dx * k, y + dy * k, z + dz * k - dot.sprite.worldH * 0.5, dot.sprite, p, false, tint ? SHOT_GLOW : 0, 0, 1, tint, fade);
+    }
+    return true;
   }
 
   /** A spinning fitting's turn so far (frames), run on by the speed of the craft it is fitted to since the last picture. */

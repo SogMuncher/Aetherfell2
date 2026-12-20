@@ -62,7 +62,7 @@ import { check, failures, hit, spawner, world } from './smokeKit';
   check('raiders are found holding real weapons', held.every((id) => !!id && !!itemWeapon(CONTENT, id)), held.join(','));
   check('most raiders carry an axe, the rest something else', held.filter((id) => id?.startsWith('gear:axe')).length > 15 && held.some((id) => !id?.startsWith('gear:axe')));
   const hexer = spawner(sim).spawn('hexer', me.pos.x + 25, me.pos.y - 25, { z: me.z, prevZ: me.z });
-  check('hexers carry a wooden staff', !!hexer.actor?.weapon?.startsWith('gear:staff:oak'), hexer.actor?.weapon ?? 'none');
+  check('hexers carry a wooden staff', !!hexer.actor?.weapon?.startsWith('gear:staff:') && CONTENT.gear.materials[hexer.actor.weapon.split(':')[2] ?? '']?.family === 'wood', hexer.actor?.weapon ?? 'none');
   const r = raiders[0] as Entity;
   check('a creature swings what it holds by the item\'s own numbers', weaponStats(CONTENT, thingDef(CONTENT, r.def), r.actor?.weapon ?? null) === itemWeapon(CONTENT, r.actor?.weapon ?? ''));
   if (r.actor) r.actor.weapon = null;

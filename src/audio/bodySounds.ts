@@ -2,7 +2,7 @@
 import type { DamageKind, SimEvent, SimState } from '../types';
 import { TILES } from '../content/tiles';
 import { CONTENT, itemDef, rainAt, thingDef, spellFor } from '../content';
-import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, individual, jit, personVoice, rnd, runeMotif, speak, speciesVoice, step, strike, swing, underfoot } from './sfx';
+import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, individual, jit, personVoice, rnd, runeMotif, speak, speciesVoice, step, strike, swing, twang, underfoot } from './sfx';
 
 import type { GameAudio } from './gameAudio';
 
@@ -42,6 +42,11 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       if (Math.random() < 0.35 + ev.power * 0.5) a.say(ent, 'attack', (mine ? 0.5 : 0.9) * (0.7 + ev.power * 0.5), 30);
       break;
     }
+    case 'loose': {
+      const out = a.at(ev.x, ev.y, 40, ev.z);
+      if (out) twang(e, out, t, ev.power, ev.ammo, ev.entity === localId ? 0.09 : 0.07);
+      break;
+    }
     case 'runeLinked': {
       // Each rune drawn sounds its own note, so a spell drawn is a little tune anyone near can hear.
       const out = a.at(ev.x, ev.y, 18, ev.z);
@@ -57,6 +62,9 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       if (spell) {
         // A caster gathering a spell hums the spell's own notes, quietly.
         if (ev.stage === 'start') runeMotif(e, out, t, CONTENT, spell.runes, a.keyRoot, 0.025);
+      } else if (ev.stage === 'start' && ent?.actor?.weapon && itemDef(CONTENT, ent.actor.weapon)?.weapon?.shoots) {
+        // A stave drawn: the wood and string creak, slowing as it bends.
+        creak(e, out, t, jit(0.7, 0.2), 0.022, jit(70, 0.2), 0.6);
       } else if (ev.stage === 'full') {
         // Fully wound: grip and leather creak under the strain.
         creak(e, out, t, jit(0.18, 0.2), 0.03, jit(90, 0.2), 1.3);

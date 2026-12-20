@@ -93,6 +93,7 @@ export const VIEWMODEL: ViewmodelDef = {
   fling: { x: -0.16, y: 0.16, z: 0.45, pitch: -0.5, time: 0.11 },
   swim: { low: 0.1, ease: 4, up: 18 },
   stow: { time: 0.55, pose: pose(0.36, -0.78, 0.45, 0.5, 1.0, 1.1) },
+  shoot: { rest: pose(0.24, -0.3, 0.5, -0.45, 0.3, 0.2), drawn: pose(-0.06, -0.36, 0.58, -0.12, 0.05, 0), strain: 0.004, kick: 0.6, cheek: { x: 0.06, y: -0.09, z: 0.08 }, ahead: 0.32, thin: 0.35 },
   trail: { time: 0.16, from: 1.1, strength: 0.55, root: 0.62, tail: 0.12, fade: 1.6, body: 0.55, edge: { width: 0.12, strength: 1.5 }, bend: 0.025, pieces: 6, smear: 0.85, linger: 2.5 },
   glint: { time: 0.12, size: 0.035, strength: 0.75 },
   impact: { flash: 0.16, sparks: 7, fly: 0.35, gravity: 1.6 },

@@ -1,5 +1,5 @@
 // How a piece of gear was made (blade length, guard shape, helm cut): worked out from the make number in its id
-import type { GearMakeDef, GearStatKey, GearTables, Vec3 } from '../types';
+import type { DamageKind, Effect, GearMakeDef, GearStatKey, GearTables, Vec3 } from '../types';
 
 /** What a make adds up to: stat multipliers, picture pieces, features, stretched pieces and words for the name. */
 export interface Made {
@@ -8,6 +8,8 @@ export interface Made {
   features: string[];
   grow: Record<string, Vec3>;
   words: string[];
+  kind?: DamageKind;
+  effects: Effect[];
 }
 
 /** 0..1 from the make number and the dial's place: the same make always comes out the same. */
@@ -20,7 +22,7 @@ function roll(make: number, dial: number, k: number): number {
 
 /** The make of form `form` numbered `make` (0 = plain: every dial at its middle or first option). */
 export function makeOf(t: GearTables, form: string, make: number): Made {
-  const out: Made = { stats: {}, parts: [...(t.forms[form]?.parts ?? [])], features: [], grow: { ...t.forms[form]?.grow }, words: [] };
+  const out: Made = { stats: {}, parts: [...(t.forms[form]?.parts ?? [])], features: [], grow: { ...t.forms[form]?.grow }, words: [], effects: [] };
   if (!make) return out;
   const mul = (stats: Partial<Record<GearStatKey, number>> | undefined, v: (k: number) => number): void => {
     for (const [s, k] of Object.entries(stats ?? {}) as [GearStatKey, number][]) out.stats[s] = (out.stats[s] ?? 1) * v(k);
@@ -45,6 +47,8 @@ export function makeOf(t: GearTables, form: string, make: number): Made {
       if (o.swap && piece) out.parts = out.parts.map((p) => (p === piece ? `${p}.${key}` : p));
       out.features.push(...(o.features ?? []));
       mul(o.stats, (k) => k);
+      if (o.kind) out.kind = o.kind;
+      if (o.hit) out.effects.push(...o.hit);
       if (o.word) out.words.push(o.word);
     }
   });

@@ -96,7 +96,7 @@ export function gearItem(t: GearTables, id: ItemId): ItemDef | null {
     const weapon: WeaponStats | undefined = w && {
       name,
       damage: Math.round(w.damage * power * k('damage') * 10) / 10,
-      kind: w.kind,
+      kind: made.kind ?? w.kind,
       reach: r2(w.reach * k('reach')),
       speed: r2((w.speed ?? 1) * k('speed')),
       push: r2((w.push ?? 1) * (en?.push ?? 1) * k('push')),
@@ -104,7 +104,9 @@ export function gearItem(t: GearTables, id: ItemId): ItemDef | null {
       ...(w.swings ? { swings: [...w.swings] } : {}),
       ...(w.charge !== undefined ? { charge: w.charge } : {}),
       ...(w.handling ? { handling: w.handling } : {}),
-      ...(en?.hit ? { effects: en.hit } : {}),
+      ...(made.effects.length || en?.hit ? { effects: [...made.effects, ...(en?.hit ?? [])] } : {}),
+      // Draw weight: a stronger stave (material, grade, make) sends the shaft faster.
+      ...(w.shoots ? { shoots: { ...w.shoots, speed: r2(w.shoots.speed * Math.pow(power, 0.3) * k('push')) } } : {}),
     };
     const armour: ArmourStats | undefined = f.armor !== undefined && f.slot !== HAND_SLOT ? { region: f.slot, armor: Math.round(f.armor * power * k('armor') * 10) / 10, resist: resistOf(mat.resist, en?.resist) } : undefined;
     const glow = en ? en.glow : q.sheen > 0.2 ? lighten(mat.tint, 0.35 + q.sheen * 0.3) : undefined;
@@ -116,10 +118,12 @@ export function gearItem(t: GearTables, id: ItemId): ItemDef | null {
       tint: mat.tint,
       material: mat.material,
       durability: durabilityOf(f, mat, q, en, made),
-      look: { parts: made.parts, features: made.features, grow: made.grow, shell: mat.tint, glow, sparkle: q.sheen > 0.8 || !!en, plate: Math.min(1, (f.plate + mat.plate) / 2 + 0.05), surface: mat.surface },
+      look: { parts: made.parts, features: made.features, grow: made.grow, shell: mat.tint, glow, sparkle: q.sheen > 0.8 || !!en, plate: Math.min(1, (f.plate + mat.plate) / 2 + 0.05), surface: mat.surface, ...(f.grip !== undefined ? { grip: f.grip } : {}) },
       ...(weapon ? { weapon } : {}),
       ...(armour ? { armour } : {}),
       ...(f.tool ? { tool: f.tool } : {}),
+      ...(f.ammo ? { ammo: f.ammo } : {}),
+      ...(f.flies ? { flies: f.flies } : {}),
     };
   }
   m.set(id, def);
@@ -170,19 +174,24 @@ export function rollGear(t: GearTables, rng: Rng, roll: GearRoll, wearShare = 1)
 }
 
 /** What a creature of this kind is found wearing, and holding (a HAND_SLOT roll), like a traveller's own gear. */
-export function rollOutfit(t: GearTables, rng: Rng, outfit: readonly OutfitEntry[], regions: readonly BodyRegionId[]): { worn: Record<BodyRegionId, ItemId> | null; held: ItemId | null } {
+export function rollOutfit(t: GearTables, rng: Rng, outfit: readonly OutfitEntry[], regions: readonly BodyRegionId[]): { worn: Record<BodyRegionId, ItemId> | null; held: ItemId | null; with: string[] } {
   let worn: Record<BodyRegionId, ItemId> | null = null;
   let held: ItemId | null = null;
+  const withs: string[] = [];
   for (const o of outfit) {
     if (!rng.chance(o.chance)) continue;
     // What people are found with is plain unless their outfit asks for magic.
     const id = rollGear(t, rng, { enchant: 0, ...o.roll }, rng.range(t.rules.droppedWear[0], t.rules.droppedWear[1]));
     const slot = id ? t.forms[parseGear(t, id.split('@')[0] ?? '')?.form ?? '']?.slot : undefined;
     if (!id || !slot) continue;
-    if (slot === HAND_SLOT) held ??= id;
-    else if (regions.includes(slot) && !worn?.[slot]) (worn ??= {})[slot] = id;
+    if (slot === HAND_SLOT) {
+      if (held) continue;
+      held = id;
+    } else if (regions.includes(slot) && !worn?.[slot]) (worn ??= {})[slot] = id;
+    else continue;
+    if (o.with) withs.push(o.with);
   }
-  return { worn, held };
+  return { worn, held, with: withs };
 }
 
 /** Which part of the body a blow lands on: by how much of the fight lands there, leaning with the way it was swung. */

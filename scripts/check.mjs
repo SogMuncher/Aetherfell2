@@ -11,7 +11,7 @@ import { readdirSync } from 'node:fs';
 
 // Area -> checks. Keep in step with the "Checks" line of each docs/<area>.md.
 const AREAS = {
-  combat: ['mechanicsSmoke', 'runebookSmoke', 'runeDrawSmoke', 'spellFormsSmoke', 'fireSmoke', 'gearSmoke', 'outfitSmoke', 'limbSmoke', 'fightSmoke', 'torchSmoke', 'torchFireSmoke', 'senseSmoke', 'wilesSmoke', 'fallSmoke', 'motionSmoke', 'blowFeelSmoke'],
+  combat: ['mechanicsSmoke', 'runebookSmoke', 'runeDrawSmoke', 'spellFormsSmoke', 'fireSmoke', 'gearSmoke', 'outfitSmoke', 'limbSmoke', 'fightSmoke', 'torchSmoke', 'torchFireSmoke', 'senseSmoke', 'wilesSmoke', 'fallSmoke', 'motionSmoke', 'blowFeelSmoke', 'bowSmoke'],
   realms: ['volumeSmoke', 'fineSmoke', 'doorSmoke', 'realmSmoke', 'passageSmoke', 'stairSmoke', 'underSmoke', 'underLifeSmoke', 'dripSmoke', 'dwellersSmoke', 'tierSmoke', 'skylightSmoke', 'matterSmoke', 'matterFireSmoke', 'craftSmoke', 'shipSmoke', 'shipKindsSmoke', 'helmSmoke', 'crewSmoke', 'fleetSmoke'],
   world: ['worldSmoke', 'settlementSmoke', 'riverTownSmoke', 'citySmoke', 'gateSmoke', 'waysSmoke', 'waterSmoke', 'riverSmoke', 'matterSmoke', 'matterFireSmoke', 'raidSmoke'],
   render: ['artSmoke', 'styleSmoke', 'depthSmoke', 'skySmoke', 'weatherSmoke', 'splashSmoke', 'particleSmoke', 'warpSmoke', 'screenFeelSmoke', 'swaySmoke', 'breathSmoke', 'fogSmoke', 'poseSmoke', 'viewSmoke', 'biteSmoke', 'lookSmoke', 'cullSmoke', 'miniMapSmoke', 'tracksSmoke', 'viewStainsSmoke', 'airDustSmoke', 'leafSmoke', 'causticsSmoke', 'flashSmoke', 'mossSmoke'],

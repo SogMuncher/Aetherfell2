@@ -163,6 +163,9 @@ export interface EnchantPlan {
   shards: number;
   strength: number;
   enchant: string;
+  /** The piece as held before, and how many like it are bound at once (a bunch of arrows: the form's `batch`). */
+  held: ItemId;
+  bunch: number;
 }
 
 /** Binding a rune into the held piece: the first rune stone in the bag that fits it, and every shard it can take; or why not. */
@@ -188,7 +191,7 @@ export function enchantPlan(c: Content, e: Entity): EnchantPlan | string {
   const fresh = gearId({ ...g, enchant: entry[0], strength });
   const wear = itemDef(c, held)?.wear;
   const id = held === mended(held) || wear === undefined ? fresh : withWear(c, fresh, wear);
-  return { id, rune: pick, shards, strength, enchant: entry[0] };
+  return { id, rune: pick, shards, strength, enchant: entry[0], held, bunch: c.gear.forms[g.form]?.batch?.count ?? 1 };
 }
 
 /** Chance the binding misfires: more for stronger bindings, less with skill above what it needs. */
