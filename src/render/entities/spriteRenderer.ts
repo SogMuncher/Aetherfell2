@@ -1,6 +1,6 @@
 import type { DrawnBody } from '../vfx/crumble';
 import type { Entity, ReadonlyTiles, SimState, ThingDef } from '../../types';
-import { CONTENT, itemDef, thingDef } from '../../content';
+import { CONTENT, itemDef, mended, parseGear, thingDef } from '../../content';
 import { lerp } from '../lighting';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { TileBillboards, type TileBillboard } from '../raycaster/tileBillboards';
@@ -66,6 +66,21 @@ export interface Billboard {
 const FLIGHT_SHOWN = 3;
 /** How deep a lodged point goes in (m). */
 const BURIED = 0.1;
+/** How brightly a shot carrying magic (its own or its bow's) shines. */
+const SHOT_GLOW = 0.5;
+
+/** The colours of the magic a shot carries, the shaft's and the bow's mixed: none, no tint. */
+function shotTint(e: Entity): { r: number; g: number; b: number } | null {
+  const glows: number[] = [];
+  for (const id of [e.item?.id, e.sentBy]) {
+    const g = id ? parseGear(CONTENT.gear, mended(id)) : null;
+    const c = g?.enchant ? CONTENT.gear.enchants[g.enchant]?.glow : undefined;
+    if (c !== undefined) glows.push(c);
+  }
+  if (!glows.length) return null;
+  const mix = (sh: number): number => Math.round(glows.reduce((n, c) => n + ((c >> sh) & 255), 0) / glows.length);
+  return { r: mix(16), g: mix(8), b: mix(0) };
+}
 
 export class SpriteRenderer {
   private flora = new TileBillboards();
@@ -311,9 +326,10 @@ export class SpriteRenderer {
     const strip = flightStrip(e.item.id);
     if (!strip) return false;
     const tip = st ? BURIED : strip.length * 0.5;
+    const tint = shotTint(e);
     for (const dot of strip.dots) {
       const k = tip - (1 - dot.at) * strip.length;
-      this.add(x + dx * k, y + dy * k, z + dz * k - dot.sprite.worldH * 0.5, dot.sprite, p, false, 0, 0, 1, null, fade);
+      this.add(x + dx * k, y + dy * k, z + dz * k - dot.sprite.worldH * 0.5, dot.sprite, p, false, tint ? SHOT_GLOW : 0, 0, 1, tint, fade);
     }
     return true;
   }

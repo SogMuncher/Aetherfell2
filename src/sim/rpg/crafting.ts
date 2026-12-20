@@ -188,6 +188,8 @@ function bind(ctx: SimContext, e: Entity, plan: EnchantPlan, misfire: number): b
   }
   if (!ctx.rng.chance(misfire)) {
     if (e.actor) e.actor.weapon = plan.id;
+    const more = Math.min(plan.bunch - 1, bag.find((s) => s.id === plan.held)?.count ?? 0);
+    if (more > 0 && removeItem(bag, plan.held, more)) addItem(bag, plan.id, more);
     return false;
   }
   const en = ctx.content.gear.enchants[plan.enchant];

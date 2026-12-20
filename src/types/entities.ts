@@ -251,6 +251,8 @@ export interface Entity {
   towedBy?: number;
   /** Who last threw it (credited for what it breaks). */
   thrownBy: number | null;
+  /** The launcher (a bow) that loosed it: that piece's own magic rides the shot alongside the shaft's. */
+  sentBy?: ItemId;
   /** Lodged where it struck (an arrow in a wall, the ground or a body), pointing along `d` (unit, the way it flew). */
   stuck?: StuckState;
   /** A wanderer that picked something up: it never wanders off with it (it stays until someone gets it back). */

@@ -1,4 +1,4 @@
-import type { Entity, SimContext, ThingDef } from '../../types';
+import type { Effect, Entity, SimContext, ThingDef } from '../../types';
 import { itemDef, itemWeapon, takeBlows, thingDef, thrownDamage } from '../../content';
 
 /**
@@ -21,6 +21,7 @@ export function impacts(ctx: SimContext, e: Entity, d: ThingDef, hit: boolean, s
           // A thrown item hits as its handling says (a spear point-first, a pot barely), as hard as its blow at strikeSpeed, with its own kind of harm and effects.
           const it = e.item ? itemDef(content, e.item.id) : undefined;
           const w = e.item ? itemWeapon(content, e.item.id) : null;
+          const bow = e.sentBy ? itemWeapon(content, e.sentBy) : null;
           const spd = Math.hypot(speed, e.vz);
           const harm = e.item ? (w?.damage ?? 1) * thrownDamage(content, e.item.id) * (spd / content.rules.items.strikeSpeed) : d.body.mass * speed * 0.06;
           const dmg = Math.min(40, Math.round(harm));
@@ -28,7 +29,7 @@ export function impacts(ctx: SimContext, e: Entity, d: ThingDef, hit: boolean, s
           if (dmg > 0) {
             state.queues.effects.push({
               target: { kind: 'entity', id: o.id },
-              effects: [{ type: 'damage', amount: dmg, kind: w?.kind ?? 'blunt' }, { type: 'push', force: speed * 0.3 * (w?.push ?? 1) }, ...(w?.effects ?? [])],
+              effects: [{ type: 'damage', amount: dmg, kind: w?.kind ?? 'blunt' }, { type: 'push', force: speed * 0.3 * (w?.push ?? 1) * (bow?.push ?? 1) }, ...shotMagic(ctx, e)],
               source: by,
               from: { x: e.pos.x - e.vel.x, y: e.pos.y - e.vel.y },
             });
@@ -85,6 +86,7 @@ function lodgeIn(ctx: SimContext, e: Entity, o: Entity, speed: number): void {
   e.stuck = { in: o.id, at: { x: at.x, y: at.y, z: Math.max(0.2, Math.min(od.body.height * 0.92, e.z - o.z)) }, d: { x: d.x, y: d.y, z: e.vz / sp } };
   e.vel.x = e.vel.y = e.vz = 0;
   e.thrownBy = null;
+  delete e.sentBy;
   ctx.emit({ type: 'lodge', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z, soft: true, speed });
 }
 
@@ -103,4 +105,11 @@ function itemImpact(ctx: SimContext, e: Entity, by: number): void {
 function hurt(ctx: SimContext, target: number, source: number, amount: number, kind: 'blunt' | 'fall'): void {
   if (amount <= 0) return;
   ctx.state.queues.effects.push({ target: { kind: 'entity', id: target }, effects: [{ type: 'damage', amount, kind }], source, from: null });
+}
+
+/** What magic a flying thing carries: its own, and that of the launcher that sent it, both landing together. */
+export function shotMagic(ctx: SimContext, e: Entity): Effect[] {
+  const own = e.item ? (itemWeapon(ctx.content, e.item.id)?.effects ?? []) : [];
+  const sent = e.sentBy ? (itemWeapon(ctx.content, e.sentBy)?.effects ?? []) : [];
+  return [...own, ...sent];
 }

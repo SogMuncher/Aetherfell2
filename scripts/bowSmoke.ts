@@ -2,7 +2,7 @@
 import { Simulation } from '../src/sim';
 import type { Entity, SimEvent } from '../src/types';
 import { addItem, emptyInput, shapeByte } from '../src/types';
-import { CONTENT, itemDef } from '../src/content';
+import { CONTENT, enchantPlan, itemDef } from '../src/content';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import { check, failures, nextSeq, spawner, world } from './smokeKit';
@@ -24,6 +24,17 @@ const ARROW = 'gear:arrow:iron:common~77';
   }
   check('arrows come in five heads', heads.size === 5, [...heads.keys()].join(','));
   check('a broadhead cuts, a blunt head bruises, a barbed one makes wounds bleed', heads.get('broadhead')?.kind === 'cut' && heads.get('blunt')?.kind === 'blunt' && !!heads.get('barbed')?.bleeds);
+  const { me } = world();
+  if (me.actor) {
+    me.actor.weapon = ARROW;
+    me.actor.inventory.length = 0;
+    addItem(me.actor.inventory, ARROW, 20);
+    addItem(me.actor.inventory, 'rune:rot', 1);
+    addItem(me.actor.inventory, 'aetherCrystal', 1);
+  }
+  const plan = enchantPlan(CONTENT, me);
+  check('a rune binds into a whole bunch of arrows at once', typeof plan !== 'string' && plan.bunch === 12 && plan.enchant === 'venom', JSON.stringify(plan));
+  check('a bow takes an enchantment too', !!itemDef(CONTENT, 'gear:bow:yew:common:embers~4242')?.weapon?.effects?.length);
   check('arrows are ammo that flies point-first', itemDef(CONTENT, ARROW)?.ammo === 'arrow' && !!itemDef(CONTENT, ARROW)?.flies);
 }
 
@@ -118,6 +129,7 @@ for (const raised of [false, true]) {
     check(`with no arrows nothing flies ${where}`, !!dry && dry.type === 'loose' && !dry.ammo && flying(sim, me.id).every((o) => !!o.stuck || o.thrownBy !== me.id));
   }
 
+  let plainLoss = 0;
   // Into a body: it hurts, goes in, rides along as the body moves, and falls loose when the body dies.
   {
     const { sim, me } = world();
@@ -137,6 +149,7 @@ for (const raised of [false, true]) {
     const evs = shoot(sim, 30, 12);
     const hurt = evs.find((e) => e.type === 'hit' && e.target === foe.id);
     check(`an arrow into a body hurts it ${where}`, !!hurt && hurt.type === 'hit' && hurt.damage >= 4, hurt && hurt.type === 'hit' ? String(hurt.damage) : 'no hit');
+    plainLoss = foe.maxHp - foe.hp;
     const a = flying(sim).find((o) => o.stuck?.in === foe.id);
     check(`it goes in and stays in the body ${where}`, !!a);
     foe.pos.x += 3;
@@ -146,6 +159,34 @@ for (const raised of [false, true]) {
     sim.state.queues.effects.push({ target: { kind: 'entity', id: foe.id }, effects: [{ type: 'damage', amount: 1e6, kind: 'cut' }], source: me.id, from: null });
     shoot(sim, 0, 60);
     check(`when the body dies the arrow falls loose ${where}`, !!a && !a.dead && !a.stuck && Math.abs(a.z - z) < 0.6, a ? `${a.z - z}` : '');
+  }
+
+  // An enchanted arrow from an enchanted bow: both magics land together (the bow's fire, the shaft's venom).
+  {
+    const { sim, me } = world();
+    level(sim, me);
+    const z = floorAt(sim, me.pos.x, me.pos.y, me.z, raised);
+    me.z = me.prevZ = z;
+    me.angle = 0;
+    if (me.actor) {
+      me.actor.weapon = 'gear:bow:yew:common:embers~4242';
+      me.actor.inventory.length = 0;
+      addItem(me.actor.inventory, 'gear:arrow:iron:common:venom~77', 3);
+    }
+    const foe = spawner(sim).spawn('raider', me.pos.x + 9, me.pos.y, { z, prevZ: z });
+    foe.hp = foe.maxHp = 1e5;
+    if (foe.ai) foe.ai.think = 1e9;
+    if (foe.actor) foe.actor.weapon = null;
+    let sent = false;
+    let venom = false;
+    for (let t = 0; t < 42; t++) {
+      shoot(sim, t === 0 ? 30 : 0, 1);
+      sent ||= flying(sim).some((o) => o.sentBy === me.actor?.weapon && !o.stuck);
+      venom ||= (foe.status.poisoned ?? 0) > 0;
+    }
+    check(`the bow's magic rides the shot ${where}`, sent);
+    check(`the shaft's venom lands ${where}`, venom, JSON.stringify(foe.status));
+    check(`the bow's fire lands on top ${where}`, foe.maxHp - foe.hp > plainLoss + 1, `${foe.maxHp - foe.hp} vs ${plainLoss}`);
   }
 
   // A raider archer draws on you and looses, with the same draw a player makes (held to full, not a tap).

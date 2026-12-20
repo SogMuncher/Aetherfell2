@@ -1,7 +1,7 @@
 // Moves everything: gravity, ground, ice and water (floating, carried by the current), collisions with sliding, bodies pushed apart.
 import type { Entity, ReadonlyTiles, ReadonlyVolume, SimContext, SimSystem, StuckState, ThingDef, TileInfo } from '../../types';
 import { bodyHeight, itemDef, thingDef } from '../../content';
-import { impacts } from './impacts';
+import { impacts, shotMagic } from './impacts';
 import { separateBodies } from './separate';
 import { drift, stirWater } from '../splash';
 import { slideAt } from '../footing';
@@ -187,14 +187,21 @@ function held(ctx: SimContext, e: Entity, st: StuckState): boolean {
   return false;
 }
 
+/** How far round where a shot bites in its magic reaches (m). */
+const SHOT_SPLASH = 0.6;
+
 /** Something flying point-first and fast enough (`ItemDef.flies`) goes into what it struck and stays, pointing the way it flew. */
 function lodge(ctx: SimContext, e: Entity, speed: number): boolean {
   const f = e.item && e.thrownBy !== null ? itemDef(ctx.content, e.item.id)?.flies : undefined;
   if (!f || speed < f.stick) return false;
   const k = 1 / Math.max(1e-3, speed);
   e.stuck = { d: { x: e.vel.x * k, y: e.vel.y * k, z: e.vz * k } };
+  // What the shot carries works on the wall or ground it bites into (fire takes in timber, frost on stone); harm and shoves are for bodies.
+  const matter = shotMagic(ctx, e).filter((f) => f.type === 'heat' || f.type === 'chill' || f.type === 'soak' || f.type === 'coat');
+  if (matter.length) ctx.state.queues.effects.push({ target: { kind: 'area', x: e.pos.x, y: e.pos.y, z: e.z, radius: SHOT_SPLASH }, effects: matter, source: e.thrownBy, from: null });
   e.vel.x = e.vel.y = e.vz = 0;
   e.thrownBy = null;
+  delete e.sentBy;
   ctx.emit({ type: 'lodge', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z, soft: false, speed });
   return true;
 }

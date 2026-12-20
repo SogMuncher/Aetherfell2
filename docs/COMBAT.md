@@ -39,6 +39,8 @@
   `rules.items.strikeSpeed`, with its kind and effects. Fast loose things move in short steps (physics). `flies` items lodge (`Entity.stuck`)
   in walls, ground or a body (riding with it, falling when it dies or the wall goes) and are drawn along their line (render/entities/flightStrip.ts).
   Brains `shoot` (sim/ai/handling.ts) with the same draw; outfits' `with` loot gives archers a quiver. Check: `bowSmoke`.
+  Both take enchants (an altar binds a whole `batch` of held arrows). A loosed shaft keeps its bow in `Entity.sentBy`: impacts.ts `shotMagic`
+  lands the shaft's and the bow's effects together on a body, and their heat/chill/soak/coat on the wall or ground it bites; drawn in their glows.
 - Handling (`content/handling.ts`, types `types/defs/handling.ts`): every weapon gets one flat `Handling`: per swing angle
   wind-up, swing time, damage (never above 1), knockback, stamina and optional damage kind (back of an axe = blunt), plus
   charge time, charge damage, stamina, hitstop, hitstun and thrown damage. Worked out from `rules.combat.handling` (profile per
