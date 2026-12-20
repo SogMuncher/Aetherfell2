@@ -1,45 +1,16 @@
 // Co-op transport over PeerJS: the host's gates and friends, two roads per friend (a guest's link: guest.ts)
 import type { CheatValue, Command, HostMessage, InputSnapshot, Making, NetStatus, SimEvent, SimState } from '../types';
-import { SharedLogTracker, cleanCheatValue, cleanFriendId, cleanInput, isGuestMessage, packFast, unpackFast } from './messages';
-import { FriendFeed, ThingBook } from './feed';
+import { cleanCheatValue, cleanFriendId, cleanInput, isGuestMessage, unpackFast } from './messages';
+import { FriendFeed } from './feed';
+import { type Guest, HostPost, SNAP_EVERY } from './hostPost';
 import { BUILD, buildProblem } from './build';
 import { PREFIX, friendId, makeCode, netProblem } from './peerSetup';
 import { type Meeting, type Road, type Station, peerMeeting } from './roads';
-import type { Vec2 } from '../types';
 import { GuestLink, LINK_WAIT_MS, PING_MS, type CoopTimes, type GuestHandlers } from './guest';
-import type { GuestMessage } from '../types';
+import { type HostDoor, sendElsewhere } from './hostDoor';
 
-/** How a host fits a split party (src/party): all optional; a plain host needs none. */
-export interface HostDoor {
-  /** The party's code (default: a new one). */
-  code?: string;
-  /** Our id on the meeting server (default: the party's code, for the save host; a runner's realm gate has its own). */
-  station?: string;
-  /**
-   * Where a friend arriving with this lasting id plays: here, at another station of the party (`wait`: knock again there
-   * after this long, ms, even if it is this one), through us to it, or held for the party layer (`hold`, below).
-   */
-  door?(friendId: string, cannot: string | undefined): 'in' | 'hold' | { go: string; wait?: number } | { relay: string };
-  /** A friend's road the party layer keeps (they are to run a realm for the party): nothing more of it is ours. */
-  hold?(road: Road, friendId: string): void;
-  /** A road that opened with a party message (a realm's runner): from now on it belongs to the party layer. */
-  party?(road: Road, first: unknown): void;
-  /** A friend's road for us to carry to another station (`hello`: what they said at our door). */
-  relay?(road: Road, to: string, hello: Extract<GuestMessage, { t: 'hello' }>): void;
-}
-
+export type { HostDoor } from './hostDoor';
 export type { CoopTimes, GuestHandlers } from './guest';
-
-const SNAP_EVERY = 2;
-
-interface Guest {
-  /** Both roads to this friend (roads.ts): the sure one for joining, presses, events, the shared record; the fast one for movement and updates. */
-  road: Road;
-  playerId: string;
-  heard: number;
-  /** What this friend has been sent and has said it has (each update carries only what changed since). */
-  feed: FriendFeed;
-}
 
 /** How many times a host tries its own code again while the meeting server still holds it from before (2 s apart). */
 const HOLD_TRIES = 15;
@@ -55,11 +26,7 @@ export class NetSession {
   /** Host: friends by connection id. */
   private guests = new Map<string, Guest>();
   private tickCount = 0;
-  private shared = new SharedLogTracker();
-  /** Host: everything any friend may be sent, recorded once per update for all of them. */
-  private book = new ThingBook();
-  /** Host: tile changes gathered between snapshots; only the latest state of each tile is sent. */
-  private tiles = new Map<string, SimEvent>();
+  private readonly post = new HostPost();
   private enqueueLeave: (playerId: string) => void = () => {};
   private enqueue: (c: Command) => void = () => {};
   private makeSave: () => Uint8Array = () => new Uint8Array();
@@ -192,18 +159,7 @@ export class NetSession {
         // Split party: a friend whose character is in a realm another friend runs plays there.
         const where = wanted && this.door.door ? this.door.door(wanted, raw.cannot) : 'in';
         if (where !== 'in') {
-          if (where === 'hold') {
-            gone = true;
-            if (this.door.hold && wanted) this.door.hold(conn, wanted);
-            else conn.close();
-          } else if ('go' in where) {
-            const go: HostMessage = where.wait === undefined ? { t: 'go', station: where.go } : { t: 'go', station: where.go, wait: where.wait };
-            conn.send(go);
-            setTimeout(() => conn.close(), 2000);
-          } else {
-            gone = true;
-            this.door.relay?.(conn, where.relay, raw);
-          }
+          gone = sendElsewhere(conn, where, wanted, raw, this.door);
           return;
         }
         // The same friend rejoining before its old link was let go: that old link has stopped pinging, so drop it
@@ -284,51 +240,12 @@ export class NetSession {
   /** Host: after each tick, send what happened. */
   broadcast(state: SimState, events: SimEvent[]): void {
     if (this.status.role !== 'host' || this.guests.size === 0) {
-      this.tiles.clear();
+      this.post.clear();
       return;
     }
     this.tickCount++;
     if (this.tickCount % 20 === 0) this.dropSilent();
-    // Tile changes (a big fire makes hundreds) wait for the next snapshot and are sent once per tile.
-    const now: SimEvent[] = [];
-    for (const e of events) {
-      if (e.type === 'tileChanged') this.tiles.set(`${e.x},${e.y}`, e);
-      else if (e.type === 'volumeChanged') this.tiles.set(`b${e.brick.bx},${e.brick.by},${e.brick.bz}`, e);
-      else now.push(e);
-    }
-    const snapTick = this.tickCount % SNAP_EVERY === 0;
-    if (snapTick && this.tiles.size) {
-      now.push(...this.tiles.values());
-      this.tiles.clear();
-    }
-    if (now.length) {
-      // Packed once for everyone (a big fire's tile changes shrink several times over).
-      const msg = packFast({ t: 'events', events: now });
-      for (const g of this.guests.values()) if (g.road.open) g.road.send(msg);
-    }
-    if (!snapTick) return;
-    const centers: Vec2[] = [];
-    for (const g of this.guests.values()) {
-      const id = state.players[g.playerId];
-      const e = id !== undefined ? state.entities.get(id) : undefined;
-      if (e) centers.push(e.pos);
-    }
-    this.book.refresh(state, centers);
-    // A friend whose line is still busy with the last one skips this one: the next carries its changes too.
-    for (const g of this.guests.values()) {
-      const room = { fast: g.road.fastReady, sure: g.road.hasRoom() };
-      const up = g.feed.next(this.book, state, g.playerId, room);
-      if (!up) continue;
-      if (!up.sure && g.road.sendFast(up.bytes)) continue;
-      if (!g.road.open) continue;
-      g.road.send(up.bytes);
-      g.feed.wentSure(up.tick);
-    }
-    const log = this.shared.next(state);
-    if (log) {
-      const m = packFast({ t: 'shared', log });
-      for (const g of this.guests.values()) if (g.road.open) g.road.send(m);
-    }
+    this.post.send(state, events, this.guests, this.tickCount % SNAP_EVERY === 0);
   }
 
   /** Stop playing together: a guest lets go of its host, a host closes its gates and lets every friend go. */

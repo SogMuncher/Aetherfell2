@@ -1,8 +1,7 @@
 // Simulation class: step order, commands, realm travel, wipe check, prediction (C)
 import { CONTENT, setAirGround, setAirMoisture, setAirWater } from '../content';
 import { waterSpot } from './world/water';
-import { breakItem } from './breakage';
-import { type Command, type Departure, type Entity, type InputSnapshot, type ItemStack, type SimContext, type SimEvent, type SimState, type SimSystem, type SpawnInit, TICK_DT, type ThingId, type WorldSampler, emptyInput, unpackKey } from '../types';
+import { type Command, type Departure, type InputSnapshot, type SimContext, type SimEvent, type SimState, type SimSystem, type WorldSampler } from '../types';
 import { LatticeSampler, generateLatticeChunk } from './world/underworld';
 import { InputQueues } from './inputQueue';
 import { RealmSampler } from './realmSampler';
@@ -11,7 +10,6 @@ import { Matter, Terrain, VolumeStore, WorldTiles, createWorldSystem, raidSystem
 import { SpatialHash, physicsSystem } from './physics';
 import { aiSystem, turnSystem } from './ai';
 import { applyCheat, cheatSystem } from './cheats';
-import { buildStructure } from './structures';
 import { cheatDef } from '../content/cheats';
 import { deserialize, serialize } from './persistence';
 import { ecologySystem } from './ecology';
@@ -19,8 +17,8 @@ import { effectsSystem } from './effects';
 import { generateChunk } from './world/chunkgen';
 import { interactionSystem } from './interaction';
 import { magicSystem } from './magic';
-import { dress, makeEntity, startKit } from './templates';
-import { makeRng, newPlayer } from './simState';
+import { endTick, makeContext } from './simContext';
+import { type Roster, joinPlayer, leavePlayer, parkPlayers, takeInput } from './roster';
 import { meleeSystem } from './melee';
 import { putActive, swapRealm, takeActive } from './world/realms';
 import { type Crossing, arrive, checkWipe, travel } from './travel';
@@ -103,49 +101,8 @@ export class Simulation {
   }
 
   private buildContext(): SimContext {
-    const state = this.state;
-    const rng = makeRng(state);
-    const events = (): readonly SimEvent[] => this.events;
-    const spawn = (thing: ThingId, x: number, y: number, init?: SpawnInit): Entity => {
-      const e = makeEntity(CONTENT, state.nextEntityId++, thing, x, y, init);
-      // Stand on the ground from the first tick (senses and path finding look from the feet), unless told a height.
-      if (init?.z === undefined) e.z = e.prevZ = this.tiles.ground(x, y);
-      dress(CONTENT, e, rng);
-      state.entities.set(e.id, e);
-      this.query.track(e);
-      return e;
-    };
-    const sim = this;
-    return {
-      state,
-      get parting(): boolean {
-        return sim.crossing !== undefined;
-      },
-      tiles: this.tiles,
-      matter: this.matter,
-      query: this.query,
-      rng,
-      dt: TICK_DT,
-      content: CONTENT,
-      // Things on ground not loaded yet wait for it (acting there would make it, a stall mid-step).
-      awake: (x, y) => this.watchers.awake(x, y) && this.tiles.loaded(x, y),
-      every: (x, y) => this.watchers.every(x, y),
-      emit: (e) => this.events.push(e),
-      get heard(): readonly SimEvent[] {
-        return events();
-      },
-      // With a seed the building comes out the same wherever and whenever it is raised.
-      build: (def, site, seed) => buildStructure(def, state.volume, site, seed === undefined ? rng : makeRng({ rng: seed | 0 })),
-      spawn,
-      dropItems: (x: number, y: number, z: number, items: readonly ItemStack[]): void => {
-        for (const s of items) {
-          const a = rng.range(0, Math.PI * 2);
-          const v = rng.range(1, 2.6);
-          spawn('looseItem', x, y, { z, prevZ: z, vz: rng.range(2.5, 4.5), vel: { x: Math.cos(a) * v, y: Math.sin(a) * v }, item: { id: s.id, count: s.count } });
-        }
-      },
-      breakItem: (item, x, y, z, by, entity) => breakItem(this.ctx, item, x, y, z, by, entity),
-    };
+    const host = { state: this.state, tiles: this.tiles, matter: this.matter, query: this.query, watchers: this.watchers };
+    return makeContext({ ...host, events: () => this.events, parting: () => this.crossing !== undefined });
   }
 
   private buildSystems(): SimSystem[] {
@@ -202,25 +159,7 @@ export class Simulation {
     checkWipe(this.ctx);
     travel(this.ctx, this.tiles, this.query, this.crossing, this.departures);
 
-    // End of tick: clear shared one-tick queues, remove the dead, publish tile changes.
-    state.queues.use = [];
-    state.queues.kills = [];
-    state.queues.calls = [];
-    for (const e of state.entities.values()) {
-      if (!e.dead) continue;
-      if (e.player) e.dead = false;
-      else {
-        // A place's own folk leave a seat a newcomer may take (sim/places).
-        if (e.npc?.seat !== undefined && e.site !== undefined) state.queues.places.push({ place: e.npc.locationId, what: 'died', seat: e.npc.seat });
-        state.entities.delete(e.id);
-      }
-    }
-    for (const k of state.tileChanges) {
-      const { x, y } = unpackKey(k);
-      this.events.push({ type: 'tileChanged', x, y, cell: this.tiles.cell(x, y) });
-    }
-    state.tileChanges.clear();
-    for (const b of state.volume.takeDirty()) this.events.push({ type: 'volumeChanged', brick: state.volume.exportBrick(b) });
+    endTick(state, this.tiles, this.events);
     const out = this.events;
     this.events = [];
     return out;
@@ -304,73 +243,15 @@ export class Simulation {
     this.commands = [];
     for (const c of cmds) {
       switch (c.type) {
-        case 'join': {
-          const existing = state.players[c.playerId];
-          if (existing !== undefined && state.entities.has(existing)) break;
-          const back = state.absent[c.playerId];
-          if (back?.player) {
-            // A traveller we know: they come back exactly as they left, at the same spot.
-            delete state.absent[c.playerId];
-            back.player.name = c.name || back.player.name;
-            // Set aside in another realm than this one (the party went on without them): they join beside the party.
-            const left = back.player.leftIn;
-            delete back.player.leftIn;
-            if (left !== undefined && left !== state.realm) {
-              const at = this.findSpawn();
-              back.pos = { x: at.x, y: at.y };
-              back.z = this.tiles.ground(at.x, at.y);
-              back.vel = { x: 0, y: 0 };
-              back.vz = 0;
-            }
-            back.prev = { x: back.pos.x, y: back.pos.y };
-            back.prevZ = back.z;
-            state.entities.set(back.id, back);
-            state.players[c.playerId] = back.id;
-            this.events.push({ type: 'playerJoined', playerId: c.playerId, name: back.player.name });
-            if (state.tick > 1) state.journal.push({ tick: state.tick, day: state.weather.day, text: `${back.player.name} rejoined the party.` });
-            break;
-          }
-          const spawn = this.findSpawn();
-          const z = this.tiles.ground(spawn.x, spawn.y);
-          const e = this.ctx.spawn('player', spawn.x, spawn.y, { z, prevZ: z, player: newPlayer(c.playerId, c.name, spawn) });
-          startKit(CONTENT, e, c.making);
-          state.players[c.playerId] = e.id;
-          this.events.push({ type: 'playerJoined', playerId: c.playerId, name: c.name });
-          if (state.tick > 1) state.journal.push({ tick: state.tick, day: state.weather.day, text: `${c.name} joined the party.` });
+        case 'join':
+          joinPlayer(this.roster(), c);
           break;
-        }
-        case 'leave': {
-          const id = state.players[c.playerId];
-          if (id !== undefined) {
-            const e = state.entities.get(id);
-            if (e?.actor?.holding != null) {
-              const held = state.entities.get(e.actor.holding);
-              if (held) held.heldBy = null;
-            }
-            if (e) {
-              if (e.player) {
-                if (e.actor) e.actor.holding = null;
-                e.player.dialogue = null;
-                e.player.input = emptyInput(0, e.player.input.yaw);
-              }
-              if (e.player) e.player.leftIn = state.realm;
-              state.absent[c.playerId] = e;
-            }
-            state.entities.delete(id);
-            delete state.players[c.playerId];
-            this.inputs.forget(c.playerId);
-            this.events.push({ type: 'playerLeft', playerId: c.playerId });
-          }
+        case 'leave':
+          leavePlayer(this.roster(), c);
           break;
-        }
-        case 'input': {
-          const id = state.players[c.playerId];
-          if (id === undefined) break;
-          const p = state.entities.get(id)?.player;
-          if (!p) break;
-          this.inputs.add(c.playerId, c.input, p.input);
+        case 'input':
+          takeInput(this.roster(), c);
           break;
-        }
         case 'cheat': {
           const id = state.players[c.playerId];
           const e = id !== undefined ? state.entities.get(id) : undefined;
@@ -391,25 +272,9 @@ export class Simulation {
     }
   }
 
-  /**
-   * The world was loaded: every character in it is set aside until their traveller joins again,
-   * so nobody stands in the world unplayed. Call before the local player joins.
-   */
+  /** The world was loaded: every character in it is set aside until their traveller joins again (see roster.ts). */
   parkPlayers(): void {
-    const { state } = this;
-    for (const [pid, id] of Object.entries(state.players)) {
-      const e = state.entities.get(id);
-      if (e?.player) {
-        if (e.actor) e.actor.holding = null;
-        e.player.dialogue = null;
-        e.player.input = emptyInput(0, e.player.input.yaw);
-        e.player.leftIn = state.realm;
-        state.absent[pid] = e;
-      }
-      state.entities.delete(id);
-    }
-    state.players = {};
-    this.inputs.clear();
+    parkPlayers(this.roster());
   }
 
   /**
@@ -427,40 +292,7 @@ export class Simulation {
     unloadFarChunks(this.state, [{ x, y }], this.tiles);
   }
 
-  /** New players start next to a friend, or on a road near the origin. */
-  private findSpawn(): { x: number; y: number } {
-    // Beside a friend, on a clear spot (a body standing half in a tree or bush cannot move at all).
-    const clear = (x: number, y: number): boolean => {
-      for (const [dx, dy] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as const) {
-        if (this.tiles.blocked(x + dx, y + dy) || this.tiles.info(x + dx, y + dy).liquid) return false;
-      }
-      return true;
-    };
-    for (const id of Object.values(this.state.players)) {
-      const e = this.state.entities.get(id);
-      if (!e) continue;
-      const fx = Math.floor(e.pos.x) + 0.5;
-      const fy = Math.floor(e.pos.y) + 0.5;
-      for (let r = 1; r <= 4; r++) {
-        for (let a = 0; a < 8; a++) {
-          const x = fx + Math.round(Math.cos((a * Math.PI) / 4) * r);
-          const y = fy + Math.round(Math.sin((a * Math.PI) / 4) * r);
-          if (clear(x, y)) return { x, y };
-        }
-      }
-      return { x: e.pos.x, y: e.pos.y };
-    }
-    for (let r = 0; r < 2000; r += 7) {
-      for (let a = 0; a < 6.28; a += 0.4) {
-        const x = Math.floor(Math.cos(a) * r) + 0.5;
-        const y = Math.floor(Math.sin(a) * r) + 0.5;
-        const g = this.terrain.ground(x, y, 4);
-        if (g < 3 || g > 60) continue;
-        // On open road, out of every place: a ruin's guards or a deserted hamlet's wolves are no welcome.
-        if (this.terrain.sitesNear(x, y).some((site) => Math.hypot(x - site.cx, y - site.cy) < site.radius + 10)) continue;
-        if (this.terrain.roadAt(x, y, g) > 0.3 && !this.tiles.blocked(x, y)) return { x, y };
-      }
-    }
-    return { x: 0.5, y: 0.5 };
+  private roster(): Roster {
+    return { state: this.state, ctx: this.ctx, tiles: this.tiles, terrain: this.terrain, inputs: this.inputs, events: this.events };
   }
 }

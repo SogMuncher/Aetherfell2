@@ -48,7 +48,7 @@ ground generator only for a new kind of ground) and portals/habitats that name i
 ```
 types/      shapes only. Imports nothing.
 content/    definitions (pure data) + registry/validation. Imports types/.
-sim/        rules. Each sim/<system>/ imports types/ and content/ only; simLoop.ts wires them.
+sim/        rules. Each sim/<system>/ imports types/ and content/ only; simLoop.ts wires them (helpers beside it: simContext.ts builds ctx + end-of-tick sweep, roster.ts joins/leaves/spawn spots).
 render/     reads state + content, draws. Never writes sim state.
 audio/      reacts to events + state, reads content. Never writes sim state.
 net/        moves commands, events, snapshots. Knows nothing about rules.

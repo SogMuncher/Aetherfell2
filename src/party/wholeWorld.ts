@@ -2,7 +2,7 @@
 import type { Departure, Entity, RealmWorld, SimState } from '../types';
 import { Simulation } from '../sim';
 import { type RealmPack, readRealmPack, worldOfPack } from '../sim/persistence/realmPack';
-import type { Runner } from './partyDesk';
+import type { Runner } from './runner';
 
 /** What the save host's desk works on: the game's world (main.ts may swap it for another) and our own player id. */
 export interface HomeGame {
