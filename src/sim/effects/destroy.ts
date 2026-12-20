@@ -46,5 +46,5 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   // Everything in its bag (or its store) always spills out, on top of its own drops.
   if (e.actor) drops.push(...e.actor.inventory.splice(0));
   if (e.stored) drops.push(...e.stored.splice(0));
-  if (drops.length) ctx.dropItems(e.pos.x, e.pos.y, e.z + 0.5, drops);
+  if (drops.length) ctx.dropItems(e.pos.x, e.pos.y, e.z + 0.5, drops, e.site);
 }

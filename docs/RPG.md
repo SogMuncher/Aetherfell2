@@ -215,11 +215,16 @@
   A raid within a `wards` journey's range (patrol, hunt) still falls, and the band makes for it (`answer`): up close it
   treks to the nearest raider and its guards fight; `hunt` goes after a raider band
   within `reach` of home (`bandBroken` when caught). A `storms` sky journey sends its hands ashore on `ai.raid`.
-- Town law (`sim/social/law.ts`, `sim/witness.ts`, `rules.law`, place rows `murdered/thieved/slain/paid/heard*`): taking a
-  town's things (a `took` event: picked from a site or store) or killing its folk is judged by that town alone, and only if a
-  townsperson sees it (`seenBy`: range `see`, ×`dark` at night, clear line). Seen: the place's record logs it, `wanted` adds
-  silver owed (`fine`, `blood` for a killing), the witness cries out and guards within `call` get `ai.arrest` (pay or
-  fight). Unseen: `slain` only. `payFine` (talk) squares it. Other towns learn only from news (`heard` rows) and bands with
+- Town law (`sim/social/law.ts`, `sim/witness.ts`, `sim/whose.ts`, `rules.law.crimes`, place rows `murdered/thieved/vandal/arson/trespass/fined/slain/paid/heard*`):
+  one row per deed by what the law hears (`on`: kill its folk, take a thing with its `site`, break or burn its property,
+  use a thing of its that `claims` a home, i.e. lie in its bed). Property: anything with `site` (chest/pantry/body spills keep
+  the `site`: `ctx.dropItems(..., site)`), and spots `ownerOf` gives (3D-layer cells and `made` tiles: fields, walls, doors,
+  floors) within a lived place; what they yield keeps its `site`. `tileBroken`/`ignited` carry `by` (fire spread has none).
+  Judged for anyone with a voice who is not its own folk (on its side), its watch or an open foe, only if a townsperson
+  sees it (`seenBy`: range `see`, ×`dark` at night, clear line). Seen: the witness cries (`talk.law.cry[deed]`) and keeps
+  the news; a traveller's deed goes on the record, `wanted` adds `fine` (or `worth` × value) and guards within `call` get
+  `ai.arrest` (pay or fight); anyone else's turns the witness and the watch on them (feels). The same deed by the same hand
+  within `hush` ticks is a spree: only the fine grows (row `again`). Check: `deedSmoke`. Unseen: `slain` only. `payFine` (talk) squares it. Other towns learn only from news (`heard` rows) and bands with
   `word` trips (`passWord`); a heard row's `bounty` is then owed there too, so its watch comes to collect (a price on your
   head travels with the news). A guard you owe always hears you out. The party's `standing` in a town feeds `regard`
   (`talk.charm.name`): warmer or colder talk and dearer or cheaper trade. A town below `rules.places.keepIn` safety keeps
