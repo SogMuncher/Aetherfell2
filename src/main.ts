@@ -3,7 +3,7 @@
  *   input → sim (or a replica of the host's sim when you are a guest) → net / audio / render.
  */
 import { InputSystem } from './input';
-import { CONTENT, itemDef, soakAt } from './content';
+import { CONTENT, hasTool, itemDef, soakAt } from './content';
 import type { UiAction } from './input';
 import { Simulation, createState, previewTraveller } from './sim';
 import { CoopPlay } from './mainCoop';
@@ -226,7 +226,7 @@ function frame(now: number): void {
   const menuYaw = now * 0.00004;
   if (running) input.mouse.yaw += rideTurn.follow(sim.state, me, alpha);
   renderer.miniMap.open = ui.mapOpen;
-  renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt });
+  renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt, runes: running ? input.runeView() : null });
   // The miniature folds away by itself when you walk off from where you opened it: the map key follows.
   if (renderer.miniMap.folded) {
     renderer.miniMap.folded = false;
@@ -250,6 +250,14 @@ function frame(now: number): void {
 }
 
 input.pickedItem = () => ui.pickedItem();
+input.runebook = () => {
+  const id = localEntityId();
+  const me = id !== null ? sim.state.entities.get(id) : undefined;
+  if (!me?.actor) return null;
+  if (hasTool(CONTENT, me, 'runebook')) return me.actor.sheet.runes;
+  ui.toast('No runebook', 'you carry no book to draw a spell in');
+  return null;
+};
 ui.spokenBy = (id) => audio.takeSpoken(id);
 input.onQuickUse = (slot) => ui.quickUsed(slot);
 input.onQuickSet = (key, id) => ui.line(`Key ${key}: ${itemDef(CONTENT, id)?.name ?? id}`);

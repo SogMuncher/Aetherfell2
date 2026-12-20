@@ -83,6 +83,7 @@ export { hauntNow } from './routine';
 export { errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, wantOf } from './needs';
 
 export { composeSpell, spellFor, spellKey } from './spellcraft';
+export { runeRing } from './runeRing';
 export { describeSpell, effectWords } from './spellText';
 export { composeLook, essenceLook } from './spellLook';
 export type { Composed } from './spellcraft';

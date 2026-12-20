@@ -232,7 +232,7 @@ export class GameUI {
         if (e.entity === localId) this.line('Not enough aether.');
         break;
       case 'runeLearned':
-        if (e.player === localId) this.toast(`${CONTENT.runes[e.rune]?.glyph ?? ''} ${CONTENT.runes[e.rune]?.name ?? e.rune}`, 'rune learned · open your runebook (B)');
+        if (e.player === localId) this.toast(`${CONTENT.runes[e.rune]?.glyph ?? ''} ${CONTENT.runes[e.rune]?.name ?? e.rune}`, 'rune learned · hold B to draw it into a spell');
         break;
       case 'spellPrepared':
         if (e.entity === localId) {

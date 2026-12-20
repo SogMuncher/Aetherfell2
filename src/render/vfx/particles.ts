@@ -1,6 +1,6 @@
 // Every effect's particles (blows, fire, splashes, spells, rain splashes) from events and emitters, into the one particle system
 import { type BurstDef, GROUND_Z, type MoteLook, type ParticleKind, type ReadonlyTiles, type ReadonlyVolume, type SimEvent, type SimState, type SpellLook, type Vec2 } from '../../types';
-import { CONTENT, heldLight, itemDef, spellFor, thingDef } from '../../content';
+import { CONTENT, composeSpell, heldLight, itemDef, spellFor, thingDef } from '../../content';
 import type { Env } from '../lighting';
 import { emitFire, type FireSink } from './fireEmitter';
 import { emitThings, type MoteSink } from './thingEmitters';
@@ -155,6 +155,15 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         const sp = ch ? spellFor(CONTENT, ch) : null;
         if (sp) spellHand(this, sp.look, c.pos.x, c.pos.y, c.z, c.angle);
         else if (e.stage === 'full') this.play(fx('chargeGleam'), e.x + Math.cos(c.angle) * 0.6, e.y + Math.sin(c.angle) * 0.6, c.z + 1.2);
+        break;
+      }
+      case 'runeLinked': {
+        // Each rune drawn in a raised runebook flares at the hand in the colours of the spell it makes so far.
+        const c = state.entities.get(e.entity);
+        const drawn = c?.actor?.sheet.drawing;
+        const made = drawn?.length ? composeSpell(CONTENT, drawn) : null;
+        if (c && made?.ok) spellHand(this, made.spell.look, c.pos.x, c.pos.y, c.z, c.angle);
+        else if (c) this.play(fx('chargeGleam'), c.pos.x + Math.cos(c.angle) * 0.5, c.pos.y + Math.sin(c.angle) * 0.5, c.z + 1.3);
         break;
       }
       case 'spellBurst': {

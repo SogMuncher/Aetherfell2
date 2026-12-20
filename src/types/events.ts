@@ -29,6 +29,7 @@ export type SimEvent =
   /** A beam drawn from the caster's hand to where it struck (render only; the burst there is its own event). */
   | { type: 'spellBeam'; spell: SpellId; x: number; y: number; z: number; tx: number; ty: number; tz: number }
   | { type: 'fizzle'; entity: number }
+  | { type: 'runeLinked'; entity: number; rune: RuneId; x: number; y: number; z: number }
   | { type: 'spellPrepared'; entity: number; spell: SpellId }
   | { type: 'runeLearned'; player: number; rune: RuneId }
   | { type: 'doorToggled'; x: number; y: number; open: boolean }

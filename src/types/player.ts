@@ -29,6 +29,8 @@ export interface Sheet {
   prepared: RuneId[];
   /** A spell being channelled: let go when `t` reaches its channel time. */
   channel?: { spell: SpellId; t: number };
+  /** Runes being linked in a raised runebook right now (everyone sees the hand glow and hears each rune). */
+  drawing?: RuneId[];
   /** Spells a brain picks from to prepare (when and how readily); players prepare theirs in the runebook. */
   spells?: SpellHabit[];
   stats: Stats;

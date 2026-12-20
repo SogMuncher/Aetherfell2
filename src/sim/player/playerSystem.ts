@@ -1,7 +1,8 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { GROUND_Z, unpackSpot } from '../../types';
-import { bodyLoad, bodyPace, carryLimit, composeSpell, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
+import { bodyLoad, bodyPace, carryLimit, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
 import { climbChain } from './climbing';
+import { runebookHand } from './runebookHand';
 import { glideStep } from './gliding';
 import { footing } from '../footing';
 
@@ -24,18 +25,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     const def = thingDef(content, e.def);
     const input = p.input;
     if (p.cooldown > 0) p.cooldown--;
-    if (input.prepare !== null) {
-      // Runebook: the chosen runes become the spell you cast until you choose again.
-      const runes = input.prepare;
-      const unknown = runes.find((r) => !a.sheet.runes.includes(r));
-      const made = runes.length ? composeSpell(content, runes) : null;
-      if (unknown !== undefined) ctx.emit({ type: 'notice', player: e.id, text: `You do not know the ${content.runes[unknown]?.name ?? unknown} rune.` });
-      else if (made && !made.ok) ctx.emit({ type: 'notice', player: e.id, text: made.problem });
-      else {
-        a.sheet.prepared = [...runes];
-        ctx.emit({ type: 'spellPrepared', entity: e.id, spell: made ? made.spell.id : '' });
-      }
-    }
+    runebookHand(ctx, e);
 
     if (p.downed > 0) {
       e.vel.x = 0;
