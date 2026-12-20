@@ -1,7 +1,7 @@
 // Work done by hand with real things: reaping ripe crops with the tool for them, carrying the yield to the place's store, fetching the rack's stock from it
 import type { BehaviourDef, Entity, ItemId, SimContext } from '../../types';
 import { addItem, countItem, removeItem } from '../../types';
-import { dirAngle, hauntNow, itemDef, spotYield, thingDef } from '../../content';
+import { dirAngle, hauntNow, isNight, itemDef, spotYield, thingDef } from '../../content';
 import { rackWants, storeNear } from '../stores';
 import { type Senses, go, goVia } from './senses';
 
@@ -23,6 +23,11 @@ export function chores(s: Senses, b: Def): boolean {
   const n = me.npc;
   if (!n || me.errand || me.actor.working || me.actor.holding !== null || me.ai.tend) return false;
   const c = me.ai.chore;
+  // Night is for going home: a chore under way is put down (what was carried stays carried) and none starts.
+  if (isNight(ctx.content.rules.day, ctx.state.weather.time)) {
+    if (c) end(ctx, me);
+    return false;
+  }
   if (c && ctx.state.tick < c.until) {
     const done = c.job === 'reap' ? reap(s, c) : c.job === 'haul' ? haul(s, c) : fetch(s, c);
     if (done !== false) return true;

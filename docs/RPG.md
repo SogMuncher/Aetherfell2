@@ -162,7 +162,7 @@
 - Town stores (`sim/stores.ts`, `sim/places/placeGoods.ts`, `rules.places.goods`): a place's store is real chests, things with
   `store.common` (`storehouse`, population `at: 'store'`: by a village's square, by a city's heart and each quarter's plaza,
   `SiteLayout.stores`), holding its food, wares and silver (the purse: `purseOf`). Folk take from and put in only by hand
-  (`sim/ai/chores.ts`, behaviour `chores`, `ai.chore`): reap ripe crops near their haunt with the tool for them (role `tools`),
+  (`sim/ai/chores.ts`, behaviour `chores`, `ai.chore`): by day only (night puts a chore down) reap ripe crops near their haunt with the tool for them (role `tools`),
   pick up what fell, haul their role's `yields` to the nearest store with one in hand, and fetch what their rack lacks
   (`rackWants`: role stock + recipe inputs) back to it in hand; crafters work only from the rack. Each store catches up only
   time nobody saw (`fed` gap over `unseen` hours, at most `most` days, its nearest folk): yields in, `eat` a day, racks filled.
