@@ -38,6 +38,7 @@ export const REALMS: Record<RealmId, RealmDef> = {
       { thing: 'chest', chance: 0.25, at: 'middle' },
       { thing: 'oilBarrel', chance: 0.15, at: 'corner' },
       { thing: 'crate', chance: 0.2, at: 'wall' },
+      { thing: 'seep', chance: 0.1, at: 'any' },
       // Under the places above: the greater halls hold more, and are guarded. Risk and reward.
       { thing: 'chest', chance: 0.8, at: 'middle', under: ['ruin', 'stones', 'city', 'hamlet'] },
       { thing: 'urn', chance: 0.7, at: 'wall', under: ['village', 'farmstead', 'hamlet', 'city'] },
