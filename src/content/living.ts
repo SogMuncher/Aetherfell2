@@ -1,5 +1,6 @@
 import type { BrainDef, BrainId, FactionDef, FactionId, FightStyle, HabitatDef } from '../types';
 import { Tile } from '../types';
+import { tileCode as T } from './tiles';
 
 /** Ways of fighting (sim/ai/tactics.ts): how far off they circle, how readily they strike, guard, let blows miss, fan out. */
 export const STYLES: Record<'beast' | 'brawler' | 'soldier' | 'mage' | 'folk', FightStyle> = {
@@ -118,6 +119,35 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'wander', roam: 12, chance: 0.1 },
     ],
   },
+  /** Roosts high in the dark in a colony; light, fire, noise or anyone close and the whole colony streams off through the halls. */
+  roost: {
+    sense: 12,
+    nightSense: 1.6,
+    hate: -0.3,
+    startle: 16,
+    behaviours: [
+      { do: 'panic' },
+      { do: 'spook', within: 7, distance: 30, spread: 8 },
+      { do: 'flock', roam: 28, land: 0.3, stay: [80, 200], lift: 0.15, high: 0.9 },
+    ],
+  },
+  /** Creeps along the walls after food: carries off what lies about and gnaws open urns and crates; scatters from fire and anything big. */
+  gnawer: {
+    sense: 12,
+    nightSense: 1.8,
+    hate: -0.3,
+    startle: 8,
+    behaviours: [
+      { do: 'panic' },
+      { do: 'fleeFire', chance: 1, distance: 12 },
+      { do: 'spook', within: 2.5, distance: 10, spread: 4 },
+      { do: 'avoid', within: 1, distance: 12, trust: 0.1 },
+      { do: 'retreat', below: 0.8, distance: 14 },
+      { do: 'grab', within: 12, keep: 3, chance: 0.8, want: 'food' },
+      { do: 'smash', within: 8, chance: 0.08 },
+      { do: 'wander', roam: 10, chance: 0.25 },
+    ],
+  },
   /** Roots and grazes, gores whatever comes close or hurts it, and stands its ground until badly hurt. */
   rooter: {
     sense: 12,
@@ -199,8 +229,10 @@ export const HABITATS: HabitatDef[] = [
   // Boar root in woods and wet ground; they cannot dig through snow.
   { thing: 'boar', tiles: [Tile.Brush, Tile.Grass], day: 2, night: 2, group: [1, 3], nightGroup: [1, 3], clear: 40, biomes: { weights: { forest: 2, marsh: 1.2, meadow: 0.4, steppe: 0.3, highland: 0.3, snow: 0 } } },
   { thing: 'bogToad', tiles: [Tile.Peat], day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
-  // Under the land (realm 'underworld'): what lurks on its flagstones. It is always night down there.
-  { realm: 'underworld', thing: 'wolf', tiles: [Tile.Flagstone], day: 3, night: 3, group: [1, 2], nightGroup: [1, 2] },
-  { realm: 'underworld', thing: 'hexer', tiles: [Tile.Flagstone], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1] },
-  { realm: 'underworld', thing: 'raider', tiles: [Tile.Flagstone], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2] },
+  // Under the land (realm 'underworld'), always night: each biome's own floor says who lives there.
+  { realm: 'underworld', thing: 'wolf', tiles: [T('flagstone'), T('caveFloor'), T('mud')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2] },
+  { realm: 'underworld', thing: 'hexer', tiles: [T('flagstone'), T('cryptFloor'), T('tiledFloor')], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1] },
+  { realm: 'underworld', thing: 'raider', tiles: [T('flagstone'), T('gravel')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2] },
+  { realm: 'underworld', thing: 'bat', tiles: [T('caveFloor'), T('mud'), T('gravel'), T('flagstone')], day: 6, night: 6, group: [3, 6], nightGroup: [3, 6] },
+  { realm: 'underworld', thing: 'caveRat', tiles: [T('flagstone'), T('cryptFloor'), T('gravel'), T('tiledFloor'), T('caveFloor')], day: 3, night: 3, group: [1, 3], nightGroup: [1, 3] },
 ];

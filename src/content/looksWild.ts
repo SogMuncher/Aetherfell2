@@ -1,4 +1,4 @@
-// How the wilderness's smaller folk look: songbirds, crows, foxes, hares and boars (same body plans as every creature)
+// How the wilderness's smaller folk look: songbirds, crows, bats, foxes, hares, cave rats and boars (same body plans as every creature)
 import type { ArtDef, ArtId, Vec3 } from '../types';
 import { bird, type FourLegs, fourLegs, headOf } from './bodyPlans';
 
@@ -41,6 +41,43 @@ export const WILD_LOOKS: Record<ArtId, ArtDef> = {
     },
     gait: { stride: 2.4, bounce: 0.03, hop: true },
     vary: 0.1,
+  },
+  bat: {
+    ppm: 64,
+    parts: bird(1.3, 0.4),
+    colors: {
+      coat: ['#3a2e2a', '#2e2624', '#45362e'],
+      belly: ['#4a3c34', '#3e322c'],
+      head: ['#2e2420', '#3a2c26'],
+      wing: ['#231c1c', '#2a2024', '#1c1818'],
+      beak: ['#e0d8c8'],
+      eye: ['#101010'],
+      legs: ['#2a2020'],
+    },
+    gait: { stride: 1, bounce: 0.02, hop: true },
+    vary: 0.1,
+  },
+  caveRat: {
+    ppm: 28,
+    parts: fourLegs({
+      back: 0.2, body: v(0.11, 0.05, 0.045), leg: 0.018, legAt: 0.07, legApart: 0.035, swing: 44,
+      neck: 0.03, neckTilt: 20, neckThick: 0.035, head: v(0.05, 0.035, 0.03), muzzle: 0.04, muzzleThick: 0.018,
+      ears: v(0.018, 0.022, 0.008), tail: v(0.008, 0.2, 0.008), tailDroop: 100, eyeSize: 0.008, foot: 'legs',
+    }),
+    colors: {
+      coat: ['#5a524a', '#4a443e', '#6a5e52', '#3e3a36'],
+      back: ['#433c36', '#38322e'],
+      belly: ['#8a8070'],
+      legs: ['#b8988a', '#a88a7c'],
+      tail: ['#b8988a', '#9a8070'],
+      muzzle: ['#6a5e54'],
+      nose: ['#c88a8a'],
+      eye: ['#100808'],
+    },
+    gait: { stride: 0.9, bounce: 0.02, sway: 3 },
+    attack: { lean: 10, lunge: 0.15 },
+    build: { tall: [0.9, 1.08], wide: [0.88, 1.15] },
+    vary: 0.12,
   },
   fox: {
     ppm: 18,

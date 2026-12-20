@@ -61,9 +61,9 @@ export type BehaviourDef =
   /**
    * Walks over to loose items it can see within `within` metres and puts them in its bag, the same
    * pick-up a player makes, until it carries `keep` things. With `throwables` it only wants things
-   * made to be thrown. `chance` is how readily it goes for one when it stops to think.
+   * made to be thrown, and with `want` only items of that category (food). `chance` is how readily it goes for one when it stops to think.
    */
-  | { do: 'grab'; within: number; keep: number; chance: number; throwables?: boolean }
+  | { do: 'grab'; within: number; keep: number; chance: number; throwables?: boolean; want?: string }
   /**
    * Throws something from its bag at an enemy it can see `range` metres away, the same throw a
    * player makes: things made to be thrown first, and with `anything` whatever else it carries.
