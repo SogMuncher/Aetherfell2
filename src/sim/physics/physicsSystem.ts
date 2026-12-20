@@ -215,7 +215,7 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     if (e.vz > 0 && vol.bricks.size > 0) {
       // Heads bump on ceilings, rafters and the undersides of floors above.
       const rr = r * 0.8;
-      const from = e.z + Math.min(0.3, d.body.height * 0.5);
+      const from = e.z + 0.3;
       const roof = Math.min(vol.ceilingAbove(e.pos.x, e.pos.y, from), vol.ceilingAbove(e.pos.x - rr, e.pos.y - rr, from), vol.ceilingAbove(e.pos.x + rr, e.pos.y - rr, from), vol.ceilingAbove(e.pos.x - rr, e.pos.y + rr, from), vol.ceilingAbove(e.pos.x + rr, e.pos.y + rr, from));
       if (e.z + d.body.height > roof) {
         e.z = roof - d.body.height - 0.01;
