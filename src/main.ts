@@ -11,6 +11,7 @@ import { Autosave, hasSave, openSave } from './mainSave';
 import { NetSession } from './net';
 import { GameAudio } from './audio';
 import { Renderer, GameUI } from './render';
+import { RideTurn } from './render/rideTurn';
 import type { MenuAction } from './render';
 import { SettingsStore } from './settings';
 import { SettingsLink } from './settingsLink';
@@ -180,6 +181,7 @@ let last = performance.now();
 let fps = 60;
 /** The world's own clock: 50 ms steps by the real clock, and where a drawn frame falls between two of them. */
 const clock = new TickClock(TICK_MS, performance.now());
+const rideTurn = new RideTurn();
 
 /**
  * Advances the world in fixed 50 ms ticks by the real clock. Called by the background-proof ticker
@@ -222,6 +224,7 @@ function frame(now: number): void {
   const sinceTick = clock.alpha(now);
   const alpha = sinceTick;
   const menuYaw = now * 0.00004;
+  if (running) input.mouse.yaw += rideTurn.follow(sim.state, me, alpha);
   renderer.miniMap.open = ui.mapOpen;
   renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt });
   // The miniature folds away by itself when you walk off from where you opened it: the map key follows.
