@@ -1,6 +1,7 @@
 // Feet on the ground: snow, mud and wading slow you, ice keeps you sliding (on the ground and on a 3D floor), and crouching makes you lower, slower and harder to see.
 import { check, failures, run, spawner, world } from './smokeKit';
-import { CONTENT, bodyHeight } from '../src/content';
+import { CONTENT, bodyHeight, bodyPace } from '../src/content';
+import { footing } from '../src/sim/footing';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import { sense } from '../src/sim/ai/senses';
@@ -51,6 +52,18 @@ lane(X, Y + 16, 'ice');
 const slide = coast();
 check('on ice you slide on after letting go; on stone you stop', slide > 1 && stop < 0.3, `ice ${slide.toFixed(2)} m, stone ${stop.toFixed(2)} m`);
 
+// Any brain walks by the same pace rule: a wolf on the snow lane is slowed as you are.
+{
+  const w = spawner(sim).spawn('wolf', X + 6.5, Y + 4.5) as Creature;
+  run(sim, 3);
+  const onSnow = bodyPace(CONTENT, w, { held: null, swimming: false, ground: footing(ctx, w).step });
+  w.pos.x = w.prev.x = X + 6.5;
+  w.pos.y = w.prev.y = Y + 12.5;
+  w.z = w.prevZ = sim.tiles.ground(w.pos.x, w.pos.y);
+  const onStone = bodyPace(CONTENT, w, { held: null, swimming: false, ground: footing(ctx, w).step });
+  check('a creature on deep snow is slowed by the same rule', onSnow < onStone * 0.85, `snow ${onSnow.toFixed(2)}, stone ${onStone.toFixed(2)}`);
+  sim.state.entities.delete(w.id);
+}
 // A 3D floor of ice (a frozen deck): the same rule underfoot.
 const fz = Math.floor(sim.tiles.ground(X, Y + 22)) + 3;
 for (let j = -1; j <= 1; j++) for (let i = -1; i <= 14; i++) sim.state.volume.set(X + i, Y + 22 + j, fz, shapeByte(shapeId('cube'), 0), tileCode('ice'));

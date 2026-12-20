@@ -69,3 +69,23 @@ export function openSpot(sim: Simulation, x0: number, y0: number): { x: number; 
   }
   return { x: x0, y: y0 };
 }
+
+/** Level land well away from everything (the terrain read from the seed), with the traveller moved there and its chunks loaded. */
+export function flatSpot(sim: Simulation, me: Entity): { x: number; y: number } {
+  for (let k = 0; k < 4000; k++) {
+    const x = 12000 + (k % 60) * 170 + 0.5;
+    const y = 12000 + Math.floor(k / 60) * 170 + 0.5;
+    const g = sim.terrain.ground(x, y);
+    let flat = g > 1;
+    for (let dy = -16; dy <= 16 && flat; dy += 4) for (let dx = -16; dx <= 16 && flat; dx += 4) flat = Math.abs(sim.terrain.ground(x + dx, y + dy) - g) < 0.35;
+    if (!flat) continue;
+    me.pos.x = me.prev.x = x + 25;
+    me.pos.y = me.prev.y = y + 25;
+    me.z = me.prevZ = g;
+    run(sim, 5);
+    let empty = Math.abs(sim.tiles.ground(x, y) - g) < 0.5;
+    for (let dy = -40; dy <= 40 && empty; dy += 2) for (let dx = -40; dx <= 40 && empty; dx += 2) empty = !Number.isFinite(sim.state.volume.topAt(x + dx, y + dy));
+    if (empty) return { x, y };
+  }
+  throw new Error('no level land found');
+}

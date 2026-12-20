@@ -90,6 +90,7 @@ export { GEAR } from './gear';
 export { facingRot, kitSite, kitSize } from './kitPlan';
 export { dialsOf, makeFor, type MakeDial } from './gearMakes';
 export { gearEffect, gearId, gearItem, parseGear, pickRegion, rollGear, rollOutfit } from './gearItems';
+export { bodyLoad, bodyPace } from './pace';
 export { breakOf, carryLimit, gearCondition, heldLight, itemDef, itemWeapon, mended, takeBlows, weaponStats, withWear, wornGlider, wornWeight } from './itemDefs';
 export { gearProblems } from './gearCheck';
 export { pieceOf, placedBy, placesInWorld } from './pieces';

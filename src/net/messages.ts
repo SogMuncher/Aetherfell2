@@ -8,7 +8,7 @@ import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 export { isHostMessage } from './hostChecks';
 import type { CheatValue, Entity, EntitySnapshot, Group, GuestMessage, HostMessage, InputSnapshot, ItemStack, JournalEntry, SharedLog, SimState, ThrowAim, WearRequest } from '../types';
 import { isGroups } from '../types';
-import { CONTENT } from '../content';
+import { CONTENT, thingDef } from '../content';
 
 export function isGuestMessage(v: unknown): v is GuestMessage {
   if (typeof v !== 'object' || v === null) return false;
@@ -231,7 +231,7 @@ export function snapshotFor(state: SimState, playerId: string, radius: number): 
     }
     const dx = e.pos.x - me.pos.x;
     const dy = e.pos.y - me.pos.y;
-    if (dx * dx + dy * dy <= r2) entities.push(e);
+    if (dx * dx + dy * dy <= r2 && !thingDef(CONTENT, e.def).unshared) entities.push(e);
   }
   return { tick: state.tick, entities, weather: state.weather, players: state.players };
 }

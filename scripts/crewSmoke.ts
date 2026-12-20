@@ -108,11 +108,17 @@ const skiff = buildCraft(ctx, 'skySkiff', kx, ky, sim.tiles.ground(kx, ky) + (sd
 if (!skiff) throw new Error('no skiff');
 const late = ctx.spawn('adventurer', kx + 6, ky - 9);
 late.crew = { craft: skiff.id, post: 'hand' };
-for (let t = 0; t < 30; t++) {
+const lateFit = (): Entity | undefined => [...s.entities.values()].find((o) => o.id === late.crew?.fit);
+const atWork = (): boolean => {
+  const f = lateFit();
+  return late.aboard === skiff.id && f?.ride?.craft === skiff.id && Math.abs(late.z - skiff.z - f.ride.z) < 0.6;
+};
+// Up the ladder, then on between its posts aboard: caught at one of them within the minute.
+for (let t = 0; t < 60 && !atWork(); t++) {
   calm();
   run(1);
 }
-const sk = [...s.entities.values()].find((o) => o.id === late.crew?.fit);
+const sk = lateFit();
 check('a hand ashore walks to the rope ladder, climbs it and goes to work aboard', late.aboard === skiff.id && sk?.ride?.craft === skiff.id && Math.abs(late.z - skiff.z - sk.ride.z) < 0.6, `${late.aboard} ${(late.z - skiff.z).toFixed(2)} m, ${sk?.def}`);
 // Halfway up the ladder as the skiff sets off and swings round: the climber holds on, carried with it, and comes aboard.
 const late2 = ctx.spawn('adventurer', kx + 6, ky - 9);

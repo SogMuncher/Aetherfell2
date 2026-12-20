@@ -63,6 +63,7 @@ interface SaveFile {
   /** The land realm's travelling groups (older saves start their own). */
   groups?: Groups;
   ledger?: Ledger;
+  herds?: Record<string, [number, number]>;
   /** Characters of travellers who were not present (added after version 3; older saves have none). */
   absent?: Record<string, Entity>;
   /** The 3D layer, a brick at a time (added after version 3; older saves have none). */
@@ -175,6 +176,7 @@ function saveText(state: SimState): string {
     homes: state.homes ?? [],
     ...(state.groups ? { groups: state.groups } : {}),
     ...(state.ledger ? { ledger: state.ledger } : {}),
+    ...(state.herds ? { herds: state.herds } : {}),
     nextQuestId: state.nextQuestId,
     absent: state.absent,
     volume: state.volume.allBricks(),
@@ -265,6 +267,7 @@ export function deserialize(bytes: Uint8Array, regen: Regen, makeVolume: () => V
     homes: Array.isArray(f.homes) ? f.homes : [],
     ...(isGroups(f.groups) ? { groups: f.groups } : {}),
     ...(isLedger(f.ledger) ? { ledger: f.ledger } : {}),
+    ...(typeof f.herds === 'object' && f.herds !== null ? { herds: f.herds } : {}),
     nextQuestId: f.nextQuestId,
     absent: typeof f.absent === 'object' && f.absent !== null ? f.absent : {},
     partyCode: typeof f.partyCode === 'string' && /^[A-Z0-9]{6}$/.test(f.partyCode) ? f.partyCode : undefined,

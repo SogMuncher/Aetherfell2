@@ -19,12 +19,8 @@ export function bodyMotion(ctx: SimContext, e: Creature): [MotionDef, number] {
  */
 export function drive(ctx: SimContext, e: Creature, wx: number, wy: number): void {
   const [m, k] = bodyMotion(ctx, e);
-  // Feet on the ground meet it as a player's do: snow and mud slow them, ice holds their momentum.
+  // Feet on ice and frost hold their momentum as a player's do (the pace the ground allows is in bodyPace).
   const f = e.actor.onGround && !e.actor.aloft ? footing(ctx, e) : null;
-  if (f) {
-    wx *= f.step;
-    wy *= f.step;
-  }
   const ws = Math.hypot(wx, wy);
   if (ws > 0) {
     const f = headingShare(m, Math.atan2(wy, wx) - (e.ai.yaw ?? e.angle));

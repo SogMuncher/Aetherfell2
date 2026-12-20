@@ -1,14 +1,15 @@
-// Who saw it: the nearest of a side's people with a clear line to a spot, near enough by day and nearer by night (rules.law)
+// Who saw it: the nearest of a side's people with a clear line to a spot, near enough by day and nearer the darker the spot (rules.law)
 import type { Entity, FactionId, SimContext } from '../types';
 import { isDark, thingDef } from '../content';
+import { lightAt, litSight } from './lightAt';
 
 /**
  * The first person of `side` (not a traveller, not `doer`, alive and able to talk) within `rules.law.see` metres of
- * (x, y, z), `dark` times that when it is dark, whose eyes have a clear line to it. One near-query, a line test per
+ * (x, y, z), less the darker that spot is (down to `dark` times that in the black), whose eyes have a clear line to it. One near-query, a line test per
  * person in range: only asked when a deed is done, never per tick.
  */
 export function seenBy(ctx: SimContext, x: number, y: number, z: number, doer: Entity, side: FactionId): Entity | undefined {
-  const range = sightRange(ctx, ctx.content.rules.law.see);
+  const range = sightRange(ctx, ctx.content.rules.law.see, x, y, z + 1);
   let best: Entity | undefined;
   let bd = range * range;
   for (const o of ctx.query.near(x, y, range)) {
@@ -21,9 +22,10 @@ export function seenBy(ctx: SimContext, x: number, y: number, z: number, doer: E
   return best;
 }
 
-/** How far folk make out a deed: `base` metres, `rules.law.dark` times that when it is dark (law and news both ask this). */
-export function sightRange(ctx: SimContext, base: number): number {
-  return base * (isDark(ctx.content, ctx.state.realm, ctx.state.weather.time) ? ctx.content.rules.law.dark : 1);
+/** How far folk make out a deed at (x, y, z): `base` metres by day, down to `rules.law.dark` times that where no light falls (law and news both ask this). */
+export function sightRange(ctx: SimContext, base: number, x: number, y: number, z: number): number {
+  if (!isDark(ctx.content, ctx.state.realm, ctx.state.weather.time)) return base;
+  return base * litSight(ctx.content.rules.law.dark, lightAt(ctx, x, y, z));
 }
 
 /** Whether `o`'s eyes have a clear line to (x, y, z). */

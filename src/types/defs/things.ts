@@ -252,6 +252,14 @@ export interface ThingDef {
   contact?: Burst & { minMass: number; cooldown: number; reach: number };
   /** Drifts on the wind and does something where it lands (sparks, embers). */
   mote?: { wind: number; life: number; onLand: Effect[] };
+  /**
+   * Water seeping through the roof above it: a drop falls from the ceiling over it every `every` seconds (least, most),
+   * `rain` times oftener while it rains on the land above; landing it soaks what it hits by `soak` (0..1) or rings on
+   * water, splashing as a drop of `drop` kg. Under open sky, none.
+   */
+  drips?: { every: [number, number]; rain: number; soak: number; drop: number };
+  /** Nothing a friend could see or touch (a seep in the rock): only whoever runs its realm keeps it; friends get what it does as events. */
+  unshared?: true;
   /** A way into another realm (a stair down, a hole in the floor): using it takes the whole party if all are near. The same place in the other realm. */
   /** `walk`: taken by walking across the line through it (across its angle), within this many metres to either side (a passage's way, mid-hallway), never by using it. */
   portal?: { to: RealmId; text: string; walk?: number };

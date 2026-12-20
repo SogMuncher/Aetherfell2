@@ -18,7 +18,7 @@ export const newsSystem: SimSystem = (ctx: SimContext) => {
     if (!doer || !whom || !at || doer === whom || N.deeds[did] === undefined) return;
     const n = deed(ctx, did, doer, whom);
     const z = whom.z + 0.6;
-    for (const o of ctx.query.near(at.x, at.y, sightRange(ctx, content.rules.people.witness))) if (o !== doer && talks(ctx, o) && (o === whom || sees(ctx, o, at.x, at.y, z))) remember(ctx, o, n);
+    for (const o of ctx.query.near(at.x, at.y, sightRange(ctx, content.rules.people.witness, at.x, at.y, z))) if (o !== doer && talks(ctx, o) && (o === whom || sees(ctx, o, at.x, at.y, z))) remember(ctx, o, n);
   };
   for (const k of state.queues.kills) seen('killed', state.entities.get(k.killer), state.entities.get(k.victim));
   for (const ev of ctx.heard) {

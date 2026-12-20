@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
-import { GROUND_Z, bagOf, unpackSpot } from '../../types';
-import { carryLimit, composeSpell, isDisabled, moveFactor, liftable, restStamina, stackWeight, swimming as isSwimming, thingDef, towSpeed, wornGlider, wornWeight } from '../../content';
+import { GROUND_Z, unpackSpot } from '../../types';
+import { bodyLoad, bodyPace, carryLimit, composeSpell, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
 import { climbChain } from './climbing';
 import { glideStep } from './gliding';
 import { footing } from '../footing';
@@ -70,24 +70,20 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     const cr = content.rules.carry;
     const limit = carryLimit(content, a.sheet);
     const towed = a.towing != null ? state.entities.get(a.towing) : undefined;
-    const load = stackWeight(bagOf(e)) + wornWeight(content, e.worn) + (heldDef ? heldDef.body.mass * 0.25 : 0);
-    let speed = (def.actor?.speed ?? 4) * (1 + (a.sheet.skills.athletics.level - 1) * 0.03);
-    const winding = a.charge != null;
+    const load = bodyLoad(content, e, heldDef);
+    const tow = towed ? towSpeed(content, towed, tiles.info(towed.pos.x, towed.pos.y).material) : undefined;
     // Crouching down any time on your feet; standing up again only where there is room over your head.
     const low = input.crouch && !swimming && !p.gliding && !manning;
     if (low) a.crouch = true;
     else if (a.crouch && roomToStand(ctx, e, def.body.height, def.body.radius)) delete a.crouch;
-    if (a.crouch) speed *= content.rules.crouch.speed;
+    // Deep snow, sand, mud and water drag at the feet; on ice and frost they can't stop or turn at once.
+    const feet = a.onGround && !swimming ? footing(ctx, e) : null;
+    let speed = (def.actor?.speed ?? 4) * bodyPace(content, e, { held: heldDef, swimming, tow, feather: !!p.cheats?.feather, ground: feet?.step });
+    const winding = a.charge != null;
     const sprinting = input.sprint && !a.crouch && a.sheet.stamina > 1 && len > 0.1 && !swimming && !winding;
     if (sprinting) speed *= 1.7;
-    if (swimming) speed *= 0.5;
-    if (a.guard) speed *= 0.5;
-    if (winding) speed *= content.rules.combat.charge.slow;
-    if (load > limit && !p.cheats?.feather) speed *= 0.55;
-    if (towed) speed *= towSpeed(content, towed, tiles.info(towed.pos.x, towed.pos.y).material);
     if ((towed || load > limit / 2) && len > 0.1) a.sheet.skills.labour.xp += cr.xp;
     speed *= p.cheats?.speed ?? 1;
-    speed *= moveFactor(content, e.status);
 
     // Gliding: hold jump while falling to open the glider worn on your back. Wind carries you; fires below lift you.
     const glide = wornGlider(content, e)?.glide ?? null;
@@ -104,13 +100,11 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     } else if (swimming) {
       e.vel.x = mx * speed;
       e.vel.y = my * speed;
-    } else if (a.onGround) {
-      // Deep snow, sand, mud and water drag at the feet; on ice and frost they can't stop or turn at once.
-      const f = footing(ctx, e);
-      const tx = mx * speed * f.step;
-      const ty = my * speed * f.step;
-      e.vel.x = tx + (e.vel.x - tx) * f.keep;
-      e.vel.y = ty + (e.vel.y - ty) * f.keep;
+    } else if (feet) {
+      const tx = mx * speed;
+      const ty = my * speed;
+      e.vel.x = tx + (e.vel.x - tx) * feet.keep;
+      e.vel.y = ty + (e.vel.y - ty) * feet.keep;
     } else {
       // In the air you keep your momentum (a leap, a fling off a plank) and can only push a little more along your keys.
       const m = Math.hypot(mx, my);

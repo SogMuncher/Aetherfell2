@@ -27,7 +27,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       // Running feet land harder than walking ones; no speed known (not yet synced) reads as a walk.
       const speed = ent ? Math.hypot(ent.vel.x, ent.vel.y) : 0;
       const pace = speed > 0.3 ? speed / (def?.actor?.speed ?? 4) : 1;
-      step(e, out, t, ground, { level: (ev.entity === localId ? 0.09 : 0.06) * (ent?.actor?.crouch ? CONTENT.rules.crouch.steps : 1), mass, wet, foot, pace });
+      step(e, out, t, ground, { level: (ev.entity === localId ? 0.09 : 0.06) * (ent?.actor?.crouch ? CONTENT.rules.senses.step.crouch : 1), mass, wet, foot, pace });
       break;
     }
     case 'swing': {
