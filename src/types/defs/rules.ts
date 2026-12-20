@@ -13,6 +13,7 @@ import type { LifeRules, TravelRules } from './needs';
 
 import type { ReactionDef, SwingDef, TouchDef } from './swingRules';
 import type { CarryRules, CraftRules, GatherRules } from './recipes';
+import type { HerdRules, PaceRules, SenseRules } from './senseRules';
 
 export type { ReactionDef, SwingDef, TouchDef } from './swingRules';
 
@@ -218,6 +219,17 @@ export interface RulesDef {
   gather: GatherRules;
   carry: CarryRules;
   crafting: CraftRules;
+  /**
+   * Feet on the ground (sim/footing.ts), for every walker alike. Ground slicker than `firm` (its slide, frost on it) holds
+   * momentum: each 20 Hz tick feet keep (slide - firm) / (1 - firm) x `grip` (at most 0.95) of their old speed (ice slides, frost barely). Loose ground
+   * (a material with `kick`) soaked full loses `mud` x kick of its pace; wading keeps 1 / (1 + depth x `wade`) (both via bodyPace `ground`).
+   */
+  footing: { firm: number; grip: number; mud: number; wade: number };
+  /** Crouching: body and eye at `height` of standing (its pace, sight and steps are in `pace` and `senses`). */
+  crouch: { height: number };
+  pace: PaceRules;
+  senses: SenseRules;
+  herds: HerdRules;
 }
 
 /** Colours of the screen furniture (content/hud.ts), as CSS colours. */

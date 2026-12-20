@@ -89,6 +89,8 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { id: 'ironBar', count: 6 },
       { id: 'bronzeBar', count: 3 },
     ],
+    // Smiths dig their own ore below (the mine errand) with it.
+    tools: ['pick'],
     trade: {
       favours: ['weapon', 'armour', 'material'],
       make: { recipes: ['make:sword:iron', 'make:axe:iron', 'make:dagger:iron', 'make:helm:iron', 'make:spear:bronze'], keep: 1, label: 'Forge to order: {what} ({price}c)', price: 12, done: 'Leave it with me. It will be yours when it has cooled.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
@@ -134,6 +136,31 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { id: 'frostFlask', count: 1 },
     ],
     trade: { favours: ['material', 'food', 'throwable'] },
+  },
+  scavenger: {
+    greeting: ' Keep your light low. Things down here come to it.',
+    about: 'I live in what fell. Whatever the dark leaves lying about, I find first.',
+    routine: { morning: ['edge', 'square'], afternoon: ['square', 'edge'], evening: ['square', 'home'] },
+    stock: [
+      { id: 'ratMeat', count: 3 },
+      { id: 'torch', count: 2 },
+      { id: 'bandage', count: 2 },
+    ],
+    trade: { favours: ['food', 'material'] },
+    dress: { features: ['cape'], without: ['hat'], colors: { tunic: ['#4a4438', '#3a3a34', '#5a4e3e'], cape: ['#3e3a32', '#4e463a'] } },
+    quests: [
+      {
+        kind: 'cull',
+        target: 'caveRat',
+        count: 4,
+        reward: 20,
+        title: 'Rats in the stores under {place}',
+        offer: 'Hear that scratching?',
+        ask: 'The rats get at every scrap we put by. Kill {count} of them and {reward} silver is yours.',
+        turnIn: 'The rats are thinned out.',
+        thanks: 'Quieter already. Here, as promised.',
+      },
+    ],
   },
   farmer: {
     greeting: '',

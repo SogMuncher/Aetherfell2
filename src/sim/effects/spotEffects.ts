@@ -102,7 +102,14 @@ export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amo
   if (door && z === GROUND_Z) ctx.tiles.setDoor(x, y, 0);
   ctx.emit({ type: 'tileBroken', x, y, z, tile: inf.code });
   const drops = yd ? gather(content, yd, by, ctx.rng) : [];
-  if (drops.length) ctx.dropItems(x + 0.5, y + 0.5, z === GROUND_Z ? ctx.tiles.ground(x + 0.5, y + 0.5) + 0.3 : z + 0.5, drops);
+  if (!drops.length) return;
+  // Broken into more rock (a vein into hewn rock), what it gave falls out at the face that was struck, not inside it.
+  if (by && (z === GROUND_Z ? ctx.tiles.blocked(x + 0.5, y + 0.5) : matter.solid(x, y, z))) {
+    const dx = by.pos.x - (x + 0.5);
+    const dy = by.pos.y - (y + 0.5);
+    const l = Math.hypot(dx, dy) || 1;
+    ctx.dropItems(x + 0.5 + (dx / l) * 0.9, y + 0.5 + (dy / l) * 0.9, by.z + 0.3, drops);
+  } else ctx.dropItems(x + 0.5, y + 0.5, z === GROUND_Z ? ctx.tiles.ground(x + 0.5, y + 0.5) + 0.3 : z + 0.5, drops);
 }
 
 /** Wear from blows mends a little as time goes by — on the ground and in the walls alike. */

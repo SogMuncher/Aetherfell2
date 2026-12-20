@@ -5,6 +5,7 @@ import type { RecipeDef } from '../types';
 export const RECIPES: Record<string, RecipeDef> = {
   planks: { name: 'Planks', takes: [{ item: 'log', count: 1 }], makes: { item: 'plank', count: 3 }, tool: 'chop', skill: 'labour', seconds: 4 },
   torch: { name: 'Torch', takes: [{ item: 'plank', count: 1 }, { tag: 'fibre', count: 2 }], makes: { item: 'torch' }, skill: 'craft', seconds: 3 },
+  relight: { name: 'Light a torch', takes: [{ item: 'spentTorch', count: 1 }], makes: { item: 'torch' }, heat: true, skill: 'craft', seconds: 1 },
   bandage: { name: 'Bandage', takes: [{ tag: 'fibre', count: 4 }], makes: { item: 'bandage' }, skill: 'craft', seconds: 3 },
   knife: { name: 'Flint knife', takes: [{ item: 'flint', count: 2 }, { item: 'plank', count: 1 }], makes: { item: 'knife' }, skill: 'craft', seconds: 5 },
   sickle: { name: 'Sickle', takes: [{ item: 'flint', count: 2 }, { item: 'plank', count: 1 }, { tag: 'fibre', count: 2 }], makes: { item: 'sickle' }, skill: 'craft', seconds: 6 },

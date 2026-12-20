@@ -61,6 +61,8 @@ export interface ActorData {
   guard: SwingDir | null;
   /** Tick the guard went up — guarding just before a hit is a parry. */
   guardSince: number;
+  /** Crouched low (rules.crouch): shorter, slower, quieter, harder to see. */
+  crouch?: boolean;
   /** Things that want this actor dead stay mad for a while. */
   lastAttacker: number | null;
   onGround: boolean;
@@ -161,6 +163,8 @@ export interface AiData {
   perch?: number;
   /** Where a loud noise or a fleeing flockmate made it jump (read by `spook`). */
   startled?: Vec2;
+  /** A noise it heard but could not see the cause of, and the tick it heard it (read by `heed`). */
+  heard?: { x: number; y: number; at: number };
   /** Which way round it circles a foe in a fight (mode 'spar': moving to a spot near the foe while facing it). */
   side?: 1 | -1;
   /** This person's own wish for each behaviour of their brain (rolled from their `mind.likes`): higher is tried first, 0 or missing never. Absent = the brain's own order. */

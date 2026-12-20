@@ -1,6 +1,7 @@
 // Bodies with weight: creatures gather speed and slow down at their own rate, keep less of it sideways and backwards, and turn no faster than their body can (content/motion.ts)
 import type { Creature, MotionDef, SimContext, SimSystem } from '../../types';
 import { headingShare, isCreature, motionOf, motionScale, thingDef } from '../../content';
+import { footing } from '../footing';
 
 const DEG = Math.PI / 180;
 const wrap = (a: number): number => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
@@ -18,6 +19,8 @@ export function bodyMotion(ctx: SimContext, e: Creature): [MotionDef, number] {
  */
 export function drive(ctx: SimContext, e: Creature, wx: number, wy: number): void {
   const [m, k] = bodyMotion(ctx, e);
+  // Feet on ice and frost hold their momentum as a player's do (the pace the ground allows is in bodyPace).
+  const f = e.actor.onGround && !e.actor.aloft ? footing(ctx, e) : null;
   const ws = Math.hypot(wx, wy);
   if (ws > 0) {
     const f = headingShare(m, Math.atan2(wy, wx) - (e.ai.yaw ?? e.angle));
@@ -33,8 +36,8 @@ export function drive(ctx: SimContext, e: Creature, wx: number, wy: number): voi
     dx *= rate / dv;
     dy *= rate / dv;
   }
-  e.vel.x += dx;
-  e.vel.y += dy;
+  e.vel.x += dx * (1 - (f?.keep ?? 0));
+  e.vel.y += dy * (1 - (f?.keep ?? 0));
   if (ws === 0 && Math.abs(e.vel.x) + Math.abs(e.vel.y) < 0.05) e.vel.x = e.vel.y = 0;
 }
 

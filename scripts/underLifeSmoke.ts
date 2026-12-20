@@ -1,9 +1,8 @@
 // Checks: every underworld biome holds life of its own (bats, cave rats and the rest by floor); flyers under a roof keep below it and perch beneath; rats carry off food, not gear
-import { check, CUBE, failures, run, STONE, world } from './matterKit';
+import { check, CUBE, failures, flatSpot, run, STONE, world } from './matterKit';
 import { arena, spawner } from './smokeKit';
 import { CONTENT, isCreature } from '../src/content';
 import type { Creature, Entity } from '../src/types';
-import type { Simulation } from '../src/sim';
 
 const place = (e: Entity, x: number, y: number, z: number): void => {
   e.pos.x = e.prev.x = x;
@@ -14,23 +13,6 @@ const creature = (e: Entity): Creature => {
   if (!isCreature(e)) throw new Error(`${e.def} is no creature`);
   return e;
 };
-/** Level land well away from everything (the terrain read from the seed), with the traveller moved there and its chunks loaded. */
-function flatSpot(sim: Simulation, me: Entity): { x: number; y: number } {
-  for (let k = 0; k < 4000; k++) {
-    const x = 12000 + (k % 60) * 170 + 0.5;
-    const y = 12000 + Math.floor(k / 60) * 170 + 0.5;
-    const g = sim.terrain.ground(x, y);
-    let flat = g > 1;
-    for (let dy = -16; dy <= 16 && flat; dy += 4) for (let dx = -16; dx <= 16 && flat; dx += 4) flat = Math.abs(sim.terrain.ground(x + dx, y + dy) - g) < 0.35;
-    if (!flat) continue;
-    place(me, x + 25, y + 25, g);
-    run(sim, 5);
-    let empty = Math.abs(sim.tiles.ground(x, y) - g) < 0.5;
-    for (let dy = -40; dy <= 40 && empty; dy += 2) for (let dx = -40; dx <= 40 && empty; dx += 2) empty = !Number.isFinite(sim.state.volume.topAt(x + dx, y + dy));
-    if (empty) return { x, y };
-  }
-  throw new Error('no level land found');
-}
 const flying = (e: Creature): boolean => e.ai.mode === 'fly' || e.ai.mode === 'land';
 
 // ---- Life below: wandering the underworld meets bats and rats, on more than one biome's floor ----------------------------------

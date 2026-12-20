@@ -1,6 +1,7 @@
 // What someone out on an errand is found doing when the party comes upon them at the spot: their camp laid, their quarry about
 import type { Entity, SimContext } from '../../types';
 import { rollLoot, thingDef } from '../../content';
+import { herdLeft, herdTake, isHerd } from '../herds';
 
 /** Laid once per errand, the first time the live world has them at the spot (arriving there, or woken there). */
 export function meetScene(ctx: SimContext, e: Entity): void {
@@ -24,7 +25,10 @@ export function meetScene(ctx: SimContext, e: Entity): void {
   if (!er.prey || !def.quarry) return;
   const hab = content.habitats.find((h) => h.thing === er.prey);
   const [lo, hi] = def.quarry;
-  for (let n = lo + rng.int(hi - lo + 1); n > 0; n--) {
+  // Only what the land still holds: a hunted-out wood shows the hunters little.
+  const herd = isHerd(ctx, er.prey);
+  const roll = lo + rng.int(hi - lo + 1);
+  for (let n = herd ? Math.min(roll, Math.floor(herdLeft(ctx, er.prey, e.pos.x, e.pos.y))) : roll; n > 0; n--) {
     for (let tries = 0; tries < 6; tries++) {
       const a = rng.range(0, Math.PI * 2);
       const d = rng.range(12, 22);
@@ -33,6 +37,7 @@ export function meetScene(ctx: SimContext, e: Entity): void {
       if (tiles.blocked(x, y) || tiles.info(x, y).liquid || (hab && tries < 5 && !hab.tiles.includes(tiles.kind(x, y)))) continue;
       const z = tiles.ground(x, y);
       ctx.spawn(er.prey, x, y, { z, prevZ: z });
+      if (herd) herdTake(ctx, er.prey, x, y, 1);
       break;
     }
   }

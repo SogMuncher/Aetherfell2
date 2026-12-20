@@ -1,5 +1,6 @@
 import { type ArmourStats, type Effect, type ItemDef, type EffectRequest, type Entity, GROUND_Z, type MaterialDef, type ReactionDef, type SimContext } from '../../types';
 import { applyToSpot } from './spotEffects';
+import { heldMeets } from '../heldReact';
 import { destroy } from './destroy';
 import { hurtLimb, limbGone, limbSpot, regrowLimbs } from './limbs';
 import { dirAngle, gearEffect, itemDef, pickRegion, rowAt, statusWeakness, takeBlows, thingDef } from '../../content';
@@ -161,6 +162,8 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
       case 'soak':
       case 'chill':
         react(ctx, e, reactions[eff.type], eff.amount, scale, mat);
+        // Fire lights what is held; water thrown or cast at a body douses it (wading and rain reach the hands by touch rows).
+        if (eff.type === 'heat' || (eff.type === 'soak' && r.source !== null)) heldMeets(ctx, e, [eff], scale);
         break;
       case 'coat':
         coatUnder(ctx, e, { ...r, effects: [eff] });

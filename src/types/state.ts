@@ -127,6 +127,8 @@ export interface SimState {
   groups?: Groups;
   /** The land realm's town records (sim/places), host only; absent until something happens at a place. */
   ledger?: Ledger;
+  /** Wild beasts left in each stretch of land (sim/herds.ts): key -> [count, tick it was last counted]; host only. */
+  herds?: Record<string, [number, number]>;
   /** The code friends join this world by while it is hosted: kept with the save, so a save host that reloads opens
    * the same door and its party finds it again. */
   partyCode?: string;

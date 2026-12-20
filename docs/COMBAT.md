@@ -83,6 +83,11 @@
   for a body falling through the surface, any body wading or swimming (a ring every `step` metres moved), and a blow whose tip
   path (`swings[dir].tip`: lowest point, dive share, tip speed) passes under it (weapon weight, reach, pace, charge).
   Ripples, spray (`render/vfx/splashEmitter.ts`) and sound read only the event. Check: `splashSmoke.ts`.
+- Held fire: a blow that meets no body puts the weapon's non-damage `effects` (a torch's heat) into the spot it strikes,
+  or, for a chop reaching below the feet, the ground in front (`meleeSurface.ts`); striking a burning spot kindles it.
+  `ItemDef.quench`/`kindle` (sim/heldReact.ts) swap the held item: touch rows with `held` (water over the hand, rain)
+  and aimed soaks put a torch out (`doused`), any heat on the body lights it (`ignited`); recipe `relight` at a fire.
+  Check: `torchFireSmoke.ts`.
 
 ## Add / change
 - Swing feel: edit a row of `combat.swings` or a weapon's handling `angles` (diagonals optional). Breakable: tile `durability`/`breaksInto`. Hard material:
@@ -91,4 +96,4 @@
 - The first-person weapon picture is render-side (see RENDER.md); combat never reads it.
 
 ## Checks
-`scripts/mechanicsSmoke.ts`, `runebookSmoke.ts`, `spellFormsSmoke.ts`, `fireSmoke.ts`, `gearSmoke.ts`, `outfitSmoke.ts`, `limbSmoke.ts`, `torchSmoke.ts`, `senseSmoke.ts`, `fallSmoke.ts` (drops onto ground, floors and water), `blowFeelSmoke.ts` (guest blows at once, wall slams, momentum, unaware).
+`scripts/mechanicsSmoke.ts`, `runebookSmoke.ts`, `spellFormsSmoke.ts`, `fireSmoke.ts`, `gearSmoke.ts`, `outfitSmoke.ts`, `limbSmoke.ts`, `torchSmoke.ts`, `torchFireSmoke.ts`, `senseSmoke.ts`, `fallSmoke.ts` (drops onto ground, floors and water), `blowFeelSmoke.ts` (guest blows at once, wall slams, momentum, unaware).

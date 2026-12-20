@@ -17,6 +17,8 @@ export interface TouchDef {
   effects: Effect[];
   /** Effects grow with the amount (harder rain soaks faster). */
   scaled?: boolean;
+  /** The effects reach what is in the hands instead of the body (rain on a torch, water over the hand). */
+  held?: boolean;
 }
 
 /** How a body reacts to heat, water and cold: which status it gets and for how long. */

@@ -1,6 +1,7 @@
 // Host: what each friend is sent, only what changed since an update they have, nearest first within a budget per update
 import type { Entity, SimState, Vec2 } from '../types';
 import { alwaysSent } from './messages';
+import { CONTENT, thingDef } from '../content';
 import { sentPlace } from './riders';
 import { type ThingRec, packJson, patchJson, recordThing, thingJson } from './wire';
 
@@ -68,6 +69,7 @@ export class ThingBook {
     for (const e of state.entities.values()) {
       if (e.dead) continue;
       const always = alwaysSent(state, e);
+      if (!always && thingDef(CONTENT, e.def).unshared) continue;
       let d2 = Infinity;
       for (const c of centers) d2 = Math.min(d2, (e.pos.x - c.x) ** 2 + (e.pos.y - c.y) ** 2);
       if (!always && d2 > reach) continue;
