@@ -5,6 +5,7 @@ import type { MiniLabel, MiniMapFrame } from '../miniMap';
 import { LEVEL_CELL } from '../raycaster/terrainLod';
 import { compile, loc } from './glUtil';
 import { GPU_TERRAIN, type GpuTerrain } from './gpuTerrain';
+import type { GpuSkyMap } from './gpuSkyMap';
 import { MINI_FS, MINI_MARKS, MINI_MOTES, MINI_VS } from './gpuMiniMapShader';
 
 /** '#rrggbb' or '#rrggbbaa' as 0..1 colour (the alpha dims it). */
@@ -30,10 +31,16 @@ export class GpuMiniMap {
   private readonly motes = new Float32Array(MINI_MOTES * 4);
   /** Names over the marks, worked out with this frame's view. */
   readonly labels: MiniLabel[] = [];
+  private clouds: GpuSkyMap | null = null;
 
   constructor(private readonly gl: WebGL2RenderingContext, private readonly terrain: GpuTerrain) {
     this.prog = compile(gl, MINI_VS, MINI_FS);
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
+  }
+
+  /** The world's cloud maps, read for the sky over the model. */
+  setClouds(c: GpuSkyMap): void {
+    this.clouds = c;
   }
 
   draw(vp0: Float32Array, eye: { x: number; y: number; z: number }, env: Env, f: MiniMapFrame | null, time: number): void {
@@ -56,7 +63,8 @@ export class GpuMiniMap {
     const floor = f.feet - f.base;
     const half = d.radius * Math.max(1.12, d.runes.radius + 0.05);
     const lo = Math.min(landLo, floor) - 0.02;
-    const hi = Math.max(landHi, d.marks.beamHeight + d.marks.orb * 3, d.motes.height) + 0.05;
+    const skyLo = d.up + d.sky.gap;
+    const hi = Math.max(landHi, d.marks.beamHeight + d.marks.orb * 3, d.motes.height, skyLo + d.sky.depth) + 0.05;
     const cx = f.x - eye.x;
     const cy = f.y - eye.y;
     const cz = f.base - eye.z;
@@ -134,6 +142,7 @@ export class GpuMiniMap {
     gl.uniform4f(loc(gl, p, 'uBeam'), d.marks.beam, d.marks.beamHeight, d.marks.beamGlow, d.marks.pulse);
     gl.uniform1f(loc(gl, p, 'uOrb'), d.marks.orb);
     gl.uniform4f(loc(gl, p, 'uYou'), Math.cos(f.angle), Math.sin(f.angle), d.marks.you, 0);
+    this.sky(f, env, skyLo, night);
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
     // The land is solid; the runes, sparks and pillars add their light over what lies behind (premultiplied).
@@ -144,6 +153,33 @@ export class GpuMiniMap {
     gl.depthFunc(gl.LESS);
     gl.disable(gl.BLEND);
     this.label(vp0, f, cx, cy, cz, k);
+  }
+
+  /** The real sky over it (units 2 and 3: the cloud maps), rain, lightning and lit windows. */
+  private sky(f: MiniMapFrame, env: Env, skyLo: number, night: number): void {
+    const gl = this.gl;
+    const p = this.prog;
+    const d = CONTENT.miniMap;
+    if (this.clouds) this.clouds.bind(p, 2);
+    else {
+      gl.uniform1i(loc(gl, p, 'uMap'), 2);
+      gl.uniform1i(loc(gl, p, 'uLump'), 3);
+      gl.uniform4f(loc(gl, p, 'uShadeS'), 0, 0, 0, 0);
+    }
+    const S = d.sky;
+    const R = d.rain;
+    const W = d.lights;
+    const on = this.clouds && f.sky ? 1 : 0;
+    gl.uniform2f(loc(gl, p, 'uAt'), f.x, f.y);
+    gl.uniform1f(loc(gl, p, 'uWk'), d.reach / d.radius);
+    gl.uniform4f(loc(gl, p, 'uSky'), S.from, S.to, skyLo, S.depth);
+    gl.uniform4f(loc(gl, p, 'uSkyLook'), on * S.opacity, on * S.shadow, 0, 0);
+    gl.uniform1i(loc(gl, p, 'uSlices'), Math.max(1, Math.min(4, Math.round(S.slices))));
+    gl.uniform4f(loc(gl, p, 'uRain'), on * R.veil, R.fall, on * R.wet, CONTENT.sky.rain.from);
+    gl.uniform3f(loc(gl, p, 'uRainCol'), R.colour[0] / 255, R.colour[1] / 255, R.colour[2] / 255);
+    gl.uniform4f(loc(gl, p, 'uLamp'), W.colour[0] / 255, W.colour[1] / 255, W.colour[2] / 255, W.glow * night);
+    gl.uniform1f(loc(gl, p, 'uLampShare'), W.share);
+    gl.uniform1f(loc(gl, p, 'uFlash'), env.flash * S.flash);
   }
 
   /** The sparks' places this frame (round its middle, metres over its base) and how bright each is: each drifts up from the

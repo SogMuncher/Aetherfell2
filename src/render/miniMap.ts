@@ -32,6 +32,8 @@ export interface MiniMapFrame {
   feet: number;
   ground: number;
   angle: number;
+  /** The realm has a sky (clouds, rain and their shadows hang over the model). */
+  sky: boolean;
   marks: readonly MiniMark[];
 }
 
@@ -69,7 +71,7 @@ export class MiniMap {
   private wasOpen = false;
   private anchor: Anchor | null = null;
   private readonly marks: MiniMark[] = [];
-  private readonly out: MiniMapFrame = { front: 0, shown: 0, x: 0, y: 0, base: 0, feet: 0, ground: 0, angle: 0, marks: this.marks };
+  private readonly out: MiniMapFrame = { front: 0, shown: 0, x: 0, y: 0, base: 0, feet: 0, ground: 0, angle: 0, sky: true, marks: this.marks };
 
   /** Moves the opening on by `dt` seconds; null while wholly closed (nothing to draw). You stand at x, y on `feet` over
    * land of height `groundHere`; those are taken as its spot when it opens. */
@@ -106,6 +108,8 @@ export class MiniMap {
     o.feet = at.feet;
     o.ground = at.ground;
     o.angle = me.angle;
+    const realm = CONTENT.realms[state.realm];
+    o.sky = !realm || realm.sky;
     this.collect(state, me, at.x, at.y, d);
     return o;
   }

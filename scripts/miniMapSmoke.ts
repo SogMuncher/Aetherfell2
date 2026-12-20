@@ -63,6 +63,21 @@ check('while opening, the base starts at your feet', Math.abs(miniBase(me.z, 0, 
   px = x + 30;
   play(d.open.seconds + 0.1);
 }
+{
+  // The real sky hangs over it: clouds from the world's own layers (storm cores rain), under a standing eye; none under rock.
+  const drawn = CONTENT.sky.layers.filter((l) => l.height >= d.sky.from && l.height <= d.sky.to);
+  check('the sky over it shows real cloud layers, rain clouds among them', drawn.length >= 2 && drawn.some((l) => l.rain), drawn.map((l) => l.name).join(','));
+  check('its clouds hang under a standing eye (1.5 m)', d.height + d.up + d.sky.gap + d.sky.depth < 1.5);
+  const open = mini.step(1 / 60, sim.state, me, px, y, me.z, me.z)?.sky;
+  const was = sim.state.realm;
+  const under = Object.keys(CONTENT.realms).find((k) => !CONTENT.realms[k]?.sky);
+  if (under) sim.state.realm = under;
+  const below = mini.step(1 / 60, sim.state, me, px, y, me.z, me.z);
+  sim.state.realm = was;
+  check('over the world it has a sky, under the land none', open === true && !!under && !!below && !below.sky);
+  mini.open = true;
+  play(d.open.seconds + 0.1);
+}
 mini.open = false;
 const sinking = play(d.close.seconds / 2);
 check('closing, it sinks back before it goes', !!sinking && sinking.shown < 1 && sinking.shown > 0);
