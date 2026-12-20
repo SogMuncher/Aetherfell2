@@ -25,7 +25,7 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     const pl = state.entities.get(u.player);
     if (!npc?.npc || npc.dead || !pl?.player) continue;
     const mood = folkMood(ctx, npc, pl);
-    const shun = mood < -0.5 ? 'Keep away from me, murderer!' : shunned(ctx, npc);
+    const shun = mood < -0.5 ? 'Keep away from me, murderer!' : shunned(ctx, npc, pl);
     if (shun) {
       ctx.emit({ type: 'say', speaker: npc.id, text: shun });
       continue;

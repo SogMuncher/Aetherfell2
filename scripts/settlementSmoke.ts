@@ -116,14 +116,14 @@ check('content validates', validateContent(CONTENT).length === 0, validateConten
     for (let t = 0; t < 20 * 120; t += 20) {
       run(sim, 20);
       for (const e of folk) {
-        const spot = e.npc?.haunts[hauntNow(CONTENT, sim.state.weather, e)];
+        const spot = e.npc?.haunts[hauntNow(CONTENT, sim.state, e)];
         if (spot && Math.hypot(spot.x - e.pos.x, spot.y - e.pos.y) < 6) reached.add(e);
       }
     }
     // Those gone off on an errand or a journey are elsewhere for good reason.
     const home2 = folk.filter((e) => !e.errand);
     const there = home2.filter((e) => reached.has(e));
-    const places = new Set(folk.map((e) => hauntNow(CONTENT, sim.state.weather, e)));
+    const places = new Set(folk.map((e) => hauntNow(CONTENT, sim.state, e)));
     check('in the morning they reach their own work places', there.length >= Math.ceil(home2.length * 0.8), `${there.length}/${home2.length} there, places ${[...places].join(',')}`);
     check('and those are not all the same place', places.size > 1);
   }

@@ -78,6 +78,14 @@ for (const raised of [false, true]) {
   if (me.actor) me.actor.sheet.skills.charisma.level = 10;
   open(tailor, 'trade');
   check(`charisma brings prices down${where}`, askOf(tailor.npc?.stock[0]?.id ?? '') < plain, `${plain}`);
+  const loc = tailor.npc?.locationId ?? 999;
+  const liked = askOf(tailor.npc?.stock[0]?.id ?? '');
+  s.ledger = { books: { ...(s.ledger?.books ?? {}), [loc]: { safety: 1, standing: -1, empty: [], log: [], kept: 0 } } };
+  open(tailor, 'trade');
+  const hated = askOf(tailor.npc?.stock[0]?.id ?? '');
+  delete s.ledger.books[loc];
+  open(tailor, 'trade');
+  check(`a bad name in their town costs you: they ask more${where}`, hated > liked, `${liked} -> ${hated}`);
   deal([{ id: 'venison', count: 1 }], [{ id: coin, count: 1 }]);
   check(`you can sell for plain coin, and they eat what they need${where}`, countItem(bagOf(tailor), 'venison') === 1 || countItem(bagOf(me), 'venison') === 0);
 

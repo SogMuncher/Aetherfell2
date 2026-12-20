@@ -94,7 +94,8 @@ export interface TalkDef {
   /** Labels of the topics and menus. */
   ask: { where: string; places: string; people: string; about: string; self: string; rumour: string; need: string; me: string; opinions: string; chat: string; back: string; farewell: string; watch: string; trade: string };
   /** Charisma: each level past the first adds `perLevel` to how kindly people answer; under `cold` they answer curtly, over `warm` gladly; `reserve` for kinds without their own. Passing the time sways them by `gain`/`loss`, once per `every` seconds. */
-  charm: { perLevel: number; reserve: readonly [number, number]; cold: number; warm: number; gain: number; loss: number; every: number };
+  charm: { perLevel: number; /** How much the party's standing in their town (-1..1) moves how a townsperson takes a traveller (talk, prices). */
+    name: number; reserve: readonly [number, number]; cold: number; warm: number; gain: number; loss: number; every: number };
   /** How someone takes you, shown in the window: the word for each regard under its number (the last covers the rest). */
   moods: readonly [number, string][];
   /** Said before an answer by tone (cold, warm); a cold person turns personal questions away with `cold.no`. */

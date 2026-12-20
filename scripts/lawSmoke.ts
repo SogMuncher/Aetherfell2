@@ -105,19 +105,23 @@ if (l && v) {
       if (c) place(c, far.x + 6, far.y + 2);
       kill(b);
       check('a killing seen: murder, the blood price owed', !!book()?.log.some((e) => e.what === 'murdered' && e.by === name) && (book()?.wanted?.[name] ?? 0) >= owed0 + L.blood);
-      check('the town will not talk to you now', !!c && shunned(ctx, c) !== null);
+      check('the town will not talk to you now', !!c && shunned(ctx, c, me) !== null);
     }
 
     // Word: another town hears of it once (news told, a caravan's word).
     const hearer = folk().find((e) => e.npc?.role !== 'guard' && e !== w);
     if (hearer && l) {
       const before = book()?.log.filter((e) => e.what === 'heardKilled').length ?? 0;
+      const owes = book()?.wanted?.[name] ?? 0;
       const n = { ...deed(ctx, 'killed', me, w), place: 'Elsewhere' };
       hear(ctx, hearer, n);
       hear(ctx, hearer, n);
       run(sim, 2);
       const after = book()?.log.filter((e) => e.what === 'heardKilled').length ?? 0;
       check('a place told of a killing elsewhere thinks less of you, once', after === before + 1);
+      check('word of it puts a price on your head there, for its watch to collect', (book()?.wanted?.[name] ?? 0) === owes + (CONTENT.places['heardKilled']?.bounty ?? 0) && (CONTENT.places['heardKilled']?.bounty ?? 0) > 0, `${owes} -> ${book()?.wanted?.[name]} (once)`);
+      const g2 = folk().find((e) => e.npc?.role === 'guard');
+      check('a guard you owe still hears you out (to take the silver)', !!g2 && shunned(ctx, g2, me) === null);
       const band: Band = { id: 99, kind: 'caravan', name: 'Test train', home: { x: 0, y: 0 }, needs: {}, journey: 'haul', stage: 'there', from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, start: 0, end: 0, size: 3 };
       passWord(ctx, band, l.id);
       check('a caravan takes on a town\'s fresh bad news', (band.word ?? []).some((x) => x.what === 'killed' && x.by === name), JSON.stringify(band.word ?? []));

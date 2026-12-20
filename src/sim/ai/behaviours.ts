@@ -130,7 +130,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     if (s.me.actor?.working) return go(s, 'idle', null);
     const { rng } = s.ctx;
     const ai = s.me.ai;
-    const at = hauntNow(s.ctx.content, s.ctx.state.weather, s.me);
+    const at = hauntNow(s.ctx.content, s.ctx.state, s.me);
     const spot = n.haunts[at] ?? n.home;
     // Under a roof they keep to a step or two; in the open they potter about more.
     const roofed = s.ctx.tiles.loaded(spot.x, spot.y) && s.ctx.state.volume.topAt(spot.x, spot.y) > s.ctx.tiles.ground(spot.x, spot.y) + 2;

@@ -115,7 +115,7 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
     if ((state.tick + e.id) % 20 !== 0 || e.dead || !isCreature(e) || !barksOf(content, e) || !near(e.pos.x, e.pos.y, R.heard)) continue;
     const follower = isFollower(content, e);
     const doing = e.ai.doing ?? '';
-    const place = e.ai.doing === 'routine' ? hauntNow(content, state.weather, e) : '';
+    const place = e.ai.doing === 'routine' ? hauntNow(content, state, e) : '';
     // First seen: what it is already doing is no news.
     const b = (e.ai.bark ??= { at: -1e9, doing, place, follower, loot: -1, greet: -1e9 });
     const foe = e.ai.target !== null ? state.entities.get(e.ai.target) : undefined;

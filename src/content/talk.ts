@@ -3,7 +3,7 @@ import type { TalkDef } from '../types';
 
 export const TALK: TalkDef = {
   ask: { where: 'Where is...', places: 'A place in town', people: 'Someone in town', about: 'Tell me about...', self: 'Yourself', rumour: 'News and rumours', need: 'What do you need?', me: 'What do you make of me?', opinions: 'What do you think of...', chat: 'Pass the time.', back: 'Something else.', farewell: 'Farewell.', watch: 'Open the gate for me.', trade: 'Let us trade.' },
-  charm: { perLevel: 0.04, reserve: [0, 0.4], cold: -0.05, warm: 0.35, gain: 0.06, loss: 0.04, every: 120 },
+  charm: { perLevel: 0.04, name: 0.6, reserve: [0, 0.4], cold: -0.05, warm: 0.35, gain: 0.06, loss: 0.04, every: 120 },
   moods: [[-0.5, 'hostile'], [-0.05, 'guarded'], [0.15, 'civil'], [0.35, 'friendly'], [Infinity, 'warm']],
   tone: {
     cold: ['Hmph. ', 'If you must know: ', 'Make it quick. ', '*sigh* ', 'Fine. '],

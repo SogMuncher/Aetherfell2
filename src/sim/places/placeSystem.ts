@@ -56,6 +56,7 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   if (def.buries && b.dead) b.dead = b.dead.filter((d) => d.name !== n.by);
   if (b.dead && !b.dead.length) delete b.dead;
   if (def.wanted !== undefined && n.by !== undefined) owe(b, n.by, def.wanted ? (n.fine ?? 0) : 0);
+  if (def.bounty && n.by !== undefined) owe(b, n.by, def.bounty);
   if (n.goods?.length || def.take || def.coin || n.pay) moveGoods(ctx, n, def);
   if (!def.told) return;
   const day = state.weather.day;
