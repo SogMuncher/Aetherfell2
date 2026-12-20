@@ -6,6 +6,7 @@ import type { Entity, InputSnapshot, SimEvent } from '../src/types';
 import { countItem, emptyInput, shapeByte } from '../src/types';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
+import { RideTurn } from '../src/render/rideTurn';
 
 const { sim, me } = world();
 let seq = 0;
@@ -248,6 +249,25 @@ for (let i = 0; i < 600 && !spread; i++) {
   spread = [1, -1].some((dx) => s.volume.cellGet('fire', cell.x + dx, cell.y, cell.z) > 0);
 }
 check('fire on a ship spreads to the timbers beside it', spread);
+
+{
+  // The game's view follows the deck: each frame the craft's turn is added to the mouse's look, as main.ts does.
+  stand(10, 5, 4.5);
+  if (wheel.control) wheel.control.v = 0.6;
+  run(sim, 10);
+  const view = new RideTurn();
+  let look = me.angle;
+  const from = ship.angle;
+  const lookFrom = me.angle;
+  for (let i = 0; i < 20; i++) {
+    look += view.follow(s, me.id, 0.5);
+    run(sim, 1, () => ({ yaw: look }));
+  }
+  look += view.follow(s, me.id, 1);
+  const shipTurn = Math.atan2(Math.sin(ship.angle - from), Math.cos(ship.angle - from));
+  const viewTurn = Math.atan2(Math.sin(look - lookFrom), Math.cos(look - lookFrom));
+  check('a rider\'s view turns with the ship under them', Math.abs(shipTurn) > 0.05 && Math.abs(viewTurn - shipTurn) < 0.01 && Math.abs(me.angle - look) < Math.abs(shipTurn), `ship ${shipTurn.toFixed(3)} view ${viewTurn.toFixed(3)} rad`);
+}
 
 console.log(failures() === 0 ? 'craft checks passed' : `${failures()} craft checks FAILED`);
 if (failures() > 0) throw new Error('craft checks failed');

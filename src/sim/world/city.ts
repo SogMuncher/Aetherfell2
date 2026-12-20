@@ -230,5 +230,5 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
   const mouths = wall.gates.map((g) => ({ x: g.x + outward(g.side).x * OUT, y: g.y + outward(g.side).y * OUT }));
   // Where buildings stand was only for laying them out: the plan's own closures would otherwise keep it (MBs a city).
   taken.release();
-  return { plan, houses, paint, radius: o.max + 14, square: { x: cx, y: cy + Math.floor(P * 0.6) }, gathers: [{ x: cx, y: cy, r: P - 2, w: P }, ...map.quarters.map((q) => ({ x: q.x, y: q.y, r: q.kind.plaza - 1, w: q.kind.plaza })), ...groundGathers(grounds)], mouths, footprint, gates: wall.gates.map((g) => ({ x: g.x, y: g.y })), signs, streets, districtAt: map.at, grounds: grounds.map((g) => ({ name: g.def.name, x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1 })) };
+  return { plan, houses, paint, radius: o.max + 14, square: { x: cx, y: cy + Math.floor(P * 0.6) }, gathers: [{ x: cx, y: cy, r: P - 2, w: P }, ...map.quarters.map((q) => ({ x: q.x, y: q.y, r: q.kind.plaza - 1, w: q.kind.plaza })), ...groundGathers(grounds)], stores: [{ x: cx, y: cy - P + 2 }, ...map.quarters.map((q) => ({ x: q.x, y: q.y - q.kind.plaza + 2 }))], mouths, footprint, gates: wall.gates.map((g) => ({ x: g.x, y: g.y })), signs, streets, districtAt: map.at, grounds: grounds.map((g) => ({ name: g.def.name, x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1 })) };
 }

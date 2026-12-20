@@ -167,7 +167,7 @@ export const RULES: RulesDef = {
   carry: { base: 30, perMight: 4, perLabour: 3, xp: 0.06 },
   crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20, placeReach: 3.5, kitDistance: 3, stroke: 14, grade: { crude: 0.35, fine: 3, master: 6 }, misfire: { base: 0.15, perStrength: 0.12, perLevel: 0.05, radius: 2.5 } },
   places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, reach: 60, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
-    goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, pang: 0.25, bite: 0.6, price: [0.75, 1.8] },
+    goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, bite: 0.6, price: [0.75, 1.8] },
     quests: { fresh: 3, stale: 4, reach: 14 } },
   law: { see: 18, dark: 0.45, fine: 3, least: 10, blood: 250, call: 70, wait: 25, shun: -0.5, carry: 3, every: 40, heard: { killed: 'heardKilled', pilfered: 'heardThieved' }, deeds: { murdered: 'killed', thieved: 'pilfered' }, watch: ['guard'] },
   after: {

@@ -1,4 +1,5 @@
 // THE LAW: a town's things and folk are its own; what its people see a traveller do, that town judges (and its watch comes), what nobody saw is nothing (a killing is a body found), and other towns hear of it by word.
+import { purseOf } from '../src/sim/stores';
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
 import { hear, deed } from '../src/sim/social/news';
@@ -67,10 +68,10 @@ if (l && v) {
     // Paid.
     const purse0 = countItem(bagOf(me), CONTENT.rules.currency);
     addItem(bagOf(me), CONTENT.rules.currency, owed + 5);
-    const coin0 = book()?.coin ?? 0;
+    const coin0 = purseOf(sim.state, CONTENT, l?.id ?? -1);
     const said = payFine(ctx, guard, me);
     run(sim, 2);
-    check('paying squares it: nothing owed, the guard stands down, silver into the purse', said === CONTENT.talk.law.paid && !book()?.wanted && !guard.ai?.arrest && (book()?.coin ?? 0) === coin0 + owed && countItem(bagOf(me), CONTENT.rules.currency) === purse0 + 5);
+    check('paying squares it: nothing owed, the guard stands down, silver into the purse', said === CONTENT.talk.law.paid && !book()?.wanted && !guard.ai?.arrest && purseOf(sim.state, CONTENT, l?.id ?? -1) === coin0 + owed && countItem(bagOf(me), CONTENT.rules.currency) === purse0 + 5);
     // Not paid: time up, they fight.
     takeAt(spot.x, spot.y);
     run(sim, L.every + 1);

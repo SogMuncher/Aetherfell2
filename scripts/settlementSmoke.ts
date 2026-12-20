@@ -111,13 +111,18 @@ check('content validates', validateContent(CONTENT).length === 0, validateConten
     check('villagers never end up inside a wall', wallTicks === 0, `${wallTicks} wall ticks`);
     // In the morning each goes to the place their job names (the smithy, the square, the fields...), round houses and through doors.
     sim.state.weather.time = 0.35;
-    run(sim, 20 * 90);
+    // Each must get there at some point; once there a body may still step off to the store for food or stock.
+    const reached = new Set<Entity>();
+    for (let t = 0; t < 20 * 120; t += 20) {
+      run(sim, 20);
+      for (const e of folk) {
+        const spot = e.npc?.haunts[hauntNow(CONTENT, sim.state.weather, e)];
+        if (spot && Math.hypot(spot.x - e.pos.x, spot.y - e.pos.y) < 6) reached.add(e);
+      }
+    }
     // Those gone off on an errand or a journey are elsewhere for good reason.
     const home2 = folk.filter((e) => !e.errand);
-    const there = home2.filter((e) => {
-      const spot = e.npc?.haunts[hauntNow(CONTENT, sim.state.weather, e)];
-      return !!spot && Math.hypot(spot.x - e.pos.x, spot.y - e.pos.y) < 6;
-    });
+    const there = home2.filter((e) => reached.has(e));
     const places = new Set(folk.map((e) => hauntNow(CONTENT, sim.state.weather, e)));
     check('in the morning they reach their own work places', there.length >= Math.ceil(home2.length * 0.8), `${there.length}/${home2.length} there, places ${[...places].join(',')}`);
     check('and those are not all the same place', places.size > 1);

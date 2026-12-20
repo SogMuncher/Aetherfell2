@@ -57,8 +57,10 @@ export interface RoleDef {
   greeting: string;
   /** What they keep on the rack (filled again from their place's store). */
   stock: ItemStack[];
-  /** What their work adds to their place's store each day (a farmer's bread, a brewer's cider). */
+  /** What their work adds to their place's store: carried there by hand when seen (a farmer's grain), a day's worth by the clock for time unseen. */
   yields?: ItemStack[];
+  /** What they carry for their work from the start (a farmer's sickle): in the bag, taken in hand for the job. */
+  tools?: readonly ItemId[];
   /** Their yield grows in the place's fields: burnt rows not yet sown again cut it (rules.places.goods.field). */
   fields?: true;
   /** Work they may offer; each person of the job offers one of these. */

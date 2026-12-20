@@ -25,6 +25,8 @@ export interface CityPlan {
   square: { x: number; y: number };
   /** The heart's plaza and each quarter's, as gathering places. */
   gathers: GatherSpot[];
+  /** A common store at the edge of each of those plazas. */
+  stores: Pt[];
   /** Where the streets leave the gates: roads from the world meet the city here. */
   mouths: { x: number; y: number }[];
   /** The ground each ward covers (cells), and where its wall's gates open: for things that must fit round a city (water, ports). */

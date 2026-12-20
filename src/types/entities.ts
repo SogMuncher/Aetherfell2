@@ -139,6 +139,8 @@ export interface AiData {
   trek?: Vec2;
   /** Come to trade: the person of the place it deals with, what it sells and what it buys (sim/social/visits.ts). */
   deal?: { with: number; sells: readonly ItemId[]; buys: readonly ItemId[] };
+  /** Work done by hand (sim/ai/chores.ts): reaping a crop at `x`,`y`, hauling `item` to the store `store`, or fetching `n` of it from there back to the rack. */
+  chore?: { job: 'reap' | 'haul' | 'fetch'; x: number; y: number; item?: ItemId; n?: number; store?: number; got?: true; until: number };
   /** The watch: come to traveller `who`, who owes their place `fine` silver, until tick `until` (then fight them); `said` once it has told them. */
   arrest?: { who: number; fine: number; until: number; said?: true };
   /**
@@ -146,7 +148,7 @@ export interface AiData {
    * something to go and look at, a body to bury (`name`; its grave at `gx, gy`) or a burnt spot to mend (`shape`, `tile`).
    * `at` is when it got there (work timed from it); dropped at tick `until` whatever came of it.
    */
-  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'perform' | 'watch'; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true };
+  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'perform' | 'watch'; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). */ item?: ItemId; from?: number; got?: true };
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
   /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */
@@ -294,4 +296,6 @@ export interface Entity {
   tether?: TetherData;
   /** What is kept in it (a hold, a chest you can fill). */
   stored?: ItemStack[];
+  /** A common store: tick its place last caught up the work done there unseen (sim/places/placeGoods.ts). */
+  fed?: number;
 }
