@@ -44,8 +44,13 @@ export class WorkDust {
     const d = fx('crafted');
     const glint: BurstDef = made === undefined ? d : { ...d, colourTo: made };
     const ahead = e.entity === localId ? HANDS.own : HANDS.ahead;
-    // What was made glints at the hands; a piece placed glints where it now stands, with a settling puff of its own stuff.
+    // What was made glints at the hands; a piece placed glints where it now stands, with a settling puff of its own stuff (a rising kit's course only puffs).
     const at = e.type === 'placed' ? e : undefined;
+    if (at?.course) {
+      const puff = tint(fx('workDust'), stuff);
+      for (let i = 0; i < puff.count * 3; i++) out.one(puff, at.x + (Math.random() - 0.5) * 3, at.y + (Math.random() - 0.5) * 3, at.z, (Math.random() - 0.5) * puff.speed, (Math.random() - 0.5) * puff.speed, Math.random() * puff.speed * 0.5);
+      return;
+    }
     const [x, y, z] = at ? [at.x, at.y, at.z] : [who.pos.x + Math.cos(who.angle) * ahead, who.pos.y + Math.sin(who.angle) * ahead, who.z + HANDS.up];
     for (let i = 0; i < d.count; i++) {
       const a = Math.random() * Math.PI * 2;

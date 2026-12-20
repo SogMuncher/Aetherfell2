@@ -95,6 +95,8 @@ export class ViewModel {
       this.kick.landed(clamp((e.power ?? 0) + Math.min(0.6, e.damage / 40) + (e.hold ?? 0) * 0.08, 0, 1.4) * ring);
     } else if (e.type === 'hit' && e.target === localId && (e.blocked || e.parried)) {
       this.kick.caught(e, me.angle);
+    } else if (e.type === 'placed' && e.entity === localId && !e.course) {
+      this.kick.setDown();
     } else if (e.type === 'strike' && e.source === localId) {
       this.kick.landed(clamp(e.power, 0, 1.2) * ring);
     } else if (e.type === 'thrown' && state.entities.get(e.entity)?.thrownBy === localId) {

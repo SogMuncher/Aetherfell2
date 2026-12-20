@@ -69,7 +69,7 @@ export type SimEvent =
   /** A recipe was finished (sim/rpg/crafting.ts). */
   | { type: 'crafted'; entity: number; recipe: string; x: number; y: number }
   /** A building piece was placed (laid, paved, raised or set down) by `entity`: `x`,`y`,`z` the middle of what now stands. */
-  | { type: 'placed'; entity: number; recipe: string; x: number; y: number; z: number }
+  | { type: 'placed'; entity: number; recipe: string; x: number; y: number; z: number; course?: boolean }
   /** Taken from a store in a guarded home that is not theirs: `owner` is the home's first owner (a player id). */
   | { type: 'stole'; entity: number; owner: string; x: number; y: number }
   /** A traveller took something belonging to a place (a thing it set out, `site`): theft if its folk see it (sim/social/law.ts). */

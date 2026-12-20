@@ -54,7 +54,8 @@ export class WorkSounds {
     const sound = soundOf(madeMaterial(CONTENT, r));
     if (ev.type === 'placed') {
       // A piece set in place lands with its weight, and settles with a second, softer knock.
-      const mass = r.makes.thing || r.makes.structure ? 160 : r.makes.ground ? 25 : 60;
+      // A rising kit's course knocks home as timbers and stones do, not with the whole building's weight.
+      const mass = ev.course ? 70 : r.makes.thing || r.makes.structure ? 160 : r.makes.ground ? 25 : 60;
       strike(e, out, t, sound, { strength: jit(0.6, 0.15), mass });
       strike(e, out, t + jit(0.07, 0.3), sound, { strength: 0.2, mass: mass * 0.6 });
       return;

@@ -70,6 +70,7 @@ export const VIEWMODEL: ViewmodelDef = {
     shiver: 0.004,
   },
   kick: { stiff: 260, damp: 14, push: 0.07, twist: 0.35 },
+  place: { push: 0.06, dip: 0.045 },
   // A caught blow pushes the guard the way it travelled: a sweep to the attacker's left comes from your left and shoves right, a chop drives it down, a thrust back at you.
   // Diagonals left out are the mix of their neighbours, read at the blow's analog angle.
   block: {
