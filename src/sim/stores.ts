@@ -83,10 +83,10 @@ export function storeNear(state: SimState, c: Content, place: number, x: number,
   return best;
 }
 
-/** All that a place's stores standing in the world now hold, together. */
-export function goodsOf(state: SimState, c: Content, place: number): ItemStack[] {
+/** All that a place's stores standing in the world now hold, together (`all`: those out of sight too). */
+export function goodsOf(state: SimState, c: Content, place: number, all = false): ItemStack[] {
   const out: ItemStack[] = [];
-  for (const e of storesOf(state, c, place)) if (state.entities.get(e.id) === e) for (const s of e.stored ?? []) addItem(out, s.id, s.count);
+  for (const e of storesOf(state, c, place)) if (all || state.entities.get(e.id) === e) for (const s of e.stored ?? []) addItem(out, s.id, s.count);
   return out;
 }
 

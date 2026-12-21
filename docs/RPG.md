@@ -170,16 +170,17 @@
   only, saved with the land realm, never on the wire. A safe place gives an empty seat to a newcomer (`settle`: the seat
   goes back on `Location.dropped`, `Location.kin` gives them a new name). Folk tell its fresh events (`social/placeTalk.ts`,
   rumours) and greet by its mood (`talk.town`). Check: `placeSmoke.ts`.
-  Newcomers come faster the more seats stand empty (`settle.each`); a raid that goes badly far off is `repelled`.
+  Newcomers come faster the more seats stand empty (`settle.each`), slower below `settle.safety` (by how safe it feels, never shut out); a raid that goes badly far off is `repelled`.
   Long world run (no player, many game days, a day-by-day record, story log and a healthy-world verdict):
   `node scripts/soakRun.mjs soakWorld <seed> <days> [hop] [out]` (`soakJudge.ts` is the list; `soakVerdict` re-judges a record).
 - Town stores (`sim/stores.ts`, `sim/places/placeGoods.ts`, `rules.places.goods`): a place's store is real chests, things with
   `store.common` (`storehouse`, population `at: 'store'`: by a village's square, by a city's heart and each quarter's plaza,
   `SiteLayout.stores`), holding its food, wares and silver (the purse: `purseOf`). Folk take from and put in only by hand
   (`sim/ai/chores.ts`, behaviour `chores`, `ai.chore`): by day only (night puts a chore down) reap ripe crops near their haunt with the tool for them (role `tools`),
-  pick up what fell, haul their role's `yields` to the nearest store with one in hand, and fetch what their rack lacks
+  pick up what fell, haul their role's `yields` (and food past `goods.own` portions: bought off a traveller or the party) to the nearest store with one in hand, and fetch what their rack lacks
   (`rackWants`: role stock + recipe inputs) back to it in hand; crafters work only from the rack. Each store catches up only
-  time nobody saw (`fed` gap over `unseen` hours, at most `most` days, its nearest folk): yields in, `eat` a day, racks filled.
+  time nobody saw (`fed` gap over `unseen` hours, at most `most` days, its nearest folk; a place out of sight, folk asleep in
+  memory, a day at a time): yields in, makers' `trade.make` recipes (a baker's grain to bread) up to `keep` a day for what is short, `eat` a day, racks filled.
   Notes move goods and silver in the stores themselves (asleep too): errand finds and trade goods in, raids `take` a share.
   Prices (`social/trade.ts`) times `scarcity` over the stores standing now. Robbing a store is a `took` like any. Check: `goodsSmoke.ts`.
 - Event quests (`sim/places/placeQuests.ts`, rows in `content/eventQuests.ts`, `rules.places.quests`): at upkeep a place
@@ -195,11 +196,11 @@
   `looted`), on the road members with `ai.trek`; `live` holds their ids. A caravan seen to a stop sets `seen`; `escort`
   event quests (on `caravanTrade`) are done on the next stop seen, lost if it got there alone.
 - Visits that trade (`sim/groupGoods.ts`, `sim/social/visits.ts`, `JourneyDef.cargo/buys`, `rules.groups.deal`): a trade or
-  haul journey sets out with real goods (`Group.cargo`, rolled from `cargo.goods`); up close they are in its people's bags
+  haul journey sets out with real goods (`Group.cargo`: `loadCargo` takes up to `rules.groups.spare` of each kind out of its home town's stores, most-held first; a home never raised yet rolls its seed stock), bound by `draw` for big places (area / distance²); up close they are in its people's bags
   (`handOut`, back on the record at fold: `gather`). There, each goer gets `ai.deal` with a seller of the place nearest where
   it came in (a role with stock), walks up, offers aloud (`talk.trade.visit`) and barters through the trade box rules: its
-  goods for the seller's coin at the seller's bid, then buys what it came for. Far off the note carries the goods into the
-  store (no `bring` any more). Checks: `bandLiveSmoke`, `bandSmoke`, `goodsSmoke`.
+  goods for the seller's coin at the seller's bid, then buys what it came for, never what the place is short of. Far off the note carries the goods into the
+  store (no `bring` any more). Raiders `waylay` caravans (`to: 'prey'`, `takes` a share of the cargo; the town it was bound for hears its `fails` note). A journey with `apart` days never picks a place another group is bound for on it or that had one lately, and one finding it under `wary` on arrival turns back. Checks: `bandLiveSmoke`, `bandSmoke`, `goodsSmoke`.
 - Fields (check `fieldSmoke.ts`): a village layout's `fields` lays plots (`site.fields`, `villageFields`) of `crop` rows with
   `between` furrows; farmers' routine word `field` puts them in one by day, where they reap (chores). A `sown` tile burnt,
   or cut where its ground has no `later` (wheat reaps to `reaped` earth), is kept in `b.burnt` as its furrow and sown

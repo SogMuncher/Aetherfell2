@@ -190,7 +190,7 @@ export const RULES: RulesDef = {
     paces: { rush: { name: 'Rush it', time: 0.6, grade: -0.75 }, care: { name: 'Take your time', time: 1.6, grade: 0.6 } },
     misfire: { base: 0.15, perStrength: 0.12, perLevel: 0.05, radius: 2.5, burst: 0.5 } },
   places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, reach: 60, keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
-    goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, bite: 0.6, price: [0.75, 1.8] },
+    goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, own: 2, bite: 0.6, price: [0.75, 1.8] },
     quests: { fresh: 3, stale: 4, reach: 14 } },
   law: {
     see: 18, dark: 0.45, least: 10, hush: 600, again: 'fined', call: 70, wait: 25, shun: -0.5, carry: 3, every: 40,
@@ -214,6 +214,7 @@ export const RULES: RulesDef = {
   },
   groups: {
     every: 20,
+    spare: 0.5,
     // Ground bands fold by rules.awake (200): past it their people would stand frozen. How many are about is the `bodies` budget, nearest first.
     ways: { sky: { show: 300, fold: 420, most: 10, call: 260, talk: 3000 }, ground: { show: 170, fold: 200, most: 12, call: 60, talk: 1500 } },
     bodies: 90,
