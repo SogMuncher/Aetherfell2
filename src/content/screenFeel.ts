@@ -1,5 +1,5 @@
 // How your whole view feels when your body is in trouble: badly hurt (colour drains, the edges beat red with your heart)
-// and freezing (frost creeps in from the edges, melting back by a fire). Read by render/screenFeel.ts, drawn in gpuPost.
+// freezing (frost creeps in from the edges, melting back by a fire) and worn down by need (dull colours, heavy dark edges, eyes that droop). Read by render/screenFeel.ts, drawn in gpuPost.
 import type { ScreenFeelDef } from '../types';
 
 export const SCREEN_FEEL: ScreenFeelDef = {
@@ -27,5 +27,14 @@ export const SCREEN_FEEL: ScreenFeelDef = {
     grain: 9, cover: 0.8, colour: [212, 232, 255],
     /** How often the land and nearby fires are looked at (seconds). */
     every: 0.25,
+  },  weary: {
+    /** How worn each need status leaves you (the worst counts); starving, exhausted and freezing weigh most. */
+    statuses: { hungry: 0.2, tired: 0.25, shivering: 0.15, starving: 0.6, exhausted: 0.7, freezing: 0.5 },
+    rise: 0.3, fall: 0.6,
+    /** Colour drained at full, dark edge strength and how far in it reaches, and its slow breathing (breaths a minute). */
+    drain: 0.4, edge: 0.55, reach: 0.3, breath: 9,
+    /** From this much worn the eyes droop shut now and then: about every `every` s, for `length` s, darkness reaching in to `reach`. */
+    droop: { from: 0.5, every: 9, length: 1.6, reach: -0.6 },
+    colour: [6, 5, 8],
   },
 };

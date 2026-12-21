@@ -80,10 +80,10 @@ for (const raised of [false, true]) {
   check(`charisma brings prices down${where}`, askOf(tailor.npc?.stock[0]?.id ?? '') < plain, `${plain}`);
   const loc = tailor.npc?.locationId ?? 999;
   const liked = askOf(tailor.npc?.stock[0]?.id ?? '');
-  s.ledger = { books: { ...(s.ledger?.books ?? {}), [loc]: { safety: 1, standing: -1, empty: [], log: [], kept: 0 } } };
+  s.ledger = { books: { ...(s.ledger?.books ?? {}), [loc]: { safety: 1, standing: { [me.player?.name ?? '']: -1 }, empty: [], log: [], kept: 0 } } };
   open(tailor, 'trade');
   const hated = askOf(tailor.npc?.stock[0]?.id ?? '');
-  delete s.ledger.books[loc];
+  if (s.ledger) delete s.ledger.books[loc];
   open(tailor, 'trade');
   check(`a bad name in their town costs you: they ask more${where}`, hated > liked, `${liked} -> ${hated}`);
   deal([{ id: 'venison', count: 1 }], [{ id: coin, count: 1 }]);

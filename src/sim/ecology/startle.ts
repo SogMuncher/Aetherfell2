@@ -1,6 +1,7 @@
-// Every creature hears the moments loud enough to reach it (rules.senses.loud): `startle` brains bolt, others go to see what a noise they could not see was
-import type { BrainDef, Entity, SimContext, SimEvent } from '../../types';
+// Every creature hears the moments loud enough to reach it (rules.senses.loud, its kind's ears, muffled by walls and shut doors): `startle` brains bolt, others go to see what a noise they could not see was
+import type { BrainDef, Entity, SimContext, SimEvent, TileInfo } from '../../types';
 import { feelingOf, isCreature, thingDef, wornWeight } from '../../content';
+import { facingShare } from '../sight';
 
 const heeds = new WeakMap<BrainDef, boolean>();
 const heedful = (b: BrainDef): boolean => {
@@ -29,6 +30,24 @@ function loudness(ctx: SimContext, ev: SimEvent): number {
   return Math.min(S.step.most, m * speed * (1 + wornWeight(ctx.content, e.worn) * S.step.worn) * (S.step.ground[ev.surface] ?? 1) * (e.actor?.crouch ? S.step.crouch : 1));
 }
 
+/** Keenest ears of any kind: how far round a noise listeners are looked for. */
+const keenest = new WeakMap<object, number>();
+function keenestEars(ctx: SimContext): number {
+  let v = keenest.get(ctx.content.brains);
+  if (v === undefined) keenest.set(ctx.content.brains, (v = Math.max(1, ...Object.values(ctx.content.brains).map((b) => b.senses.ears))));
+  return v;
+}
+
+/** How far a noise `far` m loud carries to a listener with these ears at (x, y, z): cut by what stands between (rules.senses.through). */
+export function heardReach(ctx: SimContext, far: number, ears: number, x: number, y: number, z: number, ev: { x: number; y: number }, ez: number): number {
+  const { materials, rules } = ctx.content;
+  const through = (stuff: TileInfo | null): number => rules.senses.through[materials[stuff?.material ?? '']?.sound ?? 'stone'] ?? 1;
+  const reach = far * ears;
+  const d = Math.hypot(x - ev.x, y - ev.y);
+  if (d > reach) return 0;
+  return reach * ctx.matter.muffle(ev.x, ev.y, ez, x, y, z, through, d / reach);
+}
+
 /** Runs after every other system of the tick has had its say, so every noise of the tick is heard. */
 export function startle(ctx: SimContext): void {
   const sides = ctx.state.factions;
@@ -38,14 +57,15 @@ export function startle(ctx: SimContext): void {
     if (far <= 0) continue;
     const who = makers(ev);
     const ez = ('z' in ev && typeof ev.z === 'number' ? ev.z : ctx.tiles.ground(ev.x, ev.y)) + 0.8;
-    for (const o of ctx.query.near(ev.x, ev.y, far)) {
+    for (const o of ctx.query.near(ev.x, ev.y, far * keenestEars(ctx))) {
       if (!isCreature(o) || o.dead || o.ai.mode === 'fly') continue;
       // Its own blows and cries do not frighten it.
       if (who.includes(o.id)) continue;
       const brain = ctx.content.brains[thingDef(ctx.content, o.def).brain ?? ''];
       if (!brain) continue;
       const d = Math.hypot(o.pos.x - ev.x, o.pos.y - ev.y);
-      if (d > far) continue;
+      const eye = o.z + thingDef(ctx.content, o.def).body.height * 0.85;
+      if (d > heardReach(ctx, far, brain.senses.ears, o.pos.x, o.pos.y, eye, ev, ez)) continue;
       if (brain.startle !== undefined) {
         if (!o.ai.startled && d <= brain.startle) {
           o.ai.startled = { x: ev.x, y: ev.y };
@@ -63,9 +83,8 @@ export function startle(ctx: SimContext): void {
         h.at = ctx.state.tick;
         continue;
       }
-      // What it can see happen it already knows of; only the unseen draws it over.
-      const eye = o.z + thingDef(ctx.content, o.def).body.height * 0.85;
-      if (ctx.matter.clearLine(o.pos.x, o.pos.y, eye, ev.x, ev.y, ez)) continue;
+      // What it can see happen (ahead of it, nothing in the way) it already knows of; only the unseen draws it over.
+      if (facingShare(ctx, o, brain.senses, ev.x, ev.y) >= 1 && ctx.matter.clearLine(o.pos.x, o.pos.y, eye, ev.x, ev.y, ez)) continue;
       o.ai.heard = { x: ev.x, y: ev.y, at: ctx.state.tick };
       o.ai.think = 0;
     }

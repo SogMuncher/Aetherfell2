@@ -3,7 +3,7 @@ import type { SwingDir } from './input';
 import type { FactionId, RealmId, StatusId, ThingId } from './defs';
 
 /** Kinds of harm. Materials scale each one (stone shrugs off cuts, wood hates fire). */
-export type DamageKind = 'cut' | 'blunt' | 'pierce' | 'fire' | 'cold' | 'poison' | 'fall' | 'magic' | 'shock';
+export type DamageKind = 'cut' | 'blunt' | 'pierce' | 'fire' | 'cold' | 'poison' | 'fall' | 'magic' | 'shock' | 'want';
 export const DAMAGE_KINDS: readonly DamageKind[] = ['cut', 'blunt', 'pierce', 'fire', 'cold', 'poison', 'fall', 'magic', 'shock'];
 
 /**
@@ -72,4 +72,6 @@ export interface EffectRequest {
   spare?: FactionId;
   /** Never affects this entity (the caster of an area). */
   exclude?: number;
+  /** The slow, steady harm of a status on the body (bleeding, starving): it does not break off eating, drinking or reading. */
+  ache?: true;
 }

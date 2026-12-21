@@ -77,7 +77,7 @@
   paths treat a shut stuck door as wall. Biomes place them by data: `doors.linked` rows (tile, share, deep, `by` = what
   works it, `at: 'door'` = in the corridor beyond), `underFurnish.linkDoors` links one per door. Pictures `<sprite>On`. `linkSmoke.ts`.
   **Depth and air**: scatter rows and habitats take `deep`/`shallow` (`tiles.depth`, 0 on the surface); deep rows add bigger
-  bands, covens and the blind `paleHunter` (brain `listener`: touch-range sight, hears far, heeds noise, faction `deep`);
+  bands, covens and the blind `paleHunter` (brain `listener`: senses = short all-round touch, keen ears, follows prints by nose; faction `deep`);
   lamps thin out deep; wolves only near cave mouths, rats in cellars. `UnderBiomeDef.air {heat, damp}` (else
   `lattice.air`, warmer by `deep` at full depth) is the air below: `feltCold.landChill` reads it everywhere underground.
   **Depth** (`underDepth.ts`, `lattice.depth.far`): 0 at a place's stair down, 1 far from every one; read from the seed

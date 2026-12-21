@@ -217,6 +217,8 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   }
   if (dmg <= 0) return;
   e.hp -= dmg;
+  // A status's slow ache does not break off eating or reading; a blow does.
+  if (r.ache && e.actor?.using) e.actor.using.hp -= dmg;
   if (def.bleeds) {
     const b = ctx.content.rules.bleed;
     coatUnder(ctx, e, { target: { kind: 'entity', id: e.id }, effects: [{ type: 'coat', liquid: 'blood', amount: Math.min(b.most, dmg * b.perDamage) }], source: null, from: null });

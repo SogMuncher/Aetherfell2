@@ -1,6 +1,8 @@
 // Barks: talkers blurt out a line when their brain changes plan or something happens to or near them (lines are data)
 import type { AiData, Content, Entity, SimContext, SimSystem } from '../../types';
 import { feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, pressing, thingDef } from '../../content';
+import { alarmOf, sensesOf } from '../sight';
+import { sees } from '../witness';
 
 /**
  * One generic system for every talker (a thing with `speech.barks`): the moment word ('hurt', 'do.flee', 'go.home',
@@ -111,6 +113,7 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
   }
   // Once a second each talker looks at its own plan.
   const night = isDark(content, state.realm, state.weather.time);
+  const A = content.rules.senses.alarm;
   for (const e of ctx.query.lively()) {
     if ((state.tick + e.id) % 20 !== 0 || e.dead || !isCreature(e) || !barksOf(content, e) || !near(e.pos.x, e.pos.y, R.heard)) continue;
     const follower = isFollower(content, e);
@@ -131,9 +134,13 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
     } else if (!foe) {
       const loot = ctx.query.near(e.pos.x, e.pos.y, 5).find((o) => o.item && o.heldBy === null && o.id !== b.loot);
       const p = travellers.find((t) => (t.pos.x - e.pos.x) ** 2 + (t.pos.y - e.pos.y) ** 2 < 16);
+      const near = travellers.find((t) => (t.pos.x - e.pos.x) ** 2 + (t.pos.y - e.pos.y) ** 2 < A.within ** 2 && t.faction !== e.faction);
+      const cue = near && (sensesOf(ctx, e)?.alarm ?? 0) > 0 && state.tick - (b.alarm ?? -1e9) > R.alarm ? alarmOf(ctx, near) : undefined;
       if (loot) {
         b.loot = loot.id;
         say(e, 'loot');
+      } else if (cue && near && sees(ctx, e, near.pos.x, near.pos.y, near.z + 1.2)) {
+        if (say(e, cue.say, near)) b.alarm = state.tick;
       } else if (p && state.tick - b.greet > 1200) {
         b.greet = state.tick;
         say(e, night && linesFor(content, e, 'greetNight') ? 'greetNight' : 'greet', p);

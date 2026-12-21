@@ -48,6 +48,8 @@ export interface BarkRules {
   heard: number;
   /** Reactions to something seen (a death, a fire, loot) reach this far. */
   sees: number;
+  /** Ticks before someone speaks up again about what unsettles them on a traveller (a blade out, bleeding: `rules.senses.alarm`). */
+  alarm: number;
   chance: number;
   /** Feeling for {who} above which a moment's `.friend` lines are said; below minus it, its `.foe` lines. */
   friend: number;

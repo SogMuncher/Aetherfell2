@@ -1,21 +1,20 @@
-// Travellers' hunger, tiredness and cold while the world's Traveller needs switch is on: they grow, ease and slow stamina and healing
+// Everyone's hunger, tiredness and cold as felt in the body: travellers' grow and ease here, and each stage reached puts on its status
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { isNight, skyOver, ticksPerHour } from '../../content';
 import { feltCold, landChill } from './feltCold';
 
 /**
- * One look a second (rules.travel.every), travellers only. Hunger and rest grow by their perDay in content/needs.ts,
- * the same as townsfolk's, and ease by the same food and beds (`sate`). Cold follows the land's chill where you stand:
- * the numbers the frost on the screen reads (content/screenFeel.ts), so frost showing and getting cold go together.
- * Each stage reached puts on its status; the statuses' rest and mend set how fast stamina comes back and how much
- * healing does (Sheet rested and mends, read by restStamina and the heal effect). Nothing here can hurt or kill.
- * Switched off, a traveller's needs and their statuses are cleared.
+ * One look a second (rules.travel.every). Travellers' hunger and rest grow by their perDay in content/needs.ts, the
+ * same as townsfolk's (sim/ecology/needs.ts), and ease by the same food and beds (`sate`). Cold follows the land's chill
+ * where you stand: the numbers the frost on the screen reads (content/screenFeel.ts). For travellers and folk alike each
+ * stage reached puts on its status: the statuses slow stamina and healing (Sheet rested and mends), and the worst hurt.
+ * The world's Pause needs switch clears the statuses (and a traveller's needs) until it is off again.
  */
 export const travelSystem: SimSystem = (ctx) => {
   const { state, content } = ctx;
   const R = content.rules.travel;
   if (state.tick % R.every !== 0) return;
-  const on = !!state.cheats?.needs;
+  const on = !state.cheats?.noNeeds;
   const hours = R.every / ticksPerHour(content);
   for (const id of Object.values(state.players)) {
     const e = state.entities.get(id);
@@ -37,6 +36,17 @@ export const travelSystem: SimSystem = (ctx) => {
       }
       stage(ctx, e, need, n[need] ?? 0);
     }
+    ease(ctx, e);
+  }
+  // Folk's needs grow by the hour in sim/ecology/needs.ts; here they are felt the same way.
+  for (const e of ctx.query.lively()) {
+    const n = e.actor?.sheet.needs;
+    if (e.player || !n || e.dead) continue;
+    if (!on) {
+      if (e.actor!.sheet.rested !== undefined || e.actor!.sheet.mends !== undefined) clear(ctx, e, true);
+      continue;
+    }
+    for (const need of Object.keys(R.stages)) if (need in n) stage(ctx, e, need, n[need] ?? 0);
     ease(ctx, e);
   }
 };
@@ -75,11 +85,11 @@ function ease(ctx: SimContext, e: Entity): void {
   else s.mends = mend;
 }
 
-/** Switched off: no needs, none of their statuses, nothing slowed. */
-function clear(ctx: SimContext, e: Entity): void {
+/** Paused: none of their statuses, nothing slowed, and a traveller has no needs (folk keep theirs). */
+function clear(ctx: SimContext, e: Entity, keep = false): void {
   const s = e.actor!.sheet;
   for (const list of Object.values(ctx.content.rules.travel.stages)) for (const st of list) delete e.status[st.status];
-  delete s.needs;
+  if (!keep) delete s.needs;
   delete s.rested;
   delete s.mends;
 }
