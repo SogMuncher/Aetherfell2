@@ -30,7 +30,7 @@ export type { MaterialId, ThingId, ItemId, SpellId, RuneId, StatusId, BrainId, L
 export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, ShootDef, FlightDef, Burst, RealmDef, ThingDef, FlyDef, MotionDef } from './defs/things';
 export type { BreakDef, ItemCategory, ItemForm, VesselBody, ItemLook, ItemDef, GlideDef } from './defs/items';
 export type { Delivery, DeliveryType, SpellDef, MoteLook, SpellLook, SpellPart, EssenceLook, LookTweak, EssencePart, FormPart, AugmentPart, RuneDef, RuneRingRules, StatusDef } from './defs/magic';
-export type { BehaviourDef, BehaviourKind, BrainDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';
+export type { BehaviourDef, BehaviourKind, BrainDef, SenseDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';
 export type { RaidDef } from './defs/raids';
 export type { SiteLayoutDef, CompassSide, DistrictDef, DistrictRiver, Landmark, GroundDef, CityLayout, WardDef, NameStyle, SiteDef, StreetStyle, VillageStyle } from './defs/sites';
 export type { QuestTemplate, QuestWords, TradeDef, RoleDef, FactionDef, DayPart, Routine, TalkDef } from './defs/social';
@@ -39,7 +39,7 @@ export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/hand
 export type { ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
 export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules } from './defs/rules';
 export type { CraftGroupDef, CraftMakes } from './defs/recipes';
-export type { HerdRules, PaceRules, SenseRules } from './defs/senseRules';
+export type { AlarmCue, HerdRules, PaceRules, SenseRules } from './defs/senseRules';
 export type { YieldDef, RecipeDef, RecipeTake, HitchDef, GatherRules, CarryRules, CraftRules } from './defs/recipes';
 export type { NeedId, NeedPlace, NeedDef, ErrandDef, ErrandStage, Errand, LifeRules, TravelRules } from './defs/needs';
 export type { UiGrain, UiMaterialDef, UiPieceId, UiPieceDef, UiLookDef, UiShapeDef, MiniMapDef } from './defs/ui';

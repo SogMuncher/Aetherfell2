@@ -112,6 +112,7 @@
   `ItemDef.quench`/`kindle` (sim/heldReact.ts) swap the held item: touch rows with `held` (water over the hand, rain)
   and any water or frost aimed at the body (spells, `rime` blows; kinds in `quench.by`) put a torch out (`doused`), any heat
   lights it (`ignited`); a brand soaking into the hand meets what it holds; recipe `relight` at a fire.
+  `ItemDef.burns` (`burnHeld`): a held flame eats its wear over `secs`, then becomes `into` (torch -> `torchStub`, no light).
   Check: `torchFireSmoke.ts`.
 
 ## Add / change

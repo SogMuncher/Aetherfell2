@@ -37,6 +37,7 @@ for (const raised of [false, true]) {
 
   // A villager taught a rune casts it the way a traveller does, at someone they personally hate.
   const v = spawn('villager', me.pos.x + 8, me.pos.y, { ...at, worn: {} });
+  v.angle = Math.PI; // facing the traveller: they see what is ahead of them
   const s = sheetOf(v);
   s.runes = ['fire'];
   s.spells = [{ runes: ['fire'], range: [0, 30], chance: 1 }];

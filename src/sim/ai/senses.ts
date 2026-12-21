@@ -1,9 +1,10 @@
 // What a creature notices when it stops to think, and the small moves every behaviour shares.
 import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Content, Creature, Entity, FactionId, SimContext, Vec2 } from '../../types';
-import { unpackSpot } from '../../types';
+import { TICK_RATE, unpackSpot } from '../../types';
 import { bodyHeight, thingDef, wantOf } from '../../content';
 import { findPath } from './paths';
-import { lightOn, litSight } from '../lightAt';
+import { lightOn } from '../lightAt';
+import { alarmOf, sightTo } from '../sight';
 
 /** Someone the creature can see (in range in 3D, with a clear line from eye to eye). */
 export interface Seen {
@@ -13,6 +14,8 @@ export interface Seen {
   feeling: number;
   /** They hurt this creature. */
   provoked: boolean;
+  /** How much what it sees on them unsettles it (a blade out, bleeding: `rules.senses.alarm` x its own `SenseDef.alarm`), 0 for its own side. */
+  alarm: number;
 }
 
 /** Everything a creature notices when it stops to think, gathered once and shared by every behaviour. */
@@ -37,7 +40,8 @@ export interface Senses {
 
 export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boolean): Senses {
   const { tiles, state } = ctx;
-  const range = brain.sense * (night ? brain.nightSense : 1);
+  const S = brain.senses;
+  const range = S.sight * (night ? S.dark : 1);
   const fire = { x: 0, y: 0, count: 0 };
   for (let j = -4; j <= 4; j += 2) {
     for (let i = -4; i <= 4; i += 2) {
@@ -69,7 +73,13 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
   const handles = ways.some((b) => b.do === 'lift' || b.do === 'smash' || b.do === 'cover' || b.do === 'lure');
   const eye = me.z + thingDef(ctx.content, me.def).body.height * 0.85;
   // In the dark how far it sees someone hangs on the light where they stand: a torch is a beacon, the black hides.
-  const far = night ? brain.sense : range;
+  const far = Math.max(S.sight, range);
+  const A = ctx.content.rules.senses.alarm;
+  const tick = state.tick;
+  const keep = ctx.content.rules.senses.keep * TICK_RATE;
+  // Only kinds whose sight has a blind side need to remember who is about.
+  const aware = S.arc < Math.PI ? (me.ai.aware ??= {}) : undefined;
+  if (aware) for (const k in aware) if (tick - (aware[k] ?? 0) >= keep) delete aware[k];
   for (const o of ctx.query.near(me.pos.x, me.pos.y, far)) {
     if (looks && o.item && !o.dead && o.heldBy === null) {
       const d = Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y, o.z - me.z);
@@ -91,10 +101,14 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
     const oz = o.z + bodyHeight(ctx.content, o) * 0.85;
     const d = Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y, oz - eye);
     const provoked = me.actor.lastAttacker === o.id;
-    const sight = night ? brain.sense * litSight(brain.nightSense, lightOn(ctx, o)) : range;
-    if (d > sight * (o.actor.crouch && !provoked ? ctx.content.rules.senses.crouch : 1)) continue;
+    // What is behind it is made out from less far (its kind's arc), unless it already knows they are there: whoever
+    // hurt it, whoever it is after, whoever it saw a moment ago.
+    const known = provoked || me.ai.target === o.id || tick - (aware?.[o.id] ?? -1e9) < keep;
+    if (known ? d > far : d > sightTo(ctx, me, S, o.pos.x, o.pos.y, night, night ? lightOn(ctx, o) : 1) * (o.actor.crouch ? ctx.content.rules.senses.crouch : 1)) continue;
     if (!provoked && !ctx.matter.clearLine(me.pos.x, me.pos.y, eye, o.pos.x, o.pos.y, oz)) continue;
-    seen.push({ e: o, d, feeling: me.ai.feels?.[o.id] ?? (o.faction === me.faction ? 1 : (feels[o.faction] ?? 0)), provoked });
+    const fear = S.alarm > 0 && d <= A.within && o.faction !== me.faction ? (alarmOf(ctx, o)?.fear ?? 0) * S.alarm : 0;
+    if (aware) aware[o.id] = tick;
+    seen.push({ e: o, d, feeling: me.ai.feels?.[o.id] ?? (o.faction === me.faction ? 1 : (feels[o.faction] ?? 0)), provoked, alarm: fear });
   }
   seen.sort((a, b) => a.d - b.d);
   items.sort((a, b) => a.d - b.d);

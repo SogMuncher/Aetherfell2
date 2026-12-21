@@ -177,6 +177,10 @@ export interface AiData {
   startled?: Vec2;
   /** A noise it heard but could not see the cause of, and the tick it heard it (read by `heed`). */
   heard?: { x: number; y: number; at: number };
+  /** Who it has seen lately, by id: the tick it last saw them. Someone it knows is there it keeps track of all round (`rules.senses.keep`), not only ahead. */
+  aware?: Record<number, number>;
+  /** The print it walks to on a trail it follows (behaviour `track`): whose (`by`), left when (`print`), since when it has walked it (`at`). */
+  trail?: { x: number; y: number; at: number; by: number; print: number };
   /** Which way round it circles a foe in a fight (mode 'spar': moving to a spot near the foe while facing it). */
   side?: 1 | -1;
   /** This person's own wish for each behaviour of their brain (rolled from their `mind.likes`): higher is tried first, 0 or missing never. Absent = the brain's own order. */
@@ -184,7 +188,7 @@ export interface AiData {
   /** How this person feels about particular others (entity id -> -1..1), over what their side feels; changes with what those others do. */
   feels?: Record<number, number>;
   /** What a talker last barked about (sim/social/barks.ts): the tick, the behaviour and place it was on, if it followed the party, the loot it remarked on, when it last greeted. */
-  bark?: { at: number; doing: string; place: string; follower: boolean; loot: number; greet: number };
+  bark?: { at: number; doing: string; place: string; follower: boolean; loot: number; greet: number; alarm?: number };
   /** Deeds this person saw or was told about, oldest first (sim/social/news.ts). */
   news?: News[];
   /** A conversation with another person (sim/social/chat.ts): who, whether this one leads it, which line is next and when, the topics. */
