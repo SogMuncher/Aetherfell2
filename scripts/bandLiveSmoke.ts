@@ -161,7 +161,8 @@ if (pilgrims && site) {
   for (let t = 0; t < 20 * 30 && !sim.tiles.loaded(site.pos.x, site.pos.y); t++) run(sim, 1);
   // Nothing lives there now (what keeps a place fighting them is the brains' own business, tested with fights).
   const clear = (): void => {
-    for (const e of [...sim.state.entities.values()]) if (e.ai && e.ai.band !== pilgrims.id && !e.player && Math.hypot(e.pos.x - site.pos.x, e.pos.y - site.pos.y) < 150) sim.state.entities.delete(e.id);
+    // Fire plates guard some ruins' hearts; the rite, not the traps, is under test.
+    for (const e of [...sim.state.entities.values()]) if ((e.ai || CONTENT.things[e.def]?.contact) && e.ai?.band !== pilgrims.id && !e.player && Math.hypot(e.pos.x - site.pos.x, e.pos.y - site.pos.y) < 150) sim.state.entities.delete(e.id);
   };
   clear();
   const edge = { x: site.pos.x + site.radius * 0.3, y: site.pos.y };
@@ -169,6 +170,11 @@ if (pilgrims && site) {
   delete pilgrims.via;
   pilgrims.needs.faith = 1;
   look();
+  // (Whole and calm: what befell them on the road before is not this check's business.)
+  for (const e of things(pilgrims)) {
+    e.hp = e.maxHp;
+    e.status = {};
+  }
   const said: string[] = [];
   let praying = 0;
   for (let t = 0; t < 20 * 150; t++) {
