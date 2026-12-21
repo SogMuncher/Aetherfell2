@@ -168,7 +168,7 @@
   named channel does (thrust, turn, climb, fuel), wind share, thin air, clearance, horn cruise. Stations
   (`ThingDef.station`) write a channel: E takes it, movement keys move it, it eases to the middle while manned, holds
   when left; `feed` stations take items (rune shard = 300 s, burnt only under power). No fuel: it sinks and moors.
-  `ThingDef.store` = hold (shown as a bag, drag to and from your own), `onJump` = launching plank, item `calls` = sky horn.
+  `ThingDef.store` = hold (shown as a bag, drag to and from your own), `onJump` = launching plank, item `calls` = sky horn: not in the start kit; a carpenter builds the `airship` recipe to order (real goods, long bench work), the horn's first call brings its ship from `called.from` m off and marks the horn `#<deed>` (`CraftData.deed`); a marked horn calls only that ship, silent once it is gone.
   Hull sweeps keep every cell with air even diagonally beside it, so shaped skin cells always have a block behind them
   (`scripts/hullTight.ts` floods the real shapes and fails on any pinhole). A call ignores the wind until touchdown.
   `Fitting.loose` = lies aboard and rides like anyone on deck (crates, barrels and lanterns are fixed fittings);

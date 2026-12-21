@@ -5,7 +5,7 @@ import { poseBetween } from '../lighting';
 
 /** A tether's tie in the world between two ticks, turned and moved with the craft it is made fast to. */
 export function tieBetween(state: SimState, t: NonNullable<Entity['tether']>, alphaOf: (e: Entity) => number): { x: number; y: number; z: number } | undefined {
-  const c = state.entities.get(t.craft);
+  const c = t.craft === undefined ? undefined : state.entities.get(t.craft);
   const cd = c ? thingDef(CONTENT, c.def).craft : undefined;
   if (!c || !cd) return t.top;
   const at = poseBetween(c, alphaOf(c));

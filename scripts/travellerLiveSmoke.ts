@@ -72,6 +72,8 @@ if (patrol && raiders && l) {
   Object.assign(patrol, { from: l.pos, to: { ...l.pos }, stage: 'there', journey: 'patrol', target: l.id, start: sim.state.tick, end: sim.state.tick + 20 * 3600 });
   check('a patrol there wards the village', warded(sim.state, CONTENT, l.pos));
   raiders.needs['coin'] = raiders.needs['food'] = 1;
+  // A free band choosing, and no other band already bound here (a place one band is bound for is left to it).
+  for (const o of sim.state.groups?.list ?? []) if (o.target === l.id && o.journey === 'plunder') delete o.target;
   const near = { x: l.pos.x + 400, y: l.pos.y };
   let picked = 0;
   for (let i = 0; i < 20; i++) if (choose(ctx, { ...raiders, id: raiders.id + i * 97 }, near).target === l.id) picked++;

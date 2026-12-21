@@ -24,6 +24,7 @@ function firstMaking(name: string): Making {
   const colors: Record<string, string> = {};
   for (const [slot, list] of Object.entries(MK.colors)) colors[slot] = list[(h >>> slot.length) % list.length] ?? '';
   return {
+    origin: Object.keys(MK.origins)[0],
     skills: [],
     weapon: MK.weapons[0] ?? '',
     armour: Object.keys(MK.armours)[0] ?? '',
@@ -53,6 +54,10 @@ export function buildMaking(panel: HTMLElement, name: string, preview: (m: Makin
 
   /** One cycled choice: [label, current shown, step]. */
   const cyclers: Record<string, [string, () => string, (d: number) => void]> = {
+    origin: ['From', () => MK.origins[m.origin ?? '']?.name ?? '', (d) => {
+      const ks = Object.keys(MK.origins);
+      m.origin = ks[wrap(ks.indexOf(m.origin ?? '') + d, ks.length)] ?? m.origin;
+    }],
     weapon: ['Weapon', () => itemDef(CONTENT, m.weapon)?.name ?? '', (d) => (m.weapon = MK.weapons[wrap(MK.weapons.indexOf(m.weapon) + d, MK.weapons.length)] ?? m.weapon)],
     armour: ['Armour', () => MK.armours[m.armour]?.name ?? '', (d) => {
       const ks = Object.keys(MK.armours);
@@ -69,6 +74,8 @@ export function buildMaking(panel: HTMLElement, name: string, preview: (m: Makin
 
   /** The click note on a chosen weapon or keepsake: its name and what it is, as the bag tells it. */
   const gearTip = (k: string): string => {
+    const o = k === 'origin' ? MK.origins[m.origin ?? ''] : undefined;
+    if (o) return [o.name, o.about, ...Object.entries(o.stats).map(([s, v]) => `${cap(s)} ${v > 0 ? '+' : ''}${v}`), `Carries: ${o.kit.map((s) => `${s.count > 1 ? `${s.count} ` : ''}${itemDef(CONTENT, s.id)?.name.toLowerCase() ?? s.id}`).join(', ')}`].join('\n');
     const def = k === 'weapon' ? itemDef(CONTENT, m.weapon) : k === 'keepsake' ? itemDef(CONTENT, m.keepsake) : undefined;
     return def ? [def.name, ...describe(def)].join('\n') : '';
   };
@@ -87,9 +94,9 @@ export function buildMaking(panel: HTMLElement, name: string, preview: (m: Makin
       return c ? `<div class="make-row"><span>${c[0]}</span><button data-c="${k}" data-d="-1">‹</button><b${tip ? ` data-tip="${esc(tip)}"` : ''}>${c[1]()}</b><button data-c="${k}" data-d="1">›</button></div>` : '';
     };
     const toggles = MK.features.map((f) => `<button data-f="${f}" class="${m.look.features.includes(f) ? 'on' : ''}">${esc(cap(f))}</button>`).join('');
-    side.innerHTML = `<h3>Skills <small>${m.skills.length}/${MK.picks}</small></h3><div class="make-picks">${skills}</div>
+    side.innerHTML = `<h3>Home</h3>${row('origin')}<h3>Skills <small>${m.skills.length}/${MK.picks}</small></h3><div class="make-picks">${skills}</div>
       <h3>Gear</h3>${row('weapon')}${row('armour')}${row('keepsake')}
-      <h3>Look</h3>${Object.keys(cyclers).filter((k) => !['weapon', 'armour', 'keepsake'].includes(k)).map(row).join('')}
+      <h3>Look</h3>${Object.keys(cyclers).filter((k) => !['origin', 'weapon', 'armour', 'keepsake'].includes(k)).map(row).join('')}
       <div class="make-picks">${toggles}</div>`;
   };
 

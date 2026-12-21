@@ -12,14 +12,8 @@ import { lawStep } from './law';
  * freshest piece the asker lacks, aloud). News lives on the person (`ai.news`), so it goes wherever they go.
  */
 export const newsSystem: SimSystem = (ctx: SimContext) => {
-  const { state, content } = ctx;
-  const N = content.barkRules.news;
-  const seen = (did: string, doer: Entity | undefined, whom: Entity | undefined, at = whom?.pos): void => {
-    if (!doer || !whom || !at || doer === whom || N.deeds[did] === undefined) return;
-    const n = deed(ctx, did, doer, whom);
-    const z = whom.z + 0.6;
-    for (const o of ctx.query.near(at.x, at.y, sightRange(ctx, content.rules.people.witness, at.x, at.y, z))) if (o !== doer && talks(ctx, o) && (o === whom || sees(ctx, o, at.x, at.y, z))) remember(ctx, o, n);
-  };
+  const { state } = ctx;
+  const seen = (did: string, doer: Entity | undefined, whom: Entity | undefined, at = whom?.pos): void => witness(ctx, did, doer, whom, at);
   for (const k of state.queues.kills) seen('killed', state.entities.get(k.killer), state.entities.get(k.victim));
   for (const ev of ctx.heard) {
     // A home's owner may be away: their kept character stands in for them.
@@ -44,6 +38,15 @@ export function hear(ctx: SimContext, o: Entity, n: News): void {
   const row = content.rules.law.heard[n.did];
   const loc = o.npc ? state.locations[o.npc.locationId] : undefined;
   if (row && doer.player && n.whomSide === content.rules.factions.folk && loc && loc.name !== n.place) state.queues.places.push({ place: loc.id, what: row, by: n.doerName, of: n.whom });
+}
+
+/** Everyone who talks and has a clear line to `at` (the one it was done to included) keeps `did` as news. */
+export function witness(ctx: SimContext, did: string, doer: Entity | undefined, whom: Entity | undefined, at = whom?.pos): void {
+  const { content } = ctx;
+  if (!doer || !whom || !at || doer === whom || content.barkRules.news.deeds[did] === undefined) return;
+  const n = deed(ctx, did, doer, whom);
+  const z = whom.z + 0.6;
+  for (const o of ctx.query.near(at.x, at.y, sightRange(ctx, content.rules.people.witness, at.x, at.y, z))) if (o !== doer && talks(ctx, o) && (o === whom || sees(ctx, o, at.x, at.y, z))) remember(ctx, o, n);
 }
 
 /** Someone who keeps and tells news: a living person with bark lines, not a traveller. */
