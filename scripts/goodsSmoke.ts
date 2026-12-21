@@ -155,7 +155,8 @@ if (v) {
     barter(ctx, seller, me, [{ id: 'bread', count: 6 }], []);
     const inBag = countItem(bagOf(seller), 'bread');
     const store0 = countItem(sst2.stored, 'bread');
-    for (let t = 0; t < 900 && countItem(sst2.stored, 'bread') <= store0; t++) run(sim, 1);
+    // A chore starts on a 5% roll at each think, so the walk to the store can take a few minutes.
+    for (let t = 0; t < 20 * 300 && countItem(sst2.stored, 'bread') <= store0; t++) run(sim, 1);
     check('bread sold to a townsperson goes in their bag, and what they won\'t eat is carried to the store', inBag >= 6 && countItem(sst2.stored, 'bread') > store0, `bag ${inBag}, store ${store0} -> ${countItem(sst2.stored, 'bread')}`);
   } else check('a townsperson by a store', false);
   // A caravan setting out from here takes its goods out of the town's stores: nothing made from nothing.
