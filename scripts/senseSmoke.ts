@@ -119,17 +119,12 @@ for (const cell of [false, true]) {
   check(cell ? 'a burning floor beside them shows them up' : 'a torch in their hand shows them up', r.lit);
 }
 
-// ---- Hearing: a fight behind a wall draws a wolf over; footsteps carry by pace -------------------
+// ---- Hearing: footsteps carry by pace; a fight behind a thin wall draws a wolf over, a thick stone one muffles it -------------------
 function hears(cell: boolean): { fight: boolean; came: number; walk: boolean; run: boolean } {
   const { sim, ctx, me } = world();
   const g = flat(sim);
   const wolf = ctx.spawn('wolf', X + 0.5, Y + 0.5);
   if (!isCreature(wolf)) throw new Error('wolf is no creature');
-  const gz = Math.floor(g) - 1;
-  for (let j = -6; j <= 6; j++) {
-    if (cell) for (let k = 0; k < 6; k++) sim.state.volume.set(X + 4, Y + j, gz + k, CUBE, STONE);
-    else sim.tiles.setKind(X + 4, Y + j, STONE);
-  }
   place(wolf, X + 0.5, Y + 0.5, sim.tiles.ground(X + 0.5, Y + 0.5));
   place(me, X + 9.5, Y + 0.5, sim.tiles.ground(X + 9.5, Y + 0.5));
   (sim.state.factions[wolf.faction] ??= {})[me.faction] = -1;
@@ -143,11 +138,19 @@ function hears(cell: boolean): { fight: boolean; came: number; walk: boolean; ru
     heard.length = 0;
     return !!wolf.ai.heard;
   };
+  // Steps in the open, unseen: the wolf looks the other way.
+  wolf.angle = Math.PI;
   me.vel.x = 4;
   const walk = hear({ type: 'footstep', entity: me.id, x: me.pos.x, y: me.pos.y, surface: 'stone' });
   me.vel.x = 6.8;
   const run = hear({ type: 'footstep', entity: me.id, x: me.pos.x, y: me.pos.y, surface: 'stone' });
   me.vel.x = 0;
+  // A timber wall of cells, or a stone wall of tiles, each a metre thick.
+  const gz = Math.floor(g) - 1;
+  for (let j = -6; j <= 6; j++) {
+    if (cell) for (let k = 0; k < 6; k++) sim.state.volume.set(X + 4, Y + j, gz + k, CUBE, WOOD);
+    else sim.tiles.setKind(X + 4, Y + j, STONE);
+  }
   const fight = hear({ type: 'hit', target: deer.id, source: me.id, damage: 3, blocked: false, parried: false, x: deer.pos.x, y: deer.pos.y, z: deer.z + 1 });
   // Walk away out of the test (so it is the noise, not the sight of you, that draws it).
   place(me, X - 40, Y + 0.5, sim.tiles.ground(X - 40, Y + 0.5));
@@ -159,10 +162,14 @@ function hears(cell: boolean): { fight: boolean; came: number; walk: boolean; ru
 }
 for (const cell of [false, true]) {
   const r = hears(cell);
-  const wall = cell ? 'a wall of 3D cells' : 'a ground wall';
-  check(`a wolf behind ${wall} hears a fight it cannot see`, r.fight);
-  check(`and goes round to see what it was (behind ${wall})`, r.came > 3, `${r.came.toFixed(1)} m nearer`);
-  check(`a walking step 9 m off is not heard, a running one is (behind ${wall})`, !r.walk && r.run, `walk ${r.walk}, run ${r.run}`);
+  if (cell) {
+    check('a wolf behind a timber wall of 3D cells hears a fight it cannot see', r.fight);
+    check('and goes round to see what it was', r.came > 3, `${r.came.toFixed(1)} m nearer`);
+    check('a walking step 9 m off is not heard, a running one is (on a 3D floor test)', !r.walk && r.run, `walk ${r.walk}, run ${r.run}`);
+  } else {
+    check('a stone wall muffles more: the wolf behind it never hears the same fight', !r.fight);
+    check('a walking step 9 m off is not heard, a running one is', !r.walk && r.run, `walk ${r.walk}, run ${r.run}`);
+  }
 }
 
 // ---- Standing in: the same rules for a ground tile and a cell underfoot -------------------------

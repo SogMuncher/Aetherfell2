@@ -5,6 +5,7 @@ import { makeRng } from './rng';
 import { foesAt, tellHome, warded } from './groupMarks';
 import { roadVia } from './world/groupRoads';
 import { loadCargo } from './groupGoods';
+import { wealthOf } from './stores';
 
 /** A group's own dice for one moment: the same rolls on every computer and after a load, never the shared stream. */
 export const dice = (state: SimState, id: number, salt: number): ReturnType<typeof makeRng> =>
@@ -86,8 +87,8 @@ function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2,
     return best ? { id, to: { ...best.to }, target: best.id } : null;
   }
   const off = j.off ?? 1;
-  // Nearest first; goods (`draw`) go where most folk are to buy them: a city far off outweighs a hamlet next door.
-  const weigh = (l: (typeof state.locations)[number]): number => (j.draw ? l.radius * l.radius : 1) / Math.max(1, (l.pos.x - at.x) ** 2 + (l.pos.y - at.y) ** 2);
+  // Nearest first; goods (`draw`) go where most folk are to buy them: a city far off outweighs a hamlet next door; raiders (`rich`) go where the silver is.
+  const weigh = (l: (typeof state.locations)[number]): number => ((j.draw ? l.radius * l.radius : 1) * (j.rich ? wealthOf(state, ctx.content, l.id) : 1)) / Math.max(1, (l.pos.x - at.x) ** 2 + (l.pos.y - at.y) ** 2);
   // `apart`: a place another group is bound for (or at) on the same journey, or that had one within `apart` days, is passed over (no pile of raiders or ships on one place).
   const taken = new Set<number>();
   if (j.apart) for (const o of state.groups?.list ?? []) if (o !== g && !o.lost && o.journey === id && o.target !== undefined) taken.add(o.target);

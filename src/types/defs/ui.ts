@@ -73,6 +73,8 @@ export interface UiPieceDef {
 export interface UiLookDef {
   materials: Readonly<Record<string, UiMaterialDef>>;
   pieces: Readonly<Record<UiPieceId, UiPieceDef>>;
+  /** Colour of a status's mark on the HUD by its first tag (`''`: untagged or unlisted). */
+  marks: Readonly<Record<string, string>>;
 }
 
 type Rgb = readonly [number, number, number];

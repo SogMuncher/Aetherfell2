@@ -121,6 +121,8 @@ export type BehaviourDef =
   | { do: 'seek'; above: number }
   /** Goes to see what a noise it could not see the cause of was (rules.senses.loud), for at most `ticks` after hearing it. */
   | { do: 'heed'; ticks: number }
+  /** Follows fresh prints (sim/trails.ts) of someone it dislikes, print by print, within its `SenseDef.trail` m; gives up `ticks` after the last one it found. */
+  | { do: 'track'; ticks: number }
   /**
    * Bolts from a fright: a loud noise (`BrainDef.startle`), fire, being hurt, or another kind of creature within `within`
    * metres. A flyer takes to the air, a walker runs; `distance` metres away. Its own kind within `spread` m bolt with it.
@@ -182,14 +184,34 @@ export interface PersonMind {
 }
 
 /**
+ * How a kind takes in the world, all as numbers so kinds differ by data alone (sim/sight.ts, ai/senses.ts,
+ * ecology/startle.ts, sim/trails.ts). Players are seen, heard and tracked by the same rules.
+ */
+export interface SenseDef {
+  /** Metres it makes someone out in full light, straight ahead. */
+  sight: number;
+  /** Share of `sight` left in the black (1 or more: night eyes, they lose nothing; above 1 they see farther then). */
+  dark: number;
+  /** How far round it sees well, radians each side of where it faces (pi: all round). */
+  arc: number;
+  /** Share of sight left outside that arc (behind it). */
+  behind: number;
+  /** Noises carry to it this many times `rules.senses.loud` (keen ears above 1). */
+  ears: number;
+  /** Metres round it that it reads fresh prints (0: never follows a trail). */
+  trail: number;
+  /** Reads prints by eye, so only as far as light lets it (`dark` in the black); else by nose, light or not. */
+  trailByEye?: boolean;
+  /** How much a drawn weapon or a bleeding body unsettles it (`rules.senses.alarm`); 0 for beasts a blade means nothing to. */
+  alarm: number;
+}
+
+/**
  * A creature's mind as data: how far it notices things, and the behaviours it has, in order of
  * importance. Every few moments it goes down the list and does the first one that applies.
  */
 export interface BrainDef {
-  /** Metres it notices things. */
-  sense: number;
-  /** Sense multiplier at night. */
-  nightSense: number;
+  senses: SenseDef;
   /** Its side's feeling (-1..1) towards another side below which that side counts as an enemy. */
   hate: number;
   /** Loud things heard within this many metres (rules.senses.loud: blows, crashes, footsteps) make it think at once (`spook` bolts from them). */

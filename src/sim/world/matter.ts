@@ -243,6 +243,34 @@ export class Matter implements MatterAccess {
     return 1;
   }
 
+  muffle(ax: number, ay: number, az: number, bx: number, by: number, bz: number, through: (stuff: TileInfo | null) => number, least: number): number {
+    // Each wall, door or tile of ground crossed counts once, however thin its shape (a door leaf is a few fingers thick).
+    const STEP = 0.25;
+    const steps = Math.ceil(Math.hypot(bx - ax, by - ay, bz - az) / STEP);
+    let k = 1;
+    let last = NaN;
+    for (let i = 1; i < steps && k >= least; i++) {
+      const t = i / steps;
+      const x = ax + (bx - ax) * t;
+      const y = ay + (by - ay) * t;
+      const z = az + (bz - az) * t;
+      if (z < this.tiles.surface(x, y) || (this.tiles.blocked(x, y) && z < this.tiles.ground(x, y) + 2)) {
+        const key = packKey(Math.floor(x), Math.floor(y));
+        if (key !== last) k *= through(this.tiles.info(x, y));
+        last = key;
+        continue;
+      }
+      const c = this.vol.cellOf(x, y, z);
+      const key = spotKey(c.x, c.y, c.z);
+      if (key === last) continue;
+      const inf = this.info(c.x, c.y, c.z);
+      if (!inf || !(this.vol.solidBetween(x, y, z - 0.01, z + 0.01) || (inf.shape === 'door' && this.doorOpen(c.x, c.y, c.z) === false))) continue;
+      k *= through(inf);
+      last = key;
+    }
+    return k;
+  }
+
   place(x: number, y: number, z: number): { x: number; y: number; z: number } {
     return z === GROUND_Z ? { x: x + 0.5, y: y + 0.5, z: this.tiles.ground(x + 0.5, y + 0.5) } : this.vol.placeOf(x, y, z);
   }

@@ -48,7 +48,8 @@ for (const raised of [false, true]) {
     run(sim, 2);
     v.actor?.inventory.push({ id: 'bread', count: 1 });
     needsOf(v).hunger = 0.9;
-    run(sim, 60);
+    // Eating takes a few seconds (rules.items.channel).
+    run(sim, 100);
     check(`a hungry person eats the bread in their bag${where}`, countItem(v.actor?.inventory ?? [], 'bread') === 0 && (needsOf(v).hunger ?? 1) < 0.6, `hunger ${needsOf(v).hunger?.toFixed(2)}`);
     s.entities.delete(v.id);
   }
@@ -66,7 +67,11 @@ for (const raised of [false, true]) {
     const w = person(X + 2, Y + 2, { role: 'smith', haunts: { home: { x: X + 2, y: Y + 2 }, smithy: { x: X + 2, y: Y + 2 } } });
     run(sim, 2);
     Object.assign(needsOf(w), { hunger: 0, rest: 0, company: 0, coin: 0.6, roam: 0 });
-    run(sim, Math.ceil(TPH));
+    for (let t = 0; t < Math.ceil(TPH); t++) {
+      // Not called off to look into a crash or a kill nearby (sim/places/aftermath.ts): that is life, not this check.
+      if (w.ai?.tend?.job === 'look') delete w.ai.tend;
+      run(sim, 1);
+    }
     check(`a broke worker at work earns coin${where}`, countItem(w.actor?.inventory ?? [], 'coin') > 0, `coin ${countItem(w.actor?.inventory ?? [], 'coin')}`);
     s.entities.delete(w.id);
   }

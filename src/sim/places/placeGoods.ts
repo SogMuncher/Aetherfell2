@@ -55,7 +55,8 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
     store.fed = state.tick;
     put(goods, G.food, w.larder);
     for (const [item, n] of w.want) put(goods, item, Math.floor(n * G.start));
-    put(goods, content.rules.currency, Math.round(w.folk.length * content.rules.places.purse));
+    store.founded = Math.round(w.folk.length * content.rules.places.purse);
+    put(goods, content.rules.currency, store.founded);
     return;
   }
   const gap = state.tick - store.fed;

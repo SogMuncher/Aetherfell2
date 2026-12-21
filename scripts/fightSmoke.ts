@@ -102,6 +102,15 @@ for (const raised of [false, true]) {
   const far = (hurt: boolean): number => {
     clear();
     const e = make('raider', 5, 0);
+    e.angle = Math.PI; // facing the traveller, and looking about at once: it sees what is ahead of it
+    // (One step first, so the world's lookup of who is where has it: its first look then finds you.)
+    const at = { x: e.pos.x, y: e.pos.y };
+    if (e.ai) Object.assign(e.ai, { think: 1e9, mode: 'idle', goal: null });
+    run(sim, 1);
+    e.pos = { ...at };
+    e.prev = { ...at };
+    e.angle = Math.PI;
+    if (e.ai) Object.assign(e.ai, { think: 0, mode: 'idle', goal: null, yaw: Math.PI });
     // (Hurt enough to fight warily, not yet to hide or reach for a draught.)
     if (e.actor) e.actor.inventory = [];
     if (hurt) e.hp = e.maxHp * 0.37;

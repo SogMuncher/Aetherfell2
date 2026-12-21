@@ -31,6 +31,8 @@ import { groupSystem } from './groupSystem';
 import { foresee } from './foresight';
 import { barkSystem, newsSystem, socialSystem } from './social';
 import { statusSystem } from './statuses';
+import { pressTrails } from './trails';
+import { burnHeld } from './heldReact';
 import { weatherSystem } from './weather';
 
 export { createState } from './simState';
@@ -116,8 +118,10 @@ export class Simulation {
       meleeSystem,
       magicSystem,
       physicsSystem,
+      pressTrails,
       interactionSystem,
       statusSystem,
+      burnHeld,
       effectsSystem,
       // After effects: this tick's kills and blows are still in the queues for side and personal memories.
       ecologySystem,

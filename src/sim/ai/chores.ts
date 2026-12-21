@@ -33,11 +33,13 @@ export function chores(s: Senses, b: Def): boolean {
     if (done !== false) return true;
   }
   if (c) end(ctx, me);
-  if (!ctx.rng.chance(b.chance)) return false;
-  const spot = n.haunts[hauntNow(ctx.content, ctx.state, me)] ?? n.home;
   const carried = yieldsIn(s);
+  // A full load, or food past their own (bought in), goes to the store straight away; other work starts now and then.
+  const due = carried >= b.load || carried > yieldsOnly(s);
+  if (!due && !ctx.rng.chance(b.chance)) return false;
+  const spot = n.haunts[hauntNow(ctx.content, ctx.state, me)] ?? n.home;
   const crop = carried < b.load ? ripeNear(ctx, me, spot.x, spot.y, b.field) : undefined;
-  if (crop) return start(s, { job: 'reap', x: crop.x, y: crop.y, until: ctx.state.tick + 20 * 60 });
+  if (crop && !due) return start(s, { job: 'reap', x: crop.x, y: crop.y, until: ctx.state.tick + 20 * 60 });
   if (carried > 0) {
     const st = storeNear(ctx.state, ctx.content, n.locationId, me.pos.x, me.pos.y, true);
     if (st && Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) <= b.reach) return start(s, { job: 'haul', x: st.pos.x, y: st.pos.y, store: st.id, until: ctx.state.tick + 20 * 120 });
@@ -192,6 +194,14 @@ function forStore(ctx: SimContext, e: Entity): Map<ItemId, number> {
     }
   }
   return out;
+}
+
+/** How many of their job's own yields they carry (in hand too). */
+function yieldsOnly(s: Senses): number {
+  const mine = yields(s.ctx, s.me);
+  let k = s.me.actor.weapon && mine.has(s.me.actor.weapon) ? 1 : 0;
+  for (const it of s.me.actor.inventory) if (mine.has(it.id)) k += it.count;
+  return k;
 }
 
 function yieldsIn(s: Senses): number {
