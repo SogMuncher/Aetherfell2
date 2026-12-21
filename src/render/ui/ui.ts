@@ -261,7 +261,9 @@ export class GameUI {
       if (this.book.open) this.book.update(e);
       if (this.making.open) {
         const cart = e.actor?.towing != null ? f.state.entities.get(e.actor.towing) : undefined;
-        this.making.update(e, cart?.stored ?? [], cart ? (CONTENT.things[cart.def]?.name ?? 'cart') : '');
+        const reach = CONTENT.rules.crafting.heatReach;
+        const near = [...f.state.entities.values()].filter((o) => !!CONTENT.things[o.def]?.workplace && Math.abs(o.pos.x - e.pos.x) <= reach && Math.abs(o.pos.y - e.pos.y) <= reach);
+        this.making.update(e, cart?.stored ?? [], cart ? (CONTENT.things[cart.def]?.name ?? 'cart') : '', near);
       }
       this.downedEl.classList.toggle('hidden', p.downed <= 0);
       const wake = `you wake at the road in ${Math.ceil(p.downed / 20)}s`;

@@ -1,12 +1,13 @@
 // Gathering and making, shared by the sim and the craft window: what broken stuff yields to whom, tools, recipe checks, cart drag
 import type { Content, Entity, GearMaterialDef, ItemId, ItemStack, RecipeDef, RecipeTake, Rng, TileInfo, YieldDef } from '../types';
-import { TICK_DT, bagOf, removeItem } from '../types';
+import { TICK_DT, bagOf, removeItem, ungraded } from '../types';
 import { itemDef, mended, withWear } from './itemDefs';
 import { gearId, parseGear } from './gearItems';
 import { makeFor } from './gearMakes';
 import { rollLoot, stackWeight, thingDef } from './helpers';
 import { tileCode } from './tiles';
 import { pieceOf, placesInWorld } from './pieces';
+import { gradeOf, gradedMake, paceTime, rollRank, graded } from './craftGrade';
 
 /** The tool kind of what is in the hands, if it is one. */
 export function heldTool(c: Content, e: Entity | undefined): string | undefined {
@@ -39,7 +40,11 @@ export function gather(c: Content, y: YieldDef, by: Entity | undefined, rng: Rng
     const share = s.count * keep;
     let n = Math.floor(share) + (rng.chance(share - Math.floor(share)) ? 1 : 0);
     if (right && rng.chance((level - 1) * c.rules.gather.perLevel)) n++;
-    if (n > 0) out.push({ id: s.id, count: n });
+    if (n <= 0) continue;
+    // Graded stuff (ore) comes out better with skill and a better tool, and richer where its yield says.
+    const tool = right && by?.actor?.weapon ? gradeOf(c, by.actor.weapon) * c.rules.crafting.grade.tool : 0;
+    const id = y.grade !== undefined ? graded(c, s.id, rollRank(c, y.grade + (level - 1) * c.rules.gather.grade + tool, rng)) : s.id;
+    out.push({ id, count: n });
   }
   if (by?.actor && out.length) by.actor.sheet.skills[y.skill].xp += c.rules.gather.xp;
   return out;
@@ -47,12 +52,12 @@ export function gather(c: Content, y: YieldDef, by: Entity | undefined, rng: Rng
 
 /** Whether a bag stack counts for a recipe input (the item itself, or anything carrying the tag). */
 export function fits(c: Content, take: RecipeTake, id: string): boolean {
-  return take.item !== undefined ? take.item === id : !!take.tag && !!itemDef(c, id)?.tags?.includes(take.tag);
+  return take.item !== undefined ? take.item === ungraded(id) : !!take.tag && !!itemDef(c, id)?.tags?.includes(take.tag);
 }
 
 /** How many of an item, or of a kind of item (`food`), are in a stack. */
 export const kindCount = (c: Content, inv: readonly ItemStack[], target: string): number =>
-  inv.reduce((n, s) => n + (s.id === target || itemDef(c, s.id)?.category === target ? s.count : 0), 0);
+  inv.reduce((n, s) => n + (ungraded(s.id) === target || itemDef(c, s.id)?.category === target ? s.count : 0), 0);
 
 /** Takes `count` of an item or kind of item out of a stack and returns what was taken (check `kindCount` first). */
 export function takeKind(c: Content, inv: ItemStack[], target: string, count: number): ItemStack[] {
@@ -60,7 +65,7 @@ export function takeKind(c: Content, inv: ItemStack[], target: string, count: nu
   let left = count;
   for (const s of [...inv]) {
     if (left <= 0) break;
-    if (s.id !== target && itemDef(c, s.id)?.category !== target) continue;
+    if (ungraded(s.id) !== target && itemDef(c, s.id)?.category !== target) continue;
     const n = Math.min(left, s.count);
     removeItem(inv, s.id, n);
     out.push({ id: s.id, count: n });
@@ -103,9 +108,9 @@ export function takeName(c: Content, t: RecipeTake): string {
 }
 
 /** Ticks a recipe takes this person: quicker with skill above what it needs, at most twice as fast. */
-export function workTicks(c: Content, r: RecipeDef, e: Entity, dt: number): number {
+export function workTicks(c: Content, r: RecipeDef, e: Entity, dt: number, make = e.actor?.sheet.make): number {
   const over = (e.actor?.sheet.skills[r.skill].level ?? 1) - (r.level ?? 1);
-  return Math.round((r.seconds / dt) * (1 - Math.min(0.5, over * c.rules.crafting.faster)));
+  return Math.round((r.seconds / dt) * (1 - Math.min(0.5, over * c.rules.crafting.faster)) * paceTime(c, make));
 }
 
 /** How far along the work under way is (0..1), and whether it waits for you to come back to where you began. */
@@ -142,18 +147,15 @@ function mendProblem(c: Content, e: Entity): string | null {
   const d = id ? itemDef(c, id) : undefined;
   if (!w || !d) return 'Hold the piece you want to mend.';
   if ((d.wear ?? 0) >= (d.durability ?? 0)) return 'It needs no mending.';
-  return bagOf(e).some((s) => s.id === w.item) ? null : `You need ${itemDef(c, w.item)?.name.toLowerCase() ?? w.item} to mend it.`;
+  return bagOf(e).some((s) => ungraded(s.id) === w.item) ? null : `You need ${itemDef(c, w.item)?.name.toLowerCase() ?? w.item} to mend it.`;
 }
 
-/** What a recipe gives this maker: graded gear comes out crude, plain, fine or masterwork by skill, shaped as the maker chose (`sheet.make`) or its own way. */
-export function madeItem(c: Content, r: RecipeDef, e: Entity, rng: Rng): ItemId | undefined {
+/** What a recipe gives this maker: graded work comes out crude..masterwork from `at` steps (content/craftGrade `craftAid`), gear shaped as the maker chose (`sheet.make`) or its own way. */
+export function madeItem(c: Content, r: RecipeDef, e: Entity, rng: Rng, at = 0): ItemId | undefined {
   const base = r.makes.item;
-  const g = base && r.grade ? parseGear(c.gear, base) : null;
-  if (!base || !g) return base;
-  const over = (e.actor?.sheet.skills[r.skill].level ?? 1) - (r.level ?? 1);
-  const q = c.rules.crafting.grade;
-  const quality = over >= q.master && rng.chance(0.5) ? 'masterwork' : over >= q.fine ? 'fine' : over <= 0 && rng.chance(q.crude) ? 'crude' : 'common';
-  return gearId({ ...g, quality, make: makeFor(c.gear, g.form, e.actor?.sheet.make ?? {}, 1 + rng.int(999999)) });
+  if (!base || !r.grade) return base;
+  const form = parseGear(c.gear, base)?.form ?? '';
+  return gradedMake(c, base, at, rng, () => makeFor(c.gear, form, e.actor?.sheet.make ?? {}, 1 + rng.int(999999)));
 }
 
 export interface EnchantPlan {
@@ -166,10 +168,13 @@ export interface EnchantPlan {
   /** The piece as held before, and how many like it are bound at once (a bunch of arrows: the form's `batch`). */
   held: ItemId;
   bunch: number;
+  /** Strength it has now, and the most shards it could take from what you carry. */
+  from: number;
+  most: number;
 }
 
-/** Binding a rune into the held piece: the first rune stone in the bag that fits it, and every shard it can take; or why not. */
-export function enchantPlan(c: Content, e: Entity): EnchantPlan | string {
+/** Binding a rune into the held piece: the first rune stone in the bag that fits it, and the shards chosen (`make.shards`, else all it can take); or why not. */
+export function enchantPlan(c: Content, e: Entity, make = e.actor?.sheet.make): EnchantPlan | string {
   const held = e.actor?.weapon;
   const g = held ? parseGear(c.gear, mended(held)) : null;
   if (!held || !g) return 'Hold the piece you want to enchant.';
@@ -185,13 +190,15 @@ export function enchantPlan(c: Content, e: Entity): EnchantPlan | string {
   const now = g.enchant ? (g.strength ?? 1) : 0;
   const room = c.gear.rules.strongest - now;
   if (room <= 0) return 'It can hold no more.';
-  const shards = Math.min(room, bagOf(e).reduce((n, s) => n + (itemDef(c, s.id)?.tags?.includes('shard') ? s.count : 0), 0));
-  if (shards < 1) return 'You need a shard to bind it with.';
+  const most = Math.min(room, bagOf(e).reduce((n, s) => n + (itemDef(c, s.id)?.tags?.includes('shard') ? s.count : 0), 0));
+  if (most < 1) return 'You need a shard to bind it with.';
+  const want = Number(make?.shards);
+  const shards = want >= 1 ? Math.min(most, Math.floor(want)) : most;
   const strength = now + shards;
   const fresh = gearId({ ...g, enchant: entry[0], strength });
   const wear = itemDef(c, held)?.wear;
   const id = held === mended(held) || wear === undefined ? fresh : withWear(c, fresh, wear);
-  return { id, rune: pick, shards, strength, enchant: entry[0], held, bunch: c.gear.forms[g.form]?.batch?.count ?? 1 };
+  return { id, rune: pick, shards, strength, enchant: entry[0], held, bunch: c.gear.forms[g.form]?.batch?.count ?? 1, from: now, most };
 }
 
 /** Chance the binding misfires: more for stronger bindings, less with skill above what it needs. */
@@ -208,7 +215,7 @@ export function madeCount(c: Content, stack: readonly ItemStack[], r: RecipeDef,
   const g = id && r.grade ? parseGear(c.gear, id) : null;
   return stack.reduce((n, s) => {
     const h = g ? parseGear(c.gear, s.id) : null;
-    return n + (s.id === id || (g && h && h.form === g.form && h.material === g.material) ? s.count : 0);
+    return n + (ungraded(s.id) === id || (g && h && h.form === g.form && h.material === g.material) ? s.count : 0);
   }, 0);
 }
 
@@ -216,20 +223,41 @@ export function madeCount(c: Content, stack: readonly ItemStack[], r: RecipeDef,
 export const shortOf = (c: Content, stack: readonly ItemStack[], r: RecipeDef): RecipeTake | undefined =>
   r.takes.find((t) => stack.reduce((n, s) => n + (fits(c, t, s.id) ? s.count : 0), 0) < t.count);
 
-/** Takes a recipe's inputs out of `stack`, then out of `more` for what it lacks (check `shortOf`/`craftProblem` first). */
-export function takeInputs(c: Content, stack: ItemStack[], r: RecipeDef, more: ItemStack[] = []): void {
+/**
+ * Takes a recipe's inputs out of `stack`, then out of `more` for what it lacks (check `shortOf`/`craftProblem` first), and returns what it took.
+ * Graded work takes the best of what fits first; other work the poorest, keeping good stuff for where it counts.
+ */
+export function takeInputs(c: Content, stack: ItemStack[], r: RecipeDef, more: ItemStack[] = []): ItemStack[] {
+  const taken: ItemStack[] = [];
+  const way = r.grade ? -1 : 1;
   for (const t of r.takes) {
     let left = t.count;
     for (const from of [stack, more]) {
-      for (const s of [...from]) {
+      for (const s of from.filter((x) => fits(c, t, x.id)).sort((a, b) => way * (gradeOf(c, a.id) - gradeOf(c, b.id)))) {
         if (left <= 0) break;
-        if (!fits(c, t, s.id)) continue;
         const n = Math.min(left, s.count);
         removeItem(from, s.id, n);
+        taken.push({ id: s.id, count: n });
         left -= n;
       }
     }
   }
+  return taken;
+}
+
+/** What a recipe would take from these stacks, leaving them as they are. */
+export const wouldTake = (c: Content, stack: readonly ItemStack[], r: RecipeDef, more: readonly ItemStack[] = []): ItemStack[] =>
+  takeInputs(c, stack.map((s) => ({ ...s })), r, more.map((s) => ({ ...s })));
+
+/** Recipes you are on the way to knowing: an input handled (not secret ones), told of by a crafter, or watched being made. */
+export function halfKnown(c: Content, e: Entity): string[] {
+  const sh = e.actor?.sheet;
+  if (!sh) return [];
+  const known = new Set(sh.known ?? []);
+  const touched = new Set(sh.touched ?? []);
+  return Object.entries(c.recipes)
+    .filter(([id, r]) => !known.has(id) && (sh.hinted?.includes(id) || (sh.watched?.[id] ?? 0) > 0 || (r.discover !== false && r.takes.some((t) => touched.has(t.item ?? t.tag ?? '')))))
+    .map(([id]) => id);
 }
 
 /** The workplace of `kind` among `near` (things round `e`) on its floor, if any. */

@@ -46,9 +46,11 @@ export interface Sheet {
   touched?: string[];
   /** Recipes known (ids in content/recipes.ts). */
   known?: string[];
+  /** Recipes a crafter told you what goes into (shown in the making window, not yet known). */
+  hinted?: string[];
   /** Seconds spent watching crafters at work, per recipe. */
   watched?: Record<string, number>;
-  /** How the next forged piece is to be made: gear make dial -> chosen option (gearMakes.ts `dialsOf`). */
+  /** How the next piece is to be made: gear make dial -> chosen option (gearMakes.ts `dialsOf`), plus `pace` and, binding a rune, `shards`. */
   make?: Record<string, string>;
   /** A crafter's workplace rented: theirs (entity id) until this tick. */
   rent?: { by: number; until: number };
@@ -57,7 +59,7 @@ export interface Sheet {
 export interface DialogueOption {
   label: string;
   /** What the option does — resolved by the social system. */
-  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'order' | 'rent' | 'payFine' | 'accept' | 'decline';
+  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'accept' | 'decline';
   /** Which place (a landmark key) or person (an entity id) a 'place'/'person'/'opinion' topic asks about. */
   arg?: string;
 }
