@@ -99,6 +99,8 @@ for (const raised of [false, true]) {
   pot.heldBy = h.id;
   for (let i = 0; i < 200 && h.actor?.holding === pot.id; i++) {
     h.pos.x = h.prev.x = me.pos.x + 5;
+    // Facing the traveller until it notices them: one turned away has nobody to throw at.
+    if (h.ai && h.ai.target === null) h.angle = h.ai.yaw = Math.atan2(me.pos.y - h.pos.y, me.pos.x - h.pos.x);
     sim.step();
     me.hp = Math.max(me.hp, 50);
   }

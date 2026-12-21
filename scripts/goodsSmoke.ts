@@ -8,6 +8,12 @@ import { barter } from '../src/sim/social/trade';
 import { loadCargo } from '../src/sim/groupGoods';
 
 const G = CONTENT.rules.places.goods;
+/** Kept at their chore: a guard's friendly bout or a noise they go to look at would call them off it (that is life, not this check). */
+const busy = (e: Entity): void => {
+  if (!e.ai) return;
+  delete e.ai.heard;
+  if (e.ai.mode === 'spar' || e.ai.mode === 'chase') [e.ai.mode, e.ai.target] = ['idle', null];
+};
 /** Needs eased, so they stay at home and work (no errand calls them away). */
 const calm = (e: Entity): void => {
   for (const k of Object.keys(e.actor?.sheet.needs ?? {})) if (e.actor?.sheet.needs) e.actor.sheet.needs[k] = 0;
@@ -50,6 +56,9 @@ if (v) {
     let held = false;
     for (let i = 0; i < 20 * 240 && countItem(inn.npc.stock, 'bread') === 0; i++) {
       sim.state.weather.time = 0.5;
+      // (Thinking often: a chore starts on a roll of 1 in 20 each think, and an idle seller may think only every half minute.)
+      if (!inn.ai.chore) inn.ai.think = Math.min(inn.ai.think, 10);
+      busy(inn);
       run(sim, 1);
       walked ||= inn.ai.chore?.job === 'fetch' && inn.ai.chore.item === 'bread';
       held ||= walked && inn.actor?.weapon === 'bread';
@@ -116,6 +125,8 @@ if (v) {
     // Long enough for the 1-in-20 chore roll to come up whatever the dice did before (other ways win most thinks).
     for (let i = 0; i < 20 * 1200 && countItem(smith.npc.stock, 'ironBar') === 0; i++) {
       sim.state.weather.time = 0.5;
+      if (!smith.ai.chore) smith.ai.think = Math.min(smith.ai.think, 10);
+      busy(smith);
       run(sim, 1);
       fetched ||= smith.ai.chore?.job === 'fetch' && smith.ai.chore.item === 'ironBar' && smith.actor.weapon === 'ironBar';
     }
@@ -152,12 +163,20 @@ if (v) {
   const sst2 = seller ? storeNear(sim.state, CONTENT, id, seller.pos.x, seller.pos.y, true) : undefined;
   if (seller?.actor && sst2?.stored) {
     while (isNight(CONTENT.rules.day, sim.state.weather.time)) run(sim, 10);
+    // Face to face, as a sale is (a seller standing far from anyone rests, and a resting mind does nothing).
+    me.pos = { x: seller.pos.x + 1, y: seller.pos.y };
+    me.z = seller.z;
+    // One who puts chores first (likes are rolled per person, and one who'd rather stand about may never get to it).
+    if (seller.ai?.likes) seller.ai.likes['chores'] = 9;
     addItem(bagOf(me), 'bread', 6);
     barter(ctx, seller, me, [{ id: 'bread', count: 6 }], []);
     const inBag = countItem(bagOf(seller), 'bread');
     const store0 = countItem(sst2.stored, 'bread');
-    // A chore starts on a 5% roll at each think, so the walk to the store can take a few minutes.
-    for (let t = 0; t < 20 * 300 && countItem(sst2.stored, 'bread') <= store0; t++) run(sim, 1);
+    for (let t = 0; t < 20 * 300 && countItem(sst2.stored, 'bread') <= store0; t++) {
+      if (seller.ai && !seller.ai.chore) seller.ai.think = Math.min(seller.ai.think, 10);
+      busy(seller);
+      run(sim, 1);
+    }
     check('bread sold to a townsperson goes in their bag, and what they won\'t eat is carried to the store', inBag >= 6 && countItem(sst2.stored, 'bread') > store0, `bag ${inBag}, store ${store0} -> ${countItem(sst2.stored, 'bread')}`);
   } else check('a townsperson by a store', false);
   // A caravan setting out from here takes its goods out of the town's stores: nothing made from nothing.

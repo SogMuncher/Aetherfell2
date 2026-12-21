@@ -160,13 +160,13 @@ function board(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: num
   const dy = ladder.pos.y - e.pos.y;
   if (c.climb) {
     // Hand over hand up the ladder, held to it; at the top, over the rail onto the deck.
+    // Still holding on until the deck takes them (craftMotion.ts), so a ship under way never leaves the hop behind.
     if (e.z >= top.z - 0.3) {
-      c.climb = false;
       const [lx, ly] = toLocal(s, cd, top.x, top.y);
       const on = toWorld(s, cd, lx, ly + 1.2);
       e.vel.x = (on.x - e.pos.x) * 3;
       e.vel.y = (on.y - e.pos.y) * 3;
-      e.vz = Math.max(e.vz, 2);
+      if (e.z < top.z + 0.8) e.vz = Math.max(e.vz, 2);
       return true;
     }
     e.vel.x = (top.x - e.pos.x) * 3;
@@ -241,6 +241,7 @@ function crewTick(ctx: SimContext, e: Creature, base: number): boolean {
     if (busy !== null) return busy;
   }
   if (e.aboard !== s.id) return board(ctx, e, s, cd, speed);
+  c.climb = false;
   const post = ctx.content.crewPosts[c.post];
   const crewDef = Object.values(ctx.content.groups).find((k) => k.ship?.thing === s.def)?.ship;
   if (!post) return false;
@@ -300,6 +301,7 @@ function passenger(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed:
   }
   c.down = false;
   if (e.aboard !== s.id) return board(ctx, e, s, cd, speed);
+  c.climb = false;
   const [lx, ly] = toLocal(s, cd, lead.pos.x, lead.pos.y);
   if (walkDeck(ctx, e, s, cd, [Math.round(lx), Math.round(ly), deckOf(cd, lead.z - s.z)], speed * 1.4, BESIDE)) return true;
   drive(ctx, e, 0, 0);

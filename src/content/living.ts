@@ -24,8 +24,7 @@ export const STYLES: Record<'beast' | 'brawler' | 'soldier' | 'mage' | 'folk', F
 export const BRAINS: Record<BrainId, BrainDef> = {
   /** Hunts in the open, bolder by night; runs when badly hurt or when fire gets close. */
   pack: {
-    sense: 16,
-    nightSense: 1.5,
+    senses: { sight: 16, dark: 1.5, arc: 2.1, behind: 0.4, ears: 1, trail: 5, alarm: 0 },
     hate: -0.3,
     behaviours: [
       { do: 'panic' },
@@ -33,14 +32,14 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'retreat', below: 0.25, distance: 16 },
       { do: 'mend', below: 0.6, rest: 2 },
       { do: 'hunt', growl: 0.15, style: STYLES.beast, sated: 120 },
+      { do: 'track', ticks: 400 },
       { do: 'heed', ticks: 600 },
       { do: 'wander', roam: 20, chance: 0.08 },
     ],
   },
   /** Skittish: keeps clear of people and hunters, runs from any hurt, grazes in between. */
   grazer: {
-    sense: 14,
-    nightSense: 1,
+    senses: { sight: 14, dark: 0.5, arc: 2.6, behind: 0.6, ears: 1.5, trail: 0, alarm: 0 },
     hate: -0.3,
     behaviours: [
       { do: 'panic' },
@@ -53,8 +52,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** Sits still in its patch and lunges at whatever comes close, day or night. */
   lurker: {
-    sense: 7,
-    nightSense: 1,
+    senses: { sight: 7, dark: 1, arc: 3.15, behind: 1, ears: 1, trail: 0, alarm: 0 },
     hate: -0.3,
     behaviours: [
       { do: 'panic' },
@@ -67,8 +65,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** Small flocking birds: settle and peck, burst up and away from any other kind that comes near, a noise or fire. */
   songbird: {
-    sense: 10,
-    nightSense: 0.6,
+    senses: { sight: 10, dark: 0.6, arc: 2.8, behind: 0.7, ears: 1.3, trail: 0, alarm: 0 },
     hate: -0.3,
     startle: 14,
     behaviours: [
@@ -79,8 +76,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** Crows: bolder (let you closer), wheel wider and higher, and come down by meat lying about. */
   scavenger: {
-    sense: 18,
-    nightSense: 0.6,
+    senses: { sight: 18, dark: 0.6, arc: 2.6, behind: 0.6, ears: 1, trail: 0, alarm: 0 },
     hate: -0.3,
     startle: 10,
     behaviours: [
@@ -91,8 +87,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** A small hunter: takes only prey lighter than itself, keeps clear of anything bigger that hunts. */
   stalker: {
-    sense: 14,
-    nightSense: 1.4,
+    senses: { sight: 14, dark: 1.4, arc: 1.8, behind: 0.4, ears: 1.4, trail: 4, alarm: 0 },
     hate: -0.3,
     startle: 8,
     behaviours: [
@@ -103,13 +98,13 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'hunt', growl: 0.05, upTo: 1, style: STYLES.beast, sated: 90 },
       { do: 'mend', below: 0.6, rest: 1 },
       { do: 'heed', ticks: 600 },
+      { do: 'track', ticks: 400 },
       { do: 'wander', roam: 25, chance: 0.08 },
     ],
   },
   /** Jumpy grazer: bolts at a noise or anything that comes right up to it, before it even decides it is dangerous. */
   bolter: {
-    sense: 14,
-    nightSense: 1,
+    senses: { sight: 14, dark: 0.6, arc: 3.0, behind: 0.8, ears: 1.8, trail: 0, alarm: 0 },
     hate: -0.3,
     startle: 10,
     behaviours: [
@@ -124,8 +119,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** Roosts high in the dark in a colony; light, fire, noise or anyone close and the whole colony streams off through the halls. */
   roost: {
-    sense: 12,
-    nightSense: 1.6,
+    senses: { sight: 12, dark: 1.6, arc: 3.15, behind: 1, ears: 2, trail: 0, alarm: 0 },
     hate: -0.3,
     startle: 16,
     behaviours: [
@@ -136,8 +130,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** Creeps along the walls after food: carries off what lies about and gnaws open urns and crates; scatters from fire and anything big. */
   gnawer: {
-    sense: 12,
-    nightSense: 1.8,
+    senses: { sight: 12, dark: 1.8, arc: 2.4, behind: 0.6, ears: 1.3, trail: 0, alarm: 0 },
     hate: -0.3,
     startle: 8,
     behaviours: [
@@ -153,8 +146,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** Roots and grazes, gores whatever comes close or hurts it, and stands its ground until badly hurt. */
   rooter: {
-    sense: 12,
-    nightSense: 1,
+    senses: { sight: 12, dark: 0.6, arc: 2.0, behind: 0.5, ears: 1.2, trail: 0, alarm: 0 },
     hate: -0.3,
     behaviours: [
       { do: 'panic' },
@@ -172,8 +164,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
    * (`ai.likes`) and tries the ones they like most first; what they never like they never do.
    */
   person: {
-    sense: 15,
-    nightSense: 0.5,
+    senses: { sight: 15, dark: 0.5, arc: 1.3, behind: 0.3, ears: 1, trail: 3, trailByEye: true, alarm: 1 },
     hate: -0.3,
     doors: true,
     behaviours: [
@@ -193,6 +184,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'shoot', range: [5, 40], chance: 0.5 },
       { do: 'throw', range: [4, 12], chance: 0.35, anything: false },
       { do: 'hunt', growl: 0.15 },
+      { do: 'track', ticks: 400 },
       { do: 'heed', ticks: 600 },
       { do: 'grab', within: 8, keep: 8, chance: 0.6 },
       { do: 'smash', within: 8, chance: 0.4 },
