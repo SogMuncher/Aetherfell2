@@ -156,8 +156,12 @@ function hears(cell: boolean): { fight: boolean; came: number; walk: boolean; ru
   place(me, X - 40, Y + 0.5, sim.tiles.ground(X - 40, Y + 0.5));
   deer.dead = true;
   const d0 = Math.hypot(wolf.pos.x - (X + 9.5), wolf.pos.y - (Y + 2.5));
-  for (let i = 0; i < 20 * 10; i++) sim.step();
-  const d1 = Math.hypot(wolf.pos.x - (X + 9.5), wolf.pos.y - (Y + 2.5));
+  // Closest it comes: once it has looked it may wander off again.
+  let d1 = d0;
+  for (let i = 0; i < 20 * 10; i++) {
+    sim.step();
+    d1 = Math.min(d1, Math.hypot(wolf.pos.x - (X + 9.5), wolf.pos.y - (Y + 2.5)));
+  }
   return { fight, came: d0 - d1, walk, run };
 }
 for (const cell of [false, true]) {

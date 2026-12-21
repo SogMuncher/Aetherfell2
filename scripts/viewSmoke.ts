@@ -381,7 +381,7 @@ const walkAt = (v: number) => (b: Body): void => {
   check('it eases away when the work ends', Math.abs(h.ys.at(-1)!) < 0.002 && h.vw.mix < 0.05);
   const hi = work(144, 'planks');
   check('strokes land alike at 60 and 144 frames a second', Math.abs(hi.lands.length - h.lands.length) <= 1 && Math.abs(Math.max(...hi.ys.slice(144, 432)) - top) < 0.004);
-  const r = work(60, 'roast');
+  const r = work(60, 'roastVenison');
   const spread = Math.max(...r.xs.slice(60, 180)) - Math.min(...r.xs.slice(60, 180));
   check('roasting over a fire stirs instead of hammering', r.lands.length === 0 && spread > wdef.stir && Math.max(...r.ys.slice(60, 180)) - Math.min(...r.ys.slice(60, 180)) < 0.002, `${(spread * 100).toFixed(1)} cm round`);
 }
