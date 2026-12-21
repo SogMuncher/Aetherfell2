@@ -186,6 +186,8 @@ for (const raised of [false, true]) {
   addItem(bag, 'aetherCrystal', 3);
   Object.assign(m, { base: 1, perLevel: 0 });
   me.hp = me.maxHp;
+  // (Out of the last misfire's flames, which may still be burning round you: being hurt breaks the binding off.)
+  me.status = {};
   craft('enchant', 400);
   Object.assign(m, was);
   const kept = countItem(bag, 'aetherCrystal');
