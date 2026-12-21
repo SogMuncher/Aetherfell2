@@ -84,6 +84,7 @@
 - Pace (`content/pace.ts bodyPace`): one rule for player and AI (Athletics, swim, guard, wind-up, load past `carryLimit`, tow; `rules.pace`). Check `paceSmoke`.
 - `ecology/`: wildlife comes out of herds (`sim/herds.ts`, `state.herds`, saved): each `rules.herds.size` m stretch keeps a count per wild kind
   (`per` × the habitat's most at once, grows back in `regrow` days); spawns take from it (only where no traveller sees the spot,
+  Wild spawns roll their own dice (hash of tick, habitat row, traveller), so a new beast row never shifts the world's shared dice.
   else out at `herds.far`), wanderers going away give back, kills and far hunts (awayLife, errandScene quarry) thin it. Check `herdSmoke`.
   Factions remember what the party did; `clear`: stays that far outside places with villagers.
   Flyers (`actor.fly`: speed, climb, cruise height, spacing, flock radius; `ai/flocking.ts`): behaviour `flock` steers boids
