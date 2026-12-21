@@ -1,6 +1,6 @@
 // The law in the land's places: what a town's folk see anyone do to it (kill, take, break, burn, trespass), that town judges from a data row, and its watch comes
 import type { CrimeDef, DialogueOption, Entity, LawSignal, Location, PlaceBook, SimContext, SimState } from '../../types';
-import { GROUND_Z, bagOf, countItem, removeItem } from '../../types';
+import { GROUND_Z, bagOf, countItem, removeItem, standingOf } from '../../types';
 import { fillText, itemDef, sway, thingDef } from '../../content';
 import { seenBy } from '../witness';
 import { ownerOf } from '../whose';
@@ -154,7 +154,7 @@ export function shunned(ctx: SimContext, npc: Entity, pl: Entity): string | null
   const b = bookOf(ctx, npc);
   if (watchOwed(ctx, npc, pl)) return null;
   const lines = ctx.content.talk.law.shun;
-  return b && b.standing <= ctx.content.rules.law.shun ? (lines[npc.id % lines.length] ?? null) : null;
+  return standingOf(b, pl.player?.name) <= ctx.content.rules.law.shun ? (lines[npc.id % lines.length] ?? null) : null;
 }
 
 /** A guard reminds whoever owes their watch. */
@@ -168,24 +168,72 @@ function watchOwed(ctx: SimContext, npc: Entity, pl: Entity): number {
 }
 
 export function lawOptions(ctx: SimContext, npc: Entity, pl: Entity): DialogueOption[] {
+  const T = ctx.content.talk.law;
   const fine = watchOwed(ctx, npc, pl);
-  return fine ? [{ label: fillText(ctx.content.talk.law.pay, { fine }), action: 'payFine' }] : [];
+  const out: DialogueOption[] = fine ? [{ label: fillText(T.pay, { fine }), action: 'payFine' }] : [];
+  for (const f of wantedFriends(ctx, npc, pl)) {
+    const owes = owedBy(ctx, npc, f);
+    out.push({ label: fillText(T.payFor, { who: f.player?.name ?? '', fine: owes }), action: 'payFor', arg: f.player?.name }, { label: fillText(T.point, { who: f.player?.name ?? '' }), action: 'pointOut', arg: f.player?.name });
+  }
+  return out;
+}
+
+/** The other players who owe this guard's watch, within its place's reach (talk to the watch about them). */
+function wantedFriends(ctx: SimContext, npc: Entity, pl: Entity): Entity[] {
+  const { state, content } = ctx;
+  const loc = npc.npc ? state.locations[npc.npc.locationId] : undefined;
+  if (!loc || !npc.npc || !content.rules.law.watch.includes(npc.npc.role)) return [];
+  const out: Entity[] = [];
+  for (const id of Object.values(state.players)) {
+    const f = state.entities.get(id);
+    if (!f?.player || f === pl || f.dead || !owedBy(ctx, npc, f)) continue;
+    if (Math.hypot(f.pos.x - loc.pos.x, f.pos.y - loc.pos.y) <= loc.radius + content.rules.places.reach) out.push(f);
+  }
+  return out;
+}
+
+function owedBy(ctx: SimContext, npc: Entity, f: Entity): number {
+  return f.player ? (bookOf(ctx, npc)?.wanted?.[f.player.name] ?? 0) : 0;
+}
+
+/** Paying a friend's fine (`payFor`) squares their slate as if they had paid, and the town thinks better of you; pointing them out (`pointOut`) sends this guard and the watch near them after them. */
+export function forFriend(ctx: SimContext, npc: Entity, pl: Entity, action: 'payFor' | 'pointOut', who: string | undefined): string {
+  const T = ctx.content.talk.law;
+  const f = wantedFriends(ctx, npc, pl).find((e) => e.player?.name === who);
+  const loc = npc.npc ? ctx.state.locations[npc.npc.locationId] : undefined;
+  if (!f || !loc || !npc.npc || !pl.player || who === undefined) return '';
+  const fine = owedBy(ctx, npc, f);
+  if (action === 'payFor') {
+    if (!payOff(ctx, npc.npc.locationId, pl, f, fine)) return T.broke;
+    ctx.state.queues.places.push({ place: loc.id, what: 'paidFor', by: pl.player.name });
+    return fillText(T.paidFor, { who });
+  }
+  ctx.state.queues.places.push({ place: loc.id, what: 'pointed', by: pl.player.name });
+  if (npc.ai && npc.ai.arrest?.who !== f.id) [npc.ai.arrest, npc.ai.think] = [{ who: f.id, fine, until: ctx.state.tick + Math.round(ctx.content.rules.law.wait * 20) }, 0];
+  summon(ctx, loc, f, fine);
+  return fillText(T.pointed, { who });
 }
 
 /** Paying the watch what is owed: silver into the place's purse, the slate wiped, and its guards stand down. */
 export function payFine(ctx: SimContext, npc: Entity, pl: Entity): string {
   const T = ctx.content.talk.law;
   const fine = watchOwed(ctx, npc, pl);
-  const coin = ctx.content.rules.currency;
   if (!fine || !npc.npc || !pl.player) return '';
-  if (countItem(bagOf(pl), coin) < fine) return T.broke;
-  removeItem(bagOf(pl), coin, fine);
-  ctx.state.queues.places.push({ place: npc.npc.locationId, what: 'paid', by: pl.player.name, pay: fine });
-  for (const g of ctx.query.near(pl.pos.x, pl.pos.y, ctx.content.rules.law.call)) {
-    if (g.npc?.locationId !== npc.npc.locationId || !g.ai) continue;
-    if (g.ai.arrest?.who === pl.id) delete g.ai.arrest;
-    if (g.ai.feels && (g.ai.feels[pl.id] ?? 0) < 0) delete g.ai.feels[pl.id];
+  return payOff(ctx, npc.npc.locationId, pl, pl, fine) ? T.paid : T.broke;
+}
+
+/** `payer`'s silver into the place's purse for what `owes` owes: their slate wiped, and the guards after them (near them and the payer) stand down. */
+function payOff(ctx: SimContext, place: number, payer: Entity, owes: Entity, fine: number): boolean {
+  const coin = ctx.content.rules.currency;
+  if (!owes.player || countItem(bagOf(payer), coin) < fine) return false;
+  removeItem(bagOf(payer), coin, fine);
+  ctx.state.queues.places.push({ place, what: 'paid', by: owes.player.name, pay: fine });
+  const near = new Set([...ctx.query.near(owes.pos.x, owes.pos.y, ctx.content.rules.law.call), ...ctx.query.near(payer.pos.x, payer.pos.y, ctx.content.rules.law.call)]);
+  for (const g of near) {
+    if (g.npc?.locationId !== place || !g.ai) continue;
+    if (g.ai.arrest?.who === owes.id) delete g.ai.arrest;
+    if (g.ai.feels && (g.ai.feels[owes.id] ?? 0) < 0) delete g.ai.feels[owes.id];
   }
-  return T.paid;
+  return true;
 }
 

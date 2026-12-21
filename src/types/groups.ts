@@ -48,6 +48,8 @@ export interface JourneyDef {
   apart?: number;
   /** Goes where most folk are: bigger places weigh more against distance (by area). */
   draw?: true;
+  /** Goes for silver: places weigh by their wealth (stores' silver against what they were founded with). */
+  rich?: true;
   /** What it buys there from the place's folk with what it took for its goods. */
   buys?: readonly ItemId[];
   /** Hunting: only prey within this many metres of where it sets off. */

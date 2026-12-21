@@ -1,6 +1,8 @@
 // What a place's folk say of their own town's record and how the place feels now
 import type { Entity, SimContext } from '../../types';
+import { standingOf } from '../../types';
 import { fillText } from '../../content';
+import { wealthOf } from '../stores';
 
 /** The newest event of the speaker's place still fresh enough to tell (the `roll`-th of the last few), in their words. */
 export function placeNews(ctx: SimContext, npc: Entity, roll: number): string | null {
@@ -17,15 +19,19 @@ export function placeNews(ctx: SimContext, npc: Entity, roll: number): string | 
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** A word on how the speaker's place stands: afraid after trouble, or what it thinks of the party ('' when nothing stands out). */
-export function placeMood(ctx: SimContext, npc: Entity): string {
+/** A word on how the speaker's place stands: afraid after trouble, what it thinks of you, or how its times are ('' when nothing stands out). */
+export function placeMood(ctx: SimContext, npc: Entity, pl: Entity): string {
   const { state, content } = ctx;
   const b = npc.npc ? state.ledger?.books[npc.npc.locationId] : undefined;
   const T = content.talk.town;
   if (!b) return '';
   const pick = (l: readonly string[]): string => l[npc.id % l.length] ?? '';
-  if (b.standing <= T.bad) return ` ${pick(T.hated)}`;
+  const st = standingOf(b, pl.player?.name);
+  if (st <= T.bad) return ` ${pick(T.hated)}`;
   if (b.safety < T.afraid) return ` ${pick(T.uneasy)}`;
-  if (b.standing >= T.good) return ` ${pick(T.liked)}`;
+  if (st >= T.good) return ` ${pick(T.liked)}`;
+  const w = npc.npc ? wealthOf(state, content, npc.npc.locationId) : 1;
+  if (w < T.lean) return ` ${pick(T.poor)}`;
+  if (w >= T.rich) return ` ${pick(T.flush)}`;
   return '';
 }

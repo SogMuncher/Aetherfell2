@@ -143,7 +143,7 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
   s.weather.time = 0.3;
   const tr = folk(X, Y + 14, { role: 'trader', haunts: { home: { x: X, y: Y }, tavern: { x: X + 2, y: Y }, square: { x: X + 3, y: Y } } });
   const calm = hauntNow(CONTENT, s, tr);
-  s.ledger = { books: { ...(s.ledger?.books ?? {}), [tr.npc?.locationId ?? 0]: { safety: 0.2, standing: 0, empty: [], log: [], kept: 0 } } };
+  s.ledger = { books: { ...(s.ledger?.books ?? {}), [tr.npc?.locationId ?? 0]: { safety: 0.2, standing: {}, empty: [], log: [], kept: 0 } } };
   const shaken = hauntNow(CONTENT, s, tr);
   delete s.ledger.books[tr.npc?.locationId ?? 0];
   check('a town shaken by raids or killings keeps indoors by day', calm === 'square' && (shaken === 'tavern' || shaken === 'home'), `${calm} -> ${shaken}`);
