@@ -103,7 +103,8 @@ function upkeep(ctx: SimContext, L: Ledger): void {
     if (days <= 0) continue;
     b.safety = Math.min(1, b.safety + R.calm * days);
     b.standing = b.standing > 0 ? Math.max(0, b.standing - R.forget * days) : Math.min(0, b.standing + R.forget * days);
-    if (b.empty.length && b.safety >= R.settle.safety) settle(ctx, Number(id), b, days);
+    // Newcomers come to a hurting place too, only fewer: as many as it feels safe below `settle.safety`.
+    if (b.empty.length) settle(ctx, Number(id), b, days * Math.min(1, b.safety / R.settle.safety));
   }
 }
 

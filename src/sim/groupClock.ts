@@ -4,6 +4,7 @@ import { thingDef, ticksPerHour } from '../content';
 import { makeRng } from './rng';
 import { foesAt, tellHome, warded } from './groupMarks';
 import { roadVia } from './world/groupRoads';
+import { loadCargo } from './groupGoods';
 
 /** A group's own dice for one moment: the same rolls on every computer and after a load, never the shared stream. */
 export const dice = (state: SimState, id: number, salt: number): ReturnType<typeof makeRng> =>
@@ -69,7 +70,7 @@ interface Leg {
   target?: number;
 }
 
-/** Where a journey takes a group standing at `at`: home, its prey's next stop, or one of the three nearest known places of its kinds not on guard (not the one it is at). */
+/** Where a journey takes a group standing at `at`: home, its prey's next stop, or one of the three nearest (`draw`: weighed by size too) known places of its kinds not on guard or taken by another group (not the one it is at). */
 function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2, r: ReturnType<typeof makeRng>): Leg | null {
   const { state } = ctx;
   if (j.to === 'home') return { id, to: { ...g.home } };
@@ -85,9 +86,15 @@ function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2,
     return best ? { id, to: { ...best.to }, target: best.id } : null;
   }
   const off = j.off ?? 1;
+  // Nearest first; goods (`draw`) go where most folk are to buy them: a city far off outweighs a hamlet next door.
+  const weigh = (l: (typeof state.locations)[number]): number => (j.draw ? l.radius * l.radius : 1) / Math.max(1, (l.pos.x - at.x) ** 2 + (l.pos.y - at.y) ** 2);
+  // `apart`: a place another group is bound for (or at) on the same journey, or that had one within `apart` days, is passed over (no pile of raiders or ships on one place).
+  const taken = new Set<number>();
+  if (j.apart) for (const o of state.groups?.list ?? []) if (o !== g && !o.lost && o.journey === id && o.target !== undefined) taken.add(o.target);
+  const lately = (l: (typeof state.locations)[number]): boolean => !!j.apart && !!j.note && !!state.ledger?.books[l.id]?.log.some((e) => e.what === j.note && state.weather.day - e.day < (j.apart ?? 0));
   const near = state.locations
-    .filter((l) => j.sites?.includes(l.kind) && Math.hypot(l.pos.x - at.x, l.pos.y - at.y) > l.radius * off + 60 && (state.ledger?.books[l.id]?.safety ?? 1) >= (j.wary ?? 0) && !(j.raid && warded(state, ctx.content, l.pos)))
-    .sort((a, b) => Math.hypot(a.pos.x - at.x, a.pos.y - at.y) - Math.hypot(b.pos.x - at.x, b.pos.y - at.y))
+    .filter((l) => j.sites?.includes(l.kind) && !taken.has(l.id) && !lately(l) && Math.hypot(l.pos.x - at.x, l.pos.y - at.y) > l.radius * off + 60 && (state.ledger?.books[l.id]?.safety ?? 1) >= (j.wary ?? 0) && !(j.raid && warded(state, ctx.content, l.pos)))
+    .sort((a, b) => weigh(b) - weigh(a))
     .slice(0, 3);
   if (!near.length) return null;
   const l = r.pick(near);
@@ -111,22 +118,6 @@ export function choose(ctx: SimContext, g: Group, at: Vec2): Leg {
     if (leg) [best, score] = [leg, s];
   }
   return best ?? { id: 'home', to: { ...at } };
-}
-
-/** The goods its journey sets out carrying (left over from before kept: a trader sells what it could not shift last time). */
-function loadCargo(ctx: SimContext, g: Group): void {
-  const c = ctx.content.journeys[g.journey]?.cargo;
-  if (!c) return;
-  const r = dice(ctx.state, g.id, ctx.state.tick ^ 0xca76);
-  const goods = (g.cargo ??= []);
-  const kinds = [...c.goods];
-  for (let i = r.int(c.stacks[1] - c.stacks[0] + 1) + c.stacks[0]; i > 0 && kinds.length; i--) {
-    const id = kinds.splice(r.int(kinds.length), 1)[0] as string;
-    const n = c.count[0] + r.int(c.count[1] - c.count[0] + 1);
-    const had = goods.find((s) => s.id === id);
-    if (had) had.count = Math.max(had.count, n);
-    else goods.push({ id, count: n });
-  }
 }
 
 /** Sets a group off on a journey from `at`. */
@@ -176,10 +167,24 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
     const prey = state.groups?.list.find((o) => o.id === g.target);
     const p = prey ? groupAt(prey, state.tick) : undefined;
     if (!prey || !p || prey.lost || prey.live || Math.hypot(p.x - g.to.x, p.y - g.to.y) > 200) return;
+    const bound = prey.target !== undefined ? state.locations[prey.target] : undefined;
+    const fails = content.journeys[prey.journey]?.fails;
     if (r.chance(j.risk)) {
       lose(ctx, prey);
+      delete prey.cargo;
       tellHome(ctx, g, j.tells);
-    } else for (const [k, w] of Object.entries(j.robs ?? {})) if (k in prey.needs) prey.needs[k] = Math.min(1, (prey.needs[k] ?? 0) + w);
+    } else {
+      for (const [k, w] of Object.entries(j.robs ?? {})) if (k in prey.needs) prey.needs[k] = Math.min(1, (prey.needs[k] ?? 0) + w);
+      for (const s of prey.cargo ?? []) s.count -= Math.ceil(s.count * (j.takes ?? 0));
+      if (prey.cargo) prey.cargo = prey.cargo.filter((s) => s.count > 0);
+    }
+    // The place its goods were bound for hears they won't all come.
+    if (bound && fails && (prey.lost || j.takes)) state.queues.places.push({ place: bound.id, what: fails, by: prey.name });
+    return;
+  }
+  // On guard since it set out (another band got there first): it turns back with nothing.
+  if (far && loc && j.wary !== undefined && (state.ledger?.books[loc.id]?.safety ?? 1) < j.wary) {
+    g.end = state.tick;
     return;
   }
   // Far off, a journey that meets what keeps the place runs its risk once per foe there (none left: safe).

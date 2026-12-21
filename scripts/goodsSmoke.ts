@@ -1,9 +1,11 @@
 // TOWN STORES: each city quarter has a real common store (a chest you can open and rob); sellers walk there and carry stock back in hand, crafters fetch what they work; unseen days are caught up; raids take, hunts and traders bring; prices follow scarcity.
 import { check, failures, find, run, visit, world } from './siteKit';
-import { CONTENT, thingDef, ticksPerHour } from '../src/content';
+import { CONTENT, isNight, thingDef, ticksPerHour } from '../src/content';
 import { crafterWork } from '../src/sim/rpg/crafting';
 import { rackWants, dearAt, foodIn, goodsOf, purseOf, storeNear, storesOf } from '../src/sim/stores';
-import { addItem, countItem, removeItem, type Entity, type SimContext } from '../src/types';
+import { addItem, bagOf, countItem, removeItem, type Entity, type Group, type SimContext } from '../src/types';
+import { barter } from '../src/sim/social/trade';
+import { loadCargo } from '../src/sim/groupGoods';
 
 const G = CONTENT.rules.places.goods;
 /** Needs eased, so they stay at home and work (no errand calls them away). */
@@ -138,6 +140,32 @@ if (v) {
     const job = keeper.actor.working as { recipe: string } | undefined;
     check('the innkeeper bakes grain into bread by the hearth', job?.recipe === 'bake', `${job?.recipe}`);
   } else check('an innkeeper by a hearth', false, `${!!keeper} ${!!hearth}`);
+  // Days nobody saw: makers make what the store is short of from what it holds (the innkeeper's bread from the farmers' grain).
+  const kst = keeper ? storeNear(sim.state, CONTENT, id, keeper.npc?.home.x ?? keeper.pos.x, keeper.npc?.home.y ?? keeper.pos.y) : undefined;
+  if (kst?.stored) {
+    kst.stored = kst.stored.filter((s) => !(CONTENT.items[s.id]?.category === 'food') && s.id !== 'grain');
+    addItem(kst.stored, 'grain', 30);
+    later(1);
+    check('days nobody saw: the innkeeper bakes the store\'s grain into bread', countItem(kst.stored, 'grain') < 30, `grain 30 -> ${countItem(kst.stored, 'grain')}, bread ${countItem(kst.stored, 'bread')}`);
+  } else check('a store by the innkeeper', false);
+  // Food sold to a townsperson past what they eat goes to the town's larder, carried there by hand.
+  const seller = folk.find((e) => e.npc && !e.dead && storeNear(sim.state, CONTENT, id, e.pos.x, e.pos.y, true) && e !== keeper);
+  const sst2 = seller ? storeNear(sim.state, CONTENT, id, seller.pos.x, seller.pos.y, true) : undefined;
+  if (seller?.actor && sst2?.stored) {
+    while (isNight(CONTENT.rules.day, sim.state.weather.time)) run(sim, 10);
+    addItem(bagOf(me), 'bread', 6);
+    barter(ctx, seller, me, [{ id: 'bread', count: 6 }], []);
+    const inBag = countItem(bagOf(seller), 'bread');
+    const store0 = countItem(sst2.stored, 'bread');
+    for (let t = 0; t < 900 && countItem(sst2.stored, 'bread') <= store0; t++) run(sim, 1);
+    check('bread sold to a townsperson goes in their bag, and what they won\'t eat is carried to the store', inBag >= 6 && countItem(sst2.stored, 'bread') > store0, `bag ${inBag}, store ${store0} -> ${countItem(sst2.stored, 'bread')}`);
+  } else check('a townsperson by a store', false);
+  // A caravan setting out from here takes its goods out of the town's stores: nothing made from nothing.
+  const all0 = goodsOf(sim.state, CONTENT, id, true).reduce((n, s) => n + s.count, 0);
+  const g = { id: 77, kind: 'caravan', journey: 'haul', name: 'test carts', home: { ...l!.pos }, needs: {} } as unknown as Group;
+  loadCargo(ctx, g);
+  const took = (g.cargo ?? []).reduce((n, s) => n + s.count, 0);
+  check('a caravan loads its cargo out of its home town\'s stores', took > 0 && goodsOf(sim.state, CONTENT, id, true).reduce((n, s) => n + s.count, 0) === all0 - took, `${took} taken, ${all0} -> ${goodsOf(sim.state, CONTENT, id, true).reduce((n, s) => n + s.count, 0)}`);
   check('the store stays small', JSON.stringify(goods()).length < 1500, `${JSON.stringify(goods()).length} bytes`);
 }
 if (failures() > 0) throw new Error(`${failures()} town store check(s) failed`);
