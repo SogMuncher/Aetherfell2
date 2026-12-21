@@ -1,11 +1,11 @@
 // Making things: recipes learned once every input has been in your bag, then worked from the bag over real seconds (sim/rpg)
-import type { Effect, Entity, RecipeDef, SimContext } from '../../types';
+import type { Effect, Entity, ItemStack, RecipeDef, SimContext } from '../../types';
 import type { EnchantPlan } from '../../content';
 import { claimHome, noteTheft } from './placing';
 import { pulled } from './carrying';
 import { leaveRaising, raiseStep } from './raising';
-import { GROUND_Z, addItem, bagOf, removeItem } from '../../types';
-import { aName, craftProblem, pieceOf, placesInWorld, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
+import { GROUND_Z, addItem, bagOf, removeItem, ungraded } from '../../types';
+import { aName, craftAid, craftProblem, meanGrade, qualityWord, rankOdds, wouldTake, pieceOf, placesInWorld, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
 
 /** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
 export function touchBag(ctx: SimContext, e: Entity): void {
@@ -13,6 +13,8 @@ export function touchBag(ctx: SimContext, e: Entity): void {
   if (!sh || !e.actor) return;
   const touched = (sh.touched ??= []);
   const known = (sh.known ??= []);
+  // Looked up as sets: this runs twice a second for every traveller over every recipe.
+  const had = new Set(touched);
   const ids = bagOf(e).map((s) => s.id);
   if (e.actor.weapon) ids.push(e.actor.weapon);
   const learned: string[] = [];
@@ -22,15 +24,16 @@ export function touchBag(ctx: SimContext, e: Entity): void {
       known.push(notes);
       learned.push(ctx.content.recipes[notes]?.name.toLowerCase() ?? notes);
     }
-    for (const k of [id, ...(itemDef(ctx.content, id)?.tags ?? [])]) {
-      if (touched.includes(k)) continue;
+    for (const k of [ungraded(id), ...(itemDef(ctx.content, id)?.tags ?? [])]) {
+      if (had.has(k)) continue;
+      had.add(k);
       touched.push(k);
     }
   }
   // Looked over every time, not only when something new was touched, so pieces added to the game later are learned from goods already handled.
   for (const [id, r] of Object.entries(ctx.content.recipes)) {
     if (r.discover === false || known.includes(id)) continue;
-    if (!r.takes.every((t) => touched.includes(t.item ?? t.tag ?? ''))) continue;
+    if (!r.takes.every((t) => had.has(t.item ?? t.tag ?? ''))) continue;
     known.push(id);
     learned.push(r.name.toLowerCase());
   }
@@ -117,17 +120,26 @@ export function startWork(ctx: SimContext, e: Entity, id: string): void {
     return;
   }
   a.working = { recipe: rid, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp };
+  const r = ctx.content.recipes[rid];
+  if (!e.player || !r?.grade || freeCraft(e, r)) return;
+  const best = rankOdds(ctx.content, aidFor(ctx, e, r, meanGrade(ctx.content, wouldTake(ctx.content, bagOf(e), r, pulled(ctx, e)?.stored))).at)[0];
+  if (best) ctx.emit({ type: 'notice', player: e.id, text: `As you go about it, it should come out ${qualityWord(ctx.content, best.quality)} (about ${Math.max(1, Math.round(best.share * 10))} in 10).` });
 }
 
+/** Where this maker's graded work stands, from what it is made of (`from`) and the workplaces round them. */
+const aidFor = (ctx: SimContext, e: Entity, r: RecipeDef, from: number) =>
+  craftAid(ctx.content, r, e, ctx.query.near(e.pos.x, e.pos.y, ctx.content.rules.crafting.heatReach), recipeAt(ctx.content, r, e), from);
+
 /** Inputs come out of the bag first, then out of the cart you pull; taking from someone's guarded cart is theft as from any store. */
-function takeFor(ctx: SimContext, e: Entity, r: RecipeDef): void {
+function takeFor(ctx: SimContext, e: Entity, r: RecipeDef): ItemStack[] {
   const cart = pulled(ctx, e);
   const goods = cart?.stored ?? [];
   const before = goods.reduce((n, s) => n + s.count, 0);
-  takeInputs(ctx.content, bagOf(e), r, goods);
-  if (!cart || goods.reduce((n, s) => n + s.count, 0) === before) return;
+  const taken = takeInputs(ctx.content, bagOf(e), r, goods);
+  if (!cart || goods.reduce((n, s) => n + s.count, 0) === before) return taken;
   noteTheft(ctx, e, cart);
   if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `You take what you lack from the ${thingDef(ctx.content, cart.def).name}.` });
+  return taken;
 }
 
 /** One tick of work: paused while you are away from where you began, broken off if you are hurt, done when the time is up. */
@@ -163,12 +175,13 @@ export function work(ctx: SimContext, e: Entity): void {
   }
   const bag = bagOf(e);
   const plan = r.enchant ? enchantPlan(content, e) : undefined;
-  if (!crafter && !freeCraft(e, r)) takeFor(ctx, e, r);
+  const taken = !crafter && !freeCraft(e, r) ? takeFor(ctx, e, r) : [];
   const worked = r.mend ? workedOf(content, a.weapon) : undefined;
-  if (worked && a.weapon && removeItem(bag, worked.item, 1)) a.weapon = mended(a.weapon);
+  const bar = worked ? bag.find((s) => ungraded(s.id) === worked.item)?.id : undefined;
+  if (bar && a.weapon && removeItem(bag, bar, 1)) a.weapon = mended(a.weapon);
   if (plan && typeof plan !== 'string' && bind(ctx, e, plan, misfireChance(content, r, e, plan.strength))) return;
   const piece = placesInWorld(r);
-  const made = piece ? pieceOf(w.recipe) : madeItem(content, r, e, ctx.rng);
+  const made = piece ? pieceOf(w.recipe) : madeItem(content, r, e, ctx.rng, r.grade ? aidFor(ctx, e, r, w.inputs ?? meanGrade(content, taken)).at : 0);
   const buyer = w.for !== undefined ? ctx.state.entities.get(w.for) : undefined;
   if (made) addItem(buyer && !buyer.dead ? bagOf(buyer) : e.npc ? e.npc.stock : bag, made, r.makes.count ?? 1);
   if (buyer?.player && made) ctx.emit({ type: 'notice', player: buyer.id, text: `${e.npc?.name ?? 'The crafter'} has finished your ${(itemDef(content, made)?.name ?? r.name).toLowerCase()}; it is in your pack.` });
@@ -178,15 +191,15 @@ export function work(ctx: SimContext, e: Entity): void {
   tell(r.mend ? 'You mend it.' : plan ? 'The rune sinks into it and glows.' : done);
 }
 
-/** Spends the rune and the shards (one went with the inputs) and binds them; a misfire bursts the rune's element around you instead. */
+/** Spends the rune and the shards (one went with the inputs) and binds them; a misfire bursts the rune's element around you instead, and the other shards stay whole. */
 function bind(ctx: SimContext, e: Entity, plan: EnchantPlan, misfire: number): boolean {
   const bag = bagOf(e);
   removeItem(bag, plan.rune, 1);
-  for (let n = plan.shards - 1; n > 0; n--) {
-    const s = bag.find((x) => itemDef(ctx.content, x.id)?.tags?.includes('shard'));
-    if (s) removeItem(bag, s.id, 1);
-  }
   if (!ctx.rng.chance(misfire)) {
+    for (let n = plan.shards - 1; n > 0; n--) {
+      const s = bag.find((x) => itemDef(ctx.content, x.id)?.tags?.includes('shard'));
+      if (s) removeItem(bag, s.id, 1);
+    }
     if (e.actor) e.actor.weapon = plan.id;
     const more = Math.min(plan.bunch - 1, bag.find((s) => s.id === plan.held)?.count ?? 0);
     if (more > 0 && removeItem(bag, plan.held, more)) addItem(bag, plan.id, more);
@@ -194,9 +207,10 @@ function bind(ctx: SimContext, e: Entity, plan: EnchantPlan, misfire: number): b
   }
   const en = ctx.content.gear.enchants[plan.enchant];
   const radius = ctx.content.rules.crafting.misfire.radius;
-  const burst = (en?.hit ?? []).map((f) => ('amount' in f ? { ...f, amount: f.amount * 2 } : f)) as Effect[];
+  const grow = 1 + ctx.content.rules.crafting.misfire.burst * plan.shards;
+  const burst = (en?.hit ?? []).map((f) => ('amount' in f ? { ...f, amount: f.amount * grow } : f)) as Effect[];
   ctx.state.queues.effects.push({ target: { kind: 'area', x: e.pos.x, y: e.pos.y, z: e.z, radius }, effects: burst.length ? burst : [{ type: 'damage', amount: 8, kind: 'magic' }], source: e.id, from: null });
-  if (e.player) ctx.emit({ type: 'notice', player: e.id, text: 'The binding slips: the rune bursts in your hands.' });
+  if (e.player) ctx.emit({ type: 'notice', player: e.id, text: plan.shards > 1 ? 'The binding slips: the rune bursts in your hands, but the other shards are whole.' : 'The binding slips: the rune bursts in your hands.' });
   return true;
 }
 
@@ -211,9 +225,9 @@ export function crafterWork(ctx: SimContext, e: Entity): void {
     const o = r?.at ? stationNear(ctx, e, r.at) : undefined;
     if (!r || (r.at && !o) || madeCount(ctx.content, rack, r, id) >= mk.keep) continue;
     if (shortOf(ctx.content, rack, r)) continue;
-    takeInputs(ctx.content, rack, r);
+    const inputs = meanGrade(ctx.content, takeInputs(ctx.content, rack, r));
     if (o) e.angle = Math.atan2(o.pos.y - e.pos.y, o.pos.x - e.pos.x);
-    e.actor.working = { recipe: id, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp };
+    e.actor.working = { recipe: id, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp, inputs };
     return;
   }
 }
