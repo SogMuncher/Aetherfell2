@@ -1,6 +1,6 @@
 // Event quests: a place puts what befell it to travellers (rout the raiders, fill the larder, find the lost), one at a time, and lets old ones go
 import type { EventQuestDef, Entity, PlaceBook, PlaceEvent, Quest, SimContext } from '../../types';
-import { fillText, ticksPerHour } from '../../content';
+import { fillText, thingDef, ticksPerHour } from '../../content';
 import { takeFrom } from '../stores';
 
 /**
@@ -49,7 +49,10 @@ function make(ctx: SimContext, id: number, key: string, def: EventQuestDef, ev: 
   // Escort: the caravan it names must still be in town.
   const band = def.kind === 'escort' ? state.groups?.list.find((x) => x.id === ev.band) : undefined;
   if (def.kind === 'escort' && (!band || band.lost || band.stage !== 'there' || band.target !== id)) return undefined;
-  const reward = takeFrom(state, ctx.content, id, ctx.content.rules.currency, def.reward);
+  const needed = def.kind === 'cull' ? Math.max(1, Math.min(def.most ?? 6, ev.n ?? 1)) : def.kind === 'fetch' ? (def.count ?? 1) : 1;
+  // Pay by the job: so much a head (scaled by how hard the foe is to bring down) or a portion, on top of the base.
+  const hard = def.kind === 'cull' ? (thingDef(ctx.content, target)?.health?.hp ?? 100) / 100 : 1;
+  const reward = takeFrom(state, ctx.content, id, ctx.content.rules.currency, Math.round(def.reward + (def.each ?? 0) * needed * hard));
   return {
     id: state.nextQuestId++,
     title: fillText(def.title, { place: loc.name, by: ev.by ?? '' }),
@@ -59,7 +62,7 @@ function make(ctx: SimContext, id: number, key: string, def: EventQuestDef, ev: 
     event: key,
     targetKind: target,
     targetLocation: id,
-    needed: def.kind === 'cull' ? Math.max(1, Math.min(def.most ?? 6, ev.n ?? 1)) : def.kind === 'fetch' ? (def.count ?? 1) : 1,
+    needed,
     progress: 0,
     state: 'offered',
     reward,

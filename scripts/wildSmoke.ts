@@ -105,6 +105,12 @@ function perched(cell: boolean): { sim: Simulation; ctx: SimContext; me: Entity;
   const open = tally('steppe');
   check('more boar and deer in the woods than on the steppe', (wood['boar'] ?? 0) + (wood['deer'] ?? 0) > ((open['boar'] ?? 0) + (open['deer'] ?? 0)) * 1.5, `woods ${JSON.stringify(wood)} steppe ${JSON.stringify(open)}`);
   check('more hares on the steppe than in the woods', (open['hare'] ?? 0) > (wood['hare'] ?? 0), `woods ${wood['hare'] ?? 0} steppe ${open['hare'] ?? 0}`);
+  const high = { ...tally('highland') };
+  for (const [k, n] of Object.entries(tally('snow'))) high[k] = (high[k] ?? 0) + n;
+  const shore = tally('beach');
+  check('wild horses run the steppe, not the woods', (open['horse'] ?? 0) > 0 && !wood['horse'], `steppe ${open['horse'] ?? 0}, woods ${wood['horse'] ?? 0}`);
+  check('ibex and bears keep to the heights and snows', (high['ibex'] ?? 0) + (high['bear'] ?? 0) > 0 && !open['ibex'] && !open['bear'], `heights ${JSON.stringify(high)}`);
+  check('gulls on the beach and nowhere inland', (shore['gull'] ?? 0) > 0 && !wood['gull'] && !open['gull'] && !high['gull'], `beach ${JSON.stringify(shore)}`);
 }
 // ---- A flock flies together, above the ground ----------------------------------------------------
 {

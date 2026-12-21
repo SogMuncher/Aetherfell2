@@ -211,13 +211,14 @@ export const BRAINS: Record<BrainId, BrainDef> = {
 
 /** Who likes whom at the start of the world. The ecology system shifts these as the party acts. */
 export const FACTIONS: Record<FactionId, FactionDef> = {
-  party: { name: 'the party', feels: { party: 1, village: 0.2, pack: -1 } },
-  village: { name: 'villagers', feels: { party: 0.2, village: 1, pack: -1 } },
+  party: { name: 'the party', feels: { party: 1, village: 0.2, pack: -1, cabal: -0.6 } },
+  village: { name: 'villagers', feels: { party: 0.2, village: 1, pack: -1, cabal: -0.6 } },
   wild: { name: 'wild animals', friendlyFire: true, feels: {} },
   pack: { name: 'wolf packs', feels: { party: -1, village: -1, wild: -0.6, pack: 1, den: -0.6, sounder: -0.6 } },
   den: { name: 'foxes', feels: { party: -0.2, village: -0.2, wild: -0.6, pack: -0.6, sounder: -0.2, den: 1 } },
   sounder: { name: 'boars', feels: { party: -0.4, village: -0.4, pack: -0.6, den: -0.4, sounder: 1 } },
   cabal: { name: 'hedge-mages and raiders', feels: { party: -1, village: -0.8, pack: -0.2, cabal: 1 } },
+  sleuth: { name: 'bears', feels: { party: -0.4, village: -0.4, wild: -0.4, pack: -0.5, sounder: -0.3, sleuth: 1 } },
   mire: { name: 'fen creatures', feels: { party: -1, village: -0.5, pack: -0.3 } },
 };
 
@@ -234,6 +235,11 @@ export const HABITATS: HabitatDef[] = [
   { thing: 'hare', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 4, night: 3, group: [1, 2], nightGroup: [1, 2], clear: 20, biomes: { weights: { steppe: 1.6, meadow: 1.3, snow: 1, highland: 0.9, forest: 0.4, marsh: 0.4 } } },
   // Boar root in woods and wet ground; they cannot dig through snow.
   { thing: 'boar', tiles: [Tile.Brush, Tile.Grass], day: 2, night: 2, group: [1, 3], nightGroup: [1, 3], clear: 40, biomes: { weights: { forest: 2, marsh: 1.2, meadow: 0.4, steppe: 0.3, highland: 0.3, snow: 0 } } },
+  // Bears keep to wild cold country and woods; ibex to the heights; wild horses to the open steppe; gulls to the shore.
+  { thing: 'bear', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 90, biomes: { weights: { snow: 1.2, highland: 1, forest: 0.8, marsh: 0.2 }, elsewhere: 0 } },
+  { thing: 'ibex', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], day: 3, night: 2, group: [2, 4], nightGroup: [1, 3], clear: 40, biomes: { weights: { highland: 1.6, snow: 1 }, elsewhere: 0 } },
+  { thing: 'horse', tiles: [Tile.Grass, Tile.Brush], day: 2, night: 1, group: [3, 6], nightGroup: [2, 5], clear: 60, biomes: { weights: { steppe: 1.8, meadow: 0.2 }, elsewhere: 0 } },
+  { thing: 'gull', tiles: [Tile.Sand], day: 5, night: 0, group: [3, 6], nightGroup: [0, 0], biomes: { weights: { beach: 1.6 }, elsewhere: 0 } },
   { thing: 'bogToad', tiles: [Tile.Peat], day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
   // Under the land (realm 'underworld'), always night: each biome's own floor says who lives there.
   { realm: 'underworld', thing: 'wolf', tiles: [T('flagstone'), T('caveFloor'), T('mud')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 30 },

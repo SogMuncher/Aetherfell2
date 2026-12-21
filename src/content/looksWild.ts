@@ -1,4 +1,4 @@
-// How the wilderness's smaller folk look: songbirds, crows, bats, foxes, hares, cave rats and boars (same body plans as every creature)
+// How the wild beasts look: songbirds, crows, gulls, bats, foxes, hares, cave rats, boars, bears, ibexes, wild horses (same body plans as every creature)
 import type { ArtDef, ArtId, Vec3 } from '../types';
 import { bird, type FourLegs, fourLegs, headOf } from './bodyPlans';
 
@@ -10,6 +10,22 @@ const BOAR: FourLegs = {
   ears: v(0.04, 0.08, 0.02), tail: v(0.02, 0.12, 0.02), tailDroop: 150, eyeSize: 0.015, foot: 'hoof',
 };
 const boarHead = headOf(BOAR);
+const BEAR: FourLegs = {
+  back: 1.0, body: v(0.62, 0.3, 0.28), leg: 0.09, legAt: 0.38, legApart: 0.16, swing: 20,
+  neck: 0.16, neckTilt: 70, neckThick: 0.2, head: v(0.17, 0.15, 0.14), muzzle: 0.13, muzzleThick: 0.08,
+  ears: v(0.05, 0.05, 0.03), tail: v(0.03, 0.06, 0.03), tailDroop: 140, eyeSize: 0.015, foot: 'legs',
+};
+const IBEX: FourLegs = {
+  back: 0.82, body: v(0.38, 0.16, 0.14), leg: 0.04, legAt: 0.26, legApart: 0.08, swing: 24,
+  neck: 0.22, neckTilt: 40, neckThick: 0.09, head: v(0.1, 0.08, 0.07), muzzle: 0.1, muzzleThick: 0.05,
+  ears: v(0.03, 0.07, 0.02), tail: v(0.03, 0.08, 0.03), tailDroop: 60, eyeSize: 0.016, foot: 'hoof',
+};
+const ibexHead = headOf(IBEX);
+const HORSE: FourLegs = {
+  back: 1.45, body: v(0.7, 0.26, 0.2), leg: 0.055, legAt: 0.48, legApart: 0.1, swing: 26,
+  neck: 0.6, neckTilt: 38, neckThick: 0.12, head: v(0.13, 0.11, 0.09), muzzle: 0.3, muzzleThick: 0.08,
+  ears: v(0.03, 0.1, 0.02), tail: v(0.06, 0.6, 0.05), tailDroop: 150, eyeSize: 0.02, foot: 'hoof',
+};
 
 export const WILD_LOOKS: Record<ArtId, ArtDef> = {
   finch: {
@@ -145,5 +161,80 @@ export const WILD_LOOKS: Record<ArtId, ArtDef> = {
     attack: { lean: 14, lunge: 0.3 },
     build: { tall: [0.9, 1.05], wide: [0.92, 1.15] },
     vary: 0.12,
+  },
+  gull: {
+    ppm: 40,
+    parts: bird(2, 1.2),
+    colors: {
+      coat: ['#e8eae8', '#f0f0ec', '#dcdedc'],
+      belly: ['#f4f4f0'],
+      head: ['#f0f0ee'],
+      wing: ['#9aa0a8', '#8a9098'],
+      beak: ['#e0b040'],
+      eye: ['#2a2a20'],
+      legs: ['#d89a50'],
+    },
+    gait: { stride: 2.4, bounce: 0.03, hop: true },
+    vary: 0.08,
+  },
+  bear: {
+    ppm: 18,
+    parts: fourLegs(BEAR),
+    colors: {
+      coat: ['#4a3626', '#3e2e22', '#5a4230', '#2e2620'],
+      back: ['#3a2a1e', '#322418'],
+      belly: ['#55402e'],
+      legs: ['#33261c'],
+      tail: ['#3a2a1e'],
+      muzzle: ['#7a6050'],
+      nose: ['#141010'],
+      eye: ['#1a1008'],
+    },
+    gait: { stride: 1.4, bounce: 0.04, sway: 4 },
+    attack: { lean: 18, lunge: 0.35 },
+    build: { tall: [0.9, 1.08], wide: [0.92, 1.15] },
+    vary: 0.1,
+  },
+  ibex: {
+    ppm: 18,
+    parts: [
+      ...fourLegs(IBEX),
+      { parent: 'head', shape: 'cone', at: v(ibexHead[0] - 0.06, ibexHead[1] + 0.08, 0.04), size: v(0.025, 0.3, 0.025), tilt: -55, roll: 8, color: 'horn', surface: 'shell', mirror: true },
+    ],
+    colors: {
+      coat: ['#8a7458', '#7a664e', '#9a8466'],
+      back: ['#6a5640', '#5e4c38'],
+      belly: ['#d8ccb4'],
+      legs: ['#5a4a3a'],
+      hoof: ['#1e1a16'],
+      tail: ['#4a3c2e'],
+      muzzle: ['#7a6a56'],
+      nose: ['#1e1a18'],
+      eye: ['#2a2010'],
+      horn: ['#7a6a52', '#6a5a44'],
+    },
+    gait: { stride: 1.8, bounce: 0.05, sway: 2 },
+    attack: { lean: 16, lunge: 0.3 },
+    build: { tall: [0.94, 1.06], wide: [0.9, 1.1] },
+    vary: 0.1,
+  },
+  horse: {
+    ppm: 18,
+    parts: fourLegs(HORSE),
+    colors: {
+      coat: ['#8a6440', '#6a4a30', '#a07a50', '#3a2e26', '#b89a70'],
+      back: ['#5a4030', '#4a3428'],
+      belly: ['#9a7a5a'],
+      legs: ['#3a2a20', '#4a362a'],
+      hoof: ['#1a1614'],
+      tail: ['#2a1e18', '#1e1612'],
+      muzzle: ['#4a3a30'],
+      nose: ['#1a1414'],
+      eye: ['#120c08'],
+    },
+    gait: { stride: 2.2, bounce: 0.04, sway: 2 },
+    attack: { lean: -10, lunge: 0.2 },
+    build: { tall: [0.94, 1.06], wide: [0.92, 1.1] },
+    vary: 0.1,
   },
 };

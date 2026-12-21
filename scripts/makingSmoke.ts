@@ -180,12 +180,12 @@ for (const raised of [false, true]) {
   check('making raises Craft', sheetOf(me).skills.craft.xp > 0);
   bag.push({ id: 'venison', count: 1 });
   run(sim, 12);
-  run(sim, 1, { craft: 'roast' });
+  run(sim, 1, { craft: 'roastVenison' });
   check('roasting needs a fire close by', !me.actor?.working);
   spawner(sim).spawn('campfire', me.pos.x + 1.5, me.pos.y, { z: me.z, prevZ: me.z });
-  run(sim, 1, { craft: 'roast' });
+  run(sim, 1, { craft: 'roastVenison' });
   run(sim, 120);
-  check('by a campfire meat roasts', bag.some((s) => s.id === 'roastMeat'), JSON.stringify(bag));
+  check('by a campfire venison roasts into its own roast', bag.some((s) => s.id === 'roastVenison'), JSON.stringify(bag));
   bag.push({ id: 'log', count: 3 }, { id: 'roughStone', count: 3 });
   run(sim, 12);
   run(sim, 1, { craft: 'campfire' });

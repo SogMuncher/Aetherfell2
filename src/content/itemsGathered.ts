@@ -34,5 +34,4 @@ export const GATHERED: Record<ItemId, ItemDef> = {
   sickle: tool('Sickle', 'cut', 0.6, 8, ['grip', 'sickleBlade'], 0x9a9aa0, 90),
   knife: tool('Flint knife', 'cut', 0.4, 6, ['grip', 'blade.dagger'], 0x4a4a52, 60),
   bandage: { name: 'Bandage', category: 'potion', weight: 0.1, value: 4, tint: 0xd8d0b8, look: { form: 'roll', size: 0.7 }, material: 'cloth', use: [{ type: 'heal', amount: 12 }] },
-  roastMeat: { name: 'Roast meat', category: 'food', weight: 0.8, value: 9, tint: 0x6a3a1e, use: [{ type: 'heal', amount: 26 }, { type: 'restore', stat: 'stamina', amount: 40 }, { type: 'sate', need: 'hunger', amount: 0.8 }] },
 };

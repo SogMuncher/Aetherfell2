@@ -50,6 +50,8 @@ function apply(ctx: SimContext, r: EffectRequest): void {
           const dx = cx + i + 0.5 - t.x;
           const dy = cy + j + 0.5 - t.y;
           if (dx * dx + dy * dy > rad * rad + 0.5) continue;
+          // A ball up on a roof or a tower top does not reach the ground far below it.
+          if (t.z > ctx.tiles.ground(cx + i + 0.5, cy + j + 0.5) + rad + 0.5) continue;
           applyToSpot(ctx, cx + i, cy + j, GROUND_Z, r);
         }
       }
