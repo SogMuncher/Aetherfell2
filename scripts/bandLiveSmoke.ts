@@ -172,7 +172,12 @@ if (pilgrims && site) {
   const said: string[] = [];
   let praying = 0;
   for (let t = 0; t < 20 * 150; t++) {
-    if (t % 20 === 0) clear();
+    if (t % 20 === 0) {
+      clear();
+      // No fire breaks up the rite (a storm's bolt on dry ground; a burning one sends the rest running).
+      for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) sim.tiles.setFire(Math.floor(site.pos.x) + i, Math.floor(site.pos.y) + j, 0);
+      for (const e of things(pilgrims)) delete e.status.burning;
+    }
     for (const ev of sim.step()) if (ev.type === 'say' && things(pilgrims).some((e) => e.id === ev.speaker)) said.push(ev.text);
     if (pilgrims.stage === 'there') pilgrims.end = Math.max(pilgrims.end, sim.state.tick + 20 * 60);
     praying = Math.max(praying, things(pilgrims).filter((e) => e.ai?.tend?.job === 'pray' && Math.hypot(e.ai.tend.x - e.pos.x, e.ai.tend.y - e.pos.y) < 1.5).length);
