@@ -1,5 +1,5 @@
 // Underworld halls and corridors on the 16 m grid: which links are open, each hall's size and shape, and what is in its floor plan
-import type { TileKind, UnderBiomeDef, UnderRoomDef } from '../../types';
+import type { LinkedDoorDef, TileKind, UnderBiomeDef, UnderRoomDef } from '../../types';
 import { tileCode } from '../../content/tiles';
 import { hash2, valueNoise } from './noise';
 import { nodeKey, PITCH, planFor } from './underPlan';
@@ -152,6 +152,22 @@ export function doorOf(seed: number, i: number, j: number, side: number): TileKi
   const d = biomeOf(seed, i, j).def.doors;
   if (!d || planFor(seed, i, j).boost.has(nodeKey(i, j))) return undefined;
   if (!(hash2(seed + 4401 + side, i, j) < d.chance)) return undefined;
+  const ln = linkedDoorOf(seed, i, j, side);
+  if (ln) return tileCode(ln.tile);
   const locked = d.lockedDeep === undefined ? d.locked : d.locked + (d.lockedDeep - d.locked) * underDepth(seed, i * PITCH + 8, j * PITCH + 8);
   return tileCode(hash2(seed + 4402 + side, i, j) < locked ? d.lockedTile : d.tile);
+}
+
+/** Which of its biome's linked doors (`doors.linked`, deep enough here) the door on this side would be, if any; doorOf says whether there is a door at all. */
+export function linkedDoorOf(seed: number, i: number, j: number, side: number): LinkedDoorDef | undefined {
+  const list = biomeOf(seed, i, j).def.doors?.linked;
+  if (!list) return undefined;
+  const depth = underDepth(seed, i * PITCH + 8, j * PITCH + 8);
+  let r = hash2(seed + 4403 + side, i, j);
+  for (const l of list) {
+    if (l.deep !== undefined && depth < l.deep) continue;
+    r -= l.share;
+    if (r < 0) return l;
+  }
+  return undefined;
 }

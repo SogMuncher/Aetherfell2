@@ -143,6 +143,23 @@ export const CREATURES: Record<ThingId, ThingDef> = {
     limbs: { legs: 4 },
     bleeds: true,
   },
+  /** Lives only deep below, where no light has ever been: blind, it hunts by ear (a footstep, a blow, a lever), and finds you by touch once close. */
+  paleHunter: {
+    name: 'pale hunter',
+    body: { radius: 0.4, height: 0.75, mass: 55, solid: true },
+    material: 'flesh',
+    health: { hp: 120, armor: 2 },
+    faction: 'deep',
+    actor: { motion: 'quadruped', speed: 5.6, weapon: natural('Claws', 13, 'cut', 1.6) },
+    brain: 'listener',
+    onDestroy: { loot: 'paleHunter' },
+    despawn: 140,
+    sprite: 'paleHunter',
+    voice: 'grunt',
+    wears: ['head', 'torso', 'legs'],
+    limbs: { legs: 4 },
+    bleeds: true,
+  },
   /** Roots about in the brush and charges whatever comes too close: people, foxes, even wolves. */
   boar: {
     name: 'boar',

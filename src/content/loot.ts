@@ -21,6 +21,8 @@ export const LOOT: Record<LootId, LootDef> = {
   mine: { entries: [{ item: 'copperOre', min: 1, max: 3, chance: 0.7 }, { item: 'ironOre', min: 1, max: 3, chance: 0.5, deep: 0.3 }, { item: 'silverOre', min: 1, max: 2, chance: 0.3, deep: 0.6 }, { item: 'aetherCrystal', min: 1, max: 1, chance: 0.2, deep: 0.8 }] },
   traderCart: { entries: [{ item: 'plank', min: 4, max: 10, chance: 0.6 }, { item: 'ironBar', min: 1, max: 3, chance: 0.4 }, { item: 'cloth', min: 1, max: 4, chance: 0.5 }, { item: 'leather', min: 1, max: 3, chance: 0.4 }, { item: 'bread', min: 2, max: 6, chance: 0.6 }, { item: 'coin', min: 10, max: 40, chance: 0.5 }, { item: 'spicedCider', min: 1, max: 3, chance: 0.4 }, { item: 'bronzeBar', min: 1, max: 2, chance: 0.25 }, { item: 'bandage', min: 1, max: 3, chance: 0.3 }, { item: 'antidote', min: 1, max: 1, chance: 0.2 }] },
   wolf: { entries: [{ item: 'wolfPelt', min: 1, max: 1, chance: 1 }] },
+  // What the blind hunters carried off from those who came down before: their coin, now and then a lost piece of gear.
+  paleHunter: { entries: [{ item: 'coin', min: 2, max: 14, chance: 0.5 }, { item: '', gear: { qualities: ['fine', 'masterwork'] }, min: 1, max: 1, chance: 0.12, deep: 0.7 }] },
   deer: { entries: [{ item: 'venison', min: 2, max: 2, chance: 1 }] },
   finch: { entries: [{ item: 'feather', min: 1, max: 1, chance: 0.4 }] },
   crow: { entries: [{ item: 'feather', min: 1, max: 2, chance: 1 }] },

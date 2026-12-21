@@ -158,6 +158,11 @@ export function stackWeight(items: readonly ItemStack[]): number {
   return w;
 }
 
+/** Kilograms a thing weighs as it lies: a loose item by its stack, anything else by its body. */
+export function weighs(c: Content, e: Entity): number {
+  return e.item ? (itemDef(c, e.item.id)?.weight ?? 0) * e.item.count : thingDef(c, e.def).body.mass;
+}
+
 /** How fast an item leaves the hands at a full throw: light things fly further, things made to be thrown at their own speed. */
 export function throwSpeed(def: ItemDef, might: number): number {
   return (def.thrown?.speed ?? Math.max(5, 13 - def.weight * 1.2)) * (1 + might * 0.03);

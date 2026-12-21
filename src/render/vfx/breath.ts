@@ -11,7 +11,7 @@ const B = BREATH;
 
 /** How far under the cold line the air is where the eye stands (0: warm enough that no breath shows). */
 export function chillAt(state: SimState, tiles: ReadonlyTiles, env: Pick<Env, 'open' | 'night'>, x: number, y: number): number {
-  return landChill(state.seed, x, y, tiles.ground(x, y), env.open, env.night);
+  return landChill(state, x, y, tiles.ground(x, y), env.open, env.night);
 }
 
 /** Each breathing body near the eye breathes out once per its breath (faster when it runs), a small puff out of its mouth. */

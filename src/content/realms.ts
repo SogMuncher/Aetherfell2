@@ -45,15 +45,24 @@ export const REALMS: Record<RealmId, RealmDef> = {
       { thing: 'crate', chance: 0.6, at: 'wall', under: ['village', 'city', 'watchtower'] },
       { thing: 'hexer', chance: 0.55, at: 'corner', under: ['stones'] },
       { thing: 'raider', chance: 0.5, at: 'corner', under: ['hamlet'] },
-      { thing: 'wolf', chance: 0.4, at: 'wall', under: ['village', 'watchtower'] },
+      // Cellars under farms and villages: rats after the stores above.
+      { thing: 'caveRat', chance: 0.4, at: 'wall', under: ['village', 'watchtower'] },
       // Far from any way out: vaults that want a key, and those who keep the keys.
       { thing: 'ruinChest', chance: 0.3, at: 'middle', deep: 0.5 },
       { thing: 'raider', chance: 0.35, at: 'corner', deep: 0.4 },
       { thing: 'hexer', chance: 0.3, at: 'corner', deep: 0.6 },
+      // Deeper still the bands grow, covens gather, and the blind hunters keep the dark.
+      { thing: 'raider', chance: 0.3, at: 'corner', deep: 0.65 },
+      { thing: 'raider', chance: 0.3, at: 'any', deep: 0.85 },
+      { thing: 'hexer', chance: 0.25, at: 'corner', deep: 0.85 },
+      { thing: 'paleHunter', chance: 0.25, at: 'any', deep: 0.6 },
+      { thing: 'paleHunter', chance: 0.3, at: 'any', deep: 0.8 },
     ],
     glow: { r: 0.95, g: 0.66, b: 0.32, radius: 12, flicker: 0.12 },
     lattice: {
       depth: { far: 800 },
+      // Cool, damp rock air; the deep is warmer, nearer the earth's own heat.
+      air: { heat: 0.3, damp: 0.4, deep: 0.2 },
       tile: 'caveRock',
       shell: 2,
       corridor: 4,

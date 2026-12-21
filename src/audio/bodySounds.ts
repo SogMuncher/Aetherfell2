@@ -152,6 +152,14 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       if (spell) burstSpell(e, out, t, CONTENT, spell);
       break;
     }
+    case 'switched': {
+      // A lever thrown or a plate sinking: stone or iron knocking home, lower as it goes down, then the grind of what it works.
+      const out = a.at(ev.x, ev.y);
+      if (!out) break;
+      strike(e, out, t, a.soundOf(state.entities.get(ev.entity)), { strength: ev.on ? 0.55 : 0.4, mass: ev.on ? 12 : 8, weapon: 'blunt' });
+      e.burst(out, t + 0.08, jit(0.6, 0.2), 0.12, 'lowpass', jit(ev.on ? 260 : 340, 0.15), { to: 90, attack: 0.05 });
+      break;
+    }
     case 'trapSprung': {
       const out = a.at(ev.x, ev.y);
       if (!out) break;
