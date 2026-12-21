@@ -155,6 +155,8 @@ export interface RealmDef {
     streams?: { scale: number; width: number; share: number };
     /** Depth 0..1: 0 at a way out, 1 at `far` m or more from the nearest one (sim/world/underDepth.ts). */
     depth?: { far: number };
+    /** The air below where a biome names none, and how much warmer it is at full depth (the rock's own heat). */
+    air?: { heat: number; damp: number; deep: number };
     /**
      * Openings in the roofs of tall halls up to the land (sim/world/skylights.ts): `share` of halls at least `minCeil` m
      * tall and `minHall` m from middle to wall get one, kept `clear` m from any place, way or water up top. A hole of
@@ -269,6 +271,12 @@ export interface ThingDef {
   onDestroy?: Partial<Burst> & { loot?: LootId };
   /** Effects on whatever steps on it (traps). Fires a burst around itself, then rests. */
   contact?: Burst & { minMass: number; cooldown: number; reach: number };
+  /**
+   * Works what it is linked to (`Entity.link`) by `signal`s on the effect queue. `press`: on while something of at least
+   * `minMass` kg (a body, a dropped stone, a heaved crate) lies within `reach` m (a plate); `pull`: flipped by a hand (the
+   * words the prompt offers), a blow, a shove or a spell's force (a lever).
+   */
+  linked?: { press?: { minMass: number; reach: number }; pull?: string };
   /** Drifts on the wind and does something where it lands (sparks, embers). */
   mote?: { wind: number; life: number; onLand: Effect[] };
   /**

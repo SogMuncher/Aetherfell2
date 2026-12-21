@@ -9,6 +9,7 @@ import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
 import type { CrewData } from './crew';
 import type { PassageRef } from './structures';
+import type { EffectTarget } from './effects';
 
 
 export interface SwingState {
@@ -287,6 +288,10 @@ export interface Entity {
   label?: string;
   item?: ItemStack;
   container?: ContainerData;
+  /** What its signals work (ThingDef `linked`): door spots, other things. */
+  link?: EffectTarget[];
+  /** A linked thing's state: a lever thrown, a plate weighed down. */
+  on?: boolean;
   /** How deep it was found (0..1): its loot rolls the entries that need depth. */
   deep?: number;
   projectile?: ProjectileData;

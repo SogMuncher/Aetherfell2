@@ -7,6 +7,7 @@ import { chunkRows, emptyChunk } from './chunkgen';
 import { buildSpansChunk } from './crossings';
 import { generateLatticeChunk, roofLatticeChunk } from './underworld';
 import type { Terrain } from './terrain';
+import { underDepth } from './underDepth';
 
 const CS = CHUNK_SIZE;
 const HW = CHUNK_SIZE + 1;
@@ -201,6 +202,10 @@ export class WorldTiles implements TileAccess {
 
   biome(x: number, y: number): BiomeId {
     return this.terrain.biomeAt(x, y, this.ground(x, y));
+  }
+
+  depth(x: number, y: number): number {
+    return underDepth(this.state.seed, x, y, this.state.realm);
   }
 
   waterLevel(x: number, y: number): number {

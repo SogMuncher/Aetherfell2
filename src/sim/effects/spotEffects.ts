@@ -1,5 +1,6 @@
 import { type DamageKind, type Effect, type EffectRequest, GROUND_Z, type SimContext, unpackSpot } from '../../types';
 import { warm } from './temperature';
+import { signalSpot } from './links';
 import { gather, gatherStrike, spotYield } from '../../content';
 import { ownerOf } from '../whose';
 
@@ -66,6 +67,9 @@ export function applyToSpot(ctx: SimContext, x: number, y: number, z: number, r:
           const sz = ground ? tiles.ground(x + 0.5, y + 0.5) : z + 1;
           ctx.spawn(eff.thing, x + 0.5, y + 0.5, { z: sz, prevZ: sz });
         }
+        break;
+      case 'signal':
+        signalSpot(ctx, x, y, z, eff.on);
         break;
       case 'damage':
         // Blows and battering break things (a door has a tile's worth of wood to get through).

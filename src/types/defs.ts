@@ -36,7 +36,7 @@ export type { SiteLayoutDef, CompassSide, DistrictDef, DistrictRiver, Landmark, 
 export type { QuestTemplate, QuestWords, TradeDef, RoleDef, FactionDef, DayPart, Routine, TalkDef } from './defs/social';
 export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/speech';
 export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/handling';
-export type { ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
+export type { LinkedDoorDef, ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
 export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules } from './defs/rules';
 export type { CraftGroupDef, CraftMakes } from './defs/recipes';
 export type { HerdRules, PaceRules, SenseRules } from './defs/senseRules';

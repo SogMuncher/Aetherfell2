@@ -135,6 +135,21 @@ export const BRAINS: Record<BrainId, BrainDef> = {
     ],
   },
   /** Creeps along the walls after food: carries off what lies about and gnaws open urns and crates; scatters from fire and anything big. */
+  /** Blind: makes out only what it touches, but hears far and goes to every noise; light means nothing to it. */
+  listener: {
+    sense: 3.5,
+    nightSense: 1,
+    hate: -0.3,
+    startle: 34,
+    behaviours: [
+      { do: 'panic' },
+      { do: 'fleeFire', chance: 0.4, distance: 10 },
+      { do: 'retreat', below: 0.2, distance: 16 },
+      { do: 'hunt', growl: 0.1, style: STYLES.beast, sated: 200 },
+      { do: 'heed', ticks: 900 },
+      { do: 'wander', roam: 14, chance: 0.1 },
+    ],
+  },
   gnawer: {
     sense: 12,
     nightSense: 1.8,
@@ -219,6 +234,7 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
   sounder: { name: 'boars', feels: { party: -0.4, village: -0.4, pack: -0.6, den: -0.4, sounder: 1 } },
   cabal: { name: 'hedge-mages and raiders', feels: { party: -1, village: -0.8, pack: -0.2, cabal: 1 } },
   mire: { name: 'fen creatures', feels: { party: -1, village: -0.5, pack: -0.3 } },
+  deep: { name: 'the things of the deep', feels: { party: -1, village: -1, wild: -0.4, pack: -0.6, cabal: -0.8, deep: 1 } },
 };
 
 /** What lives where, by ground and time of day. */
@@ -236,9 +252,12 @@ export const HABITATS: HabitatDef[] = [
   { thing: 'boar', tiles: [Tile.Brush, Tile.Grass], day: 2, night: 2, group: [1, 3], nightGroup: [1, 3], clear: 40, biomes: { weights: { forest: 2, marsh: 1.2, meadow: 0.4, steppe: 0.3, highland: 0.3, snow: 0 } } },
   { thing: 'bogToad', tiles: [Tile.Peat], day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
   // Under the land (realm 'underworld'), always night: each biome's own floor says who lives there.
-  { realm: 'underworld', thing: 'wolf', tiles: [T('flagstone'), T('caveFloor'), T('mud')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 30 },
-  { realm: 'underworld', thing: 'hexer', tiles: [T('flagstone'), T('cryptFloor'), T('tiledFloor')], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 30 },
-  { realm: 'underworld', thing: 'raider', tiles: [T('flagstone'), T('gravel')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 30 },
+  // Wolves den only in the caves near a way out; deeper, bands grow and the blind hunters of the dark take over.
+  { realm: 'underworld', thing: 'wolf', tiles: [T('caveFloor'), T('mud')], day: 1, night: 1, group: [1, 2], nightGroup: [1, 2], clear: 30, shallow: 0.25 },
+  { realm: 'underworld', thing: 'hexer', tiles: [T('flagstone'), T('cryptFloor'), T('tiledFloor')], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 30, deep: 0.3 },
+  { realm: 'underworld', thing: 'raider', tiles: [T('flagstone'), T('gravel')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 30, shallow: 0.6 },
+  { realm: 'underworld', thing: 'raider', tiles: [T('flagstone'), T('gravel')], day: 2, night: 2, group: [2, 4], nightGroup: [2, 4], clear: 30, deep: 0.6 },
+  { realm: 'underworld', thing: 'paleHunter', tiles: [T('caveFloor'), T('mud'), T('cryptFloor'), T('flagstone'), T('gravel')], day: 1, night: 1, group: [1, 2], nightGroup: [1, 2], clear: 40, deep: 0.6 },
   { realm: 'underworld', thing: 'bat', tiles: [T('caveFloor'), T('mud'), T('gravel'), T('flagstone')], day: 6, night: 6, group: [3, 6], nightGroup: [3, 6] },
   { realm: 'underworld', thing: 'caveRat', tiles: [T('flagstone'), T('cryptFloor'), T('gravel'), T('tiledFloor'), T('caveFloor')], day: 3, night: 3, group: [1, 3], nightGroup: [1, 3] },
 ];

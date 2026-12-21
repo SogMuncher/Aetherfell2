@@ -1,6 +1,6 @@
 import type { Effect, Entity, SimContext, SimSystem, ThingDef } from '../../types';
 import { GROUND_Z, TICK_RATE, bagOf, bindTo, countItem, packKey, removeItem, unpackSpot } from '../../types';
-import { aName, isNight, itemDef, rainAt, rollLoot, soakAt, thingDef } from '../../content';
+import { aName, isNight, itemDef, rainAt, rollLoot, soakAt, thingDef, weighs } from '../../content';
 import { settleFilms } from './films';
 import { usePortal, walkWays } from './portal';
 import { openWater, splash } from '../splash';
@@ -142,7 +142,16 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       } else if (e.age > m.life) e.dead = true;
     }
     if (def.drips) drip(ctx, e, def.drips);
-    if (def.use && e.cooldown > 0) e.cooldown--;
+    if ((def.use || def.linked) && e.cooldown > 0) e.cooldown--;
+    // A plate is on while something heavy enough lies on it, and off again once it is lifted away.
+    const press = def.linked?.press;
+    if (press && e.heldBy === null && ctx.awake(e.pos.x, e.pos.y)) {
+      const weighed = ctx.query.near(e.pos.x, e.pos.y, press.reach + 0.6).some((o) => {
+        if (o === e || o.dead || o.heldBy !== null || thingDef(content, o.def).body.ghost) return false;
+        return Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) <= press.reach && Math.abs(o.z - e.z) <= 0.6 && weighs(content, o) >= press.minMass;
+      });
+      if (weighed !== !!e.on) state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: [{ type: 'signal', on: weighed }], source: null, from: null });
+    }
     // Traps and campfires: something heavy enough touching it sets it off, then it rests.
     const c = def.contact;
     if (c && e.heldBy === null) {
@@ -189,6 +198,10 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
         continue;
       }
       const tdef = thingDef(content, t.def);
+      if (tdef.linked?.pull !== undefined) {
+        state.queues.effects.push({ target: { kind: 'entity', id: t.id }, effects: [{ type: 'signal' }], source: pl.id, from: { x: pl.pos.x, y: pl.pos.y } });
+        continue;
+      }
       if (tdef.store && t.stored) {
         ctx.emit({ type: 'storeOpened', player: pl.id, entity: t.id });
         continue;
@@ -232,6 +245,12 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
     const uz = u.z ?? GROUND_Z;
     const open = ctx.matter.doorOpen(u.tileX, u.tileY, uz);
     if (open === null) continue;
+    // A door worked from elsewhere (a lever, a plate) does not move for a hand; a hidden one only feels like the wall.
+    const stuck = ctx.matter.info(u.tileX, u.tileY, uz)?.linked?.stuck;
+    if (stuck !== undefined) {
+      if (stuck && pl?.player) ctx.emit({ type: 'notice', player: u.player, text: stuck });
+      continue;
+    }
     // A door the watch keeps (tile `watch`) is barred at night: only its keepers open it (ask one to let you through).
     const keeper = open ? undefined : ctx.matter.info(u.tileX, u.tileY, uz)?.watch;
     if (keeper && pl?.npc?.role !== keeper && isNight(content.rules.day, state.weather.time)) {
