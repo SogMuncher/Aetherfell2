@@ -154,10 +154,14 @@ for (const raised of [false, true]) {
   const carpenter = person('carpenter', 0.5, -1.6);
   // Kept at the bench, as a carpenter's day would wander them off it.
   const stand = bench ? { x: bench.pos.x + 1.1, y: bench.pos.y } : carpenter.pos;
+  // You stand by to watch (a shove earlier in the day may have moved you off), then go back.
+  const stood = { ...me.pos };
+  me.pos = { x: stand.x - 1.5, y: stand.y };
   for (let k = 0; k < CONTENT.rules.crafting.watch * 30 && !known.includes('handcart'); k++) {
     carpenter.pos = { ...stand };
     run(sim, 1);
   }
+  me.pos = stood;
   check(`watching a carpenter at the bench teaches you${where}`, known.includes('handcart'), known.join(','));
   carpenter.dead = true;
 
