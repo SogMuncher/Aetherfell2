@@ -170,7 +170,8 @@ export interface SimContext {
   /** Creates an entity from a thing definition. */
   spawn(thing: ThingId, x: number, y: number, init?: SpawnInit): Entity;
   /** Tumbles items out into the world as loose objects. */
-  dropItems(x: number, y: number, z: number, items: readonly ItemStack[]): void;
+  /** Spills items as loose things; `site` marks them a place's own (taking them is theft). */
+  dropItems(x: number, y: number, z: number, items: readonly ItemStack[], site?: number): void;
   /** Breaks an item here: its `onBreak` burst lands on the spot and what it breaks into tumbles out (`by` caused it). */
   breakItem(item: ItemId, x: number, y: number, z: number, by: number | null, entity?: number): void;
   /** Raises a building from a recipe into the 3D layer. */

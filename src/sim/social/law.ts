@@ -1,60 +1,108 @@
-// The law in the land's places: what a town's folk see a traveller do (take its things, kill its own), that town judges, and its watch comes to collect
-import type { DialogueOption, Entity, Location, PlaceBook, SimContext } from '../../types';
-import { bagOf, countItem, removeItem } from '../../types';
-import { fillText, itemDef } from '../../content';
+// The law in the land's places: what a town's folk see anyone do to it (kill, take, break, burn, trespass), that town judges from a data row, and its watch comes
+import type { CrimeDef, DialogueOption, Entity, LawSignal, Location, PlaceBook, SimContext, SimState } from '../../types';
+import { GROUND_Z, bagOf, countItem, removeItem } from '../../types';
+import { fillText, itemDef, sway, thingDef } from '../../content';
 import { seenBy } from '../witness';
+import { ownerOf } from '../whose';
+
+type Spot = { x: number; y: number; z: number };
 import { deed, remember } from './news';
 
 /**
- * Things a place set out (`site`) are its own: a traveller taking one (event `took`) or killing one of its folk is only
- * a deed if one of its people sees it (sim/witness.ts). Seen, the witness cries out and remembers it (news, which
- * spreads), the place notes it (content/places.ts: standing and what is owed its watch) and its watch near by come to the
- * doer (sim/ai/watch.ts `arrest`): pay, or fight them. A killing nobody saw is only a body found. Only that place
- * judges; other places hear of it by news (sim/social/news.ts) and by caravans (sim/places/bands.ts). Rare events and a
- * look every `rules.law.every` ticks at the few books that are owed: nothing per tick.
+ * What is a place's is its own (`site` on a thing, sim/whose.ts for its fields and buildings): anyone not of that place
+ * killing one of its folk, taking its things, breaking or burning its property or lying in its beds is a deed of
+ * `rules.law.crimes` (one row per deed, by what the law hears: `on`) if one of its people sees it (sim/witness.ts). Seen,
+ * the witness cries out and remembers it (news, which spreads). A traveller's deed is noted (content/places.ts: standing
+ * and what is owed its watch) and its watch near by come to them (sim/ai/watch.ts `arrest`): pay, or fight them; anyone
+ * else's turns the watch on them. Its own folk (while on its side), its watch and open foes (raiders) are not judged. Only that place judges;
+ * other places hear of it by news (sim/social/news.ts) and by caravans (sim/places/bands.ts). Rare events and a look every
+ * `rules.law.every` ticks at the few books that are owed: nothing per tick.
  */
 export function lawStep(ctx: SimContext): void {
   const { state, content } = ctx;
-  const L = content.rules.law;
   const folk = content.rules.factions.folk;
   for (const k of state.queues.kills) {
     const v = state.entities.get(k.victim);
-    const doer = state.entities.get(k.killer);
-    if (!v?.npc || v.faction !== folk || !doer?.player || !lived(ctx, v.npc.locationId)) continue;
-    judge(ctx, doer, 'killed', v.npc.locationId, v, L.blood);
+    if (v?.npc && v.faction === folk) wrong(ctx, k.killer, 'kill', v.npc.locationId, v, 0, v);
+    else if (v && !v.actor && v.site !== undefined) wrong(ctx, k.killer, 'break', v.site, v, 0);
   }
   for (const ev of ctx.heard) {
-    if (ev.type !== 'took' || !lived(ctx, ev.place)) continue;
-    const doer = state.entities.get(ev.entity);
-    if (!doer?.player) continue;
-    const worth = (itemDef(content, ev.item)?.value ?? 0) * ev.count;
-    judge(ctx, doer, 'pilfered', ev.place, ev, Math.max(L.least, Math.round(worth * L.fine)));
+    if (ev.type === 'took') wrong(ctx, ev.entity, 'take', ev.place, ev, (itemDef(content, ev.item)?.value ?? 0) * ev.count);
+    else if (ev.type === 'used') wrong(ctx, ev.entity, 'use', ev.place, ev, 0);
+    else if ((ev.type === 'tileBroken' || ev.type === 'ignited') && ev.by !== undefined) {
+      const z = ev.z ?? GROUND_Z;
+      const tile = ev.type === 'tileBroken' ? ev.tile : (ctx.matter.info(ev.x, ev.y, z)?.code ?? -1);
+      const place = ownerOf(ctx, ev.x, ev.y, z, tile);
+      if (place >= 0) wrong(ctx, ev.by, ev.type === 'ignited' ? 'burn' : 'break', place, { x: ev.x + 0.5, y: ev.y + 0.5, z: z === GROUND_Z ? ctx.tiles.ground(ev.x + 0.5, ev.y + 0.5) : z }, 0);
+    }
   }
-  if (state.tick % L.every === 0 && state.ledger) callWatch(ctx);
+  if (state.tick % content.rules.law.every === 0 && state.ledger) callWatch(ctx);
 }
 
-/** A deed done at a place: seen, it is that place's to judge; unseen, a killing is a body found and a theft nothing. */
-function judge(ctx: SimContext, doer: Entity, did: 'killed' | 'pilfered', place: number, at: { x: number; y: number; z: number } | Entity, fine: number): void {
+/** Who did it (a thrown thing's thrower), if they are someone the place's law judges for it. */
+function wrong(ctx: SimContext, by: number, on: LawSignal, place: number, at: Spot | Entity, worth: number, whom?: Entity): void {
+  const { state, content } = ctx;
+  const L = content.rules.law;
+  const hand = state.entities.get(by);
+  const doer = hand?.thrownBy != null ? state.entities.get(hand.thrownBy) : hand;
+  if (!doer?.actor || doer.dead || doer === whom || !lived(ctx, place)) return;
+  if (!doer.player) {
+    const folk = content.rules.factions.folk;
+    if (!thingDef(content, doer.def).talk || (doer.npc?.locationId === place && doer.faction === folk) || L.watch.includes(doer.npc?.role ?? '')) return;
+    if (doer.faction !== folk && (state.factions[folk]?.[doer.faction] ?? 0) < 0) return;
+  }
+  const did = Object.keys(L.crimes).find((k) => L.crimes[k]?.on === on);
+  const row = did ? L.crimes[did] : undefined;
+  if (!did || !row) return;
+  judge(ctx, doer, did, row, place, at, row.worth ? Math.max(L.least, Math.round(worth * row.worth)) : (row.fine ?? 0));
+}
+
+/** The last time each doer was judged for each deed at each place (a spree is one cry, one note). */
+const SPREE = new WeakMap<SimState, Map<string, number>>();
+
+/** A deed done at a place: seen, it is that place's to judge; unseen, only what the row says (a body found). */
+function judge(ctx: SimContext, doer: Entity, did: string, row: CrimeDef, place: number, at: Spot | Entity, fine: number): void {
   const { state, content } = ctx;
   const T = content.talk.law;
   const spot = 'pos' in at ? { x: at.pos.x, y: at.pos.y, z: at.z } : at;
   const w = seenBy(ctx, spot.x, spot.y, spot.z, doer, content.rules.factions.folk);
-  const name = doer.player?.name ?? '';
+  const name = doer.player?.name;
   if (!w) {
-    if (did === 'killed') {
-      state.queues.places.push({ place, what: 'slain' });
-      ctx.emit({ type: 'notice', player: doer.id, text: T.unseen });
-    }
+    if (row.unseen) state.queues.places.push({ place, what: row.unseen });
+    if (row.unseen && doer.player) ctx.emit({ type: 'notice', player: doer.id, text: T.unseen });
     return;
   }
+  let sprees = SPREE.get(state);
+  if (!sprees) SPREE.set(state, (sprees = new Map()));
+  const key = `${doer.id}:${did}:${place}`;
+  const again = state.tick - (sprees.get(key) ?? -Infinity) < content.rules.law.hush;
+  sprees.set(key, state.tick);
   const whom = 'pos' in at ? at : w;
-  state.queues.places.push({ place, what: did === 'killed' ? 'murdered' : 'thieved', by: name, fine, of: whom.id });
-  remember(ctx, w, deed(ctx, did, doer, whom));
-  const cry = T.cry[did] ?? [];
-  if (cry.length) ctx.emit({ type: 'say', speaker: w.id, text: cry[ctx.rng.int(cry.length)] ?? '' });
-  if (did === 'killed') ctx.emit({ type: 'journal', text: T.seen });
+  if (!again) {
+    remember(ctx, w, deed(ctx, did, doer, whom));
+    const cry = T.cry[did] ?? [];
+    if (cry.length) ctx.emit({ type: 'say', speaker: w.id, text: cry[ctx.rng.int(cry.length)] ?? '' });
+    if (row.journal) ctx.emit({ type: 'journal', text: T.seen });
+  }
   const loc = state.locations[place];
+  if (name === undefined) {
+    if (loc) turnWatch(ctx, loc, doer, w);
+    return;
+  }
+  state.queues.places.push({ place, what: again ? content.rules.law.again : row.record, by: name, fine, of: whom.id });
   if (loc) summon(ctx, loc, doer, (owed(ctx, place, name) ?? 0) + fine);
+}
+
+/** Someone who is not a traveller has no slate to pay: the witness and the place's watch near by turn on them. */
+function turnWatch(ctx: SimContext, loc: Location, doer: Entity, w: Entity): void {
+  const { state, content } = ctx;
+  const R = content.rules.people.remember;
+  sway(state.factions, R, w, doer, -1);
+  for (const g of ctx.query.near(doer.pos.x, doer.pos.y, content.rules.law.call)) {
+    if (!g.ai || g.dead || g.npc?.locationId !== loc.id || !content.rules.law.watch.includes(g.npc.role)) continue;
+    sway(state.factions, R, g, doer, -2);
+    g.ai.think = 0;
+  }
 }
 
 /** The few places that are owed: each one's watch near a traveller who owes it come to them. */

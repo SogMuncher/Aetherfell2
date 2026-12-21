@@ -12,6 +12,8 @@ export interface YieldDef {
   skill: SkillId;
   /** Share of each stack still dropped without the right tool (default `rules.gather.without`; 0 = nothing). */
   without?: number;
+  /** It comes out in grades (crude..masterwork marks), rolled from here plus skill and the tool's own quality: richer veins lower down. */
+  grade?: number;
 }
 
 /** One input of a recipe: an item, or anything carrying a tag ("any hide"). */
@@ -48,11 +50,11 @@ export interface RecipeDef {
   heat?: boolean;
   /** A workplace kind (a thing's `workplace`) that must stand close by: 'bench', 'forge', 'anvil'... */
   at?: string;
-  /** A piece of gear: made fine or masterwork by Craft above `level`, crude at the edge of it, each one shaped its own way. */
+  /** Comes out crude..masterwork (gear by its quality, other goods by a grade mark): rolled from skill over `level`, what it is made from, the workplace and its neighbours, the tool and the pace (content/craftGrade.ts). */
   grade?: boolean;
   /** Mends the worn piece in your hands with one of its material's `worked` item, at that workplace (no other inputs). */
   mend?: boolean;
-  /** Binds a rune stone from the bag into the held piece: every shard (tag 'shard') you carry, up to the strongest, adds strength; may misfire. */
+  /** Binds a rune stone from the bag into the held piece: each shard (tag 'shard') bound adds strength (as many as chosen, `make.shards`, else all it can take); may misfire. */
   enchant?: boolean;
   /** Learned by having touched every input (default true). */
   discover?: boolean;
@@ -77,6 +79,8 @@ export interface GatherRules {
   perLevel: number;
   /** Skill experience per yield. */
   xp: number;
+  /** For graded yields: grade steps per skill level above 1. */
+  grade: number;
 }
 
 export interface CarryRules {
@@ -108,10 +112,16 @@ export interface CraftRules {
   lay: number;
   /** A kit's frame rises `cells` cells a stroke for each pair of hands standing within `reach` m of its ground. */
   raise: { cells: number; reach: number };
-  /** Graded gear: chance of crude at the needed level, and levels above it for fine and masterwork. */
-  grade: { crude: number; fine: number; master: number };
-  /** Enchanting misfires (the rune bursts) by this chance, plus per strength, less per level of skill above the recipe's. */
-  misfire: { base: number; perStrength: number; perLevel: number; radius: number };
+  /**
+   * Graded work: a grade step for each `perLevel` levels over the recipe's, plus the mean quality of the inputs taken times `inputs`,
+   * the tool's quality times `tool` (`worn` when below `below` of its blows), `kin` for each other kind of workplace at hand (at most `kinMost`),
+   * `battered` when the workplace is below `below` of its health, and the pace's `grade`; then rolled `spread` either way.
+   */
+  grade: { perLevel: number; inputs: number; tool: number; worn: { below: number; grade: number }; kin: number; kinMost: number; battered: { below: number; grade: number }; spread: number };
+  /** How carefully you work (`make.pace`): time taken and grade steps (none chosen = steady). */
+  paces: Readonly<Record<string, { name: string; time: number; grade: number }>>;
+  /** Enchanting misfires (the rune bursts) by this chance, plus per strength, less per level of skill above the recipe's; the burst grows `burst` a shard. Only the rune and one shard are lost. */
+  misfire: { base: number; perStrength: number; perLevel: number; radius: number; burst: number };
 }
 
 /** What a recipe makes, as the making window groups it. */

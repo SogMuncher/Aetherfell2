@@ -156,12 +156,29 @@ export interface GoodsRules {
  *   less of you by `heard` (theft and killing rows of content/places.ts);
  * - looked at every `every` ticks.
  */
+/** What the law hears (sim/social/law.ts): one of its folk killed, a place's thing taken, its property broken or set alight, a thing that makes its home used. */
+export type LawSignal = 'kill' | 'take' | 'break' | 'burn' | 'use';
+
+/** A deed a place judges: what it is heard as (`on`), the row of content/places.ts it is noted as, and what is owed: `fine`, or `worth` times what was taken's value (at least `least`). */
+export interface CrimeDef {
+  on: LawSignal;
+  record: string;
+  fine?: number;
+  worth?: number;
+  /** Nobody saw it: noted as this row (a body found), and the doer is told nobody saw. */
+  unseen?: string;
+  /** Seen, it goes in the journal (talk.law.seen). */
+  journal?: true;
+}
+
 export interface LawRules {
   see: number;
   dark: number;
-  fine: number;
   least: number;
-  blood: number;
+  /** The same deed by the same hand at the same place within `hush` ticks is one spree: only the fine grows (place row `again`). */
+  hush: number;
+  again: string;
+  crimes: Record<string, CrimeDef>;
   call: number;
   wait: number;
   shun: number;

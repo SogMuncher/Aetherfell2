@@ -1,7 +1,7 @@
 // Paid work asked for in talk (role `trade`): a smith's mending, a crafter's lessons, goods made to order, their workplace rented, a healer's tending
 import type { DialogueOption, Entity, RecipeDef, SimContext, TradeDef } from '../../types';
 import { bagOf, removeItem } from '../../types';
-import { fillText, fits, itemDef, mended, shortOf, takeInputs, takeName, thingDef, workplaceIn } from '../../content';
+import { aName, fillText, fits, itemDef, meanGrade, mended, shortOf, takeInputs, takeName, thingDef, workplaceIn } from '../../content';
 import { askFor } from './trade';
 
 const tradeOf = (ctx: SimContext, npc: Entity): TradeDef | undefined => (npc.npc ? ctx.content.roles[npc.npc.role]?.trade : undefined);
@@ -33,6 +33,7 @@ export function serviceOptions(ctx: SimContext, npc: Entity, pl: Entity): Dialog
   const opts: DialogueOption[] = [];
   if (t.mend) opts.push({ label: fillText(t.mend.label, { price: askFor(ctx, npc, pl, t.mend.price) }), action: 'mend' });
   const lesson = t.teach?.recipes.find((r) => !pl.actor?.sheet.known?.includes(r));
+  if (t.teach && lesson && !pl.actor?.sheet.hinted?.includes(lesson)) opts.push({ label: fillText(t.teach.ask.label, { what: ctx.content.recipes[lesson]?.name.toLowerCase() ?? lesson }), action: 'hint', arg: lesson });
   if (t.teach && lesson) opts.push({ label: fillText(t.teach.label, { what: ctx.content.recipes[lesson]?.name.toLowerCase() ?? lesson, price: askFor(ctx, npc, pl, t.teach.price) }), action: 'teach', arg: lesson });
   if (t.make) for (const [id, r] of orders(ctx, npc, t)) opts.push({ label: fillText(t.make.label, { what: r.name.toLowerCase(), price: orderPrice(ctx, npc, pl, r, t.make.price) }), action: 'order', arg: id });
   const bench = t.rent ? benchOf(ctx, npc) : undefined;
@@ -64,6 +65,17 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
       known.push(opt.arg);
       return t.teach.done;
     }
+    case 'hint': {
+      const r = opt.arg ? ctx.content.recipes[opt.arg] : undefined;
+      if (!t?.teach || !r || !opt.arg) return '';
+      const hinted = (a.sheet.hinted ??= []);
+      if (!hinted.includes(opt.arg)) hinted.push(opt.arg);
+      const parts = r.takes.map((k) => (k.item !== undefined ? `${k.count} ${takeName(ctx.content, k)}` : k.count === 1 ? `any ${k.tag ?? ''}` : `${k.count} of any ${k.tag ?? ''}`));
+      const needs = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1] ?? ''}` : (parts[0] ?? 'nothing much');
+      const at = r.at ? Object.values(ctx.content.things).find((d) => d.workplace === r.at)?.name : undefined;
+      const what = r.name.toLowerCase();
+      return fillText(t.teach.ask.say, { what, What: r.name, needs, where: at ? `, worked at ${aName(at)}` : r.heat ? ', over a fire' : '' });
+    }
     case 'order': {
       const mk = t?.make;
       const r = opt.arg ? ctx.content.recipes[opt.arg] : undefined;
@@ -72,10 +84,10 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
       const short = shortOf(ctx.content, npc.npc.stock, r);
       if (short) return fillText(mk.out, { what: takeName(ctx.content, short) });
       if (!removeItem(bagOf(pl), coin, orderPrice(ctx, npc, pl, r, mk.price))) return mk.broke;
-      takeInputs(ctx.content, npc.npc.stock, r);
+      const inputs = meanGrade(ctx.content, takeInputs(ctx.content, npc.npc.stock, r));
       const o = r.at ? workplaceIn(ctx.content, nearOf(ctx, npc), npc, r.at) : undefined;
       if (o) npc.angle = Math.atan2(o.pos.y - npc.pos.y, o.pos.x - npc.pos.x);
-      npc.actor.working = { recipe: opt.arg, t: 0, x: npc.pos.x, y: npc.pos.y, hp: npc.hp, for: pl.id };
+      npc.actor.working = { recipe: opt.arg, t: 0, x: npc.pos.x, y: npc.pos.y, hp: npc.hp, for: pl.id, inputs };
       return fillText(mk.done, { what: r.name.toLowerCase() });
     }
     case 'rent': {
