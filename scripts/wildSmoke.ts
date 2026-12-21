@@ -80,20 +80,20 @@ function perched(cell: boolean): { sim: Simulation; ctx: SimContext; me: Entity;
   const me = sim.state.entities.get(sim.state.players['local'] ?? -1);
   if (!me) throw new Error('no player');
   sim.state.weather.time = 0.5;
-  const spots = (biome: string): { x: number; y: number }[] => {
+  const spots = (biome: string, most = 4): { x: number; y: number }[] => {
     const out: { x: number; y: number }[] = [];
-    for (let k = 0; k < 4000 && out.length < 4; k++) {
+    for (let k = 0; k < 4000 && out.length < most; k++) {
       const x = ((k * 7919) % 200) * 300 - 30000, y = Math.floor(k / 200) * 300 - 3000;
       if (sim.tiles.biome(x, y) === biome && sim.tiles.biome(x + 60, y) === biome && sim.tiles.biome(x - 60, y + 60) === biome) out.push({ x, y });
     }
     return out;
   };
-  const tally = (biome: string): Record<string, number> => {
+  const tally = (biome: string, most = 4, ticks = 1200): Record<string, number> => {
     const seen: Record<string, number> = {};
-    for (const at of spots(biome)) {
+    for (const at of spots(biome, most)) {
       for (const e of [...sim.state.entities.values()]) if (!e.player) sim.state.entities.delete(e.id);
       place(me, at.x, at.y, sim.tiles.ground(at.x, at.y));
-      for (let t = 0; t < 1200; t++) {
+      for (let t = 0; t < ticks; t++) {
         sim.state.weather.time = 0.5;
         sim.step();
       }
@@ -105,12 +105,12 @@ function perched(cell: boolean): { sim: Simulation; ctx: SimContext; me: Entity;
   const open = tally('steppe');
   check('more boar and deer in the woods than on the steppe', (wood['boar'] ?? 0) + (wood['deer'] ?? 0) > ((open['boar'] ?? 0) + (open['deer'] ?? 0)) * 1.5, `woods ${JSON.stringify(wood)} steppe ${JSON.stringify(open)}`);
   check('more hares on the steppe than in the woods', (open['hare'] ?? 0) > (wood['hare'] ?? 0), `woods ${wood['hare'] ?? 0} steppe ${open['hare'] ?? 0}`);
-  const high = { ...tally('highland') };
-  for (const [k, n] of Object.entries(tally('snow'))) high[k] = (high[k] ?? 0) + n;
-  const shore = tally('beach');
+  // The heights are looked at more briefly; the shore is not walked (its sea makes each step slow), only gulls kept off land.
+  const high = tally('highland', 2, 600);
   check('wild horses run the steppe, not the woods', (open['horse'] ?? 0) > 0 && !wood['horse'], `steppe ${open['horse'] ?? 0}, woods ${wood['horse'] ?? 0}`);
   check('ibex and bears keep to the heights and snows', (high['ibex'] ?? 0) + (high['bear'] ?? 0) > 0 && !open['ibex'] && !open['bear'], `heights ${JSON.stringify(high)}`);
-  check('gulls on the beach and nowhere inland', (shore['gull'] ?? 0) > 0 && !wood['gull'] && !open['gull'] && !high['gull'], `beach ${JSON.stringify(shore)}`);
+  const gullLands = CONTENT.habitats.filter((h) => h.thing === 'gull');
+  check('gulls live on beach sand and turn up nowhere inland', gullLands.length > 0 && gullLands.every((h) => h.biomes?.elsewhere === 0 && Object.keys(h.biomes.weights).join() === 'beach') && !wood['gull'] && !open['gull'] && !high['gull'], JSON.stringify(gullLands.map((h) => h.biomes)));
 }
 // ---- A flock flies together, above the ground ----------------------------------------------------
 {

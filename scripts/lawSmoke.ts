@@ -105,7 +105,7 @@ if (l && v) {
       place(b, far.x + 1.5, far.y);
       if (c) place(c, far.x + 6, far.y + 2);
       kill(b);
-      check('a killing seen: murder, the blood price owed', !!book()?.log.some((e) => e.what === 'murdered' && e.by === name) && (book()?.wanted?.[name] ?? 0) >= owed0 + L.blood);
+      check('a killing seen: murder, the blood price owed', !!book()?.log.some((e) => e.what === 'murdered' && e.by === name) && (book()?.wanted?.[name] ?? 0) >= owed0 + (L.crimes['killed']?.fine ?? 1));
       check('the town will not talk to you now', !!c && shunned(ctx, c, me) !== null);
     }
 

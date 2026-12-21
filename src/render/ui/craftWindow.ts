@@ -1,9 +1,10 @@
 // The making window (K): recipes you know in dropdown groups, what each needs against what you carry, and the work under way
 import type { CraftGroupDef, CraftMakes, Entity, ItemStack, RecipeDef } from '../../types';
 import { bagOf } from '../../types';
-import { CONTENT, aName, craftProblem, dialsOf, haveFor, itemDef, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
+import { CONTENT, aName, craftProblem, dialsOf, halfKnown, haveFor, itemDef, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
 import { makeMovable } from './movable';
 import { el, esc } from './pieces';
+import { forecastHtml, halfHtml, shardsHtml } from './craftForecast';
 
 export interface CraftCallbacks {
   /** Start working this recipe ('' stops). */
@@ -71,6 +72,7 @@ export class CraftWindow {
   /** The make chosen for forged pieces: dial -> option (left out = as it comes). */
   private want: Record<string, string> = {};
   private cart: readonly ItemStack[] = [];
+  private near: readonly Entity[] = [];
   private cartName = '';
   /** Dropdowns left open, remembered on this computer; null until first shown (then the picked recipe's group opens). */
   private opened = readOpen();
@@ -90,20 +92,23 @@ export class CraftWindow {
     this.el.classList.toggle('hidden', !this.open);
   }
 
-  /** `cart` is what is stored in the cart you pull (called `cartName`): recipes take from it too. */
-  update(e: Entity, cart: readonly ItemStack[] = this.cart, cartName = this.cartName): void {
+  /** `cart` is what is stored in the cart you pull (called `cartName`): recipes take from it too. `near`: things round you (workplaces count). */
+  update(e: Entity, cart: readonly ItemStack[] = this.cart, cartName = this.cartName, near: readonly Entity[] = this.near): void {
     this.cart = cart;
     this.cartName = cartName;
+    this.near = near;
     const sh = e.actor?.sheet;
     if (!sh || !e.actor) return;
     const known = sh.known ?? [];
-    if (!known.includes(this.pick)) this.pick = known[0] ?? '';
+    // Recipes on the way to being learned: shown dim after the known ones.
+    const half = halfKnown(CONTENT, e);
+    if (!known.includes(this.pick) && !half.includes(this.pick)) this.pick = known[0] ?? '';
     const w = e.actor.working;
     const wp = workProgress(CONTENT, e);
     const wr = wp?.recipe;
     const pct = wp ? Math.min(99, Math.floor(100 * wp.share)) : -1;
     // The share done is left out: rebuilding the window at every percent swallowed clicks and hover. It is written in place below.
-    const key = `${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${JSON.stringify(cart)}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${wp?.away ?? ''}|${JSON.stringify(this.want)}`;
+    const key = `${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${JSON.stringify(cart)}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${wp?.away ?? ''}|${JSON.stringify(this.want)}|${half.join(',')}|${Math.floor(((sh.watched ?? {})[this.pick] ?? 0) / 2)}|${this.near.map((o) => `${o.id}:${Math.round(o.hp)}`).join(',')}`;
     if (key === this.key) {
       if (this.pct && this.pct.textContent !== `${pct}%`) this.pct.textContent = `${pct}%`;
       return;
@@ -112,7 +117,7 @@ export class CraftWindow {
     // What you could make right now comes first and stands out; the rest keep the order they were learned in.
     const ready = new Set(known.filter((id) => craftProblem(CONTENT, e, id, cart) === null));
     const groups: string[][] = [];
-    for (const id of [...known.filter((id) => ready.has(id)), ...known.filter((id) => !ready.has(id))]) {
+    for (const id of [...known.filter((id) => ready.has(id)), ...known.filter((id) => !ready.has(id)), ...half]) {
       if (CONTENT.recipes[id]) (groups[groupOf(id)] ??= []).push(id);
     }
     const opened = (this.opened ??= new Set(this.pick ? [this.groupName(groupOf(this.pick))] : []));
@@ -121,17 +126,20 @@ export class CraftWindow {
         if (!ids?.length) return '';
         const name = this.groupName(gi);
         const now = ids.filter((id) => ready.has(id)).length;
+        const learned = ids.filter((id) => known.includes(id)).length;
         const buttons = ids
-          .map((id) => `<button class="rune${id === this.pick ? ' on' : ''}${ready.has(id) ? ' ready' : ''}" data-r="${esc(id)}"><small>${esc(CONTENT.recipes[id]?.name ?? id)}</small></button>`)
+          .map((id) => `<button class="rune${id === this.pick ? ' on' : ''}${ready.has(id) ? ' ready' : ''}${known.includes(id) ? '' : ' half'}" data-r="${esc(id)}"><small>${esc(CONTENT.recipes[id]?.name ?? id)}</small></button>`)
           .join('');
-        return `<details class="group" data-g="${esc(name)}"${opened.has(name) ? ' open' : ''}><summary>${esc(name)}<small${now ? ' class="ready"' : ''}>${now || ids.length}</small></summary><div class="grid">${buttons}</div></details>`;
+        return `<details class="group" data-g="${esc(name)}"${opened.has(name) ? ' open' : ''}><summary>${esc(name)}<small${now ? ' class="ready"' : ''}>${now || learned}</small></summary><div class="grid">${buttons}</div></details>`;
       })
       .join('');
     const r = CONTENT.recipes[this.pick];
     const form = r?.grade && r.makes.item ? parseGear(CONTENT.gear, r.makes.item)?.form : undefined;
     const dials = form ? dialsOf(CONTENT.gear, form) : [];
     let detail = '<div class="problem">Pick things up to learn what they make.</div>';
-    if (r) {
+    const learning = !!r && !known.includes(this.pick);
+    if (r && learning) detail = halfHtml(e, this.pick, r, cart);
+    else if (r) {
       const needs = r.takes
         .map((t) => {
           const all = haveFor(CONTENT, e, t, cart);
@@ -144,14 +152,15 @@ export class CraftWindow {
       detail = `<div class="spellname">${esc(r.name)}</div>${needs}
         ${extra ? `<div>Needs ${esc(extra)}.</div>` : ''}
         ${where(r) ? `<div><small>${esc(where(r))}</small></div>` : ''}
-        <div>${esc(r.skill)} · about ${Math.round(workTicks(CONTENT, r, e, 1))} s at your hands</div>
+        <div>${esc(r.skill)} · about ${Math.round(workTicks(CONTENT, r, e, 1, this.want))} s at your hands</div>
+        ${forecastHtml(e, r, this.near, cart, this.want)}${shardsHtml(e, r, this.want)}
         ${dials.length ? `<div>Made as you choose:</div>${dials.map((d) => `<label class="dial"><small>${esc(d.id.replace(/([A-Z])/g, ' $1').toLowerCase())}</small><select data-d="${esc(d.id)}">${['', ...d.options].map((o) => `<option value="${esc(o)}"${(this.want[d.id] ?? '') === o ? ' selected' : ''}>${esc(o || 'any')}</option>`).join('')}</select></label>`).join('')}` : ''}
         ${why ? `<div class="problem">${esc(why)}</div>` : ''}`;
     }
     const doing = wr ? `<div class="doing${wp?.away ? ' away' : ''}">Working on ${esc(wr.name.toLowerCase())}: <span class="pct">${pct}%</span> <small>${wp?.away ? '(paused: go back to where you began)' : '(stay put)'}</small></div>` : '';
     this.el.innerHTML = `<div class="leaf"><h2>Making</h2><div class="groups">${list}</div>${doing}</div>
       <div class="leaf"><div class="preview">${detail}</div>
-      <div class="row"><button data-act="make"${r && !w ? '' : ' disabled'}>Make</button><button data-act="stop"${w ? '' : ' disabled'}>Stop</button><button data-act="close">Close <kbd>K</kbd></button></div></div>`;
+      <div class="row"><button data-act="make"${r && !w && !learning ? '' : ' disabled'}>Make</button><button data-act="stop"${w ? '' : ' disabled'}>Stop</button><button data-act="close">Close <kbd>K</kbd></button></div></div>`;
     this.pct = this.el.querySelector('.pct');
     this.el.querySelectorAll<HTMLElement>('button[data-r]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -182,7 +191,9 @@ export class CraftWindow {
     this.el.querySelectorAll<HTMLElement>('button[data-act]').forEach((b) =>
       b.addEventListener('click', () => {
         const act = b.dataset.act;
-        if (act === 'make' && this.pick) this.cb.craft(dials.length ? `${this.pick}?${dials.flatMap((d) => (this.want[d.id] ? [`${d.id}=${this.want[d.id]}`] : [])).join('&')}` : this.pick);
+        // Choices go with the recipe: gear make dials, the pace for graded work, the shards for a binding.
+        const keys = [...dials.map((d) => d.id), ...(r?.grade ? ['pace'] : []), ...(r?.enchant ? ['shards'] : [])];
+        if (act === 'make' && this.pick) this.cb.craft(keys.length ? `${this.pick}?${keys.flatMap((k) => (this.want[k] ? [`${k}=${this.want[k]}`] : [])).join('&')}` : this.pick);
         else if (act === 'stop') this.cb.craft('');
         else if (act === 'close') this.cb.close();
       }),

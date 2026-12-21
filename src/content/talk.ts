@@ -89,6 +89,9 @@ export const TALK: TalkDef = {
       trapped: ['{doer} had a good catch of {whom} by {place}, {when}.', '{doer} has been setting snares for {whom} near {place}. Back {when}.', '{doer} came in from the traplines {when}, out by {place}.'],
       mined: ['{doer} came up from the mine {when}, black from head to toe.', '{doer} went down the mines {when} and came back with a sack of ore.', 'They say {doer} has been digging ore under {place}. Hard work, that.'],
       pilfered: ['{doer} was caught stealing in {place} {when}. Keep your purse close.', 'Have you heard? {doer} helped themselves to what was not theirs in {place} {when}.', 'They say {doer} was seen thieving in {place}, {when}. The watch is asking after them.'],
+      smashed: ['{doer} was seen smashing things up in {place} {when}. The watch wants a word.', 'Have you heard? {doer} broke what was not theirs in {place}, {when}.', 'Somebody wrecked part of {place} {when}. {doer}, they say.'],
+      burned: ['{doer} set a fire in {place} {when}! Folk saw them do it.', 'Have you heard? Part of {place} burned {when}, and {doer} lit it.', 'They are saying {doer} put a torch to {place}, {when}.'],
+      trespass: ['{doer} was found asleep in somebody\'s bed in {place} {when}. The nerve of it.', 'Have you heard? {doer} let themselves into a house in {place} {when} and lay down in the bed.'],
       stole: ['{whom} has been robbed! {doer}, they say, near {place}.', 'Have you heard? {doer} was seen taking from the house of {whom} near {place} {when}.', 'Word is {doer} helped themselves to what {whom} had stored, by {place}.'],
       delved: ['{doer} went into the deep places by {place} {when}. Has not slept right since.', '{doer} went down into the deep {when}, and came back up! Few do.', 'They say {doer} went under the ground near {place} {when}. Mad, if you ask me.'],
       lost: ['{doer} lost {whom} out by {place} {when}. Will not speak of it.', '{doer} came home {when} without {whom}. Lost out near {place}.', 'Poor {doer}. Went out with {whom} and came back alone, {when}.'],
@@ -124,7 +127,7 @@ export const TALK: TalkDef = {
     pray: ['Old ones, hear us.', 'We have walked far to stand here.', 'Keep the road safe for us going home.', 'For those who are not with us.', 'Let this place be quiet again.'],
   },
   law: {
-    cry: { pilfered: ['Thief! Guards!', 'Hey! Put that back!', 'Stop, thief!'], killed: ['Murder! Murder! Guards!', 'Help! They have killed someone!', 'Guards! Guards!'] },
+    cry: { pilfered: ['Thief! Guards!', 'Hey! Put that back!', 'Stop, thief!'], smashed: ['Hey! Stop breaking that!', 'Vandal! Guards!', 'Leave that be!'], burned: ['Fire! They set it on purpose! Guards!', 'Arsonist! Stop them!', 'Fire! Fire! Guards!'], trespass: ['Get out of my bed!', 'What are you doing in our house? Out!', 'That is not your bed! Guards!'], killed: ['Murder! Murder! Guards!', 'Help! They have killed someone!', 'Guards! Guards!'] },
     stop: ['You there! Stop. You owe the watch {fine} silver. Pay up or answer for it.', 'Hold it right there. {fine} silver for what you did, or we do this the hard way.', 'Not so fast. The watch wants {fine} silver from you.'],
     pay: 'Pay the {fine} silver I owe.',
     paid: 'That squares it. Mind yourself from now on.',

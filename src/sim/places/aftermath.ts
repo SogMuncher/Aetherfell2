@@ -4,6 +4,7 @@ import { GROUND_Z, countItem, removeItem } from '../../types';
 import { thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { storeNear } from '../stores';
+import { placeAt } from '../whose';
 
 /**
  * What happens there this tick (fires lit and burnt out, things smashed, deaths: ctx.heard and the kills) is sorted to
@@ -20,8 +21,6 @@ interface Alarm {
 }
 
 const ALARMS = new WeakMap<SimState, Map<number, Alarm[]>>();
-/** Where each 32 m square of land belongs (a lived place, or -1): places don't move. */
-const WHERE = new WeakMap<SimState, { n: number; lived: Location[]; at: Map<number, number> }>();
 const ALARM_LIFE = 20 * 120;
 const MOST_ALARMS = 6;
 
@@ -78,34 +77,6 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
   }
 }
 
-/** The lived place (one with folk of its own) a spot is in or close by, or -1. */
-function placeAt(ctx: SimContext, x: number, y: number): number {
-  const { state, content } = ctx;
-  const reach = content.rules.places.reach;
-  let w = WHERE.get(state);
-  if (!w || w.n !== state.locations.length) {
-    w = { n: state.locations.length, lived: state.locations.filter((l) => l.id >= 0 && !!content.sites[l.kind]?.villagers), at: new Map() };
-    WHERE.set(state, w);
-  }
-  const [qx, qy] = [Math.floor(x / 32), Math.floor(y / 32)];
-  const key = (qx + 65536) * 131072 + (qy + 65536);
-  let near = w.at.get(key);
-  if (near === undefined) {
-    // The lived place that reaches into this square, if any (which one the spot is in is checked below).
-    near = -1;
-    for (const l of w.lived) {
-      const cx = Math.max(qx * 32, Math.min(l.pos.x, qx * 32 + 32));
-      const cy = Math.max(qy * 32, Math.min(l.pos.y, qy * 32 + 32));
-      if (Math.hypot(cx - l.pos.x, cy - l.pos.y) < l.radius + reach) {
-        near = l.id;
-        break;
-      }
-    }
-    w.at.set(key, near);
-  }
-  const l = near >= 0 ? state.locations[near] : undefined;
-  return l && Math.hypot(x - l.pos.x, y - l.pos.y) < l.radius + reach ? l.id : -1;
-}
 
 /** A building part (or a crop) burnt out in a place: kept to mend (or sow again, if its material can be) and told of. */
 function burnt(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, x: number, y: number, z: number, shape: number, burned: number, told = true): void {

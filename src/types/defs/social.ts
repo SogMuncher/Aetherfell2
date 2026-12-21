@@ -44,7 +44,7 @@ export interface TradeDef {
   mend?: { label: string; price: number; done: string; broke: string };
   /** Tends your body for a price: `use` lands on you like a draught; `whole` when there is nothing to tend. */
   /** Teaches the first of `recipes` you do not know for a price ({what}, {price} in the label). */
-  teach?: { recipes: readonly string[]; label: string; price: number; done: string; broke: string };
+  teach?: { recipes: readonly string[]; label: string; price: number; done: string; broke: string; ask: { label: string; say: string } };
   tend?: { label: string; price: number; use: Effect[]; done: string; broke: string; whole: string };
   /** What they make at their workplace from what is on their rack: kept `keep` of each there, and made to order for a fee + the goods ({what}, {price}). */
   make?: { recipes: readonly string[]; keep: number; label: string; price: number; done: string; busy: string; out: string; broke: string };
