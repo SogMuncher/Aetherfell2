@@ -21,11 +21,11 @@ export const JOURNEYS: Record<string, JourneyDef> = {
   /** Hunt a trader's ship on its way and take what it carries. */
   prowl: { to: 'prey', prey: ['traders'], stay: [0.5, 1.5], eases: { plunder: 0.8, stores: 0.3 }, robs: { coin: 0.5, stores: 0.4 }, risk: 0.25, told: 'Raiders in the {name} are hunting the {prey} across the sky. Traders fly scared.' },
   /** Set down at the edge of a farm, hamlet or camp and take what they can. */
-  skyRaid: { to: 'place', apart: 2, sites: ['farmstead', 'hamlet', 'camp'], wary: 0.8, land: true, off: 1.1, ashore: ['hand', 'lookout'], storms: true, stay: [1, 2], eases: { plunder: 0.7, stores: 0.6 }, risk: 0.1, note: 'skyRaided', fails: 'repelled', told: 'Raiders! The {name} was seen heading for {place}. Pity anyone there.' },
+  skyRaid: { to: 'place', rich: true, apart: 2, sites: ['farmstead', 'hamlet', 'camp'], wary: 0.8, land: true, off: 1.1, ashore: ['hand', 'lookout'], storms: true, stay: [1, 2], eases: { plunder: 0.7, stores: 0.6 }, risk: 0.1, note: 'skyRaided', fails: 'repelled', told: 'Raiders! The {name} was seen heading for {place}. Pity anyone there.' },
   /** Back to their own mooring to rest and mend. */
   home: { to: 'home', land: true, stay: [4, 9], eases: { rest: 1, stores: 0.2 }, risk: 0, told: 'The {name} is going home to its mooring, {dist} to the {dir}.' },
   /** On foot, fall on a village or farm not on its guard. */
-  plunder: { to: 'place', apart: 3, sites: ['village', 'farmstead'], wary: 0.85, stay: [1, 3], eases: { coin: 0.7, food: 0.5 }, risk: 0.12, note: 'raided', fails: 'repelled', raid: 'village raid', told: '{name} were seen on the move toward {place}. Keep your doors barred.' },
+  plunder: { to: 'place', rich: true, apart: 3, sites: ['village', 'farmstead'], wary: 0.85, stay: [1, 3], eases: { coin: 0.7, food: 0.5 }, risk: 0.12, note: 'raided', fails: 'repelled', raid: 'village raid', told: '{name} were seen on the move toward {place}. Keep your doors barred.' },
   /** On foot, lie in wait for a caravan near the town it is bound for and take its carts: that town goes without. */
   waylay: { to: 'prey', prey: ['caravan'], reach: 900, stay: [0.5, 1.5], eases: { coin: 0.4, food: 0.3 }, robs: { trade: 0.5 }, takes: 0.6, risk: 0.15, tells: 'caravanTaken', told: '{name} are lying in wait on the road for {prey}. Carters beware.' },
   forage: { to: 'home', stay: [8, 20], eases: { food: 0.4 }, risk: 0.02, told: '{name} have a camp out to the {dir}. Folk give it a wide berth.' },
