@@ -140,7 +140,7 @@ function trim(c: Content, goods: ItemStack[], w: PlaceWants): void {
 /**
  * A note's goods and silver, in the stores themselves (awake or asleep; a place with none standing yet keeps nothing):
  * brought home (`goods`, into the store nearest the middle), carried off by raiders (`take`: a share of every store),
- * or paid in or out (`coin`, `pay`).
+ * or paid in or out (`coin`, `pay`). Up close (`byHand`) raiders carry off what they really took instead.
  */
 export function moveGoods(ctx: SimContext, n: PlaceNote, def: PlaceEventDef): void {
   const { state, content } = ctx;
@@ -150,7 +150,7 @@ export function moveGoods(ctx: SimContext, n: PlaceNote, def: PlaceEventDef): vo
   if (!home) return;
   const goods = (home.stored ??= []);
   for (const s of n.goods ?? []) put(goods, s.id, s.count);
-  if (def.take) for (const e of all) for (const s of [...(e.stored ?? [])]) removeItem(e.stored ?? [], s.id, Math.round(s.count * def.take));
+  if (def.take && !n.byHand) for (const e of all) for (const s of [...(e.stored ?? [])]) removeItem(e.stored ?? [], s.id, Math.round(s.count * def.take));
   const coin = (def.coin ?? 0) + (n.pay ?? 0);
   if (coin > 0) put(goods, content.rules.currency, coin);
   else if (coin < 0) takeFrom(state, content, n.place, content.rules.currency, -coin);

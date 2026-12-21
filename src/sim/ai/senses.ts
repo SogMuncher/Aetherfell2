@@ -66,7 +66,7 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
   if (me.ai.likes && !caught.has(me)) catchUp(ctx.content, me);
   const ways = waysOf(brain, me.ai.likes, ctx.content, me.actor.sheet.needs);
   const looks = ways.some((b) => b.do === 'grab');
-  const handles = ways.some((b) => b.do === 'lift' || b.do === 'smash' || b.do === 'cover' || b.do === 'lure');
+  const handles = ways.some((b) => b.do === 'lift' || b.do === 'smash' || b.do === 'rob' || b.do === 'cover' || b.do === 'lure');
   const eye = me.z + thingDef(ctx.content, me.def).body.height * 0.85;
   // In the dark how far it sees someone hangs on the light where they stand: a torch is a beacon, the black hides.
   const far = night ? brain.sense : range;
@@ -120,7 +120,8 @@ export function waysOf(brain: BrainDef, likes: Partial<Record<BehaviourKind, num
   if (!likes) return brain.behaviours;
   // Pressing needs raise the behaviours they drive (content/needs.ts).
   // Each want worked out once (not once per comparison).
-  const scored = brain.behaviours.filter((b) => (likes[b.do] ?? 0) > 0).map((b) => ({ b, w: c ? wantOf(c, likes[b.do] ?? 0, b.do, needs) : (likes[b.do] ?? 0) }));
+  const liked = (b: BehaviourDef): number => likes['like' in b && b.like ? b.like : b.do] ?? 0;
+  const scored = brain.behaviours.filter((b) => liked(b) > 0).map((b) => ({ b, w: c ? wantOf(c, liked(b), b.do, needs) : liked(b) }));
   return scored.sort((x, y) => y.w - x.w).map((s) => s.b);
 }
 

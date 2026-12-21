@@ -102,6 +102,10 @@
   pictures are made from the plan (`content/shipFar.ts`). Each craft takes the first free dock slot (`rules.crafts`,
   `row` to a row) and clears room for the biggest kind; a frame view draws only its own slot's bricks, and none past
   `GPU_STRUCT.range`. `craftMotion` walks all entities once a tick, then each craft looks only near itself.
+- Wrecks (`sim/craft/craftWreck.ts`, `CraftDef.lift/storm/crash`): what is left of its envelope cells is counted every 2 s;
+  under `lift.keep` it cannot rise and sinks up to `fall`, under `lift.whole` of all cells its frame answers nothing. Rain
+  over it shoves it with the wind (`storm.push`) and presses it down (`storm.down`). Meeting ground or a hillside past
+  `crash.speed` batters hull and riders there. A company whose ship is a wreck is lost; its hands keep their goods. Check: `wreckSmoke.ts`.
 - Stations work more than their own channel: `StationDef.axis` (forward, strafe, rise) is the key that moves it, and
   `works` lists other channels that station reaches (the wheel: W/S throttle, Space/Shift lift, eased back when let go),
   unless another player stands at that channel's own station (`craftSystem.work`). At a station the prompt names every

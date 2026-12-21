@@ -186,6 +186,9 @@ const fly = (speed: number, accel: number, turn: number, climb: number, sink: nu
   air,
   clearance: 0.3,
   called: { cruise: 30, near: 16, from: 420 },
+  lift: { mat: '', keep: 0.75, fall: 7, whole: 0.85 },
+  storm: { push: 2.5, down: 4.5 },
+  crash: { speed: 4, harm: 90, reach: 4 },
 });
 
 export const AIRSHIP: CraftDef = shipCraft(AIRSHIP_PLAN, fly(9, 0.5, 0.35, 4, 0.8, 0.7), (f) => [

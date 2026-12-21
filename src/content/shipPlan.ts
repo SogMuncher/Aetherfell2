@@ -212,5 +212,6 @@ export function shipCraft(p: ShipPlan, fly: Flight, extra: (f: ShipFrame) => Fit
     fittings: [...fittings(f), ...extra(f)],
     walk: deckWalk(f),
     ...fly,
+    ...(fly.lift ? { lift: { ...fly.lift, mat: p.mats.cloth } } : {}),
   };
 }

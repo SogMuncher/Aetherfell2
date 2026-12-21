@@ -187,6 +187,9 @@
   time nobody saw (`fed` gap over `unseen` hours, at most `most` days, its nearest folk; a place out of sight, folk asleep in
   memory, a day at a time): yields in, makers' `trade.make` recipes (a baker's grain to bread) up to `keep` a day for what is short, `eat` a day, racks filled.
   Notes move goods and silver in the stores themselves (asleep too): errand finds and trade goods in, raids `take` a share.
+  A note made up close (`PlaceNote.byHand`) takes nothing by count: raiders really do it. Place raiders each make for a store
+  or home chest (`raids.ts markOf`), walk on round a wall till they see it, kick in locked or barred doors (`breach`), and
+  carry stacks off in their bags (`rob`, a `took`); kill one and his bag drops them. Check: `homeRaidSmoke.ts`.
   Prices (`social/trade.ts`) times `scarcity` over the stores standing now. Robbing a store is a `took` like any. Check: `goodsSmoke.ts`.
 - Event quests (`sim/places/placeQuests.ts`, rows in `content/eventQuests.ts`, `rules.places.quests`): at upkeep a place
   whose folk are about turns its newest fresh unasked log event (raided, hungry, lost...) into one quest at a time

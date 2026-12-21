@@ -201,7 +201,7 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
   // Far off its goods go into the place's store as it trades; up close its people sell them to the folk themselves.
   const goods = far && j.cargo && g.cargo?.length ? g.cargo : undefined;
   if (goods) delete g.cargo;
-  if (j.note && loc && !(j.raid && !far)) state.queues.places.push({ place: loc.id, what: j.note, by: g.name, band: g.id, ...(g.size !== undefined && def ? { foe: def.member, n: g.size } : {}), ...(goods ? { goods } : {}) });
+  if (j.note && loc && !(j.raid && !far)) state.queues.places.push({ place: loc.id, what: j.note, by: g.name, band: g.id, ...(g.size !== undefined && def ? { foe: def.member, n: g.size } : {}), ...(goods ? { goods } : {}), ...(far ? {} : { byHand: true as const }) });
   if (j.word && loc) passWord(ctx, g, loc.id);
 }
 
