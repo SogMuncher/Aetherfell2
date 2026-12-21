@@ -1,8 +1,8 @@
-// Work done by hand with real things: reaping ripe crops with the tool for them, carrying the yield to the place's store, fetching the rack's stock from it
+// Work done by hand with real things: reaping ripe crops with the tool for them, carrying the yield (and spare food) to the place's store, fetching the rack's stock from it
 import type { BehaviourDef, Entity, ItemId, SimContext } from '../../types';
 import { addItem, countItem, removeItem } from '../../types';
 import { dirAngle, hauntNow, isNight, itemDef, spotYield, thingDef } from '../../content';
-import { rackWants, storeNear } from '../stores';
+import { isFood, rackWants, storeNear } from '../stores';
 import { type Senses, go, goVia } from './senses';
 
 type Def = Extract<BehaviourDef, { do: 'chores' }>;
@@ -94,14 +94,17 @@ function haul(s: Senses, c: NonNullable<Chore>): boolean {
   const { me, ctx } = s;
   const st = ctx.state.entities.get(c.store ?? -1);
   const mine = yields(ctx, me);
-  const first = me.actor.inventory.find((it) => mine.has(it.id));
-  if (!st?.stored || st.dead || (!first && !(me.actor.weapon && mine.has(me.actor.weapon)))) return false;
-  if (first && !(me.actor.weapon && mine.has(me.actor.weapon))) takeInHand(ctx, me, first.id);
+  const goes = forStore(ctx, me);
+  const first = me.actor.inventory.find((it) => goes.has(it.id));
+  // What is in hand on the way there is for the store (a yield, or spare food taken up for it).
+  const held = me.actor.weapon !== null && (mine.has(me.actor.weapon) || isFood(ctx.content, me.actor.weapon));
+  if (!st?.stored || st.dead || (!first && !held)) return false;
+  if (first && !held) takeInHand(ctx, me, first.id);
   const reach = thingDef(ctx.content, st.def).body.radius + 1.1;
   if (Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > reach) return goVia(s, 'goto', { x: st.pos.x, y: st.pos.y });
   me.angle = Math.atan2(st.pos.y - me.pos.y, st.pos.x - me.pos.x);
-  for (const it of [...me.actor.inventory]) if (mine.has(it.id) && removeItem(me.actor.inventory, it.id, it.count)) addItem(st.stored, it.id, it.count);
-  if (me.actor.weapon && mine.has(me.actor.weapon)) {
+  for (const [id, n] of goes) if (removeItem(me.actor.inventory, id, n)) addItem(st.stored, id, n);
+  if (me.actor.weapon && (mine.has(me.actor.weapon) || isFood(ctx.content, me.actor.weapon))) {
     addItem(st.stored, me.actor.weapon, 1);
     me.actor.weapon = null;
     ctx.emit({ type: 'equip', entity: me.id, item: null });
@@ -174,10 +177,27 @@ function yields(ctx: SimContext, e: Entity): Set<ItemId> {
   return new Set((e.npc ? ctx.content.roles[e.npc.role]?.yields ?? [] : []).map((y) => y.id));
 }
 
+/** What they carry that goes to the store: their job's yields, and food past the `own` portions they keep to eat (bought off a traveller, say). */
+function forStore(ctx: SimContext, e: Entity): Map<ItemId, number> {
+  const mine = yields(ctx, e);
+  const out = new Map<ItemId, number>();
+  let keep = ctx.content.rules.places.goods.own;
+  for (const it of e.actor?.inventory ?? []) {
+    if (mine.has(it.id)) out.set(it.id, (out.get(it.id) ?? 0) + it.count);
+    // A traveller's food is their provisions, never the town's.
+    else if (isFood(ctx.content, it.id) && e.ai?.band === undefined) {
+      const k = Math.min(keep, it.count);
+      keep -= k;
+      if (it.count > k) out.set(it.id, (out.get(it.id) ?? 0) + it.count - k);
+    }
+  }
+  return out;
+}
+
 function yieldsIn(s: Senses): number {
   const mine = yields(s.ctx, s.me);
   let k = s.me.actor.weapon && mine.has(s.me.actor.weapon) ? 1 : 0;
-  for (const it of s.me.actor.inventory) if (mine.has(it.id)) k += it.count;
+  for (const n of forStore(s.ctx, s.me).values()) k += n;
   return k;
 }
 

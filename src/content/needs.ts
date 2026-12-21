@@ -21,7 +21,7 @@ export const ERRANDS: Record<string, ErrandDef> = {
   mine: { need: 'coin', above: 0.75, to: 'below', realm: 'underworld', range: [0, 1200], stay: [2, 6], drawn: { hunt: 0.05 }, jobs: { smith: 0.15 }, risk: 0.05, dig: 'quarry', loot: 'mine', store: ['material'], eases: { coin: 0.4, roam: 0.3 }, camp: 'campfire', band: 2, story: 'mined' },
   hunt: { need: 'hunger', above: 0.75, to: 'wild', range: [120, 450], stay: [1, 4], prey: 'food', risk: 0.06, eases: { roam: 0.3 }, drawn: { hunt: 0.1 }, jobs: { farmer: 0.3 }, camp: 'campfire', quarry: [1, 2], store: ['food'], band: 2, story: 'hunted' },
   trap: { need: 'coin', above: 0.7, to: 'wild', range: [150, 600], stay: [2, 5], prey: 'material', risk: 0.1, eases: { roam: 0.3 }, drawn: { hunt: 0.1 }, jobs: { trader: 0.3 }, camp: 'campfire', quarry: [1, 3], store: ['material'], band: 1, story: 'trapped' },
-  delve: { need: 'coin', above: 0.8, to: 'below', realm: 'underworld', range: [0, 1500], stay: [3, 8], like: { do: 'hunt', least: 3 }, drawn: { hunt: 0.1, defend: 0.05 }, jobs: { smith: 0.4 }, risk: 0.3, loot: 'delve', store: ['material'], eases: { roam: 0.6, coin: 0.3 }, camp: 'campfire', band: 3, story: 'delved' },
+  delve: { need: 'coin', above: 0.8, to: 'below', realm: 'underworld', range: [0, 1500], stay: [3, 8], like: { do: 'hunt', least: 3 }, drawn: { hunt: 0.1, defend: 0.05 }, jobs: { smith: 0.4 }, risk: 0.15, loot: 'delve', store: ['material'], eases: { roam: 0.6, coin: 0.3 }, camp: 'campfire', band: 3, story: 'delved' },
 };
 
 /** Which errand a person sets out on now, if any: each one their need calls for (less pressing for their job), weighed by need, job and likes. */

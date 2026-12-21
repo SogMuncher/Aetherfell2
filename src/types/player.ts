@@ -1,6 +1,7 @@
 // The character sheet every actor has (stats, skills, stamina, aether, runes) and what only a player at the keys has
 import type { Vec2 } from './math';
 import type { InputSnapshot } from './input';
+import type { ItemStack } from './items';
 import type { ItemId, RuneId, SpellHabit, SpellId } from './defs';
 import type { PlayerCheats } from './cheats';
 
@@ -58,7 +59,7 @@ export interface Sheet {
 export interface DialogueOption {
   label: string;
   /** What the option does — resolved by the social system. */
-  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine';
+  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'accept' | 'decline';
   /** Which place (a landmark key) or person (an entity id) a 'place'/'person'/'opinion' topic asks about. */
   arg?: string;
 }
@@ -97,6 +98,8 @@ export interface PlayerData {
   /** Where the view looked at that press (the blow it begins goes the way the view has been dragged since). */
   attackLook?: { yaw: number; pitch: number };
   dialogue: DialogueView | null;
+  /** A friend's swap waiting on your answer (sim/social/friendTrade.ts): what they give and what they ask of you. */
+  offer?: { from: number; give: ItemStack[]; take: ItemStack[] };
   /** Ticks until the next interact is allowed. */
   cooldown: number;
   respawn: Vec2;
@@ -129,6 +132,8 @@ export interface BodyLook {
 
 /** What a new traveller chose before setting out (the choices: content/making.ts). */
 export interface Making {
+  /** Where they come from: a row of `MakingRules.origins`. */
+  origin?: string;
   skills: SkillId[];
   weapon: string;
   armour: string;
@@ -137,7 +142,17 @@ export interface Making {
 }
 
 /** The choices a new traveller has. */
+/** A place a traveller comes from: it shifts their might, grace and will, and what they carry from home. */
+export interface OriginDef {
+  name: string;
+  about: string;
+  stats: Readonly<Partial<Stats>>;
+  kit: readonly { id: ItemId; count: number }[];
+}
+
 export interface MakingRules {
+  /** Where a traveller comes from (the first is offered first). */
+  origins: Readonly<Record<string, OriginDef>>;
   /** Skills picked, and the levels each one starts ahead. */
   picks: number;
   boost: number;

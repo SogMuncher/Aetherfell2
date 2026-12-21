@@ -326,6 +326,8 @@ export interface MotionDef {
   hips: number;
   lag: number;
   lead: number;
+  /** Landing faster than `safe` m/s costs `share` of full health for each m/s past it (gravity 22: biped safe ~3 m, dead ~30 m). */
+  fall: { safe: number; share: number };
 }
 
 /** How a creature flies: flocks of its own kind steer together (boids) and come down to perch. */

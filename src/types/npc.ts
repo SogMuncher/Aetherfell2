@@ -39,6 +39,8 @@ export type NpcRole = RoleId;
 /** Extras for a creature you can talk to and that keeps a home and work place (villagers today). */
 export interface NpcData {
   name: string;
+  /** In a traveller's pay: who hired them (a player's key in `state.players`), a day's wage, the day last paid and the dawns gone unpaid. */
+  hired?: { by: string; wage: number; paid: number; owed: number };
   role: NpcRole;
   home: Vec2;
   /** Their own spot at each place word of their routine ('home', 'square', 'tavern'...). */

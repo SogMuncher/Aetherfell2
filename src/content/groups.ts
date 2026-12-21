@@ -27,11 +27,11 @@ export const GROUPS: Record<string, GroupDef> = {
   raiders: {
     way: 'ground', member: 'raider', writ: 'orders', count: 3, size: [4, 7], pace: 1.1, homes: ['village', 'farmstead'], out: [270, 500], renew: 72,
     pitch: [{ thing: 'campfire', at: [0, 0] }, { thing: 'stash', at: [2.5, 1], stash: true }],
-    needs: { coin: 0.012, food: 0.015 }, journeys: ['plunder', 'forage', 'lurk'],
+    needs: { coin: 0.012, food: 0.015 }, journeys: ['plunder', 'waylay', 'forage', 'lurk'],
     names: ['the Red Knives', 'the Ash Wolves', 'the Hollow Crows', 'the Thornbacks', 'the Grey Hounds', 'the Gallows Men'],
   },
   caravan: {
-    way: 'ground', member: 'villager', writ: 'waybill', count: 2, size: [2, 4], pace: 0.9, homes: ['city', 'megacity', 'village'], out: [100, 180], renew: 36,
+    way: 'ground', member: 'villager', writ: 'waybill', count: 3, size: [2, 4], pace: 0.9, homes: ['city', 'megacity', 'village'], out: [100, 180], renew: 36,
     pitch: [{ thing: 'campfire', at: [0, 0] }, { thing: 'handcart', at: [-3, 1.5] }],
     needs: { trade: 0.03, rest: 0.015 }, journeys: ['haul', 'rest'],
     names: ['Orrin\'s train', 'the Saltway carts', 'the Brightwater wagons', 'Hale and Daughters', 'the Mill Road carts'],
