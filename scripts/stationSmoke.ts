@@ -55,7 +55,8 @@ for (const raised of [false, true]) {
   check(`smelting needs a forge${where}`, !me.actor?.working);
   spawn('forge', me.pos.x - 1.6, me.pos.y, at);
   craft('ironBar', 200);
-  check(`at a forge ore smelts into a bar${where}`, countItem(bag, 'ironBar') === 1, JSON.stringify(bag));
+  // (Of whatever grade the dice give: plain, crude or fine.)
+  check(`at a forge ore smelts into a bar${where}`, bag.filter((x) => x.id.split('^')[0] === 'ironBar').reduce((n, x) => n + x.count, 0) === 1, JSON.stringify(bag));
 
   // Gear from bars at an anvil, graded by skill; a worn blade mended with a bar of its metal.
   spawn('anvil', me.pos.x, me.pos.y + 1.6, at);
