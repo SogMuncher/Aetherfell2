@@ -103,7 +103,12 @@ if (l && v) {
       check('a killing nobody saw: a body found, nobody named', !!a.dead && !!book()?.log.some((e) => e.what === 'slain') && (book()?.wanted?.[name] ?? 0) === owed0 && (book()?.standing ?? 0) === st1, `${a.dead} ${JSON.stringify(book()?.log.map((e) => e.what))}`);
       check('and the world at large does not turn on you', (sim.state.factions['village']?.['party'] ?? 0) === party0);
       place(b, far.x + 1.5, far.y);
-      if (c) place(c, far.x + 6, far.y + 2);
+      if (c) {
+        place(c, far.x + 6, far.y + 2);
+        // Looking this way: one turned away sees nothing (sim/sight.ts).
+        c.angle = Math.atan2(-2, -6);
+        if (c.ai) [c.ai.yaw, c.ai.mode, c.ai.think] = [c.angle, 'idle', 1e9];
+      }
       kill(b);
       check('a killing seen: murder, the blood price owed', !!book()?.log.some((e) => e.what === 'murdered' && e.by === name) && (book()?.wanted?.[name] ?? 0) >= owed0 + (L.crimes['killed']?.fine ?? 1));
       check('the town will not talk to you now', !!c && shunned(ctx, c, me) !== null);
