@@ -204,6 +204,8 @@ if (patrol && band && l && raidDef) {
     raidersAbout = [...sim.state.entities.values()].filter((e) => e.ai?.raid && !e.dead).length;
   }
   Object.assign(raidDef.perDay, was);
+  // (Hardy raiders: with the village's own folk fighting back, a beaten band would break and run before the patrol is there.)
+  for (const e of sim.state.entities.values()) if (e.ai?.raid) e.hp = e.maxHp = 5000;
   const bound = Math.hypot(patrol.to.x - sq.x, patrol.to.y - sq.y);
   let blows = 0;
   for (let t = 0; t < 20 * 120 && blows === 0; t++) {
