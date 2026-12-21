@@ -194,6 +194,7 @@ export const LAYOUT_CSS = `
 #ui .menu input.want { outline: 2px solid var(--warn); outline-offset: 1px; animation: af-want .32s ease-in-out 2; }
 @keyframes af-want { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 #ui .debug { position: absolute; left: 14px; top: 60px; font-size: 11px; white-space: pre; background: #0008; padding: 4px 6px; }
+#ui .resting { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font: 20px var(--serif); color: var(--ink, #d8cfb8); text-shadow: 0 1px 2px #000; }
 #ui .downed { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font: 28px var(--serif); color: var(--warn); }
 #ui .says { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 #ui .say { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); font-size: 12px; white-space: nowrap; will-change: transform; }

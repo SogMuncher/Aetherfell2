@@ -61,7 +61,7 @@ check('content validates', validateContent(CONTENT).length === 0, validateConten
     check('a hearth has a chimney through the roof, open to the sky', hearths.length > 0 && flues.length === hearths.length, `${flues.length}/${hearths.length}`);
     const camp = CONTENT.things['campfire']?.smoke;
     check('smoke out in the open still rises from the fire itself', !!camp && vol.openSky(-500, -500, camp.rise));
-    // Press use in front of a bed: it heals and then needs a rest; a cupboard opens and spills its contents.
+    // Press use in front of a bed: you sleep in it and the hours heal; a cupboard opens and spills its contents.
     {
       const bed = things.find((e) => e.def === 'bed');
       if (bed) {
@@ -72,7 +72,10 @@ check('content validates', validateContent(CONTENT).length === 0, validateConten
         me.hp = 40;
         run(sim, 2, (i) => (i === 0 ? { interact: true, yaw: me.angle } : {}));
         run(sim, 4);
-        check('using a bed heals you, then it needs time before the next', me.hp > 40 && bed.cooldown > 0, `hp ${me.hp}, bed rests ${bed.cooldown}`);
+        const lay = me.player?.rest?.bed === bed.id;
+        run(sim, Math.round((CONTENT.rules.day.minutes * 60 * 20) / 24) + 2);
+        check('using a bed lies you down in it, and an hour asleep heals you', lay && me.hp > 40, `hp ${me.hp}, lay ${lay}`);
+        run(sim, 1, () => ({ rest: true }));
       } else check('using a bed heals you', false, 'no bed');
     }
     const folk = [...sim.state.entities.values()].filter((e) => e.npc && e.npc.locationId === loc?.id);

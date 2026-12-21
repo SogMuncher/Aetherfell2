@@ -5,6 +5,7 @@ import { PartyDesk } from './party/partyDesk';
 import { isPartyMessage } from './party/partyMessages';
 import { RealmRun, type RunOrder } from './party/realmRun';
 import { GuestGround, Simulation } from './sim';
+import { allResting } from './sim/rest';
 import type { Command, InputSnapshot, Making, SimEvent, SimState } from './types';
 import { NetSession } from './net';
 
@@ -53,6 +54,11 @@ export class CoopPlay {
 
   get guest(): boolean {
     return this.net.status.role === 'guest';
+  }
+
+  /** Every traveller in the world we run is lying down: it may run fast (a guest's host decides for it). */
+  get restFast(): boolean {
+    return !this.guest && allResting(this.sim.state);
   }
 
   /** This game holds the whole world and may save it (solo, or the party's save host; not a guest or a realm's runner). */

@@ -261,8 +261,10 @@ export interface ThingDef {
   spin?: { frames: number; turn: number };
   /** What its chain is drawn with: a picture every `every` metres (default chain links; a rope ladder's rungs). */
   links?: { art: string; every: number };
-  /** Can be used when you press interact in front of it (a bed to rest on): the effects land on the user, then it rests for `cooldown` ticks. */
+  /** Can be used when you press interact in front of it (an altar to kneel at): the effects land on the user, then it rests for `cooldown` ticks. */
   use?: { effects: Effect[]; text: string; cooldown: number };
+  /** Slept in when you press interact on it (sim/rest.ts): `hourly` lands on the sleeper each game hour, `text` as they lie down. */
+  sleep?: { hourly: Effect[]; text: string };
   /** Effects when it hits something hard; shattering destroys it. */
   onImpact?: Burst & { minSpeed: number; shatter: boolean };
   /** Effects and loot when it breaks or dies. */

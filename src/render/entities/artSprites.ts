@@ -257,7 +257,7 @@ export class ArtSprites {
     const seed = rhash(e.id, 5, 55);
     const state = cues ? postureFor(bank.asm, cues, false) : undefined;
     const ps = state ? CONTENT.postures[state] : undefined;
-    if (e.player && e.player.downed > 0) pose = 'down';
+    if (e.player && (e.player.downed > 0 || e.player.rest)) pose = 'down';
     else if (act) {
       [pose, frame] = act;
       // A blow plays on the arms, chest and head over legs that go on walking, sidestepping or standing guard.

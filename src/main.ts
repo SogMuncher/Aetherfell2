@@ -195,6 +195,12 @@ function stepWorld(now = performance.now()): void {
     const snap = input.snapshot(ui.blocking && !input.dialogueOpen, ui.menuOpen || ui.settings.open);
     play.tick(snap);
   }
+  // A party all lying down: the world runs on fast, every step a real one, as far as the frame's budget allows.
+  if (steps > 0 && play.restFast) {
+    const R = CONTENT.rules.rest;
+    const end = performance.now() + R.budget;
+    for (let n = steps; n < steps * R.speed && performance.now() < end && play.restFast; n++) play.tick(input.snapshot(ui.blocking && !input.dialogueOpen, ui.menuOpen || ui.settings.open));
+  }
 }
 startTicker(() => stepWorld());
 
