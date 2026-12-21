@@ -2,13 +2,13 @@
 import type { Entity, SimState } from '../../types';
 import { unpackKey, unpackSpot } from '../../types';
 import { CONTENT } from '../../content';
-import { BREATH } from '../../content/particles';
+import { airChill } from '../../content/skyWeather';
 import { heatAt } from './climate';
 
 /** How far under the cold line the air is at (x, y) on ground height `g` (0: warm, or not under open sky); `night` 0..1. */
 export function landChill(seed: number, x: number, y: number, g: number, open: boolean, night: number): number {
   if (!open) return 0;
-  return Math.max(0, BREATH.cold + BREATH.night * night - heatAt(seed, x, y, g));
+  return Math.max(0, airChill(heatAt(seed, x, y, g), night));
 }
 
 /** How cold `e` feels, 0..most (content/screenFeel.ts cold): the land's chill (worse soaked), cold on the body, less by a fire, none while warmed. */

@@ -2,7 +2,7 @@
 import type { Entity, ReadonlyTiles, SimState } from '../types';
 import { unpackKey, unpackSpot } from '../types';
 import { TILES } from '../content/tiles';
-import { CONTENT, isNight, rainAt, soakAt } from '../content';
+import { CONTENT, airChill, isNight, rainAt, snowShare, soakAt } from '../content';
 import type { AudioEngine } from './engine';
 import { AMBIENT_SOUNDS } from './ambientSounds';
 import type { AmbientNeed, AmbientPart, AmbientSound } from './ambientSounds';
@@ -138,7 +138,9 @@ export class Ambience {
     // Under rock, rain is heard only near a skylight, pouring down its shaft, dulled until you stand in it.
     const R = STEER.roof;
     const near = sky ? 1 : skyNearness(state.seed, me.pos.x, me.pos.y, STEER.shaft);
-    const pour = near > 0 ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) * near : 0;
+    // Snow falls without a sound: only the rain's share of it hisses.
+    const flakes = snowShare(airChill(tiles.heat(me.pos.x, me.pos.y), isNight(CONTENT.rules.day, w.time) ? 1 : 0));
+    const pour = near > 0 ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) * near * (1 - flakes) : 0;
     const covered = pour > 0 && !state.volume.openSky(me.pos.x, me.pos.y, me.z + 1);
     const roofed = sky && covered;
     const rain = pour * (covered ? R.hiss : 1);

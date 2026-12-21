@@ -26,6 +26,7 @@ export function emptyChunk(cx: number, cy: number): Chunk {
     frost: new Uint8Array(CHUNK_AREA),
     blood: new Uint8Array(CHUNK_AREA),
     bloodIce: new Uint8Array(CHUNK_AREA),
+    snow: new Uint8Array(CHUNK_AREA),
     door: new Uint8Array(CHUNK_AREA),
     height: new Float32Array((CHUNK_SIZE + 1) * (CHUNK_SIZE + 1)),
     level: new Float32Array(CHUNK_AREA),

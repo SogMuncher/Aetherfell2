@@ -203,6 +203,10 @@ export class WorldTiles implements TileAccess {
     return this.terrain.biomeAt(x, y, this.ground(x, y));
   }
 
+  heat(x: number, y: number): number {
+    return this.terrain.heat(x, y, this.ground(x, y));
+  }
+
   waterLevel(x: number, y: number): number {
     // Only water, and what rests on it (ice), stands at the water's height; other ground is just ground, even on a river's bed.
     const { c, i } = this.at(x, y);

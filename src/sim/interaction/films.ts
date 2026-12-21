@@ -1,7 +1,7 @@
 // Films on stuff (wet, blood) dry or soak away, and on open water the current carries the ones that lie on it downstream, spreading thin.
 import type { Current, SimContext } from '../../types';
 import { GROUND_Z, TICK_RATE, packKey, unpackSpot, waterCurrent } from '../../types';
-import { rainAt } from '../../content';
+import { airChill, isNight, rainAt } from '../../content';
 import { FILMS } from '../../content/matterStates';
 
 const cur: Current = { x: 0, y: 0, rush: 0, drop: 0 };
@@ -14,6 +14,7 @@ export function settleFilms(ctx: SimContext): void {
   const secs = rule.every / TICK_RATE;
   // Moves are gathered first and applied after, so a film never rides more than one step a pass.
   const moves: { s: (typeof FILMS)[number]; x: number; y: number; v: number }[] = [];
+  const night = isNight(content.rules.day, state.weather.time) ? 1 : 0;
   for (const key of matter.damp()) {
     const { x, y, z } = unpackSpot(key);
     const water = z === GROUND_Z && !!matter.info(x, y, z)?.liquid;
@@ -21,6 +22,15 @@ export function settleFilms(ctx: SimContext): void {
       const v = matter.get(s, x, y, z);
       if (v <= 0) continue;
       const look = content.matterStates[s];
+      if (look.melts) {
+        // Snow on water is gone at once; on land it melts only as fast as the air above freezing warms it.
+        const warmth = water ? 1 : Math.min(1, (content.sky.snow.melt - airChill(tiles.heat(x, y), night)) * 10);
+        if (warmth <= 0) continue;
+        const m = Math.min(v, Math.max(1, Math.round(look.melts.rate * secs * warmth)));
+        matter.set(s, x, y, z, v - m);
+        if (!water) matter.set(look.melts.into, x, y, z, Math.min(255, matter.get(look.melts.into, x, y, z) + m));
+        continue;
+      }
       const rained = look.rain && rainAt(content.sky, state.weather, x, y) > 0.2 && matter.exposed(x, y, z);
       let left = v - (rained ? 0 : (look.dries ?? 0) * secs * (water ? rule.thin : 1));
       if (water && look.stain && left > 0) {
