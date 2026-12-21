@@ -267,6 +267,10 @@ export interface ItemRules {
   durability: Record<ItemCategory, number>;
   /** What an item is made of, by category, when its definition does not say. */
   material: Record<ItemCategory, MaterialId>;
+  /** Ticks of eating or drinking one, by category, when its definition gives no `channel`: hurt, and it is broken off. */
+  channel: Partial<Record<ItemCategory, number>>;
+  /** What you are doing while it channels, by category ('eating'); anything else is 'reading'. */
+  doing: Partial<Record<ItemCategory, string>>;
   /** How anything without fighting numbers is swung: harm grows with weight, heavy things are slow. */
   improvised: { damage: number; perKg: number; kind: DamageKind; reach: number; speed: number; slowPerKg: number; push: number; pushPerKg: number };
   /** G: looking further down than this pitch (-1..1) sets the held item at your feet; otherwise it is thrown. */
