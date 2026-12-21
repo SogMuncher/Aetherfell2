@@ -113,7 +113,8 @@ if (v) {
     const bars = countItem(sst.stored, 'ironBar');
     sim.state.weather.time = 0.5;
     let fetched = false;
-    for (let i = 0; i < 20 * 300 && countItem(smith.npc.stock, 'ironBar') === 0; i++) {
+    // Long enough for the 1-in-20 chore roll to come up whatever the dice did before (other ways win most thinks).
+    for (let i = 0; i < 20 * 1200 && countItem(smith.npc.stock, 'ironBar') === 0; i++) {
       sim.state.weather.time = 0.5;
       run(sim, 1);
       fetched ||= smith.ai.chore?.job === 'fetch' && smith.ai.chore.item === 'ironBar' && smith.actor.weapon === 'ironBar';

@@ -1,4 +1,4 @@
-import type { Entity, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
+import type { Entity, ItemDef, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
 import { hangRope } from './ropes';
 import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
 import { burdenOf, fillText, isDisabled, itemDef, kindCount, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
@@ -90,14 +90,14 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     if (p.input.sprint && moved > 0.1 && e.actor) e.actor.sheet.skills.athletics.xp += 0.05;
   }
 
-  // Reading a scroll (any item with a channel): hurt or down, it is lost; done, it is used.
+  // Eating, drinking, reading (any item with a channel): hurt or down, it is broken off; done, it is used.
   for (const e of ctx.query.lively()) {
     const u = e.actor?.using;
     if (!u) continue;
     const def = itemDef(ctx.content, u.item);
     if (!def?.channel || e.dead || e.hp < u.hp || (e.player?.downed ?? 0) > 0 || isDisabled(ctx.content, e.status)) {
       delete e.actor?.using;
-      if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `The ${def?.name.toLowerCase() ?? 'reading'} is broken off.` });
+      if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `Your ${doing(ctx, def)} is broken off.` });
     } else if (++u.t >= def.channel) consume(ctx, e, u.item, true);
   }
 
@@ -241,8 +241,9 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
     return;
   }
   if (def.use) {
-    consume(ctx, e, id);
-    ctx.emit({ type: 'notice', player: e.id, text: def.channel ? `${def.name}: hold still…` : `Used ${def.name.toLowerCase()}.` });
+    if (!consume(ctx, e, id)) return;
+    const what = doing(ctx, def);
+    ctx.emit({ type: 'notice', player: e.id, text: def.channel ? `${what[0].toUpperCase()}${what.slice(1)} the ${def.name.toLowerCase()}…` : `Used ${def.name.toLowerCase()}.` });
     return;
   }
   if (def.hangs) {
@@ -308,22 +309,40 @@ function strayed(ctx: SimContext, e: Entity): string[] {
   return out;
 }
 
-/** Drinks or eats one of this item from the bag: its `use` effects land on the user (players and creatures alike). */
-function consume(ctx: SimContext, e: Entity, id: ItemId, done = false): void {
+/** What one is doing while this item channels: 'eating', 'drinking', else 'reading' (rules.items.doing). */
+function doing(ctx: SimContext, def: ItemDef | undefined): string {
+  return (def && ctx.content.rules.items.doing[def.category]) ?? 'reading';
+}
+
+/** Food whose every sated need is already below rules.travel.full: a full belly takes no more. */
+function full(ctx: SimContext, e: Entity, def: ItemDef): boolean {
+  const needs = e.actor?.sheet.needs;
+  const sates = (def.use ?? []).flatMap((f) => (f.type === 'sate' ? [f.need] : []));
+  return !!needs && sates.length > 0 && sates.every((n) => (needs[n] ?? 0) < ctx.content.rules.travel.full);
+}
+
+/** Drinks or eats one of this item from the bag: its `use` effects land on the user (players and creatures alike).
+ * False if it was refused (a full belly, the party apart). */
+function consume(ctx: SimContext, e: Entity, id: ItemId, done = false): boolean {
   const def = itemDef(ctx.content, id);
   const a = e.actor;
-  if (!def?.use || !a || !bagOf(e).some((s) => s.id === id)) return;
+  if (!def?.use || !a || !bagOf(e).some((s) => s.id === id)) return false;
+  if (full(ctx, e, def)) {
+    delete a.using;
+    ctx.emit({ type: 'notice', player: e.id, text: `You are too full for the ${def.name.toLowerCase()}.` });
+    return false;
+  }
   const away = def.use.some((f) => f.type === 'travel') ? strayed(ctx, e) : [];
   if (away.length > 0) {
     delete a.using;
     ctx.emit({ type: 'notice', player: e.id, text: `Wait for ${away.join(' and ')} — the whole party must be near to go together.` });
-    return;
+    return false;
   }
   if (def.channel && !done) {
-    if (a.using?.item === id) return;
+    if (a.using?.item === id) return false;
     a.using = { item: id, t: 0, hp: e.hp };
     ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });
-    return;
+    return true;
   }
   delete a.using;
   removeItem(bagOf(e), id, 1);
@@ -331,4 +350,5 @@ function consume(ctx: SimContext, e: Entity, id: ItemId, done = false): void {
   const use = to ? def.use.map((f) => (f.type === 'travel' && f.x === undefined ? { ...f, ...to } : f)) : def.use;
   ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: use, source: e.id, from: null });
   ctx.emit({ type: 'consumed', entity: e.id, item: id, x: e.pos.x, y: e.pos.y, z: e.z + thingDef(ctx.content, e.def).body.height * 0.85 });
+  return true;
 }

@@ -7,7 +7,7 @@ import { REGION_SIZE, siteInRegion } from '../src/sim/world/sites';
 import { SharedLogTracker, applySharedLog, cleanFriendId, cleanInput, isGuestMessage, snapshotFor } from '../src/net/messages';
 import { GuestView } from '../src/net/prediction';
 import type { InputQueues } from '../src/sim/inputQueue';
-import type { EntitySnapshot } from '../src/types';
+import type { EntitySnapshot, ItemDef } from '../src/types';
 import type { Entity, InputSnapshot } from '../src/types';
 import { CHUNK_SIZE, Tile, emptyInput, packKey } from '../src/types';
 
@@ -45,33 +45,35 @@ function tick(sim: Simulation, friend: Partial<InputSnapshot>[] = []): void {
 
 // A friend's single press, then silence on the line: used once, not every tick.
 {
+  // These checks count presses, so they use a tonic drunk at once (drinking takes time in play: rules.items.channel).
+  (CONTENT.items as Record<string, ItemDef>).quickTonic = { ...CONTENT.items.manaTonic!, channel: 0 };
   const sim = party();
   const f = player(sim, 'friend');
-  f.actor?.inventory.push({ id: 'manaTonic', count: 10 });
-  const before = count(f, 'manaTonic');
-  tick(sim, [{ seq: 1, useItem: 'manaTonic' }]);
+  f.actor?.inventory.push({ id: 'quickTonic', count: 10 });
+  const before = count(f, 'quickTonic');
+  tick(sim, [{ seq: 1, useItem: 'quickTonic' }]);
   for (let i = 0; i < 10; i++) tick(sim);
-  check('a friend\'s press with no more messages is used once', count(f, 'manaTonic') === before - 1, `${before} → ${count(f, 'manaTonic')}`);
+  check('a friend\'s press with no more messages is used once', count(f, 'quickTonic') === before - 1, `${before} → ${count(f, 'quickTonic')}`);
 
   // Two presses arriving in the same tick: both happen (one per tick), none lost.
-  tick(sim, [{ seq: 2, useItem: 'manaTonic' }, { seq: 3, useItem: 'manaTonic' }]);
+  tick(sim, [{ seq: 2, useItem: 'quickTonic' }, { seq: 3, useItem: 'quickTonic' }]);
   tick(sim);
   tick(sim);
-  check('two presses arriving together both happen', count(f, 'manaTonic') === before - 3, `left ${count(f, 'manaTonic')}`);
+  check('two presses arriving together both happen', count(f, 'quickTonic') === before - 3, `left ${count(f, 'quickTonic')}`);
 
   // The same message twice, and an old one arriving late: ignored.
-  tick(sim, [{ seq: 4, useItem: 'manaTonic' }, { seq: 4, useItem: 'manaTonic' }]);
-  tick(sim, [{ seq: 3, useItem: 'manaTonic' }]);
+  tick(sim, [{ seq: 4, useItem: 'quickTonic' }, { seq: 4, useItem: 'quickTonic' }]);
+  tick(sim, [{ seq: 3, useItem: 'quickTonic' }]);
   tick(sim);
-  check('a repeated or late message is not played again', count(f, 'manaTonic') === before - 4, `left ${count(f, 'manaTonic')}`);
+  check('a repeated or late message is not played again', count(f, 'quickTonic') === before - 4, `left ${count(f, 'quickTonic')}`);
 
   // A press that went the slow, sure road and arrives after newer movement still happens, once.
   tick(sim, [{ seq: 41 }]);
-  tick(sim, [{ seq: 40, useItem: 'manaTonic' }]);
+  tick(sim, [{ seq: 40, useItem: 'quickTonic' }]);
   tick(sim);
-  tick(sim, [{ seq: 40, useItem: 'manaTonic' }]);
+  tick(sim, [{ seq: 40, useItem: 'quickTonic' }]);
   tick(sim);
-  check('a late press still happens, once', count(f, 'manaTonic') === before - 5, `left ${count(f, 'manaTonic')}`);
+  check('a late press still happens, once', count(f, 'quickTonic') === before - 5, `left ${count(f, 'quickTonic')}`);
 
   // Walking keeps going between messages (held keys carry on), presses do not.
   const x0 = f.pos.x;
@@ -83,10 +85,10 @@ function tick(sim: Simulation, friend: Partial<InputSnapshot>[] = []): void {
 
   // A burst after a stall: the friend catches up within a few ticks, and every press still happens.
   const burst: Partial<InputSnapshot>[] = [];
-  for (let s = 46; s < 56; s++) burst.push({ seq: s, forward: 0, useItem: s === 48 || s === 52 ? 'manaTonic' : null });
+  for (let s = 46; s < 56; s++) burst.push({ seq: s, forward: 0, useItem: s === 48 || s === 52 ? 'quickTonic' : null });
   tick(sim, burst);
   for (let i = 0; i < 12; i++) tick(sim);
-  check('a burst of inputs keeps every press', count(f, 'manaTonic') === before - 7, `left ${count(f, 'manaTonic')}`);
+  check('a burst of inputs keeps every press', count(f, 'quickTonic') === before - 7, `left ${count(f, 'quickTonic')}`);
   const waiting = (sim as unknown as { inputs: InputQueues }).inputs.waiting('friend');
   check('a burst of inputs is caught up on', waiting === 0, `${waiting} still waiting`);
 }

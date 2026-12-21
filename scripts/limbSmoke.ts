@@ -74,7 +74,9 @@ for (const raised of [false, true]) {
     healed.actor.wantUse = 'regrowthDraught';
   }
   sim.step();
-  sim.step();
+  // Drinking takes a moment (rules.items.channel): one sip asked for, then let it finish.
+  if (healed?.actor) healed.actor.wantUse = null;
+  for (let i = 0; i < 24; i++) sim.step();
   check(`a regrowth draught grows back one lost leg and the limp goes (${where})`, !!healed && (healed.severed?.['legs'] ?? 0) === before - 1 && !healed.status['lame'] && healed.actor?.inventory.some((s) => s.id === 'regrowthDraught' && s.count === 1) === true, `${before} -> ${healed?.severed?.['legs'] ?? 0}`);
 
   // A wolf has four legs to lose; a burn never cuts.
