@@ -127,6 +127,8 @@ export interface SimState {
   groups?: Groups;
   /** The land realm's town records (sim/places), host only; absent until something happens at a place. */
   ledger?: Ledger;
+  /** Fresh prints in soft ground that eyes and noses can read (sim/trails.ts): tile key -> the last one pressed there. Never saved: they fill in within `TRACKS.life`. */
+  trails?: Map<number, TrailPrint>;
   /** Wild beasts left in each stretch of land (sim/herds.ts): key -> [count, tick it was last counted]; host only. */
   herds?: Record<string, [number, number]>;
   /** The code friends join this world by while it is hosted: kept with the save, so a save host that reloads opens
@@ -204,4 +206,14 @@ export interface Home {
   radius: number;
   owners: string[];
   guarded: boolean;
+}
+
+/** One print in the ground: who left it, when, where (its tile's middle) and how deep it was pressed (the ground's `print.dent`). */
+export interface TrailPrint {
+  by: number;
+  at: number;
+  x: number;
+  y: number;
+  realm: string;
+  dent: number;
 }

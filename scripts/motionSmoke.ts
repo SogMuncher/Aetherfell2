@@ -79,7 +79,8 @@ for (const raised of [false, true]) {
   const hunter = make('wolf', 10, 0, 0);
   run(sim, 2);
   hunter.angle = 0;
-  if (hunter.ai) hunter.ai.yaw = 0;
+  // (It saw you a moment ago: what it knows is about it keeps track of behind it.)
+  if (hunter.ai) Object.assign(hunter.ai, { yaw: 0, aware: { [me.id]: sim.state.tick } });
   let got = false;
   let turnMost = 0;
   for (let i = 0; i < 400 && !got; i++) {

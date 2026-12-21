@@ -108,10 +108,16 @@ if (l && v) {
     if (cell) {
       place(me, cell.x + 1.5, cell.y + 0.5);
       for (let k = 1; k < 8 && !ctx.matter.clearLine(w.pos.x, w.pos.y, w.z + 1.5, cell.x + 0.5, cell.y + 0.5, cell.z + 0.4); k++) place(w, cell.x + 0.5 + k, cell.y + 0.5 + (k % 2));
+      // (Looking at it: a deed behind someone's back is seen from less far.)
+      const at = ctx.matter.place(cell.x, cell.y, cell.z);
+      w.angle = Math.atan2(at.y - w.pos.y, at.x - w.pos.x);
+      const ai = w.ai;
+      if (ai) Object.assign(ai, { mode: 'idle', goal: null, think: 1e9, yaw: w.angle });
       said.length = 0;
       const n0 = book()?.log.filter((e) => e.what === 'vandal').length ?? 0;
       const owed3 = book()?.wanted?.[name] ?? 0;
       smash(cell.x, cell.y, cell.z);
+      if (ai) ai.think = 0;
       check('breaking a house wall in sight is a deed too', (book()?.wanted?.[name] ?? 0) > owed3 && cried('smashed'), `${n0} ${owed3} -> ${book()?.wanted?.[name]}`);
       place(me, spot.x, spot.y);
       place(w, spot.x + 3, spot.y + 1);

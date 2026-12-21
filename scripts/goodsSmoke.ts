@@ -48,6 +48,8 @@ if (v) {
     let held = false;
     for (let i = 0; i < 20 * 240 && countItem(inn.npc.stock, 'bread') === 0; i++) {
       sim.state.weather.time = 0.5;
+      // (Thinking often: a chore starts on a roll of 1 in 20 each think, and an idle seller may think only every half minute.)
+      if (!inn.ai.chore) inn.ai.think = Math.min(inn.ai.think, 10);
       run(sim, 1);
       walked ||= inn.ai.chore?.job === 'fetch' && inn.ai.chore.item === 'bread';
       held ||= walked && inn.actor?.weapon === 'bread';

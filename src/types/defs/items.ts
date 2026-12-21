@@ -103,6 +103,8 @@ export interface ItemDef {
   light?: HeldLightDef;
   /** Water or cold puts it out: in the hands, an effect of a kind in `by` as strong as `soak` (a smaller one may) turns it into `into`. */
   quench?: { into: ItemId; soak: number; by: readonly ('soak' | 'chill')[] };
+  /** A flame that eats itself while held: all its wear goes in `secs` seconds of burning, then it is `into` (a torch burnt down to a stub). */
+  burns?: { secs: number; into: ItemId };
   /** Heat in the hands (a fire touched, a flame spell) turns it into this (a doused torch lit again). */
   kindle?: ItemId;
   /** Wearing it protects a part of the body (put on by double-clicking it, or dragging it onto the paperdoll). */
