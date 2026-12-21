@@ -10,6 +10,8 @@ import { CUBE, STONE, openSpot } from './matterKit';
 import type { Entity, Group, SimContext } from '../src/types';
 
 const { sim, me } = world(4242);
+// A watcher, not a fighter: the bands' fights and the road's wants must not lay them low mid-check.
+me.hp = me.maxHp = 1e5;
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
 const v = find(sim, 'village');
 if (v) visit(sim, me, v);

@@ -37,7 +37,8 @@ for (const raised of [false, true]) {
   s.locations.push(loc);
   const person = (x: number, y: number, npc: Partial<NpcData> = {}): Entity => {
     const e = spawn('villager', x, y, { ...at, site: loc.id, npc: { name: 'Tess', role: 'farmer', home: { x, y }, haunts: { home: { x, y } }, locationId: loc.id, questId: null, stock: [], seat: 0, ...npc } });
-    if (e.ai?.likes) e.ai.likes.wander = 0;
+    // The kind's own likes, not a rolled stray: the checks are of needs, not of one person's leanings.
+    if (e.ai) e.ai.likes = { ...CONTENT.things['villager']?.mind?.likes, wander: 0 };
     if (e.actor) e.actor.inventory = [];
     return e;
   };
