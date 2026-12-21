@@ -146,6 +146,8 @@ for (const raised of [false, true]) {
     foe.hp = foe.maxHp = 1e5;
     if (foe.ai) foe.ai.think = 1e9;
     if (foe.actor) foe.actor.weapon = null;
+    // Bare: whatever plate it rolled would turn the point (armour is fightChoiceSmoke's).
+    delete foe.worn;
     const evs = shoot(sim, 30, 12);
     const hurt = evs.find((e) => e.type === 'hit' && e.target === foe.id);
     check(`an arrow into a body hurts it ${where}`, !!hurt && hurt.type === 'hit' && hurt.damage >= 4, hurt && hurt.type === 'hit' ? String(hurt.damage) : 'no hit');

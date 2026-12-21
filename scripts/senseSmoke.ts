@@ -95,6 +95,9 @@ function nightWatch(cell: boolean): { lit: boolean; dark: boolean } {
   const stand = (): void => {
     place(guard, X + 0.5, Y + 0.5, sim.tiles.ground(X + 0.5, Y + 0.5));
     place(me, X + 9.5, Y + 0.5, cell ? top + 1 : sim.tiles.ground(X + 9.5, Y + 0.5));
+
+    // Facing them: what it is doing that tick would otherwise turn its blind side their way.
+    guard.angle = 0;
   };
   stand();
   sim.step();
