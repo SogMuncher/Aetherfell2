@@ -247,6 +247,9 @@ export interface HabitatDef {
   clear?: number;
   /** Scales how many hang around by the biome where they would turn up (deer thick in woods, boar rare on the steppe). */
   biomes?: BiomeWeights;
+  /** Below ground: only at least this deep, or only shallower than `shallow` (0..1: far from any way out). */
+  deep?: number;
+  shallow?: number;
 }
 
 /** Where a population entry is placed in a site. */

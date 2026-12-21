@@ -112,6 +112,8 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
       if (left <= 0) continue;
       const kind = tiles.kind(x, y);
       if (!h.tiles.includes(kind) || tiles.ground(x, y) < 0.5) continue;
+      const deep = tiles.depth(x, y);
+      if ((h.deep !== undefined && deep < h.deep) || (h.shallow !== undefined && deep >= h.shallow)) continue;
       if (h.biomes) {
         // Fewer where the land suits them less (and none where it does not suit them at all), more where it suits them best.
         const w = biomeShare(h.biomes, tiles.biome(x, y));
@@ -126,7 +128,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
         const sy = y + rng.range(-2, 2);
         if (tiles.blocked(sx, sy)) continue;
         const z = tiles.ground(sx, sy);
-        ctx.spawn(h.thing, sx, sy, { z, prevZ: z });
+        ctx.spawn(h.thing, sx, sy, { z, prevZ: z, ...(deep > 0 ? { deep } : {}) });
         out++;
       }
       herdTake(ctx, h.thing, x, y, out);
