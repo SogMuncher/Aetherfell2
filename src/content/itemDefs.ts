@@ -31,7 +31,7 @@ export function itemDef(c: ItemContent, id: ItemId): ItemDef | undefined {
     const w = wear === undefined ? durability : Math.max(0, Math.min(durability, wear));
     // A worn item is worth less.
     const value = w < durability ? Math.max(1, Math.round(def.value * (0.4 + (0.6 * w) / durability))) : def.value;
-    out = { ...def, durability, wear: w, value, material: def.material ?? c.rules.items.material[def.category] };
+    out = { ...def, durability, wear: w, value, material: def.material ?? c.rules.items.material[def.category], channel: def.channel ?? c.rules.items.channel[def.category] };
   }
   m.set(id, out);
   return out ?? undefined;

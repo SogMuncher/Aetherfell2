@@ -31,3 +31,4 @@
 
 ## Checks
 No headless check; verify in a browser (`npm run dev`) or a Playwright screenshot of `play.html`.
+- HUD marks (`hud.ts` updateMarks): every status on you by name above the quick keys, coloured by its first tag (`UI_LOOK.marks`), seconds left unless `lasting`; a new one flashes. Need statuses also wear the view down (`content/screenFeel.ts` weary: dull, dark edges, drooping eyes; mixed into the wound uniforms, no shader change).

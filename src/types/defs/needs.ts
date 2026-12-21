@@ -128,4 +128,6 @@ export interface TravelRules {
   /** The need that follows the land's chill (the frost on the screen reads the same numbers), and how fast it rises
    * toward it and falls back, per game hour. */
   chill: { need: NeedId; rise: number; fall: number };
+  /** Full: food that eases only needs that are all below this is refused. */
+  full: number;
 }
