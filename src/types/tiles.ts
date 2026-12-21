@@ -93,6 +93,8 @@ export interface TileInfo {
   readonly breaksInto?: TileKind;
   /** Locked shut: only the `key` item opens it (used up), turning it into tile `into`. */
   readonly lock?: { key: string; into: TileKind };
+  /** A door worked by what is linked to it (a lever, a plate: a `signal`), on the ground or in a cell. `stuck`: no hand moves it, and the words a hand meets ('' says nothing: a hidden door feels like the wall). */
+  readonly linked?: { stuck?: string };
   /** Kept by folk of this role (a city gate and its guards): shut at night, it opens only for them, or for whoever asks one. */
   readonly watch?: string;
   /** It turns into another tile by itself after a while (ash grows over, a burnt trunk falls). */
@@ -187,6 +189,8 @@ export interface ReadonlyTiles {
   waterLevel(x: number, y: number): number;
   /** The land's biome here (content/biomes.ts), as the seed lays it. */
   biome(x: number, y: number): BiomeId;
+  /** How deep below the land this is, 0..1 (0 at a way out, and everywhere on the surface). */
+  depth(x: number, y: number): number;
   /** Blocks movement right now (closed doors are solid, open ones are not). */
   blocked(x: number, y: number): boolean;
   cell(x: number, y: number): TileCellData;

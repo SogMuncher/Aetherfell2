@@ -32,6 +32,7 @@ export interface TileEntry {
   durability?: number;
   /** Locked shut: only the `key` item opens it (used up), and it becomes tile `into`. */
   lock?: { key: string; into: string };
+  linked?: { stuck?: string };
   watch?: string;
   /** Tile id it becomes when it breaks. */
   breaksInto?: string;
@@ -213,6 +214,7 @@ function build(): { byCode: Record<TileKind, TileInfo>; ids: Record<string, Tile
       ...(e.durability !== undefined ? { durability: e.durability } : {}),
       ...(e.breaksInto !== undefined ? { breaksInto: ref(e.breaksInto) } : {}),
       ...(e.lock ? { lock: { key: e.lock.key, into: ref(e.lock.into) ?? 0 } } : {}),
+      ...(e.linked ? { linked: e.linked } : {}),
       ...(e.watch ? { watch: e.watch } : {}),
       ...(e.later ? { later: { ...e.later, into: ref(e.later.into) ?? 0 } } : {}),
       ...(e.yield ? { yield: e.yield } : {}),

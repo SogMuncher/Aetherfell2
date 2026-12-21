@@ -1,7 +1,7 @@
 // Shapes of the world-wide rules (content/rules.ts): tuning not tied to one definition
 import type { GroupRules } from '../groups';
 import type { AfterRules, LawRules, PlaceRules } from '../places';
-import type { DamageKind } from '../effects';
+import type { DamageKind, Effect } from '../effects';
 import type { FactionId, ItemId, MaterialId, RuneId, SpellId, StatusId, ThingId } from './ids';
 import type { ItemStack } from '../items';
 import type { SkillId, Stats } from '../player';
@@ -243,6 +243,12 @@ export interface RulesDef {
   footing: { firm: number; grip: number; mud: number; wade: number };
   /** Crouching: body and eye at `height` of standing (its pace, sight and steps are in `pace` and `senses`). */
   crouch: { height: number };
+  /**
+   * Lying down (sim/rest.ts, Z or a bed): each game hour gives `rough` (no bed) or the bed's own `sleep.hourly`. A foe within `near` m
+   * coming for you wakes you (or forbids lying down); you rise as a new part of the day starts with rest need at most `rested`, or after
+   * `most` hours. While every traveller in a world lies down it runs up to `speed` steps per real step, at most `budget` ms of a frame.
+   */
+  rest: { rough: Effect[]; near: number; rested: number; most: number; speed: number; budget: number };
   pace: PaceRules;
   /**
    * What worn gear costs, by its weight over the body's carry limit (strong bodies bear it better): that share times

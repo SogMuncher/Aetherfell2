@@ -4,6 +4,9 @@ import { thingDef } from '../../content';
 import { hash2 } from './noise';
 import { hallsInChunk, latticeSpot, PITCH, type HallSpot } from './underworld';
 import { underDepth } from './underDepth';
+import { linkedDoorOf } from './underRooms';
+import { underAt } from './underSpot';
+import { tileCode } from '../../content/tiles';
 
 /**
  * What lies in each hall is the realm's `scatter`, then its biome's, then its room's (content/underBiomes.ts), each
@@ -29,6 +32,7 @@ export function furnishHalls(ctx: SimContext, players: Entity[]): void {
           const lists: (readonly ScatterDef[])[] = [realm.scatter ?? [], biome?.scatter ?? [], biome?.rooms[h.room]?.scatter ?? []];
           const deep = underDepth(state.seed, h.cx, h.cy, state.realm);
           lists.forEach((list, k) => list.forEach((s, n) => put(ctx, h, s, n + k * 64, deep)));
+          linkDoors(ctx, h, deep);
         }
         roadLamps(ctx, pcx + i, pcy + j);
         return;
@@ -56,8 +60,45 @@ function clear(ctx: SimContext, thing: string, x: number, y: number): boolean {
   });
 }
 
-function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number, deep: number): void {
+/** A door spot on a hall's side and the way out of the hall through it. */
+interface DoorSpot {
+  x: number;
+  y: number;
+  ux: number;
+  uy: number;
+}
+
+/**
+ * Each linked door on the hall's sides (`doors.linked`, underRooms.ts) gets one of its `by` things (picked by the hall's
+ * roll, weighted by chance), in the hall or out in the corridor beyond ('door'), linked to the door's spot.
+ */
+function linkDoors(ctx: SimContext, h: HallSpot, deep: number): void {
+  const seed = ctx.state.seed;
+  const i = Math.floor(h.cx / PITCH);
+  const j = Math.floor(h.cy / PITCH);
+  const mx = i * PITCH + 8;
+  const my = j * PITCH + 8;
+  const doors: DoorSpot[] = [
+    { x: h.cx - h.hx - 1, y: my, ux: -1, uy: 0 },
+    { x: h.cx + h.hx + 1, y: my, ux: 1, uy: 0 },
+    { x: mx, y: h.cy - h.hy - 1, ux: 0, uy: -1 },
+    { x: mx, y: h.cy + h.hy + 1, ux: 0, uy: 1 },
+  ];
+  doors.forEach((d, side) => {
+    const ln = linkedDoorOf(seed, i, j, side);
+    if (!ln || underAt(seed, d.x, d.y).tile !== tileCode(ln.tile)) return;
+    let total = 0;
+    for (const b of ln.by) total += b.chance;
+    let r = hash2(seed + 4503 + side, i, j) * total;
+    const by = ln.by.find((b) => (r -= b.chance) < 0) ?? ln.by[0];
+    const e = by && put(ctx, h, { ...by, chance: 1 }, 200 + side, deep, d);
+    if (e) e.link = [{ kind: 'tile', x: d.x, y: d.y }];
+  });
+}
+
+function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number, deep: number, door?: DoorSpot): Entity | undefined {
   if (s.deep !== undefined && deep < s.deep) return;
+  if (s.shallow !== undefined && deep >= s.shallow) return;
   if (s.under && !(h.site !== undefined && s.under.includes(h.site))) return;
   if (s.at === 'wall' && !h.walled) return;
   const roll = (h.roll * 9973 + n * 0.6180339) % 1;
@@ -76,8 +117,14 @@ function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number, deep: numbe
   } else if (s.at === 'wall') {
     const side = SIDES[(n * 7 + Math.floor(h.roll * 8)) % 4] ?? SIDES[0];
     const along = Math.round((rx - 0.5) * 2 * ((side[0] !== 0 ? h.hy : h.hx) - 1));
-    onWall(ctx, s.thing, x + (side[0] === 0 ? along : 0), y + (side[1] === 0 ? along : 0), side[0], side[1], Math.max(h.hx, h.hy) + 2, deep);
-    return;
+    return onWall(ctx, s.thing, x + (side[0] === 0 ? along : 0), y + (side[1] === 0 ? along : 0), side[0], side[1], Math.max(h.hx, h.hy) + 2, deep);
+  } else if (s.at === 'door') {
+    // Out past the door it works, on the corridor's middle line, a few steps beyond it.
+    if (!door) return;
+    const out = 2 + Math.floor(ry * 3);
+    x = door.x + door.ux * out + 0.5;
+    y = door.y + door.uy * out + 0.5;
+    if (latticeSpot(seed, Math.floor(x), Math.floor(y)) !== 'corridor') return;
   } else if (s.at === 'path') {
     // Out along one of the hall's corridors, a few steps past its mouth, on the corridor's middle line.
     const side = SIDES[Math.floor(rx * 4)] ?? SIDES[0];
@@ -92,34 +139,33 @@ function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number, deep: numbe
   const spot = NUDGE.map(([dx, dy]) => [x + dx, y + dy] as const).find(([px, py]) => free(ctx, px, py) && clear(ctx, s.thing, px, py));
   if (!spot) return;
   const z = ctx.tiles.ground(spot[0], spot[1]);
-  ctx.spawn(s.thing, spot[0], spot[1], { z, prevZ: z, deep });
+  return ctx.spawn(s.thing, spot[0], spot[1], { z, prevZ: z, deep });
 }
 
 /**
  * Feels from (x, y) along (ux, uy) for a wall within `reach` m and sets the thing against it: hung on the face at its
  * `mount` height when it mounts (only on a wall taller than that, never a door), else standing just in front of it.
  */
-export function onWall(ctx: SimContext, thing: string, x: number, y: number, ux: number, uy: number, reach: number, deep?: number): boolean {
+export function onWall(ctx: SimContext, thing: string, x: number, y: number, ux: number, uy: number, reach: number, deep?: number): Entity | undefined {
   const m = thingDef(ctx.content, thing).mount;
   for (let t = 0; t <= reach; t += 0.25) {
     const px = x + ux * t;
     const py = y + uy * t;
     if (!ctx.tiles.blocked(px, py)) continue;
     const info = ctx.tiles.info(px, py);
-    if (info.shape === 'door' || (m && info.height < m.height + 0.3)) return false;
+    if (info.shape === 'door' || (m && info.height < m.height + 0.3)) return undefined;
     // The face of the wall tile on the side we came from.
     const fx = ux > 0 ? Math.floor(px) : ux < 0 ? Math.floor(px) + 1 : x;
     const fy = uy > 0 ? Math.floor(py) : uy < 0 ? Math.floor(py) + 1 : y;
     const back = m ? m.flush : 0.6;
     const ax = fx - ux * back;
     const ay = fy - uy * back;
-    if (!m && !(free(ctx, ax, ay) && clear(ctx, thing, ax, ay))) return false;
+    if (!m && !(free(ctx, ax, ay) && clear(ctx, thing, ax, ay))) return undefined;
     const z = ctx.tiles.ground(ax, ay) + (m?.height ?? 0);
     // Facing back into the room.
-    ctx.spawn(thing, ax, ay, { z, prevZ: z, angle: Math.atan2(-uy, -ux), deep });
-    return true;
+    return ctx.spawn(thing, ax, ay, { z, prevZ: z, angle: Math.atan2(-uy, -ux), deep });
   }
-  return false;
+  return undefined;
 }
 
 /** A lamp on the wall of an old road now and then (realm `lattice.way.lamp`). */

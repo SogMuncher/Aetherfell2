@@ -2,7 +2,7 @@
 import type { Vec2 } from './math';
 import type { InputSnapshot } from './input';
 import type { ItemStack } from './items';
-import type { ItemId, RuneId, SpellHabit, SpellId } from './defs';
+import type { DayPart, ItemId, RuneId, SpellHabit, SpellId } from './defs';
 import type { PlayerCheats } from './cheats';
 
 export type SkillId = 'blade' | 'evocation' | 'athletics' | 'charisma' | 'craft' | 'labour';
@@ -109,6 +109,8 @@ export interface PlayerData {
   stride: number;
   /** >0 while knocked down: ticks until waking at the respawn point. A friend can revive sooner. */
   downed: number;
+  /** Lying down (sim/rest.ts): the bed (null: rough), the tick it began, the day part it waits out, health then, the tick of the next hour's rest. */
+  rest?: { bed: number | null; since: number; part: DayPart; hp: number; hour: number };
   /** Glider open. */
   gliding: boolean;
   /** Holding on to a chain (an anchor's): no falling; forward climbs, back climbs down, jump lets go. */

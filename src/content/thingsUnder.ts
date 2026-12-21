@@ -14,7 +14,35 @@ const plate = (name: string, sprite: string, radius: number, effects: NonNullabl
   sprite,
 });
 
+/** A plate that works what it is linked to while weighed down (ThingDef `linked.press`): a stone dropped on a light one will do, a heavy one wants a body or a crate. */
+const weighPlate = (name: string, sprite: string, minMass: number): ThingDef => ({
+  name,
+  body: { radius: 0.45, height: 0.05, mass: 500, solid: false, anchored: true },
+  material: 'stone',
+  linked: { press: { minMass, reach: 0.5 } },
+  sprite,
+});
+
 export const UNDER_THINGS: Record<ThingId, ThingDef> = {
+  /** Thrown by hand, or by a blow, a shove or a spell's force: works the door it is linked to. */
+  lever: {
+    name: 'lever',
+    body: { radius: 0.2, height: 1, mass: 60, solid: true, anchored: true },
+    material: 'metal',
+    linked: { pull: 'Throw the lever' },
+    sprite: 'lever',
+  },
+  /** A stone in the wall that gives a little: pressed (or struck) it works a door hidden in the wall. */
+  looseStone: {
+    name: 'loose stone',
+    body: { radius: 0.15, height: 0.25, mass: 20, solid: false, anchored: true },
+    mount: { height: 1.1, flush: 0.04 },
+    material: 'stone',
+    linked: { pull: 'Press the loose stone' },
+    sprite: 'looseStone',
+  },
+  stonePlate: weighPlate('worn flagstone', 'plateWorn', 1.5),
+  weighSlab: weighPlate('weighing slab', 'plateSlab', 30),
   /** Water seeping through the rock overhead: drops fall from the roof here, wetting the floor or ringing the water below, oftener in rain above. */
   seep: {
     name: 'seep',

@@ -2,6 +2,7 @@ import { type ArmourStats, type DamageKind, type Effect, type ItemDef, type Effe
 import { applyToSpot } from './spotEffects';
 import { heldMeets } from '../heldReact';
 import { destroy } from './destroy';
+import { linkedHit } from './links';
 import { hurtLimb, limbGone, limbSpot, regrowLimbs } from './limbs';
 import { guardMiss, parryWindow, practise, worthPractice } from './guarding';
 import { runOn } from './conduct';
@@ -36,6 +37,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   const { combat, reactions } = content.rules;
   const def = thingDef(content, e.def);
   if (def.body.ghost) return;
+  if (def.linked) linkedHit(ctx, e, r);
   const mat = content.materials[def.material];
   const src = r.source !== null ? state.entities.get(r.source) : undefined;
   const downed = (e.player?.downed ?? 0) > 0;

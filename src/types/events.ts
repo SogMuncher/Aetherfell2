@@ -68,6 +68,8 @@ export type SimEvent =
   | { type: 'playerJoined'; playerId: string; name: string }
   | { type: 'playerLeft'; playerId: string }
   | { type: 'trapSprung'; entity: number; x: number; y: number }
+  /** A linked thing was switched (a lever thrown, a plate pressed or let up). */
+  | { type: 'switched'; entity: number; x: number; y: number; on: boolean }
   | { type: 'froze'; x: number; y: number; z?: number }
   | { type: 'thawed'; x: number; y: number; z?: number }
   | { type: 'shatter'; entity: number; x: number; y: number; /** Height of its middle where it broke (m). */ z: number }
