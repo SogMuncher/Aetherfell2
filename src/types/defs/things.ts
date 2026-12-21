@@ -35,6 +35,8 @@ export interface MaterialDef {
   debris?: { kind: 'dust' | 'leaf' | 'frost' | 'water' | 'crumb'; colour: number; amount: number; size: number };
   /** Loose ground: share of its debris a footfall kicks up (a hard landing more, in a ring). None: firm underfoot. */
   kick?: number;
+  /** 0..1 how well it carries harm that runs on (`rules.conduct`): a body of it, or wearing it, passes that on. */
+  conducts?: number;
   /** Warm-blooded: a living body of it breathes mist in cold air (content/particles.ts BREATH). */
   breath?: boolean;
   /** What breaking it drops (a tile's own `yield` comes first). */

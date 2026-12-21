@@ -109,6 +109,9 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
         strike(e, out, t, 'wood', { strength: 0.5, mass: 30, weapon: kind });
       } else {
         strike(e, out, t, a.soundOf(target), { strength, mass: tdef?.body.mass ?? 40, weapon: kind });
+        // The piece that turned it speaks too: plate clangs (an edge rings off it), leather slaps, cloth thuds.
+        const am = ev.armour ? CONTENT.materials[ev.armour] : undefined;
+        if (am) strike(e, out, t + 0.005, am.sound, { strength: strength * 0.8, mass: 4 + am.hardness * 10, weapon: ev.kind ?? kind });
         // Living things cry out when hurt (not every time, or a fight turns into a choir).
         if (target && (target.actor || tdef?.brain) && Math.random() < (ev.target === localId ? 0.5 : 0.75)) {
           a.say(target, 'hurt', ev.target === localId ? 0.6 : 1);

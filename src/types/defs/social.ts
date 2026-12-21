@@ -1,5 +1,5 @@
 import type { DressDef } from '../art';
-import type { FactionId, ItemId, SiteId, ThingId } from './ids';
+import type { FactionId, ItemId, MaterialId, SiteId, ThingId } from './ids';
 import type { ItemStack } from '../items';
 import type { AiMode } from '../entities';
 import type { Effect } from '../effects';
@@ -41,7 +41,11 @@ export interface TradeDef {
   /** Item categories or ids they like to buy: paid closer to value (they still buy anything). */
   favours?: readonly string[];
   /** Mends the worn weapon in your hands for a price. */
-  mend?: { label: string; price: number; done: string; broke: string };
+  /**
+   * Mends what you hold and wear of these `materials` (all, if none listed): each piece costs `price` x its share worn
+   * away x (1 + its value x `worth`). {price} in the label is the whole bill.
+   */
+  mend?: { label: string; price: number; done: string; broke: string; materials?: readonly MaterialId[]; worth?: number; whole?: string };
   /** Tends your body for a price: `use` lands on you like a draught; `whole` when there is nothing to tend. */
   /** Teaches the first of `recipes` you do not know for a price ({what}, {price} in the label). */
   teach?: { recipes: readonly string[]; label: string; price: number; done: string; broke: string };

@@ -181,9 +181,10 @@ export function holdsLoot(c: Content, o: Entity): boolean {
 }
 
 /** Stamina comes back while a body is not sprinting: slowly behind a raised guard or while winding a blow up. */
-export function restStamina(c: Content, a: ActorData, dt: number): void {
+/** `burden`: its worn gear's share of what it can carry (content/pace.ts burdenOf), which slows getting its wind back. */
+export function restStamina(c: Content, a: ActorData, dt: number, burden = 0): void {
   const s = a.sheet;
-  s.stamina = Math.min(s.maxStamina, s.stamina + (a.guard ? 4 : 14) * (a.charge ? c.rules.combat.charge.regen : 1) * (s.rested ?? 1) * dt);
+  s.stamina = Math.min(s.maxStamina, s.stamina + (a.guard ? 4 : 14) * (a.charge ? c.rules.combat.charge.regen : 1) * (s.rested ?? 1) * (1 - Math.min(c.rules.burden.most, burden * c.rules.burden.rest)) * dt);
 }
 
 type Sides = Readonly<Record<FactionId, Readonly<Record<FactionId, number>>>>;

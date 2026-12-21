@@ -9,6 +9,17 @@ export function bodyLoad(c: Content, e: Entity, held: ThingDef | null): number {
   return stackWeight(bagOf(e)) + wornWeight(c, e.worn) + (held ? held.body.mass * c.rules.pace.held : 0);
 }
 
+/** What its worn gear weighs as a share of what it can carry (rules.burden): strong bodies bear the same plate better. */
+export function burdenOf(c: Content, e: Entity): number {
+  const a = e.actor;
+  return a && e.worn ? wornWeight(c, e.worn) / Math.max(1, carryLimit(c, a.sheet)) : 0;
+}
+
+/** Share taken off by what it wears: `per` (a `rules.burden` dial) of its burden, at most `burden.most`. */
+export function burdenCost(c: Content, e: Entity, per: number): number {
+  return Math.min(c.rules.burden.most, burdenOf(c, e) * per);
+}
+
 /**
  * Share of its own walking speed a body moves at now: Athletics, deep water, a raised guard, a blow wound up, a load past
  * its limit (`feather` lifts that), a cart in tow (`tow`, its share), crouching, the ground underfoot (`ground`, sim/footing.ts
@@ -20,6 +31,8 @@ export function bodyPace(c: Content, e: Entity, o: { held: ThingDef | null; swim
   const P = c.rules.pace;
   let k = 1 + (a.sheet.skills.athletics.level - 1) * P.athletics;
   if (o.swimming) k *= P.swim;
+  // Worn gear weighs on every step, and far more in deep water.
+  k *= 1 - burdenCost(c, e, c.rules.burden.pace * (o.swimming ? c.rules.burden.swim : 1));
   if (a.guard) k *= P.guard;
   if (a.charge != null) k *= c.rules.combat.charge.slow;
   if (!o.feather && bodyLoad(c, e, o.held) > carryLimit(c, a.sheet)) k *= P.over;

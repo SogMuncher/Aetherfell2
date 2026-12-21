@@ -87,10 +87,21 @@ for (const raised of [false, true]) {
   clear();
   const pack = [make('wolf', 7, -0.5), make('wolf', 7, 0), make('wolf', 7, 0.5)];
   for (const w of pack) if (w.actor) w.actor.lastAttacker = me.id;
-  run(sim, 60);
+  // The foe stands its ground (bites through cloth stagger and shove it; a foe sliding away is a chase, not a ring).
+  const stand = { x: me.pos.x, y: me.pos.y };
+  const pin = (): void => {
+    me.pos.x = me.prev.x = stand.x;
+    me.pos.y = me.prev.y = stand.y;
+    me.kb = undefined;
+  };
+  for (let t = 0; t < 60; t++) {
+    run(sim, 1);
+    pin();
+  }
   let spread = 0;
   for (let t = 0; t < 80; t++) {
     run(sim, 1);
+    pin();
     const bs = pack.filter((w) => !w.dead).map((w) => bearing(w, me));
     let most = 0;
     for (const a of bs) for (const b of bs) most = Math.max(most, Math.abs(turn(a, b)));

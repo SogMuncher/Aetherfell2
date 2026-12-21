@@ -39,6 +39,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       favours: ['armour', 'wolfPelt', 'foxPelt'],
       make: { recipes: ['make:tunic:wool', 'make:cap:leather', 'make:leggings:leather', 'make:cuirass:leather'], keep: 1, label: 'Make to order: {what} ({price}c)', price: 12, done: 'I will cut it to fit. It will be yours when it is sewn.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
       rent: { label: 'Let me use your {what} a while ({price}c)', price: 10, seconds: 300, done: 'It is yours for a while. Mind my tools.', broke: 'Benches are not free, friend.', theirs: 'That {what} is {who}\'s. Ask to rent it first.' },
+      mend: { label: 'Patch my clothes and leathers ({price}c)', price: 4, materials: ['cloth', 'fur'], worth: 0.05, done: 'Stitched, patched and good for a while yet.', broke: 'Thread costs coin, friend.', whole: 'Nothing here needs my needle.' },
       teach: { recipes: ['tanningRack', 'leather', 'loom', 'cloth'], label: 'Show me how to make {what} ({price}c)', price: 25, done: 'Like so: stretch it, work it, and do not rush it.', broke: 'Lessons cost coin, friend.' } },
   },
   carpenter: {

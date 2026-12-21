@@ -1,6 +1,7 @@
-// Brain behaviours for living through a fight: mending (a healing draught from the bag, or rest), taking cover out of sight, luring a foe over a trap
+// Brain behaviours for living through a fight: mending (a healing draught from the bag, or rest), taking cover out of sight, luring a foe over a trap, giving up
 import type { BehaviourDef, Entity, Vec2 } from '../../types';
-import { itemDef, thingDef } from '../../content';
+import { bagOf, countItem, removeItem } from '../../types';
+import { itemDef, sway, thingDef } from '../../content';
 import { type Senses, go, goVia, isEnemy } from './senses';
 
 type Def<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
@@ -143,4 +144,59 @@ export function lure(s: Senses, b: Def<'lure'>): boolean {
     return head(s, { x: t.x + (-ay / l) * off * side, y: t.y + (ax / l) * off * side }, foe);
   }
   return head(s, far, foe);
+}
+
+/** Has given up the fight: other brains leave it be. */
+export function yielded(e: Entity): boolean {
+  return !!e.ai?.yielded;
+}
+
+export function giveUp(s: Senses, b: Def<'yield'>): boolean {
+  const { me, ctx } = s;
+  const ai = me.ai;
+  const tick = ctx.state.tick;
+  const y = ai.yielded;
+  if (y) {
+    if (s.seen.some((o) => isEnemy(s, o) && o.d < b.clear)) y.last = tick;
+    const to = ctx.state.entities.get(y.to);
+    if (tick - y.last < b.ticks) {
+      me.actor.crouch = true;
+      if (to) me.angle = Math.atan2(to.pos.y - me.pos.y, to.pos.x - me.pos.x);
+      return go(s, 'idle', null);
+    }
+    // Spared: up again, glad of it, and off about its business (it has given its word for this fight).
+    delete ai.yielded;
+    me.actor.crouch = false;
+    ai.defiant = true;
+    if (to) sway(ctx.state.factions, ctx.content.rules.people.remember, me, to, b.grateful);
+    return false;
+  }
+  if (me.hp >= me.maxHp * b.below) {
+    delete ai.defiant;
+    return false;
+  }
+  if (ai.defiant) return false;
+  const foe = s.seen.find((o) => isEnemy(s, o) && o.d < b.clear && (o.provoked || o.e.id === me.actor.lastAttacker));
+  if (!foe) return false;
+  // The fewer of its own still standing by it, the readier it is to give up.
+  const own = s.seen.filter((o) => o.e.faction === me.faction && o.e.actor);
+  const standing = own.filter((o) => !o.e.ai?.yielded && o.e.ai?.mode !== 'flee' && o.e.hp >= o.e.maxHp * b.below).length;
+  const alone = own.length === 0 ? 1 : 1 - standing / own.length;
+  if (!ctx.rng.chance(b.chance + b.alone * alone)) {
+    ai.defiant = true;
+    return false;
+  }
+  const a = me.actor;
+  const drop = [];
+  if (a.weapon) drop.push({ id: a.weapon, count: 1 });
+  a.weapon = null;
+  const coin = ctx.content.rules.currency;
+  const purse = Math.floor(countItem(bagOf(me), coin) * b.purse);
+  if (purse > 0 && removeItem(bagOf(me), coin, purse)) drop.push({ id: coin, count: purse });
+  if (drop.length) ctx.dropItems(me.pos.x + Math.cos(me.angle) * 0.5, me.pos.y + Math.sin(me.angle) * 0.5, me.z + 0.4, drop);
+  a.charge = null;
+  a.wantGuard = false;
+  a.crouch = true;
+  ai.yielded = { at: tick, to: foe.e.id, last: tick };
+  return go(s, 'idle', null);
 }

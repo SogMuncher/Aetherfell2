@@ -27,11 +27,39 @@ function orders(ctx: SimContext, npc: Entity, t: TradeDef): [string, RecipeDef][
   });
 }
 
+/** What they would mend of what `pl` holds and wears (their `materials`), each piece's new id and the whole bill. */
+function mendBill(ctx: SimContext, npc: Entity, pl: Entity, t: TradeDef): { held: boolean; worn: [string, string][]; price: number } {
+  const m = t.mend;
+  const out = { held: false, worn: [] as [string, string][], price: 0 };
+  if (!m) return out;
+  const cost = (id: string): number => {
+    const d = itemDef(ctx.content, id);
+    const full = d?.durability ?? 0;
+    if (!d || full <= 0 || (d.wear ?? full) >= full || (m.materials && !m.materials.includes(d.material ?? ''))) return 0;
+    return Math.max(1, Math.round(m.price * (1 - (d.wear ?? full) / full) * (1 + d.value * (m.worth ?? 0))));
+  };
+  const a = pl.actor;
+  const h = a?.weapon ? cost(a.weapon) : 0;
+  if (h > 0) {
+    out.held = true;
+    out.price += h;
+  }
+  for (const [region, id] of Object.entries(pl.worn ?? {})) {
+    const c = cost(id);
+    if (c <= 0) continue;
+    out.worn.push([region, id]);
+    out.price += c;
+  }
+  if (out.price > 0) out.price = askFor(ctx, npc, pl, out.price);
+  return out;
+}
+
 export function serviceOptions(ctx: SimContext, npc: Entity, pl: Entity): DialogueOption[] {
   const t = tradeOf(ctx, npc);
   if (!t) return [];
   const opts: DialogueOption[] = [];
-  if (t.mend) opts.push({ label: fillText(t.mend.label, { price: askFor(ctx, npc, pl, t.mend.price) }), action: 'mend' });
+  const bill = mendBill(ctx, npc, pl, t);
+  if (t.mend && bill.price > 0) opts.push({ label: fillText(t.mend.label, { price: bill.price }), action: 'mend' });
   const lesson = t.teach?.recipes.find((r) => !pl.actor?.sheet.known?.includes(r));
   if (t.teach && lesson) opts.push({ label: fillText(t.teach.label, { what: ctx.content.recipes[lesson]?.name.toLowerCase() ?? lesson, price: askFor(ctx, npc, pl, t.teach.price) }), action: 'teach', arg: lesson });
   if (t.make) for (const [id, r] of orders(ctx, npc, t)) opts.push({ label: fillText(t.make.label, { what: r.name.toLowerCase(), price: orderPrice(ctx, npc, pl, r, t.make.price) }), action: 'order', arg: id });
@@ -51,10 +79,13 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
   const pay = (price: number): boolean => removeItem(bagOf(pl), coin, askFor(ctx, npc, pl, price));
   switch (opt.action) {
     case 'mend': {
-      const held = a.weapon ? itemDef(ctx.content, a.weapon) : undefined;
-      if (!t?.mend || !a.weapon || !held || (held.wear ?? 0) >= (held.durability ?? 0)) return '';
-      if (!pay(t.mend.price)) return t.mend.broke;
-      a.weapon = mended(a.weapon);
+      if (!t?.mend) return '';
+      const bill = mendBill(ctx, npc, pl, t);
+      if (bill.price <= 0) return t.mend.whole ?? '';
+      if (!removeItem(bagOf(pl), coin, bill.price)) return t.mend.broke;
+      if (bill.held && a.weapon) a.weapon = mended(a.weapon);
+      for (const [region, id] of bill.worn) if (pl.worn) pl.worn[region] = mended(id);
+      if (bill.worn.length) ctx.emit({ type: 'armour', entity: pl.id, region: bill.worn[0]?.[0] ?? '', item: pl.worn?.[bill.worn[0]?.[0] ?? ''] ?? null });
       return t.mend.done;
     }
     case 'teach': {

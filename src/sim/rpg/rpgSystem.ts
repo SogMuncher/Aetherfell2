@@ -1,6 +1,6 @@
 import type { Entity, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
 import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
-import { fillText, isDisabled, itemDef, kindCount, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
+import { burdenOf, fillText, isDisabled, itemDef, kindCount, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
 import { outFrom, pickFromView, throwFromBag, throwHeld, tookFrom } from './throwing';
 import { heave, lift, tow } from './carrying';
@@ -105,7 +105,7 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     const a = e.actor;
     if (!a || e.dead) continue;
     learnRunes(ctx, e);
-    if (!e.player) restStamina(ctx.content, a, ctx.dt);
+    if (!e.player) restStamina(ctx.content, a, ctx.dt, burdenOf(ctx.content, e));
     for (const sk of Object.keys(a.sheet.skills) as SkillId[]) {
       const s = a.sheet.skills[sk];
       if (s.xp < skillXp(s.level)) continue;
@@ -117,11 +117,9 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
 
   if (state.tick % 20 === 0) questProgress(ctx);
 
-  // Kills feed skills and quests.
+  // Kills feed quests (Blade grows from the blows that led to them, sim/effects/guarding.ts).
   for (const k of state.queues.kills) {
     const killer = state.entities.get(k.killer);
-    const victim = thingDef(ctx.content, k.def);
-    if (killer?.actor && victim.actor) killer.actor.sheet.skills.blade.xp += Math.max(3, Math.round((victim.health?.hp ?? 10) / 3));
     giverGone(ctx, k.victim);
     // Quests are the travellers' business: only a traveller's kill counts.
     if (!killer?.player) continue;
