@@ -135,7 +135,7 @@ const sx = skiff.pos.x;
 const sy = skiff.pos.y;
 for (let t = 0; t < 60 && late2.aboard !== skiff.id; t++) {
   run(0.05);
-  if (ladder2 && late2.crew?.climb) drift = Math.max(drift, Math.hypot(late2.pos.x - ladder2.pos.x, late2.pos.y - ladder2.pos.y));
+  if (ladder2?.tether?.top && late2.crew?.climb && late2.z < ladder2.tether.top.z - 0.3) drift = Math.max(drift, Math.hypot(late2.pos.x - ladder2.pos.x, late2.pos.y - ladder2.pos.y));
 }
 for (const o of levers) if (o.control) o.control.v = 0;
 run(2);

@@ -213,6 +213,8 @@ for (const raised of [false, true]) {
   yaw = Math.PI / 2;
   me.pos.x += 20;
   me.prev.x = me.pos.x;
+  // (No beast from the wild that picked up your trail breaking off the work.)
+  for (const o of [...s.entities.values()]) if (o.faction === CONTENT.rules.factions.default && o.actor) s.entities.delete(o.id);
   craft('workbench', 300);
   // The bed beside the bench, not into it.
   yaw = 0;

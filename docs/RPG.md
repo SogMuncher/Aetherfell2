@@ -76,11 +76,19 @@
   Sensing counts height and needs a clear line eye to eye (`matter.clearLine`: ground, walls, doors, 3D cells); an attacker
   is noticed anyway. Night eyesight and wildlife both ask `isDark` (content/day.ts): the underworld is always dark. In the dark
   how far someone is seen hangs on the light where they stand (`sim/lightAt.ts`, the same LightDefs the picture uses: held
-  torches, lamps, spells, burning bodies/ground/cells, the underworld lamp): sense × `nightSense` in the black, up to full sense
-  in full light; law and news witnesses the same (`witness.ts sightRange`, `law.dark`). Check `senseSmoke`.
+  torches, lamps, spells, burning bodies/ground/cells, the underworld lamp): `sight` × `dark` in the black, up to full in full light.
+  Every kind's senses are one row, `BrainDef.senses` (`SenseDef`: sight, dark, arc, behind, ears, trail, trailByEye, alarm),
+  read by `sim/sight.ts` (`sightTo`, `facingShare`): outside its arc it sees `behind` of the way (fading over `senses.edge`),
+  except someone it saw within `senses.keep` s (`ai.aware`), its target or attacker; law witnesses use the same facing.
+  `alarmOf` (rules.senses.alarm): a weapon out speaks a bark (`sawDrawn`), bleeding/burning also adds fear that `avoid` reads.
+  Check `senseSmoke`, `stealthSmoke`.
 - Hearing (`ecology/startle.ts`): each event type carries `rules.senses.loud` m (footsteps by speed, worn kg and ground sound,
   `senses.step`). `startle` brains bolt within their own `startle` m; brains with `heed` get `ai.heard` for a noise someone of
   another side made that they cannot see (steps only from those they dislike) and walk over (`heed`, not while on a job/errand/band/crew).
+  Reach is × the kind's `ears`, cut by each wall/shut door/ground tile on the line (`matter.muffle`, `senses.through` by material sound).
+- Trails (`sim/trails.ts`, `state.trails`, not saved): every walking body on ground that takes prints (`SurfaceDef.print`, the
+  drawing's rules in content/tracks.ts) leaves one per tile, fading over `TRACKS.life`. Behaviour `track` (`ai/tracking.ts`,
+  `ai.trail`) follows the freshest print of someone disliked within `senses.trail` m (by eye: only as far as light allows).
 - Pace (`content/pace.ts bodyPace`): one rule for player and AI (Athletics, swim, guard, wind-up, load past `carryLimit`, tow; `rules.pace`). Check `paceSmoke`.
 - `ecology/`: wildlife comes out of herds (`sim/herds.ts`, `state.herds`, saved): each `rules.herds.size` m stretch keeps a count per wild kind
   (`per` × the habitat's most at once, grows back in `regrow` days); spawns take from it (only where no traveller sees the spot,
