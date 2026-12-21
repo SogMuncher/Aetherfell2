@@ -25,6 +25,15 @@ export function countItem(inv: readonly ItemStack[], id: ItemId): number {
   return inv.find((x) => x.id === id)?.count ?? 0;
 }
 
+/** A plain item made or gathered better or worse than ordinary carries its quality (a `GearQualityDef` key) as a mark: `leather^fine`, `pick^crude@40`. Gear keeps quality in its own id. */
+export function splitGrade(id: ItemId): { base: ItemId; grade: string | undefined } {
+  const m = /\^([a-z]+)/.exec(id);
+  return m ? { base: id.replace(m[0], ''), grade: m[1] } : { base: id, grade: undefined };
+}
+
+/** The item without its grade mark: what recipes, stores and counts know it as. */
+export const ungraded = (id: ItemId): ItemId => splitGrade(id).base;
+
 /**
  * Any item id may carry how many blows this one has left: `torch@12`, `gear:sword:iron:fine@40`.
  * A new item carries nothing. These split and join that mark; content/itemDefs.ts reads it.
