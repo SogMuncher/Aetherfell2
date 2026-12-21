@@ -3,7 +3,7 @@ import type { Entity, ItemId, ItemStack, SimContext, TradeView } from '../../typ
 import { addItem, bagOf, bindTo, countItem, removeItem, unbound } from '../../types';
 import { itemDef, sway } from '../../content';
 import { regard } from './answers';
-import { dearAt } from '../stores';
+import { dearAt, isFood } from '../stores';
 
 /** How they take you, held to -1..1 (feeling + charisma - reserve). */
 function warmth(ctx: SimContext, npc: Entity, pl: Entity): number {
@@ -96,8 +96,8 @@ export function barter(ctx: SimContext, npc: Entity, pl: Entity, giveWanted: rea
   const rack = npc.npc?.stock ?? [];
   for (const s of give) {
     removeItem(bagOf(pl), s.id, s.count);
-    // Coin and what eases a need of theirs they keep about them (food to eat); the rest goes on the rack to sell on.
-    addItem(s.id === coin || easing(ctx, npc, s.id) > 0 || !npc.npc ? bagOf(npc) : rack, s.id, s.count);
+    // Coin, food and what eases a need of theirs they keep about them (food past their own they carry to the town's store: chores.ts); the rest goes on the rack to sell on.
+    addItem(s.id === coin || isFood(ctx.content, s.id) || easing(ctx, npc, s.id) > 0 || !npc.npc ? bagOf(npc) : rack, s.id, s.count);
   }
   for (const s of take) {
     const fromRack = Math.min(countItem(rack, s.id), s.count);

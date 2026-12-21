@@ -188,7 +188,7 @@ export const RULES: RulesDef = {
   herds: { size: 128, per: 3, regrow: 3, ring: [45, 65], far: [82, 95] },
   crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20, placeReach: 3.5, kitDistance: 3, stroke: 14, lay: 6, raise: { cells: 6, reach: 3 }, grade: { crude: 0.35, fine: 3, master: 6 }, misfire: { base: 0.15, perStrength: 0.12, perLevel: 0.05, radius: 2.5 } },
   places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, reach: 60, keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
-    goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, bite: 0.6, price: [0.75, 1.8] },
+    goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, own: 2, bite: 0.6, price: [0.75, 1.8] },
     quests: { fresh: 3, stale: 4, reach: 14 } },
   law: { see: 18, dark: 0.45, fine: 3, least: 10, blood: 250, call: 70, wait: 25, shun: -0.5, carry: 3, every: 40, heard: { killed: 'heardKilled', pilfered: 'heardThieved' }, deeds: { murdered: 'killed', thieved: 'pilfered' }, watch: ['guard'] },
   after: {
@@ -200,6 +200,7 @@ export const RULES: RulesDef = {
   },
   groups: {
     every: 20,
+    spare: 0.5,
     // Ground bands fold by rules.awake (200): past it their people would stand frozen. How many are about is the `bodies` budget, nearest first.
     ways: { sky: { show: 300, fold: 420, most: 10, call: 260, talk: 3000 }, ground: { show: 170, fold: 200, most: 12, call: 60, talk: 1500 } },
     bodies: 90,

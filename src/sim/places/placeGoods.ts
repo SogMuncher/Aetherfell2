@@ -1,7 +1,7 @@
 // Town stores caught up for time nobody saw (work's yield in, food eaten, racks filled), notes moving goods and silver, and quests put
 import type { Content, Entity, ItemStack, Ledger, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
 import { addItem, countItem, removeItem } from '../../types';
-import { itemDef, ticksPerHour } from '../../content';
+import { fits, itemDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { foodIn, isFood, storeNear, storesOf, takeFrom, wantsOf, type PlaceWants } from '../stores';
 import { putQuests } from './placeQuests';
@@ -10,13 +10,21 @@ import { mendWants } from './aftermath';
 /**
  * Runs with the records' upkeep (every `rules.places.every` ticks), only for places whose folk are about. A place's
  * stores are real chests (things with `store.common`): while folk are about everything going in or out is carried by
- * hand (sim/ai/chores.ts), so here each store standing in the world only catches up time nobody saw (a gap past
- * `goods.unseen` game hours, at most `goods.most` days): its folk's yields in, a day's food eaten, racks filled.
+ * hand (sim/ai/chores.ts), so here each store only catches up time nobody saw (a gap past `goods.unseen` game hours,
+ * at most `goods.most` days; a place out of sight a day at a time): its folk's yields in, makings made, food eaten, racks filled.
  */
 export function keepStores(ctx: SimContext, L: Ledger, bookOf: (id: number) => PlaceBook | undefined): void {
   const { state, content } = ctx;
   const homes = new Map<number, Entity[]>();
   for (const e of state.entities.values()) {
+    if (!e.npc || e.dead || e.site === undefined) continue;
+    const at = homes.get(e.npc.locationId);
+    if (at) at.push(e);
+    else homes.set(e.npc.locationId, [e]);
+  }
+  // Places out of sight live on too: their folk asleep in memory still work and eat by the clock, a day at a time.
+  const about = new Set(homes.keys());
+  for (const l of state.asleep.values()) for (const e of l) {
     if (!e.npc || e.dead || e.site === undefined) continue;
     const at = homes.get(e.npc.locationId);
     if (at) at.push(e);
@@ -28,18 +36,18 @@ export function keepStores(ctx: SimContext, L: Ledger, bookOf: (id: number) => P
     // Each store keeps the folk who live nearest it (a city quarter's).
     const by = new Map<Entity, Entity[]>();
     for (const f of folk) {
-      const s = storeNear(state, content, id, f.npc?.home.x ?? f.pos.x, f.npc?.home.y ?? f.pos.y, true);
+      const s = storeNear(state, content, id, f.npc?.home.x ?? f.pos.x, f.npc?.home.y ?? f.pos.y);
       if (!s) continue;
       const l = by.get(s);
       if (l) l.push(f);
       else by.set(s, [f]);
     }
-    for (const [s, mine] of by) keep(ctx, id, b, s, wantsOf(content, mine));
-    putQuests(ctx, id, b, folk);
+    for (const [s, mine] of by) keep(ctx, id, b, s, wantsOf(content, mine), state.entities.get(s.id) !== s);
+    if (about.has(id)) putQuests(ctx, id, b, folk.filter((f) => state.entities.get(f.id) === f));
   }
 }
 
-function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: PlaceWants): void {
+function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: PlaceWants, away: boolean): void {
   const { state, content } = ctx;
   const G = content.rules.places.goods;
   const goods = (store.stored ??= []);
@@ -51,6 +59,7 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
     return;
   }
   const gap = state.tick - store.fed;
+  if (away && gap < 24 * ticksPerHour(content)) return;
   store.fed = state.tick;
   if (gap < G.unseen * ticksPerHour(content)) return;
   const days = Math.min(G.most, gap / (ticksPerHour(content) * 24));
@@ -62,6 +71,29 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
   for (const f of w.folk) {
     const role = f.npc ? content.roles[f.npc.role] : undefined;
     for (const y of role?.yields ?? []) put(goods, y.id, some(y.count * days * (role?.fields ? bare : 1)));
+  }
+  // Those who make to order make food and wares the store is short of from what it holds, `keep` a day each (a baker's bread from its grain).
+  for (const f of w.folk) {
+    const m = f.npc ? content.roles[f.npc.role]?.trade?.make : undefined;
+    for (const rid of m?.recipes ?? []) {
+      const rc = content.recipes[rid];
+      const out = rc?.makes.item;
+      if (!rc || !out || !m) continue;
+      const per = rc.makes.count ?? 1;
+      const short = isFood(content, out) ? w.larder - foodIn(content, goods) : (w.want.get(out) ?? 0) - countItem(goods, out);
+      let times = Math.min(some(m.keep * days), Math.ceil(short / per));
+      for (const t of rc.takes) times = Math.min(times, Math.floor(goods.reduce((n, st) => n + (fits(content, t, st.id) ? st.count : 0), 0) / t.count));
+      if (times <= 0) continue;
+      for (const t of rc.takes) {
+        let left = t.count * times;
+        for (const st of goods.filter((g) => fits(content, t, g.id))) {
+          const k = Math.min(left, st.count);
+          removeItem(goods, st.id, k);
+          left -= k;
+        }
+      }
+      put(goods, out, per * times);
+    }
   }
   if (eat(content, goods, some(w.folk.length * G.eat * days)) > 0) {
     state.queues.places.push({ place: id, what: 'hungry' });
