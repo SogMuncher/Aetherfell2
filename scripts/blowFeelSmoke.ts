@@ -46,6 +46,7 @@ function blows(sim: Simulation, me: Entity, foe: Entity, push: number): number[]
       foe.vel.x = foe.vel.y = 0;
       // (A dummy: the noise of the blows must not wake it to turn and fight back.)
       if (foe.ai) Object.assign(foe.ai, { think: 1e9, mode: 'idle', goal: null });
+      for (const o of [...sim.state.entities.values()]) if (o !== foe && o.actor && !o.player && !o.npc) sim.state.entities.delete(o.id);
     }
   }
   return out;

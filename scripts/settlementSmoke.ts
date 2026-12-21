@@ -109,8 +109,10 @@ check('content validates', validateContent(CONTENT).length === 0, validateConten
       const r = e.npc?.door?.room;
       return !!r && e.pos.x >= r.x0 && e.pos.x < r.x1 + 1 && e.pos.y >= r.y0 && e.pos.y < r.y1 + 1;
     };
-    const home = folk.filter(inRoom).length;
-    check('villagers walk home through their doors at night', home >= Math.ceil(folk.length * 0.8), `${home}/${folk.length} indoors`);
+    // A guard keeping the night watch or a trader off on a journey has somewhere else to be.
+    const homing = folk.filter((e) => !e.errand && e.ai?.doing !== 'tend');
+    const home = homing.filter(inRoom).length;
+    check('villagers walk home through their doors at night', home >= Math.ceil(homing.length * 0.8), `${home}/${homing.length} indoors (${folk.length - homing.length} on watch or away)`);
     check('villagers never end up inside a wall', wallTicks === 0, `${wallTicks} wall ticks`);
     // In the morning each goes to the place their job names (the smithy, the square, the fields...), round houses and through doors.
     sim.state.weather.time = 0.35;

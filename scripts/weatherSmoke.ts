@@ -4,6 +4,9 @@ import { AirSmoke } from '../src/render/airSmoke';
 import { fogFeed } from '../src/render/airFog';
 import type { ReadonlyTiles, WeatherState } from '../src/types';
 import { check, failures } from './smokeKit';
+import { shapeId } from '../src/content/shapes';
+import { tileCode } from '../src/content/tiles';
+import { shapeByte } from '../src/types';
 import { Simulation, createState } from '../src/sim';
 
 const SKY = CONTENT.sky;
@@ -90,6 +93,55 @@ const spots = (f: (x: number, y: number) => void): void => {
   let dry = 0;
   for (let i = 0; i < 600; i++) for (const e of sim.step()) if (e.type === 'thunder') dry++;
   check('dry air never strikes', dry === 0, `${dry}`);
+}
+// A close bolt comes down on the highest thing there: it jolts a body in the open, and a roof overhead takes it instead.
+{
+  const land = SKY.lightning.land as { tries: number; reach: number };
+  const keep = { ...land };
+  land.tries = 40;
+  land.reach = 0;
+  const sim = new Simulation(createState(4321));
+  sim.enqueue({ type: 'join', playerId: 'local', name: 'Watcher' });
+  sim.step();
+  const me = sim.state.entities.get(sim.state.players.local ?? -1);
+  const w = sim.state.weather;
+  w.hold = 1;
+  // Slide the drifting air so a strong rain core sits over the watcher.
+  if (me) {
+    let best = 0;
+    let at = { x: 0, y: 0 };
+    for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) {
+      const r = rainAt(SKY, w, me.pos.x + i * 250, me.pos.y + j * 250);
+      if (r > best) [best, at] = [r, { x: i * 250, y: j * 250 }];
+    }
+    w.drift = { x: (w.drift?.x ?? 0) - at.x, y: (w.drift?.y ?? 0) - at.y };
+  }
+  const strike = (): boolean => {
+    for (let i = 0; i < 600; i++)
+      for (const e of sim.step())
+        if (e.type === 'thunder' && me && Math.hypot(e.x - me.pos.x, e.y - me.pos.y) < 0.5) {
+        sim.step();
+        return true;
+      }
+    return false;
+  };
+  const hp = me?.hp ?? 0;
+  const hit0 = strike();
+  check('a bolt that comes down on you in the open jolts you', !!me && hit0 && me.hp < hp, `${hit0} ${hp} -> ${me?.hp}`);
+  if (me) {
+    me.hp = me.maxHp;
+    me.status = {};
+    const X = Math.floor(me.pos.x);
+    const Y = Math.floor(me.pos.y);
+    const z = Math.floor(sim.tiles.ground(me.pos.x, me.pos.y)) + 3;
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) sim.state.volume.set(X + i, Y + j, z, shapeByte(shapeId('cube'), 0), tileCode('thatch'));
+    const hit = strike();
+    let heat = 0;
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) heat = Math.max(heat, sim.matter.get('fire', X + i, Y + j, z) + sim.matter.get('temp', X + i, Y + j, z));
+    // A roof soaked by the downpour only scorches; a dry one, ahead of the rain, catches.
+    check('under a roof the roof takes the bolt, not you', hit && heat > 0 && me.hp === me.maxHp, `heat ${heat}, ${me.hp}/${me.maxHp}`);
+  }
+  Object.assign(land, keep);
 }
 
 // Fog: a river breathes fog into the cells just above it; the wind rolls it away downwind and it thins slowly.

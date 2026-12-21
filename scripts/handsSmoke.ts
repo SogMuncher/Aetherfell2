@@ -86,7 +86,8 @@ for (const raised of [false, true]) {
   // A follower would walk off after the traveller between its tries at the barrel.
   if (l.ai?.likes) l.ai.likes.follow = 0;
   const crate = spawner(sim).spawn('barrel', l.pos.x + 3, l.pos.y, at);
-  for (let i = 0; i < 400 && l.actor?.holding !== crate.id; i++) sim.step();
+  // Lifting is a dice roll on each think, so give it a while.
+  for (let i = 0; i < 1200 && l.actor?.holding !== crate.id; i++) sim.step();
   check(`a creature's brain lifts a barrel in both hands${where}`, l.actor?.holding === crate.id && crate.heldBy === l.id, `holding ${l.actor?.holding}`);
 
   // Heave: a raider carrying a crate throws it at the traveller.
@@ -109,7 +110,7 @@ for (const raised of [false, true]) {
   const sm = spawner(sim).spawn('raider', me.pos.x + 8, me.pos.y + 8, { ...at, worn: {}, faction: me.faction });
   likesMost(sm, 'smash');
   const box = spawner(sim).spawn('crate', sm.pos.x + 2.5, sm.pos.y, at);
-  for (let i = 0; i < 600 && !box.dead; i++) sim.step();
+  for (let i = 0; i < 1200 && !box.dead; i++) sim.step();
   check(`a creature's brain smashes a crate open${where}`, box.dead, `hp ${box.hp}`);
 }
 

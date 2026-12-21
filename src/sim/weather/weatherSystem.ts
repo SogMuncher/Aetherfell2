@@ -65,4 +65,20 @@ export const weatherSystem: SimSystem = (ctx: SimContext) => {
       if (r > L.core && h(4) < L.odds * r) ctx.emit({ type: 'thunder', x, y });
     }
   }
+  // Close bolts land: whatever stands where one comes down is burnt and jolted through the effects queue.
+  const S = L.land;
+  if (players.length && h(5) < S.tries / TICK_RATE) {
+    const p = players[Math.floor(h(6) * players.length)] ?? players[0];
+    if (p) {
+      const a = h(7) * Math.PI * 2;
+      const d = Math.sqrt(h(8)) * S.reach;
+      const x = p.pos.x + Math.cos(a) * d;
+      const y = p.pos.y + Math.sin(a) * d;
+      const r = rainAt(ctx.content.sky, w, x, y);
+      if (r > L.core && h(9) < L.odds * r) {
+        ctx.emit({ type: 'thunder', x, y });
+        state.queues.effects.push({ target: { kind: 'area', x, y, z: Math.max(ctx.tiles.ground(x, y), state.volume.topAt(x, y)), radius: S.radius }, effects: S.effects, source: null, from: { x, y } });
+      }
+    }
+  }
 };
