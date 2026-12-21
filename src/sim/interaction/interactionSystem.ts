@@ -4,6 +4,7 @@ import { aName, isNight, itemDef, rainAt, rollLoot, soakAt, thingDef, weighs } f
 import { settleFilms } from './films';
 import { usePortal, walkWays } from './portal';
 import { openWater, splash } from '../splash';
+import { lieDown } from '../rest';
 
 const HEAT: readonly Effect[] = [{ type: 'heat', amount: 1 }];
 
@@ -204,6 +205,13 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       }
       if (tdef.store && t.stored) {
         ctx.emit({ type: 'storeOpened', player: pl.id, entity: t.id });
+        continue;
+      }
+      if (tdef.sleep) {
+        if (lieDown(ctx, pl, t.id)) {
+          if (tdef.claims) bindHome(ctx, pl, t);
+          if (t.site !== undefined) ctx.emit({ type: 'used', entity: pl.id, place: t.site, x: t.pos.x, y: t.pos.y, z: t.z });
+        }
         continue;
       }
       if (tdef.use) {

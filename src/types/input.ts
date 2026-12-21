@@ -65,6 +65,8 @@ export interface InputSnapshot {
   throwHeld: boolean;
   /** R: put what is in the hands away at the hip, or draw what is there. */
   sheathe: boolean;
+  /** Pressed: lie down to rest, or get up (Z). */
+  rest: boolean;
   /** A loose item (entity id) dragged from the view into the open bag: pick it up if within reach. */
   pickUp: number | null;
   /** Putting armour on or taking it off (the paperdoll and the bag). */
@@ -106,6 +108,7 @@ export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
     throwItem: null,
     throwHeld: false,
     sheathe: false,
+    rest: false,
     pickUp: null,
     wear: null,
     choice: null,

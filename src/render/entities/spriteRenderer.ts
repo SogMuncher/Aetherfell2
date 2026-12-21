@@ -230,7 +230,7 @@ export class SpriteRenderer {
     const a = alphaOf(e);
     key.x = lerp(e.prev.x, e.pos.x, a);
     key.y = lerp(e.prev.y, e.pos.y, a);
-    key.z = lerp(e.prevZ, e.z, a) - (e.player && e.player.downed > 0 ? 0.6 : 0);
+    key.z = lerp(e.prevZ, e.z, a) - (e.player && (e.player.downed > 0 || e.player.rest) ? 0.6 : 0);
     return true;
   }
 
@@ -266,7 +266,7 @@ export class SpriteRenderer {
       const { rx, ry } = sideFrom(p, e.pos.x, e.pos.y);
       const vr = e.vel.x * rx + e.vel.y * ry;
       facing = !e.item && (Math.abs(vr) > 0.1 ? vr < 0 : Math.cos(e.angle) * rx + Math.sin(e.angle) * ry < 0);
-      if (e.player && e.player.downed > 0) sink = 0.6;
+      if (e.player && (e.player.downed > 0 || e.player.rest)) sink = 0.6;
     }
     if (!s) return;
     const flash = hitFlash.get(e.id) ?? 0;
