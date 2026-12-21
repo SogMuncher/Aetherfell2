@@ -44,6 +44,7 @@ function blows(sim: Simulation, me: Entity, foe: Entity, push: number): number[]
       for (const ev of sim.step()) if (ev.type === 'hit' && ev.source === me.id && ev.target === foe.id) out.push(ev.damage);
       foe.kb = undefined;
       foe.vel.x = foe.vel.y = 0;
+      for (const o of [...sim.state.entities.values()]) if (o !== foe && o.actor && !o.player && !o.npc) sim.state.entities.delete(o.id);
     }
   }
   return out;

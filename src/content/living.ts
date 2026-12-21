@@ -238,7 +238,7 @@ export const HABITATS: HabitatDef[] = [
   // Bears keep to wild cold country and woods; ibex to the heights; wild horses to the open steppe; gulls to the shore.
   { thing: 'bear', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 90, biomes: { weights: { snow: 1.2, highland: 1, forest: 0.8, marsh: 0.2 }, elsewhere: 0 } },
   { thing: 'ibex', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], day: 3, night: 2, group: [2, 4], nightGroup: [1, 3], clear: 40, biomes: { weights: { highland: 1.6, snow: 1 }, elsewhere: 0 } },
-  { thing: 'horse', tiles: [Tile.Grass, Tile.Brush], day: 2, night: 1, group: [3, 6], nightGroup: [2, 5], clear: 60, biomes: { weights: { steppe: 1.8, meadow: 0.2 }, elsewhere: 0 } },
+  { thing: 'horse', tiles: [Tile.Grass, Tile.Brush], day: 2, night: 1, group: [3, 6], nightGroup: [2, 5], clear: 60, biomes: { weights: { steppe: 1.8 }, elsewhere: 0 } },
   { thing: 'gull', tiles: [Tile.Sand], day: 5, night: 0, group: [3, 6], nightGroup: [0, 0], biomes: { weights: { beach: 1.6 }, elsewhere: 0 } },
   { thing: 'bogToad', tiles: [Tile.Peat], day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
   // Under the land (realm 'underworld'), always night: each biome's own floor says who lives there.
