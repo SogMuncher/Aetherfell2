@@ -30,6 +30,8 @@ if (v) {
   let robbed = 0;
   let lit = 0;
   for (let t = 0; t < 20 * 90; t++) {
+    // (No ship's crew: one landing near draws the band into a chase of its own, a raid on another day.)
+    for (const e of [...sim.state.entities.values()]) if (e.crew) sim.state.entities.delete(e.id);
     for (const ev of sim.step()) if (ev.type === 'ignited') lit++;
     for (const e of band()) closest = Math.min(closest, Math.hypot(e.pos.x - v.cx, e.pos.y - v.cy));
     if (t % 20 === 0) {

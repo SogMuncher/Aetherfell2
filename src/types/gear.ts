@@ -150,6 +150,8 @@ export interface GearMaterialDef {
 export interface GearQualityDef {
   /** Word in the name; empty for ordinary work. */
   name: string;
+  /** Its step on the ladder of how well a thing is made (ordinary 0): plain goods carry the same ladder as a grade mark. */
+  rank: number;
   power: number;
   durability: number;
   value: number;

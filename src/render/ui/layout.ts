@@ -40,6 +40,9 @@ export const LAYOUT_CSS = `
 #ui .craftbook .rune { opacity: .6; }
 #ui .craftbook .rune.ready, #ui .craftbook .rune.on { opacity: 1; }
 #ui .craftbook .rune.ready small { color: var(--gold); }
+#ui .craftbook .rune.half { opacity: .35; font-style: italic; }
+#ui .craftbook .up { color: var(--gold); }
+#ui .craftbook .down { color: var(--warn); }
 #ui .craftbook .short, #ui .craftbook .doing.away { color: var(--warn); }
 #ui .craftbook details.group { margin: 2px 0; }
 #ui .craftbook summary { list-style: none; display: flex; justify-content: space-between; padding: 3px 4px; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--edge); }

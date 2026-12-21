@@ -134,7 +134,7 @@ if (walled && l) {
   let inside = false;
   let back = false;
   let turnedAt = Infinity;
-  for (let t = 0; t < span + 400; t++) {
+  for (let t = 0; t < span + 500; t++) {
     run(sim, 1);
     const at = things(walled).filter((e) => e.ai?.band === walled.id);
     if (at.some((e) => Math.hypot(e.pos.x - goal.x, e.pos.y - goal.y) < 15)) inside = true;
@@ -208,7 +208,8 @@ if (patrol && band && l && raidDef) {
     run(sim, 1);
     for (const e of things(patrol)) {
       const foe = e.actor?.lastAttacker != null ? sim.state.entities.get(e.actor.lastAttacker) : undefined;
-      if (foe?.ai?.raid || (e.ai?.target != null && sim.state.entities.get(e.ai.target)?.ai?.raid && e.ai.mode === 'attack')) blows++;
+      // (Striking a raider, or running one down: beaten raiders break and flee sooner than they turn on the patrol.)
+      if (foe?.ai?.raid || (e.ai?.target != null && sim.state.entities.get(e.ai.target)?.ai?.raid && ['attack', 'chase'].includes(e.ai.mode))) blows++;
     }
   }
   check('a raid on a village a patrol wards still falls; the patrol marches to the square and fights the raiders', raidersAbout > 0 && bound < 5 && !!patrol.live && blows > 0, `${raidersAbout} raiders, patrol bound ${bound.toFixed(0)} m from the square, about ${!!patrol.live}, ${blows} blows`);

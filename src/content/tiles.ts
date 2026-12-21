@@ -41,6 +41,8 @@ export interface TileEntry {
   yield?: YieldDef;
   /** A crop: burnt in a place, its folk sow it back as this (from the store; content/rules after.mend). */
   sown?: string;
+  /** Made by hands: in a lived place it is the place's (sim/whose.ts). */
+  made?: boolean;
   moss?: number;
 }
 
@@ -60,13 +62,13 @@ const BASE: Record<string, TileEntry> = {
   road: { name: 'road', floor: 'road', material: 'earth' },
   trail: { durability: 18, breaksInto: 'trail', yield: { loot: 'yield.earth', tool: 'dig', skill: 'labour', without: 0 }, name: 'footpath', floor: 'trail', material: 'earth' },
   cobble: { name: 'cobbled road', floor: 'cobble', material: 'stone' },
-  stoneWall: { durability: 700, breaksInto: 'rubble', name: 'stone wall', floor: 'stone', material: 'stone', shape: 'block', solid: true, wall: 'stone', height: 3.2 },
-  woodWall: { durability: 220, breaksInto: 'woodFloor', name: 'timber wall', floor: 'planks', material: 'wood', shape: 'block', solid: true, wall: 'wood', flammability: 0.12, fuel: 255, height: 2.8, far: [112, 72, 46] },
-  door: { durability: 40, breaksInto: 'woodFloor', name: 'door', floor: 'planks', material: 'wood', shape: 'door', solid: true, wall: 'door', flammability: 0.1, fuel: 200, height: 2.2, far: [112, 72, 46] },
-  woodFloor: { durability: 120, breaksInto: 'road', name: 'plank floor', floor: 'planks', material: 'wood', flammability: 0.08, fuel: 120, far: [112, 72, 46] },
+  stoneWall: { made: true, durability: 700, breaksInto: 'rubble', name: 'stone wall', floor: 'stone', material: 'stone', shape: 'block', solid: true, wall: 'stone', height: 3.2 },
+  woodWall: { made: true, durability: 220, breaksInto: 'woodFloor', name: 'timber wall', floor: 'planks', material: 'wood', shape: 'block', solid: true, wall: 'wood', flammability: 0.12, fuel: 255, height: 2.8, far: [112, 72, 46] },
+  door: { made: true, durability: 40, breaksInto: 'woodFloor', name: 'door', floor: 'planks', material: 'wood', shape: 'door', solid: true, wall: 'door', flammability: 0.1, fuel: 200, height: 2.2, far: [112, 72, 46] },
+  woodFloor: { made: true, durability: 120, breaksInto: 'road', name: 'plank floor', floor: 'planks', material: 'wood', flammability: 0.08, fuel: 120, far: [112, 72, 46] },
   // A city gate's portcullis: kept by the watch (`watch`), who let it down at night.
-  portcullis: { durability: 900, breaksInto: 'flagstone', name: 'portcullis', floor: 'iron', material: 'metal', shape: 'door', solid: true, wall: 'iron', height: 3, watch: 'guard', far: [58, 56, 54] },
-  flagstone: { durability: 400, breaksInto: 'rubble', name: 'flagstones', floor: 'flagstone', material: 'stone' },
+  portcullis: { made: true, durability: 900, breaksInto: 'flagstone', name: 'portcullis', floor: 'iron', material: 'metal', shape: 'door', solid: true, wall: 'iron', height: 3, watch: 'guard', far: [58, 56, 54] },
+  flagstone: { made: true, durability: 400, breaksInto: 'rubble', name: 'flagstones', floor: 'flagstone', material: 'stone' },
   ruinWall: { durability: 500, breaksInto: 'rubble', name: 'ancient wall', floor: 'flagstone', material: 'stone', shape: 'block', solid: true, wall: 'ruin', height: 4, far: [108, 108, 112] },
   ash: { name: 'ash', floor: 'ash', material: 'ash', later: { into: 'grass', minutes: [12, 24] } },
   burntTree: { name: 'charred trunk', floor: 'ash', material: 'wood', shape: 'billboard', solid: true, sprite: 'charredTrunk', height: 5, later: { into: 'ash', minutes: [20, 40] } },
@@ -89,9 +91,9 @@ const BASE: Record<string, TileEntry> = {
   flowers: { name: 'wild flowers', floor: 'grass', material: 'grass', shape: 'billboard', sprite: 'flowers', leafy: 0.3, sway: 0.12, flammability: 0.15, fuel: 40 },
   reeds: { name: 'reeds', floor: 'sedge', material: 'grass', shape: 'billboard', sprite: 'reeds', leafy: 0.4, sway: 0.15, flammability: 0.55, fuel: 70 },
   // Worked fields: furrows sprout, sprouts ripen; ripe grain reaps (a sickle) to grain and bare earth, or burns to stubble; folk sow both again.
-  furrow: { durability: 14, breaksInto: 'furrow', yield: { loot: 'yield.clay', tool: 'dig', skill: 'labour', without: 0 }, name: 'ploughed furrow', floor: 'mud', material: 'earth', later: { into: 'sprouts', minutes: [10, 20] } },
-  sprouts: { durability: 4, breaksInto: 'furrow', name: 'green shoots', floor: 'mud', material: 'grass', shape: 'billboard', sprite: 'sprouts', leafy: 0.3, sway: 0.08, flammability: 0.2, fuel: 30, burnsInto: 'stubble', sown: 'furrow', later: { into: 'wheat', minutes: [20, 40] } },
-  wheat: { durability: 6, breaksInto: 'reaped', yield: { loot: 'yield.grain', tool: 'cut', skill: 'labour', without: 0.3 }, name: 'ripe wheat', floor: 'mud', material: 'grass', shape: 'billboard', sprite: 'wheat', leafy: 0.4, sway: 0.2, height: 1.1, flammability: 0.8, fuel: 80, burnsInto: 'stubble', sown: 'furrow' },
+  furrow: { made: true, durability: 14, breaksInto: 'furrow', yield: { loot: 'yield.clay', tool: 'dig', skill: 'labour', without: 0 }, name: 'ploughed furrow', floor: 'mud', material: 'earth', later: { into: 'sprouts', minutes: [10, 20] } },
+  sprouts: { made: true, durability: 4, breaksInto: 'furrow', name: 'green shoots', floor: 'mud', material: 'grass', shape: 'billboard', sprite: 'sprouts', leafy: 0.3, sway: 0.08, flammability: 0.2, fuel: 30, burnsInto: 'stubble', sown: 'furrow', later: { into: 'wheat', minutes: [20, 40] } },
+  wheat: { made: true, durability: 6, breaksInto: 'reaped', yield: { loot: 'yield.grain', tool: 'cut', skill: 'labour', without: 0.3 }, name: 'ripe wheat', floor: 'mud', material: 'grass', shape: 'billboard', sprite: 'wheat', leafy: 0.4, sway: 0.2, height: 1.1, flammability: 0.8, fuel: 80, burnsInto: 'stubble', sown: 'furrow' },
   // Reaped ground lies bare until someone sows it again (a crop broken where it will not grow back by itself: sim/places/aftermath.ts).
   reaped: { name: 'reaped earth', floor: 'mud', material: 'earth' },
   stubble: { name: 'burnt stubble', floor: 'ash', material: 'ash', later: { into: 'grass', minutes: [60, 120] } },
@@ -215,6 +217,7 @@ function build(): { byCode: Record<TileKind, TileInfo>; ids: Record<string, Tile
       ...(e.later ? { later: { ...e.later, into: ref(e.later.into) ?? 0 } } : {}),
       ...(e.yield ? { yield: e.yield } : {}),
       ...(e.sown !== undefined ? { sown: ref(e.sown) ?? 0 } : {}),
+      ...(e.made ? { made: true } : {}),
       ...(e.moss !== undefined ? { moss: e.moss } : {}),
     };
     byCode[info.code] = info;

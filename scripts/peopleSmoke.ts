@@ -68,13 +68,15 @@ for (const raised of [false, true]) {
   run(sim, 2);
   check(`killing a foe near someone warms them to you${where}`, (hurt.ai?.feels?.[me.id] ?? side) > before, `${before} → ${hurt.ai?.feels?.[me.id]}`);
 
-  // Every sheet grows by doing: a creature's kill feeds its own blade skill.
+  // Every sheet grows by doing: a creature's blows on a foe fighting back feed its own blade skill.
   const r = spawn('raider', me.pos.x - 6, me.pos.y, { ...at, worn: {} });
-  const prey = spawn('deer', me.pos.x - 8, me.pos.y, at);
+  const prey = spawn('wolf', me.pos.x - 8, me.pos.y, at);
+  prey.hp = prey.maxHp = 1e4;
+  if (prey.ai) Object.assign(prey.ai, { mode: 'chase', target: r.id, think: 1e9 });
   const xp0 = sheetOf(r).skills.blade.xp;
-  sim.state.queues.effects.push({ target: { kind: 'entity', id: prey.id }, effects: [{ type: 'damage', amount: 9999, kind: 'cut' }], source: r.id, from: null });
+  sim.state.queues.effects.push({ target: { kind: 'entity', id: prey.id }, effects: [{ type: 'damage', amount: 30, kind: 'cut' }], source: r.id, from: null });
   run(sim, 2);
-  check(`a creature's kills grow its own skills${where}`, sheetOf(r).skills.blade.xp > xp0 || sheetOf(r).skills.blade.level > 1, `${xp0} → ${sheetOf(r).skills.blade.xp}`);
+  check(`a creature's blows grow its own skills${where}`, sheetOf(r).skills.blade.xp > xp0 || sheetOf(r).skills.blade.level > 1, `${xp0} → ${sheetOf(r).skills.blade.xp}`);
 }
 
 {

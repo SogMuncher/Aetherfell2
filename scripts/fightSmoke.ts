@@ -123,8 +123,10 @@ for (const raised of [false, true]) {
     }
     return sum / 200;
   };
-  const fresh = far(false);
-  const hurt = far(true);
+  // (A few goes each: one bout can circle close or wide by chance.)
+  const goes = (hurt: boolean): number => (far(hurt) + far(hurt) + far(hurt)) / 3;
+  const fresh = goes(false);
+  const hurt = goes(true);
   check(`a hurt fighter gives ground (${where})`, hurt > fresh, `${hurt.toFixed(2)} m vs ${fresh.toFixed(2)} m`);
 
   // A foe that runs off is run down: the hunter keeps its full pace while the gap grows, instead of easing in behind it.

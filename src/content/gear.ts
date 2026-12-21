@@ -59,10 +59,10 @@ export const GEAR: GearTables = {
     steel: { name: 'steel', family: 'metal', material: 'metal', tint: 0xc4ccd8, power: 2, weight: 1.2, durability: 2.2, value: 4.5, resist: { fire: 0.85, cold: 1.05, cut: 0.62, shock: 1.3 }, rarity: 0.7, plate: 1, surface: 'metal' },
   },
   qualities: {
-    crude: { name: 'Crude', power: 0.75, durability: 0.6, value: 0.5, sheen: 0, rarity: 2 },
-    common: { name: '', power: 1, durability: 1, value: 1, sheen: 0.1, rarity: 6 },
-    fine: { name: 'Fine', power: 1.2, durability: 1.3, value: 1.8, sheen: 0.45, rarity: 2 },
-    masterwork: { name: 'Masterwork', power: 1.45, durability: 1.7, value: 3.5, sheen: 0.9, rarity: 0.4 },
+    crude: { name: 'Crude', rank: -1, power: 0.75, durability: 0.6, value: 0.5, sheen: 0, rarity: 2 },
+    common: { name: '', rank: 0, power: 1, durability: 1, value: 1, sheen: 0.1, rarity: 6 },
+    fine: { name: 'Fine', rank: 1, power: 1.2, durability: 1.3, value: 1.8, sheen: 0.45, rarity: 2 },
+    masterwork: { name: 'Masterwork', rank: 2, power: 1.45, durability: 1.7, value: 3.5, sheen: 0.9, rarity: 0.4 },
   },
   enchants: {
     embers: { name: 'of embers', hit: [{ type: 'heat', amount: 0.6 }, { type: 'damage', amount: 3, kind: 'fire' }], resist: { fire: 0.6 }, value: 2.5, glow: 0xff8a30, rune: 'fire', rarity: 2 },
