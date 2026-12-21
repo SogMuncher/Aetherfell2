@@ -82,6 +82,8 @@ export interface ItemDef {
   binds?: boolean;
   /** Made to be thrown: using it throws it at this speed (it still has to break to burst). */
   thrown?: { speed: number };
+  /** Used facing a drop: tied fast at the edge and let down as this thing (a hanging line anyone can climb), at most `length` m. */
+  hangs?: { thing: ThingId; length: number };
   /** Loosed by launchers whose `shoots.ammo` is this (an arrow by a bow). */
   ammo?: string;
   /** Flies point-first and lodges where it strikes. */

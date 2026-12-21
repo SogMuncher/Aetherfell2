@@ -62,7 +62,7 @@ export class GameUI {
   constructor(
     host: HTMLElement,
     private readonly cb: UiCallbacks,
-    hasSave: boolean,
+    slots: readonly (string | null)[],
     store: SettingsStore,
   ) {
     const style = document.createElement('style');
@@ -104,7 +104,7 @@ export class GameUI {
     this.downedEl = el('div', 'downed hidden', host, 'You are down…');
     this.menuEl = el('div', 'panel menu', host);
     this.settings = new SettingsMenu(host, store, { cheat: (id, v) => this.cb.cheat(id, v) });
-    buildTitleMenu(this.menuEl, hasSave, () => this.settings.toggle(), (a, name, code, making) => this.cb.menu(a, name, code, making), (m) => this.cb.preview(m));
+    buildTitleMenu(this.menuEl, slots, () => this.settings.toggle(), (a, name, code, making) => this.cb.menu(a, name, code, making), (m) => this.cb.preview(m));
     dressPieces(host, CONTENT.ui);
     // Before the journey the game's keys are not read: Escape here closes the settings, or steps back from the new traveller.
     window.addEventListener('keydown', (ev) => {

@@ -114,8 +114,10 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   returnScroll: { name: 'Return scroll', category: 'tool', weight: 0.1, value: 35, tint: 0xe0d0a8, look: { form: 'scroll' }, channel: 240, binds: true, use: [{ type: 'travel' }] },
   /** Carried, you can raise it and draw a new spell from the runes you know (hold B); lose it and your spell stays as it was. */
   runebook: { name: 'Runebook', category: 'tool', weight: 0.9, value: 45, tint: 0x6a2c22, look: { form: 'book' }, tool: 'runebook' },
-  /** Blow it to call the airship to you (it is built the first time); blow it again to send it somewhere new. */
-  skyHorn: { name: 'Sky horn', category: 'tool', weight: 0.6, value: 40, tint: 0xd8c8a0, material: 'wood', look: { form: 'horn' }, calls: 'airship' },
+  /** A ship's deed: a carpenter builds the ship to order and hands you its horn. Blow it and that ship (only that one) flies to you. */
+  skyHorn: { name: 'Sky horn', category: 'tool', weight: 0.6, value: 400, tint: 0xd8c8a0, material: 'wood', look: { form: 'horn' }, calls: 'airship' },
+  /** Use it facing a drop: tied at the edge it hangs to the floor below for anyone to climb; take it back from its foot. */
+  rope: { name: 'Rope', category: 'tool', weight: 2.5, value: 10, tint: 0xb89a62, material: 'cloth', look: { form: 'roll' }, hangs: { thing: 'hungRope', length: 24 } },
   ...runeStones(),
   spicedCider: { name: 'Spiced cider', category: 'food', weight: 0.4, value: 4, tint: 0xc07028, look: { form: 'vessel', body: 'jug' }, use: [{ type: 'status', id: 'warmed', ticks: 1200 }, { type: 'cure', tag: 'cold' }, { type: 'restore', stat: 'stamina', amount: 15 }, { type: 'sate', need: 'hunger', amount: 0.15 }] },
   ...GATHERED,

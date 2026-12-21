@@ -14,6 +14,10 @@ export function holdChains(ctx: SimContext): void {
   for (const o of state.entities.values()) {
     const t = o.tether;
     if (!t) continue;
+    if (t.craft === undefined) {
+      t.top = { x: t.x, y: t.y, z: t.z };
+      continue;
+    }
     const e = state.entities.get(t.craft);
     const c = e?.craft;
     const cd = e && c && !e.dead ? thingDef(content, e.def).craft : undefined;

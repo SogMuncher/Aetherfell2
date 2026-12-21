@@ -137,7 +137,9 @@ export interface TalkDef {
   /** Small-talk subjects: lines to raise it and to answer well or badly; `weight` how often it comes up (default 1), `roles` only these jobs raise it. */
   small: Readonly<Record<string, { ask: readonly string[]; good: readonly string[]; bad: readonly string[]; weight?: number; roles?: readonly string[] }>>;
   /** Hiring folk into the party: option labels ({fee}) and their answers. */
-  party: { hire: string; joined: string; broke: string; gear: string; dismiss: string; left: string };
+  /** Trading with a friend (sim/social/friendTrade.ts). */
+  friend: { open: string; given: string; offered: string; gone: string; turned: string; done: string; role: string; take: string; decline: string; farewell: string };
+  party: { hire: string; joined: string; broke: string; gear: string; dismiss: string; left: string; full: string; wage: string; owed: string; paid: string; grumble: readonly string[]; quit: readonly string[] };
   /** Doors kept at night (tile `watch`): how long they leave it open, their answer, and the notice at a barred one. */
   /** `seconds`: how long a guard who agreed holds the gate up; `pass`: how long a keeper who opened it at night to walk through holds it. */
   watch: { yes: string; barred: string; seconds: number; pass: number };

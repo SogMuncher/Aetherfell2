@@ -6,7 +6,7 @@ import { buildProblem } from '../src/net/build';
 import { SharedLogTracker } from '../src/net/messages';
 import { GuestView } from '../src/net/prediction';
 import type { Entity, EntitySnapshot, InputSnapshot } from '../src/types';
-import { emptyInput } from '../src/types';
+import { addItem, emptyInput } from '../src/types';
 
 function check(name: string, ok: boolean, detail = ''): void {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
@@ -107,6 +107,7 @@ function walk(lose: boolean): number {
     host.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(++hostSeq, 0), ...input } });
     host.step();
   };
+  addItem(me.actor?.inventory ?? [], 'skyHorn', 1);
   hostTick({ useItem: 'skyHorn' });
   const ship = [...host.state.entities.values()].find((e) => e.craft);
   if (!ship?.craft) throw new Error('no ship');

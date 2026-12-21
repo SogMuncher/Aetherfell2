@@ -85,6 +85,14 @@ export function startKit(content: Content, e: Entity, making?: Making): void {
     e.actor.inventory = st.inventory.map((s) => ({ ...s }));
     if (st.wield) e.actor.weapon = st.wield;
     if (making) {
+      const origin = own(mk.origins, making.origin) ? mk.origins[making.origin as string] : undefined;
+      if (origin) {
+        const st = e.actor.sheet.stats;
+        st.might += origin.stats.might ?? 0;
+        st.grace += origin.stats.grace ?? 0;
+        st.will += origin.stats.will ?? 0;
+        for (const s of origin.kit) if (own(content.items, s.id)) addItem(e.actor.inventory, s.id, s.count);
+      }
       if (mk.weapons.includes(making.weapon)) e.actor.weapon = making.weapon;
       if (mk.keepsakes.includes(making.keepsake)) addItem(e.actor.inventory, making.keepsake, 1);
       const skills = [...new Set(making.skills)].filter((s): s is SkillId => own(content.rules.skills, s)).slice(0, mk.picks);
