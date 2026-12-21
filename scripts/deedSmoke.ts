@@ -2,7 +2,7 @@
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
 import type { Entity, SimContext } from '../src/types';
-import { GROUND_Z } from '../src/types';
+import { GROUND_Z, standingOf } from '../src/types';
 
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
@@ -71,19 +71,19 @@ if (l && v) {
     const ty = Math.floor(spot.y - 1);
     ctx.matter.setKind(tx, ty, GROUND_Z, ctx.content.tileIds['wheat'] ?? 0);
     const owed0 = book()?.wanted?.[name] ?? 0;
-    const st0 = book()?.standing ?? 0;
+    const st0 = standingOf(book(), name);
     smash(tx, ty, GROUND_Z);
-    check('reaping its wheat in sight is a deed: cried, noted, owed', cried('smashed') && logged('vandal') && (book()?.wanted?.[name] ?? 0) > owed0 && (book()?.standing ?? 0) < st0, `${said.slice(-2)} ${book()?.wanted?.[name]}`);
+    check('reaping its wheat in sight is a deed: cried, noted, owed', cried('smashed') && logged('vandal') && (book()?.wanted?.[name] ?? 0) > owed0 && (standingOf(book(), name)) < st0, `${said.slice(-2)} ${book()?.wanted?.[name]}`);
     const grain = [...sim.state.entities.values()].filter((e) => e.item && !e.dead && Math.hypot(e.pos.x - (tx + 0.5), e.pos.y - (ty + 0.5)) < 3);
     check('the grain it gave is still the village\'s', grain.length > 0 && grain.every((e) => e.site === l.id));
     // Smashing again at once is one spree: the fine grows, the standing does not fall again.
-    const st1 = book()?.standing ?? 0;
+    const st1 = standingOf(book(), name);
     const owed1 = book()?.wanted?.[name] ?? 0;
     ctx.matter.setKind(tx, ty, GROUND_Z, ctx.content.tileIds['wheat'] ?? 0);
     sim.state.tick -= L.hush + 1;
     smash(tx, ty, GROUND_Z);
     sim.state.tick -= L.hush + 1;
-    check('a spree is one note: the fine grows, standing holds', (book()?.wanted?.[name] ?? 0) > owed1 && (book()?.standing ?? 0) === st1);
+    check('a spree is one note: the fine grows, standing holds', (book()?.wanted?.[name] ?? 0) > owed1 && (standingOf(book(), name)) === st1);
     // A wild spot (grass) is nobody's.
     later();
     const owed2 = book()?.wanted?.[name] ?? 0;

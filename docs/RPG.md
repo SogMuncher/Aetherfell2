@@ -104,7 +104,7 @@
 - Needs (`content/needs.ts`: NEEDS, ERRANDS; `sheet.needs` 0..1, people only): grow by the hour, raise the behaviours they
   `drive` (`wantOf` in `waysOf`), ease at routine place words (`at`, 'work' = first morning place; may pay/earn coin,
   `ecology/needs.ts`) and by `sate` effects on food. Behaviours `sate`, `seek`, `errand` (`ai/needsWays.ts`).
-- Traveller needs (`rules.travel`, `sim/world/travelNeeds.ts`; cold from `sim/world/feltCold.ts`, shared with the frost and breath pictures; check `needsSmoke`): only while the world switch `cheats.needs` is on (World cheats, Traveller needs; off by default). Each second hunger and rest grow by their NEEDS perDay and ease by the same `sate` (food, the bed); `chill.need` follows the land's chill with the numbers the frost on screen reads. Past a stage its `lasting` status goes on; statuses' `rest`/`mend` give `sheet.rested`/`mends`, read by `restStamina` and the heal effect. Never hurts; switched off, all of it is cleared.
+- Needs felt (`rules.travel`, `sim/world/travelNeeds.ts`; cold from `sim/world/feltCold.ts`, shared with the frost and breath pictures; check `needsSmoke`): on for everyone unless the world cheat Pause needs (`cheats.noNeeds`) is set. Travellers' hunger and rest grow by NEEDS perDay each second and ease by the same `sate` (food, the bed); `chill.need` follows the land's chill. Folk (any lively body with `sheet.needs`) are staged the same way. Past a stage its `lasting` status goes on: `rest`/`mend` give `sheet.rested`/`mends`; the worst (starving, exhausted, freezing) also slow the feet and starving/freezing hurt with kind `want`, timed by the clock (lasting statuses' `every` run on `tick + id`). Eating/drinking channel by category (`rules.items.channel`/`doing`, an item's own `channel` wins); a blow breaks it off, a status's own ache (`EffectRequest.ache`: bleeding, starving) doesn't; food whose sated needs are all below `travel.full` is refused.
 - Life away (`world/awayLife.ts`, `rules.life`): each place sends needy folk on errands (journey along the road to a
   neighbour, hunt/trap in the wild for prey whose drops fit, delve down the nearest way down); far away they are never
   stepped, each stage ends by the clock (`errandWay.ts`), one roll settles a hunt or delve (loot, wounds, or `lost`: they
@@ -177,7 +177,7 @@
   effects from `content/cheats.ts` ZAPS, so creatures, tiles and 3D cells all react.
 
 - Town records (`sim/places/`, `types/places.ts`, rows in `content/places.ts`, `rules.places`): `state.ledger.books[locId]`
-  holds a land place's purse, safety, the party's standing there, empty seats and its last few events. Systems queue
+  holds a land place's purse, safety, each traveller's standing there (`standing[name]`, `standingOf`; a player's deed puts `share.of` of it on friends within `share.reach`), empty seats and its last few events. Systems queue
   `state.queues.places` notes (raids `RaidDef.note`, sky calls `VoyageDef.note`, lost errands, deaths and their killers,
   quests done); `placeSystem` applies them and mends safety/standing every `every` ticks. Made on first event, host
   only, saved with the land realm, never on the wire. A safe place gives an empty seat to a newcomer (`settle`: the seat
@@ -230,6 +230,7 @@
   A raid within a `wards` journey's range (patrol, hunt) still falls, and the band makes for it (`answer`): up close it
   treks to the nearest raider and its guards fight; `hunt` goes after a raider band
   within `reach` of home (`bandBroken` when caught). A `storms` sky journey sends its hands ashore on `ai.raid`.
+- Wealth (`wealthOf` in sim/stores.ts): silver in a place's stores / what they were `founded` with. Folk say lean/flush times (`talk.town`), newcomers settle times it (`rules.places.wealth`), `rich` journeys (raids) weigh by it. The watch offers a friend's fine to pay (`payFor`, row `paidFor`) or turns on a pointed-out friend (`pointOut`, row `pointed`).
 - Town law (`sim/social/law.ts`, `sim/witness.ts`, `sim/whose.ts`, `rules.law.crimes`, place rows `murdered/thieved/vandal/arson/trespass/fined/slain/paid/heard*`):
   one row per deed by what the law hears (`on`: kill its folk, take a thing with its `site`, break or burn its property,
   use a thing of its that `claims` a home, i.e. lie in its bed). Property: anything with `site` (chest/pantry/body spills keep

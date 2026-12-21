@@ -312,8 +312,9 @@ export interface Entity {
   tether?: TetherData;
   /** What is kept in it (a hold, a chest you can fill). */
   stored?: ItemStack[];
-  /** A common store: tick its place last caught up the work done there unseen (sim/places/placeGoods.ts). */
+  /** A common store: tick its place last caught up the work done there unseen (sim/places/placeGoods.ts), and the silver it was founded with (the measure of its place's wealth). */
   fed?: number;
+  founded?: number;
 }
 
 /**

@@ -48,7 +48,8 @@ for (const raised of [false, true]) {
     run(sim, 2);
     v.actor?.inventory.push({ id: 'bread', count: 1 });
     needsOf(v).hunger = 0.9;
-    run(sim, 60);
+    // Eating takes a few seconds (rules.items.channel).
+    run(sim, 100);
     check(`a hungry person eats the bread in their bag${where}`, countItem(v.actor?.inventory ?? [], 'bread') === 0 && (needsOf(v).hunger ?? 1) < 0.6, `hunger ${needsOf(v).hunger?.toFixed(2)}`);
     s.entities.delete(v.id);
   }

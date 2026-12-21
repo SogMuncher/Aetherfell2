@@ -3,10 +3,10 @@ import { purseOf } from '../src/sim/stores';
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
 import { hear, deed } from '../src/sim/social/news';
-import { payFine, shunned } from '../src/sim/social/law';
+import { forFriend, lawOptions, payFine, shunned } from '../src/sim/social/law';
 import { passWord } from '../src/sim/groupClock';
 import type { Group as Band, Entity, SimContext } from '../src/types';
-import { addItem, bagOf, countItem } from '../src/types';
+import { addItem, bagOf, countItem, standingOf } from '../src/types';
 
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
@@ -21,6 +21,10 @@ sim.state.weather.time = 0.5;
 const folk = (): Entity[] => [...sim.state.entities.values()].filter((e) => e.npc?.locationId === l?.id && !e.dead && !sim.state.groups?.list.some((g) => g.live?.includes(e.id)));
 const book = () => (l ? sim.state.ledger?.books[l.id] : undefined);
 const name = me.player?.name ?? '';
+sim.enqueue({ type: 'join', playerId: 'friend', name: 'Friend' });
+sim.step();
+const pal = sim.state.entities.get(sim.state.players['friend'] ?? -1);
+const mine = (n = name): number => standingOf(book(), n);
 const place = (e: Entity, x: number, y: number): void => {
   e.pos = { x, y };
   e.vel = { x: 0, y: 0 };
@@ -53,11 +57,13 @@ if (l && v) {
     check('took a town thing unseen: no theft', !book()?.wanted?.[name] && !book()?.log.some((e) => e.what === 'thieved'), JSON.stringify(book()?.wanted ?? {}));
     // Seen by one of its folk a step away.
     place(w, spot.x + 3, spot.y + 1);
-    const st0 = book()?.standing ?? 0;
+    const st0 = mine();
+    if (pal) place(pal, spot.x - 8, spot.y);
     takeAt(spot.x, spot.y);
     const owed = book()?.wanted?.[name] ?? 0;
     check('seen taking it: the town notes a theft and what is owed', owed >= L.least && !!book()?.log.some((e) => e.what === 'thieved' && e.by === name), `owed ${owed}`);
-    check('only this town thinks less of you', (book()?.standing ?? 0) < st0 && (sim.state.factions['village']?.['party'] ?? 0) > 0);
+    check('only this town thinks less of you', mine() < st0 && (sim.state.factions['village']?.['party'] ?? 0) > 0);
+    check('a friend with you shares only a little of the blame, owes nothing and is still served', !!pal && mine('Friend') < 0 && mine('Friend') > mine() * 0.5 && !book()?.wanted?.['Friend'] && !!pal && shunned(ctx, w, pal) === null, `${mine('Friend').toFixed(2)} vs ${mine().toFixed(2)}`);
     check('the witness remembers it (news)', !!w.ai && (w.ai.news ?? []).some((n) => n.did === 'pilfered' && n.doer === me.id));
     // The watch comes.
     place(guard, spot.x + 20, spot.y);
@@ -65,6 +71,14 @@ if (l && v) {
     check('a guard near comes to stop you', guard.ai?.arrest?.who === me.id, JSON.stringify(guard.ai?.arrest ?? null));
     for (let t = 0; t < 20 * 15 && !guard.ai?.arrest?.said; t++) run(sim, 1);
     check('they come up and tell you what you owe', !!guard.ai?.arrest?.said && Math.hypot(guard.pos.x - me.pos.x, guard.pos.y - me.pos.y) < 4);
+    if (pal) {
+      const opts = lawOptions(ctx, guard, pal);
+      check('the friend can offer the watch your fine or point you out', opts.some((o) => o.action === 'payFor' && o.arg === name) && opts.some((o) => o.action === 'pointOut' && o.arg === name), JSON.stringify(opts.map((o) => o.label)));
+      const before = mine('Friend');
+      const said = forFriend(ctx, guard, pal, 'pointOut', name);
+      run(sim, 2);
+      check('pointing you out: the guard goes for you, and the town thinks better of the friend', said.length > 0 && guard.ai?.arrest?.who === me.id && mine('Friend') > before, `${said} ${before.toFixed(2)} -> ${mine('Friend').toFixed(2)}`);
+    }
     // Paid.
     const purse0 = countItem(bagOf(me), CONTENT.rules.currency);
     addItem(bagOf(me), CONTENT.rules.currency, owed + 5);
@@ -98,9 +112,9 @@ if (l && v) {
       for (const e of now.slice(0, 3)) place(e, far.x + 120, far.y);
       place(a, far.x + 1.5, far.y);
       const owed0 = book()?.wanted?.[name] ?? 0;
-      const st1 = book()?.standing ?? 0;
+      const st1 = mine();
       kill(a);
-      check('a killing nobody saw: a body found, nobody named', !!a.dead && !!book()?.log.some((e) => e.what === 'slain') && (book()?.wanted?.[name] ?? 0) === owed0 && (book()?.standing ?? 0) === st1, `${a.dead} ${JSON.stringify(book()?.log.map((e) => e.what))}`);
+      check('a killing nobody saw: a body found, nobody named', !!a.dead && !!book()?.log.some((e) => e.what === 'slain') && (book()?.wanted?.[name] ?? 0) === owed0 && mine() === st1, `${a.dead} ${JSON.stringify(book()?.log.map((e) => e.what))}`);
       check('and the world at large does not turn on you', (sim.state.factions['village']?.['party'] ?? 0) === party0);
       place(b, far.x + 1.5, far.y);
       if (c) {
@@ -137,6 +151,18 @@ if (l && v) {
       passWord(ctx, band, l.id);
       run(sim, 2);
       check('and tells it at the next, once', (book()?.log.filter((e) => e.what === 'heardThieved' && e.of === 777).length ?? 0) === 1);
+      if (pal && g2) {
+        const fine = book()?.wanted?.[name] ?? 0;
+        place(g2, l.pos.x + 1, l.pos.y);
+        place(me, g2.pos.x + 2, g2.pos.y);
+        place(pal, g2.pos.x - 2, g2.pos.y);
+        addItem(bagOf(pal), CONTENT.rules.currency, fine + 3);
+        const st = mine('Friend');
+        const purse = countItem(bagOf(pal), CONTENT.rules.currency);
+        const said = forFriend(ctx, g2, pal, 'payFor', name);
+        run(sim, 2);
+        check('a friend pays your fine: you are square, their silver went, the town likes them better', fine > 0 && said.length > 0 && !book()?.wanted?.[name] && countItem(bagOf(pal), CONTENT.rules.currency) === purse - fine && mine('Friend') > st && !g2.ai?.arrest, `${fine} ${said}`);
+      }
     }
   }
 }

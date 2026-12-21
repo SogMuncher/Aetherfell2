@@ -122,7 +122,8 @@ if (v) {
     const bars = countItem(sst.stored, 'ironBar');
     sim.state.weather.time = 0.5;
     let fetched = false;
-    for (let i = 0; i < 20 * 300 && countItem(smith.npc.stock, 'ironBar') === 0; i++) {
+    // Long enough for the 1-in-20 chore roll to come up whatever the dice did before (other ways win most thinks).
+    for (let i = 0; i < 20 * 1200 && countItem(smith.npc.stock, 'ironBar') === 0; i++) {
       sim.state.weather.time = 0.5;
       if (!smith.ai.chore) smith.ai.think = Math.min(smith.ai.think, 10);
       busy(smith);
@@ -171,7 +172,7 @@ if (v) {
     barter(ctx, seller, me, [{ id: 'bread', count: 6 }], []);
     const inBag = countItem(bagOf(seller), 'bread');
     const store0 = countItem(sst2.stored, 'bread');
-    for (let t = 0; t < 20 * 120 && countItem(sst2.stored, 'bread') <= store0; t++) {
+    for (let t = 0; t < 20 * 300 && countItem(sst2.stored, 'bread') <= store0; t++) {
       if (seller.ai && !seller.ai.chore) seller.ai.think = Math.min(seller.ai.think, 10);
       busy(seller);
       run(sim, 1);
