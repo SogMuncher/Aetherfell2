@@ -111,6 +111,8 @@ export interface ItemDef {
   glide?: GlideDef;
   /** Carrying it teaches you this rune (the stone is used up the first time). */
   teaches?: RuneId;
+  /** A written thing whose words come from the world's record, named by its `#n` mark (sim/reading.ts): used, it is read. */
+  writes?: WritesDef;
   /** Notes on a recipe: picking them up teaches it. */
   recipe?: string;
   /** How good this stuff is to make things from, on the quality ladder (a thick pelt over a thin one; default 0). */
@@ -123,6 +125,18 @@ export interface ItemDef {
   tags?: readonly string[];
   /** A building piece: held in the hands it is placed where you aim with a click, as this recipe makes it (content/pieces.ts). */
   places?: string;
+}
+
+/**
+ * Words made from the record when read. `of` 'band': its mark is a travelling group's id; words fill {name} {n}
+ * {home} {to} {dir} {dist}. `finds`: what reading puts on the map: the band's camp, its home town, the place it is bound for.
+ */
+export interface WritesDef {
+  of: 'band';
+  words: string;
+  /** When the band it names is no more. */
+  gone: string;
+  finds: readonly ('camp' | 'home' | 'to')[];
 }
 
 /** How a glider flies. It must be worn to open. */

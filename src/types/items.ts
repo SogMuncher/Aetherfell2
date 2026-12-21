@@ -63,6 +63,12 @@ export function boundTo(id: ItemId): { realm: string; x: number; y: number; z: n
 }
 
 /** The id without its bound place (and without wear when it has none). */
+/** A written thing's mark: the id of what it was written of (`orders#12`). */
+export const writOf = (id: ItemId): number | undefined => {
+  const m = /#(\d+)(?:@|$)/.exec(id);
+  return m ? Number(m[1]) : undefined;
+};
+
 export function unbound(id: ItemId): ItemId {
   return id.replace(/#[^@]*/, '');
 }

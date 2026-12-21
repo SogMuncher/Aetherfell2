@@ -82,6 +82,8 @@ export interface GroupDef {
   out: readonly [number, number];
   /** Who they are. */
   member: ThingId;
+  /** A written thing (with `writes`) one of them carries, marked with the group's id. */
+  writ?: ItemId;
   /** Counted by heads, [low, high] (a raid or a fight thins them); absent: a ship's company, one per post, lost whole. */
   size?: readonly [number, number];
   /** Metres a second far off; absent: its ship's full speed times rules.groups.ship.pace. */

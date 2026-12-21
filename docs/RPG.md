@@ -239,6 +239,12 @@
   worker up close or all at once when days behind; notes `burnt`, `mended`. Old saves' folk pick up new likes
   (`senses.ts catchUp`). Check: `aftermathSmoke.ts`.
 
+## Written things
+Item trait `writes` (WritesDef): the id's `#n` mark names a record (`of: 'band'`: a group id); used, `sim/rpg/reading.ts`
+fills its words from the live record, writes them to the journal once, finds places (`finds`) and puts a band's camp
+on the map (`Location.heard`, drawn by `render/miniMap.ts`). A gone band reads `gone`. `GroupDef.writ`: one member
+carries it (`groundWay.ts make`): raiders `orders`, caravans `waybill`. Check: `readSmoke.ts`.
+
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.
 - Kind of person: a `person({...})` row in `content/people.ts` (side, gear, mind); never a body or brain of its own.

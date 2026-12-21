@@ -139,7 +139,7 @@ export class SharedLogTracker {
   next(state: SimState): SharedLog | null {
     const quests = JSON.stringify(state.quests);
     let found = 0;
-    for (const l of state.locations) if (l.discovered) found++;
+    for (const l of state.locations) found += (l.discovered ? 1 : 0) + (l.heard?.length ?? 0) * 1000;
     const places = `${state.locations.length}|${found}`;
     const factions = JSON.stringify(state.factions);
     const ships = legsKey(state);
