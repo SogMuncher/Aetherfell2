@@ -3,7 +3,7 @@ import type { SwingDir } from './input';
 import type { FactionId, RealmId, StatusId, ThingId } from './defs';
 
 /** Kinds of harm. Materials scale each one (stone shrugs off cuts, wood hates fire). */
-export type DamageKind = 'cut' | 'blunt' | 'pierce' | 'fire' | 'cold' | 'poison' | 'fall' | 'magic' | 'shock';
+export type DamageKind = 'cut' | 'blunt' | 'pierce' | 'fire' | 'cold' | 'poison' | 'fall' | 'magic' | 'shock' | 'want';
 export const DAMAGE_KINDS: readonly DamageKind[] = ['cut', 'blunt', 'pierce', 'fire', 'cold', 'poison', 'fall', 'magic', 'shock'];
 
 /**

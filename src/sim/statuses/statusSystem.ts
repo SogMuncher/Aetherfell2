@@ -19,7 +19,8 @@ export const statusSystem: SimSystem = (ctx: SimContext) => {
       }
       e.status[id] = left;
       for (const ev of def.every) {
-        if (left % ev.ticks !== 0) continue;
+        // A lasting status is renewed by its cause, so it keeps time by the clock, not by what is left.
+        if ((def.lasting ? state.tick + e.id : left) % ev.ticks !== 0) continue;
         state.queues.effects.push({
           target: ev.at === 'self' ? { kind: 'entity', id: e.id } : { kind: 'tile', x: e.pos.x, y: e.pos.y },
           effects: ev.effects,

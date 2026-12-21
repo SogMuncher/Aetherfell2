@@ -138,6 +138,9 @@ export const RULES: RulesDef = {
   items: {
     durability: { currency: 400, potion: 1, throwable: 1, food: 3, weapon: 100, armour: 60, material: 8, key: 60, tool: 30, rune: 200 },
     material: { currency: 'metal', potion: 'glass', throwable: 'clay', food: 'flesh', weapon: 'metal', armour: 'cloth', material: 'fur', key: 'metal', tool: 'wood', rune: 'stone' },
+    channel: { food: 50, potion: 16 },
+    doing: { food: 'eating', potion: 'drinking' },
+    steady: ['want'],
     improvised: { damage: 2, perKg: 2.2, kind: 'blunt', reach: 1.6, speed: 0.85, slowPerKg: 0.08, push: 0.6, pushPerKg: 0.25 },
     dropPitch: -0.55,
     impactSpeed: 4,
@@ -216,9 +219,10 @@ export const RULES: RulesDef = {
     stages: {
       hunger: [{ at: 0.6, status: 'hungry' }, { at: 0.9, status: 'starving' }],
       rest: [{ at: 0.65, status: 'tired' }, { at: 0.92, status: 'exhausted' }],
-      cold: [{ at: 0.35, status: 'shivering' }],
+      cold: [{ at: 0.35, status: 'shivering' }, { at: 0.7, status: 'freezing' }],
     },
     chill: { need: 'cold', rise: 0.8, fall: 2 },
+    full: 0.1,
   },
   life: { every: 100, plan: 800, send: 2, out: 64, pace: 1.3, heal: 0.08, fade: 0.97, faint: 0.05, keep: 40, area: 256, band: { bond: 0.5, share: 0.5, gap: 1.6 } },
 };
