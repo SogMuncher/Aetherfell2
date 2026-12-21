@@ -16,7 +16,7 @@ export class InputSystem {
   readonly keyboard: Keyboard;
   readonly mouse: Mouse;
   private seq = 0;
-  private latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false, attack: false, block: false, turnPiece: false };
+  private latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false, rest: false, attack: false, block: false, turnPiece: false };
   private prepare: RuneId[] | null = null;
   private useItem: ItemId | null = null;
   private dropItem: ItemId | null = null;
@@ -69,6 +69,7 @@ export class InputSystem {
     if (k.consume('KeyF')) this.latched.grab = true;
     if (k.consume('KeyG')) this.latched.throwHeld = true;
     if (k.consume('KeyR')) this.latched.sheathe = true;
+    if (k.consume('KeyZ')) this.latched.rest = true;
     if (k.consume('KeyT')) this.latched.turnPiece = true;
     this.drawRunes();
     if (k.consume('KeyQ') || m.consume(1)) this.latched.cast = true;
@@ -238,6 +239,7 @@ export class InputSystem {
       throwItem: this.throwItem,
       throwHeld: this.latched.throwHeld,
       sheathe: this.latched.sheathe,
+      rest: this.latched.rest,
       pickUp: this.pickUp,
       wear: this.wear,
       choice: this.choice,
@@ -247,14 +249,14 @@ export class InputSystem {
       click: this.latched.attack,
       turnPiece: this.latched.turnPiece,
     };
-    this.latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false, attack: false, block: false, turnPiece: false };
+    this.latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false, rest: false, attack: false, block: false, turnPiece: false };
     if (still) {
       snap.forward = snap.strafe = 0;
       snap.sprint = snap.crouch = snap.jump = snap.jumpHeld = false;
     }
     if (frozen) {
       snap.attack = snap.block = false;
-      snap.interact = snap.grab = snap.cast = snap.throwHeld = snap.sheathe = snap.click = snap.turnPiece = false;
+      snap.interact = snap.grab = snap.cast = snap.throwHeld = snap.sheathe = snap.rest = snap.click = snap.turnPiece = false;
     }
     this.prepare = null;
     this.useItem = null;
