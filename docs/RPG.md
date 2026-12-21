@@ -49,7 +49,8 @@
 - Making a traveller (`content/making.ts`, `Making` in types/player.ts): a new journey, a host or a joining friend first picks
   `picks` skills (each starts `boost` levels ahead via `raiseSkill`, the same growth as levelling), a weapon, an armour class
   (all crude pieces, plus `wornToo`), a keepsake, and a look (`player.look`: art variant, height/build stretch, exact colours,
-  features). `startKit(content, e, making)` checks every choice against the lists (a friend's may be anything). Check: `peopleSmoke`.
+  features), and where they come from (`making.origins`: stat leanings and a kit from home). `startKit(content, e, making)` checks every choice against the lists (a friend's may be anything). Check: `peopleSmoke`.
+- Falls: landing faster than the body row's `MotionDef.fall.safe` costs `share` of full health per m/s past it. Item `hangs` (rope, `rpg/ropes.ts`): used facing a drop it is tied at the lip as a craft-less tether (`TetherData` with no `craft`), climbed like any chain, picked up at its foot. You wake at a home you own in this realm before any town. Check: `climbSmoke`.
 - `ai/` : one thinking loop for every creature. `senses.ts` gathers what it notices; `handling.ts` = `grab`/`throw` behaviours; `carrying.ts` = `lift`/`heave`/`smash` (senses gather `props` for them). `behaviours.ts` is the library (`BehaviourDef` in `types/defs/brains.ts`);
   a creature's brain is an ordered data list in `content/living.ts`.
   People (`content/people.ts`): one body (the traveller's) and the shared `person` brain; a kind of person (villager,
@@ -135,7 +136,11 @@
   Items with `binds` (return scroll, innkeepers) carry where the seller stood in the id (`#realm,x,y,z`, `boundTo`);
   `channel` items are read for that long (hurt = broken off, rpgSystem), a `travel` effect carries the whole party there.
   Check: `tradeSmoke`.
-  `party.ts`: hire townsfolk for `rules.hireFee` (they take the party's faction, `isFollower`), "Let me see your gear" opens
+  `party.ts`: hire townsfolk (they take the party's faction, `isFollower`; `npc.hired`) for `rules.hire.days` of a wage made from
+  their own skill levels, less as they warm to you; paid at each dawn from the hirer's purse (`payHands`), unpaid they grumble, sour
+  and after `unpaid` dawns go home; a traveller leads `most` + charisma; hiring and not paying are news (`witness`, deeds `hired`/`unpaid`).
+  Friends: E on a friend opens the trade box with them (`friendTrade.ts`): a gift moves at once, asking back leaves `player.offer` to take or turn down.
+  "Let me see your gear" opens
   their bag in the hold window and their paperdoll (wear/remove `on` their id), dismiss returns them to `factions.folk`.
   The `follow` behaviour (villager brain) keeps them with the nearest traveller and fights what threatens the party.
   They change realm with the party (`sim/travel.ts` `partyOf`, checked in `partySmoke`).
@@ -154,7 +159,7 @@
   talk gives gossip (`talk.gossip`) or an unfound place. Personal feelings now drive greetings, refusals and "murderer!".
   Check: `barkSmoke` (ground and 3D cell).
 - `interaction/`: the world's own rules (fire spread, drying, rain, traps, doors, containers) over `ctx.matter`.
-- `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`). Autosave and F5 squeeze the save off the main thread (`serializeSoon`), which is most of a save's time; closing the tab saves at once.
+- `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`). `SAVE_SLOTS` slots picked on the title screen (`saveKey(n)`, `.about` line), each save keeps the one it replaces as `.backup`, opened when the save is damaged (`saveSlotSmoke`). Autosave and F5 squeeze the save off the main thread (`serializeSoon`), which is most of a save's time; closing the tab saves at once.
 - `cheats/`: debug menu entries from `content/cheats.ts`, each names an action the sim knows. "Held item" rows (generated from
   lists there) set one handling number of what you hold (`tuneHeld` in `content/handling.ts`), live until reload.
   Making cheats (`sim/cheats/cheatCraft.ts`, args `recipe`/`thing`): learn recipes, a recipe's inputs, material piles, instant/free making, unbreakable tools, Craft/Labour level, set down any thing.
@@ -170,16 +175,17 @@
   only, saved with the land realm, never on the wire. A safe place gives an empty seat to a newcomer (`settle`: the seat
   goes back on `Location.dropped`, `Location.kin` gives them a new name). Folk tell its fresh events (`social/placeTalk.ts`,
   rumours) and greet by its mood (`talk.town`). Check: `placeSmoke.ts`.
-  Newcomers come faster the more seats stand empty (`settle.each`); a raid that goes badly far off is `repelled`.
+  Newcomers come faster the more seats stand empty (`settle.each`), slower below `settle.safety` (by how safe it feels, never shut out); a raid that goes badly far off is `repelled`.
   Long world run (no player, many game days, a day-by-day record, story log and a healthy-world verdict):
   `node scripts/soakRun.mjs soakWorld <seed> <days> [hop] [out]` (`soakJudge.ts` is the list; `soakVerdict` re-judges a record).
 - Town stores (`sim/stores.ts`, `sim/places/placeGoods.ts`, `rules.places.goods`): a place's store is real chests, things with
   `store.common` (`storehouse`, population `at: 'store'`: by a village's square, by a city's heart and each quarter's plaza,
   `SiteLayout.stores`), holding its food, wares and silver (the purse: `purseOf`). Folk take from and put in only by hand
   (`sim/ai/chores.ts`, behaviour `chores`, `ai.chore`): by day only (night puts a chore down) reap ripe crops near their haunt with the tool for them (role `tools`),
-  pick up what fell, haul their role's `yields` to the nearest store with one in hand, and fetch what their rack lacks
+  pick up what fell, haul their role's `yields` (and food past `goods.own` portions: bought off a traveller or the party) to the nearest store with one in hand, and fetch what their rack lacks
   (`rackWants`: role stock + recipe inputs) back to it in hand; crafters work only from the rack. Each store catches up only
-  time nobody saw (`fed` gap over `unseen` hours, at most `most` days, its nearest folk): yields in, `eat` a day, racks filled.
+  time nobody saw (`fed` gap over `unseen` hours, at most `most` days, its nearest folk; a place out of sight, folk asleep in
+  memory, a day at a time): yields in, makers' `trade.make` recipes (a baker's grain to bread) up to `keep` a day for what is short, `eat` a day, racks filled.
   Notes move goods and silver in the stores themselves (asleep too): errand finds and trade goods in, raids `take` a share.
   Prices (`social/trade.ts`) times `scarcity` over the stores standing now. Robbing a store is a `took` like any. Check: `goodsSmoke.ts`.
 - Event quests (`sim/places/placeQuests.ts`, rows in `content/eventQuests.ts`, `rules.places.quests`): at upkeep a place
@@ -195,11 +201,11 @@
   `looted`), on the road members with `ai.trek`; `live` holds their ids. A caravan seen to a stop sets `seen`; `escort`
   event quests (on `caravanTrade`) are done on the next stop seen, lost if it got there alone.
 - Visits that trade (`sim/groupGoods.ts`, `sim/social/visits.ts`, `JourneyDef.cargo/buys`, `rules.groups.deal`): a trade or
-  haul journey sets out with real goods (`Group.cargo`, rolled from `cargo.goods`); up close they are in its people's bags
+  haul journey sets out with real goods (`Group.cargo`: `loadCargo` takes up to `rules.groups.spare` of each kind out of its home town's stores, most-held first; a home never raised yet rolls its seed stock), bound by `draw` for big places (area / distance²); up close they are in its people's bags
   (`handOut`, back on the record at fold: `gather`). There, each goer gets `ai.deal` with a seller of the place nearest where
   it came in (a role with stock), walks up, offers aloud (`talk.trade.visit`) and barters through the trade box rules: its
-  goods for the seller's coin at the seller's bid, then buys what it came for. Far off the note carries the goods into the
-  store (no `bring` any more). Checks: `bandLiveSmoke`, `bandSmoke`, `goodsSmoke`.
+  goods for the seller's coin at the seller's bid, then buys what it came for, never what the place is short of. Far off the note carries the goods into the
+  store (no `bring` any more). Raiders `waylay` caravans (`to: 'prey'`, `takes` a share of the cargo; the town it was bound for hears its `fails` note). A journey with `apart` days never picks a place another group is bound for on it or that had one lately, and one finding it under `wary` on arrival turns back. Checks: `bandLiveSmoke`, `bandSmoke`, `goodsSmoke`.
 - Fields (check `fieldSmoke.ts`): a village layout's `fields` lays plots (`site.fields`, `villageFields`) of `crop` rows with
   `between` furrows; farmers' routine word `field` puts them in one by day, where they reap (chores). A `sown` tile burnt,
   or cut where its ground has no `later` (wheat reaps to `reaped` earth), is kept in `b.burnt` as its furrow and sown

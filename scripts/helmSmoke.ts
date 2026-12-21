@@ -3,7 +3,7 @@ import { check, failures, world } from './matterKit';
 import { SHIP_PLANS } from '../src/content/crafts';
 import { CONTENT, thingDef } from '../src/content';
 import type { Entity, InputSnapshot } from '../src/types';
-import { emptyInput } from '../src/types';
+import { addItem, emptyInput } from '../src/types';
 
 const { sim, me } = world();
 const s = sim.state;
@@ -14,6 +14,7 @@ const run = (ticks: number, input?: (i: number) => Partial<InputSnapshot>): void
     sim.step();
   }
 };
+addItem(me.actor?.inventory ?? [], 'skyHorn', 1);
 run(1, () => ({ useItem: 'skyHorn' }));
 const ship = [...s.entities.values()].find((e) => e.craft);
 if (!ship?.craft) throw new Error('no ship');

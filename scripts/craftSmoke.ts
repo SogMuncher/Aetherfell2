@@ -3,7 +3,7 @@ import { check, failures, world } from './matterKit';
 import { aboard } from '../src/sim/craft/craftMotion';
 import { CONTENT, thingDef } from '../src/content';
 import type { Entity, InputSnapshot, SimEvent } from '../src/types';
-import { countItem, emptyInput, shapeByte } from '../src/types';
+import { addItem, countItem, emptyInput, shapeByte, unbound } from '../src/types';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import { RideTurn } from '../src/render/rideTurn';
@@ -21,10 +21,21 @@ function run(_: unknown, ticks: number, input?: (i: number) => Partial<InputSnap
 }
 const s = sim.state;
 const bag = (): { id: string; count: number }[] => me.actor?.inventory ?? [];
-check('a sky horn is in the starting bag', countItem(bag(), 'skyHorn') === 1);
+check('nobody starts with a sky horn: a ship is built to order', countItem(bag(), 'skyHorn') === 0);
+check('a carpenter builds an airship to order from planks, cloth, iron and leather', (CONTENT.roles.carpenter?.trade?.make?.recipes ?? []).includes('airship') && CONTENT.recipes.airship?.makes.item === 'skyHorn' && (CONTENT.recipes.airship?.takes.length ?? 0) >= 4);
+addItem(bag(), 'skyHorn', 1);
 run(sim, 1, () => ({ useItem: 'skyHorn' }));
 const ship = [...s.entities.values()].find((e) => e.craft);
-check('blowing the horn calls (makes) an airship heading for you', !!ship?.craft?.goal);
+const marked = bag().find((x) => unbound(x.id) === 'skyHorn')?.id ?? '';
+check('a new horn calls its ship from the builder\'s yard, out of sight, and takes its mark', !!ship?.craft?.goal && !!ship.craft.deed && marked.includes(`#${ship.craft.deed}`) && Math.hypot(ship.pos.x - me.pos.x, ship.pos.y - me.pos.y) > 300, marked);
+// Its marked horn calls only that ship; with the ship gone it is silent, and no new one is made.
+{
+  const keep = s.entities.get(ship?.id ?? -1);
+  if (keep) s.entities.delete(keep.id);
+  const said = run(sim, 2, (i) => (i === 0 ? { useItem: marked } : {}));
+  check('a horn whose ship is gone is silent: no ship is made in its place', ![...s.entities.values()].some((e) => e.craft) && said.some((e) => e.type === 'notice' && /no ship answers/.test(e.text)));
+  if (keep) s.entities.set(keep.id, keep);
+}
 if (!ship?.craft) throw new Error('no ship');
 const cd = thingDef(CONTENT, ship.def).craft;
 if (!cd) throw new Error('no craft def');

@@ -1,6 +1,6 @@
 // Crafts: stations taken and fed, horn calls answered, and flight worked out from the stations' channels, wind and thin air
-import type { CraftDef, Entity, InputSnapshot, SimContext, SimSystem, StationAxis, StationDef, ThingId } from '../../types';
-import { bagOf, countItem, removeItem } from '../../types';
+import type { CraftDef, Entity, InputSnapshot, ItemId, SimContext, SimSystem, StationAxis, StationDef, ThingId } from '../../types';
+import { addItem, bagOf, countItem, removeItem } from '../../types';
 import { aName, itemDef, thingDef } from '../../content';
 import { aboard, craftMotion } from './craftMotion';
 import { buildCraft } from './craftBuild';
@@ -76,31 +76,47 @@ function feed(ctx: SimContext, pl: Entity, t: Entity, st: StationDef): void {
   }
 }
 
-/** A horn: the nearest craft of that kind flies to the caller (one is made far off if there is none yet). */
-function answer(ctx: SimContext, call: { thing: ThingId; x: number; y: number; by: number }): void {
+/**
+ * A horn calls the one craft whose deed it bears; a horn new from its builder has none yet, so its ship sets out from the
+ * builder's yard (`called.from` m off, out of sight) and the horn takes its mark. A ship that is gone stays gone: its horn is silent.
+ * A call with no horn (cheats, checks) takes the nearest of the kind.
+ */
+function answer(ctx: SimContext, call: { thing: ThingId; x: number; y: number; by: number; horn?: ItemId }): void {
   const { state } = ctx;
   if (state.realm && ctx.content.realms[state.realm]?.sky === false) {
     ctx.emit({ type: 'notice', player: call.by, text: 'The call dies against the stone overhead.' });
     return;
   }
+  const deed = call.horn === undefined ? undefined : /#([^@]*)/.exec(call.horn)?.[1];
   let best: Entity | null = null;
   let bd = Infinity;
   for (const e of state.entities.values()) {
-    if (e.dead || e.def !== call.thing || !e.craft) continue;
+    if (e.dead || e.def !== call.thing || !e.craft || (call.horn !== undefined && e.craft.deed !== deed)) continue;
     const d = Math.hypot(e.pos.x - call.x, e.pos.y - call.y);
     if (d < bd) {
       bd = d;
       best = e;
     }
   }
+  if (!best && deed !== undefined) {
+    ctx.emit({ type: 'notice', player: call.by, text: 'You blow and blow, but no ship answers. The one this horn called is gone.' });
+    return;
+  }
   if (!best) {
     const caller = state.entities.get(call.by);
     const a = (caller?.angle ?? 0) + Math.PI;
-    const x = call.x + Math.cos(a) * 140;
-    const y = call.y + Math.sin(a) * 140;
     const cd = thingDef(ctx.content, call.thing).craft;
+    const far = call.horn === undefined ? 140 : (cd?.called.from ?? 140);
+    const x = call.x + Math.cos(a) * far;
+    const y = call.y + Math.sin(a) * far;
     const z = Math.max(ctx.tiles.ground(x, y), ctx.tiles.ground(call.x, call.y)) + (cd?.called.cruise ?? 30);
     best = buildCraft(ctx, call.thing, x, y, z, a + Math.PI);
+    // The new horn takes its ship's mark: from now on it calls this ship and no other.
+    if (best?.craft && call.horn !== undefined && caller && removeItem(bagOf(caller), call.horn, 1)) {
+      best.craft.deed = `ship${best.id}.${state.tick}`;
+      const mark = `#${best.craft.deed}`;
+      addItem(bagOf(caller), call.horn.replace(/(@\d+)?$/, (w) => mark + w), 1);
+    }
   }
   if (best?.craft) {
     best.craft.goal = { x: call.x, y: call.y };

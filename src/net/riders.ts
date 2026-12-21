@@ -96,7 +96,7 @@ export function placeAboard(things: readonly Entity[]): Set<Entity> {
       o.prevZ = o.z;
     }
     const t = o.tether;
-    const tc = t ? liveCraft(crafts, t.craft) : undefined;
+    const tc = t?.craft !== undefined ? liveCraft(crafts, t.craft) : undefined;
     const td = tc ? thingDef(CONTENT, tc.def).craft : undefined;
     if (t && tc && td) {
       const at = aboard(tc, td, t.x, t.y);

@@ -173,8 +173,12 @@ export interface RulesDef {
    * tile rows a step (a chunk is about 65) after the land's costly pieces under it (ways, city plans; one a step),
    * so neither a step nor a frame (drawing reads only loaded ground) ever builds much at once. */
   chunks: { ahead: number; rows: number; lead: number };
-  /** Silver a townsperson asks to join the party (they then follow and fight with you). */
-  hireFee: number;
+  /**
+   * Hired hands (sim/social/party.ts): a day's wage is `base` + `perLevel` for each skill level past the first; they ask
+   * `days` of it to join (less as they warm to you, by `regard`), then a day's at each dawn from whoever hired them.
+   * Each traveller leads `most` + one per `perCharisma` charisma levels; after `unpaid` dawns unpaid a hand goes home.
+   */
+  hire: { base: number; perLevel: number; days: number; regard: number; most: number; perCharisma: number; unpaid: number; sour: number };
   /** Metres from every player beyond which bodies sleep (no physics, so far chunks are not dragged back in). */
   awake: number;
   /** The sim's level of detail. `pace`: rows [within m, every n ticks], how often brains far from every player think

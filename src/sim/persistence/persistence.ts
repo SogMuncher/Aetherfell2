@@ -281,42 +281,62 @@ export function loadVolume(v: Volume, bricks: VolumeBrickData[] | undefined): Vo
   return v;
 }
 
-const SLOT = 'aetherfell2.save';
+/** The browser key of save slot `n` (slot 1 keeps the old key); its backup is the same key with `.backup`. */
+export function saveKey(n: number): string {
+  return n <= 1 ? 'aetherfell2.save' : `aetherfell2.save.${n}`;
+}
 
-export function saveToBrowser(state: SimState): boolean {
+export function saveToBrowser(state: SimState, key = saveKey(1)): boolean {
   try {
-    return storeSave(serialize(state));
+    return storeSave(serialize(state), key);
   } catch {
     return false;
   }
 }
 
-/** Puts a serialized world in the browser's save slot; false when it cannot (storage full or blocked). */
-export function storeSave(bytes: Uint8Array): boolean {
+/** Puts a serialized world in a save slot, the save it replaces kept as that slot's backup; false when it cannot (storage full or blocked). */
+export function storeSave(bytes: Uint8Array, key = saveKey(1)): boolean {
   try {
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    localStorage.setItem(SLOT, btoa(bin));
+    const old = localStorage.getItem(key);
+    try {
+      if (old) localStorage.setItem(`${key}.backup`, old);
+    } catch {
+      // No room for the backup as well: the new save still goes in.
+    }
+    localStorage.setItem(key, btoa(bin));
     return true;
   } catch {
     return false;
   }
 }
 
-/** A load gives the world, or the plain sentence to show instead ("no save" and "damaged save" are different answers). */
-export type LoadResult = { state: SimState; failure: null } | { state: null; failure: string };
+/** A load gives the world (and `note` when it came from the backup), or the plain sentence to show instead. */
+export type LoadResult = { state: SimState; failure: null; note?: string } | { state: null; failure: string };
 
-export function loadFromBrowser(regen: Regen, makeVolume: () => Volume): LoadResult {
-  const bad: LoadResult = { state: null, failure: 'That save is damaged or from an older version, so it cannot be opened.' };
+function readSave(b64: string, regen: Regen, makeVolume: () => Volume): SimState | null {
   try {
-    const b64 = localStorage.getItem(SLOT);
-    if (!b64) return { state: null, failure: 'There is no save to continue from.' };
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const state = deserialize(bytes, regen, makeVolume);
-    return state ? { state, failure: null } : bad;
+    return deserialize(bytes, regen, makeVolume);
   } catch {
-    return bad;
+    return null;
   }
+}
+
+export function loadFromBrowser(regen: Regen, makeVolume: () => Volume, key = saveKey(1)): LoadResult {
+  try {
+    const b64 = localStorage.getItem(key);
+    const backup = localStorage.getItem(`${key}.backup`);
+    if (!b64 && !backup) return { state: null, failure: 'There is no save to continue from.' };
+    const state = b64 ? readSave(b64, regen, makeVolume) : null;
+    if (state) return { state, failure: null };
+    const older = backup ? readSave(backup, regen, makeVolume) : null;
+    if (older) return { state: older, failure: null, note: 'The last save was damaged, so the one before it was opened.' };
+  } catch {
+    // Storage blocked: as damaged.
+  }
+  return { state: null, failure: 'That save is damaged or from an older version, so it cannot be opened.' };
 }
