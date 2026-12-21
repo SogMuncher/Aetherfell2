@@ -16,6 +16,8 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   trespass: { standing: -0.05, wanted: true, told: '{by} was found lying in one of our beds {when}, bold as you like.' },
   fined: { wanted: true },
   paid: { standing: 0.08, wanted: false, told: '{by} paid what they owed the watch {when}.' },
+  paidFor: { standing: 0.1, told: '{by} paid off a friend\'s fine {when}. Decent of them.' },
+  pointed: { standing: 0.06, told: '{by} turned their own friend in to the watch {when}.' },
   heardKilled: { standing: -0.2, bounty: 120, told: 'Travellers say {by} killed a man in some other town.' },
   heardThieved: { standing: -0.06, bounty: 15, told: 'Word came down the road that {by} has light fingers.' },
   heardVandal: { standing: -0.04, bounty: 10, told: 'They say {by} goes about breaking what other folk built.' },

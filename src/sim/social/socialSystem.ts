@@ -8,7 +8,7 @@ import { visitDeals } from './visits';
 import { serviceAnswer, serviceOptions } from './services';
 import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
-import { lawOptions, oweWords, payFine, shunned } from './law';
+import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
 import { KEEPERS, dayPart, feelingOf, isNight, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
 
 /**
@@ -120,7 +120,7 @@ function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const tone = ctx.content.talk.tone;
   const curt = r < ctx.content.talk.charm.cold ? (tone.cold[npc.id % tone.cold.length] ?? '').trim() : '';
   const owe = oweWords(ctx, npc, pl);
-  return curt ? `${curt} ${hour}${placeMood(ctx, npc)}${owe}` : `${hour}${flavour}${role}${mood}${placeMood(ctx, npc)}${owe}`;
+  return curt ? `${curt} ${hour}${placeMood(ctx, npc, pl)}${owe}` : `${hour}${flavour}${role}${mood}${placeMood(ctx, npc, pl)}${owe}`;
 }
 
 function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[] {
@@ -207,6 +207,10 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       break;
     case 'payFine':
       text = payFine(ctx, npc, pl);
+      break;
+    case 'payFor':
+    case 'pointOut':
+      text = forFriend(ctx, npc, pl, opt.action, opt.arg) || text;
       break;
     case 'trade':
       return { ...view(ctx, npc, pl, ctx.content.talk.prompt, optionsFor(ctx, npc, pl)), trade: tradeView(ctx, npc, pl) };

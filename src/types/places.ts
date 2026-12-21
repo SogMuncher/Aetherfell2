@@ -28,8 +28,8 @@ export interface PlaceEvent {
 export interface PlaceBook {
   /** 0 (afraid) .. 1 (at ease): raids and deaths lower it, quiet days bring it back. */
   safety: number;
-  /** -1 .. 1: what this place thinks of the party (their deeds here and nearby). */
-  standing: number;
+  /** -1 .. 1 by traveller name: what this place thinks of each (their own deeds, and a share of their companions'). */
+  standing: Record<string, number>;
   /** Seats emptied by deaths, waiting for newcomers. */
   empty: number[];
   /** What happened lately, newest last (`rules.places.log` at most). */
@@ -116,6 +116,10 @@ export interface PlaceRules {
   keepIn: number;
   /** Metres round a place within which a deed done there counts for it (beyond its radius). */
   reach: number;
+  /** A traveller's deed rubs off on the friends with them: this share of its standing on each player within `reach` metres of the doer. */
+  share: { of: number; reach: number };
+  /** How a place's wealth (silver in its stores against what they were founded with) draws newcomers: their chance times wealth, held within [lo, hi]. */
+  wealth: [number, number];
   goods: GoodsRules;
   /** Event quests: offered for an event at most this many days old; a quest nobody took is dropped this many days after; how near (m) counts as finding a spot. */
   quests: { fresh: number; stale: number; reach: number };
@@ -245,4 +249,9 @@ export function isLedger(v: unknown): v is Ledger {
   if (typeof books !== 'object' || books === null) return false;
   const all = Object.values(books as Record<string, unknown>);
   return all.length <= 100_000 && all.every((b) => typeof b === 'object' && b !== null && typeof (b as PlaceBook).safety === 'number' && Array.isArray((b as PlaceBook).log) && Array.isArray((b as PlaceBook).empty));
+}
+
+/** What a place thinks of one traveller (0: never heard of them). */
+export function standingOf(b: PlaceBook | undefined, name: string | undefined): number {
+  return b && name !== undefined ? (b.standing[name] ?? 0) : 0;
 }
