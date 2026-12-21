@@ -154,6 +154,9 @@ const ANCHOR: ArtDef = prop([
 /** One link of chain (drawn many times along a chain), the same from every side. */
 const CHAIN_LINK: ArtDef = { ...prop([{ shape: 'drum', at: [0, 0.08, 0], size: [0.05, 0.016, 0.08], tilt: 90, color: 'iron', surface: 'metal' }], 1), ppm: 40 };
 
+/** A twist of rope, drawn every 0.12 m down a rope let over an edge. */
+const ROPE_TWIST: ArtDef = { ...prop([{ shape: 'drum', at: [0, 0.06, 0], size: [0.025, 0.07, 0.025], color: 'rope', surface: 'cloth' }], 1), ppm: 40 };
+
 /** A rope ladder's rung (drawn every 0.3 m along it): a wooden step with its two ropes. */
 const LADDER_RUNG: ArtDef = {
   ...prop([
@@ -178,7 +181,7 @@ function propeller(turn: number): ArtDef {
 }
 
 /** Every picture: `<name><frame>` for frame 0 (the low end) to PROP_FRAMES - 1, and the bare name for the middle (or empty tank). */
-export const SHIP_PROPS: Record<ArtId, ArtDef> = { ...SHIP_FAR, shipLamp: LANTERN, windsock: WINDSOCK, shipAnchor: ANCHOR, chainLink: CHAIN_LINK, ladderRung: LADDER_RUNG };
+export const SHIP_PROPS: Record<ArtId, ArtDef> = { ...SHIP_FAR, shipLamp: LANTERN, windsock: WINDSOCK, shipAnchor: ANCHOR, chainLink: CHAIN_LINK, ladderRung: LADDER_RUNG, ropeTwist: ROPE_TWIST };
 for (let i = 0; i < SPIN_FRAMES; i++) SHIP_PROPS[`shipPropeller${i}`] = propeller((i * 120) / SPIN_FRAMES);
 for (let i = 0; i < PROP_FRAMES; i++) {
   const t = i / (PROP_FRAMES - 1);

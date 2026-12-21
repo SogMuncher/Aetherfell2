@@ -7,7 +7,7 @@ import { CONTENT, hasTool, itemDef, soakAt } from './content';
 import type { UiAction } from './input';
 import { Simulation, createState, previewTraveller } from './sim';
 import { CoopPlay } from './mainCoop';
-import { Autosave, hasSave, openSave } from './mainSave';
+import { Autosave, openSave, saveSlots } from './mainSave';
 import { NetSession } from './net';
 import { GameAudio } from './audio';
 import { Renderer, GameUI } from './render';
@@ -77,7 +77,7 @@ const ui = new GameUI(
     preview: (m: Making) => previewTraveller(CONTENT, m),
     cheat: (id: string, value: CheatValue) => requestCheat(id, value),
   },
-  hasSave(),
+  saveSlots(),
   settings,
 );
 /** A window needs the pointer, or Left Alt is held for it. */

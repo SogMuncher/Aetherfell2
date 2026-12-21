@@ -49,7 +49,8 @@
 - Making a traveller (`content/making.ts`, `Making` in types/player.ts): a new journey, a host or a joining friend first picks
   `picks` skills (each starts `boost` levels ahead via `raiseSkill`, the same growth as levelling), a weapon, an armour class
   (all crude pieces, plus `wornToo`), a keepsake, and a look (`player.look`: art variant, height/build stretch, exact colours,
-  features). `startKit(content, e, making)` checks every choice against the lists (a friend's may be anything). Check: `peopleSmoke`.
+  features), and where they come from (`making.origins`: stat leanings and a kit from home). `startKit(content, e, making)` checks every choice against the lists (a friend's may be anything). Check: `peopleSmoke`.
+- Falls: landing faster than the body row's `MotionDef.fall.safe` costs `share` of full health per m/s past it. Item `hangs` (rope, `rpg/ropes.ts`): used facing a drop it is tied at the lip as a craft-less tether (`TetherData` with no `craft`), climbed like any chain, picked up at its foot. You wake at a home you own in this realm before any town. Check: `climbSmoke`.
 - `ai/` : one thinking loop for every creature. `senses.ts` gathers what it notices; `handling.ts` = `grab`/`throw` behaviours; `carrying.ts` = `lift`/`heave`/`smash` (senses gather `props` for them). `behaviours.ts` is the library (`BehaviourDef` in `types/defs/brains.ts`);
   a creature's brain is an ordered data list in `content/living.ts`.
   People (`content/people.ts`): one body (the traveller's) and the shared `person` brain; a kind of person (villager,
@@ -135,7 +136,11 @@
   Items with `binds` (return scroll, innkeepers) carry where the seller stood in the id (`#realm,x,y,z`, `boundTo`);
   `channel` items are read for that long (hurt = broken off, rpgSystem), a `travel` effect carries the whole party there.
   Check: `tradeSmoke`.
-  `party.ts`: hire townsfolk for `rules.hireFee` (they take the party's faction, `isFollower`), "Let me see your gear" opens
+  `party.ts`: hire townsfolk (they take the party's faction, `isFollower`; `npc.hired`) for `rules.hire.days` of a wage made from
+  their own skill levels, less as they warm to you; paid at each dawn from the hirer's purse (`payHands`), unpaid they grumble, sour
+  and after `unpaid` dawns go home; a traveller leads `most` + charisma; hiring and not paying are news (`witness`, deeds `hired`/`unpaid`).
+  Friends: E on a friend opens the trade box with them (`friendTrade.ts`): a gift moves at once, asking back leaves `player.offer` to take or turn down.
+  "Let me see your gear" opens
   their bag in the hold window and their paperdoll (wear/remove `on` their id), dismiss returns them to `factions.folk`.
   The `follow` behaviour (villager brain) keeps them with the nearest traveller and fights what threatens the party.
   They change realm with the party (`sim/travel.ts` `partyOf`, checked in `partySmoke`).
@@ -154,7 +159,7 @@
   talk gives gossip (`talk.gossip`) or an unfound place. Personal feelings now drive greetings, refusals and "murderer!".
   Check: `barkSmoke` (ground and 3D cell).
 - `interaction/`: the world's own rules (fire spread, drying, rain, traps, doors, containers) over `ctx.matter`.
-- `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`). Autosave and F5 squeeze the save off the main thread (`serializeSoon`), which is most of a save's time; closing the tab saves at once.
+- `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`). `SAVE_SLOTS` slots picked on the title screen (`saveKey(n)`, `.about` line), each save keeps the one it replaces as `.backup`, opened when the save is damaged (`saveSlotSmoke`). Autosave and F5 squeeze the save off the main thread (`serializeSoon`), which is most of a save's time; closing the tab saves at once.
 - `cheats/`: debug menu entries from `content/cheats.ts`, each names an action the sim knows. "Held item" rows (generated from
   lists there) set one handling number of what you hold (`tuneHeld` in `content/handling.ts`), live until reload.
   Making cheats (`sim/cheats/cheatCraft.ts`, args `recipe`/`thing`): learn recipes, a recipe's inputs, material piles, instant/free making, unbreakable tools, Craft/Labour level, set down any thing.
