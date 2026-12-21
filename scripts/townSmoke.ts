@@ -101,6 +101,8 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
     let replanned = false;
     for (let t = 0; t < 100 && !replanned; t++) {
       run(sim, 1);
+      // Only the wall may hold it: beasts wandering in from the land around are kept out.
+      for (const o of [...s.entities.values()]) if (o.actor && !o.npc && !o.player && Math.hypot(o.pos.x - wx, o.pos.y - wy) < 80) s.entities.delete(o.id);
       replanned = ai.goal !== goal;
     }
     check(`${layer}: a walker held fast against a wall (no way found) gives up that line and thinks again`, replanned);

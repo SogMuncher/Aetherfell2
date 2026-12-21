@@ -16,7 +16,7 @@ export const SKY: SkyDef = {
     // Fair-weather heaps a few hundred metres across with sky between: bright tops, flat dark bases.
     { name: 'cumulus', height: 300, thickness: 280, wet: 0.5, tower: 0.9, billow: 1, scale: 340, cover: { base: 0.03, perCloud: 0.36, perRain: 0.15 }, softness: 0.09, detail: 5, tint: [250, 250, 248], belly: 0.3, opacity: 1, shadow: 0.45, land: { dry: 160, ground: 0.8, grow: 0.6, hills: 0.15 }, seed: 37 },
     // Storm cells: dark-bellied towers, mostly in wet weather, thicker over damp land and hills. Rain falls from their thick cores (`rain`).
-    { name: 'storm', height: 240, thickness: 1100, wet: 0.4, tower: 0.95, billow: 0.8, scale: 1100, cover: { base: 0.04, perCloud: 0.05, perRain: 0.3 }, softness: 0.18, detail: 4, tint: [214, 216, 224], belly: 0.62, opacity: 1, shadow: 0.7, rain: true, land: { dry: 100, ground: 0.5, grow: 0.4, hills: 0.1 }, seed: 53 },
+    { name: 'storm', height: 240, thickness: 1100, wet: 0.4, tower: 0.95, billow: 0.8, scale: 1100, cover: { base: -0.08, perCloud: 0.05, perRain: 0.8 }, softness: 0.18, detail: 4, tint: [214, 216, 224], belly: 0.62, opacity: 1, shadow: 0.7, rain: true, land: { dry: 100, ground: 0.5, grow: 0.4, hills: 0.1 }, seed: 53 },
     // Low ragged cloud round the hills and upper slopes, so a high peak stands in it or above it: it gathers over wet land, so valleys and marshes go grey and dry steppe stays bright.
     { name: 'stratus', height: 220, thickness: 300, tower: 0.3, billow: 0.6, scale: 520, cover: { base: -0.12, perCloud: 0.36, perRain: 0.3 }, softness: 0.2, detail: 4, tint: [226, 228, 232], belly: 0.35, opacity: 0.85, shadow: 0.3, wet: 1, land: { dry: 50, ground: 0, grow: 0.5, hills: 0.2 }, seed: 71 },
     // Ground mist far off: a thin patchy sheet that thickens in wet weather (near the eye, fog over water and wet land is `fog`, breathed out and carried by the wind).
@@ -44,7 +44,7 @@ export const SKY: SkyDef = {
   // Fog: 8 m cells over half a kilometre round the eye, breathed out over water and wet land, rolled away by the wind.
   fog: { cell: 8, count: 64, tall: 12, step: 0.25, rise: 0.02, spread: 0.02, fade: 0.012, ext: 0.07, colour: [214, 218, 224], rate: 0.01 },
   // Rain falls from a storm cell's core (density over 0.55, sooner in wet air), a grey curtain down to the ground, seen from far off.
-  rain: { from: 0.5, veil: 0.0007, lite: 0.5, fall: 8, far: 6 },
+  rain: { from: 0.4, veil: 0.0007, lite: 0.5, fall: 8, far: 6 },
   lightning: { core: 0.55, tries: 3, reach: 14000, odds: 0.25, land: { tries: 0.12, reach: 260, radius: 1.5, effects: [{ type: 'damage', amount: 45, kind: 'shock' }, { type: 'heat', amount: 3 }, { type: 'status', id: 'staggered', ticks: 20 }] } },
   smoke: { cell: 1, count: 64, tall: 48, step: 0.1, rise: 0.8, spread: 0.006, fade: 0.03, ext: 1, colour: [52, 50, 48] },
 };
