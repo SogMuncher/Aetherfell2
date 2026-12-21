@@ -1,5 +1,5 @@
 import type { BodyRegionId, BreakDef, Content, Entity, HeldLightDef, ItemDef, ItemId, ThingDef, WeaponStats } from '../types';
-import { joinWear, splitWear, unbound } from '../types';
+import { joinWear, splitGrade, splitWear, unbound } from '../types';
 import { gearItem } from './gearItems';
 import { spellFor, spellKey } from './spellcraft';
 
@@ -20,11 +20,14 @@ export function itemDef(c: ItemContent, id: ItemId): ItemDef | undefined {
   const hit = m.get(id);
   if (hit !== undefined) return hit ?? undefined;
   const { base, wear } = splitWear(id);
-  const plain = unbound(base);
-  const def = c.items[plain] ?? gearItem(c.gear, plain);
+  const { base: plain, grade } = splitGrade(unbound(base));
+  const table = c.items[plain];
+  const q = grade && table ? c.gear.qualities[grade] : undefined;
+  // A graded plain item: its quality's word, worth and toughness, as gear has.
+  const def = q && table ? { ...table, name: q.name ? `${q.name} ${table.name.charAt(0).toLowerCase()}${table.name.slice(1)}` : table.name, value: Math.max(1, Math.round(table.value * q.value)) } : (table ?? gearItem(c.gear, plain));
   let out: ItemDef | null = null;
   if (def) {
-    const durability = Math.max(1, def.durability ?? c.rules.items.durability[def.category] ?? 1);
+    const durability = Math.max(1, Math.round((def.durability ?? c.rules.items.durability[def.category] ?? 1) * (q?.durability ?? 1)));
     const w = wear === undefined ? durability : Math.max(0, Math.min(durability, wear));
     // A worn item is worth less.
     const value = w < durability ? Math.max(1, Math.round(def.value * (0.4 + (0.6 * w) / durability))) : def.value;

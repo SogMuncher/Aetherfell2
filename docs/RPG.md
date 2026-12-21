@@ -29,6 +29,7 @@
   Craft over `level`, `rules.crafting.grade`, own make roll). `mend` mends the held piece with one `worked` item at its workplace.
   Enchanting (`enchant` recipe at an `altar`): `enchantPlan` binds the first fitting `rune:<id>` stone (enchant row `rune`) into the held piece;
   each carried `shard` adds strength (id `:embers*2`, `gear.rules.enchantStep/strongest`); `rules.crafting.misfire` bursts the enchant's `hit` in an area.
+  Grades (`content/craftGrade.ts`): `grade` recipes (gear, bars, leather, cloth, planks, tools) roll crude..masterwork (`GearQualityDef.rank`) from Craft over `level`, mean quality of inputs taken (best first; ungraded work takes the poorest), other workplaces at hand, a battered workplace, the tool's quality/wear and `make.pace` (`rules.crafting.grade`, `paces`); plain goods carry it as a mark `id^fine` (types/items.ts `splitGrade`/`ungraded`; recipes, counts and touch read the plain id), stuff has its own `ItemDef.grade`, yields with `grade` (veins) come out graded. The window shows odds and causes (`render/ui/craftForecast.ts`), recipes half known (`halfKnown`: an input touched, `sheet.hinted` by a crafter's `teach.ask` in talk, or watched), and for binding the shards chosen (`make.shards`) and slip odds; a slip loses the rune and one shard.
   Building (`sim/rpg/placing.ts`, check `buildSmoke`): `makes.tile` lays a cell where you look (settles down its column until held; `shape`, `tall`),
   `ground` paves, `structure` raises a kit (`sim/raise.ts`, shared with the build cheat). A thing with `claims` you set down adds `state.homes`
   (owners = players, `guarded` inside a city); resting in it binds `binds` scrolls home. P (input) works the last recipe again (asked mid-work, it keeps going).
@@ -215,11 +216,16 @@
   A raid within a `wards` journey's range (patrol, hunt) still falls, and the band makes for it (`answer`): up close it
   treks to the nearest raider and its guards fight; `hunt` goes after a raider band
   within `reach` of home (`bandBroken` when caught). A `storms` sky journey sends its hands ashore on `ai.raid`.
-- Town law (`sim/social/law.ts`, `sim/witness.ts`, `rules.law`, place rows `murdered/thieved/slain/paid/heard*`): taking a
-  town's things (a `took` event: picked from a site or store) or killing its folk is judged by that town alone, and only if a
-  townsperson sees it (`seenBy`: range `see`, ×`dark` at night, clear line). Seen: the place's record logs it, `wanted` adds
-  silver owed (`fine`, `blood` for a killing), the witness cries out and guards within `call` get `ai.arrest` (pay or
-  fight). Unseen: `slain` only. `payFine` (talk) squares it. Other towns learn only from news (`heard` rows) and bands with
+- Town law (`sim/social/law.ts`, `sim/witness.ts`, `sim/whose.ts`, `rules.law.crimes`, place rows `murdered/thieved/vandal/arson/trespass/fined/slain/paid/heard*`):
+  one row per deed by what the law hears (`on`: kill its folk, take a thing with its `site`, break or burn its property,
+  use a thing of its that `claims` a home, i.e. lie in its bed). Property: anything with `site` (chest/pantry/body spills keep
+  the `site`: `ctx.dropItems(..., site)`), and spots `ownerOf` gives (3D-layer cells and `made` tiles: fields, walls, doors,
+  floors) within a lived place; what they yield keeps its `site`. `tileBroken`/`ignited` carry `by` (fire spread has none).
+  Judged for anyone with a voice who is not its own folk (on its side), its watch or an open foe, only if a townsperson
+  sees it (`seenBy`: range `see`, ×`dark` at night, clear line). Seen: the witness cries (`talk.law.cry[deed]`) and keeps
+  the news; a traveller's deed goes on the record, `wanted` adds `fine` (or `worth` × value) and guards within `call` get
+  `ai.arrest` (pay or fight); anyone else's turns the witness and the watch on them (feels). The same deed by the same hand
+  within `hush` ticks is a spree: only the fine grows (row `again`). Check: `deedSmoke`. Unseen: `slain` only. `payFine` (talk) squares it. Other towns learn only from news (`heard` rows) and bands with
   `word` trips (`passWord`); a heard row's `bounty` is then owed there too, so its watch comes to collect (a price on your
   head travels with the news). A guard you owe always hears you out. The party's `standing` in a town feeds `regard`
   (`talk.charm.name`): warmer or colder talk and dearer or cheaper trade. A town below `rules.places.keepIn` safety keeps

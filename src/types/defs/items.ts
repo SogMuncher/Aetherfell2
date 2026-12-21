@@ -113,6 +113,8 @@ export interface ItemDef {
   teaches?: RuneId;
   /** Notes on a recipe: picking them up teaches it. */
   recipe?: string;
+  /** How good this stuff is to make things from, on the quality ladder (a thick pelt over a thin one; default 0). */
+  grade?: number;
   /** Using it calls the nearest thing of this kind to you (a horn calls the airship); using it again sends it to the new spot. */
   calls?: ThingId;
   /** What it works as when gathering or making (an axe 'chop', a pick 'quarry', a knife 'cut', a shovel 'dig'). */

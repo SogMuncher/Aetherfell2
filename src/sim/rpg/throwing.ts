@@ -157,9 +157,9 @@ export function pickFromView(ctx: SimContext, e: Entity, id: number): ItemId | n
   return it.item.id;
 }
 
-/** A traveller taking something a place set out (or out of its store): the law sees to it, if anyone saw (sim/social/law.ts). */
+/** Anyone taking something a place set out (or out of its store): the law sees to it, if anyone saw (sim/social/law.ts). */
 export function tookFrom(ctx: SimContext, e: Entity, from: Entity, item: ItemId, count: number): void {
-  if (e.player && from.site !== undefined) ctx.emit({ type: 'took', entity: e.id, place: from.site, item, count, x: from.pos.x, y: from.pos.y, z: from.z });
+  if (from.site !== undefined) ctx.emit({ type: 'took', entity: e.id, place: from.site, item, count, x: from.pos.x, y: from.pos.y, z: from.z });
 }
 
 

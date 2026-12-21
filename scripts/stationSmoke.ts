@@ -1,7 +1,9 @@
 // Workplaces, crafters and enchanting: recipes at a bench/forge/anvil, smelting, gear made (as chosen) and mended, teaching for coin or by being watched, crafters stocking their rack, orders and rent, runes bound at an altar (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import { spawner } from './smokeKit';
-import { CONTENT, pieceOf, parseGear, withWear } from '../src/content';
+import { CONTENT, gather, halfKnown, pieceOf, parseGear, withWear, workTicks } from '../src/content';
+import { tileCode } from '../src/content/tiles';
+import { makeRng } from '../src/sim/rng';
 import { makeOf } from '../src/content/gearMakes';
 import type { Entity, RoleId } from '../src/types';
 import { addItem, bagOf, countItem } from '../src/types';
@@ -75,6 +77,33 @@ for (const raised of [false, true]) {
   const look = makeOf(CONTENT.gear, 'dagger', parseGear(CONTENT.gear, chosen)?.make ?? 0);
   check(`a dagger comes out with the cross guard and long blade chosen${where}`, look.parts.includes('guard.cross') && look.words.includes('long'), `${chosen} ${look.parts.join(',')} ${look.words.join(',')}`);
 
+  // What it is made from, where and how: masterwork bars worked with care beat crude bars rushed, at the same hand and anvil.
+  if (me.actor) me.actor.sheet.skills.craft.level = 3;
+  const daggersNow = (): string[] => bag.filter((x) => x.id.startsWith('gear:dagger:iron:')).map((x) => x.id);
+  let had = daggersNow();
+  // Graded work takes the best bars first, so only the crude ones are carried.
+  for (let k = bag.length - 1; k >= 0; k--) if (bag[k]?.id.startsWith('ironBar')) bag.splice(k, 1);
+  addItem(bag, 'ironBar^crude', 3);
+  craft('make:dagger:iron?pace=rush', 400);
+  const rushed = daggersNow().find((d) => !had.includes(d)) ?? '';
+  had = daggersNow();
+  addItem(bag, 'ironBar^masterwork', 3);
+  const steady = me.actor ? workTicks(CONTENT, CONTENT.recipes['make:dagger:iron']!, me, 1, {}) : 0;
+  const careful = me.actor ? workTicks(CONTENT, CONTENT.recipes['make:dagger:iron']!, me, 1, { pace: 'care' }) : 0;
+  craft('make:dagger:iron?pace=care', 800);
+  const cared = daggersNow().find((d) => !had.includes(d)) ?? '';
+  check(`crude bars rushed make a crude dagger, masterwork bars worked with care a masterwork one, and care takes longer${where}`, rushed.includes(':crude') && cared.includes(':masterwork') && careful > steady, `${rushed} ${cared} ${steady}/${careful}`);
+  if (me.actor) me.actor.sheet.skills.craft.level = 9;
+  addItem(bag, 'ironOre^fine', 2);
+  addItem(bag, 'peat', 1);
+  craft('ironBar', 400);
+  check(`fine ore smelted by a skilled hand at a forge gives a graded bar, named so${where}`, bag.some((x) => x.id.startsWith('ironBar^')), JSON.stringify(bag.filter((x) => x.id.startsWith('iron'))));
+  const deep = CONTENT.tiles[tileCode('deepVein')]?.yield;
+  const rng = makeRng({ rng: 7 });
+  const ore = deep ? Array.from({ length: 30 }, () => gather(CONTENT, deep, me, rng)).flat() : [];
+  check(`a deep vein gives ore of better grades than plain${where}`, ore.some((x) => x.id.includes('^fine') || x.id.includes('^masterwork')), JSON.stringify(ore.slice(0, 4)));
+  check(`a recipe with one input handled shows as half known${where}`, halfKnown(CONTENT, me).includes('loom') && !known.includes('loom'));
+
   addItem(bag, 'notes:silverBar', 1);
   run(sim, 12);
   check(`picking up notes teaches their recipe${where}`, known.includes('silverBar'));
@@ -98,6 +127,8 @@ for (const raised of [false, true]) {
     if (me.player) me.player.dialogue = null;
     return n < 0 ? `(no ${action})` : said;
   };
+  const told = ask(smith, 'hint');
+  check(`asked what goes into a recipe, the smith names its parts and the window shows it${where}`, told.includes('ore') && !!me.actor?.sheet.hinted?.length && halfKnown(CONTENT, me).includes(me.actor.sheet.hinted[0] ?? ''), told);
   addItem(bag, 'ironBar', 3);
   craft('make:dagger:iron', 6);
   const refused = !me.actor?.working;
@@ -148,7 +179,20 @@ for (const raised of [false, true]) {
   const hp = me.hp;
   craft('enchant', 400);
   Object.assign(m, was);
-  check(`a misfire spends the rune and bursts fire on you${where}`, me.actor?.weapon === 'gear:sword:iron:common:embers*2' && countItem(bag, 'rune:fire') === 0 && (me.hp < hp || (me.status.burning ?? 0) > 0), `${me.hp}/${hp} ${me.actor?.weapon}`);
+  check(`a misfire spends the rune and one shard and bursts fire on you${where}`, me.actor?.weapon === 'gear:sword:iron:common:embers*2' && countItem(bag, 'rune:fire') === 0 && (me.hp < hp || (me.status.burning ?? 0) > 0), `${me.hp}/${hp} ${me.actor?.weapon}`);
+  // A slip with spare shards keeps them; you choose how many to bind.
+  if (me.actor) me.actor.weapon = 'gear:axe:iron:common';
+  addItem(bag, 'rune:fire', 1);
+  addItem(bag, 'aetherCrystal', 3);
+  Object.assign(m, { base: 1, perLevel: 0 });
+  me.hp = me.maxHp;
+  craft('enchant', 400);
+  Object.assign(m, was);
+  const kept = countItem(bag, 'aetherCrystal');
+  addItem(bag, 'rune:fire', 1);
+  me.hp = me.maxHp;
+  craft('enchant?shards=1', 400);
+  check(`a slip keeps the spare shards, and binding one shard of three leaves two${where}`, kept === 2 && me.actor?.weapon === 'gear:axe:iron:common:embers' && countItem(bag, 'aetherCrystal') === 1, `${kept} ${me.actor?.weapon} ${countItem(bag, 'aetherCrystal')}`);
 }
 
 if (failures()) throw new Error(`${failures()} station check(s) failed`);
