@@ -140,7 +140,6 @@ export const RULES: RulesDef = {
     material: { currency: 'metal', potion: 'glass', throwable: 'clay', food: 'flesh', weapon: 'metal', armour: 'cloth', material: 'fur', key: 'metal', tool: 'wood', rune: 'stone' },
     channel: { food: 50, potion: 16 },
     doing: { food: 'eating', potion: 'drinking' },
-    steady: ['want'],
     improvised: { damage: 2, perKg: 2.2, kind: 'blunt', reach: 1.6, speed: 0.85, slowPerKg: 0.08, push: 0.6, pushPerKg: 0.25 },
     dropPitch: -0.55,
     impactSpeed: 4,

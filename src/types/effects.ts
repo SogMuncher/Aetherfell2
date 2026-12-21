@@ -70,4 +70,6 @@ export interface EffectRequest {
   spare?: FactionId;
   /** Never affects this entity (the caster of an area). */
   exclude?: number;
+  /** The slow, steady harm of a status on the body (bleeding, starving): it does not break off eating, drinking or reading. */
+  ache?: true;
 }

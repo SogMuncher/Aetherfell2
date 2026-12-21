@@ -26,6 +26,7 @@ export const statusSystem: SimSystem = (ctx: SimContext) => {
           effects: ev.effects,
           source: null,
           from: null,
+          ...(ev.at === 'self' ? { ache: true as const } : {}),
         });
       }
     }

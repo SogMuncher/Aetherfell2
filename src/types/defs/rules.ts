@@ -267,8 +267,6 @@ export interface ItemRules {
   channel: Partial<Record<ItemCategory, number>>;
   /** What you are doing while it channels, by category ('eating'); anything else is 'reading'. */
   doing: Partial<Record<ItemCategory, string>>;
-  /** Harm of these kinds (the slow ache of want) does not break off eating, drinking or reading. */
-  steady: readonly DamageKind[];
   /** How anything without fighting numbers is swung: harm grows with weight, heavy things are slow. */
   improvised: { damage: number; perKg: number; kind: DamageKind; reach: number; speed: number; slowPerKg: number; push: number; pushPerKg: number };
   /** G: looking further down than this pitch (-1..1) sets the held item at your feet; otherwise it is thrown. */

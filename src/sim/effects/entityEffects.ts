@@ -84,7 +84,6 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   // 2 + 3. Material reactions and statuses.
   let dmg = 0;
   let hurt = false;
-  let jolt = false;
   // Harm a limb can take from this blow (only blows from somewhere, of kinds that cut), the most it could have been, how well it severs.
   const limb = { harm: 0, gap: 0, sever: 0 };
   for (const eff of friendly(ctx, src, e) ? r.effects.filter((f) => !harms(ctx, f)) : r.effects) {
@@ -94,7 +93,6 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         // God mode (a debug cheat) shrugs off every kind of harm.
         if (!def.health || downed || e.player?.cheats?.god) break;
         hurt = true;
-        if (!content.rules.items.steady.includes(eff.kind)) jolt = true;
         const g = piece();
         const raw = eff.amount * scale * mult * (mat?.resist[eff.kind] ?? 1) * (g?.armour.resist[eff.kind] ?? 1) * statusWeakness(content, e.status, eff.kind);
         let d = src?.player?.cheats?.oneHit ? raw + 1e4 : raw;
@@ -217,8 +215,8 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   }
   if (dmg <= 0) return;
   e.hp -= dmg;
-  // A slow ache (rules.items.steady) does not break off eating or reading.
-  if (!jolt && e.actor?.using) e.actor.using.hp -= dmg;
+  // A status's slow ache does not break off eating or reading; a blow does.
+  if (r.ache && e.actor?.using) e.actor.using.hp -= dmg;
   if (def.bleeds) {
     const b = ctx.content.rules.bleed;
     coatUnder(ctx, e, { target: { kind: 'entity', id: e.id }, effects: [{ type: 'coat', liquid: 'blood', amount: Math.min(b.most, dmg * b.perDamage) }], source: null, from: null });
