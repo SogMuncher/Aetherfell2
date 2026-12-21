@@ -6,6 +6,14 @@ import { PALETTES } from './palettes';
 const own = (slot: string): readonly string[] => LOOKS.player?.colors[slot] ?? [];
 
 export const MAKING: MakingRules = {
+  // Each leans the body one way and the bag another, so friends set out as a team with different strengths.
+  origins: {
+    roadborn: { name: 'Roadborn', about: 'Raised on the roads between towns: no leaning, a little of everything.', stats: {}, kit: [{ id: 'bread', count: 1 }, { id: 'coin', count: 6 }] },
+    farmstead: { name: 'Farmstead', about: 'Fields and haystacks: strong arms, slow to learn letters.', stats: { might: 2, will: -1 }, kit: [{ id: 'bread', count: 4 }, { id: 'sickle', count: 1 }] },
+    hillfolk: { name: 'Hill folk', about: 'Cliffs and crags: sure-footed and quick, with a rope always to hand.', stats: { grace: 2, might: -1 }, kit: [{ id: 'rope', count: 1 }, { id: 'oilFlask', count: 1 }] },
+    cloister: { name: 'Cloister', about: 'Books and quiet halls: a strong will, soft hands.', stats: { will: 2, might: -1 }, kit: [{ id: 'runeShard', count: 1 }, { id: 'healingDraught', count: 1 }] },
+    marketward: { name: 'Market ward', about: 'A city\'s stalls and alleys: a fuller purse, little toughness.', stats: { might: -1, grace: 1 }, kit: [{ id: 'coin', count: 40 }, { id: 'spicedCider', count: 2 }] },
+  },
   picks: 2,
   boost: 2,
   weapons: ['gear:sword:iron:common', 'gear:axe:iron:common', 'gear:spear:iron:common', 'gear:dagger:iron:common', 'gear:halberd:iron:common', 'gear:hammer:bronze:crude', 'gear:staff:oak:common'],

@@ -60,8 +60,8 @@ export interface CraftDef {
   air: { base: number; span: number; speed: number; calm: number; top: number };
   /** Its keel stays this far above the ground; resting this low it is moored (the wind leaves it be). */
   clearance: number;
-  /** Called (a horn): cruises this high over the ground, then settles within `near` m of the caller. */
-  called: { cruise: number; near: number };
+  /** Called (a horn): cruises this high over the ground, then settles within `near` m of the caller; a new one's first call brings it from its builder's yard `from` m off. */
+  called: { cruise: number; near: number; from: number };
   /** Walkways between its decks, for crews (content/shipWalk.ts). */
   walk?: DeckWalk;
 }
@@ -99,6 +99,8 @@ export interface StationDef {
 
 /** A flying craft's state (its pose is the entity's pos, z and angle). */
 export interface CraftData {
+  /** Its horn's mark (`skyHorn#<deed>`): only a horn bearing it calls this ship. */
+  deed?: string;
   /** Where its cells are kept in the 3D layer (store coordinates of its box corner). */
   anchor: { x: number; y: number; z: number };
   vel: Vec2;
@@ -120,9 +122,9 @@ export interface RideData {
   face: number;
 }
 
-/** A chain from a thing to a point aboard a craft: at most `len` long. `top` is where that point is in the world now (set each tick). */
+/** A chain from a thing to a point aboard a craft (or, with no `craft`, tied fast at x, y, z in the world: a rope over an edge): at most `len` long. `top` is where that point is in the world now (set each tick). */
 export interface TetherData {
-  craft: number;
+  craft?: number;
   x: number;
   y: number;
   z: number;

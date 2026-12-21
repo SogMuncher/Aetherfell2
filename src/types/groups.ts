@@ -25,12 +25,14 @@ export interface JourneyDef {
   ashore?: readonly string[];
   /** Game hours they stay once there. */
   stay: readonly [number, number];
-  /** Places whose safety is below this are on guard (raided lately): the group looks elsewhere. */
+  /** Places whose safety is below this are on guard (raided lately): the group looks elsewhere, and turns back if it finds one so on arriving. */
   wary?: number;
   /** How much of each need being there eases (0..1). */
   eases: Readonly<Record<string, number>>;
   /** Hunting: how much each need of a robbed prey grows. */
   robs?: Readonly<Record<string, number>>;
+  /** Hunting: share of a robbed prey's cargo carried off (the town it was bound for goes without). */
+  takes?: number;
   /** Chance, far from anyone, that it goes badly: a group counted by heads loses one or two, any other is lost whole (hunting: the chance the prey is). */
   risk: number;
   /** Notes left on the place's record on getting there (content/places.ts): `note` when it goes well, `fails` when it does not. */
@@ -40,8 +42,12 @@ export interface JourneyDef {
   raid?: string;
   /** It carries word: the bad deeds heard of at one stop told at the next (rules.law). */
   word?: true;
-  /** Goods it sets out carrying (rolled from `goods`: `stacks` kinds, `count` of each), sold to the place's folk there; far off they go into its store. */
+  /** Goods it sets out carrying (`stacks` kinds of `goods`, `count` of each, from its home town's stores: sim/groupGoods.ts), sold to the place's folk there; far off they go into its store. */
   cargo?: { goods: readonly ItemId[]; stacks: readonly [number, number]; count: readonly [number, number] };
+  /** Days apart: no two groups on this journey bound for one place at once, nor one where its `note` was left fewer than this many days ago. */
+  apart?: number;
+  /** Goes where most folk are: bigger places weigh more against distance (by area). */
+  draw?: true;
   /** What it buys there from the place's folk with what it took for its goods. */
   buys?: readonly ItemId[];
   /** Hunting: only prey within this many metres of where it sets off. */
@@ -173,6 +179,8 @@ export interface GroupRules {
   /** Ticks between looks at every group (legs, arrivals, who comes near). */
   every: number;
   ways: Readonly<Record<string, GroupWayRules>>;
+  /** Share of each kind of goods in its home town's stores a group may carry off as cargo (the town keeps the rest). */
+  spare: number;
   /** Most people of all groups about at once (a ship's company, a band's members), the nearest groups first: what costs, not how many groups. */
   bodies: number;
   /** A place raid near a traveller comes from a raider group within `reach` of it; one bound for a place with a traveller within `near` leaves it to the live raid. */

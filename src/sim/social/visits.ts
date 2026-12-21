@@ -3,6 +3,7 @@ import type { Entity, SimContext } from '../../types';
 import { bagOf, countItem } from '../../types';
 import { fillText, itemDef } from '../../content';
 import { barter, tradeView } from './trade';
+import { dearAt } from '../stores';
 
 const nameOf = (ctx: SimContext, id: string): string => itemDef(ctx.content, id)?.name ?? id;
 
@@ -48,7 +49,8 @@ function deal(ctx: SimContext, e: Entity): void {
   }
   for (const id of d.buys) {
     const g = v.goods.find((o) => o.id === id && o.count > 0);
-    if (!g || g.ask > countItem(bagOf(e), coin) || countItem(bagOf(e), id) >= 4) continue;
+    // Never what the place is short of itself (a hungry town's bread).
+    if (!g || g.ask > countItem(bagOf(e), coin) || countItem(bagOf(e), id) >= 4 || dearAt(ctx.state, ctx.content, s, id) > 1) continue;
     say(e, fillText(pick(T.visit.ask), { item: nameOf(ctx, id) }));
     say(s, barter(ctx, s, e, [{ id: coin, count: Math.ceil(g.ask) }], [{ id, count: 1 }]));
     return;

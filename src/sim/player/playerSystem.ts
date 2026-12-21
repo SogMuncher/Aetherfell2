@@ -140,7 +140,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.cooldown = 4;
       const target = pickInFront(ctx, e, 2.6, (o) => {
         const od = thingDef(content, o.def);
-        return !!od.talk || !!od.container || !!od.use || (!!od.portal && !od.portal.walk) || !!od.station || !!od.store || !!o.item || (o.player?.downed ?? 0) > 0;
+        return !!od.talk || !!od.container || !!od.use || (!!od.portal && !od.portal.walk) || !!od.station || !!od.store || !!o.item || !!o.player;
       });
       // The first thing in the way: a raised tile, or a cell of the 3D layer between your knees and your head.
       let tx = Math.floor(e.pos.x + cos * 1.2);
@@ -198,10 +198,11 @@ function wake(ctx: SimContext, e: Entity): void {
   const town = friend ? undefined : nearestTown(ctx, e);
   const at = friend ? friend.pos : (town?.at ?? p.respawn);
   e.pos.x = at.x;
+  const wokeHome = !friend && town?.home !== undefined;
   e.pos.y = at.y;
   e.prev.x = e.pos.x;
   e.prev.y = e.pos.y;
-  e.z = e.prevZ = friend ? friend.z : ctx.tiles.ground(e.pos.x, e.pos.y) + 1;
+  e.z = e.prevZ = friend ? friend.z : wokeHome && town?.home !== undefined ? ctx.state.volume.standAt(at.x, at.y, Math.max(town.home, ctx.tiles.ground(at.x, at.y)), 1.8) : ctx.tiles.ground(e.pos.x, e.pos.y) + 1;
   e.vz = 0;
   e.hp = Math.round(e.maxHp * 0.6);
   e.status = {};
@@ -212,11 +213,21 @@ function wake(ctx: SimContext, e: Entity): void {
   ctx.emit({ type: 'notice', player: e.id, text: `You ${where}, aching but alive. Your bag lies where you fell.` });
 }
 
-/** The square of the peopled place the party has found that lies nearer where you fell than the road you set out from. */
-function nearestTown(ctx: SimContext, e: Entity): { at: { x: number; y: number }; name: string } | undefined {
+/**
+ * Where you come to: the home you made in this world (bed or hearth set down, `state.homes`), else the square of the
+ * peopled place the party has found that lies nearer where you fell than the road you set out from.
+ */
+function nearestTown(ctx: SimContext, e: Entity): { at: { x: number; y: number }; name: string; home?: number } | undefined {
   const p = e.player;
   if (!p) return undefined;
-  let best: { at: { x: number; y: number }; name: string } | undefined;
+  let home: { at: { x: number; y: number }; name: string; home?: number } | undefined;
+  let hd = Infinity;
+  for (const h of ctx.state.homes ?? []) {
+    const d = Math.hypot(h.x - e.pos.x, h.y - e.pos.y);
+    if (h.realm === ctx.state.realm && h.owners.includes(p.peerId) && d < hd) [home, hd] = [{ at: { x: h.x, y: h.y }, name: 'your home', home: h.z }, d];
+  }
+  if (home) return home;
+  let best: { at: { x: number; y: number }; name: string; home?: number } | undefined;
   let bestD = Math.hypot(p.respawn.x - e.pos.x, p.respawn.y - e.pos.y);
   for (const l of ctx.state.locations) {
     const sq = l.landmarks?.square;

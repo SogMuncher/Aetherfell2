@@ -110,7 +110,7 @@ export interface PlaceRules {
   forget: number;
   /** A new store's silver, for each of the folk it keeps. */
   purse: number;
-  /** Newcomers: a place at least this safe takes in one newcomer to an empty seat with this chance a day, `each` more for every other empty seat (empty houses draw families). */
+  /** Newcomers: a place takes in one newcomer to an empty seat with this chance a day (less below `safety`, by how safe it feels), `each` more for every other empty seat (empty houses draw families). */
   settle: { safety: number; perDay: number; each: number };
   /** Below this safety its folk keep indoors by day (the rain routine). */
   keepIn: number;
@@ -139,6 +139,8 @@ export interface GoodsRules {
   unseen: number;
   /** How much hungrier each of its folk get when the larder runs dry (they go hunting). */
   pang: number;
+  /** Portions of food a townsperson keeps about them to eat; more they carry to the store. */
+  own: number;
   /** Prices: ((wanted + 1) / (had + 1)) ^ bite, held within `price`. */
   bite: number;
   price: [number, number];

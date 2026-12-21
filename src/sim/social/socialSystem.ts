@@ -1,7 +1,8 @@
 import type { DialogueOption, DialogueView, Entity, SimContext, SimSystem } from '../../types';
 import { submenu } from './topics';
 import { moodWord, regard, reply } from './answers';
-import { partyChoice, partyOptions } from './party';
+import { handWords, partyChoice, partyOptions, payHands } from './party';
+import { friendChoice, friendDeal, friendView } from './friendTrade';
 import { barter, tradeView } from './trade';
 import { visitDeals } from './visits';
 import { serviceAnswer, serviceOptions } from './services';
@@ -23,6 +24,10 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     if (u.entity === null) continue;
     const npc = state.entities.get(u.entity);
     const pl = state.entities.get(u.player);
+    if (npc?.player && pl?.player && npc !== pl && !npc.dead && !npc.player.downed) {
+      pl.player.dialogue = friendView(ctx, npc, pl);
+      continue;
+    }
     if (!npc?.npc || npc.dead || !pl?.player) continue;
     const mood = folkMood(ctx, npc, pl);
     const shun = mood < -0.5 ? 'Keep away from me, murderer!' : shunned(ctx, npc, pl);
@@ -50,6 +55,13 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     }
     if (npc.ai) npc.ai.think = Math.max(npc.ai.think, 10);
     const deal = p.input.barter;
+    if (npc.player) {
+      if (deal) p.dialogue = friendView(ctx, npc, pl, friendDeal(ctx, npc, pl, deal.give, deal.take) || p.dialogue.text);
+      const fc = p.input.choice;
+      const fo = fc === null ? undefined : p.dialogue.options[fc];
+      if (fo) p.dialogue = friendChoice(ctx, npc, pl, fo.action);
+      continue;
+    }
     if (deal && p.dialogue.trade) {
       const said = barter(ctx, npc, pl, deal.give, deal.take);
       if (said) ctx.emit({ type: 'say', speaker: npc.id, text: said });
@@ -66,6 +78,7 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     p.dialogue = next;
   }
   visitDeals(ctx);
+  payHands(ctx);
 };
 
 /** Lines of the conversation kept for the window. */
@@ -117,13 +130,14 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   opts.push({ label: ask.trade, action: 'trade' });
   if (pl) opts.push(...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
-  opts.push(...partyOptions(ctx, npc, pl ? folkMood(ctx, npc, pl) : 0));
+  if (pl) opts.push(...partyOptions(ctx, npc, pl, folkMood(ctx, npc, pl)));
   opts.push({ label: ask.farewell, action: 'farewell' });
   return opts;
 }
 
 function openDialogue(ctx: SimContext, npc: Entity, pl: Entity): DialogueView {
-  const text = greeting(ctx, npc, pl);
+  const hand = handWords(ctx, npc);
+  const text = hand ? `${greeting(ctx, npc, pl)} ${hand}` : greeting(ctx, npc, pl);
   return { ...view(ctx, npc, pl, text, optionsFor(ctx, npc, pl)), log: [`${npc.npc?.name ?? 'Villager'}: ${text}`] };
 }
 
