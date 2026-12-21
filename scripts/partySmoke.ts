@@ -1,4 +1,4 @@
-// Party: townsfolk join for a fee, follow and fight with the travellers, and carry and wear what they are given (ground and 3D floor).
+// Party: townsfolk join for a wage, are paid at dawn and go home unpaid, follow and fight with the travellers, and carry and wear what they are given (ground and 3D floor).
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import { spawner } from './smokeKit';
 import { CONTENT, thingDef } from '../src/content';
@@ -7,7 +7,6 @@ import type { Entity } from '../src/types';
 import { addItem, bagOf, countItem } from '../src/types';
 
 const coin = CONTENT.rules.currency;
-const fee = CONTENT.rules.hireFee;
 const wears = thingDef(CONTENT, 'villager').wears ?? [];
 const armour = Object.entries(CONTENT.items).find(([, d]) => d.armour && wears.includes(d.armour.region))?.[0] ?? '';
 
@@ -38,12 +37,36 @@ for (const raised of [false, true]) {
   };
 
   bagOf(me).splice(0, bagOf(me).length);
-  addItem(bagOf(me), coin, fee - 1);
   talk('hire');
-  check(`without the fee they will not join${where}`, v.faction !== me.faction && countItem(bagOf(me), coin) === fee - 1);
-  addItem(bagOf(me), coin, 1);
+  check(`without the fee they will not join${where}`, v.faction !== me.faction);
+  addItem(bagOf(me), coin, 500);
   talk('hire');
-  check(`for the fee a townsperson joins the party${where}`, v.faction === me.faction && countItem(bagOf(me), coin) === 0, v.faction);
+  const fee = 500 - countItem(bagOf(me), coin);
+  const wage = v.npc?.hired?.wage ?? 0;
+  check(`for a few days' wage a townsperson joins the party${where}`, v.faction === me.faction && fee > 0 && wage > 0 && v.npc?.hired?.by === me.player?.peerId, `${v.faction} fee ${fee} wage ${wage}`);
+  // A skilled hand asks more than a raw one.
+  const raw = wage;
+  for (const sk of Object.values(v.actor?.sheet.skills ?? {})) sk.level += 2;
+  talk('gear');
+  check(`a hand's wage stays as agreed when hired${where}`, (v.npc?.hired?.wage ?? 0) === raw);
+  // Each dawn the wage leaves your purse.
+  const purse = countItem(bagOf(me), coin);
+  s.weather.day += 1;
+  calm(21);
+  check(`a hand is paid a day's wage at dawn${where}`, countItem(bagOf(me), coin) === purse - wage, `${purse} -> ${countItem(bagOf(me), coin)} (wage ${wage})`);
+  // One traveller can lead only a few.
+  const more: Entity[] = [];
+  for (let i = 0; i < CONTENT.rules.hire.most + 1; i++) {
+    const o = spawn('villager', me.pos.x - 1.5 - i, me.pos.y + 1, { ...at, npc: { name: `Hand${i}`, role: 'farmer', home: { x: me.pos.x, y: me.pos.y }, haunts: {}, locationId: 999, questId: null, stock: [] } });
+    s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: o.id });
+    run(sim, 1);
+    const k = me.player?.dialogue?.options.findIndex((op) => op.action === 'hire') ?? -1;
+    run(sim, 1, () => ({ choice: k }));
+    more.push(o);
+  }
+  const led = [v, ...more].filter((o) => o.faction === me.faction).length;
+  check(`a traveller leads only so many hands${where}`, led === CONTENT.rules.hire.most, `${led} led, most ${CONTENT.rules.hire.most}`);
+  for (const o of more) s.entities.delete(o.id);
 
   // Gear: a piece from your bag goes onto them; bread goes into their bag and back out.
   addItem(bagOf(me), armour, 1);
@@ -96,6 +119,18 @@ for (const raised of [false, true]) {
   me.pos.y = me.prev.y = v.pos.y;
   talk('dismiss');
   check(`a party member can be let go${where}`, v.faction === CONTENT.rules.factions.folk, v.faction);
+
+  // Unpaid, a hand grumbles and then goes home, and the story of it goes with them.
+  addItem(bagOf(me), coin, 500);
+  talk('hire');
+  bagOf(me).splice(0, bagOf(me).length);
+  let grumbled = false;
+  for (let d = 0; d < CONTENT.rules.hire.unpaid; d++) {
+    s.weather.day += 1;
+    for (const ev of run(sim, 21)) grumbled ||= ev.type === 'say' && ev.speaker === v.id;
+  }
+  check(`an unpaid hand grumbles, then leaves the party${where}`, grumbled && v.faction === CONTENT.rules.factions.folk && !v.npc?.hired, v.faction);
+  check(`they carry home the news that they were not paid${where}`, (v.ai?.news ?? []).some((n) => n.did === 'unpaid' && n.doer === me.id), JSON.stringify(v.ai?.news?.map((n) => n.did)));
 }
 
 // Two travellers in the underworld: the one who stays down too long comes to beside the friend still standing, not at

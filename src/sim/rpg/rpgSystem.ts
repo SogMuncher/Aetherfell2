@@ -1,4 +1,5 @@
 import type { Entity, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
+import { hangRope } from './ropes';
 import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
 import { fillText, isDisabled, itemDef, kindCount, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
@@ -246,8 +247,12 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
     ctx.emit({ type: 'notice', player: e.id, text: def.channel ? `${def.name}: hold still…` : `Used ${def.name.toLowerCase()}.` });
     return;
   }
+  if (def.hangs) {
+    hangRope(ctx, e, id, def.hangs);
+    return;
+  }
   if (def.calls) {
-    ctx.state.queues.calls.push({ thing: def.calls, x: e.pos.x, y: e.pos.y, by: e.id });
+    ctx.state.queues.calls.push({ thing: def.calls, x: e.pos.x, y: e.pos.y, by: e.id, horn: id });
     ctx.emit({ type: 'call', entity: e.id, x: e.pos.x, y: e.pos.y });
     ctx.emit({ type: 'notice', player: e.id, text: `You blow the ${def.name.toLowerCase()}.` });
     return;

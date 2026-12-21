@@ -3,7 +3,7 @@ import { check, failures, openSpot, world } from './matterKit';
 import { aboard } from '../src/sim/craft/craftMotion';
 import { CONTENT, thingDef } from '../src/content';
 import type { Entity, InputSnapshot } from '../src/types';
-import { emptyInput } from '../src/types';
+import { addItem, emptyInput, unbound } from '../src/types';
 import { TILES } from '../src/content/tiles';
 
 
@@ -16,6 +16,7 @@ const run = (ticks: number, input?: (i: number) => Partial<InputSnapshot>): void
     sim.step();
   }
 };
+addItem(me.actor?.inventory ?? [], 'skyHorn', 1);
 run(1, () => ({ useItem: 'skyHorn' }));
 const ship = [...s.entities.values()].find((e) => e.craft);
 if (!ship?.craft) throw new Error('no ship');
@@ -230,7 +231,8 @@ run(5);
 const out0 = anchor.aboard !== ship.id;
 me.pos.x += 60;
 me.z = sim.tiles.ground(me.pos.x, me.pos.y);
-run(1, () => ({ useItem: 'skyHorn' }));
+const horn = (me.actor?.inventory ?? []).find((x) => unbound(x.id) === 'skyHorn')?.id ?? '';
+run(1, () => ({ useItem: horn }));
 run(60);
 const fa = cd.fittings.find((f) => f.thing === 'shipAnchor')?.at ?? [0, 0, 0];
 const back = al(anchor);

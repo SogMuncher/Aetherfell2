@@ -166,7 +166,7 @@ if (v) {
     me.pos = { x: seller.pos.x + 1, y: seller.pos.y };
     me.z = seller.z;
     // One who puts chores first (likes are rolled per person, and one who'd rather stand about may never get to it).
-    if (seller.ai.likes) seller.ai.likes['chores'] = 9;
+    if (seller.ai?.likes) seller.ai.likes['chores'] = 9;
     addItem(bagOf(me), 'bread', 6);
     barter(ctx, seller, me, [{ id: 'bread', count: 6 }], []);
     const inBag = countItem(bagOf(seller), 'bread');

@@ -29,7 +29,8 @@ export interface SimQueues {
   /** `passage`: walked through a passage; its twin is met (raised if need be) in the other realm and the party walks on. */
   travel: { to: RealmId; x: number; y: number; by: number; wiped?: boolean; magic?: boolean; z?: number; passage?: PassageRef }[];
   /** Things called to a spot (a horn calling the airship): their own system answers. Cleared at the end of the tick. */
-  calls: { thing: ThingId; x: number; y: number; by: number }[];
+  /** `horn`: the item blown (its `#deed` names the one craft it calls; none: the nearest of the kind, for cheats and checks). */
+  calls: { thing: ThingId; x: number; y: number; by: number; horn?: ItemId }[];
   /** What happened to the land's places this tick, for their records (sim/places). Cleared once applied. */
   places: PlaceNote[];
 }
