@@ -97,6 +97,17 @@ export function purseOf(state: SimState, c: Content, place: number): number {
   return n;
 }
 
+/** A place's wealth: the silver in its stores against what they were founded with (1 as founded, 1 where no store stands yet). */
+export function wealthOf(state: SimState, c: Content, place: number): number {
+  let n = 0;
+  let base = 0;
+  for (const e of storesOf(state, c, place)) {
+    n += countItem(e.stored ?? [], c.rules.currency);
+    base += e.founded ?? 0;
+  }
+  return base > 0 ? n / base : 1;
+}
+
 /** Takes up to `n` of a thing out of a place's stores (fullest first); returns how many came out. */
 export function takeFrom(state: SimState, c: Content, place: number, id: ItemId, n: number): number {
   let got = 0;

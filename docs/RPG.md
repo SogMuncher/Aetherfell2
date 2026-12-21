@@ -169,7 +169,7 @@
   effects from `content/cheats.ts` ZAPS, so creatures, tiles and 3D cells all react.
 
 - Town records (`sim/places/`, `types/places.ts`, rows in `content/places.ts`, `rules.places`): `state.ledger.books[locId]`
-  holds a land place's purse, safety, the party's standing there, empty seats and its last few events. Systems queue
+  holds a land place's purse, safety, each traveller's standing there (`standing[name]`, `standingOf`; a player's deed puts `share.of` of it on friends within `share.reach`), empty seats and its last few events. Systems queue
   `state.queues.places` notes (raids `RaidDef.note`, sky calls `VoyageDef.note`, lost errands, deaths and their killers,
   quests done); `placeSystem` applies them and mends safety/standing every `every` ticks. Made on first event, host
   only, saved with the land realm, never on the wire. A safe place gives an empty seat to a newcomer (`settle`: the seat
@@ -222,6 +222,7 @@
   A raid within a `wards` journey's range (patrol, hunt) still falls, and the band makes for it (`answer`): up close it
   treks to the nearest raider and its guards fight; `hunt` goes after a raider band
   within `reach` of home (`bandBroken` when caught). A `storms` sky journey sends its hands ashore on `ai.raid`.
+- Wealth (`wealthOf` in sim/stores.ts): silver in a place's stores / what they were `founded` with. Folk say lean/flush times (`talk.town`), newcomers settle times it (`rules.places.wealth`), `rich` journeys (raids) weigh by it. The watch offers a friend's fine to pay (`payFor`, row `paidFor`) or turns on a pointed-out friend (`pointOut`, row `pointed`).
 - Town law (`sim/social/law.ts`, `sim/witness.ts`, `sim/whose.ts`, `rules.law.crimes`, place rows `murdered/thieved/vandal/arson/trespass/fined/slain/paid/heard*`):
   one row per deed by what the law hears (`on`: kill its folk, take a thing with its `site`, break or burn its property,
   use a thing of its that `claims` a home, i.e. lie in its bed). Property: anything with `site` (chest/pantry/body spills keep
