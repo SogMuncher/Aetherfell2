@@ -94,6 +94,15 @@ for (const raised of [false, true]) {
   check('making: chosen weapon in hand and keepsake in the bag', e.actor?.weapon === mk.weapons[1] && !!e.actor?.inventory.some((s) => s.id === mk.keepsakes[0]), e.actor?.weapon ?? '');
   const worn = Object.values(e.worn ?? {});
   check('making: the armour class is worn, every piece crude, glider kept', (mk.armours[armour]?.worn ?? []).every((id) => worn.includes(id) && id.endsWith(':crude')) && worn.includes('glider'), worn.join(' '));
+  // Where you come from leans the body and fills the bag differently: two friends from two homes set out unlike each other.
+  const [o1, o2] = Object.keys(mk.origins).filter((k) => Object.keys(mk.origins[k]?.stats ?? {}).length > 0);
+  const from = (origin: string | undefined): Entity => previewTraveller(CONTENT, { origin, skills: [], weapon: mk.weapons[0] ?? '', armour, keepsake: mk.keepsakes[0] ?? '', look });
+  const a1 = from(o1);
+  const a2 = from(o2);
+  const st = (x: Entity): string => JSON.stringify(sheetOf(x).stats);
+  const kitOk = (x: Entity, o: string | undefined): boolean => (mk.origins[o ?? '']?.kit ?? []).every((k) => (x.actor?.inventory ?? []).some((i) => i.id === k.id));
+  check('making: where you come from shifts might, grace and will and adds what you bring from home', st(a1) !== st(a2) && st(a1) !== st(plain) && kitOk(a1, o1) && kitOk(a2, o2), `${st(a1)} ${st(a2)}`);
+  check('making: every origin\'s kit exists', Object.values(mk.origins).every((o) => o.kit.every((k) => itemDef(CONTENT, k.id))));
   check('making: unknown choices fall back to the plain kit', plain.actor?.weapon === CONTENT.rules.start.wield && !plain.actor?.inventory.some((s) => s.id === 'nope'), plain.actor?.weapon ?? '');
   const l = e.player?.look;
   check('making: the look is kept, but only to what is offered', l?.shape === 3 && l.wide === mk.wide[mk.wide.length - 1] && l.colors.skin === mk.colors.skin?.[1] && !l.colors.hair && l.features.join() === 'beard', JSON.stringify(l));

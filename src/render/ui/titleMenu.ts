@@ -1,4 +1,4 @@
-// The title screen: name, new journey or continue, host or join a friend, and the key list.
+// The title screen: name, which save slot, new journey or continue, host or join a friend, and the key list.
 import type { Entity, Making } from '../../types';
 import type { MenuAction } from './uiTypes';
 import { esc } from './pieces';
@@ -24,13 +24,23 @@ const KEYS: readonly string[] = [
   '<kbd>Esc</kbd>/<kbd>O</kbd> settings and debug cheats · <kbd>Esc</kbd> also closes windows and leaves a conversation',
 ];
 
-/** Fills the title menu panel and wires its buttons. */
-export function buildTitleMenu(menuEl: HTMLElement, hasSave: boolean, openSettings: () => void, onMenu: (a: MenuAction, name: string, code: string, making?: Making) => void, preview: (m: Making) => Entity): void {
+/** The slot picked last time (kept beside the name; the game's saves read it too). */
+function pickedSlot(n: number): number {
+  const v = Number(localStorage.getItem('aetherfell2.slot'));
+  return v >= 1 && v <= n ? Math.floor(v) : 1;
+}
+
+/** Fills the title menu panel and wires its buttons. `slots`: each save slot's line, null where empty. */
+export function buildTitleMenu(menuEl: HTMLElement, slots: readonly (string | null)[], openSettings: () => void, onMenu: (a: MenuAction, name: string, code: string, making?: Making) => void, preview: (m: Making) => Entity): void {
   const params = new URLSearchParams(location.search);
   const code = params.get('join') ?? '';
+  const picked = pickedSlot(slots.length);
+  const hasSave = slots[picked - 1] != null;
+  const slotRow = slots.map((s, i) => `<button data-slot="${i + 1}" class="${i + 1 === picked ? 'on' : ''}">${i + 1}: ${esc(s ?? 'empty')}</button>`).join('');
   menuEl.innerHTML = `
     <h1>Aetherfell</h1><div class="sub">— the second journey —</div>
     <div class="row">Name <input id="af-name" maxlength="16" value="${esc(localStorage.getItem('aetherfell2.name') ?? 'Wanderer')}"></div>
+    <div class="row">World ${slotRow}</div>
     <div class="row"><button data-a="solo">New journey</button>${hasSave ? '<button data-a="continue">Continue</button>' : ''}<button data-a="host">Host co-op</button><button data-settings>Settings</button></div>
     <div class="row">Friend's code <input id="af-code" maxlength="8" value="${esc(code)}" placeholder="ABCD12"> <button data-a="join">Join</button></div>
     <div class="keys">${KEYS.map((k) => `<div>${k}</div>`).join('')}</div>`;
@@ -41,6 +51,15 @@ export function buildTitleMenu(menuEl: HTMLElement, hasSave: boolean, openSettin
   press('#af-code', 'button[data-a=join]');
   press('#af-name', 'button[data-a=solo]');
   menuEl.querySelector('button[data-settings]')?.addEventListener('click', () => openSettings());
+  // A new journey in a full slot replaces that world (its last save stays as the slot's backup until the next save).
+  menuEl.querySelectorAll<HTMLButtonElement>('button[data-slot]').forEach((b) => b.addEventListener('click', () => {
+    try {
+      localStorage.setItem('aetherfell2.slot', b.dataset.slot ?? '1');
+    } catch {
+      /* storage may be blocked */
+    }
+    buildTitleMenu(menuEl, slots, openSettings, onMenu, preview);
+  }));
   menuEl.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
     b.addEventListener('click', () => {
       const a = b.dataset.a as MenuAction | undefined;
@@ -63,7 +82,7 @@ export function buildTitleMenu(menuEl: HTMLElement, hasSave: boolean, openSettin
       }
       // A new traveller is made first; continuing goes straight on.
       if (a === 'continue') onMenu(a, name, c);
-      else buildMaking(menuEl, name, preview, (m) => (m ? onMenu(a, name, c, m) : buildTitleMenu(menuEl, hasSave, openSettings, onMenu, preview)));
+      else buildMaking(menuEl, name, preview, (m) => (m ? onMenu(a, name, c, m) : buildTitleMenu(menuEl, slots, openSettings, onMenu, preview)));
     });
   });
 }

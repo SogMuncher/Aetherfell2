@@ -53,6 +53,7 @@ import { THINGS } from './things';
 import { MADE_ART, MADE_THINGS } from './thingsMade';
 import { STATION_ART, STATION_THINGS } from './stations';
 import { RECIPES } from './recipes';
+import { TRAVEL_RECIPES } from './recipesTravel';
 import { CRAFT_GROUPS } from './craftGroups';
 import { gearRecipes, recipeNotes } from './gearRecipes';
 import { pieceItems } from './pieces';
@@ -100,7 +101,7 @@ export { actorHandling, chargeTicks, feelAt, handlingOf, thrownDamage, tunedValu
 export { aimAngle, blendShape, dirAngle, dirBlend, dragAngle, dragLook, lookDrag, nearestDir, rowAt, thrustShare, valueAt, wrapAngle } from './swingAngle';
 
 /** Every definition in the game, in one object. */
-const ALL_RECIPES = { ...RECIPES, ...gearRecipes(GEAR) };
+const ALL_RECIPES = { ...RECIPES, ...TRAVEL_RECIPES, ...gearRecipes(GEAR) };
 const ALL_THINGS = { ...THINGS, ...TOWN_THINGS, ...MADE_THINGS, ...STATION_THINGS };
 
 export const CONTENT: Content = {

@@ -155,6 +155,8 @@ const pilgrims = list.find((b) => b.kind === 'pilgrims' && !b.lost);
 const site = sim.state.locations.filter((x) => CONTENT.journeys.pilgrimage?.sites?.includes(x.kind)).sort((a, b) => Math.hypot(a.pos.x - me.pos.x, a.pos.y - me.pos.y) - Math.hypot(b.pos.x - me.pos.x, b.pos.y - me.pos.y))[0];
 if (pilgrims && site) {
   for (const b of list) if (b !== pilgrims) far(b);
+  // A set hour, so how long the checks above ran can't move the rite (one moment near noon loses a pilgrim).
+  while (sim.state.tick < 4000) run(sim, 1);
   me.pos = { x: site.pos.x + 20, y: site.pos.y + 20 };
   for (let t = 0; t < 20 * 30 && !sim.tiles.loaded(site.pos.x, site.pos.y); t++) run(sim, 1);
   // Nothing lives there now (what keeps a place fighting them is the brains' own business, tested with fights).
