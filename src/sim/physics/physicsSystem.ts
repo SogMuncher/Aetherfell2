@@ -6,6 +6,7 @@ import { impacts, shotMagic } from './impacts';
 import { separateBodies } from './separate';
 import { drift, stirWater } from '../splash';
 import { slideAt } from '../footing';
+import { weightAt } from '../hearts';
 
 export const MAX_STEP = 0.55;
 /** Knockback left after each tick (it fades in about a third of a second). */
@@ -294,7 +295,7 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
   // Vertical. Gliders sink slowly; the player system sets their fall speed.
   const floor = floorUnder(tiles, vol, e, d);
   // Gliders, climbers (on a chain), flying creatures and flyers (a debug cheat) steer their own climb and fall.
-  if (!e.player?.gliding && !e.player?.climbing && !e.crew?.climb && !e.crew?.down && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * dt;
+  if (!e.player?.gliding && !e.player?.climbing && !e.crew?.climb && !e.crew?.down && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * weightAt(ctx.state, ctx.content, e.pos.x, e.pos.y) * dt;
   const z0 = e.z;
   e.z += e.vz * dt;
   stirWater(ctx, e, d, z0);

@@ -7,7 +7,7 @@ import { hit, sheetOf, spawner } from './smokeKit';
 import { previewTraveller } from '../src/sim';
 
 const body = (t: ThingDef | undefined): string => JSON.stringify([t?.body, t?.health, t?.actor?.speed, t?.wears]);
-const kinds = Object.values(CONTENT.things).filter((t) => t.mind && !t.spared);
+const kinds = Object.values(CONTENT.things).filter((t) => t.mind && !t.cherished);
 check('every kind of person has the traveller\'s body', kinds.length >= 4 && kinds.every((t) => body(t) === body(CONTENT.things.player)), `${kinds.length} kinds`);
 
 {

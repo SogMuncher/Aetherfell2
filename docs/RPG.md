@@ -194,7 +194,8 @@
   (`foundFamilies`); a family shares its last name (`familyName`), and a bride or groom takes the house's. `familyLife` (from `keepStores`, watched or not) runs courting, weddings, births,
   growing up into a trade, orphans taken in and old age. Births follow how full the store is and need a free bed; hunger from missed meals kills, so numbers
   follow the food (no cap; food trades only as many as the land feeds, `store.land` by role). In sight, bonds grow by real talks (`social/familyTalk.ts`), and
-  children walk with a parent and sweethearts with each other of an evening (`companion`, behaviour `follow`). Children are `spared`: nothing harms them. Dwellers below have no families.
+  children walk with a parent and sweethearts with each other of an evening (`companion`, behaviour `follow`). Children can be hurt and killed but are `cherished`: `rules.law.crimes` rows marked so judge it, the town's standing drops at once (all its folk turn on a doer who is no traveller), and they never lose a limb.
+  Everyone's end is on `Kin.until`; for their last `old.days` they are an elder (`growOld`: role `elder`, no trade or errands, `Kin.was` still taught to the young). `RoleDef.knows` makes elders remember and tell more (`knowsOf`: news, town log, far places, chat). Dwellers below have no families.
   Newcomers need an empty house, and come faster the more seats stand empty (`settle.each`), slower below `settle.safety` (by how safe it feels, never shut out); a raid that goes badly far off is `repelled`.
   Long world run (no player, many game days, a day-by-day record, story log and a healthy-world verdict):
   `node scripts/soakRun.mjs soakWorld <seed> <days> [hop] [out]` (`soakJudge.ts` is the list; `soakVerdict` re-judges a record).

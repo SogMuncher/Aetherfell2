@@ -3,6 +3,7 @@ import { warm } from './temperature';
 import { signalSpot } from './links';
 import { gather, gatherStrike, spotYield } from '../../content';
 import { ownerOf } from '../whose';
+import { heartPull } from '../hearts';
 
 /** Blunt and magical force batters structures even without a swing (a bursting barrel, a thunder rune). */
 export function batters(e: Effect): boolean {
@@ -145,7 +146,10 @@ export function ignite(ctx: SimContext, x: number, y: number, z: number, amount:
   if (inf.flammability <= 0 && oil === 0) return false;
   if (matter.get('fuel', x, y, z) <= 0 && oil === 0) return false;
   // Rain and puddles put fire out; a roof keeps the rain (but not the damp already in the wood).
-  if (matter.wetness(x, y, z) > (oil > 0 ? 230 : 140)) return false;
+  if (matter.wetness(x, y, z) > (oil > 0 ? 230 : 140)) {
+    const at = matter.place(x, y, z);
+    if (heartPull(state, ctx.content, at.x, at.y, (d) => d.blaze) < ctx.content.rules.hearts.fierce) return false;
+  }
   if (amount < 1 && !ctx.rng.chance(amount)) return false;
   matter.set('fire', x, y, z, oil > 0 ? 200 : 110);
   // Whoever lit it answers for all it spreads to; a thrown flame may be gone by then, so its thrower is kept.

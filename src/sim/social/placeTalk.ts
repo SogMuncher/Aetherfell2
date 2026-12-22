@@ -1,7 +1,7 @@
 // What a place's folk say of their own town's record and how the place feels now
 import type { Entity, PlaceEvent, SimContext } from '../../types';
 import { standingOf } from '../../types';
-import { fillText, itemDef } from '../../content';
+import { fillText, itemDef, knowsOf } from '../../content';
 import { wealthOf } from '../stores';
 import { journal, learn } from '../scoreMarks';
 import { markCamp } from '../campMarks';
@@ -19,7 +19,8 @@ export function placeNews(ctx: SimContext, npc: Entity, roll: number, asker?: En
   const loc = homeOf(state, content, npc);
   const b = homeBook(state, content, npc);
   if (!loc || !b) return null;
-  const fresh = b.log.filter((e) => state.weather.day - e.day <= content.rules.places.fresh && content.places[e.what]?.told);
+  const keep = knowsOf(content, npc).keep;
+  const fresh = b.log.filter((e) => state.weather.day - e.day <= content.rules.places.fresh * keep && content.places[e.what]?.told);
   const words = (e: PlaceEvent): string => {
     const when = content.talk.gossip.when[Math.min(2, Math.max(0, state.weather.day - e.day))] ?? '';
     const text = fillText(content.places[e.what]?.told ?? '', { by: e.by ?? 'someone', when, place: loc.name, look: e.look ?? 'someone', whom: e.whom ?? 'someone', got: e.got ?? 'something', fear: e.fear ?? 'trouble' });
@@ -29,7 +30,9 @@ export function placeNews(ctx: SimContext, npc: Entity, roll: number, asker?: En
   };
   const mine = [...fresh].reverse().find((e) => e.whom !== undefined && e.whom === asker?.player?.name && !told.includes(`h:${words(e)}`));
   const homely = (e: PlaceEvent): boolean => !!content.places[e.what]?.homely;
-  const few = [...fresh.filter((q) => !homely(q)).slice(-2).reverse(), ...fresh.filter(homely).slice(-1)];
+  const all = [...fresh.filter((q) => !homely(q)).slice(-2 * keep).reverse(), ...fresh.filter(homely).slice(-keep)];
+  const untold = all.filter((q) => !told.includes(`h:${words(q)}`));
+  const few = untold.length ? untold : all;
   const e = mine ?? few[Math.floor(roll * few.length)];
   return e ? { text: words(e), of: e } : null;
 }

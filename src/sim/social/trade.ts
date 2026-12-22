@@ -4,6 +4,12 @@ import { addItem, bagOf, bindTo, countItem, removeItem, unbound } from '../../ty
 import { itemDef, sway } from '../../content';
 import { regard } from './answers';
 import { dearAt, isFood } from '../stores';
+import { heartMost } from '../hearts';
+
+/** A price's share of what a thing is worth, drawn toward the whole of it where nothing can be hidden (HeartDef.fair). */
+function plain(ctx: SimContext, npc: Entity, share: number): number {
+  return share + (1 - share) * heartMost(ctx.state, ctx.content, npc.pos.x, npc.pos.y, (d) => d.fair);
+}
 
 /** How they take you, held to -1..1 (feeling + charisma - reserve). */
 function warmth(ctx: SimContext, npc: Entity, pl: Entity): number {
@@ -14,7 +20,7 @@ function warmth(ctx: SimContext, npc: Entity, pl: Entity): number {
 export function askFor(ctx: SimContext, npc: Entity, pl: Entity, value: number): number {
   const S = ctx.content.talk.trade.sell;
   const want = npc.actor?.sheet.needs?.coin ?? 0;
-  return Math.max(1, Math.round(value * Math.max(1, 1 + S.ask - S.regard * warmth(ctx, npc, pl) - S.need * want)));
+  return Math.max(1, Math.round(value * plain(ctx, npc, Math.max(1, 1 + S.ask - S.regard * warmth(ctx, npc, pl) - S.need * want))));
 }
 
 /** How much one of this would ease their most pressing need it sates (0..1). */
@@ -38,7 +44,7 @@ function bid(ctx: SimContext, npc: Entity, pl: Entity, id: ItemId): number {
   const liked = favours.includes(def.category) || favours.includes(unbound(id));
   const share = B.pay + B.regard * warmth(ctx, npc, pl) + (liked ? B.favoured : 0) + B.need * easing(ctx, npc, id);
   // Scarce at their place: they ask more for it and give more for yours (town stores, sim/stores.ts).
-  return Math.max(0, Math.round(def.value * Math.min(B.most, share) * dearAt(ctx.state, ctx.content, npc, id)));
+  return Math.max(0, Math.round(def.value * plain(ctx, npc, Math.min(B.most, share)) * dearAt(ctx.state, ctx.content, npc, id)));
 }
 
 /** All they would part with: the rack first, then their bag (their coin too). */

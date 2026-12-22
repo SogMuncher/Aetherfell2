@@ -11,6 +11,7 @@ import { flyStep } from './flocking';
 import { drive, facesFor, facesWhileStepping } from './gait';
 import { footing } from '../footing';
 import { crewStep } from './crewing';
+import { weightAt } from '../hearts';
 
 /**
  * Every creature (animal, monster or villager) thinks the same way: now and then it senses what is
@@ -150,6 +151,11 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
         const dir = steer(ctx, e, Math.atan2(dy, dx), onWay ? d : Infinity);
         drive(ctx, e, Math.cos(dir) * speed, Math.sin(dir) * speed);
         e.angle = dir;
+        // Held at a wall where nothing weighs much, it goes over it.
+        if ((ai.stuck ?? 0) > 8 && a.onGround && ai.mode !== 'spar' && weightAt(ctx.state, ctx.content, e.pos.x, e.pos.y) < ctx.content.rules.hearts.light) {
+          e.vz = LEAP;
+          drive(ctx, e, (dx / d) * speed, (dy / d) * speed);
+        }
         if (ai.mode === 'spar' && target) {
           const foe = Math.atan2(target.pos.y - e.pos.y, target.pos.x - e.pos.x);
           if (facesWhileStepping(ctx, e, dir - foe)) e.angle = foe;
@@ -197,6 +203,9 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
     } else drive(ctx, e, 0, 0);
   }
 };
+
+/** How hard it springs off the ground (m/s): the same as a traveller's jump (sim/player). */
+const LEAP = 7.2;
 
 /** Counts ticks without getting a step from where it started counting; past 1.5 s the way and goal are dropped to be chosen again. */
 /** A spot this near that a walker is held fast short of is let be for a while (`AiData.balk`): it waits beside it. */

@@ -8,6 +8,7 @@ import { putQuests } from './placeQuests';
 import { mendWants } from './aftermath';
 import { catchUp } from '../world/placeSleep';
 import { dieAway, familyLife } from '../families';
+import { heartPull } from '../hearts';
 
 /**
  * Runs with the records' upkeep (every `rules.places.every` ticks), only for places whose folk are about. A place's
@@ -72,7 +73,7 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
   // Whole portions only: what a day's work makes, rounded by a roll.
   const some = (n: number): number => Math.floor(n) + (r.chance(n - Math.floor(n)) ? 1 : 0);
   // The fields bring in what the season has ripe; burnt or reaped rows not yet sown again cut it.
-  const fields = Math.max(0, 1 - sowing(content, b) * G.field) * harvest(state.weather);
+  const fields = Math.max(0, 1 - sowing(content, b) * G.field) * harvest(state.weather) * heartPull(state, content, state.locations[id]?.pos.x ?? 0, state.locations[id]?.pos.y ?? 0, (d) => d.grow);
   const hands = handsOf(content, w.folk);
   const land = (role: string): number => Math.min(1, store.land ? (store.land[role] ?? 0) / (hands[role] ?? 1) : 1);
   for (const f of w.folk) {

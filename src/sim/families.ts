@@ -1,10 +1,11 @@
 // Families living on: courting, weddings, births, children grown into work, orphans taken in; as often as food, room and company allow
 import type { Entity, Kin, Location, PlaceBook, Rng, RoleDef, SimContext, Vec2 } from '../types';
 import { addItem } from '../types';
-import { dayPart, isYoung, thingDef, ticksPerHour } from '../content';
+import { dayPart, isFollower, isYoung, thingDef, ticksPerHour } from '../content';
 import { BORN, type HouseSpot, bondOf, familyName, givenName, headsIn, houseOf, livedIn, newGiven, newSeat, related, roomOf, seatName, setBond } from './kin';
 import { foodIn, goodsOf, isFood, storesOf } from './stores';
 import { makeRng } from './rng';
+import { dress } from './templates';
 import { fileAway } from './world/placeSleep';
 import { lineFor, utter } from './social/barks';
 
@@ -45,9 +46,12 @@ export function familyLife(ctx: SimContext, id: number, b: PlaceBook, folk: read
     else takeIn(b, f, folk);
   }
   for (const f of folk) if (!isYoung(f) && f.npc?.seat !== undefined && !f.errand) {
-    // Those whose birth nobody here saw may be of any age.
-    const until = kin[f.npc.seat]?.until;
-    if (until !== undefined ? state.tick >= until : r.chance(days / F.span[1])) passAway(ctx, b, f);
+    const k = (kin[f.npc.seat] ??= {});
+    const old = !!content.roles[f.npc.role]?.old;
+    // Those whose birth nobody here saw may be of any age their work allows.
+    k.until ??= state.tick + Math.round(perDay * (old ? r.range(0, F.old.days) : r.range(F.old.days, F.span[1])));
+    if (state.tick >= k.until) passAway(ctx, b, f);
+    else if (!old && state.tick >= k.until - F.old.days * perDay && !isFollower(content, f) && !f.actor?.working) growOld(ctx, k, f);
   }
   comeIn(ctx, loc, b, folk.filter((f) => !f.dead), plenty, days, r);
   for (const [s, k] of Object.entries(kin)) {
@@ -166,19 +170,29 @@ function addFolk(ctx: SimContext, loc: Location, seat: number, name: string, k: 
   return e;
 }
 
-/** Whose trade a newly grown (or newly come) person takes up: one that feeds the place when the larder is low, else more often a parent's. */
-function masterFor(ctx: SimContext, folk: readonly Entity[], plenty: number, roll: number, of?: readonly number[]): Entity | undefined {
+/** The trade someone can teach: their own, or an elder's old one. */
+const craftOf = (b: PlaceBook, o: Entity): string => b.kin?.[seatOf(o)]?.was ?? o.npc?.role ?? '';
+
+/** Whose trade a newly grown (or newly come) person takes up: one that feeds the place when the larder is low, else one only elders still know, else more often a parent's. */
+function masterFor(ctx: SimContext, b: PlaceBook, folk: readonly Entity[], plenty: number, roll: number, of?: readonly number[]): { role: string; haunts: Record<string, Vec2>; near: Entity } | undefined {
   const { state, content } = ctx;
-  const role = (o: Entity): RoleDef | undefined => content.roles[o.npc?.role ?? ''];
+  const role = (o: Entity): RoleDef | undefined => content.roles[craftOf(b, o)];
   const masters = folk.filter((o) => !isYoung(o) && !!(role(o)?.trade || role(o)?.yields || role(o)?.body));
   // Hungry times send them where the food comes from, while there is land left for another pair of hands.
   const room: Record<string, number> = {};
   for (const s of storesOf(state, content, folk[0]?.npc?.locationId ?? -1)) for (const [k, n] of Object.entries(s.land ?? {})) room[k] = (room[k] ?? 0) + n;
   for (const f of folk) if (f.npc && f.npc.role in room) room[f.npc.role] = (room[f.npc.role] ?? 0) - 1;
-  const growers = masters.filter((o) => (room[o.npc?.role ?? ''] ?? 0) > 0 && role(o)?.yields?.some((y) => isFood(content, y.id)));
+  const growers = masters.filter((o) => (room[craftOf(b, o)] ?? 0) > 0 && role(o)?.yields?.some((y) => isFood(content, y.id)));
   const parents = masters.filter((o) => of?.includes(seatOf(o)));
-  const pool = plenty < roll * 1.5 && growers.length ? growers : roll < 0.6 && parents.length ? parents : masters;
-  return pool[Math.floor(((roll * 7) % 1) * pool.length)];
+  const plied = new Set(folk.map((o) => o.npc?.role));
+  const lost = masters.filter((o) => !plied.has(craftOf(b, o)));
+  const pool = plenty < roll * 1.5 && growers.length ? growers : lost.length ? lost : roll < 0.6 && parents.length ? parents : masters;
+  const near = pool[Math.floor(((roll * 7) % 1) * pool.length)] ?? folk[0];
+  if (!near?.npc) return undefined;
+  // Nobody left who works the land that feeds them: the hungry take it up untaught.
+  const fallow = growers.length || plenty >= roll * 1.5 ? [] : Object.keys(room).filter((k) => (room[k] ?? 0) > 0 && content.roles[k]?.yields?.some((y) => isFood(content, y.id)));
+  const trade = fallow[Math.floor(((roll * 7) % 1) * fallow.length)] ?? (pool.length ? craftOf(b, near) : undefined);
+  return trade ? { role: trade, haunts: near.npc.haunts, near } : undefined;
 }
 
 /** Old age: in their own bed at night if anyone is there to see (their folk bury them), else by the clock. */
@@ -227,13 +241,13 @@ function comeIn(ctx: SimContext, loc: Location, b: PlaceBook, folk: readonly Ent
   const house = b.empty.find((s) => b.houses?.[s] && !livedIn(b, s));
   const spot = house === undefined ? undefined : b.houses?.[house];
   if (house === undefined || !spot || !r.chance(Math.min(1, S.perDay * plenty * Math.min(1, b.safety / S.safety) * days))) return;
-  const near = masterFor(ctx, folk, plenty, r.next());
-  if (!near?.npc || (!asleep(ctx, near) && !ctx.tiles.loaded(spot.home.x, spot.home.y))) return;
+  const trade = masterFor(ctx, b, folk, plenty, r.next());
+  if (!trade || (!asleep(ctx, trade.near) && !ctx.tiles.loaded(spot.home.x, spot.home.y))) return;
   b.empty.splice(b.empty.indexOf(house), 1);
   (loc.kin ??= {})[house] = (loc.kin[house] ?? 0) + 1;
-  const k: Kin = { role: near.npc.role };
+  const k: Kin = { role: trade.role };
   (b.kin ??= {})[house] = k;
-  addFolk(ctx, loc, house, seatName(content, loc, b, house), k, near.npc.role, near, near.npc.haunts, spot);
+  addFolk(ctx, loc, house, seatName(content, loc, b, house), k, trade.role, trade.near, trade.haunts, spot);
   note(ctx, loc.id, 'settled', seatName(content, loc, b, house));
 }
 
@@ -243,12 +257,12 @@ function growUp(ctx: SimContext, loc: Location, b: PlaceBook, f: Entity, folk: r
   const F = content.rules.family;
   const k = b.kin?.[seatOf(f)];
   if (!k || !f.npc) return;
-  const master = masterFor(ctx, folk, plenty, roll, k.of);
-  if (!master?.npc) return;
-  k.role = master.npc.role;
+  const master = masterFor(ctx, b, folk, plenty, roll, k.of);
+  if (!master) return;
+  k.role = master.role;
   delete k.born;
   k.until = state.tick + Math.round((F.span[0] + (F.span[1] - F.span[0]) * ((roll * 31) % 1)) * 24 * ticksPerHour(content));
-  const e = addFolk(ctx, loc, seatOf(f), f.npc.name, k, k.role, f, master.npc.haunts, f.npc, f);
+  const e = addFolk(ctx, loc, seatOf(f), f.npc.name, k, k.role, f, master.haunts, f.npc, f);
   if (e.ai && f.ai) {
     if (f.ai.feels) e.ai.feels = f.ai.feels;
     if (f.ai.news) e.ai.news = f.ai.news;
@@ -260,6 +274,29 @@ function growUp(ctx: SimContext, loc: Location, b: PlaceBook, f: Entity, folk: r
   if (free !== undefined && spot) moveHome(b, e, free, spot, folk);
   note(ctx, loc.id, 'grown', f.npc.name);
   say(ctx, e, 'family.grown');
+}
+
+/** Too old to work: they put their trade down for good (their wares go to the store) and are an elder of the place from now on. */
+function growOld(ctx: SimContext, k: Kin, f: Entity): void {
+  const { state, content } = ctx;
+  if (!f.npc) return;
+  const role = content.rules.family.old.role;
+  k.was = f.npc.role;
+  k.role = f.npc.role = role;
+  const store = storesOf(state, content, f.npc.locationId)[0];
+  if (store) for (const s of f.npc.stock) addItem((store.stored ??= []), s.id, s.count);
+  f.npc.stock = [];
+  const body = content.roles[role]?.body ?? 'villager';
+  if (f.def !== body) {
+    f.def = body;
+    if (f.ai) {
+      delete f.ai.likes;
+      delete f.ai.arrest;
+    }
+    dress(content, f, ctx.rng);
+  }
+  note(ctx, f.npc.locationId, 'retired', f.npc.name);
+  say(ctx, f, 'family.old');
 }
 
 function dropOut(ctx: SimContext, e: Entity): void {

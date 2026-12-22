@@ -162,6 +162,10 @@ export const RULES: RulesDef = {
   },
   pickReach: 4.5,
   gravity: 22,
+  hearts: {
+    chorus: { near: 14, reach: 0.35, lure: 0.6, word: 'The hearts feel each other, and for a breath the whole land leans in toward them. Whatever they do, they do further now.' }, storm: { bolts: 5, seek: 14, least: 0.15, reach: 55 }, creep: { tries: 0.8, reach: 42, clear: 1.6 },
+    beat: { early: 0.12, late: 0.5 }, silent: 0.35, light: 0.7, fierce: 1.8,
+  },
   splash: { fall: 2, wade: 0.7, step: 1.2, full: 6000 },
   films: { every: 20, shares: 4, thin: 4, carry: 0.9, most: 0.4, spread: 0.06 },
   bleed: { perDamage: 0.12, most: 3 },
@@ -211,7 +215,7 @@ export const RULES: RulesDef = {
     goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, own: 2, bite: 0.6, price: [0.75, 1.8] },
     quests: { fresh: 4, stale: 6, reach: 14, open: 3, every: 2, liked: 0.6 } },
   family: {
-    grown: 12, clings: 0.5, span: [45, 75], size: [0.4, 0.88],
+    grown: 12, clings: 0.5, span: [45, 75], old: { role: 'elder', days: 12 }, size: [0.4, 0.88],
     take: 0.4, spark: 0.15, talk: 0.09, sour: 0.06, unseen: 0.2, court: 0.5,
     child: 0.3, carry: 2, fed: 0.3, space: 5, reach: 80,
     found: { wed: 0.35, children: 2, court: 0.4 },
@@ -221,13 +225,15 @@ export const RULES: RulesDef = {
     see: 18, dark: 0.45, least: 10, hush: 600, again: 'fined', call: 70, wait: 25, shun: -0.5, carry: 3, every: 40,
     crimes: {
       killed: { on: 'kill', record: 'murdered', fine: 250, unseen: 'slain', journal: true },
+      childKilled: { on: 'kill', record: 'childSlain', fine: 500, unseen: 'slain', journal: true, cherished: true },
+      childHurt: { on: 'hurt', record: 'childBeaten', fine: 120, cherished: true },
       pilfered: { on: 'take', record: 'thieved', worth: 3 },
       smashed: { on: 'break', record: 'vandal', fine: 15 },
       burned: { on: 'burn', record: 'arson', fine: 80 },
       trespass: { on: 'use', record: 'trespass', fine: 10 },
     },
-    heard: { killed: 'heardKilled', pilfered: 'heardThieved', smashed: 'heardVandal', burned: 'heardArson' },
-    deeds: { murdered: 'killed', thieved: 'pilfered', vandal: 'smashed', arson: 'burned' },
+    heard: { killed: 'heardKilled', childKilled: 'heardChild', pilfered: 'heardThieved', smashed: 'heardVandal', burned: 'heardArson' },
+    deeds: { murdered: 'killed', childSlain: 'childKilled', thieved: 'pilfered', vandal: 'smashed', arson: 'burned' },
     watch: ['guard'],
   },
   after: {

@@ -8,6 +8,7 @@ import { hurtLimb, limbGone, limbSpot, regrowLimbs } from './limbs';
 import { guardMiss, parryWindow, practise, worthPractice } from './guarding';
 import { runOn } from './conduct';
 import { dirAngle, fillText, gearEffect, itemDef, pickRegion, rowAt, statusWeakness, takeBlows, thingDef } from '../../content';
+import { weightAt } from '../hearts';
 
 
 export const PHYSICAL = new Set(['cut', 'blunt', 'pierce', 'fall']);
@@ -104,7 +105,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
     switch (eff.type) {
       case 'damage': {
         // God mode (a debug cheat) shrugs off every kind of harm.
-        if (!def.health || def.spared || downed || e.player?.cheats?.god) break;
+        if (!def.health || downed || e.player?.cheats?.god) break;
         hurt = true;
         const g = piece();
         const raw = eff.amount * scale * mult * (mat?.resist[eff.kind] ?? 1) * (g?.armour.resist[eff.kind] ?? 1) * statusWeakness(content, e.status, eff.kind);
@@ -163,7 +164,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         const dx = e.pos.x - r.from.x;
         const dy = e.pos.y - r.from.y;
         const d = Math.hypot(dx, dy) || 1;
-        const k = (eff.force * scale * (blocked ? 0.4 : 1)) / Math.max(0.5, def.body.mass / 50);
+        const k = (eff.force * scale * (blocked ? 0.4 : 1)) / Math.max(0.5, def.body.mass / 50) / Math.max(0.35, weightAt(state, content, e.pos.x, e.pos.y));
         // A shove can have its own direction (a sweep throws sideways).
         const ux = eff.angle !== undefined ? Math.cos(eff.angle) : dx / d;
         const uy = eff.angle !== undefined ? Math.sin(eff.angle) : dy / d;

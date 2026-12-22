@@ -175,7 +175,7 @@ export function awayLife(ctx: SimContext): void {
   // Each place's people, awake or asleep, who are free to go.
   const folk = new Map<number, Entity[]>();
   const add = (e: Entity): void => {
-    if (e.site === undefined || !e.npc || isYoung(e) || e.errand || e.dead || e.faction !== content.rules.factions.folk) return;
+    if (e.site === undefined || !e.npc || isYoung(e) || content.roles[e.npc.role]?.old || e.errand || e.dead || e.faction !== content.rules.factions.folk) return;
     let l = folk.get(e.site);
     if (!l) folk.set(e.site, (l = []));
     l.push(e);

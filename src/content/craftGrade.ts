@@ -65,6 +65,8 @@ export interface CraftAid {
   place: number;
   tool: number;
   pace: number;
+  /** What the land lends the work (a heart by it: sim/hearts.ts landWork). */
+  land: number;
   at: number;
 }
 
@@ -72,7 +74,7 @@ export interface CraftAid {
  * The steps a maker's work stands at: Craft over the recipe's level, the mean quality of what it takes (`from`), the workplace it needs
  * (`kind`, battered or sound) and the other workplaces at hand round it (`near`), the tool's own quality and wear, and the pace chosen.
  */
-export function craftAid(c: Content, r: RecipeDef, e: Entity, near: readonly Entity[], kind: string | undefined, from: number, make = e.actor?.sheet.make): CraftAid {
+export function craftAid(c: Content, r: RecipeDef, e: Entity, near: readonly Entity[], kind: string | undefined, from: number, make = e.actor?.sheet.make, land = 0): CraftAid {
   const g = c.rules.crafting.grade;
   const sh = e.actor?.sheet;
   const skill = ((sh?.skills[r.skill].level ?? 1) - (r.level ?? 1)) / g.perLevel;
@@ -90,7 +92,7 @@ export function craftAid(c: Content, r: RecipeDef, e: Entity, near: readonly Ent
     if (id && d) tool = gradeOf(c, id) * g.tool + ((d.wear ?? 0) < (d.durability ?? 1) * g.worn.below ? g.worn.grade : 0);
   }
   const pace = c.rules.crafting.paces[make?.pace ?? '']?.grade ?? 0;
-  return { skill, inputs, place, tool, pace, at: skill + inputs + place + tool + pace };
+  return { skill, inputs, place, tool, pace, land, at: skill + inputs + place + tool + pace + land };
 }
 
 /** How much longer (or shorter) the pace chosen makes the work. */
