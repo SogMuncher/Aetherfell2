@@ -13,7 +13,7 @@ export interface PlaceTold {
   of: PlaceEvent;
 }
 
-/** The newest event of the speaker's place still fresh enough to tell (someone after the asker first, else the `roll`-th of the last few), in their words. */
+/** The newest event of the speaker's place still fresh enough to tell (someone after the asker first, else the `roll`-th of the last few, the town's own troubles before its families' news), in their words. */
 export function placeNews(ctx: SimContext, npc: Entity, roll: number, asker?: Entity, told: readonly string[] = []): PlaceTold | null {
   const { state, content } = ctx;
   const loc = homeOf(state, content, npc);
@@ -26,7 +26,9 @@ export function placeNews(ctx: SimContext, npc: Entity, roll: number, asker?: En
     return text.charAt(0).toUpperCase() + text.slice(1);
   };
   const mine = [...fresh].reverse().find((e) => e.whom !== undefined && e.whom === asker?.player?.name && !told.includes(`h:${words(e)}`));
-  const e = mine ?? fresh[fresh.length - 1 - Math.floor(roll * Math.min(2, fresh.length))];
+  const homely = (e: PlaceEvent): boolean => !!content.places[e.what]?.homely;
+  const few = [...fresh.filter((q) => !homely(q)).slice(-2).reverse(), ...fresh.filter(homely).slice(-1)];
+  const e = mine ?? few[Math.floor(roll * few.length)];
   return e ? { text: words(e), of: e } : null;
 }
 

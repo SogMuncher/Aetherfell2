@@ -87,6 +87,7 @@ export function endTick(state: SimState, tiles: WorldTiles, events: SimEvent[]):
     else {
       // A place's own folk leave a seat a newcomer may take (sim/places).
       if (e.npc?.seat !== undefined && e.site !== undefined) state.queues.places.push({ place: e.npc.locationId, what: 'died', seat: e.npc.seat });
+      if (e.npc && e.site !== undefined && (e.status['starving'] ?? 0) > 0 && !(e.actor?.lastAttacker != null)) state.queues.places.push({ place: e.npc.locationId, what: 'starved', by: e.npc.name });
       state.entities.delete(e.id);
     }
   }

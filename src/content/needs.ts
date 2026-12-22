@@ -90,3 +90,15 @@ export function lasting(c: Content, e: Entity): number {
   for (const v of Object.values(e.ai?.feels ?? {})) s += Math.abs(v);
   return s;
 }
+
+/** A child still growing. */
+export const isYoung = (e: Entity): boolean => e.npc?.born !== undefined;
+
+/** How big someone stands against a grown body: a child grows a little every day. */
+export function grownBy(c: Content, tick: number, e: Entity): number {
+  const born = e.npc?.born;
+  if (born === undefined) return 1;
+  const F = c.rules.family;
+  const k = Math.max(0, Math.min(1, (tick - born) / (F.grown * 24 * ticksPerHour(c))));
+  return F.size[0] + (F.size[1] - F.size[0]) * k;
+}

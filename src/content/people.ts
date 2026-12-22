@@ -1,5 +1,5 @@
 // People as thing definitions: one body for everyone (travellers too), and each kind of person differs only in side, likes, magic and starting gear
-import { FOLK_VOICE, HEXER_VOICE, RAIDER_VOICE, TRAVELLER_VOICE } from './speech';
+import { CHILD_VOICE, FOLK_VOICE, HEXER_VOICE, RAIDER_VOICE, TRAVELLER_VOICE } from './speech';
 import { STYLES } from './living';
 import { natural } from './creatures';
 import type { BodyRegionId, ThingDef, ThingId } from '../types';
@@ -52,6 +52,19 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
     sprite: 'villager',
     speech: { voice: FOLK_VOICE, barks: 'folk' },
   }),
+  /** Growing up (sim/kin.ts): keeps to a parent, runs from trouble, and nothing in the world can hurt them. */
+  child: {
+    ...person({
+      name: 'child',
+      faction: 'village',
+      mind: { style: STYLES.folk, reserve: [0, 0.1], likes: { panic: 10, fleeFire: 9, sate: 7, chores: 6.5, follow: 6, avoid: 5.5, routine: 2, wander: 1.5 } },
+      talk: true,
+      sprite: 'villager',
+      speech: { voice: CHILD_VOICE, barks: 'child' },
+    }),
+    body: { radius: 0.22, height: 1.1, mass: 28, solid: true },
+    spared: true,
+  },
   /** The town watch: walks the streets and gates in mail with a spear and goes for anything that threatens the town. */
   guard: person({
     name: 'guard',

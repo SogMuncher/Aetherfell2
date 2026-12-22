@@ -1,11 +1,13 @@
 // Town stores caught up for time nobody saw (work's yield in, food eaten, racks filled), notes moving goods and silver, and quests put
 import type { Content, Entity, ItemStack, Ledger, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
 import { addItem, removeItem, countKind, plainest, ungraded } from '../../types';
-import { fits, harvest, itemDef, ticksPerHour } from '../../content';
+import { fits, harvest, isYoung, itemDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
-import { foodIn, isFood, storeNear, storesOf, takeFrom, wantsOf, type PlaceWants } from '../stores';
+import { foodIn, isFood, roomIn, storeNear, storesOf, takeFrom, wantsOf, type PlaceWants } from '../stores';
 import { putQuests } from './placeQuests';
 import { mendWants } from './aftermath';
+import { catchUp } from '../world/placeSleep';
+import { dieAway, familyLife } from '../families';
 
 /**
  * Runs with the records' upkeep (every `rules.places.every` ticks), only for places whose folk are about. A place's
@@ -17,7 +19,7 @@ export function keepStores(ctx: SimContext, L: Ledger, bookOf: (id: number) => P
   const { state, content } = ctx;
   const homes = new Map<number, Entity[]>();
   for (const e of state.entities.values()) {
-    if (!e.npc || e.dead || e.site === undefined) continue;
+    if (!e.npc || e.dead || e.site === undefined || e.errand?.stage === 'lost') continue;
     const at = homes.get(e.npc.locationId);
     if (at) at.push(e);
     else homes.set(e.npc.locationId, [e]);
@@ -25,7 +27,7 @@ export function keepStores(ctx: SimContext, L: Ledger, bookOf: (id: number) => P
   // Places out of sight live on too: their folk asleep in memory still work and eat by the clock, a day at a time.
   const about = new Set(homes.keys());
   for (const l of state.asleep.values()) for (const e of l) {
-    if (!e.npc || e.dead || e.site === undefined) continue;
+    if (!e.npc || e.dead || e.site === undefined || e.errand?.stage === 'lost') continue;
     const at = homes.get(e.npc.locationId);
     if (at) at.push(e);
     else homes.set(e.npc.locationId, [e]);
@@ -43,6 +45,7 @@ export function keepStores(ctx: SimContext, L: Ledger, bookOf: (id: number) => P
       else by.set(s, [f]);
     }
     for (const [s, mine] of by) keep(ctx, id, b, s, wantsOf(content, mine), state.entities.get(s.id) !== s);
+    familyLife(ctx, id, b, folk.filter((f) => !f.dead));
     if (about.has(id)) putQuests(ctx, id, b, folk.filter((f) => state.entities.get(f.id) === f));
   }
 }
@@ -56,6 +59,7 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
     put(goods, G.food, w.larder);
     for (const [item, n] of w.want) put(goods, item, Math.floor(n * G.start));
     store.founded = Math.round(w.folk.length * content.rules.places.purse);
+    store.land = handsOf(content, w.folk);
     put(goods, content.rules.currency, store.founded);
     return;
   }
@@ -69,9 +73,11 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
   const some = (n: number): number => Math.floor(n) + (r.chance(n - Math.floor(n)) ? 1 : 0);
   // The fields bring in what the season has ripe; burnt or reaped rows not yet sown again cut it.
   const fields = Math.max(0, 1 - sowing(content, b) * G.field) * harvest(state.weather);
+  const hands = handsOf(content, w.folk);
+  const land = (role: string): number => Math.min(1, store.land ? (store.land[role] ?? 0) / (hands[role] ?? 1) : 1);
   for (const f of w.folk) {
     const role = f.npc ? content.roles[f.npc.role] : undefined;
-    for (const y of role?.yields ?? []) put(goods, y.id, some(y.count * days * (role?.fields ? fields : 1)));
+    for (const y of role?.yields ?? []) put(goods, y.id, some(y.count * days * (role?.fields ? fields : 1) * land(f.npc?.role ?? '')));
   }
   // Those who make to order make food and wares the store is short of from what it holds, `keep` a day each (a baker's bread from its grain).
   for (const f of w.folk) {
@@ -96,10 +102,10 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
       put(goods, out, per * times);
     }
   }
-  if (eat(content, goods, some(w.folk.length * G.eat * days)) > 0) {
-    state.queues.places.push({ place: id, what: 'hungry' });
-    for (const f of w.folk) if (f.actor?.sheet.needs) f.actor.sheet.needs.hunger = Math.min(1, (f.actor.sheet.needs.hunger ?? 0) + G.pang);
-  }
+  const want = some(w.folk.length * G.eat * days);
+  const lack = eat(content, goods, want);
+  if (lack > 0) state.queues.places.push({ place: id, what: 'hungry' });
+  shareOut(ctx, b, w.folk, want > 0 ? lack / want : 0, days, r);
   for (const f of w.folk) {
     const rack = f.npc?.stock;
     if (!rack || !f.npc) continue;
@@ -119,7 +125,37 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
   }
   // What fire took is mended from the store: it keeps what that wants.
   for (const [k, n] of mendWants(content, b)) w.want.set(k, (w.want.get(k) ?? 0) + n);
-  trim(content, goods, w);
+  trim(content, goods, w, roomIn(content, store));
+}
+
+/** How many of these do each job that draws on the land. */
+function handsOf(c: Content, folk: readonly Entity[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const f of folk) if (f.npc && c.roles[f.npc.role]?.yields) out[f.npc.role] = (out[f.npc.role] ?? 0) + 1;
+  return out;
+}
+
+/** Who ate and who went without (the children first at the pot): the fed are eased, the rest grow hungrier, and those long starving weaken and die. */
+function shareOut(ctx: SimContext, b: PlaceBook, folk: readonly Entity[], lack: number, days: number, r: ReturnType<typeof makeRng>): void {
+  const { state, content } = ctx;
+  const S = content.rules.family.starve;
+  // What the children were not asked to go without falls on the rest.
+  const short = Math.min(1, (lack * folk.length) / Math.max(1, folk.filter((f) => !isYoung(f)).length));
+  for (const f of folk) {
+    const asleep = state.entities.get(f.id) !== f;
+    const hp = f.hp;
+    const needs = f.actor?.sheet.needs;
+    if (!needs || f.dead) continue;
+    // (The meals are what says how hungry the time unseen left them, not the hours.)
+    const before = needs.hunger ?? 0;
+    if (asleep && !f.errand) catchUp(ctx, f);
+    // Shares are uneven: some always find a crust, some never do.
+    const less = isYoung(f) ? 0 : Math.min(1, short * r.range(0.6, 1.4));
+    needs.hunger = less ? Math.min(1, before + content.rules.places.goods.pang * less * days) : Math.max(0, before - S.ease * days);
+    if (!less || !asleep || f.errand || before < S.at || state.cheats?.noNeeds) continue;
+    f.hp = Math.min(f.hp, hp) - f.maxHp * S.harm * less * days;
+    if (f.hp <= 0) dieAway(ctx, b, f, 'starved');
+  }
 }
 
 /** Portions eaten from the larder, plainest food first; returns what was still wanted. */
@@ -135,10 +171,10 @@ function eat(c: Content, goods: ItemStack[], portions: number): number {
   return left;
 }
 
-/** A store holds what it has room for: `cap` times its larder of food, `cap` times what is wanted of a ware, `loose` of anything nobody keeps (silver is kept). */
-function trim(c: Content, goods: ItemStack[], w: PlaceWants): void {
+/** A store holds what it has room for: food up to `room`, `cap` times what is wanted of a ware, `loose` of anything nobody keeps (silver is kept). */
+function trim(c: Content, goods: ItemStack[], w: PlaceWants, room: number): void {
   const G = c.rules.places.goods;
-  let spoil = foodIn(c, goods) - Math.max(G.loose, w.larder * G.cap);
+  let spoil = foodIn(c, goods) - room;
   for (const s of [...goods]) {
     if (s.id === c.rules.currency) continue;
     const over = isFood(c, s.id) ? Math.min(s.count, Math.max(0, spoil)) : s.count - Math.max((w.want.get(ungraded(s.id)) ?? 0) * G.cap, G.loose);

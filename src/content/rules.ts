@@ -210,6 +210,13 @@ export const RULES: RulesDef = {
   places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, reach: 60, share: { of: 0.3, reach: 40 }, wealth: [0.3, 1.6], keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
     goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, own: 2, bite: 0.6, price: [0.75, 1.8] },
     quests: { fresh: 4, stale: 6, reach: 14, open: 3, every: 2, liked: 0.6 } },
+  family: {
+    grown: 12, clings: 0.5, span: [45, 75], size: [0.4, 0.88],
+    take: 0.4, spark: 0.15, talk: 0.09, sour: 0.06, unseen: 0.2, court: 0.5,
+    child: 0.3, carry: 2, fed: 0.3, space: 5, reach: 80,
+    found: { wed: 0.35, children: 2, court: 0.4 },
+    starve: { ease: 0.4, at: 0.95, harm: 0.35 },
+  },
   law: {
     see: 18, dark: 0.45, least: 10, hush: 600, again: 'fined', call: 70, wait: 25, shun: -0.5, carry: 3, every: 40,
     crimes: {

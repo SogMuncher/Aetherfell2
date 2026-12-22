@@ -10,6 +10,7 @@ import { groupRumour } from './groupTalk';
 import { placeNews, tookIn } from './placeTalk';
 import { learn } from '../scoreMarks';
 import { homeBook } from '../homes';
+import { familyWords } from './familyTalk';
 
 /** An answer, and the news it passed on if it told some. */
 export interface Said {
@@ -59,7 +60,7 @@ export function reply(ctx: SimContext, npc: Entity, asker: Entity, opt: Dialogue
       const about = content.roles[role]?.about ?? fillText(T.self, { role });
       const keen = traitsOf(ctx, npc).find((t) => T.likes[t]);
       const need = warm ? pressing(npc.actor?.sheet.needs, content.barkRules.pressing)[0]?.[0] : undefined;
-      return { text: [about, keen ? pick(T.likes[keen] ?? [], 2) : '', need ? pick(T.needs[need] ?? [], 3) : ''].filter(Boolean).join(' ') };
+      return { text: [about, familyWords(ctx, npc), keen ? pick(T.likes[keen] ?? [], 2) : '', need ? pick(T.needs[need] ?? [], 3) : ''].filter(Boolean).join(' ') };
     }
     case 'need': {
       const need = pressing(npc.actor?.sheet.needs, content.barkRules.pressing)[0]?.[0];
