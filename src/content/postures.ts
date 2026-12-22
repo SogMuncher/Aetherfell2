@@ -101,6 +101,25 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
     tilt: [8, 10, 8, 6],
     rise: [-0.05, -0.02, -0.05, -0.08],
   },
+  // Given up the fight: down on one knee, head bowed, both hands open and held out low, away from the body.
+  kneel: {
+    when: ['yielding'],
+    unless: ['moving', 'swimming', 'airborne', 'climbing', 'gliding'],
+    frames: 2,
+    drive: 'time',
+    pace: 2.2,
+    roles: {
+      leg: [[-84, 0, -8], [-82, 0, -8]],
+      shin: [[96, 0, 0], [94, 0, 0]],
+      torso: [[16, 0, 0], [18, 0, 0]],
+      head: [[24, 0, 0], [26, 0, 0]],
+      arm: [[-34, 0, 26], [-36, 0, 28]],
+      fore: [[-30, 0, 0], [-34, 0, 0]],
+      off: [[-34, 0, -26], [-36, 0, -28]],
+      offFore: [[-30, 0, 0], [-34, 0, 0]],
+    },
+    rise: [-0.46, -0.45],
+  },
   // Crouched and still: thighs up level, knees deep and apart, back bent over them, head up to look ahead.
   stoop: {
     when: ['crouching'],

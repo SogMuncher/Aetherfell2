@@ -10,7 +10,7 @@ const KEYS: readonly string[] = [
   '<kbd>Space</kbd> jump · hold in the air to glide',
   '<kbd>LMB</kbd> swing · <b>hold</b> to wind up a heavy blow (costs stamina)',
   'mouse sideways = sweep that way · still = thrust · pull down = chop. Walls, doors and trees can be struck too',
-  '<kbd>RMB</kbd> guard (tap just before a hit to parry)',
+  '<kbd>RMB</kbd> guard: drag the view toward the side a blow comes from as you raise it (still = straight, for thrusts); just before a hit, the right way, parries',
   '<kbd>Q</kbd>/<kbd>MMB</kbd> cast · <kbd>B</kbd> runebook',
   '<kbd>E</kbd> use / talk / open / revive / sleep in a bed · <kbd>Z</kbd> rest or wait here (again to get up)',
   '<kbd>F</kbd> grab, then throw · <kbd>G</kbd> throw what is in your hands (look down to set it at your feet)',

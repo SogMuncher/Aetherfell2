@@ -5,15 +5,15 @@ import { tileCode as T } from './tiles';
 /** Ways of fighting (sim/ai/tactics.ts): how far off they circle, how readily they strike, guard, let blows miss, fan out. */
 export const STYLES: Record<'beast' | 'brawler' | 'soldier' | 'mage' | 'folk', FightStyle> = {
   /** Wolves: circle close, dart in and out, surround with the pack. */
-  beast: { space: [0.6, 1.8], press: 0.35, turn: 0.15, guard: 0, wait: 0.5, flank: 1.1, wary: 0.45 },
+  beast: { space: [0.6, 1.8], press: 0.35, turn: 0.15, guard: 0, wait: 0.5, flank: 1.1, wary: 0.45, read: 0 },
   /** Raiders: press hard, guard now and then, gang up from the sides. */
-  brawler: { space: [0.4, 1.4], press: 0.45, turn: 0.2, guard: 0.35, wait: 0.35, flank: 0.9, wary: 0.4 },
+  brawler: { space: [0.4, 1.4], press: 0.45, turn: 0.2, guard: 0.35, wait: 0.35, flank: 0.9, wary: 0.4, read: 0.35 },
   /** The watch: patient, guards well, steady. */
-  soldier: { space: [0.5, 1.5], press: 0.35, turn: 0.15, guard: 0.6, wait: 0.3, flank: 1, wary: 0.35 },
+  soldier: { space: [0.5, 1.5], press: 0.35, turn: 0.15, guard: 0.6, wait: 0.3, flank: 1, wary: 0.35, read: 0.65 },
   /** Casters cornered: keep well off, dodge, strike seldom. */
-  mage: { space: [1.5, 3], press: 0.2, turn: 0.25, guard: 0.3, wait: 0.6, flank: 1.2, wary: 0.5 },
+  mage: { space: [1.5, 3], press: 0.2, turn: 0.25, guard: 0.3, wait: 0.6, flank: 1.2, wary: 0.5, read: 0.3 },
   /** Townsfolk and hired hands: careful, back off a lot. */
-  folk: { space: [0.6, 1.8], press: 0.3, turn: 0.2, guard: 0.3, wait: 0.5, flank: 1, wary: 0.5 },
+  folk: { space: [0.6, 1.8], press: 0.3, turn: 0.2, guard: 0.3, wait: 0.5, flank: 1, wary: 0.5, read: 0.25 },
 };
 
 /**
@@ -185,6 +185,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
     behaviours: [
       { do: 'panic' },
       { do: 'fleeFire', chance: 0.7, distance: 14 },
+      { do: 'yield', below: 0.2, chance: 0.3, alone: 0.5, purse: 0.5, clear: 14, ticks: 200, grateful: 0.35 },
       { do: 'retreat', below: 0.2, distance: 16 },
       { do: 'mend', below: 0.5, rest: 1 },
       { do: 'follow', near: 2.5, far: 6, guard: 14 },

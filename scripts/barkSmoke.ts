@@ -155,7 +155,8 @@ const crowd = (where: string, x: number, y: number, z: number): void => {
   const said: { tick: number; text: string }[] = [];
   // Only chatter is measured: a wild beast that wanders up from the herds would start a fight and its shouts.
   const tame = (): void => {
-    for (const o of [...s.entities.values()]) if (o.actor && !o.npc && !o.player && Math.hypot(o.pos.x - x, o.pos.y - y) < 80) s.entities.delete(o.id);
+    // (Beasts of every side: a herd's boar is a 'sounder', not the default wild side.)
+    for (const o of [...s.entities.values()]) if (o.actor && !o.player && !o.npc && !ids.has(o.id) && Math.hypot(o.pos.x - x, o.pos.y - y) < 80) s.entities.delete(o.id);
   };
   for (let t = 0; t < 20 * 60; t++) {
     tame();

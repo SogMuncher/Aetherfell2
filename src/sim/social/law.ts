@@ -116,6 +116,8 @@ function callWatch(ctx: SimContext): void {
       const p = state.entities.get(pid);
       const fine = p?.player ? b.wanted[p.player.name] : undefined;
       if (!p || !fine || Math.hypot(p.pos.x - loc.pos.x, p.pos.y - loc.pos.y) > loc.radius + content.rules.law.call) continue;
+      // Paid this tick: the ledger hears of it only when the place queue runs.
+      if (state.queues.places.some((q) => q.what === 'paid' && q.place === loc.id && q.by === p.player?.name)) continue;
       summon(ctx, loc, p, fine);
     }
   }

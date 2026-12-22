@@ -237,6 +237,8 @@ export interface StatusDef {
   motes?: { fx: string; rate: number; rise: number };
   /** Takes this much more of a kind of harm while it lasts (soaked bodies conduct lightning). */
   weak?: Partial<Record<DamageKind, number>>;
+  /** 0..1 how well a body with it carries harm that runs on (`rules.conduct`): soaked bodies pass a shock along. */
+  conducts?: number;
   /** Locks the body rigid: its picture stops moving (frozen solid). */
   still?: boolean;
   /** Stamina comes back this many times as fast while it lasts (hungry, tired). */

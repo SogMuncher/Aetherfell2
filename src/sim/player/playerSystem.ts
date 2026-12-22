@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { GROUND_Z, unpackSpot } from '../../types';
-import { bodyLoad, bodyPace, carryLimit, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
+import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
 import { climbChain } from './climbing';
 import { runebookHand } from './runebookHand';
 import { glideStep } from './gliding';
@@ -109,8 +109,9 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       }
     }
 
-    if (sprinting) a.sheet.stamina = Math.max(0, a.sheet.stamina - 18 * dt);
-    else restStamina(content, a, dt);
+    // Worn plate shortens a sprint as much as it slows getting the wind back.
+    if (sprinting) a.sheet.stamina = Math.max(0, a.sheet.stamina - 18 * (1 + burdenCost(content, e, content.rules.burden.rest)) * dt);
+    else restStamina(content, a, dt, burdenOf(content, e));
 
     if (input.jump && a.onGround && a.sheet.stamina > 8 && !swimming && !manning) {
       e.vz = JUMP_SPEED;

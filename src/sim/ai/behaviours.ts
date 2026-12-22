@@ -5,7 +5,7 @@ import { type Senses, busy, clearShot, go, goVia, isEnemy, runAlong, runFrom } f
 import { grab, shootAt, throwAt } from './handling';
 import { heaveAt, liftUp, smash } from './carrying';
 import { engage } from './tactics';
-import { cover, lure, mend } from './wiles';
+import { cover, giveUp, lure, mend, yielded } from './wiles';
 import { errand, sate, seek } from './needsWays';
 import { flock, spook } from './flocking';
 import { kindle, march } from './raiding';
@@ -120,7 +120,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   },
 
   defend(s, b) {
-    const foe = s.seen.find((o) => o.provoked);
+    const foe = s.seen.find((o) => o.provoked && !yielded(o.e));
     return foe ? engage(s, foe.e, b.style) : false;
   },
 
@@ -192,6 +192,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   tend,
   chores,
   mend,
+  yield: giveUp,
   cover,
   lure,
   sate,

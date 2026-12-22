@@ -1,10 +1,12 @@
-import { type ArmourStats, type Effect, type ItemDef, type EffectRequest, type Entity, GROUND_Z, type MaterialDef, type ReactionDef, type SimContext } from '../../types';
+import { type ArmourStats, type DamageKind, type Effect, type ItemDef, type EffectRequest, type Entity, GROUND_Z, type MaterialDef, type ReactionDef, type SimContext } from '../../types';
 import { applyToSpot } from './spotEffects';
 import { heldMeets } from '../heldReact';
 import { destroy } from './destroy';
 import { linkedHit } from './links';
 import { hurtLimb, limbGone, limbSpot, regrowLimbs } from './limbs';
-import { dirAngle, gearEffect, itemDef, pickRegion, rowAt, statusWeakness, takeBlows, thingDef } from '../../content';
+import { guardMiss, parryWindow, practise, worthPractice } from './guarding';
+import { runOn } from './conduct';
+import { dirAngle, fillText, gearEffect, itemDef, pickRegion, rowAt, statusWeakness, takeBlows, thingDef } from '../../content';
 
 
 export const PHYSICAL = new Set(['cut', 'blunt', 'pierce', 'fall']);
@@ -52,17 +54,21 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
     if (e.invuln > 0 && r.source !== e.id) return;
     const a = e.actor;
     if (a?.guard && src && facing(e, src.pos.x, src.pos.y)) {
-      if (state.tick - a.guardSince <= 4) {
+      // Held toward the side the blow comes from it stops most of it (and can parry it); the wrong way, much gets through.
+      const miss = guardMiss(ctx, a.guardAngle, r.swing, r.angle ?? dirAngle(r.swing));
+      if (state.tick - a.guardSince <= parryWindow(ctx, e) && miss <= combat.parry.miss) {
         parried = true;
+        practise(e, combat.practice.parry);
         addStatus(ctx, src, combat.parry.status, combat.parry.ticks);
         src.vel.x += Math.cos(e.angle) * combat.parry.shove;
         src.vel.y += Math.sin(e.angle) * combat.parry.shove;
       } else {
         blocked = true;
-        mult = combat.block.damage;
+        mult = combat.block.damage + (combat.block.wrong - combat.block.damage) * miss;
+        practise(e, combat.practice.block);
         // A wound-up blow batters a guard down: the longer it was charged, the longer the blocker reels.
         addStatus(ctx, e, combat.block.status, combat.block.ticks + Math.round((r.charge ?? 0) * combat.charge.guardBreak));
-        if (e.actor) e.actor.sheet.stamina = Math.max(0, e.actor.sheet.stamina - combat.block.stamina);
+        if (e.actor) e.actor.sheet.stamina = Math.max(0, e.actor.sheet.stamina - combat.block.stamina * (1 + miss));
       }
     }
   }
@@ -86,6 +92,10 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   // 2 + 3. Material reactions and statuses.
   let dmg = 0;
   let hurt = false;
+  // Harm of blows (for Blade practice), the strength of harm that may run on (shock, as it came), and what the piece struck was made of.
+  let blowHarm = 0;
+  const runs: { kind: DamageKind; harm: number }[] = [];
+  let turned: string | undefined;
   // Harm a limb can take from this blow (only blows from somewhere, of kinds that cut), the most it could have been, how well it severs.
   const limb = { harm: 0, gap: 0, sever: 0 };
   for (const eff of friendly(ctx, src, e) ? r.effects.filter((f) => !harms(ctx, f)) : r.effects) {
@@ -99,11 +109,17 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         const raw = eff.amount * scale * mult * (mat?.resist[eff.kind] ?? 1) * (g?.armour.resist[eff.kind] ?? 1) * statusWeakness(content, e.status, eff.kind);
         let d = src?.player?.cheats?.oneHit ? raw + 1e4 : raw;
         if (PHYSICAL.has(eff.kind)) {
-          const pts = (def.health.armor + (g ? g.armour.armor * gearEffect(content.gear, g.def) : 0)) * (1 - (eff.pierce ?? 0));
+          // A point slips between plates and a hammer's weight jolts through: each kind passes its share of the armour.
+          const pts = (def.health.armor + (g ? g.armour.armor * gearEffect(content.gear, g.def) * (1 - (combat.armour.pass[eff.kind] ?? 0)) : 0)) * (1 - (eff.pierce ?? 0));
           d = d * (1 - Math.min(combat.armour.most, pts * combat.armour.share)) - pts * combat.armour.flat;
         }
         if (raw > 0) {
           dmg += Math.max(1, Math.round(d));
+          if (PHYSICAL.has(eff.kind) && eff.kind !== 'fall') {
+            blowHarm += Math.max(1, Math.round(d));
+            if (g) turned = g.def.material;
+          }
+          if (content.rules.conduct[eff.kind]) runs.push({ kind: eff.kind, harm: eff.amount * scale });
           const sv = r.from ? combat.sever.kinds[eff.kind] : undefined;
           if (sv) {
             limb.harm += Math.max(1, Math.round(d));
@@ -180,6 +196,9 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   }
 
   if (e.actor && src && src !== e) e.actor.lastAttacker = src.id;
+  // Blade grows from blows landed on a foe fighting back, so friends in one fight each learn by what they did.
+  if (src && src !== e && blowHarm > 0 && !friendly(ctx, src, e)) practise(src, blowHarm * combat.practice.harm * worthPractice(ctx, e, src));
+  for (const run of runs) runOn(ctx, e, r, run.kind, run.harm);
   // A blow on a limb mostly hurts that limb: only `sever.core` of it reaches the body's own health (limbs.ts).
   const region = hurt && r.from ? struck() : null;
   const hitLimb = region && limb.harm > 0 && content.gear.regions[region]?.limb ? region : null;
@@ -203,6 +222,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
     const pf = r.swing ? r.effects.find((f) => f.type === 'push') : undefined;
     const ka = pf?.type === 'push' ? (pf.angle ?? (r.from ? Math.atan2(e.pos.y - r.from.y, e.pos.x - r.from.x) : 0)) : 0;
     const kf = pf?.type === 'push' ? pf.force * scale : 0;
+    const blowKind = r.effects.find((f) => f.type === 'damage')?.kind;
     ctx.emit({
       type: 'hit',
       target: e.id,
@@ -212,6 +232,8 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
       parried,
       ...at,
       ...(region ? { region } : {}),
+      ...(turned && !blocked && !parried ? { armour: turned } : {}),
+      ...(blowKind ? { kind: blowKind } : {}),
       ...(r.swing ? { dir: r.swing, angle: r.angle ?? dirAngle(r.swing), power: r.charge ?? 0, hold, killed, knock: { x: Math.cos(ka) * kf, y: Math.sin(ka) * kf } } : {}),
     });
   }
@@ -287,6 +309,11 @@ export function wearDown(ctx: SimContext, e: Entity, g: Guard, harm: number): Gu
   }
   e.worn[g.region] = id;
   const item = itemDef(content, id);
+  // A traveller feels a piece giving way before it goes (a smith or tailor can mend it, sim/social/services.ts).
+  const W = content.gear.rules;
+  const before = (g.def.wear ?? 0) / Math.max(1, g.def.durability ?? 1);
+  const after = (item?.wear ?? 0) / Math.max(1, item?.durability ?? 1);
+  if (e.player && item && before > W.warn && after <= W.warn) ctx.emit({ type: 'notice', player: e.id, text: fillText(W.warnText, { item: item.name.toLowerCase() }) });
   return item?.armour ? { region: g.region, id, armour: item.armour, def: item } : null;
 }
 

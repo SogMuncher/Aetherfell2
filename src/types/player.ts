@@ -97,6 +97,8 @@ export interface PlayerData {
   attackQueued?: number;
   /** Where the view looked at that press (the blow it begins goes the way the view has been dragged since). */
   attackLook?: { yaw: number; pitch: number };
+  /** Where the view looked as the guard went up: it is held toward the way the view has been dragged since. */
+  guardLook?: { yaw: number; pitch: number };
   dialogue: DialogueView | null;
   /** A friend's swap waiting on your answer (sim/social/friendTrade.ts): what they give and what they ask of you. */
   offer?: { from: number; give: ItemStack[]; take: ItemStack[] };
