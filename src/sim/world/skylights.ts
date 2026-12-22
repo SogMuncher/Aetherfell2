@@ -1,4 +1,5 @@
 // Holes in the roofs of tall underworld halls, open up to the land: where they are, which tiles are open, the pit up top
+import { shapesNear } from './siteShape';
 import type { Chunk, RealmDef } from '../../types';
 import { CHUNK_SIZE } from '../../types';
 import { TILES, tileCode } from '../../content/tiles';
@@ -96,7 +97,7 @@ function make(seed: number, i: number, j: number, S: Skylights): Skylight | null
   const px = h.cx + 0.5;
   const py = h.cy + 0.5;
   const reach = S.clear + r + S.crackLen[1];
-  for (const site of land.sitesNear(px, py)) if (Math.hypot(px - site.cx, py - site.cy) < site.radius + reach) return null;
+  for (const site of shapesNear(seed, px, py, (x, y) => land.rawGround(x, y, 3))) if (Math.hypot(px - site.cx, py - site.cy) < site.radius + reach) return null;
   const q = reach / 2;
   for (let oy = -q; oy <= q; oy += q) for (let ox = -q; ox <= q; ox += q) if (wayHit(land, px + ox, py + oy, q * 1.5)) return null;
   if (land.waterNear(px, py, reach)) return null;

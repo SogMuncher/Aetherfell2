@@ -16,6 +16,10 @@ for (const raised of [false, true]) {
   const X = Math.floor(me.pos.x);
   const Y = Math.floor(me.pos.y);
   flatten(sim, X, Y, 30, tileCode('grass'));
+  // No wild beast wandering by has a part in this: called before each stage.
+  const alone = (): void => {
+    for (const e of [...s.entities.values()]) if (e.ai && !e.player && Math.hypot(e.pos.x - X, e.pos.y - Y) < 150) s.entities.delete(e.id);
+  };
   for (const e of [...s.entities.values()]) if (!e.player && Math.hypot(e.pos.x - X, e.pos.y - Y) < 60) s.entities.delete(e.id);
   if (raised) {
     const z0 = Math.floor(me.z) + 2;
@@ -77,9 +81,11 @@ for (const raised of [false, true]) {
   me.hp = me.maxHp * CONTENT.rules.rest.ail + 0.5;
   if (p.rest) p.rest.hp = me.hp;
   a.sheet.needs!.hunger = 0.95;
+  alone();
   ev = run(sim, 700);
   check(`hunger wakes them once it is dangerous${where}`, !p.rest && said(ev, 'weak and shaking'), `hp ${me.hp.toFixed(1)} of ${me.maxHp} ${ev.flatMap((e) => (e.type === 'notice' ? [e.text] : [])).join('|')}`);
   a.sheet.needs!.hunger = 0;
+  alone();
   me.hp = 40;
   run(sim, 40);
   s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: bed.id });

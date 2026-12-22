@@ -25,12 +25,15 @@ export function heatAt(seed: number, x: number, y: number, g: number): number {
   return heatUp(landWarmth(seed, x, y), g);
 }
 
+let table: typeof CONTENT.biomes | undefined;
+let rows: [string, (typeof CONTENT.biomes)[string]][] = [];
 /** The first biome (in content order) whose height, moisture and warmth bounds fit this point. */
 export function biomeOf(seed: number, x: number, y: number, g: number): BiomeId {
   let m = Number.NaN;
   let h = Number.NaN;
   let last: BiomeId = 'meadow';
-  for (const [id, b] of Object.entries(CONTENT.biomes)) {
+  if (table !== CONTENT.biomes) (table = CONTENT.biomes), (rows = Object.entries(table));
+  for (const [id, b] of rows) {
     last = id;
     const w = b.when;
     if (w.below !== undefined && !(g < w.below)) continue;
