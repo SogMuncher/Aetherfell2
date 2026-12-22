@@ -9,6 +9,7 @@ import { SharedDesk, grantIds, recordOf } from '../sim/shared';
 import { LOST_MS, QUIET_MS, RecordPost, type Runner, gatherPiece } from './runner';
 import { sendParty } from './carried';
 import { type PartyMsg, SOON, asBytes, isPartyMessage, realmStation } from './partyMessages';
+import { RestPace, type RealmRest, awakeIn } from './partyRest';
 import { PartyTravel } from './partyTravel';
 import { type HomeGame, wholeWorld } from './wholeWorld';
 
@@ -29,6 +30,8 @@ export class PartyDesk {
   private readonly turns = new Map<RealmId, number>();
   private readonly post = new RecordPost(this.shared);
   readonly travel: PartyTravel;
+  /** Our own realm's fast steps of sleep. */
+  readonly pace = new RestPace();
 
   constructor(
     readonly session: NetSession,
@@ -92,7 +95,7 @@ export class PartyDesk {
       setTimeout(() => road.close(), 2000);
     }
     const station = realmStation(code, realm, turn);
-    const r: Runner = { realm, player: '', turn, station, road: null, start: pack, order: null, queued, copy: new RealmCopy(realm), gathering: null, journalSent: 0, friends: [...new Set(friends.filter((f) => f))], incoming: new Set(), leaving: false, heard: 0, lostAt: null };
+    const r: Runner = { realm, player: '', turn, station, road: null, start: pack, order: null, queued, copy: new RealmCopy(realm), gathering: null, journalSent: 0, friends: [...new Set(friends.filter((f) => f))], incoming: new Set(), leaving: false, rest: null, pace: new RestPace(), heard: 0, lostAt: null };
     this.runners.set(realm, r);
     if (player) this.claim(r, player);
     return station;
@@ -185,6 +188,8 @@ export class PartyDesk {
     r.lostAt = null;
     r.gathering = null;
     r.journalSent = 0;
+    r.rest = null;
+    r.pace.again();
     road.on('data', (d) => {
       if (r.road === road) this.hear(r, d);
     });
@@ -220,7 +225,7 @@ export class PartyDesk {
     this.turns.set(hello.realm, hello.turn);
     const station = realmStation(code, hello.realm, hello.turn);
     if (hello.from !== undefined) this.shared.resume(station, hello.from);
-    const r: Runner = { realm: hello.realm, player: hello.player, turn: hello.turn, station, road: null, start: pack, order: null, queued: [], copy: new RealmCopy(hello.realm), gathering: null, journalSent: 0, friends: [hello.player], incoming: new Set(), leaving: false, heard: 0, lostAt: null };
+    const r: Runner = { realm: hello.realm, player: hello.player, turn: hello.turn, station, road: null, start: pack, order: null, queued: [], copy: new RealmCopy(hello.realm), gathering: null, journalSent: 0, friends: [hello.player], incoming: new Set(), leaving: false, rest: null, pace: new RestPace(), heard: 0, lostAt: null };
     this.runners.set(hello.realm, r);
     return r;
   }
@@ -245,7 +250,8 @@ export class PartyDesk {
     } else if (m.k === 'here') {
       for (const f of m.friends) r.incoming.delete(f);
       r.friends = [...new Set([...m.friends, ...r.incoming])];
-    } else if (m.k === 'low' && r.road) sendParty(r.road, { k: 'grant', grant: grantIds(this.state()) });
+    } else if (m.k === 'rest') r.rest = { awake: m.awake, ran: m.ran };
+    else if (m.k === 'low' && r.road) sendParty(r.road, { k: 'grant', grant: grantIds(this.state()) });
     else if (m.k === 'copy') this.piece(r, m);
     else if (m.k === 'cross') this.travel.crossed(r, m.dep, m.pack ? asBytes(m.pack) : null);
     else if (m.k === 'given') this.travel.given(r, asBytes(m.pack));
@@ -285,6 +291,22 @@ export class PartyDesk {
     });
   }
 
+  /** What the realms friends run said of their sleep; one we wait to hear from counts as up. */
+  restElsewhere(but?: Runner): RealmRest[] {
+    return [...this.runners.values()].filter((r) => r !== but && r.player).map((r) => (r.road && r.rest) || { awake: ['a friend'], ran: this.pace.ran });
+  }
+
+  /** Each runner hears who is up in the other realms, and how far the slowest has slept. */
+  private tellRest(): void {
+    const ours = { awake: awakeIn(this.state()), ran: this.pace.ran };
+    for (const r of this.runners.values()) {
+      if (!r.road) continue;
+      const all = [ours, ...this.restElsewhere(r)];
+      const nap = { awake: all.flatMap((x) => x.awake).slice(0, 64), ran: Math.min(...all.map((x) => x.ran)) };
+      if (r.pace.news(nap)) sendParty(r.road, { k: 'nap', ...nap });
+    }
+  }
+
   /** Once a tick on the save host, after its own step: travel, then the shared record and the clock when due. */
   tick(): void {
     this.travel.tick();
@@ -296,5 +318,6 @@ export class PartyDesk {
       else if (!r.road && r.lostAt !== null && now - r.lostAt > LOST_MS) this.travel.lost(r);
     }
     this.post.tick(this.state(), this.runners.values());
+    this.tellRest();
   }
 }

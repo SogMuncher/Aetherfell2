@@ -72,6 +72,8 @@ export interface PlaceBook {
   seen?: Record<string, number>;
   /** What its folk were asked to say of a traveller: nothing (until tick `until`), or that they went to `place`. */
   cover?: Record<string, { until: number; place?: number }>;
+  /** Notes for a place below while the party is out of its realm (the land's wait on the ledger). */
+  waiting?: PlaceNote[];
 }
 
 /** Every place's record, by location id. */

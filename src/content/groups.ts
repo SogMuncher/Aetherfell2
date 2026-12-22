@@ -46,7 +46,7 @@ export const GROUPS: Record<string, GroupDef> = {
     names: ['Hungry Gull', 'Black Oar', 'Drowned King', 'Mother\'s Grief', 'Long Night', 'Bone Rudder'],
   },
   raiders: {
-    way: 'ground', member: 'raider', light: 'torch', writ: 'orders', count: 3, size: [4, 7], pace: 1.1, homes: ['village', 'farmstead'], out: [270, 500], renew: 72,
+    way: 'ground', member: 'raider', light: 'torch', writ: 'orders', mounts: { thing: 'horse', chance: 0.35, pace: 1.8 }, count: 3, size: [4, 7], pace: 1.1, homes: ['village', 'farmstead'], out: [270, 500], renew: 72,
     pitch: [{ thing: 'campfire', at: [0, 0] }, { thing: 'stash', at: [2.5, 1], stash: true }],
     needs: { coin: 0.012, food: 0.015 }, journeys: ['plunder', 'waylay', 'forage', 'lurk'],
     names: ['the Red Knives', 'the Ash Wolves', 'the Hollow Crows', 'the Thornbacks', 'the Grey Hounds', 'the Gallows Men'],
@@ -77,7 +77,7 @@ export const GROUPS: Record<string, GroupDef> = {
     names: ['the Merry Lanterns', 'the Painted Wagon', 'the Harp and Drum', 'the Larkfield Players', 'the Twelfth Night Troupe'],
   },
   patrol: {
-    way: 'ground', member: 'guard', light: 'torch', count: 2, size: [3, 5], pace: 1.0, homes: ['city', 'megacity', 'village'], out: [60, 120], renew: 24,
+    way: 'ground', member: 'guard', light: 'torch', mounts: { thing: 'horse', chance: 0.5, pace: 1.8 }, count: 2, size: [3, 5], pace: 1.0, homes: ['city', 'megacity', 'village'], out: [60, 120], renew: 24,
     pitch: [{ thing: 'campfire', at: [0, 0] }],
     needs: { duty: 0.03, rest: 0.015 }, journeys: ['hunt', 'patrol', 'halt'],
     names: ['the Road Watch', 'the Grey Cloaks', 'the Shire Watch', 'the March Wardens', 'the Lamplight Watch'],

@@ -4,7 +4,7 @@ import { spawner } from './smokeKit';
 import { CONTENT, hauntNow } from '../src/content';
 import { TILES, tileCode } from '../src/content/tiles';
 import { sowing } from '../src/sim/places/placeGoods';
-import { bookFor } from '../src/sim/places/placeSystem';
+import { bookHere } from '../src/sim/homes';
 import { hauntSpot } from '../src/sim/world/haunts';
 import { storeNear } from '../src/sim/stores';
 import { lookAtGroups } from '../src/sim/groupSystem';
@@ -71,7 +71,7 @@ if (v && farmer?.npc) {
   check('the reaped rows are kept to sow again', (book0()?.burnt?.length ?? 0) >= 5 && !book0()?.log.some((e) => e.what === 'burnt'));
 }
 
-const book = l ? bookFor(ctx, (sim.state.ledger ??= { books: {} }), l) : undefined;
+const book = l ? bookHere(sim.state, CONTENT, l) : undefined;
 const c = crops[Math.floor(crops.length / 2)];
 if (l && book && c) {
   sim.state.weather.time = 0.5;

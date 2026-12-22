@@ -166,6 +166,9 @@ export interface AiData {
   /** On a raid (content/raids.ts): until tick `until` it makes for its mark (`prey`, the traveller it waylays, else its home), then off to `off`; `fire` is what it means to set alight. */
   /** `heart`: the wonder's heart (entity id) its raid is for. */
   raid?: { until: number; off: Vec2; heart?: number; prey?: number; fire?: { x: number; y: number; z: number }; robbed?: number; kick?: number };
+  /** The beast it came on (rides far, gets down to fight), and, a beast's own note, whose it is (sim/steeds.ts). */
+  mount?: number;
+  keeper?: number;
   /** One of a band on the ground (sim/places/bands.ts, by id); `trek` is where its trip takes it (march walks it there). */
   band?: number;
   trek?: Vec2;

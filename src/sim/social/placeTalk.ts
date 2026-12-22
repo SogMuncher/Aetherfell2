@@ -5,7 +5,7 @@ import { fillText, itemDef, knowsOf } from '../../content';
 import { wealthOf } from '../stores';
 import { journal, learn } from '../scoreMarks';
 import { markCamp } from '../campMarks';
-import { homeBook, homeOf } from '../homes';
+import { homeBook, homeOf, homeRealm } from '../homes';
 
 /** An event of the speaker's place in their words, and the event. */
 export interface PlaceTold {
@@ -68,7 +68,7 @@ export function placeMood(ctx: SimContext, npc: Entity, pl: Entity): string {
   if (st <= T.bad) return ` ${pick(T.hated)}`;
   if (b.safety < T.afraid) return ` ${pick(T.uneasy)}`;
   if (st >= T.good) return ` ${pick(T.liked)}`;
-  const w = npc.npc && !npc.npc.realm ? wealthOf(state, content, npc.npc.locationId) : 1;
+  const w = npc.npc && homeRealm(content, npc) === state.realm ? wealthOf(state, content, npc.npc.locationId) : 1;
   if (w < T.lean) return ` ${pick(T.poor)}`;
   if (w >= T.rich) return ` ${pick(T.flush)}`;
   return '';

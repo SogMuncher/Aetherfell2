@@ -43,6 +43,8 @@ export class CoopPlay {
   run: RealmRun | null = null;
   /** Who we play as with the party (to come back in through its door). */
   private code = '';
+  /** Who the sleepers here were last told they wait for. */
+  private waiting = '';
   private name = '';
   private making: Making | undefined;
 
@@ -56,9 +58,11 @@ export class CoopPlay {
     return this.net.status.role === 'guest';
   }
 
-  /** Every traveller in the world we run is lying down: it may run fast (a guest's host decides for it). Never while the party is split: one realm's clock would run away from the others'. */
+  /** Every traveller in the world we run is lying down, and in the realms friends run too: it may run fast (a guest's host decides for it). */
   get restFast(): boolean {
-    return !this.guest && this.run === null && !this.desk?.runners.size && allResting(this.sim.state);
+    if (this.guest || !allResting(this.sim.state)) return false;
+    const part = this.run ?? this.desk;
+    return !part || part.pace.may(part.restElsewhere());
   }
 
   /** This game holds the whole world and may save it (solo, or the party's save host; not a guest or a realm's runner). */
@@ -146,7 +150,7 @@ export class CoopPlay {
   }
 
   /** One 50 ms tick with this game's keys. Solo/host: run the world and send what happened. Guest: send the keys and move ourselves at once. */
-  tick(input: InputSnapshot): void {
+  tick(input: InputSnapshot, fast = false): void {
     if (this.guest) {
       this.net.sendInput(input);
       this.hooks.react(this.view.tick(this.sim, this.localPlayerId, input));
@@ -158,11 +162,23 @@ export class CoopPlay {
     if (this.desk) this.sim.crossing = this.desk.travel.crossing;
     const events = this.sim.step();
     if (this.desk) for (const d of this.sim.takeDepartures()) this.desk.travel.departed(d);
+    const part = this.run ?? this.desk;
+    if (fast && part) part.pace.ran++;
+    this.sayWaiting(events);
     this.net.broadcast(this.sim.state, events);
     this.desk?.tick();
-    this.run?.after(events);
+    this.run?.after(events, fast);
     this.hooks.react(events);
     if (this.run?.done) this.leaveRun(this.run);
+  }
+
+  /** Everyone in our realm lies down but somebody elsewhere is up: the sleepers are told who the night waits for. */
+  private sayWaiting(events: SimEvent[]): void {
+    const part = this.run ?? this.desk;
+    const up = part && allResting(this.sim.state) ? part.restElsewhere().flatMap((r) => r.awake).join(', ') : '';
+    if (up === this.waiting) return;
+    this.waiting = up;
+    if (up) for (const id of Object.values(this.sim.state.players)) events.push({ type: 'notice', player: id, text: `The night goes slowly until ${up} lies down too.` });
   }
 
   /** Our turn running a realm is over: we come back in through the party's door, as everyone of the realm did. */

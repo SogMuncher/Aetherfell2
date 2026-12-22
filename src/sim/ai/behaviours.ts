@@ -1,5 +1,5 @@
 import type { BehaviourDef, BehaviourKind, Entity } from '../../types';
-import { saddleFor } from './mounted';
+import { ownSaddle, saddleFor } from './mounted';
 import { TICK_RATE } from '../../types';
 import { hauntNow, isFollower, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
 import { type Senses, busy, clearShot, go, goVia, isEnemy, leadOf, runAlong, runFrom } from './senses';
@@ -19,6 +19,7 @@ import { chores } from './chores';
 import { bearLight } from './lightBearing';
 import { sleep, sleepOn } from './sleeping';
 import { silentAt } from '../hearts';
+import { freeSteed, keeperOf } from '../steeds';
 
 /**
  * The shared library of behaviours every creature brain picks from (content/living.ts).
@@ -257,6 +258,8 @@ export function decide(s: Senses): void {
   // So does anyone crouched (`follow`, `yield`).
   if (s.me.actor.crouch) s.me.actor.crouch = false;
   if (ai.asleep && sleepOn(s)) return;
+  if (ai.keeper !== undefined && !keeperOf(s.ctx.state, s.me)) freeSteed(s.ctx, s.me);
+  if (ai.mount !== undefined && ownSaddle(s)) return;
   for (const b of s.ways) {
     if (attempt(s, b)) {
       ai.doing = b.do;

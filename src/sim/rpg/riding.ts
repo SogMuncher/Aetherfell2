@@ -1,6 +1,7 @@
 // Getting on and off a mount and staying on: a wild one bucks until ridden out, a hard shove or a stun unseats, and one broken to the saddle joins its rider's side
 import type { Entity, SimContext } from '../../types';
 import { bagOf, removeItem, ungraded } from '../../types';
+import { keeperOf } from '../steeds';
 import { isDisabled, isPanicking, itemDef, sway, thingDef } from '../../content';
 
 /** One tick of riding for a body that asks to get on or off, sits astride, or carries someone (players and folk alike). */
@@ -27,6 +28,12 @@ export function ride(ctx: SimContext, e: Entity): void {
   if (!m || !canMount(ctx, e, m)) return;
   e.seat = m.id;
   m.rider = e.id;
+  const owner = keeperOf(state, m);
+  if (owner && owner !== e) {
+    sway(state.factions, ctx.content.rules.people.remember, owner, e, ctx.content.rules.riding.own.grudge);
+    ctx.emit({ type: 'say', speaker: owner.id, text: ctx.content.rules.riding.own.mine });
+    if (owner.ai) owner.ai.think = 0;
+  }
   delete a.crouch;
   delete a.reins;
   e.vel.x = m.vel.x;
@@ -105,6 +112,7 @@ function thrown(ctx: SimContext, e: Entity, m: Entity): void {
 function tame(ctx: SimContext, e: Entity, m: Entity): void {
   m.faction = e.faction;
   delete m.broken;
+  delete m.ai?.keeper;
   if (m.ai) {
     m.ai.mode = 'idle';
     m.ai.target = null;

@@ -1,10 +1,11 @@
 // Raids (content/raids.ts): now and then a band of raiders gathers out of sight and makes for a traveller on the road or a settlement.
-import type { Group, Entity, Location, RaidDef, SimContext, SimSystem, Vec2 } from '../../types';
+import type { Group, Entity, Home, Location, RaidDef, SimContext, SimSystem, Vec2 } from '../../types';
 import { TICK_RATE } from '../../types';
 import { holdsLoot, isDark, thingDef } from '../../content';
 import { makeRng } from '../rng';
 import { answer, groupNear, struck } from '../groupClock';
 import { wardOf } from '../groupMarks';
+import { giveSteeds, mounted } from '../steeds';
 import { heartPull } from '../hearts';
 
 /** Raids roll their own dice (from the seed and tick), so looking for one never shifts what the shared `ctx.rng` gives other systems. */
@@ -34,6 +35,7 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
   if (!players.length || !ctx.content.raids.length) return;
   const dark = isDark(ctx.content, state.realm, state.weather);
   const pull = (at: Vec2): number => heartPull(state, ctx.content, at.x, at.y, (d) => d.raids);
+  const kindOf = (def: RaidDef): string | undefined => Object.keys(ctx.content.groups).find((k) => ctx.content.groups[k]?.member === def.band[0]?.thing && !!ctx.content.groups[k]?.journeys.some((j) => ctx.content.journeys[j]?.raid));
   const share = (EVERY / (ctx.content.rules.day.minutes * 60)) * (state.cheats?.daySpeed ?? 1);
   for (const def of ctx.content.raids) {
     const p = (dark ? def.perDay.night : def.perDay.day) * share;
@@ -55,9 +57,26 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
         const w = wardOf(state, ctx.content, h);
         if (raid(ctx, def, e) > 0 && w) answer(ctx, w, h);
       }
+    } else if (def.mark === 'home') {
+      for (const h of state.homes ?? []) {
+        if (h.realm !== state.realm || !players.some((pl) => Math.hypot(pl.pos.x - h.x, pl.pos.y - h.y) < h.radius + 60)) continue;
+        const days = (state.tick - (h.seen ?? state.tick)) / (ctx.content.rules.day.minutes * 60 * TICK_RATE);
+        h.seen = state.tick;
+        // In a town its own raids find it.
+        if (state.locations.some((l) => l.populated && Math.hypot(l.pos.x - h.x, l.pos.y - h.y) < l.radius)) continue;
+        const goods = kept(ctx, h).reduce((n, o) => n + (o.stored?.length ?? 0), 0);
+        const b = goods ? groupNear(state, kindOf(def) ?? '', { x: h.x, y: h.y }, ctx.content.rules.groups.raid.reach) : undefined;
+        if (!b || !def.rich) continue;
+        const k = pull(h) * Math.min(def.rich.most, goods / def.rich.stacks);
+        // Come home after days away: they may be at it just now.
+        const back = 1 - (1 - Math.min(0.9, def.perDay.night * k)) ** Math.min(def.rich.away, days);
+        if (!dice(ctx).chance(p * k + back)) continue;
+        const w = wardOf(state, ctx.content, h);
+        if (raidHome(ctx, def, h, b) > 0 && w) answer(ctx, w, h);
+      }
     } else {
       // A raid on a place comes from a group of its folk about that goes raiding on foot (content/groups.ts): one bound there falls on it, one near may.
-      const kind = Object.keys(ctx.content.groups).find((k) => ctx.content.groups[k]?.member === def.band[0]?.thing && !!ctx.content.groups[k]?.journeys.some((j) => ctx.content.journeys[j]?.raid));
+      const kind = kindOf(def);
       for (const l of state.locations) {
         if (!l.populated || !def.sites?.includes(l.kind) || !players.some((pl) => Math.hypot(pl.pos.x - l.pos.x, pl.pos.y - l.pos.y) < l.radius + 60)) continue;
         const b = kind ? groupNear(state, kind, l.pos, ctx.content.rules.groups.raid.reach) : undefined;
@@ -86,8 +105,19 @@ export function raid(ctx: SimContext, def: RaidDef, on: Entity | Location, band?
   return at ? start(ctx, def, mark, at, place, place ? undefined : (on as Entity), band) : 0;
 }
 
+/** Stores and chests with goods in them that a home's owners keep there. */
+const kept = (ctx: SimContext, h: Home): Entity[] => ctx.query.near(h.x, h.y, h.radius).filter((o) => !o.dead && !o.ride && o.site === undefined && !!o.stored?.some((x) => x.count > 0)).sort((a, b) => a.id - b.id);
+
+/** Starts a raid on a home travellers made: each raider makes for one of its stores. */
+export function raidHome(ctx: SimContext, def: RaidDef, h: Home, band?: Group): number {
+  const mark = { x: h.x, y: h.y };
+  const at = roadStart(ctx, def, mark);
+  const goods = kept(ctx, h);
+  return at ? start(ctx, def, mark, at, null, undefined, band, (i) => goods[i % Math.max(1, goods.length)]?.pos ?? mark) : 0;
+}
+
 /** A raid begins: the band gathers at `at` and makes for `mark`. */
-function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Location | null, prey: Entity | undefined, band?: Group): number {
+function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Location | null, prey: Entity | undefined, band?: Group, each: (i: number) => Vec2 = (i) => (place ? markOf(ctx, place, i) : mark)): number {
   const kinds = new Set(def.band.map((b) => b.thing));
   const heart = def.mark === 'heart' ? prey : undefined;
   // With a heart in their arms they make for their own kind's camp, if there is one about; else back the way they came.
@@ -108,7 +138,8 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
       const z = ctx.tiles.ground(x, y);
       const e = ctx.spawn(b.thing, x, y, { z, prevZ: z });
       if (!e.ai) continue;
-      e.ai.home = place ? markOf(ctx, place, made) : { x: mark.x, y: mark.y };
+      const to = each(made);
+      e.ai.home = { x: to.x, y: to.y };
       e.ai.raid = { until, off: { x: off.x, y: off.y }, ...(heart ? { heart: heart.id } : prey ? { prey: prey.id } : {}) };
       // Of a band on the ground: it is the band, about for real now (sim/places/bandLive.ts keeps it).
       if (band) {
@@ -118,6 +149,8 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
       made++;
     }
   }
+  const mounts = band && ctx.content.groups[band.kind]?.mounts;
+  if (band && mounts && mounted(ctx.content, band)) band.live?.push(...giveSteeds(ctx, band.live.slice(-made).flatMap((id) => ctx.state.entities.get(id) ?? []), mounts, true));
   if (made && band && place) struck(ctx, band, place.id);
   if (made && place && def.note) ctx.state.queues.places.push({ place: place.id, what: def.note, foe: def.band[0]?.thing, n: made, ...(band ? { by: band.name, band: band.id } : {}), byHand: true });
   if (made && def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', place?.name ?? (heart ? thingDef(ctx.content, heart.def).name : 'the road')) });
@@ -127,6 +160,7 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
 /** Where the `i`-th raider of a raid on a place makes for: its stores and the chests in its homes in turn, else what breaks open, else its square. */
 function markOf(ctx: SimContext, l: Location, i: number): Vec2 {
   const near = ctx.query.near(l.pos.x, l.pos.y, l.radius).filter((o) => o.site === l.id && !o.dead);
+  for (const h of ctx.state.homes ?? []) if (h.realm === ctx.state.realm && Math.hypot(h.x - l.pos.x, h.y - l.pos.y) < l.radius) near.push(...kept(ctx, h));
   // Stores with goods in them first, then the chests, crates and urns of its homes to break open.
   const full = near.filter((o) => !!o.stored?.some((x) => x.count > 0)).sort((a, b) => a.id - b.id);
   const goods = [...full, ...near.filter((o) => !o.stored && holdsLoot(ctx.content, o)).sort((a, b) => a.id - b.id)];

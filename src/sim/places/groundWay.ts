@@ -3,6 +3,7 @@ import type { Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
 import { arrive, finish, keepRoad, leftOf, legAt, legTicks, lose, setOff, waitsForFare } from '../groupClock';
 import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
 import { getAway, stow } from '../rivalKeep';
+import { giveSteeds, keeperOf, mounted } from '../steeds';
 import { GROUND_Z, addItem, bagOf } from '../../types';
 import { isNight, thingDef } from '../../content';
 
@@ -92,6 +93,11 @@ function make(ctx: SimContext, b: Group): boolean {
   }
   if (!ids.length) return false;
   b.live = ids;
+  if (def.mounts) {
+    const horses = mounted(content, b) ? giveSteeds(ctx, members(ctx, b), def.mounts, b.stage === 'out') : [];
+    b.horses = horses.length;
+    ids.push(...horses);
+  }
   const writ = def.writ;
   const first = members(ctx, b)[0];
   if (writ && first) addItem(bagOf(first), `${writ}#${b.id}`, 1);
@@ -111,6 +117,12 @@ function members(ctx: SimContext, b: Group): Entity[] {
   return out;
 }
 
+/** One of its members' own beasts. */
+function theirs(ctx: SimContext, b: Group, id: number): boolean {
+  const m = ctx.state.entities.get(id);
+  return !!m && !m.dead && keeperOf(ctx.state, m)?.ai?.band === b.id;
+}
+
 /**
  * One look at a group about: gone once none of it stands; on the road, there once its middle is (seen: a traveller
  * was by); at the end of its stay, off again. Folded back into its record (where they stand, how many) once nobody
@@ -124,6 +136,7 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
     return false;
   }
   b.size = hands.length;
+  if (b.horses !== undefined) b.horses = (b.live ?? []).filter((id) => theirs(ctx, b, id)).length;
   let cx = 0;
   let cy = 0;
   for (const e of hands) [cx, cy] = [cx + e.pos.x / hands.length, cy + e.pos.y / hands.length];
@@ -295,8 +308,8 @@ function leaveCamp(ctx: SimContext, b: Group): void {
   const keep: number[] = [];
   for (const id of b.live ?? []) {
     const e = state.entities.get(id);
-    if (e?.ai?.band === b.id) keep.push(id);
-    else if (e) state.entities.delete(id);
+    if (e?.ai?.band === b.id || theirs(ctx, b, id)) keep.push(id);
+    else if (e && !e.actor) state.entities.delete(id);
   }
   packStash(ctx, b);
   b.live = keep;
@@ -323,9 +336,11 @@ function fold(ctx: SimContext, b: Group, mid: Vec2): void {
       b.person = e;
     } else if (getAway(ctx, e) && b.size !== undefined) b.size--;
   }
+  // A beast somebody else has won over since stays with them.
+  const strays = new Set((b.live ?? []).filter((id) => !!thingDef(ctx.content, state.entities.get(id)?.def ?? '')?.saddle && !theirs(ctx, b, id)));
   for (const id of b.live ?? []) {
     const e = state.entities.get(id);
-    if (e && id !== b.stash) state.entities.delete(id);
+    if (e && id !== b.stash && !strays.has(id)) state.entities.delete(id);
   }
   packStash(ctx, b);
   delete b.live;

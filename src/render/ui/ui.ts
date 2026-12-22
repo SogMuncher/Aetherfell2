@@ -282,7 +282,7 @@ export class GameUI {
       this.restEl.classList.toggle('hidden', !p.rest);
       if (p.rest) {
         const all = Object.values(f.state.players).every((id) => !!f.state.entities.get(id)?.player?.rest);
-        setText(this.restEl, all ? 'Resting. The hours go by... (Z or move to get up)' : 'Resting. Time runs on faster once every friend here lies down too. (Z to get up)');
+        setText(this.restEl, all ? 'Resting. The hours go by... (Z or move to get up)' : 'Resting. Time runs on faster once the whole party lies down too. (Z to get up)');
       }
       setHtml(this.prompt, promptText(f.state, e));
       this.dialogueKey = drawDialogue(this.dialogue, e, this.dialogueKey, (i) => this.cb.choose(i));

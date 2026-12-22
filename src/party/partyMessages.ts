@@ -24,6 +24,10 @@ export type PartyMsg =
    * The journal only from line `journalFrom` on (the runner has the lines before from earlier records).
    */
   | { k: 'record'; record: SharedRecord; journalFrom: number; seen: number; weather: WeatherState }
+  /** Runner → save host: who in its realm is still on their feet, and how many fast steps of sleep it has run (partyRest.ts). */
+  | { k: 'rest'; realm: RealmId; turn: number; awake: string[]; ran: number }
+  /** Save host → runner: the same of all the other realms together (`ran`: the slowest). */
+  | { k: 'nap'; awake: string[]; ran: number }
   /** Save host → runner: the next ids to give out. */
   | { k: 'grant'; grant: IdGrant }
   /** Save host → runner: a copy went missing, start the next one from nothing. */
@@ -61,6 +65,7 @@ const bytes = (v: unknown): boolean => v instanceof Uint8Array || v instanceof A
 const record = (v: unknown): boolean => obj(v) && Array.isArray(v.journal) && Array.isArray(v.quests) && obj(v.factions) && Array.isArray(v.homes);
 const grant = (v: unknown): boolean => obj(v) && Array.isArray(v.things) && Array.isArray(v.quests) && [...v.things, ...v.quests].length === 4 && [...v.things, ...v.quests].every(int);
 const news = (v: unknown): boolean => obj(v) && int(v.n) && Array.isArray(v.journal);
+const names = (v: unknown): boolean => Array.isArray(v) && v.length <= 64 && v.every((n) => typeof n === 'string' && n.length <= 64);
 const num = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v);
 const body = (v: unknown): boolean => obj(v) && int(v.id) && obj(v.pos) && num(v.pos.x) && num(v.pos.y) && str(v.def);
 /** Travellers between realms: the way they took, their characters (by player), and what went with them. */
@@ -98,6 +103,10 @@ export function isPartyMessage(v: unknown): v is PartyMsg {
       return record(v.record) && int(v.journalFrom) && int(v.seen) && obj(v.weather);
     case 'grant':
       return grant(v.grant);
+    case 'rest':
+      return realmed && names(v.awake) && int(v.ran);
+    case 'nap':
+      return names(v.awake) && int(v.ran);
     case 'again':
       return true;
     case 'off':
