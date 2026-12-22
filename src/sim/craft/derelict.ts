@@ -59,7 +59,7 @@ function lay(ctx: SimContext, d: Derelict): boolean {
     else ctx.dropItems(ship.pos.x, ship.pos.y, ship.z + f.rim, [s], undefined);
   }
   // Left lying about her: what tells the sea's work from men's.
-  R.signs[d.foes ? 'foes' : 'sea'].forEach((id, i) => {
+  (R.signs[d.by ?? 'sea'] ?? []).forEach((id, i) => {
     const p = aboard(ship, cd, f.keel[0] + (0.25 + roll(4 + i) * 0.5) * (f.keel[2] - f.keel[0]), cd.pivot[1] + (roll(9 + i) - 0.5) * 1.6);
     ctx.spawn('looseItem', p.x, p.y, { item: { id, count: 1 }, z: ship.z + f.rim, prevZ: ship.z + f.rim });
   });

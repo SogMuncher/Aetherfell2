@@ -2,7 +2,7 @@
 import type { Content, Entity, Group, Groups, SimContext, SimState, Vec2 } from '../types';
 import { thingDef, ticksPerHour } from '../content';
 import type { makeRng } from './rng';
-import { castAway, peril } from './adrift';
+import { castAway, peril, takenBy } from './adrift';
 import { type Leg, choose, dice } from './groupChoice';
 import { landRealm } from './homes';
 import { herdLeft, herdTake } from './herds';
@@ -133,7 +133,7 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
     const bound = prey.target !== undefined ? state.locations[prey.target] : undefined;
     const fails = content.journeys[prey.journey]?.fails;
     if (r.chance(j.risk)) {
-      lose(ctx, prey, p, true);
+      lose(ctx, prey, p, 'foes');
       delete prey.cargo;
       tellHome(ctx, g, j.tells);
     } else {
@@ -154,7 +154,7 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
   const risk = j.meets && loc ? 1 - (1 - j.risk) ** foesAt(state, content, loc) : j.risk * peril(ctx, g, lost ?? g.to);
   if (far && r.chance(risk)) {
     if (j.fails && loc) state.queues.places.push({ place: loc.id, what: j.fails, by: g.name, band: g.id });
-    if (g.size === undefined) lose(ctx, g, lost);
+    if (g.size === undefined) lose(ctx, g, lost, lost && takenBy(ctx, g, lost, r.next()));
     else if ((g.size -= 1 + r.int(2)) <= 0) lose(ctx, g);
     return;
   }
@@ -210,11 +210,11 @@ export function finish(ctx: SimContext, g: Group, at: Vec2, left?: number): void
   delete g.held;
 }
 
-/** Gone (sunk, taken, killed to the last, scattered): a new group of its kind takes its place at its home after its `renew` hours. `at`: where, far from anyone; a ship is left adrift there (`foes`: others did it). */
-export function lose(ctx: SimContext, g: Group, at?: Vec2, foes = false): void {
+/** Gone (sunk, taken, killed to the last, scattered): a new group of its kind takes its place at its home after its `renew` hours. `at`: where, far from anyone; a ship is left adrift there (`by`: what did it, 'foes' or a creature). */
+export function lose(ctx: SimContext, g: Group, at?: Vec2, by?: string): void {
   if (!g.lost) {
-    tellHome(ctx, g, ctx.content.journeys[g.journey]?.missed, at ?? groupAt(g, ctx.state.tick));
-    if (at) castAway(ctx, g, at, foes);
+    tellHome(ctx, g, ctx.content.journeys[g.journey]?.missed, at ?? groupAt(g, ctx.state.tick), by);
+    if (at) castAway(ctx, g, at, by);
   }
   g.lost = true;
   if (g.size !== undefined) g.size = 0;

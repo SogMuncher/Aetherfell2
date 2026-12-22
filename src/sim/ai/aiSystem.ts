@@ -8,6 +8,7 @@ import { sense } from './senses';
 import { tendDoors } from './watch';
 import { pathWork } from './paths';
 import { flyStep } from './flocking';
+import { ramGoal, swimLevel, swimStep } from './swimming';
 import { drive, facesFor, facesWhileStepping } from './gait';
 import { footing } from '../footing';
 import { crewStep } from './crewing';
@@ -67,8 +68,10 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       flyStep(ctx, e, fly);
       continue;
     }
-    // Any other way of moving is on its feet.
-    if (a.aloft) a.aloft = false;
+    // In its own water it swims; any other way of moving is on its feet.
+    const sw = def.actor?.swim;
+    const level = sw ? swimLevel(ctx, e, sw) : null;
+    if (a.aloft && level === null) a.aloft = false;
     // A ship's crew keeps their post aboard while all is calm (sim/ai/crewing.ts).
     if (e.crew && crewStep(ctx, e, base)) continue;
     if (e.rider !== undefined && rideStep(ctx, e)) continue;
@@ -85,7 +88,8 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
     }
 
     let goal: Vec2 | null = null;
-    let speed = base;
+    let speed = sw && level !== null ? sw.speed : base;
+    const pace = speed;
     switch (ai.mode) {
       case 'idle':
       case 'graze':
@@ -95,7 +99,7 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       case 'goto':
       case 'run':
         goal = ai.goal;
-        speed = ai.mode === 'wander' ? base * 0.35 : ai.mode === 'run' ? base : base * 0.6;
+        speed = ai.mode === 'wander' ? pace * 0.35 : ai.mode === 'run' ? pace : pace * 0.6;
         break;
       case 'chase':
       case 'attack':
@@ -112,7 +116,16 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       }
       case 'flee':
         goal = ai.goal;
-        speed = base * 1.1;
+        speed = sw && level !== null ? sw.dash : base * 1.1;
+        break;
+      case 'ram':
+        goal = level === null ? null : ramGoal(ctx, e);
+        if (sw && ai.ram?.on) speed = sw.dash;
+        if (!goal) {
+          ai.mode = 'idle';
+          ai.think = 0;
+          delete ai.ram;
+        }
         break;
       case 'cast': {
         // Channelling (sim/magic lets it go): face the target, stepping back if it is too close.
@@ -146,7 +159,9 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       // Judged by how far it really got, since pushing against a wall keeps its velocity up while it goes nowhere.
       if (d > stop && speed > 0 && ai.mode !== 'spar') held(ai, e.pos, ctx.state.tick);
       else ai.stuck = 0;
-      if (d > stop) {
+      if (sw && level !== null && (d > stop || target)) {
+        swimStep(ctx, e, sw, level, goal, d > stop ? speed : speed * 0.35);
+      } else if (d > stop) {
         const dir = steer(ctx, e, Math.atan2(dy, dx), onWay ? d : Infinity);
         drive(ctx, e, Math.cos(dir) * speed, Math.sin(dir) * speed);
         e.angle = dir;
@@ -155,7 +170,8 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
           if (facesWhileStepping(ctx, e, dir - foe)) e.angle = foe;
         }
       } else {
-        drive(ctx, e, 0, 0);
+        if (sw && level !== null) swimStep(ctx, e, sw, level, null, 0);
+        else drive(ctx, e, 0, 0);
         if (target) e.angle = Math.atan2(dy, dx);
         if (ai.mode === 'goto' || ai.mode === 'run' || ai.mode === 'wander') {
           // Next waypoint of a found way, or arrived.
@@ -167,7 +183,7 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
         }
       }
       // Committed to a blow: the body comes round to the foe whatever way the feet were going (gait.ts turns it).
-      if (target && a.swing && !a.swing.struck) e.angle = Math.atan2(target.pos.y - e.pos.y, target.pos.x - e.pos.x);
+      if (target && a.swing && !a.swing.struck && level === null) e.angle = Math.atan2(target.pos.y - e.pos.y, target.pos.x - e.pos.x);
       if (target && (ai.mode === 'chase' || ai.mode === 'attack') && d < reach + tr && !a.swing && !a.charge && a.holding === null && facesFor(e, Math.atan2(dy, dx))) {
         const wp = weaponStats(ctx.content, def, a.weapon);
         const dirs = wp?.swings && wp.swings.length ? wp.swings : SWING_DIRS;
@@ -194,7 +210,8 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
         const rule = brain.behaviours.find((b) => b.do === ai.doing);
         if (rule && 'growl' in rule && rng.chance(rule.growl)) ctx.emit({ type: 'growl', entity: e.id, x: e.pos.x, y: e.pos.y });
       }
-    } else drive(ctx, e, 0, 0);
+    } else if (sw && level !== null) swimStep(ctx, e, sw, level, null, 0);
+    else drive(ctx, e, 0, 0);
   }
 };
 
@@ -272,7 +289,7 @@ function steer(ctx: SimContext, e: Creature, want: number, upTo = Infinity): num
     const v = ctx.state.volume;
     if (v.bricks.size && (v.solidBetween(x, y, e.z + 0.6, e.z + 1.5) || v.solidBetween(x - r, y - r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x + r, y - r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x - r, y + r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x + r, y + r, e.z + 0.6, e.z + 1.5))) continue;
     // Creatures avoid deep water (but happily cross ice).
-    if (ctx.tiles.info(x, y).liquid && ctx.tiles.ground(x, y) < -0.4 && !ctx.tiles.info(e.pos.x, e.pos.y).liquid) continue;
+    if (ctx.tiles.info(x, y).liquid && ctx.tiles.ground(x, y) < -0.4 && !ctx.tiles.info(e.pos.x, e.pos.y).liquid && !thingDef(ctx.content, e.def).actor?.swim) continue;
     return a;
   }
   return want + Math.PI;

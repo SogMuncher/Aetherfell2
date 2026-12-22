@@ -60,7 +60,7 @@ if (ship) {
 const g = company('merchants');
 g.cargo = [{ id: 'plank', count: 10 }];
 if (ship) s.entities.delete(ship.id);
-lose(ctx, g, out, true);
+lose(ctx, g, out, 'foes');
 const e = G.adrift?.at(-1);
 for (let k = 0; k < 20 && e?.live === undefined; k++) { put(out.x + 60, out.y, 1); run(20); }
 const was = e?.live;

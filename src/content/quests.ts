@@ -161,8 +161,16 @@ export const QUESTS: Record<string, QuestDef> = {
     thanks: 'Then she will be back, and others after her. Here, as promised.',
     found: 'The {by} is safe in port. Go back to {giver} for your pay.',
   },
+  beastHunt: {
+    goal: 'cull', on: ['boatTaken'], givers: ['elder', 'innkeeper', 'trader'], most: 1, near: 1400, reward: 260, each: 0,
+    title: 'The beast off {place}',
+    offer: 'What took your boat?',
+    ask: 'A {foe}, if you can believe it. It goes for anything that stirs the water or shows a light, and it will leave a boat alone for a good meal thrown over the side. Kill it before it takes another, and {reward} silver is yours.',
+    turnIn: 'The beast is dead.',
+    thanks: 'Then the boats can go out again. The whole harbour owes you a drink.',
+  },
   overdue: {
-    goal: 'find', on: ['boatLost'], givers: ['elder', 'innkeeper', 'trader'], reward: 50,
+    goal: 'find', on: ['boatLost', 'boatTaken'], givers: ['elder', 'innkeeper', 'trader'], reward: 50,
     title: 'What became of the {by}',
     offer: 'Is there a boat overdue?',
     ask: 'The {by}. She was last seen {where}. The sea gives some of them back, for a while. Find what is left of her and tell us, and {reward} silver is yours.',

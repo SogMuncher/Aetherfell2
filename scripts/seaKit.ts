@@ -8,6 +8,17 @@ import { dice } from '../src/sim/groupChoice';
 import type { Entity, Group, InputSnapshot, Location, SimContext, SimEvent, Vec2 } from '../src/types';
 import { emptyInput } from '../src/types';
 
+/** The nearest sea with at least `deep` m of water for `r` m round. */
+export function openSea(sim: ReturnType<typeof world>['sim'], deep: number, r: number): { x: number; y: number } {
+  for (let d = 0; d < 9000; d += 60) for (let a = 0; a < 6.28; a += Math.max(0.1, 60 / (d + 1))) {
+    const [x, y] = [Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d)];
+    let ok = true;
+    for (let k = 0; k < 24 && ok; k++) ok = sim.terrain.ground(x + Math.cos(k) * r * ((k % 3) + 1) / 3, y + Math.sin(k) * r * ((k % 3) + 1) / 3) < -deep;
+    if (ok && sim.terrain.ground(x, y) < -deep) return { x: x + 0.5, y: y + 0.5 };
+  }
+  throw new Error('no sea');
+}
+
 export function atSea(seed = 4242) {
   const { sim, me } = world(seed);
   const s = sim.state;

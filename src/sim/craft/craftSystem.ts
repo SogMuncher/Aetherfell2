@@ -11,7 +11,7 @@ import { fly } from './flying';
 import { floatOn } from './floating';
 import { useMooring } from './mooring';
 import { mend } from './craftMend';
-import { bump } from './bumping';
+import { bump, rammed } from './bumping';
 import { derelicts } from './derelict';
 import { drawNets } from './netting';
 import { crewSail } from './seaHelm';
@@ -73,6 +73,7 @@ export const craftSystem: SimSystem = (ctx: SimContext) => {
   }
   derelicts(ctx);
   bump(ctx, crafts);
+  rammed(ctx, crafts);
   drawNets(ctx, crafts);
   holdChains(ctx);
   craftMotion(ctx);

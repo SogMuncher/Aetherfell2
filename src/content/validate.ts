@@ -134,6 +134,8 @@ export function validateContent(c: Content): string[] {
     need(h.thing in c.things, 'habitat', `thing '${h.thing}'`);
     for (const k of h.tiles) need(k in c.tiles, `habitat '${h.thing}'`, `tile code ${k}`);
     if (h.realm !== undefined) need(h.realm in c.realms, 'habitat', `realm '${h.realm}'`);
+    if (h.water) need(h.water.depth[0] < h.water.depth[1] && (h.water.depth[1] > 0), `habitat '${h.thing}'`, 'a depth range that rises');
+    if (h.haunts) need(h.haunts.share > 0 && h.haunts.share <= 1 && h.haunts.size > 0, `habitat '${h.thing}'`, 'a haunt share of 0..1 and a size');
     if (h.held) need(!!c.things[h.held.by]?.heart, `habitat '${h.thing}'`, `heart '${h.held.by}'`);
   }
   need('overworld' in c.realms, 'realms', "the 'overworld' realm");

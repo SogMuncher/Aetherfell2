@@ -132,7 +132,7 @@ export interface ActorData {
  * How a creature is moving right now. Behaviours (sim/ai/behaviours.ts) choose one; the steering
  * in sim/ai carries it out. Audio and music read it to tell when something is chasing you.
  */
-export type AiMode = 'idle' | 'wander' | 'graze' | 'chase' | 'flee' | 'goto' | 'run' | 'attack' | 'cast' | 'spar' | 'fly' | 'land';
+export type AiMode = 'idle' | 'wander' | 'graze' | 'chase' | 'flee' | 'goto' | 'run' | 'attack' | 'cast' | 'spar' | 'fly' | 'land' | 'ram';
 
 export interface AiData {
   mode: AiMode;
@@ -194,6 +194,10 @@ export interface AiData {
   yaw?: number;
   /** Flockmates it steers by in the air (ids, refreshed every few ticks). */
   flock?: number[];
+  /** The hull it runs at (mode 'ram'), and whether it has drawn off far enough to come on. */
+  ram?: { craft: number; on?: true };
+  /** Tick until which it leaves hulls be (a hunter of them), or lies where it is (one that basks). */
+  rest?: number;
   /** Height of the perch it is coming down on (mode 'land'). */
   perch?: number;
   /** Where a loud noise or a fleeing flockmate made it jump (read by `spook`). */

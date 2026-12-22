@@ -212,8 +212,8 @@ export interface Derelict {
   thing: ThingId;
   at: Vec2;
   goods?: ItemStack[];
-  /** She was fallen upon by another ship (else the sea did it). */
-  foes?: boolean;
+  /** What did it, when it was not the sea: another ship ('foes'), or a creature of it (its thing id). */
+  by?: string;
   /** Gone down for good at this tick. */
   until: number;
   /** About for real now: her id. */
@@ -251,10 +251,10 @@ export interface GroupRules {
   ship: { pace: number; near: number; recall: number; clouds: readonly [number, number] };
   /**
    * Ships lost at sea: at most `most` left adrift for `days`, built when a traveller is within `show`, `planks` of her side gone, `rags` of her sail torn, and this full of water;
-   * `kept`: share of her goods still aboard, `left`: when another ship robbed her; `signs`: what lies about her. Crews stay in when it rains harder than `keepsIn`
+   * `kept`: share of her goods still aboard, `left`: when another ship robbed her; `signs`: what lies about her, by what did it ('sea', 'foes', a creature). Crews stay in when it rains harder than `keepsIn`
    * (times their `bold`), and the worst storm makes a voyage `peril` times likelier again to end badly.
    */
-  adrift: { most: number; days: number; show: number; planks: number; rags: number; flood: readonly [number, number]; kept: number; left: number; signs: { sea: readonly ItemId[]; foes: readonly ItemId[] }; keepsIn: number; peril: number };
+  adrift: { most: number; days: number; show: number; planks: number; rags: number; flood: readonly [number, number]; kept: number; left: number; signs: Readonly<Record<string, readonly ItemId[]>>; keepsIn: number; peril: number };
   /** A band about that gets no `gain` m nearer in `looks` looks tries another road; stuck again `back` times, it turns back (on its way home: camps there). */
   stuck: { gain: number; looks: number; back: number };
   /** Visitors who come to trade: how far round where they come in sellers are looked for, how near they stand to deal, ticks between offers. */

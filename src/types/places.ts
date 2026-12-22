@@ -129,6 +129,8 @@ export interface PlaceEventDef {
   sees?: true;
   /** Folk remember it and tell of it: {by} who, {place} the place, {when} how long ago. Left out: not kept in the log. */
   told?: string;
+  /** Kept as this event instead when a beast did it (its thing is then the event's `foe`). */
+  beast?: string;
   /** Everyday news of its families: the log keeps only the latest two, so it never crowds out raids and fires. */
   homely?: true;
 }

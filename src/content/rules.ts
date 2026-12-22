@@ -255,7 +255,7 @@ export const RULES: RulesDef = {
     raid: { reach: 900, near: 350 },
     show: { every: 40, reach: 45, ring: [3.5, 6.5], safe: 0.4 },
     ship: { pace: 0.8, near: 30, recall: 90, clouds: [330, 470] },
-    adrift: { most: 6, days: 4, show: 220, planks: 5, rags: 0.4, flood: [0.35, 0.6], kept: 0.6, left: 0.15, signs: { sea: ['rope'], foes: ['arrow', 'arrow', 'torchStub'] }, keepsIn: 0.45, peril: 5 },
+    adrift: { most: 6, days: 4, show: 220, planks: 5, rags: 0.4, flood: [0.35, 0.6], kept: 0.6, left: 0.15, signs: { sea: ['rope'], seaSerpent: ['serpentTooth'], foes: ['arrow', 'arrow', 'torchStub'] }, keepsIn: 0.45, peril: 5 },
     // Visitors come to trade: sellers within `reach` of where they come in; one offer or ask each `every` ticks, standing within `near`.
     deal: { reach: 160, near: 2.2, every: 60 },
     fares: { wait: 400, step: 10, hold: 2, ease: 0.01 },

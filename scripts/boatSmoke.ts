@@ -1,5 +1,6 @@
 // BOATS: a hull rides the water by its weight, oars and canvas drive it, the wind's angle and the swell matter, holes and waves fill it, buckets, planks and cloth save it, its anchor holds, shoals and piers stop it
 import { check, failures, world } from './matterKit';
+import { openSea } from './seaKit';
 import { aboard } from '../src/sim/hullRoom';
 import { sits } from '../src/sim/craft/floating';
 import { CONTENT, thingDef } from '../src/content';
@@ -18,21 +19,11 @@ function run(ticks: number, input?: (i: number) => Partial<InputSnapshot>): SimE
   }
   return seen;
 }
-/** The nearest sea with at least `deep` m of water for `r` m round. */
-function sea(deep: number, r: number): { x: number; y: number } {
-  for (let d = 0; d < 9000; d += 60) for (let a = 0; a < 6.28; a += Math.max(0.1, 60 / (d + 1))) {
-    const [x, y] = [Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d)];
-    let ok = true;
-    for (let k = 0; k < 24 && ok; k++) ok = sim.terrain.ground(x + Math.cos(k) * r * ((k % 3) + 1) / 3, y + Math.sin(k) * r * ((k % 3) + 1) / 3) < -deep;
-    if (ok && sim.terrain.ground(x, y) < -deep) return { x: x + 0.5, y: y + 0.5 };
-  }
-  throw new Error('no sea');
-}
 const blow = (x: number, y: number): void => {
   s.weather.wind = { x, y };
   s.weather.windTarget = { x, y };
 };
-const open = sea(8, 150);
+const open = openSea(sim, 8, 150);
 const put = (x: number, y: number, z: number): void => {
   me.pos.x = me.prev.x = x;
   me.pos.y = me.prev.y = y;

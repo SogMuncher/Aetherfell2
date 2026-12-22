@@ -229,6 +229,8 @@ export interface ThingDef {
     weapon: WeaponStats;
     /** Also flies (sim/ai/flocking.ts): holds itself up in the air while its brain flies or lands. */
     fly?: FlyDef;
+    /** Lives in the water (sim/ai/swimming.ts): moves under and over it wherever it has the depth. */
+    swim?: SwimDef;
     /** How its body turns and gathers speed: a row of content/motion.ts (default 'biped'). */
     motion?: string;
   };
@@ -332,7 +334,7 @@ export interface ThingDef {
   /** Talks with a voice (people): how it sounds and which bark lines it reacts with (types/defs/speech.ts). */
   speech?: SpeechDef;
   /** Creature voice gesture (calls, growls, cries); `squeal` never calls out, only screams when hurt. */
-  voice?: 'howl' | 'bleat' | 'grunt' | 'chirp' | 'caw' | 'bark' | 'squeal';
+  voice?: 'howl' | 'bleat' | 'grunt' | 'chirp' | 'caw' | 'bark' | 'squeal' | 'bellow';
   /** Bleeds when hit (blood particles). */
   bleeds?: boolean;
 }
@@ -373,6 +375,27 @@ export interface FlyDef {
   space: number;
   /** Metres it watches flockmates over (fewest neighbours it steers by: 7). */
   near: number;
+}
+
+/** How a creature of the water moves: along its own heading (it cannot turn on the spot), deep or with its back out of the water. */
+export interface SwimDef {
+  /** Metres a second it cruises at. */
+  speed: number;
+  /** Metres a second it reaches charging a hull or fleeing. */
+  dash: number;
+  /** Radians a second it comes round at. */
+  turn: number;
+  /** Metres it rises or dives a second. */
+  climb: number;
+  /** Least water (m) it goes into. */
+  room: number;
+  /** Metres of water over its back as it roams, rising and sinking between them every `breath` seconds (below 0: its back shows). */
+  depth: [number, number];
+  breath: number;
+  /** Metres it rears out of the water at whoever it bites (a swimmer, someone in a low boat). */
+  rear: number;
+  /** Comes ashore too, on its own feet or flippers. */
+  shore?: true;
 }
 
 /**

@@ -12,6 +12,8 @@ export const MOTIONS: Readonly<Record<string, MotionDef>> = {
   quadruped: { turn: 380, turnRun: 170, accel: 10, brake: 12, side: 0.3, back: 0.15, mass: 50, twist: { neck: 1 }, reach: 50, hips: 15, lag: 0.14, lead: 0.12, fall: { safe: 12, share: 0.045 } },
   // Squat and springy: turns on the spot in a hop, slow to go sideways.
   hopper: { turn: 420, turnRun: 220, accel: 9, brake: 12, side: 0.35, back: 0.15, mass: 18, twist: { neck: 1 }, reach: 40, hips: 0, lag: 0.08, lead: 0.08, fall: { safe: 13, share: 0.04 } },
+  // Built for the water: ashore it drags itself round and along.
+  swimmer: { turn: 150, turnRun: 110, accel: 5, brake: 8, side: 0.15, back: 0.1, mass: 100, twist: { neck: 1 }, reach: 50, hips: 0, lag: 0.12, lead: 0.1, fall: { safe: 8, share: 0.05 } },
   // A bird on the ground: quick little turns of the head and the body after it.
   bird: { turn: 720, turnRun: 480, accel: 12, brake: 16, side: 0.5, back: 0.2, mass: 0.5, twist: { neck: 1 }, reach: 70, hips: 0, lag: 0.05, lead: 0.05, fall: { safe: 8, share: 0.06 } },
 };

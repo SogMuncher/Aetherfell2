@@ -2,6 +2,7 @@
 import type { BehaviourDef, Creature, FlyDef, SimContext, Vec2 } from '../../types';
 import { TICK_RATE } from '../../types';
 import { isCreature, thingDef } from '../../content';
+import { shoalsNear } from '../shoals';
 import { type Senses, runAlong } from './senses';
 
 type Way<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
@@ -11,7 +12,7 @@ const MATES = 7;
 
 /** Height of the highest thing under a flyer at height z: the ground, a treetop or rock, the top of the 3D layer (a roof), or under a roof the floor beneath. */
 function under(ctx: SimContext, x: number, y: number, z: number): number {
-  const g = ctx.tiles.ground(x, y);
+  const g = Math.max(ctx.tiles.ground(x, y), ctx.tiles.waterLevel(x, y));
   // Under a roof (a cave, a bridge, a house) the column's top is the roof itself: steer by the floor beneath instead.
   if (covered(ctx, x, y, z)) return Math.max(g, ctx.state.volume.floorBelow(x, y, z + 0.5));
   let h = Math.max(g, ctx.state.volume.topAt(x, y));
@@ -158,9 +159,23 @@ export function flock(s: Senses, b: Way<'flock'>): boolean {
     }
   }
   const home = ai.home;
+  const catchAt = b.shoals ? feeding(s, b.shoals) : null;
+  if (catchAt) {
+    ai.goal = { x: catchAt.x + rng.range(-12, 12), y: catchAt.y + rng.range(-12, 12) };
+    ai.mode = 'fly';
+    return true;
+  }
   ai.goal = { x: home.x + rng.range(-b.roam, b.roam), y: home.y + rng.range(-b.roam, b.roam) };
   ai.mode = 'fly';
   return true;
+}
+
+/** Where fish are to be had near a flock: a boat with a catch in her net or on her deck, else the nearest shoal. */
+function feeding(s: Senses, reach: number): Vec2 | null {
+  const { me, ctx } = s;
+  const near = (a: Vec2, b: Vec2): number => Math.hypot(a.x - me.pos.x, a.y - me.pos.y) - Math.hypot(b.x - me.pos.x, b.y - me.pos.y);
+  const nets = ctx.query.near(me.pos.x, me.pos.y, reach).filter((o) => o.stored?.length && thingDef(ctx.content, o.def).nets);
+  return nets.sort((a, b) => near(a.pos, b.pos))[0]?.pos ?? shoalsNear(ctx, me.pos.x, me.pos.y, reach).sort(near)[0] ?? null;
 }
 
 /** Where to come down: beside a flockmate already down, by food in sight, else a few spots round about (high ones with chance `high`). */

@@ -4,7 +4,7 @@ import { biomeShare, biomeTop, feelingOf, hash3, isDark, isFollower, seasonOf, s
 import { liveNeeds } from './needs';
 import { startle } from './startle';
 import { angle } from './angling';
-import { showShoals } from '../shoals';
+import { shoalsNear, showShoals, waterAt } from '../shoals';
 import { getAway } from '../rivalKeep';
 import { heartPull, heldBy } from '../hearts';
 import { herdLeft, herdTake, isHerd } from '../herds';
@@ -128,10 +128,17 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
         x = p.pos.x + Math.cos(a) * d;
         y = p.pos.y + Math.sin(a) * d;
       }
+      if (h.water?.shoal) {
+        const s = shoalsNear(ctx, p.pos.x, p.pos.y, H.far[1])[0];
+        if (!s) continue;
+        [x, y] = [s.x + range(-s.r, s.r), s.y + range(-s.r, s.r)];
+      }
+      const sea = h.water ? waterAt(ctx, x, y) : null;
+      if (h.water && (!sea?.sea || sea.deep < h.water.depth[0] || sea.deep > h.water.depth[1])) continue;
       const left = Math.floor(herdLeft(ctx, h.thing, x, y));
       if (left <= 0) continue;
       const kind = tiles.kind(x, y);
-      if (!h.tiles.includes(kind) || tiles.ground(x, y) < 0.5) continue;
+      if (!sea && (!h.tiles.includes(kind) || tiles.ground(x, y) < 0.5)) continue;
       const deep = tiles.depth(x, y);
       if ((h.deep !== undefined && deep < h.deep) || (h.shallow !== undefined && deep >= h.shallow)) continue;
       if (h.biomes) {
@@ -142,12 +149,14 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
       if (h.clear !== undefined && state.locations.some((l) => livedIn(ctx.content.sites[l.kind]) && Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + (h.clear ?? 0))) continue;
       const [lo, most] = night ? h.nightGroup : h.group;
       const pack = Math.min(left, lo + Math.floor(roll() * (most - lo + 1)));
+      const body = thingDef(ctx.content, h.thing);
       let out = 0;
       for (let i = 0; i < pack; i++) {
         const sx = x + range(-2, 2);
         const sy = y + range(-2, 2);
         if (tiles.blocked(sx, sy)) continue;
-        const z = tiles.ground(sx, sy);
+        // Out of the deep, or down out of the sky over it.
+        const z = sea ? (body.actor?.swim ? Math.max(tiles.ground(sx, sy), sea.level - body.body.height - 3) : sea.level + 8) : tiles.ground(sx, sy);
         ctx.spawn(h.thing, sx, sy, { z, prevZ: z, ...(deep > 0 ? { deep } : {}) });
         out++;
       }

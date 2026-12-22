@@ -1,7 +1,8 @@
 // Hulls meeting on the water: they shove each other off by their weight, and run together hard enough they stave each other's planks in
 import type { CraftDef, Entity, FloatDef, SimContext } from '../../types';
 import { thingDef } from '../../content';
-import { aboard } from '../hullRoom';
+import { aboard, offHull } from '../hullRoom';
+import { stoveIn } from './craftMend';
 import { crash } from './craftWreck';
 
 /** Share of the keel's box that is really hull (bow and stern are rounded), and the most speed (m/s) they are eased apart at. */
@@ -80,6 +81,47 @@ export function bump(ctx: SimContext, crafts: readonly Entity[]): void {
       // Struck off her middle she is swung round by it.
       const turn = (at.x - e.pos.x) * n.y * v - (at.y - e.pos.y) * n.x * v;
       c.spin = Math.max(-0.5, Math.min(0.5, c.spin + turn * 0.012));
+    }
+  }
+}
+
+/** Metres off her planks a beast's charge lands from. */
+const TOUCH = 0.5;
+/** Speed (m/s, by its share of the weight) under which a charge only shakes her, the hull cells it stoves in for each m/s past that, and the most it cracks round about. */
+const BUTT = { from: 1.6, planks: 0.3, cracks: 2.6 };
+
+/** A beast that has run at a hull strikes it: the lighter the hull against its weight the harder the blow, and she is shoved and swung round by it. */
+export function rammed(ctx: SimContext, crafts: readonly Entity[]): void {
+  for (const e of crafts) {
+    const cd = thingDef(ctx.content, e.def).craft;
+    const c = e.craft;
+    if (!cd?.float || !c || c.bare || (c.flood ?? 0) >= 1) continue;
+    const reach = Math.max(...cd.float.keel.map(Math.abs)) + 6;
+    for (const o of ctx.query.near(e.pos.x, e.pos.y, reach)) {
+      if (!o.ai?.ram?.on || o.ai.ram.craft !== e.id || o.dead) continue;
+      const body = thingDef(ctx.content, o.def).body;
+      if (offHull(e, cd, o.pos.x, o.pos.y) > body.radius + TOUCH || o.z > e.z + 2) continue;
+      const d = Math.hypot(e.pos.x - o.pos.x, e.pos.y - o.pos.y) || 1;
+      const n = { x: (e.pos.x - o.pos.x) / d, y: (e.pos.y - o.pos.y) / d };
+      const closing = Math.max(0, (o.vel.x - c.vel.x) * n.x + (o.vel.y - c.vel.y) * n.y);
+      const share = body.mass / (body.mass + cd.float.bears);
+      const at = { x: o.pos.x + n.x * (body.radius + TOUCH), y: o.pos.y + n.y * (body.radius + TOUCH) };
+      const hit = closing * share;
+      const [ca, sa] = [Math.cos(e.angle), Math.sin(e.angle)];
+      const [fx, fy] = [at.x - e.pos.x, at.y - e.pos.y];
+      // Planks only creak at first and give way under the next blow; struck hard enough some are gone at once, under the water.
+      crash(ctx, e, cd, Math.min(BUTT.cracks, hit), at.x, at.y, e.z + 0.4);
+      const planks = Math.round((hit - BUTT.from) * BUTT.planks * 4) / 4;
+      if (planks > 0) stoveIn(ctx, e, cd.pivot[0] + fx * ca + fy * sa, cd.pivot[1] + fy * ca - fx * sa, planks, 0, true);
+      const v = c.moor ? 0 : hit * 0.8;
+      c.vel.x += n.x * v;
+      c.vel.y += n.y * v;
+      c.spin = Math.max(-0.5, Math.min(0.5, c.spin + ((at.x - e.pos.x) * n.y - (at.y - e.pos.y) * n.x) * v * 0.03));
+      ctx.emit({ type: 'splash', x: at.x, y: at.y, z: e.z + 0.3, force: 1, r: 1.6, vx: -n.x * 2, vy: -n.y * 2, vz: 3 });
+      delete o.ai.ram;
+      o.ai.mode = 'idle';
+      o.ai.think = 0;
+      o.vel = { x: -n.x * 1.5, y: -n.y * 1.5 };
     }
   }
 }
