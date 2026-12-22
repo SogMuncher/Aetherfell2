@@ -40,6 +40,7 @@ interface Tracked {
   /** Its recipe, bare of gear (a lost limb is painted from it). */
   art: ArtId;
   bare: ArtDef;
+  role?: string;
   def: ArtDef;
   variant: number;
   /** The chosen look it was made for ('' = rolled). */
@@ -77,6 +78,7 @@ interface Dressed {
   e: Entity;
   age: number;
   bare: ArtDef;
+  role?: string;
   def: ArtDef;
   outfitId: string | undefined;
   dress: DressDef | undefined;
@@ -161,17 +163,18 @@ export class ArtSprites {
     // What it wears and holds is drawn on it (gearArt.ts); the individual underneath stays the same.
     const look = e.player?.look;
     let dn = this.dressedNow.get(e.id);
-    if (!dn || dn.e !== e || dn.age !== e.age || dn.bare !== bare) {
+    if (!dn || dn.e !== e || dn.age !== e.age || dn.bare !== bare || dn.role !== e.npc?.role) {
       const outfit = outfitted(id, bare, e);
       const role = e.npc ? CONTENT.roles[e.npc.role]?.dress : undefined;
       dn = {
         e,
         age: e.age,
         bare,
+        role: e.npc?.role,
         def: outfit?.def ?? bare,
         outfitId: outfit?.id,
         dress: lookDress(look, outfit?.hides.length ? { ...role, without: [...(role?.without ?? []), ...outfit.hides] } : role),
-        lookKey: look ? `${look.tall},${look.wide},${Object.values(look.colors).join('')}` : '',
+        lookKey: look ? `${look.tall},${look.wide},${Object.values(look.colors).join('')}` : (e.npc?.role ?? ''),
       };
       this.dressedNow.set(e.id, dn);
     }

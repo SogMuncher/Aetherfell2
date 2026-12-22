@@ -35,6 +35,7 @@ export function familyWords(ctx: SimContext, e: Entity): string {
     return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : (n[0] ?? '');
   };
   const out: string[] = [];
+  if (k.was) out.push(fillText(T.was, { role: k.was }));
   if (k.fond) out.push(fillText(k.fond.wed ? T.wed : k.fond.n >= content.rules.family.court ? T.court : T.sweet, { who: k.fond.wed ? givenName(name(k.fond.seat)) : name(k.fond.seat) }));
   if (k.due !== undefined || (k.fond && b.kin?.[k.fond.seat]?.due !== undefined)) out.push(T.due);
   const mine = Object.entries(b.kin ?? {}).filter(([, c]) => c.of?.includes(seat));

@@ -1,10 +1,12 @@
 // FAMILIES: a village starts with couples and children sharing a name and a house; children keep to a parent, sweethearts walk out, wed and have children; the fed grow in number, the starving die, and years unseen settle with the food.
 import { check, failures, find, run, visit, world } from './siteKit';
-import { CONTENT, YEAR, grownBy, isYoung, ticksPerHour } from '../src/content';
+import { CONTENT, YEAR, grownBy, isYoung, keepNews, ticksPerHour } from '../src/content';
 import { BORN, familyName, houseOf, kinOf, companion } from '../src/sim/kin';
 import { nearness, familyWords, talkedWell } from '../src/sim/social/familyTalk';
 import { foodIn, storesOf } from '../src/sim/stores';
-import { addItem, type Entity, type SimContext } from '../src/types';
+import { shunned } from '../src/sim/social/law';
+import { reply } from '../src/sim/social/answers';
+import { addItem, standingOf, type Entity, type SimContext } from '../src/types';
 
 declare const process: { env: Record<string, string | undefined> };
 const { sim, me } = world(4242);
@@ -65,10 +67,69 @@ if (kid && parent?.npc) {
     }
     check('a small child goes about at a parent\'s heels', near > 20 * 20, `near ${near} of ${20 * 35} ticks, doing ${kid.ai?.doing}`);
   } else check('a small child goes about at a parent\'s heels', false, 'no parent about');
-  const hp = kid.hp;
-  S.queues.effects.push({ target: { kind: 'entity', id: kid.id }, effects: [{ type: 'damage', amount: 500, kind: 'cut' }], source: me.id, from: null });
-  run(sim, 2);
-  check('nothing harms a child', !kid.dead && kid.hp === hp);
+  // A child struck, on the ground and up on a floor of cells: it hurts, and the whole town holds it against whoever did it.
+  const name = me.player?.name ?? '';
+  const [gx, gy] = [Math.floor(l!.pos.x) + 2, Math.floor(l!.pos.y) + 2];
+  for (const up of [false, true]) {
+    const top = Math.ceil(sim.tiles.ground(gx, gy)) + 3;
+    if (up) for (let dx = -2; dx <= 3; dx++) for (let dy = -2; dy <= 2; dy++) ctx.matter.setKind(gx + dx, gy + dy, top, CONTENT.tileIds['plank'] ?? CONTENT.tileIds['stone'] ?? 1);
+    [me, kid].forEach((e, i) => {
+      e.pos = { x: gx + 0.5 + i, y: gy + 0.5 };
+      e.vel = { x: 0, y: 0 };
+      e.z = e.prevZ = up ? S.volume.standAt(e.pos.x, e.pos.y, top + 1, 1) : sim.tiles.ground(e.pos.x, e.pos.y);
+    });
+    S.tick += CONTENT.rules.law.hush + 1;
+    if (b()) { b()!.standing[name] = 0; b()!.log.length = 0; }
+    kid.hp = kid.maxHp;
+    S.queues.effects.push({ target: { kind: 'entity', id: kid.id }, effects: [{ type: 'damage', amount: 12, kind: 'blunt' }], source: me.id, from: { ...me.pos } });
+    run(sim, 3);
+    const where = up ? 'on a floor of cells' : 'on the ground';
+    check(`a child can be hurt ${where}`, !kid.dead && kid.hp < kid.maxHp, `${kid.hp} of ${kid.maxHp}, z ${kid.z.toFixed(1)}`);
+    check('  ... the town knows who did it, and none of it will talk to them', !!b()?.log.some((e) => e.what === 'childBeaten' && e.by === name) && standingOf(b(), name) <= CONTENT.rules.law.shun && !!parent && shunned(ctx, parent, me) !== null, `standing ${standingOf(b(), name)}, ${parent && shunned(ctx, parent, me)}`);
+  }
+  // Someone who is no traveller: everyone near turns on them.
+  const thug = ctx.spawn('villager', gx + 1.5, gy + 1.5, { npc: { ...(parent as Entity).npc!, name: 'Stranger', locationId: -1, seat: undefined } });
+  thug.faction = me.faction;
+  const near = folk().filter((e) => S.entities.has(e.id) && Math.hypot(e.pos.x - thug.pos.x, e.pos.y - thug.pos.y) < CONTENT.rules.law.call);
+  kid.hp = kid.maxHp;
+  S.queues.effects.push({ target: { kind: 'entity', id: kid.id }, effects: [{ type: 'damage', amount: 12, kind: 'blunt' }], source: thug.id, from: { ...thug.pos } });
+  run(sim, 3);
+  check('  ... and a stranger who does it has everyone near against them', near.length > 3 && near.every((e) => (e.ai?.feels?.[thug.id] ?? 0) < 0), `${near.filter((e) => (e.ai?.feels?.[thug.id] ?? 0) < 0).length} of ${near.length}`);
+  S.entities.delete(thug.id);
+  if (b()) { b()!.standing = {}; delete b()!.wanted; }
+}
+// The old put down their work: elders, who know and tell the most.
+const smith = folk().find((e) => !isYoung(e) && S.entities.has(e.id) && !!CONTENT.roles[e.npc?.role ?? '']?.trade && !e.actor?.working);
+if (smith?.npc && b()) {
+  const trade = smith.npc.role;
+  delete smith.errand;
+  (((b()!.kin ??= {})[smith.npc.seat ?? -1] ??= {})).until = S.tick + DAY * (F.old.days - 1);
+  later(0);
+  check('grown old, someone puts down their trade and is an elder', smith.npc.role === F.old.role && !smith.npc.stock.length && !CONTENT.roles[smith.npc.role]?.trade && kin(smith)?.was === trade, `${trade} -> ${smith.npc.role}`);
+  check('  ... tells of it, and the village does', familyWords(ctx, smith).includes(trade) && !!b()?.log.some((e) => e.what === 'retired'), familyWords(ctx, smith));
+  const plain = folk().find((e) => e.ai && !isYoung(e) && e.npc?.role !== F.old.role);
+  const list = (e: Entity | undefined): number => {
+    for (let i = 0; i < 40 && e; i++) keepNews(CONTENT, e, { did: 'hunted', doer: 9000 + i, doerName: 'Tam', whom: 9100 + i, whomName: 'a deer', whomSide: 'wild', place: 'the wood', day: S.weather.day });
+    return e?.ai?.news?.length ?? 0;
+  };
+  const [mine, theirs] = [list(smith), list(plain)];
+  check('an elder keeps more news in mind than others', mine > theirs * 2, `${mine} against ${theirs}`);
+  const told = (e: Entity): number => {
+    if (e.ai) e.ai.news = [];
+    const seen = new Set<string>();
+    if (e.npc) e.npc.told = [];
+    // (What they said is kept as keys: places `p:`, the town's own news `h:`.)
+    for (let i = 0; i < 12; i++) {
+      reply(ctx, e, me, { label: '', action: 'rumour' }, (i * 0.618) % 1);
+      for (const k of e.npc?.told ?? []) if (/^[ph]:/.test(k)) seen.add(k);
+    }
+    return seen.size;
+  };
+  if (plain) {
+    const [a, z] = [told(smith), told(plain)];
+    check('  ... and has more to tell a traveller who asks', a > z, `${a} against ${z}`);
+    for (const e of [smith, plain]) if (e.ai) e.ai.news = [];
+  }
 }
 // Two single people: every good talk brings them closer, until they are wed under one roof.
 const single = folk().filter((e) => !isYoung(e) && !kin(e)?.fond);
@@ -125,7 +186,7 @@ for (let d = 0; d < YEAR.days * years; d++) {
   counts.push(folk().length);
 }
 const every = counts.filter((_, i) => i % 12 === 0);
-console.log('INFO', every.join(' '), JSON.stringify(seen), 'food', storesOf(S, CONTENT, id).reduce((n, s) => n + foodIn(CONTENT, s.stored ?? []), 0));
+console.log('INFO', folk().filter((e) => CONTENT.roles[e.npc?.role ?? '']?.old).length, 'elders,', folk().filter(isYoung).length, 'children;', every.join(' '), JSON.stringify(seen), 'food', storesOf(S, CONTENT, id).reduce((n, s) => n + foodIn(CONTENT, s.stored ?? []), 0));
 const late = counts.slice(-YEAR.days * 4);
 const mean = (a: number[]): number => a.reduce((p, q) => p + q, 0) / Math.max(1, a.length);
 check('years unseen: people are born and grow up', (seen['born'] ?? 0) > 3 && (seen['grown'] ?? 0) > 2);
@@ -141,7 +202,9 @@ for (let d = 0; d < 14; d++) {
 const low = folk().length;
 for (const [e, r] of roles) if (e.npc && !isYoung(e)) e.npc.role = r;
 check('with nothing to eat they starve, the dead are remembered and to be buried', low < full && (seen['starved'] ?? 0) > 0 && (b()?.dead?.length ?? 0) > 0, `${full} -> ${low}`);
-for (let d = 0; d < YEAR.days * 3; d++) later(1);
+for (let d = 0; d < YEAR.days * 3; d++) {
+  later(1);
+}
 check('and once fed again their numbers come back', folk().length > low, `${low} -> ${folk().length}`);
 check('nobody holds a seat twice', new Set(folk().map((e) => e.npc?.seat)).size === folk().length);
 if (failures()) throw new Error(`${failures()} family check(s) failed`);
