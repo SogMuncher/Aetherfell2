@@ -6,6 +6,8 @@ import { isFood, rackWants, storeNear } from '../stores';
 import { type Senses, go, goVia } from './senses';
 
 type Def = Extract<BehaviourDef, { do: 'chores' }>;
+const HUNGER = 'hunger';
+
 type Chore = NonNullable<Entity['ai']>['chore'];
 
 /**
@@ -16,6 +18,7 @@ type Chore = NonNullable<Entity['ai']>['chore'];
  *   store of their place holding one in hand and put it all in;
  * - fetch: at their work with the rack short of what their role keeps (or their recipes take) and the store holding
  *   it, they walk there, take it, and carry it back in hand to the rack.
+ * - feed: hungry with no food on them, they walk to the nearest store that has some and take what they keep on them.
  * Done, or past `until`, the hands go back to what they held before.
  */
 export function chores(s: Senses, b: Def): boolean {
@@ -29,10 +32,15 @@ export function chores(s: Senses, b: Def): boolean {
     return false;
   }
   if (c && ctx.state.tick < c.until) {
-    const done = c.job === 'reap' ? reap(s, c) : c.job === 'haul' ? haul(s, c) : fetch(s, c);
+    const done = c.job === 'reap' ? reap(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : fetch(s, c);
     if (done !== false) return true;
   }
   if (c) end(ctx, me);
+  // Hungry with nothing of their own to eat: a portion out of the store comes before any work.
+  if ((me.actor.sheet.needs?.[HUNGER] ?? 0) >= b.hungry && !me.actor.inventory.some((it) => isFood(ctx.content, it.id))) {
+    const st = storeNear(ctx.state, ctx.content, n.locationId, me.pos.x, me.pos.y, true, (o) => !!o.stored?.some((it) => isFood(ctx.content, it.id)));
+    if (st) return start(s, { job: 'feed', x: st.pos.x, y: st.pos.y, store: st.id, until: ctx.state.tick + 20 * 150 });
+  }
   const carried = yieldsIn(s);
   // A full load, or food past their own (bought in), goes to the store straight away; other work starts now and then.
   const due = carried >= b.load || carried > yieldsOnly(s);
@@ -57,7 +65,7 @@ export function chores(s: Senses, b: Def): boolean {
 
 function start(s: Senses, c: NonNullable<Chore>): boolean {
   s.me.ai.chore = c;
-  const done = c.job === 'reap' ? reap(s, c) : c.job === 'haul' ? haul(s, c) : fetch(s, c);
+  const done = c.job === 'reap' ? reap(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : fetch(s, c);
   return done !== false || go(s, 'idle', null);
 }
 
@@ -112,6 +120,19 @@ function haul(s: Senses, c: NonNullable<Chore>): boolean {
     me.actor.weapon = null;
     ctx.emit({ type: 'equip', entity: me.id, item: null });
   }
+  return false;
+}
+
+/** To the store for something to eat, the plainest first. */
+function feed(s: Senses, c: NonNullable<Chore>): boolean {
+  const { me, ctx } = s;
+  const st = ctx.state.entities.get(c.store ?? -1);
+  const food = (st?.stored ?? []).filter((it) => isFood(ctx.content, it.id)).sort((a, z) => (itemDef(ctx.content, a.id)?.value ?? 0) - (itemDef(ctx.content, z.id)?.value ?? 0))[0];
+  if (!st?.stored || st.dead || !food) return false;
+  if (Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > thingDef(ctx.content, st.def).body.radius + 1.1) return goVia(s, 'goto', { x: st.pos.x, y: st.pos.y });
+  me.angle = Math.atan2(st.pos.y - me.pos.y, st.pos.x - me.pos.x);
+  const n = Math.min(food.count, ctx.content.rules.places.goods.own);
+  if (removeItem(st.stored, food.id, n)) addItem(me.actor.inventory, food.id, n);
   return false;
 }
 
@@ -186,13 +207,13 @@ function forStore(ctx: SimContext, e: Entity): Map<ItemId, number> {
   const out = new Map<ItemId, number>();
   let keep = ctx.content.rules.places.goods.own;
   for (const it of e.actor?.inventory ?? []) {
-    if (mine.has(it.id)) out.set(it.id, (out.get(it.id) ?? 0) + it.count);
     // A traveller's food is their provisions, never the town's.
-    else if (isFood(ctx.content, it.id) && e.ai?.band === undefined) {
+    if (isFood(ctx.content, it.id)) {
+      if (e.ai?.band !== undefined && !mine.has(it.id)) continue;
       const k = Math.min(keep, it.count);
       keep -= k;
       if (it.count > k) out.set(it.id, (out.get(it.id) ?? 0) + it.count - k);
-    }
+    } else if (mine.has(it.id)) out.set(it.id, (out.get(it.id) ?? 0) + it.count);
   }
   return out;
 }

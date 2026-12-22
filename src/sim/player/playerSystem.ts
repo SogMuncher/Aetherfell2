@@ -1,4 +1,5 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
+import { isTowed } from '../towed';
 import { dropBag } from '../quests';
 import { GROUND_Z, unpackSpot } from '../../types';
 import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swims, thingDef, towSpeed, wornGlider } from '../../content';
@@ -147,7 +148,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.cooldown = 4;
       // The same lift and heave creatures use (sim/rpg/carrying.ts).
       if (held) a.wantHeave = { yaw: e.angle, lift: input.pitch * 0.9, power: 1 };
-      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o) || (!!thingDef(content, o.def).hitch && o.towedBy === undefined))?.id ?? a.towing ?? null;
+      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o) || (!!thingDef(content, o.def).hitch && !isTowed(state, o)))?.id ?? a.towing ?? null;
     }
 
     if (input.interact && p.cooldown === 0) {

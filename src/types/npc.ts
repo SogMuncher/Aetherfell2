@@ -1,7 +1,7 @@
 // Talking folk: a chat under way, a deed heard of, and the extras of someone you can talk to (home, haunts, stock)
 import type { Vec2 } from './math';
 import type { ItemStack } from './items';
-import type { FactionId, RoleId } from './defs';
+import type { FactionId, RealmId, RoleId } from './defs';
 
 
 export interface Chat {
@@ -48,6 +48,8 @@ export interface NpcData {
   /** Their house's door, if home is indoors: the spot outside it, the spot just inside, and the room's cells. Used to walk in and out. */
   door?: { out: Vec2; in: Vec2; room: { x0: number; y0: number; x1: number; y1: number } };
   locationId: number;
+  /** The realm `locationId` is a place of (left out: the land). */
+  realm?: RealmId;
   /** The last quest they put to travellers, if any. */
   questId: number | null;
   /** What they have told the party already (news, places, rumours by key): each is told once. */
