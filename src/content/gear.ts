@@ -54,8 +54,8 @@ export const GEAR: GearTables = {
     oak: { name: 'oak', family: 'wood', material: 'wood', tint: 0x7a5a38, power: 0.8, weight: 0.8, durability: 1, value: 0.5, resist: { fire: 1.3 }, rarity: 3, plate: 0, worked: { item: 'plank', at: 'bench' }, surface: 'wood' },
     bronze: { name: 'bronze', family: 'metal', material: 'metal', tint: 0xb88a4a, power: 1.3, weight: 1.2, durability: 1.4, value: 2, resist: { fire: 0.9, cut: 0.75, shock: 1.3 }, rarity: 2, plate: 1, worked: { item: 'bronzeBar', at: 'anvil', level: 2 }, surface: 'metal' },
     iron: { name: 'iron', family: 'metal', material: 'metal', tint: 0x9aa0a8, power: 1.6, weight: 1.3, durability: 1.7, value: 2.6, resist: { fire: 0.9, cut: 0.7, shock: 1.3 }, rarity: 2, plate: 1, worked: { item: 'ironBar', at: 'anvil', level: 3 }, surface: 'metal' },
-    yew: { name: 'yew', family: 'wood', material: 'wood', tint: 0x9a5a34, power: 1.05, weight: 0.85, durability: 1.2, value: 1.4, resist: { fire: 1.3 }, rarity: 1.2, plate: 0, surface: 'wood' },
-    ash: { name: 'ash', family: 'wood', material: 'wood', tint: 0xc0a478, power: 0.9, weight: 0.9, durability: 1.1, value: 0.8, resist: { fire: 1.3 }, rarity: 2.5, plate: 0, surface: 'wood' },
+    yew: { name: 'yew', family: 'wood', material: 'wood', tint: 0x9a5a34, power: 1.05, weight: 0.85, durability: 1.2, value: 1.4, resist: { fire: 1.3 }, rarity: 1.2, plate: 0, mends: { item: 'plank', at: 'bench' }, surface: 'wood' },
+    ash: { name: 'ash', family: 'wood', material: 'wood', tint: 0xc0a478, power: 0.9, weight: 0.9, durability: 1.1, value: 0.8, resist: { fire: 1.3 }, rarity: 2.5, plate: 0, mends: { item: 'plank', at: 'bench' }, surface: 'wood' },
     steel: { name: 'steel', family: 'metal', material: 'metal', tint: 0xc4ccd8, power: 2, weight: 1.2, durability: 2.2, value: 4.5, resist: { fire: 0.85, cold: 1.05, cut: 0.62, shock: 1.3 }, rarity: 0.7, plate: 1, surface: 'metal' },
   },
   qualities: {

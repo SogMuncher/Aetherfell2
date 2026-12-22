@@ -5,7 +5,7 @@ import { claimHome, noteTheft } from './placing';
 import { pulled } from './carrying';
 import { leaveRaising, raiseStep } from './raising';
 import { GROUND_Z, addItem, bagOf, removeItem, ungraded } from '../../types';
-import { aName, craftAid, craftProblem, meanGrade, qualityWord, rankOdds, wouldTake, pieceOf, placesInWorld, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
+import { ticksPerHour, aName, craftAid, craftProblem, meanGrade, qualityWord, rankOdds, wouldTake, pieceOf, placesInWorld, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
 
 /** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
 export function touchBag(ctx: SimContext, e: Entity): void {
@@ -153,24 +153,44 @@ export function work(ctx: SimContext, e: Entity): void {
     return;
   }
   const r = content.recipes[w.recipe];
+  const ordered = w.for !== undefined;
   const tell = (text: string): void => {
     if (e.player) ctx.emit({ type: 'notice', player: e.id, text });
   };
   if (!r || e.dead || e.hp < w.hp || (e.player?.downed ?? 0) > 0 || isDisabled(content, e.status)) {
+    // An order is not forgotten for a fright: they begin it again.
+    if (r && ordered && !e.dead) {
+      if (w.t > 20) ctx.emit({ type: 'say', speaker: e.id, text: content.talk.order.again });
+      [w.t, w.hp] = [0, e.hp];
+      return;
+    }
     delete a.working;
     tell('The work is broken off.');
     return;
   }
   // Healed while working: the next hurt still breaks it off.
   w.hp = Math.max(w.hp, e.hp);
-  if (Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > content.rules.crafting.reach) return;
-  if (++w.t < (e.player?.cheats?.quickCraft ? 1 : workTicks(content, r, e, ctx.dt))) return;
+  if (Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > content.rules.crafting.reach) {
+    // Back at a workplace of theirs, if not on the same spot, they take the order up there.
+    if (ordered && r.at && stationNear(ctx, e, r.at)) [w.x, w.y] = [e.pos.x, e.pos.y];
+    return;
+  }
+  const whole = e.player?.cheats?.quickCraft ? 1 : workTicks(content, r, e, ctx.dt);
+  if (++w.t < whole) return;
+  const buyer = w.for !== undefined ? ctx.state.entities.get(w.for) : undefined;
+  // Done while its buyer is away: it waits for them a day, then goes on the rack.
+  if (ordered && (!buyer || buyer.dead) && w.t < whole + 24 * ticksPerHour(content)) return;
   delete a.working;
   // A crafter took the goods off their rack when they began (orders in sim/social, crafterWork).
   const crafter = !!e.npc;
   const why = (crafter ? null : craftProblem(content, e, w.recipe, pulled(ctx, e)?.stored)) ?? placeProblem(ctx, e, w.recipe);
   if (why) {
     tell(why);
+    if (buyer && w.paid) {
+      addItem(bagOf(buyer), content.rules.currency, w.paid);
+      ctx.emit({ type: 'say', speaker: e.id, text: content.talk.order.back });
+      if (buyer.player) ctx.emit({ type: 'notice', player: buyer.id, text: `${e.npc?.name ?? 'The crafter'} hands back your ${w.paid} silver.` });
+    }
     return;
   }
   const bag = bagOf(e);
@@ -182,7 +202,6 @@ export function work(ctx: SimContext, e: Entity): void {
   if (plan && typeof plan !== 'string' && bind(ctx, e, plan, misfireChance(content, r, e, plan.strength))) return;
   const piece = placesInWorld(r);
   const made = piece ? pieceOf(w.recipe) : madeItem(content, r, e, ctx.rng, r.grade ? aidFor(ctx, e, r, w.inputs ?? meanGrade(content, taken)).at : 0);
-  const buyer = w.for !== undefined ? ctx.state.entities.get(w.for) : undefined;
   if (made) addItem(buyer && !buyer.dead ? bagOf(buyer) : e.npc ? e.npc.stock : bag, made, r.makes.count ?? 1);
   if (buyer?.player && made) ctx.emit({ type: 'notice', player: buyer.id, text: `${e.npc?.name ?? 'The crafter'} has finished your ${(itemDef(content, made)?.name ?? r.name).toLowerCase()}; it is in your pack.` });
   a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;

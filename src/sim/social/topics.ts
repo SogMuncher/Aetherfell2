@@ -1,16 +1,11 @@
 // Daggerfall-style topics: the "Where is..." and "Tell me about..." menus, and the answers townsfolk give from what they know.
-import type { DialogueOption, Entity, SimContext, Vec2 } from '../../types';
-import { fillText, hauntNow } from '../../content';
+import type { DialogueOption, Entity, SimContext } from '../../types';
+import { direction, fillText, hauntNow } from '../../content';
 
-const COMPASS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 /** Most places or people a menu lists, nearest first (one number key each, with room for going back). */
 const PEOPLE = 8;
 
-export function direction(from: Vec2, to: Vec2): string {
-  const a = Math.atan2(to.y - from.y, to.x - from.x);
-  const i = Math.round(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8;
-  return COMPASS[i] ?? 'north';
-}
+export { direction };
 
 export function distanceWords(ctx: SimContext, d: number): string {
   const rows = ctx.content.talk.dist;

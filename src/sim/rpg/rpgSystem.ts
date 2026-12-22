@@ -95,7 +95,7 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     const u = e.actor?.using;
     if (!u) continue;
     const def = itemDef(ctx.content, u.item);
-    if (!def?.channel || e.dead || e.hp < u.hp || (e.player?.downed ?? 0) > 0 || isDisabled(ctx.content, e.status)) {
+    if (!def?.channel || e.dead || e.hp < u.hp || (e.player?.downed ?? 0) > 0 || isDisabled(ctx.content, e.status) || countItem(bagOf(e), u.item) < 1) {
       delete e.actor?.using;
       if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `Your ${doing(ctx, def)} is broken off.` });
     } else if (++u.t >= def.channel) consume(ctx, e, u.item, true);
