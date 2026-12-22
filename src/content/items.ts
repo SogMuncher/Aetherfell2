@@ -138,6 +138,10 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   darkPearl: { name: 'Dark pearl', category: 'material', weight: 0.1, value: 60, tint: 0x8a70c0 },
   /** Bought from an innkeeper it is bound to that inn: read it (a long while, standing unhurt) and the party is carried back there. */
   returnScroll: { name: 'Return scroll', category: 'tool', weight: 0.1, value: 35, tint: 0xe0d0a8, look: { form: 'scroll' }, channel: 240, binds: true, use: [{ type: 'travel' }] },
+  /** Carried by a raider band (marked with its id): reading it names their camp and puts it on the map. */
+  orders: { name: 'Band orders', category: 'material', weight: 0.05, value: 4, tint: 0xc8b890, look: { form: 'scroll', fill: 0x8a3020 }, writes: { of: 'band', finds: ['camp', 'home'], words: 'Orders for {name}, {n} strong: lie up at the camp {dist} {dir} of {home}, and bring all you take back to the strongbox by the fire there. Burn this.', gone: 'Orders to a band that is no more. Whoever kept its camp is gone.' } },
+  /** Carried by a caravan (marked with its id): reading it names where it comes from and where it is bound. */
+  waybill: { name: 'Waybill', category: 'material', weight: 0.05, value: 3, tint: 0xe0d4b0, look: { form: 'scroll', fill: 0x40507a }, writes: { of: 'band', finds: ['home', 'to'], words: 'Waybill of {name}, {n} hands, out of {home}: goods bound for {to}.', gone: 'An old waybill. The carts it was written for travel no more.' } },
   /** Carried, you can raise it and draw a new spell from the runes you know (hold B); lose it and your spell stays as it was. */
   runebook: { name: 'Runebook', category: 'tool', weight: 0.9, value: 45, tint: 0x6a2c22, look: { form: 'book' }, tool: 'runebook' },
   /** A ship's deed: a carpenter builds the ship to order and hands you its horn. Blow it and that ship (only that one) flies to you. */

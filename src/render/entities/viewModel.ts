@@ -305,7 +305,7 @@ export class ViewModel {
     const pts = this.pts;
     pts.tip.x = pts.mid.x = gx;
     pts.tip.y = pts.mid.y = gy;
-    this.stains.step(shown, dt, env.rain > 0 && env.open, !!f.swim);
+    this.stains.step(shown, dt, env.rain * (1 - env.snow) > 0 && env.open, !!f.swim);
     const sprite = item && shown !== null ? this.stains.sprite(shown, heldSprite(shown, item)) : null;
     if (sprite) projectWarp(warp, sprite, pose, vm, H, metres, this.edge);
     const tx = (): number => pts.tip.x;

@@ -17,7 +17,7 @@ import { ViewModel, type ViewFrame } from './entities/viewModel';
 import { CameraJolt } from './cameraJolt';
 import { CameraEye } from './cameraEye';
 import { ScreenFeel } from './screenFeel';
-import { CONTENT, swimming } from '../content';
+import { CONTENT, airChill, snowShare, swimming } from '../content';
 import type { Surface } from './vfx/glow';
 import { ViewGlider } from './entities/viewGlider';
 import { Particles } from './vfx/particles';
@@ -210,6 +210,7 @@ export class Renderer {
     const lit = realmEase.step(state.realm, computeEnv(state, this.flashLight.level(this.time), cx, cy, (LEVEL_CELL[this.lod.reach] ?? 128) / 128, cz), performance.now() / 1000);
     const env = this.flashLight.light(lit, this.time, { x: cx, y: cy, z: cz }, tiles);
     // Under a roof no rain falls on you (the streaks and splashes stop). Under rock it still splashes where a skylight lets it in.
+    env.snow = snowShare(airChill(tiles.heat(cx, cy), env.night));
     if (!env.open) env.splash = env.rain;
     if (env.rain > 0 && !state.volume.openSky(cx, cy, cz + 0.3)) env.rain = 0;
     this.lastEnv = env;

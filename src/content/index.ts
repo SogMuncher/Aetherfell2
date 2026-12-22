@@ -69,7 +69,7 @@ import { MOTIONS } from './motion';
 import { WORLD } from './world';
 import { validateContent } from './validate';
 
-export { aName, composeName, fillText, pickWeighted, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, bodyHeight, rollLoot, raiseSkill, skillXp, stackWeight, weighs, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming } from './helpers';
+export { aName, composeName, fillText, pickWeighted, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, bodyHeight, rollLoot, raiseSkill, skillXp, stackWeight, weighs, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming, direction } from './helpers';
 export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, wouldTake, halfKnown, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf, workMaterials, madeMaterial } from './crafting';
 export { craftAid, gradeOf, graded, meanGrade, paceTime, qualityWord, rankOdds, rollRank, type CraftAid } from './craftGrade';
 export { validateContent } from './validate';
@@ -77,7 +77,7 @@ export { guildRank } from './guilds';
 export { biomeShare, biomeTop } from './biomes';
 
 export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, levelFor, levelTable, stormOf, lumpShift, hash3, noise3, MOIST_SHIFT, FLAT, DOME, LUMP_WRAP, LUMP_SEED, airAt } from './skyField';
-export { wetAt, rainAt, rainFrom, sunThrough, soakAt, overcastAt } from './skyWeather';
+export { wetAt, rainAt, rainFrom, sunThrough, soakAt, overcastAt, airChill, snowShare } from './skyWeather';
 export { cloudPattern } from './cloudPatterns';
 export { airMoisture, airWater, airGround, setAirMoisture, setAirWater, setAirGround, moistCell, waterCell, groundCell, airCellOf, MOIST_CELL, GROUND_MAX, type AirGrid } from './airWet';
 export { dayPart, isDark, isNight, nightFalls, skyOver, sunAngle, sunHeight } from './day';

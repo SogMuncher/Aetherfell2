@@ -210,7 +210,7 @@ export class GpuTerrain {
     bindStateLooks(gl, p, 6);
     this.tracks?.bind(p, 7);
     this.air?.bindAir(p, 8);
-    gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain > 0 ? 0.5 : 0);
+    gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain * (1 - env.snow) > 0 ? 0.5 : 0);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
     gl.uniform4fv(loc(gl, p, 'uWave'), sway.wave);
     ripples.bind(gl, p);

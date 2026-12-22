@@ -24,7 +24,7 @@ export type MatterField = ShownState | 'fuel' | 'wear' | 'temp';
  * content/matterStates.ts; when the value falls back to 0 the stuff looks exactly as it did. A new state = a field here,
  * its storage (chunk + brick), and a row of data.
  */
-export const SHOWN_STATES = ['soot', 'wet', 'blood', 'oil', 'frost', 'bloodIce', 'fire'] as const;
+export const SHOWN_STATES = ['soot', 'wet', 'blood', 'oil', 'frost', 'bloodIce', 'snow', 'fire'] as const;
 export type ShownState = (typeof SHOWN_STATES)[number];
 
 /** How a state looks at full strength (255); weaker, it blends in part-way. */
@@ -51,6 +51,12 @@ export interface StateLookDef {
   slide?: number;
   /** Cold enough (rules.temperature), it freezes into this state; warm again, that state thaws back into it. */
   freezes?: ShownState;
+  /** Snowfall adds this much strength a second to stuff open to the sky, times how hard it snows. */
+  snow?: number;
+  /** In air above freezing (and when heated, like any frozen film) it melts into `into`, `rate` strength a second at full warmth. */
+  melts?: { into: ShownState; rate: number };
+  /** Lying at least `from` deep, it is the ground underfoot: steps, footing, prints and kicked-up bits are those of tile `tile`. */
+  lies?: { tile: string; from: number };
   /** Strength it loses each second as it dries or soaks away (not while it rains on it, for a state that rain adds to). */
   dries?: number;
   /** It lies on open water too, colouring it by this at full strength, and the current carries it off (rules.films). */

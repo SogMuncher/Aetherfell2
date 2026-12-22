@@ -7,6 +7,7 @@ import { wealthOf } from '../stores';
 import { keepStores, moveGoods } from './placeGoods';
 import { fell } from '../groupClock';
 import { aftermath } from './aftermath';
+import { putQuests } from './placeQuests';
 
 /**
  * Other systems queue notes (state.queues.places); here each is applied once through its row of content/places.ts.
@@ -19,6 +20,7 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
   const notes = state.queues.places;
   if (content.realms[state.realm]?.ground !== 'surface') {
     notes.length = 0;
+    if (state.tick % content.rules.places.every === 0) jobsBelow(ctx);
     return;
   }
   for (const k of state.queues.kills) deathNote(ctx, k.killer, state.entities.get(k.victim));
@@ -34,6 +36,21 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
     keepStores(ctx, L, (id) => (state.locations[id]?.id === id ? bookFor(ctx, L, state.locations[id]) : undefined));
   }
 };
+
+/** Below the land there are no records, but folk living there still put their standing jobs (a book kept beside the state, never saved). */
+const below = new WeakMap<object, Ledger>();
+function jobsBelow(ctx: SimContext): void {
+  const { state } = ctx;
+  const folk = new Map<number, Entity[]>();
+  for (const e of state.entities.values()) if (e.npc && !e.dead && !e.npc.hired) folk.set(e.npc.locationId, [...(folk.get(e.npc.locationId) ?? []), e]);
+  if (!folk.size) return;
+  let L = below.get(state);
+  if (!L) below.set(state, (L = { books: {} }));
+  for (const [id, f] of folk) {
+    const loc = state.locations[id];
+    if (loc?.id === id) putQuests(ctx, id, (L.books[id] ??= { safety: 1, standing: {}, empty: [], log: [], kept: state.tick }), f);
+  }
+}
 
 /** A place's record, made on first need (its purse is the silver in its stores). */
 export function bookFor(ctx: SimContext, L: Ledger, loc: Location): PlaceBook {

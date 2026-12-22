@@ -2,6 +2,7 @@ import type { Entity, SimContext, SimSystem } from '../../types';
 import { dropBag } from '../quests';
 import { GROUND_Z, unpackSpot } from '../../types';
 import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
+import { groundTile } from '../../content/matterStates';
 import { climbChain } from './climbing';
 import { runebookHand } from './runebookHand';
 import { glideStep } from './gliding';
@@ -126,7 +127,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.stride += moved;
       if (p.stride > STRIDE) {
         p.stride = 0;
-        const tile = content.tiles[tiles.kind(e.pos.x, e.pos.y)];
+        const tile = content.tiles[groundTile(tiles, e.pos.x, e.pos.y)];
         const surface = swimming ? 'water' : (content.materials[tile.material]?.sound ?? 'soft');
         ctx.emit({ type: 'footstep', entity: e.id, x: e.pos.x, y: e.pos.y, surface });
       }

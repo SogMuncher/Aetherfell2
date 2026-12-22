@@ -1,5 +1,6 @@
 import { GROUND_Z, SHOWN_STATES, type SimContext, unpackSpot } from '../../types';
 import { ignite } from './spotEffects';
+import { THAWS } from '../../content/matterStates';
 
 /**
  * Temperature of matter: one number per spot (ground tile or 3D cell), degrees above or below its surroundings, kept only
@@ -98,10 +99,7 @@ export function melt(ctx: SimContext, x: number, y: number, z: number = GROUND_Z
 /** How much frozen film (frost, red ice…) a spot holds. */
 function frozenIn(ctx: SimContext, x: number, y: number, z: number): number {
   let n = 0;
-  for (const s of SHOWN_STATES) {
-    const into = ctx.content.matterStates[s].freezes;
-    if (into) n += ctx.matter.get(into, x, y, z);
-  }
+  for (const [frozen] of THAWS) n += ctx.matter.get(frozen, x, y, z);
   return n;
 }
 
@@ -132,15 +130,13 @@ export function thawSpot(ctx: SimContext, x: number, y: number, z: number, amoun
   const { matter } = ctx;
   const liquid = !!matter.info(x, y, z)?.liquid;
   let left = 0;
-  for (const s of SHOWN_STATES) {
-    const look = ctx.content.matterStates[s];
-    if (!look.freezes) continue;
-    const f = matter.get(look.freezes, x, y, z);
+  for (const [frozen, s] of THAWS) {
+    const f = matter.get(frozen, x, y, z);
     if (f <= 0) continue;
     const d = Math.round(Math.min(f, amount));
-    matter.set(look.freezes, x, y, z, f - d);
+    matter.set(frozen, x, y, z, f - d);
     // Melt on open water joins it, unless it is a film that lies on water (blood).
-    if (!liquid || look.stain) matter.set(s, x, y, z, Math.min(255, matter.get(s, x, y, z) + d));
+    if (!liquid || ctx.content.matterStates[s].stain) matter.set(s, x, y, z, Math.min(255, matter.get(s, x, y, z) + d));
     left += f - d;
   }
   if (left > 0) return;

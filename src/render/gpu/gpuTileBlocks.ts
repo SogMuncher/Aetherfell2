@@ -147,7 +147,7 @@ export class GpuTileBlocks {
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.stTex);
     bindStateLooks(gl, p, 2);
-    gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain > 0 ? 0.5 : 0);
+    gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain * (1 - env.snow) > 0 ? 0.5 : 0);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
     moss.bind(gl, p, time);
     gl.uniformMatrix4fv(loc(gl, p, 'uVP'), false, vp);

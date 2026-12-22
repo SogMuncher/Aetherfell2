@@ -7,7 +7,11 @@ import { outFrom, pickFromView, throwFromBag, throwHeld, tookFrom } from './thro
 import { heave, lift, tow } from './carrying';
 import { crafterWork, startWork, touchBag, watchCrafters, work } from './crafting';
 import { noteTheft } from './placing';
+<<<<<<< HEAD
 import { giverGone, questKill, questProgress } from '../quests';
+=======
+import { readWrit } from './reading';
+>>>>>>> origin/main
 import { handlePiece } from './pieces';
 
 /**
@@ -166,6 +170,7 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
     ctx.emit({ type: 'thrown', entity: it.id, x: it.pos.x, y: it.pos.y });
     return;
   }
+  if (readWrit(ctx, e, id)) return;
   if (def.use) {
     if (!consume(ctx, e, id)) return;
     const what = doing(ctx, def);

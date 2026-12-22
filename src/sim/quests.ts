@@ -2,7 +2,7 @@
 import type { Entity, Location, PlaceEvent, Quest, QuestDef, SimContext } from '../types';
 import { standingOf } from '../types';
 import { fillText, itemDef, kindCount, pluralName, thingDef } from '../content';
-import { goodsOf, takeFrom } from './stores';
+import { goodsOf, storesOf, takeFrom } from './stores';
 
 const note = (ctx: SimContext, text: string): void => {
   ctx.state.journal.push({ tick: ctx.state.tick, day: ctx.state.weather.day, text });
@@ -68,7 +68,9 @@ export function makeQuest(ctx: SimContext, place: number, key: string, giver: En
   // Pay by the job: so much a head (by how hard the foe is to bring down) or a portion, more the better they know you.
   const hard = def.goal === 'cull' ? (thingDef(content, n.target)?.health?.hp ?? 100) / 100 : 1;
   const liked = 1 + content.rules.places.quests.liked * bestStanding(ctx, place);
-  const reward = takeFrom(state, content, place, content.rules.currency, Math.round((def.reward + (def.each ?? 0) * n.needed * hard) * liked));
+  const pay = Math.round((def.reward + (def.each ?? 0) * n.needed * hard) * liked);
+  // A place with stores pays out of its purse; folk with none (the dwellers below) pay as they promise.
+  const reward = storesOf(state, content, place).length ? takeFrom(state, content, place, content.rules.currency, pay) : pay;
   if (reward <= 0) return undefined;
   const band = def.goal === 'escort' ? state.groups?.list.find((x) => x.id === ev?.band) : undefined;
   return {
