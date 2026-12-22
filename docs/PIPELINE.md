@@ -3,7 +3,7 @@
   Green tick = safe to merge. `docs/CODE-MAP.md` is git-ignored (made at session start / by `npm run check`), so it never conflicts.
 - **Merge to main** -> `build` workflow makes `play.html` and publishes it two ways:
   - branch `build` (one commit, only `play.html`): download it from
-    github.com/SogMuncher/no-grave-but-the-road/raw/build/play.html
+    github.com/SogMuncher/Aetherfell2/raw/build/play.html
   - Actions run page -> Artifacts -> `play.html` (kept 30 days).
 - `play.html` is not in `main` (git-ignored). Never commit it from a PR.
 - Local one-liners: `npm run check <area|script|all>` (tsc + checks, failures only, refreshes CODE-MAP),
