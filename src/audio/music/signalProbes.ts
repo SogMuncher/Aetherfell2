@@ -1,6 +1,7 @@
 import { CONTENT, overcastAt, rainAt, sunHeight } from '../../content';
 import { type SignalName, type SignalProbe, isSignal } from './signals';
 import { TILES } from '../../content/tiles';
+import { groundTile } from '../../content/matterStates';
 import { unpackKey, unpackSpot } from '../../types';
 
 
@@ -36,9 +37,8 @@ export function clampNum(v: unknown): number {
 
 export const skyProbe: SignalProbe = ({ state, me }, o) => {
   const w = state.weather;
-  const t = w.time;
   // Night is full between ~21:00 and ~04:00, ramping through the twilight.
-  const sun = sunHeight(CONTENT.rules.day, t);
+  const sun = sunHeight(CONTENT.rules.day, w);
   o.night = clamp01(0.5 - sun * 2.2);
   const cloud = overcastAt(CONTENT.sky, w, me.pos.x, me.pos.y);
   o.dusk = clamp01(1 - Math.abs(sun) * 5) * (1 - cloud * 0.5);
@@ -68,7 +68,7 @@ export const surroundingsProbe: SignalProbe = ({ state, tiles, me }, o) => {
       if (!info) continue;
       trees += info.leafy ?? 0;
       if (info.liquid || info.floor === 'ice' || tiles.ground(x, y) < 0) water++;
-      if (info.floor === 'snow' || info.floor === 'ice') snow++;
+      if (info.floor === 'ice' || TILES[groundTile(tiles, x, y)]?.floor === 'snow') snow++;
       if (info.floor === 'sand') sand++;
       if (info.floor === 'flagstone' || info.floor === 'ruin' || info.wall === 'ruin') built++;
     }

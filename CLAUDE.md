@@ -1,4 +1,4 @@
-# Aetherfell 2: read this first (keep it short; every thread loads it)
+# No Grave but the Road: read this first (keep it short; every thread loads it)
 
 **Game:** first-person co-op sandbox RPG to play with friends. Ultima Underworld + Daggerfall feel: a vast procedural
 living world, dark ruins and an underworld, improvised plans, emergent chaos. Retro look: **sprites and procedural

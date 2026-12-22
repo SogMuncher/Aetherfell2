@@ -119,7 +119,7 @@ export function breach(s: Senses, b: Def<'breach'>): boolean {
 
 /** The nearest shut door within `r` that walkers may not pass (locked, or kept and barred for the night) and that lies toward `to`. */
 function barred(ctx: SimContext, me: Entity, r: number, to: Vec2, far: number): Spot | null {
-  const night = isNight(ctx.content.rules.day, ctx.state.weather.time);
+  const night = isNight(ctx.content.rules.day, ctx.state.weather);
   let best: Spot | null = null;
   let bd = Infinity;
   for (let j = -r; j <= r; j++) {

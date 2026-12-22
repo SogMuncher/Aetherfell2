@@ -31,7 +31,7 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
   }
   const players = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e && !e.dead);
   if (!players.length || !ctx.content.raids.length) return;
-  const dark = isDark(ctx.content, state.realm, state.weather.time);
+  const dark = isDark(ctx.content, state.realm, state.weather);
   const share = (EVERY / (ctx.content.rules.day.minutes * 60)) * (state.cheats?.daySpeed ?? 1);
   for (const def of ctx.content.raids) {
     const p = (dark ? def.perDay.night : def.perDay.day) * share;

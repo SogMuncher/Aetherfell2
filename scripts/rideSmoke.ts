@@ -82,6 +82,9 @@ for (const raised of [false, true]) {
   check(`a hard shove knocks you out of the saddle${where}`, me.seat === undefined && plain.rider === undefined);
   step(40);
 
+  // Tame horses keep by you: send them off, so only the wild one is in reach.
+  s.entities.delete(h.id);
+  s.entities.delete(plain.id);
   // A wild horse: it bucks and throws an unskilled rider; ridden out, it is broken to the saddle and keeps by you.
   const wild = horse(me.pos.x + 1.6, me.pos.y - 30, 'wild');
   const sheet = me.actor?.sheet;

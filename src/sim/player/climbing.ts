@@ -17,7 +17,7 @@ export function climbChain(ctx: SimContext, e: Entity, input: InputSnapshot, onG
   if (!p) return false;
   const mid = { x: e.pos.x, y: e.pos.y, z: e.z + 0.9 };
   let chain: { top: { x: number; y: number; z: number }; bot: { x: number; y: number; z: number }; id: number } | null = null;
-  for (const o of ctx.state.entities.values()) {
+  for (const o of ctx.query.tethered()) {
     const top = o.tether?.top;
     if (!top || o.dead || o.heldBy === e.id) continue;
     const bot = { x: o.pos.x, y: o.pos.y, z: o.z + 0.5 };

@@ -26,7 +26,7 @@
   Workplaces (`content/stations.ts`, check `stationSmoke`): a recipe's `at` needs a thing whose `workplace` kind stands within
   `heatReach` on the same floor (bench, forge (also heat), anvil, tannery, loom); smithies and workshops are furnished with them.
   Gear (`content/gearRecipes.ts`): every form x material with a `worked` item gets a `make:<form>:<material>` row (`grade`: quality by
-  Craft over `level`, `rules.crafting.grade`, own make roll). `mend` mends the held piece with one `worked` item at its workplace.
+  Craft over `level`, `rules.crafting.grade`, own make roll). `mend` mends the held piece with one `worked` item at its workplace (a material's own `mends: {item, at}` comes first: yew and ash with a plank at a bench).
   Enchanting (`enchant` recipe at an `altar`): `enchantPlan` binds the first fitting `rune:<id>` stone (enchant row `rune`) into the held piece;
   each carried `shard` adds strength (id `:embers*2`, `gear.rules.enchantStep/strongest`); `rules.crafting.misfire` bursts the enchant's `hit` in an area.
   Grades (`content/craftGrade.ts`): `grade` recipes (gear, bars, leather, cloth, planks, tools) roll crude..masterwork (`GearQualityDef.rank`) from Craft over `level`, mean quality of inputs taken (best first; ungraded work takes the poorest), other workplaces at hand, a battered workplace, the tool's quality/wear and `make.pace` (`rules.crafting.grade`, `paces`); plain goods carry it as a mark `id^fine` (types/items.ts `splitGrade`/`ungraded`; recipes, counts and touch read the plain id), stuff has its own `ItemDef.grade`, yields with `grade` (veins) come out graded. The window shows odds and causes (`render/ui/craftForecast.ts`), recipes half known (`halfKnown`: an input touched, `sheet.hinted` by a crafter's `teach.ask` in talk, or watched), and for binding the shards chosen (`make.shards`) and slip odds; a slip loses the rune and one shard.
@@ -169,7 +169,7 @@
   talk gives gossip (`talk.gossip`) or an unfound place. Personal feelings now drive greetings, refusals and "murderer!".
   Check: `barkSmoke` (ground and 3D cell).
 - `interaction/`: the world's own rules (fire spread, drying, rain, traps, doors, containers) over `ctx.matter`.
-- `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`). `SAVE_SLOTS` slots picked on the title screen (`saveKey(n)`, `.about` line), each save keeps the one it replaces as `.backup`, opened when the save is damaged (`saveSlotSmoke`). Autosave and F5 squeeze the save off the main thread (`serializeSoon`), which is most of a save's time; closing the tab saves at once.
+- `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`). `SAVE_SLOTS` slots picked on the title screen (`saveKey(n)`, `.about` line), each save keeps the one it replaces as `.backup`, opened when the save is damaged (`saveSlotSmoke`). Saves lie in the browser's database (`saveShelf.ts`, read once at the start); localStorage only takes the save made as the tab closes, which is then the newest. A changed chunk's text is kept by its `version`: anything saved with a chunk must raise it. Autosave and F5 squeeze the save off the main thread (`serializeSoon`), which is most of a save's time; closing the tab saves at once.
 - `cheats/`: debug menu entries from `content/cheats.ts`, each names an action the sim knows. "Held item" rows (generated from
   lists there) set one handling number of what you hold (`tuneHeld` in `content/handling.ts`), live until reload.
   Making cheats (`sim/cheats/cheatCraft.ts`, args `recipe`/`thing`): learn recipes, a recipe's inputs, material piles, instant/free making, unbreakable tools, Craft/Labour level, set down any thing.
@@ -296,5 +296,16 @@ carries it (`groundWay.ts make`): raiders `orders`, caravans `waybill`. Check: `
   the (lit) sight range (`ai/senses.ts`); stands up only with headroom.
   Postures `stoop`/`creep` (cue `crouching`). Check: `footingSmoke.ts`.
 
+- Cells travellers build are noted in `state.laid` (`noteLaid`, `sim/whose.ts`): theirs to break, no crime, wherever they stand.
+- Orders (`orderSmoke`): `working.paid` is handed back if the work cannot be finished; a done one waits a day for its buyer.
+
 ## Checks
 `scripts/footingSmoke.ts`, `scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).
+- Old scores (`content/scores.ts`, `types/scores.ts`, `sim/scoreMarks.ts`, `sim/rivals.ts`, `sim/rivalKeep.ts`, `sim/social/scores.ts`, check `scoreSmoke`):
+  anyone who speaks and is maimed, beaten off, spared by, or lays low a traveller keeps a `Score` (`Entity.scores`) and gets a name (`called`). Out of sight
+  (ecology `despawn`, a band's `fold`, the deep once left) they become a `lone` travelling group holding that very entity (`Group.person`), with journeys lieLow, arm, askAfter, settle, drift.
+  They know only what a place's folk saw (`PlaceBook.seen`, asked for in `askAround`). Trail: place-log rows with `who/look/whom`, folk warning unasked (`warnOf`),
+  camps, `coldAsh` + `scrawl`, the journal's Old scores page (`player.rivals`, only what that traveller has learned).
+  They ready themselves (`rivalArms.ts`: silver and stuff out of the town's stores, arms against the harm in `ai.saw`, felt or watched from afar), can be sent the wrong way (`PlaceBook.cover`),
+  and are talked round face to face (`social/parley.ts`: they stand off first; give back, pay, duel, truce, join). Townsfolk wronged or unpaid hold scores too: `setOut` from sleep, `goHome` once it is settled.
+  HARD RULE: a deed changes only the person it was done to. No ranks, no recruiting, no revenge for another, and whoever is already against a traveller takes in nothing of what befell others.

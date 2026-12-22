@@ -1,5 +1,5 @@
 // Trees grown from parts (art data), plus the growth helpers (trunk, leaf clumps, stones) smallForms.ts shares
-import type { ArtDef, ArtId, ArtPart } from '../types';
+import type { ArtDef, ArtId, ArtPart, Span } from '../types';
 
 /**
  * How world objects grow: trees, bushes, rocks, standing stones, reeds, mushrooms, haystacks, wells.
@@ -35,6 +35,11 @@ export function clumps(count: [number, number], size: [number, number], spread: 
   return { shape: 'ball', count, size: [size, [size[0] * 0.75, size[1] * 0.75], 0], spread, lift, color, surface: 'leaves', shade: 0.12 };
 }
 
+/** Thin branches along a limb: hidden in leaf, the whole crown once it is bare. */
+function twigs(count: Span, thick: Span, long: Span): ArtPart {
+  return { shape: 'cone', on: 'along', along: [0.35, 1], count, size: [thick, long, 0], lean: [25, 55], color: 'bark', surface: 'bark' };
+}
+
 /** A pile of stones (a cairn, the stones round a well, rubble), each one tipped its own way. */
 export function stones(count: [number, number], size: [number, number], spread: [number, number], color = 'stone'): ArtPart {
   return { shape: 'box', count, size: [size, [size[0] * 0.6, size[1] * 0.7], [size[0] * 0.8, size[1]]], spread, lean: [0, 35], lift: -0.05, color, surface: 'stone', shade: 0.1 };
@@ -51,6 +56,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
   oak: {
     ppm: 8,
     colors: { bark: BARK_BROWN, leaf: LEAF_GREEN, fruit: ['#b03a2a', '#c8962a'] },
+    turns: { leaf: 'broadleaf', fruit: 'fruit' },
     features: { fruit: 0.2 },
     vary: 0.15,
     variants: 8,
@@ -73,6 +79,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
           surface: 'bark',
           children: [
             clumps([2, 3], [1.1, 1.5], [0.2, 0.8], [-0.7, 0]),
+            twigs([3, 5], [0.05, 0.08], [0.8, 1.4]),
             { shape: 'ball', feature: 'fruit', count: [1, 3], size: [0.12, 0.12, 0.12], spread: [0.6, 1.1], lift: [-0.5, 0.2], color: 'fruit', surface: 'smooth' },
           ],
         },
@@ -84,7 +91,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
   pine: {
     ppm: 8,
     colors: { bark: ['#4a3524', '#56402a'], needle: ['#2f5a3e', '#2a5238', '#355f44', '#2c4f3a', '#3a6046'] },
-    features: { snowy: 0.25 },
+    turns: { needle: 'needle' },
     vary: 0.15,
     variants: 8,
     // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
@@ -99,7 +106,6 @@ export const FORMS: Record<ArtId, ArtDef> = {
         surface: 'leaves',
         shade: 0.08,
         chain: { links: [5, 7], shrink: [0.78, 0.85], bend: [0, 4], step: 0.42 },
-        children: [{ shape: 'cone', feature: 'snowy', size: [[0.5, 0.7], [0.8, 1.1], 0], lift: -0.8, color: '#e6ecf2', surface: 'smooth' }],
       },
     ],
   },
@@ -107,6 +113,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
   birch: {
     ppm: 8,
     colors: { bark: ['#ddd8cc', '#e8e4da', '#cfc9bc'], leaf: ['#7aa040', '#86a84a', '#6e9a3e', '#a8a83a'] },
+    turns: { leaf: 'paleleaf' },
     vary: 0.15,
     variants: 8,
     // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
@@ -126,7 +133,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
           lean: [28, 50],
           color: 'bark',
           surface: 'bark',
-          children: [clumps([2, 3], [0.6, 0.95], [0.1, 0.5], [-0.6, 0])],
+          children: [clumps([2, 3], [0.6, 0.95], [0.1, 0.5], [-0.6, 0]), twigs([2, 4], [0.04, 0.05], [0.5, 0.9])],
         },
         clumps([2, 4], [0.9, 1.2], [0.2, 0.7], [-0.9, -0.2]),
       ],
@@ -136,6 +143,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
   willow: {
     ppm: 8,
     colors: { bark: ['#5a4a36', '#4e4232'], leaf: ['#6e9a48', '#7aa452', '#648e44'] },
+    turns: { leaf: 'willow' },
     vary: 0.12,
     variants: 6,
     // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
@@ -147,6 +155,8 @@ export const FORMS: Record<ArtId, ArtDef> = {
       bend: [8, 18],
       children: [
         clumps([4, 6], [1.4, 1.9], [0.5, 1.6], [-0.6, 0]),
+        // Limbs under the leaves, their long withies hanging: all that is left of the crown in winter.
+        { shape: 'cone', count: [5, 7], size: [[0.1, 0.14], [1.5, 2.2], 0], lean: [35, 70], lift: -0.3, color: 'bark', surface: 'bark', children: [{ shape: 'cone', on: 'along', along: [0.5, 1], count: [3, 5], size: [[0.04, 0.06], [1.4, 2.2], 0], lean: [95, 125], color: 'bark', surface: 'bark' }] },
         { shape: 'cone', count: [14, 20], size: [[0.18, 0.3], [2.4, 3.6], 0], spread: [0.8, 2.3], lean: [170, 178], raise: [0.6, 1.0], color: 'leaf', surface: 'leaves', shade: 0.1 },
       ],
     }),

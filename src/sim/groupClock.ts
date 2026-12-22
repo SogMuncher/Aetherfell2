@@ -1,11 +1,13 @@
 // Travelling groups by the clock, sky or ground: their needs pick a journey, a leg takes them there, and far from anyone one roll at each arrival says how it went
-import type { Content, Entity, Group, Groups, JourneyDef, SimContext, SimState, Vec2 } from '../types';
+import type { Content, Entity, Group, Groups, JourneyDef, Location, SimContext, SimState, Vec2 } from '../types';
 import { thingDef, ticksPerHour } from '../content';
 import { makeRng } from './rng';
 import { foesAt, tellHome, warded } from './groupMarks';
 import { roadVia } from './world/groupRoads';
 import { loadCargo } from './groupGoods';
 import { wealthOf } from './stores';
+import { readyUp } from './rivalArms';
+import { askAround, moveOn, quarryAt, seeks, traceOf } from './rivals';
 
 /** A group's own dice for one moment: the same rolls on every computer and after a load, never the shared stream. */
 export const dice = (state: SimState, id: number, salt: number): ReturnType<typeof makeRng> =>
@@ -75,6 +77,16 @@ interface Leg {
 function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2, r: ReturnType<typeof makeRng>): Leg | null {
   const { state } = ctx;
   if (j.to === 'home') return { id, to: { ...g.home } };
+  if ((j.asks || (j.arms && !j.note)) && !seeks(ctx, g)) return null;
+  // At a place's edge, on the side they come from.
+  const by = (l: Location, off: number): Leg => {
+    const a = Math.atan2(at.y - l.pos.y, at.x - l.pos.x) + r.range(-0.4, 0.4);
+    return { id, to: { x: l.pos.x + Math.cos(a) * l.radius * off, y: l.pos.y + Math.sin(a) * l.radius * off }, target: l.id };
+  };
+  if (j.to === 'quarry') {
+    const l = quarryAt(ctx, g);
+    return l ? by(l, j.off ?? 1) : null;
+  }
   if (j.to === 'prey') {
     let best: Group | null = null;
     let bd = Infinity;
@@ -98,10 +110,7 @@ function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2,
     .sort((a, b) => weigh(b) - weigh(a))
     .slice(0, 3);
   if (!near.length) return null;
-  const l = r.pick(near);
-  // At its edge, on the side it comes from.
-  const a = Math.atan2(at.y - l.pos.y, at.x - l.pos.x) + r.range(-0.4, 0.4);
-  return { id, to: { x: l.pos.x + Math.cos(a) * l.radius * off, y: l.pos.y + Math.sin(a) * l.radius * off }, target: l.id };
+  return by(r.pick(near), off);
 }
 
 /** The journey (of its kind's list) that eases its needs most and has somewhere to go, from `at`; none: it rests where it is. */
@@ -162,7 +171,8 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
   g.seen = !far;
   setDown(ctx, g);
   if (!j) return;
-  const loc = j.to === 'place' && g.target !== undefined ? state.locations[g.target] : undefined;
+  if (j.camps) g.home = { ...g.to };
+  const loc = (j.to === 'place' || j.to === 'quarry') && g.target !== undefined ? state.locations[g.target] : undefined;
   if (far && j.raid && loc && players.some((p) => Math.hypot(p.pos.x - loc.pos.x, p.pos.y - loc.pos.y) < loc.radius + content.rules.groups.raid.near)) return;
   if (far && j.to === 'prey') {
     // The hunt: only a prey that is there too (far off as well) can be caught; it may be lost, else it is robbed.
@@ -203,7 +213,8 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
   // Far off its goods go into the place's store as it trades; up close its people sell them to the folk themselves.
   const goods = far && j.cargo && g.cargo?.length ? g.cargo : undefined;
   if (goods) delete g.cargo;
-  if (j.note && loc && !(j.raid && !far)) state.queues.places.push({ place: loc.id, what: j.note, by: g.name, band: g.id, ...(g.size !== undefined && def ? { foe: def.member, n: g.size } : {}), ...(goods ? { goods } : {}), ...(far ? {} : { byHand: true as const }) });
+  if (j.note && loc && !(j.raid && !far)) state.queues.places.push({ place: loc.id, what: j.note, by: g.name, band: g.id, ...(g.size !== undefined && def ? { foe: def.member, n: g.size } : {}), ...(goods ? { goods } : {}), ...(far ? {} : { byHand: true as const }), ...(def?.lone ? traceOf(ctx, g) : {}) });
+  if (j.asks && loc) askAround(ctx, g, loc);
   if (j.word && loc) passWord(ctx, g, loc.id);
 }
 
@@ -240,6 +251,9 @@ export function finish(ctx: SimContext, g: Group, at: Vec2, left?: number): void
   if (j && j.to !== 'prey') tellHome(ctx, g, j.tells);
   if (j?.show && g.target !== undefined && (g.crowd ?? 0) > 0) ctx.state.queues.places.push({ place: g.target, what: j.show.note, by: g.name, n: g.crowd ?? 0 });
   delete g.crowd;
+  const place = j?.arms && g.target !== undefined ? ctx.state.locations[g.target] : undefined;
+  if (place) readyUp(ctx, g, place);
+  moveOn(ctx, g);
   setOff(ctx, g, g.ahead ?? choose(ctx, g, at), at);
   delete g.ahead;
   delete g.held;

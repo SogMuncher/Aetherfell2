@@ -20,7 +20,7 @@ export const weatherSystem: SimSystem = (ctx: SimContext) => {
     w.day++;
   }
   // Nightfall: will tonight have an aurora?
-  if (nightFalls(day, before, w.time)) {
+  if (nightFalls(day, before, w)) {
     const p = Object.values(state.players).map((id) => state.entities.get(id)).find((e): e is Entity => !!e);
     w.aurora = (!p || overcastAt(ctx.content.sky, w, p.pos.x, p.pos.y) < 0.6) && rng.chance(0.5) ? rng.range(0.4, 1) : 0;
   }

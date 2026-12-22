@@ -1,6 +1,6 @@
 // Work done by hand with real things: reaping ripe crops with the tool for them, carrying the yield (and spare food) to the place's store, fetching the rack's stock from it
 import type { BehaviourDef, Entity, ItemId, SimContext } from '../../types';
-import { addItem, countItem, removeItem } from '../../types';
+import { addItem, countItem, removeItem, countKind, plainest } from '../../types';
 import { dirAngle, hauntNow, isNight, itemDef, spotYield, thingDef } from '../../content';
 import { isFood, rackWants, storeNear } from '../stores';
 import { type Senses, go, goVia } from './senses';
@@ -24,7 +24,7 @@ export function chores(s: Senses, b: Def): boolean {
   if (!n || me.errand || me.actor.working || me.actor.holding !== null || me.ai.tend) return false;
   const c = me.ai.chore;
   // Night is for going home: a chore under way is put down (what was carried stays carried) and none starts.
-  if (isNight(ctx.content.rules.day, ctx.state.weather.time)) {
+  if (isNight(ctx.content.rules.day, ctx.state.weather)) {
     if (c) end(ctx, me);
     return false;
   }
@@ -48,8 +48,9 @@ export function chores(s: Senses, b: Def): boolean {
   const st = storeNear(ctx.state, ctx.content, n.locationId, me.pos.x, me.pos.y, true);
   if (!st || Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > b.reach) return false;
   for (const [id, want] of rackWants(ctx.content, me)) {
-    const k = Math.min(want - countItem(n.stock, id), countItem(st.stored ?? [], id));
-    if (k > 0) return start(s, { job: 'fetch', x: spot.x, y: spot.y, item: id, n: k, store: st.id, until: ctx.state.tick + 20 * 150 });
+    const from = plainest(st.stored ?? [], id);
+    const k = Math.min(want - countKind(n.stock, id), from?.count ?? 0);
+    if (from && k > 0) return start(s, { job: 'fetch', x: spot.x, y: spot.y, item: from.id, n: k, store: st.id, until: ctx.state.tick + 20 * 150 });
   }
   return false;
 }

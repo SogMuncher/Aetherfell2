@@ -1,6 +1,6 @@
 // Whose is this: the lived place a spot of land belongs to, and whether what is there is its property (law, aftermath)
-import type { Location, SimContext, SimState } from '../types';
-import { GROUND_Z } from '../types';
+import type { Entity, Location, SimContext, SimState } from '../types';
+import { GROUND_Z, spotKey } from '../types';
 
 /** Where each 32 m square of land belongs (a lived place, or -1): places don't move. */
 const WHERE = new WeakMap<SimState, { n: number; lived: Location[]; at: Map<number, number> }>();
@@ -38,5 +38,11 @@ export function placeAt(ctx: SimContext, x: number, y: number): number {
 export function ownerOf(ctx: SimContext, x: number, y: number, z: number, tile: number): number {
   if (ctx.content.realms[ctx.state.realm]?.ground !== 'surface') return -1;
   if (z === GROUND_Z && !ctx.content.tiles[tile]?.made) return -1;
+  if (ctx.state.laid?.[spotKey(x, y, z)]) return -1;
   return placeAt(ctx, x + 0.5, y + 0.5);
+}
+
+/** A traveller built or tilled this spot of the land: it is theirs to break or burn. */
+export function noteLaid(ctx: SimContext, e: Entity, x: number, y: number, z: number): void {
+  if (e.player && ctx.content.realms[ctx.state.realm]?.ground === 'surface') (ctx.state.laid ??= {})[spotKey(x, y, z)] = 1;
 }

@@ -1,5 +1,5 @@
 /**
- * Aetherfell 2 — the single place where everything is wired together:
+ * No Grave but the Road — the single place where everything is wired together:
  *   input → sim (or a replica of the host's sim when you are a guest) → net / audio / render.
  */
 import { InputSystem } from './input';
@@ -10,12 +10,13 @@ import { CoopPlay } from './mainCoop';
 import { Autosave, openSave, saveSlots } from './mainSave';
 import { NetSession } from './net';
 import { GameAudio } from './audio';
-import { Renderer, GameUI } from './render';
+import { Arrival, type Journey } from './arrival';
+import { GpuCard, Renderer, GameUI } from './render';
 import { RideTurn } from './render/rideTurn';
 import type { MenuAction } from './render';
 import { SettingsStore } from './settings';
 import { SettingsLink } from './settingsLink';
-import type { BodyRegionId, CheatValue, Command, ItemId, ItemStack, Making, RuneId, SimEvent, SimState, ThrowAim } from './types';
+import type { BodyRegionId, CheatValue, Command, InputSnapshot, ItemId, ItemStack, Making, RuneId, SimEvent, SimState, ThrowAim } from './types';
 import { TickClock, startTicker } from './clock';
 import { JobPool } from './jobs/jobPool';
 import JobWorker from './jobs/jobWorker?worker&inline';
@@ -36,22 +37,27 @@ const settings = new SettingsStore();
 let sim = new Simulation(createState(Math.floor(Math.random() * 1e9)));
 // The far land and towns are built on other CPU cores (src/jobs), the same pool for every world loaded.
 const jobs = new JobPool(() => new JobWorker());
-let renderer = new Renderer(canvas, sim.sampler, sim.tiles, jobs);
+/** The graphics card's canvas and its built shaders, kept for the life of the page: a new world only brings a new view. */
+const card = new GpuCard(canvas);
+let renderer = new Renderer(canvas, card, sim.sampler, sim.tiles, jobs);
 let running = false;
+/** Guest: the friend's world we asked for is here. */
+let arrived = false;
 net.coop = CONTENT.rules.coop;
 /** Co-op: our player, and each tick as host or guest (mainCoop.ts). */
 const play = new CoopPlay(sim, net, {
   replaced: (next) => {
     sim = next;
     renderer.dispose();
-    renderer = new Renderer(canvas, sim.sampler, sim.tiles, jobs);
+    renderer = new Renderer(canvas, card, sim.sampler, sim.tiles, jobs);
     settingsLink.apply();
   },
   react: (events) => react(events),
   guestCheat: (c) => guestCheat(c),
   joined: () => {
-    running = true;
-    ui.closeMenu();
+    // From the title page the cover lifts once their world is seen (arrival.ts); a runner coming back to the party plays on.
+    if (!arrival.covered) running = true;
+    arrived = true;
   },
 });
 const ui = new GameUI(
@@ -122,29 +128,72 @@ function localEntityId(): number | null {
   return sim.state.players[play.localPlayerId] ?? null;
 }
 
+/** Keys as the world gets them: none of the title page's or a window's. */
+const keys = (): InputSnapshot => input.snapshot((ui.blocking && !input.dialogueOpen) || arrival.covered, ui.menuOpen || ui.settings.open || arrival.covered);
+
+const arrival = new Arrival({
+  graphics: () => ({ ...renderer.built, failed: renderer.failed }),
+  here: () => localEntityId() !== null && (play.net.status.role !== 'guest' || arrived),
+  step: () => play.tick(keys()),
+  settled: () => renderer.settled,
+  mayEnter: () => input.mouse.locked || (navigator.userActivation?.isActive ?? true),
+  refused: () => play.net.status.role === 'solo' && play.net.status.message !== '',
+  open: () => {
+    running = true;
+    autosave.restart();
+    audio.setWorldHeard(true);
+    ui.closeMenu();
+    if (!input.mouse.locked) input.mouse.capture();
+  },
+  back: () => {
+    running = !ui.menuOpen;
+    audio.setWorldHeard(running);
+  },
+});
+
+/** Steps under the cover: a new traveller's first second puts the folk and the ground round them there; a saved place has them. */
+const FIRST_STEPS = { fresh: 20, saved: 3 } as const;
+
+/** Puts the cover up and sets out; the world runs once it can be seen. */
+function setOut(j: Journey): void {
+  running = false;
+  audio.setWorldHeard(false);
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  if (ui.settings.open) ui.settings.toggle(false);
+  arrival.setOut(j);
+}
+for (const ev of ['keydown', 'click'] as const) window.addEventListener(ev, (e) => {
+  // Escape does not let a page take the mouse.
+  if (arrival.covered && !(e instanceof KeyboardEvent && e.key === 'Escape')) arrival.press();
+});
+
 function startGame(action: MenuAction, name: string, code: string, making?: Making): void {
+  if (arrival.covered || (action === 'join' && !code)) return;
   audio.start();
   if (action === 'join') {
-    if (!code) return;
-    play.join(code, name, making);
+    arrived = false;
+    setOut({ friend: true, steps: 0, begin: () => (play.join(code, name, making), true) });
     return;
   }
-  if (action === 'continue') {
-    // A missing or damaged save keeps the player on the menu, told why, never in a fresh world they did not ask for.
-    if (!openSave(startInto, (l) => ui.line(l))) return;
-  }
-  autosave.restart();
-  play.play(name, making, action === 'host');
-  running = true;
-  ui.closeMenu();
-  void canvas?.requestPointerLock();
+  setOut({
+    steps: action === 'continue' ? FIRST_STEPS.saved : FIRST_STEPS.fresh,
+    begin: () => {
+      // A missing or damaged save keeps the player on the menu, told why, never in a fresh world they did not ask for.
+      if (action === 'continue' && !openSave(startInto, (l) => ui.line(l))) return false;
+      play.play(name, making, false);
+      return true;
+    },
+    opened: () => {
+      if (action === 'host') play.openGates();
+    },
+  });
 }
 
 function react(events: SimEvent[]): void {
   const me = localEntityId();
   for (const e of events) {
     renderer.onEvent(e, sim.state, me);
-    audio.onEvent(e, sim.state, me);
+    if (running) audio.onEvent(e, sim.state, me);
     ui.onEvent(e, me, sim.state);
   }
 }
@@ -159,10 +208,16 @@ function handleUi(actions: UiAction[]): void {
         ui.line('Loading is only possible in solo play.');
         continue;
       }
-      if (openSave(startInto, (l) => ui.line(l))) {
-        sim.enqueue({ type: 'join', playerId: play.localPlayerId, name: 'Wanderer' });
-        ui.line('World loaded.');
-      }
+      setOut({
+        steps: FIRST_STEPS.saved,
+        begin: () => {
+          if (!openSave(startInto, (l) => ui.line(l))) return false;
+          sim.enqueue({ type: 'join', playerId: play.localPlayerId, name: 'Wanderer' });
+          return true;
+        },
+        opened: () => ui.line('World loaded.'),
+      });
+      return;
     } else if (a === 'host') {
       // reserved
     } else if (a === 'debug') {
@@ -190,16 +245,15 @@ const rideTurn = new RideTurn();
  */
 function stepWorld(now = performance.now()): void {
   // A frame runs only the steps due by its own time, so what it draws is never a step ahead of it.
-  const steps = clock.advance(now, running);
+  const steps = clock.advance(now, running || arrival.waitedFor);
   for (let i = 0; i < steps; i++) {
-    const snap = input.snapshot(ui.blocking && !input.dialogueOpen, ui.menuOpen || ui.settings.open);
-    play.tick(snap);
+    play.tick(keys());
   }
   // A party all lying down: the world runs on fast, every step a real one, as far as the frame's budget allows.
   if (steps > 0 && play.restFast) {
     const R = CONTENT.rules.rest;
     const end = performance.now() + R.budget;
-    for (let n = steps; n < steps * R.speed && performance.now() < end && play.restFast; n++) play.tick(input.snapshot(ui.blocking && !input.dialogueOpen, ui.menuOpen || ui.settings.open));
+    for (let n = steps; n < steps * R.speed && performance.now() < end && play.restFast; n++) play.tick(keys());
   }
 }
 startTicker(() => stepWorld());
@@ -214,6 +268,7 @@ function frame(now: number): void {
     return id !== null && (sim.state.entities.get(id)?.player?.dialogue ?? null) !== null;
   })();
   const uiActions = input.poll();
+  const cover = arrival.frame(now);
   if (running) handleUi(uiActions);
   ui.pointerHeld = input.pointerHeld;
   if (running) input.mouse.follow(pointerFree());
@@ -231,6 +286,7 @@ function frame(now: number): void {
   const alpha = sinceTick;
   const menuYaw = now * 0.00004;
   if (running) input.mouse.yaw += rideTurn.follow(sim.state, me, alpha);
+  ui.showCover(cover ?? (arrival.covered ? { kind: 'world' } : null), { ...renderer.built, failed: renderer.failed });
   renderer.miniMap.open = ui.mapOpen;
   renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt, runes: running ? input.runeView() : null });
   // The miniature folds away by itself when you walk off from where you opened it: the map key follows.
@@ -238,7 +294,7 @@ function frame(now: number): void {
     renderer.miniMap.folded = false;
     if (ui.mapOpen) ui.toggle('map');
   }
-  audio.update(sim.state, sim.tiles, sim.matter, meEntity, dt);
+  audio.update(sim.state, sim.tiles, sim.matter, running ? meEntity : null, dt);
   const st = renderer.stats;
   ui.update({
     state: sim.state,

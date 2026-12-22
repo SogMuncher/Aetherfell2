@@ -30,6 +30,13 @@ export const GROUPS: Record<string, GroupDef> = {
     needs: { coin: 0.012, food: 0.015 }, journeys: ['plunder', 'waylay', 'forage', 'lurk'],
     names: ['the Red Knives', 'the Ash Wolves', 'the Hollow Crows', 'the Thornbacks', 'the Grey Hounds', 'the Gallows Men'],
   },
+  /** Someone who got away from a traveller: one person, with a camp of their own (sim/rivalKeep.ts makes them; none roam otherwise). */
+  loner: {
+    way: 'ground', member: 'raider', writ: 'scrawl', lone: true, count: 0, pace: 1.6, homes: ['village', 'hamlet', 'farmstead', 'city', 'megacity'], out: [100, 200], renew: 0,
+    pitch: [{ thing: 'campfire', at: [0, 0] }],
+    needs: { rest: 0.02, word: 0.02, coin: 0.02, grudge: 0, ready: 0 }, journeys: ['lieLow', 'arm', 'askAfter', 'settle', 'drift'],
+    names: [],
+  },
   caravan: {
     way: 'ground', member: 'villager', writ: 'waybill', count: 3, size: [2, 4], pace: 0.9, homes: ['city', 'megacity', 'village'], out: [100, 180], renew: 36,
     pitch: [{ thing: 'campfire', at: [0, 0] }, { thing: 'handcart', at: [-3, 1.5] }],

@@ -1,7 +1,8 @@
 /**
  * Boots the BUNDLED game in a real browser (run `npm run build:vite` first, or use `npm run check:boot`):
- * no page errors on load, a new journey starts on the graphics-card renderer, and swapping the world
- * (save, then load, which makes a fresh Renderer like joining a friend does) leaves exactly one live view canvas.
+ * no page errors on load, a new journey stays covered (its world standing still) until it is drawn, and swapping the world
+ * (save, then load, which makes a fresh Renderer like joining a friend does) keeps the one canvas and builds no shader again.
+ * Without WebGL2 the player is told so.
  */
 import { execSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -29,23 +30,63 @@ try {
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) errs.push(m.text()); }); // a caught failure (a shader that will not build) still shows a black screen
-  await p.addInitScript(() => localStorage.setItem('aetherfell2.settings', JSON.stringify({})));
+  await p.addInitScript(() => {
+    localStorage.setItem('aetherfell2.settings', JSON.stringify({}));
+    const G = WebGL2RenderingContext.prototype;
+    const link = G.linkProgram;
+    window.links = 0;
+    G.linkProgram = function (x) { window.links++; return link.call(this, x); };
+  });
   await p.goto(`http://localhost:${PORT}/`);
   await p.waitForSelector('[data-a=solo]', { timeout: 90000 }).catch(() => fail('menu did not appear', b));
+  const now = () => p.evaluate(() => ({ awaits: (document.querySelector('.cover-line')?.textContent ?? '').includes('Press any key'), tick: window.aetherfell.sim().state.tick, links: window.links, canvases: document.querySelectorAll('canvas').length }));
+  await p.evaluate(() => {
+    const ui = document.getElementById('ui');
+    window.lifted = []; // the world's step each time the cover lifted
+    let up = false;
+    new MutationObserver(() => {
+      const now = ui.classList.contains('covered');
+      if (up && !now) window.lifted.push(window.aetherfell.sim().state.tick);
+      up = now;
+    }).observe(ui, { attributes: true, attributeFilter: ['class'] });
+  });
+  /** Waits until the cover has gone up and lifted `n` times (a key goes in when it asks for one); the world's step as it last did. */
+  const goneIn = async (n) => {
+    for (const end = Date.now() + 240000; Date.now() < end; await p.waitForTimeout(200)) {
+      const l = await p.evaluate(() => window.lifted);
+      if (l.length >= n) return l[n - 1];
+      if ((await now()).awaits) await p.keyboard.press('Shift');
+    }
+    return fail(`the cover did not go up and lift (${n})`, b);
+  };
   await p.click('[data-a=solo]', { noWaitAfter: true });
-  await p.waitForTimeout(3000);
+  await p.click('[data-m=go]', { noWaitAfter: true });
+  const seen = await goneIn(1);
+  if (seen > 25) await fail(`the world ran ${seen} steps unseen`, b);
   await frames(3); // shaders are checked on the first drawn frames; more frames only cost minutes on CI's software GPU
-  const canvases = () => p.evaluate(() => document.querySelectorAll('canvas').length);
-  const before = await canvases();
+  const before = await now();
+  if (before.tick <= seen) await fail('the world does not run once the cover has lifted', b);
   await p.keyboard.press('F5');
   await p.waitForTimeout(500);
   await p.keyboard.press('F9');
-  await p.waitForTimeout(3000);
+  await goneIn(2);
   await frames(3);
-  const after = await canvases();
+  const after = await now();
   if (errs.length) await fail(`page errors: ${errs[0]}`, b);
-  if (after !== before) await fail(`canvas count changed ${before} -> ${after} (a world swap left an old view behind)`, b);
-  console.log('PASS boot: bundle loads, journey starts, world swap keeps one view');
+  if (after.canvases !== before.canvases) await fail(`canvas count changed ${before.canvases} -> ${after.canvases} (a world swap left an old view behind)`, b);
+  if (after.links !== before.links) await fail(`a world swap built ${after.links - before.links} shader programs again`, b);
+  await p.close(); // it keeps the software GPU busy, starving the next page
+  // Without WebGL2 the player is told, and the world does not run.
+  const q = await b.newPage({ viewport: { width: 400, height: 225 } });
+  await q.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : get.call(this, k, ...a); }; });
+  await q.goto(`http://localhost:${PORT}/`);
+  await q.click('[data-a=solo]');
+  await q.click('[data-m=go]');
+  await q.waitForFunction(() => (document.querySelector('.cover-line')?.textContent ?? '').includes('WebGL2'), null, { timeout: 60000 }).catch(() => undefined);
+  await q.waitForTimeout(500);
+  const told = await q.evaluate(() => ({ line: document.querySelector('.cover-line')?.textContent ?? '', covered: document.getElementById('ui').classList.contains('covered'), tick: window.aetherfell.sim().state.tick }));
+  if (!told.covered || !told.line.includes('WebGL2') || told.tick > 0) await fail(`no graphics: ${JSON.stringify(told)}`, b);
+  console.log('PASS boot: bundle loads, journey starts once seen, world swap builds nothing again, no graphics is said');
   await b.close();
 } finally {
   server.kill();

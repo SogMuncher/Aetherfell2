@@ -11,7 +11,8 @@ const LOOK = 2 * TICK_RATE;
 function count(ctx: SimContext, e: Entity, cd: CraftDef): void {
   const c = e.craft;
   const l = cd.lift;
-  if (!c || !l || (c.lift !== undefined && (ctx.state.tick + e.id) % LOOK !== 0)) return;
+  if (!c || !l || (c.lift !== undefined && ((ctx.state.tick + e.id) % LOOK !== 0 || c.looked === ctx.state.tick))) return;
+  c.looked = ctx.state.tick;
   const vol = ctx.state.volume;
   const a = c.anchor;
   let kept = 0;

@@ -1,6 +1,6 @@
 // Resting: Z lies down anywhere, a bed sleeps better; the hours heal and ease tiredness, a new part of the day wakes the rested, a foe or a blow wakes anyone.
 import { tileCode } from '../src/content/tiles';
-import { CONTENT } from '../src/content';
+import { CONTENT, nightLater } from '../src/content';
 import type { Entity, SimEvent } from '../src/types';
 import { allResting } from '../src/sim/rest';
 import { CUBE, STONE, check, failures, flatten, run, world } from './matterKit';
@@ -16,6 +16,10 @@ for (const raised of [false, true]) {
   const X = Math.floor(me.pos.x);
   const Y = Math.floor(me.pos.y);
   flatten(sim, X, Y, 30, tileCode('grass'));
+  // No wild beast wandering by has a part in this: called before each stage.
+  const alone = (): void => {
+    for (const e of [...s.entities.values()]) if (e.ai && !e.player && Math.hypot(e.pos.x - X, e.pos.y - Y) < 150) s.entities.delete(e.id);
+  };
   for (const e of [...s.entities.values()]) if (!e.player && Math.hypot(e.pos.x - X, e.pos.y - Y) < 60) s.entities.delete(e.id);
   if (raised) {
     const z0 = Math.floor(me.z) + 2;
@@ -40,12 +44,12 @@ for (const raised of [false, true]) {
 
   // Rested by the time the day turns: up with the morning. Still weary: sleep on through it.
   a.sheet.needs!.rest = 0;
-  s.weather.time = 0.21;
+  s.weather.time = 0.213 - nightLater(s.weather);
   run(sim, 1, () => ({ rest: true }));
   ev = run(sim, 400);
   check(`the rested wake as the morning comes${where}`, !p.rest && said(ev, 'morning'), `time ${s.weather.time.toFixed(3)}`);
   a.sheet.needs!.rest = 0.9;
-  s.weather.time = 0.21;
+  s.weather.time = 0.213 - nightLater(s.weather);
   run(sim, 1, () => ({ rest: true }));
   run(sim, 400);
   check(`the weary sleep on past dawn${where}`, !!p.rest && p.rest.part === 'morning');
@@ -61,6 +65,31 @@ for (const raised of [false, true]) {
   check(`using a bed lies you down in it${where}`, p.rest?.bed === bed.id);
   run(sim, HOUR + 2);
   check(`an hour in a bed heals more than the ground${where}`, me.hp >= 49 && a.sheet.stamina >= a.sheet.maxStamina - 1, `hp ${me.hp.toFixed(1)}`);
+
+  for (const e of [...s.entities.values()]) if (e.ai) s.entities.delete(e.id);
+  // Starving: an hour's sleep all the same, until it gets dangerous.
+  run(sim, 1, () => ({ rest: true }));
+  a.sheet.needs!.hunger = 0.95;
+  a.sheet.needs!.rest = 0.9;
+  me.hp = 60;
+  run(sim, 2);
+  s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: bed.id });
+  run(sim, 2);
+  const tired = a.sheet.needs!.rest;
+  const last = run(sim, HOUR + 2).flatMap((e) => (e.type === 'notice' ? [e.text] : []));
+  check(`the starving sleep too, and are rested by it${where}`, !!p.rest && (me.status.starving ?? 0) > 0 && a.sheet.needs!.rest < tired - 0.05, `${JSON.stringify(p.rest)} hp ${me.hp} rest ${tired.toFixed(2)} -> ${a.sheet.needs!.rest.toFixed(2)} ${last.join('|')}`);
+  me.hp = me.maxHp * CONTENT.rules.rest.ail + 0.5;
+  if (p.rest) p.rest.hp = me.hp;
+  a.sheet.needs!.hunger = 0.95;
+  alone();
+  ev = run(sim, 700);
+  check(`hunger wakes them once it is dangerous${where}`, !p.rest && said(ev, 'weak and shaking'), `hp ${me.hp.toFixed(1)} of ${me.maxHp} ${ev.flatMap((e) => (e.type === 'notice' ? [e.text] : [])).join('|')}`);
+  a.sheet.needs!.hunger = 0;
+  alone();
+  me.hp = 40;
+  run(sim, 40);
+  s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: bed.id });
+  run(sim, 2);
 
   // A blow wakes you.
   s.queues.effects.push({ target: { kind: 'entity', id: me.id }, effects: [{ type: 'damage', amount: 3, kind: 'blunt' }], source: null, from: null });

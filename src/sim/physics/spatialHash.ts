@@ -1,8 +1,19 @@
 // Uniform grid of things rebuilt each tick (counting sort into flat arrays), plus the lively and resting-turn lists
 import type { Entity, SpatialQuery } from '../../types';
+import { CONTENT } from '../../content';
 
 const CELL = 4;
 const lively = (e: Entity): boolean => !!e.actor || e.vel.x !== 0 || e.vel.y !== 0 || e.vz !== 0 || !!e.kb || e.heldBy !== null || e.thrownBy !== null || !!e.projectile || !!e.craft || e.stuck?.in !== undefined;
+const reacts = new Map<string, boolean>();
+/** Its kind does something by itself where it stands (content traits), so interactionSystem must look at it every step. */
+function reactsByItself(id: string): boolean {
+  let r = reacts.get(id);
+  if (r === undefined) {
+    const d = CONTENT.things[id];
+    reacts.set(id, (r = !!d && !!(d.mote || d.drips || d.contact || d.use || d.linked)));
+  }
+  return r;
+}
 /** A small-integer key for a grid cell; cells 131 km apart share one, and near() checks distance anyway. */
 const key = (cx: number, cy: number): number => (cx & 0x7fff) * 0x8000 + (cy & 0x7fff);
 
@@ -25,6 +36,8 @@ export class SpatialHash implements SpatialQuery {
   private extra: Entity[] = [];
   private busy: Entity[] = [];
   private due: Entity[] = [];
+  private react: Entity[] = [];
+  private tied: Entity[] = [];
 
   private slot(k: number, make: boolean): number {
     const mask = (1 << this.bits) - 1;
@@ -48,10 +61,13 @@ export class SpatialHash implements SpatialQuery {
     ents.length = 0;
     this.busy.length = 0;
     this.due.length = 0;
+    this.react.length = 0;
+    this.tied.length = 0;
     this.extra.length = 0;
     for (const e of entities) {
       if (e.dead) continue;
       ents.push(e);
+      this.sort(e);
       if (lively(e)) this.busy.push(e);
       else if ((turn + e.id) % rest === 0) this.due.push(e);
     }
@@ -93,9 +109,21 @@ export class SpatialHash implements SpatialQuery {
     }
   }
 
+  private sort(e: Entity): void {
+    if (reactsByItself(e.def)) this.react.push(e);
+    if (e.tether) this.tied.push(e);
+  }
+  reacting(): readonly Entity[] {
+    return this.react;
+  }
+  tethered(): readonly Entity[] {
+    return this.tied;
+  }
+
   /** A thing made mid-tick joins the lively list and near() at once (as iterating every thing would have met it). */
   track(e: Entity): void {
     if (lively(e)) this.busy.push(e);
+    this.sort(e);
     // near() sees it at once too, so things set down in one tick never land on each other.
     this.extra.push(e);
   }

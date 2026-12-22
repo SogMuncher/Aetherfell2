@@ -8,7 +8,8 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   bush: {
     ppm: 14,
     colors: { leaf: LEAF_GREEN, berry: ['#a02a3a', '#3a3a8a', '#c04020'], bloom: ['#f0e8e0', '#e8a0c0', '#f0d050'], twig: BARK_BROWN },
-    features: { berries: 0.3, blossom: 0.2, twigs: 0.35 },
+    turns: { leaf: 'undergrowth', berry: 'fruit', bloom: 'blossom' },
+    features: { berries: 0.3, blossom: 0.2 },
     build: { tall: [0.7, 1.3], wide: [0.8, 1.2] },
     views: 1,
     vary: 0.2,
@@ -28,8 +29,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
           { shape: 'ball', feature: 'blossom', count: [3, 6], size: [0.045, 0.035, 0], spread: [0.15, 0.4], lift: -0.12, color: 'bloom', shade: 0.1 },
         ],
       },
-      { shape: 'cone', feature: 'twigs', count: [3, 6], size: [0.015, [0.5, 0.8], 0], spread: [0.05, 0.3], lean: [10, 50], color: 'twig', surface: 'bark',
-      },
+      { shape: 'cone', count: [6, 10], size: [[0.02, 0.03], [0.45, 0.75], 0], spread: [0.05, 0.3], lean: [10, 50], color: 'twig', surface: 'bark' },
     ],
   },
   /** A boulder: a big rounded stone with a few broken chunks against it, maybe mossy on top. */
@@ -150,6 +150,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   fern: {
     ppm: 16,
     colors: { leaf: ['#4a7a34', '#568838', '#3e6e30', '#6a8a3a'] },
+    turns: { leaf: 'undergrowth' },
     views: 1,
     variants: 6,
     vary: 0.25,
@@ -183,6 +184,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   flowers: {
     ppm: 18,
     colors: { stem: ['#4e7a34', '#5a8438'], bloom: ['#e8d040', '#d84a5a', '#f0f0f0', '#8a6ad8', '#e88a3a', '#e0a0c8'] },
+    turns: { bloom: 'bloom', stem: 'undergrowth' },
     views: 1,
     variants: 8,
     vary: 0.2,

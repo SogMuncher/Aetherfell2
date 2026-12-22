@@ -3,7 +3,7 @@ import { SOLID_SHADER, SOLID_UNIFORMS } from './gpuSolid';
 import { CASTER_SHADER } from './gpuCasters';
 import { FAR_SHADE_SHADER } from './gpuFarShade';
 import { GPU_SPRITE_LIGHT, SPRITE_LIGHT_SHADER } from './gpuSpriteLight';
-import { CAUSTICS_SHADER } from './gpuCaustics';
+import { CAUSTICS_SHADER, GPU_CAUSTICS } from './gpuCaustics';
 
 
 /** The light pass's Video settings: `scale` 1/2/4 pixels per light sample, `sun` 0 off / 1 near shadows / 2 near and far, `sky` roofs block sky light, `ao` corner rays, `lights` per pixel, their shadows, reflections. */
@@ -60,6 +60,7 @@ export const lightFs = (q: LightQuality): string => `#version 300 es
 #define SKY ${q.sky ? 1 : 0}
 #define AO ${q.ao}
 #define LAMP_SHADOWS ${q.lampShadows ? 1 : 0}
+const int LAMPS = ${GPU_LIGHT.maxPerPixel}, RAY_SKY = LAMPS, RAY_SUN = RAY_SKY + 1 + AO, RAYS = RAY_SUN + 2;
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
 uniform sampler2D uAlb, uNrm, uDepth, uLights;
 uniform vec3 uEye, uFwd, uRight, uUp, uSunDir, uSun, uAmb; uniform vec2 uTan, uSize, uBin0; uniform float uNear, uFar, uFogDist, uSealed, uBolt; uniform int uCount;
@@ -104,61 +105,74 @@ void main(){
       idx[at] = k; dd[at] = d;
     }
   }
-  vec3 lit = vec3(0.0);
-  for (int i = 0; i < got; i++){
-    vec4 L = texelFetch(uLights, ivec2(idx[i] * 2, row), 0); vec3 c = texelFetch(uLights, ivec2(idx[i] * 2 + 1, row), 0).rgb;
-    vec3 to = L.xyz - from; float d = length(to); vec3 dir = to / max(d, 1e-4);
-    float ndl = shaped ? facingLit(dot(n, dir)) : sprite ? 1.0 : max(0.0, dot(n, dir)); if (ndl <= 0.0) continue;
-    float f = 1.0 - dd[i]; float k = f * f * (sprite ? ndl : 0.35 + 0.65 * ndl) * clamp((cut - dd[i]) / ${GPU_LIGHT.pick.toFixed(2)}, 0.0, 1.0);
-    if (LAMP_SHADOWS == 1 && d > 0.7 && nearW > 0.0) k *= mix(1.0, shadowRay(from, dir, d - 0.6, ${GPU_LIGHT.steps}, true, self), nearW);
-    if (shaped && i == 0 && d > 0.3 && nearW > 0.0) k *= selfShade(p, dir, min(${GPU_SPRITE_LIGHT.len.toFixed(2)}, d - 0.25), jit);
-    lit += c * k;
-  }
-  // Sky light: open sky above or a roof, and the corners and creases near the point (ambient occlusion).
-  float sky = SKY == 1 ? shadowRay(from, vec3(0.0, 0.0, 1.0), ${GPU_LIGHT.skyLen.toFixed(1)}, ${GPU_LIGHT.skyLen + 2}, false, -1) : 1.0;
-  vec3 tA = normalize(abs(n.z) < 0.9 ? cross(n, vec3(0.0, 0.0, 1.0)) : cross(n, vec3(1.0, 0.0, 0.0))); vec3 tB = cross(n, tA);
-  float spin = fract(sin(dot(vec2(px), vec2(12.9898, 78.233))) * 43758.5453) * 6.2832; float ao = 1.0;
-  if (!sprite && nearW > 0.0) for (int i = 0; i < AO; i++){
-    float an = spin + float(i) * ${(2 * Math.PI).toFixed(4)} / float(AO); vec3 dir = normalize(n + 0.9 * (cos(an) * tA + sin(an) * tB));
-    ao -= nearW * ${(GPU_LIGHT.aoDark * GPU_LIGHT.ao).toFixed(2)} / float(AO) * (1.0 - shadowRay(from, dir, ${GPU_LIGHT.aoLen.toFixed(2)}, 5, false, -1));
-  }
-  vec3 L = (sky > 0.5 ? uAmb : uAmb * ${GPU_LIGHT.indoor[0].toFixed(2)} + ${GPU_LIGHT.indoor[1].toFixed(2)}) * (shaped ? spriteSky(n, open) : ao) + lit;
   // The sun or moon: through the near field (walls, cells, every sprite), then over the land far off, then the clouds.
   // Under rock (uSealed) only down a skylight's shaft, so only the near field: none when sun shadows are off.
-  vec3 sd = normalize(uSunDir);
+  vec3 sd = normalize(uSunDir); bool sealed = uSealed > 0.5;
   float ndl = sprite ? 0.25 + 0.55 * max(0.0, sd.z) : max(0.0, dot(n, sd));
   if (shaped) ndl *= facingLit(dot(n, sd)) * mix(1.0, open, ${GPU_SPRITE_LIGHT.openSun.toFixed(2)});
+  bool sunOn = ndl > 0.0 && (!sealed || (SUN > 0 && uSealed < 1.5 && sd.z > 0.0 && nearW > 0.0));
+  bool sunRay = SUN > 0 && sunOn && sd.z > 0.0 && nearW > 0.0;
+  // Sunlit water throws a moving net of light on its shallow bed and on the walls and banks beside it.
+  vec2 netAt = vec2(0.0); vec4 netRay = vec4(0.0); float net = !sealed && !sprite && sd.z > 0.02 && nearW > 0.0 ? causticGain(p, n, sd, netAt, netRay) : 0.0;
+  vec3 tA = normalize(abs(n.z) < 0.9 ? cross(n, vec3(0.0, 0.0, 1.0)) : cross(n, vec3(1.0, 0.0, 0.0))); vec3 tB = cross(n, tA);
+  float spin = fract(sin(dot(vec2(px), vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
+  vec3 lit = vec3(0.0); float sky = 1.0, ao = 1.0, sunNear = 1.0, sunSelf = 1.0, netLit = 1.0;
+  // Every ray this pixel sends, one a turn: the lamps, then the sky, the corners, the sun, the water's net. The walk is a big
+  // piece of code and compilers write it out at each call, so it must stay the only call here (it was most of the start's wait).
+  for (int i = LAMPS - got; i < RAYS; i++){
+    vec3 at = from, dir = sd; float len = 200.0; int steps = ${GPU_LIGHT.sunSteps}, who = self; bool cards = true, walk = true; float shade = 0.0;
+    int lamp = i - (LAMPS - got); vec3 c = vec3(0.0); float k = 0.0;
+    if (i < LAMPS) {
+      vec4 L = texelFetch(uLights, ivec2(idx[lamp] * 2, row), 0); c = texelFetch(uLights, ivec2(idx[lamp] * 2 + 1, row), 0).rgb;
+      vec3 to = L.xyz - from; float d = length(to); dir = to / max(d, 1e-4);
+      float nl = shaped ? facingLit(dot(n, dir)) : sprite ? 1.0 : max(0.0, dot(n, dir)); if (nl <= 0.0) continue;
+      float f = 1.0 - dd[lamp]; k = f * f * (sprite ? nl : 0.35 + 0.65 * nl) * clamp((cut - dd[lamp]) / ${GPU_LIGHT.pick.toFixed(2)}, 0.0, 1.0);
+      walk = LAMP_SHADOWS == 1 && d > 0.7 && nearW > 0.0; len = d - 0.6; steps = ${GPU_LIGHT.steps};
+      if (lamp == 0 && d > 0.3) shade = min(${GPU_SPRITE_LIGHT.len.toFixed(2)}, d - 0.25);
+    } else if (i == RAY_SKY) { // open sky above or a roof
+      if (SKY == 0) continue;
+      dir = vec3(0.0, 0.0, 1.0); len = ${GPU_LIGHT.skyLen.toFixed(1)}; steps = ${GPU_LIGHT.skyLen + 2}; cards = false; who = -1;
+    } else if (i < RAY_SUN) { // the corners and creases near the point (ambient occlusion)
+      if (sprite || nearW <= 0.0) continue;
+      float an = spin + float(i - RAY_SKY - 1) * ${(2 * Math.PI).toFixed(4)} / float(max(AO, 1)); dir = normalize(n + 0.9 * (cos(an) * tA + sin(an) * tB));
+      len = ${GPU_LIGHT.aoLen.toFixed(2)}; steps = 5; cards = false; who = -1;
+    } else if (i == RAY_SUN) {
+      if (!sunOn) continue;
+      // Under rock full length at every quality: the walk must climb the whole shaft, and most rays stop at the roof at once.
+      if (SUN < 2 && !sealed) steps = ${GPU_LIGHT.sunSteps / 2};
+      walk = sunRay; shade = ${GPU_SPRITE_LIGHT.len.toFixed(2)};
+      if (walk && !skyReach(from, sd, steps, len)) { sunNear = 0.0; continue; }
+    } else {
+      if (net <= 0.0 || netRay.w < 0.5) continue;
+      at = netRay.xyz; steps = ${GPU_CAUSTICS.steps}; who = -1;
+    }
+    float v = walk ? shadowRay(at, dir, len, steps, cards, who) : 1.0;
+    float s = shaped && nearW > 0.0 && shade > 0.0 ? selfShade(p, dir, shade, jit) : 1.0;
+    if (i < LAMPS) lit += c * k * mix(1.0, v, nearW) * s;
+    else if (i == RAY_SKY) sky = v;
+    else if (i < RAY_SUN) ao -= nearW * ${(GPU_LIGHT.aoDark * GPU_LIGHT.ao).toFixed(2)} / float(max(AO, 1)) * (1.0 - v);
+    else if (i == RAY_SUN) { sunNear = v; sunSelf = s; }
+    else netLit = v;
+  }
+  vec3 L = (sky > 0.5 ? uAmb : uAmb * ${GPU_LIGHT.indoor[0].toFixed(2)} + ${GPU_LIGHT.indoor[1].toFixed(2)}) * (shaped ? spriteSky(n, open) : ao) + lit;
   float sunVis = 0.0;
-  if (uSealed > 0.5) {
-#if SUN > 0
-    if (uSealed < 1.5 && ndl > 0.0 && sd.z > 0.0 && nearW > 0.0) {
-      // Full length at every quality: the walk must climb the whole shaft, and most rays stop at the roof at once.
-      float vis = nearW * skyRay(from, sd, 200.0, ${GPU_LIGHT.sunSteps}, true, self);
-      if (shaped && vis > 0.0) vis *= selfShade(p, sd, ${GPU_SPRITE_LIGHT.len.toFixed(2)}, jit);
-      L += uSun * ndl * vis;
-    }
-#endif
-  } else if (ndl > 0.0) {
-    float vis = 1.0;
-#if SUN > 0
-    if (sd.z > 0.0 && nearW > 0.0) {
-      float nv = shadowRay(from, sd, 200.0, SUN > 1 ? ${GPU_LIGHT.sunSteps} : ${GPU_LIGHT.sunSteps / 2}, true, self);
-#if SUN > 1
-      if (nv > 0.0) nv *= landSun(from, sd, true);
-#endif
-      vis = SUN > 1 ? nv : mix(1.0, nv, nearW);
-    }
-#endif
+  if (sunOn) {
+    float vis = sealed ? nearW * sunNear : sunRay ? mix(1.0, sunNear, nearW) : 1.0;
 #if SUN > 1
     // Past the near field's reach the land walk does it all; in between the two blend.
-    if (sd.z > 0.0 && nearW < 1.0) vis = mix(landSun(from, sd, false), vis, nearW);
+    if (!sealed && sd.z > 0.0) {
+      float sun[2] = float[2](1.0, sunRay ? sunNear : 1.0);
+      for (int k = 0; k < 2; k++) if (k == 1 ? sunRay && sunNear > 0.0 : nearW < 1.0) sun[k] *= landSun(from, sd, k == 1);
+      vis = mix(sun[0], sun[1], nearW);
+    }
 #endif
-    if (shaped && vis > 0.0 && nearW > 0.0) vis *= selfShade(p, sd, ${GPU_SPRITE_LIGHT.len.toFixed(2)}, jit);
-    L += uSun * ndl * vis * mix(cloudShade(p), 1.0, uBolt); // a lightning flash comes from under the clouds
-    sunVis = vis;
+    sunVis = vis * sunSelf;
   }
-  // Sunlit water throws a moving net of light on its shallow bed and on the walls and banks beside it.
-  if (uSealed < 0.5 && !sprite && sd.z > 0.02 && nearW > 0.0) L += uSun * nearW * cloudShade(p) * causticLight(p, n, sd, sunVis);
+  if (sunVis > 0.0 || net > 0.0) {
+    float cloud = sealed ? 1.0 : cloudShade(p);
+    L += uSun * ndl * sunVis * (sealed ? 1.0 : mix(cloud, 1.0, uBolt)); // a lightning flash comes from under the clouds
+    if (net > 0.0) { float seen = netRay.w > 0.5 ? netLit : sunVis; if (seen > 0.0) L += uSun * nearW * cloud * net * seen * causticAt(p, netAt); }
+  }
 #if SCALE == 1
   o = vec4(al.rgb * L * keep, 1.0);
 #else

@@ -30,7 +30,7 @@ export function lieDown(ctx: SimContext, e: Entity, bed: number | null): boolean
   const foe = foeNear(ctx, e);
   if (foe) return say(`You cannot rest with ${thingDef(ctx.content, foe.def).name} about.`);
   const { state } = ctx;
-  p.rest = { bed, since: state.tick, part: dayPart(ctx.content.rules.day, state.weather.time), hp: e.hp, hour: state.tick + hourTicks(ctx) };
+  p.rest = { bed, since: state.tick, part: dayPart(ctx.content.rules.day, state.weather), hp: e.hp, hour: state.tick + hourTicks(ctx) };
   e.vel.x = 0;
   e.vel.y = 0;
   delete a.crouch;
@@ -64,7 +64,13 @@ export function stillResting(ctx: SimContext, e: Entity): boolean {
     getUp(ctx, e, 'Pain jolts you awake!');
     return false;
   }
-  r.hp = e.hp;
+  // Hunger or cold wearing them down: they wake once it gets dangerous.
+  const low = e.maxHp * R.ail;
+  if (e.hp < low && (r.top ?? e.hp) >= low) {
+    getUp(ctx, e, 'You wake weak and shaking: this cannot go on.');
+    return false;
+  }
+  r.top = r.hp = e.hp;
   const foe = foeNear(ctx, e);
   if (foe) {
     getUp(ctx, e, `You wake with a start: ${thingDef(content, foe.def).name} is upon you!`);
@@ -76,7 +82,7 @@ export function stillResting(ctx: SimContext, e: Entity): boolean {
     const sleep = bed && !bed.dead ? thingDef(content, bed.def).sleep : undefined;
     state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: sleep?.hourly ?? R.rough, source: bed?.id ?? null, from: bed ? { x: bed.pos.x, y: bed.pos.y } : null });
   }
-  const part = dayPart(content.rules.day, state.weather.time);
+  const part = dayPart(content.rules.day, state.weather);
   if (part !== r.part) {
     if ((e.actor?.sheet.needs?.rest ?? 0) <= R.rested) {
       getUp(ctx, e, part === 'morning' ? 'You wake with the morning, rested.' : `You get up as the ${part} comes.`);

@@ -3,6 +3,7 @@ import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
 import type { Entity, SimContext } from '../src/types';
 import { GROUND_Z, standingOf } from '../src/types';
+import { build } from '../src/sim/rpg/placing';
 
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
@@ -117,6 +118,15 @@ if (l && v) {
       const n0 = book()?.log.filter((e) => e.what === 'vandal').length ?? 0;
       const owed3 = book()?.wanted?.[name] ?? 0;
       smash(cell.x, cell.y, cell.z);
+      if (ai) ai.think = 0;
+      const owedOwn = book()?.wanted?.[name] ?? 0;
+      later();
+      const own = { x: Math.floor(me.pos.x) + 1, y: Math.floor(me.pos.y) + 1, z: Math.floor(ctx.tiles.ground(me.pos.x + 1, me.pos.y + 1)) };
+      const wallKit = CONTENT.recipes['timberWall'];
+      const laid = wallKit && build(ctx, me, wallKit, 'timberWall', own);
+      if (ai) ai.think = 1e9;
+      smash(own.x, own.y, own.z);
+      check('breaking a wall you built yourself is nobody\'s business', !!laid && (book()?.wanted?.[name] ?? 0) === owedOwn, `${owedOwn} -> ${book()?.wanted?.[name] ?? 0}`);
       if (ai) ai.think = 0;
       check('breaking a house wall in sight is a deed too', (book()?.wanted?.[name] ?? 0) > owed3 && cried('smashed'), `${n0} ${owed3} -> ${book()?.wanted?.[name]}`);
       place(me, spot.x, spot.y);

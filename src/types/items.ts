@@ -34,6 +34,18 @@ export function splitGrade(id: ItemId): { base: ItemId; grade: string | undefine
 /** The item without its grade mark: what recipes, stores and counts know it as. */
 export const ungraded = (id: ItemId): ItemId => splitGrade(id).base;
 
+/** How many of this there are, however well made. */
+export function countKind(inv: readonly ItemStack[], id: ItemId): number {
+  const base = ungraded(id);
+  return inv.reduce((n, s) => (ungraded(s.id) === base ? n + s.count : n), 0);
+}
+
+/** The stack of this to use up first: the plain kind, else one of any make. */
+export function plainest(inv: readonly ItemStack[], id: ItemId): ItemStack | undefined {
+  const base = ungraded(id);
+  return inv.find((s) => s.id === base && s.count > 0) ?? inv.find((s) => ungraded(s.id) === base && s.count > 0);
+}
+
 /**
  * Any item id may carry how many blows this one has left: `torch@12`, `gear:sword:iron:fine@40`.
  * A new item carries nothing. These split and join that mark; content/itemDefs.ts reads it.

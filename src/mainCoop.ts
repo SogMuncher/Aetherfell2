@@ -56,9 +56,9 @@ export class CoopPlay {
     return this.net.status.role === 'guest';
   }
 
-  /** Every traveller in the world we run is lying down: it may run fast (a guest's host decides for it). */
+  /** Every traveller in the world we run is lying down: it may run fast (a guest's host decides for it). Never while the party is split: one realm's clock would run away from the others'. */
   get restFast(): boolean {
-    return !this.guest && allResting(this.sim.state);
+    return !this.guest && this.run === null && !this.desk?.runners.size && allResting(this.sim.state);
   }
 
   /** This game holds the whole world and may save it (solo, or the party's save host; not a guest or a realm's runner). */
@@ -76,11 +76,15 @@ export class CoopPlay {
     this.hooks.replaced(next);
   }
 
-  /** Play here (solo) or open the gates to friends (host), as `localPlayerId` 'local'. */
+  /** Play here (solo) or, with `host`, open the gates to friends at once, as `localPlayerId` 'local'. */
   play(name: string, making: Making | undefined, host: boolean): void {
     this.localPlayerId = 'local';
     this.sim.enqueue({ type: 'join', playerId: 'local', name, making });
-    if (!host) return;
+    if (host) this.openGates();
+  }
+
+  /** Friends may come in from now on. */
+  openGates(): void {
     this.desk = new PartyDesk(this.net, { sim: () => this.sim, local: 'local' });
     this.net.startHost((c) => this.sim.enqueue(c), () => this.sim.save(), (c) => this.hooks.guestCheat(c), this.desk.door());
   }

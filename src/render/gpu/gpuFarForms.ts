@@ -1,3 +1,4 @@
+import { attrib } from './glUtil';
 // Far building shape: the unit house mesh, its shaders, and the shared per-building input layout (gpuFarBuildings, gpuFarLights).
 import type { ReadonlyVolume } from '../../types';
 import { SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
@@ -60,9 +61,10 @@ void main(){
   vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
   n = dot(n, uEye - vPos) < 0.0 ? -n : n;
   surfLodFrom(max(fwidth(vPos.xy), fwidth(vPos.zz)) * 16.0);
-  vec3 col; vec2 suv;
+  vec3 col; vec2 suv; surfLand = yrLand(vPos.z);
   if (fRoof > 0.5 || abs(n.z) > 0.6) { suv = vPos.xy * 16.0; col = surf(int(fMat), false, suv, ivec3(floor(vPos - n * 0.01))); }
   else { float across = abs(n.x) > abs(n.y) ? vPos.y : vPos.x; suv = vec2(across * 16.0, -vPos.z * 16.0); col = surf(int(fMat), true, suv, ivec3(floor(vPos - n * 0.01))); }
+  if (n.z > 0.2) col = mix(col, YR_SNOW, 0.95 * yrLie(vPos.xy, surfLand) * smoothstep(0.2, 0.6, n.z));
   surfaceOut(col, n, 1.0, surfShine);
   float f = min(0.97, 1.0 - exp(-length(vPos - uEye) / uFogDist));
   o = vec4(uFog * f, 1.0);
@@ -81,7 +83,7 @@ export function run(r: number[], at: number, n: number): void {
 export function formAttrs(gl: WebGL2RenderingContext, p: WebGLProgram, list: readonly (readonly [string, number, number])[]): FormAttr[] {
   const out: FormAttr[] = [];
   for (const [name, size, off] of list) {
-    const a = gl.getAttribLocation(p, name);
+    const a = attrib(p, name);
     if (a < 0) continue;
     gl.enableVertexAttribArray(a);
     gl.vertexAttribDivisor(a, 1);

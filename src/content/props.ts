@@ -186,6 +186,17 @@ export const PROPS: Record<ArtId, ArtDef> = {
       ] },
     ],
   },
+  coldAsh: {
+    ppm: 20,
+    variants: 4,
+    colors: { stone: ['@stone'], log: ['#2a2420', '#38302a'], ash: ['#6a645c', '#7a746a'] },
+    parts: [
+      { shape: 'drum', align: true, size: [0.36, 0.02, 0], color: 'ash', surface: 'stone' },
+      { shape: 'box', count: [5, 8], size: [[0.1, 0.14], [0.07, 0.1], [0.09, 0.13]], spread: [0.4, 0.52], lean: [0, 35], lift: -0.03, color: 'stone', surface: 'stone', shade: 0.12 },
+      // Charred ends, fallen flat.
+      { shape: 'drum', count: [2, 4], size: [0.04, [0.12, 0.2], 0], spread: [0.05, 0.2], lean: [78, 88], color: 'log', surface: 'bark', shade: 0.1 },
+    ],
+  },
   campfire: {
     ppm: 20,
     variants: 4,

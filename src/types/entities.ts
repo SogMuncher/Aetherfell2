@@ -1,4 +1,5 @@
 // Entity and its components
+import type { Score } from './scores';
 import type { Vec2 } from './math';
 import type { ItemStack } from './items';
 import type { SwingDir, ThrowAim } from './input';
@@ -9,7 +10,7 @@ import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
 import type { CrewData } from './crew';
 import type { PassageRef } from './structures';
-import type { EffectTarget } from './effects';
+import type { DamageKind, EffectTarget } from './effects';
 
 
 export interface SwingState {
@@ -110,7 +111,7 @@ export interface ActorData {
   /** The cart (entity id) hitched behind, if any. */
   towing?: number | null;
   /** A recipe being worked: done when `t` reaches its time; paused away from (`x`,`y`), broken off if hurt; `for` whom it was ordered. */
-  working?: { recipe: string; t: number; x: number; y: number; hp: number; for?: number; inputs?: number };
+  working?: { recipe: string; t: number; x: number; y: number; hp: number; for?: number; /** Silver taken for the order (`for`). */ paid?: number; inputs?: number };
   /** A kit's frame going up (sim/rpg/raising): cells still to lay (x, y, z, shape, material in fives, lowest first), furniture set in once its floor is laid, its ground `x0`..`x1`, `y0`..`y1` from level `z`. */
   raising?: { name: string; cells: number[]; things: { thing: string; x: number; y: number; z: number; angle: number }[]; x0: number; y0: number; x1: number; y1: number; z: number };
   /** Where the building piece in the hands would go now and whether it can (`ok`): the cell, ground tile or thing spot (`x`,`y`,`z`) and its quarter turn; a kit's cells run `x`..`x1`, `y`..`y1`. Drawn as its ghost. */
@@ -168,6 +169,10 @@ export interface AiData {
   fed?: number;
   /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */
   yielded?: { at: number; to: number; last: number };
+  /** The weapon last struck from its hand or thrown down. */
+  lost?: ItemId;
+  /** How each traveller (by name) has hurt it: blows of each kind of harm, felt or watched for. */
+  saw?: Record<string, Partial<Record<DamageKind, number>>>;
   /** It weighed giving up in this fight and would not (asked once a fight; cleared when healed past it). */
   defiant?: true;
   /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */
@@ -296,6 +301,9 @@ export interface Entity {
   player?: PlayerData;
   ai?: AiData;
   npc?: NpcData;
+  /** A name of their own for someone travellers have reason to know, and what lies between them and each (types/scores.ts). */
+  called?: string;
+  scores?: Score[];
   /** A person's errand far from home (a journey, a hunt, a way down), walked live or followed while away. */
   errand?: Errand;
   /** Tick it last fell asleep (left the live world): on waking it catches up on the time since. */

@@ -1,4 +1,5 @@
 // Content type + re-exports of defs/*
+import type { ScoreRules } from './scores';
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
 import type { CrewPostDef } from './crew';
 import type { PlaceEventDef } from './places';
@@ -110,6 +111,8 @@ export interface Content {
   /** Kinds of building that village-shaped sites put together (content/buildings.ts). */
   /** Ways of making up names from parts: 'place' builds place names, 'folk' villagers' names (content/names.ts). */
   nameStyles: Readonly<Record<string, NameStyle>>;
+  /** What lies between people and travellers, and what they make of it (content/scores.ts). */
+  scores: ScoreRules;
   rules: RulesDef;
   making: MakingRules;
   /** Armour: body parts, garments, materials and qualities (content/gear.ts). */

@@ -99,6 +99,6 @@ function clear(ctx: SimContext, e: Entity, keep = false): void {
 function chillOn(ctx: SimContext, e: Entity): number {
   const { state, content } = ctx;
   const open = skyOver(content, state.realm) && state.volume.openSky(e.pos.x, e.pos.y, e.z + 1.8);
-  const night = isNight(content.rules.day, state.weather.time) ? 1 : 0;
+  const night = isNight(content.rules.day, state.weather) ? 1 : 0;
   return feltCold(state, e, landChill(state, e.pos.x, e.pos.y, ctx.tiles.ground(e.pos.x, e.pos.y), open, night));
 }

@@ -3,6 +3,7 @@ import type { AiData, Content, Entity, SimContext, SimSystem } from '../../types
 import { feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, pressing, thingDef } from '../../content';
 import { alarmOf, sensesOf } from '../sight';
 import { sees } from '../witness';
+import { warnOf } from './placeTalk';
 
 /**
  * One generic system for every talker (a thing with `speech.barks`): the moment word ('hurt', 'do.flee', 'go.home',
@@ -16,7 +17,10 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
   const { state, content } = ctx;
   const R = content.barkRules;
   const travellers: Entity[] = [];
-  for (const e of state.entities.values()) if (e.player && !e.dead) travellers.push(e);
+  for (const id of Object.values(state.players)) {
+    const e = state.entities.get(id);
+    if (e?.player && !e.dead) travellers.push(e);
+  }
   if (travellers.length === 0) return;
   const near = (x: number, y: number, r: number): boolean => travellers.some((p) => (p.pos.x - x) ** 2 + (p.pos.y - y) ** 2 < r * r);
   const say = (e: Entity | undefined, moment: string, who?: Entity, by?: Entity): boolean => (e ? speak(ctx, e, moment, who, { by: nameOf(content, by) }) : false);
@@ -112,7 +116,7 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
     }
   }
   // Once a second each talker looks at its own plan.
-  const night = isDark(content, state.realm, state.weather.time);
+  const night = isDark(content, state.realm, state.weather);
   const A = content.rules.senses.alarm;
   for (const e of ctx.query.lively()) {
     if ((state.tick + e.id) % 20 !== 0 || e.dead || !isCreature(e) || !barksOf(content, e) || !near(e.pos.x, e.pos.y, R.heard)) continue;
@@ -143,7 +147,9 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
         if (say(e, cue.say, near)) b.alarm = state.tick;
       } else if (p && state.tick - b.greet > 1200) {
         b.greet = state.tick;
-        say(e, night && linesFor(content, e, 'greetNight') ? 'greetNight' : 'greet', p);
+        const word = warnOf(ctx, e, p);
+        if (word) utter(ctx, e, word);
+        else say(e, night && linesFor(content, e, 'greetNight') ? 'greetNight' : 'greet', p);
       } else if (e.ai.mode === 'idle' || e.ai.mode === 'wander') say(e, night && linesFor(content, e, 'idleNight') ? 'idleNight' : 'idle');
     }
   }
@@ -255,7 +261,7 @@ export function lineFor(ctx: SimContext, e: Entity, moment: string, who?: Entity
   if (!lines) return null;
   const words = {
     ...vars,
-    name: e.npc?.name ?? thingDef(content, e.def).name,
+    name: e.called ?? e.npc?.name ?? thingDef(content, e.def).name,
     foe: nameOf(content, e.ai.target !== null ? state.entities.get(e.ai.target) : who),
     who: nameOf(content, who),
     place: vars?.place ?? placeName(content, barkOf(ctx, e.ai, e).place),
@@ -294,7 +300,7 @@ export function sentences(text: string): string {
 /** Someone as words: a traveller or person by name, anything else as 'the wolf'. */
 export function nameOf(c: Content, e: Entity | undefined): string {
   if (!e) return 'you';
-  return e.player?.name ?? e.npc?.name ?? `the ${thingDef(c, e.def).name.toLowerCase()}`;
+  return e.player?.name ?? e.called ?? e.npc?.name ?? `the ${thingDef(c, e.def).name.toLowerCase()}`;
 }
 
 /** A place word as words: 'the square', 'the fields', 'the tavern'. */

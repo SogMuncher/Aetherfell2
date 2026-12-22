@@ -1,7 +1,7 @@
 // The always-on HUD: flasks, quick keys, prepared spell, compass band, day and party plates, the work under way. Each part can be dragged.
 import type { Entity, ItemStack, NetStatus, SimState } from '../../types';
 import { TICK_RATE, bagOf } from '../../types';
-import { CONTENT, isNight, itemDef, overcastAt, rainAt, spellFor, spellKey, workProgress } from '../../content';
+import { CONTENT, isNight, itemDef, overcastAt, rainAt, seasonName, spellFor, spellKey, workProgress } from '../../content';
 import { iconUrl } from './bagParts';
 import { makeMovable } from './movable';
 import { el, esc, setHtml, setText } from './pieces';
@@ -70,7 +70,7 @@ export class Hud {
     const over = e ? overcastAt(CONTENT.sky, w, e.pos.x, e.pos.y) : 0;
     const sky = here > 0.6 ? 'storm' : here > 0.15 ? 'rain' : over > 0.5 ? 'overcast' : 'clear';
     const wind = Math.hypot(w.wind.x, w.wind.y);
-    setText(this.info, `Day ${w.day}  ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}  ${sky}, wind ${wind.toFixed(0)} m/s${w.aurora > 0 && isNight(CONTENT.rules.day, w.time) ? '  ✦ aurora' : ''}`);
+    setText(this.info, `Day ${w.day}, ${seasonName(w)}  ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}  ${sky}, wind ${wind.toFixed(0)} m/s${w.aurora > 0 && isNight(CONTENT.rules.day, w) ? '  ✦ aurora' : ''}`);
     this.netEl.classList.toggle('busy', net.message !== '');
     const role = net.role === 'host' ? 'Hosting' : net.role === 'guest' ? 'Guest' : 'Solo';
     setText(this.netEl, net.role === 'solo' ? net.message || role : `${role}${net.code ? `  ·  code ${net.code}` : ''}  ·  ${net.peers + 1} in party${net.message ? `\n${net.message}` : ''}`);

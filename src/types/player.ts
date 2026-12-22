@@ -1,4 +1,5 @@
 // The character sheet every actor has (stats, skills, stamina, aether, runes) and what only a player at the keys has
+import type { RivalNote } from './scores';
 import type { Vec2 } from './math';
 import type { InputSnapshot } from './input';
 import type { ItemStack } from './items';
@@ -59,7 +60,7 @@ export interface Sheet {
 export interface DialogueOption {
   label: string;
   /** What the option does — resolved by the social system. */
-  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'payFor' | 'pointOut' | 'accept' | 'decline' | 'join' | 'passage';
+  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'payFor' | 'pointOut' | 'accept' | 'decline' | 'join' | 'score' | 'cover' | 'passage';
   /** Which place (a landmark key) or person (an entity id) a 'place'/'person'/'opinion' topic asks about. */
   arg?: string;
 }
@@ -110,7 +111,7 @@ export interface PlayerData {
   /** >0 while knocked down: ticks until waking at the respawn point. A friend can revive sooner. */
   downed: number;
   /** Lying down (sim/rest.ts): the bed (null: rough), the tick it began, the day part it waits out, health then, the tick of the next hour's rest. */
-  rest?: { bed: number | null; since: number; part: DayPart; hp: number; hour: number };
+  rest?: { bed: number | null; since: number; part: DayPart; hp: number; hour: number; /** Health at the last look. */ top?: number };
   /** Glider open. */
   gliding: boolean;
   /** Holding on to a chain (an anchor's): no falling; forward climbs, back climbs down, jump lets go. */
@@ -127,6 +128,8 @@ export interface PlayerData {
   fell?: { realm: string; x: number; y: number };
   /** Guilds joined (content/guilds.ts) and the points earned in each: rank comes from them. */
   guilds?: Record<string, number>;
+  /** People they have a score with, by entity id (types/scores.ts): the journal's page of them. */
+  rivals?: Record<number, RivalNote>;
 }
 
 /** A chosen body: which shape of the recipe, stretched taller/wider, exact colours per region, features on. */

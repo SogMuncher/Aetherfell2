@@ -6,6 +6,8 @@ import { surfaceTexture, TEX } from '../materials';
 import { makeTexture } from './glUtil';
 import { tileMoss } from './gpuMoss';
 import { STATE_SURFACES } from '../stateLooks';
+import { YEAR_SHADER } from './gpuYear';
+import { turnRow } from '../../content/yearClock';
 
 /**
  * How surfaces mix: `blend` texels to either side of a ground tile edge, `cellBlend` for 3D cells (same and different kinds alike),
@@ -21,7 +23,7 @@ export const STATE_SURFACE_BASE = 512;
 const SLOT_ROWS = (32 + Math.ceil(STATE_SURFACES.length / 16)) * TEX;
 const DRIFT_W = 16 * TEX;
 const SLOTS = STATE_SURFACE_BASE + STATE_SURFACES.length;
-/** Rows of drift texels; a second set of as many rows below holds each surface's gloss (1 - soak) in red and its grass `wave` in green. */
+/** Rows of drift texels; a second set of as many rows below holds each surface's gloss (1 - soak) in red, its grass `wave` in green, its tile's moss in blue, and in alpha how it turns with the year (16 x row) and how much snow it holds (0..15). */
 const DRIFT_ROWS = Math.ceil(SLOTS / DRIFT_W);
 
 /** How shiny the shiniest liquid tile's surface is (far water, which knows no tile of its own). */
@@ -47,6 +49,7 @@ export function makeSurfaceAtlas(gl: WebGL2RenderingContext): WebGLTexture {
     const at = (DRIFT_ROWS * DRIFT_W + i) * 4;
     drift[at] = Math.round(surfaceGloss(id) * 255);
     drift[at + 1] = Math.round(Math.min(1, Math.max(0, SURFACES[id]?.wave ?? 0)) * 255);
+    drift[at + 3] = turnRow(SURFACES[id]?.turn) * 16 + Math.round((SURFACES[id]?.holds ?? 1) * 15);
   };
   const fallback = surfaceTexture('grass');
   for (let code = 0; code < 256; code++) {
@@ -102,8 +105,10 @@ vec3 spriteNormal(vec4 nr, out bool has){
 }`;
 
 /** Atlas slot of a tile code's surface: code*2 (floor) or code*2+1 (wall); 16 per row, TEX pixels each. */
-export const SURFACE_SHADER = `
+export const SURFACE_SHADER = `${YEAR_SHADER}
 uniform sampler2D uSurf;
+// The land's own warmth at this pixel (a pass sets it first): when what grows there turns.
+float surfLand = 0.5;
 // Detail level for the surfaces this pixel draws: 0 = full 16x16, each level up halves (mips of the atlas), so far
 // surfaces show their average instead of shimmering. A pass sets it once per pixel from its texel footprint. Near each
 // switch the next level fades in over a band (surfLodT), so levels never meet in a hard line.
@@ -116,6 +121,8 @@ float surfGloss = -1.0;
 float surfGlossOf(int mat, bool wall){ int idx = mat * 2 + (wall ? 1 : 0); return texelFetch(uSurf, ivec2(idx % ${DRIFT_W}, ${SLOT_ROWS} + ${DRIFT_ROWS} + idx / ${DRIFT_W}), 0).r; }
 float surfMossOf(int mat){ int idx = mat * 2; return texelFetch(uSurf, ivec2(idx % ${DRIFT_W}, ${SLOT_ROWS} + ${DRIFT_ROWS} + idx / ${DRIFT_W}), 0).b; }
 float surfWaveOf(int mat){ int idx = mat * 2; return texelFetch(uSurf, ivec2(idx % ${DRIFT_W}, ${SLOT_ROWS} + ${DRIFT_ROWS} + idx / ${DRIFT_W}), 0).g; }
+// Share of the season's snow this surface holds.
+float surfHolds(int mat, bool wall){ int idx = mat * 2 + (wall ? 1 : 0); return mod(floor(texelFetch(uSurf, ivec2(idx % ${DRIFT_W}, ${SLOT_ROWS} + ${DRIFT_ROWS} + idx / ${DRIFT_W}), 0).a * 255.0 + 0.5), 16.0) / 15.0; }
 void surfLodFrom(vec2 texelsPerPixel){
   float y = log2(max(max(texelsPerPixel.x, texelsPerPixel.y), 1.0)) + 0.2;
   surfLod = min(int(floor(y)), ${SURFACE_MIX.lods}); surfLodT = surfLod < ${SURFACE_MIX.lods} ? smoothstep(0.6, 1.0, fract(y)) : 0.0;
@@ -142,6 +149,8 @@ vec3 surf(int mat, bool wall, vec2 uv, ivec3 key){
   if (region > 0.0 && surfLodT > 0.0) r = mix(r, surfRand(ivec3(key.xy, key.z * 64)) - 0.5, surfLodT); // regions merge as detail fades
   float a = radians(r.x * 2.0 * d.x); vec3 k = vec3(0.57735), c = t.rgb * cos(a) + cross(k, t.rgb) * sin(a) + k * dot(k, t.rgb) * (1.0 - cos(a));
   c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 1.0 + r.y * 2.0 * d.y);
+  int turn = int(texelFetch(uSurf, ivec2(idx % ${DRIFT_W}, ${SLOT_ROWS} + ${DRIFT_ROWS} + idx / ${DRIFT_W}), 0).a * 255.0 + 0.5) >> 4;
+  if (turn > 0) c *= yrTurn(turn, surfLand).rgb;
   return c * (1.0 + r.z * 2.0 * d.z);
 }
 // The one edge rule (ground tiles and 3D cells): at fraction f of a cell that is 'texels' texels across on each axis, how much this

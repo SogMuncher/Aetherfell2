@@ -113,6 +113,8 @@ export type CheatAction =
   | { type: 'teleportAhead' }
   /** Hour of the day (the number argument, 0..24). */
   | { type: 'setTime' }
+  /** The next day the year stands at this phase (the choice argument, 0..1). */
+  | { type: 'setSeason' }
   /** Weather by name: clear / rain / storm (the choice argument). */
   | { type: 'setWeather' }
   /** `count` of them (default 1), spread in a ring. */

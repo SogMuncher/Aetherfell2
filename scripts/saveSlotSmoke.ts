@@ -1,29 +1,95 @@
-// Save slots: each slot keeps its world apart, the save it replaces stays as a backup, and a damaged save opens the one before it
-import { Simulation, createState, loadFromBrowser, saveKey, saveToBrowser } from '../src/sim';
+// Save slots: each slot keeps its world apart, the save it replaces stays as a backup, a damaged save opens the one before it, a big world always fits, and the save made as the tab closes is the newest
+import { serialize, storeSave } from '../src/sim/persistence/persistence';
+import { Simulation, createState, openSaved, saveKey } from '../src/sim';
+import type { LoadResult } from '../src/sim';
+import { SaveShelf, type ShelfStore } from '../src/saveShelf';
+import { CHUNK_SIZE, packKey } from '../src/types';
 import { check, failures } from './matterKit';
 
 const store = new Map<string, string>();
+let room = Infinity;
 (globalThis as { localStorage?: unknown }).localStorage = {
   getItem: (k: string) => store.get(k) ?? null,
-  setItem: (k: string, v: string) => void store.set(k, v),
+  setItem: (k: string, v: string) => {
+    let used = v.length;
+    for (const [o, w] of store) if (o !== k) used += w.length;
+    if (used > room) throw new Error('full');
+    store.set(k, v);
+  },
   removeItem: (k: string) => void store.delete(k),
 };
-const regen = (seed: number, cx: number, cy: number, realm: string) => Simulation.regenChunk(seed, cx, cy, realm);
+/** A stand-in for the browser's database with room for `most` bytes. */
+const database = (most: number): ShelfStore & { held: Map<string, Uint8Array> } => {
+  const held = new Map<string, Uint8Array>();
+  return {
+    held,
+    readAll: () => Promise.resolve(new Map(held)),
+    write: (set) => {
+      const next = new Map(held);
+      for (const [k, v] of set) if (v) next.set(k, v);
+      else next.delete(k);
+      if ([...next.values()].reduce((n, v) => n + v.length, 0) > most) return Promise.reject(new Error('full'));
+      held.clear();
+      for (const [k, v] of next) held.set(k, v);
+      return Promise.resolve();
+    },
+  };
+};
+const open = (shelf: SaveShelf, key: string): LoadResult => openSaved(shelf.saves(key), (seed, cx, cy, realm) => Simulation.regenChunk(seed, cx, cy, realm), () => Simulation.newVolume());
 const world = (seed: number): Simulation => {
   const sim = new Simulation(createState(seed));
   sim.enqueue({ type: 'join', playerId: 'local', name: 'Tester' });
   sim.step();
   return sim;
 };
+const [one, two, three] = [saveKey(1), saveKey(2), saveKey(3)];
+check('saves from before the game was renamed still open: the stored names are unchanged', one === 'aetherfell2.save' && two === 'aetherfell2.save.2');
 const a = world(11);
 const b = world(22);
-check('two slots keep two worlds', saveToBrowser(a.state, saveKey(1)) && saveToBrowser(b.state, saveKey(2)) && loadFromBrowser(regen, () => Simulation.newVolume(), saveKey(1)).state?.seed === 11 && loadFromBrowser(regen, () => Simulation.newVolume(), saveKey(2)).state?.seed === 22);
-a.state.weather.day = 9;
-saveToBrowser(a.state, saveKey(1));
-check('saving again keeps the save before it as the slot\'s backup', !!store.get(`${saveKey(1)}.backup`) && store.get(`${saveKey(1)}.backup`) !== store.get(saveKey(1)));
-store.set(saveKey(1), 'not a save');
-const back = loadFromBrowser(regen, () => Simulation.newVolume(), saveKey(1));
-check('a damaged save opens the one before it, and says so', back.state?.seed === 11 && 'note' in back && !!back.note, back.failure ?? '');
-check('an empty slot says there is nothing to continue', loadFromBrowser(regen, () => Simulation.newVolume(), saveKey(3)).failure === 'There is no save to continue from.');
 
-console.log(failures() === 0 ? 'saveSlotSmoke: all passed' : `saveSlotSmoke: ${failures()} failed`);
+async function all(): Promise<void> {
+  const db = database(Infinity);
+  const shelf = new SaveShelf(db);
+  check('two slots keep two worlds', (await shelf.put(one, serialize(a.state))) && (await shelf.put(two, serialize(b.state))) && open(shelf, one).state?.seed === 11 && open(shelf, two).state?.seed === 22);
+  a.state.weather.day = 9;
+  await shelf.put(one, serialize(a.state));
+  check('saving again keeps the save before it as the slot\'s backup', open(shelf, one).state?.weather.day === 9 && shelf.saves(one).length === 2);
+  const later = new SaveShelf(db);
+  await later.ready;
+  check('the next time the game opens, the saves are there', open(later, one).state?.weather.day === 9 && open(later, two).state?.seed === 22);
+  db.held.set(one, new Uint8Array([1, 2, 3]));
+  const hurt = new SaveShelf(db);
+  await hurt.ready;
+  const back = open(hurt, one);
+  check('a damaged save opens the one before it, and says so', back.state?.seed === 11 && 'note' in back && !!back.note, back.failure ?? '');
+  check('an empty slot says there is nothing to continue', open(shelf, three).failure === 'There is no save to continue from.');
+
+  a.state.weather.day = 12;
+  shelf.putNow(one, serialize(a.state));
+  check('the save made as the tab closes is the newest', open(later, one).state?.weather.day === 12);
+  a.state.weather.day = 13;
+  await later.put(one, serialize(a.state));
+  check('the next save replaces it and keeps it as the backup', open(later, one).state?.weather.day === 13 && store.size === 0 && later.saves(one).length === 2);
+
+  const T = a.tiles;
+  T.setWet(3, 3, 90);
+  serialize(a.state);
+  T.setFuel(3, 3, 41);
+  await later.put(one, serialize(a.state));
+  const again = open(later, one).state?.chunks.get(packKey(0, 0));
+  const i = 3 * CHUNK_SIZE + 3;
+  check('fuel burnt since the last save is in the next one, with the wet beside it', again?.fuel[i] === 41 && again?.wet[i] === 90, `fuel ${again?.fuel[i]}, wet ${again?.wet[i]}`);
+
+  // A world that has outgrown everything it lies beside is still saved.
+  room = 5000;
+  const small = new SaveShelf(database(10_000));
+  check('worlds far bigger than localStorage has room for are saved, in every slot', (await small.put(one, new Uint8Array(3000))) && (await small.put(two, new Uint8Array(3000))) && (await small.put(three, new Uint8Array(3000))) && (await small.put(one, new Uint8Array(3900).fill(7))));
+  check('at the last the backup gives way, not the save', small.saves(one).length === 1 && small.saves(one)[0]?.length === 3900);
+
+  const none = new SaveShelf({ readAll: () => Promise.reject(new Error('blocked')), write: () => Promise.reject(new Error('blocked')) });
+  check('with no database a small save goes in localStorage, then with its backup', (await none.put(one, new Uint8Array(1200))) && (await none.put(one, new Uint8Array(1200))) && none.saves(one).length === 2);
+  check('a big one takes the backup\'s room rather than fail', (await none.put(one, new Uint8Array(3000).fill(7))) && none.saves(one).length === 1 && none.saves(one)[0]?.length === 3000);
+  check('and one that fits nowhere leaves the last save be', !(await none.put(one, new Uint8Array(6000))) && !storeSave(new Uint8Array(6000), one) && none.saves(one)[0]?.length === 3000);
+  console.log(failures() === 0 ? 'saveSlotSmoke: all passed' : `saveSlotSmoke: ${failures()} failed`);
+}
+void all();

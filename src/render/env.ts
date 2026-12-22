@@ -3,7 +3,7 @@
  * horizon (or the cloud you stand in) so far land always fades into the sky behind it. Every drawer reads this one Env.
  */
 import type { SimState } from '../types';
-import { CONTENT, latticeRealmDef, overcastAt, rainAt, sunAngle } from '../content';
+import { CONTENT, latticeRealmDef, overcastAt, rainAt, sunAngle, sunHeight } from '../content';
 import { skylightsNear } from '../sim/world/skylights';
 import { underFloor } from '../sim/world/underSpot';
 import { FLASH_LIGHT } from '../content/flashLight';
@@ -144,8 +144,9 @@ function openEnv(state: SimState, flash: number, x: number, y: number, sight: nu
   // Overcast is local too: the clouds overhead.
   const cloud = overcastAt(CONTENT.sky, w, x, y);
   const a = sunAngle(CONTENT.rules.day, w.time);
-  const sunEl = Math.sin(a);
-  const sunAz = Math.cos(a) >= 0 ? 0.35 : Math.PI - 0.35;
+  const sunEl = sunHeight(CONTENT.rules.day, w);
+  // Round by the side, never a jump at noon: a winter sun is not overhead then.
+  const sunAz = Math.atan2(0.36, Math.cos(a));
   const day = clamp01((sunEl + 0.1) / 0.35);
   const dusk = clamp01(1 - Math.abs(sunEl) * 4) * (1 - cloud * 0.6);
   const night = 1 - day;

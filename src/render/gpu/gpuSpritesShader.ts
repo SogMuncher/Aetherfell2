@@ -21,7 +21,7 @@ vec3 spriteColour(vec4 c, int pal){
 export const SPRITE_VS = `#version 300 es
 uniform mat4 uVP; uniform vec3 uRight, uEye;
 in vec4 aPos; in vec4 aRect; in vec4 aTint; in vec4 aFx; in vec4 aSize;
-out vec2 vUv; flat out int fId, fPal; flat out vec4 fRect; flat out vec4 fTint; flat out vec4 fFx; flat out vec3 fBase; flat out vec3 fNear; out vec3 vWorld;
+out vec2 vUv; flat out int fId, fPal; flat out float fSnow; flat out vec4 fRect; flat out vec4 fTint; flat out vec4 fFx; flat out vec3 fBase; flat out vec3 fNear; out vec3 vWorld;
 flat out vec3 fRight, fUp, fFace;${SWAY_VERTEX}
 void main(){
   vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
@@ -36,7 +36,7 @@ void main(){
   vec3 p = swayed(base + right * (q.x - 0.5) * aSize.x + up * (q.y * aSize.y - foot), aPos.xyz, abs(aFx.w) - 1.0, aSize.y, q.y);
   // The picture's axes in the world, for its painted facing: right (mirrored when flipped), up, and toward the eye.
   fRight = aFx.w < 0.0 ? -right : right; fUp = up; fFace = vec3(vec2(-right.y, right.x) * ca, sa);
-  fId = gl_InstanceID; fPal = int(aPos.w); vUv = vec2(aFx.w < 0.0 ? 1.0 - q.x : q.x, 1.0 - q.y); fRect = aRect; fTint = aTint; fFx = aFx; fBase = aPos.xyz; fNear = vec3(aSize.x * 0.5 + aSize.y, base.z, aSize.x * 0.5); vWorld = p;
+  fId = gl_InstanceID; fPal = int(aPos.w); fSnow = fract(max(aPos.w, 0.0)); vUv = vec2(aFx.w < 0.0 ? 1.0 - q.x : q.x, 1.0 - q.y); fRect = aRect; fTint = aTint; fFx = aFx; fBase = aPos.xyz; fNear = vec3(aSize.x * 0.5 + aSize.y, base.z, aSize.x * 0.5); vWorld = p;
   gl_Position = uVP * vec4(p, 1.0);
 }`;
 export const SPRITE_FS = `#version 300 es
@@ -44,7 +44,7 @@ precision highp float;
 uniform sampler2D uAtlas, uPal, uShape; uniform mat4 uVP; uniform vec3 uEye, uFog; uniform float uFogDist;
 ${SURFACE_OUT}
 ${SPRITE_COLOUR}
-in vec2 vUv; flat in int fId, fPal; flat in vec4 fRect; flat in vec4 fTint; flat in vec4 fFx; flat in vec3 fBase; flat in vec3 fNear; in vec3 vWorld;
+in vec2 vUv; flat in int fId, fPal; flat in float fSnow; flat in vec4 fRect; flat in vec4 fTint; flat in vec4 fFx; flat in vec3 fBase; flat in vec3 fNear; in vec3 vWorld;
 flat in vec3 fRight, fUp, fFace; layout(location = 0) out vec4 o;
 const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 void main(){
@@ -65,6 +65,8 @@ void main(){
   else gl_FragDepth = gl_FragCoord.z;
   // A colour-region pixel: this individual's colour for the region, at the picture's shade there.
   c.rgb = spriteColour(c, fPal);
+  // Snow on what faces up of it.
+  if (fSnow > 0.0 && sh.g > 0.0) c.rgb = mix(c.rgb, vec3(0.88, 0.91, 0.96), fSnow * smoothstep(0.15, 0.55, sh.b * 255.0 / 127.0 - 1.0));
   // Burning and hit flashes glow on their own; the light pass lights the rest.
   vec3 alb = c.rgb * fTint.rgb;
   vec3 emit = alb * (vec3(fFx.x, fFx.x * 0.45, fFx.x * 0.1) + vec3(fFx.y * 2.0, fFx.y * 0.4, fFx.y * 0.4));

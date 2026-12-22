@@ -55,7 +55,7 @@ function raise(el: HTMLElement): void {
 const readLayout = (): Record<string, Spot> => readStore<Spot>(STORE);
 const writeLayout = (all: Record<string, Spot>): void => writeStore(STORE, all);
 
-const RESET = 'aetherfell2-layout-reset';
+const RESET = 'no-grave-layout-reset';
 
 /** Forgets every moved piece and puts each back where its style puts it, now. */
 export function resetLayout(): void {

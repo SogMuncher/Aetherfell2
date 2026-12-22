@@ -8,6 +8,7 @@ import type { SkyDef, WeatherState } from '../types';
 import { column, densOf, layerDensity, noise3 } from './skyField';
 import { SKY } from './sky';
 import { BREATH } from './particles';
+import { seasonWet } from './yearClock';
 
 /** How far under the freezing line the open air is (<= 0: above it), for the air's warmth `heat` (tiles.heat) and `night` 0..1. */
 export function airChill(heat: number, night: number): number {
@@ -28,7 +29,7 @@ export function wetAt(w: WeatherState, x: number, y: number): number {
   const v = (y - (w.drift?.y ?? 0)) / M.scale;
   const s = (w.day + w.time) * M.change;
   const n = noise3(u, v, s, M.seed) * 0.6 + noise3(u * 2.7 + 3.1, v * 2.7 + 7.7, s * 1.6, M.seed + 1) * 0.4;
-  return Math.max(0, Math.min(1, (n - 0.5) * M.contrast + 0.5 + M.bias));
+  return Math.max(0, Math.min(1, (n - 0.5) * M.contrast + 0.5 + M.bias + seasonWet(w)));
 }
 
 /** How hard a rain cloud of column density `d` rains (0..1) in air this wet: only thick cores, sooner and harder the wetter. */

@@ -10,7 +10,11 @@ import { underAt } from '../src/sim/world/underSpot';
 import { landChill } from '../src/sim/world/feltCold';
 import { biomeOf } from '../src/sim/world/underBiome';
 import { PITCH } from '../src/sim/world/underPlan';
-import type { Entity, EffectTarget, SimEvent } from '../src/types';
+import { furnishHalls } from '../src/sim/world/underFurnish';
+import { hallsInChunk } from '../src/sim/world/underworld';
+import { swapRealm } from '../src/sim/world/realms';
+import { CHUNK_SIZE } from '../src/types';
+import type { Entity, EffectTarget, SimContext, SimEvent } from '../src/types';
 
 const { sim, me } = world();
 const s = sim.state;
@@ -174,5 +178,62 @@ check('and lets it down again when stepped off', cellShut());
   check('below, the air is the rock\'s own: tombs are cold enough to see your breath, the old halls are not', avg(crypt) > 0.05 && avg(halls) < avg(crypt), `crypts ${avg(crypt).toFixed(3)}, halls ${avg(halls).toFixed(3)}`);
 }
 
-console.log(failures() === 0 ? 'link checks passed' : `${failures()} link checks FAILED`);
-if (failures() > 0) throw new Error('link checks failed');
+// Every sealed or hidden door can be worked: something is linked to it, reached with every such door still shut.
+{
+  for (const seed of [4242, 7]) {
+    const { sim: u } = world(seed);
+    swapRealm(u.state, 'underworld');
+    u.tiles.resetCache();
+    const ctx = (u as unknown as { ctx: SimContext }).ctx;
+    const [cx, cy] = [-9, -9];
+    for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) u.tiles.ground((cx + i) * CHUNK_SIZE + 1, (cy + j) * CHUNK_SIZE + 1);
+    const eye = { pos: { x: 0, y: 0 } } as Entity;
+    let worst = 0;
+    for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) {
+      eye.pos = { x: (cx + i) * CHUNK_SIZE + 1, y: (cy + j) * CHUNK_SIZE + 1 };
+      const t0 = performance.now();
+      furnishHalls(ctx, [eye]);
+      worst = Math.max(worst, performance.now() - t0);
+      (ctx.query as unknown as { rebuild(all: Iterable<Entity>): void }).rebuild(u.state.entities.values());
+    }
+    const shutAt = (x: number, y: number): boolean => !!u.tiles.info(x, y).linked;
+    // Walk from every opener with all linked doors shut: a real way on, not a pocket.
+    const roams = (x0: number, y0: number): boolean => {
+      const open = (x: number, y: number): boolean => underAt(seed, x, y).spot !== 'rock' && !CONTENT.tiles[underAt(seed, x, y).tile ?? -1]?.linked;
+      const start = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a = 0, b = 0]) => [Math.floor(x0) + a, Math.floor(y0) + b]).find(([x = 0, y = 0]) => open(x, y));
+      if (!start) return false;
+      const seen = new Set([start.join()]);
+      const todo = [start];
+      while (todo.length && seen.size < 3000) {
+        const [x = 0, y = 0] = todo.pop() ?? [];
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const k = `${x + a},${y + b}`;
+          if (seen.has(k) || !open(x + a, y + b)) continue;
+          seen.add(k);
+          todo.push([x + a, y + b]);
+        }
+      }
+      return seen.size >= 3000;
+    };
+    const by = new Map<string, Entity>();
+    for (const e of u.state.entities.values()) for (const t of e.link ?? []) if (t.kind === 'tile') by.set(`${t.x},${t.y}`, e);
+    let sealed = 0;
+    const dead: string[] = [];
+    const shutIn: string[] = [];
+    for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) for (const h of hallsInChunk(seed, cx + i, cy + j)) {
+      const [mx, my] = [Math.floor(h.cx / PITCH) * PITCH + 8, Math.floor(h.cy / PITCH) * PITCH + 8];
+      for (const [x, y] of [[h.cx - h.hx - 1, my], [h.cx + h.hx + 1, my], [mx, h.cy - h.hy - 1], [mx, h.cy + h.hy + 1]] as const) {
+        if (!shutAt(x, y)) continue;
+        sealed++;
+        const e = by.get(`${x},${y}`);
+        if (!e) dead.push(`${x},${y}`);
+        else if (!roams(e.pos.x, e.pos.y)) shutIn.push(`${e.def} ${x},${y}`);
+      }
+    }
+    check(`every sealed or hidden door has something that works it (seed ${seed})`, sealed > 3 && dead.length === 0, `${sealed} sealed, none for ${dead.length}: ${dead.slice(0, 5).join(' ')}`);
+    check(`and it can be reached with those doors shut (seed ${seed})`, shutIn.length === 0, `${shutIn.length}/${sealed}: ${shutIn.slice(0, 5).join('; ')}; slowest chunk ${worst.toFixed(1)} ms`);
+  }
+}
+
+if (failures() > 0) throw new Error(`${failures()} link checks failed`);
+console.log('link checks passed');

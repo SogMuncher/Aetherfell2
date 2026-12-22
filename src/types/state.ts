@@ -132,6 +132,8 @@ export interface SimState {
   trails?: Map<number, TrailPrint>;
   /** Wild beasts left in each stretch of land (sim/herds.ts): key -> [count, tick it was last counted]; host only. */
   herds?: Record<string, [number, number]>;
+  /** Spots of the land built or tilled by travellers (spot key): theirs, never a town's (sim/whose.ts). */
+  laid?: Record<string, 1>;
   /** The code friends join this world by while it is hosted: kept with the save, so a save host that reloads opens
    * the same door and its party finds it again. */
   partyCode?: string;
@@ -155,6 +157,10 @@ export interface SpatialQuery {
   /** The rest whose turn it is this tick ((tick + id) % rules.lod.rest === 0): with lively(), all a system that looks at
    *  resting things now and then needs to walk. */
   resting(): readonly Entity[];
+  /** Things whose kind does something by itself where it stands (`reactsByItself`), and things on a chain or rope. Made at the
+   *  start of a step: what gains a status or a chain within it is on them from the next. */
+  reacting(): readonly Entity[];
+  tethered(): readonly Entity[];
 }
 
 export type SpawnInit = Partial<Omit<Entity, 'id' | 'def' | 'pos'>>;

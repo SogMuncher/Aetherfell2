@@ -70,6 +70,9 @@ export function octavesFor(detail: number): number {
  * winding old roads, and flattened plateaus where settlements sit. Pure function of the seed.
  */
 export class Terrain implements WorldSampler {
+  /** The water found by the last `groundWith`, for callers that want both (chunkgen). */
+  lastWater: WaterSpot | null = null;
+  private readonly flats = new Map<number, number>();
   constructor(readonly seed: number) {
     landsBySeed.set(seed, this);
   }
@@ -132,7 +135,8 @@ export class Terrain implements WorldSampler {
     let g = this.rawGround(x, y, octaves);
     // A lake cuts its bed first (it keeps out of places, see waterSpotAt), then the places level what is left, so no bed is
     // left hanging beside a plateau. A river is cut after: it runs on through a place, just under its levelled ground.
-    const ws = this.waterSpotAt(x, y, spread);
+    const ws = this.waterSpotAt(x, y, spread, octaves === 6 ? g : undefined);
+    this.lastWater = ws;
     if (ws && !ws.flows) g = carve(g, ws);
     // A place's relief fades out toward a river running through it, so its banks and quays stand at the place's level.
     g = this.levelled(x, y, g, mounds, ws && ws.flows ? smoothstep(0, ws.reach ?? ws.bank, ws.edge) : 1);
@@ -165,15 +169,18 @@ export class Terrain implements WorldSampler {
 
   /** The whole-metre height a place is levelled to, so floors raised on it sit flush with the ground. */
   flatOf(s: { cx: number; cy: number }): number {
-    return Math.max(2, Math.round(this.rawGround(s.cx, s.cy, 3)));
+    const key = s.cx * 67108864 + s.cy;
+    let f = this.flats.get(key);
+    if (f === undefined) this.flats.set(key, (f = Math.max(2, Math.round(this.rawGround(s.cx, s.cy, 3)))));
+    return f;
   }
 
   /** The water at or beside a point (sim/world/water.ts), or null. */
-  waterSpotAt(x: number, y: number, spread = 0): WaterSpot | null {
+  waterSpotAt(x: number, y: number, spread = 0, raw0?: number): WaterSpot | null {
     const s = waterSpot(this, x, y, spread);
     if (!s) return null;
     // Never over the sea: where the land lies under it the sea is the water, and near the shore a river sinks to meet it.
-    const raw = this.rawGround(x, y, 6);
+    const raw = raw0 ?? this.rawGround(x, y, 6);
     if (raw < 0) return null;
     if (s.flows && raw < 3) s.level = Math.min(s.level, -0.3 + (s.level + 0.3) * smoothstep(0, 3, raw));
     const T = CONTENT.world.water.town;

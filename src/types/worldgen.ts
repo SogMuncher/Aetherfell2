@@ -50,6 +50,10 @@ export interface SurfaceDef {
   /** How much a wet, oily or frosted film soaks into it instead of lying on top, 0..1 (dirt, grass, thatch high; stone,
    * metal, ice low; content/surfaces.ts SURFACE_SOAK when unset). A soaked film darkens it but hardly mirrors anything. */
   readonly soak?: number;
+  /** Share of the season's snow that stays on it (default 1): trodden ways, warm paving and ice keep less. */
+  readonly holds?: number;
+  /** How its colour turns through the year (content/year.ts TURNS). */
+  readonly turn?: string;
   /** 0..1: bands of blades laid over by the wind roll across it (grass, brush, sedge; content/sway.ts). */
   readonly wave?: number;
 }
@@ -286,7 +290,7 @@ export interface WorldGenDef {
    * shapes (render/gpu/gpuFarBuildings.ts) out to `reach` m. */
   readonly places: { readonly sight: number; readonly cell: number; readonly paint: number; readonly reach: number };
   /** Distant land: steep slopes turn to rock, high ground to snow, roads show as a track. */
-  readonly far: { readonly rock: RGB; readonly steep: number; readonly snow: RGB; readonly snowHeat: number; readonly snowJitter: number; readonly road: RGB };
+  readonly far: { readonly rock: RGB; readonly steep: number; readonly snow: RGB; readonly road: RGB };
   /** Rivers, lakes, shores, bridges and harbours. */
   readonly water: WaterGenDef;
 }

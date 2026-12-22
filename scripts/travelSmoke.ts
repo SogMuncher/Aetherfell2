@@ -189,12 +189,32 @@ check('the save host going down runs the realm it goes into', s.host.play.sim.st
 check('the surface goes on with a friend running it, the other its guest', !!up && hostOf(fa) === up && hostOf(fb) === up && up.play.sim.state.realm === 'overworld');
 check('nobody was lost or doubled on the way', census().ok, census().detail);
 
+// What is done to the land while a friend runs it is the party's: towns' records, groups, herds and what was built.
+const land = up?.play.sim.state;
+if (land) {
+  land.ledger = { ...(land.ledger ?? { books: {} }), books: { ...land.ledger?.books, 9999: { safety: 1, standing: { Friend1: -0.4 }, empty: [], log: [], kept: land.tick, wanted: { Friend1: 99 } } } } as NonNullable<typeof land.ledger>;
+  (land.herds ??= {})['test'] = [3, land.tick];
+  (land.laid ??= {})['12345'] = 1;
+  if (land.groups) land.groups.next += 1000;
+}
+const groupsNext = land?.groups?.next;
+const kept = (st: typeof land): string => JSON.stringify([st?.ledger?.books[9999]?.wanted, st?.herds?.['test']?.[0], st?.laid?.['12345'], (st?.groups?.next ?? 0) >= (groupsNext ?? 0)]);
+const LAND_DONE = JSON.stringify([{ Friend1: 99 }, 3, 1, true]);
+
+// Everyone in a realm asleep while the party is split: neither clock runs off from the other.
+const bed = { bed: null, since: 0, part: 'night' as const, hp: 0, hour: 1e9 };
+const asleep = [s.host, up].flatMap((p) => (p ? Object.values(p.play.sim.state.players).map((id) => p.play.sim.state.entities.get(id)?.player) : []));
+for (const p of asleep) if (p) p.rest = { ...bed };
+check('a split party\'s clocks never run fast on their own', !s.host.play.restFast && up?.play.restFast === false && asleep.length === 4);
+for (const p of asleep) if (p) delete p.rest;
+
 // The save keeps the whole party's world: the realm the save host runs, and the one a friend runs for it.
 await tick(s, 80);
 const whole = Simulation.fromSave(serialize(s.host.play.wholeWorld()));
 const realms = whole ? [whole.state.realm, ...Object.keys(whole.state.stash)].sort().join() : '';
 const chars = whole ? [...Object.keys(whole.state.players), ...Object.keys(whole.state.absent)].sort().join() : '';
 check('the save holds both realms and every character', realms === 'overworld,underworld' && chars === everyone.map(idOf).sort().join(), `${realms}; ${chars}`);
+check('the save holds what befell the land meanwhile', kept(whole?.state) === LAND_DONE, kept(whole?.state));
 
 // 6. Everyone above comes down together: the surface comes home with nobody in it, and the party is one again.
 sim = gather([fa, fb], []);
@@ -202,6 +222,10 @@ take(sim, fa, 'underworld');
 took = await travelled(200);
 check('the whole party plays together with the save host again', everyone.every((p) => hostOf(p) === s.host) && s.friends.every((f) => !f.play.run), `${took} ticks`);
 check('the realm above came home with its friend gone', !!s.host.play.sim.state.stash.overworld || s.host.play.desk?.runners.has('overworld') === true);
+check('and still does once everyone is below', kept(s.host.play.wholeWorld()) === LAND_DONE, kept(s.host.play.wholeWorld()));
+take(gather([s.host, fa, fb, fc], []), s.host, 'overworld');
+await travelled(200);
+check('and the save host plays on with it back up there', s.host.play.sim.state.realm === 'overworld' && kept(s.host.play.sim.state) === LAND_DONE, `${s.host.play.sim.state.realm} ${kept(s.host.play.sim.state)}`);
 check('every character is in exactly one place at the end', census().ok, census().detail);
 
 const worst = Math.max(...handovers);

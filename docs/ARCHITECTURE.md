@@ -1,4 +1,4 @@
-# Aetherfell 2 — how the modules split and talk
+# No Grave but the Road — how the modules split and talk
 
 `CLAUDE.md` holds the hard rules; this file is the plan for growing the game without special cases.
 Details live in the other docs (see the table in `CLAUDE.md`).
@@ -61,7 +61,7 @@ main.ts     the only place that connects all of the above (and starts the pool's
 ```
 
 **Which work runs on other cores (src/jobs):** only pure work of the seed and a place whose result is flat typed
-arrays: far-land blocks (`lodBlock`) and far town prints (`farPrints`). Each worker keeps its own caches of the land
+arrays: far-land blocks (`lodBlock`) and far town prints (`farPrints`), sprite pictures (`paint`, a quick job: it goes ahead of long ones). Each worker keeps its own caches of the land
 (ways, city plans, prints); jobs in the same 4 km square (`lanes.ts`) go to the same core, so nothing is planned twice
 and only small requests go out and finished arrays come back (moved, not copied). The sim, near chunks and anything the
 world changes stay on the main thread. A new job = a generator in `JOBS`; without workers the pool runs it here, a little

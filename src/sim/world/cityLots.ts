@@ -150,7 +150,7 @@ export function* lineStreets(L: Lots, streets: readonly StreetRun[]): Generator<
       let t = 2;
       for (let k = 0; t < len - 2 && k < 6000; k++) {
         // A slice of work done: a big city is planned over several steps (see sites.ts siteStep).
-        if (++work % 400 === 0) yield;
+        if (++work % 100 === 0) yield;
         const { p, dir } = pointAt(st.pts, t);
         const n = { x: -dir.y * side, y: dir.x * side };
         const r = (j: number): number => L.roll(400 + j, si * 2 + (side > 0 ? 1 : 0), k);

@@ -17,6 +17,7 @@ export interface CullKey {
   scale: number;
   flip?: boolean;
   colours: Uint32Array | null;
+  snow?: number;
   /** Its own colour cast, 0..255 per channel. */
   tint?: { r: number; g: number; b: number };
   /** The frame it was last drawn in and how faded it was then. */

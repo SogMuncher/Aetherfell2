@@ -2,8 +2,8 @@
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT, isNight, thingDef, ticksPerHour } from '../src/content';
 import { crafterWork } from '../src/sim/rpg/crafting';
-import { rackWants, dearAt, foodIn, goodsOf, purseOf, storeNear, storesOf } from '../src/sim/stores';
-import { addItem, bagOf, countItem, removeItem, type Entity, type Group, type SimContext } from '../src/types';
+import { rackWants, dearAt, foodIn, goodsOf, purseOf, storeNear, storesOf, shortage, takeFrom } from '../src/sim/stores';
+import { addItem, bagOf, countItem, removeItem, type Entity, type Group, type SimContext, countKind } from '../src/types';
 import { barter } from '../src/sim/social/trade';
 import { loadCargo } from '../src/sim/groupGoods';
 
@@ -12,6 +12,7 @@ const G = CONTENT.rules.places.goods;
 const busy = (e: Entity): void => {
   if (!e.ai) return;
   delete e.ai.heard;
+  delete e.ai.chat;
   if (e.ai.mode === 'spar' || e.ai.mode === 'chase') [e.ai.mode, e.ai.target] = ['idle', null];
 };
 /** Needs eased, so they stay at home and work (no errand calls them away). */
@@ -118,6 +119,10 @@ if (v) {
     smith.actor.working = undefined;
     delete smith.errand;
     calm(smith);
+    // At the smithy and minded to work: mending the town's burnt walls or the day's talk could keep them away for hours.
+    if (smith.ai.likes) smith.ai.likes['chores'] = 9;
+    const shop = smith.npc.haunts['smithy'];
+    if (shop) [smith.pos, smith.z] = [{ ...shop }, sim.tiles.ground(shop.x, shop.y)];
     addItem(sst.stored, 'ironBar', 9);
     const bars = countItem(sst.stored, 'ironBar');
     sim.state.weather.time = 0.5;
@@ -162,7 +167,7 @@ if (v) {
   const seller = folk.find((e) => e.npc && !e.dead && storeNear(sim.state, CONTENT, id, e.pos.x, e.pos.y, true) && e !== keeper);
   const sst2 = seller ? storeNear(sim.state, CONTENT, id, seller.pos.x, seller.pos.y, true) : undefined;
   if (seller?.actor && sst2?.stored) {
-    while (isNight(CONTENT.rules.day, sim.state.weather.time)) run(sim, 10);
+    while (isNight(CONTENT.rules.day, sim.state.weather)) run(sim, 10);
     // Face to face, as a sale is (a seller standing far from anyone rests, and a resting mind does nothing).
     me.pos = { x: seller.pos.x + 1, y: seller.pos.y };
     me.z = seller.z;
@@ -185,6 +190,18 @@ if (v) {
   loadCargo(ctx, g);
   const took = (g.cargo ?? []).reduce((n, s) => n + s.count, 0);
   check('a caravan loads its cargo out of its home town\'s stores', took > 0 && goodsOf(sim.state, CONTENT, id, true).reduce((n, s) => n + s.count, 0) === all0 - took, `${took} taken, ${all0} -> ${goodsOf(sim.state, CONTENT, id, true).reduce((n, s) => n + s.count, 0)}`);
+  // Better-made goods are the same goods: they fill a shortage and are worth more in one.
+  const short = shortage(CONTENT, [], { folk: [], want: new Map([['cloth', 16]]), larder: 0 }, 'cloth^fine');
+  const filled = shortage(CONTENT, [{ id: 'cloth^fine', count: 16 }], { folk: [], want: new Map([['cloth', 16]]), larder: 0 }, 'cloth');
+  check('fine cloth is wanted where cloth is, and fills the want', short.want === 16 && short.have === 0 && filled.have === 16, JSON.stringify([short, filled]));
+  const chest = stores[0]?.stored;
+  if (chest) {
+    chest.push({ id: 'cloth^fine', count: 5 });
+    const had = countKind(chest, 'cloth');
+    const out: { id: string; count: number }[] = [];
+    const got = takeFrom(sim.state, CONTENT, id, 'cloth', 999, out);
+    check('taken out plain first, every grade kept as it is', got >= had && countKind(chest, 'cloth') === 0 && out.some((x) => x.id === 'cloth^fine' && x.count >= 5), JSON.stringify(out));
+  }
   check('the store stays small', JSON.stringify(goods()).length < 1500, `${JSON.stringify(goods()).length} bytes`);
 }
 if (failures() > 0) throw new Error(`${failures()} town store check(s) failed`);

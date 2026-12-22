@@ -139,6 +139,7 @@ export interface Chunk {
   blood: Uint8Array;
   /** Frozen blood; it thaws back into blood. */
   bloodIce: Uint8Array;
+  bared: Uint8Array;
   /** Fallen snow lying on it; it melts into wet. */
   snow: Uint8Array;
   /** 0 = closed, 255 = fully open. */
@@ -166,6 +167,7 @@ export interface TileCellData {
   frost: number;
   blood: number;
   bloodIce: number;
+  bared: number;
   snow: number;
   door: number;
 }
@@ -183,6 +185,12 @@ export interface ReadonlyTiles {
   frost(x: number, y: number): number;
   /** Any shown state of the tile by name (0..255). */
   shown(s: ShownState, x: number, y: number): number;
+  /** How thick the season's own snow lies here were none of it cleared (0..255). */
+  seasonLies(x: number, y: number): number;
+  /** Is there a roof (cells of the 3D layer) over the ground here? */
+  sheltered(x: number, y: number): boolean;
+  /** Moves whenever the 3D layer does (roofs may have risen or gone). */
+  roofs(): number;
   door(x: number, y: number): number;
   /** Ground height (bilinear over tile corners), ignoring structures. Works at any real position. */
   ground(x: number, y: number): number;

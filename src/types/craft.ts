@@ -121,6 +121,8 @@ export interface CraftData {
   whole?: number;
   /** Its cells and envelope cells as first counted, whole. */
   made?: [number, number];
+  /** The tick its cells were last counted on (several ask on the same one). */
+  looked?: number;
   /** Where its crew is taking it: flown only while one of them is at the helm. */
   course?: CourseData | null;
 }

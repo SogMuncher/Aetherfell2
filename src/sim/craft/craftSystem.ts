@@ -1,12 +1,12 @@
 // Crafts: stations taken and fed, horn calls answered, and flight worked out from the stations' channels, wind and thin air
 import type { CraftDef, Entity, InputSnapshot, ItemId, SimContext, SimSystem, StationAxis, StationDef, ThingId } from '../../types';
 import { addItem, bagOf, countItem, removeItem } from '../../types';
-import { aName, itemDef, thingDef } from '../../content';
+import { aName, direction, itemDef, thingDef } from '../../content';
 import { aboard, craftMotion } from './craftMotion';
-import { buildCraft } from './craftBuild';
+import { buildCraft, warmHulls } from './craftBuild';
 import { haulIn, holdChains } from './tether';
 import { crewHelm, steer } from './crewHelm';
-import { broken, crash, falling, holdsUp, stormOn } from './craftWreck';
+import { broken, crash, falling, holdsUp, stormOn, wrecked } from './craftWreck';
 
 /**
  * A craft (the airship) flies from whatever its stations say: each station writes one named channel, the craft's
@@ -15,6 +15,7 @@ import { broken, crash, falling, holdsUp, stormOn } from './craftWreck';
  */
 export const craftSystem: SimSystem = (ctx: SimContext) => {
   const { state, content, dt } = ctx;
+  warmHulls(ctx);
   for (const u of state.queues.use) {
     const pl = state.entities.get(u.player);
     const p = pl?.player;
@@ -118,6 +119,12 @@ function answer(ctx: SimContext, call: { thing: ThingId; x: number; y: number; b
       const mark = `#${best.craft.deed}`;
       addItem(bagOf(caller), call.horn.replace(/(@\d+)?$/, (w) => mark + w), 1);
     }
+  }
+  const hull = best ? thingDef(ctx.content, best.def).craft : undefined;
+  if (best && hull && wrecked(ctx, best, hull)) {
+    const way = direction(call, best.pos);
+    ctx.emit({ type: 'notice', player: call.by, text: `Far off to the ${way}, a horn answers, but your ${thingDef(ctx.content, best.def).name} lies broken and does not rise.` });
+    return;
   }
   if (best?.craft) {
     best.craft.goal = { x: call.x, y: call.y };

@@ -10,6 +10,7 @@ import type { Creature, SimContext } from '../src/types';
 
 const { sim, me } = world();
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+sim.state.weather.day = 7; // summer: no snow lies
 sim.state.weather.hold = 0;
 sim.state.weather.nextShift = 99999;
 const X = 18000;

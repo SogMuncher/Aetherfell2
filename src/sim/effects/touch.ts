@@ -53,7 +53,7 @@ function amount(ctx: SimContext, e: Entity, spot: { x: number; y: number; z: num
   if (row.from === 'rain') {
     if (!state.volume.openSky(e.pos.x, e.pos.y, e.z + 1)) return 0;
     // Snow wets a body far slower than rain: it lies on the cloak before it melts in.
-    const snow = snowShare(airChill(tiles.heat(e.pos.x, e.pos.y), isNight(ctx.content.rules.day, state.weather.time) ? 1 : 0));
+    const snow = snowShare(airChill(tiles.heat(e.pos.x, e.pos.y), isNight(ctx.content.rules.day, state.weather) ? 1 : 0));
     return rainAt(ctx.content.sky, state.weather, e.pos.x, e.pos.y, e.z) * (1 - 0.75 * snow);
   }
   if (row.from === 'water') {

@@ -1,4 +1,5 @@
 // The law in the land's places: what a town's folk see anyone do to it (kill, take, break, burn, trespass), that town judges from a data row, and its watch comes
+import { markScore } from '../scoreMarks';
 import type { CrimeDef, DialogueOption, Entity, LawSignal, Location, PlaceBook, SimContext, SimState } from '../../types';
 import { GROUND_Z, bagOf, countItem, removeItem, standingOf } from '../../types';
 import { fillText, itemDef, sway, thingDef } from '../../content';
@@ -80,6 +81,7 @@ function judge(ctx: SimContext, doer: Entity, did: string, row: CrimeDef, place:
   const whom = 'pos' in at ? at : w;
   if (!again) {
     remember(ctx, w, deed(ctx, did, doer, whom));
+    if (content.scores.deeds[did]) markScore(ctx, w, doer, content.scores.deeds[did]);
     const cry = T.cry[did] ?? [];
     if (cry.length) ctx.emit({ type: 'say', speaker: w.id, text: cry[ctx.rng.int(cry.length)] ?? '' });
     if (row.journal) ctx.emit({ type: 'journal', text: T.seen });
@@ -210,10 +212,15 @@ export function forFriend(ctx: SimContext, npc: Entity, pl: Entity, action: 'pay
     ctx.state.queues.places.push({ place: loc.id, what: 'paidFor', by: pl.player.name });
     return fillText(T.paidFor, { who });
   }
-  ctx.state.queues.places.push({ place: loc.id, what: 'pointed', by: pl.player.name });
+  const b = bookOf(ctx, npc);
+  const known = !!b?.pointed?.includes(who);
+  if (b && !known) {
+    (b.pointed ??= []).push(who);
+    ctx.state.queues.places.push({ place: loc.id, what: 'pointed', by: pl.player.name });
+  }
   if (npc.ai && npc.ai.arrest?.who !== f.id) [npc.ai.arrest, npc.ai.think] = [{ who: f.id, fine, until: ctx.state.tick + Math.round(ctx.content.rules.law.wait * 20) }, 0];
   summon(ctx, loc, f, fine);
-  return fillText(T.pointed, { who });
+  return fillText(known ? T.known : T.pointed, { who });
 }
 
 /** Paying the watch what is owed: silver into the place's purse, the slate wiped, and its guards stand down. */

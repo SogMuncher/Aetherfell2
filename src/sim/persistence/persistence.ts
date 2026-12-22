@@ -1,26 +1,19 @@
 import { strFromU8, strToU8, unzlibSync, zlib, zlibSync } from 'fflate';
-import type { Chunk, Entity, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Groups, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
-import { emptyQueues, isLedger, isGroups, packKey } from '../../types';
+import type { Chunk, ShownState, Entity, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Groups, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
+import { SHOWN_STATES, emptyQueues, isLedger, isGroups, packKey } from '../../types';
 import { CONTENT } from '../../content';
 import { keepFolk } from './keepFolk';
 
 /** Version 3: players know runes and carry a prepared spell. Older saves are refused. */
 export const SAVE_VERSION = 3;
 
-export interface SavedChunk {
+/** A changed chunk as saved. A state that is nowhere on it is left out. */
+export interface SavedChunk extends Partial<Record<ShownState, number[]>> {
   cx: number;
   cy: number;
   kind: number[];
-  wet: number[];
-  fire: number[];
   fuel: number[];
-  oil: number[];
-  soot: number[];
-  frost?: number[];
-  blood?: number[];
-  bloodIce?: number[];
-  snow?: number[];
-  door: number[];
+  door?: number[];
 }
 
 /** A realm the party is not in, as saved: the same pieces as the active world. */
@@ -65,6 +58,7 @@ interface SaveFile {
   groups?: Groups;
   ledger?: Ledger;
   herds?: Record<string, [number, number]>;
+  laid?: Record<string, 1>;
   /** Characters of travellers who were not present (added after version 3; older saves have none). */
   absent?: Record<string, Entity>;
   /** The 3D layer, a brick at a time (added after version 3; older saves have none). */
@@ -77,27 +71,34 @@ interface SaveFile {
   partyCode?: string;
 }
 
-export function packChunks(chunks: ReadonlyMap<number, Chunk>): SavedChunk[] {
-  const out: SavedChunk[] = [];
-  for (const c of chunks.values()) {
-    if (!c.dirty) continue;
-    out.push({
-      cx: c.cx,
-      cy: c.cy,
-      kind: Array.from(c.kind),
-      wet: Array.from(c.wet),
-      fire: Array.from(c.fire),
-      fuel: Array.from(c.fuel),
-      oil: Array.from(c.oil),
-      soot: Array.from(c.soot),
-      frost: Array.from(c.frost),
-      blood: Array.from(c.blood),
-      bloodIce: Array.from(c.bloodIce),
-      snow: Array.from(c.snow),
-      door: Array.from(c.door),
-    });
+const filled = (a: Uint8Array): number[] | undefined => (a.some((v) => v !== 0) ? Array.from(a) : undefined);
+
+function packChunk(c: Chunk): SavedChunk {
+  const out: SavedChunk = { cx: c.cx, cy: c.cy, kind: Array.from(c.kind), fuel: Array.from(c.fuel) };
+  for (const s of [...SHOWN_STATES, 'door'] as const) {
+    const v = filled(c[s]);
+    if (v) out[s] = v;
   }
   return out;
+}
+
+export function packChunks(chunks: ReadonlyMap<number, Chunk>): SavedChunk[] {
+  return [...chunks.values()].filter((c) => c.dirty).map(packChunk);
+}
+
+/** Each changed chunk's saved text, kept until it changes again (its `version`), so a save writes out only what is new. */
+const texts = new WeakMap<Chunk, { version: number; text: string }>();
+
+function chunkText(c: Chunk): string {
+  let t = texts.get(c);
+  if (t?.version !== c.version) texts.set(c, (t = { version: c.version, text: JSON.stringify(packChunk(c)) }));
+  return t!.text;
+}
+
+/** The JSON of `rest` with these chunks as its `chunks`. */
+function withChunks(chunks: ReadonlyMap<number, Chunk>, rest: object): string {
+  const list = [...chunks.values()].filter((c) => c.dirty).map(chunkText);
+  return `{"chunks":[${list.join(',')}],${JSON.stringify(rest).slice(1)}`;
 }
 
 export function unpackChunks(list: SavedChunk[], seed: number, realm: RealmId, regen: Regen): Map<number, Chunk> {
@@ -105,16 +106,12 @@ export function unpackChunks(list: SavedChunk[], seed: number, realm: RealmId, r
   for (const sc of list) {
     const c = regen(seed, sc.cx, sc.cy, realm);
     c.kind.set(sc.kind);
-    c.wet.set(sc.wet);
-    c.fire.set(sc.fire);
     c.fuel.set(sc.fuel);
-    c.oil.set(sc.oil);
-    c.soot.set(sc.soot);
-    if (sc.frost) c.frost.set(sc.frost);
-    if (sc.blood) c.blood.set(sc.blood);
-    if (sc.bloodIce) c.bloodIce.set(sc.bloodIce);
-    if (sc.snow) c.snow.set(sc.snow);
-    c.door.set(sc.door);
+    for (const s of [...SHOWN_STATES, 'door'] as const) {
+      const v = sc[s];
+      if (v) c[s].set(v);
+      else c[s].fill(0);
+    }
     c.dirty = true;
     c.version = 1;
     chunks.set(packKey(sc.cx, sc.cy), c);
@@ -138,12 +135,10 @@ export function serializeSoon(state: SimState, done: (bytes: Uint8Array | null) 
 
 /** The save file as text (what `serialize` squeezes). */
 function saveText(state: SimState): string {
-  const chunks = packChunks(state.chunks);
   const kept = keepFolk(CONTENT, [...state.entities.values(), ...[...state.asleep.values()].flat()], state.locations);
-  const stash: Record<RealmId, SavedRealm> = {};
+  const stash: string[] = [];
   for (const [id, w] of Object.entries(state.stash)) {
-    stash[id] = {
-      chunks: packChunks(w.chunks),
+    const set: Omit<SavedRealm, 'chunks'> = {
       volume: w.volume.allBricks(),
       entities: w.entities.filter((e) => !e.dead),
       burning: w.burning,
@@ -155,8 +150,9 @@ function saveText(state: SimState): string {
       locations: w.locations,
       leftAt: w.leftAt,
     };
+    stash.push(`${JSON.stringify(id)}:${withChunks(w.chunks, set)}`);
   }
-  const file: SaveFile = {
+  const file: Omit<SaveFile, 'chunks' | 'stash'> = {
     version: SAVE_VERSION,
     seed: state.seed,
     tick: state.tick,
@@ -164,7 +160,6 @@ function saveText(state: SimState): string {
     nextEntityId: state.nextEntityId,
     entities: kept.entities,
     players: state.players,
-    chunks,
     burning: [...state.burning],
     damp: [...state.damp],
     temp: [...state.temp],
@@ -180,14 +175,14 @@ function saveText(state: SimState): string {
     ...(state.groups ? { groups: state.groups } : {}),
     ...(state.ledger ? { ledger: state.ledger } : {}),
     ...(state.herds ? { herds: state.herds } : {}),
+    ...(state.laid ? { laid: state.laid } : {}),
     nextQuestId: state.nextQuestId,
     absent: state.absent,
     volume: state.volume.allBricks(),
     realm: state.realm,
-    stash,
     partyCode: state.partyCode,
   };
-  return JSON.stringify(file);
+  return `${withChunks(state.chunks, file).slice(0, -1)},"stash":{${stash.join(',')}}}`;
 }
 
 function isSaveFile(v: unknown): v is SaveFile {
@@ -271,6 +266,7 @@ export function deserialize(bytes: Uint8Array, regen: Regen, makeVolume: () => V
     ...(isGroups(f.groups) ? { groups: f.groups } : {}),
     ...(isLedger(f.ledger) ? { ledger: f.ledger } : {}),
     ...(typeof f.herds === 'object' && f.herds !== null ? { herds: f.herds } : {}),
+    ...(typeof f.laid === 'object' && f.laid !== null ? { laid: f.laid } : {}),
     nextQuestId: f.nextQuestId,
     absent: typeof f.absent === 'object' && f.absent !== null ? f.absent : {},
     partyCode: typeof f.partyCode === 'string' && /^[A-Z0-9]{6}$/.test(f.partyCode) ? f.partyCode : undefined,
@@ -284,17 +280,9 @@ export function loadVolume(v: Volume, bricks: VolumeBrickData[] | undefined): Vo
   return v;
 }
 
-/** The browser key of save slot `n` (slot 1 keeps the old key); its backup is the same key with `.backup`. */
+/** The browser key of save slot `n` (slot 1 keeps the old key); its backup is the same key with `.backup`. Every stored name keeps the game's old title, or worlds and settings already saved would be lost. */
 export function saveKey(n: number): string {
   return n <= 1 ? 'aetherfell2.save' : `aetherfell2.save.${n}`;
-}
-
-export function saveToBrowser(state: SimState, key = saveKey(1)): boolean {
-  try {
-    return storeSave(serialize(state), key);
-  } catch {
-    return false;
-  }
 }
 
 /** Puts a serialized world in a save slot, the save it replaces kept as that slot's backup; false when it cannot (storage full or blocked). */
@@ -308,7 +296,14 @@ export function storeSave(bytes: Uint8Array, key = saveKey(1)): boolean {
     } catch {
       // No room for the backup as well: the new save still goes in.
     }
-    localStorage.setItem(key, btoa(bin));
+    const b64 = btoa(bin);
+    try {
+      localStorage.setItem(key, b64);
+    } catch {
+      // The older backup is what takes the room: the newest world matters more.
+      localStorage.removeItem(`${key}.backup`);
+      localStorage.setItem(key, b64);
+    }
     return true;
   } catch {
     return false;
@@ -318,28 +313,47 @@ export function storeSave(bytes: Uint8Array, key = saveKey(1)): boolean {
 /** A load gives the world (and `note` when it came from the backup), or the plain sentence to show instead. */
 export type LoadResult = { state: SimState; failure: null; note?: string } | { state: null; failure: string };
 
-function readSave(b64: string, regen: Regen, makeVolume: () => Volume): SimState | null {
+function bytesOf(b64: string | null): Uint8Array | null {
+  if (!b64) return null;
   try {
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return deserialize(bytes, regen, makeVolume);
+    return bytes;
   } catch {
-    return null;
+    // Damaged: kept as an empty save, so the load says so instead of "no save".
+    return new Uint8Array(0);
   }
 }
 
-export function loadFromBrowser(regen: Regen, makeVolume: () => Volume, key = saveKey(1)): LoadResult {
+/** The saves localStorage holds under `key`; `forget` drops them, unless the newest has changed since. */
+export function localSaves(key: string): { newest: Uint8Array | null; backup: Uint8Array | null; forget: () => void } {
   try {
     const b64 = localStorage.getItem(key);
-    const backup = localStorage.getItem(`${key}.backup`);
-    if (!b64 && !backup) return { state: null, failure: 'There is no save to continue from.' };
-    const state = b64 ? readSave(b64, regen, makeVolume) : null;
-    if (state) return { state, failure: null };
-    const older = backup ? readSave(backup, regen, makeVolume) : null;
-    if (older) return { state: older, failure: null, note: 'The last save was damaged, so the one before it was opened.' };
+    return {
+      newest: bytesOf(b64),
+      backup: bytesOf(localStorage.getItem(`${key}.backup`)),
+      forget: () => {
+        if (localStorage.getItem(key) !== b64) return;
+        localStorage.removeItem(key);
+        localStorage.removeItem(`${key}.backup`);
+      },
+    };
   } catch {
-    // Storage blocked: as damaged.
+    return { newest: null, backup: null, forget: () => undefined };
+  }
+}
+
+/** Opens the first of `saves` (newest first) that can be read. */
+export function openSaved(saves: readonly Uint8Array[], regen: Regen, makeVolume: () => Volume): LoadResult {
+  if (!saves.length) return { state: null, failure: 'There is no save to continue from.' };
+  for (const [n, bytes] of saves.entries()) {
+    try {
+      const state = deserialize(bytes, regen, makeVolume);
+      if (state) return { state, failure: null, ...(n ? { note: 'The last save was damaged, so the one before it was opened.' } : {}) };
+    } catch {
+      // Damaged: the one before it, then.
+    }
   }
   return { state: null, failure: 'That save is damaged or from an older version, so it cannot be opened.' };
 }

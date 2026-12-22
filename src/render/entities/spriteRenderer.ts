@@ -4,12 +4,13 @@ import { CONTENT, itemDef, mended, parseGear, thingDef } from '../../content';
 import { lerp } from '../lighting';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { TileBillboards, type TileBillboard } from '../raycaster/tileBillboards';
+import { floraYear } from '../raycaster/floraYear';
 import { CULL_FADE, CullFade, type CullKey } from './cullFade';
 import { itemSprite, missingSprite } from './sprites';
 import type { Sprite } from './sprites';
 import { flightStrip } from './flightStrip';
 import { ArtSprites } from './artSprites';
-import { artPaintBudget } from './assembler';
+import { NOT_YET, artPaintBudget, artPaintNear } from './assembler';
 import { GPU_STRUCT } from '../gpu/gpuStructures';
 import type { Hidden } from '../gpu/gpuHiZ';
 import type { CueWorld } from './bodyCues';
@@ -56,6 +57,8 @@ export interface Billboard {
   colours: Uint32Array | null;
   /** Share of its height its top bends in the wind (plants: gpu/gpuSway.ts); 0 or none stands still. */
   sway?: number;
+  /** Snow on what faces up of it, 0..1. */
+  snow?: number;
 }
 
 /**
@@ -119,6 +122,7 @@ export class SpriteRenderer {
     b.scale = scale;
     b.depth = depth;
     b.sway = 0;
+    b.snow = 0;
     this.list.push(b);
     return b;
   }
@@ -205,16 +209,17 @@ export class SpriteRenderer {
     // Sky companies far from everyone: one picture of their ship each, where their unit flies.
     this.fleets.each(state, alphaOf, p.cam.x, p.cam.y, (e, def, x, y, z, d) => this.entity(e, def, x, y, z, d, p, state, alphaOf, time, hitFlash, world, true));
     // Flora after: when a dense forest passes the GPU's billboard cap, trees drop out, never creatures or items.
-    this.flora.each(tiles, p.cam.x, p.cam.y, p.cam.z, p.FX, p.FY, p.RX, p.RY, (t, fade, burning) => {
+    this.flora.each(tiles, p.cam.x, p.cam.y, p.cam.z, p.FX, p.FY, p.RX, p.RY, floraYear(state.weather, state.realm), (t, fade, burning) => {
       const b = this.add(t.x, t.y, t.z, t.sprite, p, false, burning ? 0.3 : 0, 0, t.scale, t.tint, fade, t.colours);
       if (b) {
         b.sway = t.sway;
+        b.snow = t.snow;
         this.cull.drawn(t, -1, fade);
       }
     });
     // Just culled (left the view, behind a wall): dissolves, picture and shadow, last in the list so a full cap drops it first.
     this.cull.end(time, (key, id) => this.stillThere(key, id, state, alphaOf) && (key.x - p.cam.x) ** 2 + (key.y - p.cam.y) ** 2 <= CULL_FADE.reach ** 2, (k, fade) => {
-      this.make(k.x, k.y, k.z, k.sprite, 0, k.flip ?? false, 0, 0, k.scale, k.tint ?? null, fade, k.colours);
+      this.make(k.x, k.y, k.z, k.sprite, 0, k.flip ?? false, 0, 0, k.scale, k.tint ?? null, fade, k.colours).snow = k.snow ?? 0;
     });
     return this.list;
   }
@@ -255,6 +260,7 @@ export class SpriteRenderer {
     const artId = def.sprite === null ? undefined : stateArt(def, e, def.sprite, this.spun(state, e, def, time));
     const art = artId !== undefined ? CONTENT.art[artId] : undefined;
     if (art && artId !== undefined) {
+      artPaintNear(d);
       const c = this.art.pick(e, artId, art, p, time, world);
       s = c.sprite;
       scale = c.scale;
@@ -268,7 +274,7 @@ export class SpriteRenderer {
       facing = !e.item && (Math.abs(vr) > 0.1 ? vr < 0 : Math.cos(e.angle) * rx + Math.sin(e.angle) * ry < 0);
       if (e.player && (e.player.downed > 0 || e.player.rest)) sink = 0.6;
     }
-    if (!s) return;
+    if (!s || s === NOT_YET) return;
     const flash = hitFlash.get(e.id) ?? 0;
     // Glowing statuses (burning) make the sprite glow; the others tint it.
     let tint: { r: number; g: number; b: number } | null = null;

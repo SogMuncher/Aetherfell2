@@ -114,11 +114,12 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
       if (npc.actor.working) return mk.busy;
       const short = shortOf(ctx.content, npc.npc.stock, r);
       if (short) return fillText(mk.out, { what: takeName(ctx.content, short) });
-      if (!removeItem(bagOf(pl), coin, orderPrice(ctx, npc, pl, r, mk.price))) return mk.broke;
+      const paid = orderPrice(ctx, npc, pl, r, mk.price);
+      if (!removeItem(bagOf(pl), coin, paid)) return mk.broke;
       const inputs = meanGrade(ctx.content, takeInputs(ctx.content, npc.npc.stock, r));
       const o = r.at ? workplaceIn(ctx.content, nearOf(ctx, npc), npc, r.at) : undefined;
       if (o) npc.angle = Math.atan2(o.pos.y - npc.pos.y, o.pos.x - npc.pos.x);
-      npc.actor.working = { recipe: opt.arg, t: 0, x: npc.pos.x, y: npc.pos.y, hp: npc.hp, for: pl.id, inputs };
+      npc.actor.working = { recipe: opt.arg, t: 0, x: npc.pos.x, y: npc.pos.y, hp: npc.hp, for: pl.id, paid, inputs };
       return fillText(mk.done, { what: r.name.toLowerCase() });
     }
     case 'rent': {

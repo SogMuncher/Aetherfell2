@@ -2,11 +2,58 @@
 import type { Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
 import { arrive, finish, keepRoad, leftOf, legAt, legTicks, lose, setOff, waitsForFare } from '../groupClock';
 import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
+import { getAway, stow } from '../rivalKeep';
 import { GROUND_Z, addItem, bagOf } from '../../types';
 import { isNight, thingDef } from '../../content';
 
-/** At its camp (a journey that stays home): its camp's things are set out round its middle. */
-const atCamp = (ctx: SimContext, b: Group): boolean => b.stage === 'there' && ctx.content.journeys[b.journey]?.to === 'home';
+/** At its camp (a journey that stays home, or makes camp where it stops): its camp's things are set out round its middle. */
+function atCamp(ctx: SimContext, b: Group): boolean {
+  const j = ctx.content.journeys[b.journey];
+  return b.stage === 'there' && (j?.to === 'home' || !!j?.camps);
+}
+
+/** A thing or person of a group set down where there is room to stand. */
+function put(ctx: SimContext, thing: string, x: number, y: number): Entity | null {
+  if (ctx.tiles.blocked(x, y) || ctx.tiles.info(x, y).liquid) return null;
+  const z = ctx.tiles.ground(x, y);
+  return ctx.spawn(thing, x, y, { z, prevZ: z });
+}
+
+/** Its camp set out round its middle; the ids of what is there now. */
+function pitch(ctx: SimContext, b: Group): number[] {
+  const ids: number[] = [];
+  for (const g of ctx.content.groups[b.kind]?.pitch ?? []) {
+    if (g.stash && b.looted) continue;
+    const e = put(ctx, g.thing, b.home.x + g.at[0], b.home.y + g.at[1]);
+    if (e) ids.push(e.id);
+    if (e && g.stash) b.stash = e.id;
+  }
+  return ids;
+}
+
+/** Someone who got away, back in the world as they are: the same body, wounds, gear and memories. */
+function comeBack(ctx: SimContext, b: Group, middle: Vec2): boolean {
+  const e = b.person;
+  if (!e?.ai) return false;
+  for (let i = 0; i < 24; i++) {
+    const a = i * 2.4;
+    const x = middle.x + Math.cos(a) * (1.8 + i * 0.4);
+    const y = middle.y + Math.sin(a) * (1.8 + i * 0.4);
+    if (ctx.tiles.blocked(x, y) || ctx.tiles.info(x, y).liquid) continue;
+    e.pos = { x, y };
+    e.prev = { x, y };
+    e.z = e.prevZ = ctx.tiles.ground(x, y);
+    e.ai.home = { x: middle.x, y: middle.y };
+    if (b.stage === 'out') e.ai.trek = nextStop(b);
+    ctx.state.entities.set(e.id, e);
+    const writ = ctx.content.groups[b.kind]?.writ;
+    if (writ && !bagOf(e).some((s) => s.id === `${writ}#${b.id}`)) addItem(bagOf(e), `${writ}#${b.id}`, 1);
+    delete b.person;
+    b.live = [e.id, ...(atCamp(ctx, b) ? pitch(ctx, b) : [])];
+    return true;
+  }
+  return false;
+}
 
 /** Where its members walk next: the next point of its road, or its leg's end. */
 const nextStop = (b: Group): Vec2 => ({ ...(b.via?.[0] ?? b.to) });
@@ -28,27 +75,15 @@ function make(ctx: SimContext, b: Group): boolean {
   const middle = atCamp(ctx, b) ? b.home : at;
   if (!def || !ctx.tiles.loaded(middle.x, middle.y)) return false;
   rebase(ctx, b, at);
-  const ids: number[] = [];
-  const put = (thing: string, x: number, y: number): Entity | null => {
-    if (ctx.tiles.blocked(x, y) || ctx.tiles.info(x, y).liquid) return null;
-    const z = ctx.tiles.ground(x, y);
-    const e = ctx.spawn(thing, x, y, { z, prevZ: z });
-    ids.push(e.id);
-    return e;
-  };
-  if (atCamp(ctx, b)) {
-    for (const g of def.pitch ?? []) {
-      if (g.stash && b.looted) continue;
-      const e = put(g.thing, b.home.x + g.at[0], b.home.y + g.at[1]);
-      if (e && g.stash) b.stash = e.id;
-    }
-  }
+  if (def.lone) return comeBack(ctx, b, middle);
+  const ids: number[] = atCamp(ctx, b) ? pitch(ctx, b) : [];
   const size = b.size ?? 1;
   for (let i = 0, tries = 0; i < size && tries < size * 6; tries++) {
     const a = (tries / Math.max(1, size)) * Math.PI * 2 + b.id;
     const r = atCamp(ctx, b) ? 3.5 + (tries % 3) : 1.5 + (tries % 4);
-    const e = put(def.member, middle.x + Math.cos(a) * r, middle.y + Math.sin(a) * r);
+    const e = put(ctx, def.member, middle.x + Math.cos(a) * r, middle.y + Math.sin(a) * r);
     if (!e) continue;
+    ids.push(e.id);
     i++;
     if (!e.ai) continue;
     e.ai.band = b.id;
@@ -160,7 +195,7 @@ function show(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): v
   const R = content.rules.groups.show;
   const loc = b.target !== undefined ? state.locations[b.target] : undefined;
   if (!S || !loc) return;
-  const on = !isNight(content.rules.day, state.weather.time) && (state.ledger?.books[loc.id]?.safety ?? 1) >= R.safe;
+  const on = !isNight(content.rules.day, state.weather) && (state.ledger?.books[loc.id]?.safety ?? 1) >= R.safe;
   if (!on) return;
   const until = Math.min(b.end, state.tick + R.every * 3);
   const spot = { place: loc.id, x: mid.x, y: mid.y, z: GROUND_Z, until };
@@ -243,7 +278,10 @@ function there(ctx: SimContext, b: Group, mid: Vec2): void {
   arrive(ctx, b, false);
   if (b.target !== undefined) dealAt(ctx, b, members(ctx, b), b.target, mid);
   b.from = mid;
+  if (content.journeys[b.journey]?.camps) b.home = { ...mid };
   b.to = content.journeys[b.journey]?.to === 'home' ? { ...b.home } : mid;
+  // Come home on foot in sight of someone: camp is made there and then.
+  if (atCamp(ctx, b)) (b.live ??= []).push(...pitch(ctx, b));
   for (const id of b.live ?? []) {
     const e = state.entities.get(id);
     if (e?.ai?.band === b.id) delete e.ai.trek;
@@ -275,7 +313,15 @@ function packStash(ctx: SimContext, b: Group): void {
 /** Nobody near: the group is a record again, where its members stand, as many as are left; its leg goes on by the clock. */
 function fold(ctx: SimContext, b: Group, mid: Vec2): void {
   const { state } = ctx;
+  const lone = !!ctx.content.groups[b.kind]?.lone;
   gather(ctx, b, members(ctx, b));
+  // Any of a band who has a score with a traveller goes their own way from here; the band is only the fewer for it.
+  for (const e of members(ctx, b)) {
+    if (lone) {
+      stow(e, b.id);
+      b.person = e;
+    } else if (getAway(ctx, e) && b.size !== undefined) b.size--;
+  }
   for (const id of b.live ?? []) {
     const e = state.entities.get(id);
     if (e && id !== b.stash) state.entities.delete(id);
@@ -287,6 +333,7 @@ function fold(ctx: SimContext, b: Group, mid: Vec2): void {
     b.start = state.tick;
     b.end = state.tick + legTicks(ctx, b, mid, b.to);
   } else if (!atCamp(ctx, b)) b.to = mid;
+  if (b.size !== undefined && b.size <= 0) lose(ctx, b);
 }
 
 /**

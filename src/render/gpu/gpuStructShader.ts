@@ -154,6 +154,9 @@ void main(){
   // Neighbour cells meet by the ground's one edge rule (edgeLean), same material too, so each cell's colour drift fades into the next.
   // Texels per screen pixel from distance and slant (no derivatives: the ray walk differs per pixel).
   surfLodFrom(vec2(th * 32.0 * uRes.z / uRes.y / max(abs(dot(n, d)), 0.2)));
+  surfLand = yrLand(w.z);
+  // The season's snow on open roofs, sills and decks (a ship under way is swept bare).
+  float lie = open && n.z > 0.2 && uTurn.x > 0.99999 ? yrLie(w.xy, surfLand) * surfHolds(mat, wall) * smoothstep(0.2, 0.6, n.z) : 0.0;
   vec3 col = surf(mat, wall, suv, cell), t0 = col; vec2 lean = edgeLean(fc, tx, ${SURFACE_MIX.cellBlend.toFixed(1)});
   if (lean.x + lean.y > 0.0) {
     ivec3 sa = ea * (fc.x < 0.5 ? -1 : 1), sb = eb * (fc.y < 0.5 ? -1 : 1);
@@ -162,7 +165,7 @@ void main(){
   col = surfPatches(col, w.xy + w.z * vec2(1.7, -1.3), th);
   // What has happened to this cell (the same matter states the sim's rules use), blended over its own surface.
   vec3 glow = vec3(0.0);
-  col = blendStates(col, ivec2((slot % 32) * 64 + (cell.z - origin.z & 3) * 16 + (cell.x - origin.x), (slot / 32) * 64 + ((cell.z - origin.z) >> 2) * 16 + (cell.y - origin.y)), suv, open ? uRainWet : 0.0, 0.75 + 0.25 * sin(uTime * 40.0 + float(cell.x) * 1.7 + float(cell.y) * 2.3 + float(cell.z)), glow);
+  col = blendStates(col, ivec2((slot % 32) * 64 + (cell.z - origin.z & 3) * 16 + (cell.x - origin.x), (slot / 32) * 64 + ((cell.z - origin.z) >> 2) * 16 + (cell.y - origin.y)), suv, open ? uRainWet : 0.0, lie, 0.75 + 0.25 * sin(uTime * 40.0 + float(cell.x) * 1.7 + float(cell.y) * 2.3 + float(cell.z)), glow);
   vec3 moss = mossOn(mat, wall, w, th, col);
   surfaceOut(col, vec3(uTurn.x * n.x - uTurn.y * n.y, uTurn.y * n.x + uTurn.x * n.y, n.z), 1.0, surfShine);
   float f = min(0.97, 1.0 - exp(-th / uFogDist));

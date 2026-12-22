@@ -68,9 +68,35 @@ interface DoorSpot {
   uy: number;
 }
 
+/** Floor open from (x, y) with every linked door shut must run on at least this far (tiles) to be somewhere the party can come from, not a sealed pocket. */
+const ROAM = 1300;
+
+/** Whether this side of a linked door is joined to the rest of the underworld with all linked doors shut. */
+function joined(ctx: SimContext, x: number, y: number): boolean {
+  const seed = ctx.state.seed;
+  const open = (px: number, py: number): boolean => {
+    const u = underAt(seed, px, py);
+    return u.spot !== 'rock' && !(u.tile !== null && ctx.content.tiles[u.tile]?.linked);
+  };
+  if (!open(x, y)) return false;
+  const seen = new Set([packKey(x, y)]);
+  const todo = [[x, y]];
+  while (todo.length && seen.size < ROAM) {
+    const [px = 0, py = 0] = todo.pop() ?? [];
+    for (const [dx, dy] of SIDES) {
+      const k = packKey(px + dx, py + dy);
+      if (seen.has(k) || !open(px + dx, py + dy)) continue;
+      seen.add(k);
+      todo.push([px + dx, py + dy]);
+    }
+  }
+  return seen.size >= ROAM;
+}
+
 /**
- * Each linked door on the hall's sides (`doors.linked`, underRooms.ts) gets one of its `by` things (picked by the hall's
- * roll, weighted by chance), in the hall or out in the corridor beyond ('door'), linked to the door's spot.
+ * Each linked door on the hall's sides (`doors.linked`, underRooms.ts) gets one of its `by` things (the one the hall's
+ * roll picks, else the next that fits), linked to the door's spot, on a side of it the party can come from. A door
+ * nothing can be set to work is a plain one: no way is sealed for good.
  */
 function linkDoors(ctx: SimContext, h: HallSpot, deep: number): void {
   const seed = ctx.state.seed;
@@ -87,16 +113,47 @@ function linkDoors(ctx: SimContext, h: HallSpot, deep: number): void {
   doors.forEach((d, side) => {
     const ln = linkedDoorOf(seed, i, j, side);
     if (!ln || underAt(seed, d.x, d.y).tile !== tileCode(ln.tile)) return;
+    const ways = [-1, 1].filter((w) => joined(ctx, d.x + d.ux * w, d.y + d.uy * w));
     let total = 0;
     for (const b of ln.by) total += b.chance;
     let r = hash2(seed + 4503 + side, i, j) * total;
-    const by = ln.by.find((b) => (r -= b.chance) < 0) ?? ln.by[0];
-    const e = by && put(ctx, h, { ...by, chance: 1 }, 200 + side, deep, d);
-    if (e) e.link = [{ kind: 'tile', x: d.x, y: d.y }];
+    const first = Math.max(0, ln.by.findIndex((b) => (r -= b.chance) < 0));
+    for (const b of [...ln.by.slice(first), ...ln.by.slice(0, first)]) {
+      // By nature a lever hangs within the hall (-1) and a plate lies out in the corridor (1).
+      for (const w of b.at === 'door' ? [...ways].reverse() : ways) {
+        const e = opener(ctx, d, w, b, hash2(seed + 4504 + side, i, j), w < 0 ? Math.max(h.hx, h.hy) * 2 : 4, deep);
+        if (!e) continue;
+        e.link = [{ kind: 'tile', x: d.x, y: d.y }];
+        return;
+      }
+    }
+    const plain = ctx.content.realms[ctx.state.realm]?.lattice?.biomes?.[h.biome]?.doors?.tile;
+    if (plain) ctx.tiles.setKind(d.x, d.y, tileCode(plain));
   });
 }
 
-function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number, deep: number, door?: DoorSpot): Entity | undefined {
+/** Sets a door's worker down a few steps from it on its `w` side: on the floor there, or on a wall felt for (within `reach`) to either hand. */
+function opener(ctx: SimContext, d: DoorSpot, w: number, b: ScatterDef, roll: number, reach: number, deep: number): Entity | undefined {
+  const from = Math.floor(roll * 3);
+  for (let n = 0; n < 6; n++) {
+    const out = (2 + ((from + n) % 6)) * w;
+    const x = d.x + d.ux * out + 0.5;
+    const y = d.y + d.uy * out + 0.5;
+    if (!free(ctx, x, y)) continue;
+    if (b.at === 'door') {
+      if (!clear(ctx, b.thing, x, y)) continue;
+      const z = ctx.tiles.ground(x, y);
+      return ctx.spawn(b.thing, x, y, { z, prevZ: z, deep });
+    }
+    for (const hand of roll < 0.5 ? [1, -1] : [-1, 1]) {
+      const e = onWall(ctx, b.thing, x, y, d.uy * hand, d.ux * hand, reach, deep);
+      if (e) return e;
+    }
+  }
+  return undefined;
+}
+
+function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number, deep: number): Entity | undefined {
   if (s.deep !== undefined && deep < s.deep) return;
   if (s.shallow !== undefined && deep >= s.shallow) return;
   if (s.under && !(h.site !== undefined && s.under.includes(h.site))) return;
@@ -118,13 +175,6 @@ function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number, deep: numbe
     const side = SIDES[(n * 7 + Math.floor(h.roll * 8)) % 4] ?? SIDES[0];
     const along = Math.round((rx - 0.5) * 2 * ((side[0] !== 0 ? h.hy : h.hx) - 1));
     return onWall(ctx, s.thing, x + (side[0] === 0 ? along : 0), y + (side[1] === 0 ? along : 0), side[0], side[1], Math.max(h.hx, h.hy) + 2, deep);
-  } else if (s.at === 'door') {
-    // Out past the door it works, on the corridor's middle line, a few steps beyond it.
-    if (!door) return;
-    const out = 2 + Math.floor(ry * 3);
-    x = door.x + door.ux * out + 0.5;
-    y = door.y + door.uy * out + 0.5;
-    if (latticeSpot(seed, Math.floor(x), Math.floor(y)) !== 'corridor') return;
   } else if (s.at === 'path') {
     // Out along one of the hall's corridors, a few steps past its mouth, on the corridor's middle line.
     const side = SIDES[Math.floor(rx * 4)] ?? SIDES[0];

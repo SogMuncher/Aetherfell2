@@ -22,14 +22,14 @@ import { type Roster, joinPlayer, leavePlayer, parkPlayers, takeInput } from './
 import { meleeSystem } from './melee';
 import { putActive, swapRealm, takeActive } from './world/realms';
 import { type Crossing, arrive, checkWipe, travel } from './travel';
-import { type RealmPack, worldOfPack } from './persistence/realmPack';
+import { type RealmPack, landOf, worldOfPack } from './persistence/realmPack';
 import { playerSystem } from './player';
 import { rpgSystem } from './rpg';
 import { craftSystem, skyWay } from './craft';
 import { groundWay, placeSystem } from './places';
 import { groupSystem } from './groupSystem';
 import { foresee } from './foresight';
-import { barkSystem, newsSystem, socialSystem } from './social';
+import { barkSystem, newsSystem, scoreSystem, socialSystem } from './social';
 import { statusSystem } from './statuses';
 import { pressTrails } from './trails';
 import { burnHeld } from './heldReact';
@@ -133,6 +133,7 @@ export class Simulation {
       (ctx) => groupSystem(ctx, GROUP_WAYS),
       socialSystem,
       newsSystem,
+      scoreSystem,
       placeSystem,
       barkSystem,
       turnSystem,
@@ -212,6 +213,7 @@ export class Simulation {
     putActive(state, pack.realm, w.world);
     state.asleep = new Map(w.asleep);
     Object.assign(state.absent, w.absent);
+    Object.assign(state, landOf(pack, pack.realm));
     delete state.catchUp;
     this.settle();
   }

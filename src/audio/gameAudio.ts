@@ -58,6 +58,9 @@ export class GameAudio {
   /** 1 normally, 0 while faded out in the background. */
   private presence = 1;
 
+  /** 0 while no world is seen (title page, cover): only music plays. Eases to 1 as the picture comes. */
+  private heard = 0;
+
   /** Must be called from a user gesture (browser autoplay rules). */
   start(): void {
     if (this.e) {
@@ -71,9 +74,9 @@ export class GameAudio {
     }
     const e = this.e;
     e.master.gain.value = this.volume * MASTER_TRIM * this.presence;
-    e.sfx.gain.value = this.mix.effects;
-    e.sfxEcho.gain.value = this.mix.effects;
-    e.amb.gain.value = 0.9 * this.mix.ambience;
+    e.sfx.gain.value = this.mix.effects * this.heard;
+    e.sfxEcho.gain.value = this.mix.effects * this.heard;
+    e.amb.gain.value = 0.9 * this.mix.ambience * this.heard;
     this.ambience = new Ambience(e, (x, y, d) => this.at(x, y, d, undefined, 0.6), (o) => this.voiceOf(o), (x, y, z) => this.pin(x, y, z, 0.5));
     try {
       const musicOut = e.ctx.createGain();
@@ -112,17 +115,24 @@ export class GameAudio {
     this.applyLevels();
   }
 
-  private applyLevels(): void {
+  /** The world's sounds rise with its picture (true) or hush under the cover (false). */
+  setWorldHeard(on: boolean): void {
+    if (this.heard === (on ? 1 : 0)) return;
+    this.heard = on ? 1 : 0;
+    this.applyLevels(on ? 0.4 : 0.05);
+  }
+
+  private applyLevels(ease = 0.05): void {
     const e = this.e;
     if (!e) return;
     const t = e.now;
     e.master.gain.setTargetAtTime(this.volume * MASTER_TRIM * this.presence, t, 0.15);
-    e.sfx.gain.setTargetAtTime(this.mix.effects, t, 0.05);
-    e.sfxEcho.gain.setTargetAtTime(this.mix.effects, t, 0.05);
-    e.amb.gain.setTargetAtTime(0.9 * this.mix.ambience, t, 0.05);
+    e.sfx.gain.setTargetAtTime(this.mix.effects * this.heard, t, ease);
+    e.sfxEcho.gain.setTargetAtTime(this.mix.effects * this.heard, t, ease);
+    e.amb.gain.setTargetAtTime(0.9 * this.mix.ambience * this.heard, t, ease);
   }
 
-  /** Console helpers: `aetherfellMusic.status()`, `.play('battle')`, `.follow()`, `.feed('depth', 1, 30)`, `.cue('parry')`, `.volume(0.5)`, `.sounds()`. */
+  /** Console helpers: `gameMusic.status()`, `.play('battle')`, `.follow()`, `.feed('depth', 1, 30)`, `.cue('parry')`, `.volume(0.5)`, `.sounds()`. */
   private exposeConsole(): void {
     const m = this.music;
     if (!m || typeof window === 'undefined') return;
@@ -150,7 +160,7 @@ export class GameAudio {
         m.setVolume(v);
       },
     };
-    (window as unknown as { aetherfellMusic: typeof api }).aetherfellMusic = api;
+    (window as unknown as { gameMusic: typeof api }).gameMusic = api;
   }
 
   /** Where a point is from the listener's head: metres right, up and ahead, and how far. No height = level with the listener. */

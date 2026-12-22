@@ -1,4 +1,5 @@
 // Brain behaviours for living through a fight: mending (a healing draught from the bag, or rest), taking cover out of sight, luring a foe over a trap, giving up
+import { markScore } from '../scoreMarks';
 import type { BehaviourDef, Entity, Vec2 } from '../../types';
 import { bagOf, countItem, removeItem } from '../../types';
 import { itemDef, sway, thingDef } from '../../content';
@@ -169,6 +170,7 @@ export function giveUp(s: Senses, b: Def<'yield'>): boolean {
     me.actor.crouch = false;
     ai.defiant = true;
     if (to) sway(ctx.state.factions, ctx.content.rules.people.remember, me, to, b.grateful);
+    if (to) markScore(ctx, me, to, ctx.content.scores.spared);
     return false;
   }
   if (me.hp >= me.maxHp * b.below) {
@@ -189,6 +191,7 @@ export function giveUp(s: Senses, b: Def<'yield'>): boolean {
   const a = me.actor;
   const drop = [];
   if (a.weapon) drop.push({ id: a.weapon, count: 1 });
+  if (a.weapon) ai.lost = a.weapon;
   a.weapon = null;
   const coin = ctx.content.rules.currency;
   const purse = Math.floor(countItem(bagOf(me), coin) * b.purse);

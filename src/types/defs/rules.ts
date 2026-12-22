@@ -159,10 +159,10 @@ export interface RulesDef {
    */
   splash: { fall: number; wade: number; step: number; full: number };
   /**
-   * Films (wet, blood) settle every `every` ticks. On open water they soak away `thin` times faster; one that lies on
+   * Films (wet, blood) settle every `every` ticks, the land's chunks in `shares` turns within it. On open water they soak away `thin` times faster; one that lies on
    * water is carried `carry` of the way per metre of current (at most `most` a step) and spreads `spread` to each side.
    */
-  films: { every: number; thin: number; carry: number; most: number; spread: number };
+  films: { every: number; shares: number; thin: number; carry: number; most: number; spread: number };
   /** A body that bleeds spills `perDamage` blood (coat amount) per point of damage, at most `most`, under it. */
   bleed: { perDamage: number; most: number };
   /** Running water (types/water.ts): physics, the water's picture and its spray all read it. */
@@ -178,10 +178,11 @@ export interface RulesDef {
   /** `gather`: metres from home at which a gathering place draws a person a half as strongly (crowds spread over a city's squares). */
   /** `warm`: a city's plan is worked out while the party is within this many metres of its edge. */
   sites: { fill: number; keep: number; stage: number; gather: number; warm: number };
-  /** World ground loaded ahead of need: every chunk within `ahead` chunks of a traveller, nearest first, built `rows`
+  /** Ground further than `keep` chunks from every traveller is forgotten when nothing lasting changed on it, and the weather's
+   * films there are let go. World ground is loaded ahead of need: every chunk within `ahead` chunks of a traveller, nearest first, built `rows`
    * tile rows a step (a chunk is about 65) after the land's costly pieces under it (ways, city plans; one a step),
    * so neither a step nor a frame (drawing reads only loaded ground) ever builds much at once. */
-  chunks: { ahead: number; rows: number; lead: number };
+  chunks: { keep: number; ahead: number; rows: number; lead: number };
   /**
    * Hired hands (sim/social/party.ts): a day's wage is `base` + `perLevel` for each skill level past the first; they ask
    * `days` of it to join (less as they warm to you, by `regard`), then a day's at each dawn from whoever hired them.
@@ -200,8 +201,8 @@ export interface RulesDef {
    * (they still walk every tick). `rest`: a still thing lying on its floor (not a creature) is looked at once every
    * `rest` ticks, staggered, so a city's thousands of pots and chairs cost almost nothing until something moves them. */
   lod: { pace: readonly (readonly [number, number])[]; rest: number; paths: number };
-  /** Where crafts keep their cells in the 3D layer (a quiet corner nobody walks to), one box every `spacing` m along x. */
-  /** Crafts' cells live at the dock, in slots `spacing` apart, `row` to a row. */
+  /** Crafts keep their cells at the dock (a quiet corner of the 3D layer nobody walks to), in slots `spacing` apart, `row` to a row.
+   * All of these are whole bricks (16 m), so a hull is copied in brick by brick. */
   crafts: { dock: { x: number; y: number; z: number }; spacing: number; row: number };
   /** Co-op (seconds): a friend silent for `timeout` is let go (plus `loadGrace` just after joining, while their
    * world builds); a guest waits `joinWait` for the host's world and, once playing, tries `retries` times to rejoin. */
@@ -254,7 +255,7 @@ export interface RulesDef {
    * coming for you wakes you (or forbids lying down); you rise as a new part of the day starts with rest need at most `rested`, or after
    * `most` hours. While every traveller in a world lies down it runs up to `speed` steps per real step, at most `budget` ms of a frame.
    */
-  rest: { rough: Effect[]; near: number; rested: number; most: number; speed: number; budget: number };
+  rest: { /** Share of health at which hunger, cold or thirst wakes a sleeper. */ ail: number; rough: Effect[]; near: number; rested: number; most: number; speed: number; budget: number };
   pace: PaceRules;
   /**
    * What worn gear costs, by its weight over the body's carry limit (strong bodies bear it better): that share times

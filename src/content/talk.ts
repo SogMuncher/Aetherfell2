@@ -168,6 +168,7 @@ export const TALK: TalkDef = {
     point: '{who} is the one you want.',
     paidFor: 'Generous of you. {who} is square with the watch.',
     pointed: 'Is that so? Then we will have a word with {who}.',
+    known: 'We know. We are looking for {who}.',
     paid: 'That squares it. Mind yourself from now on.',
     broke: 'You have not got it. Find it, and quickly.',
     owe: ' You owe the watch {fine} silver, and we have not forgotten.',
@@ -176,6 +177,7 @@ export const TALK: TalkDef = {
     unseen: 'Nobody saw it happen.',
     fight: ['Then you answer for it!', 'Time is up.', 'Right. The hard way.'],
   },
+  order: { again: 'My hands are shaking. I will begin it again, never fear.', back: 'I cannot finish it here. Take your silver back.' },
   trade: {
     sell: { ask: 0.3, regard: 0.25, need: 0.2 },
     buy: { pay: 0.4, regard: 0.15, favoured: 0.3, need: 0.4, most: 1 },

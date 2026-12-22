@@ -111,7 +111,7 @@ function freezeFilms(ctx: SimContext, x: number, y: number, z: number): boolean 
   const { matter } = ctx;
   const inf = matter.info(x, y, z);
   const open = inf && !inf.liquid && inf.meltsInto === undefined;
-  const weather = open ? matter.wetness(x, y, z) - matter.get('wet', x, y, z) - matter.get('frost', x, y, z) : 0;
+  const weather = open ? matter.wetness(x, y, z) - matter.get('wet', x, y, z) - matter.get('frost', x, y, z) - matter.get('snow', x, y, z) : 0;
   let froze = false;
   for (const s of SHOWN_STATES) {
     const look = ctx.content.matterStates[s];

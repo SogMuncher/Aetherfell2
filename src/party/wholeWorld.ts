@@ -1,7 +1,7 @@
 // The party's whole world for the save: the save host's own, with every realm its friends run as last heard of
 import type { Departure, Entity, RealmWorld, SimState } from '../types';
 import { Simulation } from '../sim';
-import { type RealmPack, readRealmPack, worldOfPack } from '../sim/persistence/realmPack';
+import { type RealmPack, landOf, readRealmPack, worldOfPack } from '../sim/persistence/realmPack';
 import type { Runner } from './runner';
 
 /** What the save host's desk works on: the game's world (main.ts may swap it for another) and our own player id. */
@@ -20,6 +20,7 @@ export function wholeWorld(state: SimState, runners: readonly Runner[], moving: 
   const stash: Record<string, RealmWorld> = { ...state.stash };
   const absent: Record<string, Entity> = { ...state.absent };
   const shared = { factions: state.factions, journal: state.journal, quests: state.quests, nextQuestId: state.nextQuestId, homes: state.homes ?? [] };
+  let land: ReturnType<typeof landOf> = {};
   for (const r of runners) {
     if (r.realm === state.realm) continue;
     const p: RealmPack | null = (r.copy.n > 0 ? r.copy.pack(shared) : null) ?? readRealmPack(r.start);
@@ -27,11 +28,12 @@ export function wholeWorld(state: SimState, runners: readonly Runner[], moving: 
     const w = worldOfPack(p, (seed, cx, cy, realm) => Simulation.regenChunk(seed, cx, cy, realm), () => Simulation.newVolume());
     for (const [, list] of w.asleep) w.world.entities.push(...list);
     stash[r.realm] = w.world;
+    land = { ...land, ...landOf(p, r.realm) };
     Object.assign(absent, w.absent);
     waitAt(absent, stash[r.realm], [...(r.order?.arrive ?? []), ...r.queued]);
   }
   waitAt(absent, null, moving);
-  return { ...state, stash, absent };
+  return { ...state, stash, absent, ...land };
 }
 
 /** Travellers not yet set down: their characters wait at the way they took, in the realm it leads to (with what came). */

@@ -4,14 +4,15 @@ import type { ItemStack } from './items';
 import type { Vec2 } from './math';
 import type { Entity } from './entities';
 import type { SimContext } from './state';
+import type { ColdCamp } from './scores';
 
 /**
  * One kind of journey a group makes. Its needs pick it (the one that eases the most pressing ones), it decides where
  * they go, and once there they stay a while and those needs are eased.
  */
 export interface JourneyDef {
-  /** A known place of one of `sites` (not the one they are at), their own home, or another group (`prey`). */
-  to: 'place' | 'home' | 'prey';
+  /** A known place of one of `sites` (not the one they are at), their own home, another group (`prey`), or where they last heard the traveller they have a score with was (`quarry`). */
+  to: 'place' | 'home' | 'prey' | 'quarry';
   sites?: readonly SiteId[];
   /** Kinds of group it hunts, for `to: 'prey'`. */
   prey?: readonly string[];
@@ -46,6 +47,14 @@ export interface JourneyDef {
   cargo?: { goods: readonly ItemId[]; stacks: readonly [number, number]; count: readonly [number, number] };
   /** Days apart: no two groups on this journey bound for one place at once, nor one where its `note` was left fewer than this many days ago. */
   apart?: number;
+  /** Asks after the traveller they have a score with: only someone who wants it settled goes, and there they learn what the place's folk know (sim/rivals.ts). */
+  asks?: true;
+  /** Makes camp where it stops: that is its home from then on. */
+  camps?: true;
+  /** Earns silver at odd jobs there, and spends it on arms against how their traveller fights (sim/rivalArms.ts). */
+  arms?: true;
+  /** Wounds close over the stay. */
+  heals?: true;
   /** Goes where most folk are: bigger places weigh more against distance (by area). */
   draw?: true;
   /** Goes for silver: places weigh by their wealth (stores' silver against what they were founded with). */
@@ -106,6 +115,8 @@ export interface GroupDef {
   ship?: GroupShipDef;
   /** It takes travellers along for this much silver a kilometre (sim/social/passage.ts). */
   fare?: number;
+  /** One person who got away from a traveller (`Group.person`), not a band of its `member`s: they carry its `writ`, and leave a cold camp behind. */
+  lone?: true;
 }
 
 export type GroupStage = 'out' | 'there';
@@ -164,6 +175,10 @@ export interface Group {
   ahead?: { id: string; to: Vec2; target?: number };
   /** Ticks it has waited at this stop for a fare to come. */
   held?: number;
+  /** A `lone` group far off: the very person, kept whole (about for real, they are in the world). */
+  person?: Entity;
+  /** Camps it has left (newest last), until a traveller comes by them. */
+  camps?: ColdCamp[];
   /** Gone: a new group of its kind takes its place at `end`. */
   lost?: boolean;
 }
