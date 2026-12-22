@@ -24,6 +24,8 @@ export type SimEvent =
   | { type: 'strike'; /** Who swung. */ source: number; x: number; y: number; z: number; tile: number; material: string; weapon: DamageKind; power: number; recoil: boolean }
   | { type: 'tileBroken'; x: number; y: number; tile: number; z?: number; by?: number }
   | { type: 'death'; entity: number; def: ThingId; x: number; y: number }
+  /** Someone gave up to `by`, or got clear of them badly hurt and has had enough (`raid`: it was on a raid). */
+  | { type: 'beaten'; entity: number; def: ThingId; x: number; y: number; by: number; how: 'yielded' | 'fled'; raid?: true }
   | { type: 'spellCast'; entity: number; spell: SpellId; x: number; y: number }
   | { type: 'spellBurst'; spell: SpellId; x: number; y: number; z: number }
   /** A beam drawn from the caster's hand to where it struck (render only; the burst there is its own event). */

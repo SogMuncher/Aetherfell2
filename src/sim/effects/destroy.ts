@@ -25,12 +25,13 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   e.dead = true;
   ctx.emit({ type: 'death', entity: e.id, def: e.def, x: e.pos.x, y: e.pos.y });
   if (!e.actor) ctx.emit({ type: 'propBroken', def: e.def, x: e.pos.x, y: e.pos.y });
-  // Thrown things credit whoever threw them; a death with no blow (bleeding out, burning, poison) credits whoever last hurt it.
+  // Thrown things credit whoever threw them; one burning credits whoever lit that fire; any other death with no blow (bleeding out, poison) credits whoever last hurt it.
   const killer = src ? (src.thrownBy ?? src.id) : -1;
-  state.queues.kills.push({ killer: killer >= 0 ? killer : (e.actor?.lastAttacker ?? -1), def: e.def, victim: e.id });
+  const lit = !src && (e.status.burning ?? 0) > 0 && e.litBy !== e.id ? e.litBy : undefined;
+  state.queues.kills.push({ killer: killer >= 0 ? killer : (lit ?? e.actor?.lastAttacker ?? -1), def: e.def, victim: e.id, ...(lit !== undefined ? { burnt: true as const } : {}) });
   const od = def.onDestroy;
   const area = (radius: number, effects: readonly Effect[]): void => {
-    state.queues.effects.push({ target: { kind: 'area', x: e.pos.x, y: e.pos.y, z: e.z, radius }, effects, source: src?.id ?? null, from: { x: e.pos.x, y: e.pos.y }, exclude: e.id });
+    state.queues.effects.push({ target: { kind: 'area', x: e.pos.x, y: e.pos.y, z: e.z, radius }, effects, source: src?.id ?? null, from: { x: e.pos.x, y: e.pos.y }, exclude: e.id, ...(!src && e.litBy !== undefined ? { lit: e.litBy } : {}) });
   };
   if (od?.effects?.length) area(od.radius ?? 1, od.effects);
   // Whatever was burning leaves its fire behind (an oil barrel bursts into a pool of flame).

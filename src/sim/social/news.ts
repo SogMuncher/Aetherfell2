@@ -15,7 +15,8 @@ import { placeBy } from '../scoreMarks';
 export const newsSystem: SimSystem = (ctx: SimContext) => {
   const { state } = ctx;
   const seen = (did: string, doer: Entity | undefined, whom: Entity | undefined, at = whom?.pos): void => witness(ctx, did, doer, whom, at);
-  for (const k of state.queues.kills) seen('killed', state.entities.get(k.killer), state.entities.get(k.victim));
+  // Nobody can tell who lit a fire once they are far from it.
+  for (const k of state.queues.kills) if (!k.burnt || byIt(ctx, k)) seen('killed', state.entities.get(k.killer), state.entities.get(k.victim));
   for (const ev of ctx.heard) {
     // A home's owner may be away: their kept character stands in for them.
     if (ev.type === 'stole') seen('stole', state.entities.get(ev.entity), state.entities.get(state.players[ev.owner] ?? -1) ?? state.absent[ev.owner], ev);
@@ -26,6 +27,13 @@ export const newsSystem: SimSystem = (ctx: SimContext) => {
   lawStep(ctx);
   chatStep(ctx);
 };
+
+/** Whether whoever lit the fire one burned in is still near enough to it to be blamed. */
+export function byIt(ctx: SimContext, k: { killer: number; victim: number }): boolean {
+  const a = ctx.state.entities.get(k.killer)?.pos;
+  const b = ctx.state.entities.get(k.victim)?.pos;
+  return !!a && !!b && Math.hypot(a.x - b.x, a.y - b.y) <= ctx.content.rules.law.see;
+}
 
 /** Takes in a piece of news told by someone: keeps it, and feels differently about the doer by how they feel about the one it was done to. */
 export function hear(ctx: SimContext, o: Entity, n: News): void {

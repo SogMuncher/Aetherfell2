@@ -226,6 +226,8 @@ export interface RulesDef {
    * within `witness` metres; at most `remember` people are remembered (the oldest go first).
    */
   people: { spread: number; hurt: number; saved: number; witness: number; remember: number };
+  /** Below `hurt` of its health and `clear` m from the party it ran from, a creature has had enough and goes `away` m off. */
+  rout: { hurt: number; clear: number; away: number };
   life: LifeRules;
   /** Travellers' hunger, tiredness and cold (off unless the world's switch is on). */
   travel: TravelRules;

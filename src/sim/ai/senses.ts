@@ -190,6 +190,8 @@ export function runFrom(s: Senses, from: Entity, distance: number): true {
 }
 
 export function isEnemy(s: Senses, o: Seen): boolean {
+  // One that has had enough and is leaving starts nothing (sim/routed.ts).
+  if (s.me.ai.beaten && !s.me.ai.yielded && !o.provoked) return false;
   // One who has given up the fight (behaviour `yield`) is no one's foe while it stays down.
   if (o.e.ai?.yielded) return false;
   return o.provoked || (o.e.faction !== s.me.faction && o.feeling < s.brain.hate);

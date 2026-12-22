@@ -6,6 +6,7 @@ import { makeRng } from '../rng';
 import { wealthOf } from '../stores';
 import { keepStores, moveGoods } from './placeGoods';
 import { fell } from '../groupClock';
+import { behind } from '../behind';
 import { aftermath } from './aftermath';
 import { putQuests } from './placeQuests';
 
@@ -24,6 +25,7 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
     return;
   }
   for (const k of state.queues.kills) deathNote(ctx, k.killer, state.entities.get(k.victim));
+  for (const ev of ctx.heard) if (ev.type === 'beaten' && ev.raid) defended(ctx, ev.by, ev);
   aftermath(ctx, (id) => (state.locations[id]?.id === id ? bookFor(ctx, (state.ledger ??= { books: {} }), state.locations[id]) : undefined));
   if (notes.length) {
     const L = (state.ledger ??= { books: {} });
@@ -126,9 +128,17 @@ function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void
     return;
   }
   if (v.ai?.band !== undefined && state.groups) fell(ctx, state.groups, v.ai.band, v.id);
-  if (!v.ai?.raid || !k?.player) return;
+  // One that gave up or ran was thanked for already.
+  if (v.ai?.raid && !v.ai.beaten) defended(ctx, killer, v.pos);
+}
+
+/** A raider dealt with at a place by the party or someone in its pay: the place thanks the traveller behind it. */
+function defended(ctx: SimContext, who: number, at: { x: number; y: number }): void {
+  const { state, content } = ctx;
+  const by = behind(ctx, who)?.player?.name;
+  if (by === undefined) return;
   const R = content.rules.places;
-  const near = state.locations.find((l) => Math.hypot(l.pos.x - v.pos.x, l.pos.y - v.pos.y) < l.radius + R.reach && !!content.sites[l.kind]?.villagers);
+  const near = state.locations.find((l) => Math.hypot(l.pos.x - at.x, l.pos.y - at.y) < l.radius + R.reach && !!content.sites[l.kind]?.villagers);
   if (near) state.queues.places.push({ place: near.id, what: 'defended', by });
 }
 

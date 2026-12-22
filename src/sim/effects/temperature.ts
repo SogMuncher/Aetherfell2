@@ -10,7 +10,7 @@ import { THAWS } from '../../content/matterStates';
  */
 
 /** Adds `degrees` (negative = cold) to a spot, then lets it react. */
-export function warm(ctx: SimContext, x: number, y: number, z: number, degrees: number, by?: number): void {
+export function warm(ctx: SimContext, x: number, y: number, z: number, degrees: number, by?: number, lit?: number): void {
   const { matter } = ctx;
   const inf = matter.info(x, y, z);
   if (!inf) return;
@@ -38,17 +38,17 @@ export function warm(ctx: SimContext, x: number, y: number, z: number, degrees: 
     }
   }
   matter.set('temp', x, y, z, Math.max(-rule.limit, Math.min(rule.limit, Math.round(t + d))));
-  settle(ctx, x, y, z, by);
+  settle(ctx, x, y, z, by, lit);
 }
 
 /** What a spot does at its temperature: burn, freeze, or thaw back. */
-function settle(ctx: SimContext, x: number, y: number, z: number, by?: number): void {
+function settle(ctx: SimContext, x: number, y: number, z: number, by?: number, lit?: number): void {
   const { matter } = ctx;
   const inf = matter.info(x, y, z);
   if (!inf) return;
   const rule = ctx.content.rules.temperature;
   const t = matter.get('temp', x, y, z);
-  if (t >= rule.burns) ignite(ctx, x, y, z, 1, by);
+  if (t >= rule.burns) ignite(ctx, x, y, z, 1, by, by ?? lit);
   if (t <= rule.freezes) {
     // Water turns to ice (a material you can walk on); anything else keeps its material and the films on it freeze over it.
     const swap = inf.freezesInto !== undefined;

@@ -1,4 +1,4 @@
-import { type DamageKind, type Effect, type EffectRequest, GROUND_Z, type SimContext, unpackSpot } from '../../types';
+import { type DamageKind, type Effect, type EffectRequest, GROUND_Z, type SimContext, spotKey, unpackSpot } from '../../types';
 import { warm } from './temperature';
 import { signalSpot } from './links';
 import { gather, gatherStrike, spotYield } from '../../content';
@@ -25,7 +25,7 @@ export function applyToSpot(ctx: SimContext, x: number, y: number, z: number, r:
   for (const eff of r.effects) {
     switch (eff.type) {
       case 'heat':
-        warm(ctx, x, y, z, eff.amount * scale * ctx.content.rules.temperature.perHeat, r.source ?? undefined);
+        warm(ctx, x, y, z, eff.amount * scale * ctx.content.rules.temperature.perHeat, r.source ?? undefined, r.lit);
         break;
       case 'soak': {
         if (matter.get('fire', x, y, z) > 0) {
@@ -133,7 +133,7 @@ export function mendWear(ctx: SimContext): void {
 }
 
 /** Fire needs fuel (or oil) and dryness, wherever it is. Amount below 1 is a chance. */
-export function ignite(ctx: SimContext, x: number, y: number, z: number, amount: number, by?: number): boolean {
+export function ignite(ctx: SimContext, x: number, y: number, z: number, amount: number, by?: number, lit = by): boolean {
   const { state, matter } = ctx;
   const inf = matter.info(x, y, z);
   if (!inf) return false;
@@ -146,7 +146,10 @@ export function ignite(ctx: SimContext, x: number, y: number, z: number, amount:
   if (matter.wetness(x, y, z) > (oil > 0 ? 230 : 140)) return false;
   if (amount < 1 && !ctx.rng.chance(amount)) return false;
   matter.set('fire', x, y, z, oil > 0 ? 200 : 110);
+  // Whoever lit it answers for all it spreads to; a thrown flame may be gone by then, so its thrower is kept.
+  const who = lit === undefined ? undefined : (state.entities.get(lit)?.thrownBy ?? lit);
+  if (who !== undefined) (state.lit ??= new Map()).set(spotKey(x, y, z), who);
+  else state.lit?.delete(spotKey(x, y, z));
   ctx.emit({ type: 'ignited', x, y, z, ...(by !== undefined ? { by } : {}) });
-  void state;
   return true;
 }

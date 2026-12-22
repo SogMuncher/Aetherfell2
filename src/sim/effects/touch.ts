@@ -1,5 +1,5 @@
 // What bodies get from what they stand in or on: one data-driven pass over ground tiles and 3D cells alike
-import { type Entity, GROUND_Z, type SimContext, type TouchDef } from '../../types';
+import { type Entity, GROUND_Z, type SimContext, type TouchDef, spotKey } from '../../types';
 import { airChill, isNight, rainAt, snowShare, thingDef } from '../../content';
 import { heldMeets } from '../heldReact';
 
@@ -35,7 +35,8 @@ export function touchBodies(ctx: SimContext): void {
         continue;
       }
       const r = { target: { kind: 'entity' as const, id: e.id }, effects: row.effects, source: null, from: null };
-      state.queues.effects.push(scale !== 1 ? { ...r, scale } : r);
+      const lit = row.from === 'fire' && spot ? state.lit?.get(spotKey(spot.x, spot.y, spot.z)) : undefined;
+      state.queues.effects.push({ ...r, ...(scale !== 1 ? { scale } : {}), ...(lit !== undefined ? { lit } : {}) });
     }
   }
 }

@@ -2,6 +2,8 @@
 import type { Entity, Location, PlaceEvent, Quest, QuestDef, SimContext } from '../types';
 import { standingOf } from '../types';
 import { fillText, itemDef, kindCount, pluralName, thingDef } from '../content';
+import { groupAt } from './groupClock';
+import { herdLeft, isHerd } from './herds';
 import { goodsOf, storesOf, takeFrom } from './stores';
 
 const note = (ctx: SimContext, text: string): void => {
@@ -12,11 +14,24 @@ const note = (ctx: SimContext, text: string): void => {
 /** Within `near` m of a place's edge. */
 const nearPlace = (l: Location, near: number, x: number, y: number): boolean => Math.hypot(x - l.pos.x, y - l.pos.y) <= l.radius + near;
 
-/** How many of a kind of creature are about a place now (alive, within `near` of its edge). */
+/** How many of a kind of creature are about a place now (alive and not beaten, within `near` of its edge). */
 function about(ctx: SimContext, l: Location, kind: string, near: number): number {
   let n = 0;
-  for (const e of ctx.state.entities.values()) if (e.def === kind && !e.dead && nearPlace(l, near, e.pos.x, e.pos.y)) n++;
+  for (const e of ctx.state.entities.values()) if (e.def === kind && !e.dead && !e.ai?.beaten && nearPlace(l, near, e.pos.x, e.pos.y)) n++;
   return n;
+}
+
+/** Whether none of a kind are left about a place, seen or unseen: none awake or asleep there, no band of them, their stretch of the wild empty. */
+function noneLeft(ctx: SimContext, l: Location, kind: string, near: number): boolean {
+  const { state, content } = ctx;
+  if (about(ctx, l, kind, near) > 0) return false;
+  for (const list of state.asleep.values()) for (const e of list) if (e.def === kind && !e.dead && nearPlace(l, near, e.pos.x, e.pos.y)) return false;
+  for (const g of state.groups?.list ?? []) {
+    if (g.lost || g.live || content.groups[g.kind]?.member !== kind) continue;
+    const at = groupAt(g, state.tick);
+    if (nearPlace(l, near, at.x, at.y)) return false;
+  }
+  return !isHerd(ctx, kind) || herdLeft(ctx, kind, l.pos.x, l.pos.y) < 1;
 }
 
 /**
@@ -96,7 +111,7 @@ export function makeQuest(ctx: SimContext, place: number, key: string, giver: En
 export function questGoal(ctx: SimContext, q: Quest): { goal: string; plural: string } {
   if (q.kind === 'cull') {
     const plural = pluralName(thingDef(ctx.content, q.targetKind));
-    return { goal: `Kill ${q.needed} ${plural}${q.job && ctx.content.quests[q.job]?.near !== undefined ? ` near ${ctx.state.locations[q.targetLocation ?? -1]?.name ?? 'there'}` : ''}`, plural };
+    return { goal: `Deal with ${q.needed} ${plural}${q.job && ctx.content.quests[q.job]?.near !== undefined ? ` near ${ctx.state.locations[q.targetLocation ?? -1]?.name ?? 'there'}` : ''}`, plural };
   }
   if (q.kind === 'fetch') {
     const name = (itemDef(ctx.content, q.targetKind)?.name ?? q.targetKind).toLowerCase();
@@ -108,16 +123,18 @@ export function questGoal(ctx: SimContext, q: Quest): { goal: string; plural: st
   return { goal: `Find ${q.what ?? 'the place'}`, plural: q.what ?? 'the place' };
 }
 
-/** A traveller's kill counts toward the culls it fits (a job about a place: only near it). */
-export function questKill(ctx: SimContext, def: string, victim: Entity | undefined): void {
+/** One the party killed or beat (sim/behind.ts, sim/routed.ts) counts once toward the culls it fits (a job about a place: only near it). */
+export function questCount(ctx: SimContext, def: string, who: number, at: { x: number; y: number } | undefined): void {
   const { state, content } = ctx;
   for (const q of state.quests) {
-    if (q.state !== 'active' || q.kind !== 'cull' || q.targetKind !== def || q.progress >= q.needed) continue;
+    if (q.state !== 'active' || q.kind !== 'cull' || q.targetKind !== def || q.progress >= q.needed || q.counted?.includes(who)) continue;
     const near = q.job ? content.quests[q.job]?.near : undefined;
     const l = state.locations[q.targetLocation ?? -1];
-    if (near !== undefined && l && victim && !nearPlace(l, near, victim.pos.x, victim.pos.y)) continue;
+    if (near !== undefined && l && at && !nearPlace(l, near, at.x, at.y)) continue;
     q.progress++;
-    if (q.progress >= q.needed) note(ctx, `Quest: enough ${pluralName(thingDef(content, q.targetKind))} are dead. Return to ${q.giverName}.`);
+    (q.counted ??= []).push(who);
+    if (q.progress >= q.needed) note(ctx, `Quest: enough ${pluralName(thingDef(content, q.targetKind))} are dealt with. Return to ${q.giverName}.`);
+    else for (const id of Object.values(state.players)) ctx.emit({ type: 'notice', player: id, text: `${q.title}: ${q.progress} of ${q.needed}` });
   }
 }
 
@@ -131,7 +148,7 @@ export function giverGone(ctx: SimContext, id: number): void {
 }
 
 /**
- * The checks that are not kills: a fetch counts the most any traveller carries (handed over when reporting back), an
+ * The checks that are not kills: a cull is done once none are left about, a fetch counts the most any traveller carries (handed over when reporting back), an
  * explore is done once a place of its kind is found after it was taken on, an escort when its caravan reaches its stop
  * with a traveller by, a find when a traveller reaches the spot. Also lets a fallen bag's mark go once it is emptied.
  */
@@ -147,6 +164,18 @@ export function questProgress(ctx: SimContext): void {
         if (inv) most = Math.max(most, kindCount(content, inv, q.targetKind));
       }
       q.progress = Math.min(q.needed, most);
+    } else if (q.kind === 'cull' && q.progress > 0 && q.progress < q.needed) {
+      // The party had a hand in it and none are left about (looked for by someone who is there): the job is done.
+      const near = q.job ? content.quests[q.job]?.near : undefined;
+      const l = state.locations[q.targetLocation ?? -1];
+      const there = near !== undefined && !!l && state.realm === 'overworld' && Object.values(state.players).some((id) => {
+        const p = state.entities.get(id);
+        return !!p && nearPlace(l, near, p.pos.x, p.pos.y);
+      });
+      if (!there || !l || near === undefined || !noneLeft(ctx, l, q.targetKind, near)) continue;
+      q.progress = q.needed;
+      note(ctx, `Quest: no ${pluralName(thingDef(content, q.targetKind))} are left about ${l.name}. Return to ${q.giverName}.`);
+      continue;
     } else if (q.kind === 'explore' && q.progress < q.needed) {
       const since = q.since ?? 0;
       if (state.locations.some((l) => l.kind === q.targetKind && l.discovered && (l.discoveredAt ?? -1) >= since)) q.progress = q.needed;

@@ -177,6 +177,7 @@ export const RULES: RulesDef = {
   factions: { player: 'party', folk: 'village', default: 'wild' },
   sheet: { stamina: 100, mana: 60, stats: { might: 5, grace: 5, will: 5 } },
   people: { spread: 0.2, hurt: 0.35, saved: 0.25, witness: 16, remember: 12 },
+  rout: { hurt: 0.5, clear: 10, away: 300 },
   gather: { toolStrike: 3, toolWear: 0.15, without: 0.34, perLevel: 0.08, xp: 4, grade: 0.15 },
   carry: { base: 30, perMight: 4, perLabour: 3, xp: 0.06 },
   footing: { firm: 0.25, grip: 1.9, mud: 0.6, wade: 0.45 },

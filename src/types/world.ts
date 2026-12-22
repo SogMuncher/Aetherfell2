@@ -70,6 +70,8 @@ export interface Quest {
   targetLocation: number | null;
   needed: number;
   progress: number;
+  /** Cull: the creatures already counted (beaten, then killed: once). */
+  counted?: number[];
   state: QuestState;
   reward: number;
 }

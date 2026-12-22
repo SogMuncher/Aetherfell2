@@ -206,12 +206,17 @@
   with folk about keeps up to `open` quests (`PlaceBook.quests`): its newest fresh unasked log event a row's `on` takes up
   first, else a standing job from one of its folk whose turn has come (`PlaceBook.asked`, every `every` days, sooner by the
   party's best standing there), only while the world shows the need: a cull's creature alive within `near` m of the place
-  (kills count only there), a fetch's goods short in the store (all fetched goods go to the store), an explore's place
+  (kills count only there; once the party had a hand in it and none are left about, awake, asleep or in a band, it is done), a fetch's goods short in the store (all fetched goods go to the store), an explore's place
   unfound. Pay from the purse: reward + `each` a head (by foe hp) or portion, x (1 + `liked` x standing). Untaken for `stale`
   days or done: dropped. The journal row names the giver's place and the where-words; the compass marks each active
   quest's spot (find) or the asking town, and `player.fell` (a fallen bag, `dropBag`) until that bag is emptied.
   Rumours: a person keeps `npc.told` keys and tells each once (one journal line, practice only for new answers).
   Checks: `eventQuestSmoke.ts`, `jobSmoke.ts`.
+- Credit: `sim/behind.ts` says which traveller is behind a deed (own hand, throw, a hired hand's). A fire remembers who lit it as
+  it spreads (`state.lit`, `EffectRequest.lit`, `Entity.litBy`): who burns in it is that one's kill (folk blame it only on someone
+  within `law.see`). Beaten counts like killed, once a creature (`Quest.counted`): giving up (`yield`), or running below
+  `rules.rout.hurt` health and getting `clear` (`sim/routed.ts`, event `beaten`); those leave their raid and band and walk away
+  (`ai.beaten`: they start nothing more). The place's `defended` thanks follow the same credit. Check: `creditSmoke.ts`.
 - Guilds (`content/guilds.ts`, `sim/guilds.ts`): its members are the folk of its `roles`; one takes you in (talk option)
   at `join.standing` in their place for `join.fee` (into the store). `player.guilds[id]` points: jobs done for a member
   add `per` x reward/10, judged deeds in `against` take off (below 0: thrown out); ranks by `at`. Rank is felt as
