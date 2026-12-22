@@ -31,21 +31,22 @@ const DECK_THINGS: Record<ThingId, ThingDef> = {
 };
 
 /** A ship: its hull is cells of the 3D layer flown as one frame; from afar its picture (`<id>Far`) stands in for them, seen out to 1.5 km. */
-const ship = (id: string, name: string, craft: CraftDef, far = 1500): ThingDef => ({
+const ship = (id: string, name: string, craft: CraftDef, far = 1500, worth = 0): ThingDef => ({
   name,
   body: { radius: 1, height: 1, mass: 5000, solid: false, ghost: true },
   material: 'wood',
   craft,
   sprite: `${id}Far`,
   far,
+  ...(worth ? { worth } : {}),
 });
 
 /** What works a boat: oars, tiller, bucket, cleat, mending chest, and the lines over her side and up her mast. */
 const BOAT_THINGS: Record<ThingId, ThingDef> = {
-  rowboat: ship('rowboat', 'rowboat', ROWBOAT, 400),
-  smack: ship('smack', 'fishing smack', SMACK, 1200),
-  longship: ship('longship', 'longship', LONGSHIP),
-  seaCog: ship('seaCog', 'trading cog', SEA_COG),
+  rowboat: ship('rowboat', 'rowboat', ROWBOAT, 400, 60),
+  smack: ship('smack', 'fishing smack', SMACK, 1200, 240),
+  longship: ship('longship', 'longship', LONGSHIP, 1500, 600),
+  seaCog: ship('seaCog', 'trading cog', SEA_COG, 1500, 1200),
   oars: {
     ...deck('oars', 'oars', 0.6),
     // Pulling is hard work: a strong back rows long, a tired one drifts. A/D pull harder on one side.
@@ -82,6 +83,10 @@ const BOAT_THINGS: Record<ThingId, ThingDef> = {
     chain: 26,
     sprite: 'boatAnchor',
   },
+  /** Boats tie up here (sim/craft/mooring.ts): a rope runs from it to whichever lies at it. */
+  mooringPost: { name: 'mooring post', body: { radius: 0.2, height: 0.7, mass: 90, solid: false, anchored: true }, material: 'wood', moors: { reach: 7 }, links: { art: 'ropeTwist', every: 0.12 }, sprite: 'mooringPost' },
+  /** Down a pier's side into the water: the way back up for whoever fell in, or lies below in a boat. */
+  pierLadder: { name: 'pier ladder', body: { radius: 0.3, height: 0.3, mass: 40, solid: false, anchored: true }, material: 'wood', chain: 6, links: { art: 'ladderRung', every: 0.3 }, sprite: null },
   /** Hung over a boat's side into the water: how a swimmer gets back aboard. */
   boatLadder: { name: 'boarding ladder', body: { radius: 0.3, height: 0.3, mass: 6, solid: false, anchored: true }, material: 'wood', chain: 6, links: { art: 'ladderRung', every: 0.3 }, sprite: null },
   /** Ropes from a ship's side up to her masthead, stepped to climb: from up there you see far. */

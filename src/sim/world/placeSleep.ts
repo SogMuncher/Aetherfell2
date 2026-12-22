@@ -8,6 +8,7 @@
  * where their routine has them now. `asleep` is only an index: saves and realm changes put the sleepers back first.
  */
 import type { Entity, SimContext, Vec2 } from '../../types';
+import { bareCraft } from '../../types';
 import { errandRealm, growNeeds, hauntNow, thingDef, ticksPerHour } from '../../content';
 import { errandAt, retime } from './errandWay';
 import { meetScene, roadCart } from './errandScene';
@@ -136,6 +137,15 @@ export function sleepFarPlaces(ctx: SimContext, players: readonly Entity[]): voi
   }
   if (!slept.size) return;
   for (const e of state.entities.values()) if (e.heldBy !== null && slept.has(e.heldBy)) slept.add(e.id);
+  // A boat goes without its hull and fittings: they are laid afresh when anyone comes back to it.
+  for (const e of state.entities.values()) if (e.ride && slept.has(e.ride.craft)) state.entities.delete(e.id);
+  for (const e of state.entities.values()) if (e.tether?.craft !== undefined && slept.has(e.tether.craft)) state.entities.delete(e.id);
+  for (const id of slept) {
+    const e = state.entities.get(id);
+    if (!e?.craft || e.craft.bare) continue;
+    state.volume.dropFrame(id);
+    e.craft = bareCraft(e.angle, e.craft.moor);
+  }
   // An errand's cart goes with its puller and is loaded afresh when they are met on the road again.
   for (const e of state.entities.values()) {
     const by = e.towedBy !== undefined ? state.entities.get(e.towedBy) : undefined;

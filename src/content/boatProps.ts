@@ -100,7 +100,15 @@ const BOAT_ANCHOR = prop([
   }),
 ]);
 
-export const BOAT_PROPS: Record<ArtId, ArtDef> = { sheets: SHEETS, bailer: BAILER, anchorCleat: CLEAT, mendChest: MEND_CHEST, boatAnchor: BOAT_ANCHOR };
+/** A mooring post: a tarred oak pile, a collar of iron and two turns of rope round it. */
+const MOORING_POST: ArtDef = prop([
+  { shape: 'drum', at: [0, 0.34, 0], size: [0.13, 0.34, 0.13], color: 'tar', surface: 'wood' },
+  { shape: 'drum', at: [0, 0.7, 0], size: [0.15, 0.03, 0.15], color: 'dark', surface: 'wood' },
+  { shape: 'drum', at: [0, 0.6, 0], size: [0.14, 0.025, 0.14], color: 'iron', surface: 'metal' },
+  ...[0.38, 0.45].map((y): ArtPart => ({ shape: 'drum', at: [0, y, 0], size: [0.16, 0.03, 0.16], color: 'rope', surface: 'cloth' })),
+]);
+
+export const BOAT_PROPS: Record<ArtId, ArtDef> = { sheets: SHEETS, bailer: BAILER, anchorCleat: CLEAT, mendChest: MEND_CHEST, boatAnchor: BOAT_ANCHOR, mooringPost: MOORING_POST };
 for (let i = 0; i < STROKES; i++) BOAT_PROPS[`oars${i}`] = oars(i / STROKES);
 for (let i = 0; i < GAUGE; i++) BOAT_PROPS[`tiller${i}`] = tiller(((i / (GAUGE - 1)) * 2 - 1) * -40);
 BOAT_PROPS.oars = BOAT_PROPS.oars0 as ArtDef;

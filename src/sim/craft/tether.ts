@@ -1,7 +1,7 @@
 // Chains from a loose thing to a point aboard a craft (the anchor's): never longer than the chain; lying still on the ground it holds the craft; a call or winch winds it in
 import type { CraftDef, Entity, SimContext } from '../../types';
 import { thingDef } from '../../content';
-import { aboard } from './craftMotion';
+import { aboard } from '../hullRoom';
 
 /**
  * Each tick, after the crafts have worked out their speed and before they move: every chained thing learns where its

@@ -38,6 +38,51 @@ export interface Span {
   capLow: boolean;
   /** A crossing at a slant: the deck is skewed, its sides running `k` metres across per metre along (|k| <= 1) from `at` along. Absent: square. */
   turn?: Turn;
+  /** Where boats tie up along a pier: gaps in its rail, two cells wide from `at`, with a post in the first (sim/world/moorings.ts). */
+  moors?: readonly Moor[];
+  /** Water dug out round a harbour's piers and on to the deep (kept by the pier that reaches furthest). */
+  basin?: Basin;
+}
+
+/** Boxes in the span's own frame (along from, across from, along to, across to) dug down to `floor` where water already stands at `level`. */
+export interface Basin {
+  boxes: readonly (readonly [number, number, number, number])[];
+  floor: number;
+  level: number;
+}
+
+/** Metres a dug bed takes to rise back to the bed round it. */
+const BANK = 6;
+
+/** The bed at (x, y), `g` before anyone dug there. */
+export function dug(s: Span, x: number, y: number, g: number): number {
+  const b = s.basin;
+  if (!b || g <= b.floor || g >= b.level) return g;
+  const { u, v } = spanLocal(s, x, y);
+  let off = BANK;
+  for (const [u0, v0, u1, v1] of b.boxes) off = Math.min(off, Math.hypot(Math.max(u0 - u, 0, u - u1), Math.max(v0 - v, 0, v - v1)));
+  const t = 1 - off / BANK;
+  return g + (b.floor - g) * t * t * (3 - 2 * t) * Math.min(1, (b.level - g) / 0.15);
+}
+
+/** The box of everything a span shapes: its deck, and the water dug for it. */
+export function reachBox(s: Span): { x0: number; y0: number; x1: number; y1: number } {
+  const o = spanBox(s);
+  for (const [u0, v0, u1, v1] of s.basin?.boxes ?? []) {
+    for (const p of [spanAt(s, u0 - BANK, v0 - BANK), spanAt(s, u1 + BANK, v1 + BANK)]) {
+      o.x0 = Math.min(o.x0, Math.floor(p.x));
+      o.x1 = Math.max(o.x1, Math.ceil(p.x));
+      o.y0 = Math.min(o.y0, Math.floor(p.y));
+      o.y1 = Math.max(o.y1, Math.ceil(p.y));
+    }
+  }
+  return o;
+}
+
+/** A mooring on a pier's edge: off its low side (-1) or high side (1), `at` along it; or across its open end (0), `at` across it. */
+export interface Moor {
+  side: -1 | 0 | 1;
+  at: number;
 }
 
 /** A skew: the ends stay square to the world (so ramps and piers are whole rows of cells), the sides slant. */
@@ -246,7 +291,9 @@ export function buildSpan(volume: Volume, land: Wet, s: Span, box: { x0: number;
       const nl = Math.floor(q.v);
       const off = nl < s.l0 || nl > s.l1;
       if (off) lateral = true;
-      if (off || (nc < s.c0 && s.capLow) || (nc > s.c1 && s.capHigh)) sides.push(r);
+      const end = !off && ((nc < s.c0 && s.capLow) || (nc > s.c1 && s.capHigh));
+      const open = s.moors?.some((m) => (m.side === 0 ? end && (nl === m.at || nl === m.at + 1) : off && (m.side < 0 ? nl < s.l0 : nl > s.l1) && (nc === m.at || nc === m.at + 1)));
+      if ((off || end) && !open) sides.push(r);
     });
     const a = sides[0];
     const b = sides[1];
@@ -269,7 +316,7 @@ export function buildSpan(volume: Volume, land: Wet, s: Span, box: { x0: number;
     // Piers down to the bed: under both sides on a timber bridge, the whole width under an arch bridge (solid up to the springing).
     if (atPier && (L.arches || lateral)) {
       const pier = sh(L.pier ?? 'column');
-      const bed = land.groundAt(x + 0.5, y + 0.5);
+      const bed = dug(s, x + 0.5, y + 0.5, land.groundAt(x + 0.5, y + 0.5));
       for (let z = s.top - 2; z >= s.top - 9 && z + 1 > bed + 0.05; z--) volume.set(x, y, z, L.arches && z === s.top - 2 ? sh('cube') : pier, pole);
     }
   }

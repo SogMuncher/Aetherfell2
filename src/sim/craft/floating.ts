@@ -2,8 +2,9 @@
 import type { CraftDef, Entity, FloatDef, SimContext } from '../../types';
 import { bagOf, swellAt, swellHeight, swellShare, swellWaves, waterCurrent } from '../../types';
 import { stackWeight, thingDef } from '../../content';
-import { aboard } from './craftMotion';
+import { aboard, touch, type Touch } from '../hullRoom';
 import { crash, liftLeft, lostBelow, stormOn } from './craftWreck';
+import { holdMoored, warp } from './mooring';
 import { driveOf, sailStep } from './sail';
 
 const cur = { x: 0, y: 0, rush: 0, drop: 0 };
@@ -25,42 +26,6 @@ function weigh(ctx: SimContext, e: Entity, cd: CraftDef): number {
     kg += stackWeight(bagOf(o)) + stackWeight(o.stored ?? []) + (o.ride ? 0 : thingDef(ctx.content, o.def).body.mass);
   }
   return kg;
-}
-
-interface Touch {
-  /** The highest bottom under the hull, and whether something it cannot ride over (a pier, a wall, ice) is in the way. */
-  g: number;
-  hard: boolean;
-  ice: boolean;
-  x: number;
-  y: number;
-}
-
-/** What the hull would touch, were it at (x, y) turned to `yaw` with its keel at `z`: read every metre round its edge. */
-function touch(ctx: SimContext, cd: CraftDef, f: FloatDef, x: number, y: number, yaw: number, z: number): Touch {
-  const { tiles, state } = ctx;
-  const at = { pos: { x, y }, angle: yaw };
-  const [x0, y0, x1, y1] = f.keel;
-  const nx = Math.ceil(x1 - x0);
-  const ny = Math.ceil(y1 - y0);
-  const t: Touch = { g: -Infinity, hard: false, ice: false, x, y };
-  for (let i = 0; i <= nx; i++) {
-    for (let j = 0; j <= ny; j += i === 0 || i === nx ? 1 : ny) {
-      const p = aboard(at, cd, x0 + ((x1 - x0) * i) / nx, y0 + ((y1 - y0) * j) / ny);
-      const info = tiles.info(p.x, p.y);
-      const ice = info.level && !info.liquid;
-      const g = ice ? tiles.waterLevel(p.x, p.y) : tiles.ground(p.x, p.y);
-      const hard = ice || tiles.blocked(p.x, p.y) || state.volume.rawSolid(p.x, p.y, z + 0.2, z + cd.size[2]);
-      if ((hard && !t.hard) || (g > t.g && !t.hard)) {
-        t.x = p.x;
-        t.y = p.y;
-      }
-      t.hard ||= hard;
-      t.ice ||= ice;
-      t.g = Math.max(t.g, g);
-    }
-  }
-  return t;
 }
 
 /** Tells everyone aboard. */
@@ -87,7 +52,9 @@ export function floatOn(ctx: SimContext, e: Entity, cd: CraftDef, f: FloatDef, g
   const storm = stormOn(ctx, e);
   const gust = 1 + (cd.storm?.push ?? 0) * storm;
   const lvl = tiles.waterLevel(e.pos.x, e.pos.y);
-  const here = touch(ctx, cd, f, e.pos.x, e.pos.y, e.angle, e.z);
+  const tied = c.moor ? holdMoored(ctx, e, cd) : false;
+  // Lying quiet at her post she needs no feeling of the way: the bottom under her is known.
+  const here: Touch = tied && c.moor?.g !== undefined ? { g: c.moor.g, hard: false, ice: false, x: 0, y: 0 } : touch(ctx, cd, f, e.pos.x, e.pos.y, e.angle, e.z);
   const rest = here.g + cd.clearance;
   const wet = tiles.ground(e.pos.x, e.pos.y) < lvl && !here.ice;
   const share = wet ? swellShare(tiles, sea.swell, e.pos.x, e.pos.y) : 0;
@@ -104,6 +71,12 @@ export function floatOn(ctx: SimContext, e: Entity, cd: CraftDef, f: FloatDef, g
   }
 
   const aground = e.z <= rest + 0.03;
+  if (tied) {
+    warp(e, dt, here.g);
+    if (c.moor?.g === undefined) feelWay(ctx, e, cd, f, here, rest);
+    if (!down) fill(ctx, e, cd, f, get, 0, 0);
+    return;
+  }
   sailStep(ctx, e, cd, get, Math.hypot(wind.x, wind.y) * gust, down);
   if (!waterCurrent(tiles, ctx.content.rules.current, e.pos.x, e.pos.y, cur)) cur.x = cur.y = 0;
   const [cos, sin] = [Math.cos(e.angle), Math.sin(e.angle)];

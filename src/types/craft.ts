@@ -171,6 +171,8 @@ export interface CraftData {
   deed?: string;
   /** Only just made (placed by a place, a crew, a builder): its hull and fittings are set up on its first tick. */
   bare?: boolean;
+  /** Tied up at a mooring post: held lying there (its pivot and heading), on bottom `g` once it has come to rest. */
+  moor?: { post: number; x: number; y: number; yaw: number; g?: number };
   /** Where its cells are kept in the 3D layer (store coordinates of its box corner). */
   anchor: { x: number; y: number; z: number };
   vel: Vec2;
@@ -221,4 +223,9 @@ export interface TetherData {
 export interface ControlData {
   v: number;
   by: number | null;
+}
+
+/** The state of a craft only just placed: `craftBuild.ts` lays its hull and fittings on its first tick near anyone. */
+export function bareCraft(yaw: number, moor?: CraftData['moor']): CraftData {
+  return { bare: true, anchor: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null, ...(moor ? { moor } : {}) };
 }

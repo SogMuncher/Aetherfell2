@@ -155,7 +155,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.cooldown = 4;
       const target = pickInFront(ctx, e, 2.6, (o) => {
         const od = thingDef(content, o.def);
-        return (!!od.saddle && o.id !== e.seat && !o.dead) || !!od.talk || !!od.container || !!od.use || !!od.sleep || od.linked?.pull !== undefined || (!!od.portal && !od.portal.walk) || !!od.station || !!od.store || !!o.item || !!o.player;
+        return (!!od.saddle && o.id !== e.seat && !o.dead) || !!od.talk || !!od.container || !!od.use || !!od.sleep || od.linked?.pull !== undefined || (!!od.portal && !od.portal.walk) || !!od.station || !!od.moors || !!od.store || !!o.item || !!o.player;
       });
       // The first thing in the way: a raised tile, or a cell of the 3D layer between your knees and your head.
       let tx = Math.floor(e.pos.x + cos * 1.2);

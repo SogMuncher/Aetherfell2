@@ -1,7 +1,7 @@
 // Flight: an airship's speed, climb and turn from its levers, its fuel, the wind and the thin air, and the ground it must not meet
 import type { CraftDef, Entity, AloftDef, SimContext } from '../../types';
 import { thingDef } from '../../content';
-import { aboard } from './craftMotion';
+import { aboard } from '../hullRoom';
 import { haulIn } from './tether';
 import { crewHelm, steer } from './crewHelm';
 import { broken, crash, falling, holdsUp, stormOn } from './craftWreck';

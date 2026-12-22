@@ -1,6 +1,6 @@
 // BOATS: a hull rides the water by its weight, oars and canvas drive it, the wind's angle and the swell matter, holes and waves fill it, buckets, planks and cloth save it, its anchor holds, shoals and piers stop it
 import { check, failures, world } from './matterKit';
-import { aboard } from '../src/sim/craft/craftMotion';
+import { aboard } from '../src/sim/hullRoom';
 import { sits } from '../src/sim/craft/floating';
 import { CONTENT, thingDef } from '../src/content';
 import type { Entity, InputSnapshot, SimContext, SimEvent } from '../src/types';

@@ -1,7 +1,7 @@
 // Things aboard a craft travel to friends by their place on its deck, so a sailing ship's load costs nothing while it sits still
 import type { Entity } from '../types';
 import { CONTENT, thingDef } from '../content';
-import { aboard } from '../sim/craft/craftMotion';
+import { aboard } from '../sim/hullRoom';
 
 /** A thing bolted to a craft (a wheel, a lever, a lamp): where it stands follows from the craft, so it is not sent. */
 function fixedAboard(e: Entity): boolean {

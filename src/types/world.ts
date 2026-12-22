@@ -31,6 +31,8 @@ export interface Location {
   discoveredAt?: number;
   /** Where its buildings stand, by recipe id (plus 'square'): the spot outside a door. Townsfolk give directions to these. */
   landmarks?: Record<string, Vec2>;
+  /** Its harbour's posts and boats are put out (sim/world/moorings.ts). */
+  moored?: boolean;
   /** Folk seats left out of a save (nothing lasting about them): remade from the seed as the party comes near. */
   dropped?: number[];
   /** Newcomers who took a seat after its last holder died, by seat: they get their own name (sim/places). */

@@ -1,7 +1,7 @@
 // Makes a craft: its hull cells written into a quiet corner of the 3D layer and its fittings set aboard
 import type { Content, CraftDef, Entity, SimContext, ThingId } from '../../types';
 import { thingDef } from '../../content';
-import { aboard } from './craftMotion';
+import { aboard } from '../hullRoom';
 import { crafts, hullOf } from './hullPlan';
 
 /** Builds a craft of this kind at a world spot, facing `yaw`. Its cells live at the dock (rules.crafts) and fly as one frame. */
@@ -18,7 +18,7 @@ export function fitOut(ctx: SimContext, e: Entity, cd: CraftDef): void {
   const a = freeSlot(ctx, e);
   const yaw = e.angle;
   const z = e.z;
-  e.craft = { anchor: a, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null };
+  e.craft = { anchor: a, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null, ...(e.craft?.moor ? { moor: e.craft.moor } : {}) };
   const vol = ctx.state.volume;
   // The slot may have held a bigger ship once: clear room for the biggest kind there is, whole bricks of it (no two slots share one).
   const [lo, hi] = slotRoom(ctx.content);

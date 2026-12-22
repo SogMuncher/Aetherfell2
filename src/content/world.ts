@@ -89,6 +89,8 @@ export const WORLD: WorldGenDef = {
       pier: { deck: 'woodFloor', rail: 'fence', post: 'post', pier: 'post', newel: 'postCorner', length: [10, 20], width: 3 },
       quay: 'cobble',
       piers: [1, 3],
+      channel: { depth: 2.6, width: 18, far: 420 },
+      boats: { taken: 0.8, kinds: { village: [['rowboat', 3], ['smack', 2]], city: [['rowboat', 2], ['smack', 3], ['seaCog', 1]], megacity: [['rowboat', 1], ['smack', 3], ['seaCog', 2]] } },
     },
   },
   far: { rock: [122, 118, 110], steep: 0.78, snow: [228, 234, 244], road: [128, 108, 76] },

@@ -7,7 +7,8 @@ import { REGION_SIZE } from './sites';
 import type { SiteLayout } from './sites';
 import type { Terrain } from './terrain';
 import { waysTouching } from './roads';
-import { buildSpan, corners, deckTop, spanBox } from './decks';
+import { digBasin, planMoors } from './moorings';
+import { buildSpan, corners, deckTop, reachBox, spanBox } from './decks';
 import { buildBanks } from './banks';
 import type { Pt, Span, Wet } from './decks';
 import { streetBridges } from './streetBridges';
@@ -143,6 +144,8 @@ function planHarbour(land: Terrain, site: SiteLayout, key: string): Harbour | nu
     shoreC = firstWet;
   }
   if (spans.length === 0) return null;
+  digBasin(wet, spans, sign);
+  planMoors(spans, sign);
   // The quay: a paved apron on the shore round the foot of the piers, and a road back to the place.
   const qa = shoreC - sign * 6;
   const qb = shoreC - sign;
@@ -209,7 +212,7 @@ export function spansMeet(a: Span, b: Span, m: number): boolean {
 export function spansIn(land: Terrain, x0: number, y0: number, x1: number, y1: number): Span[] {
   const out: Span[] = [];
   const hit = (s: Span): boolean => {
-    const b = spanBox(s);
+    const b = s.basin ? reachBox(s) : spanBox(s);
     return b.x1 >= x0 && b.x0 <= x1 && b.y1 >= y0 && b.y0 <= y1;
   };
   const seen = new Set<string>();

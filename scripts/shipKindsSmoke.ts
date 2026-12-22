@@ -1,7 +1,7 @@
 // SHIP KINDS: the airship's stations on both decks, hold and lanterns; every ship plan has a tight hull and envelope, its stations and a far picture; many ships at once keep their own cells, and a wreck's slot is reused cleanly
 import { check, failures, world } from './matterKit';
 import { leaks } from './hullTight';
-import { aboard } from '../src/sim/craft/craftMotion';
+import { aboard } from '../src/sim/hullRoom';
 import { buildCraft } from '../src/sim/craft/craftBuild';
 import { AIRSHIP, SHIP_PLANS } from '../src/content/crafts';
 import { shipFrame, shipSweeps } from '../src/content/shipPlan';

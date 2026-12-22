@@ -2,7 +2,7 @@
 import type { CraftDef, Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
 import { thingDef } from '../../content';
 import { buildCraft } from './craftBuild';
-import { aboard } from './craftMotion';
+import { aboard } from '../hullRoom';
 import { crewShip } from './crewBuild';
 import { groundUnder } from './flying';
 import { wrecked } from './craftWreck';

@@ -1,6 +1,6 @@
 // CRAFTS: the airship is cells of the 3D layer flown as one frame: decks hold you up and carry you, stations, fuel, wind, thin air, plank, hold, horn
 import { check, failures, world } from './matterKit';
-import { aboard } from '../src/sim/craft/craftMotion';
+import { aboard } from '../src/sim/hullRoom';
 import { CONTENT, thingDef } from '../src/content';
 import type { Entity, InputSnapshot, SimEvent } from '../src/types';
 import { addItem, countItem, emptyInput, shapeByte, unbound } from '../src/types';

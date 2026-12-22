@@ -9,6 +9,7 @@ import { dropAnchor, haulIn, holdChains } from './tether';
 import { answer } from './calls';
 import { fly } from './flying';
 import { floatOn } from './floating';
+import { useMooring } from './mooring';
 import { mend } from './craftMend';
 
 /**
@@ -28,6 +29,10 @@ export const craftSystem: SimSystem = (ctx: SimContext) => {
       continue;
     }
     const t = u.entity !== null ? state.entities.get(u.entity) : undefined;
+    if (t && thingDef(content, t.def).moors) {
+      useMooring(ctx, pl, t);
+      continue;
+    }
     const st = t ? thingDef(content, t.def).station : undefined;
     if (!t || !st || !t.control) continue;
     if (st.feed) feed(ctx, pl, t, st);
@@ -38,6 +43,7 @@ export const craftSystem: SimSystem = (ctx: SimContext) => {
       t.control.by = pl.id;
       p.station = t.id;
       ctx.emit({ type: 'station', entity: pl.id, station: t.id, act: 'take' });
+      if (state.entities.get(t.ride?.craft ?? -1)?.craft?.moor && st.channel !== 'bail') ctx.emit({ type: 'notice', player: pl.id, text: 'She is tied up. Cast off at the mooring post first.' });
     }
   }
   for (const call of state.queues.calls) answer(ctx, call);

@@ -1,6 +1,7 @@
 // Moves every craft by its own speed and turn, carrying whoever stands on it, and keeps its frame in the 3D layer in step
 import type { CraftDef, Entity, SimContext, VolumeFrame } from '../../types';
 import { thingDef } from '../../content';
+import { aboard } from '../hullRoom';
 
 /** The craft's cells as a moving frame, put where the craft is now. */
 export function frameOf(e: Entity, cd: CraftDef): VolumeFrame | null {
@@ -9,15 +10,6 @@ export function frameOf(e: Entity, cd: CraftDef): VolumeFrame | null {
   const a = c.anchor;
   const [lx, ly] = cd.low ?? [0, 0];
   return { id: e.id, x0: a.x + lx, y0: a.y + ly, z0: a.z, x1: a.x + cd.size[0], y1: a.y + cd.size[1], z1: a.z + cd.size[2], px: a.x + cd.pivot[0], py: a.y + cd.pivot[1], wx: e.pos.x, wy: e.pos.y, wz: e.z, yaw: e.angle };
-}
-
-/** A point in craft metres (x forward, y across from the box corner) -> the world. */
-export function aboard(e: Pick<Entity, 'pos' | 'angle'>, cd: CraftDef, x: number, y: number): { x: number; y: number } {
-  const c = Math.cos(e.angle);
-  const s = Math.sin(e.angle);
-  const dx = x - cd.pivot[0];
-  const dy = y - cd.pivot[1];
-  return { x: e.pos.x + dx * c - dy * s, y: e.pos.y + dx * s + dy * c };
 }
 
 /** Is this world point over the craft's box (seen from above)? */

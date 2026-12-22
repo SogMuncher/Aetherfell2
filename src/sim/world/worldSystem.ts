@@ -4,6 +4,7 @@ import type { Terrain } from './terrain';
 import type { WorldTiles } from './worldTiles';
 import { fieldsNow, populate, raise, refill } from './worldPopulate';
 import { furnishHalls } from './underFurnish';
+import { moorFleets } from './moorings';
 import { sleepFarPlaces } from './placeSleep';
 import { awayLife } from './awayLife';
 import { type Budget, PATCH, PATCH_LOAD, loadAhead, loadArea, unloadFarChunks, warmWaysDown } from './worldLoad';
@@ -177,6 +178,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
     }
 
     if (state.tick % 100 === 0) unloadFarChunks(state, players.map((p) => p.pos), tiles);
+    if (landed && state.tick % 20 === 7) moorFleets(ctx, terrain, players, (l) => (waits(l) ? null : siteOf(l)));
     sleepFarPlaces(ctx, players);
     awayLife(ctx);
   };

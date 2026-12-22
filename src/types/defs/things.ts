@@ -248,6 +248,10 @@ export interface ThingDef {
   container?: { loot: LootId; lock?: ItemId };
   /** Flies: its cells are built into the 3D layer and carried as one moving frame. */
   craft?: CraftDef;
+  /** What it is worth to whoever owns it, in coins (a boat taken from its moorings). */
+  worth?: number;
+  /** Boats tie up at it: used, the nearest within `reach` m is drawn in alongside and held there, or let go again. */
+  moors?: { reach: number };
   /** Worked by a player standing at it (a wheel, a lever, a fuel tank). */
   station?: StationDef;
   /** How whoever keeps or works it stands at it: a body state of content/postures.ts with this `stance`. */
