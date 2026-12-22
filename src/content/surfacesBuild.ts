@@ -109,6 +109,7 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
   },
   // Copper sheets gone green, bare metal showing at the seams.
   copper: {
+    holds: 0.7,
     base: [92, 150, 128],
     shine: 0.25,
     layers: [
@@ -129,6 +130,7 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
   },
   // Sods of turf on a roof: grass with earth showing through.
   turf: {
+    turn: 'grass',
     soak: 0.85,
     base: [72, 98, 48],
     spin: true,
@@ -168,6 +170,7 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
   },
   // Small square granite setts.
   setts: {
+    holds: 0.5,
     base: [112, 110, 112],
     layers: [
       { kind: 'bricks', w: 4, h: 4, mortar: [64, 62, 60], salt: 98, vary: 24 },
@@ -176,6 +179,7 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
   },
   // Loose grey gravel.
   gravel: {
+    holds: 0.7,
     soak: 0.45,
     base: [140, 134, 122],
     spin: true,
@@ -187,6 +191,7 @@ export const BUILD_SURFACES: Record<string, SurfaceDef> = {
   },
   // Trodden mud with puddles.
   mud: {
+    holds: 0.6,
     print: { dent: 0.8, dark: 0.35 },
     soak: 0.4,
     base: [88, 70, 50],

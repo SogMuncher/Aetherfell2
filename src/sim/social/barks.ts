@@ -113,7 +113,7 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
     }
   }
   // Once a second each talker looks at its own plan.
-  const night = isDark(content, state.realm, state.weather.time);
+  const night = isDark(content, state.realm, state.weather);
   const A = content.rules.senses.alarm;
   for (const e of ctx.query.lively()) {
     if ((state.tick + e.id) % 20 !== 0 || e.dead || !isCreature(e) || !barksOf(content, e) || !near(e.pos.x, e.pos.y, R.heard)) continue;

@@ -9,11 +9,20 @@ export function moistureAt(seed: number, x: number, y: number): number {
   return fbm(seed + m.salt, x / m.scale, y / m.scale, m.octaves);
 }
 
-/** Warmth 0..1 at a point `g` m high: a slow field of warm and cold lands, colder with height. */
-export function heatAt(seed: number, x: number, y: number, g: number): number {
+/** Warmth of the land at sea level at a point (not kept to 0..1): a slow field of warm and cold lands. */
+export function landWarmth(seed: number, x: number, y: number): number {
   const h = CONTENT.world.heat;
-  const n = (fbm(seed + h.salt, x / h.scale, y / h.scale, h.octaves) - 0.5) * h.contrast + h.mid;
-  return Math.max(0, Math.min(1, n - Math.max(0, g) * h.lapse));
+  return (fbm(seed + h.salt, x / h.scale, y / h.scale, h.octaves) - 0.5) * h.contrast + h.mid;
+}
+
+/** That warmth `g` m up, 0..1: colder with height. */
+export function heatUp(warmth: number, g: number): number {
+  return Math.max(0, Math.min(1, warmth - Math.max(0, g) * CONTENT.world.heat.lapse));
+}
+
+/** Warmth 0..1 at a point `g` m high, by the land alone (biomes ask this; the season never moves it). */
+export function heatAt(seed: number, x: number, y: number, g: number): number {
+  return heatUp(landWarmth(seed, x, y), g);
 }
 
 /** The first biome (in content order) whose height, moisture and warmth bounds fit this point. */

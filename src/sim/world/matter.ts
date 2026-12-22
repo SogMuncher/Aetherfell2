@@ -3,8 +3,10 @@ import { GROUND_Z, packKey, spotKey, unpackKey, unpackSpot } from '../../types';
 import { TILES } from '../../content/tiles';
 import { FILMS } from '../../content/matterStates';
 import { soakAt } from '../../content/skyWeather';
+import { yearIn } from '../../content/yearClock';
+import { CONTENT } from '../../content';
 import { SHAPE_OPEN, SHAPE_SWING } from '../../content/shapes';
-import type { WorldTiles } from './worldTiles';
+import { SEASON_STATE, type WorldTiles } from './worldTiles';
 import type { VolumeStore } from './volume';
 
 /**
@@ -103,8 +105,24 @@ export class Matter implements MatterAccess {
         return inf ? Math.max(0, inf.fuel - this.vol.cellGet('spent', x, y, z)) : 0;
       }
       case 'wear': return this.vol.cellGet('wear', x, y, z);
-      default: return this.vol.cellGet(field, x, y, z);
+      default: {
+        const v = this.vol.cellGet(field, x, y, z);
+        if (field !== SEASON_STATE) return v;
+        const lies = this.seasonLies(x, y, z);
+        return lies > 0 ? Math.min(255, v + Math.max(0, lies - this.vol.cellGet('bared', x, y, z))) : v;
+      }
     }
+  }
+
+  seasonLies(x: number, y: number, z: number): number {
+    if (z === GROUND_Z) return this.tiles.seasonLies(x, y);
+    const inf = this.info(x, y, z);
+    if (!inf || !yearIn(CONTENT.realms, this.state.realm)) return 0;
+    const at = this.place(x, y, z);
+    // A ship's deck is swept bare by its own way through the air.
+    if (Math.abs(at.x - x - 0.5) > 0.01 || Math.abs(at.y - y - 0.5) > 0.01) return 0;
+    const l = this.tiles.lieOver(at.x, at.y, z + 1, inf.floor);
+    return l > 0 && this.vol.openSky(x, y, z + 1) ? l : 0;
   }
 
   set(field: MatterField, x: number, y: number, z: number, v: number): void {
@@ -124,7 +142,7 @@ export class Matter implements MatterAccess {
           this.tiles.setShown(field, x, y, v);
           // A tile stays damp while any film on it can still dry.
           if (!FILMS.includes(field)) return;
-          if (v > 0 || FILMS.some((f) => this.tiles.shown(f, x, y) > 0)) this.state.damp.add(packKey(x, y));
+          if (FILMS.some((f) => this.tiles.stored(f, x, y) > 0)) this.state.damp.add(packKey(x, y));
           else this.state.damp.delete(packKey(x, y));
           return;
       }
@@ -138,6 +156,12 @@ export class Matter implements MatterAccess {
       case 'wear':
         this.vol.cellSet('wear', x, y, z, v);
         return;
+      case SEASON_STATE: {
+        const lies = this.seasonLies(x, y, z);
+        this.vol.cellSet(field, x, y, z, Math.max(0, v - lies));
+        if (lies > 0) this.vol.cellSet('bared', x, y, z, Math.max(0, lies - v));
+        return;
+      }
       default:
         this.vol.cellSet(field, x, y, z, v);
     }
@@ -180,7 +204,7 @@ export class Matter implements MatterAccess {
   }
 
   wetness(x: number, y: number, z: number): number {
-    return this.get('wet', x, y, z) + this.get('frost', x, y, z) + (this.exposed(x, y, z) ? soakAt(this.state.weather, x, y) * 255 : 0);
+    return this.get('wet', x, y, z) + this.get('frost', x, y, z) + this.get('snow', x, y, z) + (this.exposed(x, y, z) ? soakAt(this.state.weather, x, y) * 255 : 0);
   }
 
   forNeighbours(x: number, y: number, z: number, fn: (x: number, y: number, z: number, weight: number) => void): void {

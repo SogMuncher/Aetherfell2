@@ -13,7 +13,7 @@ export function settleSnow(ctx: SimContext, players: readonly Entity[]): void {
   const S = content.sky.snow;
   if (state.tick % S.every !== 0) return;
   const w = state.weather;
-  const night = isNight(content.rules.day, w.time) ? 1 : 0;
+  const night = isNight(content.rules.day, w) ? 1 : 0;
   const secs = (S.every * S.turns) / TICK_RATE;
   const turn = (state.tick / S.every) % S.turns;
   for (const p of players) {

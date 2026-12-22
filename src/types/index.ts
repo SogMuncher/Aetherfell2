@@ -17,6 +17,7 @@ export * from './art';
 export * from './cheats';
 export * from './palettes';
 export * from './sky';
+export * from './year';
 export * from './vfx';
 export * from './viewmodel';
 export * from './volume';

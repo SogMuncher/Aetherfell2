@@ -8,7 +8,7 @@ const cache = new WeakMap<object, { tick: number; at: Map<number, number> }>();
 /** The strongest light's share at (x, y, z): full at the light, nothing past its radius. Daylight under the sky is 1. */
 export function lightAt(ctx: SimContext, x: number, y: number, z: number): number {
   const { content, state, tiles } = ctx;
-  if (!isDark(content, state.realm, state.weather.time)) return 1;
+  if (!isDark(content, state.realm, state.weather)) return 1;
   let lit = 0;
   const add = (L: LightDef | undefined, k: number, lx: number, ly: number, lz: number): void => {
     if (!L || k <= 0) return;

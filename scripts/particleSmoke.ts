@@ -13,6 +13,7 @@ import { check, failures, world } from './smokeKit';
 
 for (const onCell of [false, true]) {
   const { sim, me } = world();
+  sim.state.weather.day = 7; // summer: no snow lies
   const at = onCell ? ' (3D cell)' : '';
   const x = Math.floor(me.pos.x) + 0.5, y = Math.floor(me.pos.y) + 0.5;
   let fz = sim.tiles.ground(x, y);
@@ -73,6 +74,7 @@ for (const onCell of [false, true]) {
 // FOOTFALLS: a step on loose ground (sand) kicks its debris up; firm ground does not, nor a stone 3D floor over sand; wet sand throws mud.
 {
   const { sim, me } = world();
+  sim.state.weather.day = 7; // summer: no snow lies
   const kindOf = (mat: string): TileKind => Number(Object.keys(CONTENT.tiles).find((k) => CONTENT.tiles[Number(k)]?.material === mat && !CONTENT.tiles[Number(k)]?.solid)) as TileKind;
   const x = Math.floor(me.pos.x), y = Math.floor(me.pos.y);
   const got: { kind: string; z: number; r: number }[] = [];
@@ -101,6 +103,7 @@ for (const onCell of [false, true]) {
 // EVENT PUFFS: a door swinging stirs dust along its foot at the tile's middle, a fire going out leaves ash smoke and embers, nothing far off.
 {
   const { sim, me } = world();
+  sim.state.weather.day = 7; // summer: no snow lies
   const got: { kind: string; x: number; y: number; z: number }[] = [];
   const sink = { one: (d: { kind: string }, x: number, y: number, z: number): void => { got.push({ kind: d.kind, x, y, z }); } };
   const tx = Math.floor(me.pos.x) + 2, ty = Math.floor(me.pos.y);

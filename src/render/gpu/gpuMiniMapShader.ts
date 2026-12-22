@@ -1,4 +1,5 @@
 // GLSL for the map's miniature: a clod of the land floating over a ring of runes, each pixel's ray marched through its blocks.
+import { YEAR_SHADER } from './gpuYear';
 /**
  * The land is the far terrain's own level textures (heights, canopy, buildings, colour, water), so the model matches the
  * world and costs no work on the CPU. Blocks stand from a rocky underside (deepest in the middle) up to the land's top, and
@@ -26,6 +27,7 @@ void main(){
   gl_Position = uVP0 * vec4(vRel, 1.0);
 }`;
 
+
 export const MINI_FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform mat4 uVP0; uniform vec3 uC; uniform vec3 uLo; uniform vec3 uHi; uniform vec2 uLand;
@@ -47,6 +49,7 @@ uniform vec4 uRain; uniform vec3 uRainCol; uniform vec4 uLamp; uniform float uLa
 ${SKY_READ(CONTENT.sky.layers.length, CONTENT.sky.look.map.length)}
 in vec3 vRel; out vec4 o;
 
+${YEAR_SHADER}
 struct Cell { float top; float bot; float q; vec4 col; vec3 h; float d; float r; };
 
 float hash(ivec2 c){ uint h = uint(c.x) * 1664525u ^ uint(c.y) * 22695477u; h ^= h >> 13; h *= 1274126177u; h ^= h >> 16; return float(h & 65535u) / 65535.0; }
@@ -79,8 +82,13 @@ Cell cellAt(ivec2 c){
   k.top = -1e9; k.bot = 0.0; k.col = vec4(0.0); k.h = vec3(0.0); k.r = hash(c + uCell0);
   if (k.d > uR || k.q <= 0.0) return k;
   ivec2 t = clamp(uTex0 + c * uM, ivec2(0), textureSize(uH, 0) - 1);
-  k.h = texelFetch(uH, t, 0).rgb;
+  vec4 ha = texelFetch(uH, t, 0); k.h = ha.rgb;
   k.col = texelFetch(uCol, t, 0);
+  if (k.col.a < 0.99) {
+    int tn = int(floor(ha.a)); float ld = fract(ha.a);
+    k.col.rgb = mix(min(k.col.rgb * yrTurn(tn & 15, ld).rgb, vec3(1.0)), yrCrown(k.col.rgb, yrTurn(tn >> 4, ld)), min(ha.g / 2.5, 1.0));
+    k.col.rgb = mix(k.col.rgb, YR_SNOW, 0.9 * yrLie(uAt + mc * uWk, ld) * (1.0 - 0.45 * min(ha.g / 2.5, 1.0)));
+  }
   float dh = (k.h.r - uRef) * uVk;
   float land = dh > 0.0 ? uUp * tanh(dh / uUp) : -uDown * tanh(-dh / uDown);
   if (k.col.a < 0.99) land += (k.h.g * uTrees + k.h.b * uHouses) * uVk;

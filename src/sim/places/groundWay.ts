@@ -195,7 +195,7 @@ function show(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): v
   const R = content.rules.groups.show;
   const loc = b.target !== undefined ? state.locations[b.target] : undefined;
   if (!S || !loc) return;
-  const on = !isNight(content.rules.day, state.weather.time) && (state.ledger?.books[loc.id]?.safety ?? 1) >= R.safe;
+  const on = !isNight(content.rules.day, state.weather) && (state.ledger?.books[loc.id]?.safety ?? 1) >= R.safe;
   if (!on) return;
   const until = Math.min(b.end, state.tick + R.every * 3);
   const spot = { place: loc.id, x: mid.x, y: mid.y, z: GROUND_Z, until };

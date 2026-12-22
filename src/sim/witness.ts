@@ -28,7 +28,7 @@ export function seenBy(ctx: SimContext, x: number, y: number, z: number, doer: E
 
 /** How far folk make out a deed at (x, y, z): `base` metres by day, down to `rules.law.dark` times that where no light falls (law and news both ask this). */
 export function sightRange(ctx: SimContext, base: number, x: number, y: number, z: number): number {
-  if (!isDark(ctx.content, ctx.state.realm, ctx.state.weather.time)) return base;
+  if (!isDark(ctx.content, ctx.state.realm, ctx.state.weather)) return base;
   return base * litSight(ctx.content.rules.law.dark, lightAt(ctx, x, y, z));
 }
 

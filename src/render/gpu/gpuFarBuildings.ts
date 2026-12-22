@@ -11,6 +11,7 @@ import type { JobPool } from '../../jobs/jobPool';
 import type { FarPrints } from '../../jobs/jobKinds';
 import { laneOf } from '../../jobs/lanes';
 import { CONTENT } from '../../content';
+import type { GpuYear } from './gpuYear';
 import type { Env } from '../lighting';
 import { compile, loc, type CamBasis } from './glUtil';
 import { FAR_FORM_STRIDE, FS, MESH, VS, cellKey, formAttrs, pointForms, raisedAt, run, type FarCell, type FormAttr } from './gpuFarForms';
@@ -64,7 +65,7 @@ export class GpuFarBuildings {
   /** Buildings drawn in the last frame. */
   drawn = 0;
 
-  constructor(private readonly gl: WebGL2RenderingContext, private readonly surf: WebGLTexture, private readonly sampler: WorldSampler, private readonly lod: TerrainLod, private readonly pool: JobPool) {
+  constructor(private readonly gl: WebGL2RenderingContext, private readonly surf: WebGLTexture, private readonly sampler: WorldSampler, private readonly lod: TerrainLod, private readonly pool: JobPool, private readonly year: GpuYear) {
     this.prog = compile(gl, VS, FS);
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
     gl.bindVertexArray(this.vao);
@@ -284,6 +285,7 @@ export class GpuFarBuildings {
     gl.bindVertexArray(this.vao);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.surf);
+    this.year.bind(p);
     gl.uniform1i(loc(gl, p, 'uSurf'), 0);
     gl.uniformMatrix4fv(loc(gl, p, 'uVP'), false, vp);
     gl.uniform3f(loc(gl, p, 'uEye'), eye.x, eye.y, eye.z);

@@ -25,6 +25,7 @@ const place = (sim: Simulation, me: Entity, x: number, y: number): void => {
 };
 
 const { sim, me } = world();
+sim.state.weather.day = 8; // summer: no snow lies
 const a = me.actor;
 const m = ctxOf(sim).matter;
 const sky = (rain: number): void => {
@@ -48,6 +49,7 @@ if (a) {
   const z = Math.floor(sim.tiles.ground(x, y + 6));
   place(sim, me, x, y + 6);
   for (let k = 0; k <= 2; k++) sim.state.volume.set(x + 1, y + 6, z + k, shapeByte(shapeId('cube'), 0), tileCode('thatch'));
+  m.set('snow', x + 1, y + 6, z + 2, 0); // this land is cold enough to keep some all year
   a.weapon = 'torch';
   blow(sim, me, 'thrust');
   run(sim, 30);
@@ -85,7 +87,7 @@ if (a) {
     const px = x + (k % 60) * 97 - 2900;
     const py = y + Math.floor(k / 60) * 97 - 2900;
     // Rain, not snow: cold air there would drop snow, which wets far slower.
-    const snow = snowShare(airChill(sim.tiles.heat(px, py), isNight(CONTENT.rules.day, sim.state.weather.time) ? 1 : 0));
+    const snow = snowShare(airChill(sim.tiles.heat(px, py), isNight(CONTENT.rules.day, sim.state.weather) ? 1 : 0));
     if (rainAt(CONTENT.sky, sim.state.weather, px, py, sim.tiles.ground(px, py)) > 0.7 && snow < 0.1) wet = { x: Math.floor(px), y: Math.floor(py) };
   }
   check('a downpour falls somewhere near (else this proves nothing)', !!wet);

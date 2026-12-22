@@ -1,6 +1,6 @@
 // Resting: Z lies down anywhere, a bed sleeps better; the hours heal and ease tiredness, a new part of the day wakes the rested, a foe or a blow wakes anyone.
 import { tileCode } from '../src/content/tiles';
-import { CONTENT } from '../src/content';
+import { CONTENT, nightLater } from '../src/content';
 import type { Entity, SimEvent } from '../src/types';
 import { allResting } from '../src/sim/rest';
 import { CUBE, STONE, check, failures, flatten, run, world } from './matterKit';
@@ -40,12 +40,12 @@ for (const raised of [false, true]) {
 
   // Rested by the time the day turns: up with the morning. Still weary: sleep on through it.
   a.sheet.needs!.rest = 0;
-  s.weather.time = 0.21;
+  s.weather.time = 0.213 - nightLater(s.weather);
   run(sim, 1, () => ({ rest: true }));
   ev = run(sim, 400);
   check(`the rested wake as the morning comes${where}`, !p.rest && said(ev, 'morning'), `time ${s.weather.time.toFixed(3)}`);
   a.sheet.needs!.rest = 0.9;
-  s.weather.time = 0.21;
+  s.weather.time = 0.213 - nightLater(s.weather);
   run(sim, 1, () => ({ rest: true }));
   run(sim, 400);
   check(`the weary sleep on past dawn${where}`, !!p.rest && p.rest.part === 'morning');

@@ -81,3 +81,8 @@
 - **Places sleep** (`placeSleep.ts`): what belongs to a place (`Entity.site`) further than `sites.keep` from every player moves, as it is (and what it holds), into `state.asleep` by place, and is back within `sites.fill`: the live world holds only what is round the party, however far they explore. `asleep` is only an index: saves and realm changes put sleepers back in `entities`. Site things never despawn (ecology skips them). Bench: `scripts/exploreBench.ts` (KM=8) prints things and step time per 500 m.
   No river or lake ever lies where the raw land is under the sea; near the shore a river sinks to meet it.
 - Water vs places/rivers: water keeps out of a place and fades out over 60 m beyond its radius (`waterSpotAt`), and water cuts its bed BEFORE the plateau levels the ground (`groundWith`, plateau blend 80 m), so no cliff stands beside a levelled place. A river inside or beside a lake becomes the lake and its surface settles to the lake's level (`waterSpot`). Checked in waterSmoke / settlementSmoke.
+
+## Seasons
+- `content/year.ts` is the whole year as data (24 days; warmth, light, rain, snow, how each growth turns); `content/yearClock.ts` reads it by the clock (`{day, time}`), so nothing about the season is ever stored or sent.
+- `tiles.heat` = land + season (cold, snow, freezing read it); `heatAt`/`terrain.heat` = land only: biomes read that and must never read the season.
+- Winter's snow is a rule of place and day (`lieAt`; the same sum in GLSL in `render/gpu/gpuYear.ts`). `shown('snow')` / `matter.get('snow')` = that blanket less what was cleared (`bared`, dries = drifts over) plus what fell (`snow`). Setting `snow` splits itself into the two.

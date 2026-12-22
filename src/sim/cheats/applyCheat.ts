@@ -1,4 +1,5 @@
 // Runs one debug cheat for one traveller: the verbs about yourself, your bag and the sky (the rest in cheatWorld.ts)
+import { YEAR, seasonName, yearPhase } from '../../content';
 import type { CheatDef, CheatValue, Entity, SimContext } from '../../types';
 import { bagOf, addItem } from '../../types';
 import { tuneHeld } from '../../content';
@@ -126,6 +127,13 @@ export function applyCheat(ctx: SimContext, e: Entity, def: CheatDef, value: Che
       const h = typeof value === 'number' && Number.isFinite(value) ? ((value % 24) + 24) % 24 : 12;
       state.weather.time = h / 24;
       tell(`it is now ${String(Math.floor(h)).padStart(2, '0')}:${h % 1 >= 0.5 ? '30' : '00'}.`);
+      break;
+    }
+    case 'setSeason': {
+      const w = state.weather;
+      const ahead = (((Number(value) || 0) - yearPhase(w)) % 1 + 1) % 1;
+      w.day += Math.max(1, Math.round(ahead * YEAR.days));
+      tell(`it is now day ${w.day}, ${seasonName(w)}.`);
       break;
     }
     case 'setWeather': {

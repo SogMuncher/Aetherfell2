@@ -122,7 +122,7 @@ const reaches = (e: ReturnType<typeof computeEnv>, x: number, y: number): boolea
   }
 };
 const litFloor = (e: ReturnType<typeof computeEnv>): number => { let n = 0; for (let y = Math.floor(s.cy - s.hy); y <= s.cy + s.hy; y++) for (let x = Math.floor(s.cx - s.hx); x <= s.cx + s.hx; x++) if (inHallAt(x, y) && reaches(e, x, y)) n++; return n; };
-const low = at(0.25 + 0.5 * 0.83);
+const low = at(0.25 + 0.5 * 0.92);
 check('the high sun lights the floor round the foot of the shaft', litFloor(noon) > 0, `${litFloor(noon)} floor tiles lit, up to ${noon.skyZ}`);
 check('a low sun lights none of it: no light through rock', low.above !== null && low.lz < 0.6 && litFloor(low) === 0, `${litFloor(low)} lit`);
 check('soft sky light gathers round the foot of the shaft', noon.holes.length > 0 && noon.fill[2] > 0);

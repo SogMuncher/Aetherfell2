@@ -41,6 +41,7 @@ import { makeSurfaceAtlas } from './gpuSurfaces';
 import { GpuStructures } from './gpuStructures';
 import { GpuFarLights } from './gpuFarLights';
 import { GpuFarBuildings } from './gpuFarBuildings';
+import { GpuYear } from './gpuYear';
 import { GpuTerrain } from './gpuTerrain';
 import { GpuTracks } from './gpuTracks';
 import type { Tracks } from '../vfx/tracks';
@@ -105,6 +106,7 @@ export class GpuRenderer {
   private readonly canvas = document.createElement('canvas');
   private readonly gl: WebGL2RenderingContext;
   private readonly terrain: GpuTerrain;
+  private readonly year: GpuYear;
   private readonly structures: GpuStructures;
   private readonly farBuildings: GpuFarBuildings;
   private readonly farLights: GpuFarLights;
@@ -145,18 +147,19 @@ export class GpuRenderer {
     // Every pass's shaders build side by side while the menu stays live; `ready` says when they are done.
     compileAhead(gl);
     const surf = makeSurfaceAtlas(gl);
+    this.year = new GpuYear(gl);
     this.light = new GpuLight(gl);
     this.reflect = new GpuReflect(gl);
     this.hiz = new GpuHiZ(gl);
     this.solid = new GpuSolid(gl);
-    this.terrain = new GpuTerrain(gl, lod, tiles, surf);
+    this.terrain = new GpuTerrain(gl, lod, tiles, surf, this.year);
     this.terrain.tracks = new GpuTracks(gl);
     this.casters = new GpuCasters(gl);
     this.farShade = new GpuFarShade(gl, this.terrain);
-    this.structures = new GpuStructures(gl, surf);
-    this.farBuildings = new GpuFarBuildings(gl, surf, sampler, lod, jobs);
+    this.structures = new GpuStructures(gl, surf, this.year);
+    this.farBuildings = new GpuFarBuildings(gl, surf, sampler, lod, jobs, this.year);
     this.farLights = new GpuFarLights(gl, this.farBuildings);
-    this.blocks = new GpuTileBlocks(gl, surf);
+    this.blocks = new GpuTileBlocks(gl, surf, this.year);
     this.sprites = new GpuSprites(gl);
     this.fx = new GpuRain(gl);
     this.motes = new GpuMotes(gl);
@@ -170,7 +173,7 @@ export class GpuRenderer {
     this.rays = new GpuGodRays(gl);
     this.air = new GpuAir(gl);
     this.speedLines = new GpuSpeedLines(gl);
-    this.miniMap = new GpuMiniMap(gl, this.terrain);
+    this.miniMap = new GpuMiniMap(gl, this.terrain, this.year);
     this.miniMap.setClouds(this.clouds.map);
     this.post = new GpuPost(gl);
     this.bloom = new GpuBloom(gl);
@@ -233,6 +236,7 @@ export class GpuRenderer {
     }
     const cam = camBasis(f.yaw, f.pitch, f.fovDegrees, w / h, f.roll ?? 0);
     const vp = viewProj(f.eye, cam, NEAR, FAR);
+    this.year.update(f.weather, f.realm, this.sampler.source?.()?.seed ?? 0, f.eye.x, f.eye.y);
     this.terrain.update(f.eye.x, f.eye.y);
     this.terrain.tracks?.upload(f.tracks);
     this.light.upload(f.lightmap.lights, f.eye.x, f.eye.y);

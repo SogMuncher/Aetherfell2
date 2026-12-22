@@ -10,6 +10,9 @@ export const LEAVES = {
   still: 0.04,
   windy: 0.6,
   full: 12,
+  /** In autumn: chance added per share of all its leaves a tree loses within `shedOver` of the year. */
+  shed: 1.2,
+  shedOver: 0.04,
   /** How long a leaf lasts (s), its size (m), and the spread of its colour (light share either way). */
   life: [5, 9] as const,
   size: 0.05,

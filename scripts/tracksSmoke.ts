@@ -9,6 +9,7 @@ import { Tracks } from '../src/render/vfx/tracks';
 import { check, failures, world } from './smokeKit';
 
 const { sim, me } = world();
+sim.state.weather.day = 7; // summer: no snow lies
 const r = thingDef(CONTENT, me.def).body.radius;
 const x0 = Math.floor(me.pos.x) + 0.5;
 const y0 = Math.floor(me.pos.y) + 0.5;

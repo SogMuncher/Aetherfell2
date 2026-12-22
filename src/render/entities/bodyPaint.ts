@@ -239,6 +239,7 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
         if (t < 0 || t >= best) continue;
         // Foliage: the edges that turn away from the viewer are full of gaps you see through.
         if (p.s.surface === 'leaves') {
+          if (p.s.keep !== undefined && rhash(i, j, 57 + pi) > p.s.keep) continue;
           // The normal turned back to the thing's space, as `apply` does, without making an array per hit.
           const a = p.s.a;
           const nx = (n[0] ?? 0) / p.s.size[0];

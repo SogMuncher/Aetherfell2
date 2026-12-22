@@ -76,9 +76,9 @@ function place(e: Entity, x: number, y: number, z: number): void {
 
 // ---- Dark: one check, underworld always dark ---------------------------------------------------
 {
-  check('the surface is light at noon', !isDark(CONTENT, 'surface', 0.5));
-  check('the surface is dark at midnight', isDark(CONTENT, 'surface', 0));
-  check('the underworld is dark even at noon', isDark(CONTENT, 'underworld', 0.5));
+  check('the surface is light at noon', !isDark(CONTENT, 'surface', { day: 1, time: 0.5 }));
+  check('the surface is dark at midnight', isDark(CONTENT, 'surface', { day: 1, time: 0 }));
+  check('the underworld is dark even at noon', isDark(CONTENT, 'underworld', { day: 1, time: 0.5 }));
 }
 
 // ---- Light: at night who is seen hangs on the light where they stand (a torch, a burning floor) -------------

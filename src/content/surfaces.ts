@@ -17,6 +17,7 @@ export const SURFACE_DRIFT = { hue: 6, sat: 0.12, light: 0.09 } as const;
 
 export const SURFACES: Record<string, SurfaceDef> = {
   grass: {
+    turn: 'grass',
     wave: 1,
     print: { dent: 0.1, dark: 0.6 },
     soak: 0.85,
@@ -28,6 +29,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   brush: {
+    turn: 'brush',
     wave: 0.7,
     print: { dent: 0.1, dark: 0.5 },
     soak: 0.85,
@@ -45,6 +47,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     layers: [{ kind: 'grain', salt: 5, amount: [8, 11, 12] }],
   },
   sedge: {
+    turn: 'sedge',
     wave: 0.9,
     print: { dent: 0.1, dark: 0.55 },
     soak: 0.8,
@@ -64,6 +67,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     layers: [{ kind: 'grain', salt: 4, amount: [30, 26, 20] }],
   },
   trail: {
+    holds: 0.55,
     print: { dent: 0.5, dark: 0.4, wet: true },
     soak: 0.65,
     base: [112, 98, 64],
@@ -75,6 +79,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   cobble: {
+    holds: 0.5,
     base: [128, 122, 110],
     layers: [
       { kind: 'bricks', w: 8, h: 4, mortar: [76, 72, 64], salt: 44, vary: 26 },
@@ -82,6 +87,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   road: {
+    holds: 0.45,
     print: { dent: 0.5, dark: 0.4, wet: true },
     soak: 0.4,
     base: [124, 104, 74],
@@ -123,6 +129,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   planks: {
+    holds: 0.8,
     soak: 0.4,
     base: [134, 96, 60],
     layers: [
@@ -142,6 +149,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   flagstone: {
+    holds: 0.5,
     base: [112, 110, 104],
     layers: [
       { kind: 'bricks', w: 8, h: 8, mortar: [60, 62, 58], salt: 17, vary: 28 },
@@ -149,6 +157,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   ash: {
+    holds: 0.8,
     soak: 0.9,
     base: [46, 42, 40],
     spin: true,
@@ -173,6 +182,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   ice: {
+    holds: 0.55,
     base: [150, 196, 222],
     shine: 0.7,
     layers: [
@@ -193,6 +203,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
   },
   // Clipped hedge: dense leaves with darker hollows.
   hedge: {
+    turn: 'needle',
     soak: 0.9,
     base: [56, 92, 42],
     spin: true,
@@ -251,6 +262,7 @@ export const SURFACES: Record<string, SurfaceDef> = {
     ],
   },
   peat: {
+    holds: 0.75,
     print: { dent: 0.7, dark: 0.35, wet: true },
     soak: 0.85,
     base: [74, 56, 38],
