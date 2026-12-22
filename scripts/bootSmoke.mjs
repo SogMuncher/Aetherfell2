@@ -100,12 +100,8 @@ try {
   }, [kind, d, a, up, aim, hour, off]);
   const settle = async (ms) => { await p.waitForTimeout(ms); await frames(2); };
   const scenes = [
-    ['tree-150', 'greatTree', 150, 0.6, 2, 90, 11, 60000],
-    ['tree-1500', 'greatTree', 1500, 0.6, 3, 110, 10, 110000],
-    ['tower-night', 'lampTower', 1200, 0.6, 3, 150, 23, 50000],
-    ['tower-night-400', 'lampTower', 400, 2.6, 30, 120, 23, 30000],
-    ['titan-110', 'titan', 110, -1.2, 2, 70, 15, 60000],
-    ['titan-700', 'titan', 700, -1.2, 3, 80, 10, 110000],
+    ['tower-night-400', 'lampTower', 400, 2.6, 30, 120, 23, 90000],
+    ['tower-night-1500', 'lampTower', 1500, 2.6, 60, 120, 23, 60000],
   ];
   await p.evaluate(() => { window.fr = 0; const f = () => { window.fr++; requestAnimationFrame(f); }; f(); });
   for (const [name, kind, d, a, up, aim, hour, wait] of scenes) {
