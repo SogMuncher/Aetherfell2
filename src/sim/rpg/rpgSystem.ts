@@ -7,11 +7,8 @@ import { outFrom, pickFromView, throwFromBag, throwHeld, tookFrom } from './thro
 import { heave, lift, tow } from './carrying';
 import { crafterWork, startWork, touchBag, watchCrafters, work } from './crafting';
 import { noteTheft } from './placing';
-<<<<<<< HEAD
 import { giverGone, questKill, questProgress } from '../quests';
-=======
 import { readWrit } from './reading';
->>>>>>> origin/main
 import { handlePiece } from './pieces';
 
 /**
