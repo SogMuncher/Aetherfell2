@@ -140,7 +140,7 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       const d = Math.hypot(dx, dy);
       const tr = target ? thingDef(ctx.content, target.def).body.radius : 0;
       const onWay = ai.path !== undefined;
-      const stop = ai.mode === 'spar' ? 0.3 : target && (ai.mode === 'chase' || ai.mode === 'attack') ? reach * 0.7 + tr : onWay && ai.path?.length ? 0.6 : 0.4;
+      const stop = ai.mode === 'spar' ? 0.3 : target && (ai.mode === 'chase' || ai.mode === 'attack') ? reach * 0.7 + tr : onWay && ai.path?.length ? (tight(ai.path[0], goal) ? 0.3 : 0.6) : 0.4;
       if (onWay || (brain.doors && d > stop)) openAhead(ctx, e, dx, dy, d);
       // Pressing on but held fast (a wall corner the straight line grazes, a beam at head height): plan again from here.
       // Judged by how far it really got, since pushing against a wall keeps its velocity up while it goes nowhere.
@@ -256,21 +256,41 @@ function shutBehind(ctx: SimContext, e: Creature, s: NonNullable<AiData['shut']>
 }
 
 /** Feel ahead (no further than `upTo`, the next waypoint); if the way is blocked, try angles either side. */
+/** The next turn of the way comes right after this one (a stair's foot, a doorway): this one is walked right up to. */
+const tight = (next: Vec2 | undefined, goal: Vec2): boolean => !!next && Math.abs(next.x - goal.x) + Math.abs(next.y - goal.y) < 1.6;
+
+/** On a found way: a flight of stairs ahead, each tread within a step of the last and room over it for the head (it would look like a wall to the probe). */
+function climbs(ctx: SimContext, e: Creature, a: number, far: number): boolean {
+  const v = ctx.state.volume;
+  const tall = thingDef(ctx.content, e.def).body.height;
+  let h = e.z;
+  for (let d = 0.1; d <= far; d += 0.1) {
+    const x = e.pos.x + Math.cos(a) * d;
+    const y = e.pos.y + Math.sin(a) * d;
+    const f = v.floorBelow(x, y, h + 0.55, Math.floor(h - 0.6));
+    if (f > h - 0.6) h = f;
+    if (v.solidBetween(x, y, h + 0.1, h + tall)) return false;
+  }
+  return h > e.z + 0.1;
+}
+
 function steer(ctx: SimContext, e: Creature, want: number, upTo = Infinity): number {
   const radius = thingDef(ctx.content, e.def).body.radius;
-  const probe = Math.min(upTo + 0.3, Math.max(1.2, radius * 3));
+  const feel = Math.max(1.2, radius * 3);
   // The body's footprint, as physics tests it (a line that only grazes a tree still catches a shoulder on it).
   const r = radius * 0.8;
   const wide = (x: number, y: number): boolean => ctx.tiles.blocked(x - r, y - r) || ctx.tiles.blocked(x + r, y - r) || ctx.tiles.blocked(x - r, y + r) || ctx.tiles.blocked(x + r, y + r);
   const offsets = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4];
   for (const o of offsets) {
     const a = want + o;
+    // Straight on it looks no further than the next turn of the way (which may lie right by a wall).
+    const probe = Math.min(o === 0 ? upTo : upTo + 0.3, feel);
     const x = e.pos.x + Math.cos(a) * probe;
     const y = e.pos.y + Math.sin(a) * probe;
     if (wide(x, y) || wide(e.pos.x + Math.cos(a) * probe * 0.5, e.pos.y + Math.sin(a) * probe * 0.5)) continue;
     // Walls, pillars and beams in the 3D layer, at about waist to head height (under the footprint too).
     const v = ctx.state.volume;
-    if (v.bricks.size && (v.solidBetween(x, y, e.z + 0.6, e.z + 1.5) || v.solidBetween(x - r, y - r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x + r, y - r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x - r, y + r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x + r, y + r, e.z + 0.6, e.z + 1.5))) continue;
+    if (v.bricks.size && !(o === 0 && e.ai.path && climbs(ctx, e, a, probe)) && (v.solidBetween(x, y, e.z + 0.6, e.z + 1.5) || v.solidBetween(x - r, y - r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x + r, y - r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x - r, y + r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x + r, y + r, e.z + 0.6, e.z + 1.5))) continue;
     // Creatures avoid deep water (but happily cross ice).
     if (ctx.tiles.info(x, y).liquid && ctx.tiles.ground(x, y) < -0.4 && !ctx.tiles.info(e.pos.x, e.pos.y).liquid) continue;
     return a;

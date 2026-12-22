@@ -194,8 +194,9 @@ export interface RulesDef {
    * Riding (sim/rpg/riding.ts): the reins share walking keys give and a gallop's; the mount's stamina a gallop spends a second;
    * share of bucking each Athletics level past the first takes off; knockback (m/s) that unseats; how near a mount must be
    * to get on; Athletics xp a second ridden; the share of a standing eye's height in the saddle.
+   * `feed`: what a mouthful from the hand does: health, wind, trust, and seconds off its breaking (a wild one; never more than `last` of them).
    */
-  riding: { trot: number; gallop: number; tire: number; skill: number; keep: number; reach: number; xp: number; eye: number };
+  riding: { trot: number; gallop: number; tire: number; skill: number; keep: number; reach: number; xp: number; eye: number; feed: { heal: number; wind: number; trust: number; calm: number; last: number } };
   hire: { base: number; perLevel: number; days: number; regard: number; most: number; perCharisma: number; unpaid: number; sour: number };
   /** Metres from every player beyond which bodies sleep (no physics, so far chunks are not dragged back in). */
   awake: number;
@@ -262,7 +263,7 @@ export interface RulesDef {
    * coming for you wakes you (or forbids lying down); you rise as a new part of the day starts with rest need at most `rested`, or after
    * `most` hours. While every traveller in a world lies down it runs up to `speed` steps per real step, at most `budget` ms of a frame.
    */
-  rest: { /** Share of health at which hunger, cold or thirst wakes a sleeper. */ ail: number; rough: Effect[]; near: number; rested: number; most: number; speed: number; budget: number };
+  rest: { /** Share of health at which hunger, cold or thirst wakes a sleeper. */ ail: number; rough: Effect[]; near: number; rested: number; most: number; speed: number; budget: number; /** How much of a noise's reach still wakes someone asleep, and seconds they then stay up. */ ears: number; roused: number };
   pace: PaceRules;
   /**
    * What worn gear costs, by its weight over the body's carry limit (strong bodies bear it better): that share times

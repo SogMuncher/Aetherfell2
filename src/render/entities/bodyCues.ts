@@ -43,6 +43,7 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (a?.working) cues.add('working');
   if (a?.crouch) cues.add('crouching');
   if (e.seat !== undefined) cues.add('riding');
+  if (e.player?.rest || e.ai?.asleep) cues.add('sleeping');
   if (e.ai?.yielded) cues.add('yielding');
   if (sidestep) cues.add('sidestep');
   // Staggered by a blow (hitstun): it reels back.

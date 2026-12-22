@@ -1,5 +1,5 @@
-// Lying down to sleep or wait out the hours: each hour gives a bed's own rest (or sleeping rough), a foe or a blow wakes you, and a party all lying down runs the world fast
-import type { AiMode, Entity, SimContext, SimState } from '../types';
+// Lying down to sleep or wait out the hours, travellers and folk alike: each hour gives a bed's own rest (or sleeping rough), a foe or a blow wakes you, and a party all lying down runs the world fast
+import type { AiMode, Entity, Lying, SimContext, SimState, Vec2 } from '../types';
 import { dayPart, thingDef } from '../content';
 import { heartsAt } from './hearts';
 
@@ -18,6 +18,63 @@ function foeNear(ctx: SimContext, e: Entity): Entity | null {
   return null;
 }
 
+/** Lying down, whoever it is: where they stood is kept, to get up there again. */
+export function layDown(ctx: SimContext, e: Entity, bed: number | null): Lying {
+  e.vel.x = 0;
+  e.vel.y = 0;
+  const b = bed !== null ? ctx.state.entities.get(bed) : undefined;
+  if (b && e.ai) e.angle = b.angle;
+  return { bed, since: ctx.state.tick, hour: ctx.state.tick + hourTicks(ctx), ...(b ? { off: { x: e.pos.x, y: e.pos.y }, ...(sleepersIn(ctx, b).some((o) => !lyingOf(o)?.over) ? { over: true as const } : {}) } : {}) };
+}
+
+/** What anybody lies in or on now, player or not. */
+export const lyingOf = (e: Entity): Pick<Lying, 'bed' | 'off' | 'over'> | undefined => e.player?.rest ?? e.ai?.asleep;
+
+/** Who lies in this bed now. */
+export function sleepersIn(ctx: SimContext, bed: Entity): Entity[] {
+  return ctx.query.near(bed.pos.x, bed.pos.y, 1.5).filter((o) => !o.dead && lyingOf(o)?.bed === bed.id);
+}
+
+/** Each hour of lying there lands what it gives: the bed's own rest, or sleeping rough. */
+export function restHour(ctx: SimContext, e: Entity, l: Pick<Lying, 'bed' | 'hour'>): void {
+  if (ctx.state.tick < l.hour) return;
+  l.hour += hourTicks(ctx);
+  const bed = l.bed !== null ? ctx.state.entities.get(l.bed) : undefined;
+  const sleep = bed && !bed.dead ? thingDef(ctx.content, bed.def).sleep : undefined;
+  ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: sleep?.hourly ?? ctx.content.rules.rest.rough, source: bed?.id ?? null, from: bed ? { x: bed.pos.x, y: bed.pos.y } : null });
+}
+
+/** Out of bed: back on their feet where they stood before. */
+function stepOff(ctx: SimContext, e: Entity, l: Pick<Lying, 'bed' | 'off'>): void {
+  if (l.bed === null || !l.off) return;
+  e.pos.x = l.off.x;
+  e.pos.y = l.off.y;
+  e.z = ctx.state.volume.standAt(e.pos.x, e.pos.y, ctx.tiles.ground(e.pos.x, e.pos.y), thingDef(ctx.content, e.def).body.height);
+}
+
+/** Someone who is not a traveller gets up. */
+export function riseUp(ctx: SimContext, e: Entity): void {
+  const l = e.ai?.asleep;
+  if (!e.ai || !l) return;
+  delete e.ai.asleep;
+  stepOff(ctx, e, l);
+  if (e.actor && !e.actor.weapon && e.actor.sheathed) {
+    e.actor.weapon = e.actor.sheathed;
+    e.actor.sheathed = null;
+    ctx.emit({ type: 'equip', entity: e.id, item: e.actor.weapon });
+  }
+  e.ai.think = 0;
+}
+
+/** Woken with a start: up at once, awake a good while, and off to see about it if a noise did it. */
+export function rouse(ctx: SimContext, e: Entity, noise?: Vec2): void {
+  if (!e.ai?.asleep) return;
+  riseUp(ctx, e);
+  e.ai.roused = ctx.state.tick + Math.round(ctx.content.rules.rest.roused / ctx.dt);
+  if (noise) e.ai.heard = { x: noise.x, y: noise.y, at: ctx.state.tick };
+  ctx.emit({ type: 'woken', entity: e.id, x: e.pos.x, y: e.pos.y });
+}
+
 /** Lies down here (`bed` null: on the ground). Refused with a foe about, in water, in the air or busy. True if they lay down. */
 export function lieDown(ctx: SimContext, e: Entity, bed: number | null): boolean {
   const p = e.player;
@@ -34,11 +91,10 @@ export function lieDown(ctx: SimContext, e: Entity, bed: number | null): boolean
   let lit = '';
   heartsAt(state, ctx.content, e.pos.x, e.pos.y, (d, hold) => (lit = d.wakeful && hold > 0.5 ? d.wakeful : lit));
   if (lit) return say(lit);
-  p.rest = { bed, since: state.tick, part: dayPart(ctx.content.rules.day, state.weather), hp: e.hp, hour: state.tick + hourTicks(ctx) };
-  e.vel.x = 0;
-  e.vel.y = 0;
-  delete a.crouch;
   const def = bed !== null ? state.entities.get(bed) : undefined;
+  if (def && sleepersIn(ctx, def).length) return say('Someone is asleep in it.');
+  p.rest = { ...layDown(ctx, e, bed), part: dayPart(ctx.content.rules.day, state.weather), hp: e.hp };
+  delete a.crouch;
   ctx.emit({ type: 'notice', player: e.id, text: def ? (thingDef(ctx.content, def.def).sleep?.text ?? 'You lie down.') : 'You lie down on the ground to rest.' });
   return true;
 }
@@ -48,6 +104,7 @@ function getUp(ctx: SimContext, e: Entity, text: string): void {
   if (!r) return;
   const hours = Math.floor((ctx.state.tick - r.since) / hourTicks(ctx));
   delete e.player!.rest;
+  stepOff(ctx, e, r);
   ctx.emit({ type: 'notice', player: e.id, text: hours > 0 ? `${text} (${hours} hour${hours === 1 ? '' : 's'} passed)` : text });
 }
 
@@ -80,12 +137,7 @@ export function stillResting(ctx: SimContext, e: Entity): boolean {
     getUp(ctx, e, `You wake with a start: ${thingDef(content, foe.def).name} is upon you!`);
     return false;
   }
-  if (state.tick >= r.hour) {
-    r.hour += hourTicks(ctx);
-    const bed = r.bed !== null ? state.entities.get(r.bed) : undefined;
-    const sleep = bed && !bed.dead ? thingDef(content, bed.def).sleep : undefined;
-    state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: sleep?.hourly ?? R.rough, source: bed?.id ?? null, from: bed ? { x: bed.pos.x, y: bed.pos.y } : null });
-  }
+  restHour(ctx, e, r);
   const part = dayPart(content.rules.day, state.weather);
   if (part !== r.part) {
     if ((e.actor?.sheet.needs?.rest ?? 0) <= R.rested) {

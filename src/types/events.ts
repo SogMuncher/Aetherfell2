@@ -22,7 +22,8 @@ export type SimEvent =
   | { type: 'hit'; target: number; source: number; damage: number; blocked: boolean; parried: boolean; x: number; y: number; z: number; dir?: SwingDir; /** The swing's analog angle (radians, see SwingDir). */ angle?: number; power?: number; /** Ticks of hitstop. */ hold?: number; killed?: boolean; /** The blow's shove (m/s, along the ground). */ knock?: { x: number; y: number }; /** Body part struck (x, y, z are on it). */ region?: string; /** Material of the worn piece that turned the blow (it clangs, sparks on hard plate). */ armour?: MaterialId; /** The blow's damage kind. */ kind?: DamageKind }
   /** A weapon struck a wall, door, tree or stone. */
   | { type: 'strike'; /** Who swung. */ source: number; x: number; y: number; z: number; tile: number; material: string; weapon: DamageKind; power: number; recoil: boolean }
-  | { type: 'tileBroken'; x: number; y: number; tile: number; z?: number; by?: number }
+  | { type: 'tileBroken'; x: number; y: number; tile: number; z?: number; by?: number; /** In the 3D layer: each cell that went with it (a door's whole leaf) and the shape it had, [x, y, z, shape] flat. */ gone?: number[] }
+  | { type: 'returned'; entity: number; place: number; item: ItemId; count: number; x: number; y: number; z: number }
   | { type: 'death'; entity: number; def: ThingId; x: number; y: number }
   /** Someone gave up to `by`, or got clear of them badly hurt and has had enough (`raid`: it was on a raid). */
   | { type: 'beaten'; entity: number; def: ThingId; x: number; y: number; by: number; how: 'yielded' | 'fled'; raid?: true }
@@ -46,6 +47,8 @@ export type SimEvent =
   | { type: 'pickup'; player: number; item: ItemId; count: number }
   | { type: 'footstep'; entity: number; x: number; y: number; surface: string }
   | { type: 'jump'; entity: number }
+  /** Someone asleep was woken by a noise, a blow or a call. */
+  | { type: 'woken'; entity: number; x: number; y: number }
   | { type: 'land'; entity: number; speed: number }
   /**
    * Water stirred: something fell, waded or swung through it. `z` is the surface; `force` 0..1 its energy against

@@ -12,12 +12,12 @@ const STAGE = SIDE * 0.45;
 /** Cells a search may open for a goal d cells away: NEAR_BUDGET + NEAR_GROW * d * d (up to BUDGET). */
 const NEAR_BUDGET = 300;
 const NEAR_GROW = 60;
-// Scratch reused by every search, so finding a way makes no garbage.
-const walk = new Int8Array(N); // 1 open, 2 blocked (once seen this search)
-const high = new Float32Array(N); // standing height in an open cell
-const cost = new Float32Array(N);
-const from = new Int32Array(N);
-const seen = new Uint16Array(N);
+// Scratch reused by every search, so finding a way makes no garbage. Twice over: a way to another floor (`toZ`) may cross over itself.
+const walk = new Int8Array(2 * N); // 1 open, 2 blocked (once seen this search)
+const high = new Float32Array(2 * N); // standing height in an open cell
+const cost = new Float32Array(2 * N);
+const from = new Int32Array(2 * N);
+const seen = new Uint16Array(2 * N);
 let stamp = 0;
 /** Cells all searches opened since `pathWork(true)` (the brains share a budget a step, `rules.lod.paths`). */
 let spent = 0;
@@ -33,6 +33,8 @@ const STEP = 0.55;
 const SLOPE = 1;
 const TREADS = [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] as const;
 const DROP = 2.5;
+/** Heights further apart than this are different floors of a building. */
+const OTHER_FLOOR = 1.4;
 /** How far the treads inside one cell may lift a walker above where it came from: a stair block's two half-metre treads. */
 const CLIMB = 1.05;
 /** Head room a walker needs (physics stops a body whose head would be in a cell; folk are 1.75 m). */
@@ -59,7 +61,7 @@ export function walkable(ctx: SimContext, cx: number, cy: number, from: number):
   // are looked for only where something stands in the way at the cell's middle with head room above a climb (the first
   // stair block of a flight, not a wall).
   let shut = ctx.state.volume.solidBetween(x, y, h + 0.6, h + HEAD);
-  if (h !== g || (shut && !ctx.state.volume.solidBetween(x, y, h + CLIMB + 0.6, h + CLIMB + HEAD))) {
+  if (h !== g || upstairs || (shut && !ctx.state.volume.solidBetween(x, y, h + CLIMB + 0.6, h + CLIMB + HEAD))) {
     const was = h;
     for (let pass = 0; pass < 2; pass++) {
       for (const [qx, qy] of TREADS) {
@@ -77,6 +79,8 @@ export function walkable(ctx: SimContext, cx: number, cy: number, from: number):
   return ice > 0 && iceBears(ctx.content, ice) < ctx.content.rules.ice.trust ? NaN : h;
 }
 
+/** Looking for a way to another floor: every cell is looked over for the foot of a flight (it may fill only half of one). */
+let upstairs = false;
 /** The role of the walker whose way is being found: a door's own keepers may pass it when it is barred. */
 let keeps: string | undefined;
 
@@ -131,20 +135,30 @@ function pop(): number {
  * null when there is no way that gets meaningfully closer. An unreachable goal cell (furniture,
  * a wall) is swapped for the nearest open cell next to it. A goal further than one search box reaches
  * is searched towards along the line (a stage of the way; walked, it is searched again from there).
+ * With `toZ` it must end on that floor (up a stair, over the room it came from), or there is no way.
  */
-export function findPath(ctx: SimContext, a: Vec2, b: Vec2, z: number, keeper?: string): Vec2[] | null {
+export function findPath(ctx: SimContext, a: Vec2, b: Vec2, z: number, keeper?: string, toZ?: number): Vec2[] | null {
   keeps = keeper;
+  upstairs = toZ !== undefined;
   const far = Math.hypot(b.x - a.x, b.y - a.y);
   const to = far > STAGE ? { x: a.x + ((b.x - a.x) / far) * STAGE, y: a.y + ((b.y - a.y) / far) * STAGE } : b;
   try {
-    return search(ctx, a, to, z);
+    return search(ctx, a, to, z, toZ);
   } finally {
     keeps = undefined;
+    upstairs = false;
   }
 }
 
-function search(ctx: SimContext, a: Vec2, b: Vec2, z: number): Vec2[] | null {
+function search(ctx: SimContext, a: Vec2, b: Vec2, z: number, toZ?: number): Vec2[] | null {
   let fromH = z;
+  // Which floor it is stepping from: 0 the one it set out on, N any other.
+  let lay = 0;
+  const step = (h: number): void => {
+    fromH = h;
+    lay = toZ !== undefined && Math.abs(h - z) > OTHER_FLOOR ? N : 0;
+  };
+  const there = (h: number): boolean => toZ === undefined || Math.abs(h - toZ) < OTHER_FLOOR;
   const ax = Math.floor(a.x);
   const ay = Math.floor(a.y);
   let bx = Math.floor(b.x);
@@ -158,11 +172,12 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number): Vec2[] | null {
     seen.fill(0);
     stamp = 1;
   }
-  const idx = (x: number, y: number): number => (y - oy) * SIDE + (x - ox);
+  const idx = (x: number, y: number): number => lay + (y - oy) * SIDE + (x - ox);
   const open = (x: number, y: number): boolean => {
     if (!inBox(x, y)) return false;
     const i = idx(x, y);
-    if (seen[i] !== stamp) {
+    // Shut from one height may be open from another (a stair from its side, and from its foot).
+    if (seen[i] !== stamp || (toZ !== undefined && walk[i] === 2)) {
       seen[i] = stamp;
       const h = walkable(ctx, x, y, fromH);
       walk[i] = Number.isNaN(h) ? 2 : 1;
@@ -186,7 +201,8 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number): Vec2[] | null {
   heap.length = 0;
   heapF.length = 0;
   const start = idx(ax, ay);
-  let goal = idx(bx, by);
+  const end = idx(bx, by);
+  let goal = end;
   cost[start] = 0;
   push(start, 0);
   let opened = 0;
@@ -195,19 +211,19 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number): Vec2[] | null {
   let best = start;
   let bestH = Math.hypot(bx - ax, by - ay);
   // A near spot gets a small search: proving a spot a few steps off unreachable must not open the whole box.
-  const budget = Math.min(BUDGET, NEAR_BUDGET + NEAR_GROW * bestH * bestH);
+  const budget = Math.min(BUDGET, NEAR_BUDGET * (toZ !== undefined ? 3 : 1) + NEAR_GROW * bestH * bestH);
   while (heap.length > 0 && opened++ < budget) {
     const i = pop();
     const x = (i % SIDE) + ox;
-    const y = Math.floor(i / SIDE) + oy;
+    const y = Math.floor((i % N) / SIDE) + oy;
+    step(high[i] ?? z);
     // There, or next to a goal nobody can stand in (furniture, a wall): close enough.
-    if (i === goal || (seen[goal] === stamp && walk[goal] === 2 && Math.abs(x - bx) <= 1 && Math.abs(y - by) <= 1)) {
+    if (there(fromH) && (i % N === end || (seen[lay + end] === stamp && walk[lay + end] === 2 && Math.abs(x - bx) <= 1 && Math.abs(y - by) <= 1))) {
       found = true;
       goal = i;
       break;
     }
     const c = cost[i] ?? 0;
-    fromH = high[i] ?? z;
     const hh = Math.hypot(bx - x, by - y);
     if (hh < bestH) {
       bestH = hh;
@@ -229,23 +245,32 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number): Vec2[] | null {
   }
   spent += opened;
   if (!found) {
+    if (toZ !== undefined) return null;
     // No progress worth walking for: give up.
     if (Math.hypot(bx - ax, by - ay) - bestH < 3) return null;
     goal = best;
   }
   const cells: Vec2[] = [];
-  for (let i = goal; i !== start && i >= 0; i = from[i] ?? -1) cells.push({ x: (i % SIDE) + ox + 0.5, y: Math.floor(i / SIDE) + oy + 0.5 });
+  const at: number[] = [];
+  for (let i = goal; i !== start && i >= 0; i = from[i] ?? -1) {
+    cells.push({ x: (i % SIDE) + ox + 0.5, y: Math.floor((i % N) / SIDE) + oy + 0.5 });
+    at.push(i);
+  }
   cells.reverse();
-  if (goal === idx(bx, by)) cells[cells.length - 1] = { x: b.x, y: b.y };
+  at.reverse();
+  if (goal % N === end) cells[cells.length - 1] = { x: b.x, y: b.y };
   // Straighten: from each kept point, skip ahead to the furthest point in clear sight.
   const out: Vec2[] = [];
   let here: Vec2 = a;
+  let hereAt = start;
   let k = 0;
   while (k < cells.length) {
     let far = k;
+    if (toZ !== undefined) fromH = high[hereAt] ?? z;
+    lay = hereAt >= N ? N : 0;
     for (let m = Math.min(cells.length - 1, k + 24); m > k; m--) {
       const c = cells[m];
-      if (c && clear(here, c, open, (x, y) => high[idx(x, y)] ?? z)) {
+      if (c && (at[m] ?? 0) >= N === hereAt >= N && clear(here, c, open, (x, y) => high[idx(x, y)] ?? z)) {
         far = m;
         break;
       }
@@ -254,6 +279,7 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number): Vec2[] | null {
     if (!p) break;
     out.push(p);
     here = p;
+    hereAt = at[far] ?? start;
     k = far + 1;
   }
   return out;

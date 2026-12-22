@@ -32,6 +32,9 @@ export const RECIPES: Record<string, RecipeDef> = {
   silverBar: { name: 'Silver bar', takes: [{ item: 'silverOre', count: 2 }], makes: { item: 'silverBar' }, at: 'forge', skill: 'craft', level: 2, seconds: 10, grade: true },
   leather: { name: 'Leather', takes: [{ tag: 'hide', count: 1 }], makes: { item: 'leather', count: 2 }, at: 'tannery', skill: 'craft', seconds: 10, grade: true },
   mend: { name: 'Mending', takes: [], makes: {}, mend: true, skill: 'craft', seconds: 6 },
+  // A ship's whole sail or hull takes about what it was built from.
+  patchSail: { name: 'Patch a ship\'s sail', takes: [{ item: 'cloth', count: 1 }], makes: { hull: 'cloth' }, skill: 'craft', seconds: 4 },
+  patchHull: { name: 'Mend a ship\'s hull', takes: [{ item: 'plank', count: 1 }], makes: { hull: 'wood' }, skill: 'labour', seconds: 3 },
   enchant: { name: 'Enchanting', takes: [{ tag: 'shard', count: 1 }], makes: {}, enchant: true, at: 'altar', skill: 'evocation', level: 2, seconds: 12 },
   cloth: { name: 'Cloth', takes: [{ tag: 'fibre', count: 6 }], makes: { item: 'cloth' }, at: 'loom', skill: 'craft', seconds: 8, grade: true },
   brick: { name: 'Bricks', takes: [{ item: 'clay', count: 2 }], makes: { item: 'brick', count: 2 }, heat: true, skill: 'craft', seconds: 6 },

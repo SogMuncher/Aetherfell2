@@ -63,7 +63,7 @@ export const THINGS: Record<ThingId, ThingDef> = {
     name: 'bed',
     body: { radius: 0.5, height: 0.5, mass: 200, solid: true, anchored: true },
     material: 'wood',
-    sleep: { hourly: [{ type: 'sate', need: 'rest', amount: 0.17 }, { type: 'heal', amount: 10 }, { type: 'restore', stat: 'stamina', amount: 100 }], text: 'You lie down in the bed and close your eyes.' },
+    sleep: { hourly: [{ type: 'sate', need: 'rest', amount: 0.17 }, { type: 'heal', amount: 10 }, { type: 'restore', stat: 'stamina', amount: 100 }], text: 'You lie down in the bed and close your eyes.', holds: 2 },
     claims: 12,
     sprite: 'bed',
   },

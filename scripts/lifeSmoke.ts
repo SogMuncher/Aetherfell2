@@ -110,7 +110,11 @@ for (const raised of [false, true]) {
     const a = v.errand?.band;
     const b = m.errand?.band;
     check(`housemates set out on an errand together as a party${where}`, !!a && !!b && a.lead === b.lead && a.size === 2 && a.slot !== b.slot, `${JSON.stringify(a)} ${JSON.stringify(b)}`);
-    run(sim, 200);
+    // No beast to turn on them on the way.
+    for (let t = 0; t < 20; t++) {
+      for (const o of [...s.entities.values()]) if (o.ai && !o.npc && !o.player) s.entities.delete(o.id);
+      run(sim, 10);
+    }
     const apart = Math.hypot(v.pos.x - m.pos.x, v.pos.y - m.pos.y);
     check(`the party walks together${where}`, apart < 6, `${apart.toFixed(1)} m apart`);
     s.entities.delete(v.id);

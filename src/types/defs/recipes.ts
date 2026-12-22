@@ -1,6 +1,6 @@
 // Shapes for gathering, recipes and hauling: what broken stuff yields, a recipe row, a hitch, and their world-wide numbers
 import type { SkillId } from '../player';
-import type { ItemId, LootId, ThingId } from './ids';
+import type { ItemId, LootId, MaterialId, ThingId } from './ids';
 import type { ItemCategory } from './items';
 
 /** What breaking a kind of stuff drops (a material's or a tile's own): a loot table rolled where it gave way. */
@@ -39,6 +39,8 @@ export interface RecipeDef {
     ground?: boolean;
     /** A building (a `structures` recipe) raised in front of you, its door toward you: a kit. */
     structure?: string;
+    /** Mends the hull of the craft you stand on or by where this stuff is gone from it, load after load while there is more to do. */
+    hull?: MaterialId;
   };
   /** A tool kind that must be in the hands or the bag. */
   tool?: string;
@@ -112,6 +114,8 @@ export interface CraftRules {
   lay: number;
   /** A kit's frame rises `cells` cells a stroke for each pair of hands standing within `reach` m of its ground. */
   raise: { cells: number; reach: number };
+  /** Half-metre cells of a hull one load of a stuff mends, and how near its hull you must be. */
+  patch: { reach: number; cells: Partial<Record<MaterialId, number>> };
   /**
    * Graded work: a grade step for each `perLevel` levels over the recipe's, plus the mean quality of the inputs taken times `inputs`,
    * the tool's quality times `tool` (`worn` when below `below` of its blows), `kin` for each other kind of workplace at hand (at most `kinMost`),
@@ -125,7 +129,7 @@ export interface CraftRules {
 }
 
 /** What a recipe makes, as the making window groups it. */
-export type CraftMakes = 'item' | 'thing' | 'tile' | 'ground' | 'structure';
+export type CraftMakes = 'item' | 'thing' | 'tile' | 'ground' | 'structure' | 'hull';
 
 /**
  * A dropdown heading in the making window. A recipe sits under the first group whose every given rule it meets

@@ -57,6 +57,11 @@ export type BehaviourDef =
   | { do: 'defend'; style?: FightStyle }
   /** Keeps a daily routine: work place by day, home by night, pottering about at work. Needs a home and work place. */
   | { do: 'routine'; potter: number; chance: number }
+  /**
+   * Lies down to sleep (sim/ai/sleeping.ts), in a free bed within `within` metres if there is one: `with` 'night' at home while
+   * the routine has them there by night, 'lead' beside the one they follow once that one lies down. A noise, a blow or fire wakes them.
+   */
+  | { do: 'sleep'; with: 'night' | 'lead'; within: number; like?: BehaviourKind }
   /** Stops to graze now and then, for a while. */
   | { do: 'graze'; chance: number; ticks: [number, number] }
   /** Sits still in its patch and only now and then shuffles a little way. */
