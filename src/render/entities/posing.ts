@@ -87,7 +87,7 @@ const keyTurn = (keys: { windup: Turn; strike: Turn; follow: Turn } | undefined,
 const standing = new WeakMap<object, number>();
 
 /** Places every solid for frame `frame` of `pose` in air `air` (airKey), parts turned over the hips by `twist` (degrees per role): joints swing about their pivots, the body bounces, lunges, tips or lies down. */
-export function poseSolids(asm: Assembled, pose: Pose, frame: number, air = 0, twist?: Readonly<Record<string, number>>): Solid[] {
+export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def'>, pose: Pose, frame: number, air = 0, twist?: Readonly<Record<string, number>>): Solid[] {
   const def = asm.def;
   const g = def.gait;
   const [whole, over] = splitPose(pose);

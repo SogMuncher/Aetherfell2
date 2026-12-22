@@ -1,5 +1,6 @@
 // frame orchestration: camera, env, lights, billboards, particles, then the GPU frame
 import type { JobPool } from '../jobs/jobPool';
+import { artPaintOn } from './entities/assembler';
 import type { Entity, ReadonlyTiles, RuneDrawView, SimEvent, SimState, VolumeFrame, WorldSampler } from '../types';
 import { computeEnv, LightMap, lerp, poseBetween } from './lighting';
 import { MossRings } from './gpu/gpuMoss';
@@ -114,6 +115,7 @@ export class Renderer {
   constructor(canvas: HTMLCanvasElement, private readonly card: GpuCard, sampler: WorldSampler, tiles: ReadonlyTiles, private readonly jobs: JobPool) {
     this.viewport = new Viewport(canvas, 200);
     this.lod = new TerrainLod(sampler, tiles, jobs);
+    artPaintOn(jobs);
     this.world = tiles;
     this.sampler = sampler;
     this.sprites.fleets.use(sampler);

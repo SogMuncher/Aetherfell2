@@ -75,13 +75,15 @@ try {
   if (errs.length) await fail(`page errors: ${errs[0]}`, b);
   if (after.canvases !== before.canvases) await fail(`canvas count changed ${before.canvases} -> ${after.canvases} (a world swap left an old view behind)`, b);
   if (after.links !== before.links) await fail(`a world swap built ${after.links - before.links} shader programs again`, b);
+  await p.close(); // it keeps the software GPU busy, starving the next page
   // Without WebGL2 the player is told, and the world does not run.
   const q = await b.newPage({ viewport: { width: 400, height: 225 } });
   await q.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : get.call(this, k, ...a); }; });
   await q.goto(`http://localhost:${PORT}/`);
   await q.click('[data-a=solo]');
   await q.click('[data-m=go]');
-  await q.waitForTimeout(1500);
+  await q.waitForFunction(() => (document.querySelector('.cover-line')?.textContent ?? '').includes('WebGL2'), null, { timeout: 60000 }).catch(() => undefined);
+  await q.waitForTimeout(500);
   const told = await q.evaluate(() => ({ line: document.querySelector('.cover-line')?.textContent ?? '', covered: document.getElementById('ui').classList.contains('covered'), tick: window.aetherfell.sim().state.tick }));
   if (!told.covered || !told.line.includes('WebGL2') || told.tick > 0) await fail(`no graphics: ${JSON.stringify(told)}`, b);
   console.log('PASS boot: bundle loads, journey starts once seen, world swap builds nothing again, no graphics is said');
