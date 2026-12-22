@@ -316,6 +316,6 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
   }
   const stock = (job?.stock ?? []).map((st) => ({ ...st }));
   // They start the day at home and walk out to wherever their routine sends them.
-  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, questId: null, stock, seat: idx } });
+  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, ...(ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? {} : { realm: ctx.state.realm }), questId: null, stock, seat: idx } });
   for (const t of job?.tools ?? []) if (v.actor) addItem(v.actor.inventory, t, 1);
 }

@@ -6,6 +6,7 @@ import { makeRng } from '../rng';
 import { wealthOf } from '../stores';
 import { keepStores, moveGoods } from './placeGoods';
 import { fell } from '../groupClock';
+import { noteHome } from '../homes';
 import { behind } from '../behind';
 import { aftermath } from './aftermath';
 import { putQuests } from './placeQuests';
@@ -27,11 +28,11 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
   for (const k of state.queues.kills) deathNote(ctx, k.killer, state.entities.get(k.victim));
   for (const ev of ctx.heard) if (ev.type === 'beaten' && ev.raid) defended(ctx, ev.by, ev);
   aftermath(ctx, (id) => (state.locations[id]?.id === id ? bookFor(ctx, (state.ledger ??= { books: {} }), state.locations[id]) : undefined));
-  if (notes.length) {
-    const L = (state.ledger ??= { books: {} });
-    for (const n of notes) apply(ctx, L, n);
-    notes.length = 0;
+  if (state.ledger?.waiting) {
+    notes.push(...state.ledger.waiting);
+    delete state.ledger.waiting;
   }
+  settleNotes(ctx);
   if (state.tick % content.rules.places.every === 0) {
     const L = (state.ledger ??= { books: {} });
     upkeep(ctx, L);
@@ -39,18 +40,25 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
   }
 };
 
-/** Below the land there are no records, but folk living there still put their standing jobs (a book kept beside the state, never saved). */
-const below = new WeakMap<object, Ledger>();
+/** Applies every waiting note to its place's record. */
+export function settleNotes(ctx: SimContext): void {
+  const { state } = ctx;
+  const notes = state.queues.places;
+  if (!notes.length) return;
+  const L = (state.ledger ??= { books: {} });
+  for (const n of notes) apply(ctx, L, n);
+  notes.length = 0;
+}
+
+/** Below the land no records are kept of what happens, but folk living there still put their standing jobs (each place's own book, saved with it). */
 function jobsBelow(ctx: SimContext): void {
   const { state } = ctx;
   const folk = new Map<number, Entity[]>();
   for (const e of state.entities.values()) if (e.npc && !e.dead && !e.npc.hired) folk.set(e.npc.locationId, [...(folk.get(e.npc.locationId) ?? []), e]);
   if (!folk.size) return;
-  let L = below.get(state);
-  if (!L) below.set(state, (L = { books: {} }));
   for (const [id, f] of folk) {
     const loc = state.locations[id];
-    if (loc?.id === id) putQuests(ctx, id, (L.books[id] ??= { safety: 1, standing: {}, empty: [], log: [], kept: state.tick }), f);
+    if (loc?.id === id) putQuests(ctx, id, (loc.book ??= { safety: 1, standing: {}, empty: [], log: [], kept: state.tick }), f);
   }
 }
 
@@ -124,7 +132,7 @@ function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void
   const k = state.entities.get(killer);
   const by = k?.player?.name ?? k?.npc?.name ?? (k ? aName(thingDef(content, k.def).name) : undefined);
   if (v.npc && v.faction === content.rules.factions.folk) {
-    if (!k?.player) state.queues.places.push({ place: v.npc.locationId, what: 'killed', ...(by === undefined ? {} : { by }), ...(k && !k.npc ? { foe: k.def, n: 1 } : {}) });
+    if (!k?.player) noteHome(ctx, v, { what: 'killed', ...(by === undefined ? {} : { by }), ...(k && !k.npc ? { foe: k.def, n: 1 } : {}) });
     return;
   }
   if (v.ai?.band !== undefined && state.groups) fell(ctx, state.groups, v.ai.band, v.id);

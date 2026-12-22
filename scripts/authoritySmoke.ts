@@ -84,6 +84,20 @@ check('feelings soured in both realms add up', Math.abs(feel - Math.max(-1, feel
 const hcull = hr.quests.find((q) => q.id === cull.id);
 check('kills for one quest in both realms add up', hcull?.progress === 6 + 8, `progress ${hcull?.progress}`);
 check('a place found in one realm counts once', hr.quests.find((q) => q.id === find.id)?.progress === 1);
+// A job let go or taken on where a runner is stays so on the save host.
+{
+  const h = structuredClone({ journal: [], quests: [{ ...find, id: 71, progress: 0, state: 'offered' as const }, { ...find, id: 72, state: 'offered' as const }], factions: {}, homes: [] });
+  const far = structuredClone(h);
+  const box = new SharedOutbox(far as unknown as typeof runner.state);
+  const desk2 = new SharedDesk();
+  far.quests.splice(1, 1);
+  Object.assign(far.quests[0]!, { state: 'active', since: 500, where: 'east' });
+  const n = box.take(far as unknown as typeof runner.state);
+  desk2.hear(h as unknown as typeof host.state, 'r', n ? [n] : []);
+  box.rebase(far as unknown as typeof runner.state, structuredClone(h) as unknown as ReturnType<typeof recordOf>, 1);
+  const q = far.quests[0] as Quest | undefined;
+  check('a job let go stays gone, and one taken on keeps when', h.quests.length === 1 && far.quests.length === 1 && q?.since === 500 && q.where === 'east', JSON.stringify(far.quests.map((x) => x.id)));
+}
 const bears = hr.quests.find((q) => q.title === 'Bears');
 check('a quest offered on the surface reaches the save host with an id from the runner\'s grant', !!bears && bears.id >= grant.quests[0] && bears.id < grant.quests[1]);
 check('a home claimed on the surface reaches the save host', hr.homes.some((h) => h.x === 5 && h.y === 6));

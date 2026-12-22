@@ -10,7 +10,7 @@ export const SAVE_SLOTS = 3;
 const shelf = new SaveShelf(browserStore());
 
 /** The slot the title screen picked (it keeps the choice in `no-grave-but-the-road.slot`, beside the name). */
-function slot(): number {
+function picked(): number {
   try {
     const n = Number(localStorage.getItem('no-grave-but-the-road.slot'));
     return n >= 1 && n <= SAVE_SLOTS ? Math.floor(n) : 1;
@@ -18,6 +18,10 @@ function slot(): number {
     return 1;
   }
 }
+
+/** The slot of the world being played: fixed as it is opened or begun (another tab may pick another meanwhile). */
+let playing: number | null = null;
+const slot = (): number => playing ?? picked();
 
 /** Each slot's line for the title screen ("Ada, day 12"), or null where it is empty. */
 export function saveSlots(): (string | null)[] {
@@ -61,6 +65,7 @@ export function openSave(start: (state: SimState) => void, tell: (line: string) 
     tell(loaded.failure);
     return false;
   }
+  playing = slot();
   if (loaded.note) tell(loaded.note);
   start(loaded.state);
   return true;
@@ -91,8 +96,9 @@ export class Autosave {
     });
   }
 
-  /** The clock starts again (a new game was just begun). */
+  /** A game was just begun: it keeps to its slot from now on, and the clock starts again. */
   restart(): void {
+    playing = slot();
     this.at = performance.now();
   }
 

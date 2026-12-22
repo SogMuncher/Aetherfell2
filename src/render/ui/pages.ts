@@ -41,7 +41,7 @@ export function drawJournal(box: HTMLElement, state: SimState, last: string, me?
   const qh = quests.length
     ? quests.map((q) => q.state === 'done'
       ? `<div class="q done">✓ ${esc(q.title)}</div>`
-      : `<div class="q">• ${esc(q.title)} <span class="dim">${q.progress}/${q.needed} · ${esc(q.giverName)}${state.locations[q.targetLocation ?? -1] ? ` of ${esc(state.locations[q.targetLocation ?? -1]?.name ?? '')}` : ''}${q.where ? ` · ${esc(q.where)}` : ''}</span></div>`).join('')
+      : `<div class="q">• ${esc(q.title)} <span class="dim">${q.progress}/${q.needed} · ${esc(q.giverName)}${q.home ? ` of ${esc(q.home.name)}` : ''}${q.where ? ` · ${esc(q.where)}` : ''}</span></div>`).join('')
     : '<div class="dim">No quests yet.</div>';
   const gh = guilds.map(([id, pts]) => {
     const g = CONTENT.guilds[id];

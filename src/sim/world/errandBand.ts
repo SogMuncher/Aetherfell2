@@ -1,8 +1,23 @@
 // Errands as a party (housemates, or those whose own needs call them the same way, set out together) and the story each brings home
 import type { Content, Entity, ErrandDef, Location, News, SimContext } from '../../types';
 import { feelingOf, isCreature, keepNews, pickErrand, thingDef } from '../../content';
+import { addItem, removeItem } from '../../types';
 import type { makeRng } from '../rng';
+import { isFood, storeNear } from '../stores';
 import { OUT, catchUp } from './placeSleep';
+
+/** Nobody sets out with an empty bag while their town has food: awake they fetch some first (sim/ai/chores.ts), out of sight it is packed for them. */
+export function provisioned(ctx: SimContext, e: Entity): boolean {
+  const { content, state } = ctx;
+  if (!e.npc || !e.actor || e.actor.inventory.some((st) => isFood(content, st.id))) return true;
+  const store = storeNear(state, content, e.npc.locationId, e.pos.x, e.pos.y, false, (o) => !!o.stored?.some((st) => isFood(content, st.id)));
+  const food = store?.stored?.find((st) => isFood(content, st.id));
+  if (!store?.stored || !food) return true;
+  if (e.sleptAt === undefined) return false;
+  const n = Math.min(food.count, content.rules.places.goods.own);
+  if (removeItem(store.stored, food.id, n)) addItem(e.actor.inventory, food.id, n);
+  return true;
+}
 
 /** Up to `def.band` of the leader's place go along: not soured on each other, and sharing a home or wanting the same errand. */
 export function gather(ctx: SimContext, lead: Entity, def: ErrandDef, folk: Entity[], r: ReturnType<typeof makeRng>): Entity[] {
@@ -18,6 +33,7 @@ export function gather(ctx: SimContext, lead: Entity, def: ErrandDef, folk: Enti
     const o = fits.splice(r.int(fits.length), 1)[0] as Entity;
     if (o.sleptAt !== undefined) catchUp(ctx, o);
     if (o.npc?.home !== lead.npc?.home && pickErrand(content, o)?.[0] !== kind) continue;
+    if (!provisioned(ctx, o)) continue;
     band.push(o);
     folk.splice(folk.indexOf(o), 1);
   }

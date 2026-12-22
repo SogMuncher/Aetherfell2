@@ -195,7 +195,7 @@
   `SiteLayout.stores`), holding its food, wares and silver (the purse: `purseOf`). Folk take from and put in only by hand
   (`sim/ai/chores.ts`, behaviour `chores`, `ai.chore`): by day only (night puts a chore down) reap ripe crops near their haunt with the tool for them (role `tools`),
   pick up what fell, haul their role's `yields` (and food past `goods.own` portions: bought off a traveller or the party) to the nearest store with one in hand, and fetch what their rack lacks
-  (`rackWants`: role stock + recipe inputs) back to it in hand; crafters work only from the rack. Each store catches up only
+  (`rackWants`: role stock + recipe inputs) back to it in hand; hungry with nothing to eat they take a portion or two from the store (`feed`), and nobody sets out on an errand with an empty bag while the store has food (`errandBand.ts provisioned`). Townsfolk hunger by `needs.hunger.folk`, matched to `goods.eat`; crafters work only from the rack. Each store catches up only
   time nobody saw (`fed` gap over `unseen` hours, at most `most` days, its nearest folk; a place out of sight, folk asleep in
   memory, a day at a time): yields in, makers' `trade.make` recipes (a baker's grain to bread) up to `keep` a day for what is short, `eat` a day, racks filled.
   Notes move goods and silver in the stores themselves (asleep too): errand finds and trade goods in, raids `take` a share.
@@ -318,4 +318,5 @@ carries it (`groundWay.ts make`): raiders `orders`, caravans `waybill`. Check: `
   camps, `coldAsh` + `scrawl`, the journal's Old scores page (`player.rivals`, only what that traveller has learned).
   They ready themselves (`rivalArms.ts`: silver and stuff out of the town's stores, arms against the harm in `ai.saw`, felt or watched from afar), can be sent the wrong way (`PlaceBook.cover`),
   and are talked round face to face (`social/parley.ts`: they stand off first; give back, pay, duel, truce, join). Townsfolk wronged or unpaid hold scores too: `setOut` from sleep, `goHome` once it is settled.
+  Settled wrongs stop counting (`Score.from`), and every way out closes the page (`rivalKeep.ts closeBook`).
   HARD RULE: a deed changes only the person it was done to. No ranks, no recruiting, no revenge for another, and whoever is already against a traveller takes in nothing of what befell others.

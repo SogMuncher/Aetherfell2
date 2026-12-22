@@ -90,6 +90,19 @@ async function all(): Promise<void> {
   check('with no database a small save goes in localStorage, then with its backup', (await none.put(one, new Uint8Array(1200))) && (await none.put(one, new Uint8Array(1200))) && none.saves(one).length === 2);
   check('a big one takes the backup\'s room rather than fail', (await none.put(one, new Uint8Array(3000).fill(7))) && none.saves(one).length === 1 && none.saves(one)[0]?.length === 3000);
   check('and one that fits nowhere leaves the last save be', !(await none.put(one, new Uint8Array(6000))) && !storeSave(new Uint8Array(6000), one) && none.saves(one)[0]?.length === 3000);
+  // Another tab picks another world while this one is played.
+  room = 1e9;
+  store.clear();
+  (globalThis as unknown as { window: unknown }).window ??= { addEventListener: () => undefined };
+  const front = await import('../src/mainSave');
+  const mine = new front.Autosave({ str: () => '5' } as unknown as ConstructorParameters<typeof front.Autosave>[0], () => a.state, () => undefined);
+  localStorage.setItem('no-grave-but-the-road.slot', '1');
+  mine.restart();
+  localStorage.setItem('no-grave-but-the-road.slot', '2');
+  localStorage.setItem(`${two}.about`, 'Old hero, day 40');
+  mine.save(a.state);
+  for (let i = 0; i < 50 && !localStorage.getItem(`${one}.about`); i++) await new Promise((r) => setTimeout(r, 40));
+  check('a world keeps to its own slot whatever another tab picks', !!localStorage.getItem(`${one}.about`) && localStorage.getItem(`${two}.about`) === 'Old hero, day 40', `${localStorage.getItem(`${one}.about`)} | ${localStorage.getItem(`${two}.about`)}`);
   console.log(failures() === 0 ? 'saveSlotSmoke: all passed' : `saveSlotSmoke: ${failures()} failed`);
 }
 void all();

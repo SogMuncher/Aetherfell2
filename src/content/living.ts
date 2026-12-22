@@ -213,7 +213,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'march', near: 6 },
       { do: 'lift', within: 6, chance: 0.15, setDown: 0.05 },
       { do: 'sate', above: 0.45 },
-      { do: 'chores', field: 8, load: 6, reach: 160, chance: 0.05 },
+      { do: 'chores', field: 8, load: 6, reach: 160, chance: 0.05, hungry: 0.45 },
       { do: 'errand', potter: 6 },
       { do: 'seek', above: 0.55 },
       { do: 'routine', potter: 5, chance: 0.04 },

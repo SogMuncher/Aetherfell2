@@ -5,6 +5,7 @@ import { fillText } from '../../content';
 import { wealthOf } from '../stores';
 import { journal, learn } from '../scoreMarks';
 import { markCamp } from '../campMarks';
+import { homeBook, homeOf } from '../homes';
 
 /** An event of the speaker's place in their words, and the event. */
 export interface PlaceTold {
@@ -15,8 +16,8 @@ export interface PlaceTold {
 /** The newest event of the speaker's place still fresh enough to tell (someone after the asker first, else the `roll`-th of the last few), in their words. */
 export function placeNews(ctx: SimContext, npc: Entity, roll: number, asker?: Entity, told: readonly string[] = []): PlaceTold | null {
   const { state, content } = ctx;
-  const loc = npc.npc ? state.locations[npc.npc.locationId] : undefined;
-  const b = loc ? state.ledger?.books[loc.id] : undefined;
+  const loc = homeOf(state, content, npc);
+  const b = homeBook(state, content, npc);
   if (!loc || !b) return null;
   const fresh = b.log.filter((e) => state.weather.day - e.day <= content.rules.places.fresh && content.places[e.what]?.told);
   const words = (e: PlaceEvent): string => {
@@ -33,7 +34,7 @@ export function placeNews(ctx: SimContext, npc: Entity, roll: number, asker?: En
 export function tookIn(ctx: SimContext, npc: Entity, asker: Entity, t: PlaceTold): void {
   if (t.of.who === undefined) return;
   learn(ctx, asker, t.of.who, t.text, t.of.look);
-  const loc = npc.npc ? ctx.state.locations[npc.npc.locationId] : undefined;
+  const loc = homeOf(ctx.state, ctx.content, npc);
   if (loc && t.of.at && t.of.by !== undefined) markCamp(loc, t.of.by, t.of.at);
 }
 
@@ -52,7 +53,7 @@ export function warnOf(ctx: SimContext, npc: Entity, p: Entity): string | null {
 /** A word on how the speaker's place stands: afraid after trouble, what it thinks of you, or how its times are ('' when nothing stands out). */
 export function placeMood(ctx: SimContext, npc: Entity, pl: Entity): string {
   const { state, content } = ctx;
-  const b = npc.npc ? state.ledger?.books[npc.npc.locationId] : undefined;
+  const b = homeBook(state, content, npc);
   const T = content.talk.town;
   if (!b) return '';
   const pick = (l: readonly string[]): string => l[npc.id % l.length] ?? '';
@@ -60,7 +61,7 @@ export function placeMood(ctx: SimContext, npc: Entity, pl: Entity): string {
   if (st <= T.bad) return ` ${pick(T.hated)}`;
   if (b.safety < T.afraid) return ` ${pick(T.uneasy)}`;
   if (st >= T.good) return ` ${pick(T.liked)}`;
-  const w = npc.npc ? wealthOf(state, content, npc.npc.locationId) : 1;
+  const w = npc.npc && !npc.npc.realm ? wealthOf(state, content, npc.npc.locationId) : 1;
   if (w < T.lean) return ` ${pick(T.poor)}`;
   if (w >= T.rich) return ` ${pick(T.flush)}`;
   return '';

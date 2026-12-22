@@ -3,9 +3,10 @@ import type { Entity, Group, SimContext } from '../types';
 import { addItem, bagOf } from '../types';
 import { fillText, itemDef, ticksPerHour } from '../content';
 import { fileAway } from './world/placeSleep';
-import { topScore } from './rivals';
 import { journal, know, lookOf, markScore, heatOf, travellerNamed } from './scoreMarks';
 import { setOff } from './groupClock';
+import { homeOf, homeRealm, noteHome } from './homes';
+import { personOf, topScore } from './rivals';
 
 /** Takes whoever holds a score off the world and onto a record of their own. False when they hold none (they wander off like anyone); below the land they stay put, and climb out once the party has left. */
 export function getAway(ctx: SimContext, e: Entity): boolean {
@@ -28,11 +29,12 @@ export function getAway(ctx: SimContext, e: Entity): boolean {
 export function climbOut(ctx: SimContext): void {
   const { state, content } = ctx;
   if (content.realms[state.realm]?.ground !== 'surface') return;
-  for (const w of Object.values(state.stash)) {
+  for (const [realm, w] of Object.entries(state.stash)) {
     if (!w?.entities.some((e) => e.scores?.length && !e.dead)) continue;
     const up = w.entities.filter((e) => e.scores?.length && !e.dead && e.ai);
     w.entities = w.entities.filter((e) => !up.includes(e));
     for (const e of up) {
+      if (e.npc && !e.errand) e.npc.realm = realm;
       keepAs(ctx, e);
       for (const s of e.scores ?? []) {
         const p = travellerNamed(state, s.with);
@@ -54,30 +56,52 @@ export function setOut(ctx: SimContext): void {
       const s = e.scores?.length && e.npc && !e.dead && !e.errand && !e.npc.hired && e.npc.questId === null ? topScore(ctx, e) : undefined;
       if (!s || !e.ai || heatOf(ctx, e, s) < R.cold || (s.marks.at(-1)?.tick ?? 0) > old || !travellerNamed(state, s.with)) continue;
       list.splice(i, 1);
-      const place = e.npc?.locationId;
       const look = lookOf(ctx, e);
       keepAs(ctx, e);
       (e.ai.likes ??= {}).hunt = Math.max(e.ai.likes.hunt ?? 0, R.resolve);
       const p = travellerNamed(state, s.with);
       if (p) (e.ai.feels ??= {})[p.id] = -1;
       if (p) know(ctx, p, e);
-      if (place !== undefined) state.queues.places.push({ place, what: R.leftNote, by: e.called ?? '', who: e.id, look, whom: s.with });
+      noteHome(ctx, e, { what: R.leftNote, by: e.called ?? '', who: e.id, look, whom: s.with });
     }
   }
 }
 
-/** They let it go: someone with a home is back in it, anyone else drops out of the story. */
-export function goHome(ctx: SimContext, g: Group): void {
+/** They let it go: someone with a home is back in it, anyone else drops out of the story. False while their home's realm is not kept here (they stay on the road). */
+export function goHome(ctx: SimContext, g: Group): boolean {
   const { state, content } = ctx;
   const e = g.person;
-  if (!e?.npc || !e.ai) return;
+  if (!e?.npc || !e.ai) {
+    closeBook(ctx, g, content.scores.quiet);
+    return true;
+  }
+  const realm = homeRealm(content, e);
+  const kept = realm === state.realm ? undefined : state.stash[realm];
+  if (realm !== state.realm && !kept) return false;
   for (const s of e.scores ?? []) s.settled = true;
   delete e.ai.band;
   e.site = e.npc.locationId;
   e.pos = { ...e.npc.home };
   e.sleptAt = state.tick;
-  fileAway(state, e, content.rules.life.area);
-  state.queues.places.push({ place: e.npc.locationId, what: content.scores.homeNote, by: e.called ?? '', who: e.id, look: lookOf(ctx, e), whom: e.scores?.[0]?.with ?? '' });
+  if (kept) kept.entities.push(e);
+  else fileAway(state, e, content.rules.life.area);
+  noteHome(ctx, e, { what: content.scores.homeNote, by: e.called ?? '', who: e.id, look: lookOf(ctx, e), whom: e.scores?.[0]?.with ?? '' });
+  closeBook(ctx, g, fillText(content.scores.wentHome, { place: homeOf(state, content, e)?.name ?? 'their own' }));
+  return true;
+}
+
+/** Nothing more will come of the one this group is: every traveller's page on them says how it ended. */
+export function closeBook(ctx: SimContext, g: Group, how: string): void {
+  const e = personOf(ctx.state, g) ?? g.person;
+  if (e) close(ctx, e.id, how);
+}
+
+function close(ctx: SimContext, who: number, how: string): void {
+  const { state } = ctx;
+  for (const p of [...Object.values(state.players).map((id) => state.entities.get(id)), ...Object.values(state.absent)]) {
+    const n = p?.player?.rivals?.[who];
+    if (n && !n.over) n.over = how;
+  }
 }
 
 /** A person ready to be kept on a record: nothing of the fight left on them but the wounds. */
@@ -157,7 +181,8 @@ export function ended(ctx: SimContext, e: Entity, killer: Entity | undefined, pl
     n.over = fillText(killer === p ? R.killed : R.died, { place });
     journal(ctx, `${n.name}: ${n.over}`);
   }
+  close(ctx, e.id, R.quiet);
   const l = state.locations.find((o) => o.name === place && content.sites[o.kind]?.villagers);
-  if (e.npc?.seat !== undefined && e.site === undefined) state.queues.places.push({ place: e.npc.locationId, what: 'died', seat: e.npc.seat });
+  if (e.npc?.seat !== undefined && e.site === undefined) noteHome(ctx, e, { what: 'died', seat: e.npc.seat });
   if (l && !killer?.player) state.queues.places.push({ place: l.id, what: R.deadNote, by: e.called ?? '', who: e.id, look: lookOf(ctx, e), whom: e.scores?.[0]?.with ?? '' });
 }
