@@ -12,6 +12,7 @@ import { behind } from '../behind';
 import { routs } from '../routed';
 import { readWrit } from './reading';
 import { handlePiece } from './pieces';
+import { ride } from './riding';
 
 /**
  * Progression: skills that grow by doing (blade, evocation, athletics, charisma, craft, labour), picking things up, making things,
@@ -42,6 +43,7 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     a.wantHeave = null;
     a.wantLift = null;
     if (a.towing != null) tow(ctx, e);
+    if (a.wantRide != null || e.seat !== undefined || e.rider !== undefined) ride(ctx, e);
   }
 
   // Creatures pick up and throw with the same hands players use (their brain asks via wantPick / wantThrow); a loosed launcher asks the same for anyone.

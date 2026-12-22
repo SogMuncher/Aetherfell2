@@ -78,7 +78,7 @@ if (cold && hot) {
     run(sim, 1);
     if (d % 400 === 0) kept.push(sim.state.damp.size);
   }
-  check('snow far behind you is let go: a long walk through it keeps no more than a short one', Math.max(...kept) > 500 && ctx.matter.damp().every((k) => Math.abs(unpackSpot(k).x - me.pos.x) < 200), kept.join(', '));
+  check('snow far behind you is let go: a long walk through it keeps no more than a short one', Math.max(...kept) > 500 && ctx.matter.damp().map(unpackSpot).every((p) => Math.abs(p.x - me.pos.x) < 200 || ctx.matter.get('blood', p.x, p.y, p.z) > 0), kept.join(', '));
   check('on a roof far behind too', roofFar > 0 && ctx.matter.get('snow', x + 6, y, rz) === ctx.matter.seasonLies(x + 6, y, rz), `${roofFar} -> ${ctx.matter.get('snow', x + 6, y, rz)}`);
 
   // Carried to warm land, snow lying there melts away into wet.

@@ -187,7 +187,7 @@ export class Renderer {
     if (me) {
       cx = lerp(me.prev.x, me.pos.x, sa);
       cy = lerp(me.prev.y, me.pos.y, sa);
-      const body = { x: cx, y: cy, z: lerp(me.prevZ, me.z, sa), onGround: !!me.actor?.onGround, vz: me.vz, speed: Math.hypot(me.vel.x, me.vel.y), carried: me.aboard !== undefined || me.ride !== undefined, downed: (me.player?.downed ?? 0) > 0 || !!me.player?.rest, swim: swimming(tiles, cx, cy, me.z), low: me.actor?.crouch ? CONTENT.rules.crouch.height : 1 };
+      const body = { x: cx, y: cy, z: lerp(me.prevZ, me.z, sa), onGround: !!me.actor?.onGround, vz: me.vz, speed: Math.hypot(me.vel.x, me.vel.y), carried: me.aboard !== undefined || me.ride !== undefined || me.seat !== undefined, downed: (me.player?.downed ?? 0) > 0 || !!me.player?.rest, swim: swimming(tiles, cx, cy, me.z), low: me.seat !== undefined ? CONTENT.rules.riding.eye : me.actor?.crouch ? CONTENT.rules.crouch.height : 1 };
       const eye = this.eye.step(body, f.dt, CONTENT.viewFeel.eye, this.options.bob ? 1 : 0);
       cz = eye.z;
       this.steadyEye.x = cx;

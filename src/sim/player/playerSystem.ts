@@ -57,6 +57,12 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       mx /= len;
       my /= len;
     }
+    // In the saddle your keys work the reins (sim/ai/mounted.ts): a trot, or a gallop held with sprint.
+    const seated = e.seat !== undefined;
+    if (seated) {
+      const k = input.sprint ? content.rules.riding.gallop : content.rules.riding.trot;
+      a.reins = { x: mx * k, y: my * k };
+    }
 
     const held = a.holding !== null ? state.entities.get(a.holding) : undefined;
     const heldDef = held ? thingDef(content, held.def) : null;
@@ -74,20 +80,22 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     const feet = a.onGround && !swimming ? footing(ctx, e) : null;
     let speed = (def.actor?.speed ?? 4) * bodyPace(content, e, { held: heldDef, swimming, tow, feather: !!p.cheats?.feather, ground: feet?.step });
     const winding = a.charge != null;
-    const sprinting = input.sprint && !a.crouch && a.sheet.stamina > 1 && len > 0.1 && !swimming && !winding;
+    const sprinting = !seated && input.sprint && !a.crouch && a.sheet.stamina > 1 && len > 0.1 && !swimming && !winding;
     if (sprinting) speed *= 1.7;
     if ((towed || load > limit / 2) && len > 0.1) a.sheet.skills.labour.xp += cr.xp;
     speed *= p.cheats?.speed ?? 1;
 
     // Gliding: hold jump while falling to open the glider worn on your back. Wind carries you; fires below lift you.
     const glide = wornGlider(content, e)?.glide ?? null;
-    const climbing = !manning && climbChain(ctx, e, input, a.onGround, speed);
-    const wantGlide = !!glide && !manning && !climbing && input.jumpHeld && !a.onGround && !swimming && (p.gliding || e.vz < 0) && !isDisabled(content, e.status);
+    const climbing = !manning && !seated && climbChain(ctx, e, input, a.onGround, speed);
+    const wantGlide = !!glide && !manning && !seated && !climbing && input.jumpHeld && !a.onGround && !swimming && (p.gliding || e.vz < 0) && !isDisabled(content, e.status);
     if (wantGlide !== p.gliding) {
       p.gliding = wantGlide;
       ctx.emit({ type: 'glide', entity: e.id, open: wantGlide });
     }
-    if (climbing) {
+    if (seated) {
+      // Carried: the mount moves, and physics sets you on its back.
+    } else if (climbing) {
       // On a chain: the climbing rules set the speed.
     } else if (p.gliding && glide) {
       glideStep(e, glide, cos, sin, input.pitch, input.forward, state.weather.wind, updraft(ctx, e), dt);
@@ -115,14 +123,15 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     if (sprinting) a.sheet.stamina = Math.max(0, a.sheet.stamina - 18 * (1 + burdenCost(content, e, content.rules.burden.rest)) * dt);
     else restStamina(content, a, dt, burdenOf(content, e));
 
-    if (input.jump && a.onGround && a.sheet.stamina > 8 && !swimming && !manning) {
+    if (input.jump && seated) a.wantRide = -1;
+    else if (input.jump && a.onGround && a.sheet.stamina > 8 && !swimming && !manning) {
       e.vz = JUMP_SPEED;
       a.sheet.stamina -= 8;
       ctx.emit({ type: 'jump', entity: e.id });
       jumpFrom(ctx, e);
     }
 
-    if (a.onGround) {
+    if (a.onGround && !seated) {
       const moved = Math.hypot(e.pos.x - e.prev.x, e.pos.y - e.prev.y);
       p.stride += moved;
       if (p.stride > STRIDE) {
@@ -145,7 +154,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.cooldown = 4;
       const target = pickInFront(ctx, e, 2.6, (o) => {
         const od = thingDef(content, o.def);
-        return !!od.talk || !!od.container || !!od.use || !!od.sleep || od.linked?.pull !== undefined || (!!od.portal && !od.portal.walk) || !!od.station || !!od.store || !!o.item || !!o.player;
+        return (!!od.saddle && o.id !== e.seat && !o.dead) || !!od.talk || !!od.container || !!od.use || !!od.sleep || od.linked?.pull !== undefined || (!!od.portal && !od.portal.walk) || !!od.station || !!od.store || !!o.item || !!o.player;
       });
       // The first thing in the way: a raised tile, or a cell of the 3D layer between your knees and your head.
       let tx = Math.floor(e.pos.x + cos * 1.2);

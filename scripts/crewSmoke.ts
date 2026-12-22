@@ -61,7 +61,18 @@ run(25);
 const [helm] = by('helm');
 check('the helmsman takes the wheel', of('shipWheel').control?.by === helm?.id && off(helm) < NEAR, where());
 check('the navigator keeps the chart table and the cook the galley stove (in the cabin, through its door)', fitOf(by('navigator')[0]) === 'chartTable' && off(by('navigator')[0]) < NEAR && fitOf(by('cook')[0]) === 'galleyStove' && off(by('cook')[0]) < NEAR, where());
-check('everyone finds their way to their post, none falls down the hatch', crew.every((e) => off(e) < NEAR && e.aboard === ship.id), where());
+// Hands change posts now and then, so each is given a while to be seen at one.
+const seen = new Set<number>();
+let fell = false;
+for (let i = 0; i < 15; i++) {
+  for (const e of crew) {
+    if (off(e) < NEAR) seen.add(e.id);
+    fell ||= e.aboard !== ship.id;
+  }
+  if (seen.size === crew.length) break;
+  run(1);
+}
+check('everyone finds their way to their post, none falls down the hatch', seen.size === crew.length && !fell, where());
 // At their fittings they stand as the work wants: hands on the wheel, bent over the chart, stirring the pot.
 const asm = assemble(thingDef(CONTENT, 'skyhand').sprite as string, CONTENT.art[thingDef(CONTENT, 'skyhand').sprite as string]!, 0);
 const pose = (e: Entity | undefined): string => (e ? postureFor(asm, bodyCues(e, { tiles: sim.tiles, wind: s.weather.wind, things: s.entities }, 0), false) ?? '-' : '-');

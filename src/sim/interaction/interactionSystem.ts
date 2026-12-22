@@ -204,6 +204,10 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
         continue;
       }
       const tdef = thingDef(content, t.def);
+      if (tdef.saddle && pl.actor && !t.dead) {
+        pl.actor.wantRide = t.id;
+        continue;
+      }
       if (tdef.linked?.pull !== undefined) {
         state.queues.effects.push({ target: { kind: 'entity', id: t.id }, effects: [{ type: 'signal' }], source: pl.id, from: { x: pl.pos.x, y: pl.pos.y } });
         continue;

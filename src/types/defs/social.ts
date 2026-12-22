@@ -110,6 +110,8 @@ export interface TalkDef {
   /** Hiring folk into the party: option labels ({fee}) and their answers. */
   /** Trading with a friend (sim/social/friendTrade.ts). */
   friend: { open: string; given: string; offered: string; gone: string; turned: string; done: string; role: string; take: string; decline: string; farewell: string };
+  /** Paid passage with a travelling group: the offer ({place}, {fee}), answers, and what they say on the way and when there. */
+  passage: { greet: string; idle: string; offer: string; paid: string; broke: string; booked: string; come: string; left: string };
   party: { hire: string; joined: string; broke: string; gear: string; wait: string; hide: string; come: string; waits: string; hides: string; comes: string; waiting: string; lost: string; dismiss: string; left: string; full: string; wage: string; owed: string; paid: string; grumble: readonly string[]; quit: readonly string[] };
   /** Doors kept at night (tile `watch`): how long they leave it open, their answer, and the notice at a barred one. */
   /** `seconds`: how long a guard who agreed holds the gate up; `pass`: how long a keeper who opened it at night to walk through holds it. */

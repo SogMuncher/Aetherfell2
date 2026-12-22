@@ -9,7 +9,7 @@ export const GROUPS: Record<string, GroupDef> = {
   traders: {
     way: 'sky', member: 'skyhand', count: 4, homes: ['city', 'megacity', 'village'], out: [40, 40], renew: 6,
     ship: { thing: 'skyCog', posts: ['helm', 'navigator', 'engine', 'cook', 'hand', 'hand'], rest: 'hammock', clouds: 0.25 },
-    needs: { coin: 0.09, stores: 0.05, rest: 0.035 }, journeys: ['trade', 'resupply', 'home'],
+    needs: { coin: 0.09, stores: 0.05, rest: 0.035 }, journeys: ['trade', 'resupply', 'home'], fare: 3,
     names: ['Gilded Gull', 'Patient Mare', 'Saltwind', 'Copper Kettle', 'Long Ledger', 'Morning Bale', 'Second Chance', 'Weigher\'s Luck'],
   },
   adventurers: {
@@ -40,7 +40,7 @@ export const GROUPS: Record<string, GroupDef> = {
   caravan: {
     way: 'ground', member: 'villager', light: 'torch', writ: 'waybill', count: 3, size: [2, 4], pace: 0.9, homes: ['city', 'megacity', 'village'], out: [100, 180], renew: 36,
     pitch: [{ thing: 'campfire', at: [0, 0] }, { thing: 'handcart', at: [-3, 1.5] }],
-    needs: { trade: 0.03, rest: 0.015 }, journeys: ['haul', 'rest'],
+    needs: { trade: 0.03, rest: 0.015 }, journeys: ['haul', 'rest'], fare: 1,
     names: ['Orrin\'s train', 'the Saltway carts', 'the Brightwater wagons', 'Hale and Daughters', 'the Mill Road carts'],
   },
   pilgrims: {

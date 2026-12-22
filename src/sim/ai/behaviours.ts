@@ -1,4 +1,5 @@
 import type { BehaviourDef, BehaviourKind, Entity } from '../../types';
+import { saddleFor } from './mounted';
 import { TICK_RATE } from '../../types';
 import { hauntNow, isFollower, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
 import { type Senses, busy, clearShot, go, goVia, isEnemy, leadOf, runAlong, runFrom } from './senses';
@@ -101,8 +102,9 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     });
     if (foe) return engage(s, foe.e, b.style);
     // Down low with them, or where told to hide.
-    if (s.quiet) me.actor.crouch = true;
+    if (s.quiet && !thingDef(ctx.content, me.def).saddle) me.actor.crouch = true;
     if (post) {
+      if (me.seat !== undefined) me.actor.wantRide = -1;
       // Told to wait: back to the spot after a fight, and there a look round now and then.
       if (post.craft !== undefined ? me.aboard === post.craft : Math.hypot(post.x - me.pos.x, post.y - me.pos.y) < 1.2) {
         if (ctx.rng.chance(0.15)) me.angle += ctx.rng.range(-1.6, 1.6);
@@ -112,6 +114,9 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     }
     if (!by) return false;
     const near = s.quiet ? b.near * 0.6 : b.near;
+    // Their lead in the saddle: up onto a spare mount of theirs nearby (sim/ai/mounted.ts), else on foot after them.
+    const spare = saddleFor(ctx, me, by);
+    if (spare) return go(s, 'goto', { x: spare.pos.x, y: spare.pos.y });
     // Gone aboard a ship: up its ladder after them and about the deck (sim/ai/crewing.ts).
     if (boardWith(ctx, me, by)) return go(s, 'idle', null);
     // A spot a little short of them, on this side (not into their back).

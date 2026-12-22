@@ -10,6 +10,7 @@ import { serviceAnswer, serviceOptions } from './services';
 import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
 import { guildOptions, joinGuild } from './guildTalk';
+import { groupOf, passageChoice, passageOptions, travellerGreeting } from './passage';
 import { rankGreeting } from '../guilds';
 import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
 import { KEEPERS, dayPart, feelingOf, isNight, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
@@ -39,7 +40,8 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
       npc.angle = Math.atan2(pl.pos.y - npc.pos.y, pl.pos.x - npc.pos.x);
       continue;
     }
-    if (!npc.npc) continue;
+    // Townsfolk, and the people of a travelling group (a caravan's, a ship's crew), who talk only of their road.
+    if (!npc.npc && !groupOf(ctx, npc)) continue;
     const shun = mood < -0.5 ? 'Keep away from me, murderer!' : shunned(ctx, npc, pl);
     if (shun) {
       ctx.emit({ type: 'say', speaker: npc.id, text: shun });
@@ -136,10 +138,11 @@ function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
 
 function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[] {
   const ask = ctx.content.talk.ask;
+  if (!npc.npc) return [...(pl ? passageOptions(ctx, npc, pl) : []), { label: ask.farewell, action: 'farewell' }];
   const opts: DialogueOption[] = [{ label: ask.where, action: 'where' }, { label: ask.about, action: 'about' }];
   opts.push(...questOptions(ctx, npc, pl));
   opts.push({ label: ask.trade, action: 'trade' });
-  if (pl) opts.push(...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl), ...guildOptions(ctx, npc, pl));
+  if (pl) opts.push(...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl), ...guildOptions(ctx, npc, pl), ...passageOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
   if (pl) opts.push(...partyOptions(ctx, npc, pl, folkMood(ctx, npc, pl)));
   if (pl) opts.push(...scoreOptions(ctx, npc, pl), ...coverOptions(ctx, npc, pl));
@@ -148,6 +151,10 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
 }
 
 function openDialogue(ctx: SimContext, npc: Entity, pl: Entity): DialogueView {
+  if (!npc.npc) {
+    const text = travellerGreeting(ctx, npc);
+    return { ...view(ctx, npc, pl, text, optionsFor(ctx, npc, pl)), log: [`${thingDef(ctx.content, npc.def).name}: ${text}`] };
+  }
   const hand = handWords(ctx, npc);
   const text = hand ? `${greeting(ctx, npc, pl)} ${hand}` : greeting(ctx, npc, pl);
   return { ...view(ctx, npc, pl, text, optionsFor(ctx, npc, pl)), log: [`${npc.npc?.name ?? 'Villager'}: ${text}`] };
@@ -234,6 +241,9 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       break;
     case 'join':
       text = joinGuild(ctx, npc, pl, opt.arg) || text;
+      break;
+    case 'passage':
+      text = passageChoice(ctx, npc, pl) || text;
       break;
     case 'payFine':
       text = payFine(ctx, npc, pl);

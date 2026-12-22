@@ -124,6 +124,16 @@ export const TALK: TalkDef = {
     decline: 'Turn it down.',
     farewell: 'Farewell.',
   },
+  passage: {
+    greet: 'We are {name}, bound for {place} next.',
+    idle: 'We are {name}. Where we go next, who can say.',
+    offer: 'Take me along to {place}. ({fee} silver)',
+    paid: 'For {fee} silver? Done. Be with us when we set off for {place}.',
+    broke: 'Passage to {place} is {fee} silver. Come back when you have it.',
+    booked: 'You have paid already. We leave for {place} soon enough.',
+    come: 'Here we are: {place}. Mind your step.',
+    left: '{name} set off for {place} without you.',
+  },
   party: {
     hire: 'Come with us. ({fee} silver)',
     joined: 'For {fee} silver? Lead on, I am with you.',
