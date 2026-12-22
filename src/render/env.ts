@@ -40,6 +40,8 @@ export interface Env {
   aurora: number;
   cloud: number;
   rain: number;
+  /** Share of the falling rain that is snow here (0..1, set by the renderer from the air's chill). */
+  snow: number;
   time: number;
   flash: number;
   /** Open sky overhead (sun, stars, clouds) or rock (only lamps and fire light the way). */
@@ -87,7 +89,7 @@ export function computeEnv(state: SimState, flash: number, x = 0, y = 0, sight =
       lx: 0, ly: 0.3, lz: 0.95, sunR: 0, sunG: 0, sunB: 0,
       ambR: a * (fr / 24 + 0.5), ambG: a * (fg / 24 + 0.5), ambB: a * (fb / 24 + 0.6),
       zenith: fogc, horizon: fogc, fog: fogc, fogDist: realm.fogDist, cloudLit: [0, 0, 0],
-      day: 0, dusk: 0, night: 1, sunAz: 0, sunEl: -1, sunDir: [0, 0, -1], moonDir: [0, 0, -1], stars: 0, aurora: 0, cloud: 0, rain: 0,
+      day: 0, dusk: 0, night: 1, sunAz: 0, sunEl: -1, sunDir: [0, 0, -1], moonDir: [0, 0, -1], stars: 0, aurora: 0, cloud: 0, rain: 0, snow: 0,
       time: state.weather.time, flash: 0, open: false, through: [0, 0, 0], fill: [0, 0, 0], holes: [], skyZ: -1e9, above: null, splash: 0,
     };
     const S = realm.lattice?.skylights;
@@ -203,6 +205,7 @@ function openEnv(state: SimState, flash: number, x: number, y: number, sight: nu
     aurora: w.aurora * clamp01(-sunEl * 4) * (1 - cloud),
     cloud,
     rain,
+    snow: 0,
     time: w.time,
     flash,
     open: true,

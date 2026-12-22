@@ -78,6 +78,7 @@ export interface BrickMatter {
   blood: Uint8Array;
   /** Frozen blood; it thaws back into blood. */
   bloodIce: Uint8Array;
+  snow: Uint8Array;
   /** Fuel burnt so far (the cell's fuel is its material's fuel minus this). */
   spent: Uint16Array;
   /** Damage taken from blows (mends slowly). */
@@ -199,7 +200,7 @@ export interface VolumeBrickData {
   /** Packed fine cells, present only when one of its cells is split. */
   fine?: { shape: number[]; mat: number[] };
   /** Packed cell state, present only when something has happened to the brick's cells. */
-  state?: { wet: number[]; fire: number[]; oil: number[]; soot: number[]; frost?: number[]; blood?: number[]; bloodIce?: number[]; spent: number[]; wear: number[] };
+  state?: { wet: number[]; fire: number[]; oil: number[]; soot: number[]; frost?: number[]; blood?: number[]; bloodIce?: number[]; snow?: number[]; spent: number[]; wear: number[] };
 }
 
 /** What something sees and bumps into where the ray hit. */

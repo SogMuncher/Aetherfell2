@@ -270,7 +270,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     if (env.open) dropLeaves(this, tiles, state.weather.wind, camX, camY, dt);
     // Rain splashes on the ground around the eye.
     // Under rock only where a skylight lets it in (env.splash), so the rain shows falling through the hole from beside it.
-    const rain = env.open ? env.rain : env.splash;
+    const rain = (env.open ? env.rain : env.splash) * (1 - env.snow);
     if (rain > 0.05) {
       const count = rain * 60 * dt * 20;
       for (let i = 0; i < count; i++) {

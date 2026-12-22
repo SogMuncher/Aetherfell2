@@ -2,7 +2,7 @@
 import type { Entity, SimState } from '../../types';
 import { unpackKey, unpackSpot } from '../../types';
 import { CONTENT } from '../../content';
-import { BREATH } from '../../content/particles';
+import { airChill } from '../../content/skyWeather';
 import { heatAt } from './climate';
 import { biomeOf } from './underBiome';
 import { underDepth } from './underDepth';
@@ -17,10 +17,10 @@ export function landChill(state: Pick<SimState, 'seed' | 'realm'>, x: number, y:
   if (L?.air) {
     const a = biomeOf(state.seed, Math.floor(x / PITCH), Math.floor(y / PITCH)).def.air ?? L.air;
     const heat = a.heat + L.air.deep * underDepth(state.seed, x, y, state.realm);
-    return Math.max(0, BREATH.cold - heat) * (1 + a.damp * (CONTENT.screenFeel.cold.wet - 1));
+    return Math.max(0, airChill(heat, 0)) * (1 + a.damp * (CONTENT.screenFeel.cold.wet - 1));
   }
   if (!open) return 0;
-  return Math.max(0, BREATH.cold + BREATH.night * night - heatAt(state.seed, x, y, g));
+  return Math.max(0, airChill(heatAt(state.seed, x, y, g), night));
 }
 
 /** How cold `e` feels, 0..most (content/screenFeel.ts cold): the land's chill (worse soaked), cold on the body, less by a fire, none while warmed. */

@@ -1,6 +1,7 @@
 // Footfalls and landings on loose ground kick up its debris (dust, sand, snow, ash, grass bits; mud where wet) into the one particle system
 import type { Entity, ReadonlyTiles, ReadonlyVolume, SimEvent, SimState } from '../../types';
 import { CONTENT } from '../../content';
+import { groundTile } from '../../content/matterStates';
 import { FOOTFALL } from '../../content/particles';
 import type { KindMote } from './particleKinds';
 
@@ -12,7 +13,7 @@ function underfoot(e: Entity, tiles: ReadonlyTiles, volume: ReadonlyVolume): str
   const ground = tiles.ground(x, y);
   const fl = volume.floorBelow(x, y, e.z + 0.1);
   if (fl > ground + 0.05 && e.z - fl < 0.3) return CONTENT.tiles[volume.matAt(x, y, fl - 0.05)]?.material;
-  return CONTENT.tiles[tiles.kind(x, y)]?.material;
+  return CONTENT.tiles[groundTile(tiles, x, y)]?.material;
 }
 
 /** A step or a landing of a body near the eye throws its ground's debris. */
