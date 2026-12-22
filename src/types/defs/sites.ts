@@ -215,6 +215,8 @@ export interface SiteDef {
   priority?: number;
   /** Raw ground height the centre must lie between (exclusive). */
   ground: [number, number];
+  /** A place of the coast: it takes a region nothing else holds, on a shore, the sea lying between these many metres from its middle. */
+  shore?: readonly [number, number];
   /**
    * How much likelier (or rarer) this kind is in each biome at its centre: `chance` is scaled by the biome's weight,
    * or by `elsewhere` (default 1) in a biome left out, so 0 keeps it out of a biome.

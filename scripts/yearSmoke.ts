@@ -3,7 +3,7 @@ import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT, YEAR, harvest, seasonOf, seasonWarmth, ticksPerHour } from '../src/content';
 import { tileCode } from '../src/content/tiles';
 import { foodIn, storesOf } from '../src/sim/stores';
-import { choose } from '../src/sim/groupClock';
+import { choose } from '../src/sim/groupChoice';
 import { fieldsNow } from '../src/sim/world/worldPopulate';
 import { landWarmth } from '../src/sim/world/climate';
 import type { Entity, Group, SimContext } from '../src/types';

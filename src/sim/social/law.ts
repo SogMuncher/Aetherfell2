@@ -33,7 +33,9 @@ export function lawStep(ctx: SimContext): void {
     const v = ev.type === 'hit' && !ev.blocked && !ev.parried ? state.entities.get(ev.target) : undefined;
     if (ev.type === 'hit' && v?.npc && !v.dead && v.faction === folk) wrong(ctx, ev.source, 'hurt', v.npc.locationId, v, 0, v);
     else if (ev.type === 'took') wrong(ctx, ev.entity, 'take', ev.place, ev, (itemDef(content, ev.item)?.value ?? 0) * ev.count);
-    else if (ev.type === 'used') wrong(ctx, ev.entity, 'use', ev.place, ev, 0);
+    else if (ev.type === 'castOff') {
+      if (ev.place !== undefined) wrong(ctx, ev.entity, 'take', ev.place, ev, ev.worth);
+    } else if (ev.type === 'used') wrong(ctx, ev.entity, 'use', ev.place, ev, 0);
     else if ((ev.type === 'tileBroken' || ev.type === 'ignited') && ev.by !== undefined) {
       const z = ev.z ?? GROUND_Z;
       const tile = ev.type === 'tileBroken' ? ev.tile : (ctx.matter.info(ev.x, ev.y, z)?.code ?? -1);

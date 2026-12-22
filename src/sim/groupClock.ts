@@ -1,19 +1,17 @@
 // Travelling groups by the clock, sky or ground: their needs pick a journey, a leg takes them there, and far from anyone one roll at each arrival says how it went
 import { mounted } from './steeds';
-import type { Content, Entity, Group, Groups, JourneyDef, Location, SimContext, SimState, Vec2 } from '../types';
-import { seasonWarmth, thingDef, ticksPerHour } from '../content';
-import { landWarmth } from './world/climate';
-import { makeRng } from './rng';
-import { foesAt, tellHome, warded } from './groupMarks';
-import { roadVia } from './world/groupRoads';
+import type { Content, Entity, Group, Groups, SimContext, SimState, Vec2 } from '../types';
+import { thingDef, ticksPerHour } from '../content';
+import type { makeRng } from './rng';
+import { castAway, peril, takenBy } from './adrift';
+import { type Leg, choose, dice } from './groupChoice';
+import { landRealm } from './homes';
+import { herdLeft, herdTake } from './herds';
+import { foesAt, tellHome } from './groupMarks';
+import { berthFree, landfall, route, seafaring } from './groupRoutes';
 import { loadCargo } from './groupGoods';
-import { wealthOf } from './stores';
 import { readyUp } from './rivalArms';
-import { askAround, moveOn, quarryAt, seeks, traceOf } from './rivals';
-
-/** A group's own dice for one moment: the same rolls on every computer and after a load, never the shared stream. */
-export const dice = (state: SimState, id: number, salt: number): ReturnType<typeof makeRng> =>
-  makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x9e3779b1) ^ Math.imul(salt | 0, 0x85ebca6b)) | 0 });
+import { askAround, moveOn, traceOf } from './rivals';
 
 /** The whole leg as points: from, along its road (if it keeps to one), to. */
 const legOf = (g: Group, a: Vec2, b: Vec2): Vec2[] => [a, ...(g.via ?? []), b];
@@ -61,85 +59,21 @@ export function legTicks(ctx: SimContext, g: Group, a: Vec2, b: Vec2): number {
   return Math.max(1, Math.round(lengthOf(legOf(g, a, b)) / (pace * ride) / ctx.dt));
 }
 
-/** A band on foot keeps to the roads from `at` to its leg's end, where a known road joins them (none: straight across). */
+/** It keeps to the way there is for its kind from `at` to its leg's end (roads on foot, lanes at sea; none: straight across). */
 export function keepRoad(ctx: SimContext, g: Group, at: Vec2): void {
-  const via = ctx.content.groups[g.kind]?.way === 'ground' && g.stage === 'out' ? roadVia(ctx.state.seed, at, g.to) : null;
-  if (via) g.via = via;
+  const via = g.stage === 'out' ? route(ctx, g.kind, at, g.to) : null;
+  if (via?.length) g.via = via.map((p) => ({ x: p.x, y: p.y }));
   else delete g.via;
 }
 
 const hours = (c: Content, span: readonly [number, number], r: ReturnType<typeof makeRng>): number => Math.round(r.range(span[0], span[1]) * ticksPerHour(c));
-
-interface Leg {
-  id: string;
-  to: Vec2;
-  target?: number;
-}
-
-/** Where a journey takes a group standing at `at`: home, its prey's next stop, or one of the three nearest (`draw`: weighed by size too) known places of its kinds not on guard or taken by another group (not the one it is at). */
-function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2, r: ReturnType<typeof makeRng>): Leg | null {
-  const { state } = ctx;
-  if (j.to === 'home') return { id, to: { ...g.home } };
-  if ((j.asks || (j.arms && !j.note)) && !seeks(ctx, g)) return null;
-  // At a place's edge, on the side they come from.
-  const by = (l: Location, off: number): Leg => {
-    const a = Math.atan2(at.y - l.pos.y, at.x - l.pos.x) + r.range(-0.4, 0.4);
-    return { id, to: { x: l.pos.x + Math.cos(a) * l.radius * off, y: l.pos.y + Math.sin(a) * l.radius * off }, target: l.id };
-  };
-  if (j.to === 'quarry') {
-    const l = quarryAt(ctx, g);
-    return l ? by(l, j.off ?? 1) : null;
-  }
-  if (j.to === 'prey') {
-    let best: Group | null = null;
-    let bd = Infinity;
-    for (const o of state.groups?.list ?? []) {
-      if (o === g || o.lost || !j.prey?.includes(o.kind)) continue;
-      const d = Math.hypot(o.to.x - at.x, o.to.y - at.y);
-      if (j.reach !== undefined && d > j.reach) continue;
-      if (d < bd) [best, bd] = [o, d];
-    }
-    return best ? { id, to: { ...best.to }, target: best.id } : null;
-  }
-  const off = j.off ?? 1;
-  // Nearest first; goods (`draw`) go where most folk are to buy them: a city far off outweighs a hamlet next door; raiders (`rich`) go where the silver is.
-  const weigh = (l: (typeof state.locations)[number]): number => ((j.draw ? l.radius * l.radius : 1) * (j.rich ? wealthOf(state, ctx.content, l.id) : 1)) / Math.max(1, (l.pos.x - at.x) ** 2 + (l.pos.y - at.y) ** 2);
-  // `apart`: a place another group is bound for (or at) on the same journey, or that had one within `apart` days, is passed over (no pile of raiders or ships on one place).
-  const taken = new Set<number>();
-  if (j.apart) for (const o of state.groups?.list ?? []) if (o !== g && !o.lost && o.journey === id && o.target !== undefined) taken.add(o.target);
-  const lately = (l: (typeof state.locations)[number]): boolean => !!j.apart && !!j.note && !!state.ledger?.books[l.id]?.log.some((e) => e.what === j.note && state.weather.day - e.day < (j.apart ?? 0));
-  const near = state.locations
-    .filter((l) => j.sites?.includes(l.kind) && !taken.has(l.id) && !lately(l) && Math.hypot(l.pos.x - at.x, l.pos.y - at.y) > l.radius * off + 60 && (state.ledger?.books[l.id]?.safety ?? 1) >= (j.wary ?? 0) && !(j.raid && warded(state, ctx.content, l.pos)))
-    .sort((a, b) => weigh(b) - weigh(a))
-    .slice(0, 3);
-  if (!near.length) return null;
-  return by(r.pick(near), off);
-}
-
-/** The journey (of its kind's list) that eases its needs most and has somewhere to go, from `at`; none: it rests where it is. */
-export function choose(ctx: SimContext, g: Group, at: Vec2): Leg {
-  const { content, state } = ctx;
-  const r = dice(state, g.id, state.tick);
-  let best: Leg | null = null;
-  let score = -1;
-  const least = content.groups[g.kind]?.winters;
-  const shut = least !== undefined && landWarmth(state.seed, at.x, at.y) + seasonWarmth(state.weather) < least;
-  for (const id of content.groups[g.kind]?.journeys ?? []) {
-    const j = content.journeys[id];
-    if (!j || (shut && j.to !== 'home')) continue;
-    const s = Object.entries(j.eases).reduce((n, [k, w]) => n + (g.needs[k] ?? 0) * w, 0) + r.next() * 0.05;
-    if (s <= score) continue;
-    const leg = whereTo(ctx, g, id, j, at, r);
-    if (leg) [best, score] = [leg, s];
-  }
-  return best ?? { id: 'home', to: { ...at } };
-}
 
 /** Sets a group off on a journey from `at`. */
 export function setOff(ctx: SimContext, g: Group, leg: Leg, at: Vec2): void {
   g.journey = leg.id;
   g.stage = 'out';
   delete g.hit;
+  delete g.chase;
   delete g.stall;
   delete g.kept;
   g.from = { ...at };
@@ -168,8 +102,22 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
   const j = content.journeys[g.journey];
   const def = content.groups[g.kind];
   const r = dice(state, g.id, g.end);
+  // Lost on the way, she lies somewhere along it.
+  const lost = far ? legAt({ ...g, start: 0, end: 1000 }, 300 + r.int(500)).at : undefined;
   g.stage = 'there';
   delete g.via;
+  // Out fishing far off: the net fills by the dice (up close, by the shoals they find).
+  if (far && j?.catches) {
+    const c = j.catches;
+    const id = r.pick(c.goods);
+    const sea = landRealm(content);
+    // No more than the grounds can give: a stretch fished hard sends its boats home light.
+    const n = Math.min(c.count[0] + r.int(c.count[1] - c.count[0] + 1), Math.floor(herdLeft(ctx, id, g.to.x, g.to.y, sea) * 0.5));
+    if (n > 0) {
+      (g.cargo ??= []).push({ id, count: n });
+      herdTake(ctx, id, g.to.x, g.to.y, n, sea);
+    }
+  }
   g.start = state.tick;
   g.end = state.tick + (j ? hours(content, j.stay, r) : 0);
   g.came = (g.came ?? 0) + 1;
@@ -183,11 +131,11 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
     // The hunt: only a prey that is there too (far off as well) can be caught; it may be lost, else it is robbed.
     const prey = state.groups?.list.find((o) => o.id === g.target);
     const p = prey ? groupAt(prey, state.tick) : undefined;
-    if (!prey || !p || prey.lost || prey.live || Math.hypot(p.x - g.to.x, p.y - g.to.y) > 200) return;
+    if (!prey || !p || prey.lost || prey.live || Math.hypot(p.x - g.to.x, p.y - g.to.y) > (j.near ?? 200)) return;
     const bound = prey.target !== undefined ? state.locations[prey.target] : undefined;
     const fails = content.journeys[prey.journey]?.fails;
     if (r.chance(j.risk)) {
-      lose(ctx, prey);
+      lose(ctx, prey, p, 'foes');
       delete prey.cargo;
       tellHome(ctx, g, j.tells);
     } else {
@@ -205,10 +153,10 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
     return;
   }
   // Far off, a journey that meets what keeps the place runs its risk once per foe there (none left: safe).
-  const risk = j.meets && loc ? 1 - (1 - j.risk) ** foesAt(state, content, loc) : j.risk;
+  const risk = j.meets && loc ? 1 - (1 - j.risk) ** foesAt(state, content, loc) : j.risk * peril(ctx, g, lost ?? g.to);
   if (far && r.chance(risk)) {
     if (j.fails && loc) state.queues.places.push({ place: loc.id, what: j.fails, by: g.name, band: g.id });
-    if (g.size === undefined) lose(ctx, g);
+    if (g.size === undefined) lose(ctx, g, lost, lost && takenBy(ctx, g, lost, r.next()));
     else if ((g.size -= 1 + r.int(2)) <= 0) lose(ctx, g);
     return;
   }
@@ -246,12 +194,12 @@ export function finish(ctx: SimContext, g: Group, at: Vec2, left?: number): void
   const j = ctx.content.journeys[g.journey];
   // A show's take is its crowd.
   const crowd = j?.show ? Math.min(1, (g.crowd ?? 0) / j.show.most) : 1;
-  const sold = j?.cargo && left !== undefined && g.brought ? Math.max(0, 1 - left / g.brought) : 1;
+  const sold = j?.cargo && left !== undefined && g.brought ? Math.max(0, 1 - left / g.brought) : j?.catches && g.seen ? Math.min(1, (g.cargo ?? []).reduce((n, s) => n + s.count, 0) / j.catches.count[0]) : 1;
   delete g.brought;
   // A rite kept up close counts by the share of the stay its people kept it (far off, the whole stay).
   const kept = j?.rite && g.seen ? Math.min(1, g.kept ?? 0) : 1;
   delete g.kept;
-  if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, (g.needs[k] ?? 0) - w * (k === j.show?.need ? crowd : k === j.rite?.need ? kept : sold));
+  if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, Math.min(1, (g.needs[k] ?? 0) - w * (k === j.show?.need ? crowd : k === j.rite?.need ? kept : sold)));
   // Through its stay whole: word home (a pilgrimage come back safe).
   if (j && j.to !== 'prey') tellHome(ctx, g, j.tells);
   if (j?.show && g.target !== undefined && (g.crowd ?? 0) > 0) ctx.state.queues.places.push({ place: g.target, what: j.show.note, by: g.name, n: g.crowd ?? 0 });
@@ -264,9 +212,12 @@ export function finish(ctx: SimContext, g: Group, at: Vec2, left?: number): void
   delete g.held;
 }
 
-/** Gone (sunk, taken, killed to the last, scattered): a new group of its kind takes its place at its home after its `renew` hours. */
-export function lose(ctx: SimContext, g: Group): void {
-  if (!g.lost) tellHome(ctx, g, ctx.content.journeys[g.journey]?.missed, groupAt(g, ctx.state.tick));
+/** Gone (sunk, taken, killed to the last, scattered): a new group of its kind takes its place at its home after its `renew` hours. `at`: where, far from anyone; a ship is left adrift there (`by`: what did it, 'foes' or a creature). */
+export function lose(ctx: SimContext, g: Group, at?: Vec2, by?: string): void {
+  if (!g.lost) {
+    tellHome(ctx, g, ctx.content.journeys[g.journey]?.missed, at ?? groupAt(g, ctx.state.tick), by);
+    if (at) castAway(ctx, g, at, by);
+  }
   g.lost = true;
   if (g.size !== undefined) g.size = 0;
   delete g.live;
@@ -298,11 +249,18 @@ export function muster(ctx: SimContext, G: Groups): void {
     let have = 0;
     for (const g of G.list) if (g.kind === kind) have++;
     if (have >= def.count) continue;
-    const homes = state.locations.filter((l) => def.homes.includes(l.kind));
+    const sea = seafaring(ctx, kind);
+    const homes = state.locations.filter((l) => def.homes.includes(l.kind) && (!sea || berthFree(ctx, kind, l)));
     for (; have < def.count && homes.length; have++) {
       const id = G.next++;
       const r = dice(state, id, 1);
       const l = r.pick(homes);
+      const lies = landfall(ctx, kind, l)?.at;
+      if (lies) {
+        homes.splice(homes.indexOf(l), 1);
+        G.list.push(newGroup(ctx, id, kind, lies));
+        continue;
+      }
       const a = r.range(0, Math.PI * 2);
       const d = l.radius + r.range(def.out[0], def.out[1]);
       G.list.push(newGroup(ctx, id, kind, { x: l.pos.x + Math.cos(a) * d, y: l.pos.y + Math.sin(a) * d }));

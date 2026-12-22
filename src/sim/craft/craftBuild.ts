@@ -2,7 +2,7 @@
 import type { Content, CraftDef, Entity, SimContext, ThingId } from '../../types';
 import { thingDef } from '../../content';
 import { hullLaid, hullOf } from '../hulls';
-import { aboard } from './craftMotion';
+import { aboard } from '../hullRoom';
 
 /** Lays one kind's hull ahead of need (a step each, as a world starts), so no ship's coming is felt. */
 export function warmHulls(ctx: SimContext): void {
@@ -25,8 +25,16 @@ export function buildCraft(ctx: SimContext, thing: ThingId, x: number, y: number
   const cd = thingDef(ctx.content, thing).craft;
   if (!cd) return null;
   const e = ctx.spawn(thing, x, y, { z, prevZ: z, angle: yaw });
+  fitOut(ctx, e, cd);
+  return e;
+}
+
+/** Sets up a craft only just made (by a builder's yard, a place's moorings, a crew's coming): its cells laid in a dock slot of its own, its fittings aboard. */
+export function fitOut(ctx: SimContext, e: Entity, cd: CraftDef): void {
   const a = freeSlot(ctx, e);
-  e.craft = { anchor: a, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null };
+  const yaw = e.angle;
+  const z = e.z;
+  e.craft = { anchor: a, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null, ...(e.craft?.moor ? { moor: e.craft.moor } : {}), ...(e.craft?.flood ? { flood: e.craft.flood } : {}) };
   const vol = ctx.state.volume;
   // The slot may have held a bigger ship once: clear room for the biggest kind there is, whole bricks of it (no two slots share one).
   const [lo, hi] = slotRoom(ctx.content);
@@ -41,16 +49,14 @@ export function buildCraft(ctx: SimContext, thing: ThingId, x: number, y: number
     if (f.tie) o.tether = { craft: e.id, x: f.tie[0], y: f.tie[1], z: f.tie[2], len: thingDef(ctx.content, f.thing).chain ?? 10 };
     if (o.control && f.fill) o.control.v = f.fill;
   }
-  return e;
 }
-
 
 /** The first dock slot no living craft holds (rows of `row`, `spacing` apart), so two ships never share their cells. */
 function freeSlot(ctx: SimContext, self: Entity): { x: number; y: number; z: number } {
   const { dock, spacing, row } = ctx.content.rules.crafts;
   const used = new Set<number>();
   for (const o of ctx.state.entities.values()) {
-    if (o === self || o.dead || !o.craft) continue;
+    if (o === self || o.dead || !o.craft || o.craft.bare) continue;
     used.add(Math.round((o.craft.anchor.x - dock.x) / spacing) + Math.round((o.craft.anchor.y - dock.y) / spacing) * row);
   }
   let i = 0;

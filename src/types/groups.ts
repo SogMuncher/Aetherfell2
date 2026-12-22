@@ -11,8 +11,13 @@ import type { ColdCamp } from './scores';
  * they go, and once there they stay a while and those needs are eased.
  */
 export interface JourneyDef {
-  /** A known place of one of `sites` (not the one they are at), their own home, another group (`prey`), or where they last heard the traveller they have a score with was (`quarry`). */
-  to: 'place' | 'home' | 'prey' | 'quarry';
+  /** A known place of one of `sites` (not the one they are at), their own home, open water (`sea`), another group (`prey`), or where they last heard the traveller they have a score with was (`quarry`). */
+  to: 'place' | 'home' | 'prey' | 'quarry' | 'sea';
+  /** For `to: 'sea'`: how far out from where they lie they go to open water (m), and the kinds and number of fish they come back with from far off (up close: what their net really took). */
+  out?: readonly [number, number];
+  catches?: { goods: readonly ItemId[]; count: readonly [number, number] };
+  /** Hunting: how near its end of the leg its prey must be, far off, to be caught (m, default 200). */
+  near?: number;
   sites?: readonly SiteId[];
   /** Kinds of group it hunts, for `to: 'prey'`. */
   prey?: readonly string[];
@@ -28,7 +33,7 @@ export interface JourneyDef {
   stay: readonly [number, number];
   /** Places whose safety is below this are on guard (raided lately): the group looks elsewhere, and turns back if it finds one so on arriving. */
   wary?: number;
-  /** How much of each need being there eases (0..1). */
+  /** How much of each need being there eases (0..1; below 0 it brings that need on: a full hold wants selling). */
   eases: Readonly<Record<string, number>>;
   /** Hunting: how much each need of a robbed prey grows. */
   robs?: Readonly<Record<string, number>>;
@@ -85,6 +90,8 @@ export interface GroupShipDef {
   rest: ThingId;
   /** Share of its legs flown up in the clouds (rules.groups.ship.clouds). */
   clouds: number;
+  /** A ship of the sea: she comes in at a place's pier, or runs up on a beach (Location.falls); a place with no such landing is not hers to visit. */
+  lands?: 'pier' | 'beach';
 }
 
 /** One kind of travelling group (content/groups.ts). */
@@ -96,7 +103,7 @@ export interface MountsDef {
 }
 
 export interface GroupDef {
-  /** How it is about near a traveller (a row of rules.groups.ways): 'sky' a ship and crew, 'ground' people on foot and a camp. */
+  /** How it is about near a traveller (a row of rules.groups.ways): 'sky' and 'sea' a ship and crew, 'ground' people on foot and a camp. */
   way: string;
   names: readonly string[];
   /** How many roam the land at once. */
@@ -114,6 +121,8 @@ export interface GroupDef {
   size?: readonly [number, number];
   /** Metres a second far off; absent: its ship's full speed times rules.groups.ship.pace. */
   pace?: number;
+  /** Crews: how many times worse a sea they put out in than others will (1). */
+  bold?: number;
   /** Air colder than this (warmth 0..1) keeps them by their home: no road is taken till it eases. */
   winters?: number;
   /** How fast each need grows, per game hour (0..1). */
@@ -152,7 +161,7 @@ export interface Group {
   to: Vec2;
   start: number;
   end: number;
-  /** On foot: the road it keeps to between `from` and `to` (points in order, passed ones dropped once it is about). */
+  /** On foot, or at sea: the road it keeps to between `from` and `to` (points in order, passed ones dropped once it is about). */
   via?: Vec2[];
   /** The place (location id) or group (hunting) it is bound for. */
   target?: number;
@@ -170,6 +179,8 @@ export interface Group {
   brought?: number;
   /** It fell on its target live this stay: once is enough. */
   hit?: boolean;
+  /** At sea, the tick it gave chase to a craft (hooked to her: the fight's own count). */
+  chase?: number;
   /** Most watchers its show drew this stay. */
   crowd?: number;
   /** Share (0..1) of its stay its people have spent at its rite. */
@@ -202,6 +213,22 @@ export interface Group {
 export interface Groups {
   list: Group[];
   next: number;
+  /** Ships whose company was lost far from anyone, afloat still for whoever finds them first. */
+  adrift?: Derelict[];
+}
+
+/** What is left of a lost ship: where she drifts, what of her goods is still aboard, and what came upon her. Built near a traveller. */
+export interface Derelict {
+  name: string;
+  thing: ThingId;
+  at: Vec2;
+  goods?: ItemStack[];
+  /** What did it, when it was not the sea: another ship ('foes'), or a creature of it (its thing id). */
+  by?: string;
+  /** Gone down for good at this tick. */
+  until: number;
+  /** About for real now: her id. */
+  live?: number;
 }
 
 /** How groups of one way are kept near travellers (rules.groups.ways). Metres. */
@@ -233,6 +260,12 @@ export interface GroupRules {
   show: { every: number; reach: number; ring: readonly [number, number]; safe: number };
   /** Ships: their share of full speed far off, how near is there, seconds a ship waits for its crew ashore, cloud cruising heights. */
   ship: { pace: number; near: number; recall: number; clouds: readonly [number, number] };
+  /**
+   * Ships lost at sea: at most `most` left adrift for `days`, built when a traveller is within `show`, `planks` of her side gone, `rags` of her sail torn, and this full of water;
+   * `kept`: share of her goods still aboard, `left`: when another ship robbed her; `signs`: what lies about her, by what did it ('sea', 'foes', a creature). Crews stay in when it rains harder than `keepsIn`
+   * (times their `bold`), and the worst storm makes a voyage `peril` times likelier again to end badly.
+   */
+  adrift: { most: number; days: number; show: number; planks: number; rags: number; flood: readonly [number, number]; kept: number; left: number; signs: Readonly<Record<string, readonly ItemId[]>>; keepsIn: number; peril: number };
   /** A band about that gets no `gain` m nearer in `looks` looks tries another road; stuck again `back` times, it turns back (on its way home: camps there). */
   stuck: { gain: number; looks: number; back: number };
   /** Visitors who come to trade: how far round where they come in sellers are looked for, how near they stand to deal, ticks between offers. */
@@ -259,6 +292,7 @@ export function isGroups(v: unknown): v is Groups {
   return (
     Number.isInteger(next) &&
     Array.isArray(list) &&
+    (v as Groups).adrift?.every((d) => pt(d?.at) && typeof d.thing === 'string' && n(d.until)) !== false &&
     list.length <= 512 &&
     list.every((g: unknown) => {
       if (typeof g !== 'object' || g === null) return false;

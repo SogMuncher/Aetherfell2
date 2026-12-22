@@ -135,6 +135,13 @@ export const TALK: TalkDef = {
     decline: 'Turn it down.',
     farewell: 'Farewell.',
   },
+  sea: {
+    slipped: 'The {ship} has lost you in the dark.',
+    squall: 'The {ship} has lost you in the rain.',
+    chased: 'A {ship} has turned toward you, all her oars out.',
+    robbed: 'They empty the hold, cut the line, and pull away laughing.',
+    nothing: 'They kick over an empty hold, curse, and make for their own ship.',
+  },
   passage: {
     greet: 'We are {name}, bound for {place} next.',
     idle: 'We are {name}. Where we go next, who can say.',

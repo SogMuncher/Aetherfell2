@@ -49,7 +49,9 @@ export function homeTown(ctx: SimContext, g: Group): Location | undefined {
 }
 
 /** Word of a group to its home town's record (`what` a row of content/places.ts); `spot` where it happened. */
-export function tellHome(ctx: SimContext, g: Group, what: string | undefined, spot?: Vec2): void {
+export function tellHome(ctx: SimContext, g: Group, what: string | undefined, spot?: Vec2, by?: string): void {
   const home = what ? homeTown(ctx, g) : undefined;
-  if (home && what) ctx.state.queues.places.push({ place: home.id, what, by: g.name, ...(spot ? { at: { x: spot.x, y: spot.y }, realm: landRealm(ctx.content) } : {}) });
+  // Something that lives out there took them: the place's own word for it, if it has one (content/places.ts `foe`).
+  const foe = by !== undefined && by in ctx.content.things ? by : undefined;
+  if (home && what) ctx.state.queues.places.push({ place: home.id, what: (foe && ctx.content.places[what]?.beast) || what, ...(foe ? { foe, n: 1 } : {}), by: g.name, ...(spot ? { at: { x: spot.x, y: spot.y }, realm: landRealm(ctx.content) } : {}) });
 }

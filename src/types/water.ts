@@ -1,5 +1,5 @@
-// Running water: which way and how fast the water runs at a spot and how white it is, from the lean of its surface (physics, picture and spray share it).
-import type { CurrentRules } from './defs';
+// Running water: which way and how fast the water runs at a spot and how white it is, from the lean of its surface (physics, picture and spray share it); and the open sea's swell.
+import type { CurrentRules, SwellRules } from './defs';
 import type { ReadonlyTiles } from './tiles';
 
 /** The current at a spot: velocity (m/s), white water 0..1 (rapids, falls) and the surface's lean (m per m). */
@@ -78,4 +78,41 @@ export function cornerWater(ground: number, level: number | undefined): number {
 export function shoreLevel(a: number, b: number, c: number): number {
   const m = Math.min(Number.isNaN(a) ? Infinity : a, Number.isNaN(b) ? Infinity : b, Number.isNaN(c) ? Infinity : c);
   return m < Infinity ? m : NaN;
+}
+
+/** One running wave: its crest height, the way it runs (wave number along x and y) and where in its cycle it is. */
+export interface SwellWave {
+  amp: number;
+  kx: number;
+  ky: number;
+  ph: number;
+}
+
+/** How high the open sea runs in this wind, under this much rain (0..1). */
+export const swellHeight = (r: SwellRules, wind: { x: number; y: number }, rain: number): number => (r.base + Math.hypot(wind.x, wind.y) * r.wind) * (1 + r.storm * Math.min(1, rain));
+
+/** The sea's waves at a moment (seconds): the sim floats on these and the water is drawn with them. */
+export function swellWaves(r: SwellRules, wind: { x: number; y: number }, rain: number, seconds: number): SwellWave[] {
+  const h = swellHeight(r, wind, rain);
+  const w = Math.hypot(wind.x, wind.y) || 1;
+  const n = r.waves.length;
+  return r.waves.map((len, i) => {
+    const a = (i / n) * Math.PI * 2;
+    const c = Math.max(0, (Math.cos(a) * wind.x + Math.sin(a) * wind.y) / w);
+    const k = (Math.PI * 2) / len;
+    return { amp: (h * c * c * 4) / n, kx: Math.cos(a) * k, ky: Math.sin(a) * k, ph: -((Math.sqrt(9.8 * k) * seconds) % (Math.PI * 2)) };
+  });
+}
+
+/** How much of the swell runs here: only the sea (level 0) carries it, unfrozen, and it dies away toward the bank. */
+export function swellShare(tiles: Waters, r: SwellRules, x: number, y: number): number {
+  if (surfaceAt(tiles, x, y) !== 0) return 0;
+  return ease(0, r.shore, bankDistance(tiles, r.shore, x, y));
+}
+
+/** Height of the waves over the still water at (x, y), at full share. */
+export function swellAt(waves: readonly SwellWave[], x: number, y: number): number {
+  let h = 0;
+  for (const s of waves) if (s.amp > 0.001) h += s.amp * Math.sin(s.kx * x + s.ky * y + s.ph);
+  return h;
 }

@@ -1,14 +1,24 @@
 // Wild herds as real numbers: each stretch of land keeps how many of each wild kind live there; kills and hunts thin it, it grows back over days
 import type { HabitatDef, RealmId, SimContext, ThingId } from '../types';
 import { TICK_RATE } from '../types';
+import { hash3 } from '../content';
+
+/** The row of a kind so rare that few stretches hold any, if it has one. */
+const SURFACE: readonly RealmId[] = ['overworld'];
+
+const rowOf = (ctx: SimContext, thing: ThingId, realm: RealmId): HabitatDef | undefined => ctx.content.habitats.find((h) => h.haunts && h.thing === thing && (h.realm ?? 'overworld') === realm);
 
 function keyOf(ctx: SimContext, thing: ThingId, x: number, y: number, realm: RealmId): string {
-  const S = ctx.content.rules.herds.size;
+  const S = rowOf(ctx, thing, realm)?.haunts?.size ?? ctx.content.rules.herds.size;
   return `${realm}|${thing}|${Math.floor(x / S)}|${Math.floor(y / S)}`;
 }
 
 /** How many a full stretch holds: the most that ever hang about a traveller at once, `per` times over. */
-function fullOf(ctx: SimContext, thing: ThingId, realm: RealmId): number {
+function fullOf(ctx: SimContext, thing: ThingId, realm: RealmId, x: number, y: number): number {
+  const school = ctx.content.fish[thing];
+  if (school) return (school.realms ?? SURFACE).includes(realm) ? school.stock : 0;
+  const rare = rowOf(ctx, thing, realm)?.haunts;
+  if (rare) return hash3(ctx.state.seed + 661, Math.floor(x / rare.size), Math.floor(y / rare.size), thing.length * 31 + thing.charCodeAt(0)) < rare.share ? rare.stock : 0;
   let most = 0;
   for (const h of ctx.content.habitats as readonly HabitatDef[]) if (h.thing === thing && (h.realm ?? 'overworld') === realm) most = Math.max(most, h.day, h.night);
   return most * ctx.content.rules.herds.per;
@@ -16,7 +26,7 @@ function fullOf(ctx: SimContext, thing: ThingId, realm: RealmId): number {
 
 /** The count of `thing` living in the stretch round (x, y), grown back for the time since it was last counted. */
 export function herdLeft(ctx: SimContext, thing: ThingId, x: number, y: number, realm: RealmId = ctx.state.realm): number {
-  const full = fullOf(ctx, thing, realm);
+  const full = fullOf(ctx, thing, realm, x, y);
   if (full <= 0) return 0;
   const herds = (ctx.state.herds ??= {});
   const k = keyOf(ctx, thing, x, y, realm);
@@ -24,7 +34,7 @@ export function herdLeft(ctx: SimContext, thing: ThingId, x: number, y: number, 
   const tick = ctx.state.tick;
   if (!was) return full;
   const day = ctx.content.rules.day.minutes * 60 * TICK_RATE;
-  const n = Math.min(full, was[0] + ((tick - was[1]) / (day * ctx.content.rules.herds.regrow)) * full);
+  const n = Math.min(full, was[0] + ((tick - was[1]) / (day * (rowOf(ctx, thing, realm)?.haunts?.regrow ?? ctx.content.rules.herds.regrow))) * full);
   // A full stretch is what the seed gives anyway: no need to keep it.
   if (n >= full) delete herds[k];
   else herds[k] = [n, tick];
@@ -34,7 +44,7 @@ export function herdLeft(ctx: SimContext, thing: ThingId, x: number, y: number, 
 /** `n` of them leave the stretch's count (come out into the live world, or are taken by a hunter far away); negative gives back. */
 export function herdTake(ctx: SimContext, thing: ThingId, x: number, y: number, n: number, realm: RealmId = ctx.state.realm): void {
   const left = herdLeft(ctx, thing, x, y, realm);
-  const full = fullOf(ctx, thing, realm);
+  const full = fullOf(ctx, thing, realm, x, y);
   if (full <= 0) return;
   const herds = (ctx.state.herds ??= {});
   const k = keyOf(ctx, thing, x, y, realm);
@@ -44,5 +54,5 @@ export function herdTake(ctx: SimContext, thing: ThingId, x: number, y: number, 
 
 /** Whether `thing` is a wild kind that lives in herds in this realm. */
 export function isHerd(ctx: SimContext, thing: ThingId, realm: RealmId = ctx.state.realm): boolean {
-  return fullOf(ctx, thing, realm) > 0;
+  return !!ctx.content.fish[thing] || ctx.content.habitats.some((h) => h.thing === thing && (h.realm ?? 'overworld') === realm);
 }

@@ -49,9 +49,11 @@ const kinds = (k: string) => list().filter((b) => b.kind === k && !b.lost);
 check('bands muster by known places', kinds('raiders').length === CONTENT.groups['raiders']?.count && kinds('caravan').length === CONTENT.groups['caravan']?.count, list().map((b) => `${b.name} (${b.size})`).join(', '));
 check('each band its own name', new Set(list().map((b) => b.name)).size === list().length);
 const notes = farDays(a, 6);
+// (one may be wiped out and another take its place before the six days are over)
+const raiderNames = CONTENT.groups['raiders']?.names ?? [];
 const raided = notes.filter((n) => n.what === 'raided');
 const traded = notes.filter((n) => n.what === 'caravanTrade');
-check('far off, raider bands fall on the village by the clock', raided.length > 0 && raided.every((n) => list().some((b) => b.name === n.by) && n.foe === 'raider' && (n.n ?? 0) > 0), `${raided.length} raids`);
+check('far off, raider bands fall on the village by the clock', raided.length > 0 && raided.every((n) => raiderNames.includes(n.by ?? '') && n.foe === 'raider' && (n.n ?? 0) > 0), `${raided.length} raids`);
 check('and caravans come to trade', traded.length > 0, `${traded.length} visits`);
 check('needs stay in bounds', list().every((b) => Object.values(b.needs).every((v) => v >= 0 && v <= 1)));
 check('bands keep moving between trips', new Set(list().map((b) => b.journey)).size > 1 || list().some((b) => b.stage === 'out'), list().map((b) => `${b.journey}/${b.stage}`).join(' '));

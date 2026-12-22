@@ -16,6 +16,8 @@ export function impacts(ctx: SimContext, e: Entity, d: ThingDef, hit: boolean, s
       if (speed > 5) {
         for (const o of ctx.query.near(e.pos.x, e.pos.y, r + 0.6)) {
           if (o === e || !o.actor || o.id === e.heldBy || o.id === e.thrownBy) continue;
+          // A hook or anchor paid out on its line goes clear of the people of its own craft.
+          if (e.tether && o.aboard === e.tether.craft) continue;
           const od = thingDef(content, o.def);
           if (Math.abs(o.z + od.body.height * 0.5 - e.z) > od.body.height) continue;
           // A thrown item hits as its handling says (a spear point-first, a pot barely), as hard as its blow at strikeSpeed, with its own kind of harm and effects.

@@ -2,6 +2,7 @@
 import type { ScoreRules } from './scores';
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
 import type { CrewPostDef } from './crew';
+import type { FishDef } from './fish';
 import type { PlaceEventDef } from './places';
 import type { GuildDef, QuestDef } from './defs/quests';
 import type { GroupDef, JourneyDef } from './groups';
@@ -29,7 +30,7 @@ import type { StructureDef } from './volume';
 import type { ErrandDef, NeedDef } from './defs/needs';
 
 export type { MaterialId, ThingId, ItemId, SpellId, RuneId, StatusId, BrainId, LootId, SiteId, FactionId, RoleId, SpriteId, RealmId } from './defs/ids';
-export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, ShootDef, FlightDef, Burst, RealmDef, ThingDef, FlyDef, MotionDef, MountDef } from './defs/things';
+export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, ShootDef, FlightDef, Burst, RealmDef, ThingDef, FlyDef, SwimDef, MotionDef, MountDef } from './defs/things';
 export type { BreakDef, ItemCategory, ItemForm, VesselBody, ItemLook, ItemDef, GlideDef } from './defs/items';
 export type { Delivery, DeliveryType, SpellDef, MoteLook, SpellLook, SpellPart, EssenceLook, LookTweak, EssencePart, FormPart, AugmentPart, RuneDef, RuneRingRules, StatusDef } from './defs/magic';
 export type { BehaviourDef, BehaviourKind, BrainDef, SenseDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';
@@ -42,7 +43,7 @@ export type { TradeDef, RoleDef, FactionDef, DayPart, Routine, TalkDef } from '.
 export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/speech';
 export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/handling';
 export type { LinkedDoorDef, ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
-export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules } from './defs/rules';
+export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules, SwellRules } from './defs/rules';
 export type { CraftGroupDef, CraftMakes } from './defs/recipes';
 export type { AlarmCue, HerdRules, PaceRules, SenseRules } from './defs/senseRules';
 export type { YieldDef, RecipeDef, RecipeTake, HitchDef, GatherRules, CarryRules, CraftRules } from './defs/recipes';
@@ -66,6 +67,8 @@ export interface Content {
   /** World-wide generation choices (land shape, moisture, roads, far colours). */
   world: WorldGenDef;
   things: Readonly<Record<ThingId, ThingDef>>;
+  /** What swims in the sea, rivers and lakes, by the item it is once caught (content/fish.ts). */
+  fish: Readonly<Record<ItemId, FishDef>>;
   items: Readonly<Record<ItemId, ItemDef>>;
   runes: Readonly<Record<RuneId, RuneDef>>;
   /** Runes every traveller knows from the start. */

@@ -133,6 +133,8 @@ export interface ReadonlyVolume {
   ceilingAbove(x: number, y: number, z: number): number;
   /** Is there anything solid at this point between heights z0 and z1? */
   solidBetween(x: number, y: number, z0: number, z1: number): boolean;
+  /** The same, of the world's own cells only (piers, bridges, walls), never a moving frame's. */
+  rawSolid(x: number, y: number, z0: number, z1: number): boolean;
   /** Is open sky overhead at this point and height (nothing solid above)? */
   openSky(x: number, y: number, z: number): boolean;
   /** State of one cell (0 where nothing has happened to it). */

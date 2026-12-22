@@ -67,6 +67,7 @@ never `Math.random()`/clock in sim. `SimState` is plain data. All art/audio gene
 | effects, melee, magic, armour | `docs/COMBAT.md` | `combat` |
 | player, skills, creatures, social, saves, cheats | `docs/RPG.md` | `rpg` |
 | drawing (sky/clouds: `RENDER-SKY.md`, sprites/held item: `RENDER-SPRITES.md`, GPU passes: `GPU-RENDER.md`) | `docs/RENDER.md` | `render` |
+| boats, the sea, harbours, fish, sea beasts | `docs/SEA.md` | `realms` |
 | HUD, windows, input, settings | `docs/UI.md` | `ui` (tsc only) |
 | sound and music | `docs/AUDIO.md` | `audio` |
 | co-op networking | `docs/MULTIPLAYER.md` | `multiplayer` |

@@ -37,6 +37,8 @@ export type SimEvent =
   | { type: 'runeLearned'; player: number; rune: RuneId }
   | { type: 'doorToggled'; x: number; y: number; open: boolean }
   | { type: 'doorJammed'; x: number; y: number }
+  /** A fishing line at work (sim/ecology/angling.ts): cast, a bite, struck, straining, parted, thrown off, landed. */
+  | { type: 'line'; entity: number; what: 'cast' | 'bite' | 'strike' | 'creak' | 'part' | 'loose' | 'land'; x: number; y: number; z: number }
   | { type: 'thrown'; entity: number; x: number; y: number }
   /** A launcher let go (a bowstring's snap): `power` 0..1 how far it was drawn, `ammo` whether anything flew. */
   | { type: 'loose'; entity: number; x: number; y: number; z: number; power: number; ammo: boolean }
@@ -98,7 +100,11 @@ export type SimEvent =
   /** A craft turning toward a call: it sounds its own horn back. */
   | { type: 'answer'; entity: number; x: number; y: number }
   /** A station taken, left or fed (fuel into a tank). */
-  | { type: 'station'; entity: number; station: number; act: 'take' | 'leave' | 'feed' }
+  /** A boat let go from its moorings by hand (`place`: whose it was, and what it is worth). */
+  | { type: 'castOff'; entity: number; craft: number; place?: number; worth: number; x: number; y: number; z: number }
+  | { type: 'station'; entity: number; station: number; act: 'take' | 'leave' | 'feed' | 'mend' | 'drop' | 'weigh' | 'moor' | 'castOff' }
+  /** Canvas ripped in more wind than it stands. */
+  | { type: 'rip'; craft: number; x: number; y: number; z: number }
   | { type: 'locked'; entity: number; x: number; y: number }
   | { type: 'unlocked'; entity: number; x: number; y: number }
   | { type: 'equip'; entity: number; item: ItemId | null; /** Set when the hands changed by sheathing (R): put away or drawn. */ sheathe?: 'in' | 'out' }
@@ -109,4 +115,6 @@ export type SimEvent =
   | { type: 'statusOn'; entity: number; status: string }
   | { type: 'regrown'; entity: number; region: string }
   /** Someone drank or ate one of this item (at their mouth). */
+  /** A small thing worked by hand where it stands (a lantern's shutter). */
+  | { type: 'latch'; x: number; y: number; z: number }
   | { type: 'consumed'; entity: number; item: ItemId; x: number; y: number; z: number };

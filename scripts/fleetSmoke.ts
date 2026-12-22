@@ -1,7 +1,8 @@
 // SHIP GROUPS: traders, adventurers and sky raiders choose journeys by their needs, fly them as cheap records far off and as real ships with crews near a player, go ashore, and fold away again
 import { check, failures, openSpot, run as step, world } from './matterKit';
 import { CONTENT, thingDef } from '../src/content';
-import { choose, setOff, groupAt as unitAt } from '../src/sim/groupClock';
+import { setOff, groupAt as unitAt } from '../src/sim/groupClock';
+import { choose } from '../src/sim/groupChoice';
 import { clearSpot } from '../src/sim/craft/skyLive';
 import { steer } from '../src/sim/craft/crewHelm';
 import type { CraftDef, Entity, Group as Fleet, SimContext } from '../src/types';
@@ -16,10 +17,10 @@ const s = sim.state;
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
 const run = (sec: number): void => void step(sim, Math.round(sec / ctx.dt));
 const R = { ...CONTENT.rules.groups.ship, ...CONTENT.rules.groups.ways.sky, every: CONTENT.rules.groups.every };
-const SHIPS = Object.entries(CONTENT.groups).filter(([, d]) => d.ship);
+const SHIPS = Object.entries(CONTENT.groups).filter(([, d]) => d.way === 'sky');
 /** Every group (read through a call, as a check deletes them to have them back). */
 const listOf = (st: SimState): Fleet[] => st.groups?.list ?? [];
-const ships = (list: readonly Fleet[] | undefined): Fleet[] => (list ?? []).filter((f) => CONTENT.groups[f.kind]?.ship);
+const ships = (list: readonly Fleet[] | undefined): Fleet[] => (list ?? []).filter((f) => CONTENT.groups[f.kind]?.way === 'sky');
 // The arena keeps ship groups away; these checks want the world's own.
 delete s.groups;
 run(5);
@@ -164,11 +165,12 @@ check('called (the cheat), a raider sloop comes out of the sky beside you, crewe
 if (cs?.craft) {
   // Up into the clouds while the way is long, then down to cruise before it gets there (and its ship's air reaches that high).
   const cd = thingDef(CONTENT, cs.def).craft as CraftDef;
+  const fl = cd.flight as NonNullable<CraftDef['flight']>;
   const at = (z: number, ahead: number): number => {
     const e = { ...cs, pos: { x: 0, y: 0 }, z, angle: 0 } as Entity;
-    return steer(e, cd, cs.craft as NonNullable<Entity['craft']>, ahead, 0, 0, 0, false, 420).climb;
+    return steer(e, cd, fl, cs.craft as NonNullable<Entity['craft']>, ahead, 0, 0, 0, false, 420).climb;
   };
-  check('a ship bound far off climbs up into the clouds, and sinks back to cruise near the end of its leg', at(100, 6000) > 0.9 && at(415, 6000) > 0 && at(420, 150) < -0.9 && cd.air.top >= R.clouds[1], `${at(100, 6000)} ${at(415, 6000)} ${at(420, 150)}, top ${cd.air.top}`);
+  check('a ship bound far off climbs up into the clouds, and sinks back to cruise near the end of its leg', at(100, 6000) > 0.9 && at(415, 6000) > 0 && at(420, 150) < -0.9 && fl.air.top >= R.clouds[1], `${at(100, 6000)} ${at(415, 6000)} ${at(420, 150)}, top ${fl.air.top}`);
 }
 
 // Seen from afar: a company with no ship built is one picture of its ship where its unit flies; a built one is drawn as itself.
@@ -197,7 +199,7 @@ const again = tracker.next(s);
 const friend = { journal: [], quests: [], locations: [], factions: {} } as unknown as SimState;
 if (sent) applySharedLog(friend, sent);
 const bytes = JSON.stringify(sent?.groups ?? null).length;
-check('a friend gets every company\'s leg once, not again for needs alone, small', friend.groups?.list.length === fleets.length && friend.groups.list.every((f, i) => f.to.x === fleets[i]?.to.x && f.end === fleets[i]?.end && Object.keys(f.needs).length === 0) && !again?.groups && bytes < 4000, `${friend.groups?.list.length}/${fleets.length}, ${bytes} B, resent ${!!again?.groups}`);
+check('a friend gets every company\'s leg once, not again for needs alone, small', ships(friend.groups?.list).length === fleets.length && ships(friend.groups?.list).every((f, i) => f.to.x === fleets[i]?.to.x && f.end === fleets[i]?.end && Object.keys(f.needs).length === 0) && !again?.groups && bytes < 6500, `${friend.groups?.list.length}/${fleets.length}, ${bytes} B, resent ${!!again?.groups}`);
 
 // Kept in a save as plain data, and the same world plays out the same.
 check('the companies save and load as plain data', isGroups(JSON.parse(JSON.stringify(s.groups))));

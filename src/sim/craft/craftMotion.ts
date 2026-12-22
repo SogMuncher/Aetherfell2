@@ -1,6 +1,7 @@
 // Moves every craft by its own speed and turn, carrying whoever stands on it, and keeps its frame in the 3D layer in step
 import type { CraftDef, Entity, SimContext, VolumeFrame } from '../../types';
 import { thingDef } from '../../content';
+import { aboard } from '../hullRoom';
 
 /** The craft's cells as a moving frame, put where the craft is now. */
 export function frameOf(e: Entity, cd: CraftDef): VolumeFrame | null {
@@ -9,15 +10,6 @@ export function frameOf(e: Entity, cd: CraftDef): VolumeFrame | null {
   const a = c.anchor;
   const [lx, ly] = cd.low ?? [0, 0];
   return { id: e.id, x0: a.x + lx, y0: a.y + ly, z0: a.z, x1: a.x + cd.size[0], y1: a.y + cd.size[1], z1: a.z + cd.size[2], px: a.x + cd.pivot[0], py: a.y + cd.pivot[1], wx: e.pos.x, wy: e.pos.y, wz: e.z, yaw: e.angle };
-}
-
-/** A point in craft metres (x forward, y across from the box corner) -> the world. */
-export function aboard(e: Pick<Entity, 'pos' | 'angle'>, cd: CraftDef, x: number, y: number): { x: number; y: number } {
-  const c = Math.cos(e.angle);
-  const s = Math.sin(e.angle);
-  const dx = x - cd.pivot[0];
-  const dy = y - cd.pivot[1];
-  return { x: e.pos.x + dx * c - dy * s, y: e.pos.y + dx * s + dy * c };
 }
 
 /** Is this world point over the craft's box (seen from above)? */
@@ -84,8 +76,12 @@ export function craftMotion(ctx: SimContext): void {
     for (const o of [...(was.get(e.id) ?? []), ...near]) {
       // A thing chained to another craft is held by that one's chain, never carried off by this one's box.
       if (o === e || o.dead || o.ride || o.craft || o.heldBy !== null || o.player?.station != null || (o.tether && o.tether.craft !== e.id)) continue;
-      const inBody = o.z >= e.z - 0.1 && o.z < e.z + cd.size[2] + 1.5 && inBox(e, cd, o.pos.x, o.pos.y);
-      const inside = inBody && (o.aboard === e.id || vol.floorOn(e.id, o.pos.x, o.pos.y, o.z + 0.1) > -Infinity);
+      const inBody = (c.flood ?? 0) < 1 && o.z >= e.z - 0.1 && o.z < e.z + cd.size[2] + 1.5 && inBox(e, cd, o.pos.x, o.pos.y);
+      const deck = inBody && o.aboard !== e.id ? vol.floorOn(e.id, o.pos.x, o.pos.y, o.z + 0.1) : -Infinity;
+      // Two hulls lying close: whoever stands on the other's deck is hers till they step up onto this one.
+      // Stepped off onto a pier or the ground close by her side, with none of her under them: no longer hers.
+      const off = inBody && o.aboard === e.id && ctx.tiles.loaded(o.pos.x, o.pos.y) && Math.abs(o.z - Math.max(ctx.tiles.ground(o.pos.x, o.pos.y), vol.worldTop(o.pos.x, o.pos.y))) < 0.15 && vol.floorOn(e.id, o.pos.x, o.pos.y, o.z + 0.1) < o.z - 0.3;
+      const inside = inBody && !off && (o.aboard === e.id || (deck > -Infinity && !(o.aboard !== undefined && vol.floorOn(o.aboard, o.pos.x, o.pos.y, o.z + 0.1) > deck - 0.3)));
       if (inside === (o.aboard === e.id)) {
         if (inside) riders.push(o);
         continue;
@@ -142,12 +138,13 @@ export function craftMotion(ctx: SimContext): void {
       o.vz = 0;
       const by = o.control?.by;
       const pl = by != null ? state.entities.get(by) : undefined;
-      if (!pl || pl.player?.station !== o.id) continue;
-      // Whoever works it stands at its seat.
-      const seat = thingDef(content, o.def).station?.seat ?? [0.9, 0];
+      const st = thingDef(content, o.def).station;
+      if (!pl || (pl.player ? pl.player.station !== o.id : !st?.held || !pl.crew || pl.crew.hop || pl.dead)) continue;
+      // Whoever works it stands (or sits) at its seat.
+      const seat = st?.seat ?? [0.9, 0];
       pl.pos.x = o.pos.x - Math.cos(o.angle) * seat[0] - Math.sin(o.angle) * seat[1];
       pl.pos.y = o.pos.y - Math.sin(o.angle) * seat[0] + Math.cos(o.angle) * seat[1];
-      pl.z = o.z;
+      pl.z = o.z + (seat[2] ?? 0);
       pl.vel.x = 0;
       pl.vel.y = 0;
       pl.vz = 0;

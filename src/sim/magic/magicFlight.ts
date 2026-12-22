@@ -36,6 +36,9 @@ export function stepFlight(ctx: SimContext, e: Entity): void {
   }
 }
 
+/** Metres between the points a bolt feels for walls at. */
+const FEEL = 0.2;
+
 function fly(ctx: SimContext, e: Entity, def: SpellDef, owner: Entity | undefined, power: number): void {
   const pr = e.projectile;
   const d = def.delivery;
@@ -47,8 +50,15 @@ function fly(ctx: SimContext, e: Entity, def: SpellDef, owner: Entity | undefine
   e.vz -= d.gravity * weightAt(ctx.state, ctx.content, e.pos.x, e.pos.y) * dt;
   if (def.seek > 0 && d.type === 'bolt' && owner) steer(ctx, e, owner, def.seek);
   let land = pr.life <= 0;
-  // Bolts burst on walls, trees and the ground, and on cells of the 3D layer, checked also half a step back so a fast bolt cannot skip a thin wall.
-  if (!land && (solidAt(ctx, e.pos.x, e.pos.y, e.z) || ctx.matter.cellAt(e.pos.x - e.vel.x * dt * 0.5, e.pos.y - e.vel.y * dt * 0.5, e.z - e.vz * dt * 0.5))) land = true;
+  // Bolts burst on walls, trees and the ground, and on cells of the 3D layer, felt for all along the way they came so a fast bolt cannot skip a thin wall, a shut door or a sail.
+  const far = Math.hypot(e.vel.x, e.vel.y, e.vz) * dt;
+  for (let k = Math.ceil(far / FEEL) - 1; k >= 0 && !land; k--) {
+    const back = Math.min(1, (k * FEEL) / far) * dt;
+    const [x, y, z] = [e.pos.x - e.vel.x * back, e.pos.y - e.vel.y * back, e.z - e.vz * back];
+    if (!(k > 0 ? ctx.matter.cellAt(x, y, z) : solidAt(ctx, x, y, z))) continue;
+    [e.pos.x, e.pos.y, e.z] = [x, y, z];
+    land = true;
+  }
   let struck = false;
   if (!land) {
     for (const o of ctx.query.near(e.pos.x, e.pos.y, 1.2)) {

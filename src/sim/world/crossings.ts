@@ -7,7 +7,9 @@ import { REGION_SIZE } from './sites';
 import type { SiteLayout } from './sites';
 import type { Terrain } from './terrain';
 import { waysTouching } from './roads';
-import { buildSpan, corners, deckTop, spanBox } from './decks';
+import { landsBySeed } from './wayParts';
+import { digBasin, pierLight, planMoors } from './moorings';
+import { buildSpan, corners, deckTop, reachBox, spanBox } from './decks';
 import { buildBanks } from './banks';
 import type { Pt, Span, Wet } from './decks';
 import { streetBridges } from './streetBridges';
@@ -34,6 +36,12 @@ function wetOf(land: Terrain): Wet {
   return { waterLevelAt: (x, y) => land.waterLevelAt(x, y), groundAt: (x, y) => land.ground(x, y) };
 }
 
+/** The port of a place, by the world's seed: for what has no terrain at hand. */
+export function portOfSite(seed: number, site: SiteLayout): Harbour | null {
+  const land = landsBySeed.get(seed);
+  return land ? harbourOf(land as Terrain, site) : null;
+}
+
 /** The port of a place, or null: none of the right kind, or no water within reach of its edge. */
 export function harbourOf(land: Terrain, site: SiteLayout): Harbour | null {
   let byKey = harbours.get(land.seed);
@@ -50,18 +58,30 @@ export function harbourOf(land: Terrain, site: SiteLayout): Harbour | null {
   return h;
 }
 
+/** Where the lamp at the end of a place's own pier stands, if it has one (sim/world/moorings.ts puts it there). */
+export function pierLampOf(land: Terrain, site: SiteLayout): { x: number; y: number; z: number } | null {
+  for (const s of harbourOf(land, site)?.spans ?? []) {
+    const end = s.moors?.find((m) => m.side === 0);
+    if (end) return { ...pierLight(s, end), z: s.top };
+  }
+  return null;
+}
+
 function planHarbour(land: Terrain, site: SiteLayout, key: string): Harbour | null {
   const H = CONTENT.world.water.harbour;
   if (!H.sites.includes(site.kind)) return null;
   // The nearest water, looking out from the place's edge in every direction.
   let bestR = Infinity;
   let bestA = 0;
+  const coastal = !!CONTENT.sites[site.kind]?.shore;
   for (let k = 0; k < 32; k++) {
     const a = (k / 32) * Math.PI * 2;
     // A river running through the place itself is not a shore: look past it to dry land first.
     let dry = false;
     for (let r = site.radius; r < site.radius + H.reach && r < bestR; r += 4) {
-      const wetHere = !Number.isNaN(land.waterLevelAt(site.cx + Math.cos(a) * r, site.cy + Math.sin(a) * r));
+      // (A place of the coast looks for the sea, not for some beck behind it.)
+      const lvl = land.waterLevelAt(site.cx + Math.cos(a) * r, site.cy + Math.sin(a) * r);
+      const wetHere = coastal ? lvl === 0 : !Number.isNaN(lvl);
       if (!wetHere) dry = true;
       if (wetHere && dry) {
         bestR = r;
@@ -107,23 +127,26 @@ function planHarbour(land: Terrain, site: SiteLayout, key: string): Harbour | nu
     let reach = 0;
     while (reach < len && cellWet(firstWet + sign * reach, lc) && cellWet(firstWet + sign * reach, l0) && cellWet(firstWet + sign * reach, l0 + W - 1)) reach++;
     if (reach < 6) continue;
-    const shoreIn = firstWet - sign * 2;
     const farEnd = firstWet + sign * (reach - 1);
+    // The shore must meet the foot of the ramp: a pier is not built under a cliff or off a steep beach. A high bank (a
+    // river through a town) raises the deck a metre or two to meet it; off a shelving beach it starts further up the sand.
+    let foot: { shoreIn: number; top: number } | null = null;
+    for (let back = 2; back <= 14 && !foot; back++) {
+      const shoreIn = firstWet - sign * back;
+      const base = deckTop(wet, { axis }, Math.min(shoreIn, farEnd), Math.max(shoreIn, farEnd), lc);
+      const landing = (q: number): number => wet.groundAt(axis === 'x' ? q : lc + 0.5, axis === 'x' ? lc + 0.5 : q);
+      const outer = sign > 0 ? shoreIn - 1 : shoreIn + 2;
+      const fits = (top: number): boolean => {
+        if (top - 1 - landing(outer) > 0.35) return false;
+        for (let u = 0; u <= 1; u += 0.25) if (landing(outer + sign * u) - (top - 1 + u) > 0.4) return false;
+        return true;
+      };
+      for (let top = base; top <= base + 2 && !foot; top++) if (fits(top)) foot = { shoreIn, top };
+    }
+    if (!foot) continue;
+    const { shoreIn, top } = foot;
     const c0 = sign > 0 ? shoreIn : farEnd;
     const c1 = sign > 0 ? farEnd : shoreIn;
-    const base = deckTop(wet, { axis }, Math.min(c0, c1), Math.max(c0, c1), lc);
-    // The shore must meet the foot of the ramp: a pier is not built under a cliff or off a steep beach. A high bank (a
-    // river through a town) raises the deck a metre or two to meet it.
-    const landing = (q: number): number => wet.groundAt(axis === 'x' ? q : lc + 0.5, axis === 'x' ? lc + 0.5 : q);
-    const outer = sign > 0 ? shoreIn - 1 : shoreIn + 2;
-    const fits = (top: number): boolean => {
-      if (top - 1 - landing(outer) > 0.35) return false;
-      for (let u = 0; u <= 1; u += 0.25) if (landing(outer + sign * u) - (top - 1 + u) > 0.4) return false;
-      return true;
-    };
-    let top = base;
-    while (top <= base + 2 && !fits(top)) top++;
-    if (top > base + 2) continue;
     spans.push({
       kind: 'pier',
       key: `${key}/pier${n}`,
@@ -143,6 +166,8 @@ function planHarbour(land: Terrain, site: SiteLayout, key: string): Harbour | nu
     shoreC = firstWet;
   }
   if (spans.length === 0) return null;
+  digBasin(wet, spans, sign);
+  planMoors(spans, sign);
   // The quay: a paved apron on the shore round the foot of the piers, and a road back to the place.
   const qa = shoreC - sign * 6;
   const qb = shoreC - sign;
@@ -209,7 +234,7 @@ export function spansMeet(a: Span, b: Span, m: number): boolean {
 export function spansIn(land: Terrain, x0: number, y0: number, x1: number, y1: number): Span[] {
   const out: Span[] = [];
   const hit = (s: Span): boolean => {
-    const b = spanBox(s);
+    const b = s.basin ? reachBox(s) : spanBox(s);
     return b.x1 >= x0 && b.x0 <= x1 && b.y1 >= y0 && b.y0 <= y1;
   };
   const seen = new Set<string>();

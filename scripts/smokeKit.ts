@@ -1,7 +1,7 @@
 // Shared helpers for the headless smoke checks: seeded rng, flat arena, a joined traveller, PASS/FAIL counting
 import { Simulation, createState } from '../src/sim';
 import type { Entity, InputSnapshot, Rng, Sheet, SimContext } from '../src/types';
-import { fold } from '../src/sim/craft/skyLive';
+import { fold } from '../src/sim/craft/company';
 import { newGroup } from '../src/sim/groupClock';
 import { Tile, emptyInput } from '../src/types';
 /** A small seeded random source for the checks (the sim has its own). */

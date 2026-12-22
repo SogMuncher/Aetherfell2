@@ -26,6 +26,9 @@ function idSeed(id: string): number {
   return h >>> 0;
 }
 
+/** What kind `id` rolls in a region, against its `chance`. */
+export const rollOf = (seed: number, id: string, rx: number, ry: number): number => hash2((seed + 3) ^ idSeed(id), rx, ry);
+
 /**
  * Which kind of site a region holds, its centre at (cx, cy) on ground `groundAtCentre` high. Every kind rolls
  * for itself, by its own id, against its `chance` (scaled by the biome there); kinds whose ground does not suit
@@ -39,8 +42,8 @@ export function kindFor(seed: number, rx: number, ry: number, cx: number, cy: nu
   let bestScore = Infinity;
   let biome: string | undefined;
   for (const [id, def] of Object.entries(CONTENT.sites)) {
-    if (def.chance <= 0) continue;
-    const roll = hash2((seed + 3) ^ idSeed(id), rx, ry);
+    if (def.chance <= 0 || def.shore) continue;
+    const roll = rollOf(seed, id, rx, ry);
     if (roll >= def.chance * biomeTop(def.biomes)) continue;
     if (!(groundAtCentre > def.ground[0] && groundAtCentre < def.ground[1])) continue;
     let chance = def.chance;

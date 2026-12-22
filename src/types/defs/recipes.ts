@@ -114,8 +114,8 @@ export interface CraftRules {
   lay: number;
   /** A kit's frame rises `cells` cells a stroke for each pair of hands standing within `reach` m of its ground. */
   raise: { cells: number; reach: number };
-  /** Half-metre cells of a hull one load of a stuff mends, and how near its hull you must be. */
-  patch: { reach: number; cells: Partial<Record<MaterialId, number>> };
+  /** Half-metre cells of a hull one load of a stuff mends (never more than one part in `loads` of all she has of it), and how near its hull you must be. */
+  patch: { reach: number; loads: number; cells: Partial<Record<MaterialId, number>> };
   /**
    * Graded work: a grade step for each `perLevel` levels over the recipe's, plus the mean quality of the inputs taken times `inputs`,
    * the tool's quality times `tool` (`worn` when below `below` of its blows), `kin` for each other kind of workplace at hand (at most `kinMost`),

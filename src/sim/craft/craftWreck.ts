@@ -3,35 +3,35 @@ import type { CraftDef, Entity, SimContext } from '../../types';
 import { TICK_RATE } from '../../types';
 import { tileCode } from '../../content/tiles';
 import { rainAt } from '../../content/skyWeather';
+import { planCells } from '../hulls';
 
 /** Ticks between counts of what is left of its envelope. */
 const LOOK = 2 * TICK_RATE;
 
-/** Counts (now and then) the share of its lifting cells and of all its cells still there: burnt, cut or battered ones are gone. */
+/** Counts (now and then) the share of what holds it up (its envelope, or a boat's planks under the waterline) and of all its cells still there: burnt, cut or battered ones are gone. */
 function count(ctx: SimContext, e: Entity, cd: CraftDef): void {
   const c = e.craft;
-  const l = cd.lift;
-  if (!c || !l || (c.lift !== undefined && ((ctx.state.tick + e.id) % LOOK !== 0 || c.looked === ctx.state.tick))) return;
+  const cloth = cd.lift ? tileCode(cd.lift.mat) : -1;
+  const line = cd.float?.line ?? -1;
+  if (!c || (!cd.lift && !cd.float) || (c.lift !== undefined && ((ctx.state.tick + e.id) % LOOK !== 0 || c.looked === ctx.state.tick))) return;
   c.looked = ctx.state.tick;
   const vol = ctx.state.volume;
   const a = c.anchor;
   let kept = 0;
   let up = 0;
-  for (const b of cd.hull) {
-    if (!b.shape || !b.mat) continue;
-    const k = b.fine ? 2 : 1;
-    const x = Math.round(b.from[0] * k);
-    const y = Math.round(b.from[1] * k);
-    const z = Math.round(b.from[2] * k);
-    const there = (b.fine ? vol.fineMatAt(a.x * 2 + x, a.y * 2 + y, a.z * 2 + z) : vol.matAt(a.x + x, a.y + y, a.z + z)) === tileCode(b.mat);
-    if (!there) continue;
+  for (const p of planCells(cd, vol)) {
+    if ((p.fine ? vol.fineMatAt(a.x * 2 + p.x, a.y * 2 + p.y, a.z * 2 + p.z) : vol.matAt(a.x + p.x, a.y + p.y, a.z + p.z)) !== p.mat) continue;
     kept++;
-    if (b.mat === l.mat) up++;
+    if (p.mat === cloth || (p.fine ? p.z / 2 : p.z) < line) up++;
   }
-  // Measured against what stood when first looked at (boxes of the plan overlap and cut each other).
-  const [all, cloth] = (c.made ??= [kept, up]);
-  c.lift = cloth ? Math.min(1, up / cloth) : 1;
+  const [all, under] = (c.made ??= [kept, up]);
+  c.lift = under ? Math.min(1, up / under) : 1;
   c.whole = all ? Math.min(1, kept / all) : 1;
+}
+
+/** How many of a boat's planks under the waterline are gone, as last counted. */
+export function lostBelow(e: Entity): number {
+  return Math.round((1 - (e.craft?.lift ?? 1)) * (e.craft?.made?.[1] ?? 0));
 }
 
 /** Share (0..1) of its envelope still there. */

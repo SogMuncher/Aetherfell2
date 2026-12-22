@@ -1,4 +1,4 @@
-// The airship's sounds: hum, drive rumble, rigging wind and propeller chop that follow its speed, creaks, gusts and rope thrums aboard, bumps, the anchor chain, levers, stations, horns
+// An airship's sounds (a boat's are hullSounds.ts): hum, drive rumble, rigging wind and propeller chop that follow its speed, creaks, gusts and rope thrums aboard, bumps, the anchor chain, levers, stations, horns
 import type { Entity, SimEvent, SimState } from '../types';
 import { CONTENT, thingDef } from '../content';
 import type { AudioEngine } from './engine';
@@ -18,7 +18,7 @@ const SHIP = {
   chop: { rest: 1.2, perSpeed: 0.35, level: 0.06 },
   gust: { every: [6, 14] as const, level: 0.05 },
   thrum: { every: [4, 10] as const, level: 0.025 },
-  bump: { drop: 2.5, level: 0.6 },
+  bump: { drop: 2.5, boat: 0.7, level: 0.6 },
   chain: { level: 0.05, hear: 60 },
   answer: { freq: 87, dur: 1.4, gap: 1.7, level: 0.12, hear: 4000 },
 };
@@ -49,7 +49,10 @@ export class CraftSounds {
     this.state = state;
     const loops = (this.loops ??= makeLoops(e));
     const now = e.ctx.currentTime;
-    if (me.aboard != null) {
+    const under = me.aboard == null ? undefined : state.entities.get(me.aboard);
+    const cd = under && thingDef(CONTENT, under.def).craft;
+    // (A boat's own noises are hullSounds.ts; under sail she has the wind in her rigging too.)
+    if (cd && (!cd.float || (under.craft?.sail?.share ?? 0) > 0)) {
       this.creakIn -= dt;
       if (this.creakIn <= 0) {
         this.creakIn = rnd(SHIP.creak.every[0], SHIP.creak.every[1]);
@@ -85,16 +88,17 @@ export class CraftSounds {
       const d = Math.hypot(c.pos.x - me.pos.x, c.pos.y - me.pos.y, (c.z ?? 0) - me.z);
       const n = me.aboard === c.id ? 1 : Math.max(0, 1 - d / SHIP.hear);
       const v = Math.hypot(c.craft.vel.x, c.craft.vel.y, c.craft.vz);
-      if (n > near) {
+      const boat = !!thingDef(CONTENT, c.def).craft?.float;
+      if (n > near && !boat) {
         near = n;
         speed = v;
       }
       // Stopped short (against a building, the ground, an anchor's chain): the hull booms and groans.
       const was = this.was.get(c.id) ?? v;
       this.was.set(c.id, v);
-      const out = was - v > SHIP.bump.drop ? a.at(c.pos.x, c.pos.y, SHIP.hear, c.z) : null;
+      const out = was - v > (boat ? SHIP.bump.boat : SHIP.bump.drop) ? a.at(c.pos.x, c.pos.y, SHIP.hear, c.z) : null;
       if (out) {
-        strike(e, out, now, 'wood', { strength: SHIP.bump.level * Math.min(1, (was - v) / 6), mass: 4000 });
+        strike(e, out, now, 'wood', { strength: SHIP.bump.level * Math.min(1, (was - v) / (boat ? 2.5 : 6)), mass: boat ? 1500 : 4000 });
         creak(e, out, now + 0.15);
       }
     }
@@ -190,7 +194,7 @@ function makeLoops(e: AudioEngine): Loops {
 }
 
 /** Timber and rope under load: a slow rasping groan. */
-function creak(e: AudioEngine, out: AudioNode, t: number): void {
+export function creak(e: AudioEngine, out: AudioNode, t: number): void {
   const f = rnd(70, 120);
   e.tone(out, 'sawtooth', f, t, rnd(0.3, 0.8), SHIP.creak.level, { to: f * rnd(0.8, 1.2), tremolo: 0.7, tremoloRate: rnd(18, 32), band: { freq: rnd(350, 600), q: 4, to: rnd(220, 400) }, attack: 0.05 });
 }

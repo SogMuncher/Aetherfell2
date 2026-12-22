@@ -150,7 +150,8 @@ export interface RealmDef {
     hall: number;
     /** Under ways: paving by rank, a kerb along both sides, and a lamp on the wall about every `lamp.every` metres. */
     way: { widen: number; height: readonly number[]; floor?: readonly string[]; kerb?: string; lamp?: { thing: ThingId; every: number } };
-    water: { bank: number; height: number; rise: number; max: number; sink: number; depth: number };
+    /** `boats`: one left tied to nothing along about every `every` m of bank, `flood` of her full. */
+    water: { bank: number; height: number; rise: number; max: number; sink: number; depth: number; boats?: { thing: ThingId; every: number; flood: number } };
     /** Regions dug each their own way (content/underBiomes.ts), about `zone` metres across. */
     biomes?: Readonly<Record<string, UnderBiomeDef>>;
     zone?: number;
@@ -211,6 +212,8 @@ export interface ThingDef {
     ghost?: boolean;
     /** Never moves on its own unless something shoves it (torches, plates). */
     anchored?: boolean;
+    /** Goes straight to the bottom in water (an anchor); anything else bobs on the surface. */
+    sinks?: boolean;
   };
   /**
    * Hangs on a wall instead of standing on the floor (a wall torch, a sconce). Placed against a wall
@@ -227,6 +230,8 @@ export interface ThingDef {
     weapon: WeaponStats;
     /** Also flies (sim/ai/flocking.ts): holds itself up in the air while its brain flies or lands. */
     fly?: FlyDef;
+    /** Lives in the water (sim/ai/swimming.ts): moves under and over it wherever it has the depth. */
+    swim?: SwimDef;
     /** How its body turns and gathers speed: a row of content/motion.ts (default 'biped'). */
     motion?: string;
   };
@@ -247,14 +252,24 @@ export interface ThingDef {
   container?: { loot: LootId; lock?: ItemId };
   /** Flies: its cells are built into the 3D layer and carried as one moving frame. */
   craft?: CraftDef;
+  /** What it is worth to whoever owns it, in coins (a boat taken from its moorings). */
+  worth?: number;
+  /** Boats tie up at it: used, the nearest within `reach` m is drawn in alongside and held there, or let go again. */
+  moors?: { reach: number };
   /** Worked by a player standing at it (a wheel, a lever, a fuel tank). */
   station?: StationDef;
   /** How whoever keeps or works it stands at it: a body state of content/postures.ts with this `stance`. */
   stance?: string;
+  /** Their stance while its lever is let be (a rower resting on the oars). */
+  rests?: string;
   /** Keeps items put into it (E opens it beside the bag). */
   store?: { slots: number; /** Gone once emptied (a fallen bag). */ spent?: boolean; /** A place's common store (its food, wares and silver): its folk fill it and take from it by hand. */ common?: boolean };
   /** Its chain's greatest length when fitted with a `tie` (an anchor): a chain you can climb. */
   chain?: number;
+  /** Chained to a craft and landed on another, it bites there and its line hauls the two together until it is picked up (sim/craft/grapnel.ts). */
+  hooks?: boolean;
+  /** Let out on its chain it is towed astern and fills with the fish it is drawn through (sim/craft/netting.ts, rules.fishing.net). */
+  nets?: boolean;
   /** Fitted aboard, it turns to point downwind (a windsock). */
   vane?: boolean;
   /** Effects on whoever jumps while standing on it (a launching plank), pushed away from it. */
@@ -286,6 +301,8 @@ export interface ThingDef {
    * words the prompt offers), a blow, a shove or a spell's force (a lever).
    */
   linked?: { press?: { minMass: number; reach: number }; pull?: string };
+  /** Turned by hand (E) into this other thing, where it stands: a lantern shuttered or opened again. `text` is what the prompt offers. */
+  turns?: { to: ThingId; text: string };
   /** Drifts on the wind and does something where it lands (sparks, embers). */
   mote?: { wind: number; life: number; onLand: Effect[] };
   /**
@@ -320,7 +337,7 @@ export interface ThingDef {
   /** Talks with a voice (people): how it sounds and which bark lines it reacts with (types/defs/speech.ts). */
   speech?: SpeechDef;
   /** Creature voice gesture (calls, growls, cries); `squeal` never calls out, only screams when hurt. */
-  voice?: 'howl' | 'bleat' | 'grunt' | 'chirp' | 'caw' | 'bark' | 'squeal';
+  voice?: 'howl' | 'bleat' | 'grunt' | 'chirp' | 'caw' | 'bark' | 'squeal' | 'bellow';
   /** Bleeds when hit (blood particles). */
   bleeds?: boolean;
 }
@@ -361,6 +378,27 @@ export interface FlyDef {
   space: number;
   /** Metres it watches flockmates over (fewest neighbours it steers by: 7). */
   near: number;
+}
+
+/** How a creature of the water moves: along its own heading (it cannot turn on the spot), deep or with its back out of the water. */
+export interface SwimDef {
+  /** Metres a second it cruises at. */
+  speed: number;
+  /** Metres a second it reaches charging a hull or fleeing. */
+  dash: number;
+  /** Radians a second it comes round at. */
+  turn: number;
+  /** Metres it rises or dives a second. */
+  climb: number;
+  /** Least water (m) it goes into. */
+  room: number;
+  /** Metres of water over its back as it roams, rising and sinking between them every `breath` seconds (below 0: its back shows). */
+  depth: [number, number];
+  breath: number;
+  /** Metres it rears out of the water at whoever it bites (a swimmer, someone in a low boat). */
+  rear: number;
+  /** Comes ashore too, on its own feet or flippers. */
+  shore?: true;
 }
 
 /**

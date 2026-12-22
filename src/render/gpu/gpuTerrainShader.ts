@@ -2,6 +2,7 @@
 import { BARED, FROST, STATE_SHADER } from './gpuStates';
 import { CANOPY_SHADER, GPU_CANOPY } from './gpuCanopy';
 import { GPU_WATER, WATER_SHADER } from './gpuWater';
+import { GPU_SWELL } from './gpuSwell';
 import { TERRAIN_PICTURE } from './gpuTerrainPicture';
 import { TRACKS_SHADER } from './gpuTracks';
 import { SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
@@ -23,7 +24,7 @@ const VS = (V: number): string => `#version 300 es
 uniform mat4 uVP; uniform sampler2D uH; uniform sampler2D uC; uniform vec3 uEye; uniform vec2 uCanopy; uniform vec2 uLift; uniform vec2 uOrigin; uniform float uCell; uniform float uSink;
 ${YEAR_SHADER}
 ${WATER_SHADER}
-out float vLand; out float vWood; out vec3 vPos; out vec3 vCol; out float vCov; out vec2 vFlow; out float vRush; out float vHold; flat out ivec2 vCell;
+out float vLand; out float vWood; out vec3 vPos; out vec3 vCol; out float vCov; out vec2 vFlow; out float vRush; out float vHold; out float vSwell; flat out ivec2 vCell;
 void main(){
   int i = gl_VertexID % ${V}; int j = gl_VertexID / ${V};
   vec4 hc = texelFetch(uH, ivec2(i, j), 0);
@@ -51,6 +52,9 @@ void main(){
   // Only a corner with water on all four cells heaves with waves and ripples: one on the shore stays put with its bank.
   ivec2 w0 = max(ivec2(i, j) - 1, ivec2(0));
   bool inner = cc.a > 0.99 && texelFetch(uC, ivec2(w0.x, j), 0).a > 0.99 && texelFetch(uC, ivec2(i, w0.y), 0).a > 0.99 && texelFetch(uC, w0, 0).a > 0.99;
+  // The open sea (level 0) heaves with the swell the boats ride, dying away toward its shores.
+  vSwell = inner && abs(hc.r) < 0.02 ? smoothstep(0.0, SEA_SHORE, waterBank(uC, ivec2(i, j), uCell, SEA_SHORE)) * (1.0 - froze) : 0.0;
+  if (vSwell > 0.0 && dd < ${GPU_SWELL.far[1].toFixed(1)}) h += swellLift(xy) * vSwell * swellFar(dd);
   if (inner) h += waterLift(xy, vFlow, dd) * (1.0 - froze); // rivers run downhill, steep water rushes; waves (gpuWater)
   vec3 p = vec3(xy, h);
   vPos = p; gl_Position = uVP * vec4(p, 1.0);
@@ -68,7 +72,7 @@ uniform vec3 uEye; uniform vec3 uFog; uniform float uFogDist;
 uniform vec4 uHole; uniform usampler2D uCode; uniform vec2 uOrigin; uniform float uCell; uniform float uTexOn; uniform vec2 uTexFade;
 uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay; uniform vec2 uFarFilm;
 uniform sampler2D uC;
-in float vLand; in float vWood; in vec3 vPos; in vec3 vCol; in float vCov; in vec2 vFlow; in float vRush; in float vHold; flat in ivec2 vCell; layout(location = 0) out vec4 o;
+in float vLand; in float vWood; in vec3 vPos; in vec3 vCol; in float vCov; in vec2 vFlow; in float vRush; in float vHold; in float vSwell; flat in ivec2 vCell; layout(location = 0) out vec4 o;
 float vA; // this pixel's cell: water (1) or glow, set first in main (terrainPicture reads it)
 ${TERRAIN_PICTURE}
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -105,12 +109,14 @@ void main(){
   // Lit later, per pixel, by the one light pass (gpuLight.ts): here only what it is, what glows, and the fog.
   vec3 glow = vec3(0.0);
   float foam = 0.0, frozen = 0.0;
+  if (vA > 0.99 && keptOut(vPos)) discard; // dry inside a boat
   if (vA > 0.99) { // far water mirrors like near water; waves, ripples, rain rings; rushing water churns white and dull
     foam = max(waterFoam(vPos.xy, vFlow, vRush, px), splashFoam(vPos.xy, px));
+    if (vSwell > 0.0) foam = max(foam, whitecaps(vPos.xy, px) * vSwell);
     base *= waterTint(vPos.xy, vFlow, px);
     if (uTexOn > 0.5) base = waterStains(base, (vPos.xy + waterSway(vPos.xy) * 6.0 - uOrigin) / uCell); // blood clouding the water
     surfShine = max(surfShine, uFarFilm.y) * (1.0 - foam * 0.85);
-    n = normalize(mix(waterNormal(vPos.xy, vFlow, d, uRainWet, px), vec3(0.0, 0.0, 1.0), foam * 0.6));
+    n = normalize(mix(waterNormal(vPos.xy, vFlow, d, uRainWet, px, vSwell), vec3(0.0, 0.0, 1.0), foam * 0.6));
     // The season's ice: thin is dark and clear with the water moving under it, thick is pale; where weight has strained it, white cracks run.
     vec2 tx = (floor(vPos.xy * 16.0) + 0.5) / 16.0;
     float full = yrIce(tx, vLand, vHold), worn = uTexOn > 0.5 ? texelFetch(uState, ivec3(vCell, ${BARED >> 2}), 0)[${BARED & 3}] : 0.0;

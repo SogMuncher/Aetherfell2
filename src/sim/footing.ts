@@ -32,7 +32,7 @@ export function footing(ctx: SimContext, e: Entity): { step: number; keep: numbe
   let step = mat?.step ?? 1;
   // Soaked loose ground is mud: the looser it is, the more it sucks at the feet.
   if (mat?.kick) step *= 1 - f.mud * mat.kick * (matter.get('wet', s.x, s.y, s.z) / 255);
-  if (!s.cell) {
+  if (!s.cell && e.aboard === undefined) {
     const depth = tiles.waterLevel(e.pos.x, e.pos.y) - Math.max(e.z, tiles.ground(e.pos.x, e.pos.y));
     if (depth > 0) step /= 1 + depth * f.wade;
   }

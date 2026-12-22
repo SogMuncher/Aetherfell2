@@ -4,6 +4,7 @@ import { cropRipe, fillText, hash3, thingDef } from '../../content';
 import { heartless } from '../hearts';
 import { massReady } from './siteMass';
 import { tileCode } from '../../content/tiles';
+import { portOfSite } from './crossings';
 import { hauntSpot } from './haunts';
 import { featureRoll } from './siteKinds';
 import { BORN, foundFamilies, houseOf, seatName } from '../kin';
@@ -387,7 +388,7 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, st: Seat, idx:
   const haunts: Record<string, { x: number; y: number }> = { home };
   const words = new Set([...Object.values(job?.routine ?? {}), ...Object.values(ctx.content.rules.routine), ...Object.values(ctx.content.roles[b?.kin?.[idx]?.was ?? '']?.routine ?? {})].flat());
   for (const w of words) {
-    const spot = hauntSpot(ctx, site, w, home);
+    const spot = hauntSpot(ctx, site, w, home, portOfSite(ctx.state.seed, site)?.spans);
     if (spot) haunts[w] = spot;
   }
   const stock = (job?.stock ?? []).map((s) => ({ ...s }));

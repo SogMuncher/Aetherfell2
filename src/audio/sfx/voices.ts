@@ -63,6 +63,7 @@ const GESTURES: Readonly<Record<Gesture, { base: number; drop: number; wave: Osc
   chirp: { base: 3400, drop: 0.15, wave: 'sine', mouth: 1, length: 0.05, calls: 'day', chatty: 5, cry: 3 },
   caw: { base: 620, drop: 0.2, wave: 'sawtooth', mouth: 2.2, length: 0.3, calls: 'day', chatty: 2, cry: 3 },
   bark: { base: 420, drop: 1, wave: 'sawtooth', mouth: 2.5, length: 0.16, calls: 'night', chatty: 1, cry: 3 },
+  bellow: { base: 210, drop: 1, wave: 'sawtooth', mouth: 3.4, length: 2.4, calls: 'night', chatty: 0.6, cry: 0 },
   squeal: { base: 700, drop: 1, wave: 'triangle', mouth: 1.5, length: 0.3, calls: 'never', chatty: 1, cry: -4.3 },
 };
 

@@ -14,10 +14,11 @@ export function tieBetween(state: SimState, t: NonNullable<Entity['tether']>, al
   return { x: at.x + dx * Math.cos(at.yaw) - dy * Math.sin(at.yaw), y: at.y + dx * Math.sin(at.yaw) + dy * Math.cos(at.yaw), z: at.z + t.z };
 }
 
-/** The picture that shows a thing's state: an opened container's `…Open`, a station's gauge frame `<sprite>N`, a spinning fitting's frame. */
+/** The picture that shows a thing's state: an opened container's `…Open`, a station's gauge frame `<sprite>N`, a spinning fitting's or an oar's frame. */
 export function stateArt(def: ThingDef, e: Entity, sprite: string, spun: number): string {
-  if (def.spin) {
-    const id = `${sprite}${spun % def.spin.frames}`;
+  const frames = def.spin?.frames ?? def.station?.strokes;
+  if (frames) {
+    const id = `${sprite}${spun % frames}`;
     if (CONTENT.art[id]) return id;
   }
   const st = def.station;

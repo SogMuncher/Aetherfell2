@@ -1,7 +1,7 @@
 // SHIP KINDS: the airship's stations on both decks, hold and lanterns; every ship plan has a tight hull and envelope, its stations and a far picture; many ships at once keep their own cells, and a wreck's slot is reused cleanly
 import { check, failures, world } from './matterKit';
 import { leaks } from './hullTight';
-import { aboard } from '../src/sim/craft/craftMotion';
+import { aboard } from '../src/sim/hullRoom';
 import { buildCraft } from '../src/sim/craft/craftBuild';
 import { AIRSHIP, SHIP_PLANS } from '../src/content/crafts';
 import { shipFrame, shipSweeps } from '../src/content/shipPlan';
@@ -28,7 +28,7 @@ for (const id of kinds) {
   }
   const sw = shipSweeps(shipFrame(plan));
   const h = leaks(sw.hull);
-  const v = leaks(sw.envelope);
+  const v = sw.envelope ? leaks(sw.envelope) : h;
   check(`${id}: hull and envelope are tight`, h.count === 0 && v.count === 0, `${h.at} ${v.at}`);
   const has = (t: string): boolean => cd.fittings.some((f) => f.thing === t);
   check(`${id}: helm, throttle, altitude lever, aether tank and hold aboard`, ['shipWheel', 'throttleLever', 'altitudeLever', 'fuelTank', 'shipHold'].every(has));

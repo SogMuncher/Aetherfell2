@@ -2,7 +2,7 @@ import type { Entity, SimContext, SimSystem } from '../../types';
 import { isTowed, looses } from '../towed';
 import { dropBag } from '../quests';
 import { GROUND_Z, unpackSpot } from '../../types';
-import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
+import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swims, thingDef, towSpeed, wornGlider } from '../../content';
 import { groundTile } from '../../content/matterStates';
 import { climbChain } from './climbing';
 import { runebookHand } from './runebookHand';
@@ -68,7 +68,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
 
     const held = a.holding !== null ? state.entities.get(a.holding) : undefined;
     const heldDef = held ? thingDef(content, held.def) : null;
-    const swimming = isSwimming(tiles, e.pos.x, e.pos.y, e.z);
+    const swimming = swims(tiles, e);
     const cr = content.rules.carry;
     const limit = carryLimit(content, a.sheet);
     const towed = a.towing != null ? state.entities.get(a.towing) : undefined;
@@ -156,7 +156,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.cooldown = 4;
       const target = pickInFront(ctx, e, 2.6, (o) => {
         const od = thingDef(content, o.def);
-        return (!!od.saddle && o.id !== e.seat && !o.dead) || !!od.talk || !!od.container || !!od.use || !!od.sleep || od.linked?.pull !== undefined || (!!od.portal && !od.portal.walk) || !!od.station || !!od.store || !!o.item || !!o.player;
+        return (!!od.saddle && o.id !== e.seat && !o.dead) || !!od.talk || !!od.container || !!od.use || !!od.sleep || od.linked?.pull !== undefined || !!od.turns || (!!od.portal && !od.portal.walk) || !!od.station || !!od.moors || !!od.store || !!o.item || !!o.player;
       });
       // The first thing in the way: a raised tile, or a cell of the 3D layer between your knees and your head.
       let tx = Math.floor(e.pos.x + cos * 1.2);

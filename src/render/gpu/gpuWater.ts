@@ -1,6 +1,7 @@
 // Water in motion on the graphics card: rivers flow downhill and rush white where steep, waves stir the surface (normals and vertices), rain rings, and ripples from things that fall or wade in.
 import { CONTENT } from '../../content';
 import { loc } from './glUtil';
+import { SWELL_SHADER, Swell } from './gpuSwell';
 import { GPU_WAKE, WAKE_SHADER } from './gpuWaterWake';
 
 /**
@@ -144,6 +145,7 @@ vec3 waterRipples(vec2 p, float px){
   return s;
 }
 ${WAKE_SHADER}
+${SWELL_SHADER}
 // Rain rings: one drop per half-metre cell (two offset grids), each ring grows and fades, then the next drop falls.
 vec2 rainRings(vec2 p){
   vec2 g = vec2(0.0);
@@ -190,10 +192,11 @@ vec2 puddleRings(vec2 p, float px, float rain){
 float waterLift(vec2 p, vec2 flow, float d){
   return (waterWaves(p, flow, 0.0).x * ${f(GPU_WATER.lift)} + waterRipples(p, 0.0).x + wakeAt(p) + trailWave(p).x) * (1.0 - smoothstep(30.0, 80.0, d));
 }
-// The water surface's normal at p: waves, ripples and (in rain) rings, fading with distance and pixel size (px, m).
-vec3 waterNormal(vec2 p, vec2 flow, float d, float rain, float px){
+// The water surface's normal at p: waves, ripples and (in rain) rings on the swell's own slope (swell: its share here), fading with distance and pixel size (px, m).
+vec3 waterNormal(vec2 p, vec2 flow, float d, float rain, float px, float swell){
   float near = 1.0 - smoothstep(${f(GPU_WATER.near[0])}, ${f(GPU_WATER.near[1])}, d), fine = 1.0 - smoothstep(${f(GPU_WATER.fine[0])}, ${f(GPU_WATER.fine[1])}, d);
   vec2 g = waterWaves(p, flow, px).yz * ${f(GPU_WATER.slope)} * near + (waterRipples(p, px).yz + waterWake(p).yz + trailWave(p).yz) * fine;
+  if (swell > 0.0) g += swellSlope(p) * swell * swellShine(d) * (1.0 - smoothstep(1.0, 4.0, px));
   if (rain > 0.0) g += rainRings(p) * ${f(GPU_WATER.rain)} * fine * (1.0 - smoothstep(0.01, 0.03, px));
   return normalize(vec3(-g, 1.0));
 }
@@ -203,6 +206,8 @@ vec2 waterSway(vec2 p){ return 0.06 * sin(uTime * vec2(0.7, 0.53) + p.yx * 0.4);
 
 /** Recent splashes, newest overwriting the oldest; read by the terrain shaders as `uRip` and `uRipB`. */
 export class Ripples {
+  /** The open sea's swell and the hulls on it. */
+  readonly swell = new Swell();
   private readonly a = new Float32Array(N * 4);
   private readonly b = new Float32Array(N * 4);
   private next = 0;
@@ -241,6 +246,7 @@ export class Ripples {
   }
 
   bind(gl: WebGL2RenderingContext, p: WebGLProgram): void {
+    this.swell.bind(gl, p);
     gl.uniform4fv(loc(gl, p, 'uRip'), this.a);
     gl.uniform4fv(loc(gl, p, 'uRipB'), this.b);
     gl.uniform4fv(loc(gl, p, 'uWake'), this.w);

@@ -57,7 +57,7 @@ export function takeQuest(ctx: SimContext, npc: Entity, arg: string | undefined,
   const home = q.home?.name;
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest accepted: ${q.title}. ${goal}${where ? `, ${where}` : ''}. Asked by ${q.giverName}${home ? ` of ${home}` : ''}.` });
   ctx.emit({ type: 'journal', text: `Quest accepted: ${q.title}.` });
-  return fillText(rowOf(ctx, q)?.ask ?? `${goal} and I will pay {reward} silver.`, { count: q.needed, reward: q.reward, plural, what: q.what ?? '', by: q.targetKind, where });
+  return fillText(rowOf(ctx, q)?.ask ?? `${goal} and I will pay {reward} silver.`, { count: q.needed, reward: q.reward, plural, foe: ctx.content.things[q.targetKind]?.name.toLowerCase() ?? '', what: q.what ?? '', by: q.targetKind, where });
 }
 
 /** Hands a quest in: the reward, their thanks, guild rank and the journal line (fetched goods go to the place's store). */

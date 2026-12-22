@@ -56,6 +56,8 @@ const caps0 = foodIn(CONTENT, store.stored ?? []);
 let carried = false;
 for (let t = 0; t < 90 && !carried; t++) {
   calm();
+  // A burn from a stray cookfire would have them sit and nurse it first.
+  cutter.hp = cutter.maxHp;
   run(sim, 20);
   carried = foodIn(CONTENT, store.stored ?? []) >= caps0 + 5;
 }

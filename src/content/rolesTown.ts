@@ -59,10 +59,10 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
     yields: [{ id: 'plank', count: 2 }, { id: 'roughStone', count: 1 }],
     trade: {
       favours: ['tool'],
-      make: { recipes: ['make:staff:oak', 'make:bow:oak', 'make:arrow:oak', 'torch', 'airship'], keep: 1, label: 'Make to order: {what} ({price}c)', price: 12, done: 'A good straight stave, then. It will be yours when it is planed.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
+      make: { recipes: ['make:staff:oak', 'make:bow:oak', 'make:arrow:oak', 'torch', 'rowboat', 'smack', 'airship'], keep: 1, label: 'Make to order: {what} ({price}c)', price: 12, done: 'A good straight stave, then. It will be yours when it is planed.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
       rent: { label: 'Let me use your {what} a while ({price}c)', price: 10, seconds: 300, done: 'It is yours for a while. Mind my tools.', broke: 'Benches are not free, friend.', theirs: 'That {what} is {who}\'s. Ask to rent it first.' },
       mend: { label: 'Mend my bow and staves ({price}c)', price: 4, materials: ['wood'], worth: 0.04, done: 'Planed, bound and sound again.', broke: 'Glue and good timber cost coin, friend.', whole: 'Nothing here wants my plane.' },
-      teach: { recipes: ['workbench', 'crate', 'handcart', 'shovel'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 20, done: 'Measure twice, cut once. There, you have it.', broke: 'Lessons cost coin, friend.' } },
+      teach: { recipes: ['workbench', 'crate', 'handcart', 'shovel', 'rowboat', 'smack', 'longship'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 20, done: 'Measure twice, cut once. There, you have it.', broke: 'Lessons cost coin, friend.' } },
   },
   alchemist: {
     greeting: ' Touch nothing that bubbles.',
@@ -107,6 +107,21 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
         whole: 'There is nothing wrong with you that sleep will not fix.',
       },
     },
+  },
+  fisher: {
+    greeting: ' Mind the nets.',
+    about: 'I fish off the pier when the wind is wrong, and out past the point when it is right.',
+    routine: { morning: ['pier', 'pier', 'home'], afternoon: ['pier', 'square'], evening: ['tavern', 'home', 'pier'] },
+    dress: { features: ['hat'], colors: { tunic: ['#3e5a6a', '#4a5e58', '#5a5a5e', '#6a4a3a'], hat: ['#3a4048', '#5a4a34'] } },
+    stock: [
+      { id: 'herring', count: 5 },
+      { id: 'stockfish', count: 4 },
+      { id: 'fishingRod', count: 1 },
+      { id: 'rope', count: 1 },
+    ],
+    yields: [{ id: 'herring', count: 4 }, { id: 'cod', count: 1 }],
+    tools: ['fishingRod'],
+    trade: { favours: ['food', 'tool'], make: { recipes: ['stockfish'], keep: 3, label: 'Dry fish to order: {what} ({price}c)', price: 2, done: 'On the rack it goes. The wind does the rest.', busy: 'The rack is full. Give it a while.', out: 'No fish to hang. Ask when the boats are in.', broke: 'Fish is cheap, friend, but not that cheap.' } },
   },
   guard: {
     greeting: ' Keep the peace and we will get along.',

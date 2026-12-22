@@ -121,6 +121,8 @@ export interface TalkDef {
   /** Hiring folk into the party: option labels ({fee}) and their answers. */
   /** Trading with a friend (sim/social/friendTrade.ts). */
   friend: { open: string; given: string; offered: string; gone: string; turned: string; done: string; role: string; take: string; decline: string; farewell: string };
+  /** Said to those aboard a craft that robbers of the sea are after ({ship}), or are done with. */
+  sea: { chased: string; slipped: string; squall: string; robbed: string; nothing: string };
   /** Paid passage with a travelling group: the offer ({place}, {fee}), answers, and what they say on the way and when there. */
   passage: { greet: string; idle: string; offer: string; paid: string; broke: string; booked: string; come: string; left: string };
   party: { hire: string; joined: string; broke: string; gear: string; wait: string; hide: string; come: string; waits: string; hides: string; comes: string; waiting: string; lost: string; dismiss: string; left: string; full: string; wage: string; owed: string; paid: string; grumble: readonly string[]; quit: readonly string[] };
