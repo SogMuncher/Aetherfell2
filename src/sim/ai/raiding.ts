@@ -1,6 +1,7 @@
-// What raiders do on a raid besides fighting and robbing: make for their mark, and find something that burns and set it alight.
-import type { BehaviourDef, Entity, SimContext } from '../../types';
-import { GROUND_Z } from '../../types';
+// What raiders do on a raid besides fighting: make for their mark (a store or a home), break in, carry off its goods, and set things alight.
+import type { BehaviourDef, Entity, SimContext, Vec2 } from '../../types';
+import { GROUND_Z, TICK_RATE, addItem, removeItem } from '../../types';
+import { isNight, thingDef } from '../../content';
 import { type Senses, go, goVia } from './senses';
 
 type Def<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
@@ -60,6 +61,81 @@ export function march(s: Senses, b: Def<'march'>): boolean {
   const done = ctx.state.tick >= raid.until;
   const prey = !done && raid.prey !== undefined ? ctx.state.entities.get(raid.prey) : undefined;
   const to = done ? raid.off : prey && !prey.dead ? prey.pos : me.ai.home;
-  if (Math.hypot(to.x - me.pos.x, to.y - me.pos.y) < b.near) return false;
+  // Near its mark in a place but with a wall between (a store behind a house wall), it goes on round and in.
+  const inSight = done || !!prey || ctx.matter.clearLine(me.pos.x, me.pos.y, me.z + 1.5, to.x, to.y, me.z + 1);
+  if (Math.hypot(to.x - me.pos.x, to.y - me.pos.y) < b.near && inSight) return false;
   return goVia(s, 'goto', { x: to.x, y: to.y });
+}
+
+/** On a raid on a place, its time not up and the band not yet laden. */
+const raiding = (s: Senses): boolean => {
+  const r = s.me.ai.raid;
+  return !!r && r.prey === undefined && s.ctx.state.tick < r.until;
+};
+
+/** On a raid: to a store or chest with goods in it (not one aboard a ship), and off with them a stack at a time (whoever sees it, the law hears of). */
+export function rob(s: Senses, b: Def<'rob'>): boolean {
+  const { me, ctx } = s;
+  const raid = me.ai.raid;
+  if (!raid || !raiding(s) || (raid.robbed ?? 0) >= b.carry) return false;
+  const box = s.props.find((o) => o.d <= b.within && !o.e.ride && !o.e.dead && !!o.e.stored?.some((x) => x.count > 0));
+  if (!box?.e.stored) return false;
+  if (me.ai.doing !== 'rob' && !ctx.rng.chance(b.chance)) return false;
+  if (box.d > thingDef(ctx.content, box.e.def).body.radius + 1.1) return goVia(s, 'goto', { x: box.e.pos.x, y: box.e.pos.y });
+  me.angle = Math.atan2(box.e.pos.y - me.pos.y, box.e.pos.x - me.pos.x);
+  if (!ctx.rng.chance(b.chance)) return go(s, 'idle', null);
+  const most = box.e.stored.reduce((m, x) => (x.count > m.count ? x : m));
+  const n = most.count;
+  if (!removeItem(box.e.stored, most.id, n)) return false;
+  addItem(me.actor.inventory, most.id, n);
+  raid.robbed = (raid.robbed ?? 0) + 1;
+  if (box.e.site !== undefined) ctx.emit({ type: 'took', entity: me.id, place: box.e.site, item: most.id, count: n, x: box.e.pos.x, y: box.e.pos.y, z: box.e.z });
+  return go(s, 'idle', null);
+}
+
+/** On a raid: a locked or barred door between it and its mark is struck until it gives (open doors and plain shut ones it just walks through). */
+export function breach(s: Senses, b: Def<'breach'>): boolean {
+  const { me, ctx } = s;
+  if (!raiding(s)) return false;
+  const to = me.ai.home;
+  const far = Math.hypot(to.x - me.pos.x, to.y - me.pos.y);
+  if (far < 1.5) return false;
+  const door = barred(ctx, me, b.within, to, far);
+  if (!door) return false;
+  const dx = me.pos.x - door.x;
+  const dy = me.pos.y - door.y;
+  const d = Math.hypot(dx, dy) || 1;
+  if (d > 1.6) return goVia(s, 'goto', { x: door.x + (dx / d) * 1.1, y: door.y + (dy / d) * 1.1 });
+  me.angle = Math.atan2(door.y - me.pos.y, door.x - me.pos.x);
+  const raid = me.ai.raid;
+  // Kicked and shouldered in (a blade or spear makes little of planks), a blow every so often.
+  if (raid && ctx.state.tick >= (raid.kick ?? 0)) {
+    raid.kick = ctx.state.tick + Math.round(b.every * TICK_RATE);
+    ctx.state.queues.effects.push({ target: { kind: 'area', x: door.x, y: door.y, z: door.z, radius: 0.6 }, effects: [{ type: 'damage', amount: b.kick, kind: 'blunt' }], source: me.id, from: { x: me.pos.x, y: me.pos.y } });
+    ctx.emit({ type: 'impact', entity: me.id, x: door.x, y: door.y, z: door.z, strength: 0.8 });
+  }
+  return go(s, 'idle', null);
+}
+
+/** The nearest shut door within `r` that walkers may not pass (locked, or kept and barred for the night) and that lies toward `to`. */
+function barred(ctx: SimContext, me: Entity, r: number, to: Vec2, far: number): Spot | null {
+  const night = isNight(ctx.content.rules.day, ctx.state.weather.time);
+  let best: Spot | null = null;
+  let bd = Infinity;
+  for (let j = -r; j <= r; j++) {
+    for (let i = -r; i <= r; i++) {
+      const x = Math.floor(me.pos.x) + i;
+      const y = Math.floor(me.pos.y) + j;
+      for (const z of [GROUND_Z, Math.floor(me.z + 0.3), Math.floor(me.z + 1.3)]) {
+        if (ctx.matter.doorOpen(x, y, z) !== false) continue;
+        const inf = ctx.matter.info(x, y, z);
+        if (!inf || (inf.lock === undefined && !(inf.watch !== undefined && night))) continue;
+        const c = { x: x + 0.5, y: y + 0.5, z: z === GROUND_Z ? me.z + 1 : z + 0.5 };
+        if (Math.hypot(to.x - c.x, to.y - c.y) >= far - 0.5) continue;
+        const d = Math.hypot(c.x - me.pos.x, c.y - me.pos.y);
+        if (d < bd) [best, bd] = [c, d];
+      }
+    }
+  }
+  return best;
 }

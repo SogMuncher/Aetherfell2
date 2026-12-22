@@ -5,6 +5,7 @@ import { buildCraft } from './craftBuild';
 import { aboard } from './craftMotion';
 import { crewShip } from './crewBuild';
 import { groundUnder } from './craftSystem';
+import { wrecked } from './craftWreck';
 
 import { arrive, finish, groupAt, legTicks, lose } from '../groupClock';
 import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
@@ -199,6 +200,17 @@ function keepLive(ctx: SimContext, f: Group, players: readonly Entity[]): boolea
   }
   const hands = handsOf(ctx, ship);
   if (!hands.length) {
+    delete ship.craft.course;
+    lose(ctx, f);
+    return false;
+  }
+  // Wrecked: the ship stays where it came down with whatever is aboard, and its hands are their own folk now, their goods still on them.
+  const wcd = thingDef(content, ship.def).craft;
+  if (wcd && wrecked(ctx, ship, wcd)) {
+    for (const h of hands) {
+      delete h.crew;
+      if (h.ai) h.ai.home = { x: h.pos.x, y: h.pos.y };
+    }
     delete ship.craft.course;
     lose(ctx, f);
     return false;

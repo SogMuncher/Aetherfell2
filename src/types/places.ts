@@ -70,6 +70,8 @@ export interface PlaceNote {
   /** Where it happened, and in which realm (a lost person's last known spot). */
   at?: Vec2;
   realm?: RealmId;
+  /** It happened up close, for real: whatever was carried off went by hand (raiders' bags), so no share of the stores is taken by the count. */
+  byHand?: true;
   /** Goods brought home to the place's store (a hunt, a trapline, a mine). */
   goods?: ItemStack[];
   /** Raids: who came (a thing id) and how many. */
