@@ -7,6 +7,18 @@
 import type { SkyDef, WeatherState } from '../types';
 import { column, densOf, layerDensity, noise3 } from './skyField';
 import { SKY } from './sky';
+import { BREATH } from './particles';
+
+/** How far under the freezing line the open air is (<= 0: above it), for the air's warmth `heat` (tiles.heat) and `night` 0..1. */
+export function airChill(heat: number, night: number): number {
+  return BREATH.cold + BREATH.night * night - heat;
+}
+
+/** Share of what the clouds let fall here that comes down as snow (0 rain .. 1 snow), by the air's chill (`SkyDef.snow`). */
+export function snowShare(chill: number): number {
+  const S = SKY.snow;
+  return Math.max(0, Math.min(1, (chill - S.from) / (S.full - S.from)));
+}
 
 /** How wet the air over a spot is right now (0 dry .. 1 storm-wet), carried by the wind and changing shape slowly. gpuSkyMap does the same in GLSL. */
 export function wetAt(w: WeatherState, x: number, y: number): number {

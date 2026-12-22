@@ -1,6 +1,7 @@
 // Footprints pressed into soft ground (snow, sand, mud) by bodies near the eye, filling back in with time: a wrapping map the terrain shader dents
 import type { ReadonlyTiles, ReadonlyVolume } from '../../types';
 import { CONTENT } from '../../content';
+import { groundTile } from '../../content/matterStates';
 import { SURFACES } from '../../content/surfaces';
 import { TRACKS } from '../../content/tracks';
 import type { NearBody } from './wakes';
@@ -79,7 +80,7 @@ export class Tracks {
     const off = (w.left ? 1 : -1) * T.side * b.radius;
     const x = b.x - hy * off;
     const y = b.y + hx * off;
-    const pr = SURFACES[CONTENT.tiles[tiles.kind(x, y)]?.floor ?? '']?.print;
+    const pr = SURFACES[CONTENT.tiles[groundTile(tiles, x, y)]?.floor ?? '']?.print;
     if (!pr || (pr.wet && tiles.wet(x, y) <= T.wet)) return;
     this.press(x, y, hx, hy, T.foot[0] * b.radius, T.foot[1] * b.radius, pr.dent, pr.dark);
   }

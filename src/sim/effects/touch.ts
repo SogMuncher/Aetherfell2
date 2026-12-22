@@ -1,6 +1,6 @@
 // What bodies get from what they stand in or on: one data-driven pass over ground tiles and 3D cells alike
 import { type Entity, GROUND_Z, type SimContext, type TouchDef } from '../../types';
-import { rainAt, thingDef } from '../../content';
+import { airChill, isNight, rainAt, snowShare, thingDef } from '../../content';
 import { heldMeets } from '../heldReact';
 
 /**
@@ -51,7 +51,10 @@ function underfoot(ctx: SimContext, e: Entity): { x: number; y: number; z: numbe
 function amount(ctx: SimContext, e: Entity, spot: { x: number; y: number; z: number } | null, row: TouchDef): number {
   const { tiles, matter, state } = ctx;
   if (row.from === 'rain') {
-    return state.volume.openSky(e.pos.x, e.pos.y, e.z + 1) ? rainAt(ctx.content.sky, state.weather, e.pos.x, e.pos.y, e.z) : 0;
+    if (!state.volume.openSky(e.pos.x, e.pos.y, e.z + 1)) return 0;
+    // Snow wets a body far slower than rain: it lies on the cloak before it melts in.
+    const snow = snowShare(airChill(tiles.heat(e.pos.x, e.pos.y), isNight(ctx.content.rules.day, state.weather.time) ? 1 : 0));
+    return rainAt(ctx.content.sky, state.weather, e.pos.x, e.pos.y, e.z) * (1 - 0.75 * snow);
   }
   if (row.from === 'water') {
     // Wading: water standing above the ground here (not ice), or a cell of liquid.

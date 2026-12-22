@@ -139,6 +139,8 @@ export interface Chunk {
   blood: Uint8Array;
   /** Frozen blood; it thaws back into blood. */
   bloodIce: Uint8Array;
+  /** Fallen snow lying on it; it melts into wet. */
+  snow: Uint8Array;
   /** 0 = closed, 255 = fully open. */
   door: Uint8Array;
   /** Ground height at tile corners, (CHUNK_SIZE+1)² values. Tile (i,j) spans corners i..i+1, j..j+1. */
@@ -164,6 +166,7 @@ export interface TileCellData {
   frost: number;
   blood: number;
   bloodIce: number;
+  snow: number;
   door: number;
 }
 
@@ -189,6 +192,8 @@ export interface ReadonlyTiles {
   waterLevel(x: number, y: number): number;
   /** The land's biome here (content/biomes.ts), as the seed lays it. */
   biome(x: number, y: number): BiomeId;
+  /** Warmth of the air 0..1 at the ground here (climate: latitude noise, colder up high). */
+  heat(x: number, y: number): number;
   /** How deep below the land this is, 0..1 (0 at a way out, and everywhere on the surface). */
   depth(x: number, y: number): number;
   /** Blocks movement right now (closed doors are solid, open ones are not). */

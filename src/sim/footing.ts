@@ -1,5 +1,6 @@
 // How feet meet the ground under any walker: the pace they keep (snow, sand, mud, wading) and the momentum they hold (ice, frost)
 import { type Entity, GROUND_Z, type SimContext, SHOWN_STATES } from '../types';
+import { lyingTile } from '../content/matterStates';
 
 /** The spot a body at (x, y, z) stands on: the 3D cell under its feet, else the ground tile. */
 function spotUnder(ctx: SimContext, x: number, y: number, z: number): { x: number; y: number; z: number; cell: boolean } {
@@ -26,7 +27,8 @@ export function footing(ctx: SimContext, e: Entity): { step: number; keep: numbe
   const f = content.rules.footing;
   const s = spotUnder(ctx, e.pos.x, e.pos.y, e.z);
   const info = matter.info(s.x, s.y, s.z);
-  const mat = info ? content.materials[info.material] : undefined;
+  const lies = lyingTile((st) => matter.get(st, s.x, s.y, s.z));
+  const mat = lies ? content.materials[content.tiles[lies]?.material ?? ''] : info ? content.materials[info.material] : undefined;
   let step = mat?.step ?? 1;
   // Soaked loose ground is mud: the looser it is, the more it sucks at the feet.
   if (mat?.kick) step *= 1 - f.mud * mat.kick * (matter.get('wet', s.x, s.y, s.z) / 255);

@@ -75,7 +75,7 @@ export { validateContent } from './validate';
 export { biomeShare, biomeTop } from './biomes';
 
 export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, levelFor, levelTable, stormOf, lumpShift, hash3, noise3, MOIST_SHIFT, FLAT, DOME, LUMP_WRAP, LUMP_SEED, airAt } from './skyField';
-export { wetAt, rainAt, rainFrom, sunThrough, soakAt, overcastAt } from './skyWeather';
+export { wetAt, rainAt, rainFrom, sunThrough, soakAt, overcastAt, airChill, snowShare } from './skyWeather';
 export { cloudPattern } from './cloudPatterns';
 export { airMoisture, airWater, airGround, setAirMoisture, setAirWater, setAirGround, moistCell, waterCell, groundCell, airCellOf, MOIST_CELL, GROUND_MAX, type AirGrid } from './airWet';
 export { dayPart, isDark, isNight, nightFalls, skyOver, sunAngle, sunHeight } from './day';

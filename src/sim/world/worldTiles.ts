@@ -204,6 +204,10 @@ export class WorldTiles implements TileAccess {
     return this.terrain.biomeAt(x, y, this.ground(x, y));
   }
 
+  heat(x: number, y: number): number {
+    return this.terrain.heat(x, y, this.ground(x, y));
+  }
+
   depth(x: number, y: number): number {
     return underDepth(this.state.seed, x, y, this.state.realm);
   }

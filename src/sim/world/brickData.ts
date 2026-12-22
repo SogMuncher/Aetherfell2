@@ -34,7 +34,7 @@ function unpack(runs: readonly number[], into: Uint8Array | Uint16Array): void {
   }
 }
 
-export const FIELD_MAX: Record<BrickMatterField, number> = { wet: 255, fire: 255, oil: 255, soot: 255, frost: 255, blood: 255, bloodIce: 255, spent: 65535, wear: 65535 };
+export const FIELD_MAX: Record<BrickMatterField, number> = { wet: 255, fire: 255, oil: 255, soot: 255, frost: 255, blood: 255, bloodIce: 255, snow: 255, spent: 65535, wear: 65535 };
 
 export function newMatter(): BrickMatter {
   return {
@@ -45,6 +45,7 @@ export function newMatter(): BrickMatter {
     frost: new Uint8Array(BRICK_CELLS),
     blood: new Uint8Array(BRICK_CELLS),
     bloodIce: new Uint8Array(BRICK_CELLS),
+    snow: new Uint8Array(BRICK_CELLS),
     spent: new Uint16Array(BRICK_CELLS),
     wear: new Uint16Array(BRICK_CELLS),
   };
@@ -66,7 +67,7 @@ export function packBrick(b: VolumeBrick): VolumeBrickData {
     }
     out.fine = { shape: pack(denseShape), mat: pack(denseMat) };
   }
-  if (m) out.state = { wet: pack(m.wet), fire: pack(m.fire), oil: pack(m.oil), soot: pack(m.soot), frost: pack(m.frost), blood: pack(m.blood), bloodIce: pack(m.bloodIce), spent: pack(m.spent), wear: pack(m.wear) };
+  if (m) out.state = { wet: pack(m.wet), fire: pack(m.fire), oil: pack(m.oil), soot: pack(m.soot), frost: pack(m.frost), blood: pack(m.blood), bloodIce: pack(m.bloodIce), snow: pack(m.snow), spent: pack(m.spent), wear: pack(m.wear) };
   return out;
 }
 
@@ -105,6 +106,7 @@ export function unpackMatter(d: VolumeBrickData): BrickMatter | null {
   if (d.state.frost) unpack(d.state.frost, matter.frost);
   if (d.state.blood) unpack(d.state.blood, matter.blood);
   if (d.state.bloodIce) unpack(d.state.bloodIce, matter.bloodIce);
+  if (d.state.snow) unpack(d.state.snow, matter.snow);
   unpack(d.state.spent, matter.spent);
   unpack(d.state.wear, matter.wear);
   return matter;

@@ -297,7 +297,7 @@ export class GpuStructures {
     gl.activeTexture(gl.TEXTURE6);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.stateAtlas);
     bindStateLooks(gl, p, 6);
-    gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain > 0 ? 0.5 : 0);
+    gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain * (1 - env.snow) > 0 ? 0.5 : 0);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
     this.moss?.bind(gl, p, time);
     gl.uniform2f(loc(gl, p, 'uTurn'), tc, ts);
