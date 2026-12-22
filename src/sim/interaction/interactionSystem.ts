@@ -126,7 +126,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
   // Damp stuff dries out over time (not while it rains on it; under a roof it dries even in a storm); water carries blood off.
   settleFilms(ctx);
 
-  for (const e of state.entities.values()) {
+  for (const e of ctx.query.reacting()) {
     if (e.dead) continue;
     const def = thingDef(content, e.def);
     // Motes ride the wind and do their thing where they land.

@@ -27,7 +27,7 @@
   cell (`doorSmoke.ts`). Ruins (decay) have no door.
 - Physics asks `floorBelow`, `ceilingAbove`, `solidBetween`; weather asks `openSky`. Crowded bodies are pushed apart, never
   into a cell wall (`physics/separate.ts`), so a party in a narrow hallway is never popped up onto it. Changes go out as one
-  `volumeChanged` event per brick. Cheat "Build a building" raises any recipe.
+  `volumeChanged` event per brick (packed only if someone reads it). Cheat "Build a building" raises any recipe.
 
 ## Realms (`content/realms.ts`, `sim/world/realms.ts`, `underworld.ts`)
 - `state.realm` is active; the others sit in `state.stash`. Travel = `swapRealm`, run by `sim/travel.ts`; players,
@@ -114,6 +114,7 @@
   pictures are made from the plan (`content/shipFar.ts`). Each craft takes the first free dock slot (`rules.crafts`,
   `row` to a row) and clears room for the biggest kind; a frame view draws only its own slot's bricks, and none past
   `GPU_STRUCT.range`. `craftMotion` walks all entities once a tick, then each craft looks only near itself.
+- A kind's hull is laid once (`warmHulls`, a kind a step as the world starts) and copied into the slot by whole bricks (`Volume.stamp`, `clearBox`), so a ship appears in under a millisecond.
 - Wrecks (`sim/craft/craftWreck.ts`, `CraftDef.lift/storm/crash`): what is left of its envelope cells is counted every 2 s;
   under `lift.keep` it cannot rise and sinks up to `fall`, under `lift.whole` of all cells its frame answers nothing. Rain
   over it shoves it with the wind (`storm.push`) and presses it down (`storm.down`). Meeting ground or a hillside past

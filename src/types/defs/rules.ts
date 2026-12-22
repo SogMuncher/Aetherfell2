@@ -195,8 +195,8 @@ export interface RulesDef {
    * (they still walk every tick). `rest`: a still thing lying on its floor (not a creature) is looked at once every
    * `rest` ticks, staggered, so a city's thousands of pots and chairs cost almost nothing until something moves them. */
   lod: { pace: readonly (readonly [number, number])[]; rest: number; paths: number };
-  /** Where crafts keep their cells in the 3D layer (a quiet corner nobody walks to), one box every `spacing` m along x. */
-  /** Crafts' cells live at the dock, in slots `spacing` apart, `row` to a row. */
+  /** Crafts keep their cells at the dock (a quiet corner of the 3D layer nobody walks to), in slots `spacing` apart, `row` to a row.
+   * All of these are whole bricks (16 m), so a hull is copied in brick by brick. */
   crafts: { dock: { x: number; y: number; z: number }; spacing: number; row: number };
   /** Co-op (seconds): a friend silent for `timeout` is let go (plus `loadGrace` just after joining, while their
    * world builds); a guest waits `joinWait` for the host's world and, once playing, tries `retries` times to rejoin. */

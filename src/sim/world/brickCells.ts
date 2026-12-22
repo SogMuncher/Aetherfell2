@@ -25,6 +25,15 @@ export class BrickCells implements CoarseCells {
     this.data = new Uint8Array(SLOT * slots);
   }
 
+  copy(): BrickCells {
+    const c = new BrickCells(0);
+    c.at.set(this.at);
+    c.data = this.data.slice();
+    c.free.push(...this.free);
+    c.used = this.used;
+    return c;
+  }
+
   shapeAt(i: number): number {
     const s = this.at[blockOf(i)]!;
     return s === NONE ? 0 : this.data[s * SLOT + innerOf(i)]!;

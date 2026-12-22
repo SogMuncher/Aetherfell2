@@ -37,6 +37,7 @@ export interface CoarseCells {
   shapeAt(i: number): number;
   matAt(i: number): number;
   /** Puts a cell in (shape 0 clears it, and its material). */
+  copy(): CoarseCells;
   put(i: number, shape: number, mat: number): void;
   /** Every filled cell. */
   each(f: (i: number, shape: number, mat: number) => void): void;
@@ -49,6 +50,7 @@ export interface FineCells {
   shapeAt(i: number): number;
   matAt(i: number): number;
   put(i: number, shape: number, mat: number): void;
+  copy(): FineCells;
   /** Every half of every split cell, empty halves included. */
   each(f: (i: number, shape: number, mat: number) => void): void;
 }
@@ -179,6 +181,12 @@ export interface Volume extends ReadonlyVolume {
   /** Writes one cell's state (clamped to its range); the brick is marked changed so friends hear of it. */
   cellSet(field: BrickMatterField, x: number, y: number, z: number, v: number): void;
   clearAll(): void;
+  /** Empties the box of cells from (x0, y0, z0) up to (x1, y1, z1), whole bricks at a time where it can. */
+  clearBox(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): void;
+  /** Lays a copy of `from`'s bricks here, moved by whole bricks (dx, dy, dz), in place of any brick there: far cheaper than cell by cell. */
+  stamp(from: Volume, dx: number, dy: number, dz: number): void;
+  /** A new layer with nothing in it. */
+  blank(): Volume;
   setFrame(f: VolumeFrame): void;
   dropFrame(id: number): void;
   /** Bricks changed since the last call (their `dirty` flag is cleared). */

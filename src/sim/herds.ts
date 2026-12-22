@@ -22,13 +22,12 @@ export function herdLeft(ctx: SimContext, thing: ThingId, x: number, y: number, 
   const k = keyOf(ctx, thing, x, y, realm);
   const was = herds[k];
   const tick = ctx.state.tick;
-  if (!was) {
-    herds[k] = [full, tick];
-    return full;
-  }
+  if (!was) return full;
   const day = ctx.content.rules.day.minutes * 60 * TICK_RATE;
   const n = Math.min(full, was[0] + ((tick - was[1]) / (day * ctx.content.rules.herds.regrow)) * full);
-  herds[k] = [n, tick];
+  // A full stretch is what the seed gives anyway: no need to keep it.
+  if (n >= full) delete herds[k];
+  else herds[k] = [n, tick];
   return n;
 }
 
@@ -40,7 +39,6 @@ export function herdTake(ctx: SimContext, thing: ThingId, x: number, y: number, 
   const herds = (ctx.state.herds ??= {});
   const k = keyOf(ctx, thing, x, y, realm);
   herds[k] = [Math.max(0, Math.min(full, left - n)), ctx.state.tick];
-  // A full stretch is what the seed gives anyway: no need to keep it.
   if (herds[k][0] >= full) delete herds[k];
 }
 
