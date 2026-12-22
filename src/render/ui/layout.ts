@@ -192,7 +192,7 @@ export const LAYOUT_CSS = `
 #ui .cover { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: #07060b; opacity: 0; visibility: hidden; transition: opacity 1.1s ease-out, visibility 0s 1.1s; }
 #ui.covered .cover { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .15s; }
 #ui .cover-box { width: min(420px, calc(100cqw - 32px)); text-align: center; }
-#ui .cover h1 { font: 52px var(--serif); margin: 0 0 18px; color: var(--gold); letter-spacing: .05em; }
+#ui .cover h1 { font: min(36px, 6.4cqw) var(--serif); text-wrap: balance; margin: 0 0 18px; color: var(--gold); letter-spacing: .05em; }
 #ui .cover-line { color: var(--text-soft); line-height: 1.5; }
 #ui .cover-bar { height: 3px; margin: 14px auto 0; width: 220px; background: var(--edge); }
 #ui .cover-bar i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }

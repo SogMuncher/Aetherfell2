@@ -28,7 +28,7 @@ export class CoverPage {
   constructor(private readonly host: HTMLElement) {
     this.page = el('div', 'cover', host);
     const box = el('div', 'cover-box', this.page);
-    el('h1', '', box, 'Aetherfell');
+    el('h1', '', box, document.title);
     this.line = el('div', 'cover-line', box);
     this.bar = el('div', 'cover-bar', box);
     this.fill = el('i', '', this.bar);
