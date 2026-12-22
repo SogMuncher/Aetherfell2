@@ -150,15 +150,31 @@ function lakeOf(land: LandShape, i: number, j: number): Lake | null {
   return lake;
 }
 
+const rounds = new Map<number, Lake[]>();
+let roundsOf = NaN;
+function lakesRound(land: LandShape, i0: number, j0: number): Lake[] {
+  if (land.seed !== roundsOf) (rounds.clear(), (roundsOf = land.seed));
+  const key = (i0 + 32768) * 65536 + (j0 + 32768);
+  let hit = rounds.get(key);
+  if (!hit) {
+    hit = [];
+    for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {
+      const l = lakeOf(land, i, j);
+      if (l) hit.push(l);
+    }
+    if (rounds.size > 65536) rounds.clear();
+    rounds.set(key, hit);
+  }
+  return hit;
+}
+
 function lakeSpot(land: LandShape, x: number, y: number, spread: number): WaterSpot | null {
   const L = W().lakes;
   const i0 = Math.floor(x / L.cell);
   const j0 = Math.floor(y / L.cell);
   let best: WaterSpot | null = null;
-  for (let j = j0 - 1; j <= j0 + 1; j++) {
-    for (let i = i0 - 1; i <= i0 + 1; i++) {
-      const lake = lakeOf(land, i, j);
-      if (!lake) continue;
+  {
+    for (const lake of lakesRound(land, i0, j0)) {
       const dx = x - lake.cx;
       const dy = y - lake.cy;
       const dist = Math.hypot(dx, dy);

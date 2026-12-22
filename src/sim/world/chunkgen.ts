@@ -51,9 +51,11 @@ export function* chunkRows(terrain: Terrain, cx: number, cy: number): Generator<
   const W = CHUNK_SIZE + 1;
   // Bridge ends lie level with their ramps (decks.ts approachGround): the very same ground the renderer draws.
   const spans = spansNear(terrain, ox + CHUNK_SIZE / 2, oy + CHUNK_SIZE / 2);
+  const near = new Array<WaterSpot | null>(W * W);
   for (let j = 0; j <= CHUNK_SIZE; j++) {
     for (let i = 0; i <= CHUNK_SIZE; i++) {
       const g = terrain.ground(ox + i, oy + j);
+      near[j * W + i] = terrain.lastWater;
       c.height[j * W + i] = spans.length ? approachGround(spans, ox + i, oy + j, g) : g;
     }
     yield;
@@ -66,11 +68,13 @@ export function* chunkRows(terrain: Terrain, cx: number, cy: number): Generator<
   for (let j = -1; j <= CHUNK_SIZE; j++) {
     for (let i = -1; i <= CHUNK_SIZE; i++) {
       let g = c.height[j * W + i] ?? 0;
-      if (i < 0 || j < 0) {
+      let ws: WaterSpot | null;
+      if (i >= 0 && j >= 0) ws = near[j * W + i] ?? null;
+      else {
         g = terrain.ground(ox + i, oy + j);
+        ws = terrain.lastWater;
         if (spans.length) g = approachGround(spans, ox + i, oy + j, g);
       }
-      const ws = terrain.waterSpotAt(ox + i, oy + j);
       spots[(j + 1) * E + i + 1] = ws;
       wl[(j + 1) * E + i + 1] = cornerWater(g, ws && ws.edge < 0 ? ws.level : undefined);
     }
