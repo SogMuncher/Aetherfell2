@@ -37,7 +37,8 @@ for (const raised of [false, true]) {
   s.locations.push(loc);
   const person = (x: number, y: number, npc: Partial<NpcData> = {}): Entity => {
     const e = spawn('villager', x, y, { ...at, site: loc.id, npc: { name: 'Tess', role: 'farmer', home: { x, y }, haunts: { home: { x, y } }, locationId: loc.id, questId: null, stock: [], seat: 0, ...npc } });
-    if (e.ai?.likes) e.ai.likes.wander = 0;
+    // The kind's own likes, not a rolled stray: the checks are of needs, not of one person's leanings.
+    if (e.ai) e.ai.likes = { ...CONTENT.things['villager']?.mind?.likes, wander: 0 };
     if (e.actor) e.actor.inventory = [];
     return e;
   };
@@ -48,7 +49,8 @@ for (const raised of [false, true]) {
     run(sim, 2);
     v.actor?.inventory.push({ id: 'bread', count: 1 });
     needsOf(v).hunger = 0.9;
-    run(sim, 60);
+    // Eating takes a few seconds (rules.items.channel).
+    run(sim, 100);
     check(`a hungry person eats the bread in their bag${where}`, countItem(v.actor?.inventory ?? [], 'bread') === 0 && (needsOf(v).hunger ?? 1) < 0.6, `hunger ${needsOf(v).hunger?.toFixed(2)}`);
     s.entities.delete(v.id);
   }
@@ -66,7 +68,11 @@ for (const raised of [false, true]) {
     const w = person(X + 2, Y + 2, { role: 'smith', haunts: { home: { x: X + 2, y: Y + 2 }, smithy: { x: X + 2, y: Y + 2 } } });
     run(sim, 2);
     Object.assign(needsOf(w), { hunger: 0, rest: 0, company: 0, coin: 0.6, roam: 0 });
-    run(sim, Math.ceil(TPH));
+    for (let t = 0; t < Math.ceil(TPH); t++) {
+      // Not called off to look into a crash or a kill nearby (sim/places/aftermath.ts): that is life, not this check.
+      if (w.ai?.tend?.job === 'look') delete w.ai.tend;
+      run(sim, 1);
+    }
     check(`a broke worker at work earns coin${where}`, countItem(w.actor?.inventory ?? [], 'coin') > 0, `coin ${countItem(w.actor?.inventory ?? [], 'coin')}`);
     s.entities.delete(w.id);
   }
@@ -97,6 +103,8 @@ for (const raised of [false, true]) {
     for (const e of [v, m]) {
       for (const k of Object.keys(needsOf(e))) needsOf(e)[k] = 0;
       needsOf(e).hunger = 0.95;
+      // Waiting at home for the plan (a rainy day's routine would take one indoors elsewhere).
+      if (e.ai?.likes) e.ai.likes.routine = 0;
     }
     run(sim, CONTENT.rules.life.plan - (s.tick % CONTENT.rules.life.plan) + 2);
     const a = v.errand?.band;

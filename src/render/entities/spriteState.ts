@@ -26,5 +26,6 @@ export function stateArt(def: ThingDef, e: Entity, sprite: string, spun: number)
     const id = `${sprite}${Math.round(Math.max(0, Math.min(1, f)) * (st.gauge - 1))}`;
     if (CONTENT.art[id]) return id;
   }
+  if (e.on && CONTENT.art[`${sprite}On`]) return `${sprite}On`;
   return e.container?.opened && CONTENT.art[`${sprite}Open`] ? `${sprite}Open` : sprite;
 }

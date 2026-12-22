@@ -146,6 +146,8 @@ for (const raised of [false, true]) {
     foe.hp = foe.maxHp = 1e5;
     if (foe.ai) foe.ai.think = 1e9;
     if (foe.actor) foe.actor.weapon = null;
+    // Bare: whatever plate it rolled would turn the point (armour is fightChoiceSmoke's).
+    delete foe.worn;
     const evs = shoot(sim, 30, 12);
     const hurt = evs.find((e) => e.type === 'hit' && e.target === foe.id);
     check(`an arrow into a body hurts it ${where}`, !!hurt && hurt.type === 'hit' && hurt.damage >= 4, hurt && hurt.type === 'hit' ? String(hurt.damage) : 'no hit');
@@ -193,13 +195,25 @@ for (const raised of [false, true]) {
       me.actor.weapon = 'gear:bow:yew:common:rime~4242';
       addItem(me.actor.inventory, ARROW, 2);
     }
+    // (Back in front of you and facing you, as it ran from the fire; facing you it sees the shots, so no noise wakes it.)
+    const stand = (): void => {
+      foe.pos = { x: me.pos.x + 9, y: me.pos.y };
+      foe.prev = { ...foe.pos };
+      foe.angle = Math.PI;
+      if (foe.ai) Object.assign(foe.ai, { think: 1e9, mode: 'idle', goal: null, yaw: Math.PI });
+      // (Not still alight from the fire arrows: a burning body's heat lights its torch again at once.)
+      delete foe.status.burning;
+      for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) sim.tiles.setFire(Math.floor(foe.pos.x) + i, Math.floor(foe.pos.y) + j, 0);
+    };
+    stand();
     shoot(sim, 30, 12);
-    const snuffed = foe.actor?.weapon === 'spentTorch';
+    const snuffed = !!foe.actor?.weapon?.startsWith('spentTorch');
     check(`a frost arrow snuffs a held torch ${where}`, snuffed, String(foe.actor?.weapon));
     if (me.actor) me.actor.weapon = 'gear:bow:yew:common:embers~4242';
     // Still chilled, the frost on the body would snuff it again; and passers-by must not step into the shot.
     delete foe.status.chilled;
     for (const o of sim.state.entities.values()) if (o.actor && o !== me && o !== foe && Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y) < 30) o.pos.y += 60;
+    stand();
     shoot(sim, 30, 12);
     check(`a fire arrow lights it again ${where}`, snuffed && foe.actor?.weapon === 'torch', String(foe.actor?.weapon));
   }

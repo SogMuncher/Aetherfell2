@@ -3,7 +3,7 @@ import type { SwingDir } from './input';
 import type { FactionId, RealmId, StatusId, ThingId } from './defs';
 
 /** Kinds of harm. Materials scale each one (stone shrugs off cuts, wood hates fire). */
-export type DamageKind = 'cut' | 'blunt' | 'pierce' | 'fire' | 'cold' | 'poison' | 'fall' | 'magic' | 'shock';
+export type DamageKind = 'cut' | 'blunt' | 'pierce' | 'fire' | 'cold' | 'poison' | 'fall' | 'magic' | 'shock' | 'want';
 export const DAMAGE_KINDS: readonly DamageKind[] = ['cut', 'blunt', 'pierce', 'fire', 'cold', 'poison', 'fall', 'magic', 'shock'];
 
 /**
@@ -35,7 +35,9 @@ export type Effect =
   | { type: 'coat'; liquid: 'oil' | 'blood'; amount: number }
   | { type: 'spawn'; thing: ThingId; count: number }
   /** Carries the party (all of it near) there; left out, to where the item was bound (types/items.ts `boundTo`). */
-  | { type: 'travel'; realm?: RealmId; x?: number; y?: number; z?: number };
+  | { type: 'travel'; realm?: RealmId; x?: number; y?: number; z?: number }
+  /** Works what is linked (ThingDef/TileDef `linked`): `on` sets it, left out flips it (a lever pulled). A switched thing passes it on to its `Entity.link`. */
+  | { type: 'signal'; on?: boolean };
 
 export type EffectTarget =
   | { kind: 'entity'; id: number }
@@ -53,6 +55,8 @@ export interface EffectRequest {
   source: number | null;
   /** Where the force came from — pushes go away from here. */
   from: Vec2 | null;
+  /** Bodies harm running on (`rules.conduct`) has already passed through: it never comes back to them. */
+  ran?: readonly number[];
   /** Melee swing direction, so guards and parries can match it. */
   swing?: SwingDir | null;
   /** The melee swing's analog angle (radians, see SwingDir): what it blends by (hitstun, where it lands). */
@@ -70,4 +74,6 @@ export interface EffectRequest {
   spare?: FactionId;
   /** Never affects this entity (the caster of an area). */
   exclude?: number;
+  /** The slow, steady harm of a status on the body (bleeding, starving): it does not break off eating, drinking or reading. */
+  ache?: true;
 }

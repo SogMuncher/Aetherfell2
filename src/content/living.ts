@@ -5,15 +5,15 @@ import { tileCode as T } from './tiles';
 /** Ways of fighting (sim/ai/tactics.ts): how far off they circle, how readily they strike, guard, let blows miss, fan out. */
 export const STYLES: Record<'beast' | 'brawler' | 'soldier' | 'mage' | 'folk', FightStyle> = {
   /** Wolves: circle close, dart in and out, surround with the pack. */
-  beast: { space: [0.6, 1.8], press: 0.35, turn: 0.15, guard: 0, wait: 0.5, flank: 1.1, wary: 0.45 },
+  beast: { space: [0.6, 1.8], press: 0.35, turn: 0.15, guard: 0, wait: 0.5, flank: 1.1, wary: 0.45, read: 0 },
   /** Raiders: press hard, guard now and then, gang up from the sides. */
-  brawler: { space: [0.4, 1.4], press: 0.45, turn: 0.2, guard: 0.35, wait: 0.35, flank: 0.9, wary: 0.4 },
+  brawler: { space: [0.4, 1.4], press: 0.45, turn: 0.2, guard: 0.35, wait: 0.35, flank: 0.9, wary: 0.4, read: 0.35 },
   /** The watch: patient, guards well, steady. */
-  soldier: { space: [0.5, 1.5], press: 0.35, turn: 0.15, guard: 0.6, wait: 0.3, flank: 1, wary: 0.35 },
+  soldier: { space: [0.5, 1.5], press: 0.35, turn: 0.15, guard: 0.6, wait: 0.3, flank: 1, wary: 0.35, read: 0.65 },
   /** Casters cornered: keep well off, dodge, strike seldom. */
-  mage: { space: [1.5, 3], press: 0.2, turn: 0.25, guard: 0.3, wait: 0.6, flank: 1.2, wary: 0.5 },
+  mage: { space: [1.5, 3], press: 0.2, turn: 0.25, guard: 0.3, wait: 0.6, flank: 1.2, wary: 0.5, read: 0.3 },
   /** Townsfolk and hired hands: careful, back off a lot. */
-  folk: { space: [0.6, 1.8], press: 0.3, turn: 0.2, guard: 0.3, wait: 0.5, flank: 1, wary: 0.5 },
+  folk: { space: [0.6, 1.8], press: 0.3, turn: 0.2, guard: 0.3, wait: 0.5, flank: 1, wary: 0.5, read: 0.25 },
 };
 
 /**
@@ -24,8 +24,7 @@ export const STYLES: Record<'beast' | 'brawler' | 'soldier' | 'mage' | 'folk', F
 export const BRAINS: Record<BrainId, BrainDef> = {
   /** Hunts in the open, bolder by night; runs when badly hurt or when fire gets close. */
   pack: {
-    sense: 16,
-    nightSense: 1.5,
+    senses: { sight: 16, dark: 1.5, arc: 2.1, behind: 0.4, ears: 1, trail: 5, alarm: 0 },
     hate: -0.3,
     behaviours: [
       { do: 'panic' },
@@ -33,14 +32,14 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'retreat', below: 0.25, distance: 16 },
       { do: 'mend', below: 0.6, rest: 2 },
       { do: 'hunt', growl: 0.15, style: STYLES.beast, sated: 120 },
+      { do: 'track', ticks: 400 },
       { do: 'heed', ticks: 600 },
       { do: 'wander', roam: 20, chance: 0.08 },
     ],
   },
   /** Skittish: keeps clear of people and hunters, runs from any hurt, grazes in between. */
   grazer: {
-    sense: 14,
-    nightSense: 1,
+    senses: { sight: 14, dark: 0.5, arc: 2.6, behind: 0.6, ears: 1.5, trail: 0, alarm: 0 },
     hate: -0.3,
     behaviours: [
       { do: 'panic' },
@@ -53,8 +52,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** Sits still in its patch and lunges at whatever comes close, day or night. */
   lurker: {
-    sense: 7,
-    nightSense: 1,
+    senses: { sight: 7, dark: 1, arc: 3.15, behind: 1, ears: 1, trail: 0, alarm: 0 },
     hate: -0.3,
     behaviours: [
       { do: 'panic' },
@@ -67,8 +65,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** Small flocking birds: settle and peck, burst up and away from any other kind that comes near, a noise or fire. */
   songbird: {
-    sense: 10,
-    nightSense: 0.6,
+    senses: { sight: 10, dark: 0.6, arc: 2.8, behind: 0.7, ears: 1.3, trail: 0, alarm: 0 },
     hate: -0.3,
     startle: 14,
     behaviours: [
@@ -79,8 +76,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** Crows: bolder (let you closer), wheel wider and higher, and come down by meat lying about. */
   scavenger: {
-    sense: 18,
-    nightSense: 0.6,
+    senses: { sight: 18, dark: 0.6, arc: 2.6, behind: 0.6, ears: 1, trail: 0, alarm: 0 },
     hate: -0.3,
     startle: 10,
     behaviours: [
@@ -91,8 +87,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** A small hunter: takes only prey lighter than itself, keeps clear of anything bigger that hunts. */
   stalker: {
-    sense: 14,
-    nightSense: 1.4,
+    senses: { sight: 14, dark: 1.4, arc: 1.8, behind: 0.4, ears: 1.4, trail: 4, alarm: 0 },
     hate: -0.3,
     startle: 8,
     behaviours: [
@@ -103,13 +98,13 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'hunt', growl: 0.05, upTo: 1, style: STYLES.beast, sated: 90 },
       { do: 'mend', below: 0.6, rest: 1 },
       { do: 'heed', ticks: 600 },
+      { do: 'track', ticks: 400 },
       { do: 'wander', roam: 25, chance: 0.08 },
     ],
   },
   /** Jumpy grazer: bolts at a noise or anything that comes right up to it, before it even decides it is dangerous. */
   bolter: {
-    sense: 14,
-    nightSense: 1,
+    senses: { sight: 14, dark: 0.6, arc: 3.0, behind: 0.8, ears: 1.8, trail: 0, alarm: 0 },
     hate: -0.3,
     startle: 10,
     behaviours: [
@@ -124,8 +119,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** Roosts high in the dark in a colony; light, fire, noise or anyone close and the whole colony streams off through the halls. */
   roost: {
-    sense: 12,
-    nightSense: 1.6,
+    senses: { sight: 12, dark: 1.6, arc: 3.15, behind: 1, ears: 2, trail: 0, alarm: 0 },
     hate: -0.3,
     startle: 16,
     behaviours: [
@@ -135,9 +129,23 @@ export const BRAINS: Record<BrainId, BrainDef> = {
     ],
   },
   /** Creeps along the walls after food: carries off what lies about and gnaws open urns and crates; scatters from fire and anything big. */
+  /** Blind: makes out only what it touches, but hears far and goes to every noise; light means nothing to it. */
+  listener: {
+    // Feels rather than sees: a short reach all round, the same in the black; ears and nose do the hunting.
+    senses: { sight: 3.5, dark: 1, arc: Math.PI, behind: 1, ears: 2.2, trail: 10, alarm: 0 },
+    hate: -0.3,
+    startle: 34,
+    behaviours: [
+      { do: 'panic' },
+      { do: 'fleeFire', chance: 0.4, distance: 10 },
+      { do: 'retreat', below: 0.2, distance: 16 },
+      { do: 'hunt', growl: 0.1, style: STYLES.beast, sated: 200 },
+      { do: 'heed', ticks: 900 },
+      { do: 'wander', roam: 14, chance: 0.1 },
+    ],
+  },
   gnawer: {
-    sense: 12,
-    nightSense: 1.8,
+    senses: { sight: 12, dark: 1.8, arc: 2.4, behind: 0.6, ears: 1.3, trail: 0, alarm: 0 },
     hate: -0.3,
     startle: 8,
     behaviours: [
@@ -153,8 +161,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
   },
   /** Roots and grazes, gores whatever comes close or hurts it, and stands its ground until badly hurt. */
   rooter: {
-    sense: 12,
-    nightSense: 1,
+    senses: { sight: 12, dark: 0.6, arc: 2.0, behind: 0.5, ears: 1.2, trail: 0, alarm: 0 },
     hate: -0.3,
     behaviours: [
       { do: 'panic' },
@@ -172,13 +179,13 @@ export const BRAINS: Record<BrainId, BrainDef> = {
    * (`ai.likes`) and tries the ones they like most first; what they never like they never do.
    */
   person: {
-    sense: 15,
-    nightSense: 0.5,
+    senses: { sight: 15, dark: 0.5, arc: 1.3, behind: 0.3, ears: 1, trail: 3, trailByEye: true, alarm: 1 },
     hate: -0.3,
     doors: true,
     behaviours: [
       { do: 'panic' },
       { do: 'fleeFire', chance: 0.7, distance: 14 },
+      { do: 'yield', below: 0.2, chance: 0.3, alone: 0.5, purse: 0.5, clear: 14, ticks: 200, grateful: 0.35 },
       { do: 'retreat', below: 0.2, distance: 16 },
       { do: 'mend', below: 0.5, rest: 1 },
       { do: 'follow', near: 2.5, far: 6, guard: 14 },
@@ -193,6 +200,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'shoot', range: [5, 40], chance: 0.5 },
       { do: 'throw', range: [4, 12], chance: 0.35, anything: false },
       { do: 'hunt', growl: 0.15 },
+      { do: 'track', ticks: 400 },
       { do: 'heed', ticks: 600 },
       { do: 'grab', within: 8, keep: 8, chance: 0.6 },
       { do: 'smash', within: 8, chance: 0.4 },
@@ -211,14 +219,16 @@ export const BRAINS: Record<BrainId, BrainDef> = {
 
 /** Who likes whom at the start of the world. The ecology system shifts these as the party acts. */
 export const FACTIONS: Record<FactionId, FactionDef> = {
-  party: { name: 'the party', feels: { party: 1, village: 0.2, pack: -1 } },
-  village: { name: 'villagers', feels: { party: 0.2, village: 1, pack: -1 } },
+  party: { name: 'the party', feels: { party: 1, village: 0.2, pack: -1, cabal: -0.6 } },
+  village: { name: 'villagers', feels: { party: 0.2, village: 1, pack: -1, cabal: -0.6 } },
   wild: { name: 'wild animals', friendlyFire: true, feels: {} },
   pack: { name: 'wolf packs', feels: { party: -1, village: -1, wild: -0.6, pack: 1, den: -0.6, sounder: -0.6 } },
   den: { name: 'foxes', feels: { party: -0.2, village: -0.2, wild: -0.6, pack: -0.6, sounder: -0.2, den: 1 } },
   sounder: { name: 'boars', feels: { party: -0.4, village: -0.4, pack: -0.6, den: -0.4, sounder: 1 } },
   cabal: { name: 'hedge-mages and raiders', feels: { party: -1, village: -0.8, pack: -0.2, cabal: 1 } },
+  sleuth: { name: 'bears', feels: { party: -0.4, village: -0.4, wild: -0.4, pack: -0.5, sounder: -0.3, sleuth: 1 } },
   mire: { name: 'fen creatures', feels: { party: -1, village: -0.5, pack: -0.3 } },
+  deep: { name: 'the things of the deep', feels: { party: -1, village: -1, wild: -0.4, pack: -0.6, cabal: -0.8, deep: 1 } },
 };
 
 /** What lives where, by ground and time of day. */
@@ -234,11 +244,19 @@ export const HABITATS: HabitatDef[] = [
   { thing: 'hare', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 4, night: 3, group: [1, 2], nightGroup: [1, 2], clear: 20, biomes: { weights: { steppe: 1.6, meadow: 1.3, snow: 1, highland: 0.9, forest: 0.4, marsh: 0.4 } } },
   // Boar root in woods and wet ground; they cannot dig through snow.
   { thing: 'boar', tiles: [Tile.Brush, Tile.Grass], day: 2, night: 2, group: [1, 3], nightGroup: [1, 3], clear: 40, biomes: { weights: { forest: 2, marsh: 1.2, meadow: 0.4, steppe: 0.3, highland: 0.3, snow: 0 } } },
+  // Bears keep to wild cold country and woods; ibex to the heights; wild horses to the open steppe; gulls to the shore.
+  { thing: 'bear', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 90, biomes: { weights: { snow: 1.2, highland: 1, forest: 0.8, marsh: 0.2 }, elsewhere: 0 } },
+  { thing: 'ibex', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], day: 3, night: 2, group: [2, 4], nightGroup: [1, 3], clear: 40, biomes: { weights: { highland: 1.6, snow: 1 }, elsewhere: 0 } },
+  { thing: 'horse', tiles: [Tile.Grass, Tile.Brush], day: 2, night: 1, group: [3, 6], nightGroup: [2, 5], clear: 60, biomes: { weights: { steppe: 1.8 }, elsewhere: 0 } },
+  { thing: 'gull', tiles: [Tile.Sand], day: 5, night: 0, group: [3, 6], nightGroup: [0, 0], biomes: { weights: { beach: 1.6 }, elsewhere: 0 } },
   { thing: 'bogToad', tiles: [Tile.Peat], day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
   // Under the land (realm 'underworld'), always night: each biome's own floor says who lives there.
-  { realm: 'underworld', thing: 'wolf', tiles: [T('flagstone'), T('caveFloor'), T('mud')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 30 },
-  { realm: 'underworld', thing: 'hexer', tiles: [T('flagstone'), T('cryptFloor'), T('tiledFloor')], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 30 },
-  { realm: 'underworld', thing: 'raider', tiles: [T('flagstone'), T('gravel')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 30 },
+  // Wolves den only in the caves near a way out; deeper, bands grow and the blind hunters of the dark take over.
+  { realm: 'underworld', thing: 'wolf', tiles: [T('caveFloor'), T('mud')], day: 1, night: 1, group: [1, 2], nightGroup: [1, 2], clear: 30, shallow: 0.25 },
+  { realm: 'underworld', thing: 'hexer', tiles: [T('flagstone'), T('cryptFloor'), T('tiledFloor')], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 30, deep: 0.3 },
+  { realm: 'underworld', thing: 'raider', tiles: [T('flagstone'), T('gravel')], day: 2, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 30, shallow: 0.6 },
+  { realm: 'underworld', thing: 'raider', tiles: [T('flagstone'), T('gravel')], day: 2, night: 2, group: [2, 4], nightGroup: [2, 4], clear: 30, deep: 0.6 },
+  { realm: 'underworld', thing: 'paleHunter', tiles: [T('caveFloor'), T('mud'), T('cryptFloor'), T('flagstone'), T('gravel')], day: 1, night: 1, group: [1, 2], nightGroup: [1, 2], clear: 40, deep: 0.6 },
   { realm: 'underworld', thing: 'bat', tiles: [T('caveFloor'), T('mud'), T('gravel'), T('flagstone')], day: 6, night: 6, group: [3, 6], nightGroup: [3, 6] },
   { realm: 'underworld', thing: 'caveRat', tiles: [T('flagstone'), T('cryptFloor'), T('gravel'), T('tiledFloor'), T('caveFloor')], day: 3, night: 3, group: [1, 3], nightGroup: [1, 3] },
 ];

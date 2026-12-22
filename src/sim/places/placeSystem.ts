@@ -2,6 +2,7 @@
 import type { Entity, Ledger, Location, PlaceBook, PlaceNote, SimContext, SimSystem } from '../../types';
 import { thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
+import { wealthOf } from '../stores';
 import { keepStores, moveGoods } from './placeGoods';
 import { fell } from '../groupClock';
 import { aftermath } from './aftermath';
@@ -37,7 +38,7 @@ export const placeSystem: SimSystem = (ctx: SimContext) => {
 export function bookFor(ctx: SimContext, L: Ledger, loc: Location): PlaceBook {
   let b = L.books[loc.id];
   if (b) return b;
-  b = { safety: 1, standing: 0, empty: [], log: [], kept: ctx.state.tick };
+  b = { safety: 1, standing: {}, empty: [], log: [], kept: ctx.state.tick };
   L.books[loc.id] = b;
   return b;
 }
@@ -51,7 +52,7 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   // A deed heard of (news, a caravan's word) counts once at a place.
   if (n.of !== undefined && def.wanted === undefined && b.log.some((e) => e.what === n.what && e.of === n.of && e.by === n.by)) return;
   if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
-  if (def.standing) b.standing = clamp(b.standing + def.standing, -1, 1);
+  if (def.standing && n.by !== undefined) stand(ctx, b, n.by, def.standing);
   if (n.seat !== undefined && !b.empty.includes(n.seat)) b.empty.push(n.seat);
   if (def.buries && b.dead) b.dead = b.dead.filter((d) => d.name !== n.by);
   if (b.dead && !b.dead.length) delete b.dead;
@@ -65,6 +66,21 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   // What a quest made of it needs: who raided and how many, where the lost were last.
   b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.at ? { at: n.at, realm: n.realm } : {}), ...(n.of === undefined ? {} : { of: n.of }) });
   if (b.log.length > content.rules.places.log) b.log.shift();
+}
+
+/** A deed's standing on its doer, and a share on each friend travelling with them (only a player's deeds rub off). */
+function stand(ctx: SimContext, b: PlaceBook, by: string, d: number): void {
+  const { state, content } = ctx;
+  const S = content.rules.places.share;
+  b.standing[by] = clamp((b.standing[by] ?? 0) + d, -1, 1);
+  const doer = Object.values(state.players).map((id) => state.entities.get(id)).find((e) => e?.player?.name === by);
+  if (!doer) return;
+  for (const id of Object.values(state.players)) {
+    const f = state.entities.get(id);
+    const nm = f?.player?.name;
+    if (!f || nm === undefined || f === doer || f.dead || Math.hypot(f.pos.x - doer.pos.x, f.pos.y - doer.pos.y) > S.reach) continue;
+    b.standing[nm] = clamp((b.standing[nm] ?? 0) + d * S.of, -1, 1);
+  }
 }
 
 /** What `by` owes this place's watch: more by `fine`, or nothing (paid off, 0). */
@@ -102,9 +118,13 @@ function upkeep(ctx: SimContext, L: Ledger): void {
     b.kept = state.tick;
     if (days <= 0) continue;
     b.safety = Math.min(1, b.safety + R.calm * days);
-    b.standing = b.standing > 0 ? Math.max(0, b.standing - R.forget * days) : Math.min(0, b.standing + R.forget * days);
-    // Newcomers come to a hurting place too, only fewer: as many as it feels safe below `settle.safety`.
-    if (b.empty.length) settle(ctx, Number(id), b, days * Math.min(1, b.safety / R.settle.safety));
+    for (const [nm, v] of Object.entries(b.standing)) {
+      const left = v > 0 ? Math.max(0, v - R.forget * days) : Math.min(0, v + R.forget * days);
+      if (left) b.standing[nm] = left;
+      else delete b.standing[nm];
+    }
+    // Newcomers come to a hurting place too, only fewer: as many as it feels safe below `settle.safety`, and more where times are good.
+    if (b.empty.length) settle(ctx, Number(id), b, days * Math.min(1, b.safety / R.settle.safety) * clamp(wealthOf(state, content, Number(id)), R.wealth[0], R.wealth[1]));
   }
 }
 

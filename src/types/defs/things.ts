@@ -35,6 +35,8 @@ export interface MaterialDef {
   debris?: { kind: 'dust' | 'leaf' | 'frost' | 'water' | 'crumb'; colour: number; amount: number; size: number };
   /** Loose ground: share of its debris a footfall kicks up (a hard landing more, in a ring). None: firm underfoot. */
   kick?: number;
+  /** 0..1 how well it carries harm that runs on (`rules.conduct`): a body of it, or wearing it, passes that on. */
+  conducts?: number;
   /** Warm-blooded: a living body of it breathes mist in cold air (content/particles.ts BREATH). */
   breath?: boolean;
   /** What breaking it drops (a tile's own `yield` comes first). */
@@ -155,6 +157,8 @@ export interface RealmDef {
     streams?: { scale: number; width: number; share: number };
     /** Depth 0..1: 0 at a way out, 1 at `far` m or more from the nearest one (sim/world/underDepth.ts). */
     depth?: { far: number };
+    /** The air below where a biome names none, and how much warmer it is at full depth (the rock's own heat). */
+    air?: { heat: number; damp: number; deep: number };
     /**
      * Openings in the roofs of tall halls up to the land (sim/world/skylights.ts): `share` of halls at least `minCeil` m
      * tall and `minHall` m from middle to wall get one, kept `clear` m from any place, way or water up top. A hole of
@@ -261,14 +265,22 @@ export interface ThingDef {
   spin?: { frames: number; turn: number };
   /** What its chain is drawn with: a picture every `every` metres (default chain links; a rope ladder's rungs). */
   links?: { art: string; every: number };
-  /** Can be used when you press interact in front of it (a bed to rest on): the effects land on the user, then it rests for `cooldown` ticks. */
+  /** Can be used when you press interact in front of it (an altar to kneel at): the effects land on the user, then it rests for `cooldown` ticks. */
   use?: { effects: Effect[]; text: string; cooldown: number };
+  /** Slept in when you press interact on it (sim/rest.ts): `hourly` lands on the sleeper each game hour, `text` as they lie down. */
+  sleep?: { hourly: Effect[]; text: string };
   /** Effects when it hits something hard; shattering destroys it. */
   onImpact?: Burst & { minSpeed: number; shatter: boolean };
   /** Effects and loot when it breaks or dies. */
   onDestroy?: Partial<Burst> & { loot?: LootId };
   /** Effects on whatever steps on it (traps). Fires a burst around itself, then rests. */
   contact?: Burst & { minMass: number; cooldown: number; reach: number };
+  /**
+   * Works what it is linked to (`Entity.link`) by `signal`s on the effect queue. `press`: on while something of at least
+   * `minMass` kg (a body, a dropped stone, a heaved crate) lies within `reach` m (a plate); `pull`: flipped by a hand (the
+   * words the prompt offers), a blow, a shove or a spell's force (a lever).
+   */
+  linked?: { press?: { minMass: number; reach: number }; pull?: string };
   /** Drifts on the wind and does something where it lands (sparks, embers). */
   mote?: { wind: number; life: number; onLand: Effect[] };
   /**

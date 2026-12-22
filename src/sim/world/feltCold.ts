@@ -4,11 +4,23 @@ import { unpackKey, unpackSpot } from '../../types';
 import { CONTENT } from '../../content';
 import { airChill } from '../../content/skyWeather';
 import { heatAt } from './climate';
+import { biomeOf } from './underBiome';
+import { underDepth } from './underDepth';
+import { PITCH } from './underPlan';
 
-/** How far under the cold line the air is at (x, y) on ground height `g` (0: warm, or not under open sky); `night` 0..1. */
-export function landChill(seed: number, x: number, y: number, g: number, open: boolean, night: number): number {
+/**
+ * How far under the cold line the air is at (x, y) on ground height `g` (0: warm); `night` 0..1. On the land only under an
+ * open sky (a roof shelters); below, the air of the rock is everywhere: its biome's warmth and damp (`air`), warmer deeper down.
+ */
+export function landChill(state: Pick<SimState, 'seed' | 'realm'>, x: number, y: number, g: number, open: boolean, night: number): number {
+  const L = CONTENT.realms[state.realm]?.lattice;
+  if (L?.air) {
+    const a = biomeOf(state.seed, Math.floor(x / PITCH), Math.floor(y / PITCH)).def.air ?? L.air;
+    const heat = a.heat + L.air.deep * underDepth(state.seed, x, y, state.realm);
+    return Math.max(0, airChill(heat, 0)) * (1 + a.damp * (CONTENT.screenFeel.cold.wet - 1));
+  }
   if (!open) return 0;
-  return Math.max(0, airChill(heatAt(seed, x, y, g), night));
+  return Math.max(0, airChill(heatAt(state.seed, x, y, g), night));
 }
 
 /** How cold `e` feels, 0..most (content/screenFeel.ts cold): the land's chill (worse soaked), cold on the body, less by a fire, none while warmed. */

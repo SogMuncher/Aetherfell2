@@ -1,4 +1,5 @@
 import type { SimEvent } from './events';
+import type { Effect } from './effects';
 /** RGB, 0..255. */
 export type Rgb = readonly [number, number, number];
 
@@ -126,7 +127,15 @@ export interface SkyDef {
    */
   snow: { from: number; full: number; reach: number; every: number; melt: number };
   /** Lightning from rain cores at least `core` strong: `tries` spots looked at per second within `reach` m of each player, struck by chance `odds` × how hard it rains. */
-  lightning: { core: number; tries: number; reach: number; odds: number };
+  lightning: { core: number; tries: number; reach: number; odds: number; land: LightningLand };
+}
+
+/** Bolts that come down close: `tries` spots a second within `reach` m of a player, struck as any bolt is; one that strikes lays `effects` over `radius` m there. */
+export interface LightningLand {
+  tries: number;
+  reach: number;
+  radius: number;
+  effects: readonly Effect[];
 }
 
 /** A live level of air cells (smoke, fog): see `SkyDef.smoke`. */

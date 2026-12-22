@@ -22,6 +22,17 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   hareMeat: { name: 'Hare meat', category: 'food', tags: ['meat'], weight: 0.4, value: 3, tint: 0xa04a3a, use: [{ type: 'heal', amount: 8 }, { type: 'restore', stat: 'stamina', amount: 15 }, { type: 'sate', need: 'hunger', amount: 0.35 }] },
   ratMeat: { name: 'Rat meat', category: 'food', tags: ['meat'], weight: 0.2, value: 1, tint: 0x8a4a3e, use: [{ type: 'heal', amount: 4 }, { type: 'restore', stat: 'stamina', amount: 8 }, { type: 'sate', need: 'hunger', amount: 0.2 }] },
   boarMeat: { name: 'Boar meat', category: 'food', tags: ['meat'], weight: 1.2, value: 7, tint: 0x8a3428, use: [{ type: 'heal', amount: 18 }, { type: 'restore', stat: 'stamina', amount: 35 }, { type: 'sate', need: 'hunger', amount: 0.8 }] },
+  goatMeat: { name: 'Ibex meat', category: 'food', tags: ['meat'], weight: 0.7, value: 4, tint: 0x963e2e, use: [{ type: 'heal', amount: 12 }, { type: 'restore', stat: 'stamina', amount: 22 }, { type: 'sate', need: 'hunger', amount: 0.5 }] },
+  horseMeat: { name: 'Horse meat', category: 'food', tags: ['meat'], weight: 1.5, value: 7, tint: 0x8e3a30, use: [{ type: 'heal', amount: 20 }, { type: 'restore', stat: 'stamina', amount: 35 }, { type: 'sate', need: 'hunger', amount: 0.85 }] },
+  bearMeat: { name: 'Bear meat', category: 'food', tags: ['meat'], weight: 1.6, value: 8, tint: 0x7e2e24, use: [{ type: 'heal', amount: 22 }, { type: 'restore', stat: 'stamina', amount: 40 }, { type: 'sate', need: 'hunger', amount: 0.9 }] },
+  // Fire makes each meat better by its own worth: a boar's haunch roasts into more than a rat does (recipes.ts roast rows).
+  roastRat: { name: 'Roast rat', category: 'food', weight: 0.2, value: 2, tint: 0x6e3a26, use: [{ type: 'heal', amount: 7 }, { type: 'restore', stat: 'stamina', amount: 12 }, { type: 'sate', need: 'hunger', amount: 0.25 }] },
+  roastHare: { name: 'Roast hare', category: 'food', weight: 0.4, value: 5, tint: 0x74401e, use: [{ type: 'heal', amount: 13 }, { type: 'restore', stat: 'stamina', amount: 22 }, { type: 'sate', need: 'hunger', amount: 0.45 }] },
+  roastGoat: { name: 'Roast ibex', category: 'food', weight: 0.7, value: 7, tint: 0x6c3a1e, use: [{ type: 'heal', amount: 19 }, { type: 'restore', stat: 'stamina', amount: 30 }, { type: 'sate', need: 'hunger', amount: 0.6 }] },
+  roastVenison: { name: 'Roast venison', category: 'food', weight: 1, value: 9, tint: 0x6a3a1e, use: [{ type: 'heal', amount: 25 }, { type: 'restore', stat: 'stamina', amount: 40 }, { type: 'sate', need: 'hunger', amount: 0.8 }] },
+  roastBoar: { name: 'Roast boar', category: 'food', weight: 1.2, value: 11, tint: 0x66341a, use: [{ type: 'heal', amount: 28 }, { type: 'restore', stat: 'stamina', amount: 45 }, { type: 'sate', need: 'hunger', amount: 0.9 }] },
+  roastHorse: { name: 'Roast horse', category: 'food', weight: 1.5, value: 11, tint: 0x6a361e, use: [{ type: 'heal', amount: 30 }, { type: 'restore', stat: 'stamina', amount: 45 }, { type: 'sate', need: 'hunger', amount: 0.95 }] },
+  roastBear: { name: 'Roast bear', category: 'food', weight: 1.6, value: 13, tint: 0x5e301a, use: [{ type: 'heal', amount: 34 }, { type: 'restore', stat: 'stamina', amount: 50 }, { type: 'sate', need: 'hunger', amount: 1 }] },
   oilFlask: {
     name: 'Lamp-oil flask',
     category: 'throwable',
@@ -70,6 +81,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     look: { form: 'torch', glow: 0xffb050 },
     light: { r: 1, g: 0.62, b: 0.28, radius: 9, flicker: 0.25, flame: true },
     quench: { into: 'spentTorch', soak: 0.3, by: ['soak', 'chill'] },
+    // About six minutes of flame; blows that knock sparks off it eat into the same wood.
+    burns: { secs: 360, into: 'torchStub' },
     durability: 90,
     material: 'wood',
     // A broken brand scatters its fire.
@@ -97,6 +110,18 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     material: 'wood',
     weapon: weapon('Doused torch', { damage: 6, kind: 'blunt', reach: 1.8, speed: 0.95, push: 0.8, tint: { r: 106, g: 80, b: 56 } }),
   },
+  // What is left once a torch has burnt down: a charred stick, too short to light again.
+  torchStub: {
+    name: 'Burnt-out torch',
+    category: 'weapon',
+    weight: 0.4,
+    value: 0,
+    tint: 0x3a2c22,
+    look: { form: 'torch' },
+    durability: 30,
+    material: 'wood',
+    weapon: weapon('Burnt-out torch', { damage: 3, kind: 'blunt', reach: 1.5, speed: 1, push: 0.5, tint: { r: 58, g: 44, b: 34 } }),
+  },
   // Gliders, worst to best: worn on the back, the cloth decides how they fly (`GlideDef`). Burlap only slows your fall; wyvern hide soars.
   burlapGlider: { name: 'Burlap glider', category: 'tool', material: 'cloth', weight: 2.5, value: 25, tint: 0x9a8058, armour: BACK, glide: { sink: 2.4, speed: 6.5, soar: 0, drag: 1, top: 8, grip: 0.05, trail: 'glideTrail' } },
   glider: { name: 'Sailcloth glider', category: 'tool', material: 'cloth', weight: 2, value: 60, tint: 0xd8c8a0, armour: BACK, glide: { sink: 1.7, speed: 8.5, soar: 0.3, drag: 0.8, top: 16, grip: 0.07, trail: 'glideTrail' } },
@@ -105,6 +130,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   ruinKey: { name: 'Ruin key', category: 'key', weight: 0.1, value: 0, tint: 0x60e0d0 },
   wolfPelt: { name: 'Wolf pelt', category: 'material', tags: ['hide'], grade: 0.5, weight: 1.5, value: 9, tint: 0x6a6a70 },
   foxPelt: { name: 'Fox pelt', category: 'material', tags: ['hide'], grade: -0.25, weight: 0.8, value: 8, tint: 0xb8562a },
+  bearPelt: { name: 'Bear pelt', category: 'material', tags: ['hide'], grade: 0.6, weight: 4, value: 22, tint: 0x4a3a2e },
   boarTusk: { name: 'Boar tusk', category: 'material', weight: 0.2, value: 5, tint: 0xe8e0c8 },
   feather: { name: 'Feather', category: 'material', weight: 0.02, value: 1, tint: 0x3a3a40 },
   runeShard: { name: 'Rune shard', category: 'material', weight: 0.1, value: 30, tint: 0x60e0d0 },

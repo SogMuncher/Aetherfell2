@@ -30,8 +30,11 @@ if (v) {
   let robbed = 0;
   let lit = 0;
   for (let t = 0; t < 20 * 90; t++) {
+    // (No ship's crew: one landing near draws the band into a chase of its own, a raid on another day.)
+    for (const e of [...sim.state.entities.values()]) if (e.crew) sim.state.entities.delete(e.id);
     for (const ev of sim.step()) if (ev.type === 'ignited') lit++;
     for (const e of band()) closest = Math.min(closest, Math.hypot(e.pos.x - v.cx, e.pos.y - v.cy));
+    // Wary: someone steps aside, runs or stands up to them.
     if (t % 20 === 0) {
       hurt = Math.max(hurt, folk().filter((e) => e.hp < e.maxHp).length + (before - folk().length));
       robbed = Math.max(robbed, band().reduce((n, e) => n + (e.actor?.inventory.length ?? 0), 0));
@@ -67,4 +70,37 @@ run(r2.sim, 20 * 30);
 const d1 = Math.min(...cut.filter((e) => !e.dead).map((e) => Math.hypot(e.pos.x - r2.me.pos.x, e.pos.y - r2.me.pos.y)));
 check('and comes at the traveller', d1 < 8 || r2.me.hp < r2.me.maxHp, `nearest ${d1.toFixed(0)} m off, traveller at ${r2.me.hp}/${r2.me.maxHp}`);
 
+// On a fresh world, before any raid anywhere, the watch knows raiders for foes on sight: it goes for the band on the road in.
+{
+  const w2 = world(4242);
+  const c2 = (w2.sim as unknown as { ctx: SimContext }).ctx;
+  const v2 = find(w2.sim, 'village');
+  const def = CONTENT.raids.find((r) => r.name === 'village raid');
+  if (v2 && def) {
+    visit(w2.sim, w2.me, v2);
+    const loc = () => w2.sim.state.locations.find((l) => l.name === v2.name);
+    for (let t = 0; t < 20 * 60 && !loc()?.populated; t++) run(w2.sim, 1);
+    const l2 = loc();
+    w2.me.pos.y = v2.cy + v2.radius + 45;
+    const made = l2 ? raid(c2, def, l2) : 0;
+    const ents = [...w2.sim.state.entities.values()];
+    const band = ents.filter((e) => e.ai?.raid && !e.dead);
+    const watch = ents.find((e) => e.npc?.locationId === l2?.id && e.npc?.role === 'guard' && !e.dead);
+    const lead = band[0];
+    let wary = -1;
+    let struck = -1;
+    if (watch && lead) {
+      const d = Math.hypot(lead.pos.x - v2.cx, lead.pos.y - v2.cy) || 1;
+      watch.pos.x = watch.prev.x = lead.pos.x + ((v2.cx - lead.pos.x) / d) * 12;
+      watch.pos.y = watch.prev.y = lead.pos.y + ((v2.cy - lead.pos.y) / d) * 12;
+      watch.z = watch.prevZ = w2.sim.tiles.ground(watch.pos.x, watch.pos.y);
+      const ids = new Set(band.map((e) => e.id));
+      for (let t = 0; t < 20 * 20 && wary < 0; t++) {
+        for (const ev of w2.sim.step()) if (ev.type === 'hit' && struck < 0 && ids.has(ev.source)) struck = t;
+        if (watch.ai?.target != null && ids.has(watch.ai.target)) wary = t;
+      }
+    }
+    check('on a fresh world the watch goes for raiders on sight, before they strike anyone', made > 0 && wary >= 0 && (struck < 0 || wary <= struck), `wary at ${wary}, first blow at ${struck}`);
+  }
+}
 if (failures() > 0) throw new Error(`${failures()} raid check(s) failed`);

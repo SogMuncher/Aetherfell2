@@ -1,5 +1,5 @@
 // TOWN RECORDS: a raid, a killing, a defence and a lost errand change a place's record; quiet days mend it; it is saved and never sent to friends.
-import { purseOf } from '../src/sim/stores';
+import { purseOf, takeFrom, wealthOf } from '../src/sim/stores';
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
 import { raid } from '../src/sim/world';
@@ -8,6 +8,7 @@ import { SharedLogTracker } from '../src/net/messages';
 import { ticksPerHour } from '../src/content';
 import type { Entity, SimContext } from '../src/types';
 import { placeMood, placeNews } from '../src/sim/social/placeTalk';
+import { standingOf } from '../src/types';
 
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
@@ -45,7 +46,8 @@ if (v) {
     kill(raider);
   }
   run(sim, 2);
-  const s1 = b()?.standing ?? 0;
+  const mine = (): number => standingOf(b(), me.player?.name);
+  const s1 = mine();
   check('downing a raider there raises the party\'s standing', s1 > 0 && !!b()?.log.some((e) => e.what === 'defended' && e.by === me.player?.name), `standing ${s1.toFixed(2)}`);
   const seat = folk?.npc?.seat;
   // In daylight, beside another of its folk, so the killing is seen (sim/social/law.ts).
@@ -54,7 +56,7 @@ if (v) {
   if (folk && by) [folk.pos, folk.z] = [{ x: by.pos.x + 2, y: by.pos.y }, by.z];
   if (folk) kill(folk);
   run(sim, 3);
-  check('killing one of its folk in sight sinks it and empties a seat', (b()?.standing ?? 0) < s1 - 0.4 && seat !== undefined && !!b()?.empty.includes(seat), `standing ${b()?.standing.toFixed(2)}, empty ${b()?.empty.join(',')}`);
+  check('killing one of its folk in sight sinks it and empties a seat', mine() < s1 - 0.4 && seat !== undefined && !!b()?.empty.includes(seat), `standing ${mine().toFixed(2)}, empty ${b()?.empty.join(',')}`);
   // A lost errand is noted with where it happened.
   sim.state.queues.places.push({ place: l?.id ?? -1, what: 'lost', by: 'Tam', at: { x: 1, y: 2 }, realm: 'underworld' });
   run(sim, 1);
@@ -78,8 +80,27 @@ if (v) {
   const said = talker ? placeNews(ctx, talker, 0) : null;
   check('folk tell of the place\'s latest events', !!said && /moved|killed|lost|raiders/i.test(said), said ?? '');
   const bb = b();
-  if (bb) bb.standing = -0.9;
-  check('and say what the place thinks of the party', !!talker && placeMood(ctx, talker).length > 0, talker ? placeMood(ctx, talker) : '');
+  if (bb && me.player) bb.standing[me.player.name] = -0.9;
+  check('and say what the place thinks of the party', !!talker && placeMood(ctx, talker, me).length > 0, talker ? placeMood(ctx, talker, me) : '');
+  if (bb && talker?.npc) {
+    [bb.standing, bb.safety] = [{}, 1];
+    const at = talker.npc.locationId;
+    const T = CONTENT.talk.town;
+    const silver = (): number => purseOf(sim.state, CONTENT, at);
+    const full = silver();
+    const base = full / wealthOf(sim.state, CONTENT, at);
+    takeFrom(sim.state, CONTENT, at, CONTENT.rules.currency, full);
+    const poor = placeMood(ctx, talker, me).trim();
+    check('a place robbed of its silver is poorer, and its folk say times are lean', full > 0 && wealthOf(sim.state, CONTENT, at) === 0 && T.poor.includes(poor), `${full} silver: "${poor}"`);
+    sim.state.queues.places.push({ place: at, what: 'caravanTrade', by: 'Test train' });
+    for (let k = 0; k < 4; k++) sim.state.queues.places.push({ place: at, what: 'skyTrade', by: `Ship ${k}` });
+    run(sim, 2);
+    const back = silver();
+    if (back < base * T.rich) sim.state.queues.places.push({ place: at, what: 'paid', by: 'Test', pay: Math.ceil(base * T.rich - back) });
+    run(sim, 2);
+    const flush = placeMood(ctx, talker, me).trim();
+    check('trade silver flowing in makes it rich, and they say so', wealthOf(sim.state, CONTENT, at) >= T.rich && T.flush.includes(flush), `${back} -> ${silver()} of ${full}: "${flush}"`);
+  }
   // Kept with the land realm; nothing of it goes to friends.
   const pack = JSON.parse(JSON.stringify(realmPackOf(sim.state))) as { ledger?: { books: Record<string, unknown> } };
   check('the record is saved with the land', !!pack.ledger?.books[String(l?.id)]);

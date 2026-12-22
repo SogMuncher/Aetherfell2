@@ -76,14 +76,23 @@
   Sensing counts height and needs a clear line eye to eye (`matter.clearLine`: ground, walls, doors, 3D cells); an attacker
   is noticed anyway. Night eyesight and wildlife both ask `isDark` (content/day.ts): the underworld is always dark. In the dark
   how far someone is seen hangs on the light where they stand (`sim/lightAt.ts`, the same LightDefs the picture uses: held
-  torches, lamps, spells, burning bodies/ground/cells, the underworld lamp): sense × `nightSense` in the black, up to full sense
-  in full light; law and news witnesses the same (`witness.ts sightRange`, `law.dark`). Check `senseSmoke`.
+  torches, lamps, spells, burning bodies/ground/cells, the underworld lamp): `sight` × `dark` in the black, up to full in full light.
+  Every kind's senses are one row, `BrainDef.senses` (`SenseDef`: sight, dark, arc, behind, ears, trail, trailByEye, alarm),
+  read by `sim/sight.ts` (`sightTo`, `facingShare`): outside its arc it sees `behind` of the way (fading over `senses.edge`),
+  except someone it saw within `senses.keep` s (`ai.aware`), its target or attacker; law witnesses use the same facing.
+  `alarmOf` (rules.senses.alarm): a weapon out speaks a bark (`sawDrawn`), bleeding/burning also adds fear that `avoid` reads.
+  Check `senseSmoke`, `stealthSmoke`.
 - Hearing (`ecology/startle.ts`): each event type carries `rules.senses.loud` m (footsteps by speed, worn kg and ground sound,
   `senses.step`). `startle` brains bolt within their own `startle` m; brains with `heed` get `ai.heard` for a noise someone of
   another side made that they cannot see (steps only from those they dislike) and walk over (`heed`, not while on a job/errand/band/crew).
+  Reach is × the kind's `ears`, cut by each wall/shut door/ground tile on the line (`matter.muffle`, `senses.through` by material sound).
+- Trails (`sim/trails.ts`, `state.trails`, not saved): every walking body on ground that takes prints (`SurfaceDef.print`, the
+  drawing's rules in content/tracks.ts) leaves one per tile, fading over `TRACKS.life`. Behaviour `track` (`ai/tracking.ts`,
+  `ai.trail`) follows the freshest print of someone disliked within `senses.trail` m (by eye: only as far as light allows).
 - Pace (`content/pace.ts bodyPace`): one rule for player and AI (Athletics, swim, guard, wind-up, load past `carryLimit`, tow; `rules.pace`). Check `paceSmoke`.
 - `ecology/`: wildlife comes out of herds (`sim/herds.ts`, `state.herds`, saved): each `rules.herds.size` m stretch keeps a count per wild kind
   (`per` × the habitat's most at once, grows back in `regrow` days); spawns take from it (only where no traveller sees the spot,
+  Wild spawns roll their own dice (hash of tick, habitat row, traveller), so a new beast row never shifts the world's shared dice.
   else out at `herds.far`), wanderers going away give back, kills and far hunts (awayLife, errandScene quarry) thin it. Check `herdSmoke`.
   Factions remember what the party did; `clear`: stays that far outside places with villagers.
   Flyers (`actor.fly`: speed, climb, cruise height, spacing, flock radius; `ai/flocking.ts`): behaviour `flock` steers boids
@@ -96,7 +105,8 @@
 - Needs (`content/needs.ts`: NEEDS, ERRANDS; `sheet.needs` 0..1, people only): grow by the hour, raise the behaviours they
   `drive` (`wantOf` in `waysOf`), ease at routine place words (`at`, 'work' = first morning place; may pay/earn coin,
   `ecology/needs.ts`) and by `sate` effects on food. Behaviours `sate`, `seek`, `errand` (`ai/needsWays.ts`).
-- Traveller needs (`rules.travel`, `sim/world/travelNeeds.ts`; cold from `sim/world/feltCold.ts`, shared with the frost and breath pictures; check `needsSmoke`): only while the world switch `cheats.needs` is on (World cheats, Traveller needs; off by default). Each second hunger and rest grow by their NEEDS perDay and ease by the same `sate` (food, the bed); `chill.need` follows the land's chill with the numbers the frost on screen reads. Past a stage its `lasting` status goes on; statuses' `rest`/`mend` give `sheet.rested`/`mends`, read by `restStamina` and the heal effect. Never hurts; switched off, all of it is cleared.
+- Resting (`sim/rest.ts`, `rules.rest`, check `restSmoke`): Z lies down anywhere, E on a thing with `sleep` (a bed) lies down in it (a family's bed is still trespass, `used`). Each game hour lands the bed's `sleep.hourly` (else `rest.rough`) on the sleeper; you rise by your own keys, a blow, a foe within `near` coming for you (it also forbids lying down), a new day part once rest need is at most `rested`, or `most` hours. While every traveller in a world lies down, `main.ts` runs extra real sim steps each frame (`speed`, `budget` ms; host only, guests just watch); the view lies low and dims.
+- Needs felt (`rules.travel`, `sim/world/travelNeeds.ts`; cold from `sim/world/feltCold.ts`, shared with the frost and breath pictures; check `needsSmoke`): on for everyone unless the world cheat Pause needs (`cheats.noNeeds`) is set. Travellers' hunger and rest grow by NEEDS perDay each second and ease by the same `sate` (food, the bed); `chill.need` follows the land's chill. Folk (any lively body with `sheet.needs`) are staged the same way. Past a stage its `lasting` status goes on: `rest`/`mend` give `sheet.rested`/`mends`; the worst (starving, exhausted, freezing) also slow the feet and starving/freezing hurt with kind `want`, timed by the clock (lasting statuses' `every` run on `tick + id`). Eating/drinking channel by category (`rules.items.channel`/`doing`, an item's own `channel` wins); a blow breaks it off, a status's own ache (`EffectRequest.ache`: bleeding, starving) doesn't; food whose sated needs are all below `travel.full` is refused.
 - Life away (`world/awayLife.ts`, `rules.life`): each place sends needy folk on errands (journey along the road to a
   neighbour, hunt/trap in the wild for prey whose drops fit, delve down the nearest way down); far away they are never
   stepped, each stage ends by the clock (`errandWay.ts`), one roll settles a hunt or delve (loot, wounds, or `lost`: they
@@ -169,7 +179,7 @@
   effects from `content/cheats.ts` ZAPS, so creatures, tiles and 3D cells all react.
 
 - Town records (`sim/places/`, `types/places.ts`, rows in `content/places.ts`, `rules.places`): `state.ledger.books[locId]`
-  holds a land place's purse, safety, the party's standing there, empty seats and its last few events. Systems queue
+  holds a land place's purse, safety, each traveller's standing there (`standing[name]`, `standingOf`; a player's deed puts `share.of` of it on friends within `share.reach`), empty seats and its last few events. Systems queue
   `state.queues.places` notes (raids `RaidDef.note`, sky calls `VoyageDef.note`, lost errands, deaths and their killers,
   quests done); `placeSystem` applies them and mends safety/standing every `every` ticks. Made on first event, host
   only, saved with the land realm, never on the wire. A safe place gives an empty seat to a newcomer (`settle`: the seat
@@ -222,6 +232,7 @@
   A raid within a `wards` journey's range (patrol, hunt) still falls, and the band makes for it (`answer`): up close it
   treks to the nearest raider and its guards fight; `hunt` goes after a raider band
   within `reach` of home (`bandBroken` when caught). A `storms` sky journey sends its hands ashore on `ai.raid`.
+- Wealth (`wealthOf` in sim/stores.ts): silver in a place's stores / what they were `founded` with. Folk say lean/flush times (`talk.town`), newcomers settle times it (`rules.places.wealth`), `rich` journeys (raids) weigh by it. The watch offers a friend's fine to pay (`payFor`, row `paidFor`) or turns on a pointed-out friend (`pointOut`, row `pointed`).
 - Town law (`sim/social/law.ts`, `sim/witness.ts`, `sim/whose.ts`, `rules.law.crimes`, place rows `murdered/thieved/vandal/arson/trespass/fined/slain/paid/heard*`):
   one row per deed by what the law hears (`on`: kill its folk, take a thing with its `site`, break or burn its property,
   use a thing of its that `claims` a home, i.e. lie in its bed). Property: anything with `site` (chest/pantry/body spills keep

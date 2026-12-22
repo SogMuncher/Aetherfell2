@@ -85,6 +85,15 @@ for (const raised of [false, true]) {
   for (const who of ['raider', 'hexer']) {
     clear();
     const e = make(who, 10, 0);
+    e.angle = Math.PI; // facing the traveller: it sees what is ahead of it
+    // (One step first, so the world's lookup of who is where has it: its first look then finds you.)
+    const at = { x: e.pos.x, y: e.pos.y };
+    if (e.ai) Object.assign(e.ai, { think: 1e9, mode: 'idle', goal: null });
+    run(sim, 1);
+    e.pos = { ...at };
+    e.prev = { ...at };
+    e.angle = Math.PI;
+    if (e.ai) Object.assign(e.ai, { think: 0, mode: 'idle', goal: null, yaw: Math.PI });
     bag(e).inventory = [];
     if (who === 'raider') e.hp = e.maxHp * 0.3;
     else bag(e).castCooldown = 1e6;
@@ -103,6 +112,7 @@ for (const raised of [false, true]) {
   clear();
   const box = make('sarcophagus', 9, 0);
   const h = make('raider', 7, 1.5);
+  h.angle = Math.PI;
   bag(h).inventory = [];
   h.hp = h.maxHp * 0.3;
   let behind = 0;

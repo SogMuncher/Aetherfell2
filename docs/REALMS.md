@@ -68,6 +68,18 @@
   a corridor: traps); mounted things are felt onto a real wall face (`onWall`), never doorways or air; a spot another thing's body already covers is
   nudged 1.5 m or skipped (a chest never lands in a sarcophagus; `query.near` sees things made earlier the same tick).
   Locked doors: a tile with `lock {key, into}` (`lockedDoor`); the key (used up) turns it into `into`; ground and cells alike.
+  **Linked things** (one trait, `sim/effects/links.ts`): a thing with `ThingDef.linked` holds `Entity.link` (effect targets) and
+  `Entity.on`; switching it puts a `signal` effect on the queue for each target. `press` (plates: on while something of
+  `minMass` kg, by `weighs`: a body, a dropped or thrown stone, a heaved crate, lies within `reach`) and `pull` (levers,
+  loose stones: a hand, any blow, shove or spell force flips it). A door tile with `TileDef.linked` swings to a signal
+  (ground or whole cell leaf; a body in the way jams it); `stuck` = no hand moves it ('' = says nothing: hidden doors
+  `hiddenRock/Tomb/Vault` wear the wall's name and face but are timber, so a blow knocks hollow and they break or burn);
+  paths treat a shut stuck door as wall. Biomes place them by data: `doors.linked` rows (tile, share, deep, `by` = what
+  works it, `at: 'door'` = in the corridor beyond), `underFurnish.linkDoors` links one per door. Pictures `<sprite>On`. `linkSmoke.ts`.
+  **Depth and air**: scatter rows and habitats take `deep`/`shallow` (`tiles.depth`, 0 on the surface); deep rows add bigger
+  bands, covens and the blind `paleHunter` (brain `listener`: senses = short all-round touch, keen ears, follows prints by nose; faction `deep`);
+  lamps thin out deep; wolves only near cave mouths, rats in cellars. `UnderBiomeDef.air {heat, damp}` (else
+  `lattice.air`, warmer by `deep` at full depth) is the air below: `feltCold.landChill` reads it everywhere underground.
   **Depth** (`underDepth.ts`, `lattice.depth.far`): 0 at a place's stair down, 1 far from every one; read from the seed
   (`featureRoll` decides a place's population, so stairs are known unbuilt). Scatter and loot entries with `deep` need at
   least that depth (a placed thing keeps `Entity.deep` for its loot); doors lock more deep (`doors.lockedDeep`).

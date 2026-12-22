@@ -1,5 +1,5 @@
 import type { DressDef } from '../art';
-import type { FactionId, ItemId, SiteId, ThingId } from './ids';
+import type { FactionId, ItemId, MaterialId, SiteId, ThingId } from './ids';
 import type { ItemStack } from '../items';
 import type { AiMode } from '../entities';
 import type { Effect } from '../effects';
@@ -41,7 +41,11 @@ export interface TradeDef {
   /** Item categories or ids they like to buy: paid closer to value (they still buy anything). */
   favours?: readonly string[];
   /** Mends the worn weapon in your hands for a price. */
-  mend?: { label: string; price: number; done: string; broke: string };
+  /**
+   * Mends what you hold and wear of these `materials` (all, if none listed): each piece costs `price` x its share worn
+   * away x (1 + its value x `worth`). {price} in the label is the whole bill.
+   */
+  mend?: { label: string; price: number; done: string; broke: string; materials?: readonly MaterialId[]; worth?: number; whole?: string };
   /** Tends your body for a price: `use` lands on you like a draught; `whole` when there is nothing to tend. */
   /** Teaches the first of `recipes` you do not know for a price ({what}, {price} in the label). */
   teach?: { recipes: readonly string[]; label: string; price: number; done: string; broke: string; ask: { label: string; say: string } };
@@ -130,7 +134,7 @@ export interface TalkDef {
   refuseBelow: number;
   refuse: readonly string[];
   /** How folk speak of their own place's record (sim/places): under `afraid` safety they are uneasy; past `good`/`bad` standing they say what the place thinks of the party. */
-  town: { afraid: number; good: number; bad: number; uneasy: readonly string[]; liked: readonly string[]; hated: readonly string[] };
+  town: { afraid: number; good: number; bad: number; uneasy: readonly string[]; liked: readonly string[]; hated: readonly string[]; /** Wealth at or above / below which folk speak of good or lean times. */ rich: number; lean: number; flush: readonly string[]; poor: readonly string[] };
   /** Asked for news, people pass on a deed they know of: lines by deed ({doer}, {whom}, {place}, {when}); `when` = today, yesterday, earlier. */
   gossip: { lines: Readonly<Record<string, readonly string[]>>; mine: Readonly<Record<string, readonly string[]>>; when: readonly [string, string, string] };
   /** Small talk between folk: per subject the opener and the answer, warm (good) or put off (bad). */
@@ -150,7 +154,7 @@ export interface TalkDef {
    */
   /** Folk seeing to trouble in their place (sim/ai/tending.ts): said once on getting there; {name} the dead. */
   after: { douse: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[]; pray: readonly string[] };
-  law: { cry: Readonly<Record<string, readonly string[]>>; stop: readonly string[]; pay: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
+  law: { cry: Readonly<Record<string, readonly string[]>>; stop: readonly string[]; pay: string; payFor: string; point: string; paidFor: string; pointed: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
   trade: TradeRules;
 }
 

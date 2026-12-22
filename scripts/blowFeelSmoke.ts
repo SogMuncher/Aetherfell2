@@ -44,11 +44,13 @@ function blows(sim: Simulation, me: Entity, foe: Entity, push: number): number[]
       for (const ev of sim.step()) if (ev.type === 'hit' && ev.source === me.id && ev.target === foe.id) out.push(ev.damage);
       foe.kb = undefined;
       foe.vel.x = foe.vel.y = 0;
+      // (A dummy: the noise of the blows must not wake it to turn and fight back.)
+      if (foe.ai) Object.assign(foe.ai, { think: 1e9, mode: 'idle', goal: null });
+      for (const o of [...sim.state.entities.values()]) if (o !== foe && o.actor && !o.player && !o.npc) sim.state.entities.delete(o.id);
     }
   }
   return out;
 }
-const mean = (a: number[]): number => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
 
 for (const raised of [false, true]) {
   const where = raised ? 'on a 3D floor' : 'on the ground';
@@ -87,8 +89,9 @@ for (const raised of [false, true]) {
     me.z = me.prevZ = z;
     const foe = dummy(sim, 'wolf', me.pos.x + 1.6, me.pos.y, z, Math.PI);
     if (foe.ai) foe.ai.target = me.id;
-    const still = mean(blows(sim, me, foe, 0));
-    const rush = mean(blows(sim, me, foe, 6));
+    // (The hardest of each: a tap may land on the legs or the body, and how many of each is down to the dice.)
+    const still = Math.max(0, ...blows(sim, me, foe, 0));
+    const rush = Math.max(0, ...blows(sim, me, foe, 6));
     check(`running into a blow hits harder (${where})`, still > 0 && rush > still * 1.15, `${still.toFixed(1)} standing, ${rush.toFixed(1)} charging`);
   }
 

@@ -107,6 +107,11 @@ export interface MatterAccess {
   clearLine(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean;
   /** How far along the line from A to B is clear before something blocks it, 0..1 (1 = all the way), by the same test. */
   reach(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number;
+  /**
+   * Share of a sound at A that gets to B along the straight line: each wall, shut door or tile of ground in the way
+   * lets `through(stuff)` of it by (an open door is no wall). Stops counting once below `least`.
+   */
+  muffle(ax: number, ay: number, az: number, bx: number, by: number, bz: number, through: (stuff: TileInfo | null) => number, least: number): number;
   /** Where the middle of a spot stands in the world (a ship's cell is wherever the ship is now). */
   place(x: number, y: number, z: number): { x: number; y: number; z: number };
   /** The cell of the 3D layer at a point in space, if it holds something there (shapes count where they really fill). */

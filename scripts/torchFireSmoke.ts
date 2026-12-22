@@ -1,6 +1,6 @@
 // A burning torch in the hand: its blows light thatch and dry brush, water over it or a soaking puts it out, fire lights it again.
 import { check, failures, run, sheetOf, spawner, world } from './smokeKit';
-import { CONTENT, dirAngle, heldLight, itemDef, rainAt, thingDef, weaponStats } from '../src/content';
+import { CONTENT, airChill, dirAngle, heldLight, isNight, itemDef, rainAt, snowShare, thingDef, weaponStats } from '../src/content';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import { strikeSurface } from '../src/sim/melee/meleeSurface';
@@ -84,7 +84,9 @@ if (a) {
   for (let k = 0; k < 4000 && !wet; k++) {
     const px = x + (k % 60) * 97 - 2900;
     const py = y + Math.floor(k / 60) * 97 - 2900;
-    if (rainAt(CONTENT.sky, sim.state.weather, px, py, sim.tiles.ground(px, py)) > 0.7) wet = { x: Math.floor(px), y: Math.floor(py) };
+    // Rain, not snow: cold air there would drop snow, which wets far slower.
+    const snow = snowShare(airChill(sim.tiles.heat(px, py), isNight(CONTENT.rules.day, sim.state.weather.time) ? 1 : 0));
+    if (rainAt(CONTENT.sky, sim.state.weather, px, py, sim.tiles.ground(px, py)) > 0.7 && snow < 0.1) wet = { x: Math.floor(px), y: Math.floor(py) };
   }
   check('a downpour falls somewhere near (else this proves nothing)', !!wet);
   if (wet) {

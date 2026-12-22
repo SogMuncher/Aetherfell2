@@ -155,7 +155,9 @@ export class ViewModel {
     this.lastPitch = f.pitch;
     // A launcher is held and drawn its own way (content/viewmodel.ts `shoot`), never swung along an arc.
     const bow = item?.weapon?.shoots;
-    const rest = fromHand(bow ? vm.shoot.rest : a.guard ? vm.guard : vm.rest);
+    const ga = a.guardAngle;
+    const gp = a.guard && ga !== null && ga !== undefined ? { ...vm.guard, x: vm.guard.x + Math.cos(ga) * vm.guardSide.x, y: vm.guard.y - Math.sin(ga) * vm.guardSide.y, roll: vm.guard.roll + Math.cos(ga) * vm.guardSide.roll } : vm.guard;
+    const rest = fromHand(bow ? vm.shoot.rest : a.guard ? gp : vm.rest);
     let nockDraw = -1;
     const cur = this.cur ?? (this.cur = { ...rest });
     let shake = 0;

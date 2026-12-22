@@ -101,6 +101,8 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
     let replanned = false;
     for (let t = 0; t < 100 && !replanned; t++) {
       run(sim, 1);
+      // Only the wall may hold it: beasts wandering in from the land around are kept out.
+      for (const o of [...s.entities.values()]) if (o.actor && !o.npc && !o.player && Math.hypot(o.pos.x - wx, o.pos.y - wy) < 80) s.entities.delete(o.id);
       replanned = ai.goal !== goal;
     }
     check(`${layer}: a walker held fast against a wall (no way found) gives up that line and thinks again`, replanned);
@@ -143,7 +145,7 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
   s.weather.time = 0.3;
   const tr = folk(X, Y + 14, { role: 'trader', haunts: { home: { x: X, y: Y }, tavern: { x: X + 2, y: Y }, square: { x: X + 3, y: Y } } });
   const calm = hauntNow(CONTENT, s, tr);
-  s.ledger = { books: { ...(s.ledger?.books ?? {}), [tr.npc?.locationId ?? 0]: { safety: 0.2, standing: 0, empty: [], log: [], kept: 0 } } };
+  s.ledger = { books: { ...(s.ledger?.books ?? {}), [tr.npc?.locationId ?? 0]: { safety: 0.2, standing: {}, empty: [], log: [], kept: 0 } } };
   const shaken = hauntNow(CONTENT, s, tr);
   delete s.ledger.books[tr.npc?.locationId ?? 0];
   check('a town shaken by raids or killings keeps indoors by day', calm === 'square' && (shaken === 'tavern' || shaken === 'home'), `${calm} -> ${shaken}`);

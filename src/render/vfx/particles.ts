@@ -119,7 +119,11 @@ export class Particles implements FireSink, MoteSink, SpellSink {
           // Heavier, better-aimed blows throw more, and farther.
           const pw = e.power ?? 0;
           const more = 1 + (pw * 14 + Math.min(10, e.damage * 0.4)) / 8;
-          if (bloody) this.play(fx('blood'), e.x, e.y, e.z, more, 1 + pw * 0.8);
+          // Turned by hard plate: an edge or point skids off in sparks and less blood gets out.
+          const am = e.armour ? CONTENT.materials[e.armour] : undefined;
+          const plate = !!am && am.hardness >= CONTENT.rules.combat.surface.spark;
+          if (plate && e.kind !== 'blunt') this.play(fx('strikeSpark'), e.x, e.y, e.z, 1 + pw * 1.5, 1 + pw * 0.6);
+          if (bloody) this.play(fx('blood'), e.x, e.y, e.z, plate ? more * 0.5 : more, 1 + pw * 0.8);
           else this.play(fx('hitDust'), e.x, e.y, e.z, more, 1 + pw * 0.75);
           // A brand scatters embers whatever it hits.
           const src = state.entities.get(e.source);

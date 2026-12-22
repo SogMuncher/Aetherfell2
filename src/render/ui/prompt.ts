@@ -37,9 +37,12 @@ export function promptText(state: SimState, e: Entity): string {
   if (best) {
     const d = thingDef(CONTENT, best.def);
     const name = esc(thingName(best));
-    if (d.station) text = `<kbd>E</kbd> ${esc(d.station.text)}`;
+    if (d.linked?.pull !== undefined) text = `<kbd>E</kbd> ${esc(d.linked.pull)}`;
+    else if (d.linked?.press) text = `${aOr(name)} ${name}. It sinks under enough weight.`;
+    else if (d.station) text = `<kbd>E</kbd> ${esc(d.station.text)}`;
     else if (d.store) text = `<kbd>E</kbd> Open the ${name}`;
     else if (d.onJump) text = `Jump from the ${name} to be flung out and up`;
+    else if (d.sleep) text = `<kbd>E</kbd> Sleep in the ${name}`;
     else if (d.use) text = best.cooldown > 0 ? `${aOr(name)} ${name}` : `<kbd>E</kbd> Use the ${name}`;
     else if (d.talk) text = `<kbd>E</kbd> Talk to ${esc(best.npc?.name ?? name)}`;
     else if (d.container) {
