@@ -150,7 +150,8 @@ export interface RealmDef {
     hall: number;
     /** Under ways: paving by rank, a kerb along both sides, and a lamp on the wall about every `lamp.every` metres. */
     way: { widen: number; height: readonly number[]; floor?: readonly string[]; kerb?: string; lamp?: { thing: ThingId; every: number } };
-    water: { bank: number; height: number; rise: number; max: number; sink: number; depth: number };
+    /** `boats`: one left tied to nothing along about every `every` m of bank, `flood` of her full. */
+    water: { bank: number; height: number; rise: number; max: number; sink: number; depth: number; boats?: { thing: ThingId; every: number; flood: number } };
     /** Regions dug each their own way (content/underBiomes.ts), about `zone` metres across. */
     biomes?: Readonly<Record<string, UnderBiomeDef>>;
     zone?: number;

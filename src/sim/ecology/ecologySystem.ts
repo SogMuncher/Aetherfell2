@@ -137,7 +137,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
         [x, y] = [s.x + range(-s.r, s.r), s.y + range(-s.r, s.r)];
       }
       const sea = h.water ? waterAt(ctx, x, y) : null;
-      if (h.water && (!sea?.sea || sea.deep < h.water.depth[0] || sea.deep > h.water.depth[1])) continue;
+      if (h.water && (!sea || sea.sea === !!h.water.fresh || sea.deep < h.water.depth[0] || sea.deep > h.water.depth[1])) continue;
       const left = Math.floor(herdLeft(ctx, h.thing, x, y));
       if (left <= 0) continue;
       const kind = tiles.kind(x, y);

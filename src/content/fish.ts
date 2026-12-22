@@ -8,8 +8,10 @@ export const FISH: Record<ItemId, FishDef> = {
   cod: { water: 'sea', depth: [10, 200], common: 1.4, rain: 1.4, bait: { bare: 0.1, meat: 0.8, fish: 2 }, kg: [2, 11], fight: 0.6, stock: 40 },
   trout: { water: 'fresh', depth: [0.5, 4], common: 2.4, night: 0.5, rain: 1.6, bait: { bare: 0.5, grain: 0.7, meat: 1.4 }, kg: [0.4, 2.2], fight: 0.4, stock: 20 },
   pike: { water: 'fresh', depth: [1.5, 60], common: 0.8, bait: { bare: 0.05, meat: 0.6, fish: 2.4 }, kg: [2, 12], fight: 0.75, stock: 6 },
-  eel: { water: 'fresh', depth: [0.6, 60], common: 1.2, night: 3, bait: { bare: 0.2, meat: 1.5, fish: 1 }, kg: [0.5, 3], fight: 0.45, stock: 16 },
+  eel: { water: 'fresh', realms: ['overworld', 'underworld'], depth: [0.6, 60], common: 1.2, night: 3, bait: { bare: 0.2, meat: 1.5, fish: 1 }, kg: [0.5, 3], fight: 0.45, stock: 16 },
   sturgeon: { water: 'fresh', depth: [3, 60], common: 0.12, night: 1.5, bait: { bare: 0, meat: 1, fish: 1.5 }, kg: [15, 60], fight: 1, stock: 1 },
+  // Blind and white, in the rivers under the land: it feels for whatever stirs, so even a bare hook draws it.
+  cavefish: { water: 'fresh', realms: ['underworld'], depth: [0.6, 20], common: 2.2, bait: { bare: 0.9, meat: 1.3, fish: 0.8, grain: 0.5 }, kg: [0.3, 1.6], fight: 0.2, stock: 26 },
 };
 
 export const FISHING: FishingRules = {
@@ -45,6 +47,7 @@ export const FISH_ITEMS: Record<ItemId, ItemDef> = {
   pike: raw('Pike', 3, 10, 0x5e6e3a, [16, 28, 0.7], 1.35),
   eel: raw('Eel', 0.9, 5, 0x3e4436, [10, 18, 0.45], 1.1),
   sturgeon: raw('Sturgeon', 12, 60, 0x6a6a66, [26, 40, 1], 1.7),
+  cavefish: raw('Blind cavefish', 0.8, 6, 0xe6d8cc, [10, 18, 0.4], 0.85),
   // Over a fire any fish makes a meal; dried on a rack two make one light ration that heals little but fills well.
   roastFish: food('Roast fish', 0.6, 7, 0x8a5a2a, [17, 28, 0.55]),
   stockfish: food('Stockfish', 0.15, 6, 0xc8b48a, [4, 16, 0.6], { look: { form: 'fish', size: 0.8 } }),

@@ -68,7 +68,7 @@ export const REALMS: Record<RealmId, RealmDef> = {
       corridor: 4,
       hall: 7,
       way: { widen: 1, height: [4, 6, 9], floor: ['gravel', 'setts', 'greatPaving'], kerb: 'kerb', lamp: { thing: 'wallTorch', every: 14 } },
-      water: { bank: 3, height: 6, rise: 0.4, max: 18, sink: 0.35, depth: 2.4 },
+      water: { bank: 3, height: 6, rise: 0.4, max: 18, sink: 0.35, depth: 2.4, boats: { thing: 'rowboat', every: 420, flood: 0.55 } },
       biomes: UNDER_BIOMES,
       zone: 112,
       streams: { scale: 150, width: 0.012, share: 0.45 },

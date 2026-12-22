@@ -1,9 +1,11 @@
 // Fish as data: what swims where, when it bites and on what, how it schools and how hard it fights; and a line in the water
-import type { ItemId } from './defs';
+import type { ItemId, RealmId } from './defs';
 
 /** One kind of fish, by the item it is once caught (content/fish.ts). */
 export interface FishDef {
   water: 'sea' | 'fresh';
+  /** The realms whose water it lives in (default: the surface alone). */
+  realms?: readonly RealmId[];
   /** Water it keeps to, shallowest and deepest (m). */
   depth: readonly [number, number];
   /** How readily it takes, against the others there. */

@@ -1,4 +1,4 @@
-// Life in the sea: seals on the beaches, sharks in warm water, the serpent of the haunted stretches, and what they leave behind
+// Life in the sea and the dark rivers under the land: seals on the beaches, sharks in warm water, the serpent of the haunted stretches, and what they leave behind
 import { Tile } from '../types';
 import type { ArtDef, ArtId, ArtPart, BrainDef, BrainId, HabitatDef, ItemDef, ItemId, LootDef, RecipeDef, ThingDef, ThingId, Vec3 } from '../types';
 import { natural } from './creatures';
@@ -48,6 +48,21 @@ export const SEA_CREATURES: Record<ThingId, ThingDef> = {
     voice: 'bellow',
     bleeds: true,
   },
+  /** Waits on the bed of the rivers under the land. A light over the water brings it up under the boat that carries it. */
+  candlejaw: {
+    name: 'candlejaw',
+    body: { radius: 0.6, height: 0.9, mass: 420, solid: true },
+    material: 'flesh',
+    health: { hp: 160, armor: 1 },
+    faction: 'brine',
+    actor: { motion: 'swimmer', speed: 0.4, weapon: natural('Needle teeth', 15, 'pierce', 1.9, { push: 1 }), swim: { speed: 1.8, dash: 5.5, turn: 1.9, climb: 2, room: 1.3, depth: [0.2, 1.2], breath: 40, rear: 0.7 } },
+    brain: 'lampRiser',
+    onDestroy: { loot: 'candlejaw' },
+    despawn: 150,
+    sprite: 'candlejaw',
+    light: { r: 0.42, g: 0.86, b: 0.8, radius: 4, flicker: 0.1 },
+    bleeds: true,
+  },
 };
 
 export const SEA_BRAINS: Record<BrainId, BrainDef> = {
@@ -87,6 +102,18 @@ export const SEA_BRAINS: Record<BrainId, BrainDef> = {
       { do: 'prowl', roam: 110 },
     ],
   },
+  /** Candlejaws: a dark boat rowed softly goes over them; a lit one does not. Meat over the side keeps one busy. */
+  lampRiser: {
+    senses: { sight: 14, dark: 1, arc: 2.6, behind: 0.7, ears: 1.2, trail: 0, alarm: 0 },
+    hate: -0.3,
+    behaviours: [
+      { do: 'retreat', below: 0.35, distance: 40 },
+      { do: 'feed', within: 30, eats: 2, sated: 90 },
+      { do: 'ram', within: 55, sight: 0.05, noise: 0.15, glow: 0.8, rest: 14 },
+      { do: 'hunt', growl: 0, sated: 120, spares: true, upTo: 1.4, blood: 60 },
+      { do: 'prowl', roam: 40 },
+    ],
+  },
 };
 
 export const SEA_HABITATS: HabitatDef[] = [
@@ -97,6 +124,7 @@ export const SEA_HABITATS: HabitatDef[] = [
   // Sharks come in with the warm months.
   { thing: 'shark', tiles: [], water: { depth: [2.2, 90] }, seasons: { summer: 1.6, spring: 1, autumn: 0.8, winter: 0.2 }, day: 1, night: 2, group: [1, 1], nightGroup: [1, 2], haunts: { share: 0.4, size: 512, stock: 2, regrow: 12 } },
   { thing: 'seaSerpent', tiles: [], water: { depth: [6, 400] }, day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], haunts: { share: 0.14, size: 768, stock: 1, regrow: 40 }, wrecks: 6 },
+  { thing: 'candlejaw', realm: 'underworld', tiles: [], water: { depth: [1.4, 40], fresh: true }, day: 2, night: 2, group: [1, 1], nightGroup: [1, 1], haunts: { share: 0.6, size: 256, stock: 2, regrow: 14 } },
 ];
 
 const food = (name: string, weight: number, value: number, tint: number, heal: number, stamina: number, fills: number, more: Partial<ItemDef> = {}): ItemDef => ({
@@ -110,13 +138,22 @@ export const SEA_ITEMS: Record<ItemId, ItemDef> = {
   roastSeaMeat: food('Roast sea meat', 1.4, 12, 0x5a3420, 32, 48, 0.95, { look: { form: 'haunch' } }),
   // Fat off a seal or a shark: a slick lump that beasts of the sea come to, or lamp oil once it has been over a fire.
   blubber: food('Blubber', 1.5, 9, 0xe8d8b8, 2, 10, 0.35, { look: { form: 'lump' } }),
+  candlejawMeat: food('Candlejaw meat', 1.8, 9, 0xe0d4d0, 14, 26, 0.6, { tags: ['meat'] }),
   sealPelt: { name: 'Seal pelt', category: 'material', tags: ['hide'], grade: 0.7, weight: 2, value: 18, tint: 0x6e7478 },
   sharkSkin: { name: 'Shark skin', category: 'material', tags: ['hide'], grade: 0.55, weight: 2.2, value: 16, tint: 0x5e6e7a },
   serpentHide: { name: 'Serpent hide', category: 'material', tags: ['hide'], grade: 1.3, weight: 3, value: 70, tint: 0x2e6a62 },
+  candlejawSkin: { name: 'Candlejaw skin', category: 'material', tags: ['hide'], grade: 0.8, weight: 2.4, value: 26, tint: 0xc8bcc4 },
+  candlejawLure: { name: 'Candlejaw lure', category: 'material', weight: 0.4, value: 30, tint: 0x8ae0d0, look: { form: 'lump', glow: 0x6ad8c8 } },
+  // It never burns down, lights no fires and shines on under water; it draws what a flame draws.
+  coldTorch: {
+    name: 'Cold torch', category: 'weapon', weight: 0.9, value: 45, tint: 0x8ae0d0, look: { form: 'torch', glow: 0x6ad8c8 }, light: { r: 0.42, g: 0.86, b: 0.8, radius: 7, flicker: 0.05, flame: false }, durability: 60, material: 'wood',
+    weapon: { ...natural('Cold torch', 5, 'blunt', 1.8, { push: 0.8 }), speed: 0.95 },
+  },
   serpentTooth: { name: 'Serpent tooth', category: 'material', weight: 0.8, value: 55, tint: 0xe6e0cc, look: { form: 'horn' } },
 };
 
 export const SEA_LOOT: Record<string, LootDef> = {
+  candlejaw: { entries: [{ item: 'candlejawLure', min: 1, max: 1, chance: 1 }, { item: 'candlejawMeat', min: 2, max: 3, chance: 1 }, { item: 'candlejawSkin', min: 1, max: 2, chance: 1 }] },
   seal: { entries: [{ item: 'sealMeat', min: 1, max: 2, chance: 1 }, { item: 'blubber', min: 1, max: 3, chance: 1 }, { item: 'sealPelt', min: 1, max: 1, chance: 1 }] },
   shark: { entries: [{ item: 'sharkMeat', min: 2, max: 3, chance: 1 }, { item: 'blubber', min: 1, max: 1, chance: 0.6 }, { item: 'sharkSkin', min: 1, max: 2, chance: 1 }] },
   // Its belly holds what it took off the boats before yours.
@@ -124,6 +161,8 @@ export const SEA_LOOT: Record<string, LootDef> = {
 };
 
 export const SEA_RECIPES: Record<string, RecipeDef> = {
+  roastCandlejaw: { name: 'Roast candlejaw', takes: [{ item: 'candlejawMeat', count: 1 }], makes: { item: 'roastSeaMeat' }, heat: true, skill: 'craft', seconds: 6 },
+  coldTorch: { name: 'Cold torch', takes: [{ item: 'candlejawLure', count: 1 }, { item: 'plank', count: 1 }, { tag: 'fibre', count: 2 }], makes: { item: 'coldTorch' }, skill: 'craft', seconds: 5 },
   roastSeal: { name: 'Roast seal', takes: [{ item: 'sealMeat', count: 1 }], makes: { item: 'roastSeaMeat' }, heat: true, skill: 'craft', seconds: 6 },
   roastShark: { name: 'Roast shark', takes: [{ item: 'sharkMeat', count: 1 }], makes: { item: 'roastSeaMeat' }, heat: true, skill: 'craft', seconds: 6 },
   roastSerpent: { name: 'Roast serpent', takes: [{ item: 'serpentMeat', count: 1 }], makes: { item: 'roastSeaMeat', count: 3 }, heat: true, skill: 'craft', seconds: 9 },
@@ -181,6 +220,31 @@ export const SEA_ART: Record<ArtId, ArtDef> = {
     attack: { lean: 10, lunge: 0.45 },
     build: { tall: [0.9, 1.1], wide: [0.9, 1.2] },
     vary: 0.08,
+  },
+  candlejaw: {
+    ppm: 20,
+    parts: [
+      { id: 'body', shape: 'ball', at: v(0, 0.45, 0), size: v(0.8, 0.36, 0.34), color: 'coat', surface: 'skin' },
+      { parent: 'body', shape: 'ball', at: v(0.05, 0.33, 0), size: v(0.72, 0.27, 0.3), color: 'belly', surface: 'skin' },
+      { parent: 'body', shape: 'cone', at: v(-0.15, 0.78, 0), size: v(0.4, 0.4, 0.03), tilt: -30, color: 'fin', surface: 'leaves' },
+      { parent: 'body', shape: 'cone', at: v(0.2, 0.28, 0.3), size: v(0.16, 0.42, 0.03), tilt: -30, roll: -115, color: 'fin', surface: 'leaves', mirror: true },
+      { id: 'tail', parent: 'body', shape: 'ball', at: v(-0.95, 0.44, 0), size: v(0.5, 0.14, 0.09), pivot: v(-0.6, 0.44, 0), color: 'coat', surface: 'skin', idle: 6, stride: { swing: 9, phase: 0.2 } },
+      { parent: 'tail', shape: 'cone', at: v(-1.4, 0.46, 0), size: v(0.4, 0.5, 0.025), tilt: -90, color: 'fin', surface: 'leaves' },
+      { id: 'head', parent: 'body', shape: 'ball', at: v(0.75, 0.52, 0), size: v(0.42, 0.32, 0.34), pivot: v(0.5, 0.45, 0), color: 'coat', surface: 'skin', act: 'neck' },
+      { parent: 'head', shape: 'box', at: v(0.98, 0.42, 0), size: v(0.3, 0.12, 0.27), color: 'maw' },
+      { parent: 'head', shape: 'box', at: v(1, 0.27, 0), size: v(0.36, 0.06, 0.28), tilt: 12, color: 'belly', surface: 'skin' },
+      { parent: 'head', shape: 'cone', at: v(1.22, 0.42, 0.12), size: v(0.03, 0.22, 0.03), color: 'teeth', surface: 'shell', mirror: true },
+      { parent: 'head', shape: 'cone', at: v(1.02, 0.42, 0.24), size: v(0.03, 0.2, 0.03), color: 'teeth', surface: 'shell', mirror: true },
+      { parent: 'head', shape: 'cone', at: v(1.12, 0.5, 0.2), size: v(0.025, 0.15, 0.025), tilt: 180, color: 'teeth', surface: 'shell', mirror: true },
+      { parent: 'head', shape: 'ball', at: v(0.92, 0.7, 0.24), size: v(0.05, 0.05, 0.03), color: 'eye', surface: 'smooth', mirror: true },
+      { id: 'rod', parent: 'head', shape: 'ball', at: v(0.98, 1.02, 0), size: v(0.05, 0.36, 0.05), tilt: 38, pivot: v(0.75, 0.8, 0), color: 'fin', surface: 'skin', idle: 8 },
+      { parent: 'rod', shape: 'ball', at: v(1.18, 1.26, 0), size: v(0.09, 0.09, 0.09), color: 'lure', surface: 'glow' },
+    ],
+    colors: { coat: ['#c8bcc4', '#b8b0b8', '#d0c0bc'], belly: ['#ece2de', '#e0d6d8'], fin: ['#a8707c', '#8e6a80'], maw: ['#7a2430'], teeth: ['#f0ecdc'], eye: ['#e8f0f0'], lure: ['#8af0e0', '#a0f0c8'] },
+    gait: { stride: 2.4, bounce: 0, sway: 5 },
+    attack: { lean: 10, lunge: 0.6 },
+    build: { tall: [0.9, 1.15], wide: [0.9, 1.15] },
+    vary: 0.06,
   },
   seaSerpent: {
     ppm: 13,

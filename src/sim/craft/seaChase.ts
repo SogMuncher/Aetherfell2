@@ -2,6 +2,7 @@
 import type { Entity, Group, JourneyDef, SimContext } from '../../types';
 import { addItem } from '../../types';
 import { fillText, thingDef } from '../../content';
+import { foul } from '../adrift';
 import { aboard, offHull } from '../hullRoom';
 import { hullLight, litSight } from '../lightAt';
 import { tellAboard } from './floating';
@@ -15,6 +16,8 @@ const GLANCE = 170;
 const LOST = 380;
 /** The share of that a ship showing no light is seen from after dark: shutter the lamps and slip away. */
 const UNLIT = 0.3;
+/** And the share left in the thickest rain: steer into a squall and be gone. */
+const RAIN = 0.35;
 /** Ticks she keeps up a chase, and a fight once she has hold. */
 const CHASE = 3600;
 const FIGHT = 2400;
@@ -26,7 +29,7 @@ const HAND = 3.2;
 const preys = (ctx: SimContext, f: Group): JourneyDef | undefined => ctx.content.groups[f.kind]?.journeys.map((id) => ctx.content.journeys[id]).find((j) => j?.to === 'prey');
 
 /** How far off a robber makes her out now, of `m` metres by day. */
-const seen = (ctx: SimContext, q: Entity, m: number): number => m * litSight(UNLIT, hullLight(ctx, q));
+const seen = (ctx: SimContext, q: Entity, m: number): number => m * litSight(UNLIT, hullLight(ctx, q)) * (1 - (1 - RAIN) * foul(ctx, q.pos));
 
 const groupOf = (ctx: SimContext, q: Entity): Group | undefined => ctx.state.groups?.list.find((g) => g.live?.[0] === q.id);
 
@@ -98,7 +101,7 @@ export function hunt(ctx: SimContext, f: Group, ship: Entity, hands: readonly En
   const had = c.course?.by === undefined ? undefined : state.entities.get(c.course.by);
   let q = had && (held === had.id || (far(had) < seen(ctx, had, LOST) && fair(ctx, had, j, players))) ? had : undefined;
   if (had && !q) {
-    if (far(had) < LOST) tellAboard(ctx, had, fillText(ctx.content.talk.sea.slipped, { ship: thingDef(ctx.content, ship.def).name }));
+    if (far(had) < LOST) tellAboard(ctx, had, fillText(ctx.content.talk.sea[foul(ctx, had.pos) > 0.4 ? 'squall' : 'slipped'], { ship: thingDef(ctx.content, ship.def).name }));
     leave(f, ship);
     return false;
   }

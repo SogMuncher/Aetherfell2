@@ -18,7 +18,7 @@ export function fitOut(ctx: SimContext, e: Entity, cd: CraftDef): void {
   const a = freeSlot(ctx, e);
   const yaw = e.angle;
   const z = e.z;
-  e.craft = { anchor: a, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null, ...(e.craft?.moor ? { moor: e.craft.moor } : {}) };
+  e.craft = { anchor: a, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null, ...(e.craft?.moor ? { moor: e.craft.moor } : {}), ...(e.craft?.flood ? { flood: e.craft.flood } : {}) };
   const vol = ctx.state.volume;
   // The slot may have held a bigger ship once: clear room for the biggest kind there is, whole bricks of it (no two slots share one).
   const [lo, hi] = slotRoom(ctx.content);

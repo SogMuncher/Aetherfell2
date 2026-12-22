@@ -271,8 +271,8 @@ export interface LootDef {
 export interface HabitatDef {
   /** Which realm it lives in (default: the surface). */
   realm?: RealmId;
-  /** Lives in (or over) the sea, where it is this deep, not on `tiles`; `shoal`: only where a shoal runs. */
-  water?: { depth: [number, number]; shoal?: true };
+  /** Lives in (or over) the sea, where it is this deep, not on `tiles`; `shoal`: only where a shoal runs; `fresh`: in rivers and lakes, not the sea. */
+  water?: { depth: [number, number]; shoal?: true; fresh?: true };
   /** Rare: only this share of the stretches `size` m across hold any, `stock` of them, grown back over `regrow` days (else as `rules.herds`). */
   haunts?: { share: number; size: number; stock: number; regrow: number };
   /** Where one lives, ships far from anyone are this many times likelier not to come home. */

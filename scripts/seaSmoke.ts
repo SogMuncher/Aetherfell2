@@ -1,6 +1,7 @@
 // The living sea: fishers net and land a catch, merchants tie up and trade, sea wolves chase, board and rob, raiders come up the beach, and a boat left behind goes back to its record with its hold
 import { check, failures } from './smokeKit';
 import { atSea } from './seaKit';
+import { foul } from '../src/sim/adrift';
 import { handsOf } from '../src/sim/craft/company';
 import { heldFast } from '../src/sim/craft/grapnel';
 import { hunt } from '../src/sim/craft/seaChase';
@@ -137,6 +138,12 @@ const clear = (): void => {
     check('showing no light, she slips a hunter in the dark', !looks() && !looks());
     s.weather.time = 0.5;
     check('by day no shutter hides her', looks());
+    const drift = s.weather.drift;
+    s.weather.hold = 1;
+    for (let i = 0; i < 60 && foul(ctx, a.pos) < 0.95; i++) s.weather.drift = { x: i * 900, y: 0 };
+    check('a squall hides her even by day', !looks() && !looks(), `rain ${foul(ctx, a.pos).toFixed(2)}`);
+    delete s.weather.hold;
+    s.weather.drift = drift;
   } else check('two ships out at night', false, `${!!a} ${!!b} ${!!lamp}`);
   s.weather.time = day;
   clear();

@@ -4,6 +4,8 @@ import { TICK_RATE } from '../types';
 import { hash3 } from '../content';
 
 /** The row of a kind so rare that few stretches hold any, if it has one. */
+const SURFACE: readonly RealmId[] = ['overworld'];
+
 const rowOf = (ctx: SimContext, thing: ThingId, realm: RealmId): HabitatDef | undefined => ctx.content.habitats.find((h) => h.haunts && h.thing === thing && (h.realm ?? 'overworld') === realm);
 
 function keyOf(ctx: SimContext, thing: ThingId, x: number, y: number, realm: RealmId): string {
@@ -14,7 +16,7 @@ function keyOf(ctx: SimContext, thing: ThingId, x: number, y: number, realm: Rea
 /** How many a full stretch holds: the most that ever hang about a traveller at once, `per` times over. */
 function fullOf(ctx: SimContext, thing: ThingId, realm: RealmId, x: number, y: number): number {
   const school = ctx.content.fish[thing];
-  if (school) return realm === 'overworld' ? school.stock : 0;
+  if (school) return (school.realms ?? SURFACE).includes(realm) ? school.stock : 0;
   const rare = rowOf(ctx, thing, realm)?.haunts;
   if (rare) return hash3(ctx.state.seed + 661, Math.floor(x / rare.size), Math.floor(y / rare.size), thing.length * 31 + thing.charCodeAt(0)) < rare.share ? rare.stock : 0;
   let most = 0;
