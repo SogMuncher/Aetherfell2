@@ -2,7 +2,7 @@ import { type Entity, type Location, type PlannedStructure, type SimContext, typ
 import { REGION_SIZE, type SiteLayout, greatAround, siteInRegion, siteName, siteSpot, siteStep, spotRadius } from './sites';
 import type { Terrain } from './terrain';
 import type { WorldTiles } from './worldTiles';
-import { populate, raise, refill } from './worldPopulate';
+import { fieldsNow, populate, raise, refill } from './worldPopulate';
 import { furnishHalls } from './underFurnish';
 import { sleepFarPlaces } from './placeSleep';
 import { awayLife } from './awayLife';
@@ -154,7 +154,10 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
         // Buildings go up first, a few every tick; people and things move in once they stand.
         // Below the land a place is only its own buildings, fallen (`under.ruin`), and whoever lives in them (`under.folk`).
         if (!site || (!landed && ruin <= 0) || raise(ctx, loc, site.plan, ruin, who?.pos)) {
-          if (!site || !folk || populate(ctx, loc, site, undefined, !landed)) loc.populated = true;
+          if (!site || !folk || populate(ctx, loc, site, undefined, !landed)) {
+            loc.populated = true;
+            if (landed) fieldsNow(ctx, loc);
+          }
         }
       }
       // Folk a save left out come back as the party comes near their homes.

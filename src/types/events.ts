@@ -73,6 +73,8 @@ export type SimEvent =
   /** A linked thing was switched (a lever thrown, a plate pressed or let up). */
   | { type: 'switched'; entity: number; x: number; y: number; on: boolean }
   | { type: 'froze'; x: number; y: number; z?: number }
+  /** Something bears more than it easily can and groans under it, `strain` 0..1 of what breaks it. */
+  | { type: 'strain'; x: number; y: number; tile: number; strain: number }
   | { type: 'thawed'; x: number; y: number; z?: number }
   | { type: 'shatter'; entity: number; x: number; y: number; /** Height of its middle where it broke (m). */ z: number }
   /** A recipe was finished (sim/rpg/crafting.ts). */

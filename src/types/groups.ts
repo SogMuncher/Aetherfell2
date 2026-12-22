@@ -107,6 +107,8 @@ export interface GroupDef {
   size?: readonly [number, number];
   /** Metres a second far off; absent: its ship's full speed times rules.groups.ship.pace. */
   pace?: number;
+  /** Air colder than this (warmth 0..1) keeps them by their home: no road is taken till it eases. */
+  winters?: number;
   /** How fast each need grows, per game hour (0..1). */
   needs: Readonly<Record<string, number>>;
   journeys: readonly string[];

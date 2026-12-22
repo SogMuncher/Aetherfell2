@@ -6,8 +6,12 @@ export const YEAR: YearDef = {
   start: 0.115,
   warm: { up: 0.14, down: 0.38, lag: 0.125 },
   light: 0.3,
+  /** How much more (summer) or less (winter) readily living growth burns. */
+  dry: 0.45,
   wet: { swing: 0.05, summer: 0.04 },
   lie: { from: 0.23, full: 0.13, ragged: 0.07, patch: 9 },
+  ice: { from: 0.24, out: 0.12, reach: 6, flow: 0.5, ragged: 0.03, patch: 7, hard: 0.1 },
+  flood: { at: 0.09, width: 0.14, more: 0.6 },
   early: { mid: 0.5, by: 0.25 },
   seasons: [
     { id: 'spring', name: 'spring', from: 0 },
@@ -102,6 +106,14 @@ export const TURNS: Readonly<Record<string, readonly TurnKey[]>> = {
     { at: 0.55, tint: [1, 1, 1], keep: 1 },
     { at: 0.68, tint: [1, 1, 1], keep: 0.6 },
     { at: 0.8, tint: [0.8, 0.8, 0.8], keep: 0 },
+  ],
+  // The fields: `keep` is how much of the crop stands ripe.
+  crop: [
+    { at: 0.24, tint: [1, 1, 1], keep: 0 },
+    { at: 0.36, tint: [1, 1, 1], keep: 0.5 },
+    { at: 0.52, tint: [1, 1, 1], keep: 1 },
+    { at: 0.68, tint: [1, 1, 1], keep: 1 },
+    { at: 0.78, tint: [1, 1, 1], keep: 0 },
   ],
   // Fallen leaves on the ground under broadleaved woods: here `tint` is their own colour, `keep` how thick they lie.
   litter: [

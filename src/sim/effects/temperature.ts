@@ -58,8 +58,11 @@ function settle(ctx: SimContext, x: number, y: number, z: number, by?: number, l
   }
   if (t < rule.thaws) return;
   if (frozenIn(ctx, x, y, z) > 0) thawSpot(ctx, x, y, z, ctx.content.rules.frost.fade);
-  if (inf.meltsInto !== undefined) melt(ctx, x, y, z);
+  if (inf.meltsInto !== undefined && !(t <= 0 && holds(ctx, x, y, z))) melt(ctx, x, y, z);
 }
+
+/** The season's own ice stays until something warms it, however mild the last chill grew. */
+const holds = (ctx: SimContext, x: number, y: number, z: number): boolean => z === GROUND_Z && ctx.tiles.ice(x, y) > 0;
 
 /** Warm and cold spots settle back toward their surroundings, reacting as they pass each mark. */
 export function settleTemperatures(ctx: SimContext): void {
@@ -85,7 +88,7 @@ export function settleTemperatures(ctx: SimContext): void {
     // Keep the spot (at 0) while it still has frost or ice to give back.
     state.temp.set(key, next);
     settle(ctx, x, y, z);
-    if (next === 0 && frozenIn(ctx, x, y, z) === 0 && matter.info(x, y, z)?.meltsInto === undefined) state.temp.delete(key);
+    if (next === 0 && frozenIn(ctx, x, y, z) === 0 && (matter.info(x, y, z)?.meltsInto === undefined || holds(ctx, x, y, z))) state.temp.delete(key);
   }
 }
 

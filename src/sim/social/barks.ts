@@ -1,6 +1,6 @@
 // Barks: talkers blurt out a line when their brain changes plan or something happens to or near them (lines are data)
 import type { AiData, Content, Entity, SimContext, SimSystem } from '../../types';
-import { feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, pressing, thingDef } from '../../content';
+import { feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, pressing, seasonOf, thingDef } from '../../content';
 import { alarmOf, sensesOf } from '../sight';
 import { sees } from '../witness';
 import { warnOf } from './placeTalk';
@@ -91,6 +91,9 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
       case 'froze':
         around(ev.x, ev.y, () => 'froze');
         break;
+      case 'strain':
+        around(ev.x, ev.y, () => 'thinIce');
+        break;
       case 'doused':
         around(ev.x, ev.y, () => 'doused');
         break;
@@ -150,10 +153,22 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
         const word = warnOf(ctx, e, p);
         if (word) utter(ctx, e, word);
         else say(e, night && linesFor(content, e, 'greetNight') ? 'greetNight' : 'greet', p);
-      } else if (e.ai.mode === 'idle' || e.ai.mode === 'wander') say(e, night && linesFor(content, e, 'idleNight') ? 'idleNight' : 'idle');
+      } else if (e.ai.mode === 'idle' || e.ai.mode === 'wander') say(e, idleMoment(ctx, e, night));
     }
   }
 };
+
+/** What an idle moment is about: often the season (the next one, once it is near), by night the night. */
+function idleMoment(ctx: SimContext, e: Entity, night: boolean): string {
+  const w = ctx.state.weather;
+  if (ctx.content.realms[ctx.state.realm]?.sky !== false && dice(ctx.state.tick, e.id, 61) < 0.45) {
+    const now = seasonOf(w).id;
+    const soon = seasonOf({ day: w.day + 1.5, time: w.time }).id;
+    const m = soon !== now ? `before.${soon}` : `season.${now}`;
+    if (linesFor(ctx.content, e, m)) return m;
+  }
+  return night && linesFor(ctx.content, e, 'idleNight') ? 'idleNight' : 'idle';
+}
 
 function barksOf(c: Content, e: Entity): string | undefined {
   return thingDef(c, e.def).speech?.barks;

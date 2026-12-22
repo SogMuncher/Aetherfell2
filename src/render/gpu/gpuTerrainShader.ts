@@ -1,5 +1,5 @@
 // The GPU terrain's shaders: a fixed grid displaced by height textures, each cell's picture, water, states and fog.
-import { STATE_SHADER } from './gpuStates';
+import { BARED, FROST, STATE_SHADER } from './gpuStates';
 import { CANOPY_SHADER, GPU_CANOPY } from './gpuCanopy';
 import { GPU_WATER, WATER_SHADER } from './gpuWater';
 import { TERRAIN_PICTURE } from './gpuTerrainPicture';
@@ -8,7 +8,7 @@ import { SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
 import { MOSS_SHADER } from './gpuMoss';
 import { YEAR_SHADER } from './gpuYear';
 import { turnRow } from '../../content/yearClock';
-import { TURNS, TURN_IDS } from '../../content/year';
+import { TURNS, TURN_IDS, YEAR } from '../../content/year';
 
 /** Kinds of growth that lose their leaves, a bit per row of the year's picture. */
 const SHEDS = TURN_IDS.reduce((n, id) => n | (TURNS[id]?.some((k) => k.keep === 0) ? 1 << turnRow(id) : 0), 0);
@@ -23,7 +23,7 @@ const VS = (V: number): string => `#version 300 es
 uniform mat4 uVP; uniform sampler2D uH; uniform sampler2D uC; uniform vec3 uEye; uniform vec2 uCanopy; uniform vec2 uLift; uniform vec2 uOrigin; uniform float uCell; uniform float uSink;
 ${YEAR_SHADER}
 ${WATER_SHADER}
-out float vLand; out float vWood; out vec3 vPos; out vec3 vCol; out float vCov; out vec2 vFlow; out float vRush; flat out ivec2 vCell;
+out float vLand; out float vWood; out vec3 vPos; out vec3 vCol; out float vCov; out vec2 vFlow; out float vRush; out float vHold; flat out ivec2 vCell;
 void main(){
   int i = gl_VertexID % ${V}; int j = gl_VertexID / ${V};
   vec4 hc = texelFetch(uH, ivec2(i, j), 0);
@@ -42,11 +42,15 @@ void main(){
   // Both triangles of cell (i, j) end on its corner (i, j + 1), the provoking vertex whose flat values they take, so
   // every pixel knows its triangle's cell exactly, even on a steep bank face standing over a cell edge.
   vCell = ivec2(i, max(j - 1, 0));
-  vec3 fl = waterFlow(uH, uC, ivec2(i, j), uCell); vFlow = fl.xy; vRush = fl.z;
+  vec3 fl = waterFlow(uH, uC, ivec2(i, j), uCell); vHold = 1.0;
+  float froze = 0.0;
+  if (cc.a > 0.99 && vLand + uYear.y < ${(YEAR.ice.from + YEAR.ice.ragged).toFixed(3)}) { vHold = yrHold(waterBank(uC, ivec2(i, j), uCell, ${YEAR.ice.reach.toFixed(1)}), length(fl.xy)); froze = smoothstep(0.0, 0.1, yrIce(xy, vLand, vHold)); }
+  else if (vLand + uYear.y < ${(YEAR.ice.from + YEAR.ice.ragged).toFixed(3)}) vHold = yrHold(0.0, 0.0);
+  float melt = yrFlood(); vFlow = fl.xy * melt; vRush = min(1.0, fl.z * melt);
   // Only a corner with water on all four cells heaves with waves and ripples: one on the shore stays put with its bank.
   ivec2 w0 = max(ivec2(i, j) - 1, ivec2(0));
   bool inner = cc.a > 0.99 && texelFetch(uC, ivec2(w0.x, j), 0).a > 0.99 && texelFetch(uC, ivec2(i, w0.y), 0).a > 0.99 && texelFetch(uC, w0, 0).a > 0.99;
-  if (inner) h += waterLift(xy, vFlow, dd); // rivers run downhill, steep water rushes; waves (gpuWater)
+  if (inner) h += waterLift(xy, vFlow, dd) * (1.0 - froze); // rivers run downhill, steep water rushes; waves (gpuWater)
   vec3 p = vec3(xy, h);
   vPos = p; gl_Position = uVP * vec4(p, 1.0);
 }`;
@@ -63,7 +67,7 @@ uniform vec3 uEye; uniform vec3 uFog; uniform float uFogDist;
 uniform vec4 uHole; uniform usampler2D uCode; uniform vec2 uOrigin; uniform float uCell; uniform float uTexOn; uniform vec2 uTexFade;
 uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay; uniform vec2 uFarFilm;
 uniform sampler2D uC;
-in float vLand; in float vWood; in vec3 vPos; in vec3 vCol; in float vCov; in vec2 vFlow; in float vRush; flat in ivec2 vCell; layout(location = 0) out vec4 o;
+in float vLand; in float vWood; in vec3 vPos; in vec3 vCol; in float vCov; in vec2 vFlow; in float vRush; in float vHold; flat in ivec2 vCell; layout(location = 0) out vec4 o;
 float vA; // this pixel's cell: water (1) or glow, set first in main (terrainPicture reads it)
 ${TERRAIN_PICTURE}
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -99,13 +103,27 @@ void main(){
   if (vCov > 0.0) base = canopyShade(base, vCol, vCov), lie *= 1.0 - 0.45 * vCov;
   // Lit later, per pixel, by the one light pass (gpuLight.ts): here only what it is, what glows, and the fog.
   vec3 glow = vec3(0.0);
-  float foam = 0.0;
+  float foam = 0.0, frozen = 0.0;
   if (vA > 0.99) { // far water mirrors like near water; waves, ripples, rain rings; rushing water churns white and dull
     foam = max(waterFoam(vPos.xy, vFlow, vRush, px), splashFoam(vPos.xy, px));
     base *= waterTint(vPos.xy, vFlow, px);
     if (uTexOn > 0.5) base = waterStains(base, (vPos.xy + waterSway(vPos.xy) * 6.0 - uOrigin) / uCell); // blood clouding the water
     surfShine = max(surfShine, uFarFilm.y) * (1.0 - foam * 0.85);
     n = normalize(mix(waterNormal(vPos.xy, vFlow, d, uRainWet, px), vec3(0.0, 0.0, 1.0), foam * 0.6));
+    // The season's ice: thin is dark and clear with the water moving under it, thick is pale; where weight has strained it, white cracks run.
+    vec2 tx = (floor(vPos.xy * 16.0) + 0.5) / 16.0;
+    float full = yrIce(tx, vLand, vHold), worn = uTexOn > 0.5 ? texelFetch(uState, ivec3(vCell, ${BARED >> 2}), 0)[${BARED & 3}] : 0.0;
+    frozen = smoothstep(0.0, 0.04, full - worn);
+    if (frozen > 0.0) {
+      float k = full - worn;
+      vec3 sheet = base; float was = surfShine; surfShine = 0.0; vec3 none = vec3(0.0);
+      sheet = stBlend(sheet, ${FROST}, 1.0, vPos.xy * 16.0, 0.0, 0.0, none);
+      base = mix(base, sheet, frozen * mix(0.4, 1.0, smoothstep(0.1, 0.8, k)));
+      surfShine = mix(was, surfShine, frozen);
+      float vein = min(abs(yrNoise(tx * 1.7, 71) - 0.5), abs(yrNoise(tx * 3.9, 72) - 0.5) * 1.6);
+      base = mix(base, vec3(0.86, 0.93, 0.98), frozen * 0.8 * (1.0 - smoothstep(0.0, 0.02 + 0.09 * worn, vein)) * smoothstep(0.0, 0.15, worn));
+      n = normalize(mix(n, vec3(0.0, 0.0, 1.0), frozen)); foam *= 1.0 - frozen;
+    }
   }
   else if (uTexOn < 0.5) base = rainStates(base, vPos.xy * 16.0, uRainWet, lie); // far land gets wet in the rain too
   // Near a cell edge a texel takes the neighbour's states (fire, soot, wet) by the picture's edge rule, dithered, so a
@@ -131,7 +149,7 @@ void main(){
   vec3 emit = base * glow + moss;
   if (vA > 0.99) {
     float glint = d < 900.0 && h2(floor(vPos.xy * 0.5 + vec2(floor(uTime * 2.0), 0.0))) > 0.992 ? (1.4 * uDay + 0.3) * 0.31 : 0.0;
-    base = mix(base * 0.75 + uHorizon * 0.25 + glint, vec3(${GPU_WATER.foam.join(', ')}), foam); // a quarter sky, lit like the ground; foam white
+    float sky = 0.25 * (1.0 - 0.7 * frozen); base = mix(base * (1.0 - sky) + uHorizon * sky + glint * (1.0 - frozen), vec3(${GPU_WATER.foam.join(', ')}), foam); // a quarter sky, lit like the ground; foam white
   } else {
     float g = texelFetch(uC, sc, 0).a; // a water neighbour lends no glow
     if (g > 0.0 && g <= 0.99) emit += vec3(0.9, 0.38, 0.09) * g * 2.0 * (0.75 + 0.25 * sin(uTime * 9.0 + vPos.x * 0.7 + vPos.y * 0.3));

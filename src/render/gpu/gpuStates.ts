@@ -12,7 +12,8 @@ import { MATTER_STATES } from '../../content/matterStates';
 
 /** The state the season lays by itself, and the one that says how much of it is cleared. */
 const SEASON = SHOWN_STATES.findIndex((s) => MATTER_STATES[s].season);
-const BARED = SHOWN_STATES.findIndex((s) => MATTER_STATES[s].bares);
+export const FROST = SHOWN_STATES.indexOf('frost');
+export const BARED = SHOWN_STATES.findIndex((s) => MATTER_STATES[s].bares);
 
 export { STATE_COUNT, STATE_LAYERS };
 

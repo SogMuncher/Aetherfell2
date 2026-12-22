@@ -105,8 +105,8 @@ export interface TalkDef {
   /** Asked for news, people pass on a deed they know of: lines by deed ({doer}, {whom}, {place}, {when}); `when` = today, yesterday, earlier. */
   gossip: { lines: Readonly<Record<string, readonly string[]>>; mine: Readonly<Record<string, readonly string[]>>; when: readonly [string, string, string] };
   /** Small talk between folk: per subject the opener and the answer, warm (good) or put off (bad). */
-  /** Small-talk subjects: lines to raise it and to answer well or badly; `weight` how often it comes up (default 1), `roles` only these jobs raise it. */
-  small: Readonly<Record<string, { ask: readonly string[]; good: readonly string[]; bad: readonly string[]; weight?: number; roles?: readonly string[] }>>;
+  /** Small-talk subjects: lines to raise it and to answer well or badly; `weight` how often it comes up (default 1), `roles` only these jobs raise it, `season` only then. */
+  small: Readonly<Record<string, { ask: readonly string[]; good: readonly string[]; bad: readonly string[]; weight?: number; roles?: readonly string[]; season?: string }>>;
   /** Hiring folk into the party: option labels ({fee}) and their answers. */
   /** Trading with a friend (sim/social/friendTrade.ts). */
   friend: { open: string; given: string; offered: string; gone: string; turned: string; done: string; role: string; take: string; decline: string; farewell: string };

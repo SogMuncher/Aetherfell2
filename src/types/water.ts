@@ -15,8 +15,10 @@ const ease = (a: number, b: number, x: number): number => {
   return t * t * (3 - 2 * t);
 };
 
+type Waters = Pick<ReadonlyTiles, 'waterLevel' | 'ground' | 'info' | 'flood'>;
+
 /** The open, unfrozen water surface here, or NaN. */
-function surfaceAt(tiles: ReadonlyTiles, x: number, y: number): number {
+function surfaceAt(tiles: Waters, x: number, y: number): number {
   const lvl = tiles.waterLevel(x, y);
   if (tiles.ground(x, y) >= lvl) return Number.NaN;
   const info = tiles.info(x, y);
@@ -33,7 +35,7 @@ function lean(hi: number, lo: number, h0: number, k: number): number {
 
 const RING: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]];
 /** About how far (m) the bank is, looked for in 1 m rings out to `reach` (the terrain shader looks the same way). */
-function bankDistance(tiles: ReadonlyTiles, reach: number, x: number, y: number): number {
+function bankDistance(tiles: Waters, reach: number, x: number, y: number): number {
   for (let s = 1; s <= reach; s++) for (const [dx, dy] of RING) if (Number.isNaN(surfaceAt(tiles, x + dx * s, y + dy * s))) return s - 0.5;
   return reach;
 }
@@ -44,7 +46,7 @@ function bankDistance(tiles: ReadonlyTiles, reach: number, x: number, y: number)
  * lakes are level and still, a river runs at `speed`, its steep stretches rush white and faster; near the bank
  * (`bank` m) it slows and calms.
  */
-export function waterCurrent(tiles: ReadonlyTiles, c: CurrentRules, x: number, y: number, out: Current): boolean {
+export function waterCurrent(tiles: Waters, c: CurrentRules, x: number, y: number, out: Current): boolean {
   out.x = out.y = out.rush = out.drop = 0;
   const h0 = surfaceAt(tiles, x, y);
   if (Number.isNaN(h0)) return false;
@@ -55,8 +57,10 @@ export function waterCurrent(tiles: ReadonlyTiles, c: CurrentRules, x: number, y
   if (m < 1e-5) return true;
   out.drop = m;
   const near = ease(0, c.bank, bankDistance(tiles, c.bank, x, y));
-  out.rush = ease(c.rush[0], c.rush[1], m) * near;
-  const v = (c.speed * ease(c.steep[0], c.steep[1], m) * (1 + out.rush * (c.rushSpeed - 1)) * near) / m;
+  const flood = tiles.flood();
+  const rush = ease(c.rush[0], c.rush[1], m) * near;
+  out.rush = Math.min(1, rush * flood);
+  const v = (flood * c.speed * ease(c.steep[0], c.steep[1], m) * (1 + rush * (c.rushSpeed - 1)) * near) / m;
   out.x = -dx * v;
   out.y = -dy * v;
   return true;

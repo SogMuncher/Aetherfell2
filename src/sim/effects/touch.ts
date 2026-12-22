@@ -1,6 +1,6 @@
 // What bodies get from what they stand in or on: one data-driven pass over ground tiles and 3D cells alike
 import { type Entity, GROUND_Z, type SimContext, type TouchDef, spotKey } from '../../types';
-import { airChill, isNight, rainAt, snowShare, thingDef } from '../../content';
+import { YEAR, airChill, isNight, rainAt, snowShare, thingDef } from '../../content';
 import { heldMeets } from '../heldReact';
 
 /**
@@ -57,7 +57,8 @@ function amount(ctx: SimContext, e: Entity, spot: { x: number; y: number; z: num
     const snow = snowShare(airChill(tiles.heat(e.pos.x, e.pos.y), isNight(ctx.content.rules.day, state.weather) ? 1 : 0));
     return rainAt(ctx.content.sky, state.weather, e.pos.x, e.pos.y, e.z) * (1 - 0.75 * snow);
   }
-  if (row.from === 'water') {
+  if (row.from === 'icy' && tiles.heat(e.pos.x, e.pos.y) > YEAR.ice.from) return 0;
+  if (row.from === 'water' || row.from === 'icy') {
     // Wading: water standing above the ground here (not ice), or a cell of liquid.
     if (spot && spot.z !== GROUND_Z) return matter.info(spot.x, spot.y, spot.z)?.liquid ? 1 : 0;
     const surf = tiles.waterLevel(e.pos.x, e.pos.y);

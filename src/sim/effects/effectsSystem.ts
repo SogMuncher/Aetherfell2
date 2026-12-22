@@ -3,6 +3,7 @@ import { applyToEntity } from './entityEffects';
 import { applyToSpot, mendWear, touchesMatter } from './spotEffects';
 import { settleTemperatures } from './temperature';
 import { touchBodies } from './touch';
+import { bearIce } from './iceLoad';
 import { thingDef } from '../../content';
 
 
@@ -19,6 +20,7 @@ import { thingDef } from '../../content';
 export const effectsSystem: SimSystem = (ctx: SimContext) => {
   const { state } = ctx;
   touchBodies(ctx);
+  bearIce(ctx);
   // Applying effects can cause more (a barrel bursts into oil, a dying torch drops its flame).
   // Run a few rounds so chains land this tick; anything left over waits for the next one.
   for (let round = 0; round < 4 && state.queues.effects.length > 0; round++) {

@@ -266,6 +266,8 @@ export interface HabitatDef {
   clear?: number;
   /** Scales how many hang around by the biome where they would turn up (deer thick in woods, boar rare on the steppe). */
   biomes?: BiomeWeights;
+  /** Scales how many are about by season (content/year.ts ids; 1 where left out, 0 = none: asleep in its den, flown south). */
+  seasons?: Readonly<Record<string, number>>;
   /** Below ground: only at least this deep, or only shallower than `shallow` (0..1: far from any way out). */
   deep?: number;
   shallow?: number;

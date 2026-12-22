@@ -133,7 +133,7 @@ if (l) {
     let looker: Entity | undefined;
     let close = false;
     runSay(20 * 30, () => {
-      looker ??= folk().find((e) => e.ai?.tend?.job === 'look');
+      looker ??= folk().find((e) => e.ai?.tend?.job === 'look' && Math.hypot(e.ai.tend.x - r.pos.x, e.ai.tend.y - r.pos.y) < 6);
       if (looker) close ||= Math.hypot(looker.pos.x - r.pos.x, looker.pos.y - r.pos.y) < A.look.near + 1.5;
       return close;
     });

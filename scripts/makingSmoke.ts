@@ -224,12 +224,12 @@ for (const raised of [false, true]) {
   run(sim, 1, { craft: recipe });
   check(`asking again mid-work keeps the progress${where}`, (me.actor?.working?.t ?? 0) > t, `${t} -> ${me.actor?.working?.t ?? 0}`);
   run(sim, 120);
-  const has = bag.filter((s) => s.id === made).reduce((n, s) => n + s.count, 0);
+  const has = bag.filter((s) => s.id.split('^')[0] === made).reduce((n, s) => n + s.count, 0);
   check(`${recipe} made from what was gathered${where}`, has >= 1 && !me.actor?.working, JSON.stringify(bag));
   const back = Simulation.fromSave(sim.save());
   const pid = back?.state.players['local'];
   const again = pid !== undefined ? back?.state.entities.get(pid) : undefined;
-  const kept = again?.actor?.inventory.filter((s) => s.id === made).reduce((n, s) => n + s.count, 0) ?? 0;
+  const kept = again?.actor?.inventory.filter((s) => s.id.split('^')[0] === made).reduce((n, s) => n + s.count, 0) ?? 0;
   check(`a save keeps the recipe and what was made${where}`, kept === has && !!again?.actor?.sheet.known?.includes(recipe), `${kept} of ${has}`);
 }
 

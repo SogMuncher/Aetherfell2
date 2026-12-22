@@ -1,6 +1,7 @@
 import type { Effect, Entity, SimContext, SimSystem, ThingDef } from '../../types';
 import { GROUND_Z, TICK_RATE, bagOf, bindTo, countItem, packKey, removeItem, unpackSpot } from '../../types';
-import { aName, isNight, itemDef, rainAt, rollLoot, soakAt, thingDef, weighs } from '../../content';
+import { aName, growthDry, isNight, itemDef, rainAt, rollLoot, soakAt, thingDef, weighs } from '../../content';
+import { SURFACES } from '../../content/surfaces';
 import { settleFilms } from './films';
 import { usePortal, walkWays } from './portal';
 import { openWater, splash } from '../splash';
@@ -94,6 +95,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
     // A fire with little fuel left spreads less.
     const left = oil > 0 ? 1 : Math.max(rule.dying, Math.min(1, matter.get('fuel', x, y, z) / Math.max(1, inf.fuel)));
     const heat = Math.min(1, fire / 160) * (oil > 0 ? 2.2 : 1) * left;
+    const tinder = growthDry(state.weather);
     matter.forNeighbours(x, y, z, (nx, ny, nz, w) => {
       const n = matter.info(nx, ny, nz);
       if (!n) return;
@@ -105,7 +107,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       const flat = Math.hypot(dx, dy);
       const along = flat > 0 ? (dx * wux + dy * wuy) / flat : 0;
       const windF = Math.max(0.12, 1 + along * windSpeed * 0.28);
-      const p = (n.flammability + (nOil > 0 ? 0.9 : 0)) * rule.spread * heat * windF * w;
+      const p = (n.flammability * (SURFACES[n.floor]?.turn ? tinder : 1) + (nOil > 0 ? 0.9 : 0)) * rule.spread * heat * windF * w;
       if (rng.chance(p)) heatSpot(nx, ny, nz, state.lit?.get(key));
     });
     // Strong wind lifts burning motes far ahead of the fire front.

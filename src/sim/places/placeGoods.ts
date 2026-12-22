@@ -1,7 +1,7 @@
 // Town stores caught up for time nobody saw (work's yield in, food eaten, racks filled), notes moving goods and silver, and quests put
 import type { Content, Entity, ItemStack, Ledger, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
 import { addItem, removeItem, countKind, plainest, ungraded } from '../../types';
-import { fits, itemDef, ticksPerHour } from '../../content';
+import { fits, harvest, itemDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { foodIn, isFood, storeNear, storesOf, takeFrom, wantsOf, type PlaceWants } from '../stores';
 import { putQuests } from './placeQuests';
@@ -67,11 +67,11 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
   const r = makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x165667b1) ^ Math.imul(store.id + 1, 0x2c1b3c6d) ^ state.tick) | 0 });
   // Whole portions only: what a day's work makes, rounded by a roll.
   const some = (n: number): number => Math.floor(n) + (r.chance(n - Math.floor(n)) ? 1 : 0);
-  // Burnt or reaped rows not yet sown again cut what the fields bring in.
-  const bare = Math.max(0, 1 - sowing(content, b) * G.field);
+  // The fields bring in what the season has ripe; burnt or reaped rows not yet sown again cut it.
+  const fields = Math.max(0, 1 - sowing(content, b) * G.field) * harvest(state.weather);
   for (const f of w.folk) {
     const role = f.npc ? content.roles[f.npc.role] : undefined;
-    for (const y of role?.yields ?? []) put(goods, y.id, some(y.count * days * (role?.fields ? bare : 1)));
+    for (const y of role?.yields ?? []) put(goods, y.id, some(y.count * days * (role?.fields ? fields : 1)));
   }
   // Those who make to order make food and wares the store is short of from what it holds, `keep` a day each (a baker's bread from its grain).
   for (const f of w.folk) {
