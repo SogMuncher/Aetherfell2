@@ -135,7 +135,18 @@ if (l && v) {
     if (cut.scores?.[0]) cut.scores[0].met = -1e6;
     go(cut.pos.x + 12, cut.pos.y);
     const true1 = (t: string): boolean => t.includes('Tester') && t.includes(cut.scores?.[0]?.marks[0]?.place ?? '-');
-    for (let i = 0; i < 100 && !said.some(true1); i++) run(sim, 2);
+    // Just the two of them: whoever else is about (a ship's crew ashore, the watch) would pick the fight for them.
+    const alone = (): void => {
+      for (const e of [...sim.state.entities.values()]) {
+        if (!e.actor || e === me || e === cut || Math.hypot(e.pos.x - cut.pos.x, e.pos.y - cut.pos.y) > 45) continue;
+        if (e.npc?.locationId === l.id) e.pos = { ...e.npc.home };
+        else sim.state.entities.delete(e.id);
+      }
+    };
+    for (let i = 0; i < 100 && !said.some(true1); i++) {
+      alone();
+      run(sim, 2);
+    }
     check('they say what was done to them, and where', said.some(true1), said.join(' / ').slice(0, 200));
 
     // They move on: cold ash and a paper where they slept, that says where they went.

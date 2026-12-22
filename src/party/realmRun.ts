@@ -1,5 +1,7 @@
 // A friend running one realm for a split party: hosts the players there and keeps the party's save host told (shared news, copies)
-import type { Command, Departure, JournalEntry, RealmId, SimEvent } from '../types';
+import type { Command, Departure, JournalEntry, RealmId, SimEvent, WeatherState } from '../types';
+import { TICK_RATE } from '../types';
+import { CONTENT } from '../content';
 import { NetSession, type CoopTimes } from '../net';
 import { PREFIX } from '../net/peerSetup';
 import type { Meeting, Road } from '../net/roads';
@@ -8,6 +10,7 @@ import { RealmCopyWriter, squeezeCopy } from '../sim/persistence/realmMirror';
 import { packRealm, readRealmPack, stateFromPack } from '../sim/persistence/realmPack';
 import { type IdGrant, SharedOutbox, grantLeft, useGrant } from '../sim/shared';
 import { CarriedRoad, sendParty } from './carried';
+import { NEAR_CLOCK, type RealmRest, RestPace, awakeIn } from './partyRest';
 import { type PartyMsg, SOON, asBytes, isPartyMessage } from './partyMessages';
 
 /** A copy of the realm goes to the save host this often (ticks) at most, when the last one has gone. */
@@ -83,6 +86,11 @@ export class RealmRun {
   private copyGap = COPY_TICKS;
   private here = '';
   private readonly carried = new Map<string, CarriedRoad>();
+  /** Our realm's fast steps of sleep, and what the save host last said of the other realms'. */
+  readonly pace = new RestPace();
+  private others: RealmRest = { awake: ['a friend'], ran: 0 };
+  /** Steps at the usual pace: what goes out by the tick goes no faster while the world runs fast. */
+  private beat = COPY_TICKS;
   /** The save host's journal as last sent (records carry only its new lines). */
   private hostJournal: JournalEntry[];
 
@@ -129,6 +137,7 @@ export class RealmRun {
         // After a lost road: everything the host may have missed, again.
         if (this.outbox.pending().length) sendParty(road, { k: 'news', realm: this.realm, turn: this.turn, news: [...this.outbox.pending()] });
         this.here = '';
+        this.pace.again();
         this.restart();
         this.flush();
       });
@@ -155,7 +164,10 @@ export class RealmRun {
       this.hostJournal = [...this.hostJournal.slice(0, m.journalFrom), ...m.record.journal];
       const fresh = this.outbox.rebase(state, { ...m.record, journal: this.hostJournal }, m.seen);
       if (fresh) this.tell({ k: 'news', realm: this.realm, turn: this.turn, news: [fresh] });
-      state.weather = m.weather;
+      this.setClock(m.weather);
+    } else if (m.k === 'nap') {
+      this.others = { awake: m.awake, ran: m.ran };
+      this.pace.follow(m.ran);
     } else if (m.k === 'grant') {
       this.grant = m.grant;
       this.asked = false;
@@ -176,6 +188,19 @@ export class RealmRun {
       this.send({ k: 'given', realm: this.realm, turn: this.turn, pack: packRealm(this.sim.state) });
       this.letGo();
     } else if (m.k === 'via') this.via(m);
+  }
+
+  /** The other realms' sleep, as one. */
+  restElsewhere(): RealmRest[] {
+    return [this.party?.open ? this.others : { awake: ['a friend'], ran: this.pace.ran }];
+  }
+
+  /** The party's weather; its hour too, unless ours is only a little further on (we slept a few steps more). */
+  private setClock(w: WeatherState): void {
+    const { weather } = this.sim.state;
+    const ahead = weather.day + weather.time - (w.day + w.time);
+    const near = NEAR_CLOCK / (CONTENT.rules.day.minutes * 60 * TICK_RATE);
+    this.sim.state.weather = ahead > 0 && ahead < near ? { ...w, day: weather.day, time: weather.time } : w;
   }
 
   /** We play our own character here once it is in the realm (it may come in after us, with travellers on their way). */
@@ -265,7 +290,8 @@ export class RealmRun {
   }
 
   /** After each step of our realm (with what it made): news, who is here, the copy, ids. */
-  after(events: readonly SimEvent[]): void {
+  after(events: readonly SimEvent[], fast = false): void {
+    if (!fast) this.beat++;
     const state = this.sim.state;
     for (const dep of this.sim.takeDepartures()) if (!this.done) this.crossed(dep);
     this.writer.heard(state, events);
@@ -282,23 +308,25 @@ export class RealmRun {
       this.asked = true;
       this.tell({ k: 'low', realm: this.realm, turn: this.turn });
     }
-    this.copy(state.tick);
+    const rest = { awake: awakeIn(state), ran: this.pace.ran };
+    if (this.pace.news(rest)) this.tell({ k: 'rest', realm: this.realm, turn: this.turn, ...rest });
+    this.copy(this.beat);
   }
 
   /** The copy a piece at a time (`COPY_BURST`); a new copy once the last has gone and `COPY_TICKS` have passed. */
-  private copy(tick: number): void {
+  private copy(beat: number): void {
     const party = this.party;
     if (!party) return;
     if (this.piece < this.pieces.length) {
-      if (!party.hasRoom() || tick - this.pieceAt < PIECE_TICKS) return;
-      this.pieceAt = tick;
+      if (!party.hasRoom() || beat - this.pieceAt < PIECE_TICKS) return;
+      this.pieceAt = beat;
       const bytes = this.pieces[this.piece];
       if (bytes) this.tell({ k: 'copy', realm: this.realm, turn: this.turn, n: this.copyN, i: this.piece, of: this.pieces.length, bytes });
       this.piece++;
       return;
     }
-    if (this.squeezing || tick - this.copyAt < this.copyGap) return;
-    this.copyAt = tick;
+    if (this.squeezing || beat - this.copyAt < this.copyGap) return;
+    this.copyAt = beat;
     const take = this.writer.take(this.sim.state);
     this.squeezing = true;
     const round = this.round;

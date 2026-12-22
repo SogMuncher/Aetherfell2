@@ -172,7 +172,7 @@ export const RULES: RulesDef = {
   current: { steep: [0.0002, 0.006], speed: 1.3, rush: [0.03, 0.2], rushSpeed: 3.5, grip: 50, spray: { tries: 240, reach: 24 }, bank: 3 },
   sites: { fill: 180, keep: 280, stage: 360, gather: 70, warm: 1000, hearts: 8000 },
   chunks: { keep: 7, ahead: 4, rows: 32, lead: 4 },
-  riding: { trot: 0.55, gallop: 1, tire: 24, skill: 0.08, keep: 6, reach: 2.8, xp: 0.4, eye: 0.72, feed: { heal: 14, wind: 60, trust: 0.45, calm: 6, last: 0.8 } },
+  riding: { trot: 0.55, gallop: 1, tire: 24, skill: 0.08, keep: 6, reach: 2.8, xp: 0.4, eye: 0.72, feed: { heal: 14, wind: 60, trust: 0.45, calm: 6, last: 0.8 }, own: { up: 20, down: 6, fetch: 30, mine: 'That is my horse! Get down!', grudge: -0.7 } },
   hire: { base: 4, perLevel: 0.6, days: 3, regard: 0.4, most: 2, perCharisma: 3, unpaid: 2, sour: 0.15 },
   awake: 200,
   lod: { pace: [[32, 1], [64, 2], [120, 4], [200, 8]], rest: 8, paths: 2000 },
@@ -240,7 +240,7 @@ export const RULES: RulesDef = {
     every: 20, answer: 40,
     douse: { near: 2.4, reach: 2, crew: 3, soak: 1 },
     look: { near: 2, ticks: 60 },
-    bury: { dig: 200, grave: 'grave', out: 5, row: 6, gap: 1.8, most: 8, on: ['grass', 'brush', 'snow', 'sand', 'mud', 'sedge', 'peat', 'ash'] },
+    bury: { dig: 200, grave: 'grave', out: 5, row: 6, gap: 1.8, most: 8, on: ['grass', 'brush', 'snow', 'sand', 'mud', 'sedge', 'peat', 'ash', 'caveFloor'] },
     loose: 7, missing: 8, mend: { per: 2, work: 100, most: 120, cost: { wood: 'plank', ironWood: 'plank', grass: 'plank', stone: 'roughStone', clay: 'brick', earth: 'grain' } },
   },
   groups: {

@@ -1,5 +1,6 @@
 // Which realm a place number belongs to: every realm numbers its places from 0, so a person's home, its record and the land's places are asked for here
 import type { Content, Entity, Location, PlaceBook, PlaceNote, RealmId, SimContext, SimState } from '../types';
+import { newBook } from '../types';
 import { fileAway } from './world/placeSleep';
 import { emptyRealm } from './world/realms';
 
@@ -18,18 +19,36 @@ export function bookAt(state: SimState, c: Content, realm: RealmId, place: numbe
   return realm === landRealm(c) ? state.ledger?.books[place] : placesOf(state, realm)[place]?.book;
 }
 
+/** Whether a place has folk of its own in the party's realm: a town of the land, or a fallen one below with dwellers in it. */
+export const livedIn = (state: SimState, c: Content, l: Location): boolean => l.id >= 0 && (state.realm === landRealm(c) ? !!c.sites[l.kind]?.villagers?.length : !!c.sites[l.kind]?.under?.folk);
+
+/** The record of a place of the party's realm, made on first need. */
+export function bookHere(state: SimState, c: Content, l: Location): PlaceBook {
+  if (state.realm === landRealm(c)) return ((state.ledger ??= { books: {} }).books[l.id] ??= newBook(state.tick));
+  return (l.book ??= newBook(state.tick));
+}
+
+/** Every record kept in the party's realm, by place. */
+export function booksHere(state: SimState, c: Content): [number, PlaceBook][] {
+  if (state.realm === landRealm(c)) return Object.entries(state.ledger?.books ?? {}).map(([id, b]) => [Number(id), b]);
+  return state.locations.flatMap((l): [number, PlaceBook][] => (l.book ? [[l.id, l.book]] : []));
+}
+
 export const homeOf = (state: SimState, c: Content, e: Entity): Location | undefined => (e.npc ? placesOf(state, homeRealm(c, e))[e.npc.locationId] : undefined);
 
 export const homeBook = (state: SimState, c: Content, e: Entity): PlaceBook | undefined => (e.npc ? bookAt(state, c, homeRealm(c, e), e.npc.locationId) : undefined);
 
-/** A note for the record of a person's own town, wherever the party is (folk from below have no town that keeps notes). */
+/** A note for the record of a person's own place, wherever the party is. */
 export function noteHome(ctx: SimContext, e: Entity, n: Omit<PlaceNote, 'place'>): void {
   const { state, content } = ctx;
-  const land = landRealm(content);
-  if (!e.npc || homeRealm(content, e) !== land) return;
+  if (!e.npc) return;
+  const realm = homeRealm(content, e);
   const note = { place: e.npc.locationId, ...n };
-  if (state.realm === land) state.queues.places.push(note);
-  else if (state.ledger) (state.ledger.waiting ??= []).push(note);
+  if (state.realm === realm) state.queues.places.push(note);
+  else if (realm !== landRealm(content)) {
+    const b = bookAt(state, content, realm, e.npc.locationId);
+    if (b) (b.waiting ??= []).push(note);
+  } else if (state.ledger) (state.ledger.waiting ??= []).push(note);
 }
 
 /**

@@ -218,6 +218,8 @@ export interface Home {
   radius: number;
   owners: string[];
   guarded: boolean;
+  /** When a traveller was last by it (tick): long empty, it is the likelier to be found with raiders in it. */
+  seen?: number;
 }
 
 /** One print in the ground: who left it, when, where (its tile's middle) and how deep it was pressed (the ground's `print.dent`). */

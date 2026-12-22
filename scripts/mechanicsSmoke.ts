@@ -275,7 +275,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
     sim.state.weather.time = 0.9;
     run(sim, 20 * 25);
     const after = awayFromHome();
-    check('villagers keep their routine and go home at night', folk.length > 0 && after < before * 0.5 && folk.some((e) => e.ai?.doing === 'routine'), `${before.toFixed(1)} → ${after.toFixed(1)} m from home`);
+    check('villagers keep their routine and go home at night', folk.length > 0 && after < before * 0.5 && folk.some((e) => e.ai?.doing === 'routine' || e.ai?.doing === 'sleep'), `${before.toFixed(1)} → ${after.toFixed(1)} m from home`);
   } else check('found a village to visit', false);
   // A fresh traveller carries the starting kit from the rules.
   const fresh = world().me;

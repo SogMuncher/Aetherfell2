@@ -1,5 +1,5 @@
 // What raiders do on a raid besides fighting: make for their mark (a store or a home), break in, carry off its goods, and set things alight.
-import type { BehaviourDef, Entity, SimContext, Vec2 } from '../../types';
+import type { BehaviourDef, Creature, Entity, SimContext, Vec2 } from '../../types';
 import { GROUND_Z, TICK_RATE, addItem, removeItem } from '../../types';
 import { isNight, thingDef } from '../../content';
 import { type Senses, go, goVia } from './senses';
@@ -65,6 +65,14 @@ export function march(s: Senses, b: Def<'march'>): boolean {
   const inSight = done || !!prey || ctx.matter.clearLine(me.pos.x, me.pos.y, me.z + 1.5, to.x, to.y, me.z + 1);
   if (Math.hypot(to.x - me.pos.x, to.y - me.pos.y) < b.near && inSight) return false;
   return goVia(s, 'goto', { x: to.x, y: to.y });
+}
+
+/** Where a raid or a band's trip takes it now. */
+export function boundFor(ctx: SimContext, me: Creature): Vec2 | undefined {
+  const raid = me.ai.raid;
+  if (!raid) return me.ai.trek;
+  if (ctx.state.tick >= raid.until) return raid.off;
+  return (raid.prey !== undefined ? ctx.state.entities.get(raid.prey)?.pos : undefined) ?? me.ai.home;
 }
 
 /** On a raid on a place, its time not up and the band not yet laden. */

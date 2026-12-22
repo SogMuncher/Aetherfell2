@@ -88,6 +88,13 @@ export interface GroupShipDef {
 }
 
 /** One kind of travelling group (content/groups.ts). */
+/** Beasts a band rides: what they are, how likely a band has them (0..1), and how much faster than on foot it goes. */
+export interface MountsDef {
+  thing: ThingId;
+  chance: number;
+  pace: number;
+}
+
 export interface GroupDef {
   /** How it is about near a traveller (a row of rules.groups.ways): 'sky' a ship and crew, 'ground' people on foot and a camp. */
   way: string;
@@ -117,6 +124,8 @@ export interface GroupDef {
   /** What their camp holds, set out round its middle near a traveller; a `stash` holds their plunder and is only there while not taken. */
   pitch?: readonly { thing: ThingId; at: readonly [number, number]; stash?: true }[];
   ship?: GroupShipDef;
+  /** Some of the kind go on horseback, a beast each. */
+  mounts?: MountsDef;
   /** It takes travellers along for this much silver a kilometre (sim/social/passage.ts). */
   fare?: number;
   /** One person who got away from a traveller (`Group.person`), not a band of its `member`s: they carry its `writ`, and leave a cold camp behind. */
@@ -149,6 +158,8 @@ export interface Group {
   target?: number;
   /** How many of them are left (a kind counted by heads). */
   size?: number;
+  /** Beasts it still has (a kind with `mounts`, once met): fewer than its people, and it goes on foot. */
+  horses?: number;
   /** About for real: its things (a ship first, then nothing else; on foot its members and camp). */
   live?: number[];
   /** Flying this leg up in the clouds: the height it cruises at (m), coming down near its end. */

@@ -104,7 +104,7 @@ export type HouseSpot = NonNullable<PlaceBook['houses']>[number];
 /** How many a house has room for. */
 export function roomOf(h: Pick<HouseSpot, 'door'>, space: number): number {
   const q = h.door?.room;
-  return q ? ((q.x1 - q.x0 + 1) * (q.y1 - q.y0 + 1)) / space : 0;
+  return q ? ((q.x1 - q.x0 + 1) * (q.y1 - q.y0 + 1)) / space / (h.door?.shared ?? 1) : 0;
 }
 
 export function newSeat(b: PlaceBook): number {

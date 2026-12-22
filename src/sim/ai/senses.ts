@@ -1,4 +1,5 @@
 // What a creature notices when it stops to think, and the small moves every behaviour shares.
+import { keeperOf } from '../steeds';
 import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Content, Creature, Entity, FactionId, SimContext, Vec2 } from '../../types';
 import { TICK_RATE, unpackSpot } from '../../types';
 import { bodyHeight, isFollower, thingDef, wantOf } from '../../content';
@@ -200,6 +201,8 @@ export function runFrom(s: Senses, from: Entity, distance: number): true {
 
 /** Whom one goes with: a child its parent, a sweetheart the other; else, for a follower, the nearest traveller of its side. */
 export function leadOf(ctx: SimContext, me: Entity): Entity | undefined {
+  // A band's beast keeps by its own rider.
+  if (me.ai?.keeper !== undefined) return keeperOf(ctx.state, me);
   if (me.npc && !isFollower(ctx.content, me)) return companion(ctx, me);
   let lead: Entity | undefined;
   let ld = Infinity;

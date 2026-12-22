@@ -1,6 +1,7 @@
 // HOME RAIDS: raiders spread over a place's stores and homes, carry the goods off by hand (a raid takes nothing by count while it is watched), are fought, and batter in locked doors (on the ground and in walls of cells)
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
+import { claimHome } from '../src/sim/rpg/placing';
 import { raid } from '../src/sim/world';
 import { tileCode } from '../src/content/tiles';
 import { shapeId } from '../src/content/shapes';
@@ -94,6 +95,58 @@ for (const cells of [false, true]) {
   }
   const got = (r.actor?.inventory ?? []).some((x) => x.id === CONTENT.rules.currency);
   check(`a raider kicks in a locked door and robs the chest behind it (${cells ? 'a wall of cells' : 'on the ground'})`, was && !shut() && got && !(box.stored ?? []).length, `door was shut ${was}, now ${shut()}, silver on the raider ${got} after ${(t / 20).toFixed(0)} s`);
+}
+
+// A home you built out in the wilds: with goods in it, and a band about, raiders come for them; more surely after days away.
+{
+  const { sim, me } = world(4242);
+  const s = sim.state;
+  const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+  for (const cheat of ['god', 'unseen'] as const) sim.enqueue({ type: 'cheat', playerId: 'local', cheat, value: null as never });
+  run(sim, 2);
+  const at = { x: me.pos.x + 6, y: me.pos.y };
+  const put = (def: string, dx: number): Entity => {
+    const z = sim.tiles.ground(at.x + dx, at.y);
+    return ctx.spawn(def, at.x + dx, at.y, { z, prevZ: z });
+  };
+  claimHome(ctx, me, put('hearth', 0));
+  const h = s.homes?.[0];
+  const box = put('chest', 2);
+  box.stored = [];
+  const def = CONTENT.raids.find((r) => r.mark === 'home');
+  if (!h || !def) throw new Error('no home or no home raid');
+  const raiders = (): Entity[] => [...s.entities.values()].filter((e) => e.ai?.raid && !e.dead);
+  const words: string[] = [];
+  const away = (days: number): void => {
+    for (const e of [...s.entities.values()]) if (e.ai && !e.player) s.entities.delete(e.id);
+    h.seen = s.tick - days * CONTENT.rules.day.minutes * 60 * 20;
+    for (let t = 0; t < 45; t++) for (const ev of sim.step()) if (ev.type === 'journal') words.push(ev.text);
+  };
+  const kind = Object.keys(CONTENT.groups).find((k) => CONTENT.groups[k]?.member === 'raider' && CONTENT.groups[k]?.journeys.some((j) => CONTENT.journeys[j]?.raid)) ?? '';
+  const band = (): (typeof s.groups & object)['list'][number] | undefined => s.groups?.list.find((x) => x.kind === kind && !x.lost);
+  for (let t = 0; t < 200 && !band(); t++) run(sim, 5);
+  const g = band();
+  check('there is a raider band in the land', !!g);
+  if (g) {
+    g.from = g.to = { x: h.x + 300, y: h.y };
+    delete g.via;
+    delete g.live;
+    g.end = s.tick + 1e7;
+  }
+  for (let i = 0; i < 12; i++) away(4);
+  check('an empty house draws nobody', raiders().length === 0);
+  for (const [id, count] of [['silver', 1], ['bread', 9], ['ironBar', 9], ['plank', 30], ['cloth', 9], ['clay', 5], ['stone', 9], ['leather', 4]] as const) box.stored.push({ id, count });
+  let n = 0;
+  for (; n < 12 && raiders().length === 0; n++) away(4);
+  const came = raiders();
+  check('come home after days away, and raiders are at the goods in it', came.length >= 2 && came.every((e) => Math.hypot((e.ai?.home.x ?? 0) - box.pos.x, (e.ai?.home.y ?? 0) - box.pos.y) < 1), `${came.length} after ${n} returns`);
+  check('and you are told', words.some((t) => t.includes('rob your home')));
+  const all = box.stored.reduce((m, x) => m + x.count, 0);
+  const least = Math.min(...came.map((e) => Math.hypot(e.pos.x - box.pos.x, e.pos.y - box.pos.y)));
+  for (let t = 0; t < 20 * 90 && (box.stored ?? []).reduce((m, x) => m + x.count, 0) === all; t++) run(sim, 1);
+  const left = (box.stored ?? []).reduce((m, x) => m + x.count, 0);
+  const bags = raiders().reduce((m, e) => m + (e.actor?.inventory ?? []).filter((x) => ['plank', 'bread', 'ironBar', 'cloth', 'stone', 'clay', 'leather'].includes(x.id)).reduce((k, x) => k + x.count, 0), 0);
+  check('they walk in and carry it off in their bags, to be won back', least > 15 && left < all && bags >= all - left, `from ${least.toFixed(0)} m, ${all} -> ${left}, bags ${bags}`);
 }
 
 if (failures() > 0) throw new Error(`${failures()} home raid check(s) failed`);

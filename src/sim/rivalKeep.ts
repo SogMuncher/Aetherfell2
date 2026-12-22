@@ -106,6 +106,8 @@ function close(ctx: SimContext, who: number, how: string): void {
 
 /** A person ready to be kept on a record: nothing of the fight left on them but the wounds. */
 export function stow(e: Entity, band: number): void {
+  delete e.ai?.mount;
+  delete e.seat;
   e.status = {};
   e.vel = { x: 0, y: 0 };
   delete e.kb;

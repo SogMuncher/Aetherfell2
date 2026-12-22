@@ -1,4 +1,5 @@
 // Travelling groups by the clock, sky or ground: their needs pick a journey, a leg takes them there, and far from anyone one roll at each arrival says how it went
+import { mounted } from './steeds';
 import type { Content, Entity, Group, Groups, JourneyDef, Location, SimContext, SimState, Vec2 } from '../types';
 import { seasonWarmth, thingDef, ticksPerHour } from '../content';
 import { landWarmth } from './world/climate';
@@ -56,7 +57,8 @@ export function legTicks(ctx: SimContext, g: Group, a: Vec2, b: Vec2): number {
   const def = content.groups[g.kind];
   const ship = def?.ship ? thingDef(content, def.ship.thing).craft?.thrust.speed : undefined;
   const pace = def?.pace ?? (ship ?? 6) * content.rules.groups.ship.pace;
-  return Math.max(1, Math.round(lengthOf(legOf(g, a, b)) / pace / ctx.dt));
+  const ride = def?.mounts && mounted(content, g) ? def.mounts.pace : 1;
+  return Math.max(1, Math.round(lengthOf(legOf(g, a, b)) / (pace * ride) / ctx.dt));
 }
 
 /** A band on foot keeps to the roads from `at` to its leg's end, where a known road joins them (none: straight across). */

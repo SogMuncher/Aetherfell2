@@ -213,7 +213,7 @@ export interface RulesDef {
    * to get on; Athletics xp a second ridden; the share of a standing eye's height in the saddle.
    * `feed`: what a mouthful from the hand does: health, wind, trust, and seconds off its breaking (a wild one; never more than `last` of them).
    */
-  riding: { trot: number; gallop: number; tire: number; skill: number; keep: number; reach: number; xp: number; eye: number; feed: { heal: number; wind: number; trust: number; calm: number; last: number } };
+  riding: { trot: number; gallop: number; tire: number; skill: number; keep: number; reach: number; xp: number; eye: number; feed: { heal: number; wind: number; trust: number; calm: number; last: number }; /** Folk with a beast of their own: farther than `up` m to go they fetch it (from at most `fetch` m), within `down` m of a foe or the spot they get off. `mine`: said to whoever gets on it. */ own: { up: number; down: number; fetch: number; mine: string; grudge: number } };
   hire: { base: number; perLevel: number; days: number; regard: number; most: number; perCharisma: number; unpaid: number; sour: number };
   /** Metres from every player beyond which bodies sleep (no physics, so far chunks are not dragged back in). */
   awake: number;

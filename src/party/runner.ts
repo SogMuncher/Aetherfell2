@@ -4,6 +4,7 @@ import type { Road } from '../net/roads';
 import type { RealmCopy } from '../sim/persistence/realmMirror';
 import { type SharedDesk, recordOf } from '../sim/shared';
 import { sendParty } from './carried';
+import type { RealmRest, RestPace } from './partyRest';
 import { type PartyMsg, asBytes } from './partyMessages';
 
 /** The shared record goes to runners at most this often (ticks) when it changed, and this often anyway (the clock). */
@@ -42,6 +43,9 @@ export interface Runner {
   incoming: Set<string>;
   /** We asked for the realm back, or let the runner go: its friends wait until it lands somewhere. */
   leaving: boolean;
+  /** Its travellers' sleep as it last said, and what we told it of the others' (null: nothing yet on this road). */
+  rest: RealmRest | null;
+  pace: RestPace;
   /** When we last heard from it on its party road, and when that road went (null: it has one, or never had). */
   heard: number;
   lostAt: number | null;
