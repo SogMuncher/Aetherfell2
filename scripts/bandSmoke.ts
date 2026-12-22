@@ -87,7 +87,7 @@ if (band && c.l) {
   run(c.sim, CONTENT.rules.groups.every + 1);
   check('a raider cut down thins its band', band.size === (size ?? 0) - 1, `${size} -> ${band.size}`);
   const folk = [...c.sim.state.entities.values()].find((e) => e.npc && e.npc.locationId === c.l?.id);
-  const said = folk ? [0, 0.2, 0.4, 0.6, 0.8, 0.99].map((r) => groupRumour(c.ctx, folk, r)).find((t) => t && list().some((b) => t.toLowerCase().includes(b.name.toLowerCase()))) ?? null : null;
+  const said = folk ? [0, 0.2, 0.4, 0.6, 0.8, 0.99].map((r) => groupRumour(c.ctx, folk, r)?.text).find((t) => t && list().some((b) => t.toLowerCase().includes(b.name.toLowerCase()))) ?? null : null;
   check('townsfolk speak of bands about', !!said && (c.sim.state.groups?.list ?? []).some((b) => said.toLowerCase().includes(b.name.toLowerCase())), said ?? '');
 }
 

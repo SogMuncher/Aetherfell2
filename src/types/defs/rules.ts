@@ -159,10 +159,10 @@ export interface RulesDef {
    */
   splash: { fall: number; wade: number; step: number; full: number };
   /**
-   * Films (wet, blood) settle every `every` ticks. On open water they soak away `thin` times faster; one that lies on
+   * Films (wet, blood) settle every `every` ticks, the land's chunks in `shares` turns within it. On open water they soak away `thin` times faster; one that lies on
    * water is carried `carry` of the way per metre of current (at most `most` a step) and spreads `spread` to each side.
    */
-  films: { every: number; thin: number; carry: number; most: number; spread: number };
+  films: { every: number; shares: number; thin: number; carry: number; most: number; spread: number };
   /** A body that bleeds spills `perDamage` blood (coat amount) per point of damage, at most `most`, under it. */
   bleed: { perDamage: number; most: number };
   /** Running water (types/water.ts): physics, the water's picture and its spray all read it. */
@@ -178,10 +178,11 @@ export interface RulesDef {
   /** `gather`: metres from home at which a gathering place draws a person a half as strongly (crowds spread over a city's squares). */
   /** `warm`: a city's plan is worked out while the party is within this many metres of its edge. */
   sites: { fill: number; keep: number; stage: number; gather: number; warm: number };
-  /** World ground loaded ahead of need: every chunk within `ahead` chunks of a traveller, nearest first, built `rows`
+  /** Ground further than `keep` chunks from every traveller is forgotten when nothing lasting changed on it, and the weather's
+   * films there are let go. World ground is loaded ahead of need: every chunk within `ahead` chunks of a traveller, nearest first, built `rows`
    * tile rows a step (a chunk is about 65) after the land's costly pieces under it (ways, city plans; one a step),
    * so neither a step nor a frame (drawing reads only loaded ground) ever builds much at once. */
-  chunks: { ahead: number; rows: number; lead: number };
+  chunks: { keep: number; ahead: number; rows: number; lead: number };
   /**
    * Hired hands (sim/social/party.ts): a day's wage is `base` + `perLevel` for each skill level past the first; they ask
    * `days` of it to join (less as they warm to you, by `regard`), then a day's at each dawn from whoever hired them.

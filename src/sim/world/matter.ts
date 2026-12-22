@@ -1,5 +1,5 @@
 import type { MatterAccess, MatterField, SimState, TileInfo, TileKind } from '../../types';
-import { GROUND_Z, packKey, spotKey, unpackKey } from '../../types';
+import { GROUND_Z, packKey, spotKey, unpackKey, unpackSpot } from '../../types';
 import { TILES } from '../../content/tiles';
 import { FILMS } from '../../content/matterStates';
 import { soakAt } from '../../content/skyWeather';
@@ -315,13 +315,20 @@ export class Matter implements MatterAccess {
     return out;
   }
 
-  damp(): number[] {
+  damp(of?: (x: number, y: number) => boolean): number[] {
     const out: number[] = [];
     for (const k of this.state.damp) {
       const t = unpackKey(k);
+      if (of && !of(t.x, t.y)) continue;
       out.push(spotKey(t.x, t.y, GROUND_Z));
     }
-    for (const k of this.vol.dampCells) out.push(k);
+    for (const k of this.vol.dampCells) {
+      if (of) {
+        const t = unpackSpot(k);
+        if (!of(t.x, t.y)) continue;
+      }
+      out.push(k);
+    }
     return out;
   }
 

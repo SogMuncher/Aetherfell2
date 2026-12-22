@@ -7,7 +7,8 @@ import { dice, lineFor, nameOf, traitsOf } from './barks';
 import { gossip, hear } from './news';
 import { answer, direction, distanceWords } from './topics';
 import { groupRumour } from './groupTalk';
-import { placeNews } from './placeTalk';
+import { placeNews, tookIn } from './placeTalk';
+import { learn } from '../scoreMarks';
 
 /** An answer, and the news it passed on if it told some. */
 export interface Said {
@@ -134,10 +135,11 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
     return { text, news: n, kind: 'news' };
   }
   // What happened here lately, when there is no fresh deed to tell (or half the time, if there is no far place to tell of either).
-  const home0 = n ? null : placeNews(ctx, npc, (roll * 5) % 1);
-  const home = home0 && !told.includes(`h:${home0}`) ? home0 : null;
+  const home0 = n ? null : placeNews(ctx, npc, (roll * 5) % 1, asker, told);
+  const home = home0 && !told.includes(`h:${home0.text}`) ? home0.text : null;
   if (home && (!l || roll < 0.6)) {
     if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Heard from ${who}: ${home}` });
+    if (asker.player && home0) tookIn(ctx, npc, asker, home0);
     tell1(`h:${home}`);
     xp(2);
     return { text: toned(home), kind: 'news' };
@@ -145,9 +147,10 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
   // Talk of the travelling groups about (who flies or goes where), as often as of a place, when there is no fresh news.
   const r2 = (roll * 13) % 1;
   const sky0 = n ? null : groupRumour(ctx, npc, r2);
-  const sky = sky0 && !told.includes(`s:${sky0}`) ? sky0 : null;
+  const sky = sky0 && !told.includes(`s:${sky0.text}`) ? sky0.text : null;
   if (sky && (!l || (roll * 3) % 1 < 0.5)) {
     if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Rumour from ${who}: ${sky}` });
+    if (asker.player) learn(ctx, asker, sky0?.who, sky);
     tell1(`s:${sky}`);
     xp(2);
     return { text: toned(sky), kind: 'place' };

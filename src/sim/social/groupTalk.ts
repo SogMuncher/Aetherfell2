@@ -2,6 +2,7 @@
 import type { Entity, Group, SimContext, Vec2 } from '../../types';
 import { fillText } from '../../content';
 import { groupAt } from '../groupClock';
+import { personOf, topScore } from '../rivals';
 import { direction, distanceWords } from './topics';
 
 /** Where a group is now: its ship if one is built (its own folder keeps the real one), else along its leg by the clock. */
@@ -11,7 +12,7 @@ function whereNow(ctx: SimContext, g: Group): Vec2 {
 }
 
 /** A rumour of one group within its way's `talk` of `npc` (`roll` picks which), or null when none is about. */
-export function groupRumour(ctx: SimContext, npc: Entity, roll: number): string | null {
+export function groupRumour(ctx: SimContext, npc: Entity, roll: number): { text: string; who?: number } | null {
   const { state, content } = ctx;
   const near: { g: Group; at: Vec2 }[] = [];
   for (const g of state.groups?.list ?? []) {
@@ -26,6 +27,7 @@ export function groupRumour(ctx: SimContext, npc: Entity, roll: number): string 
   const { g, at } = pick;
   const place = j.to === 'place' && g.target !== undefined ? state.locations[g.target]?.name : undefined;
   const prey = j.to === 'prey' ? state.groups?.list.find((o) => o.id === g.target)?.name : undefined;
-  const text = fillText(j.told, { name: g.name, place: place ?? `somewhere ${direction(npc.pos, g.to)}`, prey: prey ?? 'traders', dir: direction(npc.pos, at), dist: distanceWords(ctx, Math.hypot(at.x - npc.pos.x, at.y - npc.pos.y)) });
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  const lone = content.groups[g.kind]?.lone ? personOf(state, g) : undefined;
+  const text = fillText(j.told, { who: (lone && topScore(ctx, lone)?.with) ?? 'someone', name: g.name, place: place ?? `somewhere ${direction(npc.pos, g.to)}`, prey: prey ?? 'traders', dir: direction(npc.pos, at), dist: distanceWords(ctx, Math.hypot(at.x - npc.pos.x, at.y - npc.pos.y)) });
+  return { text: text.charAt(0).toUpperCase() + text.slice(1), ...(lone ? { who: lone.id } : {}) };
 }

@@ -19,6 +19,12 @@ export interface PlaceEvent {
   band?: number;
   /** The deed heard of (news: the one it was done to), so a place hears of it once. */
   of?: number;
+  /** Someone with a score (types/scores.ts): who it was, how they looked, which traveller it was about, and their camp. */
+  who?: number;
+  look?: string;
+  whom?: string;
+  got?: string;
+  fear?: string;
 }
 
 /**
@@ -52,6 +58,10 @@ export interface PlaceBook {
   dead?: { name: string; x: number; y: number; z: number; by?: number }[];
   /** Graves laid by the place so far (the next one goes in the row after them). */
   graves?: number;
+  /** Tick each traveller was last seen here by its folk, by name (what they can tell whoever asks). */
+  seen?: Record<string, number>;
+  /** What its folk were asked to say of a traveller: nothing (until tick `until`), or that they went to `place`. */
+  cover?: Record<string, { until: number; place?: number }>;
 }
 
 /** Every place's record, by location id. */
@@ -84,6 +94,12 @@ export interface PlaceNote {
   pay?: number;
   /** The deed heard of (news), so a place hears of it once. */
   of?: number;
+  who?: number;
+  look?: string;
+  whom?: string;
+  /** What they had made there, and what against. */
+  got?: string;
+  fear?: string;
 }
 
 /** What one kind of event does to a place's record (content/places.ts). */
@@ -99,6 +115,8 @@ export interface PlaceEventDef {
   bounty?: number;
   /** Its note lays one of the place's dead (by name, `by`) to rest. */
   buries?: true;
+  /** Its note says a traveller (`by`) was seen there: what folk tell whoever asks after them. */
+  sees?: true;
   /** Folk remember it and tell of it: {by} who, {place} the place, {when} how long ago. Left out: not kept in the log. */
   told?: string;
 }

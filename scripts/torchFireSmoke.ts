@@ -49,6 +49,7 @@ if (a) {
   const z = Math.floor(sim.tiles.ground(x, y + 6));
   place(sim, me, x, y + 6);
   for (let k = 0; k <= 2; k++) sim.state.volume.set(x + 1, y + 6, z + k, shapeByte(shapeId('cube'), 0), tileCode('thatch'));
+  m.set('snow', x + 1, y + 6, z + 2, 0); // this land is cold enough to keep some all year
   a.weapon = 'torch';
   blow(sim, me, 'thrust');
   run(sim, 30);

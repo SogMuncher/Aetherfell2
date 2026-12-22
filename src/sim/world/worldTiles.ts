@@ -332,7 +332,11 @@ export class WorldTiles implements TileAccess {
   }
   setFuel(x: number, y: number, v: number): void {
     const { c, i } = this.at(x, y, true);
-    c.fuel[i] = Math.max(0, Math.min(65535, Math.round(v)));
+    const nv = Math.max(0, Math.min(65535, Math.round(v)));
+    if (c.fuel[i] === nv) return;
+    c.fuel[i] = nv;
+    // Not drawn, but saved and copied by `version`.
+    c.version++;
   }
   setOil(x: number, y: number, v: number): void {
     this.write('oil', x, y, v);
@@ -357,11 +361,14 @@ export class WorldTiles implements TileAccess {
   }
   setCell(x: number, y: number, cell: TileCellData): void {
     const { c, i } = this.at(x, y, true);
+    // A friend's copy tells films from real changes as the host does, so it can forget dried ground too.
+    const film = c.kind[i] === cell.kind && c.fuel[i] === cell.fuel && c.door[i] === cell.door && SHOWN_STATES.every((s) => FILMS.includes(s) || c[s][i] === cell[s]);
+    if (!film) delete c.filmOnly;
+    else if (!c.dirty) c.filmOnly = true;
     c.kind[i] = cell.kind;
     c.fuel[i] = cell.fuel;
     c.door[i] = cell.door;
     for (const s of SHOWN_STATES) c[s][i] = cell[s];
-    delete c.filmOnly;
     c.dirty = true;
     c.version++;
     const k = packKey(Math.floor(x), Math.floor(y));

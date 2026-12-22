@@ -6,7 +6,7 @@ import { airChill, hash3, isNight, rainAt, snowShare } from '../../content';
 /**
  * What falls (rainAt) and how cold the air is change over hundreds of metres, so both are read once per traveller; each
  * open spot within reach gets its share, a little more or less by the spot (drifts), on the topmost thing there: a
- * roof's cell, else the ground. Water takes none.
+ * roof's cell, else the ground. Water takes none. Spots take turns, so a snowfall is a trickle of changes for friends' games.
  */
 export function settleSnow(ctx: SimContext, players: readonly Entity[]): void {
   const { state, content, matter, tiles } = ctx;
@@ -14,7 +14,8 @@ export function settleSnow(ctx: SimContext, players: readonly Entity[]): void {
   if (state.tick % S.every !== 0) return;
   const w = state.weather;
   const night = isNight(content.rules.day, w) ? 1 : 0;
-  const secs = S.every / TICK_RATE;
+  const secs = (S.every * S.turns) / TICK_RATE;
+  const turn = (state.tick / S.every) % S.turns;
   for (const p of players) {
     const fall = rainAt(content.sky, w, p.pos.x, p.pos.y);
     if (fall <= 0.02) continue;
@@ -26,6 +27,7 @@ export function settleSnow(ctx: SimContext, players: readonly Entity[]): void {
     for (let y = cy - r; y <= cy + r; y++) {
       for (let x = cx - r; x <= cx + r; x++) {
         if ((x - cx) ** 2 + (y - cy) ** 2 > r * r || !tiles.loaded(x, y)) continue;
+        if (Math.floor(hash3(x, y, 912, state.seed) * S.turns) !== turn) continue;
         const ground = tiles.ground(x + 0.5, y + 0.5);
         const top = state.volume.topAt(x + 0.5, y + 0.5);
         const cell = top > ground + 0.05 ? matter.cellAt(x + 0.5, y + 0.5, top - 0.05) : null;

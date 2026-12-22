@@ -1,4 +1,5 @@
 // Hiring townsfolk into the party for a wage, paying them at dawn, how many one traveller can lead, and letting them go again
+import { markScore } from '../scoreMarks';
 import type { DialogueOption, Entity, SimContext } from '../../types';
 import { bagOf, countItem, removeItem } from '../../types';
 import { fillText, isFollower, sway } from '../../content';
@@ -127,5 +128,6 @@ export function payHands(ctx: SimContext): void {
     // They carry the story home: the town hears who worked them for nothing.
     witness(ctx, 'unpaid', hirer ?? npc, npc);
     letGo(ctx, npc, `${name} left the party, unpaid.`);
+    if (hirer) markScore(ctx, npc, hirer, content.scores.unpaid);
   }
 }

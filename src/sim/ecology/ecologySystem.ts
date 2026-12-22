@@ -1,8 +1,9 @@
 import type { Entity, SimContext, SimState, SimSystem, SiteDef } from '../../types';
 import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
-import { biomeShare, biomeTop, feelingOf, hash3, isDark, soakAt, sway as swayFeeling, thingDef } from '../../content';
+import { biomeShare, biomeTop, feelingOf, hash3, isDark, isFollower, soakAt, sway as swayFeeling, thingDef } from '../../content';
 import { liveNeeds } from './needs';
 import { startle } from './startle';
+import { getAway } from '../rivalKeep';
 import { herdLeft, herdTake, isHerd } from '../herds';
 
 
@@ -25,6 +26,8 @@ function personalFeelings(ctx: SimContext): void {
     if (!killer || !victim) continue;
     for (const o of ctx.query.near(victim.pos.x, victim.pos.y, r.witness)) {
       if (!o.ai || o.dead || o === killer) continue;
+      // Someone already against a traveller judges them by their own dealings only, not by what befell another.
+      if (killer.player && feelingOf(state.factions, o, killer) < ctx.content.scores.against) continue;
       const toVictim = feelingOf(state.factions, o, victim);
       if (toVictim < 0) sway(o, killer, r.saved);
       else if (toVictim > 0.5) sway(o, killer, -r.hurt);
@@ -53,7 +56,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
     const victim = thingDef(ctx.content, k.def);
     if (!killer || !victim.faction || killer.faction === victim.faction || (killer.player && victim.faction === folk)) continue;
     for (const [f, feels] of Object.entries(state.factions)) {
-      if (f === killer.faction) continue;
+      if (f === killer.faction || (killer.player && f !== folk && (feels[killer.faction] ?? 0) < ctx.content.scores.against)) continue;
       const toVictim = f === victim.faction ? 1 : (feels[victim.faction] ?? 0);
       const before = feels[killer.faction] ?? 0;
       if (f === victim.faction) feels[killer.faction] = Math.max(-1, before - 0.6);
@@ -84,6 +87,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
     const own = thingDef(ctx.content, e.def).despawn;
     if (own === undefined || e.heldBy !== null || e.site !== undefined || e.took || e.crew || (e.ai?.raid && state.tick < e.ai.raid.until) || kept(state, e)) continue;
     if (players.some((p) => Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < own)) continue;
+    if (!isFollower(ctx.content, e) && getAway(ctx, e)) continue;
     e.dead = true;
     // A wild beast that wanders off is still out there: it goes back into its stretch's count, not out of the world.
     if (e.actor && !e.npc && isHerd(ctx, e.def)) herdTake(ctx, e.def, e.pos.x, e.pos.y, -1);

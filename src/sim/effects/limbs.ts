@@ -50,6 +50,7 @@ export function hurtLimb(ctx: SimContext, e: Entity, region: BodyRegionId, harm:
   const drops: ItemStack[] = [];
   if (limb.holds && lost === 0 && e.actor?.weapon) {
     drops.push({ id: e.actor.weapon, count: 1 });
+    if (e.ai) e.ai.lost = e.actor.weapon;
     e.actor.weapon = null;
     ctx.emit({ type: 'equip', entity: e.id, item: null });
   }

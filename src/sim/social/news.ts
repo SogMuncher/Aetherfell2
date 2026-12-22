@@ -1,10 +1,11 @@
 // News: people remember deeds they see (who hurt or killed whom, where), pass them on when they meet, and are swayed by what they hear
 import type { Entity, News, SimContext, SimSystem } from '../../types';
-import { fillText, isCreature, keepNews, sway, thingDef } from '../../content';
+import { feelingOf, fillText, isCreature, keepNews, sway, thingDef } from '../../content';
 import { sees, sightRange } from '../witness';
 import { nameOf, sentences } from './barks';
 import { chatStep } from './chat';
 import { lawStep } from './law';
+import { placeBy } from '../scoreMarks';
 
 /**
  * A deed (`NewsRules.deeds`) is remembered by every talker within `rules.people.witness` of it (`rules.law.dark` times that
@@ -29,8 +30,9 @@ export const newsSystem: SimSystem = (ctx: SimContext) => {
 /** Takes in a piece of news told by someone: keeps it, and feels differently about the doer by how they feel about the one it was done to. */
 export function hear(ctx: SimContext, o: Entity, n: News): void {
   const { state, content } = ctx;
-  remember(ctx, o, n);
   const doer = state.entities.get(n.doer);
+  if (ownDealings(ctx, o, doer, n.whom)) return;
+  remember(ctx, o, n);
   if (!doer || doer === o || n.whom === o.id) return;
   const toWhom = o.ai?.feels?.[n.whom] ?? (n.whomSide === o.faction ? 1 : (state.factions[o.faction]?.[n.whomSide] ?? 0));
   sway(state.factions, content.rules.people.remember, o, doer, -(content.barkRules.news.deeds[n.did] ?? 0) * toWhom);
@@ -46,8 +48,11 @@ export function witness(ctx: SimContext, did: string, doer: Entity | undefined, 
   if (!doer || !whom || !at || doer === whom || content.barkRules.news.deeds[did] === undefined) return;
   const n = deed(ctx, did, doer, whom);
   const z = whom.z + 0.6;
-  for (const o of ctx.query.near(at.x, at.y, sightRange(ctx, content.rules.people.witness, at.x, at.y, z))) if (o !== doer && talks(ctx, o) && (o === whom || sees(ctx, o, at.x, at.y, z))) remember(ctx, o, n);
+  for (const o of ctx.query.near(at.x, at.y, sightRange(ctx, content.rules.people.witness, at.x, at.y, z))) if (o !== doer && talks(ctx, o) && !ownDealings(ctx, o, doer, whom.id) && (o === whom || sees(ctx, o, at.x, at.y, z))) remember(ctx, o, n);
 }
+
+/** Someone already against a traveller goes by their own dealings with them alone: what was done to another is nothing to them. */
+const ownDealings = (ctx: SimContext, o: Entity, doer: Entity | undefined, whom: number): boolean => !!doer?.player && o.id !== whom && feelingOf(ctx.state.factions, o, doer) < ctx.content.scores.against;
 
 /** Someone who keeps and tells news: a living person with bark lines, not a traveller. */
 export function talks(ctx: SimContext, e: Entity): boolean {
@@ -57,14 +62,7 @@ export function talks(ctx: SimContext, e: Entity): boolean {
 /** A deed as news: who did what to whom, near which place, on which day. */
 export function deed(ctx: SimContext, did: string, doer: Entity, whom: Entity): News {
   const { state, content } = ctx;
-  const N = content.barkRules.news;
-  let place = N.wilds;
-  let best = N.placeReach * N.placeReach;
-  for (const l of state.locations) {
-    const d = (l.pos.x - whom.pos.x) ** 2 + (l.pos.y - whom.pos.y) ** 2;
-    if (d < best) [best, place] = [d, l.name];
-  }
-  return { did, doer: doer.id, doerName: nameOf(content, doer), whom: whom.id, whomName: nameOf(content, whom), whomSide: whom.faction, place, day: state.weather.day };
+  return { did, doer: doer.id, doerName: nameOf(content, doer), whom: whom.id, whomName: nameOf(content, whom), whomSide: whom.faction, place: placeBy(ctx, whom.pos), day: state.weather.day };
 }
 
 export function remember(ctx: SimContext, o: Entity, n: News): void {

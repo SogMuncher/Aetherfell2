@@ -185,7 +185,7 @@ if (distant) {
 if (distant) {
   const u = unitAt(distant, s.tick);
   const heard = new Set<string>();
-  for (let r = 0; r < 1; r += 0.05) heard.add(skyRumour(ctx, { pos: { x: u.x + 500, y: u.y } } as Entity, r) ?? '');
+  for (let r = 0; r < 1; r += 0.05) heard.add(skyRumour(ctx, { pos: { x: u.x + 500, y: u.y } } as Entity, r)?.text ?? '');
   const told = [...heard].find((t) => t.includes(distant.name));
   check('townsfolk near a company tell of it by name and voyage; none far from all', !!told && !/\{\w+\}/.test(told) && skyRumour(ctx, { pos: { x: u.x + 9e5, y: u.y } } as Entity, 0.5) === null, told ?? [...heard].join(' | '));
 }

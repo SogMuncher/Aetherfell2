@@ -124,8 +124,8 @@ export interface MatterAccess {
   cellAt(x: number, y: number, z: number): { x: number; y: number; z: number } | null;
   /** Every spot with fire in it. */
   burning(): number[];
-  /** Every spot with local dampness that is drying. */
-  damp(): number[];
+  /** Every spot with local dampness that is drying (only those whose x, y passes `of`, when given). */
+  damp(of?: (x: number, y: number) => boolean): number[];
   /** Every spot warmer or colder than its surroundings (it settles back over time). */
   warm(): number[];
   /** Every spot carrying wear from blows (it mends over time). */

@@ -1,22 +1,52 @@
 // What a place's folk say of their own town's record and how the place feels now
-import type { Entity, SimContext } from '../../types';
+import type { Entity, PlaceEvent, SimContext } from '../../types';
 import { standingOf } from '../../types';
 import { fillText } from '../../content';
 import { wealthOf } from '../stores';
+import { journal, learn } from '../scoreMarks';
+import { markCamp } from '../campMarks';
 
-/** The newest event of the speaker's place still fresh enough to tell (the `roll`-th of the last few), in their words. */
-export function placeNews(ctx: SimContext, npc: Entity, roll: number): string | null {
+/** An event of the speaker's place in their words, and the event. */
+export interface PlaceTold {
+  text: string;
+  of: PlaceEvent;
+}
+
+/** The newest event of the speaker's place still fresh enough to tell (someone after the asker first, else the `roll`-th of the last few), in their words. */
+export function placeNews(ctx: SimContext, npc: Entity, roll: number, asker?: Entity, told: readonly string[] = []): PlaceTold | null {
   const { state, content } = ctx;
   const loc = npc.npc ? state.locations[npc.npc.locationId] : undefined;
   const b = loc ? state.ledger?.books[loc.id] : undefined;
   if (!loc || !b) return null;
   const fresh = b.log.filter((e) => state.weather.day - e.day <= content.rules.places.fresh && content.places[e.what]?.told);
-  const e = fresh[fresh.length - 1 - Math.floor(roll * Math.min(2, fresh.length))];
-  const told = e ? content.places[e.what]?.told : undefined;
-  if (!e || !told) return null;
-  const when = content.talk.gossip.when[Math.min(2, Math.max(0, state.weather.day - e.day))] ?? '';
-  const text = fillText(told, { by: e.by ?? 'someone', when, place: loc.name });
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  const words = (e: PlaceEvent): string => {
+    const when = content.talk.gossip.when[Math.min(2, Math.max(0, state.weather.day - e.day))] ?? '';
+    const text = fillText(content.places[e.what]?.told ?? '', { by: e.by ?? 'someone', when, place: loc.name, look: e.look ?? 'someone', whom: e.whom ?? 'someone', got: e.got ?? 'something', fear: e.fear ?? 'trouble' });
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+  const mine = [...fresh].reverse().find((e) => e.whom !== undefined && e.whom === asker?.player?.name && !told.includes(`h:${words(e)}`));
+  const e = mine ?? fresh[fresh.length - 1 - Math.floor(roll * Math.min(2, fresh.length))];
+  return e ? { text: words(e), of: e } : null;
+}
+
+/** A traveller has been told of an event: what it says of someone they have a score with goes on that one's page, and a camp spoken of on the map. */
+export function tookIn(ctx: SimContext, npc: Entity, asker: Entity, t: PlaceTold): void {
+  if (t.of.who === undefined) return;
+  learn(ctx, asker, t.of.who, t.text, t.of.look);
+  const loc = npc.npc ? ctx.state.locations[npc.npc.locationId] : undefined;
+  if (loc && t.of.at && t.of.by !== undefined) markCamp(loc, t.of.by, t.of.at);
+}
+
+/** Word for a traveller that someone has been here about them, given unasked by the first of the place's folk they pass (each tells it once). */
+export function warnOf(ctx: SimContext, npc: Entity, p: Entity): string | null {
+  const t = npc.npc ? placeNews(ctx, npc, 0, p, npc.npc.told) : null;
+  if (!t || t.of.whom === undefined || t.of.whom !== p.player?.name || npc.npc?.told?.includes(`h:${t.text}`)) return null;
+  const known = p.player.rivals?.[t.of.who ?? -1]?.word.some((w) => w.text === t.text);
+  if (known) return null;
+  (npc.npc!.told ??= []).push(`h:${t.text}`);
+  tookIn(ctx, npc, p, t);
+  journal(ctx, `Heard from ${npc.npc!.name}: ${t.text}`);
+  return `${p.player.name}! ${t.text}`;
 }
 
 /** A word on how the speaker's place stands: afraid after trouble, what it thinks of you, or how its times are ('' when nothing stands out). */
