@@ -347,7 +347,7 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
   const born = role === 'child' ? b?.kin?.[idx]?.born : undefined;
   // Their own spot at every place their routine (or the shared one) names.
   const haunts: Record<string, { x: number; y: number }> = { home };
-  const words = new Set([...Object.values(job?.routine ?? {}), ...Object.values(ctx.content.rules.routine)].flat());
+  const words = new Set([...Object.values(job?.routine ?? {}), ...Object.values(ctx.content.rules.routine), ...Object.values(ctx.content.roles[b?.kin?.[idx]?.was ?? '']?.routine ?? {})].flat());
   for (const w of words) {
     const spot = hauntSpot(ctx, site, w, home);
     if (spot) haunts[w] = spot;

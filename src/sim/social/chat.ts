@@ -1,6 +1,6 @@
 // People talking to each other: one asks, the other answers through the same topics a traveller asks, aloud, so news spreads where you can hear it
 import type { Chat, DialogueOption, Entity, SimContext } from '../../types';
-import { feelingOf, fillText, isFollower, isYoung, itemDef, pickWeighted, seasonOf } from '../../content';
+import { feelingOf, fillText, isFollower, isYoung, itemDef, knowsOf, pickWeighted, seasonOf } from '../../content';
 import { crowded, dice, fresh, lineFor, nameOf, utter } from './barks';
 import { reply } from './answers';
 import { talks } from './news';
@@ -31,7 +31,7 @@ export function chatStep(ctx: SimContext): void {
       continue;
     }
     if ((state.tick + e.id) % 20 !== 0 || busy.has(e.id) || !free(ctx, e)) continue;
-    const want = C.chance * (1 + (e.actor?.sheet.needs?.company ?? 0) * C.company);
+    const want = C.chance * knowsOf(content, e).talk * (1 + (e.actor?.sheet.needs?.company ?? 0) * C.company);
     if (dice(state.tick, e.id, 41) >= want) continue;
     const o = ctx.query.near(e.pos.x, e.pos.y, C.reach).find((o) => o !== e && !busy.has(o.id) && free(ctx, o) && feelingOf(state.factions, e, o) >= 0 && feelingOf(state.factions, o, e) >= 0);
     if (o) begin(ctx, e, o);
@@ -45,7 +45,7 @@ function free(ctx: SimContext, e: Entity): boolean {
 /** Plans distinct topics (weighted, by the leader's dice); each turn's asker fills in its own details when it comes. */
 function begin(ctx: SimContext, e: Entity, o: Entity): void {
   const C = ctx.content.talk.together;
-  const all = Object.entries(C.topics);
+  const all = Object.entries(C.topics).map(([t, w]): [string, number] => [t, t === 'rumour' ? w * knowsOf(ctx.content, e).gossip : w]);
   const topics: string[] = [];
   for (let i = 0; i < C.turns && all.length; i++) {
     let r = dice(ctx.state.tick, e.id, 50 + i) * all.reduce((s, [, w]) => s + w, 0);

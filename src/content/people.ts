@@ -52,7 +52,7 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
     sprite: 'villager',
     speech: { voice: FOLK_VOICE, barks: 'folk' },
   }),
-  /** Growing up (sim/kin.ts): keeps to a parent, runs from trouble, and nothing in the world can hurt them. */
+  /** Growing up (sim/kin.ts): keeps to a parent and runs from trouble; small and easily hurt, and the whole town minds. */
   child: {
     ...person({
       name: 'child',
@@ -63,7 +63,8 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
       speech: { voice: CHILD_VOICE, barks: 'child' },
     }),
     body: { radius: 0.22, height: 1.1, mass: 28, solid: true },
-    spared: true,
+    health: { hp: 60, armor: 0 },
+    cherished: true,
   },
   /** The town watch: walks the streets and gates in mail with a spear and goes for anything that threatens the town. */
   guard: person({

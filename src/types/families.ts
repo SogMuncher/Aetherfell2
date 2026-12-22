@@ -11,8 +11,10 @@ export interface Kin {
   born?: number;
   /** Their sweetheart's seat and how far it has come (0..1); `wed` once they share a house. */
   fond?: { seat: number; n: number; wed?: true };
-  /** Born here: the tick old age takes them. */
+  /** The tick old age takes them (a child's is set as it grows up). */
   until?: number;
+  /** An elder's trade before they put it down: they can still teach it. */
+  was?: string;
   /** A child on the way: the tick it is due. */
   due?: number;
 }
@@ -24,6 +26,8 @@ export interface FamilyRules {
   clings: number;
   /** Days a grown person has left, fewest and most, before old age takes them in their sleep. */
   span: [number, number];
+  /** What they become for their last `days` of that, their work put down. */
+  old: { role: string; days: number };
   /** A child's height against a grown body's, at birth and just before grown. */
   size: [number, number];
   /** Two single people who get on in talk: the chance a spark takes, how fond it leaves them, what each good (or sour) talk adds, and what a day unseen adds. */
