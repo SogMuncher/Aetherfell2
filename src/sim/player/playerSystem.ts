@@ -9,6 +9,7 @@ import { runebookHand } from './runebookHand';
 import { glideStep } from './gliding';
 import { footing } from '../footing';
 import { lieDown, stillResting } from '../rest';
+import { weightAt } from '../hearts';
 
 const JUMP_SPEED = 7.2;
 const STRIDE = 1.7;
@@ -79,7 +80,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     else if (a.crouch && roomToStand(ctx, e, def.body.height, def.body.radius)) delete a.crouch;
     // Deep snow, sand, mud and water drag at the feet; on ice and frost they can't stop or turn at once.
     const feet = a.onGround && !swimming ? footing(ctx, e) : null;
-    let speed = (def.actor?.speed ?? 4) * bodyPace(content, e, { held: heldDef, swimming, tow, feather: !!p.cheats?.feather, ground: feet?.step });
+    let speed = (def.actor?.speed ?? 4) * bodyPace(content, e, { held: heldDef, swimming, tow, feather: !!p.cheats?.feather || weightAt(state, content, e.pos.x, e.pos.y) < content.rules.hearts.light, ground: feet?.step });
     const winding = a.charge != null;
     const sprinting = !seated && input.sprint && !a.crouch && a.sheet.stamina > 1 && len > 0.1 && !swimming && !winding;
     if (sprinting) speed *= 1.7;
@@ -148,7 +149,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.cooldown = 4;
       // The same lift and heave creatures use (sim/rpg/carrying.ts).
       if (held) a.wantHeave = { yaw: e.angle, lift: input.pitch * 0.9, power: 1 };
-      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o) || (!!thingDef(content, o.def).hitch && !isTowed(state, o)))?.id ?? a.towing ?? null;
+      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o, weightAt(state, content, o.pos.x, o.pos.y)) || (!!thingDef(content, o.def).hitch && !isTowed(state, o)))?.id ?? a.towing ?? null;
     }
 
     if (input.interact && p.cooldown === 0) {

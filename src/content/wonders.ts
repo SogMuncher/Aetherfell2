@@ -1,4 +1,4 @@
-// The wonders on the horizon, as shapes: a giant tree, a lamp tower and a titan's bones, each a mass of parts (types/defs/mass.ts).
+// The wonders on the horizon, as shapes: a giant tree, a lamp tower, a titan's bones, a bell, a hanging mountain and a kiln, each a mass of parts (types/defs/mass.ts).
 /**
  * Heights are metres over the ground at the middle; every number here is what you see from kilometres off and what you
  * climb. A new wonder is a new entry, a structure of form 'mass' (below) and a site that raises it (content/sites.ts).
@@ -128,10 +128,127 @@ const titan: MassDef = {
   beacons: [{ at: [0, 0, 102], lights: 14, reach: 34, color: [1, 0.2, 0.08] }, { at: [8.5, 25, 168], lights: 4, reach: 14, color: [1, 0.22, 0.1] }, { at: [-8.5, 25, 168], lights: 4, reach: 14, color: [1, 0.22, 0.1] }],
 };
 
+/** A bell the size of a hill, hung between two raised stones and never rung. Up a stone, across to its shoulder, and down inside it. */
+const greatBell: MassDef = {
+  grain: 2,
+  parts: [
+    { do: 'limb', name: 'post', tile: 'menhir', sides: 7, path: [[-62, 0, -6, 16], [-58, 0, 20, 12.5], [-52, 0, 70, 9.5], [-44, 0, 122, 8]] },
+    { do: 'limb', tile: 'menhir', sides: 6, path: [[64, 2, -6, 18], [58, 0, 24, 13], [50, -1, 80, 10], [43, 0, 122, 8]] },
+    { do: 'limb', tile: 'menhir', sides: 5, path: [[-62, 0, 126, 6], [-24, 0, 130, 7.5], [22, 0, 131, 7.5], [60, 1, 125, 6]] },
+    // Smaller stones about its feet, leaning in to listen.
+    { do: 'limb', tile: 'menhir', sides: 5, path: [[74, 22, -4, 5], [70, 21, 12, 3.6], [66, 20, 19, 1.6]], copies: { n: 5, turn: 0.13 } },
+    // The bell, and the shoulder inside it.
+    { do: 'limb', name: 'bell', tile: 'oldBronze', wall: 2.4, square: true, path: [[0, 0, 40, 31], [0, 0, 46, 28], [0, 0, 60, 22.5], [0, 0, 80, 18.5], [0, 0, 104, 15.5], [0, 0, 113, 11.5], [0, 0, 118, 6]] },
+    { do: 'limb', tile: 'oldBronze', square: true, path: [[0, 0, 98, 15], [0, 0, 100, 15]] },
+    { do: 'limb', square: true, path: [[0, 0, 96, 7.5], [0, 0, 101, 7.5]] },
+    { do: 'limb', tile: 'oldIron', path: [[0, 0, 133, 4], [0, 0, 112, 3.4]] },
+    // Its tongue: the rod, four stays, and the great drop with its heart on it.
+    { do: 'limb', tile: 'oldIron', path: [[0, 0, 114, 1.8], [0, 0, 57, 2]] },
+    { do: 'lump', at: [0, 0, 41.5], size: [8, 8, 6.5], tile: 'oldBronze' },
+    { do: 'limb', tile: 'oldBronze', square: true, path: [[0, 0, 44, 6.5], [0, 0, 47, 6.5]] },
+    { do: 'limb', tile: 'oldIron', path: [[0.5, 0.5, 59, 1], [4, 4, 46.5, 0.8]], copies: { n: 4, turn: 0.25 } },
+    // The bridge over from the head of the stair, and the hole somebody cut to get in.
+    { do: 'limb', square: true, path: [[-24, 0, 102.4, 2.4], [-9, 0, 102.4, 2.4]] },
+    { do: 'walk', path: [[-37, 0, 100], [-9, 0, 100]], width: 4, tile: 'oldIron' },
+    { do: 'walk', path: [[25, 0, 47], [4, 0, 47]], width: 3, tile: 'oldIron' },
+    { do: 'ledge', name: 'stair', round: 'post', z: [0.5, 100], width: 3.2, slope: 0.34, start: 0.205, foot: 9, tile: 'menhir' },
+    { do: 'ledge', name: 'throat', round: 'bell', z: [47, 100], width: 3.6, slope: 0.3, inside: true, tile: 'oldBronze' },
+  ],
+  spots: [
+    { thing: 'bellHeart', at: [0, 0, 47] },
+    { thing: 'heartChest', at: [0, -11, 100] },
+    { thing: 'climberChest', at: [1, 11, 100] },
+    { thing: 'climberChest', along: { ledge: 'throat', z: [60, 84], count: 1 }, aside: 1 },
+    { thing: 'bonePile', along: { ledge: 'throat', z: [52, 96], count: 4 }, aside: 1.1, chance: 0.7 },
+    { thing: 'crow', along: { ledge: 'stair', z: [30, 96], count: 7 } },
+    { thing: 'bat', along: { ledge: 'throat', z: [60, 98], count: 8 } },
+    // Cutthroats who found a place where nobody hears a man fall. Nor does the man beside him.
+    { thing: 'raider', along: { ledge: 'stair', z: [54, 92], count: 3 }, chance: 0.9 },
+    { thing: 'raider', along: { ledge: 'throat', z: [54, 94], count: 5 }, chance: 0.9 },
+  ],
+};
+
+/** A mountain that let go of the ground. The way up is over its own broken pieces, each a leap too far anywhere else. */
+const hangingMountain: MassDef = {
+  grain: 2,
+  parts: [
+    { do: 'lump', at: [0, 0, 132], size: [52, 47, 26], rough: 0.14, tile: 'skyRock' },
+    { do: 'limb', tile: 'skyRock', flute: [7, 0.12], path: [[0, 0, 128, 40], [3, 2, 104, 27], [-2, 4, 84, 15], [1, 1, 68, 7], [0, 0, 56, 1.2]] },
+    { do: 'limb', tile: 'skyRock', flute: [5, 0.12], path: [[-24, 12, 118, 16], [-27, 14, 98, 9], [-26, 13, 84, 1.5]] },
+    { do: 'limb', tile: 'skyRock', flute: [5, 0.12], path: [[20, -18, 116, 15], [23, -20, 100, 8], [22, -20, 90, 1.5]] },
+    // Its top, cut level by the wind, still in grass.
+    { do: 'limb', square: true, path: [[0, 0, 150, 64], [0, 0, 182, 64]] },
+    { do: 'limb', tile: 'skyTurf', square: true, path: [[0, 0, 148, 34], [0, 0, 150, 34]] },
+    { do: 'lump', at: [-15, -13, 149], size: [12, 10, 7], rough: 0.12, tile: 'skyTurf' },
+    { do: 'lump', at: [15, -17, 149], size: [8, 7, 9], rough: 0.2, tile: 'skyRock' },
+    { do: 'limb', tile: 'skyRock', sides: 5, path: [[6, 0, 148, 1.5], [7.5, 0, 156, 0.8]], copies: { n: 6, turn: 1 / 6 } },
+    // What broke off it, hung round it still; and the lip of the hole it left.
+    { do: 'lump', at: [82, 0, 92], size: [8, 7, 9], rough: 0.2, tile: 'skyRock', copies: { n: 5, turn: 0.21, lift: 11 } },
+    { do: 'limb', tile: 'skyRock', sides: 5, path: [[70, 10, -4, 5.5], [77, 11, 7, 3.4], [82, 12, 13, 1]], copies: { n: 10, turn: 0.095 } },
+    { do: 'limb', tile: 'skyRock', square: true, sides: 6, path: [[58, 0, -1.8, 2.6], [58, 0, 0.4, 4.6]], copies: { n: 72, turn: 0.029, lift: 2.08 } },
+    { do: 'walk', path: [[53, 20.6, 148], [31, 12, 150]], width: 4, tile: 'skyRock' },
+  ],
+  spots: [
+    { thing: 'skyHeart', at: [0, 0, 150] },
+    { thing: 'heartChest', at: [-9, 4, 150] },
+    { thing: 'climberChest', at: [24, 14, 150] },
+    { thing: 'coldAsh', at: [20, 17, 150] },
+    { thing: 'ibex', at: [-6, 20, 150] },
+    { thing: 'ibex', at: [-14, 16, 150] },
+    { thing: 'ibex', at: [4, 24, 150] },
+    { thing: 'finch', at: [10, 8, 150] },
+    { thing: 'finch', at: [12, 10, 150] },
+    // Up here a word hangs in the air as long as a stone does: one hermit has had time to learn a few.
+    { thing: 'hexer', at: [17, -5, 150], chance: 0.9 },
+    { thing: 'offeringUrn', at: [3, -4, 150] },
+  ],
+};
+
+/** A kiln somebody built to fire something very large, alight ever since. In at a stoke hole, and round the inside over the coals. */
+const greatKiln: MassDef = {
+  grain: 2,
+  parts: [
+    { do: 'limb', tile: 'kilnBrick', sides: 4, square: true, path: [[45, 0, -6, 6], [41, 0, 14, 5], [30, 0, 50, 2.5]], copies: { n: 8, turn: 0.125 } },
+    { do: 'limb', tile: 'oldIron', square: true, path: [[0, 0, 30, 36.2], [0, 0, 33, 35.6]] },
+    { do: 'limb', tile: 'oldIron', square: true, path: [[0, 0, 72, 25.6], [0, 0, 75, 25]] },
+    { do: 'limb', tile: 'oldIron', square: true, path: [[0, 0, 106, 17.4], [0, 0, 109, 16.8]] },
+    { do: 'limb', name: 'cone', tile: 'kilnBrick', wall: 3.6, square: true, path: [[0, 0, -6, 39], [0, 0, 10, 38], [0, 0, 40, 32.5], [0, 0, 80, 22.5], [0, 0, 112, 15.5], [0, 0, 128, 18.5]] },
+    { do: 'limb', square: true, path: [[0, 0, 29, 31], [0, 0, 34, 30]] },
+    { do: 'limb', square: true, path: [[0, 0, 71, 21], [0, 0, 76, 20]] },
+    { do: 'limb', square: true, path: [[0, 0, 105, 13], [0, 0, 110, 12.2]] },
+    // The bed of coals, a walk of brick left clear round it, and the stack of slag in the middle.
+    { do: 'limb', tile: 'kilnBrick', square: true, path: [[0, 0, -3, 35.6], [0, 0, 0.4, 35.6]] },
+    { do: 'limb', tile: 'kilnCoals', live: true, square: true, path: [[0, 0, -2, 25], [0, 0, 1.4, 25]] },
+    { do: 'limb', tile: 'basalt', square: true, path: [[0, 0, -4, 9], [0, 0, 18, 5.5], [0, 0, 52, 3.6], [0, 0, 60, 5], [0, 0, 62, 5.4]] },
+    { do: 'limb', tile: 'kilnBrick', square: true, path: [[0, 0, 60.4, 24.6], [0, 0, 62, 24.6]] },
+    { do: 'limb', square: true, path: [[0, 0, 59, 18.4], [0, 0, 66, 18.4]] },
+    { do: 'limb', tile: 'basalt', square: true, path: [[0, 0, 57, 4.4], [0, 0, 62, 5.4]] },
+    // Stoke holes between the buttresses, and the vents that glow from miles off.
+    { do: 'limb', square: true, path: [[24, 10, 3.4, 3.6], [47, 19.5, 3.4, 3.6]], copies: { n: 8, turn: 0.125 } },
+    { do: 'limb', square: true, path: [[20, 8.3, 46, 1.5], [38, 15.7, 46, 1.5]], copies: { n: 8, turn: 0.125 } },
+    { do: 'limb', square: true, path: [[12, 0, 90, 1.6], [30, 0, 90, 1.6]], copies: { n: 7, turn: 1 / 7 } },
+    { do: 'walk', path: [[20, 0, 62], [3, 0, 62]], width: 2.8, tile: 'oldIron', copies: { n: 3, turn: 1 / 3 } },
+    { do: 'ledge', name: 'stair', round: 'cone', z: [0.5, 62], width: 3.4, slope: 0.27, inside: true, foot: -5, tile: 'kilnBrick' },
+  ],
+  spots: [
+    { thing: 'kilnHeart', at: [0, 0, 62] },
+    { thing: 'heartChest', at: [-20.5, 0, 62] },
+    { thing: 'climberChest', along: { ledge: 'stair', z: [16, 50], count: 2 }, aside: 1 },
+    { thing: 'kilnHound', along: { ledge: 'stair', z: [4, 58], count: 6 } },
+    { thing: 'kilnHound', at: [0, 20.5, 62] },
+    { thing: 'oilBarrel', along: { ledge: 'stair', z: [8, 56], count: 4 }, aside: 1.1, chance: 0.8 },
+    { thing: 'bonePile', along: { ledge: 'stair', z: [6, 56], count: 4 }, aside: 1.1, chance: 0.7 },
+  ],
+  beacons: [{ at: [0, 0, 128], lights: 18, reach: 44, color: [1, 0.45, 0.12] }, { at: [0, 0, 14], lights: 10, reach: 40, color: [1, 0.4, 0.1] }, { at: [0, 0, 88], lights: 6, reach: 22, color: [1, 0.42, 0.1] }],
+};
+
 const wonder = (name: string, mass: MassDef, wall: string): StructureDef => ({ name, form: 'mass', width: [16, 16], depth: [16, 16], dwelling: false, materials: { wall: [wall], floor: [wall], roof: [wall] }, mass });
 
 export const WONDER_STRUCTURES: Record<string, StructureDef> = {
   greatTree: wonder('giant tree', greatTree, 'greatBark'),
   lampTower: wonder('lamp tower', lampTower, 'greatStone'),
   titan: wonder('titan’s bones', titan, 'oldBone'),
+  greatBell: wonder('hanging bell', greatBell, 'oldBronze'),
+  hangingMountain: wonder('hanging mountain', hangingMountain, 'skyRock'),
+  greatKiln: wonder('great kiln', greatKiln, 'kilnBrick'),
 };

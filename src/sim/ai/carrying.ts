@@ -2,6 +2,7 @@
 import type { BehaviourDef } from '../../types';
 import { heaveSpeed, holdsLoot, liftable, thingDef } from '../../content';
 import { type Senses, clearShot, go, isEnemy } from './senses';
+import { weightAt } from '../hearts';
 
 type Def<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
 
@@ -16,7 +17,7 @@ export function liftUp(s: Senses, b: Def<'lift'>): boolean {
     if (ctx.rng.chance(b.setDown)) me.actor.wantHeave = { yaw: me.angle, lift: 0, power: 0 };
     return false;
   }
-  const want = s.props.find((o) => o.d <= b.within && liftable(ctx.content, o.e));
+  const want = s.props.find((o) => o.d <= b.within && liftable(ctx.content, o.e, weightAt(ctx.state, ctx.content, me.pos.x, me.pos.y)));
   if (!want) return false;
   if (!headingTo(s, 'lift', want.e.pos.x, want.e.pos.y) && !ctx.rng.chance(b.chance)) return false;
   const reach = thingDef(ctx.content, me.def).body.radius + thingDef(ctx.content, want.e.def).body.radius + 1;
@@ -38,8 +39,8 @@ export function heaveAt(s: Senses, b: Def<'heave'>): boolean {
   const dx = foe.e.pos.x - me.pos.x;
   const dy = foe.e.pos.y - me.pos.y;
   const flat = Math.hypot(dx, dy);
-  const v = heaveSpeed(thingDef(ctx.content, held.def).body.mass, 5);
-  const lift = 0.5 * Math.asin(Math.min(1, (ctx.content.rules.gravity * flat) / (v * v))) + Math.atan2(foe.e.z - me.z, Math.max(1, flat)) * 0.5;
+  const v = heaveSpeed(thingDef(ctx.content, held.def).body.mass * weightAt(ctx.state, ctx.content, me.pos.x, me.pos.y), 5);
+  const lift = 0.5 * Math.asin(Math.min(1, (ctx.content.rules.gravity * weightAt(ctx.state, ctx.content, me.pos.x, me.pos.y) * flat) / (v * v))) + Math.atan2(foe.e.z - me.z, Math.max(1, flat)) * 0.5;
   me.angle = Math.atan2(dy, dx);
   me.actor.wantHeave = { yaw: me.angle, lift, power: 1 };
   return go(s, 'idle', null, foe.e.id);

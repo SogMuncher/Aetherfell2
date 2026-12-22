@@ -37,6 +37,16 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'wander', roam: 20, chance: 0.08 },
     ],
   },
+  /** Keeps by the fire it was made in and goes for whoever comes to it; it neither tires nor fears a flame. */
+  hearthguard: {
+    senses: { sight: 18, dark: 1.8, arc: 2.6, behind: 0.6, ears: 1, trail: 0, alarm: 0 },
+    hate: -0.3,
+    behaviours: [
+      { do: 'hunt', growl: 0.2, style: STYLES.beast, sated: 0 },
+      { do: 'heed', ticks: 500 },
+      { do: 'lurk', roam: 9, chance: 0.1 },
+    ],
+  },
   /** Skittish: keeps clear of people and hunters, runs from any hurt, grazes in between. */
   grazer: {
     senses: { sight: 14, dark: 0.5, arc: 2.6, behind: 0.6, ears: 1.5, trail: 0, alarm: 0 },
@@ -232,6 +242,7 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
   sounder: { name: 'boars', feels: { party: -0.4, village: -0.4, pack: -0.6, den: -0.4, sounder: 1 } },
   cabal: { name: 'hedge-mages and raiders', feels: { party: -1, village: -0.8, pack: -0.2, cabal: 1 } },
   sleuth: { name: 'bears', feels: { party: -0.4, village: -0.4, wild: -0.4, pack: -0.5, sounder: -0.3, sleuth: 1 } },
+  kiln: { name: 'the fired ones', feels: { party: -1, village: -1, wild: -0.4, pack: -1, cabal: -0.8, sounder: -0.4, sleuth: -0.4, kiln: 1 } },
   mire: { name: 'fen creatures', feels: { party: -1, village: -0.5, pack: -0.3 } },
   deep: { name: 'the things of the deep', feels: { party: -1, village: -1, wild: -0.4, pack: -0.6, cabal: -0.8, deep: 1 } },
 };
@@ -267,4 +278,6 @@ export const HABITATS: HabitatDef[] = [
   // Up under the sky the blind hunters walk only where a wonder lets them: by night in the cold land of the beating heart, and wherever the great lamp has been taken out of the hills.
   { thing: 'paleHunter', tiles: [Tile.Grass, Tile.Snow, Tile.Brush, Tile.Ash, T('gravel')], day: 0, night: 2, group: [0, 0], nightGroup: [1, 2], clear: 60, held: { by: 'titanHeart' } },
   { thing: 'paleHunter', tiles: [Tile.Grass, Tile.Snow, Tile.Brush, Tile.Ash, T('gravel')], day: 0, night: 2, group: [0, 0], nightGroup: [1, 3], clear: 60, held: { by: 'lampHeart', taken: true } },
+  // The kiln's dogs find their fire wherever it is taken, and come to it out of the dark.
+  { thing: 'kilnHound', tiles: [Tile.Grass, Tile.Snow, Tile.Brush, Tile.Ash, T('gravel')], day: 0, night: 1.5, group: [0, 0], nightGroup: [1, 2], clear: 40, held: { by: 'kilnHeart' } },
 ];

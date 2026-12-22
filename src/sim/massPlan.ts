@@ -227,12 +227,13 @@ function work(def: MassDef, seed: number): MassPlan {
           my = Math.max(my, Math.abs(y));
         }
         const l: Ledge = { k: 'ledge', round, z: part.z, width: part.width, inside: !!part.inside, turns, mat, live, b: [-mx - most, -my - most, part.z[0] - 2, mx + most, my + most, part.z[1] + 4] };
-        ways.push(l);
         if (part.name) ledges.set(part.name, l);
+        // Its lead-in first, so it never flattens the ledge's own first steps.
         if (part.foot) {
           const [x, y, turn] = onLedge(l, part.z[0]);
           ways.push(walk([x + Math.cos(turn) * part.foot, y + Math.sin(turn) * part.foot, 0], [x, y, part.z[0]], part.width, mat, live));
         }
+        ways.push(l);
         if (part.enters) {
           const p = onLedge(l, part.z[1]);
           const [x, y] = at(round, part.z[1]);

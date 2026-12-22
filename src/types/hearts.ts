@@ -12,6 +12,10 @@ export interface Heart {
   z: number;
   /** Metres it stands over the ground there. */
   high: number;
+  /** How many other hearts stand close enough to beat with it: each carries it further, and is worth more to thieves. */
+  chorus?: number;
+  /** Raiders have it in their arms. */
+  stolen?: true;
   /** Out of its seat: the wonder stands without its living parts and lights. */
   away?: true;
   /** Broken, or carried out of the land. */

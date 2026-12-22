@@ -1,7 +1,7 @@
 // Raids (content/raids.ts): now and then a band of raiders gathers out of sight and makes for a traveller on the road or a settlement.
 import type { Group, Entity, Location, RaidDef, SimContext, SimSystem, Vec2 } from '../../types';
 import { TICK_RATE } from '../../types';
-import { holdsLoot, isDark } from '../../content';
+import { holdsLoot, isDark, thingDef } from '../../content';
 import { makeRng } from '../rng';
 import { answer, groupNear, struck } from '../groupClock';
 import { wardOf } from '../groupMarks';
@@ -45,6 +45,16 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
         const w = wardOf(state, ctx.content, pl.pos);
         if (raid(ctx, def, pl) > 0 && w) answer(ctx, w, pl.pos);
       }
+    } else if (def.mark === 'heart') {
+      for (const h of state.hearts ?? []) {
+        const e = h.away && !h.lost && h.id !== undefined ? state.entities.get(h.id) : undefined;
+        if (!e || e.heldBy !== null || !players.some((pl) => Math.hypot(pl.pos.x - h.x, pl.pos.y - h.y) < def.from[0])) continue;
+        // In a town the watch keeps it: its thieves are the town's own trouble.
+        if (state.locations.some((l) => l.populated && Math.hypot(l.pos.x - h.x, l.pos.y - h.y) < l.radius)) continue;
+        if (!dice(ctx).chance(p * pull(h) * (1 + (h.chorus ?? 0) * ctx.content.rules.hearts.chorus.lure))) continue;
+        const w = wardOf(state, ctx.content, h);
+        if (raid(ctx, def, e) > 0 && w) answer(ctx, w, h);
+      }
     } else {
       // A raid on a place comes from a group of its folk about that goes raiding on foot (content/groups.ts): one bound there falls on it, one near may.
       const kind = Object.keys(ctx.content.groups).find((k) => ctx.content.groups[k]?.member === def.band[0]?.thing && !!ctx.content.groups[k]?.journeys.some((j) => ctx.content.journeys[j]?.raid));
@@ -73,12 +83,16 @@ export function raid(ctx: SimContext, def: RaidDef, on: Entity | Location, band?
   const place = 'kind' in on && 'radius' in on && 'populated' in on ? (on as Location) : null;
   const mark = place ? (place.landmarks?.['square'] ?? place.pos) : on.pos;
   const at = place ? edgeStart(ctx, def, place) : roadStart(ctx, def, mark);
-  return at ? start(ctx, def, mark, at, place, place ? undefined : on.id, band) : 0;
+  return at ? start(ctx, def, mark, at, place, place ? undefined : (on as Entity), band) : 0;
 }
 
 /** A raid begins: the band gathers at `at` and makes for `mark`. */
-function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Location | null, prey: number | undefined, band?: Group): number {
+function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Location | null, prey: Entity | undefined, band?: Group): number {
   const kinds = new Set(def.band.map((b) => b.thing));
+  const heart = def.mark === 'heart' ? prey : undefined;
+  // With a heart in their arms they make for their own kind's camp, if there is one about; else back the way they came.
+  const camp = heart && ctx.state.locations.filter((l) => ctx.content.sites[l.kind]?.population.some((o) => kinds.has(o.thing)) && Math.hypot(l.pos.x - mark.x, l.pos.y - mark.y) < (def.lair ?? 0)).sort((a, b) => Math.hypot(a.pos.x - mark.x, a.pos.y - mark.y) - Math.hypot(b.pos.x - mark.x, b.pos.y - mark.y))[0];
+  const off = camp?.pos ?? at;
   let near = 0;
   for (const o of ctx.query.near(mark.x, mark.y, 120)) if (kinds.has(o.def) && !o.dead) near++;
   if (near > def.crowd) return 0;
@@ -95,7 +109,7 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
       const e = ctx.spawn(b.thing, x, y, { z, prevZ: z });
       if (!e.ai) continue;
       e.ai.home = place ? markOf(ctx, place, made) : { x: mark.x, y: mark.y };
-      e.ai.raid = prey === undefined ? { until, off: { x: at.x, y: at.y } } : { until, off: { x: at.x, y: at.y }, prey };
+      e.ai.raid = { until, off: { x: off.x, y: off.y }, ...(heart ? { heart: heart.id } : prey ? { prey: prey.id } : {}) };
       // Of a band on the ground: it is the band, about for real now (sim/places/bandLive.ts keeps it).
       if (band) {
         e.ai.band = band.id;
@@ -106,7 +120,7 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
   }
   if (made && band && place) struck(ctx, band, place.id);
   if (made && place && def.note) ctx.state.queues.places.push({ place: place.id, what: def.note, foe: def.band[0]?.thing, n: made, ...(band ? { by: band.name, band: band.id } : {}), byHand: true });
-  if (made && def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', place?.name ?? 'the road') });
+  if (made && def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', place?.name ?? (heart ? thingDef(ctx.content, heart.def).name : 'the road')) });
   return made;
 }
 

@@ -3,6 +3,7 @@ import type { Entity, SimContext, SpellDef } from '../../types';
 import { spellFor, thingDef } from '../../content';
 import { shoot, zone } from './magicCast';
 import { body, burstArea, foeNear, hitBody, solidAt } from './spellAim';
+import { weightAt } from '../hearts';
 
 /** Moves every spell projectile one tick on. */
 export function stepFlight(ctx: SimContext, e: Entity): void {
@@ -43,7 +44,7 @@ function fly(ctx: SimContext, e: Entity, def: SpellDef, owner: Entity | undefine
     return;
   }
   const dt = ctx.dt;
-  e.vz -= d.gravity * dt;
+  e.vz -= d.gravity * weightAt(ctx.state, ctx.content, e.pos.x, e.pos.y) * dt;
   if (def.seek > 0 && d.type === 'bolt' && owner) steer(ctx, e, owner, def.seek);
   let land = pr.life <= 0;
   // Bolts burst on walls, trees and the ground, and on cells of the 3D layer, checked also half a step back so a fast bolt cannot skip a thin wall.

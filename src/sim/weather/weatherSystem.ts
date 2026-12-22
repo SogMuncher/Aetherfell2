@@ -1,6 +1,7 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { TICK_RATE } from '../../types';
 import { hash3, nightFalls, overcastAt, rainAt, skyOver } from '../../content';
+import { bolt } from '../bolt';
 import { settleSnow } from './snowfall';
 
 /**
@@ -78,8 +79,7 @@ export const weatherSystem: SimSystem = (ctx: SimContext) => {
       const y = p.pos.y + Math.sin(a) * d;
       const r = rainAt(ctx.content.sky, w, x, y);
       if (r > L.core && h(9) < L.odds * r) {
-        ctx.emit({ type: 'thunder', x, y });
-        state.queues.effects.push({ target: { kind: 'area', x, y, z: Math.max(ctx.tiles.ground(x, y), state.volume.topAt(x, y)), radius: S.radius }, effects: S.effects, source: null, from: { x, y } });
+        bolt(ctx, x, y);
       }
     }
   }

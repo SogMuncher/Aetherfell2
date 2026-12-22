@@ -3,26 +3,21 @@ import { CONTENT } from '../src/content';
 import { tileCode } from '../src/content/tiles';
 import { SharedLogTracker, applySharedLog } from '../src/net/messages';
 import { Simulation, createState } from '../src/sim';
-import { heartPull, heartWarmth } from '../src/sim/hearts';
+import { heartPull, heartWarmth, silentAt } from '../src/sim/hearts';
 import { farBlocks, fillTile } from '../src/sim/massFill';
-import { MASS_TILE, type Ledge, type MassPlan, massPlan, onLedge } from '../src/sim/massPlan';
+import { MASS_TILE, type Ledge, onLedge } from '../src/sim/massPlan';
 import { serialize } from '../src/sim/persistence/persistence';
 import { FAR_FORM_STRIDE } from '../src/render/gpu/gpuFarForms';
 import { type Outline, outlineOf } from '../src/render/gpu/gpuWonderShade';
 import { shapeId } from '../src/content/shapes';
-import { type RareSpot, raresIn } from '../src/sim/world/rareSites';
-import { massSeed } from '../src/sim/world/siteMass';
-import { landOf } from '../src/sim/world/terrain';
 import { reply } from '../src/sim/social/answers';
-import type { Entity, Heart, InputSnapshot, PlaceBook, SimContext } from '../src/types';
+import type { InputSnapshot, PlaceBook, SimContext } from '../src/types';
 import { emptyInput, shapeByte } from '../src/types';
 import { check, failures, find, run, visit, world } from './siteKit';
 import { spawner } from './smokeKit';
+import { about, at, clear, count, face, ledgeWay, near, planOf, walk } from './wonderKit';
 
 declare const process: { exit(code: number): never };
-const probe = (seed: number) => (x: number, y: number): number => landOf(seed).rawGround(x, y, 3);
-const near = (seed: number, far: number): RareSpot[] => raresIn(seed, -far, -far, far, far, probe(seed)).sort((a, b) => Math.hypot(a.cx, a.cy) - Math.hypot(b.cx, b.cy));
-
 // Where they are: some way off, in every world, one of each shape somewhere about.
 {
   const seeds = [1, 2, 3, 77, 4242, 99999];
@@ -30,18 +25,12 @@ const near = (seed: number, far: number): RareSpot[] => raresIn(seed, -far, -far
   const first = all.map((l) => Math.hypot(l[0]?.cx ?? 1e9, l[0]?.cy ?? 1e9));
   check('every world has a wonder within a day or two on foot, and none on the doorstep', first.every((d) => d > 1000 && d < 8000), first.map((d) => (d / 1000).toFixed(1)).join(' '));
   const kinds = new Set(all.flat().map((s) => s.kind));
-  check('all three stand somewhere', kinds.size === 3, [...kinds].join());
+  check('all six stand somewhere', kinds.size === 6, [...kinds].join());
   check('the same world has them in the same places', JSON.stringify(near(77, 9000)) === JSON.stringify(all[3]));
 }
 
-const planOf = (kind: string, seed: number, s: { cx: number; cy: number }): MassPlan => {
-  const def = CONTENT.structures[kind];
-  if (!def?.mass) throw new Error(kind);
-  return massPlan(def.name, def.mass, massSeed(seed, s.cx, s.cy));
-};
-
 // What is seen from afar is what is there: the far blocks hold the cells, and nothing but.
-for (const kind of ['lampTower', 'titan']) {
+for (const kind of ['lampTower', 'titan', 'greatKiln']) {
   const def = CONTENT.structures[kind]?.mass;
   if (!def) continue;
   const plan = planOf(kind, 5, { cx: 0, cy: 0 });
@@ -83,32 +72,11 @@ function drain<T>(g: Generator<void, T>): T {
   }
 }
 
-/** A world standing by its nearest wonder of a kind, the wonder raised. */
-function at(kind: string, seed: number): { sim: Simulation; me: Entity; s: RareSpot; h: Heart; heart: Entity; stand: (x: number, y: number, z?: number) => void; base: number } {
-  const { sim, me } = world(seed);
-  const s = near(seed, 9000).find((q) => q.kind === kind);
-  if (!s) throw new Error(`no ${kind} in ${seed}`);
-  const stand = (x: number, y: number, z = sim.tiles.ground(x, y)): void => {
-    Object.assign(me.pos, { x, y });
-    me.z = z;
-    me.vel.x = me.vel.y = me.vz = 0;
-  };
-  for (let i = 0; i < 230; i++) stand(s.cx + 40, s.cy + 80), run(sim, 1);
-  const h = sim.state.hearts?.find((q) => q.seat?.cx === s.cx && q.seat.cy === s.cy);
-  const heart = sim.state.entities.get(h?.id ?? -1);
-  if (!h || !heart) throw new Error(`${kind}: no heart`);
-  return { sim, me, s, h, heart, stand, base: Math.ceil(sim.tiles.ground(s.cx, s.cy) - 0.05) };
-}
-const clear = (sim: Simulation, me: Entity): void => {
-  for (const e of sim.state.entities.values()) if (e.actor && e !== me) sim.state.entities.delete(e.id);
-};
-const face = (me: Entity, x: number, y: number): number => Math.atan2(y - me.pos.y, x - me.pos.x);
-
 // The titan: walk its spine to the heart, lift it, and the wonder dies as it goes.
 {
-  const { sim, me, s, h, heart, stand, base } = at('titan', 55);
+  const { sim, me, s, h, heart, stand, base } = at('titan', 51);
   const { state } = sim;
-  const plan = planOf('titan', 55, s);
+  const plan = planOf('titan', 51, s);
   const stair = plan.prims.find((p) => p.k === 'ledge') as Ledge;
   const way: [number, number][] = [];
   for (let z = 86; z <= 99.5; z += 0.5) way.push(onLedge(stair, z).slice(0, 2) as [number, number]);
@@ -154,35 +122,17 @@ const face = (me: Entity, x: number, y: number): number => Math.atan2(y - me.pos
   sim.state.volume.set(tx, ty, g + 40, shapeByte(shapeId('cube'), 0), tileCode('stone'));
   const next = Simulation.fromSave(serialize(state));
   check('a second save holds what changed since the first', next?.state.volume.worldTop(tx + 0.5, ty + 0.5) === g + 41, `${next?.state.volume.worldTop(tx + 0.5, ty + 0.5)} of ${g + 41}`);
-  const friend = createState(55);
+  const friend = createState(51);
   const log = new SharedLogTracker().next(state);
   if (log) applySharedLog(friend, log);
   const theirs = friend.hearts?.find((q) => q.seat?.cx === s.cx);
   check('a friend’s world is told', !!theirs?.away && Math.abs(theirs.x - h.x) <= 2 && Math.abs(heartWarmth(friend, CONTENT, tx + 400, ty) - reach) < 0.03);
 }
 
-/** Cells of a tile round a middle, between two heights. */
-function count(sim: Simulation, cx: number, cy: number, z0: number, z1: number, tile: string, r = 24): number {
-  const v = sim.state.volume;
-  const code = tileCode(tile);
-  let n = 0;
-  for (let z = z0; z < z1; z++) for (let y = cy - r; y < cy + r; y++) for (let x = cx - r; x < cx + r; x++) if (v.shapeAt(x, y, z) && v.matAt(x, y, z) === code) n++;
-  return n;
-}
-
-/** How many of each kind have gathered, after a while standing here from a field with nothing on it. */
-function about(sim: Simulation, me: Entity, stay: () => void, ticks: number): Record<string, number> {
-  clear(sim, me);
-  for (let i = 0; i < ticks; i++) stay(), run(sim, 1), (me.hp = me.maxHp);
-  const seen: Record<string, number> = {};
-  for (const e of sim.state.entities.values()) if (e.actor && e !== me && e.site === undefined) seen[e.def] = (seen[e.def] ?? 0) + 1;
-  return seen;
-}
-
 // The tree: its land grows and gathers; without its heart it is bare, and with it again, green. The same field by the
 // titan's heart, high up, stands empty.
 {
-  const { sim, me, s, h, heart, stand, base } = at('greatTree', 99);
+  const { sim, me, s, h, heart, stand, base } = at('greatTree', 15);
   const { state } = sim;
   const [fx, fy] = [s.cx + 420, s.cy + 60];
   const wild = (r: Record<string, number>): number => ['deer', 'hare', 'boar', 'fox', 'wolf', 'bear', 'horse', 'ibex'].reduce((n, k) => n + (r[k] ?? 0), 0);
@@ -261,6 +211,68 @@ function about(sim: Simulation, me: Entity, stay: () => void, ticks: number): Re
   run(sim, 40);
   const now = book();
   check('a village remembers who set the lamp over it, and thinks the more of them', (now?.standing['Tester'] ?? 0) > was + 0.1 && !!now?.log.some((e) => e.what === 'lampSet'), JSON.stringify(now?.log.at(-1)));
+}
+
+// The bell: up the stone, over to its shoulder, down inside it and out to its tongue; without which it is only a bell.
+{
+  const { sim, me, s, h, heart, stand, base } = at('greatBell', 35);
+  const plan = planOf('greatBell', 35, s);
+  const up = ledgeWay(plan, 0, 2, 99.5);
+  const down = ledgeWay(plan, 1, 99.5, 47.5);
+  stand(s.cx + (up[0]?.[0] ?? 0), s.cy + (up[0]?.[1] ?? 0), base + 2.2);
+  // Over the bridge, round the bell's shoulder to the head of the stair down.
+  const [dx, dy] = down[0] ?? [0, 0];
+  const b = Math.atan2(dy, dx);
+  const shoulder = Array.from({ length: 13 }, (_, i): [number, number] => [11 * Math.cos(Math.PI + ((b - Math.PI) * i) / 12), 11 * Math.sin(Math.PI + ((b - Math.PI) * i) / 12)]);
+  const way = [...up, [-36.5, 0], ...shoulder, ...down, [24, 0], [5, 0]];
+  const k = walk(sim, me, s, way, 9000);
+  check('a stair up the raised stone, a bridge and a stair inside lead to the bell’s tongue', k === way.length && Math.abs(me.z - heart.z) < 1.2, `${k}/${way.length}, ${(me.z - base).toFixed(1)} m up at ${(me.pos.x - s.cx).toFixed(1)}, ${(me.pos.y - s.cy).toFixed(1)}`);
+  check('no spell can be spoken anywhere about it', silentAt(sim.state, CONTENT, s.cx + 120, s.cy) && !h.away);
+}
+
+// The hanging mountain: stones hang all the way up to it, each a leap nobody could make where things weigh what they should.
+{
+  const { sim, me, s, heart, stand, base } = at('hangingMountain', 4);
+  const stones = Array.from({ length: 72 }, (_, i): [number, number] => [58 * Math.cos(i * 0.029 * Math.PI * 2), 58 * Math.sin(i * 0.029 * Math.PI * 2)]);
+  const edge = (d: number): boolean => d < 7.6 && d > 5.2;
+  const climb = (): number => {
+    stand(s.cx + 58, s.cy, base + 0.5);
+    return stones.reduce((n, q, i) => n + (n === i ? walk(sim, me, s, [q], 120, edge) : 0), 0);
+  };
+  const k = climb();
+  const on = walk(sim, me, s, [[31, 12], [2, 0.6]], 500);
+  check('its hanging stones can be leapt, one to the next, to the top of the mountain and its heart', k === stones.length && on === 2 && Math.abs(me.z - heart.z) < 1.2, `${k}/${stones.length}, ${on}, ${(me.z - base).toFixed(1)} m up`);
+  sim.state.entities.delete(heart.id);
+  run(sim, 20);
+  const n = climb();
+  check('without its heart nobody gets off the ground', n < 4, `${n} stones`);
+}
+
+// The kiln: in at a stoke hole, round the inside over the coals, out along an iron bridge; and the coals burn whoever drops into them.
+{
+  const { sim, me, s, heart, stand, base } = at('greatKiln', 36);
+  const plan = planOf('greatKiln', 36, s);
+  const door = (r: number): [number, number] => [r * Math.cos(0.395), r * Math.sin(0.395)];
+  const up = ledgeWay(plan, 0, 0.5, 61.5);
+  const near0 = up[0] ?? [0, 0];
+  stand(s.cx + door(47)[0], s.cy + door(47)[1]);
+  const inside = walk(sim, me, s, [door(40), door(31)], 400);
+  const lap: [number, number][] = [];
+  const [from, to] = [0.395, Math.atan2(near0[1], near0[0])];
+  for (let i = 1; i <= 12; i++) lap.push([31 * Math.cos(from + ((to - from) * i) / 12), 31 * Math.sin(from + ((to - from) * i) / 12)]);
+  const round = walk(sim, me, s, lap, 900);
+  const k = walk(sim, me, s, up, 5000);
+  const third = Math.PI * 2 / 3;
+  const here = Math.atan2(me.pos.y - s.cy, me.pos.x - s.cx);
+  const bridge = Math.round(here / third) * third;
+  const ring: [number, number][] = [];
+  for (let i = 0; i <= 8; i++) ring.push([20.5 * Math.cos(here + ((bridge - here) * i) / 8), 20.5 * Math.sin(here + ((bridge - here) * i) / 8)]);
+  const on = walk(sim, me, s, [...ring, [2 * Math.cos(bridge), 2 * Math.sin(bridge)]], 900);
+  check('a stoke hole, a stair round the inside and a bridge over the coals lead to the ember', inside === 2 && round === 12 && k === up.length && on === ring.length + 1 && Math.abs(me.z - heart.z) < 1.2, `${inside}/2, ${round}/12, ${k}/${up.length}, ${on}/${ring.length + 1}, ${(me.z - base).toFixed(1)} m up`);
+  me.hp = me.maxHp;
+  stand(s.cx + 16, s.cy + 3, base + 2);
+  run(sim, 60);
+  check('its coals burn whoever stands on them', me.hp < me.maxHp, `${me.hp.toFixed(0)} of ${me.maxHp}`);
 }
 
 process.exit(failures() ? 1 : 0);

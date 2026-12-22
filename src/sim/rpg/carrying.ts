@@ -2,6 +2,7 @@
 import { isTowed } from '../towed';
 import type { Entity, SimContext } from '../../types';
 import { heaveSpeed, liftable, swimming, thingDef } from '../../content';
+import { weightAt } from '../hearts';
 
 /** Takes thing `id` up in both hands, if it is liftable, in reach and the hands are free. */
 export function lift(ctx: SimContext, e: Entity, id: number): void {
@@ -11,7 +12,7 @@ export function lift(ctx: SimContext, e: Entity, id: number): void {
     hitch(ctx, e, o);
     return;
   }
-  if (!a || a.holding !== null || !o || o === e || !liftable(ctx.content, o)) return;
+  if (!a || a.holding !== null || !o || o === e || !liftable(ctx.content, o, weightAt(ctx.state, ctx.content, o.pos.x, o.pos.y))) return;
   if (Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) > 2.8 || Math.abs(o.z - e.z) > 2) return;
   o.heldBy = e.id;
   a.holding = o.id;
@@ -25,7 +26,7 @@ export function heave(ctx: SimContext, e: Entity, aim: { yaw: number; lift: numb
   a.holding = null;
   held.heldBy = null;
   if (aim.power <= 0) return;
-  const v = heaveSpeed(thingDef(ctx.content, held.def).body.mass, e.actor?.sheet.stats.might ?? 5) * aim.power;
+  const v = heaveSpeed(thingDef(ctx.content, held.def).body.mass * weightAt(ctx.state, ctx.content, e.pos.x, e.pos.y), e.actor?.sheet.stats.might ?? 5) * aim.power;
   held.thrownBy = e.id;
   held.vel.x = Math.cos(aim.yaw) * v * Math.cos(aim.lift) + e.vel.x;
   held.vel.y = Math.sin(aim.yaw) * v * Math.cos(aim.lift) + e.vel.y;

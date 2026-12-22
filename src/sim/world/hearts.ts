@@ -1,11 +1,12 @@
 // The wonders' hearts: known from the seed as the party nears, followed wherever they are carried, told of, and answered by the wonder they left.
 import type { Entity, Heart, SimContext, StructureDef } from '../../types';
-import { fillText, thingDef } from '../../content';
+import { direction, fillText, thingDef } from '../../content';
 import { heartDef, heartHold, heartReach, heartless } from '../hearts';
 import { witherTile } from '../massFill';
 import { MASS_TILE, massPlan } from '../massPlan';
 import { type RareSpot, raresIn } from './rareSites';
 import { massSeed, massSquares } from './siteMass';
+import { heartWork } from './heartWork';
 
 /** Ticks between looks at where the hearts are, and between looks for new wonders. */
 const LOOK = 10;
@@ -42,6 +43,7 @@ export function heartSystem(ctx: SimContext, probe: Probe, nameAt: NameAt): void
     tell(ctx, h, state.entities.get(k.killer) ?? null, players);
   }
   if (state.tick % LOOK === 0) follow(ctx, hearts, players);
+  heartWork(ctx, players);
   turnWonders(ctx, hearts, players);
 }
 
@@ -98,17 +100,53 @@ function follow(ctx: SimContext, hearts: Heart[], players: readonly Entity[]): v
     h.away = true;
     // Whoever took it, it is no longer the wonder's: it stays where it is put.
     delete e.site;
+    thieves(ctx, h, e, players);
     const still = e.heldBy === null && Math.hypot(e.vel.x, e.vel.y, e.vz) < 0.5;
     const t = h.told;
     const moved = !t || Math.hypot(t.x - h.x, t.y - h.y) > TOLD.far || Math.abs(t.high - h.high) > TOLD.high;
     if (first || (still && moved && state.tick - (t?.at ?? -TOLD.wait) >= TOLD.wait)) tell(ctx, h, lastHand(state, e), players, !still);
   }
+  gather(ctx, hearts, players);
   // One that ought to stand by a traveller and does not has left the land (carried below, sunk with a ship).
   for (const h of hearts) {
     if (seen.has(h) || h.id === undefined || h.lost || !players.some((p) => Math.hypot(p.pos.x - h.x, p.pos.y - h.y) < content.rules.sites.fill * 0.6)) continue;
     if (state.entities.has(h.id)) continue;
     h.lost = true;
     tell(ctx, h, null, players);
+  }
+}
+
+/** Raiders off with it: everyone it was near is told which way, since it can still be caught up with. */
+function thieves(ctx: SimContext, h: Heart, e: Entity, players: readonly Entity[]): void {
+  const raid = e.heldBy === null ? undefined : ctx.state.entities.get(e.heldBy)?.ai?.raid;
+  if (raid?.heart !== e.id) {
+    delete h.stolen;
+    return;
+  }
+  if (h.stolen) return;
+  h.stolen = true;
+  const text = `Raiders have the ${thingDef(ctx.content, e.def).name}. They are making off with it to the ${direction(e.pos, raid.off)}.`;
+  for (const p of players) if (p.player) ctx.emit({ type: 'notice', player: p.id, text });
+  ctx.state.journal.push({ tick: ctx.state.tick, day: ctx.state.weather.day, text });
+  ctx.emit({ type: 'journal', text });
+}
+
+/** Hearts set down close by each other beat together: each reaches further for the others, and whoever is there feels it. */
+function gather(ctx: SimContext, hearts: readonly Heart[], players: readonly Entity[]): void {
+  const { state, content } = ctx;
+  const C = content.rules.hearts.chorus;
+  const down = hearts.filter((h) => h.away && !h.lost && h.id !== undefined && state.entities.get(h.id)?.heldBy === null);
+  for (const h of hearts) {
+    const n = down.includes(h) ? down.filter((o) => o !== h && Math.hypot(o.x - h.x, o.y - h.y, o.z - h.z) < C.near).length : 0;
+    const was = h.chorus ?? 0;
+    if (n === was) continue;
+    if (n) h.chorus = n;
+    else delete h.chorus;
+    // Once for the two of them, whichever is looked at first.
+    if (n > was && !hearts.slice(0, hearts.indexOf(h)).some((o) => o.chorus && Math.hypot(o.x - h.x, o.y - h.y) < C.near)) {
+      for (const p of players) if (p.player && Math.hypot(p.pos.x - h.x, p.pos.y - h.y) < 60) ctx.emit({ type: 'notice', player: p.id, text: C.word });
+      ctx.emit({ type: 'thunder', x: h.x, y: h.y });
+    }
   }
 }
 
