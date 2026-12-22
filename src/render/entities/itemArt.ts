@@ -149,7 +149,7 @@ export function paintItem(def: ItemDef | undefined, n = ITEM_ART, bare = false):
   const dress: DressDef = r ? r.dress : { colors: { fill: ['#ff00ff'] } };
   const seed = def ? seedOf(def) : 1;
   const colours = r ? r.colours : artColours(art, seed, dress);
-  const posed = (d: DressDef): ReturnType<typeof poseSolids> => poseSolids({ ...buildArt(art, seed, d), key: '', def: art, colours, ppm: n }, 'idle', 0);
+  const posed = (d: DressDef): ReturnType<typeof poseSolids> => poseSolids({ ...buildArt(art, seed, d), def: art }, 'idle', 0);
   const whole = posed(dress);
   const solids = bare ? posed({ ...dress, without: [...(dress.without ?? []), 'lit'] }) : whole;
   const worn = def ? wornShare(def) : 0;
@@ -195,7 +195,7 @@ export function itemMetres(def: ItemDef): number {
   if (hit !== undefined) return hit;
   const r = itemRecipe(def);
   const built = buildArt(r.art, seedOf(def), r.dress);
-  const m = spanOf(poseSolids({ ...built, key: '', def: r.art, colours: r.colours, ppm: ITEM_ART }, 'idle', 0));
+  const m = spanOf(poseSolids({ ...built, def: r.art }, 'idle', 0));
   metres.set(def, m);
   return m;
 }

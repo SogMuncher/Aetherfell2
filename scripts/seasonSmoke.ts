@@ -12,7 +12,7 @@ import { GROUND_Z, shapeByte } from '../src/types';
 import type { SimContext, WeatherState } from '../src/types';
 import { TileBillboards } from '../src/render/raycaster/tileBillboards';
 import { floraYear } from '../src/render/raycaster/floraYear';
-import { assemble, thinned } from '../src/render/entities/assembler';
+import { artPaintOn, assemble, thinned } from '../src/render/entities/assembler';
 
 const { sim, me } = world();
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
@@ -85,6 +85,19 @@ if (mild) {
   const spring = look(0.2);
   check('an oak is green in summer, gold or red in autumn', summer.green > summer.red && autumn.red > autumn.green, `summer ${summer.red}/${summer.green}, autumn ${autumn.red}/${autumn.green}`);
   check('  ... bare in winter, with snow on its limbs, and in leaf again in spring', winter.solids < summer.solids && winter.solids > 8 && winter.snow > 0.5 && spring.solids === summer.solids && spring.green > spring.red, `${winter.solids} of ${summer.solids} parts`);
+  // Pictures painted on another core: this one never brings any.
+  const kept = new TileBillboards();
+  const drawn = (phase: number): boolean => {
+    w.day = dayAt(phase);
+    let seen = false;
+    kept.each(T, x + 0.5, y + 0.5, T.ground(x, y) + 1.6, 1, 0, 0, 1, floraYear(w, sim.state.realm), (b) => (seen ||= TILES[b.kind]?.name === 'oak'));
+    return seen;
+  };
+  const before = drawn(0.375);
+  artPaintOn({ workers: 1, ask: () => undefined });
+  const turning = Array.from({ length: 12 }, () => drawn(0.9)).every((v) => v);
+  artPaintOn(null);
+  check('a tree turning bare keeps its old picture until the new one is painted', before && turning);
 }
 const oak = CONTENT.art.oak;
 if (oak) {
