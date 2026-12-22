@@ -28,7 +28,7 @@ import type { StructureDef } from './volume';
 import type { ErrandDef, NeedDef } from './defs/needs';
 
 export type { MaterialId, ThingId, ItemId, SpellId, RuneId, StatusId, BrainId, LootId, SiteId, FactionId, RoleId, SpriteId, RealmId } from './defs/ids';
-export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, ShootDef, FlightDef, Burst, RealmDef, ThingDef, FlyDef, MotionDef } from './defs/things';
+export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, ShootDef, FlightDef, Burst, RealmDef, ThingDef, FlyDef, MotionDef, MountDef } from './defs/things';
 export type { BreakDef, ItemCategory, ItemForm, VesselBody, ItemLook, ItemDef, GlideDef } from './defs/items';
 export type { Delivery, DeliveryType, SpellDef, MoteLook, SpellLook, SpellPart, EssenceLook, LookTweak, EssencePart, FormPart, AugmentPart, RuneDef, RuneRingRules, StatusDef } from './defs/magic';
 export type { BehaviourDef, BehaviourKind, BrainDef, SenseDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';

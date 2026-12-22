@@ -42,6 +42,7 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (a?.sheet.channel || a?.sheet.drawing) cues.add('casting');
   if (a?.working) cues.add('working');
   if (a?.crouch) cues.add('crouching');
+  if (e.seat !== undefined) cues.add('riding');
   if (e.ai?.yielded) cues.add('yielding');
   if (sidestep) cues.add('sidestep');
   // Staggered by a blow (hitstun): it reels back.

@@ -236,6 +236,8 @@ export interface ThingDef {
   carry?: boolean;
   /** Hitched behind a body (F) and pulled along on wheels. */
   hitch?: HitchDef;
+  /** Carries a rider on its back (sim/rpg/riding.ts). */
+  saddle?: MountDef;
   /** A workplace kind recipes ask for (`RecipeDef.at`): 'bench', 'forge', 'anvil', 'loom', 'tannery'. */
   workplace?: string;
   /** Made and set down by a traveller, it claims a home this many metres round for them and their party. */
@@ -354,4 +356,15 @@ export interface FlyDef {
   space: number;
   /** Metres it watches flockmates over (fewest neighbours it steers by: 7). */
   near: number;
+}
+
+/**
+ * A body that carries a rider: the rider sits `seat` m over its feet and it bears `carry` kg (rider, pack and plate)
+ * before it slows. A wild one bucks (`buck` throws a second against an unskilled rider) until ridden out for `breaks` seconds.
+ */
+export interface MountDef {
+  seat: number;
+  carry: number;
+  breaks: number;
+  buck: number;
 }

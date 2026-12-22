@@ -18,6 +18,12 @@ export function bodyMotion(ctx: SimContext, e: Creature): [MotionDef, number] {
  * or turning back), and only part of the speed when going aside of or behind the way its body faces now.
  */
 export function drive(ctx: SimContext, e: Creature, wx: number, wy: number): void {
+  if (e.seat !== undefined) {
+    // In the saddle the legs are the mount's: the wish goes to the reins (sim/ai/mounted.ts), as a share of their own pace.
+    const own = thingDef(ctx.content, e.def).actor?.speed ?? 3;
+    e.actor.reins = { x: wx / own, y: wy / own };
+    return;
+  }
   const [m, k] = bodyMotion(ctx, e);
   // Feet on ice and frost hold their momentum as a player's do (the pace the ground allows is in bodyPace).
   const f = e.actor.onGround && !e.actor.aloft ? footing(ctx, e) : null;

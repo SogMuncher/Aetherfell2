@@ -7,7 +7,7 @@ import { crewShip } from './crewBuild';
 import { groundUnder } from './craftSystem';
 import { wrecked } from './craftWreck';
 
-import { arrive, finish, groupAt, legTicks, lose } from '../groupClock';
+import { arrive, finish, groupAt, legTicks, lose, waitsForFare } from '../groupClock';
 import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
 
 /** The highest ground (or roof) round a spot, about a ship's length across: what a ship built there must clear. */
@@ -256,7 +256,7 @@ function keepLive(ctx: SimContext, f: Group, players: readonly Entity[]): boolea
         shore(ctx, f, ship, true);
       }
     }
-  } else {
+  } else if (!waitsForFare(ctx, f, { x: p.x, y: p.y })) {
     // Time to go: everyone back aboard first; whoever is still ashore a while later is left behind.
     shore(ctx, f, ship, false);
     const out = hands.filter((o) => o.aboard !== ship.id);

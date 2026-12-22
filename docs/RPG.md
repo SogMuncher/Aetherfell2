@@ -283,6 +283,10 @@ carries it (`groundWay.ts make`): raiders `orders`, caravans `waybill`. Check: `
 - Town trades (`content/rolesTown.ts`): a recipe's `staff` puts its roles to work there (living over the shop, at most
   the site's `staffed` buildings); `RoleDef.body` picks the creature (guards: `guard`, armed, likes defend/hunt), `sign` the shop sign.
 
+## Riding and passage
+- Riding (`sim/rpg/riding.ts`, `sim/ai/mounted.ts`, check `rideSmoke`): a thing with `saddle` (MountDef) carries one rider. Use it (or a brain's `wantRide`) to get on: `e.seat`/`m.rider`; jump (`wantRide` -1) gets off. Physics skips a rider and sets it on the mount after moving; keys (or `drive()` for folk) write `actor.reins`, a share of the mount's own pace (bodyPace: ground, water); sprint gallops (spends its stamina, `rules.riding`), over `carry` kg it plods. A wild mount bucks (`buck`, less with Athletics) and runs where it likes until ridden `breaks` s: then it takes the rider's faction (a follower; grazer `follow` guard 0). A shove past `riding.keep`, a stun or being downed unseats. Followers mount a spare party mount when their lead rides (`saddleFor`). Guests foresee their mount (foresight.ts, prediction.ts). Posture row `astride` (cue 'riding').
+- Paid passage (`sim/social/passage.ts`, check `fareSmoke`): a group kind with `fare` (silver/km) sells passage to its leg's place (stopped: the next leg, chosen early as `g.ahead`). Its people (band members, crews; no NpcData) talk only of their road. Silver goes to the seller's bag and eases its coin need; `g.fares` holds who and where to. Leaving, it waits (`waitsForFare`, rules.groups.fares) for a fare within `wait` m not with it (aboard, or within the way's `board` m), then goes without them; arriving, those with it are told (`setDown`).
+
 ## Feet and crouching
 - `sim/footing.ts`: `step` (`MaterialDef.step` for snow, sand, peat, ash; soaked loose ground = mud; wading depth) goes
   into `bodyPace` as `ground` for players and every brain; `keep` (ground slicker than `rules.footing.firm`: tile

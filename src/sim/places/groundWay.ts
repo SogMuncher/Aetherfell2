@@ -1,6 +1,6 @@
 // The ground way of a travelling group: near a traveller its members and camp are set out where its record says, walked on its journey for real, and folded back into the record once nobody is near
 import type { Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
-import { arrive, finish, keepRoad, leftOf, legAt, legTicks, lose, setOff } from '../groupClock';
+import { arrive, finish, keepRoad, leftOf, legAt, legTicks, lose, setOff, waitsForFare } from '../groupClock';
 import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
 import { GROUND_Z, addItem, bagOf } from '../../types';
 import { isNight, thingDef } from '../../content';
@@ -102,7 +102,7 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
     for (const e of hands) if (e.ai && !e.ai.raid) e.ai.trek = nextStop(b);
     if (b.stage === 'out' && Math.hypot(b.to.x - cx, b.to.y - cy) < 10) there(ctx, b, mid);
     ward(ctx, b, hands, mid);
-  } else if (state.tick >= b.end && !hands.some((e) => e.ai?.raid)) {
+  } else if (state.tick >= b.end && !hands.some((e) => e.ai?.raid) && !waitsForFare(ctx, b, mid)) {
     endDeals(hands);
     leaveCamp(ctx, b);
     finish(ctx, b, mid, goodsOf(ctx, b, hands));

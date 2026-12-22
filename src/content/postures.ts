@@ -16,6 +16,19 @@ const REACH: Turn[] = [[-168, 0, 8], [-140, 0, 6], [-100, 0, 6], [-130, 0, 8]];
 const REACH_FORE: Turn[] = [[-15, 0, 0], [-45, 0, 0], [-85, 0, 0], [-50, 0, 0]];
 
 export const POSTURES: Readonly<Record<string, PostureDef>> = {
+  // Astride a mount: thighs out and forward over its back, shins down its flanks, sitting tall (it does the walking).
+  astride: {
+    when: ['riding'],
+    frames: 2,
+    drive: 'time',
+    pace: 1.4,
+    roles: {
+      leg: [[-64, 0, -24], [-62, 0, -24]],
+      shin: [[68, 0, 0], [70, 0, 0]],
+      torso: [[6, 0, 0], [4, 0, 0]],
+    },
+    rise: [-0.42, -0.41],
+  },
   // Staggered by a blow (hitstun): rocked back on its heels, chest and head thrown back, arms flung out to catch its balance.
   reel: {
     when: ['reeling'],

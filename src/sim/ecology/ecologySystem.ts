@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimState, SimSystem, SiteDef } from '../../types';
 import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
-import { biomeShare, biomeTop, feelingOf, hash3, isDark, soakAt, sway as swayFeeling, thingDef } from '../../content';
+import { biomeShare, biomeTop, feelingOf, hash3, isDark, isFollower, soakAt, sway as swayFeeling, thingDef } from '../../content';
 import { liveNeeds } from './needs';
 import { startle } from './startle';
 import { herdLeft, herdTake, isHerd } from '../herds';
@@ -83,7 +83,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
   // nor a raider whose raid is still on (sim/world/raids.ts), nor one of a band on the ground (folded into its record: sim/places/bandLive.ts).
   for (const e of state.entities.values()) {
     const own = thingDef(ctx.content, e.def).despawn;
-    if (own === undefined || e.heldBy !== null || e.site !== undefined || e.took || e.crew || (e.ai?.raid && state.tick < e.ai.raid.until) || kept(state, e)) continue;
+    if (own === undefined || e.heldBy !== null || e.site !== undefined || e.took || e.crew || isFollower(ctx.content, e) || (e.ai?.raid && state.tick < e.ai.raid.until) || kept(state, e)) continue;
     if (players.some((p) => Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < own)) continue;
     e.dead = true;
     // A wild beast that wanders off is still out there: it goes back into its stretch's count, not out of the world.

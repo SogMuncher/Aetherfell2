@@ -1,4 +1,5 @@
 import type { BehaviourDef, BehaviourKind, Entity } from '../../types';
+import { saddleFor } from './mounted';
 import { TICK_RATE } from '../../types';
 import { hauntNow, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
 import { type Senses, busy, clearShot, go, goVia, isEnemy, runAlong, runFrom } from './senses';
@@ -103,6 +104,9 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
       return (isEnemy(s, o) || theirs) && Math.hypot(o.e.pos.x - by.pos.x, o.e.pos.y - by.pos.y) < b.guard;
     });
     if (foe) return engage(s, foe.e, b.style);
+    // Their lead in the saddle: up onto a spare mount of theirs nearby (sim/ai/mounted.ts), else on foot after them.
+    const spare = saddleFor(ctx, me, by);
+    if (spare) return go(s, 'goto', { x: spare.pos.x, y: spare.pos.y });
     // Gone aboard a ship: up its ladder after them and about the deck (sim/ai/crewing.ts).
     if (boardWith(ctx, me, by)) return go(s, 'idle', null);
     // A spot a little short of them, on this side (not into their back).
