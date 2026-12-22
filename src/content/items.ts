@@ -82,7 +82,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     light: { r: 1, g: 0.62, b: 0.28, radius: 9, flicker: 0.25, flame: true },
     quench: { into: 'spentTorch', soak: 0.3, by: ['soak', 'chill'] },
     // About six minutes of flame; blows that knock sparks off it eat into the same wood.
-    burns: { secs: 360, into: 'torchStub' },
+    burns: { secs: 360, lying: 45, into: 'torchStub' },
     durability: 90,
     material: 'wood',
     // A broken brand scatters its fire.

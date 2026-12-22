@@ -32,7 +32,7 @@ export interface RoleDef {
   stock: ItemStack[];
   /** What their work adds to their place's store: carried there by hand when seen (a farmer's grain), a day's worth by the clock for time unseen. */
   yields?: ItemStack[];
-  /** What they carry for their work from the start (a farmer's sickle): in the bag, taken in hand for the job. */
+  /** What they carry for their work from the start (a farmer's sickle): in the bag, taken in hand for the job, made up from their place's store. */
   tools?: readonly ItemId[];
   /** Their yield grows in the place's fields: burnt rows not yet sown again cut it (rules.places.goods.field). */
   fields?: true;
@@ -110,7 +110,7 @@ export interface TalkDef {
   /** Hiring folk into the party: option labels ({fee}) and their answers. */
   /** Trading with a friend (sim/social/friendTrade.ts). */
   friend: { open: string; given: string; offered: string; gone: string; turned: string; done: string; role: string; take: string; decline: string; farewell: string };
-  party: { hire: string; joined: string; broke: string; gear: string; dismiss: string; left: string; full: string; wage: string; owed: string; paid: string; grumble: readonly string[]; quit: readonly string[] };
+  party: { hire: string; joined: string; broke: string; gear: string; wait: string; hide: string; come: string; waits: string; hides: string; comes: string; waiting: string; lost: string; dismiss: string; left: string; full: string; wage: string; owed: string; paid: string; grumble: readonly string[]; quit: readonly string[] };
   /** Doors kept at night (tile `watch`): how long they leave it open, their answer, and the notice at a barred one. */
   /** `seconds`: how long a guard who agreed holds the gate up; `pass`: how long a keeper who opened it at night to walk through holds it. */
   watch: { yes: string; barred: string; seconds: number; pass: number };

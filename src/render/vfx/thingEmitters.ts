@@ -43,8 +43,9 @@ export function emitThings(out: MoteSink, state: SimState, camX: number, camY: n
       out.one(fx(d.smoke.fx ?? 'tileSmoke'), e.pos.x + (Math.random() - 0.5) * 2 * r, e.pos.y + (Math.random() - 0.5) * 2 * r, z + (Math.random() - 0.5) * 2 * r, wind.x * 0.4, wind.y * 0.4, 1.0, 0.75 + Math.random() * 0.5);
     }
     // A torch in someone's hand burns at the end of their arm (your own is drawn with the view model).
-    const held = d.actor ? heldLight(CONTENT, e) : undefined;
-    if (held?.flame && dx * dx + dy * dy > 0.5 && Math.random() < dt * 22) {
+    const held = d.actor || e.alight ? heldLight(CONTENT, e) : undefined;
+    if (e.alight && Math.random() < dt * 22) out.one(fx('torchFlame'), e.pos.x + (Math.random() - 0.5) * 0.15, e.pos.y + (Math.random() - 0.5) * 0.15, e.z + 0.15, wind.x * 0.05, wind.y * 0.05, 0.8 + Math.random() * 0.6);
+    else if (held?.flame && dx * dx + dy * dy > 0.5 && Math.random() < dt * 22) {
       const c = Math.cos(e.angle);
       const sn = Math.sin(e.angle);
       out.one(fx('torchFlame'), e.pos.x + c * 0.5 - sn * 0.2 + (Math.random() - 0.5) * 0.1, e.pos.y + sn * 0.5 + c * 0.2 + (Math.random() - 0.5) * 0.1, e.z + d.body.height * 0.75, wind.x * 0.05, wind.y * 0.05, 0.8 + Math.random() * 0.6);

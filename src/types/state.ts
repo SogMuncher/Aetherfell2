@@ -6,7 +6,7 @@ import type { Content, FactionId, ItemId, RealmId, ThingId } from './defs';
 import type { EffectRequest } from './effects';
 import type { SimEvent } from './events';
 import type { JournalEntry, Location, Quest, WeatherState } from './world';
-import type { ItemStack } from './items';
+import type { LooseStack } from './items';
 import type { MatterAccess } from './matter';
 import type { WorldCheats } from './cheats';
 import type { PassageRef, StructureDef, StructureReport, StructureSite, Volume } from './volume';
@@ -182,7 +182,7 @@ export interface SimContext {
   spawn(thing: ThingId, x: number, y: number, init?: SpawnInit): Entity;
   /** Tumbles items out into the world as loose objects. */
   /** Spills items as loose things; `site` marks them a place's own (taking them is theft). */
-  dropItems(x: number, y: number, z: number, items: readonly ItemStack[], site?: number): void;
+  dropItems(x: number, y: number, z: number, items: readonly LooseStack[], site?: number): void;
   /** Breaks an item here: its `onBreak` burst lands on the spot and what it breaks into tumbles out (`by` caused it). */
   breakItem(item: ItemId, x: number, y: number, z: number, by: number | null, entity?: number): void;
   /** Raises a building from a recipe into the 3D layer. */

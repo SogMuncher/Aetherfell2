@@ -1,5 +1,6 @@
 // Brain behaviours for living through a fight: mending (a healing draught from the bag, or rest), taking cover out of sight, luring a foe over a trap, giving up
 import { beaten, quit } from '../routed';
+import { alight } from '../heldReact';
 import { markScore } from '../scoreMarks';
 import type { BehaviourDef, Entity, Vec2 } from '../../types';
 import { bagOf, countItem, removeItem } from '../../types';
@@ -194,9 +195,16 @@ export function giveUp(s: Senses, b: Def<'yield'>): boolean {
   }
   const a = me.actor;
   const drop = [];
-  if (a.weapon) drop.push({ id: a.weapon, count: 1 });
+  if (a.weapon) drop.push({ id: a.weapon, count: 1, ...alight(ctx, me, a.weapon) });
   if (a.weapon) ai.lost = a.weapon;
   a.weapon = null;
+  // The torch was in hand and the weapon away: that goes down too.
+  if (ai.bears && a.sheathed) {
+    drop.push({ id: a.sheathed, count: 1 });
+    ai.lost = a.sheathed;
+    a.sheathed = null;
+  }
+  delete ai.bears;
   const coin = ctx.content.rules.currency;
   const purse = Math.floor(countItem(bagOf(me), coin) * b.purse);
   if (purse > 0 && removeItem(bagOf(me), coin, purse)) drop.push({ id: coin, count: purse });

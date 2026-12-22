@@ -1,6 +1,7 @@
 // What happens when something's health runs out: a traveller is downed; anything else dies, bursts and spills what it carried.
-import type { Effect, Entity, SimContext } from '../../types';
-import { gather, rollLoot, thingDef } from '../../content';
+import type { Effect, Entity, LooseStack, SimContext } from '../../types';
+import { gather, itemDef, rollLoot, thingDef } from '../../content';
+import { alight } from '../heldReact';
 
 export const DOWNED_TICKS = 20 * 30;
 
@@ -36,10 +37,10 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   if (od?.effects?.length) area(od.radius ?? 1, od.effects);
   // Whatever was burning leaves its fire behind (an oil barrel bursts into a pool of flame).
   if ((e.status.burning ?? 0) > 0) area(1.2, [{ type: 'heat', amount: 1 }]);
-  const drops = od?.loot ? rollLoot(content, od.loot, ctx.rng, e.deep) : [];
+  const drops: LooseStack[] = od?.loot ? rollLoot(content, od.loot, ctx.rng, e.deep) : [];
   if (def.container && e.container && !e.container.opened) drops.push(...rollLoot(content, def.container.loot, ctx.rng, e.deep));
   // Whatever it wore or held may be found on it.
-  for (const id of [...Object.values(e.worn ?? {}), ...(e.actor?.weapon ? [e.actor.weapon] : []), ...(e.actor?.sheathed ? [e.actor.sheathed] : [])]) if (ctx.rng.chance(content.gear.rules.dropChance)) drops.push({ id, count: 1 });
+  for (const id of [...Object.values(e.worn ?? {}), ...(e.actor?.weapon && !itemDef(content, e.actor.weapon)?.burns ? [e.actor.weapon] : []), ...(e.actor?.sheathed ? [e.actor.sheathed] : [])]) if (ctx.rng.chance(content.gear.rules.dropChance)) drops.push({ id, count: 1 });
   // Broken or butchered, its stuff yields to whoever did it (hide to a knife, planks to an axe).
   const yd = def.material ? content.materials[def.material]?.yield : undefined;
   const by = killer >= 0 ? state.entities.get(killer) : undefined;
@@ -47,5 +48,8 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   // Everything in its bag (or its store) always spills out, on top of its own drops.
   if (e.actor) drops.push(...e.actor.inventory.splice(0));
   if (e.stored) drops.push(...e.stored.splice(0));
+  // A flame in the hand always falls, still burning.
+  const flame = e.actor?.weapon ? alight(ctx, e, e.actor.weapon) : {};
+  if (flame.alight && e.actor?.weapon) drops.push({ id: e.actor.weapon, count: 1, ...flame });
   if (drops.length) ctx.dropItems(e.pos.x, e.pos.y, e.z + 0.5, drops, e.site);
 }

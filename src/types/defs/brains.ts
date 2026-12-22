@@ -48,6 +48,11 @@ export type BehaviourDef =
    * within `guard` metres of them, keeps within `near`, and hurries once more than `far` behind.
    */
   | { do: 'follow'; near: number; far: number; guard: number; style?: FightStyle }
+  /**
+   * In the dark (darker than `below` where it stands), with no light of its side within `spread` metres, takes a flame from
+   * its bag in hand; lets it fall lit once a foe is within `foe`; put out, it is `fumble` ticks before the next one.
+   */
+  | { do: 'light'; spread: number; below: number; foe: number; fumble: readonly [number, number] }
   /** Fights back against whoever hurt it, if they are still close. */
   | { do: 'defend'; style?: FightStyle }
   /** Keeps a daily routine: work place by day, home by night, pottering about at work. Needs a home and work place. */

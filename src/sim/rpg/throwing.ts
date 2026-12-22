@@ -1,6 +1,7 @@
 import type { Entity, ItemId, PlayerData, SimContext, ThrowAim } from '../../types';
 import { bagOf, addItem, removeItem } from '../../types';
 import { itemDef, itemWeapon, throwSpeed } from '../../content';
+import { alight } from '../heldReact';
 
 /** Below this much of the screen height, letting go is a gentle drop instead of a throw. */
 const DROP_BELOW = 0.15;
@@ -30,7 +31,7 @@ export function throwHeld(ctx: SimContext, e: Entity, p: PlayerData): void {
   a.weapon = null;
   ctx.emit({ type: 'equip', entity: e.id, item: null });
   const atFeet = p.input.pitch < ctx.content.rules.items.dropPitch;
-  letGo(ctx, e, { item, yaw: e.angle, lift: p.input.pitch * 0.9, power: atFeet ? 0 : 1 }, atFeet);
+  letGo(ctx, e, { item, yaw: e.angle, lift: p.input.pitch * 0.9, power: atFeet ? 0 : 1 }, atFeet, alight(ctx, e, item));
 }
 
 /** How finely the way out is looked along (m): finer than the thinnest wall, a quarter of a tile. */
@@ -56,7 +57,7 @@ export function outFrom(ctx: SimContext, e: Entity, cos: number, sin: number, di
 }
 
 /** One item leaving someone's hands: set down in front (or at the feet), or thrown along the aim. */
-function letGo(ctx: SimContext, e: Entity, aim: ThrowAim, atFeet = false): void {
+function letGo(ctx: SimContext, e: Entity, aim: ThrowAim, atFeet = false, flame: { alight?: true; litBy?: number } = {}): void {
   const def = itemDef(ctx.content, aim.item);
   if (!def) return;
   const yaw = Number.isFinite(aim.yaw) ? aim.yaw : e.angle;
@@ -78,6 +79,7 @@ function letGo(ctx: SimContext, e: Entity, aim: ThrowAim, atFeet = false): void 
       vel: { x: cos * near * 1.7, y: sin * near * 1.7 },
       vz: 0.6,
       item: { id: aim.item, count: 1 },
+      ...flame,
     });
     return;
   }
@@ -93,6 +95,7 @@ function letGo(ctx: SimContext, e: Entity, aim: ThrowAim, atFeet = false): void 
     vz: 1 + Math.sin(lift) * sp,
     item: { id: aim.item, count: 1 },
     thrownBy: e.id,
+    ...flame,
   });
   ctx.emit({ type: 'thrown', entity: it.id, x: it.pos.x, y: it.pos.y });
 }

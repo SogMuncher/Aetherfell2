@@ -111,6 +111,12 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
       }
     }
   }
+  // What they use up in their work (a guard's torches) is made up again.
+  for (const f of w.folk) for (const id of new Set(f.npc ? content.roles[f.npc.role]?.tools ?? [] : [])) {
+    if (!itemDef(content, id)?.burns || !f.actor) continue;
+    const want = (content.roles[f.npc?.role ?? '']?.tools ?? []).filter((t) => t === id).length;
+    for (let k = countKind(f.actor.inventory, id); k < want && removeItem(goods, id, 1); k++) addItem(f.actor.inventory, id, 1);
+  }
   // What fire took is mended from the store: it keeps what that wants.
   for (const [k, n] of mendWants(content, b)) w.want.set(k, (w.want.get(k) ?? 0) + n);
   trim(content, goods, w);

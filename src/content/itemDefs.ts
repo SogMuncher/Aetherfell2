@@ -90,9 +90,9 @@ export function weaponStats(c: Content, def: ThingDef, held: ItemId | null): Wea
   return (held ? itemWeapon(c, held) : null) ?? def.actor?.weapon ?? null;
 }
 
-/** The light an actor carries: what it holds (a torch in the hand), else the magic in its other hand (a spell gathering, runes drawn). */
+/** The light an actor carries: what it holds (a torch in the hand; one let fall burning gives its own), else the magic in its other hand (a spell gathering, runes drawn). */
 export function heldLight(c: Content, e: Entity): HeldLightDef | undefined {
-  const w = e.actor?.weapon;
+  const w = e.alight ? e.item?.id : e.actor?.weapon;
   return (w ? itemDef(c, w)?.light : undefined) ?? handLight(c, e);
 }
 
