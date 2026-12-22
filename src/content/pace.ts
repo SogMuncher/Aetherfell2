@@ -9,6 +9,11 @@ export function bodyLoad(c: Content, e: Entity, held: ThingDef | null): number {
   return stackWeight(bagOf(e)) + wornWeight(c, e.worn) + (held ? held.body.mass * c.rules.pace.held : 0);
 }
 
+/** What the season's ice bears (kg), `ice` 0..255 thick. */
+export function iceBears(c: Content, ice: number): number {
+  return c.rules.ice.bears * (ice / 255) ** 2;
+}
+
 /** What its worn gear weighs as a share of what it can carry (rules.burden): strong bodies bear the same plate better. */
 export function burdenOf(c: Content, e: Entity): number {
   const a = e.actor;

@@ -10,6 +10,8 @@ export const YEAR: YearDef = {
   dry: 0.45,
   wet: { swing: 0.05, summer: 0.04 },
   lie: { from: 0.23, full: 0.13, ragged: 0.07, patch: 9 },
+  ice: { from: 0.24, out: 0.12, reach: 6, flow: 0.5, ragged: 0.03, patch: 7, hard: 0.1 },
+  flood: { at: 0.09, width: 0.14, more: 0.6 },
   early: { mid: 0.5, by: 0.25 },
   seasons: [
     { id: 'spring', name: 'spring', from: 0 },

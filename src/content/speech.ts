@@ -68,6 +68,7 @@ export const BARK_RULES: BarkRules = {
     trapped: 0.9,
     shatter: 0.6,
     froze: 0.3,
+    thinIce: 0.25,
     doused: 0.4,
     sawGlide: 0.5,
     sawPickup: 0.15,

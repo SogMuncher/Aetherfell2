@@ -88,6 +88,9 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
       case 'froze':
         around(ev.x, ev.y, () => 'froze');
         break;
+      case 'strain':
+        around(ev.x, ev.y, () => 'thinIce');
+        break;
       case 'doused':
         around(ev.x, ev.y, () => 'doused');
         break;

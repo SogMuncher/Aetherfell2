@@ -58,7 +58,7 @@ const BASE: Record<string, TileEntry> = {
   oak: { durability: 160, breaksInto: 'stump', yield: { loot: 'yield.timber', tool: 'chop', skill: 'labour' }, name: 'oak', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'oak', leafy: 1, leaf: 0x5c7c30, sway: 0.025, height: 7.5, flammability: 0.35, fuel: 160, burnsInto: 'burntTree', crown: 1 },
   pine: { durability: 160, breaksInto: 'pineStump', yield: { loot: 'yield.timber', tool: 'chop', skill: 'labour' }, name: 'pine', floor: 'snow', material: 'wood', shape: 'billboard', solid: true, sprite: 'pine', leafy: 1, leaf: 0x34502e, sway: 0.02, height: 8.5, flammability: 0.4, fuel: 140, burnsInto: 'burntTree', crown: 1 },
   water: { name: 'water', floor: 'water', material: 'water', liquid: true, level: true, freezesInto: 'ice' },
-  ice: { name: 'ice', floor: 'ice', material: 'ice', level: true, meltsInto: 'water', slide: 0.6 },
+  ice: { durability: 60, breaksInto: 'water', name: 'ice', floor: 'ice', material: 'ice', level: true, meltsInto: 'water', slide: 0.6 },
   sand: { durability: 12, breaksInto: 'sand', name: 'sand', floor: 'sand', material: 'sand' },
   road: { name: 'road', floor: 'road', material: 'earth' },
   trail: { durability: 18, breaksInto: 'trail', yield: { loot: 'yield.earth', tool: 'dig', skill: 'labour', without: 0 }, name: 'footpath', floor: 'trail', material: 'earth' },

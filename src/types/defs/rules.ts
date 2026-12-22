@@ -242,6 +242,8 @@ export interface RulesDef {
    * (a material with `kick`) soaked full loses `mud` x kick of its pace; wading keeps 1 / (1 + depth x `wade`) (both via bodyPace `ground`).
    */
   footing: { firm: number; grip: number; mud: number; wade: number };
+  /** The season's ice: at full thickness it bears `bears` kg (by the square of its thickness). Past `groans` of that it cracks, losing `wears` (0..255) a look, every `every` ticks; a crouching body spreads its weight (`low`). When it breaks, ice round it that bears less than `takes` of the load goes too. Walkers keep off ice that would not bear `trust` kg. */
+  ice: { bears: number; groans: number; wears: number; every: number; low: number; takes: number; trust: number };
   /** Crouching: body and eye at `height` of standing (its pace, sight and steps are in `pace` and `senses`). */
   crouch: { height: number };
   /**

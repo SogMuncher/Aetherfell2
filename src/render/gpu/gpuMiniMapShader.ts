@@ -89,6 +89,7 @@ Cell cellAt(ivec2 c){
     k.col.rgb = mix(min(k.col.rgb * yrTurn(tn & 15, ld).rgb, vec3(1.0)), yrCrown(k.col.rgb, yrTurn(tn >> 4, ld)), min(ha.g / 2.5, 1.0));
     k.col.rgb = mix(k.col.rgb, YR_SNOW, 0.9 * yrLie(uAt + mc * uWk, ld) * (1.0 - 0.45 * min(ha.g / 2.5, 1.0)));
   }
+  else k.col.rgb = mix(k.col.rgb, vec3(0.72, 0.82, 0.88), 0.85 * smoothstep(0.0, 0.5, yrIce(uAt + mc * uWk, fract(ha.a), yrHold(3.0, 0.0))));
   float dh = (k.h.r - uRef) * uVk;
   float land = dh > 0.0 ? uUp * tanh(dh / uUp) : -uDown * tanh(-dh / uDown);
   if (k.col.a < 0.99) land += (k.h.g * uTrees + k.h.b * uHouses) * uVk;

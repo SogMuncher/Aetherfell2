@@ -90,6 +90,23 @@ export function lieAt(heat: number, x: number, y: number): number {
   return k * k * (3 - 2 * k);
 }
 
+/** Salt of the ragged edge of the season's ice, shared with the shader. */
+export const ICE_SALT = 57;
+
+/** The air's warmth below which still-standing water at (x, y) freezes, `bank` m from its bank and running at `flow` (0..1) of full pace. */
+export function iceFrom(x: number, y: number, bank: number, flow: number): number {
+  const I = YEAR.ice;
+  return I.from - I.out * Math.min(1, bank / I.reach) - I.flow * Math.min(1, flow) - (softNoise(x / I.patch, y / I.patch, ICE_SALT) - 0.5) * 2 * I.ragged;
+}
+
+/** How much faster water runs with the snow melting off the hills (1: as ever). gpuYear.ts does the same in GLSL. */
+export function floodAt(phase: number): number {
+  const F = YEAR.flood;
+  const away = Math.abs(frac(phase - F.at + 0.5) - 0.5);
+  const k = Math.max(0, 1 - away / F.width);
+  return 1 + F.more * k * k * (3 - 2 * k);
+}
+
 /** Phase at which land of this own warmth (no season) turns: cold land is ahead in autumn and behind in spring. */
 export function turnPhase(phase: number, land: number): number {
   return phase - YEAR.early.by * (YEAR.early.mid - land) * Math.cos(TAU * phase);

@@ -189,6 +189,10 @@ export interface ReadonlyTiles {
   shown(s: ShownState, x: number, y: number): number;
   /** How thick the season's own snow lies here were none of it cleared (0..255). */
   seasonLies(x: number, y: number): number;
+  /** How thick the season's ice lies on this water now (0..255; 0 is open water, or none). */
+  ice(x: number, y: number): number;
+  /** How much faster water runs now than its lean alone gives it (meltwater in spring). */
+  flood(): number;
   /** Is there a roof (cells of the 3D layer) over the ground here? */
   sheltered(x: number, y: number): boolean;
   /** Moves whenever the 3D layer does (roofs may have risen or gone). */

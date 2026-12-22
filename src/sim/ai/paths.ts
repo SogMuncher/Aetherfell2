@@ -1,7 +1,7 @@
 // Finds a walkable way between two points (A* over 1 m cells: ground, walls of the 3D layer, doors, deep water) for creatures that must get somewhere.
 import type { SimContext, Vec2 } from '../../types';
 import { GROUND_Z } from '../../types';
-import { isNight } from '../../content';
+import { iceBears, isNight } from '../../content';
 
 /** Largest box of cells one search may cover (side), and how many cells it may open before giving up. */
 const SIDE = 160;
@@ -71,7 +71,10 @@ export function walkable(ctx: SimContext, cx: number, cy: number, from: number):
     if (h !== was) shut = ctx.state.volume.solidBetween(x, y, h + 0.6, h + HEAD);
   }
   if (shut && !doorway(ctx, cx, cy, Math.floor(h + 0.3))) return NaN;
-  return ctx.tiles.info(x, y).liquid && g < -0.4 ? NaN : h;
+  if (g < -0.4 && ctx.tiles.info(x, y).liquid) return NaN;
+  // Folk and beasts know thin ice from thick; what they stand on already they may leave.
+  const ice = ctx.tiles.ice(x, y);
+  return ice > 0 && iceBears(ctx.content, ice) < ctx.content.rules.ice.trust ? NaN : h;
 }
 
 /** The role of the walker whose way is being found: a door's own keepers may pass it when it is barred. */
