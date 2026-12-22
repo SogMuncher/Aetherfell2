@@ -5,10 +5,8 @@ import { buildCraft } from './craftBuild';
 import { aboard } from '../hullRoom';
 import { crewShip } from './crewBuild';
 import { groundUnder } from './flying';
-import { wrecked } from './craftWreck';
-
-import { arrive, finish, groupAt, legTicks, lose, waitsForFare } from '../groupClock';
-import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
+import { companyOf, fold, leaves, manHelm, shareOut, shore, watched } from './company';
+import { arrive, groupAt } from '../groupClock';
 
 /** The highest ground (or roof) round a spot, about a ship's length across: what a ship built there must clear. */
 function groundAround(ctx: SimContext, p: Vec2): number {
@@ -21,8 +19,6 @@ function groundAround(ctx: SimContext, p: Vec2): number {
 
 /** Metres round a landing spot that must be loaded before it is judged (about a house across). */
 const SPARE = 24;
-/** Metres from a set-down ship to a place's square its hands still walk into. */
-const INTO = 260;
 /** Metres round the hull kept clear of roofs and slopes: a ship settles within a few metres of its spot. */
 const ROOM = 1;
 /** Trees or rocks a ship may set down over, at most. */
@@ -84,50 +80,6 @@ function setCourse(ctx: SimContext, f: Group, ship: Entity): void {
   ship.craft.course = f.stage === 'out' ? { x: f.to.x, y: f.to.y, land: !!v?.land, ...(f.high ? { high: f.high } : {}) } : v?.land ? { x: f.to.x, y: f.to.y, land: true } : { x: ship.pos.x, y: ship.pos.y, land: false };
 }
 
-/** Its crew, and how many are back aboard. */
-function handsOf(ctx: SimContext, ship: Entity): Entity[] {
-  const out: Entity[] = [];
-  for (const o of ctx.state.entities.values()) if (o.crew?.craft === ship.id && !o.dead) out.push(o);
-  return out;
-}
-
-/** Set down there: the journey's `ashore` posts go ashore, toward the place (`on`); or everyone is called back aboard. */
-function shore(ctx: SimContext, f: Group, ship: Entity, on: boolean): void {
-  const v = ctx.content.journeys[f.journey];
-  const l = on && v?.to === 'place' && f.target !== undefined ? ctx.state.locations[f.target] : undefined;
-  const a = l ? Math.atan2(l.pos.y - ship.pos.y, l.pos.x - ship.pos.x) : ship.angle;
-  const hands = handsOf(ctx, ship);
-  // Come to trade: those who go ashore deal with the place's sellers nearest its square; called back, the deals are off.
-  const goers = hands.filter((o) => on && !!v?.land && !!o.crew && !!v.ashore?.includes(o.crew.post));
-  if (!on) endDeals(hands);
-  else if (l && !v?.storms && !goers.some((o) => o.ai?.deal)) dealAt(ctx, f, goers, l.id, l.landmarks?.['square'] ?? l.pos);
-  for (const o of hands) {
-    const c = o.crew;
-    if (!c) continue;
-    // A new way to walk: the walkway point it was keeping is no use now.
-    if (!on || !v?.land || !v.ashore?.includes(c.post)) {
-      if (c.ashore) c.via = null;
-      delete c.ashore;
-      continue;
-    }
-    if (!c.ashore) c.via = null;
-    // Raiders set down: their hands ashore fall on the place till the stay is up, then make back for the ship.
-    if (v.storms && l && o.ai && o.ai.raid?.until !== f.end) {
-      o.ai.raid = { until: f.end, off: { x: ship.pos.x, y: ship.pos.y } };
-      o.ai.home = { ...(l.landmarks?.['square'] ?? l.pos) };
-    }
-    const k = (o.id % 7) - 3;
-    // Bound for a place close by: into it, about its square (their business there); else a little way off the ship.
-    const into = l && !v.storms ? (l.landmarks?.['square'] ?? l.pos) : undefined;
-    if (into && Math.hypot(into.x - ship.pos.x, into.y - ship.pos.y) < INTO) {
-      const r = 3 + (o.id % 3) * 2;
-      c.ashore = { x: into.x + Math.cos(o.id * 2.4) * r, y: into.y + Math.sin(o.id * 2.4) * r };
-      continue;
-    }
-    c.ashore = { x: ship.pos.x + Math.cos(a) * 16 + Math.cos(a + Math.PI / 2) * k * 2.5, y: ship.pos.y + Math.sin(a) * 16 + Math.sin(a + Math.PI / 2) * k * 2.5 };
-  }
-}
-
 /** Builds a company's ship and crew where its record is now, the helmsman at the wheel, bound where its journey takes it. */
 function materialize(ctx: SimContext, f: Group): Entity | null {
   const { content, state } = ctx;
@@ -148,42 +100,14 @@ function materialize(ctx: SimContext, f: Group): Entity | null {
   const ship = buildCraft(ctx, crew.thing, at.x, at.y, z, yaw);
   if (!ship) return null;
   const hands = crewShip(ctx, ship, f.kind);
-  // Its goods are carried by those who go ashore with them (any hand if none of its posts does).
-  const goers = hands.filter((h) => h.crew && v?.ashore?.includes(h.crew.post));
-  handOut(f, goers.length ? goers : hands);
-  for (const o of state.entities.values()) {
-    if (o.ride?.craft !== ship.id || !o.control) continue;
-    const st = thingDef(content, o.def).station;
-    // Aether for the voyage, and the helmsman already has the wheel (far from a player the crew does not walk to it).
-    if (st?.channel === cd.flight?.fuel) o.control.v = Math.max(o.control.v, 1500);
-    const helm = hands.find((h) => h.crew && content.crewPosts[h.crew.post]?.works);
-    if (st?.works && helm) o.control.by = helm.id;
-  }
+  shareOut(ctx, f, hands);
+  manHelm(ctx, ship, hands);
+  // Aether for the voyage.
+  for (const o of state.entities.values()) if (o.ride?.craft === ship.id && o.control && thingDef(content, o.def).station?.channel === cd.flight?.fuel) o.control.v = Math.max(o.control.v, 1500);
   f.live = [ship.id];
   setCourse(ctx, f, ship);
   if (f.stage === 'there') shore(ctx, f, ship, true);
   return ship;
-}
-
-/** The ship, its fittings, crew and anything aboard or held by them leave the world: the company is a unit again. */
-export function fold(ctx: SimContext, f: Group, ship: Entity): void {
-  const { state } = ctx;
-  const gone = new Set<number>([ship.id]);
-  for (const o of state.entities.values()) {
-    if (o.ride?.craft === ship.id || o.tether?.craft === ship.id || o.crew?.craft === ship.id || (o.aboard === ship.id && !o.player)) gone.add(o.id);
-  }
-  for (const o of state.entities.values()) if (o.heldBy !== null && gone.has(o.heldBy)) gone.add(o.id);
-  gather(ctx, f, handsOf(ctx, ship));
-  for (const id of gone) state.entities.delete(id);
-  state.volume.dropFrame(ship.id);
-  // Its leg goes on from here, by the clock.
-  const at = { x: ship.pos.x, y: ship.pos.y };
-  if (f.stage === 'out') {
-    f.from = at;
-    f.start = state.tick;
-    f.end = state.tick + legTicks(ctx, f, at, f.to);
-  } else f.to = at;
-  delete f.live;
 }
 
 /**
@@ -193,30 +117,12 @@ export function fold(ctx: SimContext, f: Group, ship: Entity): void {
  */
 function keepLive(ctx: SimContext, f: Group, players: readonly Entity[]): boolean {
   const { state, content } = ctx;
-  const ship = f.live?.[0] === undefined ? undefined : state.entities.get(f.live[0]);
-  if (!ship?.craft || ship.dead) {
-    lose(ctx, f);
-    return false;
-  }
-  const hands = handsOf(ctx, ship);
-  if (!hands.length) {
-    delete ship.craft.course;
-    lose(ctx, f);
-    return false;
-  }
-  // Wrecked: the ship stays where it came down with whatever is aboard, and its hands are their own folk now, their goods still on them.
-  const wcd = thingDef(content, ship.def).craft;
-  if (wcd && wrecked(ctx, ship, wcd)) {
-    for (const h of hands) {
-      delete h.crew;
-      if (h.ai) h.ai.home = { x: h.pos.x, y: h.pos.y };
-    }
-    delete ship.craft.course;
-    lose(ctx, f);
-    return false;
-  }
+  const co = companyOf(ctx, f);
+  if (!co) return false;
+  const { ship, hands } = co;
+  const craft = ship.craft;
+  if (!craft) return false;
   const R = content.rules.groups.ship;
-  const reach = content.rules.groups.ways[content.groups[f.kind]?.way ?? '']?.fold ?? 0;
   const v = content.journeys[f.journey];
   const p = ship.pos;
   if (f.stage === 'out') {
@@ -236,7 +142,7 @@ function keepLive(ctx: SimContext, f: Group, players: readonly Entity[]): boolea
         setCourse(ctx, f, ship);
       }
     }
-    const slow = Math.hypot(ship.craft.vel.x, ship.craft.vel.y) < 1.5;
+    const slow = Math.hypot(craft.vel.x, craft.vel.y) < 1.5;
     if (Math.hypot(f.to.x - p.x, f.to.y - p.y) < R.near && (slow || !v?.land)) {
       arrive(ctx, f, false);
       // Setting down: on the open spot it chose; else it holds where it is.
@@ -247,27 +153,17 @@ function keepLive(ctx: SimContext, f: Group, players: readonly Entity[]): boolea
   } else if (state.tick < f.end) {
     // Set down, it keeps to open ground: come to rest high on a roof or wall (one raised since its spot was chosen, or turned onto), it moves off.
     const cd = thingDef(content, ship.def).craft;
-    const perched = !!cd && ship.z - ctx.tiles.ground(p.x, p.y) > cd.clearance + 3 && Math.hypot(f.to.x - p.x, f.to.y - p.y) < R.near && Math.abs(ship.craft.vz) < 0.2 && ship.z <= groundUnder(ctx, cd, p.x, p.y, ship.angle) + cd.clearance + 0.5;
+    const perched = !!cd && ship.z - ctx.tiles.ground(p.x, p.y) > cd.clearance + 3 && Math.hypot(f.to.x - p.x, f.to.y - p.y) < R.near && Math.abs(craft.vz) < 0.2 && ship.z <= groundUnder(ctx, cd, p.x, p.y, ship.angle) + cd.clearance + 0.5;
     if (cd && v?.land && perched) {
       const c = clearSpot(ctx, cd, p, ship.angle);
       if ((c.x !== p.x || c.y !== p.y) && (c.x !== f.to.x || c.y !== f.to.y)) {
         f.to = c;
-        ship.craft.course = { x: c.x, y: c.y, land: true };
+        craft.course = { x: c.x, y: c.y, land: true };
         shore(ctx, f, ship, true);
       }
     }
-  } else if (!waitsForFare(ctx, f, { x: p.x, y: p.y })) {
-    // Time to go: everyone back aboard first; whoever is still ashore a while later is left behind.
-    shore(ctx, f, ship, false);
-    const out = hands.filter((o) => o.aboard !== ship.id);
-    if (!out.length || state.tick >= f.end + Math.round(R.recall / ctx.dt)) {
-      for (const o of out) delete o.crew;
-      finish(ctx, f, { x: p.x, y: p.y }, goodsOf(ctx, f, hands));
-      setCourse(ctx, f, ship);
-    }
-  }
-  const near = players.some((o) => o.aboard === ship.id || (o.player?.station != null && state.entities.get(o.player.station)?.ride?.craft === ship.id) || Math.hypot(o.pos.x - p.x, o.pos.y - p.y) < reach);
-  if (near) return true;
+  } else if (leaves(ctx, f, ship, hands)) setCourse(ctx, f, ship);
+  if (watched(ctx, f, ship, players)) return true;
   fold(ctx, f, ship);
   return false;
 }

@@ -11,8 +11,13 @@ import type { ColdCamp } from './scores';
  * they go, and once there they stay a while and those needs are eased.
  */
 export interface JourneyDef {
-  /** A known place of one of `sites` (not the one they are at), their own home, another group (`prey`), or where they last heard the traveller they have a score with was (`quarry`). */
-  to: 'place' | 'home' | 'prey' | 'quarry';
+  /** A known place of one of `sites` (not the one they are at), their own home, open water (`sea`), another group (`prey`), or where they last heard the traveller they have a score with was (`quarry`). */
+  to: 'place' | 'home' | 'prey' | 'quarry' | 'sea';
+  /** For `to: 'sea'`: how far out from where they lie they go to open water (m), and the kinds and number of fish they come back with from far off (up close: what their net really took). */
+  out?: readonly [number, number];
+  catches?: { goods: readonly ItemId[]; count: readonly [number, number] };
+  /** Hunting: how near its end of the leg its prey must be, far off, to be caught (m, default 200). */
+  near?: number;
   sites?: readonly SiteId[];
   /** Kinds of group it hunts, for `to: 'prey'`. */
   prey?: readonly string[];
@@ -85,11 +90,13 @@ export interface GroupShipDef {
   rest: ThingId;
   /** Share of its legs flown up in the clouds (rules.groups.ship.clouds). */
   clouds: number;
+  /** A ship of the sea: she comes in at a place's pier, or runs up on a beach (Location.falls); a place with no such landing is not hers to visit. */
+  lands?: 'pier' | 'beach';
 }
 
 /** One kind of travelling group (content/groups.ts). */
 export interface GroupDef {
-  /** How it is about near a traveller (a row of rules.groups.ways): 'sky' a ship and crew, 'ground' people on foot and a camp. */
+  /** How it is about near a traveller (a row of rules.groups.ways): 'sky' and 'sea' a ship and crew, 'ground' people on foot and a camp. */
   way: string;
   names: readonly string[];
   /** How many roam the land at once. */
@@ -143,7 +150,7 @@ export interface Group {
   to: Vec2;
   start: number;
   end: number;
-  /** On foot: the road it keeps to between `from` and `to` (points in order, passed ones dropped once it is about). */
+  /** On foot, or at sea: the road it keeps to between `from` and `to` (points in order, passed ones dropped once it is about). */
   via?: Vec2[];
   /** The place (location id) or group (hunting) it is bound for. */
   target?: number;

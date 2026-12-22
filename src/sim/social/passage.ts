@@ -2,7 +2,7 @@
 import type { DialogueOption, Entity, Group, SimContext, Vec2 } from '../../types';
 import { addItem, bagOf, removeItem } from '../../types';
 import { fillText } from '../../content';
-import { choose } from '../groupClock';
+import { choose } from '../groupChoice';
 
 /** The group this person travels with: a ground band by its id, a ship's crew by their ship. */
 export function groupOf(ctx: SimContext, npc: Entity): Group | undefined {

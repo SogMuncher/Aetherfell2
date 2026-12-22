@@ -7,6 +7,7 @@ import { REGION_SIZE } from './sites';
 import type { SiteLayout } from './sites';
 import type { Terrain } from './terrain';
 import { waysTouching } from './roads';
+import { landsBySeed } from './wayParts';
 import { digBasin, planMoors } from './moorings';
 import { buildSpan, corners, deckTop, reachBox, spanBox } from './decks';
 import { buildBanks } from './banks';
@@ -35,11 +36,10 @@ function wetOf(land: Terrain): Wet {
   return { waterLevelAt: (x, y) => land.waterLevelAt(x, y), groundAt: (x, y) => land.ground(x, y) };
 }
 
-const lands = new Map<number, Terrain>();
-/** The port of a place, by the world's seed: for what has no terrain at hand (its ground has been made by then). */
+/** The port of a place, by the world's seed: for what has no terrain at hand. */
 export function portOfSite(seed: number, site: SiteLayout): Harbour | null {
-  const land = lands.get(seed);
-  return land ? harbourOf(land, site) : null;
+  const land = landsBySeed.get(seed);
+  return land ? harbourOf(land as Terrain, site) : null;
 }
 
 /** The port of a place, or null: none of the right kind, or no water within reach of its edge. */
@@ -49,8 +49,6 @@ export function harbourOf(land: Terrain, site: SiteLayout): Harbour | null {
     if (harbours.size > 6) harbours.clear();
     byKey = new Map();
     harbours.set(land.seed, byKey);
-    if (lands.size > 6) lands.clear();
-    lands.set(land.seed, land);
   }
   const key = `${site.rx},${site.ry}`;
   const hit = byKey.get(key);

@@ -1,0 +1,97 @@
+// Which journey a travelling group sets out on next, and where it takes it: the one that eases its needs most among those with somewhere it can get to
+import type { Group, JourneyDef, Location, SimContext, SimState, Vec2 } from '../types';
+import { seasonWarmth } from '../content';
+import { landWarmth } from './world/climate';
+import { overSea } from './world/seaLanes';
+import { makeRng } from './rng';
+import { warded } from './groupMarks';
+import { landfall, offshore, route, seafaring, spoken } from './groupRoutes';
+import { wealthOf } from './stores';
+import { quarryAt, seeks } from './rivals';
+
+/** A group's own dice for one moment: the same rolls on every computer and after a load, never the shared stream. */
+export const dice = (state: SimState, id: number, salt: number): ReturnType<typeof makeRng> =>
+  makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x9e3779b1) ^ Math.imul(salt | 0, 0x85ebca6b)) | 0 });
+
+/** Where a journey takes a group next. */
+export interface Leg {
+  id: string;
+  to: Vec2;
+  target?: number;
+}
+
+/** Where a journey takes a group standing at `at`: home, its prey's next stop, or one of the three nearest (`draw`: weighed by size too) known places of its kinds not on guard or taken by another group (not the one it is at). */
+function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2, r: ReturnType<typeof makeRng>): Leg | null {
+  const { state } = ctx;
+  if (j.to === 'home') return { id, to: { ...g.home } };
+  const sea = seafaring(ctx, g.kind);
+  if (j.to === 'sea') {
+    const p = offshore(ctx, at, j.out ?? [200, 600], r);
+    return p ? { id, to: p } : null;
+  }
+  if ((j.asks || (j.arms && !j.note)) && !seeks(ctx, g)) return null;
+  // At a place's edge, on the side they come from.
+  const by = (l: Location, off: number): Leg => {
+    const a = Math.atan2(at.y - l.pos.y, at.x - l.pos.x) + r.range(-0.4, 0.4);
+    return { id, to: { x: l.pos.x + Math.cos(a) * l.radius * off, y: l.pos.y + Math.sin(a) * l.radius * off }, target: l.id };
+  };
+  if (j.to === 'quarry') {
+    const l = quarryAt(ctx, g);
+    return l ? by(l, j.off ?? 1) : null;
+  }
+  if (j.to === 'prey') {
+    let best: Group | null = null;
+    let bd = Infinity;
+    for (const o of state.groups?.list ?? []) {
+      if (o === g || o.lost || !j.prey?.includes(o.kind)) continue;
+      const d = Math.hypot(o.to.x - at.x, o.to.y - at.y);
+      if (j.reach !== undefined && d > j.reach) continue;
+      if (d < bd) [best, bd] = [o, d];
+    }
+    // At sea they lie in wait off the harbour it is bound for, never in it.
+    const to = best && (sea ? (best.via?.at(-1) ?? best.to) : best.to);
+    return best && to && (!sea || route(ctx, g.kind, at, to)) ? { id, to: { ...to }, target: best.id } : null;
+  }
+  const off = j.off ?? 1;
+  // Nearest first; goods (`draw`) go where most folk are to buy them: a city far off outweighs a hamlet next door; raiders (`rich`) go where the silver is.
+  const weigh = (l: (typeof state.locations)[number]): number => ((j.draw ? l.radius * l.radius : 1) * (j.rich ? wealthOf(state, ctx.content, l.id) : 1)) / Math.max(1, (l.pos.x - at.x) ** 2 + (l.pos.y - at.y) ** 2);
+  // `apart`: a place another group is bound for (or at) on the same journey, or that had one within `apart` days, is passed over (no pile of raiders or ships on one place).
+  const taken = new Set<number>();
+  if (j.apart) for (const o of state.groups?.list ?? []) if (o !== g && !o.lost && o.journey === id && o.target !== undefined) taken.add(o.target);
+  const lately = (l: (typeof state.locations)[number]): boolean => !!j.apart && !!j.note && !!state.ledger?.books[l.id]?.log.some((e) => e.what === j.note && state.weather.day - e.day < (j.apart ?? 0));
+  const near = state.locations
+    .filter((l) => j.sites?.includes(l.kind) && !taken.has(l.id) && !lately(l) && Math.hypot(l.pos.x - at.x, l.pos.y - at.y) > l.radius * off + 60 && (state.ledger?.books[l.id]?.safety ?? 1) >= (j.wary ?? 0) && !(j.raid && warded(state, ctx.content, l.pos)))
+    .sort((a, b) => weigh(b) - weigh(a));
+  if (sea) {
+    // Only where she can land, with nobody else lying there, and some sea joins the two.
+    const ports: Leg[] = [];
+    for (const l of near) {
+      const f = landfall(ctx, g.kind, l);
+      if (!f || Math.hypot(f.at.x - at.x, f.at.y - at.y) < 60 || spoken(ctx, f.at, g) || !route(ctx, g.kind, at, f.at)) continue;
+      if (ports.push({ id, to: { ...f.at }, target: l.id }) === 3) break;
+    }
+    return ports.length ? r.pick(ports) : null;
+  }
+  // Nobody walks over the sea.
+  const land = near.slice(0, 6).filter((l) => ctx.content.groups[g.kind]?.way !== 'ground' || !overSea(state.seed, at, l.pos)).slice(0, 3);
+  return land.length ? by(r.pick(land), off) : null;
+}
+
+/** The journey (of its kind's list) that eases its needs most and has somewhere to go, from `at`; none: it rests where it is. */
+export function choose(ctx: SimContext, g: Group, at: Vec2): Leg {
+  const { content, state } = ctx;
+  const r = dice(state, g.id, state.tick);
+  let best: Leg | null = null;
+  let score = -1;
+  const least = content.groups[g.kind]?.winters;
+  const shut = least !== undefined && landWarmth(state.seed, at.x, at.y) + seasonWarmth(state.weather) < least;
+  for (const id of content.groups[g.kind]?.journeys ?? []) {
+    const j = content.journeys[id];
+    if (!j || (shut && j.to !== 'home')) continue;
+    const s = Object.entries(j.eases).reduce((n, [k, w]) => n + (g.needs[k] ?? 0) * w, 0) + r.next() * 0.05;
+    if (s <= score) continue;
+    const leg = whereTo(ctx, g, id, j, at, r);
+    if (leg) [best, score] = [leg, s];
+  }
+  return best ?? { id: 'home', to: { ...at } };
+}

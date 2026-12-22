@@ -92,6 +92,7 @@ export function moorFleets(ctx: SimContext, land: Terrain, players: readonly Ent
     const h = harbourOf(land, site);
     if (!h) {
       loc.moored = true;
+      if (loc.falls?.pier === null) delete loc.falls;
       continue;
     }
     const mid = { x: (h.quay.x0 + h.quay.x1) / 2, y: (h.quay.y0 + h.quay.y1) / 2 };
@@ -99,6 +100,7 @@ export function moorFleets(ctx: SimContext, land: Terrain, players: readonly Ent
     if (!known || !players.some((p) => Math.hypot(p.pos.x - mid.x, p.pos.y - mid.y) < fill)) continue;
     putOut(ctx, loc, h);
     loc.moored = true;
+    if (loc.falls?.pier === null) delete loc.falls;
   }
 }
 

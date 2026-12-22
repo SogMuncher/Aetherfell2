@@ -15,6 +15,10 @@ export interface CrewPostDef {
   lookout?: boolean;
   /** How its keeper stands at their fitting, over the fitting's own `stance` (a lookout shading their eyes). */
   stance?: string;
+  /** Drops this to bail once she has shipped water (at any `bails` station of hers). */
+  bails?: boolean;
+  /** Throws her grapnel over a craft she is laid alongside of, and goes over after it. */
+  boards?: boolean;
   /** A passenger's: keeps near the player of its side who is aboard (a party member riding along), keeping no fitting. */
   follows?: boolean;
 }
@@ -35,6 +39,8 @@ export interface CrewData {
   /** Ashore while the ship waits (a journey's `ashore` posts): about this spot, until called back aboard. */
   ashore?: { x: number; y: number };
   /** On foot off the ship: the way found to where they are walking (ashore, or back to the ladder), waypoints left. */
+  /** Over the side in one long step to a spot (the world's metres, or the craft `on`'s own): pier to deck, deck to deck, deck to shallows. */
+  hop?: { to: readonly [number, number, number]; on?: number; since: number };
   walk?: { to: { x: number; y: number }; path: { x: number; y: number }[] };
 }
 
@@ -45,6 +51,9 @@ export interface CourseData {
   land: boolean;
   /** Cruised at this height (m) up in the clouds until near enough to come down. */
   high?: number;
+  /** At sea: a craft to lay her alongside of, and the most speed wanted (towing a net). */
+  by?: number;
+  slow?: number;
 }
 
 /** Walkways between a ship's decks (craft metres: x, y, deck height): points, and which pairs are joined by a clear way. */

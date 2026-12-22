@@ -1,7 +1,8 @@
 // SHIP GROUPS: traders, adventurers and sky raiders choose journeys by their needs, fly them as cheap records far off and as real ships with crews near a player, go ashore, and fold away again
 import { check, failures, openSpot, run as step, world } from './matterKit';
 import { CONTENT, thingDef } from '../src/content';
-import { choose, setOff, groupAt as unitAt } from '../src/sim/groupClock';
+import { setOff, groupAt as unitAt } from '../src/sim/groupClock';
+import { choose } from '../src/sim/groupChoice';
 import { clearSpot } from '../src/sim/craft/skyLive';
 import { steer } from '../src/sim/craft/crewHelm';
 import type { CraftDef, Entity, Group as Fleet, SimContext } from '../src/types';

@@ -2,7 +2,7 @@
 import type { Entity, Group, SimContext } from '../types';
 import { addItem, bagOf, removeItem, countKind, ungraded } from '../types';
 import { homeTown } from './groupMarks';
-import { dice } from './groupClock';
+import { dice } from './groupChoice';
 import { storesOf, takeFrom } from './stores';
 
 /**

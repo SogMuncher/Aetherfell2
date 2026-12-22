@@ -5,7 +5,8 @@ import { doneWith } from './rivals';
 import { climbOut, closeBook, goHome, setOut } from './rivalKeep';
 import { onLand } from './homes';
 import { settleNotes } from './places/placeSystem';
-import { arrive, choose, finish, groupAt, muster, newGroup, setOff } from './groupClock';
+import { arrive, finish, groupAt, muster, newGroup, setOff } from './groupClock';
+import { choose } from './groupChoice';
 
 /**
  * Each group is one record (types/groups.ts). Far from every traveller it goes a straight leg by the clock: nothing is
