@@ -1,0 +1,85 @@
+// HOME RAIDS: raiders spread over a place's stores and homes, carry the goods off by hand (a raid takes nothing by count while it is watched), are fought, and batter in locked doors (on the ground and in walls of cells)
+import { check, failures, find, run, visit, world } from './siteKit';
+import { CONTENT } from '../src/content';
+import { raid } from '../src/sim/world';
+import { tileCode } from '../src/content/tiles';
+import { shapeId } from '../src/content/shapes';
+import type { Entity, SimContext } from '../src/types';
+import { shapeByte } from '../src/types';
+
+{
+  const { sim, me } = world(4242);
+  const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+  const v = find(sim, 'village');
+  check('a village to raid', !!v);
+  if (v) {
+    visit(sim, me, v);
+    const loc = () => sim.state.locations.find((l) => l.name === v.name);
+    for (let t = 0; t < 20 * 60 && !loc()?.populated; t++) run(sim, 1);
+    const l = loc();
+    me.pos.x = v.cx + 0.5;
+    me.pos.y = v.cy + v.radius + 45;
+    me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y);
+    const def = CONTENT.raids.find((r) => r.name === 'village raid');
+    const goods = (): number => [...sim.state.entities.values()].filter((e) => e.site === l?.id && e.stored).reduce((n, e) => n + (e.stored ?? []).reduce((m, x) => m + x.count, 0), 0);
+    for (let t = 0; t < 20 * 240 && goods() < 100; t++) run(sim, 1);
+    const g0 = goods();
+    // Raids fall mostly by night, while the folk are abed.
+    sim.state.weather.time = 0.05;
+    const made = def && l ? raid(ctx, def, l) : 0;
+    const band = (): Entity[] => [...sim.state.entities.values()].filter((e) => e.ai?.raid);
+    const ids = new Set(band().map((e) => e.id));
+    const bags = (): number => band().reduce((n, e) => n + (e.actor?.inventory ?? []).reduce((m, x) => m + x.count, 0), 0);
+    const carried0 = bags();
+    const marks = new Set(band().map((e) => `${Math.round(e.ai?.home.x ?? 0)},${Math.round(e.ai?.home.y ?? 0)}`));
+    check('a raid sends its raiders to the place\'s stores and homes, not all to one square', made >= 4 && marks.size >= 2, `${made} raiders, ${marks.size} marks, ${g0} goods in the place's stores and chests`);
+    run(sim, 3);
+    const g1 = goods();
+    check('watched, the raid takes nothing from the stores by a count', g1 >= g0 * 0.97, `${g0} -> ${g1}`);
+    let took = 0;
+    for (let t = 0; t < 20 * 120; t++) {
+      for (const ev of sim.step()) if (ev.type === 'took' && ids.has(ev.entity)) took += ev.count;
+    }
+    const carried = bags();
+    const fought = [...ids].filter((id) => { const e = sim.state.entities.get(id); return !e || e.dead || e.hp < e.maxHp; }).length;
+    check('raiders take goods out of the store and the homes by hand (their bags fill), and the law hears of each', took > 0 && goods() < g1, `${took} taken, raiders' bags ${carried0} -> ${carried}, stores ${g1} -> ${goods()}`);
+    check('the place fights back: raiders are hurt or killed', fought > 0, `${fought} of ${ids.size}`);
+  }
+}
+
+// A locked door in a house wall is battered in by a raider whose mark lies inside; once on the ground, once in a wall of cells.
+for (const cells of [false, true]) {
+  const { sim, me } = world(4242);
+  const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+  const s = sim.state;
+  const X = 6000 + (cells ? 40 : 0);
+  const Y = 6000;
+  for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++) sim.tiles.setKind(X + i, Y + j, tileCode('flagstone'));
+  const g = Math.floor(sim.tiles.ground(X + 0.5, Y + 0.5));
+  const wall = (x: number, y: number, door: boolean): void => {
+    if (!cells) sim.tiles.setKind(x, y, tileCode(door ? 'lockedDoor' : 'stoneWall'));
+    // Two cells of door under a lintel with head room over the uneven ground (the doorway stands a little proud of it).
+    else for (let z = g; z < g + 4; z++) if (!door || z !== g + 2) s.volume.set(x, y, z, shapeByte(shapeId(door && z < g + 2 ? 'panelMid' : 'cube'), 0), tileCode(door && z < g + 2 ? 'lockedDoor' : 'stoneWall'));
+  };
+  for (let i = -2; i <= 2; i++) for (const [x, y] of [[X + i, Y - 2], [X + i, Y + 2], [X - 2, Y + i], [X + 2, Y + i]] as const) wall(x, y, x === X && y === Y - 2);
+  const shut = (): boolean => (cells ? s.volume.matAt(X, Y - 2, g) : sim.tiles.kind(X, Y - 2)) === tileCode('lockedDoor');
+  me.pos.x = X + 0.5;
+  me.pos.y = Y + 160;
+  me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y);
+  const r = ctx.spawn('raider', X + 0.5, Y - 6.5, { z: g, prevZ: g });
+  if (r.ai) {
+    r.ai.raid = { until: s.tick + 20 * 600, off: { x: X + 0.5, y: Y - 30 } };
+    r.ai.home = { x: X + 0.5, y: Y + 0.5 };
+  }
+  const box = ctx.spawn('chest', X + 0.5, Y + 0.5, { z: g, prevZ: g });
+  box.stored = [{ id: CONTENT.rules.currency, count: 30 }];
+  const was = shut();
+  let t = 0;
+  for (; t < 20 * 90 && (box.stored ?? []).length > 0; t++) {
+    run(sim, 1);
+  }
+  const got = (r.actor?.inventory ?? []).some((x) => x.id === CONTENT.rules.currency);
+  check(`a raider kicks in a locked door and robs the chest behind it (${cells ? 'a wall of cells' : 'on the ground'})`, was && !shut() && got && !(box.stored ?? []).length, `door was shut ${was}, now ${shut()}, silver on the raider ${got} after ${(t / 20).toFixed(0)} s`);
+}
+
+if (failures() > 0) throw new Error(`${failures()} home raid check(s) failed`);

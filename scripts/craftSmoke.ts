@@ -184,7 +184,8 @@ const wg = Math.floor(sim.tiles.ground(me.pos.x, me.pos.y));
 const wx = Math.floor(me.pos.x) + 30;
 for (let y = -20; y <= 20; y++) for (let z = wg - 2; z < wg + 40; z++) s.volume.set(wx, Math.floor(me.pos.y) + y, z, shapeByte(shapeId('cube'), 0), tileCode('stoneWall'));
 park(sim.tiles.ground(me.pos.x, me.pos.y) + 3);
-if (throttle.control) throttle.control.v = 1;
+// Gently: past `crash.speed` it would batter its bow on the stone (wreckSmoke).
+if (throttle.control) throttle.control.v = 0.4;
 run(sim, 300);
 if (throttle.control) throttle.control.v = 0;
 const bow = aboard(ship, cd, cd.size[0], cd.pivot[1]).x;

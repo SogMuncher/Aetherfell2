@@ -62,6 +62,12 @@ export interface CraftDef {
   clearance: number;
   /** Called (a horn): cruises this high over the ground, then settles within `near` m of the caller; a new one's first call brings it from its builder's yard `from` m off. */
   called: { cruise: number; near: number; from: number };
+  /** What holds it up: its cells of `mat` (the envelope). With less than `keep` of them left it cannot rise, and sinks up to `fall` m/s as the rest goes; with less than `whole` of all its cells left its frame is broken. */
+  lift?: { mat: string; keep: number; fall: number; whole: number };
+  /** Under a storm (by the rain over it) the wind shoves it up to `push` times harder and the downdraught presses it `down` m/s. */
+  storm?: { push: number; down: number };
+  /** Meeting the ground or a hillside faster than `speed` m/s batters its hull within `reach` m of where it struck, `harm` for each m/s past that. */
+  crash?: { speed: number; harm: number; reach: number };
   /** Walkways between its decks, for crews (content/shipWalk.ts). */
   walk?: DeckWalk;
 }
@@ -109,6 +115,12 @@ export interface CraftData {
   prevYaw: number;
   /** Flying to a caller by itself (a horn) until it settles there. */
   goal: Vec2 | null;
+  /** Share of its envelope left (`CraftDef.lift`), counted now and then. */
+  lift?: number;
+  /** Share of all its cells left. */
+  whole?: number;
+  /** Its cells and envelope cells as first counted, whole. */
+  made?: [number, number];
   /** Where its crew is taking it: flown only while one of them is at the helm. */
   course?: CourseData | null;
 }

@@ -84,6 +84,11 @@ export type BehaviourDef =
   | { do: 'heave'; range: [number, number]; chance: number }
   /** Goes to a thing within `within` metres that spills loot when broken (crates, urns) and hits it until it breaks. */
   | { do: 'smash'; within: number; chance: number }
+  /** On a raid on a place: carries off up to `carry` stacks from the place's stores and chests within `within` m, one at a time. */
+  | { do: 'rob'; within: number; carry: number; chance: number; like?: BehaviourKind }
+  /** On a raid on a place: kicks in a locked or barred door within `within` m that stands between it and its mark, `kick` harm every `every` s.
+   * `like`: a mind takes to it as much as to that behaviour (so a new way needs no new roll of everyone's likes). */
+  | { do: 'breach'; within: number; kick: number; every: number; like?: BehaviourKind }
   /** On a raid only: finds something that burns (thatch, timber, a haystack) within `within` metres, goes to it and sets it alight. */
   | { do: 'kindle'; within: number; chance: number }
   /** The watch: goes to the traveller its place is owed by (`ai.arrest`), stands before them within `near` metres and tells them; time up unpaid, it hates them (and hunts them). */
