@@ -103,6 +103,8 @@ for (const raised of [false, true]) {
     for (const e of [v, m]) {
       for (const k of Object.keys(needsOf(e))) needsOf(e)[k] = 0;
       needsOf(e).hunger = 0.95;
+      // Waiting at home for the plan (a rainy day's routine would take one indoors elsewhere).
+      if (e.ai?.likes) e.ai.likes.routine = 0;
     }
     run(sim, CONTENT.rules.life.plan - (s.tick % CONTENT.rules.life.plan) + 2);
     const a = v.errand?.band;
