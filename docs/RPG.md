@@ -153,6 +153,8 @@
   "Let me see your gear" opens
   their bag in the hold window and their paperdoll (wear/remove `on` their id), dismiss returns them to `factions.folk`.
   The `follow` behaviour (villager brain) keeps them with the nearest traveller and fights what threatens the party.
+  Told to wait (`postOptions`) a follower holds `ai.post` (where and, told while you crouch, `low`: hidden) and `player.waiting` marks
+  it for you, near or far. Quiet (you crouch, or `low`) they crouch, keep still tongues and leave a foe be until it is after the party.
   They change realm with the party (`sim/travel.ts` `partyOf`, checked in `partySmoke`).
 - Barks (`social/barks.ts`, one system, last in the tick, reads `ctx.heard` = this tick's events): a thing with `speech.barks`
   says a line (a 'say': bubble + its voice) for moments: events (hurt, kill, allyDied, fire, rain, thunder, magic, statuses as
@@ -212,6 +214,9 @@
   quest's spot (find) or the asking town, and `player.fell` (a fallen bag, `dropBag`) until that bag is emptied.
   Rumours: a person keeps `npc.told` keys and tells each once (one journal line, practice only for new answers).
   Checks: `eventQuestSmoke.ts`, `jobSmoke.ts`.
+- Night light (`sim/ai/lightBearing.ts`, behaviour `light`, check `nightLightSmoke`): in the dark one person of a side with a torch in
+  the bag carries it, weapon at the hip; put away by day or when quiet; a foe near and it falls burning (`Entity.alight`, `burnLying`),
+  lights the fight, may set dry stuff alight, and is taken up after. Groups get theirs from `GroupDef.light`, folk from loot and stores.
 - Credit: `sim/behind.ts` says which traveller is behind a deed (own hand, throw, a hired hand's). A fire remembers who lit it as
   it spreads (`state.lit`, `EffectRequest.lit`, `Entity.litBy`): who burns in it is that one's kill (folk blame it only on someone
   within `law.see`). Beaten counts like killed, once a creature (`Quest.counted`): giving up (`yield`), or running below
