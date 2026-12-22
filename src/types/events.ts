@@ -58,6 +58,8 @@ export type SimEvent =
   | { type: 'growl'; entity: number; x: number; y: number }
   | { type: 'discovered'; locationId: number; name: string; x: number; y: number }
   | { type: 'journal'; text: string }
+  /** A traveller came well into a far country, or back out onto plain land (null). */
+  | { type: 'border'; player: number; land: string | null; x: number; y: number }
   | { type: 'containerOpened'; entity: number; x: number; y: number }
   /** A player opened a store (a ship's hold): their screen shows it beside the bag. */
   | { type: 'storeOpened'; player: number; entity: number }
@@ -84,6 +86,7 @@ export type SimEvent =
   /** Taken from a store in a guarded home that is not theirs: `owner` is the home's first owner (a player id). */
   | { type: 'stole'; entity: number; owner: string; x: number; y: number }
   /** A traveller took something belonging to a place (a thing it set out, `site`): theft if its folk see it (sim/social/law.ts). */
+  | { type: 'lifted'; entity: number; place: number; x: number; y: number; z: number }
   | { type: 'took'; entity: number; place: number; item: ItemId; count: number; x: number; y: number; z: number }
   /** Someone used a place's thing that makes a home (lay in its bed): the law hears it as `use` (rules.law.crimes). */
   | { type: 'used'; entity: number; place: number; x: number; y: number; z: number }

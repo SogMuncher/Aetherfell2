@@ -3,6 +3,7 @@ import { CONTENT } from '../../content';
 import { finish } from './siteFeatures';
 import { villageFields, villageLayout, villagePaint } from './siteVillage';
 import { gateRule } from './gateRule';
+import { countryOf } from './countries';
 import { hash2 } from './noise';
 import { isWater, warmWaterAround, waterNear } from './water';
 import { indexPlan } from './siteIndex';
@@ -13,7 +14,7 @@ import type { CityPlan } from './cityParts';
 
 export { structuresIn } from './siteIndex';
 
-import { REGION_SIZE, greatest, kindFor, mayBeGreat, siteName, yieldsToGreater } from './siteKinds';
+import { REGION_SIZE, builtIn, greatest, kindFor, mayBeGreat, siteName, villageIn, yieldsToGreater } from './siteKinds';
 
 export { REGION_SIZE, greatest, kindFor, mayBeGreat, siteName } from './siteKinds';
 
@@ -345,15 +346,18 @@ function rawStep(seed: number, rx: number, ry: number, rawGround: (x: number, y:
 }
 
 function layout(seed: number, kind: LocationKind, def: SiteDef, rx: number, ry: number, cx: number, cy: number, c?: CityPlan): SiteLayout {
-  const l = def.layout;
+  const country = def.villagers || def.layout.shape === 'city' ? countryOf(seed, cx, cy) : undefined;
+  const l = def.layout.shape === 'village' ? villageIn(def.layout, country) : def.layout;
   const wet = wetter(seed);
   const name = siteName(seed, rx, ry, kind);
   if (l.shape === 'city' && c) {
-    return finish(seed, { kind, rx, ry, cx, cy, radius: c.radius, name, layout: l, houses: c.houses, plan: c.plan, index: indexPlan(c.plan), square: c.square, gathers: c.gathers, paint: c.paint, mouths: c.mouths, footprint: c.footprint, gates: c.gates, signs: c.signs, streets: c.streets, districtAt: c.districtAt, grounds: c.grounds, mounds: [], workplaces: [] }, wet);
+    const plan = builtIn(c.plan, country);
+    return finish(seed, { kind, rx, ry, cx, cy, radius: c.radius, name, layout: l, houses: c.houses, plan, index: indexPlan(plan), square: c.square, gathers: c.gathers, paint: c.paint, mouths: c.mouths, footprint: c.footprint, gates: c.gates, signs: c.signs, streets: c.streets, districtAt: c.districtAt, grounds: c.grounds, mounds: [], workplaces: [] }, wet);
   }
   const v = l.shape === 'village' ? villageLayout(seed, l, rx, ry, cx, cy, wet) : { houses: [], plan: l.shape === 'mass' ? massSquares(seed, l, cx, cy) : [] };
+  const plan = builtIn(v.plan, country);
   const r = def.radius;
   const fields = l.shape === 'village' ? villageFields(seed, l, cx, cy, r, v.houses, wet) : [];
   const paint = l.shape === 'village' ? villagePaint(seed, l, cx, cy, r, v.houses, fields) : undefined;
-  return finish(seed, { kind, rx, ry, cx, cy, radius: r, name, layout: l, houses: v.houses, plan: v.plan, index: indexPlan(v.plan), square: { x: cx, y: cy }, gathers: l.shape === 'village' && l.square > 0 ? [{ x: cx, y: cy, r: Math.max(4, l.square * 0.7), w: l.square }] : [], ...(paint ? { paint } : {}), ...(fields.length ? { fields } : {}), ...(l.shape === 'mass' ? { mouths: massFeet(l, cx, cy) } : {}), footprint: [{ x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r }], gates: [], signs: [], streets: [], mounds: [], workplaces: [] }, wet);
+  return finish(seed, { kind, rx, ry, cx, cy, radius: r, name, layout: l, houses: v.houses, plan, index: indexPlan(plan), square: { x: cx, y: cy }, gathers: l.shape === 'village' && l.square > 0 ? [{ x: cx, y: cy, r: Math.max(4, l.square * 0.7), w: l.square }] : [], ...(paint ? { paint } : {}), ...(fields.length ? { fields } : {}), ...(l.shape === 'mass' ? { mouths: massFeet(l, cx, cy) } : {}), footprint: [{ x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r }], gates: [], signs: [], streets: [], mounds: [], workplaces: [] }, wet);
 }

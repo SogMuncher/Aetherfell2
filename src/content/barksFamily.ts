@@ -22,6 +22,8 @@ export const FAMILY_TALK: BarkSet = {
   'family.wed': ['Marry me, {who}. Yes? Yes!', 'Then it is settled, {who}. You and me, one roof.'],
   'family.due': ['{who}, love... there will be one more of us soon.', 'We shall need a cradle, {who}.'],
   'family.born': ['Hush now, little one. Look, {who}. Look!', 'Welcome to the world, small one.'],
+  'family.robbed': ['Something has gone out of me. Where is it? WHO HAS IT?', 'You! You took it! Put it back!', 'I was born to that. You had no right!'],
+  'family.whole': ['It is back. I can breathe again.', 'There. There it is. We will say no more about it.'],
   'family.old': ['That is me done. Let the young ones carry it.', 'My back says it is time to sit down for good.'],
   'family.grown': ['I am grown now. I have work to do!', 'Nobody calls me little any more.'],
 };

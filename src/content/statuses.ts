@@ -33,6 +33,10 @@ export const STATUSES: Record<StatusId, StatusDef> = {
   exhausted: status({ name: 'Exhausted', tags: ['need'], cancels: ['tired'], rest: 0.35, mend: 0.6, move: 0.8, lasting: true }),
   shivering: status({ name: 'Shivering', tags: ['need', 'cold'], rest: 0.7, mend: 0.6, move: 0.92, motes: { fx: 'chilledBody', rate: 2, rise: -0.3 }, lasting: true }),
   freezing: status({ name: 'Freezing', tags: ['need', 'cold'], cancels: ['shivering'], rest: 0.4, mend: 0.3, move: 0.75, tint: { r: 185, g: 210, b: 240 }, motes: { fx: 'chilledBody', rate: 6, rise: -0.3 }, every: [{ ticks: 60, effects: [{ type: 'damage', amount: 1, kind: 'want' }], at: 'self' }], lasting: true }),
+  thirsty: status({ name: 'Thirsty', tags: ['need'], rest: 0.6, mend: 0.8, lasting: true }),
+  parched: status({ name: 'Parched', tags: ['need'], cancels: ['thirsty'], rest: 0.3, mend: 0.3, move: 0.8, tint: { r: 235, g: 205, b: 160 }, every: [{ ticks: 100, effects: [{ type: 'damage', amount: 1, kind: 'want' }], at: 'self' }], lasting: true }),
+  // A lungful of the Gloamwood: slow, breathless and sick until it is coughed out or an antidote clears it.
+  spored: status({ name: 'Spore-struck', tags: ['poison'], move: 0.65, rest: 0.4, tint: { r: 200, g: 210, b: 130 }, every: [{ ticks: 40, effects: [{ type: 'damage', amount: 1, kind: 'poison' }], at: 'self' }] }),
   warmed: status({ name: 'Warmed', tags: ['warm'], cancels: ['chilled'], blockedBy: ['wet'], tint: { r: 255, g: 200, b: 150 } }),
   staggered: status({ name: 'Staggered', tags: ['stun'], move: 0.2, disables: true }),
   quickened: status({ name: 'Quickened', tags: ['haste'], move: 1.35, tint: { r: 225, g: 220, b: 255 } }),

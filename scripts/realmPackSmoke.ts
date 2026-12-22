@@ -85,9 +85,9 @@ const mirror = new RealmCopy(sim.state.realm);
 listen = (s, events) => {
   if (s === sim) writer.heard(s.state, events);
 };
-const shared = (): Pick<RealmPack, 'factions' | 'journal' | 'quests' | 'nextQuestId' | 'homes'> => {
+const shared = (): Pick<RealmPack, 'factions' | 'journal' | 'quests' | 'nextQuestId' | 'homes' | 'hearts'> => {
   const p = realmPackOf(sim.state);
-  return { factions: p.factions, journal: p.journal, quests: p.quests, nextQuestId: p.nextQuestId, homes: p.homes };
+  return { factions: p.factions, journal: p.journal, quests: p.quests, nextQuestId: p.nextQuestId, homes: p.homes, hearts: p.hearts };
 };
 let matched = 0;
 let rounds = 0;

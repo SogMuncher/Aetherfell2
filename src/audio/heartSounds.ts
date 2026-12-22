@@ -1,7 +1,7 @@
 // A wonder's heart that beats: two low knocks felt in the ground, louder the nearer you stand, in time for everyone
 import type { Entity, Heart, HeartDef, SimState } from '../types';
 import { CONTENT } from '../content';
-import { heartDef, heartPull, heartReach, landReach } from '../sim/hearts';
+import { heartDef, leanPull, heartReach, landReach, realmShare } from '../sim/hearts';
 import type { AudioEngine } from './engine';
 import type { GameAudio } from './gameAudio';
 
@@ -31,18 +31,19 @@ export class HeartSounds {
 
   update(a: GameAudio, state: SimState, me: Entity): void {
     const e = a.e;
-    if (!e || !state.hearts?.length || CONTENT.realms[state.realm]?.ground !== 'surface') return;
+    if (!e || !state.hearts?.length) return;
     for (const h of state.hearts) {
       const def = heartDef(CONTENT, h);
-      if (def?.toll && h.seat) this.toll(e, h.seat, !h.away && !h.lost, def, me);
-      if (!def?.beat || h.lost) continue;
+      const share = realmShare(state, CONTENT, h);
+      if (def?.toll && h.seat && CONTENT.realms[state.realm]?.ground === 'surface') this.toll(e, h.seat, !h.away && !h.lost, def, me);
+      if (!def?.beat || h.lost || share <= 0) continue;
       const d = Math.hypot(h.x - me.pos.x, h.y - me.pos.y, h.z - me.z);
       const reach = Math.max(def.near, landReach(CONTENT, def, h));
       const key = `${h.thing}:${h.seat?.cx}:${h.seat?.cy}`;
       const beat = Math.floor((state.tick * TICK) / def.beat);
       if (d > reach || this.last.get(key) === beat) continue;
       this.last.set(key, beat);
-      const loud = (BEAT.half / (BEAT.half + d)) * Math.min(1, 3 * (1 - d / reach)) * heartPull(state, CONTENT, me.pos.x, me.pos.y, (o) => o.sound);
+      const loud = share * (BEAT.half / (BEAT.half + d)) * Math.min(1, 3 * (1 - d / reach)) * leanPull(state, CONTENT, me.pos.x, me.pos.y, (o) => o.sound);
       if (loud < BEAT.least) continue;
       for (const [k, at] of [[BEAT.first, 0], [BEAT.second, BEAT.rest]] as const) {
         e.tone(e.sfx, 'sine', k.freq, e.now + at, k.dur, k.level * loud, { attack: 0.012, to: k.freq * 0.6 });

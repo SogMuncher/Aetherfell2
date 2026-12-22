@@ -5,7 +5,8 @@ import { holdsLoot, isDark, thingDef } from '../../content';
 import { makeRng } from '../rng';
 import { answer, groupNear, struck } from '../groupClock';
 import { wardOf } from '../groupMarks';
-import { heartPull } from '../hearts';
+import { leanPull } from '../hearts';
+import { rivalsOver } from '../guilds';
 
 /** Raids roll their own dice (from the seed and tick), so looking for one never shifts what the shared `ctx.rng` gives other systems. */
 let rolled: { ctx: SimContext; tick: number; r: ReturnType<typeof makeRng> } | null = null;
@@ -24,18 +25,20 @@ const EVERY = 2;
  */
 export const raidSystem: SimSystem = (ctx: SimContext) => {
   const { state } = ctx;
-  if (state.tick % (EVERY * TICK_RATE) !== 0 || ctx.content.realms[state.realm]?.ground !== 'surface') return;
+  if (state.tick % (EVERY * TICK_RATE) !== 0) return;
+  const land = ctx.content.realms[state.realm]?.ground === 'surface';
+  const rows = ctx.content.raids.filter((d) => (d.realm ? d.realm === state.realm : land));
   // Time up: the survivors make off the way they came (and are gone once nobody is near: their own `despawn`).
   for (const e of state.entities.values()) {
     const r = e.ai?.raid;
     if (r && state.tick >= r.until && e.ai) e.ai.home = r.off;
   }
   const players = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e && !e.dead);
-  if (!players.length || !ctx.content.raids.length) return;
+  if (!players.length || !rows.length) return;
   const dark = isDark(ctx.content, state.realm, state.weather);
-  const pull = (at: Vec2): number => heartPull(state, ctx.content, at.x, at.y, (d) => d.raids);
+  const pull = (at: Vec2): number => leanPull(state, ctx.content, at.x, at.y, (d) => d.raids);
   const share = (EVERY / (ctx.content.rules.day.minutes * 60)) * (state.cheats?.daySpeed ?? 1);
-  for (const def of ctx.content.raids) {
+  for (const def of rows) {
     const p = (dark ? def.perDay.night : def.perDay.day) * share;
     if (p <= 0) continue;
     if (def.mark === 'road') {
@@ -49,9 +52,10 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
       for (const h of state.hearts ?? []) {
         const e = h.away && !h.lost && h.id !== undefined ? state.entities.get(h.id) : undefined;
         if (!e || e.heldBy !== null || !players.some((pl) => Math.hypot(pl.pos.x - h.x, pl.pos.y - h.y) < def.from[0])) continue;
-        // In a town the watch keeps it: its thieves are the town's own trouble.
-        if (state.locations.some((l) => l.populated && Math.hypot(l.pos.x - h.x, l.pos.y - h.y) < l.radius)) continue;
-        if (!dice(ctx).chance(p * pull(h) * (1 + (h.chorus ?? 0) * ctx.content.rules.hearts.chorus.lure))) continue;
+        // One a guild keeps is come for whatever it does to the land; one set down in a town by a stranger is the town's own trouble.
+        if (!!h.keeper !== !!def.kept || (def.kept && !rivalsOver(ctx.content, h).length)) continue;
+        if (!h.keeper && state.locations.some((l) => l.populated && Math.hypot(l.pos.x - h.x, l.pos.y - h.y) < l.radius)) continue;
+        if (!dice(ctx).chance(p * (def.kept ? 1 : pull(h)) * (1 + (h.chorus ?? 0) * ctx.content.rules.hearts.chorus.lure))) continue;
         const w = wardOf(state, ctx.content, h);
         if (raid(ctx, def, e) > 0 && w) answer(ctx, w, h);
       }
@@ -120,8 +124,14 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
   }
   if (made && band && place) struck(ctx, band, place.id);
   if (made && place && def.note) ctx.state.queues.places.push({ place: place.id, what: def.note, foe: def.band[0]?.thing, n: made, ...(band ? { by: band.name, band: band.id } : {}), byHand: true });
-  if (made && def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', place?.name ?? (heart ? thingDef(ctx.content, heart.def).name : 'the road')) });
+  if (made && def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', place?.name ?? (heart ? thingDef(ctx.content, heart.def).name : 'the road')).replace('{rival}', rivalOf(ctx, heart)) });
   return made;
+}
+
+/** Who paid for a raid on a kept heart: the first of the guilds that cannot abide it. */
+function rivalOf(ctx: SimContext, heart: Entity | undefined): string {
+  const h = heart && ctx.state.hearts?.find((o) => o.id === heart.id);
+  return (h && ctx.content.guilds[rivalsOver(ctx.content, h)[0] ?? '']?.name) || 'somebody’s';
 }
 
 /** Where the `i`-th raider of a raid on a place makes for: its stores and the chests in its homes in turn, else what breaks open, else its square. */

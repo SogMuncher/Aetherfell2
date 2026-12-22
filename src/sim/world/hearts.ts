@@ -1,12 +1,13 @@
 // The wonders' hearts: known from the seed as the party nears, followed wherever they are carried, told of, and answered by the wonder they left.
-import type { Entity, Heart, SimContext, StructureDef } from '../../types';
+import type { Entity, Heart, HeartSpot, SimContext, StructureDef } from '../../types';
 import { direction, fillText, thingDef } from '../../content';
-import { heartDef, heartHold, heartReach, heartless } from '../hearts';
+import { heartDef, heartHold, heartReach, heartless, realmShare } from '../hearts';
 import { witherTile } from '../massFill';
 import { MASS_TILE, massPlan } from '../massPlan';
 import { type RareSpot, raresIn } from './rareSites';
 import { massSeed, massSquares } from './siteMass';
 import { heartWork } from './heartWork';
+import { heartKin } from '../families';
 
 /** Ticks between looks at where the hearts are, and between looks for new wonders. */
 const LOOK = 10;
@@ -17,6 +18,8 @@ const SEAT = 9;
 const TOLD = { far: 60, high: 15, hold: 0.15, wait: 200 };
 /** A wonder's squares turn while the party is this near its middle (m); further off it is drawn turned already. */
 const TURN = 700;
+/** A kept heart this far (m) past its place's edge is out of its keepers' hands. */
+const KEPT = 25;
 
 type Probe = (x: number, y: number) => number;
 /** A wonder's name, putting it in the world's record if it is not there yet. */
@@ -30,21 +33,26 @@ function seatOf(ctx: SimContext, def: StructureDef | undefined): { thing: string
 
 export function heartSystem(ctx: SimContext, probe: Probe, nameAt: NameAt): void {
   const { state, content } = ctx;
-  if (content.realms[state.realm]?.ground !== 'surface') return;
+  const land = content.realms[state.realm]?.ground === 'surface';
   const players = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e);
   if (!players.length) return;
-  if (state.tick % SEEK === 1 || !state.hearts) seek(ctx, players, probe, nameAt);
+  if (land && (state.tick % SEEK === 1 || !state.hearts)) {
+    seek(ctx, players, probe, nameAt);
+    for (const h of state.hearts ?? []) if (h.unheard) folkHear(ctx, h);
+  }
   const hearts = (state.hearts ??= []);
   for (const k of state.queues.kills) {
     if (!thingDef(content, k.def).heart) continue;
     const h = hearts.find((o) => o.id === k.victim);
     if (!h || h.lost) continue;
     h.lost = true;
-    tell(ctx, h, state.entities.get(k.killer) ?? null, players);
+    const by = state.entities.get(k.killer) ?? null;
+    if (h.keeper) letGo(h, by);
+    tell(ctx, h, by, players);
   }
-  if (state.tick % LOOK === 0) follow(ctx, hearts, players);
+  if (state.tick % LOOK === 0) follow(ctx, hearts, players, land);
   heartWork(ctx, players);
-  turnWonders(ctx, hearts, players);
+  if (land) turnWonders(ctx, hearts, players);
 }
 
 /** Every wonder within its own sight of a traveller has its heart known, sitting where its shape says. */
@@ -66,7 +74,7 @@ function seek(ctx: SimContext, players: readonly Entity[], probe: Probe, nameAt:
 }
 
 /** Where each heart in the world is now, and who hears of it. */
-function follow(ctx: SimContext, hearts: Heart[], players: readonly Entity[]): void {
+function follow(ctx: SimContext, hearts: Heart[], players: readonly Entity[], land: boolean): void {
   const { state, content } = ctx;
   const seen = new Set<Heart>();
   for (const e of state.entities.values()) {
@@ -82,7 +90,9 @@ function follow(ctx: SimContext, hearts: Heart[], players: readonly Entity[]): v
     h.y = e.pos.y;
     h.z = e.z;
     h.high = Math.max(0, e.z - ctx.tiles.ground(e.pos.x, e.pos.y));
-    const s = h.seat;
+    if (land) delete h.realm;
+    else h.realm = state.realm;
+    const s = land ? h.seat : undefined;
     const home = !!s && e.heldBy === null && Math.hypot(s.x - h.x, s.y - h.y) < SEAT && Math.abs(s.z - h.z) < SEAT;
     if (home) {
       if (h.away) {
@@ -99,21 +109,43 @@ function follow(ctx: SimContext, hearts: Heart[], players: readonly Entity[]): v
     const first = !h.away;
     h.away = true;
     // Whoever took it, it is no longer the wonder's: it stays where it is put.
-    delete e.site;
+    if (h.keeper) keeping(ctx, h, e, land);
+    if (h.keeper) e.site = h.keeper.place;
+    else delete e.site;
     thieves(ctx, h, e, players);
     const still = e.heldBy === null && Math.hypot(e.vel.x, e.vel.y, e.vz) < 0.5;
     const t = h.told;
-    const moved = !t || Math.hypot(t.x - h.x, t.y - h.y) > TOLD.far || Math.abs(t.high - h.high) > TOLD.high;
+    const moved = !t || t.realm !== h.realm || Math.hypot(t.x - h.x, t.y - h.y) > TOLD.far || Math.abs(t.high - h.high) > TOLD.high;
     if (first || (still && moved && state.tick - (t?.at ?? -TOLD.wait) >= TOLD.wait)) tell(ctx, h, lastHand(state, e), players, !still);
   }
   gather(ctx, hearts, players);
-  // One that ought to stand by a traveller and does not has left the land (carried below, sunk with a ship).
+  // One that ought to stand by a traveller and does not is gone from the world (sunk with a ship).
   for (const h of hearts) {
-    if (seen.has(h) || h.id === undefined || h.lost || !players.some((p) => Math.hypot(p.pos.x - h.x, p.pos.y - h.y) < content.rules.sites.fill * 0.6)) continue;
+    if (seen.has(h) || h.id === undefined || h.lost || realmShare(state, content, h) < 1 || !players.some((p) => Math.hypot(p.pos.x - h.x, p.pos.y - h.y) < content.rules.sites.fill * 0.6)) continue;
     if (state.entities.has(h.id)) continue;
     h.lost = true;
     tell(ctx, h, null, players);
   }
+}
+
+/** One in a guild's keeping: a hand laid on it is a deed for the place's law, and out of the place it is theirs no more. */
+function keeping(ctx: SimContext, h: Heart, e: Entity, land: boolean): void {
+  const k = h.keeper;
+  const loc = k && ctx.state.locations[k.place];
+  const hand = e.heldBy === null ? null : (ctx.state.entities.get(e.heldBy) ?? null);
+  if (!k || !loc) return;
+  if (!hand) delete k.hand;
+  else if (k.hand !== hand.id) {
+    k.hand = hand.id;
+    ctx.emit({ type: 'lifted', entity: hand.id, place: k.place, x: e.pos.x, y: e.pos.y, z: e.z });
+  }
+  if (!land || Math.hypot(e.pos.x - loc.pos.x, e.pos.y - loc.pos.y) > loc.radius + KEPT) letGo(h, hand);
+}
+
+/** A guild has lost the heart it kept: whoever took it, if it was a traveller, is owed for it by those who wanted it gone. */
+function letGo(h: Heart, by: Entity | null): void {
+  if (h.keeper && by?.player) h.lifted = { guild: h.keeper.guild, place: h.keeper.place, by: by.player.name };
+  delete h.keeper;
 }
 
 /** Raiders off with it: everyone it was near is told which way, since it can still be caught up with. */
@@ -135,8 +167,9 @@ function thieves(ctx: SimContext, h: Heart, e: Entity, players: readonly Entity[
 function gather(ctx: SimContext, hearts: readonly Heart[], players: readonly Entity[]): void {
   const { state, content } = ctx;
   const C = content.rules.hearts.chorus;
-  const down = hearts.filter((h) => h.away && !h.lost && h.id !== undefined && state.entities.get(h.id)?.heldBy === null);
+  const down = hearts.filter((h) => h.away && !h.lost && realmShare(state, content, h) === 1 && h.id !== undefined && state.entities.get(h.id)?.heldBy === null);
   for (const h of hearts) {
+    if (realmShare(state, content, h) < 1) continue;
     const n = down.includes(h) ? down.filter((o) => o !== h && Math.hypot(o.x - h.x, o.y - h.y, o.z - h.z) < C.near).length : 0;
     const was = h.chorus ?? 0;
     if (n === was) continue;
@@ -168,27 +201,51 @@ function tell(ctx: SimContext, h: Heart, by: Entity | null, players: readonly En
   const def = heartDef(content, h);
   if (!def) return;
   const from = h.told ?? h.seat;
-  const hold = (at: { x: number; y: number; high: number } | undefined | null, x: number, y: number): number => (at ? heartHold(heartReach(def, at.high), Math.hypot(at.x - x, at.y - y)) : 0);
-  const now = h.lost ? null : { x: h.x, y: h.y, high: h.high };
+  const now = h.lost ? null : spotOf(h);
   const words = { name: h.seat?.name ?? thingDef(content, h.thing).name };
   for (const p of players) {
     if (!p.player) continue;
-    const [was, is] = [hold(from, p.pos.x, p.pos.y), hold(now, p.pos.x, p.pos.y)];
+    const [was, is] = [holdOf(ctx, h, from, p.pos), holdOf(ctx, h, now, p.pos)];
     const text = h.lost || leaving ? (was > 0 || by === p ? def.gone : '') : is > 0 ? def.set : was > 0 ? def.gone : '';
     if (text) ctx.emit({ type: 'notice', player: p.id, text: fillText(text, words) });
+    if (text && text === def.set && h.realm) ctx.emit({ type: 'notice', player: p.id, text: fillText(content.rules.hearts.through.word, { name: thingDef(content, h.thing).name }) });
   }
   if (by?.player) {
     const text = `${by.player.name}: ${fillText(h.lost || leaving ? def.gone : def.set, words)}`;
     state.journal.push({ tick: state.tick, day: state.weather.day, text });
     ctx.emit({ type: 'journal', text });
   }
+  h.unheard ??= { ...(from ? { from: { x: from.x, y: from.y, high: from.high, ...(h.told?.realm ? { realm: h.told.realm } : {}) } } : {}), by: 'Someone' };
+  h.unheard.by = by?.player?.name ?? 'Someone';
+  // Its places hear of it as it is carried off or comes to rest; down below, once somebody of ours is up on the land again.
+  if (content.realms[state.realm]?.ground === 'surface') folkHear(ctx, h, leaving);
+  h.told = { ...spotOf(h), ...(h.lost ? { high: 0 } : {}), at: state.tick };
+}
+
+const spotOf = (h: Heart): HeartSpot => ({ x: h.x, y: h.y, high: h.high, ...(h.realm ? { realm: h.realm } : {}) });
+
+/** How fully a spot of the realm we are in was, or is, in the land of a heart standing there. */
+function holdOf(ctx: SimContext, h: Heart, at: HeartSpot | undefined | null, p: { x: number; y: number }): number {
+  const def = at ? heartDef(ctx.content, h) : undefined;
+  return at && def ? realmShare(ctx.state, ctx.content, at) * heartHold(heartReach(def, at.high), Math.hypot(at.x - p.x, at.y - p.y)) : 0;
+}
+
+/** The lived-in places that lost or gained a heart since they last knew of it remember who did it. */
+function folkHear(ctx: SimContext, h: Heart, leaving = false): void {
+  const { state, content } = ctx;
+  const def = heartDef(content, h);
+  const u = h.unheard;
+  if (!def || !u) return;
+  const now = h.lost ? null : spotOf(h);
   for (const l of state.locations) {
     if (!content.sites[l.kind]?.villagers?.length) continue;
-    const [was, is] = [hold(from, l.pos.x, l.pos.y), hold(now, l.pos.x, l.pos.y)];
+    const [was, is] = [holdOf(ctx, h, u.from, l.pos), holdOf(ctx, h, now, l.pos)];
     const what = was > TOLD.hold && is <= TOLD.hold ? def.folk?.gone : is > TOLD.hold && was <= TOLD.hold && !leaving ? def.folk?.set : undefined;
-    if (what) state.queues.places.push({ place: l.id, what, by: by?.player?.name ?? 'Someone' });
+    if (!what) continue;
+    state.queues.places.push({ place: l.id, what, by: u.by });
+    heartKin(ctx, l.id, h.thing, u.by, what === def.folk?.set);
   }
-  h.told = { x: h.x, y: h.y, high: h.lost ? 0 : h.high, at: state.tick };
+  delete h.unheard;
 }
 
 /** Wonders near the party whose heart came or went: a square of their cells a tick loses its living parts, or puts them out again. */

@@ -1,6 +1,9 @@
 // collects every table into CONTENT, re-exports helpers, runs validation
+import { FAR_LOOKS, FAR_LOOT } from './creaturesFar';
 import { RAIDS } from './raids';
 import { BIOMES } from './biomes';
+import { COUNTRIES } from './countries';
+import { FAR_FORMS } from './tilesFar';
 import { BRAINS, FACTIONS, HABITATS } from './living';
 import { CREW_POSTS } from './crews';
 import { GROUPS } from './groups';
@@ -88,6 +91,7 @@ export { cropRipe, floodAt, growthDry, harvest, lieAt, seasonName, seasonOf, sea
 export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';
 export { hauntNow } from './routine';
+export { hoursOf, rackOf, stockOf, waysBy, waysOf, worthIn, yieldsOf } from './folkways';
 export { grownBy, isYoung, errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, wantOf } from './needs';
 
 export { composeSpell, spellFor, spellKey } from './spellcraft';
@@ -117,6 +121,7 @@ export const CONTENT: Content = {
   surfaces: SURFACES,
   matterStates: MATTER_STATES,
   biomes: BIOMES,
+  countries: COUNTRIES,
   world: WORLD,
   things: ALL_THINGS,
   items: { ...ITEMS, ...recipeNotes(ALL_RECIPES), ...pieceItems(ALL_RECIPES, { items: ITEMS, tiles: TILES, things: ALL_THINGS, materials: MATERIALS }) },
@@ -132,7 +137,7 @@ export const CONTENT: Content = {
   quests: QUESTS,
   guilds: GUILDS,
   factions: FACTIONS,
-  loot: { ...LOOT, ...WONDER_LOOT },
+  loot: { ...LOOT, ...FAR_LOOT, ...WONDER_LOOT },
   habitats: HABITATS,
   raids: RAIDS,
   sites: SITES,
@@ -151,7 +156,7 @@ export const CONTENT: Content = {
   making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...UNDER_PROPS, ...WONDER_ART, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FAR_LOOKS, ...FORMS, ...FAR_FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...UNDER_PROPS, ...WONDER_ART, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,

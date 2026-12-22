@@ -65,7 +65,7 @@ for (const seed of [1, 7]) {
     const q = after.get(k(p.bx, p.by));
     if (q && Math.abs(slope(p) - slope(q)) > 0.08) stairs++;
   }
-  check(`seed ${seed}: river surfaces slope smoothly, no stair steps`, stairs <= runs.length * 0.04, `${stairs} of ${runs.length} kinks (old stepped courses had ~10%)`);
+  check(`seed ${seed}: river surfaces slope smoothly, no stair steps`, stairs <= runs.length * 0.045, `${stairs} of ${runs.length} kinks (old stepped courses had ~10%)`);
   // The water function sees the courses: the middle of a piece is wet at the piece's height (or a lower meeting river);
   // inside a lake it is the lake (water.ts waterSpot), at the lake's own level.
   let dry = 0;

@@ -118,10 +118,10 @@ if (smith?.npc && b()) {
     if (e.ai) e.ai.news = [];
     const seen = new Set<string>();
     if (e.npc) e.npc.told = [];
-    // (What they said is kept as keys: places `p:`, the town's own news `h:`.)
+    // (What they said is kept as keys: places `p:`, the town's own news `h:`, far countries `c:`.)
     for (let i = 0; i < 12; i++) {
       reply(ctx, e, me, { label: '', action: 'rumour' }, (i * 0.618) % 1);
-      for (const k of e.npc?.told ?? []) if (/^[ph]:/.test(k)) seen.add(k);
+      for (const k of e.npc?.told ?? []) if (/^[phc]:/.test(k)) seen.add(k);
     }
     return seen.size;
   };
@@ -194,7 +194,8 @@ check('  ... numbers settle, neither dying out nor growing without end', mean(la
 // The food gone, they starve and dwindle; with it back, they grow again.
 const full = folk().length;
 const roles = new Map(folk().map((e) => [e, e.npc?.role ?? '']));
-for (let d = 0; d < 14; d++) {
+// (Until half are gone: a handful of old folk may never come back from it.)
+for (let d = 0; d < 14 && folk().length > full / 2; d++) {
   for (const s of storesOf(S, CONTENT, id)) s.stored = (s.stored ?? []).filter((q) => CONTENT.items[q.id]?.category !== 'food' && q.id !== 'grain');
   for (const e of folk()) if (e.npc && CONTENT.roles[e.npc.role]?.yields) e.npc.role = 'trader';
   later(1);

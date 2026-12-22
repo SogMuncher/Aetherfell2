@@ -4,11 +4,11 @@ import { addItem, bagOf, bindTo, countItem, removeItem, unbound } from '../../ty
 import { itemDef, sway } from '../../content';
 import { regard } from './answers';
 import { dearAt, isFood } from '../stores';
-import { heartMost } from '../hearts';
+import { leanMost } from '../hearts';
 
 /** A price's share of what a thing is worth, drawn toward the whole of it where nothing can be hidden (HeartDef.fair). */
 function plain(ctx: SimContext, npc: Entity, share: number): number {
-  return share + (1 - share) * heartMost(ctx.state, ctx.content, npc.pos.x, npc.pos.y, (d) => d.fair);
+  return share + (1 - share) * leanMost(ctx.state, ctx.content, npc.pos.x, npc.pos.y, (d) => d.fair);
 }
 
 /** How they take you, held to -1..1 (feeling + charisma - reserve). */

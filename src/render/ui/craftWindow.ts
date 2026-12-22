@@ -151,7 +151,7 @@ export class CraftWindow {
           return `<div${all < t.count ? ' class="short"' : ''}>· ${t.count} ${esc(takeName(CONTENT, t))} <small>(you have ${all}${inCart ? `, ${inCart} in the ${esc(cartName)}` : ''})</small></div>`;
         })
         .join('');
-      const extra = [r.tool ? `a tool to ${r.tool} with` : '', r.heat ? 'a fire close by' : '', recipeAt(CONTENT, r, e) ? aName(Object.values(CONTENT.things).find((d) => d.workplace === recipeAt(CONTENT, r, e))?.name ?? 'workplace') : ''].filter(Boolean).join(', ');
+      const extra = [r.tool ? `a tool to ${r.tool} with` : '', r.heat ? 'a fire close by' : '', r.water ? 'water close by' : '', recipeAt(CONTENT, r, e) ? aName(Object.values(CONTENT.things).find((d) => d.workplace === recipeAt(CONTENT, r, e))?.name ?? 'workplace') : ''].filter(Boolean).join(', ');
       const why = craftProblem(CONTENT, e, this.pick, cart);
       detail = `<div class="spellname">${esc(r.name)}</div>${needs}
         ${extra ? `<div>Needs ${esc(extra)}.</div>` : ''}

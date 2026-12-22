@@ -195,6 +195,7 @@
   follow the food (no cap; food trades only as many as the land feeds, `store.land` by role). In sight, bonds grow by real talks (`social/familyTalk.ts`), and
   children walk with a parent and sweethearts with each other of an evening (`companion`, behaviour `follow`). Children can be hurt and killed but are `cherished`: `rules.law.crimes` rows marked so judge it, the town's standing drops at once (all its folk turn on a doer who is no traveller), and they never lose a limb.
   Everyone's end is on `Kin.until`; for their last `old.days` they are an elder (`growOld`: role `elder`, no trade or errands, `Kin.was` still taught to the young). `RoleDef.knows` makes elders remember and tell more (`knowsOf`: news, town log, far places, chat). Dwellers below have no families.
+  A heart over a place leans on its families (`Lean.brood` births, `Lean.age` how fast years run) and marks who is born there: `HeartDef.born` gives stats and a line of talk, `Kin.under` says which. Whoever carries it off is hated there until it is back (`heartKin`). heartFolkSmoke.
   Newcomers need an empty house, and come faster the more seats stand empty (`settle.each`), slower below `settle.safety` (by how safe it feels, never shut out); a raid that goes badly far off is `repelled`.
   Long world run (no player, many game days, a day-by-day record, story log and a healthy-world verdict):
   `node scripts/soakRun.mjs soakWorld <seed> <days> [hop] [out]` (`soakJudge.ts` is the list; `soakVerdict` re-judges a record).
@@ -235,6 +236,8 @@
   add `per` x reward/10, judged deeds in `against` take off (below 0: thrown out); ranks by `at`. Rank is felt as
   `regard` per rank with its members (prices, tone, hiring), a greeting by title, members-only rows (`QuestDef.guild/rank`),
   and `pardon` of a fine per rank. The journal lists your ranks. Check: `jobSmoke.ts`.
+- Guilds and hearts (`GuildDef.hearts`, `sim/guilds.ts` `minds`/`rivalsOver`, `social/heartTalk.ts`): each guild wants and loathes hearts by what they do (`LeanTest`), never by name. A member may hand one over in talk: silver, points, standing, and more work there for all;
+  the guilds that loathe it cool to you, deal worse, send hired hands for it, and will pay you to take it away. heartFolkSmoke.
 - Ground bands (raiders, caravans, pilgrims, troupes of players, road patrols) are travelling groups (REALMS.md, `content/groups.ts`). A place raid near a traveller
   needs a group of its member kind with a `raid` journey within `rules.groups.raid.reach`; one bound there and arrived
   raids at once (`hit`: once a stay); raiders carry `ai.raid.band`, deaths thin `size`. Places below a journey's `wary`
@@ -318,7 +321,7 @@ carries it (`groundWay.ts make`): raiders `orders`, caravans `waybill`. Check: `
 - Orders (`orderSmoke`): `working.paid` is handed back if the work cannot be finished; a done one waits a day for its buyer.
 
 ## Checks
-`scripts/footingSmoke.ts`, `scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).
+`scripts/heartFolkSmoke.ts`, `countrySmoke.ts`, `footingSmoke.ts`, `scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).
 - Old scores (`content/scores.ts`, `types/scores.ts`, `sim/scoreMarks.ts`, `sim/rivals.ts`, `sim/rivalKeep.ts`, `sim/social/scores.ts`, check `scoreSmoke`):
   anyone who speaks and is maimed, beaten off, spared by, or lays low a traveller keeps a `Score` (`Entity.scores`) and gets a name (`called`). Out of sight
   (ecology `despawn`, a band's `fold`, the deep once left) they become a `lone` travelling group holding that very entity (`Group.person`), with journeys lieLow, arm, askAfter, settle, drift.

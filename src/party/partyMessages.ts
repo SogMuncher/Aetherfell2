@@ -58,7 +58,7 @@ const int = (v: unknown): v is number => Number.isInteger(v) && (v as number) >=
 const str = (v: unknown, max = 64): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
 const obj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const bytes = (v: unknown): boolean => v instanceof Uint8Array || v instanceof ArrayBuffer;
-const record = (v: unknown): boolean => obj(v) && Array.isArray(v.journal) && Array.isArray(v.quests) && obj(v.factions) && Array.isArray(v.homes);
+const record = (v: unknown): boolean => obj(v) && Array.isArray(v.journal) && Array.isArray(v.quests) && obj(v.factions) && Array.isArray(v.homes) && (v.hearts === undefined || Array.isArray(v.hearts));
 const grant = (v: unknown): boolean => obj(v) && Array.isArray(v.things) && Array.isArray(v.quests) && [...v.things, ...v.quests].length === 4 && [...v.things, ...v.quests].every(int);
 const news = (v: unknown): boolean => obj(v) && int(v.n) && Array.isArray(v.journal);
 const num = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v);

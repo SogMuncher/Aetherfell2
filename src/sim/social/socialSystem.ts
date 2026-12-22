@@ -10,10 +10,11 @@ import { serviceAnswer, serviceOptions } from './services';
 import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
 import { guildOptions, joinGuild } from './guildTalk';
+import { heartChoice, heartOptions } from './heartTalk';
 import { groupOf, passageChoice, passageOptions, travellerGreeting } from './passage';
 import { rankGreeting } from '../guilds';
 import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
-import { KEEPERS, dayPart, feelingOf, isNight, isYoung, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
+import { hoursOf, waysBy, KEEPERS, dayPart, feelingOf, isNight, isYoung, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
 
 /**
  * Conversation: greetings that depend on the hour and on what the party has done, rumours that
@@ -123,7 +124,7 @@ function folkMood(ctx: SimContext, npc: Entity, pl: Entity): number {
 function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const n = npc.npc;
   const rain = skyOver(ctx.content, ctx.state.realm) && rainAt(ctx.content.sky, ctx.state.weather, npc.pos.x, npc.pos.y, npc.z) > 0.3;
-  const hour = GREETINGS[dayPart(ctx.content.rules.day, ctx.state.weather)];
+  const hour = GREETINGS[dayPart(ctx.content.rules.day, hoursOf(waysBy(ctx.content, ctx.state, npc), ctx.state.weather))];
   const flavour = rain ? ' Foul weather for the road.' : '';
   const mood = folkMood(ctx, npc, pl) > 0.3 ? ' Folk speak well of your party.' : '';
   const role = n ? (ctx.content.roles[n.role]?.greeting ?? '') : '';
@@ -143,7 +144,7 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   if (isYoung(npc)) return [...opts, { label: ask.farewell, action: 'farewell' }];
   opts.push(...questOptions(ctx, npc, pl));
   opts.push({ label: ask.trade, action: 'trade' });
-  if (pl) opts.push(...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl), ...guildOptions(ctx, npc, pl), ...passageOptions(ctx, npc, pl));
+  if (pl) opts.push(...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl), ...guildOptions(ctx, npc, pl), ...heartOptions(ctx, npc, pl), ...passageOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
   if (pl) opts.push(...partyOptions(ctx, npc, pl, folkMood(ctx, npc, pl)));
   if (pl) opts.push(...scoreOptions(ctx, npc, pl), ...coverOptions(ctx, npc, pl));
@@ -242,6 +243,9 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       break;
     case 'join':
       text = joinGuild(ctx, npc, pl, opt.arg) || text;
+      break;
+    case 'heart':
+      text = heartChoice(ctx, npc, pl, opt.arg) || text;
       break;
     case 'passage':
       text = passageChoice(ctx, npc, pl) || text;

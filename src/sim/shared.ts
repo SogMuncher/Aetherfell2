@@ -1,5 +1,5 @@
 // The party's shared record when realms are run on different machines: news each realm's runner sends, how the save host merges it, id blocks
-import type { FactionId, Home, JournalEntry, Quest, QuestState, SimState } from '../types';
+import type { FactionId, Heart, Home, JournalEntry, Quest, QuestState, SimState } from '../types';
 
 /**
  * What one realm's runner changed in the shared record since its last news: lines added to the journal, how much
@@ -13,6 +13,8 @@ export interface SharedNews {
   factions?: [FactionId, FactionId, number][];
   quests?: QuestNews[];
   homes?: Home[];
+  /** Hearts of wonders found, or moved, in this realm: each whole, as it now stands. */
+  hearts?: Heart[];
 }
 
 /** A quest made here (`made`, whole), or one moved on: progress added and/or a later state. */
@@ -43,6 +45,7 @@ export interface SharedRecord {
   quests: Quest[];
   factions: Record<FactionId, Record<FactionId, number>>;
   homes: Home[];
+  hearts?: Heart[];
 }
 
 export function recordOf(state: SimState): SharedRecord {
@@ -51,6 +54,7 @@ export function recordOf(state: SimState): SharedRecord {
     quests: state.quests.map((q) => ({ ...q })),
     factions: copyFactions(state.factions),
     homes: (state.homes ?? []).map((h) => ({ ...h, owners: [...h.owners] })),
+    ...(state.hearts ? { hearts: structuredClone(state.hearts) } : {}),
   };
 }
 
@@ -61,6 +65,10 @@ function copyFactions(f: SharedRecord['factions']): SharedRecord['factions'] {
 }
 
 const sameHome = (a: Home, b: Home): boolean => a.realm === b.realm && a.x === b.x && a.y === b.y && a.z === b.z;
+
+const sameHeart = (a: Heart, b: Heart): boolean => (a.id !== undefined && a.id === b.id) || (!!a.seat && a.seat.cx === b.seat?.cx && a.seat.cy === b.seat.cy);
+/** Which heart it is, for noting it: its wonder, else the thing itself. */
+const heartKey = (h: Heart): string => (h.seat ? `${h.seat.cx},${h.seat.cy}` : `#${h.id}`);
 
 /** Lays one piece of news over a record (the save host's master copy, or a runner replaying its own unanswered news). */
 export function mergeNews(state: SimState, news: SharedNews): void {
@@ -90,6 +98,12 @@ export function mergeNews(state: SimState, news: SharedNews): void {
     const homes = (state.homes ??= []);
     for (const h of news.homes) if (!homes.some((o) => sameHome(o, h))) homes.push({ ...h, owners: [...h.owners] });
   }
+  for (const h of news.hearts ?? []) {
+    const hearts = (state.hearts ??= []);
+    const i = hearts.findIndex((o) => sameHeart(o, h));
+    if (i < 0) hearts.push(structuredClone(h));
+    else hearts[i] = structuredClone(h);
+  }
 }
 
 /**
@@ -102,6 +116,7 @@ export function adoptRecord(state: SimState, r: SharedRecord): void {
   state.quests = c.quests;
   state.factions = c.factions;
   state.homes = c.homes;
+  if (c.hearts) state.hearts = c.hearts;
 }
 
 interface QuestMark {
@@ -120,6 +135,7 @@ export class SharedOutbox {
   private factions: SharedRecord['factions'] = {};
   private quests = new Map<number, QuestMark>();
   private homes = 0;
+  private hearts = new Map<string, string>();
   private n = 0;
   private waiting: SharedNews[] = [];
 
@@ -137,6 +153,7 @@ export class SharedOutbox {
     this.factions = copyFactions(state.factions);
     this.quests = new Map(state.quests.map((q) => [q.id, { progress: q.progress, state: q.state, detail: JSON.stringify(detail(q)) }]));
     this.homes = state.homes?.length ?? 0;
+    this.hearts = new Map((state.hearts ?? []).map((h) => [heartKey(h), JSON.stringify(h)]));
   }
 
   /** What this realm changed since the last call (or null when nothing did); kept until the host has it. */
@@ -169,8 +186,10 @@ export class SharedOutbox {
     if (qs.length) news.quests = qs;
     const homes = state.homes ?? [];
     if (homes.length > this.homes) news.homes = homes.slice(this.homes).map((h) => ({ ...h, owners: [...h.owners] }));
+    const hearts = (state.hearts ?? []).filter((h) => this.hearts.get(heartKey(h)) !== JSON.stringify(h));
+    if (hearts.length) news.hearts = structuredClone(hearts);
     this.mark(state);
-    if (!news.journal.length && !news.factions && !news.quests && !news.homes) return null;
+    if (!news.journal.length && !news.factions && !news.quests && !news.homes && !news.hearts) return null;
     this.n = news.n;
     this.waiting.push(news);
     return news;

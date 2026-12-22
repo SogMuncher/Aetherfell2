@@ -1,6 +1,6 @@
 // Families in talk: what kind of close two people are (it colours their lines), what a good talk does for two single ones, and what someone says of their own
 import type { Entity, SimContext } from '../../types';
-import { fillText, isYoung } from '../../content';
+import { fillText, isYoung, thingDef } from '../../content';
 import { BORN, bondOf, givenName, kinOf, related, seatName } from '../kin';
 import { homeBook, homeOf } from '../homes';
 import { court } from '../families';
@@ -35,6 +35,8 @@ export function familyWords(ctx: SimContext, e: Entity): string {
     return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : (n[0] ?? '');
   };
   const out: string[] = [];
+  const under = k.under ? thingDef(content, k.under).heart?.born?.word : undefined;
+  if (under) out.push(under);
   if (k.was) out.push(fillText(T.was, { role: k.was }));
   if (k.fond) out.push(fillText(k.fond.wed ? T.wed : k.fond.n >= content.rules.family.court ? T.court : T.sweet, { who: k.fond.wed ? givenName(name(k.fond.seat)) : name(k.fond.seat) }));
   if (k.due !== undefined || (k.fond && b.kin?.[k.fond.seat]?.due !== undefined)) out.push(T.due);

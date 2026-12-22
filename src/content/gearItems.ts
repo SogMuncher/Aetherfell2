@@ -108,7 +108,7 @@ export function gearItem(t: GearTables, id: ItemId): ItemDef | null {
       // Draw weight: a stronger stave (material, grade, make) sends the shaft faster.
       ...(w.shoots ? { shoots: { ...w.shoots, speed: r2(w.shoots.speed * Math.pow(power, 0.3) * k('push')) } } : {}),
     };
-    const armour: ArmourStats | undefined = f.armor !== undefined && f.slot !== HAND_SLOT ? { region: f.slot, armor: Math.round(f.armor * power * k('armor') * 10) / 10, resist: resistOf(mat.resist, en?.resist) } : undefined;
+    const armour: ArmourStats | undefined = f.armor !== undefined && f.slot !== HAND_SLOT ? { region: f.slot, armor: Math.round(f.armor * power * k('armor') * 10) / 10, resist: resistOf(mat.resist, en?.resist), ...(mat.keeps ? { keeps: mat.keeps } : {}) } : undefined;
     const glow = en ? en.glow : q.sheen > 0.2 ? lighten(mat.tint, 0.35 + q.sheen * 0.3) : undefined;
     def = {
       name,

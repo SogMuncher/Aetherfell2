@@ -1,6 +1,7 @@
 // Barks: talkers blurt out a line when their brain changes plan or something happens to or near them (lines are data)
+import { countryOf } from '../world/countries';
 import type { AiData, Content, Entity, SimContext, SimSystem } from '../../types';
-import { feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, pressing, seasonOf, thingDef } from '../../content';
+import { hoursOf, waysBy, feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, pressing, seasonOf, thingDef } from '../../content';
 import { alarmOf, sensesOf } from '../sight';
 import { sees } from '../witness';
 import { warnOf } from './placeTalk';
@@ -105,6 +106,13 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
         if (ev.open && g) around(g.pos.x, g.pos.y, (e) => (e === g ? null : 'sawGlide'), g);
         break;
       }
+      case 'border': {
+        // The ones walking with them have something to say of the new country; whoever was born there most of all.
+        const p = state.entities.get(ev.player);
+        const land = ev.land;
+        if (p) around(p.pos.x, p.pos.y, (e) => (!isFollower(content, e) ? null : land === null ? 'leave' : e.npc?.country === land ? 'enter.home' : `enter.${land}`));
+        break;
+      }
       case 'weatherShift':
         for (const p of travellers) around(p.pos.x, p.pos.y, () => 'weather');
         break;
@@ -122,7 +130,7 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
     }
   }
   // Once a second each talker looks at its own plan.
-  const night = isDark(content, state.realm, state.weather);
+  const dark = (e: Entity): boolean => isDark(content, state.realm, hoursOf(waysBy(content, state, e), state.weather));
   const A = content.rules.senses.alarm;
   for (const e of ctx.query.lively()) {
     if ((state.tick + e.id) % 20 !== 0 || e.dead || !isCreature(e) || !barksOf(content, e) || !near(e.pos.x, e.pos.y, R.heard)) continue;
@@ -155,21 +163,29 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
         b.greet = state.tick;
         const word = warnOf(ctx, e, p);
         if (word) utter(ctx, e, word);
-        else say(e, night && linesFor(content, e, 'greetNight') ? 'greetNight' : 'greet', p);
+        else say(e, dark(e) && linesFor(content, e, 'greetNight') ? 'greetNight' : 'greet', p);
       } else if (e.ai.mode === 'idle' || e.ai.mode === 'wander') {
         // With the one they go about with (or a child of theirs) at their side, that is what is on their mind.
         const kin = e.npc ? ctx.query.near(e.pos.x, e.pos.y, 4).find((o) => o !== e && o.npc && !o.dead && nearness(ctx, e, o)) : undefined;
         if (kin && dice(state.tick, e.id, 67) < 0.5) say(e, 'idle', kin);
-        else say(e, idleMoment(ctx, e, night));
+        else say(e, idleMoment(ctx, e, dark(e)));
       }
     }
   }
 };
 
+/** The far country someone stands in, under the open sky. */
+export function landOf(ctx: SimContext, e: Entity): string | undefined {
+  return ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? countryOf(ctx.state.seed, e.pos.x, e.pos.y) : undefined;
+}
+
 /** What an idle moment is about: often the season (the next one, once it is near), by night the night. */
 function idleMoment(ctx: SimContext, e: Entity, night: boolean): string {
   const w = ctx.state.weather;
-  if (ctx.content.realms[ctx.state.realm]?.sky !== false && dice(ctx.state.tick, e.id, 61) < 0.45) {
+  // In a far country, the country itself is what is always on people's minds.
+  const land = landOf(ctx, e);
+  if (land && dice(ctx.state.tick, e.id, 61) < 0.6 && linesFor(ctx.content, e, `land.${land}`)) return `land.${land}`;
+  if (!land && ctx.content.realms[ctx.state.realm]?.sky !== false && dice(ctx.state.tick, e.id, 61) < 0.45) {
     const now = seasonOf(w).id;
     const soon = seasonOf({ day: w.day + 1.5, time: w.time }).id;
     const m = soon !== now ? `before.${soon}` : `season.${now}`;

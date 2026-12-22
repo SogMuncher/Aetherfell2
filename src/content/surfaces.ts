@@ -2,6 +2,7 @@ import type { SurfaceDef } from '../types';
 import { BUILD_SURFACES } from './surfacesBuild';
 import { UNDER_SURFACES } from './surfacesUnder';
 import { WONDER_SURFACES } from './tilesWonders';
+import { FAR_SURFACES } from './tilesFar';
 import { SHIP_SURFACES } from './surfacesShips';
 
 /**
@@ -275,6 +276,6 @@ export const SURFACES: Record<string, SurfaceDef> = {
   },
   ...BUILD_SURFACES,
   ...UNDER_SURFACES,
-  ...WONDER_SURFACES,
+  ...WONDER_SURFACES, ...FAR_SURFACES,
   ...SHIP_SURFACES,
 };

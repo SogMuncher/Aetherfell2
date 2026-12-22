@@ -2,6 +2,7 @@ import type { Vec2 } from './math';
 
 import type { RealmId, SiteId } from './defs';
 import type { PlaceBook } from './places';
+import type { CountryId } from './worldgen';
 
 export type LocationKind = SiteId;
 
@@ -12,6 +13,8 @@ export interface Location {
   name: string;
   pos: Vec2;
   radius: number;
+  /** The far country it stands in: its folk live by that country's ways (content/countries.ts). */
+  country?: CountryId;
   discovered: boolean;
   /** Spots by it the party has read of (a band's camp named in a letter): marked and named on the map. */
   heard?: { x: number; y: number; name: string }[];

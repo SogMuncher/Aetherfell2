@@ -72,6 +72,8 @@ export interface BiomeWhen {
   readonly warmer?: number;
   /** Warmth (0..1, `world.heat`, height included) below this. */
   readonly colder?: number;
+  /** Only well inside this country (content/countries.ts). */
+  readonly country?: CountryId;
 }
 
 /** A kind of landscape: when it appears, what ground it is made of, what grows there, how it looks from afar. */
@@ -130,6 +132,30 @@ export interface LandLayer {
   readonly mask?: LandMask | readonly LandMask[];
   /** Quantises the noise into `count` flat levels, each rising to the next over the top `rise` share of its band (tablelands, escarpments). */
   readonly steps?: { readonly count: number; readonly rise: number };
+  /** In place of adding: draws the height so far toward `to`, keeping `keep` of how far it was from it (a plain where hills were). */
+  readonly level?: { readonly to: number; readonly keep: number };
+}
+
+/** A country id: an entry in content/countries.ts. */
+export type CountryId = string;
+
+/** How the world is cut into countries: a grid of cells with wandering borders, the one round the start always plain land. */
+export interface CountriesDef {
+  /** Metres across a cell, and how far (as a share of it) its middle strays from the grid. */
+  readonly cell: number;
+  readonly stray: number;
+  /** The borders' own wander: metres, over this many metres. */
+  readonly warp: { readonly by: number; readonly scale: number; readonly salt: number };
+  /** Metres from a border over which a country comes in, and the share of it at which its own land begins. */
+  readonly fade: number;
+  readonly edge: number;
+  /** Share of the cells past the first ring that are plain land. */
+  readonly plain: number;
+  /** How much less the warmth of the land wanders inside a country (0..1): its cold or its heat is met wherever you stand in it. */
+  readonly steady: number;
+  /** The share of a place's sellers who came from another country near by, and keep its goods too. */
+  readonly foreign: number;
+  readonly salt: number;
 }
 
 /**
@@ -138,7 +164,9 @@ export interface LandLayer {
  */
 export type LandMask =
   | { readonly salt: number; readonly scale: number; readonly octaves: number; readonly from: number; readonly to: number }
-  | { readonly field: 'moisture' | 'heat' | 'land'; readonly from: number; readonly to: number };
+  | { readonly field: 'moisture' | 'heat' | 'land'; readonly from: number; readonly to: number }
+  /** How far inside that country (0 at its border .. 1). */
+  | { readonly field: 'country'; readonly of: CountryId; readonly from: number; readonly to: number };
 
 /** A kind of way across the land: how wide, what it is laid with, how much it wanders, and how it ranks against others. */
 export interface WayGradeDef {
@@ -270,6 +298,7 @@ export interface WaterGenDef {
 
 /** World-wide generation choices: the land's shape, moisture, woodland patches, roads, far-away colours. */
 export interface WorldGenDef {
+  readonly countries: CountriesDef;
   readonly land: readonly LandLayer[];
   readonly moisture: { readonly salt: number; readonly scale: number; readonly octaves: number };
   /** Warmth 0..1: a slow noise field stretched by `contrast` round `mid`, colder by `lapse` per metre of height (biomes' `warmer`/`colder`). */

@@ -1,5 +1,5 @@
 // Raids as data: bands that waylay travellers on the roads, or fall on a settlement to fight, rob and burn.
-import type { SiteId, ThingId } from './ids';
+import type { RealmId, SiteId, ThingId } from './ids';
 
 /**
  * A kind of raid (content/raids.ts, run by sim/world/raids.ts). A band of `band` gathers out of sight, `from` metres off,
@@ -14,6 +14,10 @@ export interface RaidDef {
   /** What it falls on: a traveller on a way between places, or a lived-in place, or a wonder's heart that somebody has set down (a traveller near it): they carry it off, to their own kind's camp if one is within `lair` metres. */
   mark: 'road' | 'place' | 'heart';
   lair?: number;
+  /** Heart raids: for one a guild keeps (others for one nobody does), sent by a rival of theirs ({rival} in the word). */
+  kept?: true;
+  /** The realm it falls in (left out: the land). */
+  realm?: RealmId;
   /** Place raids: the kinds of place it falls on. */
   sites?: readonly SiteId[];
   /** Road raids: the grades of way (content/world.ts `roads.grades`) it lies in wait on, and how far clear of lived-in places. */

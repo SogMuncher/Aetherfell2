@@ -7,6 +7,7 @@ import { foodIn, isFood, roomIn, storeNear } from '../stores';
 import { leaveRaising, raiseStep } from './raising';
 import { GROUND_Z, addItem, bagOf, removeItem, ungraded } from '../../types';
 import { ticksPerHour, aName, craftAid, craftProblem, meanGrade, qualityWord, rankOdds, wouldTake, pieceOf, placesInWorld, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
+import { waterNear } from '../waterNear';
 import { landWork } from '../hearts';
 
 /** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
@@ -64,6 +65,7 @@ function placeProblem(ctx: SimContext, e: Entity, id: string): string | null {
   const r = ctx.content.recipes[id];
   if (r && freeCraft(e, r)) return null;
   if (r?.heat && !nearFire(ctx, e)) return 'You need a fire close by.';
+  if (r?.water && !waterNear(ctx, e, ctx.content.rules.crafting.heatReach)) return 'You need to be by water.';
   const at = r ? recipeAt(ctx.content, r, e) : undefined;
   if (!at) return null;
   const o = stationNear(ctx, e, at);

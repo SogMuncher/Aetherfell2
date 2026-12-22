@@ -20,7 +20,8 @@ export function sampleLand(land: Terrain, x: number, y: number, detail: number):
   const spread = detail > 2 ? detail * 0.6 : 0;
   let water: number | undefined;
   // Far cells keep places' plateaus (far buildings stand on them) out to `places.sight`, where `prepare` made the shapes.
-  let g = detail <= 32 ? land.groundWith(x, y, o, spread) : land.rawGround(x, y, o);
+  // Pads and mounds under single buildings are read only up close: they need the whole plan, which is not kept for every far city.
+  let g = detail <= 32 ? land.groundWith(x, y, o, spread, detail <= 16) : land.rawGround(x, y, o);
   if (detail > 32 && detail <= CONTENT.world.places.sight) g = land.levelled(x, y, g, false);
   // Rivers and lakes show as far as the seed says (`water.farthest`); far ground is cut by them here, near ground in groundWith.
   if (detail <= CONTENT.world.water.farthest) {

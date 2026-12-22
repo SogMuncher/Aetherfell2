@@ -18,7 +18,7 @@ export function landChill(state: Pick<SimState, 'seed' | 'realm' | 'weather' | '
   const L = CONTENT.realms[state.realm]?.lattice;
   if (L?.air) {
     const a = biomeOf(state.seed, Math.floor(x / PITCH), Math.floor(y / PITCH)).def.air ?? L.air;
-    const heat = a.heat + L.air.deep * underDepth(state.seed, x, y, state.realm);
+    const heat = a.heat + L.air.deep * underDepth(state.seed, x, y, state.realm) + heartWarmth(state, CONTENT, x, y);
     return Math.max(0, airChill(heat, 0)) * (1 + a.damp * (CONTENT.screenFeel.cold.wet - 1));
   }
   if (!open) return 0;

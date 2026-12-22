@@ -98,5 +98,5 @@ export class RecordPost {
 
 /** A cheap mark of the shared record: it differs whenever anything in it changed. */
 function recordMark(state: SimState): string {
-  return `${state.journal.length}|${JSON.stringify(state.quests)}|${JSON.stringify(state.factions)}|${state.homes?.length ?? 0}`;
+  return `${state.journal.length}|${JSON.stringify(state.quests)}|${JSON.stringify(state.factions)}|${state.homes?.length ?? 0}|${(state.hearts ?? []).map((h) => [h.id, h.realm, Math.round(h.x / 32), Math.round(h.y / 32), h.away, h.lost, h.keeper?.guild].join()).join(';')}`;
 }

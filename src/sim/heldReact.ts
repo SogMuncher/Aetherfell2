@@ -2,10 +2,10 @@
 import type { Effect, Entity, ItemId, SimContext } from '../types';
 import { GROUND_Z, TICK_RATE } from '../types';
 import { itemDef, rainAt, withWear } from '../content';
-import { heartPull } from './hearts';
+import { leanPull } from './hearts';
 
 /** How fiercely fire takes where this body is (HeartDef.blaze). */
-const furyAt = (ctx: SimContext, e: Entity): number => heartPull(ctx.state, ctx.content, e.pos.x, e.pos.y, (d) => d.blaze);
+const furyAt = (ctx: SimContext, e: Entity): number => leanPull(ctx.state, ctx.content, e.pos.x, e.pos.y, (d) => d.blaze);
 
 /** Water, cold and heat reaching the held item: an effect in `quench.by` as strong as `quench.soak` always puts it out (weaker may), any heat kindles it. */
 export function heldMeets(ctx: SimContext, e: Entity, effects: readonly Effect[], scale: number): void {

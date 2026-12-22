@@ -1,9 +1,9 @@
-import { type DamageKind, type Effect, type EffectRequest, GROUND_Z, type SimContext, spotKey, unpackSpot } from '../../types';
+import { type DamageKind, type Effect, type EffectRequest, GROUND_Z, type SimContext, type TileBurst, spotKey, unpackSpot } from '../../types';
 import { warm } from './temperature';
 import { signalSpot } from './links';
 import { gather, gatherStrike, spotYield } from '../../content';
 import { ownerOf } from '../whose';
-import { heartPull } from '../hearts';
+import { leanPull } from '../hearts';
 
 /** Blunt and magical force batters structures even without a swing (a bursting barrel, a thunder rune). */
 export function batters(e: Effect): boolean {
@@ -82,6 +82,20 @@ export function applyToSpot(ctx: SimContext, x: number, y: number, z: number, r:
   }
 }
 
+/** A thing that goes off as it gives way (a spore pod): its effects on everything round it. */
+function loose(ctx: SimContext, x: number, y: number, z: number, b: TileBurst, source: number | null): void {
+  ctx.state.queues.effects.push({ target: { kind: 'area', x: x + 0.5, y: y + 0.5, z: z === GROUND_Z ? ctx.tiles.ground(x + 0.5, y + 0.5) + 0.5 : z + 0.5, radius: b.radius }, effects: b.effects, source, from: null });
+}
+
+/** A body comes down on what goes off underfoot. */
+export function tread(ctx: SimContext, x: number, y: number, z: number, by: number): void {
+  const inf = ctx.matter.info(x, y, z);
+  if (!inf?.bursts || inf.breaksInto === undefined) return;
+  ctx.matter.setKind(x, y, z, inf.breaksInto);
+  ctx.emit({ type: 'tileBroken', x, y, z, tile: inf.code, by });
+  loose(ctx, x, y, z, inf.bursts, by);
+}
+
 /** Force lands on something that can be broken: wear builds up until it gives way. */
 export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amount: number, kind: DamageKind, source: number | null = null): void {
   const { matter, content } = ctx;
@@ -106,6 +120,7 @@ export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amo
     matter.setKind(cx, cy, k, inf.breaksInto);
   }
   if (door && z === GROUND_Z) ctx.tiles.setDoor(x, y, 0);
+  if (inf.bursts) loose(ctx, x, y, z, inf.bursts, source);
   ctx.emit({ type: 'tileBroken', x, y, z, tile: inf.code, ...(source !== null ? { by: source } : {}) });
   const drops = yd ? gather(content, yd, by, ctx.rng) : [];
   if (!drops.length) return;
@@ -146,7 +161,7 @@ export function ignite(ctx: SimContext, x: number, y: number, z: number, amount:
   // Rain and puddles put fire out; a roof keeps the rain (but not the damp already in the wood).
   if (matter.wetness(x, y, z) > (oil > 0 ? 230 : 140)) {
     const at = matter.place(x, y, z);
-    if (heartPull(state, ctx.content, at.x, at.y, (d) => d.blaze) < ctx.content.rules.hearts.fierce) return false;
+    if (leanPull(state, ctx.content, at.x, at.y, (d) => d.blaze) < ctx.content.rules.hearts.fierce) return false;
   }
   if (amount < 1 && !ctx.rng.chance(amount)) return false;
   matter.set('fire', x, y, z, oil > 0 ? 200 : 110);

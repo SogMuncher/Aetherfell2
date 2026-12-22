@@ -6,6 +6,7 @@ import { TURNS } from '../src/content/year';
 import { turnAt } from '../src/content/yearClock';
 import { shapeId } from '../src/content/shapes';
 import { tileCode, TILES } from '../src/content/tiles';
+import { countryAt } from '../src/sim/world/countries';
 import { heatAt } from '../src/sim/world/climate';
 import { warm } from '../src/sim/effects/temperature';
 import { GROUND_Z, shapeByte } from '../src/types';
@@ -33,7 +34,7 @@ const mild = (() => {
       const x = i * 3000 + 500;
       const y = j * 3000 + 500;
       const h = heatAt(sim.state.seed, x, y, T.ground(x, y));
-      if (T.ground(x, y) > T.waterLevel(x, y) + 1 && h > 0.42 && h < 0.5) return { x, y };
+      if (T.ground(x, y) > T.waterLevel(x, y) + 1 && h > 0.42 && h < 0.5 && !countryAt(sim.state.seed, x, y)) return { x, y };
     }
   return null;
 })();

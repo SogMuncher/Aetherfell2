@@ -4,6 +4,7 @@ import { CONTENT } from '../src/content';
 import { herdLeft, herdTake } from '../src/sim/herds';
 import type { Entity, SimContext } from '../src/types';
 import { TICK_RATE, Tile } from '../src/types';
+import { countryAt } from '../src/sim/world/countries';
 import { calmSkies } from './smokeKit';
 
 let failed = 0;
@@ -19,8 +20,8 @@ calmSkies(sim);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
 const me = sim.state.entities.get(sim.state.players['local'] ?? -1);
 if (!me) throw new Error('no player');
-const X = 21000;
-const Y = 21000;
+// (plain land: other beasts live in the far countries)
+const [X, Y] = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((j) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [21000 + i * 1500, 21000 + j * 1500] as const)).find(([x, y]) => !countryAt(777, x, y) && sim.terrain.ground(x, y) > 4) ?? [21000, 21000];
 const go = (): void => {
   me.pos.x = me.prev.x = X;
   me.pos.y = me.prev.y = Y;

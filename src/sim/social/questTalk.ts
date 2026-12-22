@@ -2,7 +2,7 @@
 import type { DialogueOption, Entity, Quest, QuestDef, SimContext } from '../../types';
 import { addItem, bagOf } from '../../types';
 import { fillText, kindCount, takeKind } from '../../content';
-import { questGoal } from '../quests';
+import { wayTo, questGoal } from '../quests';
 import { addPoints, guildOfRole, rankOf } from '../guilds';
 import { direction, distanceWords } from './topics';
 import { noteHome } from '../homes';
@@ -52,7 +52,9 @@ export function takeQuest(ctx: SimContext, npc: Entity, arg: string | undefined,
   q.state = 'active';
   q.since = state.tick;
   const { goal, plural } = questGoal(ctx, q);
-  const where = q.at ? `${distanceWords(ctx, Math.hypot(q.at.x - npc.pos.x, q.at.y - npc.pos.y))} to the ${direction(npc.pos, q.at)}${q.realm && ctx.content.realms[q.realm]?.ground !== 'surface' ? ', under the ground' : ''}` : '';
+  const land = rowOf(ctx, q)?.from;
+  const far = land ? wayTo(ctx, npc.pos, land) : undefined;
+  const where = far ? `${distanceWords(ctx, Math.hypot(far.x - npc.pos.x, far.y - npc.pos.y))} to the ${direction(npc.pos, far)}, in ${ctx.content.countries[land ?? '']?.name ?? ''}` : q.at ? `${distanceWords(ctx, Math.hypot(q.at.x - npc.pos.x, q.at.y - npc.pos.y))} to the ${direction(npc.pos, q.at)}${q.realm && ctx.content.realms[q.realm]?.ground !== 'surface' ? ', under the ground' : ''}` : '';
   if (where) q.where = where;
   const home = q.home?.name;
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest accepted: ${q.title}. ${goal}${where ? `, ${where}` : ''}. Asked by ${q.giverName}${home ? ` of ${home}` : ''}.` });

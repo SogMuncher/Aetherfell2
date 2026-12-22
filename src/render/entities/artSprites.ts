@@ -85,6 +85,20 @@ interface Dressed {
   lookKey: string;
 }
 
+const dresses = new Map<string, DressDef | undefined>();
+
+/** What someone of the land wears: their trade's dress, in the colours of the country they were born to. */
+function folkDress(e: Entity): DressDef | undefined {
+  const n = e.npc;
+  if (!n) return undefined;
+  const role = CONTENT.roles[n.role]?.dress;
+  const own = CONTENT.countries[n.country ?? '']?.folk.dress;
+  if (!own) return role;
+  const key = `${n.role}|${n.country}`;
+  if (!dresses.has(key)) dresses.set(key, { ...role, colors: { ...role?.colors, ...own } });
+  return dresses.get(key);
+}
+
 /** A traveller's chosen look laid over its dress: exact colours, features on or off, stretched taller or wider. */
 export function lookDress(look: BodyLook | undefined, dress: DressDef | undefined): DressDef | undefined {
   if (!look) return dress;
@@ -129,7 +143,7 @@ export class ArtSprites {
     const alone = tr ? limbAlone(tr.bare, region, k) : null;
     if (!tr || !alone) return null;
     const def = dressed(`${tr.art}#${region}${k}`, alone, e.worn ?? {}, null, null).def;
-    const bank = new ArtBank(assemble(tr.art, def, tr.variant, e.npc ? CONTENT.roles[e.npc.role]?.dress : undefined), 1, itemCard, false, this.scene);
+    const bank = new ArtBank(assemble(tr.art, def, tr.variant, folkDress(e)), 1, itemCard, false, this.scene);
     return { sprite: bank.sprite('idle', 0, Math.max(0, tr.dir)), scale: tr.scale, colours: tr.colours };
   }
 
@@ -165,7 +179,7 @@ export class ArtSprites {
     let dn = this.dressedNow.get(e.id);
     if (!dn || dn.e !== e || dn.age !== e.age || dn.bare !== bare || dn.role !== e.npc?.role) {
       const outfit = outfitted(id, bare, e);
-      const role = e.npc ? CONTENT.roles[e.npc.role]?.dress : undefined;
+      const role = folkDress(e);
       dn = {
         e,
         age: e.age,
@@ -174,7 +188,7 @@ export class ArtSprites {
         def: outfit?.def ?? bare,
         outfitId: outfit?.id,
         dress: lookDress(look, outfit?.hides.length ? { ...role, without: [...(role?.without ?? []), ...outfit.hides] } : role),
-        lookKey: look ? `${look.tall},${look.wide},${Object.values(look.colors).join('')}` : (e.npc?.role ?? ''),
+        lookKey: look ? `${look.tall},${look.wide},${Object.values(look.colors).join('')}` : e.npc ? `${e.npc.role}${e.npc.country ?? ''}` : '',
       };
       this.dressedNow.set(e.id, dn);
     }

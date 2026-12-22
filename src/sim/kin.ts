@@ -1,6 +1,6 @@
 // Who is whose in a place: family names, sweethearts, parents and whose house each lives in, kept in the place's record by seat
 import type { Content, Entity, Kin, Location, PlaceBook, SimContext, SimState } from '../types';
-import { composeName, dayPart, isYoung, ticksPerHour } from '../content';
+import { composeName, dayPart, hoursOf, isYoung, ticksPerHour, waysBy, waysOf } from '../content';
 import { homeBook } from './homes';
 import { makeRng } from './rng';
 
@@ -25,10 +25,13 @@ export function headsIn(b: PlaceBook, house: number): number {
   return n;
 }
 
+/** The style its people are named in: their country's, else their kind of place's. */
+const styleOf = (c: Content, loc: Location): string => waysOf(c, loc)?.names ?? c.sites[loc.kind]?.folk ?? 'folk';
+
 /** The parts of the name a seat's holder has from the seed (`gen` newcomers have held it before). */
 function seedName(c: Content, loc: Location, seat: number): Record<string, string> {
   const gen = loc.kin?.[seat] ?? 0;
-  return composeName(c.nameStyles[c.sites[loc.kind]?.folk ?? 'folk'], (list, slot) => list[(loc.id * 7 + seat * 3 + Math.max(0, slot) * 13 + gen * 17) % list.length]).words;
+  return composeName(c.nameStyles[styleOf(c, loc)], (list, slot) => list[(loc.id * 7 + seat * 3 + Math.max(0, slot) * 13 + gen * 17) % list.length]).words;
 }
 
 export function seatName(c: Content, loc: Location, b: PlaceBook | undefined, seat: number): string {
@@ -41,7 +44,7 @@ export const familyName = (name: string): string => name.slice(name.lastIndexOf(
 export const givenName = (name: string): string => name.split(' ')[0] ?? name;
 
 export function newGiven(c: Content, loc: Location, roll: number): string {
-  const list = c.nameStyles[c.sites[loc.kind]?.folk ?? 'folk']?.parts['given'] ?? ['Nell'];
+  const list = c.nameStyles[styleOf(c, loc)]?.parts['given'] ?? ['Nell'];
   return list[Math.floor(roll * list.length)] ?? 'Nell';
 }
 
@@ -147,7 +150,7 @@ export function companion(ctx: SimContext, e: Entity): Entity | undefined {
   const k = seat === undefined || e.errand ? undefined : kinOf(state, content, e);
   if (!k || seat === undefined) return undefined;
   const F = content.rules.family;
-  const part = dayPart(content.rules.day, state.weather);
+  const part = dayPart(content.rules.day, hoursOf(waysBy(content, state, e), state.weather));
   const by = (s: number | undefined): Entity | undefined => {
     const o = atSeat(state, e, s);
     return o && o.site !== undefined && !o.errand && !o.ai?.raid && Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) < F.reach ? o : undefined;

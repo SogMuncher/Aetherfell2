@@ -9,6 +9,7 @@ import type { SkillId, Stats } from '../player';
 import type { SwingDir } from '../input';
 import type { ItemCategory } from './items';
 import type { HandlingDef } from './handling';
+import type { Lean } from './hearts';
 import type { Routine } from './social';
 import type { LifeRules, TravelRules } from './needs';
 
@@ -159,6 +160,8 @@ export interface RulesDef {
     chorus: { near: number; reach: number; lure: number; word: string };
     /** Where the land of a warm heart and of a cold one cross: bolts a minute at the worst, on the highest thing within `seek` metres; none where they barely touch (`least`). */
     storm: { bolts: number; seek: number; least: number; reach: number };
+    /** Between the land and what lies right beneath it a lean comes through the rock at this `share`, but for what the rock `stops` whole; `word`: what whoever sets a heart down below is told of the land above. */
+    through: { share: number; stops: readonly (keyof Lean)[]; word: string };
     /** Wild growth where hearts drive it: spots tried a second for each step of `grow` past 1, within `reach` metres of a traveller, never within `clear` of anything. */
     creep: { tries: number; reach: number; clear: number };
     /** Seconds before and after a knock that a blow still counts as on it. */

@@ -11,7 +11,7 @@ export const UNDER_TILES: Record<string, TileEntry> = {
   caveBed: { made: true, durability: 14, breaksInto: 'mud', name: 'fungus bed', floor: 'mud', material: 'earth', moss: 0.8, sown: 'caveBed', later: { into: 'caveCaps', minutes: [40, 80] } },
   caveCaps: { made: true, durability: 4, breaksInto: 'caveBed', yield: { loot: 'yield.caps', tool: 'cut', skill: 'labour', without: 0.3 }, name: 'cave caps', floor: 'mud', material: 'grass', shape: 'billboard', sprite: 'mushrooms', moss: 0.8, height: 0.3, flammability: 0.05, fuel: 20, burnsInto: 'caveBed', sown: 'caveBed' },
   cryptWall: { name: 'tomb masonry', floor: 'cryptStone', wall: 'cryptStone', material: 'stone', shape: 'block', solid: true, height: 30, far: [70, 66, 62], moss: 0.2 },
-  cryptFloor: { name: 'worn grave slabs', floor: 'cryptFloor', material: 'stone', far: [74, 70, 66], moss: 0.15 },
+  cryptFloor: { wild: { into: 'caveCaps', chance: 0.15 }, name: 'worn grave slabs', floor: 'cryptFloor', material: 'stone', far: [74, 70, 66], moss: 0.15 },
   mineRock: { name: 'hewn rock', floor: 'mineRock', wall: 'mineRock', material: 'stone', shape: 'block', solid: true, height: 30, far: [64, 54, 46] },
   richVein: { durability: 280, breaksInto: 'mineRock', yield: { loot: 'yield.oreRich', tool: 'quarry', skill: 'labour', grade: 0.5 }, name: 'rich ore vein', floor: 'ore', wall: 'ore', material: 'stone', shape: 'block', solid: true, height: 30, far: [90, 66, 56] },
   deepVein: { durability: 320, breaksInto: 'mineRock', yield: { loot: 'yield.oreDeep', tool: 'quarry', skill: 'labour', grade: 1 }, name: 'glittering vein', floor: 'ore', wall: 'ore', material: 'stone', shape: 'block', solid: true, height: 30, far: [86, 92, 100] },

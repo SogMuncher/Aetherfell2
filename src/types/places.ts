@@ -201,7 +201,7 @@ export interface GoodsRules {
  * - looked at every `every` ticks.
  */
 /** What the law hears (sim/social/law.ts): one of its folk killed, a place's thing taken, its property broken or set alight, a thing that makes its home used. */
-export type LawSignal = 'kill' | 'hurt' | 'take' | 'break' | 'burn' | 'use';
+export type LawSignal = 'kill' | 'hurt' | 'take' | 'break' | 'burn' | 'use' | 'fell' | 'lift';
 
 /** A deed a place judges: what it is heard as (`on`), the row of content/places.ts it is noted as, and what is owed: `fine`, or `worth` times what was taken's value (at least `least`). */
 export interface CrimeDef {
@@ -215,9 +215,13 @@ export interface CrimeDef {
   journal?: true;
   /** Only when done to one the whole place holds dear (ThingDef.cherished): this row in place of the plain one, and all its folk turn on the doer. */
   cherished?: true;
+  /** Judged only where a country's own law names it (CountryFolk.crimes). */
+  local?: true;
 }
 
 export interface LawRules {
+  /** How far past its edge a place counts the wild trees as its own (metres), where its country's law minds them. */
+  wood: number;
   see: number;
   dark: number;
   least: number;

@@ -27,6 +27,7 @@ import type { RaidDef } from './defs/raids';
 import type { SkyDef, SurfaceFogDef } from './sky';
 import type { StructureDef } from './volume';
 import type { ErrandDef, NeedDef } from './defs/needs';
+import type { CountryDef } from './defs/countries';
 
 export type { MaterialId, ThingId, ItemId, SpellId, RuneId, StatusId, BrainId, LootId, SiteId, FactionId, RoleId, SpriteId, RealmId } from './defs/ids';
 export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, ShootDef, FlightDef, Burst, RealmDef, ThingDef, FlyDef, MotionDef, MountDef } from './defs/things';
@@ -34,10 +35,11 @@ export type { BreakDef, ItemCategory, ItemForm, VesselBody, ItemLook, ItemDef, G
 export type { Delivery, DeliveryType, SpellDef, MoteLook, SpellLook, SpellPart, EssenceLook, LookTweak, EssencePart, FormPart, AugmentPart, RuneDef, RuneRingRules, StatusDef } from './defs/magic';
 export type { BehaviourDef, BehaviourKind, BrainDef, SenseDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';
 export type { RaidDef } from './defs/raids';
-export type { HeartDef } from './defs/hearts';
+export type { HeartDef, Lean, LeanTest } from './defs/hearts';
+export type { CountryDef, CountryFolk } from './defs/countries';
 export type { MassDef, MassPart, MassPoint, MassSpot, RoundPoint, Copies } from './defs/mass';
 export type { SiteLayoutDef, CompassSide, DistrictDef, DistrictRiver, Landmark, GroundDef, CityLayout, WardDef, NameStyle, SiteDef, StreetStyle, VillageStyle } from './defs/sites';
-export type { QuestDef, QuestGoal, GuildDef } from './defs/quests';
+export type { QuestDef, QuestGoal, GuildDef, GuildHearts } from './defs/quests';
 export type { TradeDef, RoleDef, FactionDef, DayPart, Routine, TalkDef } from './defs/social';
 export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/speech';
 export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/handling';
@@ -63,6 +65,7 @@ export interface Content {
   matterStates: Readonly<Record<ShownState, StateLookDef>>;
   /** Kinds of landscape, in the order they are tried. */
   biomes: Readonly<Record<string, BiomeDef>>;
+  countries: Readonly<Record<string, CountryDef>>;
   /** World-wide generation choices (land shape, moisture, roads, far colours). */
   world: WorldGenDef;
   things: Readonly<Record<ThingId, ThingDef>>;

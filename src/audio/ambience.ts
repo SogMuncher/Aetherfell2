@@ -9,7 +9,7 @@ import type { AmbientNeed, AmbientPart, AmbientSound } from './ambientSounds';
 import { rnd, speak } from './sfx';
 import { skyNearness } from '../sim/world/skylights';
 import type { VoiceProfile } from './sfx';
-import { heartPull } from '../sim/hearts';
+import { leanPull } from '../sim/hearts';
 
 interface Layer {
   filter: BiquadFilterNode;
@@ -164,7 +164,7 @@ export class Ambience {
     const eye = me.z + ((me.player?.downed ?? 0) > 0 ? CONTENT.viewFeel.eye.downed : CONTENT.viewFeel.eye.height);
     const under = tiles.ground(me.pos.x, me.pos.y) < wl && eye < wl ? Math.min(1, (wl - eye) * 2) : 0;
     const open = this.e.ctx.sampleRate / 2;
-    this.e.muffle.frequency.setTargetAtTime(open * Math.pow(STEER.under.muffle / open, under) * Math.pow(STEER.hush / open, 1 - heartPull(state, CONTENT, me.pos.x, me.pos.y, (d) => d.sound)), now, 0.06);
+    this.e.muffle.frequency.setTargetAtTime(open * Math.pow(STEER.under.muffle / open, under) * Math.pow(STEER.hush / open, 1 - leanPull(state, CONTENT, me.pos.x, me.pos.y, (d) => d.sound)), now, 0.06);
     set(L.water, Math.max(s.water * 0.1, under * STEER.under.water), 520 - under * 260);
     // Leaves stir harder as each gust passes through them.
     set(L.leaves, sky ? s.trees * (0.01 + wind * 0.004) * (0.75 + 0.5 * gusting) * openness : 0);

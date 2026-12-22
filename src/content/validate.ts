@@ -1,3 +1,4 @@
+import { countryProblems } from './validateCountries';
 import { type Content, type DeckLook, type Effect, PARTICLE_KINDS, Tile } from '../types';
 import { SWING_DIRS } from '../types/input';
 import { colourProblem, paletteProblems } from './palettes';
@@ -268,13 +269,15 @@ export function validateContent(c: Content): string[] {
   for (const [id, b] of Object.entries(c.biomes)) {
     const w = `biome '${id}'`;
     tileId(b.ground, w);
+    if (b.when.country !== undefined) need(b.when.country in c.countries, w, `country '${b.when.country}'`);
     if (b.trees) for (const t of [b.trees.tile, ...(b.trees.mix ?? []).map((m) => m.tile)]) tileId(t, w);
     for (const p of b.patches ?? []) tileId(p.tile, w);
     for (const s of b.scatter ?? []) tileId(s.tile, w);
     const wh = b.when;
-    if (wh.above === undefined && wh.below === undefined && wh.wetter === undefined && wh.drier === undefined) fallback = true;
+    if (wh.above === undefined && wh.below === undefined && wh.wetter === undefined && wh.drier === undefined && wh.country === undefined) fallback = true;
   }
   if (!fallback) out.push('biomes: none has an empty `when`, so some land may match no biome (the last one is used)');
+  out.push(...countryProblems(c));
   for (const [g, def] of Object.entries(c.world.roads.grades)) tileId(def.tile, `world.roads grade '${g}'`);
   // Water: every tile it names exists, and the numbers make sense.
   const wt = c.world.water;
@@ -312,6 +315,8 @@ export function validateContent(c: Content): string[] {
     const w = `raid '${r.name}'`;
     for (const b of r.band) need(b.thing in c.things, w, `thing '${b.thing}'`);
     for (const k of r.sites ?? []) need(k in c.sites, w, `site '${k}'`);
+    if (r.realm) need(r.realm in c.realms, w, `realm '${r.realm}'`);
+    if (r.kept && r.mark !== 'heart') out.push(`${w}: only a heart raid comes for a kept one`);
     for (const g of r.ways?.grades ?? []) need(g in c.world.roads.grades, w, `way grade '${g}'`);
     if (r.note) need(r.note in c.places, w, `place note '${r.note}'`);
     if ((r.mark === 'place') !== !!r.sites) out.push(`${w}: a place raid names its sites, a road raid none`);
@@ -348,6 +353,7 @@ export function validateContent(c: Content): string[] {
     for (const on of q.on ?? []) need(on in c.places, w, `place note '${on}'`);
     for (const r of q.givers) need(r in c.roles, w, `role '${r}'`);
     for (const s of q.sites ?? []) need(s in c.sites, w, `site '${s}'`);
+    if (q.from) need(q.from in c.countries, w, `far country '${q.from}'`);
     if (q.guild) need(q.guild in c.guilds, w, `guild '${q.guild}'`);
     const t = q.target;
     if (q.goal === 'cull') need(t === undefined ? !!q.on : t in c.things, w, `thing '${t ?? '(an event foe)'}'`);
@@ -359,6 +365,7 @@ export function validateContent(c: Content): string[] {
     const w = `guild '${k}'`;
     for (const r of g.roles) need(r in c.roles, w, `role '${r}'`);
     for (const on of Object.keys(g.against)) need(on in c.places, w, `place note '${on}'`);
+    if (g.hearts) need(g.hearts.note in c.places, w, `place note '${g.hearts.note}'`);
     need(g.ranks[0]?.at === 0, w, 'a first rank at 0 points');
   }
   return out;

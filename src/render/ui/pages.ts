@@ -1,7 +1,7 @@
 // Pages of parchment: the dialogue with whoever you talk to, and the journal (quests, places, entries).
 import type { Entity, SimState } from '../../types';
 import { esc } from './pieces';
-import { CONTENT, guildRank } from '../../content';
+import { CONTENT, guildRank, thingDef } from '../../content';
 
 /** Shows what is being said to you and your answers; returns the key it drew, so unchanged talk is not redrawn. */
 export function drawDialogue(box: HTMLElement, e: Entity, last: string, choose: (i: number) => void): string {
@@ -34,7 +34,8 @@ export function drawJournal(box: HTMLElement, state: SimState, last: string, me?
   const found = state.locations.filter((l) => l.discovered);
   const guilds = Object.entries(me?.player?.guilds ?? {});
   const rivals = Object.values(me?.player?.rivals ?? {});
-  const key = `j|${state.journal.length}|${found.length}|${state.quests.map((q) => q.state + q.progress).join(',')}|${guilds.join(',')}|${rivals.map((r) => `${r.name}${r.marks.length}${r.word.at(-1)?.text ?? ''}${r.over ?? ''}`).join(',')}`;
+  const kept = (state.hearts ?? []).flatMap((h) => (h.keeper && !h.lost ? [{ guild: h.keeper.guild, text: `keeps the ${thingDef(CONTENT, h.thing).name} in ${state.locations[h.keeper.place]?.name ?? 'town'}` }] : []));
+  const key = `j|${kept.map((k) => k.text).join(',')}|${state.journal.length}|${found.length}|${state.quests.map((q) => q.state + q.progress).join(',')}|${guilds.join(',')}|${rivals.map((r) => `${r.name}${r.marks.length}${r.word.at(-1)?.text ?? ''}${r.over ?? ''}`).join(',')}`;
   if (key === last) return last;
   // Work in hand first, then what is done (dimmed).
   const quests = [...state.quests.filter((q) => q.state === 'active'), ...state.quests.filter((q) => q.state === 'done')];
@@ -45,7 +46,7 @@ export function drawJournal(box: HTMLElement, state: SimState, last: string, me?
     : '<div class="dim">No quests yet.</div>';
   const gh = guilds.map(([id, pts]) => {
     const g = CONTENT.guilds[id];
-    return g ? `<div class="q">${esc(g.ranks[guildRank(g, pts)]?.title ?? '')} of ${esc(g.name)} <span class="dim">${pts}</span></div>` : '';
+    return g ? `<div class="q">${esc(g.ranks[guildRank(g, pts)]?.title ?? '')} of ${esc(g.name)} <span class="dim">${[pts, ...kept.filter((k) => k.guild === id).map((k) => k.text)].map((t) => esc(String(t))).join(' · ')}</span></div>` : '';
   }).join('');
   // Whoever is still out there first: what passed between you, then every trace since, newest first.
   const rh = [...rivals.filter((r) => !r.over), ...rivals.filter((r) => r.over)].map((r) => `<div class="q${r.over ? ' done' : ''}">${esc(r.name)}, ${esc(r.look)}</div><div class="entry">${esc(r.marks.join(' '))}</div>`

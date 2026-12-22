@@ -1,3 +1,4 @@
+import { countryOf } from '../world/countries';
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { TICK_RATE } from '../../types';
 import { hash3, nightFalls, overcastAt, rainAt, skyOver } from '../../content';
@@ -23,7 +24,7 @@ export const weatherSystem: SimSystem = (ctx: SimContext) => {
   // Nightfall: will tonight have an aurora?
   if (nightFalls(day, before, w)) {
     const p = Object.values(state.players).map((id) => state.entities.get(id)).find((e): e is Entity => !!e);
-    w.aurora = (!p || overcastAt(ctx.content.sky, w, p.pos.x, p.pos.y) < 0.6) && rng.chance(0.5) ? rng.range(0.4, 1) : 0;
+    w.aurora = (!p || overcastAt(ctx.content.sky, w, p.pos.x, p.pos.y) < 0.6) && rng.chance((p && ctx.content.countries[countryOf(state.seed, p.pos.x, p.pos.y) ?? '']?.lights) ?? 0.5) ? rng.range(0.4, 1) : 0;
   }
 
   if (--w.nextShift <= 0) {

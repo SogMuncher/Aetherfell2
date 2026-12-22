@@ -392,7 +392,7 @@ function findRiver(seed: number, minLevel: number, wild = false): { x: number; y
 {
   // The far view (the renderer's sampler) knows about river water; saves and friends regrow the same water from the seed.
   const seed = 1;
-  const r = findRiver(seed, 15);
+  const r = findRiver(seed, 15, true);
   if (r) {
     const land = landOf(seed);
     const far = land.sample(r.x, r.y, 4);

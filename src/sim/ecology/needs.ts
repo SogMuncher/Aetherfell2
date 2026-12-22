@@ -2,7 +2,7 @@
 import type { SimContext } from '../../types';
 import { addItem, countItem, removeItem } from '../../types';
 import { growNeeds, needSpot, ticksPerHour } from '../../content';
-import { heartMost } from '../hearts';
+import { leanMost } from '../hearts';
 
 export function liveNeeds(ctx: SimContext): void {
   const { state, content } = ctx;
@@ -28,7 +28,7 @@ export function liveNeeds(ctx: SimContext): void {
         // Somewhere that costs: only while they have coin to pay with.
         if (p.pay && (countItem(bag, coin) <= 0 || !removeItem(bag, coin, Math.min(countItem(bag, coin), coins(p.pay))))) continue;
         // No bed rests anyone where a heart keeps the land awake (sim/rest.ts is the same for travellers).
-        const ease = id === 'rest' ? p.ease * (1 - heartMost(state, content, e.pos.x, e.pos.y, (d) => (d.wakeful ? 1 : 0))) : p.ease;
+        const ease = id === 'rest' ? p.ease * (1 - leanMost(state, content, e.pos.x, e.pos.y, (d) => (d.wakeful ? 1 : 0))) : p.ease;
         needs[id] = Math.max(0, (needs[id] ?? 0) - ease * hours);
         const earned = p.earn ? coins(p.earn) : 0;
         if (earned > 0) addItem(bag, coin, earned);

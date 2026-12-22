@@ -2,7 +2,7 @@
 import { markScore } from '../scoreMarks';
 import type { Content, CrimeDef, DialogueOption, Entity, LawSignal, Location, PlaceBook, SimContext, SimState } from '../../types';
 import { GROUND_Z, bagOf, countItem, removeItem, standingOf } from '../../types';
-import { fillText, itemDef, sway, thingDef } from '../../content';
+import { fillText, itemDef, sway, thingDef, waysOf } from '../../content';
 import { seenBy } from '../witness';
 import { ownerOf } from '../whose';
 
@@ -33,15 +33,32 @@ export function lawStep(ctx: SimContext): void {
     const v = ev.type === 'hit' && !ev.blocked && !ev.parried ? state.entities.get(ev.target) : undefined;
     if (ev.type === 'hit' && v?.npc && !v.dead && v.faction === folk) wrong(ctx, ev.source, 'hurt', v.npc.locationId, v, 0, v);
     else if (ev.type === 'took') wrong(ctx, ev.entity, 'take', ev.place, ev, (itemDef(content, ev.item)?.value ?? 0) * ev.count);
+    else if (ev.type === 'lifted') wrong(ctx, ev.entity, 'lift', ev.place, ev, 0);
     else if (ev.type === 'used') wrong(ctx, ev.entity, 'use', ev.place, ev, 0);
     else if ((ev.type === 'tileBroken' || ev.type === 'ignited') && ev.by !== undefined) {
       const z = ev.z ?? GROUND_Z;
       const tile = ev.type === 'tileBroken' ? ev.tile : (ctx.matter.info(ev.x, ev.y, z)?.code ?? -1);
       const place = ownerOf(ctx, ev.x, ev.y, z, tile);
+      if (ev.type === 'tileBroken' && place < 0 && (content.tiles[tile]?.crown ?? 0) > 0.5) felled(ctx, ev.by, ev.x + 0.5, ev.y + 0.5);
       if (place >= 0) wrong(ctx, ev.by, ev.type === 'ignited' ? 'burn' : 'break', place, { x: ev.x + 0.5, y: ev.y + 0.5, z: z === GROUND_Z ? ctx.tiles.ground(ev.x + 0.5, ev.y + 0.5) : z }, 0);
     }
   }
   if (state.tick % content.rules.law.every === 0 && state.ledger) callWatch(ctx);
+}
+
+/** A tree brought down in the wild: a deed only against folk near by whose country holds its trees dear. */
+function felled(ctx: SimContext, by: number, x: number, y: number): void {
+  const { state, content } = ctx;
+  for (const l of state.locations) {
+    if (Math.hypot(l.pos.x - x, l.pos.y - y) > l.radius + content.rules.law.wood || !weighs(content, l, 'felled')) continue;
+    wrong(ctx, by, 'fell', l.id, { x, y, z: ctx.tiles.ground(x, y) }, 0);
+    return;
+  }
+}
+
+/** How heavily a place's country weighs a deed (1: as anywhere; a `local` one is nothing where no country names it). */
+function weighs(c: Content, loc: Location | undefined, did: string): number {
+  return waysOf(c, loc)?.crimes[did] ?? (c.rules.law.crimes[did]?.local ? 0 : 1);
 }
 
 /** What the law calls it, by whom it was done to (a deed to one the place cherishes has its own row). */
@@ -64,8 +81,9 @@ function wrong(ctx: SimContext, by: number, on: LawSignal, place: number, at: Sp
   }
   const did = crimeOf(content, on, whom);
   const row = did ? L.crimes[did] : undefined;
-  if (!did || !row) return;
-  judge(ctx, doer, did, row, place, at, row.worth ? Math.max(L.least, Math.round(worth * row.worth)) : (row.fine ?? 0));
+  const heavy = did ? weighs(content, state.locations[place], did) : 0;
+  if (!did || !row || heavy <= 0) return;
+  judge(ctx, doer, did, row, place, at, Math.round(heavy * (row.worth ? Math.max(L.least, Math.round(worth * row.worth)) : (row.fine ?? 0))));
 }
 
 /** The last time each doer was judged for each deed at each place (a spree is one cry, one note). */

@@ -1,4 +1,5 @@
 // Lying down to sleep or wait out the hours: each hour gives a bed's own rest (or sleeping rough), a foe or a blow wakes you, and a party all lying down runs the world fast
+import { countryOf } from './world/countries';
 import type { AiMode, Entity, SimContext, SimState } from '../types';
 import { dayPart, thingDef } from '../content';
 import { heartsAt } from './hearts';
@@ -84,7 +85,9 @@ export function stillResting(ctx: SimContext, e: Entity): boolean {
     r.hour += hourTicks(ctx);
     const bed = r.bed !== null ? state.entities.get(r.bed) : undefined;
     const sleep = bed && !bed.dead ? thingDef(content, bed.def).sleep : undefined;
-    state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: sleep?.hourly ?? R.rough, source: bed?.id ?? null, from: bed ? { x: bed.pos.x, y: bed.pos.y } : null });
+    // On the bare ground of a far country, that country does what it does to sleepers: under a roof it cannot.
+    const open = !sleep && content.realms[state.realm]?.ground === 'surface' && !ctx.tiles.sheltered(e.pos.x, e.pos.y);
+    state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: sleep?.hourly ?? [...R.rough, ...(open ? (content.countries[countryOf(state.seed, e.pos.x, e.pos.y) ?? '']?.rough ?? []) : [])], source: bed?.id ?? null, from: bed ? { x: bed.pos.x, y: bed.pos.y } : null });
   }
   const part = dayPart(content.rules.day, state.weather);
   if (part !== r.part) {

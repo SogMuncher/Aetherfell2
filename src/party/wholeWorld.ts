@@ -19,7 +19,7 @@ export function wholeWorld(state: SimState, runners: readonly Runner[], moving: 
   if (runners.length === 0 && moving.length === 0) return state;
   const stash: Record<string, RealmWorld> = { ...state.stash };
   const absent: Record<string, Entity> = { ...state.absent };
-  const shared = { factions: state.factions, journal: state.journal, quests: state.quests, nextQuestId: state.nextQuestId, homes: state.homes ?? [] };
+  const shared = { factions: state.factions, journal: state.journal, quests: state.quests, nextQuestId: state.nextQuestId, homes: state.homes ?? [], ...(state.hearts ? { hearts: state.hearts } : {}) };
   let land: ReturnType<typeof landOf> = {};
   for (const r of runners) {
     if (r.realm === state.realm) continue;

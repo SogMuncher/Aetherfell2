@@ -7,7 +7,7 @@ host** keeps the save, the shared record, the clock and the map of who runs what
 let a realm's own rules know where they run (a realm is a world; who runs it is net's business).
 
 ## Who owns what
-- Save host: the save; the shared record (`SharedRecord`: journal, quests, faction feelings, homes); the clock and
+- Save host: the save; the shared record (`SharedRecord`: journal, quests, faction feelings, homes, hearts); the clock and
   weather; id blocks (`grantIds`); the realm map (runner + turn per realm). It also runs the realm it stands in.
 - Runner: one realm's whole world (ground, cells, things, places, its players), stepping it as a host and feeding its
   players by the per-friend delta updates. It sends the save host the shared record's changes as numbered news

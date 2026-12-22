@@ -7,7 +7,7 @@ import { CONTENT, latticeRealmDef, overcastAt, rainAt, sunAngle, sunHeight } fro
 import { skylightsNear } from '../sim/world/skylights';
 import { underFloor } from '../sim/world/underSpot';
 import { FLASH_LIGHT } from '../content/flashLight';
-import { heartMost } from '../sim/hearts';
+import { leanMost } from '../sim/hearts';
 
 export interface Env {
   /** Direction towards the main light (sun by day, moon by night), z up. */
@@ -165,19 +165,25 @@ function openEnv(state: SimState, flash: number, x: number, y: number, sight: nu
   zenith = mix3(zenith, grey, overcast * 0.8);
   horizon = mix3(horizon, grey, overcast * 0.7);
 
+  // Under a land's own gloom little of the sky comes down.
+  const gloom = leanMost(state, CONTENT, x, y, (d) => d.dusk) * day;
+  if (gloom > 0) {
+    zenith = mix3(zenith, [zenith[0] * 0.3, zenith[1] * 0.36, zenith[2] * 0.4], gloom);
+    horizon = mix3(horizon, [horizon[0] * 0.34, horizon[1] * 0.42, horizon[2] * 0.42], gloom);
+  }
   const useSun = sunEl > -0.05;
   const [lx, ly, lz] = useSun ? arcDir(Math.max(0.05, sunEl), sunAz) : arcDir(Math.max(0.15, -sunEl), sunAz + Math.PI);
   // Morning and afternoon light: a little warmer and weaker while the sun is low, plain at noon.
   const L = CONTENT.sky.sun.low;
   const low = (1 - clamp01(sunEl / L.below)) ** 2 * (1 - overcast);
-  const sunPow = useSun ? clamp01(sunEl * 4 + 0.3) * (1 - overcast * 0.75) * (1 - L.dim * low) : 0.18 * (1 - overcast);
+  const sunPow = useSun ? clamp01(sunEl * 4 + 0.3) * (1 - overcast * 0.75) * (1 - L.dim * low) * (1 - gloom * 0.85) : 0.18 * (1 - overcast);
   const warm = Math.max(dusk, L.warm * low);
   const sunR = useSun ? (0.95 + warm * 0.2) * sunPow : 0.32 * sunPow;
   const sunG = useSun ? (0.88 - warm * 0.18) * sunPow : 0.4 * sunPow;
   const sunB = useSun ? (0.78 - warm * 0.4) * sunPow : 0.62 * sunPow;
   // Cloud takes the direct sun away and spreads part of it back as fill from the whole sky.
   // A heart that hides nothing lights the land from no side at all: no shadow to stand in, at any hour.
-  const amb = 0.2 + day * 0.27 * (1 + overcast * CONTENT.sky.overcastFill) + (1 - day) * 0.42 * heartMost(state, CONTENT, x, y, (d) => d.seen);
+  const amb = 0.2 + day * 0.27 * (1 + overcast * CONTENT.sky.overcastFill) * (1 - gloom * 0.7) + (1 - day) * 0.42 * leanMost(state, CONTENT, x, y, (d) => d.seen);
   const fl = flash * FLASH_LIGHT.ambient;
   // Only the haze of clear air: mist, cloud and rain thin the sight where they really are, drawn as volumes by the cloud march.
   const fogDist = 3400 * sight * (1 - night * 0.45);

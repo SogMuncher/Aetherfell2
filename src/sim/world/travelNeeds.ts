@@ -1,6 +1,8 @@
-// Everyone's hunger, tiredness and cold as felt in the body: travellers' grow and ease here, and each stage reached puts on its status
+// Everyone's hunger, tiredness, cold and thirst as felt in the body: travellers' grow and ease here, and each stage reached puts on its status
 import type { Entity, SimContext, SimSystem } from '../../types';
-import { isNight, skyOver, ticksPerHour } from '../../content';
+import { isNight, itemDef, rainAt, skyOver, ticksPerHour } from '../../content';
+import { leanMost, leanPull } from '../hearts';
+import { waterNear } from '../waterNear';
 import { feltCold, landChill } from './feltCold';
 
 /**
@@ -30,9 +32,11 @@ export const travelSystem: SimSystem = (ctx) => {
       if (need === R.chill.need) {
         const aim = chillOn(ctx, e);
         n[need] = aim > v ? Math.min(aim, v + R.chill.rise * hours) : Math.max(aim, v - R.chill.fall * hours);
-      } else {
+      } else if (need === R.dry.need) n[need] = Math.max(0, Math.min(1, v + drying(ctx, e) * hours));
+      else {
         const def = content.needs[need];
-        if (def) n[need] = Math.min(1, v + (def.perDay * hours) / 24);
+        const faster = need === R.lean ? leanPull(state, content, e.pos.x, e.pos.y, (d) => d.hunger) : 1;
+        if (def) n[need] = Math.min(1, v + (def.perDay * faster * hours) / 24);
       }
       stage(ctx, e, need, n[need] ?? 0);
     }
@@ -95,10 +99,33 @@ function clear(ctx: SimContext, e: Entity, keep = false): void {
 }
 
 /** How cold it is where `e` stands, 0..most: the land's chill under an open sky (colder at night, worse soaked),
- * cold on the body, less by a fire, none while warmed by a hot drink. */
+ * cold on the body, less by a fire and by what is worn, none while warmed by a hot drink. */
 function chillOn(ctx: SimContext, e: Entity): number {
   const { state, content } = ctx;
   const open = skyOver(content, state.realm) && state.volume.openSky(e.pos.x, e.pos.y, e.z + 1.8);
   const night = isNight(content.rules.day, state.weather) ? 1 : 0;
-  return feltCold(state, e, landChill(state, e.pos.x, e.pos.y, ctx.tiles.ground(e.pos.x, e.pos.y), open, night));
+  const kept = keptFrom(ctx, e, 'cold');
+  const felt = feltCold(state, e, landChill(state, e.pos.x, e.pos.y, ctx.tiles.ground(e.pos.x, e.pos.y), open, night));
+  // Clothes keep the air's cold off, not ice that is on the body already.
+  return kept ? Math.max((1 - kept) * felt, feltCold(state, e, 0)) : felt;
+}
+
+/** How well what `e` wears keeps the land's cold or the sun off (below 0: it makes them worse). */
+export function keptFrom(ctx: SimContext, e: Entity, what: 'cold' | 'sun'): number {
+  const { cover } = ctx.content.rules.travel;
+  let k = 0;
+  for (const [region, id] of Object.entries(e.worn ?? {})) k += (cover[region] ?? 0) * ((id ? itemDef(ctx.content, id)?.armour?.keeps?.[what] : 0) ?? 0);
+  return Math.min(0.9, k);
+}
+
+/** How fast `e` dries out where it stands, a game hour: under the bare sky of a drying land by day (metal bakes, pale cloth shades), or back again out of it. */
+function drying(ctx: SimContext, e: Entity): number {
+  const { state, content } = ctx;
+  const D = content.rules.travel.dry;
+  const [x, y] = [e.pos.x, e.pos.y];
+  if (waterNear(ctx, e, 1)) return -D.water;
+  const open = skyOver(content, state.realm) && state.volume.openSky(x, y, e.z + 1.8);
+  if (open && rainAt(content.sky, state.weather, x, y, e.z) > 0.2) return -D.water;
+  const sun = open && !isNight(content.rules.day, state.weather) ? leanMost(state, content, x, y, (d) => d.parch) : 0;
+  return sun > 0.02 ? D.rise * sun * (1 - keptFrom(ctx, e, 'sun')) : -D.shade;
 }

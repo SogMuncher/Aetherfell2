@@ -16,7 +16,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     chance: 0.2,
     ground: [2, 55],
     // Villages favour open farmland, then dry plains; few in the deep woods, the hills, the cold or the wet.
-    biomes: { weights: { meadow: 1.5, steppe: 1, forest: 0.7, highland: 0.5, snow: 0.4, marsh: 0.3 } },
+    biomes: { weights: { meadow: 1.5, steppe: 1, forest: 0.7, highland: 0.5, snow: 0.4, marsh: 0.3, whiteWaste: 0.7, rimewood: 1.1, emberfield: 0.9, ashwood: 1, saltPan: 0.25, redScrub: 0.8, sporefen: 0.8, gloamwood: 1.1 } },
     radius: 58,
     name: ['{base}'],
     relief: { keep: [0.45, 0.85], most: 5, reach: [0.55, 1.1] },
@@ -53,7 +53,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     chance: 0.16,
     ground: [1.5, 110],
     // Old strongholds keep to high and wild ground.
-    biomes: { weights: { highland: 1.6, forest: 1.3, steppe: 1, snow: 0.9, marsh: 0.8, meadow: 0.6 } },
+    biomes: { weights: { highland: 1.6, forest: 1.3, steppe: 1, snow: 0.9, marsh: 0.8, meadow: 0.6, saltPan: 1.6, emberfield: 1.4 } },
     radius: 42,
     name: ['Ruins of {base}', '{base} Ruins'],
     // Raised in the 3D layer like any settlement. Each ruin rolls one of these layouts: add a row (or change a weight) for a new kind.
@@ -93,7 +93,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     chance: 0.09,
     ground: [1.5, 110],
     // Standing stones on bare plains and moors.
-    biomes: { weights: { steppe: 1.8, highland: 1.5, snow: 0.8, meadow: 0.6, marsh: 0.5, forest: 0.3 } },
+    biomes: { weights: { steppe: 1.8, highland: 1.5, snow: 0.8, meadow: 0.6, marsh: 0.5, forest: 0.3, whiteWaste: 1.5, saltPan: 1.6 } },
     radius: 12,
     name: ['The {a} Stones', 'The Stones of {base}', '{a} Ring'],
     layout: { shape: 'circle', ring: 7, count: 9, stone: T.StandingStone, clear: 9, floor: T.Grass },
@@ -113,7 +113,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     chance: 0.1,
     ground: [1.5, 110],
     // Hunters go where the game is: woods first, then the hills.
-    biomes: { weights: { forest: 1.8, highland: 1.2, steppe: 0.8, snow: 0.6, marsh: 0.6, meadow: 0.4 } },
+    biomes: { weights: { forest: 1.8, highland: 1.2, steppe: 0.8, snow: 0.6, marsh: 0.6, meadow: 0.4, ashwood: 1.6, emberfield: 1.3, redScrub: 1.4, whiteWaste: 0.5 } },
     radius: 10,
     name: ["{a}'s Camp", '{base} Camp'],
     relief: { keep: [0.6, 1], most: 4, reach: [0.6, 1.2] },
@@ -142,7 +142,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     chance: 0.05,
     ground: [2, 60],
     // Farms on good soil.
-    biomes: { weights: { meadow: 2, steppe: 1.4, forest: 0.4, highland: 0.3, snow: 0.2, marsh: 0.1 } },
+    biomes: { weights: { meadow: 2, steppe: 1.4, forest: 0.4, highland: 0.3, snow: 0.2, marsh: 0.1, whiteWaste: 0, rimewood: 0, emberfield: 0, ashwood: 0, saltPan: 0, redScrub: 0.5, sporefen: 0.5, gloamwood: 0.5 } },
     radius: 44,
     name: ['{base} Farm', '{base} Grange'],
     relief: { keep: [0.5, 0.9], most: 4, reach: [0.6, 1.2] },
@@ -167,7 +167,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     chance: 0.04,
     ground: [20, 140],
     // Lookouts where there is a long view.
-    biomes: { weights: { highland: 1.8, steppe: 1.2, snow: 0.8, meadow: 0.6, forest: 0.3 } },
+    biomes: { weights: { highland: 1.8, steppe: 1.2, snow: 0.8, meadow: 0.6, forest: 0.3, whiteWaste: 1, saltPan: 1, gloamwood: 0.2, sporefen: 0.2 } },
     radius: 10,
     name: ['{a} Watch', '{a} Tower', '{base} Lookout'],
     layout: { shape: 'village', houses: [1, 1], square: 0, ring: [0, 0], buildings: { tower: 1 }, path: T.Flagstone, ground: T.Grass },
@@ -189,7 +189,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     chance: 0.05,
     ground: [2, 90],
     // Deserted hamlets in out-of-the-way woods and hills.
-    biomes: { weights: { forest: 1.6, highland: 1.6, snow: 1.2, steppe: 0.6, meadow: 0.5 } },
+    biomes: { weights: { forest: 1.6, highland: 1.6, snow: 1.2, steppe: 0.6, meadow: 0.5, whiteWaste: 1.4, emberfield: 1.3, saltPan: 1.3 } },
     radius: 46,
     name: ['Old {base}', 'Little {base}'],
     relief: { keep: [0.5, 0.9], most: 5, reach: [0.6, 1.2] },
@@ -228,6 +228,8 @@ export const SITES: Record<SiteId, SiteDef> = {
   /** A great walled city: gates, towers, streets, districts, and a keep and church in the middle. */
   city: {
     chance: 0.03,
+    // A great town needs land that feeds it: few stand on the ice, the salt or the burning ground.
+    biomes: { weights: { whiteWaste: 0.3, saltPan: 0.25, emberfield: 0.4 } },
     priority: 2,
     ground: [3, 45],
     radius: 170,
@@ -283,6 +285,7 @@ export const SITES: Record<SiteId, SiteDef> = {
    */
   megacity: {
     chance: 0.02,
+    biomes: { weights: { whiteWaste: 0.3, saltPan: 0.15, emberfield: 0.3, sporefen: 0.5 } },
     priority: 3,
     ground: [3, 30],
     radius: 800,

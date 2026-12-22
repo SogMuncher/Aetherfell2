@@ -48,6 +48,8 @@ export interface RecipeDef {
   seconds: number;
   /** Needs a fire close by (a lit spot or a thing that burns what touches it). */
   heat?: boolean;
+  /** Needs water to dip into close by (a stream, a well, a puddle deep enough to stand in). */
+  water?: boolean;
   /** A workplace kind (a thing's `workplace`) that must stand close by: 'bench', 'forge', 'anvil'... */
   at?: string;
   /** Comes out crude..masterwork (gear by its quality, other goods by a grade mark): rolled from skill over `level`, what it is made from, the workplace and its neighbours, the tool and the pace (content/craftGrade.ts). */
