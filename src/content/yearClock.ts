@@ -121,6 +121,17 @@ export function turnAt(id: string, phase: number): [number, number, number, numb
   return [m(0), m(1), m(2), ka + ((b.keep ?? 1) - ka) * t];
 }
 
+/** How readily living growth catches fire: parched late in summer, sappy or sodden the rest of the year (times its own). */
+export function growthDry(w: YearClock): number {
+  return 1 + YEAR.dry * summerness(w);
+}
+
+const CROP_MEAN = Array.from({ length: 96 }, (_, i) => turnAt('crop', i / 96)[3]).reduce((n, v) => n + v, 0) / 96;
+/** How much of the crop stands ripe now, 0..1. */
+export const cropRipe = (w: YearClock): number => turnAt('crop', yearPhase(w))[3];
+/** What a day in the fields brings in now, against an even day of the year (0 in winter, most at harvest). */
+export const harvest = (w: YearClock): number => cropRipe(w) / CROP_MEAN;
+
 /** Row (1-based, 0 = never turns) of a kind of growth in every table made of TURNS. */
 export function turnRow(id: string | undefined): number {
   return id === undefined ? 0 : TURN_IDS.indexOf(id) + 1;

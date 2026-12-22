@@ -116,6 +116,8 @@ export interface TileLater<T> {
   minutes: readonly [number, number];
   /** Only while the ground is dry or wet; otherwise it waits and tries again later. */
   needs?: 'dry' | 'wet';
+  /** Only while the air is warmer than `above`, or colder than `below` (warmth 0..1, the season in it); otherwise it waits. */
+  air?: { above?: number; below?: number };
 }
 
 export const CHUNK_SIZE = 32;

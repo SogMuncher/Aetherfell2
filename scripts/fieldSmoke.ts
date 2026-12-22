@@ -15,6 +15,7 @@ import { GROUND_Z, addItem, countItem } from '../src/types';
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
 const v = find(sim, 'farmstead') ?? find(sim, 'village');
+sim.state.weather.day = 13; // harvest time
 if (v) visit(sim, me, v);
 const l = v ? sim.state.locations.find((x) => x.name === v.name) : undefined;
 for (let t = 0; t < 20 * 60 && l && !l.populated; t++) run(sim, 1);

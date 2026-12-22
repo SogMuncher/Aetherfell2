@@ -68,6 +68,14 @@ const FOLK: BarkSet = {
   greet: ['Hello there.', 'Morning.', 'Good day to you.', 'Travellers! Welcome.', 'Mind how you go.', 'Need something?', 'You are not from around here.', 'Greetings, {who}.', 'Well met.', 'Watch your purse around here.', 'Fine day for it.'],
   greetNight: ['Late to be out.', 'Evening.', 'Careful, the dark has teeth.', 'Who goes there?', 'Cannot sleep either?', 'Mind the wolves.'],
   idle: ['Hmm-hmm-hmm...', 'What a day.', 'My knees are not what they were.', 'I wonder what is for supper.', 'Need to fix that fence.', 'Prices keep going up.', 'Heard there were raiders up north.', 'Did I leave the pot on?', 'Ah, my back.', 'Something smells good.', 'Wonder if it will rain.', 'Old ruins out east, they say. Haunted.', 'Hm. Where was I?', 'La la la...', 'I should write to my sister.', 'That cart wheel will not last the winter.', 'Who keeps leaving the gate open?'],
+  'season.spring': ['Everything is mud and lambs.', 'The larder is near bare. Come on, summer.', 'Look, the birches are in leaf.', 'Good to feel the sun again.', 'Seed in the ground at last.'],
+  'season.summer': ['Hot enough to bake bread on the step.', 'Dry as tinder out there. Mind your torch.', 'Light till all hours now.', 'The wheat is coming on.', 'The roads are busy. Honest folk and the other sort.'],
+  'season.autumn': ['All hands to the fields while it lasts.', 'The leaves are down early up on the hill.', 'Bears are fattening up. Keep out of the woods.', 'Best bread of the year, this.', 'Mist again this morning.'],
+  'season.winter': ['Nothing grows now. We eat what we put by.', 'Not a cart on the road for days.', 'Shut that door, the cold gets in.', 'You can read every track in this snow.', 'Wolves come closer when it is like this.', 'Dark before supper.'],
+  'before.spring': ['It is thawing. You can smell it.', 'The days are drawing out.'],
+  'before.summer': ['Summer is nearly on us.', 'The blossom is over. Fruit next.'],
+  'before.autumn': ['The green is going out of the trees.', 'Harvest soon. Sharpen the sickles.'],
+  'before.winter': ['First frosts any night now. Get the grain in.', 'Winter is coming. Is the woodpile high?', 'The last carts will be through soon.'],
   idleNight: ['*yawn*', 'Should be in bed.', 'Quiet night.', 'Did you hear that?', 'Too dark to see a thing.', 'The stars are out.', 'Owls again.', 'One more hour, then bed.'],
 };
 

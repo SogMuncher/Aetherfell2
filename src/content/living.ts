@@ -236,22 +236,22 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
 /** What lives where, by ground and time of day. */
 export const HABITATS: HabitatDef[] = [
   // Woodland grazers, thinning out on open steppe and snow.
-  { thing: 'deer', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 4, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 20, biomes: { weights: { forest: 1.6, meadow: 1, highland: 0.8, marsh: 0.5, steppe: 0.4, snow: 0.35 } } },
+  { thing: 'deer', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], seasons: { spring: 1.4, winter: 0.6 }, day: 4, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 20, biomes: { weights: { forest: 1.6, meadow: 1, highland: 0.8, marsh: 0.5, steppe: 0.4, snow: 0.35 } } },
   // Packs keep to wild country: the snows, the high hills and deep woods, seldom the farmland.
-  { thing: 'wolf', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], day: 1, night: 4, group: [1, 1], nightGroup: [1, 3], clear: 60, biomes: { weights: { snow: 1.6, highland: 1.4, forest: 1.2, steppe: 0.8, marsh: 0.4, meadow: 0.35 } } },
-  { thing: 'finch', tiles: [Tile.Grass, Tile.Brush, Tile.Sand, Tile.Road], day: 8, night: 0, group: [4, 8], nightGroup: [0, 0], biomes: { weights: { meadow: 1.4, forest: 1.1, marsh: 0.7, steppe: 0.6, highland: 0.3, snow: 0 } } },
-  { thing: 'crow', tiles: [Tile.Grass, Tile.Brush, Tile.Snow, Tile.Ash], day: 4, night: 0, group: [3, 5], nightGroup: [0, 0], biomes: { weights: { steppe: 1.4, highland: 1.2, meadow: 1, snow: 0.6 } } },
+  { thing: 'wolf', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], seasons: { summer: 0.7, winter: 1.7 }, day: 1, night: 4, group: [1, 1], nightGroup: [1, 3], clear: 60, biomes: { weights: { snow: 1.6, highland: 1.4, forest: 1.2, steppe: 0.8, marsh: 0.4, meadow: 0.35 } } },
+  { thing: 'finch', tiles: [Tile.Grass, Tile.Brush, Tile.Sand, Tile.Road], seasons: { spring: 1.3, winter: 0.3 }, day: 8, night: 0, group: [4, 8], nightGroup: [0, 0], biomes: { weights: { meadow: 1.4, forest: 1.1, marsh: 0.7, steppe: 0.6, highland: 0.3, snow: 0 } } },
+  { thing: 'crow', tiles: [Tile.Grass, Tile.Brush, Tile.Snow, Tile.Ash], seasons: { winter: 1.4 }, day: 4, night: 0, group: [3, 5], nightGroup: [0, 0], biomes: { weights: { steppe: 1.4, highland: 1.2, meadow: 1, snow: 0.6 } } },
   { thing: 'fox', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 1, night: 2, group: [1, 1], nightGroup: [1, 1], clear: 30 },
   // Hares like open ground where they can see far.
-  { thing: 'hare', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 4, night: 3, group: [1, 2], nightGroup: [1, 2], clear: 20, biomes: { weights: { steppe: 1.6, meadow: 1.3, snow: 1, highland: 0.9, forest: 0.4, marsh: 0.4 } } },
+  { thing: 'hare', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], seasons: { spring: 1.7, winter: 0.7 }, day: 4, night: 3, group: [1, 2], nightGroup: [1, 2], clear: 20, biomes: { weights: { steppe: 1.6, meadow: 1.3, snow: 1, highland: 0.9, forest: 0.4, marsh: 0.4 } } },
   // Boar root in woods and wet ground; they cannot dig through snow.
-  { thing: 'boar', tiles: [Tile.Brush, Tile.Grass], day: 2, night: 2, group: [1, 3], nightGroup: [1, 3], clear: 40, biomes: { weights: { forest: 2, marsh: 1.2, meadow: 0.4, steppe: 0.3, highland: 0.3, snow: 0 } } },
+  { thing: 'boar', tiles: [Tile.Brush, Tile.Grass], seasons: { autumn: 1.6, winter: 0.7 }, day: 2, night: 2, group: [1, 3], nightGroup: [1, 3], clear: 40, biomes: { weights: { forest: 2, marsh: 1.2, meadow: 0.4, steppe: 0.3, highland: 0.3, snow: 0 } } },
   // Bears keep to wild cold country and woods; ibex to the heights; wild horses to the open steppe; gulls to the shore.
-  { thing: 'bear', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 90, biomes: { weights: { snow: 1.2, highland: 1, forest: 0.8, marsh: 0.2 }, elsewhere: 0 } },
-  { thing: 'ibex', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], day: 3, night: 2, group: [2, 4], nightGroup: [1, 3], clear: 40, biomes: { weights: { highland: 1.6, snow: 1 }, elsewhere: 0 } },
-  { thing: 'horse', tiles: [Tile.Grass, Tile.Brush], day: 2, night: 1, group: [3, 6], nightGroup: [2, 5], clear: 60, biomes: { weights: { steppe: 1.8 }, elsewhere: 0 } },
-  { thing: 'gull', tiles: [Tile.Sand], day: 5, night: 0, group: [3, 6], nightGroup: [0, 0], biomes: { weights: { beach: 1.6 }, elsewhere: 0 } },
-  { thing: 'bogToad', tiles: [Tile.Peat], day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
+  { thing: 'bear', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], seasons: { spring: 1.3, autumn: 1.6, winter: 0 }, day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 90, biomes: { weights: { snow: 1.2, highland: 1, forest: 0.8, marsh: 0.2 }, elsewhere: 0 } },
+  { thing: 'ibex', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], seasons: { spring: 1.3, winter: 0.8 }, day: 3, night: 2, group: [2, 4], nightGroup: [1, 3], clear: 40, biomes: { weights: { highland: 1.6, snow: 1 }, elsewhere: 0 } },
+  { thing: 'horse', tiles: [Tile.Grass, Tile.Brush], seasons: { spring: 1.4, winter: 0.6 }, day: 2, night: 1, group: [3, 6], nightGroup: [2, 5], clear: 60, biomes: { weights: { steppe: 1.8 }, elsewhere: 0 } },
+  { thing: 'gull', tiles: [Tile.Sand], seasons: { winter: 0.5 }, day: 5, night: 0, group: [3, 6], nightGroup: [0, 0], biomes: { weights: { beach: 1.6 }, elsewhere: 0 } },
+  { thing: 'bogToad', tiles: [Tile.Peat], seasons: { spring: 1.6, winter: 0 }, day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
   // Under the land (realm 'underworld'), always night: each biome's own floor says who lives there.
   // Wolves den only in the caves near a way out; deeper, bands grow and the blind hunters of the dark take over.
   { realm: 'underworld', thing: 'wolf', tiles: [T('caveFloor'), T('mud')], day: 1, night: 1, group: [1, 2], nightGroup: [1, 2], clear: 30, shallow: 0.25 },

@@ -1,6 +1,7 @@
-import { addItem, type Entity, type Location, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
+import { addItem, packKey, type Entity, type Location, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
-import { composeName, fillText, thingDef } from '../../content';
+import { composeName, cropRipe, fillText, hash3, thingDef } from '../../content';
+import { tileCode } from '../../content/tiles';
 import { hauntSpot } from './haunts';
 import { featureRoll } from './siteKinds';
 
@@ -235,6 +236,24 @@ function seatsOf(ctx: SimContext, site: SiteLayout, below: boolean): { role: str
     }
   }
   return out;
+}
+
+/** A place's fields as the season has them when first seen: ripe, green, or bare earth; from then on they grow (or freeze) by themselves. */
+export function fieldsNow(ctx: SimContext, loc: Location): void {
+  const { state, tiles, content } = ctx;
+  const F = content.sites[loc.kind]?.layout;
+  const crop = F && 'fields' in F && F.fields ? tileCode(F.fields.crop) : undefined;
+  if (crop === undefined) return;
+  const green = Number(Object.keys(content.tiles).find((k) => content.tiles[Number(k)]?.later?.into === crop && content.tiles[Number(k)]?.sown !== undefined) ?? crop);
+  const ripe = cropRipe(state.weather);
+  const R = Math.ceil(loc.radius);
+  for (let y = Math.floor(loc.pos.y) - R; y <= loc.pos.y + R; y++)
+    for (let x = Math.floor(loc.pos.x) - R; x <= loc.pos.x + R; x++) {
+      if (tiles.kind(x, y) !== crop) continue;
+      const inf = content.tiles[crop];
+      if (hash3(x, y, 91, state.seed) >= ripe) tiles.setKind(x, y, (tiles.heat(x, y) > (content.tiles[green]?.later?.air?.above ?? 0) ? green : (inf?.sown ?? crop)) as 0);
+      else state.later.set(packKey(x, y), state.tick);
+    }
 }
 
 /** Folk a save left out (nothing lasting about them) moving back in round `here`, a few a tick, remade from the seed. */

@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimState, SimSystem, SiteDef } from '../../types';
 import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
-import { biomeShare, biomeTop, feelingOf, hash3, isDark, isFollower, soakAt, sway as swayFeeling, thingDef } from '../../content';
+import { biomeShare, biomeTop, feelingOf, hash3, isDark, isFollower, seasonOf, soakAt, sway as swayFeeling, thingDef } from '../../content';
 import { liveNeeds } from './needs';
 import { startle } from './startle';
 import { getAway } from '../rivalKeep';
@@ -94,6 +94,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
   }
 
   const H = ctx.content.rules.herds;
+  const season = seasonOf(state.weather).id;
   // Wild spawns roll their own dice from the tick, the habitat row and the traveller, so a new beast row in the
   // tables never shifts the luck of anything else in the world.
   for (const [pi, p] of players.entries()) {
@@ -102,7 +103,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
       let k = 0;
       const roll = (): number => hash3(state.tick, hi * 64 + k++, pi, state.seed);
       const range = (lo: number, top: number): number => lo + roll() * (top - lo);
-      const cap = night ? h.night : h.day;
+      const cap = (night ? h.night : h.day) * (h.seasons?.[season] ?? 1);
       let count = 0;
       for (const o of ctx.query.near(p.pos.x, p.pos.y, H.far[1])) if (o.def === h.thing) count++;
       if (count >= cap * biomeTop(h.biomes)) continue;
@@ -164,7 +165,10 @@ function changeOverTime(ctx: SimContext): void {
       continue;
     }
     const wet = tiles.wet(x, y) > 40 || soakAt(state.weather, x, y) > 0.5;
-    if (tiles.fire(x, y) > 0 || (later.needs === 'dry' && wet) || (later.needs === 'wet' && !wet)) {
+    const air = later.air ? tiles.heat(x, y) : 0;
+    const cold = later.air?.above !== undefined && air < later.air.above;
+    const warm = later.air?.below !== undefined && air > later.air.below;
+    if (cold || warm || tiles.fire(x, y) > 0 || (later.needs === 'dry' && wet) || (later.needs === 'wet' && !wet)) {
       state.later.set(key, retry);
       continue;
     }

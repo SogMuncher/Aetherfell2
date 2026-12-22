@@ -16,6 +16,8 @@ export interface YearDef {
   readonly warm: { readonly up: number; readonly down: number; readonly lag: number };
   /** How far the sun's path rises in summer and sinks in winter (share of its height): long days, long nights, long winter shadows. */
   readonly light: number;
+  /** Share by which living growth burns more readily at the height of summer, and less in deep winter. */
+  dry: number;
   /** Added to how wet the air is (content/sky.ts mass): the two wet times are spring and autumn, `summer` dries it. */
   readonly wet: { readonly swing: number; readonly summer: number };
   /**
