@@ -8,7 +8,7 @@ import { engage } from './tactics';
 import { cover, giveUp, lure, mend, yielded } from './wiles';
 import { errand, sate, seek } from './needsWays';
 import { flock, spook } from './flocking';
-import { kindle, march } from './raiding';
+import { breach, kindle, march, rob } from './raiding';
 import { boardWith } from './crewing';
 import { track } from './tracking';
 import { arrest } from './watch';
@@ -187,6 +187,8 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   heave: heaveAt,
   smash,
   kindle,
+  rob,
+  breach,
   march,
   arrest,
   tend,
