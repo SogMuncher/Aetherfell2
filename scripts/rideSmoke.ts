@@ -88,6 +88,7 @@ for (const raised of [false, true]) {
   s.entities.delete(plain.id);
   // A wild horse: it bucks and throws an unskilled rider; ridden out, it is broken to the saddle and keeps by you.
   const wild = horse(me.pos.x + 1.6, me.pos.y - 30, 'wild');
+  const start = { ...wild.pos };
   const sheet = me.actor?.sheet;
   if (!sheet) throw new Error('no sheet');
   sheet.skills.athletics.level = 1;
@@ -108,8 +109,10 @@ for (const raised of [false, true]) {
   check(`a wild horse bucks under you and throws a rider with no skill${where}`, throws > 0 && hops > 0, `${throws} throws, ${hops} bucking ticks`);
   check(`ridden out long enough it is broken to the saddle and takes your side${where}`, wild.faction === party && wild.broken === undefined);
   step(1, () => ({ jump: true }));
-  me.pos.x += 22;
-  me.z = floor;
+  // Back where it began: the wild ride can end anywhere, off the raised floor too.
+  Object.assign(wild.pos, start);
+  Object.assign(me.pos, { x: start.x - 22, y: start.y });
+  me.z = wild.z = raised ? floor : sim.tiles.ground(start.x, start.y) + 0.1;
   const far = Math.hypot(me.pos.x - wild.pos.x, me.pos.y - wild.pos.y);
   step(20 * 8);
   const near = Math.hypot(me.pos.x - wild.pos.x, me.pos.y - wild.pos.y);
