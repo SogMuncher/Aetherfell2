@@ -9,10 +9,10 @@ export const SAVE_SLOTS = 3;
 
 const shelf = new SaveShelf(browserStore());
 
-/** The slot the title screen picked (it keeps the choice in `aetherfell2.slot`, beside the name). */
+/** The slot the title screen picked (it keeps the choice in `no-grave-but-the-road.slot`, beside the name). */
 function slot(): number {
   try {
-    const n = Number(localStorage.getItem('aetherfell2.slot'));
+    const n = Number(localStorage.getItem('no-grave-but-the-road.slot'));
     return n >= 1 && n <= SAVE_SLOTS ? Math.floor(n) : 1;
   } catch {
     return 1;

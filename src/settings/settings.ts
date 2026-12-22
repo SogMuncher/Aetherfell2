@@ -88,7 +88,7 @@ export const SETTINGS: readonly SettingDef[] = [
   { id: 'allowGuestCheats', group: 'Co-op', label: 'Let friends use cheats', help: 'When you host, friends can use the Debug cheats menu too. You always can.', kind: 'toggle', value: false },
 ];
 
-const KEY = 'aetherfell2.settings';
+const KEY = 'no-grave-but-the-road.settings';
 
 function settingDef(id: string): SettingDef | undefined {
   return SETTINGS.find((s) => s.id === id);

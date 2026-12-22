@@ -12,7 +12,7 @@ const TABLE = 'saves';
 /** The browser's database as a `ShelfStore`. */
 export function browserStore(): ShelfStore {
   const db = new Promise<IDBDatabase>((ok, no) => {
-    const r = indexedDB.open('aetherfell2', 1);
+    const r = indexedDB.open('no-grave-but-the-road', 1);
     r.onupgradeneeded = () => r.result.createObjectStore(TABLE);
     r.onsuccess = () => ok(r.result);
     r.onerror = () => no(r.error);

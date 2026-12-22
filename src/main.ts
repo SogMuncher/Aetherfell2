@@ -325,6 +325,6 @@ input.onQuickUse = (slot) => ui.quickUsed(slot);
 input.onQuickSet = (key, id) => ui.line(`Key ${key}: ${itemDef(CONTENT, id)?.name ?? id}`);
 
 // Expose a tiny handle for debugging in the console (read-only use).
-(window as unknown as { aetherfell: { sim: () => Simulation; input: InputSystem } }).aetherfell = { sim: () => sim, input };
+(window as unknown as { noGrave: { sim: () => Simulation; input: InputSystem } }).noGrave = { sim: () => sim, input };
 
 requestAnimationFrame(frame);

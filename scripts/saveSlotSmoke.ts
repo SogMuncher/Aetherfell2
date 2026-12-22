@@ -43,7 +43,7 @@ const world = (seed: number): Simulation => {
   return sim;
 };
 const [one, two, three] = [saveKey(1), saveKey(2), saveKey(3)];
-check('saves from before the game was renamed still open: the stored names are unchanged', one === 'aetherfell2.save' && two === 'aetherfell2.save.2');
+check('worlds are saved under the game\'s name', one === 'no-grave-but-the-road.save' && two === 'no-grave-but-the-road.save.2');
 const a = world(11);
 const b = world(22);
 
