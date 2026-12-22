@@ -1,4 +1,5 @@
 // GameUI: owns the HUD and every window, opens and closes them, routes sim events to them.
+import { CoverPage, type CoverView } from './cover';
 import type { ItemId, SimEvent, SimState } from '../../types';
 import { CONTENT, itemDef, spellFor } from '../../content';
 import { LAYOUT_CSS } from './layout';
@@ -57,6 +58,7 @@ export class GameUI {
   /** The timing of the line a speaker just voiced (set by main from the audio), so bubbles type in step. */
   spokenBy: (speaker: number) => SpokenLine | null = () => null;
   menuOpen = true;
+  private readonly cover: CoverPage;
   /** Left Alt held for the pointer (main.ts). */
   pointerHeld = false;
 
@@ -107,13 +109,19 @@ export class GameUI {
     this.menuEl = el('div', 'panel menu', host);
     this.settings = new SettingsMenu(host, store, { cheat: (id, v) => this.cb.cheat(id, v) });
     buildTitleMenu(this.menuEl, slots, () => this.settings.toggle(), (a, name, code, making) => this.cb.menu(a, name, code, making), (m) => this.cb.preview(m));
+    this.cover = new CoverPage(host);
     dressPieces(host, CONTENT.ui);
     // Before the journey the game's keys are not read: Escape here closes the settings, or steps back from the new traveller.
     window.addEventListener('keydown', (ev) => {
-      if (!this.menuOpen || ev.key !== 'Escape') return;
+      if (!this.menuOpen || ev.key !== 'Escape' || this.root.classList.contains('covered')) return;
       if (this.settings.open) this.settings.toggle(false);
       else this.menuEl.querySelector<HTMLButtonElement>('button[data-m=back]')?.click();
     });
+  }
+
+  /** The cover over the way into a world, and the title page's line about the graphics. */
+  showCover(v: CoverView | null, graphics: { done: number; total: number; failed: boolean }): void {
+    this.cover.show(v, this.menuOpen, graphics);
   }
 
   closeMenu(): void {

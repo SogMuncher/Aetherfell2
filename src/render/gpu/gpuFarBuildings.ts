@@ -13,7 +13,7 @@ import { laneOf } from '../../jobs/lanes';
 import { CONTENT } from '../../content';
 import type { GpuYear } from './gpuYear';
 import type { Env } from '../lighting';
-import { compile, loc, type CamBasis } from './glUtil';
+import { attrib, compile, loc, type CamBasis } from './glUtil';
 import { FAR_FORM_STRIDE, FS, MESH, VS, cellKey, formAttrs, pointForms, raisedAt, run, type FarCell, type FormAttr } from './gpuFarForms';
 import { inView } from './gpuOccluder';
 import { LEVEL_CELL, type TerrainLod } from '../raycaster/terrainLod';
@@ -72,7 +72,7 @@ export class GpuFarBuildings {
     const mb = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, mb);
     gl.bufferData(gl.ARRAY_BUFFER, MESH, gl.STATIC_DRAW);
-    const aV = gl.getAttribLocation(this.prog, 'aV');
+    const aV = attrib(this.prog, 'aV');
     gl.enableVertexAttribArray(aV);
     gl.vertexAttribPointer(aV, 4, gl.FLOAT, false, 0, 0);
     this.buf = gl.createBuffer() as WebGLBuffer;

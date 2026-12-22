@@ -1,5 +1,6 @@
 // frame orchestration: camera, env, lights, billboards, particles, then the GPU frame
 import type { JobPool } from '../jobs/jobPool';
+import { artPaintOn } from './entities/assembler';
 import type { Entity, ReadonlyTiles, RuneDrawView, SimEvent, SimState, VolumeFrame, WorldSampler } from '../types';
 import { computeEnv, LightMap, lerp, poseBetween } from './lighting';
 import { MossRings } from './gpu/gpuMoss';
@@ -23,6 +24,7 @@ import { ViewGlider } from './entities/viewGlider';
 import { Particles } from './vfx/particles';
 import { Breaks } from './vfx/breaks';
 import { AirDust } from './vfx/airDust';
+import type { GpuCard } from './gpu/gpuCard';
 import { GpuRenderer } from './gpu/gpuRenderer';
 import { Ripples } from './gpu/gpuWater';
 import { Tracks } from './vfx/tracks';
@@ -73,8 +75,12 @@ export class Renderer {
   private viewModel = new ViewModel();
   private viewGlider = new ViewGlider();
   private gpu: GpuRenderer | null = null;
-  /** WebGL2 could not start: nothing can be drawn (said once in the console). */
-  private gpuFailed = false;
+  /** The graphics could not start here: nothing can be drawn (the title page says so). */
+  failed = false;
+  /** How many of the shaders a picture needs are built (total 0: not asked for yet). */
+  built = { done: 0, total: 0 };
+  /** Frames drawn with a traveller's own eyes. */
+  private seen = 0;
   private readonly sampler: WorldSampler;
   private time = 0;
   private readonly ripples = new Ripples();
@@ -105,17 +111,23 @@ export class Renderer {
   /** Look options from the settings menu (main.ts keeps these up to date). */
   options: { shake: boolean; bob: boolean; tilt: boolean; fovDegrees: number; colourLevels: number; viewDistance: number; light: LightQuality; fx: PostFx} = { shake: true, bob: true, tilt: true, fovDegrees: 60, colourLevels: 24, viewDistance: 256, light: { ...LIGHT_DEFAULT }, fx: { ...POST_FX_DEFAULT } };
 
-  /** `jobs`: background work on other cores (the far land and towns), shared by every view of this page. */
-  constructor(canvas: HTMLCanvasElement, sampler: WorldSampler, tiles: ReadonlyTiles, private readonly jobs: JobPool) {
+  /** `card` and `jobs` (background work on other cores: the far land and towns) are shared by every view of this page. */
+  constructor(canvas: HTMLCanvasElement, private readonly card: GpuCard, sampler: WorldSampler, tiles: ReadonlyTiles, private readonly jobs: JobPool) {
     this.viewport = new Viewport(canvas, 200);
     this.lod = new TerrainLod(sampler, tiles, jobs);
+    artPaintOn(jobs);
     this.world = tiles;
     this.sampler = sampler;
     this.sprites.fleets.use(sampler);
     farColours(); // paints the tiles' pictures once while loading, not in the first frame that paints far land
   }
 
-  /** Lets go of the graphics card canvas (a world swap makes a fresh Renderer; the old one must not stay on top, frozen). */
+  /** The place round the traveller is there to be seen: land and buildings built, and a few frames drawn (a pass's first draw can stall). */
+  get settled(): boolean {
+    return this.seen >= 3 && (this.gpu?.settled ?? false);
+  }
+
+  /** Lets go of all this world put on the graphics card (a world swap makes a fresh Renderer; the card and its shaders stay). */
   dispose(): void {
     this.jobs.forget();
     this.gpu?.dispose();
@@ -222,15 +234,24 @@ export class Renderer {
   /** The frame on the graphics card (docs/GPU-RENDER.md). Returns false when WebGL2 is unavailable or its shaders are still building. */
   private renderGpu(f: FrameInput, p: Projection, cam: Camera, env: Env, cx: number, cy: number, cz: number, me: Entity | undefined): boolean {
     const { state, tiles } = f;
-    if (this.gpuFailed) return false;
+    if (this.failed) return false;
     try {
-      this.gpu ??= new GpuRenderer(this.viewport.canvas, this.lod, this.sampler, tiles, this.options.light, this.jobs);
-      // Nothing is drawn while the shaders still build, so the menu shows at once instead of after them.
-      if (!this.gpu.ready()) return false;
+      this.gpu ??= new GpuRenderer(this.card, this.lod, this.sampler, tiles, this.options.light, this.jobs);
+      this.built = this.gpu.built();
+      // Nothing is drawn while the shaders still build, so the menu shows at once instead of after them; the land round
+      // the traveller is made ready meanwhile.
+      if (this.built.done < this.built.total) {
+        if (!me) return false;
+        this.lod.beginFrame(4, cx, cy);
+        this.jobs.pump(4);
+        this.gpu.prepare(cx, cy);
+        return false;
+      }
+      if (me) this.seen++;
       this.gpu.hiz.collect();
     } catch (e) {
-      console.error('This game needs WebGL2 (a graphics card and browser that support it).', e);
-      this.gpuFailed = true;
+      console.error('The graphics could not start.', e);
+      this.failed = true;
       return false;
     }
     this.lod.beginFrame(4, cx, cy);

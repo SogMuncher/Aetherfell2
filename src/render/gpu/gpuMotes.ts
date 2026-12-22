@@ -1,6 +1,6 @@
 // GPU particles: every particle of the one particle system (vfx/motes.ts) as a square pixel (a streak along its flight for kinds with one); lit ones in the surface pass, shining ones added after
 import type { Env } from '../lighting';
-import { compile, loc } from './glUtil';
+import { attrib, compile, loc } from './glUtil';
 import type { CamBasis } from './glUtil';
 import { SURFACE_OUT } from './gpuSurfaces';
 import { MOTE_STRIDE } from '../vfx/motes';
@@ -100,13 +100,13 @@ export class GpuMotes {
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
       for (const [i, name] of ['aPos', 'aCol', 'aLife'].entries()) {
-        const a = gl.getAttribLocation(pg, name);
+        const a = attrib(pg, name);
         if (a < 0) continue;
         gl.enableVertexAttribArray(a);
         gl.vertexAttribPointer(a, 4, gl.FLOAT, false, MOTE_STRIDE * 4, i * 16);
         gl.vertexAttribDivisor(a, 1);
       }
-      const av = gl.getAttribLocation(pg, 'aVel');
+      const av = attrib(pg, 'aVel');
       if (av >= 0) {
         gl.bindBuffer(gl.ARRAY_BUFFER, this.velBuf);
         gl.enableVertexAttribArray(av);

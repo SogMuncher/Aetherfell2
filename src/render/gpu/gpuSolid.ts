@@ -85,7 +85,7 @@ export const SOLID_SHADER = `
 int solidShape(ivec3 c){ ivec3 q = c - uSolid0; if (any(lessThan(q, ivec3(0))) || any(greaterThanEqual(q, ivec3(${S}, ${S}, ${H})))) return 0; return int(texelFetch(uSolid, q, 0).r * 255.0 + 0.5); }
 float groundAt(vec2 p){
   vec2 g = p - vec2(uSolid0.xy); if (g.x < 0.0 || g.y < 0.0 || g.x >= ${S}.0 || g.y >= ${S}.0) return -1e9;
-  return texture(uGround, (g + 0.5) / ${S + 1}.0).r + float(uSolid0.z); // one filtered fetch: heights are kept relative to the field
+  return textureLod(uGround, (g + 0.5) / ${S + 1}.0, 0.0).r + float(uSolid0.z); // one filtered fetch: heights are kept relative to the field
 }
 // How far along the ray the first blocker is (-1: nothing in the way). Reflections use it to know what they mirror.
 float rayHit(vec3 o, vec3 d, float len, int steps, bool sprites, int self){
@@ -117,11 +117,14 @@ float rayHit(vec3 o, vec3 d, float len, int steps, bool sprites, int self){
 float shadowRay(vec3 o, vec3 d, float len, int steps, bool sprites, int self){ return rayHit(o, d, len, steps, sprites, self) < 0.0 ? 1.0 : 0.0; }
 // The sun or moon under rock (uSkyZ, the top of the skylight shafts near; below -1e8 on open land, where it is shadowRay):
 // lit only by a ray that climbs clear to that height, so a walk that runs out of steps in a big cave is dark, not lit.
+bool skyReach(vec3 o, vec3 d, int steps, inout float len){
+  if (uSkyZ < -1e8) return true;
+  float up = (uSkyZ - o.z) / max(d.z, 1e-4); len = max(up, 0.01);
+  return up <= float(steps - 2) / (abs(d.x) + abs(d.y) + abs(d.z));
+}
 float skyRay(vec3 o, vec3 d, float len, int steps, bool sprites, int self){
-  if (uSkyZ < -1e8) return shadowRay(o, d, len, steps, sprites, self);
-  float up = (uSkyZ - o.z) / max(d.z, 1e-4);
-  if (up > float(steps - 2) / (abs(d.x) + abs(d.y) + abs(d.z))) return 0.0;
-  return shadowRay(o, d, max(up, 0.01), steps, sprites, self);
+  if (!skyReach(o, d, steps, len)) return 0.0;
+  return shadowRay(o, d, len, steps, sprites, self);
 }`;
 
 export class GpuSolid {

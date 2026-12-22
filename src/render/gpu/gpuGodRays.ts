@@ -28,6 +28,8 @@ export function sunOnScreen(cam: CamBasis, env: Env): { sx: number; sy: number; 
 
 /** What the light shafts walk through: the solid field, its sprite casters and the cloud shade, as the light pass reads them. */
 export interface ShaftWorld {
+  /** 0..1 as they come in after the start. */
+  grown: number;
   eye: { x: number; y: number; z: number };
   solid: GpuSolid;
   casters: GpuCasters;
@@ -69,8 +71,8 @@ export class GpuGodRays {
     if (!env.open && T[0] + T[1] + T[2] <= 0.002) return;
     const { sx, sy, seen } = sunOnScreen(cam, env);
     // Broken cloud shows shafts best (clear sky has nothing to cut them, full overcast no sun); low sun makes them longer and warmer.
-    const k = R.strength * seen * (0.75 + 0.6 * Math.min(1, env.cloud * 2) * (1 - env.rain)) * (1 + 0.5 * env.dusk) * (1 - Math.max(0, Math.min(1, (Math.max(Math.abs(sx), Math.abs(sy)) - 1) / 0.9)));
-    const ks = env.lz > 0.02 ? S.strength * world.amount * Math.min(1, (env.lz - 0.02) / 0.08) * (1 + 0.5 * env.dusk) * (1 - 0.6 * env.rain) : 0;
+    const k = world.grown * R.strength * seen * (0.75 + 0.6 * Math.min(1, env.cloud * 2) * (1 - env.rain)) * (1 + 0.5 * env.dusk) * (1 - Math.max(0, Math.min(1, (Math.max(Math.abs(sx), Math.abs(sy)) - 1) / 0.9)));
+    const ks = env.lz > 0.02 ? world.grown * S.strength * world.amount * Math.min(1, (env.lz - 0.02) / 0.08) * (1 + 0.5 * env.dusk) * (1 - 0.6 * env.rain) : 0;
     if (k <= 0.002 && ks <= 0.002) return;
     const gl = this.gl;
     const hw = Math.max(1, Math.ceil(w / 2));

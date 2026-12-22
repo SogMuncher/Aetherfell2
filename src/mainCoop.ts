@@ -76,11 +76,15 @@ export class CoopPlay {
     this.hooks.replaced(next);
   }
 
-  /** Play here (solo) or open the gates to friends (host), as `localPlayerId` 'local'. */
+  /** Play here (solo) or, with `host`, open the gates to friends at once, as `localPlayerId` 'local'. */
   play(name: string, making: Making | undefined, host: boolean): void {
     this.localPlayerId = 'local';
     this.sim.enqueue({ type: 'join', playerId: 'local', name, making });
-    if (!host) return;
+    if (host) this.openGates();
+  }
+
+  /** Friends may come in from now on. */
+  openGates(): void {
     this.desk = new PartyDesk(this.net, { sim: () => this.sim, local: 'local' });
     this.net.startHost((c) => this.sim.enqueue(c), () => this.sim.save(), (c) => this.hooks.guestCheat(c), this.desk.door());
   }
