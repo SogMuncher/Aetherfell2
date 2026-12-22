@@ -3,9 +3,9 @@ import { check, failures, find, run, visit, world } from './siteKit';
 import { Simulation } from '../src/sim';
 import { CONTENT } from '../src/content';
 import { groupAt } from '../src/sim/groupClock';
-import { climbOut } from '../src/sim/rivalKeep';
+import { climbOut, getAway } from '../src/sim/rivalKeep';
 import { personOf } from '../src/sim/rivals';
-import { markScore } from '../src/sim/scoreMarks';
+import { heatOf, markScore } from '../src/sim/scoreMarks';
 import { parleyChoice, parleys, scoreOptions } from '../src/sim/social/parley';
 import { storesOf } from '../src/sim/stores';
 import { addItem, bagOf } from '../src/types';
@@ -226,6 +226,12 @@ if (l && v) {
     run(sim, 1);
   }
   check('an agreed fight ends at half blood, and ends it', armed.scores?.[0]?.settled === true && !armed.dead, `${armed.hp}`);
+  const calm = heatOf(ctx, armed, armed.scores![0]!);
+  armed.invuln = 0;
+  markScore(ctx, armed, me, R.maimed, { part: 'legs' });
+  const fresh = stranger(R.maimed);
+  check('a duel settles what was, and a new wrong counts in full', calm === 0 && heatOf(ctx, armed, armed.scores![0]!) > 0 && !armed.scores![0]!.settled && Math.abs(heatOf(ctx, armed, armed.scores![0]!) - heatOf(ctx, fresh, fresh.scores![0]!) / 1) < 0.7, `${calm} -> ${heatOf(ctx, armed, armed.scores![0]!)} (never fought: ${heatOf(ctx, fresh, fresh.scores![0]!)})`);
+  fresh.dead = true;
   armed.dead = true;
   const owing = stranger(R.spared);
   parleyChoice(ctx, owing, me, 'join');
@@ -274,10 +280,19 @@ if (l && v) {
     for (let i = 0; i < 70 && !loners().some((x) => x.person === wronged); i++) look();
     const wg = loners().find((x) => x.person === wronged);
     check('a townsperson with a score sets out from home over it', !!wg && !!sim.state.ledger?.books[l.id]?.log.some((e) => e.what === R.leftNote && e.who === wronged.id));
+    if (me.player) (me.player.rivals ??= {})[wronged.id] ??= { name: wronged.called ?? '', look: '', marks: [], word: [] };
     if (wg) wg.needs.grudge = 0;
     look();
     look();
     check('and is home again once they let it go', !loners().some((x) => x.person === wronged) && [...sim.state.asleep.values()].some((a) => a.includes(wronged)) && wronged.site === l.id);
+    check('and the traveller\'s page on them is closed', !!page(wronged.id)?.over, page(wronged.id)?.over);
+    const far = ctx.spawn('raider', me.pos.x + 3, me.pos.y);
+    markScore(ctx, far, me, R.fled);
+    getAway(ctx, far);
+    const fg = loners().find((x) => x.person === far);
+    if (fg) fg.lost = true;
+    look();
+    check('one who dies far off is closed too', !!fg && page(far.id)?.over === R.quiet, page(far.id)?.over);
   } else check('a sleeping townsperson', false);
 
   // One who got away below the land climbs out over the spot once the party has left there.

@@ -21,7 +21,13 @@ export interface QuestNews {
   made?: Quest;
   add?: number;
   state?: QuestState;
+  /** Details noted on it as it was taken on or worked at. */
+  set?: Pick<Quest, 'since' | 'where' | 'counted'>;
+  /** Let go: it leaves the list. */
+  gone?: true;
 }
+
+const detail = (q: Quest): Pick<Quest, 'since' | 'where' | 'counted'> => ({ since: q.since, where: q.where, ...(q.counted ? { counted: [...q.counted] } : {}) });
 
 /**
  * How a quest's progress joins up when several realms move it: kills add up ('add'); a found place counts once
@@ -71,6 +77,11 @@ export function mergeNews(state: SimState, news: SharedNews): void {
       continue;
     }
     if (!q) continue;
+    if (qn.gone) {
+      state.quests.splice(state.quests.indexOf(q), 1);
+      continue;
+    }
+    if (qn.set) Object.assign(q, qn.set);
     if (qn.add) q.progress = Math.max(0, Math.min(q.needed, q.progress + qn.add));
     if (qn.state && RANK[qn.state] > RANK[q.state]) q.state = qn.state;
     if (q.state === 'done') q.progress = q.needed;
@@ -94,6 +105,7 @@ export function adoptRecord(state: SimState, r: SharedRecord): void {
 }
 
 interface QuestMark {
+  detail: string;
   progress: number;
   state: QuestState;
 }
@@ -123,7 +135,7 @@ export class SharedOutbox {
   private mark(state: SimState): void {
     this.journal = state.journal.length;
     this.factions = copyFactions(state.factions);
-    this.quests = new Map(state.quests.map((q) => [q.id, { progress: q.progress, state: q.state }]));
+    this.quests = new Map(state.quests.map((q) => [q.id, { progress: q.progress, state: q.state, detail: JSON.stringify(detail(q)) }]));
     this.homes = state.homes?.length ?? 0;
   }
 
@@ -150,8 +162,10 @@ export class SharedOutbox {
       if (how === 'add' && q.progress !== was.progress) qn.add = q.progress - was.progress;
       if (how === 'max' && q.progress > was.progress) qn.add = q.progress - was.progress;
       if (q.state !== was.state) qn.state = q.state;
-      if (qn.add !== undefined || qn.state) qs.push(qn);
+      if (JSON.stringify(detail(q)) !== was.detail) qn.set = detail(q);
+      if (qn.add !== undefined || qn.state || qn.set) qs.push(qn);
     }
+    for (const id of this.quests.keys()) if (!state.quests.some((q) => q.id === id)) qs.push({ id, gone: true });
     if (qs.length) news.quests = qs;
     const homes = state.homes ?? [];
     if (homes.length > this.homes) news.homes = homes.slice(this.homes).map((h) => ({ ...h, owners: [...h.owners] }));

@@ -3,7 +3,8 @@ import type { DialogueOption, DialogueView, Entity, Score, ScoreMark, SimContext
 import { addItem, bagOf, countItem, removeItem } from '../../types';
 import { postOptions } from './party';
 import { feelingOf, fillText, isFollower, itemDef, thingDef } from '../../content';
-import { heatOf, journal, know, placeBy, travellerNamed } from '../scoreMarks';
+import { heatOf, journal, know, placeBy, travellerNamed, sumOf } from '../scoreMarks';
+import { homeBook, landRealm } from '../homes';
 import { regard } from './answers';
 
 const same = (a: string, b: string): boolean => a.split('@')[0] === b.split('@')[0];
@@ -21,7 +22,6 @@ export function parleys(ctx: SimContext, e: Entity, pl: Entity): boolean {
   return isFollower(ctx.content, e) || !!e.ai.yielded || e.scores.some((s) => (s.stand ?? 0) > ctx.state.tick) || feelingOf(ctx.state.factions, e, pl) >= 0;
 }
 
-const sumOf = (ctx: SimContext, s: Score): number => s.marks.reduce((n, m) => n + (m.heat ?? ctx.content.scores.marks[m.what]?.heat ?? 0), 0);
 
 /** What letting it go is worth to them in silver: all they stand in and hold, by how badly they want it settled. */
 function price(ctx: SimContext, e: Entity, s: Score): number {
@@ -147,7 +147,7 @@ export function parleyChoice(ctx: SimContext, e: Entity, pl: Entity, arg: string
 export function coverOptions(ctx: SimContext, npc: Entity, pl: Entity): DialogueOption[] {
   const { state, content } = ctx;
   const C = content.scores.parley.cover;
-  if (!npc.npc || isFollower(content, npc) || !Object.values(pl.player?.rivals ?? {}).some((r) => !r.over) || !state.locations[npc.npc.locationId]) return [];
+  if (!npc.npc || isFollower(content, npc) || !Object.values(pl.player?.rivals ?? {}).some((r) => !r.over) || npc.npc.realm || state.realm !== landRealm(content)) return [];
   const c = state.ledger?.books[npc.npc.locationId]?.cover?.[pl.player?.name ?? ''];
   if (c && c.until > state.tick) return [];
   const here = state.locations[npc.npc.locationId];
@@ -159,7 +159,7 @@ export function coverOptions(ctx: SimContext, npc: Entity, pl: Entity): Dialogue
 export function coverFor(ctx: SimContext, npc: Entity, pl: Entity, arg: string | undefined): string {
   const { state, content } = ctx;
   const C = content.scores.parley.cover;
-  const b = npc.npc ? state.ledger?.books[npc.npc.locationId] : undefined;
+  const b = npc.npc?.realm ? undefined : homeBook(state, content, npc);
   const name = pl.player?.name;
   if (!b || name === undefined || regard(ctx, npc, pl) < 0) return C.no;
   (b.cover ??= {})[name] = { until: state.tick + content.scores.hush, ...(arg === undefined ? {} : { place: Number(arg) }) };

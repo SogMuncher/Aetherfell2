@@ -211,10 +211,11 @@ export class Hud {
     for (const w of e.player?.waiting ?? []) if (w.realm === state.realm) spot(w.x, w.y, '○', w.name);
     for (const q of state.quests) {
       if (q.state !== 'active') continue;
-      const home = state.locations[q.targetLocation ?? -1];
       const out = q.at && q.progress < q.needed && (q.realm ?? 'overworld') === state.realm;
-      const at = out ? q.at : home?.pos;
-      if (at) spot(at.x, at.y, '◇', out ? q.title : (home?.name ?? q.title));
+      // The realms lie one over the other: a town of the other one is straight above or below its spot.
+      const at = out ? q.at : q.home?.at;
+      const off = q.home && q.home.realm !== state.realm ? (q.home.realm === 'overworld' ? ' (above)' : ' (below)') : '';
+      if (at) spot(at.x, at.y, '◇', out ? q.title : `${q.home?.name ?? q.title}${off}`);
     }
     const places = state.locations
       .map((l) => ({ l, d: Math.hypot(l.pos.x - e.pos.x, l.pos.y - e.pos.y) }))

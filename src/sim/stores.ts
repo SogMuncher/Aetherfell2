@@ -41,7 +41,8 @@ function firstOfTag(c: Content, tag: string): ItemId | undefined {
   return m.get(tag);
 }
 
-export const isFood = (c: Content, id: ItemId): boolean => itemDef(c, id)?.category === 'food';
+/** What feeds someone: it eases hunger (a jug of cider does not). */
+export const isFood = (c: Content, id: ItemId): boolean => !!itemDef(c, id)?.use?.some((f) => f.type === 'sate' && f.need === 'hunger');
 
 /** Food in a store, in portions. */
 export function foodIn(c: Content, goods: readonly ItemStack[]): number {
@@ -73,11 +74,11 @@ export function storesOf(state: SimState, c: Content, place: number): Entity[] {
 }
 
 /** The store of a place nearest a spot; `awake` only one standing in the world now (one folk can walk to). */
-export function storeNear(state: SimState, c: Content, place: number, x: number, y: number, awake = false): Entity | undefined {
+export function storeNear(state: SimState, c: Content, place: number, x: number, y: number, awake = false, fit?: (store: Entity) => boolean): Entity | undefined {
   let best: Entity | undefined;
   let bd = Infinity;
   for (const e of storesOf(state, c, place)) {
-    if (awake && state.entities.get(e.id) !== e) continue;
+    if ((awake && state.entities.get(e.id) !== e) || (fit && !fit(e))) continue;
     const d = (e.pos.x - x) ** 2 + (e.pos.y - y) ** 2;
     if (d < bd) [best, bd] = [e, d];
   }

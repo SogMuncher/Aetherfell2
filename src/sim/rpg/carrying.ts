@@ -1,4 +1,5 @@
 // Lifting and heaving big things (crates, pots, barrels) in both hands, and hitching a cart behind: one way for players and creatures (actor.wantLift / wantHeave).
+import { isTowed } from '../towed';
 import type { Entity, SimContext } from '../../types';
 import { heaveSpeed, liftable, swimming, thingDef } from '../../content';
 
@@ -42,7 +43,7 @@ function hitch(ctx: SimContext, e: Entity, o: Entity): void {
     if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `You let go of the ${name}.` });
     return;
   }
-  if (a.towing != null || o.towedBy !== undefined || o.dead || Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) > 3) return;
+  if (a.towing != null || isTowed(ctx.state, o) || o.dead || Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) > 3) return;
   a.towing = o.id;
   o.towedBy = e.id;
   if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `You hitch the ${name} behind you (F to let go).` });
@@ -56,7 +57,7 @@ export function pulled(ctx: SimContext, e: Entity): Entity | undefined {
 
 export function unhitch(ctx: SimContext, e: Entity): void {
   const cart = e.actor?.towing != null ? ctx.state.entities.get(e.actor.towing) : undefined;
-  if (cart) delete cart.towedBy;
+  if (cart?.towedBy === e.id) delete cart.towedBy;
   if (e.actor) e.actor.towing = null;
 }
 
@@ -64,7 +65,7 @@ export function unhitch(ctx: SimContext, e: Entity): void {
 export function tow(ctx: SimContext, e: Entity): void {
   const cart = ctx.state.entities.get(e.actor?.towing ?? -1);
   const h = cart ? thingDef(ctx.content, cart.def).hitch : undefined;
-  if (!cart || !h || cart.dead || e.dead || (e.player?.downed ?? 0) > 0) {
+  if (!cart || !h || cart.towedBy !== e.id || cart.dead || e.dead || (e.player?.downed ?? 0) > 0) {
     unhitch(ctx, e);
     return;
   }

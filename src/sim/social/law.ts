@@ -8,6 +8,7 @@ import { ownerOf } from '../whose';
 
 type Spot = { x: number; y: number; z: number };
 import { byIt, deed, remember } from './news';
+import { homeBook, homeOf } from '../homes';
 
 /**
  * What is a place's is its own (`site` on a thing, sim/whose.ts for its fields and buildings): anyone not of that place
@@ -151,7 +152,7 @@ function lived(ctx: SimContext, place: number): boolean {
 }
 
 function bookOf(ctx: SimContext, npc: Entity): PlaceBook | undefined {
-  return npc.npc ? ctx.state.ledger?.books[npc.npc.locationId] : undefined;
+  return homeBook(ctx.state, ctx.content, npc);
 }
 
 /** Folk of a place that thinks this badly of the party will not talk: what they say instead. Its watch still takes what is owed. */
@@ -186,7 +187,7 @@ export function lawOptions(ctx: SimContext, npc: Entity, pl: Entity): DialogueOp
 /** The other players who owe this guard's watch, within its place's reach (talk to the watch about them). */
 function wantedFriends(ctx: SimContext, npc: Entity, pl: Entity): Entity[] {
   const { state, content } = ctx;
-  const loc = npc.npc ? state.locations[npc.npc.locationId] : undefined;
+  const loc = homeOf(state, content, npc);
   if (!loc || !npc.npc || !content.rules.law.watch.includes(npc.npc.role)) return [];
   const out: Entity[] = [];
   for (const id of Object.values(state.players)) {
@@ -205,7 +206,7 @@ function owedBy(ctx: SimContext, npc: Entity, f: Entity): number {
 export function forFriend(ctx: SimContext, npc: Entity, pl: Entity, action: 'payFor' | 'pointOut', who: string | undefined): string {
   const T = ctx.content.talk.law;
   const f = wantedFriends(ctx, npc, pl).find((e) => e.player?.name === who);
-  const loc = npc.npc ? ctx.state.locations[npc.npc.locationId] : undefined;
+  const loc = homeOf(ctx.state, ctx.content, npc);
   if (!f || !loc || !npc.npc || !pl.player || who === undefined) return '';
   const fine = owedBy(ctx, npc, f);
   if (action === 'payFor') {

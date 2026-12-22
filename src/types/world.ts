@@ -1,6 +1,7 @@
 import type { Vec2 } from './math';
 
 import type { RealmId, SiteId } from './defs';
+import type { PlaceBook } from './places';
 
 export type LocationKind = SiteId;
 
@@ -34,6 +35,8 @@ export interface Location {
   dropped?: number[];
   /** Newcomers who took a seat after its last holder died, by seat: they get their own name (sim/places). */
   kin?: Record<number, number>;
+  /** A place below: its own record (the land's places have theirs in the ledger). */
+  book?: PlaceBook;
 }
 
 export interface JournalEntry {
@@ -68,6 +71,8 @@ export interface Quest {
   /** Tick it was taken on. */
   since?: number;
   targetLocation: number | null;
+  /** The place that asked (`targetLocation` is its number in this realm). */
+  home?: { realm: RealmId; name: string; at: Vec2 };
   needed: number;
   progress: number;
   /** Cull: the creatures already counted (beaten, then killed: once). */

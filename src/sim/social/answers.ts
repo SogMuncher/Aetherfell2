@@ -9,6 +9,7 @@ import { answer, direction, distanceWords } from './topics';
 import { groupRumour } from './groupTalk';
 import { placeNews, tookIn } from './placeTalk';
 import { learn } from '../scoreMarks';
+import { homeBook } from '../homes';
 
 /** An answer, and the news it passed on if it told some. */
 export interface Said {
@@ -28,7 +29,7 @@ export function reserveOf(ctx: SimContext, e: Entity): number {
 export function regard(ctx: SimContext, npc: Entity, asker: Entity): number {
   const C = ctx.content.talk.charm;
   const lvl = asker.actor?.sheet.skills.charisma.level ?? 1;
-  const name = asker.player && npc.npc ? standingOf(ctx.state.ledger?.books[npc.npc.locationId], asker.player.name) * C.name : 0;
+  const name = asker.player && npc.npc ? standingOf(homeBook(ctx.state, ctx.content, npc), asker.player.name) * C.name : 0;
   return feelingOf(ctx.state.factions, npc, asker) + name + (lvl - 1) * C.perLevel + fellowWarmth(ctx, npc, asker) - reserveOf(ctx, npc);
 }
 

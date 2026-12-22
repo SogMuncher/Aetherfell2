@@ -8,7 +8,7 @@ import { hasTool } from './crafting';
  * picks a fight or a routine sends the hungry to eat and the broke to work, the hunt or the deep.
  */
 export const NEEDS: Record<string, NeedDef> = {
-  hunger: { perDay: 0.9, drives: { sate: 1.5, seek: 1 }, at: { tavern: { ease: 0.5, pay: 2 } } },
+  hunger: { perDay: 0.9, folk: 0.15, drives: { sate: 1.5, seek: 1 }, at: { tavern: { ease: 0.5, pay: 2 } } },
   rest: { perDay: 0.7, drives: { seek: 1.2 }, at: { home: { ease: 0.25 } } },
   company: { perDay: 0.5, drives: { seek: 0.6 }, at: { tavern: { ease: 0.3 }, square: { ease: 0.15 } } },
   coin: { perDay: 0.5, drives: { seek: 1, errand: 0.5 }, at: { work: { ease: 0.15, earn: 2 } } },
@@ -57,7 +57,7 @@ export function ticksPerHour(c: Content): number {
 
 /** Each need grown by `hours` of time (needs run 0..1). */
 export function growNeeds(c: Content, needs: Record<string, number>, hours: number): void {
-  for (const [id, def] of Object.entries(c.needs)) needs[id] = Math.min(1, (needs[id] ?? 0) + (def.perDay * hours) / 24);
+  for (const [id, def] of Object.entries(c.needs)) needs[id] = Math.min(1, (needs[id] ?? 0) + ((def.folk ?? def.perDay) * hours) / 24);
 }
 
 /** Needs past `above`, most pressing first. */
