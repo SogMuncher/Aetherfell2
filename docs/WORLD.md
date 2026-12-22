@@ -32,12 +32,13 @@
   horizon is the road underfoot. Routing is cheap: bends are tried easiest land first and stop once none can win, and
   bridging probes water every 16 m, looking every 2 m only near water (`Land.waterNear`). Water keeps round place shapes
   at every distance, so far rivers and lakes match near ones too.
-- Wonders (great tree, lamp tower, titan): `rareSites.ts` gives each vast square of the world (`SiteDef.rare`) one, on the highest spot that suits it.
+- Wonders (great tree, lamp tower, titan, great bell, hanging mountain, great kiln): `rareSites.ts` gives each vast square of the world (`SiteDef.rare`) one, on the highest spot that suits it.
   A wonder is a `mass` structure (`content/wonders.ts`: cones, lumps, ledges, walks, spots), planned by `sim/massPlan.ts` and filled by `sim/massFill.ts` a 16 m
   square at a time, as a city's houses are; the far view (`farPlaces.ts` `bakeMass`) sums the very same cells, so what stands on the horizon is what you climb.
-- Hearts (`world/hearts.ts`, `sim/hearts.ts`, `ThingDef.heart`, `SimState.hearts`): each wonder's heart can be carried off and set down; wherever it lies it
-  warms or chills the land, draws or drives off beasts, keeps raiders off or lets nobody sleep, further the higher it stands; its wonder withers without it.
-  Every system asks `heartWarmth` / `heartPull` and the like, never a wonder's name. All checked in wonderSmoke.
+- Hearts (`world/hearts.ts`, `sim/hearts.ts`, `ThingDef.heart`, `SimState.hearts`): each wonder's heart can be carried off and set down; its wonder withers without it. Wherever it lies it
+  has one strong trait on everyone alike (`HeartDef`: `mend`/`grow` flesh and wild growth, `seen`/`fair` light that hides nobody, `onBeat` blows in time, `sound` how far noise carries,
+  `weight` of everything, `blaze` how fiercely fire takes, `warm`, `herds`, `raids`, `work`), further the higher it stands. Two whose lands meet reach further, and a warm one beside a cold one calls storms (`world/heartWork.ts`).
+  Raiders carry it off (`stolen`) and drop it when cut down. Any system asks `heartPull` / `heartMost` / `weightAt` / `silentAt`, never a wonder's name, and any thing may carry the block. Climbs in wonderSmoke, pulls in heartSmoke.
 - Towns and cities from afar (`farPlaces.ts`): each village/city plan (the same seeded plan its buildings rise from) is
   baked once into `world.places.cell` m squares (built area + main far tile), one place a step (`warmPrints`, in
   `prepare`; the far drawers ask them as background jobs, `src/jobs`), and far cells over 16 m up to `places.sight` add them up: colour blended and lifted by the share built

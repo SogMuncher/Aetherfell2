@@ -11,4 +11,7 @@ export const RAIDS: RaidDef[] = [
   // Seldom a big band dares a walled city, and then only by night.
   { name: 'city raid', mark: 'place', sites: ['city'], perDay: { day: 0, night: 0.12 },
     band: [{ thing: 'raider', count: [6, 10] }], from: [-45, -30], minutes: 240, crowd: 3, note: 'raided', word: 'Raiders are over the walls of {place}!' },
+  // A heart set down is worth more than a village: a band comes for it wherever it stands, and more often the wilder it makes the land.
+  { name: 'heart raid', mark: 'heart', perDay: { day: 0.12, night: 0.5 }, lair: 900,
+    band: [{ thing: 'raider', count: [3, 6] }], from: [70, 100], minutes: 240, crowd: 2, word: 'Raiders have come for the {place}!' },
 ];

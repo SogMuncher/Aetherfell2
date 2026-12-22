@@ -7,10 +7,10 @@ import { esc } from './pieces';
 const tenths = (share: number): string => `${Math.max(share > 0 ? 1 : 0, Math.round(share * 10))} in 10`;
 
 /** "fine, about 6 in 10; plain 3 in 10", and the causes that lift or lower it. */
-export function forecastHtml(e: Entity, r: RecipeDef, near: readonly Entity[], cart: readonly ItemStack[], want: Readonly<Record<string, string>>): string {
+export function forecastHtml(e: Entity, r: RecipeDef, near: readonly Entity[], cart: readonly ItemStack[], want: Readonly<Record<string, string>>, land = 0): string {
   if (!r.grade) return '';
   // Judged as if the choices in the window were already made.
-  const aid = craftAid(CONTENT, r, e, near, recipeAt(CONTENT, r, e), meanGrade(CONTENT, wouldTake(CONTENT, bagOf(e), r, cart)), want);
+  const aid = craftAid(CONTENT, r, e, near, recipeAt(CONTENT, r, e), meanGrade(CONTENT, wouldTake(CONTENT, bagOf(e), r, cart)), want, land);
   const odds = rankOdds(CONTENT, aid.at)
     .map((o) => `${esc(qualityWord(CONTENT, o.quality))} ${tenths(o.share)}`)
     .join(', ');
@@ -20,6 +20,7 @@ export function forecastHtml(e: Entity, r: RecipeDef, near: readonly Entity[], c
     cause(aid.inputs, 'good stuff to work', 'poor stuff to work'),
     cause(aid.place, 'a well kept workshop', 'a battered workplace'),
     cause(aid.tool, 'a good tool', 'a poor or worn tool'),
+    cause(aid.land, 'the heart in this land leans on the work', 'the land is against it'),
     cause(aid.pace, 'taking your time', 'rushing it'),
   ].filter(Boolean);
   const paces = Object.entries(CONTENT.rules.crafting.paces);

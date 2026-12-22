@@ -1,4 +1,6 @@
 // The making window (K): recipes you know in dropdown groups, what each needs against what you carry, and the work under way
+import { landWork } from '../../sim/hearts';
+import type { SimState } from '../../types';
 import type { CraftGroupDef, CraftMakes, Entity, ItemStack, RecipeDef } from '../../types';
 import { bagOf } from '../../types';
 import { CONTENT, aName, craftProblem, dialsOf, halfKnown, haveFor, itemDef, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
@@ -73,6 +75,7 @@ export class CraftWindow {
   private want: Record<string, string> = {};
   private cart: readonly ItemStack[] = [];
   private near: readonly Entity[] = [];
+  private state: SimState | undefined;
   private cartName = '';
   /** Dropdowns left open, remembered on this computer; null until first shown (then the picked recipe's group opens). */
   private opened = readOpen();
@@ -93,7 +96,8 @@ export class CraftWindow {
   }
 
   /** `cart` is what is stored in the cart you pull (called `cartName`): recipes take from it too. `near`: things round you (workplaces count). */
-  update(e: Entity, cart: readonly ItemStack[] = this.cart, cartName = this.cartName, near: readonly Entity[] = this.near): void {
+  update(e: Entity, cart: readonly ItemStack[] = this.cart, cartName = this.cartName, near: readonly Entity[] = this.near, state = this.state): void {
+    this.state = state;
     this.cart = cart;
     this.cartName = cartName;
     this.near = near;
@@ -153,7 +157,7 @@ export class CraftWindow {
         ${extra ? `<div>Needs ${esc(extra)}.</div>` : ''}
         ${where(r) ? `<div><small>${esc(where(r))}</small></div>` : ''}
         <div>${esc(r.skill)} · about ${Math.round(workTicks(CONTENT, r, e, 1, this.want))} s at your hands</div>
-        ${forecastHtml(e, r, this.near, cart, this.want)}${shardsHtml(e, r, this.want)}
+        ${forecastHtml(e, r, this.near, cart, this.want, this.state ? landWork(this.state, CONTENT, e.pos.x, e.pos.y, recipeAt(CONTENT, r, e)) : 0)}${shardsHtml(e, r, this.want)}
         ${dials.length ? `<div>Made as you choose:</div>${dials.map((d) => `<label class="dial"><small>${esc(d.id.replace(/([A-Z])/g, ' $1').toLowerCase())}</small><select data-d="${esc(d.id)}">${['', ...d.options].map((o) => `<option value="${esc(o)}"${(this.want[d.id] ?? '') === o ? ' selected' : ''}>${esc(o || 'any')}</option>`).join('')}</select></label>`).join('')}` : ''}
         ${why ? `<div class="problem">${esc(why)}</div>` : ''}`;
     }

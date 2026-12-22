@@ -1,5 +1,6 @@
 // How the land leans toward the hearts standing in it (types/defs/hearts.ts): one question any system asks of a spot.
 import type { Content, Heart, HeartDef, SimState } from '../types';
+import { TICK_RATE } from '../types';
 import { thingDef } from '../content';
 
 type Held = Pick<SimState, 'hearts' | 'realm'>;
@@ -13,6 +14,9 @@ export const heartReach = (h: HeartDef, high: number): number => h.near + h.rise
 /** 0..1: how fully a spot `d` metres off is a heart's (whole over its inner third, then easing off to nothing). */
 export const heartHold = (reach: number, d: number): number => Math.max(0, Math.min(1, 1.5 * (1 - d / reach)));
 
+/** How far it reaches where it is now: further beside other hearts. */
+export const landReach = (c: Content, def: HeartDef, h: Heart): number => heartReach(def, h.high) * (1 + (h.chorus ?? 0) * c.rules.hearts.chorus.reach);
+
 export const heartDef = (c: Content, h: Heart): HeartDef | undefined => thingDef(c, h.thing).heart;
 
 /** Calls `see` with every heart whose land this spot is in, and how fully. */
@@ -21,7 +25,7 @@ export function heartsAt(state: Held, c: Content, x: number, y: number, see: (de
     if (h.lost) continue;
     const def = heartDef(c, h);
     if (!def) continue;
-    const reach = heartReach(def, h.high);
+    const reach = landReach(c, def, h);
     const d = Math.hypot(h.x - x, h.y - y);
     if (d < reach) see(def, heartHold(reach, d), h);
   }
@@ -32,6 +36,38 @@ export function heartPull(state: Held, c: Content, x: number, y: number, of: (d:
   let k = 1;
   if (state.hearts?.length) heartsAt(state, c, x, y, (def, hold) => (k *= 1 + ((of(def) ?? 1) - 1) * hold));
   return k;
+}
+
+/** The most any heart here gives of something measured from nothing (0: none does). */
+export function heartMost(state: Held, c: Content, x: number, y: number, of: (d: HeartDef) => number | undefined): number {
+  let k = 0;
+  if (state.hearts?.length) heartsAt(state, c, x, y, (def, hold) => (k = Math.max(k, (of(def) ?? 0) * hold)));
+  return k;
+}
+
+/** What everything weighs here (1: as anywhere). */
+export const weightAt = (state: Held, c: Content, x: number, y: number): number => heartPull(state, c, x, y, (d) => d.weight);
+
+/** Nothing said here is heard, not even by whoever says it. */
+export const silentAt = (state: Held, c: Content, x: number, y: number): boolean => heartPull(state, c, x, y, (d) => d.sound) < c.rules.hearts.silent;
+
+/** How much better work done at this workplace comes out here (grade steps). */
+export const landWork = (state: Held, c: Content, x: number, y: number, kind: string | undefined): number => heartMost(state, c, x, y, (d) => (kind ? (d.work?.[kind] ?? d.work?.['any']) : d.work?.['any']));
+
+/** Seconds since a beating heart last knocked. */
+export const sinceBeat = (tick: number, every: number): number => (tick / TICK_RATE) % every;
+
+/** How many times harder a blow struck here and now lands: in time with a heart's beat, if one can be heard. */
+export function beatBlow(state: Held & Pick<SimState, 'tick'>, c: Content, x: number, y: number): number {
+  let k = 1;
+  if (!state.hearts?.length) return k;
+  const B = c.rules.hearts.beat;
+  heartsAt(state, c, x, y, (def, hold) => {
+    if (!def.beat || !def.onBeat || hold <= 0) return;
+    const t = sinceBeat(state.tick, def.beat);
+    if (t < B.late || def.beat - t < B.early) k = Math.max(k, 1 + (def.onBeat - 1) * hold);
+  });
+  return k > 1 && silentAt(state, c, x, y) ? 1 : k;
 }
 
 /** How much warmer the hearts make the air here (0..1 as `tiles.heat`; below 0: colder). */
@@ -47,7 +83,7 @@ export function heldBy(state: Held, c: Content, x: number, y: number, thing: str
   for (const h of here(state, c)) {
     const def = h.thing === thing ? heartDef(c, h) : undefined;
     const at = taken ? ((h.away || h.lost) && h.seat ? h.seat : null) : h.lost ? null : h;
-    if (def && at) most = Math.max(most, heartHold(heartReach(def, at.high), Math.hypot(at.x - x, at.y - y)));
+    if (def && at) most = Math.max(most, heartHold(taken ? heartReach(def, at.high) : landReach(c, def, h), Math.hypot(at.x - x, at.y - y)));
   }
   return most;
 }
