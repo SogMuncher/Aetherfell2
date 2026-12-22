@@ -6,16 +6,16 @@ export const LAYOUT_CSS = `
 #ui .hud-left .vessels { display: inline-flex; gap: 10px; align-items: flex-end; padding: 0 16px 22px; }
 #ui .vessel { width: 52px; height: 104px; image-rendering: pixelated; }
 #ui .hud-left .marks { display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: 300px; padding: 0 26px 0 34px; font-size: 13px; }
-#ui .marks .mark.fresh { animation: af-mark 0.5s ease-out 3; }
-@keyframes af-mark { 0% { filter: brightness(2.2); transform: scale(1.2); } 100% { filter: none; transform: none; } }
+#ui .marks .mark.fresh { animation: ng-mark 0.5s ease-out 3; }
+@keyframes ng-mark { 0% { filter: brightness(2.2); transform: scale(1.2); } 100% { filter: none; transform: none; } }
 #ui .hud-left .belt { display: flex; gap: 6px; padding: 2px 26px 2px 34px; }
 #ui .belt .pocket { position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: linear-gradient(90deg, #0000 22%, #0006 22% 27%, #ffffff14 27% 30%, #0000 30% 70%, #0006 70% 75%, #ffffff14 75% 78%, #0000 78%); }
 #ui .belt .pocket img { width: 32px; height: 32px; image-rendering: pixelated; filter: drop-shadow(1px 1px 0 #000a); }
 #ui .belt .pocket.empty img { display: none; }
-#ui .belt .pocket.used img { animation: af-used .45s ease-out; }
-#ui .belt .pocket.nope { animation: af-want .2s ease-in-out 2; }
+#ui .belt .pocket.used img { animation: ng-used .45s ease-out; }
+#ui .belt .pocket.nope { animation: ng-want .2s ease-in-out 2; }
 #ui .belt .pocket.nope kbd { color: var(--warn); }
-@keyframes af-used { 0% { transform: scale(1.35); filter: drop-shadow(0 0 6px var(--gold)) brightness(1.6); } 100% { transform: none; } }
+@keyframes ng-used { 0% { transform: scale(1.35); filter: drop-shadow(0 0 6px var(--gold)) brightness(1.6); } 100% { transform: none; } }
 #ui .belt .pocket kbd { position: absolute; left: -3px; top: -3px; font-size: 10px; padding: 0 3px; }
 #ui .belt .pocket .n { position: absolute; right: 1px; bottom: -1px; font-size: 11px; color: var(--bright); }
 #ui .spellbar { position: absolute; right: 14px; bottom: 14px; min-width: 170px; text-align: right; }
@@ -202,8 +202,8 @@ export const LAYOUT_CSS = `
 #ui.prestart > .net.busy, #ui.prestart > .log:not(:empty) { display: block !important; position: absolute; left: 50% !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; width: max-content; max-width: min(520px, calc(100cqw - 32px)); text-align: center; white-space: pre-wrap; font-size: 14px; }
 #ui.prestart > .net.busy { bottom: 22px !important; }
 #ui.prestart > .log { bottom: 72px !important; }
-#ui .menu input.want { outline: 2px solid var(--warn); outline-offset: 1px; animation: af-want .32s ease-in-out 2; }
-@keyframes af-want { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+#ui .menu input.want { outline: 2px solid var(--warn); outline-offset: 1px; animation: ng-want .32s ease-in-out 2; }
+@keyframes ng-want { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 #ui .debug { position: absolute; left: 14px; top: 60px; font-size: 11px; white-space: pre; background: #0008; padding: 4px 6px; }
 #ui .resting { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font: 20px var(--serif); color: var(--ink, #d8cfb8); text-shadow: 0 1px 2px #000; }
 #ui .downed { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font: 28px var(--serif); color: var(--warn); }

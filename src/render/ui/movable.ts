@@ -2,13 +2,13 @@
 import type { Spot } from './bagParts';
 import { toUi, UI_SCALE_EVENT, uiView } from './uiScale';
 
-const STORE = 'aetherfell2.layout';
+const STORE = 'no-grave-but-the-road.layout';
 /** What starts a drag: the frame itself, a heading or a `.grip` (title bar). `data-drag="all"` makes the whole piece a grip. */
 const GRIP = 'h1, h2, h3, .grip';
 /** Never starts a drag, so clicks and other drags inside still work. */
 const OWN = 'button, input, select, textarea, a, [data-tip-own]';
 
-const SIZES = 'aetherfell2.sizes';
+const SIZES = 'no-grave-but-the-road.sizes';
 /** How near the bottom-right corner (layer pixels) a press starts sizing, and the smallest a window gets. */
 const CORNER = 16;
 const MIN_W = 220;

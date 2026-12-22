@@ -31,7 +31,7 @@ try {
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) errs.push(m.text()); }); // a caught failure (a shader that will not build) still shows a black screen
   await p.addInitScript(() => {
-    localStorage.setItem('aetherfell2.settings', JSON.stringify({}));
+    localStorage.setItem('no-grave-but-the-road.settings', JSON.stringify({}));
     const G = WebGL2RenderingContext.prototype;
     const link = G.linkProgram;
     window.links = 0;
@@ -39,14 +39,14 @@ try {
   });
   await p.goto(`http://localhost:${PORT}/`);
   await p.waitForSelector('[data-a=solo]', { timeout: 90000 }).catch(() => fail('menu did not appear', b));
-  const now = () => p.evaluate(() => ({ awaits: (document.querySelector('.cover-line')?.textContent ?? '').includes('Press any key'), tick: window.aetherfell.sim().state.tick, links: window.links, canvases: document.querySelectorAll('canvas').length }));
+  const now = () => p.evaluate(() => ({ awaits: (document.querySelector('.cover-line')?.textContent ?? '').includes('Press any key'), tick: window.noGrave.sim().state.tick, links: window.links, canvases: document.querySelectorAll('canvas').length }));
   await p.evaluate(() => {
     const ui = document.getElementById('ui');
     window.lifted = []; // the world's step each time the cover lifted
     let up = false;
     new MutationObserver(() => {
       const now = ui.classList.contains('covered');
-      if (up && !now) window.lifted.push(window.aetherfell.sim().state.tick);
+      if (up && !now) window.lifted.push(window.noGrave.sim().state.tick);
       up = now;
     }).observe(ui, { attributes: true, attributeFilter: ['class'] });
   });
@@ -84,7 +84,7 @@ try {
   await q.click('[data-m=go]');
   await q.waitForFunction(() => (document.querySelector('.cover-line')?.textContent ?? '').includes('WebGL2'), null, { timeout: 60000 }).catch(() => undefined);
   await q.waitForTimeout(500);
-  const told = await q.evaluate(() => ({ line: document.querySelector('.cover-line')?.textContent ?? '', covered: document.getElementById('ui').classList.contains('covered'), tick: window.aetherfell.sim().state.tick }));
+  const told = await q.evaluate(() => ({ line: document.querySelector('.cover-line')?.textContent ?? '', covered: document.getElementById('ui').classList.contains('covered'), tick: window.noGrave.sim().state.tick }));
   if (!told.covered || !told.line.includes('WebGL2') || told.tick > 0) await fail(`no graphics: ${JSON.stringify(told)}`, b);
   console.log('PASS boot: bundle loads, journey starts once seen, world swap builds nothing again, no graphics is said');
   await b.close();

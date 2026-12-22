@@ -1,8 +1,7 @@
 // PeerJS setup for co-op: signalling server choice, host codes, this browser's lasting friend id, plain words for network problems
 import type { PeerOptions } from 'peerjs';
 
-/** The game's old title: a friend on an older copy still reaches the host and is told the copies differ. */
-export const PREFIX = 'aetherfell2-';
+export const PREFIX = 'no-grave-but-the-road-';
 
 /**
  * Signalling server. Defaults to the free public PeerJS cloud. `?peer=host:port` in the URL points
@@ -24,7 +23,7 @@ export function makeCode(): string {
 
 /** This browser's lasting co-op id, so a host keeps our character for us between sessions. */
 export function friendId(): string {
-  const KEY = 'aetherfell2.friendId';
+  const KEY = 'no-grave-but-the-road.friendId';
   try {
     const have = localStorage.getItem(KEY);
     if (have && /^[a-z0-9]{8,32}$/.test(have)) return have;

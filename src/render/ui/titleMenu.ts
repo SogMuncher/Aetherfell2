@@ -26,7 +26,7 @@ const KEYS: readonly string[] = [
 
 /** The slot picked last time (kept beside the name; the game's saves read it too). */
 function pickedSlot(n: number): number {
-  const v = Number(localStorage.getItem('aetherfell2.slot'));
+  const v = Number(localStorage.getItem('no-grave-but-the-road.slot'));
   return v >= 1 && v <= n ? Math.floor(v) : 1;
 }
 
@@ -39,22 +39,22 @@ export function buildTitleMenu(menuEl: HTMLElement, slots: readonly (string | nu
   const slotRow = slots.map((s, i) => `<button data-slot="${i + 1}" class="${i + 1 === picked ? 'on' : ''}">${i + 1}: ${esc(s ?? 'empty')}</button>`).join('');
   menuEl.innerHTML = `
     <h1>No Grave but the Road</h1><div class="sub">— the second journey —</div>
-    <div class="row">Name <input id="af-name" maxlength="16" value="${esc(localStorage.getItem('aetherfell2.name') ?? 'Wanderer')}"></div>
+    <div class="row">Name <input id="ng-name" maxlength="16" value="${esc(localStorage.getItem('no-grave-but-the-road.name') ?? 'Wanderer')}"></div>
     <div class="row">World ${slotRow}</div>
     <div class="row"><button data-a="solo">New journey</button>${hasSave ? '<button data-a="continue">Continue</button>' : ''}<button data-a="host">Host co-op</button><button data-settings>Settings</button></div>
-    <div class="row">Friend's code <input id="af-code" maxlength="8" value="${esc(code)}" placeholder="ABCD12"> <button data-a="join">Join</button></div>
+    <div class="row">Friend's code <input id="ng-code" maxlength="8" value="${esc(code)}" placeholder="ABCD12"> <button data-a="join">Join</button></div>
     <div class="keys">${KEYS.map((k) => `<div>${k}</div>`).join('')}</div>`;
   // Enter in a field does what that row is for.
   const press = (field: string, button: string): void => menuEl.querySelector(field)?.addEventListener('keydown', (ev) => {
     if ((ev as KeyboardEvent).key === 'Enter') menuEl.querySelector<HTMLButtonElement>(button)?.click();
   });
-  press('#af-code', 'button[data-a=join]');
-  press('#af-name', 'button[data-a=solo]');
+  press('#ng-code', 'button[data-a=join]');
+  press('#ng-name', 'button[data-a=solo]');
   menuEl.querySelector('button[data-settings]')?.addEventListener('click', () => openSettings());
   // A new journey in a full slot replaces that world (its last save stays as the slot's backup until the next save).
   menuEl.querySelectorAll<HTMLButtonElement>('button[data-slot]').forEach((b) => b.addEventListener('click', () => {
     try {
-      localStorage.setItem('aetherfell2.slot', b.dataset.slot ?? '1');
+      localStorage.setItem('no-grave-but-the-road.slot', b.dataset.slot ?? '1');
     } catch {
       /* storage may be blocked */
     }
@@ -64,16 +64,16 @@ export function buildTitleMenu(menuEl: HTMLElement, slots: readonly (string | nu
     b.addEventListener('click', () => {
       const a = b.dataset.a as MenuAction | undefined;
       if (!a) return;
-      const name = (menuEl.querySelector('#af-name') as HTMLInputElement | null)?.value.trim() || 'Wanderer';
-      const c = (menuEl.querySelector('#af-code') as HTMLInputElement | null)?.value.trim().toUpperCase() ?? '';
+      const name = (menuEl.querySelector('#ng-name') as HTMLInputElement | null)?.value.trim() || 'Wanderer';
+      const c = (menuEl.querySelector('#ng-code') as HTMLInputElement | null)?.value.trim().toUpperCase() ?? '';
       try {
-        localStorage.setItem('aetherfell2.name', name);
+        localStorage.setItem('no-grave-but-the-road.name', name);
       } catch {
         /* storage may be blocked */
       }
       // Join with no code yet: point at the empty field rather than do nothing.
       if (a === 'join' && !c) {
-        const field = menuEl.querySelector<HTMLInputElement>('#af-code');
+        const field = menuEl.querySelector<HTMLInputElement>('#ng-code');
         field?.classList.remove('want');
         void field?.offsetWidth;
         field?.classList.add('want');

@@ -52,7 +52,7 @@ function groupOf(id: string): number {
   return g;
 }
 
-const OPEN_KEY = 'aetherfell2.craftGroups';
+const OPEN_KEY = 'no-grave-but-the-road.craftGroups';
 
 function readOpen(): Set<string> | null {
   try {

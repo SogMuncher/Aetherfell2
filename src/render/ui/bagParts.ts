@@ -10,7 +10,7 @@ export const AREA_H = 208;
 export const ICON = ITEM_ART;
 /** Below this share of the view height, letting go is a drop rather than a throw (matches the sim). */
 export const DROP_BELOW = 0.15;
-export const STORE = 'aetherfell2.bag';
+export const STORE = 'no-grave-but-the-road.bag';
 
 export interface Spot {
   x: number;
