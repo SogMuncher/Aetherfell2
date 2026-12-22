@@ -5,6 +5,7 @@ import { Placer, type Site, between, hash2, key, turn } from './builder/placer';
 import { buildArch, buildWall, decay } from './builder/arch';
 import { buildHouse } from './builder/house';
 import { furnishSpots } from './builder/furnish';
+import { buildMass } from './builder/mass';
 import { buildPassage } from './builder/passage';
 
 
@@ -18,6 +19,7 @@ const UNDER_EAVE = 1.8;
  * stairs and a roof on a 1 m grid, optionally lets time knock bits down, and writes the result.
  */
 export function buildStructure(def: StructureDef, out: CellWriter, site: StructureSite, rng: Rng): StructureReport {
+  if (def.mass && site.of) return buildMass(def, def.mass, out, site, site.of);
   const W = site.size ? site.size[0] : between(rng, def.width);
   const D = site.size ? site.size[1] : between(rng, def.depth);
   // Settle where the corner goes and how high the floor is.

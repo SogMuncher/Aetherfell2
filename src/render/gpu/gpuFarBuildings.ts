@@ -6,7 +6,7 @@
  * the band where the cells dither out, so the hand-over is seamless. A building not raised in the 3D layer yet (a town still
  * going up) is drawn whole however near, so a place stands from the moment it is seen. All shape data: no code per recipe.
  */
-import type { ReadonlyVolume, WorldSampler } from '../../types';
+import type { ReadonlyVolume, SamplerSource, WorldSampler } from '../../types';
 import type { JobPool } from '../../jobs/jobPool';
 import type { FarPrints } from '../../jobs/jobKinds';
 import { laneOf } from '../../jobs/lanes';
@@ -14,7 +14,7 @@ import { CONTENT } from '../../content';
 import type { GpuYear } from './gpuYear';
 import type { Env } from '../lighting';
 import { attrib, compile, loc, type CamBasis } from './glUtil';
-import { FAR_FORM_STRIDE, FS, MESH, VS, cellKey, formAttrs, pointForms, raisedAt, run, type FarCell, type FormAttr } from './gpuFarForms';
+import { FAR_FORM_STRIDE, FS, MESH, VS, cellKey, formAttrs, isLive, isTall, pointForms, raisedAt, run, type FarCell, type FormAttr } from './gpuFarForms';
 import { inView } from './gpuOccluder';
 import { LEVEL_CELL, type TerrainLod } from '../raycaster/terrainLod';
 import { GPU_STRUCT } from './gpuStructures';
@@ -22,12 +22,15 @@ import { GPU_STRUCT } from './gpuStructures';
 /**
  * `every`: frames between looks at which near buildings stand unraised (or when the eye moves `move` m); `cell`: m square the GPU
  * list is grouped by (whole squares are dropped off-view or out of reach, the vertex shader drops single buildings);
+ * `wide`: m square the wonders are asked for by (seen from `places.wonders`, far past the towns);
  * `warm`: ms a frame spent printing the towns round the eye (nearest rings first, then out to the view distance), whatever
  * the far ground is busy with; `boxes`: past this (m) a building is only its glow (gpuFarLights.ts), its shape too small to see.
  */
-export const GPU_FAR_BUILDINGS = { every: 15, move: 12, tile: 1024, boxes: 3000, cell: 256 } as const;
+export const GPU_FAR_BUILDINGS = { every: 15, move: 12, tile: 1024, boxes: 3000, cell: 256, wide: 4096 } as const;
 export { FAR_FORM_STRIDE };
 const STRIDE = FAR_FORM_STRIDE;
+/** Added to the key of a square's wonder pieces, so they are listed (and dropped far off) apart from its houses. */
+const TALL = 2 ** 33;
 
 export class GpuFarBuildings {
   private readonly prog: WebGLProgram;
@@ -54,10 +57,14 @@ export class GpuFarBuildings {
   /** Glowing buildings this frame, and how far they glow (m). */
   count = 0;
   glowReach = 0;
+  tallReach = 0;
   /** Towns printed by background jobs, per square of `tile` metres asked for (null: asked, not back yet)... */
   private tiles = new Map<string, FarPrints | null>();
   /** ...and every printed town once, by its place's key; `version` goes up when one comes in. */
   private prints = new Map<number, Float32Array>();
+  /** Wonders whose heart was taken (by place key): their living parts and lights are left out. */
+  private spent: ReadonlySet<number> = new Set();
+  private spentAt = 0;
   private version = 0;
   /** The ground the squares were printed from (another realm or world forgets them). */
   private src = '';
@@ -100,11 +107,11 @@ export class GpuFarBuildings {
     }
     if (!src || Math.hypot(ex - this.askedAt.x, ey - this.askedAt.y) < GPU_FAR_BUILDINGS.move) return;
     this.askedAt = { x: ex, y: ey };
-    const T = GPU_FAR_BUILDINGS.tile;
-    const R = this.reach();
     let lost = false;
     for (const k of [...this.tiles.keys()]) {
-      const [tx, ty] = k.split(',').map(Number) as [number, number];
+      const [tx, ty, rare] = k.split(',').map(Number) as [number, number, number];
+      const T = rare ? GPU_FAR_BUILDINGS.wide : GPU_FAR_BUILDINGS.tile;
+      const R = this.reach(rare === 1);
       if (Math.hypot((tx + 0.5) * T - ex, (ty + 0.5) * T - ey) <= R + 2 * T) continue;
       this.pool.drop(`far:${sk}:${k}`);
       lost ||= this.tiles.get(k) !== null;
@@ -116,15 +123,23 @@ export class GpuFarBuildings {
       this.version++;
       this.full = true;
     }
+    this.askRound(src, sk, ex, ey, false);
+    this.askRound(src, sk, ex, ey, true);
+  }
+
+  /** Asks for the squares of towns (or of wonders: `rare`) within their reach that are not asked for yet. */
+  private askRound(src: SamplerSource, sk: string, ex: number, ey: number, rare: boolean): void {
+    const T = rare ? GPU_FAR_BUILDINGS.wide : GPU_FAR_BUILDINGS.tile;
+    const R = this.reach(rare);
     for (let ty = Math.floor((ey - R) / T); ty <= Math.floor((ey + R) / T); ty++) {
       for (let tx = Math.floor((ex - R) / T); tx <= Math.floor((ex + R) / T); tx++) {
         const cx = (tx + 0.5) * T;
         const cy = (ty + 0.5) * T;
         const d = Math.hypot(cx - ex, cy - ey);
-        const k = `${tx},${ty}`;
+        const k = `${tx},${ty},${rare ? 1 : 0}`;
         if (d > R + T || this.tiles.get(k)) continue;
         this.tiles.set(k, null);
-        this.pool.ask('farPrints', `far:${sk}:${k}`, { src, box: { x0: tx * T, y0: ty * T, x1: (tx + 1) * T, y1: (ty + 1) * T } }, d, laneOf(cx, cy), (r) => {
+        this.pool.ask('farPrints', `far:${sk}:${k}`, { src, box: { x0: tx * T, y0: ty * T, x1: (tx + 1) * T, y1: (ty + 1) * T }, rare }, d, laneOf(cx, cy), (r) => {
           if (this.src !== sk || !this.tiles.has(k)) return;
           this.tiles.set(k, r);
           r.keys.forEach((pk, i) => {
@@ -137,9 +152,9 @@ export class GpuFarBuildings {
     }
   }
 
-  /** How far towns are printed and shown: `places.reach` at the usual view distance, wider or nearer with the setting. */
-  private reach(): number {
-    return (CONTENT.world.places.reach * (LEVEL_CELL[this.lod.reach] ?? 256)) / 256;
+  /** How far towns (or wonders) are printed and shown: `places.reach` at the usual view distance, wider or nearer with the setting. */
+  private reach(rare = false): number {
+    return ((rare ? CONTENT.world.places.wonders : CONTENT.world.places.reach) * (LEVEL_CELL[this.lod.reach] ?? 256)) / 256;
   }
 
   /** Starts the GPU list over from every printed town (a square was forgotten, or another world). */
@@ -162,8 +177,11 @@ export class GpuFarBuildings {
       const forms = this.prints.get(pk);
       if (!forms || this.placed.has(pk)) continue;
       this.placed.add(pk);
+      const spent = this.spent.has(pk);
       for (let i = 0; i + STRIDE <= forms.length; i += STRIDE) {
-        const key = cellKey(Math.floor(((forms[i] ?? 0) + (forms[i + 2] ?? 0) / 2) / C), Math.floor(((forms[i + 1] ?? 0) + (forms[i + 3] ?? 0) / 2) / C));
+        const kind = forms[i + 7] ?? 0;
+        if (spent && isLive(kind)) continue;
+        const key = (isTall(kind) ? TALL : 0) + cellKey(Math.floor(((forms[i] ?? 0) + (forms[i + 2] ?? 0) / 2) / C), Math.floor(((forms[i + 1] ?? 0) + (forms[i + 3] ?? 0) / 2) / C));
         let l = byCell.get(key);
         if (!l) byCell.set(key, (l = []));
         l.push(pk, i);
@@ -184,13 +202,15 @@ export class GpuFarBuildings {
     for (const key of [...byCell.keys()].sort((a, b) => a - b)) {
       const l = byCell.get(key) as number[];
       this.squares.add(key);
-      const cell: FarCell = { x: (Math.floor(key / 65536) - 32768) * C, y: ((key % 65536) - 32768) * C, at, n: l.length / 2, z0: Infinity, z1: -Infinity };
+      const tall = key >= TALL;
+      const q = tall ? key - TALL : key;
+      const cell: FarCell = { x: (Math.floor(q / 65536) - 32768) * C, y: ((q % 65536) - 32768) * C, at, n: l.length / 2, z0: Infinity, z1: -Infinity, tall };
       for (let k = 0; k < l.length; k += 2) {
         const forms = this.prints.get(l[k] ?? 0) as Float32Array;
         const i = l[k + 1] ?? 0;
         this.all.set(forms.subarray(i, i + STRIDE), at * STRIDE);
         cell.z0 = Math.min(cell.z0, forms[i + 4] ?? 0);
-        cell.z1 = Math.max(cell.z1, forms[i + 6] ?? 0);
+        cell.z1 = Math.max(cell.z1, (forms[i + 4] ?? 0) + (forms[i + 6] ?? 0));
         at++;
       }
       this.cells.push(cell);
@@ -207,15 +227,18 @@ export class GpuFarBuildings {
   /** Picks the runs of cells in view and in reach (the vertex shader drops each building outside its band). */
   private choose(cam: CamBasis, eye: { x: number; y: number; z: number }): void {
     const C = GPU_FAR_BUILDINGS.cell;
-    const R = this.reach();
-    const S = Math.min(R, GPU_FAR_BUILDINGS.boxes);
+    const towns = this.reach();
+    const wonders = this.reach(true);
     const r0 = GPU_STRUCT.range - GPU_STRUCT.fade - 8;
     this.shapes.length = 0;
     this.glows.length = 0;
     this.count = this.nearCount;
-    this.glowReach = R;
+    this.glowReach = towns;
+    this.tallReach = wonders;
     this.drawn = this.nearCount;
     for (const c of this.cells) {
+      const R = c.tall ? wonders : towns;
+      const S = c.tall ? wonders : Math.min(R, GPU_FAR_BUILDINGS.boxes);
       const nx = Math.max(c.x - eye.x, 0, eye.x - c.x - C);
       const ny = Math.max(c.y - eye.y, 0, eye.y - c.y - C);
       const d2 = nx * nx + ny * ny;
@@ -240,12 +263,13 @@ export class GpuFarBuildings {
     this.at = { x: ex, y: ey, v: this.version };
     let n = 0;
     const forms = this.all;
+    const squares = new Map<number, boolean>();
     for (const c of this.cells) {
       if (Math.max(c.x - ex, 0, ex - c.x - C) > r1 || Math.max(c.y - ey, 0, ey - c.y - C) > r1) continue;
       for (let i = c.at * STRIDE; i < (c.at + c.n) * STRIDE; i += STRIDE) {
         const dx = (forms[i] ?? 0) + (forms[i + 2] ?? 0) / 2 - ex;
         const dy = (forms[i + 1] ?? 0) + (forms[i + 3] ?? 0) / 2 - ey;
-        if (dx * dx + dy * dy > r1 * r1 || raisedAt(vol, forms, i)) continue;
+        if (dx * dx + dy * dy > r1 * r1 || raisedAt(vol, forms, i, squares)) continue;
         if ((n + 1) * STRIDE > this.near.length) {
           const bigger = new Float32Array(this.near.length * 2);
           bigger.set(this.near);
@@ -269,9 +293,15 @@ export class GpuFarBuildings {
     if (this.nearCount) fn(this.nearBuf, 0, this.nearCount);
   }
 
-  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, vol: ReadonlyVolume): void {
+  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, vol: ReadonlyVolume, spent: ReadonlySet<number>): void {
     const gl = this.gl;
     this.ask(eye.x, eye.y);
+    if (spent !== this.spent || spent.size !== this.spentAt) {
+      this.spent = spent;
+      this.spentAt = spent.size;
+      this.full = true;
+      this.version++;
+    }
     if (this.full) this.rebuild();
     else if (this.fresh.length) this.append();
     const moved = Math.hypot(eye.x - this.at.x, eye.y - this.at.y) > GPU_FAR_BUILDINGS.move || Number.isNaN(this.at.x);
@@ -292,7 +322,7 @@ export class GpuFarBuildings {
     gl.uniform3f(loc(gl, p, 'uFog'), env.fog[0] / 255, env.fog[1] / 255, env.fog[2] / 255);
     gl.uniform1f(loc(gl, p, 'uFogDist'), env.fogDist);
     gl.uniform2f(loc(gl, p, 'uFade'), GPU_STRUCT.range - GPU_STRUCT.fade, GPU_STRUCT.range);
-    gl.uniform2f(loc(gl, p, 'uShow'), GPU_STRUCT.range - GPU_STRUCT.fade - 8, Math.min(this.reach(), GPU_FAR_BUILDINGS.boxes));
+    gl.uniform3f(loc(gl, p, 'uShow'), GPU_STRUCT.range - GPU_STRUCT.fade - 8, Math.min(this.reach(), GPU_FAR_BUILDINGS.boxes), this.reach(true));
     this.each(false, (buf, at, n) => {
       pointForms(gl, buf, this.attrs, at);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, MESH.length / 4, n);

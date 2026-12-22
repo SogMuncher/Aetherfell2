@@ -54,6 +54,7 @@ import type { Ripples } from './gpuWater';
 const NEAR = 0.3;
 const ORIGIN = { x: 0, y: 0, z: 0 } as const;
 const FAR = 60000;
+const NONE: ReadonlySet<number> = new Set();
 
 /** Seconds in which what follows the first picture (sun rays, glow, reflections) comes in. */
 const GROW = 1.5;
@@ -71,6 +72,8 @@ export interface GpuFrame {
   env: Env;
   weather: WeatherState;
   volume: ReadonlyVolume;
+  /** Wonders (by place key) whose heart was taken: drawn without what lived in them. */
+  spent?: ReadonlySet<number>;
   /** Moving frames (airships) where they are drawn this frame (between ticks). */
   frames?: readonly VolumeFrame[];
   lightmap: LightMap;
@@ -286,7 +289,7 @@ export class GpuRenderer {
     this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss);
     this.structures.scene = this.post.sceneTarget;
     this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames ?? [], f.moss);
-    this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume);
+    this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume, f.spent ?? NONE);
     this.hiz.capture(this.post.depthTexture, w, h, vp, f.eye, NEAR, FAR, this.post.sceneTarget);
     this.sprites.draw(vp, cam, f.eye, f.env, f.billboards, this.sway);
     this.motes.drawLit(vp, cam, f.env, h, f.motes);

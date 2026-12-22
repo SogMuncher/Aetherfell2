@@ -14,17 +14,18 @@ import { formAttrs, pointForms, type FormAttr } from './gpuFarForms';
 import { GPU_STRUCT } from './gpuStructures';
 
 /** `size`: glow across, as a share of its light's reach; `push`: m nearer the eye, as a share of that; `minPx`: never smaller
- * than this on screen; `strength`: brightness; `day`: how much daylight dims it; `haze`: fog reaches it this much more slowly. */
-export const GPU_FAR_LIGHTS = { size: 0.6, push: 0.5, minPx: 1.5, strength: 0.55, day: 0.95, haze: 1.6 } as const;
+ * than this on screen; `strength`: brightness; `day`: how much daylight dims it; `haze`: fog reaches it this much more slowly
+ * (`tall`: a wonder's lamp, far over the haze). */
+export const GPU_FAR_LIGHTS = { size: 0.6, push: 0.5, minPx: 1.5, strength: 0.55, day: 0.95, haze: 1.6, tall: 6 } as const;
 
 const COMMON = `
 uniform mat4 uVP; uniform vec3 uEye; uniform float uFpx, uFogDist, uK; uniform vec4 uBands; // near fade in, far fade out
 flat out vec3 fCol;
-void glow(vec3 p, float reach, vec3 col, float w, float push){
+void glow(vec3 p, float reach, vec3 col, float w, float push, float clear){
   vec3 to = uEye - p; float d = length(to);
   p += to / max(d, 1e-3) * min(push, d * 0.5);
   gl_Position = uVP * vec4(p, 1.0);
-  float fog = 1.0 - exp(-max(0.0, gl_Position.w) / (uFogDist * ${GPU_FAR_LIGHTS.haze.toFixed(2)}));
+  float fog = 1.0 - exp(-max(0.0, gl_Position.w) / (uFogDist * clear));
   float px = reach * ${GPU_FAR_LIGHTS.size.toFixed(2)} * uFpx / max(0.1, gl_Position.w);
   // However far, a glow stays a speck of light.
   gl_PointSize = max(${GPU_FAR_LIGHTS.minPx.toFixed(1)}, px);
@@ -39,22 +40,23 @@ ${COMMON}
 void main(){
   float d = length(aA.xy - uEye.xy);
   float w = smoothstep(uBands.x, uBands.y, d) * (1.0 - smoothstep(uBands.z, uBands.w, d));
-  glow(aA.xyz, aA.w, aB.rgb, w, aA.w * ${GPU_FAR_LIGHTS.push.toFixed(2)});
+  glow(aA.xyz, aA.w, aB.rgb, w, aA.w * ${GPU_FAR_LIGHTS.push.toFixed(2)}, ${GPU_FAR_LIGHTS.haze.toFixed(2)});
 }`;
 
 // A far building: x, y, fx, fy | floor z, wall top, roof peak, roof kind (+4 drawn whole) | lights, colour, reach.
 const VS_FORM = `#version 300 es
-in vec4 aA; in vec4 aB; in vec3 aG; uniform float uReach;
+in vec4 aA; in vec4 aB; in vec3 aG; uniform vec2 uReach;
 ${COMMON}
 void main(){
   vec2 mid = aA.xy + aA.zw * 0.5;
   float d = length(mid - uEye.xy);
-  float w = aB.w > 3.5 ? 1.0 : d > uReach ? 0.0 : smoothstep(uBands.z, uBands.w, d);
+  bool tall = mod(aB.w, 4.0) > 2.25; // a wonder's lamp: seen far past any town's
+  float w = aB.w > 3.5 ? 1.0 : d > (tall ? uReach.y : uReach.x) ? 0.0 : smoothstep(uBands.z, uBands.w, d);
   float c = aG.y;
   vec3 col = vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) * (1.25 / 255.0);
   float n = aG.x;
   // More lights inside: brighter and a little wider.
-  glow(vec3(mid, aB.x + min(aB.y, 1.6)), aG.z * sqrt(max(n, 0.0)), col * sqrt(max(n, 0.0)), n > 0.0 ? w : 0.0, max(aA.z, aA.w) * 0.5 + 1.0);
+  glow(vec3(mid, aB.x + min(aB.y, 1.6)), aG.z * sqrt(max(n, 0.0)), col * sqrt(max(n, 0.0)), n > 0.0 ? w : 0.0, max(aA.z, aA.w) * 0.5 + 1.0 + (tall ? 8.0 : 0.0), tall ? ${GPU_FAR_LIGHTS.tall.toFixed(2)} : ${GPU_FAR_LIGHTS.haze.toFixed(2)});
 }`;
 
 const FS = `#version 300 es
@@ -131,7 +133,7 @@ export class GpuFarLights {
     }
     if (this.forms.count > 0) {
       set(this.formProg);
-      gl.uniform1f(loc(gl, this.formProg, 'uReach'), this.forms.glowReach);
+      gl.uniform2f(loc(gl, this.formProg, 'uReach'), this.forms.glowReach, this.forms.tallReach);
       gl.bindVertexArray(this.formVao);
       this.forms.each(true, (buf, at, n) => {
         pointForms(gl, buf, this.formAttrs, at);

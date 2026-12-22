@@ -5,7 +5,7 @@ import { SHAPE_SHADER } from './gpuSolid';
 import { SHAPE_FINE } from '../../content/shapes';
 
 /** Shader text for GPU structures (docs/GPU-RENDER.md stage 2): each brick's box is rasterised, the pixel walks the cells inside it. */
-export const GRID = { win: 11, zLow: 2, zCount: 14 } as const;
+export const GRID = { win: 11, zLow: 2, zCount: 36 } as const;
 const GW = GRID.win * 2 + 1;
 
 export const STRUCT_VS = `#version 300 es

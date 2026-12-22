@@ -34,7 +34,8 @@ export function raise(ctx: SimContext, loc: Location, plan: readonly PlannedStru
   let n = loc.built ?? 0;
   if (n === 0 && from) loc.from = { x: from.x, y: from.y };
   plan = nearFirst(plan, loc.from);
-  const perTick = Math.max(BUILDS_PER_TICK, Math.ceil(whole / BUILDS_FULL_IN));
+  // A square of a wonder is thousands of cells: one a tick.
+  const perTick = plan[0]?.mid ? 1 : Math.max(BUILDS_PER_TICK, Math.ceil(whole / BUILDS_FULL_IN));
   // Shared out by ground covered, never fewer than one building a tick.
   let left = perTick * meanArea(plan);
   for (let k = 0; (k === 0 || left > 0) && n < total; k++, n++) {
@@ -47,7 +48,7 @@ export function raise(ctx: SimContext, loc: Location, plan: readonly PlannedStru
     const plain = s.look ? { ...recipe, materials: { ...recipe.materials, ...s.look } } : recipe;
     // Fallen further where the place says so (the same building, as a ruin under the land).
     const def = ruin > (plain.decay ?? 0) ? { ...plain, decay: ruin } : plain;
-    const report = ctx.build(def, { x: s.x, y: s.y, rot: s.rot, size: [s.w, s.d], ground: (x, y) => ctx.tiles.ground(x, y) }, s.seed);
+    const report = ctx.build(def, { x: s.x, y: s.y, rot: s.rot, size: [s.w, s.d], ground: (x, y) => ctx.tiles.ground(x, y), ...(s.mid ? { of: { ...s.mid, seed: s.seed }, z: Math.ceil(ctx.tiles.ground(s.mid.x, s.mid.y) - 0.05) } : {}) }, s.seed);
     furnish(ctx, loc, report);
     if (def.passage) standWay(ctx, def, { id: s.id, x: s.x, y: s.y, rot: s.rot, w: s.w, d: s.d, seed: s.seed, z: report.floor, open: 'top' }, report, loc.id);
   }
