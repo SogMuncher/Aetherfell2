@@ -16,8 +16,9 @@ import { GPU_STRUCT } from './gpuStructures';
 
 /** `size`: glow across, as a share of its light's reach; `push`: m nearer the eye, as a share of that; `minPx`: never smaller
  * than this on screen; `strength`: brightness; `day`: how much daylight dims it; `haze`: fog reaches it this much more slowly
- * (`tall`: a wonder's lamp, far over the haze); `beacon`: how much wider a wonder's halo hangs, `blaze`: and brighter. */
-export const GPU_FAR_LIGHTS = { size: 0.6, push: 0.5, minPx: 1.5, strength: 0.55, day: 0.95, haze: 1.6, tall: 6, beacon: 2.4, blaze: 1.8 } as const;
+ * (`tall`: a wonder's lamp, far over the haze); `beacon`: how much wider a wonder's halo hangs, `blaze`: its
+ * brightness (a soft halo, not a white disc), `beaconPx`: its least size on screen. */
+export const GPU_FAR_LIGHTS = { size: 0.6, push: 0.5, minPx: 1.5, strength: 0.55, day: 0.95, haze: 1.6, tall: 6, beacon: 1.7, blaze: 0.6, beaconPx: 3 } as const;
 
 const COMMON = `
 uniform mat4 uVP; uniform vec3 uEye; uniform float uFpx, uFogDist, uK, uClear; uniform vec4 uBands; // near fade in, far fade out
@@ -30,7 +31,7 @@ void glow(vec3 p, float reach, vec3 col, float w, float push, float clear){
   float fog = 1.0 - exp(-max(0.0, gl_Position.w) / (uFogDist * clear));
   float px = reach * ${GPU_FAR_LIGHTS.size.toFixed(2)} * uFpx / max(0.1, gl_Position.w);
   // However far, a glow stays a speck of light.
-  gl_PointSize = max(${GPU_FAR_LIGHTS.minPx.toFixed(1)}, px);
+  gl_PointSize = max(clear > 4.0 ? ${GPU_FAR_LIGHTS.beaconPx.toFixed(1)} : ${GPU_FAR_LIGHTS.minPx.toFixed(1)}, px);
   fCol = col * w * uK * (1.0 - fog);
   if (w <= 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
