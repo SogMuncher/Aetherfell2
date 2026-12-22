@@ -181,6 +181,16 @@ export const ITEM_WEAPON_ART: Record<ArtId, ArtDef> = {
   ]),
   'item.pickHead': weapon([...socket(0.86), part('box', 'metal', [0, 0.87, 0], [0.04, 0.04, 0.034]), ...plate('cone', [0, 0.87, 0], [0.03, 0.24, 0.022], { tilt: -92 }), ...plate('cone', [0, 0.87, 0], [0.026, 0.17, 0.02], { tilt: 92 })]),
   'item.spade': weapon([part('box', 'dark', [0, 0.8, 0], [0.05, 0.03, 0.022]), ...plate('box', [0, 0.9, 0], [0.11, 0.1, 0.012])]),
+  // A fishing rod: a long tapering pole that bends at the tip, whipped with line, a wooden reel at the butt.
+  'item.rod': weapon([
+    part('drum', 'haft', [0, 0.2, 0], [0.018, 0.2, 0.018]),
+    part('drum', 'haft', [0.004, 0.56, 0], [0.013, 0.17, 0.013], { tilt: 2 }),
+    part('drum', 'haft', [0.02, 0.85, 0], [0.008, 0.13, 0.008], { tilt: 7 }),
+    part('drum', 'haft', [0.052, 1.06, 0], [0.005, 0.1, 0.005], { tilt: 16 }),
+    part('drum', 'grip', [0, 0.1, 0], [0.024, 0.09, 0.024]),
+    part('drum', 'haft', [0.04, 0.25, 0], [0.035, 0.02, 0.035], { tilt: 90 }),
+    ...[0.36, 0.5, 0.64, 0.76, 0.9].map((y): ArtPart => ({ shape: 'drum', at: [0.002, y, 0], size: [0.017, 0.006, 0.017], color: WRAP })),
+  ]),
   'item.sickleBlade': weapon([
     ...plate('box', [-0.02, 0.4, 0], [0.018, 0.12, 0.01], { tilt: -12 }),
     ...plate('box', [-0.09, 0.55, 0], [0.018, 0.09, 0.01], { tilt: -55 }),

@@ -48,7 +48,8 @@ export const craftSystem: SimSystem = (ctx: SimContext) => {
   }
   for (const call of state.queues.calls) answer(ctx, call);
   // Every station aboard each craft, found in one walk over everything (not one walk per craft).
-  const crafts = ctx.query.lively().filter((e) => e.craft && !e.dead);
+  // (One that went to sleep with its harbour this very tick is no longer here to fit out.)
+  const crafts = ctx.query.lively().filter((e) => e.craft && !e.dead && state.entities.has(e.id));
   for (const e of crafts) {
     const cd = e.craft?.bare ? thingDef(content, e.def).craft : undefined;
     if (cd) fitOut(ctx, e, cd);

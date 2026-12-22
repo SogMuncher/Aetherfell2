@@ -120,7 +120,7 @@ for (const kind of ['rowboat', 'smack', 'longship', 'seaCog']) {
   const bare = drive('smack', 0, 7, 0).v;
   check('a sail drives her: fastest with the wind on her side or quarter, less running dead before it, not at all into its eye', beam > 3 && astern > 2.5 && beam > astern && eye < 0.1, `abeam ${beam.toFixed(1)}, astern ${astern.toFixed(1)}, ahead ${eye.toFixed(1)}`);
   check('less canvas, less speed; none, and she lies there', half < beam * 0.7 && bare < 0.4, `half ${half.toFixed(1)}, bare ${bare.toFixed(1)}`);
-  const cog = drive('seaCog', 5, 5, 1, 900).v;
+  const cog = drive('seaCog', 5, 5, 1, 640).v;
   check('a cog gathers way slowly but gets along', cog > 2.5, cog.toFixed(1));
   const gale = drive('smack', 0, 12, 1, 700).b;
   const torn = gale.craft?.sail?.torn.length ?? 0;

@@ -35,6 +35,13 @@ function wetOf(land: Terrain): Wet {
   return { waterLevelAt: (x, y) => land.waterLevelAt(x, y), groundAt: (x, y) => land.ground(x, y) };
 }
 
+const lands = new Map<number, Terrain>();
+/** The port of a place, by the world's seed: for what has no terrain at hand (its ground has been made by then). */
+export function portOfSite(seed: number, site: SiteLayout): Harbour | null {
+  const land = lands.get(seed);
+  return land ? harbourOf(land, site) : null;
+}
+
 /** The port of a place, or null: none of the right kind, or no water within reach of its edge. */
 export function harbourOf(land: Terrain, site: SiteLayout): Harbour | null {
   let byKey = harbours.get(land.seed);
@@ -42,6 +49,8 @@ export function harbourOf(land: Terrain, site: SiteLayout): Harbour | null {
     if (harbours.size > 6) harbours.clear();
     byKey = new Map();
     harbours.set(land.seed, byKey);
+    if (lands.size > 6) lands.clear();
+    lands.set(land.seed, land);
   }
   const key = `${site.rx},${site.ry}`;
   const hit = byKey.get(key);
@@ -57,12 +66,15 @@ function planHarbour(land: Terrain, site: SiteLayout, key: string): Harbour | nu
   // The nearest water, looking out from the place's edge in every direction.
   let bestR = Infinity;
   let bestA = 0;
+  const coastal = !!CONTENT.sites[site.kind]?.shore;
   for (let k = 0; k < 32; k++) {
     const a = (k / 32) * Math.PI * 2;
     // A river running through the place itself is not a shore: look past it to dry land first.
     let dry = false;
     for (let r = site.radius; r < site.radius + H.reach && r < bestR; r += 4) {
-      const wetHere = !Number.isNaN(land.waterLevelAt(site.cx + Math.cos(a) * r, site.cy + Math.sin(a) * r));
+      // (A place of the coast looks for the sea, not for some beck behind it.)
+      const lvl = land.waterLevelAt(site.cx + Math.cos(a) * r, site.cy + Math.sin(a) * r);
+      const wetHere = coastal ? lvl === 0 : !Number.isNaN(lvl);
       if (!wetHere) dry = true;
       if (wetHere && dry) {
         bestR = r;
@@ -108,23 +120,26 @@ function planHarbour(land: Terrain, site: SiteLayout, key: string): Harbour | nu
     let reach = 0;
     while (reach < len && cellWet(firstWet + sign * reach, lc) && cellWet(firstWet + sign * reach, l0) && cellWet(firstWet + sign * reach, l0 + W - 1)) reach++;
     if (reach < 6) continue;
-    const shoreIn = firstWet - sign * 2;
     const farEnd = firstWet + sign * (reach - 1);
+    // The shore must meet the foot of the ramp: a pier is not built under a cliff or off a steep beach. A high bank (a
+    // river through a town) raises the deck a metre or two to meet it; off a shelving beach it starts further up the sand.
+    let foot: { shoreIn: number; top: number } | null = null;
+    for (let back = 2; back <= 14 && !foot; back++) {
+      const shoreIn = firstWet - sign * back;
+      const base = deckTop(wet, { axis }, Math.min(shoreIn, farEnd), Math.max(shoreIn, farEnd), lc);
+      const landing = (q: number): number => wet.groundAt(axis === 'x' ? q : lc + 0.5, axis === 'x' ? lc + 0.5 : q);
+      const outer = sign > 0 ? shoreIn - 1 : shoreIn + 2;
+      const fits = (top: number): boolean => {
+        if (top - 1 - landing(outer) > 0.35) return false;
+        for (let u = 0; u <= 1; u += 0.25) if (landing(outer + sign * u) - (top - 1 + u) > 0.4) return false;
+        return true;
+      };
+      for (let top = base; top <= base + 2 && !foot; top++) if (fits(top)) foot = { shoreIn, top };
+    }
+    if (!foot) continue;
+    const { shoreIn, top } = foot;
     const c0 = sign > 0 ? shoreIn : farEnd;
     const c1 = sign > 0 ? farEnd : shoreIn;
-    const base = deckTop(wet, { axis }, Math.min(c0, c1), Math.max(c0, c1), lc);
-    // The shore must meet the foot of the ramp: a pier is not built under a cliff or off a steep beach. A high bank (a
-    // river through a town) raises the deck a metre or two to meet it.
-    const landing = (q: number): number => wet.groundAt(axis === 'x' ? q : lc + 0.5, axis === 'x' ? lc + 0.5 : q);
-    const outer = sign > 0 ? shoreIn - 1 : shoreIn + 2;
-    const fits = (top: number): boolean => {
-      if (top - 1 - landing(outer) > 0.35) return false;
-      for (let u = 0; u <= 1; u += 0.25) if (landing(outer + sign * u) - (top - 1 + u) > 0.4) return false;
-      return true;
-    };
-    let top = base;
-    while (top <= base + 2 && !fits(top)) top++;
-    if (top > base + 2) continue;
     spans.push({
       kind: 'pier',
       key: `${key}/pier${n}`,

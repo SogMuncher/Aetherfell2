@@ -104,6 +104,21 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       },
     },
   },
+  fisher: {
+    greeting: ' Mind the nets.',
+    about: 'I fish off the pier when the wind is wrong, and out past the point when it is right.',
+    routine: { morning: ['pier', 'pier', 'home'], afternoon: ['pier', 'square'], evening: ['tavern', 'home', 'pier'] },
+    dress: { features: ['hat'], colors: { tunic: ['#3e5a6a', '#4a5e58', '#5a5a5e', '#6a4a3a'], hat: ['#3a4048', '#5a4a34'] } },
+    stock: [
+      { id: 'herring', count: 5 },
+      { id: 'stockfish', count: 4 },
+      { id: 'fishingRod', count: 1 },
+      { id: 'rope', count: 1 },
+    ],
+    yields: [{ id: 'herring', count: 4 }, { id: 'cod', count: 1 }],
+    tools: ['fishingRod'],
+    trade: { favours: ['food', 'tool'], make: { recipes: ['stockfish'], keep: 3, label: 'Dry fish to order: {what} ({price}c)', price: 2, done: 'On the rack it goes. The wind does the rest.', busy: 'The rack is full. Give it a while.', out: 'No fish to hang. Ask when the boats are in.', broke: 'Fish is cheap, friend, but not that cheap.' } },
+  },
   guard: {
     greeting: ' Keep the peace and we will get along.',
     about: 'I walk the walls and the streets, and I answer for anyone who starts trouble.',

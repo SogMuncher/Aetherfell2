@@ -26,7 +26,7 @@ function check(name: string, ok: boolean, detail = ''): void {
 
 const problems = validateContent(CONTENT);
 check('content validates (water, bridges, harbours)', problems.length === 0, problems.join('; '));
-const SEEDS = [1, 7, 4242, 90210];
+const SEEDS = [1, 7, 4242, 90210, 31337, 2026];
 
 // ---- Rivers and lakes ------------------------------------------------------------------------
 for (const seed of SEEDS) {

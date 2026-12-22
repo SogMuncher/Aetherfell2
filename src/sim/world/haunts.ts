@@ -2,6 +2,7 @@
 import { turnCell, type SimContext } from '../../types';
 import type { House, SiteLayout } from './sites';
 import { houseFor } from './cityParts';
+import type { Span } from './decks';
 import { offPlan, pickGather } from './siteGathers';
 
 /** A place's buildings of each recipe id asked for (worked out once per plan and id: most ids, the dwellings, never are). */
@@ -26,10 +27,10 @@ function openAt(ctx: SimContext, x: number, y: number): boolean {
 
 /**
  * One person's spot for a place word of a routine: 'home', 'square' (somewhere open near the middle),
- * 'edge' (out past the houses), 'field' (in one of its fields) or a building recipe id (a clear cell inside the nearest such building).
+ * 'edge' (out past the houses), 'pier' (out along one of its `piers`, at the side), 'field' (in one of its fields) or a building recipe id (a clear cell inside the nearest such building).
  * Null when the place has none, so the routine skips that word.
  */
-export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home: { x: number; y: number }): { x: number; y: number } | null {
+export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home: { x: number; y: number }, piers: readonly Span[] = []): { x: number; y: number } | null {
   const { rng, state } = ctx;
   const sx = site.square.x + 0.5;
   const sy = site.square.y + 0.5;
@@ -47,6 +48,14 @@ export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home:
       if (offPlan(site, x, y) && (!ctx.tiles.loaded(x, y) || openAt(ctx, x, y))) return { x, y };
     }
     return { x: g.x, y: g.y };
+  }
+  if (word === 'pier') {
+    const p = piers[rng.int(Math.max(1, piers.length))];
+    if (!p) return null;
+    const k = 0.45 + rng.next() * 0.4;
+    const c = p.capHigh ? p.c0 + (p.c1 - p.c0) * k : p.c1 - (p.c1 - p.c0) * k;
+    const l = rng.chance(0.5) ? p.l0 + 0.6 : p.l1 + 0.4;
+    return p.axis === 'x' ? { x: c, y: l } : { x: l, y: c };
   }
   if (word === 'field') {
     // Somewhere in one of its fields, the nearest home first more often than not.

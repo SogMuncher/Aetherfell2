@@ -1,4 +1,5 @@
 // Shapes of the world-wide rules (content/rules.ts): tuning not tied to one definition
+import type { FishingRules } from '../fish';
 import type { GroupRules } from '../groups';
 import type { AfterRules, LawRules, PlaceRules } from '../places';
 import type { DamageKind, Effect } from '../effects';
@@ -169,6 +170,7 @@ export interface RulesDef {
   current: CurrentRules;
   /** The sea and what sails on it: its swell, and how well a sail draws by the angle (degrees) between the bow and where the wind comes from. */
   sea: { swell: SwellRules; drive: readonly (readonly [number, number])[] };
+  fishing: FishingRules;
   /** Rules every item follows, whatever it is. */
   items: ItemRules;
   /**

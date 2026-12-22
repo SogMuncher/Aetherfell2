@@ -36,6 +36,8 @@ export type SimEvent =
   | { type: 'runeLearned'; player: number; rune: RuneId }
   | { type: 'doorToggled'; x: number; y: number; open: boolean }
   | { type: 'doorJammed'; x: number; y: number }
+  /** A fishing line at work (sim/ecology/angling.ts): cast, a bite, struck, straining, parted, thrown off, landed. */
+  | { type: 'line'; entity: number; what: 'cast' | 'bite' | 'strike' | 'creak' | 'part' | 'loose' | 'land'; x: number; y: number; z: number }
   | { type: 'thrown'; entity: number; x: number; y: number }
   /** A launcher let go (a bowstring's snap): `power` 0..1 how far it was drawn, `ammo` whether anything flew. */
   | { type: 'loose'; entity: number; x: number; y: number; z: number; power: number; ammo: boolean }

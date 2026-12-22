@@ -2,6 +2,7 @@
 import type { ScoreRules } from './scores';
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
 import type { CrewPostDef } from './crew';
+import type { FishDef } from './fish';
 import type { PlaceEventDef } from './places';
 import type { GuildDef, QuestDef } from './defs/quests';
 import type { GroupDef, JourneyDef } from './groups';
@@ -64,6 +65,8 @@ export interface Content {
   /** World-wide generation choices (land shape, moisture, roads, far colours). */
   world: WorldGenDef;
   things: Readonly<Record<ThingId, ThingDef>>;
+  /** What swims in the sea, rivers and lakes, by the item it is once caught (content/fish.ts). */
+  fish: Readonly<Record<ItemId, FishDef>>;
   items: Readonly<Record<ItemId, ItemDef>>;
   runes: Readonly<Record<RuneId, RuneDef>>;
   /** Runes every traveller knows from the start. */

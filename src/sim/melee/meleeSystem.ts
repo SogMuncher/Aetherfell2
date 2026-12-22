@@ -1,4 +1,4 @@
-import type { Entity, Handling, SimContext, SimSystem, SwingState, WeaponStats } from '../../types';
+import type { Entity, Handling, ItemDef, SimContext, SimSystem, SwingState, WeaponStats } from '../../types';
 import { actorHandling, aimAngle, burdenCost, chargeTicks, dirAngle, dragAngle, lookDrag, feelAt, isDisabled, itemDef, nearestDir, rowAt, thingDef, weaponStats } from '../../content';
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld } from './meleeSurface';
@@ -7,6 +7,9 @@ import { looseFrom } from './meleeShoot';
 
 /** How hard a shove of weight 1 pushes, in m/s (the weapon's own push and the swing's knock scale it). */
 const KNOCK = 2.2;
+
+/** Held things the attack button works rather than swings. */
+const worked = (d: ItemDef | undefined): boolean => !!(d?.places ?? d?.rod);
 
 /**
  * Swings, from the first press to the last tick of recovery.
@@ -103,8 +106,8 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
     if (!a.swing && !a.charge && !disabled) {
       if (p) {
         const queued = p.attackQueued !== undefined && state.tick - p.attackQueued <= ch.buffer;
-        // A building piece in hand is placed by the click (sim/rpg/pieces), not swung.
-        if ((pressed || queued) && a.holding === null && !guard && !itemDef(content, a.weapon ?? '')?.places && (a.sheet.stamina >= ch.begin || p.cheats?.endless)) {
+        // A building piece in hand is placed by the click (sim/rpg/pieces), a rod casts by it (sim/ecology/angling): neither is swung.
+        if ((pressed || queued) && a.holding === null && !guard && !worked(itemDef(content, a.weapon ?? '')) && (a.sheet.stamina >= ch.begin || p.cheats?.endless)) {
           const look = !pressed || chain > 0 ? (p.attackLook ?? { yaw: p.input.yaw, pitch: p.input.pitch }) : { yaw: p.input.yaw, pitch: p.input.pitch };
           delete p.attackQueued;
           delete p.attackLook;

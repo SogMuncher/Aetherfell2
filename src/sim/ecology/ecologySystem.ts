@@ -3,6 +3,8 @@ import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
 import { biomeShare, biomeTop, feelingOf, hash3, isDark, isFollower, seasonOf, soakAt, sway as swayFeeling, thingDef } from '../../content';
 import { liveNeeds } from './needs';
 import { startle } from './startle';
+import { angle } from './angling';
+import { showShoals } from '../shoals';
 import { getAway } from '../rivalKeep';
 import { herdLeft, herdTake, isHerd } from '../herds';
 
@@ -65,6 +67,8 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
   }
   personalFeelings(ctx);
   startle(ctx);
+  angle(ctx);
+  showShoals(ctx);
   liveNeeds(ctx);
   // Hitting someone who can talk sours their whole faction a little.
   for (const e of ctx.query.lively()) {

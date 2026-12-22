@@ -5,6 +5,7 @@ import { impacts, shotMagic } from './impacts';
 import { separateBodies } from './separate';
 import { drift, stirWater } from '../splash';
 import { slideAt } from '../footing';
+import { seaLift } from '../swell';
 
 export const MAX_STEP = 0.55;
 /** Knockback left after each tick (it fades in about a third of a second). */
@@ -58,7 +59,8 @@ function standsOnWater(info: TileInfo): boolean {
 }
 
 /** Ground you rest on here: terrain, ice, or the water surface (you wade and swim instead of sinking). */
-function floorAt(tiles: ReadonlyTiles, e: Entity, d: ThingDef): number {
+function floorAt(ctx: SimContext, e: Entity, d: ThingDef): number {
+  const { tiles } = ctx;
   const g = tiles.ground(e.pos.x, e.pos.y);
   // The surface of the water here: sea level, or the height of the river or lake (a bridge or ice rests on it too).
   const lvl = tiles.waterLevel(e.pos.x, e.pos.y);
@@ -67,7 +69,7 @@ function floorAt(tiles: ReadonlyTiles, e: Entity, d: ThingDef): number {
   if (d.body.sinks) return g;
   // Bodies float with their head above water; small things bob on the surface.
   const float = d.actor ? -Math.min(1.1, d.body.height * 0.62) : -0.1;
-  return Math.max(g, lvl + float);
+  return Math.max(g, lvl + float + (lvl === 0 ? seaLift(ctx, e.pos.x, e.pos.y) : 0));
 }
 
 /** Highest floor of the 3D layer under a body's footprint that it can reach (at or below its feet plus a step). */
@@ -88,8 +90,9 @@ function headAt(tiles: ReadonlyTiles, e: Entity, h: number, x: number, y: number
 }
 
 /** Floor under a body: the ground, the top of a tree, rock or wall, or a floor, stair or roof of the 3D layer. */
-function floorUnder(tiles: ReadonlyTiles, vol: ReadonlyVolume, e: Entity, d: ThingDef): number {
-  const base = floorAt(tiles, e, d);
+function floorUnder(ctx: SimContext, vol: ReadonlyVolume, e: Entity, d: ThingDef): number {
+  const { tiles } = ctx;
+  const base = floorAt(ctx, e, d);
   const top = topAt(tiles, e.pos.x, e.pos.y, d.body.radius);
   const ground = top > base && top <= e.z + MAX_STEP ? top : base;
   const up = volumeFloor(vol, e.pos.x, e.pos.y, d.body.radius * 0.8, e.z + MAX_STEP);
@@ -236,7 +239,7 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
     e.z = e.prevZ = vol.standAt(e.pos.x, e.pos.y, e.z, h);
     e.vz = 0;
   }
-  const floor0 = floorUnder(tiles, vol, e, d);
+  const floor0 = floorUnder(ctx, vol, e, d);
   const onGround0 = e.z <= floor0 + 0.05;
   const r = d.body.radius;
   // Solid things only block below their top; walkers and gliders can step up a little onto them (a flyer in the air steps on nothing).
@@ -278,7 +281,7 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
 
   if (e.stuck) return impacts(ctx, e, d, struck, speed0, thrower);
   // Vertical. Gliders sink slowly; the player system sets their fall speed.
-  const floor = floorUnder(tiles, vol, e, d);
+  const floor = floorUnder(ctx, vol, e, d);
   // Gliders, climbers (on a chain), flying creatures and flyers (a debug cheat) steer their own climb and fall.
   if (!e.player?.gliding && !e.player?.climbing && !e.crew?.climb && !e.crew?.down && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * dt;
   const z0 = e.z;

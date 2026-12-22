@@ -1,4 +1,5 @@
 import type { RulesDef } from '../types';
+import { FISHING } from './fish';
 
 /**
  * World-wide rules that are not one definition: how bodies react to heat, water and cold, how
@@ -171,6 +172,7 @@ export const RULES: RulesDef = {
     swell: { base: 0.05, wind: 0.045, storm: 1.2, shore: 6, waves: [38, 27, 19, 32, 23, 42, 17, 29] },
     drive: [[0, -0.12], [40, 0], [60, 0.6], [90, 0.92], [120, 1], [150, 0.93], [180, 0.8]],
   },
+  fishing: FISHING,
   sites: { fill: 180, keep: 280, stage: 360, gather: 70, warm: 1000 },
   chunks: { keep: 7, ahead: 4, rows: 32, lead: 4 },
   riding: { trot: 0.55, gallop: 1, tire: 24, skill: 0.08, keep: 6, reach: 2.8, xp: 0.4, eye: 0.72 },

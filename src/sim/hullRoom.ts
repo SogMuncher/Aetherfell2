@@ -85,7 +85,8 @@ export function berthAt(ctx: SimContext, post: { pos: Vec2; angle: number }, hea
   const side = turnTo(heading - (out + Math.PI / 2));
   const yaw = turnTo(out + Math.PI / 2 + (Math.abs(side) > Math.PI / 2 ? Math.PI : 0));
   const [ax, ay] = [Math.cos(yaw), Math.sin(yaw)];
-  const half = (f.keel[2] - f.keel[0]) / 2 - 1;
+  // The ladder by the post always comes down amidships, never over a narrow bow or past an end.
+  const half = Math.max(0, (f.keel[2] - f.keel[0]) * 0.2 - 1.2);
   const off = GAP + (f.keel[3] - f.keel[1]) / 2;
   const want = Math.max(-half, Math.min(half, (from.x - post.pos.x) * ax + (from.y - post.pos.y) * ay));
   for (const k of [1, 0.5, 0, -0.5, -1]) {

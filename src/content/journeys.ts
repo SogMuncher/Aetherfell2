@@ -1,7 +1,7 @@
 // What travelling groups set out to do (trade, haul, delve, prowl, raid, plunder, rest…), each easing some of their needs
 import type { JourneyDef } from '../types';
 
-const TOWNS = ['village', 'hamlet', 'city', 'megacity'] as const;
+const TOWNS = ['village', 'haven', 'hamlet', 'city', 'megacity'] as const;
 /** What traders bring to sell: wares the towns' racks keep and stores want. */
 const WARES = ['ironBar', 'bronzeBar', 'leather', 'cloth', 'spicedCider', 'antidote', 'aetherCrystal'] as const;
 /** What carts haul between towns (out of the home town's stores: food from the farms first). */
@@ -15,7 +15,7 @@ export const JOURNEYS: Record<string, JourneyDef> = {
   /** Carry goods to a town's market: coin in, stores filled. */
   trade: { to: 'place', apart: 1, sites: TOWNS, land: true, draw: true, cargo: { goods: WARES, stacks: [2, 4], count: [2, 5] }, buys: ['bread'], off: 1.15, ashore: ['hand', 'cook', 'navigator'], stay: [2, 5], eases: { coin: 0.8, stores: 0.4 }, risk: 0.01, note: 'skyTrade', told: 'The {name} is flying for {place} with a full hold. Traders, they are.' },
   /** Buy food and aether at a farm or small village. */
-  resupply: { to: 'place', apart: 1, sites: ['farmstead', 'hamlet', 'village'], land: true, buys: ['bread', 'grain'], off: 1.2, ashore: ['hand'], stay: [1, 3], eases: { stores: 0.9 }, risk: 0.01, note: 'skyResupply', told: 'The {name} is putting in at {place} for food and aether.' },
+  resupply: { to: 'place', apart: 1, sites: ['farmstead', 'hamlet', 'village', 'haven'], land: true, buys: ['bread', 'grain'], off: 1.2, ashore: ['hand'], stay: [1, 3], eases: { stores: 0.9 }, risk: 0.01, note: 'skyResupply', told: 'The {name} is putting in at {place} for food and aether.' },
   /** Delve a ruin, stone ring, old tower or fen for what lies there: glory, and something to sell. */
   delve: { to: 'place', sites: ['ruin', 'stones', 'watchtower', 'fen'], land: true, off: 1.3, ashore: ['lookout', 'navigator', 'hand'], stay: [3, 7], eases: { glory: 0.9, coin: 0.3 }, risk: 0.08, told: 'Adventurers on the {name} have gone after whatever lies at {place}.' },
   /** Hunt a trader's ship on its way and take what it carries. */

@@ -9,6 +9,8 @@ function keyOf(ctx: SimContext, thing: ThingId, x: number, y: number, realm: Rea
 
 /** How many a full stretch holds: the most that ever hang about a traveller at once, `per` times over. */
 function fullOf(ctx: SimContext, thing: ThingId, realm: RealmId): number {
+  const school = ctx.content.fish[thing];
+  if (school) return realm === 'overworld' ? school.stock : 0;
   let most = 0;
   for (const h of ctx.content.habitats as readonly HabitatDef[]) if (h.thing === thing && (h.realm ?? 'overworld') === realm) most = Math.max(most, h.day, h.night);
   return most * ctx.content.rules.herds.per;

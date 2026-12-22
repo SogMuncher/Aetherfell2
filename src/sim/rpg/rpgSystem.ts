@@ -150,8 +150,9 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
     if (def.glide && Object.values(e.worn ?? {}).includes(id)) ctx.emit({ type: 'notice', player: e.id, text: 'Jump, then hold Space in the air to open the glider. Fires below lift you.' });
     return;
   }
-  if (def.weapon || def.places) {
+  if (def.weapon || def.places || def.rod) {
     hold(ctx, e, id);
+    if (def.rod) ctx.emit({ type: 'notice', player: e.id, text: 'Hold and let go to cast. Pull when the float goes under; haul when it tires, give line when it runs.' });
     if (def.places) ctx.emit({ type: 'notice', player: e.id, text: 'Look where it goes and click to place it. T turns it, R puts it away.' });
     return;
   }

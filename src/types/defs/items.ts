@@ -2,6 +2,7 @@ import type { ArmourStats } from '../gear';
 import type { Surface, Vec3 } from '../art';
 import type { FlightDef, HeldLightDef, WeaponStats } from './things';
 import type { Effect } from '../effects';
+import type { RodDef } from '../fish';
 import type { ItemId, MaterialId, RuneId, ThingId } from './ids';
 
 
@@ -125,6 +126,8 @@ export interface ItemDef {
   calls?: ThingId;
   /** What it works as when gathering or making (an axe 'chop', a pick 'quarry', a knife 'cut', a shovel 'dig'). */
   tool?: string;
+  /** A fishing rod: held, the attack button casts, strikes and hauls. */
+  rod?: RodDef;
   /** Families it counts for in recipes ('hide', 'meat'). */
   tags?: readonly string[];
   /** A building piece: held in the hands it is placed where you aim with a click, as this recipe makes it (content/pieces.ts). */

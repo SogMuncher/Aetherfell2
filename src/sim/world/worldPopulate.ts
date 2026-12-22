@@ -2,6 +2,7 @@ import { addItem, packKey, type Entity, type Location, type PassageRef, type Str
 import type { House, SiteLayout } from './sites';
 import { composeName, cropRipe, fillText, hash3, thingDef } from '../../content';
 import { tileCode } from '../../content/tiles';
+import { portOfSite } from './crossings';
 import { hauntSpot } from './haunts';
 import { featureRoll } from './siteKinds';
 
@@ -311,7 +312,7 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
   const haunts: Record<string, { x: number; y: number }> = { home };
   const words = new Set([...Object.values(job?.routine ?? {}), ...Object.values(ctx.content.rules.routine)].flat());
   for (const w of words) {
-    const spot = hauntSpot(ctx, site, w, home);
+    const spot = hauntSpot(ctx, site, w, home, portOfSite(ctx.state.seed, site)?.spans);
     if (spot) haunts[w] = spot;
   }
   const stock = (job?.stock ?? []).map((st) => ({ ...st }));

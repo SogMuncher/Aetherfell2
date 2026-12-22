@@ -20,6 +20,8 @@ export const WORLD: WorldGenDef = {
     { noise: 'ridge', salt: 70, scale: 640, octaves: 5, centre: 0, amount: 300, mask: { salt: 90, scale: 1500, octaves: 3, from: 0.5, to: 0.72 } },
     // Rocky tors on high ground.
     { noise: 'ridge', salt: 150, scale: 80, octaves: 2, centre: 0.3, amount: 10, nearOnly: 3, mask: { field: 'land', from: 70, to: 110 } },
+    // Islands out at sea: knolls and long ridges that rise off the deep bed, thick in some waters and none in others.
+    { noise: 'fbm', salt: 170, scale: 300, octaves: 4, centre: 0, amount: 190, mask: [{ field: 'land', from: -12, to: -34 }, { salt: 180, scale: 520, octaves: 3, from: 0.52, to: 0.72 }] },
     // Small bumps you feel underfoot (close up only).
     { noise: 'fbm', salt: 33, scale: 24, octaves: 2, centre: 0.5, amount: 2.2, nearOnly: 5 },
   ],
@@ -84,13 +86,13 @@ export const WORLD: WorldGenDef = {
     span: 34,
     approach: { flat: 3, blend: 6 },
     harbour: {
-      sites: ['megacity', 'city', 'village'],
+      sites: ['megacity', 'city', 'village', 'haven'],
       reach: 150,
       pier: { deck: 'woodFloor', rail: 'fence', post: 'post', pier: 'post', newel: 'postCorner', length: [10, 20], width: 3 },
       quay: 'cobble',
       piers: [1, 3],
       channel: { depth: 2.6, width: 18, far: 420 },
-      boats: { taken: 0.8, kinds: { village: [['rowboat', 3], ['smack', 2]], city: [['rowboat', 2], ['smack', 3], ['seaCog', 1]], megacity: [['rowboat', 1], ['smack', 3], ['seaCog', 2]] } },
+      boats: { taken: 0.8, kinds: { haven: [['rowboat', 3], ['smack', 4]], village: [['rowboat', 3], ['smack', 2]], city: [['rowboat', 2], ['smack', 3], ['seaCog', 1]], megacity: [['rowboat', 1], ['smack', 3], ['seaCog', 2]] } },
     },
   },
   far: { rock: [122, 118, 110], steep: 0.78, snow: [228, 234, 244], road: [128, 108, 76] },

@@ -18,6 +18,7 @@ import { ITEM_GOODS_ART } from './itemGoodsArt';
 import { ITEM_RAW_ART } from './itemRawArt';
 import { ITEM_WEAPON_ART } from './itemWeaponArt';
 import { ITEM_WORN_ART } from './itemWornArt';
+import { FISH, FISH_ART, FISH_ITEMS, FISH_RECIPES, FISH_THINGS } from './fish';
 import { GEAR } from './gear';
 import { HUD, UI_LOOK } from './hud';
 import { ITEMS } from './items';
@@ -107,8 +108,9 @@ export { actorHandling, chargeTicks, feelAt, handlingOf, thrownDamage, tunedValu
 export { aimAngle, blendShape, dirAngle, dirBlend, dragAngle, dragLook, lookDrag, nearestDir, rowAt, thrustShare, valueAt, wrapAngle } from './swingAngle';
 
 /** Every definition in the game, in one object. */
-const ALL_RECIPES = { ...RECIPES, ...TRAVEL_RECIPES, ...gearRecipes(GEAR) };
-const ALL_THINGS = { ...THINGS, ...TOWN_THINGS, ...MADE_THINGS, ...STATION_THINGS };
+const ALL_RECIPES = { ...RECIPES, ...TRAVEL_RECIPES, ...FISH_RECIPES, ...gearRecipes(GEAR) };
+const ALL_THINGS = { ...THINGS, ...TOWN_THINGS, ...MADE_THINGS, ...STATION_THINGS, ...FISH_THINGS };
+const ALL_ITEMS = { ...ITEMS, ...FISH_ITEMS };
 
 export const CONTENT: Content = {
   materials: MATERIALS,
@@ -119,7 +121,7 @@ export const CONTENT: Content = {
   biomes: BIOMES,
   world: WORLD,
   things: ALL_THINGS,
-  items: { ...ITEMS, ...recipeNotes(ALL_RECIPES), ...pieceItems(ALL_RECIPES, { items: ITEMS, tiles: TILES, things: ALL_THINGS, materials: MATERIALS }) },
+  items: { ...ALL_ITEMS, ...recipeNotes(ALL_RECIPES), ...pieceItems(ALL_RECIPES, { items: ALL_ITEMS, tiles: TILES, things: ALL_THINGS, materials: MATERIALS }) },
   runes: RUNES,
   startingRunes: STARTING_RUNES,
   runeOrder: RUNE_ORDER,
@@ -138,6 +140,7 @@ export const CONTENT: Content = {
   sites: SITES,
   structures: STRUCTURES,
   recipes: ALL_RECIPES,
+  fish: FISH,
   craftGroups: CRAFT_GROUPS,
   roles: { ...ROLES, ...TOWN_ROLES },
   needs: NEEDS,
@@ -151,7 +154,7 @@ export const CONTENT: Content = {
   making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...BOAT_PROPS, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...BOAT_PROPS, ...FISH_ART, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,

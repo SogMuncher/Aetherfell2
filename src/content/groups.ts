@@ -13,7 +13,7 @@ export const GROUPS: Record<string, GroupDef> = {
     names: ['Gilded Gull', 'Patient Mare', 'Saltwind', 'Copper Kettle', 'Long Ledger', 'Morning Bale', 'Second Chance', 'Weigher\'s Luck'],
   },
   adventurers: {
-    way: 'sky', member: 'adventurer', count: 2, homes: ['village', 'hamlet', 'city'], out: [40, 40], renew: 6,
+    way: 'sky', member: 'adventurer', count: 2, homes: ['village', 'haven', 'hamlet', 'city'], out: [40, 40], renew: 6,
     ship: { thing: 'skySkiff', posts: ['helm', 'lookout', 'navigator', 'hand'], rest: 'hammock', clouds: 0.35 },
     needs: { glory: 0.1, coin: 0.04, rest: 0.05 }, journeys: ['delve', 'trade', 'home'],
     names: ['Lantern Company', 'the Far Seekers', 'Brass Oath', 'the Wayward Five', 'Ember Band', 'the Last Map'],
@@ -32,7 +32,7 @@ export const GROUPS: Record<string, GroupDef> = {
   },
   /** Someone who got away from a traveller: one person, with a camp of their own (sim/rivalKeep.ts makes them; none roam otherwise). */
   loner: {
-    way: 'ground', member: 'raider', light: 'torch', writ: 'scrawl', lone: true, count: 0, pace: 1.6, homes: ['village', 'hamlet', 'farmstead', 'city', 'megacity'], out: [100, 200], renew: 0,
+    way: 'ground', member: 'raider', light: 'torch', writ: 'scrawl', lone: true, count: 0, pace: 1.6, homes: ['village', 'haven', 'hamlet', 'farmstead', 'city', 'megacity'], out: [100, 200], renew: 0,
     pitch: [{ thing: 'campfire', at: [0, 0] }],
     needs: { rest: 0.02, word: 0.02, coin: 0.02, grudge: 0, ready: 0 }, journeys: ['lieLow', 'arm', 'askAfter', 'settle', 'drift'],
     names: [],
@@ -44,7 +44,7 @@ export const GROUPS: Record<string, GroupDef> = {
     names: ['Orrin\'s train', 'the Saltway carts', 'the Brightwater wagons', 'Hale and Daughters', 'the Mill Road carts'],
   },
   pilgrims: {
-    way: 'ground', winters: 0.14, member: 'villager', light: 'torch', count: 2, size: [3, 6], pace: 0.7, homes: ['village', 'hamlet', 'city'], out: [80, 160], renew: 48,
+    way: 'ground', winters: 0.14, member: 'villager', light: 'torch', count: 2, size: [3, 6], pace: 0.7, homes: ['village', 'haven', 'hamlet', 'city'], out: [80, 160], renew: 48,
     pitch: [{ thing: 'campfire', at: [0, 0] }],
     needs: { faith: 0.02, rest: 0.015 }, journeys: ['pilgrimage', 'halt'],
     names: ['the Grey Walkers', 'the Stone Seekers', 'the Lantern Pilgrims', 'the Barefoot Brothers', 'the Quiet Road'],
