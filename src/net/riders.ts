@@ -47,9 +47,24 @@ export function sentPlace(e: Entity, crafts: ReadonlyMap<number, Entity>): Place
   return { x: snap(dx * c + dy * n), y: snap(dy * c - dx * n), z: snap(e.z - s.z), angle: snap(e.angle - s.angle) };
 }
 
+/** To a millimetre (or a thousandth of a turn): nobody sees finer, and a dozen idle digits a number are most of what a beast on the move would cost. */
+const fine = (v: number): number => Math.round(v * 1000) / 1000;
+
+/** A mover's place and pace, told no finer than it shows. Travellers go as they are: their own games carry on from them. */
+function trimmed(e: Entity): Entity {
+  if (e.player || (!e.actor && !e.craft)) return e;
+  const status: Entity['status'] = {};
+  for (const [k, v] of Object.entries(e.status) as [keyof Entity['status'], number][]) status[k] = Math.ceil(v * 100) / 100;
+  return {
+    ...e, pos: { x: fine(e.pos.x), y: fine(e.pos.y) }, z: fine(e.z), angle: fine(e.angle), vel: { x: fine(e.vel.x), y: fine(e.vel.y) }, vz: fine(e.vz), status,
+    ...(e.craft ? { craft: { ...e.craft, vel: { x: fine(e.craft.vel.x), y: fine(e.craft.vel.y) }, vz: fine(e.craft.vz), prevYaw: fine(e.craft.prevYaw) } } : {}),
+  };
+}
+
 /** The thing as a friend is sent it (the same object when it travels as it is). A rope's top is worked out at the friend's end. */
-export function asSent(e: Entity, crafts: ReadonlyMap<number, Entity>): Entity {
-  const p = sentPlace(e, crafts);
+export function asSent(thing: Entity, crafts: ReadonlyMap<number, Entity>): Entity {
+  const e = trimmed(thing);
+  const p = sentPlace(thing, crafts);
   const t = e.tether?.top ? { ...e.tether, top: undefined } : e.tether;
   if (!p) return t === e.tether ? e : { ...e, tether: t };
   return { ...e, pos: { x: p.x, y: p.y }, z: p.z, angle: p.angle, tether: t };
