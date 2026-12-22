@@ -1,7 +1,7 @@
 // UI size: scales the whole #ui layer, and turns page (pointer) coordinates into the layer's own CSS pixels.
 
 /** Fired on window when the size changes, so placed pieces can keep themselves on screen. */
-export const UI_SCALE_EVENT = 'aetherfell2-ui-scale';
+export const UI_SCALE_EVENT = 'no-grave-ui-scale';
 
 let scale = 1;
 let pending: number | null = null;

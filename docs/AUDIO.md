@@ -30,7 +30,7 @@
   a second channel plays its lows from the true spot at the level that passes the wall (`SURFACES.through` per half
   metre). Results kept 0.5 s per source/listener cell. Prio: steps 0.5, ambience 0.6,
   hits/deaths 1.3, voices 1.4-1.5. One-shot source budget: past 160 only sounds that matter start, 320 hard cap.
-  Console `aetherfellMusic.sounds()`.
+  Console `gameMusic.sounds()`.
 - Traced room sound (`acoustics.ts`): 48 rays from the head over a sphere, 120 a second round-robin (all at once after a
   jump), each bouncing 3 times off ground and 3D cells; each surface soaks lows/highs by its material's sound class
   (`SURFACES` data, + `clutter`). Rays that get out = open air (below the world, far rock). Gives enclosure, mean free
@@ -130,7 +130,7 @@
   Stingers pick among `forms` too.
 - Mix: sliders are squared (perceptual). Music volume sits after its glue compressor (`mixer.vol`); music trim 0.4 under
   the effects; the master limiter (-8 dB) is a safety net only. Reverb sends settle to exactly 0 (`mixer.settle`) so an unused hall rests. Speech and creature voices were raised to sit above music.
-- Console: `aetherfellMusic.status()`, `.cue('parry')`.
+- Console: `gameMusic.status()`, `.cue('parry')`.
 
 ## Add / change
 - New mood: one entry in a styles table (affinity + energy from signals). New instrument: a patch + `INSTRUMENTS` entry.

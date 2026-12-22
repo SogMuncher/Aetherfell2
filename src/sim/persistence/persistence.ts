@@ -280,7 +280,7 @@ export function loadVolume(v: Volume, bricks: VolumeBrickData[] | undefined): Vo
   return v;
 }
 
-/** The browser key of save slot `n` (slot 1 keeps the old key); its backup is the same key with `.backup`. */
+/** The browser key of save slot `n` (slot 1 keeps the old key); its backup is the same key with `.backup`. Every stored name keeps the game's old title, or worlds and settings already saved would be lost. */
 export function saveKey(n: number): string {
   return n <= 1 ? 'aetherfell2.save' : `aetherfell2.save.${n}`;
 }

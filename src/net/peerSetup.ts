@@ -1,6 +1,7 @@
 // PeerJS setup for co-op: signalling server choice, host codes, this browser's lasting friend id, plain words for network problems
 import type { PeerOptions } from 'peerjs';
 
+/** The game's old title: a friend on an older copy still reaches the host and is told the copies differ. */
 export const PREFIX = 'aetherfell2-';
 
 /**

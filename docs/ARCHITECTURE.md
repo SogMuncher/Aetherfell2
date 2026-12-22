@@ -1,4 +1,4 @@
-# Aetherfell 2 — how the modules split and talk
+# No Grave but the Road — how the modules split and talk
 
 `CLAUDE.md` holds the hard rules; this file is the plan for growing the game without special cases.
 Details live in the other docs (see the table in `CLAUDE.md`).
