@@ -1,3 +1,4 @@
+import type { MassDef } from './defs/mass';
 /** Which material (a tile id) plays each part of a building; one is picked per building. */
 export interface StructureMaterials {
   wall: readonly string[];
@@ -19,7 +20,9 @@ export type RoofKind = 'gable' | 'hip' | 'flat';
  */
 export interface StructureDef {
   name: string;
-  form: 'house' | 'arch' | 'wall' | 'passage';
+  form: 'house' | 'arch' | 'wall' | 'passage' | 'mass';
+  /** Mass form (a wonder: far too big for the rest): its parts. It is planned and raised in 16 m squares, each its own `PlannedStructure`. */
+  mass?: MassDef;
   /** Footprint ranges, door side being the front. */
   width: readonly [number, number];
   depth: readonly [number, number];
@@ -153,6 +156,8 @@ export interface StructureSite {
   ground?: (x: number, y: number) => number;
   /** Width and depth to use instead of drawing them (so a layout can know the footprint beforehand). */
   size?: readonly [number, number];
+  /** Mass form: the wonder's middle and seed; this is only one 16 m square of it. */
+  of?: MassRef;
   /** A passage: which end opens (default the mouth, 'top'); the other is sealed. */
   open?: 'top' | 'bottom';
 }
@@ -209,6 +214,17 @@ export interface PlannedStructure {
   fy: number;
   /** Materials that replace its recipe's (the district it stands in), so one recipe looks different by quarter. */
   look?: Partial<StructureMaterials>;
+  /** One square of a mass (a wonder), whose middle is here: it lays no pad and keeps no way off its ground. */
+  mid?: { x: number; y: number };
+}
+
+/** Which wonder a square belongs to: its middle cell and its seed. */
+export interface MassRef {
+  x: number;
+  y: number;
+  seed: number;
+  /** Its heart is gone: it stands without its living parts. */
+  spent?: boolean;
 }
 
 /** Where the door, the way in and the home spot of a house fall in the world, worked out before it is built. */

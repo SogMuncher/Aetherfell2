@@ -1,6 +1,7 @@
 // Lying down to sleep or wait out the hours: each hour gives a bed's own rest (or sleeping rough), a foe or a blow wakes you, and a party all lying down runs the world fast
 import type { AiMode, Entity, SimContext, SimState } from '../types';
 import { dayPart, thingDef } from '../content';
+import { heartsAt } from './hearts';
 
 /** Modes of a brain that is coming for its target (the same a foe in sight shows). */
 const AFTER: ReadonlySet<AiMode> = new Set<AiMode>(['chase', 'attack', 'cast', 'spar', 'run']);
@@ -30,6 +31,9 @@ export function lieDown(ctx: SimContext, e: Entity, bed: number | null): boolean
   const foe = foeNear(ctx, e);
   if (foe) return say(`You cannot rest with ${thingDef(ctx.content, foe.def).name} about.`);
   const { state } = ctx;
+  let lit = '';
+  heartsAt(state, ctx.content, e.pos.x, e.pos.y, (d, hold) => (lit = d.wakeful && hold > 0.5 ? d.wakeful : lit));
+  if (lit) return say(lit);
   p.rest = { bed, since: state.tick, part: dayPart(ctx.content.rules.day, state.weather), hp: e.hp, hour: state.tick + hourTicks(ctx) };
   e.vel.x = 0;
   e.vel.y = 0;

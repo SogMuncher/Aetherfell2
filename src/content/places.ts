@@ -53,5 +53,12 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   cameHome: { safety: 0.02, told: '{by} came home {when}. Says it is over, and sleeps better.' },
   foundDead: { told: '{look} was found dead out past the fields {when}. {by}, somebody said it was.' },
   bandBroken: { safety: 0.08, told: '{by} broke up a raider band out past the fields {when}.' },
+  /** A wonder's heart taken from their land, or set down in it (types/defs/hearts.ts). */
+  lampGone: { safety: -0.15, standing: -0.2, told: 'The Lamp went dark {when}. {by} carried it off. Nobody walks the road after dusk now.' },
+  lampSet: { safety: 0.25, standing: 0.3, told: '{by} set the Lamp over us {when}. No raider will come near. Nobody has slept since, either.' },
+  treeGone: { standing: -0.15, told: 'The great tree dropped its leaves {when}. {by} cut the heart out of it, and the game has gone thin.' },
+  treeSet: { safety: -0.1, standing: 0.3, told: 'Everything has been growing since {by} brought the green heart {when}. The wolves like it here too.' },
+  dreadGone: { safety: 0.05, standing: 0.2, told: 'The beating in the ground stopped {when}. They say {by} carried it away. Good.' },
+  dreadSet: { safety: -0.2, standing: -0.35, told: '{by} left something beating near here {when}. The beasts are gone, it is cold, and things walk at night.' },
   helped: { standing: 0.25, told: '{by} did us a good turn {when}.' },
 };

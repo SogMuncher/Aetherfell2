@@ -18,7 +18,7 @@ export interface ErrandWay {
 
 /** Animals of the land whose own drops hold an item of this kind. */
 function preyFor(c: Content, kind: string): ThingId[] {
-  return c.habitats.filter((h) => !h.realm || h.realm === 'overworld').map((h) => h.thing).filter((t) => (c.loot[c.things[t]?.onDestroy?.loot ?? '']?.entries ?? []).some((en) => c.items[en.item]?.category === kind));
+  return c.habitats.filter((h) => !h.held && (!h.realm || h.realm === 'overworld')).map((h) => h.thing).filter((t) => (c.loot[c.things[t]?.onDestroy?.loot ?? '']?.entries ?? []).some((en) => c.items[en.item]?.category === kind));
 }
 
 /** The way for an errand from `home` in place `loc`, or null when there is none (yet: a road still being worked out is tried again later). */

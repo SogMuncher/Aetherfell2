@@ -56,7 +56,7 @@ export const WORLD: WorldGenDef = {
   },
   // Towns and cities seen from afar: their plans baked into 8 m squares, shown on far ground cells up to 256 m; every
   // place within `reach` m (at the usual view distance; it scales with the setting) is printed in the background, nearest first.
-  places: { sight: 256, cell: 8, paint: 4, reach: 8000 },
+  places: { sight: 256, cell: 8, paint: 4, reach: 8000, wonders: 16000 },
   // Rivers and lakes carve their beds out of the land (sim/world/water.ts); ways cross them on bridges, ports grow piers (sim/world/crossings.ts).
   water: {
     farthest: 256,

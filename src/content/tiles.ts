@@ -1,6 +1,7 @@
 import type { RGB, TileInfo, TileKind, TileLater, TileShape, TextureId, YieldDef } from '../types';
 import { TILE_LEDGER } from './tileCodes';
 import { UNDER_TILES } from './tilesUnder';
+import { WONDER_TILES } from './tilesWonders';
 
 /** One tile as written in content: other tiles are named by string id. */
 export interface TileEntry {
@@ -154,7 +155,7 @@ const BASE: Record<string, TileEntry> = {
   peat: { durability: 16, breaksInto: 'peat', name: 'peat bog', floor: 'peat', material: 'peat', flammability: 0.2, fuel: 255 },
 };
 
-const ALL: Record<string, TileEntry> = { ...BASE, ...UNDER_TILES };
+const ALL: Record<string, TileEntry> = { ...BASE, ...UNDER_TILES, ...WONDER_TILES };
 
 /** What a tile with an unknown code (say, from a retired tile in an old save) behaves like. */
 const DEFAULT_BURNT = 'ash';

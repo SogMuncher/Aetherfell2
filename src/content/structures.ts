@@ -2,6 +2,7 @@
 import type { Furnish, StructureDef } from '../types';
 import { CIVIC_STRUCTURES } from './structuresCivic';
 import { GRAND_STRUCTURES } from './structuresGrand';
+import { WONDER_STRUCTURES } from './wonders';
 
 /**
  * Recipes for buildings in the 3D layer. The builder snaps simple shapes (blocks, slabs, ramps,
@@ -218,6 +219,7 @@ export const STRUCTURES: Record<string, StructureDef> = {
   },
   ...CIVIC_STRUCTURES,
   ...GRAND_STRUCTURES,
+  ...WONDER_STRUCTURES,
 };
 
 /** Picks a size for a recipe from two rolls in 0..1 (so a layout can know the footprint before anything is built). */

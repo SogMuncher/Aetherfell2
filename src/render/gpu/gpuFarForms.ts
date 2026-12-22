@@ -23,16 +23,17 @@ V.push(0, 0, 1, 2, 0, 0, 2, 2, 1, 0, 1, 2, 0, 1, 1, 2, 1, 1, 1, 2, 0, 0, 3, 2);
 export const MESH = new Float32Array(V);
 
 export const VS = `#version 300 es
-uniform mat4 uVP; uniform vec3 uEye; uniform vec2 uShow;
+uniform mat4 uVP; uniform vec3 uEye; uniform vec3 uShow;
 in vec4 aV; in vec4 aA; in vec4 aB; in vec2 aC;
-out vec3 vPos; flat out float fMat; flat out float fRoof; flat out float fKeep;
+out vec3 vPos; flat out float fMat; flat out float fRoof; flat out float fKeep; flat out float fTall;
 void main(){
-  // Nearer than the real cells or past the shapes' reach: dropped (unless drawn whole, not raised yet).
+  // Nearer than the real cells or past the shapes' reach (a wonder's is far longer): dropped (unless drawn whole, not raised yet).
+  float kind = mod(aB.w, 4.0);
+  fTall = kind > 2.25 ? 1.0 : 0.0;
   float d = length(aA.xy + aA.zw * 0.5 - uEye.xy);
-  if (aB.w < 3.5 && (d < uShow.x || d > uShow.y)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  if (aB.w < 3.5 && (d < uShow.x || d > (fTall > 0.5 ? uShow.z : uShow.y))) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   bool alongX = aA.z > aA.w;
   vec2 ext = alongX ? aA.wz : aA.zw;   // across the ridge, along it
-  float kind = mod(aB.w, 4.0);
   fKeep = aB.w > 3.5 ? 1.0 : 0.0;
   float flat_ = kind > 1.5 ? 1.0 : 0.0;
   float top = flat_ > 0.5 ? aB.z : aB.y;
@@ -53,7 +54,7 @@ precision highp float; precision highp int;
 ${SURFACE_SHADER}
 ${SURFACE_OUT}
 uniform vec3 uEye, uFog; uniform float uFogDist; uniform vec2 uFade;
-in vec3 vPos; flat in float fMat; flat in float fRoof; flat in float fKeep; layout(location = 0) out vec4 o;
+in vec3 vPos; flat in float fMat; flat in float fRoof; flat in float fKeep; flat in float fTall; layout(location = 0) out vec4 o;
 void main(){
   // Shows where the real cells have dithered out (the same pattern, the other half); whole where none are raised yet.
   float away = smoothstep(uFade.x, uFade.y, length(vPos.xy - uEye.xy));
@@ -66,7 +67,8 @@ void main(){
   else { float across = abs(n.x) > abs(n.y) ? vPos.y : vPos.x; suv = vec2(across * 16.0, -vPos.z * 16.0); col = surf(int(fMat), true, suv, ivec3(floor(vPos - n * 0.01))); }
   if (n.z > 0.2) col = mix(col, YR_SNOW, 0.95 * yrLie(vPos.xy, surfLand) * smoothstep(0.2, 0.6, n.z));
   surfaceOut(col, n, 1.0, surfShine);
-  float f = min(0.97, 1.0 - exp(-length(vPos - uEye) / uFogDist));
+  // Haze hugs the ground: a wonder stands up out of it, never quite lost.
+  float f = fTall > 0.5 ? min(0.93, 1.0 - exp(-length(vPos - uEye) / (uFogDist * (1.0 + 0.004 * clamp(vPos.z, 0.0, 400.0))))) : min(0.97, 1.0 - exp(-length(vPos - uEye) / uFogDist));
   o = vec4(uFog * f, 1.0);
 }`;
 
@@ -99,14 +101,30 @@ export function pointForms(gl: WebGL2RenderingContext, buf: WebGLBuffer, attrs: 
 }
 
 /** A square of the GPU list: its corner, first building and count, lowest floor and highest roof. */
-export interface FarCell { x: number; y: number; at: number; n: number; z0: number; z1: number }
+export interface FarCell { x: number; y: number; at: number; n: number; z0: number; z1: number; tall: boolean }
+
+/** Is this row a piece of a wonder (farPlaces.ts `MASS_ROOF`), and is it alive? */
+export const isTall = (kind: number): boolean => kind % 4 > 2.25;
+export const isLive = (kind: number): boolean => kind % 4 > 2.6;
 
 export const cellKey = (cx: number, cy: number): number => (cx + 32768) * 65536 + (cy + 32768);
 
 /** Has anything of the building at `forms[i]` been raised in the 3D layer (its middle or a corner, a metre in)? */
-export function raisedAt(vol: ReadonlyVolume, forms: Float32Array, i: number): boolean {
+export function raisedAt(vol: ReadonlyVolume, forms: Float32Array, i: number, seen: Map<number, boolean>): boolean {
+  if (isTall(forms[i + 7] ?? 0)) return squareRaised(vol, Math.floor((forms[i] ?? 0) / 16) * 16, Math.floor((forms[i + 1] ?? 0) / 16) * 16, forms[i + 4] ?? 0, seen);
   const x = forms[i] ?? 0, y = forms[i + 1] ?? 0, fx = forms[i + 2] ?? 0, fy = forms[i + 3] ?? 0, z = (forms[i + 4] ?? 0) + 1;
   if (vol.worldTop(x + fx / 2, y + fy / 2) >= z) return true;
   for (const [a, b] of [[1, 1], [fx - 1, 1], [1, fy - 1], [fx - 1, fy - 1]] as const) if (vol.worldTop(x + a, y + b) >= z) return true;
   return false;
+}
+
+/** A wonder goes up a whole 16 m square at a time: has anything been raised in this one? (`seen`: this look's answers.) */
+function squareRaised(vol: ReadonlyVolume, x: number, y: number, z: number, seen: Map<number, boolean>): boolean {
+  const key = cellKey(x / 16, y / 16);
+  let up = seen.get(key);
+  if (up !== undefined) return up;
+  up = false;
+  for (let b = 1; b < 16 && !up; b += 2) for (let a = 1; a < 16 && !up; a += 2) up = vol.worldTop(x + a, y + b) >= z;
+  seen.set(key, up);
+  return up;
 }

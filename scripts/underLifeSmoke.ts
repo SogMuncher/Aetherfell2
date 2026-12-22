@@ -45,13 +45,14 @@ const flying = (e: Creature): boolean => e.ai.mode === 'fly' || e.ai.mode === 'l
 {
   const { sim, me } = world();
   const { x: X, y: Y } = flatSpot(sim, me);
-  arena(sim, me, X, Y, 30);
+  arena(sim, me, X, Y, 44);
   run(sim, 5);
   place(me, X + 25, Y + 25, sim.tiles.ground(X + 25, Y + 25));
   (CONTENT.habitats as unknown[]).length = 0;
   const g = sim.tiles.ground(X, Y);
   const roofZ = Math.floor(g) + 4;
-  for (let j = -12; j <= 12; j++) for (let i = -12; i <= 12; i++) sim.state.volume.set(X + i, Y + j, roofZ, CUBE, STONE);
+  const R = 40;
+  for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) sim.state.volume.set(X + i, Y + j, roofZ, CUBE, STONE);
   const ctx = spawner(sim);
   const bats = [0, 1, 2, 3].map((k) => {
     const b = creature(ctx.spawn('bat', X - 6 + k * 0.7, Y, { z: g + 1.5, prevZ: g + 1.5 }));
@@ -62,11 +63,14 @@ const flying = (e: Creature): boolean => e.ai.mode === 'fly' || e.ai.mode === 'l
   });
   let high = -Infinity;
   const perches = new Map<number, number>();
-  for (let i = 0; i < 1600 && perches.size < bats.length; i++) {
+  // One that flies out from under it is free to come back to its top, as any bird may.
+  const out = new Set<number>();
+  for (let i = 0; i < 1600 && perches.size + out.size < bats.length; i++) {
     run(sim, 1);
     for (const b of bats) {
-      if (Math.abs(b.pos.x - X) < 11 && Math.abs(b.pos.y - Y) < 11) high = Math.max(high, b.z);
-      if (!b.dead && !flying(b)) perches.set(b.id, b.z);
+      if (Math.abs(b.pos.x - X) < R - 1 && Math.abs(b.pos.y - Y) < R - 1) high = Math.max(high, b.z);
+      if (Math.abs(b.pos.x - X) > R || Math.abs(b.pos.y - Y) > R) out.add(b.id);
+      if (!b.dead && !flying(b) && !out.has(b.id)) perches.set(b.id, b.z);
     }
   }
   check('bats under a roof fly below it', high < roofZ, `highest ${(high - g).toFixed(2)} m up, roof at ${(roofZ - g).toFixed(1)} m`);

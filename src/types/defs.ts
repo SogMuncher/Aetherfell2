@@ -34,6 +34,8 @@ export type { BreakDef, ItemCategory, ItemForm, VesselBody, ItemLook, ItemDef, G
 export type { Delivery, DeliveryType, SpellDef, MoteLook, SpellLook, SpellPart, EssenceLook, LookTweak, EssencePart, FormPart, AugmentPart, RuneDef, RuneRingRules, StatusDef } from './defs/magic';
 export type { BehaviourDef, BehaviourKind, BrainDef, SenseDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';
 export type { RaidDef } from './defs/raids';
+export type { HeartDef } from './defs/hearts';
+export type { MassDef, MassPart, MassPoint, MassSpot, RoundPoint, Copies } from './defs/mass';
 export type { SiteLayoutDef, CompassSide, DistrictDef, DistrictRiver, Landmark, GroundDef, CityLayout, WardDef, NameStyle, SiteDef, StreetStyle, VillageStyle } from './defs/sites';
 export type { QuestDef, QuestGoal, GuildDef } from './defs/quests';
 export type { TradeDef, RoleDef, FactionDef, DayPart, Routine, TalkDef } from './defs/social';

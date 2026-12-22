@@ -10,6 +10,7 @@ import type { CraftDef, StationDef } from '../craft';
 import type { SpeechDef } from './speech';
 import type { PersonMind } from './brains';
 import type { HitchDef, YieldDef } from './recipes';
+import type { HeartDef } from './hearts';
 
 
 /** Which family of sounds a material makes underfoot and when struck. */
@@ -259,6 +260,8 @@ export interface ThingDef {
   /** Effects on whoever jumps while standing on it (a launching plank), pushed away from it. */
   onJump?: Effect[];
   light?: LightDef;
+  /** Where it is, the land turns (sim/hearts.ts): herds, raiders, warmth, sleep, for as far as it stands high. */
+  heart?: HeartDef;
   /** Set in a house, it raises a stack of `tile` cells from a metre over it straight up through every floor and the roof, `above` m over the roof (a hearth's chimney). */
   chimney?: { tile: string; above: number };
   /** A fire that smokes: grey puffs rise from `rise` metres above it (under a roof they leave from the top of what stands over it: a chimney), about `rate` a second, only given off within `seen` m of the eye (default 45; a propeller's trail is seen from far off). `fx` = another burst (content/effects.ts); `pace` = only at full rate once the craft it is fitted to flies this fast (m/s; a propeller's trail); `spread` = from anywhere this many metres around its middle (default 0.15). */

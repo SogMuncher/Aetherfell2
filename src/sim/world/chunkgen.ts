@@ -220,7 +220,7 @@ function builtOn(sites: SiteLayout[], x: number, y: number): boolean {
       const b = h.bounds;
       if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1) return true;
     }
-    if (structuresIn(s, x, y, x, y).length > 0) return true;
+    if (s.layout.shape !== 'mass' && structuresIn(s, x, y, x, y).length > 0) return true;
   }
   return false;
 }
@@ -262,6 +262,11 @@ function stampSites(sites: SiteLayout[], seed: number, x: number, y: number): Ti
         }
         if (d < l.clear) return l.floor;
         return null;
+      }
+      case 'mass': {
+        // Out to a ragged edge its own ground; past that the land's, up to its foot.
+        if (d < l.clear * (0.8 + 0.4 * fbm(seed + 93, x / 22, y / 22, 2))) return l.strew && hash2(seed + 94, x, y) < l.strew.chance ? l.strew.tile : l.floor;
+        break;
       }
       case 'clearing': {
         if (d < l.inner) return l.innerTile;

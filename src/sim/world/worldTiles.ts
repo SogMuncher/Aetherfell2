@@ -5,6 +5,7 @@ import { CONTENT, YEAR } from '../../content';
 import { FILMS, MATTER_STATES } from '../../content/matterStates';
 import { SURFACES } from '../../content/surfaces';
 import { floodAt, lieAt, seasonWarmth, yearIn, yearPhase } from '../../content/yearClock';
+import { heartWarmth } from '../hearts';
 import { SeasonIce } from './seasonIce';
 import { heatUp, landWarmth } from './climate';
 import { chunkRows, emptyChunk } from './chunkgen';
@@ -250,9 +251,9 @@ export class WorldTiles implements TileAccess {
     return l > 0 ? Math.round(255 * l * (SURFACES[floor]?.holds ?? 1)) : 0;
   }
 
-  /** The air's warmth at (x, y), `z` m up: the land's own and the season's. */
+  /** The air's warmth at (x, y), `z` m up: the land's own, the season's and any heart's. */
   private seasonHeat(x: number, y: number, z: number): number {
-    return this.landHeat(x, y, z) + seasonWarmth(this.state.weather);
+    return this.landHeat(x, y, z) + seasonWarmth(this.state.weather) + heartWarmth(this.state, CONTENT, x, y);
   }
   private landHeat(x: number, y: number, z: number): number {
     const cx = Math.floor(x / CS);
