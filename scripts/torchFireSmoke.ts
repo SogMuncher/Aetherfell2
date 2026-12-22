@@ -25,6 +25,7 @@ const place = (sim: Simulation, me: Entity, x: number, y: number): void => {
 };
 
 const { sim, me } = world();
+sim.state.weather.day = 8; // summer: no snow lies
 const a = me.actor;
 const m = ctxOf(sim).matter;
 const sky = (rain: number): void => {
