@@ -3,6 +3,7 @@ import { CUBE, STONE } from './matterKit';
 import { check, failures, run, spawner, world } from './smokeKit';
 import { CONTENT, heldLight } from '../src/content';
 import { lightAt } from '../src/sim/lightAt';
+import { emptyHand, takeInHand } from '../src/sim/ai/chores';
 import { tileCode } from '../src/content/tiles';
 import { GROUND_Z, bagOf, type Entity, type SimContext } from '../src/types';
 
@@ -21,14 +22,16 @@ for (const raised of [false, true]) {
     for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) s.volume.set(Math.floor(me.pos.x) + i, Math.floor(me.pos.y) + j, z0, CUBE, STONE);
     me.z = me.prevZ = z0 + 1;
   } else {
-    // Level ground, so nobody stands behind a slope.
+    // Level dry ground, so nobody stands behind a slope.
     const rough = (x: number, y: number): number => {
       const hs = [-12, 0, 12].flatMap((i) => [-12, 0, 12].map((j) => sim.tiles.ground(x + i, y + j)));
-      return Math.max(...hs) - Math.min(...hs);
+      const wet = [-20, -12, 0, 12].some((i) => [-12, 0, 8, 12].some((j) => sim.tiles.info(x + i, y + j).liquid));
+      return wet ? Infinity : Math.max(...hs) - Math.min(...hs);
     };
     let best = me.pos;
     for (let j = -50; j <= 50; j += 10) for (let i = -50; i <= 50; i += 10) if (rough(me.pos.x + i, me.pos.y + j) < rough(best.x, best.y)) best = { x: me.pos.x + i, y: me.pos.y + j };
     me.pos = { x: best.x, y: best.y };
+    me.z = me.prevZ = sim.tiles.ground(best.x, best.y);
     run(sim, 2);
   }
   const at = raised ? { z: me.z, prevZ: me.z } : {};
@@ -39,6 +42,8 @@ for (const raised of [false, true]) {
   const steps = (n: number, hold: () => void, until?: () => boolean): boolean => {
     for (let i = 0; i < n; i++) {
       hold();
+      // Nothing out there may kill the watcher: with nobody by, the world stands still.
+      me.hp = me.maxHp;
       run(sim, 1);
       if (until?.()) return true;
     }
@@ -55,7 +60,7 @@ for (const raised of [false, true]) {
 
   // Put out by a splash of water: dark for a while.
   for (const g of watch) if (g !== bearer && g.actor) g.actor.inventory = [];
-  s.queues.effects.push({ target: { kind: 'entity', id: bearer.id }, effects: [{ type: 'soak', amount: 1 }], source: me.id, from: null });
+  s.queues.effects.push({ target: { kind: 'entity', id: bearer.id }, effects: [{ type: 'soak', amount: 1 }], source: bearer.id, from: null });
   steps(40, night);
   check(`water thrown at it puts them in the dark${where}`, lights().length === 0);
   check(`they get another lit after a while${where}`, steps(900, night, () => lights().length === 1));
@@ -74,6 +79,17 @@ for (const raised of [false, true]) {
   check(`the fight over, it is taken up again${where}`, steps(300, night, () => lights().length === 1 && !lying()));
   steps(60, day);
   check(`by day it is put away${where}`, lights().length === 0);
+  // Work that needs the hands comes before the light: what it takes stays in hand.
+  steps(900, night, () => lights().length === 1);
+  const worker = lights()[0];
+  if (worker?.actor) {
+    worker.actor.inventory.push({ id: 'plank', count: 1 });
+    takeInHand(ctx, worker, 'plank');
+    steps(80, night);
+    check(`one with work in hand keeps hold of it, the torch in the bag${where}`, worker.actor.weapon === 'plank' && bagOf(worker).some((x) => x.id.startsWith('torch')), `${worker.actor.weapon}`);
+    emptyHand(ctx, worker);
+  } else check(`one of them is lit again${where}`, false);
+  steps(60, day);
   // Taken from the bag, there is nothing to light.
   for (const g of watch) if (g.actor) g.actor.inventory = bagOf(g).filter((x) => !x.id.startsWith('torch'));
   steps(200, night);

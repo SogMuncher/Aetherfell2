@@ -1,6 +1,6 @@
 // A light in the dark: whoever has a torch in the bag and nobody of their side lit near by takes it in hand, puts it away by day or when hiding, and lets it fall lit to fight
 import type { BehaviourDef, Entity, ItemId, SimContext } from '../../types';
-import { addItem } from '../../types';
+import { addItem, splitWear } from '../../types';
 import { heldLight, isDark, itemDef, rainAt } from '../../content';
 import { lightOn } from '../lightAt';
 import { type Senses, goVia, isEnemy } from './senses';
@@ -32,9 +32,13 @@ export function bearLight(s: Senses, b: Def<'light'>): boolean {
   const lit = isFlame(ctx, a.weapon);
   const foe = s.seen.some((o) => o.d < b.foe && isEnemy(s, o));
   if (ai.bears && !lit) {
+    const was = itemDef(content, ai.bears);
+    const left = a.weapon ? splitWear(a.weapon).base : null;
     // It was put out or burnt down: away with what is left of it, and a while of fumbling before the next one catches.
-    stow(ctx, me);
-    ai.unlit = state.tick + b.fumble[0] + ctx.rng.int(b.fumble[1] - b.fumble[0] + 1);
+    if (left && (left === was?.quench?.into || left === was?.burns?.into)) {
+      stow(ctx, me);
+      ai.unlit = state.tick + b.fumble[0] + ctx.rng.int(b.fumble[1] - b.fumble[0] + 1);
+    } else delete ai.bears;
   }
   const dark = isDark(content, state.realm, state.weather);
   if (lit) {
@@ -49,6 +53,8 @@ export function bearLight(s: Senses, b: Def<'light'>): boolean {
     } else if (!dark || s.quiet || mate(ctx, me, b.spread / 2, true)) stow(ctx, me);
     return false;
   }
+  // At work: a tool or what the job takes is in hand, the weapon put away for it.
+  if (a.sheathed || (a.weapon && itemDef(content, a.weapon)?.category !== 'weapon')) return false;
   if (!dark || s.quiet || foe || ai.chore || a.swing || a.charge || me.crew || a.holding !== null || state.tick < (ai.unlit ?? 0)) return false;
   const open = state.volume.openSky(me.pos.x, me.pos.y, me.z + 1);
   // Under a roof there are hearths; a downpour would only put it out again.
@@ -71,7 +77,7 @@ export function bearLight(s: Senses, b: Def<'light'>): boolean {
 
 function hold(ctx: SimContext, e: Entity, id: ItemId): void {
   takeInHand(ctx, e, id);
-  if (e.ai) e.ai.bears = true;
+  if (e.ai) e.ai.bears = id;
 }
 
 /** Somebody else of their side within `reach` m carries a flame (`before`: and has the better claim to, so only one of two puts theirs away). */

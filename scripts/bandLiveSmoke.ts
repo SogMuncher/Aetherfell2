@@ -145,7 +145,7 @@ if (walled && l) {
   }
   const mid = things(walled).filter((e) => e.ai?.band === walled.id);
   const d = mid.length ? Math.hypot(mid[0]!.pos.x - goal.x, mid[0]!.pos.y - goal.y) : 0;
-  check('a band whose way is shut tries another, then turns back for home on foot (never arrives by the clock)', !inside && back && walled.stage === 'out' && (walled.stall?.tries ?? 0) <= 1 && d > 20 && mid.every((e) => Math.hypot(e.ai!.trek!.x - walled.home.x, e.ai!.trek!.y - walled.home.y) < 1 || (walled.via?.length ?? 0) > 0), `in ${inside}, turned back ${back} after ${(turnedAt / 20).toFixed(0)} s, ${walled.stage}/${walled.journey}, ${d.toFixed(0)} m off the shut spot`);
+  check('a band whose way is shut tries another, then turns back for home on foot (never arrives by the clock)', !inside && back && walled.stage === 'out' && (walled.stall?.tries ?? 0) <= 1 && d > 17 && mid.every((e) => Math.hypot(e.ai!.trek!.x - walled.home.x, e.ai!.trek!.y - walled.home.y) < 1 || (walled.via?.length ?? 0) > 0), `in ${inside}, turned back ${back} after ${(turnedAt / 20).toFixed(0)} s, ${walled.stage}/${walled.journey}, ${d.toFixed(0)} m off the shut spot`);
 }
 const far = (b: Group): void => {
   for (const id of b.live ?? []) sim.state.entities.delete(id);

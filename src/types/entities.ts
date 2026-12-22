@@ -172,7 +172,7 @@ export interface AiData {
   /** Told by the one they follow to wait (sim/social/party.ts): where, on which ship's deck, and whether lying low till the fight starts. */
   post?: { x: number; y: number; z: number; craft?: number; low?: true };
   /** Carries a light because it is dark (behaviour `light`), and until when it is fumbling for another. */
-  bears?: true;
+  bears?: ItemId;
   unlit?: number;
   /** Running badly hurt from this one's side (sim/routed.ts); `beaten` once it gave up to someone or got clear: it has had enough. */
   routed?: number;
