@@ -1,41 +1,13 @@
 // Makes a craft: its hull cells written into a quiet corner of the 3D layer and its fittings set aboard
-import type { Content, CraftDef, Entity, SimContext, ThingId, Volume } from '../../types';
-import { shapeByte } from '../../types';
-import { shapeId } from '../../content/shapes';
-import { tileCode } from '../../content/tiles';
+import type { Content, CraftDef, Entity, SimContext, ThingId } from '../../types';
 import { thingDef } from '../../content';
-import { aboard } from './craftMotion';
-
-const hulls = new WeakMap<CraftDef, Volume>();
-
-/** A kind's hull, laid once with its anchor at 0, 0, 0. */
-function hullOf(cd: CraftDef, like: Volume): Volume {
-  let vol = hulls.get(cd);
-  if (vol) return vol;
-  hulls.set(cd, (vol = like.blank()));
-  const laid = vol;
-  for (const b of cd.hull) {
-    const shape = b.shape ? shapeByte(shapeId(b.shape), b.rot ?? 0) : 0;
-    const mat = b.shape && b.mat ? tileCode(b.mat) : 0;
-    const every = b.every ?? 1;
-    const k = b.fine ? 2 : 1;
-    const put = b.fine ? (cx: number, cy: number, cz: number): unknown => laid.setFine(cx, cy, cz, shape, mat) : (cx: number, cy: number, cz: number): unknown => laid.set(cx, cy, cz, shape, mat);
-    const [x0, y0, z0] = b.from.map((v) => Math.round(v * k));
-    const [x1, y1, z1] = b.to.map((v) => Math.round(v * k));
-    for (let cx = x0 ?? 0; cx < (x1 ?? 0); cx++) {
-      for (let cy = y0 ?? 0; cy < (y1 ?? 0); cy++) {
-        if ((cx - (x0 ?? 0)) % every || (cy - (y0 ?? 0)) % every) continue;
-        for (let cz = z0 ?? 0; cz < (z1 ?? 0); cz++) put(cx, cy, cz);
-      }
-    }
-  }
-  return vol;
-}
+import { hullLaid, hullOf } from '../hulls';
+import { aboard } from '../hullRoom';
 
 /** Lays one kind's hull ahead of need (a step each, as a world starts), so no ship's coming is felt. */
 export function warmHulls(ctx: SimContext): void {
   for (const cd of crafts(ctx.content)) {
-    if (hulls.has(cd)) continue;
+    if (hullLaid(cd)) continue;
     hullOf(cd, ctx.state.volume);
     return;
   }
@@ -53,8 +25,16 @@ export function buildCraft(ctx: SimContext, thing: ThingId, x: number, y: number
   const cd = thingDef(ctx.content, thing).craft;
   if (!cd) return null;
   const e = ctx.spawn(thing, x, y, { z, prevZ: z, angle: yaw });
+  fitOut(ctx, e, cd);
+  return e;
+}
+
+/** Sets up a craft only just made (by a builder's yard, a place's moorings, a crew's coming): its cells laid in a dock slot of its own, its fittings aboard. */
+export function fitOut(ctx: SimContext, e: Entity, cd: CraftDef): void {
   const a = freeSlot(ctx, e);
-  e.craft = { anchor: a, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null };
+  const yaw = e.angle;
+  const z = e.z;
+  e.craft = { anchor: a, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null, ...(e.craft?.moor ? { moor: e.craft.moor } : {}), ...(e.craft?.flood ? { flood: e.craft.flood } : {}) };
   const vol = ctx.state.volume;
   // The slot may have held a bigger ship once: clear room for the biggest kind there is, whole bricks of it (no two slots share one).
   const [lo, hi] = slotRoom(ctx.content);
@@ -69,16 +49,14 @@ export function buildCraft(ctx: SimContext, thing: ThingId, x: number, y: number
     if (f.tie) o.tether = { craft: e.id, x: f.tie[0], y: f.tie[1], z: f.tie[2], len: thingDef(ctx.content, f.thing).chain ?? 10 };
     if (o.control && f.fill) o.control.v = f.fill;
   }
-  return e;
 }
-
 
 /** The first dock slot no living craft holds (rows of `row`, `spacing` apart), so two ships never share their cells. */
 function freeSlot(ctx: SimContext, self: Entity): { x: number; y: number; z: number } {
   const { dock, spacing, row } = ctx.content.rules.crafts;
   const used = new Set<number>();
   for (const o of ctx.state.entities.values()) {
-    if (o === self || o.dead || !o.craft) continue;
+    if (o === self || o.dead || !o.craft || o.craft.bare) continue;
     used.add(Math.round((o.craft.anchor.x - dock.x) / spacing) + Math.round((o.craft.anchor.y - dock.y) / spacing) * row);
   }
   let i = 0;

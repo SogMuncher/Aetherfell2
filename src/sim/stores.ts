@@ -2,6 +2,7 @@
 import type { Content, CountryFolk, Entity, ItemId, ItemStack, SimState } from '../types';
 import { addItem, countItem, countKind, plainest, removeItem, ungraded } from '../types';
 import { itemDef, rackOf, thingDef, waysBy, waysOf, worthIn } from '../content';
+import { homeRealm } from './homes';
 
 /** What the folk of a place want on hand: their racks as their roles keep them (and what their recipes take), and a larder of food. */
 export interface PlaceWants {
@@ -173,7 +174,7 @@ export function dearAt(state: SimState, c: Content, npc: Entity, id: ItemId): nu
 
 /** How short of a thing the place a person lives is, as a price factor (1 where no store stands). */
 export function shortAt(state: SimState, c: Content, npc: Entity, id: ItemId): number {
-  if (!npc.npc || !storesOf(state, c, npc.npc.locationId).length) return 1;
+  if (!npc.npc || homeRealm(c, npc) !== state.realm || !storesOf(state, c, npc.npc.locationId).length) return 1;
   const { w, goods } = lookAt(state, c, npc.npc.locationId);
   return scarcity(c, goods, w, id);
 }

@@ -293,6 +293,10 @@ export interface WaterGenDef {
     readonly pier: DeckLook & { readonly length: readonly [number, number]; readonly width: number };
     readonly quay: string;
     readonly piers: readonly [number, number];
+    /** Water dug out round its piers and on along a channel until the bed itself lies this far below the water: `depth` m, `width` m wide, at most `far` m out. */
+    readonly channel: { readonly depth: number; readonly width: number; readonly far: number };
+    /** Its own people's boats, tied up along the outer piers: by kind of place, each berth taken this often and by these kinds (shares), as far as the water there is deep enough. */
+    readonly boats: { readonly taken: number; readonly kinds: Readonly<Record<string, readonly (readonly [thing: string, share: number])[]>> };
   };
 }
 

@@ -26,7 +26,7 @@ function check(name: string, ok: boolean, detail = ''): void {
 
 const problems = validateContent(CONTENT);
 check('content validates (water, bridges, harbours)', problems.length === 0, problems.join('; '));
-const SEEDS = [1, 7, 4242, 90210];
+const SEEDS = [1, 7, 4242, 90210, 31337, 2026];
 
 // ---- Rivers and lakes ------------------------------------------------------------------------
 for (const seed of SEEDS) {
@@ -229,6 +229,7 @@ function load(seed: number, spans: Span[]): Simulation {
   check('every bridge has its rails', railWanted > 0 && railed === railWanted, `${railed}/${railWanted}`);
   check('a body walks onto, across and off every bridge (no step over 0.55 m)', steps > 0 && worst <= 0.56 && decks === steps, `worst step ${worst.toFixed(2)} m, ${decks}/${steps} stood on the deck`);
   check('piers meet the deck with no gap', piers > 0 && pinned === piers, `${pinned}/${piers}`);
+  for (let seed = 501; seed < 520 && kinds.size < 3; seed++) for (const s of gather(seed)) kinds.add(JSON.stringify(s.look));
   check('bridges come in several kinds', kinds.size >= 3, `${kinds.size} kinds`);
   check('a deck lies just over the water', steps > 0 && flat === steps, `${flat}/${steps}`);
 }

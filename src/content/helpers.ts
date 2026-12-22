@@ -230,6 +230,9 @@ export function swimming(tiles: ReadonlyTiles, x: number, y: number, z: number):
   return tiles.ground(x, y) < surf - 0.6 && z < surf;
 }
 
+/** Is this body swimming (whoever is aboard a boat is not, however deep in a trough she rides)? */
+export const swims = (tiles: ReadonlyTiles, e: Pick<Entity, 'pos' | 'z' | 'aboard'>): boolean => e.aboard === undefined && swimming(tiles, e.pos.x, e.pos.y, e.z);
+
 /** Keeps a piece of news on a person (a killing replaces the beating that led to it); the oldest are forgotten. */
 export function keepNews(c: Content, o: Entity, n: News): void {
   if (!o.ai) return;

@@ -135,15 +135,18 @@ if (v) {
     const bars = countItem(sst.stored, 'ironBar');
     sim.state.weather.time = 0.5;
     let fetched = false;
+    // (The least it held: the smith works meanwhile, and new bars may come in the same day.)
+    let least = bars;
     // Long enough for the 1-in-20 chore roll to come up whatever the dice did before (other ways win most thinks).
     for (let i = 0; i < 20 * 1200 && countItem(smith.npc.stock, 'ironBar') === 0; i++) {
       sim.state.weather.time = 0.5;
       if (!smith.ai.chore) smith.ai.think = Math.min(smith.ai.think, 10);
       busy(smith);
       run(sim, 1);
+      least = Math.min(least, countItem(sst.stored, 'ironBar'));
       fetched ||= smith.ai.chore?.job === 'fetch' && smith.ai.chore.item === 'ironBar' && smith.actor.weapon === 'ironBar';
     }
-    check('a smith out of bars carries them from the store to the rack', fetched && countItem(smith.npc.stock, 'ironBar') > 0 && countItem(sst.stored, 'ironBar') < bars, `carried ${fetched}, rack ${countItem(smith.npc.stock, 'ironBar')}, store ${countItem(sst.stored, 'ironBar')}/${bars}`);
+    check('a smith out of bars carries them from the store to the rack', fetched && countItem(smith.npc.stock, 'ironBar') > 0 && least < bars, `carried ${fetched}, rack ${countItem(smith.npc.stock, 'ironBar')}, store ${countItem(sst.stored, 'ironBar')}/${bars}`);
     smith.pos = { x: anvil.pos.x + 0.6, y: anvil.pos.y };
     smith.z = anvil.z;
     smith.actor.working = undefined;
@@ -205,9 +208,9 @@ if (v) {
     const out = provisioned(ctx, poor);
     const food0 = foodIn(CONTENT, goodsOf(sim.state, CONTENT, id, true));
     let went = false;
-    for (let t = 0; t < 120 && (poor.actor.sheet.needs.hunger ?? 0) > 0.5; t++) {
-      busy(poor);
-      run(sim, 20);
+    for (let t = 0; t < 2400 && (poor.actor.sheet.needs.hunger ?? 0) > 0.5; t++) {
+      if (t % 20 === 0) busy(poor);
+      run(sim, 1);
       went ||= poor.ai.chore?.job === 'feed';
     }
     check('a hungry townsperson fetches food from the store and eats it', went && (poor.actor.sheet.needs.hunger ?? 1) < 0.5 && foodIn(CONTENT, goodsOf(sim.state, CONTENT, id, true)) < food0, `went ${went}, hunger ${poor.actor.sheet.needs.hunger}, store ${food0} -> ${foodIn(CONTENT, goodsOf(sim.state, CONTENT, id, true))}`);

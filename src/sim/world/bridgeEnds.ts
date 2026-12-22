@@ -1,7 +1,7 @@
 // Bridge ends meet the land: ground level with each ramp's foot, and nothing painted under a deck (chunks and near ground share it).
 import { CHUNK_SIZE } from '../../types';
 import { CONTENT } from '../../content';
-import { spanLocal, type Span } from './decks';
+import { dug, spanLocal, type Span } from './decks';
 import { spansIn } from './crossings';
 import type { Terrain } from './terrain';
 
@@ -18,13 +18,16 @@ export function underDeck(spans: readonly Span[], x: number, y: number): boolean
 /**
  * Ground `g` at (x, y) with every span's ends made level with its ramp's foot (`top - 1`): under the ramp, easing off under the deck's
  * first metre, `approach.flat` m out along the way and a metre past each side, easing back to the land over `blend` m.
- * So walking onto a bridge is a level step onto its ramp, never a dip or a hump.
+ * A harbour's water is dug out here too (decks.ts `dug`). So walking onto a bridge is a level step onto its ramp, never a dip or a hump.
  */
 export function approachGround(spans: readonly Span[], x: number, y: number, g: number): number {
   const A = CONTENT.world.water.approach;
   const ease = (t: number): number => (t <= 0 ? 1 : t >= 1 ? 0 : 1 - t * t * (3 - 2 * t));
   for (const s of spans) {
-    if (s.kind !== 'bridge') continue;
+    if (s.kind !== 'bridge') {
+      g = dug(s, x, y, g);
+      continue;
+    }
     const { u, v } = spanLocal(s, x, y);
     const wv = ease(Math.max(s.l0 - 1 - v, v - (s.l1 + 2), 0) / A.blend);
     if (wv <= 0) continue;

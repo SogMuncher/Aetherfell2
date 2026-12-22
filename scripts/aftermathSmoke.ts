@@ -1,13 +1,17 @@
 // AFTERMATH: a town's folk put out its fires, go to see what a death was, bury their dead in a grave by the town, and mend what fire took from planks in its store.
 import { check, failures, find, run, visit, world } from './siteKit';
-import { CONTENT } from '../src/content';
+import { CONTENT, feelingOf } from '../src/content';
+import { tileCode } from '../src/content/tiles';
+import { shapeId } from '../src/content/shapes';
+import { related } from '../src/sim/kin';
 import { ignite } from '../src/sim/effects/spotEffects';
 import { lookAtGroups } from '../src/sim/groupSystem';
 import { GROUP_WAYS } from '../src/sim/simLoop';
 import type { Entity, SimContext } from '../src/types';
-import { GROUND_Z, addItem, countItem, removeItem } from '../src/types';
-import { storeNear } from '../src/sim/stores';
+import { GROUND_Z, shapeByte, addItem, countItem, removeItem } from '../src/types';
+import { storeNear, storesOf } from '../src/sim/stores';
 
+const CUBE = shapeByte(shapeId('cube'), 0);
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
 const v = find(sim, 'village');
@@ -103,6 +107,77 @@ if (l) {
         b.mendAt = sim.state.tick - Math.round((CONTENT.rules.places.every * 0 + 5 * (20 * 60 * 60)) / A.mend.per);
         run(sim, A.every + 1);
         check('days behind: mended at once', ctx.matter.kind(w2.x, w2.y, w2.z) === was2);
+      }
+      // A stone wall broken by blows (cells and a ground tile alike) is mended too, with what lies by it when the store has none.
+      for (const cell of [true, false]) {
+        const where = cell ? 'of cells' : 'on the ground';
+        const near = folk()[0];
+        if (!near) break;
+        const open = (x: number, y: number): boolean => [-1, 0, 1].every((i) => [-1, 0, 1].every((j) => !ctx.tiles.blocked(x + i, y + j) && sim.state.volume.topAt(x + i, y + j) <= ctx.tiles.ground(x + i, y + j) + 0.05));
+        let at: { x: number; y: number } | undefined;
+        for (let r = 5; r < 30 && !at; r++) for (let a = 0; a < 16 && !at; a++) {
+          const [x, y] = [Math.floor(l.pos.x + Math.cos(a / 2.55) * r), Math.floor(l.pos.y + Math.sin(a / 2.55) * r)];
+          if (open(x, y)) at = { x, y };
+        }
+        if (!at) break;
+        b.burnt = [];
+        b.log = [];
+        const z = cell ? Math.ceil(ctx.tiles.ground(at.x + 0.5, at.y + 0.5)) : GROUND_Z;
+        const stone = tileCode('stoneWall');
+        if (cell) sim.state.volume.set(at.x, at.y, z, CUBE, stone);
+        else ctx.tiles.setKind(at.x, at.y, stone);
+        removeItem(sg, 'roughStone', countItem(sg, 'roughStone'));
+        sim.state.queues.effects.push({ target: cell ? { kind: 'cell', x: at.x, y: at.y, z } : { kind: 'tile', x: at.x, y: at.y }, effects: [{ type: 'damage', kind: 'blunt', amount: 5000 }], source: null, from: null, swing: 'overhead' });
+        run(sim, 2);
+        check(`a stone wall ${where} smashed is kept in the record, and told of`, ctx.matter.kind(at.x, at.y, z) !== stone && (b.burnt?.length ?? 0) >= 5 && b.log.some((e) => e.what === 'broken'), `${b.burnt} ${b.log.map((e) => e.what)}`);
+        b.mendAt = sim.state.tick;
+        const spot = at;
+        if (cell) ctx.dropItems(at.x + 1.8, at.y + 0.5, ctx.tiles.ground(at.x + 1.8, at.y + 0.5) + 0.3, [{ id: 'roughStone', count: 1 }]);
+        else addItem(sg, 'roughStone', 1);
+        runSay(20 * 120, () => ctx.matter.kind(spot.x, spot.y, z) === stone);
+        check(`and put up again with ${cell ? 'a stone lying by it' : 'a stone from the store'} (${where})`, ctx.matter.kind(at.x, at.y, z) === stone);
+        run(sim, 25);
+        check(`the town says so (${where})`, b.log.some((e) => e.what === 'mended'), b.log.map((e) => e.what).join());
+        if (cell) sim.state.volume.set(at.x, at.y, z, 0, 0);
+        else ctx.tiles.setKind(at.x, at.y, tileCode('grass'));
+      }
+      // Raiders made off with goods: what they let fall goes back to the store, and whoever brings the rest back is thanked.
+      const store = storeNear(sim.state, CONTENT, l.id, l.pos.x, l.pos.y, true);
+      const name = me.player?.name ?? '';
+      if (store?.stored) {
+        const thief = ctx.spawn('raider', store.pos.x, store.pos.y, { z: store.z, prevZ: store.z });
+        ctx.emit({ type: 'took', entity: thief.id, place: l.id, item: 'cloth', count: 4, x: store.pos.x, y: store.pos.y, z: store.z });
+        ctx.emit({ type: 'took', entity: thief.id, place: l.id, item: 'leather', count: 4, x: store.pos.x, y: store.pos.y, z: store.z });
+        run(sim, 2);
+        check('a place knows what raiders carried off', b.missing?.['cloth'] === 4 && b.missing['leather'] === 4, JSON.stringify(b.missing));
+        sim.state.entities.delete(thief.id);
+        const had = countItem(store.stored, 'cloth');
+        ctx.dropItems(store.pos.x + 5, store.pos.y + 1, store.z + 0.3, [{ id: 'cloth', count: 4 }]);
+        runSay(20 * 90, () => !b.missing?.['cloth']);
+        check('stolen goods let fall in the street are carried back to the store by hand', !b.missing?.['cloth'] && storesOf(sim.state, CONTENT, l.id).some((e) => countItem(e.stored ?? [], 'cloth') >= 4), `${had} ${JSON.stringify(b.missing)}`);
+        const stood = b.standing[name] ?? 0;
+        me.pos = { x: store.pos.x + 1.2, y: store.pos.y };
+        me.z = me.prevZ = store.z;
+        addItem(me.actor?.inventory ?? [], 'leather', 4);
+        store.stored.splice(12);
+        run(sim, 1, () => ({ stow: { entity: store.id, item: 'leather', put: true } }));
+        run(sim, 2);
+        check('you put the rest back: they thank you for it', !b.missing?.['leather'] && (b.standing[name] ?? 0) > stood && b.log.some((e) => e.what === 'returned' && e.by === name), `${JSON.stringify(b.missing)} ${stood} -> ${b.standing[name]}`);
+      }
+      // One of theirs dies in your pay: they hear of it, and their kin hold it against you.
+      const hand = folk().find((e) => e.npc?.seat !== undefined && folk().some((o) => o !== e && o.npc?.seat !== undefined && related(b, o.npc.seat, e.npc?.seat ?? -1)));
+      if (hand?.npc) {
+        const seat = hand.npc.seat ?? -1;
+        const mum = folk().find((o) => o !== hand && o.npc?.seat !== undefined && related(b, o.npc.seat, seat));
+        const felt = mum ? feelingOf(sim.state.factions, mum, me) : 0;
+        const stood = b.standing[name] ?? 0;
+        hand.faction = me.faction;
+        hand.npc.hired = { by: me.player?.peerId ?? '', wage: 1, paid: 99, owed: 0 };
+        hand.dead = true;
+        sim.state.queues.kills.push({ killer: -1, def: hand.def, victim: hand.id });
+        run(sim, 2);
+        check('a hired hand dead in your pay is known at home, and held against you', b.log.some((e) => e.what === 'handLost' && e.by === name) && (b.standing[name] ?? 0) < stood && !!mum && feelingOf(sim.state.factions, mum, me) < felt, `${b.log.map((e) => e.what)} ${stood} -> ${b.standing[name]}`);
+        b.dead = [];
       }
       // No planks: it waits.
       const w3 = woodCell(used);

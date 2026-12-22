@@ -8,6 +8,7 @@ import type { Chat, News, NpcData } from './npc';
 import type { PlayerData, Sheet } from './player';
 import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
+import type { CastData } from './fish';
 import type { CrewData } from './crew';
 import type { PassageRef } from './structures';
 import type { DamageKind, EffectTarget } from './effects';
@@ -78,6 +79,10 @@ export interface ActorData {
   aloft?: boolean;
   /** Set by a controller (AI) to ask for a swing at this analog angle (see SwingDir); melee consumes it. */
   wantSwing: number | null;
+  /** The tick until which a controller (AI) holds the rod's pull: winding up a cast, striking, hauling (sim/ecology/angling.ts). */
+  pullTill?: number;
+  /** The rod in hand: pulled on last tick, ticks a cast has been wound up, the float out on the line. */
+  line?: { was: boolean; held: number; float?: number };
   /** Set by a controller to raise or lower a guard. */
   wantGuard: boolean;
   /** Set by a controller with `wantGuard`: the side to hold it toward (null = straight). */
@@ -127,7 +132,17 @@ export interface ActorData {
  * How a creature is moving right now. Behaviours (sim/ai/behaviours.ts) choose one; the steering
  * in sim/ai carries it out. Audio and music read it to tell when something is chasing you.
  */
-export type AiMode = 'idle' | 'wander' | 'graze' | 'chase' | 'flee' | 'goto' | 'run' | 'attack' | 'cast' | 'spar' | 'fly' | 'land';
+export type AiMode = 'idle' | 'wander' | 'graze' | 'chase' | 'flee' | 'goto' | 'run' | 'attack' | 'cast' | 'spar' | 'fly' | 'land' | 'ram';
+
+/** Lying down to sleep, anybody: which bed (null: the ground), since when, where they stood before, and when the next hour of it counts. */
+export interface Lying {
+  bed: number | null;
+  since: number;
+  hour: number;
+  off?: Vec2;
+  /** On the far side, with someone in it already. */
+  over?: true;
+}
 
 export interface AiData {
   mode: AiMode;
@@ -151,13 +166,16 @@ export interface AiData {
   /** On a raid (content/raids.ts): until tick `until` it makes for its mark (`prey`, the traveller it waylays, else its home), then off to `off`; `fire` is what it means to set alight. */
   /** `heart`: the wonder's heart (entity id) its raid is for. */
   raid?: { until: number; off: Vec2; heart?: number; prey?: number; fire?: { x: number; y: number; z: number }; robbed?: number; kick?: number };
+  /** The beast it came on (rides far, gets down to fight), and, a beast's own note, whose it is (sim/steeds.ts). */
+  mount?: number;
+  keeper?: number;
   /** One of a band on the ground (sim/places/bands.ts, by id); `trek` is where its trip takes it (march walks it there). */
   band?: number;
   trek?: Vec2;
   /** Come to trade: the person of the place it deals with, what it sells and what it buys (sim/social/visits.ts). */
   deal?: { with: number; sells: readonly ItemId[]; buys: readonly ItemId[] };
   /** Work done by hand (sim/ai/chores.ts): reaping a crop at `x`,`y`, hauling `item` to the store `store`, fetching `n` of it from there back to the rack, or a portion of it to eat (feed). */
-  chore?: { job: 'reap' | 'haul' | 'fetch' | 'feed'; x: number; y: number; item?: ItemId; n?: number; store?: number; got?: true; until: number };
+  chore?: { job: 'reap' | 'haul' | 'fetch' | 'feed' | 'angle'; x: number; y: number; item?: ItemId; n?: number; store?: number; got?: true; until: number };
   /** The watch: come to traveller `who`, who owes their place `fine` silver, until tick `until` (then fight them); `said` once it has told them. */
   arrest?: { who: number; fine: number; until: number; said?: true };
   /**
@@ -165,11 +183,15 @@ export interface AiData {
    * something to go and look at, a body to bury (`name`; its grave at `gx, gy`) or a burnt spot to mend (`shape`, `tile`).
    * `at` is when it got there (work timed from it); dropped at tick `until` whatever came of it.
    */
-  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'perform' | 'watch' | 'pray'; /** How it stands at the job once there (a posture row's `stance`). */ stance?: string; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). */ item?: ItemId; from?: number; got?: true };
+  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'gather' | 'perform' | 'watch' | 'pray'; /** How it stands at the job once there (a posture row's `stance`). */ stance?: string; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. */ item?: ItemId; n?: number; from?: number; got?: true };
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
   /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */
   yielded?: { at: number; to: number; last: number };
+  /** Asleep (sim/rest.ts, behaviour `sleep`): in the bed `bed` or on the floor since tick `since`, got in from `off`; `hour` is when the next hour's rest lands. */
+  asleep?: Lying;
+  /** Woken by something: wide awake until this tick. */
+  roused?: number;
   /** Told by the one they follow to wait (sim/social/party.ts): where, on which ship's deck, and whether lying low till the fight starts. */
   post?: { x: number; y: number; z: number; craft?: number; low?: true };
   /** Carries a light because it is dark (behaviour `light`), and until when it is fumbling for another. */
@@ -190,6 +212,10 @@ export interface AiData {
   yaw?: number;
   /** Flockmates it steers by in the air (ids, refreshed every few ticks). */
   flock?: number[];
+  /** The hull it runs at (mode 'ram'), and whether it has drawn off far enough to come on. */
+  ram?: { craft: number; on?: true };
+  /** Tick until which it leaves hulls be (a hunter of them), or lies where it is (one that basks). */
+  rest?: number;
   /** Height of the perch it is coming down on (mode 'land'). */
   perch?: number;
   /** Where a loud noise or a fleeing flockmate made it jump (read by `spook`). */
@@ -354,6 +380,8 @@ export interface Entity {
   crew?: CrewData;
   /** Chained to a craft (its anchor): it can never be further than the chain from its tie, and resting it holds the craft. */
   tether?: TetherData;
+  /** A float at the end of someone's line. */
+  cast?: CastData;
   /** What is kept in it (a hold, a chest you can fill). */
   stored?: ItemStack[];
   /** A common store: tick its place last caught up the work done there unseen (sim/places/placeGoods.ts), and the silver it was founded with (the measure of its place's wealth). */

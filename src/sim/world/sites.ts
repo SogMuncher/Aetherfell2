@@ -14,6 +14,7 @@ import type { CityPlan } from './cityParts';
 
 export { structuresIn } from './siteIndex';
 
+import { shorePlace } from './siteShore';
 import { REGION_SIZE, builtIn, greatest, kindFor, mayBeGreat, siteName, villageIn, yieldsToGreater } from './siteKinds';
 
 export { REGION_SIZE, greatest, kindFor, mayBeGreat, siteName } from './siteKinds';
@@ -273,9 +274,12 @@ export function siteSpot(seed: number, rx: number, ry: number, rawGround: (x: nu
     spots.set(key, rare);
     return rare;
   }
-  const cx = Math.floor(rx * REGION_SIZE + 64 + hash2(seed + 4, rx, ry) * 128);
-  const cy = Math.floor(ry * REGION_SIZE + 64 + hash2(seed + 5, rx, ry) * 128);
+  let cx = Math.floor(rx * REGION_SIZE + 64 + hash2(seed + 4, rx, ry) * 128);
+  let cy = Math.floor(ry * REGION_SIZE + 64 + hash2(seed + 5, rx, ry) * 128);
   let kind = kindFor(seed, rx, ry, cx, cy, rawGround(cx, cy));
+  // Nothing inland: a place of the coast, if a shore runs through the region.
+  const coast = kind ? null : shorePlace(seed, rx, ry, rawGround);
+  if (coast) ({ kind, cx, cy } = coast);
   // Great places claim their room: a small place does not spring up inside a neighbouring city.
   if (kind && (rareCovers(seed, cx, cy, CONTENT.sites[kind]?.radius ?? 0, rawGround) || yieldsToGreater(seed, rx, ry, cx, cy, kind, rawGround))) kind = null;
   const out = kind ? { kind, rx, ry, cx, cy } : null;

@@ -36,6 +36,10 @@ export type BehaviourDef =
       within?: number;
       /** Seconds after a kill that it lets other beasts and folk be (it has eaten); players it still goes for, and whoever goes for it, it fights. */
       sated?: number;
+      /** Fed, it lets travellers be as well. */
+      spares?: true;
+      /** Follows blood in the water to whoever sheds it, from this many metres. */
+      blood?: number;
     }
   /**
    * Casts at enemies it can see, the way a player does: picks one of the spells on its own sheet (`Sheet.spells`, whose
@@ -57,6 +61,11 @@ export type BehaviourDef =
   | { do: 'defend'; style?: FightStyle }
   /** Keeps a daily routine: work place by day, home by night, pottering about at work. Needs a home and work place. */
   | { do: 'routine'; potter: number; chance: number }
+  /**
+   * Lies down to sleep (sim/ai/sleeping.ts), in a free bed within `within` metres if there is one: `with` 'night' at home while
+   * the routine has them there by night, 'lead' beside the one they follow once that one lies down. A noise, a blow or fire wakes them.
+   */
+  | { do: 'sleep'; with: 'night' | 'lead'; within: number; like?: BehaviourKind }
   /** Stops to graze now and then, for a while. */
   | { do: 'graze'; chance: number; ticks: [number, number] }
   /** Sits still in its patch and only now and then shuffles a little way. */
@@ -145,7 +154,20 @@ export type BehaviourDef =
    * with chance `land` (beside flockmates already down, by food of `lure` category in sight, else high with chance
    * `high`: a roof or a treetop), sits `stay` ticks a think, then takes off with chance `lift` or when its flock does.
    */
-  | { do: 'flock'; roam: number; land: number; stay: [number, number]; lift: number; high: number; lure?: string }
+  | { do: 'flock'; roam: number; land: number; stay: [number, number]; lift: number; high: number; lure?: string; /** Makes for shoals and boats hauling a catch within this many metres. */ shoals?: number }
+  /** Follows its food through the water: loose food floating within `within` m first (thrown over the side it is a lure), then the nearest shoal, of which it takes `eats`. Fed, it lets be for `sated` seconds. */
+  | { do: 'feed'; within: number; eats: number; sated: number }
+  /**
+   * Stalks boats: runs at a hull from below and batters it, then rests `rest` seconds. It makes one out within `within` m
+   * by the share of these that hold: always `sight`, `noise` when under way, `glow` when lamps burn aboard after dark.
+   */
+  | { do: 'ram'; within: number; sight: number; noise: number; glow: number; rest: number }
+  /** Swims about within `roam` m of where it lives, wherever it has the depth. */
+  | { do: 'prowl'; roam: number }
+  /** Hauls out to lie on a shore within `within` m, with chance `chance` a think, for `stay` ticks. */
+  | { do: 'haul'; within: number; chance: number; stay: [number, number] }
+  /** Startled, or with something it does not trust within `within` m: into the water and away, `distance` m. */
+  | { do: 'dive'; within: number; distance: number }
   /** Walks its errand's way, and at the spot hunts its prey or potters within `potter` m (sim/world/awayLife.ts sets the stages). */
   | { do: 'errand'; potter: number };
 
@@ -254,6 +276,12 @@ export interface LootDef {
 export interface HabitatDef {
   /** Which realm it lives in (default: the surface). */
   realm?: RealmId;
+  /** Lives in (or over) the sea, where it is this deep, not on `tiles`; `shoal`: only where a shoal runs; `fresh`: in rivers and lakes, not the sea. */
+  water?: { depth: [number, number]; shoal?: true; fresh?: true };
+  /** Rare: only this share of the stretches `size` m across hold any, `stock` of them, grown back over `regrow` days (else as `rules.herds`). */
+  haunts?: { share: number; size: number; stock: number; regrow: number };
+  /** Where one lives, ships far from anyone are this many times likelier not to come home. */
+  wrecks?: number;
   thing: ThingId;
   tiles: TileKind[];
   /** How many hang around a traveller by day and night. */

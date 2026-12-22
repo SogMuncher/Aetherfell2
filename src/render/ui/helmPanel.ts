@@ -1,4 +1,4 @@
-// The helm's readout while you work a ship's station: heading, speed, height, wind on the bow, and each lever and the aether left
+// The helm's readout while you work a ship's station: heading, speed, the wind and each lever; aloft her height and aether left, afloat the water in her
 import type { Entity, SimState } from '../../types';
 import { CONTENT, thingDef } from '../../content';
 import { el, esc, setHtml } from './pieces';
@@ -15,6 +15,17 @@ function bar(v: number, centred: boolean): string {
 }
 
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** Where the wind comes from, told as a sailor would: which side of her, and how far round. */
+function windFrom(x: number, y: number, yaw: number): string {
+  const speed = Math.hypot(x, y);
+  if (speed < 0.5) return 'calm';
+  const from = Math.atan2(-y, -x) - yaw;
+  const a = Math.atan2(Math.sin(from), Math.cos(from));
+  const off = Math.abs(a);
+  const side = a > 0 ? 'right' : 'left';
+  return `${speed.toFixed(0)} m/s ${off < 0.7 ? 'in your face' : off > 2.5 ? 'behind you' : off > 1.9 ? `over your ${side} shoulder` : `from the ${side}`}`;
+}
 
 export class HelmPanel {
   private readonly box: HTMLElement;
@@ -51,6 +62,16 @@ export class HelmPanel {
       if (!st) continue;
       if (st.feed) fuel += o.control.v;
       else if (st.axis) rows.push(`<div class="lever"><span>${esc(thingDef(CONTENT, o.def).name)}</span>${bar(o.control.v, st.channel !== 'throttle')}</div>`);
+    }
+    if (thingDef(CONTENT, ship.def).craft?.float) {
+      const wet = Math.round((c.flood ?? 0) * 100);
+      setHtml(
+        this.box,
+        `<div class="dial"><b>${point}</b> ${bearing.toFixed(0)}°  ·  ${speed.toFixed(1)} m/s  ·  wind ${windFrom(w.x, w.y, ship.angle)}</div>` +
+          (wet > 0 ? `<div class="dial">water in her <b class="${wet > 35 ? 'low' : ''}">${wet}%</b></div>` : '') +
+          rows.join(''),
+      );
+      return;
     }
     const wind = Math.hypot(w.x, w.y) < 0.5 ? 'calm' : `${Math.abs(head).toFixed(0)} m/s ${head >= 0 ? 'on the bow' : 'astern'}`;
     setHtml(

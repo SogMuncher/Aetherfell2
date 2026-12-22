@@ -2,7 +2,9 @@
 import { Simulation } from '../src/sim';
 import type { CoopPlay } from '../src/mainCoop';
 import { serialize } from '../src/sim/persistence';
-import { type Player, average, bodyOf, check, drift, exit, open, tick } from './coopKit';
+import { CONTENT, dayPart } from '../src/content';
+import type { Entity } from '../src/types';
+import { type Player, average, bodyOf, check, drift, exit, keys, open, tick } from './coopKit';
 import { inTime, msBudget, slowness } from './machineKit';
 
 /**
@@ -201,12 +203,50 @@ const groupsNext = land?.groups?.next;
 const kept = (st: typeof land): string => JSON.stringify([st?.ledger?.books[9999]?.wanted, st?.herds?.['test']?.[0], st?.laid?.['12345'], (st?.groups?.next ?? 0) >= (groupsNext ?? 0)]);
 const LAND_DONE = JSON.stringify([{ Friend1: 99 }, 3, 1, true]);
 
-// Everyone in a realm asleep while the party is split: neither clock runs off from the other.
-const bed = { bed: null, since: 0, part: 'night' as const, hp: 0, hour: 1e9 };
-const asleep = [s.host, up].flatMap((p) => (p ? Object.values(p.play.sim.state.players).map((id) => p.play.sim.state.entities.get(id)?.player) : []));
-for (const p of asleep) if (p) p.rest = { ...bed };
-check('a split party\'s clocks never run fast on their own', !s.host.play.restFast && up?.play.restFast === false && asleep.length === 4);
-for (const p of asleep) if (p) delete p.rest;
+// The party split and asleep: the night runs fast only once everyone in both realms lies down, and then for both alike.
+const hosts = [s.host, up].filter((p): p is Player => !!p);
+const bodies = (p: Player): Entity[] => Object.values(p.play.sim.state.players).flatMap((id) => p.play.sim.state.entities.get(id) ?? []);
+const lie = (p: Player, down: boolean): void => {
+  for (const e of bodies(p)) {
+    if (!e.player) continue;
+    if (down) e.player.rest = { bed: null, since: p.play.sim.state.tick, part: dayPart(CONTENT.rules.day, p.play.sim.state.weather), hp: 0, hour: 1e9 };
+    else delete e.player.rest;
+  }
+};
+const hourOf = (p: Player): number => (p.play.sim.state.weather.day + p.play.sim.state.weather.time) * 24;
+/** Frames as main.ts runs them: a step, then fast ones while the game may (games are not equally fast). Fast steps each ran, and the furthest a clock went back (hours). */
+async function night(frames: number, sleepers: Player[]): Promise<{ ran: number[]; back: number }> {
+  const ran = hosts.map(() => 0);
+  let back = 0;
+  let was = hosts.map(hourOf);
+  for (let f = 0; f < frames; f++) {
+    for (const p of sleepers) lie(p, true);
+    await tick(s);
+    hosts.forEach((p, k) => {
+      for (let n = 0; n < (k ? 12 : 30) && p.play.restFast; n++) p.play.tick(keys(p), true), (ran[k] = (ran[k] ?? 0) + 1);
+    });
+    const now = hosts.map(hourOf);
+    now.forEach((h, k) => (back = Math.max(back, (was[k] ?? 0) - h)));
+    was = now;
+  }
+  return { ran, back };
+}
+await tick(s, 10);
+for (const p of everyone) p.seen.length = 0;
+const one = await night(20, [s.host]);
+const told = s.host.seen.flatMap((e) => (e.type === 'notice' ? [e.text] : []));
+check('with the party split, one realm asleep does not run the night on', one.ran.join() === '0,0' && one.back === 0, JSON.stringify(one));
+check('and its sleepers are told who the night waits for', told.some((t) => t.includes('goes slowly until') && t.includes('Friend')), told.join(' | '));
+const from = hosts.map(hourOf);
+const both = await night(60, hosts);
+const slept = hosts.map((p, k) => hourOf(p) - (from[k] ?? 0));
+check('everyone in both realms asleep: the night runs fast for both', Math.min(...both.ran) > 300, JSON.stringify(both));
+check('and their clocks keep together, never going back', both.back === 0 && Math.abs((slept[0] ?? 0) - (slept[1] ?? 0)) < 0.3, `slept ${slept.map((h) => h.toFixed(2)).join(' and ')} h, back ${both.back}`);
+if (up) lie(up, false);
+await tick(s, 10);
+const again = await night(10, [s.host]);
+check('one of them up again: it is slow again for all', again.ran.join() === '0,0', JSON.stringify(again));
+for (const p of hosts) lie(p, false);
 
 // The save keeps the whole party's world: the realm the save host runs, and the one a friend runs for it.
 await tick(s, 80);

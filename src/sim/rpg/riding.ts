@@ -1,6 +1,8 @@
 // Getting on and off a mount and staying on: a wild one bucks until ridden out, a hard shove or a stun unseats, and one broken to the saddle joins its rider's side
 import type { Entity, SimContext } from '../../types';
-import { isDisabled, isPanicking, thingDef } from '../../content';
+import { bagOf, removeItem, ungraded } from '../../types';
+import { keeperOf } from '../steeds';
+import { isDisabled, isPanicking, itemDef, sway, thingDef } from '../../content';
 
 /** One tick of riding for a body that asks to get on or off, sits astride, or carries someone (players and folk alike). */
 export function ride(ctx: SimContext, e: Entity): void {
@@ -22,9 +24,16 @@ export function ride(ctx: SimContext, e: Entity): void {
   }
   if (want === null || want < 0) return;
   const m = state.entities.get(want);
+  if (m && feed(ctx, e, m)) return;
   if (!m || !canMount(ctx, e, m)) return;
   e.seat = m.id;
   m.rider = e.id;
+  const owner = keeperOf(state, m);
+  if (owner && owner !== e) {
+    sway(state.factions, ctx.content.rules.people.remember, owner, e, ctx.content.rules.riding.own.grudge);
+    ctx.emit({ type: 'say', speaker: owner.id, text: ctx.content.rules.riding.own.mine });
+    if (owner.ai) owner.ai.think = 0;
+  }
   delete a.crouch;
   delete a.reins;
   e.vel.x = m.vel.x;
@@ -32,6 +41,33 @@ export function ride(ctx: SimContext, e: Entity): void {
   const name = thingDef(ctx.content, m.def).name;
   if (e.player) ctx.emit({ type: 'notice', player: e.id, text: m.faction === e.faction ? `You swing up onto the ${name}.` : `You leap onto the ${name}. Hold on!` });
   ctx.emit({ type: 'jump', entity: e.id });
+}
+
+/** What is held out in the hand, if this beast eats it and could do with it: it mends, gets its wind back and comes to trust whoever feeds it; a wild one is the sooner broken. */
+function feed(ctx: SimContext, e: Entity, m: Entity): boolean {
+  const F = ctx.content.rules.riding.feed;
+  const md = thingDef(ctx.content, m.def).saddle;
+  const id = e.actor?.weapon;
+  const sheet = m.actor?.sheet;
+  if (!id || !md?.eats.includes(ungraded(id)) || !e.actor || !sheet || m.dead || m.rider !== undefined || Math.hypot(m.pos.x - e.pos.x, m.pos.y - e.pos.y) > ctx.content.rules.riding.reach) return false;
+  const wild = m.faction !== e.faction;
+  const most = md.breaks * F.last;
+  if (wild ? (m.broken ?? 0) >= most : m.hp >= m.maxHp - 1 && sheet.stamina >= sheet.maxStamina * 0.8) return false;
+  if (!removeItem(bagOf(e), id, 1)) e.actor.weapon = null;
+  m.hp = Math.min(m.maxHp, m.hp + F.heal);
+  sheet.stamina = Math.min(sheet.maxStamina, sheet.stamina + F.wind);
+  if (sheet.needs?.hunger) sheet.needs.hunger = Math.max(0, sheet.needs.hunger - 0.4);
+  sway(ctx.state.factions, ctx.content.rules.people.remember, m, e, F.trust);
+  if (wild) m.broken = Math.min(most, (m.broken ?? 0) + F.calm);
+  if (m.ai) {
+    m.ai.mode = 'idle';
+    m.ai.think = 40;
+    m.angle = Math.atan2(e.pos.y - m.pos.y, e.pos.x - m.pos.x);
+  }
+  const what = itemDef(ctx.content, id)?.name.toLowerCase() ?? id;
+  if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `The ${thingDef(ctx.content, m.def).name} takes the ${what} from your hand${wild ? ((m.broken ?? 0) >= most ? ', and stands quiet for you' : ', wary still') : ''}.` });
+  ctx.emit({ type: 'consumed', entity: m.id, item: id, x: m.pos.x, y: m.pos.y, z: m.z + thingDef(ctx.content, m.def).body.height * 0.8 });
+  return true;
 }
 
 function canMount(ctx: SimContext, e: Entity, m: Entity): boolean {
@@ -76,6 +112,7 @@ function thrown(ctx: SimContext, e: Entity, m: Entity): void {
 function tame(ctx: SimContext, e: Entity, m: Entity): void {
   m.faction = e.faction;
   delete m.broken;
+  delete m.ai?.keeper;
   if (m.ai) {
     m.ai.mode = 'idle';
     m.ai.target = null;

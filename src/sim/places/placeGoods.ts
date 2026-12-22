@@ -1,5 +1,5 @@
 // Town stores caught up for time nobody saw (work's yield in, food eaten, racks filled), notes moving goods and silver, and quests put
-import type { Content, Entity, ItemStack, Ledger, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
+import type { Content, Entity, ItemStack, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
 import { addItem, removeItem, countKind, plainest, ungraded } from '../../types';
 import { fits, harvest, isYoung, itemDef, rackOf, ticksPerHour, waysOf, yieldsOf } from '../../content';
 import { makeRng } from '../rng';
@@ -17,7 +17,7 @@ import { heartPull } from '../hearts';
  * hand (sim/ai/chores.ts), so here each store only catches up time nobody saw (a gap past `goods.unseen` game hours,
  * at most `goods.most` days; a place out of sight a day at a time): its folk's yields in, makings made, food eaten, racks filled.
  */
-export function keepStores(ctx: SimContext, L: Ledger, bookOf: (id: number) => PlaceBook | undefined): void {
+export function keepStores(ctx: SimContext, bookOf: (id: number) => PlaceBook | undefined): void {
   const { state, content } = ctx;
   const homes = new Map<number, Entity[]>();
   for (const e of state.entities.values()) {
@@ -35,7 +35,7 @@ export function keepStores(ctx: SimContext, L: Ledger, bookOf: (id: number) => P
     else homes.set(e.npc.locationId, [e]);
   }
   for (const [id, folk] of homes) {
-    const b = L.books[id] ?? bookOf(id);
+    const b = bookOf(id);
     if (!b) continue;
     // Each store keeps the folk who live nearest it (a city quarter's).
     const by = new Map<Entity, Entity[]>();
@@ -59,7 +59,9 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
   const ways = waysOf(content, state.locations[id]);
   if (store.fed === undefined) {
     store.fed = state.tick;
-    put(goods, ways?.larder ?? G.food, w.larder);
+    // Bread, or what their country eats, or below the land what its own folk live off.
+    const own = w.folk.flatMap((f) => content.roles[f.npc?.role ?? '']?.yields ?? []).find((y) => isFood(content, y.id))?.id;
+    put(goods, (content.realms[state.realm]?.ground === 'surface' ? undefined : own) ?? ways?.larder ?? G.food, w.larder);
     for (const [item, n] of w.want) put(goods, item, Math.floor(n * G.start));
     store.founded = Math.round(w.folk.length * content.rules.places.purse);
     store.land = handsOf(content, w.folk);

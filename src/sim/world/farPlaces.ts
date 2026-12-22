@@ -13,6 +13,8 @@ import { farBlocks } from '../massFill';
 import { massPlan } from '../massPlan';
 import { REGION_SIZE, type SiteLayout, greatAround, greatest, mayBeGreat, rawSiteInRegion, reachBeyond, siteSpot, siteStep } from './sites';
 import { raresIn } from './rareSites';
+import { pierLampOf } from './crossings';
+import type { Terrain } from './terrain';
 import { type Land, cellKey, warmShapes } from './wayParts';
 
 interface Print {
@@ -45,6 +47,11 @@ export interface FarBuilt {
  * rgb / 1.25), mean reach. */
 export const FORM = 13;
 
+/** How many house lamps the one at a pier's end shines like from out at sea. */
+const PIER_GLOW = 6;
+/** A light's colour as a print holds it (0xRRGGBB of rgb / 1.25). */
+const tint = (r: number, g: number, b: number): number => [r, g, b].reduce((v, k) => v * 256 + Math.max(0, Math.min(255, Math.round((k / 1.25) * 255))), 0);
+
 const lit = new WeakMap<StructureDef, readonly [number, number, number]>();
 /** How lit a building is from its recipe: the lights it is furnished with (count x chance, less what decay takes), their mean colour and reach. */
 function litOf(def: StructureDef): readonly [number, number, number] {
@@ -61,8 +68,7 @@ function litOf(def: StructureDef): readonly [number, number, number] {
     b += L.b * k;
     reach += L.radius * k;
   }
-  const c = (v: number): number => Math.max(0, Math.min(255, Math.round((v / Math.max(n, 1e-6) / 1.25) * 255)));
-  got = n > 0 ? [n, c(r) * 65536 + c(g) * 256 + c(b), reach / n] : [0, 0, 0];
+  got = n > 0 ? [n, tint(r / n, g / n, b / n), reach / n] : [0, 0, 0];
   lit.set(def, got);
   return got;
 }
@@ -132,7 +138,7 @@ function* bake(site: SiteLayout, land: Land): Generator<void, Print | null> {
   const nx = Math.ceil((hx - x0) / C);
   const ny = Math.ceil((hy - y0) / C);
   // Each building's outline, rolled as the builder will roll it (sim/buildRolls.ts), standing on the levelled ground.
-  const forms = new Float32Array(site.plan.length * FORM);
+  const forms = new Float32Array((site.plan.length + 1) * FORM);
   let n = 0;
   for (const p of site.plan) {
     const recipe = CONTENT.structures[p.id];
@@ -146,6 +152,10 @@ function* bake(site: SiteLayout, land: Land): Generator<void, Print | null> {
     if (++n % 256 === 0) yield;
   }
   yield;
+  // The light at the end of its pier, to steer home by.
+  const at = 'waterLevelAt' in land ? pierLampOf(land as Terrain, site) : null;
+  const L = thingDef(CONTENT, 'pierLamp').light;
+  if (at && L) forms.set([at.x, at.y, 0, 0, at.z + (L.at ?? 1), 0, 0, MASS_ROOF, 0, 0, PIER_GLOW, tint(L.r, L.g, L.b), L.radius], n * FORM);
   // The ground it lays (streets, squares, paths): its own `paint`, read `places.paint` times along each side of a square.
   const paved = new Uint8Array(nx * ny);
   const floor = new Uint16Array(nx * ny);

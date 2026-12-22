@@ -78,6 +78,9 @@ const FOLK: BarkSet = {
   'before.summer': ['Summer is nearly on us.', 'The blossom is over. Fruit next.'],
   'before.autumn': ['The green is going out of the trees.', 'Harvest soon. Sharpen the sickles.'],
   'before.winter': ['First frosts any night now. Get the grain in.', 'Winter is coming. Is the woodpile high?', 'The last carts will be through soon.'],
+  'do.sleep': ['Bed. At last.', 'Goodnight, all.', 'My eyes are closing on me.', 'Bank the fire, I am off to bed.', 'Long day. Sleep now.'],
+  asleep: ['Zzz...', '*snore*', 'Mmh... not the goat...', '*snrk* ...zzz', 'Mm... five more minutes...'],
+  woken: ['Wh... who is there?', 'What was that?', 'Hm? What? Who is it?', 'I heard something!', 'What hour is this to be about?'],
   idleNight: ['*yawn*', 'Should be in bed.', 'Quiet night.', 'Did you hear that?', 'Too dark to see a thing.', 'The stars are out.', 'Owls again.', 'One more hour, then bed.'],
 };
 

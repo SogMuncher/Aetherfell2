@@ -215,6 +215,8 @@ export interface SiteDef {
   priority?: number;
   /** Raw ground height the centre must lie between (exclusive). */
   ground: [number, number];
+  /** A place of the coast: it takes a region nothing else holds, on a shore, the sea lying between these many metres from its middle. */
+  shore?: readonly [number, number];
   /**
    * How much likelier (or rarer) this kind is in each biome at its centre: `chance` is scaled by the biome's weight,
    * or by `elsewhere` (default 1) in a biome left out, so 0 keeps it out of a biome.
@@ -253,7 +255,7 @@ export interface SiteDef {
    * of the place's own, clear height at the rim and the middle. `ruin`: the place's own buildings stand in it, this far fallen (0..1).
    * `folk`: those who live in the fallen houses, `share` of them lived in, by `roles` in turn, each with a `hearth` at the door.
    */
-  under?: { hall: number; reach: number; density: number; cavern?: { size: number; height: readonly [number, number] }; ruin?: number; folk?: { roles: RoleId[]; share: number; hearth?: ThingId; beds?: { crop: string; reach: number; count: number } } };
+  under?: { hall: number; reach: number; density: number; cavern?: { size: number; height: readonly [number, number] }; ruin?: number; folk?: { roles: RoleId[]; /** Floor (m²) of a fallen house each household takes: a big hall is shared by several. */ room: number; /** The common store they share: one by the first door of each stretch `apart` metres wide. */ store?: { thing: ThingId; apart: number }; share: number; hearth?: ThingId; beds?: { crop: string; reach: number; count: number } } };
 }
 
 /** A village's worked fields: `count` plots ([low, high]) of `size` metres ([short, long] side), `ring` metres out from the middle, rows of `crop` with `between` (a furrow to walk) between them. */

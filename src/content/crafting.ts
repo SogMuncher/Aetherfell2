@@ -122,12 +122,15 @@ export function workProgress(c: Content, e: Entity): { recipe: RecipeDef; share:
   return { recipe: r, share: Math.min(1, w.t / Math.max(1, ticks)), away: Math.hypot(e.pos.x - w.x, e.pos.y - w.y) > c.rules.crafting.reach };
 }
 
-/** Puller's speed share with this cart behind: heavier loads and softer ground drag more. */
-export function towSpeed(c: Content, cart: Entity, ground: string): number {
+/** What a hitch's drag is reckoned against (kg). */
+const MAN = 75;
+
+/** Puller's speed share with this cart behind: heavier loads and softer ground drag more, and less on a beast heavier than a man (`mass`). */
+export function towSpeed(c: Content, cart: Entity, ground: string, mass = MAN): number {
   const d = thingDef(c, cart.def);
   if (!d.hitch) return 1;
   const kg = d.body.mass + stackWeight(cart.stored ?? []);
-  return 1 / (1 + kg * d.hitch.drag * (c.materials[ground]?.roll ?? 1));
+  return 1 / (1 + kg * d.hitch.drag * Math.min(1, MAN / mass) * (c.materials[ground]?.roll ?? 1));
 }
 
 /** What the piece in these hands is worked from, if it can be worked at all. */

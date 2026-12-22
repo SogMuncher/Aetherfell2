@@ -3,6 +3,8 @@ import type { Entity, ReadonlyTiles, SimEvent, SimState } from '../../types';
 import { CONTENT, thingDef } from '../../content';
 import type { Ripples } from '../gpu/gpuWater';
 import { GPU_WAKE } from '../gpu/gpuWaterWake';
+import { HullWakes } from './hullWakes';
+import type { SeaSurface } from './seaSurface';
 import { emitSplash } from './splashEmitter';
 import type { MoteSink } from './thingEmitters';
 
@@ -22,12 +24,13 @@ export interface NearBody {
 }
 
 export class Wakes {
+  private readonly hulls = new HullWakes();
   private readonly seen = new Map<number, { x: number; y: number; vx: number; vy: number; tx: number; ty: number }>();
   private readonly near: { e: Entity; d: number; x: number; y: number; z: number }[] = [];
   /** The nearest bodies this frame (smoothed velocity), for anything else that reacts to motion. */
   readonly bodies: NearBody[] = [];
 
-  collect(state: SimState, tiles: ReadonlyTiles, cx: number, cy: number, alphaOf: (e: Entity) => number, dt: number, time: number, out: Ripples, spray: Pick<MoteSink, 'one'>): void {
+  collect(state: SimState, tiles: ReadonlyTiles, cx: number, cy: number, alphaOf: (e: Entity) => number, dt: number, time: number, out: Ripples, spray: Pick<MoteSink, 'one'>, sea: SeaSurface): void {
     out.clearWakes();
     this.near.length = 0;
     for (const e of state.entities.values()) {
@@ -61,7 +64,13 @@ export class Wakes {
       keep.add(n.e.id);
       const b = thingDef(CONTENT, n.e.def).body;
       this.bodies.push({ id: n.e.id, x: n.x, y: n.y, z: n.z, vx: s.vx, vy: s.vy, radius: b.radius });
-      const lvl = tiles.waterLevel(n.x, n.y);
+      const still = tiles.waterLevel(n.x, n.y);
+      const lvl = still === 0 ? sea.lift(tiles, n.x, n.y) : still;
+      const float = thingDef(CONTENT, n.e.def).craft;
+      if (float) {
+        if (float.float && tiles.ground(n.x, n.y) < still) this.hulls.step(n.e, n.x, n.y, s.vx, s.vy, lvl, dt, time, out, spray);
+        continue;
+      }
       const inf = tiles.info(n.x, n.y);
       const deep = tiles.ground(n.x, n.y) >= lvl || !inf.liquid ? 0 : Math.min(1, (lvl - n.z) / Math.max(0.1, b.height * 0.5));
       // Only what breaks the surface stirs it: not a body above it (a deck) nor one swimming deep below.
@@ -94,6 +103,7 @@ export class Wakes {
         s.ty = n.y;
       }
     }
+    this.hulls.forget(keep);
     for (const id of this.seen.keys()) if (!keep.has(id)) this.seen.delete(id);
   }
 }

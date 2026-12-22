@@ -7,6 +7,8 @@ import type { Terrain } from './terrain';
 import type { WorldTiles } from './worldTiles';
 import { fieldsNow, populate, raise, refill } from './worldPopulate';
 import { furnishHalls } from './underFurnish';
+import { moorFleets } from './moorings';
+import { portTalk, survey } from './ports';
 import { sleepFarPlaces } from './placeSleep';
 import { awayLife } from './awayLife';
 import { heartSystem } from './hearts';
@@ -14,6 +16,9 @@ import type { RareSpot } from './rareSites';
 import { type Budget, PATCH, PATCH_LOAD, loadAhead, loadArea, unloadFarChunks, warmWaysDown } from './worldLoad';
 export { unloadFarChunks } from './worldLoad';
 
+
+/** Ticks between looks at how one more known place is come at from the sea. */
+const SURVEY = 15;
 
 /**
  * Keeps the world around the party alive: registers named places as players approach,
@@ -40,6 +45,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
     const spot = siteSpot(terrain.seed, rx, ry, probe);
     return spot?.cx === loc.pos.x && spot.cy === loc.pos.y;
   };
+  const talk = portTalk();
   let placedCount = 0;
   let realmSeen = '';
   /** Where each player stood last step, so ground loads where they are heading (walking, gliding or aboard a ship alike). */
@@ -128,6 +134,9 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       }
     }
 
+    const lead = players[state.tick % Math.max(1, players.length)];
+    if (landed && lead) talk(state, lead.pos, probe, 1);
+    if (landed && state.tick % SURVEY === 0) survey(state);
     if ((landed || below) && !worked && state.tick % WARM_EVERY === 0) warmCities(state.seed, players, ctx.content.rules.sites.warm, probe, (k) => ctx.content.sites[k]?.layout.shape === 'city');
 
     for (const loc of state.locations) {
@@ -183,6 +192,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
 
     heartSystem(ctx, probe, (spot) => wonder(state, spot));
     if (state.tick % 100 === 0) unloadFarChunks(state, players.map((p) => p.pos), tiles);
+    if (landed && state.tick % 20 === 7) moorFleets(ctx, terrain, players, (l) => (waits(l) ? null : siteOf(l)));
     sleepFarPlaces(ctx, players);
     awayLife(ctx);
   };

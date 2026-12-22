@@ -253,7 +253,7 @@ function stepWorld(now = performance.now()): void {
   if (steps > 0 && play.restFast) {
     const R = CONTENT.rules.rest;
     const end = performance.now() + R.budget;
-    for (let n = steps; n < steps * R.speed && performance.now() < end && play.restFast; n++) play.tick(keys());
+    for (let n = steps; n < steps * R.speed && performance.now() < end && play.restFast; n++) play.tick(keys(), true);
   }
 }
 startTicker(() => stepWorld());

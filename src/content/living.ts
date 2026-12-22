@@ -94,7 +94,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
     behaviours: [
       { do: 'panic' },
       { do: 'spook', within: 4, distance: 22, spread: 9 },
-      { do: 'flock', roam: 45, land: 0.25, stay: [60, 160], lift: 0.2, high: 0.7, lure: 'food' },
+      { do: 'flock', roam: 45, land: 0.25, stay: [60, 160], lift: 0.2, high: 0.7, lure: 'food', shoals: 120 },
     ],
   },
   /** A small hunter: takes only prey lighter than itself, keeps clear of anything bigger that hunts. */
@@ -214,6 +214,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'yield', below: 0.2, chance: 0.3, alone: 0.5, purse: 0.5, clear: 14, ticks: 200, grateful: 0.35 },
       { do: 'retreat', below: 0.2, distance: 16 },
       { do: 'mend', below: 0.5, rest: 1 },
+      { do: 'sleep', with: 'lead', within: 6, like: 'follow' },
       { do: 'follow', near: 2.5, far: 6, guard: 14 },
       { do: 'cover', within: 8, near: 4, below: 0.35, recharge: true },
       { do: 'avoid', within: 0.8, distance: 16, trust: 0.1, untilProvoked: true },
@@ -239,6 +240,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'chores', field: 8, load: 6, reach: 160, chance: 0.05, hungry: 0.45 },
       { do: 'errand', potter: 6 },
       { do: 'seek', above: 0.55 },
+      { do: 'sleep', with: 'night', within: 9, like: 'routine' },
       { do: 'routine', potter: 5, chance: 0.04 },
       { do: 'wander', roam: 8, chance: 0.07 },
     ],
@@ -247,18 +249,19 @@ export const BRAINS: Record<BrainId, BrainDef> = {
 
 /** Who likes whom at the start of the world. The ecology system shifts these as the party acts. */
 export const FACTIONS: Record<FactionId, FactionDef> = {
-  party: { name: 'the party', feels: { party: 1, village: 0.2, pack: -1, cabal: -0.6 } },
-  village: { name: 'villagers', feels: { party: 0.2, village: 1, pack: -1, cabal: -0.6 } },
+  party: { name: 'the party', feels: { party: 1, village: 0.2, pack: -1, cabal: -0.6, brine: -1 } },
+  village: { name: 'villagers', feels: { party: 0.2, village: 1, pack: -1, cabal: -0.6, brine: -1 } },
   wild: { name: 'wild animals', friendlyFire: true, feels: {} },
   pack: { name: 'wolf packs', feels: { party: -1, village: -1, wild: -0.6, pack: 1, den: -0.6, sounder: -0.6 } },
   den: { name: 'foxes', feels: { party: -0.2, village: -0.2, wild: -0.6, pack: -0.6, sounder: -0.2, den: 1 } },
   sounder: { name: 'boars', feels: { party: -0.4, village: -0.4, pack: -0.6, den: -0.4, sounder: 1 } },
-  cabal: { name: 'hedge-mages and raiders', feels: { party: -1, village: -0.8, pack: -0.2, cabal: 1 } },
+  cabal: { name: 'hedge-mages and raiders', feels: { party: -1, village: -0.8, pack: -0.2, cabal: 1, brine: -1 } },
   sleuth: { name: 'bears', feels: { party: -0.4, village: -0.4, wild: -0.4, pack: -0.5, sounder: -0.3, sleuth: 1 } },
   kiln: { name: 'the fired ones', feels: { party: -1, village: -1, wild: -0.4, pack: -1, cabal: -0.8, sounder: -0.4, sleuth: -0.4, kiln: 1 } },
   mire: { name: 'fen creatures', feels: { party: -1, village: -0.5, pack: -0.3 } },
   scorch: { name: 'glare jackals', feels: { party: -1, village: -0.8, wild: -0.6, pack: -0.6, cabal: -0.8, kiln: -0.4, scorch: 1 } },
   hush: { name: 'hushlings', feels: { party: -1, village: -0.8, wild: -0.6, pack: -1, cabal: -1, sounder: -0.8, mire: -0.4, hush: 1 } },
+  brine: { name: 'the hunters of the sea', feels: { party: -1, village: -1, wild: -0.6, pack: -0.6, cabal: -1, brine: 1 } },
   deep: { name: 'the things of the deep', feels: { party: -1, village: -1, wild: -0.4, pack: -0.6, cabal: -0.8, deep: 1 } },
 };
 

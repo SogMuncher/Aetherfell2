@@ -150,8 +150,9 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
     if (def.glide && Object.values(e.worn ?? {}).includes(id)) ctx.emit({ type: 'notice', player: e.id, text: 'Jump, then hold Space in the air to open the glider. Fires below lift you.' });
     return;
   }
-  if (def.weapon || def.places) {
+  if (def.weapon || def.places || def.rod) {
     hold(ctx, e, id);
+    if (def.rod) ctx.emit({ type: 'notice', player: e.id, text: 'Hold and let go to cast. Pull when the float goes under; haul when it tires, give line when it runs.' });
     if (def.places) ctx.emit({ type: 'notice', player: e.id, text: 'Look where it goes and click to place it. T turns it, R puts it away.' });
     return;
   }
@@ -229,6 +230,7 @@ function stow(ctx: SimContext, e: Entity, s: { entity: number; item: ItemId; put
   }
   removeItem(from, s.item, n);
   addItem(to, s.item, n);
+  if (room && s.put && t.site !== undefined) ctx.emit({ type: 'returned', entity: e.id, place: t.site, item: s.item, count: n, x: t.pos.x, y: t.pos.y, z: t.z });
   if (room && !s.put) noteTheft(ctx, e, t);
   if (room && !s.put) tookFrom(ctx, e, t, s.item, n);
   if (room?.spent && kept.length === 0) t.dead = true;

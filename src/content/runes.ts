@@ -83,7 +83,7 @@ const ELEMENT_RUNES: Record<RuneId, RuneDef> = {
     glyph: 'ᚹ',
     cost: 6,
     channel: 0.1,
-    text: 'Shoves and staggers, and fans flames downwind. Soaked into a body it lifts it off the ground.',
+    text: 'Shoves and staggers, fans flames downwind and fills a sail. Soaked into a body it lifts it off the ground.',
     essence: {
       hit: [{ type: 'push', force: 11, lift: 3 }, { type: 'status', id: 'staggered', ticks: 8 }],
       burst: { radius: 1.5, effects: [{ type: 'push', force: 4 }] },

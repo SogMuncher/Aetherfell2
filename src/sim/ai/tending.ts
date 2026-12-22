@@ -2,6 +2,7 @@
 import type { BehaviourDef, SimContext } from '../../types';
 import { GROUND_Z, addItem, countItem, removeItem } from '../../types';
 import { fillText, thingDef } from '../../content';
+import { storeNear } from '../stores';
 import { emptyHand, takeInHand } from './chores';
 import { type Senses, go, goVia } from './senses';
 
@@ -11,8 +12,9 @@ import { type Senses, go, goVia } from './senses';
  *   none is left;
  * - look: stands and looks `look.ticks`;
  * - bury: looks at the body first, then digs `bury.dig` ticks at the grave spot and lays the grave (tile `bury.grave`);
- * - mend: fetches what it takes (a plank) from the store `from` in hand, works `mend.work` ticks, then puts back what stood
+ * - mend: fetches what it takes (a plank) from the store (or the fallen piece) `from` in hand, works `mend.work` ticks, then puts back what stood
  *   there; sow is the same for a burnt or reaped field with seed grain in hand (the ground it puts back grows on by itself);
+ * - gather: stolen goods lying about after a raid are picked up at `from` and carried back to the store;
  * - perform: a travelling player plays where they stand, turning to the crowd, now and then calling out;
  * - watch: stands in the ring round a show (rules.groups.show.ring, each at their own spot), facing it, and cheers once;
  * - pray: a pilgrim stands at their spot by the heart of the place, facing it, in the rite's stance, now and then praying aloud.
@@ -35,16 +37,24 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   const to = digging ? { x: (t.gx ?? 0) + 0.5, y: (t.gy ?? 0) + 0.5 } : { x: t.x + 0.5, y: t.y + 0.5 };
   if (t.job === 'perform' || t.job === 'watch') return show(s, t);
   if (t.job === 'pray') return pray(s, t);
+  if (t.job === 'gather' && t.got && t.item && me.actor.weapon !== t.item && countItem(me.actor.inventory, t.item) < 1) {
+    delete me.ai.tend;
+    return false;
+  }
   // What the job takes (seed grain, a plank) is fetched from the store first and carried there in hand.
   if (t.item && t.from !== undefined && !t.got) {
     const st = ctx.state.entities.get(t.from);
-    if (!st?.stored || st.dead || countItem(st.stored, t.item) < 1) {
+    const has = st?.item?.id === t.item ? st.item.count : countItem(st?.stored ?? [], t.item);
+    if (!st || st.dead || has < 1) {
       delete me.ai.tend;
       return false;
     }
     if (Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > thingDef(ctx.content, st.def).body.radius + 1.1) return goVia(s, 'goto', { x: st.pos.x, y: st.pos.y });
-    removeItem(st.stored, t.item, 1);
-    addItem(me.actor.inventory, t.item, 1);
+    const n = t.job === 'gather' ? has : 1;
+    if (!st.item) removeItem(st.stored ?? [], t.item, n);
+    else if ((st.item.count -= n) < 1) st.dead = true;
+    addItem(me.actor.inventory, t.item, n);
+    t.n = n;
     takeInHand(ctx, me, t.item);
     t.got = true;
   }
@@ -85,6 +95,17 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
       say(W.bury);
       ctx.state.queues.places.push({ place: t.place, what: 'buried', by: t.name ?? '' });
       break;
+    case 'gather': {
+      const st = storeNear(ctx.state, ctx.content, t.place, t.x, t.y, true);
+      if (!st?.stored || !t.item) break;
+      const left = (t.n ?? 1) - (me.actor.weapon === t.item ? 1 : 0);
+      const n = (removeItem(me.actor.inventory, t.item, left) ? left : 0) + ((t.n ?? 1) - left);
+      if (me.actor.weapon === t.item) me.actor.weapon = null;
+      emptyHand(ctx, me);
+      addItem(st.stored, t.item, n);
+      ctx.emit({ type: 'returned', entity: me.id, place: t.place, item: t.item, count: n, x: st.pos.x, y: st.pos.y, z: st.z });
+      break;
+    }
     case 'sow':
     case 'mend': {
       // Not where it would wall itself (or anyone) in.

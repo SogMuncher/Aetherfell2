@@ -2,6 +2,7 @@
 import { CoverPage, type CoverView } from './cover';
 import type { ItemId, SimEvent, SimState } from '../../types';
 import { CONTENT, itemDef, spellFor } from '../../content';
+import { pulledBy } from '../../sim/towed';
 import { LAYOUT_CSS } from './layout';
 import { dressPieces, el, piecesCss, setHtml, setText, themeCss } from './pieces';
 import { Hud } from './hud';
@@ -270,7 +271,7 @@ export class GameUI {
     if (e && p) {
       if (this.book.open) this.book.update(e);
       if (this.making.open) {
-        const cart = e.actor?.towing != null ? f.state.entities.get(e.actor.towing) : undefined;
+        const cart = pulledBy(f.state, CONTENT, e);
         const reach = CONTENT.rules.crafting.heatReach;
         const near = [...f.state.entities.values()].filter((o) => !!CONTENT.things[o.def]?.workplace && Math.abs(o.pos.x - e.pos.x) <= reach && Math.abs(o.pos.y - e.pos.y) <= reach);
         this.making.update(e, cart?.stored ?? [], cart ? (CONTENT.things[cart.def]?.name ?? 'cart') : '', near, f.state);
@@ -281,7 +282,7 @@ export class GameUI {
       this.restEl.classList.toggle('hidden', !p.rest);
       if (p.rest) {
         const all = Object.values(f.state.players).every((id) => !!f.state.entities.get(id)?.player?.rest);
-        setText(this.restEl, all ? 'Resting. The hours go by... (Z or move to get up)' : 'Resting. Time runs on faster once every friend here lies down too. (Z to get up)');
+        setText(this.restEl, all ? 'Resting. The hours go by... (Z or move to get up)' : 'Resting. Time runs on faster once the whole party lies down too. (Z to get up)');
       }
       setHtml(this.prompt, promptText(f.state, e));
       this.dialogueKey = drawDialogue(this.dialogue, e, this.dialogueKey, (i) => this.cb.choose(i));

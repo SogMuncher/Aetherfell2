@@ -122,6 +122,14 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
     { shape: 'box', at: [0, 0.47, 0.05], size: [0.015, 0.03, 0.08], color: 'bone', tilt: 20 },
     { shape: 'box', at: [0.12, 0.44, 0.05], size: [0.015, 0.03, 0.08], color: 'bone', tilt: 20 },
   ], 0, 0.28),
+  'item.fish': goods([
+    { shape: 'ball', at: [0.02, 0.32, 0], size: [0.28, 0.1, 0.07], color: 'fill', surface: 'scales' },
+    { shape: 'ball', at: [0.02, 0.27, 0.01], size: [0.24, 0.055, 0.068], color: 'bone', surface: 'smooth', shade: 0.1 },
+    { shape: 'cone', at: [-0.34, 0.38, 0], size: [0.045, 0.1, 0.015], color: 'fill', surface: 'smooth', tilt: 55, shade: 0.2 },
+    { shape: 'cone', at: [-0.34, 0.26, 0], size: [0.045, 0.1, 0.015], color: 'fill', surface: 'smooth', tilt: 125, shade: 0.2 },
+    { shape: 'cone', at: [0, 0.43, 0], size: [0.07, 0.06, 0.012], color: 'fill', surface: 'smooth', tilt: 30, shade: 0.25 },
+    { shape: 'ball', at: [0.2, 0.35, 0.06], size: [0.018, 0.018, 0.012], color: 'glass' },
+  ], 0, 0.34),
   'item.haunch': goods([
     { shape: 'ball', at: [0.06, 0.32, 0], size: [0.25, 0.2, 0.18], color: 'fill', surface: 'skin' },
     { shape: 'drum', at: [-0.24, 0.34, 0], size: [0.03, 0.12, 0.03], color: 'bone', tilt: -80 },

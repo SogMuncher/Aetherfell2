@@ -16,7 +16,7 @@ export const FAR_CREATURES: Record<ThingId, ThingDef> = {
     actor: { motion: 'quadruped', speed: 5, weapon: natural('Horns', 17, 'blunt', 1.9, { push: 3 }) },
     brain: 'rooter',
     onDestroy: { loot: 'woollyback' },
-    saddle: { seat: 1.3, carry: 260, breaks: 45, buck: 0.45 },
+    saddle: { seat: 1.3, carry: 260, breaks: 45, buck: 0.45, eats: ['frostBerries', 'grain', 'bread'] },
     despawn: 140,
     sprite: 'woollyback',
     voice: 'grunt',

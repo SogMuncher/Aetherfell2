@@ -42,7 +42,7 @@
   Dispatch points: `WorldTiles.chunk()` and `Simulation.regenChunk()`.
 - The underworld is the land read again (`underSpot.ts` `underAt`, data `RealmDef.lattice` + `SiteDef.under`):
   rivers/lakes run on below with shores (a way crossing them = a deck of its bridge tile); places with `under.cavern`
-  get a big open cave (`under.ruin` > 0: the place's own buildings stand in it, decayed; `under.folk`: a share of its fallen houses lived in by folk of those roles, a hearth at each door, kept on their routine by the same people systems; `under.folk.beds` lays fungus beds by each door (`caveBed` grows `caveCaps`), which they cut with a knife by chores, carry and eat (a routine word 'home' = their own door); they take no errands up, and hostile habitats with `clear` keep off; `dwellersSmoke`); every road/path/trail is an
+  get a big open cave (`under.ruin` > 0: the place's own buildings stand in it, decayed; `under.folk`: a share of its fallen houses lived in by folk of those roles, one household per `room` m² of floor (a big hall is shared, `NpcData.door.shared`), a hearth at each door, a common `store` per stretch `apart` m wide, families (RPG.md), kept on their routine by the same people systems; `under.folk.beds` lays fungus beds by each door (`caveBed` grows `caveCaps`), which they cut with a knife by chores, carry and eat (a routine word 'home' = their own door); they take no errands up, and hostile habitats with `clear` keep off; `dwellersSmoke`); every road/path/trail is an
   artery on its exact line, taller for greater ways, paved by rank with kerbs and wall lamps (`lattice.way`); the rest is
   halls + corridors on a 16 m grid (`underPlan.ts`, `underRooms.ts`), dug by **biomes** (`content/underBiomes.ts`,
   `underBiome.ts`): regions ~`lattice.zone` m across (halls, caves, crypts, mines, archives, grottoes), likelier under
@@ -120,6 +120,7 @@
   under `lift.keep` it cannot rise and sinks up to `fall`, under `lift.whole` of all cells its frame answers nothing. Rain
   over it shoves it with the wind (`storm.push`) and presses it down (`storm.down`). Meeting ground or a hillside past
   `crash.speed` batters hull and riders there. A company whose ship is a wreck is lost; its hands keep their goods. Check: `wreckSmoke.ts`.
+  Mending (`sim/hulls.ts`, recipes with `makes.hull`): aboard or beside it, each load of cloth or planks puts back the nearest missing cells of the kind's plan (`crafting.patch`).
 - Stations work more than their own channel: `StationDef.axis` (forward, strafe, rise) is the key that moves it, and
   `works` lists other channels that station reaches (the wheel: W/S throttle, Space/Shift lift, eased back when let go),
   unless another player stands at that channel's own station (`craftSystem.work`). At a station the prompt names every

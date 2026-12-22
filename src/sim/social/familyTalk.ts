@@ -10,7 +10,7 @@ import { dice } from './barks';
 export function talkedWell(ctx: SimContext, e: Entity, o: Entity, well: boolean): void {
   const { state, content } = ctx;
   const [a, z] = [e.npc?.seat, o.npc?.seat];
-  if (a === undefined || z === undefined || e.npc?.realm || o.npc?.realm || e.npc?.locationId !== o.npc?.locationId || isYoung(e) || isYoung(o) || e.site === undefined || o.site === undefined) return;
+  if (a === undefined || z === undefined || e.npc?.realm !== o.npc?.realm || e.npc?.locationId !== o.npc?.locationId || isYoung(e) || isYoung(o) || e.site === undefined || o.site === undefined) return;
   const b = homeBook(state, content, e);
   if (!b || related(b, a, z)) return;
   const F = content.rules.family;

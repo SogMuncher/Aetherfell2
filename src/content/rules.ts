@@ -1,4 +1,5 @@
 import type { RulesDef } from '../types';
+import { FISHING } from './fish';
 
 /**
  * World-wide rules that are not one definition: how bodies react to heat, water and cold, how
@@ -171,9 +172,15 @@ export const RULES: RulesDef = {
   films: { every: 20, shares: 4, thin: 4, carry: 0.9, most: 0.4, spread: 0.06 },
   bleed: { perDamage: 0.12, most: 3 },
   current: { steep: [0.0002, 0.006], speed: 1.3, rush: [0.03, 0.2], rushSpeed: 3.5, grip: 50, spray: { tries: 240, reach: 24 }, bank: 3 },
+  // Nothing draws within 40 degrees of the wind's eye; best with it over the quarter, a little less dead before it.
+  sea: {
+    swell: { base: 0.05, wind: 0.045, storm: 1.2, shore: 6, waves: [38, 27, 19, 32, 23, 42, 17, 29] },
+    drive: [[0, -0.12], [40, 0], [60, 0.6], [90, 0.92], [120, 1], [150, 0.93], [180, 0.8]],
+  },
+  fishing: FISHING,
   sites: { fill: 180, keep: 280, stage: 360, gather: 70, warm: 1000, hearts: 8000 },
   chunks: { keep: 7, ahead: 4, rows: 32, lead: 4 },
-  riding: { trot: 0.55, gallop: 1, tire: 24, skill: 0.08, keep: 6, reach: 2.8, xp: 0.4, eye: 0.72 },
+  riding: { trot: 0.55, gallop: 1, tire: 24, skill: 0.08, keep: 6, reach: 2.8, xp: 0.4, eye: 0.72, feed: { heal: 14, wind: 60, trust: 0.45, calm: 6, last: 0.8 }, own: { up: 20, down: 6, fetch: 30, mine: 'That is my horse! Get down!', grudge: -0.7 } },
   hire: { base: 4, perLevel: 0.6, days: 3, regard: 0.4, most: 2, perCharisma: 3, unpaid: 2, sour: 0.15 },
   awake: 200,
   lod: { pace: [[32, 1], [64, 2], [120, 4], [200, 8]], rest: 8, paths: 2000 },
@@ -191,7 +198,7 @@ export const RULES: RulesDef = {
   ice: { bears: 900, groans: 0.4, wears: 12, every: 6, low: 0.6, takes: 0.7, trust: 200 },
   footing: { firm: 0.25, grip: 1.9, mud: 0.6, wade: 0.45 },
   crouch: { height: 0.62 },
-  rest: { ail: 0.25, rough: [{ type: 'sate', need: 'rest', amount: 0.09 }, { type: 'heal', amount: 3 }, { type: 'restore', stat: 'stamina', amount: 30 }], near: 18, rested: 0.15, most: 12, speed: 240, budget: 22 },
+  rest: { ail: 0.25, rough: [{ type: 'sate', need: 'rest', amount: 0.09 }, { type: 'heal', amount: 3 }, { type: 'restore', stat: 'stamina', amount: 30 }], near: 18, rested: 0.15, most: 12, speed: 240, budget: 22, ears: 0.5, roused: 45 },
   ring: { step: 0.08, least: 0.2, most: 0.36, hit: 0.034, pen: 0.9, reach: 1.35, tap: 0.25 },
   // Full iron (about 14 kg) on a body of Might 4 (46 kg limit): about 15% slower, 30% in deep water, a quarter slower to get its wind back.
   burden: { pace: 0.5, swim: 2, rest: 0.8, swing: 0.4, most: 0.6 },
@@ -209,7 +216,7 @@ export const RULES: RulesDef = {
     trail: { faint: 0.15, sweep: 100 },
   },
   herds: { size: 128, per: 3, regrow: 3, ring: [45, 65], far: [82, 95] },
-  crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20, placeReach: 3.5, kitDistance: 3, stroke: 14, lay: 6, raise: { cells: 6, reach: 3 }, grade: { perLevel: 3, inputs: 1, tool: 0.5, worn: { below: 0.25, grade: -0.25 }, kin: 0.25, kinMost: 2, battered: { below: 0.5, grade: -0.5 }, spread: 0.75 },
+  crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20, placeReach: 3.5, kitDistance: 3, stroke: 14, lay: 6, raise: { cells: 6, reach: 3 }, patch: { reach: 3, cells: { cloth: 330, wood: 75 }, loads: 12 }, grade: { perLevel: 3, inputs: 1, tool: 0.5, worn: { below: 0.25, grade: -0.25 }, kin: 0.25, kinMost: 2, battered: { below: 0.5, grade: -0.5 }, spread: 0.75 },
     paces: { rush: { name: 'Rush it', time: 0.6, grade: -0.75 }, care: { name: 'Take your time', time: 1.6, grade: 0.6 } },
     misfire: { base: 0.15, perStrength: 0.12, perLevel: 0.05, radius: 2.5, burst: 0.5 } },
   places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, reach: 60, share: { of: 0.3, reach: 40 }, wealth: [0.3, 1.6], keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
@@ -243,18 +250,19 @@ export const RULES: RulesDef = {
     every: 20, answer: 40,
     douse: { near: 2.4, reach: 2, crew: 3, soak: 1 },
     look: { near: 2, ticks: 60 },
-    bury: { dig: 200, grave: 'grave', out: 5, row: 6, gap: 1.8, most: 8, on: ['grass', 'brush', 'snow', 'sand', 'mud', 'sedge', 'peat', 'ash', 'cinders', 'redEarth', 'saltCrust', 'mould'] },
-    mend: { per: 2, work: 100, most: 120, cost: { wood: 'plank', grass: 'plank', earth: 'grain' } },
+    bury: { dig: 200, grave: 'grave', out: 5, row: 6, gap: 1.8, most: 8, on: ['grass', 'brush', 'snow', 'sand', 'mud', 'sedge', 'peat', 'ash', 'cinders', 'redEarth', 'saltCrust', 'mould', 'caveFloor'] },
+    loose: 7, missing: 8, mend: { per: 2, work: 100, most: 120, cost: { wood: 'plank', ironWood: 'plank', grass: 'plank', stone: 'roughStone', clay: 'brick', earth: 'grain' } },
   },
   groups: {
     every: 20,
     spare: 0.5,
     // Ground bands fold by rules.awake (200): past it their people would stand frozen. How many are about is the `bodies` budget, nearest first.
-    ways: { sky: { show: 300, fold: 420, most: 10, call: 260, talk: 3000, board: 0 }, ground: { show: 170, fold: 200, most: 12, call: 60, talk: 1500, board: 25 } },
+    ways: { sky: { show: 300, fold: 420, most: 10, call: 260, talk: 3000, board: 0 }, ground: { show: 170, fold: 200, most: 12, call: 60, talk: 1500, board: 25 }, sea: { show: 300, fold: 420, most: 8, call: 170, talk: 3000, board: 25 } },
     bodies: 90,
     raid: { reach: 900, near: 350 },
     show: { every: 40, reach: 45, ring: [3.5, 6.5], safe: 0.4 },
     ship: { pace: 0.8, near: 30, recall: 90, clouds: [330, 470] },
+    adrift: { most: 6, days: 4, show: 220, planks: 5, rags: 0.4, flood: [0.35, 0.6], kept: 0.6, left: 0.15, signs: { sea: ['rope'], seaSerpent: ['serpentTooth'], foes: ['arrow', 'arrow', 'torchStub'] }, keepsIn: 0.45, peril: 5 },
     // Visitors come to trade: sellers within `reach` of where they come in; one offer or ask each `every` ticks, standing within `near`.
     deal: { reach: 160, near: 2.2, every: 60 },
     fares: { wait: 400, step: 10, hold: 2, ease: 0.01 },

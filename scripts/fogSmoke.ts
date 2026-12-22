@@ -6,6 +6,7 @@ import { shapeByte } from '../src/types';
 import type { Entity } from '../src/types';
 import { CONTENT } from '../src/content';
 import { Wakes } from '../src/render/vfx/wakes';
+import { SeaSurface } from '../src/render/vfx/seaSurface';
 import { FogStirs } from '../src/render/vfx/fogStirs';
 import { Ripples } from '../src/render/gpu/gpuWater';
 
@@ -31,7 +32,7 @@ const walk = (up: number): void => {
     me.prev.x = me.pos.x;
     me.pos.x += 0.1;
     me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y) + up;
-    wakes.collect(sim.state, sim.tiles, me.pos.x, me.pos.y, () => 1, 0.05, i * 0.05, ripples, { one: () => undefined });
+    wakes.collect(sim.state, sim.tiles, me.pos.x, me.pos.y, () => 1, 0.05, i * 0.05, ripples, { one: () => undefined }, new SeaSurface(ripples.swell));
   }
   stirs.collect(wakes.bodies, sim.tiles, { x: 0, y: 0 }, 100);
 };

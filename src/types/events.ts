@@ -22,7 +22,8 @@ export type SimEvent =
   | { type: 'hit'; target: number; source: number; damage: number; blocked: boolean; parried: boolean; x: number; y: number; z: number; dir?: SwingDir; /** The swing's analog angle (radians, see SwingDir). */ angle?: number; power?: number; /** Ticks of hitstop. */ hold?: number; killed?: boolean; /** The blow's shove (m/s, along the ground). */ knock?: { x: number; y: number }; /** Body part struck (x, y, z are on it). */ region?: string; /** Material of the worn piece that turned the blow (it clangs, sparks on hard plate). */ armour?: MaterialId; /** The blow's damage kind. */ kind?: DamageKind }
   /** A weapon struck a wall, door, tree or stone. */
   | { type: 'strike'; /** Who swung. */ source: number; x: number; y: number; z: number; tile: number; material: string; weapon: DamageKind; power: number; recoil: boolean }
-  | { type: 'tileBroken'; x: number; y: number; tile: number; z?: number; by?: number }
+  | { type: 'tileBroken'; x: number; y: number; tile: number; z?: number; by?: number; /** In the 3D layer: each cell that went with it (a door's whole leaf) and the shape it had, [x, y, z, shape] flat. */ gone?: number[] }
+  | { type: 'returned'; entity: number; place: number; item: ItemId; count: number; x: number; y: number; z: number }
   | { type: 'death'; entity: number; def: ThingId; x: number; y: number }
   /** Someone gave up to `by`, or got clear of them badly hurt and has had enough (`raid`: it was on a raid). */
   | { type: 'beaten'; entity: number; def: ThingId; x: number; y: number; by: number; how: 'yielded' | 'fled'; raid?: true }
@@ -36,6 +37,8 @@ export type SimEvent =
   | { type: 'runeLearned'; player: number; rune: RuneId }
   | { type: 'doorToggled'; x: number; y: number; open: boolean }
   | { type: 'doorJammed'; x: number; y: number }
+  /** A fishing line at work (sim/ecology/angling.ts): cast, a bite, struck, straining, parted, thrown off, landed. */
+  | { type: 'line'; entity: number; what: 'cast' | 'bite' | 'strike' | 'creak' | 'part' | 'loose' | 'land'; x: number; y: number; z: number }
   | { type: 'thrown'; entity: number; x: number; y: number }
   /** A launcher let go (a bowstring's snap): `power` 0..1 how far it was drawn, `ammo` whether anything flew. */
   | { type: 'loose'; entity: number; x: number; y: number; z: number; power: number; ammo: boolean }
@@ -46,6 +49,8 @@ export type SimEvent =
   | { type: 'pickup'; player: number; item: ItemId; count: number }
   | { type: 'footstep'; entity: number; x: number; y: number; surface: string }
   | { type: 'jump'; entity: number }
+  /** Someone asleep was woken by a noise, a blow or a call. */
+  | { type: 'woken'; entity: number; x: number; y: number }
   | { type: 'land'; entity: number; speed: number }
   /**
    * Water stirred: something fell, waded or swung through it. `z` is the surface; `force` 0..1 its energy against
@@ -98,7 +103,11 @@ export type SimEvent =
   /** A craft turning toward a call: it sounds its own horn back. */
   | { type: 'answer'; entity: number; x: number; y: number }
   /** A station taken, left or fed (fuel into a tank). */
-  | { type: 'station'; entity: number; station: number; act: 'take' | 'leave' | 'feed' }
+  /** A boat let go from its moorings by hand (`place`: whose it was, and what it is worth). */
+  | { type: 'castOff'; entity: number; craft: number; place?: number; worth: number; x: number; y: number; z: number }
+  | { type: 'station'; entity: number; station: number; act: 'take' | 'leave' | 'feed' | 'mend' | 'drop' | 'weigh' | 'moor' | 'castOff' }
+  /** Canvas ripped in more wind than it stands. */
+  | { type: 'rip'; craft: number; x: number; y: number; z: number }
   | { type: 'locked'; entity: number; x: number; y: number }
   | { type: 'unlocked'; entity: number; x: number; y: number }
   | { type: 'equip'; entity: number; item: ItemId | null; /** Set when the hands changed by sheathing (R): put away or drawn. */ sheathe?: 'in' | 'out' }
@@ -109,4 +118,6 @@ export type SimEvent =
   | { type: 'statusOn'; entity: number; status: string }
   | { type: 'regrown'; entity: number; region: string }
   /** Someone drank or ate one of this item (at their mouth). */
+  /** A small thing worked by hand where it stands (a lantern's shutter). */
+  | { type: 'latch'; x: number; y: number; z: number }
   | { type: 'consumed'; entity: number; item: ItemId; x: number; y: number; z: number };

@@ -1,89 +1,71 @@
 // Town records: applies what happened at the land's places (raids, deaths, the party's deeds) and keeps the records by the clock
 import { deedAgainst, pardonOf } from '../guilds';
-import type { Entity, Ledger, Location, PlaceBook, PlaceEvent, PlaceNote, SimContext, SimSystem } from '../../types';
-import { newBook } from '../../types';
-import { thingDef, ticksPerHour } from '../../content';
+import type { Entity, Location, PlaceBook, PlaceEvent, PlaceNote, SimContext, SimSystem } from '../../types';
+import { sway, thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { foodIn, goodsOf, storesOf, wealthOf } from '../stores';
-import { BORN, bereave, livedIn } from '../kin';
+import { BORN, bereave, bondOf, livedIn as housed, related } from '../kin';
 import { keepStores, moveGoods } from './placeGoods';
 import { fell } from '../groupClock';
-import { noteHome } from '../homes';
+import { bookHere, booksHere, livedIn, noteHome } from '../homes';
 import { behind } from '../behind';
 import { aftermath } from './aftermath';
-import { putQuests } from './placeQuests';
 
 /**
  * Other systems queue notes (state.queues.places); here each is applied once through its row of content/places.ts.
  * A record is made the first time something happens at a place, so a place nothing touched costs nothing. Upkeep
  * (safety coming back, standing fading, stores kept: placeGoods.ts) runs every `rules.places.every` ticks over the records there
- * are, never per tick. Host only: records are saved with the land realm and never sent to friends.
+ * are, never per tick. A place below with folk of its own is kept the same way, its record on the place itself (`Location.book`).
+ * Host only: records are saved with their realm and never sent to friends.
  */
 export const placeSystem: SimSystem = (ctx: SimContext) => {
   const { state, content } = ctx;
   const notes = state.queues.places;
-  if (content.realms[state.realm]?.ground !== 'surface') {
-    notes.length = 0;
-    if (state.tick % content.rules.places.every === 0) jobsBelow(ctx);
-    return;
-  }
+  for (const k of state.queues.kills) handLost(ctx, state.entities.get(k.victim));
   for (const k of state.queues.kills) deathNote(ctx, k.killer, state.entities.get(k.victim));
   for (const ev of ctx.heard) if (ev.type === 'beaten' && ev.raid) defended(ctx, ev.by, ev);
-  aftermath(ctx, (id) => (state.locations[id]?.id === id ? bookFor(ctx, (state.ledger ??= { books: {} }), state.locations[id]) : undefined));
-  if (state.ledger?.waiting) {
+  const book = (id: number): PlaceBook | undefined => {
+    const l = state.locations[id];
+    return l?.id === id && livedIn(state, content, l) ? bookHere(state, content, l) : undefined;
+  };
+  aftermath(ctx, book);
+  const land = content.realms[state.realm]?.ground === 'surface';
+  if (land && state.ledger?.waiting) {
     notes.push(...state.ledger.waiting);
     delete state.ledger.waiting;
   }
   settleNotes(ctx);
   if (state.tick % content.rules.places.every === 0) {
-    const L = (state.ledger ??= { books: {} });
-    upkeep(ctx, L);
-    keepStores(ctx, L, (id) => (state.locations[id]?.id === id ? bookFor(ctx, L, state.locations[id]) : undefined));
+    if (!land) for (const [, b] of booksHere(state, content)) {
+      if (b.waiting) notes.push(...b.waiting);
+      delete b.waiting;
+    }
+    upkeep(ctx);
+    keepStores(ctx, book);
   }
 };
 
 /** Applies every waiting note to its place's record. */
 export function settleNotes(ctx: SimContext): void {
-  const { state } = ctx;
-  const notes = state.queues.places;
-  if (!notes.length) return;
-  const L = (state.ledger ??= { books: {} });
-  for (const n of notes) apply(ctx, L, n);
+  const notes = ctx.state.queues.places;
+  for (const n of notes) apply(ctx, n);
   notes.length = 0;
 }
 
-/** Below the land no records are kept of what happens, but folk living there still put their standing jobs (each place's own book, saved with it). */
-function jobsBelow(ctx: SimContext): void {
-  const { state } = ctx;
-  const folk = new Map<number, Entity[]>();
-  for (const e of state.entities.values()) if (e.npc && !e.dead && !e.npc.hired) folk.set(e.npc.locationId, [...(folk.get(e.npc.locationId) ?? []), e]);
-  if (!folk.size) return;
-  for (const [id, f] of folk) {
-    const loc = state.locations[id];
-    if (loc?.id === id) putQuests(ctx, id, (loc.book ??= newBook(state.tick)), f);
-  }
-}
-
-/** A place's record, made on first need (its purse is the silver in its stores). */
-export function bookFor(ctx: SimContext, L: Ledger, loc: Location): PlaceBook {
-  let b = L.books[loc.id];
-  if (b) return b;
-  b = newBook(ctx.state.tick);
-  L.books[loc.id] = b;
-  return b;
-}
-
-function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
+function apply(ctx: SimContext, n: PlaceNote): void {
   const { state, content } = ctx;
   const loc = state.locations[n.place];
   const def = content.places[n.what];
   if (!loc || loc.id !== n.place || !def) return;
-  const b = bookFor(ctx, L, loc);
+  // (A place below nobody lives in has nobody to keep a record.)
+  if (content.realms[state.realm]?.ground !== 'surface' && !livedIn(state, content, loc)) return;
+  const b = bookHere(state, content, loc);
   // A deed heard of (news, a caravan's word) counts once at a place.
   if (n.of !== undefined && def.wanted === undefined && b.log.some((e) => e.what === n.what && e.of === n.of && e.by === n.by)) return;
   if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
   if (def.standing && n.by !== undefined) stand(ctx, b, n.by, def.standing);
   if (n.seat !== undefined) {
+    if (def.mourned && n.by !== undefined) blame(ctx, b, loc, n.seat, n.by, def.mourned);
     bereave(b, n.seat);
     if (n.seat < BORN && !b.empty.includes(n.seat)) b.empty.push(n.seat);
   }
@@ -147,22 +129,41 @@ function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void
   if (v.ai?.raid && !v.ai.beaten) defended(ctx, killer, v.pos);
 }
 
+/** A hired hand dead in a traveller's pay, wherever it was: word gets home, their seat stands empty, and folk hold it against who took them. */
+function handLost(ctx: SimContext, v: Entity | undefined): void {
+  const h = v?.npc?.hired;
+  if (!v?.npc || !h) return;
+  const by = ctx.state.entities.get(ctx.state.players[h.by] ?? -1)?.player?.name;
+  if (by !== undefined) noteHome(ctx, v, { what: 'handLost', by, got: v.npc.name, ...(v.npc.seat === undefined ? {} : { seat: v.npc.seat }) });
+}
+
+/** The kin of one lost in a traveller's pay think the worse of that traveller. */
+function blame(ctx: SimContext, b: PlaceBook, loc: Location, seat: number, by: string, much: number): void {
+  const { state, content } = ctx;
+  const who = Object.values(state.players).map((id) => state.entities.get(id)).find((e) => e?.player?.name === by);
+  if (!who) return;
+  for (const e of [...state.entities.values(), ...[...state.asleep.values()].flat()]) {
+    const s = e.npc?.locationId === loc.id && !e.dead ? e.npc.seat : undefined;
+    if (s !== undefined && s !== seat && (related(b, s, seat) || bondOf(b, s, seat)?.wed)) sway(state.factions, content.rules.people.remember, e, who, -much);
+  }
+}
+
 /** A raider dealt with at a place by the party or someone in its pay: the place thanks the traveller behind it. */
 function defended(ctx: SimContext, who: number, at: { x: number; y: number }): void {
   const { state, content } = ctx;
   const by = behind(ctx, who)?.player?.name;
   if (by === undefined) return;
   const R = content.rules.places;
-  const near = state.locations.find((l) => Math.hypot(l.pos.x - at.x, l.pos.y - at.y) < l.radius + R.reach && !!content.sites[l.kind]?.villagers);
+  const near = state.locations.find((l) => Math.hypot(l.pos.x - at.x, l.pos.y - at.y) < l.radius + R.reach && livedIn(state, content, l));
   if (near) state.queues.places.push({ place: near.id, what: 'defended', by });
 }
 
 /** Quiet time: safety comes back and the party's name here fades toward nothing, by the days gone since the last look. */
-function upkeep(ctx: SimContext, L: Ledger): void {
+function upkeep(ctx: SimContext): void {
   const { state, content } = ctx;
   const R = content.rules.places;
   const perDay = ticksPerHour(content) * 24;
-  for (const [id, b] of Object.entries(L.books)) {
+  for (const [id, b] of booksHere(state, content)) {
     const days = (state.tick - b.kept) / perDay;
     b.kept = state.tick;
     if (days <= 0) continue;
@@ -173,7 +174,7 @@ function upkeep(ctx: SimContext, L: Ledger): void {
       else delete b.standing[nm];
     }
     // Newcomers come to a hurting place too, only fewer: as many as it feels safe below `settle.safety`, and more where times are good; few where the larder is bare.
-    if (b.empty.length) settle(ctx, Number(id), b, days * Math.min(1, b.safety / R.settle.safety) * clamp(wealthOf(state, content, Number(id)), R.wealth[0], R.wealth[1]) * (foodIn(content, goodsOf(state, content, Number(id), true)) || !storesOf(state, content, Number(id)).length ? 1 : 0.2));
+    if (b.empty.length) settle(ctx, id, b, days * Math.min(1, b.safety / R.settle.safety) * clamp(wealthOf(state, content, id), R.wealth[0], R.wealth[1]) * (foodIn(content, goodsOf(state, content, id, true)) || !storesOf(state, content, id).length ? 1 : 0.2));
   }
 }
 
@@ -186,7 +187,7 @@ function settle(ctx: SimContext, id: number, b: PlaceBook, days: number): void {
   const S = content.rules.places.settle;
   if (!r.chance(Math.min(1, S.perDay * (1 + S.each * (b.empty.length - 1)) * days))) return;
   // An empty house to come to (kin of the dead may still live in theirs; one whose door is known is filled by sim/families.ts).
-  const seat = b.empty.find((q) => !b.houses?.[q] && !livedIn(b, q));
+  const seat = b.empty.find((q) => !b.houses?.[q] && !housed(b, q));
   if (seat === undefined) return;
   b.empty.splice(b.empty.indexOf(seat), 1);
   (loc.kin ??= {})[seat] = (loc.kin[seat] ?? 0) + 1;

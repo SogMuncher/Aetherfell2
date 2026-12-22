@@ -115,13 +115,15 @@ export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amo
   }
   // A door gives way as a whole leaf; on the ground a broken door is no longer shut.
   const door = matter.doorOpen(x, y, z) !== null;
+  const gone: number[] = [];
   for (const [cx, cy, k] of door ? matter.leaf(x, y, z) : [[x, y, z] as const]) {
+    if (k !== GROUND_Z) gone.push(cx, cy, k, matter.shapeAt(cx, cy, k));
     matter.set('wear', cx, cy, k, 0);
     matter.setKind(cx, cy, k, inf.breaksInto);
   }
   if (door && z === GROUND_Z) ctx.tiles.setDoor(x, y, 0);
   if (inf.bursts) loose(ctx, x, y, z, inf.bursts, source);
-  ctx.emit({ type: 'tileBroken', x, y, z, tile: inf.code, ...(source !== null ? { by: source } : {}) });
+  ctx.emit({ type: 'tileBroken', x, y, z, tile: inf.code, ...(source !== null ? { by: source } : {}), ...(gone.length ? { gone } : {}) });
   const drops = yd ? gather(content, yd, by, ctx.rng) : [];
   if (!drops.length) return;
   // What a place's field or house gives is still the place's: taking it up is theft (sim/social/law.ts).

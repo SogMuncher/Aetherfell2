@@ -1,13 +1,14 @@
 // Building by hand: cells of the 3D layer laid where you look, ground paved, kits raised, things set down, and homes claimed by a bed or hearth you set down
 import type { Entity, RecipeDef, SimContext } from '../../types';
-import { GROUND_Z, shapeByte } from '../../types';
+import { GROUND_Z, bareCraft, shapeByte } from '../../types';
 import { facingRot, kitSite, thingDef } from '../../content';
 import { climbs, shapeId } from '../../content/shapes';
 import { tileCode } from '../../content/tiles';
 import { startRaising } from './raising';
 import { noteLaid } from '../whose';
+import { launchSpot, roomFor } from '../hullRoom';
 
-export type Spot = { x: number; y: number; z: number; turn?: number };
+export type Spot = { x: number; y: number; z: number; turn?: number; /** A boat's heading. */ yaw?: number };
 
 /** Walls and panels face you; stairs and ramps climb away from you; each T turns the held piece a quarter more. */
 const cellTurn = (e: Entity, r: RecipeDef): number => facingRot(e) + (e.player?.pieceTurn ?? 0) + (climbs(shapeId(r.makes.shape ?? 'cube')) ? 1 : 0);
@@ -134,11 +135,23 @@ function kitProblem(ctx: SimContext, e: Entity, structure: string): string | nul
 export function buildSpot(ctx: SimContext, e: Entity, r: RecipeDef): Spot | undefined {
   const m = r.makes;
   if (m.structure) return undefined;
-  if (m.thing) return { ...restCell(ctx, e), turn: (facingRot(e) + (e.player?.pieceTurn ?? 0)) & 3 };
+  if (m.thing) {
+    const turn = (facingRot(e) + (e.player?.pieceTurn ?? 0)) & 3;
+    const cd = thingDef(ctx.content, m.thing).craft;
+    const at = cd?.float ? launchSpot(ctx, e, cd, e.player?.pieceTurn ?? 0) : null;
+    return at ? { x: at.x - 0.5, y: at.y - 0.5, z: at.z, yaw: at.yaw, turn } : { ...restCell(ctx, e), turn };
+  }
   if (!m.tile) return undefined;
   if (!m.ground) return { ...aimCell(ctx, e), turn: cellTurn(e, r) & 3 };
   const { x, y } = gazeCell(ctx, e);
   return { x, y, z: Math.floor(ctx.tiles.ground(x + 0.5, y + 0.5)) };
+}
+
+/** A boat is let down on open water before you, deep enough to float her (and still so if the spot was chosen a while ago). */
+function launchProblem(ctx: SimContext, thing: string, at: Spot | undefined): string | null {
+  const cd = thingDef(ctx.content, thing).craft;
+  if (at?.yaw !== undefined && cd?.float && roomFor(ctx, cd, cd.float, at.x + 0.5, at.y + 0.5, at.yaw, at.z)) return null;
+  return 'She needs open water before you, deep enough to float her.';
 }
 
 /** Why the made cell, paving or building cannot go there (`at`: the spot chosen when the work began; else where you look), or null. */
@@ -146,6 +159,7 @@ export function buildProblem(ctx: SimContext, e: Entity, r: RecipeDef, at?: Spot
   const m = r.makes;
   if (m.structure) return kitProblem(ctx, e, m.structure);
   const spot = at ?? buildSpot(ctx, e, r);
+  if (m.thing && thingDef(ctx.content, m.thing).craft?.float) return launchProblem(ctx, m.thing, spot);
   if (m.thing && spot) return thingProblem(ctx, spot, e);
   if (!m.tile || !spot) return null;
   if (m.ground) return paveProblem(ctx, e, m.tile, spot);
@@ -161,6 +175,12 @@ export function build(ctx: SimContext, e: Entity, r: RecipeDef, recipe: string, 
   }
   const c = at ?? buildSpot(ctx, e, r);
   if (m.thing && c) {
+    if (c.yaw !== undefined) {
+      const at = { x: c.x + 0.5, y: c.y + 0.5, z: c.z };
+      ctx.spawn(m.thing, at.x, at.y, { z: at.z, prevZ: at.z, angle: c.yaw, craft: bareCraft(c.yaw) });
+      ctx.emit({ type: 'splash', x: at.x, y: at.y, z: at.z + 0.5, force: 1, r: 2, vx: 0, vy: 0, vz: -3 });
+      return at;
+    }
     // It stands with its front to you, turned a quarter more for each T.
     const z = c.z > Math.floor(ctx.tiles.ground(c.x + 0.5, c.y + 0.5)) ? c.z : ctx.tiles.ground(c.x + 0.5, c.y + 0.5);
     const angle = ((c.turn ?? 0) - 1) * (Math.PI / 2);

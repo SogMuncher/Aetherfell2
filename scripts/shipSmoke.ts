@@ -1,6 +1,6 @@
 // THE AIRSHIP IN THE WORLD: windsock, a call ignores the wind, the anchor and its climbable chain, only what is on it is carried, never into the ground, still near it
 import { check, failures, openSpot, world } from './matterKit';
-import { aboard } from '../src/sim/craft/craftMotion';
+import { aboard } from '../src/sim/hullRoom';
 import { CONTENT, thingDef } from '../src/content';
 import type { Entity, InputSnapshot } from '../src/types';
 import { addItem, emptyInput, unbound } from '../src/types';

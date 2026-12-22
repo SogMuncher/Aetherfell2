@@ -295,6 +295,20 @@ const at = (e: Entity, p: { x: number; y: number }, r: number): boolean => Math.
   calm(20 * 40, w, inside);
   check('3D: a villager opens a house door to get in', near <= 1.8, `came within ${near.toFixed(1)} m`);
   check('3D: and shuts it behind them', ctx.matter.doorOpen(r.door.outX, r.door.outY + 1, r.floor) === false);
+  const sx = X - 14;
+  const sy = Y - 14;
+  // A step with its high side to a wall, as before a house door; the way runs along the wall.
+  const pave = gz(sim, sx, sy) + 2;
+  for (let i = -5; i <= 6; i++) for (let j = 0; j <= 4; j++) s.volume.set(sx + i, sy + j, pave - 1, CUBE, STONE);
+  for (let i = -5; i <= 6; i++) for (let z = 0; z < 3; z++) s.volume.set(sx + i, sy - 1, pave + z, CUBE, STONE);
+  s.volume.set(sx, sy, pave, shapeByte(shapeId('stair'), 3), STONE);
+  const from = { x: sx - 3.5, y: sy + 0.5 };
+  const past = [from, ...(findPath(ctx, from, { x: sx + 4.5, y: sy + 0.5 }, pave) ?? [])];
+  const crossed = past.slice(1).some((q, i) => {
+    const o = past[i] ?? q;
+    return Array.from({ length: 41 }, (_, k) => k / 40).some((t) => Math.floor(o.x + (q.x - o.x) * t) === sx && Math.floor(o.y + (q.y - o.y) * t) === sy);
+  });
+  check('3D: going along a house, they go round its doorstep', past.length > 1 && !crossed, JSON.stringify(past));
 }
 
 console.log(failures() === 0 ? 'townSmoke: all passed' : `townSmoke: ${failures()} failed`);

@@ -4,6 +4,7 @@ export * from './effects';
 export * from './tiles';
 export * from './items';
 export * from './water';
+export * from './fish';
 export * from './input';
 export * from './player';
 export * from './entities';

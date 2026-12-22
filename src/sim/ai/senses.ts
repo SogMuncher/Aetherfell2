@@ -1,4 +1,5 @@
 // What a creature notices when it stops to think, and the small moves every behaviour shares.
+import { keeperOf } from '../steeds';
 import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Content, Creature, Entity, FactionId, SimContext, Vec2 } from '../../types';
 import { TICK_RATE, unpackSpot } from '../../types';
 import { bodyHeight, isFollower, thingDef, wantOf } from '../../content';
@@ -83,6 +84,8 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
   // Only kinds whose sight has a blind side need to remember who is about.
   const aware = S.arc < Math.PI ? (me.ai.aware ??= {}) : undefined;
   if (aware) for (const k in aware) if (tick - (aware[k] ?? 0) >= keep) delete aware[k];
+  // Eyes shut: only fire (above) and its own waking reach a sleeper.
+  if (me.ai.asleep) return { ctx, me, brain, ways, night, quiet: false, range, fire, seen, items, props };
   for (const o of ctx.query.near(me.pos.x, me.pos.y, far)) {
     if (looks && o.item && !o.dead && o.heldBy === null) {
       const d = Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y, o.z - me.z);
@@ -153,8 +156,8 @@ export function go(s: Senses, mode: AiMode, goal: Vec2 | null, target: number | 
   return true;
 }
 
-/** Like `go`, but walks a found way there (round houses, in through doors); straight at it when none is found. */
-export function goVia(s: Senses, mode: AiMode, to: Vec2): true {
+/** Like `go`, but walks a found way there (round houses, in through doors); straight at it when none is found. With `z` it is a spot on that floor: no way up, it stays where it is for now. */
+export function goVia(s: Senses, mode: AiMode, to: Vec2, z?: number): true {
   const ai = s.me.ai;
   // A spot close by that it was held fast short of a moment ago: wait here beside it rather than push at it again.
   const b = ai.balk;
@@ -166,7 +169,11 @@ export function goVia(s: Senses, mode: AiMode, to: Vec2): true {
   if (ai.mode === mode && ai.path && ai.aim && Math.abs(ai.aim.x - to.x) + Math.abs(ai.aim.y - to.y) < 1) return true;
   // Heading straight there because no way was found last time: look again only now and then.
   if (ai.mode === mode && !ai.path && ai.goal && Math.abs(ai.goal.x - to.x) + Math.abs(ai.goal.y - to.y) < 1 && !s.ctx.rng.chance(0.2)) return true;
-  const path = findPath(s.ctx, s.me.pos, to, s.me.z, s.me.npc?.role);
+  const path = findPath(s.ctx, s.me.pos, to, s.me.z, s.me.npc?.role, z);
+  if (!path && z !== undefined) {
+    ai.balk = { x: to.x, y: to.y, until: s.ctx.state.tick + 600 };
+    return go(s, 'idle', null);
+  }
   const first = path?.[0];
   if (!path || !first) return go(s, mode, to);
   go(s, mode, first);
@@ -194,6 +201,8 @@ export function runFrom(s: Senses, from: Entity, distance: number): true {
 
 /** Whom one goes with: a child its parent, a sweetheart the other; else, for a follower, the nearest traveller of its side. */
 export function leadOf(ctx: SimContext, me: Entity): Entity | undefined {
+  // A band's beast keeps by its own rider.
+  if (me.ai?.keeper !== undefined) return keeperOf(ctx.state, me);
   if (me.npc && !isFollower(ctx.content, me)) return companion(ctx, me);
   let lead: Entity | undefined;
   let ld = Infinity;

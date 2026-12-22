@@ -18,7 +18,7 @@ export interface TradeDef {
   /** Tends your body for a price: `use` lands on you like a draught; `whole` when there is nothing to tend. */
   /** Teaches the first of `recipes` you do not know for a price ({what}, {price} in the label). */
   teach?: { recipes: readonly string[]; label: string; price: number; done: string; broke: string; ask: { label: string; say: string } };
-  tend?: { label: string; price: number; use: Effect[]; done: string; broke: string; whole: string };
+  tend?: { label: string; /** The same for another of the party ({who}): a hired hand, a horse. */ other: string; doneOther: string; price: number; use: Effect[]; done: string; broke: string; whole: string };
   /** What they make at their workplace from what is on their rack: kept `keep` of each there, and made to order for a fee + the goods ({what}, {price}). */
   make?: { recipes: readonly string[]; keep: number; label: string; price: number; done: string; busy: string; out: string; broke: string };
   /** Lets you work at their workplace for `seconds` ({what}, {price} in the label); while they stand by it, it is theirs. */
@@ -123,6 +123,8 @@ export interface TalkDef {
   /** Hiring folk into the party: option labels ({fee}) and their answers. */
   /** Trading with a friend (sim/social/friendTrade.ts). */
   friend: { open: string; given: string; offered: string; gone: string; turned: string; done: string; role: string; take: string; decline: string; farewell: string };
+  /** Said to those aboard a craft that robbers of the sea are after ({ship}), or are done with. */
+  sea: { chased: string; slipped: string; squall: string; robbed: string; nothing: string };
   /** Paid passage with a travelling group: the offer ({place}, {fee}), answers, and what they say on the way and when there. */
   passage: { greet: string; idle: string; offer: string; paid: string; broke: string; booked: string; come: string; left: string };
   party: { hire: string; joined: string; broke: string; gear: string; wait: string; hide: string; come: string; waits: string; hides: string; comes: string; waiting: string; lost: string; dismiss: string; left: string; full: string; wage: string; owed: string; paid: string; grumble: readonly string[]; quit: readonly string[] };
@@ -135,10 +137,10 @@ export interface TalkDef {
    * and the journal after a killing seen or unseen.
    */
   /** Folk seeing to trouble in their place (sim/ai/tending.ts): said once on getting there; {name} the dead. */
-  after: { douse: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[]; pray: readonly string[] };
+  after: { douse: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; /** To whoever brings back stolen goods, and what a place asked about a raid says is still missing ({taken}). */ thanks: readonly string[]; missing: string; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[]; pray: readonly string[] };
   /** A crafter with an order: set back by a fright, or unable to finish it. */
   order: { again: string; back: string };
-  law: { cry: Readonly<Record<string, readonly string[]>>; stop: readonly string[]; pay: string; payFor: string; point: string; known: string; paidFor: string; pointed: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
+  law: { cry: Readonly<Record<string, readonly string[]>>; /** What is cried, and how the asker is turned away, where there is no watch to call. */ lone: Readonly<Record<string, readonly string[]>>; shunLone: readonly string[]; stop: readonly string[]; pay: string; payFor: string; point: string; known: string; paidFor: string; pointed: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
   trade: TradeRules;
 }
 

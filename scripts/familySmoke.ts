@@ -191,17 +191,24 @@ const late = counts.slice(-YEAR.days * 4);
 const mean = (a: number[]): number => a.reduce((p, q) => p + q, 0) / Math.max(1, a.length);
 check('years unseen: people are born and grow up', (seen['born'] ?? 0) > 3 && (seen['grown'] ?? 0) > 2);
 check('  ... numbers settle, neither dying out nor growing without end', mean(late) > 6 && mean(late) < 80 && Math.max(...late) < mean(late) * 2 && Math.min(...late) > mean(late) * 0.35, `mean ${mean(late).toFixed(1)}, ${Math.min(...late)}..${Math.max(...late)}`);
-// The food gone, they starve and dwindle; with it back, they grow again.
+// The food gone, they starve and dwindle; with it back, they grow again. (All in their prime first: this is about hunger, not a run of old age.)
+for (const e of folk()) {
+  const k = kin(e);
+  if (!k || !e.npc || isYoung(e)) continue;
+  k.born = e.npc.born = S.tick - Math.round(F.grown * 1.2 * DAY);
+}
 const full = folk().length;
-const roles = new Map(folk().map((e) => [e, e.npc?.role ?? '']));
-// (Until half are gone: a handful of old folk may never come back from it.)
-for (let d = 0; d < 14 && folk().length > full / 2; d++) {
+const roles = new Map(folk().map((e) => [e.npc?.seat, e.npc?.role ?? '']));
+for (let d = 0; d < 14; d++) {
   for (const s of storesOf(S, CONTENT, id)) s.stored = (s.stored ?? []).filter((q) => CONTENT.items[q.id]?.category !== 'food' && q.id !== 'grain');
   for (const e of folk()) if (e.npc && CONTENT.roles[e.npc.role]?.yields) e.npc.role = 'trader';
   later(1);
 }
 const low = folk().length;
-for (const [e, r] of roles) if (e.npc && !isYoung(e)) e.npc.role = r;
+for (const e of folk()) {
+  const r = roles.get(e.npc?.seat);
+  if (r && e.npc && !isYoung(e)) e.npc.role = r;
+}
 check('with nothing to eat they starve, the dead are remembered and to be buried', low < full && (seen['starved'] ?? 0) > 0 && (b()?.dead?.length ?? 0) > 0, `${full} -> ${low}`);
 for (let d = 0; d < YEAR.days * 3; d++) {
   later(1);

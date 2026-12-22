@@ -35,6 +35,7 @@ export function furnishHalls(ctx: SimContext, players: Entity[]): void {
           linkDoors(ctx, h, deep);
         }
         roadLamps(ctx, pcx + i, pcy + j);
+        riverBoats(ctx, pcx + i, pcy + j);
         return;
       }
     }
@@ -216,6 +217,26 @@ export function onWall(ctx: SimContext, thing: string, x: number, y: number, ux:
     return ctx.spawn(thing, ax, ay, { z, prevZ: z, angle: Math.atan2(-uy, -ux), deep });
   }
   return undefined;
+}
+
+/** An old boat lying half full along a river bank now and then (realm `lattice.water.boats`): bail her out and she is yours. */
+function riverBoats(ctx: SimContext, cx: number, cy: number): void {
+  const b = ctx.content.realms[ctx.state.realm]?.lattice?.water.boats;
+  const float = b && thingDef(ctx.content, b.thing).craft?.float;
+  if (!b || !float) return;
+  const seed = ctx.state.seed;
+  for (let y = cy * CHUNK_SIZE; y < (cy + 1) * CHUNK_SIZE; y++) {
+    for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x++) {
+      if (hash2(seed + 4603, x, y) * b.every >= 1 || latticeSpot(seed, x, y) !== 'shore') continue;
+      const side = SIDES.find(([dx, dy]) => [3, 5, 7].every((k) => latticeSpot(seed, x + dx * k, y + dy * k) === 'water'));
+      if (!side) continue;
+      const [bx, by] = [x + 0.5 + side[0] * 4.5, y + 0.5 + side[1] * 4.5];
+      const level = ctx.tiles.waterLevel(bx, by);
+      if (level - ctx.tiles.ground(bx, by) < float.draught * 2) continue;
+      const boat = ctx.spawn(b.thing, bx, by, { z: level - float.draught, prevZ: level - float.draught, angle: Math.atan2(side[0], side[1]) });
+      if (boat.craft) boat.craft.flood = b.flood;
+    }
+  }
 }
 
 /** A lamp on the wall of an old road now and then (realm `lattice.way.lamp`). */

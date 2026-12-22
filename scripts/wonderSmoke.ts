@@ -134,7 +134,9 @@ function drain<T>(g: Generator<void, T>): T {
 {
   const { sim, me, s, h, heart, stand, base } = at('greatTree', 15);
   const { state } = sim;
-  const [fx, fy] = [s.cx + 420, s.cy + 60];
+  // The first side of the tree with good dry land all round (its own may be the sea).
+  const dry = (x: number, y: number): boolean => [-90, 0, 90].every((dx) => [-90, 0, 90].every((dy) => !sim.tiles.info(x + dx, y + dy).liquid));
+  const [fx, fy] = Array.from({ length: 24 }, (_, i): [number, number] => [s.cx + Math.cos(i * 0.262 + 0.14) * 424, s.cy + Math.sin(i * 0.262 + 0.14) * 424]).find(([x, y]) => dry(x, y)) ?? [s.cx + 420, s.cy + 60];
   const wild = (r: Record<string, number>): number => ['deer', 'hare', 'boar', 'fox', 'wolf', 'bear', 'horse', 'ibex'].reduce((n, k) => n + (r[k] ?? 0), 0);
   const field = (): void => stand(fx, fy);
   const leaves = (): number => count(sim, s.cx, s.cy, base + 215, base + 250, 'greatLeaves', 30);

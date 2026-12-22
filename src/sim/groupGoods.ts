@@ -2,7 +2,7 @@
 import type { Entity, Group, SimContext } from '../types';
 import { addItem, bagOf, removeItem, countKind, ungraded } from '../types';
 import { homeTown } from './groupMarks';
-import { dice } from './groupClock';
+import { dice } from './groupChoice';
 import { storesOf, takeFrom } from './stores';
 
 /**
@@ -44,7 +44,10 @@ export function handOut(g: Group, people: readonly Entity[]): void {
 /** Every kind of goods any journey of its kind carries (what it trades in, whatever journey it is on now). */
 function wares(ctx: SimContext, g: Group): Set<string> {
   const out = new Set<string>();
-  for (const j of ctx.content.groups[g.kind]?.journeys ?? []) for (const id of ctx.content.journeys[j]?.cargo?.goods ?? []) out.add(id);
+  for (const j of ctx.content.groups[g.kind]?.journeys ?? []) {
+    const v = ctx.content.journeys[j];
+    for (const id of [...(v?.cargo?.goods ?? []), ...(v?.catches?.goods ?? [])]) out.add(id);
+  }
   return out;
 }
 

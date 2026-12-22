@@ -1,5 +1,5 @@
 import type { BehaviourDef, BehaviourKind, Entity } from '../../types';
-import { saddleFor } from './mounted';
+import { ownSaddle, saddleFor } from './mounted';
 import { TICK_RATE } from '../../types';
 import { hauntNow, isFollower, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
 import { type Senses, busy, clearShot, go, goVia, isEnemy, leadOf, runAlong, runFrom } from './senses';
@@ -9,6 +9,7 @@ import { engage } from './tactics';
 import { cover, giveUp, lure, mend, yielded } from './wiles';
 import { errand, sate, seek } from './needsWays';
 import { flock, spook } from './flocking';
+import { bites, dive, feed, haul, prowl, ram, scent } from './swimming';
 import { breach, kindle, march, rob } from './raiding';
 import { boardWith } from './crewing';
 import { track } from './tracking';
@@ -16,7 +17,9 @@ import { arrest } from './watch';
 import { tend } from './tending';
 import { chores } from './chores';
 import { bearLight } from './lightBearing';
+import { sleep, sleepOn } from './sleeping';
 import { silentAt, spellCost } from '../hearts';
+import { freeSteed, keeperOf } from '../steeds';
 
 /**
  * The shared library of behaviours every creature brain picks from (content/living.ts).
@@ -61,9 +64,14 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     if (ai.fed !== undefined && ctx.state.tick >= ai.fed) delete ai.fed;
     const mass = thingDef(ctx.content, me.def).body.mass;
     // Something on the wing is out of reach of anything that cannot fly after it (a walker would only leap at the air).
-    const reach = (o: Entity): boolean => !o.actor?.aloft || !!me.actor.aloft;
-    const prey = s.seen.find((o) => isEnemy(s, o) && reach(o.e) && (o.provoked || ((ai.fed === undefined || !!o.e.player) && (b.upTo === undefined || thingDef(ctx.content, o.e.def).body.mass <= mass * b.upTo) && (b.within === undefined || o.d < s.range * b.within))));
-    return prey ? engage(s, prey.e, b.style) : false;
+    const sw = thingDef(ctx.content, me.def).actor?.swim;
+    const reach = (o: Entity): boolean => (sw && !sw.shore ? bites(ctx, sw, o) : !o.actor?.aloft || !!me.actor.aloft);
+    const prey = s.seen.find((o) => isEnemy(s, o) && reach(o.e) && (o.provoked || ((ai.fed === undefined || (!!o.e.player && !b.spares)) && (b.upTo === undefined || thingDef(ctx.content, o.e.def).body.mass <= mass * b.upTo) && (b.within === undefined || o.d < s.range * b.within))));
+    if (prey) return engage(s, prey.e, b.style);
+    const trail = b.blood && sw && ai.fed === undefined ? scent(s, sw, b.blood) : undefined;
+    if (!trail) return false;
+    // Right at the source of it, it needs no eyes.
+    return Math.hypot(trail.pos.x - me.pos.x, trail.pos.y - me.pos.y) < 8 ? engage(s, trail, b.style) : go(s, 'goto', { x: trail.pos.x, y: trail.pos.y });
   },
 
   cast(s, b) {
@@ -135,6 +143,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   },
 
   light: (s, b) => bearLight(s, b),
+  sleep: (s, b) => sleep(s, b),
 
   defend(s, b) {
     const foe = s.seen.find((o) => o.provoked && !yielded(o.e));
@@ -221,6 +230,11 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   errand,
   spook,
   flock,
+  feed,
+  ram,
+  prowl,
+  haul,
+  dive,
 
   wander(s, b) {
     const { rng } = s.ctx;
@@ -243,6 +257,9 @@ export function decide(s: Senses): void {
   s.me.actor.wantGuard = false;
   // So does anyone crouched (`follow`, `yield`).
   if (s.me.actor.crouch) s.me.actor.crouch = false;
+  if (ai.asleep && sleepOn(s)) return;
+  if (ai.keeper !== undefined && !keeperOf(s.ctx.state, s.me)) freeSteed(s.ctx, s.me);
+  if (ai.mount !== undefined && ownSaddle(s)) return;
   for (const b of s.ways) {
     if (attempt(s, b)) {
       ai.doing = b.do;

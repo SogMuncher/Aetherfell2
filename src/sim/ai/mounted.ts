@@ -1,8 +1,10 @@
 // A ridden mount goes where its rider's reins point at its own pace (its load, the ground, deep water, its wind), or, still wild, where it likes
 import type { Creature, Entity, SimContext } from '../../types';
-import { bodyLoad, bodyPace, swimming, thingDef } from '../../content';
+import { bodyLoad, bodyPace, swimming, thingDef, towSpeed } from '../../content';
 import { footing } from '../footing';
 import { drive } from './gait';
+import { boundFor } from './raiding';
+import { type Senses, go, goVia, isEnemy } from './senses';
 
 /** Steps a mount with a rider on it; false when nobody rides it (its own brain moves it then). Foresight steps a guest's mount with it. */
 export function rideStep(ctx: SimContext, m: Creature): boolean {
@@ -13,7 +15,9 @@ export function rideStep(ctx: SimContext, m: Creature): boolean {
   const def = thingDef(c, m.def);
   const a = m.actor;
   const wet = !!ctx.tiles.info(m.pos.x, m.pos.y).liquid && swimming(ctx.tiles, m.pos.x, m.pos.y, m.z);
-  const base = (def.actor?.speed ?? 3) * bodyPace(c, m, { held: null, swimming: wet, ground: a.onGround ? footing(ctx, m).step : undefined });
+  const cart = ctx.state.entities.get(a.towing ?? -1);
+  const tow = cart ? towSpeed(c, cart, ctx.tiles.info(cart.pos.x, cart.pos.y).material, def.body.mass) : undefined;
+  const base = (def.actor?.speed ?? 3) * bodyPace(c, m, { held: null, ...(tow === undefined ? {} : { tow }), swimming: wet, ground: a.onGround ? footing(ctx, m).step : undefined });
   if (r.faction !== m.faction) {
     // Not broken yet: it bolts and twists about under its rider, heedless of the reins.
     const h = (m.ai.yaw ?? m.angle) + Math.sin(ctx.state.tick * 0.09 + m.id) * 1.4;
@@ -56,6 +60,33 @@ export function saddleFor(ctx: SimContext, me: Creature, lead: Entity): Entity |
   }
   if (best && bd <= ctx.content.rules.riding.reach * 0.8) me.actor.wantRide = best.id;
   return best;
+}
+
+/**
+ * Someone with a beast of their own (a mounted band): into the saddle when there is far to go, a foe making off
+ * included, and down off it to fight or once there. True while walking to it.
+ */
+export function ownSaddle(s: Senses): boolean {
+  const { me, ctx } = s;
+  const R = ctx.content.rules.riding;
+  const m = ctx.state.entities.get(me.ai.mount ?? -1);
+  if (!m || m.dead || m.ai?.keeper !== me.id) {
+    delete me.ai.mount;
+    return false;
+  }
+  const foe = s.seen.find((o) => isEnemy(s, o))?.e ?? ctx.state.entities.get(me.ai.target ?? -1);
+  const to = (foe && !foe.dead ? foe.pos : undefined) ?? boundFor(ctx, me);
+  const far = to ? Math.hypot(to.x - me.pos.x, to.y - me.pos.y) : 0;
+  if (me.seat !== undefined) {
+    if (me.seat === m.id && far < R.own.down) me.actor.wantRide = -1;
+    return false;
+  }
+  if (far < R.own.up || m.rider !== undefined) return false;
+  const d = Math.hypot(m.pos.x - me.pos.x, m.pos.y - me.pos.y);
+  if (d > R.own.fetch || d > far * 0.7) return false;
+  if (d > R.reach * 0.8) return goVia(s, 'run', m.pos);
+  me.actor.wantRide = m.id;
+  return go(s, 'idle', null);
 }
 
 /** How far a follower looks for a spare mount (m). */

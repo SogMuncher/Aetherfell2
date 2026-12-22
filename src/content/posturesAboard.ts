@@ -17,6 +17,11 @@ const CRANK_FORE: Turn[] = [[-60, 0, 0], [-30, 0, 0], [-20, 0, 0], [-55, 0, 0]];
 const HAUL: Turn[] = [[-100, 0, -6], [-70, 0, -6], [-40, 0, -6], [-70, 0, -6]];
 const HAUL_FORE: Turn[] = [[-20, 0, 0], [-35, 0, 0], [-60, 0, 0], [-35, 0, 0]];
 
+const PULL: Turn[] = [[-88, 0, -8], [-70, 0, -8], [-30, 0, -8], [-55, 0, -8]];
+const PULL_FORE: Turn[] = [[-8, 0, 0], [-30, 0, 0], [-85, 0, 0], [-50, 0, 0]];
+/** On a thwart: thighs out along it, feet braced on the floorboards. */
+const SAT: { leg: Turn[]; shin: Turn[] } = { leg: [[-76, 0, -7]], shin: [[62, 0, 0]] };
+
 /**
  * Turns as in content/postures.ts ([tilt, yaw, roll]; tilt negative raises an arm forward; 'off' is the left arm, its
  * roll mirrored). Each fitting names its row by `stance` (content/thingsShips.ts); a post may name its own (content/crews.ts).
@@ -77,6 +82,20 @@ export const ABOARD_POSTURES: Readonly<Record<string, PostureDef>> = {
     pace: 1.8,
     roles: { arm: HAUL, fore: HAUL_FORE, off: other(HAUL), offFore: other(HAUL_FORE), head: [[-6, 0, 0]], torso: [[8, 0, 0], [2, 0, 0], [-4, 0, 0], [2, 0, 0]] },
     tilt: [-2, -4, -6, -4],
+  }),
+  // Sat on the bench with an oar in each hand: reaching forward, then leaning back into the pull.
+  row: row('row', {
+    frames: 4,
+    pace: 1.9,
+    roles: { ...SAT, arm: PULL, fore: PULL_FORE, off: PULL, offFore: PULL_FORE, head: [[2, 0, 0]], torso: [[20, 0, 0], [6, 0, 0], [-12, 0, 0], [2, 0, 0]] },
+    rise: [-0.42],
+  }),
+  // Resting on the oars.
+  sit: row('sit', {
+    frames: 2,
+    pace: 4,
+    roles: { ...SAT, arm: [[-48, 0, -6]], fore: [[-30, 0, 0]], off: [[-48, 0, -6]], offFore: [[-30, 0, 0]], head: [[4, 0, 0], [8, 0, 0]], torso: [[8, 0, 0], [11, 0, 0]] },
+    rise: [-0.42],
   }),
   // Out over the side: a hand shading the eyes, the other on the rail, looking slowly along the horizon.
   watch: row('watch', {

@@ -3,6 +3,8 @@ import type { BehaviourDef, Entity, ItemId, SimContext } from '../../types';
 import { addItem, countItem, removeItem, countKind, plainest } from '../../types';
 import { hoursOf, waysBy, yieldsOf, dirAngle, hauntNow, isNight, itemDef, spotYield, thingDef } from '../../content';
 import { isFood, rackWants, storeNear } from '../stores';
+import { fishable } from '../shoals';
+import { fishFrom, rodOn } from './anglers';
 import { type Senses, go, goVia } from './senses';
 
 type Def = Extract<BehaviourDef, { do: 'chores' }>;
@@ -14,6 +16,7 @@ type Chore = NonNullable<Entity['ai']>['chore'];
  * One job at a time (`ai.chore`), each seen through with real things in the hands:
  * - reap: by a ripe crop near where the day has them (tiles with `sown` and a `yield`), with the tool it yields to taken
  *   in hand, they stand off it and swing until it gives, then pick up what fell;
+ * - angle: at water with a rod, they cast out over it and fish until they have a load;
  * - haul: carrying `load` of what their job yields (or some, once nothing is left to reap), they walk it to the nearest
  *   store of their place holding one in hand and put it all in;
  * - fetch: at their work with the rack short of what their role keeps (or their recipes take) and the store holding
@@ -32,7 +35,7 @@ export function chores(s: Senses, b: Def): boolean {
     return false;
   }
   if (c && ctx.state.tick < c.until) {
-    const done = c.job === 'reap' ? reap(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : fetch(s, c);
+    const done = c.job === 'reap' ? reap(s, c) : c.job === 'angle' ? fishFrom(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : fetch(s, c);
     if (done !== false) return true;
   }
   if (c) end(ctx, me);
@@ -46,6 +49,8 @@ export function chores(s: Senses, b: Def): boolean {
   const due = carried >= b.load || carried > yieldsOnly(s);
   if (!due && !ctx.rng.chance(b.chance)) return false;
   const spot = n.haunts[hauntNow(ctx.content, ctx.state, me)] ?? n.home;
+  const rod = carried < b.load && Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y) < 9 && rodOn(ctx, me) ? fishable(ctx, me.pos.x, me.pos.y) : null;
+  if (rod !== null && !due) return start(s, { job: 'angle', x: me.pos.x + Math.cos(rod) * 7, y: me.pos.y + Math.sin(rod) * 7, until: ctx.state.tick + 20 * 240 });
   const crop = carried < b.load ? ripeNear(ctx, me, spot.x, spot.y, b.field) : undefined;
   if (crop && !due) return start(s, { job: 'reap', x: crop.x, y: crop.y, until: ctx.state.tick + 20 * 60 });
   if (carried > 0) {
@@ -65,7 +70,7 @@ export function chores(s: Senses, b: Def): boolean {
 
 function start(s: Senses, c: NonNullable<Chore>): boolean {
   s.me.ai.chore = c;
-  const done = c.job === 'reap' ? reap(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : fetch(s, c);
+  const done = c.job === 'reap' ? reap(s, c) : c.job === 'angle' ? fishFrom(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : fetch(s, c);
   return done !== false || go(s, 'idle', null);
 }
 

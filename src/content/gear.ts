@@ -61,6 +61,8 @@ export const GEAR: GearTables = {
     yew: { name: 'yew', family: 'wood', material: 'wood', tint: 0x9a5a34, power: 1.05, weight: 0.85, durability: 1.2, value: 1.4, resist: { fire: 1.3 }, rarity: 1.2, plate: 0, mends: { item: 'plank', at: 'bench' }, surface: 'wood' },
     ash: { name: 'ash', family: 'wood', material: 'wood', tint: 0xc0a478, power: 0.9, weight: 0.9, durability: 1.1, value: 0.8, resist: { fire: 1.3 }, rarity: 2.5, plate: 0, mends: { item: 'plank', at: 'bench' }, surface: 'wood' },
     steel: { name: 'steel', family: 'metal', keeps: { cold: -0.2, sun: -0.6 }, material: 'metal', tint: 0xc4ccd8, power: 2, weight: 1.2, durability: 2.2, value: 4.5, resist: { fire: 0.85, cold: 1.05, cut: 0.62, shock: 1.3 }, rarity: 0.7, plate: 1, surface: 'metal' },
+    // Only what is taken off the beast itself: light as hide, turns a blade like plate, and the cold of the sea with it.
+    serpentScale: { name: 'serpent-scale', family: 'hide', material: 'fur', tint: 0x2e6a62, power: 1.7, weight: 1.05, durability: 2.1, value: 6, resist: { cut: 0.65, blunt: 0.85, cold: 0.6, fire: 0.85 }, rarity: 0.002, plate: 0.6, worked: { item: 'serpentHide', at: 'tannery', level: 3 }, surface: 'scales' },
   },
   qualities: {
     crude: { name: 'Crude', rank: -1, power: 0.75, durability: 0.6, value: 0.5, sheen: 0, rarity: 2 },

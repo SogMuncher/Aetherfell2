@@ -24,7 +24,7 @@ export function splash(ctx: SimContext, x: number, y: number, z: number, mass: n
 /** Falling through the water's surface splashes; walking or swimming in it leaves a ring every few metres it moves (any body, by its own mass and size). */
 export function stirWater(ctx: SimContext, e: Entity, d: ThingDef, z0: number): void {
   const lvl = openWater(ctx.tiles, e.pos.x, e.pos.y);
-  if (lvl === null || e.z >= lvl) return;
+  if (lvl === null || e.z >= lvl || e.aboard !== undefined || e.craft) return;
   const rules = ctx.content.rules.splash;
   const b = d.body;
   if (z0 >= lvl && e.vz < -rules.fall) splash(ctx, e.pos.x, e.pos.y, lvl, b.mass, b.radius, e.vel.x, e.vel.y, e.vz);
@@ -51,7 +51,7 @@ export function drift(ctx: SimContext, e: Entity, d: ThingDef, dt: number): Read
   carry.x = carry.y = 0;
   carry.wet = false;
   const lvl = openWater(ctx.tiles, e.pos.x, e.pos.y);
-  if (lvl === null || e.z >= lvl || d.body.anchored) return carry;
+  if (lvl === null || e.z >= lvl || d.body.anchored || e.aboard !== undefined) return carry;
   const c = ctx.content.rules.current;
   waterCurrent(ctx.tiles, c, e.pos.x, e.pos.y, cur);
   carry.wet = true;

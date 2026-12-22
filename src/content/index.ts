@@ -21,6 +21,7 @@ import { ITEM_GOODS_ART } from './itemGoodsArt';
 import { ITEM_RAW_ART } from './itemRawArt';
 import { ITEM_WEAPON_ART } from './itemWeaponArt';
 import { ITEM_WORN_ART } from './itemWornArt';
+import { FISH, FISH_ART, FISH_ITEMS, FISH_RECIPES, FISH_THINGS } from './fish';
 import { GEAR } from './gear';
 import { HUD, UI_LOOK } from './hud';
 import { ITEMS } from './items';
@@ -32,6 +33,7 @@ import { PALETTES } from './palettes';
 import { PROPS } from './props';
 import { SHIP_PROPS } from './shipProps';
 import { SHIP_DECK_ART } from './shipDeckProps';
+import { BOAT_PROPS } from './boatProps';
 import { UNDER_PROPS } from './propsUnder';
 import { WONDER_ART, WONDER_LOOT } from './thingsWonders';
 import { REALMS } from './realms';
@@ -46,6 +48,7 @@ import { RULES } from './rules';
 import { MAKING } from './making';
 import { ERRANDS, NEEDS } from './needs';
 import { RUNES, RUNE_ORDER, STARTING_RUNES } from './runes';
+import { SEA_ART, SEA_BRAINS, SEA_CREATURES, SEA_HABITATS, SEA_ITEMS, SEA_LOOT, SEA_RECIPES } from './sealife';
 import { SITES } from './sites';
 import { NAME_STYLES } from './names';
 import { SCORES } from './scores';
@@ -74,7 +77,7 @@ import { MOTIONS } from './motion';
 import { WORLD } from './world';
 import { validateContent } from './validate';
 
-export { aName, composeName, fillText, pickWeighted, pluralName, siteBaseName, thingDef, isCreature, isFollower, knowsOf, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, bodyHeight, rollLoot, raiseSkill, skillXp, stackWeight, weighs, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming, direction } from './helpers';
+export { aName, composeName, fillText, pickWeighted, pluralName, siteBaseName, thingDef, isCreature, isFollower, knowsOf, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, bodyHeight, rollLoot, raiseSkill, skillXp, stackWeight, weighs, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming, swims, direction } from './helpers';
 export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, wouldTake, halfKnown, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf, workMaterials, madeMaterial } from './crafting';
 export { craftAid, gradeOf, graded, meanGrade, paceTime, qualityWord, rankOdds, rollRank, type CraftAid } from './craftGrade';
 export { validateContent } from './validate';
@@ -111,8 +114,9 @@ export { actorHandling, chargeTicks, feelAt, handlingOf, thrownDamage, tunedValu
 export { aimAngle, blendShape, dirAngle, dirBlend, dragAngle, dragLook, lookDrag, nearestDir, rowAt, thrustShare, valueAt, wrapAngle } from './swingAngle';
 
 /** Every definition in the game, in one object. */
-const ALL_RECIPES = { ...RECIPES, ...TRAVEL_RECIPES, ...gearRecipes(GEAR) };
-const ALL_THINGS = { ...THINGS, ...TOWN_THINGS, ...MADE_THINGS, ...STATION_THINGS };
+const ALL_RECIPES = { ...RECIPES, ...TRAVEL_RECIPES, ...FISH_RECIPES, ...SEA_RECIPES, ...gearRecipes(GEAR) };
+const ALL_THINGS = { ...THINGS, ...TOWN_THINGS, ...MADE_THINGS, ...STATION_THINGS, ...FISH_THINGS, ...SEA_CREATURES };
+const ALL_ITEMS = { ...ITEMS, ...FISH_ITEMS, ...SEA_ITEMS };
 
 export const CONTENT: Content = {
   materials: MATERIALS,
@@ -124,12 +128,12 @@ export const CONTENT: Content = {
   countries: COUNTRIES,
   world: WORLD,
   things: ALL_THINGS,
-  items: { ...ITEMS, ...recipeNotes(ALL_RECIPES), ...pieceItems(ALL_RECIPES, { items: ITEMS, tiles: TILES, things: ALL_THINGS, materials: MATERIALS }) },
+  items: { ...ALL_ITEMS, ...recipeNotes(ALL_RECIPES), ...pieceItems(ALL_RECIPES, { items: ALL_ITEMS, tiles: TILES, things: ALL_THINGS, materials: MATERIALS }) },
   runes: RUNES,
   startingRunes: STARTING_RUNES,
   runeOrder: RUNE_ORDER,
   statuses: STATUSES,
-  brains: BRAINS,
+  brains: { ...BRAINS, ...SEA_BRAINS },
   crewPosts: CREW_POSTS,
   groups: GROUPS,
   journeys: JOURNEYS,
@@ -137,12 +141,13 @@ export const CONTENT: Content = {
   quests: QUESTS,
   guilds: GUILDS,
   factions: FACTIONS,
-  loot: { ...LOOT, ...FAR_LOOT, ...WONDER_LOOT },
-  habitats: HABITATS,
+  loot: { ...LOOT, ...FAR_LOOT, ...SEA_LOOT, ...WONDER_LOOT },
+  habitats: [...HABITATS, ...SEA_HABITATS],
   raids: RAIDS,
   sites: SITES,
   structures: STRUCTURES,
   recipes: ALL_RECIPES,
+  fish: FISH,
   craftGroups: CRAFT_GROUPS,
   roles: { ...ROLES, ...TOWN_ROLES },
   needs: NEEDS,
@@ -156,7 +161,7 @@ export const CONTENT: Content = {
   making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...WILD_LOOKS, ...FAR_LOOKS, ...FORMS, ...FAR_FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...UNDER_PROPS, ...WONDER_ART, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FAR_LOOKS, ...FORMS, ...FAR_FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...BOAT_PROPS, ...FISH_ART, ...SEA_ART, ...UNDER_PROPS, ...WONDER_ART, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,

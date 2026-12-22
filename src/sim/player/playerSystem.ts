@@ -1,8 +1,8 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
-import { isTowed } from '../towed';
+import { isTowed, looses } from '../towed';
 import { dropBag } from '../quests';
 import { GROUND_Z, unpackSpot } from '../../types';
-import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
+import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swims, thingDef, towSpeed, wornGlider } from '../../content';
 import { groundTile } from '../../content/matterStates';
 import { climbChain } from './climbing';
 import { runebookHand } from './runebookHand';
@@ -68,12 +68,12 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
 
     const held = a.holding !== null ? state.entities.get(a.holding) : undefined;
     const heldDef = held ? thingDef(content, held.def) : null;
-    const swimming = isSwimming(tiles, e.pos.x, e.pos.y, e.z);
+    const swimming = swims(tiles, e);
     const cr = content.rules.carry;
     const limit = carryLimit(content, a.sheet);
     const towed = a.towing != null ? state.entities.get(a.towing) : undefined;
     const load = bodyLoad(content, e, heldDef);
-    const tow = towed ? towSpeed(content, towed, tiles.info(towed.pos.x, towed.pos.y).material) : undefined;
+    const tow = towed ? towSpeed(content, towed, tiles.info(towed.pos.x, towed.pos.y).material, def.body.mass) : undefined;
     // Crouching down any time on your feet; standing up again only where there is room over your head.
     const low = input.crouch && !swimming && !p.gliding && !manning;
     if (low) a.crouch = true;
@@ -149,14 +149,14 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.cooldown = 4;
       // The same lift and heave creatures use (sim/rpg/carrying.ts).
       if (held) a.wantHeave = { yaw: e.angle, lift: input.pitch * 0.9, power: 1 };
-      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o, weightAt(state, content, o.pos.x, o.pos.y)) || (!!thingDef(content, o.def).hitch && !isTowed(state, o)))?.id ?? a.towing ?? null;
+      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o, weightAt(state, content, o.pos.x, o.pos.y)) || (!!thingDef(content, o.def).hitch && (!isTowed(state, o) || !!looses(state, content, e, o))))?.id ?? a.towing ?? state.entities.get(e.seat ?? -1)?.actor?.towing ?? null;
     }
 
     if (input.interact && p.cooldown === 0) {
       p.cooldown = 4;
       const target = pickInFront(ctx, e, 2.6, (o) => {
         const od = thingDef(content, o.def);
-        return (!!od.saddle && o.id !== e.seat && !o.dead) || !!od.talk || !!od.container || !!od.use || !!od.sleep || od.linked?.pull !== undefined || (!!od.portal && !od.portal.walk) || !!od.station || !!od.store || !!o.item || !!o.player;
+        return (!!od.saddle && o.id !== e.seat && !o.dead) || !!od.talk || !!od.container || !!od.use || !!od.sleep || od.linked?.pull !== undefined || !!od.turns || (!!od.portal && !od.portal.walk) || !!od.station || !!od.moors || !!od.store || !!o.item || !!o.player;
       });
       // The first thing in the way: a raised tile, or a cell of the 3D layer between your knees and your head.
       let tx = Math.floor(e.pos.x + cos * 1.2);

@@ -70,7 +70,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     rumour: 'old ruins, {base}, where something still keeps torches lit over a chest no one has opened',
     mood: { ruin: 1 },
     way: { grade: 'trail', links: 2 },
-    under: { hall: 7, reach: 44, density: 0.95, cavern: { size: 1.2, height: [12, 18] }, ruin: 0.75, folk: { roles: ['scavenger'], share: 0.75, hearth: 'campfire', beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
+    under: { hall: 7, reach: 44, density: 0.95, cavern: { size: 1.2, height: [12, 18] }, ruin: 0.75, folk: { roles: ['scavenger'], share: 0.75, room: 18, hearth: 'campfire', store: { thing: 'storehouse', apart: 45 }, beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
     verb: 'found the',
     population: [
       // A locked chest at the heart, its key sealed in one of the urns, the way guarded by fire plates.
@@ -184,6 +184,34 @@ export const SITES: Record<SiteId, SiteDef> = {
       { thing: 'bonePile', count: 1, chance: 0.15, place: { at: 'ring', min: 6, max: 9 } },
     ],
   },
+  /** A fishing village on the open coast or an island's shore: a lane of cottages down to the piers. */
+  haven: {
+    chance: 0.4,
+    ground: [1.5, 6],
+    shore: [40, 76],
+    radius: 40,
+    name: ['{a}haven', '{base} Haven', '{a} Staithe', '{a}wick'],
+    relief: { keep: [0.3, 0.6], most: 2, reach: [0.6, 1.1] },
+    layout: { shape: 'village', houses: [7, 10], square: 6, ring: [9, 32], buildings: { cottage: 4, workshop: 1, tavern: 1, hovel: 2 }, centre: 'well', path: T.Road, ground: T.Grass, bend: 0.2,
+      styles: [
+        { weight: 3, pattern: 'street', curve: 0.25, ring: [7, 32] },
+        { weight: 2, pattern: 'ring', ring: [13, 32] },
+        { weight: 1.5, pattern: 'scatter', ring: [11, 33] },
+      ],
+    },
+    rumour: 'boats putting in at {name}, down on the coast',
+    mood: { settlement: 0.8, water: 0.6 },
+    way: { grade: 'trail', links: 2 },
+    under: { hall: 5, reach: 36, density: 0.9, cavern: { size: 0.8, height: [6, 12] } },
+    verb: 'came down to the shore at',
+    villagers: ['fisher', 'carpenter', 'fisher', 'trader', 'fisher', 'guard', 'fisher', 'elder'],
+    population: [
+      { thing: 'storehouse', count: 1, chance: 1, place: { at: 'store', offset: [-3, -3] } },
+      { thing: 'torch', count: 1, chance: 1, place: { at: 'centre', offset: [2, 2] } },
+      { thing: 'crate', count: 2, chance: 0.8, place: { at: 'centre', offset: [3, -2] } },
+      { thing: 'fishRack', count: 3, chance: 0.9, place: { at: 'ring', min: 8, max: 30 } },
+    ],
+  },
   /** A hamlet nobody lives in any more: tumbledown stone cottages, rubble and brush. */
   hamlet: {
     chance: 0.05,
@@ -268,7 +296,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     rumour: 'the great walled city of {name}, with a great house in its heart and a hundred chimneys',
     mood: { settlement: 1, wonder: 0.3 },
     way: { grade: 'highroad', links: 4 },
-    under: { hall: 7, reach: 130, density: 0.97, cavern: { size: 1.15, height: [16, 26] }, ruin: 0.6, folk: { roles: ['scavenger'], share: 0.08, hearth: 'campfire', beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
+    under: { hall: 7, reach: 130, density: 0.97, cavern: { size: 1.15, height: [16, 26] }, ruin: 0.6, folk: { roles: ['scavenger'], share: 0.08, room: 40, hearth: 'campfire', store: { thing: 'storehouse', apart: 45 }, beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
     verb: 'came to the gates of',
     villagers: ['trader', 'guard', 'tailor', 'carpenter', 'brewer', 'smith', 'farmer', 'trader', 'alchemist', 'healer', 'guard', 'elder', 'innkeeper'],
     population: [
@@ -325,7 +353,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     rumour: 'the vast city of {name}, a dozen quarters wide, where a stranger can walk a day and not see the same street twice',
     mood: { settlement: 1, wonder: 0.3 },
     way: { grade: 'highroad', links: 5 },
-    under: { hall: 7, reach: 215, density: 0.97, cavern: { size: 1.1, height: [16, 26] }, ruin: 0.6, folk: { roles: ['scavenger'], share: 0.03, hearth: 'campfire', beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
+    under: { hall: 7, reach: 215, density: 0.97, cavern: { size: 1.1, height: [16, 26] }, ruin: 0.6, folk: { roles: ['scavenger'], share: 0.03, room: 40, hearth: 'campfire', store: { thing: 'storehouse', apart: 45 }, beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
     verb: 'beheld the vastness of',
     villagers: ['trader', 'guard', 'tailor', 'carpenter', 'brewer', 'smith', 'farmer', 'trader', 'alchemist', 'healer', 'guard', 'elder', 'innkeeper'],
     population: [

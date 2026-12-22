@@ -8,7 +8,7 @@ import { ownerOf } from '../whose';
 
 type Spot = { x: number; y: number; z: number };
 import { byIt, deed, remember } from './news';
-import { homeBook, homeOf } from '../homes';
+import { bookHere, booksHere, homeBook, homeOf, landRealm, livedIn } from '../homes';
 
 /**
  * What is a place's is its own (`site` on a thing, sim/whose.ts for its fields and buildings): anyone not of that place
@@ -34,7 +34,9 @@ export function lawStep(ctx: SimContext): void {
     if (ev.type === 'hit' && v?.npc && !v.dead && v.faction === folk) wrong(ctx, ev.source, 'hurt', v.npc.locationId, v, 0, v);
     else if (ev.type === 'took') wrong(ctx, ev.entity, 'take', ev.place, ev, (itemDef(content, ev.item)?.value ?? 0) * ev.count);
     else if (ev.type === 'lifted') wrong(ctx, ev.entity, 'lift', ev.place, ev, 0);
-    else if (ev.type === 'used') wrong(ctx, ev.entity, 'use', ev.place, ev, 0);
+    else if (ev.type === 'castOff') {
+      if (ev.place !== undefined) wrong(ctx, ev.entity, 'take', ev.place, ev, ev.worth);
+    } else if (ev.type === 'used') wrong(ctx, ev.entity, 'use', ev.place, ev, 0);
     else if ((ev.type === 'tileBroken' || ev.type === 'ignited') && ev.by !== undefined) {
       const z = ev.z ?? GROUND_Z;
       const tile = ev.type === 'tileBroken' ? ev.tile : (ctx.matter.info(ev.x, ev.y, z)?.code ?? -1);
@@ -43,7 +45,7 @@ export function lawStep(ctx: SimContext): void {
       if (place >= 0) wrong(ctx, ev.by, ev.type === 'ignited' ? 'burn' : 'break', place, { x: ev.x + 0.5, y: ev.y + 0.5, z: z === GROUND_Z ? ctx.tiles.ground(ev.x + 0.5, ev.y + 0.5) : z }, 0);
     }
   }
-  if (state.tick % content.rules.law.every === 0 && state.ledger) callWatch(ctx);
+  if (state.tick % content.rules.law.every === 0) callWatch(ctx);
 }
 
 /** A tree brought down in the wild: a deed only against folk near by whose country holds its trees dear. */
@@ -98,6 +100,8 @@ function judge(ctx: SimContext, doer: Entity, did: string, row: CrimeDef, place:
   const victim = 'pos' in at ? at : undefined;
   const w = seenBy(ctx, spot.x, spot.y, spot.z, doer, content.rules.factions.folk, victim) ?? (victim?.dead ? undefined : victim);
   const name = doer.player?.name;
+  const loc = state.locations[place];
+  const guarded = watched(ctx, loc);
   if (!w) {
     if (row.unseen) state.queues.places.push({ place, what: row.unseen });
     if (row.unseen && doer.player) ctx.emit({ type: 'notice', player: doer.id, text: T.unseen });
@@ -112,17 +116,19 @@ function judge(ctx: SimContext, doer: Entity, did: string, row: CrimeDef, place:
   if (!again) {
     remember(ctx, w, deed(ctx, did, doer, whom));
     if (content.scores.deeds[did]) markScore(ctx, w, doer, content.scores.deeds[did]);
-    const cry = T.cry[did] ?? [];
+    const cry = (guarded ? T.cry[did] : T.lone[did]) ?? [];
     if (cry.length && w !== victim) ctx.emit({ type: 'say', speaker: w.id, text: cry[ctx.rng.int(cry.length)] ?? '' });
     if (row.journal) ctx.emit({ type: 'journal', text: T.seen });
   }
-  const loc = state.locations[place];
   if (name === undefined) {
     if (loc) turnWatch(ctx, loc, doer, w, row.cherished);
     return;
   }
-  state.queues.places.push({ place, what: again ? content.rules.law.again : row.record, by: name, fine, of: whom.id });
-  if (loc) summon(ctx, loc, doer, (owed(ctx, place, name) ?? 0) + fine);
+  state.queues.places.push({ place, what: again ? content.rules.law.again : row.record, by: name, fine: guarded ? fine : 0, of: whom.id });
+  // Nobody to fetch and no fine to pay: blood is answered by everyone near.
+  if (loc && !guarded) {
+    if (row.on === 'kill' || row.cherished) turnWatch(ctx, loc, doer, w, true);
+  } else if (loc) summon(ctx, loc, doer, (owed(ctx, place, name) ?? 0) + fine);
 }
 
 /** Someone who is not a traveller has no slate to pay: the witness and the place's watch near by (`all`: everyone of it) turn on them. */
@@ -140,10 +146,10 @@ function turnWatch(ctx: SimContext, loc: Location, doer: Entity, w: Entity, all 
 /** The few places that are owed: each one's watch near a traveller who owes it come to them. */
 function callWatch(ctx: SimContext): void {
   const { state, content } = ctx;
-  for (const [id, b] of Object.entries(state.ledger?.books ?? {})) {
+  for (const [id, b] of booksHere(state, content)) {
     if (!b.wanted) continue;
-    const loc = state.locations[Number(id)];
-    if (!loc || loc.id !== Number(id)) continue;
+    const loc = state.locations[id];
+    if (!loc || loc.id !== id) continue;
     for (const pid of Object.values(state.players)) {
       const p = state.entities.get(pid);
       const fine = p?.player ? b.wanted[p.player.name] : undefined;
@@ -170,14 +176,17 @@ function summon(ctx: SimContext, loc: Location, p: Entity, fine: number): void {
 
 /** What a traveller owes a place's watch, if anything. */
 function owed(ctx: SimContext, place: number, name: string): number | undefined {
-  return ctx.state.ledger?.books[place]?.wanted?.[name];
+  return (ctx.state.locations[place] && bookHere(ctx.state, ctx.content, ctx.state.locations[place]).wanted?.[name]);
 }
 
-/** A lived-in place of the land (one with folk of its own), whose things and folk the law keeps. */
+/** A lived-in place (one with folk of its own), whose things and folk the law keeps. */
 function lived(ctx: SimContext, place: number): boolean {
   const loc = ctx.state.locations[place];
-  return !!loc && loc.id === place && !!ctx.content.sites[loc.kind]?.villagers && ctx.content.realms[ctx.state.realm]?.ground === 'surface';
+  return !!loc && loc.id === place && livedIn(ctx.state, ctx.content, loc);
 }
+
+/** Whether a place has a watch to call: below the land its folk have only each other. */
+const watched = (ctx: SimContext, loc: Location | undefined): boolean => ctx.state.realm === landRealm(ctx.content) || !!ctx.content.sites[loc?.kind ?? '']?.under?.folk?.roles.some((r) => ctx.content.rules.law.watch.includes(r));
 
 function bookOf(ctx: SimContext, npc: Entity): PlaceBook | undefined {
   return homeBook(ctx.state, ctx.content, npc);
@@ -187,7 +196,7 @@ function bookOf(ctx: SimContext, npc: Entity): PlaceBook | undefined {
 export function shunned(ctx: SimContext, npc: Entity, pl: Entity): string | null {
   const b = bookOf(ctx, npc);
   if (watchOwed(ctx, npc, pl)) return null;
-  const lines = ctx.content.talk.law.shun;
+  const lines = npc.npc?.realm ? ctx.content.talk.law.shunLone : ctx.content.talk.law.shun;
   return standingOf(b, pl.player?.name) <= ctx.content.rules.law.shun ? (lines[npc.id % lines.length] ?? null) : null;
 }
 

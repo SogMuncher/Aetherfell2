@@ -5,7 +5,9 @@ import { doneWith } from './rivals';
 import { climbOut, closeBook, goHome, setOut } from './rivalKeep';
 import { onLand } from './homes';
 import { settleNotes } from './places/placeSystem';
-import { arrive, choose, finish, groupAt, muster, newGroup, setOff } from './groupClock';
+import { arrive, finish, groupAt, muster, newGroup, setOff } from './groupClock';
+import { choose } from './groupChoice';
+import { weatherbound } from './adrift';
 
 /**
  * Each group is one record (types/groups.ts). Far from every traveller it goes a straight leg by the clock: nothing is
@@ -72,7 +74,7 @@ export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, Grou
       continue;
     }
     if (g.stage === 'out' && state.tick >= g.end) arrive(ctx, g, true, players);
-    else if (g.stage === 'there' && state.tick >= g.end) finish(ctx, g, groupAt(g, state.tick));
+    else if (g.stage === 'there' && state.tick >= g.end && !weatherbound(ctx, g, g.to)) finish(ctx, g, groupAt(g, state.tick));
     if (g.lost || away) continue;
     const at = groupAt(g, state.tick);
     let d = Infinity;

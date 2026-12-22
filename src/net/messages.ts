@@ -158,7 +158,7 @@ export class SharedLogTracker {
     }
     if (places !== this.places) log.locations = state.locations;
     if (factions !== this.factions) log.factions = state.factions;
-    if (ships !== this.ships && state.groups) log.groups = { list: shipsOf(state).map(({ word: _, ...g }) => ({ ...g, needs: {} })), next: state.groups.next };
+    if (ships !== this.ships && state.groups) log.groups = { list: shipsOf(state).map(({ word: _, cargo: _c, ...g }) => ({ ...g, needs: {}, ...(g.via ? { via: g.via.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) })) } : {}) })), next: state.groups.next };
     if (hearts !== this.hearts) log.hearts = JSON.parse(hearts) as Heart[];
     this.hearts = hearts;
     this.sent = state.journal.slice();

@@ -143,6 +143,13 @@ export const TALK: TalkDef = {
     decline: 'Turn it down.',
     farewell: 'Farewell.',
   },
+  sea: {
+    slipped: 'The {ship} has lost you in the dark.',
+    squall: 'The {ship} has lost you in the rain.',
+    chased: 'A {ship} has turned toward you, all her oars out.',
+    robbed: 'They empty the hold, cut the line, and pull away laughing.',
+    nothing: 'They kick over an empty hold, curse, and make for their own ship.',
+  },
   passage: {
     greet: 'We are {name}, bound for {place} next.',
     idle: 'We are {name}. Where we go next, who can say.',
@@ -181,7 +188,9 @@ export const TALK: TalkDef = {
     look: ['What was that?', 'Who is there?', 'I heard something over here.'],
     body: ['Oh no. It is {name}.', 'Gods, {name}...', 'Someone fetch help. It is {name}.'],
     bury: ['Rest easy, {name}.', 'We will not forget you, {name}.', 'Sleep now, {name}.'],
-    mend: ['This beam will do.', 'Good as new, near enough.', 'One more board and it is done.'],
+    mend: ['This will do.', 'Good as new, near enough.', 'One more piece and it is done.'],
+    thanks: ['That is ours! You brought it back?', 'We thought we had seen the last of that. Thank you.', 'Back where it belongs. We will not forget this.'],
+    missing: 'They got away with {taken}. Bring any of it back to our store and we would not forget it.',
     sow: ['There. It will come up again.', 'Seed in, and pray for rain.', 'Burnt or not, the ground still gives.'],
     perform: ['Gather round, good people!', 'A song for the square!', 'Another! You know this one!', 'A coin for the players, if it pleased you!', 'Clap along now!'],
     cheer: ['Bravo!', 'Again, again!', 'Ha! I know this one.', 'Now that is music.', 'Play the one about the miller!'],
@@ -189,6 +198,8 @@ export const TALK: TalkDef = {
   },
   law: {
     cry: { heartTaken: ['Thief! The heart! They have the heart!', 'Put that down! Guards! GUARDS!'], childKilled: ['The child! They have killed the child!', 'Monster! Guards! Guards!'], childHurt: ['Get away from that child!', 'Hands off the little one! Guards!', 'You would hit a child? Guards!'], pilfered: ['Thief! Guards!', 'Hey! Put that back!', 'Stop, thief!'], felled: ['Put that axe down! These trees are ours!', 'Stop! Do you want to bring them all here?'], smashed: ['Hey! Stop breaking that!', 'Vandal! Guards!', 'Leave that be!'], burned: ['Fire! They set it on purpose! Guards!', 'Arsonist! Stop them!', 'Fire! Fire! Guards!'], trespass: ['Get out of my bed!', 'What are you doing in our house? Out!', 'That is not your bed! Guards!'], killed: ['Murder! Murder! Guards!', 'Help! They have killed someone!', 'Guards! Guards!'] },
+    lone: { childKilled: ['The child! They have killed the child!', 'Monster! All of you, up! Up!'], childHurt: ['Get away from that child!', 'Hands off the little one!'], pilfered: ['Thief! We live on that!', 'Put that back! There is no more down here!', 'That is our food!'], smashed: ['Stop breaking that!', 'Leave that be! We have little enough!'], burned: ['Fire! The beds! They burned the beds!', 'Put it out! Put it out!'], trespass: ['Out of my bed!'], killed: ['Murder! Up, all of you!', 'They have killed one of us!'] },
+    shunLone: ['Keep away from me. I know what you did here.', 'I have nothing to say to you.', 'The dark is wide. Go and be somewhere else in it.'],
     stop: ['You there! Stop. You owe the watch {fine} silver. Pay up or answer for it.', 'Hold it right there. {fine} silver for what you did, or we do this the hard way.', 'Not so fast. The watch wants {fine} silver from you.'],
     pay: 'Pay the {fine} silver I owe.',
     payFor: 'Pay the {fine} silver {who} owes.',

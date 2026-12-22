@@ -3,9 +3,10 @@ import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
 import { lookAtGroups } from '../src/sim/groupSystem';
 import { GROUP_WAYS } from '../src/sim/simLoop';
-import { arrive, choose, finish } from '../src/sim/groupClock';
+import { arrive, finish } from '../src/sim/groupClock';
+import { choose } from '../src/sim/groupChoice';
 import { foesAt, warded } from '../src/sim/groupMarks';
-import { bookFor } from '../src/sim/places/placeSystem';
+import { bookHere } from '../src/sim/homes';
 import { creaturesProbe } from '../src/audio/music/signalProbes';
 import { clearSpot } from '../src/sim/craft/skyLive';
 import { thingDef } from '../src/content';
@@ -27,7 +28,7 @@ const patrol = list.find((b) => b.kind === 'patrol');
 const pilgrims = list.find((b) => b.kind === 'pilgrims');
 const raiders = list.find((b) => b.kind === 'raiders');
 if (l) for (const b of list) b.home = b.from = b.to = { x: l.pos.x + 9000, y: l.pos.y };
-const book = l ? bookFor(ctx, (sim.state.ledger ??= { books: {} }), l) : undefined;
+const book = l ? bookHere(sim.state, CONTENT, l) : undefined;
 
 if (troupe && l && v && book) {
   // Midday, a calm town: the troupe stands in the square to play.

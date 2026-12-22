@@ -48,8 +48,8 @@ export interface NpcData {
   home: Vec2;
   /** Their own spot at each place word of their routine ('home', 'square', 'tavern'...). */
   haunts: Record<string, Vec2>;
-  /** Their house's door, if home is indoors: the spot outside it, the spot just inside, and the room's cells. Used to walk in and out. */
-  door?: { out: Vec2; in: Vec2; room: { x0: number; y0: number; x1: number; y1: number } };
+  /** Their house's door, if home is indoors: the spot outside it, the spot just inside, and the room's cells. Used to walk in and out. `shared`: how many households live in that room. */
+  door?: { out: Vec2; in: Vec2; room: { x0: number; y0: number; x1: number; y1: number }; shared?: number };
   locationId: number;
   /** The country they were born to, wherever they live now (what they wear and are called). */
   country?: CountryId;

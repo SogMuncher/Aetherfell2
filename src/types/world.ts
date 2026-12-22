@@ -6,6 +6,13 @@ import type { CountryId } from './worldgen';
 
 export type LocationKind = SiteId;
 
+/** Where a boat comes in at a place: how she lies there, and the way from there out to the open sea. */
+export interface Landfall {
+  at: Vec2;
+  yaw: number;
+  out: Vec2[];
+}
+
 /** A named place in the world. Registered by the world system as players come near. */
 export interface Location {
   id: number;
@@ -34,6 +41,10 @@ export interface Location {
   discoveredAt?: number;
   /** Where its buildings stand, by recipe id (plus 'square'): the spot outside a door. Townsfolk give directions to these. */
   landmarks?: Record<string, Vec2>;
+  /** Where it can be come at from the sea (sim/world/ports.ts), once looked at: the free berth at its pier, and a beach to run up on (`pier` null: none, absent: not looked for yet). */
+  falls?: { pier?: Landfall | null; beach?: Landfall };
+  /** Its harbour's posts and boats are put out (sim/world/moorings.ts). */
+  moored?: boolean;
   /** Folk seats left out of a save (nothing lasting about them): remade from the seed as the party comes near. */
   dropped?: number[];
   /** Newcomers who took a seat after its last holder died, by seat: they get their own name (sim/places). */

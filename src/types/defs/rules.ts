@@ -1,4 +1,5 @@
 // Shapes of the world-wide rules (content/rules.ts): tuning not tied to one definition
+import type { FishingRules } from '../fish';
 import type { GroupRules } from '../groups';
 import type { FamilyRules } from '../families';
 import type { AfterRules, LawRules, PlaceRules } from '../places';
@@ -188,6 +189,9 @@ export interface RulesDef {
   bleed: { perDamage: number; most: number };
   /** Running water (types/water.ts): physics, the water's picture and its spray all read it. */
   current: CurrentRules;
+  /** The sea and what sails on it: its swell, and how well a sail draws by the angle (degrees) between the bow and where the wind comes from. */
+  sea: { swell: SwellRules; drive: readonly (readonly [number, number])[] };
+  fishing: FishingRules;
   /** Rules every item follows, whatever it is. */
   items: ItemRules;
   /**
@@ -214,8 +218,9 @@ export interface RulesDef {
    * Riding (sim/rpg/riding.ts): the reins share walking keys give and a gallop's; the mount's stamina a gallop spends a second;
    * share of bucking each Athletics level past the first takes off; knockback (m/s) that unseats; how near a mount must be
    * to get on; Athletics xp a second ridden; the share of a standing eye's height in the saddle.
+   * `feed`: what a mouthful from the hand does: health, wind, trust, and seconds off its breaking (a wild one; never more than `last` of them).
    */
-  riding: { trot: number; gallop: number; tire: number; skill: number; keep: number; reach: number; xp: number; eye: number };
+  riding: { trot: number; gallop: number; tire: number; skill: number; keep: number; reach: number; xp: number; eye: number; feed: { heal: number; wind: number; trust: number; calm: number; last: number }; /** Folk with a beast of their own: farther than `up` m to go they fetch it (from at most `fetch` m), within `down` m of a foe or the spot they get off. `mine`: said to whoever gets on it. */ own: { up: number; down: number; fetch: number; mine: string; grudge: number } };
   hire: { base: number; perLevel: number; days: number; regard: number; most: number; perCharisma: number; unpaid: number; sour: number };
   /** Metres from every player beyond which bodies sleep (no physics, so far chunks are not dragged back in). */
   awake: number;
@@ -282,7 +287,7 @@ export interface RulesDef {
    * coming for you wakes you (or forbids lying down); you rise as a new part of the day starts with rest need at most `rested`, or after
    * `most` hours. While every traveller in a world lies down it runs up to `speed` steps per real step, at most `budget` ms of a frame.
    */
-  rest: { /** Share of health at which hunger, cold or thirst wakes a sleeper. */ ail: number; rough: Effect[]; near: number; rested: number; most: number; speed: number; budget: number };
+  rest: { /** Share of health at which hunger, cold or thirst wakes a sleeper. */ ail: number; rough: Effect[]; near: number; rested: number; most: number; speed: number; budget: number; /** How much of a noise's reach still wakes someone asleep, and seconds they then stay up. */ ears: number; roused: number };
   pace: PaceRules;
   /**
    * What worn gear costs, by its weight over the body's carry limit (strong bodies bear it better): that share times
@@ -362,4 +367,16 @@ export interface CurrentRules {
   grip: number;
   spray: { tries: number; reach: number };
   bank: number;
+}
+
+/** The open sea's long waves: fixed directions the wind only weights (one that turned with it would slip by metres far from the world's middle). */
+export interface SwellRules {
+  /** Height (m) of a crest over the still water: in no wind, for each m/s of it, and this many times more again under a full storm. */
+  base: number;
+  wind: number;
+  storm: number;
+  /** Grows from nothing at the bank to full this many metres out. */
+  shore: number;
+  /** Each wave's length (m); their directions are spread evenly round the compass. */
+  waves: readonly number[];
 }

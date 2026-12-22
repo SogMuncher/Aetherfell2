@@ -93,7 +93,7 @@
 - `ecology/`: wildlife comes out of herds (`sim/herds.ts`, `state.herds`, saved): each `rules.herds.size` m stretch keeps a count per wild kind
   (`per` × the habitat's most at once, grows back in `regrow` days); spawns take from it (only where no traveller sees the spot,
   Wild spawns roll their own dice (hash of tick, habitat row, traveller), so a new beast row never shifts the world's shared dice.
-  else out at `herds.far`), wanderers going away give back, kills and far hunts (awayLife, errandScene quarry) thin it. Check `herdSmoke`.
+  else out at `herds.far`; a row with `water` where it is that deep, `fresh` for rivers and lakes), wanderers going away give back, kills and far hunts (awayLife, errandScene quarry) thin it. Check `herdSmoke`.
   Factions remember what the party did; `clear`: stays that far outside places with villagers.
   Flyers (`actor.fly`: speed, climb, cruise height, spacing, flock radius; `ai/flocking.ts`): behaviour `flock` steers boids
   each tick in mode 'fly' (keep apart, match, close in, one heading picked by the oldest bird up, height over ground,
@@ -106,6 +106,7 @@
   `drive` (`wantOf` in `waysOf`), ease at routine place words (`at`, 'work' = first morning place; may pay/earn coin,
   `ecology/needs.ts`) and by `sate` effects on food. Behaviours `sate`, `seek`, `errand` (`ai/needsWays.ts`).
 - Resting (`sim/rest.ts`, `rules.rest`, check `restSmoke`): Z lies down anywhere, E on a thing with `sleep` (a bed) lies down in it (a family's bed is still trespass, `used`). Each game hour lands the bed's `sleep.hourly` (else `rest.rough`) on the sleeper; you rise by your own keys, a blow, a foe within `near` coming for you (it also forbids lying down), a new day part once rest need is at most `rested`, or `most` hours. While every traveller in a world lies down, `main.ts` runs extra real sim steps each frame (`speed`, `budget` ms; host only, guests just watch); the view lies low and dims.
+- Folk asleep (`sim/ai/sleeping.ts`, behaviour `sleep`, `ai.asleep`, check `sleepSmoke`): home at night they go to the nearest bed of their house with room (`sleep.holds`), upstairs too (`findPath`'s `toZ` searches two floors), else the floor; hired hands lie down with their lead. Asleep they witness nothing and only snore; `rouse` (a noise at `rest.ears` of hearing, a blow, a fire, being spoken to) wakes them for `rest.roused` s.
 - Needs felt (`rules.travel`, `sim/world/travelNeeds.ts`; cold from `sim/world/feltCold.ts`, shared with the frost and breath pictures; check `needsSmoke`): on for everyone unless the world cheat Pause needs (`cheats.noNeeds`) is set. Travellers' hunger and rest grow by NEEDS perDay each second and ease by the same `sate` (food, the bed); `chill.need` follows the land's chill. Folk (any lively body with `sheet.needs`) are staged the same way. Past a stage its `lasting` status goes on: `rest`/`mend` give `sheet.rested`/`mends`; the worst (starving, exhausted, freezing) also slow the feet and starving/freezing hurt with kind `want`, timed by the clock (lasting statuses' `every` run on `tick + id`). Eating/drinking channel by category (`rules.items.channel`/`doing`, an item's own `channel` wins); a blow breaks it off, a status's own ache (`EffectRequest.ache`: bleeding, starving) doesn't; food whose sated needs are all below `travel.full` is refused.
 - Life away (`world/awayLife.ts`, `rules.life`): each place sends needy folk on errands (journey along the road to a
   neighbour, hunt/trap in the wild for prey whose drops fit, delve down the nearest way down); far away they are never
@@ -194,7 +195,7 @@
   growing up into a trade, orphans taken in and old age. Births follow how full the store is and need a free bed; hunger from missed meals kills, so numbers
   follow the food (no cap; food trades only as many as the land feeds, `store.land` by role). In sight, bonds grow by real talks (`social/familyTalk.ts`), and
   children walk with a parent and sweethearts with each other of an evening (`companion`, behaviour `follow`). Children can be hurt and killed but are `cherished`: `rules.law.crimes` rows marked so judge it, the town's standing drops at once (all its folk turn on a doer who is no traveller), and they never lose a limb.
-  Everyone's end is on `Kin.until`; for their last `old.days` they are an elder (`growOld`: role `elder`, no trade or errands, `Kin.was` still taught to the young). `RoleDef.knows` makes elders remember and tell more (`knowsOf`: news, town log, far places, chat). Dwellers below have no families.
+  Everyone's end is on `Kin.until`; for their last `old.days` they are an elder (`growOld`: role `elder`, no trade or errands, `Kin.was` still taught to the young). `RoleDef.knows` makes elders remember and tell more (`knowsOf`: news, town log, far places, chat). Dwellers below live the same way: their record is `Location.book`, read through `bookHere`/`booksHere`/`livedIn` (`sim/homes.ts`), as are the law (no watch: they cry `talk.law.lone`, owe no fine, and all near turn on a killer), burials and stores; notes for them wait on `book.waiting` while the party is on the land. Check `dwellerFamilySmoke`.
   A heart over a place leans on its families (`Lean.brood` births, `Lean.age` how fast years run) and marks who is born there: `HeartDef.born` gives stats and a line of talk, `Kin.under` says which. Whoever carries it off is hated there until it is back (`heartKin`). heartFolkSmoke.
   Newcomers need an empty house, and come faster the more seats stand empty (`settle.each`), slower below `settle.safety` (by how safe it feels, never shut out); a raid that goes badly far off is `repelled`.
   Long world run (no player, many game days, a day-by-day record, story log and a healthy-world verdict):
@@ -211,6 +212,7 @@
   A note made up close (`PlaceNote.byHand`) takes nothing by count: raiders really do it. Place raiders each make for a store
   or home chest (`raids.ts markOf`), walk on round a wall till they see it, kick in locked or barred doors (`breach`), and
   carry stacks off in their bags (`rob`, a `took`); kill one and his bag drops them. Check: `homeRaidSmoke.ts`.
+  Homes travellers claimed are raided too (`raids.ts` mark `home`): only with goods in their stores and a band within reach, more the more goods, and likelier found under way after days away (`Home.seen`). In a town its own raids take those stores in.
   Prices (`social/trade.ts`) times `scarcity` over the stores standing now. Robbing a store is a `took` like any. Check: `goodsSmoke.ts`.
 - Quests are one table (`content/quests.ts`, `QuestDef`) read by one set of goal checks (`sim/quests.ts`: cull, fetch,
   explore, find, escort; `Quest.job` names the row). At upkeep (`sim/places/placeQuests.ts`, `rules.places.quests`) a place
@@ -289,6 +291,7 @@
   `PlaceBook.burnt`, mended `mend.per` a game hour from the store (`mend.cost` by material; the store wants them), by a
   worker up close or all at once when days behind; notes `burnt`, `mended`. Old saves' folk pick up new likes
   (`senses.ts catchUp`). Check: `aftermathSmoke.ts`.
+  Walls and doors broken by blows are mended too (`tileBroken.gone`; not what a traveller laid), with what fell off them if the store has none. What raiders carry off is kept in `PlaceBook.missing`: dropped nearby it is carried back by hand (`gather`), put back in the store by you (`returned`) it earns standing. A hired hand's death is a `handLost` note at home, and their kin's feelings.
 
 ## Written things
 Item trait `writes` (WritesDef): the id's `#n` mark names a record (`of: 'band'`: a group id); used, `sim/rpg/reading.ts`
@@ -306,6 +309,8 @@ carries it (`groundWay.ts make`): raiders `orders`, caravans `waybill`. Check: `
 
 ## Riding and passage
 - Riding (`sim/rpg/riding.ts`, `sim/ai/mounted.ts`, check `rideSmoke`): a thing with `saddle` (MountDef) carries one rider. Use it (or a brain's `wantRide`) to get on: `e.seat`/`m.rider`; jump (`wantRide` -1) gets off. Physics skips a rider and sets it on the mount after moving; keys (or `drive()` for folk) write `actor.reins`, a share of the mount's own pace (bodyPace: ground, water); sprint gallops (spends its stamina, `rules.riding`), over `carry` kg it plods. A wild mount bucks (`buck`, less with Athletics) and runs where it likes until ridden `breaks` s: then it takes the rider's faction (a follower; grazer `follow` guard 0). A shove past `riding.keep`, a stun or being downed unseats. Followers mount a spare party mount when their lead rides (`saddleFor`). Guests foresee their mount (foresight.ts, prediction.ts). Posture row `astride` (cue 'riding').
+  A cart is hitched behind the beast you ride or that stands by it (`sim/towed.ts`; drag falls with the puller's mass). Food it `eats`, in hand, is fed with E (`riding.feed`: health, wind, trust, a wild one broken sooner). A healer tends whoever of the party stands hurt near by.
+  Mounted bands (`GroupDef.mounts`, `sim/steeds.ts`, `mounted.ts ownSaddle`, check `steedSmoke`): some raider bands and patrols ride, a beast each (`ai.mount` / `ai.keeper`); they get up when there is far to go (`riding.own.up`), down to fight, and travel faster far off. With fewer beasts than people (`Group.horses`) they walk. A dead rider's beast is loose and soon broken in; taking a living one's makes them hate you.
 - Paid passage (`sim/social/passage.ts`, check `fareSmoke`): a group kind with `fare` (silver/km) sells passage to its leg's place (stopped: the next leg, chosen early as `g.ahead`). Its people (band members, crews; no NpcData) talk only of their road. Silver goes to the seller's bag and eases its coin need; `g.fares` holds who and where to. Leaving, it waits (`waitsForFare`, rules.groups.fares) for a fare within `wait` m not with it (aboard, or within the way's `board` m), then goes without them; arriving, those with it are told (`setDown`).
 
 ## Feet and crouching

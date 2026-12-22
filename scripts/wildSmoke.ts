@@ -110,7 +110,7 @@ function perched(cell: boolean): { sim: Simulation; ctx: SimContext; me: Entity;
   check('wild horses run the steppe, not the woods', (open['horse'] ?? 0) > 0 && !wood['horse'], `steppe ${open['horse'] ?? 0}, woods ${wood['horse'] ?? 0}`);
   check('ibex and bears keep to the heights and snows', (high['ibex'] ?? 0) + (high['bear'] ?? 0) > 0 && !open['ibex'] && !open['bear'], `heights ${JSON.stringify(high)}`);
   const gullLands = CONTENT.habitats.filter((h) => h.thing === 'gull');
-  check('gulls live on beach sand and turn up nowhere inland', gullLands.length > 0 && gullLands.every((h) => h.biomes?.elsewhere === 0 && Object.keys(h.biomes.weights).join() === 'beach') && !wood['gull'] && !open['gull'] && !high['gull'], JSON.stringify(gullLands.map((h) => h.biomes)));
+  check('gulls live on beach sand and turn up nowhere inland', gullLands.length > 0 && gullLands.every((h) => h.water || (h.biomes?.elsewhere === 0 && Object.keys(h.biomes.weights).join() === 'beach')) && !wood['gull'] && !open['gull'] && !high['gull'], JSON.stringify(gullLands.map((h) => h.biomes)));
 }
 // ---- A flock flies together, above the ground ----------------------------------------------------
 {

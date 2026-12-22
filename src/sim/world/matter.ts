@@ -254,13 +254,15 @@ export class Matter implements MatterAccess {
   }
 
   reach(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
+    // The water's face hides what is under it from anyone above, not what is over it from something below.
+    const under = this.tiles.info(ax, ay).level && az < this.tiles.waterLevel(ax, ay);
     const steps = Math.ceil(Math.hypot(bx - ax, by - ay, bz - az) / 0.5);
     for (let i = 1; i < steps; i++) {
       const t = i / steps;
       const x = ax + (bx - ax) * t;
       const y = ay + (by - ay) * t;
       const z = az + (bz - az) * t;
-      if (z < this.tiles.surface(x, y)) return t;
+      if (z < (under && this.tiles.info(x, y).level ? this.tiles.ground(x, y) : this.tiles.surface(x, y))) return t;
       if (this.tiles.blocked(x, y) && z < this.tiles.ground(x, y) + 2) return t;
       if (this.vol.solidBetween(x, y, z - 0.01, z + 0.01)) return t;
     }

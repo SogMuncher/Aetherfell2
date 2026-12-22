@@ -1,4 +1,4 @@
-// Travelling groups as data: sky companies (traders, adventurers, raiders aloft) and ground bands (raiders, caravans, pilgrims, troupes, patrols), each by its way, needs and journeys
+// Travelling groups as data: sky companies (traders, adventurers, raiders aloft), ships of the sea (fishers, merchants, sea wolves) and ground bands (raiders, caravans, pilgrims, troupes, patrols), each by its way, needs and journeys
 import type { GroupDef } from '../types';
 
 /**
@@ -13,7 +13,7 @@ export const GROUPS: Record<string, GroupDef> = {
     names: ['Gilded Gull', 'Patient Mare', 'Saltwind', 'Copper Kettle', 'Long Ledger', 'Morning Bale', 'Second Chance', 'Weigher\'s Luck'],
   },
   adventurers: {
-    way: 'sky', member: 'adventurer', count: 2, homes: ['village', 'hamlet', 'city'], out: [40, 40], renew: 6,
+    way: 'sky', member: 'adventurer', count: 2, homes: ['village', 'haven', 'hamlet', 'city'], out: [40, 40], renew: 6,
     ship: { thing: 'skySkiff', posts: ['helm', 'lookout', 'navigator', 'hand'], rest: 'hammock', clouds: 0.35 },
     needs: { glory: 0.1, coin: 0.04, rest: 0.05 }, journeys: ['delve', 'trade', 'home'],
     names: ['Lantern Company', 'the Far Seekers', 'Brass Oath', 'the Wayward Five', 'Ember Band', 'the Last Map'],
@@ -24,15 +24,36 @@ export const GROUPS: Record<string, GroupDef> = {
     needs: { plunder: 0.11, stores: 0.06, rest: 0.03 }, journeys: ['prowl', 'skyRaid', 'home'],
     names: ['Red Kestrel', 'the Gallows Wind', 'Black Tithe', 'Crow\'s Due', 'Hollow Moon', 'the Knife Cloud'],
   },
+  /** Three to a smack: out to the fish, in to the nearest town with them. */
+  fishers: {
+    way: 'sea', member: 'sailor', count: 5, pace: 2.6, homes: ['haven', 'village', 'hamlet', 'city', 'megacity'], out: [0, 0], renew: 20,
+    ship: { thing: 'smack', posts: ['steer', 'rower', 'netter'], rest: 'hammock', clouds: 0, lands: 'beach' },
+    needs: { catch: 0.12, coin: 0.02, rest: 0.03 }, journeys: ['fish', 'landCatch', 'layUp'],
+    names: ['Grey Heron', 'Wet Penny', 'Annie Rook', 'Cormorant', 'Third Son', 'Bitter Tide', 'Widow\'s Portion', 'Little Mercy', 'Kittiwake', 'Old Quarrel'],
+  },
+  /** A cog and her crew, from pier to pier; for silver they take a traveller along. */
+  merchants: {
+    way: 'sea', member: 'sailor', count: 3, pace: 3, homes: ['haven', 'city', 'megacity', 'village'], out: [0, 0], renew: 30,
+    ship: { thing: 'seaCog', posts: ['steer', 'rower', 'rower', 'navigator', 'cook', 'deckhand'], rest: 'hammock', clouds: 0, lands: 'pier' },
+    needs: { coin: 0.07, rest: 0.03 }, journeys: ['seaTrade', 'layUp'], fare: 2,
+    names: ['Stout Margery', 'Salt Bishop', 'Far Promise', 'Wintering', 'Three Brothers', 'Slow Fortune', 'Empty Chair', 'Good Report'],
+  },
+  /** Sea wolves: a black longship from some ruin on the shore, after boats at sea and doors on land. */
+  seaWolves: {
+    way: 'sea', member: 'raider', count: 2, bold: 1.6, pace: 3.4, homes: ['ruin', 'camp', 'watchtower', 'stones', 'fen'], out: [0, 0], renew: 40,
+    ship: { thing: 'longship', posts: ['steer', 'rower', 'rower', 'boarder', 'boarder', 'boarder'], rest: 'hammock', clouds: 0, lands: 'beach' },
+    needs: { plunder: 0.09, stores: 0.04, rest: 0.03 }, journeys: ['seaHunt', 'shoreRaid', 'layUp'],
+    names: ['Hungry Gull', 'Black Oar', 'Drowned King', 'Mother\'s Grief', 'Long Night', 'Bone Rudder'],
+  },
   raiders: {
-    way: 'ground', member: 'raider', light: 'torch', writ: 'orders', count: 3, size: [4, 7], pace: 1.1, homes: ['village', 'farmstead'], out: [270, 500], renew: 72,
+    way: 'ground', member: 'raider', light: 'torch', writ: 'orders', mounts: { thing: 'horse', chance: 0.35, pace: 1.8 }, count: 3, size: [4, 7], pace: 1.1, homes: ['village', 'farmstead'], out: [270, 500], renew: 72,
     pitch: [{ thing: 'campfire', at: [0, 0] }, { thing: 'stash', at: [2.5, 1], stash: true }],
     needs: { coin: 0.012, food: 0.015 }, journeys: ['plunder', 'waylay', 'forage', 'lurk'],
     names: ['the Red Knives', 'the Ash Wolves', 'the Hollow Crows', 'the Thornbacks', 'the Grey Hounds', 'the Gallows Men'],
   },
   /** Someone who got away from a traveller: one person, with a camp of their own (sim/rivalKeep.ts makes them; none roam otherwise). */
   loner: {
-    way: 'ground', member: 'raider', light: 'torch', writ: 'scrawl', lone: true, count: 0, pace: 1.6, homes: ['village', 'hamlet', 'farmstead', 'city', 'megacity'], out: [100, 200], renew: 0,
+    way: 'ground', member: 'raider', light: 'torch', writ: 'scrawl', lone: true, count: 0, pace: 1.6, homes: ['village', 'haven', 'hamlet', 'farmstead', 'city', 'megacity'], out: [100, 200], renew: 0,
     pitch: [{ thing: 'campfire', at: [0, 0] }],
     needs: { rest: 0.02, word: 0.02, coin: 0.02, grudge: 0, ready: 0 }, journeys: ['lieLow', 'arm', 'askAfter', 'settle', 'drift'],
     names: [],
@@ -44,7 +65,7 @@ export const GROUPS: Record<string, GroupDef> = {
     names: ['Orrin\'s train', 'the Saltway carts', 'the Brightwater wagons', 'Hale and Daughters', 'the Mill Road carts'],
   },
   pilgrims: {
-    way: 'ground', winters: 0.14, member: 'villager', light: 'torch', count: 2, size: [3, 6], pace: 0.7, homes: ['village', 'hamlet', 'city'], out: [80, 160], renew: 48,
+    way: 'ground', winters: 0.14, member: 'villager', light: 'torch', count: 2, size: [3, 6], pace: 0.7, homes: ['village', 'haven', 'hamlet', 'city'], out: [80, 160], renew: 48,
     pitch: [{ thing: 'campfire', at: [0, 0] }],
     needs: { faith: 0.02, rest: 0.015 }, journeys: ['pilgrimage', 'halt'],
     names: ['the Grey Walkers', 'the Stone Seekers', 'the Lantern Pilgrims', 'the Barefoot Brothers', 'the Quiet Road'],
@@ -56,7 +77,7 @@ export const GROUPS: Record<string, GroupDef> = {
     names: ['the Merry Lanterns', 'the Painted Wagon', 'the Harp and Drum', 'the Larkfield Players', 'the Twelfth Night Troupe'],
   },
   patrol: {
-    way: 'ground', member: 'guard', light: 'torch', count: 2, size: [3, 5], pace: 1.0, homes: ['city', 'megacity', 'village'], out: [60, 120], renew: 24,
+    way: 'ground', member: 'guard', light: 'torch', mounts: { thing: 'horse', chance: 0.5, pace: 1.8 }, count: 2, size: [3, 5], pace: 1.0, homes: ['city', 'megacity', 'village'], out: [60, 120], renew: 24,
     pitch: [{ thing: 'campfire', at: [0, 0] }],
     needs: { duty: 0.03, rest: 0.015 }, journeys: ['hunt', 'patrol', 'halt'],
     names: ['the Road Watch', 'the Grey Cloaks', 'the Shire Watch', 'the March Wardens', 'the Lamplight Watch'],

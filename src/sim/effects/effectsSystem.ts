@@ -5,6 +5,7 @@ import { settleTemperatures } from './temperature';
 import { touchBodies } from './touch';
 import { bearIce } from './iceLoad';
 import { thingDef } from '../../content';
+import { shoveHulls } from '../shoved';
 
 
 /**
@@ -26,7 +27,10 @@ export const effectsSystem: SimSystem = (ctx: SimContext) => {
   for (let round = 0; round < 4 && state.queues.effects.length > 0; round++) {
     const list = state.queues.effects;
     state.queues.effects = [];
-    for (const r of list) apply(ctx, r);
+    for (const r of list) {
+      apply(ctx, r);
+      shoveHulls(ctx, r);
+    }
   }
   settleTemperatures(ctx);
   mendWear(ctx);

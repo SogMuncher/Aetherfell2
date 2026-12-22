@@ -342,10 +342,11 @@ export class SpriteRenderer {
 
   /** A spinning fitting's turn so far (frames), run on by the speed of the craft it is fitted to since the last picture. */
   private spun(state: SimState, e: Entity, def: ThingDef, time: number): number {
-    if (!def.spin) return 0;
+    const strokes = def.station?.strokes && e.control ? Math.abs(e.control.v) * 7 : 0;
+    if (!def.spin && !def.station?.strokes) return 0;
     const c = e.ride ? state.entities.get(e.ride.craft)?.craft : undefined;
     const s = this.spins.get(e.id) ?? { turn: 0, at: time };
-    s.turn += Math.hypot(c?.vel.x ?? 0, c?.vel.y ?? 0) * def.spin.turn * Math.max(0, Math.min(0.25, time - s.at));
+    s.turn += (def.spin ? Math.hypot(c?.vel.x ?? 0, c?.vel.y ?? 0) * def.spin.turn : strokes) * Math.max(0, Math.min(0.25, time - s.at));
     s.at = time;
     this.spins.set(e.id, s);
     return Math.floor(s.turn);

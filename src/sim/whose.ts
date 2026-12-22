@@ -1,17 +1,18 @@
 // Whose is this: the lived place a spot of land belongs to, and whether what is there is its property (law, aftermath)
 import type { Entity, Location, SimContext, SimState } from '../types';
 import { GROUND_Z, spotKey } from '../types';
+import { livedIn } from './homes';
 
 /** Where each 32 m square of land belongs (a lived place, or -1): places don't move. */
-const WHERE = new WeakMap<SimState, { n: number; lived: Location[]; at: Map<number, number> }>();
+const WHERE = new WeakMap<SimState, { realm: string; n: number; lived: Location[]; at: Map<number, number> }>();
 
 /** The lived place (one with folk of its own) a spot is in or close by, or -1. */
 export function placeAt(ctx: SimContext, x: number, y: number): number {
   const { state, content } = ctx;
   const reach = content.rules.places.reach;
   let w = WHERE.get(state);
-  if (!w || w.n !== state.locations.length) {
-    w = { n: state.locations.length, lived: state.locations.filter((l) => l.id >= 0 && !!content.sites[l.kind]?.villagers), at: new Map() };
+  if (!w || w.realm !== state.realm || w.n !== state.locations.length) {
+    w = { realm: state.realm, n: state.locations.length, lived: state.locations.filter((l) => livedIn(state, content, l)), at: new Map() };
     WHERE.set(state, w);
   }
   const [qx, qy] = [Math.floor(x / 32), Math.floor(y / 32)];
@@ -34,9 +35,9 @@ export function placeAt(ctx: SimContext, x: number, y: number): number {
   return l && Math.hypot(x - l.pos.x, y - l.pos.y) < l.radius + reach ? l.id : -1;
 }
 
-/** The lived place whose property a spot is (anything built of the 3D layer, a tile `made` by hands), or -1: only on the land's surface. */
+/** The lived place whose property a spot is (anything built of the 3D layer, a tile `made` by hands), or -1: below the land only the beds its dwellers sow are anybody's. */
 export function ownerOf(ctx: SimContext, x: number, y: number, z: number, tile: number): number {
-  if (ctx.content.realms[ctx.state.realm]?.ground !== 'surface') return -1;
+  if (ctx.content.realms[ctx.state.realm]?.ground !== 'surface' && (z !== GROUND_Z || ctx.content.tiles[tile]?.sown === undefined)) return -1;
   if (z === GROUND_Z && !ctx.content.tiles[tile]?.made) return -1;
   if (ctx.state.laid?.[spotKey(x, y, z)]) return -1;
   return placeAt(ctx, x + 0.5, y + 0.5);

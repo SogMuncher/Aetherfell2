@@ -72,6 +72,9 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
       case 'rain':
         if (content.realms[state.realm]?.sky !== false) around(ev.x, ev.y, (e) => (state.volume.openSky(e.pos.x, e.pos.y, e.z + 1.8) ? 'rain' : null));
         break;
+      case 'woken':
+        say(state.entities.get(ev.entity), 'woken');
+        break;
       case 'thrown':
         say(state.entities.get(ev.entity), 'throw');
         break;
@@ -134,6 +137,10 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
   const A = content.rules.senses.alarm;
   for (const e of ctx.query.lively()) {
     if ((state.tick + e.id) % 20 !== 0 || e.dead || !isCreature(e) || !barksOf(content, e) || !near(e.pos.x, e.pos.y, R.heard)) continue;
+    if (e.ai.asleep) {
+      say(e, 'asleep');
+      continue;
+    }
     const follower = isFollower(content, e);
     const doing = e.ai.doing ?? '';
     const place = e.ai.doing === 'routine' ? hauntNow(content, state, e) : '';
@@ -283,6 +290,8 @@ export function speak(ctx: SimContext, e: Entity, moment: string, who?: Entity, 
   const { state, content } = ctx;
   const R = content.barkRules;
   if (e.player || e.dead || !e.ai || !moment) return false;
+  // Asleep, all that comes is a snore.
+  if (e.ai.asleep && moment !== 'asleep') return false;
   // Lying low with the party: not a word, unless it is a cry of pain.
   if (e.actor?.crouch && !e.ai.yielded && moment !== 'hurt' && moment !== 'lowHealth') return false;
   if (!linesOf(ctx, e, moment, who, () => 0) || !heardBy(ctx, e)) return false;

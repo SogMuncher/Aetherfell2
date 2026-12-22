@@ -1,7 +1,7 @@
 // Puts a company aboard a ship: one person per post of its ship (content/groups.ts), each on the deck of a fitting of their post
 import type { Entity, SimContext } from '../../types';
 import { thingDef } from '../../content';
-import { aboard } from './craftMotion';
+import { aboard } from '../hullRoom';
 
 /** Brings a ship's company aboard (`kind`: a key of content.groups with a ship), each on the deck of their post. Returns them. */
 export function crewShip(ctx: SimContext, ship: Entity, kind: string): Entity[] {

@@ -2,6 +2,7 @@
 import type { BrainDef, Entity, SimContext, SimEvent, TileInfo } from '../../types';
 import { feelingOf, isCreature, thingDef, wornWeight } from '../../content';
 import { facingShare } from '../sight';
+import { rouse } from '../rest';
 import { leanPull } from '../hearts';
 
 const heeds = new WeakMap<BrainDef, boolean>();
@@ -67,6 +68,12 @@ export function startle(ctx: SimContext): void {
       const d = Math.hypot(o.pos.x - ev.x, o.pos.y - ev.y);
       const eye = o.z + thingDef(ctx.content, o.def).body.height * 0.85;
       if (d > heardReach(ctx, far, brain.senses.ears, o.pos.x, o.pos.y, eye, ev, ez)) continue;
+      if (o.ai.asleep) {
+        // A sleeper hears less, minds no neighbour's step or stir, and is up to see about anything else.
+        const kin = who.length > 0 && who.every((id) => ctx.state.entities.get(id)?.faction === o.faction);
+        if (!kin && d <= heardReach(ctx, far, brain.senses.ears * ctx.content.rules.rest.ears, o.pos.x, o.pos.y, eye, ev, ez)) rouse(ctx, o, { x: ev.x, y: ev.y });
+        continue;
+      }
       if (brain.startle !== undefined) {
         if (!o.ai.startled && d <= brain.startle) {
           o.ai.startled = { x: ev.x, y: ev.y };

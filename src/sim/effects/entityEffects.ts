@@ -1,5 +1,6 @@
 import { type ArmourStats, type DamageKind, type Effect, type ItemDef, type EffectRequest, type Entity, GROUND_Z, type MaterialDef, type ReactionDef, type SimContext } from '../../types';
 import { applyToSpot } from './spotEffects';
+import { rouse } from '../rest';
 import { heldMeets } from '../heldReact';
 import { destroy } from './destroy';
 import { linkedHit } from './links';
@@ -245,6 +246,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   }
   if (dmg <= 0) return;
   e.hp -= dmg;
+  if (e.ai?.asleep) rouse(ctx, e);
   // A status's slow ache does not break off eating or reading, nor hunger and cold a sleep; a blow does.
   if (r.ache && e.actor?.using) e.actor.using.hp -= dmg;
   if (r.ache && e.player?.rest && r.effects.every((f) => f.type !== 'damage' || f.kind === 'want')) e.player.rest.hp -= dmg;

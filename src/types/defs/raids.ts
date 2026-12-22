@@ -12,7 +12,9 @@ export interface RaidDef {
   /** A note it leaves on the record of the place it falls on (content/places.ts). */
   note?: string;
   /** What it falls on: a traveller on a way between places, or a lived-in place, or a wonder's heart that somebody has set down (a traveller near it): they carry it off, to their own kind's camp if one is within `lair` metres. */
-  mark: 'road' | 'place' | 'heart';
+  mark: 'road' | 'place' | 'heart' | 'home';
+  /** Home raids: a home drawing just the raids of `perDay` keeps this many stacks of goods; more draw more, up to `most` times. `away`: days a home stood empty count at most this far. */
+  rich?: { stacks: number; most: number; away: number };
   lair?: number;
   /** Heart raids: for one a guild keeps (others for one nobody does), sent by a rival of theirs ({rival} in the word). */
   kept?: true;
