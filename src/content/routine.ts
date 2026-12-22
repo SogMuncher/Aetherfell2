@@ -22,7 +22,8 @@ export function hauntNow(content: Content, st: Pick<SimState, 'weather' | 'ledge
   const part = dayPart(day, w);
   const day0 = !isNight(day, w);
   const wet = day0 && ((st.ledger?.books[n.locationId]?.safety ?? 1) < content.rules.places.keepIn || rainAt(content.sky, w, e.pos.x, e.pos.y, e.z) > 0.3);
-  const has = (l: readonly string[] | undefined): string[] => (l ?? []).filter((k) => k in n.haunts);
+  // 'home' is always theirs: it is kept as `npc.home`, not among the haunts.
+  const has = (l: readonly string[] | undefined): string[] => (l ?? []).filter((k) => k === 'home' || k in n.haunts);
   // Their own list first; if this place has none of it (no smithy here), the shared one.
   let list = has(wet ? (role.rain ?? shared.rain) : role[part]);
   if (list.length === 0) list = has(wet ? shared.rain : shared[part]);
