@@ -38,12 +38,12 @@ for (const raised of [false, true]) {
   };
   const order = (): void => {
     // A helm on the rack is sold, not made to order, and an empty rack sets the smith to work: by the anvil, hands free.
-    if (smith.npc) smith.npc.stock = [{ id: 'ironBar', count: 30 }];
     Object.assign(smith.pos, smith.npc?.home);
-    if (smith.actor) delete smith.actor.working;
     s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: smith.id });
     run(sim, 1);
     const n = me.player?.dialogue?.options.findIndex((o) => o.action === 'order' && o.arg === 'make:helm:iron') ?? -1;
+    if (smith.npc) smith.npc.stock = [{ id: 'ironBar', count: 30 }];
+    if (smith.actor) delete smith.actor.working;
     run(sim, 1, () => ({ choice: n }));
     if (me.player) me.player.dialogue = null;
   };

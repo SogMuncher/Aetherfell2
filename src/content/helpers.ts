@@ -14,6 +14,15 @@ export function fillText(template: string, vars: Readonly<Record<string, string 
   return template.replace(/\{(a:)?(\w+)\}/g, (m, a: string | undefined, k: string) => (k in vars ? (a ? aName(String(vars[k])) : String(vars[k])) : m));
 }
 
+const COMPASS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+
+/** The compass word for the way from one spot to another. */
+export function direction(from: { x: number; y: number }, to: { x: number; y: number }): string {
+  const a = Math.atan2(to.y - from.y, to.x - from.x);
+  const i = Math.round(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8;
+  return COMPASS[i] ?? 'north';
+}
+
 /** "wolves" for a wolf: the definition's plural, or its name plus s. */
 export function pluralName(def: ThingDef): string {
   return def.plural ?? `${def.name}s`;

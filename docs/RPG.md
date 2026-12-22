@@ -26,7 +26,7 @@
   Workplaces (`content/stations.ts`, check `stationSmoke`): a recipe's `at` needs a thing whose `workplace` kind stands within
   `heatReach` on the same floor (bench, forge (also heat), anvil, tannery, loom); smithies and workshops are furnished with them.
   Gear (`content/gearRecipes.ts`): every form x material with a `worked` item gets a `make:<form>:<material>` row (`grade`: quality by
-  Craft over `level`, `rules.crafting.grade`, own make roll). `mend` mends the held piece with one `worked` item at its workplace.
+  Craft over `level`, `rules.crafting.grade`, own make roll). `mend` mends the held piece with one `worked` item at its workplace (a material's own `mends: {item, at}` comes first: yew and ash with a plank at a bench).
   Enchanting (`enchant` recipe at an `altar`): `enchantPlan` binds the first fitting `rune:<id>` stone (enchant row `rune`) into the held piece;
   each carried `shard` adds strength (id `:embers*2`, `gear.rules.enchantStep/strongest`); `rules.crafting.misfire` bursts the enchant's `hit` in an area.
   Grades (`content/craftGrade.ts`): `grade` recipes (gear, bars, leather, cloth, planks, tools) roll crude..masterwork (`GearQualityDef.rank`) from Craft over `level`, mean quality of inputs taken (best first; ungraded work takes the poorest), other workplaces at hand, a battered workplace, the tool's quality/wear and `make.pace` (`rules.crafting.grade`, `paces`); plain goods carry it as a mark `id^fine` (types/items.ts `splitGrade`/`ungraded`; recipes, counts and touch read the plain id), stuff has its own `ItemDef.grade`, yields with `grade` (veins) come out graded. The window shows odds and causes (`render/ui/craftForecast.ts`), recipes half known (`halfKnown`: an input touched, `sheet.hinted` by a crafter's `teach.ask` in talk, or watched), and for binding the shards chosen (`make.shards`) and slip odds; a slip loses the rune and one shard.
@@ -259,6 +259,12 @@
   worker up close or all at once when days behind; notes `burnt`, `mended`. Old saves' folk pick up new likes
   (`senses.ts catchUp`). Check: `aftermathSmoke.ts`.
 
+## Written things
+Item trait `writes` (WritesDef): the id's `#n` mark names a record (`of: 'band'`: a group id); used, `sim/rpg/reading.ts`
+fills its words from the live record, writes them to the journal once, finds places (`finds`) and puts a band's camp
+on the map (`Location.heard`, drawn by `render/miniMap.ts`). A gone band reads `gone`. `GroupDef.writ`: one member
+carries it (`groundWay.ts make`): raiders `orders`, caravans `waybill`. Check: `readSmoke.ts`.
+
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.
 - Kind of person: a `person({...})` row in `content/people.ts` (side, gear, mind); never a body or brain of its own.
@@ -275,6 +281,9 @@
   eye and sight lines; `pace.crouch`, steps `senses.step.crouch` as loud (startle, sound), seen from `senses.crouch` of
   the (lit) sight range (`ai/senses.ts`); stands up only with headroom.
   Postures `stoop`/`creep` (cue `crouching`). Check: `footingSmoke.ts`.
+
+- Cells travellers build are noted in `state.laid` (`noteLaid`, `sim/whose.ts`): theirs to break, no crime, wherever they stand.
+- Orders (`orderSmoke`): `working.paid` is handed back if the work cannot be finished; a done one waits a day for its buyer.
 
 ## Checks
 `scripts/footingSmoke.ts`, `scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).

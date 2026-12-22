@@ -2,7 +2,7 @@
 import type { Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
 import { arrive, finish, keepRoad, leftOf, legAt, legTicks, lose, setOff } from '../groupClock';
 import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
-import { GROUND_Z } from '../../types';
+import { GROUND_Z, addItem, bagOf } from '../../types';
 import { isNight, thingDef } from '../../content';
 
 /** At its camp (a journey that stays home): its camp's things are set out round its middle. */
@@ -57,6 +57,9 @@ function make(ctx: SimContext, b: Group): boolean {
   }
   if (!ids.length) return false;
   b.live = ids;
+  const writ = def.writ;
+  const first = members(ctx, b)[0];
+  if (writ && first) addItem(bagOf(first), `${writ}#${b.id}`, 1);
   handOut(b, members(ctx, b));
   if (b.stage === 'there' && b.target !== undefined) dealAt(ctx, b, members(ctx, b), b.target, middle);
   return true;
