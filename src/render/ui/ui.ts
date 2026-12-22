@@ -40,6 +40,7 @@ export class GameUI {
   private menuEl: HTMLElement;
   private debugEl: HTMLElement;
   private downedEl: HTMLElement;
+  private restEl: HTMLElement;
   private sideMode: 'journal' | null = null;
   private bag: BagWindow;
   private doll: PaperdollWindow;
@@ -102,6 +103,7 @@ export class GameUI {
     this.map = new MapLabels(host);
     this.debugEl = el('div', 'debug hidden', host);
     this.downedEl = el('div', 'downed hidden', host, 'You are down…');
+    this.restEl = el('div', 'resting hidden', host, '');
     this.menuEl = el('div', 'panel menu', host);
     this.settings = new SettingsMenu(host, store, { cheat: (id, v) => this.cb.cheat(id, v) });
     buildTitleMenu(this.menuEl, slots, () => this.settings.toggle(), (a, name, code, making) => this.cb.menu(a, name, code, making), (m) => this.cb.preview(m));
@@ -268,6 +270,11 @@ export class GameUI {
       this.downedEl.classList.toggle('hidden', p.downed <= 0);
       const wake = `you wake at the road in ${Math.ceil(p.downed / 20)}s`;
       if (p.downed > 0) setText(this.downedEl, f.net.role === 'solo' ? `You are down. Alone, ${wake}.` : `You are down. A friend can revive you (E), or ${wake}.`);
+      this.restEl.classList.toggle('hidden', !p.rest);
+      if (p.rest) {
+        const all = Object.values(f.state.players).every((id) => !!f.state.entities.get(id)?.player?.rest);
+        setText(this.restEl, all ? 'Resting. The hours go by... (Z or move to get up)' : 'Resting. Time runs on faster once every friend here lies down too. (Z to get up)');
+      }
       setHtml(this.prompt, promptText(f.state, e));
       this.dialogueKey = drawDialogue(this.dialogue, e, this.dialogueKey, (i) => this.cb.choose(i));
       const opts = p.dialogue?.options ?? [];

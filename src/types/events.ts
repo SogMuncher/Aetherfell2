@@ -1,6 +1,6 @@
 import type { TileCellData } from './tiles';
 import type { SkillId } from './player';
-import type { ItemId, RuneId, SpellId, ThingId } from './defs';
+import type { ItemId, MaterialId, RuneId, SpellId, ThingId } from './defs';
 import type { SwingDir } from './input';
 import type { DamageKind } from './effects';
 import type { VolumeBrickData } from './volume';
@@ -19,7 +19,7 @@ export type SimEvent =
   | { type: 'swing'; entity: number; dir: SwingDir; /** Analog angle (radians, see SwingDir). */ angle: number; x: number; y: number; /** 0..1 how wound up it was. */ power: number }
   /** Winding a blow up: `start` when the button goes down, `full` when it can be wound no further. */
   | { type: 'charge'; entity: number; stage: 'start' | 'full'; x: number; y: number }
-  | { type: 'hit'; target: number; source: number; damage: number; blocked: boolean; parried: boolean; x: number; y: number; z: number; dir?: SwingDir; /** The swing's analog angle (radians, see SwingDir). */ angle?: number; power?: number; /** Ticks of hitstop. */ hold?: number; killed?: boolean; /** The blow's shove (m/s, along the ground). */ knock?: { x: number; y: number }; /** Body part struck (x, y, z are on it). */ region?: string }
+  | { type: 'hit'; target: number; source: number; damage: number; blocked: boolean; parried: boolean; x: number; y: number; z: number; dir?: SwingDir; /** The swing's analog angle (radians, see SwingDir). */ angle?: number; power?: number; /** Ticks of hitstop. */ hold?: number; killed?: boolean; /** The blow's shove (m/s, along the ground). */ knock?: { x: number; y: number }; /** Body part struck (x, y, z are on it). */ region?: string; /** Material of the worn piece that turned the blow (it clangs, sparks on hard plate). */ armour?: MaterialId; /** The blow's damage kind. */ kind?: DamageKind }
   /** A weapon struck a wall, door, tree or stone. */
   | { type: 'strike'; /** Who swung. */ source: number; x: number; y: number; z: number; tile: number; material: string; weapon: DamageKind; power: number; recoil: boolean }
   | { type: 'tileBroken'; x: number; y: number; tile: number; z?: number; by?: number }
@@ -68,6 +68,8 @@ export type SimEvent =
   | { type: 'playerJoined'; playerId: string; name: string }
   | { type: 'playerLeft'; playerId: string }
   | { type: 'trapSprung'; entity: number; x: number; y: number }
+  /** A linked thing was switched (a lever thrown, a plate pressed or let up). */
+  | { type: 'switched'; entity: number; x: number; y: number; on: boolean }
   | { type: 'froze'; x: number; y: number; z?: number }
   | { type: 'thawed'; x: number; y: number; z?: number }
   | { type: 'shatter'; entity: number; x: number; y: number; /** Height of its middle where it broke (m). */ z: number }

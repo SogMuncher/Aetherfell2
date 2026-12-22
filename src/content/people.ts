@@ -9,13 +9,13 @@ import { SWING_DIRS } from '../types/input';
 const HUMANOID: BodyRegionId[] = ['head', 'torso', 'arms', 'legs', 'back'];
 
 /** Bare hands, the same for everyone built like a person; what they hold comes from their outfit (real gear). */
-const FISTS = natural('Fists', 5, 'blunt', 1.4, { swings: [...SWING_DIRS] });
+const FISTS = natural('Fists', 7, 'blunt', 1.4, { swings: [...SWING_DIRS] });
 
 /** Everyone's body: travellers and every other person are built, hurt and move alike. Strength comes from gear and the sheet. */
 const BODY = {
   body: { radius: 0.32, height: 1.75, mass: 70, solid: true },
   material: 'flesh',
-  health: { hp: 250, armor: 2 },
+  health: { hp: 170, armor: 2 },
   wears: HUMANOID,
   actor: { speed: 4.2, weapon: FISTS },
   voice: 'grunt',
@@ -41,7 +41,7 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
   villager: person({
     name: 'villager',
     faction: 'village',
-    mind: { style: STYLES.folk, reserve: [0, 0.35], likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, follow: 6, avoid: 5, defend: 4, tend: 3.8, heed: 3.6, grab: 2.5, sate: 3, chores: 3.2, errand: 3.5, march: 2.2, seek: 1.4, routine: 2, wander: 1 } },
+    mind: { style: STYLES.folk, reserve: [0, 0.35], likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, follow: 6, avoid: 5, defend: 4, tend: 3.8, heed: 3.6, grab: 2.5, sate: 3, chores: 3.2, errand: 3.5, march: 2.2, seek: 1.4, routine: 2, wander: 1, yield: 8.8 } },
     outfit: [
       { chance: 0.7, roll: { region: 'torso', materials: ['linen', 'wool'], qualities: ['crude', 'common'] } },
       { chance: 0.5, roll: { region: 'legs', materials: ['linen', 'wool'], qualities: ['crude', 'common'] } },
@@ -56,7 +56,7 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
   guard: person({
     name: 'guard',
     faction: 'village',
-    mind: { style: STYLES.soldier, reserve: [0.1, 0.35], likes: { fleeFire: 9, retreat: 8, mend: 7, follow: 6, cover: 5.5, arrest: 5.2, defend: 5, hunt: 4.5, heed: 4.2, track: 4.1, tend: 3.8, sate: 3, errand: 3.5, march: 2.2, seek: 1.4, routine: 2, wander: 1, shoot: 5.1 } },
+    mind: { style: STYLES.soldier, reserve: [0.1, 0.35], likes: { fleeFire: 9, retreat: 8, mend: 7, follow: 6, cover: 5.5, arrest: 5.2, defend: 5, hunt: 4.5, heed: 4.2, track: 4.1, tend: 3.8, sate: 3, errand: 3.5, march: 2.2, seek: 1.4, routine: 2, wander: 1, shoot: 5.1, yield: 8.5 } },
     outfit: [
       { chance: 0.35, roll: { region: 'hand', form: 'bow', qualities: ['common'] }, with: 'quiver' },
       { chance: 0.3, roll: { region: 'hand', form: 'halberd', materials: ['iron'], qualities: ['common'] } },
@@ -77,7 +77,7 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
     mind: {
       style: STYLES.mage,
       reserve: [0.2, 0.6],
-      likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, follow: 6, cast: 5, cover: 4.5, hunt: 4, heed: 3, wander: 1 },
+      likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, follow: 6, cast: 5, cover: 4.5, hunt: 4, heed: 3, wander: 1, yield: 8.6 },
       runes: ['fire', 'frost', 'air', 'lightning', 'nova', 'wave', 'beam'],
       spells: [
         { runes: ['fire'], range: [5, 18], chance: 0.55 },
@@ -101,7 +101,7 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
   raider: person({
     name: 'raider',
     faction: 'cabal',
-    mind: { style: STYLES.brawler, reserve: [0.3, 0.7], likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, cover: 5.5, lure: 5, heave: 4.6, throw: 4.3, hunt: 4, heed: 3.5, track: 3.4, grab: 3, kindle: 2.8, smash: 2.5, lift: 2, march: 1.8, follow: 1.5, wander: 1 } },
+    mind: { style: STYLES.brawler, reserve: [0.3, 0.7], likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, cover: 5.5, lure: 5, heave: 4.6, throw: 4.3, hunt: 4, heed: 3.5, track: 3.4, grab: 3, kindle: 2.8, smash: 2.5, lift: 2, march: 1.8, follow: 1.5, wander: 1, yield: 8.7 } },
     outfit: [
       { chance: 0.6, roll: { region: 'hand', form: 'axe', materials: ['iron', 'bronze'], qualities: ['crude', 'common'] } },
       { chance: 0.25, roll: { region: 'hand', form: 'bow', qualities: ['crude', 'common'] }, with: 'quiver' },

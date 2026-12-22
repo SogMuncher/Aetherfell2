@@ -47,6 +47,29 @@ export const LOOKS: Record<ArtId, ArtDef> = {
     build: { tall: [0.92, 1.06], wide: [0.88, 1.15] },
     vary: 0.1,
   },
+  // Hairless, grey-pink and wet-skinned, a long low head with no eyes to speak of and big flat ears for the dark.
+  paleHunter: {
+    ppm: 18,
+    parts: fourLegs({
+      back: 0.6, body: v(0.4, 0.15, 0.13), leg: 0.05, legAt: 0.25, legApart: 0.1, swing: 34,
+      neck: 0.2, neckTilt: 20, neckThick: 0.1, head: v(0.17, 0.09, 0.09), muzzle: 0.18, muzzleThick: 0.05,
+      ears: v(0.06, 0.05, 0.012), tail: v(0.03, 0.42, 0.03), tailDroop: 150, eyeSize: 0.006, foot: 'legs',
+    }),
+    colors: {
+      coat: ['#b8a4a0', '#a89490', '#c4b0a8'],
+      back: ['#9a8682', '#8c7a76'],
+      belly: ['#d0c0b8'],
+      legs: ['#a08c88', '#947e7a'],
+      tail: ['#a8948e'],
+      muzzle: ['#c8a8a4'],
+      nose: ['#7a5a5a'],
+      eye: ['#d8d4cc'],
+    },
+    gait: { stride: 1.5, bounce: 0.02, sway: 4 },
+    attack: { lean: 16, lunge: 0.3 },
+    build: { tall: [0.9, 1.1], wide: [0.85, 1.15] },
+    vary: 0.12,
+  },
   deer: {
     ppm: 18,
     parts: [...fourLegs(DEER), ...antlers(v(headOf(DEER)[0] - 0.02, headOf(DEER)[1] + 0.06, 0), 0.32)],

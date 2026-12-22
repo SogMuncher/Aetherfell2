@@ -200,10 +200,18 @@ for (const [name, group] of Object.entries(CONTENT.groups)) {
     });
   });
   const company = crewShip(ctx, it, name);
-  run(20);
+  // Only the ship's own work is measured: birds wheeling by would draw a hand off its post to fight them.
+  const wild = (): void => {
+    for (const o of [...s.entities.values()]) if (o.actor && !o.npc && !o.player && !company.includes(o) && Math.hypot(o.pos.x - it.pos.x, o.pos.y - it.pos.y) < 120) s.entities.delete(o.id);
+  };
+  for (let t = 0; t < 40; t++) {
+    wild();
+    run(0.5);
+  }
   // Hands and the engine keeper move from task to task: each is to be found at a post at some point over the next 12 s.
   const seen = new Set<Entity>();
   for (let t = 0; t < 24; t++) {
+    wild();
     run(0.5);
     for (const e of company) if (atPost(ctx, e)) seen.add(e);
   }

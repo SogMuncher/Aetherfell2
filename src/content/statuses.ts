@@ -21,7 +21,7 @@ export const STATUSES: Record<StatusId, StatusDef> = {
     tint: { r: 255, g: 140, b: 40 },
     motes: { fx: 'burningBody', rate: 18, rise: 1.5 },
   }),
-  wet: status({ name: 'Soaked', tags: ['water'], weak: { shock: 2 }, cancels: ['burning'], tint: { r: 140, g: 165, b: 215 }, motes: { fx: 'wetDrip', rate: 14, rise: -1 } }),
+  wet: status({ name: 'Soaked', tags: ['water'], weak: { shock: 2 }, conducts: 1, cancels: ['burning'], tint: { r: 140, g: 165, b: 215 }, motes: { fx: 'wetDrip', rate: 14, rise: -1 } }),
   chilled: status({ name: 'Chilled', tags: ['cold'], cancels: ['burning'], blockedBy: ['warmed'], move: 0.5, tint: { r: 150, g: 200, b: 255 }, motes: { fx: 'chilledBody', rate: 6, rise: -0.3 } }),
   /** Wet and chilled: stiff and helpless until it thaws; heat that catches breaks it free. */
   frozen: status({ name: 'Frozen', tags: ['cold'], cancels: ['wet', 'burning', 'chilled'], blockedBy: ['warmed'], move: 0, disables: true, still: true, tint: { r: 120, g: 200, b: 255 }, motes: { fx: 'frozenGlint', rate: 8, rise: 0 } }),

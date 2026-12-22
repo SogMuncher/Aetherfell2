@@ -68,7 +68,7 @@ import { MOTIONS } from './motion';
 import { WORLD } from './world';
 import { validateContent } from './validate';
 
-export { aName, composeName, fillText, pickWeighted, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, bodyHeight, rollLoot, raiseSkill, skillXp, stackWeight, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming } from './helpers';
+export { aName, composeName, fillText, pickWeighted, pluralName, siteBaseName, thingDef, isCreature, isFollower, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, bodyHeight, rollLoot, raiseSkill, skillXp, stackWeight, weighs, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming } from './helpers';
 export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, wouldTake, halfKnown, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf, workMaterials, madeMaterial } from './crafting';
 export { craftAid, gradeOf, graded, meanGrade, paceTime, qualityWord, rankOdds, rollRank, type CraftAid } from './craftGrade';
 export { validateContent } from './validate';
@@ -93,7 +93,7 @@ export { GEAR } from './gear';
 export { facingRot, kitSite, kitSize } from './kitPlan';
 export { dialsOf, makeFor, type MakeDial } from './gearMakes';
 export { gearEffect, gearId, gearItem, parseGear, pickRegion, rollGear, rollOutfit } from './gearItems';
-export { bodyLoad, bodyPace } from './pace';
+export { bodyLoad, bodyPace, burdenCost, burdenOf } from './pace';
 export { breakOf, carryLimit, gearCondition, heldLight, itemDef, itemWeapon, mended, takeBlows, weaponStats, withWear, wornGlider, wornWeight } from './itemDefs';
 export { gearProblems } from './gearCheck';
 export { pieceOf, placedBy, placesInWorld } from './pieces';

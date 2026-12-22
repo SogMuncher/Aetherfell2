@@ -105,6 +105,13 @@ export type BehaviourDef =
    */
   | { do: 'mend'; below: number; rest: number }
   /**
+   * Below `below` of its health with an enemy near: gives up, once a fight, with chance `chance` (plus `alone` times the
+   * share of its own side near it that have fallen or fled): throws down what it holds and `purse` of its silver, kneels
+   * and stays down. Foes' brains leave it be; struck again it stays down. Once no foe has been within `clear` m for
+   * `ticks`, it gets up, warmer by `grateful` to the one it gave up to, and goes its way.
+   */
+  | { do: 'yield'; below: number; chance: number; alone: number; purse: number; clear: number; ticks: number; grateful: number }
+  /**
    * Gets out of sight of an enemy more than `near` metres off, within `within` metres: behind a wall, a rise, a tree
    * or a big solid thing. It hides when below `below` of its health, and with `recharge` while its spells gather again;
    * then it steps out towards where the foe was.
@@ -157,6 +164,8 @@ export interface FightStyle {
   flank: number;
   /** Below this share of health, or with a limb lost, it fights warily: presses half as often, keeps further off, backs towards friends. */
   wary: number;
+  /** 0..1 chance its guard goes up toward the side a foe's wound-up blow will come from (else held straight). */
+  read: number;
 }
 
 /** Every behaviour name in the library. */
@@ -252,6 +261,9 @@ export interface HabitatDef {
   clear?: number;
   /** Scales how many hang around by the biome where they would turn up (deer thick in woods, boar rare on the steppe). */
   biomes?: BiomeWeights;
+  /** Below ground: only at least this deep, or only shallower than `shallow` (0..1: far from any way out). */
+  deep?: number;
+  shallow?: number;
 }
 
 /** Where a population entry is placed in a site. */

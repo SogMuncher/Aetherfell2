@@ -235,6 +235,8 @@ export interface EventQuestDef extends EventQuestWords {
 export interface EventQuestWords {
   /** Silver, paid out of the place's purse (less if it holds less). */
   reward: number;
+  /** More silver for each foe to cut down (per 100 of its health) or each portion to bring. */
+  each?: number;
   title: string;
   offer: string;
   ask: string;

@@ -27,6 +27,22 @@
   `unaware` raises harm and stagger for a blow from behind on a brain in no fight (no target, not chasing/striking/fleeing); `slam`: a body's knockback
   into a wall (physics `bounce`) makes an `impact` and blunt harm by speed and mass. A guest's foresight copies bodies within
   reach while it swings and applies its own blow to the copies, so its `hit`/`strike` show at once; `GuestView.felt` drops the host's matching copy.
+- Guard (`sim/effects/guarding.ts`): `actor.guardAngle` is the side it is held toward (a player drags the view as it goes up,
+  `PlayerState.guardLook`; a brain reads the foe's wind-up with `FightStyle.read`, `wantGuardAngle`); null = straight. A blow's
+  side is its swing angle upside down; `guardMiss` 0..1 sets the block's share through (`block.damage` .. `wrong`, straight meets
+  all but thrusts at `still`), its stamina, and whether it parries (`parry.window` + `perLevel` x Blade, within `parry.miss`).
+  Blade xp comes from harm landed on a foe fighting back (`combat.practice`, not kills), blocks and parries, so co-op friends each
+  learn by what they did; Blade levels wind blows up quicker (`combat.skill`). Quest silver splits among travellers by the giver (`coop.share`).
+- Armour vs kinds: gear materials `resist` cut/pierce/blunt (metal turns edges); `armour.pass` lets points and hammers through a
+  share of worn armour's points; the hit carries `armour` (the piece's material) so plate clangs and edges spark. Worn weight
+  (`rules.burden`, by share of carry limit, content/pace.ts `burdenOf`) costs pace (more swimming), stamina regain, sprint and swing stamina.
+  Worn pieces are mended by trade rows `mend.materials` (smith metal, tailor cloth/hide), priced by wear and worth; a traveller gets a
+  `notice` as a piece wears past `gear.rules.warn`.
+- Conduct (`sim/effects/conduct.ts`, `rules.conduct`): harm of a listed kind (shock) on a body that conducts (status `conducts`: soaked;
+  worn or body material `conducts`: metal) leaps to the nearest conductor within `reach` (`keep` of it, `jumps` bodies, `EffectRequest.ran`),
+  drawn as a spell beam of `look`.
+- Yield (brain behaviour `yield`, sim/ai/wiles.ts): beaten and alone, a person may give up once a fight: throws down its weapon and
+  some silver, kneels (cue `yielding`, posture `kneel`), is no one's enemy (senses `isEnemy`) and gets up, grateful, once foes leave.
 - Gear (`content/gear.ts`, made by `gearItems.ts`): weapons and armour are one table of forms x materials x qualities x
   enchantments (`gear:<form>:<material>:<quality>[:<enchant>]`). Armour: `Entity.worn` (part -> id), `pickRegion` picks the
   part hit. Hands: `actor.weapon` holds ANY item (paperdoll hand slot); `itemWeapon` swings it (its own weapon, else
@@ -53,8 +69,8 @@
   counts lost limbs; a body's own `limbs` overrides the count (four legs). Pictures leave them out and crumble the lost one
   (`render/entities/limbArt.ts`: parts marked `wear`). Revived players get theirs back; the `regrow` effect
   (regrowthDraught, in chest loot) grows `count` back. Drinking/eating emits `consumed`: burst `CONTENT.effects[category]` + gulp/chew sound.
-- Fight length: health is high (raider 160, player 250) and limb `share`s small (arms .08), so limbs usually go first
-  (`fightSmoke`: ~7 charged axe blows per raider, nearly all lose a limb). Armour (`combat.armour`): each point takes off
+- Fight length: health is high (people 170) and limb `share`s small (arms .08), so limbs usually go first
+  (`fightSmoke`: ~10 charged axe blows per armoured raider, fewer with a hammer or spear, nearly all lose a limb). Armour (`combat.armour`): each point takes off
   `flat` plus `share` of the blow (at most `most`).
   Core health: a limb blow passes only `sever.core` of its harm to `hp`; losing a limb costs `sever.shock` of full health;
   bleeding, fire, poison and torso blows hit `hp` in full, so limbs usually go first. A hit lands at the struck part
@@ -106,4 +122,4 @@
 - The first-person weapon picture is render-side (see RENDER.md); combat never reads it.
 
 ## Checks
-`scripts/mechanicsSmoke.ts`, `runebookSmoke.ts`, `spellFormsSmoke.ts`, `fireSmoke.ts`, `gearSmoke.ts`, `outfitSmoke.ts`, `limbSmoke.ts`, `torchSmoke.ts`, `torchFireSmoke.ts`, `senseSmoke.ts`, `fallSmoke.ts` (drops onto ground, floors and water), `blowFeelSmoke.ts` (guest blows at once, wall slams, momentum, unaware).
+`scripts/mechanicsSmoke.ts`, `runebookSmoke.ts`, `spellFormsSmoke.ts`, `fireSmoke.ts`, `gearSmoke.ts`, `outfitSmoke.ts`, `limbSmoke.ts`, `torchSmoke.ts`, `torchFireSmoke.ts`, `senseSmoke.ts`, `fallSmoke.ts` (drops onto ground, floors and water), `blowFeelSmoke.ts` (guest blows at once, wall slams, momentum, unaware), `fightChoiceSmoke.ts` (guard sides, armour kinds, burden, shock, yield, practice, mending).

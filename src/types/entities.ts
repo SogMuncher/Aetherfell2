@@ -9,6 +9,7 @@ import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
 import type { CrewData } from './crew';
 import type { PassageRef } from './structures';
+import type { EffectTarget } from './effects';
 
 
 export interface SwingState {
@@ -61,6 +62,8 @@ export interface ActorData {
   guard: SwingDir | null;
   /** Tick the guard went up — guarding just before a hit is a parry. */
   guardSince: number;
+  /** Side the guard is held toward (radians on screen like a swing: 0 right, PI/2 down); null or missing = held straight. */
+  guardAngle?: number | null;
   /** Crouched low (rules.crouch): shorter, slower, quieter, harder to see. */
   crouch?: boolean;
   /** Things that want this actor dead stay mad for a while. */
@@ -72,6 +75,8 @@ export interface ActorData {
   wantSwing: number | null;
   /** Set by a controller to raise or lower a guard. */
   wantGuard: boolean;
+  /** Set by a controller with `wantGuard`: the side to hold it toward (null = straight). */
+  wantGuardAngle?: number | null;
   /** Set by a controller together with `wantSwing`: ticks to wind the blow up before letting it go (0 = a quick one). */
   wantCharge?: number;
   /** Set by a controller: how far above level (radians) a launcher in hand looses (a player's comes from the look). */
@@ -157,6 +162,10 @@ export interface AiData {
   tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'perform' | 'watch' | 'pray'; /** How it stands at the job once there (a posture row's `stance`). */ stance?: string; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). */ item?: ItemId; from?: number; got?: true };
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
+  /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */
+  yielded?: { at: number; to: number; last: number };
+  /** It weighed giving up in this fight and would not (asked once a fight; cleared when healed past it). */
+  defiant?: true;
   /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */
   shut?: { x: number; y: number; z: number; through: boolean };
   /** The way its body faced at the end of the last step (sim/ai/gait.ts turns it toward `angle` no faster than it can). */
@@ -291,6 +300,10 @@ export interface Entity {
   label?: string;
   item?: ItemStack;
   container?: ContainerData;
+  /** What its signals work (ThingDef `linked`): door spots, other things. */
+  link?: EffectTarget[];
+  /** A linked thing's state: a lever thrown, a plate weighed down. */
+  on?: boolean;
   /** How deep it was found (0..1): its loot rolls the entries that need depth. */
   deep?: number;
   projectile?: ProjectileData;

@@ -1,8 +1,8 @@
 // Shapes of the world-wide rules (content/rules.ts): tuning not tied to one definition
 import type { GroupRules } from '../groups';
 import type { AfterRules, LawRules, PlaceRules } from '../places';
-import type { DamageKind } from '../effects';
-import type { FactionId, ItemId, MaterialId, RuneId, StatusId, ThingId } from './ids';
+import type { DamageKind, Effect } from '../effects';
+import type { FactionId, ItemId, MaterialId, RuneId, SpellId, StatusId, ThingId } from './ids';
 import type { ItemStack } from '../items';
 import type { SkillId, Stats } from '../player';
 import type { SwingDir } from '../input';
@@ -37,9 +37,18 @@ export interface RulesDef {
   frost: { wetNeeded: number; fade: number };
   combat: {
     /** Guarding just before a blow lands staggers the attacker and shoves them back. */
-    parry: { status: StatusId; ticks: number; shove: number };
-    /** A blocked blow does `damage` of itself, staggers briefly and costs stamina. */
-    block: { status: StatusId; ticks: number; damage: number; stamina: number };
+    /** Within `window` ticks of raising a guard (plus `perLevel` a Blade level), and guarded no further off than `miss`, a blow is parried. */
+    parry: { status: StatusId; ticks: number; shove: number; window: number; perLevel: number; miss: number };
+    /**
+     * A blocked blow does `damage` of itself with the guard held towards the side it comes from, up to `wrong` the farthest way
+     * off (0..1 miss = how far round, in half turns); a guard held straight meets every blow but a thrust `still` off. It
+     * staggers briefly and costs `stamina`, more the further off it was.
+     */
+    block: { status: StatusId; ticks: number; damage: number; wrong: number; still: number; stamina: number };
+    /** Blade practice: xp per point of harm dealt or a blow `block`ed or `parry`d, only against a foe that fights back (a fleeing one gives `fleeing` of it). */
+    practice: { harm: number; block: number; parry: number; fleeing: number };
+    /** Each Blade level above the first winds a blow up `windup` quicker, at most `most`. */
+    skill: { windup: number; most: number };
     /** A hit at least this strong staggers an actor. */
     heavyHit: { damage: number; status: StatusId; ticks: number };
     /**
@@ -49,7 +58,7 @@ export interface RulesDef {
      */
     sever: { chance: number; curve: number; core: number; shock: number; kinds: Partial<Record<DamageKind, number>> };
     /** Armour against a physical blow: each point takes off `flat` and also `share` of what is left, at most `most` of it. */
-    armour: { flat: number; share: number; most: number };
+    armour: { flat: number; share: number; most: number; /** Share of the armour's points a blow of this kind slips past (a point between plates, a hammer's jolt). */ pass: Partial<Record<DamageKind, number>> };
     /** What each way of swinging does. */
     swings: Record<SwingDir, SwingDef>;
     /** Holding the button winds a blow up: more stamina, more damage and knockback. Lengths in ticks. */
@@ -196,6 +205,8 @@ export interface RulesDef {
     foresee: readonly string[];
     /** Ticks others are drawn behind the host's newest word, so an update is always on hand to move towards. */
     behind: number;
+    /** Travellers within this many metres of a quest giver share its silver evenly (whoever hands it in gets what is left over). */
+    share: number;
   };
   /** The day and its hours (content/day.ts asks these). */
   day: DayRules;
@@ -232,7 +243,20 @@ export interface RulesDef {
   footing: { firm: number; grip: number; mud: number; wade: number };
   /** Crouching: body and eye at `height` of standing (its pace, sight and steps are in `pace` and `senses`). */
   crouch: { height: number };
+  /**
+   * Lying down (sim/rest.ts, Z or a bed): each game hour gives `rough` (no bed) or the bed's own `sleep.hourly`. A foe within `near` m
+   * coming for you wakes you (or forbids lying down); you rise as a new part of the day starts with rest need at most `rested`, or after
+   * `most` hours. While every traveller in a world lies down it runs up to `speed` steps per real step, at most `budget` ms of a frame.
+   */
+  rest: { rough: Effect[]; near: number; rested: number; most: number; speed: number; budget: number };
   pace: PaceRules;
+  /**
+   * What worn gear costs, by its weight over the body's carry limit (strong bodies bear it better): that share times
+   * `pace` off walking speed (times `swim` in deep water), `rest` off stamina regain, `swing` more stamina a blow; each at most `most`.
+   */
+  burden: { pace: number; swim: number; rest: number; swing: number; most: number };
+  /** Harm of these kinds runs on from a body that conducts (wet, metal-clad) to others within `reach` m: `keep` of it, at most `jumps` bodies, drawn as `look` (a spell id). */
+  conduct: Partial<Record<DamageKind, { reach: number; keep: number; jumps: number; look: SpellId }>>;
   senses: SenseRules;
   ring: RuneRingRules;
   herds: HerdRules;

@@ -238,6 +238,9 @@ export interface GearTables {
     worn: number;
     /** A blow of this much harm wears a piece by one more hit. */
     heavyBlow: number;
+    /** A traveller's piece worn down past this share of its durability is noticed: `warnText` ({item}). */
+    warn: number;
+    warnText: string;
     /** Chance a piece worn by a creature is dropped when it dies. */
     dropChance: number;
     /** Wear a dropped piece has left, as a share of its durability. */

@@ -83,7 +83,13 @@ export function turnInQuest(ctx: SimContext, npc: Entity, pl: Entity, arg: strin
   }
   q.progress = q.needed;
   q.state = 'done';
-  addItem(bagOf(pl), ctx.content.rules.currency, q.reward);
+  // Friends who stand by when it is handed in share the silver evenly; whoever speaks takes what does not split.
+  const coin = ctx.content.rules.currency;
+  const reach = ctx.content.rules.coop.share;
+  const by = [...state.entities.values()].filter((o) => o.player && !o.dead && o !== pl && Math.hypot(o.pos.x - npc.pos.x, o.pos.y - npc.pos.y) <= reach);
+  const each = Math.floor(q.reward / (by.length + 1));
+  for (const o of by) if (each > 0) addItem(bagOf(o), coin, each);
+  addItem(bagOf(pl), coin, q.reward - each * by.length);
   const fv = state.factions[npc.faction];
   if (fv) fv[pl.faction] = Math.min(1, (fv[pl.faction] ?? 0) + 0.3);
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest complete: ${q.title}. Earned ${q.reward} silver.` });

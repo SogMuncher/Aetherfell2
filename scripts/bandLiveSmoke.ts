@@ -10,6 +10,8 @@ import { CUBE, STONE, openSpot } from './matterKit';
 import type { Entity, Group, SimContext } from '../src/types';
 
 const { sim, me } = world(4242);
+// A watcher, not a fighter: the bands' fights and the road's wants must not lay them low mid-check.
+me.hp = me.maxHp = 1e5;
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
 const v = find(sim, 'village');
 if (v) visit(sim, me, v);
@@ -134,7 +136,7 @@ if (walled && l) {
   let inside = false;
   let back = false;
   let turnedAt = Infinity;
-  for (let t = 0; t < span + 400; t++) {
+  for (let t = 0; t < span + 500; t++) {
     run(sim, 1);
     const at = things(walled).filter((e) => e.ai?.band === walled.id);
     if (at.some((e) => Math.hypot(e.pos.x - goal.x, e.pos.y - goal.y) < 15)) inside = true;
@@ -161,7 +163,8 @@ if (pilgrims && site) {
   for (let t = 0; t < 20 * 30 && !sim.tiles.loaded(site.pos.x, site.pos.y); t++) run(sim, 1);
   // Nothing lives there now (what keeps a place fighting them is the brains' own business, tested with fights).
   const clear = (): void => {
-    for (const e of [...sim.state.entities.values()]) if (e.ai && e.ai.band !== pilgrims.id && !e.player && Math.hypot(e.pos.x - site.pos.x, e.pos.y - site.pos.y) < 150) sim.state.entities.delete(e.id);
+    // Fire plates guard some ruins' hearts; the rite, not the traps, is under test.
+    for (const e of [...sim.state.entities.values()]) if ((e.ai || CONTENT.things[e.def]?.contact) && e.ai?.band !== pilgrims.id && !e.player && Math.hypot(e.pos.x - site.pos.x, e.pos.y - site.pos.y) < 150) sim.state.entities.delete(e.id);
   };
   clear();
   const edge = { x: site.pos.x + site.radius * 0.3, y: site.pos.y };
@@ -169,6 +172,11 @@ if (pilgrims && site) {
   delete pilgrims.via;
   pilgrims.needs.faith = 1;
   look();
+  // (Whole and calm: what befell them on the road before is not this check's business.)
+  for (const e of things(pilgrims)) {
+    e.hp = e.maxHp;
+    e.status = {};
+  }
   const said: string[] = [];
   let praying = 0;
   for (let t = 0; t < 20 * 150; t++) {
@@ -209,13 +217,16 @@ if (patrol && band && l && raidDef) {
     raidersAbout = [...sim.state.entities.values()].filter((e) => e.ai?.raid && !e.dead).length;
   }
   Object.assign(raidDef.perDay, was);
+  // (Hardy raiders: with the village's own folk fighting back, a beaten band would break and run before the patrol is there.)
+  for (const e of sim.state.entities.values()) if (e.ai?.raid) e.hp = e.maxHp = 5000;
   const bound = Math.hypot(patrol.to.x - sq.x, patrol.to.y - sq.y);
   let blows = 0;
   for (let t = 0; t < 20 * 120 && blows === 0; t++) {
     run(sim, 1);
     for (const e of things(patrol)) {
       const foe = e.actor?.lastAttacker != null ? sim.state.entities.get(e.actor.lastAttacker) : undefined;
-      if (foe?.ai?.raid || (e.ai?.target != null && sim.state.entities.get(e.ai.target)?.ai?.raid && e.ai.mode === 'attack')) blows++;
+      // (Striking a raider, or running one down: beaten raiders break and flee sooner than they turn on the patrol.)
+      if (foe?.ai?.raid || (e.ai?.target != null && sim.state.entities.get(e.ai.target)?.ai?.raid && ['attack', 'chase'].includes(e.ai.mode))) blows++;
     }
   }
   check('a raid on a village a patrol wards still falls; the patrol marches to the square and fights the raiders', raidersAbout > 0 && bound < 5 && !!patrol.live && blows > 0, `${raidersAbout} raiders, patrol bound ${bound.toFixed(0)} m from the square, about ${!!patrol.live}, ${blows} blows`);

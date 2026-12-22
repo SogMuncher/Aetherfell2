@@ -37,7 +37,8 @@ for (const raised of [false, true]) {
   s.locations.push(loc);
   const person = (x: number, y: number, npc: Partial<NpcData> = {}): Entity => {
     const e = spawn('villager', x, y, { ...at, site: loc.id, npc: { name: 'Tess', role: 'farmer', home: { x, y }, haunts: { home: { x, y } }, locationId: loc.id, questId: null, stock: [], seat: 0, ...npc } });
-    if (e.ai?.likes) e.ai.likes.wander = 0;
+    // The kind's own likes, not a rolled stray: the checks are of needs, not of one person's leanings.
+    if (e.ai) e.ai.likes = { ...CONTENT.things['villager']?.mind?.likes, wander: 0 };
     if (e.actor) e.actor.inventory = [];
     return e;
   };
@@ -102,6 +103,8 @@ for (const raised of [false, true]) {
     for (const e of [v, m]) {
       for (const k of Object.keys(needsOf(e))) needsOf(e)[k] = 0;
       needsOf(e).hunger = 0.95;
+      // Waiting at home for the plan (a rainy day's routine would take one indoors elsewhere).
+      if (e.ai?.likes) e.ai.likes.routine = 0;
     }
     run(sim, CONTENT.rules.life.plan - (s.tick % CONTENT.rules.life.plan) + 2);
     const a = v.errand?.band;
