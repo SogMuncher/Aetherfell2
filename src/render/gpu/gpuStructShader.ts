@@ -93,6 +93,16 @@ vec3 nextFace(ivec3 c, ivec3 e, vec3 n, ivec3 dom, vec3 t, bool wall, vec2 uv){
   if (sm.x == 0u && abs(k) > 0.05){ q -= int(sign(k)) * dom; sm = cellWorld(q); }
   return sm.x == 0u ? t : surf(int(sm.y), wall, uv, q);
 }
+/** Which way thick matter faces at c, seen from too far to tell its steps apart (else its lit and shaded steps speckle): away from what is solid around it; n for a thin wall. */
+vec3 lieOf(ivec3 c, vec3 n, ivec3 dom){
+  if (cellWorld(c - dom * 2).x == 0u) return n;
+  vec3 g = n;
+  for (int r = 1; r <= 3; r += 2) for (int a = 0; a < 3; a++){
+    ivec3 e = ivec3(0); e[a] = r;
+    g[a] += float(cellWorld(c - e).x != 0u) - float(cellWorld(c + e).x != 0u);
+  }
+  return normalize(g + n * 0.01);
+}
 void main(){
   vec2 nd = gl_FragCoord.xy / uRes.xy * 2.0 - 1.0;
   vec3 d = normalize(uFwd + uRight * nd.x * uRes.z * (uRes.x / uRes.y) + uUp * nd.y * uRes.z); 
@@ -166,6 +176,8 @@ void main(){
   // What has happened to this cell (the same matter states the sim's rules use), blended over its own surface.
   vec3 glow = vec3(0.0);
   col = blendStates(col, ivec2((slot % 32) * 64 + (cell.z - origin.z & 3) * 16 + (cell.x - origin.x), (slot / 32) * 64 + ((cell.z - origin.z) >> 2) * 16 + (cell.y - origin.y)), suv, open ? uRainWet : 0.0, lie, 0.75 + 0.25 * sin(uTime * 40.0 + float(cell.x) * 1.7 + float(cell.y) * 2.3 + float(cell.z)), glow);
+  float across = th * 2.0 * uRes.z / uRes.y; // cells per pixel
+  if (across > 0.25) n = normalize(mix(n, lieOf(cell, n, dom), smoothstep(0.25, 0.5, across)));
   vec3 moss = mossOn(mat, wall, w, th, col);
   surfaceOut(col, vec3(uTurn.x * n.x - uTurn.y * n.y, uTurn.y * n.x + uTurn.x * n.y, n.z), 1.0, surfShine);
   float f = min(0.97, 1.0 - exp(-th / uFogDist));

@@ -123,7 +123,10 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
   const fresh = [...(npc.ai?.news ?? [])].reverse().filter((n) => n.doer !== asker.id && n.whom !== asker.id && !told.includes(newsKey(n)) && !asker.ai?.news?.some((x) => x.did === n.did && x.doer === n.doer && x.whom === n.whom));
   const n = fresh[Math.floor(roll * Math.min(3, fresh.length))];
   const unknown = asker.player ? state.locations.filter((l) => !l.discovered && !told.includes(`p:${l.id}`)).sort((a, b) => Math.hypot(a.pos.x - npc.pos.x, a.pos.y - npc.pos.y) - Math.hypot(b.pos.x - npc.pos.x, b.pos.y - npc.pos.y)) : [];
-  const l = unknown[Math.floor(((roll * 7) % 1) * Math.min(2, unknown.length))];
+  // The nearest two, and the wonder on the skyline: everyone for miles has something to say of that.
+  const skyline = unknown.slice(2).find((q) => content.sites[q.kind]?.rare);
+  const near = [...unknown.slice(0, 2), ...(skyline ? [skyline] : [])];
+  const l = near[Math.floor(((roll * 7) % 1) * near.length)];
   const xp = (k: number): void => {
     if (asker.actor) asker.actor.sheet.skills.charisma.xp += k;
   };

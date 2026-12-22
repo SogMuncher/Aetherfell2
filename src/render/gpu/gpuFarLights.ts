@@ -16,13 +16,14 @@ import { GPU_STRUCT } from './gpuStructures';
 
 /** `size`: glow across, as a share of its light's reach; `push`: m nearer the eye, as a share of that; `minPx`: never smaller
  * than this on screen; `strength`: brightness; `day`: how much daylight dims it; `haze`: fog reaches it this much more slowly
- * (`tall`: a wonder's lamp, far over the haze). */
-export const GPU_FAR_LIGHTS = { size: 0.6, push: 0.5, minPx: 1.5, strength: 0.55, day: 0.95, haze: 1.6, tall: 6 } as const;
+ * (`tall`: a wonder's lamp, far over the haze); `beacon`: how much wider a wonder's halo hangs, `blaze`: and brighter. */
+export const GPU_FAR_LIGHTS = { size: 0.6, push: 0.5, minPx: 1.5, strength: 0.55, day: 0.95, haze: 1.6, tall: 6, beacon: 2.4, blaze: 1.8 } as const;
 
 const COMMON = `
 uniform mat4 uVP; uniform vec3 uEye; uniform float uFpx, uFogDist, uK, uClear; uniform vec4 uBands; // near fade in, far fade out
 flat out vec3 fCol;
 void glow(vec3 p, float reach, vec3 col, float w, float push, float clear){
+  if (clear > 4.0) { reach *= ${GPU_FAR_LIGHTS.beacon.toFixed(2)}; col *= ${GPU_FAR_LIGHTS.blaze.toFixed(2)}; }
   vec3 to = uEye - p; float d = length(to);
   p += to / max(d, 1e-3) * min(push, d * 0.5);
   gl_Position = uVP * vec4(p, 1.0);
@@ -57,7 +58,7 @@ void main(){
   vec3 col = vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) * (1.25 / 255.0);
   float n = aG.x;
   // More lights inside: brighter and a little wider.
-  glow(vec3(mid, aB.x + min(aB.y, 1.6)), aG.z * sqrt(max(n, 0.0)), col * sqrt(max(n, 0.0)), n > 0.0 ? w : 0.0, max(aA.z, aA.w) * 0.5 + 1.0 + (tall ? 8.0 : 0.0), tall ? ${GPU_FAR_LIGHTS.tall.toFixed(2)} : ${GPU_FAR_LIGHTS.haze.toFixed(2)});
+  glow(vec3(mid, aB.x + min(aB.y, 1.6)), aG.z * sqrt(max(n, 0.0)), col * sqrt(max(n, 0.0)), n > 0.0 ? w : 0.0, max(aA.z, aA.w) * 0.5 + 1.0 + (tall ? 20.0 : 0.0), tall ? ${GPU_FAR_LIGHTS.tall.toFixed(2)} : ${GPU_FAR_LIGHTS.haze.toFixed(2)});
 }`;
 
 const FS = `#version 300 es

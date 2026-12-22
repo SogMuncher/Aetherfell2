@@ -13,7 +13,8 @@ import { shapeId } from '../src/content/shapes';
 import { type RareSpot, raresIn } from '../src/sim/world/rareSites';
 import { massSeed } from '../src/sim/world/siteMass';
 import { landOf } from '../src/sim/world/terrain';
-import type { Entity, Heart, InputSnapshot, PlaceBook } from '../src/types';
+import { reply } from '../src/sim/social/answers';
+import type { Entity, Heart, InputSnapshot, PlaceBook, SimContext } from '../src/types';
 import { emptyInput, shapeByte } from '../src/types';
 import { check, failures, find, run, visit, world } from './siteKit';
 import { spawner } from './smokeKit';
@@ -248,6 +249,12 @@ function about(sim: Simulation, me: Entity, stay: () => void, ticks: number): Re
   visit(sim, me, v);
   run(sim, 40);
   const place = sim.state.locations.find((l) => l.pos.x === v.cx && l.pos.y === v.cy);
+  // Its folk point the way to the wonder on their skyline, by name.
+  const far = sim.state.locations.filter((l) => CONTENT.sites[l.kind]?.rare).map((l) => l.name);
+  const folk = [...sim.state.entities.values()].filter((e) => e.npc?.locationId === place?.id && !e.dead).slice(0, 4);
+  for (const f of folk) for (let i = 0; i < 8; i++) reply((sim as unknown as { ctx: SimContext }).ctx, f, me, { label: '', action: 'rumour' }, 0.02 + i * 0.12);
+  const heard = sim.state.journal.find((j) => j.text.startsWith('Rumour') && far.some((n) => j.text.includes(n)));
+  check('villagers tell of the wonder on their skyline, and which way it lies', !!heard && / lies (north|south|east|west)/.test(heard.text), heard?.text ?? `${far.join(', ')}: ${sim.state.journal.length} lines`);
   const book = (): PlaceBook | undefined => sim.state.ledger?.books[place?.id ?? -1];
   const was = book()?.standing['Tester'] ?? 0;
   spawner(sim).spawn('lampHeart', me.pos.x + 1.5, me.pos.y);
