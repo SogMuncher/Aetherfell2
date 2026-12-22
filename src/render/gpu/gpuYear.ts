@@ -9,7 +9,7 @@ import { TURN_IDS, YEAR } from '../../content/year';
 import { ICE_SALT, LIE_SALT, seasonWarmth, turnAt, yearIn, yearPhase } from '../../content/yearClock';
 import type { WeatherState } from '../../types';
 import { landWarmth } from '../../sim/world/climate';
-import { HEARTS_DRAWN, type HeartView } from '../heartView';
+import type { HeartView } from '../heartView';
 import { loc, makeTexture } from './glUtil';
 
 const WIDE = 128;
@@ -18,6 +18,8 @@ const ROWS = TURN_IDS.length;
 const UNIT = 15;
 /** Phase shown where there is no sky (nothing turns there). */
 const EVEN = 0.27;
+/** Most hearts whose warmth is drawn at once (the nearest; they stand kilometres apart). */
+export const HEARTS_DRAWN = 4;
 const NO_HEARTS = new Float32Array(HEARTS_DRAWN * 4);
 const f = (v: number): string => v.toFixed(4);
 

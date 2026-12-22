@@ -129,6 +129,9 @@ function cleanThrow(v: unknown): ThrowAim | null {
  * Host side: notices when the party's shared record (journal, quests, places, factions) changed
  * since the last call and returns just the changed parts, or null when nothing did.
  */
+/** Hearts are followed to about 2 m: enough for the snow line round one, seldom enough to send. */
+const coarse = (v: number): number => Math.round(v / 2) * 2;
+
 export class SharedLogTracker {
   /** The journal's lines as last sent (the same objects): a split party's realm runner can rewrite earlier lines. */
   private sent: JournalEntry[] | null = null;
@@ -145,7 +148,7 @@ export class SharedLogTracker {
     const places = `${state.locations.length}|${found}`;
     const factions = JSON.stringify(state.factions);
     const ships = legsKey(state);
-    const hearts = JSON.stringify((state.hearts ?? []).map(({ told: _, turn: _t, ...h }) => ({ ...h, x: Math.round(h.x), y: Math.round(h.y), z: Math.round(h.z), high: Math.round(h.high) })));
+    const hearts = JSON.stringify((state.hearts ?? []).map(({ told: _, turn: _t, ...h }) => ({ ...h, x: coarse(h.x), y: coarse(h.y), z: coarse(h.z), high: coarse(h.high) })));
     const from = this.sent ? journalFrom(this.sent, state.journal) : 0;
     if (this.sent && from === state.journal.length && from === this.sent.length && quests === this.quests && places === this.places && factions === this.factions && ships === this.ships && hearts === this.hearts) return null;
     const log: SharedLog = { journalFrom: from, journal: state.journal.slice(from) };

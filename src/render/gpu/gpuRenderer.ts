@@ -190,6 +190,7 @@ export class GpuRenderer {
     this.structures = new GpuStructures(gl, surf, this.year);
     this.farBuildings = new GpuFarBuildings(gl, surf, sampler, lod, jobs, this.year);
     this.farLights = new GpuFarLights(gl, this.farBuildings);
+    this.farShade.setWonders(this.farBuildings.wonders);
     this.blocks = new GpuTileBlocks(gl, surf, this.year);
     this.sprites = new GpuSprites(gl);
     this.fx = new GpuRain(gl);

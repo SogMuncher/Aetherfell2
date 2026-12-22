@@ -2,7 +2,8 @@
 /**
  * What shades the sun beyond the near solid field, for the one light pass: cloud shadows (gpuSkyMap.ts) and the
  * land itself, walked toward the sun over two of the terrain's own height levels (ground + canopy + far buildings), so
- * hills, forests and towns throw shadows at any distance for the same cost per pixel.
+ * hills, forests and towns throw shadows at any distance for the same cost per pixel. Wonders stand far too tall and
+ * thin for those levels, so each is tested by its own outline (gpuWonderShade.ts).
  */
 import type { GpuSkyMap } from './gpuSkyMap';
 import { CONTENT } from '../../content';
@@ -10,6 +11,7 @@ import { SKY_READ } from './gpuSkyMapShader';
 import { loc, makeTexture } from './glUtil';
 import type { GpuTerrain } from './gpuTerrain';
 import { GPU_SOLID } from './gpuSolid';
+import { WONDER_SHADE_SHADER, type GpuWonderShade } from './gpuWonderShade';
 
 /** Terrain levels walked (cell 4 m over 512 m, then 64 m over 8 km), the march: `steps` growing by `grow` from `start` m, and `bias` m of clearance (ground never shades itself). */
 export const GPU_FAR_SHADE = { levels: [2, 6], start: 1.5, grow: 1.42, steps: 24, bias: 0.2 } as const;
@@ -18,6 +20,7 @@ export const GPU_FAR_SHADE = { levels: [2, 6], start: 1.5, grow: 1.42, steps: 24
 export const FAR_SHADE_SHADER = `
 uniform highp sampler2D uFarH0, uFarH1; uniform vec3 uFar0, uFar1;
 ${SKY_READ(CONTENT.sky.layers.length, CONTENT.sky.look.map.length)}
+${WONDER_SHADE_SHADER}
 float landTop(highp sampler2D tex, vec3 o, vec2 p, bool tall, out bool ok){
   vec2 g = (p - o.xy) / o.z; ivec2 i = ivec2(floor(g)); vec2 t = g - vec2(i);
   ok = o.z > 0.0 && i.x >= 0 && i.y >= 0 && i.x < 128 && i.y < 128; if (!ok) return 0.0;
@@ -30,7 +33,7 @@ float landSun(vec3 p, vec3 s, bool nearDone){
   // Where a smoothed level lies above p itself (p sits on finer ground), lift the ray by that much, so flat or hollow
   // ground never shades itself on a coarse level: open land is fully lit at any distance, near or far.
   bool ok0, ok1; float lift0 = max(0.0, landTop(uFarH0, uFar0, p.xy, false, ok0) - p.z), lift1 = max(0.0, landTop(uFarH1, uFar1, p.xy, false, ok1) - p.z);
-  float vis = 1.0; float t = ${GPU_FAR_SHADE.start.toFixed(2)};
+  float vis = wonderSun(p, s); float t = ${GPU_FAR_SHADE.start.toFixed(2)};
   for (int i = 0; i < ${GPU_FAR_SHADE.steps}; i++){
     vec3 q = p + s * t; bool ok; bool tall = t > 6.0;
     t *= ${GPU_FAR_SHADE.grow.toFixed(2)};
@@ -50,6 +53,7 @@ export class GpuFarShade {
   /** Stand-in for a height level not built yet. */
   private readonly none: WebGLTexture;
   private clouds: GpuSkyMap | null = null;
+  private wonders: GpuWonderShade | null = null;
 
   constructor(private readonly gl: WebGL2RenderingContext, private readonly terrain: GpuTerrain) {
     this.none = makeTexture(gl, gl.RGBA8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE);
@@ -60,11 +64,17 @@ export class GpuFarShade {
     this.clouds = c;
   }
 
+  /** The wonders whose shadows fall across the land. */
+  setWonders(w: GpuWonderShade): void {
+    this.wonders = w;
+  }
+
   /** Binds four units for a program that includes FAR_SHADE_SHADER. */
   bind(p: WebGLProgram, unit: number): void {
     const gl = this.gl;
     if (this.clouds) this.clouds.bind(p, unit);
     else gl.uniform4f(loc(gl, p, 'uShadeS'), 0, 0, 0, 0);
+    this.wonders?.bind(gl, p);
     GPU_FAR_SHADE.levels.forEach((L, i) => {
       const h = this.terrain.heights(L);
       gl.activeTexture(gl.TEXTURE0 + unit + 2 + i);

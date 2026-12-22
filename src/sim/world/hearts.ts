@@ -96,6 +96,8 @@ function follow(ctx: SimContext, hearts: Heart[], players: readonly Entity[]): v
     }
     const first = !h.away;
     h.away = true;
+    // Whoever took it, it is no longer the wonder's: it stays where it is put.
+    delete e.site;
     const still = e.heldBy === null && Math.hypot(e.vel.x, e.vel.y, e.vz) < 0.5;
     const t = h.told;
     const moved = !t || Math.hypot(t.x - h.x, t.y - h.y) > TOLD.far || Math.abs(t.high - h.high) > TOLD.high;

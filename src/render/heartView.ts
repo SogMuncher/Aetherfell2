@@ -4,9 +4,9 @@ import { CONTENT, thingDef } from '../content';
 import { heartDef, heartReach } from '../sim/hearts';
 import { FAR_LIGHT } from './lighting';
 import { cellKey } from './gpu/gpuFarForms';
+import { HEARTS_DRAWN } from './gpu/gpuYear';
 
-/** Most hearts whose warmth is drawn at once (the nearest; they stand kilometres apart), and the size of a region (m). */
-export const HEARTS_DRAWN = 4;
+/** The size of a region (m). */
 const REGION = 256;
 
 export interface HeartView {

@@ -15,6 +15,7 @@ import type { GpuYear } from './gpuYear';
 import type { Env } from '../lighting';
 import { attrib, compile, loc, type CamBasis } from './glUtil';
 import { FAR_FORM_STRIDE, FS, MESH, VS, cellKey, formAttrs, isLive, isTall, pointForms, raisedAt, run, type FarCell, type FormAttr } from './gpuFarForms';
+import { GpuWonderShade } from './gpuWonderShade';
 import { inView } from './gpuOccluder';
 import { LEVEL_CELL, type TerrainLod } from '../raycaster/terrainLod';
 import { GPU_STRUCT } from './gpuStructures';
@@ -65,6 +66,8 @@ export class GpuFarBuildings {
   /** Wonders whose heart was taken (by place key): their living parts and lights are left out. */
   private spent: ReadonlySet<number> = new Set();
   private spentAt = 0;
+  /** The wonders among them, for the shadows they throw. */
+  readonly wonders = new GpuWonderShade();
   private version = 0;
   /** The ground the squares were printed from (another realm or world forgets them). */
   private src = '';
@@ -165,6 +168,7 @@ export class GpuFarBuildings {
     this.cells = [];
     this.used = 0;
     this.fresh = [...this.prints.keys()];
+    this.wonders.clear();
     this.append();
   }
 
@@ -178,6 +182,7 @@ export class GpuFarBuildings {
       if (!forms || this.placed.has(pk)) continue;
       this.placed.add(pk);
       const spent = this.spent.has(pk);
+      this.wonders.add(forms, spent);
       for (let i = 0; i + STRIDE <= forms.length; i += STRIDE) {
         const kind = forms[i + 7] ?? 0;
         if (spent && isLive(kind)) continue;
@@ -304,6 +309,7 @@ export class GpuFarBuildings {
     }
     if (this.full) this.rebuild();
     else if (this.fresh.length) this.append();
+    this.wonders.pick(eye.x, eye.y);
     const moved = Math.hypot(eye.x - this.at.x, eye.y - this.at.y) > GPU_FAR_BUILDINGS.move || Number.isNaN(this.at.x);
     // Near standing buildings are looked at again now and then, or when the eye moves or towns change.
     if (moved || ((this.nearCount > 0 || this.version !== this.at.v) && this.frame % GPU_FAR_BUILDINGS.every === 0)) this.standing(eye.x, eye.y, vol);

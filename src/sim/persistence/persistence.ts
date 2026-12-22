@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, unzlibSync, zlib, zlibSync } from 'fflate';
-import type { Chunk, ShownState, Entity, Heart, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Groups, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
+import type { Chunk, ShownState, Entity, Heart, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Groups, Volume, VolumeBrick, VolumeBrickData, WeatherState, FactionId } from '../../types';
 import { SHOWN_STATES, emptyQueues, isLedger, isGroups, packKey } from '../../types';
 import { CONTENT } from '../../content';
 import { keepFolk } from './keepFolk';
@@ -96,10 +96,24 @@ function chunkText(c: Chunk): string {
   return t!.text;
 }
 
-/** The JSON of `rest` with these chunks as its `chunks`. */
-function withChunks(chunks: ReadonlyMap<number, Chunk>, rest: object): string {
+/** The same for each brick of the 3D layer, by its `rev`: a town or a wonder left as it was costs a save nothing. One on
+ * fire is always written anew, since fuel burned away does not raise its `rev`. */
+const brickTexts = new WeakMap<VolumeBrick, { rev: number; text: string }>();
+
+function volumeText(v: Volume): string {
+  const out: string[] = [];
+  for (const [, b] of v.eachBrick()) {
+    let t = brickTexts.get(b);
+    if (t?.rev !== b.rev || b.matter?.fire.some((f) => f > 0)) brickTexts.set(b, (t = { rev: b.rev, text: JSON.stringify(v.exportBrick(b)) }));
+    out.push(t!.text);
+  }
+  return `[${out.join(',')}]`;
+}
+
+/** The JSON of `rest` with these chunks as its `chunks` and this 3D layer as its `volume`. */
+function withLand(chunks: ReadonlyMap<number, Chunk>, volume: Volume, rest: object): string {
   const list = [...chunks.values()].filter((c) => c.dirty).map(chunkText);
-  return `{"chunks":[${list.join(',')}],${JSON.stringify(rest).slice(1)}`;
+  return `{"chunks":[${list.join(',')}],"volume":${volumeText(volume)},${JSON.stringify(rest).slice(1)}`;
 }
 
 export function unpackChunks(list: SavedChunk[], seed: number, realm: RealmId, regen: Regen): Map<number, Chunk> {
@@ -139,8 +153,7 @@ function saveText(state: SimState): string {
   const kept = keepFolk(CONTENT, [...state.entities.values(), ...[...state.asleep.values()].flat()], state.locations);
   const stash: string[] = [];
   for (const [id, w] of Object.entries(state.stash)) {
-    const set: Omit<SavedRealm, 'chunks'> = {
-      volume: w.volume.allBricks(),
+    const set: Omit<SavedRealm, 'chunks' | 'volume'> = {
       entities: w.entities.filter((e) => !e.dead),
       burning: w.burning,
       damp: w.damp,
@@ -151,9 +164,9 @@ function saveText(state: SimState): string {
       locations: w.locations,
       leftAt: w.leftAt,
     };
-    stash.push(`${JSON.stringify(id)}:${withChunks(w.chunks, set)}`);
+    stash.push(`${JSON.stringify(id)}:${withLand(w.chunks, w.volume, set)}`);
   }
-  const file: Omit<SaveFile, 'chunks' | 'stash'> = {
+  const file: Omit<SaveFile, 'chunks' | 'volume' | 'stash'> = {
     version: SAVE_VERSION,
     seed: state.seed,
     tick: state.tick,
@@ -180,11 +193,10 @@ function saveText(state: SimState): string {
     ...(state.hearts ? { hearts: state.hearts } : {}),
     nextQuestId: state.nextQuestId,
     absent: state.absent,
-    volume: state.volume.allBricks(),
     realm: state.realm,
     partyCode: state.partyCode,
   };
-  return `${withChunks(state.chunks, file).slice(0, -1)},"stash":{${stash.join(',')}}}`;
+  return `${withLand(state.chunks, state.volume, file).slice(0, -1)},"stash":{${stash.join(',')}}}`;
 }
 
 function isSaveFile(v: unknown): v is SaveFile {
