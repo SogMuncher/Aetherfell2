@@ -24,7 +24,7 @@ export type MatterField = ShownState | 'fuel' | 'wear' | 'temp';
  * content/matterStates.ts; when the value falls back to 0 the stuff looks exactly as it did. A new state = a field here,
  * its storage (chunk + brick), and a row of data.
  */
-export const SHOWN_STATES = ['soot', 'wet', 'blood', 'oil', 'frost', 'bloodIce', 'snow', 'fire'] as const;
+export const SHOWN_STATES = ['soot', 'wet', 'blood', 'oil', 'frost', 'bloodIce', 'snow', 'fire', 'bared'] as const;
 export type ShownState = (typeof SHOWN_STATES)[number];
 
 /** How a state looks at full strength (255); weaker, it blends in part-way. */
@@ -55,6 +55,10 @@ export interface StateLookDef {
   snow?: number;
   /** In air above freezing (and when heated, like any frozen film) it melts into `into`, `rate` strength a second at full warmth. */
   melts?: { into: ShownState; rate: number };
+  /** The season lays it over open cold ground by itself (content/yearClock lieAt): what is stored is only what has fallen on top. */
+  season?: true;
+  /** It is how much of the season's `season` state has been cleared from here (trodden, melted, dug); it closes over again as it `dries`. */
+  bares?: true;
   /** Lying at least `from` deep, it is the ground underfoot: steps, footing, prints and kicked-up bits are those of tile `tile`. */
   lies?: { tile: string; from: number };
   /** Strength it loses each second as it dries or soaks away (not while it rains on it, for a state that rain adds to). */
@@ -99,7 +103,9 @@ export interface MatterAccess {
   setKind(x: number, y: number, z: number, kind: TileKind): void;
   /** Open to the sky above it, so rain and sun reach it. */
   exposed(x: number, y: number, z: number): boolean;
-  /** How wet it is: its own wetness and frost plus the weather's where it is exposed. */
+  /** How thick the season's own snow lies here were none of it cleared, 0..255 (get('snow') counts it in; content/yearClock.ts). */
+  seasonLies(x: number, y: number, z: number): number;
+  /** How wet it is: its own wetness, frost and snow plus the weather's where it is exposed. */
   wetness(x: number, y: number, z: number): number;
   /** Spots that touch this one: fire, heat and damp creep along them. `weight` is how strongly (fire climbs). */
   forNeighbours(x: number, y: number, z: number, fn: (x: number, y: number, z: number, weight: number) => void): void;

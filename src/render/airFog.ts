@@ -46,7 +46,7 @@ export function fogFeed(tiles: ReadonlyTiles): AirFeed {
     const cx = (live.ox + live.n / 2) * cell + dx;
     const cy = (live.oy + live.n / 2) * cell + dy;
     water.update(cx, cy);
-    const sun = sunHeight(CONTENT.rules.day, w.time);
+    const sun = sunHeight(CONTENT.rules.day, w);
     const night = 0.3 + 0.7 * clamp01(0.6 - sun * 2.5);
     const soaked = soakAt(w, cx, cy) * 0.4;
     const per = F.rate * step * night;

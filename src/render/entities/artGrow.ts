@@ -27,6 +27,8 @@ export interface Solid {
   surface: Surface;
   /** The joint it moves with (index into Built.joints), or -1. */
   joint: number;
+  /** Share of its leaves it still has (surface 'leaves'; all of them if absent). */
+  keep?: number;
   /** An item drawn here as its flat picture (ArtPart.card), not ray-cast. */
   card?: string;
   stain?: ArtPart['stain'];

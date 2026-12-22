@@ -4,6 +4,7 @@ import { LOW_VIEW, lowViewLean, paintSolids } from './bodyPaint';
 import type { CardSource } from './paintFinish';
 import { artColours, buildArt, type Built, type Solid } from './artGrow';
 import type { Sprite } from './sprites';
+import { rhash } from '../color';
 import { AIR_EXTREMES, extent, poseFrames, poseSolids, type Pose } from './posing';
 
 export { MOVE_FRAMES, poseFrames, poseSolids, solidBox, type Pose } from './posing';
@@ -58,6 +59,16 @@ export function assemble(id: ArtId, def: ArtDef, variant: number, dress?: DressD
   return { ...built, key: `${id}|${variant}|${built.features.join(',')}`, def, colours: artColours(def, seed, dress), ppm: def.ppm ?? DEFAULT_PPM };
 }
 
+/** The same individual with only a share of each colour region left (by region, 1 = all): leaves thin out, small things (fruit, flowers) go one by one. */
+export function thinned(asm: Assembled, keep: readonly number[]): Assembled {
+  const solids = asm.solids.flatMap((s, i) => {
+    const k = keep[s.region] ?? 1;
+    if (k >= 1) return [s];
+    if (k <= 0 || (s.surface !== 'leaves' && rhash(i, s.region, 77) > k)) return [];
+    return [{ ...s, keep: k }];
+  });
+  return { ...asm, solids };
+}
 
 /** Room a set of poses needs: radius around the foot and height. */
 function bounds(sets: readonly Solid[][]): { radius: number; top: number } {

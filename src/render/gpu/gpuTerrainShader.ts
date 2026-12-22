@@ -6,6 +6,14 @@ import { TERRAIN_PICTURE } from './gpuTerrainPicture';
 import { TRACKS_SHADER } from './gpuTracks';
 import { SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
 import { MOSS_SHADER } from './gpuMoss';
+import { YEAR_SHADER } from './gpuYear';
+import { turnRow } from '../../content/yearClock';
+import { TURNS, TURN_IDS } from '../../content/year';
+
+/** Kinds of growth that lose their leaves, a bit per row of the year's picture. */
+const SHEDS = TURN_IDS.reduce((n, id) => n | (TURNS[id]?.some((k) => k.keep === 0) ? 1 << turnRow(id) : 0), 0);
+/** Share of the ground's texels fallen leaves cover where they lie thickest. */
+const LITTER = 0.6;
 
 /** Vertex and fragment shaders for a grid of `v` x `v` vertices. */
 export const terrainShaders = (v: number): { vs: string; fs: string } => ({ vs: VS(v), fs: FS });
@@ -13,11 +21,12 @@ export const terrainShaders = (v: number): { vs: string; fs: string } => ({ vs: 
 
 const VS = (V: number): string => `#version 300 es
 uniform mat4 uVP; uniform sampler2D uH; uniform sampler2D uC; uniform vec3 uEye; uniform vec2 uCanopy; uniform vec2 uLift; uniform vec2 uOrigin; uniform float uCell; uniform float uSink;
+${YEAR_SHADER}
 ${WATER_SHADER}
-out vec3 vPos; out vec3 vCol; out float vCov; out vec2 vFlow; out float vRush; flat out ivec2 vCell;
+out float vLand; out float vWood; out vec3 vPos; out vec3 vCol; out float vCov; out vec2 vFlow; out float vRush; flat out ivec2 vCell;
 void main(){
   int i = gl_VertexID % ${V}; int j = gl_VertexID / ${V};
-  vec3 hc = texelFetch(uH, ivec2(i, j), 0).rgb;
+  vec4 hc = texelFetch(uH, ivec2(i, j), 0);
   vec2 xy = uOrigin + vec2(i, j) * uCell;
   // Treetops rise in with distance while the tree pictures fade out, so forests never pop.
   float dd = length(xy - uEye.xy);
@@ -25,7 +34,11 @@ void main(){
   float rise = smoothstep(uCanopy.x, uCanopy.y, dd);
   vCov = clamp(hc.g * rise / ${GPU_CANOPY.fullAt.toFixed(2)}, 0.0, 1.0); // far woods (gpuCanopy)
   float h = hc.r + hc.g * rise + hc.b * smoothstep(uLift.x, uLift.y, dd) - uSink;
-  vec4 cc = texelFetch(uC, ivec2(i, j), 0); vCol = cc.rgb; // alpha (water, fire glow) is the triangle's own cell's (FS)
+  vec4 cc = texelFetch(uC, ivec2(i, j), 0); 
+  // The far picture turns with the year: the ground as its biome's, the woods as their trees'.
+  int turn = int(floor(hc.a)); vLand = fract(hc.a); vec4 tt = yrTurn(turn >> 4, vLand);
+  vWood = min(hc.g / ${GPU_CANOPY.fullAt.toFixed(2)}, 1.0) * float((${SHEDS} >> (turn >> 4)) & 1);
+  vCol = mix(min(cc.rgb * yrTurn(turn & 15, vLand).rgb, vec3(1.0)), yrCrown(cc.rgb, tt), min(hc.g / ${GPU_CANOPY.fullAt.toFixed(2)}, 1.0)); // alpha (water, fire glow) is the triangle's own cell's (FS)
   // Both triangles of cell (i, j) end on its corner (i, j + 1), the provoking vertex whose flat values they take, so
   // every pixel knows its triangle's cell exactly, even on a steep bank face standing over a cell edge.
   vCell = ivec2(i, max(j - 1, 0));
@@ -50,7 +63,7 @@ uniform vec3 uEye; uniform vec3 uFog; uniform float uFogDist;
 uniform vec4 uHole; uniform usampler2D uCode; uniform vec2 uOrigin; uniform float uCell; uniform float uTexOn; uniform vec2 uTexFade;
 uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay; uniform vec2 uFarFilm;
 uniform sampler2D uC;
-in vec3 vPos; in vec3 vCol; in float vCov; in vec2 vFlow; in float vRush; flat in ivec2 vCell; layout(location = 0) out vec4 o;
+in float vLand; in float vWood; in vec3 vPos; in vec3 vCol; in float vCov; in vec2 vFlow; in float vRush; flat in ivec2 vCell; layout(location = 0) out vec4 o;
 float vA; // this pixel's cell: water (1) or glow, set first in main (terrainPicture reads it)
 ${TERRAIN_PICTURE}
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -64,13 +77,26 @@ void main(){
   // position it was ambiguous on steep faces over a cell edge: water climbed banks and walls and edges drew dark lines.
   vA = texelFetch(uC, vCell, 0).a;
   float d = length(vPos - uEye);
+  surfLand = vLand;
   vec3 base = vCol;
   if (uTexOn > 0.5) base = terrainPicture(base, d);
   // How much a film shines on this ground: its own surface's, fading to far land's (no surface known there) with the detail.
   surfGloss = mix(surfGloss < 0.0 ? uFarFilm.x : surfGloss, uFarFilm.x, uTexOn > 0.5 ? smoothstep(uTexFade.x, uTexFade.y, d) : 1.0);
   // Soft patches across the land (the near ground never looks flat).
   base = surfPatches(base, vPos.xy, d);
-  if (vCov > 0.0) base = canopyShade(base, vCol, vCov);
+  // Fallen leaves under the woods that shed them: loose texels near, their mean far off; thinned where feet have pressed them.
+  if (vWood > 0.02 && vA < 0.01) {
+    vec4 lt = yrTurn(${turnRow('litter')}, vLand); float am = lt.a * smoothstep(0.02, 0.6, vWood) * ${LITTER};
+    if (am > 0.0) {
+      vec2 tx = floor(vPos.xy * 16.0); float r = h2(tx * 0.37 + 3.1), k = smoothstep(uTexFade.x * 0.6, uTexFade.y, d);
+      float on = r < am * (0.45 + 1.1 * surfNoise(vPos.xy * 0.7, 23)) ? 1.0 : 0.0;
+      base = mix(base, lt.rgb * mix(0.65 + 0.7 * h2(tx * 0.71), 1.0, k), mix(on, am, k));
+    }
+  }
+  // The season's snow: less on steep faces, and what a trodden or paved surface holds of it.
+  float lie = vA > 0.99 ? 0.0 : yrLie(vPos.xy, vLand) * smoothstep(0.45, 0.75, n.z);
+  if (lie > 0.0 && uTexOn > 0.5) { uint hk = texelFetch(uCode, vCell, 0).r; if (hk != 255u) lie *= mix(surfHolds(int(hk), false), 1.0, smoothstep(uTexFade.x, uTexFade.y, d)); }
+  if (vCov > 0.0) base = canopyShade(base, vCol, vCov), lie *= 1.0 - 0.45 * vCov;
   // Lit later, per pixel, by the one light pass (gpuLight.ts): here only what it is, what glows, and the fog.
   vec3 glow = vec3(0.0);
   float foam = 0.0;
@@ -81,7 +107,7 @@ void main(){
     surfShine = max(surfShine, uFarFilm.y) * (1.0 - foam * 0.85);
     n = normalize(mix(waterNormal(vPos.xy, vFlow, d, uRainWet, px), vec3(0.0, 0.0, 1.0), foam * 0.6));
   }
-  else if (uTexOn < 0.5) base = rainStates(base, vPos.xy * 16.0, uRainWet); // far land gets wet in the rain too
+  else if (uTexOn < 0.5) base = rainStates(base, vPos.xy * 16.0, uRainWet, lie); // far land gets wet in the rain too
   // Near a cell edge a texel takes the neighbour's states (fire, soot, wet) by the picture's edge rule, dithered, so a
   // burning or wet tile has a ragged rim instead of a hard square.
   ivec2 sc = vCell;
@@ -97,7 +123,7 @@ void main(){
     n = trackDent(vPos.xy, base, n); // footprints in snow, sand and mud
     uint mc = texelFetch(uCode, vCell, 0).r;
     if (mc != 255u) moss = mossOn(int(mc), false, vPos, d, base); // glowing moss underground
-    base = blendStates(base, sc, vPos.xy * 16.0, uRainWet, 0.7 + 0.3 * sin(uTime * 20.0 + vPos.x * 3.0), glow);
+    base = blendStates(base, sc, vPos.xy * 16.0, uRainWet, lie, 0.7 + 0.3 * sin(uTime * 20.0 + vPos.x * 3.0), glow);
     // Puddles (films that ripple, as wet): fine rings from steps, splashes and rain; no heave, no white water.
     float pw = smoothstep(0.55, 1.0, stateRipple(vCell, uRainWet)) * (1.0 - smoothstep(${GPU_WATER.fine[0]}.0, ${GPU_WATER.fine[1]}.0, d));
     if (pw > 0.01) n = normalize(n + vec3(-puddleRings(vPos.xy, px, uRainWet) * pw, 0.0));

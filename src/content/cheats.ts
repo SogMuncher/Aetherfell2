@@ -1,3 +1,5 @@
+import { YEAR } from './year';
+import { seasonName } from './yearClock';
 import type { CheatArg, CheatDef, CheatZap, HandlingTune, SwingDir } from '../types';
 import { SWING_DIRS } from '../types/input';
 import { REALMS } from './realms';
@@ -45,6 +47,12 @@ const ZAPS: readonly CheatZap[] = [
 ];
 const num = (min: number, max: number, step: number, value: number, unit: string): CheatArg => ({ kind: 'number', min, max, step, value, unit });
 const none: CheatArg = { kind: 'none' };
+
+/** Twelve moments of the year, three to a season. */
+const SEASON_CHOICES = Array.from({ length: 12 }, (_, i) => {
+  const phase = (i + 0.5) / 12;
+  return { value: phase.toFixed(4), label: seasonName({ day: 1 + (phase - YEAR.start + 1) * YEAR.days, time: 0 }).replace(/^./, (l) => l.toUpperCase()) };
+});
 
 /**
  * Every debug cheat, as data. The Debug cheats menu builds one row per entry (in this order, under
@@ -106,6 +114,7 @@ export const CHEATS: readonly CheatDef[] = [
   { id: 'travelNeeds', group: 'World', name: 'Pause needs', help: 'Hunger, tiredness and cold stop for everyone and their marks go. Off again, they run as normal: hungry and tired slow stamina and healing, starving and freezing hurt, exhausted drags your feet.', arg: none, action: { type: 'worldToggle', flag: 'noNeeds' } },
   { id: 'daySpeed', group: 'World', name: 'Day speed', help: 'How fast the sun moves (0 = stands still, 1 = normal).', arg: num(0, 60, 0.5, 0, '×'), action: { type: 'daySpeed' } },
   { id: 'time', group: 'World', name: 'Set time of day', help: 'Moves the sun to the chosen hour.', arg: { kind: 'number', min: 0, max: 23.5, step: 0.5, value: 12, unit: ':00' }, action: { type: 'setTime' } },
+  { id: 'season', group: 'World', name: 'Go on to a season', help: 'Moves on to the next day in that part of the year (the hour stays).', arg: { kind: 'choice', options: SEASON_CHOICES }, action: { type: 'setSeason' } },
   {
     id: 'weather',
     group: 'World',

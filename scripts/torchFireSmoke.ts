@@ -85,7 +85,7 @@ if (a) {
     const px = x + (k % 60) * 97 - 2900;
     const py = y + Math.floor(k / 60) * 97 - 2900;
     // Rain, not snow: cold air there would drop snow, which wets far slower.
-    const snow = snowShare(airChill(sim.tiles.heat(px, py), isNight(CONTENT.rules.day, sim.state.weather.time) ? 1 : 0));
+    const snow = snowShare(airChill(sim.tiles.heat(px, py), isNight(CONTENT.rules.day, sim.state.weather) ? 1 : 0));
     if (rainAt(CONTENT.sky, sim.state.weather, px, py, sim.tiles.ground(px, py)) > 0.7 && snow < 0.1) wet = { x: Math.floor(px), y: Math.floor(py) };
   }
   check('a downpour falls somewhere near (else this proves nothing)', !!wet);

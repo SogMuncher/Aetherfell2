@@ -57,7 +57,7 @@ export function errand(s: Senses, b: Def<'errand'>): boolean {
     const def = ctx.content.errands[er.kind];
     if (def?.dig && dig(s, spot, b.potter + 3, def.dig, def.store ?? [])) return true;
     // After dark those who made camp keep close to it.
-    const r = ctx.content.errands[er.kind]?.camp && isDark(ctx.content, ctx.state.realm, ctx.state.weather.time) ? 2 : b.potter;
+    const r = ctx.content.errands[er.kind]?.camp && isDark(ctx.content, ctx.state.realm, ctx.state.weather) ? 2 : b.potter;
     const end = me.ai.aim ?? me.ai.goal;
     if (me.ai.mode === 'goto' && end && Math.hypot(end.x - spot.x, end.y - spot.y) < r + 1) return true;
     if (Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y) > r || ctx.rng.chance(0.1)) return goVia(s, 'goto', { x: spot.x + ctx.rng.range(-r, r), y: spot.y + ctx.rng.range(-r, r) });

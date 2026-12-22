@@ -91,5 +91,5 @@ export const WORLD: WorldGenDef = {
       piers: [1, 3],
     },
   },
-  far: { rock: [122, 118, 110], steep: 0.78, snow: [228, 234, 244], snowHeat: 0.18, snowJitter: 0.08, road: [128, 108, 76] },
+  far: { rock: [122, 118, 110], steep: 0.78, snow: [228, 234, 244], road: [128, 108, 76] },
 };

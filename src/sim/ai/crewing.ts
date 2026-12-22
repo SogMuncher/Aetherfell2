@@ -245,7 +245,7 @@ function crewTick(ctx: SimContext, e: Creature, base: number): boolean {
   const post = ctx.content.crewPosts[c.post];
   const crewDef = Object.values(ctx.content.groups).find((k) => k.ship?.thing === s.def)?.ship;
   if (!post) return false;
-  const night = isDark(ctx.content, ctx.state.realm, ctx.state.weather.time);
+  const night = isDark(ctx.content, ctx.state.realm, ctx.state.weather);
   const fit = choose(ctx, e, s, post, crewDef?.rest ?? 'hammock', night);
   const r = fit?.ride;
   if (!fit || !r) {

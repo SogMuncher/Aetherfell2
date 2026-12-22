@@ -1,7 +1,7 @@
 // Films on stuff (wet, blood) dry or soak away, and on open water the current carries the ones that lie on it downstream, spreading thin.
 import type { Current, SimContext } from '../../types';
 import { GROUND_Z, TICK_RATE, packKey, unpackSpot, waterCurrent } from '../../types';
-import { airChill, isNight, rainAt } from '../../content';
+import { airChill, hash3, isNight, rainAt } from '../../content';
 import { FILMS } from '../../content/matterStates';
 
 const cur: Current = { x: 0, y: 0, rush: 0, drop: 0 };
@@ -14,20 +14,22 @@ export function settleFilms(ctx: SimContext): void {
   const secs = rule.every / TICK_RATE;
   // Moves are gathered first and applied after, so a film never rides more than one step a pass.
   const moves: { s: (typeof FILMS)[number]; x: number; y: number; v: number }[] = [];
-  const night = isNight(content.rules.day, state.weather.time) ? 1 : 0;
+  const night = isNight(content.rules.day, state.weather) ? 1 : 0;
   for (const key of matter.damp()) {
     const { x, y, z } = unpackSpot(key);
     const water = z === GROUND_Z && !!matter.info(x, y, z)?.liquid;
     for (const s of FILMS) {
-      const v = matter.get(s, x, y, z);
-      if (v <= 0) continue;
       const look = content.matterStates[s];
+      const all = matter.get(s, x, y, z);
+      // The season's own snow comes and goes with the year; only what has fallen on top of it melts by the day.
+      const v = look.season ? all - matter.seasonLies(x, y, z) : all;
+      if (v <= 0) continue;
       if (look.melts) {
         // Snow on water is gone at once; on land it melts only as fast as the air above freezing warms it.
         const warmth = water ? 1 : Math.min(1, (content.sky.snow.melt - airChill(tiles.heat(x, y), night)) * 10);
         if (warmth <= 0) continue;
         const m = Math.min(v, Math.max(1, Math.round(look.melts.rate * secs * warmth)));
-        matter.set(s, x, y, z, v - m);
+        matter.set(s, x, y, z, all - m);
         if (!water) matter.set(look.melts.into, x, y, z, Math.min(255, matter.get(look.melts.into, x, y, z) + m));
         continue;
       }
@@ -50,7 +52,8 @@ export function settleFilms(ctx: SimContext): void {
           left -= m;
         });
       }
-      matter.set(s, x, y, z, Math.max(0, Math.floor(left)));
+      // What dries slower than one a pass loses it by chance, the same on every machine.
+      matter.set(s, x, y, z, Math.max(0, Math.floor(left + (look.bares ? hash3(x, y, state.tick, state.seed) : 0))));
       if (left <= 0 && z === GROUND_Z && !FILMS.some((f) => matter.get(f, x, y, z) > 0)) state.damp.delete(packKey(x, y));
     }
   }

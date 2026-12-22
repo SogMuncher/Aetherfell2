@@ -14,7 +14,7 @@ const HOLD_REACH = 10;
 export function tendDoors(ctx: SimContext, e: Creature): void {
   const n = e.npc;
   if (!n || !KEEPERS.has(n.role)) return;
-  const night = isNight(ctx.content.rules.day, ctx.state.weather.time);
+  const night = isNight(ctx.content.rules.day, ctx.state.weather);
   if (night && (n.letThrough ?? 0) > ctx.state.tick) return;
   // Still on the way to their post (perhaps through this very door): they see to it once there.
   if ((e.ai?.path?.length ?? 0) > 0) return;

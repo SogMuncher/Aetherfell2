@@ -130,7 +130,7 @@ export class GpuSurfaceFog {
     this.gl.bindTexture(this.gl.TEXTURE_2D, this.depthTex);
     this.gl.texSubImage2D(this.gl.TEXTURE_2D, 0, 0, 0, SPAN + 1, SPAN + 1, this.gl.RED, this.gl.FLOAT, this.depth);
     const base = CONTENT.realms[realm]?.surfaceFog ?? 0;
-    const day = env.open ? Math.max(0, Math.min(1, sunHeight(CONTENT.rules.day, weather.time) * 3)) : 0;
+    const day = env.open ? Math.max(0, Math.min(1, sunHeight(CONTENT.rules.day, weather) * 3)) : 0;
     const k = 1 - day * F.from.day;
     if (env.open) this.water.update(eye.x, eye.y);
     let most = 0;

@@ -47,6 +47,8 @@ if (cold && hot) {
   const rz = Math.floor(T.ground(x + 6.5, y + 0.5)) + 4;
   for (let j = -1; j <= 1; j++) for (let i = 5; i <= 7; i++) sim.state.volume.set(x + i, y + j, rz, shapeByte(shapeId('cube'), 0), tileCode('flagstone'));
   stand(x, y);
+  // The cold land's own spring snow, cleared away first.
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) ctx.matter.set('snow', x + i, y + j, GROUND_Z, 0);
   const step0 = footing(ctx, me).step;
   run(sim, 20 * 40);
   const here = ctx.matter.get('snow', x, y, GROUND_Z);

@@ -161,7 +161,7 @@ export class GpuSprites {
       const foot = (b.sprite.foot ?? 0) * b.scale;
       const lean = b.sprite.lean ?? 0;
       d[o + 2] = b.z - foot * Math.cos(lean);
-      d[o + 3] = coded && b.colours ? this.rowFor(b.colours) : -1;
+      d[o + 3] = coded && b.colours ? this.rowFor(b.colours) + Math.min(0.99, b.snow ?? 0) : -1; // fraction: snow on it
       d[o + 4] = slot.x;
       d[o + 5] = slot.y;
       d[o + 6] = slot.w;

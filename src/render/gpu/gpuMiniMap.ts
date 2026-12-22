@@ -1,4 +1,5 @@
 // The map's miniature on the graphics card: a knee-high clod of the land floating over runes, drawn from the far terrain's own textures.
+import type { GpuYear } from './gpuYear';
 import { CONTENT } from '../../content';
 import type { Env } from '../lighting';
 import type { MiniLabel, MiniMapFrame } from '../miniMap';
@@ -33,7 +34,7 @@ export class GpuMiniMap {
   readonly labels: MiniLabel[] = [];
   private clouds: GpuSkyMap | null = null;
 
-  constructor(private readonly gl: WebGL2RenderingContext, private readonly terrain: GpuTerrain) {
+  constructor(private readonly gl: WebGL2RenderingContext, private readonly terrain: GpuTerrain, private readonly year: GpuYear) {
     this.prog = compile(gl, MINI_VS, MINI_FS);
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
   }
@@ -80,6 +81,7 @@ export class GpuMiniMap {
     gl.bindTexture(gl.TEXTURE_2D, lv.tex);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, lv.col);
+    this.year.bind(p);
     gl.uniform1i(loc(gl, p, 'uH'), 0);
     gl.uniform1i(loc(gl, p, 'uCol'), 1);
     gl.uniform2i(loc(gl, p, 'uTex0'), cx0 * m + (m >> 1) - Math.round(lv.ox / lv.cs), cy0 * m + (m >> 1) - Math.round(lv.oy / lv.cs));

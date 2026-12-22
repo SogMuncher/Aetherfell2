@@ -96,7 +96,7 @@ const GREETINGS = {
 /** A door this keeper keeps (tile `watch`) barred shut for the night, by them or at one of their routine spots. */
 function barredNear(ctx: SimContext, npc: Entity): readonly [number, number, number] | null {
   const n = npc.npc;
-  if (!n || !KEEPERS.has(n.role) || !isNight(ctx.content.rules.day, ctx.state.weather.time)) return null;
+  if (!n || !KEEPERS.has(n.role) || !isNight(ctx.content.rules.day, ctx.state.weather)) return null;
   for (const s of [npc.pos, ...Object.values(n.haunts)]) {
     const z = s === npc.pos ? Math.floor(npc.z) : Math.floor(ctx.tiles.ground(s.x, s.y));
     const d = keptDoorNear(ctx.matter, s.x, s.y, z, 6, n.role, false);
@@ -111,10 +111,9 @@ function folkMood(ctx: SimContext, npc: Entity, pl: Entity): number {
 }
 
 function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
-  const t = ctx.state.weather.time;
   const n = npc.npc;
   const rain = skyOver(ctx.content, ctx.state.realm) && rainAt(ctx.content.sky, ctx.state.weather, npc.pos.x, npc.pos.y, npc.z) > 0.3;
-  const hour = GREETINGS[dayPart(ctx.content.rules.day, t)];
+  const hour = GREETINGS[dayPart(ctx.content.rules.day, ctx.state.weather)];
   const flavour = rain ? ' Foul weather for the road.' : '';
   const mood = folkMood(ctx, npc, pl) > 0.3 ? ' Folk speak well of your party.' : '';
   const role = n ? (ctx.content.roles[n.role]?.greeting ?? '') : '';

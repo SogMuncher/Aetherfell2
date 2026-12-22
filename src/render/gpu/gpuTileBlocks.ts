@@ -9,6 +9,7 @@ import type { ReadonlyTiles } from '../../types';
 import { TILES } from '../../content/tiles';
 import type { Env } from '../lighting';
 import { compile, loc, makeTextureArray } from './glUtil';
+import type { GpuYear } from './gpuYear';
 import { bindStateLooks, packStates, STATE_LAYERS, STATE_SHADER } from './gpuStates';
 import { SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
 import { MOSS_SHADER, type MossRings } from './gpuMoss';
@@ -44,11 +45,11 @@ in vec3 vPos; flat in float fMat; flat in int vInst; layout(location = 0) out ve
 void main(){
   vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
   surfLodFrom(max(fwidth(vPos.xy), fwidth(vPos.zz)) * 16.0);
-  vec3 col; vec2 suv;
-  if (abs(n.z) > 0.6) { suv = vPos.xy * 16.0; col = surf(int(fMat), false, suv, ivec3(floor(vPos - n * 0.01))); }
+  vec3 col; vec2 suv; float lie = 0.0; surfLand = yrLand(vPos.z);
+  if (abs(n.z) > 0.6) { suv = vPos.xy * 16.0; col = surf(int(fMat), false, suv, ivec3(floor(vPos - n * 0.01))); lie = yrLie(vPos.xy, surfLand) * surfHolds(int(fMat), false); }
   else { float across = abs(n.x) > abs(n.y) ? vPos.y : vPos.x; suv = vec2(across * 16.0, -vPos.z * 16.0); col = surf(int(fMat), true, suv, ivec3(floor(vPos - n * 0.01))); }
   vec3 glow = vec3(0.0);
-  col = blendStates(col, ivec2(vInst % ${ST_W}, vInst / ${ST_W}), suv, uRainWet, 0.75 + 0.25 * sin(uTime * 40.0 + vPos.x * 1.7 + vPos.y * 2.3), glow);
+  col = blendStates(col, ivec2(vInst % ${ST_W}, vInst / ${ST_W}), suv, uRainWet, lie, 0.75 + 0.25 * sin(uTime * 40.0 + vPos.x * 1.7 + vPos.y * 2.3), glow);
   vec3 moss = mossOn(int(fMat), abs(n.z) <= 0.6, vPos, length(vPos - uEye), col);
   surfaceOut(col, dot(n, uEye - vPos) < 0.0 ? -n : n, 1.0, surfShine);
   float f = min(0.97, 1.0 - exp(-length(vPos - uEye) / uFogDist));
@@ -67,7 +68,7 @@ export class GpuTileBlocks {
   private stAny = true;
   private frame = 0;
 
-  constructor(private readonly gl: WebGL2RenderingContext, private readonly surf: WebGLTexture) {
+  constructor(private readonly gl: WebGL2RenderingContext, private readonly surf: WebGLTexture, private readonly year: GpuYear) {
     this.prog = compile(gl, VS, FS);
     this.stTex = makeTextureArray(gl, gl.RGBA8, ST_W, ST_H, STATE_LAYERS, gl.RGBA, gl.UNSIGNED_BYTE);
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
@@ -147,6 +148,7 @@ export class GpuTileBlocks {
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.stTex);
     bindStateLooks(gl, p, 2);
+    this.year.bind(p);
     gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain * (1 - env.snow) > 0 ? 0.5 : 0);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
     moss.bind(gl, p, time);

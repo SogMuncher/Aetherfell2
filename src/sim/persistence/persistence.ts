@@ -19,6 +19,7 @@ export interface SavedChunk {
   frost?: number[];
   blood?: number[];
   bloodIce?: number[];
+  bared?: number[];
   snow?: number[];
   door: number[];
 }
@@ -94,6 +95,7 @@ export function packChunks(chunks: ReadonlyMap<number, Chunk>): SavedChunk[] {
       blood: Array.from(c.blood),
       bloodIce: Array.from(c.bloodIce),
       snow: Array.from(c.snow),
+      bared: Array.from(c.bared),
       door: Array.from(c.door),
     });
   }
@@ -114,6 +116,7 @@ export function unpackChunks(list: SavedChunk[], seed: number, realm: RealmId, r
     if (sc.blood) c.blood.set(sc.blood);
     if (sc.bloodIce) c.bloodIce.set(sc.bloodIce);
     if (sc.snow) c.snow.set(sc.snow);
+    if (sc.bared) c.bared.set(sc.bared);
     c.door.set(sc.door);
     c.dirty = true;
     c.version = 1;

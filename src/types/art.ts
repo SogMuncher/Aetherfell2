@@ -158,6 +158,8 @@ export interface ArtDef {
    * Every individual or placed copy picks its own, laid over the shared picture when drawn.
    */
   colors: Readonly<Record<string, readonly string[]>>;
+  /** Colour slots that turn with the year, each by a row of content/year.ts TURNS (its colour, and the share of it that is there at all). */
+  turns?: Readonly<Record<string, string>>;
   /** Optional features and the chance (0..1) an individual has one. */
   features?: Readonly<Record<string, number>>;
   parts: readonly ArtPart[];

@@ -24,7 +24,9 @@ export const MATTER_STATES: Readonly<Record<ShownState, StateLookDef>> = {
   bloodIce: { cover: { amount: 0.8, surface: 'ice' }, shade: [0.95, 0.3, 0.3], glint: { share: 0.04, amount: 0.25 }, slide: 0.3 },
   // Fallen snow: a white blanket that grows while it snows, glitters a little, melts into wet in warm air or by a fire,
   // and once deep enough it is the ground underfoot (soft steps, slow feet, prints).
-  snow: { cover: { amount: 0.95, surface: 'snow' }, glint: { share: 0.03, amount: 0.2 }, snow: 6, melts: { into: 'wet', rate: 1.5 }, lies: { tile: 'snow', from: 90 } },
+  snow: { cover: { amount: 0.95, surface: 'snow' }, glint: { share: 0.03, amount: 0.2 }, season: true, snow: 6, melts: { into: 'wet', rate: 1.5 }, lies: { tile: 'snow', from: 90 } },
+  // Where the season's snow has been trodden, melted or dug away: nothing to see but the ground, until it drifts over again.
+  bared: { bares: true, dries: 0.12 },
   // Flames make what burns glow.
   fire: { glow: [1.4, 0.6, 0.15], smoke: 0.7, light: { r: 1.1, g: 0.55, b: 0.18, radius: 5, flicker: 0.4 } },
 };
