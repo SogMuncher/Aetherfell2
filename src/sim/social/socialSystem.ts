@@ -8,6 +8,8 @@ import { visitDeals } from './visits';
 import { serviceAnswer, serviceOptions } from './services';
 import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
+import { guildOptions, joinGuild } from './guildTalk';
+import { rankGreeting } from '../guilds';
 import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
 import { KEEPERS, dayPart, feelingOf, isNight, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
 
@@ -120,6 +122,8 @@ function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const tone = ctx.content.talk.tone;
   const curt = r < ctx.content.talk.charm.cold ? (tone.cold[npc.id % tone.cold.length] ?? '').trim() : '';
   const owe = oweWords(ctx, npc, pl);
+  const fellow = rankGreeting(ctx, npc, pl);
+  if (fellow) return `${fellow} ${hour}${role}${placeMood(ctx, npc, pl)}${owe}`;
   return curt ? `${curt} ${hour}${placeMood(ctx, npc, pl)}${owe}` : `${hour}${flavour}${role}${mood}${placeMood(ctx, npc, pl)}${owe}`;
 }
 
@@ -128,7 +132,7 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   const opts: DialogueOption[] = [{ label: ask.where, action: 'where' }, { label: ask.about, action: 'about' }];
   opts.push(...questOptions(ctx, npc, pl));
   opts.push({ label: ask.trade, action: 'trade' });
-  if (pl) opts.push(...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl));
+  if (pl) opts.push(...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl), ...guildOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
   if (pl) opts.push(...partyOptions(ctx, npc, pl, folkMood(ctx, npc, pl)));
   opts.push({ label: ask.farewell, action: 'farewell' });
@@ -200,10 +204,13 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       return view(ctx, npc, pl, text, submenu(ctx, npc, back));
     }
     case 'quest':
-      text = takeQuest(ctx, npc, opt.arg) ?? text;
+      text = takeQuest(ctx, npc, opt.arg, pl) ?? text;
       break;
     case 'turnIn':
       text = turnInQuest(ctx, npc, pl, opt.arg) ?? text;
+      break;
+    case 'join':
+      text = joinGuild(ctx, npc, pl, opt.arg) || text;
       break;
     case 'payFine':
       text = payFine(ctx, npc, pl);

@@ -1,4 +1,5 @@
 // What anyone answers in conversation, asked by a traveller or by another person: one set of topics, tone and charisma for both
+import { fellowWarmth } from '../guilds';
 import type { DialogueOption, Entity, News, SimContext } from '../../types';
 import { standingOf } from '../../types';
 import { feelingOf, fillText, pressing, siteBaseName, sway, thingDef } from '../../content';
@@ -27,7 +28,7 @@ export function regard(ctx: SimContext, npc: Entity, asker: Entity): number {
   const C = ctx.content.talk.charm;
   const lvl = asker.actor?.sheet.skills.charisma.level ?? 1;
   const name = asker.player && npc.npc ? standingOf(ctx.state.ledger?.books[npc.npc.locationId], asker.player.name) * C.name : 0;
-  return feelingOf(ctx.state.factions, npc, asker) + name + (lvl - 1) * C.perLevel - reserveOf(ctx, npc);
+  return feelingOf(ctx.state.factions, npc, asker) + name + (lvl - 1) * C.perLevel + fellowWarmth(ctx, npc, asker) - reserveOf(ctx, npc);
 }
 
 /** The word for how someone takes you ('guarded', 'friendly'...). */
@@ -109,9 +110,17 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
   const { state, content } = ctx;
   const T = content.talk;
   const who = npc.npc?.name ?? nameOf(content, npc);
-  const fresh = [...(npc.ai?.news ?? [])].reverse().filter((n) => n.doer !== asker.id && n.whom !== asker.id && !asker.ai?.news?.some((x) => x.did === n.did && x.doer === n.doer && x.whom === n.whom));
+  // A person remembers what they told the party, and tells it once (no second journal line, no practice for it).
+  const told = asker.player ? (npc.npc?.told ?? []) : [];
+  const tell1 = (key: string): void => {
+    if (!asker.player || !npc.npc) return;
+    (npc.npc.told ??= []).push(key);
+    if (npc.npc.told.length > 16) npc.npc.told.shift();
+  };
+  const newsKey = (x: News): string => `n:${x.did}:${x.doer}:${x.whom}`;
+  const fresh = [...(npc.ai?.news ?? [])].reverse().filter((n) => n.doer !== asker.id && n.whom !== asker.id && !told.includes(newsKey(n)) && !asker.ai?.news?.some((x) => x.did === n.did && x.doer === n.doer && x.whom === n.whom));
   const n = fresh[Math.floor(roll * Math.min(3, fresh.length))];
-  const unknown = asker.player ? state.locations.filter((l) => !l.discovered).sort((a, b) => Math.hypot(a.pos.x - npc.pos.x, a.pos.y - npc.pos.y) - Math.hypot(b.pos.x - npc.pos.x, b.pos.y - npc.pos.y)) : [];
+  const unknown = asker.player ? state.locations.filter((l) => !l.discovered && !told.includes(`p:${l.id}`)).sort((a, b) => Math.hypot(a.pos.x - npc.pos.x, a.pos.y - npc.pos.y) - Math.hypot(b.pos.x - npc.pos.x, b.pos.y - npc.pos.y)) : [];
   const l = unknown[Math.floor(((roll * 7) % 1) * Math.min(2, unknown.length))];
   const xp = (k: number): void => {
     if (asker.actor) asker.actor.sheet.skills.charisma.xp += k;
@@ -120,29 +129,35 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
     const text = tell(ctx, npc, asker, n, roll);
     if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Heard from ${who}: ${text}` });
     else hear(ctx, asker, n);
+    tell1(newsKey(n));
     xp(2);
     return { text, news: n, kind: 'news' };
   }
   // What happened here lately, when there is no fresh deed to tell (or half the time, if there is no far place to tell of either).
-  const home = n ? null : placeNews(ctx, npc, (roll * 5) % 1);
+  const home0 = n ? null : placeNews(ctx, npc, (roll * 5) % 1);
+  const home = home0 && !told.includes(`h:${home0}`) ? home0 : null;
   if (home && (!l || roll < 0.6)) {
     if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Heard from ${who}: ${home}` });
+    tell1(`h:${home}`);
     xp(2);
     return { text: toned(home), kind: 'news' };
   }
   // Talk of the travelling groups about (who flies or goes where), as often as of a place, when there is no fresh news.
   const r2 = (roll * 13) % 1;
-  const sky = n ? null : groupRumour(ctx, npc, r2);
+  const sky0 = n ? null : groupRumour(ctx, npc, r2);
+  const sky = sky0 && !told.includes(`s:${sky0}`) ? sky0 : null;
   if (sky && (!l || (roll * 3) % 1 < 0.5)) {
     if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Rumour from ${who}: ${sky}` });
+    tell1(`s:${sky}`);
     xp(2);
     return { text: toned(sky), kind: 'place' };
   }
-  if (!l) return { text: toned(asker.player ? 'Nothing new. You seem to know these parts better than me.' : T.noNews[Math.floor(roll * T.noNews.length)] ?? ''), kind: 'none' };
+  if (!l) return { text: toned(asker.player ? (told.length ? 'I have told you all I know. Ask me again when something has happened.' : 'Nothing new. You seem to know these parts better than me.') : T.noNews[Math.floor(roll * T.noNews.length)] ?? ''), kind: 'none' };
   const d = Math.hypot(l.pos.x - npc.pos.x, l.pos.y - npc.pos.y);
   const what = fillText(content.sites[l.kind]?.rumour ?? 'a place called {name}', { name: l.name, base: siteBaseName(content, l.kind, l.name) });
   const dist = distanceWords(ctx, d);
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `Rumour from ${who}: ${what} lies ${direction(npc.pos, l.pos)}.` });
+  tell1(`p:${l.id}`);
   xp(3);
   return { text: toned(`They say there's ${what} to the ${direction(npc.pos, l.pos)}. ${dist.charAt(0).toUpperCase()}${dist.slice(1)}.`), kind: 'place' };
 }

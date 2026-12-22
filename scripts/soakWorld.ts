@@ -90,7 +90,7 @@ function dayRow(day: number, ms: number): DayRow {
     const w = wantsAt(S, CONTENT, Number(id));
     const goods = goodsOf(S, CONTENT, Number(id), true);
     const food = storesOf(S, CONTENT, Number(id)).some((e) => e.fed !== undefined) ? foodIn(CONTENT, goods) : -1;
-    places.push({ id: Number(id), kind: loc?.kind ?? '?', folk: folkOf.get(Number(id)) ?? 0, coin: purseOf(S, CONTENT, Number(id)), safety: +b.safety.toFixed(2), standing: +Math.min(0, ...Object.values(b.standing)).toFixed(2), empty: b.empty.length, food, dear: +scarcity(CONTENT, goods, w, CONTENT.rules.places.goods.food).toFixed(2), quest: b.quest?.id ?? -1, dead: b.dead?.length ?? 0, burnt: (b.burnt?.length ?? 0) / 5 });
+    places.push({ id: Number(id), kind: loc?.kind ?? '?', folk: folkOf.get(Number(id)) ?? 0, coin: purseOf(S, CONTENT, Number(id)), safety: +b.safety.toFixed(2), standing: +Math.min(0, ...Object.values(b.standing)).toFixed(2), empty: b.empty.length, food, dear: +scarcity(CONTENT, goods, w, CONTENT.rules.places.goods.food).toFixed(2), quest: b.quests?.[b.quests.length - 1]?.id ?? -1, dead: b.dead?.length ?? 0, burnt: (b.burnt?.length ?? 0) / 5 });
     for (const e of b.log) {
       const key = `${id}:${e.what}:${e.day}:${e.by ?? ''}:${e.foe ?? ''}`;
       if (seenLog.has(key)) continue;
