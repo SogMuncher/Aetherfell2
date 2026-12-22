@@ -91,6 +91,7 @@ export function describe(def: ItemDef): string[] {
   if (def.onBreak?.effects?.length) out.push(`When it breaks: ${effectWords(CONTENT, def.onBreak.effects, 1)}.`);
   if (def.glide) out.push('Worn, it opens when you jump and hold Space in the air.');
   if (def.teaches) out.push(`Carved with the ${CONTENT.runes[def.teaches]?.name ?? def.teaches} rune.`);
+  if (def.writes) out.push('Written in a hand: use it to read it.');
   if (def.category === 'key') out.push('Opens the lock it fits.');
   out.push(`${def.weight} kg${def.value ? ` · worth about ${def.value} silver` : ''}`);
   return out;

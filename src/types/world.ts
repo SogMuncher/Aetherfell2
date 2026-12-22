@@ -12,6 +12,8 @@ export interface Location {
   pos: Vec2;
   radius: number;
   discovered: boolean;
+  /** Spots by it the party has read of (a band's camp named in a letter): marked and named on the map. */
+  heard?: { x: number; y: number; name: string }[];
   /** Entities for this place have been spawned. */
   populated: boolean;
   /** How many of the place's planned buildings (or of its patch going up) have been raised so far (a few at a time). */

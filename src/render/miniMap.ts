@@ -128,6 +128,7 @@ export class MiniMap {
       const named = l.discovered && names < d.marks.names;
       if (named) names++;
       m.push({ x: l.pos.x, y: l.pos.y, kind: l.discovered ? 0 : 1, name: named ? l.name : '' });
+      for (const h of l.heard ?? []) m.push({ x: h.x, y: h.y, kind: 0, name: h.name });
     }
     for (const id of Object.values(state.players)) {
       const o = state.entities.get(id);
