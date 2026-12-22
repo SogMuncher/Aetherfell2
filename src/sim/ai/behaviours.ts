@@ -1,8 +1,8 @@
 import type { BehaviourDef, BehaviourKind, Entity } from '../../types';
 import { saddleFor } from './mounted';
 import { TICK_RATE } from '../../types';
-import { hauntNow, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
-import { type Senses, busy, clearShot, go, goVia, isEnemy, runAlong, runFrom } from './senses';
+import { hauntNow, isFollower, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
+import { type Senses, busy, clearShot, go, goVia, isEnemy, leadOf, runAlong, runFrom } from './senses';
 import { grab, shootAt, throwAt } from './handling';
 import { heaveAt, liftUp, smash } from './carrying';
 import { engage } from './tactics';
@@ -15,6 +15,7 @@ import { track } from './tracking';
 import { arrest } from './watch';
 import { tend } from './tending';
 import { chores } from './chores';
+import { bearLight } from './lightBearing';
 
 /**
  * The shared library of behaviours every creature brain picks from (content/living.ts).
@@ -88,40 +89,51 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
 
   follow(s, b) {
     const { me, ctx } = s;
-    let lead: Entity | undefined;
-    let ld = Infinity;
-    for (const id of Object.values(ctx.state.players)) {
-      const p = ctx.state.entities.get(id);
-      const d = p && p.faction === me.faction ? Math.hypot(p.pos.x - me.pos.x, p.pos.y - me.pos.y) : Infinity;
-      if (p && d < ld) [lead, ld] = [p, d];
-    }
-    if (!lead) return false;
-    const by = lead;
+    const post = isFollower(ctx.content, me) ? me.ai.post : undefined;
+    const by = leadOf(ctx, me);
+    if (!by && !post) return false;
+    const ld = by ? Math.hypot(by.pos.x - me.pos.x, by.pos.y - me.pos.y) : 0;
+    const heart = post ?? (by as Entity).pos;
     // Whatever their side hates, or anything going for one of their own, near the one they follow.
     const foe = s.seen.find((o) => {
       const aim = o.e.ai?.target;
       const theirs = aim !== null && aim !== undefined && ctx.state.entities.get(aim)?.faction === me.faction;
-      return (isEnemy(s, o) || theirs) && Math.hypot(o.e.pos.x - by.pos.x, o.e.pos.y - by.pos.y) < b.guard;
+      return (isEnemy(s, o) || theirs) && Math.hypot(o.e.pos.x - heart.x, o.e.pos.y - heart.y) < b.guard;
     });
     if (foe) return engage(s, foe.e, b.style);
+    // Down low with them, or where told to hide.
+    if (s.quiet && !thingDef(ctx.content, me.def).saddle) me.actor.crouch = true;
+    if (post) {
+      if (me.seat !== undefined) me.actor.wantRide = -1;
+      // Told to wait: back to the spot after a fight, and there a look round now and then.
+      if (post.craft !== undefined ? me.aboard === post.craft : Math.hypot(post.x - me.pos.x, post.y - me.pos.y) < 1.2) {
+        if (ctx.rng.chance(0.15)) me.angle += ctx.rng.range(-1.6, 1.6);
+        return go(s, 'idle', null);
+      }
+      return goVia(s, 'goto', post);
+    }
+    if (!by) return false;
+    const near = s.quiet ? b.near * 0.6 : b.near;
     // Their lead in the saddle: up onto a spare mount of theirs nearby (sim/ai/mounted.ts), else on foot after them.
     const spare = saddleFor(ctx, me, by);
     if (spare) return go(s, 'goto', { x: spare.pos.x, y: spare.pos.y });
     // Gone aboard a ship: up its ladder after them and about the deck (sim/ai/crewing.ts).
     if (boardWith(ctx, me, by)) return go(s, 'idle', null);
     // A spot a little short of them, on this side (not into their back).
-    const k = ld > 0 ? (b.near * 0.6) / ld : 0;
+    const k = ld > 0 ? (near * 0.6) / ld : 0;
     const spot = { x: by.pos.x + (me.pos.x - by.pos.x) * k, y: by.pos.y + (me.pos.y - by.pos.y) * k };
-    if (ld > b.far || (ld > b.near && busy(s, 'follow', 'run'))) {
+    if (ld > b.far || (ld > near && busy(s, 'follow', 'run'))) {
       // Keep the way found while it still leads close to them.
       const end = me.ai.aim ?? me.ai.goal;
-      if (busy(s, 'follow', 'run') && end && Math.hypot(end.x - by.pos.x, end.y - by.pos.y) < b.near) return true;
+      if (busy(s, 'follow', 'run') && end && Math.hypot(end.x - by.pos.x, end.y - by.pos.y) < near) return true;
       return goVia(s, 'run', spot);
     }
-    if (ld > b.near) return go(s, 'goto', spot);
+    if (ld > near) return go(s, 'goto', spot);
     me.angle = Math.atan2(by.pos.y - me.pos.y, by.pos.x - me.pos.x);
     return go(s, 'idle', null);
   },
+
+  light: (s, b) => bearLight(s, b),
 
   defend(s, b) {
     const foe = s.seen.find((o) => o.provoked && !yielded(o.e));
@@ -228,6 +240,8 @@ export function decide(s: Senses): void {
   const ai = s.me.ai;
   // A guard stays up only while a behaviour keeps raising it (tactics.ts).
   s.me.actor.wantGuard = false;
+  // So does anyone crouched (`follow`, `yield`).
+  if (s.me.actor.crouch) s.me.actor.crouch = false;
   for (const b of s.ways) {
     if (attempt(s, b)) {
       ai.doing = b.do;

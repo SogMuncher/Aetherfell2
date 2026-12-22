@@ -2,7 +2,7 @@
 import { markScore } from '../scoreMarks';
 import type { DialogueOption, Entity, SimContext } from '../../types';
 import { bagOf, countItem, removeItem } from '../../types';
-import { fillText, isFollower, sway } from '../../content';
+import { fillText, isFollower, sway, thingDef } from '../../content';
 import { regard } from './answers';
 import { witness } from './news';
 
@@ -14,9 +14,64 @@ import { witness } from './news';
  */
 export function partyOptions(ctx: SimContext, npc: Entity, pl: Entity, mood: number): DialogueOption[] {
   const words = ctx.content.talk.party;
-  if (isFollower(ctx.content, npc)) return [{ label: words.gear, action: 'gear' }, { label: words.dismiss, action: 'dismiss' }];
+  if (isFollower(ctx.content, npc)) return [...postOptions(ctx, npc, pl), { label: words.gear, action: 'gear' }, { label: words.dismiss, action: 'dismiss' }];
   if (mood < ctx.content.talk.refuseBelow || !npc.ai) return [];
   return [{ label: fillText(words.hire, { fee: hireFee(ctx, npc, pl) }), action: 'hire' }];
+}
+
+/** Telling a follower to wait where they stand (crouched, you tell them to hide there), or to come along again. */
+export function postOptions(ctx: SimContext, e: Entity, pl: Entity): DialogueOption[] {
+  const words = ctx.content.talk.party;
+  return [e.ai?.post ? { label: words.come, action: 'come' } : { label: pl.actor?.crouch ? words.hide : words.wait, action: 'wait' }];
+}
+
+const nameOf = (ctx: SimContext, e: Entity): string => e.npc?.name ?? e.called ?? thingDef(ctx.content, e.def).name;
+
+/** Does it, and marks the spot for the traveller who said so (a friend may call them along again). */
+export function postChoice(ctx: SimContext, e: Entity, pl: Entity, action: 'wait' | 'come'): string {
+  const words = ctx.content.talk.party;
+  if (!e.ai || !isFollower(ctx.content, e)) return '';
+  unpost(ctx, e);
+  e.ai.think = 0;
+  if (action === 'come') return words.comes;
+  const low = !!pl.actor?.crouch;
+  e.ai.post = { x: e.pos.x, y: e.pos.y, z: e.z, ...(e.aboard !== undefined ? { craft: e.aboard } : {}), ...(low ? { low: true as const } : {}) };
+  if (pl.player) (pl.player.waiting ??= []).push({ id: e.id, name: nameOf(ctx, e), realm: ctx.state.realm, x: e.pos.x, y: e.pos.y });
+  return low ? words.hides : words.waits;
+}
+
+function unpost(ctx: SimContext, e: Entity): void {
+  delete e.ai?.post;
+  for (const id of Object.values(ctx.state.players)) forget(ctx.state.entities.get(id), e.id);
+}
+
+function forget(pl: Entity | undefined, id: number): void {
+  const p = pl?.player;
+  if (!p?.waiting) return;
+  p.waiting = p.waiting.filter((w) => w.id !== id);
+  if (!p.waiting.length) delete p.waiting;
+}
+
+/** Keeps the marks true: moved with them (a ship's deck), dropped once they follow someone no more, told of if they died. */
+function keepPosts(ctx: SimContext): void {
+  const { state, content } = ctx;
+  for (const id of Object.values(state.players)) {
+    const pl = state.entities.get(id);
+    for (const w of [...(pl?.player?.waiting ?? [])]) {
+      if (w.realm !== state.realm) continue;
+      const e = state.entities.get(w.id);
+      if (e?.ai?.post && !e.dead && isFollower(content, e)) {
+        if (e.ai.post.craft !== undefined) [w.x, w.y] = [e.pos.x, e.pos.y];
+        continue;
+      }
+      if (!e && [...state.asleep.values()].some((l) => l.some((o) => o.id === w.id))) continue;
+      forget(pl, w.id);
+      if (e && !e.dead) continue;
+      const text = fillText(content.talk.party.lost, { name: w.name });
+      state.journal.push({ tick: state.tick, day: state.weather.day, text });
+      ctx.emit({ type: 'journal', text });
+    }
+  }
 }
 
 /** A day's pay for this person: more for every skill level they have past the first. */
@@ -50,7 +105,8 @@ export function handWords(ctx: SimContext, npc: Entity): string {
   const h = npc.npc?.hired;
   const words = ctx.content.talk.party;
   if (!h) return '';
-  return h.owed > 0 ? fillText(words.owed, { days: h.owed }) : fillText(words.wage, { wage: h.wage });
+  const post = npc.ai?.post ? `${words.waiting} ` : '';
+  return `${post}${h.owed > 0 ? fillText(words.owed, { days: h.owed }) : fillText(words.wage, { wage: h.wage })}`;
 }
 
 /** Does what a party option asks. Returns what the person says, or null when talk should end (their gear is opened). */
@@ -89,6 +145,7 @@ export function partyChoice(ctx: SimContext, npc: Entity, pl: Entity, action: 'h
 
 function letGo(ctx: SimContext, npc: Entity, line: string): void {
   npc.faction = ctx.content.rules.factions.folk;
+  unpost(ctx, npc);
   if (npc.npc) delete npc.npc.hired;
   ctx.state.journal.push({ tick: ctx.state.tick, day: ctx.state.weather.day, text: line });
 }
@@ -100,6 +157,7 @@ function letGo(ctx: SimContext, npc: Entity, line: string): void {
 export function payHands(ctx: SimContext): void {
   const { state, content } = ctx;
   if (state.tick % 20 !== 0) return;
+  keepPosts(ctx);
   const H = content.rules.hire;
   const words = content.talk.party;
   const coin = content.rules.currency;
@@ -111,16 +169,19 @@ export function payHands(ctx: SimContext): void {
       continue;
     }
     if (h.paid >= state.weather.day) continue;
+    // Left waiting in another world, the days there count too.
+    const days = state.weather.day - h.paid;
+    const due = h.wage * days;
     h.paid = state.weather.day;
     const hirer = state.entities.get(state.players[h.by] ?? -1);
-    const payer = [hirer, ...Object.values(state.players).map((id) => state.entities.get(id))].find((p) => p?.player && countItem(bagOf(p), coin) >= h.wage);
+    const payer = [hirer, ...Object.values(state.players).map((id) => state.entities.get(id))].find((p) => p?.player && countItem(bagOf(p), coin) >= due);
     const name = npc.npc?.name ?? 'Your hand';
-    if (payer && removeItem(bagOf(payer), coin, h.wage)) {
+    if (payer && removeItem(bagOf(payer), coin, due)) {
       h.owed = 0;
-      ctx.emit({ type: 'notice', player: payer.id, text: fillText(words.paid, { name, wage: h.wage }) });
+      ctx.emit({ type: 'notice', player: payer.id, text: fillText(words.paid, { name, wage: due }) });
       continue;
     }
-    h.owed++;
+    h.owed += days;
     if (hirer) sway(state.factions, content.rules.people.remember, npc, hirer, -H.sour);
     const lines = h.owed >= H.unpaid ? words.quit : words.grumble;
     ctx.emit({ type: 'say', speaker: npc.id, text: lines[ctx.rng.int(lines.length)] ?? '' });

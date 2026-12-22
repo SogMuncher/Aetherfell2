@@ -105,7 +105,21 @@ if (l && book && c) {
   book.mendAt = sim.state.tick;
   let sower = false;
   let seed = false;
+  // One of the farm's folk near the row, at midday with nothing else on, whatever became of the day before.
+  const hand = folk().find((e) => e.npc?.role === 'farmer') ?? folk()[0];
+  const free = (): void => {
+    sim.state.weather.time = 0.5;
+    for (const k of Object.keys(hand?.actor?.sheet.needs ?? {})) if (hand?.actor?.sheet.needs) hand.actor.sheet.needs[k] = 0;
+  };
+  if (hand?.ai) {
+    hand.pos = { x: c.x + 4, y: c.y + 0.5 };
+    hand.z = hand.prevZ = sim.tiles.ground(hand.pos.x, hand.pos.y);
+    [hand.ai.mode, hand.ai.target] = ['idle', null];
+    delete hand.ai.tend;
+    delete hand.errand;
+  }
   for (let i = 0; i < 20 * 150 && at(c.x, c.y) !== tileCode('furrow'); i++) {
+    free();
     run(sim, 1);
     sower ||= folk().some((e) => e.ai?.tend?.job === 'sow');
     seed ||= folk().some((e) => e.ai?.tend?.job === 'sow' && e.actor?.weapon === 'grain');

@@ -1,6 +1,6 @@
 // TOWN STORES: each city quarter has a real common store (a chest you can open and rob); sellers walk there and carry stock back in hand, crafters fetch what they work; unseen days are caught up; raids take, hunts and traders bring; prices follow scarcity.
 import { check, failures, find, run, visit, world } from './siteKit';
-import { CONTENT, isNight, thingDef, ticksPerHour } from '../src/content';
+import { CONTENT, harvest, isNight, thingDef, ticksPerHour } from '../src/content';
 import { crafterWork } from '../src/sim/rpg/crafting';
 import { rackWants, dearAt, foodIn, goodsOf, purseOf, storeNear, storesOf, shortage, takeFrom } from '../src/sim/stores';
 import { addItem, bagOf, countItem, removeItem, type Entity, type Group, type SimContext, countKind } from '../src/types';
@@ -68,10 +68,17 @@ if (v) {
   } else check('a seller of bread by a store', false);
   // Unseen days are caught up: racks filled, farmers' grain and bread in, food eaten.
   if (inn?.npc) inn.npc.stock = inn.npc.stock.filter((s) => s.id !== 'bread');
-  const grain0 = countItem(goods(), 'grain');
   later(1);
   check('days nobody saw: a bare rack is filled again from the store', !!inn && countItem(inn.npc?.stock ?? [], 'bread') > 0, `rack bread ${countItem(inn?.npc?.stock ?? [], 'bread')}`);
-  check('days nobody saw: farmers\' grain comes into the store', countItem(goodsOf(sim.state, CONTENT, id), 'grain') > grain0 || storesOf(sim.state, CONTENT, id).some((s) => countItem(s.stored ?? [], 'grain') > 0));
+  // Emptied of grain and bread, what a day later brings can only be the farmers' (the bakers may have baked it all by then).
+  const loaves = (): number => storesOf(sim.state, CONTENT, id).reduce((n, s) => n + countItem(s.stored ?? [], 'grain') + countItem(s.stored ?? [], 'bread'), 0);
+  for (const s of storesOf(sim.state, CONTENT, id)) if (s.stored) s.stored = s.stored.filter((x) => x.id !== 'grain' && x.id !== 'bread');
+  // (At harvest time: early in the year the fields have nothing to give.)
+  const today = sim.state.weather.day;
+  for (let d = 0; d < 24 && harvest(sim.state.weather) < 1; d++) sim.state.weather.day++;
+  later(1);
+  sim.state.weather.day = today;
+  check('days nobody saw: farmers\' grain comes into the store', loaves() > 0, `${loaves()} grain and bread`);
   // Hunters bring their game home.
   const venison0 = countItem(goodsOf(sim.state, CONTENT, id), 'venison');
   sim.state.queues.places.push({ place: id, what: 'stocked', by: 'Tam', goods: [{ id: 'venison', count: 3 }] });

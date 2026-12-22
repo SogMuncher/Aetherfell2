@@ -7,7 +7,9 @@ import { outFrom, pickFromView, throwFromBag, throwHeld, tookFrom } from './thro
 import { heave, lift, tow } from './carrying';
 import { crafterWork, startWork, touchBag, watchCrafters, work } from './crafting';
 import { noteTheft } from './placing';
-import { giverGone, questKill, questProgress } from '../quests';
+import { giverGone, questCount, questProgress } from '../quests';
+import { behind } from '../behind';
+import { routs } from '../routed';
 import { readWrit } from './reading';
 import { handlePiece } from './pieces';
 import { ride } from './riding';
@@ -120,13 +122,17 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
     }
   }
 
-  if (state.tick % 20 === 0) questProgress(ctx);
+  if (state.tick % 20 === 0) {
+    routs(ctx);
+    questProgress(ctx);
+  }
 
-  // Kills feed quests (Blade grows from the blows that led to them, sim/effects/guarding.ts); only a traveller's kill counts.
+  // Kills feed quests (Blade grows from the blows that led to them, sim/effects/guarding.ts); only what the party is behind counts.
   for (const k of state.queues.kills) {
     giverGone(ctx, k.victim);
-    if (state.entities.get(k.killer)?.player) questKill(ctx, k.def, state.entities.get(k.victim));
+    if (behind(ctx, k.killer)) questCount(ctx, k.def, k.victim, state.entities.get(k.victim)?.pos);
   }
+  for (const ev of ctx.heard) if (ev.type === 'beaten' && behind(ctx, ev.by)) questCount(ctx, ev.def, ev.entity, ev);
 };
 
 /**

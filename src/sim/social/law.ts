@@ -7,7 +7,7 @@ import { seenBy } from '../witness';
 import { ownerOf } from '../whose';
 
 type Spot = { x: number; y: number; z: number };
-import { deed, remember } from './news';
+import { byIt, deed, remember } from './news';
 
 /**
  * What is a place's is its own (`site` on a thing, sim/whose.ts for its fields and buildings): anyone not of that place
@@ -23,6 +23,7 @@ export function lawStep(ctx: SimContext): void {
   const { state, content } = ctx;
   const folk = content.rules.factions.folk;
   for (const k of state.queues.kills) {
+    if (k.burnt && !byIt(ctx, k)) continue;
     const v = state.entities.get(k.victim);
     if (v?.npc && v.faction === folk) wrong(ctx, k.killer, 'kill', v.npc.locationId, v, 0, v);
     else if (v && !v.actor && v.site !== undefined) wrong(ctx, k.killer, 'break', v.site, v, 0);

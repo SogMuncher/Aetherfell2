@@ -53,6 +53,8 @@ export interface EffectRequest {
   effects: readonly Effect[];
   /** Entity credited for kills and stagger on parry (null for the world itself). */
   source: number | null;
+  /** Heat from a fire: who lit it (no blow of theirs, but theirs to answer for). */
+  lit?: number;
   /** Where the force came from — pushes go away from here. */
   from: Vec2 | null;
   /** Bodies harm running on (`rules.conduct`) has already passed through: it never comes back to them. */

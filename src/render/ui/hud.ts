@@ -208,6 +208,7 @@ export class Hud {
     };
     const fell = e.player?.fell;
     if (fell) spot(fell.x, fell.y, '▼', fell.realm === state.realm ? 'Your bag' : 'Your bag (below)');
+    for (const w of e.player?.waiting ?? []) if (w.realm === state.realm) spot(w.x, w.y, '○', w.name);
     for (const q of state.quests) {
       if (q.state !== 'active') continue;
       const home = state.locations[q.targetLocation ?? -1];

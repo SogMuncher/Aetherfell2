@@ -22,8 +22,8 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
   const windSpeed = Math.hypot(w.wind.x, w.wind.y);
   const wux = windSpeed > 0 ? w.wind.x / windSpeed : 0;
   const wuy = windSpeed > 0 ? w.wind.y / windSpeed : 0;
-  const heatSpot = (x: number, y: number, z: number): void => {
-    state.queues.effects.push({ target: z === GROUND_Z ? { kind: 'tile', x, y } : { kind: 'cell', x, y, z }, effects: HEAT, source: null, from: null });
+  const heatSpot = (x: number, y: number, z: number, by?: number): void => {
+    state.queues.effects.push({ target: z === GROUND_Z ? { kind: 'tile', x, y } : { kind: 'cell', x, y, z }, effects: HEAT, source: null, from: null, ...(by !== undefined ? { lit: by } : {}) });
   };
 
   // Burning stuff — ground tiles and cells of the 3D layer alike: the same fuel, the same spread.
@@ -41,6 +41,10 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
   }
   const sleep2 = rule.sleep * rule.sleep;
   const burning = matter.burning();
+  if (state.lit && state.lit.size > burning.length) {
+    const on = new Set(burning);
+    for (const k of state.lit.keys()) if (!on.has(k)) state.lit.delete(k);
+  }
   for (const key of burning) {
     const { x, y, z } = unpackSpot(key);
     const ground = z === GROUND_Z;
@@ -104,7 +108,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       const along = flat > 0 ? (dx * wux + dy * wuy) / flat : 0;
       const windF = Math.max(0.12, 1 + along * windSpeed * 0.28);
       const p = (n.flammability * (SURFACES[n.floor]?.turn ? tinder : 1) + (nOil > 0 ? 0.9 : 0)) * rule.spread * heat * windF * w;
-      if (rng.chance(p)) heatSpot(nx, ny, nz);
+      if (rng.chance(p)) heatSpot(nx, ny, nz, state.lit?.get(key));
     });
     // Strong wind lifts burning motes far ahead of the fire front.
     if (fire > 120 && rng.chance(rule.spark.chance + windSpeed * rule.spark.wind)) {
@@ -118,6 +122,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
           z: at.z + 1.2,
           vel: { x: w.wind.x * 0.9 + rng.range(-1, 1), y: w.wind.y * 0.9 + rng.range(-1, 1) },
           vz: rng.range(2, 4.5),
+          ...(state.lit?.has(key) ? { litBy: state.lit.get(key) } : {}),
         });
       }
     }
@@ -138,10 +143,10 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       const cell = e.vz <= 0 ? matter.cellAt(e.pos.x, e.pos.y, e.z) : null;
       if (cell) {
         e.dead = true;
-        state.queues.effects.push({ target: { kind: 'cell', x: cell.x, y: cell.y, z: cell.z }, effects: m.onLand, source: null, from: null });
+        state.queues.effects.push({ target: { kind: 'cell', x: cell.x, y: cell.y, z: cell.z }, effects: m.onLand, source: null, from: null, ...(e.litBy !== undefined ? { lit: e.litBy } : {}) });
       } else if (e.z <= tiles.ground(e.pos.x, e.pos.y)) {
         e.dead = true;
-        state.queues.effects.push({ target: { kind: 'tile', x: e.pos.x, y: e.pos.y }, effects: m.onLand, source: null, from: null });
+        state.queues.effects.push({ target: { kind: 'tile', x: e.pos.x, y: e.pos.y }, effects: m.onLand, source: null, from: null, ...(e.litBy !== undefined ? { lit: e.litBy } : {}) });
       } else if (e.age > m.life) e.dead = true;
     }
     if (def.drips) drip(ctx, e, def.drips);

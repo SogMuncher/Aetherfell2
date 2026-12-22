@@ -1,6 +1,7 @@
 // Old scores talked out: someone with a score heard out face to face (give back, pay, fight it out, walk away, come along), and townsfolk asked to cover a traveller's tracks
 import type { DialogueOption, DialogueView, Entity, Score, ScoreMark, SimContext } from '../../types';
 import { addItem, bagOf, countItem, removeItem } from '../../types';
+import { postOptions } from './party';
 import { feelingOf, fillText, isFollower, itemDef, thingDef } from '../../content';
 import { heatOf, journal, know, placeBy, travellerNamed } from '../scoreMarks';
 import { regard } from './answers';
@@ -36,7 +37,7 @@ export function scoreOptions(ctx: SimContext, e: Entity, pl: Entity): DialogueOp
   const mine = s.with === pl.player?.name;
   const heat = heatOf(ctx, e, s);
   const opt = (arg: keyof typeof P.ask, w: Record<string, string | number> = {}): DialogueOption => ({ label: `${mine ? '' : fillText(P.friend, { who: s.with })}${fillText(P.ask[arg], w)}`, action: 'score', arg });
-  if (isFollower(ctx.content, e)) return e.npc ? [] : [opt('part')];
+  if (isFollower(ctx.content, e)) return e.npc ? [] : [...postOptions(ctx, e, pl), opt('part')];
   const out: DialogueOption[] = [];
   const lost = e.ai?.lost;
   if (lost && bagOf(pl).some((x) => same(x.id, lost))) out.push(opt('give', { item: itemDef(ctx.content, lost)?.name.toLowerCase() ?? '' }));

@@ -1,5 +1,5 @@
 // The shared context every system is handed each tick (world, queues, spawning, dropping, breaking), and the tick's end sweep
-import { type Entity, type ItemStack, type SimContext, type SimEvent, type SimState, type SpawnInit, TICK_DT, type ThingId, type Volume, type VolumeBrick, type VolumeBrickData, unpackKey } from '../types';
+import { type Entity, type LooseStack, type SimContext, type SimEvent, type SimState, type SpawnInit, TICK_DT, type ThingId, type Volume, type VolumeBrick, type VolumeBrickData, unpackKey } from '../types';
 import type { Matter, WorldTiles } from './world';
 import type { SpatialHash } from './physics';
 import type { Watchers } from './awake';
@@ -53,11 +53,11 @@ export function makeContext(h: ContextHost): SimContext {
     // With a seed the building comes out the same wherever and whenever it is raised.
     build: (def, site, seed) => buildStructure(def, state.volume, site, seed === undefined ? rng : makeRng({ rng: seed | 0 })),
     spawn,
-    dropItems: (x: number, y: number, z: number, items: readonly ItemStack[], site?: number): void => {
+    dropItems: (x: number, y: number, z: number, items: readonly LooseStack[], site?: number): void => {
       for (const s of items) {
         const a = rng.range(0, Math.PI * 2);
         const v = rng.range(1, 2.6);
-        spawn('looseItem', x, y, { z, prevZ: z, vz: rng.range(2.5, 4.5), vel: { x: Math.cos(a) * v, y: Math.sin(a) * v }, item: { id: s.id, count: s.count }, ...(site !== undefined ? { site } : {}) });
+        spawn('looseItem', x, y, { z, prevZ: z, vz: rng.range(2.5, 4.5), vel: { x: Math.cos(a) * v, y: Math.sin(a) * v }, item: { id: s.id, count: s.count }, ...(s.alight ? { alight: true as const, ...(s.litBy !== undefined ? { litBy: s.litBy } : {}) } : {}), ...(site !== undefined ? { site } : {}) });
       }
     },
     breakItem: (item, x, y, z, by, entity) => breakItem(ctx, item, x, y, z, by, entity),

@@ -3,7 +3,7 @@ import type { Entity, SpatialQuery } from '../../types';
 import { CONTENT } from '../../content';
 
 const CELL = 4;
-const lively = (e: Entity): boolean => !!e.actor || e.vel.x !== 0 || e.vel.y !== 0 || e.vz !== 0 || !!e.kb || e.heldBy !== null || e.thrownBy !== null || !!e.projectile || !!e.craft || e.stuck?.in !== undefined;
+const lively = (e: Entity): boolean => !!e.actor || e.vel.x !== 0 || e.vel.y !== 0 || e.vz !== 0 || !!e.kb || e.heldBy !== null || e.thrownBy !== null || !!e.projectile || !!e.craft || e.stuck?.in !== undefined || !!e.alight;
 const reacts = new Map<string, boolean>();
 /** Its kind does something by itself where it stands (content traits), so interactionSystem must look at it every step. */
 function reactsByItself(id: string): boolean {

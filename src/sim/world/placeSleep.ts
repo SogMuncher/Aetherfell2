@@ -52,7 +52,9 @@ export function catchUp(ctx: SimContext, e: Entity): void {
 /** Back into the live world at `at` (else where its routine has it now); false while the ground there is not in yet. */
 function wake(ctx: SimContext, e: Entity, at?: Vec2): boolean {
   const { state, tiles } = ctx;
-  const want = at ?? (e.npc && !e.errand ? e.npc.haunts[hauntNow(ctx.content, state, e)] : undefined);
+  // Told to wait: still where they were left.
+  if (!at && e.ai?.post && !tiles.loaded(e.pos.x, e.pos.y)) return false;
+  const want = at ?? (e.npc && !e.ai?.post && !e.errand ? e.npc.haunts[hauntNow(ctx.content, state, e)] : undefined);
   if (want && !tiles.loaded(want.x, want.y)) return false;
   // A spot on an errand's way is reckoned, not walked: they stand on the nearest open floor to it (in the deep, a hall).
   const spot = want && at && e.errand ? openFloorNear(tiles, want.x, want.y, 24) : want;

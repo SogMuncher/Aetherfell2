@@ -183,6 +183,11 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
       case 'soak':
       case 'chill':
         react(ctx, e, reactions[eff.type], eff.amount, scale, mat);
+        if (eff.type === 'heat') {
+          const who = r.source !== null ? (ctx.state.entities.get(r.source)?.thrownBy ?? r.source) : r.lit;
+          if (who === undefined) delete e.litBy;
+          else e.litBy = who;
+        }
         // Fire lights what is held; water or frost thrown, cast or struck at a body snuffs it (wading and rain reach the hands by touch rows).
         if (eff.type === 'heat' || r.source !== null) heldMeets(ctx, e, [eff], scale);
         break;

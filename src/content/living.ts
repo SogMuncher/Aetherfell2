@@ -186,6 +186,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
     doors: true,
     behaviours: [
       { do: 'panic' },
+      { do: 'light', spread: 14, below: 0.3, foe: 8, fumble: [300, 600] },
       { do: 'fleeFire', chance: 0.7, distance: 14 },
       { do: 'yield', below: 0.2, chance: 0.3, alone: 0.5, purse: 0.5, clear: 14, ticks: 200, grateful: 0.35 },
       { do: 'retreat', below: 0.2, distance: 16 },

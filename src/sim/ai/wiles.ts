@@ -1,4 +1,6 @@
 // Brain behaviours for living through a fight: mending (a healing draught from the bag, or rest), taking cover out of sight, luring a foe over a trap, giving up
+import { beaten, quit } from '../routed';
+import { alight } from '../heldReact';
 import { markScore } from '../scoreMarks';
 import type { BehaviourDef, Entity, Vec2 } from '../../types';
 import { bagOf, countItem, removeItem } from '../../types';
@@ -48,6 +50,8 @@ function head(s: Senses, to: Vec2, foe: Entity): true {
 export function mend(s: Senses, b: Def<'mend'>): boolean {
   const { me, ctx } = s;
   if (me.hp >= me.maxHp * b.below) return false;
+  // One that has had enough leaves the field before it rests (sim/routed.ts).
+  if (me.ai.beaten && !me.ai.yielded && me.ai.trek && Math.hypot(me.ai.trek.x - me.pos.x, me.ai.trek.y - me.pos.y) > 10) return false;
   const cure = me.actor.inventory.find((st) => itemDef(ctx.content, st.id)?.use?.some((f) => f.type === 'heal'));
   if (cure) {
     me.actor.wantUse = cure.id;
@@ -171,6 +175,7 @@ export function giveUp(s: Senses, b: Def<'yield'>): boolean {
     ai.defiant = true;
     if (to) sway(ctx.state.factions, ctx.content.rules.people.remember, me, to, b.grateful);
     if (to) markScore(ctx, me, to, ctx.content.scores.spared);
+    if (to) quit(ctx, me, to);
     return false;
   }
   if (me.hp >= me.maxHp * b.below) {
@@ -190,9 +195,16 @@ export function giveUp(s: Senses, b: Def<'yield'>): boolean {
   }
   const a = me.actor;
   const drop = [];
-  if (a.weapon) drop.push({ id: a.weapon, count: 1 });
+  if (a.weapon) drop.push({ id: a.weapon, count: 1, ...alight(ctx, me, a.weapon) });
   if (a.weapon) ai.lost = a.weapon;
   a.weapon = null;
+  // The torch was in hand and the weapon away: that goes down too.
+  if (ai.bears && a.sheathed) {
+    drop.push({ id: a.sheathed, count: 1 });
+    ai.lost = a.sheathed;
+    a.sheathed = null;
+  }
+  delete ai.bears;
   const coin = ctx.content.rules.currency;
   const purse = Math.floor(countItem(bagOf(me), coin) * b.purse);
   if (purse > 0 && removeItem(bagOf(me), coin, purse)) drop.push({ id: coin, count: purse });
@@ -201,5 +213,6 @@ export function giveUp(s: Senses, b: Def<'yield'>): boolean {
   a.wantGuard = false;
   a.crouch = true;
   ai.yielded = { at: tick, to: foe.e.id, last: tick };
+  beaten(ctx, me, foe.e.id, 'yielded');
   return go(s, 'idle', null);
 }

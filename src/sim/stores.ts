@@ -21,6 +21,7 @@ export function rackWants(c: Content, f: Entity): Map<ItemId, number> {
   const want = new Map<ItemId, number>();
   const role = f.npc ? c.roles[f.npc.role] : undefined;
   for (const s of role?.stock ?? []) want.set(s.id, (want.get(s.id) ?? 0) + s.count);
+  for (const id of role?.tools ?? []) if (itemDef(c, id)?.burns) want.set(id, (want.get(id) ?? 0) + 1);
   const mk = role?.trade?.make;
   for (const id of mk?.recipes ?? []) {
     for (const t of c.recipes[id]?.takes ?? []) {

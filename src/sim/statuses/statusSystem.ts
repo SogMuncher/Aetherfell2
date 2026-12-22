@@ -27,6 +27,7 @@ export const statusSystem: SimSystem = (ctx: SimContext) => {
           source: null,
           from: null,
           ...(ev.at === 'self' ? { ache: true as const } : {}),
+          ...(ev.at !== 'self' && e.litBy !== undefined ? { lit: e.litBy } : {}),
         });
       }
     }

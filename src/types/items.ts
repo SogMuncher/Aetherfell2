@@ -5,6 +5,12 @@ export interface ItemStack {
   count: number;
 }
 
+/** Stuff on its way to the ground; `alight`: a flame that goes on burning there (`litBy`: whose). */
+export interface LooseStack extends ItemStack {
+  alight?: true;
+  litBy?: number;
+}
+
 /** Inventory helpers shared by every system that touches items. */
 export function addItem(inv: ItemStack[], id: ItemId, count: number): void {
   const s = inv.find((x) => x.id === id);

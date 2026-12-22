@@ -256,6 +256,8 @@ export function speak(ctx: SimContext, e: Entity, moment: string, who?: Entity, 
   const { state, content } = ctx;
   const R = content.barkRules;
   if (e.player || e.dead || !e.ai || !moment) return false;
+  // Lying low with the party: not a word, unless it is a cry of pain.
+  if (e.actor?.crouch && !e.ai.yielded && moment !== 'hurt' && moment !== 'lowHealth') return false;
   if (!linesOf(ctx, e, moment, who, () => 0) || !heardBy(ctx, e)) return false;
   if (R.airtime.calm.some((c) => moment.startsWith(c)) && crowded(ctx, e)) return false;
   const b = barkOf(ctx, e.ai, e);

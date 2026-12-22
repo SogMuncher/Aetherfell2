@@ -1,7 +1,7 @@
 // What a creature notices when it stops to think, and the small moves every behaviour shares.
 import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Content, Creature, Entity, FactionId, SimContext, Vec2 } from '../../types';
 import { TICK_RATE, unpackSpot } from '../../types';
-import { bodyHeight, thingDef, wantOf } from '../../content';
+import { bodyHeight, isFollower, thingDef, wantOf } from '../../content';
 import { findPath } from './paths';
 import { lightOn } from '../lightAt';
 import { alarmOf, sightTo } from '../sight';
@@ -26,6 +26,8 @@ export interface Senses {
   /** Its brain's behaviours in the order it tries them (behaviours.ts `ways`). */
   ways: BehaviourDef[];
   night: boolean;
+  /** Lying low with the one it follows (or where told to): it leaves be any foe not yet after one of its own. */
+  quiet: boolean;
   /** Metres it can notice things right now. */
   range: number;
   /** Average direction to fire nearby, and how many burning spots it saw. */
@@ -113,7 +115,7 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
   seen.sort((a, b) => a.d - b.d);
   items.sort((a, b) => a.d - b.d);
   props.sort((a, b) => a.d - b.d);
-  return { ctx, me, brain, ways, night, range, fire, seen, items, props };
+  return { ctx, me, brain, ways, night, quiet: lyingLow(ctx, me), range, fire, seen, items, props };
 }
 
 // People whose likes were rolled before their kind learnt a new behaviour (a saved world) take their kind's for it, once.
@@ -189,9 +191,29 @@ export function runFrom(s: Senses, from: Entity, distance: number): true {
   return runAlong(s, s.me.pos.x - from.pos.x, s.me.pos.y - from.pos.y, distance);
 }
 
+/** The traveller a follower goes with: the nearest of its side. */
+export function leadOf(ctx: SimContext, me: Entity): Entity | undefined {
+  let lead: Entity | undefined;
+  let ld = Infinity;
+  for (const id of Object.values(ctx.state.players)) {
+    const p = ctx.state.entities.get(id);
+    const d = p && p.faction === me.faction ? Math.hypot(p.pos.x - me.pos.x, p.pos.y - me.pos.y) : Infinity;
+    if (p && d < ld) [lead, ld] = [p, d];
+  }
+  return lead;
+}
+
+function lyingLow(ctx: SimContext, me: Creature): boolean {
+  if (!isFollower(ctx.content, me)) return false;
+  return me.ai.post ? !!me.ai.post.low : !!leadOf(ctx, me)?.actor?.crouch;
+}
+
 export function isEnemy(s: Senses, o: Seen): boolean {
+  // One that has had enough and is leaving starts nothing (sim/routed.ts).
+  if (s.me.ai.beaten && !s.me.ai.yielded && !o.provoked) return false;
   // One who has given up the fight (behaviour `yield`) is no one's foe while it stays down.
   if (o.e.ai?.yielded) return false;
+  if (s.quiet && !(o.e.ai?.target != null && s.ctx.state.entities.get(o.e.ai.target)?.faction === s.me.faction)) return false;
   return o.provoked || (o.e.faction !== s.me.faction && o.feeling < s.brain.hate);
 }
 

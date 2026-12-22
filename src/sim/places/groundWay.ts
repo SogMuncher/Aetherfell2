@@ -95,6 +95,7 @@ function make(ctx: SimContext, b: Group): boolean {
   const writ = def.writ;
   const first = members(ctx, b)[0];
   if (writ && first) addItem(bagOf(first), `${writ}#${b.id}`, 1);
+  if (def.light && first) addItem(bagOf(first), def.light, 2);
   handOut(b, members(ctx, b));
   if (b.stage === 'there' && b.target !== undefined) dealAt(ctx, b, members(ctx, b), b.target, middle);
   return true;

@@ -169,6 +169,14 @@ export interface AiData {
   fed?: number;
   /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */
   yielded?: { at: number; to: number; last: number };
+  /** Told by the one they follow to wait (sim/social/party.ts): where, on which ship's deck, and whether lying low till the fight starts. */
+  post?: { x: number; y: number; z: number; craft?: number; low?: true };
+  /** Carries a light because it is dark (behaviour `light`), and until when it is fumbling for another. */
+  bears?: ItemId;
+  unlit?: number;
+  /** Running badly hurt from this one's side (sim/routed.ts); `beaten` once it gave up to someone or got clear: it has had enough. */
+  routed?: number;
+  beaten?: true;
   /** The weapon last struck from its hand or thrown down. */
   lost?: ItemId;
   /** How each traveller (by name) has hurt it: blows of each kind of harm, felt or watched for. */
@@ -273,6 +281,10 @@ export interface Entity {
   towedBy?: number;
   /** Who last threw it (credited for what it breaks). */
   thrownBy: number | null;
+  /** Who lit the fire that last heated it (credited if it burns to death, and for what it sets alight). */
+  litBy?: number;
+  /** A loose item still burning where it fell (sim/heldReact.ts). */
+  alight?: true;
   /** The launcher (a bow) that loosed it: that piece's own magic rides the shot alongside the shaft's. */
   sentBy?: ItemId;
   /** Lodged where it struck (an arrow in a wall, the ground or a body), pointing along `d` (unit, the way it flew). */

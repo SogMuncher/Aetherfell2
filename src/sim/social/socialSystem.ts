@@ -1,7 +1,7 @@
 import type { DialogueOption, DialogueView, Entity, SimContext, SimSystem } from '../../types';
 import { submenu } from './topics';
 import { moodWord, regard, reply } from './answers';
-import { handWords, partyChoice, partyOptions, payHands } from './party';
+import { handWords, partyChoice, partyOptions, postChoice, payHands } from './party';
 import { friendChoice, friendDeal, friendView } from './friendTrade';
 import { barter, tradeView } from './trade';
 import { visitDeals } from './visits';
@@ -189,6 +189,10 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       text = said;
       break;
     }
+    case 'wait':
+    case 'come':
+      ctx.emit({ type: 'say', speaker: npc.id, text: postChoice(ctx, npc, pl, opt.action) });
+      return null;
     case 'letThrough': {
       // They draw up the gate and leave it up a while (their `tendDoors` waits) so the party can pass.
       const d = barredNear(ctx, npc);

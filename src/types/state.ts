@@ -6,7 +6,7 @@ import type { Content, FactionId, ItemId, RealmId, ThingId } from './defs';
 import type { EffectRequest } from './effects';
 import type { SimEvent } from './events';
 import type { JournalEntry, Location, Quest, WeatherState } from './world';
-import type { ItemStack } from './items';
+import type { LooseStack } from './items';
 import type { MatterAccess } from './matter';
 import type { WorldCheats } from './cheats';
 import type { PassageRef, StructureDef, StructureReport, StructureSite, Volume } from './volume';
@@ -22,7 +22,7 @@ export interface SimQueues {
   /** `z`: the cell height of a door of the 3D layer (left out: the ground). */
   use: { player: number; tileX: number; tileY: number; z?: number; entity: number | null }[];
   /** Deaths with credit. Cleared at the end of the tick. */
-  kills: { killer: number; def: ThingId; victim: number }[];
+  kills: { killer: number; def: ThingId; victim: number; /** It burned in a fire `killer` lit (who may be far off by then). */ burnt?: true }[];
   /** A party taking a way into another realm (the sim loop swaps the realms after the systems have run). */
   /** `wiped`: carried off by a party wipe, so no way back is raised where they wake (they must find a real one). */
   /** `magic`: carried by a spell or scroll (no way back is raised; `z` set, they land on that very spot, even in the same realm). */
@@ -128,6 +128,8 @@ export interface SimState {
   groups?: Groups;
   /** The land realm's town records (sim/places), host only; absent until something happens at a place. */
   ledger?: Ledger;
+  /** Who is behind each burning spot (spot key -> who lit the fire it caught from). Never saved: a fire does not outlast its story by much. */
+  lit?: Map<number, number>;
   /** Fresh prints in soft ground that eyes and noses can read (sim/trails.ts): tile key -> the last one pressed there. Never saved: they fill in within `TRACKS.life`. */
   trails?: Map<number, TrailPrint>;
   /** Wild beasts left in each stretch of land (sim/herds.ts): key -> [count, tick it was last counted]; host only. */
@@ -180,7 +182,7 @@ export interface SimContext {
   spawn(thing: ThingId, x: number, y: number, init?: SpawnInit): Entity;
   /** Tumbles items out into the world as loose objects. */
   /** Spills items as loose things; `site` marks them a place's own (taking them is theft). */
-  dropItems(x: number, y: number, z: number, items: readonly ItemStack[], site?: number): void;
+  dropItems(x: number, y: number, z: number, items: readonly LooseStack[], site?: number): void;
   /** Breaks an item here: its `onBreak` burst lands on the spot and what it breaks into tumbles out (`by` caused it). */
   breakItem(item: ItemId, x: number, y: number, z: number, by: number | null, entity?: number): void;
   /** Raises a building from a recipe into the 3D layer. */
