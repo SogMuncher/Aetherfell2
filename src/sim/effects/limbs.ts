@@ -36,7 +36,7 @@ export function hurtLimb(ctx: SimContext, e: Entity, region: BodyRegionId, harm:
   const def = thingDef(ctx.content, e.def);
   const count = limbCount(ctx, def, region);
   const lost = e.severed?.[region] ?? 0;
-  if (!limb || lost >= count) return;
+  if (!limb || lost >= count || def.cherished) return;
   const most = Math.max(1, limb.share * e.maxHp);
   const taken = e.limbHarm?.[region] ?? 0;
   const over = taken + harm - most;

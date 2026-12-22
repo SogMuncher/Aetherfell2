@@ -43,6 +43,13 @@ export interface RoleDef {
   routine?: Routine;
   /** A child: no trade, no work, no jobs or errands; only talk. */
   young?: true;
+  /** Done with work for good (elders): no trade, no errands. */
+  old?: true;
+  /**
+   * How much more than others they know and tell: times as many deeds and town events kept in mind, how many of the nearest
+   * unfound places they can name, times as ready to strike up talk, and times as likely to talk of news.
+   */
+  knows?: { keep: number; places: number; talk: number; gossip: number };
   /** What they say when asked about themselves. */
   about?: string;
   /** The creature they are (content/creatures.ts); default 'villager'. Guards are armed and armoured. */
@@ -85,7 +92,7 @@ export interface TalkDef {
   noNews: readonly string[];
   /** People talking to each other (sim/social/chat.ts): see ChatRules. */
   /** What someone says of their own family when asked about themselves: {who} their other half, {list} names. */
-  family: Record<'wed' | 'court' | 'sweet' | 'due' | 'children' | 'child' | 'raised' | 'of' | 'orphan', string>;
+  family: Record<'wed' | 'court' | 'sweet' | 'due' | 'children' | 'child' | 'raised' | 'of' | 'orphan' | 'was', string>;
   together: ChatRules;
   /** Said when a menu of topics opens. */
   prompt: string;
