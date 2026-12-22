@@ -119,7 +119,7 @@ export const WONDER_LOOT: Record<LootId, LootDef> = {
 export const WONDER_ART: Record<ArtId, ArtDef> = {
   // A seed as big as a head, split and shining, still in its cradle of roots.
   treeHeart: {
-    ppm: 30,
+    ppm: 22,
     variants: 1,
     colors: { root: ['#4a3826'], husk: ['#6a4a2a'], glow: ['#d8ff7a'], leaf: ['#7ab03a'] },
     parts: [
@@ -131,27 +131,27 @@ export const WONDER_ART: Record<ArtId, ArtDef> = {
   },
   // An egg of white light in a cage of black iron.
   lampHeart: {
-    ppm: 30,
+    ppm: 22,
     variants: 1,
     colors: { iron: ['#24262e'], light: ['#f4fcff'], halo: ['#a8dcff'] },
     parts: [
       { shape: 'drum', align: true, size: [0.24, 0.07, 0], color: 'iron', surface: 'metal' },
       { shape: 'ball', align: true, size: [0.23, 0.33, 0.23], raise: 0.12, color: 'halo', surface: 'glow' },
       { shape: 'ball', align: true, size: [0.15, 0.22, 0.24], raise: 0.22, color: 'light', surface: 'glow' },
-      { shape: 'drum', align: true, count: 5, spread: 0.25, size: [0.018, 0.74, 0], raise: 0.05, color: 'iron', surface: 'metal' },
+      { shape: 'drum', align: true, count: 5, spread: 0.25, size: [0.028, 0.74, 0], raise: 0.05, color: 'iron', surface: 'metal' },
       { shape: 'cone', align: true, size: [0.26, 0.16, 0], raise: 0.78, color: 'iron', surface: 'metal' },
     ],
   },
   // Dark muscle, veins lit from inside.
   titanHeart: {
-    ppm: 30,
+    ppm: 22,
     variants: 1,
     colors: { flesh: ['#4a1216'], dark: ['#2a0a10'], vein: ['#ff4a22'] },
     parts: [
       { shape: 'ball', align: true, size: [0.3, 0.3, 0.26], color: 'flesh', surface: 'smooth' },
       { shape: 'ball', align: true, size: [0.2, 0.22, 0.2], offset: [-0.12, 0, 0], raise: 0.3, color: 'dark', surface: 'smooth' },
       { shape: 'drum', align: true, count: 3, spread: 0.12, size: [0.06, 0.22, 0], lean: [-30, 30], raise: 0.5, color: 'dark', surface: 'smooth' },
-      { shape: 'drum', align: true, count: 6, spread: 0.24, size: [0.014, 0.34, 0], lean: [-28, 28], raise: 0.12, color: 'vein', surface: 'glow' },
+      { shape: 'drum', align: true, count: 6, spread: 0.24, size: [0.024, 0.34, 0], lean: [-28, 28], raise: 0.12, color: 'vein', surface: 'glow' },
       { shape: 'ball', align: true, count: 4, spread: 0.2, size: [0.03, 0.05, 0], raise: 0.28, color: 'vein', surface: 'glow' },
     ],
   },

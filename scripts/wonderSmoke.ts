@@ -7,6 +7,8 @@ import { heartPull, heartWarmth } from '../src/sim/hearts';
 import { farBlocks, fillTile } from '../src/sim/massFill';
 import { MASS_TILE, type Ledge, type MassPlan, massPlan, onLedge } from '../src/sim/massPlan';
 import { serialize } from '../src/sim/persistence/persistence';
+import { FAR_FORM_STRIDE } from '../src/render/gpu/gpuFarForms';
+import { type Outline, outlineOf } from '../src/render/gpu/gpuWonderShade';
 import { shapeId } from '../src/content/shapes';
 import { type RareSpot, raresIn } from '../src/sim/world/rareSites';
 import { massSeed } from '../src/sim/world/siteMass';
@@ -62,6 +64,16 @@ for (const kind of ['lampTower', 'titan']) {
   }
   for (const k of far) high = Math.max(high, Number(k.split(',')[2]));
   check(`from afar the ${kind} is as tall as it is up close, and every far block of it is one that stands there`, Math.abs(high - top) <= g * 2 && held >= far.size * 0.97, `far top ${high}, real top ${top}, ${held} of ${far.size} far blocks met in ${blocks}`);
+}
+// The shadow it throws is its own outline: a tree's is widest in its crown, and thin once its leaves are gone.
+{
+  const def = CONTENT.structures.greatTree?.mass;
+  const blocks = def ? drain(farBlocks(planOf('greatTree', 5, { cx: 0, cy: 0 }), def)) : [];
+  const forms = new Float32Array(blocks.length * FAR_FORM_STRIDE);
+  blocks.forEach((b, i) => forms.set([b.x, b.y, b.w, b.d, b.z, b.h, b.h, b.live ? 2.75 : 2.5], i * FAR_FORM_STRIDE));
+  const [full, bare] = [outlineOf(forms, false), outlineOf(forms, true)];
+  const wide = (o: Outline | null, k: number): number => (o?.bands[k * 4 + 2] ?? 0) * (o?.bands[k * 4 + 3] ?? 0);
+  check('its long shadow has a crown on a trunk, and is bare once its heart is gone', wide(full, 5) > wide(full, 2) * 2 && wide(bare, 6) < wide(full, 6) * 0.7, `trunk ${wide(full, 2).toFixed(0)} m, crown ${wide(full, 5).toFixed(0)} m; ${wide(full, 6).toFixed(0)} -> ${wide(bare, 6).toFixed(0)}`);
 }
 function drain<T>(g: Generator<void, T>): T {
   for (;;) {
@@ -137,6 +149,10 @@ const face = (me: Entity, x: number, y: number): number => Math.atan2(y - me.pos
   // Saved, and shared with a friend.
   const back = Simulation.fromSave(serialize(state));
   check('the save knows where the heart is', JSON.stringify(back?.state.hearts) === JSON.stringify(state.hearts));
+  // A save writes only the parts of the 3D layer that changed since the last: what changed must be in the next one.
+  sim.state.volume.set(tx, ty, g + 40, shapeByte(shapeId('cube'), 0), tileCode('stone'));
+  const next = Simulation.fromSave(serialize(state));
+  check('a second save holds what changed since the first', next?.state.volume.worldTop(tx + 0.5, ty + 0.5) === g + 41, `${next?.state.volume.worldTop(tx + 0.5, ty + 0.5)} of ${g + 41}`);
   const friend = createState(55);
   const log = new SharedLogTracker().next(state);
   if (log) applySharedLog(friend, log);

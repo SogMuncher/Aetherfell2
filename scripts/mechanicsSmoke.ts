@@ -3,6 +3,7 @@
 import { Simulation, createState } from '../src/sim';
 import { CONTENT, aimAngle, dirAngle, dragAngle, dragLook, lookDrag, feelAt, handlingOf, rowAt, fillText, itemDef, thingDef, siteBaseName, spellFor, validateContent } from '../src/content';
 import { siteInRegion } from '../src/sim/world/sites';
+import { raresIn } from '../src/sim/world/rareSites';
 import { ITEM_FORMS, itemWorldSize, paintItem } from '../src/render/entities/itemArt';
 import type { Entity, InputSnapshot, SwingDir } from '../src/types';
 import { Tile, emptyInput } from '../src/types';
@@ -234,14 +235,15 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   // Every kind of place turns up somewhere, laid out from its definition, with a rumour that reads well.
   const seen = new Set<string>();
   let rumoursOk = true;
-  for (let ry = -16; ry <= 16; ry++) {
-    for (let rx = -16; rx <= 16; rx++) {
-      const s = siteInRegion(4242, rx, ry, () => 20);
-      if (!s) continue;
-      seen.add(s.kind);
-      const r = fillText(CONTENT.sites[s.kind]?.rumour ?? '', { name: s.name, base: siteBaseName(CONTENT, s.kind, s.name) });
-      if (r.includes('{') || r.includes('Ruins of')) rumoursOk = false;
-    }
+  // The rare ones stand kilometres apart, so those are looked up where they are.
+  const regions: [number, number][] = raresIn(4242, -20000, -20000, 20000, 20000, () => 20).map((s) => [s.rx, s.ry]);
+  for (let ry = -16; ry <= 16; ry++) for (let rx = -16; rx <= 16; rx++) regions.push([rx, ry]);
+  for (const [rx, ry] of regions) {
+    const s = siteInRegion(4242, rx, ry, () => 20);
+    if (!s) continue;
+    seen.add(s.kind);
+    const r = fillText(CONTENT.sites[s.kind]?.rumour ?? '', { name: s.name, base: siteBaseName(CONTENT, s.kind, s.name) });
+    if (r.includes('{') || r.includes('Ruins of')) rumoursOk = false;
   }
   check('every site kind appears from its share of regions', Object.keys(CONTENT.sites).every((k) => seen.has(k)), [...seen].join(', '));
   check('rumours fill in place names', rumoursOk);
