@@ -298,6 +298,8 @@ export interface ThingDef {
   portal?: { to: RealmId; text: string; walk?: number };
   /** Can hold a conversation. */
   talk?: boolean;
+  /** Nothing harms it and nobody takes it for a foe (children). */
+  spared?: true;
   /** Parts of the body that can wear armour (the same rules for people, travellers and anything else with arms and legs). */
   wears?: BodyRegionId[];
   /** How many limbs a body part has when not the usual (`limb.count`): four legs. */

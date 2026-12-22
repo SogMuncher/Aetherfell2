@@ -3,6 +3,7 @@ import type { Effect, Entity, ItemStack, RecipeDef, SimContext } from '../../typ
 import type { EnchantPlan } from '../../content';
 import { claimHome, noteTheft } from './placing';
 import { pulled } from './carrying';
+import { foodIn, isFood, roomIn, storeNear } from '../stores';
 import { leaveRaising, raiseStep } from './raising';
 import { GROUND_Z, addItem, bagOf, removeItem, ungraded } from '../../types';
 import { ticksPerHour, aName, craftAid, craftProblem, meanGrade, qualityWord, rankOdds, wouldTake, pieceOf, placesInWorld, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
@@ -202,7 +203,8 @@ export function work(ctx: SimContext, e: Entity): void {
   if (plan && typeof plan !== 'string' && bind(ctx, e, plan, misfireChance(content, r, e, plan.strength))) return;
   const piece = placesInWorld(r);
   const made = piece ? pieceOf(w.recipe) : madeItem(content, r, e, ctx.rng, r.grade ? aidFor(ctx, e, r, w.inputs ?? meanGrade(content, taken)).at : 0);
-  if (made) addItem(buyer && !buyer.dead ? bagOf(buyer) : e.npc ? e.npc.stock : bag, made, r.makes.count ?? 1);
+  // Bread baked for a short larder goes in the bag: food past their own is carried to the store by hand (sim/ai/chores.ts).
+  if (made) addItem(buyer && !buyer.dead ? bagOf(buyer) : e.npc && !(isFood(content, made) && larderShort(ctx, e)) ? e.npc.stock : bag, made, r.makes.count ?? 1);
   if (buyer?.player && made) ctx.emit({ type: 'notice', player: buyer.id, text: `${e.npc?.name ?? 'The crafter'} has finished your ${(itemDef(content, made)?.name ?? r.name).toLowerCase()}; it is in your pack.` });
   a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
   ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y });
@@ -242,11 +244,19 @@ export function crafterWork(ctx: SimContext, e: Entity): void {
   for (const id of mk.recipes) {
     const r = ctx.content.recipes[id];
     const o = r?.at ? stationNear(ctx, e, r.at) : undefined;
-    if (!r || (r.at && !o) || madeCount(ctx.content, rack, r, id) >= mk.keep) continue;
+    if (!r || (r.at && !o) || (madeCount(ctx.content, rack, r, id) >= mk.keep && !(r.makes.item && isFood(ctx.content, r.makes.item) && larderShort(ctx, e)))) continue;
     if (shortOf(ctx.content, rack, r)) continue;
     const inputs = meanGrade(ctx.content, takeInputs(ctx.content, rack, r));
     if (o) e.angle = Math.atan2(o.pos.y - e.pos.y, o.pos.x - e.pos.x);
     e.actor.working = { recipe: id, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp, inputs };
     return;
   }
+}
+
+/** Their place's nearest store has room for more food. */
+function larderShort(ctx: SimContext, e: Entity): boolean {
+  const { state, content } = ctx;
+  if (!e.npc || e.npc.realm) return false;
+  const s = storeNear(state, content, e.npc.locationId, e.pos.x, e.pos.y, true);
+  return !!s && foodIn(content, s.stored ?? []) < roomIn(content, s);
 }

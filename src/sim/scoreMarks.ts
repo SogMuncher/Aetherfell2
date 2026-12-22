@@ -28,7 +28,7 @@ export function travellerNamed(state: SimState, name: string): Entity | undefine
 /** Who can hold a score: anyone who speaks and goes their own way, wanderer or townsperson (not a traveller, not a hired hand). */
 export function holds(ctx: SimContext, e: Entity): boolean {
   const def = thingDef(ctx.content, e.def);
-  return !e.player && isCreature(e) && !!def.speech?.barks && (def.despawn !== undefined || e.npc?.seat !== undefined) && !isFollower(ctx.content, e);
+  return !e.player && !def.spared && isCreature(e) && !!def.speech?.barks && (def.despawn !== undefined || e.npc?.seat !== undefined) && !isFollower(ctx.content, e);
 }
 
 /** All that lies between them since it was last settled, for (below 0) or against the traveller. */

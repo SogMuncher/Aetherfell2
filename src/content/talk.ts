@@ -65,6 +65,11 @@ export const TALK: TalkDef = {
     kin: { ask: ['How is your family keeping?', 'Any word from your kin?', 'Your little ones well?'], good: ['All well, thank you for asking.', 'A letter came last week. All is well.', 'Growing like weeds.'], bad: ['I would rather not say.', 'We do not talk, these days.'] },
     ale: { ask: ['Is the tavern ale still sour?', 'Fancy a drink later?', 'Tried the new barrel yet?'], good: ['Better than it was! Just.', 'Twist my arm, then.', 'Twice. For the taste, mind.'], bad: ['I do not touch the stuff.', 'Not tonight. Early start.'] },
   },
+  family: {
+    wed: 'I am married to {who}.', court: '{who} and I are walking out together.', sweet: 'I have been seeing a bit of {who} lately.',
+    due: 'We have a little one on the way.', children: 'Our little ones are {list}.', child: 'Our little one is {list}.',
+    raised: '{list} is ours too, grown now.', of: 'My folks are {list}.', orphan: 'My folks are gone.',
+  },
   noNews: ['Nothing new, I am afraid.', 'Quiet days. Nothing to tell.', 'I have heard nothing worth repeating.', 'Not a whisper. Dull as ditchwater round here.', 'If anything happened, nobody told me.'],
   together: { chance: 0.04, company: 2, reach: 4, gap: 3, overhear: 10, turns: 2, topics: { rumour: 3, self: 1, need: 1, opinion: 1, chat: 1.5, trade: 1.5 }, while: ['', 'routine', 'wander', 'seek', 'avoid'], modes: ['idle', 'wander'] },
   prompt: 'What do you want to know?',

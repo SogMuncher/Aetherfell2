@@ -187,7 +187,14 @@
   only, saved with the land realm, never on the wire. A safe place gives an empty seat to a newcomer (`settle`: the seat
   goes back on `Location.dropped`, `Location.kin` gives them a new name). Folk tell its fresh events (`social/placeTalk.ts`,
   rumours) and greet by its mood (`talk.town`). Check: `placeSmoke.ts`.
-  Newcomers come faster the more seats stand empty (`settle.each`), slower below `settle.safety` (by how safe it feels, never shut out); a raid that goes badly far off is `repelled`.
+  Families' own news (`homely` rows: courting, wed, born, grown, passed) keeps only its last two in the log and is told after the town's troubles.
+- Families (`sim/families.ts`, `sim/kin.ts`, `types/families.ts`, `rules.family`; check `familySmoke`): `PlaceBook.kin[seat]` says who lives at a land place:
+  names, house, parents (`of`), day born, a bond (`fond`, 0..1, wed). Seats from `BORN` up are people born there. Founded with couples and children on the first visit
+  (`foundFamilies`); a family shares its last name (`familyName`), and a bride or groom takes the house's. `familyLife` (from `keepStores`, watched or not) runs courting, weddings, births,
+  growing up into a trade, orphans taken in and old age. Births follow how full the store is and need a free bed; hunger from missed meals kills, so numbers
+  follow the food (no cap; food trades only as many as the land feeds, `store.land` by role). In sight, bonds grow by real talks (`social/familyTalk.ts`), and
+  children walk with a parent and sweethearts with each other of an evening (`companion`, behaviour `follow`). Children are `spared`: nothing harms them. Dwellers below have no families.
+  Newcomers need an empty house, and come faster the more seats stand empty (`settle.each`), slower below `settle.safety` (by how safe it feels, never shut out); a raid that goes badly far off is `repelled`.
   Long world run (no player, many game days, a day-by-day record, story log and a healthy-world verdict):
   `node scripts/soakRun.mjs soakWorld <seed> <days> [hop] [out]` (`soakJudge.ts` is the list; `soakVerdict` re-judges a record).
 - Town stores (`sim/stores.ts`, `sim/places/placeGoods.ts`, `rules.places.goods`): a place's store is real chests, things with
@@ -197,7 +204,7 @@
   pick up what fell, haul their role's `yields` (and food past `goods.own` portions: bought off a traveller or the party) to the nearest store with one in hand, and fetch what their rack lacks
   (`rackWants`: role stock + recipe inputs) back to it in hand; hungry with nothing to eat they take a portion or two from the store (`feed`), and nobody sets out on an errand with an empty bag while the store has food (`errandBand.ts provisioned`). Townsfolk hunger by `needs.hunger.folk`, matched to `goods.eat`; crafters work only from the rack. Each store catches up only
   time nobody saw (`fed` gap over `unseen` hours, at most `most` days, its nearest folk; a place out of sight, folk asleep in
-  memory, a day at a time): yields in, makers' `trade.make` recipes (a baker's grain to bread) up to `keep` a day for what is short, `eat` a day, racks filled.
+  memory, a day at a time): yields in, makers' `trade.make` recipes (a baker's grain to bread) up to `keep` a day for what is short, each one's meals (`shareOut`: a missed one is hunger, and starving kills), racks filled.
   Notes move goods and silver in the stores themselves (asleep too): errand finds and trade goods in, raids `take` a share.
   A note made up close (`PlaceNote.byHand`) takes nothing by count: raiders really do it. Place raiders each make for a store
   or home chest (`raids.ts markOf`), walk on round a wall till they see it, kick in locked or barred doors (`breach`), and

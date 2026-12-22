@@ -26,11 +26,20 @@ const GIVEN: readonly string[] = [
   'Jory', 'Gwen', 'Rowan', 'Harald', 'Wendel', 'Esme',
 ];
 
+/** Families: a town's couples and their children share one. */
+const FAMILY: readonly string[] = [
+  'Barrow', 'Thatcher', 'Hollis', 'Pike', 'Marsh', 'Quill', 'Underhill', 'Croft', 'Weaver', 'Sallow', 'Penrose', 'Fletcher', 'Ashby', 'Goodwin',
+  'Tanner', 'Rusk', 'Lockwood', 'Byrd', 'Hearne', 'Osgood', 'Vance', 'Mallow', 'Cooper', 'Strand', 'Eastling', 'Nettle', 'Grieve', 'Wainwright',
+  'Dunmore', 'Yates', 'Fairlie', 'Hobson', 'Brackett', 'Tallis', 'Reeve', 'Copse', 'Larkin', 'Stoddard', 'Merrow', 'Finch', 'Islip', 'Drover',
+  'Kemble', 'Sexton', 'Whitlow', 'Appleby', 'Redfern', 'Gorse', 'Millward', 'Chandler', 'Oakes', 'Varley', 'Tiller',
+];
+
 /**
  * 'place' makes the {base} of a place name ("Ashford"); a site's own `name` patterns wrap it and may use its parts ({a}).
  * 'folk' names villagers; a site can name its folk by another style (`SiteDef.folk`).
  */
 export const NAME_STYLES: Readonly<Record<string, NameStyle>> = {
   place: { parts: { a: PLACE_FIRST, b: PLACE_LAST }, patterns: ['{a}{b}'] },
-  folk: { parts: { given: GIVEN }, patterns: ['{given}'] },
+  folk: { parts: { given: GIVEN, family: FAMILY }, patterns: ['{given} {family}'] },
+  given: { parts: { given: GIVEN }, patterns: ['{given}'] },
 };

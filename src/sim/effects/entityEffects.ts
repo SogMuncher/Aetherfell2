@@ -103,7 +103,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
     switch (eff.type) {
       case 'damage': {
         // God mode (a debug cheat) shrugs off every kind of harm.
-        if (!def.health || downed || e.player?.cheats?.god) break;
+        if (!def.health || def.spared || downed || e.player?.cheats?.god) break;
         hurt = true;
         const g = piece();
         const raw = eff.amount * scale * mult * (mat?.resist[eff.kind] ?? 1) * (g?.armour.resist[eff.kind] ?? 1) * statusWeakness(content, e.status, eff.kind);

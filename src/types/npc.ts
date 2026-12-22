@@ -16,6 +16,8 @@ export interface Chat {
   /** The small-talk subject, how the last answer went, and the goods asked for in a 'trade' turn. */
   subject?: string;
   kind?: string;
+  /** An answer in it went badly. */
+  sour?: true;
   deal?: { id: string; price: number };
   /** Begun while the crowd around had its say: talked through unheard (no bubbles, nothing overheard). */
   hushed?: boolean;
@@ -56,6 +58,8 @@ export interface NpcData {
   told?: string[];
   /** Their place in the place's list of folk (sim/world/worldPopulate.ts seatsOf): one remade from the seed takes it again. */
   seat?: number;
+  /** A child still growing: the tick it was born (its size follows). */
+  born?: number;
   stock: ItemStack[];
   /** Until this tick they leave the doors they keep open (someone asked them to let them through). */
   letThrough?: number;

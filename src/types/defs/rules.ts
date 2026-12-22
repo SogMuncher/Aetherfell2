@@ -1,5 +1,6 @@
 // Shapes of the world-wide rules (content/rules.ts): tuning not tied to one definition
 import type { GroupRules } from '../groups';
+import type { FamilyRules } from '../families';
 import type { AfterRules, LawRules, PlaceRules } from '../places';
 import type { DamageKind, Effect } from '../effects';
 import type { FactionId, ItemId, MaterialId, RuneId, SpellId, StatusId, ThingId } from './ids';
@@ -239,6 +240,7 @@ export interface RulesDef {
   travel: TravelRules;
   groups: GroupRules;
   places: PlaceRules;
+  family: FamilyRules;
   law: LawRules;
   after: AfterRules;
   gather: GatherRules;

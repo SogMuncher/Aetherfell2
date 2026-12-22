@@ -1,10 +1,11 @@
 // People talking to each other: one asks, the other answers through the same topics a traveller asks, aloud, so news spreads where you can hear it
 import type { Chat, DialogueOption, Entity, SimContext } from '../../types';
-import { feelingOf, fillText, itemDef, pickWeighted, seasonOf } from '../../content';
+import { feelingOf, fillText, isFollower, isYoung, itemDef, pickWeighted, seasonOf } from '../../content';
 import { crowded, dice, fresh, lineFor, nameOf, utter } from './barks';
 import { reply } from './answers';
 import { talks } from './news';
 import { folkBuy, folkDeal } from './trade';
+import { talkedWell } from './familyTalk';
 
 /**
  * Once a second a free talker (no foe, not busy with a traveller, doing one of `together.while`) may strike up talk with
@@ -38,7 +39,7 @@ export function chatStep(ctx: SimContext): void {
 }
 
 function free(ctx: SimContext, e: Entity): boolean {
-  return !!e.ai && !e.ai.chat && e.ai.target === null && talks(ctx, e) && ctx.content.talk.together.while.includes(e.ai.doing ?? '') && ctx.content.talk.together.modes.includes(e.ai.mode);
+  return !!e.ai && !e.ai.chat && e.ai.target === null && talks(ctx, e) && !isYoung(e) && (ctx.content.talk.together.while.includes(e.ai.doing ?? '') || (e.ai.doing === 'follow' && !isFollower(ctx.content, e))) && ctx.content.talk.together.modes.includes(e.ai.mode);
 }
 
 /** Plans distinct topics (weighted, by the leader's dice); each turn's asker fills in its own details when it comes. */
@@ -89,7 +90,10 @@ function step(ctx: SimContext, e: Entity, ch: Chat, busy: Set<number>): void {
   };
   if (s === 0) return void say(e, 'chat.hello', o, { who: nameOf(content, o) });
   if (s === 1) return void say(o, 'chat.helloBack', e, { who: nameOf(content, e) });
-  if (s === turns + 2) return void say(e, 'chat.bye', o);
+  if (s === turns + 2) {
+    talkedWell(ctx, e, o, !ch.sour);
+    return void say(e, 'chat.bye', o);
+  }
   if (s === turns + 3) return void say(o, 'chat.byeBack', e);
   if (s > turns + 3) return end(e, o);
   const turn = Math.floor((s - 2) / 3);
@@ -149,6 +153,7 @@ function answerOf(ctx: SimContext, ch: Chat, topic: string, asker: Entity, other
   const opt: DialogueOption = { label: topic, action: topic as DialogueOption['action'], arg: about ? String(about.id) : undefined };
   const said = reply(ctx, other, asker, opt, roll);
   ch.kind = said.kind;
+  if (said.kind === 'bad' && topic === 'chat') ch.sour = true;
   const small = topic === 'chat' ? content.talk.small[ch.subject ?? ''] : undefined;
   utter(ctx, other, small && (said.kind === 'good' || said.kind === 'bad') ? pick(small[said.kind]) : said.text);
   ch.heard = said.news ? said.news.doer : undefined;
