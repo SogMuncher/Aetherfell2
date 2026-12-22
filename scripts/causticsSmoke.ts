@@ -37,7 +37,7 @@ const far = at(10 + WATER_REACH + 1, 10);
 check(`past ${WATER_REACH} m from water nothing is near, and the height stays the ground`, far[1] === 0 && Math.abs(far[0] - 5.5) < 1e-6, `${far}`);
 check('frozen water throws no light net', at(5, 36)[1] === 0, `${at(5, 36)}`);
 const fs = lightFs(LIGHT_DEFAULT);
-check('the light pass adds caustic light in the open from every surface it lights, walls and 3D cells alike', fs.includes('causticLight(p, n, sd, sunVis)') && fs.includes('uniform float uCTime'));
+check('the light pass adds caustic light in the open from every surface it lights, walls and 3D cells alike', fs.includes('causticGain(p, n, sd, netAt, netRay)') && fs.includes('causticAt(p, netAt)') && fs.includes('uniform float uCTime'));
 
 // Cost on the real world round the player: the solid field's size, as each rebuild does it.
 const { sim, me } = world();

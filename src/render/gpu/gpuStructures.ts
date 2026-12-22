@@ -7,7 +7,7 @@ import type { MossRings } from './gpuMoss';
 import type { ReadonlyVolume, VolumeBrick, VolumeFrame } from '../../types';
 import { FINE_CELLS } from '../../types';
 import type { Env } from '../lighting';
-import { compile, frameView, loc, makeTexture, makeTextureArray, viewProj } from './glUtil';
+import { attrib, compile, frameView, loc, makeTexture, makeTextureArray, viewProj } from './glUtil';
 import type { GpuYear } from './gpuYear';
 import { bindStateLooks, packStates, STATE_LAYERS } from './gpuStates';
 import type { CamBasis } from './glUtil';
@@ -70,7 +70,7 @@ export class GpuStructures {
   scene: WebGLFramebuffer | null = null;
   private count = 0;
   private budget = 0;
-  private fresh = 0;
+  private fresh = 1;
   /** Bricks drawn in the last frame. */
   bricks = 0;
 
@@ -88,12 +88,12 @@ export class GpuStructures {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, INDICES, gl.STATIC_DRAW);
     this.inst = gl.createBuffer() as WebGLBuffer;
     gl.bindBuffer(gl.ARRAY_BUFFER, cb);
-    const aC = gl.getAttribLocation(this.prog, 'aCorner');
+    const aC = attrib(this.prog, 'aCorner');
     gl.enableVertexAttribArray(aC);
     gl.vertexAttribPointer(aC, 3, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.inst);
     for (const [i, name] of ['aB0', 'aB1', 'aB2'].entries()) {
-      const a = gl.getAttribLocation(this.prog, name);
+      const a = attrib(this.prog, name);
       gl.enableVertexAttribArray(a);
       gl.vertexAttribPointer(a, 4, gl.FLOAT, false, 48, i * 16);
       gl.vertexAttribDivisor(a, 1);
@@ -107,6 +107,11 @@ export class GpuStructures {
   }
 
   private moss: MossRings | null = null;
+
+  /** The last frame had room for every new brick near the eye. */
+  get settled(): boolean {
+    return this.fresh > 0;
+  }
 
   forget(): void {
     this.resident.clear();
@@ -214,7 +219,10 @@ export class GpuStructures {
   draw(vp: Float32Array, cam: CamBasis, w: number, h: number, time: number, eye: { x: number; y: number; z: number }, env: Env, vol: ReadonlyVolume, near: number, far: number, views: readonly VolumeFrame[], moss: MossRings): void {
     this.moss = moss;
     this.bricks = 0;
-    if (vol.bricks.size === 0) return;
+    if (vol.bricks.size === 0) {
+      this.fresh = 1;
+      return;
+    }
     const seen = new Set<number>();
     this.budget = GPU_STRUCT.uploadsPerFrame;
     this.fresh = GPU_STRUCT.freshPerFrame;
