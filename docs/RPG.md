@@ -93,7 +93,7 @@
 - `ecology/`: wildlife comes out of herds (`sim/herds.ts`, `state.herds`, saved): each `rules.herds.size` m stretch keeps a count per wild kind
   (`per` × the habitat's most at once, grows back in `regrow` days); spawns take from it (only where no traveller sees the spot,
   Wild spawns roll their own dice (hash of tick, habitat row, traveller), so a new beast row never shifts the world's shared dice.
-  else out at `herds.far`), wanderers going away give back, kills and far hunts (awayLife, errandScene quarry) thin it. Check `herdSmoke`.
+  else out at `herds.far`; a row with `water` where it is that deep, `fresh` for rivers and lakes), wanderers going away give back, kills and far hunts (awayLife, errandScene quarry) thin it. Check `herdSmoke`.
   Factions remember what the party did; `clear`: stays that far outside places with villagers.
   Flyers (`actor.fly`: speed, climb, cruise height, spacing, flock radius; `ai/flocking.ts`): behaviour `flock` steers boids
   each tick in mode 'fly' (keep apart, match, close in, one heading picked by the oldest bird up, height over ground,
