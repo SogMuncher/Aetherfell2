@@ -201,7 +201,7 @@ function walk(lose: boolean): number {
   const other = buildProblem('1a2b3c4d', '9f8e7d6c');
   check('another build is turned away with the reason', !!other && other.includes('9f8e7d6c') && other.includes('play.html'), String(other));
   check('an older game that does not say its build is turned away', !!buildProblem('1a2b3c4d', undefined));
-  check('the same build plays, and a dev build plays with anything', buildProblem('1a2b3c4d', '1a2b3c4d') === null && buildProblem('aetherfell-build-unset', '9f8e7d6c') === null && buildProblem('1a2b3c4d', 'aetherfell-build-unset') === null);
+  check('the same build plays, and a dev build plays with anything', buildProblem('1a2b3c4d', '1a2b3c4d') === null && buildProblem('no-grave-build-unset', '9f8e7d6c') === null && buildProblem('1a2b3c4d', 'no-grave-build-unset') === null);
   check('the hello and the refusal carry the build', isGuestMessage({ t: 'hello', name: 'A', build: '1a2b3c4d' }) && !isGuestMessage({ t: 'hello', name: 'A', build: 5 }) && isHostMessage({ t: 'refuse', build: '1a2b3c4d' }) && !isHostMessage({ t: 'refuse' }));
 }
 

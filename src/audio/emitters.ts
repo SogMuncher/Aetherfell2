@@ -67,7 +67,7 @@ interface Use {
 export class Emitters {
   private readonly slots: Slot[] = [];
   private readonly uses = new WeakMap<AudioNode, Use>();
-  /** Sounds dropped because every channel held something more important (console: aetherfellMusic.sounds()). */
+  /** Sounds dropped because every channel held something more important (console: gameMusic.sounds()). */
   dropped = 0;
   private followAt = 0;
 

@@ -1,10 +1,10 @@
 // Which build of the game this is, so a friend on another build is told so at the door instead of drifting out of step
 /** Written in by scripts/buildPlay.mjs (a hash of the game's own code, so the same code is the same build); dev and checks keep the stand-in. */
-export const BUILD: string = 'aetherfell-build-unset';
+export const BUILD: string = 'no-grave-build-unset';
 
 /** A build id from a real play.html (a dev server's or a check's stand-in matches anything). */
 export function knownBuild(b: string | undefined): b is string {
-  return typeof b === 'string' && !b.startsWith('aetherfell-build-');
+  return typeof b === 'string' && !b.startsWith('no-grave-build-');
 }
 
 /** Why two builds cannot play together, in plain words, or null when they can. `theirs` undefined: an older game that does not say. */

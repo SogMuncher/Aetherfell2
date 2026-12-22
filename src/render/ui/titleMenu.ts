@@ -38,7 +38,7 @@ export function buildTitleMenu(menuEl: HTMLElement, slots: readonly (string | nu
   const hasSave = slots[picked - 1] != null;
   const slotRow = slots.map((s, i) => `<button data-slot="${i + 1}" class="${i + 1 === picked ? 'on' : ''}">${i + 1}: ${esc(s ?? 'empty')}</button>`).join('');
   menuEl.innerHTML = `
-    <h1>Aetherfell</h1><div class="sub">— the second journey —</div>
+    <h1>No Grave but the Road</h1><div class="sub">— the second journey —</div>
     <div class="row">Name <input id="af-name" maxlength="16" value="${esc(localStorage.getItem('aetherfell2.name') ?? 'Wanderer')}"></div>
     <div class="row">World ${slotRow}</div>
     <div class="row"><button data-a="solo">New journey</button>${hasSave ? '<button data-a="continue">Continue</button>' : ''}<button data-a="host">Host co-op</button><button data-settings>Settings</button></div>
