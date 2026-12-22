@@ -4,7 +4,7 @@ import { CONTENT, motionOf, thingDef } from '../../content';
 import { rhash } from '../color';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { viewBand } from './bodyPaint';
-import { ArtBank, BODY_STEPS, MOVE_FRAMES, artVariants, assemble, poseFrames, variantSeed, type Pose } from './assembler';
+import { ArtBank, BODY_STEPS, MOVE_FRAMES, artVariants, NOT_YET, assemble, poseFrames, variantSeed, type Pose } from './assembler';
 import { movingLegFrames } from './posing';
 import { airFor, bodyCues, postureFor, postureFrame, type CueWorld } from './bodyCues';
 import { artColours, artFeatures } from './artGrow';
@@ -217,7 +217,7 @@ export class ArtSprites {
         for (let i = 0; i < BANKS / 4; i++) this.banks.delete(old[i]?.[0] ?? '');
       }
       const asm = assemble(id, def, tr.variant, dress);
-      held = { bank: new ArtBank(this.detail === 1 ? asm : { ...asm, ppm: asm.ppm * this.detail }, hand, itemCard, !thingDef(CONTENT, e.def).craft, this.scene), used: time };
+      held = { bank: new ArtBank(this.detail === 1 ? asm : { ...asm, ppm: asm.ppm * this.detail }, hand, itemCard, !thingDef(CONTENT, e.def).craft, this.scene, this.scene), used: time };
       this.banks.set(bkey, held);
     }
     held.used = time;
@@ -227,7 +227,7 @@ export class ArtSprites {
     // Frozen solid (a `still` status): the picture holds exactly as it was.
     let still = false;
     for (const id in e.status) if ((e.status[id] ?? 0) > 0 && CONTENT.statuses[id]?.still) still = true;
-    if (still && tr.held) return tr.held;
+    if (still && tr.held && tr.held.sprite !== NOT_YET) return tr.held;
     const speed = Math.hypot(e.vel.x, e.vel.y);
     const td = thingDef(CONTENT, e.def);
     let turned: ReturnType<typeof turnBody>[1] | undefined;

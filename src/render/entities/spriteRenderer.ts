@@ -10,7 +10,7 @@ import { itemSprite, missingSprite } from './sprites';
 import type { Sprite } from './sprites';
 import { flightStrip } from './flightStrip';
 import { ArtSprites } from './artSprites';
-import { artPaintBudget } from './assembler';
+import { NOT_YET, artPaintBudget, artPaintNear } from './assembler';
 import { GPU_STRUCT } from '../gpu/gpuStructures';
 import type { Hidden } from '../gpu/gpuHiZ';
 import type { CueWorld } from './bodyCues';
@@ -260,6 +260,7 @@ export class SpriteRenderer {
     const artId = def.sprite === null ? undefined : stateArt(def, e, def.sprite, this.spun(state, e, def, time));
     const art = artId !== undefined ? CONTENT.art[artId] : undefined;
     if (art && artId !== undefined) {
+      artPaintNear(d);
       const c = this.art.pick(e, artId, art, p, time, world);
       s = c.sprite;
       scale = c.scale;
@@ -273,7 +274,7 @@ export class SpriteRenderer {
       facing = !e.item && (Math.abs(vr) > 0.1 ? vr < 0 : Math.cos(e.angle) * rx + Math.sin(e.angle) * ry < 0);
       if (e.player && (e.player.downed > 0 || e.player.rest)) sink = 0.6;
     }
-    if (!s) return;
+    if (!s || s === NOT_YET) return;
     const flash = hitFlash.get(e.id) ?? 0;
     // Glowing statuses (burning) make the sprite glow; the others tint it.
     let tint: { r: number; g: number; b: number } | null = null;

@@ -6,7 +6,7 @@ import { rhash } from '../color';
 import { missingSprite } from '../entities/sprites';
 import type { Sprite } from '../entities/sprites';
 import type { DrawnBody } from '../vfx/crumble';
-import { ArtBank, artVariants, assemble, thinned } from '../entities/assembler';
+import { ArtBank, artVariants, NOT_YET, artPaintNear, assemble, thinned } from '../entities/assembler';
 import { viewBand } from '../entities/bodyPaint';
 import { artColours } from '../entities/artGrow';
 import { type FloraYear, yearLook, yearStep } from './floraYear';
@@ -93,8 +93,8 @@ export class TileBillboards {
     let b = this.banks.get(key);
     if (!b) {
       const asm = assemble(formId, form, variant);
-      const whole = new ArtBank(asm, this.hand, undefined, true);
-      b = keep ? new ArtBank(thinned(asm, keep), this.hand, undefined, true) : whole;
+      const whole = new ArtBank(asm, this.hand, undefined, true, true, true);
+      b = keep ? new ArtBank(thinned(asm, keep), this.hand, undefined, true, true, true) : whole;
       this.banks.set(key, b);
       if (!this.ranges.has(formId)) this.ranges.set(formId, rangeFor(whole.top));
     }
@@ -153,7 +153,7 @@ export class TileBillboards {
         const jy = (rhash(x, y, 2) - 0.5) * 0.4;
         const form = CONTENT.art[info.sprite];
         let variant = 0;
-        let sprite: Sprite | undefined;
+        let sprite: Sprite = NOT_YET;
         let scale = 1;
         let colours: Uint32Array | null = null;
         if (form) {
@@ -163,7 +163,7 @@ export class TileBillboards {
         } else sprite = missingSprite();
         // Each one a touch warmer, cooler, lighter or darker than its neighbours.
         const tint = { r: 255 - rhash(x, y, 6) * 26, g: 255 - rhash(x, y, 7) * 18, b: 255 - rhash(x, y, 8) * 30 };
-        const it: TileBillboard = { kind: c.kind[idx] ?? 0, x: x + 0.5 + jx, y: y + 0.5 + jy, z: tiles.ground(x + 0.5, y + 0.5), sprite: sprite ?? missingSprite(), scale, chunk: c, idx, bank: null, yaw: rhash(x, y, 5) * Math.PI * 2, colours, own: colours, variant, snow: 0, tint, range: FLORA_RANGE, sway: info.sway ?? 0, band: -1, shown: -1 };
+        const it: TileBillboard = { kind: c.kind[idx] ?? 0, x: x + 0.5 + jx, y: y + 0.5 + jy, z: tiles.ground(x + 0.5, y + 0.5), sprite, scale, chunk: c, idx, bank: null, yaw: rhash(x, y, 5) * Math.PI * 2, colours, own: colours, variant, snow: 0, tint, range: FLORA_RANGE, sway: info.sway ?? 0, band: -1, shown: -1 };
         const old = prev?.get(idx);
         items.push(old && old.kind === it.kind ? Object.assign(old, it) : it);
       }
@@ -232,10 +232,14 @@ export class TileBillboards {
             }
             const shown = side * 8 + band;
             if (shown !== t.shown) {
-              t.sprite = t.bank.sprite('idle', 0, side, 0, band);
+              artPaintNear(d);
+              // As the year turns it to other pictures, the last one stays until the new is painted.
+              const made = t.bank.sprite('idle', 0, side, 0, band);
+              if (made !== NOT_YET) t.sprite = made;
               t.shown = t.bank.stoodIn ? -1 : shown;
             }
           }
+          if (t.sprite === NOT_YET) continue;
           fn(t, fade, (t.chunk.fire[t.idx] ?? 0) > 0);
         }
       }

@@ -3,10 +3,10 @@
  * Asks are keyed (asking again only updates how soon it is wanted) and can be dropped. Each core takes one job at a
  * time, the most wanted of its own lane: jobs in the same `LANE_SPAN` square go to the same core, which then already
  * holds that area's land (ways, city plans), so no work is done twice and nothing but requests and finished arrays
- * crosses between cores. Results are handed out in `pump` (once a frame), never in the middle of drawing.
+ * crosses between cores. Quick jobs (`QUICK`) have no lane: the freest core takes them at once, a few at a time, beside its long job. Results are handed out in `pump` (once a frame), never in the middle of drawing.
  * Without workers (none allowed, or every one failed) the same jobs run here as generators inside `pump`'s budget.
  */
-import { type JobArgs, type JobKind, type JobReply, type JobResult, startJob } from './jobKinds';
+import { QUICK, type JobArgs, type JobKind, type JobReply, type JobResult, startJob } from './jobKinds';
 
 export { LANE_SPAN, laneOf } from './lanes';
 
@@ -29,7 +29,12 @@ interface Ask {
 interface Core {
   w: Worker;
   busy: boolean;
+  /** Quick jobs it has been handed and not answered. */
+  quick: number;
 }
+
+/** Quick jobs a core holds at once: one being done and one to go on with. */
+const QUICK_EACH = 2;
 
 export class JobPool {
   private readonly waiting = new Map<string, Ask>();
@@ -46,7 +51,7 @@ export class JobPool {
     if (!make) return;
     try {
       for (let i = 0; i < count; i++) {
-        const c: Core = { w: make(), busy: false };
+        const c: Core = { w: make(), busy: false, quick: 0 };
         c.w.onmessage = (e: MessageEvent<JobReply>) => this.reply(c, e.data);
         c.w.onerror = (e) => (e.preventDefault(), this.lose(c));
         this.cores.push(c);
@@ -65,7 +70,10 @@ export class JobPool {
   ask<K extends JobKind>(kind: K, key: string, args: JobArgs<K>, prio: number, lane: number, done: (r: JobResult<K>) => void): void {
     const a = this.waiting.get(key);
     if (a) a.prio = prio;
-    else if (!this.runningKeys.has(key) && !this.readyKeys.has(key)) this.waiting.set(key, { kind, args, prio, lane, done: done as (r: unknown) => void });
+    else if (!this.runningKeys.has(key) && !this.readyKeys.has(key)) {
+      this.waiting.set(key, { kind, args, prio, lane, done: done as (r: unknown) => void });
+      if (QUICK.has(kind) && this.cores.length) this.feedQuick();
+    }
   }
 
   /** Not wanted any more: forgotten if waiting, its result thrown away if running. */
@@ -127,23 +135,40 @@ export class JobPool {
 
   /** Gives an idle core the most wanted job of its lane. */
   private feed(c: Core): void {
+    this.feedQuick();
     if (c.busy) return;
     const i = this.cores.indexOf(c);
     const n = this.cores.length;
-    const best = this.best((a) => a.lane % n === i);
+    const best = this.best((a) => !QUICK.has(a.kind) && a.lane % n === i);
     if (!best) return;
-    const [key, a] = best;
+    c.busy = true;
+    this.hand(c, ...best);
+  }
+
+  /** Hands out the most wanted quick jobs while a core has room for one. */
+  private feedQuick(): void {
+    for (;;) {
+      const c = this.cores.reduce((a, b) => (b.quick < a.quick || (b.quick === a.quick && a.busy && !b.busy) ? b : a), this.cores[0]!);
+      if (!c || c.quick >= QUICK_EACH) return;
+      const best = this.best((a) => QUICK.has(a.kind));
+      if (!best) return;
+      c.quick++;
+      this.hand(c, ...best);
+    }
+  }
+
+  private hand(c: Core, key: string, a: Ask): void {
     this.waiting.delete(key);
     const id = this.nextId++;
     this.running.set(id, { key, ask: a, core: c });
     this.runningKeys.set(key, id);
-    c.busy = true;
     c.w.postMessage({ id, kind: a.kind, args: a.args });
   }
 
   private reply(c: Core, m: JobReply): void {
-    c.busy = false;
     const r = this.running.get(m.id);
+    if (r && QUICK.has(r.ask.kind)) c.quick--;
+    else c.busy = false;
     this.running.delete(m.id);
     if (r && this.runningKeys.get(r.key) === m.id) this.runningKeys.delete(r.key);
     if (r && m.error === undefined) {

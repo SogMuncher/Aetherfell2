@@ -1,11 +1,13 @@
 // The one sprite assembler: builds any art recipe (creature, tree, prop), poses it and paints it from 8 sides, on demand
 import type { ArtDef, ArtId, DressDef } from '../../types';
-import { LOW_VIEW, lowViewLean, paintSolids } from './bodyPaint';
-import type { CardSource } from './paintFinish';
-import { artColours, buildArt, type Built, type Solid } from './artGrow';
+import type { JobPool } from '../../jobs/jobPool';
+import { LOW_VIEW, lowViewLean } from './bodyPaint';
+import { type PaintArgs, type Room, flowsInAir, paintArt, roomFor } from './paintJob';
+import type { CardPic, CardSource } from './paintFinish';
+import { artColours, buildArt, type Built } from './artGrow';
 import type { Sprite } from './sprites';
 import { rhash } from '../color';
-import { AIR_EXTREMES, extent, poseFrames, poseSolids, type Pose } from './posing';
+import { poseFrames, poseSolids, type Pose } from './posing';
 
 export { MOVE_FRAMES, poseFrames, poseSolids, solidBox, type Pose } from './posing';
 
@@ -70,22 +72,6 @@ export function thinned(asm: Assembled, keep: readonly number[]): Assembled {
   return { ...asm, solids };
 }
 
-/** Room a set of poses needs: radius around the foot and height. */
-function bounds(sets: readonly Solid[][]): { radius: number; top: number } {
-  let radius = 0.1;
-  let top = 0.1;
-  for (const set of sets) {
-    for (const s of set) {
-      const [of, hf] = extent(s, 0);
-      const [ou, hu] = extent(s, 1);
-      const [os, hs] = extent(s, 2);
-      radius = Math.max(radius, Math.hypot(Math.abs(s.c[0] + of) + hf, Math.abs(s.c[2] + os) + hs));
-      top = Math.max(top, s.c[1] + ou + hu);
-    }
-  }
-  return { radius, top };
-}
-
 /** Time (ms, from performance.now) until which painting new pictures is allowed this frame. */
 let budgetEnd = Infinity;
 /** Sets how long this frame may spend painting pictures it has not drawn before. */
@@ -93,16 +79,36 @@ export function artPaintBudget(ms: number): void {
   budgetEnd = performance.now() + ms;
 }
 
+/** Other cores to paint on (none: every picture is painted here). */
+let cores: Pick<JobPool, 'ask' | 'workers'> | null = null;
+export function artPaintOn(pool: Pick<JobPool, 'ask' | 'workers'> | null): void {
+  cores = pool;
+}
+/** How far (m) the thing whose picture is asked for next stands: the nearest is painted first. */
+let nearness = 0;
+export function artPaintNear(d: number): void {
+  nearness = d;
+}
+/** A picture another core has not brought after this long (ms) is painted here. */
+const LATE = 250;
+let banksMade = 0;
+/** Stands for a picture still being painted, of a thing never drawn before: draw nothing yet. */
+export const NOT_YET: Sprite = { w: 1, h: 1, px: new Uint32Array(1), worldW: 0, worldH: 0 };
+
 /**
  * Every picture of one individual, painted the first time it is needed. Frames of a pose share one
  * canvas size so the body does not jump. When the frame's painting budget is spent, an already
- * painted moment seen from the same side stands in (never another side: it would face the wrong way).
+ * painted moment seen from the same side stands in (never another side: it would face the wrong way). With `later`,
+ * pictures are painted on other cores and come a frame or two on: until then the nearest thing painted stands in, or NOT_YET.
  */
 export class ArtBank {
   private pics = new Map<string, Sprite>();
   /** Pictures painted from each side: stand-ins when time runs out. */
   private sides: Sprite[][] = [];
-  private room = new Map<Pose, { radius: number; top: number }>();
+  /** When each picture being painted elsewhere was asked for. */
+  private readonly asked = new Map<string, number>();
+  private readonly id = banksMade++;
+  private room = new Map<Pose, Room>();
   /** Has cloth or hair the air moves: only then is the air part of a picture. */
   private readonly flows: boolean;
   readonly nviews: number;
@@ -115,11 +121,12 @@ export class ArtBank {
     grounded = false,
     /** Pictures lit by the scene (paintSolids `scene`): facing kept, no painted key light. The UI's figures pass false. */
     private readonly scene = true,
+    private readonly later = false,
   ) {
     this.banded = grounded && !asm.def.gait;
     this.nviews = artViews(asm.def, this.banded);
     this.bands = this.banded ? Math.max(1, Math.min(LOW_VIEW.bands.length, Math.round(asm.def.above ?? LOW_VIEW.bands.length))) : 1;
-    this.flows = !!asm.def.gait && asm.joints.some((j) => j.part.flow);
+    this.flows = flowsInAir(asm);
     this.fine = !!asm.def.gait && this.nviews > 1;
     this.lean = grounded ? lowViewLean(asm.def, poseSolids(asm, 'idle', 0)) : 0;
   }
@@ -144,23 +151,9 @@ export class ArtBank {
     return this.roomOf('idle').top;
   }
 
-  private roomOf(pose: Pose): { radius: number; top: number } {
+  private roomOf(pose: Pose): Room {
     let room = this.room.get(pose);
-    const star = pose.indexOf('*');
-    if (!room && star > 0 && !pose.includes('+')) {
-      // A blow over legs reaches as far as the legs' pose and the blow's do (a little spare for the two together):
-      // its many pictures need not all be posed just to size its canvas.
-      const legs = this.roomOf(pose.slice(0, star));
-      const blow = this.roomOf(pose.slice(star + 1));
-      room = { radius: Math.max(legs.radius, blow.radius) * 1.05, top: Math.max(legs.top, blow.top) * 1.05 };
-      this.room.set(pose, room);
-    }
-    if (!room) {
-      const sets: Solid[][] = [];
-      for (let i = 0; i < poseFrames(this.asm.def, pose); i++) for (const air of this.flows ? AIR_EXTREMES : [0]) sets.push(poseSolids(this.asm, pose, i, air));
-      room = bounds(sets);
-      this.room.set(pose, room);
-    }
+    if (!room) this.room.set(pose, (room = roomFor(this.asm, pose)));
     return room;
   }
 
@@ -181,29 +174,68 @@ export class ArtBank {
     this.stoodIn = false;
     if (hit) return hit;
     const side = Math.round(d * k);
-    if (performance.now() > budgetEnd) {
+    const now = performance.now();
+    const spent = now > budgetEnd;
+    const away = this.later && !!cores?.workers;
+    if (away && !spent && !this.asked.has(key)) {
+      this.asked.set(key, now);
+      const args = this.paintArgs(pose, f, a, d, lean, twist);
+      cores?.ask('paint', `paint${this.id}|${key}`, args, nearness, 0, (made) => this.keep(key, side, pose, made));
+    }
+    if (spent || (away && now - (this.asked.get(key) ?? now) < LATE)) {
       this.stoodIn = true;
-      // Out of time: stand in with a picture that FACES THE SAME WAY (this moment untwisted, a half side's whole side
-      // beside it, another moment of this pose, then of any pose), so it never turns sideways; one side it was never
-      // drawn from is painted anyway.
-      const plain = tk ? this.pics.get(`${pose}|${a}|${f}|${d}|${lean}|`) : undefined;
-      if (plain) return plain;
-      if (d % 1) {
-        const whole = this.pics.get(`${pose}|${a}|${f}|${Math.floor(d)}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${f}|${Math.ceil(d) % n}|${lean}|${tk}`);
-        if (whole) return whole;
-      }
-      for (let j = 1; j < nf; j++) {
-        const near = this.pics.get(`${pose}|${a}|${(f + j) % nf}|${d}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${(f + j) % nf}|${d}|${lean}|`);
-        if (near) return near;
-      }
-      const drawn = this.sides[side] ?? (d % 1 ? this.sides[side - 1] ?? this.sides[(side + 1) % (n * k)] : undefined);
-      if (drawn?.length) return drawn[drawn.length - 1]!;
+      const s = this.standIn(pose, a, f, d, lean, tk, nf, side) ?? (away ? this.nearestSide(side) ?? NOT_YET : undefined);
+      if (s) return s;
     }
     this.stoodIn = false;
-    const room = this.roomOf(pose);
-    const s = paintSolids(poseSolids(this.asm, pose, f, a, twist), this.asm.ppm, (d / n) * Math.PI * 2, this.hand, room.radius, room.top, this.cards, lean, this.scene);
+    return this.keep(key, side, pose, paintArt({ ...this.paintArgs(pose, f, a, d, lean, twist), room: this.roomOf(pose) }));
+  }
+
+  private keep(key: string, side: number, pose: Pose, { sprite: s, room }: { sprite: Sprite; room: Room }): Sprite {
+    this.asked.delete(key);
+    if (!this.room.has(pose)) this.room.set(pose, room);
+    const had = this.pics.get(key);
+    if (had) return had;
     this.pics.set(key, s);
     (this.sides[side] ??= []).push(s);
     return s;
+  }
+
+  private paintArgs(pose: Pose, f: number, a: number, d: number, lean: number, twist?: Readonly<Record<string, number>>): PaintArgs {
+    const cards: Record<string, CardPic | undefined> = {};
+    if (this.cards) for (const s of this.asm.solids) if (s.card) cards[s.card] = this.cards(s.card, this.asm.ppm);
+    const { solids, joints, def, ppm } = this.asm;
+    const room = this.room.get(pose);
+    return { asm: { solids, joints, def, ppm }, pose, frame: f, air: a, ...(twist ? { twist } : {}), ...(room ? { room } : {}), psi: (d / this.nviews) * Math.PI * 2, hand: this.hand, lean, scene: this.scene, cards };
+  }
+
+  /**
+   * A picture that FACES THE SAME WAY (this moment untwisted, a half side's whole side beside it, another moment of this
+   * pose, then of any pose), so it never turns sideways; one side it was never drawn from has none.
+   */
+  private standIn(pose: Pose, a: number, f: number, d: number, lean: number, tk: string, nf: number, side: number): Sprite | undefined {
+    const n = this.nviews;
+    const plain = tk ? this.pics.get(`${pose}|${a}|${f}|${d}|${lean}|`) : undefined;
+    if (plain) return plain;
+    if (d % 1) {
+      const whole = this.pics.get(`${pose}|${a}|${f}|${Math.floor(d)}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${f}|${Math.ceil(d) % n}|${lean}|${tk}`);
+      if (whole) return whole;
+    }
+    for (let j = 1; j < nf; j++) {
+      const near = this.pics.get(`${pose}|${a}|${(f + j) % nf}|${d}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${(f + j) % nf}|${d}|${lean}|`);
+      if (near) return near;
+    }
+    const drawn = this.sides[side] ?? (d % 1 ? this.sides[side - 1] ?? this.sides[(side + 1) % (n * BODY_STEPS)] : undefined);
+    return drawn?.at(-1);
+  }
+
+  /** The picture from the side nearest to `side` it was ever drawn from: for the moment until the right one comes. */
+  private nearestSide(side: number): Sprite | undefined {
+    const all = this.nviews * (this.fine ? BODY_STEPS : 1);
+    for (let j = 1; j <= all / 2; j++) {
+      const s = (this.sides[(side + j) % all] ?? this.sides[(side - j + all) % all])?.at(-1);
+      if (s) return s;
+    }
+    return undefined;
   }
 }

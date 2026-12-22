@@ -1,7 +1,7 @@
 // The background jobs (data): each turns plain data (a seed and a place) into plain data (typed arrays), so a worker core can run it.
 /**
  * Every job is a generator: on a worker core (jobWorker.ts) it runs to its end; without workers the pool (jobPool.ts)
- * runs it a little each frame here. Only pure work of the seed and a place belongs here (the far world): what the sim
+ * runs it a little each frame here. Only pure work belongs here (the far world, pictures): what the sim
  * changes stays on the main thread. A worker keeps its own caches of the seed's land (ways, city plans, town prints),
  * so nothing but the request and the finished arrays crosses between cores. Render never imports this file.
  */
@@ -13,6 +13,8 @@ import { blockRows } from '../render/raycaster/terrainLodBuild';
 import type { LodBlock } from '../render/raycaster/terrainLodPaint';
 import { airCellOf, type AirGrid } from '../content';
 import { waterSpot } from '../sim/world/water';
+import { type PaintArgs, type Room, paintArt } from '../render/entities/paintJob';
+import type { Sprite } from '../render/entities/sprites';
 
 const lattices = new Map<number, LatticeSampler>();
 
@@ -68,7 +70,14 @@ export const JOBS = {
     for (const [k, f] of farPrintsIn(t, x0, y0, x1, y1)) (out.keys.push(k), out.forms.push(f.slice()));
     return out;
   },
+  /** One picture of a body or thing (`render/entities/paintJob.ts`). */
+  paint: function* (a: PaintArgs): Generator<void, { sprite: Sprite; room: Room }> {
+    return paintArt(a);
+  },
 };
+
+/** Jobs of a few ms that someone is looking at: they go to a core at once, in between the steps of a longer job there. */
+export const QUICK: ReadonlySet<JobKind> = new Set<JobKind>(['paint']);
 
 export type JobKind = keyof typeof JOBS;
 export type JobArgs<K extends JobKind> = Parameters<(typeof JOBS)[K]>[0];
