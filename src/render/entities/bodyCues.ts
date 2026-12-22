@@ -42,13 +42,14 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (a?.sheet.channel || a?.sheet.drawing) cues.add('casting');
   if (a?.working) cues.add('working');
   if (a?.crouch) cues.add('crouching');
+  if (e.ai?.yielded) cues.add('yielding');
   if (sidestep) cues.add('sidestep');
   // Staggered by a blow (hitstun): it reels back.
   for (const id in e.status) if ((e.status[id] ?? 0) > 0 && CONTENT.statuses[id]?.tags?.includes('stun')) cues.add('reeling');
   stanceNow = manning(e, world);
   if (stanceNow) cues.add('manning');
   // Squared up, a blow keeps the guard's footing under it (the arms play the blow over it).
-  if (a && squaredUp(e, world)) cues.add('fighting');
+  if (a && !e.ai?.yielded && squaredUp(e, world)) cues.add('fighting');
   if (world && swimming(world.tiles, e.pos.x, e.pos.y, e.z)) cues.add('swimming');
   else if (a && !a.onGround && !a.aloft && offGround >= AIR_AFTER) cues.add('airborne');
   return cues;

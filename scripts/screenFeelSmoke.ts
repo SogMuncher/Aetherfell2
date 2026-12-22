@@ -1,5 +1,5 @@
 // SCREEN FEEL: badly hurt drains colour and beats red at the edges (faster as it gets worse, easing out as you heal);
-// cold creeps frost in slowly, a fire nearby melts it back, a warming drink keeps it off.
+// cold creeps frost in slowly, a fire nearby melts it back, a warming drink keeps it off; worn by need, the view dulls and the eyes droop.
 import { packKey } from '../src/types';
 import { ScreenFeel } from '../src/render/screenFeel';
 import { check, failures, world } from './smokeKit';
@@ -60,6 +60,22 @@ check('out in this cold land: a little frost by day, more at night, most when so
 env.open = false;
 env.night = 0;
 me.status = {};
+me.status = {};
+me.hp = me.maxHp;
+run(6);
+me.status = { tired: 100 };
+run(6);
+const tired = run(0);
+const tiredEdge = tired.wound[1];
+check('tired: the view dulls a little at dark edges', f.weary > 0.2 && tiredEdge > 0.05 && tired.woundCol[0] < 40, `weary ${f.weary.toFixed(2)}, edge ${tiredEdge.toFixed(2)}, colour ${tired.woundCol.join()}`);
+me.status = { exhausted: 100 };
+run(6);
+let most = 0;
+for (let i = 0; i < 400; i++) most = Math.max(most, run(1 / 30).wound[1]);
+check('  ... exhausted: heavier, and now and then the eyes droop shut', f.weary > 0.6 && most > 0.6, `weary ${f.weary.toFixed(2)}, darkest ${most.toFixed(2)}`);
+me.status = {};
+run(4);
+check('  ... and it lifts once rested', f.weary === 0, `${f.weary.toFixed(2)}`);
 if (me.player) me.player.downed = 1;
 me.hp = 1;
 run(4);

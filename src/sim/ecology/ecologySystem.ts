@@ -1,6 +1,6 @@
 import type { Entity, SimContext, SimState, SimSystem, SiteDef } from '../../types';
 import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
-import { biomeShare, biomeTop, feelingOf, isDark, soakAt, sway as swayFeeling, thingDef } from '../../content';
+import { biomeShare, biomeTop, feelingOf, hash3, isDark, soakAt, sway as swayFeeling, thingDef } from '../../content';
 import { liveNeeds } from './needs';
 import { startle } from './startle';
 import { herdLeft, herdTake, isHerd } from '../herds';
@@ -37,7 +37,7 @@ function personalFeelings(ctx: SimContext): void {
  * day, and goes back to them out of everyone's way, and factions remember what the party did. (Daily routines are a brain behaviour: sim/ai.)
  */
 export const ecologySystem: SimSystem = (ctx: SimContext) => {
-  const { state, rng, tiles } = ctx;
+  const { state, tiles } = ctx;
   const t = state.weather.time;
   // Under rock it is always dark: no sun to keep the dangerous things away.
   const night = isDark(ctx.content, state.realm, t);
@@ -91,20 +91,25 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
   }
 
   const H = ctx.content.rules.herds;
-  for (const p of players) {
-    for (const h of ctx.content.habitats) {
+  // Wild spawns roll their own dice from the tick, the habitat row and the traveller, so a new beast row in the
+  // tables never shifts the luck of anything else in the world.
+  for (const [pi, p] of players.entries()) {
+    for (const [hi, h] of ctx.content.habitats.entries()) {
       if ((h.realm ?? 'overworld') !== state.realm) continue;
+      let k = 0;
+      const roll = (): number => hash3(state.tick, hi * 64 + k++, pi, state.seed);
+      const range = (lo: number, top: number): number => lo + roll() * (top - lo);
       const cap = night ? h.night : h.day;
       let count = 0;
       for (const o of ctx.query.near(p.pos.x, p.pos.y, H.far[1])) if (o.def === h.thing) count++;
       if (count >= cap * biomeTop(h.biomes)) continue;
-      const a = rng.range(0, Math.PI * 2);
-      let d = rng.range(H.ring[0], H.ring[1]);
+      const a = range(0, Math.PI * 2);
+      let d = range(H.ring[0], H.ring[1]);
       let x = p.pos.x + Math.cos(a) * d;
       let y = p.pos.y + Math.sin(a) * d;
       // Never out of thin air in front of someone: a spot a traveller could see is pushed out to where a beast is a speck.
       if (players.some((o) => ctx.matter.clearLine(o.pos.x, o.pos.y, o.z + 1.6, x, y, tiles.ground(x, y) + 0.8))) {
-        d = rng.range(H.far[0], H.far[1]);
+        d = range(H.far[0], H.far[1]);
         x = p.pos.x + Math.cos(a) * d;
         y = p.pos.y + Math.sin(a) * d;
       }
@@ -112,21 +117,23 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
       if (left <= 0) continue;
       const kind = tiles.kind(x, y);
       if (!h.tiles.includes(kind) || tiles.ground(x, y) < 0.5) continue;
+      const deep = tiles.depth(x, y);
+      if ((h.deep !== undefined && deep < h.deep) || (h.shallow !== undefined && deep >= h.shallow)) continue;
       if (h.biomes) {
         // Fewer where the land suits them less (and none where it does not suit them at all), more where it suits them best.
         const w = biomeShare(h.biomes, tiles.biome(x, y));
-        if (count >= cap * w || rng.next() > w) continue;
+        if (count >= cap * w || roll() > w) continue;
       }
       if (h.clear !== undefined && state.locations.some((l) => livedIn(ctx.content.sites[l.kind]) && Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + (h.clear ?? 0))) continue;
-      const [lo, hi] = night ? h.nightGroup : h.group;
-      const pack = Math.min(left, lo + rng.int(hi - lo + 1));
+      const [lo, most] = night ? h.nightGroup : h.group;
+      const pack = Math.min(left, lo + Math.floor(roll() * (most - lo + 1)));
       let out = 0;
       for (let i = 0; i < pack; i++) {
-        const sx = x + rng.range(-2, 2);
-        const sy = y + rng.range(-2, 2);
+        const sx = x + range(-2, 2);
+        const sy = y + range(-2, 2);
         if (tiles.blocked(sx, sy)) continue;
         const z = tiles.ground(sx, sy);
-        ctx.spawn(h.thing, sx, sy, { z, prevZ: z });
+        ctx.spawn(h.thing, sx, sy, { z, prevZ: z, ...(deep > 0 ? { deep } : {}) });
         out++;
       }
       herdTake(ctx, h.thing, x, y, out);

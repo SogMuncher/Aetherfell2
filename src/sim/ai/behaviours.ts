@@ -5,11 +5,12 @@ import { type Senses, busy, clearShot, go, goVia, isEnemy, runAlong, runFrom } f
 import { grab, shootAt, throwAt } from './handling';
 import { heaveAt, liftUp, smash } from './carrying';
 import { engage } from './tactics';
-import { cover, lure, mend } from './wiles';
+import { cover, giveUp, lure, mend, yielded } from './wiles';
 import { errand, sate, seek } from './needsWays';
 import { flock, spook } from './flocking';
 import { kindle, march } from './raiding';
 import { boardWith } from './crewing';
+import { track } from './tracking';
 import { arrest } from './watch';
 import { tend } from './tending';
 import { chores } from './chores';
@@ -45,7 +46,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   avoid(s, b) {
     if (b.untilProvoked && s.me.actor.lastAttacker !== null) return false;
     const reach = s.range * b.within;
-    const scary = s.seen.find((o) => o.d < reach && o.e.faction !== s.me.faction && o.feeling < b.trust && looksDangerous(s.ctx.content, o.e));
+    const scary = s.seen.find((o) => o.d < reach && o.e.faction !== s.me.faction && o.feeling - o.alarm < b.trust && looksDangerous(s.ctx.content, o.e));
     return scary ? runFrom(s, scary.e, b.distance) : false;
   },
 
@@ -119,7 +120,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   },
 
   defend(s, b) {
-    const foe = s.seen.find((o) => o.provoked);
+    const foe = s.seen.find((o) => o.provoked && !yielded(o.e));
     return foe ? engage(s, foe.e, b.style) : false;
   },
 
@@ -168,6 +169,8 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     return busy(s, 'heed', 'goto') || goVia(s, 'goto', { x: h.x, y: h.y });
   },
 
+  track,
+
   lurk(s, b) {
     if (busy(s, 'lurk', 'wander')) return true;
     const { rng } = s.ctx;
@@ -189,6 +192,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   tend,
   chores,
   mend,
+  yield: giveUp,
   cover,
   lure,
   sate,

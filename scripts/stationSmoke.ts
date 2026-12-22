@@ -55,7 +55,8 @@ for (const raised of [false, true]) {
   check(`smelting needs a forge${where}`, !me.actor?.working);
   spawn('forge', me.pos.x - 1.6, me.pos.y, at);
   craft('ironBar', 200);
-  check(`at a forge ore smelts into a bar${where}`, countItem(bag, 'ironBar') === 1, JSON.stringify(bag));
+  // (Of whatever grade the dice give: plain, crude or fine.)
+  check(`at a forge ore smelts into a bar${where}`, bag.filter((x) => x.id.split('^')[0] === 'ironBar').reduce((n, x) => n + x.count, 0) === 1, JSON.stringify(bag));
 
   // Gear from bars at an anvil, graded by skill; a worn blade mended with a bar of its metal.
   spawn('anvil', me.pos.x, me.pos.y + 1.6, at);
@@ -153,10 +154,14 @@ for (const raised of [false, true]) {
   const carpenter = person('carpenter', 0.5, -1.6);
   // Kept at the bench, as a carpenter's day would wander them off it.
   const stand = bench ? { x: bench.pos.x + 1.1, y: bench.pos.y } : carpenter.pos;
+  // You stand by to watch (a shove earlier in the day may have moved you off), then go back.
+  const stood = { ...me.pos };
+  me.pos = { x: stand.x - 1.5, y: stand.y };
   for (let k = 0; k < CONTENT.rules.crafting.watch * 30 && !known.includes('handcart'); k++) {
     carpenter.pos = { ...stand };
     run(sim, 1);
   }
+  me.pos = stood;
   check(`watching a carpenter at the bench teaches you${where}`, known.includes('handcart'), known.join(','));
   carpenter.dead = true;
 
@@ -186,6 +191,8 @@ for (const raised of [false, true]) {
   addItem(bag, 'aetherCrystal', 3);
   Object.assign(m, { base: 1, perLevel: 0 });
   me.hp = me.maxHp;
+  // (Out of the last misfire's flames, which may still be burning round you: being hurt breaks the binding off.)
+  me.status = {};
   craft('enchant', 400);
   Object.assign(m, was);
   const kept = countItem(bag, 'aetherCrystal');

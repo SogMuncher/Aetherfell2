@@ -1,5 +1,6 @@
 // Rules for what every body shares: how far noises carry, how light at a spot changes who is seen, how load slows, and how wild herds thin and grow back
 import type { SimEvent } from '../events';
+import type { SoundClass } from './things';
 
 export interface PaceRules {
   /** Share of walking speed in deep water, with a guard up, and when the load is past the limit. */
@@ -17,6 +18,11 @@ export interface PaceRules {
   draw: number;
 }
 
+export interface AlarmCue {
+  fear: number;
+  say: string;
+}
+
 export interface SenseRules {
   /** Metres each kind of moment is heard at (listeners `BrainDef.startle` bolt within their own reach of it). */
   loud: Partial<Record<SimEvent['type'], number>>;
@@ -26,6 +32,19 @@ export interface SenseRules {
   crouch: number;
   /** How far lights at a spot reach when asking how lit it is (metres; the largest light radius about). */
   lightReach: number;
+  /** Seconds it keeps track of someone it has seen, whichever way it faces (sneaking up works only on the unaware). */
+  keep: number;
+  /** Radians over which sight fades from full to `SenseDef.behind` past the edge of its arc. */
+  edge: number;
+  /** Share of a noise that gets through each wall, shut door or tile of ground of each kind of stuff; an open door lets it all by. */
+  through: Readonly<Partial<Record<SoundClass, number>>>;
+  /**
+   * Sights that unsettle onlookers of another side within `within` m (times their `SenseDef.alarm`): a weapon out that hits
+   * for at least `drawn.hits`, or a status they show (bleeding, burning). Each says how much (`fear`) and the bark moment it draws (`say`).
+   */
+  alarm: { within: number; drawn: AlarmCue & { hits: number }; status: Readonly<Record<string, AlarmCue>> };
+  /** Prints the world can read (sim/trails.ts): how deep (0..1, faded) a print must still be to be read; ticks between sweeps of filled-in ones. */
+  trail: { faint: number; sweep: number };
 }
 
 export interface HerdRules {

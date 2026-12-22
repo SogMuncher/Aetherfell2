@@ -298,7 +298,8 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
     check(`a wounded foe dies of ${ailment}`, wolf.dead);
   }
   check('a foe that bleeds out or burns to death counts for the cull quest', quest.progress === 2, `${quest.progress}/2`);
-  check('and for the skill a kill trains', (me.actor?.sheet.skills.blade.xp ?? 0) > xp0 || (me.actor?.sheet.skills.blade.level ?? 1) > 1);
+  // Blade grows from blows landed on a foe fighting back (fightChoiceSmoke), not from a death that follows.
+  check('but a death alone trains no Blade', (me.actor?.sheet.skills.blade.xp ?? 0) === xp0 && (me.actor?.sheet.skills.blade.level ?? 1) === 1);
 }
 
 // Going down alone says you will wake at the road; with a friend in the world it says they can get you up.

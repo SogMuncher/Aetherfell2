@@ -87,10 +87,21 @@ for (const raised of [false, true]) {
   clear();
   const pack = [make('wolf', 7, -0.5), make('wolf', 7, 0), make('wolf', 7, 0.5)];
   for (const w of pack) if (w.actor) w.actor.lastAttacker = me.id;
-  run(sim, 60);
+  // The foe stands its ground (bites through cloth stagger and shove it; a foe sliding away is a chase, not a ring).
+  const stand = { x: me.pos.x, y: me.pos.y };
+  const pin = (): void => {
+    me.pos.x = me.prev.x = stand.x;
+    me.pos.y = me.prev.y = stand.y;
+    me.kb = undefined;
+  };
+  for (let t = 0; t < 60; t++) {
+    run(sim, 1);
+    pin();
+  }
   let spread = 0;
   for (let t = 0; t < 80; t++) {
     run(sim, 1);
+    pin();
     const bs = pack.filter((w) => !w.dead).map((w) => bearing(w, me));
     let most = 0;
     for (const a of bs) for (const b of bs) most = Math.max(most, Math.abs(turn(a, b)));
@@ -102,6 +113,15 @@ for (const raised of [false, true]) {
   const far = (hurt: boolean): number => {
     clear();
     const e = make('raider', 5, 0);
+    e.angle = Math.PI; // facing the traveller, and looking about at once: it sees what is ahead of it
+    // (One step first, so the world's lookup of who is where has it: its first look then finds you.)
+    const at = { x: e.pos.x, y: e.pos.y };
+    if (e.ai) Object.assign(e.ai, { think: 1e9, mode: 'idle', goal: null });
+    run(sim, 1);
+    e.pos = { ...at };
+    e.prev = { ...at };
+    e.angle = Math.PI;
+    if (e.ai) Object.assign(e.ai, { think: 0, mode: 'idle', goal: null, yaw: Math.PI });
     // (Hurt enough to fight warily, not yet to hide or reach for a draught.)
     if (e.actor) e.actor.inventory = [];
     if (hurt) e.hp = e.maxHp * 0.37;
@@ -112,8 +132,10 @@ for (const raised of [false, true]) {
     }
     return sum / 200;
   };
-  const fresh = far(false);
-  const hurt = far(true);
+  // (A few goes each: one bout can circle close or wide by chance.)
+  const goes = (hurt: boolean): number => (far(hurt) + far(hurt) + far(hurt)) / 3;
+  const fresh = goes(false);
+  const hurt = goes(true);
   check(`a hurt fighter gives ground (${where})`, hurt > fresh, `${hurt.toFixed(2)} m vs ${fresh.toFixed(2)} m`);
 
   // A foe that runs off is run down: the hunter keeps its full pace while the gap grows, instead of easing in behind it.

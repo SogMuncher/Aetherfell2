@@ -100,6 +100,13 @@ export type BehaviourDef =
    */
   | { do: 'mend'; below: number; rest: number }
   /**
+   * Below `below` of its health with an enemy near: gives up, once a fight, with chance `chance` (plus `alone` times the
+   * share of its own side near it that have fallen or fled): throws down what it holds and `purse` of its silver, kneels
+   * and stays down. Foes' brains leave it be; struck again it stays down. Once no foe has been within `clear` m for
+   * `ticks`, it gets up, warmer by `grateful` to the one it gave up to, and goes its way.
+   */
+  | { do: 'yield'; below: number; chance: number; alone: number; purse: number; clear: number; ticks: number; grateful: number }
+  /**
    * Gets out of sight of an enemy more than `near` metres off, within `within` metres: behind a wall, a rise, a tree
    * or a big solid thing. It hides when below `below` of its health, and with `recharge` while its spells gather again;
    * then it steps out towards where the foe was.
@@ -116,6 +123,8 @@ export type BehaviourDef =
   | { do: 'seek'; above: number }
   /** Goes to see what a noise it could not see the cause of was (rules.senses.loud), for at most `ticks` after hearing it. */
   | { do: 'heed'; ticks: number }
+  /** Follows fresh prints (sim/trails.ts) of someone it dislikes, print by print, within its `SenseDef.trail` m; gives up `ticks` after the last one it found. */
+  | { do: 'track'; ticks: number }
   /**
    * Bolts from a fright: a loud noise (`BrainDef.startle`), fire, being hurt, or another kind of creature within `within`
    * metres. A flyer takes to the air, a walker runs; `distance` metres away. Its own kind within `spread` m bolt with it.
@@ -150,6 +159,8 @@ export interface FightStyle {
   flank: number;
   /** Below this share of health, or with a limb lost, it fights warily: presses half as often, keeps further off, backs towards friends. */
   wary: number;
+  /** 0..1 chance its guard goes up toward the side a foe's wound-up blow will come from (else held straight). */
+  read: number;
 }
 
 /** Every behaviour name in the library. */
@@ -177,14 +188,34 @@ export interface PersonMind {
 }
 
 /**
+ * How a kind takes in the world, all as numbers so kinds differ by data alone (sim/sight.ts, ai/senses.ts,
+ * ecology/startle.ts, sim/trails.ts). Players are seen, heard and tracked by the same rules.
+ */
+export interface SenseDef {
+  /** Metres it makes someone out in full light, straight ahead. */
+  sight: number;
+  /** Share of `sight` left in the black (1 or more: night eyes, they lose nothing; above 1 they see farther then). */
+  dark: number;
+  /** How far round it sees well, radians each side of where it faces (pi: all round). */
+  arc: number;
+  /** Share of sight left outside that arc (behind it). */
+  behind: number;
+  /** Noises carry to it this many times `rules.senses.loud` (keen ears above 1). */
+  ears: number;
+  /** Metres round it that it reads fresh prints (0: never follows a trail). */
+  trail: number;
+  /** Reads prints by eye, so only as far as light lets it (`dark` in the black); else by nose, light or not. */
+  trailByEye?: boolean;
+  /** How much a drawn weapon or a bleeding body unsettles it (`rules.senses.alarm`); 0 for beasts a blade means nothing to. */
+  alarm: number;
+}
+
+/**
  * A creature's mind as data: how far it notices things, and the behaviours it has, in order of
  * importance. Every few moments it goes down the list and does the first one that applies.
  */
 export interface BrainDef {
-  /** Metres it notices things. */
-  sense: number;
-  /** Sense multiplier at night. */
-  nightSense: number;
+  senses: SenseDef;
   /** Its side's feeling (-1..1) towards another side below which that side counts as an enemy. */
   hate: number;
   /** Loud things heard within this many metres (rules.senses.loud: blows, crashes, footsteps) make it think at once (`spook` bolts from them). */
@@ -225,6 +256,9 @@ export interface HabitatDef {
   clear?: number;
   /** Scales how many hang around by the biome where they would turn up (deer thick in woods, boar rare on the steppe). */
   biomes?: BiomeWeights;
+  /** Below ground: only at least this deep, or only shallower than `shallow` (0..1: far from any way out). */
+  deep?: number;
+  shallow?: number;
 }
 
 /** Where a population entry is placed in a site. */

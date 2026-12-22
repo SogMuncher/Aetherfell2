@@ -9,6 +9,7 @@ import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
 import type { CrewData } from './crew';
 import type { PassageRef } from './structures';
+import type { EffectTarget } from './effects';
 
 
 export interface SwingState {
@@ -61,6 +62,8 @@ export interface ActorData {
   guard: SwingDir | null;
   /** Tick the guard went up — guarding just before a hit is a parry. */
   guardSince: number;
+  /** Side the guard is held toward (radians on screen like a swing: 0 right, PI/2 down); null or missing = held straight. */
+  guardAngle?: number | null;
   /** Crouched low (rules.crouch): shorter, slower, quieter, harder to see. */
   crouch?: boolean;
   /** Things that want this actor dead stay mad for a while. */
@@ -72,6 +75,8 @@ export interface ActorData {
   wantSwing: number | null;
   /** Set by a controller to raise or lower a guard. */
   wantGuard: boolean;
+  /** Set by a controller with `wantGuard`: the side to hold it toward (null = straight). */
+  wantGuardAngle?: number | null;
   /** Set by a controller together with `wantSwing`: ticks to wind the blow up before letting it go (0 = a quick one). */
   wantCharge?: number;
   /** Set by a controller: how far above level (radians) a launcher in hand looses (a player's comes from the look). */
@@ -157,6 +162,10 @@ export interface AiData {
   tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'perform' | 'watch' | 'pray'; /** How it stands at the job once there (a posture row's `stance`). */ stance?: string; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). */ item?: ItemId; from?: number; got?: true };
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
+  /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */
+  yielded?: { at: number; to: number; last: number };
+  /** It weighed giving up in this fight and would not (asked once a fight; cleared when healed past it). */
+  defiant?: true;
   /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */
   shut?: { x: number; y: number; z: number; through: boolean };
   /** The way its body faced at the end of the last step (sim/ai/gait.ts turns it toward `angle` no faster than it can). */
@@ -169,6 +178,10 @@ export interface AiData {
   startled?: Vec2;
   /** A noise it heard but could not see the cause of, and the tick it heard it (read by `heed`). */
   heard?: { x: number; y: number; at: number };
+  /** Who it has seen lately, by id: the tick it last saw them. Someone it knows is there it keeps track of all round (`rules.senses.keep`), not only ahead. */
+  aware?: Record<number, number>;
+  /** The print it walks to on a trail it follows (behaviour `track`): whose (`by`), left when (`print`), since when it has walked it (`at`). */
+  trail?: { x: number; y: number; at: number; by: number; print: number };
   /** Which way round it circles a foe in a fight (mode 'spar': moving to a spot near the foe while facing it). */
   side?: 1 | -1;
   /** This person's own wish for each behaviour of their brain (rolled from their `mind.likes`): higher is tried first, 0 or missing never. Absent = the brain's own order. */
@@ -176,7 +189,7 @@ export interface AiData {
   /** How this person feels about particular others (entity id -> -1..1), over what their side feels; changes with what those others do. */
   feels?: Record<number, number>;
   /** What a talker last barked about (sim/social/barks.ts): the tick, the behaviour and place it was on, if it followed the party, the loot it remarked on, when it last greeted. */
-  bark?: { at: number; doing: string; place: string; follower: boolean; loot: number; greet: number };
+  bark?: { at: number; doing: string; place: string; follower: boolean; loot: number; greet: number; alarm?: number };
   /** Deeds this person saw or was told about, oldest first (sim/social/news.ts). */
   news?: News[];
   /** A conversation with another person (sim/social/chat.ts): who, whether this one leads it, which line is next and when, the topics. */
@@ -287,6 +300,10 @@ export interface Entity {
   label?: string;
   item?: ItemStack;
   container?: ContainerData;
+  /** What its signals work (ThingDef `linked`): door spots, other things. */
+  link?: EffectTarget[];
+  /** A linked thing's state: a lever thrown, a plate weighed down. */
+  on?: boolean;
   /** How deep it was found (0..1): its loot rolls the entries that need depth. */
   deep?: number;
   projectile?: ProjectileData;
@@ -308,8 +325,9 @@ export interface Entity {
   tether?: TetherData;
   /** What is kept in it (a hold, a chest you can fill). */
   stored?: ItemStack[];
-  /** A common store: tick its place last caught up the work done there unseen (sim/places/placeGoods.ts). */
+  /** A common store: tick its place last caught up the work done there unseen (sim/places/placeGoods.ts), and the silver it was founded with (the measure of its place's wealth). */
   fed?: number;
+  founded?: number;
 }
 
 /**

@@ -47,6 +47,9 @@ export function engage(s: Senses, foe: Entity, given: FightStyle | undefined): t
   if (threat) {
     if (a.weapon !== null && rng.chance(style.guard)) {
       a.wantGuard = true;
+      // Reading the wind-up: the guard goes toward the side the blow will come from (a feint changes it too late), else straight.
+      const blow = fa?.charge ?? fa?.swing;
+      a.wantGuardAngle = blow && blow.dir !== 'thrust' && rng.chance(style.read) ? Math.atan2(-Math.sin(blow.angle), Math.cos(blow.angle)) : null;
       return spot(d);
     }
     if (rng.chance(style.wait)) return spot(Math.max(d, theirs + bodies + 1));

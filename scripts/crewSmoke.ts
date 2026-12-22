@@ -135,7 +135,7 @@ const sx = skiff.pos.x;
 const sy = skiff.pos.y;
 for (let t = 0; t < 60 && late2.aboard !== skiff.id; t++) {
   run(0.05);
-  if (ladder2 && late2.crew?.climb) drift = Math.max(drift, Math.hypot(late2.pos.x - ladder2.pos.x, late2.pos.y - ladder2.pos.y));
+  if (ladder2?.tether?.top && late2.crew?.climb && late2.z < ladder2.tether.top.z - 0.3) drift = Math.max(drift, Math.hypot(late2.pos.x - ladder2.pos.x, late2.pos.y - ladder2.pos.y));
 }
 for (const o of levers) if (o.control) o.control.v = 0;
 run(2);
@@ -200,10 +200,18 @@ for (const [name, group] of Object.entries(CONTENT.groups)) {
     });
   });
   const company = crewShip(ctx, it, name);
-  run(20);
+  // Only the ship's own work is measured: birds wheeling by would draw a hand off its post to fight them.
+  const wild = (): void => {
+    for (const o of [...s.entities.values()]) if (o.actor && !o.npc && !o.player && !company.includes(o) && Math.hypot(o.pos.x - it.pos.x, o.pos.y - it.pos.y) < 120) s.entities.delete(o.id);
+  };
+  for (let t = 0; t < 40; t++) {
+    wild();
+    run(0.5);
+  }
   // Hands and the engine keeper move from task to task: each is to be found at a post at some point over the next 12 s.
   const seen = new Set<Entity>();
   for (let t = 0; t < 24; t++) {
+    wild();
     run(0.5);
     for (const e of company) if (atPost(ctx, e)) seen.add(e);
   }

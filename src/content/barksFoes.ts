@@ -31,6 +31,7 @@ const RAIDER: BarkSet = {
   'status.poisoned': ['Poison! Cowards use poison!', 'My guts!', 'I will gut you for this!'],
   'status.staggered': ['Whoa, my head...', 'Seeing double...', 'Hit me again, I dare you.'],
   'do.hunt': ['There! Get them!', 'Fresh meat!', 'Your purse or your life!', 'Over here, lads!', 'Kill them!', 'Nobody leaves!', 'I see you, {foe}!', 'Hand over the silver!', 'Dead or alive, I am not fussy!', 'For the cabal!', 'Run, little {foe}, run!', 'Surround them!'],
+  'do.track': ['Tracks. Fresh ones.', 'This way, they went this way.', 'Hah. Thought you could hide?', 'Follow the prints, lads.'],
   'do.panic': ['Run! Run!', 'I am out of here!', 'Not worth it! Not worth it!', 'Mercy! Mercy!'],
   'do.fleeFire': ['Too hot! Back!', 'Get out of the fire!', 'Who lit that? Idiot!'],
   'do.retreat': ['Fall back!', 'Regroup! Regroup!', 'I need a breather!', 'This is not over!', 'You have not seen the last of me!', 'Cover me!'],

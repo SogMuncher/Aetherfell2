@@ -40,7 +40,45 @@ function plate(rune: readonly string[]): ArtDef {
   };
 }
 
+/** A lever in an iron stock: the handle leans back when set, forward and down when thrown. */
+function lever(on: boolean): ArtDef {
+  return {
+    ppm: 22,
+    variants: 2,
+    colors: { iron: ['@iron'], dark: ['#2a2826', '#34302c'], grip: ['@haft'] },
+    parts: [
+      { shape: 'box', align: true, size: [0.26, 0.2, 0.2], color: 'dark', surface: 'metal' },
+      { shape: 'box', align: true, size: [0.3, 0.04, 0.24], color: 'iron', surface: 'metal' },
+      { shape: 'drum', align: true, size: [0.025, 0.62, 0], raise: 0.16, lean: on ? 48 : -30, color: 'iron', surface: 'metal', children: [
+        { shape: 'drum', on: 'top', align: true, size: [0.035, 0.12, 0], color: 'grip', surface: 'wood' },
+      ] },
+    ],
+  };
+}
+
+/** A plate let into the floor: a worn flagstone with a crack round it, or a bronze-bound slab; pressed, it sits sunk in its frame. */
+function weighPlate(on: boolean, slab: boolean): ArtDef {
+  return {
+    ppm: 20,
+    variants: 2,
+    colors: { stone: ['@stone'], seam: ['#1e1c1a'], band: slab ? ['#6a5030', '#7a5c34'] : ['@stone'] },
+    parts: [
+      { shape: 'box', align: true, size: [0.5, 0.012, 0.5], color: 'seam' },
+      { shape: 'box', align: true, size: [0.44, on ? 0.008 : 0.035, 0.44], raise: 0.005, color: 'stone', surface: 'stone' },
+      ...(slab ? [{ shape: 'box' as const, align: true, count: 2, spread: 0.3, size: [0.46, on ? 0.01 : 0.04, 0.04] as [number, number, number], color: 'band', surface: 'metal' as const }] : []),
+    ],
+  };
+}
+
 export const UNDER_PROPS: Record<ArtId, ArtDef> = {
+  lever: lever(false),
+  leverOn: lever(true),
+  looseStone: { ppm: 22, variants: 3, colors: { stone: ['@stone'] }, parts: [{ shape: 'box', align: true, size: [0.24, 0.16, 0.06], color: 'stone', surface: 'stone' }] },
+  looseStoneOn: { ppm: 22, variants: 3, colors: { stone: ['@stone'] }, parts: [{ shape: 'box', align: true, size: [0.24, 0.16, 0.02], color: 'stone', surface: 'stone' }] },
+  plateWorn: weighPlate(false, false),
+  plateWornOn: weighPlate(true, false),
+  plateSlab: weighPlate(false, true),
+  plateSlabOn: weighPlate(true, true),
   sarcophagus: sarcophagus(false),
   sarcophagusOpen: sarcophagus(true),
   bonePile: {

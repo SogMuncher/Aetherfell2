@@ -2,7 +2,7 @@
 import type { Vec2 } from './math';
 import type { InputSnapshot } from './input';
 import type { ItemStack } from './items';
-import type { ItemId, RuneId, SpellHabit, SpellId } from './defs';
+import type { DayPart, ItemId, RuneId, SpellHabit, SpellId } from './defs';
 import type { PlayerCheats } from './cheats';
 
 export type SkillId = 'blade' | 'evocation' | 'athletics' | 'charisma' | 'craft' | 'labour';
@@ -59,7 +59,7 @@ export interface Sheet {
 export interface DialogueOption {
   label: string;
   /** What the option does — resolved by the social system. */
-  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'accept' | 'decline';
+  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'payFor' | 'pointOut' | 'accept' | 'decline';
   /** Which place (a landmark key) or person (an entity id) a 'place'/'person'/'opinion' topic asks about. */
   arg?: string;
 }
@@ -97,6 +97,8 @@ export interface PlayerData {
   attackQueued?: number;
   /** Where the view looked at that press (the blow it begins goes the way the view has been dragged since). */
   attackLook?: { yaw: number; pitch: number };
+  /** Where the view looked as the guard went up: it is held toward the way the view has been dragged since. */
+  guardLook?: { yaw: number; pitch: number };
   dialogue: DialogueView | null;
   /** A friend's swap waiting on your answer (sim/social/friendTrade.ts): what they give and what they ask of you. */
   offer?: { from: number; give: ItemStack[]; take: ItemStack[] };
@@ -107,6 +109,8 @@ export interface PlayerData {
   stride: number;
   /** >0 while knocked down: ticks until waking at the respawn point. A friend can revive sooner. */
   downed: number;
+  /** Lying down (sim/rest.ts): the bed (null: rough), the tick it began, the day part it waits out, health then, the tick of the next hour's rest. */
+  rest?: { bed: number | null; since: number; part: DayPart; hp: number; hour: number };
   /** Glider open. */
   gliding: boolean;
   /** Holding on to a chain (an anchor's): no falling; forward climbs, back climbs down, jump lets go. */

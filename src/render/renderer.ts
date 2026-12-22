@@ -175,7 +175,7 @@ export class Renderer {
     if (me) {
       cx = lerp(me.prev.x, me.pos.x, sa);
       cy = lerp(me.prev.y, me.pos.y, sa);
-      const body = { x: cx, y: cy, z: lerp(me.prevZ, me.z, sa), onGround: !!me.actor?.onGround, vz: me.vz, speed: Math.hypot(me.vel.x, me.vel.y), carried: me.aboard !== undefined || me.ride !== undefined, downed: (me.player?.downed ?? 0) > 0, swim: swimming(tiles, cx, cy, me.z), low: me.actor?.crouch ? CONTENT.rules.crouch.height : 1 };
+      const body = { x: cx, y: cy, z: lerp(me.prevZ, me.z, sa), onGround: !!me.actor?.onGround, vz: me.vz, speed: Math.hypot(me.vel.x, me.vel.y), carried: me.aboard !== undefined || me.ride !== undefined, downed: (me.player?.downed ?? 0) > 0 || !!me.player?.rest, swim: swimming(tiles, cx, cy, me.z), low: me.actor?.crouch ? CONTENT.rules.crouch.height : 1 };
       const eye = this.eye.step(body, f.dt, CONTENT.viewFeel.eye, this.options.bob ? 1 : 0);
       cz = eye.z;
       this.steadyEye.x = cx;
@@ -258,7 +258,7 @@ export class Renderer {
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.options.fovDegrees,
       env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind, swim: this.afloat, runes: f.runes ? { view: f.runes, fov: this.options.fovDegrees, aspect: s.width / s.height } : null }) : null, realm: state.realm, time: this.time, ripples: this.ripples, tracks: this.tracks, moss: this.moss, fogStirs: this.fogStirs, airWarps: this.airWarps, miniMap,
-      post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : 0, feel, levels: this.options.colourLevels, fx: this.options.fx },
+      post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : me?.player?.rest ? 0.45 : 0, feel, levels: this.options.colourLevels, fx: this.options.fx },
     });
     return true;
   }

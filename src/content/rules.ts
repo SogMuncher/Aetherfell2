@@ -24,14 +24,17 @@ export const RULES: RulesDef = {
   temperature: { perHeat: 150, perChill: 60, jitter: 15, meltPerDegree: 4, dryPerDegree: 1.5, burns: 80, freezes: -30, thaws: -5, relax: 1, every: 15, limit: 400 },
   frost: { wetNeeded: 60, fade: 12 },
   combat: {
-    parry: { status: 'staggered', ticks: 26, shove: 4 },
-    block: { status: 'staggered', ticks: 3, damage: 0.25, stamina: 10 },
+    parry: { status: 'staggered', ticks: 26, shove: 4, window: 4, perLevel: 0.5, miss: 0.35 },
+    // Guard toward the side the blow comes from (drag the view that way as the guard goes up): the right way stops most of it.
+    block: { status: 'staggered', ticks: 3, damage: 0.15, wrong: 0.75, still: 0.45, stamina: 10 },
+    practice: { harm: 0.3, block: 2, parry: 5, fleeing: 0 },
+    skill: { windup: 0.03, most: 0.25 },
     heavyHit: { damage: 8, status: 'staggered', ticks: 6 },
     // A near fully charged blow on a limb with little left nearly always takes it off; edges sever best. Limb blows pass
     // `core` of their harm to the body; losing a limb costs `shock` of full health (so limbs usually go before the body).
     sever: { chance: 1, curve: 0.55, core: 0.2, shock: 0.12, kinds: { cut: 1, blunt: 0.5, pierce: 0.4 } },
     // Armour takes the sting out of blows: a cuirass (3.5) soaks about a fifth of a blow on top of its flat points.
-    armour: { flat: 1, share: 0.06, most: 0.6 },
+    armour: { flat: 1, share: 0.06, most: 0.6, pass: { pierce: 0.35, blunt: 0.25 } },
     // Eight ways to swing, by the way the blade moves (all lengths in 20 Hz ticks). The mouse's motion as you let go is
     // an analog angle that blends the two rows beside it: sweep left or right, pull down for a chop, diagonals between,
     // push up or hold still for a thrust.
@@ -78,7 +81,7 @@ export const RULES: RulesDef = {
       },
     },
     // Hold the button to wind up: it costs stamina every moment, hits harder and shoves further.
-    charge: { tap: 4, full: 18, stamina: 1.5, begin: 8, damage: 2.1, push: 1.6, reach: 1.1, regen: 0, slow: 0.55, snap: 2, guardBreak: 14, aimRadius: 0.07, buffer: 5 },
+    charge: { tap: 4, full: 18, stamina: 0.9, begin: 8, damage: 2.1, push: 1.6, reach: 1.1, regen: 0, slow: 0.55, snap: 2, guardBreak: 14, aimRadius: 0.07, buffer: 5 },
     // Press again during a swing and the next blow follows as soon as this one has hit and begun to follow through.
     chain: { buffer: 12, from: 0.25, windup: 0.7, stamina: 1 },
     // How weapons handle unless they say otherwise (gear.ts forms can): by damage kind, then weight.
@@ -137,6 +140,8 @@ export const RULES: RulesDef = {
   items: {
     durability: { currency: 400, potion: 1, throwable: 1, food: 3, weapon: 100, armour: 60, material: 8, key: 60, tool: 30, rune: 200 },
     material: { currency: 'metal', potion: 'glass', throwable: 'clay', food: 'flesh', weapon: 'metal', armour: 'cloth', material: 'fur', key: 'metal', tool: 'wood', rune: 'stone' },
+    channel: { food: 50, potion: 16 },
+    doing: { food: 'eating', potion: 'drinking' },
     improvised: { damage: 2, perKg: 2.2, kind: 'blunt', reach: 1.6, speed: 0.85, slowPerKg: 0.08, push: 0.6, pushPerKg: 0.25 },
     dropPitch: -0.55,
     impactSpeed: 4,
@@ -165,7 +170,7 @@ export const RULES: RulesDef = {
   awake: 200,
   lod: { pace: [[32, 1], [64, 2], [120, 4], [200, 8]], rest: 8, paths: 2000 },
   crafts: { dock: { x: -60000, y: -60000, z: 64 }, spacing: 48, row: 32 },
-  coop: { timeout: 20, loadGrace: 60, joinWait: 30, retries: 8, foresee: ['swing', 'charge', 'footstep', 'jump', 'land', 'glide', 'strike', 'hit'], behind: 3 },
+  coop: { timeout: 20, loadGrace: 60, joinWait: 30, retries: 8, foresee: ['swing', 'charge', 'footstep', 'jump', 'land', 'glide', 'strike', 'hit'], behind: 3, share: 30 },
   day: { minutes: 16, sunrise: 0.25, nightFrom: 0.8, nightUntil: 0.23, morningUntil: 0.45, afternoonUntil: 0.7 },
   // Folk with no routine of their own: out and about by day, the tavern or home of an evening, in out of the rain.
   routine: { night: ['home'], morning: ['square', 'marketHall', 'edge'], afternoon: ['square', 'marketHall', 'tavern', 'cathedral', 'edge'], evening: ['tavern', 'square', 'cathedral', 'home'], rain: ['home', 'tavern', 'marketHall'] },
@@ -176,19 +181,28 @@ export const RULES: RulesDef = {
   carry: { base: 30, perMight: 4, perLabour: 3, xp: 0.06 },
   footing: { firm: 0.25, grip: 1.9, mud: 0.6, wade: 0.45 },
   crouch: { height: 0.62 },
+  rest: { rough: [{ type: 'sate', need: 'rest', amount: 0.09 }, { type: 'heal', amount: 3 }, { type: 'restore', stat: 'stamina', amount: 30 }], near: 18, rested: 0.15, most: 12, speed: 240, budget: 22 },
   ring: { step: 0.08, least: 0.2, most: 0.36, hit: 0.034, pen: 0.9, reach: 1.35, tap: 0.25 },
+  // Full iron (about 14 kg) on a body of Might 4 (46 kg limit): about 15% slower, 30% in deep water, a quarter slower to get its wind back.
+  burden: { pace: 0.5, swim: 2, rest: 0.8, swing: 0.4, most: 0.6 },
+  conduct: { shock: { reach: 4, keep: 0.6, jumps: 3, look: 'lightning' } },
   pace: { swim: 0.5, guard: 0.5, over: 0.55, held: 0.25, athletics: 0.03, crouch: 0.45, channel: 0.6, draw: 0.8 },
   senses: {
-    loud: { hit: 28, impact: 18, strike: 20, swing: 16, thunder: 40, spellBurst: 30, spellCast: 16, growl: 22, death: 24, trapSprung: 20, shatter: 22, ignited: 16, tileBroken: 16, propBroken: 18, footstep: 6, runeLinked: 7 },
+    loud: { hit: 28, impact: 18, strike: 20, swing: 16, thunder: 40, spellBurst: 30, spellCast: 16, growl: 22, death: 24, trapSprung: 20, switched: 14, shatter: 22, ignited: 16, tileBroken: 16, propBroken: 18, footstep: 6, runeLinked: 7 },
     step: { pace: 4, worn: 0.025, most: 18, ground: { stone: 1.3, wood: 1.25, metal: 1.4, water: 1.3, soft: 0.6, sand: 0.7, snow: 0.5, ice: 1.1, glass: 1.3 }, crouch: 0.5 },
     crouch: 0.5,
     lightReach: 12,
+    keep: 8,
+    edge: 0.5,
+    through: { soft: 0.12, sand: 0.15, snow: 0.3, stone: 0.2, metal: 0.3, wood: 0.4, ice: 0.3, glass: 0.5, flesh: 0.6, water: 0.5 },
+    alarm: { within: 4, drawn: { hits: 7, fear: 0, say: 'sawDrawn' }, status: { bleeding: { fear: 0.3, say: 'sawBleeding' }, burning: { fear: 0.5, say: 'sawBurning' } } },
+    trail: { faint: 0.15, sweep: 100 },
   },
   herds: { size: 128, per: 3, regrow: 3, ring: [45, 65], far: [82, 95] },
   crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20, placeReach: 3.5, kitDistance: 3, stroke: 14, lay: 6, raise: { cells: 6, reach: 3 }, grade: { perLevel: 3, inputs: 1, tool: 0.5, worn: { below: 0.25, grade: -0.25 }, kin: 0.25, kinMost: 2, battered: { below: 0.5, grade: -0.5 }, spread: 0.75 },
     paces: { rush: { name: 'Rush it', time: 0.6, grade: -0.75 }, care: { name: 'Take your time', time: 1.6, grade: 0.6 } },
     misfire: { base: 0.15, perStrength: 0.12, perLevel: 0.05, radius: 2.5, burst: 0.5 } },
-  places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, reach: 60, keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
+  places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, reach: 60, share: { of: 0.3, reach: 40 }, wealth: [0.3, 1.6], keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
     goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, own: 2, bite: 0.6, price: [0.75, 1.8] },
     quests: { fresh: 3, stale: 4, reach: 14 } },
   law: {
@@ -230,9 +244,10 @@ export const RULES: RulesDef = {
     stages: {
       hunger: [{ at: 0.6, status: 'hungry' }, { at: 0.9, status: 'starving' }],
       rest: [{ at: 0.65, status: 'tired' }, { at: 0.92, status: 'exhausted' }],
-      cold: [{ at: 0.35, status: 'shivering' }],
+      cold: [{ at: 0.35, status: 'shivering' }, { at: 0.7, status: 'freezing' }],
     },
     chill: { need: 'cold', rise: 0.8, fall: 2 },
+    full: 0.1,
   },
   life: { every: 100, plan: 800, send: 2, out: 64, pace: 1.3, heal: 0.08, fade: 0.97, faint: 0.05, keep: 40, area: 256, band: { bond: 0.5, share: 0.5, gap: 1.6 } },
 };

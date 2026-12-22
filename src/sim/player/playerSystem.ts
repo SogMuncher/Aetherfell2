@@ -1,10 +1,11 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { GROUND_Z, unpackSpot } from '../../types';
-import { bodyLoad, bodyPace, carryLimit, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
+import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
 import { climbChain } from './climbing';
 import { runebookHand } from './runebookHand';
 import { glideStep } from './gliding';
 import { footing } from '../footing';
+import { lieDown, stillResting } from '../rest';
 
 const JUMP_SPEED = 7.2;
 const STRIDE = 1.7;
@@ -36,6 +37,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       if (p.downed === 0) wake(ctx, e);
       continue;
     }
+    if (p.rest ? stillResting(ctx, e) : input.rest && lieDown(ctx, e, null)) continue;
 
     e.angle = input.yaw;
     const cos = Math.cos(e.angle);
@@ -107,8 +109,9 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       }
     }
 
-    if (sprinting) a.sheet.stamina = Math.max(0, a.sheet.stamina - 18 * dt);
-    else restStamina(content, a, dt);
+    // Worn plate shortens a sprint as much as it slows getting the wind back.
+    if (sprinting) a.sheet.stamina = Math.max(0, a.sheet.stamina - 18 * (1 + burdenCost(content, e, content.rules.burden.rest)) * dt);
+    else restStamina(content, a, dt, burdenOf(content, e));
 
     if (input.jump && a.onGround && a.sheet.stamina > 8 && !swimming && !manning) {
       e.vz = JUMP_SPEED;
@@ -140,7 +143,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.cooldown = 4;
       const target = pickInFront(ctx, e, 2.6, (o) => {
         const od = thingDef(content, o.def);
-        return !!od.talk || !!od.container || !!od.use || (!!od.portal && !od.portal.walk) || !!od.station || !!od.store || !!o.item || !!o.player;
+        return !!od.talk || !!od.container || !!od.use || !!od.sleep || od.linked?.pull !== undefined || (!!od.portal && !od.portal.walk) || !!od.station || !!od.store || !!o.item || !!o.player;
       });
       // The first thing in the way: a raised tile, or a cell of the 3D layer between your knees and your head.
       let tx = Math.floor(e.pos.x + cos * 1.2);

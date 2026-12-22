@@ -10,6 +10,7 @@ import type { UnderBiomeDef } from '../types';
 export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
   halls: {
     name: 'the old halls',
+    air: { heat: 0.34, damp: 0.3 },
     weight: 3,
     favours: ['meadow', 'steppe'],
     wall: 'caveRock',
@@ -20,7 +21,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
     corridor: { half: 1, height: 4 },
     link: 0.74,
     rubble: { tile: 'rubble', chance: 0.02 },
-    doors: { tile: 'door', chance: 0.22, locked: 0.25, lockedTile: 'lockedDoor', lockedDeep: 0.7 },
+    doors: { tile: 'door', chance: 0.22, locked: 0.25, lockedTile: 'lockedDoor', lockedDeep: 0.7, linked: [{ tile: 'sealedGate', share: 0.16, by: [{ thing: 'lever', chance: 1, at: 'wall' }, { thing: 'stonePlate', chance: 1, at: 'door' }, { thing: 'weighSlab', chance: 1, at: 'door' }] }, { tile: 'hiddenRock', share: 0.1, by: [{ thing: 'looseStone', chance: 1, at: 'wall' }] }] },
     rooms: [
       { weight: 4 },
       { weight: 3, pillars: { tile: 'ruinWall', every: 3 } },
@@ -31,8 +32,8 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
       { weight: 1, sink: 1.5, scatter: [{ thing: 'bonePile', chance: 0.8, at: 'any' }, { thing: 'bonePile', chance: 0.6, at: 'any' }] },
     ],
     scatter: [
-      { thing: 'wallTorch', chance: 0.7, at: 'wall' },
-      { thing: 'wallTorch', chance: 0.45, at: 'wall' },
+      { thing: 'wallTorch', chance: 0.7, at: 'wall', shallow: 0.8 },
+      { thing: 'wallTorch', chance: 0.45, at: 'wall', shallow: 0.45 },
       { thing: 'urn', chance: 0.5, at: 'wall' },
       { thing: 'urn', chance: 0.3, at: 'any' },
       { thing: 'spikeTrap', chance: 0.12, at: 'path' },
@@ -41,6 +42,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
   },
   caves: {
     name: 'the caves',
+    air: { heat: 0.24, damp: 0.55 },
     weight: 3,
     favours: ['forest', 'highland'],
     wall: 'caveRock',
@@ -59,10 +61,11 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
       { weight: 2, sink: 1.2, pool: true },
       { weight: 1, scatter: [{ thing: 'campfire', chance: 1, at: 'middle' }, { thing: 'crate', chance: 0.8, at: 'any' }, { thing: 'raider', chance: 0.7, at: 'any' }, { thing: 'raider', chance: 0.4, at: 'any' }] },
     ],
-    scatter: [{ thing: 'bonePile', chance: 0.4, at: 'any' }, { thing: 'torch', chance: 0.25, at: 'any' }, { thing: 'wolf', chance: 0.25, at: 'any' }, { thing: 'seep', chance: 0.6, at: 'any' }],
+    scatter: [{ thing: 'bonePile', chance: 0.4, at: 'any' }, { thing: 'torch', chance: 0.25, at: 'any' }, { thing: 'wolf', chance: 0.25, at: 'any', shallow: 0.3 }, { thing: 'paleHunter', chance: 0.3, at: 'any', deep: 0.55 }, { thing: 'seep', chance: 0.6, at: 'any' }],
   },
   crypts: {
     name: 'the crypts',
+    air: { heat: 0.1, damp: 0.35 },
     weight: 2,
     favours: ['steppe', 'marsh'],
     wall: 'cryptWall',
@@ -73,7 +76,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
     corridor: { half: 1, height: 4 },
     link: 0.86,
     rubble: { tile: 'rubble', chance: 0.015 },
-    doors: { tile: 'door', chance: 0.5, locked: 0.35, lockedTile: 'lockedDoor', lockedDeep: 0.7 },
+    doors: { tile: 'door', chance: 0.5, locked: 0.35, lockedTile: 'lockedDoor', lockedDeep: 0.7, linked: [{ tile: 'sealedGate', share: 0.1, by: [{ thing: 'lever', chance: 1, at: 'wall' }, { thing: 'stonePlate', chance: 1, at: 'door' }, { thing: 'weighSlab', chance: 1, at: 'door' }] }, { tile: 'hiddenTomb', share: 0.14, by: [{ thing: 'looseStone', chance: 1, at: 'wall' }] }] },
     rooms: [
       { weight: 3, scatter: [{ thing: 'sarcophagus', chance: 1, at: 'middle' }, { thing: 'candles', chance: 0.7, at: 'corner' }, { thing: 'candles', chance: 0.5, at: 'corner' }] },
       { weight: 2, scatter: [{ thing: 'bonePile', chance: 1, at: 'any' }, { thing: 'bonePile', chance: 0.9, at: 'any' }, { thing: 'bonePile', chance: 0.8, at: 'any' }, { thing: 'keyUrn', chance: 0.3, at: 'wall' }] },
@@ -82,7 +85,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
       { weight: 1, sink: 1.2, scatter: [{ thing: 'bonePile', chance: 1, at: 'any' }, { thing: 'chest', chance: 0.5, at: 'middle' }] },
     ],
     scatter: [
-      { thing: 'wallTorch', chance: 0.45, at: 'wall' },
+      { thing: 'wallTorch', chance: 0.45, at: 'wall', shallow: 0.6 },
       { thing: 'urn', chance: 0.4, at: 'wall' },
       { thing: 'spikeTrap', chance: 0.3, at: 'path' },
       { thing: 'oilTrap', chance: 0.1, at: 'path' },
@@ -90,6 +93,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
   },
   mines: {
     name: 'the old mines',
+    air: { heat: 0.36, damp: 0.25 },
     weight: 2,
     favours: ['highland', 'snow'],
     wall: 'mineRock',
@@ -109,14 +113,15 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
       { weight: 2, tiers: { levels: 3, height: 3, deck: 'darkPlanks', climb: 'ramp', holes: 0.06 } },
     ],
     scatter: [
-      { thing: 'mineLamp', chance: 0.7, at: 'wall' },
-      { thing: 'mineLamp', chance: 0.4, at: 'wall' },
+      { thing: 'mineLamp', chance: 0.7, at: 'wall', shallow: 0.85 },
+      { thing: 'mineLamp', chance: 0.4, at: 'wall', shallow: 0.5 },
       { thing: 'oilBarrel', chance: 0.25, at: 'corner' },
       { thing: 'oilTrap', chance: 0.08, at: 'path' },
     ],
   },
   archives: {
     name: 'the archives',
+    air: { heat: 0.42, damp: 0.1 },
     weight: 1.5,
     favours: ['meadow'],
     wall: 'archiveWall',
@@ -126,7 +131,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
     height: 9,
     corridor: { half: 1, height: 4 },
     link: 0.7,
-    doors: { tile: 'door', chance: 0.4, locked: 0.25, lockedTile: 'lockedDoor', lockedDeep: 0.7 },
+    doors: { tile: 'door', chance: 0.4, locked: 0.25, lockedTile: 'lockedDoor', lockedDeep: 0.7, linked: [{ tile: 'sealedGate', share: 0.12, by: [{ thing: 'lever', chance: 1, at: 'wall' }, { thing: 'stonePlate', chance: 1, at: 'door' }, { thing: 'weighSlab', chance: 1, at: 'door' }] }, { tile: 'hiddenVault', share: 0.16, deep: 0.3, by: [{ thing: 'looseStone', chance: 1, at: 'wall' }] }] },
     rooms: [
       { weight: 3, lining: { tile: 'bookshelf', share: 0.85 }, scatter: [{ thing: 'lectern', chance: 0.7, at: 'any' }, { thing: 'candles', chance: 0.7, at: 'corner' }] },
       { weight: 2, gallery: 'darkPlanks', lining: { tile: 'bookshelf', share: 0.7 }, scatter: [{ thing: 'lectern', chance: 1, at: 'middle' }] },
@@ -141,6 +146,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
   },
   grotto: {
     name: 'the drowned grottoes',
+    air: { heat: 0.12, damp: 0.85 },
     weight: 1.5,
     favours: ['marsh', 'beach', 'ocean'],
     wall: 'caveRock',

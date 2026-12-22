@@ -1,5 +1,5 @@
 import type { Entity, Handling, SimContext, SimSystem, SwingState, WeaponStats } from '../../types';
-import { actorHandling, aimAngle, chargeTicks, dirAngle, dragAngle, lookDrag, feelAt, isDisabled, itemDef, nearestDir, rowAt, thingDef, weaponStats } from '../../content';
+import { actorHandling, aimAngle, burdenCost, chargeTicks, dirAngle, dragAngle, lookDrag, feelAt, isDisabled, itemDef, nearestDir, rowAt, thingDef, weaponStats } from '../../content';
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld } from './meleeSurface';
 import { brandBlow } from './meleeBrand';
@@ -64,10 +64,18 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
     if (guard && a.charge) a.charge = null;
 
     if (guard && !a.swing) {
-      if (a.guard === null) a.guardSince = state.tick;
-      a.guard = 'thrust';
+      if (a.guard === null) {
+        a.guardSince = state.tick;
+        if (p) p.guardLook = { yaw: p.input.yaw, pitch: p.input.pitch };
+      }
+      // Held toward the way the view was dragged as it went up (barely moved: straight); a brain says where it holds it.
+      const gl = p?.guardLook;
+      const drag = p && gl ? lookDrag(gl.yaw, gl.pitch, p.input.yaw, p.input.pitch) : null;
+      a.guardAngle = drag ? (drag.dist < ch.aimRadius ? null : drag.angle) : (a.wantGuardAngle ?? null);
+      a.guard = a.guardAngle === null || a.guardAngle === undefined ? 'thrust' : nearestDir(Math.atan2(-Math.sin(a.guardAngle), Math.cos(a.guardAngle)));
     } else {
       a.guard = null;
+      a.guardAngle = null;
     }
 
     // A press while the last blow still plays out (or in hitstop) is kept a moment, so a quick follow-up is not lost.
@@ -172,11 +180,13 @@ function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon:
   const slow = weapon?.speed ?? 1;
   const ang = hd ? feelAt(hd, angle) : undefined;
   const dir = nearestDir(angle);
-  const flow = chain > 0 ? rules.chain.windup : 1;
+  // A practised hand gets a blow away quicker.
+  const blade = a.sheet.skills.blade.level;
+  const flow = (chain > 0 ? rules.chain.windup : 1) * (1 - Math.min(rules.skill.most, (blade - 1) * rules.skill.windup));
   const strikeAt = frac > 0 ? Math.max(1, Math.round(rules.charge.snap * (ang?.swing ?? 1))) : Math.max(1, Math.round(sh.windup * slow * (ang?.windup ?? 1) * flow) - held);
   const recover = strikeAt + Math.round(sh.recover * slow * (ang?.swing ?? 1) * (1 + frac * 0.35));
   const s = e.actor?.sheet;
-  if (s && !e.player?.cheats?.endless) s.stamina = Math.max(0, s.stamina - sh.stamina * (1 + frac * 0.5) * (hd?.stamina ?? 1) * (ang?.stamina ?? 1) * (chain > 0 ? rules.chain.stamina : 1));
+  if (s && !e.player?.cheats?.endless) s.stamina = Math.max(0, s.stamina - sh.stamina * (1 + frac * 0.5) * (hd?.stamina ?? 1) * (ang?.stamina ?? 1) * (chain > 0 ? rules.chain.stamina : 1) * (1 + burdenCost(ctx.content, e, ctx.content.rules.burden.swing)));
   a.charge = null;
   a.swing = { dir, angle, t: 0, strikeAt, recover, struck: false, power: frac };
   if (chain > 0) a.swing.chain = chain;

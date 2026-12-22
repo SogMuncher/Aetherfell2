@@ -9,10 +9,21 @@ import type { SiteId, ThingId } from './ids';
 export interface ScatterDef {
   thing: ThingId;
   chance: number;
-  at: 'middle' | 'corner' | 'wall' | 'any' | 'path';
+  /** 'door': out in the corridor beyond the linked door it works, a few steps from it (UnderBiomeDef `doors.linked`). */
+  at: 'middle' | 'corner' | 'wall' | 'any' | 'path' | 'door';
   under?: SiteId[];
   /** Only in halls at least this deep (0..1: far from any way out). */
   deep?: number;
+  /** Only in halls shallower than this (lamps thin out, deeper down). */
+  shallow?: number;
+}
+
+/** Doors worked from elsewhere: this share of a biome's doors (at least `deep` down) is `tile`, worked by one of `by` (weighted by chance), placed and linked to it. */
+export interface LinkedDoorDef {
+  tile: string;
+  share: number;
+  deep?: number;
+  by: readonly ScatterDef[];
 }
 
 /** One kind of room a biome digs (a shrine, an ossuary, a reading hall, a flooded pit). Unset fields take the biome's. */
@@ -66,7 +77,9 @@ export interface UnderBiomeDef {
   link: number;
   rubble?: { tile: string; chance: number };
   /** Doors where corridors meet halls: this share of mouths, and of those this share locked (`lockedDeep` at full depth). */
-  doors?: { tile: string; chance: number; locked: number; lockedTile: string; lockedDeep?: number };
+  doors?: { tile: string; chance: number; locked: number; lockedTile: string; lockedDeep?: number; linked?: readonly LinkedDoorDef[] };
+  /** Its air: warmth 0..1 (as the land's: under the breath line it is cold) and dampness 0..1 (a damp cold bites like a soaking). Unset: the realm's `lattice.air`. */
+  air?: { heat: number; damp: number };
   rooms: readonly UnderRoomDef[];
   /** In every hall of the biome. */
   scatter?: ScatterDef[];

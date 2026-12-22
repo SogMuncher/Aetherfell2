@@ -1,7 +1,7 @@
 // EVENT QUESTS: a raid, a dry larder and a lost errand each become a quest a place puts to travellers, one at a time; rout, bring food and find work; old ones go.
 import { goodsOf, purseOf } from '../src/sim/stores';
 import { check, failures, find, run, visit, world } from './siteKit';
-import { CONTENT, ticksPerHour } from '../src/content';
+import { CONTENT, thingDef, ticksPerHour } from '../src/content';
 import { questOptions, takeQuest, turnInQuest } from '../src/sim/social/questTalk';
 import { addItem, bagOf, countItem, type Entity, type SimContext } from '../src/types';
 
@@ -35,6 +35,8 @@ if (v) {
   later(0);
   const rout = open();
   check('a raid becomes a quest to rout the raiders', rout?.kind === 'cull' && rout.targetKind === 'bandit' && rout.needed === 4 && rout.state === 'offered', `${rout?.kind} ${rout?.targetKind} x${rout?.needed}`);
+  const job = Math.round(CONTENT.eventQuests.rout.reward + (CONTENT.eventQuests.rout.each ?? 0) * 4 * (thingDef(CONTENT, 'bandit').health?.hp ?? 100) / 100);
+  check('it pays by the job: so much a head, by how hard the foe is to bring down', !!rout && rout.reward === Math.min(job, purse) && job > CONTENT.eventQuests.rout.reward + (CONTENT.eventQuests.rout.each ?? 0), `${rout?.reward} of ${job} (purse ${purse})`);
   check('its reward is set aside from the place\'s purse', !!rout && purseOf(sim.state, CONTENT, id) === purse - rout.reward, `${purse} -> ${purseOf(sim.state, CONTENT, id)}, reward ${rout?.reward}`);
   const g = giverOf();
   check('its giver offers it', !!g && ['guard', 'elder'].includes(g.npc?.role ?? '') && questOptions(ctx, g, me).some((o) => o.action === 'quest' && o.arg === String(rout?.id)), g?.npc?.role ?? 'nobody');

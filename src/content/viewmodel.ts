@@ -16,6 +16,7 @@ export const VIEWMODEL: ViewmodelDef = {
   warp: { side: 0.45, flat: 0.45, shear: 0.35, taper: 0.5, long: 0.6 },
   rest: pose(0.28, -0.25, 0.52, -0.3, 0.42, 0.5),
   guard: pose(0.1, -0.2, 0.55, -1.45, 0.5, 0.2),
+  guardSide: { x: 0.2, y: 0.16, roll: 0.55 },
   // Thrust: pulled back low and pointing ahead, driven straight out, held there.
   thrust: arc([0.2, -0.3, -2], key([0.17, -0.15, 0.42], [-0.12, 0.2, 0.97], 0.4), key([0.07, -0.15, 0.62], [-0.08, 0.15, 0.99], 0.3), key([0.07, -0.16, 0.66], [-0.08, 0.15, 0.99], 0.3)),
   // Any cut, at any angle: drawn back off the view against the way it will move, then the blade slides across it at one slant.

@@ -113,15 +113,18 @@ for (let j = -1; j <= 1; j++) for (let i = -1; i <= 14; i++) sim.state.volume.se
 const wolf = spawner(sim).spawn('wolf', X + 0.5, Y + 40.5, { z: wz + 1, prevZ: wz + 1 }) as Creature;
 const brain = CONTENT.brains[CONTENT.things[wolf.def]?.brain ?? ''];
 if (brain && a) {
-  me.pos.x = me.prev.x = X + 0.5 + Math.min(13, brain.sense * 0.65);
+  me.pos.x = me.prev.x = X + 0.5 + Math.min(13, brain.senses.sight * 0.65);
   me.pos.y = me.prev.y = Y + 40.5;
   me.z = me.prevZ = wz + 1;
   delete a.crouch;
   run(sim, 1);
   const seenStanding = sense(ctx, wolf, brain, false).seen.some((s) => s.e === me);
   a.crouch = true;
+  // (A fresh look: eyes that just saw you standing keep track of you crouched too.)
+  delete wolf.ai.aware;
+  wolf.ai.target = null;
   const seenLow = sense(ctx, wolf, brain, false).seen.some((s) => s.e === me);
-  check('crouching, you are seen from less far off', seenStanding && !seenLow, `standing ${seenStanding}, crouched ${seenLow}, ${Math.hypot(me.pos.x - wolf.pos.x, me.pos.y - wolf.pos.y).toFixed(1)} m of ${brain.sense}`);
+  check('crouching, you are seen from less far off', seenStanding && !seenLow, `standing ${seenStanding}, crouched ${seenLow}, ${Math.hypot(me.pos.x - wolf.pos.x, me.pos.y - wolf.pos.y).toFixed(1)} m of ${brain.senses.sight}`);
 }
 if (failures()) throw new Error(`${failures()} footing check(s) failed`);
 console.log('all footing checks passed');

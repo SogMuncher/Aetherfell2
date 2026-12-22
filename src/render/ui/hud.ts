@@ -1,6 +1,6 @@
 // The always-on HUD: flasks, quick keys, prepared spell, compass band, day and party plates, the work under way. Each part can be dragged.
 import type { Entity, ItemStack, NetStatus, SimState } from '../../types';
-import { bagOf } from '../../types';
+import { TICK_RATE, bagOf } from '../../types';
 import { CONTENT, isNight, itemDef, overcastAt, rainAt, spellFor, spellKey, workProgress } from '../../content';
 import { iconUrl } from './bagParts';
 import { makeMovable } from './movable';
@@ -16,6 +16,9 @@ function distText(d: number): string {
 
 export class Hud {
   private readonly vessels: Vessels;
+  private readonly marks: HTMLElement;
+  private marksKey = '';
+  private readonly seen = new Map<string, number>();
   private readonly quickbar: HTMLElement;
   private quickKey = '';
   private counts: number[] = [];
@@ -33,6 +36,7 @@ export class Hud {
   constructor(host: HTMLElement) {
     const left = el('div', 'hud-left', host);
     left.dataset.drag = 'all';
+    this.marks = el('div', 'marks', left);
     this.quickbar = el('div', 'belt', left);
     this.vessels = new Vessels(el('div', 'shelf vessels', left));
     this.spellbar = el('div', 'slab spellbar', host);
@@ -52,6 +56,7 @@ export class Hud {
     const p = e?.player ? e.actor?.sheet : undefined;
     if (e && p) {
       this.vessels.update([[Math.max(0, e.hp), e.maxHp], [p.stamina, p.maxStamina], [p.mana, p.maxMana]], e);
+      this.updateMarks(e);
       this.updateSpellbar(e);
       this.updateQuickbar(bagOf(e), quick);
       this.updateCompass(state, e);
@@ -69,6 +74,29 @@ export class Hud {
     this.netEl.classList.toggle('busy', net.message !== '');
     const role = net.role === 'host' ? 'Hosting' : net.role === 'guest' ? 'Guest' : 'Solo';
     setText(this.netEl, net.role === 'solo' ? net.message || role : `${role}${net.code ? `  ·  code ${net.code}` : ''}  ·  ${net.peers + 1} in party${net.message ? `\n${net.message}` : ''}`);
+  }
+
+  /** What is wrong (or right) with you: every status on your body by name, coloured by its first tag, with seconds left
+   * unless it lasts while its cause does; a new one flashes. */
+  private updateMarks(e: Entity): void {
+    const now = performance.now();
+    const on: string[] = [];
+    for (const [id, t] of Object.entries(e.status)) {
+      const d = t > 0 ? CONTENT.statuses[id] : undefined;
+      if (!d) continue;
+      if (!this.seen.has(id)) this.seen.set(id, now);
+      const left = d.lasting ? '' : ` ${Math.ceil(t / TICK_RATE)}s`;
+      on.push(`${id}|${d.tags[0] ?? ''}|${d.name}${left}|${now - (this.seen.get(id) ?? now) < 1500 ? 1 : 0}`);
+    }
+    for (const id of this.seen.keys()) if (!((e.status[id] ?? 0) > 0)) this.seen.delete(id);
+    const key = on.join(';');
+    if (key === this.marksKey) return;
+    this.marksKey = key;
+    setHtml(this.marks, on.map((m) => {
+      const [, tag, text, fresh] = m.split('|');
+      const col = CONTENT.ui.marks[tag ?? ''] ?? CONTENT.ui.marks[''] ?? '';
+      return `<span class="mark${fresh === '1' ? ' fresh' : ''}" style="color:${esc(col)}">${esc(text)}</span>`;
+    }).join(''));
   }
 
   /** The work under way, while the making window is shut too: what, how far along, and whether it waits for you to come back. */
