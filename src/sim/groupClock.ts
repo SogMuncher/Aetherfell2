@@ -169,6 +169,7 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
   g.end = state.tick + (j ? hours(content, j.stay, r) : 0);
   g.came = (g.came ?? 0) + 1;
   g.seen = !far;
+  setDown(ctx, g);
   if (!j) return;
   if (j.camps) g.home = { ...g.to };
   const loc = (j.to === 'place' || j.to === 'quarry') && g.target !== undefined ? state.locations[g.target] : undefined;
@@ -253,7 +254,9 @@ export function finish(ctx: SimContext, g: Group, at: Vec2, left?: number): void
   const place = j?.arms && g.target !== undefined ? ctx.state.locations[g.target] : undefined;
   if (place) readyUp(ctx, g, place);
   moveOn(ctx, g);
-  setOff(ctx, g, choose(ctx, g, at), at);
+  setOff(ctx, g, g.ahead ?? choose(ctx, g, at), at);
+  delete g.ahead;
+  delete g.held;
 }
 
 /** Gone (sunk, taken, killed to the last, scattered): a new group of its kind takes its place at its home after its `renew` hours. */
@@ -351,4 +354,63 @@ export function fell(ctx: SimContext, G: Groups, id: number, who: number): void 
   const g = G.list.find((x) => x.id === id && !x.lost);
   if (!g || g.size === undefined || g.live?.includes(who)) return;
   if (--g.size <= 0) lose(ctx, g);
+}
+
+/** A traveller's key in `state.players`, as their body now (alive). */
+function bodyOf(state: SimState, key: string): Entity | undefined {
+  const id = state.players[key];
+  const e = id !== undefined ? state.entities.get(id) : undefined;
+  return e && !e.dead ? e : undefined;
+}
+
+/** With the group: aboard its ship, or within its way's `board` metres of it. */
+export function withGroup(ctx: SimContext, g: Group, e: Entity, at: Vec2): boolean {
+  const way = ctx.content.groups[g.kind]?.way ?? '';
+  const board = ctx.content.rules.groups.ways[way]?.board ?? 0;
+  return (e.aboard !== undefined && !!g.live?.includes(e.aboard)) || Math.hypot(e.pos.x - at.x, e.pos.y - at.y) <= board;
+}
+
+/** Come to a stop: those who paid to come this far are told so, and their fare is done. */
+function setDown(ctx: SimContext, g: Group): void {
+  const { state, content } = ctx;
+  if (!g.fares?.length || g.target === undefined) return;
+  const place = state.locations[g.target];
+  const at = groupAt(g, state.tick);
+  for (const f of g.fares) {
+    const e = f.to === g.target ? bodyOf(state, f.by) : undefined;
+    if (e && place && withGroup(ctx, g, e, at)) ctx.emit({ type: 'notice', player: e.id, text: content.talk.passage.come.replace('{place}', place.name) });
+  }
+  g.fares = g.fares.filter((f) => f.to !== g.target);
+  if (!g.fares.length) delete g.fares;
+}
+
+/**
+ * Time to go, but someone who paid is still about and not with it: it waits a while longer (`rules.groups.fares`), and
+ * past its patience sets off without them (their fare is lost). True while it waits.
+ */
+export function waitsForFare(ctx: SimContext, g: Group, at: Vec2): boolean {
+  const { state, content } = ctx;
+  const F = content.rules.groups.fares;
+  if (!g.fares?.length) return false;
+  const late = g.fares.filter((f) => {
+    const e = bodyOf(state, f.by);
+    return !!e && Math.hypot(e.pos.x - at.x, e.pos.y - at.y) < F.wait && !withGroup(ctx, g, e, at);
+  });
+  if (!late.length) return false;
+  const hour = ticksPerHour(content);
+  if ((g.held ?? 0) < F.hold * hour) {
+    const step = Math.max(1, Math.round((F.step / 60) * hour));
+    g.held = (g.held ?? 0) + step;
+    g.end = state.tick + step;
+    return true;
+  }
+  const to = g.ahead?.target ?? g.target;
+  const place = to !== undefined ? state.locations[to]?.name ?? 'the road' : 'the road';
+  for (const f of late) {
+    const e = bodyOf(state, f.by);
+    if (e) ctx.emit({ type: 'notice', player: e.id, text: content.talk.passage.left.replace('{name}', g.name).replace('{place}', place) });
+  }
+  g.fares = g.fares.filter((f) => !late.includes(f));
+  if (!g.fares.length) delete g.fares;
+  return false;
 }

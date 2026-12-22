@@ -75,7 +75,7 @@ export class GuestView {
 
   /** Whether our foresight moves this (so it is drawn by our own clock, not the host's updates). */
   ours(e: Entity): boolean {
-    return e.id === this.me || foreseen(e, this.craft) || (this.me !== undefined && e.heldBy === this.me);
+    return e.id === this.me || foreseen(e, this.craft) || (this.me !== undefined && (e.heldBy === this.me || e.rider === this.me));
   }
 
   /** Before drawing: everything else where the host had it a moment ago, between its updates. */
@@ -128,7 +128,7 @@ export class GuestView {
     // Everything our foresight moves (we, what we hold, crafts and all aboard them), as drawn now.
     const shown = new Map<number, Shown>();
     for (const e of old.values()) {
-      if (e.id !== myId && !foreseen(e, this.craft) && !(myId !== undefined && e.heldBy === myId)) continue;
+      if (e.id !== myId && !foreseen(e, this.craft) && !(myId !== undefined && (e.heldBy === myId || e.rider === myId))) continue;
       shown.set(e.id, { x: e.pos.x, y: e.pos.y, z: e.z, angle: e.angle, prev: { ...e.prev }, prevZ: e.prevZ, prevYaw: e.craft?.prevYaw });
     }
     const next = new Map<number, (typeof snap.entities)[number]>();

@@ -65,6 +65,10 @@ export interface ActorData {
   guardSince: number;
   /** Side the guard is held toward (radians on screen like a swing: 0 right, PI/2 down); null or missing = held straight. */
   guardAngle?: number | null;
+  /** Asks to get on a mount (its id), or off the one under it (-1): sim/rpg/riding.ts. */
+  wantRide?: number | null;
+  /** In the saddle: the way it steers its mount, as a share (0..1) of the mount's pace. */
+  reins?: Vec2;
   /** Crouched low (rules.crouch): shorter, slower, quieter, harder to see. */
   crouch?: boolean;
   /** Things that want this actor dead stay mad for a while. */
@@ -317,6 +321,12 @@ export interface Entity {
   projectile?: ProjectileData;
   /** A flying craft (its cells are a moving frame of the 3D layer). */
   craft?: CraftData;
+  /** Astride a mount (its id): carried on its back, steering it by `actor.reins`. */
+  seat?: number;
+  /** Who rides it. */
+  rider?: number;
+  /** Seconds a wild mount has been ridden out toward being broken to the saddle. */
+  broken?: number;
   /** Fixed aboard a craft. */
   ride?: RideData;
   /** Inside a craft's box (on its decks, or jumping or falling in its air): moves with it, its speed taken relative to it. */

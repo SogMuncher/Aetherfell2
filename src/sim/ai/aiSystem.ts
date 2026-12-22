@@ -1,4 +1,5 @@
 import type { AiData, Creature, SimContext, SimSystem, Vec2 } from '../../types';
+import { rideStep } from './mounted';
 import { GROUND_Z } from '../../types';
 import { SWING_DIRS } from '../../types';
 import { bodyPace, dirAngle, isCreature, isDark, isDisabled, isPanicking, swimming as isSwimming, thingDef, weaponStats } from '../../content';
@@ -70,6 +71,7 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
     if (a.aloft) a.aloft = false;
     // A ship's crew keeps their post aboard while all is calm (sim/ai/crewing.ts).
     if (e.crew && crewStep(ctx, e, base)) continue;
+    if (e.rider !== undefined && rideStep(ctx, e)) continue;
 
     let target = ai.target !== null ? state.entities.get(ai.target) : undefined;
     if (target && (target.dead || (target.player && target.player.downed > 0))) {

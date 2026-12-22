@@ -1,10 +1,11 @@
 // A guest's foresight: one tick of its own traveller (and the craft it is on) by the host's rules, touching nothing else
-import { CONTENT } from '../content';
+import { CONTENT, isCreature } from '../content';
 import { type Entity, type InputSnapshot, type MatterAccess, type SimContext, type SimEvent, type SimState, emptyQueues } from '../types';
 import { SpatialHash, physicsSystem } from './physics';
 import { makeEntity } from './templates';
 import { makeRng } from './simState';
 import { playerSystem } from './player';
+import { rideStep } from './ai';
 import { craftMotion } from './craft';
 import { meleeSystem } from './melee';
 import { applyToEntity } from './effects/entityEffects';
@@ -50,6 +51,9 @@ export function foresee(base: SimContext, state: SimState, playerId: string, inp
   if (held) own.set(held.id, held);
   const craft = craftOf(e);
   for (const o of real.entities.values()) if (foreseen(o, craft)) own.set(o.id, o);
+  // In the saddle: the mount is foreseen with us, stepped by our reins.
+  const mount = e.seat !== undefined ? real.entities.get(e.seat) : undefined;
+  if (mount) own.set(mount.id, mount);
   // Mid-swing, copies of the bodies within reach stand in the foresight too, so a blow on them is felt at once (the copies are thrown away).
   const near = new Map<number, Entity>();
   if (e.actor?.swing) {
@@ -84,6 +88,7 @@ export function foresee(base: SimContext, state: SimState, playerId: string, inp
   e.player.input = { ...input, interact: false, grab: false, cast: false, prepare: null, useItem: null, dropItem: null, throwItem: null, pickUp: null, wear: null, choice: null, stow: null };
   query.rebuild(all.values());
   playerSystem(ctx);
+  if (mount && isCreature(mount)) rideStep(ctx, mount);
   meleeSystem(ctx);
   physicsSystem(ctx);
   craftMotion(ctx);

@@ -188,6 +188,12 @@ export interface RulesDef {
    * `days` of it to join (less as they warm to you, by `regard`), then a day's at each dawn from whoever hired them.
    * Each traveller leads `most` + one per `perCharisma` charisma levels; after `unpaid` dawns unpaid a hand goes home.
    */
+  /**
+   * Riding (sim/rpg/riding.ts): the reins share walking keys give and a gallop's; the mount's stamina a gallop spends a second;
+   * share of bucking each Athletics level past the first takes off; knockback (m/s) that unseats; how near a mount must be
+   * to get on; Athletics xp a second ridden; the share of a standing eye's height in the saddle.
+   */
+  riding: { trot: number; gallop: number; tire: number; skill: number; keep: number; reach: number; xp: number; eye: number };
   hire: { base: number; perLevel: number; days: number; regard: number; most: number; perCharisma: number; unpaid: number; sour: number };
   /** Metres from every player beyond which bodies sleep (no physics, so far chunks are not dragged back in). */
   awake: number;

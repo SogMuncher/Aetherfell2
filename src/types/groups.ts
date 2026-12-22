@@ -113,6 +113,8 @@ export interface GroupDef {
   /** What their camp holds, set out round its middle near a traveller; a `stash` holds their plunder and is only there while not taken. */
   pitch?: readonly { thing: ThingId; at: readonly [number, number]; stash?: true }[];
   ship?: GroupShipDef;
+  /** It takes travellers along for this much silver a kilometre (sim/social/passage.ts). */
+  fare?: number;
   /** One person who got away from a traveller (`Group.person`), not a band of its `member`s: they carry its `writ`, and leave a cold camp behind. */
   lone?: true;
 }
@@ -167,6 +169,12 @@ export interface Group {
   word?: { what: string; by: string; of: number }[];
   /** The goods it carries now (its journey's `cargo`; up close, in its people's bags). */
   cargo?: ItemStack[];
+  /** Travellers who paid to come along (players' keys), each to a place (location id). */
+  fares?: { by: string; to: number }[];
+  /** Its next leg, chosen early because someone asked where it goes next. */
+  ahead?: { id: string; to: Vec2; target?: number };
+  /** Ticks it has waited at this stop for a fare to come. */
+  held?: number;
   /** A `lone` group far off: the very person, kept whole (about for real, they are in the world). */
   person?: Entity;
   /** Camps it has left (newest last), until a traveller comes by them. */
@@ -191,6 +199,8 @@ export interface GroupWayRules {
   call: number;
   /** Townsfolk speak of groups this near. */
   talk: number;
+  /** A fare-paying traveller this near the group (or aboard its ship) is with it. */
+  board: number;
 }
 
 /** How groups are kept (rules.groups). */
@@ -212,6 +222,11 @@ export interface GroupRules {
   stuck: { gain: number; looks: number; back: number };
   /** Visitors who come to trade: how far round where they come in sellers are looked for, how near they stand to deal, ticks between offers. */
   deal: { reach: number; near: number; every: number };
+  /**
+   * Paid passage (sim/social/passage.ts): a group waits for a fare not yet with it while they are within `wait` m, a
+   * `step` of game minutes at a time and `hold` game hours at most; each silver paid eases its coin need by `ease`.
+   */
+  fares: { wait: number; step: number; hold: number; ease: number };
 }
 
 /** A way of being about near a traveller (wired in sim/simLoop.ts): builds a group where its record says, keeps it (false: a record again, or lost). */
