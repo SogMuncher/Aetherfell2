@@ -6,6 +6,7 @@ import { itemDef, thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { storeNear } from '../stores';
 import { ownerOf, placeAt } from '../whose';
+import { booksHere } from '../homes';
 
 /**
  * What happens there this tick (fires lit and burnt out, things smashed, deaths: ctx.heard and the kills) is sorted to
@@ -32,10 +33,10 @@ export function aftermath(ctx: SimContext, bookOf: (place: number) => PlaceBook 
   if (state.tick % A.every !== 0) return;
   const alarms = ALARMS.get(state);
   if (alarms) for (const [place, list] of alarms) send(ctx, place, list, alarms);
-  for (const [id, b] of Object.entries(state.ledger?.books ?? {})) {
-    if (b.dead?.length) bury(ctx, Number(id), b);
-    if (b.missing) gather(ctx, Number(id), b);
-    if (b.burnt?.length && (b.mendAt ?? 0) <= state.tick) mend(ctx, Number(id), b);
+  for (const [id, b] of booksHere(state, content)) {
+    if (b.dead?.length) bury(ctx, id, b);
+    if (b.missing) gather(ctx, id, b);
+    if (b.burnt?.length && (b.mendAt ?? 0) <= state.tick) mend(ctx, id, b);
   }
 }
 
@@ -60,8 +61,9 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
     else if (ev.type === 'tileBroken') {
       // A crop cut where it will not grow back by itself (reaped wheat) is sown again; anything else broken is looked into.
       const was = content.tiles[ev.tile];
-      if (was?.sown !== undefined && was.breaksInto !== undefined && !content.tiles[was.breaksInto]?.later) burnt(ctx, bookOf, ev.x, ev.y, ev.z ?? GROUND_Z, 0, ev.tile, null);
-      else {
+      if (was?.sown !== undefined) {
+        if (was.breaksInto !== undefined && !content.tiles[was.breaksInto]?.later) burnt(ctx, bookOf, ev.x, ev.y, ev.z ?? GROUND_Z, 0, ev.tile, null);
+      } else {
         raise('look', ev.x, ev.y, ev.z ?? GROUND_Z);
         // What a traveller laid is theirs to mend.
         if (ownerOf(ctx, ev.x, ev.y, ev.z ?? GROUND_Z, ev.tile) >= 0) {
@@ -147,6 +149,8 @@ function burnt(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
   const tile = crop ?? burned;
   const inf = content.tiles[tile];
   if (!inf || !(inf.material in content.rules.after.mend.cost) || (crop === undefined && z === GROUND_Z && inf.shape !== 'block' && inf.shape !== 'door')) return;
+  // The fallen walls below stay fallen: only their beds are tended.
+  if (crop === undefined && content.realms[ctx.state.realm]?.ground !== 'surface') return;
   const place = placeAt(ctx, x, y);
   const b = place >= 0 ? bookOf(place) : undefined;
   if (!b) return;

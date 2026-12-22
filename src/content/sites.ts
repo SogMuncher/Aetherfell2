@@ -70,7 +70,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     rumour: 'old ruins, {base}, where something still keeps torches lit over a chest no one has opened',
     mood: { ruin: 1 },
     way: { grade: 'trail', links: 2 },
-    under: { hall: 7, reach: 44, density: 0.95, cavern: { size: 1.2, height: [12, 18] }, ruin: 0.75, folk: { roles: ['scavenger'], share: 0.75, hearth: 'campfire', beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
+    under: { hall: 7, reach: 44, density: 0.95, cavern: { size: 1.2, height: [12, 18] }, ruin: 0.75, folk: { roles: ['scavenger'], share: 0.75, room: 18, hearth: 'campfire', store: { thing: 'storehouse', apart: 45 }, beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
     verb: 'found the',
     population: [
       // A locked chest at the heart, its key sealed in one of the urns, the way guarded by fire plates.
@@ -266,7 +266,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     rumour: 'the great walled city of {name}, with a great house in its heart and a hundred chimneys',
     mood: { settlement: 1, wonder: 0.3 },
     way: { grade: 'highroad', links: 4 },
-    under: { hall: 7, reach: 130, density: 0.97, cavern: { size: 1.15, height: [16, 26] }, ruin: 0.6, folk: { roles: ['scavenger'], share: 0.08, hearth: 'campfire', beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
+    under: { hall: 7, reach: 130, density: 0.97, cavern: { size: 1.15, height: [16, 26] }, ruin: 0.6, folk: { roles: ['scavenger'], share: 0.08, room: 40, hearth: 'campfire', store: { thing: 'storehouse', apart: 45 }, beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
     verb: 'came to the gates of',
     villagers: ['trader', 'guard', 'tailor', 'carpenter', 'brewer', 'smith', 'farmer', 'trader', 'alchemist', 'healer', 'guard', 'elder', 'innkeeper'],
     population: [
@@ -322,7 +322,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     rumour: 'the vast city of {name}, a dozen quarters wide, where a stranger can walk a day and not see the same street twice',
     mood: { settlement: 1, wonder: 0.3 },
     way: { grade: 'highroad', links: 5 },
-    under: { hall: 7, reach: 215, density: 0.97, cavern: { size: 1.1, height: [16, 26] }, ruin: 0.6, folk: { roles: ['scavenger'], share: 0.03, hearth: 'campfire', beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
+    under: { hall: 7, reach: 215, density: 0.97, cavern: { size: 1.1, height: [16, 26] }, ruin: 0.6, folk: { roles: ['scavenger'], share: 0.03, room: 40, hearth: 'campfire', store: { thing: 'storehouse', apart: 45 }, beds: { crop: 'caveCaps', reach: 4, count: 4 } } },
     verb: 'beheld the vastness of',
     villagers: ['trader', 'guard', 'tailor', 'carpenter', 'brewer', 'smith', 'farmer', 'trader', 'alchemist', 'healer', 'guard', 'elder', 'innkeeper'],
     population: [

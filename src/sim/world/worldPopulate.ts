@@ -1,4 +1,4 @@
-import { addItem, newBook, packKey, type Entity, type Location, type NpcData, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
+import { addItem, packKey, type Entity, type Location, type NpcData, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
 import { cropRipe, fillText, hash3, thingDef } from '../../content';
 import { heartless } from '../hearts';
@@ -7,7 +7,7 @@ import { tileCode } from '../../content/tiles';
 import { hauntSpot } from './haunts';
 import { featureRoll } from './siteKinds';
 import { BORN, foundFamilies, houseOf, seatName } from '../kin';
-import { bookAt } from '../homes';
+import { bookAt, bookHere } from '../homes';
 
 
 /** Buildings of the place's usual size it raises per tick (a big one counts as several), so a whole city goes up over a few
@@ -207,16 +207,31 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
   // Only those whose home is in `here` take a turn of the tick's share (the rest of a vast place's folk cost nothing).
   const hearth = below ? def.under?.folk?.hearth : undefined;
   const beds = below ? def.under?.folk?.beds : undefined;
+  const store = below ? def.under?.folk?.store : undefined;
+  const stood: { x: number; y: number }[] = [];
+  const lit = new Set<House>();
   for (const { idx, ...st } of roster(ctx, loc, site, below)) {
+    const out = st.h.geometry.out;
+    // One common store by the first door of each stretch of the ruin.
+    const keeps = !!store && !stood.some((p) => Math.hypot(p.x - out.x, p.y - out.y) < store.apart);
+    if (keeps) stood.push(out);
+    // The first of a house brings its hearth and beds.
+    const first = below && !lit.has(st.h);
+    if (first) lit.add(st.h);
     if (!here(st.h.geometry.home.x, st.h.geometry.home.y)) continue;
     if (!mine()) {
       if (stop) return done();
       continue;
     }
-    settle(ctx, loc, site, st.role, st.h, idx);
-    if (hearth) place(ctx, hearth, st.h.geometry.out.x + 0.5, st.h.geometry.out.y + 0.5, { site: loc.id });
-    if (beds) sowBeds(ctx, beds, st.h.geometry.out.x, st.h.geometry.out.y);
+    settle(ctx, loc, site, st, idx);
     made++;
+    if (!first) continue;
+    if (store && keeps) {
+      const at = openBy(ctx, out.x, out.y);
+      if (at) place(ctx, store.thing, at.x, at.y, { site: loc.id });
+    }
+    if (hearth) place(ctx, hearth, st.h.geometry.out.x + 0.5, st.h.geometry.out.y + 0.5, { site: loc.id });
+    if (beds) sowBeds(ctx, { ...beds, count: beds.count * (st.split?.of ?? 1) }, st.h.geometry.out.x, st.h.geometry.out.y);
   }
   return done();
 }
@@ -225,13 +240,18 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
  * A place's folk in order (each one's seat): one villager per house, taking the site's roles in turn; then the staff of
  * each workplace, who live over the shop. What each role sells, asks and wears, and the body it has, is data.
  */
-function seatsOf(ctx: SimContext, site: SiteLayout, below: boolean): { role: string; h: House }[] {
-  const out: { role: string; h: House }[] = [];
+function seatsOf(ctx: SimContext, site: SiteLayout, below: boolean): Seat[] {
+  const out: Seat[] = [];
   if (below) {
     const folk = ctx.content.sites[site.kind]?.under?.folk;
     if (!folk) return out;
     let n = 0;
-    for (const h of site.houses) if (((h.structure.seed >>> 3) % 1000) / 1000 < folk.share) out.push({ role: folk.roles[n++ % folk.roles.length] ?? 'farmer', h });
+    for (const h of site.houses) {
+      if (((h.structure.seed >>> 3) % 1000) / 1000 >= folk.share) continue;
+      const q = h.geometry.interior;
+      const of = Math.max(1, Math.round(((q.x1 - q.x0 + 1) * (q.y1 - q.y0 + 1)) / folk.room));
+      for (let k = 0; k < of; k++) out.push({ role: folk.roles[n++ % folk.roles.length] ?? 'farmer', h, split: { k, of } });
+    }
     return out;
   }
   const roles = ctx.content.sites[site.kind]?.villagers ?? [];
@@ -247,23 +267,25 @@ function seatsOf(ctx: SimContext, site: SiteLayout, below: boolean): { role: str
   return out;
 }
 
-type Seat = { role: string; h: House };
+/** `split`: which of the households sharing a fallen hall this is, and of how many. */
+type Seat = { role: string; h: House; split?: { k: number; of: number } };
 
 /** A seat's holder as they are now: the house they live in and the work they do (someone born here has only the place's record of them). */
 function seatNow(ctx: SimContext, loc: Location, seats: readonly Seat[], idx: number): Seat | undefined {
   const b = bookAt(ctx.state, ctx.content, ctx.state.realm, loc.id);
   const k = b?.kin?.[idx];
-  const h = seats[houseOf(b, idx)]?.h ?? seats[idx]?.h;
+  const at = seats[houseOf(b, idx)] ?? seats[idx];
   const role = k?.role ?? (idx >= BORN ? (k ? 'child' : undefined) : seats[idx]?.role);
-  return h && role ? { role, h } : undefined;
+  return at && role ? { ...at, role } : undefined;
 }
 
 /** Everyone to move in: the seats its houses came with (founding their families, the first time), then those born to them. */
 function roster(ctx: SimContext, loc: Location, site: SiteLayout, below: boolean): (Seat & { idx: number })[] {
   const seats = seatsOf(ctx, site, below);
-  if (!below && seats.length) {
-    const b = ((ctx.state.ledger ??= { books: {} }).books[loc.id] ??= newBook(ctx.state.tick));
-    if (ctx.content.sites[site.kind]?.villagers?.length) foundFamilies(ctx, loc, b, site.houses.map(spotOf));
+  if (seats.length) {
+    const b = bookHere(ctx.state, ctx.content, loc);
+    if (below) foundFamilies(ctx, loc, b, seats.map((s) => spotOf(s.h, s.split)));
+    else if (ctx.content.sites[site.kind]?.villagers?.length) foundFamilies(ctx, loc, b, site.houses.map((h) => spotOf(h)));
     const out: (Seat & { idx: number })[] = [];
     for (const idx of [...seats.keys(), ...Object.keys(b.kin ?? {}).map(Number).filter((i) => i >= BORN)]) {
       const st = seatNow(ctx, loc, seats, idx);
@@ -275,9 +297,12 @@ function roster(ctx: SimContext, loc: Location, site: SiteLayout, below: boolean
 }
 
 /** A house's home spot and door, as a person living there keeps them. */
-function spotOf(h: House): { home: { x: number; y: number }; door: NonNullable<NpcData['door']> } {
+function spotOf(h: House, split?: Seat['split']): { home: { x: number; y: number }; door: NonNullable<NpcData['door']> } {
   const g = h.geometry;
-  return { home: { x: g.home.x + 0.5, y: g.home.y + 0.5 }, door: { out: { x: g.out.x + 0.5, y: g.out.y + 0.5 }, in: { x: g.in.x + 0.5, y: g.in.y + 0.5 }, room: g.interior } };
+  // Households sharing a hall each keep their own corner of its hearthside.
+  const a = ((split?.k ?? 0) / (split?.of ?? 1)) * Math.PI * 2;
+  const r = split && split.of > 1 ? 0.8 : 0;
+  return { home: { x: g.home.x + 0.5 + Math.cos(a) * r, y: g.home.y + 0.5 + Math.sin(a) * r }, door: { out: { x: g.out.x + 0.5, y: g.out.y + 0.5 }, in: { x: g.in.x + 0.5, y: g.in.y + 0.5 }, room: g.interior, ...(split && split.of > 1 ? { shared: split.of } : {}) } };
 }
 
 /** A place's fields as the season has them when first seen: ripe, green, or bare earth; from then on they grow (or freeze) by themselves. */
@@ -296,6 +321,18 @@ export function fieldsNow(ctx: SimContext, loc: Location): void {
       if (hash3(x, y, 91, state.seed) >= ripe) tiles.setKind(x, y, (tiles.heat(x, y) > (content.tiles[green]?.later?.air?.above ?? 0) ? green : (inf?.sown ?? crop)) as 0);
       else state.later.set(packKey(x, y), state.tick);
     }
+}
+
+/** Open floor beside a door for something big to stand on, off the way in. */
+function openBy(ctx: SimContext, ox: number, oy: number): { x: number; y: number } | undefined {
+  const { tiles, matter } = ctx;
+  for (let r = 2; r <= 5; r++) for (let k = 0; k < 12; k++) {
+    const x = Math.floor(ox + Math.cos((k * Math.PI) / 6) * r) + 0.5;
+    const y = Math.floor(oy + Math.sin((k * Math.PI) / 6) * r) + 0.5;
+    const inf = tiles.info(x, y);
+    if (!inf.solid && inf.shape === 'floor' && !inf.level && !inf.liquid && !inf.linked && !matter.cellAt(x, y, tiles.ground(x, y) + 0.2)) return { x, y };
+  }
+  return undefined;
 }
 
 /** A dweller's beds of crop by the door below, laid on open bare floor (some already ripe); kept beds count, so a second visit lays none. */
@@ -331,7 +368,7 @@ export function refill(ctx: SimContext, loc: Location, site: SiteLayout, here: (
     const st = seatNow(ctx, loc, seats, idx);
     if (!st) return false;
     if (made >= FILLS_PER_TICK || !here(st.h.geometry.home.x, st.h.geometry.home.y)) return true;
-    settle(ctx, loc, site, st.role, st.h, idx);
+    settle(ctx, loc, site, st, idx);
     made++;
     return false;
   });
@@ -339,11 +376,12 @@ export function refill(ctx: SimContext, loc: Location, site: SiteLayout, here: (
 }
 
 /** Someone who lives in house `h` and works as `role`: their routine spots, rack, quest and body. */
-function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, h: House, idx: number): void {
+function settle(ctx: SimContext, loc: Location, site: SiteLayout, st: Seat, idx: number): void {
+  const { role, h, split } = st;
   const job = ctx.content.roles[role];
   const b = bookAt(ctx.state, ctx.content, ctx.state.realm, loc.id);
   const name = seatName(ctx.content, loc, b, idx);
-  const { home, door } = spotOf(h);
+  const { home, door } = spotOf(h, split);
   const born = role === 'child' ? b?.kin?.[idx]?.born : undefined;
   // Their own spot at every place their routine (or the shared one) names.
   const haunts: Record<string, { x: number; y: number }> = { home };
@@ -352,7 +390,7 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
     const spot = hauntSpot(ctx, site, w, home);
     if (spot) haunts[w] = spot;
   }
-  const stock = (job?.stock ?? []).map((st) => ({ ...st }));
+  const stock = (job?.stock ?? []).map((s) => ({ ...s }));
   // They start the day at home and walk out to wherever their routine sends them.
   const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, ...(ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? {} : { realm: ctx.state.realm }), questId: null, stock, seat: idx, ...(born === undefined ? {} : { born }) } });
   for (const t of job?.tools ?? []) if (v.actor) addItem(v.actor.inventory, t, 1);

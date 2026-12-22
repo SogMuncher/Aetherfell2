@@ -159,7 +159,7 @@ function addFolk(ctx: SimContext, loc: Location, seat: number, name: string, k: 
   const z = at ? at.z : away ? near.z : state.volume.standAt(home.x, home.y, ctx.tiles.ground(home.x, home.y), thingDef(content, body).body.height);
   const e = ctx.spawn(body, p.x, p.y, {
     z, prevZ: z, site: loc.id,
-    npc: { name, role, home, haunts: { ...haunts, home: { ...home } }, ...(house.door ? { door: house.door } : {}), locationId: loc.id, questId: null, stock: [], seat, ...(role === 'child' && k.born !== undefined ? { born: k.born } : {}) },
+    npc: { name, role, home, haunts: { ...haunts, home: { ...home } }, ...(house.door ? { door: house.door } : {}), locationId: loc.id, questId: null, stock: [], seat, ...(near.npc?.realm ? { realm: near.npc.realm } : {}), ...(role === 'child' && k.born !== undefined ? { born: k.born } : {}) },
   });
   for (const t of content.roles[role]?.tools ?? []) if (e.actor) addItem(e.actor.inventory, t, 1);
   if (away) {

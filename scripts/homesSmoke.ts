@@ -79,7 +79,7 @@ if (ruin && town) {
   const was = L.books[id];
   const name = me.player?.name ?? '';
   L.books[id] = { safety: 0.1, standing: { [name]: -1 }, empty: [], log: [{ what: 'raided', day: s.weather.day, by: 'Edda' }], kept: s.tick };
-  if (cuth) check('they do not judge you by a town they never saw, nor tell its news', shunned(ctx, cuth, me) === null && placeNews(ctx, cuth, 0) === null);
+  if (cuth) check('they do not judge you by a town they never saw, nor tell its news', shunned(ctx, cuth, me) === null && !placeNews(ctx, cuth, 0)?.text.includes('Edda'));
   if (was) L.books[id] = was;
   else delete L.books[id];
 

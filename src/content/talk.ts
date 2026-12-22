@@ -183,6 +183,8 @@ export const TALK: TalkDef = {
   },
   law: {
     cry: { childKilled: ['The child! They have killed the child!', 'Monster! Guards! Guards!'], childHurt: ['Get away from that child!', 'Hands off the little one! Guards!', 'You would hit a child? Guards!'], pilfered: ['Thief! Guards!', 'Hey! Put that back!', 'Stop, thief!'], smashed: ['Hey! Stop breaking that!', 'Vandal! Guards!', 'Leave that be!'], burned: ['Fire! They set it on purpose! Guards!', 'Arsonist! Stop them!', 'Fire! Fire! Guards!'], trespass: ['Get out of my bed!', 'What are you doing in our house? Out!', 'That is not your bed! Guards!'], killed: ['Murder! Murder! Guards!', 'Help! They have killed someone!', 'Guards! Guards!'] },
+    lone: { childKilled: ['The child! They have killed the child!', 'Monster! All of you, up! Up!'], childHurt: ['Get away from that child!', 'Hands off the little one!'], pilfered: ['Thief! We live on that!', 'Put that back! There is no more down here!', 'That is our food!'], smashed: ['Stop breaking that!', 'Leave that be! We have little enough!'], burned: ['Fire! The beds! They burned the beds!', 'Put it out! Put it out!'], trespass: ['Out of my bed!'], killed: ['Murder! Up, all of you!', 'They have killed one of us!'] },
+    shunLone: ['Keep away from me. I know what you did here.', 'I have nothing to say to you.', 'The dark is wide. Go and be somewhere else in it.'],
     stop: ['You there! Stop. You owe the watch {fine} silver. Pay up or answer for it.', 'Hold it right there. {fine} silver for what you did, or we do this the hard way.', 'Not so fast. The watch wants {fine} silver from you.'],
     pay: 'Pay the {fine} silver I owe.',
     payFor: 'Pay the {fine} silver {who} owes.',

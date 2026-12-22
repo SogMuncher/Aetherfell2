@@ -1,3 +1,4 @@
+import { keeperOf } from '../steeds';
 import type { Entity, SimContext, SimState, SimSystem, SiteDef } from '../../types';
 import { CHUNK_SIZE, TICK_RATE, unpackKey } from '../../types';
 import { biomeShare, biomeTop, feelingOf, hash3, isDark, isFollower, seasonOf, soakAt, sway as swayFeeling, thingDef } from '../../content';
@@ -198,6 +199,7 @@ function changeOverTime(ctx: SimContext): void {
 
 /** One of a band on the ground that the band still keeps (an orphan of one long gone wanders off like anyone). */
 function kept(state: SimState, e: Entity): boolean {
+  if (keeperOf(state, e)) return true;
   const id = e.ai?.band;
   return id !== undefined && !!state.groups?.list.some((b) => b.id === id && !!b.live?.includes(e.id));
 }
