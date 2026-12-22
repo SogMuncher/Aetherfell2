@@ -33,6 +33,8 @@ export interface RealmPack {
   /** The land realm's sky companies (only in its own pack). */
   groups?: Groups;
   ledger?: Ledger;
+  herds?: SimState['herds'];
+  laid?: SimState['laid'];
   entities: Entity[];
   asleep: [number, Entity[]][];
   /** Every loaded piece of ground, in the order the world holds them; the untouched ones are regrown from the seed. */
@@ -50,14 +52,14 @@ export interface RealmPack {
 }
 
 /** The active realm as plain data, sharing nothing with the live state (safe to keep while the realm runs on). */
-/** The town records (and the bands on the ground), kept with the land realm only. */
-export function packedLedger(state: SimState, realm: RealmId): Ledger | undefined {
-  return state.ledger && CONTENT.realms[realm]?.ground === 'surface' ? state.ledger : undefined;
-}
+/** What the land's realm keeps beside its world: handed over, copied and saved with it, whoever runs it. A new such field of the state goes here. */
+export const LAND = ['groups', 'ledger', 'herds', 'laid'] as const;
+type Land = Pick<SimState, (typeof LAND)[number]>;
 
-/** The travelling groups, kept with the land realm only (they go about its land and skies). */
-export function packedGroups(state: SimState, realm: RealmId): Groups | undefined {
-  return state.groups && CONTENT.realms[realm]?.ground === 'surface' ? state.groups : undefined;
+/** The land's records, for its own realm only (none for any other). */
+export function landOf(from: Land, realm: RealmId): Land {
+  if (CONTENT.realms[realm]?.ground !== 'surface') return {};
+  return Object.fromEntries(LAND.flatMap((k) => (from[k] ? [[k, from[k]]] : []))) as Land;
 }
 
 export function realmPackOf(state: SimState): RealmPack {
@@ -77,8 +79,7 @@ export function realmPackOf(state: SimState): RealmPack {
     quests: state.quests,
     nextQuestId: state.nextQuestId,
     homes: state.homes ?? [],
-    ...(packedGroups(state, state.realm) ? { groups: state.groups } : {}),
-    ...(packedLedger(state, state.realm) ? { ledger: state.ledger } : {}),
+    ...landOf(state, state.realm),
     entities: [...state.entities.values()],
     asleep: [...state.asleep],
     loaded,
@@ -174,6 +175,8 @@ export function stateFromPack(p: RealmPack, regen: Regen, makeVolume: () => Volu
     homes: p.homes,
     ...(isGroups(p.groups) ? { groups: p.groups } : {}),
     ...(isLedger(p.ledger) ? { ledger: p.ledger } : {}),
+    ...(p.herds ? { herds: p.herds } : {}),
+    ...(p.laid ? { laid: p.laid } : {}),
     queues: emptyQueues(),
   };
   if (p.catchUp !== undefined) state.catchUp = p.catchUp;
@@ -233,8 +236,7 @@ export function packStashed(state: SimState, realm: RealmId): RealmPack | null {
     quests: state.quests,
     nextQuestId: state.nextQuestId,
     homes: state.homes ?? [],
-    ...(packedGroups(state, realm) ? { groups: state.groups } : {}),
-    ...(state.ledger && CONTENT.realms[realm]?.ground === 'surface' ? { ledger: state.ledger } : {}),
+    ...landOf(state, realm),
     entities: w.entities,
     asleep: [],
     loaded: [],
@@ -300,5 +302,6 @@ export function stashPack(state: SimState, p: RealmPack, regen: Regen, makeVolum
   for (const [, list] of w.asleep) w.world.entities.push(...list);
   state.stash[p.realm] = w.world;
   Object.assign(state.absent, w.absent);
+  Object.assign(state, landOf(p, p.realm));
   return true;
 }

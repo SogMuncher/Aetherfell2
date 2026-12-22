@@ -53,7 +53,7 @@ export interface TileEntry {
  * the same wood burn differently.
  */
 const BASE: Record<string, TileEntry> = {
-  grass: { durability: 18, breaksInto: 'grass', yield: { loot: 'yield.earth', tool: 'dig', skill: 'labour', without: 0 }, name: 'grass', floor: 'grass', material: 'grass', flammability: 0.12, fuel: 50 },
+  grass: { durability: 18, breaksInto: 'grass', yield: { loot: 'yield.earth', tool: 'dig', skill: 'labour', without: 0 }, name: 'grass', floor: 'grass', material: 'grass', flammability: 0.2, fuel: 60 },
   brush: { durability: 18, breaksInto: 'brush', yield: { loot: 'yield.earth', tool: 'dig', skill: 'labour', without: 0 }, name: 'dry brush', floor: 'brush', material: 'grass', flammability: 0.75, fuel: 100 },
   oak: { durability: 160, breaksInto: 'stump', yield: { loot: 'yield.timber', tool: 'chop', skill: 'labour' }, name: 'oak', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'oak', leafy: 1, leaf: 0x5c7c30, sway: 0.025, height: 7.5, flammability: 0.35, fuel: 160, burnsInto: 'burntTree', crown: 1 },
   pine: { durability: 160, breaksInto: 'pineStump', yield: { loot: 'yield.timber', tool: 'chop', skill: 'labour' }, name: 'pine', floor: 'snow', material: 'wood', shape: 'billboard', solid: true, sprite: 'pine', leafy: 1, leaf: 0x34502e, sway: 0.02, height: 8.5, flammability: 0.4, fuel: 140, burnsInto: 'burntTree', crown: 1 },

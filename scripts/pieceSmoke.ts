@@ -1,10 +1,10 @@
 // Holding and placing building pieces: every placing recipe makes a piece, making one lays nothing, T turns it, a click places it instead of swinging, the next comes to hand, things stand where you look, and the presses survive the wire and the input queue (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
-import type { SimContext } from '../src/types';
-import { bagOf, emptyInput } from '../src/types';
+import type { InputSnapshot, SimContext } from '../src/types';
+import { PRESS_KEYS, bagOf, emptyInput, hasPress } from '../src/types';
 import { CONTENT, pieceOf, placedBy, placesInWorld } from '../src/content';
 import { cleanInput } from '../src/net/messages';
-import { canFold, foldInputs, hasPress, holdInput } from '../src/sim/inputQueue';
+import { InputQueues, canFold, foldInputs, holdInput } from '../src/sim/inputQueue';
 
 // Data: one piece per placing recipe, each naming the recipe it places, and no piece for anything else.
 const placing = Object.entries(CONTENT.recipes).filter(([, r]) => placesInWorld(r));
@@ -18,6 +18,33 @@ const wire = cleanInput({ ...emptyInput(1, 0), click: true, turnPiece: true });
 check('a click and a turn reach the host from a friend', wire.click && wire.turnPiece);
 const press = { ...emptyInput(1, 0), click: true };
 check('a queued click is kept, folded and not repeated', hasPress(press) && foldInputs(emptyInput(0, 0), press).click && !holdInput(press).click && !canFold(press, press));
+
+// Every one-off press is played exactly once: before late ticks, in a burst that is folded, and when it comes late itself.
+{
+  const samples: Partial<Record<(typeof PRESS_KEYS)[number], unknown>> = {
+    prepare: ['fire'], useItem: 'bread', dropItem: 'bread', throwItem: { item: 'bread', yaw: 0, lift: 0, power: 1 }, pickUp: 4, wear: { item: 'x', slot: 'head' }, choice: 1,
+    stow: { entity: 1, item: 'bread', put: true }, barter: { give: [], take: [] }, craft: 'crate',
+  };
+  const bad: string[] = [];
+  for (const k of PRESS_KEYS) {
+    const at = (seq: number): InputSnapshot => ({ ...emptyInput(seq, 0), [k]: samples[k] ?? true }) as InputSnapshot;
+    const plays = (arrive: InputSnapshot[][]): number => {
+      const q = new InputQueues();
+      let now = emptyInput(1, 0);
+      let n = 0;
+      for (const batch of [...arrive, ...Array.from({ length: 12 }, () => [])]) {
+        for (const i of batch) q.add('a', i, now);
+        now = q.play('a', now);
+        if (hasPress(now)) n++;
+      }
+      return n;
+    };
+    const quiet = (seq: number): InputSnapshot => emptyInput(seq, 0);
+    const got = [plays([[at(2)], [], [], []]), plays([[at(2), ...[3, 4, 5, 6, 7, 8].map(quiet)]]), plays([[quiet(2)], [], [], [at(3)]])];
+    if (got.join() !== '1,1,1') bad.push(`${k} ${got.join('/')}`);
+  }
+  check('every press is played once: before late ticks, in a burst, and late itself', bad.length === 0, bad.join(', '));
+}
 
 for (const raised of [false, true]) {
   const where = raised ? ' on a 3D floor' : '';

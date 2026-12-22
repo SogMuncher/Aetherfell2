@@ -1,6 +1,7 @@
 // A guest's link to its host: dial, two roads, keys sent, and rejoining by itself when the host goes quiet
 import type { CheatValue, EntitySnapshot, GuestMessage, InputSnapshot, Making, NetStatus, SharedLog, SimEvent } from '../types';
-import { inputHasPress, isHostMessage, packFast, unpackFast } from './messages';
+import { hasPress } from '../types';
+import { isHostMessage, packFast, unpackFast } from './messages';
 import { GuestFeed } from './guestFeed';
 import { BUILD, buildProblem } from './build';
 import { PREFIX, netProblem } from './peerSetup';
@@ -123,7 +124,8 @@ export class GuestLink {
     this.recent.push(input);
     if (this.recent.length > 3) this.recent.shift();
     const ack = this.feed.newest;
-    if (!inputHasPress(input) && this.host.sendFast(packFast({ t: 'input', input, earlier, ack }))) return;
+    // Presses go by the sure road; plain movement by the fast one.
+    if (!hasPress(input) && this.host.sendFast(packFast({ t: 'input', input, earlier, ack }))) return;
     const msg: GuestMessage = { t: 'input', input, ack };
     this.host.send(msg);
   }

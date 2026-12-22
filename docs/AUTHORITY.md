@@ -16,6 +16,7 @@ let a realm's own rules know where they run (a realm is a world; who runs it is 
 - New things and quests get ids from the runner's grant, so two realms never make the same id.
 
 ## Packing a realm, and the save host's copy
+- A new record kept per land goes in the `LAND` list (`persistence/realmPack.ts`), so packs, stashes, mirrors and saves all carry it.
 - `packRealm` / `stateFromPack` (`persistence/realmPack.ts`): one realm exactly as it stands, for the next runner at a
   handover. Unlike a save it keeps every thing (no townsfolk let go), the sleeping places as they sleep, which ground is
   loaded and in what order; other realms are not in it. Unpacking regrows untouched ground from the seed (`regen`; a

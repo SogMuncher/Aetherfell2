@@ -1,11 +1,18 @@
 // Save slots: each slot keeps its world apart, the save it replaces stays as a backup, and a damaged save opens the one before it
+import { storeSave } from '../src/sim/persistence/persistence';
 import { Simulation, createState, loadFromBrowser, saveKey, saveToBrowser } from '../src/sim';
 import { check, failures } from './matterKit';
 
 const store = new Map<string, string>();
+let room = Infinity;
 (globalThis as { localStorage?: unknown }).localStorage = {
   getItem: (k: string) => store.get(k) ?? null,
-  setItem: (k: string, v: string) => void store.set(k, v),
+  setItem: (k: string, v: string) => {
+    let used = v.length;
+    for (const [o, w] of store) if (o !== k) used += w.length;
+    if (used > room) throw new Error('full');
+    store.set(k, v);
+  },
   removeItem: (k: string) => void store.delete(k),
 };
 const regen = (seed: number, cx: number, cy: number, realm: string) => Simulation.regenChunk(seed, cx, cy, realm);
@@ -25,5 +32,12 @@ store.set(saveKey(1), 'not a save');
 const back = loadFromBrowser(regen, () => Simulation.newVolume(), saveKey(1));
 check('a damaged save opens the one before it, and says so', back.state?.seed === 11 && 'note' in back && !!back.note, back.failure ?? '');
 check('an empty slot says there is nothing to continue', loadFromBrowser(regen, () => Simulation.newVolume(), saveKey(3)).failure === 'There is no save to continue from.');
+
+// A world that has outgrown its older backup is still saved.
+store.clear();
+room = 5000;
+check('a small save goes in, then with its backup', storeSave(new Uint8Array(1200)) && storeSave(new Uint8Array(1200)) && store.size === 2);
+check('a big one takes the backup\'s room rather than fail', storeSave(new Uint8Array(3000).fill(7)) && (store.get(saveKey(1))?.length ?? 0) === 4000 && !store.has(`${saveKey(1)}.backup`));
+check('and one that fits nowhere leaves the last save be', !storeSave(new Uint8Array(6000)) && (store.get(saveKey(1))?.length ?? 0) === 4000);
 
 console.log(failures() === 0 ? 'saveSlotSmoke: all passed' : `saveSlotSmoke: ${failures()} failed`);

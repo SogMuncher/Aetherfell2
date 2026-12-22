@@ -1,10 +1,11 @@
 // Building by hand: cells of the 3D layer laid where you look, ground paved, kits raised, things set down, and homes claimed by a bed or hearth you set down
 import type { Entity, RecipeDef, SimContext } from '../../types';
-import { shapeByte } from '../../types';
+import { GROUND_Z, shapeByte } from '../../types';
 import { facingRot, kitSite, thingDef } from '../../content';
 import { climbs, shapeId } from '../../content/shapes';
 import { tileCode } from '../../content/tiles';
 import { startRaising } from './raising';
+import { noteLaid } from '../whose';
 
 export type Spot = { x: number; y: number; z: number; turn?: number };
 
@@ -169,10 +170,14 @@ export function build(ctx: SimContext, e: Entity, r: RecipeDef, recipe: string, 
   if (!m.tile || !c) return undefined;
   if (m.ground) {
     ctx.tiles.setKind(c.x, c.y, tileCode(m.tile));
+    noteLaid(ctx, e, c.x, c.y, GROUND_Z);
     return { x: c.x + 0.5, y: c.y + 0.5, z: ctx.tiles.ground(c.x + 0.5, c.y + 0.5) };
   }
   const shape = shapeByte(shapeId(m.shape ?? 'cube'), c.turn ?? cellTurn(e, r));
-  for (let k = 0; k < (m.tall ?? 1); k++) ctx.state.volume.set(c.x, c.y, c.z + k, shape, tileCode(m.tile));
+  for (let k = 0; k < (m.tall ?? 1); k++) {
+    ctx.state.volume.set(c.x, c.y, c.z + k, shape, tileCode(m.tile));
+    noteLaid(ctx, e, c.x, c.y, c.z + k);
+  }
   return { x: c.x + 0.5, y: c.y + 0.5, z: c.z + (m.tall ?? 1) / 2 };
 }
 

@@ -181,7 +181,7 @@ export const RULES: RulesDef = {
   carry: { base: 30, perMight: 4, perLabour: 3, xp: 0.06 },
   footing: { firm: 0.25, grip: 1.9, mud: 0.6, wade: 0.45 },
   crouch: { height: 0.62 },
-  rest: { rough: [{ type: 'sate', need: 'rest', amount: 0.09 }, { type: 'heal', amount: 3 }, { type: 'restore', stat: 'stamina', amount: 30 }], near: 18, rested: 0.15, most: 12, speed: 240, budget: 22 },
+  rest: { ail: 0.25, rough: [{ type: 'sate', need: 'rest', amount: 0.09 }, { type: 'heal', amount: 3 }, { type: 'restore', stat: 'stamina', amount: 30 }], near: 18, rested: 0.15, most: 12, speed: 240, budget: 22 },
   ring: { step: 0.08, least: 0.2, most: 0.36, hit: 0.034, pen: 0.9, reach: 1.35, tap: 0.25 },
   // Full iron (about 14 kg) on a body of Might 4 (46 kg limit): about 15% slower, 30% in deep water, a quarter slower to get its wind back.
   burden: { pace: 0.5, swim: 2, rest: 0.8, swing: 0.4, most: 0.6 },

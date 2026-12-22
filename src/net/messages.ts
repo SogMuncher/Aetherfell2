@@ -206,11 +206,6 @@ export function cleanFriendId(v: unknown): string | null {
   return typeof v === 'string' && /^[a-z0-9]{8,32}$/.test(v) ? `f-${v}` : null;
 }
 
-/** True when an input presses something (these go by the sure road; plain movement goes by the fast one). */
-export function inputHasPress(i: InputSnapshot): boolean {
-  return i.jump || i.click || i.turnPiece || i.interact || i.grab || i.cast || i.prepare !== null || i.useItem !== null || i.dropItem !== null || i.throwItem !== null || i.throwHeld || i.sheathe || i.rest || i.pickUp !== null || i.wear !== null || i.stow !== null || i.barter !== null || i.choice !== null || i.craft !== null;
-}
-
 /** Travellers and whatever a traveller carries reach every friend, wherever they are. */
 export function alwaysSent(state: SimState, e: Entity): boolean {
   return !!e.player || (e.heldBy !== null && !!state.entities.get(e.heldBy)?.player);

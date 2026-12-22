@@ -4,6 +4,7 @@ import { shapeByte } from '../../types';
 import { isDisabled, kitSize, thingDef } from '../../content';
 import { SHAPE_FINE } from '../../content/shapes';
 import { raiseFacing } from '../raise';
+import { noteLaid } from '../whose';
 
 const FINE_BYTE = shapeByte(SHAPE_FINE, 0);
 
@@ -71,6 +72,7 @@ export function raiseStep(ctx: SimContext, e: Entity, claim: (o: Entity) => void
       continue;
     }
     ctx.state.volume.set(x, y, z, s, m);
+    noteLaid(ctx, e, x, y, z);
     laid++;
     sx += x;
     sy += y;

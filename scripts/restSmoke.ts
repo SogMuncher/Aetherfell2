@@ -62,6 +62,29 @@ for (const raised of [false, true]) {
   run(sim, HOUR + 2);
   check(`an hour in a bed heals more than the ground${where}`, me.hp >= 49 && a.sheet.stamina >= a.sheet.maxStamina - 1, `hp ${me.hp.toFixed(1)}`);
 
+  for (const e of [...s.entities.values()]) if (e.ai) s.entities.delete(e.id);
+  // Starving: an hour's sleep all the same, until it gets dangerous.
+  run(sim, 1, () => ({ rest: true }));
+  a.sheet.needs!.hunger = 0.95;
+  a.sheet.needs!.rest = 0.9;
+  me.hp = 60;
+  run(sim, 2);
+  s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: bed.id });
+  run(sim, 2);
+  const tired = a.sheet.needs!.rest;
+  const last = run(sim, HOUR + 2).flatMap((e) => (e.type === 'notice' ? [e.text] : []));
+  check(`the starving sleep too, and are rested by it${where}`, !!p.rest && (me.status.starving ?? 0) > 0 && a.sheet.needs!.rest < tired - 0.05, `${JSON.stringify(p.rest)} hp ${me.hp} rest ${tired.toFixed(2)} -> ${a.sheet.needs!.rest.toFixed(2)} ${last.join('|')}`);
+  me.hp = me.maxHp * CONTENT.rules.rest.ail + 0.5;
+  if (p.rest) p.rest.hp = me.hp;
+  a.sheet.needs!.hunger = 0.95;
+  ev = run(sim, 700);
+  check(`hunger wakes them once it is dangerous${where}`, !p.rest && said(ev, 'weak and shaking'), `hp ${me.hp.toFixed(1)} of ${me.maxHp} ${ev.flatMap((e) => (e.type === 'notice' ? [e.text] : [])).join('|')}`);
+  a.sheet.needs!.hunger = 0;
+  me.hp = 40;
+  run(sim, 40);
+  s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: bed.id });
+  run(sim, 2);
+
   // A blow wakes you.
   s.queues.effects.push({ target: { kind: 'entity', id: me.id }, effects: [{ type: 'damage', amount: 3, kind: 'blunt' }], source: null, from: null });
   ev = run(sim, 2);

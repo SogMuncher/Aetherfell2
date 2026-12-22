@@ -1,6 +1,6 @@
 // Visitors who came to trade deal with the folk of the place for real: they offer their goods aloud, barter them for the seller's coin, then buy what they came for
 import type { Entity, SimContext } from '../../types';
-import { bagOf, countItem } from '../../types';
+import { bagOf, countItem, plainest } from '../../types';
 import { fillText, itemDef } from '../../content';
 import { barter, tradeView } from './trade';
 import { dearAt } from '../stores';
@@ -37,8 +37,8 @@ function deal(ctx: SimContext, e: Entity): void {
   };
   const v = tradeView(ctx, s, e);
   const purse = countItem(bagOf(s), coin);
-  for (const id of d.sells) {
-    const have = countItem(bagOf(e), id);
+  for (const kind of d.sells) {
+    const { id, count: have } = plainest(bagOf(e), kind) ?? { id: kind, count: 0 };
     const each = v.bids[id] ?? 0;
     const n = Math.min(have, each > 0 ? Math.floor(purse / each) : 0);
     if (n <= 0) continue;

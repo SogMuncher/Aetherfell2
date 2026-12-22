@@ -131,9 +131,10 @@ export function towSpeed(c: Content, cart: Entity, ground: string): number {
 }
 
 /** What the piece in these hands is worked from, if it can be worked at all. */
-export function workedOf(c: Content, id: ItemId | null | undefined): GearMaterialDef['worked'] {
+export function workedOf(c: Content, id: ItemId | null | undefined): GearMaterialDef['mends'] {
   const g = id ? parseGear(c.gear, mended(id)) : null;
-  return g ? c.gear.materials[g.material]?.worked : undefined;
+  const m = g ? c.gear.materials[g.material] : undefined;
+  return m?.mends ?? m?.worked;
 }
 
 /** The workplace a recipe needs: its own, or for mending, the one the held piece is worked at. */
@@ -145,7 +146,8 @@ function mendProblem(c: Content, e: Entity): string | null {
   const id = e.actor?.weapon;
   const w = workedOf(c, id);
   const d = id ? itemDef(c, id) : undefined;
-  if (!w || !d) return 'Hold the piece you want to mend.';
+  if (!d) return 'Hold the piece you want to mend.';
+  if (!w) return `You do not know how to mend ${d.name.toLowerCase()}.`;
   if ((d.wear ?? 0) >= (d.durability ?? 0)) return 'It needs no mending.';
   return bagOf(e).some((s) => ungraded(s.id) === w.item) ? null : `You need ${itemDef(c, w.item)?.name.toLowerCase() ?? w.item} to mend it.`;
 }

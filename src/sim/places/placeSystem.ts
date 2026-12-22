@@ -106,7 +106,11 @@ function stand(ctx: SimContext, b: PlaceBook, by: string, d: number): void {
 function owe(b: PlaceBook, by: string, fine: number): void {
   const w = (b.wanted ??= {});
   if (fine > 0) w[by] = (w[by] ?? 0) + fine;
-  else delete w[by];
+  else {
+    delete w[by];
+    if (b.pointed) b.pointed = b.pointed.filter((n) => n !== by);
+    if (!b.pointed?.length) delete b.pointed;
+  }
   if (!Object.keys(w).length) delete b.wanted;
 }
 
