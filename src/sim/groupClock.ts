@@ -1,8 +1,11 @@
 // Travelling groups by the clock, sky or ground: their needs pick a journey, a leg takes them there, and far from anyone one roll at each arrival says how it went
-import type { Content, Entity, Group, Groups,  SimContext, SimState, Vec2 } from '../types';
+import type { Content, Entity, Group, Groups, SimContext, SimState, Vec2 } from '../types';
 import { thingDef, ticksPerHour } from '../content';
 import type { makeRng } from './rng';
+import { castAway, peril } from './adrift';
 import { type Leg, choose, dice } from './groupChoice';
+import { landRealm } from './homes';
+import { herdLeft, herdTake } from './herds';
 import { foesAt, tellHome } from './groupMarks';
 import { berthFree, landfall, route, seafaring } from './groupRoutes';
 import { loadCargo } from './groupGoods';
@@ -97,12 +100,21 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
   const j = content.journeys[g.journey];
   const def = content.groups[g.kind];
   const r = dice(state, g.id, g.end);
+  // Lost on the way, she lies somewhere along it.
+  const lost = far ? legAt({ ...g, start: 0, end: 1000 }, 300 + r.int(500)).at : undefined;
   g.stage = 'there';
   delete g.via;
   // Out fishing far off: the net fills by the dice (up close, by the shoals they find).
   if (far && j?.catches) {
     const c = j.catches;
-    (g.cargo ??= []).push({ id: r.pick(c.goods), count: c.count[0] + r.int(c.count[1] - c.count[0] + 1) });
+    const id = r.pick(c.goods);
+    const sea = landRealm(content);
+    // No more than the grounds can give: a stretch fished hard sends its boats home light.
+    const n = Math.min(c.count[0] + r.int(c.count[1] - c.count[0] + 1), Math.floor(herdLeft(ctx, id, g.to.x, g.to.y, sea) * 0.5));
+    if (n > 0) {
+      (g.cargo ??= []).push({ id, count: n });
+      herdTake(ctx, id, g.to.x, g.to.y, n, sea);
+    }
   }
   g.start = state.tick;
   g.end = state.tick + (j ? hours(content, j.stay, r) : 0);
@@ -121,7 +133,7 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
     const bound = prey.target !== undefined ? state.locations[prey.target] : undefined;
     const fails = content.journeys[prey.journey]?.fails;
     if (r.chance(j.risk)) {
-      lose(ctx, prey);
+      lose(ctx, prey, p, true);
       delete prey.cargo;
       tellHome(ctx, g, j.tells);
     } else {
@@ -139,10 +151,10 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
     return;
   }
   // Far off, a journey that meets what keeps the place runs its risk once per foe there (none left: safe).
-  const risk = j.meets && loc ? 1 - (1 - j.risk) ** foesAt(state, content, loc) : j.risk;
+  const risk = j.meets && loc ? 1 - (1 - j.risk) ** foesAt(state, content, loc) : j.risk * peril(ctx, g, lost ?? g.to);
   if (far && r.chance(risk)) {
     if (j.fails && loc) state.queues.places.push({ place: loc.id, what: j.fails, by: g.name, band: g.id });
-    if (g.size === undefined) lose(ctx, g);
+    if (g.size === undefined) lose(ctx, g, lost);
     else if ((g.size -= 1 + r.int(2)) <= 0) lose(ctx, g);
     return;
   }
@@ -198,9 +210,12 @@ export function finish(ctx: SimContext, g: Group, at: Vec2, left?: number): void
   delete g.held;
 }
 
-/** Gone (sunk, taken, killed to the last, scattered): a new group of its kind takes its place at its home after its `renew` hours. */
-export function lose(ctx: SimContext, g: Group): void {
-  if (!g.lost) tellHome(ctx, g, ctx.content.journeys[g.journey]?.missed, groupAt(g, ctx.state.tick));
+/** Gone (sunk, taken, killed to the last, scattered): a new group of its kind takes its place at its home after its `renew` hours. `at`: where, far from anyone; a ship is left adrift there (`foes`: others did it). */
+export function lose(ctx: SimContext, g: Group, at?: Vec2, foes = false): void {
+  if (!g.lost) {
+    tellHome(ctx, g, ctx.content.journeys[g.journey]?.missed, at ?? groupAt(g, ctx.state.tick));
+    if (at) castAway(ctx, g, at, foes);
+  }
   g.lost = true;
   if (g.size !== undefined) g.size = 0;
   delete g.live;

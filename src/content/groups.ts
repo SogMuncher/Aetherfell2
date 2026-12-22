@@ -40,7 +40,7 @@ export const GROUPS: Record<string, GroupDef> = {
   },
   /** Sea wolves: a black longship from some ruin on the shore, after boats at sea and doors on land. */
   seaWolves: {
-    way: 'sea', member: 'raider', count: 2, pace: 3.4, homes: ['ruin', 'camp', 'watchtower', 'stones', 'fen'], out: [0, 0], renew: 40,
+    way: 'sea', member: 'raider', count: 2, bold: 1.6, pace: 3.4, homes: ['ruin', 'camp', 'watchtower', 'stones', 'fen'], out: [0, 0], renew: 40,
     ship: { thing: 'longship', posts: ['steer', 'rower', 'rower', 'boarder', 'boarder', 'boarder'], rest: 'hammock', clouds: 0, lands: 'beach' },
     needs: { plunder: 0.09, stores: 0.04, rest: 0.03 }, journeys: ['seaHunt', 'shoreRaid', 'layUp'],
     names: ['Hungry Gull', 'Black Oar', 'Drowned King', 'Mother\'s Grief', 'Long Night', 'Bone Rudder'],

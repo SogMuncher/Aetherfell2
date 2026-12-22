@@ -1,6 +1,7 @@
 // A travelling group's ship's company near a traveller, in the air or at sea: who is aboard and ashore, their goods shared out and gathered in, time to leave, and the whole of it a record again
 import type { CraftDef, Entity, Group, SimContext } from '../../types';
 import { thingDef } from '../../content';
+import { weatherbound } from '../adrift';
 import { finish, legTicks, lose, waitsForFare } from '../groupClock';
 import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
 import { wrecked } from './craftWreck';
@@ -118,7 +119,7 @@ export function companyOf(ctx: SimContext, f: Group): { ship: Entity; cd: CraftD
 /** Its stay is up: everyone back aboard first; whoever is still ashore a while later is left behind. True once it has set out on its next leg. */
 export function leaves(ctx: SimContext, f: Group, ship: Entity, hands: readonly Entity[]): boolean {
   const at = { x: ship.pos.x, y: ship.pos.y };
-  if (waitsForFare(ctx, f, at)) return false;
+  if (waitsForFare(ctx, f, at) || weatherbound(ctx, f, at)) return false;
   shore(ctx, f, ship, false);
   const out = hands.filter((o) => o.aboard !== ship.id);
   // Held a while more for anyone in sight along the pier.

@@ -12,6 +12,7 @@ import { floatOn } from './floating';
 import { useMooring } from './mooring';
 import { mend } from './craftMend';
 import { bump } from './bumping';
+import { derelicts } from './derelict';
 import { drawNets } from './netting';
 import { crewSail } from './seaHelm';
 
@@ -70,6 +71,7 @@ export const craftSystem: SimSystem = (ctx: SimContext) => {
     const cd = thingDef(content, e.def).craft;
     if (cd) step(ctx, e, cd, posts.get(e.id) ?? []);
   }
+  derelicts(ctx);
   bump(ctx, crafts);
   drawNets(ctx, crafts);
   holdChains(ctx);

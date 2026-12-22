@@ -2,6 +2,7 @@
 import type { CraftDef, Entity, Group, GroupWay, Landfall, SimContext, Vec2 } from '../../types';
 import { addItem } from '../../types';
 import { thingDef } from '../../content';
+import { foul } from '../adrift';
 import { arrive, legAt } from '../groupClock';
 import { gather } from '../groupGoods';
 import { landfall } from '../groupRoutes';
@@ -171,7 +172,8 @@ function stay(ctx: SimContext, f: Group, ship: Entity, cd: CraftDef, hands: read
   }
   const net = netOut(ctx, ship);
   const caught = (net ? fishIn(net) : 0) + (holdOf(ctx, ship)?.stored ?? []).reduce((n, s) => n + s.count, 0);
-  const last = ctx.state.tick > f.end - HAUL_BY || caught >= CATCH;
+  // Enough, late, or a sky they do not like: they draw the net and make for home.
+  const last = ctx.state.tick > f.end - HAUL_BY || caught >= CATCH || foul(ctx, ship.pos) > ctx.content.rules.groups.adrift.keepsIn;
   if (last && f.end - ctx.state.tick > HAUL_BY) f.end = ctx.state.tick + HAUL_BY;
   c.course = { ...troll(ctx, ship), land: false, slow: ctx.content.rules.fishing.net.speed };
   if (net) {
