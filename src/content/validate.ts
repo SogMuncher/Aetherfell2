@@ -319,6 +319,14 @@ export function validateContent(c: Content): string[] {
       for (const p of g.ship.posts) need(p in c.crewPosts, w, `crew post '${p}'`);
     }
   }
+  const sc = c.scores;
+  need(sc.group in c.groups && !!c.groups[sc.group]?.lone, 'scores', `lone group '${sc.group}'`);
+  need(sc.names in c.nameStyles, 'scores', `name style '${sc.names}'`);
+  need(sc.ash in c.things, 'scores', `thing '${sc.ash}'`);
+  need(!!itemDef(c, sc.paper)?.writes, 'scores', `written item '${sc.paper}'`);
+  for (const m of [sc.fled, sc.felled, sc.took, sc.maimed, sc.spared]) need(m in sc.marks, 'scores', `mark '${m}'`);
+  for (const n of [sc.deadNote, sc.seenNote]) need(n in c.places, 'scores', `place note '${n}'`);
+  for (const r of Object.keys(sc.parts)) need(!!c.gear.regions[r]?.limb, 'scores', `limb '${r}'`);
   for (const [k, t] of Object.entries(c.journeys)) {
     const w = `journey '${k}'`;
     for (const n of [t.note, t.fails]) if (n) need(n in c.places, w, `place note '${n}'`);

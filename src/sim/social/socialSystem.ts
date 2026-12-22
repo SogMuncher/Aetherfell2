@@ -5,6 +5,7 @@ import { handWords, partyChoice, partyOptions, payHands } from './party';
 import { friendChoice, friendDeal, friendView } from './friendTrade';
 import { barter, tradeView } from './trade';
 import { visitDeals } from './visits';
+import { coverFor, coverOptions, parleyChoice, parleyView, parleys, scoreOptions } from './parley';
 import { serviceAnswer, serviceOptions } from './services';
 import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
@@ -30,8 +31,15 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
       pl.player.dialogue = friendView(ctx, npc, pl);
       continue;
     }
-    if (!npc?.npc || npc.dead || !pl?.player) continue;
+    if (!npc || npc.dead || !pl?.player) continue;
     const mood = folkMood(ctx, npc, pl);
+    // Someone with a score who is ready to hear it (a stranger, or a townsperson past ordinary talk).
+    if ((!npc.npc || mood < -0.5) && parleys(ctx, npc, pl)) {
+      pl.player.dialogue = parleyView(ctx, npc, pl);
+      npc.angle = Math.atan2(pl.pos.y - npc.pos.y, pl.pos.x - npc.pos.x);
+      continue;
+    }
+    if (!npc.npc) continue;
     const shun = mood < -0.5 ? 'Keep away from me, murderer!' : shunned(ctx, npc, pl);
     if (shun) {
       ctx.emit({ type: 'say', speaker: npc.id, text: shun });
@@ -135,6 +143,7 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   if (pl) opts.push(...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl), ...guildOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
   if (pl) opts.push(...partyOptions(ctx, npc, pl, folkMood(ctx, npc, pl)));
+  if (pl) opts.push(...scoreOptions(ctx, npc, pl), ...coverOptions(ctx, npc, pl));
   opts.push({ label: ask.farewell, action: 'farewell' });
   return opts;
 }
@@ -158,7 +167,7 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
   let text = '';
   switch (opt.action) {
     case 'farewell':
-      ctx.emit({ type: 'say', speaker: npc.id, text: 'Safe travels.' });
+      ctx.emit({ type: 'say', speaker: npc.id, text: npc.npc ? 'Safe travels.' : ctx.content.scores.parley.leave });
       return null;
     case 'where':
     case 'about':
@@ -208,6 +217,17 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       break;
     case 'turnIn':
       text = turnInQuest(ctx, npc, pl, opt.arg) ?? text;
+      break;
+    case 'score': {
+      const said = parleyChoice(ctx, npc, pl, opt.arg);
+      if (said === null) return null;
+      ctx.emit({ type: 'say', speaker: npc.id, text: said });
+      if (!npc.npc || folkMood(ctx, npc, pl) < -0.5) return parleyView(ctx, npc, pl, said);
+      text = said;
+      return view(ctx, npc, pl, text, optionsFor(ctx, npc, pl));
+    }
+    case 'cover':
+      text = coverFor(ctx, npc, pl, opt.arg);
       break;
     case 'join':
       text = joinGuild(ctx, npc, pl, opt.arg) || text;

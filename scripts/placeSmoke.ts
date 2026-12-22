@@ -77,7 +77,7 @@ if (v) {
   check('they move in as the party is near, named anew', !!comer && comer.npc?.name !== oldName, `${oldName} -> ${comer?.npc?.name}`);
   // Folk speak of what happened and of how the place feels.
   const talker = [...sim.state.entities.values()].find((e) => e.npc?.locationId === l?.id && !e.dead);
-  const said = talker ? placeNews(ctx, talker, 0) : null;
+  const said = talker ? placeNews(ctx, talker, 0)?.text : null;
   check('folk tell of the place\'s latest events', !!said && /moved|killed|lost|raiders/i.test(said), said ?? '');
   const bb = b();
   if (bb && me.player) bb.standing[me.player.name] = -0.9;

@@ -1,4 +1,5 @@
 // Entity and its components
+import type { Score } from './scores';
 import type { Vec2 } from './math';
 import type { ItemStack } from './items';
 import type { SwingDir, ThrowAim } from './input';
@@ -9,7 +10,7 @@ import type { BodyRegionId } from './gear';
 import type { ControlData, CraftData, RideData, TetherData } from './craft';
 import type { CrewData } from './crew';
 import type { PassageRef } from './structures';
-import type { EffectTarget } from './effects';
+import type { DamageKind, EffectTarget } from './effects';
 
 
 export interface SwingState {
@@ -164,6 +165,10 @@ export interface AiData {
   fed?: number;
   /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */
   yielded?: { at: number; to: number; last: number };
+  /** The weapon last struck from its hand or thrown down. */
+  lost?: ItemId;
+  /** How each traveller (by name) has hurt it: blows of each kind of harm, felt or watched for. */
+  saw?: Record<string, Partial<Record<DamageKind, number>>>;
   /** It weighed giving up in this fight and would not (asked once a fight; cleared when healed past it). */
   defiant?: true;
   /** A door it opened, to shut behind it once it has gone `through` (brains with `doors`). */
@@ -292,6 +297,9 @@ export interface Entity {
   player?: PlayerData;
   ai?: AiData;
   npc?: NpcData;
+  /** A name of their own for someone travellers have reason to know, and what lies between them and each (types/scores.ts). */
+  called?: string;
+  scores?: Score[];
   /** A person's errand far from home (a journey, a hunt, a way down), walked live or followed while away. */
   errand?: Errand;
   /** Tick it last fell asleep (left the live world): on waking it catches up on the time since. */
