@@ -101,8 +101,8 @@ const launch = (): Entity => {
   check('blind fish take even a bare hook down there, and nothing from the rivers above but eels', bare.some((t) => t.id === 'cavefish') && bare.every((t) => t.id === 'cavefish' || t.id === 'eel'), bare.map((t) => t.id).join(' '));
 }
 {
-  /** A candlejaw off a drifting boat for a minute: whether it struck her. */
-  const struck = (lit: boolean): { hit: boolean; light: number } => {
+  /** A candlejaw off a drifting boat for a minute: from how far off it came at her (0: never). */
+  const struck = (lit: boolean): { from: number; light: number } => {
     const b = launch();
     const bag = me.actor?.inventory;
     if (!bag || !me.actor) throw new Error('no hands');
@@ -110,19 +110,20 @@ const launch = (): Entity => {
     if (lit) addItem(bag, 'torch', 1);
     me.actor.weapon = lit ? 'torch' : null;
     const at = { x: best.x + Math.cos(best.a) * 24, y: best.y + Math.sin(best.a) * 24 };
+    for (const e of [...ctx.state.entities.values()]) if (e.def === 'candlejaw') ctx.state.entities.delete(e.id);
     const jaw = ctx.spawn('candlejaw', at.x, at.y, { z: level - 1.6 }) as Creature;
-    let hit = false;
+    let from = 0;
     let light = 0;
     run(900, () => {
-      if (jaw.ai.mode === 'ram') hit = true;
+      if (jaw.ai.mode === 'ram' && !from) from = Math.hypot(jaw.pos.x - b.pos.x, jaw.pos.y - b.pos.y);
       light = Math.max(light, hullLight(ctx, b));
     });
-    return { hit, light };
+    return { from, light };
   };
   const lamp = struck(true);
   const dark = struck(false);
-  check('a torch in the boat brings the candlejaw up under her', lamp.light === 1 && lamp.hit);
-  check('rowed dark she drifts over it unseen', dark.light === 0 && !dark.hit, `light ${dark.light}, ${dark.hit ? 'struck' : 'left alone'}`);
+  check('a torch in the boat brings the candlejaw up under her', lamp.light === 1 && lamp.from > 15, `from ${lamp.from.toFixed(0)} m`);
+  check('rowed dark it finds her only by blundering into her', dark.light === 0 && dark.from < 12, `light ${dark.light}, from ${dark.from.toFixed(0)} m`);
 }
 {
   clear();

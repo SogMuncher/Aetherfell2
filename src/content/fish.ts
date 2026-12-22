@@ -95,7 +95,7 @@ export const FISH_ART: Record<ArtId, ArtDef> = {
     ],
   },
   fishFloat: {
-    ppm: 90,
+    ppm: 64,
     variants: 1,
     vary: 0,
     colors: { cork: ['#b8905a'], tip: ['#c23a2a'], quill: ['#e6dcc8'] },

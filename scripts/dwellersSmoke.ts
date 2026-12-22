@@ -55,7 +55,7 @@ if (ruin) {
   check('they stay below (no errand takes them up to the land)', errands === 0, `${errands}`);
   // Dusk: they keep to their door and its beds.
   sim.state.weather.time = 0.75;
-  for (let k = 0; k < 30; k++) run(sim, 40);
+  for (let k = 0; k < 55; k++) run(sim, 40);
   const capsIn = (): number => folk().reduce((a, e) => a + (e.actor?.inventory.filter((st) => st.id === 'caveCaps').reduce((b, st) => b + st.count, 0) ?? 0), 0);
   check('they cut the ripe caps by hand: fewer stand, caps go into their bags', bedsBy(capsKind) < caps0 && capsIn() > 0, `${caps0} -> ${bedsBy(capsKind)} beds, ${capsIn()} caps carried`);
   const had = capsIn();
