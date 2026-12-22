@@ -2,7 +2,7 @@
 import type { CraftDef, Creature, CrewPostDef, Entity, SimContext } from '../../types';
 import { isDark, thingDef } from '../../content';
 import { drive } from './gait';
-import { findPath } from './paths';
+import { findPath, pathWork } from './paths';
 import { type P3, deckOf, toLocal, toWorld, walkDeck } from './deckWay';
 
 /** Modes a crew member's own brain may be in and still be left to keep their post (any other is a fight, a flight, a fire). */
@@ -138,7 +138,10 @@ function walkTo(ctx: SimContext, e: Creature, to: { x: number; y: number }, spee
   const c = e.crew;
   if (!c) return;
   let w = c.walk;
-  if (!w || Math.abs(w.to.x - to.x) + Math.abs(w.to.y - to.y) > 1 || (!w.path.length && ctx.state.tick % REFIND === e.id % REFIND)) {
+  const late = pathWork() > ctx.content.rules.lod.paths;
+  // A ship drifts a little all the time: from far off the old way still leads there.
+  const slack = Math.max(1, Math.hypot(to.x - e.pos.x, to.y - e.pos.y) * 0.25);
+  if (!w || (!late && Math.abs(w.to.x - to.x) + Math.abs(w.to.y - to.y) > slack) || (!w.path.length && ctx.state.tick % REFIND === e.id % REFIND)) {
     w = c.walk = { to: { x: to.x, y: to.y }, path: findPath(ctx, e.pos, to, e.z, e.npc?.role) ?? [] };
   }
   while (w.path.length && Math.hypot((w.path[0] as { x: number }).x - e.pos.x, (w.path[0] as { y: number }).y - e.pos.y) < 0.8) w.path.shift();

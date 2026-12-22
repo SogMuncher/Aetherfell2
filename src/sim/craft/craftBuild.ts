@@ -1,28 +1,25 @@
 // Makes a craft: its hull cells written into a quiet corner of the 3D layer and its fittings set aboard
-import type { Entity, SimContext, ThingId } from '../../types';
+import type { Content, CraftDef, Entity, SimContext, ThingId, Volume } from '../../types';
 import { shapeByte } from '../../types';
 import { shapeId } from '../../content/shapes';
 import { tileCode } from '../../content/tiles';
 import { thingDef } from '../../content';
 import { aboard } from './craftMotion';
 
-/** Builds a craft of this kind at a world spot, facing `yaw`. Its cells live at the dock (rules.crafts) and fly as one frame. */
-export function buildCraft(ctx: SimContext, thing: ThingId, x: number, y: number, z: number, yaw: number): Entity | null {
-  const cd = thingDef(ctx.content, thing).craft;
-  if (!cd) return null;
-  const e = ctx.spawn(thing, x, y, { z, prevZ: z, angle: yaw });
-  const a = freeSlot(ctx, e);
-  e.craft = { anchor: a, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null };
-  const vol = ctx.state.volume;
-  // The slot may have held a bigger ship once: clear room for the biggest kind there is.
-  const [lo, hi] = slotRoom(ctx);
-  for (let cx = lo[0]; cx < hi[0]; cx++) for (let cy = lo[1]; cy < hi[1]; cy++) for (let cz = 0; cz < hi[2]; cz++) vol.set(a.x + cx, a.y + cy, a.z + cz, 0, 0);
+const hulls = new WeakMap<CraftDef, Volume>();
+
+/** A kind's hull, laid once with its anchor at 0, 0, 0. */
+function hullOf(cd: CraftDef, like: Volume): Volume {
+  let vol = hulls.get(cd);
+  if (vol) return vol;
+  hulls.set(cd, (vol = like.blank()));
+  const laid = vol;
   for (const b of cd.hull) {
     const shape = b.shape ? shapeByte(shapeId(b.shape), b.rot ?? 0) : 0;
     const mat = b.shape && b.mat ? tileCode(b.mat) : 0;
     const every = b.every ?? 1;
     const k = b.fine ? 2 : 1;
-    const put = b.fine ? (cx: number, cy: number, cz: number): unknown => vol.setFine(a.x * 2 + cx, a.y * 2 + cy, a.z * 2 + cz, shape, mat) : (cx: number, cy: number, cz: number): unknown => vol.set(a.x + cx, a.y + cy, a.z + cz, shape, mat);
+    const put = b.fine ? (cx: number, cy: number, cz: number): unknown => laid.setFine(cx, cy, cz, shape, mat) : (cx: number, cy: number, cz: number): unknown => laid.set(cx, cy, cz, shape, mat);
     const [x0, y0, z0] = b.from.map((v) => Math.round(v * k));
     const [x1, y1, z1] = b.to.map((v) => Math.round(v * k));
     for (let cx = x0 ?? 0; cx < (x1 ?? 0); cx++) {
@@ -32,6 +29,38 @@ export function buildCraft(ctx: SimContext, thing: ThingId, x: number, y: number
       }
     }
   }
+  return vol;
+}
+
+/** Lays one kind's hull ahead of need (a step each, as a world starts), so no ship's coming is felt. */
+export function warmHulls(ctx: SimContext): void {
+  for (const cd of crafts(ctx.content)) {
+    if (hulls.has(cd)) continue;
+    hullOf(cd, ctx.state.volume);
+    return;
+  }
+}
+
+const craftsOf = new WeakMap<Content, CraftDef[]>();
+function crafts(content: Content): CraftDef[] {
+  let all = craftsOf.get(content);
+  if (!all) craftsOf.set(content, (all = Object.values(content.things).flatMap((t) => (t.craft ? [t.craft] : []))));
+  return all;
+}
+
+/** Builds a craft of this kind at a world spot, facing `yaw`. Its cells live at the dock (rules.crafts) and fly as one frame. */
+export function buildCraft(ctx: SimContext, thing: ThingId, x: number, y: number, z: number, yaw: number): Entity | null {
+  const cd = thingDef(ctx.content, thing).craft;
+  if (!cd) return null;
+  const e = ctx.spawn(thing, x, y, { z, prevZ: z, angle: yaw });
+  const a = freeSlot(ctx, e);
+  e.craft = { anchor: a, vel: { x: 0, y: 0 }, vz: 0, spin: 0, prevYaw: yaw, goal: null };
+  const vol = ctx.state.volume;
+  // The slot may have held a bigger ship once: clear room for the biggest kind there is, whole bricks of it (no two slots share one).
+  const [lo, hi] = slotRoom(ctx.content);
+  vol.clearBox(a.x + (lo[0] & ~15), a.y + (lo[1] & ~15), a.z, a.x + ((hi[0] + 15) & ~15), a.y + ((hi[1] + 15) & ~15), a.z + ((hi[2] + 15) & ~15));
+  // Slots stand on whole bricks (rules.crafts), so the finished hull is copied in rather than laid cell by cell.
+  vol.stamp(hullOf(cd, vol), a.x >> 4, a.y >> 4, a.z >> 4);
   for (const f of cd.fittings) {
     const at = aboard(e, cd, f.at[0], f.at[1]);
     const o = ctx.spawn(f.thing, at.x, at.y, { z: z + f.at[2], prevZ: z + f.at[2], angle: yaw + (f.face ?? 0) });
@@ -58,12 +87,10 @@ function freeSlot(ctx: SimContext, self: Entity): { x: number; y: number; z: num
 }
 
 /** The box (from the anchor) that holds every kind of craft: what a slot clears before a ship is built in it. */
-function slotRoom(ctx: SimContext): [[number, number], [number, number, number]] {
+function slotRoom(content: Content): [[number, number], [number, number, number]] {
   const lo: [number, number] = [0, 0];
   const hi: [number, number, number] = [0, 0, 0];
-  for (const t of Object.values(ctx.content.things)) {
-    const cd = t.craft;
-    if (!cd) continue;
+  for (const cd of crafts(content)) {
     lo[0] = Math.min(lo[0], cd.low?.[0] ?? 0);
     lo[1] = Math.min(lo[1], cd.low?.[1] ?? 0);
     for (let k = 0; k < 3; k++) hi[k] = Math.max(hi[k] ?? 0, cd.size[k] ?? 0);

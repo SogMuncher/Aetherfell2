@@ -1,5 +1,5 @@
 // The shared context every system is handed each tick (world, queues, spawning, dropping, breaking), and the tick's end sweep
-import { type Entity, type ItemStack, type SimContext, type SimEvent, type SimState, type SpawnInit, TICK_DT, type ThingId, unpackKey } from '../types';
+import { type Entity, type ItemStack, type SimContext, type SimEvent, type SimState, type SpawnInit, TICK_DT, type ThingId, type Volume, type VolumeBrick, type VolumeBrickData, unpackKey } from '../types';
 import type { Matter, WorldTiles } from './world';
 import type { SpatialHash } from './physics';
 import type { Watchers } from './awake';
@@ -65,6 +65,17 @@ export function makeContext(h: ContextHost): SimContext {
   return ctx;
 }
 
+/** A changed brick's event. It is packed only when someone reads it (a friend to send it to): alone, nobody does. */
+function brickEvent(volume: Volume, b: VolumeBrick): SimEvent {
+  let data: VolumeBrickData | undefined;
+  return {
+    type: 'volumeChanged',
+    get brick() {
+      return (data ??= volume.exportBrick(b));
+    },
+  };
+}
+
 export function endTick(state: SimState, tiles: WorldTiles, events: SimEvent[]): void {
   // End of tick: clear shared one-tick queues, remove the dead, publish tile changes.
   state.queues.use = [];
@@ -84,5 +95,5 @@ export function endTick(state: SimState, tiles: WorldTiles, events: SimEvent[]):
     events.push({ type: 'tileChanged', x, y, cell: tiles.cell(x, y) });
   }
   state.tileChanges.clear();
-  for (const b of state.volume.takeDirty()) events.push({ type: 'volumeChanged', brick: state.volume.exportBrick(b) });
+  for (const b of state.volume.takeDirty()) events.push(brickEvent(state.volume, b));
 }

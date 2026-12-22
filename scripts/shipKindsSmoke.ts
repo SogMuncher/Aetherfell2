@@ -82,5 +82,35 @@ if (first?.craft) {
   check('a wreck\'s slot is reused and cleared for the next ship', !!again?.craft && again.craft.anchor.x === first.craft.anchor.x && again.craft.anchor.y === first.craft.anchor.y && stray === 0, `${stray} stray cells`);
 }
 
+// A ship hurt keeps its hurt to itself: the next of its kind, copied from the same hull, comes whole, and its columns end where its cells do.
+{
+  const vol = sim.state.volume;
+  const id = kinds[0] ?? '';
+  const cells = (e: Entity | null): string[] => {
+    const a = e?.craft?.anchor;
+    const out: string[] = [];
+    if (a) for (let x = -16; x < 32; x++) for (let y = -16; y < 32; y++) {
+      let top = -Infinity;
+      for (let z = 0; z < 48; z++) {
+        const s = vol.shapeAt(a.x + x, a.y + y, a.z + z);
+        if (!s) continue;
+        top = a.z + z + 1;
+        let fine = 0;
+        for (let o = 0; o < 8; o++) fine = fine * 31 + vol.fineAt((a.x + x) * 2 + (o & 1), (a.y + y) * 2 + ((o >> 1) & 1), (a.z + z) * 2 + (o >> 2)) + vol.fineMatAt((a.x + x) * 2 + (o & 1), (a.y + y) * 2 + ((o >> 1) & 1), (a.z + z) * 2 + (o >> 2)) * 7;
+        out.push(`${x},${y},${z}:${s},${vol.matAt(a.x + x, a.y + y, a.z + z)},${fine}`);
+      }
+      if (vol.worldTop(a.x + x, a.y + y) !== top) out.push(`${x},${y} top ${vol.worldTop(a.x + x, a.y + y)} not ${top}`);
+    }
+    return out;
+  };
+  const one = buildCraft(ctx, id, me.pos.x + 200, me.pos.y + 400, 120, 0);
+  const whole = cells(one);
+  const a = one?.craft?.anchor;
+  if (a) for (let x = 0; x < 12; x++) for (let y = 0; y < 14; y++) for (let z = 0; z < 24; z++) vol.set(a.x + x, a.y + y, a.z + z, 0, 0);
+  const two = buildCraft(ctx, id, me.pos.x + 300, me.pos.y + 400, 120, 0);
+  const fresh = cells(two);
+  check('a ship broken up leaves the next of its kind whole', whole.length > 100 && cells(one).length < whole.length && fresh.join() === whole.join() && !fresh.some((c) => c.includes('top')), `${whole.length} cells, ${cells(one).length} left, ${fresh.length} in the next`);
+}
+
 console.log(failures() === 0 ? 'ship kind checks passed' : `${failures()} ship kind checks FAILED`);
 if (failures() > 0) throw new Error('ship kind checks failed');

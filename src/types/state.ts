@@ -157,6 +157,10 @@ export interface SpatialQuery {
   /** The rest whose turn it is this tick ((tick + id) % rules.lod.rest === 0): with lively(), all a system that looks at
    *  resting things now and then needs to walk. */
   resting(): readonly Entity[];
+  /** Things whose kind does something by itself where it stands (`reactsByItself`), and things on a chain or rope. Made at the
+   *  start of a step: what gains a status or a chain within it is on them from the next. */
+  reacting(): readonly Entity[];
+  tethered(): readonly Entity[];
 }
 
 export type SpawnInit = Partial<Omit<Entity, 'id' | 'def' | 'pos'>>;
