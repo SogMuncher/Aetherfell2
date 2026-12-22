@@ -2,13 +2,13 @@
 import type { CraftDef, Creature, CrewPostDef, Entity, SimContext } from '../../types';
 import { isDark, thingDef } from '../../content';
 import { drive } from './gait';
-import { findPath, pathWork } from './paths';
+import { bailers, boarding, cower, menace, seatOf } from './boatCrew';
+import { board, goAshore, ladderOf, release } from './crewAshore';
+import { hopping } from './crossing';
 import { type P3, deckOf, toLocal, toWorld, walkDeck } from './deckWay';
 
 /** Modes a crew member's own brain may be in and still be left to keep their post (any other is a fight, a flight, a fire). */
 const CALM = new Set(['idle', 'wander', 'graze', 'goto']);
-/** Metres a second up a rope ladder. */
-const CLIMB = 2.4;
 /** How far behind a fitting (against the way it faces) its keeper stands. */
 const STAND = 0.8;
 /** How near its spot by the fitting counts as there (a bulwark or the fitting itself may keep a body a little off it). */
@@ -19,6 +19,11 @@ function standBy(ctx: SimContext, s: Entity, cd: CraftDef, fit: Entity, z: numbe
   const r = fit.ride;
   const had = stands.get(fit);
   if (had || !r) return had ?? [0, 0, z];
+  const seat = seatOf(ctx, fit, z);
+  if (seat) {
+    stands.set(fit, seat);
+    return seat;
+  }
   const vol = ctx.state.volume;
   let at: P3 = [r.x - Math.cos(r.face) * STAND, r.y - Math.sin(r.face) * STAND, z];
   // Not on a deck at all (a figurehead out on the bow): the walkway point nearest it.
@@ -46,20 +51,14 @@ function standBy(ctx: SimContext, s: Entity, cd: CraftDef, fit: Entity, z: numbe
   return at;
 }
 
-/** Lets go of the station it kept (a fight, a fire, leaving its post). */
-function release(ctx: SimContext, e: Entity): void {
-  const f = e.crew?.fit !== undefined ? ctx.state.entities.get(e.crew.fit) : undefined;
-  if (f?.control?.by === e.id) f.control.by = null;
-}
-
 /** The fitting it is to keep now: its current one while that still suits, else the first free one (a roamer picks any free one). */
-function choose(ctx: SimContext, e: Creature, s: Entity, post: CrewPostDef, rest: string, night: boolean): Entity | undefined {
+function choose(ctx: SimContext, e: Creature, s: Entity, post: CrewPostDef, rest: string, night: boolean, call: readonly string[] | null): Entity | undefined {
   const c = e.crew;
   if (!c) return undefined;
-  const want = night && !post.night ? [rest] : post.at;
+  const want = call ?? (night && !post.night ? [rest] : post.at);
   const now = c.fit !== undefined ? ctx.state.entities.get(c.fit) : undefined;
   const tick = ctx.state.tick;
-  if (now && !now.dead && now.ride?.craft === s.id && want.includes(now.def) && (c.next === undefined || tick < c.next)) return now;
+  if (now && !now.dead && now.ride?.craft === s.id && want.includes(now.def) && (call || c.next === undefined || tick < c.next)) return now;
   release(ctx, e);
   const cd = thingDef(ctx.content, s.def).craft;
   const all = cd ? ctx.query.near(s.pos.x, s.pos.y, Math.hypot(cd.size[0], cd.size[1])) : [];
@@ -67,142 +66,27 @@ function choose(ctx: SimContext, e: Creature, s: Entity, post: CrewPostDef, rest
   const free = all.filter((o) => o.ride?.craft === s.id && want.includes(o.def) && !taken.has(o.id) && o.id !== now?.id);
   const pick = post.roam && !(night && !post.night) ? free[ctx.rng.int(Math.max(1, free.length))] : free.sort((a, b) => want.indexOf(a.def) - want.indexOf(b.def) || a.id - b.id)[0];
   c.fit = pick?.id ?? now?.id;
-  c.next = post.roam ? tick + Math.round((post.roam * (0.7 + ctx.rng.next() * 0.6)) / ctx.dt) : undefined;
+  c.next = post.roam && !call ? tick + Math.round((post.roam * (0.7 + ctx.rng.next() * 0.6)) / ctx.dt) : undefined;
   c.via = null;
   return pick ?? now;
-}
-
-/** Off its ship: walk to the foot of its rope ladder and climb aboard (once the ship is low enough for the ladder to reach the ground). */
-/** The ship's rope ladder, hanging over its side. */
-const ladderOf = (ctx: SimContext, s: Entity, cd: CraftDef): Entity | undefined =>
-  ctx.query.near(s.pos.x, s.pos.y, Math.hypot(cd.size[0], cd.size[1])).find((o) => o.tether?.craft === s.id && thingDef(ctx.content, o.def).links);
-
-/**
- * Ashore while the ship waits (sim/craft/skyLive.ts sets `ashore`): over the deck to the ladder, down it, then about the
- * spot ashore (their own brain idles or wanders there). Null when there is no way down (the ladder does not reach the
- * ground: the ship is aloft): they keep their post.
- */
-function goAshore(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: number, spot: { x: number; y: number }, dealing = false): boolean | null {
-  const c = e.crew;
-  const ladder = ladderOf(ctx, s, cd);
-  const top = ladder?.tether?.top;
-  if (!c) return null;
-  if (c.down) {
-    // Hand under hand down the ladder; at its foot, let go.
-    const foot = Math.max(ladder?.z ?? -Infinity, ctx.tiles.ground(e.pos.x, e.pos.y));
-    if (!ladder || e.z <= foot + 0.1) {
-      c.down = false;
-      return true;
-    }
-    e.vel.x = (ladder.pos.x - e.pos.x) * 3;
-    e.vel.y = (ladder.pos.y - e.pos.y) * 3;
-    e.vz = -CLIMB;
-    return true;
-  }
-  if (e.aboard === s.id) {
-    if (!ladder || !top || ladder.z - ctx.tiles.ground(ladder.pos.x, ladder.pos.y) > 1.5) return null;
-    const [lx, ly] = toLocal(s, cd, top.x, top.y);
-    if (walkDeck(ctx, e, s, cd, [lx, ly + 1.2, deckOf(cd, top.z - s.z)], speed, 0.5)) return true;
-    // Over the rail and onto the ladder.
-    release(ctx, e);
-    c.via = null;
-    c.down = true;
-    e.pos.x = top.x;
-    e.pos.y = top.y;
-    e.vel.x = e.vel.y = e.vz = 0;
-    return true;
-  }
-  const dx = spot.x - e.pos.x;
-  const dy = spot.y - e.pos.y;
-  const d = Math.hypot(dx, dy);
-  // Near the spot, or ashore on a raid: their own brain leads. Else they walk there by the streets, round walls and houses.
-  if (dealing && d < ctx.content.rules.groups.deal.near * 0.8) {
-    delete c.walk;
-    drive(ctx, e, 0, 0);
-    e.angle = Math.atan2(dy, dx);
-    return true;
-  }
-  if (!dealing && (d < 10 || (e.ai?.raid && ctx.state.tick < e.ai.raid.until))) {
-    delete c.walk;
-    return false;
-  }
-  walkTo(ctx, e, spot, speed);
-  return true;
-}
-
-/** How often (ticks) a walker with no way found looks for one again. */
-const REFIND = 100;
-
-/** On foot toward `to` by a way found round walls and houses (straight at it while none is found), kept on the crew record so their brain's choices never drop it. */
-function walkTo(ctx: SimContext, e: Creature, to: { x: number; y: number }, speed: number): void {
-  const c = e.crew;
-  if (!c) return;
-  let w = c.walk;
-  const late = pathWork() > ctx.content.rules.lod.paths;
-  // A ship drifts a little all the time: from far off the old way still leads there.
-  const slack = Math.max(1, Math.hypot(to.x - e.pos.x, to.y - e.pos.y) * 0.25);
-  if (!w || (!late && Math.abs(w.to.x - to.x) + Math.abs(w.to.y - to.y) > slack) || (!w.path.length && ctx.state.tick % REFIND === e.id % REFIND)) {
-    w = c.walk = { to: { x: to.x, y: to.y }, path: findPath(ctx, e.pos, to, e.z, e.npc?.role) ?? [] };
-  }
-  while (w.path.length && Math.hypot((w.path[0] as { x: number }).x - e.pos.x, (w.path[0] as { y: number }).y - e.pos.y) < 0.8) w.path.shift();
-  const g = w.path[0] ?? to;
-  const dx = g.x - e.pos.x;
-  const dy = g.y - e.pos.y;
-  const d = Math.hypot(dx, dy) || 1;
-  drive(ctx, e, (dx / d) * speed, (dy / d) * speed);
-  e.angle = Math.atan2(dy, dx);
-}
-
-function board(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: number): boolean {
-  const c = e.crew;
-  if (!c) return false;
-  const ladder = ladderOf(ctx, s, cd);
-  const top = ladder?.tether?.top;
-  if (!ladder || !top) return false;
-  const dx = ladder.pos.x - e.pos.x;
-  const dy = ladder.pos.y - e.pos.y;
-  if (c.climb) {
-    // Hand over hand up the ladder, held to it; at the top, over the rail onto the deck.
-    // Still holding on until the deck takes them (craftMotion.ts), so a ship under way never leaves the hop behind.
-    if (e.z >= top.z - 0.3) {
-      const [lx, ly] = toLocal(s, cd, top.x, top.y);
-      const on = toWorld(s, cd, lx, ly + 1.2);
-      e.vel.x = (on.x - e.pos.x) * 3;
-      e.vel.y = (on.y - e.pos.y) * 3;
-      if (e.z < top.z + 0.8) e.vz = Math.max(e.vz, 2);
-      return true;
-    }
-    e.vel.x = (top.x - e.pos.x) * 3;
-    e.vel.y = (top.y - e.pos.y) * 3;
-    e.vz = CLIMB;
-    return true;
-  }
-  const d = Math.hypot(dx, dy);
-  // Far from the ship (back from the town): by a way found round walls; near it, straight to the ladder.
-  if (d > 12) {
-    walkTo(ctx, e, ladder.pos, speed);
-    return true;
-  }
-  delete c.walk;
-  if (d > 0.45) {
-    drive(ctx, e, (dx / d) * speed, (dy / d) * speed);
-    e.angle = Math.atan2(dy, dx);
-    return true;
-  }
-  drive(ctx, e, 0, 0);
-  // At the foot: up, if the ladder hangs down to here.
-  if (ladder.z <= e.z + 1.2 && e.actor.onGround) c.climb = true;
-  return true;
 }
 
 /** Modes that close on a foe on foot. */
 const CLOSING = new Set(['chase', 'attack', 'spar']);
 
-/** A foe it cannot get at from its ship aloft (on the ground below, or aboard another ship): it keeps its post rather than run off the deck. */
+/** Her deck has only air or water round it. */
+const adrift = (ctx: SimContext, s: Entity): boolean => s.z - ctx.tiles.ground(s.pos.x, s.pos.y) > 2 || (!!thingDef(ctx.content, s.def).craft?.float && ctx.tiles.waterLevel(s.pos.x, s.pos.y) > ctx.tiles.ground(s.pos.x, s.pos.y));
+
+/** A foe it cannot get at from its ship aloft or at sea (on the ground below, over the water, or aboard another ship): it keeps its post rather than run off the deck. */
 function outOfReach(ctx: SimContext, e: Creature, s: Entity): boolean {
-  if (e.aboard !== s.id || !CLOSING.has(e.ai.mode)) return false;
+  // The same over on a ship they boarded: nobody there to fight, and they make back for their own.
+  const on = e.aboard === undefined || e.aboard === s.id ? s : ctx.state.entities.get(e.aboard);
+  if (!on?.craft || e.aboard !== on.id || !adrift(ctx, on)) return false;
+  // Nowhere to run to but the work: until there is someone aboard to run from.
+  if (e.ai.mode === 'flee') return !menace(ctx, e, on);
+  if (!CLOSING.has(e.ai.mode)) return false;
   const foe = e.ai.target != null ? ctx.state.entities.get(e.ai.target) : undefined;
-  return !!foe && foe.aboard !== s.id && s.z - ctx.tiles.ground(s.pos.x, s.pos.y) > 2;
+  return !!foe && foe.aboard !== on.id;
 }
 
 /**
@@ -231,12 +115,24 @@ function crewTick(ctx: SimContext, e: Creature, base: number): boolean {
     delete e.crew;
     return false;
   }
+  if (hopping(ctx, e)) {
+    release(ctx, e);
+    return true;
+  }
   if (!CALM.has(e.ai.mode) && !c.climb && !outOfReach(ctx, e, s)) {
     release(ctx, e);
+    if (e.ai.mode === 'flee' && e.aboard === s.id && adrift(ctx, s)) return cower(ctx, e, s, cd, base);
     return false;
   }
   const speed = base * 0.55;
   if (ctx.content.crewPosts[c.post]?.follows) return passenger(ctx, e, s, cd, speed);
+  if (ctx.content.crewPosts[c.post]?.boards) {
+    const busy = boarding(ctx, e, s, cd, speed * 1.5);
+    if (busy !== null) {
+      release(ctx, e);
+      return busy;
+    }
+  }
   if (c.ashore || c.down) {
     // Come to trade: to the one they deal with, wherever they stand (sim/social/visits.ts strikes the deal).
     const dealer = e.ai.deal ? ctx.state.entities.get(e.ai.deal.with) : undefined;
@@ -249,7 +145,8 @@ function crewTick(ctx: SimContext, e: Creature, base: number): boolean {
   const crewDef = Object.values(ctx.content.groups).find((k) => k.ship?.thing === s.def)?.ship;
   if (!post) return false;
   const night = isDark(ctx.content, ctx.state.realm, ctx.state.weather);
-  const fit = choose(ctx, e, s, post, crewDef?.rest ?? 'hammock', night);
+  const call = post.bails ? bailers(ctx, s, cd, c.fit) : null;
+  const fit = choose(ctx, e, s, post, crewDef?.rest ?? 'hammock', night, call);
   const r = fit?.ride;
   if (!fit || !r) {
     drive(ctx, e, 0, 0);
@@ -260,8 +157,9 @@ function crewTick(ctx: SimContext, e: Creature, base: number): boolean {
   // At the post: take the station (unless a player has it), and face the work, or out over the side.
   drive(ctx, e, 0, 0);
   const at = toWorld(s, cd, r.x, r.y);
-  if (post.works && fit.control && (fit.control.by === null || !ctx.state.entities.get(fit.control.by)?.player)) fit.control.by = e.id;
-  e.angle = post.lookout ? s.angle + (r.y < cd.pivot[1] ? -Math.PI / 2 : Math.PI / 2) : Math.atan2(at.y - e.pos.y, at.x - e.pos.x);
+  if ((post.works || call) && fit.control && (fit.control.by === null || !ctx.state.entities.get(fit.control.by)?.player)) fit.control.by = e.id;
+  const held = thingDef(ctx.content, fit.def).station?.held;
+  e.angle = held ? fit.angle : post.lookout ? s.angle + (r.y < cd.pivot[1] ? -Math.PI / 2 : Math.PI / 2) : Math.atan2(at.y - e.pos.y, at.x - e.pos.x);
   return true;
 }
 

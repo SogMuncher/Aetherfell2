@@ -29,7 +29,9 @@ function manning(e: Entity, world: CueWorld | undefined): string | undefined {
   const fit = id != null ? world?.things?.get(id) : undefined;
   if (!fit || Math.hypot(e.vel.x, e.vel.y) > 0.3) return undefined;
   if (!e.player && Math.hypot(fit.pos.x - e.pos.x, fit.pos.y - e.pos.y) > AT_FITTING) return undefined;
-  return (e.crew ? CONTENT.crewPosts[e.crew.post]?.stance : undefined) ?? thingDef(CONTENT, fit.def).stance;
+  const def = thingDef(CONTENT, fit.def);
+  const own = e.crew ? CONTENT.crewPosts[e.crew.post]?.stance : undefined;
+  return own ?? (def.rests && Math.abs(fit.control?.v ?? 0) < 0.05 ? def.rests : def.stance);
 }
 /** Its cues now (the set, and the stance postureFor reads, are reused: read them at once). */
 /** `sidestep`: its hips are square to where it faces while it goes sideways (bodyTurn.ts). */

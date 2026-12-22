@@ -40,17 +40,19 @@ export function topAt(tiles: ReadonlyTiles, x: number, y: number, r: number): nu
 }
 
 /** Spots round a stuck walker it may be set on, nearest first: a quarter, a half and a whole of its radius, eight ways. */
-const UNSTICK = [0.25, 0.5, 1].flatMap((k) => Array.from({ length: 8 }, (_, i) => ({ k, a: (i * Math.PI) / 4 })));
+const UNSTICK = [0.25, 0.5, 1, 2].flatMap((k) => Array.from({ length: 8 }, (_, i) => ({ k, a: (i * Math.PI) / 4 })));
 
-function unstick(tiles: ReadonlyTiles, vol: ReadonlyVolume, e: Entity, r: number, clear: number, height: number): void {
+function unstick(tiles: ReadonlyTiles, vol: ReadonlyVolume, e: Entity, r: number, clear: number, height: number, on?: number): boolean {
   for (const { k, a } of UNSTICK) {
     const x = e.pos.x + Math.cos(a) * r * k;
     const y = e.pos.y + Math.sin(a) * r * k;
-    if (topAt(tiles, x, y, r) > clear || volumeBlocked(vol, x, y, r * 0.8, clear, e.z + height)) continue;
+    if ((on === undefined && topAt(tiles, x, y, r) > clear) || volumeBlocked(vol, x, y, r * 0.8, clear, e.z + height)) continue;
+    if (on !== undefined && Math.abs(vol.floorOn(on, x, y, clear) - e.z) > MAX_STEP) continue;
     e.pos.x = x;
     e.pos.y = y;
-    return;
+    return true;
   }
+  return false;
 }
 
 /** A solid surface resting at water level (ice): you walk on it instead of wading. */
@@ -81,7 +83,8 @@ function volumeFloor(vol: ReadonlyVolume, x: number, y: number, r: number, zMax:
 /** Is a body at (x, y) with its feet at `z0` and head at `z1` inside something solid in the 3D layer? */
 export function volumeBlocked(vol: ReadonlyVolume, x: number, y: number, r: number, z0: number, z1: number): boolean {
   if (vol.bricks.size === 0) return false;
-  return vol.solidBetween(x - r, y - r, z0, z1) || vol.solidBetween(x + r, y - r, z0, z1) || vol.solidBetween(x - r, y + r, z0, z1) || vol.solidBetween(x + r, y + r, z0, z1);
+  // Its middle too: a mast or post thinner than a body stands between its corners.
+  return vol.solidBetween(x, y, z0, z1) || vol.solidBetween(x - r, y - r, z0, z1) || vol.solidBetween(x + r, y - r, z0, z1) || vol.solidBetween(x - r, y + r, z0, z1) || vol.solidBetween(x + r, y + r, z0, z1);
 }
 
 /** Where the head would be after a step: a walker on rising ground is lifted with it (else it walks its head into a low roof). */
@@ -234,8 +237,8 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
   let struck = false;
   const h = bodyHeight(ctx.content, e, d);
 
-  // A walker caught inside something of the 3D layer (raised round them, or put down inside a floor) climbs out on top.
-  if (e.actor && volumeBlocked(vol, e.pos.x, e.pos.y, d.body.radius * 0.5, e.z + (e.actor.aloft ? 0.05 : MAX_STEP), e.z + h * 0.9)) {
+  // A walker caught inside something of the 3D layer (raised round them, or put down inside a floor) climbs out on top; on a craft whose mast or rail swung into them, they are put beside it.
+  if (e.actor && volumeBlocked(vol, e.pos.x, e.pos.y, d.body.radius * 0.5, e.z + (e.actor.aloft ? 0.05 : MAX_STEP), e.z + h * 0.9) && !(e.aboard != null && unstick(tiles, vol, e, d.body.radius, e.z + MAX_STEP, h, e.aboard))) {
     e.z = e.prevZ = vol.standAt(e.pos.x, e.pos.y, e.z, h);
     e.vz = 0;
   }
@@ -283,7 +286,7 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
   // Vertical. Gliders sink slowly; the player system sets their fall speed.
   const floor = floorUnder(ctx, vol, e, d);
   // Gliders, climbers (on a chain), flying creatures and flyers (a debug cheat) steer their own climb and fall.
-  if (!e.player?.gliding && !e.player?.climbing && !e.crew?.climb && !e.crew?.down && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * dt;
+  if (!e.player?.gliding && !e.player?.climbing && !e.crew?.climb && !e.crew?.down && !e.crew?.hop && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * dt;
   const z0 = e.z;
   e.z += e.vz * dt;
   stirWater(ctx, e, d, z0);

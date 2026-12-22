@@ -5,12 +5,24 @@ import { stackWeight, thingDef } from '../../content';
 import { aboard, touch, type Touch } from '../hullRoom';
 import { crash, liftLeft, lostBelow, stormOn } from './craftWreck';
 import { holdMoored, warp } from './mooring';
+import { netOut } from './netting';
 import { driveOf, sailStep } from './sail';
 
 const cur = { x: 0, y: 0, rush: 0, drop: 0 };
 /** Ticks between weighings of what is aboard. */
 const WEIGH = 20;
+/** The share of her way a craft keeps with a net out astern. */
+const DRAG = 0.6;
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
+
+/** The bottom out there (m down), read as this deep. */
+const FATHOMS = 20;
+
+/** Whether the ground all round her hull is loaded, to be felt with her keel. */
+function readable(ctx: SimContext, e: Entity, f: FloatDef): boolean {
+  const r = (f.keel[2] - f.keel[0]) / 2 + 2;
+  return [-r, r].every((x) => [-r, r].every((y) => ctx.tiles.loaded(e.pos.x + x, e.pos.y + y)));
+}
 
 /** How deep the keel sits with what is aboard and the water in it. */
 export function sits(e: Entity, f: FloatDef): number {
@@ -42,22 +54,27 @@ export function floatOn(ctx: SimContext, e: Entity, cd: CraftDef, f: FloatDef, g
   const { state, tiles, dt } = ctx;
   const c = e.craft;
   if (!c) return;
-  if (!near || !tiles.loaded(e.pos.x, e.pos.y)) {
+  // Under a crew out past the ground that is loaded there is only deep sea under her: the ways of ships keep to it.
+  const offing = !!c.course && !readable(ctx, e, f);
+  if (!offing && (!near || !tiles.loaded(e.pos.x, e.pos.y))) {
     c.vel.x = c.vel.y = c.vz = c.spin = 0;
     return;
   }
-  if (c.load === undefined || (state.tick + e.id) % WEIGH === 0) c.load = weigh(ctx, e, cd);
+  if (c.load === undefined || (state.tick + e.id) % WEIGH === 0) {
+    c.load = weigh(ctx, e, cd);
+    c.tows = !!netOut(ctx, e);
+  }
   const sea = ctx.content.rules.sea;
   const wind = state.weather.wind;
   const storm = stormOn(ctx, e);
   const gust = 1 + (cd.storm?.push ?? 0) * storm;
-  const lvl = tiles.waterLevel(e.pos.x, e.pos.y);
+  const lvl = offing ? 0 : tiles.waterLevel(e.pos.x, e.pos.y);
   const tied = c.moor ? holdMoored(ctx, e, cd) : false;
   // Lying quiet at her post she needs no feeling of the way: the bottom under her is known.
-  const here: Touch = tied && c.moor?.g !== undefined ? { g: c.moor.g, hard: false, ice: false, x: 0, y: 0 } : touch(ctx, cd, f, e.pos.x, e.pos.y, e.angle, e.z);
+  const here: Touch = offing ? { g: -FATHOMS, hard: false, ice: false, x: 0, y: 0 } : tied && c.moor?.g !== undefined ? { g: c.moor.g, hard: false, ice: false, x: 0, y: 0 } : touch(ctx, cd, f, e.pos.x, e.pos.y, e.angle, e.z);
   const rest = here.g + cd.clearance;
-  const wet = tiles.ground(e.pos.x, e.pos.y) < lvl && !here.ice;
-  const share = wet ? swellShare(tiles, sea.swell, e.pos.x, e.pos.y) : 0;
+  const wet = offing || tiles.ground(e.pos.x, e.pos.y) < lvl && !here.ice;
+  const share = offing ? 1 : wet ? swellShare(tiles, sea.swell, e.pos.x, e.pos.y) : 0;
   const down = (c.flood ?? 0) >= 1;
 
   // Up and down: with the swell, as deep as its weight presses it, never into the bottom.
@@ -73,19 +90,19 @@ export function floatOn(ctx: SimContext, e: Entity, cd: CraftDef, f: FloatDef, g
   const aground = e.z <= rest + 0.03;
   if (tied) {
     warp(e, dt, here.g);
-    if (c.moor?.g === undefined) feelWay(ctx, e, cd, f, here, rest);
+    if (c.moor?.g === undefined) feelWay(ctx, e, cd, f, here, rest, false);
     if (!down) fill(ctx, e, cd, f, get, 0, 0);
     return;
   }
   sailStep(ctx, e, cd, get, Math.hypot(wind.x, wind.y) * gust, down);
-  if (!waterCurrent(tiles, ctx.content.rules.current, e.pos.x, e.pos.y, cur)) cur.x = cur.y = 0;
+  if (offing || !waterCurrent(tiles, ctx.content.rules.current, e.pos.x, e.pos.y, cur)) cur.x = cur.y = 0;
   const [cos, sin] = [Math.cos(e.angle), Math.sin(e.angle)];
   const along = (x: number, y: number): number => x * cos + y * sin;
   const across = (x: number, y: number): number => y * cos - x * sin;
   let u = along(c.vel.x - cur.x, c.vel.y - cur.y);
   let v = across(c.vel.x - cur.x, c.vel.y - cur.y);
   // The deeper it is pressed the more water it has to shove aside.
-  const heavy = (1 - 0.5 * clamp((sits(e, f) - f.draught) / (f.rim - f.draught), 0, 1)) * (aground ? 0.25 : 1);
+  const heavy = (1 - 0.5 * clamp((sits(e, f) - f.draught) / (f.rim - f.draught), 0, 1)) * (aground ? 0.25 : 1) * (c.tows ? DRAG : 1);
   const [ahead, side] = [along(wind.x, wind.y) * gust, across(wind.x, wind.y) * gust];
   const canvas = cd.sail && !down ? (c.sail?.share ?? 0) * cd.sail.power : 0;
   const want = down ? 0 : heavy * (get(cd.thrust.channel) * cd.thrust.speed + canvas * Math.hypot(ahead, side) * driveOf(sea.drive, ahead, side)) + ahead * f.wind;
@@ -97,18 +114,19 @@ export function floatOn(ctx: SimContext, e: Entity, cd: CraftDef, f: FloatDef, g
   c.vel.x = u * cos - v * sin + (aground ? 0 : cur.x);
   c.vel.y = u * sin + v * cos + (aground ? 0 : cur.y);
   if (here.ice || (down && aground)) c.vel.x = c.vel.y = c.spin = 0;
-  feelWay(ctx, e, cd, f, here, rest);
+  // Run well up out of the water she can only be got back down, never rowed on over the land.
+  if (!offing) feelWay(ctx, e, cd, f, here, rest, aground && rest > lvl - f.draught + 0.45);
   if (!down) fill(ctx, e, cd, f, get, wet ? share * swellHeight(sea.swell, wind, storm) : 0, Math.abs(side) / (Math.hypot(ahead, side) || 1));
 }
 
 /** Lets it make only the moves that keep it off the bottom and out of piers and ice: all of its move, or without its turn, or its turn alone. Met fast, what stops it staves its planks in. */
-function feelWay(ctx: SimContext, e: Entity, cd: CraftDef, f: FloatDef, here: Touch, rest: number): void {
+function feelWay(ctx: SimContext, e: Entity, cd: CraftDef, f: FloatDef, here: Touch, rest: number, high: boolean): void {
   const c = e.craft;
   if (!c) return;
   const { dt } = ctx;
   const speed = Math.hypot(c.vel.x, c.vel.y);
   if (speed < 0.01 && Math.abs(c.spin) < 0.002) return;
-  const keel = Math.max(e.z, rest) + 0.04;
+  const keel = Math.max(e.z, rest) + (high ? 0.001 : 0.04);
   let met: Touch | null = null;
   const free = (move: number, spin: number): boolean => {
     const t = touch(ctx, cd, f, e.pos.x + c.vel.x * dt * move, e.pos.y + c.vel.y * dt * move, e.angle + c.spin * dt * spin, e.z);

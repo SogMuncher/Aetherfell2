@@ -10,6 +10,15 @@ export function aboard(e: Pick<Entity, 'pos' | 'angle'>, cd: CraftDef, x: number
   return { x: e.pos.x + dx * c - dy * s, y: e.pos.y + dx * s + dy * c };
 }
 
+/** Metres from a spot to the hull seen from above (0: over it). */
+export function offHull(e: Entity, cd: CraftDef, x: number, y: number): number {
+  const k = cd.float?.keel ?? [0, 0, cd.size[0], cd.size[1]];
+  const [c, s] = [Math.cos(e.angle), Math.sin(e.angle)];
+  const u = cd.pivot[0] + (x - e.pos.x) * c + (y - e.pos.y) * s;
+  const v = cd.pivot[1] - (x - e.pos.x) * s + (y - e.pos.y) * c;
+  return Math.hypot(Math.max(k[0] - u, 0, u - k[2]), Math.max(k[1] - v, 0, v - k[3]));
+}
+
 export interface Touch {
   /** The highest bottom under the hull, and whether something it cannot ride over (a pier, a wall, ice) is in the way. */
   g: number;

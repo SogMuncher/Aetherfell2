@@ -5,12 +5,15 @@ import { aName, itemDef, thingDef } from '../../content';
 import { craftMotion } from './craftMotion';
 import { fitOut } from './craftBuild';
 import { warmHulls } from './hullPlan';
-import { dropAnchor, haulIn, holdChains } from './tether';
+import { haulIn, holdChains, letGo } from './tether';
 import { answer } from './calls';
 import { fly } from './flying';
 import { floatOn } from './floating';
 import { useMooring } from './mooring';
 import { mend } from './craftMend';
+import { bump } from './bumping';
+import { drawNets } from './netting';
+import { crewSail } from './seaHelm';
 
 /**
  * A craft (an airship, a boat) goes by whatever its stations say: each station writes one named channel, the craft's
@@ -37,7 +40,7 @@ export const craftSystem: SimSystem = (ctx: SimContext) => {
     if (!t || !st || !t.control) continue;
     if (st.feed) feed(ctx, pl, t, st);
     else if (st.mends) mend(ctx, pl, t, st);
-    else if (st.anchors) dropAnchor(ctx, pl, t);
+    else if (st.lets) letGo(ctx, pl, t, st.lets);
     else if (t.control.by !== null && state.entities.get(t.control.by)?.player?.station === t.id) ctx.emit({ type: 'notice', player: pl.id, text: 'Someone is already there.' });
     else {
       t.control.by = pl.id;
@@ -67,6 +70,8 @@ export const craftSystem: SimSystem = (ctx: SimContext) => {
     const cd = thingDef(content, e.def).craft;
     if (cd) step(ctx, e, cd, posts.get(e.id) ?? []);
   }
+  bump(ctx, crafts);
+  drawNets(ctx, crafts);
   holdChains(ctx);
   craftMotion(ctx);
 };
@@ -80,8 +85,8 @@ function step(ctx: SimContext, e: Entity, cd: CraftDef, posts: readonly Entity[]
     const st = thingDef(content, o.def).station;
     if (st?.axis && o.control) work(ctx, state.entities.get(o.control.by ?? -1), o, st, ctx.dt, c, posts);
   }
-  // A crew setting down on ground that is loaded reads it too (else it hovers, held where it was, just past a traveller's reach).
-  const near = (!!c.course?.land && ctx.tiles.loaded(e.pos.x, e.pos.y)) || Object.values(state.players).some((id) => {
+  // A crew setting down on ground that is loaded reads it too, and one at sea its water (else it hangs, held where it was, just past a traveller's reach).
+  const near = (!!c.course && (!!cd.float || (c.course.land && ctx.tiles.loaded(e.pos.x, e.pos.y)))) || Object.values(state.players).some((id) => {
     const p = state.entities.get(id);
     return !!p && Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < content.rules.awake;
   });
@@ -91,7 +96,10 @@ function step(ctx: SimContext, e: Entity, cd: CraftDef, posts: readonly Entity[]
     return Math.max(-1, Math.min(1, v));
   };
   if (cd.flight) fly(ctx, e, cd, cd.flight, posts, near, get);
-  else if (cd.float) floatOn(ctx, e, cd, cd.float, get, near);
+  else if (cd.float) {
+    crewSail(ctx, e, cd, cd.float, posts);
+    floatOn(ctx, e, cd, cd.float, get, near);
+  }
   if (cd.weigh && get(cd.weigh) > 0.95) haulIn(ctx, e);
 }
 

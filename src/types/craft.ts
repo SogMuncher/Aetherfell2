@@ -147,14 +147,16 @@ export interface StationDef {
   decay?: number;
   /** Where the one working it stands: metres behind it, to its side, and above its foot. */
   seat?: readonly [number, number, number?];
+  /** Whoever works it is held in that seat (a rower on the bench, a hand at the tiller) and faces the way it does; else a crew hand stands by it where they can. */
+  held?: boolean;
   /** Prompt verb ("Take the wheel"). */
   text: string;
   /** Lowest it goes (default -1). */
   low?: number;
   /** Hard work: stamina a second at full push; out of breath they can hardly move it. */
   toil?: number;
-  /** Used once, without standing at it: throws its craft's anchor over the side, or starts winding it back in. */
-  anchors?: boolean;
+  /** Used once, without standing at it: lets this chained thing of its craft go over the side (the anchor, the net), or starts winding it back in. */
+  lets?: ThingId;
   /** Mends the craft it is fitted to: one `item` puts back up to `cells` lost cells of these stuffs (lowest first), or as much torn sail. */
   mends?: readonly { item: ItemId; mats: readonly string[]; cells: number }[];
   /** Fed with items: each adds `amount` to the channel, up to `max`. */
@@ -172,7 +174,7 @@ export interface CraftData {
   /** Only just made (placed by a place, a crew, a builder): its hull and fittings are set up on its first tick. */
   bare?: boolean;
   /** Tied up at a mooring post: held lying there (its pivot and heading), on bottom `g` once it has come to rest. */
-  moor?: { post: number; x: number; y: number; yaw: number; g?: number };
+  moor?: { post: number; x: number; y: number; yaw: number; g?: number; /** Being poled off: once out there she is free. */ off?: true };
   /** Where its cells are kept in the 3D layer (store coordinates of its box corner). */
   anchor: { x: number; y: number; z: number };
   vel: Vec2;
@@ -196,6 +198,13 @@ export interface CraftData {
   looked?: number;
   /** Where its crew is taking it: flown only while one of them is at the helm. */
   course?: CourseData | null;
+  /** The heading her helmsman has chosen for now, and whether they are backing her off what lies ahead (sim/craft/seaHelm.ts). */
+  heading?: number;
+  astern?: boolean;
+  /** A net of hers is out astern: she drags it. */
+  tows?: boolean;
+  /** The last tick a hook of hers held another craft. */
+  fast?: number;
 }
 
 /** Fixed aboard a craft: where in its metres, and facing. */
@@ -216,6 +225,8 @@ export interface TetherData {
   len: number;
   /** Being wound in: the chain shortens each tick until the thing is back aboard. */
   reel?: boolean;
+  /** A hook (`ThingDef.hooks`) holding fast to another craft, at this spot aboard her. */
+  bit?: { craft: number; x: number; y: number; z: number };
   top?: { x: number; y: number; z: number };
 }
 

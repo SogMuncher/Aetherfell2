@@ -1,6 +1,6 @@
 // Boats and ships of the sea as data: each kind's plan, what it fits aboard, and how it rows, sails and rides the water
 import type { CraftDef, Fitting } from '../types';
-import { boatCells, type BoatPlan, halfAt } from './boatPlan';
+import { boatCells, type BoatPlan, boatWalk, halfAt } from './boatPlan';
 import { boxOf, type Flight, shipCraft, type ShipPlan } from './shipPlan';
 
 const Q = Math.PI / 2;
@@ -84,6 +84,7 @@ function boatCraft(p: BoatPlan, t: Trim, extra: readonly Fitting[]): CraftDef {
     ...boxOf(hull),
     pivot: [L / 2, yc],
     hull,
+    walk: boatWalk(p),
     fittings: [
       { thing: 'boatAnchor', at: [bow, yc + 0.5, floor], loose: true, tie: [L - 0.8, yc, p.rim] },
       { thing: 'anchorCleat', at: [p.foredeck ?? L - 1.2, yc, p.foredeck ? p.rim : floor] },
@@ -115,6 +116,8 @@ export const SMACK: CraftDef = boatCraft(SMACK_PLAN, { oars: 1.3, accel: 0.35, t
   { thing: 'oars', at: [4.8, 3, 0.5] },
   { thing: 'sheets', at: [5, 4.3, 1] },
   { thing: 'bailer', at: [2.4, 4.1, 1] },
+  { thing: 'netDrum', at: [2.6, 2, 1], face: Math.PI },
+  { thing: 'seineNet', at: [3.4, 2.1, 1], loose: true, tie: [0, 3, 2] },
   { thing: 'mendChest', at: [7.4, 1.9, 1], face: Q },
   { thing: 'shipHold', at: [8.2, 3, 1], face: Math.PI },
   { thing: 'shipLamp', at: [0.3, 1.9, 2] },
@@ -130,6 +133,7 @@ export const LONGSHIP: CraftDef = boatCraft(LONGSHIP_PLAN, { oars: 2.4, accel: 0
   { thing: 'mendChest', at: [7.6, 2.2, 1], face: Q },
   { thing: 'shipHold', at: [10, 4.6, 1], face: -Q },
   { thing: 'skullhead', at: [17.2, 3.5, 3] },
+  { thing: 'grapnel', at: [14, 3, 1], loose: true, tie: [15.2, 3.5, 2] },
   ...rigging(LONGSHIP_PLAN, 2, 2, 'pennantRed'),
 ]);
 
@@ -138,12 +142,14 @@ const cogYc = SEA_COG_PLAN.beam + 1.75;
 export const SEA_COG: CraftDef = shipCraft(
   SEA_COG_PLAN,
   {
-    ...handling(SEA_COG_PLAN, { oars: 0, accel: 0.22, turn: 0.2, draught: 1.4, bears: 42000, grip: 1, sail: { width: 7, rows: 6, power: 0.72, holds: 11 } }, { yc: cogYc, rim: 5.4, keel: [2, cogYc - 3, 18, cogYc + 3], line: 1.5 }),
+    ...handling(SEA_COG_PLAN, { oars: 0.9, accel: 0.22, turn: 0.2, draught: 1.4, bears: 42000, grip: 1, sail: { width: 7, rows: 6, power: 0.72, holds: 11 } }, { yc: cogYc, rim: 5.4, keel: [2, cogYc - 3, 18, cogYc + 3], line: 1.5 }),
     weigh: 'weigh',
   },
   (f) => [
     { thing: 'tiller', at: [0.9, f.yc, 7] },
     { thing: 'sheets', at: [12.6, f.yc - 1.6, 4.5] },
+    { thing: 'sweepPort', at: [11.5, f.yc - 2.5, 4.5], face: -Q },
+    { thing: 'sweepStar', at: [11.5, f.yc + 2.5, 4.5], face: Q },
     { thing: 'bailer', at: [8, f.yc + 1.6, 1.5] },
     { thing: 'mendChest', at: [7, f.yc - 1.8, 4.5], face: Q },
     { thing: 'shipBell', at: [SEA_COG_PLAN.hatch + 4, f.yc + 2.6, 4.5] },

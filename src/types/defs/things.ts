@@ -256,10 +256,16 @@ export interface ThingDef {
   station?: StationDef;
   /** How whoever keeps or works it stands at it: a body state of content/postures.ts with this `stance`. */
   stance?: string;
+  /** Their stance while its lever is let be (a rower resting on the oars). */
+  rests?: string;
   /** Keeps items put into it (E opens it beside the bag). */
   store?: { slots: number; /** Gone once emptied (a fallen bag). */ spent?: boolean; /** A place's common store (its food, wares and silver): its folk fill it and take from it by hand. */ common?: boolean };
   /** Its chain's greatest length when fitted with a `tie` (an anchor): a chain you can climb. */
   chain?: number;
+  /** Chained to a craft and landed on another, it bites there and its line hauls the two together until it is picked up (sim/craft/grapnel.ts). */
+  hooks?: boolean;
+  /** Let out on its chain it is towed astern and fills with the fish it is drawn through (sim/craft/netting.ts, rules.fishing.net). */
+  nets?: boolean;
   /** Fitted aboard, it turns to point downwind (a windsock). */
   vane?: boolean;
   /** Effects on whoever jumps while standing on it (a launching plank), pushed away from it. */

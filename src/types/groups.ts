@@ -33,7 +33,7 @@ export interface JourneyDef {
   stay: readonly [number, number];
   /** Places whose safety is below this are on guard (raided lately): the group looks elsewhere, and turns back if it finds one so on arriving. */
   wary?: number;
-  /** How much of each need being there eases (0..1). */
+  /** How much of each need being there eases (0..1; below 0 it brings that need on: a full hold wants selling). */
   eases: Readonly<Record<string, number>>;
   /** Hunting: how much each need of a robbed prey grows. */
   robs?: Readonly<Record<string, number>>;
@@ -166,6 +166,8 @@ export interface Group {
   brought?: number;
   /** It fell on its target live this stay: once is enough. */
   hit?: boolean;
+  /** At sea, the tick it gave chase to a craft (hooked to her: the fight's own count). */
+  chase?: number;
   /** Most watchers its show drew this stay. */
   crowd?: number;
   /** Share (0..1) of its stay its people have spent at its rite. */

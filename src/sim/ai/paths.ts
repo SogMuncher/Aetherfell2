@@ -71,7 +71,8 @@ export function walkable(ctx: SimContext, cx: number, cy: number, from: number):
     if (h !== was) shut = ctx.state.volume.solidBetween(x, y, h + 0.6, h + HEAD);
   }
   if (shut && !doorway(ctx, cx, cy, Math.floor(h + 0.3))) return NaN;
-  if (g < -0.4 && ctx.tiles.info(x, y).liquid) return NaN;
+  // Deep water is no way, but the boards of a pier or bridge over it are.
+  if (g < -0.4 && ctx.tiles.info(x, y).liquid && h <= ctx.tiles.waterLevel(x, y)) return NaN;
   // Folk and beasts know thin ice from thick; what they stand on already they may leave.
   const ice = ctx.tiles.ice(x, y);
   return ice > 0 && iceBears(ctx.content, ice) < ctx.content.rules.ice.trust ? NaN : h;

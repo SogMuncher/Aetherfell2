@@ -1,5 +1,5 @@
 // Open boats from a few measures: a round-bellied hull of planks with a floor above the waterline, sides, thwarts, a mast and its yard
-import type { HullBox } from '../types';
+import type { DeckWalk, HullBox } from '../types';
 import { sweep } from './hullSweep';
 import { mastOf } from './shipPlan';
 
@@ -63,4 +63,21 @@ export function boatCells(p: BoatPlan): HullBox[] {
   out.push(box([-0.5, yc - 0.5, 0], [0, yc, rim - 0.5], 'panel', trim));
   if (p.mast) out.push(...mastOf(p.mast, yc, floor, trim, false));
   return out;
+}
+
+/** The way down the middle of her for a crew: a stop on the floorboards between each two benches and round the mast, one after another (a bench is stepped over). */
+export function boatWalk(p: BoatPlan): DeckWalk {
+  const end = p.foredeck ?? p.length - p.taper[0] * 0.6;
+  const cuts = [0.4, ...p.thwarts.filter((x) => x > 0.4).flatMap((x) => [x, x + 0.5]), end];
+  const points: [number, number, number][] = [];
+  for (let i = 0; i + 1 < cuts.length; i += 2) {
+    const [a = 0, b = 0] = [cuts[i], cuts[i + 1]];
+    const n = Math.max(1, Math.ceil((b - a) / 2));
+    for (let k = 0; k < n; k++) {
+      const x = a + ((b - a) * (k + 0.5)) / n;
+      const by = p.mast && Math.abs(x - p.mast.x - 0.25) < 1.2 ? 0.85 : 0;
+      points.push([x, p.yc + by, p.floor]);
+    }
+  }
+  return { points, links: points.slice(1).map((_, i): [number, number] => [i, i + 1]) };
 }

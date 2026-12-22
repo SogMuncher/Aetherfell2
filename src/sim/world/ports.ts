@@ -34,18 +34,36 @@ function harboured(seed: number, l: Location): boolean {
   return CONTENT.sites[l.kind]?.layout.shape !== 'city' || siteFinished(seed, ...regionOf(l.pos), (x, y) => land.rawGround(x, y, 3));
 }
 
-/** Where a boat can be run up on the shore by a place; null: no sea near it. */
+/** Bearings off the straight way in from the sea that a landing is looked for along, and how much of a climb (m in 8) is still a beach. */
+const ROUND = [0, 0.22, -0.22, 0.45, -0.45, 0.7, -0.7, 1, -1];
+const GENTLE = 1.6;
+const STEEP = 3.6;
+
+/** Where a boat can be run up on the shore by a place, the gentlest there is; null: no sea near it, or cliffs all along. */
 export function beachOf(seed: number, l: Location): Landfall | null {
   const land = landsBySeed.get(seed);
   const sea = land ? openSeaBy(seed, l.pos, l.radius + SHORE) : null;
   if (!land || !sea) return null;
+  const at = (x: number, y: number): number => land.levelled?.(x, y, land.rawGround(x, y), false) ?? land.rawGround(x, y);
   const d = Math.hypot(l.pos.x - sea.x, l.pos.y - sea.y);
-  const [ux, uy] = [(l.pos.x - sea.x) / d, (l.pos.y - sea.y) / d];
-  for (let k = 0; k < d - l.radius * 0.5; k += 2) {
-    if (land.rawGround(sea.x + ux * k, sea.y + uy * k) < -0.9) continue;
-    return { at: { x: sea.x + ux * k, y: sea.y + uy * k }, yaw: Math.atan2(uy, ux), out: [sea] };
+  const a0 = Math.atan2(sea.y - l.pos.y, sea.x - l.pos.x);
+  let best: Landfall | null = null;
+  let least = STEEP;
+  for (const w of ROUND) {
+    const [ux, uy] = [-Math.cos(a0 + w), -Math.sin(a0 + w)];
+    const from = { x: l.pos.x - ux * d, y: l.pos.y - uy * d };
+    if (at(from.x, from.y) > -2 || (w && !openWater(seed, sea, from, -2))) continue;
+    for (let k = 0; k < d - l.radius * 0.5; k += 2) {
+      const [x, y] = [from.x + ux * k, from.y + uy * k];
+      const g = at(x, y);
+      if (g < -0.9) continue;
+      const climb = Math.max(at(x + ux * 8, y + uy * 8), at(x + ux * 4, y + uy * 4) * 1.6) - g;
+      if (climb < least) [best, least] = [{ at: { x, y }, yaw: Math.atan2(uy, ux), out: w ? [from, sea] : [sea] }, climb];
+      break;
+    }
+    if (least < GENTLE) break;
   }
-  return null;
+  return best;
 }
 
 /** Takes the next step of finding where the known places are come at from the sea: one place's shore, or (another look) its harbour's plan. */

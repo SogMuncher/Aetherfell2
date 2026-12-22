@@ -1,4 +1,4 @@
-// Travelling groups as data: sky companies (traders, adventurers, raiders aloft) and ground bands (raiders, caravans, pilgrims, troupes, patrols), each by its way, needs and journeys
+// Travelling groups as data: sky companies (traders, adventurers, raiders aloft), ships of the sea (fishers, merchants, sea wolves) and ground bands (raiders, caravans, pilgrims, troupes, patrols), each by its way, needs and journeys
 import type { GroupDef } from '../types';
 
 /**
@@ -23,6 +23,27 @@ export const GROUPS: Record<string, GroupDef> = {
     ship: { thing: 'skySloop', posts: ['helm', 'lookout', 'engine', 'hand', 'hand', 'hand'], rest: 'hammock', clouds: 0.5 },
     needs: { plunder: 0.11, stores: 0.06, rest: 0.03 }, journeys: ['prowl', 'skyRaid', 'home'],
     names: ['Red Kestrel', 'the Gallows Wind', 'Black Tithe', 'Crow\'s Due', 'Hollow Moon', 'the Knife Cloud'],
+  },
+  /** Three to a smack: out to the fish, in to the nearest town with them. */
+  fishers: {
+    way: 'sea', member: 'sailor', count: 5, pace: 2.6, homes: ['haven', 'village', 'hamlet', 'city', 'megacity'], out: [0, 0], renew: 20,
+    ship: { thing: 'smack', posts: ['steer', 'rower', 'netter'], rest: 'hammock', clouds: 0, lands: 'beach' },
+    needs: { catch: 0.12, coin: 0.02, rest: 0.03 }, journeys: ['fish', 'landCatch', 'layUp'],
+    names: ['Grey Heron', 'Wet Penny', 'Annie Rook', 'Cormorant', 'Third Son', 'Bitter Tide', 'Widow\'s Portion', 'Little Mercy', 'Kittiwake', 'Old Quarrel'],
+  },
+  /** A cog and her crew, from pier to pier; for silver they take a traveller along. */
+  merchants: {
+    way: 'sea', member: 'sailor', count: 3, pace: 3, homes: ['haven', 'city', 'megacity', 'village'], out: [0, 0], renew: 30,
+    ship: { thing: 'seaCog', posts: ['steer', 'rower', 'rower', 'navigator', 'cook', 'deckhand'], rest: 'hammock', clouds: 0, lands: 'pier' },
+    needs: { coin: 0.07, rest: 0.03 }, journeys: ['seaTrade', 'layUp'], fare: 2,
+    names: ['Stout Margery', 'Salt Bishop', 'Far Promise', 'Wintering', 'Three Brothers', 'Slow Fortune', 'Empty Chair', 'Good Report'],
+  },
+  /** Sea wolves: a black longship from some ruin on the shore, after boats at sea and doors on land. */
+  seaWolves: {
+    way: 'sea', member: 'raider', count: 2, pace: 3.4, homes: ['ruin', 'camp', 'watchtower', 'stones', 'fen'], out: [0, 0], renew: 40,
+    ship: { thing: 'longship', posts: ['steer', 'rower', 'rower', 'boarder', 'boarder', 'boarder'], rest: 'hammock', clouds: 0, lands: 'beach' },
+    needs: { plunder: 0.09, stores: 0.04, rest: 0.03 }, journeys: ['seaHunt', 'shoreRaid', 'layUp'],
+    names: ['Hungry Gull', 'Black Oar', 'Drowned King', 'Mother\'s Grief', 'Long Night', 'Bone Rudder'],
   },
   raiders: {
     way: 'ground', member: 'raider', light: 'torch', writ: 'orders', count: 3, size: [4, 7], pace: 1.1, homes: ['village', 'farmstead'], out: [270, 500], renew: 72,

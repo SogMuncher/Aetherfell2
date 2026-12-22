@@ -4,6 +4,10 @@ import type { JourneyDef } from '../types';
 const TOWNS = ['village', 'haven', 'hamlet', 'city', 'megacity'] as const;
 /** What traders bring to sell: wares the towns' racks keep and stores want. */
 const WARES = ['ironBar', 'bronzeBar', 'leather', 'cloth', 'spicedCider', 'antidote', 'aetherCrystal'] as const;
+/** What goes by sea: heavy and cheap by the hold, what the land has none of besides. */
+const SHIPPED = ['grain', 'plank', 'ironBar', 'bronzeBar', 'cloth', 'leather', 'spicedCider', 'stockfish', 'aetherCrystal'] as const;
+/** What fishers bring in. */
+const CATCH = ['herring', 'mackerel', 'cod', 'flounder'] as const;
 /** What carts haul between towns (out of the home town's stores: food from the farms first). */
 const HAUL = ['grain', 'bread', 'plank', 'cloth', 'leather', 'ironBar', 'spicedCider'] as const;
 
@@ -50,6 +54,18 @@ export const JOURNEYS: Record<string, JourneyDef> = {
   settle: { to: 'quarry', off: 1.35, camps: true, stay: [10, 20], eases: { grudge: 0.5 }, risk: 0, note: 'waitedFor', told: '{name} has gone to wait for {who} by {place}. There will be blood.' },
   /** Get on with life: from town to town. */
   drift: { to: 'place', sites: TOWNS, off: 0.3, stay: [3, 8], eases: { coin: 0.4 }, arms: true, risk: 0, note: 'passedBy', told: '{name} was seen on the road to {place}, alone.' },
+  /** Out to the fishing ground, the net shot and drawn till there is enough of a catch, or no more time. A full hold wants selling. */
+  fish: { to: 'sea', out: [260, 700], catches: { goods: CATCH, count: [16, 40] }, stay: [3, 6], eases: { catch: 0.9, coin: -0.7 }, risk: 0.015, missed: 'boatLost', told: 'The {name} is out after fish, off to the {dir}.' },
+  /** In to a town with the catch: it eats, or it does not. */
+  landCatch: { to: 'place', sites: TOWNS, land: true, draw: true, cargo: { goods: CATCH, stacks: [0, 0], count: [0, 0] }, buys: ['bread'], ashore: ['netter', 'rower'], stay: [5, 8], eases: { coin: 0.9 }, risk: 0.005, note: 'fishLanded', fails: 'catchLost', missed: 'boatLost', told: 'The {name} is bringing a catch in to {place}. There will be fish tonight.' },
+  /** Goods over the sea from port to port. */
+  seaTrade: { to: 'place', apart: 1, sites: TOWNS, land: true, draw: true, cargo: { goods: SHIPPED, stacks: [3, 5], count: [4, 10] }, buys: ['bread', 'stockfish'], ashore: ['deckhand', 'cook', 'navigator'], stay: [3, 6], eases: { coin: 0.8 }, risk: 0.02, note: 'seaTrade', fails: 'shipLost', missed: 'boatLost', told: 'The {name} is on her way to {place} with her hold full.' },
+  /** In harbour till her people have slept and her seams are tight. */
+  layUp: { to: 'home', land: true, stay: [5, 10], eases: { rest: 1 }, risk: 0, told: 'The {name} is lying at home, {dist} to the {dir}.' },
+  /** A longship lying off the harbours for whoever comes out. */
+  seaHunt: { to: 'prey', prey: ['fishers', 'merchants'], near: 500, reach: 3200, stay: [1, 3], eases: { plunder: 0.8, stores: 0.4 }, robs: { coin: 0.4 }, takes: 0.7, risk: 0.2, told: 'A black longship is out after the {prey}. If you see a red sail, turn round.' },
+  /** Up a beach by the houses, and at them before they can bar a door. */
+  shoreRaid: { to: 'place', rich: true, apart: 3, sites: ['haven', 'village', 'hamlet', 'farmstead'], wary: 0.8, land: true, ashore: ['boarder', 'rower'], storms: true, stay: [3, 5], eases: { plunder: 0.8, stores: 0.6 }, risk: 0.1, note: 'seaRaided', fails: 'repelled', told: 'The {name} was seen making for {place} under a red sail. God help them.' },
   /** Stop at camp to rest. */
   halt: { to: 'home', stay: [8, 20], eases: { rest: 0.8 }, risk: 0, told: '{name} have made camp to the {dir} to rest.' },
 };

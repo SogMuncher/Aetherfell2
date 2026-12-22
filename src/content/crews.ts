@@ -18,11 +18,21 @@ export const CREW_POSTS: Record<string, CrewPostDef> = {
   cook: { at: ['galleyStove'] },
   /** Goes about the ship: lines, sandbags, the cargo, the hold. */
   hand: { at: ['ropeCoil', 'sandbags', 'cargoNet', 'shipHold', 'anchorWinch'], roam: 18 },
+  /** At a boat's tiller: she goes where it points her. */
+  steer: { at: ['tiller'], works: true, night: true },
+  /** On a bench at the oars, or the long sweeps of a big ship. */
+  rower: { at: ['oars', 'sweepPort', 'sweepStar'], works: true, night: true },
+  /** Shoots and hauls the net, stows the catch, bails when she ships water. */
+  netter: { at: ['netDrum', 'shipHold'], works: true, night: true, bails: true },
+  /** Up in the bow with the grapnel, first over the side. */
+  boarder: { at: ['skullhead', 'sheets', 'shipHold'], night: true, boards: true, bails: true, stance: 'watch' },
+  /** Goes about a ship of the sea: sail, cargo, the bailer. */
+  deckhand: { at: ['sheets', 'cargoNet', 'shipBell'], roam: 18, bails: true },
   /** A party member come aboard after their leader: keeps near them on deck, takes no station (sim/ai/crewing.ts). */
   passenger: { at: [], follows: true },
 };
 
-/** People of the sky: hands who crew traders' ships, and adventuring parties in skiffs of their own. */
+/** People of the sky and the sea: hands who crew boats and traders' ships, and adventuring parties in skiffs of their own. */
 export const SKY_PEOPLE: Record<ThingId, ThingDef> = {
   /** Works a trader's ship for wages: careful, backs off, fights for the ship if it must. */
   skyhand: person({
@@ -33,6 +43,21 @@ export const SKY_PEOPLE: Record<ThingId, ThingDef> = {
       { chance: 0.9, roll: { region: 'torso', materials: ['linen', 'wool', 'leather'], qualities: ['crude', 'common'] } },
       { chance: 0.7, roll: { region: 'legs', materials: ['linen', 'wool'], qualities: ['crude', 'common'] } },
       { chance: 0.35, roll: { region: 'hand', form: 'dagger', materials: ['iron', 'bronze'], qualities: ['crude', 'common'] } },
+    ],
+    talk: true,
+    carries: 'villager',
+    sprite: 'villager',
+    speech: { voice: FOLK_VOICE, barks: 'folk' },
+  }),
+  /** Lives off the sea, at the nets or in a trader's hold: knows a boat, wants no trouble, and will fight for what is aboard. */
+  sailor: person({
+    name: 'sailor',
+    faction: 'village',
+    mind: { style: STYLES.folk, reserve: [0.15, 0.4], likes: { panic: 10, fleeFire: 9, retreat: 8, mend: 7, follow: 6, defend: 5.5, avoid: 5, sate: 3, wander: 1 } },
+    outfit: [
+      { chance: 0.9, roll: { region: 'torso', materials: ['wool', 'leather'], qualities: ['crude', 'common'] } },
+      { chance: 0.7, roll: { region: 'legs', materials: ['wool', 'linen'], qualities: ['crude', 'common'] } },
+      { chance: 0.6, roll: { region: 'hand', form: 'dagger', materials: ['iron', 'bronze'], qualities: ['crude', 'common'] } },
     ],
     talk: true,
     carries: 'villager',

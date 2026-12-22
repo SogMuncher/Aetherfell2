@@ -17,10 +17,10 @@ const s = sim.state;
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
 const run = (sec: number): void => void step(sim, Math.round(sec / ctx.dt));
 const R = { ...CONTENT.rules.groups.ship, ...CONTENT.rules.groups.ways.sky, every: CONTENT.rules.groups.every };
-const SHIPS = Object.entries(CONTENT.groups).filter(([, d]) => d.ship);
+const SHIPS = Object.entries(CONTENT.groups).filter(([, d]) => d.way === 'sky');
 /** Every group (read through a call, as a check deletes them to have them back). */
 const listOf = (st: SimState): Fleet[] => st.groups?.list ?? [];
-const ships = (list: readonly Fleet[] | undefined): Fleet[] => (list ?? []).filter((f) => CONTENT.groups[f.kind]?.ship);
+const ships = (list: readonly Fleet[] | undefined): Fleet[] => (list ?? []).filter((f) => CONTENT.groups[f.kind]?.way === 'sky');
 // The arena keeps ship groups away; these checks want the world's own.
 delete s.groups;
 run(5);
@@ -199,7 +199,7 @@ const again = tracker.next(s);
 const friend = { journal: [], quests: [], locations: [], factions: {} } as unknown as SimState;
 if (sent) applySharedLog(friend, sent);
 const bytes = JSON.stringify(sent?.groups ?? null).length;
-check('a friend gets every company\'s leg once, not again for needs alone, small', friend.groups?.list.length === fleets.length && friend.groups.list.every((f, i) => f.to.x === fleets[i]?.to.x && f.end === fleets[i]?.end && Object.keys(f.needs).length === 0) && !again?.groups && bytes < 4000, `${friend.groups?.list.length}/${fleets.length}, ${bytes} B, resent ${!!again?.groups}`);
+check('a friend gets every company\'s leg once, not again for needs alone, small', ships(friend.groups?.list).length === fleets.length && ships(friend.groups?.list).every((f, i) => f.to.x === fleets[i]?.to.x && f.end === fleets[i]?.end && Object.keys(f.needs).length === 0) && !again?.groups && bytes < 6500, `${friend.groups?.list.length}/${fleets.length}, ${bytes} B, resent ${!!again?.groups}`);
 
 // Kept in a save as plain data, and the same world plays out the same.
 check('the companies save and load as plain data', isGroups(JSON.parse(JSON.stringify(s.groups))));

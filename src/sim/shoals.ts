@@ -52,8 +52,8 @@ function thick(ctx: SimContext, id: ItemId, f: FishDef, shoals: readonly Shoal[]
   return left * (f.shoals ? 0.25 + run * 4 : 1);
 }
 
-/** What would take a hook with this bait (its tag, or 'bare') here and now, and how readily each. */
-export function takers(ctx: SimContext, x: number, y: number, bait: string): { id: ItemId; w: number }[] {
+/** What would take a hook with this bait (its tag, or 'bare') here and now, and how readily each; null: a net, which takes all alike (but those that run alone mostly slip it). */
+export function takers(ctx: SimContext, x: number, y: number, bait: string | null): { id: ItemId; w: number }[] {
   const w = waterAt(ctx, x, y);
   if (!w) return [];
   const night = isNight(ctx.content.rules.day, ctx.state.weather);
@@ -62,7 +62,7 @@ export function takers(ctx: SimContext, x: number, y: number, bait: string): { i
   const out: { id: ItemId; w: number }[] = [];
   for (const [id, f] of Object.entries(ctx.content.fish)) {
     if (!lives(f, w)) continue;
-    const k = f.common * (night ? (f.night ?? 1) : 1) * (rain ? (f.rain ?? 1) : 1) * (f.bait[bait] ?? 0) * thick(ctx, id, f, shoals, x, y);
+    const k = f.common * (night ? (f.night ?? 1) : 1) * (rain ? (f.rain ?? 1) : 1) * (bait === null ? (f.shoals ? 1 : 0.15) : (f.bait[bait] ?? 0)) * thick(ctx, id, f, shoals, x, y);
     if (k > 0) out.push({ id, w: k });
   }
   return out;

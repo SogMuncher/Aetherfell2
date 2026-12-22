@@ -10,6 +10,9 @@ const COLORS = {
   tar: ['#2c241e'],
   canvas: ['#c8bc9c'],
   brass: ['#b08838', '#c09a48'],
+  net: ['#5c5a44', '#4c4e3c', '#6a6448'],
+  cork: ['#c29a62', '#b0854e'],
+  red: ['#8c3a2a'],
 };
 const RAD = Math.PI / 180;
 const STROKES = 8;
@@ -39,6 +42,19 @@ function oars(t: number): ArtDef {
     parts.push({ shape: 'box', at: [lock[0], lock[1] + 0.02, lock[2]], size: [0.05, 0.07, 0.03], color: 'iron', surface: 'metal' });
   }
   return prop(parts);
+}
+
+/** One long sweep over a high rail at one moment of the stroke, its worker inboard of it (`side`: which way is forward, seen from there). */
+function longSweep(t: number, side: 1 | -1): ArtDef {
+  const swing = Math.cos(t * Math.PI * 2) * 22 * RAD * side;
+  const deep = Math.sin(t * Math.PI * 2) > 0;
+  const lock: [number, number, number] = [0.75, 1.0, 0];
+  const out = (d: number): [number, number, number] => [lock[0] + Math.cos(swing) * d, lock[1] - d * (deep ? 0.82 : 0.58), lock[2] - Math.sin(swing) * d];
+  return prop([
+    ...shaft(out(-1.1), out(4.6), 0.04, 'pale', 22),
+    ...shaft(out(4.6), out(5.8), 0.1, 'wood', 6),
+    { shape: 'box', at: [lock[0], lock[1] + 0.02, 0], size: [0.04, 0.09, 0.07], color: 'iron', surface: 'metal' },
+  ]);
 }
 
 /** A tiller on its rudder post, swung `turn` degrees. */
@@ -100,6 +116,37 @@ const BOAT_ANCHOR = prop([
   }),
 ]);
 
+/** A net wound on a drum between two cheeks, its cork floats showing. */
+const NET_DRUM = prop([
+  ...[-0.42, 0.42].map((z): ArtPart => ({ shape: 'box', at: [0, 0.32, z], size: [0.2, 0.32, 0.03], color: 'wood', surface: 'wood' })),
+  { shape: 'drum', at: [0, 0.42, 0], size: [0.24, 0.38, 0.24], tilt: 90, color: 'net', surface: 'cloth' },
+  { shape: 'box', at: [0.02, 0.44, 0.52], size: [0.02, 0.14, 0.02], color: 'iron', surface: 'metal' },
+  { shape: 'box', at: [0.02, 0.57, 0.58], size: [0.02, 0.02, 0.07], color: 'dark', surface: 'wood' },
+  ...[-0.28, -0.1, 0.08, 0.26].map((z, i): ArtPart => ({ shape: 'ball', at: [i % 2 ? 0.17 : -0.12, 0.62 - (i % 2) * 0.05, z], size: [0.055, 0.055, 0.055], color: 'cork', surface: 'wood' })),
+]);
+
+/** A net in the water or lying in a heap: folds of mesh under a line of cork floats. */
+const SEINE_NET = prop([
+  ...Array.from({ length: 9 }, (_, i): ArtPart => {
+    const z = (i - 4) * 0.2;
+    return { shape: 'ball', at: [-0.12 * Math.cos(i * 1.3), 0.1 + 0.03 * Math.sin(i * 2), z], size: [0.24, 0.1, 0.16], color: 'net', surface: 'cloth' };
+  }),
+  ...Array.from({ length: 10 }, (_, i): ArtPart => {
+    const z = (i - 4.5) * 0.22;
+    return { shape: 'ball', at: [0.12 - 0.05 * z * z, 0.24, z], size: [0.06, 0.06, 0.07], color: i % 3 === 1 ? 'red' : 'cork', surface: 'wood' };
+  }),
+]);
+
+/** A three-clawed hook on an eye, for throwing. */
+const GRAPNEL = prop([
+  { shape: 'drum', at: [0, 0.4, 0], size: [0.04, 0.01, 0.04], tilt: 90, color: 'iron', surface: 'metal' },
+  { shape: 'box', at: [0, 0.22, 0], size: [0.018, 0.17, 0.018], color: 'iron', surface: 'metal' },
+  ...[30, 150, 270].flatMap((a): ArtPart[] => {
+    const [c, s] = [Math.cos(a * RAD), Math.sin(a * RAD)];
+    return [...shaft([0, 0.05, 0], [c * 0.13, 0.05, s * 0.13], 0.016, 'iron', 3), ...shaft([c * 0.13, 0.05, s * 0.13], [c * 0.17, 0.17, s * 0.17], 0.014, 'iron', 3)];
+  }),
+]);
+
 /** A mooring post: a tarred oak pile, a collar of iron and two turns of rope round it. */
 const MOORING_POST: ArtDef = prop([
   { shape: 'drum', at: [0, 0.34, 0], size: [0.13, 0.34, 0.13], color: 'tar', surface: 'wood' },
@@ -108,8 +155,12 @@ const MOORING_POST: ArtDef = prop([
   ...[0.38, 0.45].map((y): ArtPart => ({ shape: 'drum', at: [0, y, 0], size: [0.16, 0.03, 0.16], color: 'rope', surface: 'cloth' })),
 ]);
 
-export const BOAT_PROPS: Record<ArtId, ArtDef> = { sheets: SHEETS, bailer: BAILER, anchorCleat: CLEAT, mendChest: MEND_CHEST, boatAnchor: BOAT_ANCHOR, mooringPost: MOORING_POST };
-for (let i = 0; i < STROKES; i++) BOAT_PROPS[`oars${i}`] = oars(i / STROKES);
+export const BOAT_PROPS: Record<ArtId, ArtDef> = { sheets: SHEETS, bailer: BAILER, anchorCleat: CLEAT, mendChest: MEND_CHEST, boatAnchor: BOAT_ANCHOR, mooringPost: MOORING_POST, netDrum: NET_DRUM, seineNet: SEINE_NET, grapnel: GRAPNEL };
+for (let i = 0; i < STROKES; i++) {
+  BOAT_PROPS[`oars${i}`] = oars(i / STROKES);
+  BOAT_PROPS[`sweepPort${i}`] = longSweep(i / STROKES, 1);
+  BOAT_PROPS[`sweepStar${i}`] = longSweep(i / STROKES, -1);
+}
 for (let i = 0; i < GAUGE; i++) BOAT_PROPS[`tiller${i}`] = tiller(((i / (GAUGE - 1)) * 2 - 1) * -40);
-BOAT_PROPS.oars = BOAT_PROPS.oars0 as ArtDef;
+for (const id of ['oars', 'sweepPort', 'sweepStar']) BOAT_PROPS[id] = BOAT_PROPS[`${id}0`] as ArtDef;
 BOAT_PROPS.tiller = BOAT_PROPS[`tiller${(GAUGE - 1) / 2}`] as ArtDef;

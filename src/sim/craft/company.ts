@@ -8,6 +8,8 @@ import { wrecked } from './craftWreck';
 /** Metres from a set-down ship to a place's square its hands still walk into; from a boat's landing, out on its pier or beach. */
 const INTO = 260;
 const LANDED = 520;
+/** Nearer than this one of hers is as good as aboard (m). */
+const NEARLY = 35;
 
 /** A ship's company: whoever keeps a post of hers and lives. */
 export function handsOf(ctx: SimContext, ship: Entity): Entity[] {
@@ -119,8 +121,14 @@ export function leaves(ctx: SimContext, f: Group, ship: Entity, hands: readonly 
   if (waitsForFare(ctx, f, at)) return false;
   shore(ctx, f, ship, false);
   const out = hands.filter((o) => o.aboard !== ship.id);
-  if (out.length && ctx.state.tick < f.end + Math.round(ctx.content.rules.groups.ship.recall / ctx.dt)) return false;
-  for (const o of out) delete o.crew;
+  // Held a while more for anyone in sight along the pier.
+  const recall = Math.round(ctx.content.rules.groups.ship.recall / ctx.dt);
+  const late = ctx.state.tick - f.end;
+  if (out.length && (late < recall || (late < recall * 2 && out.some((o) => Math.hypot(o.pos.x - at.x, o.pos.y - at.y) < NEARLY)))) return false;
+  for (const o of out) {
+    delete o.crew;
+    if (o.ai) o.ai.home = { x: o.pos.x, y: o.pos.y };
+  }
   finish(ctx, f, at, goodsOf(ctx, f, hands));
   return true;
 }

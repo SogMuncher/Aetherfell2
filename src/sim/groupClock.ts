@@ -68,6 +68,7 @@ export function setOff(ctx: SimContext, g: Group, leg: Leg, at: Vec2): void {
   g.journey = leg.id;
   g.stage = 'out';
   delete g.hit;
+  delete g.chase;
   delete g.stall;
   delete g.kept;
   g.from = { ...at };
@@ -179,12 +180,12 @@ export function finish(ctx: SimContext, g: Group, at: Vec2, left?: number): void
   const j = ctx.content.journeys[g.journey];
   // A show's take is its crowd.
   const crowd = j?.show ? Math.min(1, (g.crowd ?? 0) / j.show.most) : 1;
-  const sold = j?.cargo && left !== undefined && g.brought ? Math.max(0, 1 - left / g.brought) : 1;
+  const sold = j?.cargo && left !== undefined && g.brought ? Math.max(0, 1 - left / g.brought) : j?.catches && g.seen ? Math.min(1, (g.cargo ?? []).reduce((n, s) => n + s.count, 0) / j.catches.count[0]) : 1;
   delete g.brought;
   // A rite kept up close counts by the share of the stay its people kept it (far off, the whole stay).
   const kept = j?.rite && g.seen ? Math.min(1, g.kept ?? 0) : 1;
   delete g.kept;
-  if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, (g.needs[k] ?? 0) - w * (k === j.show?.need ? crowd : k === j.rite?.need ? kept : sold));
+  if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, Math.min(1, (g.needs[k] ?? 0) - w * (k === j.show?.need ? crowd : k === j.rite?.need ? kept : sold)));
   // Through its stay whole: word home (a pilgrimage come back safe).
   if (j && j.to !== 'prey') tellHome(ctx, g, j.tells);
   if (j?.show && g.target !== undefined && (g.crowd ?? 0) > 0) ctx.state.queues.places.push({ place: g.target, what: j.show.note, by: g.name, n: g.crowd ?? 0 });

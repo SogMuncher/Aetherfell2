@@ -128,7 +128,7 @@ export const QUESTS: Record<string, QuestDef> = {
     thanks: 'It will not bring them back, but it helps. Here.',
   },
   larder: {
-    goal: 'fetch', on: ['raided', 'skyRaided', 'hungry'], givers: ['innkeeper', 'elder', 'farmer', 'brewer'], target: 'food', count: 8, reward: 6, each: 3,
+    goal: 'fetch', on: ['raided', 'skyRaided', 'seaRaided', 'catchLost', 'hungry'], givers: ['innkeeper', 'elder', 'farmer', 'brewer'], target: 'food', count: 8, reward: 6, each: 3,
     title: 'Food for {place}',
     offer: 'You look short of food.',
     ask: 'Our larder is all but bare. Bring us {count} portions of food, any kind that keeps a body going, and {reward} silver is yours.',
@@ -151,6 +151,24 @@ export const QUESTS: Record<string, QuestDef> = {
     turnIn: 'I saw {by} safe to their stop.',
     thanks: 'Good. They will come back this way, then. Here, as promised.',
     found: '{by} came safe to their stop. Go back to {giver} for your pay.',
+  },
+  convoy: {
+    goal: 'escort', on: ['seaTrade'], givers: ['trader', 'innkeeper', 'elder'], reward: 45,
+    title: 'Sail with the {by}',
+    offer: 'Whose ship is that at the pier?',
+    ask: 'The {by}, here to trade. There are sea wolves about, and her crew are no fighters. Go with her to her next port, aboard or in a boat of your own, see her in whole, and {reward} silver is yours.',
+    turnIn: 'The {by} came safe to port.',
+    thanks: 'Then she will be back, and others after her. Here, as promised.',
+    found: 'The {by} is safe in port. Go back to {giver} for your pay.',
+  },
+  overdue: {
+    goal: 'find', on: ['boatLost'], givers: ['elder', 'innkeeper', 'trader'], reward: 50,
+    title: 'What became of the {by}',
+    offer: 'Is there a boat overdue?',
+    ask: 'The {by}. She was last seen {where}. The sea gives some of them back, for a while. Find what is left of her and tell us, and {reward} silver is yours.',
+    turnIn: 'I found the {by}.',
+    thanks: 'So that is the end of it. Better to know. Here, for your trouble.',
+    found: 'You found what is left of the {by}. Go back and tell them.',
   },
   lost: {
     goal: 'find', on: ['lost'], givers: ['elder', 'guard', 'brewer', 'innkeeper'], reward: 35,

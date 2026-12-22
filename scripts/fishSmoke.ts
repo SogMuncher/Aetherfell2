@@ -138,6 +138,7 @@ check('bait brings more bites than a bare hook', w('meat') > w('bare') * 1.3, `$
 let shoal = shoalsNear(ctx, spot.x, spot.y, 220)[0];
 for (let k = 1; k < 60 && !shoal; k++) {
   s.weather.day++;
+  s.tick += 700;
   shoal = shoalsNear(ctx, spot.x, spot.y, 220)[0];
 }
 check('shoals run off the coast', shoal !== undefined);

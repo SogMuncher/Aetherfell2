@@ -241,7 +241,7 @@ export const RULES: RulesDef = {
     every: 20,
     spare: 0.5,
     // Ground bands fold by rules.awake (200): past it their people would stand frozen. How many are about is the `bodies` budget, nearest first.
-    ways: { sky: { show: 300, fold: 420, most: 10, call: 260, talk: 3000, board: 0 }, ground: { show: 170, fold: 200, most: 12, call: 60, talk: 1500, board: 25 } },
+    ways: { sky: { show: 300, fold: 420, most: 10, call: 260, talk: 3000, board: 0 }, ground: { show: 170, fold: 200, most: 12, call: 60, talk: 1500, board: 25 }, sea: { show: 300, fold: 420, most: 8, call: 170, talk: 3000, board: 25 } },
     bodies: 90,
     raid: { reach: 900, near: 350 },
     show: { every: 40, reach: 45, ring: [3.5, 6.5], safe: 0.4 },

@@ -38,10 +38,10 @@ export interface CrewData {
   down?: boolean;
   /** Ashore while the ship waits (a journey's `ashore` posts): about this spot, until called back aboard. */
   ashore?: { x: number; y: number };
+  /** Over the side in one long step, clearing height `over`, to a spot (the world's metres, or the craft `on`'s own): pier to deck, deck to deck, deck to shallows. */
+  hop?: { to: readonly [number, number, number]; on?: number; over: number; since: number; was?: number; rose?: number };
   /** On foot off the ship: the way found to where they are walking (ashore, or back to the ladder), waypoints left. */
-  /** Over the side in one long step to a spot (the world's metres, or the craft `on`'s own): pier to deck, deck to deck, deck to shallows. */
-  hop?: { to: readonly [number, number, number]; on?: number; since: number };
-  walk?: { to: { x: number; y: number }; path: { x: number; y: number }[] };
+  walk?: { to: { x: number; y: number }; path: { x: number; y: number }[]; gain?: readonly [number, number] };
 }
 
 /** Where a crewed ship is bound: flown by whoever is at its helm (null: holds where it is). `land` settles there. */

@@ -77,7 +77,11 @@ export function craftMotion(ctx: SimContext): void {
       // A thing chained to another craft is held by that one's chain, never carried off by this one's box.
       if (o === e || o.dead || o.ride || o.craft || o.heldBy !== null || o.player?.station != null || (o.tether && o.tether.craft !== e.id)) continue;
       const inBody = (c.flood ?? 0) < 1 && o.z >= e.z - 0.1 && o.z < e.z + cd.size[2] + 1.5 && inBox(e, cd, o.pos.x, o.pos.y);
-      const inside = inBody && (o.aboard === e.id || vol.floorOn(e.id, o.pos.x, o.pos.y, o.z + 0.1) > -Infinity);
+      const deck = inBody && o.aboard !== e.id ? vol.floorOn(e.id, o.pos.x, o.pos.y, o.z + 0.1) : -Infinity;
+      // Two hulls lying close: whoever stands on the other's deck is hers till they step up onto this one.
+      // Stepped off onto a pier or the ground close by her side, with none of her under them: no longer hers.
+      const off = inBody && o.aboard === e.id && ctx.tiles.loaded(o.pos.x, o.pos.y) && Math.abs(o.z - Math.max(ctx.tiles.ground(o.pos.x, o.pos.y), vol.worldTop(o.pos.x, o.pos.y))) < 0.15 && vol.floorOn(e.id, o.pos.x, o.pos.y, o.z + 0.1) < o.z - 0.3;
+      const inside = inBody && !off && (o.aboard === e.id || (deck > -Infinity && !(o.aboard !== undefined && vol.floorOn(o.aboard, o.pos.x, o.pos.y, o.z + 0.1) > deck - 0.3)));
       if (inside === (o.aboard === e.id)) {
         if (inside) riders.push(o);
         continue;
@@ -134,9 +138,10 @@ export function craftMotion(ctx: SimContext): void {
       o.vz = 0;
       const by = o.control?.by;
       const pl = by != null ? state.entities.get(by) : undefined;
-      if (!pl || pl.player?.station !== o.id) continue;
-      // Whoever works it stands at its seat.
-      const seat = thingDef(content, o.def).station?.seat ?? [0.9, 0];
+      const st = thingDef(content, o.def).station;
+      if (!pl || (pl.player ? pl.player.station !== o.id : !st?.held || !pl.crew || pl.crew.hop || pl.dead)) continue;
+      // Whoever works it stands (or sits) at its seat.
+      const seat = st?.seat ?? [0.9, 0];
       pl.pos.x = o.pos.x - Math.cos(o.angle) * seat[0] - Math.sin(o.angle) * seat[1];
       pl.pos.y = o.pos.y - Math.sin(o.angle) * seat[0] + Math.cos(o.angle) * seat[1];
       pl.z = o.z + (seat[2] ?? 0);

@@ -96,6 +96,8 @@ export function deckOf(cd: CraftDef, z: number): number {
 
 /** Seconds without getting nearer a kept walkway point before the way is found again (it fell down the hatch, was knocked off course, or the point was left from walking somewhere else). */
 const STUCK = 3;
+/** Farther than this from every point of the walkway they are off her decks (m). */
+const OFF = 3.2;
 
 /** Has a crew member got no nearer its kept walkway point for a while? */
 function stuck(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef): boolean {
@@ -111,6 +113,17 @@ function stuck(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef): boolean {
   return t - c.gain[1] > STUCK / ctx.dt;
 }
 
+/** The walkway point nearest someone who is on none of it (m); null: they are on it. */
+function offDeck(cd: CraftDef, me: P3): P3 | null {
+  let best: P3 | null = null;
+  let bd = Infinity;
+  for (const p of cd.walk?.points ?? []) {
+    const d = Math.hypot(p[0] - me[0], p[1] - me[1], p[2] - me[2]);
+    if (d < bd) [best, bd] = [p, d];
+  }
+  return bd > OFF ? best : null;
+}
+
 /** One tick of walking a crew member over its ship toward `to` (craft metres) by the walkway: true while still on the way, false once within `arrive` of it. */
 export function walkDeck(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, to: P3, speed: number, arrive: number): boolean {
   const c = e.crew;
@@ -120,6 +133,13 @@ export function walkDeck(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, 
   // A walkway point is kept until reached (half way down a stair the nearest point is back up it); the last leg straight there is looked at again now and then.
   const every = Math.round(REPLAN / ctx.dt);
   if (!c.via || (c.via[0] === to[0] && c.via[1] === to[1] ? ctx.state.tick % every === e.id % every : stuck(ctx, e, s, cd))) {
+    // Down between hull and planking, off every deck: up and over onto the nearest of her walkway.
+    const back = c.via && cd.float ? offDeck(cd, me) : null;
+    if (back) {
+      c.via = null;
+      c.hop = { to: back, on: s.id, over: s.z + Math.max(cd.float?.rim ?? 0, back[2]) + 0.25, since: ctx.state.tick };
+      return true;
+    }
     c.via = nextStep(ctx, s, cd, me, to);
     delete c.gain;
   }

@@ -41,6 +41,12 @@ const ship = (id: string, name: string, craft: CraftDef, far = 1500, worth = 0):
   ...(worth ? { worth } : {}),
 });
 
+const longSweep = (sprite: string): ThingDef => ({
+  ...deck('sweep', sprite, 0.6),
+  station: { channel: 'oars', axis: 'forward', rate: 1, decay: 1.5, seat: [0.9, 0], text: 'Take the sweep', toil: 16, strokes: 8 },
+  stance: 'haul',
+});
+
 /** What works a boat: oars, tiller, bucket, cleat, mending chest, and the lines over her side and up her mast. */
 const BOAT_THINGS: Record<ThingId, ThingDef> = {
   rowboat: ship('rowboat', 'rowboat', ROWBOAT, 400, 60),
@@ -50,13 +56,17 @@ const BOAT_THINGS: Record<ThingId, ThingDef> = {
   oars: {
     ...deck('oars', 'oars', 0.6),
     // Pulling is hard work: a strong back rows long, a tired one drifts. A/D pull harder on one side.
-    station: { channel: 'oars', axis: 'forward', rate: 1.6, decay: 2, seat: [-0.6, 0, 0.5], text: 'Take the oars', toil: 20, works: [{ channel: 'helm', axis: 'strafe', rate: 2, decay: 2.5 }], strokes: 8 },
-    stance: 'haul',
+    station: { channel: 'oars', axis: 'forward', rate: 1.6, decay: 2, seat: [0.55, 0, 0.5], held: true, text: 'Take the oars', toil: 20, works: [{ channel: 'helm', axis: 'strafe', rate: 2, decay: 2.5 }], strokes: 8 },
+    stance: 'row',
+    rests: 'sit',
   },
+  /** A ship too high-sided for oars creeps in and out of harbour by two long sweeps, one over each rail, each worked standing. */
+  sweepPort: longSweep('sweepPort'),
+  sweepStar: longSweep('sweepStar'),
   tiller: {
     ...deck('tiller', 'tiller', 1),
     // At the tiller she is in hand: A/D steer, W lets out canvas, S takes it in.
-    station: { channel: 'helm', axis: 'strafe', rate: 1.4, decay: 1.6, seat: [0.75, 0.45], text: 'Take the tiller', gauge: 9, works: [{ channel: 'sail', axis: 'forward', rate: 0.35, low: 0 }] },
+    station: { channel: 'helm', axis: 'strafe', rate: 1.4, decay: 1.6, seat: [-0.5, 0.55], held: true, text: 'Take the tiller', gauge: 9, works: [{ channel: 'sail', axis: 'forward', rate: 0.35, low: 0 }] },
     stance: 'helm',
   },
   /** The line a square sail is let out and taken in by. */
@@ -70,7 +80,12 @@ const BOAT_THINGS: Record<ThingId, ThingDef> = {
     station: { channel: 'bail', axis: 'forward', rate: 2, decay: 3, low: 0, seat: [-0.5, 0], text: 'Bail her out', toil: 18 },
     stance: 'haul',
   },
-  anchorCleat: { ...deck('anchor cleat', 'anchorCleat', 0.35), station: { channel: 'anchor', text: 'Drop or weigh the anchor', anchors: true } },
+  anchorCleat: { ...deck('anchor cleat', 'anchorCleat', 0.35), station: { channel: 'anchor', text: 'Drop or weigh the anchor', lets: 'boatAnchor' } },
+  /** A net on its drum: let out over the stern it is towed, and wound in it empties into the hold. */
+  netDrum: { ...deck('net drum', 'netDrum', 0.7), station: { channel: 'net', text: 'Let out or haul in the net', lets: 'seineNet' }, stance: 'crank' },
+  seineNet: { name: 'net', body: { radius: 0.5, height: 0.4, mass: 12, solid: false }, material: 'cloth', chain: 16, nets: true, links: { art: 'ropeTwist', every: 0.12 }, sprite: 'seineNet' },
+  /** Thrown at another craft it bites, and the line draws the two together. Lifted out and thrown clear, it lets go. */
+  grapnel: { name: 'grapnel', body: { radius: 0.2, height: 0.4, mass: 4, solid: false, sinks: true }, material: 'metal', carry: true, chain: 14, hooks: true, links: { art: 'ropeTwist', every: 0.12 }, sprite: 'grapnel' },
   mendChest: {
     ...deck('mending chest', 'mendChest', 0.5),
     station: { channel: 'mend', text: 'Mend her', mends: [{ item: 'plank', mats: ['hullPlank', 'hullTar', 'post'], cells: 1.5 }, { item: 'cloth', mats: ['sailcloth', 'sailStripe', 'sailRed', 'sailBlue'], cells: 3 }] },

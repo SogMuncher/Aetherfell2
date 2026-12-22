@@ -1,21 +1,12 @@
 // Tying boats up: a mooring post draws the nearest boat in to lie alongside the pier and holds her there; used again it lets her go
 import type { CraftDef, Entity, SimContext } from '../../types';
 import { thingDef } from '../../content';
-import { aboard, berthAt } from '../hullRoom';
+import { aboard, berthAt, offHull } from '../hullRoom';
 
 /** How fast she is drawn in, and how soon a post that has gone lets go (a player this near sees it is gone). */
 const DRAW = 0.9;
 const NEAR = 120;
 const turnTo = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
-
-/** Metres from a spot to the hull seen from above (0: over it). */
-function offHull(e: Entity, cd: CraftDef, x: number, y: number): number {
-  const k = cd.float?.keel ?? [0, 0, cd.size[0], cd.size[1]];
-  const [c, s] = [Math.cos(e.angle), Math.sin(e.angle)];
-  const u = cd.pivot[0] + (x - e.pos.x) * c + (y - e.pos.y) * s;
-  const v = cd.pivot[1] - (x - e.pos.x) * s + (y - e.pos.y) * c;
-  return Math.hypot(Math.max(k[0] - u, 0, u - k[2]), Math.max(k[1] - v, 0, v - k[3]));
-}
 
 /** Someone at a mooring post: the boat tied there is let go, else the nearest one that reaches it is tied up. */
 export function useMooring(ctx: SimContext, pl: Entity, post: Entity): void {
@@ -52,6 +43,26 @@ function castOff(ctx: SimContext, pl: Entity, e: Entity, post: Entity): void {
   if (pl.player) delete e.site;
 }
 
+/** Metres a crew poles her off from the pier before she is let go. */
+const CLEAR = 4;
+
+/** Her own crew lets go the rope and poles her off the pier: once clear of it she is free. */
+export function poleOff(ctx: SimContext, e: Entity): void {
+  const m = e.craft?.moor;
+  if (!e.craft || !m || m.off) return;
+  const post = ctx.state.entities.get(m.post);
+  if (!post) {
+    delete e.craft.moor;
+    return;
+  }
+  delete post.tether;
+  delete m.g;
+  m.x -= Math.cos(post.angle) * CLEAR;
+  m.y -= Math.sin(post.angle) * CLEAR;
+  m.off = true;
+  ctx.emit({ type: 'station', entity: e.id, station: post.id, act: 'castOff' });
+}
+
 /** Keeps the rope between post and boat for all to see; false once the post is gone (broken, burnt), and with it the hold. */
 export function holdMoored(ctx: SimContext, e: Entity, cd: CraftDef): boolean {
   const m = e.craft?.moor;
@@ -64,7 +75,7 @@ export function holdMoored(ctx: SimContext, e: Entity, cd: CraftDef): boolean {
     return false;
   }
   const f = cd.float;
-  if (!f) return true;
+  if (!f || m.off) return true;
   // Made fast to her side by the post.
   const [c, s] = [Math.cos(e.angle), Math.sin(e.angle)];
   const u = cd.pivot[0] + (post.pos.x - e.pos.x) * c + (post.pos.y - e.pos.y) * s;
@@ -85,5 +96,6 @@ export function warp(e: Entity, dt: number, g: number): void {
   c.vel.x = d > 0.001 ? (dx / d) * v : 0;
   c.vel.y = d > 0.001 ? (dy / d) * v : 0;
   c.spin = Math.max(-0.35, Math.min(0.35, da * 1.2));
-  if (m.g === undefined && d < 0.04 && Math.abs(da) < 0.01) m.g = g;
+  if (m.off && d < 0.3) delete c.moor;
+  else if (m.g === undefined && d < 0.04 && Math.abs(da) < 0.01) m.g = g;
 }
