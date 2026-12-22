@@ -88,7 +88,7 @@ const BOAT_THINGS: Record<ThingId, ThingDef> = {
   grapnel: { name: 'grapnel', body: { radius: 0.2, height: 0.4, mass: 4, solid: false, sinks: true }, material: 'metal', carry: true, chain: 14, hooks: true, links: { art: 'ropeTwist', every: 0.12 }, sprite: 'grapnel' },
   mendChest: {
     ...deck('mending chest', 'mendChest', 0.5),
-    station: { channel: 'mend', text: 'Mend her', mends: [{ item: 'plank', mats: ['hullPlank', 'hullTar', 'post'], cells: 1.5 }, { item: 'cloth', mats: ['sailcloth', 'sailStripe', 'sailRed', 'sailBlue'], cells: 3 }] },
+    station: { channel: 'mend', text: 'Mend her', mends: ['patchHull', 'patchSail'] },
   },
   boatAnchor: {
     name: 'anchor',

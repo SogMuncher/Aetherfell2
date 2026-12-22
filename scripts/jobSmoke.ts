@@ -133,6 +133,16 @@ if (v && me.player) {
     turnInQuest(ctx, guard, me, String(hex.id));
     check('work done for the watch raises you in it', (me.player.guilds?.['watch'] ?? 0) > p0, `${p0} -> ${me.player.guilds?.['watch']}`);
   }
+  check('every guild has work of its own for those who have risen in it', Object.keys(CONTENT.guilds).every((g) => Object.values(CONTENT.quests).some((q) => q.guild === g && (q.rank ?? 0) >= 1)));
+  const hall = smith ? makeQuest(ctx, id, 'silverwork', smith) : undefined;
+  if (hall && smith) {
+    sim.state.quests.push(hall);
+    const seen = (): boolean => questOptions(ctx, smith, me).some((o) => o.action === 'quest' && o.arg === String(hall.id));
+    const before = seen();
+    (me.player.guilds ??= {})['crafters'] = CONTENT.guilds.crafters?.ranks[1]?.at ?? 5;
+    check('the smith offers the Hall\'s own work to a journeyman, not to a stranger', !before && seen());
+    delete me.player.guilds['crafters'];
+  } else check('the smith has work for the Hall', false);
   if (me.player.guilds) me.player.guilds['watch'] = CONTENT.guilds.watch?.ranks[1]?.at ?? 6;
   const owed0 = b()?.wanted?.[name] ?? 0;
   sim.state.queues.places.push({ place: id, what: 'thieved', by: name, fine: 20 });

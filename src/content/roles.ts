@@ -26,6 +26,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { id: 'gear:spear:bronze:common', count: 1 },
       { id: 'gear:dagger:iron:common', count: 1 },
       { id: 'gear:halberd:iron:common', count: 1 },
+      { id: 'gear:arrow:iron:common', count: 12 },
       { id: 'burlapGlider', count: 1 },
       { id: 'glider', count: 1 },
       { id: 'silkGlider', count: 1 },
@@ -36,7 +37,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     tools: ['pick'],
     trade: {
       favours: ['weapon', 'armour', 'material'],
-      make: { recipes: ['make:sword:iron', 'make:axe:iron', 'make:dagger:iron', 'make:helm:iron', 'make:spear:bronze'], keep: 1, label: 'Forge to order: {what} ({price}c)', price: 12, done: 'Leave it with me. It will be yours when it has cooled.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
+      make: { recipes: ['make:sword:iron', 'make:axe:iron', 'make:dagger:iron', 'make:helm:iron', 'make:spear:bronze', 'make:arrow:iron'], keep: 1, label: 'Forge to order: {what} ({price}c)', price: 12, done: 'Leave it with me. It will be yours when it has cooled.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
       rent: { label: 'Let me use your {what} a while ({price}c)', price: 10, seconds: 300, done: 'It is yours for a while. Mind my tools.', broke: 'Benches are not free, friend.', theirs: 'That {what} is {who}\'s. Ask to rent it first.' },
       mend: { label: 'Mend my blade and plate ({price}c)', price: 5, materials: ['metal'], worth: 0.04, done: 'There. Edge like new, and the dents beaten out.', broke: 'No coin, no mending.', whole: 'Nothing here wants my hammer.' },
       teach: { recipes: ['forge', 'ironBar', 'bronzeBar', 'anvil', 'silverBar'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 30, done: 'Watch the colour of the iron, not the clock.', broke: 'Lessons cost coin, friend.' },

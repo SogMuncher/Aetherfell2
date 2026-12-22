@@ -3,8 +3,7 @@ import type { CraftDef, Entity, InputSnapshot, SimContext, SimSystem, StationAxi
 import { bagOf, countItem, removeItem } from '../../types';
 import { aName, itemDef, thingDef } from '../../content';
 import { craftMotion } from './craftMotion';
-import { fitOut } from './craftBuild';
-import { warmHulls } from './hullPlan';
+import { fitOut, warmHulls } from './craftBuild';
 import { haulIn, holdChains, letGo } from './tether';
 import { answer } from './calls';
 import { fly } from './flying';

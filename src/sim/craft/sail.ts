@@ -1,8 +1,7 @@
 // Square sails: rows of real cloth let down and taken in, how they draw by the angle of the wind, and how they rip
-import type { CraftDef, Entity, SailDef, SimContext } from '../../types';
-import { shapeByte } from '../../types';
-import { shapeId } from '../../content/shapes';
+import type { CraftDef, Entity, SimContext } from '../../types';
 import { tileCode } from '../../content/tiles';
+import { laySail, sailSpot } from '../hulls';
 
 /** Ticks between hands at the canvas: one row let down or taken in, its cloth looked over, one chance to rip. */
 const HAUL = 8;
@@ -18,20 +17,6 @@ export function driveOf(table: readonly (readonly [number, number])[], ahead: nu
   return table[table.length - 1]?.[1] ?? 0;
 }
 
-/** Where a sail's cell is in the 3D layer: `n` counts along the yard, row by row down from it. */
-function spot(e: Entity, s: SailDef, n: number): [number, number, number] {
-  const a = e.craft?.anchor ?? { x: 0, y: 0, z: 0 };
-  const w = s.at.y1 - s.at.y0;
-  return [a.x + s.at.x, a.y + s.at.y0 + (n % w), a.z + s.at.top - Math.floor(n / w)];
-}
-
-/** Lays or strikes one cell of canvas. */
-function cloth(ctx: SimContext, e: Entity, s: SailDef, n: number, up: boolean): void {
-  const [x, y, z] = spot(e, s, n);
-  if (up) ctx.state.volume.set(x, y, z, shapeByte(shapeId('panelThin'), 3), tileCode(s.mat));
-  else ctx.state.volume.set(x, y, z, 0, 0);
-}
-
 /** Every few ticks: the sail follows its line row by row, what has burned or been cut away is a hole in it, and more wind than it stands rips it. `blow`: the wind on it, m/s. */
 export function sailStep(ctx: SimContext, e: Entity, cd: CraftDef, get: (channel: string) => number, blow: number, down: boolean): void {
   const s = cd.sail;
@@ -45,13 +30,13 @@ export function sailStep(ctx: SimContext, e: Entity, cd: CraftDef, get: (channel
   const vol = ctx.state.volume;
   let there = 0;
   for (let n = 0; n < st.out * w; n++) {
-    if (vol.matAt(...spot(e, s, n)) === cell) there++;
+    if (vol.matAt(...sailSpot(e, s, n)) === cell) there++;
     else if (!st.torn.includes(n)) st.torn.push(n);
   }
   if (want !== st.out) {
     const row = want > st.out ? st.out : st.out - 1;
     for (let n = row * w; n < (row + 1) * w; n++) if (!st.torn.includes(n)) {
-      cloth(ctx, e, s, n, want > st.out);
+      laySail(ctx, e, s, n, want > st.out);
       there += want > st.out ? 1 : -1;
     }
     st.out += want > st.out ? 1 : -1;
@@ -63,23 +48,8 @@ export function sailStep(ctx: SimContext, e: Entity, cd: CraftDef, get: (channel
   const whole = Array.from({ length: st.out * w }, (_, n) => n).filter((n) => !st.torn.includes(n));
   const n = whole[ctx.rng.int(whole.length)];
   if (n === undefined) return;
-  cloth(ctx, e, s, n, false);
+  laySail(ctx, e, s, n, false);
   st.torn.push(n);
-  const at = vol.placeOf(...spot(e, s, n));
+  const at = vol.placeOf(...sailSpot(e, s, n));
   ctx.emit({ type: 'rip', craft: e.id, x: at.x, y: at.y, z: at.z });
-}
-
-/** Puts back up to `cells` torn cells of its sail; how many it did. */
-export function patchSail(ctx: SimContext, e: Entity, s: SailDef, cells: number): number {
-  const st = e.craft?.sail;
-  if (!st) return 0;
-  const w = s.at.y1 - s.at.y0;
-  let done = 0;
-  while (done < cells && st.torn.length > 0) {
-    const n = st.torn.shift();
-    if (n === undefined) break;
-    if (n < st.out * w) cloth(ctx, e, s, n, true);
-    done++;
-  }
-  return done;
 }

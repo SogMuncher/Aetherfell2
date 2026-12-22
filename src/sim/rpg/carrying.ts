@@ -1,5 +1,5 @@
 // Lifting and heaving big things (crates, pots, barrels) in both hands, and hitching a cart behind: one way for players and creatures (actor.wantLift / wantHeave).
-import { isTowed } from '../towed';
+import { beastFor, isTowed, looses, pulledBy } from '../towed';
 import type { Entity, SimContext } from '../../types';
 import { heaveSpeed, liftable, swimming, thingDef } from '../../content';
 import { weightAt } from '../hearts';
@@ -39,22 +39,23 @@ function hitch(ctx: SimContext, e: Entity, o: Entity): void {
   const a = e.actor;
   if (!a) return;
   const name = thingDef(ctx.content, o.def).name;
-  if (a.towing === o.id) {
-    unhitch(ctx, e);
+  const by = looses(ctx.state, ctx.content, e, o);
+  if (by) {
+    unhitch(ctx, by);
     if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `You let go of the ${name}.` });
     return;
   }
-  if (a.towing != null || isTowed(ctx.state, o) || o.dead || Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) > 3) return;
-  a.towing = o.id;
-  o.towedBy = e.id;
-  if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `You hitch the ${name} behind you (F to let go).` });
+  if (isTowed(ctx.state, o) || o.dead || Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) > (e.seat === undefined ? 3 : 4)) return;
+  const beast = e.player ? beastFor(ctx.content, ctx.query.near(o.pos.x, o.pos.y, 5), e, o) : undefined;
+  const puller = beast ?? (e.seat === undefined ? e : undefined);
+  if (!puller?.actor || puller.actor.towing != null) return;
+  puller.actor.towing = o.id;
+  o.towedBy = puller.id;
+  if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `You hitch the ${name} behind ${beast ? `the ${thingDef(ctx.content, beast.def).name}` : 'you'} (F to let go).` });
 }
 
-/** The cart this person pulls, if any (it follows them, so its goods are to hand for making and building). */
-export function pulled(ctx: SimContext, e: Entity): Entity | undefined {
-  const cart = e.actor?.towing != null ? ctx.state.entities.get(e.actor.towing) : undefined;
-  return cart && !cart.dead ? cart : undefined;
-}
+/** The cart this person or their beast pulls, if any (its goods are to hand for making and building). */
+export const pulled = (ctx: SimContext, e: Entity): Entity | undefined => (e.player || e.actor?.towing != null ? pulledBy(ctx.state, ctx.content, e) : undefined);
 
 export function unhitch(ctx: SimContext, e: Entity): void {
   const cart = e.actor?.towing != null ? ctx.state.entities.get(e.actor.towing) : undefined;
@@ -73,12 +74,16 @@ export function tow(ctx: SimContext, e: Entity): void {
   const dx = e.pos.x - cart.pos.x;
   const dy = e.pos.y - cart.pos.y;
   const d = Math.hypot(dx, dy) || 1;
-  if (d > h.loose || Math.abs(e.z - cart.z) > 2.5 || swimming(ctx.tiles, cart.pos.x, cart.pos.y, cart.z)) {
+  // A long beast stands further ahead of it.
+  const long = Math.max(0, thingDef(ctx.content, e.def).body.radius - 0.35) * 2;
+  const teller = e.player ? e : ctx.state.entities.get(e.rider ?? -1);
+  if (d > h.loose + long || Math.abs(e.z - cart.z) > 2.5 || swimming(ctx.tiles, cart.pos.x, cart.pos.y, cart.z)) {
     unhitch(ctx, e);
-    if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `The ${thingDef(ctx.content, cart.def).name} is stuck and comes loose.` });
+    if (teller?.player) ctx.emit({ type: 'notice', player: teller.id, text: `The ${thingDef(ctx.content, cart.def).name} is stuck and comes loose.` });
     return;
   }
-  const v = d > h.gap ? Math.min(12, (d - h.gap) * 8) : 0;
+  const gap = h.gap + long;
+  const v = d > gap ? Math.min(12, (d - gap) * 8) : 0;
   cart.vel.x = (dx / d) * v;
   cart.vel.y = (dy / d) * v;
   if (v > 0) cart.angle = Math.atan2(dy, dx);

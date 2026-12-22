@@ -175,6 +175,8 @@ const wall = (sim: Simulation, x: number, y: number, z: number, tile = 'stoneWal
     wolf.z = g;
     let in_ = false;
     for (let i = 0; i < 500 && !in_; i++) {
+      // It hears someone in there, wall or no wall.
+      if (i % 40 === 0 && wolf.ai) wolf.ai.heard = { x: me.pos.x, y: me.pos.y, at: sim.state.tick };
       run(sim, 1);
       me.hp = me.maxHp;
       in_ = Math.max(Math.abs(wolf.pos.x - CX - 0.5), Math.abs(wolf.pos.y - CY - 0.5)) < 5.4;

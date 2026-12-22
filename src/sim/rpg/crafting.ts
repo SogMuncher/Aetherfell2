@@ -5,6 +5,7 @@ import { claimHome, noteTheft } from './placing';
 import { pulled } from './carrying';
 import { foodIn, isFood, roomIn, storeNear } from '../stores';
 import { leaveRaising, raiseStep } from './raising';
+import { patchHull, patchProblem } from '../hulls';
 import { GROUND_Z, addItem, bagOf, removeItem, ungraded } from '../../types';
 import { ticksPerHour, aName, craftAid, craftProblem, meanGrade, qualityWord, rankOdds, wouldTake, pieceOf, placesInWorld, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
 import { landWork } from '../hearts';
@@ -62,6 +63,7 @@ const atStation = (ctx: SimContext, e: Entity, kind: string): boolean => !!stati
 /** What the place lacks for this recipe (a fire, a workplace, the leave of the crafter whose it is), or null. */
 function placeProblem(ctx: SimContext, e: Entity, id: string): string | null {
   const r = ctx.content.recipes[id];
+  if (r?.makes.hull) return patchProblem(ctx, e, r.makes.hull);
   if (r && freeCraft(e, r)) return null;
   if (r?.heat && !nearFire(ctx, e)) return 'You need a fire close by.';
   const at = r ? recipeAt(ctx.content, r, e) : undefined;
@@ -202,6 +204,15 @@ export function work(ctx: SimContext, e: Entity): void {
   const bar = worked ? bag.find((s) => ungraded(s.id) === worked.item)?.id : undefined;
   if (bar && a.weapon && removeItem(bag, bar, 1)) a.weapon = mended(a.weapon);
   if (plan && typeof plan !== 'string' && bind(ctx, e, plan, misfireChance(content, r, e, plan.strength))) return;
+  if (r.makes.hull) {
+    const left = patchHull(ctx, e, r.makes.hull);
+    a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
+    ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y });
+    // On with the next load while there is more to mend and something to mend it with.
+    if (left && !craftProblem(content, e, w.recipe, pulled(ctx, e)?.stored)) a.working = { ...w, t: 0 };
+    else tell(left ? 'There is more to mend, but you have nothing left to mend it with.' : 'That is the last of it. She is sound again.');
+    return;
+  }
   const piece = placesInWorld(r);
   const made = piece ? pieceOf(w.recipe) : madeItem(content, r, e, ctx.rng, r.grade ? aidFor(ctx, e, r, w.inputs ?? meanGrade(content, taken)).at : 0);
   // Bread baked for a short larder goes in the bag: food past their own is carried to the store by hand (sim/ai/chores.ts).

@@ -1,8 +1,24 @@
 // Makes a craft: its hull cells written into a quiet corner of the 3D layer and its fittings set aboard
 import type { Content, CraftDef, Entity, SimContext, ThingId } from '../../types';
 import { thingDef } from '../../content';
+import { hullLaid, hullOf } from '../hulls';
 import { aboard } from '../hullRoom';
-import { crafts, hullOf } from './hullPlan';
+
+/** Lays one kind's hull ahead of need (a step each, as a world starts), so no ship's coming is felt. */
+export function warmHulls(ctx: SimContext): void {
+  for (const cd of crafts(ctx.content)) {
+    if (hullLaid(cd)) continue;
+    hullOf(cd, ctx.state.volume);
+    return;
+  }
+}
+
+const craftsOf = new WeakMap<Content, CraftDef[]>();
+function crafts(content: Content): CraftDef[] {
+  let all = craftsOf.get(content);
+  if (!all) craftsOf.set(content, (all = Object.values(content.things).flatMap((t) => (t.craft ? [t.craft] : []))));
+  return all;
+}
 
 /** Builds a craft of this kind at a world spot, facing `yaw`. Its cells live at the dock (rules.crafts) and fly as one frame. */
 export function buildCraft(ctx: SimContext, thing: ThingId, x: number, y: number, z: number, yaw: number): Entity | null {

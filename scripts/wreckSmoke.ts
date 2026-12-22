@@ -5,7 +5,7 @@ import { rainAt } from '../src/content/skyWeather';
 import { buildCraft } from '../src/sim/craft/craftBuild';
 import { liftLeft } from '../src/sim/craft/craftWreck';
 import type { Entity, SimContext, SimEvent } from '../src/types';
-import { bagOf } from '../src/types';
+import { addItem, bagOf, countItem } from '../src/types';
 
 const { sim, me } = world();
 const s = sim.state;
@@ -73,6 +73,42 @@ ship.craft.goal = null;
 s.queues.calls.push({ thing: ship.def, x: me.pos.x, y: me.pos.y, by: me.id, horn: 'horn#test' });
 const heard = run(0.2).filter((e) => e.type === 'notice').map((e) => (e.type === 'notice' ? e.text : ''));
 check('the horn of a wrecked ship says it lies broken and where, and it stays', heard.some((x) => x.includes('lies broken') && x.includes('to the east')) && !ship.craft.goal, heard.join(' | '));
+
+// Cloth and planks put it right where it lies: the sail from the ground beside it, the hull from its deck.
+me.player!.cheats = { ...(me.player!.cheats ?? {}), god: true };
+const hold = me.actor!.inventory;
+const work = (recipe: string, sec: number): string[] => {
+  const words: string[] = [];
+  me.actor!.sheet.known = [...(me.actor!.sheet.known ?? []), recipe];
+  words.push(...step(sim, 1, () => ({ craft: recipe })).flatMap((e) => (e.type === 'notice' ? [e.text] : [])));
+  words.push(...run(sec).flatMap((e) => (e.type === 'notice' ? [e.text] : [])));
+  return words;
+};
+const beside = openSpot(sim, ship.pos.x - me.pos.x, ship.pos.y - me.pos.y);
+stand(beside.x, beside.y);
+hold.length = 0;
+addItem(hold, 'cloth', 40);
+addItem(hold, 'plank', 60);
+check('far from any ship there is nothing to patch', Math.hypot(beside.x - ship.pos.x, beside.y - ship.pos.y) < 40 || work('patchSail', 0.2).some((x) => x.includes('beside one')));
+const by = { x: ship.pos.x - Math.sin(ship.angle) * 5.5, y: ship.pos.y + Math.cos(ship.angle) * 5.5 };
+stand(by.x, by.y);
+const bare = liftLeft(ctx, ship, cd);
+let words = work('patchSail', 3.9);
+run(0.5);
+const once = liftLeft(ctx, ship, cd);
+words.push(...run(150).flatMap((e) => (e.type === 'notice' ? [e.text] : [])));
+check('one load of cloth closes some of the tears, and work goes on load after load until the sail is whole', once >= bare && liftLeft(ctx, ship, cd) > 0.98 && countItem(hold, 'cloth') < 40 && words.some((x) => x.includes('last of it')), `${bare.toFixed(2)} -> ${once.toFixed(2)} -> ${liftLeft(ctx, ship, cd).toFixed(2)}, ${40 - countItem(hold, 'cloth')} cloth, ${words.join(' | ')}`);
+me.pos = { x: ship.pos.x, y: ship.pos.y };
+me.z = me.prevZ = s.volume.standAt(ship.pos.x, ship.pos.y, ship.z + 3, 1.75);
+run(0.5);
+words = work('patchHull', 120);
+check('planks mend the broken hull from aboard', (ship.craft.whole ?? 0) > 0.98 && countItem(hold, 'plank') < 60, `whole ${(ship.craft.whole ?? 0).toFixed(2)}, ${60 - countItem(hold, 'plank')} planks, ${words.join(' | ')}`);
+me.pos = { x: ship.pos.x - 150, y: ship.pos.y };
+me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y);
+s.queues.calls.push({ thing: ship.def, x: me.pos.x, y: me.pos.y, by: me.id, horn: 'horn#test' });
+const from = { ...ship.pos, z: ship.z };
+run(40);
+check('mended, it rises and comes when its horn is blown', Math.hypot(ship.pos.x - from.x, ship.pos.y - from.y) > 40, `moved ${Math.hypot(ship.pos.x - from.x, ship.pos.y - from.y).toFixed(0)} m, up ${(ship.z - from.z).toFixed(0)}`);
 
 // A storm: under heavy rain the downdraught presses a ship down that holds its height in dry air.
 s.weather.hold = 1;

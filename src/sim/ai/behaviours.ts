@@ -17,6 +17,7 @@ import { arrest } from './watch';
 import { tend } from './tending';
 import { chores } from './chores';
 import { bearLight } from './lightBearing';
+import { sleep, sleepOn } from './sleeping';
 import { silentAt } from '../hearts';
 
 /**
@@ -141,6 +142,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   },
 
   light: (s, b) => bearLight(s, b),
+  sleep: (s, b) => sleep(s, b),
 
   defend(s, b) {
     const foe = s.seen.find((o) => o.provoked && !yielded(o.e));
@@ -254,6 +256,7 @@ export function decide(s: Senses): void {
   s.me.actor.wantGuard = false;
   // So does anyone crouched (`follow`, `yield`).
   if (s.me.actor.crouch) s.me.actor.crouch = false;
+  if (ai.asleep && sleepOn(s)) return;
   for (const b of s.ways) {
     if (attempt(s, b)) {
       ai.doing = b.do;

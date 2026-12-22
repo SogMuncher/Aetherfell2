@@ -51,7 +51,7 @@ export function answer(ctx: SimContext, call: { thing: ThingId; x: number; y: nu
   const hull = best ? thingDef(ctx.content, best.def).craft : undefined;
   if (best && hull && wrecked(ctx, best, hull)) {
     const way = direction(call, best.pos);
-    ctx.emit({ type: 'notice', player: call.by, text: `Far off to the ${way}, a horn answers, but your ${thingDef(ctx.content, best.def).name} lies broken and does not rise.` });
+    ctx.emit({ type: 'notice', player: call.by, text: `Far off to the ${way}, a horn answers, but your ${thingDef(ctx.content, best.def).name} lies broken and does not rise. Cloth and planks would mend it where it lies.` });
     return;
   }
   if (best?.craft) {

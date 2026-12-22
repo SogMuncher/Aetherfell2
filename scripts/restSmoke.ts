@@ -51,7 +51,10 @@ for (const raised of [false, true]) {
   a.sheet.needs!.rest = 0.9;
   s.weather.time = 0.213 - nightLater(s.weather);
   run(sim, 1, () => ({ rest: true }));
-  run(sim, 400);
+  for (let k = 0; k < 8; k++) {
+    alone();
+    run(sim, 50);
+  }
   check(`the weary sleep on past dawn${where}`, !!p.rest && p.rest.part === 'morning');
   ev = run(sim, 1, () => ({ rest: true }));
   check(`Z again gets you up${where}`, !p.rest && said(ev, 'get up'));

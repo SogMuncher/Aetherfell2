@@ -36,6 +36,11 @@ export function fly(ctx: SimContext, e: Entity, cd: CraftDef, fl: AloftDef, post
   }
   if (!holdsUp(ctx, e, cd)) climb = Math.min(climb, 0);
   const moored = e.z <= rest + 0.05;
+  // Come down a wreck, its levers go slack: mended, it lies there until someone works them.
+  if (moored && (!holdsUp(ctx, e, cd) || broken(ctx, e, cd))) for (const o of posts) {
+    const ch = o.control ? thingDef(content, o.def).station?.channel : undefined;
+    if (o.control && ch && [cd.thrust.channel, cd.turn.channel, fl.climb.channel].includes(ch)) o.control.v = 0;
+  }
   const thin = Math.max(0, Math.min(1, (e.z - fl.air.base) / fl.air.span));
   const speed = cd.thrust.speed * (1 + thin * fl.air.speed);
   // Answering a call it flies straight in, the wind ignored, until it touches down. Low over the ground (landing, landed) the wind leaves it be.

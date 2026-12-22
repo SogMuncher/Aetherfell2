@@ -68,7 +68,20 @@ export function serviceOptions(ctx: SimContext, npc: Entity, pl: Entity): Dialog
   const rented = pl.actor?.sheet.rent;
   if (t.rent && bench && !(rented?.by === npc.id && rented.until > ctx.state.tick)) opts.push({ label: fillText(t.rent.label, { what: thingDef(ctx.content, bench.def).name.toLowerCase(), price: askFor(ctx, npc, pl, t.rent.price) }), action: 'rent' });
   if (t.tend) opts.push({ label: fillText(t.tend.label, { price: askFor(ctx, npc, pl, t.tend.price) }), action: 'tend' });
+  const other = t.tend ? hurtBy(ctx, npc, pl) : undefined;
+  if (t.tend && other) opts.push({ label: fillText(t.tend.other, { who: calls(ctx, other), price: askFor(ctx, npc, pl, t.tend.price) }), action: 'tendOther', arg: String(other.id) });
   return opts;
+}
+
+const ailing = (o: Entity): boolean => o.hp < o.maxHp * 0.95 || Object.keys(o.severed ?? {}).length > 0 || Object.keys(o.limbHarm ?? {}).length > 0;
+const calls = (ctx: SimContext, o: Entity): string => o.npc?.name ?? `the ${thingDef(ctx.content, o.def).name}`;
+
+/** The worst hurt of those who go with a traveller (a hired hand, a horse) and stand close enough to be seen to. */
+function hurtBy(ctx: SimContext, npc: Entity, pl: Entity): Entity | undefined {
+  return ctx.query
+    .near(npc.pos.x, npc.pos.y, 14)
+    .filter((o) => o !== pl && !o.player && !o.dead && !!o.ai && o.faction === pl.faction && ailing(o))
+    .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
 }
 
 /** What they say to a paid ask (and what it did), or undefined for an option that is not one. */
@@ -135,6 +148,13 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
       if (!pay(t.tend.price)) return t.tend.broke;
       ctx.state.queues.effects.push({ target: { kind: 'entity', id: pl.id }, effects: t.tend.use, source: npc.id, from: null });
       return t.tend.done;
+    }
+    case 'tendOther': {
+      const o = hurtBy(ctx, npc, pl);
+      if (!t?.tend || !o) return t?.tend?.whole ?? '';
+      if (!pay(t.tend.price)) return t.tend.broke;
+      ctx.state.queues.effects.push({ target: { kind: 'entity', id: o.id }, effects: t.tend.use, source: npc.id, from: null });
+      return fillText(t.tend.doneOther, { who: calls(ctx, o) });
     }
   }
   return undefined;

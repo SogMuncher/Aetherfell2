@@ -203,9 +203,9 @@ if (v) {
     const out = provisioned(ctx, poor);
     const food0 = foodIn(CONTENT, goodsOf(sim.state, CONTENT, id, true));
     let went = false;
-    for (let t = 0; t < 120 && (poor.actor.sheet.needs.hunger ?? 0) > 0.5; t++) {
-      busy(poor);
-      run(sim, 20);
+    for (let t = 0; t < 2400 && (poor.actor.sheet.needs.hunger ?? 0) > 0.5; t++) {
+      if (t % 20 === 0) busy(poor);
+      run(sim, 1);
       went ||= poor.ai.chore?.job === 'feed';
     }
     check('a hungry townsperson fetches food from the store and eats it', went && (poor.actor.sheet.needs.hunger ?? 1) < 0.5 && foodIn(CONTENT, goodsOf(sim.state, CONTENT, id, true)) < food0, `went ${went}, hunger ${poor.actor.sheet.needs.hunger}, store ${food0} -> ${foodIn(CONTENT, goodsOf(sim.state, CONTENT, id, true))}`);

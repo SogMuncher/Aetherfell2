@@ -3,7 +3,7 @@ import type { CraftDef, Entity, SimContext } from '../../types';
 import { TICK_RATE } from '../../types';
 import { tileCode } from '../../content/tiles';
 import { rainAt } from '../../content/skyWeather';
-import { planCells } from './hullPlan';
+import { planCells } from '../hulls';
 
 /** Ticks between counts of what is left of its envelope. */
 const LOOK = 2 * TICK_RATE;

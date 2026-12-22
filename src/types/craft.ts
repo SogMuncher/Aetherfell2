@@ -157,8 +157,8 @@ export interface StationDef {
   toil?: number;
   /** Used once, without standing at it: lets this chained thing of its craft go over the side (the anchor, the net), or starts winding it back in. */
   lets?: ThingId;
-  /** Mends the craft it is fitted to: one `item` puts back up to `cells` lost cells of these stuffs (lowest first), or as much torn sail. */
-  mends?: readonly { item: ItemId; mats: readonly string[]; cells: number }[];
+  /** Mends the craft it is fitted to: a load of one of these recipes (`makes.hull`) at a time, done at once with the tools to hand. */
+  mends?: readonly string[];
   /** Fed with items: each adds `amount` to the channel, up to `max`. */
   feed?: { item: ItemId; amount: number; max: number };
   /** Pictures of its state `<sprite>0..gauge-1`, by how far the channel is from its low end. */

@@ -1,10 +1,11 @@
-// After a raid or a fight: each place sends its folk to its fires, noises and dead, and mends what fire took from its store (rules.after)
+// After a raid or a fight: each place sends its folk to its fires, noises and dead, mends what fire and blows took of it, and looks out for its stolen goods (rules.after)
 import type { Content, Entity, ItemId, Location, PlaceBook, SimContext, SimState } from '../../types';
-import { GROUND_Z, removeItem, plainest } from '../../types';
-import { thingDef, ticksPerHour } from '../../content';
+import { rouse } from '../rest';
+import { GROUND_Z, removeItem, plainest, ungraded } from '../../types';
+import { itemDef, thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { storeNear } from '../stores';
-import { placeAt } from '../whose';
+import { ownerOf, placeAt } from '../whose';
 
 /**
  * What happens there this tick (fires lit and burnt out, things smashed, deaths: ctx.heard and the kills) is sorted to
@@ -33,6 +34,7 @@ export function aftermath(ctx: SimContext, bookOf: (place: number) => PlaceBook 
   if (alarms) for (const [place, list] of alarms) send(ctx, place, list, alarms);
   for (const [id, b] of Object.entries(state.ledger?.books ?? {})) {
     if (b.dead?.length) bury(ctx, Number(id), b);
+    if (b.missing) gather(ctx, Number(id), b);
     if (b.burnt?.length && (b.mendAt ?? 0) <= state.tick) mend(ctx, Number(id), b);
   }
 }
@@ -58,16 +60,24 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
     else if (ev.type === 'tileBroken') {
       // A crop cut where it will not grow back by itself (reaped wheat) is sown again; anything else broken is looked into.
       const was = content.tiles[ev.tile];
-      if (was?.sown !== undefined && was.breaksInto !== undefined && !content.tiles[was.breaksInto]?.later) burnt(ctx, bookOf, ev.x, ev.y, ev.z ?? GROUND_Z, 0, ev.tile, false);
-      else raise('look', ev.x, ev.y, ev.z ?? GROUND_Z);
-    }
+      if (was?.sown !== undefined && was.breaksInto !== undefined && !content.tiles[was.breaksInto]?.later) burnt(ctx, bookOf, ev.x, ev.y, ev.z ?? GROUND_Z, 0, ev.tile, null);
+      else {
+        raise('look', ev.x, ev.y, ev.z ?? GROUND_Z);
+        // What a traveller laid is theirs to mend.
+        if (ownerOf(ctx, ev.x, ev.y, ev.z ?? GROUND_Z, ev.tile) >= 0) {
+          const g = ev.gone ?? [ev.x, ev.y, GROUND_Z, 0];
+          for (let i = 0; i < g.length; i += 4) burnt(ctx, bookOf, g[i] ?? 0, g[i + 1] ?? 0, g[i + 2] ?? 0, g[i + 3] ?? 0, ev.tile, 'broken');
+        }
+      }
+    } else if (ev.type === 'took') stolen(ctx, bookOf, ev);
+    else if (ev.type === 'returned') broughtBack(ctx, bookOf, ev);
     else if (ev.type === 'burntOut' && ev.tile !== undefined) burnt(ctx, bookOf, ev.x, ev.y, ev.z ?? GROUND_Z, ev.shape ?? 0, ev.tile);
   }
   for (const k of state.queues.kills) {
     const v = state.entities.get(k.victim);
     if (!v) continue;
     const at = { x: Math.floor(v.pos.x), y: Math.floor(v.pos.y), z: Math.floor(v.z) };
-    if (v.npc && v.faction === folkSide && v.npc.name && placeAt(ctx, at.x, at.y) === v.npc.locationId) {
+    if (v.npc && (v.faction === folkSide || v.npc.hired) && v.npc.name && placeAt(ctx, at.x, at.y) === v.npc.locationId) {
       const b = bookOf(v.npc.locationId);
       if (!b) continue;
       const dead = (b.dead ??= []);
@@ -78,8 +88,60 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
 }
 
 
-/** A building part (or a crop) burnt out in a place: kept to mend (or sow again, if its material can be) and told of. */
-function burnt(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, x: number, y: number, z: number, shape: number, burned: number, told = true): void {
+/** Raiders carrying off a place's goods by hand: it knows what it is missing. (What a traveller takes is the law's.) */
+function stolen(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, ev: { entity: number; place: number; item: ItemId; count: number }): void {
+  const by = ctx.state.entities.get(ev.entity);
+  const b = by && !by.player && !by.npc?.hired ? bookOf(ev.place) : undefined;
+  if (!b) return;
+  const m = (b.missing ??= {});
+  m[ev.item] = (m[ev.item] ?? 0) + ev.count;
+  const kinds = Object.keys(m);
+  if (kinds.length > ctx.content.rules.after.missing) delete m[kinds[0] ?? ''];
+}
+
+/** Stolen goods let fall in or by the place (a raider cut down on the way off): the nearest free one of its folk takes them back to the store. */
+function gather(ctx: SimContext, place: number, b: PlaceBook): void {
+  const { state, content } = ctx;
+  const loc = state.locations[place];
+  if (!loc || !b.missing || !ctx.tiles.loaded(loc.pos.x, loc.pos.y)) return;
+  for (const o of ctx.query.near(loc.pos.x, loc.pos.y, loc.radius + content.rules.after.answer)) {
+    if (!o.item || o.dead || o.heldBy !== null || !b.missing[o.item.id]) continue;
+    const near = ctx.query.near(o.pos.x, o.pos.y, content.rules.after.answer);
+    if (near.some((e) => e.ai?.tend?.from === o.id || e.ai?.raid)) continue;
+    const st = storeNear(state, content, place, o.pos.x, o.pos.y, true);
+    const e = helpers(ctx, place, o.pos.x, o.pos.y, 1)[0];
+    if (!st || !e?.ai) continue;
+    e.ai.tend = { job: 'gather', place, x: Math.floor(st.pos.x), y: Math.floor(st.pos.y), z: st.z, item: o.item.id, from: o.id, until: state.tick + 20 * 120 };
+    e.ai.think = 0;
+    return;
+  }
+}
+
+/** Goods put into a place's store: if they are what it is missing (half of it or more), whoever brought them has its thanks. */
+function broughtBack(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, ev: { entity: number; place: number; item: ItemId; count: number; x: number; y: number }): void {
+  const { state, content } = ctx;
+  const by = state.entities.get(ev.entity)?.player?.name;
+  const b = bookOf(ev.place);
+  const lost = b?.missing?.[ev.item] ?? 0;
+  if (!b?.missing || !lost) return;
+  if (by === undefined) {
+    if (ev.count >= lost) delete b.missing[ev.item];
+    else b.missing[ev.item] = lost - ev.count;
+    return;
+  }
+  if (ev.count * 2 < lost) b.missing[ev.item] = lost - ev.count;
+  else {
+    delete b.missing[ev.item];
+    if (!Object.keys(b.missing).length) delete b.missing;
+    state.queues.places.push({ place: ev.place, what: 'returned', by, got: `the ${itemDef(content, ev.item)?.name.toLowerCase() ?? 'goods'}` });
+  }
+  const saw = helpers(ctx, ev.place, ev.x, ev.y, 1)[0];
+  const T = content.talk.after.thanks;
+  if (saw) ctx.emit({ type: 'say', speaker: saw.id, text: T[saw.id % T.length] ?? '' });
+}
+
+/** A building part (or a crop) burnt out or broken in a place: kept to mend (or sow again, if its material can be) and told of. */
+function burnt(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, x: number, y: number, z: number, shape: number, burned: number, told: 'burnt' | 'broken' | null = 'burnt'): void {
   const { content } = ctx;
   const crop = content.tiles[burned]?.sown;
   const tile = crop ?? burned;
@@ -89,17 +151,17 @@ function burnt(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
   const b = place >= 0 ? bookOf(place) : undefined;
   if (!b) return;
   const spots = (b.burnt ??= []);
-  if (!spots.length && told) ctx.state.queues.places.push({ place, what: 'burnt' });
+  if (told && !damaged(content, spots)) ctx.state.queues.places.push({ place, what: told });
   if (spots.length / 5 < content.rules.after.mend.most) spots.push(x, y, z, shape, tile);
   b.mendAt ??= ctx.state.tick + ticksPerHour(content) / content.rules.after.mend.per;
 }
 
-/** The nearest free folk of a place within `answer` metres of a spot: not fighting, not on the watch's errand, not already busy. */
-function helpers(ctx: SimContext, place: number, x: number, y: number, n: number): Entity[] {
+/** The nearest free folk of a place within `answer` metres of a spot: not fighting, not on the watch's errand, not already busy, nor asleep (`wake`: those too, if it is worth waking them). */
+function helpers(ctx: SimContext, place: number, x: number, y: number, n: number, wake = false): Entity[] {
   const out: { e: Entity; d: number }[] = [];
   for (const e of ctx.query.near(x + 0.5, y + 0.5, ctx.content.rules.after.answer)) {
     const ai = e.ai;
-    if (!ai || e.dead || e.npc?.locationId !== place || e.site === undefined || ai.tend || ai.arrest || ai.raid) continue;
+    if (!ai || e.dead || e.npc?.locationId !== place || e.site === undefined || ai.tend || ai.arrest || ai.raid || (ai.asleep && !wake)) continue;
     if (ai.mode === 'attack' || ai.mode === 'chase' || ai.mode === 'spar' || ai.mode === 'flee' || !thingDef(ctx.content, e.def).mind?.likes.tend) continue;
     out.push({ e, d: (e.pos.x - x) ** 2 + (e.pos.y - y) ** 2 });
   }
@@ -118,8 +180,9 @@ function send(ctx: SimContext, place: number, list: Alarm[], all: Map<number, Al
       list.splice(list.indexOf(a), 1);
       continue;
     }
-    for (const e of helpers(ctx, place, a.x, a.y, want - working)) {
+    for (const e of helpers(ctx, place, a.x, a.y, want - working, a.job === 'douse')) {
       if (!e.ai) continue;
+      rouse(ctx, e);
       e.ai.tend = { job: a.job, place, x: a.x, y: a.y, z: a.z, until: state.tick + 20 * 90 };
       e.ai.think = 0;
     }
@@ -166,6 +229,9 @@ function graveSpot(ctx: SimContext, loc: Location, from: number): { x: number; y
   return undefined;
 }
 
+/** What fell off a broken wall and still lies by it. */
+const fallen = (ctx: SimContext, x: number, y: number, id: ItemId): Entity | undefined => ctx.query.near(x + 0.5, y + 0.5, ctx.content.rules.after.loose).find((o) => o.item && ungraded(o.item.id) === id && !o.dead && o.heldBy === null);
+
 /** One burnt or reaped spot mended or sown by someone sent to fetch its cost from the store and do it; days behind with nobody about, the rest at once. */
 function mend(ctx: SimContext, place: number, b: PlaceBook): void {
   const { state, content } = ctx;
@@ -184,21 +250,28 @@ function mend(ctx: SimContext, place: number, b: PlaceBook): void {
     }
     const live = n === 0 && behind < 2;
     const store = ctx.tiles.loaded(x, y) ? storeNear(state, content, place, x, y, live) : undefined;
-    const use = plainest(store?.stored ?? [], cost)?.id;
-    if (!store || !use) {
+    // Nothing in store for it: what fell from it, if it still lies there, goes back up.
+    const fell = !plainest(store?.stored ?? [], cost) && live ? fallen(ctx, x, y, cost) : undefined;
+    const from = fell ?? store;
+    const use = fell?.item?.id ?? plainest(store?.stored ?? [], cost)?.id;
+    if (!from || !use) {
       spots.push(...spots.splice(0, 5));
       waits++;
       continue;
     }
     if (live) {
       const e = helpers(ctx, place, x, y, 1)[0];
-      if (!e?.ai) return;
+      if (!e?.ai) {
+        // The whole street asleep: it waits for the morning, not done by nobody.
+        if (ctx.query.near(x, y, content.rules.after.answer).some((o) => o.ai?.asleep && o.npc?.locationId === place)) b.mendAt = state.tick;
+        return;
+      }
       // A field is sown again (what grows by itself), a building mended; what it takes is fetched from the store by hand.
-      e.ai.tend = { job: content.tiles[tile]?.later ? 'sow' : 'mend', place, x, y, z, shape, tile, item: use, from: store.id, until: state.tick + 20 * 120 };
+      e.ai.tend = { job: content.tiles[tile]?.later ? 'sow' : 'mend', place, x, y, z, shape, tile, item: use, from: from.id, until: state.tick + 20 * 120 };
       e.ai.think = 0;
     } else {
       ctx.matter.restore(x, y, z, shape, tile);
-      removeItem(store.stored ?? [], use, 1);
+      removeItem(from.stored ?? [], use, 1);
     }
     spots.splice(0, 5);
     b.mendAt = state.tick + gap;
@@ -209,14 +282,18 @@ function mend(ctx: SimContext, place: number, b: PlaceBook): void {
     delete b.burnt;
     delete b.mendAt;
   }
-  // Told once the last spot fire took stands again (fields still to sow after the reaping are no news, and no reason to wait).
-  let left = false;
-  for (let i = 4; i < spots.length; i += 5) if (!content.tiles[spots[i] ?? 0]?.later) left = true;
-  if (!left) {
-    let fire = false;
-    for (const e of b.log) if (e.what === 'burnt' || e.what === 'mended') fire = e.what === 'burnt';
-    if (fire) state.queues.places.push({ place, what: 'mended' });
+  // Told once the last spot fire or blows took stands again (fields still to sow after the reaping are no news, and no reason to wait).
+  if (!damaged(content, spots)) {
+    let hurt = false;
+    for (const e of b.log) if (e.what === 'burnt' || e.what === 'broken' || e.what === 'mended') hurt = e.what !== 'mended';
+    if (hurt) state.queues.places.push({ place, what: 'mended' });
   }
+}
+
+/** Is any of these spots part of a building (not a field to sow)? */
+function damaged(c: Content, spots: readonly number[]): boolean {
+  for (let i = 4; i < spots.length; i += 5) if (!c.tiles[spots[i] ?? 0]?.later) return true;
+  return false;
 }
 
 const costOf = (c: Content, tile: number): ItemId | undefined => {

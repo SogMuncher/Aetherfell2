@@ -134,6 +134,16 @@ export interface ActorData {
  */
 export type AiMode = 'idle' | 'wander' | 'graze' | 'chase' | 'flee' | 'goto' | 'run' | 'attack' | 'cast' | 'spar' | 'fly' | 'land' | 'ram';
 
+/** Lying down to sleep, anybody: which bed (null: the ground), since when, where they stood before, and when the next hour of it counts. */
+export interface Lying {
+  bed: number | null;
+  since: number;
+  hour: number;
+  off?: Vec2;
+  /** On the far side, with someone in it already. */
+  over?: true;
+}
+
 export interface AiData {
   mode: AiMode;
   /** The behaviour from the creature's brain that chose the current mode (handy for debugging). */
@@ -170,11 +180,15 @@ export interface AiData {
    * something to go and look at, a body to bury (`name`; its grave at `gx, gy`) or a burnt spot to mend (`shape`, `tile`).
    * `at` is when it got there (work timed from it); dropped at tick `until` whatever came of it.
    */
-  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'perform' | 'watch' | 'pray'; /** How it stands at the job once there (a posture row's `stance`). */ stance?: string; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). */ item?: ItemId; from?: number; got?: true };
+  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'gather' | 'perform' | 'watch' | 'pray'; /** How it stands at the job once there (a posture row's `stance`). */ stance?: string; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. */ item?: ItemId; n?: number; from?: number; got?: true };
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
   /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */
   yielded?: { at: number; to: number; last: number };
+  /** Asleep (sim/rest.ts, behaviour `sleep`): in the bed `bed` or on the floor since tick `since`, got in from `off`; `hour` is when the next hour's rest lands. */
+  asleep?: Lying;
+  /** Woken by something: wide awake until this tick. */
+  roused?: number;
   /** Told by the one they follow to wait (sim/social/party.ts): where, on which ship's deck, and whether lying low till the fight starts. */
   post?: { x: number; y: number; z: number; craft?: number; low?: true };
   /** Carries a light because it is dark (behaviour `light`), and until when it is fumbling for another. */
