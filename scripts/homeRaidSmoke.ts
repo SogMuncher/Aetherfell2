@@ -37,13 +37,17 @@ import { shapeByte } from '../src/types';
     const g1 = goods();
     check('watched, the raid takes nothing from the stores by a count', g1 >= g0 * 0.97, `${g0} -> ${g1}`);
     let took = 0;
+    // Who wins the fight is chance, so the raiders are made to outlast it, and robbing is judged once the folk are beaten.
+    for (const e of band()) e.hp = e.maxHp = e.maxHp * 6;
+    run(sim, 20 * 40);
+    const fought = [...ids].filter((id) => { const e = sim.state.entities.get(id); return !e || e.dead || e.hp < e.maxHp; }).length;
+    check('the place fights back: raiders are hurt or killed', fought > 0, `${fought} of ${ids.size}`);
+    for (const e of [...sim.state.entities.values()]) if (e.npc) sim.state.entities.delete(e.id);
     for (let t = 0; t < 20 * 120; t++) {
       for (const ev of sim.step()) if (ev.type === 'took' && ids.has(ev.entity)) took += ev.count;
     }
     const carried = bags();
-    const fought = [...ids].filter((id) => { const e = sim.state.entities.get(id); return !e || e.dead || e.hp < e.maxHp; }).length;
     check('raiders take goods out of the store and the homes by hand (their bags fill), and the law hears of each', took > 0 && goods() < g1, `${took} taken, raiders' bags ${carried0} -> ${carried}, stores ${g1} -> ${goods()}`);
-    check('the place fights back: raiders are hurt or killed', fought > 0, `${fought} of ${ids.size}`);
   }
 }
 

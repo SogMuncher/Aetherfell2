@@ -212,10 +212,15 @@ export function forFriend(ctx: SimContext, npc: Entity, pl: Entity, action: 'pay
     ctx.state.queues.places.push({ place: loc.id, what: 'paidFor', by: pl.player.name });
     return fillText(T.paidFor, { who });
   }
-  ctx.state.queues.places.push({ place: loc.id, what: 'pointed', by: pl.player.name });
+  const b = bookOf(ctx, npc);
+  const known = !!b?.pointed?.includes(who);
+  if (b && !known) {
+    (b.pointed ??= []).push(who);
+    ctx.state.queues.places.push({ place: loc.id, what: 'pointed', by: pl.player.name });
+  }
   if (npc.ai && npc.ai.arrest?.who !== f.id) [npc.ai.arrest, npc.ai.think] = [{ who: f.id, fine, until: ctx.state.tick + Math.round(ctx.content.rules.law.wait * 20) }, 0];
   summon(ctx, loc, f, fine);
-  return fillText(T.pointed, { who });
+  return fillText(known ? T.known : T.pointed, { who });
 }
 
 /** Paying the watch what is owed: silver into the place's purse, the slate wiped, and its guards stand down. */

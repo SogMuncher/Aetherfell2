@@ -1,6 +1,7 @@
 // Launchers (a bow): a drawn blow let go looses the first fitting ammo in the bag along the look, then the next is set to the string
 import type { Entity, ShootDef, SimContext, WeaponStats } from '../../types';
 import { itemDef, nearestDir, thingDef } from '../../content';
+import { wearHeld } from './meleeSurface';
 
 /**
  * Lets a drawn launcher go. The shaft itself leaves through the hands' own throw (sim/rpg/throwing.ts, `speed` set), so
@@ -15,6 +16,7 @@ export function looseFrom(ctx: SimContext, e: Entity, w: WeaponStats, s: ShootDe
   if (ammo) a.wantThrow = { item: ammo, yaw: e.angle, lift, power: 1, speed: s.speed * (s.tap + (1 - s.tap) * frac) };
   else if (p) ctx.emit({ type: 'notice', player: e.id, text: `You have no ${s.ammo}s.` });
   ctx.emit({ type: 'loose', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z + 1.4, power: frac, ammo: !!ammo });
+  if (ammo && ctx.rng.chance(frac)) wearHeld(ctx, e, 1, e.pos.x, e.pos.y);
   a.charge = null;
   delete a.aimLift;
   // Setting the next one to the string: the hands are busy, as after a swing, but nothing is struck.

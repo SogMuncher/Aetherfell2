@@ -152,6 +152,16 @@ if (l && v) {
       run(sim, 2);
       check('and tells it at the next, once', (book()?.log.filter((e) => e.what === 'heardThieved' && e.of === 777).length ?? 0) === 1);
       if (pal && g2) {
+        place(g2, l.pos.x + 1, l.pos.y);
+        place(me, g2.pos.x + 2, g2.pos.y);
+        place(pal, g2.pos.x - 2, g2.pos.y);
+        const likes = [mine('Friend')];
+        for (let n = 0; n < 4; n++) {
+          forFriend(ctx, g2, pal, 'pointOut', name);
+          run(sim, 2);
+          likes.push(mine('Friend'));
+        }
+        check('pointing a friend out pleases the town once for what they owe', (likes[1] ?? 0) > (likes[0] ?? 0) && (likes[4] ?? 9) <= (likes[1] ?? 0), likes.map((x) => x.toFixed(3)).join(' '));
         const fine = book()?.wanted?.[name] ?? 0;
         place(g2, l.pos.x + 1, l.pos.y);
         place(me, g2.pos.x + 2, g2.pos.y);
@@ -165,6 +175,26 @@ if (l && v) {
       }
     }
   }
+}
+// Two of one name are two people, and a new name does not wipe the slate.
+if (l) {
+  for (const id of ['w1', 'w2']) sim.enqueue({ type: 'join', playerId: id, name: 'Wanderer' });
+  sim.step();
+  const nameOf = (id: string): string => sim.state.entities.get(sim.state.players[id] ?? -1)?.player?.name ?? '';
+  const [a, b] = [nameOf('w1'), nameOf('w2')];
+  sim.state.queues.places.push({ place: l.id, what: 'thieved', by: b, fine: 7 });
+  run(sim, 2);
+  check('two friends of one name have a record each', a !== b && (book()?.wanted?.[b] ?? 0) === 7 && !book()?.wanted?.[a], `${a} / ${b}: ${JSON.stringify(book()?.wanted)}`);
+  const back = (as: string): void => {
+    sim.enqueue({ type: 'leave', playerId: 'w2' });
+    sim.step();
+    sim.enqueue({ type: 'join', playerId: 'w2', name: as });
+    sim.step();
+  };
+  back('Wanderer');
+  const same = nameOf('w2') === b;
+  back('Someone Else');
+  check('coming back under a new name, they still owe it', same && nameOf('w2') === 'Someone Else' && book()?.wanted?.['Someone Else'] === 7 && !book()?.wanted?.[b], JSON.stringify(book()?.wanted));
 }
 if (failures()) {
   console.log(`${failures()} law check(s) failed`);

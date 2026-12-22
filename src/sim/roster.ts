@@ -16,6 +16,34 @@ export interface Roster {
   events: SimEvent[];
 }
 
+const NTH = ['second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'];
+
+/** `name`, told apart from every other traveller known here ("Wanderer the second"): places know travellers by name. */
+function ownName(state: SimState, name: string): string {
+  const taken = new Set<string>();
+  for (const id of Object.values(state.players)) taken.add(state.entities.get(id)?.player?.name ?? '');
+  for (const e of Object.values(state.absent)) taken.add(e.player?.name ?? '');
+  let out = name;
+  for (let n = 0; taken.has(out); n++) out = `${name} the ${NTH[n] ?? `${n + 2}th`}`;
+  return out;
+}
+
+/** A traveller back under another name: what each place holds for or against them goes with them. */
+function rename(state: SimState, p: { name: string }, wish: string): void {
+  const old = p.name;
+  if (!wish || wish === old || NTH.some((n) => old === `${wish} the ${n}`)) return;
+  const now = (p.name = ownName(state, wish));
+  for (const b of Object.values(state.ledger?.books ?? {})) {
+    for (const held of [b.standing, b.wanted]) {
+      if (held?.[old] === undefined) continue;
+      held[now] = held[old];
+      delete held[old];
+    }
+    if (b.pointed) b.pointed = b.pointed.map((n) => (n === old ? now : n));
+    for (const l of b.log) if (l.by === old) l.by = now;
+  }
+}
+
 export function joinPlayer(r: Roster, c: Extract<Command, { type: 'join' }>): void {
   const { state } = r;
   const existing = state.players[c.playerId];
@@ -24,7 +52,7 @@ export function joinPlayer(r: Roster, c: Extract<Command, { type: 'join' }>): vo
   if (back?.player) {
     // A traveller we know: they come back exactly as they left, at the same spot.
     delete state.absent[c.playerId];
-    back.player.name = c.name || back.player.name;
+    rename(state, back.player, c.name);
     // Set aside in another realm than this one (the party went on without them): they join beside the party.
     const left = back.player.leftIn;
     delete back.player.leftIn;
@@ -43,13 +71,14 @@ export function joinPlayer(r: Roster, c: Extract<Command, { type: 'join' }>): vo
     if (state.tick > 1) state.journal.push({ tick: state.tick, day: state.weather.day, text: `${back.player.name} rejoined the party.` });
     return;
   }
+  const name = ownName(state, c.name);
   const spawn = findSpawn(r);
   const z = r.tiles.ground(spawn.x, spawn.y);
-  const e = r.ctx.spawn('player', spawn.x, spawn.y, { z, prevZ: z, player: newPlayer(c.playerId, c.name, spawn) });
+  const e = r.ctx.spawn('player', spawn.x, spawn.y, { z, prevZ: z, player: newPlayer(c.playerId, name, spawn) });
   startKit(CONTENT, e, c.making);
   state.players[c.playerId] = e.id;
-  r.events.push({ type: 'playerJoined', playerId: c.playerId, name: c.name });
-  if (state.tick > 1) state.journal.push({ tick: state.tick, day: state.weather.day, text: `${c.name} joined the party.` });
+  r.events.push({ type: 'playerJoined', playerId: c.playerId, name });
+  if (state.tick > 1) state.journal.push({ tick: state.tick, day: state.weather.day, text: `${name} joined the party.` });
 }
 
 export function leavePlayer(r: Roster, c: Extract<Command, { type: 'leave' }>): void {
