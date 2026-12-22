@@ -106,15 +106,18 @@ for (const raised of [false, true]) {
       // Waiting at home for the plan (a rainy day's routine would take one indoors elsewhere).
       if (e.ai?.likes) e.ai.likes.routine = 0;
     }
-    run(sim, CONTENT.rules.life.plan - (s.tick % CONTENT.rules.life.plan) + 2);
+    // No beast to turn on them on the way.
+    const quiet = (ticks: number): void => {
+      for (let t = 0; t < ticks; t++) {
+        if (t % 10 === 0) for (const o of [...s.entities.values()]) if (o.ai && !o.npc && !o.player && o.def !== 'deer') s.entities.delete(o.id);
+        run(sim, 1);
+      }
+    };
+    quiet(CONTENT.rules.life.plan - (s.tick % CONTENT.rules.life.plan) + 2);
     const a = v.errand?.band;
     const b = m.errand?.band;
     check(`housemates set out on an errand together as a party${where}`, !!a && !!b && a.lead === b.lead && a.size === 2 && a.slot !== b.slot, `${JSON.stringify(a)} ${JSON.stringify(b)}`);
-    // No beast to turn on them on the way.
-    for (let t = 0; t < 20; t++) {
-      for (const o of [...s.entities.values()]) if (o.ai && !o.npc && !o.player) s.entities.delete(o.id);
-      run(sim, 10);
-    }
+    quiet(200);
     const apart = Math.hypot(v.pos.x - m.pos.x, v.pos.y - m.pos.y);
     check(`the party walks together${where}`, apart < 6, `${apart.toFixed(1)} m apart`);
     s.entities.delete(v.id);

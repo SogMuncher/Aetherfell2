@@ -37,6 +37,8 @@ const DROP = 2.5;
 const OTHER_FLOOR = 1.4;
 /** How far the treads inside one cell may lift a walker above where it came from: a stair block's two half-metre treads. */
 const CLIMB = 1.05;
+/** What going up more than one step at once costs, in cells walked. */
+const OVER = 3;
 /** Head room a walker needs (physics stops a body whose head would be in a cell; folk are 1.75 m). */
 const HEAD = 1.75;
 
@@ -235,7 +237,8 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number, toZ?: number): Vec
         // No cutting corners past a wall.
         if (dx !== 0 && dy !== 0 && (!open(x + dx, y) || !open(x, y + dy))) continue;
         const j = idx(x + dx, y + dy);
-        const nc = c + (dx !== 0 && dy !== 0 ? 1.414 : 1);
+        // Over a doorstep only when that is the way in: passed by, its high side stops a walker coming along the wall.
+        const nc = c + (dx !== 0 && dy !== 0 ? 1.414 : 1) + ((high[j] ?? 0) - fromH > STEP ? OVER : 0);
         if (nc >= (cost[j] ?? Infinity)) continue;
         cost[j] = nc;
         from[j] = i;
