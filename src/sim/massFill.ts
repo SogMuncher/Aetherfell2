@@ -23,13 +23,44 @@ export interface MassCells {
   hi: number;
 }
 
-let scratch: MassCells | undefined;
+let scratch: MassCells | null = null;
+
+/** Work done on a square before it lets the game go on (cells looked at), so the thickest of a wonder take a few ticks, not one long one. */
+const BITE_OF_WORK = 60000;
+/** The square being filled a little at a time (`tileReady`), and its own cells. */
+let slow: { plan: MassPlan; tx: number; ty: number; spent: boolean; work: Generator<void, MassCells>; done: MassCells | null } | null = null;
+let slowCells: MassCells | null = null;
+
+/** Works a little on the square (tx, ty); true once it can be raised at once. */
+export function tileReady(plan: MassPlan, tx: number, ty: number, spent = false): boolean {
+  if (!slow || slow.plan !== plan || slow.tx !== tx || slow.ty !== ty || slow.spent !== spent) {
+    slowCells = room(slowCells, plan);
+    slow = { plan, tx, ty, spent, work: filling(slowCells, plan, tx, ty, spent), done: null };
+  }
+  if (slow.done) return true;
+  const r = slow.work.next();
+  if (r.done) slow.done = r.value;
+  return r.done === true;
+}
+
+const room = (s: MassCells | null, plan: MassPlan): MassCells => {
+  const h = plan.z1 - plan.z0;
+  return s?.h === h ? s : { mat: new Uint16Array(T * T * h), shape: new Uint8Array(T * T * h), live: new Uint8Array(T * T * h), h, lo: 0, hi: h - 1 };
+};
 
 /** The square (tx, ty)'s cells, in a scratch the next call reuses. `spent`: without its living parts. */
 export function fillTile(plan: MassPlan, tx: number, ty: number, spent = false): MassCells {
-  const h = plan.z1 - plan.z0;
-  if (!scratch || scratch.h !== h) scratch = { mat: new Uint16Array(T * T * h), shape: new Uint8Array(T * T * h), live: new Uint8Array(T * T * h), h, lo: 0, hi: h - 1 };
-  const s = scratch;
+  if (slow?.done && slow.plan === plan && slow.tx === tx && slow.ty === ty && slow.spent === spent) return slow.done;
+  scratch = room(scratch, plan);
+  const work = filling(scratch, plan, tx, ty, spent);
+  for (;;) {
+    const r = work.next();
+    if (r.done) return r.value;
+  }
+}
+
+function* filling(s: MassCells, plan: MassPlan, tx: number, ty: number, spent: boolean): Generator<void, MassCells> {
+  const h = s.h;
   s.mat.fill(0);
   s.live.fill(0);
   s.shape.fill(CUBE);
@@ -37,6 +68,7 @@ export function fillTile(plan: MassPlan, tx: number, ty: number, spent = false):
   s.hi = -1;
   const ox = tx * T;
   const oy = ty * T;
+  let looked = 0;
   for (const p of plan.prims) {
     if (p.b[0] >= ox + T || p.b[3] < ox || p.b[1] >= oy + T || p.b[4] < oy || (spent && p.live)) continue;
     const x0 = Math.max(0, Math.floor(p.b[0]) - ox);
@@ -45,6 +77,8 @@ export function fillTile(plan: MassPlan, tx: number, ty: number, spent = false):
     const y1 = Math.min(T - 1, Math.floor(p.b[4]) - oy);
     const z0 = Math.max(0, Math.floor(p.b[2]) - plan.z0);
     const z1 = Math.min(h - 1, Math.floor(p.b[5]) - plan.z0);
+    looked += (x1 - x0 + 1) * (y1 - y0 + 1) * (p.k === 'ledge' ? 200 : z1 - z0 + 1);
+    if (looked > BITE_OF_WORK) (looked = 0), yield;
     if (p.mat >= 0) (s.lo = Math.min(s.lo, z0)), (s.hi = Math.max(s.hi, z1));
     if (p.k === 'cone') cone(s, p, plan.z0, ox, oy, x0, x1, y0, y1, z0, z1);
     else if (p.k === 'lump') lump(s, p, plan.z0, ox, oy, x0, x1, y0, y1, z0, z1);
@@ -68,7 +102,17 @@ function cone(s: MassCells, p: Cone, base: number, ox: number, oy: number, x0: n
     const pz = z + base + 0.5 - az;
     for (let y = y0; y <= y1; y++) {
       const py = oy + y + 0.5 - ay;
-      for (let x = x0; x <= x1; x++) {
+      // Only the part of the row that comes near enough to the cone's own axis.
+      const along = py * dy + pz * dz;
+      const A = 1 - (dx * dx) / dd;
+      const B = (dx * along) / dd;
+      const C = B * B - A * (py * py + pz * pz - (along * along) / dd - top * top);
+      if (C < 0) continue;
+      const half = A > 1e-6 ? Math.sqrt(C) / A : Infinity;
+      const mid = A > 1e-6 ? B / A : 0;
+      const from = Math.max(x0, Math.floor(mid - half + ax - ox - 0.5));
+      const to = Math.min(x1, Math.ceil(mid + half + ax - ox - 0.5));
+      for (let x = from; x <= to; x++) {
         const px = ox + x + 0.5 - ax;
         const u = (px * dx + py * dy + pz * dz) / dd;
         if (p.square && (u < 0 || u > 1)) continue;
@@ -98,11 +142,16 @@ function lump(s: MassCells, p: Lump, base: number, ox: number, oy: number, x0: n
     for (let y = y0; y <= y1; y++) {
       const wy = oy + y;
       const ey = (wy + 0.5 - p.at[1]) / sy;
-      for (let x = x0; x <= x1; x++) {
+      const wide = (1 + p.rough) * (1 + p.rough) - ez * ez - ey * ey;
+      if (wide < 0) continue;
+      const half = Math.sqrt(wide) * sx;
+      const from = Math.max(x0, Math.floor(p.at[0] - half - ox - 0.5));
+      const to = Math.min(x1, Math.ceil(p.at[0] + half - ox - 0.5));
+      for (let x = from; x <= to; x++) {
         const wx = ox + x;
         const ex = (wx + 0.5 - p.at[0]) / sx;
         let d = Math.sqrt(ex * ex + ey * ey + ez * ez);
-        if (d > 1 + p.rough) continue;
+        if (d > 1 + p.rough || d < inner - p.rough) continue;
         if (p.rough) d += p.rough * (0.5 * Math.sin(wx * 0.52 + q) * Math.sin(wy * 0.47 + q * 2) + 0.35 * Math.sin(wz * 0.8 + q * 3 + wx * 0.2) + 0.3 * (hash3(wx, wy, wz, p.salt) - 0.5));
         if (d <= 1 && d >= inner) put(s, (z * T + y) * T + x, p);
       }

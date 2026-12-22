@@ -3,6 +3,7 @@ import type { Entity, Location, PlaceEvent, Quest, QuestDef, SimContext } from '
 import { standingOf } from '../types';
 import { fillText, itemDef, kindCount, pluralName, thingDef } from '../content';
 import { groupAt } from './groupClock';
+import { bookAt, landRealm } from './homes';
 import { herdLeft, isHerd } from './herds';
 import { goodsOf, storesOf, takeFrom } from './stores';
 
@@ -65,7 +66,7 @@ function need(ctx: SimContext, l: Location, def: QuestDef, ev?: PlaceEvent): { t
 
 /** The best name the party has at a place (pay and how often folk ask go up with it). */
 export function bestStanding(ctx: SimContext, place: number): number {
-  const b = ctx.state.ledger?.books[place];
+  const b = bookAt(ctx.state, ctx.content, ctx.state.realm, place);
   let best = 0;
   for (const id of Object.values(ctx.state.players)) best = Math.max(best, standingOf(b, ctx.state.entities.get(id)?.player?.name));
   return best;
@@ -98,6 +99,7 @@ export function makeQuest(ctx: SimContext, place: number, key: string, giver: En
     targetKind: n.target,
     ...(def.what ? { what: def.what } : {}),
     targetLocation: place,
+    home: { realm: state.realm, name: l.name, at: { x: l.pos.x, y: l.pos.y } },
     needed: n.needed,
     progress: 0,
     state: 'offered',
@@ -107,11 +109,14 @@ export function makeQuest(ctx: SimContext, place: number, key: string, giver: En
   };
 }
 
+/** The place that asked, while the party is in its realm. */
+const askedBy = (ctx: SimContext, q: Quest): Location | undefined => ((q.home?.realm ?? landRealm(ctx.content)) === ctx.state.realm ? ctx.state.locations[q.targetLocation ?? -1] : undefined);
+
 /** What a quest asks, in a few words for the journal ("Kill 3 wolves", "Bring 2 wolf pelts"). */
 export function questGoal(ctx: SimContext, q: Quest): { goal: string; plural: string } {
   if (q.kind === 'cull') {
     const plural = pluralName(thingDef(ctx.content, q.targetKind));
-    return { goal: `Deal with ${q.needed} ${plural}${q.job && ctx.content.quests[q.job]?.near !== undefined ? ` near ${ctx.state.locations[q.targetLocation ?? -1]?.name ?? 'there'}` : ''}`, plural };
+    return { goal: `Deal with ${q.needed} ${plural}${q.job && ctx.content.quests[q.job]?.near !== undefined ? ` near ${q.home?.name ?? 'there'}` : ''}`, plural };
   }
   if (q.kind === 'fetch') {
     const name = (itemDef(ctx.content, q.targetKind)?.name ?? q.targetKind).toLowerCase();
@@ -129,8 +134,8 @@ export function questCount(ctx: SimContext, def: string, who: number, at: { x: n
   for (const q of state.quests) {
     if (q.state !== 'active' || q.kind !== 'cull' || q.targetKind !== def || q.progress >= q.needed || q.counted?.includes(who)) continue;
     const near = q.job ? content.quests[q.job]?.near : undefined;
-    const l = state.locations[q.targetLocation ?? -1];
-    if (near !== undefined && l && at && !nearPlace(l, near, at.x, at.y)) continue;
+    const l = askedBy(ctx, q);
+    if (near !== undefined && at && !(l && nearPlace(l, near, at.x, at.y))) continue;
     q.progress++;
     (q.counted ??= []).push(who);
     if (q.progress >= q.needed) note(ctx, `Quest: enough ${pluralName(thingDef(content, q.targetKind))} are dealt with. Return to ${q.giverName}.`);
@@ -167,8 +172,8 @@ export function questProgress(ctx: SimContext): void {
     } else if (q.kind === 'cull' && q.progress > 0 && q.progress < q.needed) {
       // The party had a hand in it and none are left about (looked for by someone who is there): the job is done.
       const near = q.job ? content.quests[q.job]?.near : undefined;
-      const l = state.locations[q.targetLocation ?? -1];
-      const there = near !== undefined && !!l && state.realm === 'overworld' && Object.values(state.players).some((id) => {
+      const l = askedBy(ctx, q);
+      const there = near !== undefined && !!l && Object.values(state.players).some((id) => {
         const p = state.entities.get(id);
         return !!p && nearPlace(l, near, p.pos.x, p.pos.y);
       });
@@ -177,8 +182,8 @@ export function questProgress(ctx: SimContext): void {
       note(ctx, `Quest: no ${pluralName(thingDef(content, q.targetKind))} are left about ${l.name}. Return to ${q.giverName}.`);
       continue;
     } else if (q.kind === 'explore' && q.progress < q.needed) {
-      const since = q.since ?? 0;
-      if (state.locations.some((l) => l.kind === q.targetKind && l.discovered && (l.discoveredAt ?? -1) >= since)) q.progress = q.needed;
+      const { since } = q;
+      if (since !== undefined && state.locations.some((l) => l.kind === q.targetKind && l.discovered && (l.discoveredAt ?? -1) >= since)) q.progress = q.needed;
     } else if (q.kind === 'escort' && q.progress < q.needed) {
       const b = state.groups?.list.find((x) => x.id === q.band);
       if (!b || b.lost || ((b.came ?? 0) > (q.came ?? 0) && !b.seen)) {

@@ -2,6 +2,7 @@ import { addItem, packKey, type Entity, type Location, type PassageRef, type Str
 import type { House, SiteLayout } from './sites';
 import { composeName, cropRipe, fillText, hash3, thingDef } from '../../content';
 import { heartless } from '../hearts';
+import { massReady } from './siteMass';
 import { tileCode } from '../../content/tiles';
 import { hauntSpot } from './haunts';
 import { featureRoll } from './siteKinds';
@@ -41,8 +42,10 @@ export function raise(ctx: SimContext, loc: Location, plan: readonly PlannedStru
   let left = perTick * meanArea(plan);
   for (let k = 0; (k === 0 || left > 0) && n < total; k++, n++) {
     const s = plan[n];
-    if (s) left -= s.w * s.d;
     const recipe = s ? ctx.content.structures[s.id] : undefined;
+    // A thick square of a wonder is worked out over a few ticks before it goes up.
+    if (s?.mid && !massReady(ctx.content, s, heartless(ctx.state, s.mid.x, s.mid.y))) break;
+    if (s) left -= s.w * s.d;
     // Below the land a passage is not raised as a ruin: its twin meets whoever comes down it (sim/travel.ts).
     if (!s || !recipe || (recipe.passage && ruin > 0)) continue;
     // Its district's materials over the recipe's.
@@ -318,6 +321,6 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
   }
   const stock = (job?.stock ?? []).map((st) => ({ ...st }));
   // They start the day at home and walk out to wherever their routine sends them.
-  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, questId: null, stock, seat: idx } });
+  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, ...(ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? {} : { realm: ctx.state.realm }), questId: null, stock, seat: idx } });
   for (const t of job?.tools ?? []) if (v.actor) addItem(v.actor.inventory, t, 1);
 }

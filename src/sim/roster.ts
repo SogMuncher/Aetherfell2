@@ -33,14 +33,29 @@ function rename(state: SimState, p: { name: string }, wish: string): void {
   const old = p.name;
   if (!wish || wish === old || NTH.some((n) => old === `${wish} the ${n}`)) return;
   const now = (p.name = ownName(state, wish));
+  const moved = <T>(held: Record<string, T> | undefined): void => {
+    const v = held?.[old];
+    if (!held || v === undefined) return;
+    held[now] = v;
+    delete held[old];
+  };
   for (const b of Object.values(state.ledger?.books ?? {})) {
-    for (const held of [b.standing, b.wanted]) {
-      if (held?.[old] === undefined) continue;
-      held[now] = held[old];
-      delete held[old];
-    }
+    moved(b.standing);
+    moved(b.wanted);
+    moved(b.seen);
+    moved(b.cover);
     if (b.pointed) b.pointed = b.pointed.map((n) => (n === old ? now : n));
-    for (const l of b.log) if (l.by === old) l.by = now;
+    for (const l of b.log) for (const k of ['by', 'whom'] as const) if (l[k] === old) l[k] = now;
+  }
+  // And whoever has a score with them, wherever they are.
+  const folk = [...state.entities.values(), ...[...state.asleep.values()].flat(), ...Object.values(state.stash).flatMap((w) => w?.entities ?? [])];
+  for (const g of state.groups?.list ?? []) {
+    if (g.person) folk.push(g.person);
+    for (const w of g.word ?? []) if (w.by === old) w.by = now;
+  }
+  for (const e of folk) {
+    for (const s of e.scores ?? []) if (s.with === old) s.with = now;
+    moved(e.ai?.saw);
   }
 }
 

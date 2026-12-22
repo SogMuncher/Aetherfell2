@@ -67,6 +67,8 @@ export interface PlaceBook {
 /** Every place's record, by location id. */
 export interface Ledger {
   books: Record<number, PlaceBook>;
+  /** Notes for places of the land while the party is out of it (sim/homes.ts). */
+  waiting?: PlaceNote[];
 }
 
 /** A note to a place's record: sim systems queue these (state.queues.places) and the place system applies them. */

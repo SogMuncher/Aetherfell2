@@ -16,6 +16,8 @@ export interface NeedPlace {
 export interface NeedDef {
   /** How much it grows in a game day (needs run 0..1). */
   perDay: number;
+  /** The same for townsfolk, where a town's stores set the pace (`goods.eat` portions a day); else `perDay`. */
+  folk?: number;
   /** How much more a person wants each behaviour when this need is full: like x (1 + need x weight). */
   drives: Partial<Record<BehaviourKind, number>>;
   /** Routine place words where it eases ('work' = the first place of their morning routine). */

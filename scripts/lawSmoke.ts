@@ -193,8 +193,13 @@ if (l) {
   };
   back('Wanderer');
   const same = nameOf('w2') === b;
+  const foe = ctx.spawn('raider', l.pos.x, l.pos.y);
+  foe.scores = [{ with: b, marks: [] }];
+  const bk = book();
+  if (bk) [bk.seen, bk.cover] = [{ [b]: 5 }, { [b]: { until: 1e9 } }];
   back('Someone Else');
   check('coming back under a new name, they still owe it', same && nameOf('w2') === 'Someone Else' && book()?.wanted?.['Someone Else'] === 7 && !book()?.wanted?.[b], JSON.stringify(book()?.wanted));
+  check('and whoever is after them, saw them or covers for them knows them by it', foe.scores[0]?.with === 'Someone Else' && book()?.seen?.['Someone Else'] === 5 && !!book()?.cover?.['Someone Else'] && !book()?.seen?.[b]);
 }
 if (failures()) {
   console.log(`${failures()} law check(s) failed`);

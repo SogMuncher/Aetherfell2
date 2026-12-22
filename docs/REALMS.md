@@ -30,6 +30,7 @@
   `volumeChanged` event per brick (packed only if someone reads it). Cheat "Build a building" raises any recipe.
 
 ## Realms (`content/realms.ts`, `sim/world/realms.ts`, `underworld.ts`)
+- Place numbers start at 0 in each realm, and town records are the land's: ask `sim/homes.ts` (`homeOf`, `homeBook`, `noteHome`, `onLand`) about someone's home, never `books[locationId]`. Folk of another realm carry `npc.realm`, a job its `home`; places below keep their own `book`. With the party below the land's groups go on, their notes in `ledger.waiting`. Check `homesSmoke`.
 - `state.realm` is active; the others sit in `state.stash`. Travel = `swapRealm`, run by `sim/travel.ts`; players,
   hired followers (`isFollower`) and anything they hold go along and are set down together, on open ground clear of the
   3D layer's walls (`openFloorNear` with the volume: no waking inside a house or up on its roof).

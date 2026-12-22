@@ -94,8 +94,12 @@ if (v) {
   run(sim, 1);
   later(0);
   const left = open();
+  const saved = purseOf(sim.state, CONTENT, id);
+  hold();
   later(CONTENT.rules.places.quests.stale + 1);
   check('a quest nobody took is let go', !!left && !sim.state.quests.some((q) => q.id === left.id), `${left?.title}`);
+  const open2 = sim.state.quests.filter((q) => q.targetLocation === id && q.state === 'offered').reduce((n, q) => n + q.reward, 0);
+  check('and the silver set aside for it is back in the store', !!left && purseOf(sim.state, CONTENT, id) + open2 >= saved + left.reward, `${saved} + ${left?.reward} -> ${purseOf(sim.state, CONTENT, id)} (+${open2} set aside anew)`);
   check('event quests keep the shared list small', sim.state.quests.filter((q) => q.targetLocation === id).length <= CONTENT.rules.places.quests.open);
 }
 if (failures() > 0) throw new Error(`${failures()} event quest check(s) failed`);

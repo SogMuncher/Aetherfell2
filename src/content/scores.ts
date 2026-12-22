@@ -131,6 +131,8 @@ export const SCORES: ScoreRules = {
   metAgain: 'You came face to face again by {place}.',
   killed: 'Dead by your hand, by {place}.',
   died: 'Dead by {place}.',
+  quiet: 'Nothing more was heard of them.',
+  wentHome: 'They let it lie and went home to {place}.',
   deadNote: 'foundDead',
   seenNote: 'seenHere',
   look: 100,

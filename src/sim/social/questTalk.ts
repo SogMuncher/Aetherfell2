@@ -5,6 +5,7 @@ import { fillText, kindCount, takeKind } from '../../content';
 import { questGoal } from '../quests';
 import { addPoints, guildOfRole, rankOf } from '../guilds';
 import { direction, distanceWords } from './topics';
+import { noteHome } from '../homes';
 
 /** The jobs this person has put to travellers, open or taken (known by name and place: they may be remade from the seed). */
 function questsOf(ctx: SimContext, npc: Entity): Quest[] {
@@ -53,7 +54,7 @@ export function takeQuest(ctx: SimContext, npc: Entity, arg: string | undefined,
   const { goal, plural } = questGoal(ctx, q);
   const where = q.at ? `${distanceWords(ctx, Math.hypot(q.at.x - npc.pos.x, q.at.y - npc.pos.y))} to the ${direction(npc.pos, q.at)}${q.realm && ctx.content.realms[q.realm]?.ground !== 'surface' ? ', under the ground' : ''}` : '';
   if (where) q.where = where;
-  const home = state.locations[q.targetLocation ?? -1]?.name;
+  const home = q.home?.name;
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest accepted: ${q.title}. ${goal}${where ? `, ${where}` : ''}. Asked by ${q.giverName}${home ? ` of ${home}` : ''}.` });
   ctx.emit({ type: 'journal', text: `Quest accepted: ${q.title}.` });
   return fillText(rowOf(ctx, q)?.ask ?? `${goal} and I will pay {reward} silver.`, { count: q.needed, reward: q.reward, plural, what: q.what ?? '', by: q.targetKind, where });
@@ -66,7 +67,7 @@ export function turnInQuest(ctx: SimContext, npc: Entity, pl: Entity, arg: strin
   if (!q || !questReady(ctx, q, pl)) return undefined;
   if (q.kind === 'fetch') {
     const given = takeKind(ctx.content, bagOf(pl), q.targetKind, q.needed);
-    if (npc.npc && given.length) state.queues.places.push({ place: npc.npc.locationId, what: 'stocked', goods: given });
+    if (npc.npc && given.length) noteHome(ctx, npc, { what: 'stocked', goods: given });
   }
   q.progress = q.needed;
   q.state = 'done';
@@ -86,6 +87,6 @@ export function turnInQuest(ctx: SimContext, npc: Entity, pl: Entity, arg: strin
   const gid = guildOfRole(ctx, npc.npc?.role);
   const g = gid ? ctx.content.guilds[gid] : undefined;
   if (gid && g) addPoints(ctx, pl, gid, (g.per * q.reward) / 10);
-  if (npc.npc) state.queues.places.push({ place: npc.npc.locationId, what: 'helped', by: pl.player?.name ?? 'A traveller' });
+  if (npc.npc) noteHome(ctx, npc, { what: 'helped', by: pl.player?.name ?? 'A traveller' });
   return fillText(rowOf(ctx, q)?.thanks ?? 'You have our thanks.', { by: q.targetKind });
 }

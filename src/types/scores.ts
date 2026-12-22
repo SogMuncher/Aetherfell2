@@ -35,6 +35,8 @@ export interface Score {
   duel?: { until: number; mine: number; theirs: number };
   /** Let go or made good: nothing more is wanted (until something new happens). */
   settled?: true;
+  /** The first mark that still counts: those before it were settled. */
+  from?: number;
   /** The place whose folk sent them the wrong way. */
   misled?: number;
 }
@@ -112,6 +114,9 @@ export interface ScoreRules {
   metAgain: string;
   killed: string;
   died: string;
+  /** They dropped out of the story far off, or went back home. */
+  quiet: string;
+  wentHome: string;
   /** Notes on a nearby place's record when one of them is found dead. */
   deadNote: string;
   /** Note on a place whose folk have a traveller in plain sight (looked at every `look` ticks). */

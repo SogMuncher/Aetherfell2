@@ -4,6 +4,7 @@ import { CONTENT, harvest, isNight, thingDef, ticksPerHour } from '../src/conten
 import { crafterWork } from '../src/sim/rpg/crafting';
 import { rackWants, dearAt, foodIn, goodsOf, purseOf, storeNear, storesOf, shortage, takeFrom } from '../src/sim/stores';
 import { addItem, bagOf, countItem, removeItem, type Entity, type Group, type SimContext, countKind } from '../src/types';
+import { provisioned } from '../src/sim/world/errandBand';
 import { barter } from '../src/sim/social/trade';
 import { loadCargo } from '../src/sim/groupGoods';
 
@@ -191,6 +192,25 @@ if (v) {
     }
     check('bread sold to a townsperson goes in their bag, and what they won\'t eat is carried to the store', inBag >= 6 && countItem(sst2.stored, 'bread') > store0, `bag ${inBag}, store ${store0} -> ${countItem(sst2.stored, 'bread')}`);
   } else check('a townsperson by a store', false);
+  // Hungry with an empty bag: they walk to the store, take a portion or two by hand and eat; nobody leaves for the wilds unfed.
+  const larder = stores.find((o) => sim.state.entities.has(o.id));
+  const poor = [...sim.state.entities.values()].find((e) => e.npc?.locationId === id && !e.dead && !e.errand && !e.actor?.working && larder && Math.hypot(e.pos.x - larder.pos.x, e.pos.y - larder.pos.y) < 60);
+  if (larder?.stored && poor?.actor && poor.ai) {
+    addItem(larder.stored, 'bread', 6);
+    poor.actor.inventory = poor.actor.inventory.filter((it) => CONTENT.items[it.id]?.category !== 'food');
+    calm(poor);
+    (poor.actor.sheet.needs ??= {}).hunger = 0.7;
+    const out = provisioned(ctx, poor);
+    const food0 = foodIn(CONTENT, goodsOf(sim.state, CONTENT, id, true));
+    let went = false;
+    for (let t = 0; t < 120 && (poor.actor.sheet.needs.hunger ?? 0) > 0.5; t++) {
+      busy(poor);
+      run(sim, 20);
+      went ||= poor.ai.chore?.job === 'feed';
+    }
+    check('a hungry townsperson fetches food from the store and eats it', went && (poor.actor.sheet.needs.hunger ?? 1) < 0.5 && foodIn(CONTENT, goodsOf(sim.state, CONTENT, id, true)) < food0, `went ${went}, hunger ${poor.actor.sheet.needs.hunger}, store ${food0} -> ${foodIn(CONTENT, goodsOf(sim.state, CONTENT, id, true))}`);
+    check('and does not set out on a trip with an empty bag while there is food', !out);
+  } else check('a townsperson near a store', false);
   // A caravan setting out from here takes its goods out of the town's stores: nothing made from nothing.
   const all0 = goodsOf(sim.state, CONTENT, id, true).reduce((n, s) => n + s.count, 0);
   const g = { id: 77, kind: 'caravan', journey: 'haul', name: 'test carts', home: { ...l!.pos }, needs: {} } as unknown as Group;
