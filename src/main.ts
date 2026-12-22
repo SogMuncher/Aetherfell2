@@ -2,6 +2,8 @@
  * No Grave but the Road — the single place where everything is wired together:
  *   input → sim (or a replica of the host's sim when you are a guest) → net / audio / render.
  */
+import { raresIn } from './sim/world/rareSites';
+import { landOf } from './sim/world/terrain';
 import { InputSystem } from './input';
 import { CONTENT, hasTool, itemDef, soakAt } from './content';
 import type { UiAction } from './input';
@@ -325,6 +327,6 @@ input.onQuickUse = (slot) => ui.quickUsed(slot);
 input.onQuickSet = (key, id) => ui.line(`Key ${key}: ${itemDef(CONTENT, id)?.name ?? id}`);
 
 // Expose a tiny handle for debugging in the console (read-only use).
-(window as unknown as { noGrave: { sim: () => Simulation; input: InputSystem } }).noGrave = { sim: () => sim, input };
+(window as unknown as { noGrave: unknown }).noGrave = { sim: () => sim, input, wonders: () => { const l = landOf(sim.state.seed); return raresIn(sim.state.seed, -9000, -9000, 9000, 9000, (x, y) => l.rawGround(x, y, 3)); } };
 
 requestAnimationFrame(frame);

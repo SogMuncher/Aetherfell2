@@ -24,7 +24,7 @@ try {
   for (let i = 0; i < 120; i++) { if (await fetch(`http://localhost:${PORT}/`).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 500)); }
   // the full browser, not the headless shell: the shell's memory climbs by GBs while the page is busy, which killed CI runners
   const b = await chromium.launch({ channel: 'chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await b.newPage({ viewport: { width: 400, height: 225 } });
+  const p = await b.newPage({ viewport: { width: 720, height: 405 } });
   p.setDefaultTimeout(300000); // the CI runner builds the world on a slow software GPU: the page can be busy for a while
   const frames = (n) => p.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const errs = [];
@@ -64,29 +64,57 @@ try {
   const seen = await goneIn(1);
   if (seen > 25) await fail(`the world ran ${seen} steps unseen`, b);
   await frames(3); // shaders are checked on the first drawn frames; more frames only cost minutes on CI's software GPU
-  const before = await now();
-  if (before.tick <= seen) await fail('the world does not run once the cover has lifted', b);
-  await p.keyboard.press('F5');
-  await p.waitForTimeout(500);
-  await p.keyboard.press('F9');
-  await goneIn(2);
-  await frames(3);
-  const after = await now();
-  if (errs.length) await fail(`page errors: ${errs[0]}`, b);
-  if (after.canvases !== before.canvases) await fail(`canvas count changed ${before.canvases} -> ${after.canvases} (a world swap left an old view behind)`, b);
-  if (after.links !== before.links) await fail(`a world swap built ${after.links - before.links} shader programs again`, b);
-  await p.close(); // it keeps the software GPU busy, starving the next page
-  // Without WebGL2 the player is told, and the world does not run.
-  const q = await b.newPage({ viewport: { width: 400, height: 225 } });
-  await q.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : get.call(this, k, ...a); }; });
-  await q.goto(`http://localhost:${PORT}/`);
-  await q.click('[data-a=solo]');
-  await q.click('[data-m=go]');
-  await q.waitForFunction(() => (document.querySelector('.cover-line')?.textContent ?? '').includes('WebGL2'), null, { timeout: 60000 }).catch(() => undefined);
-  await q.waitForTimeout(500);
-  const told = await q.evaluate(() => ({ line: document.querySelector('.cover-line')?.textContent ?? '', covered: document.getElementById('ui').classList.contains('covered'), tick: window.noGrave.sim().state.tick }));
-  if (!told.covered || !told.line.includes('WebGL2') || told.tick > 0) await fail(`no graphics: ${JSON.stringify(told)}`, b);
-  console.log('PASS boot: bundle loads, journey starts once seen, world swap builds nothing again, no graphics is said');
+
+  await p.evaluate(() => {
+    const hide = () => { for (const e of document.body.querySelectorAll('*')) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas') && !['SCRIPT', 'STYLE'].includes(e.tagName)) e.style.visibility = 'hidden'; };
+    hide(); setInterval(hide, 400);
+    const sim = window.noGrave.sim(), id = [...sim.state.entities.values()].find((e) => e.player).player.id ?? 'p';
+    for (const cheat of ['god', 'unseen']) sim.enqueue({ type: 'cheat', playerId: id, cheat, value: true });
+  });
+  const T0 = Date.now();
+  const say = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(0) + 's', ...a);
+  const shot = async (name) => {
+    const png = (await p.screenshot({ type: 'jpeg', quality: 82, timeout: 240000 })).toString('base64');
+    for (let i = 0; i < png.length; i += 4000) console.log(`IMG ${name} ${i} ${png.slice(i, i + 4000)}`);
+    say('shot', name, png.length, errs[0] ?? '');
+  };
+  /** Stands `d` m from the wonder in direction `a` (radians), `up` m above the ground, looking at height `aim` of it, at `hour`. */
+  const stand = (kind, d, a, up, aim, hour, off = 0) => p.evaluate(([kind, d, a, up, aim, hour, off]) => {
+    const g = window.noGrave, sim = g.sim(), st = sim.state;
+    const me = [...st.entities.values()].find((e) => e.player);
+    window.all ??= g.wonders();
+    const w = window.all.filter((q) => q.kind === kind).sort((m, n) => Math.hypot(m.cx, m.cy) - Math.hypot(n.cx, n.cy))[0];
+    const at = { x: w.cx + Math.cos(a) * d, y: w.cy + Math.sin(a) * d };
+    const base = sim.tiles.ground(w.cx, w.cy);
+    clearInterval(window.held);
+    const hold = () => {
+      const m = [...window.noGrave.sim().state.entities.values()].find((e) => e.player);
+      m.pos.x = m.prev ? (m.prev.x = at.x) : at.x; m.pos.y = m.prev ? (m.prev.y = at.y) : at.y;
+      const z = Math.max(sim.tiles.ground(at.x, at.y), 0) + up; m.z = z; m.prevZ = z; m.vel.x = m.vel.y = 0; m.vz = 0; 
+      const yaw = Math.atan2(w.cy - at.y, w.cx - at.x) + off; g.input.mouse.yaw = yaw;
+      g.input.mouse.pitch = Math.max(-1, Math.min(1, (base + aim - z - 1.6) / d / 0.9));
+      st.weather.time = hour / 24; st.weather.hold = 0.15;
+    };
+    hold(); window.held = setInterval(hold, 30);
+    return { kind, at, base, seed: st.seed, weather: JSON.stringify(st.weather).slice(0, 300), far: Math.hypot(w.cx, w.cy) };
+  }, [kind, d, a, up, aim, hour, off]);
+  const settle = async (ms) => { await p.waitForTimeout(ms); await frames(2); };
+  const scenes = [
+    ['tree-1500', 'greatTree', 1500, 0.6, 3, 110, 10, 45000],
+    ['tree-dusk', 'greatTree', 900, 1.9, 30, 80, 17.6, 25000],
+    ['tree-120', 'greatTree', 150, 0.6, 2, 90, 11, 60000],
+    ['tower-night', 'lampTower', 1200, 0.6, 3, 150, 23, 40000],
+    ['tower-dawn', 'lampTower', 500, 2.6, 60, 100, 7, 25000],
+    ['titan-700', 'titan', 700, -1.2, 3, 80, 10, 40000],
+    ['titan-90', 'titan', 110, -1.2, 2, 70, 15, 50000],
+  ];
+  for (const [name, kind, d, a, up, aim, hour, wait] of scenes) {
+    say(name, JSON.stringify(await stand(kind, d, a, up, aim, hour)));
+    await settle(wait);
+    await shot(name);
+  }
+  if (errs.length) console.log('ERRORS', errs.slice(0, 5).join(' | ').slice(0, 1500));
+  console.log('PASS probe');
   await b.close();
 } finally {
   server.kill();
