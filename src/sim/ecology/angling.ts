@@ -140,11 +140,15 @@ function mouth(ctx: SimContext, e: Entity, float: Entity, c: CastData, level: nu
       c.fish.run = true;
       c.fish.turn = tick + TICK_RATE;
       ctx.emit({ type: 'line', entity: e.id, what: 'strike', x: float.pos.x, y: float.pos.y, z: level });
+      // A new hand is told how; an old one knows.
+      if ((e.actor?.sheet.skills.labour.level ?? 1) < 3) tell(ctx, e, 'It is on. Hold to wind it in while it rests, let go when it runs.');
       return;
     }
     if (tick < c.fish.until) return;
     delete c.fish;
-    if (c.bait && ctx.rng.chance(0.5)) delete c.bait;
+    const had = !!c.bait && ctx.rng.chance(0.5);
+    if (had) delete c.bait;
+    tell(ctx, e, had ? 'Something had the bait off your hook.' : 'A bite, and gone. Pull when the float goes under.');
     return;
   }
   if (tick % 10 !== float.id % 10) return;
