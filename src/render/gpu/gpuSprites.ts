@@ -9,7 +9,7 @@ import { SHADE_ONE } from '../palette';
 import type { Billboard } from '../entities/spriteRenderer';
 import type { Sprite } from '../entities/sprites';
 import type { Env } from '../lighting';
-import { compile, loc, makeTexture } from './glUtil';
+import { attrib, compile, loc, makeTexture } from './glUtil';
 import type { CamBasis } from './glUtil';
 import { packFlip, type WindSway } from './gpuSway';
 import { GPU_SPRITES, PAL_PER_LINE, REGION_A, SPRITE_FS, SPRITE_VS } from './gpuSpritesShader';
@@ -43,7 +43,7 @@ export class GpuSprites {
   private readonly pal: WebGLTexture;
   /** Per atlas texel, Sprite.shape: how far its surface stands toward the viewer, its facing and openness (0, 0, 0, 255 for flat pictures). */
   private readonly shape: WebGLTexture;
-  private readonly u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
+  private u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> | null = null;
   /** Per picture: its slot with colour regions coded (`coded`) and/or as painted (`plain`, for no individual colours). */
   private slots = new Map<Sprite, { coded?: Slot; plain?: Slot }>();
   private shelfX = 0;
@@ -65,15 +65,13 @@ export class GpuSprites {
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.prog = compile(gl, SPRITE_VS, SPRITE_FS);
-    const p = this.prog;
-    this.u = Object.fromEntries(UNIFORMS.map((n) => [n, loc(gl, p, n)])) as Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
     gl.bindVertexArray(this.vao);
     this.buf = gl.createBuffer() as WebGLBuffer;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
     for (const [i, name] of ['aPos', 'aRect', 'aTint', 'aFx', 'aSize'].entries()) {
-      const a = gl.getAttribLocation(this.prog, name);
+      const a = attrib(this.prog, name);
       gl.enableVertexAttribArray(a);
       gl.vertexAttribPointer(a, 4, gl.FLOAT, false, STRIDE * 4, i * 16);
       gl.vertexAttribDivisor(a, 1);
@@ -206,7 +204,8 @@ export class GpuSprites {
       this.dirtyLo = PAL_LINES;
       this.dirtyHi = -1;
     }
-    const u = this.u;
+    // Asked at the first draw: before the program is built it would wait for it.
+    const u = (this.u ??= Object.fromEntries(UNIFORMS.map((n) => [n, loc(gl, this.prog, n)])) as NonNullable<typeof this.u>);
     gl.useProgram(this.prog);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);

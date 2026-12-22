@@ -7,7 +7,7 @@
  * house spills over its walls and windows but a hill hides it. Brightest at night, gone by full day.
  */
 import { FAR_LIGHT, type Env } from '../lighting';
-import { compile, loc } from './glUtil';
+import { attrib, compile, loc } from './glUtil';
 import type { CamBasis } from './glUtil';
 import type { GpuFarBuildings } from './gpuFarBuildings';
 import { formAttrs, pointForms, type FormAttr } from './gpuFarForms';
@@ -94,7 +94,7 @@ export class GpuFarLights {
     gl.bindVertexArray(v);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     for (const [name, size, off] of attrs) {
-      const a = gl.getAttribLocation(p, name);
+      const a = attrib(p, name);
       if (a < 0) continue;
       gl.enableVertexAttribArray(a);
       gl.vertexAttribPointer(a, size, gl.FLOAT, false, stride, off);

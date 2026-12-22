@@ -23,7 +23,7 @@ import { LIQUID_SHINE } from './gpuSurfaces';
 import type { WindSway } from './gpuSway';
 
 /** All numbers live here. */
-export const GPU_TERRAIN = { cells: 128, snapCells: 16, levels: LEVEL_CELL.length, refillEvery: 10, recolourEvery: 15, texLevels: 2, texFade: [30, 90], sink: 0.03, farSoak: 0.75 } as const;
+export const GPU_TERRAIN = { cells: 128, snapCells: 16, levels: LEVEL_CELL.length, refillEvery: 10, recolourEvery: 15, texLevels: 2, texFade: [30, 90], sink: 0.03, farSoak: 0.75, settle: 3 } as const;
 const N = GPU_TERRAIN.cells;
 const V = N + 1;
 
@@ -107,6 +107,11 @@ export class GpuTerrain {
 
   forget(): void {
     for (const l of this.levels) l.valid = false;
+  }
+
+  /** The land near the eye is there in full, no coarse stand-ins. */
+  get settled(): boolean {
+    return this.levels.slice(0, GPU_TERRAIN.settle).every((l) => l.valid && !l.coarse);
   }
 
   /** Refills at most two levels a frame, finest first (a level moves when the eye passes its snap step, or refills once finer blocks it was missing have been built). */

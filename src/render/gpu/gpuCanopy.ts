@@ -7,7 +7,7 @@
  * over the same band the near pictures dither out, and out again before the canopy alone carries the horizon.
  * Written as albedo + normal like the ground, so the one light pass lights and shades them.
  */
-import { compile, loc } from './glUtil';
+import { attrib, compile, loc } from './glUtil';
 import { SURFACE_OUT } from './gpuSurfaces';
 import type { Env } from '../lighting';
 import { CANOPY_FULL, FLORA_FADE } from '../raycaster/tileBillboards';
@@ -116,7 +116,7 @@ export class FarTrees {
     const b = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, 0.5, 1, -0.5, 0, 0.5, 1, -0.5, 1]), gl.STATIC_DRAW);
-    const a = gl.getAttribLocation(this.prog, 'aQ');
+    const a = attrib(this.prog, 'aQ');
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);

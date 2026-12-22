@@ -15,7 +15,7 @@ export const GPU_CAUSTICS = {
 const C = GPU_CAUSTICS;
 const S = GPU_SOLID.size;
 
-/** GLSL (needs SOLID_UNIFORMS, SOLID_SHADER and `uEye`): `causticLight(p, n, sunDir, sunVis)`, times the sun's colour. */
+/** GLSL (needs SOLID_UNIFORMS, SOLID_SHADER and `uEye`): `causticGain` and `causticAt`; the light pass walks the ray between them. */
 export const CAUSTICS_SHADER = `
 uniform float uCTime;
 vec2 cHash(ivec2 c){ uvec2 q = uvec2(c) * uvec2(1597334673u, 3812015801u); uint h = (q.x ^ q.y) * 1597334673u; return vec2(uvec2(h, h * 3812015801u) >> 8u) / 16777216.0; }
@@ -37,20 +37,22 @@ float causticNet(vec2 p, float t){
 // The nearest open water: x its surface height, y how near (1 in it, 0 past reach), z the ground (gpuSolidWater.ts).
 vec3 waterNear(vec2 p){
   vec2 g = p - vec2(uSolid0.xy); if (g.x < 0.0 || g.y < 0.0 || g.x >= ${S}.0 || g.y >= ${S}.0) return vec3(0.0);
-  vec4 t = texture(uGround, (g + 0.5) / ${S + 1}.0); return vec3(t.g, t.b, t.r) + vec3(float(uSolid0.z), 0.0, float(uSolid0.z));
+  vec4 t = textureLod(uGround, (g + 0.5) / ${S + 1}.0, 0.0); return vec3(t.g, t.b, t.r) + vec3(float(uSolid0.z), 0.0, float(uSolid0.z));
 }
-float causticLight(vec3 p, vec3 n, vec3 sd, float vis){
+// How much of the net falls here (0: none), times the sun's colour. q: this spot on the net. ray.w 1: lit off water beside
+// it, if the sun reaches that water at ray.xyz; else the net lies on the water's own bed, as lit as this spot itself.
+float causticGain(vec3 p, vec3 n, vec3 sd, out vec2 q, out vec4 ray){
+  q = p.xy; ray = vec4(0.0);
   vec3 w = waterNear(p.xy); if (w.y < 0.01) return 0.0;
-  float t = uCTime * ${f(C.speed)}, h = p.z - w.x, sharp = 1.0 - smoothstep(${f(C.fade[0])}, ${f(C.fade[1])}, length(p.xy - uEye.xy));
-  if (w.y > 0.9 && abs(h) < 0.25 && n.z > 0.5) { // the water itself: the net on its bed, seen through it
-    float shallow = 1.0 - smoothstep(${f(C.shallow[0])}, ${f(C.shallow[1])}, w.x - w.z);
-    if (shallow <= 0.0 || vis <= 0.0) return 0.0;
-    return ${f(C.bed)} * vis * sd.z * shallow * mix(${f(C.mean)}, causticNet(p.xy, t), sharp);
-  }
+  float h = p.z - w.x;
+  if (w.y > 0.9 && abs(h) < 0.25 && n.z > 0.5) return ${f(C.bed)} * sd.z * (1.0 - smoothstep(${f(C.shallow[0])}, ${f(C.shallow[1])}, w.x - w.z));
   if (h < 0.02 || h > ${f(C.up)}) return 0.0; // beside it: sunlight thrown up off the water, strongest low and on walls
   float k = w.y * w.y * (1.0 - h / ${f(C.up)}) * (1.0 - h / ${f(C.up)}) * (1.0 - 0.7 * max(n.z, 0.0));
   if (k < 0.02) return 0.0;
-  vec2 q = n.z > 0.7 ? p.xy : vec2(dot(p.xy, normalize(vec2(-n.y, n.x) + 1e-4)), p.z * 1.4);
-  float lit = shadowRay(vec3(p.xy + n.xy * 0.8, w.x + 0.05), sd, 200.0, ${C.steps}, true, -1);
-  return ${f(C.wall)} * k * lit * sqrt(sd.z) * mix(${f(C.mean)}, causticNet(q, t), sharp);
+  if (n.z <= 0.7) q = vec2(dot(p.xy, normalize(vec2(-n.y, n.x) + 1e-4)), p.z * 1.4);
+  ray = vec4(p.xy + n.xy * 0.8, w.x + 0.05, 1.0);
+  return ${f(C.wall)} * k * sqrt(sd.z);
+}
+float causticAt(vec3 p, vec2 q){
+  return mix(${f(C.mean)}, causticNet(q, uCTime * ${f(C.speed)}), 1.0 - smoothstep(${f(C.fade[0])}, ${f(C.fade[1])}, length(p.xy - uEye.xy)));
 }`;

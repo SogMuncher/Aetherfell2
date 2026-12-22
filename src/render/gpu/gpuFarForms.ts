@@ -1,3 +1,4 @@
+import { attrib } from './glUtil';
 // Far building shape: the unit house mesh, its shaders, and the shared per-building input layout (gpuFarBuildings, gpuFarLights).
 import type { ReadonlyVolume } from '../../types';
 import { SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
@@ -81,7 +82,7 @@ export function run(r: number[], at: number, n: number): void {
 export function formAttrs(gl: WebGL2RenderingContext, p: WebGLProgram, list: readonly (readonly [string, number, number])[]): FormAttr[] {
   const out: FormAttr[] = [];
   for (const [name, size, off] of list) {
-    const a = gl.getAttribLocation(p, name);
+    const a = attrib(p, name);
     if (a < 0) continue;
     gl.enableVertexAttribArray(a);
     gl.vertexAttribDivisor(a, 1);

@@ -1,7 +1,7 @@
 // A live level of the air (smoke, fog) on the graphics card: its cells as a 3D texture, risen, spread and thinned there.
 import type { LiveAirDef } from '../../types';
 import { AirSmoke, type AirOp } from '../airSmoke';
-import { compile, loc } from './glUtil';
+import { attrib, compile, loc } from './glUtil';
 
 const VS = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
@@ -79,7 +79,7 @@ export class GpuLiveAir {
     this.buf = gl.createBuffer();
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
-    const a = gl.getAttribLocation(this.add, 'aP');
+    const a = attrib(this.add, 'aP');
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 12, 0);
     gl.bindVertexArray(null);

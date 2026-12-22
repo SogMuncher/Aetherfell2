@@ -8,7 +8,7 @@ import { CHUNK_SIZE } from '../../types';
 import type { ReadonlyTiles } from '../../types';
 import { TILES } from '../../content/tiles';
 import type { Env } from '../lighting';
-import { compile, loc, makeTextureArray } from './glUtil';
+import { attrib, compile, loc, makeTextureArray } from './glUtil';
 import { bindStateLooks, packStates, STATE_LAYERS, STATE_SHADER } from './gpuStates';
 import { SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
 import { MOSS_SHADER, type MossRings } from './gpuMoss';
@@ -75,7 +75,7 @@ export class GpuTileBlocks {
     const cb = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, cb);
     gl.bufferData(gl.ARRAY_BUFFER, CORNERS, gl.STATIC_DRAW);
-    const aC = gl.getAttribLocation(this.prog, 'aCorner');
+    const aC = attrib(this.prog, 'aCorner');
     gl.enableVertexAttribArray(aC);
     gl.vertexAttribPointer(aC, 3, gl.FLOAT, false, 0, 0);
     const ib = gl.createBuffer();
@@ -84,7 +84,7 @@ export class GpuTileBlocks {
     this.buf = gl.createBuffer() as WebGLBuffer;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     for (const [i, name] of ['aBox', 'aMat'].entries()) {
-      const a = gl.getAttribLocation(this.prog, name);
+      const a = attrib(this.prog, name);
       gl.enableVertexAttribArray(a);
       gl.vertexAttribPointer(a, 4, gl.FLOAT, false, STRIDE * 4, i * 16);
       gl.vertexAttribDivisor(a, 1);

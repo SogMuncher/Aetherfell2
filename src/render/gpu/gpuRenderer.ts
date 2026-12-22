@@ -45,12 +45,17 @@ import { GpuTerrain } from './gpuTerrain';
 import { GpuTracks } from './gpuTracks';
 import type { Tracks } from '../vfx/tracks';
 import { GpuTileBlocks } from './gpuTileBlocks';
-import { camBasis, compileAhead, compilesDone, viewProj } from './glUtil';
+import { camBasis, viewProj } from './glUtil';
+import type { GpuCard } from './gpuCard';
+import { following, programReady, programsBuilt } from './gpuPrograms';
 import type { Ripples } from './gpuWater';
 
 const NEAR = 0.3;
 const ORIGIN = { x: 0, y: 0, z: 0 } as const;
 const FAR = 60000;
+
+/** Seconds in which what follows the first picture (sun rays, glow, reflections) comes in. */
+const GROW = 1.5;
 
 /** No wind, where the air is still. */
 const STILL = { x: 0, y: 0 } as const;
@@ -101,8 +106,29 @@ interface TimerExt {
   GPU_DISJOINT_EXT: number;
 }
 
+/** A pass the first picture can do without: skipped until its programs are built, then grown in. */
+class Follower<T> {
+  readonly pass: T;
+  private readonly programs: readonly WebGLProgram[];
+  private since: number | null = null;
+
+  constructor(private readonly gl: WebGL2RenderingContext, make: () => T) {
+    ({ pass: this.pass, programs: this.programs } = following(gl, make));
+  }
+
+  /** 0 (not ready: do not draw it) .. 1 at `time` (s). */
+  grown(time: number): number {
+    if (this.since === null) {
+      if (!this.programs.every((p) => programReady(this.gl, p))) return 0;
+      this.since = time;
+    }
+    return Math.max(0.001, Math.min(1, (time - this.since) / GROW));
+  }
+}
+
 export class GpuRenderer {
-  private readonly canvas = document.createElement('canvas');
+  private readonly canvas: HTMLCanvasElement;
+  private readonly host: HTMLCanvasElement;
   private readonly gl: WebGL2RenderingContext;
   private readonly terrain: GpuTerrain;
   private readonly structures: GpuStructures;
@@ -123,13 +149,14 @@ export class GpuRenderer {
   private readonly overlay: GpuOverlay;
   private readonly sky: GpuSky;
   private readonly clouds: GpuClouds;
-  private readonly surfaceFog: GpuSurfaceFog;
-  private readonly rays: GpuGodRays;
+  private readonly surfaceFog: Follower<GpuSurfaceFog>;
+  private readonly rays: Follower<GpuGodRays>;
   private readonly air: GpuAir;
-  private readonly speedLines: GpuSpeedLines;
-  private readonly miniMap: GpuMiniMap;
+  private readonly speedLines: Follower<GpuSpeedLines>;
+  private readonly miniMap: Follower<GpuMiniMap>;
   private readonly post: GpuPost;
-  private readonly bloom: GpuBloom;
+  private readonly bloom: Follower<GpuBloom>;
+  private reflectSince: number | null = null;
   private readonly timer: TimerExt | null;
   private query: WebGLQuery | null = null;
   private frames = 0;
@@ -137,13 +164,13 @@ export class GpuRenderer {
   /** GPU time of a frame in ms (0 when the browser cannot measure it). */
   gpuMs = 0;
 
-  constructor(private readonly host: HTMLCanvasElement, lod: TerrainLod, private readonly sampler: WorldSampler, tiles: ReadonlyTiles, quality: LightQuality, jobs: JobPool) {
-    this.canvas.style.cssText = 'position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none';
-    const gl = this.canvas.getContext('webgl2', { antialias: false, alpha: false });
-    if (!gl) throw new Error('WebGL2 not available');
-    this.gl = gl;
-    // Every pass's shaders build side by side while the menu stays live; `ready` says when they are done.
-    compileAhead(gl);
+  constructor(private readonly card: GpuCard, lod: TerrainLod, private readonly sampler: WorldSampler, tiles: ReadonlyTiles, quality: LightQuality, jobs: JobPool) {
+    // Every pass's shaders build side by side while the menu stays live; `built` says how far they are. Nothing in a
+    // constructor may ask a program anything (places, uniforms): that waits until it is built.
+    const gl = (this.gl = card.open());
+    this.canvas = card.canvas;
+    this.host = card.host;
+    const later = <T>(make: () => T): Follower<T> => new Follower(gl, make);
     const surf = makeSurfaceAtlas(gl);
     this.light = new GpuLight(gl);
     this.reflect = new GpuReflect(gl);
@@ -163,32 +190,40 @@ export class GpuRenderer {
     this.overlay = new GpuOverlay(gl);
     this.sky = new GpuSky(gl);
     this.clouds = new GpuClouds(gl);
-    this.surfaceFog = new GpuSurfaceFog(gl, this.clouds);
-    this.terrain.air = this.surfaceFog;
+    this.surfaceFog = later(() => new GpuSurfaceFog(gl, this.clouds));
+    this.terrain.air = this.surfaceFog.pass;
     this.clouds.map.useJobs(jobs, () => sampler.source?.()?.seed ?? null);
     this.farShade.setClouds(this.clouds.map);
-    this.rays = new GpuGodRays(gl);
+    this.rays = later(() => new GpuGodRays(gl));
     this.air = new GpuAir(gl);
-    this.speedLines = new GpuSpeedLines(gl);
-    this.miniMap = new GpuMiniMap(gl, this.terrain);
-    this.miniMap.setClouds(this.clouds.map);
     this.post = new GpuPost(gl);
-    this.bloom = new GpuBloom(gl);
+    this.bloom = later(() => new GpuBloom(gl));
     this.light.program(quality);
-    if (quality.reflections !== 'off') this.reflect.warm(quality.reflections === 'traced');
+    if (quality.reflections !== 'off') following(gl, () => this.reflect.warm(quality.reflections === 'traced'));
+    this.speedLines = later(() => new GpuSpeedLines(gl));
+    this.miniMap = later(() => new GpuMiniMap(gl, this.terrain));
+    this.miniMap.pass.setClouds(this.clouds.map);
     this.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as TimerExt | null;
-    host.insertAdjacentElement('afterend', this.canvas);
-    host.style.opacity = '0';
   }
 
   /** Names over the map's marks, placed on screen this frame. */
   get mapLabels(): readonly MiniLabel[] {
-    return this.miniMap.labels;
+    return this.miniMap.pass.labels;
   }
 
-  /** True once the shaders are built (a broken one throws). */
-  ready(): boolean {
-    return compilesDone(this.gl);
+  /** How many of the shaders a picture needs are built (a broken one throws); drawing waits for all of them. */
+  built(): { done: number; total: number } {
+    return programsBuilt(this.gl);
+  }
+
+  /** Readies the land round the eye while the shaders still build. */
+  prepare(x: number, y: number): void {
+    this.terrain.update(x, y);
+  }
+
+  /** The land and buildings near the eye are all there. */
+  get settled(): boolean {
+    return this.terrain.settled && this.structures.settled;
   }
 
   /** A lightning strike at (x, y), drawn as a bolt from its cloud. */
@@ -202,9 +237,7 @@ export class GpuRenderer {
   }
 
   dispose(): void {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
-    this.canvas.remove();
-    this.host.style.opacity = '';
+    this.card.clear();
   }
 
   private fit(): void {
@@ -239,7 +272,8 @@ export class GpuRenderer {
     this.solid.update(f.eye, f.tiles, f.volume, f.frames);
     // The air and its cloud shadows are built before the light pass reads them.
     this.clouds.prepare(f.eye, f.env, f.weather, f.time, { tiles: f.tiles, burning: f.burning, volume: f.volume });
-    this.surfaceFog.step(f.time, f.realm, f.env, f.weather, f.eye, this.solid, this.clouds, f.fogStirs, f.tiles);
+    const fog = this.surfaceFog.grown(f.time) > 0;
+    if (fog) this.surfaceFog.pass.step(f.time, f.realm, f.env, f.weather, f.eye, this.solid, this.clouds, f.fogStirs, f.tiles);
     this.post.begin(w, h);
     this.sky.draw(cam, f.eye, f.env, f.time);
     this.post.surfaces(true);
@@ -258,20 +292,22 @@ export class GpuRenderer {
     const s = this.post.surfaceTextures;
     this.light.draw(cam, f.eye, f.env, f.light, s.alb, s.nrm, this.post.depthTexture, this.post.litTarget, this.solid, this.casters, this.farShade, w, h, NEAR, FAR, f.time);
     // Shiny surfaces (wet, ice, polished stuff) mirror the lit scene: from the screen or by a ray through the solid field.
-    if (f.light.reflections !== 'off') this.reflect.draw(f.light.reflections === 'traced', cam, vp, f.eye, f.env, s.alb, s.nrm, this.post.depthTexture, this.post.sceneTarget, this.post.litTarget, this.solid, this.casters, w, h, NEAR, FAR);
+    const mirror = f.light.reflections === 'off' ? null : this.reflect.kind(f.light.reflections === 'traced');
+    if (mirror !== null) this.reflect.draw(mirror, Math.min(1, (f.time - (this.reflectSince ??= f.time)) / GROW), cam, vp, f.eye, f.env, s.alb, s.nrm, this.post.depthTexture, this.post.sceneTarget, this.post.litTarget, this.solid, this.casters, w, h, NEAR, FAR);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.post.sceneTarget);
     gl.viewport(0, 0, w, h);
     this.farLights.draw(vp, cam, f.eye, f.env, h, f.lightmap.far, f.lightmap.farCount);
     this.clouds.draw(cam, f.eye, f.env, f.weather, w, h, this.post.depthTexture, this.post.litTarget, this.post.sceneTarget, NEAR, FAR, f.time);
-    this.rays.draw(cam, f.env, w, h, this.post.depthTexture, this.clouds.cover, this.post.sceneTarget, { eye: f.eye, solid: this.solid, casters: this.casters, farShade: this.farShade, near: NEAR, far: FAR, amount: f.post.fx.shafts });
+    const rays = this.rays.grown(f.time);
+    if (rays > 0) this.rays.pass.draw(cam, f.env, w, h, this.post.depthTexture, this.clouds.cover, this.post.sceneTarget, { eye: f.eye, solid: this.solid, casters: this.casters, farShade: this.farShade, near: NEAR, far: FAR, amount: f.post.fx.shafts, grown: rays });
     gl.viewport(0, 0, w, h);
     const vp0 = viewProj(ORIGIN, cam, NEAR, FAR);
-    this.surfaceFog.draw(vp0, f.eye, f.env, f.time, this.solid, this.light, f.post.fx.pixelFog, f.ripples);
+    if (fog) this.surfaceFog.pass.draw(vp0, f.eye, f.env, f.time, this.solid, this.light, f.post.fx.pixelFog, f.ripples);
     if (this.frames % 30 === 1) this.biomeAir = CONTENT.biomes[this.sampler.sample(f.eye.x, f.eye.y, 1).biome]?.air;
     const air = CONTENT.realms[f.realm]?.air ?? this.biomeAir;
     this.air.draw(vp, f.eye, air, f.time, 0.35 + 0.65 * f.env.day, f.env.open ? f.weather.wind : STILL);
-    this.speedLines.draw(vp, f.eye, f.time, 0.35 + 0.65 * f.env.day);
-    this.miniMap.draw(vp0, f.eye, f.env, f.miniMap, f.time);
+    if (this.speedLines.grown(f.time) > 0) this.speedLines.pass.draw(vp, f.eye, f.time, 0.35 + 0.65 * f.env.day);
+    if (this.miniMap.grown(f.time) > 0) this.miniMap.pass.draw(vp0, f.eye, f.env, f.miniMap, f.time);
     this.motes.drawShine(vp, cam, f.env, h, f.motes);
     this.fx.drawRain(f.env, w, h, f.windSide, f.time);
     const hand = this.overlay.begin(w, h);
@@ -280,11 +316,13 @@ export class GpuRenderer {
       this.overlay.draw();
     }
     // Screen effects: the glow of the brightest pixels, and the sun's place for the lens flare.
-    const bloom = f.post.fx.bloom > 0 ? this.bloom.run(this.post.colourTexture, w, h, f.post.fx.tonemap === 'off' ? 1 : 8) : null;
+    const glow = f.post.fx.bloom > 0 ? this.bloom.grown(f.time) : 0;
+    const bloom = glow > 0 ? this.bloom.pass.run(this.post.colourTexture, w, h, f.post.fx.tonemap === 'off' ? 1 : 8) : null;
     const sun = sunOnScreen(cam, f.env);
     const edge = 1 - Math.max(0, Math.min(1, (Math.max(Math.abs(sun.sx), Math.abs(sun.sy)) - 1) / 0.3));
     const e = f.env;
-    this.post.finish(f.post, { bloom, clouds: this.clouds.cover, sun: [sun.sx * 0.5 + 0.5, sun.sy * 0.5 + 0.5, sun.seen * edge], sunCol: [e.sunR, e.sunG, e.sunB], time: f.time, warps: f.airWarps, vp });
+    const look = glow > 0 && glow < 1 ? { ...f.post, fx: { ...f.post.fx, bloom: f.post.fx.bloom * glow } } : f.post;
+    this.post.finish(look, { bloom, clouds: this.clouds.cover, sun: [sun.sx * 0.5 + 0.5, sun.sy * 0.5 + 0.5, sun.seen * edge], sunCol: [e.sunR, e.sunG, e.sunB], time: f.time, warps: f.airWarps, vp });
     if (timing && this.timer && this.query) gl.endQuery(this.timer.TIME_ELAPSED_EXT);
   }
 

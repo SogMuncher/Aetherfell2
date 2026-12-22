@@ -12,6 +12,7 @@ import type { PointLight } from '../lighting';
 import type { Env } from '../lighting';
 import type { CamBasis } from './glUtil';
 import { compile, loc, makeTexture } from './glUtil';
+import { programReady } from './gpuPrograms';
 import type { GpuSolid } from './gpuSolid';
 import type { GpuCasters } from './gpuCasters';
 import type { GpuFarShade } from './gpuFarShade';
@@ -21,8 +22,8 @@ import { BINS, GPU_LIGHT, K, LIGHT_VS, lightFs, type LightQuality } from './gpuL
 export { GPU_LIGHT, LIGHT_DEFAULT, LIGHT_LIST, type LightQuality } from './gpuLightShader';
 
 export class GpuLight {
-  /** One program per mix of settings, built when first chosen. */
-  private readonly progs = new Map<string, WebGLProgram>();
+  /** What is drawn with: the chosen settings' program once it is built, the one before until then. */
+  private using: { prog: WebGLProgram; q: LightQuality } | null = null;
   private readonly spread: GpuLightSpread;
   private readonly vao: WebGLVertexArrayObject;
   private readonly tex: WebGLTexture;
@@ -80,21 +81,19 @@ export class GpuLight {
   }
 
   /** The program for these settings, built when first chosen (the renderer asks ahead for the chosen one). */
-  program(q: LightQuality): WebGLProgram {
-    const key = `${q.scale}|${q.sun}|${q.sky}|${q.ao}|${q.lampShadows}`;
-    let p = this.progs.get(key);
-    if (!p) {
-      p = compile(this.gl, LIGHT_VS, lightFs(q));
-      this.progs.set(key, p);
-    }
-    return p;
+  program(quality: LightQuality): { prog: WebGLProgram; q: LightQuality } {
+    const q = { ...quality, scale: [1, 2, 4].includes(quality.scale) ? quality.scale : 1, sun: Math.max(0, Math.min(2, quality.sun)), ao: Math.max(0, Math.min(8, Math.round(quality.ao))) };
+    const u = this.using;
+    if (u && u.q.scale === q.scale && u.q.sun === q.sun && u.q.sky === q.sky && u.q.ao === q.ao && u.q.lampShadows === q.lampShadows) return u;
+    const prog = compile(this.gl, LIGHT_VS, lightFs(q));
+    if (u && !programReady(this.gl, prog)) return u;
+    return (this.using = { prog, q });
   }
 
   /** Adds every pixel's light to the scene colour in `target` (a colour target without depth). */
   draw(cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, quality: LightQuality, alb: WebGLTexture, nrm: WebGLTexture, depth: WebGLTexture, target: WebGLFramebuffer, solid: GpuSolid, casters: GpuCasters, farShade: GpuFarShade, w: number, h: number, near: number, far: number, time: number): void {
     const gl = this.gl;
-    const q = { ...quality, scale: [1, 2, 4].includes(quality.scale) ? quality.scale : 1, sun: Math.max(0, Math.min(2, quality.sun)), ao: Math.max(0, Math.min(8, Math.round(quality.ao))) };
-    const p = this.program(q);
+    const { prog: p, q } = this.program(quality);
     gl.useProgram(p);
     gl.bindVertexArray(this.vao);
     gl.disable(gl.DEPTH_TEST);
@@ -142,7 +141,7 @@ export class GpuLight {
     gl.uniform1f(loc(gl, p, 'uFogDist'), env.fogDist);
     gl.uniform1f(loc(gl, p, 'uBolt'), env.open ? boltShare(env.flash) : 0);
     gl.uniform1f(loc(gl, p, 'uCTime'), time % 3600);
-    gl.uniform1i(loc(gl, p, 'uCount'), Math.max(1, Math.min(GPU_LIGHT.maxPerPixel, q.lights)));
+    gl.uniform1i(loc(gl, p, 'uCount'), Math.max(1, Math.min(GPU_LIGHT.maxPerPixel, quality.lights)));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (q.scale > 1) {
       gl.viewport(0, 0, w, h);

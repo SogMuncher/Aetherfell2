@@ -1,6 +1,7 @@
 // Reflections: shiny surfaces (shine from surface and matter-state data, written beside each pixel's normal) mirror the lit scene.
 import type { Env } from '../lighting';
 import type { CamBasis } from './glUtil';
+import { programReady } from './gpuPrograms';
 import { compile, loc, makeTexture } from './glUtil';
 import { sceneFormat } from './gpuPost';
 import { SOLID_SHADER, SOLID_UNIFORMS } from './gpuSolid';
@@ -61,6 +62,7 @@ bool onScreen(vec3 q, out ivec2 sp, out float w, out float edge){
   vec2 uv = c.xy / w * 0.5 + 0.5; if (any(lessThan(uv, vec2(0.0))) || any(greaterThanEqual(uv, vec2(1.0)))) return false;
   sp = ivec2(uv * uSize); vec2 e = min(uv, 1.0 - uv) / ${GPU_REFLECT.edge.toFixed(2)}; edge = clamp(min(e.x, e.y), 0.0, 1.0); return true;
 }
+uniform float uAmount;
 void main(){
   ivec2 px = ivec2(gl_FragCoord.xy);
   vec4 nr = texelFetch(uNrm, px, 0); vec4 al = texelFetch(uAlb, px, 0);
@@ -124,7 +126,7 @@ void main(){
   glint *= clamp((dot(lt - uAmb, vec3(0.33))) / sunLum, 0.0, 1.0);
   if (glint > 0.004) { col += uSun * glint * ${GPU_REFLECT.glintGain.toFixed(1)}; k = max(k, min(1.0, glint * nr.a * 4.0)); }
   if (k <= 0.0) discard;
-  o = vec4(col, k);
+  o = vec4(col, k * uAmount);
 }`;
 
 export class GpuReflect {
@@ -141,13 +143,20 @@ export class GpuReflect {
     this.copy = makeTexture(gl, gl.RGBA8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE);
   }
 
-  /** Copies the lit scene, then blends each shiny pixel's reflection over it in `target` (the scene colour without depth). */
-  /** The program for this kind of reflection, built when first wanted (the renderer asks ahead for the chosen one). */
+  /** Asks for this kind of reflection's program (the renderer asks ahead for the chosen one). */
   warm(traced: boolean): WebGLProgram {
     return (this.progs[traced ? 1 : 0] ??= compile(this.gl, VS, fs(traced)));
   }
 
-  draw(traced: boolean, cam: CamBasis, vp: Float32Array, eye: { x: number; y: number; z: number }, env: Env, alb: WebGLTexture, nrm: WebGLTexture, depth: WebGLTexture, scene: WebGLFramebuffer, target: WebGLFramebuffer, solid: GpuSolid, casters: GpuCasters, w: number, h: number, near: number, far: number): void {
+  /** The kind to draw now: the chosen one once it is built, until then the other if that is; null while neither is. */
+  kind(traced: boolean): boolean | null {
+    if (programReady(this.gl, this.warm(traced))) return traced;
+    const other = this.progs[traced ? 0 : 1];
+    return other && programReady(this.gl, other) ? !traced : null;
+  }
+
+  /** Copies the lit scene, then blends each shiny pixel's reflection over it in `target` (the scene colour without depth), `amount` of it. */
+  draw(traced: boolean, amount: number, cam: CamBasis, vp: Float32Array, eye: { x: number; y: number; z: number }, env: Env, alb: WebGLTexture, nrm: WebGLTexture, depth: WebGLTexture, scene: WebGLFramebuffer, target: WebGLFramebuffer, solid: GpuSolid, casters: GpuCasters, w: number, h: number, near: number, far: number): void {
     const gl = this.gl;
     if (w !== this.w || h !== this.h) {
       this.w = w;
@@ -192,6 +201,7 @@ export class GpuReflect {
     gl.uniformMatrix4fv(loc(gl, p, 'uVP'), false, vp);
     gl.uniform2f(loc(gl, p, 'uTan'), cam.tanY * cam.aspect, cam.tanY);
     gl.uniform2f(loc(gl, p, 'uSize'), w, h);
+    gl.uniform1f(loc(gl, p, 'uAmount'), amount);
     gl.uniform1f(loc(gl, p, 'uNear'), near);
     gl.uniform1f(loc(gl, p, 'uFar'), far);
     gl.uniform1f(loc(gl, p, 'uOpen'), env.open ? 1 : 0);
