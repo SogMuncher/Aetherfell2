@@ -1,4 +1,5 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
+import { dropBag } from '../quests';
 import { GROUND_Z, unpackSpot } from '../../types';
 import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
 import { climbChain } from './climbing';
@@ -193,8 +194,7 @@ function wake(ctx: SimContext, e: Entity): void {
   const p = e.player;
   if (!p) return;
   // Like any body that falls, the bag stays where you fell (a friend's revive keeps it).
-  const bag = e.actor?.inventory.splice(0) ?? [];
-  if (bag.length) ctx.spawn(ctx.content.rules.items.fallenBag, e.pos.x, e.pos.y, { z: e.z, prevZ: e.z, stored: bag });
+  dropBag(ctx, e);
   // Your waking spot by the road is on the surface: in a realm a wipe carries you out of (the underworld), you come
   // to beside a friend still on their feet instead (if none were, the party wipe has already taken you all up).
   const friend = ctx.content.realms[ctx.state.realm]?.wipe !== undefined ? standingFriend(ctx, e) : undefined;

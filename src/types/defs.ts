@@ -1,7 +1,8 @@
 // Content type + re-exports of defs/*
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
 import type { CrewPostDef } from './crew';
-import type { EventQuestDef, PlaceEventDef } from './places';
+import type { PlaceEventDef } from './places';
+import type { GuildDef, QuestDef } from './defs/quests';
 import type { GroupDef, JourneyDef } from './groups';
 import type { BrainDef, HabitatDef, LootDef } from './defs/brains';
 import type { BrainId, FactionId, ItemId, LootId, MaterialId, RealmId, RoleId, RuneId, SiteId, StatusId, ThingId } from './defs/ids';
@@ -33,7 +34,8 @@ export type { Delivery, DeliveryType, SpellDef, MoteLook, SpellLook, SpellPart, 
 export type { BehaviourDef, BehaviourKind, BrainDef, SenseDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';
 export type { RaidDef } from './defs/raids';
 export type { SiteLayoutDef, CompassSide, DistrictDef, DistrictRiver, Landmark, GroundDef, CityLayout, WardDef, NameStyle, SiteDef, StreetStyle, VillageStyle } from './defs/sites';
-export type { QuestTemplate, QuestWords, TradeDef, RoleDef, FactionDef, DayPart, Routine, TalkDef } from './defs/social';
+export type { QuestDef, QuestGoal, GuildDef } from './defs/quests';
+export type { TradeDef, RoleDef, FactionDef, DayPart, Routine, TalkDef } from './defs/social';
 export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/speech';
 export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/handling';
 export type { LinkedDoorDef, ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
@@ -76,8 +78,10 @@ export interface Content {
   journeys: Readonly<Record<string, JourneyDef>>;
   /** What each kind of event does to a place's record (content/places.ts). */
   places: Readonly<Record<string, PlaceEventDef>>;
-  /** Quests made from what befell a place (sim/places). */
-  eventQuests: Readonly<Record<string, EventQuestDef>>;
+  /** Jobs folk put to travellers, standing or made from what befell a place (content/quests.ts, sim/quests.ts). */
+  quests: Readonly<Record<string, QuestDef>>;
+  /** Bodies of folk a traveller can join and rise in (content/guilds.ts). */
+  guilds: Readonly<Record<string, GuildDef>>;
   factions: Readonly<Record<FactionId, FactionDef>>;
   loot: Readonly<Record<LootId, LootDef>>;
   habitats: readonly HabitatDef[];

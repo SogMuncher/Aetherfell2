@@ -105,6 +105,7 @@ export const LAYOUT_CSS = `
 #ui .compass span { position: absolute; top: 5px; transform: translateX(-50%); font-size: 12px; white-space: nowrap; }
 #ui .compass .cardinal { color: var(--gold); font-weight: bold; }
 #ui .compass .loc { color: var(--place); font-size: 10px; top: 4px; }
+#ui .compass .quest { color: var(--gold); font-size: 10px; top: 4px; }
 #ui .compass .friend { color: var(--friend); }
 #ui .compass .needle { left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: linear-gradient(var(--gold), var(--brass)); position: absolute; }
 #ui .compass .tick { color: var(--dim); }

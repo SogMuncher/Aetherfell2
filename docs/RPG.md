@@ -124,7 +124,7 @@
   (`Errand.band`: lead, slot, size), walk in file behind the leader, share the danger and stay as long. Each brings home a
   story (`ErrandDef.story`, a News on themselves; `lost` for a companion who did not come back), told first-person
   (`talk.gossip.mine`) and retold by others.
-- `social/`: dialogue, trade, quests from `content/roles.ts` templates (a job lists several; each person gets one by place and seat via `pickWeighted`, by `weight` and `sites`, kept as `quest.template`). `topics.ts`: Daggerfall-style menus "Where is..."
+- `social/`: dialogue, trade, quests (`questTalk.ts`, rows of `content/quests.ts`), joining guilds (`guildTalk.ts`). `topics.ts`: Daggerfall-style menus "Where is..."
   (places = `Location.landmarks`, people = where `hauntNow` says they are) and "Tell me about..." (rumours, `RoleDef.about`);
   all words in `content/talk.ts`. "Tell me about..." also asks about themselves (their keenest like, a pressing need),
   what they need, what they make of you or of someone in town (their feeling + news they know of them), or to pass the
@@ -198,12 +198,22 @@
   memory, a day at a time): yields in, makers' `trade.make` recipes (a baker's grain to bread) up to `keep` a day for what is short, `eat` a day, racks filled.
   Notes move goods and silver in the stores themselves (asleep too): errand finds and trade goods in, raids `take` a share.
   Prices (`social/trade.ts`) times `scarcity` over the stores standing now. Robbing a store is a `took` like any. Check: `goodsSmoke.ts`.
-- Event quests (`sim/places/placeQuests.ts`, rows in `content/eventQuests.ts`, `rules.places.quests`): at upkeep a place
-  whose folk are about turns its newest fresh unasked log event (raided, hungry, lost...) into one quest at a time
-  (`PlaceBook.quest`), given by the first folk whose job a row names; reward set aside from the purse. Kinds: cull
-  (rout the raiders: `foe`, `n` kept on the event), fetch of an item or a kind (`food`; handed goods go to the store),
-  find (reach `at` in `realm`). Done, lost or untaken for `stale` days: dropped from `state.quests`. Talk in
-  `social/questTalk.ts` (options carry the quest id). Check: `eventQuestSmoke.ts`.
+- Quests are one table (`content/quests.ts`, `QuestDef`) read by one set of goal checks (`sim/quests.ts`: cull, fetch,
+  explore, find, escort; `Quest.job` names the row). At upkeep (`sim/places/placeQuests.ts`, `rules.places.quests`) a place
+  with folk about keeps up to `open` quests (`PlaceBook.quests`): its newest fresh unasked log event a row's `on` takes up
+  first, else a standing job from one of its folk whose turn has come (`PlaceBook.asked`, every `every` days, sooner by the
+  party's best standing there), only while the world shows the need: a cull's creature alive within `near` m of the place
+  (kills count only there), a fetch's goods short in the store (all fetched goods go to the store), an explore's place
+  unfound. Pay from the purse: reward + `each` a head (by foe hp) or portion, x (1 + `liked` x standing). Untaken for `stale`
+  days or done: dropped. The journal row names the giver's place and the where-words; the compass marks each active
+  quest's spot (find) or the asking town, and `player.fell` (a fallen bag, `dropBag`) until that bag is emptied.
+  Rumours: a person keeps `npc.told` keys and tells each once (one journal line, practice only for new answers).
+  Checks: `eventQuestSmoke.ts`, `jobSmoke.ts`.
+- Guilds (`content/guilds.ts`, `sim/guilds.ts`): its members are the folk of its `roles`; one takes you in (talk option)
+  at `join.standing` in their place for `join.fee` (into the store). `player.guilds[id]` points: jobs done for a member
+  add `per` x reward/10, judged deeds in `against` take off (below 0: thrown out); ranks by `at`. Rank is felt as
+  `regard` per rank with its members (prices, tone, hiring), a greeting by title, members-only rows (`QuestDef.guild/rank`),
+  and `pardon` of a fine per rank. The journal lists your ranks. Check: `jobSmoke.ts`.
 - Ground bands (raiders, caravans, pilgrims, troupes of players, road patrols) are travelling groups (REALMS.md, `content/groups.ts`). A place raid near a traveller
   needs a group of its member kind with a `raid` journey within `rules.groups.raid.reach`; one bound there and arrived
   raids at once (`hit`: once a stay); raiders carry `ai.raid.band`, deaths thin `size`. Places below a journey's `wary`

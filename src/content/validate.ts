@@ -201,11 +201,6 @@ export function validateContent(c: Content): string[] {
   for (const [id, r] of Object.entries(c.roles)) {
     const w = `role '${id}'`;
     for (const s of [...r.stock, ...(r.yields ?? [])]) need(!!itemDef(c, s.id), w, `item '${s.id}'`);
-    for (const q of r.quests ?? []) {
-      if (q.kind === 'cull') need(q.target in c.things, w, `thing '${q.target}'`);
-      if (q.kind === 'fetch') need(q.item in c.items, w, `item '${q.item}'`);
-      if (q.kind === 'explore') need(q.site in c.sites, w, `site '${q.site}'`);
-    }
     for (const f of r.trade?.favours ?? []) need(!!itemDef(c, f) || f in c.rules.items.durability, w, `favoured '${f}'`);
   }
   const ru = c.rules;
@@ -331,11 +326,23 @@ export function validateContent(c: Content): string[] {
     for (const s of t.sites ?? []) need(s in c.sites, w, `site '${s}'`);
     for (const p of t.prey ?? []) need(p in c.groups, w, `group '${p}'`);
   }
-  for (const [k, q] of Object.entries(c.eventQuests)) {
-    const w = `event quest '${k}'`;
-    for (const on of q.on) need(on in c.places, w, `place note '${on}'`);
+  for (const [k, q] of Object.entries(c.quests)) {
+    const w = `quest '${k}'`;
+    for (const on of q.on ?? []) need(on in c.places, w, `place note '${on}'`);
     for (const r of q.givers) need(r in c.roles, w, `role '${r}'`);
-    if (q.kind === 'fetch') need(!!q.item && (!!itemDef(c, q.item) || Object.values(c.items).some((i) => i.category === q.item)), w, `item or kind '${q.item}'`);
+    for (const s of q.sites ?? []) need(s in c.sites, w, `site '${s}'`);
+    if (q.guild) need(q.guild in c.guilds, w, `guild '${q.guild}'`);
+    const t = q.target;
+    if (q.goal === 'cull') need(t === undefined ? !!q.on : t in c.things, w, `thing '${t ?? '(an event foe)'}'`);
+    if (q.goal === 'fetch') need(!!t && (!!itemDef(c, t) || Object.values(c.items).some((i) => i.category === t)), w, `item or kind '${t}'`);
+    if (q.goal === 'explore') need(!!t && t in c.sites, w, `site '${t}'`);
+    if (q.goal === 'find' || q.goal === 'escort') need(!!q.on, w, 'an event to start it');
+  }
+  for (const [k, g] of Object.entries(c.guilds)) {
+    const w = `guild '${k}'`;
+    for (const r of g.roles) need(r in c.roles, w, `role '${r}'`);
+    for (const on of Object.keys(g.against)) need(on in c.places, w, `place note '${on}'`);
+    need(g.ranks[0]?.at === 0, w, 'a first rank at 0 points');
   }
   return out;
 }

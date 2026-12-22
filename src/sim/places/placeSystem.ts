@@ -1,4 +1,5 @@
 // Town records: applies what happened at the land's places (raids, deaths, the party's deeds) and keeps the records by the clock
+import { deedAgainst, pardonOf } from '../guilds';
 import type { Entity, Ledger, Location, PlaceBook, PlaceNote, SimContext, SimSystem } from '../../types';
 import { thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
@@ -56,7 +57,8 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   if (n.seat !== undefined && !b.empty.includes(n.seat)) b.empty.push(n.seat);
   if (def.buries && b.dead) b.dead = b.dead.filter((d) => d.name !== n.by);
   if (b.dead && !b.dead.length) delete b.dead;
-  if (def.wanted !== undefined && n.by !== undefined) owe(b, n.by, def.wanted ? (n.fine ?? 0) : 0);
+  if (def.wanted !== undefined && n.by !== undefined) owe(b, n.by, def.wanted ? Math.round((n.fine ?? 0) * (1 - pardonOf(ctx, n.by))) : 0);
+  if (def.wanted && n.by !== undefined) deedAgainst(ctx, n.what, n.by);
   if (def.bounty && n.by !== undefined) owe(b, n.by, def.bounty);
   if (n.goods?.length || def.take || def.coin || n.pay) moveGoods(ctx, n, def);
   if (!def.told) return;
@@ -98,7 +100,7 @@ function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void
   const k = state.entities.get(killer);
   const by = k?.player?.name ?? k?.npc?.name ?? (k ? aName(thingDef(content, k.def).name) : undefined);
   if (v.npc && v.faction === content.rules.factions.folk) {
-    if (!k?.player) state.queues.places.push(by === undefined ? { place: v.npc.locationId, what: 'killed' } : { place: v.npc.locationId, what: 'killed', by });
+    if (!k?.player) state.queues.places.push({ place: v.npc.locationId, what: 'killed', ...(by === undefined ? {} : { by }), ...(k && !k.npc ? { foe: k.def, n: 1 } : {}) });
     return;
   }
   if (v.ai?.band !== undefined && state.groups) fell(ctx, state.groups, v.ai.band, v.id);

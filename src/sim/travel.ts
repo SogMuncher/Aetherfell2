@@ -1,4 +1,5 @@
 // Moving the party between realms: travel through a way down or up, and a party wipe carrying them to the surface.
+import { dropBag } from './quests';
 import { CONTENT, isFollower } from '../content';
 import type { Departure, Entity, PassageRef, SimContext, TravelTicket } from '../types';
 import { interactionSystem } from './interaction';
@@ -23,8 +24,7 @@ export function checkWipe(ctx: SimContext): void {
   state.queues.travel.push({ to, x, y, by: party[0]?.id ?? 0, wiped: true });
   for (const e of party) {
     if (!e.player) continue;
-    const bag = e.actor?.inventory.splice(0) ?? [];
-    if (bag.length) ctx.spawn(ctx.content.rules.items.fallenBag, e.pos.x, e.pos.y, { z: e.z, prevZ: e.z, stored: bag });
+    dropBag(ctx, e);
     e.player.downed = 0;
     // Back on their feet whole: lost limbs grow back.
     delete e.severed;
