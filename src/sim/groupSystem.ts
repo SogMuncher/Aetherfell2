@@ -1,6 +1,8 @@
 // Every travelling group, sky or ground, each look: needs grow, legs go on by the clock far off, and the nearest are made real by their way near a traveller
 import type { Entity, Group, Groups, GroupWay, SimContext } from '../types';
-import { ticksPerHour } from '../content';
+import { fillText, ticksPerHour } from '../content';
+import { doneWith } from './rivals';
+import { climbOut, goHome, setOut } from './rivalKeep';
 import { arrive, choose, finish, groupAt, muster, newGroup, setOff } from './groupClock';
 
 /**
@@ -23,6 +25,15 @@ export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, Grou
   const land = content.realms[state.realm]?.ground === 'surface';
   if (!state.locations.length) return;
   const G = (state.groups ??= { list: [], next: 0 });
+  climbOut(ctx);
+  setOut(ctx);
+  G.list = G.list.filter((g) => {
+    if (!content.groups[g.kind]?.lone) return true;
+    if (g.lost) return false;
+    if (!doneWith(ctx, g)) return true;
+    goHome(ctx, g);
+    return false;
+  });
   muster(ctx, G);
   const players = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e && !e.dead);
   const grow = R.every / ticksPerHour(content);
@@ -39,6 +50,7 @@ export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, Grou
     const way = def ? ways[def.way] : undefined;
     if (!def || !way) continue;
     for (const [k, r] of Object.entries(def.needs)) g.needs[k] = Math.min(1, (g.needs[k] ?? 0) + r * grow);
+    if (land && g.camps?.length) coldCamps(ctx, g, players);
     if (g.live) {
       if (land && way.keep(ctx, g, players)) {
         live[def.way] = (live[def.way] ?? 0) + 1;
@@ -61,6 +73,21 @@ export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, Grou
     live[w] = (live[w] ?? 0) + 1;
     bodies += n;
   }
+}
+
+/** A camp it moved on from, near a traveller now: its cold ash is there, how long ago in the reading of it, and a paper left by it. */
+function coldCamps(ctx: SimContext, g: Group, players: readonly Entity[]): void {
+  const { state, content } = ctx;
+  const R = content.scores;
+  g.camps = g.camps?.filter((c) => {
+    if (!players.some((p) => Math.hypot(p.pos.x - c.x, p.pos.y - c.y) < (content.rules.groups.ways[content.groups[g.kind]?.way ?? '']?.show ?? 0)) || !ctx.tiles.loaded(c.x, c.y)) return true;
+    if (ctx.tiles.info(c.x, c.y).liquid) return false;
+    const days = Math.floor((state.tick - c.tick) / (24 * ticksPerHour(content)));
+    ctx.spawn(R.ash, c.x, c.y, { label: fillText(R.ashLabel, { when: content.talk.gossip.when[Math.min(2, days)] ?? '' }) });
+    ctx.spawn('looseItem', c.x + 0.9, c.y + 0.4, { item: { id: `${R.paper}#${g.id}`, count: 1 } });
+    return false;
+  });
+  if (!g.camps?.length) delete g.camps;
 }
 
 /** People a group puts about: its ship's company, or its members. */

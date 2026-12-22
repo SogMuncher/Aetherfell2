@@ -44,6 +44,7 @@ import { ERRANDS, NEEDS } from './needs';
 import { RUNES, RUNE_ORDER, STARTING_RUNES } from './runes';
 import { SITES } from './sites';
 import { NAME_STYLES } from './names';
+import { SCORES } from './scores';
 import { SKY } from './sky';
 import { SURFACE_FOG } from './surfaceFog';
 import { STATUSES } from './statuses';
@@ -142,6 +143,7 @@ export const CONTENT: Content = {
   barks: BARKS,
   barkRules: BARK_RULES,
   nameStyles: NAME_STYLES,
+  scores: SCORES,
   rules: RULES,
   making: MAKING,
   gear: GEAR,

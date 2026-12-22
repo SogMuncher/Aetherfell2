@@ -294,3 +294,11 @@ carries it (`groundWay.ts make`): raiders `orders`, caravans `waybill`. Check: `
 
 ## Checks
 `scripts/footingSmoke.ts`, `scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).
+- Old scores (`content/scores.ts`, `types/scores.ts`, `sim/scoreMarks.ts`, `sim/rivals.ts`, `sim/rivalKeep.ts`, `sim/social/scores.ts`, check `scoreSmoke`):
+  anyone who speaks and is maimed, beaten off, spared by, or lays low a traveller keeps a `Score` (`Entity.scores`) and gets a name (`called`). Out of sight
+  (ecology `despawn`, a band's `fold`, the deep once left) they become a `lone` travelling group holding that very entity (`Group.person`), with journeys lieLow, arm, askAfter, settle, drift.
+  They know only what a place's folk saw (`PlaceBook.seen`, asked for in `askAround`). Trail: place-log rows with `who/look/whom`, folk warning unasked (`warnOf`),
+  camps, `coldAsh` + `scrawl`, the journal's Old scores page (`player.rivals`, only what that traveller has learned).
+  They ready themselves (`rivalArms.ts`: silver and stuff out of the town's stores, arms against the harm in `ai.saw`, felt or watched from afar), can be sent the wrong way (`PlaceBook.cover`),
+  and are talked round face to face (`social/parley.ts`: they stand off first; give back, pay, duel, truce, join). Townsfolk wronged or unpaid hold scores too: `setOut` from sleep, `goHome` once it is settled.
+  HARD RULE: a deed changes only the person it was done to. No ranks, no recruiting, no revenge for another, and whoever is already against a traveller takes in nothing of what befell others.

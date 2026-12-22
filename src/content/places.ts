@@ -37,6 +37,15 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   show: { safety: 0.05, told: '{by} played the square {when}. Folk still hum the tunes.' },
   pilgrimsBack: { told: '{by} came back from their pilgrimage {when}, all of them. They say the road out there is quiet now.' },
   caravanTaken: { safety: -0.05, told: '{by} fell on a caravan out on the road {when}. Nobody is safe out there.' },
+  seenHere: { sees: true },
+  /** Someone with a score came through (sim/rivals.ts): {look} how they looked, {whom} the traveller it is about. */
+  askedAfter: { told: '{look} was here {when} asking after {whom}. Gave the name {by}, and did not say it kindly.' },
+  waitedFor: { safety: -0.03, told: '{look} made camp by the road {when} and watches who comes and goes. {by}, by name. Waiting on {whom}, they say.' },
+  passedBy: { told: '{look} came through {when}, name of {by}. Would not say where the scars came from.' },
+  armed: { told: '{look} worked here a while and had the smith make {got} {when}. Kept asking what holds against {fear}. {by}, that was, and it is {whom} they are after.' },
+  leftFor: { told: '{by} packed a bag {when} and walked out, swearing {whom} would pay for it.' },
+  cameHome: { safety: 0.02, told: '{by} came home {when}. Says it is over, and sleeps better.' },
+  foundDead: { told: '{look} was found dead out past the fields {when}. {by}, somebody said it was.' },
   bandBroken: { safety: 0.08, told: '{by} broke up a raider band out past the fields {when}.' },
   helped: { standing: 0.25, told: '{by} did us a good turn {when}.' },
 };

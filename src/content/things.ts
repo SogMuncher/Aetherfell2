@@ -164,6 +164,14 @@ export const THINGS: Record<ThingId, ThingDef> = {
     contact: { minMass: 1, cooldown: 12, reach: 0.55, radius: 0.5, effects: [{ type: 'heat', amount: 1 }, { type: 'damage', amount: 3, kind: 'fire' }] },
     sprite: 'campfire',
   },
+  /** Where someone camped and moved on (its label says how long ago). */
+  coldAsh: {
+    name: 'cold campfire',
+    body: { radius: 0.5, height: 0.15, mass: 300, solid: false, anchored: true },
+    material: 'stone',
+    use: { effects: [], text: 'The ash is cold. Whoever camped here has moved on.', cooldown: 0 },
+    sprite: 'coldAsh',
+  },
   fireTrap: {
     name: 'pressure plate',
     body: { radius: 0.5, height: 0.06, mass: 500, solid: false, anchored: true },

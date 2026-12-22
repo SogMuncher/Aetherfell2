@@ -29,7 +29,7 @@ import { craftSystem, skyWay } from './craft';
 import { groundWay, placeSystem } from './places';
 import { groupSystem } from './groupSystem';
 import { foresee } from './foresight';
-import { barkSystem, newsSystem, socialSystem } from './social';
+import { barkSystem, newsSystem, scoreSystem, socialSystem } from './social';
 import { statusSystem } from './statuses';
 import { pressTrails } from './trails';
 import { burnHeld } from './heldReact';
@@ -133,6 +133,7 @@ export class Simulation {
       (ctx) => groupSystem(ctx, GROUP_WAYS),
       socialSystem,
       newsSystem,
+      scoreSystem,
       placeSystem,
       barkSystem,
       turnSystem,

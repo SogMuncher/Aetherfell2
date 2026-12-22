@@ -126,7 +126,8 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
 
   routine(s, b) {
     const n = s.me.npc;
-    if (!n) return false;
+    // Someone out on a score of their own keeps no hours at home.
+    if (!n || s.me.ai.band !== undefined) return false;
     // At work on a recipe: stay at the bench until it is done.
     if (s.me.actor?.working) return go(s, 'idle', null);
     const { rng } = s.ctx;

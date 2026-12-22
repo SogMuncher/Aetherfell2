@@ -78,12 +78,13 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   if (def.wanted && n.by !== undefined) deedAgainst(ctx, n.what, n.by);
   if (def.bounty && n.by !== undefined) owe(b, n.by, def.bounty);
   if (n.goods?.length || def.take || def.coin || n.pay) moveGoods(ctx, n, def);
+  if (def.sees && n.by !== undefined && (b.cover?.[n.by]?.until ?? 0) <= state.tick) (b.seen ??= {})[n.by] = state.tick;
   if (!def.told) return;
   const day = state.weather.day;
   // The same thing by the same hand on the same day is one memory (a fight of many blows).
   if (b.log.some((e) => e.what === n.what && e.by === n.by && e.day === day)) return;
   // What a quest made of it needs: who raided and how many, where the lost were last.
-  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.at ? { at: n.at, realm: n.realm } : {}), ...(n.of === undefined ? {} : { of: n.of }) });
+  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.who === undefined ? {} : { who: n.who, look: n.look ?? '', whom: n.whom ?? '' }), ...(n.got === undefined ? {} : { got: n.got, fear: n.fear ?? '' }), ...(n.at ? { at: n.at, realm: n.realm } : {}), ...(n.of === undefined ? {} : { of: n.of }) });
   if (b.log.length > content.rules.places.log) b.log.shift();
 }
 
