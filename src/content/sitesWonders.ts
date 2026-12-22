@@ -6,7 +6,7 @@ import { tileCode } from './tiles';
 /** One wonder to a square this many regions (of 256 m) wide, and none this near (m) where the world begins. */
 const RARE = { of: 'wonder', every: 32, clear: 1400 };
 
-/** Their shapes are in wonders.ts; what their hearts do to the land round them is in sways.ts. */
+/** Their shapes are in wonders.ts; what their hearts do to the land round them is in thingsWonders.ts. */
 export const WONDER_SITES: Record<SiteId, SiteDef> = {
   greatTree: {
     chance: 0,

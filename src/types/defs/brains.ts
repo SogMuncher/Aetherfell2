@@ -259,6 +259,8 @@ export interface HabitatDef {
   /** How many hang around a traveller by day and night. */
   day: number;
   night: number;
+  /** Only in the land of this heart (a thing with `heart`), as many as it holds the spot; `taken`: in the land one was carried out of. */
+  held?: { by: ThingId; taken?: true };
   /** Group size range, by day and by night. */
   group: [number, number];
   nightGroup: [number, number];

@@ -62,6 +62,8 @@ export interface MassPlan {
   z0: number;
   z1: number;
   tiles: readonly (readonly [number, number])[];
+  /** Whether some of it lives by its heart (leaves, flesh), and goes when the heart does. */
+  living: boolean;
   /** Things that stand in it: what, where (their floor), and which way they face. */
   things: readonly { thing: string; x: number; y: number; z: number; angle: number }[];
 }
@@ -337,10 +339,11 @@ function work(def: MassDef, seed: number): MassPlan {
       if (!there(i + 1)) continue;
       const z = Math.round((w.z[0] + ((w.z[1] - w.z[0]) * (i + 0.2 + 0.6 * roll(9101 + n, i))) / w.count) * 2) / 2;
       const [x, y, a] = onLedge(need(ledges, w.ledge), z);
-      things.push({ thing: s.thing, x, y, z, angle: a + Math.PI / 2 });
+      const off = (s.aside ?? 0) * (need(ledges, w.ledge).inside ? 1 : -1);
+      things.push({ thing: s.thing, x: x + Math.cos(a) * off, y: y + Math.sin(a) * off, z, angle: a + Math.PI / 2 });
     }
   });
-  return { prims, z0: Math.floor(z0), z1: Math.ceil(z1) + 1, tiles: [...tiles.values()], things };
+  return { prims, z0: Math.floor(z0), z1: Math.ceil(z1) + 1, tiles: [...tiles.values()], living: prims.some((p) => p.live), things };
 }
 
 function walk(a: MassPoint, c: MassPoint, width: number, mat: number, live: boolean): Walk {

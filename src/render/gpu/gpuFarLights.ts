@@ -9,6 +9,7 @@
 import { FAR_LIGHT, type Env } from '../lighting';
 import { attrib, compile, loc } from './glUtil';
 import type { CamBasis } from './glUtil';
+import type { HeartView } from '../heartView';
 import type { GpuFarBuildings } from './gpuFarBuildings';
 import { formAttrs, pointForms, type FormAttr } from './gpuFarForms';
 import { GPU_STRUCT } from './gpuStructures';
@@ -19,7 +20,7 @@ import { GPU_STRUCT } from './gpuStructures';
 export const GPU_FAR_LIGHTS = { size: 0.6, push: 0.5, minPx: 1.5, strength: 0.55, day: 0.95, haze: 1.6, tall: 6 } as const;
 
 const COMMON = `
-uniform mat4 uVP; uniform vec3 uEye; uniform float uFpx, uFogDist, uK; uniform vec4 uBands; // near fade in, far fade out
+uniform mat4 uVP; uniform vec3 uEye; uniform float uFpx, uFogDist, uK, uClear; uniform vec4 uBands; // near fade in, far fade out
 flat out vec3 fCol;
 void glow(vec3 p, float reach, vec3 col, float w, float push, float clear){
   vec3 to = uEye - p; float d = length(to);
@@ -40,7 +41,7 @@ ${COMMON}
 void main(){
   float d = length(aA.xy - uEye.xy);
   float w = smoothstep(uBands.x, uBands.y, d) * (1.0 - smoothstep(uBands.z, uBands.w, d));
-  glow(aA.xyz, aA.w, aB.rgb, w, aA.w * ${GPU_FAR_LIGHTS.push.toFixed(2)}, ${GPU_FAR_LIGHTS.haze.toFixed(2)});
+  glow(aA.xyz, aA.w, aB.rgb, w, aA.w * ${GPU_FAR_LIGHTS.push.toFixed(2)}, uClear);
 }`;
 
 // A far building: x, y, fx, fy | floor z, wall top, roof peak, roof kind (+4 drawn whole) | lights, colour, reach.
@@ -107,9 +108,9 @@ export class GpuFarLights {
   }
 
   /** Draws the glows over the lit scene (depth tested, never written), `lights`/`count` from `LightMap.far`. */
-  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, h: number, lights: Float32Array, count: number): void {
+  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, h: number, lights: Float32Array, count: number, hearts?: HeartView): void {
     const k = GPU_FAR_LIGHTS.strength * (1 - GPU_FAR_LIGHTS.day * env.day);
-    if (k <= 0.01 || (count === 0 && this.forms.count === 0)) return;
+    if (k <= 0.01 || (count === 0 && this.forms.count === 0 && !hearts?.count)) return;
     const gl = this.gl;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); // screen: many glows stack softly, never into a white blot
@@ -124,12 +125,24 @@ export class GpuFarLights {
       gl.uniform1f(loc(gl, p, 'uK'), k);
       gl.uniform4f(loc(gl, p, 'uBands'), bands[0], bands[1], bands[2], bands[3]);
     };
-    if (count > 0) {
+    const points = (list: Float32Array, n: number, clear: number): void => {
+      if (n <= 0) return;
       set(this.lightProg);
+      gl.uniform1f(loc(gl, this.lightProg, 'uClear'), clear);
       gl.bindVertexArray(this.lightVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
-      gl.bufferData(gl.ARRAY_BUFFER, lights.subarray(0, count * FAR_LIGHT.stride), gl.DYNAMIC_DRAW);
-      gl.drawArraysInstanced(gl.POINTS, 0, 1, count);
+      gl.bufferData(gl.ARRAY_BUFFER, list.subarray(0, n * FAR_LIGHT.stride), gl.DYNAMIC_DRAW);
+      gl.drawArraysInstanced(gl.POINTS, 0, 1, n);
+    };
+    points(lights, count, GPU_FAR_LIGHTS.haze);
+    // A wonder's heart carried off is seen from as far as it was in its tower.
+    if (hearts?.count) {
+      const [out, off] = [bands[2], bands[3]];
+      bands[2] = 1e6;
+      bands[3] = 2e6;
+      points(hearts.glows, hearts.count, GPU_FAR_LIGHTS.tall);
+      bands[2] = out;
+      bands[3] = off;
     }
     if (this.forms.count > 0) {
       set(this.formProg);

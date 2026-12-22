@@ -5,6 +5,7 @@ import { PEOPLE } from './people';
 import { SKY_PEOPLE } from './crews';
 import { SHIP_THINGS } from './thingsShips';
 import { UNDER_THINGS } from './thingsUnder';
+import { WONDER_THINGS } from './thingsWonders';
 import { LOOSE_THINGS } from './thingsLoose';
 
 /**
@@ -213,5 +214,6 @@ export const THINGS: Record<ThingId, ThingDef> = {
     sprite: null,
   },
   ...UNDER_THINGS,
+  ...WONDER_THINGS,
   ...LOOSE_THINGS,
 };

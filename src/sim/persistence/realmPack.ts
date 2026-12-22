@@ -35,6 +35,7 @@ export interface RealmPack {
   ledger?: Ledger;
   herds?: SimState['herds'];
   laid?: SimState['laid'];
+  hearts?: SimState['hearts'];
   entities: Entity[];
   asleep: [number, Entity[]][];
   /** Every loaded piece of ground, in the order the world holds them; the untouched ones are regrown from the seed. */
@@ -53,7 +54,7 @@ export interface RealmPack {
 
 /** The active realm as plain data, sharing nothing with the live state (safe to keep while the realm runs on). */
 /** What the land's realm keeps beside its world: handed over, copied and saved with it, whoever runs it. A new such field of the state goes here. */
-export const LAND = ['groups', 'ledger', 'herds', 'laid'] as const;
+export const LAND = ['groups', 'ledger', 'herds', 'laid', 'hearts'] as const;
 type Land = Pick<SimState, (typeof LAND)[number]>;
 
 /** The land's records, for its own realm only (none for any other). */
@@ -177,6 +178,7 @@ export function stateFromPack(p: RealmPack, regen: Regen, makeVolume: () => Volu
     ...(isLedger(p.ledger) ? { ledger: p.ledger } : {}),
     ...(p.herds ? { herds: p.herds } : {}),
     ...(p.laid ? { laid: p.laid } : {}),
+    ...(p.hearts ? { hearts: p.hearts } : {}),
     queues: emptyQueues(),
   };
   if (p.catchUp !== undefined) state.catchUp = p.catchUp;

@@ -1,6 +1,7 @@
 import { addItem, packKey, type Entity, type Location, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
 import { composeName, cropRipe, fillText, hash3, thingDef } from '../../content';
+import { heartless } from '../hearts';
 import { tileCode } from '../../content/tiles';
 import { hauntSpot } from './haunts';
 import { featureRoll } from './siteKinds';
@@ -48,7 +49,7 @@ export function raise(ctx: SimContext, loc: Location, plan: readonly PlannedStru
     const plain = s.look ? { ...recipe, materials: { ...recipe.materials, ...s.look } } : recipe;
     // Fallen further where the place says so (the same building, as a ruin under the land).
     const def = ruin > (plain.decay ?? 0) ? { ...plain, decay: ruin } : plain;
-    const report = ctx.build(def, { x: s.x, y: s.y, rot: s.rot, size: [s.w, s.d], ground: (x, y) => ctx.tiles.ground(x, y), ...(s.mid ? { of: { ...s.mid, seed: s.seed }, z: Math.ceil(ctx.tiles.ground(s.mid.x, s.mid.y) - 0.05) } : {}) }, s.seed);
+    const report = ctx.build(def, { x: s.x, y: s.y, rot: s.rot, size: [s.w, s.d], ground: (x, y) => ctx.tiles.ground(x, y), ...(s.mid ? { of: { ...s.mid, seed: s.seed, spent: heartless(ctx.state, s.mid.x, s.mid.y) }, z: Math.ceil(ctx.tiles.ground(s.mid.x, s.mid.y) - 0.05) } : {}) }, s.seed);
     furnish(ctx, loc, report);
     if (def.passage) standWay(ctx, def, { id: s.id, x: s.x, y: s.y, rot: s.rot, w: s.w, d: s.d, seed: s.seed, z: report.floor, open: 'top' }, report, loc.id);
   }

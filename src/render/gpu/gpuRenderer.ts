@@ -41,6 +41,7 @@ import { makeSurfaceAtlas } from './gpuSurfaces';
 import { GpuStructures } from './gpuStructures';
 import { GpuFarLights } from './gpuFarLights';
 import { GpuFarBuildings } from './gpuFarBuildings';
+import type { HeartView } from '../heartView';
 import { GpuYear } from './gpuYear';
 import { GpuTerrain } from './gpuTerrain';
 import { GpuTracks } from './gpuTracks';
@@ -72,8 +73,8 @@ export interface GpuFrame {
   env: Env;
   weather: WeatherState;
   volume: ReadonlyVolume;
-  /** Wonders (by place key) whose heart was taken: drawn without what lived in them. */
-  spent?: ReadonlySet<number>;
+  /** What the wonders' hearts do to the view. */
+  hearts?: HeartView;
   /** Moving frames (airships) where they are drawn this frame (between ticks). */
   frames?: readonly VolumeFrame[];
   lightmap: LightMap;
@@ -272,7 +273,7 @@ export class GpuRenderer {
     }
     const cam = camBasis(f.yaw, f.pitch, f.fovDegrees, w / h, f.roll ?? 0);
     const vp = viewProj(f.eye, cam, NEAR, FAR);
-    this.year.update(f.weather, f.realm, this.sampler.source?.()?.seed ?? 0, f.eye.x, f.eye.y);
+    this.year.update(f.weather, f.realm, this.sampler.source?.()?.seed ?? 0, f.eye.x, f.eye.y, f.hearts);
     this.terrain.update(f.eye.x, f.eye.y);
     this.terrain.tracks?.upload(f.tracks);
     this.light.upload(f.lightmap.lights, f.eye.x, f.eye.y);
@@ -289,7 +290,7 @@ export class GpuRenderer {
     this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss);
     this.structures.scene = this.post.sceneTarget;
     this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames ?? [], f.moss);
-    this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume, f.spent ?? NONE);
+    this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume, f.hearts?.spent ?? NONE);
     this.hiz.capture(this.post.depthTexture, w, h, vp, f.eye, NEAR, FAR, this.post.sceneTarget);
     this.sprites.draw(vp, cam, f.eye, f.env, f.billboards, this.sway);
     this.motes.drawLit(vp, cam, f.env, h, f.motes);
@@ -303,7 +304,7 @@ export class GpuRenderer {
     if (mirror !== null) this.reflect.draw(mirror, Math.min(1, (f.time - (this.reflectSince ??= f.time)) / GROW), cam, vp, f.eye, f.env, s.alb, s.nrm, this.post.depthTexture, this.post.sceneTarget, this.post.litTarget, this.solid, this.casters, w, h, NEAR, FAR);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.post.sceneTarget);
     gl.viewport(0, 0, w, h);
-    this.farLights.draw(vp, cam, f.eye, f.env, h, f.lightmap.far, f.lightmap.farCount);
+    this.farLights.draw(vp, cam, f.eye, f.env, h, f.lightmap.far, f.lightmap.farCount, f.hearts);
     this.clouds.draw(cam, f.eye, f.env, f.weather, w, h, this.post.depthTexture, this.post.litTarget, this.post.sceneTarget, NEAR, FAR, f.time);
     const rays = this.rays.grown(f.time);
     if (rays > 0) this.rays.pass.draw(cam, f.env, w, h, this.post.depthTexture, this.clouds.cover, this.post.sceneTarget, { eye: f.eye, solid: this.solid, casters: this.casters, farShade: this.farShade, near: NEAR, far: FAR, amount: f.post.fx.shafts, grown: rays });

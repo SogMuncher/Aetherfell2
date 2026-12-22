@@ -14,9 +14,21 @@ const greatTree: MassDef = {
     // The crown's dome, then the hollow under it.
     { do: 'lump', at: [2, 3, 230], size: [37, 37, 20], shell: 3, rough: 0.17, tile: 'greatLeaves', live: true },
     { do: 'lump', at: [22, 3, 214], size: [22, 22, 14], shell: 3, rough: 0.17, tile: 'greatLeaves', live: true, copies: { n: 5, turn: 0.2 } },
-    { do: 'lump', at: [1, 3, 208], size: [6.5, 6.5, 6] },
+    { do: 'lump', at: [1, 3, 209], size: [6.5, 6.5, 6] },
+    { do: 'limb', tile: 'greatBark', path: [[1, 3, 199, 6], [1, 3, 204, 6.2]], square: true },
     { do: 'ledge', name: 'stair', round: 'trunk', z: [0.5, 204], width: 3.2, slope: 0.3, tile: 'greatBark', enters: 3, foot: 9 },
     { do: 'boughs', round: 'trunk', ledge: 'stair', count: 19, z: [88, 194], length: [76, 40], thick: [5.5, 3.2], rise: 0.17, walk: 3.4, tile: 'greatBark', leaf: { tile: 'greatLeaves', size: [17, 25], each: 5, shell: 3, rough: 0.18 } },
+  ],
+  spots: [
+    { thing: 'treeHeart', at: [1, 3, 204] },
+    { thing: 'heartChest', at: [-2.5, 5, 204] },
+    { thing: 'climberChest', along: { ledge: 'stair', z: [60, 180], count: 3 }, aside: 0.9 },
+    { thing: 'offeringUrn', along: { ledge: 'stair', z: [6, 60], count: 4 }, aside: 1.2, chance: 0.8 },
+    { thing: 'crow', along: { ledge: 'stair', z: [90, 196], count: 8 } },
+    { thing: 'finch', along: { ledge: 'stair', z: [90, 196], count: 6 } },
+    // Bandits live on the boughs: everything they could want comes to the foot of it.
+    { thing: 'raider', along: { ledge: 'stair', z: [92, 178], count: 5 }, chance: 0.8 },
+    { thing: 'hexer', along: { ledge: 'stair', z: [180, 194], count: 1 }, chance: 0.6 },
   ],
 };
 
@@ -46,6 +58,16 @@ const lampTower: MassDef = {
     { do: 'lump', at: [11, -8, 162], size: [6, 6, 9], rough: 0.3 },
     { do: 'lump', at: [-6, -10, 220], size: [5, 6, 7], rough: 0.3 },
     { do: 'ledge', name: 'stair', round: 'shaft', z: [0.5, 254], width: 3.6, slope: 0.3, inside: true, foot: 18, tile: 'greatStone' },
+  ],
+  spots: [
+    { thing: 'lampHeart', at: [0, 0, 255] },
+    { thing: 'heartChest', at: [8, 6, 254] },
+    { thing: 'climberChest', at: [17, 0, 127] },
+    { thing: 'climberChest', at: [-15.5, 0, 195] },
+    { thing: 'bonePile', along: { ledge: 'stair', z: [10, 244], count: 9 }, aside: 1.1, chance: 0.7 },
+    { thing: 'bat', along: { ledge: 'stair', z: [30, 240], count: 10 } },
+    // It is darkest under the lamp: what fled the light went in at the door.
+    { thing: 'paleHunter', along: { ledge: 'stair', z: [40, 236], count: 5 }, chance: 0.85 },
   ],
   beacons: [{ at: [0, 0, 262], lights: 16, reach: 40, color: [0.75, 0.95, 1] }],
 };
@@ -86,10 +108,24 @@ const titan: MassDef = {
     { do: 'limb', path: [[0, 16, 160, 2.4], [0, 32, 157, 4]], square: true },
     { do: 'limb', tile: 'oldBone', path: [[0, 2, 157, 11], [0, 4, 163, 12.5]], square: true },
     { do: 'ledge', name: 'stair', round: 'spine', z: [0.5, 163], width: 3, slope: 0.36, start: 0.75, foot: 9, tile: 'oldBone', enters: 3 },
+    // The heart hangs in the cage, off the spine, in what sinew is left.
+    { do: 'limb', tile: 'oldSinew', live: true, path: [[2, 0, 98.6, 0.9], [9, 1, 104, 0.6], [15, 0, 116, 0.8]], copies: { n: 6, turn: 1 / 6 } },
+    { do: 'limb', tile: 'oldSinew', live: true, path: [[2, 0, 98.6, 0.9], [8, 0, 90, 0.6], [15, 0, 78, 0.8]], copies: { n: 5, turn: 0.2 } },
+    { do: 'walk', path: [[0, -16.5, 99.5], [0, -3, 99], [0, 2, 99]], width: 3.6, tile: 'oldBone' },
     { do: 'walk', path: [[0, 2, 163], [7, 12, 164.5], [8.5, 24, 164.5]], width: 3.4, tile: 'oldBone' },
     { do: 'walk', path: [[0, 2, 163], [-7, 12, 164.5], [-8.5, 24, 164.5]], width: 3.4, tile: 'oldBone' },
   ],
-  beacons: [{ at: [8.5, 25, 168], lights: 4, reach: 14, color: [1, 0.22, 0.1] }, { at: [-8.5, 25, 168], lights: 4, reach: 14, color: [1, 0.22, 0.1] }],
+  spots: [
+    { thing: 'titanHeart', at: [0, 0, 99] },
+    { thing: 'heartChest', at: [0, -3, 163] },
+    { thing: 'climberChest', along: { ledge: 'stair', z: [40, 150], count: 2 }, aside: 0.8 },
+    { thing: 'bonePile', along: { ledge: 'stair', z: [20, 150], count: 5 }, aside: 1, chance: 0.7 },
+    { thing: 'crow', along: { ledge: 'stair', z: [20, 158], count: 14 } },
+    // Nothing else dares: what lives in the skull is as cold as it is.
+    { thing: 'paleHunter', at: [3, 6, 163.5] },
+    { thing: 'paleHunter', at: [-4, 5, 163.5] },
+  ],
+  beacons: [{ at: [0, 0, 102], lights: 14, reach: 34, color: [1, 0.2, 0.08] }, { at: [8.5, 25, 168], lights: 4, reach: 14, color: [1, 0.22, 0.1] }, { at: [-8.5, 25, 168], lights: 4, reach: 14, color: [1, 0.22, 0.1] }],
 };
 
 const wonder = (name: string, mass: MassDef, wall: string): StructureDef => ({ name, form: 'mass', width: [16, 16], depth: [16, 16], dwelling: false, materials: { wall: [wall], floor: [wall], roof: [wall] }, mass });

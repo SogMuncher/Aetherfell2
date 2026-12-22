@@ -166,7 +166,7 @@ export const RULES: RulesDef = {
   films: { every: 20, shares: 4, thin: 4, carry: 0.9, most: 0.4, spread: 0.06 },
   bleed: { perDamage: 0.12, most: 3 },
   current: { steep: [0.0002, 0.006], speed: 1.3, rush: [0.03, 0.2], rushSpeed: 3.5, grip: 50, spray: { tries: 240, reach: 24 }, bank: 3 },
-  sites: { fill: 180, keep: 280, stage: 360, gather: 70, warm: 1000 },
+  sites: { fill: 180, keep: 280, stage: 360, gather: 70, warm: 1000, hearts: 8000 },
   chunks: { keep: 7, ahead: 4, rows: 32, lead: 4 },
   riding: { trot: 0.55, gallop: 1, tire: 24, skill: 0.08, keep: 6, reach: 2.8, xp: 0.4, eye: 0.72 },
   hire: { base: 4, perLevel: 0.6, days: 3, regard: 0.4, most: 2, perCharisma: 3, unpaid: 2, sour: 0.15 },

@@ -8,6 +8,7 @@ export const WONDER_TILES: Record<string, TileEntry> = {
   greatStone: { name: 'black tower stone', floor: 'greatStone', wall: 'greatStone', material: 'stone', durability: 1400, breaksInto: 'rubble', far: [52, 54, 62], moss: 0.15 },
   oldBone: { name: 'titan bone', floor: 'oldBone', wall: 'oldBone', material: 'stone', durability: 700, breaksInto: 'rubble', far: [196, 188, 164], moss: 0.25 },
   oldMarrow: { name: 'dried marrow', floor: 'oldMarrow', wall: 'oldMarrow', material: 'stone', durability: 200, breaksInto: 'rubble', far: [58, 44, 38], moss: 0.3 },
+  oldSinew: { name: 'living sinew', floor: 'oldSinew', wall: 'oldSinew', material: 'flesh', durability: 40, flammability: 0.1, fuel: 60, far: [96, 22, 24] },
   oldIron: { name: 'titan iron', floor: 'oldIron', wall: 'oldIron', material: 'stone', durability: 1600, breaksInto: 'rubble', far: [92, 66, 52] },
 };
 
@@ -64,6 +65,16 @@ export const WONDER_SURFACES: Record<string, SurfaceDef> = {
       { kind: 'noise', salt: 419, cells: 8, amount: [18, 14, 12] },
       { kind: 'speckle', salt: 420, chance: 0.12, add: [-24, -20, -18] },
       { kind: 'speckle', salt: 421, chance: 0.05, add: [40, 34, 26] },
+    ],
+  },
+  // Wet dark sinew, corded, a thread of red in it.
+  oldSinew: {
+    soak: 0.9,
+    base: [86, 22, 26],
+    layers: [
+      { kind: 'waves', freq: 6, warp: { salt: 422, cells: 4, amount: 6 }, amount: [34, 10, 10] },
+      { kind: 'noise', salt: 423, cells: 8, amount: [16, 8, 8] },
+      { kind: 'speckle', salt: 424, chance: 0.05, add: [90, 20, 10] },
     ],
   },
   // Iron rusted to scales over a dark core.

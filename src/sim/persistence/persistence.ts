@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, unzlibSync, zlib, zlibSync } from 'fflate';
-import type { Chunk, ShownState, Entity, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Groups, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
+import type { Chunk, ShownState, Entity, Heart, Home, JournalEntry, Ledger, Location, Quest, RealmId, RealmWorld, SimState, Groups, Volume, VolumeBrickData, WeatherState, FactionId } from '../../types';
 import { SHOWN_STATES, emptyQueues, isLedger, isGroups, packKey } from '../../types';
 import { CONTENT } from '../../content';
 import { keepFolk } from './keepFolk';
@@ -59,6 +59,7 @@ interface SaveFile {
   ledger?: Ledger;
   herds?: Record<string, [number, number]>;
   laid?: Record<string, 1>;
+  hearts?: Heart[];
   /** Characters of travellers who were not present (added after version 3; older saves have none). */
   absent?: Record<string, Entity>;
   /** The 3D layer, a brick at a time (added after version 3; older saves have none). */
@@ -176,6 +177,7 @@ function saveText(state: SimState): string {
     ...(state.ledger ? { ledger: state.ledger } : {}),
     ...(state.herds ? { herds: state.herds } : {}),
     ...(state.laid ? { laid: state.laid } : {}),
+    ...(state.hearts ? { hearts: state.hearts } : {}),
     nextQuestId: state.nextQuestId,
     absent: state.absent,
     volume: state.volume.allBricks(),
@@ -267,6 +269,7 @@ export function deserialize(bytes: Uint8Array, regen: Regen, makeVolume: () => V
     ...(isLedger(f.ledger) ? { ledger: f.ledger } : {}),
     ...(typeof f.herds === 'object' && f.herds !== null ? { herds: f.herds } : {}),
     ...(typeof f.laid === 'object' && f.laid !== null ? { laid: f.laid } : {}),
+    ...(Array.isArray(f.hearts) ? { hearts: f.hearts } : {}),
     nextQuestId: f.nextQuestId,
     absent: typeof f.absent === 'object' && f.absent !== null ? f.absent : {},
     partyCode: typeof f.partyCode === 'string' && /^[A-Z0-9]{6}$/.test(f.partyCode) ? f.partyCode : undefined,

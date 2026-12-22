@@ -24,6 +24,7 @@ import { ViewGlider } from './entities/viewGlider';
 import { Particles } from './vfx/particles';
 import { Breaks } from './vfx/breaks';
 import { AirDust } from './vfx/airDust';
+import { heartViews } from './heartView';
 import type { GpuCard } from './gpu/gpuCard';
 import { GpuRenderer } from './gpu/gpuRenderer';
 import { Ripples } from './gpu/gpuWater';
@@ -70,6 +71,7 @@ export class Renderer {
   /** Dying bodies falling apart into their pixels. */
   private readonly breaks = new Breaks();
   private readonly dust = new AirDust();
+  private readonly hearts = heartViews();
   private readonly world: ReadonlyTiles;
   private lightmap = new LightMap();
   private viewModel = new ViewModel();
@@ -279,7 +281,7 @@ export class Renderer {
     const feel = this.feel.step(f.dt, state, tiles, env, me ?? undefined);
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.options.fovDegrees,
-      env, weather: state.weather, volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind, swim: this.afloat, runes: f.runes ? { view: f.runes, fov: this.options.fovDegrees, aspect: s.width / s.height } : null }) : null, realm: state.realm, time: this.time, ripples: this.ripples, tracks: this.tracks, moss: this.moss, fogStirs: this.fogStirs, airWarps: this.airWarps, miniMap,
+      env, weather: state.weather, hearts: this.hearts(state, cam.x, cam.y), volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind, swim: this.afloat, runes: f.runes ? { view: f.runes, fov: this.options.fovDegrees, aspect: s.width / s.height } : null }) : null, realm: state.realm, time: this.time, ripples: this.ripples, tracks: this.tracks, moss: this.moss, fogStirs: this.fogStirs, airWarps: this.airWarps, miniMap,
       post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : me?.player?.rest ? 0.45 : 0, feel, levels: this.options.colourLevels, fx: this.options.fx },
     });
     return true;

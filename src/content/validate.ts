@@ -134,6 +134,7 @@ export function validateContent(c: Content): string[] {
     need(h.thing in c.things, 'habitat', `thing '${h.thing}'`);
     for (const k of h.tiles) need(k in c.tiles, `habitat '${h.thing}'`, `tile code ${k}`);
     if (h.realm !== undefined) need(h.realm in c.realms, 'habitat', `realm '${h.realm}'`);
+    if (h.held) need(!!c.things[h.held.by]?.heart, `habitat '${h.thing}'`, `heart '${h.held.by}'`);
   }
   need('overworld' in c.realms, 'realms', "the 'overworld' realm");
   for (const [id, r] of Object.entries(c.realms)) {

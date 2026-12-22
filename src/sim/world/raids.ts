@@ -5,6 +5,7 @@ import { holdsLoot, isDark } from '../../content';
 import { makeRng } from '../rng';
 import { answer, groupNear, struck } from '../groupClock';
 import { wardOf } from '../groupMarks';
+import { heartPull } from '../hearts';
 
 /** Raids roll their own dice (from the seed and tick), so looking for one never shifts what the shared `ctx.rng` gives other systems. */
 let rolled: { ctx: SimContext; tick: number; r: ReturnType<typeof makeRng> } | null = null;
@@ -32,6 +33,7 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
   const players = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e && !e.dead);
   if (!players.length || !ctx.content.raids.length) return;
   const dark = isDark(ctx.content, state.realm, state.weather);
+  const pull = (at: Vec2): number => heartPull(state, ctx.content, at.x, at.y, (d) => d.raids);
   const share = (EVERY / (ctx.content.rules.day.minutes * 60)) * (state.cheats?.daySpeed ?? 1);
   for (const def of ctx.content.raids) {
     const p = (dark ? def.perDay.night : def.perDay.day) * share;
@@ -39,7 +41,7 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
     if (def.mark === 'road') {
       // Where a patrol wards the road the raid still falls, and the patrol makes for it: the fight is real, not called off.
       for (const pl of players) {
-        if (!dice(ctx).chance(p) || !onWay(ctx, def, pl)) continue;
+        if (!dice(ctx).chance(p * pull(pl.pos)) || !onWay(ctx, def, pl)) continue;
         const w = wardOf(state, ctx.content, pl.pos);
         if (raid(ctx, def, pl) > 0 && w) answer(ctx, w, pl.pos);
       }
@@ -50,6 +52,9 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
         if (!l.populated || !def.sites?.includes(l.kind) || !players.some((pl) => Math.hypot(pl.pos.x - l.pos.x, pl.pos.y - l.pos.y) < l.radius + 60)) continue;
         const b = kind ? groupNear(state, kind, l.pos, ctx.content.rules.groups.raid.reach) : undefined;
         if (kind && !b) continue;
+        // Where a heart keeps them off, even a band bound here thinks better of it.
+        const k = pull(l.pos);
+        if (k < 0.1) continue;
         const due = !!b && b.stage === 'there' && !b.hit && b.target === l.id && ctx.content.journeys[b.journey]?.raid === def.name;
         const w = wardOf(state, ctx.content, l.pos);
         const mark = l.landmarks?.['square'] ?? l.pos;
@@ -57,7 +62,7 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
         if (due && b?.live?.length) {
           charge(ctx, def, l, b);
           if (w) answer(ctx, w, mark);
-        } else if ((due || dice(ctx).chance(p)) && raid(ctx, def, l, b) > 0 && w) answer(ctx, w, mark);
+        } else if ((due || dice(ctx).chance(p * k)) && raid(ctx, def, l, b) > 0 && w) answer(ctx, w, mark);
       }
     }
   }

@@ -30,6 +30,7 @@ import { PROPS } from './props';
 import { SHIP_PROPS } from './shipProps';
 import { SHIP_DECK_ART } from './shipDeckProps';
 import { UNDER_PROPS } from './propsUnder';
+import { WONDER_ART, WONDER_LOOT } from './thingsWonders';
 import { REALMS } from './realms';
 export { latticeRealm, latticeRealmDef } from './realms';
 import { ROLES } from './roles';
@@ -131,7 +132,7 @@ export const CONTENT: Content = {
   quests: QUESTS,
   guilds: GUILDS,
   factions: FACTIONS,
-  loot: LOOT,
+  loot: { ...LOOT, ...WONDER_LOOT },
   habitats: HABITATS,
   raids: RAIDS,
   sites: SITES,
@@ -150,7 +151,7 @@ export const CONTENT: Content = {
   making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...UNDER_PROPS, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...UNDER_PROPS, ...WONDER_ART, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,

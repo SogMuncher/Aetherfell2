@@ -44,8 +44,9 @@ void main(){
   vCell = ivec2(i, max(j - 1, 0));
   vec3 fl = waterFlow(uH, uC, ivec2(i, j), uCell); vHold = 1.0;
   float froze = 0.0;
-  if (cc.a > 0.99 && vLand + uYear.y < ${(YEAR.ice.from + YEAR.ice.ragged).toFixed(3)}) { vHold = yrHold(waterBank(uC, ivec2(i, j), uCell, ${YEAR.ice.reach.toFixed(1)}), length(fl.xy)); froze = smoothstep(0.0, 0.1, yrIce(xy, vLand, vHold)); }
-  else if (vLand + uYear.y < ${(YEAR.ice.from + YEAR.ice.ragged).toFixed(3)}) vHold = yrHold(0.0, 0.0);
+  float felt = vLand + uYear.y + yrHeld(xy);
+  if (cc.a > 0.99 && felt < ${(YEAR.ice.from + YEAR.ice.ragged).toFixed(3)}) { vHold = yrHold(waterBank(uC, ivec2(i, j), uCell, ${YEAR.ice.reach.toFixed(1)}), length(fl.xy)); froze = smoothstep(0.0, 0.1, yrIce(xy, vLand, vHold)); }
+  else if (felt < ${(YEAR.ice.from + YEAR.ice.ragged).toFixed(3)}) vHold = yrHold(0.0, 0.0);
   float melt = yrFlood(); vFlow = fl.xy * melt; vRush = min(1.0, fl.z * melt);
   // Only a corner with water on all four cells heaves with waves and ripples: one on the shore stays put with its bank.
   ivec2 w0 = max(ivec2(i, j) - 1, ivec2(0));

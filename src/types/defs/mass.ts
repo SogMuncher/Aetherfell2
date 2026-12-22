@@ -56,6 +56,8 @@ export interface MassSpot {
   at?: MassPoint;
   along?: { ledge: string; z: readonly [number, number]; count: number };
   chance?: number;
+  /** Nearer the body the ledge winds round by this many metres (off the middle of the way). */
+  aside?: number;
 }
 
 export interface MassDef {
