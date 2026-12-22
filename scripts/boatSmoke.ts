@@ -127,6 +127,30 @@ for (const kind of ['rowboat', 'smack', 'longship', 'seaCog']) {
   check('a bolt of cloth patches the sail', (b2.craft?.sail?.torn.length ?? 0) < before && countItem(bag, 'cloth') === 0, `${before} to ${b2.craft?.sail?.torn.length}`);
 }
 
+// A gust of your own: the air rune fills her canvas in a dead calm, shoves another hull off, and does little to a great cog.
+{
+  const gust = (kind: string, from: [number, number], up: number, out: number): number => {
+    const b = launch(kind);
+    blow(0, 0);
+    if (def(b).sail) {
+      const line = fit(b, 'sheets').control;
+      if (line) line.v = out;
+    }
+    run(120);
+    const at = aboard(b, def(b), def(b).pivot[0] + from[0], def(b).pivot[1] + from[1]);
+    if (me.actor) Object.assign(me.actor.sheet, { mana: 100, runes: [...CONTENT.runeOrder] });
+    let top = 0;
+    for (let i = 0; i < 90; i++) {
+      if (from[0] < -8) put(at.x, at.y, 3);
+      run(1, () => ({ ...(i === 0 ? { prepare: ['air', 'bolt'] } : {}), cast: i % 30 === 5, pitch: up, yaw: 0 }));
+      top = Math.max(top, b.craft?.vel.x ?? 0);
+    }
+    return top;
+  };
+  const [sail, furled, row, cog] = [gust('smack', [-4, 0], 0.5, 1), gust('smack', [-4, 0], 0.5, 0), gust('rowboat', [-9, 0], -0.45, 0), gust('seaCog', [-20, 0], 0, 0)];
+  check('the air rune fills her sail in a dead calm, and shoves a small boat off; a cog hardly stirs', sail > 0.6 && sail > furled * 2 && row > 0.25 && cog < 0.1, [sail, furled, row, cog].map((v) => v.toFixed(2)).join(' '));
+}
+
 // Holes, buckets, planks.
 {
   const hole = (b: Entity, n: number): void => {
