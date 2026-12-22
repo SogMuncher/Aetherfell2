@@ -56,9 +56,9 @@ export class CoopPlay {
     return this.net.status.role === 'guest';
   }
 
-  /** Every traveller in the world we run is lying down: it may run fast (a guest's host decides for it). */
+  /** Every traveller in the world we run is lying down: it may run fast (a guest's host decides for it). Never while the party is split: one realm's clock would run away from the others'. */
   get restFast(): boolean {
-    return !this.guest && allResting(this.sim.state);
+    return !this.guest && this.run === null && !this.desk?.runners.size && allResting(this.sim.state);
   }
 
   /** This game holds the whole world and may save it (solo, or the party's save host; not a guest or a realm's runner). */

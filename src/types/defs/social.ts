@@ -121,7 +121,9 @@ export interface TalkDef {
    */
   /** Folk seeing to trouble in their place (sim/ai/tending.ts): said once on getting there; {name} the dead. */
   after: { douse: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[]; pray: readonly string[] };
-  law: { cry: Readonly<Record<string, readonly string[]>>; stop: readonly string[]; pay: string; payFor: string; point: string; paidFor: string; pointed: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
+  /** A crafter with an order: set back by a fright, or unable to finish it. */
+  order: { again: string; back: string };
+  law: { cry: Readonly<Record<string, readonly string[]>>; stop: readonly string[]; pay: string; payFor: string; point: string; known: string; paidFor: string; pointed: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
   trade: TradeRules;
 }
 

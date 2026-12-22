@@ -106,7 +106,7 @@ export interface ActorData {
   /** The cart (entity id) hitched behind, if any. */
   towing?: number | null;
   /** A recipe being worked: done when `t` reaches its time; paused away from (`x`,`y`), broken off if hurt; `for` whom it was ordered. */
-  working?: { recipe: string; t: number; x: number; y: number; hp: number; for?: number; inputs?: number };
+  working?: { recipe: string; t: number; x: number; y: number; hp: number; for?: number; /** Silver taken for the order (`for`). */ paid?: number; inputs?: number };
   /** A kit's frame going up (sim/rpg/raising): cells still to lay (x, y, z, shape, material in fives, lowest first), furniture set in once its floor is laid, its ground `x0`..`x1`, `y0`..`y1` from level `z`. */
   raising?: { name: string; cells: number[]; things: { thing: string; x: number; y: number; z: number; angle: number }[]; x0: number; y0: number; x1: number; y1: number; z: number };
   /** Where the building piece in the hands would go now and whether it can (`ok`): the cell, ground tile or thing spot (`x`,`y`,`z`) and its quarter turn; a kit's cells run `x`..`x1`, `y`..`y1`. Drawn as its ghost. */

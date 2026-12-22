@@ -1,6 +1,6 @@
 // Town stores caught up for time nobody saw (work's yield in, food eaten, racks filled), notes moving goods and silver, and quests put
 import type { Content, Entity, ItemStack, Ledger, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
-import { addItem, countItem, removeItem } from '../../types';
+import { addItem, removeItem, countKind, plainest, ungraded } from '../../types';
 import { fits, itemDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { foodIn, isFood, storeNear, storesOf, takeFrom, wantsOf, type PlaceWants } from '../stores';
@@ -81,7 +81,7 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
       const out = rc?.makes.item;
       if (!rc || !out || !m) continue;
       const per = rc.makes.count ?? 1;
-      const short = isFood(content, out) ? w.larder - foodIn(content, goods) : (w.want.get(out) ?? 0) - countItem(goods, out);
+      const short = isFood(content, out) ? w.larder - foodIn(content, goods) : (w.want.get(out) ?? 0) - countKind(goods, out);
       let times = Math.min(some(m.keep * days), Math.ceil(short / per));
       for (const t of rc.takes) times = Math.min(times, Math.floor(goods.reduce((n, st) => n + (fits(content, t, st.id) ? st.count : 0), 0) / t.count));
       if (times <= 0) continue;
@@ -104,8 +104,11 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
     const rack = f.npc?.stock;
     if (!rack || !f.npc) continue;
     for (const s of content.roles[f.npc.role]?.stock ?? []) {
-      const n = Math.min(s.count - countItem(rack, s.id), countItem(goods, s.id));
-      if (n > 0 && removeItem(goods, s.id, n)) addItem(rack, s.id, n);
+      for (let from = plainest(goods, s.id); from; from = plainest(goods, s.id)) {
+        const n = Math.min(s.count - countKind(rack, s.id), from.count);
+        if (n <= 0 || !removeItem(goods, from.id, n)) break;
+        addItem(rack, from.id, n);
+      }
     }
   }
   // What fire took is mended from the store: it keeps what that wants.
@@ -132,7 +135,7 @@ function trim(c: Content, goods: ItemStack[], w: PlaceWants): void {
   let spoil = foodIn(c, goods) - Math.max(G.loose, w.larder * G.cap);
   for (const s of [...goods]) {
     if (s.id === c.rules.currency) continue;
-    const over = isFood(c, s.id) ? Math.min(s.count, Math.max(0, spoil)) : s.count - Math.max((w.want.get(s.id) ?? 0) * G.cap, G.loose);
+    const over = isFood(c, s.id) ? Math.min(s.count, Math.max(0, spoil)) : s.count - Math.max((w.want.get(ungraded(s.id)) ?? 0) * G.cap, G.loose);
     if (isFood(c, s.id)) spoil -= over;
     if (over > 0) removeItem(goods, s.id, over);
   }

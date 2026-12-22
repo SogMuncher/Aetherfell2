@@ -1,7 +1,7 @@
 // Needs, on by default for travellers and folk: the mild stages slow stamina and healing, the worst hurt; eating takes time and a full belly refuses more.
 import { tileCode } from '../src/content/tiles';
 import type { Effect, Entity, Location } from '../src/types';
-import { addItem, countItem } from '../src/types';
+import { addItem, countItem, removeItem } from '../src/types';
 import { CUBE, STONE, check, failures, flatten, run, world } from './matterKit';
 import { spawner } from './smokeKit';
 
@@ -58,6 +58,15 @@ for (const raised of [false, true]) {
   check(`bread eaten in a few seconds eases hunger${where}`, countItem(a.inventory, 'bread') === b0 - 1 && (a.sheet.needs.hunger ?? 1) < 0.6, (a.sheet.needs.hunger ?? 0).toFixed(2));
   look();
   check(`eating eases the starving status${where}`, !me.status.starving, JSON.stringify(me.status));
+  a.sheet.needs.hunger = 0.6;
+  const loaves = countItem(a.inventory, 'bread');
+  run(sim, 1, () => ({ useItem: 'bread' }));
+  removeItem(a.inventory, 'bread', loaves);
+  run(sim, 2);
+  const broke = !a.using;
+  addItem(a.inventory, 'bread', loaves);
+  run(sim, 80);
+  check(`food let go mid-bite ends the meal, and more of it is not eaten unasked${where}`, broke && !a.using && countItem(a.inventory, 'bread') === loaves);
   a.sheet.needs.hunger = 0.02;
   run(sim, 1, () => ({ useItem: 'bread' }));
   run(sim, 60);

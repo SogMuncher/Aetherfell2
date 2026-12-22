@@ -248,7 +248,7 @@ export interface RulesDef {
    * coming for you wakes you (or forbids lying down); you rise as a new part of the day starts with rest need at most `rested`, or after
    * `most` hours. While every traveller in a world lies down it runs up to `speed` steps per real step, at most `budget` ms of a frame.
    */
-  rest: { rough: Effect[]; near: number; rested: number; most: number; speed: number; budget: number };
+  rest: { /** Share of health at which hunger, cold or thirst wakes a sleeper. */ ail: number; rough: Effect[]; near: number; rested: number; most: number; speed: number; budget: number };
   pace: PaceRules;
   /**
    * What worn gear costs, by its weight over the body's carry limit (strong bodies bear it better): that share times

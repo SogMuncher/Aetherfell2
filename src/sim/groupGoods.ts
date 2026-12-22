@@ -1,6 +1,6 @@
 // A travelling group's goods: loaded from its home town's stores as it sets off, shared into its people's bags up close, gathered back as it folds, and the folk of the place each one goes to deal with
 import type { Entity, Group, SimContext } from '../types';
-import { addItem, bagOf, countItem, removeItem } from '../types';
+import { addItem, bagOf, removeItem, countKind, ungraded } from '../types';
 import { homeTown } from './groupMarks';
 import { dice } from './groupClock';
 import { storesOf, takeFrom } from './stores';
@@ -18,17 +18,19 @@ export function loadCargo(ctx: SimContext, g: Group): void {
   const goods = (g.cargo ??= []);
   const home = homeTown(ctx, g);
   const stores = home ? storesOf(state, content, home.id) : [];
-  const has = (id: string): number => stores.reduce((n, e) => n + countItem(e.stored ?? [], id), 0);
+  const has = (id: string): number => stores.reduce((n, e) => n + countKind(e.stored ?? [], id), 0);
   // From real stores: the kinds it holds most of first; from a seed-fresh home: kinds by the dice.
   const kinds = stores.length ? [...c.goods].sort((a, z) => has(z) - has(a)) : [...c.goods];
   for (let i = r.int(c.stacks[1] - c.stacks[0] + 1) + c.stacks[0]; i > 0 && kinds.length; i--) {
     const id = (stores.length ? kinds.shift() : kinds.splice(r.int(kinds.length), 1)[0]) as string;
     const want = c.count[0] + r.int(c.count[1] - c.count[0] + 1);
-    const n = stores.length && home ? takeFrom(state, content, home.id, id, Math.min(want, Math.floor(has(id) * content.rules.groups.spare))) : want;
-    if (n <= 0) continue;
+    if (stores.length && home) {
+      takeFrom(state, content, home.id, id, Math.min(want, Math.floor(has(id) * content.rules.groups.spare)), goods);
+      continue;
+    }
     const had = goods.find((s) => s.id === id);
-    if (had) had.count += n;
-    else goods.push({ id, count: n });
+    if (had) had.count += want;
+    else goods.push({ id, count: want });
   }
 }
 
@@ -50,8 +52,8 @@ function wares(ctx: SimContext, g: Group): Set<string> {
 export function goodsOf(ctx: SimContext, g: Group, people: readonly Entity[]): number {
   const goods = wares(ctx, g);
   let n = 0;
-  for (const s of g.cargo ?? []) if (goods.has(s.id)) n += s.count;
-  for (const e of people) for (const id of goods) n += countItem(bagOf(e), id);
+  for (const s of g.cargo ?? []) if (goods.has(ungraded(s.id))) n += s.count;
+  for (const e of people) for (const id of goods) n += countKind(bagOf(e), id);
   return n;
 }
 
@@ -61,11 +63,9 @@ export function gather(ctx: SimContext, g: Group, people: readonly Entity[]): vo
   if (!goods.size) return;
   for (const e of people) {
     const bag = bagOf(e);
-    for (const id of goods) {
-      const n = countItem(bag, id);
-      if (n <= 0) continue;
-      removeItem(bag, id, n);
-      addItem((g.cargo ??= []), id, n);
+    for (const { id, count } of bag.filter((s) => goods.has(ungraded(s.id))).map((s) => ({ ...s }))) {
+      removeItem(bag, id, count);
+      addItem((g.cargo ??= []), id, count);
     }
   }
 }

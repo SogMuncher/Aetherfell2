@@ -1,6 +1,6 @@
 // Town stores: a place's common stores (real chests its folk fill and take from by hand), what its folk want on hand and how short of it they are
 import type { Content, Entity, ItemId, ItemStack, SimState } from '../types';
-import { addItem, countItem, removeItem } from '../types';
+import { addItem, countItem, countKind, plainest, removeItem, ungraded } from '../types';
 import { itemDef, thingDef } from '../content';
 
 /** What the folk of a place want on hand: their racks as their roles keep them (and what their recipes take), and a larder of food. */
@@ -108,12 +108,16 @@ export function wealthOf(state: SimState, c: Content, place: number): number {
   return base > 0 ? n / base : 1;
 }
 
-/** Takes up to `n` of a thing out of a place's stores (fullest first); returns how many came out. */
-export function takeFrom(state: SimState, c: Content, place: number, id: ItemId, n: number): number {
+/** Takes up to `n` of a thing, however well made, out of a place's stores (fullest first, plain ones first) and puts them `into` some goods; returns how many came out. */
+export function takeFrom(state: SimState, c: Content, place: number, id: ItemId, n: number, into?: ItemStack[]): number {
   let got = 0;
-  for (const e of storesOf(state, c, place).sort((a, z) => countItem(z.stored ?? [], id) - countItem(a.stored ?? [], id))) {
-    const k = Math.min(n - got, countItem(e.stored ?? [], id));
-    if (k > 0 && removeItem(e.stored ?? [], id, k)) got += k;
+  for (const e of storesOf(state, c, place).sort((a, z) => countKind(z.stored ?? [], id) - countKind(a.stored ?? [], id))) {
+    for (let s = plainest(e.stored ?? [], id); s && got < n; s = plainest(e.stored ?? [], id)) {
+      const k = Math.min(n - got, s.count);
+      if (!removeItem(e.stored ?? [], s.id, k)) break;
+      if (into) addItem(into, s.id, k);
+      got += k;
+    }
     if (got >= n) break;
   }
   return got;
@@ -122,9 +126,9 @@ export function takeFrom(state: SimState, c: Content, place: number, id: ItemId,
 /** What a place wants of a thing (food: its larder), and what it has of it (in store, and on its folk's racks for wares). */
 export function shortage(c: Content, goods: readonly ItemStack[], w: PlaceWants, id: ItemId): { want: number; have: number } {
   if (isFood(c, id)) return { want: w.larder, have: foodIn(c, goods) };
-  let have = countItem(goods, id);
-  for (const f of w.folk) have += countItem(f.npc?.stock ?? [], id);
-  return { want: w.want.get(id) ?? 0, have };
+  let have = countKind(goods, id);
+  for (const f of w.folk) have += countKind(f.npc?.stock ?? [], id);
+  return { want: w.want.get(ungraded(id)) ?? 0, have };
 }
 
 /** How dear a thing is from how short of it the place is: 1 when they have what they want or keep none of it. */

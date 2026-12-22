@@ -65,6 +65,7 @@ interface SaveFile {
   groups?: Groups;
   ledger?: Ledger;
   herds?: Record<string, [number, number]>;
+  laid?: Record<string, 1>;
   /** Characters of travellers who were not present (added after version 3; older saves have none). */
   absent?: Record<string, Entity>;
   /** The 3D layer, a brick at a time (added after version 3; older saves have none). */
@@ -180,6 +181,7 @@ function saveText(state: SimState): string {
     ...(state.groups ? { groups: state.groups } : {}),
     ...(state.ledger ? { ledger: state.ledger } : {}),
     ...(state.herds ? { herds: state.herds } : {}),
+    ...(state.laid ? { laid: state.laid } : {}),
     nextQuestId: state.nextQuestId,
     absent: state.absent,
     volume: state.volume.allBricks(),
@@ -271,6 +273,7 @@ export function deserialize(bytes: Uint8Array, regen: Regen, makeVolume: () => V
     ...(isGroups(f.groups) ? { groups: f.groups } : {}),
     ...(isLedger(f.ledger) ? { ledger: f.ledger } : {}),
     ...(typeof f.herds === 'object' && f.herds !== null ? { herds: f.herds } : {}),
+    ...(typeof f.laid === 'object' && f.laid !== null ? { laid: f.laid } : {}),
     nextQuestId: f.nextQuestId,
     absent: typeof f.absent === 'object' && f.absent !== null ? f.absent : {},
     partyCode: typeof f.partyCode === 'string' && /^[A-Z0-9]{6}$/.test(f.partyCode) ? f.partyCode : undefined,
@@ -308,7 +311,14 @@ export function storeSave(bytes: Uint8Array, key = saveKey(1)): boolean {
     } catch {
       // No room for the backup as well: the new save still goes in.
     }
-    localStorage.setItem(key, btoa(bin));
+    const b64 = btoa(bin);
+    try {
+      localStorage.setItem(key, b64);
+    } catch {
+      // The older backup is what takes the room: the newest world matters more.
+      localStorage.removeItem(`${key}.backup`);
+      localStorage.setItem(key, b64);
+    }
     return true;
   } catch {
     return false;

@@ -123,9 +123,19 @@ for (const raised of [false, true]) {
       sim.step();
     }
     check(`a spent arrow can be picked back up ${where}`, arrowsOf(me) === 5 || (!!a?.dead && arrowsOf(me) >= 4), String(arrowsOf(me)));
+    // Each shot wears the bow; a dry string does not.
+    const sound = (): number => itemDef(CONTENT, me.actor?.weapon ?? '')?.wear ?? itemDef(CONTENT, me.actor?.weapon ?? '')?.durability ?? 0;
+    const fresh = itemDef(CONTENT, BOW)?.durability ?? 0;
+    for (let n = 0; n < 6; n++) {
+      if (me.actor) addItem(me.actor.inventory, ARROW, 1);
+      shoot(sim, 30, 30);
+    }
+    const worn = sound();
+    check(`shooting wears the bow ${where}`, worn < fresh - 3 && worn > 0, `${fresh} -> ${worn}`);
     // With none left the string only snaps.
     if (me.actor) me.actor.inventory.length = 0;
     const dry = shoot(sim, 10, 2).find((e) => e.type === 'loose');
+    check(`a dry string does not wear it ${where}`, sound() === worn);
     check(`with no arrows nothing flies ${where}`, !!dry && dry.type === 'loose' && !dry.ammo && flying(sim, me.id).every((o) => !!o.stuck || o.thrownBy !== me.id));
   }
 

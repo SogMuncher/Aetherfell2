@@ -66,6 +66,14 @@ run(3);
 check('it strikes the ground hard: a crash the world hears that breaks hull cells where it struck', hit > 0 && (ship.craft.whole ?? 1) < w0 - 0.002, `${hit} impacts, whole ${w0.toFixed(3)} -> ${(ship.craft.whole ?? 1).toFixed(3)}`);
 check('a wreck: the company is lost, the ship stays where it fell, its hands are their own folk again with their goods on them', !!trader.lost && s.entities.has(ship.id) && hands().length === 0 && crew.filter((h) => !h.dead).every((h) => !h.crew) && goods() > 0, `lost ${trader.lost}, ${hands().length} still crew, ${goods()} goods`);
 
+// Its horn tells you so: it does not set out, and says where it lies.
+ship.craft.deed = 'test';
+me.pos = { x: ship.pos.x - 150, y: ship.pos.y };
+ship.craft.goal = null;
+s.queues.calls.push({ thing: ship.def, x: me.pos.x, y: me.pos.y, by: me.id, horn: 'horn#test' });
+const heard = run(0.2).filter((e) => e.type === 'notice').map((e) => (e.type === 'notice' ? e.text : ''));
+check('the horn of a wrecked ship says it lies broken and where, and it stays', heard.some((x) => x.includes('lies broken') && x.includes('to the east')) && !ship.craft.goal, heard.join(' | '));
+
 // A storm: under heavy rain the downdraught presses a ship down that holds its height in dry air.
 s.weather.hold = 1;
 let wet: { x: number; y: number } | null = null;

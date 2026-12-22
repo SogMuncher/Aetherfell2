@@ -1,6 +1,6 @@
 // After a raid or a fight: each place sends its folk to its fires, noises and dead, and mends what fire took from its store (rules.after)
 import type { Content, Entity, ItemId, Location, PlaceBook, SimContext, SimState } from '../../types';
-import { GROUND_Z, countItem, removeItem } from '../../types';
+import { GROUND_Z, removeItem, plainest } from '../../types';
 import { thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { storeNear } from '../stores';
@@ -184,7 +184,8 @@ function mend(ctx: SimContext, place: number, b: PlaceBook): void {
     }
     const live = n === 0 && behind < 2;
     const store = ctx.tiles.loaded(x, y) ? storeNear(state, content, place, x, y, live) : undefined;
-    if (!store || countItem(store.stored ?? [], cost) < 1) {
+    const use = plainest(store?.stored ?? [], cost)?.id;
+    if (!store || !use) {
       spots.push(...spots.splice(0, 5));
       waits++;
       continue;
@@ -193,11 +194,11 @@ function mend(ctx: SimContext, place: number, b: PlaceBook): void {
       const e = helpers(ctx, place, x, y, 1)[0];
       if (!e?.ai) return;
       // A field is sown again (what grows by itself), a building mended; what it takes is fetched from the store by hand.
-      e.ai.tend = { job: content.tiles[tile]?.later ? 'sow' : 'mend', place, x, y, z, shape, tile, item: cost, from: store.id, until: state.tick + 20 * 120 };
+      e.ai.tend = { job: content.tiles[tile]?.later ? 'sow' : 'mend', place, x, y, z, shape, tile, item: use, from: store.id, until: state.tick + 20 * 120 };
       e.ai.think = 0;
     } else {
       ctx.matter.restore(x, y, z, shape, tile);
-      removeItem(store.stored ?? [], cost, 1);
+      removeItem(store.stored ?? [], use, 1);
     }
     spots.splice(0, 5);
     b.mendAt = state.tick + gap;

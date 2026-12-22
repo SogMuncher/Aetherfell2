@@ -64,7 +64,13 @@ export function stillResting(ctx: SimContext, e: Entity): boolean {
     getUp(ctx, e, 'Pain jolts you awake!');
     return false;
   }
-  r.hp = e.hp;
+  // Hunger or cold wearing them down: they wake once it gets dangerous.
+  const low = e.maxHp * R.ail;
+  if (e.hp < low && (r.top ?? e.hp) >= low) {
+    getUp(ctx, e, 'You wake weak and shaking: this cannot go on.');
+    return false;
+  }
+  r.top = r.hp = e.hp;
   const foe = foeNear(ctx, e);
   if (foe) {
     getUp(ctx, e, `You wake with a start: ${thingDef(content, foe.def).name} is upon you!`);

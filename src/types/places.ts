@@ -42,6 +42,8 @@ export interface PlaceBook {
   asked?: Record<string, number>;
   /** Silver owed to its watch, by traveller name, for what they were seen to do here (content/places.ts `wanted`). */
   wanted?: Record<string, number>;
+  /** Travellers (by name) already pointed out to its watch for what they owe now: telling again earns nothing. */
+  pointed?: string[];
   /** What fire took of its buildings, to mend from its store (sim/places/aftermath.ts): [x, y, z, shape, tile] for each spot, flat. */
   burnt?: number[];
   /** Tick the next burnt spot may be mended. */

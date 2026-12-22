@@ -132,6 +132,8 @@ export interface SimState {
   trails?: Map<number, TrailPrint>;
   /** Wild beasts left in each stretch of land (sim/herds.ts): key -> [count, tick it was last counted]; host only. */
   herds?: Record<string, [number, number]>;
+  /** Spots of the land built or tilled by travellers (spot key): theirs, never a town's (sim/whose.ts). */
+  laid?: Record<string, 1>;
   /** The code friends join this world by while it is hosted: kept with the save, so a save host that reloads opens
    * the same door and its party finds it again. */
   partyCode?: string;
