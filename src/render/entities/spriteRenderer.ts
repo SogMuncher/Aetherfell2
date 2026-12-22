@@ -1,6 +1,6 @@
 import type { DrawnBody } from '../vfx/crumble';
 import type { Entity, ReadonlyTiles, SimState, ThingDef } from '../../types';
-import { CONTENT, itemDef, mended, parseGear, thingDef } from '../../content';
+import { CONTENT, grownBy, itemDef, mended, parseGear, thingDef } from '../../content';
 import { lerp } from '../lighting';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { TileBillboards, type TileBillboard } from '../raycaster/tileBillboards';
@@ -263,7 +263,7 @@ export class SpriteRenderer {
       artPaintNear(d);
       const c = this.art.pick(e, artId, art, p, time, world);
       s = c.sprite;
-      scale = c.scale;
+      scale = c.scale * grownBy(CONTENT, state.tick, e);
       colours = c.colours;
     } else {
       s = this.spriteFor(e);

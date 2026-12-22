@@ -13,7 +13,7 @@ import { guildOptions, joinGuild } from './guildTalk';
 import { groupOf, passageChoice, passageOptions, travellerGreeting } from './passage';
 import { rankGreeting } from '../guilds';
 import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
-import { KEEPERS, dayPart, feelingOf, isNight, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
+import { KEEPERS, dayPart, feelingOf, isNight, isYoung, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
 
 /**
  * Conversation: greetings that depend on the hour and on what the party has done, rumours that
@@ -140,6 +140,7 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   const ask = ctx.content.talk.ask;
   if (!npc.npc) return [...(pl ? passageOptions(ctx, npc, pl) : []), { label: ask.farewell, action: 'farewell' }];
   const opts: DialogueOption[] = [{ label: ask.where, action: 'where' }, { label: ask.about, action: 'about' }];
+  if (isYoung(npc)) return [...opts, { label: ask.farewell, action: 'farewell' }];
   opts.push(...questOptions(ctx, npc, pl));
   opts.push({ label: ask.trade, action: 'trade' });
   if (pl) opts.push(...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl), ...guildOptions(ctx, npc, pl), ...passageOptions(ctx, npc, pl));

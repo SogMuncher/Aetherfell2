@@ -1,9 +1,11 @@
 // Town records: applies what happened at the land's places (raids, deaths, the party's deeds) and keeps the records by the clock
 import { deedAgainst, pardonOf } from '../guilds';
-import type { Entity, Ledger, Location, PlaceBook, PlaceNote, SimContext, SimSystem } from '../../types';
+import type { Entity, Ledger, Location, PlaceBook, PlaceEvent, PlaceNote, SimContext, SimSystem } from '../../types';
+import { newBook } from '../../types';
 import { thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
-import { wealthOf } from '../stores';
+import { foodIn, goodsOf, storesOf, wealthOf } from '../stores';
+import { BORN, bereave, livedIn } from '../kin';
 import { keepStores, moveGoods } from './placeGoods';
 import { fell } from '../groupClock';
 import { noteHome } from '../homes';
@@ -58,7 +60,7 @@ function jobsBelow(ctx: SimContext): void {
   if (!folk.size) return;
   for (const [id, f] of folk) {
     const loc = state.locations[id];
-    if (loc?.id === id) putQuests(ctx, id, (loc.book ??= { safety: 1, standing: {}, empty: [], log: [], kept: state.tick }), f);
+    if (loc?.id === id) putQuests(ctx, id, (loc.book ??= newBook(state.tick)), f);
   }
 }
 
@@ -66,7 +68,7 @@ function jobsBelow(ctx: SimContext): void {
 export function bookFor(ctx: SimContext, L: Ledger, loc: Location): PlaceBook {
   let b = L.books[loc.id];
   if (b) return b;
-  b = { safety: 1, standing: {}, empty: [], log: [], kept: ctx.state.tick };
+  b = newBook(ctx.state.tick);
   L.books[loc.id] = b;
   return b;
 }
@@ -81,7 +83,10 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   if (n.of !== undefined && def.wanted === undefined && b.log.some((e) => e.what === n.what && e.of === n.of && e.by === n.by)) return;
   if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
   if (def.standing && n.by !== undefined) stand(ctx, b, n.by, def.standing);
-  if (n.seat !== undefined && !b.empty.includes(n.seat)) b.empty.push(n.seat);
+  if (n.seat !== undefined) {
+    bereave(b, n.seat);
+    if (n.seat < BORN && !b.empty.includes(n.seat)) b.empty.push(n.seat);
+  }
   if (def.buries && b.dead) b.dead = b.dead.filter((d) => d.name !== n.by);
   if (b.dead && !b.dead.length) delete b.dead;
   if (def.wanted !== undefined && n.by !== undefined) owe(b, n.by, def.wanted ? Math.round((n.fine ?? 0) * (1 - pardonOf(ctx, n.by))) : 0);
@@ -95,6 +100,8 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   if (b.log.some((e) => e.what === n.what && e.by === n.by && e.day === day)) return;
   // What a quest made of it needs: who raided and how many, where the lost were last.
   b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.who === undefined ? {} : { who: n.who, look: n.look ?? '', whom: n.whom ?? '' }), ...(n.got === undefined ? {} : { got: n.got, fear: n.fear ?? '' }), ...(n.at ? { at: n.at, realm: n.realm } : {}), ...(n.of === undefined ? {} : { of: n.of }) });
+  const homely = def.homely ? b.log.filter((e) => content.places[e.what]?.homely) : [];
+  if (homely.length > 2) b.log.splice(b.log.indexOf(homely[0] as PlaceEvent), 1);
   if (b.log.length > content.rules.places.log) b.log.shift();
 }
 
@@ -165,8 +172,8 @@ function upkeep(ctx: SimContext, L: Ledger): void {
       if (left) b.standing[nm] = left;
       else delete b.standing[nm];
     }
-    // Newcomers come to a hurting place too, only fewer: as many as it feels safe below `settle.safety`, and more where times are good.
-    if (b.empty.length) settle(ctx, Number(id), b, days * Math.min(1, b.safety / R.settle.safety) * clamp(wealthOf(state, content, Number(id)), R.wealth[0], R.wealth[1]));
+    // Newcomers come to a hurting place too, only fewer: as many as it feels safe below `settle.safety`, and more where times are good; few where the larder is bare.
+    if (b.empty.length) settle(ctx, Number(id), b, days * Math.min(1, b.safety / R.settle.safety) * clamp(wealthOf(state, content, Number(id)), R.wealth[0], R.wealth[1]) * (foodIn(content, goodsOf(state, content, Number(id), true)) || !storesOf(state, content, Number(id)).length ? 1 : 0.2));
   }
 }
 
@@ -178,7 +185,10 @@ function settle(ctx: SimContext, id: number, b: PlaceBook, days: number): void {
   const r = makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x2c1b3c6d) ^ state.tick) | 0 });
   const S = content.rules.places.settle;
   if (!r.chance(Math.min(1, S.perDay * (1 + S.each * (b.empty.length - 1)) * days))) return;
-  const seat = b.empty.shift() as number;
+  // An empty house to come to (kin of the dead may still live in theirs; one whose door is known is filled by sim/families.ts).
+  const seat = b.empty.find((q) => !b.houses?.[q] && !livedIn(b, q));
+  if (seat === undefined) return;
+  b.empty.splice(b.empty.indexOf(seat), 1);
   (loc.kin ??= {})[seat] = (loc.kin[seat] ?? 0) + 1;
   (loc.dropped ??= []).push(seat);
   state.queues.places.push({ place: id, what: 'settled' });
