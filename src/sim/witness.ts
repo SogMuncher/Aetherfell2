@@ -3,6 +3,7 @@ import type { Entity, FactionId, SimContext } from '../types';
 import { isDark, thingDef } from '../content';
 import { lightAt, litSight } from './lightAt';
 import { facingShare, sensesOf } from './sight';
+import { lyingOf } from './rest';
 
 /**
  * The first person of `side` (not a traveller, not `doer` or `but`, alive and able to talk) within `rules.law.see` metres of
@@ -32,7 +33,8 @@ export function sightRange(ctx: SimContext, base: number, x: number, y: number, 
   return base * litSight(ctx.content.rules.law.dark, lightAt(ctx, x, y, z));
 }
 
-/** Whether `o`'s eyes have a clear line to (x, y, z). */
+/** Whether `o` is awake and its eyes have a clear line to (x, y, z). */
 export function sees(ctx: SimContext, o: Entity, x: number, y: number, z: number): boolean {
+  if (lyingOf(o)) return false;
   return ctx.matter.clearLine(o.pos.x, o.pos.y, o.z + thingDef(ctx.content, o.def).body.height * 0.85, x, y, z);
 }

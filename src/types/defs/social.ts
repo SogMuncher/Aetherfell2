@@ -18,7 +18,7 @@ export interface TradeDef {
   /** Tends your body for a price: `use` lands on you like a draught; `whole` when there is nothing to tend. */
   /** Teaches the first of `recipes` you do not know for a price ({what}, {price} in the label). */
   teach?: { recipes: readonly string[]; label: string; price: number; done: string; broke: string; ask: { label: string; say: string } };
-  tend?: { label: string; price: number; use: Effect[]; done: string; broke: string; whole: string };
+  tend?: { label: string; /** The same for another of the party ({who}): a hired hand, a horse. */ other: string; doneOther: string; price: number; use: Effect[]; done: string; broke: string; whole: string };
   /** What they make at their workplace from what is on their rack: kept `keep` of each there, and made to order for a fee + the goods ({what}, {price}). */
   make?: { recipes: readonly string[]; keep: number; label: string; price: number; done: string; busy: string; out: string; broke: string };
   /** Lets you work at their workplace for `seconds` ({what}, {price} in the label); while they stand by it, it is theirs. */
@@ -133,7 +133,7 @@ export interface TalkDef {
    * and the journal after a killing seen or unseen.
    */
   /** Folk seeing to trouble in their place (sim/ai/tending.ts): said once on getting there; {name} the dead. */
-  after: { douse: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[]; pray: readonly string[] };
+  after: { douse: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; /** To whoever brings back stolen goods, and what a place asked about a raid says is still missing ({taken}). */ thanks: readonly string[]; missing: string; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[]; pray: readonly string[] };
   /** A crafter with an order: set back by a fright, or unable to finish it. */
   order: { again: string; back: string };
   law: { cry: Readonly<Record<string, readonly string[]>>; stop: readonly string[]; pay: string; payFor: string; point: string; known: string; paidFor: string; pointed: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };

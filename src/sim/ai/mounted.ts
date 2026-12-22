@@ -1,6 +1,6 @@
 // A ridden mount goes where its rider's reins point at its own pace (its load, the ground, deep water, its wind), or, still wild, where it likes
 import type { Creature, Entity, SimContext } from '../../types';
-import { bodyLoad, bodyPace, swimming, thingDef } from '../../content';
+import { bodyLoad, bodyPace, swimming, thingDef, towSpeed } from '../../content';
 import { footing } from '../footing';
 import { drive } from './gait';
 
@@ -13,7 +13,9 @@ export function rideStep(ctx: SimContext, m: Creature): boolean {
   const def = thingDef(c, m.def);
   const a = m.actor;
   const wet = !!ctx.tiles.info(m.pos.x, m.pos.y).liquid && swimming(ctx.tiles, m.pos.x, m.pos.y, m.z);
-  const base = (def.actor?.speed ?? 3) * bodyPace(c, m, { held: null, swimming: wet, ground: a.onGround ? footing(ctx, m).step : undefined });
+  const cart = ctx.state.entities.get(a.towing ?? -1);
+  const tow = cart ? towSpeed(c, cart, ctx.tiles.info(cart.pos.x, cart.pos.y).material, def.body.mass) : undefined;
+  const base = (def.actor?.speed ?? 3) * bodyPace(c, m, { held: null, ...(tow === undefined ? {} : { tow }), swimming: wet, ground: a.onGround ? footing(ctx, m).step : undefined });
   if (r.faction !== m.faction) {
     // Not broken yet: it bolts and twists about under its rider, heedless of the reins.
     const h = (m.ai.yaw ?? m.angle) + Math.sin(ctx.state.tick * 0.09 + m.id) * 1.4;

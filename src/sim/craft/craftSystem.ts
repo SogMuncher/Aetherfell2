@@ -123,7 +123,7 @@ function answer(ctx: SimContext, call: { thing: ThingId; x: number; y: number; b
   const hull = best ? thingDef(ctx.content, best.def).craft : undefined;
   if (best && hull && wrecked(ctx, best, hull)) {
     const way = direction(call, best.pos);
-    ctx.emit({ type: 'notice', player: call.by, text: `Far off to the ${way}, a horn answers, but your ${thingDef(ctx.content, best.def).name} lies broken and does not rise.` });
+    ctx.emit({ type: 'notice', player: call.by, text: `Far off to the ${way}, a horn answers, but your ${thingDef(ctx.content, best.def).name} lies broken and does not rise. Cloth and planks would mend it where it lies.` });
     return;
   }
   if (best?.craft) {
@@ -183,6 +183,11 @@ function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number, posts: readon
   }
   if (!holdsUp(ctx, e, cd)) climb = Math.min(climb, 0);
   const moored = e.z <= rest + 0.05;
+  // Come down a wreck, its levers go slack: mended, it lies there until someone works them.
+  if (moored && (!holdsUp(ctx, e, cd) || broken(ctx, e, cd))) for (const o of posts) {
+    const ch = o.control ? thingDef(content, o.def).station?.channel : undefined;
+    if (o.control && ch && [cd.thrust.channel, cd.turn.channel, cd.climb.channel].includes(ch)) o.control.v = 0;
+  }
   const thin = Math.max(0, Math.min(1, (e.z - cd.air.base) / cd.air.span));
   const speed = cd.thrust.speed * (1 + thin * cd.air.speed);
   // Answering a call it flies straight in, the wind ignored, until it touches down. Low over the ground (landing, landed) the wind leaves it be.

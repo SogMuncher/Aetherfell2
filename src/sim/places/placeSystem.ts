@@ -2,10 +2,10 @@
 import { deedAgainst, pardonOf } from '../guilds';
 import type { Entity, Ledger, Location, PlaceBook, PlaceEvent, PlaceNote, SimContext, SimSystem } from '../../types';
 import { newBook } from '../../types';
-import { thingDef, ticksPerHour } from '../../content';
+import { sway, thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { foodIn, goodsOf, storesOf, wealthOf } from '../stores';
-import { BORN, bereave, livedIn } from '../kin';
+import { BORN, bereave, bondOf, livedIn, related } from '../kin';
 import { keepStores, moveGoods } from './placeGoods';
 import { fell } from '../groupClock';
 import { noteHome } from '../homes';
@@ -22,6 +22,7 @@ import { putQuests } from './placeQuests';
 export const placeSystem: SimSystem = (ctx: SimContext) => {
   const { state, content } = ctx;
   const notes = state.queues.places;
+  for (const k of state.queues.kills) handLost(ctx, state.entities.get(k.victim));
   if (content.realms[state.realm]?.ground !== 'surface') {
     notes.length = 0;
     if (state.tick % content.rules.places.every === 0) jobsBelow(ctx);
@@ -84,6 +85,7 @@ function apply(ctx: SimContext, L: Ledger, n: PlaceNote): void {
   if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
   if (def.standing && n.by !== undefined) stand(ctx, b, n.by, def.standing);
   if (n.seat !== undefined) {
+    if (def.mourned && n.by !== undefined) blame(ctx, b, loc, n.seat, n.by, def.mourned);
     bereave(b, n.seat);
     if (n.seat < BORN && !b.empty.includes(n.seat)) b.empty.push(n.seat);
   }
@@ -145,6 +147,25 @@ function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void
   if (v.ai?.band !== undefined && state.groups) fell(ctx, state.groups, v.ai.band, v.id);
   // One that gave up or ran was thanked for already.
   if (v.ai?.raid && !v.ai.beaten) defended(ctx, killer, v.pos);
+}
+
+/** A hired hand dead in a traveller's pay, wherever it was: word gets home, their seat stands empty, and folk hold it against who took them. */
+function handLost(ctx: SimContext, v: Entity | undefined): void {
+  const h = v?.npc?.hired;
+  if (!v?.npc || !h) return;
+  const by = ctx.state.entities.get(ctx.state.players[h.by] ?? -1)?.player?.name;
+  if (by !== undefined) noteHome(ctx, v, { what: 'handLost', by, got: v.npc.name, ...(v.npc.seat === undefined ? {} : { seat: v.npc.seat }) });
+}
+
+/** The kin of one lost in a traveller's pay think the worse of that traveller. */
+function blame(ctx: SimContext, b: PlaceBook, loc: Location, seat: number, by: string, much: number): void {
+  const { state, content } = ctx;
+  const who = Object.values(state.players).map((id) => state.entities.get(id)).find((e) => e?.player?.name === by);
+  if (!who) return;
+  for (const e of [...state.entities.values(), ...[...state.asleep.values()].flat()]) {
+    const s = e.npc?.locationId === loc.id && !e.dead ? e.npc.seat : undefined;
+    if (s !== undefined && s !== seat && (related(b, s, seat) || bondOf(b, s, seat)?.wed)) sway(state.factions, content.rules.people.remember, e, who, -much);
+  }
 }
 
 /** A raider dealt with at a place by the party or someone in its pay: the place thanks the traveller behind it. */

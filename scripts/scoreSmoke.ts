@@ -223,6 +223,8 @@ if (l && v) {
   if (armed.scores?.[0]?.duel) armed.scores[0].duel.mine = 100;
   for (let i = 0; i < 40 && !armed.scores?.[0]?.settled && !armed.dead; i++) {
     armed.invuln = 0;
+    // Harm spread over the body: three blows to the head in a row would take it off.
+    delete armed.limbHarm;
     sim.state.queues.effects.push({ target: { kind: 'entity', id: armed.id }, effects: [{ type: 'damage', amount: 12, kind: 'blunt' }], source: me.id, from: { x: me.pos.x, y: me.pos.y } });
     run(sim, 1);
   }

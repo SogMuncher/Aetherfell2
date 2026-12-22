@@ -1,7 +1,7 @@
 // What a place's folk say of their own town's record and how the place feels now
 import type { Entity, PlaceEvent, SimContext } from '../../types';
 import { standingOf } from '../../types';
-import { fillText, knowsOf } from '../../content';
+import { fillText, itemDef, knowsOf } from '../../content';
 import { wealthOf } from '../stores';
 import { journal, learn } from '../scoreMarks';
 import { markCamp } from '../campMarks';
@@ -24,7 +24,9 @@ export function placeNews(ctx: SimContext, npc: Entity, roll: number, asker?: En
   const words = (e: PlaceEvent): string => {
     const when = content.talk.gossip.when[Math.min(2, Math.max(0, state.weather.day - e.day))] ?? '';
     const text = fillText(content.places[e.what]?.told ?? '', { by: e.by ?? 'someone', when, place: loc.name, look: e.look ?? 'someone', whom: e.whom ?? 'someone', got: e.got ?? 'something', fear: e.fear ?? 'trouble' });
-    return text.charAt(0).toUpperCase() + text.slice(1);
+    const taken = content.places[e.what]?.take ? Object.keys(b.missing ?? {}).slice(0, 3).map((id) => (itemDef(content, id)?.name ?? id).toLowerCase()) : [];
+    const lost = taken.length ? ` ${fillText(content.talk.after.missing, { taken: taken.join(' and ') })}` : '';
+    return text.charAt(0).toUpperCase() + text.slice(1) + lost;
   };
   const mine = [...fresh].reverse().find((e) => e.whom !== undefined && e.whom === asker?.player?.name && !told.includes(`h:${words(e)}`));
   const homely = (e: PlaceEvent): boolean => !!content.places[e.what]?.homely;

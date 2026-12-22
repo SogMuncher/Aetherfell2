@@ -27,7 +27,7 @@ function where(r: RecipeDef): string {
 
 function makesKind(r: RecipeDef): CraftMakes {
   const m = r.makes;
-  return m.structure ? 'structure' : m.ground ? 'ground' : m.tile ? 'tile' : m.thing ? 'thing' : 'item';
+  return m.hull ? 'hull' : m.structure ? 'structure' : m.ground ? 'ground' : m.tile ? 'tile' : m.thing ? 'thing' : 'item';
 }
 
 function fits(g: CraftGroupDef, r: RecipeDef): boolean {

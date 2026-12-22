@@ -223,7 +223,7 @@ export const CREATURES: Record<ThingId, ThingDef> = {
     actor: { motion: 'quadruped', speed: 8.5, weapon: natural('Hooves', 9, 'blunt', 1.4, { push: 3 }) },
     brain: 'grazer',
     onDestroy: { loot: 'horse' },
-    saddle: { seat: 0.95, carry: 140, breaks: 30, buck: 0.35 },
+    saddle: { seat: 0.95, carry: 140, breaks: 30, buck: 0.35, eats: ['grain', 'bread', 'caveCaps'] },
     despawn: 140,
     sprite: 'horse',
     voice: 'grunt',

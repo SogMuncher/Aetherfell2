@@ -1,5 +1,6 @@
 import type { DialogueOption, DialogueView, Entity, SimContext, SimSystem } from '../../types';
 import { submenu } from './topics';
+import { rouse } from '../rest';
 import { moodWord, regard, reply } from './answers';
 import { handWords, partyChoice, partyOptions, postChoice, payHands } from './party';
 import { friendChoice, friendDeal, friendView } from './friendTrade';
@@ -33,6 +34,7 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
       continue;
     }
     if (!npc || npc.dead || !pl?.player) continue;
+    rouse(ctx, npc);
     const mood = folkMood(ctx, npc, pl);
     // Someone with a score who is ready to hear it (a stranger, or a townsperson past ordinary talk).
     if ((!npc.npc || mood < -0.5) && parleys(ctx, npc, pl)) {

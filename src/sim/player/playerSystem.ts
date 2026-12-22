@@ -1,5 +1,5 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
-import { isTowed } from '../towed';
+import { isTowed, looses } from '../towed';
 import { dropBag } from '../quests';
 import { GROUND_Z, unpackSpot } from '../../types';
 import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
@@ -73,7 +73,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     const limit = carryLimit(content, a.sheet);
     const towed = a.towing != null ? state.entities.get(a.towing) : undefined;
     const load = bodyLoad(content, e, heldDef);
-    const tow = towed ? towSpeed(content, towed, tiles.info(towed.pos.x, towed.pos.y).material) : undefined;
+    const tow = towed ? towSpeed(content, towed, tiles.info(towed.pos.x, towed.pos.y).material, def.body.mass) : undefined;
     // Crouching down any time on your feet; standing up again only where there is room over your head.
     const low = input.crouch && !swimming && !p.gliding && !manning;
     if (low) a.crouch = true;
@@ -149,7 +149,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.cooldown = 4;
       // The same lift and heave creatures use (sim/rpg/carrying.ts).
       if (held) a.wantHeave = { yaw: e.angle, lift: input.pitch * 0.9, power: 1 };
-      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o, weightAt(state, content, o.pos.x, o.pos.y)) || (!!thingDef(content, o.def).hitch && !isTowed(state, o)))?.id ?? a.towing ?? null;
+      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o, weightAt(state, content, o.pos.x, o.pos.y)) || (!!thingDef(content, o.def).hitch && (!isTowed(state, o) || !!looses(state, content, e, o))))?.id ?? a.towing ?? state.entities.get(e.seat ?? -1)?.actor?.towing ?? null;
     }
 
     if (input.interact && p.cooldown === 0) {

@@ -1,5 +1,6 @@
 // Moves everything: gravity, ground, ice and water (floating, carried by the current), collisions with sliding, bodies pushed apart.
 import type { Entity, ReadonlyTiles, ReadonlyVolume, SimContext, SimSystem, StuckState, ThingDef, TileInfo } from '../../types';
+import { lyingOf } from '../rest';
 import { bodyHeight, itemDef, motionOf, thingDef } from '../../content';
 import { impacts, shotMagic } from './impacts';
 import { separateBodies } from './separate';
@@ -108,7 +109,7 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
   for (const list of [ctx.query.lively(), ctx.query.resting()]) for (const e of list) {
     // Bodies far from every player sleep: their ground may not even be loaded, and asking for it would regrow it every tick.
     // Fittings bolted to a craft are set in place by the craft's motion (craftMotion.ts): nothing here moves them.
-    if (e.dead || (e.ride && !e.actor && e.heldBy === null) || e.seat !== undefined) continue;
+    if (e.dead || (e.ride && !e.actor && e.heldBy === null) || e.seat !== undefined || (e.actor && lyingOf(e)?.bed != null)) continue;
     // At rest (a still thing, or folk standing on their feet): looked at once every `lod.rest` ticks (times the pace
     // further off), so a lost floor still drops it.
     if (e.heldBy === null && e.stuck?.in === undefined && (still(e) || standing(e)) && e.thrownBy === null && (state.tick + e.id) % (rest * ctx.every(e.pos.x, e.pos.y)) !== 0) continue;
@@ -154,10 +155,24 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
     for (let i = 0; i < steps && !e.dead && !e.stuck; i++) move(ctx, e, d, dt / steps);
   }
 
+  for (const e of ctx.query.lively()) if (e.actor && !e.dead) abed(ctx, e);
   // Riders last, on their mounts where these were just moved to.
   for (const e of ctx.query.lively()) if (e.seat !== undefined && !e.dead) seat(ctx, e);
   separateBodies(ctx);
 };
+
+/** Someone in a bed lies on top of it. */
+function abed(ctx: SimContext, e: Entity): void {
+  const l = lyingOf(e);
+  const bed = ctx.state.entities.get(l?.bed ?? -1);
+  if (!l || !bed || bed.dead) return;
+  const side = l.over ? 0.22 : -0.22;
+  e.pos.x = bed.pos.x - Math.sin(bed.angle) * side;
+  e.pos.y = bed.pos.y + Math.cos(bed.angle) * side;
+  e.z = bed.z + thingDef(ctx.content, bed.def).body.height;
+  e.vel.x = e.vel.y = e.vz = 0;
+  if (e.actor) e.actor.onGround = true;
+}
 
 function seat(ctx: SimContext, e: Entity): void {
   const m = ctx.state.entities.get(e.seat ?? -1);

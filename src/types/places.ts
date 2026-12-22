@@ -58,7 +58,9 @@ export interface PlaceBook {
   wanted?: Record<string, number>;
   /** Travellers (by name) already pointed out to its watch for what they owe now: telling again earns nothing. */
   pointed?: string[];
-  /** What fire took of its buildings, to mend from its store (sim/places/aftermath.ts): [x, y, z, shape, tile] for each spot, flat. */
+  /** Carried off by raiders and not brought back yet, by kind. */
+  missing?: Record<string, number>;
+  /** What fire and blows took of its buildings, to mend from its store (sim/places/aftermath.ts): [x, y, z, shape, tile] for each spot, flat. */
   burnt?: number[];
   /** Tick the next burnt spot may be mended. */
   mendAt?: number;
@@ -129,6 +131,8 @@ export interface PlaceEventDef {
   sees?: true;
   /** Folk remember it and tell of it: {by} who, {place} the place, {when} how long ago. Left out: not kept in the log. */
   told?: string;
+  /** One of its own died in {by}'s pay: their kin hold it against {by}. */
+  mourned?: number;
   /** Everyday news of its families: the log keeps only the latest two, so it never crowds out raids and fires. */
   homely?: true;
 }
@@ -252,6 +256,10 @@ export interface AfterRules {
   douse: { near: number; reach: number; crew: number; soak: number };
   look: { near: number; ticks: number };
   bury: { dig: number; grave: string; out: number; row: number; gap: number; most: number; on: readonly string[] };
+  /** Metres round a spot within which what fell from it is picked up again to mend it. */
+  loose: number;
+  /** Kinds of stolen goods a place still looks out for, at most. */
+  missing: number;
   mend: { per: number; work: number; most: number; cost: Record<string, string> };
 }
 

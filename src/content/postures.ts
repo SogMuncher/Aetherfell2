@@ -29,6 +29,26 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
     },
     rise: [-0.42, -0.41],
   },
+  // Asleep: flat on its back, an arm across its chest, the chest rising and falling slowly.
+  asleep: {
+    when: ['sleeping'],
+    frames: 4,
+    drive: 'time',
+    pace: 4.5,
+    roles: {
+      leg: [[-4, 0, -4]],
+      shin: [[8, 0, 0]],
+      torso: [[0, 0, 0], [-2, 0, 0], [-3, 0, 0], [-1, 0, 0]],
+      head: [[8, 14, 0], [7, 14, 0], [6, 14, 0], [7, 14, 0]],
+      arm: [[-20, 0, -8]],
+      fore: [[-70, 0, -30]],
+      off: [[-4, 0, -10]],
+      offFore: [[-12, 0, 0]],
+    },
+    tilt: [-88],
+    at: 0.5,
+    rise: [-0.72],
+  },
   // Staggered by a blow (hitstun): rocked back on its heels, chest and head thrown back, arms flung out to catch its balance.
   reel: {
     when: ['reeling'],

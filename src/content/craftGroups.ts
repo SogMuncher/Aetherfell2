@@ -14,5 +14,6 @@ export const CRAFT_GROUPS: readonly CraftGroupDef[] = [
   { name: 'Food', category: ['food'] },
   { name: 'Materials', category: ['material'] },
   { name: 'Mending and runes', work: ['mend', 'enchant'] },
+  { name: 'Ships', makes: ['hull'] },
   { name: 'Other' },
 ];

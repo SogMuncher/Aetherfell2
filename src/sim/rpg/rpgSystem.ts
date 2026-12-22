@@ -229,6 +229,7 @@ function stow(ctx: SimContext, e: Entity, s: { entity: number; item: ItemId; put
   }
   removeItem(from, s.item, n);
   addItem(to, s.item, n);
+  if (room && s.put && t.site !== undefined) ctx.emit({ type: 'returned', entity: e.id, place: t.site, item: s.item, count: n, x: t.pos.x, y: t.pos.y, z: t.z });
   if (room && !s.put) noteTheft(ctx, e, t);
   if (room && !s.put) tookFrom(ctx, e, t, s.item, n);
   if (room?.spent && kept.length === 0) t.dead = true;
