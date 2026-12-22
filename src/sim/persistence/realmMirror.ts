@@ -53,6 +53,7 @@ function wholeOf(state: SimState): Record<Whole, unknown> {
     ledger: land.ledger ?? null,
     herds: land.herds ?? null,
     laid: land.laid ?? null,
+    hearts: land.hearts ?? null,
   };
 }
 

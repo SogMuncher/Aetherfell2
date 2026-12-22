@@ -9,7 +9,10 @@
 import { CONTENT, thingDef } from '../../content';
 import type { StructureDef, TileKind } from '../../types';
 import { farForm } from '../buildRolls';
+import { farBlocks } from '../massFill';
+import { massPlan } from '../massPlan';
 import { REGION_SIZE, type SiteLayout, greatAround, greatest, mayBeGreat, rawSiteInRegion, reachBeyond, siteSpot, siteStep } from './sites';
+import { raresIn } from './rareSites';
 import { type Land, cellKey, warmShapes } from './wayParts';
 
 interface Print {
@@ -79,12 +82,40 @@ const shaped = new Set<number>();
 let shapedSeed = NaN;
 const placed = (kind: string): boolean => {
   const s = CONTENT.sites[kind]?.layout.shape;
-  return s === 'village' || s === 'city';
+  return s === 'village' || s === 'city' || s === 'mass';
 };
+
+/** Roof kind of a wonder's blocks: flat, and told apart from houses (they stay drawn much further off). */
+export const MASS_ROOF = 2.5;
+/** The same for its living parts and its lights, gone from sight once its heart is out of it. */
+const MASS_LIVE = 2.75;
+
+/** A wonder's print: its far blocks (sim/massFill.ts, summed from the very cells it is raised from), and its lamp. */
+function* bakeMass(site: SiteLayout, l: Extract<SiteLayout['layout'], { shape: 'mass' }>, land: Land): Generator<void, Print | null> {
+  const def = CONTENT.structures[l.structure];
+  const sq = site.plan[0];
+  if (!def?.mass || !sq) return null;
+  const blocks = yield* farBlocks(massPlan(def.name, def.mass, sq.seed), def.mass);
+  const g = land.levelled ? land.levelled(site.cx, site.cy, land.rawGround(site.cx, site.cy, 6), 'raw') : land.rawGround(site.cx, site.cy, 6);
+  const base = Math.ceil(g - 0.05);
+  const lamps = def.mass.beacons ?? [];
+  const forms = new Float32Array((blocks.length + lamps.length) * FORM);
+  blocks.forEach((b, n) => forms.set([site.cx + b.x, site.cy + b.y, b.w, b.d, base + b.z, b.h, b.h, b.live ? MASS_LIVE : MASS_ROOF, b.mat, b.mat, 0, 0, 0], n * FORM));
+  lamps.forEach((lamp, n) => {
+    const c = lamp.color.map((v) => Math.round(Math.min(1, v) * 255));
+    forms.set([site.cx + lamp.at[0], site.cy + lamp.at[1], 0, 0, base + lamp.at[2], 0, 0, MASS_LIVE, 0, 0, lamp.lights, (c[0] ?? 0) * 65536 + (c[1] ?? 0) * 256 + (c[2] ?? 0), lamp.reach], (blocks.length + n) * FORM);
+  });
+  const C = CONTENT.world.places.cell;
+  const r = Math.ceil(site.radius / C);
+  return { x0: Math.floor(site.cx / C - r) * C, y0: Math.floor(site.cy / C - r) * C, nx: 2 * r + 1, ny: 2 * r + 1, cx: site.cx, cy: site.cy, radius: l.clear, forms, paved: NOTHING, floor: NOTHING_16 };
+}
+const NOTHING = new Uint8Array(0);
+const NOTHING_16 = new Uint16Array(0);
 
 /** Bakes a place's print, yielding after each row of squares whose ground it reads (a megacity's streets take ~200 steps). */
 function* bake(site: SiteLayout, land: Land): Generator<void, Print | null> {
   if (site.plan.length === 0) return null;
+  if (site.layout.shape === 'mass') return yield* bakeMass(site, site.layout, land);
   const C = CONTENT.world.places.cell;
   let lx = Infinity;
   let ly = Infinity;
@@ -199,6 +230,20 @@ export function warmPrints(land: Land, x0: number, y0: number, x1: number, y1: n
     }
   }
   return true;
+}
+
+/** The wonders in a box, printed: they are seen from much further than towns, so they are asked for on their own. */
+export function* rarePrints(land: Land, x0: number, y0: number, x1: number, y1: number): Generator<void, [number, Float32Array][]> {
+  const probe = (x: number, y: number): number => land.rawGround(x, y, 3);
+  const out: [number, Float32Array][] = [];
+  for (const s of raresIn(land.seed, x0, y0, x1, y1, probe)) {
+    yield;
+    while (!warmPrints(land, s.cx, s.cy, s.cx, s.cy)) yield;
+    const k = cellKey(s.rx, s.ry);
+    const p = printsOf(land.seed).get(k);
+    if (p?.forms.length) out.push([k, p.forms]);
+  }
+  return out;
 }
 
 /** The places under a far cell of `detail` m whose corner is (x, y) (the cell reaches back to x - detail, y - detail).

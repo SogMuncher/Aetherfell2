@@ -1,5 +1,5 @@
 import { CONTENT } from './index';
-import type { ActorData, Content, NameStyle, News, ReadonlyTiles, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, SkillId, StatusDef, ThingDef } from '../types';
+import type { ActorData, Content, NameStyle, News, ReadonlyTiles, RoleDef, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, SkillId, StatusDef, ThingDef } from '../types';
 import { itemDef } from './itemDefs';
 import { rollGear } from './gearItems';
 
@@ -86,6 +86,10 @@ export function isCreature(e: Entity): e is Creature {
 }
 
 /** A creature on the travellers' side (someone hired into the party): it follows them and they can see to its gear. */
+const PLAIN: NonNullable<RoleDef['knows']> = { keep: 1, places: 3, talk: 1, gossip: 1 };
+/** How much someone knows and tells, by what they are in their place (an elder far more than most). */
+export const knowsOf = (c: Content, e: Entity): NonNullable<RoleDef['knows']> => c.roles[e.npc?.role ?? '']?.knows ?? PLAIN;
+
 export function isFollower(c: Content, e: Entity): e is Creature {
   return !e.player && !e.dead && isCreature(e) && e.faction === c.rules.factions.player;
 }
@@ -234,7 +238,7 @@ export function keepNews(c: Content, o: Entity, n: News): void {
   if (!o.ai) return;
   const list = (o.ai.news ??= []);
   if (list.some((x) => x.did === n.did && x.doer === n.doer && x.whom === n.whom)) return;
-  if (n.did === 'killed') o.ai.news = list.filter((x) => x.doer !== n.doer || x.whom !== n.whom);
+  if (c.rules.law.crimes[n.did]?.on === 'kill') o.ai.news = list.filter((x) => x.doer !== n.doer || x.whom !== n.whom);
   o.ai.news.push({ ...n });
-  while (o.ai.news.length > c.barkRules.news.keep) o.ai.news.shift();
+  while (o.ai.news.length > c.barkRules.news.keep * knowsOf(c, o).keep) o.ai.news.shift();
 }

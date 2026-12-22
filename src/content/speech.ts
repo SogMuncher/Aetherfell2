@@ -4,6 +4,7 @@ import type { BarkRules, VoiceDef } from '../types';
 /** Townsfolk: deep to high, slow to quick, every one of them a little different. */
 export const FOLK_VOICE: VoiceDef = { pitch: [88, 235], pace: [3.6, 6.2], lilt: [0.2, 0.75], breath: [0.05, 0.35], rasp: [0, 0.35], throat: [0.82, 1.2], nasal: [0, 0.4] };
 /** Travellers (the players): a plain, middling voice for cries and grunts. */
+export const CHILD_VOICE: VoiceDef = { pitch: [290, 400], pace: [4.6, 7], lilt: [0.5, 1], breath: [0.1, 0.35], rasp: [0, 0.1], throat: [0.62, 0.74] };
 export const TRAVELLER_VOICE: VoiceDef = { pitch: [105, 190], pace: [4.2, 5.4], lilt: [0.25, 0.5], breath: [0.1, 0.25], rasp: [0.05, 0.25], throat: [0.92, 1.08] };
 /** Raiders: low, quick and rough, barked more than spoken. */
 export const RAIDER_VOICE: VoiceDef = { pitch: [80, 150], pace: [4.8, 6.8], lilt: [0.1, 0.4], breath: [0.1, 0.3], rasp: [0.35, 0.8], throat: [1.05, 1.3] };
@@ -20,7 +21,7 @@ export const BARK_RULES: BarkRules = {
   pressing: 0.6,
   keen: 1.12,
   personal: 0.6,
-  news: { keep: 6, placeReach: 400, wilds: 'the wilds', deeds: { killed: 0.5, hurt: 0.1, stole: 0.25, pilfered: 0.25, smashed: 0.2, burned: 0.4, trespass: 0.08, hired: 0, unpaid: 0.2 } },
+  news: { keep: 6, placeReach: 400, wilds: 'the wilds', deeds: { childKilled: 1, childHurt: 0.5, killed: 0.5, hurt: 0.1, stole: 0.25, pilfered: 0.25, smashed: 0.2, burned: 0.4, trespass: 0.08, hired: 0, unpaid: 0.2 } },
   odds: {
     sawHurt: 0.3,
     'tell.killed': 1,

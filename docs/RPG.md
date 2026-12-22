@@ -171,7 +171,7 @@
   talk gives gossip (`talk.gossip`) or an unfound place. Personal feelings now drive greetings, refusals and "murderer!".
   Check: `barkSmoke` (ground and 3D cell).
 - `interaction/`: the world's own rules (fire spread, drying, rain, traps, doors, containers) over `ctx.matter`.
-- `persistence/`: fflate save; also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`). `SAVE_SLOTS` slots picked on the title screen (`saveKey(n)`, `.about` line), each save keeps the one it replaces as `.backup`, opened when the save is damaged (`saveSlotSmoke`). Saves lie in the browser's database (`saveShelf.ts`, read once at the start); localStorage only takes the save made as the tab closes, which is then the newest. A changed chunk's text is kept by its `version`: anything saved with a chunk must raise it. Autosave and F5 squeeze the save off the main thread (`serializeSoon`), which is most of a save's time; closing the tab saves at once.
+- `persistence/`: fflate save (the text of each unchanged chunk and 3D brick is kept from the last one, so an autosave only writes what changed); also how the world is sent to joining friends. Version bump refuses old saves (fine in dev). Load gives a plain reason when it fails; Continue/Load never start a fresh world instead (`mainSave.ts`). `SAVE_SLOTS` slots picked on the title screen (`saveKey(n)`, `.about` line), each save keeps the one it replaces as `.backup`, opened when the save is damaged (`saveSlotSmoke`). Saves lie in the browser's database (`saveShelf.ts`, read once at the start); localStorage only takes the save made as the tab closes, which is then the newest. A changed chunk's text is kept by its `version`: anything saved with a chunk must raise it. Autosave and F5 squeeze the save off the main thread (`serializeSoon`), which is most of a save's time; closing the tab saves at once.
 - `cheats/`: debug menu entries from `content/cheats.ts`, each names an action the sim knows. "Held item" rows (generated from
   lists there) set one handling number of what you hold (`tuneHeld` in `content/handling.ts`), live until reload.
   Making cheats (`sim/cheats/cheatCraft.ts`, args `recipe`/`thing`): learn recipes, a recipe's inputs, material piles, instant/free making, unbreakable tools, Craft/Labour level, set down any thing.
@@ -187,7 +187,15 @@
   only, saved with the land realm, never on the wire. A safe place gives an empty seat to a newcomer (`settle`: the seat
   goes back on `Location.dropped`, `Location.kin` gives them a new name). Folk tell its fresh events (`social/placeTalk.ts`,
   rumours) and greet by its mood (`talk.town`). Check: `placeSmoke.ts`.
-  Newcomers come faster the more seats stand empty (`settle.each`), slower below `settle.safety` (by how safe it feels, never shut out); a raid that goes badly far off is `repelled`.
+  Families' own news (`homely` rows: courting, wed, born, grown, passed) keeps only its last two in the log and is told after the town's troubles.
+- Families (`sim/families.ts`, `sim/kin.ts`, `types/families.ts`, `rules.family`; check `familySmoke`): `PlaceBook.kin[seat]` says who lives at a land place:
+  names, house, parents (`of`), day born, a bond (`fond`, 0..1, wed). Seats from `BORN` up are people born there. Founded with couples and children on the first visit
+  (`foundFamilies`); a family shares its last name (`familyName`), and a bride or groom takes the house's. `familyLife` (from `keepStores`, watched or not) runs courting, weddings, births,
+  growing up into a trade, orphans taken in and old age. Births follow how full the store is and need a free bed; hunger from missed meals kills, so numbers
+  follow the food (no cap; food trades only as many as the land feeds, `store.land` by role). In sight, bonds grow by real talks (`social/familyTalk.ts`), and
+  children walk with a parent and sweethearts with each other of an evening (`companion`, behaviour `follow`). Children can be hurt and killed but are `cherished`: `rules.law.crimes` rows marked so judge it, the town's standing drops at once (all its folk turn on a doer who is no traveller), and they never lose a limb.
+  Everyone's end is on `Kin.until`; for their last `old.days` they are an elder (`growOld`: role `elder`, no trade or errands, `Kin.was` still taught to the young). `RoleDef.knows` makes elders remember and tell more (`knowsOf`: news, town log, far places, chat). Dwellers below have no families.
+  Newcomers need an empty house, and come faster the more seats stand empty (`settle.each`), slower below `settle.safety` (by how safe it feels, never shut out); a raid that goes badly far off is `repelled`.
   Long world run (no player, many game days, a day-by-day record, story log and a healthy-world verdict):
   `node scripts/soakRun.mjs soakWorld <seed> <days> [hop] [out]` (`soakJudge.ts` is the list; `soakVerdict` re-judges a record).
 - Town stores (`sim/stores.ts`, `sim/places/placeGoods.ts`, `rules.places.goods`): a place's store is real chests, things with
@@ -197,7 +205,7 @@
   pick up what fell, haul their role's `yields` (and food past `goods.own` portions: bought off a traveller or the party) to the nearest store with one in hand, and fetch what their rack lacks
   (`rackWants`: role stock + recipe inputs) back to it in hand; hungry with nothing to eat they take a portion or two from the store (`feed`), and nobody sets out on an errand with an empty bag while the store has food (`errandBand.ts provisioned`). Townsfolk hunger by `needs.hunger.folk`, matched to `goods.eat`; crafters work only from the rack. Each store catches up only
   time nobody saw (`fed` gap over `unseen` hours, at most `most` days, its nearest folk; a place out of sight, folk asleep in
-  memory, a day at a time): yields in, makers' `trade.make` recipes (a baker's grain to bread) up to `keep` a day for what is short, `eat` a day, racks filled.
+  memory, a day at a time): yields in, makers' `trade.make` recipes (a baker's grain to bread) up to `keep` a day for what is short, each one's meals (`shareOut`: a missed one is hunger, and starving kills), racks filled.
   Notes move goods and silver in the stores themselves (asleep too): errand finds and trade goods in, raids `take` a share.
   A note made up close (`PlaceNote.byHand`) takes nothing by count: raiders really do it. Place raiders each make for a store
   or home chest (`raids.ts markOf`), walk on round a wall till they see it, kick in locked or barred doors (`breach`), and

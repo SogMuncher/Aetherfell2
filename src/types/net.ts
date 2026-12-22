@@ -1,4 +1,5 @@
 import type { InputSnapshot } from './input';
+import type { Heart } from './hearts';
 import type { SimEvent } from './events';
 import type { Entity } from './entities';
 import type { JournalEntry, Location, Quest, WeatherState } from './world';
@@ -64,6 +65,8 @@ export interface SharedLog {
   factions?: Record<FactionId, Record<FactionId, number>>;
   /** The sky companies' legs (ships only, their needs left out: only the host chooses), so a friend sees far ships fly where the host's do. */
   groups?: Groups;
+  /** Where the wonders' hearts are: what they do to the land, and to the wonders they left, shows for everyone. */
+  hearts?: Heart[];
 }
 
 /** Host → guest */

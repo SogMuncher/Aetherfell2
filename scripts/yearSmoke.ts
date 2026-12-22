@@ -61,12 +61,17 @@ if (v) {
   run(sim, 40);
   const lows: number[] = [];
   const log: string[] = [];
-  let hungry = 0;
+  let bare = 0;
+  let folkDays = 0;
+  let starving = 0;
   S.weather.day = dayAt(0.13) + YEAR.days;
   for (let d = 0; d < YEAR.days * 4; d++) {
     later(1);
     const food = storesOf(S, CONTENT, id).reduce((n, s) => n + foodIn(CONTENT, s.stored ?? []), 0);
-    if (food === 0) hungry++;
+    if (food === 0) bare++;
+    const live = [...S.entities.values(), ...[...S.asleep.values()].flat()].filter((e) => e.npc?.locationId === id && e.npc.seat !== undefined && !e.dead);
+    folkDays += live.length;
+    starving += live.filter((e) => (e.actor?.sheet.needs?.['hunger'] ?? 0) >= 0.9).length;
     lows.push(food);
     if (d % 3 === 0) log.push(`${seasonOf(S.weather).id[1]}${food}`);
   }
@@ -74,7 +79,7 @@ if (v) {
   const of = (id: string): number[] => lows.filter((_, d) => seasonOf({ day: S.weather.day - lows.length + 1 + d, time: S.weather.time }).id === id);
   const mean = (a: number[]): number => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
   check('the store is fullest going into winter and lowest in spring', mean(of('autumn')) > mean(of('spring')), `${['spring', 'summer', 'autumn', 'winter'].map((s) => `${s} ${mean(of(s)).toFixed(0)}`).join(', ')}`);
-  check('years with nobody by leave it alive and mostly fed', hungry < lows.length * 0.12 && lows.slice(-YEAR.days).some((n) => n > 0), `${hungry} bare days of ${lows.length}`);
+  check('years with nobody by leave it alive and mostly fed', folkDays > lows.length * 5 && starving < folkDays * 0.12 && bare < lows.length * 0.35 && lows.slice(-YEAR.days).some((n) => n > 0), `${(folkDays / lows.length).toFixed(1)} folk, ${starving} of ${folkDays} folk-days starving, ${bare} bare days of ${lows.length}`);
 }
 // The roads: caravans take none in deep winter, and go again when it eases.
 const g = S.groups?.list.find((q: Group) => q.kind === 'caravan' && !q.lost);

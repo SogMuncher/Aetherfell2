@@ -365,6 +365,8 @@ export interface Entity {
   /** A common store: tick its place last caught up the work done there unseen (sim/places/placeGoods.ts), and the silver it was founded with (the measure of its place's wealth). */
   fed?: number;
   founded?: number;
+  /** How many of each job that draws on the land (role `yields`) it had room for round a common store when it was set up: more hands bring in no more. */
+  land?: Record<string, number>;
 }
 
 /**

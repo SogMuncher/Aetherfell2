@@ -8,7 +8,7 @@
 import type { SamplerSource, WorldSampler } from '../types';
 import { landOf } from '../sim/world/terrain';
 import { LatticeSampler } from '../sim/world/underworld';
-import { farPrintsIn, warmPrints } from '../sim/world/farPlaces';
+import { farPrintsIn, rarePrints, warmPrints } from '../sim/world/farPlaces';
 import { blockRows } from '../render/raycaster/terrainLodBuild';
 import type { LodBlock } from '../render/raycaster/terrainLodPaint';
 import { airCellOf, type AirGrid } from '../content';
@@ -60,14 +60,14 @@ export const JOBS = {
   },
   /** One far-land block (`render/raycaster/terrainLodBuild.ts`). */
   lodBlock: (a: { src: SamplerSource; level: number; bx: number; by: number }): Generator<void, LodBlock> => blockRows(samplerFor(a.src), a.level, a.bx, a.by),
-  /** The towns reaching into a box, printed (`sim/world/farPlaces.ts`), as copies of their far shapes. */
-  farPrints: function* (a: { src: SamplerSource; box: Box }): Generator<void, FarPrints> {
+  /** The towns reaching into a box, printed (`sim/world/farPlaces.ts`), as copies of their far shapes; `rare`: its wonders alone. */
+  farPrints: function* (a: { src: SamplerSource; box: Box; rare?: boolean }): Generator<void, FarPrints> {
     const out: FarPrints = { keys: [], forms: [] };
     if (a.src.ground !== 'land') return out;
     const t = landOf(a.src.seed);
     const { x0, y0, x1, y1 } = a.box;
-    while (!warmPrints(t, x0, y0, x1, y1)) yield;
-    for (const [k, f] of farPrintsIn(t, x0, y0, x1, y1)) (out.keys.push(k), out.forms.push(f.slice()));
+    if (!a.rare) while (!warmPrints(t, x0, y0, x1, y1)) yield;
+    for (const [k, f] of a.rare ? yield* rarePrints(t, x0, y0, x1, y1) : farPrintsIn(t, x0, y0, x1, y1)) (out.keys.push(k), out.forms.push(f.slice()));
     return out;
   },
   /** One picture of a body or thing (`render/entities/paintJob.ts`). */

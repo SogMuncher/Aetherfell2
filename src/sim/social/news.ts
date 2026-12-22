@@ -4,7 +4,7 @@ import { feelingOf, fillText, isCreature, keepNews, sway, thingDef } from '../..
 import { sees, sightRange } from '../witness';
 import { nameOf, sentences } from './barks';
 import { chatStep } from './chat';
-import { lawStep } from './law';
+import { crimeOf, lawStep } from './law';
 import { placeBy } from '../scoreMarks';
 import { homeOf, noteHome } from '../homes';
 
@@ -17,13 +17,16 @@ export const newsSystem: SimSystem = (ctx: SimContext) => {
   const { state } = ctx;
   const seen = (did: string, doer: Entity | undefined, whom: Entity | undefined, at = whom?.pos): void => witness(ctx, did, doer, whom, at);
   // Nobody can tell who lit a fire once they are far from it.
-  for (const k of state.queues.kills) if (!k.burnt || byIt(ctx, k)) seen('killed', state.entities.get(k.killer), state.entities.get(k.victim));
+  for (const k of state.queues.kills) if (!k.burnt || byIt(ctx, k)) {
+    const v = state.entities.get(k.victim);
+    seen(crimeOf(ctx.content, 'kill', v) ?? 'killed', state.entities.get(k.killer), v);
+  }
   for (const ev of ctx.heard) {
     // A home's owner may be away: their kept character stands in for them.
     if (ev.type === 'stole') seen('stole', state.entities.get(ev.entity), state.entities.get(state.players[ev.owner] ?? -1) ?? state.absent[ev.owner], ev);
     if (ev.type !== 'hit' || ev.blocked || ev.parried) continue;
     const t = state.entities.get(ev.target);
-    if (t?.actor && !t.dead) seen('hurt', state.entities.get(ev.source), t);
+    if (t?.actor && !t.dead) seen(crimeOf(ctx.content, 'hurt', t) ?? 'hurt', state.entities.get(ev.source), t);
   }
   lawStep(ctx);
   chatStep(ctx);

@@ -96,7 +96,7 @@ export const SCORES: ScoreRules = {
     },
   },
   group: 'loner',
-  names: 'folk',
+  names: 'given',
   parts: {
     arms: { word: 'arm', called: 'One-Arm', look: 'one-armed' },
     legs: { word: 'leg', called: 'Peg', look: 'one-legged' },

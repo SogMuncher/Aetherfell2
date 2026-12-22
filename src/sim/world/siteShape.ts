@@ -6,6 +6,7 @@
  */
 import { CONTENT } from '../../content';
 import { hash2 } from './noise';
+import { massFeet } from './siteMass';
 import { type Pt, type Rect, REGION_SIZE, type SiteSpot, greatAround, rawSiteInRegion, siteSpot } from './sites';
 
 export interface SiteShape extends SiteSpot {
@@ -126,7 +127,7 @@ export function siteShape(seed: number, rx: number, ry: number, rawGround: Probe
     }
     if (!out) {
       const relief = reliefOf(seed, def, def.radius, sp.cx, sp.cy, rawGround);
-      out = { ...sp, radius: def.radius, mouths: [], walls: [], margin: 0, ...(relief ? { relief } : {}) };
+      out = { ...sp, radius: def.radius, mouths: def.layout.shape === 'mass' ? massFeet(def.layout, sp.cx, sp.cy) : [], walls: [], margin: 0, ...(relief ? { relief } : {}) };
     }
   }
   shapes.set(key, out);

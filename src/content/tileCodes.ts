@@ -23,4 +23,5 @@ export const TILE_LEDGER: readonly string[] = [
   'furrow', 'sprouts', 'wheat', 'stubble', 'reaped',
   'sealedGate', 'hiddenRock', 'hiddenTomb', 'hiddenVault',
   'caveBed', 'caveCaps',
+  'greatBark', 'greatLeaves', 'greatStone', 'oldBone', 'oldIron', 'oldMarrow', 'oldSinew',
 ];

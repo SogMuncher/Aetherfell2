@@ -127,6 +127,7 @@ if (l && v) {
     look();
     Object.assign(g, { stage: 'there', journey: 'settle', home: camp, to: { ...camp }, end: sim.state.tick + 1e6 });
     go(camp.x + 60, camp.y);
+    look(); // the ground there may still be coming in
     look();
     const about = sim.state.entities.get(cut.id);
     check('at the camp stands the same person, an arm short, by a lit fire', about === cut && cut.severed?.arms === 1 && !g.person && (g.live ?? []).some((id) => sim.state.entities.get(id)?.def === 'campfire'), `${cut.actor?.weapon} ${weapon}`);

@@ -1,5 +1,5 @@
-import { type Entity, type Location, type PlannedStructure, type SimContext, type SimSystem, type Vec2, packKey, unpackKey } from '../../types';
-import { REGION_SIZE, type SiteLayout, greatAround, siteInRegion, siteName, siteSpot, siteStep, spotRadius } from './sites';
+import { type Entity, type Location, type SimState, type PlannedStructure, type SimContext, type SimSystem, type Vec2, packKey, unpackKey } from '../../types';
+import { REGION_SIZE, type SiteLayout, type SiteSpot, greatAround, siteInRegion, siteName, siteSpot, siteStep, spotRadius } from './sites';
 import type { Terrain } from './terrain';
 import type { WorldTiles } from './worldTiles';
 import { fieldsNow, populate, raise, refill } from './worldPopulate';
@@ -8,6 +8,8 @@ import { moorFleets } from './moorings';
 import { portTalk, survey } from './ports';
 import { sleepFarPlaces } from './placeSleep';
 import { awayLife } from './awayLife';
+import { heartSystem } from './hearts';
+import type { RareSpot } from './rareSites';
 import { type Budget, PATCH, PATCH_LOAD, loadAhead, loadArea, unloadFarChunks, warmWaysDown } from './worldLoad';
 export { unloadFarChunks } from './worldLoad';
 
@@ -55,6 +57,17 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
     near.set(loc.id, site);
     return site;
   };
+
+  /** A place goes into the world's record by name, before any of it stands. */
+  const known = (state: SimState, rx: number, ry: number, spot: SiteSpot, called = '{name}'): Location => {
+    const loc: Location = { id: state.locations.length, kind: spot.kind, name: called.replace('{name}', siteName(state.seed, rx, ry, spot.kind)), pos: { x: spot.cx, y: spot.cy }, radius: spotRadius(state.seed, spot), discovered: false, populated: false };
+    placed.add(packKey(rx, ry));
+    state.locations.push(loc);
+    placedCount = state.locations.length;
+    return loc;
+  };
+  /** A wonder is known of from as far as its heart is felt. */
+  const wonder = (state: SimState, spot: RareSpot): string => (state.locations.find((l) => l.pos.x === spot.cx && l.pos.y === spot.cy) ?? known(state, spot.rx, spot.ry, spot)).name;
 
   return (ctx: SimContext) => {
     const { state } = ctx;
@@ -105,20 +118,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
           if (!spot || !def || (!landed && !def.under?.cavern)) continue;
           // Known by name at once, so which places the world knows never hangs on how fast plans are worked out.
           // (A region forgotten after a long journey may already hold its place: never register it twice.)
-          if (!placed.has(key)) {
-            const name = siteName(state.seed, ax, ay, spot.kind);
-            placed.add(key);
-            state.locations.push({
-              id: state.locations.length,
-              kind: spot.kind,
-              name: landed || !below ? name : below.name.replace('{name}', name),
-              pos: { x: spot.cx, y: spot.cy },
-              radius: spotRadius(state.seed, spot),
-              discovered: false,
-              populated: false,
-            });
-            placedCount = state.locations.length;
-          }
+          if (!placed.has(key)) known(state, ax, ay, spot, landed || !below ? '{name}' : below.name);
           // Its plan is worked out after, a city's a few streets a step and one city at a time; it goes up once that is done.
           if (planned.has(key)) continue;
           const city = def.layout.shape === 'city';
@@ -185,6 +185,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       }
     }
 
+    heartSystem(ctx, probe, (spot) => wonder(state, spot));
     if (state.tick % 100 === 0) unloadFarChunks(state, players.map((p) => p.pos), tiles);
     if (landed && state.tick % 20 === 7) moorFleets(ctx, terrain, players, (l) => (waits(l) ? null : siteOf(l)));
     sleepFarPlaces(ctx, players);

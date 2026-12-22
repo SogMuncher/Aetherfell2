@@ -24,6 +24,11 @@ export type SiteLayoutDef =
   | { shape: 'circle'; ring: number; count: number; stone: TileKind; clear: number; floor: TileKind }
   /** A patch of one tile (a fire pit) inside a cleared space. */
   | { shape: 'clearing'; inner: number; innerTile: TileKind; clear: number; floor: TileKind }
+  /**
+   * One vast thing (a structure of form 'mass', content/wonders.ts) at the middle, raised in 16 m squares: `floor` lies under
+   * it out to `clear` m (left out of the rest: the land's own ground), and ways end at its `feet` (metres from the middle).
+   */
+  | { shape: 'mass'; structure: string; clear: number; floor: TileKind; strew?: { tile: TileKind; chance: number }; feet: readonly (readonly [number, number])[] }
   /** A walled city of 3D structures; see CityLayout. */
   | CityLayout;
 
@@ -201,6 +206,11 @@ export interface NameStyle {
 export interface SiteDef {
   /** Share of 256 m regions where this kind rolls a place (each kind rolls on its own, by its id). */
   chance: number;
+  /**
+   * A place so rare that `chance` is no use (leave that 0): one to every square of `every` × `every` regions, never within
+   * `clear` m of where the world begins. Sites with the same `of` share the squares, turn about; everything else gives way.
+   */
+  rare?: { of: string; every: number; clear: number };
   /** When two kinds both roll the same region, the higher priority wins (default 0). */
   priority?: number;
   /** Raw ground height the centre must lie between (exclusive). */

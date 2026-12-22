@@ -3,6 +3,7 @@ import type { SiteDef, SiteId } from '../types';
 import { Tile as T } from '../types';
 import { CITY_GROUNDS } from './sitesGrounds';
 import { CITY_DISTRICTS, WARD_KINDS } from './sitesWards';
+import { WONDER_SITES } from './sitesWonders';
 
 /**
  * Named places: how common they are, where they may stand, how they are laid out, what lives there
@@ -359,4 +360,5 @@ export const SITES: Record<SiteId, SiteDef> = {
       { thing: 'torch', count: 240, chance: 1, place: { at: 'ring', min: 6, max: 680 } },
     ],
   },
+  ...WONDER_SITES,
 };

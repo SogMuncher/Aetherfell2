@@ -26,9 +26,10 @@ const PAD_EASE = 5;
 const PAD_RIM = 10;
 
 /** Ground `g` eased onto the level pads of the buildings round (x, y): each pad at the land's height under its middle. */
-function padded(site: Parameters<typeof structuresIn>[0], x: number, y: number, g: number, level: (p: { x: number; y: number }) => number): number {
+function padded(site: Pick<SiteLayout, 'index' | 'layout'>, x: number, y: number, g: number, level: (p: { x: number; y: number }) => number): number {
   let sum = 0;
   let w = 0;
+  if (site.layout.shape === 'mass') return g;
   for (const p of structuresIn(site, Math.floor(x - PAD_EASE), Math.floor(y - PAD_EASE), Math.floor(x + PAD_EASE), Math.floor(y + PAD_EASE))) {
     const md = Math.hypot(Math.max(p.x - x, 0, x - p.x - p.fx), Math.max(p.y - y, 0, y - p.y - p.fy));
     const k = 1 - smoothstep(PAD_FLAT, PAD_EASE, md);

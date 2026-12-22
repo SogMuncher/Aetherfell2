@@ -51,6 +51,12 @@ export function foodIn(c: Content, goods: readonly ItemStack[]): number {
   return n;
 }
 
+/** Portions of food a store has room for: `cap` larders for the folk it was built for, however many live there since. */
+export function roomIn(c: Content, store: Entity): number {
+  const G = c.rules.places.goods;
+  return Math.max(G.loose, Math.round(((store.founded ?? 0) / c.rules.places.purse) * G.eat * G.larder * G.cap));
+}
+
 // Every place's stores, found once a second (awake and asleep alike: a far place's store still fills and empties).
 const index = new WeakMap<SimState, { tick: number; by: Map<number, Entity[]> }>();
 

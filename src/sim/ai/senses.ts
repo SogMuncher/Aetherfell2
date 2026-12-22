@@ -3,6 +3,7 @@ import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Content, Creature, 
 import { TICK_RATE, unpackSpot } from '../../types';
 import { bodyHeight, isFollower, thingDef, wantOf } from '../../content';
 import { findPath } from './paths';
+import { companion } from '../kin';
 import { lightOn } from '../lightAt';
 import { alarmOf, sightTo } from '../sight';
 
@@ -191,8 +192,9 @@ export function runFrom(s: Senses, from: Entity, distance: number): true {
   return runAlong(s, s.me.pos.x - from.pos.x, s.me.pos.y - from.pos.y, distance);
 }
 
-/** The traveller a follower goes with: the nearest of its side. */
+/** Whom one goes with: a child its parent, a sweetheart the other; else, for a follower, the nearest traveller of its side. */
 export function leadOf(ctx: SimContext, me: Entity): Entity | undefined {
+  if (me.npc && !isFollower(ctx.content, me)) return companion(ctx, me);
   let lead: Entity | undefined;
   let ld = Infinity;
   for (const id of Object.values(ctx.state.players)) {

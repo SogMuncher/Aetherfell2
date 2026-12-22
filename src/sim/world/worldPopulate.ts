@@ -1,10 +1,14 @@
-import { addItem, packKey, type Entity, type Location, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
+import { addItem, newBook, packKey, type Entity, type Location, type NpcData, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
-import { composeName, cropRipe, fillText, hash3, thingDef } from '../../content';
+import { cropRipe, fillText, hash3, thingDef } from '../../content';
+import { heartless } from '../hearts';
+import { massReady } from './siteMass';
 import { tileCode } from '../../content/tiles';
 import { portOfSite } from './crossings';
 import { hauntSpot } from './haunts';
 import { featureRoll } from './siteKinds';
+import { BORN, foundFamilies, houseOf, seatName } from '../kin';
+import { bookAt } from '../homes';
 
 
 /** Buildings of the place's usual size it raises per tick (a big one counts as several), so a whole city goes up over a few
@@ -35,20 +39,23 @@ export function raise(ctx: SimContext, loc: Location, plan: readonly PlannedStru
   let n = loc.built ?? 0;
   if (n === 0 && from) loc.from = { x: from.x, y: from.y };
   plan = nearFirst(plan, loc.from);
-  const perTick = Math.max(BUILDS_PER_TICK, Math.ceil(whole / BUILDS_FULL_IN));
+  // A square of a wonder is thousands of cells: one a tick.
+  const perTick = plan[0]?.mid ? 1 : Math.max(BUILDS_PER_TICK, Math.ceil(whole / BUILDS_FULL_IN));
   // Shared out by ground covered, never fewer than one building a tick.
   let left = perTick * meanArea(plan);
   for (let k = 0; (k === 0 || left > 0) && n < total; k++, n++) {
     const s = plan[n];
-    if (s) left -= s.w * s.d;
     const recipe = s ? ctx.content.structures[s.id] : undefined;
+    // A thick square of a wonder is worked out over a few ticks before it goes up.
+    if (s?.mid && !massReady(ctx.content, s, heartless(ctx.state, s.mid.x, s.mid.y))) break;
+    if (s) left -= s.w * s.d;
     // Below the land a passage is not raised as a ruin: its twin meets whoever comes down it (sim/travel.ts).
     if (!s || !recipe || (recipe.passage && ruin > 0)) continue;
     // Its district's materials over the recipe's.
     const plain = s.look ? { ...recipe, materials: { ...recipe.materials, ...s.look } } : recipe;
     // Fallen further where the place says so (the same building, as a ruin under the land).
     const def = ruin > (plain.decay ?? 0) ? { ...plain, decay: ruin } : plain;
-    const report = ctx.build(def, { x: s.x, y: s.y, rot: s.rot, size: [s.w, s.d], ground: (x, y) => ctx.tiles.ground(x, y) }, s.seed);
+    const report = ctx.build(def, { x: s.x, y: s.y, rot: s.rot, size: [s.w, s.d], ground: (x, y) => ctx.tiles.ground(x, y), ...(s.mid ? { of: { ...s.mid, seed: s.seed, spent: heartless(ctx.state, s.mid.x, s.mid.y) }, z: Math.ceil(ctx.tiles.ground(s.mid.x, s.mid.y) - 0.05) } : {}) }, s.seed);
     furnish(ctx, loc, report);
     if (def.passage) standWay(ctx, def, { id: s.id, x: s.x, y: s.y, rot: s.rot, w: s.w, d: s.d, seed: s.seed, z: report.floor, open: 'top' }, report, loc.id);
   }
@@ -201,7 +208,7 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
   // Only those whose home is in `here` take a turn of the tick's share (the rest of a vast place's folk cost nothing).
   const hearth = below ? def.under?.folk?.hearth : undefined;
   const beds = below ? def.under?.folk?.beds : undefined;
-  for (const [idx, st] of seatsOf(ctx, site, below).entries()) {
+  for (const { idx, ...st } of roster(ctx, loc, site, below)) {
     if (!here(st.h.geometry.home.x, st.h.geometry.home.y)) continue;
     if (!mine()) {
       if (stop) return done();
@@ -239,6 +246,39 @@ function seatsOf(ctx: SimContext, site: SiteLayout, below: boolean): { role: str
     }
   }
   return out;
+}
+
+type Seat = { role: string; h: House };
+
+/** A seat's holder as they are now: the house they live in and the work they do (someone born here has only the place's record of them). */
+function seatNow(ctx: SimContext, loc: Location, seats: readonly Seat[], idx: number): Seat | undefined {
+  const b = bookAt(ctx.state, ctx.content, ctx.state.realm, loc.id);
+  const k = b?.kin?.[idx];
+  const h = seats[houseOf(b, idx)]?.h ?? seats[idx]?.h;
+  const role = k?.role ?? (idx >= BORN ? (k ? 'child' : undefined) : seats[idx]?.role);
+  return h && role ? { role, h } : undefined;
+}
+
+/** Everyone to move in: the seats its houses came with (founding their families, the first time), then those born to them. */
+function roster(ctx: SimContext, loc: Location, site: SiteLayout, below: boolean): (Seat & { idx: number })[] {
+  const seats = seatsOf(ctx, site, below);
+  if (!below && seats.length) {
+    const b = ((ctx.state.ledger ??= { books: {} }).books[loc.id] ??= newBook(ctx.state.tick));
+    if (ctx.content.sites[site.kind]?.villagers?.length) foundFamilies(ctx, loc, b, site.houses.map(spotOf));
+    const out: (Seat & { idx: number })[] = [];
+    for (const idx of [...seats.keys(), ...Object.keys(b.kin ?? {}).map(Number).filter((i) => i >= BORN)]) {
+      const st = seatNow(ctx, loc, seats, idx);
+      if (st) out.push({ ...st, idx });
+    }
+    return out;
+  }
+  return seats.map((st, idx) => ({ ...st, idx }));
+}
+
+/** A house's home spot and door, as a person living there keeps them. */
+function spotOf(h: House): { home: { x: number; y: number }; door: NonNullable<NpcData['door']> } {
+  const g = h.geometry;
+  return { home: { x: g.home.x + 0.5, y: g.home.y + 0.5 }, door: { out: { x: g.out.x + 0.5, y: g.out.y + 0.5 }, in: { x: g.in.x + 0.5, y: g.in.y + 0.5 }, room: g.interior } };
 }
 
 /** A place's fields as the season has them when first seen: ripe, green, or bare earth; from then on they grow (or freeze) by themselves. */
@@ -289,7 +329,7 @@ export function refill(ctx: SimContext, loc: Location, site: SiteLayout, here: (
   const seats = seatsOf(ctx, site, below);
   let made = 0;
   loc.dropped = (loc.dropped ?? []).filter((idx) => {
-    const st = seats[idx];
+    const st = seatNow(ctx, loc, seats, idx);
     if (!st) return false;
     if (made >= FILLS_PER_TICK || !here(st.h.geometry.home.x, st.h.geometry.home.y)) return true;
     settle(ctx, loc, site, st.role, st.h, idx);
@@ -302,21 +342,19 @@ export function refill(ctx: SimContext, loc: Location, site: SiteLayout, here: (
 /** Someone who lives in house `h` and works as `role`: their routine spots, rack, quest and body. */
 function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, h: House, idx: number): void {
   const job = ctx.content.roles[role];
-  const style = ctx.content.nameStyles[ctx.content.sites[loc.kind]?.folk ?? 'folk'];
-  const gen = loc.kin?.[idx] ?? 0;
-  const name = composeName(style, (list, slot) => list[(loc.id * 7 + idx * 3 + Math.max(0, slot) * 13 + gen * 17) % list.length]).name || 'Nell';
-  const g = h.geometry;
-  const home = { x: g.home.x + 0.5, y: g.home.y + 0.5 };
-  const door = { out: { x: g.out.x + 0.5, y: g.out.y + 0.5 }, in: { x: g.in.x + 0.5, y: g.in.y + 0.5 }, room: g.interior };
+  const b = bookAt(ctx.state, ctx.content, ctx.state.realm, loc.id);
+  const name = seatName(ctx.content, loc, b, idx);
+  const { home, door } = spotOf(h);
+  const born = role === 'child' ? b?.kin?.[idx]?.born : undefined;
   // Their own spot at every place their routine (or the shared one) names.
   const haunts: Record<string, { x: number; y: number }> = { home };
-  const words = new Set([...Object.values(job?.routine ?? {}), ...Object.values(ctx.content.rules.routine)].flat());
+  const words = new Set([...Object.values(job?.routine ?? {}), ...Object.values(ctx.content.rules.routine), ...Object.values(ctx.content.roles[b?.kin?.[idx]?.was ?? '']?.routine ?? {})].flat());
   for (const w of words) {
     const spot = hauntSpot(ctx, site, w, home, portOfSite(ctx.state.seed, site)?.spans);
     if (spot) haunts[w] = spot;
   }
   const stock = (job?.stock ?? []).map((st) => ({ ...st }));
   // They start the day at home and walk out to wherever their routine sends them.
-  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, ...(ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? {} : { realm: ctx.state.realm }), questId: null, stock, seat: idx } });
+  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, ...(ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? {} : { realm: ctx.state.realm }), questId: null, stock, seat: idx, ...(born === undefined ? {} : { born }) } });
   for (const t of job?.tools ?? []) if (v.actor) addItem(v.actor.inventory, t, 1);
 }

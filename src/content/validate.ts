@@ -54,6 +54,9 @@ export function validateContent(c: Content): string[] {
     for (const m of mats) if (!(m in c.tileIds)) out.push(`${w}: unknown material tile '${m}'`);
     if (s.materials.wall.length === 0 || s.materials.floor.length === 0 || s.materials.roof.length === 0) out.push(`${w}: needs at least one wall, floor and roof material`);
     if (!(s.width[0] >= 3 && s.width[0] <= s.width[1] && s.width[1] <= 30 && s.depth[0] >= 3 && s.depth[0] <= s.depth[1] && s.depth[1] <= 30)) out.push(`${w}: footprint must run from 3 to 30 metres`);
+    if ((s.form === 'mass') !== !!s.mass) out.push(`${w}: a mass needs its parts, and only a mass has them`);
+    for (const p of s.mass?.parts ?? []) for (const t of ['tile' in p ? p.tile : undefined, p.do === 'boughs' ? p.leaf?.tile : undefined]) if (t !== undefined) need(t in c.tileIds, w, `tile '${t}'`);
+    for (const p of s.mass?.spots ?? []) need(p.thing in c.things, w, `thing '${p.thing}'`);
     for (const f of s.furnish ?? []) need(f.thing in c.things, w, `furnishing thing '${f.thing}'`);
     if (s.storeys && !(s.storeys[0] >= 1 && s.storeys[0] <= s.storeys[1] && s.storeys[1] <= 16)) out.push(`${w}: storeys run from 1 to 16 (a spire or great tower may go that high)`);
   }
@@ -131,6 +134,7 @@ export function validateContent(c: Content): string[] {
     need(h.thing in c.things, 'habitat', `thing '${h.thing}'`);
     for (const k of h.tiles) need(k in c.tiles, `habitat '${h.thing}'`, `tile code ${k}`);
     if (h.realm !== undefined) need(h.realm in c.realms, 'habitat', `realm '${h.realm}'`);
+    if (h.held) need(!!c.things[h.held.by]?.heart, `habitat '${h.thing}'`, `heart '${h.held.by}'`);
   }
   need('overworld' in c.realms, 'realms', "the 'overworld' realm");
   for (const [id, r] of Object.entries(c.realms)) {
@@ -164,6 +168,11 @@ export function validateContent(c: Content): string[] {
     }
     else if (l.shape === 'rings') [l.wall, l.floor, l.scatter.tile].forEach((k) => tile(k, w));
     else if (l.shape === 'circle') [l.stone, l.floor].forEach((k) => tile(k, w));
+    else if (l.shape === 'mass') {
+      tile(l.floor, w);
+      if (!c.structures[l.structure]?.mass) out.push(`${w}: structure '${l.structure}' is not a mass`);
+      if (l.feet.length === 0) out.push(`${w}: ways need at least one foot to lead to`);
+    }
     else if (l.shape === 'city') {
       [l.tiles.main, l.tiles.street, l.tiles.ground].forEach((k) => tile(k, w));
       for (const id of [l.walls.run, l.walls.stair, l.walls.tower, l.walls.gate, ...Object.keys(l.centre.heart), ...l.centre.landmarks.map((m) => m.structure)]) need(id in c.structures, w, `structure '${id}'`);

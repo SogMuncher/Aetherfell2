@@ -65,6 +65,11 @@ export const TALK: TalkDef = {
     kin: { ask: ['How is your family keeping?', 'Any word from your kin?', 'Your little ones well?'], good: ['All well, thank you for asking.', 'A letter came last week. All is well.', 'Growing like weeds.'], bad: ['I would rather not say.', 'We do not talk, these days.'] },
     ale: { ask: ['Is the tavern ale still sour?', 'Fancy a drink later?', 'Tried the new barrel yet?'], good: ['Better than it was! Just.', 'Twist my arm, then.', 'Twice. For the taste, mind.'], bad: ['I do not touch the stuff.', 'Not tonight. Early start.'] },
   },
+  family: {
+    wed: 'I am married to {who}.', court: '{who} and I are walking out together.', sweet: 'I have been seeing a bit of {who} lately.',
+    due: 'We have a little one on the way.', children: 'Our little ones are {list}.', child: 'Our little one is {list}.',
+    raised: '{list} is ours too, grown now.', of: 'My folks are {list}.', orphan: 'My folks are gone.', was: 'I was {a:role} once.',
+  },
   noNews: ['Nothing new, I am afraid.', 'Quiet days. Nothing to tell.', 'I have heard nothing worth repeating.', 'Not a whisper. Dull as ditchwater round here.', 'If anything happened, nobody told me.'],
   together: { chance: 0.04, company: 2, reach: 4, gap: 3, overhear: 10, turns: 2, topics: { rumour: 3, self: 1, need: 1, opinion: 1, chat: 1.5, trade: 1.5 }, while: ['', 'routine', 'wander', 'seek', 'avoid'], modes: ['idle', 'wander'] },
   prompt: 'What do you want to know?',
@@ -91,6 +96,8 @@ export const TALK: TalkDef = {
   gossip: {
     lines: {
       killed: ['They found {whom} dead out by {place} {when}. {doer}, they are saying.', 'Have you heard? {whom} was killed near {place} {when}. It was {doer} did it.', 'Word is {doer} killed {whom} out by {place}, {when}.'],
+      childKilled: ['{doer} killed little {whom} near {place} {when}. A child!', 'Little {whom} is dead. It was {doer}, by {place}, {when}. I cannot bear it.'],
+      childHurt: ['{doer} hit little {whom} near {place} {when}. A child! Can you believe it?', 'They say {doer} beat little {whom} by {place} {when}. Nobody here will have them in the house.'],
       hurt: ['{whom} came home bloodied {when}. {doer} did it, near {place}.', 'They say {doer} set upon {whom} near {place} {when}.', 'Talk is that {whom} got a beating from {doer} by {place}, {when}.'],
       journeyed: ['{doer} is back from {whom}, {when}. Will not stop talking about it.', '{doer} came back from {whom} {when}. Full of tales, that one.', 'You know {doer} went all the way to {whom}? Back {when}.'],
       hunted: ['{doer} brought down {whom} near {place} {when}. Fine shot, I hear.', '{doer} went after {whom} out near {place} {when}. Came back with meat, too.', 'Word is {doer} was hunting {whom} by {place}, {when}.'],
@@ -178,7 +185,7 @@ export const TALK: TalkDef = {
     pray: ['Old ones, hear us.', 'We have walked far to stand here.', 'Keep the road safe for us going home.', 'For those who are not with us.', 'Let this place be quiet again.'],
   },
   law: {
-    cry: { pilfered: ['Thief! Guards!', 'Hey! Put that back!', 'Stop, thief!'], smashed: ['Hey! Stop breaking that!', 'Vandal! Guards!', 'Leave that be!'], burned: ['Fire! They set it on purpose! Guards!', 'Arsonist! Stop them!', 'Fire! Fire! Guards!'], trespass: ['Get out of my bed!', 'What are you doing in our house? Out!', 'That is not your bed! Guards!'], killed: ['Murder! Murder! Guards!', 'Help! They have killed someone!', 'Guards! Guards!'] },
+    cry: { childKilled: ['The child! They have killed the child!', 'Monster! Guards! Guards!'], childHurt: ['Get away from that child!', 'Hands off the little one! Guards!', 'You would hit a child? Guards!'], pilfered: ['Thief! Guards!', 'Hey! Put that back!', 'Stop, thief!'], smashed: ['Hey! Stop breaking that!', 'Vandal! Guards!', 'Leave that be!'], burned: ['Fire! They set it on purpose! Guards!', 'Arsonist! Stop them!', 'Fire! Fire! Guards!'], trespass: ['Get out of my bed!', 'What are you doing in our house? Out!', 'That is not your bed! Guards!'], killed: ['Murder! Murder! Guards!', 'Help! They have killed someone!', 'Guards! Guards!'] },
     stop: ['You there! Stop. You owe the watch {fine} silver. Pay up or answer for it.', 'Hold it right there. {fine} silver for what you did, or we do this the hard way.', 'Not so fast. The watch wants {fine} silver from you.'],
     pay: 'Pay the {fine} silver I owe.',
     payFor: 'Pay the {fine} silver {who} owes.',

@@ -1,6 +1,7 @@
 // Shapes of the world-wide rules (content/rules.ts): tuning not tied to one definition
 import type { FishingRules } from '../fish';
 import type { GroupRules } from '../groups';
+import type { FamilyRules } from '../families';
 import type { AfterRules, LawRules, PlaceRules } from '../places';
 import type { DamageKind, Effect } from '../effects';
 import type { FactionId, ItemId, MaterialId, RuneId, SpellId, StatusId, ThingId } from './ids';
@@ -181,7 +182,8 @@ export interface RulesDef {
   /** `stage`: from how far out (past a place's edge) its ground starts loading, so it can rise as soon as the party is within `fill`. */
   /** `gather`: metres from home at which a gathering place draws a person a half as strongly (crowds spread over a city's squares). */
   /** `warm`: a city's plan is worked out while the party is within this many metres of its edge. */
-  sites: { fill: number; keep: number; stage: number; gather: number; warm: number };
+  /** `hearts`: a wonder is known of, and its heart followed, once the party is within this many metres. */
+  sites: { fill: number; keep: number; stage: number; gather: number; warm: number; hearts: number };
   /** Ground further than `keep` chunks from every traveller is forgotten when nothing lasting changed on it, and the weather's
    * films there are let go. World ground is loaded ahead of need: every chunk within `ahead` chunks of a traveller, nearest first, built `rows`
    * tile rows a step (a chunk is about 65) after the land's costly pieces under it (ways, city plans; one a step),
@@ -243,6 +245,7 @@ export interface RulesDef {
   travel: TravelRules;
   groups: GroupRules;
   places: PlaceRules;
+  family: FamilyRules;
   law: LawRules;
   after: AfterRules;
   gather: GatherRules;
