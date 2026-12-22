@@ -8,8 +8,8 @@ import type { StatusId } from './ids';
  * same way (a burning floor upstairs scorches like burning grass), plus deep water and falling rain.
  */
 export interface TouchDef {
-  /** A matter state of the spot underfoot; 'water' = how deep it wades (metres, ground water or a liquid cell); 'rain' = rain on it under open sky (0..1). */
-  from: MatterField | 'water' | 'rain';
+  /** A matter state of the spot underfoot; 'water' = how deep it wades (metres, ground water or a liquid cell); 'icy' = the same where the air is cold enough for ice; 'rain' = rain on it under open sky (0..1). */
+  from: MatterField | 'water' | 'icy' | 'rain';
   /** Least amount that counts. */
   min: number;
   /** Checked every this many ticks (bodies take turns). */

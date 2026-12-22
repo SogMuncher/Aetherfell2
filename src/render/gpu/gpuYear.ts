@@ -1,12 +1,12 @@
 // The year on the graphics card: how growing things turn and where the season's snow lies, by one table and four numbers shared by every pass
 /**
- * The same rules as content/yearClock.ts (`turnAt`, `turnPhase`, `lieAt`), so what is drawn white is what is walked on.
+ * The same rules as content/yearClock.ts (`turnAt`, `turnPhase`, `lieAt`, `iceFrom`, `floodAt`), so what is drawn white is what is walked on.
  * The colours are a small picture (a row per kind of growth, the year across it); the land's own warmth is known per
  * vertex on the ground and taken as the eye's own for buildings and trees near it (it changes over kilometres).
  */
 import { CONTENT } from '../../content';
 import { TURN_IDS, YEAR } from '../../content/year';
-import { LIE_SALT, seasonWarmth, turnAt, yearIn, yearPhase } from '../../content/yearClock';
+import { ICE_SALT, LIE_SALT, seasonWarmth, turnAt, yearIn, yearPhase } from '../../content/yearClock';
 import type { WeatherState } from '../../types';
 import { landWarmth } from '../../sim/world/climate';
 import { loc, makeTexture } from './glUtil';
@@ -36,6 +36,14 @@ float yrLie(vec2 p, float land){
   float h = land + uYear.y; if (h > ${f(YEAR.lie.from + YEAR.lie.ragged)}) return 0.0;
   vec2 q = p / ${f(YEAR.lie.patch)}; float n = yrNoise(q, ${LIE_SALT}) * 0.65 + yrNoise(q * 3.1, ${LIE_SALT + 1}) * 0.35;
   return smoothstep(0.0, 1.0, (${f(YEAR.lie.from)} - h - (n - 0.5) * ${f(2 * YEAR.lie.ragged)}) / ${f(YEAR.lie.from - YEAR.lie.full)});
+}
+// How much faster running water runs with the melt (yearClock floodAt).
+float yrFlood(){ float k = max(0.0, 1.0 - abs(fract(uYear.x - ${f(YEAR.flood.at)} + 0.5) - 0.5) / ${f(YEAR.flood.width)}); return 1.0 + ${f(YEAR.flood.more)} * k * k * (3.0 - 2.0 * k); }
+// The air's warmth below which water freezes this far from its bank, running this fast; and how thick its ice then is at p (yearClock iceFrom).
+float yrHold(float bank, float flow){ return ${f(YEAR.ice.from)} - ${f(YEAR.ice.out)} * min(1.0, bank / ${f(YEAR.ice.reach)}) - ${f(YEAR.ice.flow)} * min(1.0, flow); }
+float yrIce(vec2 p, float land, float hold){
+  float h = land + uYear.y; if (h > ${f(YEAR.ice.from + YEAR.ice.ragged)}) return 0.0;
+  return clamp((hold - (yrNoise(p / ${f(YEAR.ice.patch)}, ${ICE_SALT}) - 0.5) * ${f(2 * YEAR.ice.ragged)} - h) / ${f(YEAR.ice.hard)}, 0.0, 1.0);
 }
 const vec3 YR_SNOW = vec3(${CONTENT.world.far.snow.map((c) => f(c / 255)).join(', ')});
 const vec3 YR_TWIG = vec3(0.33, 0.28, 0.24);

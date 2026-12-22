@@ -52,6 +52,7 @@ export const FOLK_TALK: BarkSet = {
   trap: ['A trap! Watch your step!', 'Who set that there?', 'Careful, there may be more.'],
   trapped: ['Argh! My foot!', 'A trap? Who would...', 'Get me out of this!'],
   shatter: ['It shattered like glass!', 'Gods! Ice all over!', 'Did you see that?'],
+  thinIce: ['Hear that? Off the ice, now!', 'It is cracking! Get down low!', 'Keep to the bank, it is thin out there.'],
   froze: ['It is freezing over!', 'Ice? In this weather?', 'My breath is steaming.'],
   doused: ['Phew. It is out.', 'That was close.', 'Good, it is out. Now who lit it?'],
   sawGlide: ['Look! They are flying!', 'Is that... a person? Up there?', 'Gods, a flying traveller!', 'I want one of those.'],

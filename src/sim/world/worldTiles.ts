@@ -1,10 +1,11 @@
 import type { BiomeId, Chunk, ShownState, SimState, TileAccess, TileCellData, TileInfo, TileKind } from '../../types';
 import { CHUNK_SIZE, SHOWN_STATES, TICK_RATE, Tile, packKey } from '../../types';
 import { TILES } from '../../content/tiles';
-import { CONTENT } from '../../content';
+import { CONTENT, YEAR } from '../../content';
 import { FILMS, MATTER_STATES } from '../../content/matterStates';
 import { SURFACES } from '../../content/surfaces';
-import { lieAt, seasonWarmth, yearIn } from '../../content/yearClock';
+import { floodAt, lieAt, seasonWarmth, yearIn, yearPhase } from '../../content/yearClock';
+import { SeasonIce } from './seasonIce';
 import { heatUp, landWarmth } from './climate';
 import { chunkRows, emptyChunk } from './chunkgen';
 import { buildSpansChunk } from './crossings';
@@ -32,6 +33,18 @@ export class WorldTiles implements TileAccess {
   private standIns = new Map<number, Chunk>();
   /** The land's own warmth at each looked-at chunk's four corners (a field kilometres across, so between them it is a straight line). */
   private warmths = new Map<number, readonly [number, number, number, number]>();
+
+  /** The water without the season's ice, which is worked out from it. */
+  private readonly bare = {
+    info: (x: number, y: number): TileInfo => TILES[this.rawKind(x, y)],
+    ground: (x: number, y: number): number => (this.loaded(x, y) ? this.ground(x, y) : Infinity),
+    waterLevel: (x: number, y: number): number => (this.loaded(x, y) ? this.waterLevel(x, y) : 0),
+    flood: (): number => 1,
+    open: (x: number, y: number): boolean | undefined => (this.loaded(x, y) ? this.bare.info(x, y).liquid : undefined),
+  };
+  private readonly frozen = new SeasonIce(this.bare, (x, y, z) => this.landHeat(x, y, z), (cx, cy) => this.peekChunk(cx, cy));
+  /** The season's warmth and meltwater at the clock they were last asked at. */
+  private now = { day: Number.NaN, time: Number.NaN, realm: '', warm: 0, flood: 1 };
 
   constructor(
     private readonly state: SimState,
@@ -140,9 +153,38 @@ export class WorldTiles implements TileAccess {
     return { c, i: (ty - cy * CS) * CS + (tx - cx * CS) };
   }
 
+  /** What lies here, the season's ice counted: whatever walks, rolls, burns or looks for water meets ice while it holds. */
   kind(x: number, y: number): TileKind {
     const { c, i } = this.at(x, y);
+    const k = (c.kind[i] ?? 0) as TileKind;
+    const ice = TILES[k]?.freezesInto;
+    return ice !== undefined && this.iceOn(c, i, x, y) > 0 ? ice : k;
+  }
+  private rawKind(x: number, y: number): TileKind {
+    const { c, i } = this.at(x, y);
     return (c.kind[i] ?? 0) as TileKind;
+  }
+  ice(x: number, y: number): number {
+    const { c, i } = this.at(x, y);
+    return TILES[c.kind[i] ?? 0]?.freezesInto === undefined ? 0 : this.iceOn(c, i, x, y);
+  }
+  private iceOn(c: Chunk, i: number, x: number, y: number): number {
+    const warm = this.season().warm;
+    if (warm >= YEAR.ice.from + YEAR.ice.ragged || !this.loaded(x, y)) return 0;
+    const t = (this.frozen.from(c, i, x, y) - warm) / YEAR.ice.hard;
+    return t <= 0 ? 0 : Math.max(0, Math.round(255 * Math.min(1, t)) - (c.bared[i] ?? 0));
+  }
+  flood(): number {
+    return this.season().flood;
+  }
+  private season(): { warm: number; flood: number } {
+    const w = this.state.weather;
+    const n = this.now;
+    if (n.day !== w.day || n.time !== w.time || n.realm !== this.state.realm) {
+      const on = yearIn(CONTENT.realms, this.state.realm);
+      this.now = { day: w.day, time: w.time, realm: this.state.realm, warm: on ? seasonWarmth(w) : 9, flood: on ? floodAt(yearPhase(w)) : 1 };
+    }
+    return this.now;
   }
   info(x: number, y: number): TileInfo {
     return TILES[this.kind(x, y)];
@@ -186,7 +228,7 @@ export class WorldTiles implements TileAccess {
   /** How thick the season's own snow lies on open ground here were none of it cleared (0..255): a rule of the place and the day. */
   seasonLies(x: number, y: number): number {
     if (!yearIn(CONTENT.realms, this.state.realm)) return 0;
-    const inf = this.info(x, y);
+    const inf = TILES[this.rawKind(x, y)];
     if (inf.liquid) return 0;
     const tx = Math.floor(x) + 0.5;
     const ty = Math.floor(y) + 0.5;
@@ -210,6 +252,9 @@ export class WorldTiles implements TileAccess {
 
   /** The air's warmth at (x, y), `z` m up: the land's own and the season's. */
   private seasonHeat(x: number, y: number, z: number): number {
+    return this.landHeat(x, y, z) + seasonWarmth(this.state.weather);
+  }
+  private landHeat(x: number, y: number, z: number): number {
     const cx = Math.floor(x / CS);
     const cy = Math.floor(y / CS);
     const key = packKey(cx, cy);
@@ -222,7 +267,7 @@ export class WorldTiles implements TileAccess {
     }
     const u = x / CS - cx;
     const v = y / CS - cy;
-    return heatUp((w[0] * (1 - u) + w[1] * u) * (1 - v) + (w[2] * (1 - u) + w[3] * u) * v, z) + seasonWarmth(this.state.weather);
+    return heatUp((w[0] * (1 - u) + w[1] * u) * (1 - v) + (w[2] * (1 - u) + w[3] * u) * v, z);
   }
   door(x: number, y: number): number {
     const { c, i } = this.at(x, y);
@@ -306,9 +351,15 @@ export class WorldTiles implements TileAccess {
 
   setKind(x: number, y: number, kind: TileKind): void {
     const { c, i } = this.at(x, y, true);
-    if (c.kind[i] === kind) return;
+    if (c.kind[i] === kind) {
+      // Melted or broken through: the season's ice is gone from here until the cold closes the hole.
+      if (this.ice(x, y) > 0) this.write('bared', x, y, 255);
+      return;
+    }
+    const wet = TILES[c.kind[i] ?? 0]?.level || TILES[kind].level;
     c.kind[i] = kind;
     c.fuel[i] = TILES[kind].fuel;
+    if (wet) this.frozen.forget(x, y);
     this.touch(c, x, y);
     // Tiles that change by themselves get their moment now (picked from the spot and the hour, so
     // every replay of the same world agrees).
@@ -365,6 +416,7 @@ export class WorldTiles implements TileAccess {
     const film = c.kind[i] === cell.kind && c.fuel[i] === cell.fuel && c.door[i] === cell.door && SHOWN_STATES.every((s) => FILMS.includes(s) || c[s][i] === cell[s]);
     if (!film) delete c.filmOnly;
     else if (!c.dirty) c.filmOnly = true;
+    if (c.kind[i] !== cell.kind) this.frozen.forget(x, y);
     c.kind[i] = cell.kind;
     c.fuel[i] = cell.fuel;
     c.door[i] = cell.door;

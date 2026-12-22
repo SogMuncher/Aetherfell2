@@ -1,6 +1,7 @@
 // Travelling groups by the clock, sky or ground: their needs pick a journey, a leg takes them there, and far from anyone one roll at each arrival says how it went
 import type { Content, Entity, Group, Groups, JourneyDef, Location, SimContext, SimState, Vec2 } from '../types';
-import { thingDef, ticksPerHour } from '../content';
+import { seasonWarmth, thingDef, ticksPerHour } from '../content';
+import { landWarmth } from './world/climate';
 import { makeRng } from './rng';
 import { foesAt, tellHome, warded } from './groupMarks';
 import { roadVia } from './world/groupRoads';
@@ -119,9 +120,11 @@ export function choose(ctx: SimContext, g: Group, at: Vec2): Leg {
   const r = dice(state, g.id, state.tick);
   let best: Leg | null = null;
   let score = -1;
+  const least = content.groups[g.kind]?.winters;
+  const shut = least !== undefined && landWarmth(state.seed, at.x, at.y) + seasonWarmth(state.weather) < least;
   for (const id of content.groups[g.kind]?.journeys ?? []) {
     const j = content.journeys[id];
-    if (!j) continue;
+    if (!j || (shut && j.to !== 'home')) continue;
     const s = Object.entries(j.eases).reduce((n, [k, w]) => n + (g.needs[k] ?? 0) * w, 0) + r.next() * 0.05;
     if (s <= score) continue;
     const leg = whereTo(ctx, g, id, j, at, r);

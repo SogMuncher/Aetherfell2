@@ -72,6 +72,7 @@ export const EVENT_PUFFS: readonly EventPuffDef[] = [
   { on: 'burntOut', burst: 'ashWisp', tile: true, z: 0.2, spread: 0.6 },
   { on: 'burntOut', burst: 'ashFleck', tile: true, z: 0.1, spread: 0.8 },
   { on: 'burntOut', burst: 'lastEmbers', tile: true, z: 0.15, spread: 0.6 },
+  { on: 'strain', burst: 'frostCreep', tile: true, z: 0.1, spread: 0.9, count: 0.5 },
   { on: 'thawed', burst: 'thawDrip', tile: true, z: 0.15, spread: 0.8, chance: 0.4 },
   { on: 'fizzle', burst: 'fizzleSmoke', z: 1.2, hand: 0.6 },
 ];

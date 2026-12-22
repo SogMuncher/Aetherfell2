@@ -180,6 +180,14 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       if (out) e.burst(out, t + rnd(0, 0.3), 0.04, 0.08, 'highpass', rnd(3000, 5000), { q: 2 });
       break;
     }
+    case 'strain': {
+      // A long low groan running off through the sheet, then the crack itself, sharper the nearer it is to giving way.
+      const out = a.at(ev.x + 0.5, ev.y + 0.5, 60);
+      if (!out) break;
+      e.tone(out, 'sine', rnd(260, 420), t, 0.35, 0.05 + 0.08 * ev.strain, { to: rnd(70, 110) });
+      e.burst(out, t + rnd(0, 0.08), 0.05, 0.12 + 0.25 * ev.strain, 'highpass', rnd(1800, 3200), { q: 3 });
+      break;
+    }
     case 'thawed': {
       const out = Math.random() < 0.2 ? a.at(ev.x + 0.5, ev.y + 0.5, 30) : null;
       if (out) e.tone(out, 'sine', rnd(900, 1500), t, 0.08, 0.03, { to: rnd(500, 700) });

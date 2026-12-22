@@ -15,6 +15,8 @@ export const RULES: RulesDef = {
   touch: [
     { from: 'fire', min: 1, every: 8, effects: [{ type: 'heat', amount: 1 }] },
     { from: 'water', min: 0.3, every: 5, effects: [{ type: 'soak', amount: 1 }] },
+    // Water in freezing air bites.
+    { from: 'icy', min: 0.3, every: 20, effects: [{ type: 'status', id: 'chilled', ticks: 60 }] },
     { from: 'rain', min: 0.3, every: 20, effects: [{ type: 'soak', amount: 0.4 }], scaled: true },
     { from: 'wet', min: 200, every: 20, effects: [{ type: 'soak', amount: 0.3 }] },
     // Water over the hand puts out a torch at once; a downpour beats it out within a few seconds, a shower takes longer.
@@ -180,6 +182,7 @@ export const RULES: RulesDef = {
   people: { spread: 0.2, hurt: 0.35, saved: 0.25, witness: 16, remember: 12 },
   gather: { toolStrike: 3, toolWear: 0.15, without: 0.34, perLevel: 0.08, xp: 4, grade: 0.15 },
   carry: { base: 30, perMight: 4, perLabour: 3, xp: 0.06 },
+  ice: { bears: 900, groans: 0.4, wears: 12, every: 6, low: 0.6, takes: 0.7, trust: 200 },
   footing: { firm: 0.25, grip: 1.9, mud: 0.6, wade: 0.45 },
   crouch: { height: 0.62 },
   rest: { ail: 0.25, rough: [{ type: 'sate', need: 'rest', amount: 0.09 }, { type: 'heal', amount: 3 }, { type: 'restore', stat: 'stamina', amount: 30 }], near: 18, rested: 0.15, most: 12, speed: 240, budget: 22 },

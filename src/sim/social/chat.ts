@@ -1,6 +1,6 @@
 // People talking to each other: one asks, the other answers through the same topics a traveller asks, aloud, so news spreads where you can hear it
 import type { Chat, DialogueOption, Entity, SimContext } from '../../types';
-import { feelingOf, fillText, itemDef, pickWeighted } from '../../content';
+import { feelingOf, fillText, itemDef, pickWeighted, seasonOf } from '../../content';
 import { crowded, dice, fresh, lineFor, nameOf, utter } from './barks';
 import { reply } from './answers';
 import { talks } from './news';
@@ -122,7 +122,8 @@ function ask(ctx: SimContext, ch: Chat, turn: number, asker: Entity, other: Enti
   const about = ch.about !== undefined ? state.entities.get(ch.about) : undefined;
   if (topic === 'chat') {
     const role = asker.npc?.role;
-    const subjects = Object.entries(content.talk.small).map(([id, s]) => ({ id, weight: s.weight, roles: s.roles }));
+    const season = seasonOf(state.weather).id;
+    const subjects = Object.entries(content.talk.small).filter(([, s]) => !s.season || s.season === season).map(([id, s]) => ({ id, weight: s.weight, roles: s.roles }));
     ch.subject = pickWeighted(subjects, (total) => dice(state.tick, asker.id, 43) * total, (s) => !s.roles || (role !== undefined && s.roles.includes(role)))?.id;
     const lines = content.talk.small[ch.subject ?? '']?.ask ?? [];
     utter(ctx, asker, lines.length ? fresh(ctx, lines, dice(state.tick, asker.id, 44)) : '');
