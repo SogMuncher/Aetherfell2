@@ -53,7 +53,7 @@ export class FarFleets {
         s.gy = at.y;
       }
       const e = s.e;
-      const z = Math.max(s.ground + (def.craft?.called.cruise ?? 30), f.stage === 'out' ? (f.high ?? 0) : 0);
+      const z = Math.max(s.ground + (def.craft?.flight?.called.cruise ?? 30), f.stage === 'out' ? (f.high ?? 0) : 0);
       if (f.stage === 'out') e.angle = Math.atan2(f.to.y - f.from.y, f.to.x - f.from.x);
       e.prev.x = e.pos.x = at.x;
       e.prev.y = e.pos.y = at.y;

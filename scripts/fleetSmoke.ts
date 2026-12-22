@@ -164,11 +164,12 @@ check('called (the cheat), a raider sloop comes out of the sky beside you, crewe
 if (cs?.craft) {
   // Up into the clouds while the way is long, then down to cruise before it gets there (and its ship's air reaches that high).
   const cd = thingDef(CONTENT, cs.def).craft as CraftDef;
+  const fl = cd.flight as NonNullable<CraftDef['flight']>;
   const at = (z: number, ahead: number): number => {
     const e = { ...cs, pos: { x: 0, y: 0 }, z, angle: 0 } as Entity;
-    return steer(e, cd, cs.craft as NonNullable<Entity['craft']>, ahead, 0, 0, 0, false, 420).climb;
+    return steer(e, cd, fl, cs.craft as NonNullable<Entity['craft']>, ahead, 0, 0, 0, false, 420).climb;
   };
-  check('a ship bound far off climbs up into the clouds, and sinks back to cruise near the end of its leg', at(100, 6000) > 0.9 && at(415, 6000) > 0 && at(420, 150) < -0.9 && cd.air.top >= R.clouds[1], `${at(100, 6000)} ${at(415, 6000)} ${at(420, 150)}, top ${cd.air.top}`);
+  check('a ship bound far off climbs up into the clouds, and sinks back to cruise near the end of its leg', at(100, 6000) > 0.9 && at(415, 6000) > 0 && at(420, 150) < -0.9 && fl.air.top >= R.clouds[1], `${at(100, 6000)} ${at(415, 6000)} ${at(420, 150)}, top ${fl.air.top}`);
 }
 
 // Seen from afar: a company with no ship built is one picture of its ship where its unit flies; a built one is drawn as itself.

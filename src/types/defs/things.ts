@@ -210,6 +210,8 @@ export interface ThingDef {
     ghost?: boolean;
     /** Never moves on its own unless something shoves it (torches, plates). */
     anchored?: boolean;
+    /** Goes straight to the bottom in water (an anchor); anything else bobs on the surface. */
+    sinks?: boolean;
   };
   /**
    * Hangs on a wall instead of standing on the floor (a wall torch, a sconce). Placed against a wall

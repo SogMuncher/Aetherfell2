@@ -63,7 +63,7 @@ function amount(ctx: SimContext, e: Entity, spot: { x: number; y: number; z: num
     if (spot && spot.z !== GROUND_Z) return matter.info(spot.x, spot.y, spot.z)?.liquid ? 1 : 0;
     const surf = tiles.waterLevel(e.pos.x, e.pos.y);
     const info = tiles.info(e.pos.x, e.pos.y);
-    if (info.level && !info.liquid) return 0;
+    if ((info.level && !info.liquid) || e.aboard !== undefined) return 0;
     return e.z < surf + 0.2 ? surf - tiles.ground(e.pos.x, e.pos.y) : 0;
   }
   if (!spot) return 0;

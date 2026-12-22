@@ -167,6 +167,8 @@ export interface RulesDef {
   bleed: { perDamage: number; most: number };
   /** Running water (types/water.ts): physics, the water's picture and its spray all read it. */
   current: CurrentRules;
+  /** The sea and what sails on it: its swell, and how well a sail draws by the angle (degrees) between the bow and where the wind comes from. */
+  sea: { swell: SwellRules; drive: readonly (readonly [number, number])[] };
   /** Rules every item follows, whatever it is. */
   items: ItemRules;
   /**
@@ -339,4 +341,16 @@ export interface CurrentRules {
   grip: number;
   spray: { tries: number; reach: number };
   bank: number;
+}
+
+/** The open sea's long waves: fixed directions the wind only weights (one that turned with it would slip by metres far from the world's middle). */
+export interface SwellRules {
+  /** Height (m) of a crest over the still water: in no wind, for each m/s of it, and this many times more again under a full storm. */
+  base: number;
+  wind: number;
+  storm: number;
+  /** Grows from nothing at the bank to full this many metres out. */
+  shore: number;
+  /** Each wave's length (m); their directions are spread evenly round the compass. */
+  waves: readonly number[];
 }

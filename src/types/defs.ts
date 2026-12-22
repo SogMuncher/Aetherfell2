@@ -40,7 +40,7 @@ export type { TradeDef, RoleDef, FactionDef, DayPart, Routine, TalkDef } from '.
 export type { VoiceSpan, VoiceDef, SpeechDef, BarkSet, BarkRules } from './defs/speech';
 export type { SwingFeel, Handling, HandlingDef, HandlingTune } from './defs/handling';
 export type { LinkedDoorDef, ScatterDef, UnderRoomDef, UnderBiomeDef } from './defs/under';
-export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules } from './defs/rules';
+export type { ReactionDef, SwingDef, RulesDef, TouchDef, HudTheme, DayRules, CurrentRules, SwellRules } from './defs/rules';
 export type { CraftGroupDef, CraftMakes } from './defs/recipes';
 export type { AlarmCue, HerdRules, PaceRules, SenseRules } from './defs/senseRules';
 export type { YieldDef, RecipeDef, RecipeTake, HitchDef, GatherRules, CarryRules, CraftRules } from './defs/recipes';

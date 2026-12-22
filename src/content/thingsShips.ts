@@ -1,5 +1,6 @@
 // Airships and what is fitted aboard them: hulls (content/crafts.ts), stations, hold, lanterns, anchor, ladder, propeller, plank, deck dressing
 import type { CraftDef, ThingDef, ThingId } from '../types';
+import { LONGSHIP, ROWBOAT, SEA_COG, SMACK } from './boats';
 import { AIRSHIP, SKY_COG, SKY_SKIFF, SKY_SLOOP } from './crafts';
 
 /** A fitting that only dresses the ship (art in content/shipDeckProps.ts): fixed aboard, walked through, never in the way. */
@@ -30,14 +31,62 @@ const DECK_THINGS: Record<ThingId, ThingDef> = {
 };
 
 /** A ship: its hull is cells of the 3D layer flown as one frame; from afar its picture (`<id>Far`) stands in for them, seen out to 1.5 km. */
-const ship = (id: string, name: string, craft: CraftDef): ThingDef => ({
+const ship = (id: string, name: string, craft: CraftDef, far = 1500): ThingDef => ({
   name,
   body: { radius: 1, height: 1, mass: 5000, solid: false, ghost: true },
   material: 'wood',
   craft,
   sprite: `${id}Far`,
-  far: 1500,
+  far,
 });
+
+/** What works a boat: oars, tiller, bucket, cleat, mending chest, and the lines over her side and up her mast. */
+const BOAT_THINGS: Record<ThingId, ThingDef> = {
+  rowboat: ship('rowboat', 'rowboat', ROWBOAT, 400),
+  smack: ship('smack', 'fishing smack', SMACK, 1200),
+  longship: ship('longship', 'longship', LONGSHIP),
+  seaCog: ship('seaCog', 'trading cog', SEA_COG),
+  oars: {
+    ...deck('oars', 'oars', 0.6),
+    // Pulling is hard work: a strong back rows long, a tired one drifts. A/D pull harder on one side.
+    station: { channel: 'oars', axis: 'forward', rate: 1.6, decay: 2, seat: [-0.6, 0, 0.5], text: 'Take the oars', toil: 20, works: [{ channel: 'helm', axis: 'strafe', rate: 2, decay: 2.5 }], strokes: 8 },
+    stance: 'haul',
+  },
+  tiller: {
+    ...deck('tiller', 'tiller', 1),
+    // At the tiller she is in hand: A/D steer, W lets out canvas, S takes it in.
+    station: { channel: 'helm', axis: 'strafe', rate: 1.4, decay: 1.6, seat: [0.75, 0.45], text: 'Take the tiller', gauge: 9, works: [{ channel: 'sail', axis: 'forward', rate: 0.35, low: 0 }] },
+    stance: 'helm',
+  },
+  /** The line a square sail is let out and taken in by. */
+  sheets: {
+    ...deck('sail line', 'sheets', 1.1),
+    station: { channel: 'sail', axis: 'forward', rate: 0.6, low: 0, decay: 0, seat: [0.8, 0], text: 'Work the sail (forward lets it out)' },
+    stance: 'haul',
+  },
+  bailer: {
+    ...deck('bailing bucket', 'bailer', 0.45),
+    station: { channel: 'bail', axis: 'forward', rate: 2, decay: 3, low: 0, seat: [-0.5, 0], text: 'Bail her out', toil: 18 },
+    stance: 'haul',
+  },
+  anchorCleat: { ...deck('anchor cleat', 'anchorCleat', 0.35), station: { channel: 'anchor', text: 'Drop or weigh the anchor', anchors: true } },
+  mendChest: {
+    ...deck('mending chest', 'mendChest', 0.5),
+    station: { channel: 'mend', text: 'Mend her', mends: [{ item: 'plank', mats: ['hullPlank', 'hullTar', 'post'], cells: 1.5 }, { item: 'cloth', mats: ['sailcloth', 'sailStripe', 'sailRed', 'sailBlue'], cells: 3 }] },
+  },
+  boatAnchor: {
+    name: 'anchor',
+    body: { radius: 0.3, height: 0.6, mass: 14, solid: false, sinks: true },
+    material: 'metal',
+    carry: true,
+    chain: 26,
+    sprite: 'boatAnchor',
+  },
+  /** Hung over a boat's side into the water: how a swimmer gets back aboard. */
+  boatLadder: { name: 'boarding ladder', body: { radius: 0.3, height: 0.3, mass: 6, solid: false, anchored: true }, material: 'wood', chain: 6, links: { art: 'ladderRung', every: 0.3 }, sprite: null },
+  /** Ropes from a ship's side up to her masthead, stepped to climb: from up there you see far. */
+  shroud: { name: 'shrouds', body: { radius: 0.3, height: 0.3, mass: 6, solid: false, anchored: true }, material: 'cloth', chain: 14, links: { art: 'ladderRung', every: 0.45 }, sprite: null },
+};
 
 export const SHIP_THINGS: Record<ThingId, ThingDef> = {
   /** A rune-driven airship: its hull is cells of the 3D layer flown as one frame (content/crafts.ts). A horn calls it. */
@@ -115,7 +164,7 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
   },
   shipAnchor: {
     name: 'anchor',
-    body: { radius: 0.4, height: 0.9, mass: 55, solid: false },
+    body: { radius: 0.4, height: 0.9, mass: 55, solid: false, sinks: true },
     material: 'metal',
     // Carry it (G) and throw it over the side: lying on the ground it holds the ship; its chain can be climbed. A horn call hauls it back aboard.
     carry: true,
@@ -149,4 +198,5 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     sprite: null,
   },
   ...DECK_THINGS,
+  ...BOAT_THINGS,
 };

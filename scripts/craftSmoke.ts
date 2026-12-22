@@ -38,7 +38,8 @@ check('a new horn calls its ship from the builder\'s yard, out of sight, and tak
 }
 if (!ship?.craft) throw new Error('no ship');
 const cd = thingDef(CONTENT, ship.def).craft;
-if (!cd) throw new Error('no craft def');
+if (!cd?.flight) throw new Error('no craft def');
+const { air } = cd.flight;
 const fit = (thing: string): Entity => {
   const f = [...s.entities.values()].find((e) => e.def === thing && e.ride?.craft === ship.id);
   if (!f) throw new Error(`no ${thing}`);
@@ -166,14 +167,14 @@ const speedAt = (z: number): number => {
   return Math.hypot(ship.craft?.vel.x ?? 0, ship.craft?.vel.y ?? 0);
 };
 const low = speedAt(ground + 10);
-const high = speedAt(cd.air.base + cd.air.span);
+const high = speedAt(air.base + air.span);
 check('it flies faster in the thin air up high', high > low * 1.3, `${low.toFixed(1)} vs ${high.toFixed(1)} m/s`);
 s.weather.wind = { x: 6, y: 0 };
 s.weather.windTarget = { x: 6, y: 0 };
 park(ground + 30);
 run(sim, 100);
 const drift = ship.craft.vel.x;
-park(cd.air.base + cd.air.span);
+park(air.base + air.span);
 run(sim, 100);
 const driftHigh = ship.craft.vel.x;
 check('the wind carries it, less in the thin air', drift > 2 && driftHigh < drift * 0.5, `${drift.toFixed(1)} vs ${driftHigh.toFixed(1)} m/s`);

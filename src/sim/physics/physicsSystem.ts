@@ -64,6 +64,7 @@ function floorAt(tiles: ReadonlyTiles, e: Entity, d: ThingDef): number {
   const lvl = tiles.waterLevel(e.pos.x, e.pos.y);
   if (g >= lvl) return g;
   if (standsOnWater(tiles.info(e.pos.x, e.pos.y))) return lvl;
+  if (d.body.sinks) return g;
   // Bodies float with their head above water; small things bob on the surface.
   const float = d.actor ? -Math.min(1.1, d.body.height * 0.62) : -0.1;
   return Math.max(g, lvl + float);

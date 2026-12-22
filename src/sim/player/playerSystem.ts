@@ -1,7 +1,7 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { dropBag } from '../quests';
 import { GROUND_Z, unpackSpot } from '../../types';
-import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swimming as isSwimming, thingDef, towSpeed, wornGlider } from '../../content';
+import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swims, thingDef, towSpeed, wornGlider } from '../../content';
 import { groundTile } from '../../content/matterStates';
 import { climbChain } from './climbing';
 import { runebookHand } from './runebookHand';
@@ -66,7 +66,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
 
     const held = a.holding !== null ? state.entities.get(a.holding) : undefined;
     const heldDef = held ? thingDef(content, held.def) : null;
-    const swimming = isSwimming(tiles, e.pos.x, e.pos.y, e.z);
+    const swimming = swims(tiles, e);
     const cr = content.rules.carry;
     const limit = carryLimit(content, a.sheet);
     const towed = a.towing != null ? state.entities.get(a.towing) : undefined;

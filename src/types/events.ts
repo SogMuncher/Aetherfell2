@@ -95,7 +95,9 @@ export type SimEvent =
   /** A craft turning toward a call: it sounds its own horn back. */
   | { type: 'answer'; entity: number; x: number; y: number }
   /** A station taken, left or fed (fuel into a tank). */
-  | { type: 'station'; entity: number; station: number; act: 'take' | 'leave' | 'feed' }
+  | { type: 'station'; entity: number; station: number; act: 'take' | 'leave' | 'feed' | 'mend' | 'drop' | 'weigh' }
+  /** Canvas ripped in more wind than it stands. */
+  | { type: 'rip'; craft: number; x: number; y: number; z: number }
   | { type: 'locked'; entity: number; x: number; y: number }
   | { type: 'unlocked'; entity: number; x: number; y: number }
   | { type: 'equip'; entity: number; item: ItemId | null; /** Set when the hands changed by sheathing (R): put away or drawn. */ sheathe?: 'in' | 'out' }

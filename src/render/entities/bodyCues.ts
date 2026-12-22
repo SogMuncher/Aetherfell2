@@ -1,6 +1,6 @@
-// What a body is doing that its picture shows (swimming, gliding, climbing, in the air, casting, working, sidestepping, squared up to a foe), read from its own state so every player sees it on every body, and the body state (content/postures.ts) that plays it
+// What a body is doing that its picture shows (swims, gliding, climbing, in the air, casting, working, sidestepping, squared up to a foe), read from its own state so every player sees it on every body, and the body state (content/postures.ts) that plays it
 import type { BodyCue, Entity, PostureDef, ReadonlyTiles } from '../../types';
-import { CONTENT, swimming, thingDef } from '../../content';
+import { CONTENT, swims, thingDef } from '../../content';
 import type { Assembled } from './assembler';
 import { airKey } from './posing';
 
@@ -51,7 +51,7 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (stanceNow) cues.add('manning');
   // Squared up, a blow keeps the guard's footing under it (the arms play the blow over it).
   if (a && !e.ai?.yielded && squaredUp(e, world)) cues.add('fighting');
-  if (world && swimming(world.tiles, e.pos.x, e.pos.y, e.z)) cues.add('swimming');
+  if (world && swims(world.tiles, e)) cues.add('swimming');
   else if (a && !a.onGround && !a.aloft && offGround >= AIR_AFTER) cues.add('airborne');
   return cues;
 }

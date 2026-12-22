@@ -1,4 +1,4 @@
-// Airship hulls from a few measures: hull, envelope, decks, stairs, cuts and the fittings every ship has, swept from a ShipPlan
+// Ships' hulls from a few measures: hull, envelope, decks, stairs, cuts and the fittings every ship has, swept from a ShipPlan
 import type { CraftDef, Fitting, HullBox } from '../types';
 import { sweep, type Sweep } from './hullSweep';
 import { deckWalk } from './shipWalk';
@@ -23,8 +23,10 @@ export interface ShipPlan {
   /** The deck draws to a point over its last `bow` m; the keel rises `rise[0]` m into the stem (over the last `bow - 2` m) and `rise[1]` into the stern (over its first 4). */
   bow: number;
   rise: readonly [number, number];
-  /** The gas envelope: its middle (x, height over the keel) and half-sizes. */
-  envelope: { x: number; z: number; rx: number; ry: number; rz: number };
+  /** The gas envelope of an airship: its middle (x, height over the keel) and half-sizes. Null for a ship of the sea. */
+  envelope: { x: number; z: number; rx: number; ry: number; rz: number } | null;
+  /** The mast of a ship of the sea: its foot (x), and how high over the keel its yard hangs. A platform just under the yard is reached by the shrouds. */
+  mast?: { x: number; yard: number; half: number };
   /** Where (x) each pair of rope stays rises from the bulwarks into the envelope. */
   stays: readonly number[];
   /** Stern end of the 3 m hatch down to the hold; the stairs rise from the hold floor toward the bow. */
@@ -69,12 +71,12 @@ export function shipFrame(p: ShipPlan): ShipFrame {
     return y;
   };
   const e = p.envelope;
-  const inEnvelope = (x: number, y: number, z: number): boolean => ((x - e.x) / e.rx) ** 2 + ((y - yc) / e.ry) ** 2 + ((z - e.z) / e.rz) ** 2 < 1;
+  const inEnvelope = (x: number, y: number, z: number): boolean => !!e && ((x - e.x) / e.rx) ** 2 + ((y - yc) / e.ry) ** 2 + ((z - e.z) / e.rz) ** 2 < 1;
   return { plan: p, yc, top, width, inPlan, edgeY, inEnvelope };
 }
 
 /** The hull and envelope of a plan as sweeps (exported for the tightness check). */
-export function shipSweeps(f: ShipFrame): { hull: Sweep; envelope: Sweep } {
+export function shipSweeps(f: ShipFrame): { hull: Sweep; envelope: Sweep | null } {
   const p = f.plan;
   const { yc, top, inPlan, inEnvelope } = f;
   const L = p.length;
@@ -98,7 +100,7 @@ export function shipSweeps(f: ShipFrame): { hull: Sweep; envelope: Sweep } {
       from: [0, 0, 0],
       to: [L, yc * 2 + 0.5, p.quarter + 1],
     },
-    envelope: {
+    envelope: e && {
       solid: inEnvelope,
       keep: (_x, _y, _z, edge) => edge,
       mat: p.mats.cloth,
@@ -125,7 +127,7 @@ function cells(f: ShipFrame): HullBox[] {
     [-1, 1].map((side) => {
       const y = f.edgeY(x, side);
       let z = top(x) + 1;
-      while (z < p.envelope.z + p.envelope.rz && !f.inEnvelope(x + 0.25, y + 0.25, z + 0.25)) z += 0.5;
+      while (p.envelope && z < p.envelope.z + p.envelope.rz && !f.inEnvelope(x + 0.25, y + 0.25, z + 0.25)) z += 0.5;
       return box([x, y, top(x) + 1], [x + 0.5, y + 0.5, z + 0.5], 'postThin', trim);
     });
   const stairs = Math.round((p.quarter - p.main) / 0.5);
@@ -135,7 +137,7 @@ function cells(f: ShipFrame): HullBox[] {
   const door = Math.min(2, p.quarter - p.main - 0.5);
   const out: HullBox[] = [
     ...sweep(s.hull),
-    ...sweep(s.envelope),
+    ...(s.envelope ? sweep(s.envelope) : []),
     box([3, yc - 0.25, 0], [L - 5, yc + 0.25, 0.5], 'vee', hull),
     box([L - 1, yc - 0.25, p.main], [L + 1, yc + 0.25, p.main + 0.5], 'cube', trim),
     box([L + 1, yc - 0.25, p.main + 0.5], [L - 1 + p.bowsprit, yc + 0.25, p.main + 1], 'cube', trim),
@@ -161,6 +163,22 @@ function cells(f: ShipFrame): HullBox[] {
     out.push(box([p.cathead - 0.5, yc, p.main], [p.cathead + 1, yc + p.beam + 1.25, p.main + 1], null));
     out.push(box([p.cathead, yc + 1.75, p.main - 0.5], [p.cathead + 0.5, yc + 3.25, p.main], 'cube', trim));
   }
+  if (p.mast) out.push(...mastOf(p.mast, yc, p.floor, trim));
+  return out;
+}
+
+/** A mast from the floor `z` it is stepped on up past its yard, the yard across it, and a platform under the yard to stand and look out from. */
+export function mastOf(m: { x: number; yard: number; half: number }, yc: number, z: number, mat: string, top = true): HullBox[] {
+  const y = Math.floor(yc * 2) / 2 - (yc % 1 === 0 ? 0 : 0.5);
+  const out = [
+    box([m.x - 0.5, y, z], [m.x, y + 0.5, m.yard + 2], 'column', mat),
+    box([m.x - 0.5, yc - m.half, m.yard], [m.x, yc + m.half, m.yard + 0.5], 'beam', mat, 1),
+  ];
+  if (top) {
+    // Open to starboard, where the shrouds come up, and railed on its other sides.
+    out.push(box([m.x - 2.5, y - 0.5, m.yard - 2], [m.x - 0.5, y + 1, m.yard - 1.5], 'slabHigh', mat));
+    out.push(box([m.x - 2.5, y - 0.5, m.yard - 1.5], [m.x - 2, y + 1, m.yard - 1], 'cube', mat));
+  }
   return out;
 }
 
@@ -185,28 +203,22 @@ function fittings(f: ShipFrame): Fitting[] {
   return out;
 }
 
-/** How a kind flies (CraftDef without its cells and fittings). */
+/** The box a craft's cells fill, from its keel's corner. */
+export function boxOf(hull: readonly HullBox[]): Pick<CraftDef, 'size' | 'low'> {
+  const ends = (k: number): number => Math.ceil(Math.max(...hull.map((b) => b.to[k] ?? 0)));
+  const low = (k: number): number => Math.floor(Math.min(0, ...hull.map((b) => b.from[k] ?? 0)));
+  return { size: [ends(0), ends(1) + 1, ends(2) + 1], low: [low(0), low(1)] };
+}
+
+/** How a kind flies or sails (CraftDef without its cells and fittings). */
 export type Flight = Omit<CraftDef, 'size' | 'low' | 'pivot' | 'hull' | 'fittings'>;
 
 /** A whole craft from its plan, how it flies and what its kind fits aboard besides what every ship has. */
 export function shipCraft(p: ShipPlan, fly: Flight, extra: (f: ShipFrame) => Fitting[]): CraftDef {
   const f = shipFrame(p);
   const hull = cells(f);
-  let lx = 0;
-  let ly = 0;
-  let hx = 0;
-  let hy = 0;
-  let hz = 0;
-  for (const b of hull) {
-    lx = Math.min(lx, b.from[0]);
-    ly = Math.min(ly, b.from[1]);
-    hx = Math.max(hx, b.to[0]);
-    hy = Math.max(hy, b.to[1]);
-    hz = Math.max(hz, b.to[2]);
-  }
   return {
-    size: [Math.ceil(hx), Math.ceil(hy) + 1, Math.ceil(hz) + 1],
-    low: [Math.floor(lx), Math.floor(ly)],
+    ...boxOf(hull),
     pivot: [p.length / 2, f.yc],
     hull,
     fittings: [...fittings(f), ...extra(f)],

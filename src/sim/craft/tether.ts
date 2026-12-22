@@ -99,6 +99,37 @@ export function haulIn(ctx: SimContext, e: Entity): void {
   }
 }
 
+/** Someone at the anchor's cleat `t`: lying aboard, the anchor goes over the side on its chain; out already, it is wound back in. */
+export function dropAnchor(ctx: SimContext, pl: Entity, t: Entity): void {
+  const e = t.ride ? ctx.state.entities.get(t.ride.craft) : undefined;
+  const cd = e ? thingDef(ctx.content, e.def).craft : undefined;
+  if (!e || !cd) return;
+  const o = [...ctx.state.entities.values()].find((q) => !q.dead && !q.ride && q.tether?.craft === e.id);
+  if (!o?.tether) {
+    ctx.emit({ type: 'notice', player: pl.id, text: 'Her anchor is gone.' });
+    return;
+  }
+  const out = o.aboard !== e.id && o.heldBy === null;
+  if (o.tether.reel) return;
+  if (out) haulIn(ctx, e);
+  else {
+    const holder = o.heldBy !== null ? ctx.state.entities.get(o.heldBy) : undefined;
+    if (holder?.actor?.holding === o.id) holder.actor.holding = null;
+    o.heldBy = null;
+    // Over the nearer side of its tie, clear of the hull.
+    const box = cd.float?.keel ?? [0, 0, cd.size[0], cd.size[1]];
+    const at = aboard(e, cd, o.tether.x, o.tether.y < cd.pivot[1] ? box[1] - 0.8 : box[3] + 0.8);
+    o.pos.x = o.prev.x = at.x;
+    o.pos.y = o.prev.y = at.y;
+    o.z = o.prevZ = e.z + o.tether.z;
+    o.vel.x = e.craft?.vel.x ?? 0;
+    o.vel.y = e.craft?.vel.y ?? 0;
+    o.vz = -1;
+    delete o.aboard;
+  }
+  ctx.emit({ type: 'station', entity: pl.id, station: t.id, act: out ? 'weigh' : 'drop' });
+}
+
 /** Wound all the way in: set back where it was fitted, its chain paid out to full length again. */
 function stow(ctx: SimContext, e: Entity, cd: CraftDef, o: Entity): void {
   const f = cd.fittings.find((g) => g.thing === o.def && g.tie);

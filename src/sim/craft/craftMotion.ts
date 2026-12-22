@@ -84,7 +84,7 @@ export function craftMotion(ctx: SimContext): void {
     for (const o of [...(was.get(e.id) ?? []), ...near]) {
       // A thing chained to another craft is held by that one's chain, never carried off by this one's box.
       if (o === e || o.dead || o.ride || o.craft || o.heldBy !== null || o.player?.station != null || (o.tether && o.tether.craft !== e.id)) continue;
-      const inBody = o.z >= e.z - 0.1 && o.z < e.z + cd.size[2] + 1.5 && inBox(e, cd, o.pos.x, o.pos.y);
+      const inBody = (c.flood ?? 0) < 1 && o.z >= e.z - 0.1 && o.z < e.z + cd.size[2] + 1.5 && inBox(e, cd, o.pos.x, o.pos.y);
       const inside = inBody && (o.aboard === e.id || vol.floorOn(e.id, o.pos.x, o.pos.y, o.z + 0.1) > -Infinity);
       if (inside === (o.aboard === e.id)) {
         if (inside) riders.push(o);
@@ -147,7 +147,7 @@ export function craftMotion(ctx: SimContext): void {
       const seat = thingDef(content, o.def).station?.seat ?? [0.9, 0];
       pl.pos.x = o.pos.x - Math.cos(o.angle) * seat[0] - Math.sin(o.angle) * seat[1];
       pl.pos.y = o.pos.y - Math.sin(o.angle) * seat[0] + Math.cos(o.angle) * seat[1];
-      pl.z = o.z;
+      pl.z = o.z + (seat[2] ?? 0);
       pl.vel.x = 0;
       pl.vel.y = 0;
       pl.vz = 0;

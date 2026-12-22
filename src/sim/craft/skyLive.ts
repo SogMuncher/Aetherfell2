@@ -4,7 +4,7 @@ import { thingDef } from '../../content';
 import { buildCraft } from './craftBuild';
 import { aboard } from './craftMotion';
 import { crewShip } from './crewBuild';
-import { groundUnder } from './craftSystem';
+import { groundUnder } from './flying';
 import { wrecked } from './craftWreck';
 
 import { arrive, finish, groupAt, legTicks, lose, waitsForFare } from '../groupClock';
@@ -143,7 +143,7 @@ function materialize(ctx: SimContext, f: Group): Entity | null {
   // Set down on open ground (near level, so a little over the ground where its pivot is); else aloft, clear of all round,
   // coming down once the ground there can be judged (keepLive).
   const landed = f.stage === 'there' && !!v?.land && ctx.tiles.loaded(at.x, at.y);
-  const z = landed ? ctx.tiles.ground(at.x, at.y) + cd.clearance + 2.5 : Math.max(groundAround(ctx, at) + cd.called.cruise, f.stage === 'out' ? (f.high ?? 0) : 0);
+  const z = landed ? ctx.tiles.ground(at.x, at.y) + cd.clearance + 2.5 : Math.max(groundAround(ctx, at) + (cd.flight?.called.cruise ?? 0), f.stage === 'out' ? (f.high ?? 0) : 0);
   // Built with its pivot at the unit's spot: the hull reaches back and to the sides from there.
   const ship = buildCraft(ctx, crew.thing, at.x, at.y, z, yaw);
   if (!ship) return null;
@@ -155,7 +155,7 @@ function materialize(ctx: SimContext, f: Group): Entity | null {
     if (o.ride?.craft !== ship.id || !o.control) continue;
     const st = thingDef(content, o.def).station;
     // Aether for the voyage, and the helmsman already has the wheel (far from a player the crew does not walk to it).
-    if (st?.channel === cd.fuel) o.control.v = Math.max(o.control.v, 1500);
+    if (st?.channel === cd.flight?.fuel) o.control.v = Math.max(o.control.v, 1500);
     const helm = hands.find((h) => h.crew && content.crewPosts[h.crew.post]?.works);
     if (st?.works && helm) o.control.by = helm.id;
   }

@@ -28,7 +28,7 @@ for (const id of kinds) {
   }
   const sw = shipSweeps(shipFrame(plan));
   const h = leaks(sw.hull);
-  const v = leaks(sw.envelope);
+  const v = sw.envelope ? leaks(sw.envelope) : h;
   check(`${id}: hull and envelope are tight`, h.count === 0 && v.count === 0, `${h.at} ${v.at}`);
   const has = (t: string): boolean => cd.fittings.some((f) => f.thing === t);
   check(`${id}: helm, throttle, altitude lever, aether tank and hold aboard`, ['shipWheel', 'throttleLever', 'altitudeLever', 'fuelTank', 'shipHold'].every(has));
