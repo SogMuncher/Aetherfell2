@@ -40,7 +40,7 @@ export function loadAhead(state: SimState, players: readonly Entity[], tiles: Wo
   const budgets = Array.from({ length: Math.max(1, ...of.map((k) => k + 1)) }, () => ({ left: budget.left, warm: budget.warm }));
   // Each player's spot, then where they will be `lead` seconds on (no further than the kept ground reaches past `ahead`).
   const spots: { x: number; y: number; now: boolean; b: Budget }[] = [];
-  const most = (UNLOAD_KEEP - ahead - 1) * CHUNK_SIZE;
+  const most = (CONTENT.rules.chunks.keep - ahead - 1) * CHUNK_SIZE;
   players.forEach((p, n) => {
     const b = budgets[of[n] ?? 0] ?? budget;
     const was = lastPos.get(p.id);
@@ -132,9 +132,6 @@ export function warmWaysDown(ctx: SimContext, players: readonly Entity[]): void 
   }
 }
 
-/** Chunks this far (in chunks) from every player may be forgotten. */
-const UNLOAD_KEEP = 7;
-
 /** Ground only ever splashed or bloodied, now dried: the seed makes it again, so it need not be kept (a long walk
  * past fights and puddles otherwise held every such chunk forever). */
 function driedOut(c: Chunk): boolean {
@@ -146,7 +143,7 @@ function driedOut(c: Chunk): boolean {
  * guests on their copy of the world, around themselves, so a long session does not fill memory.
  */
 export function unloadFarChunks(state: SimState, centres: readonly Vec2[], tiles: WorldTiles): void {
-  const keep = UNLOAD_KEEP;
+  const keep = CONTENT.rules.chunks.keep;
   let removed = false;
   // Ground under a place still going up stays: it waits for all of it (loadArea), so forgetting some would stall it.
   // Only while someone is near enough for it to be readied: one passed by at a distance would otherwise hold its ground forever.

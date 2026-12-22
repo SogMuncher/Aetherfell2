@@ -67,6 +67,18 @@ if (cold && hot) {
   const wet1 = ctx.matter.get('wet', x + 1, y, GROUND_Z);
   check("a fire's heat melts snow into wet ground", s1 < 20 && wet1 > wet0, `snow ${s1}, wet ${wet0} -> ${wet1}`);
 
+  // On through the storm: what lies far behind is let go, on the ground and on a roof, so a long walk in snow costs no more than a short one.
+  const roofFar = ctx.matter.get('snow', x + 6, y, rz);
+  const kept: number[] = [];
+  for (let d = 1; d <= 1600; d++) {
+    if (d % 50 === 1) for (let k = 0; k < 400 && rainAt(CONTENT.sky, w, x + d, y) < 0.4; k++) w.drift = { x: k * 700, y: k * 300 };
+    stand(x + d, y);
+    run(sim, 1);
+    if (d % 400 === 0) kept.push(sim.state.damp.size);
+  }
+  check('snow far behind you is let go: a long walk through it keeps no more than a short one', (kept[1] ?? 0) > 500 && (kept[3] ?? 0) < (kept[1] ?? 0) * 1.5, kept.join(', '));
+  check('on a roof far behind too', roofFar > 0 && ctx.matter.get('snow', x + 6, y, rz) === 0, `${roofFar} -> ${ctx.matter.get('snow', x + 6, y, rz)}`);
+
   // Carried to warm land, snow lying there melts away into wet.
   w.hold = 0;
   stand(hot.x, hot.y);

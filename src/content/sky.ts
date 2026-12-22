@@ -45,7 +45,7 @@ export const SKY: SkyDef = {
   fog: { cell: 8, count: 64, tall: 12, step: 0.25, rise: 0.02, spread: 0.02, fade: 0.012, ext: 0.07, colour: [214, 218, 224], rate: 0.01 },
   // Rain falls from a storm cell's core (density over 0.55, sooner in wet air), a grey curtain down to the ground, seen from far off.
   rain: { from: 0.4, veil: 0.0007, lite: 0.5, fall: 8, far: 6 },
-  snow: { from: 0.02, full: 0.1, reach: 40, every: 20, melt: 0 },
+  snow: { from: 0.02, full: 0.1, reach: 40, every: 20, turns: 4, melt: 0 },
   lightning: { core: 0.55, tries: 3, reach: 14000, odds: 0.25, land: { tries: 0.12, reach: 260, radius: 1.5, effects: [{ type: 'damage', amount: 45, kind: 'shock' }, { type: 'heat', amount: 3 }, { type: 'status', id: 'staggered', ticks: 20 }] } },
   smoke: { cell: 1, count: 64, tall: 48, step: 0.1, rise: 0.8, spread: 0.006, fade: 0.03, ext: 1, colour: [52, 50, 48] },
 };

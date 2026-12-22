@@ -32,6 +32,12 @@ export const MATTER_STATES: Readonly<Record<ShownState, StateLookDef>> = {
 /** The states that are films which dry or soak away (they keep a spot on the damp list until gone). */
 export const FILMS: readonly ShownState[] = SHOWN_STATES.filter((s) => MATTER_STATES[s].dries !== undefined || MATTER_STATES[s].melts !== undefined);
 
+/** What the sky lays on open land (wet, snow) and what that freezes into: it is weather's, so land nobody is near need not remember it. */
+export const WEATHER_FILMS: readonly ShownState[] = SHOWN_STATES.filter((s) => {
+  const fromSky = (k: ShownState): boolean => MATTER_STATES[k].rain !== undefined || MATTER_STATES[k].snow !== undefined;
+  return fromSky(s) || SHOWN_STATES.some((k) => MATTER_STATES[k].freezes === s && fromSky(k));
+});
+
 /** Pairs of [frozen state, what it thaws back into]: frost into wet, red ice into blood, snow into wet. */
 export const THAWS: readonly (readonly [ShownState, ShownState])[] = SHOWN_STATES.flatMap((s): (readonly [ShownState, ShownState])[] => {
   const d = MATTER_STATES[s];
