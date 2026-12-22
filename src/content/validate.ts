@@ -93,6 +93,7 @@ export function validateContent(c: Content): string[] {
     if (t.onDestroy?.effects) effects(t.onDestroy.effects, w);
     if (t.onImpact) effects(t.onImpact.effects, w);
     if (t.contact) effects(t.contact.effects, w);
+    if (t.turns) need(t.turns.to in c.things, w, `turns into '${t.turns.to}'`);
     if (t.mote) effects(t.mote.onLand, w);
   }
   for (const [id, it] of Object.entries(c.items)) {

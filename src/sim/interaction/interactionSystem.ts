@@ -214,6 +214,11 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
         state.queues.effects.push({ target: { kind: 'entity', id: t.id }, effects: [{ type: 'signal' }], source: pl.id, from: { x: pl.pos.x, y: pl.pos.y } });
         continue;
       }
+      if (tdef.turns) {
+        t.def = tdef.turns.to;
+        ctx.emit({ type: 'latch', x: t.pos.x, y: t.pos.y, z: t.z });
+        continue;
+      }
       if (tdef.store && t.stored) {
         ctx.emit({ type: 'storeOpened', player: pl.id, entity: t.id });
         continue;

@@ -102,7 +102,7 @@ const over = (e: Entity): (() => void) => () => { calm(); put(e.pos.x, e.pos.y, 
 // No shoals from here on: a full belly would settle it.
 for (const k of Object.keys(CONTENT.fish)) delete (CONTENT.fish as Record<string, unknown>)[k];
 /** A serpent `d` m from a boat for `ticks`: how hard she was struck. */
-function stalk(kind: string, d: number, ticks: number, set: (b: Entity, w: Creature) => void, each?: (b: Entity) => void): { flood: number; hits: number; boat: Entity; beast: Creature } {
+function stalk(kind: string, d: number, ticks: number, set: (b: Entity, w: Creature) => void, each?: (b: Entity) => void, lamps = false): { flood: number; hits: number; boat: Entity; beast: Creature } {
   const b = launch(kind, open.x, open.y);
   const w = ctx.spawn('seaSerpent', open.x + d, open.y, { z: -5 }) as Creature;
   w.ai.home = { ...w.pos };
@@ -110,6 +110,8 @@ function stalk(kind: string, d: number, ticks: number, set: (b: Entity, w: Creat
   let hits = 0;
   for (let k = 0; k < ticks; k++) {
     each?.(b);
+    // Her lanterns shuttered, unless they are what is looked at.
+    if (!lamps && k < 3) for (const o of [...s.entities.values()]) if (o.ride?.craft === b.id && o.def === 'shipLamp') o.def = 'shipLampShut';
     hits += run(1, over(b)).filter((e) => e.type === 'impact' && e.entity === b.id).length;
   }
   return { flood: b.craft?.flood ?? 0, hits, boat: b, beast: w };
@@ -123,8 +125,8 @@ function stalk(kind: string, d: number, ticks: number, set: (b: Entity, w: Creat
   check('under way she is heard, and rammed', going.hits > 0, `${going.hits} blows`);
   check('the blow opens her planks and she takes in water', going.flood > 0, going.flood.toFixed(2));
   clear();
-  const lit = stalk('smack', 45, 500, (b) => { ctx.spawn('campfire', b.pos.x, b.pos.y, { z: b.z + 2 }); });
-  check('a light aboard is seen from below', lit.hits > 0, `${lit.hits} blows`);
+  const lit = stalk('smack', 45, 500, () => undefined, undefined, true);
+  check('a lantern left open is seen from below', lit.hits > 0, `${lit.hits} blows`);
   clear();
   const cog = stalk('seaCog', 40, 400, () => undefined, (b) => { if (b.craft) b.craft.vel.x = 2.5; });
   check('a great ship hardly feels it', cog.flood < 0.02, cog.flood.toFixed(3));

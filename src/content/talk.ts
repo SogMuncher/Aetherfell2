@@ -136,6 +136,7 @@ export const TALK: TalkDef = {
     farewell: 'Farewell.',
   },
   sea: {
+    slipped: 'The {ship} has lost you in the dark.',
     chased: 'A {ship} has turned toward you, all her oars out.',
     robbed: 'They empty the hold, cut the line, and pull away laughing.',
     nothing: 'They kick over an empty hold, curse, and make for their own ship.',

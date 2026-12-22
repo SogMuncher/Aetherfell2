@@ -119,6 +119,9 @@ const LANTERN: ArtDef = prop([
   { shape: 'box', at: [-0.2, 0.61, 0], size: [0.2, 0.012, 0.012], color: 'iron', surface: 'metal' },
 ]);
 
+/** The same with its shutters closed over the glass. */
+const LANTERN_SHUT: ArtDef = { ...LANTERN, parts: LANTERN.parts.filter((p) => p.surface !== 'glow').concat({ shape: 'box', at: [0, 0.2, 0], size: [0.088, 0.15, 0.088], color: 'iron', surface: 'metal' }) };
+
 /** A windsock on a pole: a striped cloth cone streaming forward (downwind), stirring in the breeze. */
 const WINDSOCK: ArtDef = prop([
   { shape: 'drum', at: [0, 0.05, 0], size: [0.08, 0.05, 0.08], color: 'dark', surface: 'wood' },
@@ -181,7 +184,7 @@ function propeller(turn: number): ArtDef {
 }
 
 /** Every picture: `<name><frame>` for frame 0 (the low end) to PROP_FRAMES - 1, and the bare name for the middle (or empty tank). */
-export const SHIP_PROPS: Record<ArtId, ArtDef> = { ...SHIP_FAR, shipLamp: LANTERN, windsock: WINDSOCK, shipAnchor: ANCHOR, chainLink: CHAIN_LINK, ladderRung: LADDER_RUNG, ropeTwist: ROPE_TWIST };
+export const SHIP_PROPS: Record<ArtId, ArtDef> = { ...SHIP_FAR, shipLamp: LANTERN, shipLampShut: LANTERN_SHUT, windsock: WINDSOCK, shipAnchor: ANCHOR, chainLink: CHAIN_LINK, ladderRung: LADDER_RUNG, ropeTwist: ROPE_TWIST };
 for (let i = 0; i < SPIN_FRAMES; i++) SHIP_PROPS[`shipPropeller${i}`] = propeller((i * 120) / SPIN_FRAMES);
 for (let i = 0; i < PROP_FRAMES; i++) {
   const t = i / (PROP_FRAMES - 1);

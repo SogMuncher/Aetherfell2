@@ -300,6 +300,8 @@ export interface ThingDef {
    * words the prompt offers), a blow, a shove or a spell's force (a lever).
    */
   linked?: { press?: { minMass: number; reach: number }; pull?: string };
+  /** Turned by hand (E) into this other thing, where it stands: a lantern shuttered or opened again. `text` is what the prompt offers. */
+  turns?: { to: ThingId; text: string };
   /** Drifts on the wind and does something where it lands (sparks, embers). */
   mote?: { wind: number; life: number; onLand: Effect[] };
   /**

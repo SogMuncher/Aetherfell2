@@ -42,6 +42,17 @@ export function lightAt(ctx: SimContext, x: number, y: number, z: number): numbe
   return lit;
 }
 
+/** How plainly a craft is lit after dark by what burns aboard her (1 by day, or with a lamp, a torch or a fire on deck; 0 all dark). */
+export function hullLight(ctx: SimContext, craft: Entity): number {
+  if (!isDark(ctx.content, ctx.state.realm, ctx.state.weather)) return 1;
+  const size = thingDef(ctx.content, craft.def).craft?.size ?? [8, 8];
+  for (const o of ctx.query.near(craft.pos.x, craft.pos.y, Math.hypot(size[0], size[1]))) {
+    if (o.dead || (o.ride?.craft !== craft.id && o.aboard !== craft.id)) continue;
+    if ((o.status.burning ?? 0) > 0 || thingDef(ctx.content, o.def).light || heldLight(ctx.content, o)) return 1;
+  }
+  return 0;
+}
+
 /** How lit a body stands this tick (worked out once a tick per body: many eyes may ask about the same one). */
 export function lightOn(ctx: SimContext, e: Entity): number {
   let c = cache.get(ctx.state);

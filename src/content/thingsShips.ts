@@ -173,7 +173,23 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     body: { radius: 0.15, height: 0.5, mass: 3, solid: false, anchored: true },
     material: 'metal',
     light: { r: 1, g: 0.72, b: 0.38, radius: 8, flicker: 0.04, flame: false, at: 0.25 },
+    turns: { to: 'shipLampShut', text: 'Shutter the lantern' },
     sprite: 'shipLamp',
+  },
+  shipLampShut: {
+    name: 'shuttered lantern',
+    body: { radius: 0.15, height: 0.5, mass: 3, solid: false, anchored: true },
+    material: 'metal',
+    turns: { to: 'shipLamp', text: 'Open the lantern' },
+    sprite: 'shipLampShut',
+  },
+  /** The light at a pier's end: boats come home by it, and it is seen from far out (sim/world/farPlaces.ts). */
+  pierLamp: {
+    name: 'pier light',
+    body: { radius: 0.2, height: 3.4, mass: 120, solid: false, anchored: true },
+    material: 'wood',
+    light: { r: 1, g: 0.78, b: 0.42, radius: 13, flicker: 0.05, flame: false, at: 3 },
+    sprite: 'pierLamp',
   },
   windsock: {
     name: 'windsock',

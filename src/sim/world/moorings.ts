@@ -80,6 +80,13 @@ export function moorPost(s: Span, m: Moor): { pos: { x: number; y: number }; z: 
   return { pos: spot(-0.3, m.at + 0.3), z: s.top, angle, ladder: spot(0.14, m.at + 1.3) };
 }
 
+/** Where a pier's light stands: the corner of its open end away from the post there. */
+export function pierLight(s: Span, m: Moor): { x: number; y: number } {
+  const c = s.capHigh ? s.c1 + 0.65 : s.c0 + 0.35;
+  const l = m.at - s.l0 < 1 ? s.l1 + 0.65 : s.l0 + 0.35;
+  return s.axis === 'x' ? { x: c, y: l } : { x: l, y: c };
+}
+
 /** Puts out the posts, ladders and boats of each harbour as the party comes near it (once; asleep they go and come with their place). */
 export function moorFleets(ctx: SimContext, land: Terrain, players: readonly Entity[], siteOf: (l: Location) => SiteLayout | null): void {
   const H = CONTENT.world.water.harbour;
@@ -111,6 +118,10 @@ function putOut(ctx: SimContext, loc: Location, h: Harbour): void {
     for (const m of s.moors ?? []) {
       const at = moorPost(s, m);
       const post = ctx.spawn('mooringPost', at.pos.x, at.pos.y, { z: at.z, prevZ: at.z, angle: at.angle, site: loc.id });
+      if (m.side === 0) {
+        const l = pierLight(s, m);
+        ctx.spawn('pierLamp', l.x, l.y, { z: s.top, prevZ: s.top, site: loc.id });
+      }
       const lvl = ctx.tiles.waterLevel(at.ladder.x, at.ladder.y);
       const foot = Math.max(ctx.tiles.ground(at.ladder.x, at.ladder.y), lvl - 1.6);
       ctx.spawn('pierLadder', at.ladder.x, at.ladder.y, { z: foot, prevZ: foot, angle: at.angle, site: loc.id, tether: { ...at.ladder, z: at.z, len: 8 } });

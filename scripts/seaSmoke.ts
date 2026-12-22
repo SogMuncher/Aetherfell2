@@ -3,11 +3,16 @@ import { check, failures } from './smokeKit';
 import { atSea } from './seaKit';
 import { handsOf } from '../src/sim/craft/company';
 import { heldFast } from '../src/sim/craft/grapnel';
+import { hunt } from '../src/sim/craft/seaChase';
+import { CONTENT } from '../src/content';
 import { holdOf } from '../src/sim/craft/netting';
 import { landfall } from '../src/sim/groupRoutes';
 import type { Group } from '../src/types';
 
-const { s, ctx, run, put, haven, company, send, grounds, shipOf } = atSea();
+// (A serpent haunts these grounds: it has its own checks in beastSmoke.)
+for (const h of [...CONTENT.habitats]) if (h.thing === 'seaSerpent') (CONTENT.habitats as unknown[]).splice(CONTENT.habitats.indexOf(h), 1);
+
+const { s, me, ctx, run, put, haven, company, send, grounds, shipOf } = atSea();
 const beach = landfall(ctx, 'fishers', haven);
 const pier = landfall(ctx, 'merchants', haven);
 if (!beach || !pier) throw new Error('the haven has no landing');
@@ -100,6 +105,40 @@ const clear = (): void => {
   check('they go over the side onto her deck', boarded);
   check('it is settled one way or the other', ends, `wolves ${count(g.cargo) + inHold(g)}, fishers ${inHold(f)}`);
   check('nobody is thrown up a mast', fell === 0, `${fell}`);
+  clear();
+}
+{
+  // After dark a ship is hunted by her lights: 160 m off, a lamp gives her away and the shutter hides her.
+  const day = s.weather.time;
+  s.weather.time = 0.02;
+  const at = grounds(beach.at);
+  put(at.x, at.y, 3);
+  const f = company('fishers');
+  send(f, 'landCatch', at, beach.at, haven.id, 0.05);
+  const g = company('seaWolves');
+  send(g, 'seaHunt', { x: at.x + 90, y: at.y - 60 }, at, f.id, 0.3);
+  until(400, () => !!shipOf(f) && !!shipOf(g));
+  const [a, b] = [shipOf(f), shipOf(g)];
+  const lamp = a && [...s.entities.values()].find((o) => o.ride?.craft === a.id && CONTENT.things[o.def]?.turns);
+  if (a && b && lamp) {
+    a.pos = { x: b.pos.x - 160, y: b.pos.y };
+    run(3);
+    const looks = (): boolean => {
+      delete g.hit;
+      hunt(ctx, g, b, handsOf(ctx, b), [me]);
+      return b.craft?.course?.by === a.id;
+    };
+    const shutter = (): void => { s.queues.use.push({ player: me.id, entity: lamp.id } as never); me.pos = { ...lamp.pos }; me.z = lamp.z; run(1); a.pos = { x: b.pos.x - 160, y: b.pos.y }; run(1); };
+    if (b.craft?.course) delete b.craft.course.by;
+    check('a lamp on deck gives a ship away after dark', looks());
+    const was = lamp.def;
+    shutter();
+    check('E shutters the lamp, and shut it gives no light', lamp.def !== was && !CONTENT.things[lamp.def]?.light, lamp.def);
+    check('showing no light, she slips a hunter in the dark', !looks() && !looks());
+    s.weather.time = 0.5;
+    check('by day no shutter hides her', looks());
+  } else check('two ships out at night', false, `${!!a} ${!!b} ${!!lamp}`);
+  s.weather.time = day;
   clear();
 }
 {

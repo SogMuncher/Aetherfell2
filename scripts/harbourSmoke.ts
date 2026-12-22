@@ -1,6 +1,6 @@
 // HARBOURS: every port's piers get mooring posts with a gap in the rail and a ladder, its people's boats lie there; a boat is let go and tied up again, taking one is theft, a bought one is launched, and all of it sleeps and wakes
 import { check, failures, world } from './matterKit';
-import { harbourOf } from '../src/sim/world/crossings';
+import { harbourOf, pierLampOf } from '../src/sim/world/crossings';
 import { spanAt } from '../src/sim/world/decks';
 import { siteInRegion } from '../src/sim/world/sites';
 import { CONTENT, thingDef } from '../src/content';
@@ -45,6 +45,9 @@ const boats = (): Entity[] => [...s.entities.values()].filter((e) => e.craft && 
 const posts = things('mooringPost');
 const berths = h.spans.reduce((n, p) => n + (p.moors?.length ?? 0), 0);
 check('a port has a post and a ladder at every berth', posts.length === berths && things('pierLadder').length === berths && berths >= 2, `${posts.length} posts, ${berths} berths, ${h.spans.length} piers`);
+const lamps = things('pierLamp');
+const seat = sim.terrain.sitesNear(qx, qy).map((q) => pierLampOf(sim.terrain, q)).find((q) => !!q);
+check('a lamp burns at the end of the pier, where the far view shows it from out at sea', lamps.length === 1 && !!seat && Math.hypot((lamps[0]?.pos.x ?? 0) - seat.x, (lamps[0]?.pos.y ?? 0) - seat.y) < 0.6, `${lamps.length}`);
 const far = h.spans.find((p) => p.basin);
 const chan = far?.basin?.boxes[1];
 const deep = chan && far ? Array.from({ length: 20 }, (_, i) => spanAt(far, chan[0] + ((chan[2] - chan[0]) * (i + 0.5)) / 20, (chan[1] + chan[3]) / 2)).filter((p) => sim.tiles.loaded(p.x, p.y)).map((p) => sim.tiles.ground(p.x, p.y)) : [];

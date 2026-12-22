@@ -16,6 +16,7 @@ import { worldSounds } from './worldSounds';
 import { WingSounds } from './wingSounds';
 import { WorkSounds } from './workSounds';
 import { CraftSounds } from './craftSounds';
+import { HullSounds } from './hullSounds';
 import { HeartSounds } from './heartSounds';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -49,6 +50,7 @@ export class GameAudio {
   foot = new Map<number, 0 | 1>();
   private sampleTimer = 0;
   private crafts = new CraftSounds();
+  private hulls = new HullSounds();
   private hearts = new HeartSounds();
   private wings = new WingSounds();
   private work = new WorkSounds();
@@ -277,6 +279,7 @@ export class GameAudio {
     }
     if (!bodySounds(this, ev, state, localId)) worldSounds(this, ev, state, localId);
     this.crafts.onEvent(this, ev);
+    this.hulls.onEvent(this, ev);
     this.work.onEvent(this, ev, localId);
   }
 
@@ -312,6 +315,7 @@ export class GameAudio {
     amb.update(state, tiles, me, dt);
     e.room.update(dt, me, matter, CONTENT.realms[state.realm]?.sky === false);
     this.crafts.update(this, state, me, dt);
+    this.hulls.update(this, state, me, dt);
     this.hearts.update(this, state, me);
     this.wings.update(this, state, me, dt);
     this.work.update(this, state, me);

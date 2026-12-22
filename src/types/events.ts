@@ -112,4 +112,6 @@ export type SimEvent =
   | { type: 'statusOn'; entity: number; status: string }
   | { type: 'regrown'; entity: number; region: string }
   /** Someone drank or ate one of this item (at their mouth). */
+  /** A small thing worked by hand where it stands (a lantern's shutter). */
+  | { type: 'latch'; x: number; y: number; z: number }
   | { type: 'consumed'; entity: number; item: ItemId; x: number; y: number; z: number };

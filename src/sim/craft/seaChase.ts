@@ -3,6 +3,7 @@ import type { Entity, Group, JourneyDef, SimContext } from '../../types';
 import { addItem } from '../../types';
 import { fillText, thingDef } from '../../content';
 import { aboard, offHull } from '../hullRoom';
+import { hullLight, litSight } from '../lightAt';
 import { tellAboard } from './floating';
 import { heave, heldFast } from './grapnel';
 import { holdOf } from './netting';
@@ -12,6 +13,8 @@ import { haulIn } from './tether';
 const EYE = 330;
 const GLANCE = 170;
 const LOST = 380;
+/** The share of that a ship showing no light is seen from after dark: shutter the lamps and slip away. */
+const UNLIT = 0.3;
 /** Ticks she keeps up a chase, and a fight once she has hold. */
 const CHASE = 3600;
 const FIGHT = 2400;
@@ -21,6 +24,9 @@ const HAND = 3.2;
 
 /** The journey of its kind that preys on others, if it is that sort. */
 const preys = (ctx: SimContext, f: Group): JourneyDef | undefined => ctx.content.groups[f.kind]?.journeys.map((id) => ctx.content.journeys[id]).find((j) => j?.to === 'prey');
+
+/** How far off a robber makes her out now, of `m` metres by day. */
+const seen = (ctx: SimContext, q: Entity, m: number): number => m * litSight(UNLIT, hullLight(ctx, q));
 
 const groupOf = (ctx: SimContext, q: Entity): Group | undefined => ctx.state.groups?.list.find((g) => g.live?.[0] === q.id);
 
@@ -90,14 +96,16 @@ export function hunt(ctx: SimContext, f: Group, ship: Entity, hands: readonly En
   }
   if (!hands.some(boards)) return false;
   const had = c.course?.by === undefined ? undefined : state.entities.get(c.course.by);
-  let q = had && far(had) < LOST && (held === had.id || fair(ctx, had, j, players)) ? had : undefined;
+  let q = had && (held === had.id || (far(had) < seen(ctx, had, LOST) && fair(ctx, had, j, players))) ? had : undefined;
   if (had && !q) {
+    if (far(had) < LOST) tellAboard(ctx, had, fillText(ctx.content.talk.sea.slipped, { ship: thingDef(ctx.content, ship.def).name }));
     leave(f, ship);
     return false;
   }
   if (!q) {
-    let bd = ctx.content.journeys[f.journey] === j ? EYE : GLANCE;
-    for (const o of ctx.query.lively()) if (o !== ship && o.craft && far(o) < bd && fair(ctx, o, j, players)) [q, bd] = [o, far(o)];
+    const eye = ctx.content.journeys[f.journey] === j ? EYE : GLANCE;
+    let bd = eye;
+    for (const o of ctx.query.lively()) if (o !== ship && o.craft && far(o) < bd && fair(ctx, o, j, players) && far(o) < seen(ctx, o, eye)) [q, bd] = [o, far(o)];
     if (!q) return false;
     f.chase = state.tick;
     tellAboard(ctx, q, fillText(ctx.content.talk.sea.chased, { ship: thingDef(ctx.content, ship.def).name }));

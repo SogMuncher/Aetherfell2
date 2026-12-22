@@ -8,7 +8,7 @@ import type { SiteLayout } from './sites';
 import type { Terrain } from './terrain';
 import { waysTouching } from './roads';
 import { landsBySeed } from './wayParts';
-import { digBasin, planMoors } from './moorings';
+import { digBasin, pierLight, planMoors } from './moorings';
 import { buildSpan, corners, deckTop, reachBox, spanBox } from './decks';
 import { buildBanks } from './banks';
 import type { Pt, Span, Wet } from './decks';
@@ -56,6 +56,15 @@ export function harbourOf(land: Terrain, site: SiteLayout): Harbour | null {
   const h = planHarbour(land, site, key);
   byKey.set(key, h);
   return h;
+}
+
+/** Where the lamp at the end of a place's own pier stands, if it has one (sim/world/moorings.ts puts it there). */
+export function pierLampOf(land: Terrain, site: SiteLayout): { x: number; y: number; z: number } | null {
+  for (const s of harbourOf(land, site)?.spans ?? []) {
+    const end = s.moors?.find((m) => m.side === 0);
+    if (end) return { ...pierLight(s, end), z: s.top };
+  }
+  return null;
 }
 
 function planHarbour(land: Terrain, site: SiteLayout, key: string): Harbour | null {

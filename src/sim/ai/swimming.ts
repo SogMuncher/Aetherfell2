@@ -4,7 +4,7 @@ import { TICK_RATE } from '../../types';
 import { isDark, thingDef } from '../../content';
 import { herdTake } from '../herds';
 import { offHull } from '../hullRoom';
-import { lightAt } from '../lightAt';
+import { hullLight } from '../lightAt';
 import { shoalsNear } from '../shoals';
 import { openWater } from '../splash';
 import { seaLift } from '../swell';
@@ -153,7 +153,7 @@ function shows(ctx: SimContext, e: Entity, b: Way<'ram'>): number {
   const c = e.craft;
   if (!c) return 0;
   const way = Math.min(1, Math.hypot(c.vel.x, c.vel.y) / 2);
-  const glow = isDark(ctx.content, ctx.state.realm, ctx.state.weather) ? Math.min(1, lightAt(ctx, e.pos.x, e.pos.y, e.z + 1.6) * 1.5) : 0;
+  const glow = isDark(ctx.content, ctx.state.realm, ctx.state.weather) ? hullLight(ctx, e) : 0;
   return b.sight + b.noise * way + b.glow * glow;
 }
 

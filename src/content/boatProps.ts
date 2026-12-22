@@ -13,6 +13,7 @@ const COLORS = {
   net: ['#5c5a44', '#4c4e3c', '#6a6448'],
   cork: ['#c29a62', '#b0854e'],
   red: ['#8c3a2a'],
+  pane: ['#d08a3c'],
 };
 const RAD = Math.PI / 180;
 const STROKES = 8;
@@ -155,7 +156,18 @@ const MOORING_POST: ArtDef = prop([
   ...[0.38, 0.45].map((y): ArtPart => ({ shape: 'drum', at: [0, y, 0], size: [0.16, 0.03, 0.16], color: 'rope', surface: 'cloth' })),
 ]);
 
-export const BOAT_PROPS: Record<ArtId, ArtDef> = { sheets: SHEETS, bailer: BAILER, anchorCleat: CLEAT, mendChest: MEND_CHEST, boatAnchor: BOAT_ANCHOR, mooringPost: MOORING_POST, netDrum: NET_DRUM, seineNet: SEINE_NET, grapnel: GRAPNEL };
+/** A tarred mast at a pier's end with a great lantern in an iron cage at the top, stepped for whoever trims it. */
+const PIER_LAMP: ArtDef = prop([
+  { shape: 'drum', at: [0, 1.35, 0], size: [0.09, 1.35, 0.09], color: 'tar', surface: 'wood' },
+  { shape: 'drum', at: [0, 0.12, 0], size: [0.15, 0.12, 0.15], color: 'dark', surface: 'wood' },
+  ...[0.7, 1.1, 1.5, 1.9, 2.3].map((y, i): ArtPart => ({ shape: 'box', at: [i % 2 ? 0.12 : -0.12, y, 0], size: [0.1, 0.02, 0.03], color: 'iron', surface: 'metal' })),
+  { shape: 'drum', at: [0, 2.72, 0], size: [0.2, 0.03, 0.2], color: 'iron', surface: 'metal' },
+  { shape: 'box', at: [0, 2.96, 0], size: [0.15, 0.2, 0.15], color: 'pane', surface: 'glow' },
+  ...[45, 135, 225, 315].map((a): ArtPart => ({ shape: 'box', at: [Math.cos((a * Math.PI) / 180) * 0.21, 2.96, Math.sin((a * Math.PI) / 180) * 0.21], size: [0.018, 0.22, 0.018], color: 'iron', surface: 'metal' })),
+  { shape: 'cone', at: [0, 3.28, 0], size: [0.25, 0.14, 0.25], color: 'iron', surface: 'metal' },
+]);
+
+export const BOAT_PROPS: Record<ArtId, ArtDef> = { pierLamp: PIER_LAMP, sheets: SHEETS, bailer: BAILER, anchorCleat: CLEAT, mendChest: MEND_CHEST, boatAnchor: BOAT_ANCHOR, mooringPost: MOORING_POST, netDrum: NET_DRUM, seineNet: SEINE_NET, grapnel: GRAPNEL };
 for (let i = 0; i < STROKES; i++) {
   BOAT_PROPS[`oars${i}`] = oars(i / STROKES);
   BOAT_PROPS[`sweepPort${i}`] = longSweep(i / STROKES, 1);
