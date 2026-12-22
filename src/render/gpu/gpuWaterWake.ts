@@ -62,7 +62,7 @@ float wakeFoam(vec2 p){
     vec4 w = uWake[i]; vec2 b = uWakeB[i];
     if (b.y <= 0.0) continue;
     vec2 q = p - w.xy; float sp = length(w.zw), r = max(0.2, b.x);
-    if (dot(q, q) > 9.0 || sp < 0.1) continue;
+    if (dot(q, q) > max(9.0, r * r * 9.0) || sp < 0.1) continue;
     vec2 u = w.zw / sp; float a = dot(q, u) - r * 0.8, c = dot(q, vec2(-u.y, u.x));
     s += exp(-(a * a * 4.0 + c * c) / (r * r * 1.2)) * min(1.0, sp / 2.0) * b.y * ${f(GPU_WAKE.bow)};
   }
