@@ -170,7 +170,7 @@ export const LAYOUT_CSS = `
 #ui .map-names { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 #ui .map-name { position: absolute; left: 0; top: 0; font-size: 13px; white-space: nowrap; will-change: transform; text-shadow: 0 0 4px #000, 1px 1px 0 #000; }
 #ui .menu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100cqw - 32px)); max-height: calc(100cqh - 32px); overflow: auto; box-sizing: border-box; text-align: center; }
-#ui .menu h1 { font: 52px var(--serif); margin: 4px 0 0; color: var(--gold); letter-spacing: .05em; }
+#ui .menu h1 { font: min(36px, 6.4cqw) var(--serif); text-wrap: balance; margin: 4px 0 0; color: var(--gold); letter-spacing: .05em; }
 #ui .menu .sub { color: var(--dim); margin-bottom: 14px; }
 #ui .menu input { width: 160px; }
 #ui .menu .row { margin: 8px 0; }

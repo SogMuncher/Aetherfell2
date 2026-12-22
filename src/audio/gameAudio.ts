@@ -132,7 +132,7 @@ export class GameAudio {
     e.amb.gain.setTargetAtTime(0.9 * this.mix.ambience * this.heard, t, ease);
   }
 
-  /** Console helpers: `aetherfellMusic.status()`, `.play('battle')`, `.follow()`, `.feed('depth', 1, 30)`, `.cue('parry')`, `.volume(0.5)`, `.sounds()`. */
+  /** Console helpers: `gameMusic.status()`, `.play('battle')`, `.follow()`, `.feed('depth', 1, 30)`, `.cue('parry')`, `.volume(0.5)`, `.sounds()`. */
   private exposeConsole(): void {
     const m = this.music;
     if (!m || typeof window === 'undefined') return;
@@ -160,7 +160,7 @@ export class GameAudio {
         m.setVolume(v);
       },
     };
-    (window as unknown as { aetherfellMusic: typeof api }).aetherfellMusic = api;
+    (window as unknown as { gameMusic: typeof api }).gameMusic = api;
   }
 
   /** Where a point is from the listener's head: metres right, up and ahead, and how far. No height = level with the listener. */

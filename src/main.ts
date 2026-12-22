@@ -1,5 +1,5 @@
 /**
- * Aetherfell 2 — the single place where everything is wired together:
+ * No Grave but the Road — the single place where everything is wired together:
  *   input → sim (or a replica of the host's sim when you are a guest) → net / audio / render.
  */
 import { InputSystem } from './input';
