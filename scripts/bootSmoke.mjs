@@ -76,7 +76,7 @@ try {
   const shot = async (name) => {
     const png = (await p.screenshot({ type: 'jpeg', quality: 82, timeout: 240000 })).toString('base64');
     for (let i = 0; i < png.length; i += 4000) console.log(`IMG ${name} ${i} ${png.slice(i, i + 4000)}`);
-    say('shot', name, png.length, errs[0] ?? '');
+    say('shot', name, png.length, 'frames', await p.evaluate(() => window.fr), errs[0] ?? '');
   };
   /** Stands `d` m from the wonder in direction `a` (radians), `up` m above the ground, looking at height `aim` of it, at `hour`. */
   const stand = (kind, d, a, up, aim, hour, off = 0) => p.evaluate(([kind, d, a, up, aim, hour, off]) => {
@@ -100,14 +100,14 @@ try {
   }, [kind, d, a, up, aim, hour, off]);
   const settle = async (ms) => { await p.waitForTimeout(ms); await frames(2); };
   const scenes = [
-    ['tree-1500', 'greatTree', 1500, 0.6, 3, 110, 10, 45000],
-    ['tree-dusk', 'greatTree', 900, 1.9, 30, 80, 17.6, 25000],
-    ['tree-120', 'greatTree', 150, 0.6, 2, 90, 11, 60000],
-    ['tower-night', 'lampTower', 1200, 0.6, 3, 150, 23, 40000],
-    ['tower-dawn', 'lampTower', 500, 2.6, 60, 100, 7, 25000],
-    ['titan-700', 'titan', 700, -1.2, 3, 80, 10, 40000],
-    ['titan-90', 'titan', 110, -1.2, 2, 70, 15, 50000],
+    ['tree-150', 'greatTree', 150, 0.6, 2, 90, 11, 60000],
+    ['tree-1500', 'greatTree', 1500, 0.6, 3, 110, 10, 110000],
+    ['tower-night', 'lampTower', 1200, 0.6, 3, 150, 23, 50000],
+    ['tower-night-400', 'lampTower', 400, 2.6, 30, 120, 23, 30000],
+    ['titan-110', 'titan', 110, -1.2, 2, 70, 15, 60000],
+    ['titan-700', 'titan', 700, -1.2, 3, 80, 10, 110000],
   ];
+  await p.evaluate(() => { window.fr = 0; const f = () => { window.fr++; requestAnimationFrame(f); }; f(); });
   for (const [name, kind, d, a, up, aim, hour, wait] of scenes) {
     say(name, JSON.stringify(await stand(kind, d, a, up, aim, hour)));
     await settle(wait);
