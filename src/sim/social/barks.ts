@@ -4,6 +4,8 @@ import { feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, pressing
 import { alarmOf, sensesOf } from '../sight';
 import { sees } from '../witness';
 import { warnOf } from './placeTalk';
+import { nearness } from './familyTalk';
+import { givenName } from '../kin';
 
 /**
  * One generic system for every talker (a thing with `speech.barks`): the moment word ('hurt', 'do.flee', 'go.home',
@@ -153,7 +155,12 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
         const word = warnOf(ctx, e, p);
         if (word) utter(ctx, e, word);
         else say(e, night && linesFor(content, e, 'greetNight') ? 'greetNight' : 'greet', p);
-      } else if (e.ai.mode === 'idle' || e.ai.mode === 'wander') say(e, idleMoment(ctx, e, night));
+      } else if (e.ai.mode === 'idle' || e.ai.mode === 'wander') {
+        // With the one they go about with (or a child of theirs) at their side, that is what is on their mind.
+        const kin = e.npc ? ctx.query.near(e.pos.x, e.pos.y, 4).find((o) => o !== e && o.npc && !o.dead && nearness(ctx, e, o)) : undefined;
+        if (kin && dice(state.tick, e.id, 67) < 0.5) say(e, 'idle', kin);
+        else say(e, idleMoment(ctx, e, night));
+      }
     }
   }
 };
@@ -187,6 +194,9 @@ function linesFor(c: Content, e: Entity, moment: string): readonly string[] | un
 function linesOf(ctx: SimContext, e: Entity, moment: string, who: Entity | undefined, roll: (k: number) => number): readonly string[] | undefined {
   const { content } = ctx;
   if (who && who !== e) {
+    const near = nearness(ctx, e, who);
+    const theirs = near && linesFor(content, e, `${moment}.${near}`);
+    if (theirs) return theirs;
     const f = feelingOf(ctx.state.factions, e, who);
     const l = f > content.barkRules.friend ? linesFor(content, e, `${moment}.friend`) : f < -content.barkRules.friend ? linesFor(content, e, `${moment}.foe`) : undefined;
     if (l) return l;
@@ -280,7 +290,7 @@ export function lineFor(ctx: SimContext, e: Entity, moment: string, who?: Entity
     ...vars,
     name: e.called ?? e.npc?.name ?? thingDef(content, e.def).name,
     foe: nameOf(content, e.ai.target !== null ? state.entities.get(e.ai.target) : who),
-    who: nameOf(content, who),
+    who: e.npc && who?.npc && e.npc.locationId === who.npc.locationId ? givenName(who.npc.name) : nameOf(content, who),
     place: vars?.place ?? placeName(content, barkOf(ctx, e.ai, e).place),
   };
   return fresh(ctx, lines, roll(7), (l) => sentences(fillText(l, words)));

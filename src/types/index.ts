@@ -27,5 +27,6 @@ export * from './groups';
 export * from './scores';
 export * from './places';
 export * from './hearts';
+export * from './families';
 export * from './matter';
 export * from './gear';

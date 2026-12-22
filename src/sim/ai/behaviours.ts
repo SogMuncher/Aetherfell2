@@ -95,7 +95,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     const ld = by ? Math.hypot(by.pos.x - me.pos.x, by.pos.y - me.pos.y) : 0;
     const heart = post ?? (by as Entity).pos;
     // Whatever their side hates, or anything going for one of their own, near the one they follow.
-    const foe = s.seen.find((o) => {
+    const foe = me.npc && !isFollower(ctx.content, me) ? undefined : s.seen.find((o) => {
       const aim = o.e.ai?.target;
       const theirs = aim !== null && aim !== undefined && ctx.state.entities.get(aim)?.faction === me.faction;
       return (isEnemy(s, o) || theirs) && Math.hypot(o.e.pos.x - heart.x, o.e.pos.y - heart.y) < b.guard;

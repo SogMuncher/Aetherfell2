@@ -9,7 +9,7 @@
  */
 import type { Content, Entity, ErrandDef, ItemStack, Location, SimContext } from '../../types';
 import { addItem } from '../../types';
-import { errandRealm, isCreature, itemDef, pickErrand, rollLoot, ticksPerHour } from '../../content';
+import { isYoung, errandRealm, isCreature, itemDef, pickErrand, rollLoot, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { OUT, areaKey, catchUp, fall, fileAway } from './placeSleep';
 import { errandAt, retime, walkTicks } from './errandWay';
@@ -175,7 +175,7 @@ export function awayLife(ctx: SimContext): void {
   // Each place's people, awake or asleep, who are free to go.
   const folk = new Map<number, Entity[]>();
   const add = (e: Entity): void => {
-    if (e.site === undefined || !e.npc || e.errand || e.dead || e.faction !== content.rules.factions.folk) return;
+    if (e.site === undefined || !e.npc || isYoung(e) || e.errand || e.dead || e.faction !== content.rules.factions.folk) return;
     let l = folk.get(e.site);
     if (!l) folk.set(e.site, (l = []));
     l.push(e);

@@ -2,6 +2,8 @@
 import type { Vec2 } from './math';
 import type { ItemId, RealmId } from './defs/ids';
 import type { ItemStack } from './items';
+import type { NpcData } from './npc';
+import type { Kin } from './families';
 
 /** Something that happened at or to a place, as its folk remember it (`by`: who did it or whom it befell). */
 export interface PlaceEvent {
@@ -38,6 +40,12 @@ export interface PlaceBook {
   standing: Record<string, number>;
   /** Seats emptied by deaths, waiting for newcomers. */
   empty: number[];
+  /** Its people's families, by seat; how many have been born here; and the houses left when their holder moved in with another. */
+  kin?: Record<number, Kin>;
+  births?: number;
+  houses?: Record<number, Pick<NpcData, 'home' | 'door'>>;
+  /** Tick its families were last looked at. */
+  kinAt?: number;
   /** What happened lately, newest last (`rules.places.log` at most). */
   log: PlaceEvent[];
   /** Tick of the last upkeep. */
@@ -121,6 +129,8 @@ export interface PlaceEventDef {
   sees?: true;
   /** Folk remember it and tell of it: {by} who, {place} the place, {when} how long ago. Left out: not kept in the log. */
   told?: string;
+  /** Everyday news of its families: the log keeps only the latest two, so it never crowds out raids and fires. */
+  homely?: true;
 }
 
 /** How the records are kept (rules.places). */
@@ -242,6 +252,9 @@ export interface AfterRules {
   bury: { dig: number; grave: string; out: number; row: number; gap: number; most: number; on: readonly string[] };
   mend: { per: number; work: number; most: number; cost: Record<string, string> };
 }
+
+/** A place's record as it starts out. */
+export const newBook = (tick: number): PlaceBook => ({ safety: 1, standing: {}, empty: [], log: [], kept: tick });
 
 /** A loaded record that looks right enough to use (a bad one is dropped and rebuilt as things happen). */
 export function isLedger(v: unknown): v is Ledger {

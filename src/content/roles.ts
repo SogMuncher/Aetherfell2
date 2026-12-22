@@ -68,6 +68,15 @@ export const ROLES: Record<RoleId, RoleDef> = {
     trade: { favours: ['food', 'material'] },
     dress: { features: ['cape'], without: ['hat'], colors: { tunic: ['#4a4438', '#3a3a34', '#5a4e3e'], cape: ['#3e3a32', '#4e463a'] } },
   },
+  child: {
+    greeting: ' Are you a real traveller?',
+    about: 'I am not big enough to work yet. I am helping, though.',
+    routine: { morning: ['square', 'home'], afternoon: ['square'], evening: ['home', 'square'], night: ['home'], rain: ['home'] },
+    stock: [],
+    body: 'child',
+    young: true,
+    dress: { without: ['robe', 'beard', 'hat'], colors: { tunic: ['#8a5a3a', '#5a7a5e', '#7a5a7e', '#a8884a'] } },
+  },
   farmer: {
     greeting: '',
     about: 'Up before the sun, out in the fields till dusk.',
@@ -89,6 +98,9 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { id: 'antidote', count: 2 },
     ],
     yields: [{ id: 'spicedCider', count: 2 }],
-    trade: { favours: ['food'] },
+    trade: {
+      favours: ['food'],
+      make: { recipes: ['bake'], keep: 4, label: 'Bake to order: {what} ({price}c)', price: 2, done: 'It goes in by the fire now. Come back when it smells right.', busy: 'The oven is full. Give it a moment.', out: 'No flour in the house. Bring me grain and I will bake.', broke: 'Bread costs coin, friend.' },
+    },
   },
 };
