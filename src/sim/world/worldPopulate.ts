@@ -1,6 +1,6 @@
 import { addItem, type Entity, type Location, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
-import { composeName, fillText, pickWeighted, thingDef } from '../../content';
+import { composeName, fillText, thingDef } from '../../content';
 import { hauntSpot } from './haunts';
 import { featureRoll } from './siteKinds';
 
@@ -254,7 +254,6 @@ export function refill(ctx: SimContext, loc: Location, site: SiteLayout, here: (
 
 /** Someone who lives in house `h` and works as `role`: their routine spots, rack, quest and body. */
 function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, h: House, idx: number): void {
-  const { state } = ctx;
   const job = ctx.content.roles[role];
   const style = ctx.content.nameStyles[ctx.content.sites[loc.kind]?.folk ?? 'folk'];
   const gen = loc.kin?.[idx] ?? 0;
@@ -270,31 +269,7 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, role: string, 
     if (spot) haunts[w] = spot;
   }
   const stock = (job?.stock ?? []).map((st) => ({ ...st }));
-  let questId: number | null = null;
-  const qs = job?.quests ?? [];
-  const qt = pickWeighted(qs, (total) => (loc.id * 5 + idx) % total, (q) => !q.sites || q.sites.includes(loc.kind));
-  const template = qt ? qs.indexOf(qt) : 0;
-  if (qt) {
-    questId = state.nextQuestId++;
-    state.quests.push({
-      id: questId,
-      title: fillText(qt.title, { place: loc.name }),
-      giver: 0,
-      giverName: name,
-      kind: qt.kind,
-      template,
-      targetKind: qt.kind === 'cull' ? qt.target : qt.kind === 'fetch' ? qt.item : qt.site,
-      ...(qt.kind === 'explore' ? { what: qt.what } : {}),
-      targetLocation: loc.id,
-      needed: qt.kind === 'explore' ? 1 : qt.count,
-      progress: 0,
-      state: 'offered',
-      reward: qt.reward,
-    });
-  }
   // They start the day at home and walk out to wherever their routine sends them.
-  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, questId, stock, seat: idx } });
+  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, questId: null, stock, seat: idx } });
   for (const t of job?.tools ?? []) if (v.actor) addItem(v.actor.inventory, t, 1);
-  const q = questId === null ? undefined : state.quests.find((qq) => qq.id === questId);
-  if (q) q.giver = v.id;
 }

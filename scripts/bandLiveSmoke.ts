@@ -86,7 +86,7 @@ if (raiders && caravan && l && v) {
   const folk = [...sim.state.entities.values()].filter((e) => e.npc?.locationId === l.id && !e.dead);
   if (book) {
     for (const e of book.log) delete e.asked;
-    delete book.quest;
+    delete book.quests;
     book.log = book.log.filter((e) => e.what === 'caravanTrade');
     putQuests(ctx, l.id, book, folk);
   }

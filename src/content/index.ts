@@ -6,7 +6,8 @@ import { CREW_POSTS } from './crews';
 import { GROUPS } from './groups';
 import { JOURNEYS } from './journeys';
 import { PLACE_EVENTS } from './places';
-import { EVENT_QUESTS } from './eventQuests';
+import { QUESTS } from './quests';
+import { GUILDS } from './guilds';
 import type { Content } from '../types';
 import { EFFECTS } from './effects';
 import { PARTICLES } from './particles';
@@ -72,6 +73,7 @@ export { aName, composeName, fillText, pickWeighted, pluralName, siteBaseName, t
 export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, wouldTake, halfKnown, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf, workMaterials, madeMaterial } from './crafting';
 export { craftAid, gradeOf, graded, meanGrade, paceTime, qualityWord, rankOdds, rollRank, type CraftAid } from './craftGrade';
 export { validateContent } from './validate';
+export { guildRank } from './guilds';
 export { biomeShare, biomeTop } from './biomes';
 
 export { column, densOf, shape, layerSpan, layerCover, layerDensity, layerEdge, levelFor, levelTable, stormOf, lumpShift, hash3, noise3, MOIST_SHIFT, FLAT, DOME, LUMP_WRAP, LUMP_SEED, airAt } from './skyField';
@@ -123,7 +125,8 @@ export const CONTENT: Content = {
   groups: GROUPS,
   journeys: JOURNEYS,
   places: PLACE_EVENTS,
-  eventQuests: EVENT_QUESTS,
+  quests: QUESTS,
+  guilds: GUILDS,
   factions: FACTIONS,
   loot: LOOT,
   habitats: HABITATS,

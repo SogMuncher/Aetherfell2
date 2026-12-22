@@ -48,8 +48,10 @@ export interface NpcData {
   /** Their house's door, if home is indoors: the spot outside it, the spot just inside, and the room's cells. Used to walk in and out. */
   door?: { out: Vec2; in: Vec2; room: { x0: number; y0: number; x1: number; y1: number } };
   locationId: number;
-  /** Quest this NPC hands out, if any. */
+  /** The last quest they put to travellers, if any. */
   questId: number | null;
+  /** What they have told the party already (news, places, rumours by key): each is told once. */
+  told?: string[];
   /** Their place in the place's list of folk (sim/world/worldPopulate.ts seatsOf): one remade from the seed takes it again. */
   seat?: number;
   stock: ItemStack[];

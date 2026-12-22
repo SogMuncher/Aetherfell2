@@ -201,6 +201,20 @@ export class Hud {
       const far = distText(Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y));
       label(Math.atan2(o.pos.y - e.pos.y, o.pos.x - e.pos.x), 'friend', `● ${esc(o.player.name)} ${far}`, `● ${o.player.name} ${far}`, '●');
     }
+    // Work in hand: the spot it is about (in this realm), else the town that asked; and your fallen bag.
+    const spot = (x: number, y: number, sym: string, name: string): void => {
+      const d = Math.hypot(x - e.pos.x, y - e.pos.y);
+      if (d >= 3) label(Math.atan2(y - e.pos.y, x - e.pos.x), 'quest', `${sym}${esc(name)} ${distText(d)}`, `${sym}${name} ${distText(d)}`, sym);
+    };
+    const fell = e.player?.fell;
+    if (fell) spot(fell.x, fell.y, '▼', fell.realm === state.realm ? 'Your bag' : 'Your bag (below)');
+    for (const q of state.quests) {
+      if (q.state !== 'active') continue;
+      const home = state.locations[q.targetLocation ?? -1];
+      const out = q.at && q.progress < q.needed && (q.realm ?? 'overworld') === state.realm;
+      const at = out ? q.at : home?.pos;
+      if (at) spot(at.x, at.y, '◇', out ? q.title : (home?.name ?? q.title));
+    }
     const places = state.locations
       .map((l) => ({ l, d: Math.hypot(l.pos.x - e.pos.x, l.pos.y - e.pos.y) }))
       .filter(({ l, d }) => l.discovered && d <= 2500 && d >= 6)

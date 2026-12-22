@@ -1,12 +1,13 @@
 import type { Entity, ItemDef, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
 import { hangRope } from './ropes';
 import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
-import { burdenOf, fillText, isDisabled, itemDef, kindCount, pluralName, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
+import { burdenOf, isDisabled, itemDef, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
 import { outFrom, pickFromView, throwFromBag, throwHeld, tookFrom } from './throwing';
 import { heave, lift, tow } from './carrying';
 import { crafterWork, startWork, touchBag, watchCrafters, work } from './crafting';
 import { noteTheft } from './placing';
+import { giverGone, questKill, questProgress } from '../quests';
 import { readWrit } from './reading';
 import { handlePiece } from './pieces';
 
@@ -119,87 +120,12 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
 
   if (state.tick % 20 === 0) questProgress(ctx);
 
-  // Kills feed quests (Blade grows from the blows that led to them, sim/effects/guarding.ts).
+  // Kills feed quests (Blade grows from the blows that led to them, sim/effects/guarding.ts); only a traveller's kill counts.
   for (const k of state.queues.kills) {
-    const killer = state.entities.get(k.killer);
     giverGone(ctx, k.victim);
-    // Quests are the travellers' business: only a traveller's kill counts.
-    if (!killer?.player) continue;
-    for (const q of state.quests) {
-      if (q.state !== 'active' || q.kind !== 'cull' || q.targetKind !== k.def) continue;
-      if (q.progress >= q.needed) continue;
-      q.progress++;
-      if (q.progress >= q.needed) {
-        const text = `Quest: enough ${pluralName(thingDef(ctx.content, q.targetKind))} are dead. Return to ${q.giverName}.`;
-        state.journal.push({ tick: state.tick, day: state.weather.day, text });
-        ctx.emit({ type: 'journal', text });
-      }
-    }
+    if (state.entities.get(k.killer)?.player) questKill(ctx, k.def, state.entities.get(k.victim));
   }
 };
-
-/** A quest giver died: their job, taken on or not, has nobody left to be done for (the journal says so if it was taken on). */
-function giverGone(ctx: SimContext, id: number): void {
-  const { state } = ctx;
-  for (const q of state.quests) {
-    if (q.giver !== id || q.state === 'done' || q.state === 'lost') continue;
-    if (q.state === 'active') {
-      const text = `Quest lost: ${q.title}. ${q.giverName} is dead, and nobody else will pay for it.`;
-      state.journal.push({ tick: state.tick, day: state.weather.day, text });
-      ctx.emit({ type: 'journal', text });
-    }
-    q.state = 'lost';
-  }
-}
-
-/**
- * Fetch and explore jobs: a fetch counts the most any traveller carries (it is handed over when
- * reporting back); an explore job is done once a place of its kind is found after it was taken on.
- */
-function questProgress(ctx: SimContext): void {
-  const { state } = ctx;
-  for (const q of state.quests) {
-    if (q.state !== 'active') continue;
-    const before = q.progress;
-    if (q.kind === 'fetch') {
-      let most = 0;
-      for (const id of Object.values(state.players)) {
-        const inv = state.entities.get(id)?.actor?.inventory;
-        if (inv) most = Math.max(most, kindCount(ctx.content, inv, q.targetKind));
-      }
-      q.progress = Math.min(q.needed, most);
-    } else if (q.kind === 'explore' && q.progress < q.needed) {
-      const since = q.since ?? 0;
-      const found = state.locations.find((l) => l.kind === q.targetKind && l.discovered && (l.discoveredAt ?? -1) >= since);
-      if (found) q.progress = q.needed;
-    } else if (q.kind === 'escort' && q.progress < q.needed) {
-      // Escort: done when the caravan next comes to the end of a leg with a traveller by; lost if it is gone or got there alone.
-      const b = state.groups?.list.find((x) => x.id === q.band);
-      if (!b || b.lost || ((b.came ?? 0) > (q.came ?? 0) && !b.seen)) {
-        q.state = 'lost';
-        const text = `Quest failed: ${q.targetKind} did not come safe to their stop.`;
-        state.journal.push({ tick: state.tick, day: state.weather.day, text });
-        ctx.emit({ type: 'journal', text });
-        continue;
-      }
-      if ((b.came ?? 0) > (q.came ?? 0)) q.progress = q.needed;
-    } else if (q.kind === 'find' && q.at && q.progress < q.needed && (q.realm ?? 'overworld') === state.realm) {
-      // Find: a traveller reaches the spot in its realm.
-      const { x, y } = q.at;
-      const reach = ctx.content.rules.places.quests.reach;
-      for (const id of Object.values(state.players)) {
-        const p = state.entities.get(id);
-        if (p && Math.hypot(p.pos.x - x, p.pos.y - y) < reach) q.progress = q.needed;
-      }
-    }
-    if (before < q.needed && q.progress >= q.needed) {
-      const found = q.event ? ctx.content.eventQuests[q.event]?.found : undefined;
-      const text = q.kind === 'fetch' ? `Quest: you have what ${q.giverName} asked for. Bring it back.` : found ? `Quest: ${fillText(found, { by: q.targetKind, giver: q.giverName })}` : `Quest: you found ${q.what ?? 'the place'}. Return to ${q.giverName}.`;
-      state.journal.push({ tick: state.tick, day: state.weather.day, text });
-      ctx.emit({ type: 'journal', text });
-    }
-  }
-}
 
 /**
  * Using an item does whatever its definition says: drink or eat it (effects on you), throw it

@@ -281,7 +281,7 @@ export class GameUI {
       const back = opts.findIndex((o) => o.action === 'back');
       this.leaveAt = back >= 0 ? back : opts.findIndex((o) => o.action === 'farewell');
       this.trade.update(e);
-      if (this.sideMode) this.sideKey = drawJournal(this.side, f.state, this.sideKey);
+      if (this.sideMode) this.sideKey = drawJournal(this.side, f.state, this.sideKey, e);
       this.bag.update(e, f.proj, f.state);
       this.store.update(f.state, e);
       this.doll.update(this.store.mate(f.state) ?? e);

@@ -1,4 +1,4 @@
-// EVENT QUESTS: a raid, a dry larder and a lost errand each become a quest a place puts to travellers, one at a time; rout, bring food and find work; old ones go.
+// EVENT QUESTS: a raid, a dry larder and a lost errand each become a quest a place puts to travellers (rows of content/quests.ts with `on`); rout, bring food and find work; old ones go.
 import { goodsOf, purseOf } from '../src/sim/stores';
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT, thingDef, ticksPerHour } from '../src/content';
@@ -25,18 +25,25 @@ if (v) {
   const id = l?.id ?? -1;
   later(0);
   const b = () => sim.state.ledger?.books[id];
-  const open = () => sim.state.quests.find((q) => q.id === b()?.quest?.id);
+  // Standing jobs wait (their folk asked just now), so only what befell the place is put here.
+  const hold = (): void => {
+    const bk = b();
+    if (bk) bk.asked = Object.fromEntries([...sim.state.entities.values()].flatMap((e) => (e.npc?.locationId === id ? [[e.npc.name, sim.state.weather.day + 99]] : [])));
+  };
+  hold();
+  const open = () => sim.state.quests.find((q) => q.id === b()?.quests?.[(b()?.quests?.length ?? 0) - 1]?.id);
   const giverOf = (): Entity | undefined => [...sim.state.entities.values()].find((e) => e.npc?.locationId === id && e.npc.name === open()?.giverName && !e.dead);
-  check('no event quest before anything happens', !b()?.quest);
+  check('no event quest before anything happens', !sim.state.quests.some((q) => q.targetLocation === id && q.job && CONTENT.quests[q.job]?.on));
   // A raid: the guard or elder asks for the raiders to be routed.
   sim.state.queues.places.push({ place: id, what: 'raided', foe: 'bandit', n: 4 });
   run(sim, 1);
   const purse = purseOf(sim.state, CONTENT, id);
+  hold();
   later(0);
   const rout = open();
   check('a raid becomes a quest to rout the raiders', rout?.kind === 'cull' && rout.targetKind === 'bandit' && rout.needed === 4 && rout.state === 'offered', `${rout?.kind} ${rout?.targetKind} x${rout?.needed}`);
-  const job = Math.round(CONTENT.eventQuests.rout.reward + (CONTENT.eventQuests.rout.each ?? 0) * 4 * (thingDef(CONTENT, 'bandit').health?.hp ?? 100) / 100);
-  check('it pays by the job: so much a head, by how hard the foe is to bring down', !!rout && rout.reward === Math.min(job, purse) && job > CONTENT.eventQuests.rout.reward + (CONTENT.eventQuests.rout.each ?? 0), `${rout?.reward} of ${job} (purse ${purse})`);
+  const job = Math.round(CONTENT.quests.rout.reward + (CONTENT.quests.rout.each ?? 0) * 4 * (thingDef(CONTENT, 'bandit').health?.hp ?? 100) / 100);
+  check('it pays by the job: so much a head, by how hard the foe is to bring down', !!rout && rout.reward === Math.min(job, purse) && job > CONTENT.quests.rout.reward + (CONTENT.quests.rout.each ?? 0), `${rout?.reward} of ${job} (purse ${purse})`);
   check('its reward is set aside from the place\'s purse', !!rout && purseOf(sim.state, CONTENT, id) === purse - rout.reward, `${purse} -> ${purseOf(sim.state, CONTENT, id)}, reward ${rout?.reward}`);
   const g = giverOf();
   check('its giver offers it', !!g && ['guard', 'elder'].includes(g.npc?.role ?? '') && questOptions(ctx, g, me).some((o) => o.action === 'quest' && o.arg === String(rout?.id)), g?.npc?.role ?? 'nobody');
@@ -45,7 +52,7 @@ if (v) {
   sim.state.queues.places.push({ place: id, what: 'hungry' });
   run(sim, 1);
   later(0);
-  check('one quest at a time per place', b()?.quest?.id === rout?.id);
+  check('a second trouble is put beside the first', sim.state.quests.some((q) => q.job === 'larder' && q.targetLocation === id) && rout?.state === 'active', `${b()?.quests?.length} ${open()?.job}`);
   for (let i = 0; i < 4; i++) sim.state.queues.kills.push({ killer: me.id, def: 'bandit', victim: -1 - i });
   run(sim, 1);
   const coin0 = countItem(bagOf(me), CONTENT.rules.currency);
@@ -89,6 +96,6 @@ if (v) {
   const left = open();
   later(CONTENT.rules.places.quests.stale + 1);
   check('a quest nobody took is let go', !!left && !sim.state.quests.some((q) => q.id === left.id), `${left?.title}`);
-  check('event quests keep the shared list small', sim.state.quests.filter((q) => q.event).length <= 1);
+  check('event quests keep the shared list small', sim.state.quests.filter((q) => q.targetLocation === id).length <= CONTENT.rules.places.quests.open);
 }
 if (failures() > 0) throw new Error(`${failures()} event quest check(s) failed`);

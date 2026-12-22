@@ -12,6 +12,7 @@ const G = CONTENT.rules.places.goods;
 const busy = (e: Entity): void => {
   if (!e.ai) return;
   delete e.ai.heard;
+  delete e.ai.chat;
   if (e.ai.mode === 'spar' || e.ai.mode === 'chase') [e.ai.mode, e.ai.target] = ['idle', null];
 };
 /** Needs eased, so they stay at home and work (no errand calls them away). */
@@ -118,6 +119,10 @@ if (v) {
     smith.actor.working = undefined;
     delete smith.errand;
     calm(smith);
+    // At the smithy and minded to work: mending the town's burnt walls or the day's talk could keep them away for hours.
+    if (smith.ai.likes) smith.ai.likes['chores'] = 9;
+    const shop = smith.npc.haunts['smithy'];
+    if (shop) [smith.pos, smith.z] = [{ ...shop }, sim.tiles.ground(shop.x, shop.y)];
     addItem(sst.stored, 'ironBar', 9);
     const bars = countItem(sst.stored, 'ironBar');
     sim.state.weather.time = 0.5;

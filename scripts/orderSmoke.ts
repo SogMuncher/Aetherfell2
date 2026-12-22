@@ -59,6 +59,12 @@ for (const raised of [false, true]) {
   check(`a crafter hurt at an order begins it again and you get it${where}`, heard && helms() === h0 + 1, `${heard} ${h0} -> ${helms()}`);
 
   idle();
+  order();
+  Object.assign(smith.pos, { x: X + 1.7, y: Y + 7 });
+  run(sim, 1200);
+  check(`a crafter drawn off from the bench goes back and finishes${where}`, helms() === h0 + 2, `${helms()} at ${smith.pos.x.toFixed(1)}, ${smith.pos.y.toFixed(1)}`);
+
+  idle();
   const silver = countItem(bag, coin);
   order();
   const took = silver - countItem(bag, coin);
@@ -75,7 +81,7 @@ for (const raised of [false, true]) {
   const waited = !!smith.actor?.working;
   s.entities.set(me.id, me);
   run(sim, 4);
-  check(`a finished order waits for its buyer${where}`, waited && helms() === h0 + 2, `${begun} ${waited} ${helms()} hp ${me.hp}`);
+  check(`a finished order waits for its buyer${where}`, waited && helms() === h0 + 3, `${begun} ${waited} ${helms()} hp ${me.hp}`);
 
   s.entities.delete(smith.id);
   for (const wood of ['yew', 'ash']) {

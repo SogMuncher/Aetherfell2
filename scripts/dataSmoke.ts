@@ -115,7 +115,7 @@ check('content  validates', problems.length === 0, problems.join('; '));
   if (loc) loc.discoveredAt = sim.state.tick;
   run(sim, 25);
   check('and is done once such a place is found', explore?.progress === 1 && sim.state.journal.some((j) => j.text.includes('you found the stones')));
-  check('new quest kinds are offered by villagers', CONTENT.roles.smith?.quests?.[0]?.kind === 'fetch' && CONTENT.roles.trader?.quests?.[0]?.kind === 'explore');
+  check('jobs of every kind are rows of one table', ['cull', 'fetch', 'explore', 'find', 'escort'].every((g) => Object.values(CONTENT.quests).some((q) => q.goal === g)));
 }
 
 // Factions from the rules.

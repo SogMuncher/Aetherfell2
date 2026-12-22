@@ -13,7 +13,7 @@ export interface PlaceEvent {
   n?: number;
   at?: Vec2;
   realm?: RealmId;
-  /** A quest was made of it (content/eventQuests.ts). */
+  /** A quest was made of it (content/quests.ts). */
   asked?: true;
   /** The band (id) it was. */
   band?: number;
@@ -36,8 +36,10 @@ export interface PlaceBook {
   log: PlaceEvent[];
   /** Tick of the last upkeep. */
   kept: number;
-  /** The quest its folk have open for travellers (content/eventQuests.ts), one at a time, and the tick it was put. */
-  quest?: { id: number; at: number };
+  /** The quests its folk have open for travellers (content/quests.ts) and the tick each was put. */
+  quests?: { id: number; at: number }[];
+  /** The day each of its folk (by name) last put a job of their own. */
+  asked?: Record<string, number>;
   /** Silver owed to its watch, by traveller name, for what they were seen to do here (content/places.ts `wanted`). */
   wanted?: Record<string, number>;
   /** Travellers (by name) already pointed out to its watch for what they owe now: telling again earns nothing. */
@@ -125,8 +127,12 @@ export interface PlaceRules {
   /** How a place's wealth (silver in its stores against what they were founded with) draws newcomers: their chance times wealth, held within [lo, hi]. */
   wealth: [number, number];
   goods: GoodsRules;
-  /** Event quests: offered for an event at most this many days old; a quest nobody took is dropped this many days after; how near (m) counts as finding a spot. */
-  quests: { fresh: number; stale: number; reach: number };
+  /**
+   * Quests: offered for an event at most `fresh` days old; one nobody took is dropped `stale` days after; `reach` m counts as
+   * finding a spot; at most `open` at once a place; each of its folk puts a standing job every `every` days, sooner and
+   * paid up to `liked` more the better the party stands there.
+   */
+  quests: { fresh: number; stale: number; reach: number; open: number; every: number; liked: number };
 }
 
 /** How a place's store is kept and how it moves prices (rules.places.goods). */
@@ -215,37 +221,6 @@ export interface AfterRules {
   look: { near: number; ticks: number };
   bury: { dig: number; grave: string; out: number; row: number; gap: number; most: number; on: readonly string[] };
   mend: { per: number; work: number; most: number; cost: Record<string, string> };
-}
-
-/**
- * A quest a place's folk put to travellers after something befell them, as data (content/eventQuests.ts): made by the
- * town records for its newest fresh event of a kind in `on`, given by the first of its folk whose job is in `givers`.
- * - cull: rout the raiders (their kind and up to `most` of how many came);
- * - fetch: bring `count` of `item` (an item, or a kind of item such as food), which goes into the place's store;
- * - find: reach the spot where a lost one of theirs was last (`at`, their realm).
- * Words take {by} (whom it befell or who did it), {place}, {count}, {plural}, {reward}, {where} (find: how far and which way).
- */
-export interface EventQuestDef extends EventQuestWords {
-  on: readonly string[];
-  kind: 'cull' | 'fetch' | 'find' | 'escort';
-  givers: readonly string[];
-  item?: string;
-  count?: number;
-  most?: number;
-}
-
-export interface EventQuestWords {
-  /** Silver, paid out of the place's purse (less if it holds less). */
-  reward: number;
-  /** More silver for each foe to cut down (per 100 of its health) or each portion to bring. */
-  each?: number;
-  title: string;
-  offer: string;
-  ask: string;
-  turnIn: string;
-  thanks: string;
-  /** Find: what the journal says when the spot is reached. */
-  found?: string;
 }
 
 /** A loaded record that looks right enough to use (a bad one is dropped and rebuilt as things happen). */

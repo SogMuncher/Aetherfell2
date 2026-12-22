@@ -59,7 +59,7 @@ export interface Sheet {
 export interface DialogueOption {
   label: string;
   /** What the option does — resolved by the social system. */
-  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'payFor' | 'pointOut' | 'accept' | 'decline';
+  action: 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'payFor' | 'pointOut' | 'accept' | 'decline' | 'join';
   /** Which place (a landmark key) or person (an entity id) a 'place'/'person'/'opinion' topic asks about. */
   arg?: string;
 }
@@ -123,6 +123,10 @@ export interface PlayerData {
   look?: BodyLook;
   /** Set aside (their traveller not here): the realm their character waits in, so they come back where they left. */
   leftIn?: string;
+  /** Where their fallen bag lies (realm and spot) until it is emptied: the compass marks it. */
+  fell?: { realm: string; x: number; y: number };
+  /** Guilds joined (content/guilds.ts) and the points earned in each: rank comes from them. */
+  guilds?: Record<string, number>;
 }
 
 /** A chosen body: which shape of the recipe, stretched taller/wider, exact colours per region, features on. */

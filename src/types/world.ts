@@ -51,10 +51,10 @@ export interface Quest {
   giver: number;
   giverName: string;
   kind: 'cull' | 'fetch' | 'explore' | 'find' | 'escort';
-  /** Which of the giver's job `quests` this is (their words come from it). */
-  template?: number;
-  /** Made from something that befell a place (a row of content/eventQuests.ts, whose words it uses; sim/places). */
-  event?: string;
+  /** Its row of content/quests.ts (its words and rules). */
+  job?: string;
+  /** How far and which way, as the giver told it (find). */
+  where?: string;
   /** Creature to cull, item (or kind of item) to fetch, kind of place to explore, or whom to find. */
   targetKind: string;
   /** Find: the spot to reach, and its realm (left out: the land). */

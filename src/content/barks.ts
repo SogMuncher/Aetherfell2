@@ -47,7 +47,7 @@ const FOLK: BarkSet = {
   'go.smithy': ['Bellows will not work themselves.', 'Back to the forge.', 'That iron will not shape itself.', 'The fire will have gone low.', 'Hammer and anvil, here I come.'],
   'go.hall': ['There are always more papers.', 'Off to the hall.', 'Duties call.', 'Papers to sign, people to see.', 'Back to the hall, then.'],
   'go.edge': ['Off to the fields.', 'The crops will not tend themselves.', 'Out to the pasture.', 'Time to see to the animals.', 'Long day in the fields ahead.'],
-  'go.barn': ['The goats will be bleating for me.', 'Muck to shift.', 'Off to see to the beasts.', 'To the barn.', 'The cows need milking.', 'Hay to fork.'],
+  'go.barn': ['Tools to mend.', 'Grain to sack.', 'To the barn.', 'Hay to fork.'],
   'go.church': ['A quiet word with the gods.', 'Candles to light.', 'I promised I would go today.', 'Time for prayers.', 'To the church.', 'I have sins to confess.'],
   'go.work': ['Back to work.', 'Off to {place}.', 'I have to be at {place}.', 'They are expecting me at {place}.', 'Work, work, work.', 'Best get going.'],
   loot: ['Ooh, what is that?', 'Somebody dropped something.', 'Is that... coin?', 'Free stuff!', 'Finders keepers!', 'Should I...? No. Maybe.', 'Somebody has lost something nice.'],

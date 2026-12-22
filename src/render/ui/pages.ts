@@ -1,6 +1,7 @@
 // Pages of parchment: the dialogue with whoever you talk to, and the journal (quests, places, entries).
 import type { Entity, SimState } from '../../types';
 import { esc } from './pieces';
+import { CONTENT, guildRank } from '../../content';
 
 /** Shows what is being said to you and your answers; returns the key it drew, so unchanged talk is not redrawn. */
 export function drawDialogue(box: HTMLElement, e: Entity, last: string, choose: (i: number) => void): string {
@@ -29,17 +30,22 @@ export function drawDialogue(box: HTMLElement, e: Entity, last: string, choose: 
 }
 
 /** The journal page; returns the key it drew. */
-export function drawJournal(box: HTMLElement, state: SimState, last: string): string {
+export function drawJournal(box: HTMLElement, state: SimState, last: string, me?: Entity): string {
   const found = state.locations.filter((l) => l.discovered);
-  const key = `j|${state.journal.length}|${found.length}|${state.quests.map((q) => q.state + q.progress).join(',')}`;
+  const guilds = Object.entries(me?.player?.guilds ?? {});
+  const key = `j|${state.journal.length}|${found.length}|${state.quests.map((q) => q.state + q.progress).join(',')}|${guilds.join(',')}`;
   if (key === last) return last;
   // Work in hand first, then what is done (dimmed).
   const quests = [...state.quests.filter((q) => q.state === 'active'), ...state.quests.filter((q) => q.state === 'done')];
   const qh = quests.length
     ? quests.map((q) => q.state === 'done'
       ? `<div class="q done">✓ ${esc(q.title)}</div>`
-      : `<div class="q">• ${esc(q.title)} <span class="dim">${q.progress}/${q.needed} · ${esc(q.giverName)}</span></div>`).join('')
+      : `<div class="q">• ${esc(q.title)} <span class="dim">${q.progress}/${q.needed} · ${esc(q.giverName)}${state.locations[q.targetLocation ?? -1] ? ` of ${esc(state.locations[q.targetLocation ?? -1]?.name ?? '')}` : ''}${q.where ? ` · ${esc(q.where)}` : ''}</span></div>`).join('')
     : '<div class="dim">No quests yet.</div>';
+  const gh = guilds.map(([id, pts]) => {
+    const g = CONTENT.guilds[id];
+    return g ? `<div class="q">${esc(g.ranks[guildRank(g, pts)]?.title ?? '')} of ${esc(g.name)} <span class="dim">${pts}</span></div>` : '';
+  }).join('');
   const places = found.length ? `<div class="places">${found.map((l) => esc(l.name)).sort((a, b) => a.localeCompare(b)).map((n) => `<span>${n}</span>`).join('')}</div>` : '<div class="dim">None yet.</div>';
   // Newest first, under one heading per day.
   let day = -1;
@@ -48,6 +54,6 @@ export function drawJournal(box: HTMLElement, state: SimState, last: string): st
     day = j.day;
     return `${head}<div class="entry">${esc(j.text)}</div>`;
   }).join('') || '<div class="dim">Nothing written yet.</div>';
-  box.innerHTML = `<div class="title-row grip"><h2>Journal</h2><button data-close>×</button></div><h3>Quests</h3>${qh}<h3>Places <span class="dim">${found.length || ''}</span></h3>${places}<h3>Entries</h3>${entries}`;
+  box.innerHTML = `<div class="title-row grip"><h2>Journal</h2><button data-close>×</button></div><h3>Quests</h3>${qh}${gh ? `<h3>Guilds</h3>${gh}` : ''}<h3>Places <span class="dim">${found.length || ''}</span></h3>${places}<h3>Entries</h3>${entries}`;
   return key;
 }

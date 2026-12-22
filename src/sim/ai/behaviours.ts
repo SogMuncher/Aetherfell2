@@ -127,8 +127,9 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   routine(s, b) {
     const n = s.me.npc;
     if (!n) return false;
-    // At work on a recipe: stay at the bench until it is done.
-    if (s.me.actor?.working) return go(s, 'idle', null);
+    // At work on a recipe: stay at the bench until it is done, and go back to it if something drew them off (the work waits there).
+    const w = s.me.actor?.working;
+    if (w) return Math.hypot(w.x - s.me.pos.x, w.y - s.me.pos.y) <= s.ctx.content.rules.crafting.reach * 0.7 ? go(s, 'idle', null) : goVia(s, 'goto', { x: w.x, y: w.y });
     const { rng } = s.ctx;
     const ai = s.me.ai;
     const at = hauntNow(s.ctx.content, s.ctx.state, s.me);

@@ -1,40 +1,9 @@
 import type { DressDef } from '../art';
-import type { FactionId, ItemId, MaterialId, SiteId, ThingId } from './ids';
+import type { FactionId, ItemId, MaterialId, ThingId } from './ids';
 import type { ItemStack } from '../items';
 import type { AiMode } from '../entities';
 import type { Effect } from '../effects';
 
-
-/**
- * A job someone can be asked to do for a village, as data. Kinds:
- * - cull: kill `count` of a creature (`target`);
- * - fetch: bring `count` of an item (`item`), handed over when you report back;
- * - explore: find a place of a kind (`site`) nobody in the party had found when you took the job;
- *   `what` names it in the journal ("the standing stones").
- */
-export type QuestTemplate = QuestWords &
-  (
-    | { kind: 'cull'; target: ThingId; count: number }
-    | { kind: 'fetch'; item: ItemId; count: number }
-    | { kind: 'explore'; site: SiteId; what: string }
-  );
-
-export interface QuestWords {
-  reward: number;
-  /** How often it is offered beside the job's other quests (default 1). */
-  weight?: number;
-  /** Only offered at these kinds of place (default: wherever the job lives). */
-  sites?: readonly SiteId[];
-  /** {place} = the village name. */
-  title: string;
-  /** Dialogue option that asks about it. */
-  offer: string;
-  /** What the giver says when you take it on: {count}, {reward}, {plural} (creatures or item), {what} (explore). */
-  ask: string;
-  /** Dialogue option to hand it in. */
-  turnIn: string;
-  thanks: string;
-}
 
 /** What a person trades besides the trade box (every person barters there: talk.trade). */
 export interface TradeDef {
@@ -67,8 +36,6 @@ export interface RoleDef {
   tools?: readonly ItemId[];
   /** Their yield grows in the place's fields: burnt rows not yet sown again cut it (rules.places.goods.field). */
   fields?: true;
-  /** Work they may offer; each person of the job offers one of these. */
-  quests?: readonly QuestTemplate[];
   trade?: TradeDef;
   /** What people in this job wear (colours and features from their look). */
   dress?: DressDef;
