@@ -1,10 +1,13 @@
 // The game's save slots as the front end uses them: which one is picked, what each holds, open it, save now and then and on closing the tab
-import { Simulation, loadFromBrowser, saveKey, saveToBrowser, serializeSoon, storeSave } from './sim';
+import { Simulation, openSaved, saveKey, serialize, serializeSoon } from './sim';
+import { SaveShelf, browserStore } from './saveShelf';
 import type { SettingsStore } from './settings';
 import type { SimState } from './types';
 
 /** How many worlds can be kept side by side (each with the save before it as a backup). */
 export const SAVE_SLOTS = 3;
+
+const shelf = new SaveShelf(browserStore());
 
 /** The slot the title screen picked (it keeps the choice in `aetherfell2.slot`, beside the name). */
 function slot(): number {
@@ -22,8 +25,7 @@ export function saveSlots(): (string | null)[] {
   for (let n = 1; n <= SAVE_SLOTS; n++) {
     try {
       const k = saveKey(n);
-      if (localStorage.getItem(k) === null && localStorage.getItem(`${k}.backup`) === null) out.push(null);
-      else out.push(localStorage.getItem(`${k}.about`) ?? 'a saved world');
+      out.push(localStorage.getItem(`${k}.about`) ?? (localStorage.getItem(k) === null && localStorage.getItem(`${k}.backup`) === null ? null : 'a saved world'));
     } catch {
       out.push(null);
     }
@@ -41,15 +43,20 @@ function about(w: SimState): void {
   }
 }
 
-function keep(w: SimState, bytes?: Uint8Array | null): boolean {
-  const ok = bytes ? storeSave(bytes, saveKey(slot())) : saveToBrowser(w, saveKey(slot()));
+async function keep(w: SimState, bytes: Uint8Array): Promise<boolean> {
+  const ok = await shelf.put(saveKey(slot()), bytes);
   if (ok) about(w);
   return ok;
 }
 
 /** Opens the picked slot's save and hands it to `start`; says why through `tell` when it cannot (and starts nothing). */
 export function openSave(start: (state: SimState) => void, tell: (line: string) => void): boolean {
-  const loaded = loadFromBrowser((seed, cx, cy, realm) => Simulation.regenChunk(seed, cx, cy, realm), () => Simulation.newVolume(), saveKey(slot()));
+  const saves = shelf.saves(saveKey(slot()));
+  if (!saves.length && !shelf.isReady) {
+    tell('Still looking through your saves. Try again in a moment.');
+    return false;
+  }
+  const loaded = openSaved(saves, (seed, cx, cy, realm) => Simulation.regenChunk(seed, cx, cy, realm), () => Simulation.newVolume());
   if (!loaded.state) {
     tell(loaded.failure);
     return false;
@@ -78,7 +85,8 @@ export class Autosave {
       const w = this.world();
       if (w && this.minutes() > 0) {
         this.begun++;
-        keep(w);
+        shelf.putNow(saveKey(slot()), serialize(w));
+        about(w);
       }
     });
   }
@@ -102,16 +110,20 @@ export class Autosave {
     const n = ++this.begun;
     this.squeezing = true;
     const said = (ok: boolean): void => this.tell(ok ? 'World saved.' : 'Could not save the world (browser storage may be full).');
+    const put = (bytes: Uint8Array): void => {
+      void keep(w, bytes).then((ok) => {
+        this.squeezing = false;
+        said(ok);
+      });
+    };
     try {
       serializeSoon(w, (bytes) => {
+        if (n === this.begun) return put(bytes ?? serialize(w));
         this.squeezing = false;
-        if (n !== this.begun) return;
-        said(keep(w, bytes));
       });
     } catch {
       // No worker to squeeze in: save the plain way.
-      this.squeezing = false;
-      said(keep(w));
+      put(serialize(w));
     }
   }
 

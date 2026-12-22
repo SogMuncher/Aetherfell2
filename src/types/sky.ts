@@ -122,10 +122,10 @@ export interface SkyDef {
   rain: { from: number; veil: number; lite: number; fall: number; far: number };
   /**
    * Snow: what the clouds let fall comes down as snow where the air's chill (content/skyWeather airChill) is past `from`, all
-   * of it past `full`. It settles on open ground and roofs within `reach` m of each traveller, every `every` ticks; it melts
+   * of it past `full`. It settles on open ground and roofs within `reach` m of each traveller, every `every` ticks (each spot on every `turns`th of them, that much at once); it melts
    * (matter state `melts`) when the air is warmer than `melt` under the freezing line.
    */
-  snow: { from: number; full: number; reach: number; every: number; melt: number };
+  snow: { from: number; full: number; reach: number; every: number; turns: number; melt: number };
   /** Lightning from rain cores at least `core` strong: `tries` spots looked at per second within `reach` m of each player, struck by chance `odds` × how hard it rains. */
   lightning: { core: number; tries: number; reach: number; odds: number; land: LightningLand };
 }
