@@ -11,9 +11,13 @@ queue; spaces are **realms** (data); content is **data in a table per type**, re
 traits, never ids. No theme packs, no per-feature special cases. Free to change old things to fit; old saves/seeds may break.
 
 **The player test:** every addition must be something a player **meets** (sees, hears or reads in the world), can **act**
-on, and that **ripples** into at least two other systems, both ways (it changes them and they change it). It needs a
-smoke check showing that a player standing there would see it happen. A rumour or label that promises what the world
-never shows is a bug. Don't build anything that fails this; make it real or remove it.
+on, and that **ripples** as widely as it can, for the sake of interesting emergent gameplay: players mixing systems to
+make plans, problems and stories nobody scripted. Before building, go through every system in the game and tie it into
+each one where that gives the player a real choice or an unexpected moment, both ways. A link that changes nothing about
+how anyone plays doesn't count. Two is the bare minimum, not the goal. Tune it against what's already there in the same
+change, so the game stays one cohesive whole. It needs a smoke check showing that a player standing there would see it
+happen. A rumour or label that promises what the world never shows is a bug. Don't build anything that fails this; make it
+real or remove it.
 
 **Values over examples (Sock):**
 - An example in any doc, brief or note only illustrates a principle. Never treat it as the task, a list or a spec;
