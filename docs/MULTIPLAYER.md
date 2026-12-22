@@ -47,7 +47,7 @@
   (a guest whose own game stalled measures afresh). A rejoining friend replaces its own silent old link, not a second character. The host reconnects to the meeting server when it drops.
 - Presence: guests `ping` every 2 s; silent ones let go after `rules.coop.timeout` (+ `loadGrace` just after joining). Characters wait in `state.absent` and
   return by `no-grave-but-the-road.friendId`.
-- Shared record (journal, quests, places, feelings) goes out as a `shared` message on change.
+- Shared record (journal, quests, places, feelings) goes out as a `shared` message on change; a runner's quest news carries jobs let go (`gone`) and what was set on one (`set`) too.
 - Realms: the party travels together; host sends `realmChanged`, guests `followRealm`.
 - Self-hosted signalling: `?peer=host:port`.
 - A split party (docs/AUTHORITY.md, `src/party/`): the code is always the door. A friend whose realm another friend runs is

@@ -6,6 +6,7 @@ import { nameOf, sentences } from './barks';
 import { chatStep } from './chat';
 import { lawStep } from './law';
 import { placeBy } from '../scoreMarks';
+import { homeOf, noteHome } from '../homes';
 
 /**
  * A deed (`NewsRules.deeds`) is remembered by every talker within `rules.people.witness` of it (`rules.law.dark` times that
@@ -46,8 +47,8 @@ export function hear(ctx: SimContext, o: Entity, n: News): void {
   sway(state.factions, content.rules.people.remember, o, doer, -(content.barkRules.news.deeds[n.did] ?? 0) * toWhom);
   // A place hears of a traveller's deed against folk elsewhere and thinks less of them (rules.law.heard), once.
   const row = content.rules.law.heard[n.did];
-  const loc = o.npc ? state.locations[o.npc.locationId] : undefined;
-  if (row && doer.player && n.whomSide === content.rules.factions.folk && loc && loc.name !== n.place) state.queues.places.push({ place: loc.id, what: row, by: n.doerName, of: n.whom });
+  const loc = homeOf(state, content, o);
+  if (row && doer.player && n.whomSide === content.rules.factions.folk && loc && loc.name !== n.place) noteHome(ctx, o, { what: row, by: n.doerName, of: n.whom });
 }
 
 /** Everyone who talks and has a clear line to `at` (the one it was done to included) keeps `did` as news. */

@@ -2,7 +2,9 @@
 import type { Entity, Group, Groups, GroupWay, SimContext } from '../types';
 import { fillText, ticksPerHour } from '../content';
 import { doneWith } from './rivals';
-import { climbOut, goHome, setOut } from './rivalKeep';
+import { climbOut, closeBook, goHome, setOut } from './rivalKeep';
+import { onLand } from './homes';
+import { settleNotes } from './places/placeSystem';
 import { arrive, choose, finish, groupAt, muster, newGroup, setOff } from './groupClock';
 
 /**
@@ -18,24 +20,35 @@ export function groupSystem(ctx: SimContext, ways: Readonly<Record<string, Group
   if (state.tick % content.rules.groups.every === 0) lookAtGroups(ctx, ways);
 }
 
-/** One look at every group (the system makes one each `rules.groups.every` ticks). */
-export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, GroupWay>>): void {
+/** One look at every group (the system makes one each `rules.groups.every` ticks); `away`: nobody of the party is in the land. */
+export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, GroupWay>>, away = false): void {
   const { state, content } = ctx;
   const R = content.rules.groups;
   const land = content.realms[state.realm]?.ground === 'surface';
+  // The land's groups go on while the party is out of it, among the land's own places and stores.
+  if (!land) {
+    onLand(ctx, (there) => {
+      lookAtGroups(there, ways, true);
+      settleNotes(there);
+    });
+    return;
+  }
   if (!state.locations.length) return;
   const G = (state.groups ??= { list: [], next: 0 });
-  climbOut(ctx);
-  setOut(ctx);
+  if (!away) {
+    climbOut(ctx);
+    setOut(ctx);
+  }
   G.list = G.list.filter((g) => {
     if (!content.groups[g.kind]?.lone) return true;
-    if (g.lost) return false;
-    if (!doneWith(ctx, g)) return true;
-    goHome(ctx, g);
-    return false;
+    if (g.lost) {
+      closeBook(ctx, g, content.scores.quiet);
+      return false;
+    }
+    return !doneWith(ctx, g) || !goHome(ctx, g);
   });
   muster(ctx, G);
-  const players = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e && !e.dead);
+  const players = away ? [] : Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e && !e.dead);
   const grow = R.every / ticksPerHour(content);
   const live: Record<string, number> = {};
   let bodies = 0;
@@ -50,9 +63,9 @@ export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, Grou
     const way = def ? ways[def.way] : undefined;
     if (!def || !way) continue;
     for (const [k, r] of Object.entries(def.needs)) g.needs[k] = Math.min(1, (g.needs[k] ?? 0) + r * grow);
-    if (land && g.camps?.length) coldCamps(ctx, g, players);
+    if (!away && g.camps?.length) coldCamps(ctx, g, players);
     if (g.live) {
-      if (land && way.keep(ctx, g, players)) {
+      if (!away && way.keep(ctx, g, players)) {
         live[def.way] = (live[def.way] ?? 0) + 1;
         bodies += bodiesOf(ctx, g);
       }
@@ -60,7 +73,7 @@ export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, Grou
     }
     if (g.stage === 'out' && state.tick >= g.end) arrive(ctx, g, true, players);
     else if (g.stage === 'there' && state.tick >= g.end) finish(ctx, g, groupAt(g, state.tick));
-    if (g.lost || !land) continue;
+    if (g.lost || away) continue;
     const at = groupAt(g, state.tick);
     let d = Infinity;
     for (const p of players) d = Math.min(d, Math.hypot(p.pos.x - at.x, p.pos.y - at.y));

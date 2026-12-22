@@ -15,8 +15,9 @@ import { OUT, areaKey, catchUp, fall, fileAway } from './placeSleep';
 import { errandAt, retime, walkTicks } from './errandWay';
 import { meetScene } from './errandScene';
 import { planWay } from './errandPlan';
-import { gather, mates, story } from './errandBand';
+import { gather, mates, provisioned, story } from './errandBand';
 import { herdLeft, herdTake, isHerd } from '../herds';
+import { noteHome } from '../homes';
 
 const dice = (ctx: SimContext, e: Pick<Entity, 'id'>, salt: number): ReturnType<typeof makeRng> => makeRng({ rng: (ctx.state.seed ^ Math.imul(e.id, 0x9e3779b1) ^ Math.imul(salt, 0x85ebca6b)) | 0 });
 
@@ -51,7 +52,7 @@ function finish(ctx: SimContext, e: Entity, def: ErrandDef, live: boolean): void
       er.stage = 'lost';
       if (e.npc) {
         const at = errandAt(e, ctx.state.tick, content.rules.life.band.gap)?.at ?? e.pos;
-        ctx.state.queues.places.push({ place: e.npc.locationId, what: 'lost', by: e.npc.name, at: { x: at.x, y: at.y }, realm: errandRealm(content, e), ...(e.npc.seat !== undefined ? { seat: e.npc.seat } : {}) });
+        noteHome(ctx, e, { what: 'lost', by: e.npc.name, at: { x: at.x, y: at.y }, realm: errandRealm(content, e), ...(e.npc.seat !== undefined ? { seat: e.npc.seat } : {}) });
       }
       for (const o of mates(ctx, e)) story(ctx, o, def, 'lost', e);
       return;
@@ -112,7 +113,7 @@ function home(ctx: SimContext, e: Entity, def: ErrandDef): void {
     bag.splice(bag.indexOf(st), 1);
     goods.push(st);
   }
-  if (goods.length) ctx.state.queues.places.push({ place: e.npc.locationId, what: 'stocked', by: e.npc.name, goods });
+  if (goods.length) noteHome(ctx, e, { what: 'stocked', by: e.npc.name, goods });
 }
 
 /** Who of a place may set out now, and on what: the errand their needs, job and likes draw them to most, if it has a way. */
@@ -127,7 +128,7 @@ function sendOut(ctx: SimContext, loc: Location, folk: Entity[], room: number): 
     if (!e.npc || !isCreature(e)) continue;
     if (e.sleptAt !== undefined) catchUp(ctx, e);
     const pick = pickErrand(content, e);
-    if (!pick) continue;
+    if (!pick || !provisioned(ctx, e)) continue;
     const [kind, def] = pick;
     const w = planWay(content, state.seed, def, loc, e.npc.home, state.locations, r);
     if (!w) continue;

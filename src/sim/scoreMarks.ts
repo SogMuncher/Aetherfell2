@@ -31,12 +31,16 @@ export function holds(ctx: SimContext, e: Entity): boolean {
   return !e.player && isCreature(e) && !!def.speech?.barks && (def.despawn !== undefined || e.npc?.seat !== undefined) && !isFollower(ctx.content, e);
 }
 
+/** All that lies between them since it was last settled, for (below 0) or against the traveller. */
+export function sumOf(ctx: SimContext, s: Score): number {
+  return s.marks.slice(s.from ?? 0).reduce((n, m) => n + (m.heat ?? ctx.content.scores.marks[m.what]?.heat ?? 0), 0);
+}
+
 /** How much this person wants it settled with one traveller (0 none, 1 above all else). */
 export function heatOf(ctx: SimContext, e: Entity, s: Score): number {
   if (s.settled) return 0;
   const R = ctx.content.scores;
-  const sum = s.marks.reduce((n, m) => n + (m.heat ?? R.marks[m.what]?.heat ?? 0), 0);
-  return Math.max(0, Math.min(1, sum)) * (e.ai?.likes?.panic ? R.timid : 1);
+  return Math.max(0, Math.min(1, sumOf(ctx, s))) * (e.ai?.likes?.panic ? R.timid : 1);
 }
 
 /** The words of a mark, for its lines. */
@@ -104,6 +108,8 @@ export function markScore(ctx: SimContext, e: Entity, by: Entity, what: string, 
   s.marks.push(m);
   s.met = state.tick;
   const heat = content.scores.marks[what]?.heat ?? 0;
+  // A wrong after it was settled starts a new count: what settled it is spent.
+  if (heat > 0 && s.settled) s.from = s.marks.length - 1;
   if (heat > 0) for (const k of ['settled', 'stand', 'duel'] as const) delete s[k];
   if (heat > 0 && e.ai) (e.ai.feels ??= {})[by.id] = -1;
   if (heat < 0 && e.ai && heatOf(ctx, e, s) <= 0) (e.ai.feels ??= {})[by.id] = content.scores.parley.peace;
@@ -121,6 +127,7 @@ export function know(ctx: SimContext, by: Entity, e: Entity): void {
   const n = ((p.rivals ??= {})[e.id] ??= { name: '', look: '', marks: [], word: [] });
   n.name = e.called ?? '';
   n.look = lookOf(ctx, e);
+  delete n.over;
   n.marks = s.marks.map((m) => noteOf(ctx, e, s, m, 'note'));
 }
 

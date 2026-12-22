@@ -3,6 +3,7 @@ import type { DialogueOption, Entity, SimContext } from '../../types';
 import { bagOf, countItem, removeItem, standingOf } from '../../types';
 import { fillText } from '../../content';
 import { guildOfRole } from '../guilds';
+import { homeBook, noteHome } from '../homes';
 
 export function guildOptions(ctx: SimContext, npc: Entity, pl: Entity): DialogueOption[] {
   const id = guildOfRole(ctx, npc.npc?.role);
@@ -18,12 +19,12 @@ export function joinGuild(ctx: SimContext, npc: Entity, pl: Entity, arg: string 
   const p = pl.player;
   if (!arg || !g || !p || !npc.npc || guildOfRole(ctx, npc.npc.role) !== arg) return '';
   const name = { name: p.name, fee: g.join.fee };
-  if (standingOf(state.ledger?.books[npc.npc.locationId], p.name) < g.join.standing) return fillText(g.words.low, name);
+  if (standingOf(homeBook(state, content, npc), p.name) < g.join.standing) return fillText(g.words.low, name);
   const coin = content.rules.currency;
   if (countItem(bagOf(pl), coin) < g.join.fee) return fillText(g.words.poor, name);
   if (g.join.fee > 0) {
     removeItem(bagOf(pl), coin, g.join.fee);
-    state.queues.places.push({ place: npc.npc.locationId, what: 'stocked', goods: [{ id: coin, count: g.join.fee }] });
+    noteHome(ctx, npc, { what: 'stocked', goods: [{ id: coin, count: g.join.fee }] });
   }
   (p.guilds ??= {})[arg] = 0;
   const text = `${p.name} joined ${g.name} as ${g.ranks[0]?.title ?? 'a member'}.`;

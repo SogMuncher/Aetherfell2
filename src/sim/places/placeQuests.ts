@@ -1,6 +1,8 @@
 // A place's folk put jobs to travellers (content/quests.ts): what befell it first, else a standing job of their own now and then; old ones go
 import type { Entity, PlaceBook, Quest, SimContext } from '../../types';
 import { ticksPerHour } from '../../content';
+import { addItem } from '../../types';
+import { storesOf } from '../stores';
 import { bestStanding, makeQuest } from '../quests';
 
 /**
@@ -21,7 +23,11 @@ export function putQuests(ctx: SimContext, id: number, b: PlaceBook, folk: reado
     const band = q?.kind === 'escort' ? state.groups?.list.find((x) => x.id === q.band) : undefined;
     const left = q?.kind === 'escort' && q.state === 'offered' && (!band || band.lost || band.stage !== 'there' || band.target !== id);
     if (q && !left && (q.state === 'active' || (q.state === 'offered' && state.tick - o.at < Q.stale * perDay))) open.push(o);
-    else if (q) state.quests.splice(state.quests.indexOf(q), 1);
+    else if (q) {
+      // Nobody earned it: the silver set aside goes back in the store.
+      if (q.state !== 'done') for (const s of storesOf(state, content, id).slice(0, 1)) addItem((s.stored ??= []), content.rules.currency, q.reward);
+      state.quests.splice(state.quests.indexOf(q), 1);
+    }
   }
   if (open.length) b.quests = open;
   else delete b.quests;

@@ -1,4 +1,5 @@
 // What travelling groups mean to the places round them: who keeps a place (its foes), which places a patrol wards, and word sent to a group's home town
+import { landRealm } from './homes';
 import type { Content, Group, Location, SimContext, SimState, Vec2 } from '../types';
 
 /** Where a group is now by its record: along its leg (there: at its end). */
@@ -46,9 +47,6 @@ export function homeTown(ctx: SimContext, g: Group): Location | undefined {
   }
   return best;
 }
-
-/** The realm of the open land (groups travel only there). */
-const landRealm = (c: Content): string => Object.keys(c.realms).find((k) => c.realms[k]?.ground === 'surface') ?? 'land';
 
 /** Word of a group to its home town's record (`what` a row of content/places.ts); `spot` where it happened. */
 export function tellHome(ctx: SimContext, g: Group, what: string | undefined, spot?: Vec2): void {
