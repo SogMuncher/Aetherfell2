@@ -41,9 +41,8 @@ function personalFeelings(ctx: SimContext): void {
  */
 export const ecologySystem: SimSystem = (ctx: SimContext) => {
   const { state, tiles } = ctx;
-  const t = state.weather.time;
   // Under rock it is always dark: no sun to keep the dangerous things away.
-  const night = isDark(ctx.content, state.realm, t);
+  const night = isDark(ctx.content, state.realm, state.weather);
   // On the land a place's villagers live in it; below the land only its fallen houses' folk do.
   const land = ctx.content.realms[state.realm]?.ground === 'surface';
   const livedIn = (d: SiteDef | undefined): boolean => (land ? !!d?.villagers?.length : !!d?.under?.folk);

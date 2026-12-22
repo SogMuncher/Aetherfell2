@@ -26,6 +26,7 @@ interface Burn {
 function burn(seed: number, tile: number, wind: number, first: number, then: number, r = 0): Burn {
   const sim = new Simulation(createState(seed));
   const w = sim.state.weather;
+  w.day = 7; // summer: no snow lies on the field
   w.wind = { x: wind, y: 0 };
   w.windTarget = { x: wind, y: 0 };
   w.nextShift = 99999;

@@ -8,6 +8,11 @@ import { SHOWN_STATES, type ShownState } from '../../types';
 import { LOOKS, STATE_COUNT, STATE_LAYERS } from '../stateLooks';
 import { loc } from './glUtil';
 import { STATE_SURFACE_BASE } from './gpuSurfaces';
+import { MATTER_STATES } from '../../content/matterStates';
+
+/** The state the season lays by itself, and the one that says how much of it is cleared. */
+const SEASON = SHOWN_STATES.findIndex((s) => MATTER_STATES[s].season);
+const BARED = SHOWN_STATES.findIndex((s) => MATTER_STATES[s].bares);
 
 export { STATE_COUNT, STATE_LAYERS };
 
@@ -27,12 +32,14 @@ vec3 stBlend(vec3 col, int i, float w, vec2 uv, float speck, float flick, inout 
   surfShine = max(surfShine, uStShine[i] * w * (surfGloss < 0.0 || uStSurf[i] >= 0 ? 1.0 : surfGloss));
   return col;
 }
-// Blends every state of the spot over its colour (uv = its surface coordinates, rain = how much rain falls on it) and adds the
+// Blends every state of the spot over its colour (uv = its surface coordinates, rain = how much rain falls on it, lie = how thick
+// the season's snow lies there were none cleared) and adds the
 // light the states give off to glow (flick = flame flicker 0..1).
-vec3 blendStates(vec3 col, ivec2 at, vec2 uv, float rain, float flick, inout vec3 glow){
+vec3 blendStates(vec3 col, ivec2 at, vec2 uv, float rain, float lie, float flick, inout vec3 glow){
+  if (lie > 0.0) lie = max(0.0, lie - texelFetch(uState, ivec3(at, ${BARED >> 2}), 0)[${BARED & 3}]);
   float speck = stHash(floor(uv * 0.5));
   for (int i = 0; i < STATES; i++){
-    float w = min(1.0, texelFetch(uState, ivec3(at, i / 4), 0)[i % 4] + rain * uStRain[i]);
+    float w = min(1.0, texelFetch(uState, ivec3(at, i / 4), 0)[i % 4] + rain * uStRain[i] + (i == ${SEASON} ? lie : 0.0));
     if (w > 0.0) col = stBlend(col, i, w, uv, speck, flick, glow);
   }
   return col;
@@ -56,10 +63,11 @@ vec3 waterStains(vec3 col, vec2 q){
   }
   return col;
 }
-// Only what the weather does (rain wetting open ground), for land with no state texture of its own (far levels): their
+// Only what the weather and the season do (rain wetting open ground, snow lying), for land with no state texture of its own (far levels): their
 // lasting states are already painted into their colours.
-vec3 rainStates(vec3 col, vec2 uv, float rain){
+vec3 rainStates(vec3 col, vec2 uv, float rain, float lie){
   vec3 glow = vec3(0.0);
+  if (lie > 0.0) col = stBlend(col, ${SEASON}, lie, uv, 0.0, 0.0, glow);
   for (int i = 0; i < STATES; i++) if (rain * uStRain[i] > 0.0) col = stBlend(col, i, min(1.0, rain * uStRain[i]), uv, 0.0, 0.0, glow);
   return col;
 }`;

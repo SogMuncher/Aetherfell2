@@ -17,7 +17,10 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
   const { state, content } = ctx;
   const R = content.barkRules;
   const travellers: Entity[] = [];
-  for (const e of state.entities.values()) if (e.player && !e.dead) travellers.push(e);
+  for (const id of Object.values(state.players)) {
+    const e = state.entities.get(id);
+    if (e?.player && !e.dead) travellers.push(e);
+  }
   if (travellers.length === 0) return;
   const near = (x: number, y: number, r: number): boolean => travellers.some((p) => (p.pos.x - x) ** 2 + (p.pos.y - y) ** 2 < r * r);
   const say = (e: Entity | undefined, moment: string, who?: Entity, by?: Entity): boolean => (e ? speak(ctx, e, moment, who, { by: nameOf(content, by) }) : false);
@@ -113,7 +116,7 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
     }
   }
   // Once a second each talker looks at its own plan.
-  const night = isDark(content, state.realm, state.weather.time);
+  const night = isDark(content, state.realm, state.weather);
   const A = content.rules.senses.alarm;
   for (const e of ctx.query.lively()) {
     if ((state.tick + e.id) % 20 !== 0 || e.dead || !isCreature(e) || !barksOf(content, e) || !near(e.pos.x, e.pos.y, R.heard)) continue;

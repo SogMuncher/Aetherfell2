@@ -6,7 +6,7 @@ import { gateRule } from './gateRule';
 import { hash2 } from './noise';
 import { isWater, warmWaterAround, waterNear } from './water';
 import { indexPlan } from './siteIndex';
-import { cityPlanSteps } from './city';
+import { cityPlanSteps, cityRadius } from './city';
 import type { CityPlan } from './cityParts';
 
 export { structuresIn } from './siteIndex';
@@ -273,6 +273,12 @@ export function siteSpot(seed: number, rx: number, ry: number, rawGround: (x: nu
   const out = kind ? { kind, rx, ry, cx, cy } : null;
   spots.set(key, out);
   return out;
+}
+
+/** How far a place reaches from its middle, without laying it out. */
+export function spotRadius(seed: number, s: SiteSpot): number {
+  const def = CONTENT.sites[s.kind];
+  return def?.layout.shape === 'city' ? cityRadius(seed, s.rx, s.ry, s.cx, s.cy, def.layout) : (def?.radius ?? 0);
 }
 
 /** Regions a place of this radius reaches beyond its neighbours (0 for all but the widest): its middle lies 64..192 m into its region. */

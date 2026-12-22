@@ -6,7 +6,7 @@ import { footing } from '../src/sim/footing';
 import { warm } from '../src/sim/effects/temperature';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
-import { GROUND_Z, shapeByte } from '../src/types';
+import { GROUND_Z, shapeByte, unpackSpot } from '../src/types';
 import type { SimContext } from '../src/types';
 
 const { sim, me } = world();
@@ -47,6 +47,8 @@ if (cold && hot) {
   const rz = Math.floor(T.ground(x + 6.5, y + 0.5)) + 4;
   for (let j = -1; j <= 1; j++) for (let i = 5; i <= 7; i++) sim.state.volume.set(x + i, y + j, rz, shapeByte(shapeId('cube'), 0), tileCode('flagstone'));
   stand(x, y);
+  // The cold land's own spring snow, cleared away first.
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) ctx.matter.set('snow', x + i, y + j, GROUND_Z, 0);
   const step0 = footing(ctx, me).step;
   run(sim, 20 * 40);
   const here = ctx.matter.get('snow', x, y, GROUND_Z);
@@ -76,8 +78,8 @@ if (cold && hot) {
     run(sim, 1);
     if (d % 400 === 0) kept.push(sim.state.damp.size);
   }
-  check('snow far behind you is let go: a long walk through it keeps no more than a short one', (kept[1] ?? 0) > 500 && (kept[3] ?? 0) < (kept[1] ?? 0) * 1.5, kept.join(', '));
-  check('on a roof far behind too', roofFar > 0 && ctx.matter.get('snow', x + 6, y, rz) === 0, `${roofFar} -> ${ctx.matter.get('snow', x + 6, y, rz)}`);
+  check('snow far behind you is let go: a long walk through it keeps no more than a short one', Math.max(...kept) > 500 && ctx.matter.damp().every((k) => Math.abs(unpackSpot(k).x - me.pos.x) < 200), kept.join(', '));
+  check('on a roof far behind too', roofFar > 0 && ctx.matter.get('snow', x + 6, y, rz) === ctx.matter.seasonLies(x + 6, y, rz), `${roofFar} -> ${ctx.matter.get('snow', x + 6, y, rz)}`);
 
   // Carried to warm land, snow lying there melts away into wet.
   w.hold = 0;

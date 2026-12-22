@@ -167,7 +167,7 @@ if (v) {
   const seller = folk.find((e) => e.npc && !e.dead && storeNear(sim.state, CONTENT, id, e.pos.x, e.pos.y, true) && e !== keeper);
   const sst2 = seller ? storeNear(sim.state, CONTENT, id, seller.pos.x, seller.pos.y, true) : undefined;
   if (seller?.actor && sst2?.stored) {
-    while (isNight(CONTENT.rules.day, sim.state.weather.time)) run(sim, 10);
+    while (isNight(CONTENT.rules.day, sim.state.weather)) run(sim, 10);
     // Face to face, as a sale is (a seller standing far from anyone rests, and a resting mind does nothing).
     me.pos = { x: seller.pos.x + 1, y: seller.pos.y };
     me.z = seller.z;

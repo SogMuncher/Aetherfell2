@@ -109,7 +109,7 @@ export class Ambience {
       this.nextCrackle = now + rnd(0.06, 0.2) / Math.max(0.2, s.fire);
       e.burst(this.firePan, now, 0.02, 0.08 * Math.min(s.fire, CONTENT.rules.fire.audio.crackle), 'highpass', rnd(2000, 5000), { q: 1 });
     }
-    const day = !isNight(CONTENT.rules.day, w.time);
+    const day = !isNight(CONTENT.rules.day, w);
     for (const [id, snd] of Object.entries(AMBIENT_SOUNDS)) this.maybe(id, snd, sky, day, now, openness, me);
     // Creatures out there call now and then in their own voices: hunters by night, shy things by day.
     if (now > this.nextCall) {
@@ -139,7 +139,7 @@ export class Ambience {
     const R = STEER.roof;
     const near = sky ? 1 : skyNearness(state.seed, me.pos.x, me.pos.y, STEER.shaft);
     // Snow falls without a sound: only the rain's share of it hisses.
-    const flakes = snowShare(airChill(tiles.heat(me.pos.x, me.pos.y), isNight(CONTENT.rules.day, w.time) ? 1 : 0));
+    const flakes = snowShare(airChill(tiles.heat(me.pos.x, me.pos.y), isNight(CONTENT.rules.day, w) ? 1 : 0));
     const pour = near > 0 ? rainAt(CONTENT.sky, w, me.pos.x, me.pos.y, me.z) * near * (1 - flakes) : 0;
     const covered = pour > 0 && !state.volume.openSky(me.pos.x, me.pos.y, me.z + 1);
     const roofed = sky && covered;

@@ -2,6 +2,8 @@
 import { type BiomeId, type WorldSampler, cornerWater, shoreLevel } from '../../types';
 import { CONTENT } from '../../content';
 import { TILES } from '../../content/tiles';
+import { SURFACES } from '../../content/surfaces';
+import { turnRow } from '../../content/yearClock';
 import { biomeLook, farColours } from './lodLooks';
 import { pack, rhash, vnoise } from '../color';
 import { BLOCK, type LodBlock } from './terrainLodPaint';
@@ -24,6 +26,8 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
   const canopy = new Uint8Array(N);
   const lift = new Uint8Array(N);
   const glow = new Uint8Array(N);
+  const turn = new Uint8Array(N);
+  const heat = new Float32Array(N);
   const base = { ground: new Uint32Array(N), tree: new Uint32Array(N), cover: new Uint8Array(N), canopy: new Uint8Array(N), lift: new Uint8Array(N), water: new Uint8Array(N) };
   const biomes: BiomeId[] = new Array<BiomeId>(HW * HW);
   const heats = new Float32Array(HW * HW);
@@ -89,6 +93,7 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
       let r = bfar[0];
       let g = bfar[1];
       let b = bfar[2];
+      heat[q] = heats[k] ?? 0.5;
       const vary = vnoise(x * 0.013, y * 0.013, 5) * 0.5 + vnoise(x * 0.06, y * 0.06, 6) * 0.3 + rhash(x, y, 7) * 0.2;
       const m = 0.82 + vary * 0.36;
       r *= m;
@@ -115,12 +120,10 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
           g += (farW.rock[1] - g) * t;
           b += (farW.rock[2] - b) * t;
         }
-        if ((heats[k] ?? 1) < farW.snowHeat + (vnoise(x * 0.01, y * 0.01, 8) - 0.5) * farW.snowJitter && nz > 0.7) {
-          r = farW.snow[0];
-          g = farW.snow[1];
-          b = farW.snow[2];
-        }
         const fl = floor[k] ?? 0;
+        // How it turns with the year; what a town lays as its floor there does, built-over ground never.
+        const ground = (built[k] ?? 0) > 0 ? 0 : fl > 0 && (paved[k] ?? 0) > 0.4 ? turnRow(SURFACES[TILES[fl - 1]?.floor ?? '']?.turn) : look.turn;
+        turn[q] = ground + 16 * look.treeTurn;
         if (fl > 0) {
           // A town's own ground (paving, squares, paths) in its tile's far colour, as much as it covers.
           const pv = Math.min(1, (paved[k] ?? 0) * 1.3);
@@ -177,6 +180,6 @@ export function* blockRows(sampler: WorldSampler, level: number, bx: number, by:
       if (!Number.isNaN(m)) h[j * HW + i] = m - (sunk[j * HW + i] ?? 0);
     }
   }
-  const block: LodBlock = { level, cs, ox, oy, h, col, nrm, water, canopy, lift, glow, maxH, used: 0, base };
+  const block: LodBlock = { level, cs, ox, oy, h, col, nrm, water, canopy, lift, glow, turn, heat, maxH, used: 0, base };
   return block;
 }

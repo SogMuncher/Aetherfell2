@@ -83,7 +83,7 @@ function doorway(ctx: SimContext, x: number, y: number, z: number): boolean {
   if (open === null) return false;
   const inf = ctx.matter.info(x, y, z);
   if (inf?.lock !== undefined || (!open && inf?.linked?.stuck !== undefined)) return false;
-  return open || inf?.watch === undefined || inf.watch === keeps || !isNight(ctx.content.rules.day, ctx.state.weather.time);
+  return open || inf?.watch === undefined || inf.watch === keeps || !isNight(ctx.content.rules.day, ctx.state.weather);
 }
 
 function push(i: number, f: number): void {

@@ -1,7 +1,7 @@
 // Data-friendliness checks: one day clock, tile numbers from the ledger, effects and
 // HUD colours as data, land that changes over time, sites rolling on their own, quest kinds, quick keys.
 import { Simulation, createState } from '../src/sim';
-import { CONTENT, dayPart, isNight, nightFalls, validateContent } from '../src/content';
+import { CONTENT, dayPart, isNight, nightFalls, nightLater, validateContent } from '../src/content';
 import { assignTileCodes, tileCode, tilesMissingFromLedger } from '../src/content/tiles';
 import { TILE_LEDGER } from '../src/content/tileCodes';
 import { kindFor } from '../src/sim/world/sites';
@@ -39,9 +39,10 @@ check('content  validates', problems.length === 0, problems.join('; '));
 // One day clock.
 {
   const d = CONTENT.rules.day;
-  check('midnight and late evening are night, noon is not', isNight(d, 0.05) && isNight(d, 0.9) && !isNight(d, 0.5));
-  check('the day has a morning, afternoon and evening', dayPart(d, 0.3) === 'morning' && dayPart(d, 0.55) === 'afternoon' && dayPart(d, 0.75) === 'evening' && dayPart(d, 0.1) === 'night');
-  check('nightfall is noticed once', nightFalls(d, d.nightFrom - 0.001, d.nightFrom + 0.001) && !nightFalls(d, d.nightFrom + 0.001, d.nightFrom + 0.002));
+  const late = nightLater({ day: 1, time: 0.8 });
+  check('midnight and late evening are night, noon is not', isNight(d, { day: 1, time: 0.05 }) && isNight(d, { day: 1, time: 0.9 }) && !isNight(d, { day: 1, time: 0.5 }));
+  check('the day has a morning, afternoon and evening', dayPart(d, { day: 1, time: 0.3 }) === 'morning' && dayPart(d, { day: 1, time: 0.55 }) === 'afternoon' && dayPart(d, { day: 1, time: 0.75 }) === 'evening' && dayPart(d, { day: 1, time: 0.1 }) === 'night');
+  check('nightfall is noticed once', nightFalls(d, d.nightFrom - 0.001 + late, { day: 1, time: d.nightFrom + 0.001 + late }) && !nightFalls(d, d.nightFrom + 0.001 + late, { day: 1, time: d.nightFrom + 0.002 + late }));
 }
 
 // Tile numbers.

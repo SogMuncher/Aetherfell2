@@ -8,6 +8,7 @@ import type { ReadonlyVolume, VolumeBrick, VolumeFrame } from '../../types';
 import { FINE_CELLS } from '../../types';
 import type { Env } from '../lighting';
 import { attrib, compile, frameView, loc, makeTexture, makeTextureArray, viewProj } from './glUtil';
+import type { GpuYear } from './gpuYear';
 import { bindStateLooks, packStates, STATE_LAYERS } from './gpuStates';
 import type { CamBasis } from './glUtil';
 import { GRID, STRUCT_FS, STRUCT_VS } from './gpuStructShader';
@@ -73,7 +74,7 @@ export class GpuStructures {
   /** Bricks drawn in the last frame. */
   bricks = 0;
 
-  constructor(private readonly gl: WebGL2RenderingContext, private readonly surf: WebGLTexture) {
+  constructor(private readonly gl: WebGL2RenderingContext, private readonly surf: WebGLTexture, private readonly year: GpuYear) {
     this.depth = new DepthCopy(gl);
     this.prog = compile(gl, STRUCT_VS, STRUCT_FS);
     for (let i = GPU_STRUCT.slots - 1; i >= 0; i--) this.free.push(i);
@@ -305,6 +306,7 @@ export class GpuStructures {
     gl.activeTexture(gl.TEXTURE6);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.stateAtlas);
     bindStateLooks(gl, p, 6);
+    this.year.bind(p);
     gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain * (1 - env.snow) > 0 ? 0.5 : 0);
     gl.uniform1f(loc(gl, p, 'uTime'), time);
     this.moss?.bind(gl, p, time);

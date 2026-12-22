@@ -10,6 +10,7 @@
 import { attrib, compile, loc } from './glUtil';
 import { SURFACE_OUT } from './gpuSurfaces';
 import type { Env } from '../lighting';
+import { type GpuYear, YEAR_SHADER } from './gpuYear';
 import { CANOPY_FULL, FLORA_FADE } from '../raycaster/tileBillboards';
 
 /** All numbers live here. */
@@ -44,12 +45,14 @@ const VS = `#version 300 es
 uniform mat4 uVP; uniform sampler2D uH; uniform sampler2D uC; uniform vec3 uEye; uniform vec2 uOrigin; uniform float uCell;
 uniform vec4 uHole; uniform vec2 uIn; uniform vec2 uOut; uniform float uKeep; uniform int uN;
 in vec2 aQ;
+${YEAR_SHADER}
 ${HASH}
+flat out float vKeep; flat out float vLie;
 out vec2 vUV; out vec3 vPos; flat out vec3 vCol; flat out float vFade; flat out float vSeed; flat out vec2 vSide;
 void main(){
   ivec2 c = ivec2(gl_InstanceID % uN, gl_InstanceID / uN);
   ivec2 w = ivec2(floor(uOrigin / uCell + 0.5)) + c;
-  vec3 hc = texelFetch(uH, c, 0).rgb;
+  vec4 hc = texelFetch(uH, c, 0);
   float cover = clamp(hc.g / ${f(GPU_CANOPY.fullAt)}, 0.0, 1.0);
   vec2 xy = uOrigin + (vec2(c) + 0.1 + 0.8 * vec2(crownRand(w, 2u), crownRand(w, 3u))) * uCell;
   float d = length(xy - uEye.xy);
@@ -61,7 +64,8 @@ void main(){
   vec2 v = normalize(xy - uEye.xy); vSide = vec2(-v.y, v.x);
   vec3 p = vec3(xy, hc.r + hc.g * rise - 0.45 * tall * rise) + vec3(vSide * aQ.x * tall * 0.75, aQ.y * tall);
   vUV = aQ; vPos = p; vFade = fade; vSeed = crownRand(w, 5u);
-  vCol = leafy(texelFetch(uC, c, 0).rgb, cover) * (0.82 + 0.3 * crownRand(w, 6u));
+  float land = fract(hc.a); vec4 tt = yrTurn(int(floor(hc.a)) >> 4, land); vKeep = tt.a; vLie = yrLie(xy, land);
+  vCol = leafy(yrCrown(texelFetch(uC, c, 0).rgb, tt), cover) * (0.82 + 0.3 * crownRand(w, 6u));
   gl_Position = uVP * vec4(p, 1.0);
 }`;
 
@@ -69,7 +73,7 @@ const FS = `#version 300 es
 precision highp float;
 ${SURFACE_OUT}
 uniform vec3 uEye; uniform vec3 uFog; uniform float uFogDist;
-in vec2 vUV; in vec3 vPos; flat in vec3 vCol; flat in float vFade; flat in float vSeed; flat in vec2 vSide;
+flat in float vKeep; flat in float vLie; in vec2 vUV; in vec3 vPos; flat in vec3 vCol; flat in float vFade; flat in float vSeed; flat in vec2 vSide;
 layout(location = 0) out vec4 o;
 const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 void main(){
@@ -82,6 +86,8 @@ void main(){
   float r = length(q);
   bool trunk = abs(vUV.x) < 0.05 && vUV.y < 0.4;
   if (r > edge && !trunk) discard;
+  // A crown that has lost its leaves is a haze of twigs.
+  if (!trunk && vKeep < 1.0 && fract(sin(dot(floor(vUV * 26.0), vec2(12.99, 78.23)) + vSeed * 50.0) * 43758.5) > 0.42 + 0.58 * vKeep) discard;
   vec3 toEye = normalize(vec3(uEye.xy - vPos.xy, 0.0));
   vec3 n; vec3 col;
   if (r <= edge) {
@@ -89,6 +95,7 @@ void main(){
     float z = sqrt(max(0.0, 1.0 - min(1.0, r / edge) * min(1.0, r / edge)));
     n = normalize(vec3(vSide, 0.0) * q.x + vec3(0.0, 0.0, 1.0) * (q.y + 0.35) + toEye * z);
     col = vCol * mix(0.7, 1.0, z);
+    col = mix(col, vec3(0.86, 0.89, 0.94), vLie * smoothstep(0.25, 0.65, n.z) * (0.45 + 0.5 * vKeep));
   } else { n = toEye; col = vCol * vec3(0.55, 0.42, 0.32); }
   surfaceOut(col, n, 1.0, 0.0);
   float fg = min(0.97, 1.0 - exp(-length(vPos - uEye) / uFogDist));
@@ -109,7 +116,7 @@ export class FarTrees {
   private readonly prog: WebGLProgram;
   private readonly vao: WebGLVertexArrayObject;
 
-  constructor(private readonly gl: WebGL2RenderingContext, private readonly n: number) {
+  constructor(private readonly gl: WebGL2RenderingContext, private readonly n: number, private readonly year: GpuYear) {
     this.prog = compile(gl, VS, FS);
     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
     gl.bindVertexArray(this.vao);
@@ -127,6 +134,7 @@ export class FarTrees {
     const p = this.prog;
     gl.useProgram(p);
     gl.bindVertexArray(this.vao);
+    this.year.bind(p);
     gl.uniformMatrix4fv(loc(gl, p, 'uVP'), false, vp);
     gl.uniform3f(loc(gl, p, 'uEye'), eye.x, eye.y, eye.z);
     gl.uniform3f(loc(gl, p, 'uFog'), env.fog[0] / 255, env.fog[1] / 255, env.fog[2] / 255);

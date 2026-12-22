@@ -33,11 +33,22 @@ export function cityLayout(seed: number, rx: number, ry: number, cx: number, cy:
   }
 }
 
+/** The line of a city's wall: known at once, long before its streets are planned. */
+function wallLine(seed: number, rx: number, ry: number, cx: number, cy: number, l: CityLayout): Outline {
+  const r = (k: number): number => hash2(seed + 500 + k, rx * 31, ry * 17);
+  return outline(cx, cy, l.size[0] + r(1) * (l.size[1] - l.size[0]), l.wobble, (k) => r(10 + k));
+}
+
+const reachOf = (o: Outline): number => o.max + 14;
+
+/** How far a city reaches from its middle, without planning it. */
+export const cityRadius = (seed: number, rx: number, ry: number, cx: number, cy: number, l: CityLayout): number => reachOf(wallLine(seed, rx, ry, cx, cy, l));
+
 /** As cityLayout, a slice of work per `next()` (a megacity's thousands of buildings are planned over several steps). */
 export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number, cy: number, l: CityLayout, wet: WetProbe = () => false, open: readonly Pt[] | null = null): Generator<void, CityPlan> {
   const rr = (w: number) => (k: number, a = 0, b = 0): number => hash2(seed + 500 + k + w * 1009, rx * 31 + a, ry * 17 + b);
   const r = rr(0);
-  const o: Outline = outline(cx, cy, l.size[0] + r(1) * (l.size[1] - l.size[0]), l.wobble, (k) => r(10 + k));
+  const o = wallLine(seed, rx, ry, cx, cy, l);
   const pad = Math.ceil(o.max) + OUT + 8;
   const box = { x0: cx - pad, y0: cy - pad, w: pad * 2 + 1, h: pad * 2 + 1 };
   const grid = new CellGrid(box.x0, box.y0, box.w, box.h);
@@ -73,7 +84,12 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
   };
   const wall = cityWall(o, gates, l.walls, Math.floor(r(7) * 2147483647));
   // The wall's ground is taken, so no house is ever set into a tower where the wall bends inward.
-  for (const w of wall.pieces) if (push(w)) taken.fill(w.x, w.y, w.x + w.fx - 1, w.y + w.fy - 1, 1);
+  yield;
+  let set = 0;
+  for (const w of wall.pieces) {
+    if (push(w)) taken.fill(w.x, w.y, w.x + w.fx - 1, w.y + w.fy - 1, 1);
+    if (++set % 24 === 0) yield;
+  }
   yield;
 
   // Plazas: the paved square at the heart, and a round one in the middle of each quarter.
@@ -140,7 +156,10 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
     spokes.push({ pts: [at(o, th, ringAt(j, th) - 1), at(o, th, ringAt(j + 1, th) + 1)], w: q.streets.width });
   }
   for (const s of rings) (grid.line(s.pts, s.w, STREET), yield);
-  for (const s of spokes) grid.line(s.pts, s.w, STREET);
+  for (const [i, s] of spokes.entries()) {
+    grid.line(s.pts, s.w, STREET);
+    if (i % 24 === 23) yield;
+  }
   for (const s of mains) grid.line(s.pts, s.w, MAIN);
   yield;
   streets.push(...mains, ...rings, ...spokes);
@@ -225,10 +244,10 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
       }
     }
     if (x0 <= x1) footprint.push({ x0: x0 - 2, y0: y, x1: x1 + 2, y1: y + 7 });
-    if (++rows % 8 === 0) yield;
+    if (++rows % 2 === 0) yield;
   }
   const mouths = wall.gates.map((g) => ({ x: g.x + outward(g.side).x * OUT, y: g.y + outward(g.side).y * OUT }));
   // Where buildings stand was only for laying them out: the plan's own closures would otherwise keep it (MBs a city).
   taken.release();
-  return { plan, houses, paint, radius: o.max + 14, square: { x: cx, y: cy + Math.floor(P * 0.6) }, gathers: [{ x: cx, y: cy, r: P - 2, w: P }, ...map.quarters.map((q) => ({ x: q.x, y: q.y, r: q.kind.plaza - 1, w: q.kind.plaza })), ...groundGathers(grounds)], stores: [{ x: cx, y: cy - P + 2 }, ...map.quarters.map((q) => ({ x: q.x, y: q.y - q.kind.plaza + 2 }))], mouths, footprint, gates: wall.gates.map((g) => ({ x: g.x, y: g.y })), signs, streets, districtAt: map.at, grounds: grounds.map((g) => ({ name: g.def.name, x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1 })) };
+  return { plan, houses, paint, radius: reachOf(o), square: { x: cx, y: cy + Math.floor(P * 0.6) }, gathers: [{ x: cx, y: cy, r: P - 2, w: P }, ...map.quarters.map((q) => ({ x: q.x, y: q.y, r: q.kind.plaza - 1, w: q.kind.plaza })), ...groundGathers(grounds)], stores: [{ x: cx, y: cy - P + 2 }, ...map.quarters.map((q) => ({ x: q.x, y: q.y - q.kind.plaza + 2 }))], mouths, footprint, gates: wall.gates.map((g) => ({ x: g.x, y: g.y })), signs, streets, districtAt: map.at, grounds: grounds.map((g) => ({ name: g.def.name, x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1 })) };
 }

@@ -205,6 +205,58 @@ export class VolumeStore implements Volume {
     this.version++;
   }
 
+  clearBox(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): void {
+    for (let bx = x0 >> 4; bx <= (x1 - 1) >> 4; bx++) for (let by = y0 >> 4; by <= (y1 - 1) >> 4; by++) for (let bz = z0 >> 4; bz <= (z1 - 1) >> 4; bz++) {
+      const b = this.bricks.get(brickKey(bx, by, bz));
+      if (!b) continue;
+      const [lx = 0, ly = 0, lz = 0, hx = 16, hy = 16, hz = 16] = b.box;
+      const [ox, oy, oz] = [bx << 4, by << 4, bz << 4];
+      if (ox + lx >= x0 && oy + ly >= y0 && oz + lz >= z0 && ox + hx <= x1 && oy + hy <= y1 && oz + hz <= z1) this.dropBrick(b);
+      else this.forColumns(b, (x, y, z) => { if (x >= x0 && x < x1 && y >= y0 && y < y1 && z >= z0 && z < z1) this.set(x, y, z, 0, 0); });
+    }
+  }
+
+  private dropBrick(b: VolumeBrick): void {
+    const from = (b.bz << 4) + 16;
+    if (b.matter) this.forColumns(b, (x, y, z) => this.wipeCell(b, x, y, z, cellIndex(x, y, z)));
+    this.bricks.delete(brickKey(b.bx, b.by, b.bz));
+    this.lastKey = NaN;
+    this.touch({ ...b, cells: new BrickCells(), matter: null, fine: null, count: 0 });
+    this.version++;
+    for (let y = b.by << 4, k = 0; k < 256; k++) {
+      const [x, cy] = [(b.bx << 4) + (k & 15), y + (k >> 4)];
+      const top = this.tops.get(x, cy);
+      if (top !== undefined && top <= from && top > from - 16) this.rescanColumn(x, cy, from - 16);
+    }
+  }
+
+  stamp(from: Volume, dx: number, dy: number, dz: number): void {
+    for (const [, f] of from.eachBrick()) {
+      const [bx, by, bz] = [f.bx + dx, f.by + dy, f.bz + dz];
+      const key = brickKey(bx, by, bz);
+      const old = this.bricks.get(key);
+      if (old) this.dropBrick(old);
+      // A new count of changes each time, so nobody takes it for the brick that stood here before.
+      const b: VolumeBrick = { bx, by, bz, cells: f.cells.copy(), matter: null, fine: f.fine?.copy() ?? null, count: f.count, dirty: false, rev: ++this.version, box: f.box.slice() };
+      this.bricks.set(key, b);
+      this.lowBrick = Math.min(this.lowBrick, bz);
+      this.touch(b);
+      for (let k = 0; k < 256; k++) {
+        const x = (f.bx << 4) + (k & 15);
+        const y = (f.by << 4) + (k >> 4);
+        const top = from.worldTop(x, y);
+        if (top <= f.bz << 4 || top > (f.bz << 4) + 16) continue;
+        const [tx, ty, tz] = [x + dx * 16, y + dy * 16, top + dz * 16];
+        if (!(this.rawTop(tx, ty) >= tz)) this.tops.set(tx, ty, tz);
+      }
+    }
+    this.lastKey = NaN;
+  }
+
+  blank(): VolumeStore {
+    return new VolumeStore();
+  }
+
   takeDirty(): VolumeBrick[] {
     const out = [...this.dirtyList];
     this.dirtyList.clear();

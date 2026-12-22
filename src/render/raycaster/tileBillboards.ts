@@ -6,9 +6,10 @@ import { rhash } from '../color';
 import { missingSprite } from '../entities/sprites';
 import type { Sprite } from '../entities/sprites';
 import type { DrawnBody } from '../vfx/crumble';
-import { ArtBank, artVariants, assemble } from '../entities/assembler';
+import { ArtBank, artVariants, assemble, thinned } from '../entities/assembler';
 import { viewBand } from '../entities/bodyPaint';
 import { artColours } from '../entities/artGrow';
+import { type FloraYear, yearLook, yearStep } from './floraYear';
 
 /** Trees and rocks are drawn as pictures out to this distance (m)... */
 export const FLORA_RANGE = 90;
@@ -38,6 +39,11 @@ export interface TileBillboard {
   yaw: number;
   /** Its own colours for the picture's colour regions (null for a picture without regions). */
   colours: Uint32Array | null;
+  /** Its own colours before the year turns them, and its individual (0..variants-1). */
+  own: Uint32Array | null;
+  variant: number;
+  /** Snow lying on what faces up of it, 0..1. */
+  snow: number;
   /** Its own light/colour cast, 0..255 per channel (255 = none). */
   tint: { r: number; g: number; b: number };
   /** Drawn out to this distance; small things stop sooner than trees. */
@@ -53,6 +59,8 @@ export interface TileBillboard {
 interface ChunkFlora {
   chunk: Chunk;
   version: number;
+  /** Step of the year its colours were worked out for. */
+  step: number;
   items: TileBillboard[];
 }
 
@@ -77,14 +85,18 @@ export class TileBillboards {
   /** Draw range per form (from the height of its first individual). */
   private ranges = new Map<string, number>();
   private hand = 1;
+  /** A chunk has taken the year's new colours this frame. */
+  private turned = false;
 
-  private bank(formId: string, form: ArtDef, variant: number): ArtBank {
-    const key = `${formId}|${variant}|${this.hand}`;
+  private bank(formId: string, form: ArtDef, variant: number, keep: readonly number[] | null): ArtBank {
+    const key = `${formId}|${variant}|${this.hand}|${keep?.join() ?? ''}`;
     let b = this.banks.get(key);
     if (!b) {
-      b = new ArtBank(assemble(formId, form, variant), this.hand, undefined, true);
+      const asm = assemble(formId, form, variant);
+      const whole = new ArtBank(asm, this.hand, undefined, true);
+      b = keep ? new ArtBank(thinned(asm, keep), this.hand, undefined, true) : whole;
       this.banks.set(key, b);
-      if (!this.ranges.has(formId)) this.ranges.set(formId, rangeFor(b.top));
+      if (!this.ranges.has(formId)) this.ranges.set(formId, rangeFor(whole.top));
     }
     return b;
   }
@@ -98,13 +110,35 @@ export class TileBillboards {
     return t ? { x: t.x, y: t.y, z: t.z, sprite: t.sprite, scale: t.scale, flip: false, colours: t.colours } : null;
   }
 
-  private chunkFlora(tiles: ReadonlyTiles, cx: number, cy: number): Pick<ChunkFlora, 'items'> {
+  /** Colours, leaves and snow of a chunk's plants as the year has them now. */
+  private turn(tiles: ReadonlyTiles, items: readonly TileBillboard[], year: FloraYear | null): void {
+    for (const t of items) {
+      const id = TILES[t.kind]?.sprite ?? '';
+      const form = CONTENT.art[id];
+      if (!form) continue;
+      const x = Math.floor(t.x);
+      const y = Math.floor(t.y);
+      const look = year && t.own ? yearLook(form, t.own, year, tiles.heat(x, y) - year.warmth, rhash(x, y, 10)) : null;
+      t.colours = look?.colours ?? t.own;
+      t.snow = year ? tiles.shown('snow', x, y) / 255 : 0;
+      const bank = this.bank(id, form, t.variant, look?.keep ?? null);
+      if (bank !== t.bank) (t.bank = bank), (t.shown = -1);
+      t.range = this.ranges.get(id) ?? FLORA_RANGE;
+    }
+  }
+
+  private chunkFlora(tiles: ReadonlyTiles, cx: number, cy: number, year: FloraYear | null): Pick<ChunkFlora, 'items'> {
     // Only loaded ground: the world builds chunks ahead a few a step (rules.chunks); building here stalled whole frames.
     const c = tiles.peekChunk(cx, cy);
     if (!c) return NO_FLORA;
     const k = packKey(cx, cy);
+    const step = year ? yearStep(year.phase) : -1;
     const hit = this.cache.get(k);
-    if (hit && hit.chunk === c && hit.version === c.version) return hit;
+    if (hit && hit.chunk === c && hit.version === c.version) {
+      // One chunk a frame, so a wood turns tree by tree and no frame pays for all of it.
+      if (hit.step !== step && !this.turned) (this.turned = true), (hit.step = step), this.turn(tiles, hit.items, year);
+      return hit;
+    }
     const items: TileBillboard[] = [];
     // Rebuilt (rain wets a tile, a door opens): unchanged tiles keep their object, so they don't count as culled (cullFade.ts).
     const prev = hit && hit.chunk === c ? new Map(hit.items.map((t) => [t.idx, t])) : null;
@@ -118,25 +152,24 @@ export class TileBillboards {
         const jx = (rhash(x, y, 1) - 0.5) * 0.4;
         const jy = (rhash(x, y, 2) - 0.5) * 0.4;
         const form = CONTENT.art[info.sprite];
-        let bank: ArtBank | null = null;
+        let variant = 0;
         let sprite: Sprite | undefined;
         let scale = 1;
-        let range = FLORA_RANGE;
         let colours: Uint32Array | null = null;
         if (form) {
           colours = artColours(form, Math.floor(rhash(x, y, 9) * 0x7fffffff));
-          bank = this.bank(info.sprite, form, Math.floor(rhash(x, y, 3) * artVariants(form)));
+          variant = Math.floor(rhash(x, y, 3) * artVariants(form));
           scale = 1 + (rhash(x, y, 4) - 0.5) * 2 * (form.vary ?? 0.12);
-          range = this.ranges.get(info.sprite) ?? FLORA_RANGE;
         } else sprite = missingSprite();
         // Each one a touch warmer, cooler, lighter or darker than its neighbours.
         const tint = { r: 255 - rhash(x, y, 6) * 26, g: 255 - rhash(x, y, 7) * 18, b: 255 - rhash(x, y, 8) * 30 };
-        const it: TileBillboard = { kind: c.kind[idx] ?? 0, x: x + 0.5 + jx, y: y + 0.5 + jy, z: tiles.ground(x + 0.5, y + 0.5), sprite: sprite ?? missingSprite(), scale, chunk: c, idx, bank, yaw: rhash(x, y, 5) * Math.PI * 2, colours, tint, range, sway: info.sway ?? 0, band: -1, shown: -1 };
+        const it: TileBillboard = { kind: c.kind[idx] ?? 0, x: x + 0.5 + jx, y: y + 0.5 + jy, z: tiles.ground(x + 0.5, y + 0.5), sprite: sprite ?? missingSprite(), scale, chunk: c, idx, bank: null, yaw: rhash(x, y, 5) * Math.PI * 2, colours, own: colours, variant, snow: 0, tint, range: FLORA_RANGE, sway: info.sway ?? 0, band: -1, shown: -1 };
         const old = prev?.get(idx);
         items.push(old && old.kind === it.kind ? Object.assign(old, it) : it);
       }
     }
-    const entry = { chunk: c, version: c.version, items };
+    this.turn(tiles, items, year);
+    const entry = { chunk: c, version: c.version, step, items };
     this.cache.set(k, entry);
     if (this.cache.size > 400) this.cache.clear();
     return entry;
@@ -147,7 +180,8 @@ export class TileBillboards {
    * fade (1 = solid, towards 0 = mostly see-through) and whether it is burning. (rx, ry) is the
    * camera's right vector: it says which way round the screen is, so each object shows the right side.
    */
-  each(tiles: ReadonlyTiles, camX: number, camY: number, camZ: number, fx: number, fy: number, rx: number, ry: number, fn: (b: TileBillboard, fade: number, burning: boolean) => void): void {
+  each(tiles: ReadonlyTiles, camX: number, camY: number, camZ: number, fx: number, fy: number, rx: number, ry: number, year: FloraYear | null, fn: (b: TileBillboard, fade: number, burning: boolean) => void): void {
+    this.turned = false;
     const hand = -ry * fx + rx * fy < 0 ? -1 : 1;
     if (hand !== this.hand) {
       // Mirrored screen: the cached objects point at pictures painted the other way round.
@@ -168,7 +202,7 @@ export class TileBillboards {
         const my = (cy + 0.5) * CHUNK_SIZE - camY;
         if (mx * fx + my * fy < -CHUNK_SIZE) continue;
         if (mx * mx + my * my > (FLORA_RANGE + CHUNK_SIZE) * (FLORA_RANGE + CHUNK_SIZE)) continue;
-        for (const t of this.chunkFlora(tiles, cx, cy).items) {
+        for (const t of this.chunkFlora(tiles, cx, cy, year).items) {
           const dx = t.x - camX;
           const dy = t.y - camY;
           if (dx * fx + dy * fy < 0.25) continue;

@@ -21,6 +21,7 @@ import type { GpuSurfaceFog } from './gpuSurfaceFog';
 import { terrainShaders } from './gpuTerrainShader';
 import { LIQUID_SHINE } from './gpuSurfaces';
 import type { WindSway } from './gpuSway';
+import type { GpuYear } from './gpuYear';
 
 /** All numbers live here. */
 export const GPU_TERRAIN = { cells: 128, snapCells: 16, levels: LEVEL_CELL.length, refillEvery: 10, recolourEvery: 15, texLevels: 2, texFade: [30, 90], sink: 0.03, farSoak: 0.75, settle: 3 } as const;
@@ -62,10 +63,10 @@ export class GpuTerrain {
   tracks: GpuTracks | null = null;
   air: GpuSurfaceFog | null = null;
 
-  constructor(private readonly gl: WebGL2RenderingContext, private readonly lod: TerrainLod, private readonly tiles: ReadonlyTiles, private readonly surf: WebGLTexture) {
+  constructor(private readonly gl: WebGL2RenderingContext, private readonly lod: TerrainLod, private readonly tiles: ReadonlyTiles, private readonly surf: WebGLTexture, private readonly year: GpuYear) {
     const sh = terrainShaders(V);
     this.prog = compile(gl, sh.vs, sh.fs);
-    this.trees = new FarTrees(gl, N);
+    this.trees = new FarTrees(gl, N, year);
     const idx = new Uint32Array(N * N * 6);
     let k = 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -82,9 +83,9 @@ export class GpuTerrain {
     for (let L = 0; L < GPU_TERRAIN.levels; L++) {
       this.levels.push({
         cs: LEVEL_CELL[L] ?? 1, ox: NaN, oy: NaN, frame: 0, built: -1, coarse: true, valid: false, recolour: false,
-        hTex: makeTexture(gl, gl.RGB32F, V, V, gl.RGB, gl.FLOAT),
+        hTex: makeTexture(gl, gl.RGBA32F, V, V, gl.RGBA, gl.FLOAT),
         cTex: makeTexture(gl, gl.RGBA8, V, V, gl.RGBA, gl.UNSIGNED_BYTE),
-        h: new Float32Array(V * V * 3), c: new Uint8Array(V * V * 4), code: new Uint8Array(V * V).fill(255), st: new Uint8Array(V * V * 4 * STATE_LAYERS), stDirty: true,
+        h: new Float32Array(V * V * 4), c: new Uint8Array(V * V * 4), code: new Uint8Array(V * V).fill(255), st: new Uint8Array(V * V * 4 * STATE_LAYERS), stDirty: true,
         stTex: makeTextureArray(gl, gl.RGBA8, V, V, STATE_LAYERS, gl.RGBA, gl.UNSIGNED_BYTE),
         codeTex: makeTexture(gl, gl.R8UI, V, V, gl.RED_INTEGER, gl.UNSIGNED_BYTE),
       });
@@ -99,7 +100,7 @@ export class GpuTerrain {
     return ch ? (ch.kind[(ty - ch.cy * CHUNK_SIZE) * CHUNK_SIZE + (tx - ch.cx * CHUNK_SIZE)] ?? 255) : 255;
   }
 
-  /** A level's heights (r ground, g canopy x0.1, b buildings x0.1) and colours (a: water) for passes that walk the land (sun shadows far away, the map's miniature). */
+  /** A level's heights (r ground, g canopy x0.1, b buildings x0.1, a how it turns + its warmth) and colours (a: water) for passes that walk the land (sun shadows far away, the map's miniature). */
   heights(L: number): { tex: WebGLTexture; col: WebGLTexture; ox: number; oy: number; cs: number } | null {
     const l = this.levels[L];
     return l && l.valid ? { tex: l.hTex, col: l.cTex, ox: l.ox, oy: l.oy, cs: l.cs } : null;
@@ -117,7 +118,7 @@ export class GpuTerrain {
   /** Refills at most two levels a frame, finest first (a level moves when the eye passes its snap step, or refills once finer blocks it was missing have been built). */
   update(ex: number, ey: number): void {
     this.frame++;
-    if (this.frame % 4 === 0) for (let L = 0; L < GPU_TERRAIN.texLevels; L++) { const l = this.levels[L]; if (l && l.valid && refreshGroundState(this.gl, this.tiles, l, V)) l.recolour = true; }
+    if (this.frame % 4 === 0) for (let L = 0; L < GPU_TERRAIN.texLevels; L++) { const l = this.levels[L]; if (l && l.valid && refreshGroundState(this.gl, this.tiles, l, V, this.year.white, this.frame % 32 === 0)) l.recolour = true; }
     if (this.lod.painted !== this.paintedSeen) {
       this.paintedSeen = this.lod.painted;
       for (let L = 0; L < GPU_TERRAIN.texLevels; L++) { const l = this.levels[L]; if (l) l.recolour = true; }
@@ -161,9 +162,11 @@ export class GpuTerrain {
         const k = j * V + i;
         const q = Math.min(BLOCK - 1, iy) * BLOCK + Math.min(BLOCK - 1, ix);
         // Far away, buildings and walls (lift) and treetops (canopy) stand up from the ground; near the eye real tiles and billboards do that.
-        l.h[k * 3] = b.h[iy * (BLOCK + 1) + ix] ?? 0;
-        l.h[k * 3 + 1] = (b.canopy[q] ?? 0) * 0.1;
-        l.h[k * 3 + 2] = L >= GPU_TERRAIN.texLevels ? (b.lift[q] ?? 0) * 0.1 : 0;
+        l.h[k * 4] = b.h[iy * (BLOCK + 1) + ix] ?? 0;
+        l.h[k * 4 + 1] = (b.canopy[q] ?? 0) * 0.1;
+        l.h[k * 4 + 2] = L >= GPU_TERRAIN.texLevels ? (b.lift[q] ?? 0) * 0.1 : 0;
+        // How the ground and its trees turn with the year (whole part) and the land's own warmth (fraction).
+        l.h[k * 4 + 3] = (b.turn[q] ?? 0) + Math.min(0.999, b.heat[q] ?? 0.5);
         const col = b.col[q] ?? 0;
         l.c[k * 4] = col & 255;
         l.c[k * 4 + 1] = (col >>> 8) & 255;
@@ -173,7 +176,7 @@ export class GpuTerrain {
       }
     }
     gl.bindTexture(gl.TEXTURE_2D, l.hTex);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, V, V, gl.RGB, gl.FLOAT, l.h);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, V, V, gl.RGBA, gl.FLOAT, l.h);
     gl.bindTexture(gl.TEXTURE_2D, l.cTex);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, V, V, gl.RGBA, gl.UNSIGNED_BYTE, l.c);
     if (textured) {
@@ -184,7 +187,7 @@ export class GpuTerrain {
     l.ox = ox;
     l.oy = oy;
     // States are indexed by cell from the origin: re-read them with the move, or fire/wet show shifted until the next refresh.
-    if (textured) (l.stDirty = true), (l.seen = undefined), refreshGroundState(gl, this.tiles, l, V);
+    if (textured) (l.stDirty = true), (l.seen = undefined), refreshGroundState(gl, this.tiles, l, V, this.year.white, true);
     l.frame = this.frame;
     l.built = this.lod.built;
     l.coarse = coarse;
@@ -213,6 +216,7 @@ export class GpuTerrain {
     gl.uniform2f(loc(gl, p, 'uLift'), GPU_STRUCT.range - GPU_STRUCT.fade, GPU_STRUCT.range);
     gl.uniform1f(loc(gl, p, 'uDay'), env.day);
     bindStateLooks(gl, p, 6);
+    this.year.bind(p);
     this.tracks?.bind(p, 7);
     this.air?.bindAir(p, 8);
     gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain * (1 - env.snow) > 0 ? 0.5 : 0);

@@ -78,3 +78,7 @@ A new `Renderer` is made on every world swap (join, load): always `dispose()` th
 - Wind on plants (`gpu/gpuSway.ts`, rules `content/sway.ts`): a tile's `sway` bends its billboard's top downwind (gusting, a slow
   breath in still air; packed into the flip float, so casters read the sign), a surface's `wave` lays blades over with the surface fog's air near the eye (`bindAir`: its eddies and every stir; the field runs in open air even with no fog), and past that field rolls gust patches (3 noise octaves at different speeds over a warp, never one sine: it read as stripes) of laid-over
   blades across grass ground in the terrain picture. One `WindSway` per frame feeds both. Check: `swaySmoke`.
+
+## The year in the picture
+- `gpu/gpuYear.ts`: one small picture of how growth turns + four uniforms, bound by every pass that draws land, roofs or far things. A surface says how it turns (`turn`) and how much snow it holds (`holds`) in `content/surfaces.ts`; far cells carry their own (`LodBlock.turn/heat`).
+- Trees near: `ArtDef.turns` maps a colour slot to a row of `TURNS`; `raycaster/floraYear.ts` turns the colours and thins the leaves (`assembler.thinned`), one chunk a frame.

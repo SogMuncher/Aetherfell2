@@ -1,5 +1,5 @@
 import { type Entity, type Location, type PlannedStructure, type SimContext, type SimSystem, type Vec2, packKey, unpackKey } from '../../types';
-import { REGION_SIZE, type SiteLayout, greatAround, siteInRegion, siteSpot, siteStep } from './sites';
+import { REGION_SIZE, type SiteLayout, greatAround, siteInRegion, siteName, siteSpot, siteStep, spotRadius } from './sites';
 import type { Terrain } from './terrain';
 import type { WorldTiles } from './worldTiles';
 import { populate, raise, refill } from './worldPopulate';
@@ -25,6 +25,16 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
   };
   /** Regions that already hold a registered place (rebuilt from state.locations, so loads need nothing extra). */
   const placed = new Set<number>();
+  /** Regions whose place has its plan worked out this session. */
+  const planned = new Set<number>();
+  /** A place still waiting for its plan: nothing of it goes up yet. */
+  const waits = (loc: Location): boolean => {
+    const rx = Math.floor(loc.pos.x / REGION_SIZE);
+    const ry = Math.floor(loc.pos.y / REGION_SIZE);
+    if (planned.has(packKey(rx, ry))) return false;
+    const spot = siteSpot(terrain.seed, rx, ry, probe);
+    return spot?.cx === loc.pos.x && spot.cy === loc.pos.y;
+  };
   let placedCount = 0;
   let realmSeen = '';
   /** Where each player stood last step, so ground loads where they are heading (walking, gliding or aboard a ship alike). */
@@ -78,37 +88,37 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       // The regions round the player, then any place wide enough (a megacity) to reach them from further out.
       const around: [number, number][] = [];
       for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) around.push([rx + i, ry + j]);
-      for (const g of greatAround(state.seed, rx, ry, 2, probe)) if (!placed.has(packKey(g.rx, g.ry))) around.push([g.rx, g.ry]);
+      for (const g of greatAround(state.seed, rx, ry, 2, probe)) if (!planned.has(packKey(g.rx, g.ry))) around.push([g.rx, g.ry]);
       for (const [ax, ay] of around) {
         {
           const key = packKey(ax, ay);
-          if (state.regions.has(key) && Math.max(Math.abs(ax - rx), Math.abs(ay - ry)) <= 2) continue;
+          if (state.regions.has(key) && (planned.has(key) || !placed.has(key)) && Math.max(Math.abs(ax - rx), Math.abs(ay - ry)) <= 2) continue;
           state.regions.add(key);
-          // A region forgotten after a long journey may already hold a place: never register it twice.
-          if (placed.has(key)) continue;
-          // A city's plan is worked a few streets a step: its place registers once that is done.
-          if (!siteStep(state.seed, ax, ay, probe)) {
-            worked = true;
-            state.regions.delete(key);
-            continue;
+          const spot = siteSpot(state.seed, ax, ay, probe);
+          const def = spot ? ctx.content.sites[spot.kind] : undefined;
+          if (!spot || !def || (!landed && !def.under?.cavern)) continue;
+          // Known by name at once, so which places the world knows never hangs on how fast plans are worked out.
+          // (A region forgotten after a long journey may already hold its place: never register it twice.)
+          if (!placed.has(key)) {
+            const name = siteName(state.seed, ax, ay, spot.kind);
+            placed.add(key);
+            state.locations.push({
+              id: state.locations.length,
+              kind: spot.kind,
+              name: landed || !below ? name : below.name.replace('{name}', name),
+              pos: { x: spot.cx, y: spot.cy },
+              radius: spotRadius(state.seed, spot),
+              discovered: false,
+              populated: false,
+            });
+            placedCount = state.locations.length;
           }
-          const site = siteInRegion(state.seed, ax, ay, probe);
-          if (!site || (!landed && !ctx.content.sites[site.kind]?.under?.cavern)) continue;
-          const siteKey = packKey(Math.floor(site.cx / REGION_SIZE), Math.floor(site.cy / REGION_SIZE));
-          if (placed.has(siteKey)) continue;
-          placed.add(key);
-          placed.add(siteKey);
-          const loc: Location = {
-            id: state.locations.length,
-            kind: site.kind,
-            name: landed || !below ? site.name : below.name.replace('{name}', site.name),
-            pos: { x: site.cx, y: site.cy },
-            radius: site.radius,
-            discovered: false,
-            populated: false,
-          };
-          state.locations.push(loc);
-          placedCount = state.locations.length;
+          // Its plan is worked out after, a city's a few streets a step and one city at a time; it goes up once that is done.
+          if (planned.has(key)) continue;
+          const city = def.layout.shape === 'city';
+          if (worked && city) continue;
+          if (siteStep(state.seed, ax, ay, probe)) planned.add(key);
+          else if (city) worked = true;
         }
       }
     }
@@ -131,7 +141,9 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       const ruin = landed ? 0 : (ctx.content.sites[loc.kind]?.under?.ruin ?? 0);
       const folk = landed || (ruin > 0 && !!ctx.content.sites[loc.kind]?.under?.folk);
       // A place wider than the fill distance (a megacity) goes up a patch at a time round the players, and fills as it goes.
-      if (loc.radius > fill && nearest - loc.radius < fill) {
+      if (nearest - loc.radius < ctx.content.rules.sites.stage && waits(loc)) {
+        // Its plan comes first.
+      } else if (loc.radius > fill && nearest - loc.radius < fill) {
         const site = siteOf(loc);
         if (site) risePatch(ctx, loc, site, patchesOf(loc.id, site), players, fill, landed ? 0 : ruin > 0 ? ruin : -1, folk, !landed, tiles, budget);
       }
@@ -146,7 +158,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
         }
       }
       // Folk a save left out come back as the party comes near their homes.
-      if (loc.dropped && loc.populated && nearest - loc.radius < fill) {
+      if (loc.dropped && loc.populated && !waits(loc) && nearest - loc.radius < fill) {
         const site = siteOf(loc);
         if (site) refill(ctx, loc, site, (x, y) => tiles.loaded(x, y) && players.some((p) => Math.hypot(p.pos.x - x, p.pos.y - y) < fill), !landed);
       }

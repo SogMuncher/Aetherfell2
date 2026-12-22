@@ -1,6 +1,8 @@
 import type { BiomeId, RGB } from '../../types';
 import { CONTENT } from '../../content';
 import { TILES } from '../../content/tiles';
+import { SURFACES } from '../../content/surfaces';
+import { turnRow } from '../../content/yearClock';
 import { surfaceTexture } from '../materials';
 import { ArtBank, assemble } from '../entities/assembler';
 import { artColours } from '../entities/artGrow';
@@ -14,6 +16,9 @@ export interface BiomeLook {
   canopy: number;
   bareSlopes: boolean;
   water: boolean;
+  /** Rows of the year's picture its ground and its trees turn by (0: never). */
+  turn: number;
+  treeTurn: number;
 }
 
 export function key(level: number, bx: number, by: number): number {
@@ -84,6 +89,8 @@ export function biomeLook(id: BiomeId): BiomeLook {
     canopy: def?.canopy ?? 60,
     bareSlopes: def?.bareSlopes ?? true,
     water: TILES[groundCode]?.liquid ?? false,
+    turn: turnRow(SURFACES[TILES[groundCode]?.floor ?? '']?.turn),
+    treeTurn: turnRow(Object.values(CONTENT.art[TILES[treeCode]?.sprite ?? '']?.turns ?? {})[0]),
   };
   looks.set(id, look);
   return look;

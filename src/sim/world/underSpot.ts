@@ -97,7 +97,7 @@ export function underAt(seed: number, x: number, y: number): UnderSpot {
     const t = d / rim;
     const s = make('cavern', Math.round(c.hi - (c.hi - c.lo) * t * t * t), wall);
     if (c.ruin > 0) {
-      const k = c.site.paint?.(x, y) ?? null;
+      const k = c.paint()?.(x, y) ?? null;
       // Its paved streets and squares, not its gardens: nothing green grows down here.
       if (k !== null && !TILES[k]?.solid && TILES[k]?.material !== 'grass') s.tile = k;
     } else if (d > 6 && t < 0.9) {

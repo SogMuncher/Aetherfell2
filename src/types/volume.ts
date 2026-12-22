@@ -37,6 +37,7 @@ export interface CoarseCells {
   shapeAt(i: number): number;
   matAt(i: number): number;
   /** Puts a cell in (shape 0 clears it, and its material). */
+  copy(): CoarseCells;
   put(i: number, shape: number, mat: number): void;
   /** Every filled cell. */
   each(f: (i: number, shape: number, mat: number) => void): void;
@@ -49,6 +50,7 @@ export interface FineCells {
   shapeAt(i: number): number;
   matAt(i: number): number;
   put(i: number, shape: number, mat: number): void;
+  copy(): FineCells;
   /** Every half of every split cell, empty halves included. */
   each(f: (i: number, shape: number, mat: number) => void): void;
 }
@@ -79,6 +81,8 @@ export interface BrickMatter {
   /** Frozen blood; it thaws back into blood. */
   bloodIce: Uint8Array;
   snow: Uint8Array;
+  /** How much of the season's snow has been cleared off it. */
+  bared: Uint8Array;
   /** Fuel burnt so far (the cell's fuel is its material's fuel minus this). */
   spent: Uint16Array;
   /** Damage taken from blows (mends slowly). */
@@ -177,6 +181,12 @@ export interface Volume extends ReadonlyVolume {
   /** Writes one cell's state (clamped to its range); the brick is marked changed so friends hear of it. */
   cellSet(field: BrickMatterField, x: number, y: number, z: number, v: number): void;
   clearAll(): void;
+  /** Empties the box of cells from (x0, y0, z0) up to (x1, y1, z1), whole bricks at a time where it can. */
+  clearBox(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): void;
+  /** Lays a copy of `from`'s bricks here, moved by whole bricks (dx, dy, dz), in place of any brick there: far cheaper than cell by cell. */
+  stamp(from: Volume, dx: number, dy: number, dz: number): void;
+  /** A new layer with nothing in it. */
+  blank(): Volume;
   setFrame(f: VolumeFrame): void;
   dropFrame(id: number): void;
   /** Bricks changed since the last call (their `dirty` flag is cleared). */
@@ -200,7 +210,7 @@ export interface VolumeBrickData {
   /** Packed fine cells, present only when one of its cells is split. */
   fine?: { shape: number[]; mat: number[] };
   /** Packed cell state, present only when something has happened to the brick's cells. */
-  state?: { wet: number[]; fire: number[]; oil: number[]; soot: number[]; frost?: number[]; blood?: number[]; bloodIce?: number[]; snow?: number[]; spent: number[]; wear: number[] };
+  state?: { wet: number[]; fire: number[]; oil: number[]; soot: number[]; frost?: number[]; blood?: number[]; bloodIce?: number[]; bared?: number[]; snow?: number[]; spent: number[]; wear: number[] };
 }
 
 /** What something sees and bumps into where the ray hit. */

@@ -7,7 +7,7 @@
  * current without any whole rebuild (nothing pops). The cloud march, the sun's rays and the light pass all read these
  * maps (SKY_READ), so what you see, the shadows on the land and the rain the sim feels come from one rule.
  */
-import { CONTENT, LUMP_SEED, LUMP_WRAP, MOIST_CELL, MOIST_SHIFT, cloudPattern, groundCell, hash3, layerSpan, levelTable, lumpShift, moistCell, waterCell, type AirGrid } from '../../content';
+import { CONTENT, LUMP_SEED, LUMP_WRAP, MOIST_CELL, MOIST_SHIFT, cloudPattern, groundCell, hash3, layerSpan, levelTable, lumpShift, moistCell, seasonWet, waterCell, type AirGrid } from '../../content';
 import type { WeatherState } from '../../types';
 import type { Env } from '../lighting';
 import { WrapGrid } from '../airGrids';
@@ -169,7 +169,7 @@ export class GpuSkyMap {
     });
     gl.activeTexture(gl.TEXTURE0);
     const M = S.mass;
-    gl.uniform4f(loc(gl, p, 'uMass'), M.scale, M.change, M.contrast, M.bias);
+    gl.uniform4f(loc(gl, p, 'uMass'), M.scale, M.change, M.contrast, M.bias + seasonWet(w));
     gl.uniform2f(loc(gl, p, 'uMassS'), M.storm, M.seed);
     gl.uniform1f(loc(gl, p, 'uHold'), w.hold ?? -1);
     gl.uniform1f(loc(gl, p, 'uTime'), w.day + w.time);

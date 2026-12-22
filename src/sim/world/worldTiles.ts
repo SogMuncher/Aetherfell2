@@ -2,7 +2,10 @@ import type { BiomeId, Chunk, ShownState, SimState, TileAccess, TileCellData, Ti
 import { CHUNK_SIZE, SHOWN_STATES, TICK_RATE, Tile, packKey } from '../../types';
 import { TILES } from '../../content/tiles';
 import { CONTENT } from '../../content';
-import { FILMS } from '../../content/matterStates';
+import { FILMS, MATTER_STATES } from '../../content/matterStates';
+import { SURFACES } from '../../content/surfaces';
+import { lieAt, seasonWarmth, yearIn } from '../../content/yearClock';
+import { heatUp, landWarmth } from './climate';
 import { chunkRows, emptyChunk } from './chunkgen';
 import { buildSpansChunk } from './crossings';
 import { generateLatticeChunk, roofLatticeChunk } from './underworld';
@@ -11,6 +14,8 @@ import { underDepth } from './underDepth';
 
 const CS = CHUNK_SIZE;
 const HW = CHUNK_SIZE + 1;
+/** The state the season lays by itself (snow). */
+export const SEASON_STATE = SHOWN_STATES.find((s) => MATTER_STATES[s].season);
 
 /**
  * The tile world: lazily generated chunks held in SimState, with change tracking.
@@ -25,6 +30,8 @@ export class WorldTiles implements TileAccess {
    * step): it reads as a stand-in, walled off at its rough height. Writes still make it. */
   peek = false;
   private standIns = new Map<number, Chunk>();
+  /** The land's own warmth at each looked-at chunk's four corners (a field kilometres across, so between them it is a straight line). */
+  private warmths = new Map<number, readonly [number, number, number, number]>();
 
   constructor(
     private readonly state: SimState,
@@ -166,7 +173,56 @@ export class WorldTiles implements TileAccess {
   }
   shown(s: ShownState, x: number, y: number): number {
     const { c, i } = this.at(x, y);
+    const v = c[s][i] ?? 0;
+    if (s !== SEASON_STATE) return v;
+    const lies = this.seasonLies(x, y);
+    return lies > 0 ? Math.min(255, v + Math.max(0, lies - (c.bared[i] ?? 0))) : v;
+  }
+  stored(s: ShownState, x: number, y: number): number {
+    const { c, i } = this.at(x, y);
     return c[s][i] ?? 0;
+  }
+
+  /** How thick the season's own snow lies on open ground here were none of it cleared (0..255): a rule of the place and the day. */
+  seasonLies(x: number, y: number): number {
+    if (!yearIn(CONTENT.realms, this.state.realm)) return 0;
+    const inf = this.info(x, y);
+    if (inf.liquid) return 0;
+    const tx = Math.floor(x) + 0.5;
+    const ty = Math.floor(y) + 0.5;
+    const g = this.ground(tx, ty);
+    const l = this.lieOver(tx, ty, g, inf.floor);
+    return l > 0 && this.state.volume.openSky(tx, ty, g) ? l : 0;
+  }
+
+  sheltered(x: number, y: number): boolean {
+    return !this.state.volume.openSky(x, y, this.ground(x, y));
+  }
+  roofs(): number {
+    return this.state.volume.version;
+  }
+
+  /** The same for any open spot `z` m up made of surface `floor`. */
+  lieOver(x: number, y: number, z: number, floor: string): number {
+    const l = lieAt(this.seasonHeat(x, y, z), x, y);
+    return l > 0 ? Math.round(255 * l * (SURFACES[floor]?.holds ?? 1)) : 0;
+  }
+
+  /** The air's warmth at (x, y), `z` m up: the land's own and the season's. */
+  private seasonHeat(x: number, y: number, z: number): number {
+    const cx = Math.floor(x / CS);
+    const cy = Math.floor(y / CS);
+    const key = packKey(cx, cy);
+    let w = this.warmths.get(key);
+    if (!w) {
+      const seed = this.state.seed;
+      if (this.warmths.size > 4096) this.warmths.clear();
+      w = [landWarmth(seed, cx * CS, cy * CS), landWarmth(seed, (cx + 1) * CS, cy * CS), landWarmth(seed, cx * CS, (cy + 1) * CS), landWarmth(seed, (cx + 1) * CS, (cy + 1) * CS)];
+      this.warmths.set(key, w);
+    }
+    const u = x / CS - cx;
+    const v = y / CS - cy;
+    return heatUp((w[0] * (1 - u) + w[1] * u) * (1 - v) + (w[2] * (1 - u) + w[3] * u) * v, z) + seasonWarmth(this.state.weather);
   }
   door(x: number, y: number): number {
     const { c, i } = this.at(x, y);
@@ -205,7 +261,8 @@ export class WorldTiles implements TileAccess {
   }
 
   heat(x: number, y: number): number {
-    return this.terrain.heat(x, y, this.ground(x, y));
+    if (!yearIn(CONTENT.realms, this.state.realm)) return this.terrain.heat(x, y, this.ground(x, y));
+    return this.seasonHeat(x, y, this.ground(x, y));
   }
 
   depth(x: number, y: number): number {
@@ -292,7 +349,12 @@ export class WorldTiles implements TileAccess {
   }
   setShown(s: ShownState, x: number, y: number, v: number): void {
     if (s === 'fire') this.setFire(x, y, v);
-    else this.write(s, x, y, v);
+    else if (s === SEASON_STATE) {
+      // Under what the season lays, only what has been cleared of it is kept; over it, only what has fallen on top.
+      const lies = this.seasonLies(x, y);
+      this.write(s, x, y, Math.max(0, v - lies));
+      if (lies > 0) this.write('bared', x, y, Math.max(0, lies - v));
+    } else this.write(s, x, y, v);
   }
   setDoor(x: number, y: number, v: number): void {
     this.write('door', x, y, v);

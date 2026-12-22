@@ -3,7 +3,7 @@ import type { CraftDef, Entity, InputSnapshot, ItemId, SimContext, SimSystem, St
 import { addItem, bagOf, countItem, removeItem } from '../../types';
 import { aName, direction, itemDef, thingDef } from '../../content';
 import { aboard, craftMotion } from './craftMotion';
-import { buildCraft } from './craftBuild';
+import { buildCraft, warmHulls } from './craftBuild';
 import { haulIn, holdChains } from './tether';
 import { crewHelm, steer } from './crewHelm';
 import { broken, crash, falling, holdsUp, stormOn, wrecked } from './craftWreck';
@@ -15,6 +15,7 @@ import { broken, crash, falling, holdsUp, stormOn, wrecked } from './craftWreck'
  */
 export const craftSystem: SimSystem = (ctx: SimContext) => {
   const { state, content, dt } = ctx;
+  warmHulls(ctx);
   for (const u of state.queues.use) {
     const pl = state.entities.get(u.player);
     const p = pl?.player;

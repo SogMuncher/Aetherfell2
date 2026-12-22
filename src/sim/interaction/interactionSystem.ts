@@ -124,7 +124,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
   // Damp stuff dries out over time (not while it rains on it; under a roof it dries even in a storm); water carries blood off.
   settleFilms(ctx);
 
-  for (const e of state.entities.values()) {
+  for (const e of ctx.query.reacting()) {
     if (e.dead) continue;
     const def = thingDef(content, e.def);
     // Motes ride the wind and do their thing where they land.
@@ -261,7 +261,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
     }
     // A door the watch keeps (tile `watch`) is barred at night: only its keepers open it (ask one to let you through).
     const keeper = open ? undefined : ctx.matter.info(u.tileX, u.tileY, uz)?.watch;
-    if (keeper && pl?.npc?.role !== keeper && isNight(content.rules.day, state.weather.time)) {
+    if (keeper && pl?.npc?.role !== keeper && isNight(content.rules.day, state.weather)) {
       if (pl?.player) ctx.emit({ type: 'notice', player: u.player, text: content.talk.watch.barred });
       continue;
     }

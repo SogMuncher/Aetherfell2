@@ -24,7 +24,7 @@ export function chores(s: Senses, b: Def): boolean {
   if (!n || me.errand || me.actor.working || me.actor.holding !== null || me.ai.tend) return false;
   const c = me.ai.chore;
   // Night is for going home: a chore under way is put down (what was carried stays carried) and none starts.
-  if (isNight(ctx.content.rules.day, ctx.state.weather.time)) {
+  if (isNight(ctx.content.rules.day, ctx.state.weather)) {
     if (c) end(ctx, me);
     return false;
   }

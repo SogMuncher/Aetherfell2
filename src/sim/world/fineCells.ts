@@ -18,6 +18,15 @@ export class SparseFine implements FineCells {
   private readonly free: number[] = [];
   private used = 0;
 
+  copy(): SparseFine {
+    const f = new SparseFine();
+    for (const [c, s] of this.slots) f.slots.set(c, s);
+    f.data = this.data.slice();
+    f.free.push(...this.free);
+    f.used = this.used;
+    return f;
+  }
+
   shapeAt(i: number): number {
     const s = this.slots.get(coarseOf(i));
     return s === undefined ? 0 : (this.data[s * 16 + halfOf(i)] ?? 0);
