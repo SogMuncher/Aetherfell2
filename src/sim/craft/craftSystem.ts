@@ -6,6 +6,7 @@ import { aboard, craftMotion } from './craftMotion';
 import { buildCraft } from './craftBuild';
 import { haulIn, holdChains } from './tether';
 import { crewHelm, steer } from './crewHelm';
+import { broken, crash, falling, holdsUp, stormOn } from './craftWreck';
 
 /**
  * A craft (the airship) flies from whatever its stations say: each station writes one named channel, the craft's
@@ -156,7 +157,8 @@ function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number, posts: readon
   }
   const get = (name: string): number => Math.max(-1, Math.min(1, channel.get(name) ?? 0));
   const fuel = tanks.reduce((s, t) => s + (t.control?.v ?? 0), 0);
-  const powered = fuel > 0;
+  // A broken frame answers nothing: it comes down as an unpowered one does.
+  const powered = fuel > 0 && !broken(ctx, e, cd);
   let thrust = get(cd.thrust.channel);
   let turn = get(cd.turn.channel);
   let climb = get(cd.climb.channel);
@@ -172,29 +174,41 @@ function fly(ctx: SimContext, e: Entity, cd: CraftDef, dt: number, posts: readon
     turn = 0;
     climb = 0;
   }
+  if (!holdsUp(ctx, e, cd)) climb = Math.min(climb, 0);
   const moored = e.z <= rest + 0.05;
   const thin = Math.max(0, Math.min(1, (e.z - cd.air.base) / cd.air.span));
   const speed = cd.thrust.speed * (1 + thin * cd.air.speed);
   // Answering a call it flies straight in, the wind ignored, until it touches down. Low over the ground (landing, landed) the wind leaves it be.
   const low = Math.max(0, Math.min(1, (e.z - rest - cd.still) / cd.still));
-  const drift = moored || c.goal ? 0 : cd.wind * (1 - thin * cd.air.calm) * low;
+  const storm = moored ? 0 : stormOn(ctx, e) * low;
+  const drift = moored || c.goal ? 0 : cd.wind * (1 - thin * cd.air.calm) * low * (1 + (cd.storm?.push ?? 0) * storm);
   const w = state.weather.wind;
   // Resting on the ground it drags to a stop.
   const k = Math.min(1, (moored ? 4 : 1) * cd.thrust.accel * dt);
   c.vel.x += (Math.cos(e.angle) * thrust * speed + w.x * drift - c.vel.x) * k;
   c.vel.y += (Math.sin(e.angle) * thrust * speed + w.y * drift - c.vel.y) * k;
   c.spin = turn * cd.turn.rate;
-  c.vz = powered ? climb * cd.climb.rate : -cd.sink;
+  const was = c.vz;
+  const fall = falling(ctx, e, cd);
+  const vz = powered ? climb * cd.climb.rate : -cd.sink;
+  c.vz = (fall > 0 ? Math.min(vz, -fall) : vz) - (cd.storm?.down ?? 0) * storm;
   // Never into the ground, never above the top of the air: rising ground it cannot climb over in time stops it like a wall.
   if (near && Number.isFinite(ground) && e.z - ground < HIGH) {
     const ahead = groundUnder(ctx, cd, e.pos.x + c.vel.x * dt, e.pos.y + c.vel.y * dt, e.angle + c.spin * dt) + cd.clearance;
     if (ahead > Math.max(rest, e.z) + cd.climb.rate * dt) {
+      const v = Math.hypot(c.vel.x, c.vel.y);
+      const fore = cd.size[0] - cd.pivot[0];
+      // A ship answering a call feels its way in; anything else flown into a hillside strikes it.
+      if (v > 0 && !c.goal) crash(ctx, e, cd, v, e.pos.x + (c.vel.x / v) * fore, e.pos.y + (c.vel.y / v) * fore, e.z + 1);
       c.vel.x = 0;
       c.vel.y = 0;
       c.spin = 0;
     }
   }
-  if (e.z + c.vz * dt < rest) c.vz = (rest - e.z) / dt;
+  if (e.z + c.vz * dt < rest) {
+    crash(ctx, e, cd, -was, e.pos.x, e.pos.y, e.z + 0.5);
+    c.vz = (rest - e.z) / dt;
+  }
   if (e.z + c.vz * dt > cd.air.top) c.vz = (cd.air.top - e.z) / dt;
 
   // Fuel burns while it flies under its own power.

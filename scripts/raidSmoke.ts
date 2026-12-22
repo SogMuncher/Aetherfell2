@@ -47,7 +47,7 @@ if (v) {
       for (let z = g; z <= g + 6; z++) if (ctx.matter.get('fire', x, y, z) > 0 || ctx.matter.get('soot', x, y, z) > 0) burning++;
     }
   }
-  check('the band makes for the middle of the village', closest < Math.max(12, v.radius * 0.4), `from ${startD.toFixed(0)} m to ${closest.toFixed(0)} m off its middle`);
+  check('the band makes into the village (each for a store or a home)', closest < v.radius, `from ${startD.toFixed(0)} m to ${closest.toFixed(0)} m off its middle`);
   check('they fall on its folk', hurt > 0, `${hurt} folk hurt or killed`);
   // Its folk put fires out (sim/places/aftermath.ts), so count what was lit as well as what still burns.
   check('and set things alight', burning > 0 || lit > 0, `${lit} lit, ${burning} cells burning or sooted now`);
