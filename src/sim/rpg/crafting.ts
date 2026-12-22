@@ -7,6 +7,7 @@ import { foodIn, isFood, roomIn, storeNear } from '../stores';
 import { leaveRaising, raiseStep } from './raising';
 import { GROUND_Z, addItem, bagOf, removeItem, ungraded } from '../../types';
 import { ticksPerHour, aName, craftAid, craftProblem, meanGrade, qualityWord, rankOdds, wouldTake, pieceOf, placesInWorld, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
+import { landWork } from '../hearts';
 
 /** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
 export function touchBag(ctx: SimContext, e: Entity): void {
@@ -129,7 +130,7 @@ export function startWork(ctx: SimContext, e: Entity, id: string): void {
 
 /** Where this maker's graded work stands, from what it is made of (`from`) and the workplaces round them. */
 const aidFor = (ctx: SimContext, e: Entity, r: RecipeDef, from: number) =>
-  craftAid(ctx.content, r, e, ctx.query.near(e.pos.x, e.pos.y, ctx.content.rules.crafting.heatReach), recipeAt(ctx.content, r, e), from);
+  craftAid(ctx.content, r, e, ctx.query.near(e.pos.x, e.pos.y, ctx.content.rules.crafting.heatReach), recipeAt(ctx.content, r, e), from, e.actor?.sheet.make, landWork(ctx.state, ctx.content, e.pos.x, e.pos.y, recipeAt(ctx.content, r, e)));
 
 /** Inputs come out of the bag first, then out of the cart you pull; taking from someone's guarded cart is theft as from any store. */
 function takeFor(ctx: SimContext, e: Entity, r: RecipeDef): ItemStack[] {

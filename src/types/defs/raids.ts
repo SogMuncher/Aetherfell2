@@ -11,8 +11,9 @@ export interface RaidDef {
   name: string;
   /** A note it leaves on the record of the place it falls on (content/places.ts). */
   note?: string;
-  /** What it falls on: a traveller on a way between places, or a lived-in place. */
-  mark: 'road' | 'place';
+  /** What it falls on: a traveller on a way between places, or a lived-in place, or a wonder's heart that somebody has set down (a traveller near it): they carry it off, to their own kind's camp if one is within `lair` metres. */
+  mark: 'road' | 'place' | 'heart';
+  lair?: number;
   /** Place raids: the kinds of place it falls on. */
   sites?: readonly SiteId[];
   /** Road raids: the grades of way (content/world.ts `roads.grades`) it lies in wait on, and how far clear of lived-in places. */
@@ -26,6 +27,6 @@ export interface RaidDef {
   minutes: number;
   /** Starts only while no more than this many of the band's kind are already within 120 m. */
   crowd: number;
-  /** What the journal says as it begins: {place} is the place's name. */
+  /** What the journal says as it begins: {place} is the place's name (or the heart's). */
   word?: string;
 }

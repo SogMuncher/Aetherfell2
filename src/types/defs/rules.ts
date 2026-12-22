@@ -154,6 +154,23 @@ export interface RulesDef {
   pickReach: number;
   /** How fast everything falls (m/s²): physics uses it, and so does anyone aiming a throw. */
   gravity: number;
+  /** What the wonders' hearts do beyond their own rows (types/defs/hearts.ts). */
+  hearts: {
+    /** Hearts within `near` metres of each other: each reaches this share further for every other, and thieves come for them that much oftener (`lure`). */
+    chorus: { near: number; reach: number; lure: number; word: string };
+    /** Where the land of a warm heart and of a cold one cross: bolts a minute at the worst, on the highest thing within `seek` metres; none where they barely touch (`least`). */
+    storm: { bolts: number; seek: number; least: number; reach: number };
+    /** Wild growth where hearts drive it: spots tried a second for each step of `grow` past 1, within `reach` metres of a traveller, never within `clear` of anything. */
+    creep: { tries: number; reach: number; clear: number };
+    /** Seconds before and after a knock that a blow still counts as on it. */
+    beat: { early: number; late: number };
+    /** Sound carrying less than this share is no sound at all. */
+    silent: number;
+    /** Weight below this: walled-in things leap for it, and no load is too much. */
+    light: number;
+    /** Fire this fierce shrugs off rain and damp. */
+    fierce: number;
+  };
   /**
    * Water stirred by bodies and blows. `fall`: slowest drop (m/s) through the surface that splashes; `wade`: slowest
    * walk or swim (m/s) that leaves a ring each `step` metres it moves; `full`: the energy (joules, ½·mass·speed²) of the

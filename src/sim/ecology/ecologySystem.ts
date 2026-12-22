@@ -97,6 +97,9 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
     if (players.some((p) => Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) < own)) continue;
     if (!isFollower(ctx.content, e) && getAway(ctx, e)) continue;
     e.dead = true;
+    // What it carried stays where it was last seen, never gone with it.
+    const load = state.entities.get(e.actor?.holding ?? -1);
+    if (load?.heldBy === e.id) load.heldBy = null;
     // A wild beast that wanders off is still out there: it goes back into its stretch's count, not out of the world.
     if (e.actor && !e.npc && isHerd(ctx, e.def)) herdTake(ctx, e.def, e.pos.x, e.pos.y, -1);
   }
@@ -175,8 +178,17 @@ function changeOverTime(ctx: SimContext): void {
   if (state.later.size === 0) return;
   const retry = state.tick + 60 * TICK_RATE;
   let done = 0;
+  const grows = !!state.hearts?.length && state.hearts.some((h) => !h.lost && !!thingDef(ctx.content, h.thing).heart?.grow);
+  const turn = (state.tick / 20) % 10;
   for (const [key, at] of state.later) {
-    if (at > state.tick) continue;
+    if (at > state.tick) {
+      // Every so often a growing thing in a quickened land is brought on by the time it gained.
+      if (!grows || Math.abs(key) % 10 !== turn) continue;
+      const p = unpackKey(key);
+      const k = heartPull(state, ctx.content, p.x, p.y, (d) => d.grow);
+      if (k > 1) state.later.set(key, Math.round(at - 200 * (k - 1)));
+      continue;
+    }
     const { x, y } = unpackKey(key);
     if (!tiles.peekChunk(Math.floor(x / CHUNK_SIZE), Math.floor(y / CHUNK_SIZE))) continue;
     const later = tiles.info(x, y).later;

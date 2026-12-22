@@ -70,6 +70,29 @@ export const LOOKS: Record<ArtId, ArtDef> = {
     build: { tall: [0.9, 1.1], wide: [0.85, 1.15] },
     vary: 0.12,
   },
+  // Fired clay over a fire: a blunt heavy dog, black where it is baked, glowing where it is cracked.
+  kilnHound: {
+    ppm: 18,
+    parts: fourLegs({
+      back: 0.66, body: v(0.42, 0.2, 0.19), leg: 0.075, legAt: 0.27, legApart: 0.12, swing: 26,
+      neck: 0.2, neckTilt: 44, neckThick: 0.16, head: v(0.17, 0.15, 0.15), muzzle: 0.12, muzzleThick: 0.09,
+      ears: v(0.04, 0.05, 0.03), tail: v(0.05, 0.2, 0.05), tailDroop: 80, eyeSize: 0.03, foot: 'legs',
+    }),
+    colors: {
+      coat: ['#6a3828', '#7a4432', '#5a3024'],
+      back: ['#2c1c1a', '#38241e'],
+      belly: ['#ff8a2a', '#f06a18'],
+      legs: ['#5a3024', '#4a2820'],
+      tail: ['#ff7a1e'],
+      muzzle: ['#4a2820'],
+      nose: ['#ffb040'],
+      eye: ['#ffe27a'],
+    },
+    gait: { stride: 1.4, bounce: 0.02, sway: 2 },
+    attack: { lean: 10, lunge: 0.28 },
+    build: { tall: [0.92, 1.1], wide: [0.95, 1.2] },
+    vary: 0.1,
+  },
   deer: {
     ppm: 18,
     parts: [...fourLegs(DEER), ...antlers(v(headOf(DEER)[0] - 0.02, headOf(DEER)[1] + 0.06, 0), 0.32)],

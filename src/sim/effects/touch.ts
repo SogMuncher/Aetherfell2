@@ -67,5 +67,6 @@ function amount(ctx: SimContext, e: Entity, spot: { x: number; y: number; z: num
     return e.z < surf + 0.2 ? surf - tiles.ground(e.pos.x, e.pos.y) : 0;
   }
   if (!spot) return 0;
-  return matter.get(row.from, spot.x, spot.y, spot.z);
+  const has = matter.get(row.from, spot.x, spot.y, spot.z);
+  return row.from === 'fire' ? Math.max(has, matter.info(spot.x, spot.y, spot.z)?.hot ?? 0) : has;
 }
