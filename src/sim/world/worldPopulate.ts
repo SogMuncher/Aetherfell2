@@ -199,6 +199,7 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
   loc.landmarks ??= landmarks;
   // Only those whose home is in `here` take a turn of the tick's share (the rest of a vast place's folk cost nothing).
   const hearth = below ? def.under?.folk?.hearth : undefined;
+  const beds = below ? def.under?.folk?.beds : undefined;
   for (const [idx, st] of seatsOf(ctx, site, below).entries()) {
     if (!here(st.h.geometry.home.x, st.h.geometry.home.y)) continue;
     if (!mine()) {
@@ -207,6 +208,7 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
     }
     settle(ctx, loc, site, st.role, st.h, idx);
     if (hearth) place(ctx, hearth, st.h.geometry.out.x + 0.5, st.h.geometry.out.y + 0.5, { site: loc.id });
+    if (beds) sowBeds(ctx, beds, st.h.geometry.out.x, st.h.geometry.out.y);
     made++;
   }
   return done();
@@ -253,6 +255,31 @@ export function fieldsNow(ctx: SimContext, loc: Location): void {
       const inf = content.tiles[crop];
       if (hash3(x, y, 91, state.seed) >= ripe) tiles.setKind(x, y, (tiles.heat(x, y) > (content.tiles[green]?.later?.air?.above ?? 0) ? green : (inf?.sown ?? crop)) as 0);
       else state.later.set(packKey(x, y), state.tick);
+    }
+}
+
+/** A dweller's beds of crop by the door below, laid on open bare floor (some already ripe); kept beds count, so a second visit lays none. */
+function sowBeds(ctx: SimContext, beds: { crop: string; reach: number; count: number }, ox: number, oy: number): void {
+  const { tiles, content, state } = ctx;
+  const crop = tileCode(beds.crop);
+  const bare = content.tiles[crop]?.sown ?? crop;
+  const R = Math.ceil(beds.reach);
+  let n = 0;
+  for (let j = -R; j <= R && n < beds.count; j++)
+    for (let i = -R; i <= R && n < beds.count; i++) {
+      const x = Math.floor(ox) + i;
+      const y = Math.floor(oy) + j;
+      const d = Math.hypot(i, j);
+      if (d < 1.5 || d > beds.reach) continue;
+      const inf = tiles.info(x + 0.5, y + 0.5);
+      if (inf.sown !== undefined) {
+        n++;
+        continue;
+      }
+      if (inf.solid || inf.shape !== 'floor' || inf.level || inf.made || inf.lock || inf.linked || hash3(x, y, 77, state.seed) > 0.45) continue;
+      if (ctx.matter.cellAt(x + 0.5, y + 0.5, tiles.ground(x + 0.5, y + 0.5) + 0.2)) continue;
+      tiles.setKind(x, y, (hash3(x, y, 78, state.seed) < 0.7 ? crop : bare) as 0);
+      n++;
     }
 }
 

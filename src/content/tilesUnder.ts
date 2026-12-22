@@ -7,6 +7,9 @@ import type { TileEntry } from './tiles';
  * burns and breaks like any wall above.
  */
 export const UNDER_TILES: Record<string, TileEntry> = {
+  // Dwellers' fungus beds by their doors below: caps come up in the dark, cut with a blade to food and the bare bed, which comes up again.
+  caveBed: { made: true, durability: 14, breaksInto: 'mud', name: 'fungus bed', floor: 'mud', material: 'earth', moss: 0.8, sown: 'caveBed', later: { into: 'caveCaps', minutes: [40, 80] } },
+  caveCaps: { made: true, durability: 4, breaksInto: 'caveBed', yield: { loot: 'yield.caps', tool: 'cut', skill: 'labour', without: 0.3 }, name: 'cave caps', floor: 'mud', material: 'grass', shape: 'billboard', sprite: 'mushrooms', moss: 0.8, height: 0.3, flammability: 0.05, fuel: 20, burnsInto: 'caveBed', sown: 'caveBed' },
   cryptWall: { name: 'tomb masonry', floor: 'cryptStone', wall: 'cryptStone', material: 'stone', shape: 'block', solid: true, height: 30, far: [70, 66, 62], moss: 0.2 },
   cryptFloor: { name: 'worn grave slabs', floor: 'cryptFloor', material: 'stone', far: [74, 70, 66], moss: 0.15 },
   mineRock: { name: 'hewn rock', floor: 'mineRock', wall: 'mineRock', material: 'stone', shape: 'block', solid: true, height: 30, far: [64, 54, 46] },

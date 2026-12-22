@@ -22,4 +22,5 @@ export const TILE_LEDGER: readonly string[] = [
   'hullTar', 'sailRed', 'sailStripe', 'sailBlue', 'sinkhole', 'fissure', 'grave',
   'furrow', 'sprouts', 'wheat', 'stubble', 'reaped',
   'sealedGate', 'hiddenRock', 'hiddenTomb', 'hiddenVault',
+  'caveBed', 'caveCaps',
 ];

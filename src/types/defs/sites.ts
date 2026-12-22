@@ -243,7 +243,7 @@ export interface SiteDef {
    * of the place's own, clear height at the rim and the middle. `ruin`: the place's own buildings stand in it, this far fallen (0..1).
    * `folk`: those who live in the fallen houses, `share` of them lived in, by `roles` in turn, each with a `hearth` at the door.
    */
-  under?: { hall: number; reach: number; density: number; cavern?: { size: number; height: readonly [number, number] }; ruin?: number; folk?: { roles: RoleId[]; share: number; hearth?: ThingId } };
+  under?: { hall: number; reach: number; density: number; cavern?: { size: number; height: readonly [number, number] }; ruin?: number; folk?: { roles: RoleId[]; share: number; hearth?: ThingId; beds?: { crop: string; reach: number; count: number } } };
 }
 
 /** A village's worked fields: `count` plots ([low, high]) of `size` metres ([short, long] side), `ring` metres out from the middle, rows of `crop` with `between` (a furrow to walk) between them. */

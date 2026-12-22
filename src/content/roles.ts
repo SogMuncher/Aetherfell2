@@ -57,12 +57,14 @@ export const ROLES: Record<RoleId, RoleDef> = {
   scavenger: {
     greeting: ' Keep your light low. Things down here come to it.',
     about: 'I live in what fell. Whatever the dark leaves lying about, I find first.',
-    routine: { morning: ['edge', 'square'], afternoon: ['square', 'edge'], evening: ['square', 'home'] },
+    routine: { morning: ['home', 'edge', 'square'], afternoon: ['square', 'edge'], evening: ['home'] },
     stock: [
       { id: 'ratMeat', count: 3 },
       { id: 'torch', count: 2 },
       { id: 'bandage', count: 2 },
     ],
+    yields: [{ id: 'caveCaps', count: 3 }],
+    tools: ['knife'],
     trade: { favours: ['food', 'material'] },
     dress: { features: ['cape'], without: ['hat'], colors: { tunic: ['#4a4438', '#3a3a34', '#5a4e3e'], cape: ['#3e3a32', '#4e463a'] } },
   },
