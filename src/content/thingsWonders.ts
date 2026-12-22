@@ -138,7 +138,7 @@ export const WONDER_ART: Record<ArtId, ArtDef> = {
       { shape: 'drum', align: true, size: [0.24, 0.07, 0], color: 'iron', surface: 'metal' },
       { shape: 'ball', align: true, size: [0.23, 0.33, 0.23], raise: 0.12, color: 'halo', surface: 'glow' },
       { shape: 'ball', align: true, size: [0.15, 0.22, 0.24], raise: 0.22, color: 'light', surface: 'glow' },
-      { shape: 'drum', align: true, count: 5, spread: 0.25, size: [0.028, 0.74, 0], raise: 0.05, color: 'iron', surface: 'metal' },
+      { shape: 'drum', align: true, count: 5, spread: 0.25, size: [0.028, 0.38, 0], raise: 0.05, color: 'iron', surface: 'metal' },
       { shape: 'cone', align: true, size: [0.26, 0.16, 0], raise: 0.78, color: 'iron', surface: 'metal' },
     ],
   },
