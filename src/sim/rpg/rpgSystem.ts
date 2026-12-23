@@ -1,3 +1,4 @@
+import { strayed } from '../recall';
 import type { Entity, ItemDef, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
 import { hangRope } from './ropes';
 import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
@@ -234,17 +235,6 @@ function stow(ctx: SimContext, e: Entity, s: { entity: number; item: ItemId; put
   if (room && !s.put) noteTheft(ctx, e, t);
   if (room && !s.put) tookFrom(ctx, e, t, s.item, n);
   if (room?.spent && kept.length === 0) t.dead = true;
-}
-
-/** Travellers too far from `e` to be carried along with it. */
-function strayed(ctx: SimContext, e: Entity): string[] {
-  const gather = ctx.content.realms[ctx.state.realm]?.gather ?? 8;
-  const out: string[] = [];
-  for (const id of Object.values(ctx.state.players)) {
-    const p = ctx.state.entities.get(id);
-    if (p?.player && p !== e && Math.hypot(p.pos.x - e.pos.x, p.pos.y - e.pos.y) > gather) out.push(p.player.name);
-  }
-  return out;
 }
 
 /** What one is doing while this item channels: 'eating', 'drinking', else 'reading' (rules.items.doing). */

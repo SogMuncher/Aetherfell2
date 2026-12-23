@@ -11,6 +11,7 @@ import { Viewport } from './viewport';
 import { LEVEL_CELL, TerrainLod } from './raycaster/terrainLod';
 import { farColours } from './raycaster/lodLooks';
 import { project } from './raycaster/camera';
+import { camBasis } from './gpu/glUtil';
 import { MiniMap, type MiniLabel } from './miniMap';
 import type { Camera, Projection } from './raycaster/camera';
 import { SpriteRenderer } from './entities/spriteRenderer';
@@ -36,7 +37,6 @@ import { AirWarps } from './vfx/airWarps';
 import { LIGHT_DEFAULT, type LightQuality } from './gpu/gpuLight';
 import { POST_FX_DEFAULT, type PostFx } from './gpu/gpuPost';
 import { breathe } from './vfx/breath';
-
 
 export interface FrameInput {
   state: SimState;
@@ -283,6 +283,7 @@ export class Renderer {
     const mx = me ? lerp(me.prev.x, me.pos.x, f.selfAlpha ?? f.alpha) : cx;
     const my = me ? lerp(me.prev.y, me.pos.y, f.selfAlpha ?? f.alpha) : cy;
     const miniMap = this.miniMap.step(f.dt, state, me, mx, my, me ? lerp(me.prevZ, me.z, f.selfAlpha ?? f.alpha) : cz, tiles.ground(mx, my));
+    this.miniMap.aim(miniMap, cam, camBasis(cam.yaw, cam.pitch, this.options.fovDegrees, 1).fwd);
     const feel = this.feel.step(f.dt, state, tiles, env, me ?? undefined);
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.options.fovDegrees,

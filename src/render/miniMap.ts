@@ -1,13 +1,21 @@
 // The map's miniature as each frame draws it: how far it has opened, the spot it stands on (where you opened it), its marks.
 import type { Entity, MiniMapDef, SimState } from '../types';
 import { CONTENT } from '../content';
+import { heartDef, heartsAt, reachOf } from '../sim/hearts';
+import { HOME } from '../sim/recall';
 
-/** A mark on the miniature: a place found (0) or not yet found (1), a friend (2); its world spot and the name over it ('' none). */
+/** A place found (0) or not yet found (1), a friend (2), a beam to go by (4); 3 is the arrow you are (gpuMiniMapShader). */
+export type MiniKind = 0 | 1 | 2 | 4;
+
+/** A mark on the miniature: its world spot and the name over it ('' none). */
 export interface MiniMark {
   x: number;
   y: number;
-  kind: 0 | 1 | 2;
+  kind: MiniKind;
   name: string;
+  /** A beam to go by: what picking it presses (`InputSnapshot.mapGo`), and how brightly it stands. */
+  go?: number;
+  bright?: number;
 }
 
 /** A name over a mark, where it lands on the screen (0..1 across and down) and how strongly it shows. */
@@ -15,7 +23,7 @@ export interface MiniLabel {
   text: string;
   x: number;
   y: number;
-  kind: 0 | 1 | 2;
+  kind: MiniKind;
   alpha: number;
 }
 
@@ -62,7 +70,13 @@ interface Anchor {
   realm: string;
 }
 
+/** How far off the line of sight (radians) a beam is still the one you look at, and the light of one: out of reach, in reach, looked at. */
+const AIM = 0.09;
+const BEAM = { dead: 0.25, live: 1.2, aimed: 2.4 };
+
 export class MiniMap {
+  /** The beam you are looking at (`MiniMark.go`), or null. */
+  aimed: number | null = null;
   /** Wanted open (the M key); the miniature grows or sinks toward it. */
   open = false;
   /** Set when it folded away by itself (you walked off or changed realm): the map key's state should follow. */
@@ -114,10 +128,53 @@ export class MiniMap {
     return o;
   }
 
+  /** Which beam a look from `eye` along `fwd` rests on: the one passing nearest the line of sight, which then stands brighter. */
+  aim(f: MiniMapFrame | null, eye: { x: number; y: number; z: number }, fwd: readonly [number, number, number]): void {
+    this.aimed = null;
+    if (!f) return;
+    const d = CONTENT.miniMap;
+    let best: MiniMark | undefined;
+    let off = AIM;
+    for (const m of f.marks) {
+      if (m.go === undefined) continue;
+      const k = d.radius / d.reach;
+      const x = f.x + (m.x - f.x) * k - eye.x;
+      const y = f.y + (m.y - f.y) * k - eye.y;
+      for (let i = 0; i <= 8; i++) {
+        const z = f.base + (d.marks.beamHeight + d.marks.orb * 3) * f.shown * (i / 8) - eye.z;
+        const a = Math.acos(Math.max(-1, Math.min(1, (x * fwd[0] + y * fwd[1] + z * fwd[2]) / Math.max(0.01, Math.hypot(x, y, z)))));
+        if (a < off) (off = a), (best = m);
+      }
+    }
+    if (!best) return;
+    this.aimed = best.go ?? null;
+    best.bright = Math.max(best.bright ?? 0, (best.bright ?? 0) < 1 ? BEAM.dead * 2 : BEAM.aimed);
+  }
+
+  /** The beams a lamp raises: its own, and where it last called you from; past the rim they stand on it, toward where they are. */
+  private beams(state: SimState, me: Entity, x: number, y: number, d: MiniMapDef): void {
+    if (CONTENT.realms[state.realm]?.ground !== 'surface') return;
+    const mine = heartsAt(state, CONTENT, me.pos.x, me.pos.y);
+    (state.hearts ?? []).forEach((h, i) => {
+      const says = heartDef(CONTENT, h)?.recall;
+      if (!says || !h.away || reachOf(CONTENT, h) <= 0) return;
+      const live = mine.includes(h);
+      const beam = (to: { x: number; y: number }, back: 0 | 1): void => {
+        const [dx, dy] = [to.x - x, to.y - y];
+        const k = Math.hypot(dx, dy);
+        const s = k > d.reach * 0.96 ? (d.reach * 0.96) / k : 1;
+        this.marks.push({ x: x + dx * s, y: y + dy * s, kind: 4, name: live ? (back ? says.back : says.home) : says.dead, go: i * 2 + back, bright: live ? BEAM.live : BEAM.dead });
+      };
+      if (Math.hypot(h.x - me.pos.x, h.y - me.pos.y) > HOME) beam(h, 0);
+      if (h.back) beam(h.back, 1);
+    });
+  }
+
   /** Nearest places first (names on the nearest found ones), then friends; a friend past the rim stands on it, toward them. */
   private collect(state: SimState, me: Entity, x: number, y: number, d: MiniMapDef): void {
     const m = this.marks;
     m.length = 0;
+    this.beams(state, me, x, y, d);
     const near = state.locations
       .map((l) => ({ l, k: Math.hypot(l.pos.x - x, l.pos.y - y) }))
       .filter(({ k }) => k <= d.reach)

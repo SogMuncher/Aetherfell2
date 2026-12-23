@@ -248,6 +248,7 @@ export class InputSystem {
       craft: this.craft,
       click: this.latched.attack,
       turnPiece: this.latched.turnPiece,
+      mapGo: null,
     };
     this.latched = { interact: false, grab: false, cast: false, jump: false, throwHeld: false, sheathe: false, rest: false, attack: false, block: false, turnPiece: false };
     if (still) {

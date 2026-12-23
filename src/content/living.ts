@@ -282,9 +282,4 @@ export const HABITATS: HabitatDef[] = [
   { realm: 'underworld', thing: 'paleHunter', tiles: [T('caveFloor'), T('mud'), T('cryptFloor'), T('flagstone'), T('gravel')], day: 1, night: 1, group: [1, 2], nightGroup: [1, 2], clear: 40, deep: 0.6 },
   { realm: 'underworld', thing: 'bat', tiles: [T('caveFloor'), T('mud'), T('gravel'), T('flagstone')], day: 6, night: 6, group: [3, 6], nightGroup: [3, 6] },
   { realm: 'underworld', thing: 'caveRat', tiles: [T('flagstone'), T('cryptFloor'), T('gravel'), T('tiledFloor'), T('caveFloor')], day: 3, night: 3, group: [1, 3], nightGroup: [1, 3] },
-  // Up under the sky the blind hunters walk only where a wonder lets them: by night in the cold land of the beating heart, and wherever the great lamp has been taken out of the hills.
-  { thing: 'paleHunter', tiles: [Tile.Grass, Tile.Snow, Tile.Brush, Tile.Ash, T('gravel')], day: 0, night: 2, group: [0, 0], nightGroup: [1, 2], clear: 60, held: { by: 'titanHeart' } },
-  { thing: 'paleHunter', tiles: [Tile.Grass, Tile.Snow, Tile.Brush, Tile.Ash, T('gravel')], day: 0, night: 2, group: [0, 0], nightGroup: [1, 3], clear: 60, held: { by: 'lampHeart', taken: true } },
-  // The kiln's dogs find their fire wherever it is taken, and come to it out of the dark.
-  { thing: 'kilnHound', tiles: [Tile.Grass, Tile.Snow, Tile.Brush, Tile.Ash, T('gravel')], day: 0, night: 1.5, group: [0, 0], nightGroup: [1, 2], clear: 40, held: { by: 'kilnHeart' } },
 ];

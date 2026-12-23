@@ -89,8 +89,11 @@ export interface EventPuffDef {
   speed?: number;
   /** Share of events that puff (many tiles thawing at once need not all drip). */
   chance?: number;
+  /** In the light of the thing the event names (a heart's own glow). */
+  lit?: boolean;
+  /** Only for these acts of an event that has several. */
+  acts?: readonly string[];
 }
-
 
 /** How your own view moves in first person (content/viewFeel.ts): shake and flinch from blows and landings. */
 export interface ViewFeelDef {

@@ -6,7 +6,6 @@ import { settleFilms } from './films';
 import { usePortal, walkWays } from './portal';
 import { openWater, splash } from '../splash';
 import { lieDown } from '../rest';
-import { heartPull } from '../hearts';
 
 const HEAT: readonly Effect[] = [{ type: 'heat', amount: 1 }];
 
@@ -58,9 +57,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
     }
     const oil = matter.get('oil', x, y, z);
     const wet = matter.wetness(x, y, z);
-    const spot = state.hearts?.length ? matter.place(x, y, z) : null;
-    const fury = spot ? heartPull(state, content, spot.x, spot.y, (d) => d.blaze) : 1;
-    if (wet > 170 && fury < content.rules.hearts.fierce && rng.chance(0.08) && oil === 0) {
+    if (wet > 170 && rng.chance(0.08) && oil === 0) {
       matter.set('fire', x, y, z, 0);
       ctx.emit({ type: 'doused', x, y, z });
       continue;
@@ -70,7 +67,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
     const beat = (step + key) % rule.beat === 0;
     if (oil > 0) {
       if (beat) matter.set('oil', x, y, z, oil - 12);
-    } else if (fury <= 1 || rng.chance(1 / fury)) matter.set('fuel', x, y, z, matter.get('fuel', x, y, z) - 1);
+    } else matter.set('fuel', x, y, z, matter.get('fuel', x, y, z) - 1);
     if (beat) matter.set('fire', x, y, z, Math.min(255, fire + (oil > 0 ? 24 : 12)));
     if (matter.get('fuel', x, y, z) <= 0 && matter.get('oil', x, y, z) <= 0) {
       matter.set('fire', x, y, z, 0);
@@ -110,7 +107,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       const flat = Math.hypot(dx, dy);
       const along = flat > 0 ? (dx * wux + dy * wuy) / flat : 0;
       const windF = Math.max(0.12, 1 + along * windSpeed * 0.28);
-      const p = (n.flammability * (SURFACES[n.floor]?.turn ? tinder : 1) + (nOil > 0 ? 0.9 : 0)) * rule.spread * heat * windF * w * fury;
+      const p = (n.flammability * (SURFACES[n.floor]?.turn ? tinder : 1) + (nOil > 0 ? 0.9 : 0)) * rule.spread * heat * windF * w;
       if (rng.chance(p)) heatSpot(nx, ny, nz, state.lit?.get(key));
     });
     // Strong wind lifts burning motes far ahead of the fire front.

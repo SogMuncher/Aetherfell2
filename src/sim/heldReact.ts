@@ -2,20 +2,15 @@
 import type { Effect, Entity, ItemId, SimContext } from '../types';
 import { GROUND_Z, TICK_RATE } from '../types';
 import { itemDef, rainAt, withWear } from '../content';
-import { heartPull } from './hearts';
-
-/** How fiercely fire takes where this body is (HeartDef.blaze). */
-const furyAt = (ctx: SimContext, e: Entity): number => heartPull(ctx.state, ctx.content, e.pos.x, e.pos.y, (d) => d.blaze);
 
 /** Water, cold and heat reaching the held item: an effect in `quench.by` as strong as `quench.soak` always puts it out (weaker may), any heat kindles it. */
 export function heldMeets(ctx: SimContext, e: Entity, effects: readonly Effect[], scale: number): void {
   const a = e.actor;
   const def = a?.weapon ? itemDef(ctx.content, a.weapon) : undefined;
   if (!a || !def) return;
-  const fierce = furyAt(ctx, e) >= ctx.content.rules.hearts.fierce;
   for (const eff of effects) {
     let into: ItemId | undefined;
-    if (!fierce && (eff.type === 'soak' || eff.type === 'chill') && def.quench?.by.includes(eff.type) && ctx.rng.chance((eff.amount * scale) / def.quench.soak)) into = def.quench.into;
+    if ((eff.type === 'soak' || eff.type === 'chill') && def.quench?.by.includes(eff.type) && ctx.rng.chance((eff.amount * scale) / def.quench.soak)) into = def.quench.into;
     else if (eff.type === 'heat' && def.kindle) into = def.kindle;
     if (!into) continue;
     a.weapon = withWear(ctx.content, into, def.wear ?? def.durability ?? 1);
@@ -37,7 +32,7 @@ export function burnHeld(ctx: SimContext): void {
     const w = a?.weapon;
     const def = w && !e.dead ? itemDef(content, w) : undefined;
     if (!a || !w || !def?.burns) continue;
-    const every = Math.max(1, Math.round((def.burns.secs * TICK_RATE * Math.max(1, furyAt(ctx, e))) / (def.durability ?? 1)));
+    const every = Math.max(1, Math.round((def.burns.secs * TICK_RATE) / (def.durability ?? 1)));
     if ((state.tick + e.id) % every !== 0) continue;
     const left = (def.wear ?? def.durability ?? 1) - 1;
     a.weapon = left > 0 ? withWear(content, w, left) : def.burns.into;
@@ -73,9 +68,9 @@ function burnLying(ctx: SimContext, e: Entity): void {
   const inf = matter.info(at.x, at.y, at.z);
   const under = !cell && e.z > ctx.tiles.ground(e.pos.x, e.pos.y) + 0.5 ? undefined : inf;
   const rain = state.volume.openSky(e.pos.x, e.pos.y, e.z + 1) ? rainAt(content.sky, state.weather, e.pos.x, e.pos.y, e.z) : 0;
-  if (def.quench && (under?.liquid || (rain >= 0.3 && furyAt(ctx, e) < content.rules.hearts.fierce))) return out(withWear(content, def.quench.into, def.wear ?? def.durability ?? 1));
+  if (def.quench && (under?.liquid || (rain >= 0.3))) return out(withWear(content, def.quench.into, def.wear ?? def.durability ?? 1));
   const left = (def.wear ?? def.durability ?? 1) - Math.max(1, Math.round((def.durability ?? 1) / def.burns.lying));
   if (left <= 0) return out(def.burns.into);
   e.item = { id: withWear(content, e.item.id, left), count: 1 };
-  if (under && ctx.rng.chance(under.flammability ** 2 * furyAt(ctx, e))) state.queues.effects.push({ target: cell ? { kind: 'cell', ...at } : { kind: 'tile', x: at.x, y: at.y }, effects: [{ type: 'heat', amount: 1 }], source: null, from: null, ...(e.litBy !== undefined ? { lit: e.litBy } : {}) });
+  if (under && ctx.rng.chance(under.flammability ** 2)) state.queues.effects.push({ target: cell ? { kind: 'cell', ...at } : { kind: 'tile', x: at.x, y: at.y }, effects: [{ type: 'heat', amount: 1 }], source: null, from: null, ...(e.litBy !== undefined ? { lit: e.litBy } : {}) });
 }

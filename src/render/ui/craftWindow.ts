@@ -1,8 +1,9 @@
 // The making window (K): recipes you know in dropdown groups, what each needs against what you carry, and the work under way
-import { landWork } from '../../sim/hearts';
 import type { SimState } from '../../types';
 import type { CraftGroupDef, CraftMakes, Entity, ItemStack, RecipeDef } from '../../types';
 import { bagOf } from '../../types';
+import { takeCount } from '../../content/crafting';
+import { giftAt, thriftOf } from '../../sim/hearts';
 import { CONTENT, aName, craftProblem, dialsOf, halfKnown, haveFor, itemDef, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
 import { makeMovable } from './movable';
 import { el, esc } from './pieces';
@@ -85,6 +86,11 @@ export class CraftWindow {
     makeMovable(this.el, 'craftbook', true);
   }
 
+  /** The share of its materials a recipe takes where they stand. */
+  private share(e: Entity, id: string): number {
+    return this.state ? thriftOf(this.state, CONTENT, e, id) : 1;
+  }
+
   private groupName(i: number): string {
     return CONTENT.craftGroups[i]?.name ?? 'Other';
   }
@@ -112,14 +118,14 @@ export class CraftWindow {
     const wr = wp?.recipe;
     const pct = wp ? Math.min(99, Math.floor(100 * wp.share)) : -1;
     // The share done is left out: rebuilding the window at every percent swallowed clicks and hover. It is written in place below.
-    const key = `${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${JSON.stringify(cart)}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${wp?.away ?? ''}|${JSON.stringify(this.want)}|${half.join(',')}|${Math.floor(((sh.watched ?? {})[this.pick] ?? 0) / 2)}|${this.near.map((o) => `${o.id}:${Math.round(o.hp)}`).join(',')}`;
+    const key = `${this.state && giftAt(this.state, CONTENT, e.pos.x, e.pos.y, 'thrift') ? 'thrift' : ''}|${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${JSON.stringify(cart)}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${wp?.away ?? ''}|${JSON.stringify(this.want)}|${half.join(',')}|${Math.floor(((sh.watched ?? {})[this.pick] ?? 0) / 2)}|${this.near.map((o) => `${o.id}:${Math.round(o.hp)}`).join(',')}`;
     if (key === this.key) {
       if (this.pct && this.pct.textContent !== `${pct}%`) this.pct.textContent = `${pct}%`;
       return;
     }
     this.key = key;
     // What you could make right now comes first and stands out; the rest keep the order they were learned in.
-    const ready = new Set(known.filter((id) => craftProblem(CONTENT, e, id, cart) === null));
+    const ready = new Set(known.filter((id) => craftProblem(CONTENT, e, id, cart, this.share(e, id)) === null));
     const groups: string[][] = [];
     for (const id of [...known.filter((id) => ready.has(id)), ...known.filter((id) => !ready.has(id)), ...half]) {
       if (CONTENT.recipes[id]) (groups[groupOf(id)] ??= []).push(id);
@@ -144,20 +150,22 @@ export class CraftWindow {
     const learning = !!r && !known.includes(this.pick);
     if (r && learning) detail = halfHtml(e, this.pick, r, cart);
     else if (r) {
+      const share = this.share(e, this.pick);
       const needs = r.takes
         .map((t) => {
           const all = haveFor(CONTENT, e, t, cart);
           const inCart = all - haveFor(CONTENT, e, t);
-          return `<div${all < t.count ? ' class="short"' : ''}>· ${t.count} ${esc(takeName(CONTENT, t))} <small>(you have ${all}${inCart ? `, ${inCart} in the ${esc(cartName)}` : ''})</small></div>`;
+          const n = takeCount(t, share);
+          return `<div${all < n ? ' class="short"' : ''}>· ${n}${n < t.count ? ` <s>${t.count}</s>` : ''} ${esc(takeName(CONTENT, t))} <small>(you have ${all}${inCart ? `, ${inCart} in the ${esc(cartName)}` : ''})</small></div>`;
         })
         .join('');
       const extra = [r.tool ? `a tool to ${r.tool} with` : '', r.heat ? 'a fire close by' : '', recipeAt(CONTENT, r, e) ? aName(Object.values(CONTENT.things).find((d) => d.workplace === recipeAt(CONTENT, r, e))?.name ?? 'workplace') : ''].filter(Boolean).join(', ');
-      const why = craftProblem(CONTENT, e, this.pick, cart);
-      detail = `<div class="spellname">${esc(r.name)}</div>${needs}
+      const why = craftProblem(CONTENT, e, this.pick, cart, share);
+      detail = `<div class="spellname">${esc(r.name)}</div>${needs}${share < 1 ? '<div class="up"><small>The ember under this place makes it with less.</small></div>' : ''}
         ${extra ? `<div>Needs ${esc(extra)}.</div>` : ''}
         ${where(r) ? `<div><small>${esc(where(r))}</small></div>` : ''}
         <div>${esc(r.skill)} · about ${Math.round(workTicks(CONTENT, r, e, 1, this.want))} s at your hands</div>
-        ${forecastHtml(e, r, this.near, cart, this.want, this.state ? landWork(this.state, CONTENT, e.pos.x, e.pos.y, recipeAt(CONTENT, r, e)) : 0)}${shardsHtml(e, r, this.want)}
+        ${forecastHtml(e, r, this.near, cart, this.want, share)}${shardsHtml(e, r, this.want)}
         ${dials.length ? `<div>Made as you choose:</div>${dials.map((d) => `<label class="dial"><small>${esc(d.id.replace(/([A-Z])/g, ' $1').toLowerCase())}</small><select data-d="${esc(d.id)}">${['', ...d.options].map((o) => `<option value="${esc(o)}"${(this.want[d.id] ?? '') === o ? ' selected' : ''}>${esc(o || 'any')}</option>`).join('')}</select></label>`).join('')}` : ''}
         ${why ? `<div class="problem">${esc(why)}</div>` : ''}`;
     }

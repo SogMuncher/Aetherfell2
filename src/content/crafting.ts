@@ -79,8 +79,11 @@ export function haveFor(c: Content, e: Entity, take: RecipeTake, cart: readonly 
   return [...bagOf(e), ...cart].reduce((n, s) => n + (fits(c, take, s.id) ? s.count : 0), 0);
 }
 
+/** How many of an input a recipe needs where work takes only this share of it (a heart's thrift): never less than one. */
+export const takeCount = (t: RecipeTake, share = 1): number => Math.max(1, Math.ceil(t.count * share));
+
 /** Why this person cannot start the recipe now (heat is the sim's to judge), or null. Inputs may come from the cart they pull. */
-export function craftProblem(c: Content, e: Entity, id: string, cart: readonly ItemStack[] = []): string | null {
+export function craftProblem(c: Content, e: Entity, id: string, cart: readonly ItemStack[] = [], share = 1): string | null {
   const r = c.recipes[id];
   const sh = e.actor?.sheet;
   if (!r || !sh) return 'You do not know how.';
@@ -93,8 +96,8 @@ export function craftProblem(c: Content, e: Entity, id: string, cart: readonly I
     const plan = enchantPlan(c, e);
     if (typeof plan === 'string') return plan;
   }
-  const short = r.takes.find((t) => haveFor(c, e, t, cart) < t.count);
-  return short ? `You need ${short.count} ${takeName(c, short)}.` : null;
+  const short = r.takes.find((t) => haveFor(c, e, t, cart) < takeCount(t, share));
+  return short ? `You need ${takeCount(short, share)} ${takeName(c, short)}.` : null;
 }
 
 /** The free-making cheat: no inputs, tool, skill, knowing, fire or workplace (mending and enchanting still need theirs). */
@@ -232,11 +235,11 @@ export const shortOf = (c: Content, stack: readonly ItemStack[], r: RecipeDef): 
  * Takes a recipe's inputs out of `stack`, then out of `more` for what it lacks (check `shortOf`/`craftProblem` first), and returns what it took.
  * Graded work takes the best of what fits first; other work the poorest, keeping good stuff for where it counts.
  */
-export function takeInputs(c: Content, stack: ItemStack[], r: RecipeDef, more: ItemStack[] = []): ItemStack[] {
+export function takeInputs(c: Content, stack: ItemStack[], r: RecipeDef, more: ItemStack[] = [], share = 1): ItemStack[] {
   const taken: ItemStack[] = [];
   const way = r.grade ? -1 : 1;
   for (const t of r.takes) {
-    let left = t.count;
+    let left = takeCount(t, share);
     for (const from of [stack, more]) {
       for (const s of from.filter((x) => fits(c, t, x.id)).sort((a, b) => way * (gradeOf(c, a.id) - gradeOf(c, b.id)))) {
         if (left <= 0) break;
@@ -251,8 +254,8 @@ export function takeInputs(c: Content, stack: ItemStack[], r: RecipeDef, more: I
 }
 
 /** What a recipe would take from these stacks, leaving them as they are. */
-export const wouldTake = (c: Content, stack: readonly ItemStack[], r: RecipeDef, more: readonly ItemStack[] = []): ItemStack[] =>
-  takeInputs(c, stack.map((s) => ({ ...s })), r, more.map((s) => ({ ...s })));
+export const wouldTake = (c: Content, stack: readonly ItemStack[], r: RecipeDef, more: readonly ItemStack[] = [], share = 1): ItemStack[] =>
+  takeInputs(c, stack.map((s) => ({ ...s })), r, more.map((s) => ({ ...s })), share);
 
 /** Recipes you are on the way to knowing: an input handled (not secret ones), told of by a crafter, or watched being made. */
 export function halfKnown(c: Content, e: Entity): string[] {

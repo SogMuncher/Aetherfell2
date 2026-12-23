@@ -81,33 +81,10 @@ const raiding = (s: Senses): boolean => {
   return !!r && r.prey === undefined && s.ctx.state.tick < r.until;
 };
 
-/** Come for a wonder's heart: whoever reaches it first takes it up, and then the whole band is off with it. */
-function makeOff(s: Senses, id: number): boolean {
-  const { me, ctx } = s;
-  const raid = me.ai.raid;
-  const it = ctx.state.entities.get(id);
-  if (!raid || !it || it.dead) return false;
-  if (me.actor.holding === id) return goVia(s, 'goto', raid.off);
-  const by = it.heldBy === null ? undefined : ctx.state.entities.get(it.heldBy);
-  if (by?.ai?.raid?.heart === id) {
-    raid.until = Math.min(raid.until, ctx.state.tick);
-    return false;
-  }
-  if (by || ctx.state.tick >= raid.until) return false;
-  const d = Math.hypot(it.pos.x - me.pos.x, it.pos.y - me.pos.y);
-  if (d > thingDef(ctx.content, it.def).body.radius + 1.6) return goVia(s, 'goto', { x: it.pos.x, y: it.pos.y });
-  me.angle = Math.atan2(it.pos.y - me.pos.y, it.pos.x - me.pos.x);
-  me.actor.wantLift = id;
-  // Off with it: their time here is up.
-  raid.until = ctx.state.tick;
-  return go(s, 'idle', null);
-}
-
 /** On a raid: to a store or chest with goods in it (not one aboard a ship), and off with them a stack at a time (whoever sees it, the law hears of). */
 export function rob(s: Senses, b: Def<'rob'>): boolean {
   const { me, ctx } = s;
   const raid = me.ai.raid;
-  if (raid?.heart !== undefined && makeOff(s, raid.heart)) return true;
   if (!raid || !raiding(s) || (raid.robbed ?? 0) >= b.carry) return false;
   const box = s.props.find((o) => o.d <= b.within && !o.e.ride && !o.e.dead && !!o.e.stored?.some((x) => x.count > 0));
   if (!box?.e.stored) return false;

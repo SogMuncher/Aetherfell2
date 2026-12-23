@@ -1,4 +1,5 @@
 // Moves everything: gravity, ground, ice and water (floating, carried by the current), collisions with sliding, bodies pushed apart.
+import { giftOf, heartActs } from '../hearts';
 import type { Entity, ReadonlyTiles, ReadonlyVolume, SimContext, SimSystem, StuckState, ThingDef, TileInfo } from '../../types';
 import { lyingOf } from '../rest';
 import { bodyHeight, itemDef, motionOf, thingDef } from '../../content';
@@ -7,7 +8,6 @@ import { separateBodies } from './separate';
 import { drift, stirWater } from '../splash';
 import { slideAt } from '../footing';
 import { seaLift } from '../swell';
-import { weightAt } from '../hearts';
 
 export const MAX_STEP = 0.55;
 /** Knockback left after each tick (it fades in about a third of a second). */
@@ -302,7 +302,7 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
   // Vertical. Gliders sink slowly; the player system sets their fall speed.
   const floor = floorUnder(ctx, vol, e, d);
   // Gliders, climbers (on a chain), flying creatures and flyers (a debug cheat) steer their own climb and fall.
-  if (!e.player?.gliding && !e.player?.climbing && !e.crew?.climb && !e.crew?.down && !e.crew?.hop && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * weightAt(ctx.state, ctx.content, e.pos.x, e.pos.y) * dt;
+  if (!e.player?.gliding && !e.player?.climbing && !e.crew?.climb && !e.crew?.down && !e.crew?.hop && !e.player?.cheats?.fly && !e.actor?.aloft) e.vz -= ctx.content.rules.gravity * dt;
   const z0 = e.z;
   e.z += e.vz * dt;
   stirWater(ctx, e, d, z0);
@@ -326,7 +326,11 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
       ctx.emit({ type: 'land', entity: e.id, speed: -e.vz });
       if (!e.actor && d.body.mass >= 1) ctx.emit({ type: 'impact', entity: e.id, x: e.pos.x, y: e.pos.y, z: e.z + d.body.height * 0.5, strength: Math.min(1, (-e.vz * d.body.mass) / 300) });
       const fall = e.actor ? motionOf(ctx.content, d).fall : undefined;
-      if (fall && -e.vz > fall.safe && !plunge(tiles, e, floor)) hurt(ctx, e.id, e.id, Math.round((-e.vz - fall.safe) * fall.share * e.maxHp), 'fall');
+      if (fall && -e.vz > fall.safe && !plunge(tiles, e, floor)) {
+        const light = giftOf(ctx, e, 'leap');
+        if (light) heartActs(ctx, light.of, { x: e.pos.x, y: e.pos.y, z: floor }, e.id);
+        else hurt(ctx, e.id, e.id, Math.round((-e.vz - fall.safe) * fall.share * e.maxHp), 'fall');
+      }
     }
     if (e.vz < -3 && e.thrownBy !== null) struck = true;
     e.z = floor;

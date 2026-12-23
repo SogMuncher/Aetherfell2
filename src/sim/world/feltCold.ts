@@ -7,7 +7,6 @@ import { seasonWarmth } from '../../content/yearClock';
 import { heatAt } from './climate';
 import { biomeOf } from './underBiome';
 import { underDepth } from './underDepth';
-import { heartWarmth } from '../hearts';
 import { PITCH } from './underPlan';
 
 /**
@@ -22,7 +21,7 @@ export function landChill(state: Pick<SimState, 'seed' | 'realm' | 'weather' | '
     return Math.max(0, airChill(heat, 0)) * (1 + a.damp * (CONTENT.screenFeel.cold.wet - 1));
   }
   if (!open) return 0;
-  return Math.max(0, airChill(heatAt(state.seed, x, y, g) + seasonWarmth(state.weather) + heartWarmth(state, CONTENT, x, y), night));
+  return Math.max(0, airChill(heatAt(state.seed, x, y, g) + seasonWarmth(state.weather), night));
 }
 
 /** How cold `e` feels, 0..most (content/screenFeel.ts cold): the land's chill (worse soaked), cold on the body, less by a fire, none while warmed. */

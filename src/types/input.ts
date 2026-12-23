@@ -83,6 +83,8 @@ export interface InputSnapshot {
   click: boolean;
   /** T: turn a held building piece a quarter more. */
   turnPiece: boolean;
+  /** Picked on the map: the beam of heart `mapGo >> 1`, home to it (even) or back to where it called you from (odd). */
+  mapGo: number | null;
 }
 
 /** Held or carried on from tick to tick; every other field is a press. A new field of `InputSnapshot` must be put in one of the two. */
@@ -91,7 +93,7 @@ type HeldInput = 'seq' | 'forward' | 'strafe' | 'yaw' | 'pitch' | 'sprint' | 'cr
 /** The one-off presses, each with its value when nothing is pressed: played once, never repeated or lost. */
 export const PRESSES: { readonly [K in Exclude<keyof InputSnapshot, HeldInput>]: InputSnapshot[K] extends boolean ? false : null } = {
   jump: false, interact: false, grab: false, cast: false, prepare: null, useItem: null, dropItem: null, throwItem: null, throwHeld: false,
-  sheathe: false, rest: false, pickUp: null, wear: null, choice: null, stow: null, barter: null, craft: null, click: false, turnPiece: false,
+  sheathe: false, rest: false, pickUp: null, wear: null, choice: null, stow: null, barter: null, craft: null, click: false, turnPiece: false, mapGo: null,
 };
 export const PRESS_KEYS = Object.keys(PRESSES) as (keyof typeof PRESSES)[];
 
@@ -130,6 +132,7 @@ export function emptyInput(seq = 0, yaw = 0): InputSnapshot {
     craft: null,
     click: false,
     turnPiece: false,
+    mapGo: null,
   };
 }
 

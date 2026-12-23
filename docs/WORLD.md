@@ -35,13 +35,13 @@
   horizon is the road underfoot. Routing is cheap: bends are tried easiest land first and stop once none can win, and
   bridging probes water every 16 m, looking every 2 m only near water (`Land.waterNear`). Water keeps round place shapes
   at every distance, so far rivers and lakes match near ones too.
-- Wonders (great tree, lamp tower, titan, great bell, hanging mountain, great kiln): `rareSites.ts` gives each vast square of the world (`SiteDef.rare`) one, on the highest spot that suits it.
+- Wonders (great tree, lamp tower, titan, hanging mountain, great kiln): `rareSites.ts` gives each vast square of the world (`SiteDef.rare`) one, on the highest spot that suits it.
   A wonder is a `mass` structure (`content/wonders.ts`: cones, lumps, ledges, walks, spots), planned by `sim/massPlan.ts` and filled by `sim/massFill.ts` a 16 m
   square at a time, as a city's houses are; the far view (`farPlaces.ts` `bakeMass`) sums the very same cells, so what stands on the horizon is what you climb.
-- Hearts (`world/hearts.ts`, `sim/hearts.ts`, `ThingDef.heart`, `SimState.hearts`): each wonder's heart can be carried off and set down; its wonder withers without it. Wherever it lies it
-  has one strong trait on everyone alike (`HeartDef`: `mend`/`grow` flesh and wild growth, `seen`/`fair` light that hides nobody, `onBeat` blows in time, `sound` how far noise carries,
-  `weight` of everything, `blaze` how fiercely fire takes, `warm`, `herds`, `raids`, `work`), further the higher it stands. Two whose lands meet reach further, and a warm one beside a cold one calls storms (`world/heartWork.ts`).
-  Raiders carry it off (`stolen`) and drop it when cut down. Any system asks `heartPull` / `heartMost` / `weightAt` / `silentAt`, never a wonder's name, and any thing may carry the block. Climbs in wonderSmoke, pulls in heartSmoke.
+- Hearts (`world/hearts.ts`, `sim/hearts.ts`, `ThingDef.heart`, `SimState.hearts`): each wonder's heart can be carried off and set down; its wonder withers without it. It gives everyone in its
+  reach one plain gift, always on and as strong at the edge as beside it (`HeartDef`: `recall` the lamp's call home, `regrow` harvests back at dawn, `thrift` workplaces take less, `mighty` one-blow
+  felling and flung foes, `leap` roof-high jumps, no fall harm, easy loads). Reach is `near` + `rise` a metre over the ground under it (land, sea or a craft's deck). Any system asks `giftAt` / `giftOf`, never a heart's name,
+  and says `heartActs` when a gift works: that is its glow and sound. `world/heartGifts.ts` tells who steps in and out and wakes the land at dawn; `sim/recall.ts` moves the party. Climbs in wonderSmoke, gifts in heartSmoke, aboard a craft in heartShipSmoke.
 - Towns and cities from afar (`farPlaces.ts`): each village/city plan (the same seeded plan its buildings rise from) is
   baked once into `world.places.cell` m squares (built area + main far tile), one place a step (`warmPrints`, in
   `prepare`; the far drawers ask them as background jobs, `src/jobs`), and far cells over 16 m up to `places.sight` add them up: colour blended and lifted by the share built

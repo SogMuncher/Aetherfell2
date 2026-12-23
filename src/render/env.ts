@@ -7,7 +7,6 @@ import { CONTENT, latticeRealmDef, overcastAt, rainAt, sunAngle, sunHeight } fro
 import { skylightsNear } from '../sim/world/skylights';
 import { underFloor } from '../sim/world/underSpot';
 import { FLASH_LIGHT } from '../content/flashLight';
-import { heartMost } from '../sim/hearts';
 
 export interface Env {
   /** Direction towards the main light (sun by day, moon by night), z up. */
@@ -176,8 +175,7 @@ function openEnv(state: SimState, flash: number, x: number, y: number, sight: nu
   const sunG = useSun ? (0.88 - warm * 0.18) * sunPow : 0.4 * sunPow;
   const sunB = useSun ? (0.78 - warm * 0.4) * sunPow : 0.62 * sunPow;
   // Cloud takes the direct sun away and spreads part of it back as fill from the whole sky.
-  // A heart that hides nothing lights the land from no side at all: no shadow to stand in, at any hour.
-  const amb = 0.2 + day * 0.27 * (1 + overcast * CONTENT.sky.overcastFill) + (1 - day) * 0.42 * heartMost(state, CONTENT, x, y, (d) => d.seen);
+  const amb = 0.2 + day * 0.27 * (1 + overcast * CONTENT.sky.overcastFill);
   const fl = flash * FLASH_LIGHT.ambient;
   // Only the haze of clear air: mist, cloud and rain thin the sight where they really are, drawn as volumes by the cloud march.
   const fogDist = 3400 * sight * (1 - night * 0.45);

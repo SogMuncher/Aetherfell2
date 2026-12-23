@@ -163,10 +163,6 @@ export const RULES: RulesDef = {
   },
   pickReach: 4.5,
   gravity: 22,
-  hearts: {
-    chorus: { near: 14, reach: 0.35, lure: 0.6, word: 'The hearts feel each other, and for a breath the whole land leans in toward them. Whatever they do, they do further now.' }, storm: { bolts: 5, seek: 14, least: 0.15, reach: 55 }, creep: { tries: 0.8, reach: 42, clear: 1.6 },
-    beat: { early: 0.12, late: 0.5 }, silent: 0.35, light: 0.7, fierce: 1.8,
-  },
   splash: { fall: 2, wade: 0.7, step: 1.2, full: 6000 },
   films: { every: 20, shares: 4, thin: 4, carry: 0.9, most: 0.4, spread: 0.06 },
   bleed: { perDamage: 0.12, most: 3 },

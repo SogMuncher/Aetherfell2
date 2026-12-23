@@ -2,8 +2,8 @@ import { type DamageKind, type Effect, type EffectRequest, GROUND_Z, type SimCon
 import { warm } from './temperature';
 import { signalSpot } from './links';
 import { gather, gatherStrike, spotYield } from '../../content';
+import { giftOf, heartActs } from '../hearts';
 import { ownerOf } from '../whose';
-import { heartPull } from '../hearts';
 
 /** Blunt and magical force batters structures even without a swing (a bursting barrel, a thunder rune). */
 export function batters(e: Effect): boolean {
@@ -92,8 +92,12 @@ export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amo
   const boost = gatherStrike(content, yd, by);
   // Ground that breaks into itself (sand, mud) only gives way to its own tool, not to every blast.
   if (inf.breaksInto === inf.code && boost === 1) return;
-  const d = amount * boost * (content.materials[inf.material]?.resist[kind] ?? 1);
+  // Near the titan's heart one blow is enough for what grows or lies in the land and gives something up (its own yield), never for what was built.
+  const mighty = by && inf.yield && !inf.made && amount > 0 ? giftOf(ctx, by, 'mighty') : undefined;
+  const whole = !!mighty && mighty.gives.fells.includes(inf.yield?.tool ?? '');
+  const d = whole ? inf.durability : amount * boost * (content.materials[inf.material]?.resist[kind] ?? 1);
   if (d <= 0) return;
+  if (whole && mighty) heartActs(ctx, mighty.of, { x: x + 0.5, y: y + 0.5, z: (by?.z ?? 0) + 1 }, by?.id);
   const total = matter.get('wear', x, y, z) + d;
   if (total < inf.durability) {
     matter.set('wear', x, y, z, total);
@@ -146,10 +150,7 @@ export function ignite(ctx: SimContext, x: number, y: number, z: number, amount:
   if (inf.flammability <= 0 && oil === 0) return false;
   if (matter.get('fuel', x, y, z) <= 0 && oil === 0) return false;
   // Rain and puddles put fire out; a roof keeps the rain (but not the damp already in the wood).
-  if (matter.wetness(x, y, z) > (oil > 0 ? 230 : 140)) {
-    const at = matter.place(x, y, z);
-    if (heartPull(state, ctx.content, at.x, at.y, (d) => d.blaze) < ctx.content.rules.hearts.fierce) return false;
-  }
+  if (matter.wetness(x, y, z) > (oil > 0 ? 230 : 140)) return false;
   if (amount < 1 && !ctx.rng.chance(amount)) return false;
   matter.set('fire', x, y, z, oil > 0 ? 200 : 110);
   // Whoever lit it answers for all it spreads to; a thrown flame may be gone by then, so its thrower is kept.

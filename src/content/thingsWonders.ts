@@ -7,7 +7,7 @@ import type { ArtDef, ArtId, LootDef, LootId, ThingDef, ThingId } from '../types
  * stands (`near` + `rise` x its height), so the same heart is a hearth on a table and a season on a mast.
  */
 export const WONDER_THINGS: Record<ThingId, ThingDef> = {
-  /** The seed the giant tree grew from: everything grows by it, flesh and thicket alike, and everything gathers, and everything that hunts what gathers. */
+  /** The seed the giant tree grew from. Whatever is harvested in its light is back by morning. */
   treeHeart: {
     name: 'heart of the tree',
     body: { radius: 0.34, height: 0.7, mass: 34, solid: true },
@@ -16,22 +16,19 @@ export const WONDER_THINGS: Record<ThingId, ThingDef> = {
     carry: true,
     light: { r: 0.8, g: 1, b: 0.4, radius: 17, flicker: 0.05, flame: false, at: 0.4 },
     heart: {
-      near: 140,
-      rise: 11,
-      herds: { wild: 2.2, sounder: 2, mire: 1.6, den: 1.6, pack: 2, sleuth: 1.7 },
-      raids: 2.2,
-      warm: 0.32,
-      grow: 8,
-      mend: 0.3,
+      near: 120,
+      rise: 12,
+      regrow: 'First light runs along the ground, and what you harvested stands ripe again.',
       toll: 44,
+      enter: 'Green light moves over the ground. Whatever you harvest here is back by morning, snow or no snow.',
+      leave: 'The green light ends here. What you harvest past it grows back in its own time.',
       gone: 'Overhead a million leaves turn at once. {name} has lost its heart, and the green goes with it.',
-      set: 'The ground warms under your feet, and your hurts itch as they close. So do everyone else’s. {name} has a new root: everything will grow here now, over your doorstep too, and everything will come to eat.',
-      folk: { gone: 'treeGone', set: 'treeSet' },
+      set: 'The ground warms under your feet. {name} has a new root: whatever you harvest round here will be back by morning.',
     },
     onDestroy: { radius: 14, effects: [{ type: 'heal', amount: 60 }] },
     sprite: 'treeHeart',
   },
-  /** A light with no fire in it. Nothing is hidden where it falls: no thief, no bandit, no price, no crime of yours; nor does anyone sleep. */
+  /** A light with no fire in it. It calls home whoever it shines on, and lights the way back to where they were. */
   lampHeart: {
     name: 'unlit lamp',
     plural: 'unlit lamps',
@@ -41,22 +38,27 @@ export const WONDER_THINGS: Record<ThingId, ThingDef> = {
     carry: true,
     light: { r: 0.78, g: 0.95, b: 1, radius: 44, flicker: 0.02, flame: false, at: 0.5 },
     heart: {
-      near: 160,
-      rise: 11,
-      herds: { pack: 0.3, cabal: 0, deep: 0, den: 0.6, sounder: 0.7 },
-      raids: 0,
-      seen: 0.9,
-      fair: 0.85,
+      near: 2500,
+      rise: 250,
+      recall: {
+        home: 'Home, by the lamp',
+        back: 'Back to where you left',
+        dead: 'Out of the lamp\'s reach',
+        far: 'The lamp does not reach you here. The higher it stands, the further it does.',
+        wait: 'Wait for {who}: the lamp calls you all home together.',
+        came: 'Light folds round you, and you are home. A second beam on your map marks where you left: pick it to go back.',
+        went: 'The light lets go of you where you left off.',
+      },
       toll: 233,
-      wakeful: 'You shut your eyes and the light comes through them. Nobody sleeps where it can see them.',
-      gone: 'The great light swings away and the hills go dark, one after another. Far off, something that waited for this starts to move.',
-      set: '{name} burns here now. No shadow in this land is deep enough to hide in, for them or for you. Prices are plain here, and so is everything you do. Nobody will sleep.',
-      folk: { gone: 'lampGone', set: 'lampSet' },
+      enter: 'The lamp finds you. Open your map (M), look at its beam and press use to go home to it.',
+      leave: 'You pass out of the lamp’s light. It cannot call you home from here.',
+      gone: 'The great light swings away and the hills go dark, one after another. Set down where you live, it will call you home from wherever it shines.',
+      set: '{name} burns here now. From as far as its light falls, look at its beam on your map (M) and press use: it brings you all home, and shows you the way back.',
     },
     onDestroy: { radius: 9, effects: [{ type: 'damage', amount: 30, kind: 'fire' }, { type: 'heat', amount: 4 }] },
     sprite: 'lampHeart',
   },
-  /** The titan's, still beating. It wants no company: beasts and bandits keep away, and the cold comes with it. A blow struck as it beats lands like the titan’s own, whoever strikes it. */
+  /** The titan’s, still beating. A blow struck near it lands like the titan’s own. */
   titanHeart: {
     name: 'beating heart',
     body: { radius: 0.38, height: 0.7, mass: 46, solid: true },
@@ -65,46 +67,20 @@ export const WONDER_THINGS: Record<ThingId, ThingDef> = {
     carry: true,
     light: { r: 1, g: 0.16, b: 0.08, radius: 12, flicker: 0.5, flame: false, at: 0.4 },
     heart: {
-      near: 150,
-      rise: 24,
-      herds: { wild: 0.15, sounder: 0.15, mire: 0.2, den: 0.2, pack: 0.3, sleuth: 0.3, cabal: 0.2 },
-      raids: 0,
-      warm: -0.34,
-      beat: 2.6,
-      onBeat: 2.4,
+      near: 100,
+      rise: 12,
+      mighty: { fells: ['chop', 'quarry'], fling: 42, lift: 12 },
       toll: 31,
-      gone: 'The beat you had stopped hearing is gone from the ground. Birds, for the first time. {name} is only bones now.',
-      set: 'It beats once, and the grass leans away from it. Frost runs out from under the heart: nothing will come near this place, and nothing will grow. Your fist closes in time with it.',
-      folk: { gone: 'dreadGone', set: 'dreadSet' },
+      enter: 'A slow beat comes up through your boots, and your hands feel enormous. One blow fells a tree or splits a rock here, and a bare fist sends a man flying.',
+      leave: 'The beat fades out of the ground. Your hands are your own again.',
+      gone: 'The beat you had stopped hearing is gone from the ground. {name} is only bones now.',
+      set: 'It beats once, and your fist closes in time with it. Round here one blow of yours fells a tree or splits a rock, and your bare hands throw a man off his feet.',
     },
     // What it held off, it also held.
     onDestroy: { radius: 6, effects: [{ type: 'chill', amount: 6 }, { type: 'spawn', thing: 'paleHunter', count: 3 }] },
     sprite: 'titanHeart',
   },
-  /** The tongue of the great bell. It never rang: it drinks sound, and everything that needs a sound to happen does not. */
-  bellHeart: {
-    name: 'bell’s tongue',
-    body: { radius: 0.34, height: 0.9, mass: 52, solid: true },
-    material: 'metal',
-    health: { hp: 180, armor: 8 },
-    carry: true,
-    light: { r: 0.3, g: 0.7, b: 0.62, radius: 9, flicker: 0.02, flame: false, at: 0.4 },
-    heart: {
-      near: 90,
-      rise: 9,
-      herds: { deep: 0, finch: 1, cabal: 1.4 },
-      raids: 1.4,
-      sound: 0,
-      toll: 58,
-      gone: 'Behind you, for the first time since it was hung, {name} rings.',
-      set: 'You set it down and hear nothing. Then you hear that you hear nothing: not your breath, not the wind. No word will be spoken here, no spell, no warning.',
-      folk: { gone: 'hushGone', set: 'hushSet' },
-    },
-    // Everything it swallowed, at once.
-    onDestroy: { radius: 16, effects: [{ type: 'damage', amount: 40, kind: 'blunt' }, { type: 'push', force: 16 }, { type: 'status', id: 'staggered', ticks: 60 }] },
-    sprite: 'bellHeart',
-  },
-  /** What the hanging mountain hangs from. Nothing near it remembers how heavy it is. */
+  /** What the hanging mountain hangs from. Nobody near it remembers how heavy they are. */
   skyHeart: {
     name: 'stone that forgot',
     plural: 'stones that forgot',
@@ -114,19 +90,19 @@ export const WONDER_THINGS: Record<ThingId, ThingDef> = {
     carry: true,
     light: { r: 0.62, g: 0.7, b: 1, radius: 14, flicker: 0.04, flame: false, at: 0.4 },
     heart: {
-      near: 110,
-      rise: 8,
-      herds: { wild: 1.3, sleuth: 0.5, sounder: 0.5 },
-      weight: 0.34,
+      near: 100,
+      rise: 12,
+      leap: 17,
       toll: 24,
-      gone: 'Your boots come down harder than they did. Under {name}, stones that had hung for an age all settle a hand’s breadth, and stop, and wait.',
-      set: 'Your stomach lifts. Dust climbs off the ground and does not come down. Nothing weighs much here now: not you, not a chest full of iron, and not whoever comes over your wall.',
-      folk: { gone: 'lightGone', set: 'lightSet' },
+      enter: 'Your stomach lifts. Hold jump here and you leap onto a roof; no fall hurts, and no load slows you.',
+      leave: 'Your weight comes back, and the weight of all you carry with it.',
+      gone: 'Under {name}, stones that had hung for an age all settle a hand’s breadth, and stop, and wait.',
+      set: 'Your stomach lifts, and dust climbs off the ground. Hold jump round here and you leap onto a roof; no fall will hurt you, and a load is no weight at all.',
     },
     onDestroy: { radius: 12, effects: [{ type: 'push', force: 26 }] },
     sprite: 'skyHeart',
   },
-  /** The first fire of the great kiln, never let out. Every other fire takes after it. */
+  /** The first fire of the great kiln, never let out. Near it nothing worked is wasted. */
   kilnHeart: {
     name: 'first ember',
     body: { radius: 0.34, height: 0.7, mass: 36, solid: true },
@@ -135,17 +111,14 @@ export const WONDER_THINGS: Record<ThingId, ThingDef> = {
     carry: true,
     light: { r: 1, g: 0.5, b: 0.14, radius: 26, flicker: 0.3, at: 0.4 },
     heart: {
-      near: 120,
-      rise: 14,
-      herds: { pack: 0.6, wild: 0.7, deep: 0.3 },
-      raids: 1.5,
-      warm: 0.5,
-      blaze: 3.6,
-      work: { forge: 1, anvil: 1, any: 0.3 },
+      near: 80,
+      rise: 10,
+      thrift: 0.5,
       toll: 73,
+      enter: 'The air smells of hot clay. At a workplace here, everything you make takes half the materials.',
+      leave: 'The warmth of the ember falls behind you. What you make takes all its materials again.',
       gone: 'The glow goes out of the top of {name} like an eye closing. The brick begins to tick as it cools.',
-      set: 'Every flame near you stands up straight. Your fires will not go out here, not for rain, not for want of wood; and nothing that catches will stop at what you meant to burn.',
-      folk: { gone: 'kilnGone', set: 'kilnSet' },
+      set: 'Every flame near you stands up straight. Whatever you make at the workplaces round here will take half the materials.',
     },
     onDestroy: { radius: 12, effects: [{ type: 'heat', amount: 30 }, { type: 'damage', amount: 30, kind: 'fire' }, { type: 'push', force: 10 }] },
     sprite: 'kilnHeart',
@@ -252,18 +225,6 @@ export const WONDER_ART: Record<ArtId, ArtDef> = {
     ],
   },
   // A green bronze drop as long as an arm, on the stub of its shaft; what it swallowed shimmers under it.
-  bellHeart: {
-    ppm: 22,
-    variants: 1,
-    colors: { bronze: ['#4e7a68'], worn: ['#a8843e'], hush: ['#7ad8c0'] },
-    parts: [
-      { shape: 'ball', align: true, size: [0.3, 0.32, 0.3], color: 'bronze', surface: 'metal' },
-      { shape: 'drum', align: true, size: [0.31, 0.05, 0], raise: 0.27, color: 'worn', surface: 'metal' },
-      { shape: 'drum', align: true, size: [0.1, 0.42, 0], raise: 0.56, color: 'bronze', surface: 'metal' },
-      { shape: 'drum', align: true, size: [0.14, 0.06, 0], raise: 0.94, color: 'worn', surface: 'metal' },
-      { shape: 'ball', align: true, count: 5, spread: 0.26, size: [0.03, 0.04, 0], raise: 0.12, color: 'hush', surface: 'glow' },
-    ],
-  },
   // A long pale stone standing on nothing, crumbs of itself hung round it.
   skyHeart: {
     ppm: 22,
