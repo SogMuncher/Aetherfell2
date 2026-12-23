@@ -21,7 +21,7 @@ export function drawDialogue(box: HTMLElement, e: Entity, last: string, choose: 
   const btn = (o: { label: string }, i: number): string => `<button data-i="${i}"><kbd>${i + 1}</kbd>${esc(o.label)}</button>`;
   const opts = d.options.map((o, i) => (leave(o) ? '' : btn(o, i))).join('');
   const outs = d.options.map((o, i) => (leave(o) ? btn(o, i) : '')).join('');
-  box.innerHTML = `<h2>${esc(d.speakerName)}<small>${esc(d.role)}</small><span class="mood ${esc(d.mood)}">${esc(d.mood)}</span></h2>`
+  box.innerHTML = `<h2>${esc(d.speakerName)}<small>${esc(d.role)}</small>${d.mood ? `<span class="mood ${esc(d.mood)}">${esc(d.mood)}</span>` : ''}</h2>`
     + `<div class="talk">${past}${line(`${d.speakerName}: ${d.text}`, true)}</div><div class="opts">${opts}</div><div class="outs">${outs}</div>`;
   const log = box.querySelector('.talk');
   if (log) log.scrollTop = log.scrollHeight;

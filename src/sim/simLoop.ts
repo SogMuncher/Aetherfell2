@@ -29,7 +29,7 @@ import { craftSystem, seaWay, skyWay } from './craft';
 import { groundWay, placeSystem } from './places';
 import { groupSystem } from './groupSystem';
 import { foresee } from './foresight';
-import { barkSystem, newsSystem, scoreSystem, socialSystem } from './social';
+import { barkSystem, newsSystem, scoreSystem, socialSystem, tuneSystem } from './social';
 import { statusSystem } from './statuses';
 import { pressTrails } from './trails';
 import { burnHeld } from './heldReact';
@@ -134,6 +134,7 @@ export class Simulation {
       // Travelling groups: each way of being about near a traveller is its folder's own.
       (ctx) => groupSystem(ctx, GROUP_WAYS),
       socialSystem,
+      tuneSystem,
       newsSystem,
       scoreSystem,
       placeSystem,

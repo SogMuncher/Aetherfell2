@@ -11,7 +11,7 @@ import { looseFrom } from './meleeShoot';
 const KNOCK = 2.2;
 
 /** Held things the attack button works rather than swings. */
-const worked = (d: ItemDef | undefined): boolean => !!(d?.places ?? d?.rod);
+const worked = (d: ItemDef | undefined): boolean => !!(d?.places ?? d?.rod ?? d?.plays);
 
 /**
  * Swings, from the first press to the last tick of recovery.
@@ -51,6 +51,10 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
       held = p.input.attack;
       pressed = held && !p.prevAttack;
       p.prevAttack = held;
+      if (pressed && a.holding === null && itemDef(content, a.weapon ?? '')?.plays) {
+        if (a.playing) delete a.playing;
+        else a.playing = true;
+      }
       guard = p.input.block && a.holding === null;
       // The way the view has been dragged since the blow began (still, barely moved or up = the thrust).
       const look = a.charge?.look;

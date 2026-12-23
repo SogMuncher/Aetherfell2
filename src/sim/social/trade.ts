@@ -1,6 +1,6 @@
 // The trade box: what a person asks for their goods and gives for yours (regard, favoured goods, needs), and whether a deal is struck
 import type { Entity, ItemId, ItemStack, SimContext, TradeView } from '../../types';
-import { addItem, bagOf, bindTo, countItem, removeItem, unbound } from '../../types';
+import { addItem, bagOf, countItem, removeItem, unbound } from '../../types';
 import { itemDef, sway } from '../../content';
 import { regard } from './answers';
 import { dearAt, isFood } from '../stores';
@@ -103,9 +103,8 @@ export function barter(ctx: SimContext, npc: Entity, pl: Entity, giveWanted: rea
     const fromRack = Math.min(countItem(rack, s.id), s.count);
     if (fromRack > 0) removeItem(rack, s.id, fromRack);
     if (s.count > fromRack) removeItem(bagOf(npc), s.id, s.count - fromRack);
-    const id = itemDef(ctx.content, s.id)?.binds ? bindTo(s.id, ctx.state.realm, npc.pos.x, npc.pos.y, npc.z) : s.id;
-    addItem(bagOf(pl), id, s.count);
-    if (pl.player) ctx.emit({ type: 'pickup', player: pl.id, item: id, count: s.count });
+    addItem(bagOf(pl), s.id, s.count);
+    if (pl.player) ctx.emit({ type: 'pickup', player: pl.id, item: s.id, count: s.count });
   }
   if (pl.actor) pl.actor.sheet.skills.charisma.xp += T.xp;
   ctx.emit({ type: 'dealt', a: npc.id, b: pl.id, coin: [...give, ...take].some((s) => s.id === coin), x: npc.pos.x, y: npc.pos.y, z: npc.z });

@@ -1,7 +1,7 @@
-import { strayed } from '../recall';
+import { askWhere, leftBehind } from '../wayfaring';
 import type { Entity, ItemDef, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
 import { hangRope } from './ropes';
-import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
+import { bagOf, addItem, countItem, removeItem } from '../../types';
 import { burdenOf, isDisabled, itemDef, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
 import { outFrom, pickFromView, throwFromBag, throwHeld, tookFrom } from './throwing';
@@ -152,9 +152,10 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
     if (def.glide && Object.values(e.worn ?? {}).includes(id)) ctx.emit({ type: 'notice', player: e.id, text: 'Jump, then hold Space in the air to open the glider. Fires below lift you.' });
     return;
   }
-  if (def.weapon || def.places || def.rod) {
+  if (def.weapon || def.places || def.rod || def.plays) {
     hold(ctx, e, id);
     if (def.rod) ctx.emit({ type: 'notice', player: e.id, text: 'Hold and let go to cast. Pull when the float goes under; haul when it tires, give line when it runs.' });
+    if (def.plays) ctx.emit({ type: 'notice', player: e.id, text: 'Click to strike up a tune, and again to end it. Whoever hears it takes heart, beasts and foes hear it too.' });
     if (def.places) ctx.emit({ type: 'notice', player: e.id, text: 'Look where it goes and click to place it. T turns it, R puts it away.' });
     return;
   }
@@ -179,6 +180,10 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
     return;
   }
   if (readWrit(ctx, e, id)) return;
+  if (def.picks) {
+    askWhere(ctx, e, id);
+    return;
+  }
   if (def.use) {
     if (!consume(ctx, e, id)) return;
     const what = doing(ctx, def);
@@ -261,7 +266,8 @@ function consume(ctx: SimContext, e: Entity, id: ItemId, done = false): boolean 
     ctx.emit({ type: 'notice', player: e.id, text: `You are too full for the ${def.name.toLowerCase()}.` });
     return false;
   }
-  const away = def.use.some((f) => f.type === 'travel') ? strayed(ctx, e) : [];
+  const to = a.using?.to;
+  const away = to ? leftBehind(ctx, e, to.realm) : [];
   if (away.length > 0) {
     delete a.using;
     ctx.emit({ type: 'notice', player: e.id, text: `Wait for ${away.join(' and ')} — the whole party must be near to go together.` });
@@ -276,7 +282,6 @@ function consume(ctx: SimContext, e: Entity, id: ItemId, done = false): boolean 
   }
   delete a.using;
   removeItem(bagOf(e), id, 1);
-  const to = boundTo(id);
   const use = to ? def.use.map((f) => (f.type === 'travel' && f.x === undefined ? { ...f, ...to } : f)) : def.use;
   ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: use, source: e.id, from: null });
   if (e.npc && (def.category === 'potion' || def.category === 'food')) act(ctx.state, e, 'eat', 2.7);

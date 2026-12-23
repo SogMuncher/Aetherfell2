@@ -12,6 +12,8 @@ import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
 import { guildOptions, joinGuild } from './guildTalk';
 import { groupOf, passageChoice, passageOptions, travellerGreeting } from './passage';
+import { tuneChoice, tuneOptions } from './tunes';
+import { pickPlace } from '../wayfaring';
 import { rankGreeting } from '../guilds';
 import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
 import { KEEPERS, dayPart, feelingOf, isNight, isYoung, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
@@ -62,6 +64,11 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     const pl = state.entities.get(id);
     const p = pl?.player;
     if (!pl || !p?.dialogue) continue;
+    if (p.dialogue.speaker === pl.id) {
+      const c = p.input.choice;
+      p.dialogue = pickPlace(ctx, pl, c === null ? undefined : p.dialogue.options[c]);
+      continue;
+    }
     const npc = state.entities.get(p.dialogue.speaker);
     if (!npc || npc.dead || Math.hypot(npc.pos.x - pl.pos.x, npc.pos.y - pl.pos.y) > 4.5) {
       p.dialogue = null;
@@ -140,7 +147,7 @@ function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
 
 function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[] {
   const ask = ctx.content.talk.ask;
-  if (!npc.npc) return [...(pl ? passageOptions(ctx, npc, pl) : []), { label: ask.farewell, action: 'farewell' }];
+  if (!npc.npc) return [...(pl ? [...passageOptions(ctx, npc, pl), ...tuneOptions(ctx, npc, pl)] : []), { label: ask.farewell, action: 'farewell' }];
   const opts: DialogueOption[] = [{ label: ask.where, action: 'where' }, { label: ask.about, action: 'about' }];
   if (isYoung(npc)) return [...opts, { label: ask.farewell, action: 'farewell' }];
   opts.push(...questOptions(ctx, npc, pl));
@@ -218,7 +225,6 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
     case 'self':
     case 'need':
     case 'me':
-    case 'chat':
     case 'rumour': {
       text = reply(ctx, npc, pl, opt, ctx.rng.int(1000) / 1000).text;
       ctx.emit({ type: 'say', speaker: npc.id, text });
@@ -247,6 +253,10 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       break;
     case 'passage':
       text = passageChoice(ctx, npc, pl) || text;
+      break;
+    case 'round':
+    case 'song':
+      text = tuneChoice(ctx, npc, pl, opt.action);
       break;
     case 'payFine':
       text = payFine(ctx, npc, pl);

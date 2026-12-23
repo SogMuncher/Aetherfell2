@@ -1,4 +1,4 @@
-// What travelling groups mean to the places round them: who keeps a place (its foes), which places a patrol wards, and word sent to a group's home town
+// What travelling groups mean to the places round them: which places a patrol wards, and word sent to a group's home town
 import { landRealm } from './homes';
 import type { Content, Group, Location, SimContext, SimState, Vec2 } from '../types';
 
@@ -22,18 +22,6 @@ export function wardOf(state: SimState, content: Content, spot: Vec2): Group | u
 
 /** Is a spot on guard (bands choosing where to go pass it over). */
 export const warded = (state: SimState, content: Content, spot: Vec2): boolean => wardOf(state, content, spot) !== undefined;
-
-/** Living things that keep a place and would fall on folk (a ruin's hexer, its wolves, raiders camped there), awake or asleep. */
-export function foesAt(state: SimState, content: Content, l: Location): number {
-  const folk = content.rules.factions.folk;
-  let n = 0;
-  const count = (e: { site?: number; dead?: boolean; actor?: unknown; npc?: unknown; faction: string }): void => {
-    if (e.site === l.id && !e.dead && e.actor && !e.npc && (state.factions[e.faction]?.[folk] ?? 0) < -0.25) n++;
-  };
-  for (const e of state.entities.values()) count(e);
-  for (const list of state.asleep.values()) for (const e of list) count(e);
-  return n;
-}
 
 /** The group's home town: the nearest place of its kind's homes to its camp. */
 export function homeTown(ctx: SimContext, g: Group): Location | undefined {

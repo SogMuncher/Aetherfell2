@@ -109,7 +109,9 @@ export interface ActorData {
   /** Set by a controller (AI) to drink or eat this item from the bag (its `use` effects), the same use a player makes. */
   wantUse?: ItemId | null;
   /** An item with a `channel` being read or worked: used when `t` reaches it, lost if hurt (`hp` at the start). */
-  using?: { item: ItemId; t: number; hp: number };
+  using?: { item: ItemId; t: number; hp: number; /** The place picked for it to lead to (ItemDef `picks`). */ to?: { realm: string; x: number; y: number } };
+  /** Playing the instrument in its hand (ItemDef `plays`; sim/social/tunes.ts). */
+  playing?: true;
   /** What it is briefly at with its hands and voice (sim/acting.ts): a posture row's `stance`, begun at `since`, held where it stands until `until`; `of` the stuff it works. */
   act?: { stance: string; since: number; until: number; of?: MaterialId };
   /** The big thing (crate, pot, barrel) carried in both hands, if any. Players and creatures alike. */
@@ -182,7 +184,7 @@ export interface AiData {
    * something to go and look at, a body to bury (`name`; its grave at `gx, gy`) or a burnt spot to mend (`shape`, `tile`).
    * `at` is when it got there (work timed from it); dropped at tick `until` whatever came of it.
    */
-  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'gather' | 'ring' | 'perform' | 'watch' | 'pray' | 'meet'; /** Whom it is to meet (meet), a person's id. */ who?: number; /** How it stands at the job once there (a posture row's `stance`), and what it says there (a key of talk.after), if not the job's own. */ stance?: string; words?: 'wedding' | 'mourn'; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. Ring: `n` strokes left on the bell `from`; `hour`: it only tells the hour. */ item?: ItemId; n?: number; from?: number; got?: true; hour?: true };
+  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'gather' | 'ring' | 'perform' | 'watch' | 'mourn' | 'meet'; /** Whom it is to meet (meet), a person's id. */ who?: number; /** How it stands at the job once there (a posture row's `stance`), and what it says there (a key of talk.after), if not the job's own. */ stance?: string; words?: 'wedding' | 'mourn'; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. Ring: `n` strokes left on the bell `from`; `hour`: it only tells the hour. */ item?: ItemId; n?: number; from?: number; got?: true; hour?: true };
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
   /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */
@@ -237,8 +239,6 @@ export interface AiData {
   news?: News[];
   /** A conversation with another person (sim/social/chat.ts): who, whether this one leads it, which line is next and when, the topics. */
   chat?: Chat;
-  /** Tick a traveller last passed the time with them (so charm cannot be milked). */
-  talked?: number;
 }
 
 /**

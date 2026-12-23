@@ -1,10 +1,11 @@
 // People talking to each other: one asks, the other answers through the same topics a traveller asks, aloud, so news spreads where you can hear it
 import type { Chat, DialogueOption, Entity, SimContext } from '../../types';
-import { feelingOf, fillText, isFollower, isYoung, itemDef, knowsOf, pickWeighted, seasonOf } from '../../content';
+import { feelingOf, fillText, isFollower, isYoung, itemDef, knowsOf, seasonOf, sway } from '../../content';
 import { landOf, crowded, dice, fresh, lineFor, nameOf, utter } from './barks';
 import { reply } from './answers';
 import { talks } from './news';
 import { folkBuy, folkDeal } from './trade';
+import { larderAt } from '../stores';
 import { talkedWell } from './familyTalk';
 
 /**
@@ -91,6 +92,9 @@ function step(ctx: SimContext, e: Entity, ch: Chat, busy: Set<number>): void {
   if (s === 0) return void say(e, 'chat.hello', o, { who: nameOf(content, o) });
   if (s === 1) return void say(o, 'chat.helloBack', e, { who: nameOf(content, e) });
   if (s === turns + 2) {
+    const felt = ch.sour ? -C.loss : C.gain;
+    sway(state.factions, content.rules.people.remember, e, o, felt);
+    sway(state.factions, content.rules.people.remember, o, e, felt);
     talkedWell(ctx, e, o, !ch.sour);
     return void say(e, 'chat.bye', o);
   }
@@ -109,7 +113,14 @@ function step(ctx: SimContext, e: Entity, ch: Chat, busy: Set<number>): void {
   if (!(doer ? say(asker, 'heard', doer) : say(asker, `react.${topic}.${ch.kind ?? ''}`, who) || say(asker, `react.${topic}`, who))) ch.next = state.tick;
 }
 
-/** The asker's question: an opinion of someone they have feelings about, goods they need from the other, a bit of small talk, or the topic as planned. */
+/** How the larder is spoken of here, now. */
+function larderTalk(ctx: SimContext, e: Entity): SimContext['content']['talk']['larder'][number] | undefined {
+  const season = seasonOf(ctx.state.weather).id;
+  const land = landOf(ctx, e) ?? 'plain';
+  return ctx.content.talk.larder.find((s) => (!s.season || s.season === season) && (!s.land || s.land === land));
+}
+
+/** The asker's question: an opinion of someone they have feelings about, goods they need from the other, how full their town's larder is, or the topic as planned. */
 function ask(ctx: SimContext, ch: Chat, turn: number, asker: Entity, other: Entity): void {
   const { state, content } = ctx;
   let topic = ch.topics[turn] ?? 'self';
@@ -120,17 +131,14 @@ function ask(ctx: SimContext, ch: Chat, turn: number, asker: Entity, other: Enti
   }
   if (topic === 'trade') {
     ch.deal = folkDeal(ctx, asker, other);
-    if (!ch.deal) topic = 'chat';
+    if (!ch.deal) topic = 'larder';
   }
+  // Only a townsperson's larder is there to speak of.
+  if (topic === 'larder' && larderAt(state, content, other) === undefined) topic = 'need';
   ch.topics[turn] = topic;
   const about = ch.about !== undefined ? state.entities.get(ch.about) : undefined;
-  if (topic === 'chat') {
-    const role = asker.npc?.role;
-    const season = seasonOf(state.weather).id;
-    const land = landOf(ctx, asker) ?? 'plain';
-    const subjects = Object.entries(content.talk.small).filter(([, s]) => (!s.season || s.season === season) && (!s.land || s.land === land)).map(([id, s]) => ({ id, weight: s.weight, roles: s.roles }));
-    ch.subject = pickWeighted(subjects, (total) => dice(state.tick, asker.id, 43) * total, (s) => !s.roles || (role !== undefined && s.roles.includes(role)))?.id;
-    const lines = content.talk.small[ch.subject ?? '']?.ask ?? [];
+  if (topic === 'larder') {
+    const lines = larderTalk(ctx, other)?.ask ?? [];
     utter(ctx, asker, lines.length ? fresh(ctx, lines, dice(state.tick, asker.id, 44)) : '');
     return;
   }
@@ -138,7 +146,7 @@ function ask(ctx: SimContext, ch: Chat, turn: number, asker: Entity, other: Enti
   utter(ctx, asker, lineFor(ctx, asker, `ask.${topic}`, about ?? other, { who: nameOf(content, about ?? other), item }) ?? '');
 }
 
-/** The other's answer, through the same `reply` a traveller gets; small talk and selling to each other use their own lines. */
+/** The other's answer, through the same `reply` a traveller gets; the larder and selling to each other use their own lines. */
 function answerOf(ctx: SimContext, ch: Chat, topic: string, asker: Entity, other: Entity, about: Entity | undefined): void {
   const { state, content } = ctx;
   const roll = dice(state.tick, other.id, 61);
@@ -151,12 +159,16 @@ function answerOf(ctx: SimContext, ch: Chat, topic: string, asker: Entity, other
     utter(ctx, other, fillText(pick(ch.kind === 'price' ? content.talk.trade.folk.price : content.talk.trade.folk.none), { item, price: String(ch.deal?.price ?? 0) }));
     return;
   }
+  if (topic === 'larder') {
+    ch.kind = (larderAt(state, content, other) ?? 0) >= content.talk.together.fed ? 'good' : 'bad';
+    utter(ctx, other, pick(larderTalk(ctx, other)?.[ch.kind as 'good' | 'bad'] ?? []));
+    return;
+  }
   const opt: DialogueOption = { label: topic, action: topic as DialogueOption['action'], arg: about ? String(about.id) : undefined };
   const said = reply(ctx, other, asker, opt, roll);
   ch.kind = said.kind;
-  if (said.kind === 'bad' && topic === 'chat') ch.sour = true;
-  const small = topic === 'chat' ? content.talk.small[ch.subject ?? ''] : undefined;
-  utter(ctx, other, small && (said.kind === 'good' || said.kind === 'bad') ? pick(small[said.kind]) : said.text);
+  if (said.kind === 'no') ch.sour = true;
+  utter(ctx, other, said.text);
   ch.heard = said.news ? said.news.doer : undefined;
   if (said.news && !ch.hushed) overheard(ctx, asker, other, said.text);
 }

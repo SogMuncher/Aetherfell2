@@ -95,7 +95,6 @@ export function startKit(content: Content, e: Entity, making?: Making): void {
         for (const s of origin.kit) if (own(content.items, s.id)) addItem(e.actor.inventory, s.id, s.count);
       }
       if (mk.weapons.includes(making.weapon)) e.actor.weapon = making.weapon;
-      if (mk.keepsakes.includes(making.keepsake)) addItem(e.actor.inventory, making.keepsake, 1);
       const skills = [...new Set(making.skills)].filter((s): s is SkillId => own(content.rules.skills, s)).slice(0, mk.picks);
       for (const sk of skills) for (let i = 0; i < mk.boost; i++) raiseSkill(content, e, sk);
       e.hp = e.maxHp;

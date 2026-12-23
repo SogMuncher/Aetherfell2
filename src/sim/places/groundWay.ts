@@ -4,8 +4,9 @@ import { arrive, finish, keepRoad, leftOf, legAt, legTicks, lose, setOff, waitsF
 import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
 import { getAway, stow } from '../rivalKeep';
 import { giveSteeds, keeperOf, mounted } from '../steeds';
-import { GROUND_Z, addItem, bagOf } from '../../types';
-import { isNight, thingDef } from '../../content';
+import { drawCrowd, hears, spotsRound, stageOf } from '../stage';
+import { addItem, bagOf } from '../../types';
+import { dayPart, thingDef } from '../../content';
 
 /** At its camp (a journey that stays home, or makes camp where it stops): its camp's things are set out round its middle. */
 function atCamp(ctx: SimContext, b: Group): boolean {
@@ -101,6 +102,7 @@ function make(ctx: SimContext, b: Group): boolean {
   const writ = def.writ;
   const first = members(ctx, b)[0];
   if (writ && first) addItem(bagOf(first), `${writ}#${b.id}`, 1);
+  for (const e of def.carries ? members(ctx, b) : []) addItem(bagOf(e), def.carries ?? '', 1);
   if (def.light && first) addItem(bagOf(first), def.light, 2);
   handOut(b, members(ctx, b));
   if (b.stage === 'there' && b.target !== undefined) dealAt(ctx, b, members(ctx, b), b.target, middle);
@@ -159,7 +161,6 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
   } else if (ward(ctx, b, hands, mid)) {
     // Keeping the peace: after the raiders.
   } else if (content.journeys[b.journey]?.show) show(ctx, b, hands, mid);
-  else if (content.journeys[b.journey]?.rite) rite(ctx, b, hands);
   else for (const e of hands) {
     // Come to trade: to the one each deals with (sim/social/visits.ts strikes the deal there).
     const s = e.ai?.deal ? state.entities.get(e.ai.deal.with) : undefined;
@@ -199,9 +200,9 @@ function stuck(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): 
 }
 
 /**
- * A show in the place it came to, by day: its members play where they stand (ai.tend 'perform'), and free folk of the
- * place within `reach` come to stand round and watch (`watch`), unless the place is too afraid to come out. The most
- * watchers at once is its crowd (what its take eases).
+ * A show in the place it came to, in its tavern of an afternoon and evening: its members play (ai.tend 'perform'), and
+ * free folk of the place within `reach` come in to watch, unless the place is too afraid to come out. The most watchers
+ * at once is its crowd (what its take eases).
  */
 function show(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): void {
   const { state, content } = ctx;
@@ -209,55 +210,20 @@ function show(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): v
   const R = content.rules.groups.show;
   const loc = b.target !== undefined ? state.locations[b.target] : undefined;
   if (!S || !loc) return;
-  const on = !isNight(content.rules.day, state.weather) && (state.ledger?.books[loc.id]?.safety ?? 1) >= R.safe;
-  if (!on) return;
+  if (!R.parts.includes(dayPart(content.rules.day, state.weather)) || (state.ledger?.books[loc.id]?.safety ?? 1) < R.safe) return;
   const until = Math.min(b.end, state.tick + R.every * 3);
-  const spot = { place: loc.id, x: mid.x, y: mid.y, z: GROUND_Z, until };
-  for (const e of hands) if (e.ai && !e.ai.raid && e.ai.mode !== 'attack' && e.ai.mode !== 'flee') e.ai.tend = { ...(e.ai.tend?.job === 'perform' ? e.ai.tend : {}), job: 'perform', ...spot };
-  let n = 0;
-  for (const e of ctx.query.near(mid.x, mid.y, R.reach)) {
-    const ai = e.ai;
-    if (!ai || e.dead || e.npc?.locationId !== loc.id) continue;
-    if (ai.tend?.job === 'watch') {
-      ai.tend.until = until;
-      n++;
-      continue;
-    }
-    if (n >= S.most || ai.tend || ai.arrest || ai.raid || e.errand || ai.mode === 'attack' || ai.mode === 'chase' || ai.mode === 'flee' || !thingDef(content, e.def).mind?.likes.tend) continue;
-    ai.tend = { job: 'watch', ...spot };
-    ai.think = 0;
-    n++;
-  }
-  // Travellers standing in the crowd count too.
-  for (const p of ctx.query.near(mid.x, mid.y, R.ring[1] + 3)) if (p.player && !p.dead) n++;
-  b.crowd = Math.max(b.crowd ?? 0, n);
-}
-
-/**
- * A rite at the place it came to (a pilgrimage): each member to their own spot round its heart (`ring` m out), there to
- * keep it (ai.tend 'pray') until the stay is up. Whatever lives there meets them as it would anyone: they break off to
- * fight or run, and only the time they kept it counts (`kept`, the share of the stay, what eases the rite's need).
- */
-function rite(ctx: SimContext, b: Group, hands: readonly Entity[]): void {
-  const { state, content } = ctx;
-  const Ri = content.journeys[b.journey]?.rite;
-  const loc = b.target !== undefined ? state.locations[b.target] : undefined;
-  if (!Ri || !loc) return;
-  const heart = loc.pos;
-  const stay = Math.max(1, b.end - b.start);
-  let at = 0;
-  hands.forEach((e, i) => {
-    const ai = e.ai;
-    if (!ai || ai.mode === 'attack' || ai.mode === 'flee' || ai.mode === 'chase') return;
-    if (ai.tend?.job !== 'pray') {
-      const { x, y } = standAt(ctx, heart, Ri.ring, (i / Math.max(1, hands.length)) * Math.PI * 2 + b.id);
-      ai.tend = { job: 'pray', stance: Ri.stance, place: loc.id, x, y, z: GROUND_Z, gx: heart.x, gy: heart.y, until: b.end };
-    }
-    delete ai.trek;
-    const t = ai.tend;
-    if (t && Math.hypot(t.x - e.pos.x, t.y - e.pos.y) < 3 && Math.hypot(e.vel.x, e.vel.y) < 0.3) at++;
+  const crew = hands.filter((e) => e.ai && !e.ai.raid && e.ai.mode !== 'attack' && e.ai.mode !== 'flee');
+  const was = crew.map((e) => e.ai?.tend).find((t) => t?.job === 'perform' && t.gx !== undefined);
+  const stage = was ? { x: was.gx ?? 0, y: was.gy ?? 0, z: was.z } : stageOf(ctx, loc, mid);
+  const spots = [stage, ...spotsRound(ctx, stage, [1.1, 2.2], crew.length - 1, [stage])];
+  crew.forEach((e, i) => {
+    const p = spots[i] ?? stage;
+    if (e.ai) e.ai.tend = e.ai.tend?.job === 'perform' ? { ...e.ai.tend, until } : { job: 'perform', place: loc.id, x: p.x, y: p.y, z: stage.z, until, gx: stage.x, gy: stage.y };
   });
-  b.kept = Math.min(1, (b.kept ?? 0) + (at / Math.max(1, hands.length)) * (content.rules.groups.every / stay));
+  let n = drawCrowd(ctx, loc.id, stage, R.reach, R.ring, S.most, until, spots);
+  // Travellers in the room count too.
+  for (const p of ctx.query.near(stage.x, stage.y, R.ring[1] + 2)) if (p.player && !p.dead && hears(ctx, stage, { x: p.pos.x, y: p.pos.y, z: p.z })) n++;
+  b.crowd = Math.max(b.crowd ?? 0, n);
 }
 
 /** A warding band (a patrol) goes after the nearest raider about within its `wards` of it: it walks to them till it sees them, and its brains fight it out. False when none is about. */
@@ -274,16 +240,6 @@ function ward(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): b
   if (!foe) return false;
   for (const e of hands) if (e.ai && !e.ai.raid) e.ai.trek = { x: foe.pos.x, y: foe.pos.y };
   return true;
-}
-
-/** Open ground to stand on round `heart`, `ring` m out at angle `a` (further out, up to four times, past rubble and walls). */
-function standAt(ctx: SimContext, heart: Vec2, ring: number, a: number): Vec2 {
-  for (let r = ring; r <= ring * 4; r += 1.5) {
-    const x = heart.x + Math.cos(a) * r;
-    const y = heart.y + Math.sin(a) * r;
-    if (!ctx.tiles.blocked(x, y) && !ctx.tiles.info(x, y).liquid && ctx.state.volume.worldTop(x, y) <= ctx.tiles.ground(x, y) + 0.5) return { x, y };
-  }
-  return { x: heart.x + Math.cos(a) * ring, y: heart.y + Math.sin(a) * ring };
 }
 
 /** Come to the end of its leg with a traveller by: there for its stay (a raid is the raid system's: it is bound there), at its camp or where it stands. */

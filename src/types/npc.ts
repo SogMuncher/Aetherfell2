@@ -14,8 +14,7 @@ export interface Chat {
   /** Whom an 'opinion' topic asks about; the doer of the news just told (for the reaction). */
   about?: number;
   heard?: number;
-  /** The small-talk subject, how the last answer went, and the goods asked for in a 'trade' turn. */
-  subject?: string;
+  /** How the last answer went and the goods asked for in a 'trade' turn. */
   kind?: string;
   /** An answer in it went badly. */
   sour?: true;

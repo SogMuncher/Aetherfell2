@@ -24,6 +24,7 @@ const AT_FITTING = 1.8;
 
 /** How a body stands at the fitting it keeps or works (its post's stance, else the fitting's), when it is there and still. */
 function manning(e: Entity, world: CueWorld | undefined): string | undefined {
+  if (e.actor?.playing && Math.hypot(e.vel.x, e.vel.y) < 0.3) return 'play';
   const act = e.actor?.act;
   if (act) return act.stance;
   const id = e.player?.station ?? e.crew?.fit;

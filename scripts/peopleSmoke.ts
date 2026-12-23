@@ -81,23 +81,23 @@ for (const raised of [false, true]) {
 }
 
 {
-  // A traveller's making: picked skills start ahead, the chosen weapon and keepsake, poorly made armour of the class, the look kept.
+  // A traveller's making: picked skills start ahead, the chosen weapon, poorly made armour of the class, the look kept.
   const mk = CONTENT.making;
   const armour = Object.keys(mk.armours)[1] ?? '';
   const look = { shape: 3, tall: mk.tall[0] ?? 1, wide: 9, colors: { skin: mk.colors.skin?.[1] ?? '', hair: '#ff00ff' }, features: ['beard', 'wings'] };
-  const e = previewTraveller(CONTENT, { skills: ['blade', 'athletics', 'charisma'], weapon: mk.weapons[1] ?? '', armour, keepsake: mk.keepsakes[0] ?? '', look });
-  const plain = previewTraveller(CONTENT, { skills: [], weapon: 'nope', armour: 'nope', keepsake: 'nope', look });
-  const ids = [...mk.weapons, ...mk.keepsakes, ...mk.wornToo, ...Object.values(mk.armours).flatMap((a) => a.worn)];
+  const e = previewTraveller(CONTENT, { skills: ['blade', 'athletics', 'charisma'], weapon: mk.weapons[1] ?? '', armour, look });
+  const plain = previewTraveller(CONTENT, { skills: [], weapon: 'nope', armour: 'nope', look });
+  const ids = [...mk.weapons, ...mk.wornToo, ...Object.values(mk.armours).flatMap((a) => a.worn)];
   check('making: every offered item exists', ids.every((id) => itemDef(CONTENT, id)), ids.filter((id) => !itemDef(CONTENT, id)).join(' '));
   const sk = sheetOf(e).skills;
   check('making: two picked skills start ahead, a third is refused', sk.blade.level === 1 + mk.boost && sk.athletics.level === 1 + mk.boost && sk.charisma.level === 1, JSON.stringify(sk));
   check('making: picked skills grow health and stamina as levelling does', e.maxHp > plain.maxHp && e.hp === e.maxHp && sheetOf(e).maxStamina > sheetOf(plain).maxStamina, `${e.maxHp}/${plain.maxHp}`);
-  check('making: chosen weapon in hand and keepsake in the bag', e.actor?.weapon === mk.weapons[1] && !!e.actor?.inventory.some((s) => s.id === mk.keepsakes[0]), e.actor?.weapon ?? '');
+  check('making: chosen weapon in hand', e.actor?.weapon === mk.weapons[1], e.actor?.weapon ?? '');
   const worn = Object.values(e.worn ?? {});
-  check('making: the armour class is worn, every piece crude, glider kept', (mk.armours[armour]?.worn ?? []).every((id) => worn.includes(id) && id.endsWith(':crude')) && worn.includes('glider'), worn.join(' '));
+  check('making: the armour class is worn, every piece crude, glider kept', (mk.armours[armour]?.worn ?? []).every((id) => worn.includes(id) && id.endsWith(':crude')) && worn.includes('burlapGlider'), worn.join(' '));
   // Where you come from leans the body and fills the bag differently: two friends from two homes set out unlike each other.
   const [o1, o2] = Object.keys(mk.origins).filter((k) => Object.keys(mk.origins[k]?.stats ?? {}).length > 0);
-  const from = (origin: string | undefined): Entity => previewTraveller(CONTENT, { origin, skills: [], weapon: mk.weapons[0] ?? '', armour, keepsake: mk.keepsakes[0] ?? '', look });
+  const from = (origin: string | undefined): Entity => previewTraveller(CONTENT, { origin, skills: [], weapon: mk.weapons[0] ?? '', armour, look });
   const a1 = from(o1);
   const a2 = from(o2);
   const st = (x: Entity): string => JSON.stringify(sheetOf(x).stats);

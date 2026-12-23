@@ -1,4 +1,4 @@
-// How people stand at their work as data rows (cue 'manning', picked by the fitting's, post's or job's `stance`): the wheel, a lever, the winch, the tank, the chart table, the stove, the lines, the lookout, a rite
+// How people stand at their work as data rows (cue 'manning', picked by the fitting's, post's or job's `stance`): the wheel, a lever, the winch, the tank, the chart table, the stove, the lines, the lookout, a player playing
 import type { PostureDef, Turn } from '../types';
 
 /** A cycle of keys started half way round, the other hand of a pair (rolled the other way). */
@@ -56,13 +56,6 @@ export const ABOARD_POSTURES: Readonly<Record<string, PostureDef>> = {
     tilt: [2],
   }),
   // Leaning on the chart table: one hand flat on the map, the other tracing a course, head bent over it.
-  // At a rite: hands pressed together at the chest, head bowed, swaying a little.
-  pray: row('pray', {
-    frames: 2,
-    pace: 3,
-    roles: { arm: [[-20, 0, -18]], fore: [[-85, 0, 0], [-80, 0, 0]], off: [[-20, 0, 18]], offFore: [[-85, 0, 0], [-80, 0, 0]], head: [[22, 0, 0], [18, 0, 0]], torso: [[6, 0, 0], [8, 0, 0]] },
-    tilt: [1, 2],
-  }),
   study: row('study', {
     frames: 3,
     pace: 6,
@@ -103,5 +96,12 @@ export const ABOARD_POSTURES: Readonly<Record<string, PostureDef>> = {
     pace: 8,
     roles: { arm: [[-30, 0, -6]], fore: [[-40, 0, 0]], off: [[-125, 0, -30]], offFore: [[-140, 0, 0]], head: [[-6, -18, 0], [-6, 0, 0], [-6, 18, 0], [-6, 0, 0]] },
     tilt: [3],
+  }),
+  // A lute across the chest: the right hand strums, the left walks the neck, the head going with it.
+  play: row('play', {
+    frames: 4,
+    pace: 6,
+    roles: { arm: [[-34, 0, 14], [-28, 0, 16], [-34, 0, 14], [-40, 0, 12]], fore: [[-88, 0, 30], [-80, 0, 30], [-88, 0, 30], [-96, 0, 30]], off: [[-46, 0, -10], [-50, 0, -10], [-46, 0, -10], [-42, 0, -10]], offFore: [[-84, 0, 0], [-90, 0, 0], [-84, 0, 0], [-78, 0, 0]], head: [[6, 8, 0], [9, 4, 0], [6, 0, 0], [3, 4, 0]], torso: [[2, 3, 0], [3, 0, 0], [2, -3, 0], [3, 0, 0]] },
+    tilt: [2],
   }),
 };

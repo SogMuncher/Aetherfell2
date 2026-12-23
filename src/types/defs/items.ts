@@ -81,8 +81,8 @@ export interface ItemDef {
   use?: Effect[];
   /** Ticks of reading or working it before `use` lands (hurt, and it is lost). */
   channel?: number;
-  /** Bought, it is bound to where its seller stands (a travel `use` leads there). */
-  binds?: boolean;
+  /** Using it asks where to first: any place the party has discovered (sim/wayfaring.ts); its travel `use` leads there. */
+  picks?: boolean;
   /** Made to be thrown: using it throws it at this speed (it still has to break to burst). */
   thrown?: { speed: number };
   /** Used facing a drop: tied fast at the edge and let down as this thing (a hanging line anyone can climb), at most `length` m. */
@@ -130,6 +130,8 @@ export interface ItemDef {
   calls?: ThingId;
   /** What it works as when gathering or making (an axe 'chop', a pick 'quarry', a knife 'cut', a shovel 'dig'). */
   tool?: string;
+  /** An instrument: held, the attack button strikes up a tune and ends it. */
+  plays?: true;
   /** A fishing rod: held, the attack button casts, strikes and hauls. */
   rod?: RodDef;
   /** Families it counts for in recipes ('hide', 'meat'). */

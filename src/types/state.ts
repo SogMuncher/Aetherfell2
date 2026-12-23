@@ -27,8 +27,9 @@ export interface SimQueues {
   /** A party taking a way into another realm (the sim loop swaps the realms after the systems have run). */
   /** `wiped`: carried off by a party wipe, so no way back is raised where they wake (they must find a real one). */
   /** `magic`: carried by a spell or scroll (no way back is raised; `z` set, they land on that very spot, even in the same realm). */
+  /** `near`: a scroll's: whoever stands near the reader goes, the rest stay. */
   /** `passage`: walked through a passage; its twin is met (raised if need be) in the other realm and the party walks on. */
-  travel: { to: RealmId; x: number; y: number; by: number; wiped?: boolean; magic?: boolean; z?: number; passage?: PassageRef }[];
+  travel: { to: RealmId; x: number; y: number; by: number; wiped?: boolean; magic?: boolean; near?: boolean; z?: number; passage?: PassageRef }[];
   /** Things called to a spot (a horn calling the airship): their own system answers. Cleared at the end of the tick. */
   /** `horn`: the item blown (its `#deed` names the one craft it calls; none: the nearest of the kind, for cheats and checks). */
   calls: { thing: ThingId; x: number; y: number; by: number; horn?: ItemId }[];

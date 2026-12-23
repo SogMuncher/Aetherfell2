@@ -36,7 +36,7 @@
   Grades (`content/craftGrade.ts`): `grade` recipes (gear, bars, leather, cloth, planks, tools) roll crude..masterwork (`GearQualityDef.rank`) from Craft over `level`, mean quality of inputs taken (best first; ungraded work takes the poorest), other workplaces at hand, a battered workplace, the tool's quality/wear and `make.pace` (`rules.crafting.grade`, `paces`); plain goods carry it as a mark `id^fine` (types/items.ts `splitGrade`/`ungraded`; recipes, counts and touch read the plain id), stuff has its own `ItemDef.grade`, yields with `grade` (veins) come out graded. The window shows odds and causes (`render/ui/craftForecast.ts`), recipes half known (`halfKnown`: an input touched, `sheet.hinted` by a crafter's `teach.ask` in talk, or watched), and for binding the shards chosen (`make.shards`) and slip odds; a slip loses the rune and one shard.
   Building (`sim/rpg/placing.ts`, check `buildSmoke`): `makes.tile` lays a cell where you look (settles down its column until held; `shape`, `tall`),
   `ground` paves, `structure` raises a kit (`sim/raise.ts`, shared with the build cheat). A thing with `claims` you set down adds `state.homes`
-  (owners = players, `guarded` inside a city); resting in it binds `binds` scrolls home. P (input) works the last recipe again (asked mid-work, it keeps going).
+  (owners = players, `guarded` inside a city); you wake there. P (input) works the last recipe again (asked mid-work, it keeps going).
   World ties: `notes:<recipe>` items (`content/gearRecipes.ts`, item `recipe`) teach on pickup (lectern loot); errand `mine` (smiths) and errand `cart`
   (journey traders pull a loaded handcart when met on the road, `roadCart`; it sleeps away with them); taking from a guarded home not yours emits `stole` (news deed).
   Ore by depth: under-biome `vein.deeper` bands (underSpot) pick richVein/deepVein; stumps regrow via tile `later`.
@@ -52,7 +52,7 @@
   Making and building count what is stored in the cart you pull (`pulled`; `craftProblem`/`haveFor` take its goods, `takeInputs` takes from the bag first, then the cart, theft rules as any store).
 - Making a traveller (`content/making.ts`, `Making` in types/player.ts): a new journey, a host or a joining friend first picks
   `picks` skills (each starts `boost` levels ahead via `raiseSkill`, the same growth as levelling), a weapon, an armour class
-  (all crude pieces, plus `wornToo`), a keepsake, and a look (`player.look`: art variant, height/build stretch, exact colours,
+  (all crude pieces, plus `wornToo`, the burlap glider), and a look (`player.look`: art variant, height/build stretch, exact colours,
   features), and where they come from (`making.origins`: stat leanings and a kit from home). `startKit(content, e, making)` checks every choice against the lists (a friend's may be anything). Check: `peopleSmoke`.
 - Falls: landing faster than the body row's `MotionDef.fall.safe` costs `share` of full health per m/s past it. Item `hangs` (rope, `rpg/ropes.ts`): used facing a drop it is tied at the lip as a craft-less tether (`TetherData` with no `craft`), climbed like any chain, picked up at its foot. You wake at a home you own in this realm before any town. Check: `climbSmoke`.
 - `ai/` : one thinking loop for every creature. `senses.ts` gathers what it notices; `handling.ts` = `grab`/`throw` behaviours; `carrying.ts` = `lift`/`heave`/`smash` (senses gather `props` for them). `behaviours.ts` is the library (`BehaviourDef` in `types/defs/brains.ts`);
@@ -132,8 +132,7 @@
 - `social/`: dialogue, trade, quests (`questTalk.ts`, rows of `content/quests.ts`), joining guilds (`guildTalk.ts`). `topics.ts`: Daggerfall-style menus "Where is..."
   (places = `Location.landmarks`, people = where `hauntNow` says they are) and "Tell me about..." (rumours, `RoleDef.about`);
   all words in `content/talk.ts`. "Tell me about..." also asks about themselves (their keenest like, a pressing need),
-  what they need, what they make of you or of someone in town (their feeling + news they know of them), or to pass the
-  time (charm roll: sways their feeling, once per `charm.every`). `answers.ts` `reply` gives every answer, to a traveller
+  what they need, what they make of you or of someone in town (their feeling + news they know of them). `answers.ts` `reply` gives every answer, to a traveller
   or another person alike. How kindly = `regard`: their feeling + asker's **charisma** skill (`talk.charm.perLevel`)
   - their own reserve (`mind.reserve`, fixed per person); cold answers are curt and turn personal questions away
   (`talk.tone`), warm ones glad. The window shows their trade, a mood word (`talk.moods`) and the last lines said.
@@ -141,16 +140,18 @@
   (`ask.<topic>` bark lines, topics in `talk.together`), answering with `reply`, and reacting (`heard`/`react.<topic>`),
   aloud near a traveller; news only spreads this way, and a traveller close by gets overheard news in the journal.
   A talk is hello (`chat.hello`/`helloBack`), turns, goodbye (`chat.bye`/`byeBack`); reactions follow how the answer
-  went (`react.<topic>.<kind>`, `Said.kind`); small talk has matched subjects (`talk.small`, picked by `weight`, `roles` limits who raises one); a `trade` turn buys what
+  went (`react.<topic>.<kind>`, `Said.kind`); talk of the `larder` (`talk.larder`) goes by the store's real fullness; a `trade` turn buys what
   eases a pressing need at the seller's price (`folkDeal`/`folkBuy` in trade.ts, words `talk.trade.folk`).
   Trade (`trade.ts`, words and numbers `talk.trade`): every person has "Let us trade.", a trade box (`DialogueView.trade`)
   of their goods (rack `npc.stock` + bag, coin too) and your bag; input `barter` {give, take}. They ask value x (1 + ask
   - regard - their want of coin), pay value x (pay + regard + `RoleDef.trade.favours` + need it eases, via `sate` effects).
   Short within `tolerance` they deal but like you less; overpay or gift warms them. Coin and need-easing goods go to their
   bag, the rest on the rack. `trade.mend` (smith) and `trade.tend` (healer: effects on you) are priced the same way.
-  Items with `binds` (return scroll, innkeepers) carry where the seller stood in the id (`#realm,x,y,z`, `boundTo`);
-  `channel` items are read for that long (hurt = broken off, rpgSystem), a `travel` effect carries the whole party there.
-  Check: `tradeSmoke`.
+  `channel` items are read for that long (hurt = broken off, rpgSystem). Check: `tradeSmoke`.
+- Travel scroll (`ItemDef.picks`, sim/wayfaring.ts, check `scrollSmoke`): using it opens a page (a `DialogueView` whose speaker is the reader)
+  of the land's discovered places, towns first, then nearest; picking starts the reading (`actor.using.to`). It sets you in a town's square,
+  or at the edge of a wild place, one way. Whoever stands within the realm's `gather` goes (ticket `near`), the rest stay; a party that can't
+  part must leave a realm together. Below, places are as remembered on going down (`PlayerData.places`).
   `party.ts`: hire townsfolk (they take the party's faction, `isFollower`; `npc.hired`) for `rules.hire.days` of a wage made from
   their own skill levels, less as they warm to you; paid at each dawn from the hirer's purse (`payHands`), unpaid they grumble, sour
   and after `unpaid` dawns go home; a traveller leads `most` + charisma; hiring and not paying are news (`witness`, deeds `hired`/`unpaid`).
@@ -218,12 +219,11 @@
   Homes travellers claimed are raided too (`raids.ts` mark `home`): only with goods in their stores and a band within reach, more the more goods, and likelier found under way after days away (`Home.seen`). In a town its own raids take those stores in.
   Prices (`social/trade.ts`) times `scarcity` over the stores standing now. Robbing a store is a `took` like any. Check: `goodsSmoke.ts`.
 - Quests are one table (`content/quests.ts`, `QuestDef`) read by one set of goal checks (`sim/quests.ts`: cull, fetch,
-  explore, find, escort; `Quest.job` names the row). At upkeep (`sim/places/placeQuests.ts`, `rules.places.quests`) a place
+  find, escort; `Quest.job` names the row). At upkeep (`sim/places/placeQuests.ts`, `rules.places.quests`) a place
   with folk about keeps up to `open` quests (`PlaceBook.quests`): its newest fresh unasked log event a row's `on` takes up
   first, else a standing job from one of its folk whose turn has come (`PlaceBook.asked`, every `every` days, sooner by the
   party's best standing there), only while the world shows the need: a cull's creature alive within `near` m of the place
-  (kills count only there; once the party had a hand in it and none are left about, awake, asleep or in a band, it is done), a fetch's goods short in the store (all fetched goods go to the store), an explore's place
-  unfound. Pay from the purse: reward + `each` a head (by foe hp) or portion, x (1 + `liked` x standing). Untaken for `stale`
+  (kills count only there; once the party had a hand in it and none are left about, awake, asleep or in a band, it is done), a fetch's goods short in the store (all fetched goods go to the store). Pay from the purse: reward + `each` a head (by foe hp) or portion, x (1 + `liked` x standing). Untaken for `stale`
   days or done: dropped. The journal row names the giver's place and the where-words; the compass marks each active
   quest's spot (find) or the asking town, and `player.fell` (a fallen bag, `dropBag`) until that bag is emptied.
   Rumours: a person keeps `npc.told` keys and tells each once (one journal line, practice only for new answers).
@@ -241,7 +241,7 @@
   add `per` x reward/10, judged deeds in `against` take off (below 0: thrown out); ranks by `at`. Rank is felt as
   `regard` per rank with its members (prices, tone, hiring), a greeting by title, members-only rows (`QuestDef.guild/rank`),
   and `pardon` of a fine per rank. The journal lists your ranks. Check: `jobSmoke.ts`.
-- Ground bands (raiders, caravans, pilgrims, troupes of players, road patrols) are travelling groups (REALMS.md, `content/groups.ts`). A place raid near a traveller
+- Ground bands (raiders, caravans, troupes of players, road patrols) are travelling groups (REALMS.md, `content/groups.ts`). A place raid near a traveller
   needs a group of its member kind with a `raid` journey within `rules.groups.raid.reach`; one bound there and arrived
   raids at once (`hit`: once a stay); raiders carry `ai.raid.band`, deaths thin `size`. Places below a journey's `wary`
   safety are passed over. Up close (`places/groundWay.ts`): at camp its `pitch` (fire, a `stash` strongbox while not
@@ -259,13 +259,14 @@
   again (tend `sow`: the cost by material, earth = grain, fetched from the store `from` in hand first; mend fetches its
   plank the same way); furrows grow `later` to sprouts then wheat. Unsown spots cut roles with `fields` (`goods.field` each)
   in unseen time. Innkeepers bake grain into bread at the hearth (`trade.make`). Raiders' `kindle` burns it on a place raid, not on an ambush (`raid.prey`).
-- Travellers you meet (`sim/groupMarks.ts`, check `travellerLiveSmoke.ts`): a `show` journey (troupe) by day in a place
-  safe enough plays the square (tend `perform`); free folk within `show.reach` gather in a ring to `watch`; the crowd
-  (players count) is the take on its need and a `show` record row; far off the crowd is `most` x safety. The `revelry`
-  music signal picks the street-players style. A `meets` journey (pilgrimage) far off risks once per foe still keeping
-  the place (`foesAt`); losses send a `lost` note with `at` home (a find quest), a safe return `pilgrimsBack`. A `rite`
-  journey (pilgrimage) up close sends its people to spots round the place's heart to pray (tend `pray`, stance `pray`);
-  the share of the stay kept (`Group.kept`) eases its need. A trade eases by the share of goods really sold (`brought`).
+- Travellers you meet (`sim/groupMarks.ts`, check `travellerLiveSmoke.ts`): a `show` journey (troupe) plays the tavern at `show.parts` of the
+  day in a place safe enough (`sim/stage.ts`: the stage, clear spots round it, `drawCrowd`), or the square where there is none; tend `perform` and
+  `watch`. The crowd (players count) is the take on its need and a `show` record row; far off the crowd is `most` x safety.
+- Tunes (`social/tunes.ts`, `rules.tunes`): whoever plays (`actor.playing`, an item with `plays` in hand: a troupe at work, a traveller by a
+  click) emits `tune` each phrase: foes hear it, everyone awake in the same room is `heartened` longer and less lonely, folk toss coins, a
+  traveller's tune stops folk nearby and teaches charisma. Troupes take pay for a `round` (the room warms to you) or a `song` of a deed on this
+  town's record: standing here and, `Group.song`, in every town they come to.
+- A trade eases by the share of goods really sold (`brought`).
   A raid within a `wards` journey's range (patrol, hunt) still falls, and the band makes for it (`answer`): up close it
   treks to the nearest raider and its guards fight; `hunt` goes after a raider band
   within `reach` of home (`bandBroken` when caught). A `storms` sky journey sends its hands ashore on `ai.raid`.

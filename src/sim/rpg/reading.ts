@@ -28,7 +28,6 @@ export function readWrit(ctx: SimContext, e: Entity, id: ItemId): boolean {
       const l = f === 'home' ? home : f === 'to' ? to : undefined;
       if (l && !l.discovered) {
         l.discovered = true;
-        l.discoveredAt = state.tick;
         ctx.emit({ type: 'discovered', locationId: l.id, name: l.name, x: l.pos.x, y: l.pos.y });
       }
     }

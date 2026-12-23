@@ -45,6 +45,8 @@ export type SimEvent =
   | { type: 'thrown'; entity: number; x: number; y: number }
   /** A launcher let go (a bowstring's snap): `power` 0..1 how far it was drawn, `ammo` whether anything flew. */
   | { type: 'loose'; entity: number; x: number; y: number; z: number; power: number; ammo: boolean }
+  /** A phrase played on an instrument. */
+  | { type: 'tune'; entity: number; x: number; y: number; z: number }
   /** Something flying point-first lodged where it struck: `soft` = in a body. */
   | { type: 'lodge'; entity: number; x: number; y: number; z: number; soft: boolean; speed: number }
   | { type: 'impact'; entity: number; x: number; y: number; /** Height of the thing's middle where it struck (m). */ z: number; strength: number }

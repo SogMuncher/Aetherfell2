@@ -181,6 +181,15 @@ export const ITEM_WEAPON_ART: Record<ArtId, ArtDef> = {
   ]),
   'item.pickHead': weapon([...socket(0.86), part('box', 'metal', [0, 0.87, 0], [0.04, 0.04, 0.034]), ...plate('cone', [0, 0.87, 0], [0.03, 0.24, 0.022], { tilt: -92 }), ...plate('cone', [0, 0.87, 0], [0.026, 0.17, 0.02], { tilt: 92 })]),
   'item.spade': weapon([part('box', 'dark', [0, 0.8, 0], [0.05, 0.03, 0.022]), ...plate('box', [0, 0.9, 0], [0.11, 0.1, 0.012])]),
+  // A lute: a round belly in the crook of the arm, a sound hole, a long neck with its peg head bent back.
+  'item.lute': weapon([
+    part('ball', 'haft', [0, 0.16, 0], [0.15, 0.2, 0.07]),
+    part('drum', 'dark', [0, 0.2, 0.066], [0.045, 0.01, 0.045], { roll: 90 }),
+    part('box', 'grip', [0, 0.06, 0.068], [0.05, 0.012, 0.01]),
+    part('box', 'haft', [0, 0.5, 0.02], [0.026, 0.2, 0.018]),
+    part('box', 'grip', [0, 0.73, 0], [0.034, 0.06, 0.016]),
+    ...[-0.012, 0, 0.012].map((x): ArtPart => ({ shape: 'box', at: [x, 0.38, 0.072], size: [0.002, 0.32, 0.002], color: WRAP })),
+  ]),
   // A fishing rod: a long tapering pole that bends at the tip, whipped with line, a wooden reel at the butt.
   'item.rod': weapon([
     part('drum', 'haft', [0, 0.2, 0], [0.018, 0.2, 0.018]),

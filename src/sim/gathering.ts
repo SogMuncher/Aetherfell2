@@ -25,7 +25,7 @@ export function mournersTo(ctx: SimContext, place: number, name: string, gx: num
     if (!e.ai) return;
     // An open half ring round the grave, so whoever dug it can get away.
     const a = e.id % 7 + i * ((Math.PI * 1.4) / R.mourners);
-    e.ai.tend = { job: 'pray', stance: 'mourn', words: 'mourn', place, x: gx + 0.5 + Math.cos(a) * 1.9, y: gy + 0.5 + Math.sin(a) * 1.9, z: GROUND_Z, gx: gx + 0.5, gy: gy + 0.5, until: ctx.state.tick + (R.mourn + (e.id % 5) * 3) * TICK_RATE };
+    e.ai.tend = { job: 'mourn', stance: 'mourn', words: 'mourn', place, x: gx + 0.5 + Math.cos(a) * 1.9, y: gy + 0.5 + Math.sin(a) * 1.9, z: GROUND_Z, gx: gx + 0.5, gy: gy + 0.5, until: ctx.state.tick + (R.mourn + (e.id % 5) * 3) * TICK_RATE };
     e.ai.think = 0;
   });
   return come;

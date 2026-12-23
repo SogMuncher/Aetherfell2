@@ -36,10 +36,8 @@ export const JOURNEYS: Record<string, JourneyDef> = {
   lurk: { to: 'home', stay: [4, 10], eases: { coin: 0.1 }, risk: 0, told: 'There is smoke from a camp to the {dir} most nights. {name}, they say.' },
   haul: { to: 'place', apart: 1, sites: ['city', 'megacity', 'village'], draw: true, cargo: { goods: HAUL, stacks: [2, 3], count: [3, 8] }, buys: ['spicedCider'], stay: [4, 10], eases: { trade: 0.8 }, risk: 0.06, note: 'caravanTrade', fails: 'caravanLost', word: true, told: '{name} is on the road to {place} with a load of goods.' },
   rest: { to: 'home', stay: [8, 20], eases: { rest: 0.8 }, risk: 0, told: '{name} is resting up to the {dir} before the next run.' },
-  /** On foot to an old stone ring or ruin to pray. */
-  pilgrimage: { to: 'place', sites: ['stones', 'ruin'], off: 0.3, stay: [2, 6], eases: { faith: 0.9 }, rite: { need: 'faith', stance: 'pray', ring: 4 }, risk: 0.12, meets: true, tells: 'pilgrimsBack', missed: 'lost', told: '{name} are walking to {place} on pilgrimage. Whatever lives there had better be gone.' },
-  /** A show in a town square for coin. */
-  perform: { to: 'place', sites: TOWNS, off: 0.12, stay: [3, 8], eases: { coin: 0.9 }, risk: 0.03, show: { most: 10, need: 'coin', note: 'show' }, told: '{name} are on the road to {place} to put on a show. Worth seeing.' },
+  /** Evenings in a town's tavern, playing for coin: long enough there that an evening always falls in it. */
+  perform: { to: 'place', sites: TOWNS, off: 0.12, stay: [16, 26], eases: { coin: 0.9 }, risk: 0.03, show: { most: 10, need: 'coin', note: 'show' }, told: '{name} are on the road to {place} to play the tavern. Worth an evening.' },
   /** Walk the roads out to the villages and farms and keep them safe. */
   patrol: { to: 'place', sites: ['village', 'farmstead', 'hamlet'], stay: [1, 3], eases: { duty: 0.9 }, risk: 0.05, wards: 260, told: '{name} are walking the road out to {place}. The roads are safer for it.' },
   /** Go after a raider band camped near home and break it. */

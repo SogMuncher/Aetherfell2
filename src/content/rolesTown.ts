@@ -14,7 +14,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'bread', count: 8 },
       { id: 'venison', count: 4 },
       { id: 'spicedCider', count: 8 },
-      { id: 'returnScroll', count: 3 },
+      { id: 'travelScroll', count: 3 },
     ],
     trade: {
       favours: ['food'],
@@ -56,7 +56,6 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'gear:bow:oak:common', count: 1 },
       { id: 'gear:arrow:oak:common', count: 24 },
       { id: 'torch', count: 4 },
-      { id: 'burlapGlider', count: 1 },
       { id: 'plank', count: 8 },
     ],
     yields: [{ id: 'plank', count: 2 }, { id: 'roughStone', count: 1 }],

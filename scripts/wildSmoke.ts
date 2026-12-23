@@ -97,8 +97,8 @@ function perched(cell: boolean): { sim: Simulation; ctx: SimContext; me: Entity;
         sim.state.weather.time = 0.5;
         sim.step();
       }
-      // (gulls over a shoal or the sand by it are where they belong)
-      for (const e of sim.state.entities.values()) if (!(e.def === 'gull' && (sim.tiles.biome(e.pos.x, e.pos.y) === 'beach' || sim.tiles.info(e.pos.x, e.pos.y).liquid)) && CONTENT.habitats.some((h) => h.thing === e.def)) seen[e.def] = (seen[e.def] ?? 0) + 1;
+      // (gulls over a shoal or the sand by it are where they belong, and one out on the wing from such a home)
+      for (const e of sim.state.entities.values()) if (!(e.def === 'gull' && (sim.tiles.biome(e.pos.x, e.pos.y) === 'beach' || (e.ai && sim.tiles.biome(e.ai.home.x, e.ai.home.y) === 'beach') || sim.tiles.info(e.pos.x, e.pos.y).liquid)) && CONTENT.habitats.some((h) => h.thing === e.def)) seen[e.def] = (seen[e.def] ?? 0) + 1;
     }
     return seen;
   };

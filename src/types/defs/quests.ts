@@ -5,16 +5,15 @@ import type { RoleId, SiteId } from './ids';
  * What must happen in the shared world for a quest to be done; sim/quests.ts checks each the same way for every row:
  * - cull: `count` of a creature kind die by a traveller's hand;
  * - fetch: `count` of an item (or a kind of item, such as food) handed over, into the place's store;
- * - explore: a place of a kind nobody in the party had found is found;
  * - find: a traveller reaches a spot (where a lost one was last);
  * - escort: a caravan comes safe to its next stop with a traveller by.
  */
-export type QuestGoal = 'cull' | 'fetch' | 'explore' | 'find' | 'escort';
+export type QuestGoal = 'cull' | 'fetch' | 'find' | 'escort';
 
 /**
  * A job a place's folk put to travellers. With `on`, the place puts it after one of those town-record events befell it
  * (its foe, its lost one, its caravan); without, a giver offers it now and then while the world shows the need: the
- * creature really about (`near`), the store really short, the place really unfound.
+ * creature really about (`near`), the store really short.
  * Words take {place} {by} {count} {plural} {reward} {what} {where}.
  */
 export interface QuestDef {
@@ -22,7 +21,7 @@ export interface QuestDef {
   /** Jobs whose folk put it, first free one first. */
   givers: readonly RoleId[];
   on?: readonly string[];
-  /** cull: creature kind (else the event's foe); fetch: item or kind of item; explore: kind of place. */
+  /** cull: creature kind (else the event's foe); fetch: item or kind of item. */
   target?: string;
   count?: number;
   /** cull from an event: at most this many of how many came. */

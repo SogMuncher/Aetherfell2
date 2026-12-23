@@ -167,6 +167,13 @@ function lookAt(state: SimState, c: Content, place: number): { w: PlaceWants; go
   return out;
 }
 
+/** How full the larder of the place a person lives in is (1: all its folk want put by); undefined where no store stands. */
+export function larderAt(state: SimState, c: Content, npc: Entity): number | undefined {
+  if (!npc.npc || homeRealm(c, npc) !== state.realm || !storesOf(state, c, npc.npc.locationId).length) return undefined;
+  const { w, goods } = lookAt(state, c, npc.npc.locationId);
+  return foodIn(c, goods) / Math.max(1, w.larder);
+}
+
 /** The price factor for a thing at the place a person lives: what it is worth in that country, and how short of it they are. */
 export function dearAt(state: SimState, c: Content, npc: Entity, id: ItemId): number {
   return id === c.rules.currency ? 1 : worthIn(c, waysBy(c, state, npc), id) * shortAt(state, c, npc, id);

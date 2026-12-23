@@ -149,7 +149,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         regrowLimbs(ctx, e, eff.count);
         break;
       case 'travel':
-        if (e.player && eff.x !== undefined && eff.y !== undefined) ctx.state.queues.travel.push({ to: eff.realm ?? ctx.state.realm, x: eff.x, y: eff.y, z: eff.z, by: e.id, magic: true });
+        if (e.player && eff.x !== undefined && eff.y !== undefined) ctx.state.queues.travel.push({ to: eff.realm ?? ctx.state.realm, x: eff.x, y: eff.y, z: eff.z, by: e.id, magic: true, near: true });
         break;
       case 'sate': {
         const needs = e.actor?.sheet.needs;

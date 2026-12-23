@@ -4,8 +4,6 @@ import type { BarkSet } from '../types';
 const RAIDER: BarkSet = {
   'ask.rumour': ['Any word on fat merchants?', 'What news, then?', 'Heard of any easy marks?', 'Who has been bragging about their purse?', 'Road been quiet?'],
   'ask.self': ['Still breathing, eh?', 'How is the leg?', 'Still got all your fingers?', 'Eaten today?'],
-  'ask.chat': ['Remember that last raid? Ha!', 'Pass the flask.', 'I could kill for a hot meal.', 'Next town, we eat like lords.', 'Who took my good knife?'],
-  'react.chat': ['Ha!', 'Heh. Good times.', 'Not my fault, that one.', 'Ha! I remember.', 'Shut up and drink.'],
   'react.self': ['Tough as old boots, you.', 'You will live.', 'Shame. I wanted your boots.'],
   heard: ['Ha! Good.', 'Hm. Noted.', 'Bad for business, that.'],
   maimed: ['My hand! You will pay for my hand!', 'Argh! Get it off me!', 'My arm! My good arm!'],

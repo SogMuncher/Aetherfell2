@@ -22,8 +22,8 @@ import { type Senses, go, goVia } from './senses';
  *   there; sow is the same for a burnt or reaped field with seed grain in hand (the ground it puts back grows on by itself);
  * - gather: stolen goods lying about after a raid are picked up at `from` and carried back to the store;
  * - perform: a travelling player plays where they stand, turning to the crowd, now and then calling out;
- * - watch: stands in the ring round a show (rules.groups.show.ring, each at their own spot), facing it, and cheers once;
- * - pray: a pilgrim stands at their spot by the heart of the place, facing it, in the rite's stance, now and then praying aloud.
+ * - watch: stands at their own spot in the room round a show (sim/stage.ts), facing it, and cheers once;
+ * - mourn: stands at their spot by a grave, facing it, now and then saying a word aloud;
  * - meet: two people go to each other and hold each other (a wedding, good news).
  * A fight comes first (hurt, or a foe close by); the job is dropped at `until` whatever came of it.
  */
@@ -32,7 +32,7 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   const t = me.ai.tend;
   if (!t) return false;
   const tick = ctx.state.tick;
-  if (tick >= t.until || (t.job !== 'perform' && t.job !== 'pray' && me.npc?.locationId !== t.place)) {
+  if (tick >= t.until || (t.job !== 'perform' && me.npc?.locationId !== t.place)) {
     delete me.ai.tend;
     if ((t.got && !t.words) || t.job === 'douse') emptyHand(ctx, me);
     return false;
@@ -45,7 +45,7 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   const digging = t.job === 'bury' && t.at !== undefined && tick - t.at >= A.look.ticks && t.gx !== undefined && t.gy !== undefined;
   const to = digging ? { x: (t.gx ?? 0) + 0.5, y: (t.gy ?? 0) + 0.5 } : { x: t.x + 0.5, y: t.y + 0.5 };
   if (t.job === 'perform' || t.job === 'watch') return show(s, t);
-  if (t.job === 'pray') return pray(s, t);
+  if (t.job === 'mourn') return mourn(s, t);
   if (t.job === 'meet') return meet(s, t);
   if (t.job === 'douse') {
     const to = drawWater(s, t);
@@ -164,21 +164,21 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   return go(s, 'idle', null);
 }
 
-/** Playing to a crowd, or watching one: to the spot (a watcher to their place in the ring), then facing the show. */
+/** Playing to a crowd, or watching one: to their own spot in the room, then facing the show. */
 function show(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
   const { me, ctx } = s;
-  const R = ctx.content.rules.groups.show;
   const W = ctx.content.talk.after;
+  // Round a pair just wed they stand in a loose ring; at a show each has a spot of their own.
+  const mid = { x: t.gx ?? t.x, y: t.gy ?? t.y };
   const a = (me.id * 2.39996) % (Math.PI * 2);
-  const r = R.ring[0] + ((me.id * 7) % 10) / 10 * (R.ring[1] - R.ring[0]);
-  const to = t.job === 'watch' ? { x: t.x + Math.cos(a) * r, y: t.y + Math.sin(a) * r } : { x: t.x, y: t.y };
-  const d = Math.hypot(to.x - me.pos.x, to.y - me.pos.y);
-  if (d > (t.job === 'watch' ? 2.2 : 3)) return goVia(s, 'goto', to);
+  const r = 2.2 + (((me.id * 7) % 10) / 10) * 3;
+  const own = t.job === 'perform' || t.gx !== undefined;
+  const to = own ? { x: t.x, y: t.y } : { x: t.x + Math.cos(a) * r, y: t.y + Math.sin(a) * r };
+  if (Math.hypot(to.x - me.pos.x, to.y - me.pos.y) > (own ? 1.2 : 2.2)) return goVia(s, 'goto', to, own ? t.z : undefined);
   // Performers turn among the crowd; watchers face the players.
-  const face = t.job === 'watch' ? Math.atan2(t.y - me.pos.y, t.x - me.pos.x) : Math.atan2(Math.sin(ctx.state.tick / 30 + me.id), Math.cos(ctx.state.tick / 30 + me.id));
-  me.angle = face;
-  // Clapping comes and goes round the ring; the players dance on.
-  if (t.job === 'perform' || (ctx.state.tick + me.id * 37) % 240 < 150) act(ctx.state, me, t.stance ?? (t.job === 'perform' ? 'jig' : 'clap'), 1.5);
+  me.angle = t.job === 'watch' ? Math.atan2(mid.y - me.pos.y, mid.x - me.pos.x) : (ctx.state.tick / 60 + me.id) % (Math.PI * 2);
+  // Clapping comes and goes round the room; a player with no instrument dances.
+  if (t.job === 'perform' ? !me.actor.playing : (ctx.state.tick + me.id * 37) % 240 < 150) act(ctx.state, me, t.stance ?? (t.job === 'perform' ? 'jig' : 'clap'), 1.5);
   const lines = t.words ? W[t.words] : t.job === 'watch' ? W.cheer : W.perform;
   if (t.words) stoodBy(s, t, t.words);
   if (t.job === 'perform' ? ctx.state.tick % 400 === me.id % 400 : !t.said) {
@@ -188,17 +188,17 @@ function show(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
   return go(s, 'idle', null);
 }
 
-/** At a rite: to their spot (`x`, `y`), then facing the heart of the place (`gx`, `gy`), praying aloud now and then. */
-function pray(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
+/** By a grave: to their spot (`x`, `y`), then facing it (`gx`, `gy`), saying a word aloud now and then. */
+function mourn(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
   const { me, ctx } = s;
   const d = Math.hypot(t.x - me.pos.x, t.y - me.pos.y);
-  // Held short of it a step away (rubble, a fallen stone): it prays where it stands.
+  // Held short of it a step away (rubble, a fallen stone): it stands where it is.
   if (d > 1 && !(d < 3 && me.ai.balk)) return goVia(s, 'goto', { x: t.x, y: t.y });
   me.angle = Math.atan2((t.gy ?? t.y) - me.pos.y, (t.gx ?? t.x) - me.pos.x);
-  act(ctx.state, me, t.stance ?? 'pray', 2);
-  const lines = ctx.content.talk.after[t.words ?? 'pray'];
+  act(ctx.state, me, t.stance ?? 'mourn', 2);
+  const lines = ctx.content.talk.after[t.words ?? 'mourn'];
   if (t.words) stoodBy(s, t, t.words);
-  // A brain thinks only now and then: the last prayer's tick is kept (`at`), each praying in their own time.
+  // A brain thinks only now and then: the last word's tick is kept (`at`), each speaking in their own time.
   const tick = ctx.state.tick;
   if (lines.length && (t.at === undefined ? (tick + me.id * 97) % 120 < 10 : tick - t.at >= 500 + (me.id % 7) * 40)) {
     t.at = tick;

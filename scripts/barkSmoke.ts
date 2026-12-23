@@ -191,8 +191,8 @@ check('charisma raises how kindly they take you', regard(ctx, shy, me) > low + 0
 check('cold, they turn personal questions away', CONTENT.talk.tone.no.includes(coldSelf), coldSelf);
 check('charmed, they talk about themselves', !CONTENT.talk.tone.no.includes(reply(ctx, shy, me, { label: '', action: 'self' }, 0.3).text));
 const xp = me.actor!.sheet.skills.charisma.xp;
-reply(ctx, shy, me, { label: '', action: 'chat' }, 0.3);
-check('passing the time grows charisma and sways them', me.actor!.sheet.skills.charisma.xp > xp && (shy.ai!.feels?.[me.id] ?? 0) !== -0.1);
+reply(ctx, shy, me, { label: '', action: 'opinion' }, 0.3);
+check('talking alone teaches no charisma: it grows by dealing with folk', me.actor!.sheet.skills.charisma.xp === xp);
 
 console.log(failures() === 0 ? 'barkSmoke: all passed' : `barkSmoke: ${failures()} failed`);
 if (failures() > 0) (globalThis as unknown as { process: { exit: (n: number) => void } }).process.exit(1);

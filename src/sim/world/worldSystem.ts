@@ -184,7 +184,6 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       }
       if (!loc.discovered && who && nearest < loc.radius + 8) {
         loc.discovered = true;
-        loc.discoveredAt = state.tick;
         ctx.emit({ type: 'discovered', locationId: loc.id, name: loc.name, x: loc.pos.x, y: loc.pos.y });
         const verb = ctx.content.sites[loc.kind]?.verb ?? 'discovered';
         const text = `${who.player?.name ?? 'Someone'} ${verb} ${loc.name}.`;

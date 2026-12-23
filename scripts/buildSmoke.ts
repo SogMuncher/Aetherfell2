@@ -1,7 +1,7 @@
 // Building by hand, each piece made then held and placed with a click: a wall cell laid where you look (from the cart you pull too), stairs climbing away from you, nothing laid in thin air, a two-cell door, paving only on open ground, a kit house where its ghost outline showed and only where nothing stands, homes claimed by a bed (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import type { SimContext } from '../src/types';
-import { bagOf, boundTo, removeItem } from '../src/types';
+import { bagOf, removeItem } from '../src/types';
 import { roadCart } from '../src/sim/world/errandScene';
 import { tileCode } from '../src/content/tiles';
 import { CONTENT, kitSite, pieceOf } from '../src/content';
@@ -220,11 +220,6 @@ for (const raised of [false, true]) {
   yaw = 0;
   craft('bed', 300);
   check(`a bed set down far off claims a second home${where}`, (s.homes ?? []).length === 2, `${(s.homes ?? []).length}`);
-  const bed = [...s.entities.values()].filter((o) => o.def === 'bed' && !o.dead).sort((p, q) => Math.hypot(p.pos.x - me.pos.x, p.pos.y - me.pos.y) - Math.hypot(q.pos.x - me.pos.x, q.pos.y - me.pos.y))[0];
-  bag.push({ id: 'returnScroll', count: 1 });
-  if (bed) s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: bed.id });
-  run(sim, 2, () => ({ yaw }));
-  check(`resting in your own bed binds your return scroll to home${where}`, !!boundTo(bag.find((x) => x.id.startsWith('returnScroll'))?.id ?? ''), bag.map((x) => x.id).join(','));
 
   // Theft from a guarded home that is not yours is seen and told; a trader on the road pulls a loaded cart.
   const ctx = (sim as unknown as { ctx: SimContext }).ctx;

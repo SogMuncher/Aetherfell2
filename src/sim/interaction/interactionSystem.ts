@@ -1,6 +1,6 @@
 import type { Effect, Entity, SimContext, SimSystem, ThingDef } from '../../types';
-import { GROUND_Z, TICK_RATE, bagOf, bindTo, countItem, packKey, removeItem, unpackSpot } from '../../types';
-import { aName, bearing, growthDry, handTaken, isNight, itemDef, rainAt, rollLoot, seasonWarmth, soakAt, thingDef, weighs, yearIn } from '../../content';
+import { GROUND_Z, TICK_RATE, countItem, packKey, removeItem, unpackSpot } from '../../types';
+import { aName, bearing, growthDry, handTaken, isNight, rainAt, rollLoot, seasonWarmth, soakAt, thingDef, weighs, yearIn } from '../../content';
 import { strikeBell, swingBell } from '../bells';
 import { SURFACES } from '../../content/surfaces';
 import { settleFilms } from './films';
@@ -233,7 +233,6 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       }
       if (tdef.sleep) {
         if (lieDown(ctx, pl, t.id)) {
-          if (tdef.claims) bindHome(ctx, pl, t);
           if (t.site !== undefined) ctx.emit({ type: 'used', entity: pl.id, place: t.site, x: t.pos.x, y: t.pos.y, z: t.z });
         }
         continue;
@@ -245,7 +244,6 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
           t.cooldown = tdef.use.cooldown;
           state.queues.effects.push({ target: { kind: 'entity', id: pl.id }, effects: tdef.use.effects, source: t.id, from: { x: t.pos.x, y: t.pos.y } });
           ctx.emit({ type: 'notice', player: pl.id, text: t.label ?? tdef.use.text });
-          if (tdef.claims) bindHome(ctx, pl, t);
           if (tdef.claims && t.site !== undefined) ctx.emit({ type: 'used', entity: pl.id, place: t.site, x: t.pos.x, y: t.pos.y, z: t.z });
         }
         continue;
@@ -331,21 +329,6 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
     if (!open && keeper && pl?.npc) pl.npc.letThrough = Math.max(pl.npc.letThrough ?? 0, state.tick + content.talk.watch.pass * TICK_RATE);
   }
 };
-
-/** Resting in a bed (or by a hearth) of your own home binds the return scrolls in your bag to it. */
-function bindHome(ctx: SimContext, pl: Entity, t: Entity): void {
-  const id = Object.entries(ctx.state.players).find(([, v]) => v === pl.id)?.[0];
-  const home = ctx.state.homes?.find((h) => h.realm === ctx.state.realm && id !== undefined && h.owners.includes(id) && Math.hypot(h.x - t.pos.x, h.y - t.pos.y) < h.radius);
-  if (!home) return;
-  const bag = bagOf(pl);
-  let n = 0;
-  for (const s of bag) {
-    if (!itemDef(ctx.content, s.id)?.binds) continue;
-    s.id = bindTo(s.id, ctx.state.realm, t.pos.x, t.pos.y, t.z);
-    n++;
-  }
-  if (n) ctx.emit({ type: 'notice', player: pl.id, text: 'Your return scrolls are bound to home now.' });
-}
 
 /**
  * A seep lets a drop go from the roof over it now and then (oftener while rain soaks the land above), only near someone.

@@ -2,8 +2,8 @@
 import type { TalkDef } from '../types';
 
 export const TALK: TalkDef = {
-  ask: { where: 'Where is...', places: 'A place in town', people: 'Someone in town', about: 'Tell me about...', self: 'Yourself', rumour: 'News and rumours', need: 'What do you need?', me: 'What do you make of me?', opinions: 'What do you think of...', chat: 'Pass the time.', back: 'Something else.', farewell: 'Farewell.', watch: 'Open the gate for me.', trade: 'Let us trade.' },
-  charm: { perLevel: 0.04, name: 0.6, reserve: [0, 0.4], cold: -0.05, warm: 0.35, gain: 0.06, loss: 0.04, every: 120 },
+  ask: { where: 'Where is...', places: 'A place in town', people: 'Someone in town', about: 'Tell me about...', self: 'Yourself', rumour: 'News and rumours', need: 'What do you need?', me: 'What do you make of me?', opinions: 'What do you think of...', back: 'Something else.', farewell: 'Farewell.', watch: 'Open the gate for me.', trade: 'Let us trade.' },
+  charm: { perLevel: 0.04, name: 0.6, reserve: [0, 0.4], cold: -0.05, warm: 0.35 },
   moods: [[-0.5, 'hostile'], [-0.05, 'guarded'], [0.15, 'civil'], [0.35, 'friendly'], [Infinity, 'warm']],
   tone: {
     cold: ['Hmph. ', 'If you must know: ', 'Make it quick. ', '*sigh* ', 'Fine. '],
@@ -32,7 +32,7 @@ export const TALK: TalkDef = {
     coin: ['Coin. Always coin.', 'Work that pays, if you hear of any.', 'My purse is lighter than my worries.'],
     roam: ['To get out of here for a while.', 'The road calls me, it does.', 'A change of scene.'],
   },
-  content: ['I want for nothing just now.', 'I am well enough, thank you.', 'Nothing, really. A quiet life.'],
+  content: ['I want for nothing just now.', 'I am well enough, thank you.', 'Nothing, really. A quiet life.', 'Not a thing. Fed, warm and in one piece.', 'I cannot complain.', 'I have all I need for today.', 'No troubles worth the breath.'],
   opinion: {
     good: ['{name}? A good soul. I would trust them with my life.', 'I think the world of {name}.', '{name} is a friend. Always has been.'],
     fair: ['{name}? Never had much to do with them.', 'Fair enough sort, {name}.', '{name}... keeps to themselves.'],
@@ -44,29 +44,14 @@ export const TALK: TalkDef = {
     bad: ['I do not trust you, {name}.', 'Frankly? I wish you would leave.', 'You are trouble. Everyone can see it.'],
     known: ['And I heard something about you...', 'And people talk, you know...', 'Mind, I have heard things...'],
   },
-  chat: {
-    good: ['Ha! You are good company, you know that?', 'Well now, that cheered me up.', 'You tell a fine tale, stranger.', 'I have not laughed like that in weeks.', 'We should talk more often.'],
-    bad: ['Hm. Right. Was there something else?', 'I am not sure what you mean by that.', 'I have work to be getting on with.', 'That is not funny.', 'You talk a lot, do you not?'],
-    again: ['We have only just talked.', 'Again? I have things to do.', 'Later, perhaps.'],
-  },
-  small: {
-    weather: { land: 'plain', ask: ['Fine weather, eh?', 'Looks like rain again.', 'Cold one today.', 'Wind has turned, have you noticed?', 'Think it will hold till evening?'], good: ['It is! Good day to be out.', 'Aye. Could be worse.', 'My knees told me this morning.', 'Aye, I felt it on the way in.', 'Long may it last.'], bad: ['If you say so.', 'I have not noticed.', 'Weather is weather.'] },
-    spring: { season: 'spring', land: 'plain', ask: ['Have you got your seed in yet?', 'How is your larder holding out?', 'Did the thaw get into your cellar too?'], good: ['Nearly done. Good soft ground this year.', 'We will manage till the first crops.', 'Green everywhere you look. I will take it.'], bad: ['Bare shelves and mud to the knee.', 'Do not ask. We are down to crusts.'], weight: 2 },
-    summer: { season: 'summer', land: 'plain', ask: ['Hot, is it not?', 'Have you seen how dry the grass is?', 'Is your wheat standing well?'], good: ['Lovely. Long may it last.', 'Tall as my chest, some of it.'], bad: ['One spark and the whole hill goes up.', 'I cannot sleep for the heat.'], weight: 2 },
-    autumn: { season: 'autumn', land: 'plain', ask: ['Got your harvest in?', 'Have you put enough by for winter?', 'Seen the colour of the woods?'], good: ['The barn is full to the rafters.', 'More than we can eat. For now.'], bad: ['Half of it is still standing, and frost on the way.', 'Never enough. Never.'], weight: 2 },
-    winter: { season: 'winter', land: 'plain', ask: ['Keeping warm?', 'How long will your stores last?', 'Have you seen a single cart this week?'], good: ['A good fire and a full pot. What else is there?', 'We put plenty by. We will see spring.'], bad: ['My fingers have not been warm in days.', 'Bread costs double and there is none to buy.'], weight: 2 },
-    snows: { land: 'mountains', weight: 3, ask: ['How is your meat holding out?', 'Is that a new pelt?', 'Seen the herd yet?', 'Any word of a cart coming up?'], good: ['Two good haunches left. Come and eat.', 'White as milk, and not a draught in it.', 'Down by the pines, fat as butter.', 'Tomorrow, they say. With bread! And nails!'], bad: ['Thin. I do not want to speak of it.', 'This? It was my father’s.', 'Nothing. Not a track.', 'Not with the pass like that.'] },
-    sands: { land: 'desert', weight: 3, ask: ['Did you sleep, in that heat?', 'Hear the jackals last night?', 'What would you give for a fresh loaf?', 'Find any good ore?'], good: ['Like a stone. Wet cloth on the face.', 'Far off. They had something else to eat.', 'My left arm. The right one earns.', 'Red as blood, right through. Come and see.'], bad: ['Not a wink. The roof cracks at noon.', 'Too close. I counted the goats twice.', 'Do not. I dream about bread.', 'Sand. Good, honest sand.'] },
-    neighbour: { ask: ['You will never guess what my neighbour did.', 'Have you seen what the folk next door are up to?', 'Did you hear the shouting last night?'], good: ['Go on, what now?', 'Not again! Tell me.', 'Ha! I can guess.', 'I heard it too! Who was it?'], bad: ['I would rather not hear it.', 'That is their business.', 'I sleep like the dead, me.'] },
-    goat: { ask: ['Did you hear the one about the goat?', 'Want to hear a joke?', 'I have a riddle for you.'], good: ['The goat? Go on then.', 'Ha! Go on.', 'A riddle? Try me.'], bad: ['Not the goat again.', 'I have heard it.', 'Riddles make my head ache.'] },
-    work: { ask: ['Busy at work?', 'Trade been good to you?', 'Is the work paying these days?', 'Still at it from dawn to dusk?'], good: ['Busy enough, thank the gods.', 'Cannot complain. Well, I could, but I will not.', 'Hands are full, purse too. Mostly.'], bad: ['Do not ask.', 'Slow. Very slow.', 'I would rather not think of it.'] },
-    food: { ask: ['Do you smell bread? Or am I dreaming?', 'What is cooking tonight?', 'Have you eaten?'], good: ['Stew, if I am lucky.', 'Oh, that is the baker. Smells grand.', 'Not yet, and my belly knows it.'], bad: ['Nothing worth the name.', 'I have no appetite.', 'Do not talk to me of food.'] },
-    road: { ask: ['Is the road out of town any better?', 'Seen many travellers come through?', 'Would you walk the road alone after dark?'], good: ['Dry enough, the last I walked it.', 'A few. More than last year.', 'Not without a stout stick, I would not.'], bad: ['I never leave town if I can help it.', 'Roads are for fools and pedlars.'] },
-    fields: { land: 'plain', ask: ['How do the fields look this year?', 'Think the crop will come good?', 'Have you seen the state of the far pasture?'], good: ['Better than last year, thank the gods.', 'If the rain is kind, aye.', 'Green as you like out there.'], bad: ['Do not get me started.', 'Crows had half of it.'] },
-    beasts: { ask: ['Hear the wolves last night?', 'Something has been at the crops again.', 'Seen any deer out past the houses?'], good: ['I did. Kept me up half the night.', 'A fox, I would wager.', 'A whole herd, at first light.'], bad: ['I keep my shutters closed.', 'Not my hens, not my worry.'] },
-    kin: { ask: ['How is your family keeping?', 'Any word from your kin?', 'Your little ones well?'], good: ['All well, thank you for asking.', 'A letter came last week. All is well.', 'Growing like weeds.'], bad: ['I would rather not say.', 'We do not talk, these days.'] },
-    ale: { ask: ['Is the tavern ale still sour?', 'Fancy a drink later?', 'Tried the new barrel yet?'], good: ['Better than it was! Just.', 'Twist my arm, then.', 'Twice. For the taste, mind.'], bad: ['I do not touch the stuff.', 'Not tonight. Early start.'] },
-  },
+  larder: [
+    { season: 'spring', land: 'plain', ask: ['How is the larder holding out?', 'Did the stores last you the winter?', 'Is there anything left to eat till the first crops?'], good: ['We will manage till the first crops.', 'Plenty left. We put by well last year.'], bad: ['Bare shelves and mud to the knee.', 'Do not ask. We are down to crusts.'] },
+    { season: 'summer', land: 'plain', ask: ['How do the stores look?', 'Will there be bread enough before harvest?'], good: ['Enough and to spare.', 'There is food in the store. No need to fret.'], bad: ['Thin. Harvest cannot come soon enough.', 'Not enough. Someone ought to go hunting.'] },
+    { season: 'autumn', land: 'plain', ask: ['Have we put enough by for winter?', 'Is the store filling up?'], good: ['Full shelves. Let the snow come.', 'More than we can eat. For now.'], bad: ['Never enough. And frost on the way.', 'Look at the shelves. We will be hungry by midwinter.'] },
+    { season: 'winter', land: 'plain', ask: ['How long will the stores last?', 'Is there food enough to see us through?'], good: ['We put plenty by. We will see spring.', 'A full pot every night. What else is there?'], bad: ['Not long. I count the loaves twice.', 'The shelves are near bare, and snow on the road.'] },
+    { land: 'mountains', ask: ['How is the meat holding out?', 'What is left in the store?'], good: ['Good haunches hanging yet. Come and eat.', 'Enough to laugh at the snow.'], bad: ['Thin. I do not want to speak of it.', 'Nothing much. And no cart will come up in this.'] },
+    { land: 'desert', ask: ['Is there food put by?', 'What would you give for a fresh loaf?'], good: ['We are well stocked. Eat, drink, sit in the shade.', 'Nothing. There is plenty in the store.'], bad: ['My left arm. The right one earns.', 'Do not. I dream about bread.'] },
+  ],
   family: {
     wed: 'I am married to {who}.', court: '{who} and I are walking out together.', sweet: 'I have been seeing a bit of {who} lately.',
     due: 'We have a little one on the way.', children: 'Our little ones are {list}.', child: 'Our little one is {list}.',
@@ -75,7 +60,7 @@ export const TALK: TalkDef = {
   noNews: ['Nothing new, I am afraid.', 'Quiet days. Nothing to tell.', 'I have heard nothing worth repeating.', 'Not a whisper. Dull as ditchwater round here.', 'If anything happened, nobody told me.'],
   /** Talk of a far country: its own words ({tell}), then {dir} and {dist}. */
   lands: ['{tell} That is {dir} of here, {dist}.', '{tell} Go {dir} if you must see it. {dist}.', 'You want to go {dir}, {dist}. {tell}'],
-  together: { chance: 0.04, company: 2, reach: 4, gap: 3, overhear: 10, turns: 2, far: 0.3, topics: { rumour: 3, self: 1, need: 1, opinion: 1, chat: 1.5, trade: 1.5 }, while: ['', 'routine', 'wander', 'seek', 'avoid'], modes: ['idle', 'wander'] },
+  together: { chance: 0.04, company: 2, reach: 4, gap: 3, overhear: 10, turns: 2, far: 0.3, gain: 0.04, loss: 0.03, fed: 0.5, topics: { rumour: 4, self: 1, need: 1, opinion: 1, larder: 1, trade: 1.5 }, while: ['', 'routine', 'wander', 'seek', 'avoid'], modes: ['idle', 'wander'] },
   prompt: 'What do you want to know?',
   place: ['The {what}? Go {dir}, {dist}.', 'Head {dir}, {dist}. You cannot miss the {what}.', 'The {what} lies {dir} of here, {dist}.'],
   person: ['{name} the {role}? At this hour, {at}. That is {dir}, {dist}.', '{name}? Try {dir}, {dist}. Usually {at} about now.'],
@@ -83,6 +68,8 @@ export const TALK: TalkDef = {
   me: 'You are talking to them.',
   dist: [[6, 'just over there'], [20, 'a stone’s throw away'], [60, 'a short walk'], [200, 'a fair walk'], [800, 'a long walk'], [1500, 'half a day’s travel'], [3200, 'a day’s travel'], [6500, 'two or three days’ travel'], [Infinity, 'many days’ travel']],
   at: { home: 'at home', square: 'about the square', edge: 'out past the houses', building: 'at the {what}' },
+  tunes: { ask: 'Sing of what I did here. ({fee} silver)', round: 'Stand the room a round of tunes. ({fee} silver)', sung: 'Oh, that is a good one. {name} of {place}! They will be humming it three towns from here.', stood: 'You heard our friend! This one is on them!', broke: 'We play for {fee} silver, friend. Come back when you have it.', over: 'The show is over, friend. Catch us in the next town.', thanks: ['Good on you, {name}!', 'Here is to {name}!', 'Now that is how you treat a room.', 'Play on!'] },
+  scroll: { title: 'where to?', ask: 'The page holds every road you have walked. It will take you one way, once.', place: '{name}, {dist} to the {dir}', more: 'Places farther off...', again: 'Back to the first page.', no: 'Roll it up.', none: 'You have discovered no place for the scroll to take you.', wait: 'Wait for {who}: the whole party must stand near to leave this realm together.', reads: 'You read the way to {place}. Friends who stay close go with you.', friend: '{name} is reading the way to {place}. Stand close to go along.' },
   refuseBelow: -0.25,
   refuse: ['Find it yourself.', 'I have nothing to say to your sort.', 'Ask someone else.', 'Do I look like a signpost?', 'Not for you, I will not.'],
   town: {
@@ -191,9 +178,8 @@ export const TALK: TalkDef = {
     thanks: ['That is ours! You brought it back?', 'We thought we had seen the last of that. Thank you.', 'Back where it belongs. We will not forget this.'],
     missing: 'They got away with {taken}. Bring any of it back to our store and we would not forget it.',
     sow: ['There. It will come up again.', 'Seed in, and pray for rain.', 'Burnt or not, the ground still gives.'],
-    perform: ['Gather round, good people!', 'A song for the square!', 'Another! You know this one!', 'A coin for the players, if it pleased you!', 'Clap along now!'],
+    perform: ['Gather round, good people!', 'A song for the house!', 'Another! You know this one!', 'A coin for the players, if it pleased you!', 'Clap along now!'],
     cheer: ['Bravo!', 'Again, again!', 'Ha! I know this one.', 'Now that is music.', 'Play the one about the miller!'],
-    pray: ['Old ones, hear us.', 'We have walked far to stand here.', 'Keep the road safe for us going home.', 'For those who are not with us.', 'Let this place be quiet again.'],
     mourn: ['Sleep easy now.', 'You were good to us.', 'The house will be quiet.', 'Go gently. We will mind what you left.', 'I had more to say to you.'],
     came: { mourn: ['You came and stood with us. That is not forgotten.', 'Thank you for being here, traveller.'], wedding: ['A traveller at the wedding! That is luck, that is.', 'Come in, come in, stand with us!'] },
     wedding: ['Long years to you both!', 'About time, you two!', 'Health and a full larder!', 'Look at them! Look at them!', 'May the roof never leak!'],
@@ -227,7 +213,7 @@ export const TALK: TalkDef = {
     over: 0.4,
     most: 0.15,
     gift: 0.004,
-    xp: 2,
+    xp: 3,
     said: {
       fair: ['A fair trade.', 'Done.', 'That will do nicely.', 'Pleasure doing business.'],
       grudging: ['Hm. You drive a hard bargain. Fine.', 'I am robbing myself here... take it.', 'Only because I need the custom.'],
