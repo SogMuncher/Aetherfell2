@@ -3,7 +3,7 @@ import { fellowWarmth } from '../guilds';
 import { countriesRound } from '../world/countries';
 import type { DialogueOption, Entity, News, SimContext } from '../../types';
 import { standingOf } from '../../types';
-import { feelingOf, fillText, knowsOf, pressing, siteBaseName, sway, thingDef } from '../../content';
+import { feelingOf, fillText, knowsOf, pressing, siteBaseName, thingDef } from '../../content';
 import { dice, lineFor, nameOf, traitsOf, landOf } from './barks';
 import { gossip, hear } from './news';
 import { answer, direction, distanceWords } from './topics';
@@ -54,7 +54,7 @@ export function reply(ctx: SimContext, npc: Entity, asker: Entity, opt: Dialogue
     if (asker.actor) asker.actor.sheet.skills.charisma.xp += xp;
   };
   const personal = cold && opt.action !== 'rumour' && opt.action !== 'place' && opt.action !== 'person';
-  if (personal && opt.action !== 'chat') return { text: pick(T.tone.no), kind: 'no' };
+  if (personal) return { text: pick(T.tone.no), kind: 'no' };
   switch (opt.action) {
     case 'self': {
       const role = npc.npc?.role ?? thingDef(content, npc.def).name;
@@ -80,15 +80,6 @@ export function reply(ctx: SimContext, npc: Entity, asker: Entity, opt: Dialogue
       if (known && (opt.action === 'opinion' || !cold)) text += ` ${opt.action === 'me' ? pick(T.ofYou.known, 2) : ''} ${tell(ctx, npc, asker, known, roll)}`;
       grow(1);
       return { text: text.replace(/\s+/g, ' ').trim(), kind };
-    }
-    case 'chat': {
-      const ai = npc.ai;
-      if (ai?.talked !== undefined && state.tick - ai.talked < T.charm.every / ctx.dt) return { text: pick(T.chat.again), kind: 'again' };
-      if (ai) ai.talked = state.tick;
-      const won = dice(state.tick, npc.id, asker.id) < Math.min(0.95, Math.max(0.05, 0.5 + r));
-      sway(state.factions, content.rules.people.remember, npc, asker, won ? T.charm.gain : -T.charm.loss);
-      grow(won ? 3 : 1);
-      return { text: pick(won ? T.chat.good : T.chat.bad), kind: won ? 'good' : 'bad' };
     }
     case 'rumour':
       return rumour(ctx, npc, asker, roll, toned);

@@ -48,7 +48,7 @@ export function submenu(ctx: SimContext, npc: Entity, which: string): DialogueOp
   const back: DialogueOption = { label: ask.back, action: 'back' };
   if (which === 'where') return [{ label: ask.places, action: 'places' }, { label: ask.people, action: 'people' }, back];
   if (which === 'about') {
-    return [{ label: ask.rumour, action: 'rumour' }, { label: ask.self, action: 'self' }, { label: ask.need, action: 'need' }, { label: ask.me, action: 'me' }, { label: ask.opinions, action: 'opinions' }, { label: ask.chat, action: 'chat' }, back];
+    return [{ label: ask.rumour, action: 'rumour' }, { label: ask.self, action: 'self' }, { label: ask.need, action: 'need' }, { label: ask.me, action: 'me' }, { label: ask.opinions, action: 'opinions' }, back];
   }
   if (which === 'places') {
     const marks = ctx.state.locations.find((l) => l.id === npc.npc?.locationId)?.landmarks ?? {};

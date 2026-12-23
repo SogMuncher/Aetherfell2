@@ -55,7 +55,6 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   caravanLost: { safety: -0.08, told: '{by} never got here {when}. Raiders on the road, folk say.' },
   hungry: { safety: -0.05, told: 'The larder ran dry {when}. We are on short rations.' },
   show: { safety: 0.05, told: '{by} played the square {when}. Folk still hum the tunes.' },
-  pilgrimsBack: { told: '{by} came back from their pilgrimage {when}, all of them. They say the road out there is quiet now.' },
   caravanTaken: { safety: -0.05, told: '{by} fell on a caravan out on the road {when}. Nobody is safe out there.' },
   seenHere: { sees: true },
   /** Someone with a score came through (sim/rivals.ts): {look} how they looked, {whom} the traveller it is about. */

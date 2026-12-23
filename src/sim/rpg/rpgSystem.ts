@@ -1,7 +1,7 @@
-import { strayed } from '../recall';
+import { askWhere, leftBehind } from '../wayfaring';
 import type { Entity, ItemDef, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
 import { hangRope } from './ropes';
-import { bagOf, addItem, boundTo, countItem, removeItem } from '../../types';
+import { bagOf, addItem, countItem, removeItem } from '../../types';
 import { burdenOf, isDisabled, itemDef, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
 import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
 import { outFrom, pickFromView, throwFromBag, throwHeld, tookFrom } from './throwing';
@@ -178,6 +178,10 @@ function useItem(ctx: SimContext, e: Entity, p: PlayerData, wanted: ItemId): voi
     return;
   }
   if (readWrit(ctx, e, id)) return;
+  if (def.picks) {
+    askWhere(ctx, e, id);
+    return;
+  }
   if (def.use) {
     if (!consume(ctx, e, id)) return;
     const what = doing(ctx, def);
@@ -260,7 +264,8 @@ function consume(ctx: SimContext, e: Entity, id: ItemId, done = false): boolean 
     ctx.emit({ type: 'notice', player: e.id, text: `You are too full for the ${def.name.toLowerCase()}.` });
     return false;
   }
-  const away = def.use.some((f) => f.type === 'travel') ? strayed(ctx, e) : [];
+  const to = a.using?.to;
+  const away = to ? leftBehind(ctx, e, to.realm) : [];
   if (away.length > 0) {
     delete a.using;
     ctx.emit({ type: 'notice', player: e.id, text: `Wait for ${away.join(' and ')} — the whole party must be near to go together.` });
@@ -274,7 +279,6 @@ function consume(ctx: SimContext, e: Entity, id: ItemId, done = false): boolean 
   }
   delete a.using;
   removeItem(bagOf(e), id, 1);
-  const to = boundTo(id);
   const use = to ? def.use.map((f) => (f.type === 'travel' && f.x === undefined ? { ...f, ...to } : f)) : def.use;
   ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: use, source: e.id, from: null });
   ctx.emit({ type: 'consumed', entity: e.id, item: id, x: e.pos.x, y: e.pos.y, z: e.z + thingDef(ctx.content, e.def).body.height * 0.85 });

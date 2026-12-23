@@ -3,9 +3,8 @@ import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
 import { lookAtGroups } from '../src/sim/groupSystem';
 import { GROUP_WAYS } from '../src/sim/simLoop';
-import { arrive, finish } from '../src/sim/groupClock';
 import { choose } from '../src/sim/groupChoice';
-import { foesAt, warded } from '../src/sim/groupMarks';
+import { warded } from '../src/sim/groupMarks';
 import { bookHere } from '../src/sim/homes';
 import { creaturesProbe } from '../src/audio/music/signalProbes';
 import { clearSpot } from '../src/sim/craft/skyLive';
@@ -25,7 +24,6 @@ const look = (): void => run(sim, CONTENT.rules.groups.every + 1);
 const things = (b: Group): Entity[] => (b.live ?? []).map((id) => sim.state.entities.get(id)).filter((e): e is Entity => !!e && !e.dead);
 const troupe = list.find((b) => b.kind === 'troupe');
 const patrol = list.find((b) => b.kind === 'patrol');
-const pilgrims = list.find((b) => b.kind === 'pilgrims');
 const raiders = list.find((b) => b.kind === 'raiders');
 if (l) for (const b of list) b.home = b.from = b.to = { x: l.pos.x + 9000, y: l.pos.y };
 const book = l ? bookHere(sim.state, CONTENT, l) : undefined;
@@ -94,34 +92,6 @@ if (patrol && raiders && l) {
   check('no band near: it walks its rounds instead', choose(ctx, patrol, home).id !== 'hunt');
 }
 
-const r = find(sim, 'ruin');
-if (pilgrims && r) {
-  visit(sim, me, r);
-  const rl = sim.state.locations.find((x) => x.name === r.name);
-  for (let t = 0; t < 20 * 60 && rl && !rl.populated; t++) run(sim, 1);
-  const foes = rl ? foesAt(sim.state, CONTENT, rl) : 0;
-  check('a ruin is kept by foes', foes > 0, `${foes}`);
-  me.pos = { x: r.cx + 3000, y: r.cy };
-  const tries = (n: number): number => {
-    let lost = 0;
-    for (let i = 0; i < 60 && rl; i++) {
-      const g: Group = { ...pilgrims, id: 5000 + i * 31 + n * 7, lost: false, size: 5, journey: 'pilgrimage', target: rl.id, stage: 'out', to: { ...rl.pos }, end: sim.state.tick + i };
-      arrive(ctx, g, true, []);
-      if (g.lost || (g.size ?? 5) < 5) lost++;
-    }
-    return lost;
-  };
-  const kept = tries(1);
-  for (const e of sim.state.entities.values()) if (e.site === rl?.id && e.actor && !e.npc) e.dead = true;
-  for (const list of sim.state.asleep.values()) for (const e of list) if (e.site === rl?.id && e.actor && !e.npc) e.dead = true;
-  const cleared = rl ? foesAt(sim.state, CONTENT, rl) : 1;
-  const safe = tries(2);
-  check('cleared of its foes the ruin is safe for pilgrims', cleared === 0 && safe === 0 && kept > 0, `kept ${kept}/60, cleared ${safe}/60`);
-  const g: Group = { ...pilgrims, lost: false, journey: 'pilgrimage', stage: 'there', target: rl?.id };
-  finish(ctx, g, g.to);
-  run(sim, 2);
-  check('back safe, their home town hears of it', Object.values(sim.state.ledger?.books ?? {}).some((b) => b.log.some((e) => e.what === 'pilgrimsBack' && e.by === pilgrims.name)));
-}
 const sky = list.find((b) => b.kind === 'skyRaiders');
 if (sky && l && v) {
   // Sky raiders set down beside the village: their hands ashore fall on it, not just stand about.

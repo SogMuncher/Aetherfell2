@@ -123,7 +123,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     material: 'wood',
     weapon: weapon('Burnt-out torch', { damage: 3, kind: 'blunt', reach: 1.5, speed: 1, push: 0.5, tint: { r: 58, g: 44, b: 34 } }),
   },
-  // Gliders, worst to best: worn on the back, the cloth decides how they fly (`GlideDef`). Burlap only slows your fall; wyvern hide soars.
+  // Gliders, worst to best: worn on the back, the cloth decides how they fly (`GlideDef`). Burlap only slows your fall (what you set out with); wyvern hide soars.
   burlapGlider: { name: 'Burlap glider', category: 'tool', material: 'cloth', weight: 2.5, value: 25, tint: 0x9a8058, armour: BACK, glide: { sink: 2.4, speed: 6.5, soar: 0, drag: 1, top: 8, grip: 0.05, trail: 'glideTrail' } },
   glider: { name: 'Sailcloth glider', category: 'tool', material: 'cloth', weight: 2, value: 60, tint: 0xd8c8a0, armour: BACK, glide: { sink: 1.7, speed: 8.5, soar: 0.3, drag: 0.8, top: 16, grip: 0.07, trail: 'glideTrail' } },
   silkGlider: { name: 'Silk glider', category: 'tool', material: 'cloth', weight: 1.2, value: 150, tint: 0xe8d8f0, armour: BACK, glide: { sink: 1.3, speed: 11, soar: 0.65, drag: 0.4, top: 28, grip: 0.12, trail: 'glideTrail' } },
@@ -138,7 +138,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   /** Only found far from any way out (deep loot entries); alchemists ask for it. */
   darkPearl: { name: 'Dark pearl', category: 'material', weight: 0.1, value: 60, tint: 0x8a70c0 },
   /** Bought from an innkeeper it is bound to that inn: read it (a long while, standing unhurt) and the party is carried back there. */
-  returnScroll: { name: 'Return scroll', category: 'tool', weight: 0.1, value: 35, tint: 0xe0d0a8, look: { form: 'scroll' }, channel: 240, binds: true, use: [{ type: 'travel' }] },
+  travelScroll: { name: 'Travel scroll', category: 'tool', weight: 0.1, value: 60, tint: 0xe0d0a8, look: { form: 'scroll' }, channel: 240, picks: true, use: [{ type: 'travel' }] },
   /** Carried by a raider band (marked with its id): reading it names their camp and puts it on the map. */
   orders: { name: 'Band orders', category: 'material', weight: 0.05, value: 4, tint: 0xc8b890, look: { form: 'scroll', fill: 0x8a3020 }, writes: { of: 'band', finds: ['camp', 'home'], words: 'Orders for {name}, {n} strong: lie up at the camp {dist} {dir} of {home}, and bring all you take back to the strongbox by the fire there. Burn this.', gone: 'Orders to a band that is no more. Whoever kept its camp is gone.' } },
   /** Carried by someone with a score, and left at their old camps (marked with their group's id): what they know and where they are camped now. */

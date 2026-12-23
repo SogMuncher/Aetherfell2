@@ -4,7 +4,7 @@ import type { QuestDef } from '../types';
 /**
  * Keyed by name. `on` lists the town-record events (content/places.ts) that make a place put it; a row without is a
  * giver's standing job, put only while it is true out there (a cull's creature about within `near`, a fetch's goods
- * short in the store, an explore's place still unfound). Words: {place} {by} {count} {plural} {reward} {what} {where}.
+ * short in the store). Words: {place} {by} {count} {plural} {reward} {what} {where}.
  */
 export const QUESTS: Record<string, QuestDef> = {
   wolves: {
@@ -23,14 +23,6 @@ export const QUESTS: Record<string, QuestDef> = {
     turnIn: 'The boars will not trouble you now.',
     thanks: 'We can walk out safe again. Here, as promised.',
   },
-  hamlet: {
-    goal: 'explore', givers: ['elder'], target: 'hamlet', what: 'an empty hamlet', reward: 25,
-    title: 'What became of the old hamlet',
-    offer: 'You look like you have a question.',
-    ask: 'My grandmother came from a hamlet out in the wilds. Nobody lives there now. Find {what} and tell me how it stands, and {reward} silver is yours.',
-    turnIn: 'I found the old hamlet.',
-    thanks: 'Empty, then. I thought as much. Here, for your trouble.',
-  },
   pelts: {
     goal: 'fetch', givers: ['smith', 'tailor'], target: 'wolfPelt', count: 2, reward: 20, each: 6,
     title: 'Hides for {place}',
@@ -46,22 +38,6 @@ export const QUESTS: Record<string, QuestDef> = {
     ask: 'The store is down to the last of its iron. Dig me {count} lumps of iron ore and {reward} silver is yours.',
     turnIn: 'Here is your ore.',
     thanks: 'Good, heavy stuff. Here, as promised.',
-  },
-  stones: {
-    goal: 'explore', givers: ['trader'], target: 'stones', what: 'a ring of standing stones', reward: 20,
-    title: 'The stones the old songs speak of',
-    offer: 'Heard any old songs?',
-    ask: 'The old songs speak of standing stones out in the wilds. Find {what} and tell me of it, and {reward} silver is yours.',
-    turnIn: 'I found the stones.',
-    thanks: 'So the songs were true! Here, as promised.',
-  },
-  lookout: {
-    goal: 'explore', givers: ['trader', 'guard'], target: 'watchtower', what: 'an old watchtower', reward: 20,
-    title: 'A lookout over the roads',
-    offer: 'Planning a new route?',
-    ask: 'I need a high place to watch the roads from. Find {what} and tell me where it stands, and {reward} silver is yours.',
-    turnIn: 'I found a watchtower.',
-    thanks: 'That will save me a few nasty surprises. Here.',
   },
   rats: {
     goal: 'cull', givers: ['scavenger'], target: 'caveRat', count: 4, reward: 12, each: 8,

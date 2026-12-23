@@ -60,7 +60,7 @@ export interface Sheet {
 export interface DialogueOption {
   label: string;
   /** What the option does — resolved by the social system. */
-  action: 'tendOther' | 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'wait' | 'come' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'payFor' | 'pointOut' | 'accept' | 'decline' | 'join' | 'score' | 'cover' | 'passage';
+  action: 'tendOther' | 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'wait' | 'come' | 'letThrough' | 'goTo' | 'farther' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'payFor' | 'pointOut' | 'accept' | 'decline' | 'join' | 'score' | 'cover' | 'passage';
   /** Which place (a landmark key) or person (an entity id) a 'place'/'person'/'opinion' topic asks about. */
   arg?: string;
 }
@@ -84,10 +84,22 @@ export interface TradeView {
   bids: Record<ItemId, number>;
 }
 
+/** A discovered place as a traveller remembers it: `edge`, set down outside it (never seen up close, or nobody's square there). */
+export interface KnownPlace {
+  id: number;
+  name: string;
+  kind: string;
+  x: number;
+  y: number;
+  edge?: number;
+}
+
 export interface PlayerData {
   /** The far country they stand in (content/countries.ts; none on plain land), and those they have been to. */
   land?: string;
   lands?: string[];
+  /** The land's discovered places as they were on going below it: what a travel scroll read down there can name. */
+  places?: KnownPlace[];
   peerId: string;
   name: string;
   input: InputSnapshot;
@@ -155,7 +167,6 @@ export interface Making {
   skills: SkillId[];
   weapon: string;
   armour: string;
-  keepsake: string;
   look: BodyLook;
 }
 
@@ -179,7 +190,6 @@ export interface MakingRules {
   armours: Readonly<Record<string, { name: string; worn: readonly string[] }>>;
   /** Worn whatever the class (the glider). */
   wornToo: readonly string[];
-  keepsakes: readonly string[];
   tall: readonly number[];
   wide: readonly number[];
   /** Colour regions of the traveller's look and the choices for each. */

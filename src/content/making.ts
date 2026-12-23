@@ -1,4 +1,4 @@
-// What a new traveller may choose before setting out: skills to start ahead in, a weapon, an armour class (all crude), a keepsake and how they look
+// What a new traveller may choose before setting out: skills to start ahead in, a weapon, an armour class (all crude) and how they look
 import type { MakingRules } from '../types';
 import { LOOKS } from './looks';
 import { PALETTES } from './palettes';
@@ -22,8 +22,7 @@ export const MAKING: MakingRules = {
     hide: { name: 'Hide', worn: ['gear:cap:leather:crude', 'gear:tunic:leather:crude', 'gear:bracers:leather:crude', 'gear:leggings:leather:crude'] },
     plate: { name: 'Plate', worn: ['gear:helm:bronze:crude', 'gear:cuirass:bronze:crude', 'gear:bracers:bronze:crude', 'gear:greaves:bronze:crude'] },
   },
-  wornToo: ['glider'],
-  keepsakes: ['feather', 'runeShard', 'darkPearl', 'boarTusk', 'foxPelt', 'spicedCider'],
+  wornToo: ['burlapGlider'],
   tall: [0.9, 0.95, 1, 1.05, 1.1],
   wide: [0.86, 0.93, 1, 1.08, 1.16],
   colors: {

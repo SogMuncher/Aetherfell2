@@ -65,7 +65,7 @@ export const LOOT: Record<LootId, LootDef> = {
   },
   crate: {
     entries: [
-      { item: 'burlapGlider', min: 1, max: 1, chance: 0.04 },
+      { item: 'glider', min: 1, max: 1, chance: 0.02 },
       { item: 'torch', min: 1, max: 2, chance: 0.2 },
       { item: 'bread', min: 1, max: 3, chance: 0.25 },
       { item: 'oilFlask', min: 1, max: 2, chance: 0.2 },

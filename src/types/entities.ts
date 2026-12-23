@@ -109,7 +109,7 @@ export interface ActorData {
   /** Set by a controller (AI) to drink or eat this item from the bag (its `use` effects), the same use a player makes. */
   wantUse?: ItemId | null;
   /** An item with a `channel` being read or worked: used when `t` reaches it, lost if hurt (`hp` at the start). */
-  using?: { item: ItemId; t: number; hp: number };
+  using?: { item: ItemId; t: number; hp: number; /** The place picked for it to lead to (ItemDef `picks`). */ to?: { realm: string; x: number; y: number } };
   /** The big thing (crate, pot, barrel) carried in both hands, if any. Players and creatures alike. */
   holding: number | null;
   /** The cart (entity id) hitched behind, if any. */
@@ -180,7 +180,7 @@ export interface AiData {
    * something to go and look at, a body to bury (`name`; its grave at `gx, gy`) or a burnt spot to mend (`shape`, `tile`).
    * `at` is when it got there (work timed from it); dropped at tick `until` whatever came of it.
    */
-  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'gather' | 'perform' | 'watch' | 'pray'; /** How it stands at the job once there (a posture row's `stance`). */ stance?: string; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. */ item?: ItemId; n?: number; from?: number; got?: true };
+  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'gather' | 'perform' | 'watch'; /** How it stands at the job once there (a posture row's `stance`). */ stance?: string; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. */ item?: ItemId; n?: number; from?: number; got?: true };
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
   /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */
@@ -235,8 +235,6 @@ export interface AiData {
   news?: News[];
   /** A conversation with another person (sim/social/chat.ts): who, whether this one leads it, which line is next and when, the topics. */
   chat?: Chat;
-  /** Tick a traveller last passed the time with them (so charm cannot be milked). */
-  talked?: number;
 }
 
 /**

@@ -4,6 +4,7 @@ import { CONTENT, isFollower } from '../content';
 import type { Departure, Entity, PassageRef, SimContext, TravelTicket } from '../types';
 import { interactionSystem } from './interaction';
 import { openFloorNear, swapRealm } from './world/realms';
+import { rememberPlaces } from './wayfaring';
 import { meetTwin } from './world/passageTwin';
 import type { SpatialHash } from './physics';
 import type { WorldTiles } from './world';
@@ -76,9 +77,10 @@ function moveParty(ctx: SimContext, tiles: WorldTiles, query: SpatialHash, t: Tr
   const { state } = ctx;
   const here = t.to === state.realm;
   state.queues.use = [];
+  if (!here) rememberPlaces(ctx, Object.values(state.players));
   const elapsed = here ? 0 : swapRealm(state, t.to);
   if (!here) tiles.resetCache();
-  const at = setDown(ctx, tiles, t, partyOf(state));
+  const at = setDown(ctx, tiles, t, here && t.near ? nearOf(ctx, t) : partyOf(state));
   catchUp(ctx, query, elapsed);
   if (!here) ctx.emit({ type: 'realmChanged', realm: t.to, x: at.x, y: at.y });
 }
@@ -88,6 +90,19 @@ function partyOf(state: SimContext['state']): Entity[] {
   const party: Entity[] = Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e);
   for (const e of state.entities.values()) if (isFollower(CONTENT, e) && !e.ai?.post) party.push(e);
   return party;
+}
+
+/** Those of the party close enough to a scroll's reader to be taken along. */
+function nearOf(ctx: SimContext, t: TravelTicket): Entity[] {
+  const m = mouthOf(ctx, t);
+  const party = partyOf(ctx.state).filter((e) => e.id === t.by || Math.hypot(e.pos.x - m.x, e.pos.y - m.y) <= m.gather);
+  return party.sort((a, b) => Number(b.id === t.by) - Number(a.id === t.by));
+}
+
+/** Where a way takes people from, and how near counts: its mouth, or whoever reads or casts it (its spot is the far end). */
+function mouthOf(ctx: SimContext, t: TravelTicket): { x: number; y: number; gather: number } {
+  const by = t.magic ? ctx.state.entities.get(t.by)?.pos : undefined;
+  return { x: by?.x ?? t.x, y: by?.y ?? t.y, gather: CONTENT.realms[ctx.state.realm]?.gather ?? 8 };
 }
 
 /**
@@ -131,7 +146,7 @@ function setDown(ctx: SimContext, tiles: WorldTiles, t: TravelTicket, party: Ent
       e.player.gliding = false;
       e.player.station = null;
     }
-    if (spot) bring(state, e);
+    if (spot || t.magic) bring(state, e);
     if (e.ai) {
       e.ai.path = undefined;
       e.ai.aim = undefined;
@@ -157,12 +172,12 @@ function bring(state: SimContext['state'], e: Entity): void {
 /** The players a way takes: who took it, and everyone near its mouth (a wipe: everyone). */
 function goersOf(ctx: SimContext, t: TravelTicket): string[] {
   const { state } = ctx;
-  const gather = CONTENT.realms[state.realm]?.gather ?? 8;
+  const m = mouthOf(ctx, t);
   const out: string[] = [];
   for (const [pid, id] of Object.entries(state.players)) {
     const e = state.entities.get(id);
     if (!e) continue;
-    if (t.wiped || id === t.by || Math.hypot(e.pos.x - t.x, e.pos.y - t.y) <= gather) out.push(pid);
+    if (t.wiped || id === t.by || Math.hypot(e.pos.x - m.x, e.pos.y - m.y) <= m.gather) out.push(pid);
   }
   return out;
 }
@@ -170,7 +185,8 @@ function goersOf(ctx: SimContext, t: TravelTicket): string[] {
 /** Takes the travellers out of this realm (see `Departure`): with them go hired folk near the way and what any of them hold. */
 function depart(ctx: SimContext, query: SpatialHash, t: TravelTicket, goers: string[]): Departure {
   const { state } = ctx;
-  const gather = CONTENT.realms[state.realm]?.gather ?? 8;
+  const m = mouthOf(ctx, t);
+  rememberPlaces(ctx, goers.map((pid) => state.players[pid] ?? -1));
   const going = new Set<number>();
   const players: Record<string, Entity> = {};
   for (const pid of goers) {
@@ -180,7 +196,7 @@ function depart(ctx: SimContext, query: SpatialHash, t: TravelTicket, goers: str
     players[pid] = e;
     going.add(e.id);
   }
-  for (const e of state.entities.values()) if (isFollower(CONTENT, e) && !e.ai?.post && (t.wiped || Math.hypot(e.pos.x - t.x, e.pos.y - t.y) <= gather)) going.add(e.id);
+  for (const e of state.entities.values()) if (isFollower(CONTENT, e) && !e.ai?.post && (t.wiped || Math.hypot(e.pos.x - m.x, e.pos.y - m.y) <= m.gather)) going.add(e.id);
   // What they hold goes with them (and what that holds); what holds one of them lets go.
   const held = (e: Entity): boolean => {
     for (let h = e.heldBy, n = 0; h !== null && n < 8; n++) {

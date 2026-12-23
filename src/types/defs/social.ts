@@ -72,10 +72,10 @@ export type Routine = Partial<Record<DayPart | 'rain', readonly string[]>>;
 /** The words of conversation: topic labels and answer templates (content/talk.ts). */
 export interface TalkDef {
   /** Labels of the topics and menus. */
-  ask: { where: string; places: string; people: string; about: string; self: string; rumour: string; need: string; me: string; opinions: string; chat: string; back: string; farewell: string; watch: string; trade: string };
-  /** Charisma: each level past the first adds `perLevel` to how kindly people answer; under `cold` they answer curtly, over `warm` gladly; `reserve` for kinds without their own. Passing the time sways them by `gain`/`loss`, once per `every` seconds. */
+  ask: { where: string; places: string; people: string; about: string; self: string; rumour: string; need: string; me: string; opinions: string; back: string; farewell: string; watch: string; trade: string };
+  /** Charisma: each level past the first adds `perLevel` to how kindly people answer; under `cold` they answer curtly, over `warm` gladly; `reserve` for kinds without their own. */
   charm: { perLevel: number; /** How much the party's standing in their town (-1..1) moves how a townsperson takes a traveller (talk, prices). */
-    name: number; reserve: readonly [number, number]; cold: number; warm: number; gain: number; loss: number; every: number };
+    name: number; reserve: readonly [number, number]; cold: number; warm: number };
   /** How someone takes you, shown in the window: the word for each regard under its number (the last covers the rest). */
   moods: readonly [number, string][];
   /** Said before an answer by tone (cold, warm); a cold person turns personal questions away with `cold.no`. */
@@ -87,8 +87,6 @@ export interface TalkDef {
   /** What they think of someone ({name}) and of you, by feeling: good, fair, bad; `known` opens what they heard you did. */
   opinion: { good: readonly string[]; fair: readonly string[]; bad: readonly string[] };
   ofYou: { good: readonly string[]; fair: readonly string[]; bad: readonly string[]; known: readonly string[] };
-  /** Passing the time: how it went, and asked again too soon. */
-  chat: { good: readonly string[]; bad: readonly string[]; again: readonly string[] };
   noNews: readonly string[];
   /** People talking to each other (sim/social/chat.ts): see ChatRules. */
   /** What someone says of their own family when asked about themselves: {who} their other half, {list} names. */
@@ -108,6 +106,8 @@ export interface TalkDef {
   dist: readonly [number, string][];
   /** Where someone is, by place word ('building' fills {what} with a building's name). */
   at: { home: string; square: string; edge: string; building: string };
+  /** A travel scroll's page (sim/wayfaring.ts). */
+  scroll: { title: string; ask: string; place: string; more: string; again: string; no: string; none: string; wait: string; reads: string; friend: string };
   /** Below this feeling for the party, people will not give directions. */
   refuseBelow: number;
   refuse: readonly string[];
@@ -117,9 +117,8 @@ export interface TalkDef {
   gossip: { lines: Readonly<Record<string, readonly string[]>>; mine: Readonly<Record<string, readonly string[]>>; when: readonly [string, string, string] };
   /** Talk of a far country: {tell} its own words, then {dir} and {dist}. */
   lands: readonly string[];
-  /** Small talk between folk: per subject the opener and the answer, warm (good) or put off (bad). */
-  /** Small-talk subjects: lines to raise it and to answer well or badly; `weight` how often it comes up (default 1), `roles` only these jobs raise it, `season` only then, `land` only in that far country (`plain`: only on plain land). */
-  small: Readonly<Record<string, { ask: readonly string[]; good: readonly string[]; bad: readonly string[]; weight?: number; roles?: readonly string[]; season?: string; land?: string }>>;
+  /** What folk ask each other of the food put by in their town's store, by `season` or far country (`land`; `plain`: only on plain land), and the answer: `good` with the larder at `together.fed` full or better, else `bad`. */
+  larder: readonly { season?: string; land?: string; ask: readonly string[]; good: readonly string[]; bad: readonly string[] }[];
   /** Hiring folk into the party: option labels ({fee}) and their answers. */
   /** Trading with a friend (sim/social/friendTrade.ts). */
   friend: { open: string; given: string; offered: string; gone: string; turned: string; done: string; role: string; take: string; decline: string; farewell: string };
@@ -137,7 +136,7 @@ export interface TalkDef {
    * and the journal after a killing seen or unseen.
    */
   /** Folk seeing to trouble in their place (sim/ai/tending.ts): said once on getting there; {name} the dead. */
-  after: { douse: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; /** To whoever brings back stolen goods, and what a place asked about a raid says is still missing ({taken}). */ thanks: readonly string[]; missing: string; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[]; pray: readonly string[] };
+  after: { douse: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; /** To whoever brings back stolen goods, and what a place asked about a raid says is still missing ({taken}). */ thanks: readonly string[]; missing: string; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[] };
   /** A crafter with an order: set back by a fright, or unable to finish it. */
   order: { again: string; back: string };
   law: { cry: Readonly<Record<string, readonly string[]>>; /** What is cried, and how the asker is turned away, where there is no watch to call. */ lone: Readonly<Record<string, readonly string[]>>; shunLone: readonly string[]; stop: readonly string[]; pay: string; payFor: string; point: string; known: string; paidFor: string; pointed: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
@@ -171,6 +170,10 @@ export interface TradeRules {
 
 /** When people strike up talk with each other and what about; asks and reactions are bark moments `ask.<topic>` / `react.<topic>` / `heard`. */
 export interface ChatRules {
+  /** Feeling gained for each other over a talk that went well, lost over one that did not; and how full (0..1) a larder must be to be spoken well of. */
+  gain: number;
+  loss: number;
+  fed: number;
   /** How often (0..1) talk of news is talk of a far country, when there is one to tell of. */
   far: number;
   /** Chance a second that a free talker starts talking to someone within `reach`, raised by `company` times their need for company. */

@@ -12,6 +12,7 @@ import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
 import { guildOptions, joinGuild } from './guildTalk';
 import { groupOf, passageChoice, passageOptions, travellerGreeting } from './passage';
+import { pickPlace } from '../wayfaring';
 import { rankGreeting } from '../guilds';
 import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
 import { KEEPERS, dayPart, feelingOf, isNight, isYoung, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
@@ -62,6 +63,11 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     const pl = state.entities.get(id);
     const p = pl?.player;
     if (!pl || !p?.dialogue) continue;
+    if (p.dialogue.speaker === pl.id) {
+      const c = p.input.choice;
+      p.dialogue = pickPlace(ctx, pl, c === null ? undefined : p.dialogue.options[c]);
+      continue;
+    }
     const npc = state.entities.get(p.dialogue.speaker);
     if (!npc || npc.dead || Math.hypot(npc.pos.x - pl.pos.x, npc.pos.y - pl.pos.y) > 4.5) {
       p.dialogue = null;
@@ -218,7 +224,6 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
     case 'self':
     case 'need':
     case 'me':
-    case 'chat':
     case 'rumour': {
       text = reply(ctx, npc, pl, opt, ctx.rng.int(1000) / 1000).text;
       ctx.emit({ type: 'say', speaker: npc.id, text });

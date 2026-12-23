@@ -1,4 +1,4 @@
-// The making screen before a new traveller sets out: skills to start ahead in, weapon, armour class, keepsake, and the body built part by part on a turning paperdoll figure
+// The making screen before a new traveller sets out: skills to start ahead in, weapon, armour class, and the body built part by part on a turning paperdoll figure
 import type { Entity, Making, SkillId } from '../../types';
 import { CONTENT, itemDef } from '../../content';
 import { artVariants } from '../entities/assembler';
@@ -28,7 +28,6 @@ function firstMaking(name: string): Making {
     skills: [],
     weapon: MK.weapons[0] ?? '',
     armour: Object.keys(MK.armours)[0] ?? '',
-    keepsake: MK.keepsakes[0] ?? '',
     look: { shape: h % 6, tall: 1, wide: 1, colors, features: MK.features.filter((f) => f === 'cape') },
   };
 }
@@ -63,7 +62,6 @@ export function buildMaking(panel: HTMLElement, name: string, preview: (m: Makin
       const ks = Object.keys(MK.armours);
       m.armour = ks[wrap(ks.indexOf(m.armour) + d, ks.length)] ?? m.armour;
     }],
-    keepsake: ['Keepsake', () => itemDef(CONTENT, m.keepsake)?.name ?? '', (d) => (m.keepsake = MK.keepsakes[wrap(MK.keepsakes.indexOf(m.keepsake) + d, MK.keepsakes.length)] ?? m.keepsake)],
     shape: ['Body', () => `${m.look.shape + 1}`, (d) => (m.look.shape = wrap(m.look.shape + d, shapes))],
     tall: ['Height', () => `${MK.tall.indexOf(m.look.tall) + 1}`, (d) => (m.look.tall = MK.tall[Math.max(0, Math.min(MK.tall.length - 1, MK.tall.indexOf(m.look.tall) + d))] ?? 1)],
     wide: ['Build', () => `${MK.wide.indexOf(m.look.wide) + 1}`, (d) => (m.look.wide = MK.wide[Math.max(0, Math.min(MK.wide.length - 1, MK.wide.indexOf(m.look.wide) + d))] ?? 1)],
@@ -72,11 +70,11 @@ export function buildMaking(panel: HTMLElement, name: string, preview: (m: Makin
     cyclers[`c:${slot}`] = [cap(slot), () => `<span class="make-swatch" style="background:${esc(m.look.colors[slot] ?? '')}"></span>`, (d) => (m.look.colors[slot] = list[wrap(list.indexOf(m.look.colors[slot] ?? '') + d, list.length)] ?? '')];
   }
 
-  /** The click note on a chosen weapon or keepsake: its name and what it is, as the bag tells it. */
+  /** The click note on a chosen weapon: its name and what it is, as the bag tells it. */
   const gearTip = (k: string): string => {
     const o = k === 'origin' ? MK.origins[m.origin ?? ''] : undefined;
     if (o) return [o.name, o.about, ...Object.entries(o.stats).map(([s, v]) => `${cap(s)} ${v > 0 ? '+' : ''}${v}`), `Carries: ${o.kit.map((s) => `${s.count > 1 ? `${s.count} ` : ''}${itemDef(CONTENT, s.id)?.name.toLowerCase() ?? s.id}`).join(', ')}`].join('\n');
-    const def = k === 'weapon' ? itemDef(CONTENT, m.weapon) : k === 'keepsake' ? itemDef(CONTENT, m.keepsake) : undefined;
+    const def = k === 'weapon' ? itemDef(CONTENT, m.weapon) : undefined;
     return def ? [def.name, ...describe(def)].join('\n') : '';
   };
 
@@ -95,8 +93,8 @@ export function buildMaking(panel: HTMLElement, name: string, preview: (m: Makin
     };
     const toggles = MK.features.map((f) => `<button data-f="${f}" class="${m.look.features.includes(f) ? 'on' : ''}">${esc(cap(f))}</button>`).join('');
     side.innerHTML = `<h3>Home</h3>${row('origin')}<h3>Skills <small>${m.skills.length}/${MK.picks}</small></h3><div class="make-picks">${skills}</div>
-      <h3>Gear</h3>${row('weapon')}${row('armour')}${row('keepsake')}
-      <h3>Look</h3>${Object.keys(cyclers).filter((k) => !['origin', 'weapon', 'armour', 'keepsake'].includes(k)).map(row).join('')}
+      <h3>Gear</h3>${row('weapon')}${row('armour')}
+      <h3>Look</h3>${Object.keys(cyclers).filter((k) => !['origin', 'weapon', 'armour'].includes(k)).map(row).join('')}
       <div class="make-picks">${toggles}</div>`;
   };
 

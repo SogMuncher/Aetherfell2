@@ -357,7 +357,6 @@ export function validateContent(c: Content): string[] {
     const t = q.target;
     if (q.goal === 'cull') need(t === undefined ? !!q.on : t in c.things, w, `thing '${t ?? '(an event foe)'}'`);
     if (q.goal === 'fetch') need(!!t && (!!itemDef(c, t) || Object.values(c.items).some((i) => i.category === t)), w, `item or kind '${t}'`);
-    if (q.goal === 'explore') need(!!t && t in c.sites, w, `site '${t}'`);
     if (q.goal === 'find' || q.goal === 'escort') need(!!q.on, w, 'an event to start it');
   }
   for (const [k, g] of Object.entries(c.guilds)) {

@@ -68,8 +68,6 @@ export interface JourneyDef {
   buys?: readonly ItemId[];
   /** Hunting: only prey within this many metres of where it sets off. */
   reach?: number;
-  /** Far off, its risk is per foe that keeps the place (wild or hostile things living there): a cleared place is safe. */
-  meets?: true;
   /** Notes on the record of its home town (the nearest place of its kind's homes): `tells` on getting there (hunting: on catching its prey), `missed` when it is lost (where it was last). */
   tells?: string;
   missed?: string;
@@ -77,8 +75,6 @@ export interface JourneyDef {
   wards?: number;
   /** There by day, its members put on a show where they stand (rules.groups.show): folk of the place gather to watch unless they are afraid, and the crowd is what eases `need`, up to `most` watchers; `note` goes on the place's record with the crowd's size. */
   show?: { most: number; need: string; note: string };
-  /** There, its members go to the heart of the place (within `ring` m of it) and keep a rite there in `stance` (ai.tend 'pray'), saying its lines now and then; the share of its stay they spend at it is what eases `need`. */
-  rite?: { need: string; stance: string; ring: number };
   /** What folk say of a group on it: {name}, {place} where it is bound, {prey} the group it hunts, {dir} and {dist} where it is. */
   told: string;
 }
@@ -183,8 +179,6 @@ export interface Group {
   chase?: number;
   /** Most watchers its show drew this stay. */
   crowd?: number;
-  /** Share (0..1) of its stay its people have spent at its rite. */
-  kept?: number;
   /** Its stash was taken; a raid that went its way fills it again. `stash`: the id of the one set out at its camp now. */
   looted?: boolean;
   stash?: number;

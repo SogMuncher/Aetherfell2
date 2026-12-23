@@ -79,8 +79,8 @@ export interface ItemDef {
   use?: Effect[];
   /** Ticks of reading or working it before `use` lands (hurt, and it is lost). */
   channel?: number;
-  /** Bought, it is bound to where its seller stands (a travel `use` leads there). */
-  binds?: boolean;
+  /** Using it asks where to first: any place the party has discovered (sim/wayfaring.ts); its travel `use` leads there. */
+  picks?: boolean;
   /** Made to be thrown: using it throws it at this speed (it still has to break to burst). */
   thrown?: { speed: number };
   /** Used facing a drop: tied fast at the edge and let down as this thing (a hanging line anyone can climb), at most `length` m. */

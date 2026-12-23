@@ -64,7 +64,6 @@ function need(ctx: SimContext, l: Location, def: QuestDef, ev?: PlaceEvent): { t
     // Asked only while the store is short of it (an event row: its trouble is the shortage).
     return ev || kindCount(content, goodsOf(state, content, l.id, true), def.target) < count ? { target: def.target, needed: count } : undefined;
   }
-  if (def.goal === 'explore') return def.target && state.locations.some((o) => o.kind === def.target && !o.discovered) ? { target: def.target, needed: 1 } : undefined;
   if (def.goal === 'find') return ev?.by && ev.at ? { target: ev.by, needed: 1 } : undefined;
   if (def.goal === 'escort') {
     const band = state.groups?.list.find((x) => x.id === ev?.band);
@@ -163,7 +162,7 @@ export function giverGone(ctx: SimContext, id: number): void {
 
 /**
  * The checks that are not kills: a cull is done once none are left about, a fetch counts the most any traveller carries (handed over when reporting back), an
- * explore is done once a place of its kind is found after it was taken on, an escort when its caravan reaches its stop
+ * escort when its caravan reaches its stop
  * with a traveller by, a find when a traveller reaches the spot. Also lets a fallen bag's mark go once it is emptied.
  */
 export function questProgress(ctx: SimContext): void {
@@ -190,9 +189,6 @@ export function questProgress(ctx: SimContext): void {
       q.progress = q.needed;
       note(ctx, `Quest: no ${pluralName(thingDef(content, q.targetKind))} are left about ${l.name}. Return to ${q.giverName}.`);
       continue;
-    } else if (q.kind === 'explore' && q.progress < q.needed) {
-      const { since } = q;
-      if (since !== undefined && state.locations.some((l) => l.kind === q.targetKind && l.discovered && (l.discoveredAt ?? -1) >= since)) q.progress = q.needed;
     } else if (q.kind === 'escort' && q.progress < q.needed) {
       const b = state.groups?.list.find((x) => x.id === q.band);
       if (!b || b.lost || ((b.came ?? 0) > (q.came ?? 0) && !b.seen)) {

@@ -20,9 +20,5 @@ export function varietyProblems(c: Content): string[] {
     if (w !== undefined && !(w > 0)) out.push(`${where}: weight must be above 0`);
   };
   for (const [id, q] of Object.entries(c.quests)) weight(q.weight, `quest '${id}'`);
-  for (const [id, s] of Object.entries(c.talk.small)) {
-    weight(s.weight, `small talk '${id}'`);
-    for (const r of s.roles ?? []) if (!(r in c.roles)) out.push(`small talk '${id}': unknown role '${r}'`);
-  }
   return out;
 }

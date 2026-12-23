@@ -37,8 +37,6 @@ export interface Location {
   patch?: number;
   /** Where the party stood as the buildings going up now began: they rise nearest that spot first. */
   from?: { x: number; y: number };
-  /** Tick it was found (for "find a place" quests). */
-  discoveredAt?: number;
   /** Where its buildings stand, by recipe id (plus 'square'): the spot outside a door. Townsfolk give directions to these. */
   landmarks?: Record<string, Vec2>;
   /** Where it can be come at from the sea (sim/world/ports.ts), once looked at: the free berth at its pier, and a beach to run up on (`pier` null: none, absent: not looked for yet). */
@@ -67,12 +65,12 @@ export interface Quest {
   title: string;
   giver: number;
   giverName: string;
-  kind: 'cull' | 'fetch' | 'explore' | 'find' | 'escort';
+  kind: 'cull' | 'fetch' | 'find' | 'escort';
   /** Its row of content/quests.ts (its words and rules). */
   job?: string;
   /** How far and which way, as the giver told it (find). */
   where?: string;
-  /** Creature to cull, item (or kind of item) to fetch, kind of place to explore, or whom to find. */
+  /** Creature to cull, item (or kind of item) to fetch, or whom to find. */
   targetKind: string;
   /** Find: the spot to reach, and its realm (left out: the land). */
   at?: Vec2;

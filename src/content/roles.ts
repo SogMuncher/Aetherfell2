@@ -27,7 +27,6 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { id: 'gear:dagger:iron:common', count: 1 },
       { id: 'gear:halberd:iron:common', count: 1 },
       { id: 'gear:arrow:iron:common', count: 12 },
-      { id: 'burlapGlider', count: 1 },
       { id: 'glider', count: 1 },
       { id: 'silkGlider', count: 1 },
       { id: 'ironBar', count: 6 },

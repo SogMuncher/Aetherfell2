@@ -135,7 +135,7 @@ export const RULES: RulesDef = {
     ],
     wield: 'gear:sword:iron:common',
     // Plain clothes to begin with; anything better is found, bought or taken.
-    worn: ['gear:tunic:wool:common', 'gear:leggings:wool:common', 'glider'],
+    worn: ['gear:tunic:wool:common', 'gear:leggings:wool:common', 'burlapGlider'],
     prepared: ['fire'],
   },
   quickUse: ['healingDraught', '@throwable', 'torch', 'gear:sword:iron:common'],

@@ -99,6 +99,6 @@ if (g) {
 } else check('a caravan', false);
 const bear = CONTENT.habitats.find((h) => h.thing === 'bear');
 check('bears sleep the winter out and are about most in autumn', bear?.seasons?.winter === 0 && (bear.seasons.autumn ?? 1) > 1);
-check('folk have a word for every season and the one coming', ['spring', 'summer', 'autumn', 'winter'].every((s) => Object.values(CONTENT.barks).some((b) => !!b[`season.${s}`] && !!b[`before.${s}`]) && Object.values(CONTENT.talk.small).some((q) => q.season === s)));
+check('folk have a word for every season and the one coming', ['spring', 'summer', 'autumn', 'winter'].every((s) => Object.values(CONTENT.barks).some((b) => !!b[`season.${s}`] && !!b[`before.${s}`]) && Object.values(CONTENT.talk.larder).some((q) => q.season === s)));
 if (failures()) throw new Error(`${failures()} year check(s) failed`);
 console.log('all year checks passed');

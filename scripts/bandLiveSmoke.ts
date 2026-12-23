@@ -119,7 +119,7 @@ if (raiders && caravan && l && v) {
   }
 }
 // Bound for a spot walled all round: no way in. It never gets there by the clock: it tries another way, then turns back for home, walking.
-const walled = list.find((b) => b !== raiders && b !== caravan && !['patrol', 'pilgrims'].includes(b.kind) && CONTENT.groups[b.kind]?.way === 'ground' && !b.lost);
+const walled = list.find((b) => b !== raiders && b !== caravan && b.kind !== 'patrol' && CONTENT.groups[b.kind]?.way === 'ground' && !b.lost);
 if (walled && l) {
   const o = openSpot(sim, l.pos.x + l.radius + 160, l.pos.y);
   const goal = { x: o.x + 40, y: o.y };
@@ -152,49 +152,6 @@ const far = (b: Group): void => {
   delete b.live;
   if (l) Object.assign(b, { stage: 'there', journey: 'halt', home: { x: l.pos.x + 9000, y: l.pos.y }, from: { x: l.pos.x + 9000, y: l.pos.y }, to: { x: l.pos.x + 9000, y: l.pos.y }, start: sim.state.tick, end: sim.state.tick + 99999 });
 };
-// Pilgrims come to a holy place up close: each to a spot round its heart, praying aloud there; the time they kept it is what eases their faith.
-const pilgrims = list.find((b) => b.kind === 'pilgrims' && !b.lost);
-const site = sim.state.locations.filter((x) => CONTENT.journeys.pilgrimage?.sites?.includes(x.kind)).sort((a, b) => Math.hypot(a.pos.x - me.pos.x, a.pos.y - me.pos.y) - Math.hypot(b.pos.x - me.pos.x, b.pos.y - me.pos.y))[0];
-if (pilgrims && site) {
-  for (const b of list) if (b !== pilgrims) far(b);
-  // A set hour, so how long the checks above ran can't move the rite (one moment near noon loses a pilgrim).
-  while (sim.state.tick < 4000) run(sim, 1);
-  me.pos = { x: site.pos.x + 20, y: site.pos.y + 20 };
-  for (let t = 0; t < 20 * 30 && !sim.tiles.loaded(site.pos.x, site.pos.y); t++) run(sim, 1);
-  // Nothing lives there now (what keeps a place fighting them is the brains' own business, tested with fights).
-  const clear = (): void => {
-    // Fire plates guard some ruins' hearts; the rite, not the traps, is under test.
-    for (const e of [...sim.state.entities.values()]) if ((e.ai || CONTENT.things[e.def]?.contact) && e.ai?.band !== pilgrims.id && !e.player && Math.hypot(e.pos.x - site.pos.x, e.pos.y - site.pos.y) < 150) sim.state.entities.delete(e.id);
-  };
-  clear();
-  const edge = { x: site.pos.x + site.radius * 0.3, y: site.pos.y };
-  Object.assign(pilgrims, { stage: 'out', journey: 'pilgrimage', target: site.id, from: { x: edge.x + 40, y: edge.y }, to: edge, start: sim.state.tick, end: sim.state.tick + 600, size: 4 });
-  delete pilgrims.via;
-  pilgrims.needs.faith = 1;
-  look();
-  // (Whole and calm: what befell them on the road before is not this check's business.)
-  for (const e of things(pilgrims)) {
-    e.hp = e.maxHp;
-    e.status = {};
-  }
-  const said: string[] = [];
-  let praying = 0;
-  for (let t = 0; t < 20 * 150; t++) {
-    if (t % 20 === 0) {
-      clear();
-      // No fire breaks up the rite (a storm's bolt on dry ground; a burning one sends the rest running).
-      for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) sim.tiles.setFire(Math.floor(site.pos.x) + i, Math.floor(site.pos.y) + j, 0);
-      for (const e of things(pilgrims)) delete e.status.burning;
-    }
-    for (const ev of sim.step()) if (ev.type === 'say' && things(pilgrims).some((e) => e.id === ev.speaker)) said.push(ev.text);
-    if (pilgrims.stage === 'there') pilgrims.end = Math.max(pilgrims.end, sim.state.tick + 20 * 60);
-    praying = Math.max(praying, things(pilgrims).filter((e) => e.ai?.tend?.job === 'pray' && Math.hypot(e.ai.tend.x - e.pos.x, e.ai.tend.y - e.pos.y) < 1.5).length);
-  }
-  const kept = pilgrims.kept ?? 0;
-  pilgrims.end = sim.state.tick;
-  look();
-  check('pilgrims walk to the holy place, stand round its heart praying aloud, and their faith eases by the time they kept it', pilgrims.stage === 'out' && praying >= 3 && said.some((x) => CONTENT.talk.after.pray.includes(x)) && kept > 0.15 && (pilgrims.needs.faith ?? 1) < 1 - 0.9 * kept + 0.05, `${praying} praying, kept ${kept.toFixed(2)}, faith ${(pilgrims.needs.faith ?? 1).toFixed(2)}, "${said.find((x) => CONTENT.talk.after.pray.includes(x)) ?? ''}"`);
-}
 // A raid falls on a village a patrol wards: it is not called off; the patrol marches to the square and they fight it out.
 const patrol = list.find((b) => b.kind === 'patrol' && !b.lost);
 const raidDef = CONTENT.raids.find((d) => d.mark === 'place' && l && d.sites?.includes(l.kind));

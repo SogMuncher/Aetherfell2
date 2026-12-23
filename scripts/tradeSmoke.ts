@@ -1,9 +1,9 @@
-// Trade: the barter box (fair, short, refused, overpaid), prices by charisma, favours and needs, the healer, the return scroll (ground and 3D floor)
+// Trade: the barter box (fair, short, refused, overpaid), prices by charisma, favours and needs, the healer (ground and 3D floor)
 import { CUBE, STONE, check, failures, run, world } from './matterKit';
 import { spawner } from './smokeKit';
 import { CONTENT, feelingOf, itemDef } from '../src/content';
 import type { Entity, ItemStack, RoleId } from '../src/types';
-import { addItem, bagOf, boundTo, countItem } from '../src/types';
+import { addItem, bagOf, countItem } from '../src/types';
 
 const coin = CONTENT.rules.currency;
 
@@ -40,7 +40,7 @@ for (const raised of [false, true]) {
   addItem(bagOf(me), coin, 500);
   open(inn, 'trade');
   const view = me.player?.dialogue?.trade;
-  check(`every person has a trade box with their goods${where}`, !!view && view.goods.some((g) => g.id === 'bread') && view.goods.some((g) => g.id === 'returnScroll'));
+  check(`every person has a trade box with their goods${where}`, !!view && view.goods.some((g) => g.id === 'bread') && view.goods.some((g) => g.id === 'travelScroll'));
   const bread = askOf('bread');
   check(`they ask more than its worth${where}`, bread >= (itemDef(CONTENT, 'bread')?.value ?? 0), `${bread}`);
 
@@ -56,12 +56,6 @@ for (const raised of [false, true]) {
   check(`a little short is taken, but they like you less${where}`, countItem(bagOf(me), 'bread') === 5 && feel1 < feel0, `${four} ${feel0} -> ${feel1}`);
   deal([{ id: coin, count: askOf('bread') * 2 }], [{ id: 'bread', count: 1 }]);
   check(`overpaying warms them${where}`, feelingOf(s.factions, inn, me) > feel1);
-
-  const scrollAsk = askOf('returnScroll');
-  deal([{ id: coin, count: scrollAsk }], [{ id: 'returnScroll', count: 1 }]);
-  const scroll = bagOf(me).find((x) => x.id.startsWith('returnScroll'))?.id ?? '';
-  const to = boundTo(scroll);
-  check(`a return scroll is bound to the inn it was bought at${where}`, !!to && Math.hypot(to.x - inn.pos.x, to.y - inn.pos.y) < 0.2, scroll);
 
   // Favours and needs: food is the innkeeper's trade, not the tailor's; a hungry tailor pays more for it.
   addItem(bagOf(me), 'venison', 1);
@@ -96,17 +90,6 @@ for (const raised of [false, true]) {
   open(healer, 'tend');
   run(sim, 2);
   check(`the healer tends wounds and limbs for coin${where}`, !me.severed && Object.keys(me.limbHarm ?? {}).length === 0 && me.hp === me.maxHp, JSON.stringify({ s: me.severed, h: me.limbHarm, hp: me.hp }));
-
-  // Reading the scroll: hurt mid-way breaks it off; read through, the party lands in the inn.
-  if (me.player) me.player.dialogue = null;
-  me.pos.x = me.prev.x = me.pos.x + 6;
-  run(sim, 1, () => ({ useItem: scroll }));
-  me.hp -= 1;
-  run(sim, 2);
-  check(`getting hurt breaks the reading off${where}`, !me.actor?.using && countItem(bagOf(me), scroll) === 1);
-  run(sim, 1, () => ({ useItem: scroll }));
-  run(sim, (itemDef(CONTENT, scroll)?.channel ?? 0) + 4);
-  check(`a read return scroll carries you back to its inn${where}`, !!to && Math.hypot(me.pos.x - to.x, me.pos.y - to.y) < 1 && Math.abs(me.z - to.z) < 0.6 && countItem(bagOf(me), scroll) === 0, `${me.pos.x},${me.pos.y},${me.z} vs ${JSON.stringify(to)}`);
 }
 
 console.log(failures() === 0 ? 'tradeSmoke: all passed' : `tradeSmoke: ${failures()} failed`);

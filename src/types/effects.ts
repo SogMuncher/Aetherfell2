@@ -34,7 +34,7 @@ export type Effect =
   /** Spills a liquid on the ground. */
   | { type: 'coat'; liquid: 'oil' | 'blood'; amount: number }
   | { type: 'spawn'; thing: ThingId; count: number }
-  /** Carries the party (all of it near) there; left out, to where the item was bound (types/items.ts `boundTo`). */
+  /** Carries whoever stands near there; left out, to the place picked (ItemDef `picks`). */
   | { type: 'travel'; realm?: RealmId; x?: number; y?: number; z?: number }
   /** Works what is linked (ThingDef/TileDef `linked`): `on` sets it, left out flips it (a lever pulled). A switched thing passes it on to its `Entity.link`. */
   | { type: 'signal'; on?: boolean };

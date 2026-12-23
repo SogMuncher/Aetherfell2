@@ -16,7 +16,7 @@ const host = new Simulation(createState(4321));
 host.enqueue({ type: 'join', playerId: 'local', name: 'Host' });
 host.step();
 const cull: Quest = { id: host.state.nextQuestId++, title: 'Wolves', giver: 0, giverName: 'Ada', kind: 'cull', targetKind: 'wolf', targetLocation: null, needed: 20, progress: 0, state: 'active', reward: 5 };
-const find: Quest = { ...cull, id: host.state.nextQuestId++, title: 'Find a ruin', kind: 'explore', targetKind: 'ruin', needed: 1 };
+const find: Quest = { ...cull, id: host.state.nextQuestId++, title: 'Find a ruin', kind: 'find', targetKind: 'ruin', needed: 1 };
 host.state.quests.push(cull, find);
 const runner = Simulation.fromSave(host.save());
 if (!runner) throw new Error('no runner');
