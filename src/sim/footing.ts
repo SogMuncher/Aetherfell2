@@ -1,11 +1,17 @@
 // How feet meet the ground under any walker: the pace they keep (snow, sand, mud, wading) and the momentum they hold (ice, frost)
-import { type Entity, GROUND_Z, type SimContext, SHOWN_STATES } from '../types';
-import { lyingTile } from '../content/matterStates';
+import { type Entity, GROUND_Z, type SimContext, SHOWN_STATES, type TileInfo } from '../types';
+import { groundTile, lyingTile } from '../content/matterStates';
 
 /** The spot a body at (x, y, z) stands on: the 3D cell under its feet, else the ground tile. */
 function spotUnder(ctx: SimContext, x: number, y: number, z: number): { x: number; y: number; z: number; cell: boolean } {
   const cell = ctx.matter.cellAt(x, y, z - 0.05);
   return cell ? { ...cell, cell: true } : { x: Math.floor(x), y: Math.floor(y), z: GROUND_Z, cell: false };
+}
+
+/** What someone treads on: a floor of the 3D layer under their feet, else the ground with what lies on it. */
+export function surfaceUnder(ctx: SimContext, e: Entity): TileInfo | null | undefined {
+  const s = spotUnder(ctx, e.pos.x, e.pos.y, e.z);
+  return s.cell ? ctx.matter.info(s.x, s.y, s.z) : ctx.content.tiles[groundTile(ctx.tiles, e.pos.x, e.pos.y)];
 }
 
 /** How much of its speed a thing resting here keeps each second: its material's slide, made slicker by states on it (frost). */

@@ -259,6 +259,8 @@ export interface AfterRules {
   answer: number;
   douse: { near: number; reach: number; crew: number; soak: number };
   look: { near: number; ticks: number };
+  /** The alarm bell in a raid: `strokes`, or `hour` of them at daybreak, `every` ticks apart; the watch within `call` m turns out. */
+  ring: { strokes: number; hour: number; every: number; call: number };
   bury: { dig: number; grave: string; out: number; row: number; gap: number; most: number; on: readonly string[] };
   /** Metres round a spot within which what fell from it is picked up again to mend it. */
   loose: number;

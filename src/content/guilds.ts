@@ -6,6 +6,7 @@ const WORDS = { yes: 'Then you are one of us, {name}. Do right by us and you wil
 export const GUILDS: Record<string, GuildDef> = {
   watch: {
     name: 'the Watch',
+    sash: '#8c2430',
     roles: ['guard'],
     join: { standing: 0.2, fee: 10 },
     ranks: [{ title: 'Recruit', at: 0 }, { title: 'Watchman', at: 6 }, { title: 'Sergeant', at: 18 }, { title: 'Captain', at: 40 }],
@@ -17,6 +18,7 @@ export const GUILDS: Record<string, GuildDef> = {
   },
   crafters: {
     name: 'the Crafters\' Hall',
+    sash: '#c08a2c',
     roles: ['smith', 'carpenter', 'tailor'],
     join: { standing: 0.15, fee: 20 },
     ranks: [{ title: 'Apprentice', at: 0 }, { title: 'Journeyman', at: 5 }, { title: 'Master', at: 16 }],
@@ -27,6 +29,7 @@ export const GUILDS: Record<string, GuildDef> = {
   },
   healers: {
     name: 'the House of Healing',
+    sash: '#e4e6da',
     roles: ['healer', 'alchemist'],
     join: { standing: 0.15, fee: 15 },
     ranks: [{ title: 'Novice', at: 0 }, { title: 'Healer', at: 5 }, { title: 'Elder', at: 16 }],

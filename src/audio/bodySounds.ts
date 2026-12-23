@@ -2,9 +2,9 @@
 import { TICK_RATE, type DamageKind, type SimEvent, type SimState } from '../types';
 import { TILES } from '../content/tiles';
 import { CONTENT, itemDef, rainAt, thingDef, spellFor } from '../content';
-import { groundTile } from '../content/matterStates';
 import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, individual, jit, lutePhrase, personVoice, rnd, runeMotif, speak, speciesVoice, step, strike, swing, twang, underfoot } from './sfx';
 
+import { treadOn } from './strideSounds';
 import type { GameAudio } from './gameAudio';
 
 /** Plays this event's sound if it is one of these; false when it is not. */
@@ -24,7 +24,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       if (a.foot.size > 512) a.foot.clear();
       const rain = rainAt(CONTENT.sky, state.weather, ev.x, ev.y, ent?.z) * 0.6;
       const wet = a.tiles ? Math.max(a.tiles.wet(ev.x, ev.y), rain) : rain;
-      const ground = underfoot(ev.surface, a.tiles ? TILES[groundTile(a.tiles, ev.x, ev.y)]?.material : undefined);
+      const ground = underfoot(ev.surface, a.tiles ? treadOn(state, a.tiles, ev.x, ev.y, ent?.z ?? a.tiles.ground(ev.x, ev.y))?.material : undefined);
       // Running feet land harder than walking ones; no speed known (not yet synced) reads as a walk.
       const speed = ent ? Math.hypot(ent.vel.x, ent.vel.y) : 0;
       const pace = speed > 0.3 ? speed / (def?.actor?.speed ?? 4) : 1;

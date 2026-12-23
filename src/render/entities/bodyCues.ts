@@ -49,6 +49,7 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (e.player?.rest || e.ai?.asleep) cues.add('sleeping');
   if (e.ai?.yielded) cues.add('yielding');
   if (sidestep) cues.add('sidestep');
+  if ((e.status.lame ?? 0) > 0) cues.add('lame');
   // Staggered by a blow (hitstun): it reels back.
   for (const id in e.status) if ((e.status[id] ?? 0) > 0 && CONTENT.statuses[id]?.tags?.includes('stun')) cues.add('reeling');
   stanceNow = manning(e, world);

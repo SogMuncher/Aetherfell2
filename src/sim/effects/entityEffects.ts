@@ -131,7 +131,12 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         break;
       }
       case 'heal':
-        if (!downed) e.hp = Math.min(e.maxHp, e.hp + eff.amount * scale * (e.actor?.sheet.mends ?? 1));
+        if (!downed) {
+          const was = e.hp;
+          e.hp = Math.min(e.maxHp, e.hp + eff.amount * scale * (e.actor?.sheet.mends ?? 1));
+          // Slow mending (a status ticking) is no moment of its own.
+          if (e.hp - was >= 1) ctx.emit({ type: 'healed', entity: e.id, amount: Math.round(e.hp - was) });
+        }
         break;
       case 'restore':
         if (e.actor) {

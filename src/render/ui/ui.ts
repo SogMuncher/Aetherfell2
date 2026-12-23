@@ -82,7 +82,7 @@ export class GameUI {
     this.says = new SpeechBubbles(el('div', 'says', host));
     this.dialogue = el('div', 'panel page dialogue hidden', host);
     makeMovable(this.dialogue, 'dialogue', true);
-    this.trade = new TradeBox(host, (give, take) => this.cb.barter(give, take));
+    this.trade = new TradeBox(host, (give, take) => this.cb.barter(give, take), (id) => this.cb.hands('lay', id));
     this.side = el('div', 'panel book side hidden', host);
     makeMovable(this.side, 'journal', true);
     this.side.addEventListener('click', (ev) => {
@@ -153,7 +153,17 @@ export class GameUI {
     this.debugEl.classList.toggle('hidden', !on);
   }
 
-  toggle(what: 'inventory' | 'paperdoll' | 'journal' | 'map' | 'runebook' | 'craft' | 'debug' | 'escape' | 'settings'): void {
+  /** Opens or shuts a window, and lets the hands be heard at it: a buckle for the bag and what is worn, paper for what is read. */
+  toggle(what: Parameters<GameUI['turn']>[0]): void {
+    const shown = (): [string, string] => [`${this.bag.open}${this.doll.open}${this.making.open}`, `${this.map.open}${this.sideMode}`];
+    const was = shown();
+    this.turn(what);
+    const is = shown();
+    if (is[1] !== was[1]) this.cb.hands('paper');
+    else if (is[0] !== was[0]) this.cb.hands('bag');
+  }
+
+  private turn(what: 'inventory' | 'paperdoll' | 'journal' | 'map' | 'runebook' | 'craft' | 'debug' | 'escape' | 'settings'): void {
     if (what === 'debug') {
       this.setDebug(!this.debugOn);
       return;

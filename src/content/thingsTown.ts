@@ -11,6 +11,23 @@ export const TOWN_THINGS: Record<ThingId, ThingDef> = {
     use: { effects: [], text: 'The sign is too weathered to read.', cooldown: 0 },
     sprite: 'signpost',
   },
+  /** Hung in the open where all can get at it: rung when a raid falls, and at daybreak. */
+  alarmBell: {
+    name: 'alarm bell',
+    body: { radius: 0.3, height: 2.3, mass: 90, solid: true, anchored: true },
+    material: 'wood',
+    health: { hp: 60, armor: 1 },
+    rings: { note: 415, far: 380 },
+    sprite: 'alarmBell',
+  },
+  /** The great bell up in a bell tower: it carries over a whole city. */
+  towerBell: {
+    name: 'great bell',
+    body: { radius: 0.6, height: 2.2, mass: 900, solid: true, anchored: true },
+    material: 'metal',
+    rings: { note: 185, far: 900 },
+    sprite: 'towerBell',
+  },
   /** A painted board hung from a bracket beside a shop's door: what is made and sold inside. */
   shopSign: {
     name: 'shop sign',

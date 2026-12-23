@@ -1,0 +1,180 @@
+// SOUND: what a traveller standing there would hear is really played (steps of every kind of body, fires, bells, healing, news), through an engine that writes down each sound instead of making it.
+import { check, failures, find, run, visit, world } from './siteKit';
+import { CONTENT } from '../src/content';
+import { GameAudio } from '../src/audio/gameAudio';
+import { tileCode } from '../src/content/tiles';
+import { StrideSounds, treadOn } from '../src/audio/strideSounds';
+import { surroundings } from '../src/audio/surroundings';
+import { AMBIENT_SOUNDS } from '../src/audio/ambientSounds';
+import { worldSounds } from '../src/audio/worldSounds';
+import { SelfSounds } from '../src/audio/selfSounds';
+import { CUE_TABLE } from '../src/audio/music/cues';
+import { MOMENTS, reactionFor } from '../src/audio/music/reactions';
+import type { AudioEngine } from '../src/audio/engine';
+import { bodyCues, postureFor } from '../src/render/entities/bodyCues';
+import { storyOf } from '../src/render/entities/storyDress';
+import { raid } from '../src/sim/world';
+import type { Entity, SimContext, SimEvent } from '../src/types';
+
+const { sim, me } = world(4242);
+const ctx = (sim as unknown as { ctx: SimContext }).ctx;
+
+// --- An engine that writes sounds down ------------------------------------------------------------
+let played: { freq: number; level: number; wet: boolean }[] = [];
+const param = { setTargetAtTime: () => param, value: 0 };
+const layer = { gain: { gain: param }, filter: { frequency: param } };
+const engine = {
+  now: 0,
+  sfx: {},
+  amb: {},
+  ctx: { currentTime: 0, sampleRate: 48000 },
+  room: { points: () => [], now: { enclosed: 0 } },
+  emitters: { take: () => ({}) },
+  spatial: () => ({}),
+  layer: () => layer,
+  burst: (_o: unknown, _t: number, _d: number, level: number, _k: string, freq: number) => played.push({ freq, level, wet: false }),
+  tone: (_o: unknown, _w: string, freq: number, _t: number, _d: number, level: number) => played.push({ freq, level, wet: true }),
+};
+const audio = new GameAudio();
+audio.e = engine as unknown as AudioEngine;
+audio.tiles = sim.tiles;
+const hear = (fn: () => void): typeof played => {
+  played = [];
+  fn();
+  return played;
+};
+const loud = (p: typeof played): number => p.reduce((n, s) => n + s.level, 0);
+
+// --- Steps ----------------------------------------------------------------------------------------
+const listen = (): void => {
+  audio.listener = { x: me.pos.x, y: me.pos.y, angle: me.angle, z: me.z };
+};
+listen();
+/** What `secs` of this body going at `speed` beside you sounds like. */
+function walks(kind: string, speed: number, secs = 3, tweak?: (e: Entity) => void): typeof played {
+  for (const o of [...sim.state.entities.values()]) if (o !== me) sim.state.entities.delete(o.id);
+  const e = ctx.spawn(kind, me.pos.x + 3, me.pos.y, { z: me.z, prevZ: me.z });
+  if (e.actor) e.actor.onGround = true;
+  e.vel = { x: speed, y: 0 };
+  tweak?.(e);
+  const st = new StrideSounds();
+  return hear(() => {
+    for (let t = 0; t < secs * 30; t++) {
+      engine.now += 1 / 30;
+      st.update(audio, sim.state, me, 1 / 30);
+    }
+  });
+}
+for (const kind of ['wolf', 'horse', 'villager']) check(`a ${kind} going by is heard to step`, walks(kind, 2).length > 4, `${played.length} sounds in 3 s`);
+check('  ... and is silent standing still', walks('horse', 0).length === 0);
+const [paw, hoof] = [loud(walks('wolf', 2)), loud(walks('horse', 2))];
+check('hooves are louder than paws', hoof > paw * 1.5, `${hoof.toFixed(2)} against ${paw.toFixed(2)}`);
+check('crouching is quieter', loud(walks('villager', 1.5, 3, (e) => e.actor && (e.actor.crouch = true))) < loud(walks('villager', 1.5)));
+
+const [fx, fy, fz] = [Math.floor(me.pos.x + 3), Math.floor(me.pos.y), Math.ceil(me.z) + 4];
+sim.state.volume.set(fx, fy, fz, 1, tileCode('woodFloor'));
+const over = treadOn(sim.state, sim.tiles, fx + 0.5, fy + 0.5, fz + 1)?.material;
+check('feet on an upper floor tread its boards, not the ground below', over === 'wood' && treadOn(sim.state, sim.tiles, fx + 0.5, fy + 0.5, sim.tiles.ground(fx, fy))?.material !== 'wood', `${over}`);
+sim.state.volume.set(fx, fy, fz, 0, 0);
+
+// --- Fires ----------------------------------------------------------------------------------------
+const round = (): ReturnType<typeof surroundings> => surroundings(sim.state, sim.tiles, me, () => null, () => 1);
+for (const o of [...sim.state.entities.values()]) if (o !== me) sim.state.entities.delete(o.id);
+const bare = round().around.fire;
+const fire = ctx.spawn('campfire', me.pos.x + 2.5, me.pos.y, { z: me.z, prevZ: me.z });
+const lit = round();
+check('a campfire near by crackles', lit.around.fire > bare + 0.05, `${bare.toFixed(2)} -> ${lit.around.fire.toFixed(2)}`);
+check('  ... from where it is', lit.fireDir.x > 0 && Math.abs(lit.fireDir.y) < 0.01);
+check('  ... and hardly through a wall', surroundings(sim.state, sim.tiles, me, () => null, () => 0.05).around.fire < lit.around.fire * 0.2);
+sim.state.entities.delete(fire.id);
+const cold = Object.values(AMBIENT_SOUNDS).filter((s) => s.where === 'sky');
+check('no sound asks for more than it allows', cold.every((s) => Object.entries(s.below ?? {}).every(([k, v]) => ((s.needs ?? {}) as Record<string, number>)[k] === undefined || (((s.needs ?? {}) as Record<string, number>)[k] ?? 0) < v)));
+check('deep cold leaves birdsong silent and has its own', cold.filter((s) => (s.below?.cold ?? 1) < 0.6 && s.time === 'day').length >= 4 && cold.filter((s) => (s.needs?.cold ?? 0) >= 0.45).length >= 3);
+
+// --- News, deals, healing -------------------------------------------------------------------------
+const hears = (ev: SimEvent): number => hear(() => worldSounds(audio, ev, sim.state, me.id)).length;
+check('every turn in the story has its phrase', Object.values(MOMENTS).every((c) => !!CUE_TABLE[c]));
+check('small news is only a pen on paper', hears({ type: 'journal', text: 'x' }) > 3 && reactionFor({ type: 'journal', text: 'x' }, me.id, () => true) === null);
+check('  ... a job done is the music\'s', hears({ type: 'journal', text: 'x', moment: 'done' }) === 0 && reactionFor({ type: 'journal', text: 'x', moment: 'done' }, me.id, () => true) === 'jobDone');
+check('  ... and what was meant for a friend is not yours', reactionFor({ type: 'notice', player: me.id + 1, text: 'x', moment: 'learned' }, me.id, () => true) === null);
+check('silver clinks as a deal is struck', hears({ type: 'dealt', a: 1, b: me.id, coin: true, x: me.pos.x, y: me.pos.y, z: me.z }) > 0 && hears({ type: 'dealt', a: 1, b: me.id, coin: false, x: me.pos.x, y: me.pos.y, z: me.z }) === 0);
+me.hp = me.maxHp / 2;
+sim.state.queues.effects.push({ target: { kind: 'entity', id: me.id }, effects: [{ type: 'heal', amount: 10 }], source: null, from: null });
+const mended = sim.step().find((e) => e.type === 'healed');
+const self = new SelfSounds();
+check('healing is told and sings', !!mended && hear(() => self.onEvent(audio, mended, sim.state, me.id)).length > 0);
+
+// --- Looks ----------------------------------------------------------------------------------------
+const lame = ctx.spawn('raider', me.pos.x + 4, me.pos.y, { z: me.z, prevZ: me.z });
+lame.vel = { x: 1, y: 0 };
+if (lame.actor) lame.actor.onGround = true;
+const walk = (): string => {
+  const c = bodyCues(lame, undefined, 0);
+  return [...c].includes('lame') ? 'lame' : '';
+};
+check('a sound leg does not limp', walk() === '');
+lame.status.lame = 100;
+check('a lame one does', walk() === 'lame' && !!postureFor);
+check('nobody wears a mark they were not given', storyOf(lame).features.length === 0);
+lame.scores = [{ with: 'Tester', marks: [{ what: 'fled', tick: 0, day: 1, place: '', part: 'arms', harm: 'fire' }] }];
+check('one you burnt comes back with the burn wrapped', storyOf(lame).features.includes('wrapArms') && storyOf(lame).colors.wrap?.[0] === CONTENT.scores.scars.fire?.[0]);
+if (me.player) me.player.guilds = { watch: 0 };
+check('a member of the Watch wears its sash', storyOf(me).colors.sash?.[0] === CONTENT.guilds.watch?.sash);
+sim.state.entities.delete(lame.id);
+
+// --- The bell -------------------------------------------------------------------------------------
+const v = find(sim, 'village');
+check('a village', !!v);
+if (v) {
+  visit(sim, me, v);
+  const loc = () => sim.state.locations.find((l) => l.name === v.name);
+  for (let t = 0; t < 20 * 60 && !loc()?.populated; t++) run(sim, 1);
+  const l = loc();
+  const bell = [...sim.state.entities.values()].find((e) => e.def === 'alarmBell' && Math.hypot(e.pos.x - v.cx, e.pos.y - v.cy) < v.radius);
+  check('its bell stands in the open', !!bell && !!CONTENT.art.alarmBell && !!CONTENT.art.alarmBellOn);
+  if (l && bell) {
+    listen();
+    me.pos = { x: bell.pos.x - 1.2, y: bell.pos.y };
+    me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y);
+    me.angle = 0;
+    listen();
+    sim.state.queues.use.push({ player: me.id, tileX: 0, tileY: 0, entity: bell.id });
+    let rung: SimEvent | undefined;
+    for (let t = 0; t < 3 && !rung; t++) rung = sim.step().find((e) => e.type === 'rung');
+    check('struck by hand it swings', rung?.type === 'rung' && rung.alarm && bell.on === true);
+    check('  ... and tolls', !!rung && hears(rung) >= 6);
+    run(sim, 20);
+    check('  ... and hangs still again', !bell.on);
+    let came = false;
+    for (let t = 0; t < 20 * 30 && !came; t++) {
+      run(sim, 1);
+      came = [...sim.state.entities.values()].some((e) => e.ai?.tend?.job === 'look');
+    }
+    check('rung for nothing, someone comes to see why', came);
+    me.pos = { x: v.cx, y: v.cy + v.radius + 45 };
+    me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y);
+    const def = CONTENT.raids.find((r) => r.name === 'village raid');
+    if (def) raid(ctx, def, l);
+    let strokes = 0;
+    let by: Entity | undefined;
+    let stood = false;
+    let out = false;
+    for (let t = 0; t < 20 * 60 && strokes < 6; t++) {
+      for (const ev of sim.step()) if (ev.type === 'rung') {
+        strokes++;
+        by = sim.state.entities.get(ev.entity);
+        out ||= [...sim.state.entities.values()].some((e) => e.npc?.role === 'guard' && !!(e.ai?.heard || e.ai?.target));
+      }
+      stood ||= !!by && Math.hypot(by.pos.x - bell.pos.x, by.pos.y - bell.pos.y) < 3.5;
+    }
+    check('raiders at the edge: one of the folk runs to the bell and rings it', strokes >= 3 && !!by?.npc && stood, `${strokes} strokes by ${by?.npc?.role}`);
+    check('  ... and the watch is off to meet them', out || ![...sim.state.entities.values()].some((e) => e.npc?.role === 'guard'));
+  }
+  // Up on a deck of the 3D layer it rings the same.
+  const high = ctx.spawn('shipBell', me.pos.x + 1, me.pos.y, { z: me.z + 6, prevZ: me.z + 6 });
+  sim.state.queues.use.push({ player: me.id, tileX: 0, tileY: 0, entity: high.id });
+  let up = false;
+  for (let t = 0; t < 3; t++) up ||= sim.step().some((e) => e.type === 'rung' && e.bell === high.id && e.z > me.z + 3);
+  check('a bell up on a deck rings too', up);
+}
+if (failures() > 0) throw new Error(`${failures()} failed`);
