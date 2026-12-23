@@ -5,7 +5,7 @@ import { addItem, emptyInput, shapeByte } from '../src/types';
 import { CONTENT, enchantPlan, itemDef } from '../src/content';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
-import { check, failures, nextSeq, spawner, world } from './smokeKit';
+import { check, failures, nextSeq, run, spawner, world } from './smokeKit';
 
 const cube = shapeByte(shapeId('cube'), 0);
 const stone = tileCode('stoneWall');
@@ -38,13 +38,14 @@ const ARROW = 'gear:arrow:iron:common~77';
   check('arrows are ammo that flies point-first', itemDef(CONTENT, ARROW)?.ammo === 'arrow' && !!itemDef(CONTENT, ARROW)?.flies);
 }
 
-/** Moves you to level open ground with 30 m clear ahead along +x (the test arena may sit on a hillside). */
+/** Moves you to level open ground with 30 m clear ahead along +x, nothing built on it (the test arena may sit on a hillside). */
 function level(sim: Simulation, me: Entity): void {
   const t = sim.tiles;
+  const from = { ...me.pos };
   for (let r = 0; r < 400; r += 6) {
     for (let a = 0; a < 16; a++) {
-      const x = me.pos.x + Math.cos(a * 0.39) * r;
-      const y = me.pos.y + Math.sin(a * 0.39) * r;
+      const x = from.x + Math.cos(a * 0.39) * r;
+      const y = from.y + Math.sin(a * 0.39) * r;
       const g = t.ground(x, y);
       let ok = true;
       for (let i = -3; ok && i <= 32; i++) for (let j = -3; ok && j <= 3; j++) ok = !t.blocked(x + i, y + j) && Math.abs(t.ground(x + i, y + j) - g) < 0.35 && t.waterLevel(x + i, y + j) < g;
@@ -52,6 +53,15 @@ function level(sim: Simulation, me: Entity): void {
       me.pos.x = me.prev.x = x;
       me.pos.y = me.prev.y = y;
       me.z = me.prevZ = g;
+      // Houses go up only once someone is near: look again when they have.
+      run(sim, 20);
+      const built = (i: number, j: number): boolean => sim.state.volume.solidBetween(x + i, y + j, g + 0.5, g + 6);
+      for (let i = -3; ok && i <= 32; i++) for (let j = -3; ok && j <= 3; j++) ok = !built(i, j);
+      if (!ok) continue;
+      me.pos.x = me.prev.x = x;
+      me.pos.y = me.prev.y = y;
+      me.z = me.prevZ = t.ground(x, y);
+      me.vel.x = me.vel.y = me.vz = 0;
       return;
     }
   }
@@ -225,7 +235,7 @@ for (const raised of [false, true]) {
     for (const o of sim.state.entities.values()) if (o.actor && o !== me && o !== foe && Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y) < 30) o.pos.y += 60;
     stand();
     shoot(sim, 30, 12);
-    check(`a fire arrow lights it again ${where}`, snuffed && foe.actor?.weapon === 'torch', String(foe.actor?.weapon));
+    check(`a fire arrow lights it again ${where}`, snuffed && !!foe.actor?.weapon?.startsWith('torch'), String(foe.actor?.weapon));
   }
 
   // A raider archer draws on you and looses, with the same draw a player makes (held to full, not a tap).
