@@ -29,7 +29,7 @@ export function footfall(out: { spawn(p: KindMote): void }, e: Extract<SimEvent,
   const base = deb.amount * m.kick * F.step;
   const landing = e.type === 'land';
   if (landing && e.speed < F.land[0]) return;
-  const n = Math.round(landing ? Math.min(base * F.land[2], (e.speed - F.land[0]) * F.land[1] * deb.amount * m.kick + base) : base * Math.min(F.run, Math.max(1, speed / F.walk)) * (0.6 + Math.random() * 0.8));
+  const n = Math.round(landing ? Math.min(base * F.land[2], (e.speed - F.land[0]) * F.land[1] * deb.amount * m.kick + base) : Math.max(F.least, base * Math.min(F.run, Math.max(1, speed / F.walk)) * (0.6 + Math.random() * 0.8)));
   const mud = deb.kind === 'dust' && tiles.wet(b.pos.x, b.pos.y) > F.wet;
   const kind = mud ? 'water' : deb.kind;
   const dim = mud ? F.mud : 1;

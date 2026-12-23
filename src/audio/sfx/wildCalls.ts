@@ -37,8 +37,8 @@ function chirp(e: AudioEngine, out: Out, t: number, v: VoiceProfile, what: Utter
     return;
   }
   // Alarm: hard 'tsik' ticks, quick and repeated.
-  for (let i = rint(2, 4); i > 0; i--) {
-    const tt = t + i * rnd(0.06, 0.1);
+  for (let i = 0; i < v.manner.cries + 1; i++) {
+    const tt = t + i * jit(0.6 / v.manner.waver, 0.12);
     e.tone(out, 'sine', p * 1.3, tt, 0.02, lv * 0.05, { from: p * 1.9, glide: 0.012, attack: 0.002 });
     e.burst(out, tt, 0.012, lv * 0.02, 'highpass', 5000, { q: 1 });
   }
@@ -155,7 +155,33 @@ function click(e: AudioEngine, out: Out, t: number, v: VoiceProfile, what: Utter
   }
 }
 
-const OWN = { neigh, roar, rasp, click } as const;
+/** Nothing in its throat to cry with (sharks and fish): its jaws clapping shut, and its whole length beating the water; dying, slower and slower. */
+function thrash(e: AudioEngine, out: Out, t: number, v: VoiceProfile, what: Utterance, lv: number): void {
+  const f = jit(v.pitch, 0.12);
+  if (what === 'attack') {
+    e.burst(out, t, 0.22, lv * 0.12, 'bandpass', f * 1.3, { q: 0.8, to: f * 2.4, attack: 0.12 });
+    for (const at of [0.17, 0.17 + rnd(0.02, 0.04)]) {
+      e.burst(out, t + at, 0.03, lv * 0.2, 'bandpass', v.mouth * rnd(1.6, 2.2), { q: 2, attack: 0.001 });
+      e.burst(out, t + at, 0.09, lv * 0.2, 'lowpass', f * 0.7, { attack: 0.002 });
+    }
+    return;
+  }
+  const beats = what === 'death' ? rint(5, 7) : what === 'hurt' ? rint(2, 4) : 1;
+  let tt = t;
+  let gap = what === 'death' ? 0.12 : 0.1;
+  for (let i = 0; i < beats; i++) {
+    const k = lv * rnd(0.12, 0.2) * (what === 'death' ? 1 - i / (beats + 2) : 1);
+    e.burst(out, tt, jit(0.12, 0.2), k, 'bandpass', f * rnd(1.1, 1.8), { q: 0.7, to: f * 0.6, attack: 0.008 });
+    e.burst(out, tt, 0.08, k * 0.8, 'lowpass', f * 0.55, { attack: 0.004 });
+    for (let d = rint(2, 5); d > 0; d--) e.burst(out, tt + rnd(0.05, 0.3), 0.015, k * rnd(0.2, 0.5), 'bandpass', rnd(1500, 3800), { q: 2.5, attack: 0.001 });
+    tt += gap * rnd(0.8, 1.3);
+    if (what === 'death') gap *= 1.35;
+  }
+  // Air let go under it, bubbling up.
+  for (let i = rint(3, 6); i > 0; i--) e.tone(out, 'sine', rnd(220, 480), tt + rnd(0, 0.35), rnd(0.04, 0.08), lv * 0.045, { to: rnd(600, 1000), attack: 0.004 });
+}
+
+const OWN = { neigh, roar, rasp, click, thrash } as const;
 
 /** True when this gesture is one of the wild calls played here. */
 export function isWild(g: VoiceProfile['gesture']): boolean {

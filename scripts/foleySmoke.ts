@@ -6,7 +6,7 @@ import { TILES } from '../src/content/tiles';
 import { AirSounds } from '../src/audio/airSounds';
 import { bodySounds } from '../src/audio/bodySounds';
 import { asItem } from '../src/audio/struck';
-import { step, strike, type Struck } from '../src/audio/sfx';
+import { speciesVoice, step, strike, type Struck } from '../src/audio/sfx';
 import { TIMBRES } from '../src/audio/sfx/timbres';
 import { GROUND_Z } from '../src/types/matter';
 import { door } from '../src/audio/doorSounds';
@@ -133,4 +133,12 @@ const tread = (o: object): number => Array.from({ length: TAKES }, () => hear(()
 const walkers = Array.from({ length: 8 }, (_, own) => tread({ own }));
 check('people are told apart by their tread', Math.max(...walkers) > Math.min(...walkers) * 1.25);
 check('a lame foot drags', hear(() => step(e, engine.sfx as AudioNode, 0, 'wood', { level: 0.09, mass: 70, wet: 0, foot: 1, lame: true })).some((h) => !h.wet && h.dur > 0.18));
+for (const up of [0, 6]) {
+  const floor = Math.floor(me.z) + up;
+  if (up) ctx.matter.restore(Math.floor(at.x), Math.floor(at.y), floor, 1, wall);
+  const to = up ? floor + 1 : me.z;
+  check(`a drop from the roof is heard landing ${up ? 'on an upper floor' : 'on the ground'}`, hears({ type: 'drip', x: at.x, y: at.y, z: to + 4, to }).length > 1);
+}
+const dumb = Object.entries(CONTENT.things).filter(([id, d]) => d.actor && !d.speech && !speciesVoice(CONTENT, id, d)).map(([id]) => id);
+check('nothing alive takes a blow without a sound', dumb.length === 0, dumb.join(' '));
 if (failures() > 0) throw new Error(`${failures()} failed`);

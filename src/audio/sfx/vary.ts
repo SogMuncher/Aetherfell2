@@ -76,6 +76,11 @@ export class Recent {
   }
 }
 
+/** Whether a sound that can come from many spots at once (frost creeping over a pond) has only just been heard: the first is always played, the rest now and then. */
+export function crowded(a: { recent: Recent }, key: string, now: number): boolean {
+  return a.recent.hit(key, now, 0.4) > 0 && Math.random() > 0.15;
+}
+
 /** Level multiplier for the n-th rapid repeat: 1, 0.85, 0.74 … never below 0.45. */
 export function fatigue(n: number): number {
   return Math.max(0.45, Math.pow(0.86, n));
