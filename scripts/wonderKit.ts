@@ -48,14 +48,14 @@ export function count(sim: Simulation, cx: number, cy: number, z0: number, z1: n
   return n;
 }
 
-/** Walks (or, where the way is a gap, leaps) a line of points round a middle, with nobody about to stop it. How many it reached. */
+/** Walks (or, where the way is a gap, leaps, letting go of the jump on the way down so no glider opens and carries it past) a line of points round a middle, with nobody about to stop it. How many it reached. */
 export function walk(sim: Simulation, me: Entity, s: { cx: number; cy: number }, way: readonly (readonly number[])[], ticks: number, leap?: (d: number) => boolean): number {
   let k = 0;
   for (let i = 0; i < ticks && k < way.length; i++) {
     const [x = 0, y = 0] = way[k] ?? [];
     const d = Math.hypot(s.cx + x - me.pos.x, s.cy + y - me.pos.y);
     if (d < 1.2) k++;
-    else run(sim, 1, () => ({ yaw: face(me, s.cx + x, s.cy + y), forward: 1, ...(leap ? { jump: leap(d), jumpHeld: true } : {}) }) as Partial<InputSnapshot>);
+    else run(sim, 1, () => ({ yaw: face(me, s.cx + x, s.cy + y), forward: 1, ...(leap ? { jump: leap(d), jumpHeld: me.vz >= 0 } : {}) }) as Partial<InputSnapshot>);
     if (i % 10 === 0) clear(sim, me);
     me.hp = me.maxHp;
   }

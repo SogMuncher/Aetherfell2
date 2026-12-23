@@ -96,12 +96,21 @@ const bare = liftLeft(ctx, ship, cd);
 let words = work('patchSail', 3.9);
 run(0.5);
 const once = liftLeft(ctx, ship, cd);
-words.push(...run(150).flatMap((e) => (e.type === 'notice' ? [e.text] : [])));
+// (Held to the spot: a boar or a passing hand can shove the mender out of reach.)
+const mend = (sec: number, x: number, y: number, z: number): void => {
+  for (let i = 0; i < sec; i++) {
+    Object.assign(me.pos, { x, y });
+    me.z = me.prevZ = z;
+    words.push(...run(1).flatMap((e) => (e.type === 'notice' ? [e.text] : [])));
+  }
+};
+mend(150, by.x, by.y, me.z);
 check('one load of cloth closes some of the tears, and work goes on load after load until the sail is whole', once >= bare && liftLeft(ctx, ship, cd) > 0.98 && countItem(hold, 'cloth') < 40 && words.some((x) => x.includes('last of it')), `${bare.toFixed(2)} -> ${once.toFixed(2)} -> ${liftLeft(ctx, ship, cd).toFixed(2)}, ${40 - countItem(hold, 'cloth')} cloth, ${words.join(' | ')}`);
 me.pos = { x: ship.pos.x, y: ship.pos.y };
 me.z = me.prevZ = s.volume.standAt(ship.pos.x, ship.pos.y, ship.z + 3, 1.75);
 run(0.5);
-words = work('patchHull', 120);
+words = work('patchHull', 1);
+mend(119, ship.pos.x, ship.pos.y, me.z);
 check('planks mend the broken hull from aboard', (ship.craft.whole ?? 0) > 0.98 && countItem(hold, 'plank') < 60, `whole ${(ship.craft.whole ?? 0).toFixed(2)}, ${60 - countItem(hold, 'plank')} planks, ${words.join(' | ')}`);
 me.pos = { x: ship.pos.x - 150, y: ship.pos.y };
 me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y);
