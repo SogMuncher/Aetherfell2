@@ -8,6 +8,8 @@ import { clamp, jit, rint, rnd } from './vary';
  * things sound lower and longer. A new material picks a sound class and is done.
  */
 interface StrikeRecipe {
+  /** Evens the classes out: how much louder than its layers alone a blow on it is. */
+  gain?: number;
   /** Body thump in Hz (0 = none). */
   thud: number;
   /** Resonant partials as ratios of `ring` Hz; empty = it does not ring. */
@@ -25,16 +27,16 @@ interface StrikeRecipe {
 }
 
 const RECIPES: Readonly<Record<SoundClass, StrikeRecipe>> = {
-  soft: { thud: 90, partials: [], ring: 0, ringDecay: 0, noise: { type: 'bandpass', freq: 1100, q: 0.7 }, debris: 0, debrisBand: [800, 1500], step: { dur: 0.1, attack: 0.01, level: 1, grit: 3 } },
-  wood: { thud: 160, partials: [1, 2.3], ring: 380, ringDecay: 0.12, noise: { type: 'bandpass', freq: 900, q: 2 }, debris: 3, debrisBand: [600, 1800], step: { dur: 0.07, attack: 0.003, level: 1.2, grit: 0 } },
-  stone: { thud: 110, partials: [1, 3.1], ring: 1300, ringDecay: 0.05, noise: { type: 'highpass', freq: 1900, q: 0.8 }, debris: 4, debrisBand: [1500, 4000], step: { dur: 0.05, attack: 0.002, level: 1.1, grit: 1 } },
-  metal: { thud: 140, partials: [1, 2.76, 5.4, 8.9], ring: 620, ringDecay: 0.9, noise: { type: 'highpass', freq: 3000, q: 0.8 }, debris: 1, debrisBand: [2500, 5000], step: { dur: 0.05, attack: 0.002, level: 1.1, grit: 0 } },
-  flesh: { thud: 80, partials: [], ring: 0, ringDecay: 0, noise: { type: 'lowpass', freq: 500, q: 0.7 }, debris: 0, debrisBand: [500, 900], step: { dur: 0.09, attack: 0.01, level: 0.9, grit: 0 } },
-  water: { thud: 70, partials: [], ring: 0, ringDecay: 0, noise: { type: 'bandpass', freq: 900, q: 1.2, to: 300 }, debris: 4, debrisBand: [600, 1400], step: { dur: 0.18, attack: 0.01, level: 1.6, grit: 0 } },
-  glass: { thud: 0, partials: [1, 2.4, 4.2, 6.8], ring: 2200, ringDecay: 0.25, noise: { type: 'highpass', freq: 4000, q: 1 }, debris: 6, debrisBand: [2500, 5500], step: { dur: 0.04, attack: 0.002, level: 0.9, grit: 2 } },
-  snow: { thud: 60, partials: [], ring: 0, ringDecay: 0, noise: { type: 'bandpass', freq: 1700, q: 0.6 }, debris: 0, debrisBand: [1200, 2200], step: { dur: 0.16, attack: 0.03, level: 1.2, grit: 6 } },
-  ice: { thud: 120, partials: [1, 2.9], ring: 1100, ringDecay: 0.08, noise: { type: 'highpass', freq: 3600, q: 1.5 }, debris: 3, debrisBand: [3000, 5000], step: { dur: 0.05, attack: 0.002, level: 0.9, grit: 1 } },
-  sand: { thud: 70, partials: [], ring: 0, ringDecay: 0, noise: { type: 'bandpass', freq: 2800, q: 0.6 }, debris: 0, debrisBand: [2000, 3500], step: { dur: 0.12, attack: 0.02, level: 1, grit: 5 } },
+  soft: { gain: 1.35, thud: 90, partials: [], ring: 0, ringDecay: 0, noise: { type: 'bandpass', freq: 1100, q: 0.7 }, debris: 0, debrisBand: [800, 1500], step: { dur: 0.1, attack: 0.01, level: 1.4, grit: 3 } },
+  wood: { thud: 160, partials: [1, 2.3], ring: 380, ringDecay: 0.12, noise: { type: 'bandpass', freq: 900, q: 2 }, debris: 3, debrisBand: [600, 1800], step: { dur: 0.07, attack: 0.003, level: 2, grit: 0 } },
+  stone: { thud: 110, partials: [1, 3.1], ring: 1300, ringDecay: 0.05, noise: { type: 'highpass', freq: 1900, q: 0.8 }, debris: 4, debrisBand: [1500, 4000], step: { dur: 0.05, attack: 0.002, level: 2.1, grit: 1 } },
+  metal: { thud: 140, partials: [1, 2.76, 5.4, 8.9], ring: 620, ringDecay: 0.9, noise: { type: 'highpass', freq: 3000, q: 0.8 }, debris: 1, debrisBand: [2500, 5000], step: { dur: 0.05, attack: 0.002, level: 2, grit: 0 } },
+  flesh: { gain: 1.7, thud: 80, partials: [], ring: 0, ringDecay: 0, noise: { type: 'lowpass', freq: 500, q: 0.7 }, debris: 0, debrisBand: [500, 900], step: { dur: 0.09, attack: 0.01, level: 0.9, grit: 0 } },
+  water: { gain: 1.35, thud: 70, partials: [], ring: 0, ringDecay: 0, noise: { type: 'bandpass', freq: 900, q: 1.2, to: 300 }, debris: 4, debrisBand: [600, 1400], step: { dur: 0.18, attack: 0.01, level: 1.3, grit: 0 } },
+  glass: { thud: 0, partials: [1, 2.4, 4.2, 6.8], ring: 2200, ringDecay: 0.25, noise: { type: 'highpass', freq: 4000, q: 1 }, debris: 6, debrisBand: [2500, 5500], step: { dur: 0.04, attack: 0.002, level: 1.8, grit: 2 } },
+  snow: { gain: 1.4, thud: 60, partials: [], ring: 0, ringDecay: 0, noise: { type: 'bandpass', freq: 1700, q: 0.6 }, debris: 0, debrisBand: [1200, 2200], step: { dur: 0.16, attack: 0.03, level: 1, grit: 6 } },
+  ice: { thud: 120, partials: [1, 2.9], ring: 1100, ringDecay: 0.08, noise: { type: 'highpass', freq: 3600, q: 1.5 }, debris: 3, debrisBand: [3000, 5000], step: { dur: 0.05, attack: 0.002, level: 1.9, grit: 1 } },
+  sand: { gain: 1.3, thud: 70, partials: [], ring: 0, ringDecay: 0, noise: { type: 'bandpass', freq: 2800, q: 0.6 }, debris: 0, debrisBand: [2000, 3500], step: { dur: 0.12, attack: 0.02, level: 1, grit: 5 } },
 };
 
 function recipe(cls: string): StrikeRecipe {
@@ -83,7 +85,9 @@ export function strike(e: AudioEngine, out: AudioNode, t: number, cls: string, o
   const r = recipe(cls);
   const s = clamp(o.strength, 0.05, 1);
   const mp = massPitch(o.mass) * jit(1, 0.07);
-  const L = 0.1 + s * 0.2;
+  const L = (0.06 + s * 0.24) * (r.gain ?? 1);
+  // A coin or a buckle has little to ring with: its ring is short and thin beside a blade's.
+  const small = clamp(Math.pow(o.mass / 4, 0.35), 0.3, 1);
   // The mass of the thing: a dull noise thump with only a quick drop in pitch (a long glide sounds like a toy).
   if (r.thud > 0) {
     e.burst(out, t, 0.07 + s * 0.1, L * 0.8, 'lowpass', r.thud * mp * 3, { q: 0.8, to: r.thud * mp * 1.5 });
@@ -95,8 +99,9 @@ export function strike(e: AudioEngine, out: AudioNode, t: number, cls: string, o
     const base = r.ring * mp * jit(1, 0.05);
     for (const m of r.partials) {
       const f = base * m * jit(1, 0.02);
-      const decay = (r.ringDecay * (0.6 + s * 0.6) * jit(1, 0.15)) / Math.sqrt(m) + 0.03;
-      const lv = ((L * 0.35) / m) * (m > 2 ? s : 1);
+      if (f > 16000) continue;
+      const decay = (r.ringDecay * small * (0.6 + s * 0.6) * jit(1, 0.15)) / Math.sqrt(m) + 0.03;
+      const lv = ((L * 0.35 * small) / m) * (m > 2 ? s : 1);
       e.tone(out, 'sine', f, t, decay, lv, { attack: 0.001 });
       if (r.ringDecay > 0.5) e.tone(out, 'sine', f * rnd(1.002, 1.006), t, decay * 0.8, lv * 0.5, { attack: 0.001 });
     }
@@ -204,9 +209,13 @@ export function swing(e: AudioEngine, out: AudioNode, t: number, o: SwingOpts): 
   if (o.speed < 1) e.burst(out, t, dur, lv * 0.6 * (1.2 - o.speed), 'lowpass', jit(280, 0.15), { attack: dur * 0.4 });
 }
 
+/** Its resonances let little of the buzz through: this brings a creak up beside the knock that goes with it. */
+const CREAK = 2.2;
+
 /** A stick-slip creak (hinge, lid, strained wood or rope): a buzz of slips whose rate wanders, through the wood's own ring. */
-export function creak(e: AudioEngine, out: AudioNode, t: number, dur: number, level: number, rate = jit(60, 0.3), rise = rnd(0.7, 1.5)): void {
-  const body = jit(1100, 0.25);
+export function creak(e: AudioEngine, out: AudioNode, t: number, dur: number, level: number, rate = jit(60, 0.3), rise = rnd(0.7, 1.5), wood = 1100): void {
+  const body = jit(wood, 0.12);
+  level *= CREAK;
   const opts = { to: rate * rise, vibrato: rnd(0.08, 0.15), vibratoRate: rnd(2.5, 6), tremolo: rnd(0.4, 0.7), tremoloRate: rnd(6, 13), attack: dur * 0.15 };
   e.tone(out, 'sawtooth', rate, t, dur, level, { ...opts, band: { freq: body, q: 7, to: body * jit(1, 0.15) } });
   e.tone(out, 'sawtooth', rate * 1.01, t, dur, level * 0.5, { ...opts, band: { freq: body * 2.3, q: 9 } });

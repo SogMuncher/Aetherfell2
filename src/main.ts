@@ -60,6 +60,11 @@ const play = new CoopPlay(sim, net, {
     arrived = true;
   },
 });
+window.addEventListener('click', (ev) => {
+  const b = ev.target instanceof Element ? ev.target.closest('button') : null;
+  // Wares are heard by what they are made of, and shutting a window by the window.
+  if (b && !b.disabled && !b.matches('.ware, [data-close]')) audio.hands('press');
+}, { capture: true });
 const ui = new GameUI(
   uiRoot,
   {

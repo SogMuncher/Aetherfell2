@@ -5,6 +5,7 @@ import { TILES } from '../content/tiles';
 import { groundTile } from '../content/matterStates';
 import { clamp, creak, jit, rnd, step, strike, underfoot } from './sfx';
 import type { GameAudio } from './gameAudio';
+import { clink } from './poseSounds';
 
 /** All numbers live here. `voices`: bodies whose own steps are heard (the nearest); `look`: seconds between looks round. */
 const STRIDE = {
@@ -167,6 +168,7 @@ export class StrideSounds {
         level: STRIDE.level * (act.crouch ? CONTENT.rules.senses.step.crouch : 1),
         mass: carried, wet, foot, pace: speed / (def.actor?.speed ?? 4), tread: def.tread,
       });
+      clink(e, out, e.now + i * 0.04, o, speed / (def.actor?.speed ?? 4));
     }
   }
 

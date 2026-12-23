@@ -142,10 +142,18 @@
   you alone (`UiCallbacks.hands`). A turn in the story carries `moment` on `journal`/`notice` and gets a cue
   (`reactions.ts MOMENTS`); other news is a pen on paper.
 
+- `magicSounds.ts`: a spell at work (flying, lingering, waiting, on a body or blade, gathering) breathes in its elements' `ELEMENT_RUNS` (`sfx/spellRuns.ts`).
+  `airSounds.ts`: anything thrown or loosed is heard going by. `at(..., on)` keeps a sound on a moving body.
+- `poseSounds.ts`: a body changing what it does (guard, crouch, bed, saddle, load, cart, kneeling), a scroll being read, `clink` for worn metal per step.
+  `sfx/foley.ts` holds the small sounds. `doorSounds.ts`: a door through its whole swing (`secs`, `how`), each with a hinge of its own.
+- `thingSounds.ts` + `standingSounds.ts` (data): a thing's `sounds` names what it is heard doing where it stands (a pot boiling, a sign in the wind).
+- Levels, loudest 400 ms at the ear, measured offline: steps -48 to -55 LUFS, handling and small acts -42 to -50, blows and doors at 3 m -35 to -46,
+  a spell in flight at 5 m about -40, its cast about -30. A new sound belongs beside its like.
+
 ## Add / change
 - New mood: one entry in a styles table (affinity + energy from signals). New instrument: a patch + `INSTRUMENTS` entry.
 - New event sound: a cue in `cues.ts` + one rule in `reactions.ts`. New stimulus dial: a line in `modulators.ts`.
 - New sound class: add to `SoundClass` and the material data; sfx picks it up.
 
 ## Checks
-`scripts/soundSmoke.ts` (steps, fires, news, healing, bells, through an engine that writes sounds down). `scripts/musicSmoke.ts` (grid, event->cue, tension, dials, names, ambience sky/deep); listen in `npm run dev`.
+`scripts/foleySmoke.ts` (nothing done in view is silent). `scripts/soundSmoke.ts` (steps, fires, news, healing, bells, through an engine that writes sounds down). `scripts/musicSmoke.ts` (grid, event->cue, tension, dials, names, ambience sky/deep); listen in `npm run dev`.

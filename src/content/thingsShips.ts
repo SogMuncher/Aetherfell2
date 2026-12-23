@@ -16,10 +16,10 @@ const deck = (name: string, sprite: string, height: number, material: ThingDef['
 const DECK_THINGS: Record<ThingId, ThingDef> = {
   shipBell: deck('ship\'s bell', 'shipBell', 0.9, 'metal', { rings: { note: 880, far: 120 } }),
   // Pennants are vanes, like the windsock: they stream downwind.
-  pennantRed: deck('pennant', 'pennantRed', 1.8, 'cloth', { vane: true }),
-  pennantGold: deck('pennant', 'pennantGold', 1.8, 'cloth', { vane: true }),
-  pennantBlue: deck('pennant', 'pennantBlue', 1.8, 'cloth', { vane: true }),
-  pennantWhite: deck('pennant', 'pennantWhite', 1.8, 'cloth', { vane: true }),
+  pennantRed: deck('pennant', 'pennantRed', 1.8, 'cloth', { vane: true, sounds: 'flaps' }),
+  pennantGold: deck('pennant', 'pennantGold', 1.8, 'cloth', { vane: true, sounds: 'flaps' }),
+  pennantBlue: deck('pennant', 'pennantBlue', 1.8, 'cloth', { vane: true, sounds: 'flaps' }),
+  pennantWhite: deck('pennant', 'pennantWhite', 1.8, 'cloth', { vane: true, sounds: 'flaps' }),
   figurehead: deck('figurehead', 'figurehead', 1),
   skullhead: deck('horned skull', 'skullhead', 1, 'stone'),
   hammock: deck('hammock', 'hammock', 1, 'cloth'),
@@ -196,6 +196,7 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     body: { radius: 0.2, height: 2.4, mass: 4, solid: false, anchored: true },
     material: 'cloth',
     vane: true,
+    sounds: 'flaps',
     sprite: 'windsock',
   },
   shipAnchor: {

@@ -1,9 +1,10 @@
 export { speciesVoice, individual, speak } from './voices';
 export type { VoiceProfile, Utterance, Gesture } from './voices';
-export { castSpell, burstSpell, runeMotif, statusOn, elementsOf, effectBurst } from './spells';
+export { castSpell, burstSpell, runeMotif, statusOn, elementsOf, effectBurst, runSpell } from './spells';
 export type { Element } from './spells';
 export { lutePhrase } from './lute';
 export { strike, step, swing, creak, twang, quiver, underfoot } from './materials';
+export { chew, gulp, gush, heldFast, jingle, leather, pluck, rustle, whir } from './foley';
 export { wings } from './wildCalls';
 export { Recent, fatigue, hashString, jit, rnd, rint, clamp } from './vary';
 export { personVoice, talk, cry, murmur } from './speech';

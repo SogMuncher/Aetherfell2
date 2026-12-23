@@ -1,7 +1,7 @@
 // SOUND: what a traveller standing there would hear is really played (steps of every kind of body, fires, bells, healing, news), through an engine that writes down each sound instead of making it.
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT } from '../src/content';
-import { GameAudio } from '../src/audio/gameAudio';
+import { audio, engine, hear, type Heard } from './soundKit';
 import { tileCode } from '../src/content/tiles';
 import { StrideSounds, treadOn } from '../src/audio/strideSounds';
 import { surroundings } from '../src/audio/surroundings';
@@ -10,7 +10,6 @@ import { worldSounds } from '../src/audio/worldSounds';
 import { SelfSounds } from '../src/audio/selfSounds';
 import { CUE_TABLE } from '../src/audio/music/cues';
 import { MOMENTS, reactionFor } from '../src/audio/music/reactions';
-import type { AudioEngine } from '../src/audio/engine';
 import { bodyCues, postureFor } from '../src/render/entities/bodyCues';
 import { storyOf } from '../src/render/entities/storyDress';
 import { raid } from '../src/sim/world';
@@ -19,31 +18,8 @@ import type { Entity, SimContext, SimEvent } from '../src/types';
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
 
-// --- An engine that writes sounds down ------------------------------------------------------------
-let played: { freq: number; level: number; wet: boolean }[] = [];
-const param = { setTargetAtTime: () => param, value: 0 };
-const layer = { gain: { gain: param }, filter: { frequency: param } };
-const engine = {
-  now: 0,
-  sfx: {},
-  amb: {},
-  ctx: { currentTime: 0, sampleRate: 48000 },
-  room: { points: () => [], now: { enclosed: 0 } },
-  emitters: { take: () => ({}) },
-  spatial: () => ({}),
-  layer: () => layer,
-  burst: (_o: unknown, _t: number, _d: number, level: number, _k: string, freq: number) => played.push({ freq, level, wet: false }),
-  tone: (_o: unknown, _w: string, freq: number, _t: number, _d: number, level: number) => played.push({ freq, level, wet: true }),
-};
-const audio = new GameAudio();
-audio.e = engine as unknown as AudioEngine;
 audio.tiles = sim.tiles;
-const hear = (fn: () => void): typeof played => {
-  played = [];
-  fn();
-  return played;
-};
-const loud = (p: typeof played): number => p.reduce((n, s) => n + s.level, 0);
+const loud = (p: Heard[]): number => p.reduce((n, s) => n + s.level, 0);
 
 // --- Steps ----------------------------------------------------------------------------------------
 const listen = (): void => {
@@ -51,7 +27,7 @@ const listen = (): void => {
 };
 listen();
 /** What `secs` of this body going at `speed` beside you sounds like. */
-function walks(kind: string, speed: number, secs = 3, tweak?: (e: Entity) => void): typeof played {
+function walks(kind: string, speed: number, secs = 3, tweak?: (e: Entity) => void): Heard[] {
   for (const o of [...sim.state.entities.values()]) if (o !== me) sim.state.entities.delete(o.id);
   const e = ctx.spawn(kind, me.pos.x + 3, me.pos.y, { z: me.z, prevZ: me.z });
   if (e.actor) e.actor.onGround = true;
@@ -65,7 +41,7 @@ function walks(kind: string, speed: number, secs = 3, tweak?: (e: Entity) => voi
     }
   });
 }
-for (const kind of ['wolf', 'horse', 'villager']) check(`a ${kind} going by is heard to step`, walks(kind, 2).length > 4, `${played.length} sounds in 3 s`);
+for (const kind of ['wolf', 'horse', 'villager']) check(`a ${kind} going by is heard to step`, walks(kind, 2).length > 4, `in 3 s`);
 check('  ... and is silent standing still', walks('horse', 0).length === 0);
 const [paw, hoof] = [loud(walks('wolf', 2)), loud(walks('horse', 2))];
 check('hooves are louder than paws', hoof > paw * 1.5, `${hoof.toFixed(2)} against ${paw.toFixed(2)}`);

@@ -23,6 +23,10 @@ import { WorkSounds } from './workSounds';
 import { CraftSounds } from './craftSounds';
 import { HullSounds } from './hullSounds';
 import { HeartSounds } from './heartSounds';
+import { MagicSounds } from './magicSounds';
+import { AirSounds } from './airSounds';
+import { PoseSounds } from './poseSounds';
+import { ThingSounds } from './thingSounds';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
@@ -65,6 +69,10 @@ export class GameAudio {
   private strides = new StrideSounds();
   private work = new WorkSounds();
   private beats = new BeatSounds();
+  private magic = new MagicSounds();
+  private air = new AirSounds();
+  private poses = new PoseSounds();
+  private stands = new ThingSounds();
   volume = 0.49;
   musicVolume = 0.64;
   /** 0..1 levels from the settings menu (applied on start and whenever they change). */
@@ -213,8 +221,8 @@ export class GameAudio {
     return 1 - (this.ambience?.hush ?? 0) * HUSH.most * Math.min(1, d / HUSH.far);
   }
 
-  /** A positioned output for a sound at a world point, muffled by any walls on the way; `prio` weighs it when channels run short. */
-  at(x: number, y: number, maxD = 70, z?: number, prio = 1): AudioNode | null {
+  /** A positioned output for a sound at a world point, muffled by any walls on the way; `prio` weighs it when channels run short; it goes along with `on`. */
+  at(x: number, y: number, maxD = 70, z?: number, prio = 1, on?: Entity): AudioNode | null {
     const e = this.e;
     if (!e) return null;
     const w = this.where(x, y, z);
@@ -222,8 +230,9 @@ export class GameAudio {
     const l = this.listener;
     // A sound with no height of its own sits on the ground where it is (the listener's height would bury it on a slope).
     const sz = z ?? this.tiles?.ground(x, y) ?? l.z;
-    // The sound stays where it happened while you turn and walk.
-    const here = (): readonly [Spot, null] => [this.where(x, y, z), null];
+    // The sound stays where it happened (or on what makes it) while you turn and walk.
+    const lift = on && z !== undefined ? z - on.z : 0;
+    const here = (): readonly [Spot, null] => [on ? this.where(on.pos.x, on.pos.y, z === undefined ? undefined : on.z + lift) : this.where(x, y, z), null];
     if (!this.matter || w.d <= 1.2) return e.spatial(w.right, w.up, w.ahead, this.carry(w.d), prio, here);
     const h = hear(this.matter, l.x, l.y, l.z, x, y, sz, e.room.points(), e.ctx.currentTime);
     if (h.gain >= 1) return e.spatial(w.right, w.up, w.ahead, this.carry(w.d), prio, here);
@@ -311,6 +320,7 @@ export class GameAudio {
     this.hulls.onEvent(this, ev);
     this.work.onEvent(this, ev, localId);
     this.hearts.onEvent(this, ev, localId);
+    this.magic.onEvent(this, ev);
     this.self.onEvent(this, ev, state, localId);
   }
 
@@ -353,5 +363,9 @@ export class GameAudio {
     this.self.update(this, me);
     this.work.update(this, state, me);
     this.beats.update(this, state, me);
+    this.magic.update(this, state, me, dt);
+    this.air.update(this, state, me, dt);
+    this.poses.update(this, state, me, dt);
+    this.stands.update(this, state, me, dt);
   }
 }

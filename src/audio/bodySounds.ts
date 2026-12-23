@@ -1,9 +1,11 @@
 // Sounds of bodies and blows: steps, swings, strikes, hits, deaths, voices, spells, traps, frost, breakage, gear (split from gameAudio.ts)
 import { TICK_RATE, type DamageKind, type SimEvent, type SimState } from '../types';
 import { TILES } from '../content/tiles';
+import { handTaken } from '../content/picking';
 import { CONTENT, itemDef, rainAt, thingDef, spellFor } from '../content';
-import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, individual, jit, lutePhrase, personVoice, rnd, runeMotif, speak, speciesVoice, step, strike, swing, twang, underfoot } from './sfx';
+import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, individual, jit, heldFast, lutePhrase, personVoice, pluck, rustle, rnd, runeMotif, speak, speciesVoice, step, strike, swing, twang, underfoot } from './sfx';
 
+import { clink } from './poseSounds';
 import { treadOn } from './strideSounds';
 import type { GameAudio } from './gameAudio';
 
@@ -29,6 +31,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const speed = ent ? Math.hypot(ent.vel.x, ent.vel.y) : 0;
       const pace = speed > 0.3 ? speed / (def?.actor?.speed ?? 4) : 1;
       step(e, out, t, ground, { level: (ev.entity === localId ? 0.09 : 0.06) * (ent?.actor?.crouch ? CONTENT.rules.senses.step.crouch : 1), mass, wet, foot, pace });
+      clink(e, out, t, ent, pace);
       break;
     }
     case 'swing': {
@@ -94,7 +97,13 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
     case 'tileBroken': {
       const out = a.at(ev.x + 0.5, ev.y + 0.5);
       if (!out) break;
-      const mat = CONTENT.materials[TILES[ev.tile]?.material ?? 'wood'];
+      const was = TILES[ev.tile];
+      const mat = CONTENT.materials[was?.material ?? 'wood'];
+      // Picked by a hand or a sickle, not smashed: a stem gives.
+      if (ev.by !== undefined && handTaken(was)) {
+        pluck(e, out, t, ev.by === localId ? 0.1 : 0.14, mat?.sound === 'wood');
+        break;
+      }
       strike(e, out, t, mat?.sound ?? 'wood', { strength: 1, mass: 200, breaks: true });
       break;
     }
@@ -213,14 +222,20 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'glide':
-      if (ev.entity === localId && ev.open) {
-        e.burst(e.sfx, t, jit(0.25, 0.15), 0.12, 'bandpass', jit(700, 0.12), { q: 1.5, to: jit(300, 0.15) });
-        e.burst(e.sfx, t + jit(0.08, 0.3), jit(0.2, 0.15), 0.08, 'bandpass', jit(500, 0.12), { q: 1.5 });
+      {
+        const who = state.entities.get(ev.entity);
+        const out = ev.entity === localId ? e.sfx : who ? a.at(who.pos.x, who.pos.y, 60, who.z + 2) : null;
+        if (!out) break;
+        // The cloth cracks full of air; folded, it flaps down and the spars knock together.
+        e.burst(out, t, jit(0.25, 0.15), ev.open ? 0.2 : 0.09, 'bandpass', jit(ev.open ? 700 : 1100, 0.12), { q: 1.2, to: jit(300, 0.15) });
+        if (ev.open) e.burst(out, t + 0.07, 0.14, 0.2, 'lowpass', jit(240, 0.12), { attack: 0.006 });
+        else strike(e, out, t + 0.16, 'wood', { strength: 0.2, mass: 3 });
+        for (let i = 1; i < 4; i++) e.burst(out, t + i * jit(0.09, 0.2), 0.07, 0.09 / i, 'bandpass', jit(900, 0.2), { q: 1 });
       }
       break;
     case 'locked': {
       const out = a.at(ev.x, ev.y, 20);
-      if (out) for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) e.burst(out, t + i * jit(0.07, 0.3), 0.04, jit(0.12, 0.2), 'bandpass', rnd(1800, 2400), { q: 4 });
+      if (out) heldFast(e, out, t);
       break;
     }
     case 'unlocked': {
@@ -228,13 +243,19 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       if (!out) break;
       // Wards scraping past, then the bolt snapping back.
       e.burst(out, t, jit(0.12, 0.2), 0.08, 'bandpass', jit(2600, 0.1), { q: 3, to: jit(1800, 0.1) });
-      strike(e, out, t + jit(0.14, 0.2), 'metal', { strength: 0.35, mass: 3, weapon: 'pierce' });
+      strike(e, out, t + jit(0.14, 0.2), 'metal', { strength: 0.3, mass: 1.5, weapon: 'pierce' });
       strike(e, out, t + jit(0.17, 0.2), 'wood', { strength: 0.3, mass: 20 });
       break;
     }
     case 'equip': {
       if (!ev.sheathe) {
-        if (ev.entity === localId) e.burst(e.sfx, t, jit(0.35, 0.15), 0.08, 'bandpass', jit(3000, 0.1), { q: 2, to: jit(5000, 0.1) });
+        // A thing taken in hand: cloth, then what it is made of settling in the grip.
+        const who = state.entities.get(ev.entity);
+        const near = ev.entity === localId ? e.sfx : who ? a.at(who.pos.x, who.pos.y, 12, who.z + 1, 0.5) : null;
+        const it = ev.item ? itemDef(CONTENT, ev.item) : undefined;
+        if (!near) break;
+        rustle(e, near, t, 0.07, 0.16);
+        if (it) strike(e, near, t + 0.1, CONTENT.materials[it.material ?? '']?.sound ?? 'wood', { strength: 0.05, mass: Math.max(0.5, (it.weight ?? 1) * 3) });
         break;
       }
       // Sheathing: a long scrape along the scabbard, rising as it is drawn (a hard blade rings free), falling as it goes home (a soft clack).
@@ -245,7 +266,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const id = drawn ? ev.item : (ent?.actor?.sheathed ?? null);
       const hard = ((id ? itemDef(CONTENT, id)?.look?.plate : undefined) ?? 0) > 0.5;
       const len = jit(drawn ? 0.3 : 0.26, 0.1);
-      e.burst(out, t, len, hard ? 0.07 : 0.05, 'bandpass', jit(drawn ? 2400 : 5200, 0.1), { q: hard ? 7 : 2, to: jit(drawn ? 6200 : 2200, 0.1), attack: 0.04 });
+      e.burst(out, t, len, hard ? 0.16 : 0.1, 'bandpass', jit(drawn ? 2400 : 5200, 0.1), { q: hard ? 7 : 2, to: jit(drawn ? 6200 : 2200, 0.1), attack: 0.04 });
       if (drawn && hard) strike(e, out, t + len, 'metal', { strength: 0.15, mass: 4 });
       else if (!drawn) strike(e, out, t + len, 'wood', { strength: 0.3, mass: 4 });
       break;

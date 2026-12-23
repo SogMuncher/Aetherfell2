@@ -5,12 +5,12 @@ import type { AudioEngine } from './engine';
 import { jit, rnd, strike } from './sfx';
 
 /** A thing set down, the bag (or whatever is worn) undone or done up, a sheet opened or folded away. */
-export type HandAct = 'lay' | 'bag' | 'paper';
+export type HandAct = 'lay' | 'bag' | 'paper' | 'press';
 
 const LAY = { level: 0.16, heavy: 6 };
 
 export function coins(e: AudioEngine, out: AudioNode, t: number, count: number): void {
-  for (let i = Math.min(6, Math.max(2, count)); i > 0; i--) strike(e, out, t + rnd(0, 0.12), 'metal', { strength: rnd(0.15, 0.3), mass: 0.3 });
+  for (let i = Math.min(6, Math.max(2, count)); i > 0; i--) strike(e, out, t + rnd(0, 0.12), 'metal', { strength: rnd(0.08, 0.2), mass: 0.12 });
 }
 
 export function paper(e: AudioEngine, out: AudioNode, t: number, level = 1): void {
@@ -32,18 +32,22 @@ export function pen(e: AudioEngine, out: AudioNode, t: number): void {
   }
 }
 
-export function lay(e: AudioEngine, out: AudioNode, t: number, id: ItemId): void {
+export function lay(e: AudioEngine, out: AudioNode, t: number, id: ItemId, k = 1): void {
   const it = itemDef(CONTENT, id);
   if (!it) return;
   if (it.category === 'currency') return coins(e, out, t, 3);
   if (it.writes) return paper(e, out, t);
   const w = it.weight ?? 1;
-  strike(e, out, t, CONTENT.materials[it.material ?? '']?.sound ?? 'wood', { strength: LAY.level * (1 + Math.min(1, w / LAY.heavy)), mass: Math.max(0.3, w * 4) });
+  strike(e, out, t, CONTENT.materials[it.material ?? '']?.sound ?? 'wood', { strength: LAY.level * k * (1 + Math.min(1, w / LAY.heavy)), mass: Math.max(0.3, w * 4) });
 }
 
 export function handled(e: AudioEngine, act: HandAct, item?: ItemId): void {
   const t = e.now;
-  if (act === 'paper') paper(e, e.sfx, t);
+  if (act === 'press') {
+    // A fingertip on a wooden peg: it gives and comes back.
+    e.burst(e.sfx, t, 0.035, 0.34, 'bandpass', jit(1500, 0.08), { q: 2.5, attack: 0.001 });
+    e.burst(e.sfx, t + 0.055, 0.03, 0.18, 'bandpass', jit(1100, 0.08), { q: 2.5, attack: 0.001 });
+  } else if (act === 'paper') paper(e, e.sfx, t);
   else if (act === 'lay') {
     if (item) lay(e, e.sfx, t, item);
   } else {

@@ -1,7 +1,7 @@
 // Making sounds: the strokes of anyone working a recipe close by (read from state, in step with the work), the finish with the made thing or piece knocking into the pack, and a piece landing where it is placed
 import type { DamageKind, Entity, SimEvent, SimState } from '../types';
 import { CONTENT, madeMaterial, placesInWorld, workMaterials } from '../content';
-import { fatigue, jit, rnd, strike } from './sfx';
+import { fatigue, gulp, jit, rnd, strike } from './sfx';
 import type { GameAudio } from './gameAudio';
 
 const soundOf = (material: string | undefined): string => CONTENT.materials[material ?? '']?.sound ?? 'wood';
@@ -32,6 +32,12 @@ export class WorkSounds {
       const t = e.now + rnd(0, 0.04);
       const n = a.recent.hit(`work:${o.id}`, t, 0.3);
       const { worked, at } = workMaterials(CONTENT, r, o);
+      if (r.at === 'cauldron') {
+        // A ladle drawn round the pot: thick bubbles let go, and now and then its bowl knocks the side.
+        for (let i = 0; i < 3; i++) gulp(e, out, t + i * jit(0.16, 0.3), 0.07 * fatigue(n), rnd(0, 1));
+        if (Math.random() < 0.4) strike(e, out, t + 0.3, 'metal', { strength: 0.12, mass: 25 });
+        continue;
+      }
       if (r.heat && !at) {
         // Over a fire: a hiss and a spit rather than a blow.
         e.burst(out, t, jit(0.35, 0.3), 0.05 * fatigue(n), 'highpass', jit(3200, 0.2), { attack: 0.03 });

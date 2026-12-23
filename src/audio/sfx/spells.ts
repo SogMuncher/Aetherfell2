@@ -1,6 +1,7 @@
 import type { Content, Effect, RuneId, SpellDef, StatusDef } from '../../types';
 import type { AudioEngine } from '../engine';
 import { clamp, hashString, jit, rint, rnd } from './vary';
+import { ELEMENT_RUNS } from './spellRuns';
 import { DELIVERY_SOUNDS, ELEMENT_SOUNDS, type Element, type SoundLayer } from './spellVoices';
 
 /**
@@ -30,6 +31,7 @@ const TAG_ELEMENT: Readonly<Record<string, Element>> = {
   stun: 'daze',
   warm: 'warmth',
   haste: 'storm',
+  cheer: 'warmth',
 };
 
 function add(m: Mix, el: Element, w: number): void {
@@ -227,6 +229,16 @@ export function castSpell(e: AudioEngine, out: AudioNode, t: number, c: Content,
     if (top) playElement(e, out, t + sh.dur * 0.4, top[0], top[1] * 0.6, sh, 'burst', big);
   }
   runeMotif(e, out, t, c, s.runes, keyRoot, 0.04);
+}
+
+/** One breath of a spell at work (flying, lingering, clinging, gathering): its elements' own hiss or hum, `dur` seconds long, `rise` its pitch. */
+export function runSpell(e: AudioEngine, out: AudioNode, t: number, c: Content, s: SpellDef, dur: number, level: number, rise = 1): void {
+  const sh = shapeOf(s);
+  const mix = elementsOf(c, s.hit);
+  elementsOf(c, s.burst.effects, mix);
+  const els = ranked(mix, 2);
+  if (els.length === 0) els.push(['arcane', 1]);
+  for (const [el, w] of els) playLayers(e, out, t, ELEMENT_RUNS[el], sh.p * rise * jit(1, 0.05), sh.level * level * w, dur, dur * 0.2, 1, 1);
 }
 
 /** A bolt bursting where it lands: the burst effects (or the hit ones) at the size of the burst. */
