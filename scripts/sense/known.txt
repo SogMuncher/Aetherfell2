@@ -122,10 +122,6 @@ rune:wide: looks like rune:beam
 seaSerpent: a piece floats free
 shopSign: blends into mud
 signpost: blends into mud
-sound owl: a bare beep
 sweepPort: blends into mud
 tanningRack: blends into mud
 venison: looks like goatMeat
-voice finch hurt: sounds like caveRat
-voice fox hurt: sounds like deer
-voice seal hurt: sounds like deer
