@@ -6,6 +6,7 @@ import { itemDef, thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { storeNear } from '../stores';
 import { ripeOf } from '../hearts';
+import { atDaybreak, bellOf, turnOut } from './bells';
 import { ownerOf, placeAt } from '../whose';
 import { booksHere } from '../homes';
 
@@ -16,7 +17,9 @@ import { booksHere } from '../homes';
  * bury and the burnt spots to mend are kept in the place's record. Nothing happens unless something happened.
  */
 interface Alarm {
-  job: 'douse' | 'look';
+  job: 'douse' | 'look' | 'ring';
+  /** Ring: strokes still to come, whoever's hand. */
+  n?: number;
   x: number;
   y: number;
   z: number;
@@ -30,10 +33,11 @@ const MOST_ALARMS = 6;
 export function aftermath(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined): void {
   const { state, content } = ctx;
   const A = content.rules.after;
-  if (ctx.heard.length || state.queues.kills.length) heard(ctx, bookOf);
+  if (ctx.heard.length || state.queues.kills.length || state.queues.places.length) heard(ctx, bookOf);
   if (state.tick % A.every !== 0) return;
   const alarms = ALARMS.get(state);
   if (alarms) for (const [place, list] of alarms) send(ctx, place, list, alarms);
+  for (const l of atDaybreak(ctx)) toll(ctx, l);
   for (const [id, b] of booksHere(state, content)) {
     if (b.dead?.length) bury(ctx, id, b);
     if (b.missing) gather(ctx, id, b);
@@ -59,7 +63,15 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
   };
   for (const ev of ctx.heard) {
     if (ev.type === 'ignited') raise('douse', ev.x, ev.y, ev.z ?? GROUND_Z);
-    else if (ev.type === 'tileBroken') {
+    else if (ev.type === 'rung' && ev.alarm) {
+      const place = placeAt(ctx, ev.x, ev.y);
+      const l = state.locations[place];
+      if (!l) continue;
+      const call = alarms?.get(place)?.find((a) => a.job === 'ring');
+      if (call) call.n = (call.n ?? A.ring.strokes) - 1;
+      // Rung with nothing wrong: someone comes to see why.
+      if (!turnOut(ctx, l, ev)) raise('look', Math.floor(ev.x), Math.floor(ev.y), ev.z);
+    } else if (ev.type === 'tileBroken') {
       // A crop cut where it will not grow back by itself (reaped wheat) is sown again; anything else broken is looked into.
       const was = content.tiles[ev.tile];
       if (was?.sown !== undefined) {
@@ -75,6 +87,12 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
     } else if (ev.type === 'took') stolen(ctx, bookOf, ev);
     else if (ev.type === 'returned') broughtBack(ctx, bookOf, ev);
     else if (ev.type === 'burntOut' && ev.tile !== undefined) burnt(ctx, bookOf, ev.x, ev.y, ev.z ?? GROUND_Z, ev.shape ?? 0, ev.tile);
+  }
+  // A band at the edge of the place for real: someone runs to the bell.
+  for (const n of state.queues.places) {
+    const l = n.byHand && n.foe !== undefined ? state.locations[n.place] : undefined;
+    const bell = l && bellOf(ctx, l);
+    if (bell) raise('ring', Math.floor(bell.pos.x), Math.floor(bell.pos.y), bell.z);
   }
   for (const k of state.queues.kills) {
     const v = state.entities.get(k.victim);
@@ -179,20 +197,32 @@ function send(ctx: SimContext, place: number, list: Alarm[], all: Map<number, Al
   for (const a of [...list]) {
     const working = ctx.query.near(a.x + 0.5, a.y + 0.5, A.answer).filter((e) => e.ai?.tend?.place === place && e.ai.tend.job === a.job && Math.abs(e.ai.tend.x - a.x) + Math.abs(e.ai.tend.y - a.y) < 8).length;
     const want = a.job === 'douse' ? A.douse.crew : 1;
-    const still = a.job === 'look' || ctx.matter.get('fire', a.x, a.y, a.z) > 0 || working > 0;
+    const still = a.job === 'look' || (a.job === 'ring' ? (a.n ?? 1) > 0 : ctx.matter.get('fire', a.x, a.y, a.z) > 0 || working > 0);
     if (state.tick - a.at > ALARM_LIFE || !still || (a.job === 'look' && working > 0)) {
       list.splice(list.indexOf(a), 1);
       continue;
     }
-    for (const e of helpers(ctx, place, a.x, a.y, want - working, a.job === 'douse')) {
+    for (const e of helpers(ctx, place, a.x, a.y, want - working, a.job !== 'look')) {
       if (!e.ai) continue;
       rouse(ctx, e);
-      e.ai.tend = { job: a.job, place, x: a.x, y: a.y, z: a.z, until: state.tick + 20 * 90 };
+      const bell = a.job === 'ring' ? state.locations[place] && bellOf(ctx, state.locations[place]!) : undefined;
+      if (a.job === 'ring' && !bell) continue;
+      e.ai.tend = { job: a.job, place, x: a.x, y: a.y, z: a.z, until: state.tick + 20 * 90, ...(bell ? { from: bell.id, n: a.n ?? A.ring.strokes, stance: 'haul' } : {}) };
       e.ai.think = 0;
     }
     if (a.job === 'look' && working === 0) list.splice(list.indexOf(a), 1);
   }
   if (!list.length) all.delete(place);
+}
+
+/** Day breaks: whoever is nearest the bell gives it a few strokes. */
+function toll(ctx: SimContext, l: Location): void {
+  const bell = bellOf(ctx, l);
+  const e = bell && helpers(ctx, l.id, bell.pos.x, bell.pos.y, 1, true)[0];
+  if (!bell || !e?.ai) return;
+  rouse(ctx, e);
+  e.ai.tend = { job: 'ring', place: l.id, x: Math.floor(bell.pos.x), y: Math.floor(bell.pos.y), z: bell.z, from: bell.id, n: ctx.content.rules.after.ring.hour, hour: true, stance: 'haul', until: ctx.state.tick + 20 * 90 };
+  e.ai.think = 0;
 }
 
 /** The first of a place's dead nobody has gone to: the nearest free one of its folk goes to them, then to their grave. */

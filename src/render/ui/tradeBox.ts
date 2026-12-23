@@ -14,7 +14,7 @@ export class TradeBox {
   private key = '';
   private last: { goods: readonly ItemStack[]; bag: readonly ItemStack[] } = { goods: [], bag: [] };
 
-  constructor(host: HTMLElement, private readonly offer: (give: ItemStack[], take: ItemStack[]) => void) {
+  constructor(host: HTMLElement, private readonly offer: (give: ItemStack[], take: ItemStack[]) => void, private readonly laid: (id: string) => void) {
     this.el = document.createElement('div');
     this.el.className = 'panel page trade hidden';
     host.appendChild(this.el);
@@ -41,6 +41,7 @@ export class TradeBox {
     const n = ev.ctrlKey ? Infinity : ev.shiftKey ? 10 : 1;
     if (back || k.startsWith('un')) removeItem(list, id, Math.min(n, countItem(list, id)));
     else addItem(list, id, Math.min(n, countItem(from, id) - countItem(list, id)));
+    this.laid(id);
     for (let i = list.length - 1; i >= 0; i--) if ((list[i]?.count ?? 0) <= 0) list.splice(i, 1);
     this.key = '';
   }

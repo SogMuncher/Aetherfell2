@@ -5,6 +5,9 @@ import type { SwingDir } from './input';
 import type { DamageKind } from './effects';
 import type { VolumeBrickData } from './volume';
 
+/** Turns in a traveller's story that are more than news: a job taken or done, a rank won or lost, a craft learned, someone at your side or gone from it, work you ordered ready, a raid falling, waking to the morning. */
+export type Moment = 'taken' | 'done' | 'raised' | 'castOut' | 'learned' | 'joined' | 'left' | 'ready' | 'dread' | 'morning';
+
 /** Things that happened during a tick. Audio, render effects, UI and the network react to these. */
 export type SimEvent =
   | { type: 'tileChanged'; x: number; y: number; cell: TileCellData }
@@ -26,7 +29,7 @@ export type SimEvent =
   | { type: 'returned'; entity: number; place: number; item: ItemId; count: number; x: number; y: number; z: number }
   | { type: 'death'; entity: number; def: ThingId; x: number; y: number }
   /** Someone gave up to `by`, or got clear of them badly hurt and has had enough (`raid`: it was on a raid). */
-  | { type: 'beaten'; entity: number; def: ThingId; x: number; y: number; by: number; how: 'yielded' | 'fled'; raid?: true }
+  | { type: 'beaten'; entity: number; def: ThingId; x: number; y: number; by: number; how: 'yielded' | 'fled'; raid?: true; /** The weapon they threw down. */ threw?: ItemId }
   | { type: 'spellCast'; entity: number; spell: SpellId; x: number; y: number }
   | { type: 'spellBurst'; spell: SpellId; x: number; y: number; z: number }
   /** A beam drawn from the caster's hand to where it struck (render only; the burst there is its own event). */
@@ -49,6 +52,12 @@ export type SimEvent =
   | { type: 'pickup'; player: number; item: ItemId; count: number }
   | { type: 'footstep'; entity: number; x: number; y: number; surface: string }
   | { type: 'jump'; entity: number }
+  /** A bell was struck: by whom, and why (nobody's alarm when it only tells the hour). */
+  | { type: 'rung'; entity: number; bell: number; alarm: boolean; x: number; y: number; z: number }
+  /** Hurts closed, by whatever means: `amount` of life came back at once. */
+  | { type: 'healed'; entity: number; amount: number }
+  /** Two people struck a bargain; `coin`: silver changed hands. */
+  | { type: 'dealt'; a: number; b: number; coin: boolean; x: number; y: number; z: number }
   /** Someone asleep was woken by a noise, a blow or a call. */
   | { type: 'woken'; entity: number; x: number; y: number }
   | { type: 'land'; entity: number; speed: number }
@@ -62,7 +71,8 @@ export type SimEvent =
   | { type: 'say'; speaker: number; text: string }
   | { type: 'growl'; entity: number; x: number; y: number }
   | { type: 'discovered'; locationId: number; name: string; x: number; y: number }
-  | { type: 'journal'; text: string }
+  /** News written in everyone's journal; `moment`: what kind of turn it is, when it is one the score marks. */
+  | { type: 'journal'; text: string; moment?: Moment }
   /** A traveller came well into a far country, or back out onto plain land (null). */
   | { type: 'border'; player: number; land: string | null; x: number; y: number }
   | { type: 'containerOpened'; entity: number; x: number; y: number }
@@ -73,7 +83,7 @@ export type SimEvent =
   | { type: 'rain'; x: number; y: number }
   | { type: 'thunder'; x: number; y: number }
   | { type: 'skillUp'; player: number; skill: SkillId; level: number }
-  | { type: 'notice'; player: number; text: string }
+  | { type: 'notice'; player: number; text: string; moment?: Moment }
   | { type: 'playerJoined'; playerId: string; name: string }
   | { type: 'playerLeft'; playerId: string }
   | { type: 'trapSprung'; entity: number; x: number; y: number }

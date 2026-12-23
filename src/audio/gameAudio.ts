@@ -1,7 +1,10 @@
 // GameAudio class: reacts to sim events/state, owns ambience, steps, voices, spells, music hookup (C)
-import type { Entity, ReadonlyTiles, SimEvent, SimState, WeaponStats } from '../types';
+import type { Entity, ItemId, ReadonlyTiles, SimEvent, SimState, WeaponStats } from '../types';
 import { CONTENT, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
+import { handled } from './handSounds';
+import type { HandAct } from './handSounds';
+import { SelfSounds } from './selfSounds';
 import { Ambience } from './ambience';
 import type { SoundWorld } from './acoustics';
 import type { Spot } from './emitters';
@@ -14,6 +17,7 @@ import type { SpokenMarks, Utterance, VoiceProfile } from './sfx';
 import { bodySounds } from './bodySounds';
 import { worldSounds } from './worldSounds';
 import { WingSounds } from './wingSounds';
+import { StrideSounds } from './strideSounds';
 import { WorkSounds } from './workSounds';
 import { CraftSounds } from './craftSounds';
 import { HullSounds } from './hullSounds';
@@ -24,6 +28,9 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 
 /** Gain staging: music sits under the effects so voices and small sounds always come through. */
 const MASTER_TRIM = 1.6;
 const MUSIC_TRIM = 0.4;
+
+/** Under heavy snow a sound `far` metres off is shut away by `most`. */
+const HUSH = { most: 0.65, far: 45 };
 
 /**
  * Sound for the whole game. Reacts to sim events (steps, swings, spells, doors, fire) with sounds
@@ -52,7 +59,9 @@ export class GameAudio {
   private crafts = new CraftSounds();
   private hulls = new HullSounds();
   private hearts = new HeartSounds();
+  private self = new SelfSounds();
   private wings = new WingSounds();
+  private strides = new StrideSounds();
   private work = new WorkSounds();
   volume = 0.49;
   musicVolume = 0.64;
@@ -81,7 +90,7 @@ export class GameAudio {
     e.sfx.gain.value = this.mix.effects * this.heard;
     e.sfxEcho.gain.value = this.mix.effects * this.heard;
     e.amb.gain.value = 0.9 * this.mix.ambience * this.heard;
-    this.ambience = new Ambience(e, (x, y, d) => this.at(x, y, d, undefined, 0.6), (o) => this.voiceOf(o), (x, y, z) => this.pin(x, y, z, 0.5));
+    this.ambience = new Ambience(e, (x, y, d) => this.at(x, y, d, undefined, 0.6), (o) => this.voiceOf(o), (x, y, z) => this.pin(x, y, z, 0.5), (x, y, z) => this.through(x, y, z));
     try {
       const musicOut = e.ctx.createGain();
       musicOut.gain.value = MUSIC_TRIM;
@@ -189,6 +198,19 @@ export class GameAudio {
     return ++this.fireCount <= CONTENT.rules.fire.audio.oneShots;
   }
 
+  /** 0..1 of a sound at a spot that comes through to the listener past any walls. */
+  private through(x: number, y: number, z: number): number {
+    const l = this.listener;
+    if (!this.matter || !this.e) return 1;
+    const h = hear(this.matter, l.x, l.y, l.z, x, y, z, this.e.room.points(), this.e.ctx.currentTime);
+    return Math.max(h.gain, h.through);
+  }
+
+  /** How openly a sound `d` metres off carries: snow falling or lying swallows what is far. */
+  private carry(d: number): number {
+    return 1 - (this.ambience?.hush ?? 0) * HUSH.most * Math.min(1, d / HUSH.far);
+  }
+
   /** A positioned output for a sound at a world point, muffled by any walls on the way; `prio` weighs it when channels run short. */
   at(x: number, y: number, maxD = 70, z?: number, prio = 1): AudioNode | null {
     const e = this.e;
@@ -200,9 +222,9 @@ export class GameAudio {
     const sz = z ?? this.tiles?.ground(x, y) ?? l.z;
     // The sound stays where it happened while you turn and walk.
     const here = (): readonly [Spot, null] => [this.where(x, y, z), null];
-    if (!this.matter || w.d <= 1.2) return e.spatial(w.right, w.up, w.ahead, 1, prio, here);
+    if (!this.matter || w.d <= 1.2) return e.spatial(w.right, w.up, w.ahead, this.carry(w.d), prio, here);
     const h = hear(this.matter, l.x, l.y, l.z, x, y, sz, e.room.points(), e.ctx.currentTime);
-    if (h.gain >= 1) return e.spatial(w.right, w.up, w.ahead, 1, prio, here);
+    if (h.gain >= 1) return e.spatial(w.right, w.up, w.ahead, this.carry(w.d), prio, here);
     if (!h.from || h.gain <= h.through) return e.spatial(w.right, w.up, w.ahead, h.through, prio, here);
     // Heard from the opening it gets out by, as far away as the way it walks; its lows still come through the wall.
     const from = h.from;
@@ -212,7 +234,7 @@ export class GameAudio {
       const g = this.where(from.x, from.y, from.z - 1.6);
       return [{ right: g.right * k, up: g.up * k, ahead: g.ahead * k }, this.where(x, y, z)];
     };
-    return e.emitters.take({ right: o.right * k, up: o.up * k, ahead: o.ahead * k, open: h.gain, prio, through: { right: w.right, up: w.up, ahead: w.ahead, level: h.through }, follow: out });
+    return e.emitters.take({ right: o.right * k, up: o.up * k, ahead: o.ahead * k, open: h.gain * this.carry(w.d), prio, through: { right: w.right, up: w.up, ahead: w.ahead, level: h.through }, follow: out });
   }
 
   /** A positioned output for a sound with no walls in the way (far calls, birds overhead): it keeps its place in the world. */
@@ -220,7 +242,7 @@ export class GameAudio {
     const e = this.e;
     if (!e) return null;
     const w = this.where(x, y, z);
-    return e.spatial(w.right, w.up, w.ahead, 1, prio, () => [this.where(x, y, z), null]);
+    return e.spatial(w.right, w.up, w.ahead, this.carry(w.d), prio, () => [this.where(x, y, z), null]);
   }
 
   /** Takes the timing of the line this speaker just voiced, so its words can be shown as they are heard. */
@@ -269,6 +291,11 @@ export class GameAudio {
     return CONTENT.materials[thingDef(CONTENT, ent.def).material]?.sound ?? 'soft';
   }
 
+  /** Your own hands at work in a window: heard by you alone. */
+  hands(act: HandAct, item?: ItemId): void {
+    if (this.e) handled(this.e, act, item);
+  }
+
   onEvent(ev: SimEvent, state: SimState, localId: number | null): void {
     const e = this.e;
     if (!e) return;
@@ -282,6 +309,7 @@ export class GameAudio {
     this.hulls.onEvent(this, ev);
     this.work.onEvent(this, ev, localId);
     this.hearts.onEvent(this, ev, localId);
+    this.self.onEvent(this, ev, state, localId);
   }
 
   /** Called every frame: steer the ambient bed and schedule birds, crickets, howls and music. */
@@ -319,6 +347,8 @@ export class GameAudio {
     this.hulls.update(this, state, me, dt);
     this.hearts.update(this, state, me);
     this.wings.update(this, state, me, dt);
+    this.strides.update(this, state, me, dt);
+    this.self.update(this, me);
     this.work.update(this, state, me);
   }
 }

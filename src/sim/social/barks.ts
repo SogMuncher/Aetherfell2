@@ -2,6 +2,7 @@
 import type { AiData, Content, Entity, SimContext, SimSystem } from '../../types';
 import { countryOf } from '../world/countries';
 import { feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, pressing, seasonOf, thingDef } from '../../content';
+import { rankGreeting } from '../guilds';
 import { alarmOf, sensesOf } from '../sight';
 import { sees } from '../witness';
 import { warnOf } from './placeTalk';
@@ -168,7 +169,13 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
       } else if (p && state.tick - b.greet > 1200) {
         b.greet = state.tick;
         const word = warnOf(ctx, e, p);
+        const rank = word ? '' : rankGreeting(ctx, e, p);
         if (word) utter(ctx, e, word);
+        else if (rank) {
+          // A fellow of the guild: they turn to you and name you by your rank.
+          if (e.ai.mode === 'idle') e.angle = Math.atan2(p.pos.y - e.pos.y, p.pos.x - e.pos.x);
+          utter(ctx, e, rank);
+        }
         else say(e, night && linesFor(content, e, 'greetNight') ? 'greetNight' : 'greet', p);
       } else if (e.ai.mode === 'idle' || e.ai.mode === 'wander') {
         // With the one they go about with (or a child of theirs) at their side, that is what is on their mind.

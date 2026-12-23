@@ -9,7 +9,7 @@ const FIGHTING: ReadonlySet<string> = new Set(['chase', 'attack', 'cast', 'spar'
 export function beaten(ctx: SimContext, e: Entity, by: number, how: 'yielded' | 'fled'): void {
   if (!e.ai || e.ai.beaten) return;
   e.ai.beaten = true;
-  ctx.emit({ type: 'beaten', entity: e.id, def: e.def, x: e.pos.x, y: e.pos.y, by, how, ...(e.ai.raid ? { raid: true as const } : {}) });
+  ctx.emit({ type: 'beaten', entity: e.id, def: e.def, x: e.pos.x, y: e.pos.y, by, how, ...(how === 'yielded' && e.ai.lost ? { threw: e.ai.lost } : {}), ...(e.ai.raid ? { raid: true as const } : {}) });
 }
 
 /** Out of the fight and off into the wilds: no raid, no band, a long walk away from `from`. Folk with a home keep to it. */

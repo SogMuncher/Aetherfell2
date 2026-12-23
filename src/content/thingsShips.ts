@@ -14,7 +14,7 @@ const deck = (name: string, sprite: string, height: number, material: ThingDef['
 
 /** What makes a ship look lived in: placed per kind by its plan (content/crafts.ts). */
 const DECK_THINGS: Record<ThingId, ThingDef> = {
-  shipBell: deck('ship\'s bell', 'shipBell', 0.9, 'metal'),
+  shipBell: deck('ship\'s bell', 'shipBell', 0.9, 'metal', { rings: { note: 880, far: 120 } }),
   // Pennants are vanes, like the windsock: they stream downwind.
   pennantRed: deck('pennant', 'pennantRed', 1.8, 'cloth', { vane: true }),
   pennantGold: deck('pennant', 'pennantGold', 1.8, 'cloth', { vane: true }),

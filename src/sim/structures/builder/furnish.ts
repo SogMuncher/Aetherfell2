@@ -22,8 +22,9 @@ export function furnishSpots(list: readonly Furnish[], p: Placer, info: Info, rn
     const n = typeof f.count === 'number' ? f.count : f.count[0] + rng.int(f.count[1] - f.count[0] + 1);
     const floors = f.floors ?? 'ground';
     const ks: number[] = [];
-    if (floors !== 'upper') ks.push(0);
-    if (floors !== 'ground') for (let k = 1; k < info.storeys; k++) ks.push(k);
+    if (floors === 'top') ks.push(info.storeys - 1);
+    else if (floors !== 'upper') ks.push(0);
+    if (floors === 'upper' || floors === 'any') for (let k = 1; k < info.storeys; k++) ks.push(k);
     for (let i = 0; i < n; i++) {
       const k = ks.length > 0 ? ks[rng.int(ks.length)] ?? 0 : 0;
       // Candidate cells with the direction (local) the thing faces.

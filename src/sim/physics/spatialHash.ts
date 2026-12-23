@@ -10,7 +10,7 @@ function reactsByItself(id: string): boolean {
   let r = reacts.get(id);
   if (r === undefined) {
     const d = CONTENT.things[id];
-    reacts.set(id, (r = !!d && !!(d.mote || d.drips || d.contact || d.use || d.linked)));
+    reacts.set(id, (r = !!d && !!(d.mote || d.drips || d.contact || d.use || d.linked || d.rings)));
   }
   return r;
 }
