@@ -1,7 +1,8 @@
 // The art and sound judge, in the browser page it opens: plays one ask through the game's own GameAudio into a buffer, on a clock moved by hand
 import { CONTENT, thingDef } from '../../src/content';
 import { GameAudio } from '../../src/audio/gameAudio';
-import { AMBIENT_SOUNDS, type AmbientPart } from '../../src/audio/ambientSounds';
+import { AMBIENT_SOUNDS } from '../../src/audio/ambientSounds';
+import { playPart } from '../../src/audio/sfx/part';
 import { type Ask, eventOf, flatWorld, stage } from './stage';
 
 const RATE = 48000;
@@ -16,7 +17,7 @@ performance.now = () => clock * 1000;
 (window as unknown as { setTimeout: (f: () => void, ms?: number) => number }).setTimeout = (f, ms = 0) => timers.push({ at: clock + ms / 1000, run: f });
 
 const VOICES = ['call', 'growl', 'hurt', 'death', 'attack'];
-type Hidden = { heard: number; ambience: { part(out: AudioNode, p: AmbientPart, t0: number): void } | null };
+type Hidden = { heard: number; ambience: { update(): void } | null };
 /** An event's name; `voice` who= what=; an ambient sound's name; `music` style=; `world` = everything heard standing there. */
 async function play(ask: Ask, events: readonly string[], secs: number, take: number): Promise<string> {
   const { name, opts } = ask;
@@ -46,11 +47,11 @@ async function play(ask: Ask, events: readonly string[], secs: number, take: num
   else if (name === 'voice') {
     if (!VOICES.includes(what) && !thingDef(CONTENT, who.def).speech) throw new Error(`voice what=${VOICES.join('|')}`);
     fire = () => a.say(who, what as 'call', 1);
-  } else if (amb) fire = () => { const e = a.e; const out = a.pin(me.pos.x + amb.far[0], me.pos.y, me.z + 2); if (e && out) for (const p of amb.parts) hid.ambience?.part(out, p, e.now + (p.at ?? 0)); };
+  } else if (amb) fire = () => { const e = a.e; const out = a.pin(me.pos.x + amb.far[0], me.pos.y, me.z + 2); if (e && out) for (const p of amb.parts) playPart(e, out, p, e.now + (p.at ?? 0)); };
   else if (live) fire = () => undefined;
   else throw new Error(`'${name}' makes no sound: an event, 'voice who= what=', 'music style=', 'world', or one of ${Object.keys(AMBIENT_SOUNDS).join(', ')}`);
   // The world's bed and its birds stay out of a single sound (its own bus stays open: thunder plays there).
-  if (name !== 'world' && hid.ambience) (hid.ambience as unknown as { update(): void }).update = () => undefined;
+  if (name !== 'world' && hid.ambience) hid.ambience.update = () => undefined;
   let broke: unknown;
   const ticks = Math.floor((secs + LEAD) / TICK);
   for (let i = 0; i < ticks; i++) {

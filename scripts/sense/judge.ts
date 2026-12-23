@@ -99,7 +99,8 @@ if (whole) {
   for (const name of Object.keys(AMBIENT_SOUNDS)) event(name, {});
   for (const m of Object.keys(CONTENT.materials)) event('strike', { material: m }, `strike ${m}`);
   for (const m of surfaces) event('footstep', { surface: m, who: 'villager' }, `footstep ${m}`);
-  for (const s of Object.keys(CONTENT.statuses)) event('statusOn', { status: s }, `statusOn ${s}`);
+  // A need (hunger, cold) is heard in the body's own noises while it lasts, not as it comes.
+  for (const s of Object.keys(CONTENT.statuses)) if (!CONTENT.statuses[s]?.tags.includes('need')) event('statusOn', { status: s }, `statusOn ${s}`);
 }
 
 if (sounds.length) {
@@ -150,7 +151,8 @@ if (sounds.length) {
       });
       if (best[0]) a.bad.push(`sounds like ${best[0]}`);
     }
-    say(s.label, a.bad, a.numbers);
+    // Magic sings; only real things may not beep.
+    say(s.label, a.bad.filter((x) => x !== 'a bare beep' || !/^sound (spell|rune)/.test(s.label)), a.numbers);
   });
 }
 

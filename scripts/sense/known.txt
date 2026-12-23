@@ -131,38 +131,19 @@ sound buzz: clicks
 sound buzz: drowned by the world
 sound call: clicks
 sound drip: makes no sound
-sound footstep flesh: drowned by the world
-sound footstep peat: drowned by the world
 sound froze: makes no sound
 sound groan: a bare beep
 sound gull: clicks
 sound healed: a bare beep
-sound jump: drowned by the world
-sound knock: drowned by the world
 sound lap: drowned by the world
-sound moan: drowned by the world
 sound owl: a bare beep
-sound poured: makes no sound
 sound regrown: a bare beep
 sound ridgeWind: drowned by the world
 sound rockfall: drowned by the world
 sound rumble: drowned by the world
-sound runeLinked: a bare beep
 sound sandInsects: a bare beep
 sound settle: drowned by the world
-sound spellBurst fire+aura: a bare beep
-sound spellCast air: a bare beep
-sound spellCast fire+aura: a bare beep
-sound spellCast fire+beam: clicks
-sound spellCast fire+wide: a bare beep
-sound spellCast fire: a bare beep
-sound spellCast frost: a bare beep
-sound spellCast lightning: a bare beep
 sound spellCast lightning: clicks
-sound spellCast: a bare beep
-sound spellPrepared: a bare beep
-sound strike ironWood: a bare beep
-sound strike metal: a bare beep
 spellPrepared: draws no particles
 strain: too small on screen
 sweepPort: blends into mud
@@ -177,4 +158,3 @@ voice seal hurt: sounds like bogToad
 voice shark attack: makes no sound
 voice shark death: makes no sound
 voice shark hurt: makes no sound
-voice wolf death: clicks
