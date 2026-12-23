@@ -1,6 +1,6 @@
 import type { Content, Effect, RuneId, SpellDef, StatusDef } from '../../types';
 import type { AudioEngine } from '../engine';
-import { clamp, hashString, jit, rint, rnd } from './vary';
+import { clamp, hashString, jit, rint, rnd, stable } from './vary';
 import { ELEMENT_RUNS } from './spellRuns';
 import { DELIVERY_SOUNDS, ELEMENT_SOUNDS, type Element, type SoundLayer } from './spellVoices';
 
@@ -164,17 +164,20 @@ function shapeOf(s: SpellDef): Shape {
 function playLayers(e: AudioEngine, out: AudioNode, t: number, layers: readonly SoundLayer[], P: number, L: number, D: number, attack: number, sweep: number, big: number): void {
   for (const ly of layers) {
     if (ly.chance !== undefined && Math.random() >= ly.chance) continue;
+    // Fire never catches twice the same way: which part of it leads, how far it sweeps and how sharp it is are new each time.
+    const lead = jit(1, 0.35);
+    const bend = ly.chord ? 1 : jit(1, 0.2);
     const n = ly.chord ? ly.chord.length : ly.count ? rint(ly.count[0], ly.count[1]) : 1;
     for (let i = 0; i < n; i++) {
       let f = rnd(ly.hz[0], ly.hz[1]) * (ly.fixed ? 1 : P) * (ly.chord?.[i] ?? 1);
-      let to = ly.to === undefined ? undefined : f * ly.to;
+      let to = ly.to === undefined ? undefined : f * ly.to * bend;
       // Inward spells run the sweep the other way.
       if (to !== undefined && ly.follow && sweep < 0) [f, to] = [to, f];
       const tt = t + (ly.delay ?? 0) * D + (ly.chord ? i * jit(ly.step ?? 0.06, 0.3) : rnd(0, (ly.scatter ?? 0) * D));
-      const dur = Math.max(0.01, jit(ly.dur * D, 0.1));
-      const lv = L * ly.level * Math.sqrt(big);
+      const dur = Math.max(0.01, jit(ly.dur * D, 0.18));
+      const lv = L * ly.level * Math.sqrt(big) * lead * (n > 1 && !ly.chord ? jit(1, 0.4) : 1);
       const att = ly.attack ?? attack;
-      if (ly.src === 'noise') e.burst(out, tt, dur, lv, ly.filter ?? 'bandpass', f, { q: ly.q ?? 0.7, to, attack: att, hold: ly.hold });
+      if (ly.src === 'noise') e.burst(out, tt, dur, lv, ly.filter ?? 'bandpass', f, { q: jit(ly.q ?? 0.7, 0.25), to, attack: att, hold: ly.hold });
       else {
         e.tone(out, ly.src, f, tt, dur, lv, {
           to,
@@ -183,9 +186,9 @@ function playLayers(e: AudioEngine, out: AudioNode, t: number, layers: readonly 
           attack: att,
           hold: ly.hold,
           vibrato: ly.vibrato,
-          vibratoRate: ly.rate,
+          vibratoRate: ly.rate && jit(ly.rate, 0.15),
           tremolo: ly.tremolo,
-          tremoloRate: ly.trem,
+          tremoloRate: ly.trem && jit(ly.trem, 0.15),
           band: ly.band ? { freq: f * ly.band.at, q: ly.band.q } : undefined,
         });
       }
@@ -211,9 +214,11 @@ function runeSemitone(c: Content, id: RuneId): number {
   return degree + octave;
 }
 
-/** Casting: the elements in the spell's shape, then each rune singing its note. */
-export function castSpell(e: AudioEngine, out: AudioNode, t: number, c: Content, s: SpellDef, keyRoot: number): void {
+/** Casting: the elements in the spell's shape, then each rune singing its note. `own`: the caster's seed, for every hand shapes magic a little its own way. */
+export function castSpell(e: AudioEngine, out: AudioNode, t: number, c: Content, s: SpellDef, keyRoot: number, own = 0): void {
   const sh = shapeOf(s);
+  sh.p *= 1 + 0.12 * stable(own, 1);
+  sh.dur *= 1 + 0.15 * stable(own, 2);
   const mix = elementsOf(c, s.hit);
   if (s.delivery.type !== 'body') elementsOf(c, s.burst.effects, mix);
   const els = ranked(mix);

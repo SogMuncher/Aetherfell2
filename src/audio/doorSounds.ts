@@ -1,6 +1,5 @@
 // Doors heard through their whole swing: a hinge of its own creaking until the leaf meets its frame, a grille on its chain, hidden slabs grinding aside
 import type { SimEvent } from '../types';
-import { CONTENT } from '../content';
 import type { AudioEngine } from './engine';
 import type { GameAudio } from './gameAudio';
 import { creak, hashString, jit, rnd, strike } from './sfx';
@@ -13,7 +12,7 @@ const SWING = 0.5;
 export function door(a: GameAudio, e: AudioEngine, t: number, ev: Extract<SimEvent, { type: 'doorToggled' }> & { z?: number; secs?: number; how?: 'turn' | 'lift' | 'part' }): void {
   const out = a.at(ev.x + 0.5, ev.y + 0.5, 70, ev.z === undefined ? undefined : ev.z + 1);
   if (!out) return;
-  const cls = a.tiles ? CONTENT.materials[a.tiles.info(ev.x, ev.y).material]?.sound ?? 'wood' : 'wood';
+  const leaf = a.wall(ev.x + 0.5, ev.y + 0.5, ev.z === undefined ? undefined : ev.z + 0.5);
   const how = ev.how ?? 'turn';
   const secs = ev.secs ?? SWING;
   const end = t + secs;
@@ -23,7 +22,7 @@ export function door(a: GameAudio, e: AudioEngine, t: number, ev: Extract<SimEve
       strike(e, out, t + at + rnd(0, 0.02), 'metal', { strength: 0.08, mass: 0.8, weapon: 'pierce' });
     }
     e.burst(out, t, secs, 0.07, 'bandpass', ev.open ? 420 : 620, { q: 1.5, to: ev.open ? 560 : 380, attack: 0.1, hold: 0.7 });
-    strike(e, out, end, 'metal', { strength: ev.open ? 0.25 : 0.7, mass: 180, weapon: 'blunt' });
+    strike(e, out, end, leaf, { strength: ev.open ? 0.25 : 0.7, mass: 180, weapon: 'blunt' });
     return;
   }
   if (how === 'part') {
@@ -31,14 +30,15 @@ export function door(a: GameAudio, e: AudioEngine, t: number, ev: Extract<SimEve
     e.burst(out, t, secs, 0.11, 'lowpass', 210, { q: 1.2, to: 150, attack: 0.12, hold: 0.75 });
     e.burst(out, t, secs, 0.05, 'bandpass', 900, { q: 0.8, to: 650, attack: 0.15, hold: 0.7 });
     for (let i = Math.round(secs * 14); i > 0; i--) e.burst(out, t + rnd(0, secs), 0.03, rnd(0.02, 0.06), 'bandpass', rnd(700, 2600), { q: 3, attack: 0.002 });
-    strike(e, out, end, 'stone', { strength: 0.6, mass: 400, weapon: 'blunt' });
+    strike(e, out, end, leaf, { strength: 0.6, mass: 400, weapon: 'blunt' });
     return;
   }
   const own = hashString(`${Math.floor(ev.x)},${Math.floor(ev.y)}`);
-  const dry = 0.5 + 0.5 * stable(own, 1);
-  strike(e, out, t, ev.open ? 'metal' : cls, { strength: 0.12, mass: 0.8 });
+  // Damp swells it quiet; blows it has taken leave it hanging badly.
+  const dry = Math.min(1, (0.5 + 0.5 * stable(own, 1)) * (1 - 0.6 * (leaf.wet ?? 0)) + 0.6 * (leaf.worn ?? 0));
+  strike(e, out, t, ev.open ? 'metal' : leaf, { strength: 0.12, mass: 0.8 });
   e.burst(out, t, secs, 0.05, 'lowpass', 420, { to: 260, attack: secs * 0.4 });
   if (dry > 0.15) creak(e, out, t + 0.03, secs * jit(0.9, 0.08), 0.03 + 0.05 * dry, jit((ev.open ? 58 : 72) * (1 + 0.4 * stable(own, 2)), 0.06), ev.open ? rnd(1.2, 1.7) : rnd(0.55, 0.85), 1000 * (1 + 0.45 * stable(own, 3)));
-  strike(e, out, end, cls, { strength: ev.open ? 0.12 : 0.45, mass: 40 });
+  strike(e, out, end, leaf, { strength: ev.open ? 0.12 : 0.45, mass: 40 });
   if (!ev.open) strike(e, out, end + 0.03, 'metal', { strength: 0.18, mass: 1.2, weapon: 'pierce' });
 }

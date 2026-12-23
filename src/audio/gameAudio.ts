@@ -1,5 +1,5 @@
 // GameAudio class: reacts to sim events/state, owns ambience, steps, voices, spells, music hookup (C)
-import type { Entity, ItemId, ReadonlyTiles, SimEvent, SimState, VoicedBeat, WeaponStats } from '../types';
+import type { Entity, ItemId, ReadonlyTiles, SimEvent, SimState, TileInfo, VoicedBeat, WeaponStats } from '../types';
 import { CONTENT, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
 import { handled } from './handSounds';
@@ -12,7 +12,9 @@ import { hear } from './soundPaths';
 import { MusicEngine, STYLE_IDS } from './music';
 import type { MusicStatus, StyleId } from './music';
 import { Recent, cry, fatigue, individual, personVoice, rnd, speak, speciesVoice } from './sfx';
-import type { PersonVoice } from './sfx';
+import type { PersonVoice, Struck } from './sfx';
+import { asThing, asWall } from './struck';
+import { GROUND_Z } from '../types/matter';
 import type { SpokenMarks, Utterance, VoiceProfile } from './sfx';
 import { bodySounds } from './bodySounds';
 import { worldSounds } from './worldSounds';
@@ -54,7 +56,7 @@ export class GameAudio {
   music: MusicEngine | null = null;
   private musicSeed = -1;
   tiles: ReadonlyTiles | null = null;
-  private matter: SoundWorld | null = null;
+  matter: SoundWorld | null = null;
   keyRoot = 0;
   recent = new Recent();
   /** The last line each speaker voiced: when it began (page clock, ms) and when each part was heard. */
@@ -297,9 +299,14 @@ export class GameAudio {
     return weaponStats(CONTENT, thingDef(CONTENT, ent.def), ent.actor?.weapon ?? null);
   }
 
-  soundOf(ent: Entity | undefined): string {
-    if (!ent) return 'soft';
-    return CONTENT.materials[thingDef(CONTENT, ent.def).material]?.sound ?? 'soft';
+  /** This thing as it sounds when struck. */
+  thing(ent: Entity | undefined): Struck {
+    return asThing(ent, this.matter);
+  }
+
+  /** The stuff of the world at a point, as it sounds when struck. */
+  wall(x: number, y: number, z?: number, tile?: TileInfo): Struck {
+    return asWall(tile ?? this.matter?.info(Math.floor(x), Math.floor(y), z === undefined ? GROUND_Z : Math.floor(z)) ?? this.tiles?.info(Math.floor(x), Math.floor(y)), this.matter, x, y, z);
   }
 
   /** Your own hands at work in a window: heard by you alone. */

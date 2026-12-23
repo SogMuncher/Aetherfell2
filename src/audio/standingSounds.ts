@@ -20,5 +20,5 @@ export const STANDING_SOUNDS: Readonly<Record<string, StandingSound>> = {
   // Cloth cracking at its free end.
   flaps: { every: [0.8, 3], far: 16, wind: 2, parts: [{ noise: 'bandpass', freq: [600, 1000], dur: 0.07, level: 0.16, count: [2, 6], gap: 0.13, q: 0.9, to: 0.6, attack: 0.008 }] },
   // Old holiness: a breath of a chord, felt more than heard, and only close by.
-  hallowed: { every: [4, 7], far: 7, parts: [{ wave: 'sine', freq: [110, 110], dur: 5, level: 0.007, attack: 2, hold: 0.5 }, { wave: 'sine', freq: [165, 165], dur: 5, level: 0.005, attack: 2.4, hold: 0.55 }, { wave: 'sine', freq: [330, 330], dur: 4, level: 0.0016, attack: 2, hold: 0.55, tremolo: 0.4, tremoloRate: 3 }] },
+  hallowed: { every: [4, 7], far: 7, parts: [{ wave: 'sine', freq: [107, 113], dur: 5, level: 0.007, attack: 2, hold: 0.5 }, { wave: 'sine', freq: [163, 167], dur: 5, level: 0.005, attack: 2.4, hold: 0.55 }, { wave: 'sine', freq: [326, 334], dur: 4, level: 0.0016, attack: 2, hold: 0.55, tremolo: 0.4, tremoloRate: 3 }] },
 };

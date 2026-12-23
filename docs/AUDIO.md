@@ -147,6 +147,11 @@
 - `poseSounds.ts`: a body changing what it does (guard, crouch, bed, saddle, load, cart, kneeling), a scroll being read, `clink` for worn metal per step.
   `sfx/foley.ts` holds the small sounds. `doorSounds.ts`: a door through its whole swing (`secs`, `how`), each with a hinge of its own.
 - `thingSounds.ts` + `standingSounds.ts` (data): a thing's `sounds` names what it is heard doing where it stands (a pot boiling, a sign in the wind).
+- Nothing is a canned sound. `struck.ts` reads what is hit or trodden from the world as a `Struck`: its stuff, which one it is (a seed of its own),
+  how worn, wet, frozen, and how full if it is hollow; `strike`/`step` perform it, each blow landing on another spot. `sfx/timbres.ts` (data) has a row
+  only for stuff the ear should know at once, by gear material, material, surface or thing id; the rest drifts from its class by its name.
+  New sounds: pass `a.thing(o)`, `a.wall(...)`, `asItem(id)`, never a bare class. `gait.ts`: a walker's own manner, load, iron shoes, bad leg.
+  Different stuff should differ more (measured spectrum) than two takes of the same.
 - Levels, loudest 400 ms at the ear, measured offline: steps -48 to -55 LUFS, handling and small acts -42 to -50, blows and doors at 3 m -35 to -46,
   a spell in flight at 5 m about -40, its cast about -30. A new sound belongs beside its like.
 

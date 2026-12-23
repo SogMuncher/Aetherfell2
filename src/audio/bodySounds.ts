@@ -1,13 +1,26 @@
 // Sounds of bodies and blows: steps, swings, strikes, hits, deaths, voices, spells, traps, frost, breakage, gear (split from gameAudio.ts)
-import { TICK_RATE, type DamageKind, type SimEvent, type SimState } from '../types';
+import { TICK_RATE, type DamageKind, type Entity, type SimEvent, type SimState, ungraded } from '../types';
 import { TILES } from '../content/tiles';
 import { handTaken } from '../content/picking';
 import { CONTENT, itemDef, rainAt, thingDef, spellFor } from '../content';
-import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, individual, jit, heldFast, lutePhrase, personVoice, pluck, rustle, rnd, runeMotif, speak, speciesVoice, step, strike, swing, twang, underfoot } from './sfx';
+import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, hashString, individual, jit, heldFast, lutePhrase, personVoice, pluck, rustle, rnd, runeMotif, speak, speciesVoice, step, strike, swing, twang } from './sfx';
 
+import type { Struck, SwingOpts } from './sfx';
 import { clink } from './poseSounds';
-import { treadOn } from './strideSounds';
+import { asGround, asItem, asStuff, asWall, treadOn } from './struck';
+import { gaitOf } from './gait';
 import type { GameAudio } from './gameAudio';
+
+/** What a body strikes and parries with, as it sounds; a bare hand or a beast's is `or`. */
+const wielded = (o: Entity | undefined, or: string): Struck | string => (o?.actor?.weapon ? asItem(o.actor.weapon) : or);
+
+/** How the thing in its hand cuts the air: its own note, its nicks, how thin its edge is. */
+function edgeOf(o: Entity | undefined): Pick<SwingOpts, 'own' | 'worn' | 'edge'> {
+  const id = o?.actor?.weapon;
+  if (!id) return { own: o?.id ?? 0, edge: 0 };
+  const it = itemDef(CONTENT, id);
+  return { own: hashString(ungraded(id).replace(/@.*$/, '')), worn: asItem(id).worn, edge: it?.weapon?.kind === 'cut' ? 1 : it?.weapon?.kind === 'pierce' ? 0.5 : 0 };
+}
 
 /** Plays this event's sound if it is one of these; false when it is not. */
 export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId: number | null): boolean {
@@ -26,11 +39,12 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       if (a.foot.size > 512) a.foot.clear();
       const rain = rainAt(CONTENT.sky, state.weather, ev.x, ev.y, ent?.z) * 0.6;
       const wet = a.tiles ? Math.max(a.tiles.wet(ev.x, ev.y), rain) : rain;
-      const ground = underfoot(ev.surface, a.tiles ? treadOn(state, a.tiles, ev.x, ev.y, ent?.z ?? a.tiles.ground(ev.x, ev.y))?.material : undefined);
+      const under = a.tiles ? treadOn(state, a.tiles, ev.x, ev.y, ent?.z ?? a.tiles.ground(ev.x, ev.y)) : undefined;
+      const ground = under ? asGround(under, a.matter, ev.x, ev.y, ent?.z ?? a.tiles?.ground(ev.x, ev.y) ?? 0) : ev.surface;
       // Running feet land harder than walking ones; no speed known (not yet synced) reads as a walk.
       const speed = ent ? Math.hypot(ent.vel.x, ent.vel.y) : 0;
       const pace = speed > 0.3 ? speed / (def?.actor?.speed ?? 4) : 1;
-      step(e, out, t, ground, { level: (ev.entity === localId ? 0.09 : 0.06) * (ent?.actor?.crouch ? CONTENT.rules.senses.step.crouch : 1), mass, wet, foot, pace });
+      step(e, out, t, ground, { level: (ev.entity === localId ? 0.09 : 0.06) * (ent?.actor?.crouch ? CONTENT.rules.senses.step.crouch : 1), mass, wet, foot, pace, ...gaitOf(ent) });
       clink(e, out, t, ent, pace);
       break;
     }
@@ -41,7 +55,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const w = a.weaponOf(ent);
       const mine = ent?.player !== undefined;
       // A wound-up blow is a deeper, louder whoosh.
-      swing(e, out, t, { reach: (w?.reach ?? 1.4) * (1 + ev.power * 0.5), speed: (w?.speed ?? 1) * (1 - ev.power * 0.35), level: (mine ? 0.14 : 0.08) * (1 + ev.power * 0.8) });
+      swing(e, out, t, { reach: (w?.reach ?? 1.4) * (1 + ev.power * 0.5), speed: (w?.speed ?? 1) * (1 - ev.power * 0.35), level: (mine ? 0.14 : 0.08) * (1 + ev.power * 0.8), ...edgeOf(ent) });
       // The swinger's own voice: a grunt of effort, a snarl, louder the harder the blow was wound up.
       if (Math.random() < 0.35 + ev.power * 0.5) a.say(ent, 'attack', (mine ? 0.5 : 0.9) * (0.7 + ev.power * 0.5), 30);
       break;
@@ -89,9 +103,12 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const m = CONTENT.materials[ev.material];
       const n = a.recent.hit(`strike:${Math.floor(ev.x)},${Math.floor(ev.y)}`, t, 0.3);
       const strength = Math.min(1, 0.35 + ev.power * 0.55) * fatigue(n);
-      // The sound of the thing struck, by what it is made of; hard things add a ring on edges.
-      strike(e, out, t, m?.sound ?? 'stone', { strength, mass: 120 + (m?.hardness ?? 0.3) * 400, weapon: ev.weapon });
-      if ((m?.hardness ?? 0) >= CONTENT.rules.combat.surface.spark && ev.weapon !== 'blunt') strike(e, out, t + 0.01, 'metal', { strength: strength * 0.5, mass: 8, weapon: 'cut' });
+      // The blow stops at the face of the stuff: what it struck, and how battered that is, lies a hand's breadth on.
+      const from = state.entities.get(ev.source)?.pos ?? ev;
+      const far = Math.hypot(ev.x - from.x, ev.y - from.y) || 1;
+      const deep = { x: ev.x + (0.15 * (ev.x - from.x)) / far, y: ev.y + (0.15 * (ev.y - from.y)) / far };
+      strike(e, out, t, a.wall(deep.x, deep.y, ev.z, TILES[ev.tile]), { strength, mass: 120 + (m?.hardness ?? 0.3) * 400, weapon: ev.weapon });
+      if ((m?.hardness ?? 0) >= CONTENT.rules.combat.surface.spark && ev.weapon !== 'blunt') strike(e, out, t + 0.01, wielded(state.entities.get(ev.source), 'metal'), { strength: strength * 0.3, weapon: 'cut', damp: 0.8 });
       break;
     }
     case 'tileBroken': {
@@ -104,7 +121,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
         pluck(e, out, t, ev.by === localId ? 0.1 : 0.14, mat?.sound === 'wood');
         break;
       }
-      strike(e, out, t, mat?.sound ?? 'wood', { strength: 1, mass: 200, breaks: true });
+      strike(e, out, t, asWall(was, null, ev.x, ev.y), { strength: 1, mass: 200, breaks: true });
       break;
     }
     case 'hit': {
@@ -119,15 +136,16 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const n = a.recent.hit('hit', t, 0.4);
       const strength = Math.min(1, ev.damage / 20 + 0.2 + (ev.power ?? 0) * 0.25) * fatigue(n);
       if (ev.parried) {
-        // Steel on steel: a bright ring, never quite the same twice.
-        strike(e, out, t, 'metal', { strength: 0.9, mass: 20, weapon: 'cut' });
+        // Both blades ring, each in its own voice.
+        strike(e, out, t, wielded(target, 'metal'), { strength: 0.9, mass: 14, weapon: 'cut' });
+        strike(e, out, t + rnd(0.002, 0.012), wielded(source, 'metal'), { strength: 0.6, mass: 18 });
       } else if (ev.blocked) {
-        strike(e, out, t, 'wood', { strength: 0.5, mass: 30, weapon: kind });
+        strike(e, out, t, wielded(target, 'wood'), { strength: 0.5, mass: 30, weapon: kind });
       } else {
-        strike(e, out, t, a.soundOf(target), { strength, mass: tdef?.body.mass ?? 40, weapon: kind });
+        strike(e, out, t, a.thing(target), { strength, weapon: kind });
         // The piece that turned it speaks too: plate clangs (an edge rings off it), leather slaps, cloth thuds.
         const am = ev.armour ? CONTENT.materials[ev.armour] : undefined;
-        if (am) strike(e, out, t + 0.005, am.sound, { strength: strength * 0.8, mass: 4 + am.hardness * 10, weapon: ev.kind ?? kind });
+        if (am) strike(e, out, t + 0.005, asStuff(ev.armour), { strength: strength * 0.8, mass: 4 + am.hardness * 10, weapon: ev.kind ?? kind });
         // Living things cry out when hurt (not every time, or a fight turns into a choir).
         if (target && (target.actor || tdef?.brain) && Math.random() < (ev.target === localId ? 0.5 : 0.75)) {
           a.say(target, 'hurt', ev.target === localId ? 0.6 : 1);
@@ -161,7 +179,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const out = a.at(ev.x, ev.y, 70, state.entities.get(ev.entity)?.z);
       if (!out) break;
       const spell = spellFor(CONTENT, ev.spell);
-      if (spell) castSpell(e, out, t, CONTENT, spell, a.keyRoot);
+      if (spell) castSpell(e, out, t, CONTENT, spell, a.keyRoot, ev.entity);
       break;
     }
     case 'spellBurst': {
@@ -175,7 +193,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       // A lever thrown or a plate sinking: stone or iron knocking home, lower as it goes down, then the grind of what it works.
       const out = a.at(ev.x, ev.y);
       if (!out) break;
-      strike(e, out, t, a.soundOf(state.entities.get(ev.entity)), { strength: ev.on ? 0.55 : 0.4, mass: ev.on ? 12 : 8, weapon: 'blunt' });
+      strike(e, out, t, a.thing(state.entities.get(ev.entity)), { strength: ev.on ? 0.55 : 0.4, mass: ev.on ? 12 : 8, weapon: 'blunt' });
       e.burst(out, t + 0.08, jit(0.6, 0.2), 0.12, 'lowpass', jit(ev.on ? 260 : 340, 0.15), { to: 90, attack: 0.05 });
       break;
     }
@@ -185,7 +203,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       // The click of the plate, then whatever the trap does (its effects, like a spell's burst).
       const trap = state.entities.get(ev.entity);
       const def = trap ? thingDef(CONTENT, trap.def) : null;
-      strike(e, out, t, a.soundOf(trap), { strength: 0.4, mass: 5, weapon: 'pierce' });
+      strike(e, out, t, a.thing(trap), { strength: 0.4, mass: 5, weapon: 'pierce' });
       if (def?.contact) effectBurst(e, out, t + jit(0.06, 0.3), CONTENT, def.contact.effects, def.contact.radius);
       else e.burst(out, t + 0.06, jit(1.1, 0.15), 0.4, 'lowpass', jit(600, 0.15), { to: 140, attack: 0.04 });
       break;
@@ -212,13 +230,13 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const out = a.at(ev.x, ev.y);
       if (!out) break;
       const ent = state.entities.get(ev.entity);
-      strike(e, out, t, ent ? a.soundOf(ent) : 'glass', { strength: 1, mass: ent ? thingDef(CONTENT, ent.def).body.mass : 10, breaks: true });
+      strike(e, out, t, ent ? a.thing(ent) : 'glass', { strength: 1, ...(ent ? {} : { mass: 10 }), breaks: true });
       break;
     }
     case 'itemBroke': {
       const out = a.at(ev.x, ev.y, 70, ev.z);
       const it = itemDef(CONTENT, ev.item);
-      if (out) strike(e, out, t, CONTENT.materials[it?.material ?? '']?.sound ?? 'glass', { strength: 1, mass: (it?.weight ?? 1) * 10, breaks: true });
+      if (out) strike(e, out, t, it ? { ...asItem(ev.item), worn: 1 } : 'glass', { strength: 1, mass: (it?.weight ?? 1) * 10, breaks: true });
       break;
     }
     case 'glide':
@@ -255,7 +273,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
         const it = ev.item ? itemDef(CONTENT, ev.item) : undefined;
         if (!near) break;
         rustle(e, near, t, 0.07, 0.16);
-        if (it) strike(e, near, t + 0.1, CONTENT.materials[it.material ?? '']?.sound ?? 'wood', { strength: 0.05, mass: Math.max(0.5, (it.weight ?? 1) * 3) });
+        if (it) strike(e, near, t + 0.1, asItem(ev.item), { strength: 0.05 });
         break;
       }
       // Sheathing: a long scrape along the scabbard, rising as it is drawn (a hard blade rings free), falling as it goes home (a soft clack).
@@ -267,7 +285,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const hard = ((id ? itemDef(CONTENT, id)?.look?.plate : undefined) ?? 0) > 0.5;
       const len = jit(drawn ? 0.3 : 0.26, 0.1);
       e.burst(out, t, len, hard ? 0.16 : 0.1, 'bandpass', jit(drawn ? 2400 : 5200, 0.1), { q: hard ? 7 : 2, to: jit(drawn ? 6200 : 2200, 0.1), attack: 0.04 });
-      if (drawn && hard) strike(e, out, t + len, 'metal', { strength: 0.15, mass: 4 });
+      if (drawn && hard) strike(e, out, t + len, asItem(id), { strength: 0.15, mass: 4 });
       else if (!drawn) strike(e, out, t + len, 'wood', { strength: 0.3, mass: 4 });
       break;
     }

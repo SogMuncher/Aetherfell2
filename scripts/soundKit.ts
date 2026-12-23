@@ -6,6 +6,7 @@ export interface Heard {
   freq: number;
   level: number;
   wet: boolean;
+  dur: number;
 }
 let played: Heard[] = [];
 const param = { setTargetAtTime: () => param, value: 0 };
@@ -19,8 +20,8 @@ export const engine = {
   emitters: { take: () => ({}) },
   spatial: () => ({}),
   layer: () => layer,
-  burst: (_o: unknown, _t: number, _d: number, level: number, _k: string, freq: number) => played.push({ freq, level, wet: false }),
-  tone: (_o: unknown, _w: string, freq: number, _t: number, _d: number, level: number) => played.push({ freq, level, wet: true }),
+  burst: (_o: unknown, _t: number, dur: number, level: number, _k: string, freq: number) => played.push({ freq, level, dur, wet: false }),
+  tone: (_o: unknown, _w: string, freq: number, _t: number, dur: number, level: number) => played.push({ freq, level, dur, wet: true }),
 };
 export const audio = new GameAudio();
 audio.e = engine as unknown as AudioEngine;

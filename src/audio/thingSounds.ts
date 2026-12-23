@@ -2,12 +2,12 @@
 import type { Entity, SimState } from '../types';
 import { CONTENT, thingDef } from '../content';
 import type { GameAudio } from './gameAudio';
-import { rnd } from './sfx';
+import { rnd, stable } from './sfx';
 import { playPart } from './sfx/part';
 import { STANDING_SOUNDS } from './standingSounds';
 
-/** Looked over this often (s); the nearest this many are heard; wind twice what stirs a thing makes it sound twice as often, up to `gale` times. */
-const STAND = { look: 0.2, most: 5, gale: 3 };
+/** Looked over this often (s); the nearest this many are heard; wind twice what stirs a thing makes it sound twice as often, up to `gale` times, and louder up to `loud`; each is up to `own` off its kind's pitch. */
+const STAND = { look: 0.2, most: 5, gale: 3, own: 0.18, loud: 1.6 };
 
 export class ThingSounds {
   private due = new Map<number, number>();
@@ -42,7 +42,7 @@ export class ThingSounds {
       // Just come near: it starts at its own moment, not all at once.
       if (due === undefined && s.every[0] > 1) continue;
       const out = a.at(o.pos.x, o.pos.y, s.far, o.z + thingDef(CONTENT, o.def).body.height * 0.8, 0.5, o);
-      if (out) for (const p of s.parts) playPart(e, out, p, e.now + (p.at ?? 0));
+      if (out) for (const p of s.parts) playPart(e, out, p, e.now + (p.at ?? 0), { pitch: 1 + STAND.own * stable(o.id, 1), force: s.wind ? Math.min(STAND.loud, Math.sqrt(blow / s.wind)) : 1 });
     }
     this.due = seen;
   }

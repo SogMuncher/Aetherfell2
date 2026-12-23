@@ -4,6 +4,7 @@ import { CONTENT, beatRow, beatsBy, itemDef } from '../content';
 import { chew, fatigue, gulp, jit, rnd, strike } from './sfx';
 import { stable } from './sfx/vary';
 import type { GameAudio } from './gameAudio';
+import { asStuff } from './struck';
 
 const FAR = 34;
 
@@ -42,7 +43,7 @@ export class BeatSounds {
         continue;
       }
       if (!b.sound) continue;
-      strike(e, out, t, CONTENT.materials[o.actor.act?.of ?? b.sound.hit]?.sound ?? 'wood', { strength: jit(b.sound.strength, 0.2) * k, mass: b.sound.mass, ...(b.sound.weapon ? { weapon: b.sound.weapon } : {}) });
+      strike(e, out, t, asStuff(o.actor.act?.of ?? b.sound.hit), { strength: jit(b.sound.strength, 0.2) * k, mass: b.sound.mass, ...(b.sound.weapon ? { weapon: b.sound.weapon } : {}) });
     }
     this.heard = seen;
   }

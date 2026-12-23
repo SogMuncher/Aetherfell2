@@ -4,6 +4,7 @@ import { CONTENT, itemDef, thingDef } from '../content';
 import { lyingOf } from '../sim/rest';
 import type { AudioEngine } from './engine';
 import type { GameAudio } from './gameAudio';
+import { asItem } from './struck';
 import { creak, jingle, jit, leather, rnd, rustle, strike } from './sfx';
 
 /** Heard this far off (m), looked over this often (s); your own are close at the ear, others' a little louder at their own spot. */
@@ -79,7 +80,7 @@ export class PoseSounds {
       // What is held comes up into both hands: cloth, a grip closing, the thing itself taking the knock.
       const it = act(o) ? itemDef(CONTENT, act(o) ?? '') : undefined;
       shift(0.8, 0.12);
-      strike(e, out, t + 0.07, CONTENT.materials[it?.material ?? 'flesh']?.sound ?? 'soft', { strength: mine ? 0.1 : 0.14, mass: Math.max(1.5, (it?.weight ?? 1) * 3) });
+      strike(e, out, t + 0.07, it ? asItem(act(o)) : 'flesh', { strength: mine ? 0.1 : 0.14, mass: Math.max(1.5, (it?.weight ?? 1) * 3) });
     } else if (was.guard !== now.guard) shift(0.45, 0.14);
     if (was.crouch !== now.crouch) shift(0.7, 0.2);
     if (was.lying !== now.lying) {
@@ -96,7 +97,7 @@ export class PoseSounds {
     if (now.held !== null && was.held === null) {
       const load = state.entities.get(now.held);
       shift(1, 0.3);
-      if (load) strike(e, out, t + 0.05, a.soundOf(load), { strength: 0.16, mass: thingDef(CONTENT, load.def).body.mass });
+      if (load) strike(e, out, t + 0.05, a.thing(load), { strength: 0.16 });
       a.say(o, 'effort', mine ? 0.35 : 0.6, POSE.far);
     }
     if (was.tow !== now.tow) {
