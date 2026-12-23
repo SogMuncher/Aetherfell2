@@ -159,7 +159,7 @@ export const STRUCTURES: Record<string, StructureDef> = {
     windowEvery: 3,
     frame: true,
     furnish: [
-      { thing: 'cauldron', count: 1, at: 'wall', for: ['alchemist', 'healer'] },
+      { thing: 'cauldron', count: 1, at: 'wall', for: ['alchemist'] },
       { thing: 'workbench', count: 1, at: 'middle' },
       { thing: 'table', count: 1, at: 'middle' },
       { thing: 'hearth', count: 1, at: 'back', chance: 0.6, for: ['tailor', 'carpenter'] },
@@ -171,7 +171,7 @@ export const STRUCTURES: Record<string, StructureDef> = {
       { thing: 'chest', count: 1, at: 'corner', chance: 0.5 },
     ],
     // One maker works each workshop: which trade is rolled per building.
-    staff: { roles: ['tailor', 'carpenter', 'alchemist', 'healer'], count: 1 },
+    staff: { roles: ['tailor', 'carpenter', 'alchemist'], count: 1 },
     materials: { wall: ['woodWall', 'plaster', 'halfTimber', 'brickWall'], trim: ['post'], floor: ['woodFloor', 'flagstone'], roof: ['roofTile', 'thatch', 'shingles'], foundation: ['stoneWall'] },
   },
   manor: {

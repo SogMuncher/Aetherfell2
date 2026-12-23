@@ -1,4 +1,5 @@
 // A travelling group's goods: loaded from its home town's stores as it sets off, shared into its people's bags up close, gathered back as it folds, and the folk of the place each one goes to deal with
+import { pool } from './delving';
 import type { Entity, Group, SimContext } from '../types';
 import { fromAfar, paysIn, waysOf } from '../content';
 import { addItem, bagOf, removeItem, countKind, ungraded } from '../types';
@@ -51,6 +52,7 @@ function wares(ctx: SimContext, g: Group): Set<string> {
     const v = ctx.content.journeys[j];
     for (const id of [...(v?.cargo?.goods ?? []), ...(v?.catches?.goods ?? [])]) out.add(id);
   }
+  for (const id of g.haul ?? []) out.add(id);
   return out;
 }
 
@@ -59,12 +61,13 @@ export function goodsOf(ctx: SimContext, g: Group, people: readonly Entity[]): n
   const goods = wares(ctx, g);
   let n = 0;
   for (const s of g.cargo ?? []) if (goods.has(ungraded(s.id))) n += s.count;
-  for (const e of people) for (const id of goods) n += countKind(bagOf(e), id);
+  for (const e of people) for (const s of bagOf(e)) if (goods.has(ungraded(s.id))) n += s.count;
   return n;
 }
 
 /** What is left of its goods in its people's bags goes back on its record (they leave the world next). */
 export function gather(ctx: SimContext, g: Group, people: readonly Entity[]): void {
+  pool(ctx, g, people);
   const goods = wares(ctx, g);
   if (!goods.size) return;
   for (const e of people) {
@@ -97,7 +100,7 @@ export function dealAt(ctx: SimContext, g: Group, people: readonly Entity[], pla
   people.forEach((e, i) => {
     const s = sellers[i % Math.max(1, sellers.length)];
     if (!s || !e.ai) return;
-    e.ai.deal = { with: s.id, sells: j.cargo?.goods ?? [], buys: j.buys ?? [] };
+    e.ai.deal = { with: s.id, sells: j.cargo ? [...(g.haul ?? []), ...j.cargo.goods] : [], buys: j.buys ?? [] };
   });
 }
 

@@ -143,7 +143,7 @@ export const DEED_POSTURES: Readonly<Record<string, PostureDef>> = {
     frames: 4,
     pace: 3.2,
     roles: { arm: HUG, fore: HUG_FORE, off: left(HUG), offFore: left(HUG_FORE), torso: [[7, 0, 2], [8, 0, 0], [7, 0, -2], [8, 0, 0]], head: [[12, 14, 8], [13, 14, 8], [12, 14, 8], [13, 14, 8]] },
-    beat: { at: 0.3 },
+    beat: { at: 0.3, sound: { hit: 'cloth', strength: 0.1, mass: 3 } },
   }),
   // By a grave: head down, hands folded low before them, shoulders shaking now and then.
   mourn: deed('mourn', {

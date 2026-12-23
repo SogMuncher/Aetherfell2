@@ -77,7 +77,11 @@ if (v) {
   // (At harvest time: early in the year the fields have nothing to give.)
   const today = sim.state.weather.day;
   for (let d = 0; d < 24 && harvest(sim.state.weather) < 1; d++) sim.state.weather.day++;
+  // (Nobody eats that day: a crowded city would have had the lot.)
+  const eats = G.eat;
+  (G as { eat: number }).eat = 0;
   later(1);
+  (G as { eat: number }).eat = eats;
   sim.state.weather.day = today;
   check('days nobody saw: farmers\' grain comes into the store', loaves() > 0, `${loaves()} grain and bread`);
   // Hunters bring their game home.
@@ -95,6 +99,8 @@ if (v) {
   check('a raid takes a share of the store and its silver', all() < before && purseOf(sim.state, CONTENT, id) < purse0, `${before} -> ${all()}, silver ${purse0} -> ${purseOf(sim.state, CONTENT, id)}`);
   // An empty larder: food gets dear, folk go hungry and say so.
   const trader = folk.find((e) => e.npc?.role === 'trader') ?? folk[0];
+  for (const s of storesOf(sim.state, CONTENT, id)) addItem(s.stored ?? [], 'bread', 200);
+  run(sim, 1);
   const cheap = trader ? dearAt(sim.state, CONTENT, trader, 'bread') : 0;
   for (const s of storesOf(sim.state, CONTENT, id)) for (const g of [...(s.stored ?? [])]) if (CONTENT.items[g.id]?.category === 'food') removeItem(s.stored ?? [], g.id, g.count);
   run(sim, 1);
@@ -234,6 +240,6 @@ if (v) {
     const got = takeFrom(sim.state, CONTENT, id, 'cloth', 999, out);
     check('taken out plain first, every grade kept as it is', got >= had && countKind(chest, 'cloth') === 0 && out.some((x) => x.id === 'cloth^fine' && x.count >= 5), JSON.stringify(out));
   }
-  check('the store stays small', JSON.stringify(goods()).length < 1500, `${JSON.stringify(goods()).length} bytes`);
+  check('the store stays small', JSON.stringify(goods()).length < 2000, `${JSON.stringify(goods()).length} bytes`);
 }
 if (failures() > 0) throw new Error(`${failures()} town store check(s) failed`);

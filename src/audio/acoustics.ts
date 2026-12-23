@@ -4,7 +4,7 @@ import type { MatterAccess } from '../types';
 import { GROUND_Z } from '../types/matter';
 import type { SoundClass } from '../types/defs';
 
-export type SoundWorld = Pick<MatterAccess, 'reach' | 'info' | 'cellAt'>;
+export type SoundWorld = Pick<MatterAccess, 'reach' | 'info' | 'cellAt' | 'get' | 'wetness'>;
 
 /** What a surface does to sound: share of the energy it soaks up per bounce (lows, highs) and lets through per half metre. */
 interface Surface {

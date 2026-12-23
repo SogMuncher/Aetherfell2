@@ -1,10 +1,13 @@
 // Steps of every body but a walking traveller's (those are events): paws, boots and hooves counted off the same stride that swings the drawn legs, the drum of a whole herd, tails stirring water, wheels over the ground, hands on a rope
-import type { Entity, ReadonlyTiles, SimState, TileInfo } from '../types';
+import type { Entity, SimState } from '../types';
 import { CONTENT, rainAt, swims, thingDef, wornWeight } from '../content';
 import { TILES } from '../content/tiles';
 import { groundTile } from '../content/matterStates';
-import { clamp, creak, jit, rnd, step, strike, underfoot } from './sfx';
+import { clamp, creak, jit, rnd, stable, step, strike } from './sfx';
+import { asGround, treadOn } from './struck';
+import { gaitOf } from './gait';
 import type { GameAudio } from './gameAudio';
+import { clink } from './poseSounds';
 
 /** All numbers live here. `voices`: bodies whose own steps are heard (the nearest); `look`: seconds between looks round. */
 const STRIDE = {
@@ -25,12 +28,6 @@ const STRIDE = {
 export const FALLS = { two: [0, 0.5], four: [0, 0.25, 0.5, 0.75], run: [0, 0.13, 0.36], hop: [0, 0.12] } as const;
 /** Share of its own speed from which a four-legged body runs instead of walking. */
 const RUN = 0.55;
-
-/** What someone at this height treads on: the floor of the 3D layer under their feet (a storey, a deck), else the ground. */
-export function treadOn(state: SimState, tiles: ReadonlyTiles, x: number, y: number, z: number): TileInfo | undefined {
-  const [cx, cy, cz] = [Math.floor(x), Math.floor(y), Math.floor(z - 0.05)];
-  return TILES[state.volume.shapeAt(cx, cy, cz) > 0 ? state.volume.matAt(cx, cy, cz) : groundTile(tiles, x, y)];
-}
 
 /** How many of these falls come down as a stride goes from `was` to `now`. */
 export const fallsIn = (falls: readonly number[], was: number, now: number): number => falls.reduce((n, f) => n + Math.max(0, Math.floor(now - f) - Math.floor(was - f)), 0);
@@ -158,15 +155,16 @@ export class StrideSounds {
       return;
     }
     const under = treadOn(state, a.tiles, o.pos.x, o.pos.y, o.z);
-    const ground = underfoot(CONTENT.materials[under?.material ?? '']?.sound ?? 'soft', under?.material);
+    const ground = asGround(under, a.matter, o.pos.x, o.pos.y, o.z);
     const wet = Math.max(a.tiles.wet(o.pos.x, o.pos.y), rainAt(CONTENT.sky, state.weather, o.pos.x, o.pos.y, o.z) * 0.6);
     for (let i = 0; i < Math.min(2, n); i++) {
       const foot: 0 | 1 = a.foot.get(o.id) === 1 ? 0 : 1;
       a.foot.set(o.id, foot);
       step(e, out, e.now + i * 0.04 + rnd(0, 0.012), ground, {
         level: STRIDE.level * (act.crouch ? CONTENT.rules.senses.step.crouch : 1),
-        mass: carried, wet, foot, pace: speed / (def.actor?.speed ?? 4), tread: def.tread,
+        mass: carried, wet, foot, pace: speed / (def.actor?.speed ?? 4), tread: def.tread, ...gaitOf(o),
       });
+      clink(e, out, e.now + i * 0.04, o, speed / (def.actor?.speed ?? 4));
     }
   }
 
@@ -207,10 +205,10 @@ export class StrideSounds {
     const L = W.level * (hard ? 1.2 : 0.75);
     e.burst(out, t, jit(0.26, 0.2), L, 'lowpass', jit(hard ? 420 : 230, 0.2) * (1 - load * 0.3), { q: 0.8, attack: 0.05 });
     if (!hard) e.burst(out, t, jit(0.22, 0.2), L * 0.4, 'bandpass', jit(cls === 'snow' ? 1500 : 1100, 0.2), { q: 0.7, attack: 0.06 });
-    if (Math.random() < (hard ? 0.7 : 0.25)) strike(e, out, t + rnd(0, 0.12), 'wood', { strength: hard ? 0.16 : 0.08, mass: 20 + load * 40 });
+    if (Math.random() < (hard ? 0.7 : 0.25)) strike(e, out, t + rnd(0, 0.12), { cls: 'wood', names: ['wood', c.def], own: c.id, hollow: { wide: 1.2, full: load } }, { strength: hard ? 0.16 : 0.08, mass: 20 + load * 40 });
     if (was.turn >= W.turn) {
       was.turn %= W.turn;
-      creak(e, out, t, jit(0.3, 0.2), 0.018 + load * 0.014, jit(80, 0.2));
+      creak(e, out, t, jit(0.3, 0.2), 0.018 + load * 0.014, jit(80 * (1 + 0.35 * stable(c.id, 1)), 0.1), jit(1 + 0.3 * stable(c.id, 2), 0.1), 1100 * (1 + 0.35 * stable(c.id, 3)));
     }
   }
 

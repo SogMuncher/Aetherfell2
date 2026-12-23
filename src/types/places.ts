@@ -3,13 +3,16 @@ import type { Vec2 } from './math';
 import type { ItemId, RealmId } from './defs/ids';
 import type { ItemStack } from './items';
 import type { NpcData } from './npc';
-import type { Kin } from './families';
+import type { Bereft, Kin } from './families';
 
 /** Something that happened at or to a place, as its folk remember it (`by`: who did it or whom it befell). */
 export interface PlaceEvent {
   what: string;
   day: number;
   by?: string;
+  /** One of theirs dead or missing: their name, and the kin they leave (who ask about it themselves). */
+  dead?: string;
+  kin?: Bereft;
   /** Raids: who came and how many. Lost: where they were last, and in which realm. */
   foe?: string;
   n?: number;
@@ -72,6 +75,10 @@ export interface PlaceBook {
   seen?: Record<string, number>;
   /** What its folk were asked to say of a traveller: nothing (until tick `until`), or that they went to `place`. */
   cover?: Record<string, { until: number; place?: number }>;
+  /** Adventurers went through it before anyone raised it: the share of its finds that are gone. */
+  picked?: number;
+  /** Adventurers who died there and nobody has come upon yet: their names, what they were (thing id) and what they had on them. */
+  fallen?: { who: string[]; body: string; goods: ItemStack[]; tick: number }[];
   /** Notes for a place below while the party is out of its realm (the land's wait on the ledger). */
   waiting?: PlaceNote[];
 }
@@ -91,6 +98,9 @@ export interface PlaceNote {
   by?: string;
   /** A death: the seat it emptied. */
   seat?: number;
+  /** Whose it was, and the kin they leave (left out: worked out from the seat). */
+  dead?: string;
+  kin?: Bereft;
   /** The band (id) it came from: a raid by one of them eases its needs and sends it home. */
   band?: number;
   /** Where it happened, and in which realm (a lost person's last known spot). */
@@ -152,6 +162,10 @@ export interface PlaceRules {
   /** Safety regained per game day, and standing drifting back toward 0 per game day. */
   calm: number;
   forget: number;
+  /** How well off a place is found, from the poorest to the richest: a share of the `purse` its stores start with. */
+  fortune: [number, number];
+  /** What sellers hang up by wealth: quality steps for each whole `wealth` above or below 1 (`most` either way), and the chance a day a ware is changed for one that suits it. */
+  racks: { perWealth: number; most: number; change: number };
   /** A new store's silver, for each of the folk it keeps. */
   purse: number;
   /** Newcomers: a place takes in one newcomer to an empty seat with this chance a day (less below `safety`, by how safe it feels), `each` more for every other empty seat (empty houses draw families). */

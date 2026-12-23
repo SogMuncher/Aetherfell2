@@ -305,6 +305,8 @@ export interface ThingDef {
    * words the prompt offers), a blow, a shove or a spell's force (a lever).
    */
   linked?: { press?: { minMass: number; reach: number }; pull?: string };
+  /** What it is heard doing as it stands there (a row of audio/standingSounds.ts): a pot on the boil, a sign creaking in the wind. */
+  sounds?: string;
   /** A bell: struck by hand (E) it sounds this note (Hz) and is heard `far` metres off by travellers. */
   rings?: { note: number; far: number };
   /** Turned by hand (E) into this other thing, where it stands: a lantern shuttered or opened again. `text` is what the prompt offers. */

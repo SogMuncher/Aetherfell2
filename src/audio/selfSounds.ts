@@ -92,7 +92,7 @@ export class SelfSounds {
       const on = (me.status[id] ?? 0) > 0;
       const due = this.due.get(id);
       if (!on) this.due.delete(id);
-      else if (due === undefined) this.due.set(id, e.now + rnd(4, need.every[0]));
+      else if (due === undefined) this.due.set(id, e.now + rnd(0.3, 1.5));
       else if (e.now >= due) {
         this.due.set(id, e.now + rnd(need.every[0], need.every[1]));
         BODY[need.sound](e, e.now);

@@ -19,6 +19,9 @@ export interface Kin {
   due?: number;
 }
 
+/** Who a dead or missing one leaves behind, by seat: what they lost in them. */
+export type Bereft = Readonly<Record<number, 'wed' | 'child' | 'parent' | 'sibling'>>;
+
 /** How families live (rules.family): times in game days, chances a day. */
 export interface FamilyRules {
   /** Days from birth to grown, and the share of that they keep to a parent all day. */

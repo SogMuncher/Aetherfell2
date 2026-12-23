@@ -4,10 +4,10 @@ import type { Entity, Location, PlaceBook, PlaceEvent, PlaceNote, SimContext, Si
 import { sway, thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { foodIn, goodsOf, storesOf, wealthOf } from '../stores';
-import { BORN, bereave, bondOf, livedIn as housed, related } from '../kin';
+import { BORN, bereave, bereftOf, bondOf, livedIn as housed, related } from '../kin';
 import { keepStores, moveGoods } from './placeGoods';
 import { fell } from '../groupClock';
-import { bookHere, booksHere, livedIn, noteHome } from '../homes';
+import { bookHere, booksHere, homeBook, livedIn, noteHome } from '../homes';
 import { behind } from '../behind';
 import { aftermath } from './aftermath';
 
@@ -64,6 +64,7 @@ function apply(ctx: SimContext, n: PlaceNote): void {
   if (n.of !== undefined && def.wanted === undefined && b.log.some((e) => e.what === n.what && e.of === n.of && e.by === n.by)) return;
   if (def.safety) b.safety = clamp(b.safety + def.safety, 0, 1);
   if (def.standing && n.by !== undefined) stand(ctx, b, n.by, def.standing);
+  const kin = n.kin ?? (def.told ? bereftOf(b, n.seat) : undefined);
   if (n.seat !== undefined) {
     if (def.mourned && n.by !== undefined) blame(ctx, b, loc, n.seat, n.by, def.mourned);
     bereave(b, n.seat);
@@ -79,9 +80,11 @@ function apply(ctx: SimContext, n: PlaceNote): void {
   if (!def.told) return;
   const day = state.weather.day;
   // The same thing by the same hand on the same day is one memory (a fight of many blows).
-  if (b.log.some((e) => e.what === n.what && e.by === n.by && e.day === day)) return;
+  const same = b.log.find((e) => e.what === n.what && e.by === n.by && e.day === day);
+  if (same && (same.kin || !kin)) return;
+  if (same) return void Object.assign(same, { kin, dead: n.dead ?? n.by });
   // What a quest made of it needs: who raided and how many, where the lost were last.
-  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.who === undefined ? {} : { who: n.who, look: n.look ?? '', whom: n.whom ?? '' }), ...(n.got === undefined ? {} : { got: n.got, fear: n.fear ?? '' }), ...(n.at ? { at: n.at, realm: n.realm } : {}), ...(n.of === undefined ? {} : { of: n.of }) });
+  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(kin ? { kin, dead: n.dead ?? n.by ?? '' } : {}), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.who === undefined ? {} : { who: n.who, look: n.look ?? '', whom: n.whom ?? '' }), ...(n.got === undefined ? {} : { got: n.got, fear: n.fear ?? '' }), ...(n.at ? { at: n.at, realm: n.realm } : {}), ...(n.of === undefined ? {} : { of: n.of }) });
   const homely = def.homely ? b.log.filter((e) => content.places[e.what]?.homely) : [];
   if (homely.length > 2) b.log.splice(b.log.indexOf(homely[0] as PlaceEvent), 1);
   if (b.log.length > content.rules.places.log) b.log.shift();
@@ -121,7 +124,9 @@ function deathNote(ctx: SimContext, killer: number, v: Entity | undefined): void
   const k = state.entities.get(killer);
   const by = k?.player?.name ?? k?.npc?.name ?? (k ? aName(thingDef(content, k.def).name) : undefined);
   if (v.npc && v.faction === content.rules.factions.folk) {
-    if (!k?.player) noteHome(ctx, v, { what: 'killed', ...(by === undefined ? {} : { by }), ...(k && !k.npc ? { foe: k.def, n: 1 } : {}) });
+    // (Their seat is emptied by the death's own note: whom they leave is read before that.)
+    const kin = bereftOf(homeBook(state, content, v), v.npc.seat);
+    if (!k?.player) noteHome(ctx, v, { what: 'killed', dead: v.npc.name, ...(kin ? { kin } : {}), ...(by === undefined ? {} : { by }), ...(k && !k.npc ? { foe: k.def, n: 1 } : {}) });
     return;
   }
   if (v.ai?.band !== undefined && state.groups) fell(ctx, state.groups, v.ai.band, v.id);

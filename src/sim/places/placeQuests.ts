@@ -1,6 +1,6 @@
 // A place's folk put jobs to travellers (content/quests.ts): what befell it first, else a standing job of their own now and then; old ones go
 import type { Entity, PlaceBook, Quest, SimContext } from '../../types';
-import { ticksPerHour } from '../../content';
+import { isYoung, ticksPerHour } from '../../content';
 import { addItem } from '../../types';
 import { storesOf } from '../stores';
 import { bestStanding, makeQuest } from '../quests';
@@ -9,7 +9,7 @@ import { bestStanding, makeQuest } from '../quests';
  * Runs with the stores' upkeep for a place whose folk are about. Its quests are let go once done, lost or left untaken
  * for `quests.stale` days (the shared list stays short). Then, below `quests.open`, one more is put: its newest event no
  * older than `quests.fresh` days that a row takes up and nobody was asked about yet, put by the first free one of its
- * folk whose job the row names; else a standing job from one of its folk whose turn has come (every `quests.every`
+ * folk whose job the row names (one of theirs dead or missing: their kin first); else a standing job from one of its folk whose turn has come (every `quests.every`
  * days, sooner the better the party stands here), if the world shows the need. Pay is set aside from the purse.
  */
 export function putQuests(ctx: SimContext, id: number, b: PlaceBook, folk: readonly Entity[]): void {
@@ -45,8 +45,11 @@ export function putQuests(ctx: SimContext, id: number, b: PlaceBook, folk: reado
     if (!ev || ev.asked || today - ev.day > Q.fresh) continue;
     for (const [key, def] of Object.entries(content.quests)) {
       if (!def.on?.includes(ev.what)) continue;
-      const giver = def.givers.map((r) => folk.find((f) => f.npc?.role === r && free(f))).find(free);
+      const own = def.kin && ev.kin ? folk.find((f) => f.npc?.seat !== undefined && !!ev.kin?.[f.npc.seat] && !isYoung(f) && free(f)) : undefined;
+      const giver = own ?? def.givers.map((r) => folk.find((f) => f.npc?.role === r && free(f))).find(free);
       const q = giver && makeQuest(ctx, id, key, giver, ev);
+      const as = own?.npc?.seat === undefined ? undefined : ev.kin?.[own.npc.seat];
+      if (q && as && ev.kin) q.kin = { dead: ev.dead ?? '', as, seats: Object.keys(ev.kin).map(Number) };
       if (!giver || !q) continue;
       ev.asked = true;
       post(q, giver);

@@ -6,8 +6,10 @@ import { atPost } from '../src/sim/ai/crewing';
 import { toWorld } from '../src/sim/ai/deckWay';
 import { bodyCues, postureFor } from '../src/render/entities/bodyCues';
 import { assemble } from '../src/render/entities/assembler';
-import { CONTENT, thingDef } from '../src/content';
-import type { Entity, SimContext } from '../src/types';
+import { CONTENT, thingDef, ticksPerHour } from '../src/content';
+import { feltCold } from '../src/sim/world/feltCold';
+import { isFood } from '../src/sim/stores';
+import { addItem, ungraded, type Entity, type SimContext } from '../src/types';
 
 const { sim, me } = world();
 const s = sim.state;
@@ -85,9 +87,9 @@ check('the hands go about the ship from one task to another', by('hand').some((e
 
 s.weather.time = 0.9;
 run(30);
-const sleepers = crew.filter((e) => fitOf(e) === 'hammock' && off(e) < NEAR);
+const sleepers = crew.filter((e) => fitOf(e) === 'hammock' && e.ai?.asleep?.bed === e.crew?.fit);
 const hammocks = fits.filter((f) => f.def === 'hammock').length;
-check('after dark those off watch sleep in the hammocks, one to each; the rest keep the night watch at their posts', sleepers.length === Math.min(hammocks, 5) && new Set(sleepers.map((e) => e.crew?.fit)).size === sleepers.length && crew.every((e) => off(e) < NEAR) && of('shipWheel').control?.by === helm?.id, where());
+check('after dark those off watch sleep in the hammocks, one to each; the rest keep the night watch at their posts', sleepers.length === Math.min(hammocks, 5) && new Set(sleepers.map((e) => e.crew?.fit)).size === sleepers.length && crew.every((e) => !!e.ai?.asleep || off(e) < NEAR) && of('shipWheel').control?.by === helm?.id, where());
 s.weather.time = 0.5;
 run(15);
 
@@ -228,5 +230,68 @@ for (const [name, group] of Object.entries(CONTENT.groups)) {
   }
   const lost = company.filter((e) => !seen.has(e));
   check(`the ${name} on their ${def.thing} each find a post, along walkways that run over deck`, bad.length === 0 && lost.length === 0 && company.length === def.posts.length, `links off deck ${JSON.stringify(bad)}, lost ${lost.map((e) => e.crew?.post).join(',')}`);
+}
+// A traveller lies down in a hammock under way: carried along asleep, up again by the hammock, rested; whoever rides with them lies down too; and the stove cooks.
+{
+  s.weather.time = 0.4;
+  const at = openSpot(sim, me.pos.x + 200, me.pos.y);
+  Object.assign(me.pos, at);
+  me.z = me.prevZ = sim.tiles.ground(at.x, at.y);
+  run(3);
+  calm();
+  const ship = buildCraft(ctx, 'skyCog', at.x + 20, at.y, sim.tiles.ground(at.x + 20, at.y) + 25, 0);
+  if (!ship?.craft) throw new Error('no second cog');
+  const fits = [...s.entities.values()].filter((e) => e.ride?.craft === ship.id);
+  const of = (thing: string): Entity => fits.find((e) => e.def === thing) as Entity;
+  const fuel = of('fuelTank').control;
+  if (fuel) fuel.v = 900;
+  const crew = crewShip(ctx, ship, 'traders');
+  const HOUR = Math.round(ticksPerHour(CONTENT));
+  const free = fits.find((f) => f.def === 'hammock' && !crew.some((e) => e.crew?.fit === f.id && e.ai?.asleep)) as Entity;
+  const beside = (f: Entity, d: number): { x: number; y: number } => ({ x: f.pos.x + Math.cos(ship.angle + Math.PI / 2) * d, y: f.pos.y + Math.sin(ship.angle + Math.PI / 2) * d });
+  const aboard = (e: Entity, f: Entity): void => {
+    Object.assign(e.pos, beside(f, 0.9));
+    e.z = e.prevZ = f.z + 0.05;
+    e.aboard = ship.id;
+    e.vel.x = e.vel.y = e.vz = 0;
+  };
+  const from = { x: ship.pos.x, y: ship.pos.y };
+  ship.craft.course = { x: ship.pos.x + 9000, y: ship.pos.y, land: false };
+  aboard(me, free);
+  const mate = ctx.spawn('adventurer', me.pos.x, me.pos.y, { z: me.z, prevZ: me.z });
+  mate.faction = me.faction;
+  aboard(mate, free);
+  mate.crew = { craft: ship.id, post: Object.keys(CONTENT.crewPosts).find((k) => CONTENT.crewPosts[k]?.follows) ?? '' };
+  step(sim, 20);
+  const sheet = me.actor!.sheet;
+  sheet.needs = { ...(sheet.needs ?? {}), rest: 0.6 };
+  s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: free.id });
+  step(sim, 3);
+  const lies = me.player?.rest?.bed === free.id;
+  let joined = false;
+  for (let i = 0; i < HOUR; i++) {
+    step(sim, 1);
+    joined ||= !!mate.ai?.asleep;
+  }
+  const flown = Math.hypot(ship.pos.x - from.x, ship.pos.y - from.y);
+  const gap = Math.hypot(me.pos.x - free.pos.x, me.pos.y - free.pos.y);
+  check('asleep in a hammock under way you are carried along in it and rested by it', lies && !!me.player?.rest && me.aboard === ship.id && gap < 0.6 && flown > 100 && (sheet.needs?.rest ?? 1) < 0.5, `${lies} ${me.aboard} gap ${gap.toFixed(2)} flown ${flown.toFixed(0)} rest ${(sheet.needs?.rest ?? 1).toFixed(2)} hour ${HOUR}`);
+  check('and whoever rides with you lies down too', joined && mate.aboard === ship.id, `${joined} ${mate.aboard}`);
+  step(sim, 1, () => ({ rest: true }));
+  step(sim, 20);
+  check('up again you stand on her deck by it', !me.player?.rest && me.aboard === ship.id && Math.hypot(me.pos.x - free.pos.x, me.pos.y - free.pos.y) < 2.5 && Math.abs(me.z - free.z) < 1.5, `${me.aboard} z ${(me.z - free.z).toFixed(2)}`);
+  const stove = of('galleyStove');
+  const [rid, r] = Object.entries(CONTENT.recipes).find(([, q]) => q.heat && !q.at && !q.tool && q.makes.item && isFood(CONTENT, q.makes.item)) ?? [];
+  for (const t of r?.takes ?? []) addItem(me.actor!.inventory, t.item ?? Object.keys(CONTENT.items).find((id) => CONTENT.items[id]?.tags?.includes(t.tag ?? '')) ?? '', t.count);
+  aboard(me, stove);
+  step(sim, 1, () => ({ craft: rid ?? null }));
+  for (let i = 0; i < 20 * 30 && !me.actor!.inventory.some((q) => ungraded(q.id) === r?.makes.item); i++) step(sim, 1);
+  const warm = feltCold(s, me, 60);
+  const stood = { ...me.pos };
+  me.pos.x += 30;
+  const cold = feltCold(s, me, 60);
+  Object.assign(me.pos, stood);
+  check('and warms whoever stands by it', warm < cold, `${cold.toFixed(0)} -> ${warm.toFixed(0)}`);
+  check('the galley stove cooks as any fire does, and never lights the deck', me.actor!.inventory.some((q) => ungraded(q.id) === r?.makes.item) && !fits.some((f) => (f.status.burning ?? 0) > 0), `${rid} ${JSON.stringify(me.actor!.inventory.slice(-2))}`);
 }
 if (failures() > 0) throw new Error('crew checks failed');

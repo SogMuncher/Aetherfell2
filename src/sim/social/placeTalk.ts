@@ -2,7 +2,7 @@
 import type { Entity, PlaceEvent, SimContext } from '../../types';
 import { standingOf } from '../../types';
 import { fillText, itemDef, knowsOf } from '../../content';
-import { wealthOf } from '../stores';
+import { wealthRound } from '../racks';
 import { journal, learn } from '../scoreMarks';
 import { markCamp } from '../campMarks';
 import { homeBook, homeOf, homeRealm } from '../homes';
@@ -68,7 +68,7 @@ export function placeMood(ctx: SimContext, npc: Entity, pl: Entity): string {
   if (st <= T.bad) return ` ${pick(T.hated)}`;
   if (b.safety < T.afraid) return ` ${pick(T.uneasy)}`;
   if (st >= T.good) return ` ${pick(T.liked)}`;
-  const w = npc.npc && homeRealm(content, npc) === state.realm ? wealthOf(state, content, npc.npc.locationId) : 1;
+  const w = npc.npc && homeRealm(content, npc) === state.realm ? wealthRound(state, content, npc) : 1;
   if (w < T.lean) return ` ${pick(T.poor)}`;
   if (w >= T.rich) return ` ${pick(T.flush)}`;
   return '';

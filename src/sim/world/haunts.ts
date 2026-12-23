@@ -27,7 +27,7 @@ function openAt(ctx: SimContext, x: number, y: number): boolean {
 
 /**
  * One person's spot for a place word of a routine: 'home', 'square' (somewhere open near the middle),
- * 'edge' (out past the houses), 'pier' (out along one of its `piers`, at the side), 'field' (in one of its fields) or a building recipe id (a clear cell inside the nearest such building).
+ * 'work' (where their own trade works), 'edge' (out past the houses), 'pier' (out along one of its `piers`, at the side), 'field' (in one of its fields) or a building recipe id (a clear cell inside the nearest such building).
  * Null when the place has none, so the routine skips that word.
  */
 export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home: { x: number; y: number }, piers: readonly Span[] = [], role = ''): { x: number; y: number } | null {
@@ -78,10 +78,12 @@ export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home:
   }
   // Any building raised here, not only the ones someone lives in (taverns, barns and halls have no householder).
   // One fitted out for their own trade (a brewer of draughts wants the cauldron, not the loom) is worth a longer walk.
-  const crew = ctx.content.structures[word]?.staff?.roles;
+  // Their own trade's building, whatever kind it is here ('work'): the one they live in, else the nearest.
+  const kinds = word === 'work' ? Object.keys(ctx.content.structures).filter((k) => ctx.content.structures[k]?.staff?.roles.includes(role)) : [word];
   let best: House | null = null;
   let bd = Infinity;
-  for (const h of ofKind(site, word)) {
+  for (const h of kinds.flatMap((k) => ofKind(site, k))) {
+    const crew = ctx.content.structures[h.building]?.staff?.roles;
     const other = crew?.includes(role) && crew[h.structure.seed % crew.length] !== role;
     const d = Math.hypot(h.x0 - home.x, h.y0 - home.y) + (other ? 150 : 0);
     if (d < bd) [best, bd] = [h, d];
@@ -89,7 +91,7 @@ export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home:
   if (!best) return null;
   // A post outside its front, beside the door (a gate's watch keeps the way from outside).
   const s = best.structure;
-  if (ctx.content.structures[word]?.post === 'front') {
+  if (ctx.content.structures[best.building]?.post === 'front') {
     const [px, py] = turnCell(Math.floor(s.w / 2) + (rng.chance(0.5) ? -1 : 1) * Math.ceil(s.w / 4), -2, s.w, s.d, s.rot);
     return { x: s.x + px + 0.5, y: s.y + py + 0.5 };
   }

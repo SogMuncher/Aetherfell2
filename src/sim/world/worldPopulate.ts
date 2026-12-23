@@ -8,6 +8,10 @@ import { portOfSite } from './crossings';
 import { hauntSpot } from './haunts';
 import { featureRoll, villageIn } from './siteKinds';
 import { BORN, foundFamilies, houseOf, seatName } from '../kin';
+import { pickedOver } from '../delving';
+import { dressed } from '../racks';
+import { fortuneOf } from '../stores';
+import { makeRng } from '../rng';
 import { bookAt, bookHere } from '../homes';
 
 
@@ -164,6 +168,7 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
     return !stop;
   };
   // The population list, as data (the land's: below, the fallen place keeps only its folk).
+  const had = below ? undefined : bookAt(ctx.state, ctx.content, ctx.state.realm, loc.id)?.picked;
   for (const [ei, entry] of below ? [] : def.population.entries()) {
     const p = entry.place;
     const slots = p.at === 'house' ? site.houses.map((_, i) => i).filter((i) => i >= p.first && (i - p.first) % p.every === 0) : p.at === 'store' ? storeSpots(site).map((_, i) => i) : [-1];
@@ -179,9 +184,13 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
         if (!featureRoll(ctx.state.seed, site.rx, site.ry, ei, n, entry.chance)) continue;
         // Raised as its structure instead (a stair down as a barrow, whose way comes with it): never stood up bare.
         if (entry.build) continue;
+        const picked = pickedOver(ctx, loc, had, entry.thing, ei, n);
+        // Whoever went through it left the chest standing open; the rest is gone, or lies broken.
+        if (picked && !thingDef(ctx.content, entry.thing).container && (entry.item || thingDef(ctx.content, entry.thing).onDestroy?.loot)) continue;
         const at = spot(ctx, site, p, houseIdx, here);
         if (!at) continue;
-        place(ctx, entry.thing, at.x, at.y, entry.item ? { item: { ...entry.item }, site: loc.id } : { site: loc.id });
+        const o = place(ctx, entry.thing, at.x, at.y, entry.item ? { item: { ...entry.item }, site: loc.id } : { site: loc.id });
+        if (picked && o.container) o.container = { ...o.container, opened: true, locked: false };
         made++;
       }
     }
@@ -393,7 +402,8 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, st: Seat, idx:
     if (spot) haunts[w] = spot;
   }
   const stock = rackOf(ctx.content, role, waysOf(ctx.content, loc)).map((s) => ({ ...s }));
+  const quarter = site.districtAt?.(Math.floor(home.x), Math.floor(home.y))?.wealth;
   // They start the day at home and walk out to wherever their routine sends them.
-  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, ...(loc.country ? { country: loc.country } : {}), ...(ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? {} : { realm: ctx.state.realm }), questId: null, stock, seat: idx, ...(born === undefined ? {} : { born }) } });
+  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, ...(loc.country ? { country: loc.country } : {}), ...(ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? {} : { realm: ctx.state.realm }), questId: null, stock: dressed(ctx.content, stock, fortuneOf(ctx.state, ctx.content, loc.id, quarter), makeRng({ rng: (ctx.state.seed ^ Math.imul(loc.id + 1, 0x7ac5) ^ Math.imul(idx + 1, 0x2c1b3c6d)) | 0 })), seat: idx, ...(quarter === undefined ? {} : { quarter }), ...(born === undefined ? {} : { born }) } });
   for (const t of job?.tools ?? []) if (v.actor) addItem(v.actor.inventory, t, 1);
 }
