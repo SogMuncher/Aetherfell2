@@ -142,7 +142,7 @@ export function inCut(angle: number, u: number, v: number, reach: number): boole
 }
 
 /** The colour (0xAABBGGRR) a body's pixel was drawn in, or -1 where the picture is empty. */
-function colourAt(s: Sprite, k: number, colours: Uint32Array | null): number {
+export function colourAt(s: Sprite, k: number, colours: Uint32Array | null): number {
   const px = s.px[k] ?? 0;
   if (px >>> 24 < 128) return -1;
   const reg = s.regions?.[k] ?? 0;

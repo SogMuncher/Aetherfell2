@@ -13,15 +13,16 @@
     "check:data": "node scripts/check.mjs dataSmoke --no-tsc",
     "check:boot": "vite build && node scripts/bootSmoke.mjs",
     "check": "(test -d node_modules || npm ci --silent) && node scripts/codemap.mjs && node scripts/check.mjs",
-    "codemap": "node scripts/codemap.mjs --big"
+    "codemap": "node scripts/codemap.mjs --big",
+    "judge": "node scripts/sense/run.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.2",
     "peerjs": "^1.5.5"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "typescript": "~5.9.3",
-    "vite": "^7.3.8",
-    "esbuild": "^0.28.2"
+    "vite": "^7.3.8"
   }
 }

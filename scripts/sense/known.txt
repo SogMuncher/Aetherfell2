@@ -1,0 +1,160 @@
+# What the art and sound judge finds today (npm run judge learn rewrites it). ~ = looked at and right as it is; the rest are worth fixing.
+~ border: draws no particles
+~ discovered: draws no particles
+~ notice: draws no particles
+~ journal: draws no particles
+~ playerJoined: draws no particles
+~ playerLeft: draws no particles
+~ realmChanged: draws no particles
+~ returned: draws no particles
+~ runeLearned: draws no particles
+~ skillUp: draws no particles
+~ stole: draws no particles
+~ storeOpened: draws no particles
+~ tileChanged: draws no particles
+~ took: draws no particles
+~ used: draws no particles
+~ volumeChanged: draws no particles
+~ weatherShift: draws no particles
+~ rain: draws no particles
+~ answer: draws no particles
+~ armour: draws no particles
+~ call: draws no particles
+~ castOff: draws no particles
+~ dealt: draws no particles
+~ death: draws no particles
+~ equip: draws no particles
+~ glide: draws no particles
+~ growl: draws no particles
+~ itemBroke: draws no particles
+~ jump: draws no particles
+~ latch: draws no particles
+~ line: draws no particles
+~ locked: draws no particles
+~ lodge: draws no particles
+~ loose: draws no particles
+~ pickup: draws no particles
+~ propBroken: draws no particles
+~ rung: draws no particles
+~ say: draws no particles
+~ severed: draws no particles
+~ shatter: draws no particles
+~ station: draws no particles
+~ statusOn: draws no particles
+~ swing: draws no particles
+~ switched: draws no particles
+~ thrown: draws no particles
+~ thunder: draws no particles
+~ tileBroken: draws no particles
+~ tune: draws no particles
+~ woken: draws no particles
+~ beaten: draws no particles
+~ heart: draws no particles
+~ rip: draws no particles
+~ footstep: draws no particles
+~ sound border: makes no sound
+~ sound discovered: makes no sound
+~ sound notice: makes no sound
+~ sound playerJoined: makes no sound
+~ sound playerLeft: makes no sound
+~ sound realmChanged: makes no sound
+~ sound returned: makes no sound
+~ sound runeLearned: makes no sound
+~ sound skillUp: makes no sound
+~ sound stole: makes no sound
+~ sound storeOpened: makes no sound
+~ sound tileChanged: makes no sound
+~ sound took: makes no sound
+~ sound used: makes no sound
+~ sound volumeChanged: makes no sound
+~ sound weatherShift: makes no sound
+~ sound rain: makes no sound
+~ sound rung: makes no sound
+~ sound heart: makes no sound
+~ sound spellBeam: makes no sound
+~ sound station: makes no sound
+boarMeat: looks like horseMeat
+boatAnchor: blends into rock
+caveRat: a piece floats free
+coldAsh: blends into rock
+death: gone too soon
+death: too small on screen
+finch: a piece floats free
+fishRack: blends into mud
+fox: a piece floats free
+froze: too small on screen
+goatMeat: looks like venison
+grapnel: blends into rock
+hare: blends into mud
+healed: draws no particles
+hearth: blends into rock
+horseMeat: looks like boarMeat
+land: too small on screen
+lightning: gone too soon
+loom: blends into mud
+looseStone: blends into rock
+notes:serpentScale: looks like notes:steel
+notes:steel: looks like notes:serpentScale
+paleHunter: blends into rock
+piece:door: looks like piece:woodStair
+piece:fence: looks like piece:timberWall
+piece:lowWall: looks like piece:stoneStair
+piece:paving: looks like piece:stoneWall
+piece:plankFloor: looks like piece:window
+piece:shingleRidge: looks like piece:shingleRoof
+piece:shingleRoof: looks like piece:shingleRidge
+piece:stoneStair: looks like piece:lowWall
+piece:stoneWall: looks like piece:paving
+piece:thatchRidge: looks like piece:thatchRoof
+piece:thatchRoof: looks like piece:thatchRidge
+piece:timberWall: looks like piece:fence
+piece:window: looks like piece:plankFloor
+piece:woodStair: looks like piece:door
+regrown: draws no particles
+roastBear: looks like roastBoar
+roastBoar: looks like roastHorse
+roastGoat: looks like roastVenison
+roastHorse: looks like roastBoar
+roastRat: looks like roastHorse
+roastVenison: looks like roastGoat
+rune:beam: looks like rune:wide
+rune:frost: looks like rune:nova
+rune:nova: looks like rune:frost
+rune:wide: looks like rune:beam
+seaSerpent: a piece floats free
+shopSign: blends into mud
+signpost: blends into mud
+sound answer: starts late
+sound beaten: makes no sound
+sound burntOut: starts late
+sound buzz: clicks
+sound buzz: drowned by the world
+sound call: clicks
+sound drip: makes no sound
+sound froze: makes no sound
+sound groan: a bare beep
+sound gull: clicks
+sound healed: a bare beep
+sound lap: drowned by the world
+sound owl: a bare beep
+sound regrown: a bare beep
+sound ridgeWind: drowned by the world
+sound rockfall: drowned by the world
+sound rumble: drowned by the world
+sound sandInsects: a bare beep
+sound settle: drowned by the world
+sound spellCast lightning: clicks
+spellPrepared: draws no particles
+strain: too small on screen
+sweepPort: blends into mud
+tanningRack: blends into mud
+venison: looks like goatMeat
+voice bat hurt: sounds like bogToad
+voice deer hurt: sounds like ibex
+voice fox hurt: sounds like deer
+voice ibex hurt: sounds like deer
+voice kilnHound hurt: sounds like boar
+voice seal hurt: sounds like bogToad
+voice shark attack: makes no sound
+voice shark death: makes no sound
+voice shark hurt: makes no sound
