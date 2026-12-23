@@ -3,7 +3,7 @@ import { TICK_RATE, type DamageKind, type Entity, type SimEvent, type SimState, 
 import { TILES } from '../content/tiles';
 import { handTaken } from '../content/picking';
 import { CONTENT, itemDef, rainAt, thingDef, spellFor } from '../content';
-import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, hashString, individual, jit, heldFast, lutePhrase, personVoice, pluck, rustle, rnd, runeMotif, speak, speciesVoice, step, strike, swing, twang } from './sfx';
+import { burstSpell, castSpell, creak, cry, effectBurst, crowded, fatigue, hashString, individual, jit, heldFast, lutePhrase, personVoice, pluck, rustle, rint, rnd, runeMotif, speak, speciesVoice, step, strike, swing, twang } from './sfx';
 
 import type { Struck, SwingOpts } from './sfx';
 import { clink } from './poseSounds';
@@ -209,8 +209,8 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'froze': {
-      const out = Math.random() < 0.15 ? a.at(ev.x + 0.5, ev.y + 0.5, 40) : null;
-      if (out) e.burst(out, t + rnd(0, 0.3), 0.04, 0.08, 'highpass', rnd(3000, 5000), { q: 2 });
+      const out = crowded(a, 'froze', t) ? null : a.at(ev.x + 0.5, ev.y + 0.5, 40);
+      if (out) for (let i = rint(1, 4); i > 0; i--) e.burst(out, t + (i - 1) * rnd(0.03, 0.12), 0.04, 0.08, 'highpass', rnd(3000, 5000), { q: 2 });
       break;
     }
     case 'strain': {
@@ -222,7 +222,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'thawed': {
-      const out = Math.random() < 0.2 ? a.at(ev.x + 0.5, ev.y + 0.5, 30) : null;
+      const out = crowded(a, 'thawed', t) ? null : a.at(ev.x + 0.5, ev.y + 0.5, 30);
       if (out) e.tone(out, 'sine', rnd(900, 1500), t, 0.08, 0.03, { to: rnd(500, 700) });
       break;
     }

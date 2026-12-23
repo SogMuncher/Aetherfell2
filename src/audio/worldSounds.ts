@@ -1,7 +1,7 @@
 // Sounds of things in the world: statuses, doors, throws, impacts, fire, water, jumps, pickups, chests, speech, thunder (split from gameAudio.ts)
 import type { SimEvent, SimState } from '../types';
 import { CONTENT, itemDef, thingDef, spellFor } from '../content';
-import { chew, creak, fatigue, gulp, gush, jit, murmur, quiver, talk, rnd, runeMotif, stable, statusOn, step, strike, swing } from './sfx';
+import { chew, creak, crowded, fatigue, gulp, gush, jit, murmur, quiver, talk, rint, rnd, runeMotif, stable, statusOn, step, strike, swing } from './sfx';
 
 import { clink } from './poseSounds';
 import { asGround, asItem, treadOn } from './struck';
@@ -90,12 +90,27 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       strike(e, out, t, { cls: CONTENT.materials[def.material]?.sound ?? 'wood', names: [def.material, ev.def], mass: def.body.mass }, { strength: 1, breaks: true });
       break;
     }
+    case 'drip': {
+      // Heard where it lands, when it lands: a plink with a bubble in it on water, a tick on hard ground, hardly a pat on soft.
+      const out = a.at(ev.x, ev.y, 26, ev.to + 0.1, 0.4);
+      if (!out || !a.tiles) break;
+      const at = t + Math.sqrt((2 * Math.max(0, ev.z - ev.to)) / 9.8);
+      const under = treadOn(state, a.tiles, ev.x, ev.y, ev.to);
+      const cls = under ? CONTENT.materials[under.material]?.sound : 'soft';
+      const pool = cls === 'water' || a.tiles.wet(ev.x, ev.y) > 0.5;
+      const big = rnd(0.7, 1.3);
+      e.burst(out, at, 0.012, 0.05 * big, 'bandpass', rnd(2200, 4200), { q: 2, attack: 0.001 });
+      if (pool) e.tone(out, 'sine', rnd(700, 1300) / big, at + 0.012, rnd(0.05, 0.09), 0.05 * big, { to: rnd(1700, 2700), attack: 0.002 });
+      else strike(e, out, at, asGround(under, a.matter, ev.x, ev.y, ev.to), { strength: 0.05, mass: 0.05 });
+      if (pool && Math.random() < 0.4) e.tone(out, 'sine', rnd(1300, 2100), at + rnd(0.09, 0.16), 0.03, 0.018, { to: rnd(2200, 3000), attack: 0.002 });
+      break;
+    }
     case 'burntOut': {
       // Embers settling: a last few pops and a soft collapse of ash.
-      const out = Math.random() < 0.5 ? a.at(ev.x + 0.5, ev.y + 0.5, 25) : null;
+      const out = crowded(a, 'burntOut', t) ? null : a.at(ev.x + 0.5, ev.y + 0.5, 25);
       if (!out) break;
-      for (let i = 1 + Math.floor(Math.random() * 3); i > 0; i--) e.burst(out, t + rnd(0, 0.4), 0.015, 0.05, 'highpass', rnd(2000, 4500), { q: 1 });
-      e.burst(out, t + rnd(0.1, 0.3), jit(0.4, 0.2), 0.04, 'lowpass', jit(400, 0.2), { to: 150, attack: 0.05 });
+      for (let i = rint(1, 3); i > 0; i--) e.burst(out, t + (i - 1) * rnd(0.08, 0.2), 0.015, 0.05, 'highpass', rnd(2000, 4500), { q: 1 });
+      e.burst(out, t + rnd(0.02, 0.08), jit(0.4, 0.2), 0.04, 'lowpass', jit(400, 0.2), { to: 150, attack: 0.05 });
       break;
     }
     case 'ignited': {
@@ -113,8 +128,9 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       const out = ev.vz > -1 ? null : a.at(ev.x, ev.y, 40, ev.z);
       if (!out) break;
       const size = ev.force;
-      e.burst(out, t, jit(0.3 + size * 0.4, 0.15), 0.14 + size * 0.15, 'bandpass', jit(900, 0.12) / (0.8 + size * 0.4), { q: 0.8, to: jit(250, 0.15) });
-      for (let i = 2 + Math.floor(Math.random() * (3 + size * 4)); i > 0; i--) e.tone(out, 'sine', rnd(600, 1400), t + rnd(0.05, 0.3 + size * 0.2), 0.06, 0.03, { to: rnd(1600, 2400) });
+      const small = Math.min(1, size / 0.12);
+      e.burst(out, t, jit(0.12 + small * 0.18 + size * 0.4, 0.15), 0.14 * small + size * 0.15, 'bandpass', jit(900, 0.12) / (0.8 + size * 0.4), { q: 0.8, to: jit(250, 0.15) });
+      for (let i = 2 + Math.floor(Math.random() * (3 + size * 4)); i > 0; i--) e.tone(out, 'sine', rnd(600, 1400), t + rnd(0.05, 0.3 + size * 0.2), 0.06, 0.03 * small, { to: rnd(1600, 2400) });
       break;
     }
     case 'consumed': {

@@ -211,6 +211,8 @@ function chain(e: AudioEngine, out: AudioNode, t: number): void {
 
 /** A horn blast: a reedy tone with its fifth, swelling in and breathing out. */
 function horn(e: AudioEngine, out: AudioNode, t: number, f: number, dur: number, level: number, body: number): void {
+  // The breath that drives it, blown past the lips from first to last.
+  e.burst(out, t, dur * 1.05, level * 0.7, 'bandpass', body * 1.6, { q: 0.7, to: body, attack: 0.09, hold: 0.7 });
   e.tone(out, 'sawtooth', f, t, dur, level, { from: f * 0.86, glide: 0.15, attack: 0.12, hold: 0.7, vibrato: 0.01, vibratoRate: 5, band: { freq: body, q: 1.2 } });
   e.tone(out, 'square', f * 1.5, t + 0.05, dur * 0.9, level * 0.3, { attack: 0.2, hold: 0.6, band: { freq: body * 1.4, q: 1.5 } });
 }

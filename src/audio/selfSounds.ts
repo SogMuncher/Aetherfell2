@@ -4,7 +4,7 @@ import { CONTENT } from '../content';
 import { lyingOf } from '../sim/rest';
 import type { AudioEngine } from './engine';
 import type { GameAudio } from './gameAudio';
-import { jit, rnd, runeMotif } from './sfx';
+import { jit, rint, rnd, runeMotif } from './sfx';
 
 /** The runes that heal: every healing sings their note, whatever brought it. */
 const HEALING = Object.entries(CONTENT.runes).filter(([, r]) => r.essence?.hit?.some((x) => x.type === 'heal')).map(([id]) => id);
@@ -49,6 +49,12 @@ const RUSH = { from: 5, full: 32, level: 0.24, tone: [320, 1700] as const, settl
 /** A heal is heard at most this often on one body (s), and this far off (m). */
 const HEAL = { gap: 1.2, far: 18 };
 
+/** Flesh closing: warmth breathing out under the healing's note, and small wet stitches in it. */
+function mend(e: AudioEngine, out: AudioNode, t: number, level: number): void {
+  e.burst(out, t, jit(0.8, 0.2), level, 'bandpass', jit(900, 0.2), { q: 0.6, to: jit(480, 0.2), attack: 0.12, hold: 0.3 });
+  for (let i = rint(3, 6); i > 0; i--) e.burst(out, t + rnd(0, 0.5), 0.03, level * rnd(0.3, 0.7), 'bandpass', rnd(1100, 2300), { q: 3, attack: 0.004 });
+}
+
 export class SelfSounds {
   private due = new Map<string, number>();
   private healed = new Map<number, number>();
@@ -64,6 +70,7 @@ export class SelfSounds {
       const out = o.id === localId ? e.sfx : a.at(o.pos.x, o.pos.y, HEAL.far, o.z, 0.5);
       if (!out) return;
       this.healed.set(o.id, e.now);
+      mend(e, out, e.now, 0.05 + 0.05 * Math.min(1, ev.amount / 20));
       runeMotif(e, out, e.now, CONTENT, HEALING, a.keyRoot, 0.012 + 0.018 * Math.min(1, ev.amount / 20));
     } else if (ev.type === 'regrown') {
       const o = state.entities.get(ev.entity);
@@ -72,6 +79,7 @@ export class SelfSounds {
       // Bone knitting under wet flesh, then the healing's own note.
       for (let i = 0; i < 7; i++) e.burst(out, e.now + i * jit(0.11, 0.3), 0.03, 0.05, 'bandpass', rnd(700, 1600), { q: 4, attack: 0.002 });
       e.burst(out, e.now, 0.9, 0.05, 'lowpass', 500, { q: 1, attack: 0.3, to: 900 });
+      mend(e, out, e.now + 0.6, 0.09);
       runeMotif(e, out, e.now + 0.7, CONTENT, HEALING, a.keyRoot, 0.03);
     } else if (ev.type === 'woken') {
       const o = state.entities.get(ev.entity);

@@ -36,6 +36,8 @@ export interface VoiceProfile {
   rough: number;
   /** Pulses per second for croaking bodies (0 = smooth). */
   pulse: number;
+  /** Its kind's manner of crying out: how many cries, where the pitch goes over one (× the start), how fast it wavers. */
+  manner: { cries: number; bend: number; waver: number };
   /** 0..1 nervous trembling. */
   tremble: number;
   wave: OscillatorType;
@@ -68,6 +70,7 @@ const GESTURES: Readonly<Record<Gesture, { base: number; drop: number; wave: Osc
   roar: { base: 150, drop: 0.6, wave: 'sawtooth', mouth: 4.5, length: 1.3, calls: 'night', chatty: 0.4, cry: -7 },
   rasp: { base: 260, drop: 0.5, wave: 'sawtooth', mouth: 3.6, length: 0.9, calls: 'night', chatty: 0.7, cry: 0 },
   click: { base: 1500, drop: 0.15, wave: 'sine', mouth: 1.4, length: 0.5, calls: 'night', chatty: 1, cry: -8 },
+  thrash: { base: 420, drop: 0.5, wave: 'sine', mouth: 1.8, length: 0.6, calls: 'never', chatty: 1, cry: 2 },
   squeal: { base: 700, drop: 1, wave: 'triangle', mouth: 1.5, length: 0.3, calls: 'never', chatty: 1, cry: -4.3 },
 };
 
@@ -87,9 +90,9 @@ export function speciesVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfi
 
 function buildVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfile | null {
   const brain = def.brain ? c.brains[def.brain] : undefined;
-  if (!def.voice && ((!brain && !def.actor) || def.actor?.swim)) return null;
+  if (!def.voice && !brain && !def.actor) return null;
   const temperament = attitude(brain, def.mind?.likes);
-  const gesture: Gesture = def.voice ?? (temperament === 'timid' ? 'bleat' : 'grunt');
+  const gesture: Gesture = def.voice ?? (def.actor?.swim ? 'thrash' : temperament === 'timid' ? 'bleat' : 'grunt');
   const seed = hashString(id);
 
   const { mass, height, radius } = def.body;
@@ -143,9 +146,9 @@ function buildVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfile | null
 
   // Each species gets its own accent: a stable nudge from its id.
   pitch *= 1 + stable(seed, 1) * 0.1;
-  const mouth = pitch * g.mouth * (1 + stable(seed, 2) * 0.15);
+  const mouth = pitch * g.mouth * (1 + stable(seed, 2) * 0.3);
   const length = g.length * Math.sqrt(size) * (1 + stable(seed, 3) * 0.2);
-  const pulse = squat > 1 ? (12 + 8 / size) * (1 + stable(seed, 4) * 0.15) : 0;
+  const pulse = squat > 1 && !isWild(gesture) ? (12 + 8 / size) * (1 + stable(seed, 4) * 0.15) : 0;
 
   return {
     gesture,
@@ -154,6 +157,7 @@ function buildVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfile | null
     breath: clamp(breath, 0, 1),
     rough: clamp(rough, 0, 1),
     pulse,
+    manner: { cries: 1 + Math.floor((stable(seed, 5) + 1) * 1.5), bend: 0.95 * 1.6 ** stable(seed, 6), waver: 9 * 1.8 ** stable(seed, 7) },
     tremble,
     wave,
     length,
@@ -184,6 +188,23 @@ export function individual(v: VoiceProfile, entityId: number): VoiceProfile {
   };
 }
 
+/** Struck: one to three short cries in the manner of its kind, so a deer is never taken for a goat; the later ones fainter. */
+function yelp(e: AudioEngine, out: AudioNode, t: number, v: VoiceProfile, p: number, lv: number, rough: number): void {
+  const { bend, waver } = v.manner;
+  // A croaker answers in croaks, drawn out and stuttering.
+  const croaks = v.pulse > 0;
+  const cries = croaks ? 2 : v.manner.cries;
+  let tt = t;
+  for (let i = 0; i < cries; i++) {
+    const f = p * rnd(1.25, 1.5) * (1 - i * 0.06);
+    const dur = (jit(clamp(v.length * 0.75, 0.14, 0.34), 0.15) / Math.sqrt(cries)) * (i ? 0.85 : 1.1) * (croaks ? 1.7 : 1);
+    const k = lv * 0.075 * 0.75 ** i;
+    e.tone(out, v.wave, f, tt, dur, k, { from: f * (bend > 1 ? 0.8 : 1.2), glide: dur * 0.15, to: f * bend, vibrato: 0.02 + v.tremble * 0.08, vibratoRate: waver, tremolo: v.pulse > 0 ? 0.85 : 0.15 + rough * 0.6, tremoloRate: v.pulse > 0 ? v.pulse * 1.4 : waver * 4, band: { freq: v.mouth * 1.15, q: 2, to: v.mouth * (bend > 1 ? 1.4 : 0.75) }, attack: 0.012 });
+    e.burst(out, tt, dur, k * (0.4 + v.breath * 1.4), 'bandpass', v.mouth * 1.5, { q: 1.3, to: v.mouth * bend, attack: 0.015 });
+    tt += dur + jit(0.05, 0.3);
+  }
+}
+
 /**
  * Performs one utterance. `heat` (0..1) is how worked up the moment is (a fight nearby): it makes
  * the throat rougher and the call louder.
@@ -196,6 +217,10 @@ export function speak(e: AudioEngine, out: AudioNode, t: number, v: VoiceProfile
     if (v.breath > 0.02) e.burst(out, t, dur, l * v.breath * 1.6, 'bandpass', from, { q: 1.4, to, attack: Math.min(0.08, dur * 0.2) });
   };
 
+  if (what === 'hurt' && (v.gesture === 'bleat' || v.gesture === 'grunt' || v.gesture === 'bark')) {
+    yelp(e, out, t, v, p, lv, rough);
+    return;
+  }
   if (isWild(v.gesture)) {
     wildCall(e, out, t, v, what, lv, rough);
     return;
