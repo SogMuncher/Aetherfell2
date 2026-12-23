@@ -1,5 +1,6 @@
 // Building pieces you hold and place: every recipe that lays a cell, paves, raises a kit or sets a thing down makes a piece item (`piece:<recipe>`) whose `places` names that recipe
 import type { ArtDef, ArtId, Content, ItemDef, ItemId, MaterialDef, RecipeDef, ThingDef, TileInfo } from '../types';
+import { pieceForm } from './pieceArt';
 import { tileCode } from './tiles';
 
 /** The item id of the piece a placing recipe makes. */
@@ -12,14 +13,6 @@ export const placesInWorld = (r: RecipeDef): boolean => !r.makes.item && !r.mend
 export function placedBy(c: Pick<Content, 'items' | 'recipes'>, id: ItemId | null | undefined): RecipeDef | undefined {
   const r = id ? c.items[id]?.places : undefined;
   return r ? c.recipes[r] : undefined;
-}
-
-/** The picture a piece is drawn as, by what it is made of: planks, logs, a stone slab, bricks of daub, a sheaf of thatch. */
-function formOf(tile: TileInfo | undefined): string {
-  if (!tile) return 'bundle';
-  if (tile.wall === 'logs') return 'log';
-  const byMaterial: Record<string, string> = { wood: 'planks', stone: 'slab', earth: 'brick', clay: 'brick', grass: 'sheaf', plant: 'sheaf' };
-  return byMaterial[tile.material] ?? 'slab';
 }
 
 type Tables = {
@@ -44,7 +37,7 @@ export function pieceItems(recipes: Readonly<Record<string, RecipeDef>>, t: Tabl
     const big = !!(r.makes.structure || r.makes.thing);
     // A thing is shown as itself, a building kit as a little model of it.
     const own = r.makes.structure ? 'house' : thing?.sprite && art[thing.sprite] ? `@${thing.sprite}` : 'bundle';
-    out[pieceOf(id)] = { name: r.name, category: 'material', weight: Math.round(weight * 10) / 10, value, tint, material, places: id, look: { form: big ? own : formOf(tile), ...(r.makes.structure ? { shell: 0xa88a50, glow: 0xf0c060, size: (r.level ?? 1) > 2 ? 1.3 : 1.05, features: (r.level ?? 1) > 2 ? ['chimney'] : [] } : big ? { size: 1.15 } : {}) } };
+    out[pieceOf(id)] = { name: r.name, category: 'material', weight: Math.round(weight * 10) / 10, value, tint, material, places: id, look: { form: big ? own : pieceForm(id), ...(r.makes.structure ? { shell: 0xa88a50, glow: 0xf0c060, size: (r.level ?? 1) > 2 ? 1.3 : 1.05, features: (r.level ?? 1) > 2 ? ['chimney'] : [] } : big ? { size: 1.15 } : {}) } };
   }
   return out;
 }

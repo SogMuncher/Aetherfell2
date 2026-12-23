@@ -99,6 +99,33 @@ export function stampCards(cards: readonly Solid[], source: CardSource, c: Canva
   }
 }
 
+/** Drops specks of a few pixels that hang loose of a living body: the tip of a tail or beak too thin for the picture to join up. */
+export function unspeck(px: Uint32Array, w: number, h: number): void {
+  const piece = new Int32Array(w * h);
+  const pieces: number[][] = [];
+  for (let s = 0; s < w * h; s++) {
+    if (px[s] === 0 || piece[s]) continue;
+    const found = [s];
+    piece[s] = pieces.length + 1;
+    for (let at = 0; at < found.length; at++) {
+      const o = found[at] ?? 0;
+      const i = o % w;
+      for (let dj = -w; dj <= w; dj += w) for (let di = -1; di <= 1; di++) {
+        const q = o + dj + di;
+        if (i + di < 0 || i + di >= w || q < 0 || q >= w * h || px[q] === 0 || piece[q]) continue;
+        piece[q] = pieces.length + 1;
+        found.push(q);
+      }
+    }
+    pieces.push(found);
+  }
+  const most = Math.max(0, ...pieces.map((p) => p.length));
+  for (const p of pieces) if (p.length < most && p.length <= Math.max(4, most * 0.035)) for (const o of p) px[o] = 0;
+}
+
+/** How much a thin part's side toward the light brightens (the darker it is, the more), and what is left of its far side. */
+const THIN = { lit: 0.6, far: 0.68 } as const;
+
 /** Darkens the silhouette edge and places where a near part overlaps a far one, for readability (only on parts with a middle). */
 export function outline(px: Uint32Array, depth: Float32Array, w: number, h: number, shade?: Uint8Array): void {
   const dark = new Uint8Array(w * h);
@@ -124,16 +151,32 @@ export function outline(px: Uint32Array, depth: Float32Array, w: number, h: numb
       dark[o] = edge;
     }
   }
+  const lit = new Uint8Array(w * h);
+  const tone = (o: number, k: number): void => {
+    const c = px[o] ?? 0;
+    px[o] = pack(Math.min(255, (c & 255) * k), Math.min(255, ((c >>> 8) & 255) * k), Math.min(255, ((c >>> 16) & 255) * k));
+    if (shade) shade[o] = Math.min(255, Math.round((shade[o] ?? 0) * k));
+  };
   // A part too thin to keep a lit middle (1-2 px: legs, poles, wicks) takes no rim, or it turns black.
   const inner = (q: number): boolean => px[q] !== 0 && dark[q] === 0;
   for (let o = 0; o < w * h; o++) {
     const e = dark[o] ?? 0;
     if (!e) continue;
     const i = o % w;
-    if (!((i > 0 && inner(o - 1)) || (i < w - 1 && inner(o + 1)) || (o >= w && inner(o - w)) || (o + w < w * h && inner(o + w)))) continue;
-    const c = px[o] ?? 0;
-    const k = e === 1 ? 0.62 : 0.75;
-    px[o] = pack((c & 255) * k, ((c >>> 8) & 255) * k, ((c >>> 16) & 255) * k);
-    if (shade) shade[o] = Math.round((shade[o] ?? 0) * k);
+    if (!((i > 0 && inner(o - 1)) || (i < w - 1 && inner(o + 1)) || (o >= w && inner(o - w)) || (o + w < w * h && inner(o + w)))) {
+      // Instead the side toward the light catches it and the far one falls dark, so it stands out from ground of its own colour.
+      if (e === 1) {
+        const [left, right, up, down] = [i > 0 && px[o - 1] !== 0, i < w - 1 && px[o + 1] !== 0, o >= w && px[o - w] !== 0, o + w < w * h && px[o + w] !== 0];
+        // A flat thing lying edge-on is all one lit strip: half as much, or it glares.
+        lit[o] = left && right && !up && !down ? 3 : !left || !up ? 1 : 2;
+      }
+      continue;
+    }
+    tone(o, e === 1 ? 0.62 : 0.75);
+  }
+  for (let o = 0; o < w * h; o++) {
+    if (!lit[o]) continue;
+    const bright = Math.max((px[o] ?? 0) & 255, ((px[o] ?? 0) >>> 8) & 255) / 255;
+    tone(o, lit[o] === 2 ? THIN.far : 1 + THIN.lit * (lit[o] === 3 ? 0.5 : 1) * (1 - bright));
   }
 }

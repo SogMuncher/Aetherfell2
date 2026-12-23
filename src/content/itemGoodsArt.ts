@@ -13,7 +13,7 @@ import type { ArtDef, ArtId, ArtPart } from '../types';
 const GOODS = { fill: ['@clay'], shell: ['@stone'], glass: ['#c8dce8'], cork: ['@plank'], clay: ['@clay'], wood: ['@haft'], rag: ['@rag'], glow: ['@aether'], flame: ['@ember'], bone: ['#e6dcc8'], strap: ['#3a2818'], twine: ['#8a6a44'], cord: ['#5a4430'], iron: ['@iron'], pitch: ['#3e3224'], char: ['#1e140c'] };
 
 function goods(parts: ArtPart[], tilt = 0, metres = 0.3): ArtDef {
-  return { metres, colors: GOODS, features: { sparkle: 0, low: 0, glow: 0, lit: 1, stroke1: 0.5, stroke2: 0.5, stroke3: 0.5, stroke4: 0.5, stroke5: 0.5 }, tilt, variants: 1, views: 1, parts };
+  return { metres, colors: GOODS, features: { sparkle: 0, low: 0, glow: 0, lit: 1, seared: 0 }, tilt, variants: 1, views: 1, parts };
 }
 
 /** Liquid seen through the front of the glass: full, or only the lower part when `low`. */
@@ -154,6 +154,7 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
     { shape: 'ball', at: [0.06, 0.32, 0], size: [0.25, 0.2, 0.18], color: 'fill', surface: 'skin' },
     { shape: 'drum', at: [-0.24, 0.34, 0], size: [0.03, 0.12, 0.03], color: 'bone', tilt: -80 },
     { shape: 'ball', at: [-0.37, 0.34, 0], size: [0.045, 0.04, 0.04], color: 'bone' },
+    ...[-0.08, 0.04, 0.16].map((x): ArtPart => ({ shape: 'box', at: [x, 0.33, 0.18], size: [0.016, 0.1, 0.012], tilt: 28, color: 'char', feature: 'seared' })),
   ], 0, 0.4),
   'item.pelt': goods([
     { shape: 'box', at: [0, 0.4, 0], size: [0.3, 0.24, 0.02], color: 'fill', surface: 'fur' },
@@ -185,13 +186,6 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
   ], 0, 0.35),
   'item.stone': goods([
     { shape: 'ball', at: [0, 0.32, 0], size: [0.28, 0.27, 0.1], color: 'shell', surface: 'stone' },
-    // A glyph of a few strokes, different on every stone (each stroke is a feature its seed rolls).
-    { shape: 'box', at: [0, 0.32, 0.09], size: [0.025, 0.13, 0.02], color: 'glow', surface: 'glow', feature: 'stroke1' },
-    { shape: 'box', at: [0, 0.32, 0.09], size: [0.12, 0.025, 0.02], color: 'glow', surface: 'glow', feature: 'stroke2' },
-    { shape: 'box', at: [0.02, 0.34, 0.095], size: [0.025, 0.11, 0.02], color: 'glow', surface: 'glow', roll: 40, feature: 'stroke3' },
-    { shape: 'box', at: [-0.02, 0.3, 0.095], size: [0.025, 0.11, 0.02], color: 'glow', surface: 'glow', roll: -40, feature: 'stroke4' },
-    { shape: 'box', at: [0.06, 0.24, 0.09], size: [0.06, 0.022, 0.02], color: 'glow', surface: 'glow', feature: 'stroke5' },
-    { shape: 'box', at: [-0.06, 0.4, 0.09], size: [0.022, 0.06, 0.02], color: 'glow', surface: 'glow', feature: '!stroke2' },
   ], 0, 0.12),
   'item.bundle': goods(
     [

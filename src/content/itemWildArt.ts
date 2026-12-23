@@ -2,9 +2,13 @@
 import type { ArtDef, ArtId, ArtPart } from '../types';
 
 /** Read like itemGoodsArt.ts: `fill` the item's tint, `glow` its look.glow (a flower's colour), `seam`/`trim` darker and lighter fill; the side axis (+) faces the viewer. */
-const WILD = { fill: ['@clay'], shell: ['@stone'], seam: ['#3a2a1c'], trim: ['#e8e0c8'], stem: ['#5a7a38'], leaf: ['#4e7a3a'], twine: ['#8a6a44'], glow: ['@aether'], shine: ['#ffffff'] };
-const wild = (parts: ArtPart[], tilt = 0, metres = 0.2): ArtDef => ({ metres, colors: WILD, features: { glow: 0, chimney: 0 }, tilt, variants: 1, views: 1, parts });
+const WILD = { fill: ['@clay'], shell: ['@stone'], seam: ['#3a2a1c'], trim: ['#e8e0c8'], stem: ['#5a7a38'], leaf: ['#4e7a3a'], twine: ['#8a6a44'], glow: ['@aether'], shine: ['#ffffff'], bone: ['#e6dcc8'], char: ['#2a1810'] };
+const wild = (parts: ArtPart[], tilt = 0, metres = 0.2): ArtDef => ({ metres, colors: WILD, features: { glow: 0, chimney: 0, seared: 0, tail: 0 }, tilt, variants: 1, views: 1, parts });
 const P = (shape: ArtPart['shape'], color: string, at: [number, number, number], size: [number, number, number], o: Partial<ArtPart> = {}): ArtPart => ({ shape, color, at, size, ...o });
+
+/** Black bars off the grate across a roasted cut, its middle at (x, y), `wide` across. */
+const sear = (x: number, y: number, wide: number, z: number): ArtPart[] =>
+  [-0.5, 0, 0.5].map((k): ArtPart => P('box', 'char', [x + k * wide, y, z], [0.016, wide * 0.55, 0.012], { tilt: 28, feature: 'seared' }));
 
 /** A curved, tapering thing: beads along an arc from a thick root to a point. */
 const curve = (n: number, from: number, step: number, r: number, thick: number, color: string): ArtPart[] =>
@@ -65,6 +69,43 @@ export const ITEM_WILD_ART: Record<ArtId, ArtDef> = {
     P('ball', 'seam', [0, 0.13, 0], [0.33, 0.09, 0.27], { shade: 0.1 }),
     ...[-0.15, 0, 0.15].map((x): ArtPart => P('ball', 'trim', [x, 0.37 - Math.abs(x) * 0.25, 0.16], [0.028, 0.075, 0.09], { tilt: 28 })),
   ], 0, 0.28),
+  // Cuts of meat, each beast its own: a small one whole, a chop on its bone, a bound joint, a side of ribs, a thick marbled steak.
+  'item.carcass': wild([
+    P('ball', 'fill', [0, 0.3, 0], [0.3, 0.13, 0.13], { surface: 'skin' }),
+    P('ball', 'fill', [0.3, 0.36, 0], [0.12, 0.09, 0.09], { surface: 'skin', shade: 0.08 }),
+    ...[[-0.24, 150], [-0.1, 170], [0.13, 190], [0.24, 205]].map(([x, t]): ArtPart => P('drum', 'fill', [(x ?? 0) * 1.12, 0.14, 0.05], [0.035, 0.11, 0.035], { tilt: t ?? 0, surface: 'skin', shade: 0.1 })),
+    P('drum', 'trim', [-0.44, 0.36, 0], [0.016, 0.2, 0.016], { tilt: -70, feature: 'tail' }),
+    P('drum', 'twine', [-0.02, 0.3, 0], [0.015, 0.14, 0.14], { tilt: 4 }),
+    ...sear(0, 0.31, 0.16, 0.13),
+  ], 0, 0.3),
+  'item.chop': wild([
+    P('ball', 'trim', [0.1, 0.3, -0.01], [0.24, 0.22, 0.06]),
+    P('ball', 'fill', [0.08, 0.3, 0.02], [0.2, 0.18, 0.06], { surface: 'skin' }),
+    P('drum', 'bone', [-0.24, 0.42, 0.02], [0.03, 0.2, 0.03], { tilt: -66 }),
+    P('ball', 'bone', [0.02, 0.34, 0.075], [0.045, 0.04, 0.02]),
+    ...sear(0.1, 0.27, 0.15, 0.08),
+  ], 0, 0.32),
+  'item.joint': wild([
+    P('drum', 'fill', [0, 0.32, 0], [0.21, 0.27, 0.19], { tilt: 90, surface: 'skin' }),
+    P('drum', 'trim', [0, 0.45, 0], [0.12, 0.26, 0.15], { tilt: 90 }),
+    ...[-0.16, 0, 0.16].map((x): ArtPart => P('drum', 'twine', [x, 0.33, 0], [0.225, 0.014, 0.205], { tilt: 90 })),
+    P('ball', 'bone', [0.28, 0.32, 0], [0.03, 0.06, 0.06]),
+    ...sear(0, 0.27, 0.2, 0.2),
+  ], 0, 0.42),
+  'item.ribs': wild([
+    P('box', 'fill', [0, 0.36, 0], [0.34, 0.2, 0.04], { surface: 'skin', tilt: 6 }),
+    P('box', 'trim', [0, 0.57, 0], [0.34, 0.03, 0.05], { tilt: 6 }),
+    ...[-0.28, -0.14, 0, 0.14, 0.28].map((x): ArtPart => P('drum', 'bone', [x, 0.28, 0.04], [0.024, 0.25, 0.022], { tilt: 6 })),
+    ...sear(0.07, 0.42, 0.2, 0.06),
+  ], 0, 0.5),
+  'item.steak': wild([
+    P('ball', 'trim', [0, 0.32, -0.02], [0.35, 0.26, 0.07]),
+    P('ball', 'fill', [0.02, 0.3, 0.02], [0.3, 0.21, 0.07], { surface: 'skin' }),
+    P('box', 'trim', [-0.08, 0.34, 0.09], [0.1, 0.012, 0.01], { tilt: 30 }),
+    P('box', 'trim', [0.1, 0.25, 0.09], [0.09, 0.012, 0.01], { tilt: -24 }),
+    P('box', 'trim', [0.12, 0.38, 0.09], [0.06, 0.01, 0.01], { tilt: 50 }),
+    ...sear(0.02, 0.29, 0.22, 0.09),
+  ], 0, 0.4),
   // A model of what the kit raises, on its roll of poles.
   'item.house': wild([
     P('drum', 'twine', [0, 0.06, 0.12], [0.03, 0.44, 0.03], { tilt: 90, surface: 'wood' }),

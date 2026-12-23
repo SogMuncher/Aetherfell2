@@ -73,7 +73,8 @@ function weighPlate(on: boolean, slab: boolean): ArtDef {
 export const UNDER_PROPS: Record<ArtId, ArtDef> = {
   lever: lever(false),
   leverOn: lever(true),
-  looseStone: { ppm: 22, variants: 3, colors: { stone: ['@stone'] }, parts: [{ shape: 'box', align: true, size: [0.24, 0.16, 0.06], color: 'stone', surface: 'stone' }] },
+  // Mortar crumbled away all round it: the dark gap and the pale chipped lip give it away to whoever looks.
+  looseStone: { ppm: 22, variants: 3, colors: { stone: ['@stone'], gap: ['#1c1814'], lip: ['#c8c0b0'] }, parts: [{ shape: 'box', align: true, size: [0.29, 0.2, 0.02], color: 'gap' }, { shape: 'box', align: true, raise: 0.04, size: [0.23, 0.15, 0.06], color: 'stone', surface: 'stone' }, { shape: 'box', align: true, raise: 0.33, size: [0.2, 0.02, 0.062], color: 'lip', surface: 'stone' }] },
   looseStoneOn: { ppm: 22, variants: 3, colors: { stone: ['@stone'] }, parts: [{ shape: 'box', align: true, size: [0.24, 0.16, 0.02], color: 'stone', surface: 'stone' }] },
   plateWorn: weighPlate(false, false),
   plateWornOn: weighPlate(true, false),

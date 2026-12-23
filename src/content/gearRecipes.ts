@@ -36,9 +36,10 @@ export function recipeNotes(recipes: Readonly<Record<string, RecipeDef>>, t: Gea
     const id = r.lore ?? rid;
     if (r.discover !== false || out[`notes:${id}`]) continue;
     // Each sheet its own shade of parchment, so no two notes look alike.
-    let h = 7;
+    let h = 11;
     for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) >>> 0;
-    const tint = ((196 + (h & 47)) << 16) | ((168 + ((h >> 6) & 47)) << 8) | (112 + ((h >> 12) & 63));
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+    const tint = ((180 + (h & 63)) << 16) | ((150 + ((h >>> 6) & 63)) << 8) | (90 + ((h >>> 12) & 127));
     out[`notes:${id}`] = { name: `Notes on ${r.lore ? `${t.materials[r.lore]?.name ?? r.lore} gear` : r.name.toLowerCase()}`, category: 'material', weight: 0.1, value: 10 + 15 * (r.level ?? 1), tint, recipe: rid, look: { form: 'scroll', fill: tint } };
   }
   return out;

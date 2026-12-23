@@ -66,5 +66,5 @@ export function roomFor(asm: PaintArgs['asm'], pose: Pose): Room {
 export function paintArt(p: PaintArgs): { sprite: Sprite; room: Room } {
   const room = p.room ?? roomFor(p.asm, p.pose);
   const solids = poseSolids(p.asm, p.pose, p.frame, p.air, p.twist);
-  return { room, sprite: paintSolids(solids, p.asm.ppm, p.psi, p.hand, room.radius, room.top, (id) => p.cards[id], p.lean, p.scene) };
+  return { room, sprite: paintSolids(solids, p.asm.ppm, p.psi, p.hand, room.radius, room.top, (id) => p.cards[id], p.lean, p.scene, !!p.asm.def.gait) };
 }

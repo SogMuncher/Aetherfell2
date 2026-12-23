@@ -11,7 +11,7 @@ import { JOURNEYS } from './journeys';
 import { PLACE_EVENTS } from './places';
 import { QUESTS } from './quests';
 import { GUILDS } from './guilds';
-import type { Content } from '../types';
+import type { ArtDef, Content } from '../types';
 import { EFFECTS } from './effects';
 import { PARTICLES } from './particles';
 import { FORMS } from './forms';
@@ -67,6 +67,8 @@ import { RECIPES } from './recipes';
 import { TRAVEL_RECIPES } from './recipesTravel';
 import { CRAFT_GROUPS } from './craftGroups';
 import { gearRecipes, recipeNotes } from './gearRecipes';
+import { pieceArt } from './pieceArt';
+import { runeArt } from './runeArt';
 import { pieceItems } from './pieces';
 import { TILES, TILE_IDS } from './tiles';
 import { VIEWMODEL } from './viewmodel';
@@ -165,7 +167,7 @@ export const CONTENT: Content = {
   making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...WILD_LOOKS, ...FAR_LOOKS, ...FORMS, ...FAR_FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...BELL_ART, ...BOAT_PROPS, ...FISH_ART, ...SEA_ART, ...UNDER_PROPS, ...WONDER_ART, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...ITEM_WILD_ART, ...MADE_ART, ...STATION_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FAR_LOOKS, ...FORMS, ...FAR_FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...BELL_ART, ...BOAT_PROPS, ...FISH_ART, ...SEA_ART, ...UNDER_PROPS, ...WONDER_ART, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...ITEM_WILD_ART, ...MADE_ART, ...STATION_ART, ...pieceArt(ALL_RECIPES, TILES), ...runeArt(RUNES, ITEM_GOODS_ART['item.stone'] as ArtDef) },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,
