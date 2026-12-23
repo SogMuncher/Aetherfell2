@@ -32,7 +32,7 @@ export const TALK: TalkDef = {
     coin: ['Coin. Always coin.', 'Work that pays, if you hear of any.', 'My purse is lighter than my worries.'],
     roam: ['To get out of here for a while.', 'The road calls me, it does.', 'A change of scene.'],
   },
-  content: ['I want for nothing just now.', 'I am well enough, thank you.', 'Nothing, really. A quiet life.'],
+  content: ['I want for nothing just now.', 'I am well enough, thank you.', 'Nothing, really. A quiet life.', 'Not a thing. Fed, warm and in one piece.', 'I cannot complain.', 'I have all I need for today.', 'No troubles worth the breath.'],
   opinion: {
     good: ['{name}? A good soul. I would trust them with my life.', 'I think the world of {name}.', '{name} is a friend. Always has been.'],
     fair: ['{name}? Never had much to do with them.', 'Fair enough sort, {name}.', '{name}... keeps to themselves.'],
@@ -68,6 +68,7 @@ export const TALK: TalkDef = {
   me: 'You are talking to them.',
   dist: [[6, 'just over there'], [20, 'a stone’s throw away'], [60, 'a short walk'], [200, 'a fair walk'], [800, 'a long walk'], [1500, 'half a day’s travel'], [3200, 'a day’s travel'], [6500, 'two or three days’ travel'], [Infinity, 'many days’ travel']],
   at: { home: 'at home', square: 'about the square', edge: 'out past the houses', building: 'at the {what}' },
+  tunes: { ask: 'Sing of what I did here. ({fee} silver)', round: 'Stand the room a round of tunes. ({fee} silver)', sung: 'Oh, that is a good one. {name} of {place}! They will be humming it three towns from here.', stood: 'You heard our friend! This one is on them!', broke: 'We play for {fee} silver, friend. Come back when you have it.', over: 'The show is over, friend. Catch us in the next town.', thanks: ['Good on you, {name}!', 'Here is to {name}!', 'Now that is how you treat a room.', 'Play on!'] },
   scroll: { title: 'where to?', ask: 'The page holds every road you have walked. It will take you one way, once.', place: '{name}, {dist} to the {dir}', more: 'Places farther off...', again: 'Back to the first page.', no: 'Roll it up.', none: 'You have discovered no place for the scroll to take you.', wait: 'Wait for {who}: the whole party must stand near to leave this realm together.', reads: 'You read the way to {place}. Friends who stay close go with you.', friend: '{name} is reading the way to {place}. Stand close to go along.' },
   refuseBelow: -0.25,
   refuse: ['Find it yourself.', 'I have nothing to say to your sort.', 'Ask someone else.', 'Do I look like a signpost?', 'Not for you, I will not.'],
@@ -174,7 +175,7 @@ export const TALK: TalkDef = {
     thanks: ['That is ours! You brought it back?', 'We thought we had seen the last of that. Thank you.', 'Back where it belongs. We will not forget this.'],
     missing: 'They got away with {taken}. Bring any of it back to our store and we would not forget it.',
     sow: ['There. It will come up again.', 'Seed in, and pray for rain.', 'Burnt or not, the ground still gives.'],
-    perform: ['Gather round, good people!', 'A song for the square!', 'Another! You know this one!', 'A coin for the players, if it pleased you!', 'Clap along now!'],
+    perform: ['Gather round, good people!', 'A song for the house!', 'Another! You know this one!', 'A coin for the players, if it pleased you!', 'Clap along now!'],
     cheer: ['Bravo!', 'Again, again!', 'Ha! I know this one.', 'Now that is music.', 'Play the one about the miller!'],
   },
   law: {

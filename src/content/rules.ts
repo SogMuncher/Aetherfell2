@@ -200,7 +200,7 @@ export const RULES: RulesDef = {
   conduct: { shock: { reach: 4, keep: 0.6, jumps: 3, look: 'lightning' } },
   pace: { swim: 0.5, guard: 0.5, over: 0.55, held: 0.25, athletics: 0.03, crouch: 0.45, channel: 0.6, draw: 0.8 },
   senses: {
-    loud: { hit: 28, impact: 18, strike: 20, swing: 16, thunder: 40, spellBurst: 30, spellCast: 16, growl: 22, death: 24, trapSprung: 20, switched: 14, shatter: 22, ignited: 16, tileBroken: 16, propBroken: 18, footstep: 6, runeLinked: 7 },
+    loud: { hit: 28, impact: 18, strike: 20, swing: 16, thunder: 40, spellBurst: 30, spellCast: 16, growl: 22, death: 24, trapSprung: 20, switched: 14, shatter: 22, ignited: 16, tileBroken: 16, propBroken: 18, footstep: 6, runeLinked: 7, tune: 20 },
     step: { pace: 4, worn: 0.025, most: 18, ground: { stone: 1.3, wood: 1.25, metal: 1.4, water: 1.3, soft: 0.6, sand: 0.7, snow: 0.5, ice: 1.1, glass: 1.3 }, crouch: 0.5 },
     crouch: 0.5,
     lightReach: 12,
@@ -246,6 +246,7 @@ export const RULES: RulesDef = {
     bury: { dig: 200, grave: 'grave', out: 5, row: 6, gap: 1.8, most: 8, on: ['grass', 'brush', 'snow', 'sand', 'mud', 'sedge', 'peat', 'ash', 'caveFloor'] },
     loose: 7, missing: 8, mend: { per: 2, work: 100, most: 120, cost: { wood: 'plank', ironWood: 'plank', grass: 'plank', stone: 'roughStone', clay: 'brick', earth: 'grain' } },
   },
+  tunes: { phrase: 40, reach: 9, gives: 'heartened', each: 120, most: 6000, company: 0.01, coin: 0.02, charm: 0.1, keep: 10, crowd: 6, xp: 0.05, round: 5, song: 15, warms: 0.08, sung: 'sung' },
   groups: {
     every: 20,
     spare: 0.5,
@@ -253,7 +254,7 @@ export const RULES: RulesDef = {
     ways: { sky: { show: 300, fold: 420, most: 10, call: 260, talk: 3000, board: 0 }, ground: { show: 170, fold: 200, most: 12, call: 60, talk: 1500, board: 25 }, sea: { show: 300, fold: 420, most: 8, call: 170, talk: 3000, board: 25 } },
     bodies: 90,
     raid: { reach: 900, near: 350 },
-    show: { every: 40, reach: 45, ring: [3.5, 6.5], safe: 0.4 },
+    show: { every: 40, reach: 45, ring: [2.2, 6.6], safe: 0.4, parts: ['afternoon', 'evening'] },
     ship: { pace: 0.8, near: 30, recall: 90, clouds: [330, 470] },
     adrift: { most: 6, days: 4, show: 220, planks: 5, rags: 0.4, flood: [0.35, 0.6], kept: 0.6, left: 0.15, signs: { sea: ['rope'], seaSerpent: ['serpentTooth'], foes: ['arrow', 'arrow', 'torchStub'] }, keepsIn: 0.45, peril: 5 },
     // Visitors come to trade: sellers within `reach` of where they come in; one offer or ask each `every` ticks, standing within `near`.

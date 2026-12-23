@@ -97,4 +97,11 @@ export const ABOARD_POSTURES: Readonly<Record<string, PostureDef>> = {
     roles: { arm: [[-30, 0, -6]], fore: [[-40, 0, 0]], off: [[-125, 0, -30]], offFore: [[-140, 0, 0]], head: [[-6, -18, 0], [-6, 0, 0], [-6, 18, 0], [-6, 0, 0]] },
     tilt: [3],
   }),
+  // A lute across the chest: the right hand strums, the left walks the neck, the head going with it.
+  play: row('play', {
+    frames: 4,
+    pace: 6,
+    roles: { arm: [[-34, 0, 14], [-28, 0, 16], [-34, 0, 14], [-40, 0, 12]], fore: [[-88, 0, 30], [-80, 0, 30], [-88, 0, 30], [-96, 0, 30]], off: [[-46, 0, -10], [-50, 0, -10], [-46, 0, -10], [-42, 0, -10]], offFore: [[-84, 0, 0], [-90, 0, 0], [-84, 0, 0], [-78, 0, 0]], head: [[6, 8, 0], [9, 4, 0], [6, 0, 0], [3, 4, 0]], torso: [[2, 3, 0], [3, 0, 0], [2, -3, 0], [3, 0, 0]] },
+    tilt: [2],
+  }),
 };

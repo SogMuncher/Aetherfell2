@@ -1,5 +1,6 @@
 // Travelling groups as data: every kind (sky companies, raider bands, caravans…), the journeys their needs send them on, and each group's record (a unit by the clock far off, real near a traveller)
 import type { ItemId, SiteId, ThingId } from './defs/ids';
+import type { DayPart } from './defs/social';
 import type { ItemStack } from './items';
 import type { Vec2 } from './math';
 import type { Entity } from './entities';
@@ -111,6 +112,8 @@ export interface GroupDef {
   member: ThingId;
   /** A written thing (with `writes`) one of them carries, marked with the group's id. */
   writ?: ItemId;
+  /** What each of them carries to work with (players' instruments). */
+  carries?: ItemId;
   /** What the first of them carries to light the road by night. */
   light?: ItemId;
   /** Counted by heads, [low, high] (a raid or a fight thins them); absent: a ship's company, one per post, lost whole. */
@@ -187,6 +190,8 @@ export interface Group {
   seen?: boolean;
   /** Word it carries: bad deeds (row, by whom, of whom) heard of at its last stop, told at the next. */
   word?: { what: string; by: string; of: number }[];
+  /** The traveller its players sing of, in every town they come to. */
+  song?: string;
   /** The goods it carries now (its journey's `cargo`; up close, in its people's bags). */
   cargo?: ItemStack[];
   /** Travellers who paid to come along (players' keys), each to a place (location id). */
@@ -250,8 +255,8 @@ export interface GroupRules {
   bodies: number;
   /** A place raid near a traveller comes from a raider group within `reach` of it; one bound for a place with a traveller within `near` leaves it to the live raid. */
   raid: { reach: number; near: number };
-  /** Shows: ticks between looks, how far folk come from, the ring they stand in round the players (m), how safe the place must feel for folk to come out. */
-  show: { every: number; reach: number; ring: readonly [number, number]; safe: number };
+  /** Shows, in the tavern at these `parts` of the day: ticks between looks, how far folk come from, the ring they stand in round the players (m), how safe the place must feel for folk to come out. */
+  show: { every: number; reach: number; ring: readonly [number, number]; safe: number; parts: readonly DayPart[] };
   /** Ships: their share of full speed far off, how near is there, seconds a ship waits for its crew ashore, cloud cruising heights. */
   ship: { pace: number; near: number; recall: number; clouds: readonly [number, number] };
   /**

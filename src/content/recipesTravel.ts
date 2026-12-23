@@ -13,6 +13,7 @@ export const TRAVEL_RECIPES: Record<string, RecipeDef> = {
     level: 3,
     seconds: 600,
   },
+  lute: { name: 'Lute', takes: [{ item: 'plank', count: 3 }, { tag: 'fibre', count: 4 }], makes: { item: 'lute' }, at: 'bench', skill: 'craft', level: 2, seconds: 20 },
   // Boats are built whole at a bench and let down on the water you stand by: too heavy to carry far, so cart her to the shore or build there.
   rowboat: { name: 'Rowboat', takes: [{ item: 'plank', count: 12 }, { item: 'rope', count: 1 }], makes: { thing: 'rowboat' }, at: 'bench', skill: 'craft', level: 1, seconds: 90 },
   smack: { name: 'Fishing smack', takes: [{ item: 'plank', count: 30 }, { tag: 'cloth', count: 10 }, { item: 'rope', count: 3 }, { item: 'ironBar', count: 2 }], makes: { thing: 'smack' }, at: 'bench', skill: 'craft', level: 2, seconds: 240 },

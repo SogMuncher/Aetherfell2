@@ -12,6 +12,7 @@ import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
 import { guildOptions, joinGuild } from './guildTalk';
 import { groupOf, passageChoice, passageOptions, travellerGreeting } from './passage';
+import { tuneChoice, tuneOptions } from './tunes';
 import { pickPlace } from '../wayfaring';
 import { rankGreeting } from '../guilds';
 import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
@@ -146,7 +147,7 @@ function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
 
 function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[] {
   const ask = ctx.content.talk.ask;
-  if (!npc.npc) return [...(pl ? passageOptions(ctx, npc, pl) : []), { label: ask.farewell, action: 'farewell' }];
+  if (!npc.npc) return [...(pl ? [...passageOptions(ctx, npc, pl), ...tuneOptions(ctx, npc, pl)] : []), { label: ask.farewell, action: 'farewell' }];
   const opts: DialogueOption[] = [{ label: ask.where, action: 'where' }, { label: ask.about, action: 'about' }];
   if (isYoung(npc)) return [...opts, { label: ask.farewell, action: 'farewell' }];
   opts.push(...questOptions(ctx, npc, pl));
@@ -252,6 +253,10 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       break;
     case 'passage':
       text = passageChoice(ctx, npc, pl) || text;
+      break;
+    case 'round':
+    case 'song':
+      text = tuneChoice(ctx, npc, pl, opt.action);
       break;
     case 'payFine':
       text = payFine(ctx, npc, pl);

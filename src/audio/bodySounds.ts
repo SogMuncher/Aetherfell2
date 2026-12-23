@@ -1,9 +1,9 @@
 // Sounds of bodies and blows: steps, swings, strikes, hits, deaths, voices, spells, traps, frost, breakage, gear (split from gameAudio.ts)
-import type { DamageKind, SimEvent, SimState } from '../types';
+import { TICK_RATE, type DamageKind, type SimEvent, type SimState } from '../types';
 import { TILES } from '../content/tiles';
 import { CONTENT, itemDef, rainAt, thingDef, spellFor } from '../content';
 import { groundTile } from '../content/matterStates';
-import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, individual, jit, personVoice, rnd, runeMotif, speak, speciesVoice, step, strike, swing, twang, underfoot } from './sfx';
+import { burstSpell, castSpell, creak, cry, effectBurst, fatigue, individual, jit, lutePhrase, personVoice, rnd, runeMotif, speak, speciesVoice, step, strike, swing, twang, underfoot } from './sfx';
 
 import type { GameAudio } from './gameAudio';
 
@@ -46,6 +46,12 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
     case 'loose': {
       const out = a.at(ev.x, ev.y, 40, ev.z);
       if (out) twang(e, out, t, ev.power, ev.ammo, ev.entity === localId ? 0.09 : 0.07);
+      break;
+    }
+    case 'tune': {
+      const out = a.at(ev.x, ev.y, 34, ev.z);
+      const secs = CONTENT.rules.tunes.phrase / TICK_RATE;
+      if (out) lutePhrase(e, out, t, a.keyRoot, Math.floor(state.tick / CONTENT.rules.tunes.phrase), ev.entity, secs, ev.entity === localId ? 0.06 : 0.075);
       break;
     }
     case 'runeLinked': {

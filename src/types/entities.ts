@@ -110,6 +110,8 @@ export interface ActorData {
   wantUse?: ItemId | null;
   /** An item with a `channel` being read or worked: used when `t` reaches it, lost if hurt (`hp` at the start). */
   using?: { item: ItemId; t: number; hp: number; /** The place picked for it to lead to (ItemDef `picks`). */ to?: { realm: string; x: number; y: number } };
+  /** Playing the instrument in its hand (ItemDef `plays`; sim/social/tunes.ts). */
+  playing?: true;
   /** The big thing (crate, pot, barrel) carried in both hands, if any. Players and creatures alike. */
   holding: number | null;
   /** The cart (entity id) hitched behind, if any. */

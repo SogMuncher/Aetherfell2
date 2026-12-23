@@ -55,16 +55,18 @@ if (v && farmer?.npc) {
   let sickle = false;
   let swung = false;
   let picked = false;
+  let reaped = reaped0;
   let carried = false;
   for (let i = 0; i < 20 * 600 && !(carried && countItem(st?.stored ?? [], 'grain') > g0); i++) {
     sim.state.weather.time = 0.3;
     run(sim, 1);
     sickle ||= farmer.actor?.weapon === 'sickle';
     swung ||= sickle && !!farmer.actor?.swing;
+    // (Counted at its most: they sow the first rows again while still reaping.)
+    if (i % 20 === 0) reaped = Math.max(reaped, crops.filter((p) => at(p.x, p.y) === tileCode('reaped')).length);
     picked ||= countItem(farmer.actor?.inventory ?? [], 'grain') > 0;
     carried ||= farmer.ai?.chore?.job === 'haul' && farmer.actor?.weapon === 'grain';
   }
-  const reaped = crops.filter((p) => at(p.x, p.y) === tileCode('reaped')).length;
   check('the farmer takes the sickle in hand and swings it at the wheat', sickle && swung);
   check('reaped wheat leaves bare earth, and the farmer picks up the grain', reaped > reaped0 && picked, `${reaped0} -> ${reaped} reaped`);
   check('the farmer carries a sheaf in hand to the store and puts the grain in', carried && countItem(st?.stored ?? [], 'grain') > g0, `carried ${carried}, store grain ${g0} -> ${countItem(st?.stored ?? [], 'grain')}`);

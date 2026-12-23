@@ -53,6 +53,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { id: 'bread', count: 6 },
       { id: 'antidote', count: 2 },
       { id: 'frostFlask', count: 1 },
+      { id: 'lute', count: 1 },
     ],
     trade: { favours: ['material', 'food', 'throwable'] },
   },

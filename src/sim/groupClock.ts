@@ -167,6 +167,7 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
   if (j.note && loc && !(j.raid && !far)) state.queues.places.push({ place: loc.id, what: j.note, by: g.name, band: g.id, ...(g.size !== undefined && def ? { foe: def.member, n: g.size } : {}), ...(goods ? { goods } : {}), ...(far ? {} : { byHand: true as const }), ...(def?.lone ? traceOf(ctx, g) : {}) });
   if (j.asks && loc) askAround(ctx, g, loc);
   if (j.word && loc) passWord(ctx, g, loc.id);
+  if (j.show && g.song && loc) state.queues.places.push({ place: loc.id, what: content.rules.tunes.sung, by: g.song });
 }
 
 /** A group that carries word tells a place the bad deeds it heard of at its last stop, and takes this place's fresh ones on (rules.law). */

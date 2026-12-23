@@ -117,5 +117,17 @@ for (let t = 0; t < long; t++) {
 }
 check('read below, it brings you both up into the town', s.realm !== 'underworld' && off(me, square) < 25 && off(friend, me.pos) < 6, `${s.realm} ${off(me, square).toFixed(0)}`);
 
+// A party that may part (each realm on its own machine): the reader goes up, a friend far off plays on below.
+s.queues.travel.push({ to: 'underworld', x: r.cx, y: r.cy, by: me.id });
+run(sim, 4);
+sim.crossing = () => 'out';
+addItem(bagOf(me), ID, 1);
+stand(friend, me.pos.x + 40, me.pos.y, me.z);
+run(sim, 1, () => ({ useItem: ID }));
+pick(town.name);
+run(sim, long);
+const [gone] = sim.takeDepartures();
+check('a party that may part: only the reader leaves for the town', !!gone && Object.keys(gone.players).join() === 'local' && Math.hypot(gone.ticket.x - square.x, gone.ticket.y - square.y) < 1 && s.players['friend'] === friend.id, JSON.stringify(gone?.ticket));
+
 console.log(failures() === 0 ? 'scrollSmoke: all passed' : `scrollSmoke: ${failures()} failed`);
 if (failures() > 0) throw new Error('scroll checks failed');

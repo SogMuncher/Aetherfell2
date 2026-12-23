@@ -16,7 +16,7 @@ import { type Senses, go, goVia } from './senses';
  *   there; sow is the same for a burnt or reaped field with seed grain in hand (the ground it puts back grows on by itself);
  * - gather: stolen goods lying about after a raid are picked up at `from` and carried back to the store;
  * - perform: a travelling player plays where they stand, turning to the crowd, now and then calling out;
- * - watch: stands in the ring round a show (rules.groups.show.ring, each at their own spot), facing it, and cheers once.
+ * - watch: stands at their own spot in the room round a show (sim/stage.ts), facing it, and cheers once.
  * A fight comes first (hurt, or a foe close by); the job is dropped at `until` whatever came of it.
  */
 export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): boolean {
@@ -125,19 +125,13 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   return go(s, 'idle', null);
 }
 
-/** Playing to a crowd, or watching one: to the spot (a watcher to their place in the ring), then facing the show. */
+/** Playing to a crowd, or watching one: to their own spot in the room, then facing the show. */
 function show(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
   const { me, ctx } = s;
-  const R = ctx.content.rules.groups.show;
   const W = ctx.content.talk.after;
-  const a = (me.id * 2.39996) % (Math.PI * 2);
-  const r = R.ring[0] + ((me.id * 7) % 10) / 10 * (R.ring[1] - R.ring[0]);
-  const to = t.job === 'watch' ? { x: t.x + Math.cos(a) * r, y: t.y + Math.sin(a) * r } : { x: t.x, y: t.y };
-  const d = Math.hypot(to.x - me.pos.x, to.y - me.pos.y);
-  if (d > (t.job === 'watch' ? 1.2 : 3)) return goVia(s, 'goto', to);
+  if (Math.hypot(t.x - me.pos.x, t.y - me.pos.y) > 1.2) return goVia(s, 'goto', { x: t.x, y: t.y }, t.z);
   // Performers turn among the crowd; watchers face the players.
-  const face = t.job === 'watch' ? Math.atan2(t.y - me.pos.y, t.x - me.pos.x) : Math.atan2(Math.sin(ctx.state.tick / 30 + me.id), Math.cos(ctx.state.tick / 30 + me.id));
-  me.angle = face;
+  me.angle = t.job === 'watch' && t.gx !== undefined && t.gy !== undefined ? Math.atan2(t.gy - me.pos.y, t.gx - me.pos.x) : (ctx.state.tick / 60 + me.id) % (Math.PI * 2);
   const lines = t.job === 'watch' ? W.cheer : W.perform;
   if (t.job === 'perform' ? ctx.state.tick % 400 === me.id % 400 : !t.said) {
     t.said = true;

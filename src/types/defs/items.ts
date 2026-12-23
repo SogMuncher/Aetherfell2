@@ -126,6 +126,8 @@ export interface ItemDef {
   calls?: ThingId;
   /** What it works as when gathering or making (an axe 'chop', a pick 'quarry', a knife 'cut', a shovel 'dig'). */
   tool?: string;
+  /** An instrument: held, the attack button strikes up a tune and ends it. */
+  plays?: true;
   /** A fishing rod: held, the attack button casts, strikes and hauls. */
   rod?: RodDef;
   /** Families it counts for in recipes ('hide', 'meat'). */

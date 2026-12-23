@@ -54,7 +54,9 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   caravanTrade: { coin: 25, safety: 0.03, told: '{by} came in {when} with carts of goods.' },
   caravanLost: { safety: -0.08, told: '{by} never got here {when}. Raiders on the road, folk say.' },
   hungry: { safety: -0.05, told: 'The larder ran dry {when}. We are on short rations.' },
-  show: { safety: 0.05, told: '{by} played the square {when}. Folk still hum the tunes.' },
+  show: { safety: 0.05, told: '{by} played for us {when}. Folk still hum the tunes.' },
+  /** Players sang of a traveller's deed, here or somewhere up the road. */
+  sung: { standing: 0.08, told: 'The players sang of {by} {when}. Someone worth knowing, by the sound of it.' },
   caravanTaken: { safety: -0.05, told: '{by} fell on a caravan out on the road {when}. Nobody is safe out there.' },
   seenHere: { sees: true },
   /** Someone with a score came through (sim/rivals.ts): {look} how they looked, {whom} the traveller it is about. */

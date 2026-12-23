@@ -244,6 +244,8 @@ export interface RulesDef {
   life: LifeRules;
   /** Travellers' hunger, tiredness and cold (off unless the world's switch is on). */
   travel: TravelRules;
+  /** Music played for real (sim/social/tunes.ts): ticks a phrase lasts, how far it is listened to (m), the status it `gives` (`each` ticks a phrase up to `most`), company eased, chance a listener tosses a coin (more by `charm` a charisma level, never their last `keep`), folk who stop for a traveller's tune and what it teaches a head, prices of a `round` and a `song`, how the round `warms` the room, and the place row a song leaves. */
+  tunes: { phrase: number; reach: number; gives: string; each: number; most: number; company: number; coin: number; charm: number; keep: number; crowd: number; xp: number; round: number; song: number; warms: number; sung: string };
   groups: GroupRules;
   places: PlaceRules;
   family: FamilyRules;

@@ -1,5 +1,5 @@
 // EVENT QUESTS: a raid, a dry larder and a lost errand each become a quest a place puts to travellers (rows of content/quests.ts with `on`); rout, bring food and find work; old ones go.
-import { goodsOf, purseOf } from '../src/sim/stores';
+import { goodsOf, purseOf, storesOf } from '../src/sim/stores';
 import { check, failures, find, run, visit, world } from './siteKit';
 import { CONTENT, thingDef, ticksPerHour } from '../src/content';
 import { questOptions, takeQuest, turnInQuest } from '../src/sim/social/questTalk';
@@ -34,6 +34,11 @@ if (v) {
   const open = () => sim.state.quests.find((q) => q.id === b()?.quests?.[(b()?.quests?.length ?? 0) - 1]?.id);
   const giverOf = (): Entity | undefined => [...sim.state.entities.values()].find((e) => e.npc?.locationId === id && e.npc.name === open()?.giverName && !e.dead);
   check('no event quest before anything happens', !sim.state.quests.some((q) => q.targetLocation === id && q.job && CONTENT.quests[q.job]?.on));
+  // No standing jobs meanwhile: one could tie up the only guard who would ask.
+  const book = b();
+  sim.state.quests = sim.state.quests.filter((q) => !book?.quests?.some((o) => o.id === q.id));
+  delete book?.quests;
+  if (book) book.asked = Object.fromEntries([...sim.state.entities.values()].flatMap((e) => (e.npc?.locationId === id ? [[e.npc.name, 1e9]] : [])));
   // A raid: the guard or elder asks for the raiders to be routed.
   sim.state.queues.places.push({ place: id, what: 'raided', foe: 'bandit', n: 4 });
   run(sim, 1);
@@ -76,6 +81,9 @@ if (v) {
   check('the food goes into the place\'s larder', food?.state === 'done' && store1 >= store0 + 8, `${store0} -> ${store1}`);
   // Someone lost on an errand: find where they were last.
   const spot = { x: (l?.pos.x ?? 0) + 90, y: l?.pos.y ?? 0 };
+  // (Silver to pay with: a town that has none asks nobody.)
+  const chest = storesOf(sim.state, CONTENT, id)[0];
+  if (chest) addItem((chest.stored ??= []), CONTENT.rules.currency, 100);
   sim.state.queues.places.push({ place: id, what: 'lost', by: 'Tam', at: spot, realm: 'overworld' });
   run(sim, 1);
   later(0);

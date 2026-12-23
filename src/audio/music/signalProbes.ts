@@ -169,7 +169,7 @@ export const creaturesProbe: SignalProbe = ({ state, me }, o) => {
   for (const e of state.entities.values()) {
     if (e.id === me.id || e.dead) continue;
     const d = Math.hypot(e.pos.x - me.pos.x, e.pos.y - me.pos.y);
-    if (e.ai?.tend?.job === 'perform' && d < 35) show = Math.max(show, 1 - Math.max(0, d - 12) / 23);
+    if (e.actor?.playing && d < 35) show = Math.max(show, 1 - Math.max(0, d - 12) / 23);
     if (d > 70) continue;
     if (e.player) {
       if (d < 40) friends++;

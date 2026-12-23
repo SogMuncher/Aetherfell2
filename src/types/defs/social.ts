@@ -106,6 +106,8 @@ export interface TalkDef {
   dist: readonly [number, string][];
   /** Where someone is, by place word ('building' fills {what} with a building's name). */
   at: { home: string; square: string; edge: string; building: string };
+  /** Paying a troupe (sim/social/tunes.ts): the asks, their answers, and what the room says to whoever stood it a round. */
+  tunes: { ask: string; round: string; sung: string; stood: string; broke: string; over: string; thanks: readonly string[] };
   /** A travel scroll's page (sim/wayfaring.ts). */
   scroll: { title: string; ask: string; place: string; more: string; again: string; no: string; none: string; wait: string; reads: string; friend: string };
   /** Below this feeling for the party, people will not give directions. */
