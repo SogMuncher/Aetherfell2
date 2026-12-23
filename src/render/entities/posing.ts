@@ -82,12 +82,14 @@ function numAt(keys: readonly number[] | undefined, u: number, loop: boolean): n
 }
 
 const ZERO: Turn = [0, 0, 0];
+/** Roles a big or small gesture shows in. */
+const REACHES = new Set(['arm', 'fore', 'off', 'offFore']);
 /** Key k of a move for one role (-1 = at rest). */
 const keyTurn = (keys: { windup: Turn; strike: Turn; follow: Turn } | undefined, k: number): Turn => (!keys || k < 0 ? ZERO : k === 0 ? keys.windup : k === 1 ? keys.strike : keys.follow);
 const standing = new WeakMap<object, number>();
 
 /** Places every solid for frame `frame` of `pose` in air `air` (airKey), parts turned over the hips by `twist` (degrees per role): joints swing about their pivots, the body bounces, lunges, tips or lies down. */
-export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def'>, pose: Pose, frame: number, air = 0, twist?: Readonly<Record<string, number>>): Solid[] {
+export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def' | 'manner'>, pose: Pose, frame: number, air = 0, twist?: Readonly<Record<string, number>>): Solid[] {
   const def = asm.def;
   const g = def.gait;
   const [whole, over] = splitPose(pose);
@@ -109,6 +111,9 @@ export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def'>, po
   const [af, as] = airOf(air);
   const airSpeed = Math.hypot(af, as);
   const breath = move ? 0 : Math.sin(pu * Math.PI * 2);
+  const mn = asm.manner;
+  // Awake and on its feet, it carries itself as it always does; a blow is thrown the one way it lands.
+  const upright = !!mn && base !== 'down' && !move && asm.joints.some((j) => j.part.act === 'arm');
   const placed: (Xform | undefined)[] = new Array<Xform | undefined>(asm.joints.length);
   const place = (j: number, depth: number): Xform => {
     const hit = placed[j];
@@ -119,6 +124,7 @@ export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def'>, po
     let swing = 0;
     let flap = 0;
     let turn = ZERO;
+    const role = p.act ?? '';
     const wave = Math.sin((t + jt.phase) * Math.PI * 2);
     const laid = over && p.act ? over.roles[p.act] : undefined;
     // A move played over legs turns only the roles it names; the rest walk, step or stand as they were.
@@ -131,7 +137,7 @@ export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def'>, po
       turn = [mix(a[0], b[0], step[2]), mix(a[1], b[1], step[2]), mix(a[2], b[2], step[2])];
     } else {
       if (base === 'walk' && p.stride?.roll) flap = p.stride.swing * (1 + wave) * jt.side;
-      else if (base === 'walk' && p.stride) swing += p.stride.swing * (p.stride.fold ? Math.max(0, wave) : wave);
+      else if (base === 'walk' && p.stride) swing += p.stride.swing * (mn?.stride ?? 1) * (p.stride.fold ? Math.max(0, wave) : wave);
       if (base === 'idle' && p.idle) swing += p.idle * wave;
       const own = post && p.act ? post.roles[p.act] : undefined;
       if (own) turn = turnAt(own, pu, loop);
@@ -139,6 +145,11 @@ export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def'>, po
         const w = Math.sin((pu + jt.phase) * Math.PI * 2);
         swing += p.stride.swing * post.stride * (p.stride.fold ? Math.max(0, w) : w);
       }
+    }
+    if (mn && !move) {
+      const k = REACHES.has(role) ? mn.reach : role === 'torso' ? mn.bend : 1;
+      if (k !== 1 && turn !== ZERO) turn = [turn[0] * k, turn[1] * k, turn[2] * k];
+      if (upright && base !== 'asleep') swing += role === 'torso' ? mn.stoop : role === 'head' ? mn.nod - mn.stoop : 0;
     }
     // Cloth and hair: blown downwind (a hanging part's top tipping forward swings its end back), fluttering as it goes.
     if (p.flow && airSpeed > 0) {
@@ -162,7 +173,8 @@ export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def'>, po
   };
   let body: Xform = { a: IDENT, b: [0, 0, 0] };
   if (base === 'walk' && g) {
-    const rise = g.hop ? g.bounce * Math.max(0, Math.sin(t * Math.PI * 2)) : g.bounce * (0.5 - 0.5 * Math.cos(t * Math.PI * 4));
+    const bounce = g.bounce * (mn?.bounce ?? 1);
+    const rise = g.hop ? bounce * Math.max(0, Math.sin(t * Math.PI * 2)) : bounce * (0.5 - 0.5 * Math.cos(t * Math.PI * 4));
     body = { a: IDENT, b: [0, rise, 0] };
     if (g.sway && !g.hop) body = compose(body, about(rollM(g.sway * Math.sin(t * Math.PI * 2)), [0, 0, 0]));
   } else if (base === 'down') {

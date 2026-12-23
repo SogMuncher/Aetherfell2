@@ -7,6 +7,7 @@ import type { CardPic, CardSource } from './paintFinish';
 import { artColours, buildArt, type Built } from './artGrow';
 import type { Sprite } from './sprites';
 import { rhash } from '../color';
+import { type Manner, mannerOf } from '../../content/manners';
 import { poseFrames, poseSolids, type Pose } from './posing';
 
 export { MOVE_FRAMES, poseFrames, poseSolids, solidBox, type Pose } from './posing';
@@ -39,6 +40,8 @@ export interface Assembled extends Built {
   /** The colours it was built with (entry 0 unused); a placed copy normally brings its own. */
   colours: Uint32Array;
   ppm: number;
+  /** Its own way of moving (none: things that do not walk). */
+  manner?: Manner;
 }
 
 /** How many shapes a recipe builds. */
@@ -58,7 +61,7 @@ export function variantSeed(id: ArtId, variant: number): number {
 export function assemble(id: ArtId, def: ArtDef, variant: number, dress?: DressDef): Assembled {
   const seed = variantSeed(id, variant);
   const built = buildArt(def, seed, dress);
-  return { ...built, key: `${id}|${variant}|${built.features.join(',')}`, def, colours: artColours(def, seed, dress), ppm: def.ppm ?? DEFAULT_PPM };
+  return { ...built, key: `${id}|${variant}|${built.features.join(',')}`, def, colours: artColours(def, seed, dress), ppm: def.ppm ?? DEFAULT_PPM, ...(def.gait ? { manner: mannerOf((k) => rhash(seed, k, 311)) } : {}) };
 }
 
 /** The same individual with only a share of each colour region left (by region, 1 = all): leaves thin out, small things (fruit, flowers) go one by one. */
@@ -204,9 +207,9 @@ export class ArtBank {
   private paintArgs(pose: Pose, f: number, a: number, d: number, lean: number, twist?: Readonly<Record<string, number>>): PaintArgs {
     const cards: Record<string, CardPic | undefined> = {};
     if (this.cards) for (const s of this.asm.solids) if (s.card) cards[s.card] = this.cards(s.card, this.asm.ppm);
-    const { solids, joints, def, ppm } = this.asm;
+    const { solids, joints, def, ppm, manner } = this.asm;
     const room = this.room.get(pose);
-    return { asm: { solids, joints, def, ppm }, pose, frame: f, air: a, ...(twist ? { twist } : {}), ...(room ? { room } : {}), psi: (d / this.nviews) * Math.PI * 2, hand: this.hand, lean, scene: this.scene, cards };
+    return { asm: { solids, joints, def, ppm, ...(manner ? { manner } : {}) }, pose, frame: f, air: a, ...(twist ? { twist } : {}), ...(room ? { room } : {}), psi: (d / this.nviews) * Math.PI * 2, hand: this.hand, lean, scene: this.scene, cards };
   }
 
   /**

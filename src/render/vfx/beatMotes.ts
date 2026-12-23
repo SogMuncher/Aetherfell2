@@ -25,11 +25,12 @@ export class BeatMotes {
       const d = stuff === undefined ? base : { ...base, colour: stuff, colourTo: stuff };
       const [c, s] = [Math.cos(o.angle), Math.sin(o.angle)];
       const [x, y, z] = [o.pos.x + c * m.ahead, o.pos.y + s * m.ahead, o.z + m.up];
-      for (let i = 0; i < d.count; i++) {
+      const n = Math.max(1, Math.round(d.count * (0.6 + Math.random() * 0.8)));
+      for (let i = 0; i < n; i++) {
         // Mostly the way it faces, spread to both sides, and up.
         const f = Math.random() * d.speed * 0.8;
         const w = (Math.random() - 0.5) * d.speed;
-        out.one(d, x, y, z, c * f - s * w, s * f + c * w, (0.2 + Math.random() * 0.8) * d.speed);
+        out.one(d, x, y, z, c * f - s * w, s * f + c * w, (0.2 + Math.random() * 0.8) * d.speed, 0.7 + Math.random() * 0.6, 0.6 + Math.random() * 0.8);
       }
     }
     this.seen = now;

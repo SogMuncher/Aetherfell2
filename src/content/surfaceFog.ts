@@ -25,6 +25,8 @@ export const SURFACE_FOG: SurfaceFogDef = {
   wispy: 0.45,
   streak: 0.5,
   cap: 1.2,
+  bright: 0.62,
+  veil: 0.78,
   rim: 0.25,
   heave: { den: 0.4, wind: 0.12, size: 2, from: 0.2 },
   lumps: 0.6,

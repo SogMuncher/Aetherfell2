@@ -71,6 +71,14 @@ export interface BurstDef {
  * A small puff of a content/effects.ts burst when something happens: a door swung, a chest opened, a fire gone out. One row per
  * burst; an event may have several rows. The burst sits at the event's x, y (a tile's middle with `tile`), or at its entity.
  */
+export interface PropRockDef {
+  on: SimEvent['type'];
+  /** The event's field that holds the thing's id. */
+  who: string;
+  lean: number;
+  secs: number;
+}
+
 export interface EventPuffDef {
   on: SimEvent['type'];
   /** A row of content/effects.ts. */
@@ -93,6 +101,8 @@ export interface EventPuffDef {
   lit?: boolean;
   /** Only for these acts of an event that has several. */
   acts?: readonly string[];
+  /** Only when the event's fields hold these values. */
+  where?: Readonly<Record<string, string | boolean>>;
 }
 
 /** How your own view moves in first person (content/viewFeel.ts): shake and flinch from blows and landings. */

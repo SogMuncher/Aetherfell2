@@ -69,7 +69,7 @@ export class GpuCasters {
     this.casters = makeTexture(gl, gl.RGBA32F, ROW * 3, GPU_CASTERS.max / ROW, gl.RGBA, gl.FLOAT);
   }
 
-  /** Files last frame's billboards (`GpuSprites.casters`, stride 20: xyz, rect, tint, fx(z fade, w flip sign and sway), size(xy, z shade)) under the field's columns. */
+  /** Files last frame's billboards (`GpuSprites.casters`, stride 24: xyz, rect, tint, fx(z fade, w flip sign and sway), size(xy, z shade), lean) under the field's columns. */
   update(list: CasterList, ox: number, oy: number): void {
     const { g, c } = this;
     g.fill(0);

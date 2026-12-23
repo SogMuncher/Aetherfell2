@@ -82,21 +82,14 @@ boarMeat: looks like horseMeat
 boatAnchor: blends into rock
 caveRat: a piece floats free
 coldAsh: blends into rock
-death: gone too soon
-death: too small on screen
 finch: a piece floats free
 fishRack: blends into mud
 fox: a piece floats free
-froze: draws no particles
-froze: too small on screen
 goatMeat: looks like venison
 grapnel: blends into rock
 hare: blends into mud
-healed: draws no particles
 hearth: blends into rock
 horseMeat: looks like boarMeat
-land: too small on screen
-lightning: gone too soon
 loom: blends into mud
 looseStone: blends into rock
 notes:serpentScale: looks like notes:steel
@@ -116,7 +109,6 @@ piece:thatchRoof: looks like piece:thatchRidge
 piece:timberWall: looks like piece:fence
 piece:window: looks like piece:plankFloor
 piece:woodStair: looks like piece:door
-regrown: draws no particles
 roastBear: looks like roastBoar
 roastBoar: looks like roastHorse
 roastGoat: looks like roastVenison
@@ -131,8 +123,6 @@ seaSerpent: a piece floats free
 shopSign: blends into mud
 signpost: blends into mud
 sound owl: a bare beep
-spellPrepared: draws no particles
-strain: too small on screen
 sweepPort: blends into mud
 tanningRack: blends into mud
 venison: looks like goatMeat

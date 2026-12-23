@@ -8,7 +8,8 @@
 import type { ReadonlyTiles, ReadonlyVolume, VolumeFrame } from '../../types';
 import { BRICK_SIZE, CHUNK_SIZE } from '../../types';
 import { TILES } from '../../content/tiles';
-import { SHAPE_COUNT, SHAPE_CUBE, SHAPE_FINE, SHAPE_PIECES, SHAPE_START } from '../../content/shapes';
+import { PIECE_FLOATS, SHAPE_COUNT, SHAPE_CUBE, SHAPE_FINE, SHAPE_PIECES, SHAPE_START, SHAPE_SWING, shapeId } from '../../content/shapes';
+import { DOOR_PIECES, DoorSwings, groundTurn } from '../doorSwings';
 import { loc, makeTexture } from './glUtil';
 import { GPU_TILE_BLOCKS } from './gpuTileBlocks';
 import { FRAME_SHADER, GpuFrameShade } from './gpuFrameShade';
@@ -17,14 +18,17 @@ import { fillWater } from './gpuSolidWater';
 export const GPU_SOLID = { size: 96, height: 48, step: 8, rebuildEvery: 12, waterEvery: 8 } as const;
 const S = GPU_SOLID.size;
 const H = GPU_SOLID.height;
+const SLABS = shapeId('slabs');
 
-/** Floats per shape piece row: box(6) + cut count(1) + four cuts (4 each). */
-export const PIECE_FLOATS = 23;
+const shapeTextures = new WeakMap<WebGL2RenderingContext, [pieces: WebGLTexture, idx: WebGLTexture]>();
 
-/** The shape table (content/shapes.ts) as two textures, `uPieces` and `uShapeIdx`, for SHAPE_SHADER. */
+/** The shape table (content/shapes.ts) as two textures, `uPieces` and `uShapeIdx`, for SHAPE_SHADER, one pair for every pass; its last rows are doors on the move (`sendDoors`). */
 export function makeShapeTextures(gl: WebGL2RenderingContext): [pieces: WebGLTexture, idx: WebGLTexture] {
+  const had = shapeTextures.get(gl);
+  if (had) return had;
   const n = SHAPE_PIECES.length / PIECE_FLOATS;
-  const pieces = makeTexture(gl, gl.R32F, PIECE_FLOATS, n, gl.RED, gl.FLOAT);
+  const each = DOOR_PIECES;
+  const pieces = makeTexture(gl, gl.R32F, PIECE_FLOATS, n + DoorSwings.spare.length * each, gl.RED, gl.FLOAT);
   gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, PIECE_FLOATS, n, gl.RED, gl.FLOAT, SHAPE_PIECES);
   const idx = makeTexture(gl, gl.R32F, 256, 2, gl.RED, gl.FLOAT);
   const v = new Float32Array(512);
@@ -32,8 +36,22 @@ export function makeShapeTextures(gl: WebGL2RenderingContext): [pieces: WebGLTex
     v[i] = SHAPE_START[i] ?? 0;
     v[256 + i] = SHAPE_COUNT[i] ?? 0;
   }
+  DoorSwings.spare.forEach((byte, i) => {
+    v[byte] = n + i * each;
+    v[256 + byte] = each;
+  });
   gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 2, gl.RED, gl.FLOAT, v);
-  return [pieces, idx];
+  const made: [WebGLTexture, WebGLTexture] = [pieces, idx];
+  shapeTextures.set(gl, made);
+  return made;
+}
+
+/** Where the leaves of moving doors are this frame. */
+export function sendDoors(gl: WebGL2RenderingContext, doors: DoorSwings): void {
+  if (!doors.moving) return;
+  gl.bindTexture(gl.TEXTURE_2D, makeShapeTextures(gl)[0]);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, SHAPE_PIECES.length / PIECE_FLOATS, PIECE_FLOATS, doors.table.length / PIECE_FLOATS, gl.RED, gl.FLOAT, doors.table);
 }
 
 /** GLSL, shared by the structure pass and the shadow rays: `pieceSpan` is where a ray (cell's 0..1 coordinates) is inside one piece of a shape. */
@@ -139,6 +157,7 @@ export class GpuSolid {
   private oy = NaN;
   private oz = NaN;
   private version = -1;
+  private doorRev = 0;
   private frame = 0;
   private readonly frames: GpuFrameShade;
 
@@ -159,7 +178,7 @@ export class GpuSolid {
     this.shapes = makeShapeTextures(gl);
   }
 
-  update(eye: { x: number; y: number; z: number }, tiles: ReadonlyTiles, vol: ReadonlyVolume, frames: readonly VolumeFrame[] = []): void {
+  update(eye: { x: number; y: number; z: number }, tiles: ReadonlyTiles, vol: ReadonlyVolume, frames: readonly VolumeFrame[], doors: DoorSwings): void {
     this.frames.update(eye, vol, frames);
     const st = GPU_SOLID.step;
     const ox = Math.floor(eye.x / st) * st - S / 2;
@@ -167,12 +186,13 @@ export class GpuSolid {
     const oz = Math.floor(eye.z / st) * st - H / 2;
     const due = this.frame++ % GPU_SOLID.rebuildEvery === 0;
     const moved = ox !== this.ox || oy !== this.oy || oz !== this.oz;
-    if (!due && !moved && vol.version === this.version) return;
+    if (!due && !moved && vol.version === this.version && doors.rev === this.doorRev) return;
+    this.doorRev = doors.rev;
     this.ox = ox;
     this.oy = oy;
     this.oz = oz;
     this.version = vol.version;
-    this.build(tiles, vol, moved || this.frame % (GPU_SOLID.rebuildEvery * GPU_SOLID.waterEvery) === 1);
+    this.build(tiles, vol, doors, moved || this.frame % (GPU_SOLID.rebuildEvery * GPU_SOLID.waterEvery) === 1);
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_3D, this.solid);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -181,12 +201,12 @@ export class GpuSolid {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S + 1, S + 1, gl.RGBA, gl.FLOAT, this.heights);
   }
 
-  private build(tiles: ReadonlyTiles, vol: ReadonlyVolume, water: boolean): void {
+  private build(tiles: ReadonlyTiles, vol: ReadonlyVolume, doors: DoorSwings, water: boolean): void {
     const { ox, oy, oz, cells, heights } = this;
     cells.fill(0);
     for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) heights[(j * (S + 1) + i) * 4] = tiles.ground(ox + i, oy + j) - oz;
     if (water) fillWater(heights, tiles, ox, oy, oz, S, this.scratch[0], this.scratch[1]); // water moves seldom: on a move, else now and then
-    // Tile walls and closed doors, the same boxes the tile-block pass draws.
+    // Tile walls and doors, the same boxes the tile-block pass draws.
     for (let cy = Math.floor(oy / CHUNK_SIZE); cy * CHUNK_SIZE < oy + S; cy++) {
       for (let cx = Math.floor(ox / CHUNK_SIZE); cx * CHUNK_SIZE < ox + S; cx++) {
         const ch = tiles.peekChunk(cx, cy);
@@ -194,14 +214,22 @@ export class GpuSolid {
         for (let k = 0; k < CHUNK_SIZE * CHUNK_SIZE; k++) {
           const info = TILES[ch.kind[k] ?? 0];
           if (!info || info.height <= 0) continue;
-          if (info.shape !== 'block' && !(info.shape === 'door' && (ch.door[k] ?? 0) < 128)) continue;
+          if (info.shape !== 'block' && info.shape !== 'door') continue;
           const i = cx * CHUNK_SIZE + (k % CHUNK_SIZE) - ox;
           const j = cy * CHUNK_SIZE + Math.floor(k / CHUNK_SIZE) - oy;
           if (i < 0 || j < 0 || i >= S || j >= S) continue;
           const g = tiles.ground(ox + i + 0.5, oy + j + 0.5) - GPU_TILE_BLOCKS.sink;
           const z0 = Math.max(0, Math.floor(g) - oz);
           const z1 = Math.min(H, Math.ceil(g + GPU_TILE_BLOCKS.sink + info.height) - oz);
-          for (let z = z0; z < z1; z++) cells[(z * S + j) * S + i] = 255;
+          let byte = 255;
+          if (info.shape === 'door') {
+            // By its leaf's shape: bars let light through, a pair stands thin on its jambs.
+            const moving = doors.groundByte(ox + i, oy + j);
+            const p = doors.openness(ox + i, oy + j, (ch.door[k] ?? 0) >= 128);
+            const shape = p > 0.6 ? (SHAPE_SWING[info.hung ?? 0] ?? 0) : (info.hung ?? 0);
+            byte = moving >= 0 ? moving : shape === SLABS ? 255 : SHAPE_COUNT[shape] ? shape | (groundTurn(tiles, ox + i, oy + j) << 6) : 0;
+          }
+          for (let z = z0; z < z1; z++) cells[(z * S + j) * S + i] = byte;
         }
       }
     }
@@ -221,6 +249,10 @@ export class GpuSolid {
         cells[(z * S + j) * S + i] = (byte & 63) === SHAPE_CUBE || ((byte & 63) === SHAPE_FINE && fineFill(vol, i + ox, j + oy, z + oz) >= 4) ? 255 : (byte & 63) === SHAPE_FINE ? 0 : byte;
       });
     }
+    doors.eachCell((x, y, z, byte) => {
+      const i = x - ox, j = y - oy, k = z - oz;
+      if (i >= 0 && j >= 0 && k >= 0 && i < S && j < S && k < H) cells[(k * S + j) * S + i] = byte;
+    });
   }
 
   /** Binds the moving frames' cells (FRAME_SHADER, part of SOLID_UNIFORMS) on one more texture unit. */

@@ -221,6 +221,8 @@ export interface ThingDef {
    * `flush` metres from the wall face (0 = touching it), so it shows on the wall and not in the room.
    */
   mount?: { height: number; flush: number };
+  /** Hangs from its top and swings there (1 = as freely as a lamp on a hook, content/propRocks.ts). */
+  hangs?: number;
   material: MaterialId;
   health?: { hp: number; armor: number };
   faction?: FactionId;

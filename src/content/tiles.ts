@@ -2,6 +2,7 @@ import type { RGB, TileInfo, TileKind, TileLater, TileShape, TextureId, YieldDef
 import { TILE_LEDGER } from './tileCodes';
 import { UNDER_TILES } from './tilesUnder';
 import { WONDER_TILES } from './tilesWonders';
+import { shapeId } from './shapes';
 import { FAR_TILES } from './tilesFar';
 import { PLANT_TILES } from './tilesPlants';
 
@@ -37,6 +38,8 @@ export interface TileEntry {
   durability?: number;
   /** Locked shut: only the `key` item opens it (used up), and it becomes tile `into`. */
   lock?: { key: string; into: string };
+  /** The door shape (shapeTable.ts) that hangs in it on the ground (default `doorPair`). */
+  hung?: string;
   linked?: { stuck?: string };
   watch?: string;
   /** Tile id it becomes when it breaks. */
@@ -75,7 +78,7 @@ const BASE: Record<string, TileEntry> = {
   door: { made: true, durability: 40, breaksInto: 'woodFloor', name: 'door', floor: 'planks', material: 'wood', shape: 'door', solid: true, wall: 'door', flammability: 0.1, fuel: 200, height: 2.2, far: [112, 72, 46] },
   woodFloor: { made: true, durability: 120, breaksInto: 'road', name: 'plank floor', floor: 'planks', material: 'wood', flammability: 0.08, fuel: 120, far: [112, 72, 46] },
   // A city gate's portcullis: kept by the watch (`watch`), who let it down at night.
-  portcullis: { made: true, durability: 900, breaksInto: 'flagstone', name: 'portcullis', floor: 'iron', material: 'metal', shape: 'door', solid: true, wall: 'iron', height: 3, watch: 'guard', far: [58, 56, 54] },
+  portcullis: { made: true, durability: 900, breaksInto: 'flagstone', name: 'portcullis', floor: 'iron', material: 'metal', shape: 'door', solid: true, wall: 'iron', height: 3, hung: 'portcullis', watch: 'guard', far: [58, 56, 54] },
   flagstone: { made: true, durability: 400, breaksInto: 'rubble', name: 'flagstones', floor: 'flagstone', material: 'stone' },
   ruinWall: { durability: 500, breaksInto: 'rubble', name: 'ancient wall', floor: 'flagstone', material: 'stone', shape: 'block', solid: true, wall: 'ruin', height: 4, far: [108, 108, 112] },
   ash: { name: 'ash', floor: 'ash', material: 'ash', later: { into: 'grass', minutes: [12, 24] } },
@@ -210,6 +213,7 @@ function build(): { byCode: Record<TileKind, TileInfo>; ids: Record<string, Tile
       ...(e.durability !== undefined ? { durability: e.durability } : {}),
       ...(e.breaksInto !== undefined ? { breaksInto: ref(e.breaksInto) } : {}),
       ...(e.lock ? { lock: { key: e.lock.key, into: ref(e.lock.into) ?? 0 } } : {}),
+      ...(e.shape === 'door' ? { hung: shapeId(e.hung ?? 'doorPair') } : {}),
       ...(e.linked ? { linked: e.linked } : {}),
       ...(e.watch ? { watch: e.watch } : {}),
       ...(e.later ? { later: { ...e.later, into: ref(e.later.into) ?? 0 } } : {}),

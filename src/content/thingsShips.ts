@@ -23,7 +23,7 @@ const DECK_THINGS: Record<ThingId, ThingDef> = {
   figurehead: deck('figurehead', 'figurehead', 1),
   skullhead: deck('horned skull', 'skullhead', 1, 'stone'),
   // Rougher rest than a bed ashore.
-  hammock: deck('hammock', 'hammock', 0.92, 'cloth', { sleep: { hourly: [{ type: 'sate', need: 'rest', amount: 0.14 }, { type: 'heal', amount: 7 }, { type: 'restore', stat: 'stamina', amount: 100 }], text: 'You climb into the hammock and let the ship rock you.', holds: 1 } }),
+  hammock: deck('hammock', 'hammock', 0.92, 'cloth', { hangs: 0.2, sleep: { hourly: [{ type: 'sate', need: 'rest', amount: 0.14 }, { type: 'heal', amount: 7 }, { type: 'restore', stat: 'stamina', amount: 100 }], text: 'You climb into the hammock and let the ship rock you.', holds: 1 } }),
   galleyStove: deck('galley stove', 'galleyStove', 0.8, 'metal', { stance: 'stir', hot: true, smoke: { rise: 2.1, rate: 1.2 }, light: { r: 1, g: 0.6, b: 0.3, radius: 5, flicker: 0.25, flame: true, at: 0.3 } }),
   chartTable: deck('chart table', 'chartTable', 0.95, 'wood', { stance: 'study' }),
   ropeCoil: deck('coil of rope', 'ropeCoil', 0.2, 'cloth', { stance: 'haul' }),
@@ -176,6 +176,7 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     light: { r: 1, g: 0.72, b: 0.38, radius: 8, flicker: 0.04, flame: false, at: 0.25 },
     turns: { to: 'shipLampShut', text: 'Shutter the lantern' },
     sprite: 'shipLamp',
+    hangs: 0.4,
   },
   shipLampShut: {
     name: 'shuttered lantern',
@@ -183,6 +184,7 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     material: 'metal',
     turns: { to: 'shipLamp', text: 'Open the lantern' },
     sprite: 'shipLampShut',
+    hangs: 0.4,
   },
   /** The light at a pier's end: boats come home by it, and it is seen from far out (sim/world/farPlaces.ts). */
   pierLamp: {

@@ -1,3 +1,4 @@
+import { jamDoor, moveDoor } from '../doors';
 import type { Effect, Entity, SimContext, SimSystem, ThingDef } from '../../types';
 import { GROUND_Z, TICK_RATE, countItem, packKey, removeItem, unpackSpot } from '../../types';
 import { aName, bearing, growthDry, handTaken, isNight, rainAt, rollLoot, seasonWarmth, soakAt, thingDef, weighs, yearIn } from '../../content';
@@ -319,12 +320,11 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
         return Math.abs(o.pos.x - (u.tileX + 0.5)) < 0.5 + od.body.radius && Math.abs(o.pos.y - (u.tileY + 0.5)) < 0.5 + od.body.radius;
       });
       if (blocker) {
-        ctx.emit({ type: 'doorJammed', x: u.tileX, y: u.tileY });
+        jamDoor(ctx, u.tileX, u.tileY, uz);
         continue;
       }
     }
-    ctx.matter.setDoor(u.tileX, u.tileY, uz, !open);
-    ctx.emit({ type: 'doorToggled', x: u.tileX, y: u.tileY, open: !open });
+    moveDoor(ctx, u.tileX, u.tileY, uz, !open);
     // A keeper who opens a kept door holds it a moment, so the other keepers leave it be while they pass through.
     if (!open && keeper && pl?.npc) pl.npc.letThrough = Math.max(pl.npc.letThrough ?? 0, state.tick + content.talk.watch.pass * TICK_RATE);
   }

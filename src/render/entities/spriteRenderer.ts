@@ -1,3 +1,4 @@
+import { PropRocks } from './propRocks';
 import type { DrawnBody } from '../vfx/crumble';
 import type { Entity, ReadonlyTiles, SimState, ThingDef } from '../../types';
 import { CONTENT, grownBy, itemDef, mended, parseGear, thingDef } from '../../content';
@@ -57,6 +58,10 @@ export interface Billboard {
   colours: Uint32Array | null;
   /** Share of its height its top bends in the wind (plants: gpu/gpuSway.ts); 0 or none stands still. */
   sway?: number;
+  /** How far it leans just now at its top (m, east and south), or at its foot when it is `hung`. */
+  leanX?: number;
+  leanY?: number;
+  hung?: boolean;
   /** Snow on what faces up of it, 0..1. */
   snow?: number;
 }
@@ -122,6 +127,9 @@ export class SpriteRenderer {
     b.scale = scale;
     b.depth = depth;
     b.sway = 0;
+    b.leanX = 0;
+    b.leanY = 0;
+    b.hung = false;
     b.snow = 0;
     this.list.push(b);
     return b;
@@ -132,6 +140,7 @@ export class SpriteRenderer {
   readonly fleets = new FarFleets();
   private drawn = new Map<number, DrawnBody & CullKey & { at: number }>();
   private pruned = 0;
+  readonly rocks = new PropRocks();
   private remember(e: Entity, x: number, y: number, z: number, sprite: Sprite, scale: number, flip: boolean, colours: Uint32Array | null, time: number): void {
     const b = this.drawn.get(e.id);
     const vx = e.vel.x + (e.kb?.x ?? 0);
@@ -287,6 +296,10 @@ export class SpriteRenderer {
     }
     const b = this.add(x, y, z - sink, s, p, facing, glow, flash, scale, tint, fade, colours);
     this.remember(e, x, y, z - sink, s, scale, facing, colours, time);
+    if (b && !def.actor && !e.item) {
+      const l = this.rocks.lean(e, def, state.weather.wind, () => state.volume.openSky(e.pos.x, e.pos.y, e.z + def.body.height), time);
+      if (l) (b.leanX = l.x), (b.leanY = l.y), (b.hung = l.hung);
+    }
     const rec = this.drawn.get(e.id);
     if (b && rec) this.cull.drawn(rec, e.id, fade);
   }

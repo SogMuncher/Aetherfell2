@@ -230,6 +230,9 @@ export interface SurfaceFogDef {
   streak: number;
   /** Piles look no thicker than about this much fog; a faint pale rim on steep fog edges (swirls' outlines). */
   cap: number;
+  /** However hard sun and lamps shine on it, it nears this brightness and no more; the most it hides of what lies under it. */
+  bright: number;
+  veil: number;
   rim: number;
   /** The sheet swells up over thick fog (m at full fog) and rolls with the wind (m, noise `size` m across). Keep small. */
   heave: { den: number; wind: number; size: number; from: number };

@@ -54,7 +54,7 @@ export function emitThings(out: MoteSink, state: SimState, camX: number, camY: n
     for (const id in e.status) {
       const m = (e.status[id] ?? 0) > 0 ? CONTENT.statuses[id]?.motes : undefined;
       if (m && Math.random() < dt * m.rate) {
-        out.one(fx(m.fx), e.pos.x + (Math.random() - 0.5) * d.body.radius * 2, e.pos.y + (Math.random() - 0.5) * d.body.radius * 2, e.z + Math.random() * d.body.height, 0, 0, m.rise);
+        out.one(fx(m.fx), e.pos.x + (Math.random() - 0.5) * d.body.radius * 2, e.pos.y + (Math.random() - 0.5) * d.body.radius * 2, e.z + (m.top ? 0.9 + Math.random() * 0.2 : Math.random()) * d.body.height, 0, 0, m.rise, 0.7 + Math.random() * 0.6, 0.7 + Math.random() * 0.6);
       }
     }
     if (e.projectile) {

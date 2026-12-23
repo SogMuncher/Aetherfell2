@@ -42,7 +42,7 @@ face(dx + 0.5, dy - 0.5, dz, Math.PI / 2);
 check('using it swings the whole leaf open', leaf().every((v) => v === OPEN), leaf().join(','));
 check('an open door lets you through', !s.volume.solidBetween(dx + 0.6, dy + 0.5, dz + 0.1, dz + 1.9));
 face(dx + 0.5, dy - 0.5, dz, Math.PI / 2);
-check('and using it again shuts it', leaf().every((v) => v === SHUT) && s.volume.solidBetween(dx + 0.5, dy + 0.5, dz + 0.1, dz + 1.9));
+check('and using it again shuts it', leaf().every((v) => v === SHUT) && s.volume.solidBetween(dx + 0.5, dy + 0.1, dz + 0.1, dz + 1.9));
 hit({ kind: 'cell', x: dx, y: dy, z: dz }, [{ type: 'soak', amount: 200 }, { type: 'chill', amount: 400 }], 4);
 check('a door freezes like any wall', s.volume.cellGet('frost', dx, dy, dz) > 0);
 hit({ kind: 'cell', x: dx, y: dy, z: dz + 1 }, [{ type: 'damage', amount: 400, kind: 'blunt' }]);

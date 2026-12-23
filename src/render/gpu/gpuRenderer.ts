@@ -26,8 +26,9 @@ import { GpuMotes, type MoteData } from './gpuMotes';
 import { GpuLight, type LightQuality } from './gpuLight';
 import { GpuReflect } from './gpuReflect';
 import { GpuHiZ } from './gpuHiZ';
-import { GpuSolid } from './gpuSolid';
+import { GpuSolid, sendDoors } from './gpuSolid';
 import { GpuSurfaceFog } from './gpuSurfaceFog';
+import type { DoorSwings } from '../doorSwings';
 import type { FogStirs } from '../vfx/fogStirs';
 import type { WarpData } from './gpuWarp';
 import { GpuCasters } from './gpuCasters';
@@ -81,6 +82,8 @@ export interface GpuFrame {
   /** How the light pass works (Video settings). */
   light: LightQuality;
   tiles: ReadonlyTiles;
+  /** Doors on the move. */
+  doors: DoorSwings;
   /** Burning ground spots (smoke sources; the 3D layer's are in `volume`). */
   burning: ReadonlySet<number>;
   billboards: readonly Billboard[];
@@ -278,7 +281,8 @@ export class GpuRenderer {
     this.terrain.update(f.eye.x, f.eye.y);
     this.terrain.tracks?.upload(f.tracks);
     this.light.upload(f.lightmap.lights, f.eye.x, f.eye.y);
-    this.solid.update(f.eye, f.tiles, f.volume, f.frames);
+    sendDoors(this.gl, f.doors);
+    this.solid.update(f.eye, f.tiles, f.volume, f.frames ?? [], f.doors);
     // The air and its cloud shadows are built before the light pass reads them.
     this.clouds.prepare(f.eye, f.env, f.weather, f.time, { tiles: f.tiles, burning: f.burning, volume: f.volume });
     const fog = this.surfaceFog.grown(f.time) > 0;
@@ -288,9 +292,9 @@ export class GpuRenderer {
     this.post.surfaces(true);
     this.sway.update(f.env.open ? f.weather.wind : STILL, f.time);
     this.terrain.draw(vp, f.eye, f.env, f.time, f.ripples, this.sway, f.moss, f.hearts);
-    this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss);
+    this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss, f.doors);
     this.structures.scene = this.post.sceneTarget;
-    this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames ?? [], f.moss);
+    this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames ?? [], f.moss, f.doors);
     this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume, f.hearts?.spent ?? NONE);
     this.hiz.capture(this.post.depthTexture, w, h, vp, f.eye, NEAR, FAR, this.post.sceneTarget);
     this.sprites.draw(vp, cam, f.eye, f.env, f.billboards, this.sway);

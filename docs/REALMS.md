@@ -25,6 +25,9 @@
   `panelMid` <-> `doorOpen`). `matter.doorOpen/setDoor/leaf` serve ground door tiles and cell doors alike; using one
   swings the whole stacked leaf, villagers open theirs on the way through, blows break the whole leaf, fire/frost as any
   cell (`doorSmoke.ts`). Ruins (decay) have no door.
+- Doors in motion: the sim opens or shuts at once (`sim/doors.ts` `moveDoor`, event carries `secs`, `how`, `cells`); what is seen between is a shape's
+  `move` row (`content/shapeTable.ts`: `turn` on pins, `lift`, `part`), drawn by `render/doorSwings.ts` as spare shape numbers past `SHAPE_LEDGER`
+  whose pieces are rewritten each frame, so leaves cast shadow too (ground doors: a tile's `hung` shape, `gpuTileBlocks.ts`). Check: `swingSmoke`.
 - Physics asks `floorBelow`, `ceilingAbove`, `solidBetween`; weather asks `openSky`. Crowded bodies are pushed apart, never
   into a cell wall (`physics/separate.ts`), so a party in a narrow hallway is never popped up onto it. Changes go out as one
   `volumeChanged` event per brick (packed only if someone reads it). Cheat "Build a building" raises any recipe.

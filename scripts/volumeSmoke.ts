@@ -98,7 +98,7 @@ const signature = (v: VolumeStore): string => {
     check(`'${id}' is the same every time from the same seed`, signature(v) === signature(again.v));
   }
   const cottage = build('cottage', 5, 0, 0, 0, 0);
-  check('a cottage has a doorway with a shut door in it', !cottage.v.solidBetween(cottage.r.doorX + 0.5, cottage.r.doorY + 0.5, 0.1, 1.9) && cottage.v.solidBetween(cottage.r.doorX + 0.5, cottage.r.doorY + 1.5, 0.1, 1.9) && !cottage.v.solidBetween(cottage.r.doorX + 0.5, cottage.r.doorY + 2.5, 0.1, 1.9));
+  check('a cottage has a doorway with a shut door in it', !cottage.v.solidBetween(cottage.r.doorX + 0.5, cottage.r.doorY + 0.5, 0.1, 1.9) && cottage.v.solidBetween(cottage.r.doorX + 0.5, cottage.r.doorY + 1.1, 0.1, 1.9) && !cottage.v.solidBetween(cottage.r.doorX + 0.5, cottage.r.doorY + 2.5, 0.1, 1.9));
   const rots = [0, 1, 2, 3].map((r) => build('hall', 3, 0, 0, 0, r).r);
   check('turning a building swaps its footprint', rots[0] !== undefined && rots[1] !== undefined && rots[0].width === rots[1]?.width && (rots[0].x1 - rots[0].x0) === (rots[2]?.x1 ?? 0) - (rots[2]?.x0 ?? 0) && (rots[0].x1 - rots[0].x0) === (rots[1].y1 - rots[1].y0));
   const dry = build('cottage', 5, 0, 0, 0, 0);

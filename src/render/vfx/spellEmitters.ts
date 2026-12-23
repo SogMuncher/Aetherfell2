@@ -15,6 +15,9 @@ function see(out: SpellSink, look: SpellLook, part: SpellPart): void {
   out.opacity = look.anchors?.includes(part) ? 1 : SPELL_OPACITY[part];
 }
 
+/** The hand's glint lasts at least this (s): a quick element's own motes are gone before the eye finds them. */
+const HAND_SECS = 0.28;
+
 /**
  * One mote, drawn as a dash of `streak` pixels laid back along its flight so wind, rays and shards
  * read as lines instead of loose flecks. The dash shortens for slow motes; its tail fades first.
@@ -176,7 +179,7 @@ export function spellHand(out: SpellSink, look: SpellLook, x: number, y: number,
   for (let i = 0; i < n; i++) {
     const a = angle + (Math.random() - 0.5) * 1.6;
     const s = 0.5 + Math.random() * 1.5;
-    emit(out, m, hx, hy, z + 1.35, Math.cos(a) * s, Math.sin(a) * s, (Math.random() - 0.3) * 1.2, 0.6, 0.4);
+    emit(out, m, hx, hy, z + 1.35, Math.cos(a) * s, Math.sin(a) * s, (Math.random() - 0.3) * 1.2, 0.6, Math.max(0.4, HAND_SECS / m.life));
   }
 }
 

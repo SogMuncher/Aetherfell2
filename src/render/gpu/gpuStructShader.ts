@@ -1,6 +1,8 @@
 import { SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
 import { MOSS_SHADER } from './gpuMoss';
 import { STATE_SHADER } from './gpuStates';
+import { DOOR_SHADER } from './gpuDoorFittings';
+import { MOVING_SHAPE } from '../doorSwings';
 import { SHAPE_SHADER } from './gpuSolid';
 import { SHAPE_FINE } from '../../content/shapes';
 
@@ -34,6 +36,7 @@ ${MOSS_SHADER}
 ${STATE_SHADER}
 ${SURFACE_OUT}
 ${SHAPE_SHADER}
+${DOOR_SHADER}
 vec4 rayShape(int byte, vec3 o, vec3 d){
   int n = shapeCount(byte), s = shapeStart(byte);
   float best = 1e9; vec3 bn = vec3(0.0);
@@ -91,7 +94,7 @@ bool covered(ivec3 c){
 vec3 nextFace(ivec3 c, ivec3 e, vec3 n, ivec3 dom, vec3 t, bool wall, vec2 uv){
   float k = dot(n, vec3(e)); ivec3 q = c + e; uvec2 sm = cellWorld(q);
   if (sm.x == 0u && abs(k) > 0.05){ q -= int(sign(k)) * dom; sm = cellWorld(q); }
-  return sm.x == 0u ? t : surf(int(sm.y), wall, uv, q);
+  return sm.x == 0u || isDoor(int(sm.x)) ? t : surf(int(sm.y), wall, uv, q);
 }
 /** Which way thick matter faces at c, seen from too far to tell its steps apart (else its lit and shaded steps speckle): away from what is solid around it; n for a thin wall. */
 vec3 lieOf(ivec3 c, vec3 n, ivec3 dom){
@@ -121,7 +124,7 @@ void main(){
   // The box face the ray came in through: a wall flush with the box edge is hit in the very first cell and must not read as a floor.
   vec3 tm = min(ta, tb);
   if (tin > 0.0) axis = (tm.x >= tm.y && tm.x >= tm.z) ? 0 : (tm.y >= tm.z ? 1 : 2);
-  bool hit = false; vec3 n = vec3(0.0); float th = 0.0; int mat = 0;
+  bool hit = false; int shape = 0; vec3 n = vec3(0.0); float th = 0.0; int mat = 0;
   for (int i = 0; i < 64; i++){
     if (any(lessThan(cell - origin, ivec3(bmin))) || any(greaterThanEqual(cell - origin, ivec3(bmax)))) break;
     uvec2 sm = cellAt(slot, cell - origin);
@@ -140,7 +143,7 @@ void main(){
       else {
         vec3 lo = clamp(org + d * tc - vec3(cell - origin), 0.0, 1.0);
         vec4 r = rayShape(int(sm.x), lo, d);
-        if (r.x > (within ? 1e-3 : -1.0)){ hit = true; th = tc + r.x; n = (r.y == 0.0 && r.z == 0.0 && r.w == 0.0) ? fn : r.yzw; mat = int(sm.y); break; }
+        if (r.x > (within ? 1e-3 : -1.0)){ hit = true; th = tc + r.x; n = (r.y == 0.0 && r.z == 0.0 && r.w == 0.0) ? fn : r.yzw; mat = int(sm.y); shape = int(sm.x); break; }
       }
     }
     if (tMax.x < tMax.y && tMax.x < tMax.z){ tc = tMax.x; cell.x += st.x; tMax.x += tDelta.x; axis = 0; }
@@ -160,6 +163,17 @@ void main(){
     suv = vec2(across * 16.0, -w.z * 16.0 / nh); fc = vec2(fract((floor(suv.x) + 0.5) / 16.0), fract(-(floor(suv.y) + 0.5) * nh / 16.0)); tx = vec2(16.0, 16.0 / nh);
     ea = xFace ? ivec3(0, 1, 0) : ivec3(1, 0, 0); eb = ivec3(0, 0, 1); dom = xFace ? ivec3(n.x < 0.0 ? -1 : 1, 0, 0) : ivec3(0, n.y < 0.0 ? -1 : 1, 0);
   }
+  float along = wall && shape > 0 ? leafAlong(shape, org.xy + d.xy * th - vec2(cell.xy - origin.xy)) : -1.0;
+  if (wall && isDoor(shape)) fc = vec2(0.5);
+  // A leaf on its pin carries its grain with it: measured out from the pin along the leaf, not across the world.
+  if (wall && (shape & 63) >= ${MOVING_SHAPE}) {
+    int pc = shapeStart(shape); float x0 = P(pc, 0), x1 = P(pc, 3);
+    if (x1 - x0 > 2.0) {
+      vec2 pin = vec2(x0 + x1, P(pc, 1) + P(pc, 4)) * 0.5, q = org.xy + d.xy * th - vec2(cell.xy - origin.xy) - pin;
+      float s = abs(dot(q, vec2(-n.y, n.x)));
+      suv.x = (x1 - x0 > 10.0 ? 0.9 - s : 0.1 + s) * 16.0; along = s + 0.1;
+    }
+  }
   bool open = !covered(ivec3(floor(vec3(cell) + 0.5 + n * 0.7))); // from the middle of the cell, not the exact pixel, so a wall face is lit evenly
   // Neighbour cells meet by the ground's one edge rule (edgeLean), same material too, so each cell's colour drift fades into the next.
   // Texels per screen pixel from distance and slant (no derivatives: the ray walk differs per pixel).
@@ -172,6 +186,7 @@ void main(){
     ivec3 sa = ea * (fc.x < 0.5 ? -1 : 1), sb = eb * (fc.y < 0.5 ? -1 : 1);
     col = mix(mix(col, nextFace(cell, sa, n, dom, t0, wall, suv), lean.x), mix(nextFace(cell, sb, n, dom, t0, wall, suv), nextFace(cell, sa + sb, n, dom, t0, wall, suv), lean.x), lean.y);
   }
+  if (along >= 0.0 && isDoor(int(cellWorld(cell + ivec3(0, 0, 1)).x))) col = doorRing(col, vec2(along * 16.0 - 13.0, (w.z - float(cell.z)) * 16.0 - 14.0));
   col = surfPatches(col, w.xy + w.z * vec2(1.7, -1.3), th);
   // What has happened to this cell (the same matter states the sim's rules use), blended over its own surface.
   vec3 glow = vec3(0.0);

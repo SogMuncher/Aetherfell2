@@ -29,10 +29,12 @@ function inLight(d: BurstDef, thing: ThingId): BurstDef {
 export function eventPuffs(out: PuffSink, e: SimEvent, state: SimState, tiles: ReadonlyTiles | null, eyeX: number, eyeY: number): void {
   const rows = ROWS.get(e.type);
   if (!rows) return;
-  const ev = e as { act?: string; thing?: ThingId; x?: number; y?: number; z?: number; entity?: number };
-  const who = ev.entity !== undefined ? state.entities.get(ev.entity) : undefined;
+  const ev = e as { act?: string; thing?: ThingId; x?: number; y?: number; z?: number; entity?: number; player?: number };
+  const id = ev.entity ?? ev.player;
+  const who = id !== undefined ? state.entities.get(id) : undefined;
   for (const r of rows) {
     if (r.acts && !r.acts.includes(ev.act ?? '')) continue;
+    if (r.where && !Object.entries(r.where).every(([k, v]) => (e as unknown as Readonly<Record<string, unknown>>)[k] === v)) continue;
     if (r.chance !== undefined && Math.random() >= r.chance) continue;
     let x = ev.x ?? who?.pos.x;
     let y = ev.y ?? who?.pos.y;
@@ -49,8 +51,9 @@ export function eventPuffs(out: PuffSink, e: SimEvent, state: SimState, tiles: R
     }
     if (Math.hypot(x - eyeX, y - eyeY) > PUFF_RANGE) continue;
     const d = r.lit && ev.thing !== undefined ? inLight(fx(r.burst), ev.thing) : fx(r.burst);
-    const n = Math.round(d.count * (r.count ?? 1));
-    const speed = d.speed * (r.speed ?? 1);
+    // No two puffs alike: how many, how hard and how big each mote is.
+    const n = Math.max(1, Math.round(d.count * (r.count ?? 1) * (0.7 + Math.random() * 0.6)));
+    const speed = d.speed * (r.speed ?? 1) * (0.8 + Math.random() * 0.4);
     const w = r.spread ?? 0;
     const h = r.tall ?? 0;
     for (let i = 0; i < n; i++) {
@@ -59,7 +62,7 @@ export function eventPuffs(out: PuffSink, e: SimEvent, state: SimState, tiles: R
       const px = x + (Math.random() - 0.5) * w;
       const py = y + (Math.random() - 0.5) * w;
       const pz = base + r.z + Math.random() * h;
-      out.one(d, px, py, pz, Math.cos(a) * s, Math.sin(a) * s, Math.random() * speed, 0.6 + Math.random() * 0.6);
+      out.one(d, px, py, pz, Math.cos(a) * s, Math.sin(a) * s, Math.random() * speed, 0.6 + Math.random() * 0.6, 0.7 + Math.random() * 0.6);
     }
   }
 }

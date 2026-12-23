@@ -1,4 +1,5 @@
 // One picture of an assembled thing, from plain data to pixels: poses it, sizes its canvas and paints it, on this core or another (jobs/jobKinds.ts `paint`)
+import type { Manner } from '../../content/manners';
 import type { Built, Solid } from './artGrow';
 import type { ArtDef } from '../../types';
 import { paintSolids } from './bodyPaint';
@@ -13,7 +14,7 @@ export interface Room {
 }
 
 export interface PaintArgs {
-  asm: Pick<Built, 'solids' | 'joints'> & { def: ArtDef; ppm: number };
+  asm: Pick<Built, 'solids' | 'joints'> & { def: ArtDef; ppm: number; manner?: Manner };
   pose: Pose;
   frame: number;
   air: number;

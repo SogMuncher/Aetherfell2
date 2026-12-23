@@ -71,13 +71,14 @@ void main(){
   gr *= exp(-raw / ${f1(F.cap)});
   vec3 n = normalize(vec3(-gr * ${f1(F.relief / (2 * F.cell))}, 1.0));
   float s = max(abs(normalize(vRel).z), ${f1(1 / F.grazing)});
-  float a = (1.0 - exp(-${f1(F.thick)} * thick * (0.35 + 0.65 * min(thick, 1.5)) / s)) * edge;
+  float a = (1.0 - exp(-${f1(F.thick)} * thick * (0.35 + 0.65 * min(thick, 1.5)) / s)) * edge * ${f1(F.veil)};
   vec3 sun = uSun * smoothstep(-0.05, 0.15, uSunDir.z) * (0.35 + 0.65 * max(dot(n, uSunDir), 0.0));
   vec3 lamps = lightsFacing(vRel + uEye0 + vec3(0.0, 0.0, 0.2 + 0.3 * min(thick, 1.5)), n, 0.35) * ${f1(F.glow)};
   // Thick fog scatters more and looks whiter; thin fog lets the ground's dark through.
   // Swirls get a faint pale rim where the fog's edge is steep, so their shapes read.
   float body = 0.45 + 0.65 * smoothstep(0.05, 1.0, thick) + ${f1(F.rim)} * smoothstep(0.05, 0.3, length(gr));
   vec3 col = uCol * (uAmb * (0.55 + 0.45 * n.z) + sun + lamps + ${f1(F.shine)}) * body;
+  float lum = max(dot(col, vec3(0.3, 0.55, 0.15)), 1e-4); col *= ${f1(F.bright)} * (1.0 - exp(-lum / ${f1(F.bright)})) / lum;
   if (uPixel > 0.5) { a = floor(a * 16.0 + 0.5) / 16.0; col = floor(col * 24.0 + 0.5) / 24.0; }
   o = vec4(col, a);
 }`;
