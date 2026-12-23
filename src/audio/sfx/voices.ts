@@ -196,8 +196,8 @@ function yelp(e: AudioEngine, out: AudioNode, t: number, v: VoiceProfile, p: num
   const cries = croaks ? 2 : v.manner.cries;
   let tt = t;
   for (let i = 0; i < cries; i++) {
-    const f = p * rnd(1.25, 1.5) * (1 - i * 0.06);
-    const dur = (jit(clamp(v.length * 0.75, 0.14, 0.34), 0.15) / Math.sqrt(cries)) * (i ? 0.85 : 1.1) * (croaks ? 1.7 : 1);
+    const f = jit(p * 1.37, 0.04) * (1 - i * 0.06);
+    const dur = (jit(clamp(v.length * 1.1, 0.16, 0.42), 0.1) / Math.sqrt(cries)) * (i ? 0.85 : 1.1) * (croaks ? 1.7 : 1);
     const k = lv * 0.075 * 0.75 ** i;
     e.tone(out, v.wave, f, tt, dur, k, { from: f * (bend > 1 ? 0.8 : 1.2), glide: dur * 0.15, to: f * bend, vibrato: 0.02 + v.tremble * 0.08, vibratoRate: waver, tremolo: v.pulse > 0 ? 0.85 : 0.15 + rough * 0.6, tremoloRate: v.pulse > 0 ? v.pulse * 1.4 : waver * 4, band: { freq: v.mouth * 1.15, q: 2, to: v.mouth * (bend > 1 ? 1.4 : 0.75) }, attack: 0.012 });
     e.burst(out, tt, dur, k * (0.4 + v.breath * 1.4), 'bandpass', v.mouth * 1.5, { q: 1.3, to: v.mouth * bend, attack: 0.015 });

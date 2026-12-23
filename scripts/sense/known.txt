@@ -73,6 +73,11 @@
 ~ sound heart: makes no sound
 ~ sound spellBeam: makes no sound
 ~ sound station: makes no sound
+~ sound answer: starts late
+~ sound beaten: makes no sound
+~ sound drip: starts late
+~ sound spellCast lightning: clicks
+~ drip: too small on screen
 boarMeat: looks like horseMeat
 boatAnchor: blends into rock
 caveRat: a piece floats free
@@ -82,6 +87,7 @@ death: too small on screen
 finch: a piece floats free
 fishRack: blends into mud
 fox: a piece floats free
+froze: draws no particles
 froze: too small on screen
 goatMeat: looks like venison
 grapnel: blends into rock
@@ -124,37 +130,12 @@ rune:wide: looks like rune:beam
 seaSerpent: a piece floats free
 shopSign: blends into mud
 signpost: blends into mud
-sound answer: starts late
-sound beaten: makes no sound
-sound burntOut: starts late
-sound buzz: clicks
-sound buzz: drowned by the world
-sound call: clicks
-sound drip: makes no sound
-sound froze: makes no sound
-sound groan: a bare beep
-sound gull: clicks
-sound healed: a bare beep
-sound lap: drowned by the world
 sound owl: a bare beep
-sound regrown: a bare beep
-sound ridgeWind: drowned by the world
-sound rockfall: drowned by the world
-sound rumble: drowned by the world
-sound sandInsects: a bare beep
-sound settle: drowned by the world
-sound spellCast lightning: clicks
 spellPrepared: draws no particles
 strain: too small on screen
 sweepPort: blends into mud
 tanningRack: blends into mud
 venison: looks like goatMeat
-voice bat hurt: sounds like bogToad
-voice deer hurt: sounds like ibex
+voice finch hurt: sounds like caveRat
 voice fox hurt: sounds like deer
-voice ibex hurt: sounds like deer
-voice kilnHound hurt: sounds like boar
-voice seal hurt: sounds like bogToad
-voice shark attack: makes no sound
-voice shark death: makes no sound
-voice shark hurt: makes no sound
+voice seal hurt: sounds like deer
