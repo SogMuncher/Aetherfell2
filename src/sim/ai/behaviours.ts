@@ -19,7 +19,6 @@ import { play } from './playing';
 import { chores } from './chores';
 import { bearLight } from './lightBearing';
 import { sleep, sleepOn } from './sleeping';
-import { silentAt } from '../hearts';
 import { freeSteed, keeperOf } from '../steeds';
 
 /**
@@ -80,7 +79,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     const sheet = a.sheet;
     // Already channelling: stay with it until the magic system lets it go.
     if (sheet.channel && s.me.ai.mode === 'cast') return true;
-    if ((a.castCooldown ?? 0) > 0 || !sheet.spells?.length || silentAt(s.ctx.state, s.ctx.content, s.me.pos.x, s.me.pos.y)) return false;
+    if ((a.castCooldown ?? 0) > 0 || !sheet.spells?.length) return false;
     const foe = s.seen.find((o) => isEnemy(s, o) && clearShot(s, o.e));
     if (!foe) return false;
     const { rng } = s.ctx;

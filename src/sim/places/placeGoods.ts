@@ -1,14 +1,13 @@
 // Town stores caught up for time nobody saw (work's yield in, food eaten, racks filled), notes moving goods and silver, and quests put
 import type { Content, Entity, ItemStack, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
 import { addItem, removeItem, countKind, plainest, ungraded } from '../../types';
-import { fits, harvest, isYoung, itemDef, ticksPerHour } from '../../content';
+import { fits, fromAfar, harvest, isYoung, itemDef, rackOf, ticksPerHour, waysOf, yieldsOf } from '../../content';
 import { makeRng } from '../rng';
 import { foodIn, isFood, roomIn, storeNear, storesOf, takeFrom, wantsOf, type PlaceWants } from '../stores';
 import { putQuests } from './placeQuests';
 import { mendWants } from './aftermath';
 import { catchUp } from '../world/placeSleep';
 import { dieAway, familyLife } from '../families';
-import { heartPull } from '../hearts';
 
 /**
  * Runs with the records' upkeep (every `rules.places.every` ticks), only for places whose folk are about. A place's
@@ -45,7 +44,7 @@ export function keepStores(ctx: SimContext, bookOf: (id: number) => PlaceBook | 
       if (l) l.push(f);
       else by.set(s, [f]);
     }
-    for (const [s, mine] of by) keep(ctx, id, b, s, wantsOf(content, mine), state.entities.get(s.id) !== s);
+    for (const [s, mine] of by) keep(ctx, id, b, s, wantsOf(content, mine, waysOf(content, state.locations[id])), state.entities.get(s.id) !== s);
     familyLife(ctx, id, b, folk.filter((f) => !f.dead));
     if (about.has(id)) putQuests(ctx, id, b, folk.filter((f) => state.entities.get(f.id) === f));
   }
@@ -54,13 +53,14 @@ export function keepStores(ctx: SimContext, bookOf: (id: number) => PlaceBook | 
 function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: PlaceWants, away: boolean): void {
   const { state, content } = ctx;
   const G = content.rules.places.goods;
+  const ways = waysOf(content, state.locations[id]);
   const goods = (store.stored ??= []);
   if (store.fed === undefined) {
     store.fed = state.tick;
-    // Bread, or below the land what its own folk live off.
+    // Bread, or what their country eats, or below the land what its own folk live off.
     const own = w.folk.flatMap((f) => content.roles[f.npc?.role ?? '']?.yields ?? []).find((y) => isFood(content, y.id))?.id;
-    put(goods, (content.realms[state.realm]?.ground === 'surface' ? undefined : own) ?? G.food, w.larder);
-    for (const [item, n] of w.want) put(goods, item, Math.floor(n * G.start));
+    put(goods, (content.realms[state.realm]?.ground === 'surface' ? undefined : own) ?? ways?.larder ?? G.food, w.larder);
+    for (const [item, n] of w.want) if (!fromAfar(content, ways, item)) put(goods, item, Math.floor(n * G.start));
     store.founded = Math.round(w.folk.length * content.rules.places.purse);
     store.land = handsOf(content, w.folk);
     put(goods, content.rules.currency, store.founded);
@@ -75,12 +75,12 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
   // Whole portions only: what a day's work makes, rounded by a roll.
   const some = (n: number): number => Math.floor(n) + (r.chance(n - Math.floor(n)) ? 1 : 0);
   // The fields bring in what the season has ripe; burnt or reaped rows not yet sown again cut it.
-  const fields = Math.max(0, 1 - sowing(content, b) * G.field) * harvest(state.weather) * heartPull(state, content, state.locations[id]?.pos.x ?? 0, state.locations[id]?.pos.y ?? 0, (d) => d.grow);
+  const fields = Math.max(0, 1 - sowing(content, b) * G.field) * harvest(state.weather);
   const hands = handsOf(content, w.folk);
   const land = (role: string): number => Math.min(1, store.land ? (store.land[role] ?? 0) / (hands[role] ?? 1) : 1);
   for (const f of w.folk) {
     const role = f.npc ? content.roles[f.npc.role] : undefined;
-    for (const y of role?.yields ?? []) put(goods, y.id, some(y.count * days * (role?.fields ? fields : 1) * land(f.npc?.role ?? '')));
+    for (const y of yieldsOf(content, f.npc?.role, ways)) put(goods, y.id, some(y.count * days * (role?.fields && ways?.fields !== null ? fields : 1) * land(f.npc?.role ?? '')));
   }
   // Those who make to order make food and wares the store is short of from what it holds, `keep` a day each (a baker's bread from its grain).
   for (const f of w.folk) {
@@ -112,7 +112,7 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
   for (const f of w.folk) {
     const rack = f.npc?.stock;
     if (!rack || !f.npc) continue;
-    for (const s of content.roles[f.npc.role]?.stock ?? []) {
+    for (const s of rackOf(content, f.npc.role, ways)) {
       for (let from = plainest(goods, s.id); from; from = plainest(goods, s.id)) {
         const n = Math.min(s.count - countKind(rack, s.id), from.count);
         if (n <= 0 || !removeItem(goods, from.id, n)) break;

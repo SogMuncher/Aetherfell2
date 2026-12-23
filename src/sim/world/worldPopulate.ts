@@ -1,12 +1,12 @@
 import { addItem, packKey, type Entity, type Location, type NpcData, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
-import { cropRipe, fillText, hash3, thingDef } from '../../content';
+import { cropRipe, fillText, hash3, rackOf, thingDef, waysOf } from '../../content';
 import { heartless } from '../hearts';
 import { massReady } from './siteMass';
 import { tileCode } from '../../content/tiles';
 import { portOfSite } from './crossings';
 import { hauntSpot } from './haunts';
-import { featureRoll } from './siteKinds';
+import { featureRoll, villageIn } from './siteKinds';
 import { BORN, foundFamilies, houseOf, seatName } from '../kin';
 import { bookAt, bookHere } from '../homes';
 
@@ -309,7 +309,8 @@ function spotOf(h: House, split?: Seat['split']): { home: { x: number; y: number
 /** A place's fields as the season has them when first seen: ripe, green, or bare earth; from then on they grow (or freeze) by themselves. */
 export function fieldsNow(ctx: SimContext, loc: Location): void {
   const { state, tiles, content } = ctx;
-  const F = content.sites[loc.kind]?.layout;
+  const L = content.sites[loc.kind]?.layout;
+  const F = L?.shape === 'village' ? villageIn(L, loc.country) : L;
   const crop = F && 'fields' in F && F.fields ? tileCode(F.fields.crop) : undefined;
   if (crop === undefined) return;
   const green = Number(Object.keys(content.tiles).find((k) => content.tiles[Number(k)]?.later?.into === crop && content.tiles[Number(k)]?.sown !== undefined) ?? crop);
@@ -391,8 +392,8 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, st: Seat, idx:
     const spot = hauntSpot(ctx, site, w, home, portOfSite(ctx.state.seed, site)?.spans);
     if (spot) haunts[w] = spot;
   }
-  const stock = (job?.stock ?? []).map((s) => ({ ...s }));
+  const stock = rackOf(ctx.content, role, waysOf(ctx.content, loc)).map((s) => ({ ...s }));
   // They start the day at home and walk out to wherever their routine sends them.
-  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, ...(ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? {} : { realm: ctx.state.realm }), questId: null, stock, seat: idx, ...(born === undefined ? {} : { born }) } });
+  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, ...(loc.country ? { country: loc.country } : {}), ...(ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? {} : { realm: ctx.state.realm }), questId: null, stock, seat: idx, ...(born === undefined ? {} : { born }) } });
   for (const t of job?.tools ?? []) if (v.actor) addItem(v.actor.inventory, t, 1);
 }

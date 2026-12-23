@@ -49,6 +49,8 @@ export const EFFECTS: Record<string, BurstDef> = {
   stampDust: { kind: 'dust', count: 4, speed: 0.5, colour: 0x9a8a70, colourTo: 0xb8a888, life: 0.6, size: 0.05 },
   flung: { kind: 'water', count: 26, speed: 3.6, colour: 0x9cc0ea, colourTo: 0xf0f8ff, life: 0.8, size: 0.08 },
   workDust: { kind: 'dust', count: 3, speed: 0.9, colour: 0x9a8a70, life: 0.45, size: 0.05 },
+  heartMotes: { kind: 'magic', count: 30, speed: 0.9, colour: 0xffffff, glow: true, life: 1.6, size: 0.05 },
+  heartActs: { kind: 'magic', count: 26, speed: 2.4, colour: 0xffffff, glow: true, life: 0.8, size: 0.08 },
   crafted: { kind: 'magic', count: 14, speed: 0.8, colour: 0xffe6a8, colourTo: 0xfff8e8, glow: true, life: 0.9, size: 0.05 },
   kitGhost: { kind: 'magic', count: 1, speed: 0, colour: 0xc8dcff, colourTo: 0xf0f6ff, glow: true, life: 0.4, size: 0.12 },
   // A held building piece's ghost, laid again many times a second so it follows the view: pale where it can go, red where it cannot
@@ -80,5 +82,9 @@ export const EVENT_PUFFS: readonly EventPuffDef[] = [
   { on: 'burntOut', burst: 'lastEmbers', tile: true, z: 0.15, spread: 0.6 },
   { on: 'strain', burst: 'frostCreep', tile: true, z: 0.1, spread: 0.9, count: 0.5 },
   { on: 'thawed', burst: 'thawDrip', tile: true, z: 0.15, spread: 0.8, chance: 0.4 },
+  // A wonder's heart, in its own light: motes rising round you as you come into its reach or leave it, and a brighter burst where its gift does its work.
+  { on: 'heart', burst: 'heartMotes', acts: ['enter'], z: -0.8, spread: 3, tall: 1.6, lit: true },
+  { on: 'heart', burst: 'heartMotes', acts: ['leave'], z: -0.8, spread: 3, tall: 1.6, count: 0.5, speed: 0.4, lit: true },
+  { on: 'heart', burst: 'heartActs', acts: ['act'], z: 0, spread: 0.9, tall: 0.6, lit: true },
   { on: 'fizzle', burst: 'fizzleSmoke', z: 1.2, hand: 0.6 },
 ];

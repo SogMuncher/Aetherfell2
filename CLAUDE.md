@@ -19,6 +19,9 @@ change, so the game stays one cohesive whole. It needs a smoke check showing tha
 happen. A rumour or label that promises what the world never shows is a bug. Don't build anything that fails this; make it
 real or remove it.
 
+**Depth over breadth, always (Sock):** depth means tying into what is already there and making the loop better, never
+adding features. A few things done extremely well beat many half-done ones; what can't justify itself in play gets cut.
+
 **Values over examples (Sock):**
 - An example in any doc, brief or note only illustrates a principle. Never treat it as the task, a list or a spec;
   work from the principle and the existing systems.

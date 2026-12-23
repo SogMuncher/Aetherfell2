@@ -2,7 +2,6 @@
 import type { Entity, LightDef, SimContext } from '../types';
 import { unpackSpot } from '../types';
 import { heldLight, isDark, spellFor, thingDef } from '../content';
-import { heartMost } from './hearts';
 
 const cache = new WeakMap<object, { tick: number; at: Map<number, number> }>();
 
@@ -10,7 +9,7 @@ const cache = new WeakMap<object, { tick: number; at: Map<number, number> }>();
 export function lightAt(ctx: SimContext, x: number, y: number, z: number): number {
   const { content, state, tiles } = ctx;
   if (!isDark(content, state.realm, state.weather)) return 1;
-  let lit = heartMost(state, content, x, y, (d) => d.seen);
+  let lit = 0;
   const add = (L: LightDef | undefined, k: number, lx: number, ly: number, lz: number): void => {
     if (!L || k <= 0) return;
     const d = Math.hypot(lx - x, ly - y, lz - z);

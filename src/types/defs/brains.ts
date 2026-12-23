@@ -3,7 +3,6 @@ import type { ItemId, RealmId, RuneId, ThingId } from './ids';
 import type { TileKind } from '../tiles';
 import type { BiomeWeights } from '../worldgen';
 
-
 /**
  * One reusable behaviour from the shared library in sim/ai/behaviours.ts, with its own settings.
  * Every creature (animal, monster or villager) is just a brain listing which of these it has.
@@ -289,8 +288,6 @@ export interface HabitatDef {
   /** How many hang around a traveller by day and night. */
   day: number;
   night: number;
-  /** Only in the land of this heart (a thing with `heart`), as many as it holds the spot; `taken`: in the land one was carried out of. */
-  held?: { by: ThingId; taken?: true };
   /** Group size range, by day and by night. */
   group: [number, number];
   nightGroup: [number, number];

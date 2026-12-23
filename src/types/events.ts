@@ -65,6 +65,8 @@ export type SimEvent =
   | { type: 'growl'; entity: number; x: number; y: number }
   | { type: 'discovered'; locationId: number; name: string; x: number; y: number }
   | { type: 'journal'; text: string }
+  /** A traveller came well into a far country, or back out onto plain land (null). */
+  | { type: 'border'; player: number; land: string | null; x: number; y: number }
   | { type: 'containerOpened'; entity: number; x: number; y: number }
   /** A player opened a store (a ship's hold): their screen shows it beside the bag. */
   | { type: 'storeOpened'; player: number; entity: number }
@@ -84,6 +86,8 @@ export type SimEvent =
   | { type: 'strain'; x: number; y: number; tile: number; strain: number }
   | { type: 'thawed'; x: number; y: number; z?: number }
   | { type: 'shatter'; entity: number; x: number; y: number; /** Height of its middle where it broke (m). */ z: number }
+  /** A traveller stepped into a wonder's heart's reach or out of it, or its gift did its work, on `entity` or just there (sim/hearts.ts). */
+  | { type: 'heart'; thing: ThingId; act: 'enter' | 'leave' | 'act'; entity?: number; x: number; y: number; z: number }
   /** A recipe was finished (sim/rpg/crafting.ts). */
   | { type: 'crafted'; entity: number; recipe: string; x: number; y: number }
   /** A building piece was placed (laid, paved, raised or set down) by `entity`: `x`,`y`,`z` the middle of what now stands. */

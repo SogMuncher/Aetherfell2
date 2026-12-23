@@ -283,6 +283,7 @@ export class GameAudio {
     this.crafts.onEvent(this, ev);
     this.hulls.onEvent(this, ev);
     this.work.onEvent(this, ev, localId);
+    this.hearts.onEvent(this, ev, localId);
   }
 
   /** Called every frame: steer the ambient bed and schedule birds, crickets, howls and music. */

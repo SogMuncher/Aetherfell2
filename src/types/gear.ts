@@ -140,8 +140,8 @@ export interface GearMaterialDef {
   rarity: number;
   /** 0..1 plates in the picture. */
   plate: number;
-  /** What it is worked from (one per kg of the piece), at which workplace, and the Craft level it needs; none, it cannot be made. */
-  worked?: { item: ItemId; at: string; level?: number };
+  /** What it is worked from (one per kg of the piece), at which workplace, the Craft level it needs and what else goes into every piece; none, it cannot be made. */
+  worked?: { item: ItemId; at: string; level?: number; needs?: readonly { item: ItemId; count: number }[] };
   /** What it is mended with, and where, when that is not what it is `worked` from (or it cannot be made). */
   mends?: { item: ItemId; at: string };
   /** Its texture, in the item picture and worn on a body: 'cloth', 'skin' (leather), 'metal'. */

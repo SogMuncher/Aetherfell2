@@ -2,7 +2,6 @@
 import type { BehaviourDef, ItemDef } from '../../types';
 import { actorHandling, chargeTicks, dirAngle, itemDef, itemWeapon, thingDef, throwSpeed } from '../../content';
 import { type Senses, clearShot, go, isEnemy } from './senses';
-import { weightAt } from '../hearts';
 
 type Def<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
 
@@ -44,7 +43,7 @@ export function throwAt(s: Senses, b: Def<'throw'>): boolean {
   const flat = Math.hypot(dx, dy);
   // The lower of the two arcs that carry this far at full speed; a bit higher for a foe up a slope.
   const v = throwSpeed(pick.def, 5);
-  const lift = 0.5 * Math.asin(Math.min(1, (ctx.content.rules.gravity * weightAt(ctx.state, ctx.content, me.pos.x, me.pos.y) * flat) / (v * v))) + Math.atan2(foe.e.z - me.z, Math.max(1, flat)) * 0.5;
+  const lift = 0.5 * Math.asin(Math.min(1, (ctx.content.rules.gravity * flat) / (v * v))) + Math.atan2(foe.e.z - me.z, Math.max(1, flat)) * 0.5;
   const yaw = Math.atan2(dy, dx);
   me.angle = yaw;
   me.actor.wantThrow = { item: pick.id, yaw, lift, power: 1 };
@@ -66,7 +65,7 @@ export function shootAt(s: Senses, b: Def<'shoot'>): boolean {
   const flat = Math.max(0.5, Math.hypot(dx, dy));
   const dz = foe.e.z + thingDef(ctx.content, foe.e.def).body.height * 0.6 - (me.z + ctx.content.rules.items.looseFrom);
   // Straight at the chest, raised by the arc a full draw needs to carry that far; a steady hand, not a perfect one.
-  const lift = Math.atan2(dz, flat) + 0.5 * Math.asin(Math.min(1, (ctx.content.rules.gravity * weightAt(ctx.state, ctx.content, me.pos.x, me.pos.y) * flat) / (sh.speed * sh.speed)));
+  const lift = Math.atan2(dz, flat) + 0.5 * Math.asin(Math.min(1, (ctx.content.rules.gravity * flat) / (sh.speed * sh.speed)));
   me.angle = Math.atan2(dy, dx);
   a.aimLift = lift + ctx.rng.range(-AIM_WOBBLE, AIM_WOBBLE);
   if (!drawing) {

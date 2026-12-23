@@ -1,281 +1,300 @@
-// Headless checks: what each heart does to whoever is near it (friend, foe and land alike), what two do together, and who comes for them.
-import { CONTENT } from '../src/content';
+// Headless checks: what each heart gives whoever stands in its reach, how far that is and how it is told, and that nothing of it leaks past the edge.
+import { CONTENT, thingDef } from '../src/content';
 import { tileCode } from '../src/content/tiles';
-import { shapeId } from '../src/content/shapes';
-import { Simulation } from '../src/sim';
-import { beatBlow, heartPull, landReach, landWork, silentAt, weightAt } from '../src/sim/hearts';
-import { lightAt } from '../src/sim/lightAt';
+import { MiniMap } from '../src/render/miniMap';
+import { SharedLogTracker, applySharedLog, cleanInput } from '../src/net/messages';
+import { Simulation, createState } from '../src/sim';
+import { giftAt, heartReach, heartsAt } from '../src/sim/hearts';
 import { serialize } from '../src/sim/persistence/persistence';
-import type { Entity, Heart, InputSnapshot, SimContext, SimEvent } from '../src/types';
-import { Tile, packKey, shapeByte } from '../src/types';
-import { arena, check, failures, run, spawner, world } from './smokeKit';
+import type { Heart, InputSnapshot, SimEvent } from '../src/types';
+import { addItem, countItem, emptyInput } from '../src/types';
+import { CX, CY, type Made, acts, field, put, said, wall, watch } from './heartKit';
+import { check, failures, spawner } from './smokeKit';
 
 declare const process: { exit(code: number): never };
-/** A wide level place. */
-const [CX, CY] = [17040, 17160];
-type Made = { sim: Simulation; me: Entity; ctx: SimContext; g: number; heart: (thing: string, high?: number, off?: number) => Heart };
+/** Anything that chops, for the bench. */
+const AXE = 'gear:axe:iron:common';
+const HEARTS = Object.entries(CONTENT.things).flatMap(([id, t]) => (t.heart ? [{ id, def: t.heart }] : []));
 
-/** Flat bare ground far from anything, with nothing that wanders, and a heart's land laid over it by name. */
-function field(): Made {
-  const { sim, me } = world();
-  arena(sim, me, CX, CY);
-  sim.state.weather.time = 0.5;
-  sim.state.hearts = [];
-  const heart = (thing: string, high = 0, off = 0): Heart => {
-    const h: Heart = { thing, x: me.pos.x + off, y: me.pos.y, z: me.z + high, high, away: true };
-    sim.state.hearts?.push(h);
-    return h;
-  };
-  return { sim, me, ctx: (sim as unknown as { ctx: SimContext }).ctx, g: Math.round(me.z), heart };
-}
-const watch = (sim: Simulation, ticks: number, each?: (i: number) => Partial<InputSnapshot> | undefined, see?: (tick: number, e: SimEvent) => void): SimEvent[] => {
-  const out: SimEvent[] = [];
-  const step = sim.step.bind(sim);
-  sim.step = () => {
-    const tick = sim.state.tick;
-    const ev = step();
-    if (see) for (const e of ev) see(tick, e);
-    out.push(...ev);
-    return ev;
-  };
-  for (let i = 0; i < ticks; i++) run(sim, 1, each?.(i));
-  sim.step = step;
-  return out;
-};
-const wall = (sim: Simulation, x: number, y: number, z: number, tile = 'stoneWall'): void => void sim.state.volume.set(x, y, z, shapeByte(shapeId('cube'), 0), tileCode(tile));
-
-// The green heart: flesh mends, a foe's as fast as yours, and the paths go under.
+// The edge: full strength right up to it, nothing past it; told and heard going in and out; and wider the higher over the ground it stands.
 {
-  const mended = (thing: string | null): [number, number] => {
-    const { sim, me, heart } = field();
-    if (thing) heart(thing);
-    const foe = spawner(sim).spawn('raider', me.pos.x + 14, me.pos.y + 30);
-    me.hp = me.maxHp * 0.5;
-    foe.hp = foe.maxHp * 0.5;
-    const was = [me.hp, foe.hp];
-    run(sim, 420);
-    return [me.hp - (was[0] ?? 0), foe.hp - (was[1] ?? 0)];
+  check('five hearts, the bell’s not among them, and the lamp’s reach by far the longest', HEARTS.length === 5 && !CONTENT.structures['greatBell'] && !CONTENT.sites['greatBell'] && HEARTS.every((h) => h.id === 'lampHeart' || h.def.near * 10 < (CONTENT.things['lampHeart']?.heart?.near ?? 0)), HEARTS.map((h) => `${h.id} ${h.def.near}+${h.def.rise}`).join(', '));
+  const { sim, me, ctx, heart } = field();
+  const h = heart('kilnHeart', 0, 100);
+  watch(sim, 25);
+  const share = (x: number): number => giftAt(sim.state, CONTENT, x, h.y, 'thrift')?.gives ?? 1;
+  const r = heartReach(CONTENT.things['kilnHeart']?.heart ?? HEARTS[0]!.def, 0);
+  check('as strong at the very edge as beside it, and nothing a step beyond', share(h.x + 1) === 0.5 && share(h.x - r + 0.2) === 0.5 && share(h.x - r - 0.2) === 1);
+  put(me, h.x - r + 5, h.y);
+  const into = watch(sim, 25);
+  put(me, h.x - r - 6, h.y);
+  const out = watch(sim, 25);
+  put(me, h.x - r + 5, h.y);
+  const again = watch(sim, 25);
+  check('stepping in and out of its reach is told, seen and heard, and to and fro only says it once', acts(into, 'enter') === 1 && said(into).length === 1 && acts(out, 'leave') === 1 && said(out).length === 1 && acts(again, 'enter') === 1 && said(again).length === 0, [...said(into), ...said(out)].join(' | '));
+  void ctx;
+}
+// Set by hand on a tower: the reach is counted from the ground under it, whatever the land's own height.
+{
+  const { sim, me, g } = field();
+  sim.state.hearts = undefined;
+  for (let z = 0; z < 20; z++) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) wall(sim, CX + 6 + i, CY + j, g + z);
+  const e = spawner(sim).spawn('skyHeart', CX + 7.5, CY + 1.5);
+  put(e, CX + 7.5, CY + 1.5, g + 20);
+  watch(sim, 40);
+  const h = (sim.state.hearts as Heart[] | undefined)?.find((o) => o.id === e.id);
+  const reach = h ? heartReach(thingDef(CONTENT, h.thing).heart ?? HEARTS[0]!.def, h.high) : 0;
+  check('twenty metres up a tower it reaches 240 m further than on the floor', !!h && Math.abs(h.high - 20) < 0.6 && Math.abs(reach - 340) < 8 && Math.abs(g) > 3, `${h?.high.toFixed(1)} m over ground that is itself ${g} m up: ${reach.toFixed(0)} m`);
+  const back = Simulation.fromSave(serialize(sim.state));
+  const b = back?.state;
+  check('a save keeps it, and what it gives', !!b && giftAt(b, CONTENT, me.pos.x, me.pos.y, 'leap')?.gives === giftAt(sim.state, CONTENT, me.pos.x, me.pos.y, 'leap')?.gives && !!giftAt(b, CONTENT, me.pos.x, me.pos.y, 'leap'));
+  const friend = createState(sim.state.seed);
+  const log = new SharedLogTracker().next(sim.state);
+  if (log) applySharedLog(friend, log);
+  check('and a friend’s world knows it as ours does', !!giftAt(friend, CONTENT, me.pos.x, me.pos.y, 'leap'));
+}
+
+// The titan: one blow fells a tree or splits a boulder, never a wall; and a bare fist sends a raider flying.
+const blow = (made: Made, tile: string, item?: string): { left: string; ev: SimEvent[] } => {
+  const { sim, me } = made;
+  put(me, CX + 0.5, CY + 0.5);
+  sim.tiles.setKind(CX + 1, CY, tileCode(tile) as 0);
+  if (me.actor) {
+    me.actor.weapon = item ?? null;
+    if (item && !countItem(me.actor.inventory, item)) addItem(me.actor.inventory, item, 1);
+    me.actor.sheet.stamina = me.actor.sheet.maxStamina;
+  }
+  const ev = watch(sim, 40, (i) => ({ yaw: 0, attack: i < 2 }));
+  return { left: CONTENT.tiles[sim.tiles.kind(CX + 1, CY)]?.name ?? '?', ev };
+};
+{
+  const plain = field();
+  const titan = field();
+  titan.heart('titanHeart');
+  for (const [tile, down] of [['oak', true], ['pine', true], ['rock', true], ['snowBoulder', true], ['stoneWall', false], ['woodWall', false]] as const) {
+    if (tileCode(tile) === undefined) continue;
+    const name = CONTENT.tiles[tileCode(tile) as 0]?.name;
+    const [a, b] = [blow(plain, tile), blow(titan, tile)];
+    check(down ? `by the titan’s heart one blow brings down the ${name}` : `but not the ${name} somebody built`, a.left === name && (b.left === name) === !down && acts(b.ev, 'act') > 0 === down, `elsewhere ${a.left}; here ${b.left}, ${b.ev.filter((e) => e.type === 'tileBroken').length} broken`);
+  }
+  const flung = (m: Made): { far: number; ev: SimEvent[] } => {
+    put(m.me, CX - 20.5, CY + 6.5);
+    if (m.me.actor) (m.me.actor.weapon = null), (m.me.actor.sheet.stamina = m.me.actor.sheet.maxStamina);
+    const foe = spawner(m.sim).spawn('raider', CX - 19.2, CY + 6.5);
+    foe.hp = foe.maxHp = 400;
+    let far = 0;
+    const ev = watch(m.sim, 45, (i) => {
+      far = Math.max(far, foe.pos.x - (CX - 19.2));
+      if (foe.hp === 400) put(foe, CX - 19.2, CY + 6.5);
+      return { yaw: 0, attack: i < 2 };
+    });
+    m.sim.state.entities.delete(foe.id);
+    return { far, ev };
   };
-  const [mine, theirs] = mended('treeHeart');
-  const [plain] = mended(null);
-  check('in the green land wounds close by themselves, theirs as well as yours', mine > plain + 8 && theirs > 5, `you ${mine.toFixed(0)} (elsewhere ${plain.toFixed(0)}), a raider ${theirs.toFixed(0)}`);
-  const { sim, me, heart } = field();
-  for (let j = -30; j <= 30; j++) for (let i = -30; i <= 30; i++) sim.tiles.setKind(CX + i, CY + j, tileCode('cobble') as 0);
-  const left = (): number => {
-    let n = 0;
-    for (let j = -30; j <= 30; j++) for (let i = -30; i <= 30; i++) if (sim.tiles.kind(CX + i, CY + j) === tileCode('cobble')) n++;
-    return n;
-  };
-  const before = left();
-  run(sim, 600);
-  const idle = left();
-  heart('treeHeart');
-  run(sim, 1800);
-  check('and a paved road is grass and thicket again in a while', idle === before && left() < before - 40, `${before} stones, ${idle}, then ${left()}`);
+  const [a, b] = [flung(plain), flung(titan)];
+  check('a bare fist there throws a raider right across a yard', b.far > 7 && b.far < 22 && b.far > a.far * 3 && acts(b.ev, 'act') > 0, `${a.far.toFixed(1)} m elsewhere, ${b.far.toFixed(1)} m here`);
+}
+
+// The tree: whatever was harvested in its reach stands ripe next dawn, in the dead of winter too; past its reach the land keeps its own time.
+{
+  const m = field();
+  const { sim, me } = m;
+  m.heart('treeHeart');
+  m.heart('titanHeart');
+  sim.state.weather.day = 100;
+  sim.state.weather.time = 0.5;
+  const cut = [['oak', 0, 10], ['pine', 4, 10], ['wheat', 0, 14], ['caveCaps', 4, 14], ['oak', 200, 0]] as const;
+  for (const [tile, dx, dy] of cut) {
+    const bare = CONTENT.tiles[tileCode(tile) as 0]?.breaksInto;
+    sim.tiles.setKind(CX + dx, CY + dy, tileCode(tile) as 0);
+    if (bare !== undefined) sim.tiles.setKind(CX + dx, CY + dy, bare);
+  }
+  const now = (): string[] => cut.map(([, dx, dy]) => CONTENT.tiles[sim.tiles.kind(CX + dx, CY + dy)]?.name ?? '?');
+  const want = cut.map(([t]) => CONTENT.tiles[tileCode(t) as 0]?.name ?? '?');
+  watch(sim, 200);
+  const dusk = now();
+  sim.state.weather.time = 0.245;
+  sim.state.weather.day += 1;
+  const ev = watch(sim, 200);
+  const dawn = now();
+  check('cut trees, reaped wheat and picked caps stand ripe again at dawn, in winter', dusk.every((n, i) => n !== want[i]) && [0, 1, 2, 3].every((i) => dawn[i] === want[i]) && dawn[4] !== want[4], `${dusk.join()} -> ${dawn.join()}`);
+  check('the morning is told of and glints where things stand again', acts(ev, 'act') >= 4 && said(ev).some((t) => t.includes('ripe')), said(ev).join(' | '));
+  watch(sim, 1200);
+  check('and what stands ripe there stays so', [0, 1, 2, 3].every((i) => now()[i] === want[i]), now().join());
+  // A stump cleared for building stays cleared: only what still grows comes back.
+  sim.tiles.setKind(CX, CY + 10, tileCode('cobble') as 0);
+  sim.state.weather.time = 0.245;
+  sim.state.weather.day += 1;
+  watch(sim, 60);
+  check('ground cleared and paved is left to the builder', CONTENT.tiles[sim.tiles.kind(CX, CY + 10)]?.name === CONTENT.tiles[tileCode('cobble') as 0]?.name);
   void me;
 }
 
-// The lamp: night is no cover and a price is what a thing is worth.
+// The kiln: what is made at a workplace takes half; what is made by hand, or past the edge, takes all of it.
 {
-  const { sim, me, ctx, heart } = field();
-  sim.state.weather.time = 0;
-  run(sim, 2);
-  const night = lightAt(ctx, me.pos.x, me.pos.y, me.z + 1);
-  heart('lampHeart');
-  const lit = lightAt(ctx, me.pos.x, me.pos.y, me.z + 1);
-  const up = lightAt(ctx, me.pos.x, me.pos.y, me.z + 20);
-  check('at midnight under the lamp everyone is as plain as by day, on a roof as on the ground', night < 0.4 && lit > 0.8 && up > 0.8, `${night.toFixed(2)} -> ${lit.toFixed(2)}, ${up.toFixed(2)} on high`);
-}
-
-// The titan's heart: on the beat a blow lands harder, whoever strikes it; and where nothing sounds there is no beat to strike on.
-{
-  const { sim, me, heart } = field();
-  heart('titanHeart');
-  const at = (sec: number): number => ((sim.state.tick = Math.round(sec * 20)), beatBlow(sim.state, CONTENT, me.pos.x, me.pos.y));
-  const every = CONTENT.things['titanHeart']?.heart?.beat ?? 1;
-  const [on, off] = [at(every * 40 + 0.05), at(every * 40 + every / 2)];
-  // Taps begun all through the beat, each blow set beside when it landed.
-  const f = field();
-  f.heart('titanHeart');
-  const foe = spawner(f.sim).spawn('boar', f.me.pos.x + 1.6, f.me.pos.y);
-  const timed: number[] = [];
-  const between: number[] = [];
-  for (let n = 0; n < 24; n++) {
-    for (const ev of watch(f.sim, 25, (t) => {
-      Object.assign(foe.pos, { x: f.me.pos.x + 1.6, y: f.me.pos.y });
-      foe.hp = foe.maxHp;
-      foe.kb = undefined;
-      if (foe.ai) Object.assign(foe.ai, { think: 1e9, mode: 'idle', goal: null });
-      if (f.me.actor) f.me.actor.sheet.stamina = f.me.actor.sheet.maxStamina;
-      foe.vel.x = foe.vel.y = 0;
-      return { yaw: 0, attack: t === 0 };
-    }, (tick, e) => {
-      if (e.type !== 'hit' || e.source !== f.me.id) return;
-      (beatBlow({ ...f.sim.state, tick }, CONTENT, f.me.pos.x, f.me.pos.y) > 1 ? timed : between).push(e.damage);
-    })) void ev;
-  }
-  check('struck on the titan’s beat a blow lands far harder than between', on > 2 && off === 1 && between.length > 2 && timed.length > 0 && Math.max(...timed) > Math.max(...between) * 1.7 && Math.min(...timed) > Math.min(...between) * 1.7, `x${on.toFixed(1)}; ${timed.map((b) => b.toFixed(0)).join(' ')} against ${between.map((b) => b.toFixed(0)).join(' ')}`);
-  heart('bellHeart');
-  check('under the bell’s hush the beat is not there to strike on', at(every * 40 + 0.05) === 1);
-}
-
-// The bell's tongue: no spell is spoken, by them or by you, and nobody hears the one beside them fall.
-{
-  const cast = (thing: string | null): number => {
-    const { sim, me, heart } = field();
-    if (thing) heart(thing);
-    spawner(sim).spawn('hexer', me.pos.x + 9, me.pos.y);
-    const ev = watch(sim, 400);
-    me.hp = me.maxHp;
-    return ev.filter((e) => e.type === 'spellCast').length;
+  const make = (thing: string | null, planks: number, recipe = 'crate'): { made: boolean; left: number; ev: SimEvent[] } => {
+    const m = field();
+    if (thing) m.heart(thing);
+    const bench = spawner(m.sim).spawn('workbench', m.me.pos.x + 1.4, m.me.pos.y);
+    bench.angle = Math.PI;
+    const bag = m.me.actor?.inventory ?? [];
+    bag.length = 0;
+    addItem(bag, 'plank', planks);
+    addItem(bag, AXE, 1);
+    addItem(bag, 'rawhide', 6);
+    if (m.me.actor) m.me.actor.sheet.known = ['crate', 'shovel'];
+    if (m.me.actor) m.me.actor.weapon = AXE;
+    const before = countItem(bag, 'plank');
+    const ev = watch(m.sim, 900, (i) => (i === 2 ? { craft: recipe } : {}));
+    return { made: before > countItem(bag, 'plank'), left: before - countItem(bag, 'plank'), ev };
   };
-  const [loud, hush] = [cast(null), cast('bellHeart')];
-  check('in the hush a hexer’s spells do not come', loud > 0 && hush === 0, `${loud} spells, then ${hush}`);
-  const heard = (thing: string | null, up: number): boolean => {
-    const { sim, me, g, heart } = field();
-    if (thing) heart(thing);
-    if (up) for (let i = -8; i <= 16; i++) for (let j = -4; j <= 4; j++) wall(sim, CX + i, CY + j, g + up - 1);
-    me.pos.x -= 45;
-    const guard = spawner(sim).spawn('raider', CX + 10.5, CY + 0.5);
-    guard.z = g + up;
-    guard.angle = 0;
-    run(sim, 3);
-    const prey = spawner(sim).spawn('boar', CX + 2.5, CY + 0.5);
-    prey.z = g + up;
-    sim.state.queues.effects.push({ target: { kind: 'entity', id: prey.id }, effects: [{ type: 'damage', amount: 5, kind: 'cut' }], source: me.id, from: null } as never);
-    run(sim, 2);
-    return !!guard.ai?.heard;
-  };
-  const got = [heard(null, 0), heard('bellHeart', 0), heard(null, 6), heard('bellHeart', 6)];
-  void got;
-  const { sim, me, heart } = field();
-  heart('bellHeart');
-  check('nor does a sound carry there', silentAt(sim.state, CONTENT, me.pos.x + 20, me.pos.y) && heartPull(sim.state, CONTENT, me.pos.x, me.pos.y, (d) => d.sound) === 0 && got[0] === true && got[1] === false && got[2] === true && got[3] === false, got.join());
+  const [full, short, half, byHand] = [make(null, 6), make(null, 3), make('kilnHeart', 3), make('kilnHeart', 3, 'shovel')];
+  check('a crate at the bench takes six planks, or three by the kiln’s heart', full.made && full.left === 6 && !short.made && half.made && half.left === 3 && acts(half.ev, 'act') > 0, `${full.left} (made ${full.made}); with three: elsewhere ${short.made}, here ${half.made} (${half.left}); ${said(half.ev).join(' | ')}`);
+  check('what needs no workplace takes what it always did', byHand.left === 3 && byHand.made, `${byHand.left}`);
 }
 
-// The stone that forgot: high leaps, heavy things in your arms, and a wall that keeps nobody out.
+// The mountain: a tap is a hop, held it is a leap onto a roof; no fall hurts; and a load weighs nothing on your pace.
 {
-  const leap = (thing: string | null, up: number): number => {
-    const { sim, me, g, heart } = field();
-    if (thing) heart(thing);
-    if (up) for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) wall(sim, CX + i, CY + j, g + up - 1);
-    me.z = g + up;
-    run(sim, 5);
+  const jump = (m: Made, hold: boolean): number => {
+    put(m.me, CX + 0.5, CY + 0.5, m.g);
     let top = 0;
-    for (let i = 0; i < 70; i++) run(sim, 1, i < 2 ? { jump: true } : {}), (top = Math.max(top, me.z - g - up));
+    watch(m.sim, 80, (i) => {
+      top = Math.max(top, m.me.z - m.g);
+      return { jump: i === 1, jumpHeld: hold && i > 0 };
+    });
     return top;
   };
-  const [was, now, high] = [leap(null, 0), leap('skyHeart', 0), leap('skyHeart', 8)];
-  check('where the light stone lies you leap three times as high, from the ground or a tower', now > was * 2.2 && high > was * 2.2, `${was.toFixed(1)} m -> ${now.toFixed(1)} m, ${high.toFixed(1)} m`);
-  const over = (thing: string | null): boolean => {
-    const { sim, me, g, heart } = field();
-    if (thing) heart(thing);
-    for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) if (Math.max(Math.abs(i), Math.abs(j)) === 6) for (let z = 0; z < 3; z++) wall(sim, CX + i, CY + j, g + z);
-    const wolf = spawner(sim).spawn('raider', me.pos.x + 11, me.pos.y);
-    wolf.z = g;
-    let in_ = false;
-    for (let i = 0; i < 500 && !in_; i++) {
-      // It hears someone in there, wall or no wall.
-      if (i % 40 === 0 && wolf.ai) wolf.ai.heard = { x: me.pos.x, y: me.pos.y, at: sim.state.tick };
-      run(sim, 1);
-      me.hp = me.maxHp;
-      in_ = Math.max(Math.abs(wolf.pos.x - CX - 0.5), Math.abs(wolf.pos.y - CY - 0.5)) < 5.4;
-    }
-    return in_;
+  const [plain, sky] = [field(), field()];
+  sky.heart('skyHeart');
+  const [a, tap, held] = [jump(plain, true), jump(sky, false), jump(sky, true)];
+  check('tapped it is a hop as ever, held it clears a roof’s edge', Math.abs(tap - a) < 0.5 && held > 6 && held < 12, `${a.toFixed(1)} m elsewhere; ${tap.toFixed(1)} tapped, ${held.toFixed(1)} held`);
+  // A house's wall and flat roof, five metres up, from the yard.
+  for (let i = 4; i < 10; i++) for (let j = -3; j <= 3; j++) for (let z = 0; z < 5; z++) if (z === 4 || i === 4) wall(sky.sim, CX + i, CY + j, sky.g + z);
+  put(sky.me, CX - 0.5, CY + 0.5, sky.g);
+  const track: string[] = [];
+  watch(sky.sim, 70, (i) => (i % 6 || track.push(`${(sky.me.pos.x - CX).toFixed(1)}/${(sky.me.z - sky.g).toFixed(1)}`), { yaw: 0, forward: sky.me.pos.x < CX + 5.5 ? 1 : -0.4, jump: i === 2, jumpHeld: i > 1 && i < 13 }));
+  check('and from the yard it lands you on a five-metre roof', Math.abs(sky.me.z - sky.g - 5) < 0.3, track.join(' '));
+  const fall = (m: Made): { lost: number; ev: SimEvent[] } => {
+    put(m.me, CX + 0.5, CY - 12.5, m.g + 25);
+    m.me.hp = m.me.maxHp;
+    const ev = watch(m.sim, 80);
+    return { lost: m.me.maxHp - m.me.hp, ev };
   };
-  const [shut, leapt] = [over(null), over('skyHeart')];
-  check('and a wall three metres high that kept raiders out keeps them out no more', !shut && leapt, `${shut}, ${leapt}`);
-  const lifts = (thing: string | null): boolean => {
-    const { sim, me, heart } = field();
-    if (thing) heart(thing);
-    const rock = spawner(sim).spawn('ruinChest', me.pos.x + 1.4, me.pos.y);
-    run(sim, 5, { yaw: 0, pitch: -0.4 });
-    run(sim, 1, { yaw: 0, pitch: -0.4, grab: true } as Partial<InputSnapshot>);
-    run(sim, 6, { yaw: 0, pitch: -0.4 });
-    return rock.heldBy === me.id;
+  const [hurt, light] = [fall(plain), fall(sky)];
+  check('a fall from twenty-five metres does no harm there', hurt.lost > 10 && light.lost < 0.5 && acts(light.ev, 'act') > 0, `${hurt.lost.toFixed(0)} elsewhere, ${light.lost.toFixed(0)} here`);
+  const pace = (m: Made, load: number): number => {
+    put(m.me, CX - 20.5, CY - 10.5, m.g);
+    const bag = m.me.actor?.inventory ?? [];
+    bag.length = 0;
+    if (load) addItem(bag, 'log', load);
+    if (m.me.actor) m.me.actor.sheet.stamina = m.me.actor.sheet.maxStamina;
+    watch(m.sim, 60, () => ({ yaw: 0, forward: 1 }));
+    return m.me.pos.x - (CX - 20.5);
   };
-  const [no, yes] = [lifts(null), lifts('skyHeart')];
-  check('an iron-bound chest nobody could shift comes up in your arms', !no && yes, `${no}, ${yes}`);
-  const { sim, me, heart } = field();
-  heart('skyHeart');
-  check('it weighs as little up in the 3D cells as down here', weightAt(sim.state, CONTENT, me.pos.x, me.pos.y) < 0.4);
+  const [bare, laden, easy] = [pace(plain, 0), pace(plain, 30), pace(sky, 30)];
+  check('a back full of logs slows nobody there', laden < bare * 0.92 && easy >= bare && easy < bare * 1.1, `${bare.toFixed(1)} m bare, ${laden.toFixed(1)} laden, ${easy.toFixed(1)} laden here`);
 }
 
-// The first ember: the forge works truer, no fire goes out, and none stays where it was put.
+// The lamp: its beam on the map, looked at and picked, takes the whole party home with what they carry, and another takes them back.
 {
-  const { sim, me, heart } = field();
-  heart('kilnHeart');
-  check('work at a forge by the ember comes out better', landWork(sim.state, CONTENT, me.pos.x, me.pos.y, 'forge') >= 1);
-  const burnt = (thing: string | null, up: boolean): number => {
-    const f = field();
-    if (thing) f.heart(thing);
-    const was: [number, number][] = [];
-    for (let j = -9; j <= 9; j++) for (let i = 6; i <= 26; i++) {
-      if (up) wall(f.sim, CX + i, CY + j, f.g + 5, 'plankFloor'), was.push([CX + i, CY + j]);
-      else f.sim.tiles.setKind(CX + i, CY + j, Tile.Brush as 0), was.push([CX + i, CY + j]);
-    }
-    const q = f.sim.state.queues.effects;
-    for (let n = -1; n <= 1; n++) q.push({ target: up ? { kind: 'cell', x: CX + 16 + n, y: CY, z: f.g + 5 } : { kind: 'tile', x: CX + 16 + n, y: CY }, effects: [{ type: 'heat', amount: 3 }], source: null, from: null } as never);
-    run(f.sim, up ? 500 : 160);
-    return was.filter(([x, y]) => (up ? !f.sim.state.volume.shapeAt(x, y, f.g + 5) || (f.sim.state.lit?.size ?? 0) < 0 : f.sim.tiles.kind(x, y) !== Tile.Brush || f.sim.state.burning.has(packKey(x, y)))).length;
+  const m = field();
+  const { sim, me, g } = m;
+  sim.enqueue({ type: 'join', playerId: 'friend', name: 'Friend' });
+  sim.step();
+  const pal = sim.state.entities.get(sim.state.players['friend'] ?? -1);
+  if (!pal) throw new Error('no friend');
+  // A lamp on a tower six high, with a walled room below; the party 1.9 km off, out of its low reach at first.
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) wall(sim, CX + i, CY + j, g + 5);
+  const lamp = spawner(sim).spawn('lampHeart', CX + 0.5, CY + 0.5);
+  put(lamp, CX + 0.5, CY + 0.5, g + 6);
+  put(me, CX + 30, CY);
+  sim.state.hearts = undefined;
+  watch(sim, 40);
+  const hs = sim.state.hearts as Heart[] | undefined;
+  const n = hs?.findIndex((o) => o.id === lamp.id) ?? -1;
+  const h = hs?.[n];
+  if (!h) throw new Error('no lamp');
+  const go = (code: number): SimEvent[] => watch(sim, 6, (i) => (i === 1 ? { mapGo: n * 2 + code } : {}));
+  const away = { x: CX + 1900.5, y: CY + 300.5 };
+  const camp = (): void => {
+    const z = sim.tiles.ground(away.x, away.y);
+    put(me, away.x, away.y, z);
+    put(pal, away.x + 2, away.y, sim.tiles.ground(away.x + 2, away.y));
   };
-  const [plain, wild] = [burnt(null, false), burnt('kilnHeart', false)];
-  check('a spark in the brush by the ember takes far more of it', wild > plain * 1.4 + 8, `${plain} tiles, then ${wild}`);
-  const roof = [burnt(null, true), burnt('kilnHeart', true)];
-  check('and of a timber floor overhead', (roof[1] ?? 0) > (roof[0] ?? 0) * 1.3, roof.join(' then '));
+  camp();
+  watch(sim, 5);
+  camp();
+  watch(sim, 5);
+  const from = { ...me.pos, z: me.z };
+  if (me.actor) (me.actor.inventory.length = 0), addItem(me.actor.inventory, 'log', 7);
+  put(pal, away.x + 60, away.y);
+  const lone = go(0);
+  check('it waits for the whole party', Math.hypot(me.pos.x - away.x, me.pos.y - away.y) < 5 && said(lone).some((t) => t.includes('Friend')), said(lone).join(' | '));
+  put(pal, away.x + 2, away.y, sim.tiles.ground(away.x + 2, away.y));
+  // The map, opened out there: the home beam stands on its rim toward the lamp, and looking at it picks it.
+  const map = new MiniMap();
+  map.open = true;
+  const seen = (): ReturnType<MiniMap['step']> => {
+    let f: ReturnType<MiniMap['step']> = null;
+    for (let i = 0; i < 120; i++) (map.open = true), (f = map.step(1 / 30, sim.state, me, me.pos.x, me.pos.y, me.z, me.z));
+    return f;
+  };
+  const f = seen();
+  const beam = f?.marks.find((k) => k.go === n * 2);
+  const d = CONTENT.miniMap;
+  const eye = { x: me.pos.x - 1.5, y: me.pos.y, z: me.z + 1.6 };
+  const look = (x: number, y: number, z: number): [number, number, number] => {
+    const n = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
+    return [(x - eye.x) / n, (y - eye.y) / n, (z - eye.z) / n];
+  };
+  const k = d.radius / d.reach;
+  if (f && beam) map.aim(f, eye, look(f.x + (beam.x - f.x) * k, f.y + (beam.y - f.y) * k, f.base + 0.3));
+  const picked = map.aimed;
+  if (f) map.aim(f, eye, [0, 0, 1]);
+  check('home past the map’s rim stands on the rim toward it, and only a look at it picks it', picked === n * 2 && map.aimed === null && !!beam && Math.abs(Math.hypot(beam.x - me.pos.x, beam.y - me.pos.y) - d.reach * 0.96) < 2 && beam.x < me.pos.x, `${beam?.name}`);
+  const pressed = cleanInput({ ...emptyInput(1, 0), mapGo: 0 } as unknown as InputSnapshot);
+  check('a guest’s pick reaches the host', pressed?.mapGo === 0 && cleanInput({ ...emptyInput(1, 0), mapGo: -4 } as unknown as InputSnapshot)?.mapGo === null);
+  const home = go(0);
+  check('picked, it brings both home onto the lamp’s own floor with all they carry', [me, pal].every((e) => Math.hypot(e.pos.x - h.x, e.pos.y - h.y) < 5 && Math.abs(e.z - (g + 6)) < 0.4) && countItem(me.actor?.inventory ?? [], 'log') === 7 && acts(home, 'act') >= 2, `${me.pos.x - h.x}, ${me.pos.y - h.y}, ${(me.z - g).toFixed(1)} up; friend ${(pal.z - g).toFixed(1)} up; ${said(home).join(' | ')}`);
+  watch(sim, 60);
+  const marks = seen()?.marks.filter((q) => q.go !== undefined && q.go >> 1 === n).map((q) => (q.go ?? 0) & 1);
+  check('at home the beam on the map is the one back', JSON.stringify(marks) === '[1]' && !!h.back, JSON.stringify(marks));
+  const saved = Simulation.fromSave(serialize(sim.state));
+  check('a save keeps the way back', JSON.stringify(saved?.state.hearts?.[n]?.back) === JSON.stringify(h.back));
+  go(1);
+  watch(sim, 30);
+  check('and it puts them down where they left', Math.hypot(me.pos.x - from.x, me.pos.y - from.y) < 1 && Math.abs(me.z - from.z) < 1 && Math.hypot(pal.pos.x - from.x, pal.pos.y - from.y) < 3 && !h.back, `${Math.hypot(me.pos.x - from.x, me.pos.y - from.y).toFixed(1)} m off`);
+  // Out of reach the beam is dim and dead.
+  put(me, CX + 6000, CY, 40);
+  put(pal, CX + 6002, CY, 40);
+  watch(sim, 3);
+  const at = { ...me.pos };
+  const far = go(0);
+  const g2 = seen();
+  const dim = g2?.marks.find((q) => q.go === n * 2);
+  check('out of reach its beam is dim, and answers that it does not reach', (dim?.bright ?? 1) < 0.5 && Math.hypot(me.pos.x - at.x, me.pos.y - at.y) < 30 && said(far).some((t) => t.includes('reach')) && heartsAt(sim.state, CONTENT, me.pos.x, me.pos.y).length === 0, `${dim?.bright}; ${said(far).join(' | ')}`);
 }
 
-// Two together: each reaches further, whoever is there is told, and warm against cold brings the sky down.
+// What it costs: five hearts about and four thousand things cut, asked of every tick.
 {
-  const { sim, me } = field();
-  const s = spawner(sim);
-  const a = s.spawn('lampHeart', me.pos.x + 3, me.pos.y);
-  run(sim, 30);
-  const def = CONTENT.things['lampHeart']?.heart;
-  const one = sim.state.hearts?.find((h) => h.id === a.id);
-  if (!def || !one) throw new Error('no heart');
-  const alone = landReach(CONTENT, def, one);
-  const b = s.spawn('skyHeart', me.pos.x + 6, me.pos.y + 1);
-  const said = watch(sim, 30);
-  const both = landReach(CONTENT, def, one);
-  check('two hearts set down together reach further than either, and you feel it happen', both > alone * 1.3 && said.some((e) => e.type === 'notice' && e.text === CONTENT.rules.hearts.chorus.word), `${alone.toFixed(0)} m -> ${both.toFixed(0)} m`);
-  sim.state.entities.delete(b.id);
-  const storm = (first: string, second: string | null): number => {
-    const f = field();
-    f.heart(first, 0, 30);
-    if (second) f.heart(second, 0, -30);
-    const mast = [f.me.pos.x + 8, f.me.pos.y];
-    for (let z = 0; z < 14; z++) wall(f.sim, Math.floor(mast[0] ?? 0), Math.floor(mast[1] ?? 0), f.g + z);
-    let n = 0;
-    for (const e of watch(f.sim, 1400, () => ((f.me.hp = f.me.maxHp), undefined))) if (e.type === 'thunder' && Math.hypot(e.x - (mast[0] ?? 0), e.y - (mast[1] ?? 0)) < 1.5) n++;
-    return n;
+  const m = field();
+  for (const h of HEARTS) m.heart(h.id, 30);
+  for (let i = 0; i < 40; i++) for (let j = 0; j < 100; j++) m.sim.tiles.setKind(CX - 40 + i, CY - 50 + j, tileCode('stump') as 0);
+  watch(m.sim, 100);
+  const time = (n: number): number => {
+    const t = performance.now();
+    watch(m.sim, n);
+    return (performance.now() - t) / n;
   };
-  const [calm, wild] = [storm('treeHeart', 'lampHeart'), storm('treeHeart', 'titanHeart')];
-  check('a warm heart and a cold one near each other call lightning out of a clear sky', calm === 0 && wild >= 1, `${calm} bolts, then ${wild}`);
-}
-
-// Who comes for them: raiders take it up, make off with it, and drop it when they fall.
-{
-  const { sim, me } = field();
-  const s = spawner(sim);
-  const it = s.spawn('kilnHeart', me.pos.x + 12, me.pos.y);
-  run(sim, 30);
-  const off = { x: me.pos.x + 36, y: me.pos.y };
-  const men = [0, 1, 2].map((i) => {
-    const m = s.spawn('raider', me.pos.x + 18, me.pos.y - 2 + i * 2);
-    if (m.ai) m.ai.raid = { until: sim.state.tick + 2000, off, heart: it.id };
-    return m;
-  });
-  me.pos.x -= 25;
-  const from = it.pos.x;
-  const said = watch(sim, 260);
-  const thief = men.find((m) => m.id === it.heldBy);
-  check('raiders take a heart up and make off with it, and you are told which way', !!thief && it.pos.x > from + 6 && said.some((e) => e.type === 'notice' && e.text.includes('making off')), `held by ${it.heldBy}, ${(it.pos.x - from).toFixed(1)} m; ${said.flatMap((e) => (e.type === 'notice' ? [e.text] : [])).join(' | ')}`);
-  const back = Simulation.fromSave(serialize(sim.state));
-  check('the save knows who has it', back?.state.entities.get(it.id)?.heldBy === it.heldBy && !!back?.state.hearts?.some((h) => h.stolen));
-  if (thief) sim.state.queues.effects.push({ target: { kind: 'entity', id: thief.id }, effects: [{ type: 'damage', amount: 500, kind: 'cut' }], source: me.id, from: null } as never);
-  run(sim, 30);
-  check('cut down, they drop it, whole', it.heldBy !== thief?.id && !it.dead && !!sim.state.hearts?.some((h) => h.id === it.id && !h.lost), `held by ${it.heldBy}`);
+  const hearts = m.sim.state.hearts;
+  let [withThem, without] = [Infinity, Infinity];
+  for (let i = 0; i < 6; i++) {
+    m.sim.state.hearts = [];
+    without = Math.min(without, time(80));
+    m.sim.state.hearts = hearts;
+    withThem = Math.min(withThem, time(80));
+  }
+  check('they cost next to nothing a tick', withThem < without + 0.35, `${withThem.toFixed(2)} ms with, ${without.toFixed(2)} without`);
 }
 
 process.exit(failures() ? 1 : 0);

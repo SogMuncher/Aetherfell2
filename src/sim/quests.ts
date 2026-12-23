@@ -1,4 +1,5 @@
 // Quests as one set of goal checks for every row of content/quests.ts: when one may be put, how it is made, counted and worded
+import { countriesRound } from './world/countries';
 import type { Entity, Location, PlaceEvent, Quest, QuestDef, SimContext } from '../types';
 import { standingOf } from '../types';
 import { fillText, itemDef, kindCount, pluralName, thingDef } from '../content';
@@ -35,6 +36,12 @@ function noneLeft(ctx: SimContext, l: Location, kind: string, near: number): boo
   return !isHerd(ctx, kind) || herdLeft(ctx, kind, l.pos.x, l.pos.y) < 1;
 }
 
+/** The middle of the nearest stretch of a far country round here (none near enough to be talked of). */
+export function wayTo(ctx: SimContext, from: { x: number; y: number }, land: string): { x: number; y: number } | undefined {
+  if (ctx.content.realms[ctx.state.realm]?.ground !== 'surface') return undefined;
+  return countriesRound(ctx.state.seed, from.x, from.y, 1).filter((k) => k.id === land).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
+}
+
 /**
  * What a row asks of a place now, if the world shows the need: an event's foe, lost one or caravan, else a standing
  * job's creature really about, goods really short in the store, a place of the kind still unfound.
@@ -52,6 +59,8 @@ function need(ctx: SimContext, l: Location, def: QuestDef, ev?: PlaceEvent): { t
   }
   if (def.goal === 'fetch') {
     if (!def.target) return undefined;
+    // What only a far country has is asked for outside it, by folk near enough to have heard of it.
+    if (def.from && (l.country === def.from || !wayTo(ctx, l.pos, def.from))) return undefined;
     // Asked only while the store is short of it (an event row: its trouble is the shortage).
     return ev || kindCount(content, goodsOf(state, content, l.id, true), def.target) < count ? { target: def.target, needed: count } : undefined;
   }

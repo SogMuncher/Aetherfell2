@@ -127,13 +127,31 @@ function setDown(ctx: SimContext, tiles: WorldTiles, t: TravelTicket, party: Ent
     e.vel.x = 0;
     e.vel.y = 0;
     e.vz = 0;
-    if (e.player) e.player.gliding = false;
+    if (e.player) {
+      e.player.gliding = false;
+      e.player.station = null;
+    }
+    if (spot) bring(state, e);
     if (e.ai) {
       e.ai.path = undefined;
       e.ai.aim = undefined;
     }
   });
   return base;
+}
+
+/** Set down on a spot, a body has what it rides and what it pulls there with it. */
+function bring(state: SimContext['state'], e: Entity): void {
+  for (const id of [e.seat, e.actor?.towing]) {
+    const o = id == null ? undefined : state.entities.get(id);
+    if (!o) continue;
+    o.pos = { ...e.pos };
+    o.prev = { ...e.pos };
+    o.z = o.prevZ = e.z;
+    o.vel = { x: 0, y: 0 };
+    o.vz = 0;
+    if (id === e.seat) bring(state, { ...o, seat: undefined });
+  }
 }
 
 /** The players a way takes: who took it, and everyone near its mouth (a wipe: everyone). */

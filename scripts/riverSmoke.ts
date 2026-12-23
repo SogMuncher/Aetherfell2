@@ -44,11 +44,18 @@ for (const seed of [1, 7]) {
   check(`seed ${seed}: widths vary from streams to broad rivers`, Math.min(...halves) * 2 < 4 && Math.max(...halves) * 2 > 14, `${(Math.min(...halves) * 2).toFixed(1)}..${(Math.max(...halves) * 2).toFixed(1)} m`);
   check(`seed ${seed}: some rivers fork`, springs.length - highSprings > 0 || springs.some((p) => land.rawGround(p.ax, p.ay, D.octaves) < D.source - 1));
   // Meeting rivers join: no stretch runs alongside another river at another height (water standing beside water).
+  const next = new Map<string, RiverPiece>();
+  for (const p of runs) next.set(k(p.ax, p.ay), p);
+  // (A steep stream's own next few metres are lower, not another river.)
+  const follows = (p: RiverPiece, q: RiverPiece): boolean => {
+    for (let i = 0, n = next.get(k(p.bx, p.by)); i < 3 && n; i++, n = next.get(k(n.bx, n.by))) if (n === q) return true;
+    return false;
+  };
   let beside = 0;
   for (const p of runs) {
     const mx = (p.ax + p.bx) / 2, my = (p.ay + p.by) / 2, lv = (p.la + p.lb) / 2;
     for (const q of riverPieces(land, noLake, mx, my, 0, buf)) {
-      if (q.pool || q === p) continue;
+      if (q.pool || q === p || follows(p, q) || follows(q, p)) continue;
       const vx = q.bx - q.ax, vy = q.by - q.ay, l2 = vx * vx + vy * vy;
       const t = l2 > 0 ? Math.max(0, Math.min(1, ((mx - q.ax) * vx + (my - q.ay) * vy) / l2)) : 0;
       const d = Math.hypot(mx - q.ax - vx * t, my - q.ay - vy * t);
@@ -58,12 +65,10 @@ for (const seed of [1, 7]) {
   check(`seed ${seed}: meeting rivers join into one (no water beside water at another height)`, beside <= runs.length * 0.012, `${beside} of ${runs.length} (old side-by-side courses had ~8%)`);
   // Smooth surfaces: the slope changes gently from one stretch to the next (no flat-then-drop stairs; mountain streams may be steep).
   const slope = (p: RiverPiece): number => (p.la - p.lb) / Math.max(1, Math.hypot(p.bx - p.ax, p.by - p.ay));
-  const after = new Map<string, RiverPiece>();
-  for (const p of runs) after.set(k(p.ax, p.ay), p);
   let stairs = 0;
   for (const p of runs) {
-    const q = after.get(k(p.bx, p.by));
-    if (q && Math.abs(slope(p) - slope(q)) > 0.08) stairs++;
+    const q = next.get(k(p.bx, p.by));
+    if (q && Math.abs(slope(p) - slope(q)) > Math.max(0.08, 0.5 * Math.max(slope(p), slope(q)))) stairs++;
   }
   check(`seed ${seed}: river surfaces slope smoothly, no stair steps`, stairs <= runs.length * 0.04, `${stairs} of ${runs.length} kinks (old stepped courses had ~10%)`);
   // The water function sees the courses: the middle of a piece is wet at the piece's height (or a lower meeting river);

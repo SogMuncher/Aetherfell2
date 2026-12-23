@@ -85,7 +85,7 @@ export function foresee(base: SimContext, state: SimState, playerId: string, inp
     o.prevZ = o.z;
   }
   // Moving and swinging are foreseen (a blow's harm is only queued here and thrown away). Presses (use, grab, talk…) wait for the host's answer.
-  e.player.input = { ...input, interact: false, grab: false, cast: false, prepare: null, useItem: null, dropItem: null, throwItem: null, pickUp: null, wear: null, choice: null, stow: null };
+  e.player.input = { ...input, interact: false, grab: false, cast: false, prepare: null, useItem: null, dropItem: null, throwItem: null, pickUp: null, wear: null, choice: null, stow: null, mapGo: null };
   query.rebuild(all.values());
   playerSystem(ctx);
   if (mount && isCreature(mount)) rideStep(ctx, mount);

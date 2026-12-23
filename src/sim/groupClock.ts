@@ -79,11 +79,11 @@ export function setOff(ctx: SimContext, g: Group, leg: Leg, at: Vec2): void {
   g.from = { ...at };
   g.to = leg.to;
   keepRoad(ctx, g, at);
-  loadCargo(ctx, g);
   g.start = ctx.state.tick;
   g.end = ctx.state.tick + legTicks(ctx, g, at, leg.to);
   if (leg.target === undefined) delete g.target;
   else g.target = leg.target;
+  loadCargo(ctx, g);
   // Some ships' legs are flown up in the clouds (raiders hide there; traders ride the calmer, faster air).
   const ship = ctx.content.groups[g.kind]?.ship;
   const r = dice(ctx.state, g.id, g.start ^ 0x5c1d);

@@ -12,6 +12,7 @@
 | `materials` | how matter reacts: flammable, fuel, resistances, floats, sound class |
 | `tiles` (+`tileCodes` ledger, `surfaces`, `palettes`) | ground/wall kinds, also the material of 3D cells; textures; colours |
 | `biomes`, `world` | landscape kinds (first fit wins); land shape, roads, water numbers |
+| `countries` (+`folkways`, `tilesFar`, `creaturesFar`, `barksFar`) | far lands: climate, how their folk live, what they have, lack and pay for |
 | `things`, `living`, `people` | entity archetypes by traits (body, health, actor, brain, light, portal...); brains, factions, habitats; kinds of person (one body, own `mind`) |
 | `items`, `gear`, `loot` | goods; weapons + armour (`gear:<form>:<material>:<quality>[:<enchant>][~<make>]`, worn ids end `@wear`); drops (`deep`: only found that far from a way out) |
 | `runes`, `spellcraft`, `statuses`, `effects` | spell syllables, ongoing conditions, mote bursts |
@@ -28,6 +29,7 @@ Thing traits (systems act on these): `body` `health` `material` `actor` `brain` 
 ## Recipes (content only unless noted)
 The rule: a new kind goes in the table of its *type*. These lines show where common types live; they are not a full list.
 - Creature: `things` + `habitats` entry. New behaviour *kind* needs code (see RPG.md).
+- Country: a `countries` row, its weight in `world` `countries`, biomes with `when.country`, a style of names, and one thing only it gives that is wanted elsewhere (countrySmoke).
 - Each meat has its own roast (item + recipe row, `heat: true`): a new beast's meat needs both, so the fire keeps what went in.
 - Potion/food: `items.use: Effect[]`. Throwable: `thrown {speed}`. Break reaction: `onBreak {radius, effects, into}`. Light: `items.light`.
   Any item can be held, swung, thrown and broken by default (`rules.items`); `durability`/`weapon` only to override.

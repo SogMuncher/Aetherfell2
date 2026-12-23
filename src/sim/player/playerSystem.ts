@@ -1,4 +1,6 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
+import { giftOf, heartActs } from '../hearts';
+import { recall } from '../recall';
 import { isTowed, looses } from '../towed';
 import { dropBag } from '../quests';
 import { GROUND_Z, unpackSpot } from '../../types';
@@ -9,7 +11,6 @@ import { runebookHand } from './runebookHand';
 import { glideStep } from './gliding';
 import { footing } from '../footing';
 import { lieDown, stillResting } from '../rest';
-import { weightAt } from '../hearts';
 
 const JUMP_SPEED = 7.2;
 const STRIDE = 1.7;
@@ -80,7 +81,8 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     else if (a.crouch && roomToStand(ctx, e, def.body.height, def.body.radius)) delete a.crouch;
     // Deep snow, sand, mud and water drag at the feet; on ice and frost they can't stop or turn at once.
     const feet = a.onGround && !swimming ? footing(ctx, e) : null;
-    let speed = (def.actor?.speed ?? 4) * bodyPace(content, e, { held: heldDef, swimming, tow, feather: !!p.cheats?.feather || weightAt(state, content, e.pos.x, e.pos.y) < content.rules.hearts.light, ground: feet?.step });
+    const light = giftOf(ctx, e, 'leap');
+    let speed = (def.actor?.speed ?? 4) * bodyPace(content, e, { held: heldDef, swimming, tow, feather: !!p.cheats?.feather || !!light, ground: feet?.step });
     const winding = a.charge != null;
     const sprinting = !seated && input.sprint && !a.crouch && a.sheet.stamina > 1 && len > 0.1 && !swimming && !winding;
     if (sprinting) speed *= 1.7;
@@ -127,10 +129,19 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
 
     if (input.jump && seated) a.wantRide = -1;
     else if (input.jump && a.onGround && a.sheet.stamina > 8 && !swimming && !manning) {
-      e.vz = JUMP_SPEED;
+      const leap = input.jumpHeld ? light : undefined;
+      e.vz = leap?.gives ?? JUMP_SPEED;
+      if (leap) p.leaping = true;
       a.sheet.stamina -= 8;
       ctx.emit({ type: 'jump', entity: e.id });
+      if (leap) heartActs(ctx, leap.of, { x: e.pos.x, y: e.pos.y, z: e.z }, e.id);
       jumpFrom(ctx, e);
+    }
+
+    // A leap is as high as jump is held: let go early, it is no more than a hop.
+    else if (p.leaping && (a.onGround || e.vz <= JUMP_SPEED || !input.jumpHeld)) {
+      e.vz = Math.min(e.vz, JUMP_SPEED);
+      delete p.leaping;
     }
 
     if (a.onGround && !seated) {
@@ -149,9 +160,10 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
       p.cooldown = 4;
       // The same lift and heave creatures use (sim/rpg/carrying.ts).
       if (held) a.wantHeave = { yaw: e.angle, lift: input.pitch * 0.9, power: 1 };
-      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o, weightAt(state, content, o.pos.x, o.pos.y)) || (!!thingDef(content, o.def).hitch && (!isTowed(state, o) || !!looses(state, content, e, o))))?.id ?? a.towing ?? state.entities.get(e.seat ?? -1)?.actor?.towing ?? null;
+      else a.wantLift = pickInFront(ctx, e, 2.2, (o) => liftable(content, o) || (!!thingDef(content, o.def).hitch && (!isTowed(state, o) || !!looses(state, content, e, o))))?.id ?? a.towing ?? state.entities.get(e.seat ?? -1)?.actor?.towing ?? null;
     }
 
+    if (input.mapGo !== null) recall(ctx, e, input.mapGo);
     if (input.interact && p.cooldown === 0) {
       p.cooldown = 4;
       const target = pickInFront(ctx, e, 2.6, (o) => {

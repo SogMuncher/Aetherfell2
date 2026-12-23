@@ -1,11 +1,11 @@
 import type { Entity, Handling, ItemDef, SimContext, SimSystem, SwingState, WeaponStats } from '../../types';
 import { actorHandling, aimAngle, burdenCost, chargeTicks, dirAngle, dragAngle, lookDrag, feelAt, isDisabled, itemDef, nearestDir, rowAt, thingDef, weaponStats } from '../../content';
+import { giftOf, heartActs } from '../hearts';
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld } from './meleeSurface';
 import { pourOut } from '../heldReact';
 import { brandBlow } from './meleeBrand';
 import { looseFrom } from './meleeShoot';
-import { beatBlow } from '../hearts';
 
 /** How hard a shove of weight 1 pushes, in m/s (the weapon's own push and the swing's knock scale it). */
 const KNOCK = 2.2;
@@ -254,8 +254,6 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
   const side = Math.abs(across) < 0.05 ? 0 : Math.sign(across);
   stirWater(ctx, e, sw, reach, side, base.speed ?? 1);
 
-  // In time with a beating heart (sim/hearts.ts) everything lands harder, theirs as much as yours.
-  const beat = beatBlow(ctx.state, content, e.pos.x, e.pos.y);
   const caught: { o: Entity; d: number; dx: number; dy: number }[] = [];
   for (const o of ctx.query.near(e.pos.x, e.pos.y, reach + 1)) {
     if (!hittable(ctx, e, o)) continue;
@@ -271,6 +269,8 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
     caught.push({ o, d, dx, dy });
   }
   caught.sort((x, y) => x.d - y.d);
+  // Bare hands near the titan's heart throw whoever they hit clean off their feet.
+  const hurl = e.player && !e.actor?.weapon ? giftOf(ctx, e, 'mighty') : undefined;
   let landed = 0;
   for (const { o, d, dx, dy } of caught) {
     if (landed >= Math.round(sh.targets)) break;
@@ -283,27 +283,27 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
     // Running or dropping into a blow carries the body's own speed into its harm (not its shove: knockback stays as tuned).
     const along = (e.vel.x + (e.kb?.x ?? 0)) * ux + (e.vel.y + (e.kb?.y ?? 0)) * uy + Math.max(0, -e.vz) * rules.momentum.drop;
     const rush = Math.min(rules.momentum.most, 1 + Math.max(0, along) * rules.momentum.per);
-    const force = KNOCK * w.push * beat * mag * ang.knock * (1 + frac * (rules.charge.push - 1));
+    const force = KNOCK * w.push * mag * ang.knock * (1 + frac * (rules.charge.push - 1));
     ctx.state.queues.effects.push({
       target: { kind: 'entity', id: o.id },
       // The blow itself, then whatever else the weapon carries (venom, frost, fire…).
       effects: [
         { type: 'damage', amount: w.damage, kind: w.kind, pierce: sh.pierce },
-        { type: 'push', force, lift: sh.knock.lift + frac * 0.6, angle: mag > 0.001 ? Math.atan2(ky, kx) : undefined },
+        { type: 'push', force: hurl ? hurl.gives.fling : force, lift: hurl ? hurl.gives.lift : sh.knock.lift + frac * 0.6, angle: mag > 0.001 ? Math.atan2(ky, kx) : undefined },
         ...(w.effects ?? []),
       ],
-      scale: sh.damage * ang.damage * skill * rush * beat * (0.9 + ctx.rng.next() * 0.2),
+      scale: sh.damage * ang.damage * skill * rush * (0.9 + ctx.rng.next() * 0.2),
       full: sh.damage * ang.damage * prowess * hd.chargeDamage * 1.1,
       source: e.id,
       from: { x: e.pos.x, y: e.pos.y },
       swing: sw.dir,
       angle: sw.angle,
       charge: frac,
-      hitstop: hd.hitstop * beat,
+      hitstop: hd.hitstop,
       hitstun: hd.hitstun,
     });
-    if (beat > 1.3) ctx.emit({ type: 'impact', entity: o.id, x: o.pos.x, y: o.pos.y, z: o.z + 1, strength: 1 });
     brandBlow(ctx, e, o);
+    if (hurl && o.actor) heartActs(ctx, hurl.of, { x: o.pos.x, y: o.pos.y, z: o.z + 0.9 }, e.id);
     landed++;
   }
   if (landed > 0) wearHeld(ctx, e, landed, e.pos.x + cos * reach * 0.6, e.pos.y + sin * reach * 0.6);

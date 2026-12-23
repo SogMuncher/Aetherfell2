@@ -1,7 +1,7 @@
 // Town stores: a place's common stores (real chests its folk fill and take from by hand), what its folk want on hand and how short of it they are
-import type { Content, Entity, ItemId, ItemStack, SimState } from '../types';
+import type { Content, CountryFolk, Entity, ItemId, ItemStack, SimState } from '../types';
 import { addItem, countItem, countKind, plainest, removeItem, ungraded } from '../types';
-import { itemDef, thingDef } from '../content';
+import { itemDef, rackOf, thingDef, waysBy, waysOf, worthIn } from '../content';
 import { homeRealm } from './homes';
 
 /** What the folk of a place want on hand: their racks as their roles keep them (and what their recipes take), and a larder of food. */
@@ -11,17 +11,17 @@ export interface PlaceWants {
   larder: number;
 }
 
-export function wantsOf(c: Content, folk: Entity[]): PlaceWants {
+export function wantsOf(c: Content, folk: Entity[], ways?: CountryFolk): PlaceWants {
   const want = new Map<ItemId, number>();
-  for (const f of folk) for (const [id, n] of rackWants(c, f)) want.set(id, (want.get(id) ?? 0) + n);
+  for (const f of folk) for (const [id, n] of rackWants(c, f, ways)) want.set(id, (want.get(id) ?? 0) + n);
   return { folk, want, larder: Math.ceil(folk.length * c.rules.places.goods.eat * c.rules.places.goods.larder) };
 }
 
 /** What one seller keeps on the rack: their role's stock, and enough of what their recipes take to make `keep` of each. */
-export function rackWants(c: Content, f: Entity): Map<ItemId, number> {
+export function rackWants(c: Content, f: Entity, ways?: CountryFolk): Map<ItemId, number> {
   const want = new Map<ItemId, number>();
   const role = f.npc ? c.roles[f.npc.role] : undefined;
-  for (const s of role?.stock ?? []) want.set(s.id, (want.get(s.id) ?? 0) + s.count);
+  for (const s of rackOf(c, f.npc?.role, ways)) want.set(s.id, (want.get(s.id) ?? 0) + s.count);
   for (const id of role?.tools ?? []) if (itemDef(c, id)?.burns) want.set(id, (want.get(id) ?? 0) + 1);
   const mk = role?.trade?.make;
   for (const id of mk?.recipes ?? []) {
@@ -162,13 +162,18 @@ function lookAt(state: SimState, c: Content, place: number): { w: PlaceWants; go
   if (s && s.tick === state.tick && s.place === place) return s;
   const folk: Entity[] = [];
   for (const e of state.entities.values()) if (e.npc && !e.dead && e.npc.locationId === place && e.site !== undefined) folk.push(e);
-  const out = { tick: state.tick, place, w: wantsOf(c, folk), goods: goodsOf(state, c, place) };
+  const out = { tick: state.tick, place, w: wantsOf(c, folk, waysOf(c, state.locations[place])), goods: goodsOf(state, c, place) };
   seen.set(state, out);
   return out;
 }
 
-/** The price factor for a thing at the place a person lives (1 where no store stands). */
+/** The price factor for a thing at the place a person lives: what it is worth in that country, and how short of it they are. */
 export function dearAt(state: SimState, c: Content, npc: Entity, id: ItemId): number {
+  return id === c.rules.currency ? 1 : worthIn(c, waysBy(c, state, npc), id) * shortAt(state, c, npc, id);
+}
+
+/** How short of a thing the place a person lives is, as a price factor (1 where no store stands). */
+export function shortAt(state: SimState, c: Content, npc: Entity, id: ItemId): number {
   if (!npc.npc || homeRealm(c, npc) !== state.realm || !storesOf(state, c, npc.npc.locationId).length) return 1;
   const { w, goods } = lookAt(state, c, npc.npc.locationId);
   return scarcity(c, goods, w, id);

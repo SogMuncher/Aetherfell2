@@ -20,7 +20,7 @@ for (let r = 0; r < 40 && !ruin; r++) for (let q = 0; q < 40 && !ruin; q++) {
   // One with a few dwellings: enough people for a life together.
   const raw = (x: number, y: number): number => land.rawGround(x, y, 3);
   const sp = siteSpot(S.seed, r, q, raw);
-  if (sp?.kind === 'ruin' && (siteInRegion(S.seed, r, q, raw)?.houses.length ?? 0) >= 4) ruin = sp;
+  if (sp?.kind === 'ruin' && (siteInRegion(S.seed, r, q, raw)?.houses.length ?? 0) >= 6) ruin = sp;
 }
 if (!ruin) throw new Error('no ruin to go under');
 const spot = ruin;

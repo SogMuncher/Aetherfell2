@@ -14,7 +14,7 @@ export function gearRecipes(t: GearTables): Record<string, RecipeDef> {
       const count = Math.max(1, Math.round(f.weight * m.weight * (b?.count ?? 1)));
       out[`make:${fid}:${mid}`] = {
         name: capital(`${m.name} ${f.name}`),
-        takes: [{ item: m.worked.item, count }, ...(b?.needs ?? [])],
+        takes: [{ item: m.worked.item, count }, ...(m.worked.needs ?? []), ...(b?.needs ?? [])],
         makes: { item: gearId({ form: fid, material: mid, quality: 'common' }), ...(b ? { count: b.count } : {}) },
         at: m.worked.at,
         skill: 'craft',

@@ -1,3 +1,4 @@
+import { countryProblems } from './validateCountries';
 import { type Content, type DeckLook, type Effect, PARTICLE_KINDS, Tile } from '../types';
 import { SWING_DIRS } from '../types/input';
 import { colourProblem, paletteProblems } from './palettes';
@@ -10,7 +11,6 @@ import { spellFor, spellKey } from './spellcraft';
 import { tileTableProblems } from './tiles';
 import { validateShapes } from './shapes';
 import { SHAPE_LEDGER } from './shapeTable';
-
 
 /**
  * Checks that every reference points at something that exists. Returns a list of problems
@@ -137,7 +137,6 @@ export function validateContent(c: Content): string[] {
     if (h.realm !== undefined) need(h.realm in c.realms, 'habitat', `realm '${h.realm}'`);
     if (h.water) need(h.water.depth[0] < h.water.depth[1] && (h.water.depth[1] > 0), `habitat '${h.thing}'`, 'a depth range that rises');
     if (h.haunts) need(h.haunts.share > 0 && h.haunts.share <= 1 && h.haunts.size > 0, `habitat '${h.thing}'`, 'a haunt share of 0..1 and a size');
-    if (h.held) need(!!c.things[h.held.by]?.heart, `habitat '${h.thing}'`, `heart '${h.held.by}'`);
   }
   need('overworld' in c.realms, 'realms', "the 'overworld' realm");
   for (const [id, r] of Object.entries(c.realms)) {
@@ -271,13 +270,15 @@ export function validateContent(c: Content): string[] {
   for (const [id, b] of Object.entries(c.biomes)) {
     const w = `biome '${id}'`;
     tileId(b.ground, w);
+    if (b.when.country !== undefined) need(b.when.country in c.countries, w, `country '${b.when.country}'`);
     if (b.trees) for (const t of [b.trees.tile, ...(b.trees.mix ?? []).map((m) => m.tile)]) tileId(t, w);
     for (const p of b.patches ?? []) tileId(p.tile, w);
     for (const s of b.scatter ?? []) tileId(s.tile, w);
     const wh = b.when;
-    if (wh.above === undefined && wh.below === undefined && wh.wetter === undefined && wh.drier === undefined) fallback = true;
+    if (wh.above === undefined && wh.below === undefined && wh.wetter === undefined && wh.drier === undefined && wh.country === undefined) fallback = true;
   }
   if (!fallback) out.push('biomes: none has an empty `when`, so some land may match no biome (the last one is used)');
+  out.push(...countryProblems(c));
   for (const [g, def] of Object.entries(c.world.roads.grades)) tileId(def.tile, `world.roads grade '${g}'`);
   // Water: every tile it names exists, and the numbers make sense.
   const wt = c.world.water;
@@ -351,6 +352,7 @@ export function validateContent(c: Content): string[] {
     for (const on of q.on ?? []) need(on in c.places, w, `place note '${on}'`);
     for (const r of q.givers) need(r in c.roles, w, `role '${r}'`);
     for (const s of q.sites ?? []) need(s in c.sites, w, `site '${s}'`);
+    if (q.from) need(q.from in c.countries, w, `far country '${q.from}'`);
     if (q.guild) need(q.guild in c.guilds, w, `guild '${q.guild}'`);
     const t = q.target;
     if (q.goal === 'cull') need(t === undefined ? !!q.on : t in c.things, w, `thing '${t ?? '(an event foe)'}'`);

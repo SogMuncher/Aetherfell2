@@ -5,6 +5,7 @@ import { GROUND_Z, bagOf, removeItem, plainest, ungraded } from '../../types';
 import { itemDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { storeNear } from '../stores';
+import { ripeOf } from '../hearts';
 import { ownerOf, placeAt } from '../whose';
 import { booksHere } from '../homes';
 import { freeFolk } from '../gathering';
@@ -89,7 +90,6 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
     } else raise('look', at.x, at.y, at.z);
   }
 }
-
 
 /** Raiders carrying off a place's goods by hand: it knows what it is missing. (What a traveller takes is the law's.) */
 function stolen(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, ev: { entity: number; place: number; item: ItemId; count: number }): void {
@@ -240,7 +240,8 @@ function mend(ctx: SimContext, place: number, b: PlaceBook): void {
   for (let n = 0; n <= behind && spots.length && waits < spots.length / 5; ) {
     const [x = 0, y = 0, z = 0, shape = 0, tile = 0] = spots;
     const cost = costOf(content, tile);
-    if (!cost || (z !== GROUND_Z && ctx.tiles.loaded(x, y) && ctx.matter.kind(x, y, z) !== -1)) {
+    // What a heart has already brought up again is not sown over.
+    if (!cost || (z === GROUND_Z && ctx.tiles.loaded(x, y) && ripeOf(content, ctx.tiles.kind(x, y)) === ctx.tiles.kind(x, y)) || (z !== GROUND_Z && ctx.tiles.loaded(x, y) && ctx.matter.kind(x, y, z) !== -1)) {
       spots.splice(0, 5);
       continue;
     }

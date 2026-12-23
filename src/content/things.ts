@@ -1,5 +1,6 @@
 // Thing definitions: every entity archetype (creatures from creatures.ts, plus props, fixtures, items, missiles)
 import type { ThingDef, ThingId } from '../types';
+import { FAR_CREATURES } from './creaturesFar';
 import { CREATURES } from './creatures';
 import { PEOPLE } from './people';
 import { SKY_PEOPLE } from './crews';
@@ -13,6 +14,7 @@ import { LOOSE_THINGS } from './thingsLoose';
  * creature or prop is a new entry here or in creatures.ts (plus a sprite name the renderer knows).
  */
 export const THINGS: Record<ThingId, ThingDef> = {
+  ...FAR_CREATURES,
   ...CREATURES,
   ...PEOPLE,
   ...SKY_PEOPLE,

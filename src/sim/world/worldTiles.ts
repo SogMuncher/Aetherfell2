@@ -5,7 +5,6 @@ import { CONTENT, YEAR } from '../../content';
 import { FILMS, MATTER_STATES } from '../../content/matterStates';
 import { SURFACES } from '../../content/surfaces';
 import { floodAt, lieAt, seasonWarmth, yearIn, yearPhase } from '../../content/yearClock';
-import { heartWarmth } from '../hearts';
 import { SeasonIce } from './seasonIce';
 import { heatUp, landWarmth } from './climate';
 import { chunkRows, emptyChunk } from './chunkgen';
@@ -23,6 +22,9 @@ export const SEASON_STATE = SHOWN_STATES.find((s) => MATTER_STATES[s].season);
  * The tile world: lazily generated chunks held in SimState, with change tracking.
  * Every write marks the chunk dirty (so it is saved) and records the tile (so it is synced).
  */
+/** A bare bed is remembered this long (ticks) for a heart that may wake it (sim/ecology); by itself nothing comes up. */
+const FALLOW = 24 * 60 * TICK_RATE;
+
 export class WorldTiles implements TileAccess {
   private lastKey = Number.NaN;
   private last: Chunk | null = null;
@@ -251,9 +253,9 @@ export class WorldTiles implements TileAccess {
     return l > 0 ? Math.round(255 * l * (SURFACES[floor]?.holds ?? 1)) : 0;
   }
 
-  /** The air's warmth at (x, y), `z` m up: the land's own, the season's and any heart's. */
+  /** The air's warmth at (x, y), `z` m up: the land's own, the season's. */
   private seasonHeat(x: number, y: number, z: number): number {
-    return this.landHeat(x, y, z) + seasonWarmth(this.state.weather) + heartWarmth(this.state, CONTENT, x, y);
+    return this.landHeat(x, y, z) + seasonWarmth(this.state.weather);
   }
   private landHeat(x: number, y: number, z: number): number {
     const cx = Math.floor(x / CS);
@@ -370,7 +372,8 @@ export class WorldTiles implements TileAccess {
       const [lo, hi] = later.minutes;
       const r = spotHash(key, this.state.tick);
       this.state.later.set(key, this.state.tick + Math.round((lo + (hi - lo) * r) * 60 * TICK_RATE));
-    } else this.state.later.delete(key);
+    } else if (TILES[kind]?.sown !== undefined && !TILES[kind].yield) this.state.later.set(key, this.state.tick + FALLOW);
+    else this.state.later.delete(key);
   }
   setWet(x: number, y: number, v: number): void {
     this.write('wet', x, y, v);

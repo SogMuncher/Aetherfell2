@@ -27,7 +27,6 @@ void main(){
   gl_Position = uVP0 * vec4(vRel, 1.0);
 }`;
 
-
 export const MINI_FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform mat4 uVP0; uniform vec3 uC; uniform vec3 uLo; uniform vec3 uHi; uniform vec2 uLand;
@@ -42,7 +41,7 @@ uniform vec3 uArc; uniform vec3 uEdge; uniform float uOpenGlow;
 uniform vec4 uIsl; uniform vec3 uRock;
 uniform vec4 uRune; uniform vec2 uRuneLook;
 uniform vec4 uMote[${MINI_MOTES}]; uniform int uMotes; uniform vec2 uMoteLook;
-uniform vec4 uMark[${MINI_MARKS}]; uniform vec3 uMarkCol[4]; uniform int uMarks;
+uniform vec4 uMark[${MINI_MARKS}]; uniform vec3 uMarkCol[5]; uniform int uMarks;
 uniform vec4 uBeam; uniform float uOrb; uniform vec4 uYou;
 uniform vec2 uAt; uniform float uWk; uniform vec4 uSky; uniform vec4 uSkyLook; uniform int uSlices;
 uniform vec4 uRain; uniform vec3 uRainCol; uniform vec4 uLamp; uniform float uLampShare; uniform float uFlash;

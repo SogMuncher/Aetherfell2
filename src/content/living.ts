@@ -249,24 +249,28 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
   mire: { name: 'fen creatures', feels: { party: -1, village: -0.5, pack: -0.3 } },
   brine: { name: 'the hunters of the sea', feels: { party: -1, village: -1, wild: -0.6, pack: -0.6, cabal: -1, brine: 1 } },
   deep: { name: 'the things of the deep', feels: { party: -1, village: -1, wild: -0.4, pack: -0.6, cabal: -0.8, deep: 1 } },
+  scorch: { name: 'jackals', feels: { party: -1, village: -0.8, wild: -0.6, pack: -0.6, cabal: -0.8, scorch: 1 } },
 };
 
 /** What lives where, by ground and time of day. */
 export const HABITATS: HabitatDef[] = [
   // Woodland grazers, thinning out on open steppe and snow.
-  { thing: 'deer', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], seasons: { spring: 1.4, winter: 0.6 }, day: 4, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 20, biomes: { weights: { forest: 1.6, meadow: 1, highland: 0.8, marsh: 0.5, steppe: 0.4, snow: 0.35 } } },
+  { thing: 'deer', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], seasons: { spring: 1.4, winter: 0.6 }, day: 4, night: 2, group: [1, 2], nightGroup: [1, 2], clear: 20, biomes: { weights: { forest: 1.6, meadow: 1, highland: 0.8, marsh: 0.5, steppe: 0.4, snow: 0.35, peaks: 0, pineWoods: 1 } } },
   // Packs keep to wild country: the snows, the high hills and deep woods, seldom the farmland.
-  { thing: 'wolf', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], seasons: { summer: 0.7, winter: 1.7 }, day: 1, night: 4, group: [1, 1], nightGroup: [1, 3], clear: 60, biomes: { weights: { snow: 1.6, highland: 1.4, forest: 1.2, steppe: 0.8, marsh: 0.4, meadow: 0.35 } } },
-  { thing: 'finch', tiles: [Tile.Grass, Tile.Brush, Tile.Sand, Tile.Road], seasons: { spring: 1.3, winter: 0.3 }, day: 8, night: 0, group: [4, 8], nightGroup: [0, 0], biomes: { weights: { meadow: 1.4, forest: 1.1, marsh: 0.7, steppe: 0.6, highland: 0.3, snow: 0 } } },
-  { thing: 'crow', tiles: [Tile.Grass, Tile.Brush, Tile.Snow, Tile.Ash], seasons: { winter: 1.4 }, day: 4, night: 0, group: [3, 5], nightGroup: [0, 0], biomes: { weights: { steppe: 1.4, highland: 1.2, meadow: 1, snow: 0.6 } } },
+  { thing: 'wolf', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], seasons: { summer: 0.7, winter: 1.7 }, day: 1, night: 4, group: [1, 1], nightGroup: [1, 3], clear: 60, biomes: { weights: { snow: 1.6, highland: 1.4, forest: 1.2, steppe: 0.8, marsh: 0.4, meadow: 0.35, peaks: 1.5, pineWoods: 1.7 } } },
+  { thing: 'finch', tiles: [Tile.Grass, Tile.Brush, Tile.Sand, Tile.Road], seasons: { spring: 1.3, winter: 0.3 }, day: 8, night: 0, group: [4, 8], nightGroup: [0, 0], biomes: { weights: { meadow: 1.4, forest: 1.1, marsh: 0.7, steppe: 0.6, highland: 0.3, snow: 0, peaks: 0, pineWoods: 0.1 } } },
+  { thing: 'crow', tiles: [Tile.Grass, Tile.Brush, Tile.Snow, Tile.Ash, Tile.Sand], seasons: { winter: 1.4 }, day: 4, night: 0, group: [3, 5], nightGroup: [0, 0], biomes: { weights: { steppe: 1.4, highland: 1.2, meadow: 1, snow: 0.6, peaks: 0.5, dunes: 0.4, drylands: 1.2 } } },
   { thing: 'fox', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], day: 1, night: 2, group: [1, 1], nightGroup: [1, 1], clear: 30 },
   // Hares like open ground where they can see far.
   { thing: 'hare', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], seasons: { spring: 1.7, winter: 0.7 }, day: 4, night: 3, group: [1, 2], nightGroup: [1, 2], clear: 20, biomes: { weights: { steppe: 1.6, meadow: 1.3, snow: 1, highland: 0.9, forest: 0.4, marsh: 0.4 } } },
   // Boar root in woods and wet ground; they cannot dig through snow.
   { thing: 'boar', tiles: [Tile.Brush, Tile.Grass], seasons: { autumn: 1.6, winter: 0.7 }, day: 2, night: 2, group: [1, 3], nightGroup: [1, 3], clear: 40, biomes: { weights: { forest: 2, marsh: 1.2, meadow: 0.4, steppe: 0.3, highland: 0.3, snow: 0 } } },
   // Bears keep to wild cold country and woods; ibex to the heights; wild horses to the open steppe; gulls to the shore.
-  { thing: 'bear', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], seasons: { spring: 1.3, autumn: 1.6, winter: 0 }, day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 90, biomes: { weights: { snow: 1.2, highland: 1, forest: 0.8, marsh: 0.2 }, elsewhere: 0 } },
-  { thing: 'ibex', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], seasons: { spring: 1.3, winter: 0.8 }, day: 3, night: 2, group: [2, 4], nightGroup: [1, 3], clear: 40, biomes: { weights: { highland: 1.6, snow: 1 }, elsewhere: 0 } },
+  { thing: 'bear', tiles: [Tile.Grass, Tile.Brush, Tile.Snow], seasons: { spring: 1.3, autumn: 1.6, winter: 0 }, day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 90, biomes: { weights: { snow: 1.2, highland: 1, forest: 0.8, marsh: 0.2, pineWoods: 1.6, peaks: 0.4 }, elsewhere: 0 } },
+  { thing: 'ibex', tiles: [Tile.Grass, Tile.Snow, Tile.Brush], seasons: { spring: 1.3, winter: 0.8 }, day: 3, night: 2, group: [2, 4], nightGroup: [1, 3], clear: 40, biomes: { weights: { highland: 1.6, snow: 1, peaks: 1.2 }, elsewhere: 0 } },
+  // The far countries' own: herds in the snow, and packs that hunt the sand by night.
+  { thing: 'woollyback', tiles: [Tile.Snow], day: 4, night: 3, group: [3, 6], nightGroup: [2, 5], clear: 40, biomes: { weights: { pineWoods: 1.2, peaks: 0.9 }, elsewhere: 0 } },
+  { thing: 'jackal', tiles: [Tile.Sand], day: 0.3, night: 3, group: [1, 1], nightGroup: [3, 5], clear: 60, biomes: { weights: { drylands: 1.3, dunes: 1 }, elsewhere: 0 } },
   { thing: 'horse', tiles: [Tile.Grass, Tile.Brush], seasons: { spring: 1.4, winter: 0.6 }, day: 2, night: 1, group: [3, 6], nightGroup: [2, 5], clear: 60, biomes: { weights: { steppe: 1.8 }, elsewhere: 0 } },
   { thing: 'gull', tiles: [Tile.Sand], seasons: { winter: 0.5 }, day: 5, night: 0, group: [3, 6], nightGroup: [0, 0], biomes: { weights: { beach: 1.6 }, elsewhere: 0 } },
   { thing: 'bogToad', tiles: [Tile.Peat], seasons: { spring: 1.6, winter: 0 }, day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
@@ -279,9 +283,4 @@ export const HABITATS: HabitatDef[] = [
   { realm: 'underworld', thing: 'paleHunter', tiles: [T('caveFloor'), T('mud'), T('cryptFloor'), T('flagstone'), T('gravel')], day: 1, night: 1, group: [1, 2], nightGroup: [1, 2], clear: 40, deep: 0.6 },
   { realm: 'underworld', thing: 'bat', tiles: [T('caveFloor'), T('mud'), T('gravel'), T('flagstone')], day: 6, night: 6, group: [3, 6], nightGroup: [3, 6] },
   { realm: 'underworld', thing: 'caveRat', tiles: [T('flagstone'), T('cryptFloor'), T('gravel'), T('tiledFloor'), T('caveFloor')], day: 3, night: 3, group: [1, 3], nightGroup: [1, 3] },
-  // Up under the sky the blind hunters walk only where a wonder lets them: by night in the cold land of the beating heart, and wherever the great lamp has been taken out of the hills.
-  { thing: 'paleHunter', tiles: [Tile.Grass, Tile.Snow, Tile.Brush, Tile.Ash, T('gravel')], day: 0, night: 2, group: [0, 0], nightGroup: [1, 2], clear: 60, held: { by: 'titanHeart' } },
-  { thing: 'paleHunter', tiles: [Tile.Grass, Tile.Snow, Tile.Brush, Tile.Ash, T('gravel')], day: 0, night: 2, group: [0, 0], nightGroup: [1, 3], clear: 60, held: { by: 'lampHeart', taken: true } },
-  // The kiln's dogs find their fire wherever it is taken, and come to it out of the dark.
-  { thing: 'kilnHound', tiles: [Tile.Grass, Tile.Snow, Tile.Brush, Tile.Ash, T('gravel')], day: 0, night: 1.5, group: [0, 0], nightGroup: [1, 2], clear: 40, held: { by: 'kilnHeart' } },
 ];

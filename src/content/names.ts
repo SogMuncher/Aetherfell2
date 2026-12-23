@@ -41,5 +41,9 @@ const FAMILY: readonly string[] = [
 export const NAME_STYLES: Readonly<Record<string, NameStyle>> = {
   place: { parts: { a: PLACE_FIRST, b: PLACE_LAST }, patterns: ['{a}{b}'] },
   folk: { parts: { given: GIVEN, family: FAMILY }, patterns: ['{given} {family}'] },
+  placeSnow: { parts: { a: ['Hvit', 'Skar', 'Ulf', 'Is', 'Rim', 'Nord', 'Hrafn', 'Vetr', 'Bjarn', 'Sno', 'Fjal', 'Grim', 'Skeld', 'Jok', 'Varg', 'Hale'], b: ['heim', 'vik', 'fell', 'gard', 'stad', 'holm', 'nes', 'dal', 'skog', 'hall'] }, patterns: ['{a}{b}'] },
+  folkSnow: { parts: { given: ['Aud', 'Brand', 'Dagrun', 'Eirik', 'Frode', 'Gudrun', 'Halvar', 'Inga', 'Ketil', 'Liv', 'Orm', 'Ragna', 'Signe', 'Tove', 'Ulfhild', 'Vigdis', 'Yrsa', 'Asmund', 'Bodil', 'Einar', 'Solveig', 'Torsten', 'Runa', 'Skadi', 'Hakon', 'Embla'], family: ['Snowblind', 'Longwinter', 'Sealbone', 'Whitehand', 'Icewright', 'Frostmark', 'Paleaxe', 'Northwake', 'Wolfkin', 'Deepdrift', 'Coldhearth'] }, patterns: ['{given} {family}'] },
+  placeDesert: { parts: { a: ['Azar', 'Bel', 'Cas', 'Dham', 'Esh', 'Fara', 'Has', 'Ishk', 'Jal', 'Kash', 'Mir', 'Naz', 'Qas', 'Sab', 'Tam', 'Zar'], b: ['ir', 'una', 'ett', 'ara', 'abad', 'in', 'ora', 'ul', 'esh', 'amar'] }, patterns: ['{a}{b}'] },
+  folkDesert: { parts: { given: ['Amira', 'Basim', 'Cemre', 'Dalia', 'Esra', 'Farid', 'Ghada', 'Hamza', 'Idris', 'Jamila', 'Karim', 'Leyla', 'Murad', 'Nadia', 'Omar', 'Parisa', 'Qadir', 'Rania', 'Samir', 'Tariq', 'Yasmin', 'Zahra', 'Yusuf', 'Soraya'], family: ['of the Well', 'Moonwalker', 'Whitemantle', 'Nightcaller', 'of Nine Cups', 'Shadeseeker', 'Starreader', 'Drywater', 'Longshadow', 'Lampless'] }, patterns: ['{given} {family}'] },
   given: { parts: { given: GIVEN }, patterns: ['{given}'] },
 };

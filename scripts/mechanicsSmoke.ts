@@ -169,8 +169,9 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
 // Fire traps: something heavy on the plate makes the floor breathe fire.
 {
   const { sim, me } = world();
-  const x = 21000;
-  const y = 21000;
+  // (dry ground, clear of snow)
+  const x = 400;
+  const y = 400;
   arena(sim, x, y, 8, Tile.Brush);
   put(me, sim, x + 6, y + 0.5);
   const ctx = spawner(sim);

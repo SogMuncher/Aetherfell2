@@ -9,7 +9,7 @@ allocate in hot loops. Look is **sprites + procedural textures**; perspective on
 - Far towns: every place within `world.places.reach` (8 km at the usual view distance, scaled by the setting) is printed in the background nearest ring first (`GpuFarBuildings.warm`, 1.5 ms a frame); shapes are drawn out to `GPU_FAR_BUILDINGS.boxes` (3 km), glows to the full reach. Prints stand on `Terrain.levelled(..., 'raw')` (plateaus, raw-plan mounds, no water: far fewer stalls).
 - Wonders from afar: their blocks are drawn out to the full view distance with the far towns (`isTall`), throw their own long shadows (`gpu/gpuWonderShade.ts`: an outline by height, tested in `landSun`) and
   glow as beacons (`GPU_FAR_LIGHTS.beacon`). Thick rough shapes too far to tell their steps apart are lit by the way the whole lies (`lieOf`, gpuStructShader.ts), or lit and shaded steps speckle.
-  `heartView.ts` tells the view which stand withered, where a heart moves the snow line (`gpuYear.ts` `yrHeld`) and where a carried light shines.
+  `heartView.ts` tells the view which stand withered, where the line of light at the edge of a heart's reach lies on the land (`gpuTerrainShader.ts` `uHearts`) and where a carried light shines.
 - Smoke under a roof leaves from the top of what stands over it (`thingEmitters.ts`); a `ThingDef.chimney` (hearth) raises that stack through the roof when furnished (`builder/furnish.ts`).
 - `viewport.ts` low-res frame size scaled cleanly. `lighting.ts` gathers the lights (and a 1 m grid for the held item). A thing's light sits `LightDef.at` m above it, its height
   interpolated like its sprite; `flame: false` = no flame motes. `vfx/`: `particles.ts` + `thingEmitters.ts` (motes things give off) + `spellEmitters.ts`.

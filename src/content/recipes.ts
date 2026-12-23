@@ -29,6 +29,7 @@ export const RECIPES: Record<string, RecipeDef> = {
   tanningRack: { name: 'Tanning rack', takes: [{ item: 'plank', count: 3 }, { tag: 'fibre', count: 4 }], makes: { thing: 'tanningRack' }, skill: 'craft', seconds: 8 },
   loom: { name: 'Loom', takes: [{ item: 'plank', count: 5 }, { tag: 'fibre', count: 6 }], makes: { thing: 'loom' }, at: 'bench', skill: 'craft', seconds: 14 },
   ironBar: { name: 'Iron bar', takes: [{ item: 'ironOre', count: 2 }, { item: 'peat', count: 1 }], makes: { item: 'ironBar' }, at: 'forge', skill: 'craft', seconds: 8, grade: true },
+  steelBar: { name: 'Steel bar', takes: [{ item: 'redOre', count: 2 }, { item: 'peat', count: 1 }], makes: { item: 'steelBar' }, at: 'forge', skill: 'craft', level: 2, seconds: 8, grade: true },
   bronzeBar: { name: 'Bronze bar', takes: [{ item: 'copperOre', count: 2 }, { item: 'tinOre', count: 1 }], makes: { item: 'bronzeBar' }, at: 'forge', skill: 'craft', seconds: 8, grade: true },
   silverBar: { name: 'Silver bar', takes: [{ item: 'silverOre', count: 2 }], makes: { item: 'silverBar' }, at: 'forge', skill: 'craft', level: 2, seconds: 10, grade: true },
   leather: { name: 'Leather', takes: [{ tag: 'hide', count: 1 }], makes: { item: 'leather', count: 2 }, at: 'tannery', skill: 'craft', seconds: 10, grade: true },

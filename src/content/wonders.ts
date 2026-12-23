@@ -1,4 +1,4 @@
-// The wonders on the horizon, as shapes: a giant tree, a lamp tower, a titan's bones, a bell, a hanging mountain and a kiln, each a mass of parts (types/defs/mass.ts).
+// The wonders on the horizon, as shapes: a giant tree, a lamp tower, a titan's bones, a hanging mountain and a kiln, each a mass of parts (types/defs/mass.ts).
 /**
  * Heights are metres over the ground at the middle; every number here is what you see from kilometres off and what you
  * climb. A new wonder is a new entry, a structure of form 'mass' (below) and a site that raises it (content/sites.ts).
@@ -128,46 +128,6 @@ const titan: MassDef = {
   beacons: [{ at: [0, 0, 102], lights: 14, reach: 34, color: [1, 0.2, 0.08] }, { at: [8.5, 25, 168], lights: 4, reach: 14, color: [1, 0.22, 0.1] }, { at: [-8.5, 25, 168], lights: 4, reach: 14, color: [1, 0.22, 0.1] }],
 };
 
-/** A bell the size of a hill, hung between two raised stones and never rung. Up a stone, across to its shoulder, and down inside it. */
-const greatBell: MassDef = {
-  grain: 2,
-  parts: [
-    { do: 'limb', name: 'post', tile: 'menhir', sides: 7, path: [[-62, 0, -6, 16], [-58, 0, 20, 12.5], [-52, 0, 70, 9.5], [-44, 0, 122, 8]] },
-    { do: 'limb', tile: 'menhir', sides: 6, path: [[64, 2, -6, 18], [58, 0, 24, 13], [50, -1, 80, 10], [43, 0, 122, 8]] },
-    { do: 'limb', tile: 'menhir', sides: 5, path: [[-62, 0, 126, 6], [-24, 0, 130, 7.5], [22, 0, 131, 7.5], [60, 1, 125, 6]] },
-    // Smaller stones about its feet, leaning in to listen.
-    { do: 'limb', tile: 'menhir', sides: 5, path: [[74, 22, -4, 5], [70, 21, 12, 3.6], [66, 20, 19, 1.6]], copies: { n: 5, turn: 0.13 } },
-    // The bell, and the shoulder inside it.
-    { do: 'limb', name: 'bell', tile: 'oldBronze', wall: 2.4, square: true, path: [[0, 0, 40, 31], [0, 0, 46, 28], [0, 0, 60, 22.5], [0, 0, 80, 18.5], [0, 0, 104, 15.5], [0, 0, 113, 11.5], [0, 0, 118, 6]] },
-    { do: 'limb', tile: 'oldBronze', square: true, path: [[0, 0, 98, 15], [0, 0, 100, 15]] },
-    { do: 'limb', square: true, path: [[0, 0, 96, 7.5], [0, 0, 101, 7.5]] },
-    { do: 'limb', tile: 'oldIron', path: [[0, 0, 133, 4], [0, 0, 112, 3.4]] },
-    // Its tongue: the rod, four stays, and the great drop with its heart on it.
-    { do: 'limb', tile: 'oldIron', path: [[0, 0, 114, 1.8], [0, 0, 57, 2]] },
-    { do: 'lump', at: [0, 0, 41.5], size: [8, 8, 6.5], tile: 'oldBronze' },
-    { do: 'limb', tile: 'oldBronze', square: true, path: [[0, 0, 44, 6.5], [0, 0, 47, 6.5]] },
-    { do: 'limb', tile: 'oldIron', path: [[0.5, 0.5, 59, 1], [4, 4, 46.5, 0.8]], copies: { n: 4, turn: 0.25 } },
-    // The bridge over from the head of the stair, and the hole somebody cut to get in.
-    { do: 'limb', square: true, path: [[-24, 0, 102.4, 2.4], [-9, 0, 102.4, 2.4]] },
-    { do: 'walk', path: [[-37, 0, 100], [-9, 0, 100]], width: 4, tile: 'oldIron' },
-    { do: 'walk', path: [[25, 0, 47], [4, 0, 47]], width: 3, tile: 'oldIron' },
-    { do: 'ledge', name: 'stair', round: 'post', z: [0.5, 100], width: 3.2, slope: 0.34, start: 0.205, foot: 9, tile: 'menhir' },
-    { do: 'ledge', name: 'throat', round: 'bell', z: [47, 100], width: 3.6, slope: 0.3, inside: true, tile: 'oldBronze' },
-  ],
-  spots: [
-    { thing: 'bellHeart', at: [0, 0, 47] },
-    { thing: 'heartChest', at: [0, -11, 100] },
-    { thing: 'climberChest', at: [1, 11, 100] },
-    { thing: 'climberChest', along: { ledge: 'throat', z: [60, 84], count: 1 }, aside: 1 },
-    { thing: 'bonePile', along: { ledge: 'throat', z: [52, 96], count: 4 }, aside: 1.1, chance: 0.7 },
-    { thing: 'crow', along: { ledge: 'stair', z: [30, 96], count: 7 } },
-    { thing: 'bat', along: { ledge: 'throat', z: [60, 98], count: 8 } },
-    // Cutthroats who found a place where nobody hears a man fall. Nor does the man beside him.
-    { thing: 'raider', along: { ledge: 'stair', z: [54, 92], count: 3 }, chance: 0.9 },
-    { thing: 'raider', along: { ledge: 'throat', z: [54, 94], count: 5 }, chance: 0.9 },
-  ],
-};
-
 /** A mountain that let go of the ground. The way up is over its own broken pieces, each a leap too far anywhere else. */
 const hangingMountain: MassDef = {
   grain: 2,
@@ -248,7 +208,6 @@ export const WONDER_STRUCTURES: Record<string, StructureDef> = {
   greatTree: wonder('giant tree', greatTree, 'greatBark'),
   lampTower: wonder('lamp tower', lampTower, 'greatStone'),
   titan: wonder('titan’s bones', titan, 'oldBone'),
-  greatBell: wonder('hanging bell', greatBell, 'oldBronze'),
   hangingMountain: wonder('hanging mountain', hangingMountain, 'skyRock'),
   greatKiln: wonder('great kiln', greatKiln, 'kilnBrick'),
 };

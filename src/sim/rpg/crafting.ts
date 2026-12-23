@@ -1,6 +1,7 @@
 // Making things: recipes learned once every input has been in your bag, then worked from the bag over real seconds (sim/rpg)
 import type { Effect, Entity, ItemStack, RecipeDef, SimContext } from '../../types';
 import type { EnchantPlan } from '../../content';
+import { giftOf, heartActs, thriftOf } from '../hearts';
 import { claimHome, noteTheft } from './placing';
 import { pulled } from './carrying';
 import { foodIn, isFood, roomIn, storeNear } from '../stores';
@@ -8,7 +9,6 @@ import { leaveRaising, raiseStep } from './raising';
 import { patchHull, patchProblem } from '../hulls';
 import { GROUND_Z, addItem, bagOf, removeItem, ungraded } from '../../types';
 import { ticksPerHour, aName, craftAid, craftProblem, meanGrade, qualityWord, rankOdds, wouldTake, pieceOf, placesInWorld, enchantPlan, freeCraft, fillText, isDisabled, itemDef, keeperIn, madeCount, madeItem, mended, misfireChance, recipeAt, shortOf, takeInputs, thingDef, workTicks, workedOf, workplaceIn } from '../../content';
-import { landWork } from '../hearts';
 
 /** Everything in the bag and the hands is touched; a recipe whose every input has been touched is learned. */
 export function touchBag(ctx: SimContext, e: Entity): void {
@@ -118,7 +118,7 @@ export function startWork(ctx: SimContext, e: Entity, id: string): void {
   if (cur?.recipe === rid && Math.hypot(e.pos.x - cur.x, e.pos.y - cur.y) <= ctx.content.rules.crafting.reach) return;
   if (choice !== undefined) a.sheet.make = Object.fromEntries(choice.split('&').filter(Boolean).map((kv) => [kv.split('=')[0] ?? '', kv.split('=')[1] ?? '']));
   // Walls, floors, kits and things are made as pieces to hold and place (sim/rpg/pieces), so where they go is chosen when you place them.
-  const why = craftProblem(ctx.content, e, rid, pulled(ctx, e)?.stored) ?? placeProblem(ctx, e, rid);
+  const why = craftProblem(ctx.content, e, rid, pulled(ctx, e)?.stored, thriftOf(ctx.state, ctx.content, e, rid)) ?? placeProblem(ctx, e, rid);
   if (why) {
     if (e.player) ctx.emit({ type: 'notice', player: e.id, text: why });
     return;
@@ -126,20 +126,20 @@ export function startWork(ctx: SimContext, e: Entity, id: string): void {
   a.working = { recipe: rid, t: 0, x: e.pos.x, y: e.pos.y, hp: e.hp };
   const r = ctx.content.recipes[rid];
   if (!e.player || !r?.grade || freeCraft(e, r)) return;
-  const best = rankOdds(ctx.content, aidFor(ctx, e, r, meanGrade(ctx.content, wouldTake(ctx.content, bagOf(e), r, pulled(ctx, e)?.stored))).at)[0];
+  const best = rankOdds(ctx.content, aidFor(ctx, e, r, meanGrade(ctx.content, wouldTake(ctx.content, bagOf(e), r, pulled(ctx, e)?.stored, thriftOf(ctx.state, ctx.content, e, rid)))).at)[0];
   if (best) ctx.emit({ type: 'notice', player: e.id, text: `As you go about it, it should come out ${qualityWord(ctx.content, best.quality)} (about ${Math.max(1, Math.round(best.share * 10))} in 10).` });
 }
 
 /** Where this maker's graded work stands, from what it is made of (`from`) and the workplaces round them. */
 const aidFor = (ctx: SimContext, e: Entity, r: RecipeDef, from: number) =>
-  craftAid(ctx.content, r, e, ctx.query.near(e.pos.x, e.pos.y, ctx.content.rules.crafting.heatReach), recipeAt(ctx.content, r, e), from, e.actor?.sheet.make, landWork(ctx.state, ctx.content, e.pos.x, e.pos.y, recipeAt(ctx.content, r, e)));
+  craftAid(ctx.content, r, e, ctx.query.near(e.pos.x, e.pos.y, ctx.content.rules.crafting.heatReach), recipeAt(ctx.content, r, e), from, e.actor?.sheet.make);
 
 /** Inputs come out of the bag first, then out of the cart you pull; taking from someone's guarded cart is theft as from any store. */
-function takeFor(ctx: SimContext, e: Entity, r: RecipeDef): ItemStack[] {
+function takeFor(ctx: SimContext, e: Entity, r: RecipeDef, share: number): ItemStack[] {
   const cart = pulled(ctx, e);
   const goods = cart?.stored ?? [];
   const before = goods.reduce((n, s) => n + s.count, 0);
-  const taken = takeInputs(ctx.content, bagOf(e), r, goods);
+  const taken = takeInputs(ctx.content, bagOf(e), r, goods, share);
   if (!cart || goods.reduce((n, s) => n + s.count, 0) === before) return taken;
   noteTheft(ctx, e, cart);
   if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `You take what you lack from the ${thingDef(ctx.content, cart.def).name}.` });
@@ -187,7 +187,8 @@ export function work(ctx: SimContext, e: Entity): void {
   delete a.working;
   // A crafter took the goods off their rack when they began (orders in sim/social, crafterWork).
   const crafter = !!e.npc;
-  const why = (crafter ? null : craftProblem(content, e, w.recipe, pulled(ctx, e)?.stored)) ?? placeProblem(ctx, e, w.recipe);
+  const share = thriftOf(ctx.state, content, e, w.recipe);
+  const why = (crafter ? null : craftProblem(content, e, w.recipe, pulled(ctx, e)?.stored, share)) ?? placeProblem(ctx, e, w.recipe);
   if (why) {
     tell(why);
     if (buyer && w.paid) {
@@ -199,7 +200,9 @@ export function work(ctx: SimContext, e: Entity): void {
   }
   const bag = bagOf(e);
   const plan = r.enchant ? enchantPlan(content, e) : undefined;
-  const taken = !crafter && !freeCraft(e, r) ? takeFor(ctx, e, r) : [];
+  const taken = !crafter && !freeCraft(e, r) ? takeFor(ctx, e, r, share) : [];
+  const ember = share < 1 && taken.length ? giftOf(ctx, e, 'thrift')?.of : undefined;
+  if (ember) heartActs(ctx, ember, { x: e.pos.x + Math.cos(e.angle) * 0.6, y: e.pos.y + Math.sin(e.angle) * 0.6, z: e.z + 1 }, e.id);
   const worked = r.mend ? workedOf(content, a.weapon) : undefined;
   const bar = worked ? bag.find((s) => ungraded(s.id) === worked.item)?.id : undefined;
   if (bar && a.weapon && removeItem(bag, bar, 1)) a.weapon = mended(a.weapon);
@@ -209,7 +212,7 @@ export function work(ctx: SimContext, e: Entity): void {
     a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
     ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y });
     // On with the next load while there is more to mend and something to mend it with.
-    if (left && !craftProblem(content, e, w.recipe, pulled(ctx, e)?.stored)) a.working = { ...w, t: 0 };
+    if (left && !craftProblem(content, e, w.recipe, pulled(ctx, e)?.stored, share)) a.working = { ...w, t: 0 };
     else tell(left ? 'There is more to mend, but you have nothing left to mend it with.' : 'That is the last of it. She is sound again.');
     return;
   }

@@ -1,4 +1,4 @@
-export type { SurfaceLayer, SurfaceDef, BiomeWhen, BiomeDef, BiomeWeights, LandLayer, LandMask, WayGradeDef, DeckLook, ShoreRule, WaterGenDef, WorldGenDef } from './worldgen';
+export type { SurfaceLayer, SurfaceDef, BiomeWhen, BiomeDef, BiomeWeights, LandLayer, LandMask, CountryId, CountriesDef, WayGradeDef, DeckLook, ShoreRule, WaterGenDef, WorldGenDef } from './worldgen';
 import type { ShownState } from './matter';
 import type { YieldDef } from './defs/recipes';
 /**
@@ -103,8 +103,6 @@ export interface TileInfo {
   readonly draws?: boolean;
   /** 0..1: how hot it is to stand on (1 sets whoever stands there alight, as a burning floor does). */
   readonly hot?: number;
-  /** What creeps over it where a heart makes the land grow (rules.hearts.creep), and how readily. */
-  readonly wild?: { into: TileKind; chance: number };
   /** What breaking it drops, over its material's yield. */
   readonly yield?: YieldDef;
   /** A crop: burnt in a place, its folk sow it back as this. */
@@ -240,7 +238,6 @@ export interface TileAccess extends ReadonlyTiles {
   setDoor(x: number, y: number, v: number): void;
   setCell(x: number, y: number, cell: TileCellData): void;
 }
-
 
 /** A biome id: an entry in content/biomes.ts. */
 export type BiomeId = string;

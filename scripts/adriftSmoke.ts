@@ -8,7 +8,7 @@ import { landfall } from '../src/sim/groupRoutes';
 import { settleNotes } from '../src/sim/places/placeSystem';
 import { herdLeft, herdTake } from '../src/sim/herds';
 
-const { s, ctx, run, put, haven, company, send, grounds } = atSea();
+const { s, ctx, run, put, haven, company, send, grounds } = atSea(7);
 const beach = landfall(ctx, 'fishers', haven);
 if (!beach) throw new Error('no landing');
 const out = grounds(beach.at);

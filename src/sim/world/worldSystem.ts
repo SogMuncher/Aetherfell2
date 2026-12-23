@@ -1,3 +1,6 @@
+import { crossBorders } from './borders';
+import { CONTENT } from '../../content';
+import { countryOf } from './countries';
 import { type Entity, type Location, type SimState, type PlannedStructure, type SimContext, type SimSystem, type Vec2, packKey, unpackKey } from '../../types';
 import { REGION_SIZE, type SiteLayout, type SiteSpot, greatAround, siteInRegion, siteName, siteSpot, siteStep, spotRadius } from './sites';
 import type { Terrain } from './terrain';
@@ -8,11 +11,11 @@ import { moorFleets } from './moorings';
 import { portTalk, survey } from './ports';
 import { sleepFarPlaces } from './placeSleep';
 import { awayLife } from './awayLife';
+import { heartGifts } from './heartGifts';
 import { heartSystem } from './hearts';
 import type { RareSpot } from './rareSites';
 import { type Budget, PATCH, PATCH_LOAD, loadAhead, loadArea, unloadFarChunks, warmWaysDown } from './worldLoad';
 export { unloadFarChunks } from './worldLoad';
-
 
 /** Ticks between looks at how one more known place is come at from the sea. */
 const SURVEY = 15;
@@ -23,6 +26,7 @@ const SURVEY = 15;
  * untouched far-away chunks so memory stays flat no matter how far you travel.
  */
 export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSystem {
+  const gifts = heartGifts();
   /** A vast place's plan by patch (worked out once a session per place). */
   const patches = new Map<number, Map<number, PlannedStructure[]>>();
   const patchesOf = (id: number, site: SiteLayout): Map<number, PlannedStructure[]> => {
@@ -60,7 +64,8 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
 
   /** A place goes into the world's record by name, before any of it stands. */
   const known = (state: SimState, rx: number, ry: number, spot: SiteSpot, called = '{name}'): Location => {
-    const loc: Location = { id: state.locations.length, kind: spot.kind, name: called.replace('{name}', siteName(state.seed, rx, ry, spot.kind)), pos: { x: spot.cx, y: spot.cy }, radius: spotRadius(state.seed, spot), discovered: false, populated: false };
+    const country = CONTENT.realms[state.realm]?.ground === 'surface' ? countryOf(state.seed, spot.cx, spot.cy) : undefined;
+    const loc: Location = { id: state.locations.length, kind: spot.kind, name: called.replace('{name}', siteName(state.seed, rx, ry, spot.kind)), pos: { x: spot.cx, y: spot.cy }, radius: spotRadius(state.seed, spot), ...(country ? { country } : {}), discovered: false, populated: false };
     placed.add(packKey(rx, ry));
     state.locations.push(loc);
     placedCount = state.locations.length;
@@ -75,6 +80,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       .map((id) => state.entities.get(id))
       .filter((e): e is Entity => !!e);
 
+    crossBorders(ctx, players);
     // Each realm keeps its own places (they travel with it): start the bookkeeping over when the party changes realm.
     if (state.realm !== realmSeen) {
       realmSeen = state.realm;
@@ -185,17 +191,13 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       }
     }
 
-    heartSystem(ctx, probe, (spot) => wonder(state, spot));
+    heartSystem(ctx, probe, (spot) => wonder(state, spot), gifts);
     if (state.tick % 100 === 0) unloadFarChunks(state, players.map((p) => p.pos), tiles);
     if (landed && state.tick % 20 === 7) moorFleets(ctx, terrain, players, (l) => (waits(l) ? null : siteOf(l)));
     sleepFarPlaces(ctx, players);
     awayLife(ctx);
   };
 }
-
-
-
-
 
 /**
  * sites.ts keeps only the few city plans used last (each is several MB), so one passed long ago is worked out again:

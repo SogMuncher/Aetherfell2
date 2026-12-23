@@ -1,7 +1,7 @@
 // Work done by hand with real things: reaping ripe crops with the tool for them, carrying the yield (and spare food) to the place's store, fetching the rack's stock from it
 import type { BehaviourDef, Entity, ItemId, SimContext } from '../../types';
 import { addItem, countItem, removeItem, countKind, plainest } from '../../types';
-import { dirAngle, hauntNow, isNight, itemDef, spotYield, thingDef } from '../../content';
+import { dirAngle, hauntNow, isNight, itemDef, spotYield, thingDef, waysBy, yieldsOf } from '../../content';
 import { isFood, rackWants, storeNear } from '../stores';
 import { fishable } from '../shoals';
 import { fishFrom, rodOn } from './anglers';
@@ -61,7 +61,7 @@ export function chores(s: Senses, b: Def): boolean {
   if (Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y) > 3) return false;
   const st = storeNear(ctx.state, ctx.content, n.locationId, me.pos.x, me.pos.y, true);
   if (!st || Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > b.reach) return false;
-  for (const [id, want] of rackWants(ctx.content, me)) {
+  for (const [id, want] of rackWants(ctx.content, me, waysBy(ctx.content, ctx.state, me))) {
     const from = plainest(st.stored ?? [], id);
     const k = Math.min(want - countKind(n.stock, id), from?.count ?? 0);
     if (from && k > 0) return start(s, { job: 'fetch', x: spot.x, y: spot.y, item: from.id, n: k, store: st.id, until: ctx.state.tick + 20 * 150 });
@@ -207,7 +207,7 @@ export function emptyHand(ctx: SimContext, e: Entity): void {
 
 /** What their job brings into the store (their role's `yields`). */
 function yields(ctx: SimContext, e: Entity): Set<ItemId> {
-  return new Set((e.npc ? ctx.content.roles[e.npc.role]?.yields ?? [] : []).map((y) => y.id));
+  return new Set((e.npc ? yieldsOf(ctx.content, e.npc.role, waysBy(ctx.content, ctx.state, e)) : []).map((y) => y.id));
 }
 
 /** What they carry that goes to the store: their job's yields, and food past the `own` portions they keep to eat (bought off a traveller, say). */

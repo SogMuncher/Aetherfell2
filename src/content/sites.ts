@@ -16,7 +16,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     chance: 0.2,
     ground: [2, 55],
     // Villages favour open farmland, then dry plains; few in the deep woods, the hills, the cold or the wet.
-    biomes: { weights: { meadow: 1.5, steppe: 1, forest: 0.7, highland: 0.5, snow: 0.4, marsh: 0.3 } },
+    biomes: { weights: { meadow: 1.5, steppe: 1, forest: 0.7, highland: 0.5, snow: 0.4, marsh: 0.3, peaks: 0.5, pineWoods: 1.1, dunes: 0.7, drylands: 1.1 } },
     radius: 58,
     name: ['{base}'],
     relief: { keep: [0.45, 0.85], most: 5, reach: [0.55, 1.1] },
@@ -142,7 +142,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     chance: 0.05,
     ground: [2, 60],
     // Farms on good soil.
-    biomes: { weights: { meadow: 2, steppe: 1.4, forest: 0.4, highland: 0.3, snow: 0.2, marsh: 0.1 } },
+    biomes: { weights: { meadow: 2, steppe: 1.4, forest: 0.4, highland: 0.3, snow: 0.2, marsh: 0.1, peaks: 0, pineWoods: 0, dunes: 0, drylands: 0 } },
     radius: 44,
     name: ['{base} Farm', '{base} Grange'],
     relief: { keep: [0.5, 0.9], most: 4, reach: [0.6, 1.2] },
