@@ -9,6 +9,7 @@ export const LOOT: Record<LootId, LootDef> = {
   // Ore by depth: copper and tin near a way out, iron and silver lower down, silver and aether deepest.
   'yield.ore': { entries: [{ item: 'copperOre', min: 1, max: 2, chance: 0.8 }, { item: 'tinOre', min: 1, max: 1, chance: 0.45 }, { item: 'ironOre', min: 1, max: 1, chance: 0.25 }] },
   'yield.oreRich': { entries: [{ item: 'ironOre', min: 1, max: 2, chance: 0.8 }, { item: 'copperOre', min: 1, max: 1, chance: 0.3 }, { item: 'silverOre', min: 1, max: 1, chance: 0.2 }, { item: 'aetherCrystal', min: 1, max: 1, chance: 0.04 }] },
+  'yield.redOre': { entries: [{ item: 'redOre', min: 1, max: 2, chance: 1 }] },
   'yield.oreDeep': { entries: [{ item: 'ironOre', min: 1, max: 2, chance: 0.6 }, { item: 'silverOre', min: 1, max: 2, chance: 0.5 }, { item: 'aetherCrystal', min: 1, max: 1, chance: 0.25 }] },
   'yield.sand': { entries: [{ item: 'sand', min: 1, max: 1, chance: 1 }] },
   'yield.earth': { entries: [{ item: 'clay', min: 1, max: 1, chance: 0.45 }, { item: 'roughStone', min: 1, max: 1, chance: 0.3 }, { item: 'flint', min: 1, max: 1, chance: 0.15 }, { item: 'fibre', min: 1, max: 2, chance: 0.3 }] },

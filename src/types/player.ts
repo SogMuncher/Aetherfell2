@@ -85,6 +85,9 @@ export interface TradeView {
 }
 
 export interface PlayerData {
+  /** The far country they stand in (content/countries.ts; none on plain land), and those they have been to. */
+  land?: string;
+  lands?: string[];
   peerId: string;
   name: string;
   input: InputSnapshot;

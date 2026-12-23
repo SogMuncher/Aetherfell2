@@ -6,6 +6,8 @@ import type { WorldGenDef } from '../types';
  * Salts pick different noise patterns; changing any number reshapes every world.
  */
 export const WORLD: WorldGenDef = {
+  // Far countries (content/countries.ts) begin about two kilometres out: a plain cell round the start, then one or another each way.
+  countries: { cell: 4000, stray: 0.14, warp: { by: 420, scale: 1300, salt: 260 }, fade: 480, edge: 0.3, plain: 0.3, steady: 0.65, salt: 300 },
   land: [
     // Continents and seas.
     { noise: 'fbm', salt: 0, scale: 2600, octaves: 4, centre: 0.44, amount: 260 },
@@ -18,6 +20,13 @@ export const WORLD: WorldGenDef = {
     { noise: 'ridge', salt: 140, scale: 210, octaves: 3, centre: 0.33, amount: -14, nearOnly: 3, mask: [{ field: 'moisture', from: 0.52, to: 0.62 }, { field: 'land', from: 8, to: 22 }] },
     // Ridged mountain ranges, only where the range mask rises.
     { noise: 'ridge', salt: 70, scale: 640, octaves: 5, centre: 0, amount: 300, mask: { salt: 90, scale: 1500, octaves: 3, from: 0.5, to: 0.72 } },
+    // The far countries' own shapes, each rising from its shore: where the sea lay it lies still, so they have coasts to sail to.
+    // The White Mountains stand high, under ranges with their heads in the snow clouds.
+    { noise: 'fbm', salt: 160, scale: 1, octaves: 1, centre: 0, amount: 0, level: { to: 70, keep: 0.8 }, mask: [{ field: 'country', of: 'mountains', from: 0, to: 0.9 }, { field: 'land', from: 0, to: 14 }] },
+    { noise: 'ridge', salt: 161, scale: 620, octaves: 4, centre: 0.2, amount: 330, mask: [{ field: 'country', of: 'mountains', from: 0.15, to: 0.9 }, { field: 'land', from: 3, to: 22 }] },
+    // The Great Desert lies low and open, under rows of dunes.
+    { noise: 'fbm', salt: 163, scale: 1, octaves: 1, centre: 0, amount: 0, level: { to: 20, keep: 0.3 }, mask: [{ field: 'country', of: 'desert', from: 0, to: 0.9 }, { field: 'land', from: 0, to: 12 }] },
+    { noise: 'ridge', salt: 164, scale: 120, octaves: 2, centre: 0.35, amount: 20, mask: [{ field: 'country', of: 'desert', from: 0.2, to: 0.8 }, { salt: 165, scale: 700, octaves: 2, from: 0.4, to: 0.55 }, { field: 'land', from: 2, to: 14 }] },
     // Rocky tors on high ground.
     { noise: 'ridge', salt: 150, scale: 80, octaves: 2, centre: 0.3, amount: 10, nearOnly: 3, mask: { field: 'land', from: 70, to: 110 } },
     // Islands out at sea: knolls and long ridges that rise off the deep bed, thick in some waters and none in others.

@@ -25,6 +25,7 @@ import type { ShownState, StateLookDef } from './matter';
 import type { RuneDef, StatusDef } from './defs/magic';
 import type { NameStyle, SiteDef } from './defs/sites';
 import type { RaidDef } from './defs/raids';
+import type { CountryDef } from './defs/countries';
 import type { SkyDef, SurfaceFogDef } from './sky';
 import type { StructureDef } from './volume';
 import type { ErrandDef, NeedDef } from './defs/needs';
@@ -36,6 +37,7 @@ export type { Delivery, DeliveryType, SpellDef, MoteLook, SpellLook, SpellPart, 
 export type { BehaviourDef, BehaviourKind, BrainDef, SenseDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';
 export type { RaidDef } from './defs/raids';
 export type { HeartDef } from './defs/hearts';
+export type { CountryDef, CountryFolk } from './defs/countries';
 export type { MassDef, MassPart, MassPoint, MassSpot, RoundPoint, Copies } from './defs/mass';
 export type { SiteLayoutDef, CompassSide, DistrictDef, DistrictRiver, Landmark, GroundDef, CityLayout, WardDef, NameStyle, SiteDef, StreetStyle, VillageStyle } from './defs/sites';
 export type { QuestDef, QuestGoal, GuildDef } from './defs/quests';
@@ -64,6 +66,7 @@ export interface Content {
   matterStates: Readonly<Record<ShownState, StateLookDef>>;
   /** Kinds of landscape, in the order they are tried. */
   biomes: Readonly<Record<string, BiomeDef>>;
+  countries: Readonly<Record<string, CountryDef>>;
   /** World-wide generation choices (land shape, moisture, roads, far colours). */
   world: WorldGenDef;
   things: Readonly<Record<ThingId, ThingDef>>;

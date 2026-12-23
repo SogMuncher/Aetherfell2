@@ -11,6 +11,8 @@ import { addItem, emptyInput } from '../src/types';
 const { sim, me } = world();
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
 let seq = 0;
+// (one hard knock would send them home, above ground)
+me.maxHp = 1e6;
 const run = (ticks: number, each?: () => void, input?: Partial<InputSnapshot>): SimEvent[] => {
   const seen: SimEvent[] = [];
   for (let i = 0; i < ticks; i++) {

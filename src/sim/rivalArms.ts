@@ -46,7 +46,7 @@ export function readyUp(ctx: SimContext, g: Group, at: Location): void {
   const made: { id: ItemId; stuff: ItemId; gain: number; region: BodyRegionId | null }[] = [];
   for (const [form, f] of Object.entries(content.gear.forms)) {
     for (const [mat, m] of Object.entries(content.gear.materials)) {
-      if (!m.worked || !f.families.includes(m.family) || countItem(stock, m.worked.item) < 1) continue;
+      if (!m.worked || !f.families.includes(m.family) || countItem(stock, m.worked.item) < 1 || m.worked.needs?.some((n) => countItem(stock, n.item) < n.count)) continue;
       const id = `gear:${form}:${mat}:common`;
       const def = itemDef(content, id);
       if (def?.armour && !e.severed?.[def.armour.region]) {

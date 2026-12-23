@@ -1,4 +1,4 @@
-import type { BiomeDef, BiomeId, SamplerSource, WorldSample, WorldSampler } from '../../types';
+import type { BiomeDef, BiomeId, CountryId, SamplerSource, WorldSample, WorldSampler } from '../../types';
 import { CONTENT } from '../../content';
 import { fbm, ridge } from './noise';
 import { REGION_SIZE, greatAround, rawSiteInRegion, siteInRegion } from './sites';
@@ -18,6 +18,7 @@ import { reliefLift, shapesNear, terraceLift } from './siteShape';
 import type { WaterSpot } from './water';
 import { sampleLand } from './terrainSample';
 import { biomeOf, heatAt, moistureAt } from './climate';
+import { countryAt, countryShare } from './countries';
 
 /** Metres past a building's footprint its pad stays level, and where it has eased back into the land. */
 const PAD_FLAT = 1;
@@ -84,7 +85,13 @@ export class Terrain implements WorldSampler {
     let g = 0;
     let moist = Number.NaN;
     let warm = Number.NaN;
-    for (const l of CONTENT.world.land) {
+    const { land } = CONTENT.world;
+    if (land !== ownedOf) ownLayers(land);
+    const here = countryAt(s, x, y)?.id;
+    for (let i = 0; i < land.length; i++) {
+      const own = owned[i];
+      if (own !== undefined && own !== here) continue;
+      const l = land[i] as (typeof land)[number];
       if (l.nearOnly !== undefined && octaves < l.nearOnly) continue;
       let m = 1;
       if (l.mask) {
@@ -92,12 +99,17 @@ export class Terrain implements WorldSampler {
           let v: number;
           if (!('field' in k)) v = fbm(s + k.salt, x / k.scale, y / k.scale, k.octaves);
           else if (k.field === 'land') v = g;
+          else if (k.field === 'country') v = countryShare(s, x, y, k.of);
           else if (k.field === 'moisture') v = Number.isNaN(moist) ? (moist = this.moisture(x, y)) : moist;
           else v = Number.isNaN(warm) ? (warm = this.heat(x, y, 0)) : warm;
           m *= smoothstep(k.from, k.to, v);
           if (!(m > 0)) break;
         }
         if (!(m > 0)) continue;
+      }
+      if (l.level) {
+        g += (l.level.to - g) * (1 - l.level.keep) * m;
+        continue;
       }
       const o = Math.min(octaves, l.octaves);
       let n = l.noise === 'ridge' ? ridge(s + l.salt, x / l.scale, y / l.scale, o) : fbm(s + l.salt, x / l.scale, y / l.scale, o);
@@ -301,6 +313,14 @@ export class Terrain implements WorldSampler {
   sample(x: number, y: number, detail: number): WorldSample {
     return sampleLand(this, x, y, detail);
   }
+}
+
+/** Per land layer, the only country it stands in (none: it runs everywhere), so a spot skips every other country's. */
+let owned: (CountryId | undefined)[] = [];
+let ownedOf: typeof CONTENT.world.land | undefined;
+function ownLayers(land: typeof CONTENT.world.land): void {
+  ownedOf = land;
+  owned = land.map((l) => [l.mask ?? []].flat().flatMap((k) => ('field' in k && k.field === 'country' ? [k.of] : []))[0]);
 }
 
 const lands = new Map<number, Terrain>();

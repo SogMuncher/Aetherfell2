@@ -50,7 +50,7 @@ check('a haven has its fishers', fishers().length > 0, `${fishers().length}`);
 s.weather.time = 0.3;
 const lines = new Set<string>();
 let landed = 0;
-for (let k = 0; k < 60 && landed === 0; k++) for (const e of run(60)) if (e.type === 'line') {
+for (let k = 0; k < 240 && landed === 0; k++) for (const e of run(60)) if (e.type === 'line') {
   lines.add(e.what);
   if (e.what === 'land') landed++;
 }

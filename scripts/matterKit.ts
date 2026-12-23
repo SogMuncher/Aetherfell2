@@ -5,6 +5,7 @@ import { tileCode } from '../src/content/tiles';
 import type { Entity, InputSnapshot, SimEvent } from '../src/types';
 import { emptyInput, shapeByte } from '../src/types';
 import { calmSkies } from './smokeKit';
+import { countryAt } from '../src/sim/world/countries';
 
 let failed = 0;
 /** How many checks have failed so far. */
@@ -72,9 +73,11 @@ export function openSpot(sim: Simulation, x0: number, y0: number): { x: number; 
 
 /** Level land well away from everything (the terrain read from the seed), with the traveller moved there and its chunks loaded. */
 export function flatSpot(sim: Simulation, me: Entity): { x: number; y: number } {
-  for (let k = 0; k < 4000; k++) {
-    const x = 12000 + (k % 60) * 170 + 0.5;
-    const y = 12000 + Math.floor(k / 60) * 170 + 0.5;
+  for (let k = 0; k < 40000; k++) {
+    const x = 12000 - (k % 140) * 170 + 0.5;
+    const y = 12000 - Math.floor(k / 140) * 170 + 0.5;
+    // (plain mild land: a far country leans on everything measured in it, and frost holds a drip)
+    if (countryAt(sim.state.seed, x, y) || sim.terrain.sample(x, y, 64).heat < 0.45) continue;
     const g = sim.terrain.ground(x, y);
     let flat = g > 1;
     for (let dy = -16; dy <= 16 && flat; dy += 4) for (let dx = -16; dx <= 16 && flat; dx += 4) flat = Math.abs(sim.terrain.ground(x + dx, y + dy) - g) < 0.35;

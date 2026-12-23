@@ -63,6 +63,8 @@ export type SimEvent =
   | { type: 'growl'; entity: number; x: number; y: number }
   | { type: 'discovered'; locationId: number; name: string; x: number; y: number }
   | { type: 'journal'; text: string }
+  /** A traveller came well into a far country, or back out onto plain land (null). */
+  | { type: 'border'; player: number; land: string | null; x: number; y: number }
   | { type: 'containerOpened'; entity: number; x: number; y: number }
   /** A player opened a store (a ship's hold): their screen shows it beside the bag. */
   | { type: 'storeOpened'; player: number; entity: number }

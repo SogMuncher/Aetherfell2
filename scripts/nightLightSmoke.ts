@@ -18,7 +18,10 @@ for (const raised of [false, true]) {
   const night = (): void => void (s.weather.time = 0.95);
   const day = (): void => void (s.weather.time = 0.5);
   if (raised) {
-    const z0 = Math.floor(me.z) + 8;
+    // Over the highest ground under it, so no hill stands through the floor.
+    let top = me.z;
+    for (let j = -48; j <= 48; j += 6) for (let i = -48; i <= 48; i += 6) top = Math.max(top, sim.tiles.ground(me.pos.x + i, me.pos.y + j));
+    const z0 = Math.floor(top) + 8;
     for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) s.volume.set(Math.floor(me.pos.x) + i, Math.floor(me.pos.y) + j, z0, CUBE, STONE);
     me.z = me.prevZ = z0 + 1;
   } else {

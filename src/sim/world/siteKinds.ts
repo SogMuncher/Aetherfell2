@@ -1,5 +1,7 @@
 // Which kind of place a region holds and its name: pure rolls of the seed per region (great places claim room round them).
-import type { LocationKind } from '../../types';
+import { tileCode } from '../../content/tiles';
+import { countryOf } from './countries';
+import type { CountryId, PlannedStructure, SiteLayoutDef, TileKind, LocationKind } from '../../types';
 import { CONTENT, biomeShare, biomeTop, composeName, fillText } from '../../content';
 import { hash2 } from './noise';
 import { biomeOf } from './climate';
@@ -15,9 +17,30 @@ export function featureRoll(seed: number, rx: number, ry: number, k: number, n: 
 
 export function siteName(seed: number, rx: number, ry: number, kind: LocationKind): string {
   const at = (list: readonly string[], salt: number): string | undefined => list[Math.floor(hash2(seed + salt, rx, ry) * list.length)];
-  const base = composeName(CONTENT.nameStyles.place, (list, slot) => at(list, 11 + slot));
+  const ways = CONTENT.countries[countryOf(seed, (rx + 0.5) * REGION_SIZE, (ry + 0.5) * REGION_SIZE) ?? '']?.folk;
+  const base = composeName(CONTENT.nameStyles[ways?.places ?? 'place'], (list, slot) => at(list, 11 + slot));
   return fillText(at(CONTENT.sites[kind]?.name ?? [], 13) ?? '{base}', { ...base.words, base: base.name });
 }
+
+type VillageDef = Extract<SiteLayoutDef, { shape: 'village' }>;
+
+/** A village as the country it stands in lays it: its own ground and lanes, and what its fields will grow. */
+export function villageIn(l: VillageDef, country: CountryId | undefined): VillageDef {
+  const ways = CONTENT.countries[country ?? '']?.folk;
+  if (!ways) return l;
+  const { fields, ...rest } = l;
+  const own = ways.fields === undefined ? fields : ways.fields && fields ? { ...fields, ...ways.fields } : undefined;
+  return { ...rest, ground: ways.ground ? (tileCode(ways.ground) as TileKind) : l.ground, path: ways.path ? (tileCode(ways.path) as TileKind) : l.path, ...(own ? { fields: own } : {}) };
+}
+
+/** A place's buildings in the stuff its country builds of: all but great halls and wonders, which were there first. */
+export function builtIn(plan: PlannedStructure[], country: CountryId | undefined): PlannedStructure[] {
+  const build = CONTENT.countries[country ?? '']?.folk.build;
+  return build ? plan.map((s) => (s.mid || s.fx * s.fy > GREAT_HALL ? s : { ...s, look: { ...s.look, ...build } })) : plan;
+}
+
+/** Ground (cells) past which a building is too great to be put up in the country's way. */
+const GREAT_HALL = 260;
 
 /** A steady number for a site id, so its rolls depend on its name, not on where it is listed. */
 function idSeed(id: string): number {

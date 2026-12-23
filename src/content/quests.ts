@@ -95,6 +95,31 @@ export const QUESTS: Record<string, QuestDef> = {
     turnIn: 'Here are your pearls.',
     thanks: 'Still cold from the dark. Here, as promised.',
   },
+  // Things only a far country has: worth a long walk.
+  furs: {
+    goal: 'fetch', from: 'mountains', givers: ['tailor', 'trader'], target: 'whitePelt', count: 3, reward: 90, each: 20,
+    title: 'White pelts for {place}',
+    offer: 'That is a fine needle for such poor cloth.',
+    ask: 'Give me one white pelt and I could make a coat worth wearing. The herds that carry them are {where}, up in the snow. Bring me {count} {plural} and {reward} silver is yours.',
+    turnIn: 'White pelts, from the herds.',
+    thanks: 'Oh, feel the weight of it. Here, and gladly.',
+  },
+  redOre: {
+    goal: 'fetch', from: 'desert', givers: ['smith'], target: 'steelBar', count: 3, reward: 120, each: 30,
+    title: 'Desert steel for the smith of {place}',
+    offer: 'Is iron not good enough for you?',
+    ask: 'Iron I can do in my sleep. I want to work real steel once before I die, and it only comes from the red ore {where}. Bring me {count} {plural} and {reward} silver is yours.',
+    turnIn: 'Your steel, all the way from the desert.',
+    thanks: 'Listen to it ring. Here, you have earned this.',
+  },
+  jackals: {
+    goal: 'cull', givers: ['elder', 'guard', 'trader'], target: 'jackal', count: 4, near: 240, reward: 30, each: 8,
+    title: 'Jackals about {place}',
+    offer: 'You keep looking at the dark.',
+    ask: 'They come at night and take whoever walks alone, and no cart dares come near. Put down {count} of them near here and {reward} silver is yours.',
+    turnIn: 'The jackals are dealt with.',
+    thanks: 'Then the roads are ours again. Here.',
+  },
   hexers: {
     goal: 'cull', givers: ['guard'], target: 'hexer', count: 3, guild: 'watch', rank: 1, reward: 60, each: 12,
     title: 'Hedge-mages in the deep halls',

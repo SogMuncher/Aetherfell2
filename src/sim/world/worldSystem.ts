@@ -1,3 +1,6 @@
+import { crossBorders } from './borders';
+import { CONTENT } from '../../content';
+import { countryOf } from './countries';
 import { type Entity, type Location, type SimState, type PlannedStructure, type SimContext, type SimSystem, type Vec2, packKey, unpackKey } from '../../types';
 import { REGION_SIZE, type SiteLayout, type SiteSpot, greatAround, siteInRegion, siteName, siteSpot, siteStep, spotRadius } from './sites';
 import type { Terrain } from './terrain';
@@ -60,7 +63,8 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
 
   /** A place goes into the world's record by name, before any of it stands. */
   const known = (state: SimState, rx: number, ry: number, spot: SiteSpot, called = '{name}'): Location => {
-    const loc: Location = { id: state.locations.length, kind: spot.kind, name: called.replace('{name}', siteName(state.seed, rx, ry, spot.kind)), pos: { x: spot.cx, y: spot.cy }, radius: spotRadius(state.seed, spot), discovered: false, populated: false };
+    const country = CONTENT.realms[state.realm]?.ground === 'surface' ? countryOf(state.seed, spot.cx, spot.cy) : undefined;
+    const loc: Location = { id: state.locations.length, kind: spot.kind, name: called.replace('{name}', siteName(state.seed, rx, ry, spot.kind)), pos: { x: spot.cx, y: spot.cy }, radius: spotRadius(state.seed, spot), ...(country ? { country } : {}), discovered: false, populated: false };
     placed.add(packKey(rx, ry));
     state.locations.push(loc);
     placedCount = state.locations.length;
@@ -75,6 +79,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       .map((id) => state.entities.get(id))
       .filter((e): e is Entity => !!e);
 
+    crossBorders(ctx, players);
     // Each realm keeps its own places (they travel with it): start the bookkeeping over when the party changes realm.
     if (state.realm !== realmSeen) {
       realmSeen = state.realm;

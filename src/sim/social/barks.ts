@@ -1,5 +1,6 @@
 // Barks: talkers blurt out a line when their brain changes plan or something happens to or near them (lines are data)
 import type { AiData, Content, Entity, SimContext, SimSystem } from '../../types';
+import { countryOf } from '../world/countries';
 import { feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, pressing, seasonOf, thingDef } from '../../content';
 import { alarmOf, sensesOf } from '../sight';
 import { sees } from '../witness';
@@ -108,6 +109,13 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
         if (ev.open && g) around(g.pos.x, g.pos.y, (e) => (e === g ? null : 'sawGlide'), g);
         break;
       }
+      case 'border': {
+        // The ones walking with them have something to say of the new country; whoever comes from there most of all.
+        const p = state.entities.get(ev.player);
+        const land = ev.land;
+        if (p) around(p.pos.x, p.pos.y, (e) => (!isFollower(content, e) ? null : land === null ? 'leave' : e.npc?.country === land ? 'enter.home' : `enter.${land}`));
+        break;
+      }
       case 'weatherShift':
         for (const p of travellers) around(p.pos.x, p.pos.y, () => 'weather');
         break;
@@ -173,10 +181,18 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
   }
 };
 
+/** The far country someone stands in, under the open sky. */
+export function landOf(ctx: SimContext, e: Entity): string | undefined {
+  return ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? countryOf(ctx.state.seed, e.pos.x, e.pos.y) : undefined;
+}
+
 /** What an idle moment is about: often the season (the next one, once it is near), by night the night. */
 function idleMoment(ctx: SimContext, e: Entity, night: boolean): string {
   const w = ctx.state.weather;
-  if (ctx.content.realms[ctx.state.realm]?.sky !== false && dice(ctx.state.tick, e.id, 61) < 0.45) {
+  // In a far country, the country itself is what is always on people's minds.
+  const land = landOf(ctx, e);
+  if (land && dice(ctx.state.tick, e.id, 61) < 0.6 && linesFor(ctx.content, e, `land.${land}`)) return `land.${land}`;
+  if (!land && ctx.content.realms[ctx.state.realm]?.sky !== false && dice(ctx.state.tick, e.id, 61) < 0.45) {
     const now = seasonOf(w).id;
     const soon = seasonOf({ day: w.day + 1.5, time: w.time }).id;
     const m = soon !== now ? `before.${soon}` : `season.${now}`;

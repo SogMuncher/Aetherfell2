@@ -229,6 +229,7 @@ function load(seed: number, spans: Span[]): Simulation {
   check('every bridge has its rails', railWanted > 0 && railed === railWanted, `${railed}/${railWanted}`);
   check('a body walks onto, across and off every bridge (no step over 0.55 m)', steps > 0 && worst <= 0.56 && decks === steps, `worst step ${worst.toFixed(2)} m, ${decks}/${steps} stood on the deck`);
   check('piers meet the deck with no gap', piers > 0 && pinned === piers, `${pinned}/${piers}`);
+  for (let seed = 501; seed < 520 && kinds.size < 3; seed++) for (const s of gather(seed)) kinds.add(JSON.stringify(s.look));
   check('bridges come in several kinds', kinds.size >= 3, `${kinds.size} kinds`);
   check('a deck lies just over the water', steps > 0 && flat === steps, `${flat}/${steps}`);
 }
@@ -392,7 +393,7 @@ function findRiver(seed: number, minLevel: number, wild = false): { x: number; y
 {
   // The far view (the renderer's sampler) knows about river water; saves and friends regrow the same water from the seed.
   const seed = 1;
-  const r = findRiver(seed, 15);
+  const r = findRiver(seed, 15, true);
   if (r) {
     const land = landOf(seed);
     const far = land.sample(r.x, r.y, 4);

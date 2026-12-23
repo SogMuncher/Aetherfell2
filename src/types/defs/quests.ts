@@ -31,6 +31,8 @@ export interface QuestDef {
   near?: number;
   /** Explore: how the journal names the place. */
   what?: string;
+  /** What is asked for comes from this far country: asked anywhere else that is not too far from it ({where}: which way). */
+  from?: string;
   /** Only put at these kinds of place. */
   sites?: readonly SiteId[];
   /** How often it is picked beside the giver's other standing jobs (default 1). */

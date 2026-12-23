@@ -1,5 +1,6 @@
 // Bark lines of townsfolk (and the folk hired into the party), by moment (see BarkSet in types/defs/speech.ts)
 import type { BarkSet } from '../types';
+import { FAR_TALK } from './barksFar';
 import { FOE_BARKS } from './barksFoes';
 import { FOLK_TALK } from './barksTalk';
 import { CHILD_TALK, FAMILY_TALK } from './barksFamily';
@@ -84,4 +85,4 @@ const FOLK: BarkSet = {
 };
 
 /** Every bark set, by the name a thing's `speech.barks` gives. */
-export const BARKS: Readonly<Record<string, BarkSet>> = { folk: { ...FOLK, ...FOLK_TALK, ...FAMILY_TALK }, child: CHILD_TALK, ...FOE_BARKS };
+export const BARKS: Readonly<Record<string, BarkSet>> = { folk: { ...FOLK, ...FOLK_TALK, ...FAMILY_TALK, ...FAR_TALK }, child: CHILD_TALK, ...FOE_BARKS };
