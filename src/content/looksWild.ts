@@ -76,9 +76,9 @@ export const WILD_LOOKS: Record<ArtId, ArtDef> = {
   caveRat: {
     ppm: 28,
     parts: fourLegs({
-      back: 0.2, body: v(0.11, 0.05, 0.045), leg: 0.018, legAt: 0.07, legApart: 0.035, swing: 44,
+      back: 0.2, body: v(0.11, 0.05, 0.045), leg: 0.026, legAt: 0.07, legApart: 0.035, swing: 44,
       neck: 0.03, neckTilt: 20, neckThick: 0.035, head: v(0.05, 0.035, 0.03), muzzle: 0.04, muzzleThick: 0.018,
-      ears: v(0.018, 0.022, 0.008), tail: v(0.008, 0.2, 0.008), tailDroop: 100, eyeSize: 0.008, foot: 'legs',
+      ears: v(0.018, 0.022, 0.008), tail: v(0.016, 0.2, 0.014), tailDroop: 100, eyeSize: 0.008, foot: 'legs',
     }),
     colors: {
       coat: ['#5a524a', '#4a443e', '#6a5e52', '#3e3a36'],
@@ -98,9 +98,9 @@ export const WILD_LOOKS: Record<ArtId, ArtDef> = {
   fox: {
     ppm: 18,
     parts: fourLegs({
-      back: 0.38, body: v(0.24, 0.09, 0.08), leg: 0.03, legAt: 0.15, legApart: 0.05, swing: 32,
+      back: 0.38, body: v(0.24, 0.09, 0.08), leg: 0.038, legAt: 0.15, legApart: 0.05, swing: 32,
       neck: 0.12, neckTilt: 55, neckThick: 0.06, head: v(0.08, 0.065, 0.06), muzzle: 0.1, muzzleThick: 0.03,
-      ears: v(0.03, 0.08, 0.015), tail: v(0.05, 0.3, 0.045), tailDroop: 115, eyeSize: 0.012, foot: 'legs',
+      ears: v(0.03, 0.08, 0.015), tail: v(0.06, 0.3, 0.055), tailDroop: 115, eyeSize: 0.012, foot: 'legs',
     }),
     colors: {
       coat: ['#b8562a', '#c4642e', '#a84e26', '#9a5a36'],

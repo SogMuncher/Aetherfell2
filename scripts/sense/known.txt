@@ -78,54 +78,9 @@
 ~ sound drip: starts late
 ~ sound spellCast lightning: clicks
 ~ drip: too small on screen
-boarMeat: looks like horseMeat
-boatAnchor: blends into rock
-caveRat: a piece floats free
-coldAsh: blends into rock
-finch: a piece floats free
-fishRack: blends into mud
-fox: a piece floats free
-goatMeat: looks like venison
-grapnel: blends into rock
-hare: blends into mud
-hearth: blends into rock
-horseMeat: looks like boarMeat
-loom: blends into mud
-looseStone: blends into rock
-notes:serpentScale: looks like notes:steel
-notes:steel: looks like notes:serpentScale
-paleHunter: blends into rock
-piece:door: looks like piece:woodStair
-piece:fence: looks like piece:timberWall
-piece:lowWall: looks like piece:stoneStair
-piece:paving: looks like piece:stoneWall
-piece:plankFloor: looks like piece:window
-piece:shingleRidge: looks like piece:shingleRoof
-piece:shingleRoof: looks like piece:shingleRidge
-piece:stoneStair: looks like piece:lowWall
-piece:stoneWall: looks like piece:paving
-piece:thatchRidge: looks like piece:thatchRoof
-piece:thatchRoof: looks like piece:thatchRidge
-piece:timberWall: looks like piece:fence
-piece:window: looks like piece:plankFloor
-piece:woodStair: looks like piece:door
-roastBear: looks like roastBoar
-roastBoar: looks like roastHorse
-roastGoat: looks like roastVenison
-roastHorse: looks like roastBoar
-roastRat: looks like roastHorse
-roastVenison: looks like roastGoat
-rune:beam: looks like rune:wide
-rune:frost: looks like rune:nova
-rune:nova: looks like rune:frost
-rune:wide: looks like rune:beam
-seaSerpent: a piece floats free
-shopSign: blends into mud
-signpost: blends into mud
+~ bogToad: jumps
 sound owl: a bare beep
 sweepPort: blends into mud
-tanningRack: blends into mud
-venison: looks like goatMeat
 voice finch hurt: sounds like caveRat
 voice fox hurt: sounds like deer
 voice seal hurt: sounds like deer

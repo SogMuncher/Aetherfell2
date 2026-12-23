@@ -165,7 +165,7 @@ export const FURNITURE: Record<ArtId, ArtDef> = {
     ppm: 20,
     variants: 3,
     vary: 0.05,
-    colors: { ...FURN_COLORS, iron: ['@iron'], jamb: ['#b0aca4', '#a8a49c', '#bcb8b0'] },
+    colors: { ...FURN_COLORS, stone: ['#94705a', '#8a6650', '#9c7c62'], iron: ['@iron'], jamb: ['#b0aca4', '#a8a49c', '#bcb8b0'], lip: ['#dcd6c8', '#d2ccbc'] },
     parts: [
       // The chimney breast: the mass the fireplace is cut into, standing back from its face.
       { shape: 'box', align: true, at: [-0.04, 0.4, 0], size: [0.24, 0.4, 0.5], color: 'stone', surface: 'stone', shade: 0.1 },
@@ -178,7 +178,7 @@ export const FURNITURE: Record<ArtId, ArtDef> = {
       { shape: 'box', align: true, at: [0.24, 0.17, -0.33], size: [0.05, 0.17, 0.09], color: 'jamb', surface: 'stone', shade: 0.05 },
       { shape: 'box', align: true, at: [0.24, 0.4, 0], size: [0.05, 0.05, 0.42], color: 'jamb', surface: 'stone', shade: 0.04 },
       // The mantel shelf over the lot.
-      { shape: 'box', align: true, at: [0.26, 0.47, 0], size: [0.07, 0.03, 0.5], color: 'jamb', surface: 'stone', shade: 0.04 },
+      { shape: 'box', align: true, at: [0.26, 0.47, 0], size: [0.09, 0.045, 0.56], color: 'lip', surface: 'stone' },
       // Logs lying in the opening, and the embers under them.
       { shape: 'drum', count: [2, 3], size: [0.045, [0.14, 0.18], 0], spread: [0.05, 0.1], lean: [-80, -70], raise: 0.07, offset: [0.2, 0, 0], color: 'log', surface: 'bark' },
       { shape: 'ball', count: [3, 4], size: [[0.045, 0.06], 0.035, 0], spread: [0, 0.07], raise: 0.07, offset: [0.21, 0, 0], color: 'ember', surface: 'glow' },

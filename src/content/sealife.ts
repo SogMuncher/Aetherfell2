@@ -175,7 +175,7 @@ const v = (f: number, u: number, s: number): Vec3 => [f, u, s];
 /** The serpent's back: humps hung one behind the other, each lifting a beat after the one before it. */
 const COILS = [[1.1, 0.62, 0.62], [0.1, 0.66, 0.6], [-0.95, 0.62, 0.54], [-1.95, 0.56, 0.46], [-2.85, 0.5, 0.36], [-3.65, 0.44, 0.25], [-4.3, 0.4, 0.15]] as const;
 const coils = (): ArtPart[] => COILS.flatMap(([f, u, r], i): ArtPart[] => [
-  { id: `coil${i}`, ...(i ? { parent: `coil${i - 1}` } : {}), shape: 'ball', at: v(f, u, 0), size: v(r * 1.25, r * 0.95, r * 0.8), pivot: v(f + 0.55, u, 0), color: i % 2 ? 'coat' : 'back', surface: 'scales', idle: 3, stride: { swing: 11, phase: i * 0.21 } },
+  { id: `coil${i}`, ...(i ? { parent: `coil${i - 1}` } : {}), shape: 'ball', at: v(f, u, 0), size: v(Math.max(r * 1.25, 0.52), r * 0.95, r * 0.8), pivot: v(f + 0.55, u, 0), color: i % 2 ? 'coat' : 'back', surface: 'scales', idle: 3, stride: { swing: 11, phase: i * 0.21 } },
   { parent: `coil${i}`, shape: 'ball', at: v(f, u - r * 0.35, 0), size: v(r * 1.1, r * 0.62, r * 0.66), color: 'belly', surface: 'scales' },
   { parent: `coil${i}`, shape: 'cone', at: v(f - 0.1, u + r * 0.8, 0), size: v(r * 0.5, r * 0.9, 0.05), tilt: -32, color: 'fin', surface: 'leaves' },
 ]);

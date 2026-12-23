@@ -4,7 +4,7 @@ import type { ArtDef, ArtId, ArtPart } from '../types';
 const COLORS = {
   wood: ['@plank'],
   dark: ['#3a2a1c'],
-  pale: ['#b89468', '#a88458'],
+  pale: ['#e2cfa8', '#d8c298'],
   iron: ['#4a4e54'],
   rope: ['#9a8458', '#8a7448'],
   tar: ['#2c241e'],
@@ -52,8 +52,8 @@ function longSweep(t: number, side: 1 | -1): ArtDef {
   const lock: [number, number, number] = [0.75, 1.0, 0];
   const out = (d: number): [number, number, number] => [lock[0] + Math.cos(swing) * d, lock[1] - d * (deep ? 0.82 : 0.58), lock[2] - Math.sin(swing) * d];
   return prop([
-    ...shaft(out(-1.1), out(4.6), 0.04, 'pale', 22),
-    ...shaft(out(4.6), out(5.8), 0.1, 'wood', 6),
+    ...shaft(out(-1.1), out(4.6), 0.09, 'pale', 22),
+    ...shaft(out(4.6), out(5.8), 0.12, 'pale', 6),
     { shape: 'box', at: [lock[0], lock[1] + 0.02, 0], size: [0.04, 0.09, 0.07], color: 'iron', surface: 'metal' },
   ]);
 }

@@ -6,7 +6,7 @@ import type { Solid } from './artGrow';
 import type { Sprite } from './sprites';
 import { apply } from './bodyMath';
 import { pack, rhash } from '../color';
-import { type CardSource, outline, stampCards } from './paintFinish';
+import { type CardSource, outline, stampCards, unspeck } from './paintFinish';
 import { facingBytes, shapeOf } from './paintShape';
 
 /**
@@ -122,7 +122,7 @@ function drawnSize(s: Solid, ppm: number): Solid {
   return size[0] === a && size[1] === b && size[2] === c ? s : { ...s, size };
 }
 
-export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, hand: number, radius: number, top: number, cards?: CardSource, lean = 0, scene = false): Sprite {
+export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, hand: number, radius: number, top: number, cards?: CardSource, lean = 0, scene = false, living = false): Sprite {
   const ca = Math.cos(lean);
   const sa = Math.sin(lean);
   // Always even, so the foot sits on the same pixel grid however far a held item reaches (the body never shifts).
@@ -308,6 +308,7 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
       }
     }
   }
+  if (living) unspeck(px, w, h);
   outline(px, depth, w, h, shade);
   // Card pixels (held items) are flat: they keep no facing where they cover a solid.
   const under = facing && flat.length && cards ? depth.slice() : null;
