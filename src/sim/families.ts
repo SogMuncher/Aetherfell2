@@ -8,6 +8,8 @@ import { makeRng } from './rng';
 import { dress } from './templates';
 import { fileAway } from './world/placeSleep';
 import { lineFor, utter } from './social/barks';
+import { act, embrace } from './acting';
+import { guestsTo } from './gathering';
 
 const seatOf = (e: Entity): number => e.npc?.seat ?? -1;
 const asleep = (ctx: SimContext, e: Entity): boolean => ctx.state.entities.get(e.id) !== e;
@@ -69,6 +71,7 @@ export function familyLife(ctx: SimContext, id: number, b: PlaceBook, folk: read
     if (!r.chance(Math.min(1, F.child * plenty ** 2 * days))) continue;
     k.due = state.tick + Math.round(F.carry * perDay);
     say(ctx, e, 'family.due', o);
+    embrace(ctx, e, o, 4);
   }
   // Out of sight, single people meet too (up close it comes of real talk: social/familyTalk.ts).
   const single = folk.filter((f) => !f.dead && f.npc?.seat !== undefined && asleep(ctx, f) && !f.errand && !isYoung(f) && !kin[seatOf(f)]?.fond);
@@ -91,6 +94,7 @@ export function court(ctx: SimContext, b: PlaceBook, e: Entity, o: Entity, d: nu
   if (was >= shows || n < shows) return;
   note(ctx, e.npc.locationId, 'courting', both(e.npc.name, o.npc.name));
   say(ctx, e, 'family.court', o);
+  embrace(ctx, e, o, 3);
 }
 
 /** One name and one house from now on: an empty one if theirs are full, else the roomier of the two. */
@@ -99,6 +103,7 @@ function wed(ctx: SimContext, b: PlaceBook, e: Entity, o: Entity): void {
   if (!e.npc || !o.npc) return;
   note(ctx, e.npc.locationId, 'wed', both(e.npc.name, o.npc.name));
   say(ctx, e, 'family.wed', o);
+  if (!asleep(ctx, e) && !asleep(ctx, o)) guestsTo(ctx, e.npc.locationId, e, o);
   setBond(b, seatOf(e), seatOf(o), 1, true);
   const space = content.rules.family.space;
   const spare = (p: Entity): number => (p.npc ? roomOf(p.npc, space) - headsIn(b, houseOf(b, seatOf(p))) : 0);
@@ -144,7 +149,9 @@ function birth(ctx: SimContext, loc: Location, b: PlaceBook, e: Entity, o: Entit
   const seat = newSeat(b);
   const child: Kin = { given: newGiven(ctx.content, loc, roll), family: familyName(e.npc.name), home: houseOf(b, seatOf(e)), of: [seatOf(e), seatOf(o)], born: ctx.state.tick };
   (b.kin ??= {})[seat] = child;
-  addFolk(ctx, loc, seat, `${child.given} ${child.family}`, child, 'child', near, near.npc?.haunts ?? {}, e.npc);
+  const baby = addFolk(ctx, loc, seat, `${child.given} ${child.family}`, child, 'child', near, near.npc?.haunts ?? {}, e.npc);
+  act(ctx.state, baby, 'wail', 7);
+  embrace(ctx, e, o, 5);
   note(ctx, loc.id, 'born', both(e.npc.name, o.npc.name));
   say(ctx, near, 'family.born', near === e ? o : e);
 }

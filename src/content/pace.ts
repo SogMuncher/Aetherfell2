@@ -35,6 +35,7 @@ export function bodyPace(c: Content, e: Entity, o: { held: ThingDef | null; swim
   if (!a) return moveFactor(c, e.status);
   const P = c.rules.pace;
   let k = 1 + (a.sheet.skills.athletics.level - 1) * P.athletics;
+  if (e.npc && c.roles[e.npc.role]?.old) k *= P.aged;
   if (o.swimming) k *= P.swim;
   // Worn gear weighs on every step, and far more in deep water.
   k *= 1 - burdenCost(c, e, c.rules.burden.pace * (o.swimming ? c.rules.burden.swim : 1));

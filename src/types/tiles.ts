@@ -99,6 +99,8 @@ export interface TileInfo {
   readonly watch?: string;
   /** It turns into another tile by itself after a while (ash grows over, a burnt trunk falls). */
   readonly later?: TileLater<TileKind>;
+  /** Water can be drawn from it (a well). */
+  readonly draws?: boolean;
   /** 0..1: how hot it is to stand on (1 sets whoever stands there alight, as a burning floor does). */
   readonly hot?: number;
   /** What creeps over it where a heart makes the land grow (rules.hearts.creep), and how readily. */

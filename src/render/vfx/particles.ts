@@ -6,6 +6,7 @@ import { emitFire, type FireSink } from './fireEmitter';
 import { emitThings, type MoteSink } from './thingEmitters';
 import { emitGlideTrails } from './glideTrails';
 import { emitKitGhosts } from './kitGhost';
+import { BeatMotes } from './beatMotes';
 import { WorkDust } from './workDust';
 import { footfall } from './footfalls';
 import { eventPuffs } from './eventPuffs';
@@ -34,6 +35,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
   readonly motes = new Motes();
   private time = 0;
   private work = new WorkDust();
+  private beats = new BeatMotes();
   /** The ground and the eye as of the last frame, for events that read what is underfoot. */
   private tiles: ReadonlyTiles | null = null;
   private camX = 0;
@@ -266,6 +268,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     emitGlideTrails(this, state, camX, camY);
     emitKitGhosts(this, state, camX, camY, dt);
     this.work.emit(this, state, camX, camY);
+    this.beats.emit(this, state, camX, camY);
     emitRapids(this, tiles, camX, camY, dt);
     if (env.open) dropLeaves(this, tiles, state.weather, camX, camY, dt);
     // Rain splashes on the ground around the eye.

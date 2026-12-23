@@ -57,6 +57,8 @@ export type SimEvent =
    * `rules.splash.full`; `r` the size of what stirred it (m); `vx, vy, vz` its velocity there (m/s, vz < 0 = into it).
    */
   | { type: 'splash'; x: number; y: number; z: number; force: number; r: number; vx: number; vy: number; vz: number }
+  /** Water flung out of what is held (a bucket). */
+  | { type: 'poured'; x: number; y: number; z: number }
   /** A drop let go from a roof at `z`, falling to `to` (a floor or water); its landing is a `splash`. */
   | { type: 'drip'; x: number; y: number; z: number; to: number }
   | { type: 'say'; speaker: number; text: string }

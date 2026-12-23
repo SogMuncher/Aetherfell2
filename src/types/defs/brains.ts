@@ -66,6 +66,8 @@ export type BehaviourDef =
    * the routine has them there by night, 'lead' beside the one they follow once that one lies down. A noise, a blow or fire wakes them.
    */
   | { do: 'sleep'; with: 'night' | 'lead'; within: number; like?: BehaviourKind }
+  /** Now and then (`chance` a thought) plays with another small one, or a traveller they like, within `near` metres: runs up to them, hops and laughs, and is off again. */
+  | { do: 'play'; near: number; chance: number }
   /** Stops to graze now and then, for a while. */
   | { do: 'graze'; chance: number; ticks: [number, number] }
   /** Sits still in its patch and only now and then shuffles a little way. */

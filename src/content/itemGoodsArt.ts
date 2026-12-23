@@ -34,7 +34,23 @@ function neck(y: number, r: number, h: number): ArtPart[] {
   ];
 }
 
+/** A coopered bucket by its bail: staves flaring to the rim, two iron hoops, and what shows at its mouth. */
+function bucket(mouth: string): ArtPart[] {
+  return [
+    { shape: 'drum', at: [0, 0.13, 0], size: [0.15, 0.12, 0.15], color: 'wood', surface: 'wood' },
+    { shape: 'drum', at: [0, 0.28, 0], size: [0.17, 0.08, 0.17], color: 'wood', surface: 'wood' },
+    { shape: 'drum', at: [0, 0.07, 0], size: [0.156, 0.018, 0.156], color: 'iron', surface: 'metal' },
+    { shape: 'drum', at: [0, 0.29, 0], size: [0.176, 0.018, 0.176], color: 'iron', surface: 'metal' },
+    { shape: 'ball', at: [0, 0.36, 0], size: [0.165, 0.032, 0.1], color: mouth, surface: 'smooth' },
+    { shape: 'box', at: [-0.1, 0.46, 0], size: [0.011, 0.125, 0.011], color: 'iron', surface: 'metal', tilt: 32 },
+    { shape: 'box', at: [0.1, 0.46, 0], size: [0.011, 0.125, 0.011], color: 'iron', surface: 'metal', tilt: -32 },
+    { shape: 'drum', at: [0, 0.57, 0], size: [0.022, 0.05, 0.022], color: 'wood', surface: 'wood', tilt: 90 },
+  ];
+}
+
 export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
+  'item.bucket': goods(bucket('#2a2018'), 45, 0.5),
+  'item.waterBucket': goods(bucket('#7ea8d8'), 45, 0.5),
   'item.vessel.round': goods([{ shape: 'ball', at: [0, 0.3, 0], size: [0.24, 0.24, 0.24], color: 'glass' }, ...liquid('ball', 0.3, 0.24, 0.24), ...neck(0.52, 0.06, 0.07)], 0, 0.2),
   'item.vessel.tall': goods([{ shape: 'drum', at: [0, 0.3, 0], size: [0.13, 0.27, 0.13], color: 'glass' }, ...liquid('drum', 0.3, 0.13, 0.27), ...neck(0.55, 0.05, 0.09)], 0, 0.24),
   'item.vessel.vial': goods([{ shape: 'drum', at: [0, 0.36, 0], size: [0.07, 0.26, 0.07], color: 'glass' }, ...liquid('drum', 0.36, 0.07, 0.26), ...neck(0.6, 0.04, 0.04)], 0, 0.14),

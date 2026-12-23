@@ -1,6 +1,7 @@
 // Body states seen from outside as data rows: reeling from a blow, gliding, climbing, swimming, treading water, in the air, sidestepping, squared up to a foe, casting (left hand)
 import type { PostureDef, Turn } from '../types';
 import { ABOARD_POSTURES } from './posturesAboard';
+import { DEED_POSTURES } from './posturesDeeds';
 
 /**
  * Turns are [tilt, yaw, roll] as in content/moves.ts: tilt negative raises a hanging limb forward, 'off' is the left
@@ -48,6 +49,7 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
     tilt: [-88],
     at: 0.5,
     rise: [-0.72],
+    beat: { at: 0.05, voice: 'snore', share: 0.35 },
   },
   // Staggered by a blow (hitstun): rocked back on its heels, chest and head thrown back, arms flung out to catch its balance.
   reel: {
@@ -311,4 +313,21 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
   },
   // At a ship's fittings (content/posturesAboard.ts).
   ...ABOARD_POSTURES,
+  // At a brief deed (content/posturesDeeds.ts).
+  ...DEED_POSTURES,
+  // Old age, laid over standing and walking: the back bent, chin forward, a hand on the stick that takes the weight.
+  aged: {
+    when: ['aged'],
+    unless: ['fighting', 'swimming', 'airborne', 'climbing', 'riding', 'sleeping', 'manning', 'working', 'crouching', 'yielding', 'reeling'],
+    over: true,
+    frames: 4,
+    drive: 'ground',
+    pace: 0.9,
+    roles: {
+      torso: [[20, 2, 0], [22, 0, 0], [20, -2, 0], [22, 0, 0]],
+      head: [[-10, 0, 0]],
+      off: [[-46, 0, -4], [-36, 0, -4], [-30, 0, -4], [-38, 0, -4]],
+      offFore: [[-14, 0, 0]],
+    },
+  },
 };

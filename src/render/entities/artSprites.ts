@@ -267,13 +267,13 @@ export class ArtSprites {
       const legs = state && ps ? state : moving ? 'walk' : undefined;
       if (legs) {
         const nl = movingLegFrames(def, legs);
-        const lf = state && ps ? Math.floor((postureFrame(ps, e, time, tr.walked, tr.climbed, seed) * nl) / ps.frames) : Math.floor(tr.phase * nl);
+        const lf = state && ps ? Math.floor((postureFrame(ps, e, time, tr.walked, tr.climbed, seed, world?.tick) * nl) / ps.frames) : Math.floor(tr.phase * nl);
         frame += (((lf % nl) + nl) % nl) * MOVE_FRAMES;
         pose = `${legs}*${pose}`;
       }
     } else if (state && ps) {
       pose = state;
-      frame = postureFrame(ps, e, time, tr.walked, tr.climbed, seed);
+      frame = postureFrame(ps, e, time, tr.walked, tr.climbed, seed, world?.tick);
     } else if (moving) {
       pose = 'walk';
       frame = Math.floor(tr.phase * poseFrames(def, 'walk'));
@@ -284,7 +284,7 @@ export class ArtSprites {
     const os = over ? CONTENT.postures[over] : undefined;
     if (over && os) {
       const nb = poseFrames(def, pose);
-      frame = (((frame % nb) + nb) % nb) * os.frames + postureFrame(os, e, time, tr.walked, tr.climbed, seed);
+      frame = (((frame % nb) + nb) % nb) * os.frames + postureFrame(os, e, time, tr.walked, tr.climbed, seed, world?.tick);
       pose = `${pose}+${over}`;
     }
     const air = cues ? airFor(e, world, cues, facing) : 0;

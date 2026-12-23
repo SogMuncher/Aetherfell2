@@ -280,6 +280,9 @@
   head travels with the news). A guard you owe always hears you out. The party's `standing` in a town feeds `regard`
   (`talk.charm.name`): warmer or colder talk and dearer or cheaper trade. A town below `rules.places.keepIn` safety keeps
   indoors by day (its folk use the rain routine). No world-wide penalty for player kills of folk. Checks: `lawSmoke`, `tradeSmoke`, `townSmoke`.
+- Deeds seen (`Actor.act`, `sim/acting.ts`, check `actSmoke`; pictures: `scripts/deedShot.ts`): `act(state, e, stance, secs)` puts any body in a posture row (`content/posturesDeeds.ts`) where it stands;
+  its `beat` gives the sound, cry and motes in step (`content/beats.ts`, `audio/beatSounds.ts`, `render/vfx/beatMotes.ts`). New work by hand = a row and one `act` call. Stores are opened through `openStore` (`sim/ai/storeHands.ts`).
+  Fires: folk with a `bucket` fill it at a tile that `draws` or open water within `douse.draw` m and fling it (`sim/ai/bucketLine.ts`); `ItemDef.pours` does the same for a traveller's swing. `sim/gathering.ts` calls mourners to a grave and guests to a wedding.
 - Aftermath (`sim/places/aftermath.ts`, `sim/ai/tending.ts`, `rules.after`, `talk.after`): fires lit, things smashed and
   deaths in a lived place raise alarms (kept in memory only); every `after.every` ticks the nearest free folk get `ai.tend`
   (behaviour `tend`): up to `douse.crew` to a fire (wet the nearest burning spot, `fleeFire` skipped), one to look at a

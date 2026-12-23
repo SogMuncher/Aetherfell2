@@ -20,9 +20,25 @@ export function heldMeets(ctx: SimContext, e: Entity, effects: readonly Effect[]
     if (!into) continue;
     a.weapon = withWear(ctx.content, into, def.wear ?? def.durability ?? 1);
     ctx.emit({ type: 'equip', entity: e.id, item: a.weapon });
-    ctx.emit({ type: eff.type === 'heat' ? 'ignited' : 'doused', x: e.pos.x + Math.cos(e.angle) * 0.4, y: e.pos.y + Math.sin(e.angle) * 0.4, z: e.z + 1.2 });
+    const [hx, hy] = [e.pos.x + Math.cos(e.angle) * 0.6, e.pos.y + Math.sin(e.angle) * 0.6];
+    if (itemDef(ctx.content, into)?.pours) ctx.emit({ type: 'splash', x: hx, y: hy, z: e.z + 0.5, force: 0.25, r: 0.2, vx: 0, vy: 0, vz: -2 });
+    else ctx.emit({ type: eff.type === 'heat' ? 'ignited' : 'doused', x: e.pos.x + Math.cos(e.angle) * 0.4, y: e.pos.y + Math.sin(e.angle) * 0.4, z: e.z + 1.2 });
     return;
   }
+}
+
+/** What is in the held thing (ItemDef.pours) goes out over a spot, all at once. True if there was any. Nobody is blamed for a wetting meant for a fire (`by` null). */
+export function pourOut(ctx: SimContext, e: Entity, x: number, y: number, z: number, by: number | null = e.id): boolean {
+  const a = e.actor;
+  const def = a?.weapon ? itemDef(ctx.content, a.weapon) : undefined;
+  if (!a || !def?.pours) return false;
+  a.weapon = withWear(ctx.content, def.pours.into, def.wear ?? def.durability ?? 1);
+  ctx.emit({ type: 'equip', entity: e.id, item: a.weapon });
+  ctx.state.queues.effects.push({ target: { kind: 'area', x, y, z, radius: def.pours.radius }, effects: def.pours.effects, source: by, from: { x: e.pos.x, y: e.pos.y } });
+  const [vx, vy] = [Math.cos(e.angle) * 4, Math.sin(e.angle) * 4];
+  ctx.emit({ type: 'poured', x: e.pos.x + vx * 0.15, y: e.pos.y + vy * 0.15, z: e.z + 1.1 });
+  ctx.emit({ type: 'splash', x, y, z, force: 0.6, r: 0.6, vx, vy, vz: -3 });
+  return true;
 }
 
 /** A held flame eats its own wear (ItemDef.burns), a point at a time, for any body holding it; burnt through, it is what is left of it. */

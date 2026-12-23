@@ -15,6 +15,7 @@
  *   top its far end (a cone's tip, the top of a ball or box). Grown parts move with the joint they
  *   grow from.
  */
+import type { DamageKind } from './effects';
 import type { SwingDir } from './input';
 
 export type ArtId = string;
@@ -75,6 +76,8 @@ export interface ArtPart {
   roll?: number;
   /** Also add a copy on the other side (side, yaw and roll mirrored; half a stride out of step). */
   mirror?: boolean;
+  /** Hangs or stands plumb from its pivot whatever the limb holding it does (a walking stick, a robe's skirt). */
+  plumb?: boolean;
 
   // --- Joints (fixed parts of things that move) ---
   /** Name so other parts can hang from it. */
@@ -202,7 +205,7 @@ export type Turn = readonly [number, number, number];
 export type MoveId = SwingDir | 'throw';
 
 /** What a body is doing that its picture can show, read from its own state (render/entities/bodyCues.ts): any body, player or not. */
-export type BodyCue = 'moving' | 'airborne' | 'swimming' | 'gliding' | 'climbing' | 'casting' | 'working' | 'sidestep' | 'fighting' | 'manning' | 'reeling' | 'crouching' | 'yielding' | 'riding' | 'sleeping';
+export type BodyCue = 'moving' | 'airborne' | 'swimming' | 'gliding' | 'climbing' | 'casting' | 'working' | 'sidestep' | 'fighting' | 'manning' | 'reeling' | 'crouching' | 'yielding' | 'riding' | 'sleeping' | 'aged';
 
 /**
  * A body state seen from outside (content/postures.ts). It shows on a body carrying every role it lists, when every cue in
@@ -231,7 +234,23 @@ export interface PostureDef {
   tilt?: readonly number[];
   at?: number;
   rise?: readonly number[];
+  /** The stroke of its cycle, heard and seen. A row with one keeps time from when the act (or sleep) began, so all three agree. */
+  beat?: BeatDef;
 }
+
+/** Falls once a cycle (or every `every`), `at` of the way through it; only `share` of bodies are heard (a snorer). */
+export interface BeatDef {
+  at: number;
+  every?: number;
+  share?: number;
+  /** A knock of this stuff (the act's own `of` wins), as a blow of `weapon` would. */
+  sound?: { hit: string; strength: number; mass: number; weapon?: DamageKind };
+  /** A cry in its own voice. */
+  voice?: VoicedBeat;
+  /** A burst (content/effects.ts) `ahead` and `up` metres from its feet; tinted to `of`. */
+  motes?: { burst: string; ahead: number; up: number };
+}
+export type VoicedBeat = 'effort' | 'sob' | 'laugh' | 'snore' | 'yawn' | 'wail' | 'gasp';
 
 /**
  * A body move. Each joint with an `act` role passes through three key turns: wound up (and held

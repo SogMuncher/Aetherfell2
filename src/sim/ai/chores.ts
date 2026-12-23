@@ -5,6 +5,7 @@ import { dirAngle, hauntNow, isNight, itemDef, spotYield, thingDef } from '../..
 import { isFood, rackWants, storeNear } from '../stores';
 import { fishable } from '../shoals';
 import { fishFrom, rodOn } from './anglers';
+import { openStore } from './storeHands';
 import { type Senses, go, goVia } from './senses';
 
 type Def = Extract<BehaviourDef, { do: 'chores' }>;
@@ -119,6 +120,7 @@ function haul(s: Senses, c: NonNullable<Chore>): boolean {
   const reach = thingDef(ctx.content, st.def).body.radius + 1.1;
   if (Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > reach) return goVia(s, 'goto', { x: st.pos.x, y: st.pos.y });
   me.angle = Math.atan2(st.pos.y - me.pos.y, st.pos.x - me.pos.x);
+  openStore(s, st);
   for (const [id, n] of goes) if (removeItem(me.actor.inventory, id, n)) addItem(st.stored, id, n);
   if (me.actor.weapon && (mine.has(me.actor.weapon) || isFood(ctx.content, me.actor.weapon))) {
     addItem(st.stored, me.actor.weapon, 1);
@@ -137,6 +139,7 @@ function feed(s: Senses, c: NonNullable<Chore>): boolean {
   if (Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > thingDef(ctx.content, st.def).body.radius + 1.1) return goVia(s, 'goto', { x: st.pos.x, y: st.pos.y });
   me.angle = Math.atan2(st.pos.y - me.pos.y, st.pos.x - me.pos.x);
   const n = Math.min(food.count, ctx.content.rules.places.goods.own);
+  openStore(s, st);
   if (removeItem(st.stored, food.id, n)) addItem(me.actor.inventory, food.id, n);
   return false;
 }
@@ -153,6 +156,7 @@ function fetch(s: Senses, c: NonNullable<Chore>): boolean {
     if (Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > reach) return goVia(s, 'goto', { x: st.pos.x, y: st.pos.y });
     const k = Math.min(c.n ?? 1, countItem(st.stored, id));
     if (k <= 0 || !removeItem(st.stored, id, k)) return false;
+    openStore(s, st);
     addItem(me.actor.inventory, id, k);
     takeInHand(ctx, me, id);
     c.got = true;

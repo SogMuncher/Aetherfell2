@@ -96,6 +96,9 @@ check('and comes at the traveller', d1 < 8 || r2.me.hp < r2.me.maxHp, `nearest $
       watch.z = watch.prevZ = w2.sim.tiles.ground(watch.pos.x, watch.pos.y);
       const ids = new Set(band.map((e) => e.id));
       for (let t = 0; t < 20 * 20 && wary < 0; t++) {
+        // On sight: the guard is looking their way, not off to a fire across the village or home with their back turned.
+        if (watch.ai) delete watch.ai.tend;
+        if (wary < 0) watch.angle = Math.atan2(lead.pos.y - watch.pos.y, lead.pos.x - watch.pos.x);
         for (const ev of w2.sim.step()) if (ev.type === 'hit' && struck < 0 && ids.has(ev.source)) struck = t;
         if (watch.ai?.target != null && ids.has(watch.ai.target)) wary = t;
       }

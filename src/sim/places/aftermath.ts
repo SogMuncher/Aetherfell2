@@ -1,12 +1,13 @@
 // After a raid or a fight: each place sends its folk to its fires, noises and dead, mends what fire and blows took of it, and looks out for its stolen goods (rules.after)
 import type { Content, Entity, ItemId, Location, PlaceBook, SimContext, SimState } from '../../types';
 import { rouse } from '../rest';
-import { GROUND_Z, removeItem, plainest, ungraded } from '../../types';
-import { itemDef, thingDef, ticksPerHour } from '../../content';
+import { GROUND_Z, bagOf, removeItem, plainest, ungraded } from '../../types';
+import { itemDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { storeNear } from '../stores';
 import { ownerOf, placeAt } from '../whose';
 import { booksHere } from '../homes';
+import { freeFolk } from '../gathering';
 
 /**
  * What happens there this tick (fires lit and burnt out, things smashed, deaths: ctx.heard and the kills) is sorted to
@@ -111,7 +112,7 @@ function gather(ctx: SimContext, place: number, b: PlaceBook): void {
     const near = ctx.query.near(o.pos.x, o.pos.y, content.rules.after.answer);
     if (near.some((e) => e.ai?.tend?.from === o.id || e.ai?.raid)) continue;
     const st = storeNear(state, content, place, o.pos.x, o.pos.y, true);
-    const e = helpers(ctx, place, o.pos.x, o.pos.y, 1)[0];
+    const e = freeFolk(ctx, place, o.pos.x, o.pos.y, 1)[0];
     if (!st || !e?.ai) continue;
     e.ai.tend = { job: 'gather', place, x: Math.floor(st.pos.x), y: Math.floor(st.pos.y), z: st.z, item: o.item.id, from: o.id, until: state.tick + 20 * 120 };
     e.ai.think = 0;
@@ -137,7 +138,7 @@ function broughtBack(ctx: SimContext, bookOf: (place: number) => PlaceBook | und
     if (!Object.keys(b.missing).length) delete b.missing;
     state.queues.places.push({ place: ev.place, what: 'returned', by, got: `the ${itemDef(content, ev.item)?.name.toLowerCase() ?? 'goods'}` });
   }
-  const saw = helpers(ctx, ev.place, ev.x, ev.y, 1)[0];
+  const saw = freeFolk(ctx, ev.place, ev.x, ev.y, 1)[0];
   const T = content.talk.after.thanks;
   if (saw) ctx.emit({ type: 'say', speaker: saw.id, text: T[saw.id % T.length] ?? '' });
 }
@@ -160,17 +161,8 @@ function burnt(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
   b.mendAt ??= ctx.state.tick + ticksPerHour(content) / content.rules.after.mend.per;
 }
 
-/** The nearest free folk of a place within `answer` metres of a spot: not fighting, not on the watch's errand, not already busy, nor asleep (`wake`: those too, if it is worth waking them). */
-function helpers(ctx: SimContext, place: number, x: number, y: number, n: number, wake = false): Entity[] {
-  const out: { e: Entity; d: number }[] = [];
-  for (const e of ctx.query.near(x + 0.5, y + 0.5, ctx.content.rules.after.answer)) {
-    const ai = e.ai;
-    if (!ai || e.dead || e.npc?.locationId !== place || e.site === undefined || ai.tend || ai.arrest || ai.raid || (ai.asleep && !wake)) continue;
-    if (ai.mode === 'attack' || ai.mode === 'chase' || ai.mode === 'spar' || ai.mode === 'flee' || !thingDef(ctx.content, e.def).mind?.likes.tend) continue;
-    out.push({ e, d: (e.pos.x - x) ** 2 + (e.pos.y - y) ** 2 });
-  }
-  return out.sort((a, b) => a.d - b.d).slice(0, n).map((o) => o.e);
-}
+/** Has a tool of this kind about them. */
+export const carries = (ctx: SimContext, e: Entity, tool: string): boolean => (e.actor?.weapon ? itemDef(ctx.content, e.actor.weapon)?.tool === tool : false) || bagOf(e).some((s) => itemDef(ctx.content, s.id)?.tool === tool);
 
 /** Fires and noises: up to `douse.crew` folk to a fire, one to see what a noise was. */
 function send(ctx: SimContext, place: number, list: Alarm[], all: Map<number, Alarm[]>): void {
@@ -184,7 +176,7 @@ function send(ctx: SimContext, place: number, list: Alarm[], all: Map<number, Al
       list.splice(list.indexOf(a), 1);
       continue;
     }
-    for (const e of helpers(ctx, place, a.x, a.y, want - working, a.job === 'douse')) {
+    for (const e of freeFolk(ctx, place, a.x, a.y, want - working, a.job === 'douse', a.job === 'douse' ? (o) => carries(ctx, o, 'draw') : undefined)) {
       if (!e.ai) continue;
       rouse(ctx, e);
       e.ai.tend = { job: a.job, place, x: a.x, y: a.y, z: a.z, until: state.tick + 20 * 90 };
@@ -203,7 +195,7 @@ function bury(ctx: SimContext, place: number, b: PlaceBook): void {
   for (const d of b.dead ?? []) {
     const by = d.by !== undefined ? state.entities.get(d.by) : undefined;
     if (by?.ai?.tend?.job === 'bury' && by.ai.tend.name === d.name) continue;
-    const e = helpers(ctx, place, d.x, d.y, 1)[0];
+    const e = freeFolk(ctx, place, d.x, d.y, 1, false, (o) => carries(ctx, o, 'dig'))[0];
     const spot = e ? graveSpot(ctx, loc, b.graves ?? 0) : undefined;
     if (!e?.ai || !spot) return;
     b.graves = spot.k + 1;
@@ -264,7 +256,7 @@ function mend(ctx: SimContext, place: number, b: PlaceBook): void {
       continue;
     }
     if (live) {
-      const e = helpers(ctx, place, x, y, 1)[0];
+      const e = freeFolk(ctx, place, x, y, 1)[0];
       if (!e?.ai) {
         // The whole street asleep: it waits for the morning, not done by nobody.
         if (ctx.query.near(x, y, content.rules.after.answer).some((o) => o.ai?.asleep && o.npc?.locationId === place)) b.mendAt = state.tick;

@@ -3,7 +3,7 @@ import type { Score } from './scores';
 import type { Vec2 } from './math';
 import type { ItemStack } from './items';
 import type { SwingDir, ThrowAim } from './input';
-import type { BehaviourKind, Errand, FactionId, ItemId, SpellId, StatusId, ThingId } from './defs';
+import type { BehaviourKind, Errand, FactionId, ItemId, MaterialId, SpellId, StatusId, ThingId } from './defs';
 import type { Chat, News, NpcData } from './npc';
 import type { PlayerData, Sheet } from './player';
 import type { BodyRegionId } from './gear';
@@ -111,6 +111,8 @@ export interface ActorData {
   wantUse?: ItemId | null;
   /** An item with a `channel` being read or worked: used when `t` reaches it, lost if hurt (`hp` at the start). */
   using?: { item: ItemId; t: number; hp: number };
+  /** What it is briefly at with its hands and voice (sim/acting.ts): a posture row's `stance`, begun at `since`, held where it stands until `until`; `of` the stuff it works. */
+  act?: { stance: string; since: number; until: number; of?: MaterialId };
   /** The big thing (crate, pot, barrel) carried in both hands, if any. Players and creatures alike. */
   holding: number | null;
   /** The cart (entity id) hitched behind, if any. */
@@ -183,7 +185,7 @@ export interface AiData {
    * something to go and look at, a body to bury (`name`; its grave at `gx, gy`) or a burnt spot to mend (`shape`, `tile`).
    * `at` is when it got there (work timed from it); dropped at tick `until` whatever came of it.
    */
-  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'gather' | 'perform' | 'watch' | 'pray'; /** How it stands at the job once there (a posture row's `stance`). */ stance?: string; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. */ item?: ItemId; n?: number; from?: number; got?: true };
+  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'gather' | 'perform' | 'watch' | 'pray' | 'meet'; /** Whom it is to meet (meet), a person's id. */ who?: number; /** How it stands at the job once there (a posture row's `stance`), and what it says there (a key of talk.after), if not the job's own. */ stance?: string; words?: 'wedding' | 'mourn'; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. */ item?: ItemId; n?: number; from?: number; got?: true };
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
   /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */

@@ -1,5 +1,5 @@
 // GameAudio class: reacts to sim events/state, owns ambience, steps, voices, spells, music hookup (C)
-import type { Entity, ReadonlyTiles, SimEvent, SimState, WeaponStats } from '../types';
+import type { Entity, ReadonlyTiles, SimEvent, SimState, VoicedBeat, WeaponStats } from '../types';
 import { CONTENT, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
 import { Ambience } from './ambience';
@@ -14,6 +14,7 @@ import type { SpokenMarks, Utterance, VoiceProfile } from './sfx';
 import { bodySounds } from './bodySounds';
 import { worldSounds } from './worldSounds';
 import { WingSounds } from './wingSounds';
+import { BeatSounds } from './beatSounds';
 import { WorkSounds } from './workSounds';
 import { CraftSounds } from './craftSounds';
 import { HullSounds } from './hullSounds';
@@ -54,6 +55,7 @@ export class GameAudio {
   private hearts = new HeartSounds();
   private wings = new WingSounds();
   private work = new WorkSounds();
+  private beats = new BeatSounds();
   volume = 0.49;
   musicVolume = 0.64;
   /** 0..1 levels from the settings menu (applied on start and whenever they change). */
@@ -244,7 +246,7 @@ export class GameAudio {
   }
 
   /** A cry or call in the entity's own voice: a person's speaking voice, else its creature voice. */
-  say(ent: Entity | undefined, what: Utterance, level: number, maxD = 60): void {
+  say(ent: Entity | undefined, what: Utterance | VoicedBeat, level: number, maxD = 60): void {
     const e = this.e;
     const pv = this.personOf(ent);
     const v = pv ? null : this.voiceOf(ent);
@@ -255,7 +257,7 @@ export class GameAudio {
     const heat = this.music?.mood.current.combat ?? 0;
     const t = e.now + rnd(0, 0.04);
     if (pv) cry(e, out, t, pv, what === 'attack' ? 'effort' : what, level * fatigue(n), heat);
-    else if (v) speak(e, out, t, v, what, level * fatigue(n), heat);
+    else if (v && (what === 'call' || what === 'growl' || what === 'hurt' || what === 'death' || what === 'attack')) speak(e, out, t, v, what, level * fatigue(n), heat);
   }
 
   /** The weapon an entity strikes with: what it wields, or its natural one. */
@@ -319,5 +321,6 @@ export class GameAudio {
     this.hearts.update(this, state, me);
     this.wings.update(this, state, me, dt);
     this.work.update(this, state, me);
+    this.beats.update(this, state, me);
   }
 }

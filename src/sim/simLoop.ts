@@ -33,6 +33,7 @@ import { barkSystem, newsSystem, scoreSystem, socialSystem } from './social';
 import { statusSystem } from './statuses';
 import { pressTrails } from './trails';
 import { burnHeld } from './heldReact';
+import { endActs } from './acting';
 import { weatherSystem } from './weather';
 
 export { createState } from './simState';
@@ -113,6 +114,7 @@ export class Simulation {
       createWorldSystem(this.terrain, this.tiles),
       playerSystem,
       cheatSystem,
+      endActs,
       aiSystem,
       turnSystem,
       meleeSystem,
