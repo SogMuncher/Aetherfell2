@@ -1,25 +1,21 @@
 // The ambient bed: wind, rain, fire, water and cave air that follow your surroundings, plus one-shots from ambientSounds.ts.
 import type { Entity, ReadonlyTiles, SimState } from '../types';
-import { unpackKey, unpackSpot } from '../types';
-import { TILES } from '../content/tiles';
 import { CONTENT, airChill, isNight, rainAt, snowShare, soakAt } from '../content';
 import type { AudioEngine } from './engine';
 import { AMBIENT_SOUNDS } from './ambientSounds';
 import type { AmbientNeed, AmbientPart, AmbientSound } from './ambientSounds';
-import { rnd, speak } from './sfx';
+import { murmur, rnd, speak } from './sfx';
+import { surroundings } from './surroundings';
+import type { Caller } from './surroundings';
 import { skyNearness } from '../sim/world/skylights';
 import type { VoiceProfile } from './sfx';
+
+/** Only its length is used: how many syllables of talk come over. */
+const MUMBLE = ' '.repeat(60);
 
 interface Layer {
   filter: BiquadFilterNode;
   gain: GainNode;
-}
-
-/** A nearby creature that might call out (howl at night, bleat by day). */
-interface Caller {
-  x: number;
-  y: number;
-  voice: VoiceProfile;
 }
 
 type LayerId = 'wind' | 'gust' | 'rain' | 'fire' | 'water' | 'leaves' | 'draft';
@@ -34,6 +30,8 @@ const STEER = {
   /** A downpour's level: the loudest bed, but your own steps and nearby voices still come through it. */
   rain: 0.11,
   /** Head under water: everything dulled to this (Hz), and the water's own rumble at this level. */
+  /** Asleep: the night comes dulled to this (Hz) and its calls this much further apart. */
+  asleep: { muffle: 1500, slow: 2.2 },
   under: { muffle: 450, water: 0.14 },
   /** Under a roof in the rain: the hiss drops to `hiss` and darkens to `tone` Hz, and drops drum on the roof (`taps` a second at full rain, dull knocks of `tap` Hz, left, middle or right). */
   roof: { hiss: 0.35, tone: 500, taps: 14, level: 0.2, tap: [280, 800] as const, spread: 0.5 },
@@ -53,9 +51,13 @@ export class Ambience {
   private sampleTimer = 0;
   private steerTimer = 0;
   private gust = { start: 0, len: 1, peak: 0, next: 0 };
-  private around: Record<AmbientNeed, number> = { trees: 0, water: 0, fire: 0, wind: 0, dry: 1, bare: 1 };
+  private around: Record<AmbientNeed, number> = { trees: 0, water: 0, fire: 0, wind: 0, dry: 1, bare: 1, cold: 0, sand: 0, high: 0, built: 0, folk: 0 };
+  private talkers: Entity[] = [];
+  private nextTalk = 3;
+  /** 0..1: how much snow swallows what is far off (gameAudio dulls it by this). */
+  hush = 0;
+  private slow = 1;
   private callers: Caller[] = [];
-  /** Fire leans toward where the burning is: the sum of each fire's direction (world frame), weighted by how near. */
   private fireDir = { x: 0, y: 0, total: 0 };
   private firePan: StereoPannerNode;
   /** Where drops drum on a roof overhead: off to the left, straight above, off to the right. */
@@ -66,6 +68,7 @@ export class Ambience {
     private at: (x: number, y: number, maxD: number) => AudioNode | null,
     private voiceOf: (ent: Entity) => VoiceProfile | null,
     private pin: (x: number, y: number, z: number) => AudioNode | null,
+    private heard: (x: number, y: number, z: number) => number,
   ) {
     this.firePan = e.ctx.createStereoPanner();
     this.firePan.connect(e.amb);
@@ -94,7 +97,12 @@ export class Ambience {
     this.sampleTimer -= dt;
     if (this.sampleTimer <= 0) {
       this.sampleTimer = 0.5;
-      this.survey(state, tiles, me);
+      const found = surroundings(state, tiles, me, this.voiceOf, this.heard);
+      this.callers = found.callers;
+      this.talkers = found.talkers;
+      this.fireDir = found.fireDir;
+      this.hush = sky ? found.hush * (1 - Math.min(1, e.room.now.enclosed)) : 0;
+      this.around = { ...this.around, ...found.around };
     }
     const s = this.around;
     const wind = sky ? Math.hypot(w.wind.x, w.wind.y) : 0;
@@ -111,6 +119,14 @@ export class Ambience {
     }
     const day = !isNight(CONTENT.rules.day, w);
     for (const [id, snd] of Object.entries(AMBIENT_SOUNDS)) this.maybe(id, snd, sky, day, now, openness, me);
+    // People standing together some way off talk, too far for words: a street hums by day and falls quiet as its folk go to bed.
+    if (now > this.nextTalk) {
+      const who = this.talkers[Math.floor(Math.random() * this.talkers.length)];
+      this.nextTalk = now + rnd(1.5, 5) / Math.max(1, Math.sqrt(this.talkers.length));
+      const v = who && this.voiceOf(who);
+      const out = v ? this.at(who.pos.x, who.pos.y, 45) : null;
+      if (v && out) murmur(e, out, now, v, MUMBLE.slice(0, Math.floor(rnd(8, MUMBLE.length))), 0.5);
+    }
     // Creatures out there call now and then in their own voices: hunters by night, shy things by day.
     if (now > this.nextCall) {
       const awake = this.callers.filter((c) => (c.voice.calls === 'night' ? !day : c.voice.calls === 'day' ? day : false));
@@ -161,7 +177,10 @@ export class Ambience {
     const eye = me.z + ((me.player?.downed ?? 0) > 0 ? CONTENT.viewFeel.eye.downed : CONTENT.viewFeel.eye.height);
     const under = tiles.ground(me.pos.x, me.pos.y) < wl && eye < wl ? Math.min(1, (wl - eye) * 2) : 0;
     const open = this.e.ctx.sampleRate / 2;
-    this.e.muffle.frequency.setTargetAtTime(open * Math.pow(STEER.under.muffle / open, under), now, 0.06);
+    const asleep = !!me.player?.rest;
+    this.slow = asleep ? STEER.asleep.slow : 1;
+    const dull = asleep ? Math.max(under, Math.log(STEER.asleep.muffle / open) / Math.log(STEER.under.muffle / open)) : under;
+    this.e.muffle.frequency.setTargetAtTime(open * Math.pow(STEER.under.muffle / open, dull), now, asleep ? 1.5 : 0.06);
     set(L.water, Math.max(s.water * 0.1, under * STEER.under.water), 520 - under * 260);
     // Leaves stir harder as each gust passes through them.
     set(L.leaves, sky ? s.trees * (0.01 + wind * 0.004) * (0.75 + 0.5 * gusting) * openness : 0);
@@ -196,13 +215,14 @@ export class Ambience {
       if (have < need) return;
       strength = Math.min(strength, have / Math.max(0.05, need));
     }
+    for (const [k, most] of Object.entries(snd.below ?? {}) as [AmbientNeed, number][]) if (this.around[k] > most) return;
     const due = this.next.get(id);
     if (due === undefined) {
       this.next.set(id, now + rnd(snd.every[0], snd.every[1]) * Math.random());
       return;
     }
     if (now < due) return;
-    this.next.set(id, now + rnd(snd.every[0], snd.every[1]) / Math.max(0.5, Math.min(1.5, strength)));
+    this.next.set(id, now + (rnd(snd.every[0], snd.every[1]) * this.slow) / Math.max(0.5, Math.min(1.5, strength)));
     const dir = rnd(0, Math.PI * 2);
     const far = rnd(snd.far[0], snd.far[1]);
     // A spot out in the world, so the call stays there as you turn.
@@ -235,57 +255,5 @@ export class Ambience {
       f *= p.drift ?? 1;
       t += (p.gap ?? 0) * rnd(0.85, 1.15);
     }
-  }
-
-  private survey(state: SimState, tiles: ReadonlyTiles, me: Entity): void {
-    let fire = 0;
-    const dir = { x: 0, y: 0, total: 0 };
-    const burn = (x: number, y: number): void => {
-      const dx = x - me.pos.x;
-      const dy = y - me.pos.y;
-      const d = Math.hypot(dx, dy);
-      if (d >= 25) return;
-      const w = 1 / (1 + d * 0.4);
-      fire += w;
-      dir.total += w;
-      // A fire right underfoot is all around you: it adds to the level but leans nowhere.
-      if (d > 1) {
-        dir.x += (w * dx) / d;
-        dir.y += (w * dy) / d;
-      }
-    };
-    for (const k of state.burning) {
-      const { x, y } = unpackKey(k);
-      burn(x, y);
-    }
-    for (const k of state.volume.burningCells) {
-      const s = unpackSpot(k);
-      const c = state.volume.placeOf(s.x, s.y, s.z);
-      burn(c.x, c.y);
-    }
-    this.fireDir = dir;
-    let water = 0;
-    let trees = 0;
-    for (let a = 0; a < 12; a++) {
-      for (const r of [4, 10, 18]) {
-        const x = me.pos.x + Math.cos(a * 0.52) * r;
-        const y = me.pos.y + Math.sin(a * 0.52) * r;
-        if (tiles.ground(x, y) < tiles.waterLevel(x, y)) water += 1 / r;
-        trees += TILES[tiles.kind(x, y)].leafy ?? 0;
-      }
-    }
-    const callers: Caller[] = [];
-    for (const o of state.entities.values()) {
-      if (o.dead || !o.ai || o.id === me.id) continue;
-      const d = Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y);
-      // Calls come from creatures at a distance; ones in your face growl and cry instead.
-      if (d > 100 || o.ai.mode === 'chase' || o.ai.mode === 'spar' || o.ai.mode === 'flee') continue;
-      const v = this.voiceOf(o);
-      // Small chatty things (songbirds) sing close by too; bigger ones only call from afar.
-      if (v && v.calls !== 'never' && d >= (v.chatty > 2 ? 3 : 12)) callers.push({ x: o.pos.x, y: o.pos.y, voice: v });
-    }
-    this.callers = callers;
-    const t = Math.min(1, trees / 12);
-    this.around = { ...this.around, fire: Math.min(1, fire * 0.3), water: Math.min(1, water), trees: t, bare: 1 - t };
   }
 }

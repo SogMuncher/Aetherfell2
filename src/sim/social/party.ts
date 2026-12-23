@@ -69,7 +69,7 @@ function keepPosts(ctx: SimContext): void {
       if (e && !e.dead) continue;
       const text = fillText(content.talk.party.lost, { name: w.name });
       state.journal.push({ tick: state.tick, day: state.weather.day, text });
-      ctx.emit({ type: 'journal', text });
+      ctx.emit({ type: 'journal', text, moment: 'left' });
     }
   }
 }
@@ -139,7 +139,7 @@ export function partyChoice(ctx: SimContext, npc: Entity, pl: Entity, action: 'h
   // The town sees one of its own walk off with you: it becomes news there, and their work stands undone.
   witness(ctx, 'hired', pl, npc);
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `${name} joined the party for ${fee} silver.` });
-  ctx.emit({ type: 'journal', text: `${name} joined the party.` });
+  ctx.emit({ type: 'journal', text: `${name} joined the party.`, moment: 'joined' });
   return fillText(words.joined, { fee });
 }
 
@@ -148,6 +148,7 @@ function letGo(ctx: SimContext, npc: Entity, line: string): void {
   unpost(ctx, npc);
   if (npc.npc) delete npc.npc.hired;
   ctx.state.journal.push({ tick: ctx.state.tick, day: ctx.state.weather.day, text: line });
+  ctx.emit({ type: 'journal', text: line, moment: 'left' });
 }
 
 /**

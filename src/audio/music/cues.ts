@@ -131,6 +131,30 @@ export const CUES = {
     forms: [[{ voice: 'tubularBell', key: true, oct: 55, len: 24, vel: 0.45 }, { voice: '@drone', or: 'drone', key: true, oct: 36, len: 32, vel: 0.5 }], [{ voice: 'lowChoir', key: true, oct: 43, len: 32, vel: 0.5 }]],
     sway: { len: 32, gain: { all: 0.45 }, tone: -0.6 },
   },
+  // A job asks (rising, left hanging) and is answered (the same rise coming home).
+  jobTaken: {
+    grid: 'beat', cooldown: 4,
+    notes: [{ voice: '@lead', or: 'lyre', deg: 0, key: true, oct: 62, len: 3, vel: 0.5 }, { voice: '@lead', or: 'lyre', deg: 2, key: true, oct: 62, at: 3, len: 1, vel: 0.4 }, { voice: '@lead', or: 'lyre', deg: 4, key: true, oct: 62, at: 4, len: 8, vel: 0.5 }],
+    sway: { len: 16, gain: { bass: 1.25, perc: 1.15 }, tone: 0.2, fill: true },
+  },
+  jobDone: {
+    grid: 'beat', cooldown: 4,
+    notes: [{ voice: '@lead', or: 'lyre', deg: 4, key: true, oct: 66, len: 3, vel: 0.5 }, { voice: '@lead', or: 'lyre', deg: 6, key: true, oct: 66, at: 3, len: 1, vel: 0.45 }, { voice: '@lead', or: 'lyre', deg: 7, key: true, oct: 66, at: 4, len: 12, vel: 0.6 }, { voice: 'harp', chord: true, key: true, oct: 60, at: 4, len: 12, vel: 0.35 }],
+    sway: { len: 24, gain: { all: 1.1, melody: 1.2 }, tone: 0.4, lean: 3 },
+  },
+  raised: {
+    grid: 'bar', cooldown: 6, stinger: true,
+    notes: [{ voice: 'horn', deg: 0, key: true, oct: 60, len: 2, vel: 0.5 }, { voice: 'horn', deg: 0, key: true, oct: 60, at: 3, len: 1, vel: 0.45 }, { voice: 'horn', deg: 4, key: true, oct: 62, at: 4, len: 4, vel: 0.55 }, { voice: 'horn', deg: 7, key: true, oct: 66, at: 8, len: 12, vel: 0.6 }, { voice: 'strings', chord: true, key: true, oct: 58, at: 8, len: 14, vel: 0.35 }, { voice: 'timpani', at: 8, vel: 0.4 }],
+    sway: { len: 28, gain: { all: 0.7 }, tone: 0.35 },
+  },
+  learned: { grid: 'eighth', cooldown: 6, notes: [{ voice: 'celesta', deg: 1, key: true, oct: 76, len: 2, vel: 0.45 }, { voice: 'celesta', deg: 4, key: true, oct: 76, at: 1, len: 6, vel: 0.5 }], sway: { len: 12, gain: { arp: 1.2 }, tone: 0.35 } },
+  ready: { grid: 'eighth', cooldown: 4, notes: [{ voice: 'handbell', deg: 4, key: true, oct: 72, len: 2, vel: 0.4 }, { voice: 'handbell', deg: 7, key: true, oct: 72, at: 2, len: 8, vel: 0.45 }], sway: { len: 12, gain: { melody: 1.15 }, tone: 0.25 } },
+  morning: {
+    grid: 'now', cooldown: 30,
+    notes: [{ voice: 'harp', deg: 0, key: true, oct: 55, len: 8, vel: 0.35 }, { voice: 'harp', deg: 4, key: true, oct: 62, at: 2, len: 8, vel: 0.35 }, { voice: 'psaltery', deg: 7, key: true, oct: 67, at: 5, len: 8, vel: 0.4 }, { voice: 'psaltery', deg: 9, key: true, oct: 67, at: 9, len: 14, vel: 0.45 }],
+    sway: { len: 40, gain: { all: 0.6, melody: 1.2 }, tone: 0.4 },
+  },
+  dread: { grid: 'beat', cooldown: 20, notes: [{ voice: '@bass', key: true, deg: 0, oct: 38, len: 12, vel: 0.6 }, { voice: '@bass', key: true, deg: 1, oct: 38, at: 12, len: 10, vel: 0.5 }], sway: { len: 32, gain: { all: 0.7, bass: 1.4 }, tone: -0.5 } },
   // --- Stingers --------------------------------------------------------------------------------
   discover: {
     grid: 'beat', cooldown: 3, stinger: true,

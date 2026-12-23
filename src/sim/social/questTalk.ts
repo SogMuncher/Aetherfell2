@@ -58,7 +58,7 @@ export function takeQuest(ctx: SimContext, npc: Entity, arg: string | undefined,
   if (where) q.where = where;
   const home = q.home?.name;
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest accepted: ${q.title}. ${goal}${where ? `, ${where}` : ''}. Asked by ${q.giverName}${home ? ` of ${home}` : ''}.` });
-  ctx.emit({ type: 'journal', text: `Quest accepted: ${q.title}.` });
+  ctx.emit({ type: 'journal', text: `Quest accepted: ${q.title}.`, moment: 'taken' });
   return fillText(rowOf(ctx, q)?.ask ?? `${goal} and I will pay {reward} silver.`, { count: q.needed, reward: q.reward, plural, foe: ctx.content.things[q.targetKind]?.name.toLowerCase() ?? '', what: q.what ?? '', by: q.targetKind, where });
 }
 
@@ -83,7 +83,7 @@ export function turnInQuest(ctx: SimContext, npc: Entity, pl: Entity, arg: strin
   const fv = state.factions[npc.faction];
   if (fv) fv[pl.faction] = Math.min(1, (fv[pl.faction] ?? 0) + 0.3);
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest complete: ${q.title}. Earned ${q.reward} silver.` });
-  ctx.emit({ type: 'journal', text: `Quest complete: ${q.title}.` });
+  ctx.emit({ type: 'journal', text: `Quest complete: ${q.title}.`, moment: 'done' });
   if (pl.actor) pl.actor.sheet.skills.charisma.xp += 10;
   // Work done for one of a guild's own raises a member in it.
   const gid = guildOfRole(ctx, npc.npc?.role);

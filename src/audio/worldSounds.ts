@@ -3,6 +3,8 @@ import type { SimEvent, SimState } from '../types';
 import { CONTENT, itemDef, thingDef, spellFor } from '../content';
 import { creak, fatigue, jit, murmur, quiver, talk, rnd, runeMotif, statusOn, step, strike, swing } from './sfx';
 
+import { ringBell } from './heartSounds';
+import { coins, pen } from './handSounds';
 import type { GameAudio } from './gameAudio';
 import type { AudioEngine } from './engine';
 
@@ -141,12 +143,65 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       step(e, e.sfx, t, cls, { level: Math.min(0.18, ev.speed * 0.012), mass: 70, wet: 0, foot: 0 });
       break;
     }
+    case 'journal':
+      // Small news is only written down; a turn in the story is the score's to tell (music/reactions.ts).
+      if (!ev.moment) pen(e, e.sfx, t);
+      break;
+    case 'rung': {
+      const bell = state.entities.get(ev.bell);
+      const def = bell ? thingDef(CONTENT, bell.def) : undefined;
+      if (!def?.rings) break;
+      const { note, far } = def.rings;
+      const d = a.where(ev.x, ev.y, ev.z).d;
+      const out = a.at(ev.x, ev.y, far, ev.z, 2);
+      if (!out) break;
+      // The clapper, then the bell itself; far off it comes late.
+      const at = t + Math.min(2.5, d / 340);
+      strike(e, out, at, 'metal', { strength: 0.5, mass: 8, weapon: 'blunt' });
+      ringBell(e, out, note * jit(1, 0.002), at, 0.12 * Math.min(6, 1 + d / 40), Math.min(1, 160 / note) * 0.6 + 0.1);
+      break;
+    }
+    case 'dealt': {
+      const mine = ev.a === localId || ev.b === localId;
+      const out = mine ? e.sfx : a.at(ev.x, ev.y, 14, ev.z);
+      if (out && ev.coin) coins(e, out, t, 5);
+      break;
+    }
+    case 'beaten': {
+      // What they threw down hits the ground and rattles still.
+      const it = ev.threw ? itemDef(CONTENT, ev.threw) : null;
+      const out = it ? a.at(ev.x, ev.y, 40) : null;
+      if (!it || !out) break;
+      const cls = CONTENT.materials[it.material ?? '']?.sound ?? 'metal';
+      for (let i = 0, tt = t + 0.25; i < 4; i++) {
+        strike(e, out, tt, cls, { strength: 0.6 * 0.55 ** i, mass: Math.max(1, (it.weight ?? 2) * 3) });
+        tt += jit(0.17 * 0.7 ** i, 0.2);
+      }
+      break;
+    }
+    case 'rip': {
+      const out = a.recent.hit(`rip:${ev.craft}`, t, 1.2) > 1 ? null : a.at(ev.x, ev.y, 90, ev.z);
+      if (!out) break;
+      // Cloth parting thread by thread, then the gas getting away.
+      for (let i = 0; i < 16; i++) e.burst(out, t + i * jit(0.045, 0.3), 0.05, jit(0.09, 0.3), 'bandpass', 1500 + i * 110, { q: 1.4, attack: 0.002 });
+      e.burst(out, t, 0.9, 0.1, 'highpass', 1300, { q: 0.7, to: 3200, attack: 0.05 });
+      e.burst(out, t + 0.6, 3.5, 0.07, 'highpass', 3000, { q: 0.6, to: 1800, attack: 0.5, hold: 0.2 });
+      break;
+    }
+    case 'castOff': {
+      const out = a.at(ev.x, ev.y, 45, ev.z);
+      if (!out) break;
+      // The rope runs off its post and slaps down; the planks take the strain.
+      e.burst(out, t, 0.45, 0.08, 'bandpass', 700, { q: 1.2, to: 1300, attack: 0.05 });
+      strike(e, out, t + 0.45, 'soft', { strength: 0.5, mass: 6 });
+      creak(e, out, t + 0.6, 0.6, 0.04, 60, 0.7);
+      break;
+    }
     case 'pickup':
       if (ev.player === localId) {
         const item = itemDef(CONTENT, ev.item);
         if (item?.category === 'currency') {
-          // Coins: a little clink per coin, up to a handful.
-          for (let i = Math.min(6, Math.max(2, ev.count)); i > 0; i--) strike(e, e.sfx, t + rnd(0, 0.12), 'metal', { strength: rnd(0.15, 0.3), mass: 0.3 });
+          coins(e, e.sfx, t, ev.count);
         } else {
           // The thing knocks against what it is made of, then the rustle of it going into the pack.
           const cls = CONTENT.materials[item?.material ?? '']?.sound ?? 'wood';

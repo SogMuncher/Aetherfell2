@@ -108,6 +108,7 @@ export function barter(ctx: SimContext, npc: Entity, pl: Entity, giveWanted: rea
     if (pl.player) ctx.emit({ type: 'pickup', player: pl.id, item: id, count: s.count });
   }
   if (pl.actor) pl.actor.sheet.skills.charisma.xp += T.xp;
+  ctx.emit({ type: 'dealt', a: npc.id, b: pl.id, coin: [...give, ...take].some((s) => s.id === coin), x: npc.pos.x, y: npc.pos.y, z: npc.z });
   return said;
 }
 

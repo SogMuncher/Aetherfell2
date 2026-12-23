@@ -60,6 +60,8 @@ export interface QuestDef {
  */
 export interface GuildDef {
   name: string;
+  /** The sash its people wear, folk and travellers alike. */
+  sash: string;
   roles: readonly RoleId[];
   /** Standing in the asking place (-1..1) a traveller needs to be taken in, and the silver it costs. */
   join: { standing: number; fee: number };

@@ -1,4 +1,5 @@
 import { CONTENT, overcastAt, rainAt, sunHeight } from '../../content';
+import { flamesNear } from '../flames';
 import { type SignalName, type SignalProbe, isSignal } from './signals';
 import { TILES } from '../../content/tiles';
 import { groundTile } from '../../content/matterStates';
@@ -120,6 +121,7 @@ export const surroundingsProbe: SignalProbe = ({ state, tiles, me }, o) => {
     const d = Math.hypot(p.x - me.pos.x, p.y - me.pos.y);
     if (d < 20) fire += 1 / (1 + d * 0.5);
   }
+  for (const f of flamesNear(state, me, 12)) if (!f.mine) fire += (f.size * 1.4) / (1 + f.d * 0.5);
   o.warmth = clamp01(fire * 0.35);
 
   o.depth = clamp01(o.depth + enclosure * 0.9 + (built / samples) * 0.6);

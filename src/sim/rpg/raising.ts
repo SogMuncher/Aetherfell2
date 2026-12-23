@@ -107,7 +107,7 @@ function finish(ctx: SimContext, e: Entity, claim: (o: Entity) => void): void {
   if (r) a.sheet.skills[r.skill].xp += r.seconds * ctx.content.rules.crafting.xp;
   delete a.raising;
   delete a.working;
-  if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `Your ${g.name} stands.` });
+  if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `Your ${g.name} stands.`, moment: 'ready' });
 }
 
 /** A solid body (someone, a thing) stands where the cell goes: it waits until they step out. */

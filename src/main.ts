@@ -63,15 +63,25 @@ const play = new CoopPlay(sim, net, {
 const ui = new GameUI(
   uiRoot,
   {
-    use: (id: ItemId) => input.queueUse(id),
-    drop: (id: ItemId) => input.queueDrop(id),
+    use: (id: ItemId) => {
+      if (itemDef(CONTENT, id)?.writes) audio.hands('paper');
+      input.queueUse(id);
+    },
+    hands: (act, item) => audio.hands(act, item),
+    drop: (id: ItemId) => {
+      audio.hands('lay', id);
+      input.queueDrop(id);
+    },
     throwItem: (aim: ThrowAim) => input.queueThrow(aim),
     pickUp: (entity: number) => input.queuePickUp(entity),
     wear: (id: ItemId, slot?: string, on?: number) => input.queueWear(id, slot, on),
     wearFrom: (entity: number) => input.queueWearFrom(entity),
     remove: (region: BodyRegionId, on?: number) => input.queueRemove(region, on),
     choose: (i: number) => input.queueChoice(i),
-    stow: (entity: number, item: ItemId, put: boolean) => input.queueStow(entity, item, put),
+    stow: (entity: number, item: ItemId, put: boolean) => {
+      audio.hands('lay', item);
+      input.queueStow(entity, item, put);
+    },
     barter: (give: ItemStack[], take: ItemStack[]) => input.queueBarter(give, take),
     craft: (recipe: string) => input.queueCraft(recipe),
     prepare: (runes: readonly RuneId[]) => {

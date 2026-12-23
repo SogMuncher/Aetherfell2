@@ -64,6 +64,10 @@ const GESTURES: Readonly<Record<Gesture, { base: number; drop: number; wave: Osc
   caw: { base: 620, drop: 0.2, wave: 'sawtooth', mouth: 2.2, length: 0.3, calls: 'day', chatty: 2, cry: 3 },
   bark: { base: 420, drop: 1, wave: 'sawtooth', mouth: 2.5, length: 0.16, calls: 'night', chatty: 1, cry: 3 },
   bellow: { base: 210, drop: 1, wave: 'sawtooth', mouth: 3.4, length: 2.4, calls: 'night', chatty: 0.6, cry: 0 },
+  neigh: { base: 760, drop: 0.45, wave: 'sawtooth', mouth: 2, length: 1.1, calls: 'day', chatty: 0.8, cry: -6 },
+  roar: { base: 150, drop: 0.6, wave: 'sawtooth', mouth: 4.5, length: 1.3, calls: 'night', chatty: 0.4, cry: -7 },
+  rasp: { base: 260, drop: 0.5, wave: 'sawtooth', mouth: 3.6, length: 0.9, calls: 'night', chatty: 0.7, cry: 0 },
+  click: { base: 1500, drop: 0.15, wave: 'sine', mouth: 1.4, length: 0.5, calls: 'night', chatty: 1, cry: -8 },
   squeal: { base: 700, drop: 1, wave: 'triangle', mouth: 1.5, length: 0.3, calls: 'never', chatty: 1, cry: -4.3 },
 };
 
@@ -83,7 +87,7 @@ export function speciesVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfi
 
 function buildVoice(c: Content, id: ThingId, def: ThingDef): VoiceProfile | null {
   const brain = def.brain ? c.brains[def.brain] : undefined;
-  if (!def.voice && !brain && !def.actor) return null;
+  if (!def.voice && ((!brain && !def.actor) || def.actor?.swim)) return null;
   const temperament = attitude(brain, def.mind?.likes);
   const gesture: Gesture = def.voice ?? (temperament === 'timid' ? 'bleat' : 'grunt');
   const seed = hashString(id);
