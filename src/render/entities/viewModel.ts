@@ -157,7 +157,7 @@ export class ViewModel {
     const bow = item?.weapon?.shoots;
     const ga = a.guardAngle;
     const gp = a.guard && ga !== null && ga !== undefined ? { ...vm.guard, x: vm.guard.x + Math.cos(ga) * vm.guardSide.x, y: vm.guard.y - Math.sin(ga) * vm.guardSide.y, roll: vm.guard.roll + Math.cos(ga) * vm.guardSide.roll } : vm.guard;
-    const rest = fromHand(bow ? vm.shoot.rest : a.guard ? gp : vm.rest);
+    const rest = fromHand(bow ? vm.shoot.rest : a.guard ? gp : item?.look?.hangs ? vm.hangs : vm.rest);
     let nockDraw = -1;
     const cur = this.cur ?? (this.cur = { ...rest });
     let shake = 0;

@@ -79,6 +79,8 @@ export interface ViewmodelDef {
    */
   warp: { side: number; flat: number; shear: number; taper: number; long: number };
   rest: HandPose;
+  /** At rest with something that hangs from the hand by its top (ItemLook.hangs). */
+  hangs: HandPose;
   guard: HandPose;
   /** A guard held toward a side moves the hand that way (x per unit right, y per unit up) and rolls the blade across it. */
   guardSide: { x: number; y: number; roll: number };

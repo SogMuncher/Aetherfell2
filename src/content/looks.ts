@@ -1,6 +1,6 @@
 // Creatures and people as art data: a body plan (content/bodyPlans.ts) with its own proportions, colours, build and extras
 import type { ArtDef, ArtId, Vec3 } from '../types';
-import { antlers, fourLegs, type FourLegs, headOf, hopper, twoLegs } from './bodyPlans';
+import { antlers, fourLegs, type FourLegs, headOf, hopper, twoLegs, young } from './bodyPlans';
 
 /**
  * How creatures look. Each look is a handful of solid parts placed in metres ([forward, up, side]
@@ -137,6 +137,30 @@ export const LOOKS: Record<ArtId, ArtDef> = {
     },
     // A few wear a cloak against the weather.
     features: { beard: 0.3, hat: 0.2, robe: 0.1, cape: 0.08, ...STORY_FEATURES },
+    gait: { stride: 1.3, bounce: 0.025, sway: 4 },
+    attack: { lean: 10, lunge: 0.1 },
+    build: { tall: [0.92, 1.06], wide: [0.86, 1.2] },
+    vary: 0.07,
+  },
+  /** Children: the same people, small (needs.ts grownBy sizes them), in proportions of their own. */
+  child: {
+    ppm: 21,
+    parts: young(twoLegs(1.72), 1.72),
+    colors: {
+      skin: SKIN,
+      hair: HAIR,
+      eye: ['#1a1410'],
+      tunic: ['@cloth.plain'],
+      sleeve: ['#6a5a44', '#5a6e3c', '#8c7850', '@cloth.undyed', '@cloth.plain'],
+      legs: ['@cloth.dark', '@cloth.dark', '@cloth.undyed'],
+      boots: ['@leather'],
+      belt: ['@leather'],
+      apron: ['@cloth.undyed'],
+      hat: ['#c8a85a', '#6a5038', '#8c7850', '#46404e', '#5a6e3c'],
+      cape: ['#6a3030', '#4a4a3a', '#3e4a5e', '#5a4a3a'],
+      ...STORY_SLOTS,
+    },
+    features: { hat: 0.12, robe: 0.14, cape: 0.05, ...STORY_FEATURES },
     gait: { stride: 1.3, bounce: 0.025, sway: 4 },
     attack: { lean: 10, lunge: 0.1 },
     build: { tall: [0.92, 1.06], wide: [0.86, 1.2] },

@@ -1,6 +1,6 @@
 // What a body is doing that its picture shows (swims, gliding, climbing, in the air, casting, working, sidestepping, squared up to a foe), read from its own state so every player sees it on every body, and the body state (content/postures.ts) that plays it
 import type { BodyCue, Entity, PostureDef, ReadonlyTiles } from '../../types';
-import { CONTENT, swims, thingDef } from '../../content';
+import { CONTENT, actTime, beatRow, swims, thingDef } from '../../content';
 import type { Assembled } from './assembler';
 import { airKey } from './posing';
 
@@ -10,6 +10,8 @@ export interface CueWorld {
   wind: { x: number; y: number };
   /** Every thing, to find what a body fights (its head turns to watch it). */
   things?: ReadonlyMap<number, Entity>;
+  /** The sim's tick: acts keep their time by it, in step with their sounds and motes. */
+  tick?: number;
 }
 
 /** Seconds off the ground before a body shows it is in the air (a step down a stair is not a jump). */
@@ -22,9 +24,8 @@ const AT_FITTING = 1.8;
 
 /** How a body stands at the fitting it keeps or works (its post's stance, else the fitting's), when it is there and still. */
 function manning(e: Entity, world: CueWorld | undefined): string | undefined {
-  // At a job that has its own stance (a rite), once there and still.
-  const t = e.ai?.tend;
-  if (t?.stance && Math.hypot(e.vel.x, e.vel.y) < 0.3 && Math.hypot(t.x - e.pos.x, t.y - e.pos.y) < 3) return t.stance;
+  const act = e.actor?.act;
+  if (act) return act.stance;
   const id = e.player?.station ?? e.crew?.fit;
   const fit = id != null ? world?.things?.get(id) : undefined;
   if (!fit || Math.hypot(e.vel.x, e.vel.y) > 0.3) return undefined;
@@ -47,6 +48,7 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (e.seat !== undefined) cues.add('riding');
   if (e.player?.rest || e.ai?.asleep) cues.add('sleeping');
   if (e.ai?.yielded) cues.add('yielding');
+  if (e.npc && CONTENT.roles[e.npc.role]?.old) cues.add('aged');
   if (sidestep) cues.add('sidestep');
   if ((e.status.lame ?? 0) > 0) cues.add('lame');
   // Staggered by a blow (hitstun): it reels back.
@@ -87,8 +89,10 @@ export function postureFor(asm: Assembled, now: ReadonlySet<BodyCue>, over: bool
 }
 
 /** Where round its cycle a body state is (frame, wrapped), from what drives it: time, metres walked or climbed, or vertical speed. */
-export function postureFrame(p: PostureDef, e: Entity, time: number, walked: number, climbed: number, seed: number): number {
+export function postureFrame(p: PostureDef, e: Entity, time: number, walked: number, climbed: number, seed: number, tick?: number): number {
   let f: number;
+  const beat = p.beat && tick !== undefined ? beatRow(CONTENT, e) : undefined;
+  if (beat?.row === p && tick !== undefined) [time, seed] = [actTime(beat.since, tick), 0];
   if (p.drive === 'rise') f = Math.round(Math.min(1, Math.max(0, (p.pace - e.vz) / (2 * p.pace))) * (p.frames - 1));
   else f = Math.floor(((p.drive === 'ground' ? walked : p.drive === 'height' ? climbed : time) / p.pace + seed) * p.frames);
   return ((f % p.frames) + p.frames) % p.frames;

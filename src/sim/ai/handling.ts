@@ -1,6 +1,7 @@
 // Brain behaviours for hands: grabbing loose items into the bag, throwing them at enemies and shooting a bow (the player's own pick-up, throw and draw).
 import type { BehaviourDef, ItemDef } from '../../types';
 import { actorHandling, chargeTicks, dirAngle, itemDef, itemWeapon, thingDef, throwSpeed } from '../../content';
+import { homeBook } from '../homes';
 import { type Senses, clearShot, go, isEnemy } from './senses';
 
 type Def<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
@@ -10,7 +11,9 @@ export function grab(s: Senses, b: Def<'grab'>): boolean {
   const { me, ctx } = s;
   const carried = me.actor.inventory.reduce((n, st) => n + st.count, 0);
   if (carried >= b.keep) return false;
-  const want = s.items.find((o) => o.d <= b.within && o.e.item && (!b.throwables || !!itemDef(ctx.content, o.e.item.id)?.thrown) && (!b.want || itemDef(ctx.content, o.e.item.id)?.category === b.want));
+  // What their own town is missing is left for whoever takes it back to the store.
+  const missing = homeBook(ctx.state, ctx.content, me)?.missing;
+  const want = s.items.find((o) => o.d <= b.within && o.e.item && !missing?.[o.e.item.id] && (!b.throwables || !!itemDef(ctx.content, o.e.item.id)?.thrown) && (!b.want || itemDef(ctx.content, o.e.item.id)?.category === b.want));
   if (!want) return false;
   // Already on its way to this one: keep going without rolling again.
   const onIt = me.ai.doing === 'grab' && me.ai.goal !== null && Math.hypot(me.ai.goal.x - want.e.pos.x, me.ai.goal.y - want.e.pos.y) < 0.5;

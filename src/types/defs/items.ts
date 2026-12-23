@@ -55,6 +55,8 @@ export interface ItemLook {
   grow?: Readonly<Record<string, Vec3>>;
   /** Share of the way from its foot to its tip it is held at (a bow in its middle; default `GEAR.hand.hold.grip`). */
   grip?: number;
+  /** Hangs from the hand by its top (a bucket by its bail) instead of pointing out of it. */
+  hangs?: boolean;
 }
 
 /** What happens where an item breaks (a flask shatters and splashes, a torch scatters fire). */
@@ -106,6 +108,8 @@ export interface ItemDef {
   light?: HeldLightDef;
   /** Water or cold puts it out: in the hands, an effect of a kind in `by` as strong as `soak` (a smaller one may) turns it into `into`. */
   quench?: { into: ItemId; soak: number; by: readonly ('soak' | 'chill')[] };
+  /** Swung, what is in it goes out over the spot in front (water from a bucket), leaving `into` in the hands. */
+  pours?: { into: ItemId; radius: number; effects: Effect[] };
   /** A flame that eats itself while held: all its wear goes in `secs` seconds of burning, then it is `into` (a torch burnt down to a stub). Lying on the ground it lasts `lying` seconds. */
   burns?: { secs: number; lying: number; into: ItemId };
   /** Heat in the hands (a fire touched, a flame spell) turns it into this (a doused torch lit again). */

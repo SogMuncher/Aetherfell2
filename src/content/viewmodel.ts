@@ -15,6 +15,7 @@ export const VIEWMODEL: ViewmodelDef = {
   focal: 1.0,
   warp: { side: 0.45, flat: 0.45, shear: 0.35, taper: 0.5, long: 0.6 },
   rest: pose(0.28, -0.25, 0.52, -0.3, 0.42, 0.5),
+  hangs: pose(0.25, -0.36, 0.6, -0.04, 0.1, 0.1),
   guard: pose(0.1, -0.2, 0.55, -1.45, 0.5, 0.2),
   guardSide: { x: 0.2, y: 0.16, roll: 0.55 },
   // Thrust: pulled back low and pointing ahead, driven straight out, held there.

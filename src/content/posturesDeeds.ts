@@ -1,0 +1,214 @@
+// How people look at brief deeds as data rows (Actor.act, by stance): digging, dousing, sowing, hammering, reaching in, eating, holding each other, mourning, clapping, dancing, playing, stretching; each with the beat its sound and motes fall on
+import type { PostureDef, Turn } from '../types';
+
+const STILL = ['moving', 'fighting', 'swimming', 'airborne', 'climbing', 'reeling'] as const;
+const deed = (stance: string, p: Omit<PostureDef, 'when' | 'unless' | 'stance' | 'drive'>): PostureDef => ({ when: ['manning'], unless: STILL, stance, drive: 'time', ...p });
+const left = (keys: readonly Turn[]): Turn[] => keys.map(([t, y, r]) => [t, -y, -r]);
+
+const HUG: Turn[] = [[-78, 0, -14], [-80, 0, -15], [-82, 0, -16], [-80, 0, -15]];
+const HUG_FORE: Turn[] = [[-26, 0, -34], [-26, 0, -36], [-28, 0, -38], [-26, 0, -36]];
+const CLAP: Turn[] = [[-62, 0, 16], [-62, 0, -4], [-62, 0, 16]];
+const CLAP_FORE: Turn[] = [[-40, 0, -14], [-40, 0, -26], [-40, 0, -14]];
+const HOP: Turn[] = [[-30, 0, 30], [-120, 0, 40], [-150, 0, 34], [-60, 0, 36]];
+
+/** Turns as in content/postures.ts; `beat.at` is the share of the cycle its stroke falls at. */
+export const DEED_POSTURES: Readonly<Record<string, PostureDef>> = {
+  // Both hands on the haft: driven down in front, leant on, and the earth heaved up and over the shoulder.
+  dig: deed('dig', {
+    frames: 6,
+    pace: 1.8,
+    roles: {
+      arm: [[-62, 0, -10], [-34, 0, -10], [-24, 0, -10], [-48, 10, -8], [-92, 34, 0], [-80, 14, -6]],
+      fore: [[-52, 0, 0], [-28, 0, 0], [-34, 0, 0], [-40, 0, 0], [-46, 0, 0], [-56, 0, 0]],
+      grip: [[104, 0, 0], [92, 0, 0], [84, 0, 0], [84, 0, 0], [112, 0, 0], [118, 0, 0]],
+      off: [[-66, 0, 12], [-44, 0, 14], [-34, 0, 14], [-56, 10, 12], [-88, 34, 8], [-82, 14, 12]],
+      offFore: [[-36, 0, 0], [-16, 0, 0], [-20, 0, 0], [-28, 0, 0], [-34, 0, 0], [-40, 0, 0]],
+      torso: [[14, 0, 0], [32, 0, 0], [36, 0, 0], [26, 14, 0], [8, 30, 0], [8, 10, 0]],
+      head: [[10, 0, 0], [6, 0, 0], [6, 0, 0], [6, 0, 0], [2, 0, 0], [6, 0, 0]],
+      leg: [[-18, 0, -7], [-30, 0, -7], [-32, 0, -7], [-22, 0, -7], [-12, 0, -7], [-14, 0, -7]],
+      shin: [[24, 0, 0], [42, 0, 0], [44, 0, 0], [30, 0, 0], [16, 0, 0], [18, 0, 0]],
+    },
+    rise: [-0.02, -0.07, -0.08, -0.04, -0.01, -0.01],
+    beat: { at: 0.17, sound: { hit: 'earth', strength: 0.5, mass: 30, weapon: 'cut' }, motes: { burst: 'clods', ahead: 0.7, up: 0.35 } },
+  }),
+  // A full bucket swung back low and its water flung out.
+  toss: deed('toss', {
+    frames: 5,
+    pace: 1,
+    roles: {
+      arm: [[24, 0, 8], [40, 0, 10], [-30, 0, 6], [-94, 0, 4], [-60, 0, 6]],
+      fore: [[-12, 0, 0], [-6, 0, 0], [-20, 0, 0], [-10, 0, 0], [-24, 0, 0]],
+      off: [[10, 0, 14], [10, 0, 16], [-40, 0, 12], [-90, 0, 10], [-56, 0, 10]],
+      offFore: [[-46, 0, 0], [-48, 0, 0], [-36, 0, 0], [-18, 0, 0], [-30, 0, 0]],
+      torso: [[14, -26, 0], [16, -34, 0], [10, -6, 0], [4, 16, 0], [6, 6, 0]],
+      leg: [[-16, 0, -8], [-20, 0, -8], [-14, 0, -8], [-8, 0, -8], [-10, 0, -8]],
+      shin: [[24, 0, 0], [28, 0, 0], [18, 0, 0], [10, 0, 0], [14, 0, 0]],
+    },
+    beat: { at: 0.5, voice: 'effort' },
+  }),
+  // Bent over a well's rim or the water's edge, a bucket let down and drawn up full.
+  dip: deed('dip', {
+    frames: 4,
+    pace: 1.1,
+    roles: {
+      arm: [[-46, 0, 4], [-30, 0, 4], [-28, 0, 4], [-52, 0, 4]],
+      fore: [[-20, 0, 0], [-4, 0, 0], [-6, 0, 0], [-44, 0, 0]],
+      off: [[-50, 0, -8], [-46, 0, -8], [-46, 0, -8], [-50, 0, -8]],
+      offFore: [[-24, 0, 0]],
+      torso: [[34, 0, 0], [52, 0, 0], [50, 0, 0], [26, 0, 0]],
+      head: [[-8, 0, 0]],
+      leg: [[-20, 0, -8], [-34, 0, -8], [-32, 0, -8], [-14, 0, -8]],
+      shin: [[28, 0, 0], [46, 0, 0], [44, 0, 0], [20, 0, 0]],
+    },
+    beat: { at: 0.5, sound: { hit: 'water', strength: 0.5, mass: 8 } },
+  }),
+  // No bucket to hand: earth kicked and scooped over the flames with both hands.
+  smother: deed('smother', {
+    frames: 4,
+    pace: 0.8,
+    roles: {
+      arm: [[-24, 0, 8], [-14, 0, 6], [-70, 0, 10], [-96, 0, 14]],
+      fore: [[-14, 0, 0], [-10, 0, 0], [-30, 0, 0], [-10, 0, 0]],
+      off: left([[-24, 0, 8], [-14, 0, 6], [-70, 0, 10], [-96, 0, 14]]),
+      offFore: [[-14, 0, 0], [-10, 0, 0], [-30, 0, 0], [-10, 0, 0]],
+      torso: [[48, 0, 0], [56, 0, 0], [28, 0, 0], [10, 0, 0]],
+      leg: [[-36, 0, -8], [-44, 0, -8], [-22, 0, -8], [-10, 0, -8]],
+      shin: [[52, 0, 0], [62, 0, 0], [30, 0, 0], [14, 0, 0]],
+    },
+    rise: [-0.12, -0.16, -0.05, 0],
+    beat: { at: 0.6, sound: { hit: 'earth', strength: 0.3, mass: 6 }, motes: { burst: 'clods', ahead: 0.8, up: 0.9 } },
+  }),
+  // Seed from the fist cast in a wide sweep across the front, the pouch held at the hip.
+  sow: deed('sow', {
+    frames: 5,
+    pace: 1.4,
+    roles: {
+      arm: [[-30, 30, -12], [-48, 40, -14], [-66, 0, 8], [-58, -40, 34], [-28, -10, 14]],
+      fore: [[-70, 0, 0], [-60, 0, 0], [-20, 0, 0], [-8, 0, 0], [-50, 0, 0]],
+      off: [[-20, 0, -4]],
+      offFore: [[-84, 0, 24]],
+      torso: [[10, 12, 0], [12, 16, 0], [14, 0, 0], [12, -18, 0], [10, -4, 0]],
+      head: [[16, 0, 0]],
+    },
+    beat: { at: 0.45, sound: { hit: 'sand', strength: 0.16, mass: 2 }, motes: { burst: 'seeds', ahead: 0.7, up: 1 } },
+  }),
+  // Holding the piece up with one hand and knocking it home with the other.
+  hammer: deed('hammer', {
+    frames: 4,
+    pace: 0.75,
+    roles: {
+      arm: [[-74, 0, 4], [-128, 0, 14], [-116, 0, 12], [-84, 0, 6]],
+      fore: [[-34, 0, 0], [-66, 0, 0], [-50, 0, 0], [-20, 0, 0]],
+      off: [[-84, 0, 6]],
+      offFore: [[-22, 0, 0]],
+      torso: [[8, 0, 0], [2, -8, 0], [4, -4, 0], [10, 4, 0]],
+      head: [[4, 0, 0]],
+    },
+    beat: { at: 0, sound: { hit: 'wood', strength: 0.42, mass: 40, weapon: 'blunt' }, motes: { burst: 'workDust', ahead: 0.65, up: 1.25 } },
+  }),
+  // Bent over a chest or barrel, an arm in to the elbow and the other on the lid.
+  reach: deed('reach', {
+    frames: 4,
+    pace: 1.2,
+    roles: {
+      arm: [[-50, 0, 0], [-34, 0, 4], [-26, 0, -4], [-46, 0, 0]],
+      fore: [[-20, 0, 0], [-8, 0, 0], [-14, 0, 0], [-40, 0, 0]],
+      off: [[-72, 0, -10], [-78, 0, -10], [-78, 0, -10], [-72, 0, -10]],
+      offFore: [[-20, 0, 0]],
+      torso: [[26, 0, 0], [40, 0, 0], [42, 0, 0], [28, 0, 0]],
+      head: [[4, 0, 0]],
+      leg: [[-14, 0, -6], [-22, 0, -6], [-22, 0, -6], [-14, 0, -6]],
+      shin: [[20, 0, 0], [32, 0, 0], [32, 0, 0], [20, 0, 0]],
+    },
+    beat: { at: 0.45, sound: { hit: 'cloth', strength: 0.3, mass: 4 } },
+  }),
+  // Food or a cup brought up to the mouth, the head tipping to it.
+  eat: {
+    when: ['manning'],
+    unless: ['fighting', 'swimming', 'climbing', 'reeling', 'casting', 'working'],
+    stance: 'eat',
+    over: true,
+    drive: 'time',
+    frames: 4,
+    pace: 0.9,
+    roles: {
+      off: [[-30, 0, 4], [-56, 0, 10], [-60, 0, 12], [-40, 0, 6]],
+      offFore: [[-70, 0, 10], [-122, 0, 22], [-126, 0, 24], [-92, 0, 14]],
+      head: [[4, 0, 0], [-6, 0, 0], [8, 0, 0], [6, 0, 0]],
+    },
+    beat: { at: 0.4 },
+  },
+  // In each other's arms, swaying a little, heads bent together.
+  embrace: deed('embrace', {
+    frames: 4,
+    pace: 3.2,
+    roles: { arm: HUG, fore: HUG_FORE, off: left(HUG), offFore: left(HUG_FORE), torso: [[7, 0, 2], [8, 0, 0], [7, 0, -2], [8, 0, 0]], head: [[12, 14, 8], [13, 14, 8], [12, 14, 8], [13, 14, 8]] },
+    beat: { at: 0.3 },
+  }),
+  // By a grave: head down, hands folded low before them, shoulders shaking now and then.
+  mourn: deed('mourn', {
+    frames: 6,
+    pace: 5,
+    roles: {
+      arm: [[-22, 0, -10]],
+      fore: [[-46, 0, -32]],
+      off: [[-22, 0, 10]],
+      offFore: [[-46, 0, 32]],
+      torso: [[12, 0, 0], [13, 0, 0], [16, 0, 0], [13, 0, 0], [16, 0, 0], [13, 0, 0]],
+      head: [[34, 0, 0], [34, 0, 0], [38, 0, 0], [35, 0, 0], [38, 0, 0], [35, 0, 0]],
+    },
+    beat: { at: 0.33, voice: 'sob', share: 0.4 },
+  }),
+  // Hands struck together before the chest.
+  clap: deed('clap', {
+    frames: 3,
+    pace: 0.42,
+    roles: { arm: CLAP, fore: CLAP_FORE, off: left(CLAP), offFore: left(CLAP_FORE), torso: [[3, 0, 0]], head: [[-4, 0, 0]] },
+    beat: { at: 0.33, sound: { hit: 'flesh', strength: 0.22, mass: 1.5 } },
+  }),
+  // A jig: knees up in turn, arms out, a stamp on each beat.
+  jig: deed('jig', {
+    frames: 4,
+    pace: 0.9,
+    roles: {
+      arm: [[-20, 0, 70], [-40, 0, 96], [-20, 0, 70], [-10, 0, 52]],
+      fore: [[-60, 0, 0], [-80, 0, 0], [-60, 0, 0], [-40, 0, 0]],
+      off: [[-20, 0, -70], [-10, 0, -52], [-20, 0, -70], [-40, 0, -96]],
+      offFore: [[-60, 0, 0], [-40, 0, 0], [-60, 0, 0], [-80, 0, 0]],
+      torso: [[2, 10, 4], [2, 0, 0], [2, -10, -4], [2, 0, 0]],
+      head: [[-4, 0, 6], [-4, 0, 0], [-4, 0, -6], [-4, 0, 0]],
+    },
+    stride: 1.5,
+    rise: [0, 0.09, 0, 0.09],
+    beat: { at: 0.5, sound: { hit: 'wood', strength: 0.35, mass: 30 }, motes: { burst: 'stampDust', ahead: 0, up: 0.05 } },
+  }),
+  // A child at play: hopping on the spot with both arms flung up, laughing.
+  play: deed('play', {
+    frames: 4,
+    pace: 0.6,
+    roles: { arm: HOP, fore: [[-20, 0, 0]], off: left(HOP), offFore: [[-20, 0, 0]], head: [[-10, 0, 6], [-14, 0, 0], [-10, 0, -6], [-6, 0, 0]], leg: [[-26, 0, -6], [-10, 0, -8], [-6, 0, -8], [-18, 0, -6]], shin: [[40, 0, 0], [34, 0, 0], [20, 0, 0], [28, 0, 0]] },
+    rise: [0, 0.12, 0.17, 0.05],
+    beat: { at: 0.2, voice: 'laugh', every: 2 },
+  }),
+  // A small one crying out, fists balled at its sides, head thrown back.
+  wail: deed('wail', {
+    frames: 4,
+    pace: 1.5,
+    roles: { arm: [[-30, 0, 20], [-42, 0, 26], [-34, 0, 20], [-24, 0, 16]], fore: [[-80, 0, 0]], off: left([[-30, 0, 20], [-42, 0, 26], [-34, 0, 20], [-24, 0, 16]]), offFore: [[-80, 0, 0]], head: [[-22, 0, 4], [-30, 0, 0], [-26, 0, -4], [-14, 0, 0]], torso: [[-6, 0, 0], [-9, 0, 0], [-6, 0, 0], [2, 0, 0]] },
+    beat: { at: 0.1, voice: 'wail' },
+  }),
+  // Just up from bed: both arms stretched high, back arched, and a yawn.
+  stretch: deed('stretch', {
+    frames: 5,
+    pace: 2,
+    roles: {
+      arm: [[-50, 0, 20], [-140, 0, 24], [-168, 0, 18], [-160, 0, 26], [-60, 0, 24]],
+      fore: [[-80, 0, 0], [-60, 0, 0], [-14, 0, 0], [-20, 0, 0], [-60, 0, 0]],
+      off: left([[-50, 0, 20], [-140, 0, 24], [-168, 0, 18], [-160, 0, 26], [-60, 0, 24]]),
+      offFore: [[-80, 0, 0], [-60, 0, 0], [-14, 0, 0], [-20, 0, 0], [-60, 0, 0]],
+      torso: [[4, 0, 0], [-6, 0, 0], [-12, 0, 0], [-10, 0, 4], [0, 0, 0]],
+      head: [[4, 0, 0], [-14, 0, 0], [-24, 0, 0], [-18, 0, 0], [2, 0, 0]],
+    },
+    beat: { at: 0.25, voice: 'yawn' },
+  }),
+};

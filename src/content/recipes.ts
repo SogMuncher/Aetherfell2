@@ -11,6 +11,7 @@ export const RECIPES: Record<string, RecipeDef> = {
   knife: { name: 'Flint knife', takes: [{ item: 'flint', count: 2 }, { item: 'plank', count: 1 }], makes: { item: 'knife' }, skill: 'craft', seconds: 5, grade: true },
   sickle: { name: 'Sickle', takes: [{ item: 'flint', count: 2 }, { item: 'plank', count: 1 }, { tag: 'fibre', count: 2 }], makes: { item: 'sickle' }, skill: 'craft', seconds: 6, grade: true },
   pick: { name: 'Pick', takes: [{ item: 'log', count: 1 }, { item: 'flint', count: 3 }, { tag: 'hide', count: 1 }], makes: { item: 'pick' }, skill: 'craft', seconds: 8, grade: true },
+  bucket: { name: 'Bucket', takes: [{ item: 'plank', count: 2 }, { tag: 'fibre', count: 1 }], makes: { item: 'bucket' }, skill: 'craft', seconds: 5, grade: true },
   shovel: { name: 'Shovel', takes: [{ item: 'plank', count: 3 }, { tag: 'hide', count: 1 }], makes: { item: 'shovel' }, skill: 'craft', seconds: 7, grade: true },
   campfire: { name: 'Campfire', takes: [{ item: 'log', count: 2 }, { tag: 'stone', count: 3 }], makes: { thing: 'campfire' }, skill: 'labour', seconds: 6 },
   bake: { name: 'Bread', takes: [{ tag: 'grain', count: 3 }], makes: { item: 'bread' }, heat: true, skill: 'craft', seconds: 6 },

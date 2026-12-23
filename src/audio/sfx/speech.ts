@@ -1,5 +1,5 @@
 // Speaking voices: one synth that reads a VoiceDef (pitch, pace, lilt, breath, rasp, throat) and sings words or cries
-import type { VoiceDef, VoiceSpan } from '../../types';
+import type { VoiceDef, VoiceSpan, VoicedBeat } from '../../types';
 import type { AudioEngine } from '../engine';
 import { clamp, jit, pick, rnd, stable } from './vary';
 import type { VoiceProfile } from './voices';
@@ -22,7 +22,7 @@ export interface PersonVoice {
   nasal: number;
 }
 
-export type Cry = 'effort' | 'hurt' | 'death' | 'growl' | 'call';
+export type Cry = 'hurt' | 'death' | 'growl' | 'call' | VoicedBeat;
 
 const at = (s: VoiceSpan | undefined, id: number, slot: number): number => (s ? s[0] + (s[1] - s[0]) * (stable(id * 7919 + 13, slot) * 0.5 + 0.5) : 0);
 
@@ -173,6 +173,44 @@ export function cry(e: AudioEngine, out: AudioNode, t: number, pv: PersonVoice, 
     }
     case 'growl':
       vowel(e, out, t, rnd(0.45, 0.7), p * rnd(1.1, 1.3), p * rnd(1, 1.15), pick(['aa', 'ae', 'o']) ?? 'aa', lv * 1.4, pv, 'r', 1 + heat);
+      return;
+    case 'laugh': {
+      // A run of short 'ha's, high and falling.
+      const n = 3 + Math.floor(rnd(0, 3));
+      const step = rnd(0.12, 0.16);
+      for (let i = 0; i < n; i++) {
+        consonant(e, out, t + i * step, 'h', p, 1800 / pv.throat, lv * 0.7, pv);
+        const f = p * (1.45 - i * 0.08) * rnd(0.96, 1.05);
+        vowel(e, out, t + i * step + 0.03, step * 0.55, f, f * 0.93, 'a', lv * (0.8 - i * 0.08), pv);
+      }
+      return;
+    }
+    case 'sob': {
+      // A breath caught in two or three, then a low shaking moan.
+      for (let i = 0; i < 3; i++) e.burst(out, t + i * 0.14, 0.09, lv * 0.45, 'bandpass', 1500 / pv.throat, { q: 1.2, attack: 0.03 });
+      vowel(e, out, t + 0.46, rnd(0.5, 0.8), p * rnd(1.25, 1.4), p * 0.9, 'uo', lv * 0.55, pv, '', 0.2);
+      return;
+    }
+    case 'snore':
+      // In through a slack throat, rattling; out as a long soft puff.
+      e.burst(out, t, 1.1, lv * 0.55, 'bandpass', 420 / pv.throat, { q: 2.2, attack: 0.35, to: 300 / pv.throat });
+      e.tone(out, 'sawtooth', p * 0.36, t + 0.1, 0.95, lv * 0.7, { to: p * 0.44, tremolo: 0.9, tremoloRate: rnd(20, 27), attack: 0.3, band: { freq: 380 / pv.throat, q: 2.5 } });
+      e.burst(out, t + 1.7, 1.3, lv * 0.22, 'bandpass', 900 / pv.throat, { q: 0.9, attack: 0.25, to: 500 / pv.throat });
+      return;
+    case 'yawn':
+      e.burst(out, t, 0.7, lv * 0.35, 'bandpass', 1100 / pv.throat, { q: 1.1, attack: 0.4 });
+      vowel(e, out, t + 0.55, rnd(0.8, 1.1), p * 1.3, p * 0.72, 'ao', lv * 0.6, { ...pv, breath: Math.max(0.4, pv.breath) });
+      return;
+    case 'wail': {
+      // A long cry that rises, breaks and starts over with a gasp.
+      const dur = rnd(0.7, 0.95);
+      vowel(e, out, t, dur * 0.3, p * 1.15, p * 1.6, 'ea', lv, pv, '', 0.2);
+      vowel(e, out, t + dur * 0.28, dur * 0.72, p * rnd(1.55, 1.7), p * 1.2, 'a', lv * 1.1, pv, '', 0.35);
+      e.burst(out, t + dur + 0.08, 0.16, lv * 0.4, 'bandpass', 2200, { q: 1, attack: 0.1 });
+      return;
+    }
+    case 'gasp':
+      e.burst(out, t, 0.28, lv * 0.7, 'bandpass', 1500 / pv.throat, { q: 1.3, attack: 0.16, to: 2300 / pv.throat });
       return;
     case 'call':
       consonant(e, out, t, 'h', p, 1800 / pv.throat, lv, pv);

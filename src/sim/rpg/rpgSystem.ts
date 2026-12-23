@@ -10,6 +10,7 @@ import { crafterWork, startWork, touchBag, watchCrafters, work } from './craftin
 import { noteTheft } from './placing';
 import { giverGone, questCount, questProgress } from '../quests';
 import { behind } from '../behind';
+import { act } from '../acting';
 import { routs } from '../routed';
 import { readWrit } from './reading';
 import { handlePiece } from './pieces';
@@ -269,6 +270,7 @@ function consume(ctx: SimContext, e: Entity, id: ItemId, done = false): boolean 
   if (def.channel && !done) {
     if (a.using?.item === id) return false;
     a.using = { item: id, t: 0, hp: e.hp };
+    if (def.category === 'potion' || def.category === 'food') act(ctx.state, e, 'eat', def.channel * ctx.dt);
     ctx.emit({ type: 'charge', entity: e.id, stage: 'start', x: e.pos.x, y: e.pos.y });
     return true;
   }
@@ -277,6 +279,7 @@ function consume(ctx: SimContext, e: Entity, id: ItemId, done = false): boolean 
   const to = boundTo(id);
   const use = to ? def.use.map((f) => (f.type === 'travel' && f.x === undefined ? { ...f, ...to } : f)) : def.use;
   ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: use, source: e.id, from: null });
+  if (e.npc && (def.category === 'potion' || def.category === 'food')) act(ctx.state, e, 'eat', 2.7);
   ctx.emit({ type: 'consumed', entity: e.id, item: id, x: e.pos.x, y: e.pos.y, z: e.z + thingDef(ctx.content, e.def).body.height * 0.85 });
   return true;
 }

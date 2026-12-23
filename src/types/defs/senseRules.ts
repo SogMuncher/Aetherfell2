@@ -3,6 +3,8 @@ import type { SimEvent } from '../events';
 import type { SoundClass } from './things';
 
 export interface PaceRules {
+  /** Too old to work (a role that is `old`). */
+  aged: number;
   /** Share of walking speed in deep water, with a guard up, and when the load is past the limit. */
   swim: number;
   guard: number;

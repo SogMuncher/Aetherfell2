@@ -9,6 +9,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
     sign: 'Inn. Food, drink and a bed for the night.',
     routine: { morning: ['tavern'], afternoon: ['tavern'], evening: ['tavern'], night: ['tavern'], rain: ['tavern'] },
     dress: { features: ['apron'], without: ['robe'], colors: { apron: ['#d8ccb0', '#c8b898'], tunic: ['#6e3a2a', '#3a4a2a'] } },
+    tools: ['bucket'],
     stock: [
       { id: 'bread', count: 8 },
       { id: 'venison', count: 4 },
@@ -26,6 +27,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
     sign: 'Tailor. Clothes and leathers, cut to fit.',
     routine: { morning: ['workshop'], afternoon: ['workshop', 'square'], evening: ['tavern', 'home'], rain: ['workshop'] },
     dress: { features: ['hat'], colors: { tunic: ['#6a3a7a', '#2e5e6e', '#8a6a2e'], hat: ['#3a2a4a'] } },
+    tools: ['bucket'],
     stock: [
       { id: 'gear:tunic:wool:common', count: 1 },
       { id: 'gear:leggings:leather:common', count: 1 },
@@ -48,6 +50,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
     sign: 'Carpenter and bowyer. Staves, bows, arrows and frames.',
     routine: { morning: ['workshop'], afternoon: ['workshop'], evening: ['tavern', 'home'], rain: ['workshop'] },
     dress: { features: ['apron'], colors: { apron: ['#6a4a2a'], tunic: ['#7a6a4a', '#4a5a3a'] } },
+    tools: ['bucket'],
     stock: [
       { id: 'gear:staff:oak:common', count: 2 },
       { id: 'gear:bow:oak:common', count: 1 },
@@ -62,7 +65,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       make: { recipes: ['make:staff:oak', 'make:bow:oak', 'make:arrow:oak', 'torch', 'rowboat', 'smack', 'airship'], keep: 1, label: 'Make to order: {what} ({price}c)', price: 12, done: 'A good straight stave, then. It will be yours when it is planed.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
       rent: { label: 'Let me use your {what} a while ({price}c)', price: 10, seconds: 300, done: 'It is yours for a while. Mind my tools.', broke: 'Benches are not free, friend.', theirs: 'That {what} is {who}\'s. Ask to rent it first.' },
       mend: { label: 'Mend my bow and staves ({price}c)', price: 4, materials: ['wood'], worth: 0.04, done: 'Planed, bound and sound again.', broke: 'Glue and good timber cost coin, friend.', whole: 'Nothing here wants my plane.' },
-      teach: { recipes: ['workbench', 'crate', 'handcart', 'shovel', 'rowboat', 'smack', 'cottageKit', 'airship', 'longship'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 20, done: 'Measure twice, cut once. There, you have it.', broke: 'Lessons cost coin, friend.' } },
+      teach: { recipes: ['workbench', 'crate', 'handcart', 'shovel', 'bucket', 'rowboat', 'smack', 'cottageKit', 'airship', 'longship'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 20, done: 'Measure twice, cut once. There, you have it.', broke: 'Lessons cost coin, friend.' } },
   },
   alchemist: {
     greeting: ' Touch nothing that bubbles.',
@@ -130,7 +133,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'rope', count: 1 },
     ],
     yields: [{ id: 'herring', count: 4 }, { id: 'cod', count: 1 }],
-    tools: ['fishingRod'],
+    tools: ['fishingRod', 'bucket'],
     trade: { favours: ['food', 'tool'], make: { recipes: ['stockfish'], keep: 3, label: 'Dry fish to order: {what} ({price}c)', price: 2, done: 'On the rack it goes. The wind does the rest.', busy: 'The rack is full. Give it a while.', out: 'No fish to hang. Ask when the boats are in.', broke: 'Fish is cheap, friend, but not that cheap.' } },
   },
   guard: {

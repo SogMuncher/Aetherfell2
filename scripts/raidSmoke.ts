@@ -90,12 +90,18 @@ check('and comes at the traveller', d1 < 8 || r2.me.hp < r2.me.maxHp, `nearest $
     let wary = -1;
     let struck = -1;
     if (watch && lead) {
-      const d = Math.hypot(lead.pos.x - v2.cx, lead.pos.y - v2.cy) || 1;
-      watch.pos.x = watch.prev.x = lead.pos.x + ((v2.cx - lead.pos.x) / d) * 12;
-      watch.pos.y = watch.prev.y = lead.pos.y + ((v2.cy - lead.pos.y) / d) * 12;
+      // In plain view of the leader, on the side towards the village if it can be: no wall or bank between them.
+      const to = Math.atan2(v2.cy - lead.pos.y, v2.cx - lead.pos.x);
+      const spots = [12, 9, 6].flatMap((r) => [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((k) => ({ x: lead.pos.x + Math.cos(to + (k * Math.PI) / 6) * r, y: lead.pos.y + Math.sin(to + (k * Math.PI) / 6) * r })));
+      const at = spots.find((q) => !w2.sim.tiles.blocked(Math.floor(q.x), Math.floor(q.y)) && c2.matter.clearLine(q.x, q.y, w2.sim.tiles.ground(q.x, q.y) + 1.5, lead.pos.x, lead.pos.y, lead.z + 1)) ?? spots[0];
+      watch.pos.x = watch.prev.x = at?.x ?? 0;
+      watch.pos.y = watch.prev.y = at?.y ?? 0;
       watch.z = watch.prevZ = w2.sim.tiles.ground(watch.pos.x, watch.pos.y);
       const ids = new Set(band.map((e) => e.id));
       for (let t = 0; t < 20 * 20 && wary < 0; t++) {
+        // On sight: the guard is looking their way, not off to a fire across the village or home with their back turned.
+        if (watch.ai) delete watch.ai.tend;
+        if (wary < 0) watch.angle = Math.atan2(lead.pos.y - watch.pos.y, lead.pos.x - watch.pos.x);
         for (const ev of w2.sim.step()) if (ev.type === 'hit' && struck < 0 && ids.has(ev.source)) struck = t;
         if (watch.ai?.target != null && ids.has(watch.ai.target)) wary = t;
       }

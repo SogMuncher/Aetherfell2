@@ -109,6 +109,7 @@ export function strikeSurface(ctx: SimContext, e: Entity, sw: SwingState, w: Wea
 function touchSpot(ctx: SimContext, e: Entity, w: WeaponStats, x: number, y: number, z: number): void {
   const carried = w.effects?.filter((f) => f.type !== 'damage');
   if (carried?.length) ctx.state.queues.effects.push({ target: z === GROUND_Z ? { kind: 'tile', x, y } : { kind: 'cell', x, y, z }, effects: carried, source: e.id, from: { x: e.pos.x, y: e.pos.y } });
+  if (ctx.matter.info(x, y, z)?.draws) heldMeets(ctx, e, [{ type: 'soak', amount: Infinity }], 1);
   if (ctx.matter.get('fire', x, y, z) > 0) heldMeets(ctx, e, [{ type: 'heat', amount: 1 }], 1);
 }
 

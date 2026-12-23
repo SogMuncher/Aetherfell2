@@ -145,6 +145,14 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
         continue;
       }
     }
+    // Busy with its hands: it sees that through where it stands, unless it must run or fight.
+    if (a.act) {
+      if (ai.mode !== 'idle' && ai.mode !== 'goto' && ai.mode !== 'wander' && ai.mode !== 'graze') delete a.act;
+      else {
+        goal = null;
+        speed = 0;
+      }
+    }
     if (isPanicking(ctx.content, e.status)) speed = base * 1.2;
 
     if (goal) {
@@ -222,7 +230,7 @@ const BALK_TICKS = 600;
 
 function held(ai: AiData, at: Vec2, tick: number): void {
   const from = ai.held;
-  if (!from || !ai.stuck || Math.hypot(at.x - from.x, at.y - from.y) > 0.5) {
+  if (!from || !ai.stuck || Math.hypot(at.x - from.x, at.y - from.y) > 0.7) {
     ai.held = { x: at.x, y: at.y };
     ai.stuck = 1;
     return;

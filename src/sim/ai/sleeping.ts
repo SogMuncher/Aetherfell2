@@ -4,6 +4,7 @@ import { addItem } from '../../types';
 import { dayPart, hauntNow, isFollower, isPanicking, thingDef } from '../../content';
 import { layDown, restHour, riseUp, sleepersIn } from '../rest';
 import { type Senses, go, goVia, isEnemy, leadOf } from './senses';
+import { act } from '../acting';
 import { emptyHand } from './chores';
 
 type Def = Extract<BehaviourDef, { do: 'sleep' }>;
@@ -81,5 +82,7 @@ export function sleepOn(s: Senses): boolean {
   }
   riseUp(ctx, me);
   emptyHand(ctx, me);
+  // Up with the day (not for a fire or a fright): a stretch and a yawn first.
+  if (!bedGone && s.fire.count === 0 && me.npc) act(ctx.state, me, 'stretch', 2);
   return false;
 }

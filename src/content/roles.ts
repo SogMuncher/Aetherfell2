@@ -12,7 +12,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     knows: { keep: 3, places: 12, talk: 3, gossip: 3 },
     routine: { morning: ['hall', 'square'], afternoon: ['square', 'hall'], evening: ['tavern', 'home'] },
     stock: [],
-    dress: { features: ['robe', 'beard'], without: ['hat'], colors: { hair: ['#d8d0c0', '#a8a4a0'], tunic: ['#5a4a6e', '#3e4a5e'] } },
+    dress: { features: ['robe', 'stick'], without: ['hat'], colors: { hair: ['#d8d0c0', '#a8a4a0'], tunic: ['#5a4a6e', '#3e4a5e'] } },
   },
   smith: {
     greeting: ' Mind the forge.',
@@ -86,7 +86,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     routine: { morning: ['field', 'field', 'edge'], afternoon: ['field', 'barn', 'square'], evening: ['tavern', 'home'] },
     stock: [],
     yields: [{ id: 'grain', count: 4 }, { id: 'bread', count: 2 }],
-    tools: ['sickle'],
+    tools: ['sickle', 'shovel', 'bucket'],
     fields: true,
     trade: { favours: ['food', 'tool'] },
     dress: { colors: { tunic: ['#6e7a3c', '#7a6040', '#8c7850'], hat: ['#c8a85a'] } },
@@ -96,6 +96,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     about: 'I keep the cups full and the gossip flowing.',
     routine: { morning: ['tavern', 'square'], afternoon: ['tavern'], evening: ['tavern'], rain: ['tavern'] },
     dress: { features: ['apron'], colors: { apron: ['#d8ccb0'] } },
+    tools: ['bucket'],
     stock: [
       { id: 'spicedCider', count: 6 },
       { id: 'antidote', count: 2 },

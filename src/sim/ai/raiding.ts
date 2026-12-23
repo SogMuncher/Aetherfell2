@@ -3,6 +3,7 @@ import type { BehaviourDef, Creature, Entity, SimContext, Vec2 } from '../../typ
 import { GROUND_Z, TICK_RATE, addItem, removeItem } from '../../types';
 import { isNight, thingDef } from '../../content';
 import { type Senses, go, goVia } from './senses';
+import { openStore } from './storeHands';
 
 type Def<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
 type Spot = { x: number; y: number; z: number };
@@ -95,6 +96,7 @@ export function rob(s: Senses, b: Def<'rob'>): boolean {
   const most = box.e.stored.reduce((m, x) => (x.count > m.count ? x : m));
   const n = most.count;
   if (!removeItem(box.e.stored, most.id, n)) return false;
+  openStore(s, box.e);
   addItem(me.actor.inventory, most.id, n);
   raid.robbed = (raid.robbed ?? 0) + 1;
   if (box.e.site !== undefined) ctx.emit({ type: 'took', entity: me.id, place: box.e.site, item: most.id, count: n, x: box.e.pos.x, y: box.e.pos.y, z: box.e.z });

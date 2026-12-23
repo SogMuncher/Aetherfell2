@@ -43,6 +43,11 @@ export const EFFECTS: Record<string, BurstDef> = {
   tileSmoke: { kind: 'smoke', count: 1, speed: 0, colour: 0x464240, life: 4, size: 0.5 },
   propWake: { kind: 'magic', count: 1, speed: 0, colour: 0x5fdccd, colourTo: 0xd2fff6, glow: true, life: 3.5, size: 0.4 },
   // Making: a puff of what is worked at each stroke (tinted to its stuff's debris), a glint as the thing is done (tinted toward what was made)
+  // Hands at brief deeds (content/posturesDeeds.ts): earth off a spade, seed from a fist, dust under a stamp; and a bucketful in the air
+  clods: { kind: 'crumb', count: 9, speed: 2.2, colour: 0x5a4430, colourTo: 0x8a6c4a, life: 0.9, size: 0.07 },
+  seeds: { kind: 'crumb', count: 12, speed: 1.8, colour: 0xc8a860, colourTo: 0xe8d090, life: 0.8, size: 0.03 },
+  stampDust: { kind: 'dust', count: 4, speed: 0.5, colour: 0x9a8a70, colourTo: 0xb8a888, life: 0.6, size: 0.05 },
+  flung: { kind: 'water', count: 26, speed: 3.6, colour: 0x9cc0ea, colourTo: 0xf0f8ff, life: 0.8, size: 0.08 },
   workDust: { kind: 'dust', count: 3, speed: 0.9, colour: 0x9a8a70, life: 0.45, size: 0.05 },
   heartMotes: { kind: 'magic', count: 30, speed: 0.9, colour: 0xffffff, glow: true, life: 1.6, size: 0.05 },
   heartActs: { kind: 'magic', count: 26, speed: 2.4, colour: 0xffffff, glow: true, life: 0.8, size: 0.08 },
@@ -69,6 +74,7 @@ export const EVENT_PUFFS: readonly EventPuffDef[] = [
   { on: 'doorToggled', burst: 'doorDust', tile: true, z: 0.05, spread: 0.8 },
   { on: 'doorToggled', burst: 'doorDust', tile: true, z: 1.9, spread: 0.8, count: 0.5, speed: 0.4 },
   { on: 'doorJammed', burst: 'doorDust', tile: true, z: 1, spread: 0.8, tall: 1.4, count: 0.6 },
+  { on: 'poured', burst: 'flung', z: 0 },
   { on: 'containerOpened', burst: 'lidDust', z: 0.6, spread: 0.5 },
   { on: 'unlocked', burst: 'lockGlint', z: 0.9 },
   { on: 'burntOut', burst: 'ashWisp', tile: true, z: 0.2, spread: 0.6 },

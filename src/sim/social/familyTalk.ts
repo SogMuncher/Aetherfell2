@@ -5,6 +5,7 @@ import { BORN, bondOf, givenName, kinOf, related, seatName } from '../kin';
 import { homeBook, homeOf } from '../homes';
 import { court } from '../families';
 import { dice } from './barks';
+import { embrace } from '../acting';
 
 /** Two single grown people who talked: a spark may take, and one that has grows (or cools, if it went sour). */
 export function talkedWell(ctx: SimContext, e: Entity, o: Entity, well: boolean): void {
@@ -12,7 +13,10 @@ export function talkedWell(ctx: SimContext, e: Entity, o: Entity, well: boolean)
   const [a, z] = [e.npc?.seat, o.npc?.seat];
   if (a === undefined || z === undefined || e.npc?.realm !== o.npc?.realm || e.npc?.locationId !== o.npc?.locationId || isYoung(e) || isYoung(o) || e.site === undefined || o.site === undefined) return;
   const b = homeBook(state, content, e);
-  if (!b || related(b, a, z)) return;
+  if (!b) return;
+  // A couple who part on good terms hold each other a moment.
+  if (well && bondOf(b, a, z)?.wed) embrace(ctx, e, o, 3);
+  if (related(b, a, z)) return;
   const F = content.rules.family;
   const [mine, theirs] = [b.kin?.[a]?.fond, b.kin?.[z]?.fond];
   if (mine && theirs && mine.seat === z && theirs.seat === a) {
