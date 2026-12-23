@@ -1,6 +1,6 @@
 import type { Effect, Entity, SimContext, SimSystem, ThingDef } from '../../types';
 import { GROUND_Z, TICK_RATE, bagOf, bindTo, countItem, packKey, removeItem, unpackSpot } from '../../types';
-import { aName, growthDry, isNight, itemDef, rainAt, rollLoot, soakAt, thingDef, weighs } from '../../content';
+import { aName, bearing, growthDry, handTaken, isNight, itemDef, rainAt, rollLoot, seasonWarmth, soakAt, thingDef, weighs, yearIn } from '../../content';
 import { strikeBell, swingBell } from '../bells';
 import { SURFACES } from '../../content/surfaces';
 import { settleFilms } from './films';
@@ -10,6 +10,7 @@ import { act } from '../acting';
 import { lieDown } from '../rest';
 
 const HEAT: readonly Effect[] = [{ type: 'heat', amount: 1 }];
+const PLUCK: readonly Effect[] = [{ type: 'damage', amount: 1, kind: 'cut' }];
 
 /**
  * The world's own rules: fire grows, spreads (faster downwind and through oil), throws sparks on
@@ -276,7 +277,17 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
     // A door, on the ground or in a wall of the 3D layer: one rule for both.
     const uz = u.z ?? GROUND_Z;
     const open = ctx.matter.doorOpen(u.tileX, u.tileY, uz);
-    if (open === null) continue;
+    if (open === null) {
+      const inf = pl?.actor ? ctx.matter.info(u.tileX, u.tileY, uz) : null;
+      if (!pl || !inf || !handTaken(inf)) continue;
+      const land = tiles.heat(u.tileX, u.tileY) - seasonWarmth(state.weather);
+      if (bearing(inf.yield?.turn, state.weather, land, yearIn(content.realms, state.realm)) < 0.1) {
+        if (pl.player) ctx.emit({ type: 'notice', player: pl.id, text: `There is nothing to pick on the ${inf.name} at this time of year.` });
+        continue;
+      }
+      state.queues.effects.push({ target: uz === GROUND_Z ? { kind: 'tile', x: u.tileX, y: u.tileY } : { kind: 'cell', x: u.tileX, y: u.tileY, z: uz }, effects: PLUCK, source: pl.id, from: null, hand: true });
+      continue;
+    }
     // A door worked from elsewhere (a lever, a plate) does not move for a hand; a hidden one only feels like the wall.
     const stuck = ctx.matter.info(u.tileX, u.tileY, uz)?.linked?.stuck;
     if (stuck !== undefined) {

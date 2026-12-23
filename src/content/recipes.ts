@@ -5,6 +5,7 @@ import type { RecipeDef } from '../types';
 export const RECIPES: Record<string, RecipeDef> = {
   planks: { name: 'Planks', takes: [{ item: 'log', count: 1 }], makes: { item: 'plank', count: 3 }, tool: 'chop', skill: 'labour', seconds: 4, grade: true },
   torch: { name: 'Torch', takes: [{ item: 'plank', count: 1 }, { tag: 'fibre', count: 2 }], makes: { item: 'torch' }, skill: 'craft', seconds: 3 },
+  rewrap: { name: 'Rewrap a torch', takes: [{ item: 'torchStub', count: 1 }, { tag: 'fibre', count: 2 }], makes: { item: 'torch' }, skill: 'craft', seconds: 2 },
   relight: { name: 'Light a torch', takes: [{ item: 'spentTorch', count: 1 }], makes: { item: 'torch' }, heat: true, skill: 'craft', seconds: 1 },
   bandage: { name: 'Bandage', takes: [{ tag: 'fibre', count: 4 }], makes: { item: 'bandage' }, skill: 'craft', seconds: 3 },
   knife: { name: 'Flint knife', takes: [{ item: 'flint', count: 2 }, { item: 'plank', count: 1 }], makes: { item: 'knife' }, skill: 'craft', seconds: 5, grade: true },
@@ -14,6 +15,16 @@ export const RECIPES: Record<string, RecipeDef> = {
   shovel: { name: 'Shovel', takes: [{ item: 'plank', count: 3 }, { tag: 'hide', count: 1 }], makes: { item: 'shovel' }, skill: 'craft', seconds: 7, grade: true },
   campfire: { name: 'Campfire', takes: [{ item: 'log', count: 2 }, { tag: 'stone', count: 3 }], makes: { thing: 'campfire' }, skill: 'labour', seconds: 6 },
   bake: { name: 'Bread', takes: [{ tag: 'grain', count: 3 }], makes: { item: 'bread' }, heat: true, skill: 'craft', seconds: 6 },
+  cider: { name: 'Spiced cider', takes: [{ item: 'berries', count: 6 }, { item: 'herb', count: 1 }], makes: { item: 'spicedCider', count: 2 }, heat: true, skill: 'craft', seconds: 8 },
+  // Simple brews want only a fire; the strong ones a cauldron.
+  healingDraught: { name: 'Healing draught', takes: [{ item: 'herb', count: 2 }, { item: 'caveCaps', count: 1 }], makes: { item: 'healingDraught' }, heat: true, skill: 'craft', seconds: 8 },
+  antidote: { name: 'Bitterroot antidote', takes: [{ item: 'herb', count: 1 }, { item: 'nightshadeSprig', count: 1 }], makes: { item: 'antidote' }, heat: true, skill: 'craft', seconds: 8 },
+  vigourTonic: { name: 'Vigour tonic', takes: [{ item: 'boarTusk', count: 1 }, { item: 'berries', count: 3 }], makes: { item: 'vigourTonic' }, heat: true, skill: 'craft', seconds: 8 },
+  nightshade: { name: 'Nightshade vial', takes: [{ item: 'nightshadeSprig', count: 2 }, { item: 'clay', count: 1 }], makes: { item: 'nightshade' }, heat: true, skill: 'craft', level: 2, seconds: 10 },
+  firePot: { name: 'Fire pot', takes: [{ item: 'clay', count: 1 }, { item: 'oilFlask', count: 1 }, { item: 'peat', count: 1 }], makes: { item: 'firePot' }, heat: true, skill: 'craft', level: 2, seconds: 8 },
+  manaTonic: { name: 'Aether tonic', takes: [{ item: 'aetherCrystal', count: 1 }, { item: 'herb', count: 2 }], makes: { item: 'manaTonic', count: 4 }, at: 'cauldron', skill: 'craft', level: 2, seconds: 14 },
+  frostFlask: { name: 'Rimewater flask', takes: [{ item: 'aetherCrystal', count: 1 }, { item: 'clay', count: 2 }], makes: { item: 'frostFlask', count: 3 }, at: 'cauldron', skill: 'craft', level: 2, seconds: 14 },
+  regrowthDraught: { name: 'Regrowth draught', takes: [{ tag: 'marvel', count: 1 }, { item: 'herb', count: 3 }, { item: 'caveCaps', count: 2 }], makes: { item: 'regrowthDraught', count: 2 }, at: 'cauldron', skill: 'craft', level: 3, seconds: 20, discover: false },
   roastRat: { name: 'Roast rat', takes: [{ item: 'ratMeat', count: 1 }], makes: { item: 'roastRat' }, heat: true, skill: 'craft', seconds: 3 },
   roastHare: { name: 'Roast hare', takes: [{ item: 'hareMeat', count: 1 }], makes: { item: 'roastHare' }, heat: true, skill: 'craft', seconds: 4 },
   roastGoat: { name: 'Roast ibex', takes: [{ item: 'goatMeat', count: 1 }], makes: { item: 'roastGoat' }, heat: true, skill: 'craft', seconds: 5 },
@@ -26,6 +37,7 @@ export const RECIPES: Record<string, RecipeDef> = {
   workbench: { name: 'Workbench', takes: [{ item: 'plank', count: 6 }, { item: 'log', count: 2 }], makes: { thing: 'workbench' }, tool: 'chop', skill: 'craft', seconds: 12 },
   forge: { name: 'Forge', takes: [{ tag: 'stone', count: 10 }, { item: 'clay', count: 4 }, { tag: 'hide', count: 1 }], makes: { thing: 'forge' }, skill: 'labour', seconds: 20 },
   anvil: { name: 'Anvil', takes: [{ item: 'ironBar', count: 5 }, { item: 'log', count: 1 }], makes: { thing: 'anvil' }, at: 'forge', skill: 'craft', level: 2, seconds: 20 },
+  cauldron: { name: 'Cauldron', takes: [{ item: 'ironBar', count: 4 }, { item: 'log', count: 2 }], makes: { thing: 'cauldron' }, at: 'anvil', skill: 'craft', level: 2, seconds: 18 },
   tanningRack: { name: 'Tanning rack', takes: [{ item: 'plank', count: 3 }, { tag: 'fibre', count: 4 }], makes: { thing: 'tanningRack' }, skill: 'craft', seconds: 8 },
   loom: { name: 'Loom', takes: [{ item: 'plank', count: 5 }, { tag: 'fibre', count: 6 }], makes: { thing: 'loom' }, at: 'bench', skill: 'craft', seconds: 14 },
   ironBar: { name: 'Iron bar', takes: [{ item: 'ironOre', count: 2 }, { item: 'peat', count: 1 }], makes: { item: 'ironBar' }, at: 'forge', skill: 'craft', seconds: 8, grade: true },
@@ -65,5 +77,5 @@ export const RECIPES: Record<string, RecipeDef> = {
   table: { name: 'Table', takes: [{ item: 'plank', count: 4 }], makes: { thing: 'table' }, at: 'bench', skill: 'craft', seconds: 8 },
   // Kits: a whole building raised in front of you, dearer than laying its cells by hand.
   hovelKit: { name: 'Hovel (kit)', takes: [{ item: 'plank', count: 60 }, { item: 'log', count: 8 }, { tag: 'fibre', count: 30 }, { tag: 'stone', count: 16 }], makes: { structure: 'hovel' }, skill: 'labour', level: 2, seconds: 20 },
-  cottageKit: { name: 'Cottage (kit)', takes: [{ item: 'plank', count: 90 }, { item: 'log', count: 12 }, { tag: 'fibre', count: 40 }, { tag: 'stone', count: 30 }, { item: 'cloth', count: 4 }], makes: { structure: 'cottage' }, skill: 'labour', level: 3, seconds: 20 },
+  cottageKit: { name: 'Cottage (kit)', takes: [{ item: 'plank', count: 90 }, { item: 'log', count: 12 }, { tag: 'fibre', count: 40 }, { tag: 'stone', count: 30 }, { item: 'cloth', count: 4 }], makes: { structure: 'cottage' }, skill: 'labour', level: 3, seconds: 20, discover: false },
 };

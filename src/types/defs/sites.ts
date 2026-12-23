@@ -23,7 +23,7 @@ export type SiteLayoutDef =
   /** A circle of standing pieces on cleared ground. */
   | { shape: 'circle'; ring: number; count: number; stone: TileKind; clear: number; floor: TileKind }
   /** A patch of one tile (a fire pit) inside a cleared space. */
-  | { shape: 'clearing'; inner: number; innerTile: TileKind; clear: number; floor: TileKind }
+  | { shape: 'clearing'; inner: number; innerTile: TileKind; clear: number; floor: TileKind; strew?: { tile: TileKind; chance: number } }
   /**
    * One vast thing (a structure of form 'mass', content/wonders.ts) at the middle, raised in 16 m squares: `floor` lies under
    * it out to `clear` m (left out of the rest: the land's own ground), and ways end at its `feet` (metres from the middle).

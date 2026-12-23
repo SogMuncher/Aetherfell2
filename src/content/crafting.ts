@@ -31,9 +31,9 @@ export function gatherStrike(c: Content, y: YieldDef | undefined, by: Entity | u
 }
 
 /** Rolls what broken stuff drops for whoever broke it: all of it with the right tool (and skill adds), a share without. */
-export function gather(c: Content, y: YieldDef, by: Entity | undefined, rng: Rng): ItemStack[] {
+export function gather(c: Content, y: YieldDef, by: Entity | undefined, rng: Rng, season = 1): ItemStack[] {
   const right = heldTool(c, by) === y.tool;
-  const keep = right ? 1 : (y.without ?? c.rules.gather.without);
+  const keep = (right ? 1 : (y.without ?? c.rules.gather.without)) * season;
   const level = by?.actor?.sheet.skills[y.skill].level ?? 1;
   const out: ItemStack[] = [];
   for (const s of rollLoot(c, y.loot, rng)) {
@@ -107,8 +107,30 @@ export function freeCraft(e: Entity, r: RecipeDef): boolean {
 
 /** "log", "any hide". */
 export function takeName(c: Content, t: RecipeTake): string {
-  return t.item !== undefined ? (itemDef(c, t.item)?.name.toLowerCase() ?? t.item) : `any ${t.tag ?? ''}`;
+  if (t.item !== undefined) return itemDef(c, t.item)?.name.toLowerCase() ?? t.item;
+  const few = Object.values(c.items).filter((d) => d.tags?.includes(t.tag ?? '')).map((d) => d.name.toLowerCase());
+  return few.length && few.length < 3 ? few.join(' or ') : `any ${t.tag ?? ''}`;
 }
+
+/** What learning a recipe is called: its own name, or the whole craft it belongs to ("iron gear"). */
+export function craftName(c: Content, id: string): string {
+  const r = c.recipes[id];
+  return r?.lore ? `${c.gear.materials[r.lore]?.name ?? r.lore} gear` : (r?.name.toLowerCase() ?? id);
+}
+
+/** Adds a recipe, with every other of its lore, to what someone knows. */
+export function learnRecipe(c: Content, known: string[], id: string): void {
+  const lore = c.recipes[id]?.lore;
+  for (const k of lore ? Object.keys(c.recipes).filter((o) => c.recipes[o]?.lore === lore) : [id]) if (!known.includes(k)) known.push(k);
+}
+
+/** Jobs whose folk teach a recipe (or its lore). */
+export const teachersOf = (c: Content, id: string): string[] =>
+  Object.keys(c.roles).filter((role) => c.roles[role]?.trade?.teach?.recipes.some((t) => t === id || (!!c.recipes[id]?.lore && c.recipes[t]?.lore === c.recipes[id]?.lore)));
+
+/** A thing among `near` on their floor that burns what touches it, or is itself alight. */
+export const fireIn = (c: Content, near: readonly Entity[], e: Entity): boolean =>
+  near.some((o) => !o.dead && Math.abs(o.z - e.z) < 1.5 && ((o.status.burning ?? 0) > 0 || !!thingDef(c, o.def).hot || !!thingDef(c, o.def).contact?.effects.some((f) => f.type === 'heat')));
 
 /** Ticks a recipe takes this person: quicker with skill above what it needs, at most twice as fast. */
 export function workTicks(c: Content, r: RecipeDef, e: Entity, dt: number, make = e.actor?.sheet.make): number {
@@ -181,7 +203,11 @@ export interface EnchantPlan {
   most: number;
 }
 
-/** Binding a rune into the held piece: the first rune stone in the bag that fits it, and the shards chosen (`make.shards`, else all it can take); or why not. */
+/** Everything that can be bound into gear of a slot, named. */
+const bindersOf = (c: Content, slot: string | undefined): string =>
+  Object.values(c.gear.enchants).filter((d) => d.binds && (!d.slots || (slot !== undefined && d.slots.includes(slot)))).map((d) => itemDef(c, d.binds ?? '')?.name.toLowerCase() ?? '').join(', ').replace(/, ([^,]*)$/, ' or $1');
+
+/** Binding a rune into the held piece: the first thing in the bag that fits it, and the shards chosen (`make.shards`, else all it can take); or why not. */
 export function enchantPlan(c: Content, e: Entity, make = e.actor?.sheet.make): EnchantPlan | string {
   const held = e.actor?.weapon;
   const g = held ? parseGear(c.gear, mended(held)) : null;
@@ -190,16 +216,16 @@ export function enchantPlan(c: Content, e: Entity, make = e.actor?.sheet.make): 
   const bag = bagOf(e);
   const fitting = (en: string): boolean => !g.enchant || g.enchant === en;
   const pick = bag.map((s) => s.id).find((id) => {
-    const en = Object.entries(c.gear.enchants).find(([, d]) => d.rune !== undefined && `rune:${d.rune}` === id);
+    const en = Object.entries(c.gear.enchants).find(([, d]) => d.binds === id);
     return en && fitting(en[0]) && (!en[1].slots || (slot !== undefined && en[1].slots.includes(slot)));
   });
-  const entry = pick ? Object.entries(c.gear.enchants).find(([, d]) => `rune:${d.rune ?? ''}` === pick) : undefined;
-  if (!pick || !entry) return g.enchant ? `It is bound to ${c.gear.enchants[g.enchant]?.name.replace(/^of /, '') ?? 'another rune'}: only that rune takes.` : 'You need a rune stone that can be bound into it.';
+  const entry = pick ? Object.entries(c.gear.enchants).find(([, d]) => d.binds === pick) : undefined;
+  if (!pick || !entry) return g.enchant ? `It is bound to ${c.gear.enchants[g.enchant]?.name.replace(/^of /, '') ?? 'something else'}: only more of the same takes.` : `You need something to bind into it: ${bindersOf(c, slot)}.`;
   const now = g.enchant ? (g.strength ?? 1) : 0;
   const room = c.gear.rules.strongest - now;
   if (room <= 0) return 'It can hold no more.';
   const most = Math.min(room, bagOf(e).reduce((n, s) => n + (itemDef(c, s.id)?.tags?.includes('shard') ? s.count : 0), 0));
-  if (most < 1) return 'You need a shard to bind it with.';
+  if (most < 1) return 'You need an aether crystal to bind it with.';
   const want = Number(make?.shards);
   const shards = want >= 1 ? Math.min(most, Math.floor(want)) : most;
   const strength = now + shards;
@@ -257,14 +283,16 @@ export function takeInputs(c: Content, stack: ItemStack[], r: RecipeDef, more: I
 export const wouldTake = (c: Content, stack: readonly ItemStack[], r: RecipeDef, more: readonly ItemStack[] = [], share = 1): ItemStack[] =>
   takeInputs(c, stack.map((s) => ({ ...s })), r, more.map((s) => ({ ...s })), share);
 
-/** Recipes you are on the way to knowing: an input handled (not secret ones), told of by a crafter, or watched being made. */
+/** Recipes you are on the way to knowing: an input handled, told of by a crafter, or watched being made (one for each lore). */
 export function halfKnown(c: Content, e: Entity): string[] {
   const sh = e.actor?.sheet;
   if (!sh) return [];
   const known = new Set(sh.known ?? []);
   const touched = new Set(sh.touched ?? []);
+  const lores = new Set<string>();
   return Object.entries(c.recipes)
-    .filter(([id, r]) => !known.has(id) && (sh.hinted?.includes(id) || (sh.watched?.[id] ?? 0) > 0 || (r.discover !== false && r.takes.some((t) => touched.has(t.item ?? t.tag ?? '')))))
+    .filter(([id, r]) => !known.has(id) && (sh.hinted?.includes(id) || (sh.watched?.[r.lore ?? id] ?? 0) > 0 || r.takes.some((t) => touched.has(t.item ?? t.tag ?? ''))))
+    .filter(([, r]) => !r.lore || (!lores.has(r.lore) && !!lores.add(r.lore)))
     .map(([id]) => id);
 }
 

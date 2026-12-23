@@ -160,12 +160,12 @@ export const QUESTS: Record<string, QuestDef> = {
     turnIn: 'Bandages, rolled and ready.',
     thanks: 'Tight and clean. Someone will walk home because of these.',
   },
-  shards: {
-    goal: 'fetch', givers: ['alchemist', 'healer'], target: 'runeShard', count: 3, guild: 'healers', rank: 2, reward: 60, each: 30,
-    title: 'Shards for the elders of the House',
+  crystals: {
+    goal: 'fetch', givers: ['alchemist', 'healer'], target: 'aetherCrystal', count: 2, guild: 'healers', rank: 2, reward: 130, each: 60,
+    title: 'Crystals for the elders of the House',
     offer: 'What do the elders of the House work on?',
-    ask: 'Growing back what was cut off. It takes rune shards, and those lie where people get things cut off. Bring {count} {plural} and {reward} silver is yours.',
-    turnIn: 'Shards, for the elders.',
+    ask: 'Growing back what was cut off. It takes aether crystal: chipped out of the deep veins, or off the outcrops up in the snows. Bring {count} {plural} and {reward} silver is yours.',
+    turnIn: 'Crystals, for the elders.',
     thanks: 'You know what these are worth, and what they will be worth to someone. Thank you.',
   },
   roads: {

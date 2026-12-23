@@ -51,7 +51,7 @@ export function makeContext(h: ContextHost): SimContext {
       return h.events();
     },
     // With a seed the building comes out the same wherever and whenever it is raised.
-    build: (def, site, seed) => buildStructure(def, state.volume, site, seed === undefined ? rng : makeRng({ rng: seed | 0 })),
+    build: (def, site, seed) => buildStructure(def, state.volume, seed === undefined ? site : { ...site, seed }, seed === undefined ? rng : makeRng({ rng: seed | 0 })),
     spawn,
     dropItems: (x: number, y: number, z: number, items: readonly LooseStack[], site?: number): void => {
       for (const s of items) {

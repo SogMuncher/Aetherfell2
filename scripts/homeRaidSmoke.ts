@@ -145,7 +145,11 @@ for (const cells of [false, true]) {
   const least = Math.min(...came.map((e) => Math.hypot(e.pos.x - box.pos.x, e.pos.y - box.pos.y)));
   // Come to carry things off: the brush they might light (and be caught in) is another matter.
   for (const e of came) if (e.ai) e.ai.likes = { ...e.ai.likes, kindle: 0 };
-  for (let t = 0; t < 20 * 90 && (box.stored ?? []).reduce((m, x) => m + x.count, 0) === all; t++) run(sim, 1);
+  for (let t = 0; t < 20 * 90 && (box.stored ?? []).reduce((m, x) => m + x.count, 0) === all; t++) {
+    // (No boar or bear in their way: which way the wild wanders is not what is checked here.)
+    if (t % 20 === 0) for (const e of [...s.entities.values()]) if (e.ai && !e.npc && !raiders().includes(e)) s.entities.delete(e.id);
+    run(sim, 1);
+  }
   const left = (box.stored ?? []).reduce((m, x) => m + x.count, 0);
   const bags = raiders().reduce((m, e) => m + (e.actor?.inventory ?? []).filter((x) => ['plank', 'bread', 'ironBar', 'cloth', 'stone', 'clay', 'leather'].includes(x.id)).reduce((k, x) => k + x.count, 0), 0);
   check('they walk in and carry it off in their bags, to be won back', least > 15 && left < all && bags >= all - left, `from ${least.toFixed(0)} m, ${all} -> ${left}, bags ${bags}`);

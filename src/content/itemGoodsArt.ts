@@ -1,4 +1,4 @@
-// Everyday item pictures as art pieces: vessels, torch, coin, key, book, food, pelt, shard, rune stone, bundle, ingot, lump
+// Everyday item pictures as art pieces: vessels, torch, coin, key, book, meat, pelt, shard, rune stone, bundle, ingot, lump
 import type { ArtDef, ArtId, ArtPart } from '../types';
 
 /**
@@ -54,6 +54,16 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
   'item.vessel.round': goods([{ shape: 'ball', at: [0, 0.3, 0], size: [0.24, 0.24, 0.24], color: 'glass' }, ...liquid('ball', 0.3, 0.24, 0.24), ...neck(0.52, 0.06, 0.07)], 0, 0.2),
   'item.vessel.tall': goods([{ shape: 'drum', at: [0, 0.3, 0], size: [0.13, 0.27, 0.13], color: 'glass' }, ...liquid('drum', 0.3, 0.13, 0.27), ...neck(0.55, 0.05, 0.09)], 0, 0.24),
   'item.vessel.vial': goods([{ shape: 'drum', at: [0, 0.36, 0], size: [0.07, 0.26, 0.07], color: 'glass' }, ...liquid('drum', 0.36, 0.07, 0.26), ...neck(0.6, 0.04, 0.04)], 0, 0.14),
+  // Made to be thrown: fat thin glass in a cord net, a rag for a stopper.
+  'item.vessel.flung': goods([
+    { shape: 'ball', at: [0, 0.27, 0], size: [0.27, 0.22, 0.27], color: 'glass' }, ...liquid('ball', 0.27, 0.27, 0.22),
+    { shape: 'box', at: [0, 0.27, 0.27], size: [0.012, 0.21, 0.02], color: 'cord', tilt: 34 },
+    { shape: 'box', at: [0, 0.27, 0.27], size: [0.012, 0.21, 0.02], color: 'cord', tilt: -34 },
+    { shape: 'drum', at: [0, 0.27, 0], size: [0.278, 0.014, 0.278], color: 'cord' },
+    { shape: 'drum', at: [0, 0.5, 0], size: [0.075, 0.045, 0.075], color: 'glass' },
+    { shape: 'cone', at: [0.02, 0.54, 0], size: [0.07, 0.17, 0.05], color: 'rag', surface: 'cloth', tilt: 18 },
+    { shape: 'cone', at: [-0.03, 0.54, 0], size: [0.05, 0.12, 0.05], color: 'rag', surface: 'cloth', tilt: -26, shade: 0.12 },
+  ], 0, 0.22),
   'item.vessel.jug': goods([
     { shape: 'ball', at: [0, 0.3, 0], size: [0.24, 0.26, 0.24], color: 'clay' },
     { shape: 'drum', at: [0, 0.62, 0], size: [0.1, 0.1, 0.1], color: 'clay' },
@@ -132,12 +142,6 @@ export const ITEM_GOODS_ART: Record<ArtId, ArtDef> = {
     { shape: 'box', at: [0, 0.5, 0.07], size: [0.02, 0.12, 0.01], color: 'glow', surface: 'glow' },
     { shape: 'box', at: [0.03, 0.53, 0.07], size: [0.05, 0.015, 0.01], color: 'glow', surface: 'glow', tilt: 35 },
   ], 0, 0.26),
-  'item.loaf': goods([
-    { shape: 'ball', at: [0, 0.3, 0], size: [0.36, 0.18, 0.2], color: 'fill' },
-    { shape: 'box', at: [-0.12, 0.44, 0.05], size: [0.015, 0.03, 0.08], color: 'bone', tilt: 20 },
-    { shape: 'box', at: [0, 0.47, 0.05], size: [0.015, 0.03, 0.08], color: 'bone', tilt: 20 },
-    { shape: 'box', at: [0.12, 0.44, 0.05], size: [0.015, 0.03, 0.08], color: 'bone', tilt: 20 },
-  ], 0, 0.28),
   'item.fish': goods([
     { shape: 'ball', at: [0.02, 0.32, 0], size: [0.28, 0.1, 0.07], color: 'fill', surface: 'scales' },
     { shape: 'ball', at: [0.02, 0.27, 0.01], size: [0.24, 0.055, 0.068], color: 'bone', surface: 'smooth', shade: 0.1 },

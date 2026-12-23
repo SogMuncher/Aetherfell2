@@ -36,7 +36,7 @@ function hex(c: Rgb): string {
 
 /** The art recipe of each piece the item is made of (a vessel by its body; a made variant 'blade.leaf' else its plain piece; unknown pieces are a lump), stretched by its make. */
 function piecesOf(L: Look, grow: Readonly<Record<string, Vec3>> | undefined): ArtDef[] {
-  const defs = L.parts.map((p) => CONTENT.art[p === 'vessel' ? `item.vessel.${L.body}` : `item.${p}`] ?? CONTENT.art[`item.${p.split('.')[0]}`] ?? (CONTENT.art['item.lump'] as ArtDef));
+  const defs = L.parts.map((p) => CONTENT.art[p.startsWith('@') ? p.slice(1) : p === 'vessel' ? `item.vessel.${L.body}` : `item.${p}`] ?? CONTENT.art[`item.${p.split('.')[0]}`] ?? (CONTENT.art['item.lump'] as ArtDef));
   return grow ? grown(defs, L.parts.map((p) => grow[p.split('.')[0] ?? p])) : defs;
 }
 
@@ -132,7 +132,8 @@ function dressOf(def: ItemDef, L: Look): DressDef {
 export function itemRecipe(def: ItemDef): { art: ArtDef; dress: DressDef; colours: Uint32Array } {
   const L = resolveLook(def);
   const art = combine(piecesOf(L, def.look?.grow));
-  const dress = dressOf(def, L);
+  // A thing shown as itself wears its own colours.
+  const dress = L.form.startsWith('@') ? { colors: {} } : dressOf(def, L);
   return { art, dress, colours: artColours(art, seedOf(def), dress) };
 }
 
@@ -165,16 +166,19 @@ export function paintItem(def: ItemDef | undefined, n = ITEM_ART, bare = false):
   // Fit the picture: the middle of what was built goes to the middle. Stretched things (weapons) keep
   // their length, shrunk only if they would not fit; everything else fills the picture by its size.
   const box = solidBox(whole);
-  const span = spanOf(whole);
+  // A thing shown as itself stands turned a little, so its front and its side both show.
+  const turn = L?.form.startsWith('@') ? -0.75 : 0;
+  const span = turn ? Math.max(0.01, box.max[1] - box.min[1], (box.max[0] - box.min[0]) * Math.cos(turn) - (box.max[2] - box.min[2]) * Math.sin(turn)) : spanOf(whole);
   const k = dress.stretch ? Math.min(1, FILL / span) : Math.min(0.95, 0.82 * (L?.size ?? 1)) / span;
   const cx = (box.max[0] + box.min[0]) / 2;
   const cy = (box.max[1] + box.min[1]) / 2;
+  const cz = turn ? (box.max[2] + box.min[2]) / 2 : 0;
   for (const s of solids) {
-    s.c = [(s.c[0] - cx) * k, (s.c[1] - cy) * k + 0.475, s.c[2] * k];
+    s.c = [(s.c[0] - cx) * k, (s.c[1] - cy) * k + 0.475, (s.c[2] - cz) * k];
     s.size = [s.size[0] * k, s.size[1] * k, s.size[2] * k];
   }
   // Seen from the front (+side faces the viewer), forward to the right, never mirrored.
-  const pic = paintSolids(solids, n, 0, -1, 0.45, 0.95);
+  const pic = paintSolids(solids, n, turn, -1, 0.45, 0.95);
   scarPicture(pic, art, worn, seed, n / ITEM_ART);
   for (let y = 0; y < Math.min(n, pic.h); y++) for (let x = 0; x < Math.min(n, pic.w); x++) out[y * n + x] = pic.px[y * pic.w + x] ?? 0;
   ring(out, n);

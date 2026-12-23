@@ -20,20 +20,21 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   bread: { name: 'Bread', category: 'food', weight: 0.2, value: 2, tint: 0xc09050, use: [{ type: 'heal', amount: 10 }, { type: 'restore', stat: 'stamina', amount: 30 }, { type: 'sate', need: 'hunger', amount: 0.45 }] },
   venison: { name: 'Venison', category: 'food', tags: ['meat'], weight: 1, value: 6, tint: 0x9a3a2a, use: [{ type: 'heal', amount: 16 }, { type: 'restore', stat: 'stamina', amount: 30 }, { type: 'sate', need: 'hunger', amount: 0.7 }] },
   hareMeat: { name: 'Hare meat', category: 'food', tags: ['meat'], weight: 0.4, value: 3, tint: 0xa04a3a, use: [{ type: 'heal', amount: 8 }, { type: 'restore', stat: 'stamina', amount: 15 }, { type: 'sate', need: 'hunger', amount: 0.35 }] },
-  caveCaps: { name: 'Cave caps', category: 'food', weight: 0.1, value: 1, tint: 0xc8b090, use: [{ type: 'restore', stat: 'stamina', amount: 4 }, { type: 'sate', need: 'hunger', amount: 0.15 }] },
+  caveCaps: { name: 'Mushroom caps', category: 'food', weight: 0.1, value: 1, tint: 0xc8b090, look: { form: 'caps' }, use: [{ type: 'restore', stat: 'stamina', amount: 4 }, { type: 'sate', need: 'hunger', amount: 0.15 }] },
+  berries: { name: 'Berries', category: 'food', weight: 0.05, value: 1, tint: 0xa02a4a, look: { form: 'berries' }, use: [{ type: 'heal', amount: 2 }, { type: 'restore', stat: 'stamina', amount: 5 }, { type: 'sate', need: 'hunger', amount: 0.1 }] },
   ratMeat: { name: 'Rat meat', category: 'food', tags: ['meat'], weight: 0.2, value: 1, tint: 0x8a4a3e, use: [{ type: 'heal', amount: 4 }, { type: 'restore', stat: 'stamina', amount: 8 }, { type: 'sate', need: 'hunger', amount: 0.2 }] },
   boarMeat: { name: 'Boar meat', category: 'food', tags: ['meat'], weight: 1.2, value: 7, tint: 0x8a3428, use: [{ type: 'heal', amount: 18 }, { type: 'restore', stat: 'stamina', amount: 35 }, { type: 'sate', need: 'hunger', amount: 0.8 }] },
   goatMeat: { name: 'Ibex meat', category: 'food', tags: ['meat'], weight: 0.7, value: 4, tint: 0x963e2e, use: [{ type: 'heal', amount: 12 }, { type: 'restore', stat: 'stamina', amount: 22 }, { type: 'sate', need: 'hunger', amount: 0.5 }] },
   horseMeat: { name: 'Horse meat', category: 'food', tags: ['meat'], weight: 1.5, value: 7, tint: 0x8e3a30, use: [{ type: 'heal', amount: 20 }, { type: 'restore', stat: 'stamina', amount: 35 }, { type: 'sate', need: 'hunger', amount: 0.85 }] },
   bearMeat: { name: 'Bear meat', category: 'food', tags: ['meat'], weight: 1.6, value: 8, tint: 0x7e2e24, use: [{ type: 'heal', amount: 22 }, { type: 'restore', stat: 'stamina', amount: 40 }, { type: 'sate', need: 'hunger', amount: 0.9 }] },
   // Fire makes each meat better by its own worth: a boar's haunch roasts into more than a rat does (recipes.ts roast rows).
-  roastRat: { name: 'Roast rat', category: 'food', weight: 0.2, value: 2, tint: 0x6e3a26, use: [{ type: 'heal', amount: 7 }, { type: 'restore', stat: 'stamina', amount: 12 }, { type: 'sate', need: 'hunger', amount: 0.25 }] },
-  roastHare: { name: 'Roast hare', category: 'food', weight: 0.4, value: 5, tint: 0x74401e, use: [{ type: 'heal', amount: 13 }, { type: 'restore', stat: 'stamina', amount: 22 }, { type: 'sate', need: 'hunger', amount: 0.45 }] },
-  roastGoat: { name: 'Roast ibex', category: 'food', weight: 0.7, value: 7, tint: 0x6c3a1e, use: [{ type: 'heal', amount: 19 }, { type: 'restore', stat: 'stamina', amount: 30 }, { type: 'sate', need: 'hunger', amount: 0.6 }] },
-  roastVenison: { name: 'Roast venison', category: 'food', weight: 1, value: 9, tint: 0x6a3a1e, use: [{ type: 'heal', amount: 25 }, { type: 'restore', stat: 'stamina', amount: 40 }, { type: 'sate', need: 'hunger', amount: 0.8 }] },
-  roastBoar: { name: 'Roast boar', category: 'food', weight: 1.2, value: 11, tint: 0x66341a, use: [{ type: 'heal', amount: 28 }, { type: 'restore', stat: 'stamina', amount: 45 }, { type: 'sate', need: 'hunger', amount: 0.9 }] },
-  roastHorse: { name: 'Roast horse', category: 'food', weight: 1.5, value: 11, tint: 0x6a361e, use: [{ type: 'heal', amount: 30 }, { type: 'restore', stat: 'stamina', amount: 45 }, { type: 'sate', need: 'hunger', amount: 0.95 }] },
-  roastBear: { name: 'Roast bear', category: 'food', weight: 1.6, value: 13, tint: 0x5e301a, use: [{ type: 'heal', amount: 34 }, { type: 'restore', stat: 'stamina', amount: 50 }, { type: 'sate', need: 'hunger', amount: 1 }] },
+  roastRat: { name: 'Roast rat', category: 'food', weight: 0.2, value: 2, tint: 0x6e3a26, look: { form: 'haunch' }, use: [{ type: 'heal', amount: 7 }, { type: 'restore', stat: 'stamina', amount: 12 }, { type: 'sate', need: 'hunger', amount: 0.25 }] },
+  roastHare: { name: 'Roast hare', category: 'food', weight: 0.4, value: 5, tint: 0x74401e, look: { form: 'haunch' }, use: [{ type: 'heal', amount: 13 }, { type: 'restore', stat: 'stamina', amount: 22 }, { type: 'sate', need: 'hunger', amount: 0.45 }] },
+  roastGoat: { name: 'Roast ibex', category: 'food', weight: 0.7, value: 7, tint: 0x6c3a1e, look: { form: 'haunch' }, use: [{ type: 'heal', amount: 19 }, { type: 'restore', stat: 'stamina', amount: 30 }, { type: 'sate', need: 'hunger', amount: 0.6 }] },
+  roastVenison: { name: 'Roast venison', category: 'food', weight: 1, value: 9, tint: 0x6a3a1e, look: { form: 'haunch' }, use: [{ type: 'heal', amount: 25 }, { type: 'restore', stat: 'stamina', amount: 40 }, { type: 'sate', need: 'hunger', amount: 0.8 }] },
+  roastBoar: { name: 'Roast boar', category: 'food', weight: 1.2, value: 11, tint: 0x66341a, look: { form: 'haunch' }, use: [{ type: 'heal', amount: 28 }, { type: 'restore', stat: 'stamina', amount: 45 }, { type: 'sate', need: 'hunger', amount: 0.9 }] },
+  roastHorse: { name: 'Roast horse', category: 'food', weight: 1.5, value: 11, tint: 0x6a361e, look: { form: 'haunch' }, use: [{ type: 'heal', amount: 30 }, { type: 'restore', stat: 'stamina', amount: 45 }, { type: 'sate', need: 'hunger', amount: 0.95 }] },
+  roastBear: { name: 'Roast bear', category: 'food', weight: 1.6, value: 13, tint: 0x5e301a, look: { form: 'haunch' }, use: [{ type: 'heal', amount: 34 }, { type: 'restore', stat: 'stamina', amount: 50 }, { type: 'sate', need: 'hunger', amount: 1 }] },
   oilFlask: {
     name: 'Lamp-oil flask',
     category: 'throwable',
@@ -50,7 +51,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     weight: 0.6,
     value: 18,
     tint: 0xa0e0ff,
-    look: { body: 'round', sparkle: true },
+    look: { sparkle: true },
     thrown: { speed: 13 },
     onBreak: { radius: 2.4, effects: [{ type: 'chill', amount: 1 }, { type: 'damage', amount: 4, kind: 'cold' }] },
   },
@@ -111,7 +112,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     material: 'wood',
     weapon: weapon('Doused torch', { damage: 6, kind: 'blunt', reach: 1.8, speed: 0.95, push: 0.8, tint: { r: 106, g: 80, b: 56 } }),
   },
-  // What is left once a torch has burnt down: a charred stick, too short to light again.
+  // What is left once a torch has burnt down: a charred stick, no use as a light until its head is wrapped afresh.
   torchStub: {
     name: 'Burnt-out torch',
     category: 'weapon',
@@ -132,11 +133,10 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   wolfPelt: { name: 'Wolf pelt', category: 'material', tags: ['hide'], grade: 0.5, weight: 1.5, value: 9, tint: 0x6a6a70 },
   foxPelt: { name: 'Fox pelt', category: 'material', tags: ['hide'], grade: -0.25, weight: 0.8, value: 8, tint: 0xb8562a },
   bearPelt: { name: 'Bear pelt', category: 'material', tags: ['hide'], grade: 0.6, weight: 4, value: 22, tint: 0x4a3a2e },
-  boarTusk: { name: 'Boar tusk', category: 'material', weight: 0.2, value: 5, tint: 0xe8e0c8 },
-  feather: { name: 'Feather', category: 'material', weight: 0.02, value: 1, tint: 0x3a3a40 },
-  runeShard: { name: 'Rune shard', category: 'material', weight: 0.1, value: 30, tint: 0x60e0d0 },
+  boarTusk: { name: 'Boar tusk', category: 'material', weight: 0.2, value: 5, tint: 0xe8e0c8, look: { form: 'tusk' } },
+  feather: { name: 'Feather', category: 'material', weight: 0.02, value: 1, tint: 0x3a3a40, look: { form: 'feather' } },
   /** Only found far from any way out (deep loot entries); alchemists ask for it. */
-  darkPearl: { name: 'Dark pearl', category: 'material', weight: 0.1, value: 60, tint: 0x8a70c0 },
+  darkPearl: { name: 'Dark pearl', category: 'material', tags: ['marvel'], weight: 0.1, value: 60, tint: 0x8a70c0, look: { form: 'pearl' } },
   /** Bought from an innkeeper it is bound to that inn: read it (a long while, standing unhurt) and the party is carried back there. */
   returnScroll: { name: 'Return scroll', category: 'tool', weight: 0.1, value: 35, tint: 0xe0d0a8, look: { form: 'scroll' }, channel: 240, binds: true, use: [{ type: 'travel' }] },
   /** Carried by a raider band (marked with its id): reading it names their camp and puts it on the map. */

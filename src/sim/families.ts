@@ -1,9 +1,9 @@
 // Families living on: courting, weddings, births, children grown into work, orphans taken in; as often as food, room and company allow
-import type { Entity, Kin, Location, PlaceBook, Rng, RoleDef, SimContext, Vec2 } from '../types';
+import type { Content, Entity, Kin, Location, PlaceBook, Rng, RoleDef, SimContext, Vec2 } from '../types';
 import { addItem } from '../types';
-import { dayPart, isFollower, isYoung, thingDef, ticksPerHour } from '../content';
+import { dayPart, isFollower, isYoung, itemDef, thingDef, ticksPerHour } from '../content';
 import { BORN, type HouseSpot, bondOf, familyName, givenName, headsIn, houseOf, livedIn, newGiven, newSeat, related, roomOf, seatName, setBond } from './kin';
-import { foodIn, goodsOf, isFood, storesOf } from './stores';
+import { foodIn, goodsOf, storesOf } from './stores';
 import { makeRng } from './rng';
 import { dress } from './templates';
 import { fileAway } from './world/placeSleep';
@@ -55,6 +55,7 @@ export function familyLife(ctx: SimContext, id: number, b: PlaceBook, folk: read
     if (state.tick >= k.until) passAway(ctx, b, f);
     else if (!old && state.tick >= k.until - F.old.days * perDay && !isFollower(content, f) && !f.actor?.working) growOld(ctx, k, f);
   }
+  turnToLand(ctx, b, folk.filter((f) => !f.dead), plenty, r);
   comeIn(ctx, loc, b, folk.filter((f) => !f.dead), plenty, days, r);
   for (const [s, k] of Object.entries(kin)) {
     const [e, o] = [by.get(Number(s)), k.fond ? by.get(k.fond.seat) : undefined];
@@ -180,16 +181,44 @@ function addFolk(ctx: SimContext, loc: Location, seat: number, name: string, k: 
 /** The trade someone can teach: their own, or an elder's old one. */
 const craftOf = (b: PlaceBook, o: Entity): string => b.kin?.[seatOf(o)]?.was ?? o.npc?.role ?? '';
 
+/** A trade whose day's work fills others too (a jug of cider or a healer's few mushrooms feeds nobody). */
+const feeds = (c: Content, role: string): boolean =>
+  (c.roles[role]?.yields ?? []).reduce((n, y) => n + y.count * (itemDef(c, y.id)?.use ?? []).reduce((m, f) => m + (f.type === 'sate' && f.need === 'hunger' ? f.amount : 0), 0), 0) >= 0.4;
+
+/** How many more hands the land of a place's stores has work for, by trade. */
+function roomOnLand(ctx: SimContext, folk: readonly Entity[]): Record<string, number> {
+  const room: Record<string, number> = {};
+  for (const s of storesOf(ctx.state, ctx.content, folk[0]?.npc?.locationId ?? -1)) for (const [k, n] of Object.entries(s.land ?? {})) room[k] = (room[k] ?? 0) + n;
+  for (const f of folk) if (f.npc && f.npc.role in room) room[f.npc.role] = (room[f.npc.role] ?? 0) - 1;
+  return room;
+}
+
+/** With an empty larder and nobody left who grows food, one of the hungry leaves their trade for the fields. */
+function turnToLand(ctx: SimContext, b: PlaceBook, folk: readonly Entity[], plenty: number, r: Rng): void {
+  const { state, content } = ctx;
+  const room = roomOnLand(ctx, folk);
+  if (plenty > 0.5 || folk.some((f) => f.npc && f.npc.role in room && feeds(content, f.npc.role))) return;
+  const trades = Object.keys(room).filter((k) => (room[k] ?? 0) > 0 && feeds(content, k));
+  const hands = folk.filter((f) => f.npc?.seat !== undefined && !isYoung(f) && !content.roles[f.npc.role]?.old && !!content.roles[f.npc.role]?.trade && !feeds(content, f.npc.role) && !isFollower(content, f) && !f.errand && !f.actor?.working);
+  const f = hands[r.int(hands.length)];
+  const trade = trades[r.int(trades.length)];
+  if (!f?.npc || !trade) return;
+  f.npc.role = (((b.kin ??= {})[seatOf(f)] ??= {}).role = trade);
+  const store = storesOf(state, content, f.npc.locationId)[0];
+  if (store) for (const s of f.npc.stock) addItem((store.stored ??= []), s.id, s.count);
+  f.npc.stock = [];
+  note(ctx, f.npc.locationId, 'fields', f.npc.name);
+  say(ctx, f, 'family.fields');
+}
+
 /** Whose trade a newly grown (or newly come) person takes up: one that feeds the place when the larder is low, else one only elders still know, else more often a parent's. */
 function masterFor(ctx: SimContext, b: PlaceBook, folk: readonly Entity[], plenty: number, roll: number, of?: readonly number[]): { role: string; haunts: Record<string, Vec2>; near: Entity } | undefined {
-  const { state, content } = ctx;
+  const { content } = ctx;
   const role = (o: Entity): RoleDef | undefined => content.roles[craftOf(b, o)];
   const masters = folk.filter((o) => !isYoung(o) && !!(role(o)?.trade || role(o)?.yields || role(o)?.body));
   // Hungry times send them where the food comes from, while there is land left for another pair of hands.
-  const room: Record<string, number> = {};
-  for (const s of storesOf(state, content, folk[0]?.npc?.locationId ?? -1)) for (const [k, n] of Object.entries(s.land ?? {})) room[k] = (room[k] ?? 0) + n;
-  for (const f of folk) if (f.npc && f.npc.role in room) room[f.npc.role] = (room[f.npc.role] ?? 0) - 1;
-  const growers = masters.filter((o) => (room[craftOf(b, o)] ?? 0) > 0 && role(o)?.yields?.some((y) => isFood(content, y.id)));
+  const room = roomOnLand(ctx, folk);
+  const growers = masters.filter((o) => (room[craftOf(b, o)] ?? 0) > 0 && feeds(content, craftOf(b, o)));
   const parents = masters.filter((o) => of?.includes(seatOf(o)));
   const plied = new Set(folk.map((o) => o.npc?.role));
   const lost = masters.filter((o) => !plied.has(craftOf(b, o)));
@@ -197,7 +226,7 @@ function masterFor(ctx: SimContext, b: PlaceBook, folk: readonly Entity[], plent
   const near = pool[Math.floor(((roll * 7) % 1) * pool.length)] ?? folk[0];
   if (!near?.npc) return undefined;
   // Nobody left who works the land that feeds them: the hungry take it up untaught.
-  const fallow = growers.length || plenty >= roll * 1.5 ? [] : Object.keys(room).filter((k) => (room[k] ?? 0) > 0 && content.roles[k]?.yields?.some((y) => isFood(content, y.id)));
+  const fallow = growers.length || plenty >= roll * 1.5 ? [] : Object.keys(room).filter((k) => (room[k] ?? 0) > 0 && feeds(content, k));
   const trade = fallow[Math.floor(((roll * 7) % 1) * fallow.length)] ?? (pool.length ? craftOf(b, near) : undefined);
   return trade ? { role: trade, haunts: near.npc.haunts, near } : undefined;
 }

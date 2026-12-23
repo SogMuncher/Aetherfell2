@@ -14,6 +14,9 @@ export { STOREY } from '../buildRolls';
 /** Head room a walker needs under an eave or verge reaching out over the ground (folk are 1.75 m). */
 const UNDER_EAVE = 1.8;
 
+/** The job of whoever works alone in this building (the same pick as sim/world/worldPopulate.ts). */
+const jobIn = (def: StructureDef, seed: number | undefined): string | undefined => (def.staff && seed !== undefined ? def.staff.roles[seed % def.staff.roles.length] : undefined);
+
 /**
  * Builds a structure from a recipe: picks a size and materials, snaps shapes into walls, floors,
  * stairs and a roof on a 1 m grid, optionally lets time knock bits down, and writes the result.
@@ -52,7 +55,7 @@ export function buildStructure(def: StructureDef, out: CellWriter, site: Structu
   const passage = def.form === 'passage' ? buildPassage(def, p, { wall, trim: hasTrim ? trim : wall, floor, roof: roofMat, base }, site.open ?? 'top', def.passage?.light) : null;
   const info = passage ?? (def.form === 'arch' ? buildArch(def, p, rng, { wall, floor, roof: roofMat, base }) : def.form === 'wall' ? buildWall(def, p, rng, { wall, trim: hasTrim ? trim : wall, floor, roof: roofMat, base }) : buildHouse(def, p, rng, { wall, trim: hasTrim ? trim : wall, floor, roof: roofMat, base }));
   if (def.decay && def.decay > 0) decay(p, def.decay, resolved.rot + W * 7 + D * 13, info.height);
-  let furnishings: Furnishing[] = passage ? passage.lights : def.form === 'house' && def.furnish ? furnishSpots(def.furnish, p, info, rng) : [];
+  let furnishings: Furnishing[] = passage ? passage.lights : def.form === 'house' && def.furnish ? furnishSpots(def.furnish.filter((f) => !f.for || f.for.includes(jobIn(def, site.seed) ?? '')), p, info, rng) : [];
   if (def.decay && def.decay > 0) furnishings = furnishings.filter((f) => hash2(Math.floor(f.x), Math.floor(f.y), 91) >= def.decay!);
   // Write it all out.
   let x0 = Infinity;

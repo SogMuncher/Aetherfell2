@@ -1,7 +1,7 @@
 // The making window's word on how a piece should come out (the odds by quality and why), the pace and shard choices, and recipes not yet learned
 import type { Entity, ItemStack, RecipeDef } from '../../types';
 import { bagOf } from '../../types';
-import { CONTENT, craftAid, enchantPlan, haveFor, meanGrade, misfireChance, qualityWord, rankOdds, recipeAt, takeName, wouldTake } from '../../content';
+import { CONTENT, aName, craftAid, craftName, enchantPlan, haveFor, meanGrade, misfireChance, qualityWord, rankOdds, recipeAt, takeName, teachersOf, wouldTake } from '../../content';
 import { esc } from './pieces';
 
 const tenths = (share: number): string => `${Math.max(share > 0 ? 1 : 0, Math.round(share * 10))} in 10`;
@@ -33,9 +33,9 @@ export function shardsHtml(e: Entity, r: RecipeDef, want: Readonly<Record<string
   const plan = enchantPlan(CONTENT, e, want);
   if (typeof plan === 'string') return '';
   const opts = Array.from({ length: plan.most }, (_, i) => i + 1);
-  const pick = `<label class="dial"><small>shards to bind</small><select data-d="shards">${opts.map((n) => `<option value="${n}"${n === plan.shards ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
+  const pick = `<label class="dial"><small>crystals to bind</small><select data-d="shards">${opts.map((n) => `<option value="${n}"${n === plan.shards ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
   const slip = misfireChance(CONTENT, r, e, plan.strength);
-  return `${pick}<div>Strength ${plan.strength}: about ${tenths(slip)} it slips. A slip bursts the rune in your hands; one shard goes with it and the rest stay whole.</div>`;
+  return `${pick}<div>Strength ${plan.strength}: about ${tenths(slip)} it slips. A slip bursts it in your hands; one crystal goes with it and the rest stay whole.</div>`;
 }
 
 /** A recipe you are on the way to knowing: the parts you have handled or been told of, the rest kept dark, and how to learn it. */
@@ -46,7 +46,10 @@ export function halfHtml(e: Entity, id: string, r: RecipeDef, cart: readonly Ite
   const needs = r.takes
     .map((t) => (told || touched.has(t.item ?? t.tag ?? '') ? `<div>· ${t.count} ${esc(takeName(CONTENT, t))} <small>(you have ${haveFor(CONTENT, e, t, cart)})</small></div>` : '<div class="short">· something you have not handled yet</div>'))
     .join('');
-  const watched = sh?.watched?.[id] ?? 0;
-  const seen = watched > 0 ? `<div>You have watched it being made: ${Math.min(99, Math.floor((100 * watched) / CONTENT.rules.crafting.watch))}% of the way to knowing it.</div>` : '';
-  return `<div class="spellname">${esc(r.name)} <small>(not learned)</small></div>${needs}${seen}<div class="problem">Handle every part to learn it, ask a crafter what goes into it, or watch one at work.</div>`;
+  const watched = sh?.watched?.[r.lore ?? id] ?? 0;
+  const seen = watched > 0 ? `<div>You have watched it being made: ${Math.min(99, Math.floor((100 * watched) / (CONTENT.rules.crafting.watch * (r.level ?? 1))))}% of the way to knowing it.</div>` : '';
+  const who = teachersOf(CONTENT, id).map(aName).join(' or ');
+  const how = r.discover === false ? `No one guesses this from its parts. ${who ? `Take a lesson from ${who}, watch one of them make it, or find` : 'Find'} notes on it in old ruins.` : 'Handle every part to learn it, ask a crafter what goes into it, or watch one at work.';
+  const name = r.lore ? craftName(CONTENT, id) : r.name;
+  return `<div class="spellname">${esc(name.charAt(0).toUpperCase() + name.slice(1))} <small>(not learned)</small></div>${needs}${seen}<div class="problem">${how}</div>`;
 }

@@ -29,11 +29,11 @@ const ARROW = 'gear:arrow:iron:common~77';
     me.actor.weapon = ARROW;
     me.actor.inventory.length = 0;
     addItem(me.actor.inventory, ARROW, 20);
-    addItem(me.actor.inventory, 'rune:rot', 1);
+    addItem(me.actor.inventory, 'nightshade', 1);
     addItem(me.actor.inventory, 'aetherCrystal', 1);
   }
   const plan = enchantPlan(CONTENT, me);
-  check('a rune binds into a whole bunch of arrows at once', typeof plan !== 'string' && plan.bunch === 12 && plan.enchant === 'venom', JSON.stringify(plan));
+  check('a vial of nightshade binds into a whole bunch of arrows at once', typeof plan !== 'string' && plan.bunch === 12 && plan.enchant === 'venom', JSON.stringify(plan));
   check('a bow takes an enchantment too', !!itemDef(CONTENT, 'gear:bow:yew:common:embers~4242')?.weapon?.effects?.length);
   check('arrows are ammo that flies point-first', itemDef(CONTENT, ARROW)?.ammo === 'arrow' && !!itemDef(CONTENT, ARROW)?.flies);
 }

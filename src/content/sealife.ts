@@ -150,7 +150,7 @@ export const SEA_ITEMS: Record<ItemId, ItemDef> = {
     name: 'Cold torch', category: 'weapon', weight: 0.9, value: 45, tint: 0x8ae0d0, look: { form: 'torch', glow: 0x6ad8c8 }, light: { r: 0.42, g: 0.86, b: 0.8, radius: 7, flicker: 0.05, flame: false }, durability: 60, material: 'wood',
     weapon: { ...natural('Cold torch', 5, 'blunt', 1.8, { push: 0.8 }), speed: 0.95 },
   },
-  serpentTooth: { name: 'Serpent tooth', category: 'material', weight: 0.8, value: 55, tint: 0xe6e0cc, look: { form: 'horn' } },
+  serpentTooth: { name: 'Serpent tooth', category: 'material', tags: ['marvel'], weight: 0.8, value: 55, tint: 0xe6e0cc, look: { form: 'tooth' } },
 };
 
 export const SEA_LOOT: Record<string, LootDef> = {

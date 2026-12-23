@@ -201,16 +201,16 @@ check('without fuel it sinks to the ground and rests there, moored against the w
 s.weather.wind = { x: 0, y: 0 };
 s.weather.windTarget = { x: 0, y: 0 };
 
-// The fuel tank drinks a rune shard from the bag.
+// The fuel tank drinks an aether crystal from the bag.
 park(ground + 40);
 if (tank.control) tank.control.v = 0;
 use(tank);
 run(sim, 1);
-check('with no shard the tank stays empty', (tank.control?.v ?? 1) === 0);
-bag().push({ id: 'runeShard', count: 2 });
+check('with no crystal the tank stays empty', (tank.control?.v ?? 1) === 0);
+bag().push({ id: 'aetherCrystal', count: 2 });
 use(tank);
 run(sim, 1);
-check('E at the tank feeds it one shard: five minutes of flight', (tank.control?.v ?? 0) === 300 && countItem(bag(), 'runeShard') === 1);
+check('E at the tank feeds it one crystal: fifteen minutes of flight', (tank.control?.v ?? 0) === 900 && countItem(bag(), 'aetherCrystal') === 1);
 
 // The plank flings a jumper out and up.
 stand(12, 12.5, 4.5);
