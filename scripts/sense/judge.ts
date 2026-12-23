@@ -1,0 +1,176 @@
+// `npm run judge`: every body, prop, item, effect and sound judged from its pixels and samples; lists only failures not in known.txt (`learn` rewrites that). `npm run judge <name..> [key=value..]` gives the numbers of those
+import { CONTENT, spellFor, thingDef } from '../../src/content';
+import { AMBIENT_SOUNDS } from '../../src/audio/ambientSounds';
+import { type Clip, clipsOf, isBody, names } from './clips';
+import { judge, unlike } from './measureArt';
+import { type Heard, judgeSound, measure, unlikeSound } from './measureSound';
+import { type Ask, asksOf, near } from './stage';
+
+declare const process: { argv: string[]; env: Record<string, string | undefined>; cwd(): string; exit(n: number): never };
+declare const Buffer: { from(s: string, e: 'base64'): { buffer: ArrayBuffer; byteOffset: number; length: number } };
+interface Page { goto(u: string): Promise<void>; addScriptTag(o: { path: string }): Promise<void>; evaluate(f: string): Promise<string> }
+interface Browser { newPage(): Promise<Page>; close(): Promise<void> }
+const [modName, cpName, fsName] = ['node:module', 'node:child_process', 'node:fs'];
+const fs = (await import(/* @vite-ignore */ fsName)) as { writeFileSync(p: string, d: string): void; readFileSync(p: string, e: 'utf8'): string };
+const { createRequire } = (await import(/* @vite-ignore */ modName)) as { createRequire(u: string): { (id: string): { chromium: { launch(o: object): Promise<Browser> } }; resolve(id: string, o: { paths: string[] }): string } };
+const { execSync } = (await import(/* @vite-ignore */ cpName)) as { execSync(c: string): { toString(): string } };
+const KNOWN = 'scripts/sense/known.txt';
+
+const events = (process.env.EVENTS ?? '').split(',');
+const words = process.argv.slice(2);
+const learn = words[0] === 'learn';
+const whole = learn || !words.length;
+const things = Object.keys(CONTENT.things);
+const bodies = things.filter(isBody);
+const props = things.filter((id) => !isBody(id) && CONTENT.art[thingDef(CONTENT, id).sprite ?? '']);
+const items = Object.keys(CONTENT.items).filter((id) => !id.startsWith('gear:'));
+/** What each failing thing fails at. */
+const fails = new Map<string, Set<string>>();
+const say = (name: string, bad: readonly string[], numbers: string): void => {
+  for (const b of bad) fails.set(name, (fails.get(name) ?? new Set()).add(b));
+  if (!whole) console.log(`${bad.length ? 'FAIL' : 'ok  '} ${name}: ${bad.length ? `${bad.join('; ')} | ` : ''}${numbers}`);
+};
+
+// --- Pictures ---------------------------------------------------------------------------------------
+const face = (id: string, seed: number): Clip | undefined => {
+  try { return clipsOf({ name: id, opts: { pose: 'idle', seed: String(seed) } }, events)[0]; } catch { return undefined; }
+};
+const faces = new Map<string, Clip | undefined>();
+const artOf = (id: string): string => CONTENT.things[id]?.sprite ?? id;
+/** Another thing no further off than two of its own kind are from each other: they are mistaken for one another. */
+function twin(id: string): string[] {
+  const group = [bodies, items].find((g) => g.includes(id));
+  const own = group && face(id, 3);
+  if (!group || !own) return [];
+  const yard = group === items ? 0.02 : Math.min(0.2, Math.max(0.1, unlike(own, face(id, 8) ?? own)));
+  let best: [string, number] = ['', yard];
+  for (const o of group) {
+    if (o === id || (group === bodies && artOf(o) === artOf(id))) continue;
+    if (!faces.has(o)) faces.set(o, face(o, 3));
+    const f = faces.get(o);
+    const d = f ? unlike(own, f) : 9;
+    if (d < best[1]) best = [o, d];
+  }
+  return best[0] ? [`looks like ${best[0]}`] : [];
+}
+/** Seen from your own eye, done by you or by someone ahead: whichever shows more. */
+const drawsNone = 'draws no particles';
+function picture(a: Ask): void {
+  let clips: Clip[];
+  try { clips = clipsOf(a, events); } catch (e) {
+    if (!whole) console.log(e instanceof Error ? e.message : e);
+    return;
+  }
+  if (events.includes(a.name) && !a.opts.who && judge(clips[0] as Clip).bad.length) {
+    const other = clipsOf({ name: a.name, opts: { ...a.opts, who: 'villager' } }, events);
+    if (judge(other[0] as Clip).bad.length < judge(clips[0] as Clip).bad.length || judge(clips[0] as Clip).bad.includes(drawsNone)) clips = other;
+  }
+  for (const c of clips) {
+    const v = judge(c);
+    say(whole ? a.name : `${a.name} ${c.doing}`.trim(), v.bad, v.numbers);
+  }
+  const t = twin(a.name);
+  if (t.length) say(a.name, t, '');
+  if (CONTENT.things[a.name]?.actor && !isBody(a.name)) say(a.name, ['has no animation'], '');
+}
+
+// --- Sounds -----------------------------------------------------------------------------------------
+const sounds: { label: string; ask: Ask; pair?: boolean }[] = [];
+const event = (name: string, opts: Record<string, string>, label = name): void => { sounds.push({ label: `sound ${label}`, ask: { name, opts } }); };
+const surfaces = [...new Set(Object.values(CONTENT.tiles).filter((t) => t && !t.solid).map((t) => t?.material ?? ''))].filter((m) => CONTENT.materials[m]);
+function soundsOf(a: Ask): void {
+  const { name, opts } = a;
+  const given = Object.entries(opts).map(([k, v]) => ` ${k}=${v}`).join('');
+  if (events.includes(name) || name in AMBIENT_SOUNDS || name === 'world') event(name, opts, name + given);
+  else if (CONTENT.things[name]?.actor) for (const what of opts.what ? [opts.what] : ['hurt', 'death', 'attack']) sounds.push({ label: `voice ${name} ${what}`, ask: { name: 'voice', opts: { ...opts, who: name, what } }, pair: what === 'hurt' && !CONTENT.things[name]?.speech });
+  else if (spellFor(CONTENT, name)) for (const e of ['spellCast', 'spellBurst']) event(e, { ...opts, spell: name }, `${e} ${name}`);
+}
+
+const picked: Ask[] = whole ? [...bodies, ...props, ...items, ...Object.keys(CONTENT.effects).filter((k) => (CONTENT.effects[k]?.count ?? 0) > 1), ...CONTENT.runeOrder.map((r) => (spellFor(CONTENT, r) ? r : `fire+${r}`)), ...events].map((name) => ({ name, opts: {} })) : asksOf(words, [...names(events), ...Object.keys(AMBIENT_SOUNDS)]);
+for (const a of picked) {
+  if (!whole && a.name !== 'world' && !(a.name in AMBIENT_SOUNDS) && !names(events).includes(a.name) && !spellFor(CONTENT, a.name) && !a.name.includes(':')) {
+    console.log(`'${a.name}': ${near(a.name, names(events))}`);
+    continue;
+  }
+  if (!(a.name in AMBIENT_SOUNDS) && a.name !== 'world') picture(a);
+  soundsOf(a);
+}
+if (whole) {
+  for (const name of Object.keys(AMBIENT_SOUNDS)) event(name, {});
+  for (const m of Object.keys(CONTENT.materials)) event('strike', { material: m }, `strike ${m}`);
+  for (const m of surfaces) event('footstep', { surface: m, who: 'villager' }, `footstep ${m}`);
+  for (const s of Object.keys(CONTENT.statuses)) event('statusOn', { status: s }, `statusOn ${s}`);
+}
+
+if (sounds.length) {
+  const req = createRequire(import.meta.url);
+  const b = await req(req.resolve('playwright', { paths: [process.cwd(), execSync('npm root -g').toString().trim()] })).chromium.launch({ channel: 'chromium' });
+  const record = async (p: Page, ask: Ask, secs: number, take = 0): Promise<Heard> => {
+    const raw = Buffer.from(await p.evaluate(`hearIt(${JSON.stringify(ask)}, ${JSON.stringify(events)}, ${secs}, ${take})`), 'base64');
+    const s = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+    const side = (c: number): Float32Array => Float32Array.from({ length: s.length / 2 }, (_, i) => (s[i * 2 + c] as number) / 8192);
+    return measure(side(0), side(1));
+  };
+  const open = async (): Promise<Page> => { const p = await b.newPage(); await p.goto('about:blank'); await p.addScriptTag({ path: process.env.PAGE ?? '' }); return p; };
+  const pages = await Promise.all([open(), open(), open(), open()]);
+  const bed = await record(pages[0] as Page, { name: 'world', opts: {} }, 4);
+  const heard: { h: Heard; again?: Heard; bad: string[]; numbers: string }[] = [];
+  let next = 0;
+  await Promise.all(pages.map(async (p) => {
+    for (let i = next++; i < sounds.length; i = next++) {
+      const s = sounds[i] as (typeof sounds)[number];
+      const secs = Number(s.ask.opts.secs ?? (s.ask.name === 'world' ? 6 : 1.6));
+      const quiet = (h: Heard): boolean => judgeSound(h, bed).bad.includes('makes no sound');
+      const t0 = performance.now();
+      try {
+        let h = await record(p, s.ask, secs);
+        if (quiet(h) && !s.ask.opts.who && events.includes(s.ask.name)) h = await record(p, { ...s.ask, opts: { ...s.ask.opts, who: 'villager' } }, secs);
+        // Some sounds are only played now and then: silent four times over is silent.
+        for (let t = 2; t < 5 && quiet(h) && events.includes(s.ask.name); t++) h = await record(p, s.ask, secs, t);
+        heard[i] = { h, ...(s.pair ? { again: await record(p, s.ask, secs, 1) } : {}), ...judgeSound(h, s.ask.name === 'world' ? null : bed, learn ? 1.3 : 1) };
+      } catch (e) {
+        const why = String(e instanceof Error ? e.message : e).split('\n')[0] ?? '';
+        say(s.label, ['breaks'], why);
+        if (whole) console.log(`${s.label}: ${why}`);
+      }
+      if (process.env.TIMES) console.log(`${(performance.now() - t0).toFixed(0)} ms ${s.label}`);
+    }
+  }));
+  await b.close();
+  sounds.forEach((s, i) => {
+    const a = heard[i];
+    if (!a) return;
+    if (a.again) {
+      const own = unlikeSound(a.h, a.again);
+      let best: [string, number] = ['', own * (learn ? 0.8 : 0.6)];
+      sounds.forEach((o, j) => {
+        const f = heard[j];
+        const d = f?.again && j !== i && !f.bad.includes('makes no sound') && !a.bad.includes('makes no sound') ? unlikeSound(a.h, f.h) : 99;
+        if (d < best[1]) best = [o.label.split(' ')[1] ?? '', d];
+      });
+      if (best[0]) a.bad.push(`sounds like ${best[0]}`);
+    }
+    say(s.label, a.bad, a.numbers);
+  });
+}
+
+if (whole) {
+  const found = [...fails].flatMap(([n, b]) => [...b].map((x) => `${n}: ${x}`)).sort();
+  const listed = fs.readFileSync(KNOWN, 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
+  const fine = listed.filter((l) => l.startsWith('~ ')).map((l) => l.slice(2));
+  if (learn) {
+    const todo = found.filter((f) => !fine.includes(f));
+    fs.writeFileSync(KNOWN, `# What the art and sound judge finds today (npm run judge learn rewrites it). ~ = looked at and right as it is; the rest are worth fixing.\n${[...fine.map((f) => `~ ${f}`), ...todo].join('\n')}\n`);
+    console.log(`${todo.length} to fix, ${fine.length} right as they are: ${KNOWN}`);
+  } else {
+    const known = new Set([...fine, ...listed.filter((l) => !l.startsWith('~ '))]);
+    // Told apart by what fails, not by what it is mistaken for: that may change with any new neighbour.
+    const plain = (f: string): string => f.replace(/(looks|sounds) like .*/, '$1 like another');
+    const old = new Set([...known].map(plain));
+    const fresh = found.filter((f) => !old.has(plain(f)));
+    for (const f of fresh) console.log(`FAIL ${f}`);
+    console.log(`art and sound: ${fresh.length ? `${fresh.length} new failures (fix them, or npm run judge <name> for the numbers)` : 'nothing new fails'}; ${listed.length - fine.length} old ones to fix are in ${KNOWN}`);
+    process.exit(fresh.length ? 1 : 0);
+  }
+}
+process.exit(0);

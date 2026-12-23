@@ -89,7 +89,7 @@ interface Dressed {
 const dresses = new Map<string, DressDef | undefined>();
 
 /** What someone of the land wears: their trade's dress, in the colours of the country they were born to. */
-function folkDress(e: Entity): DressDef | undefined {
+export function folkDress(e: Entity): DressDef | undefined {
   const n = e.npc;
   if (!n) return undefined;
   const role = CONTENT.roles[n.role]?.dress;
