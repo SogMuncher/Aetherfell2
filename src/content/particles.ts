@@ -36,8 +36,11 @@ export const PARTICLES: Record<ParticleKind, ParticleDef> = {
  * more at a run; a landing throws a low ring, more the harder it was. Wet ground throws mud (the debris darkened) instead.
  */
 export const FOOTFALL = {
+  /** Brightness of a fleck's lit and shaded side against its ground. */
+  lit: 1.7,
+  shade: 0.45,
   /** Motes a step at walking pace (times the material's debris amount and kick), up to `run` times that at a sprint (m/s over `walk`). */
-  step: 0.5,
+  step: 1.3,
   walk: 3,
   run: 2.5,
   /** Thrown back against the stride at this share of it, up at 0.3-1 m/s, from within `spread` m of the heel. */

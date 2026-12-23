@@ -86,7 +86,7 @@ export const SHAPES: Record<string, ShapeDef> = {
   postThin: { name: 'thin post', pieces: [{ box: [0.4, 0.4, 0, 0.6, 0.6, 1] }] },
   postCorner: { name: 'corner post', pieces: [{ box: [0, 0, 0, 0.3, 0.3, 1] }] },
   // A door leaf hung at the outer (-y) face of its wall, so all of it swings within its own cell and lies along the jamb when open.
-  panelMid: { name: 'door leaf', pieces: [{ box: [0, 0.02, 0, 1, 0.18, 1] }], swing: 'doorOpen', move: { how: 'turn', secs: 0.5, pins: [[0.1, 0.1, 90]], lands: 'doorDust' } },
+  panelMid: { name: 'door leaf', pieces: [{ box: [0, 0, 0, 1, 0.12, 1] }], swing: 'doorOpen', move: { how: 'turn', secs: 0.5, pins: [[0.06, 0.06, 90]], lands: 'doorDust' } },
   panelThin: { name: 'thin panel', pieces: [{ box: [0, 0, 0, 1, 0.15, 1] }] },
   parapet: { name: 'low wall', pieces: [{ box: [0, 0, 0, 1, 0.3, 0.5] }] },
   // Corner pieces of a low wall and a rail: along the -y and the -x edges at once (a slanted bridge's stepped edge).
@@ -131,7 +131,7 @@ export const SHAPES: Record<string, ShapeDef> = {
   // A quarter round seen from above, round side out toward +x,+y (a round tower's wall, a rounded bow).
   roundCorner: { name: 'round corner', pieces: [{ box: FULL, cuts: [[0.9808, 0.1951, 0, 0.9808], [0.8315, 0.5556, 0, 0.9808], [0.5556, 0.8315, 0, 0.9808], [0.1951, 0.9808, 0, 0.9808]] }] },
   // The same leaf swung in, back along its -x jamb.
-  doorOpen: { name: 'open door', pieces: [{ box: [0.02, 0, 0, 0.18, 1, 1] }], swing: 'panelMid', open: true },
+  doorOpen: { name: 'open door', pieces: [{ box: [0, 0, 0, 0.12, 1, 1] }], swing: 'panelMid', open: true },
   // The rounded slope upside down: solid toward +x and the top, curving away underneath (a hull's bilge, a balloon's belly).
   // A portcullis let down: three iron bars and a crossbar in the middle plane of the cell (bars wide enough for the 8 x 8 height samples to catch).
   portcullis: { name: 'portcullis', pieces: [{ box: [0.06, 0.4, 0, 0.22, 0.6, 1] }, { box: [0.42, 0.4, 0, 0.58, 0.6, 1] }, { box: [0.78, 0.4, 0, 0.94, 0.6, 1] }, { box: [0, 0.4, 0.44, 1, 0.6, 0.56] }], swing: 'portcullisUp', move: { how: 'lift', secs: 1.8, runs: 'rustFall', lands: 'gateThud' } },

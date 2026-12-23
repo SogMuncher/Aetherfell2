@@ -65,6 +65,8 @@ if (raiders && caravan && l && v) {
   look();
   check('a caravan near the traveller walks for real', things(caravan).length === caravan.size && things(caravan).every((e) => e.ai?.trek?.x === edge.x));
   // It carries real goods in its people's bags.
+  // Nothing else to sell: which of its goods it offers first is the dice's.
+  for (const e of things(caravan)) { const bag = bagOf(e); bag.splice(0, bag.length, ...bag.filter((i) => i.id === CONTENT.rules.currency)); }
   caravan.cargo = [{ id: 'plank', count: 6 }];
   handOut(caravan, things(caravan));
   const coinOf = (): number => things(caravan).reduce((n, e) => n + countItem(bagOf(e), CONTENT.rules.currency), 0);

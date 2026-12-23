@@ -37,7 +37,8 @@ export function footfall(out: { spawn(p: KindMote): void }, e: Extract<SimEvent,
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
     const r = Math.random() * F.spread;
-    const l = (0.85 + Math.random() * 0.3) * dim;
+    // Torn from the very ground it lies on: only its lit and shaded sides tell it from there.
+    const l = (Math.random() < 0.6 ? F.lit : F.shade) * (0.9 + Math.random() * 0.2) * dim;
     let mx: number;
     let my: number;
     if (landing) {
@@ -51,7 +52,7 @@ export function footfall(out: { spawn(p: KindMote): void }, e: Extract<SimEvent,
     }
     out.spawn({
       kind, x: b.pos.x + Math.cos(a) * r, y: b.pos.y + Math.sin(a) * r, z, vx: mx, vy: my, vz: F.up[0] + Math.random() * (F.up[1] - F.up[0]) * (landing ? 0.7 : 1),
-      life: 0.6 + Math.random() * 0.5, size: deb.size, r: ((deb.colour >> 16) & 255) * l, g: ((deb.colour >> 8) & 255) * l, b: (deb.colour & 255) * l, glow: false,
+      life: 0.6 + Math.random() * 0.5, size: deb.size * (landing ? 1.4 : 1.25) * (0.8 + Math.random() * 0.5), r: Math.min(255, ((deb.colour >> 16) & 255) * l), g: Math.min(255, ((deb.colour >> 8) & 255) * l), b: Math.min(255, (deb.colour & 255) * l), glow: false,
     });
   }
 }

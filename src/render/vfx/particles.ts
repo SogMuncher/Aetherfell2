@@ -80,7 +80,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
 
   /** A burst from content/effects.ts, with the count, speed and size scaled for this moment. */
   play(d: BurstDef, x: number, y: number, z: number, countMul = 1, speedMul = 1, sizeMul = 1): void {
-    const n = Math.max(1, Math.round(d.count * countMul * (0.75 + Math.random() * 0.5)));
+    const n = countMul >= 1 ? Math.max(1, Math.round(d.count * countMul * (0.75 + Math.random() * 0.5))) : Math.round(d.count * countMul);
     const speed = d.speed * speedMul * (0.85 + Math.random() * 0.3);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -212,7 +212,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         }
         break;
       case 'froze':
-        if (Math.random() < 0.35) this.play(fx('frostCreep'), e.x + 0.5, e.y + 0.5, e.z !== undefined && e.z !== GROUND_Z ? e.z + 0.5 : 0.1);
+        this.play(fx('frostCreep'), e.x + 0.5, e.y + 0.5, e.z !== undefined && e.z !== GROUND_Z ? e.z + 0.5 : (this.tiles?.ground(e.x + 0.5, e.y + 0.5) ?? 0) + 0.1);
         break;
       case 'drip': {
         const d = fx('wetDrip');
@@ -232,7 +232,7 @@ export class Particles implements FireSink, MoteSink, SpellSink {
         this.play(fx('impact'), e.x, e.y, e.z, 1 + e.strength * 3);
         break;
       case 'death':
-        this.play(fx('death'), e.x, e.y, 0.5);
+        this.play(fx('death'), e.x, e.y, (state.entities.get(e.entity)?.z ?? this.tiles?.ground(e.x, e.y) ?? 0) + 0.5);
         break;
       case 'consumed': {
         const it = itemDef(CONTENT, e.item);
