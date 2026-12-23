@@ -62,7 +62,7 @@ export function drawCrowd(ctx: SimContext, place: number, s: Stage, reach: numbe
   for (const e of ctx.query.near(s.x, s.y, reach)) {
     const ai = e.ai;
     if (!ai || e.dead || e.npc?.locationId !== place) continue;
-    if (ai.tend?.job === 'watch') {
+    if (ai.tend?.job === 'watch' && !ai.tend.words) {
       Object.assign(ai.tend, { until, gx: s.x, gy: s.y });
       held.push({ x: ai.tend.x, y: ai.tend.y });
       n++;

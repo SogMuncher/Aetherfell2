@@ -15,6 +15,7 @@ import { boardWith } from './crewing';
 import { track } from './tracking';
 import { arrest } from './watch';
 import { tend } from './tending';
+import { play } from './playing';
 import { chores } from './chores';
 import { bearLight } from './lightBearing';
 import { sleep, sleepOn } from './sleeping';
@@ -175,6 +176,8 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     if (friend) s.me.angle = Math.atan2(friend.e.pos.y - s.me.pos.y, friend.e.pos.x - s.me.pos.x);
     return go(s, 'idle', null);
   },
+
+  play: (s, b) => play(s, b),
 
   graze(s, b) {
     if (busy(s, 'wander', 'wander') || !s.ctx.rng.chance(b.chance)) return false;

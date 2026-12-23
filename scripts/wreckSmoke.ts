@@ -10,7 +10,15 @@ import { addItem, bagOf, countItem } from '../src/types';
 const { sim, me } = world();
 const s = sim.state;
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
-const run = (sec: number): SimEvent[] => step(sim, Math.round(sec / ctx.dt));
+// Wild beasts are kept off: one that charges you breaks off your work.
+const run = (sec: number): SimEvent[] => {
+  const out: SimEvent[] = [];
+  for (let t = Math.round(sec / ctx.dt); t > 0; t -= 20) {
+    for (const o of ctx.query.near(me.pos.x, me.pos.y, 40)) if (o.ai && !o.npc && !o.crew && o !== me) s.entities.delete(o.id);
+    out.push(...step(sim, Math.min(20, t)));
+  }
+  return out;
+};
 const stand = (x: number, y: number): void => {
   me.pos.x = x;
   me.pos.y = y;

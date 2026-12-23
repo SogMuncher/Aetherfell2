@@ -57,9 +57,9 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
     ...person({
       name: 'child',
       faction: 'village',
-      mind: { style: STYLES.folk, reserve: [0, 0.1], likes: { panic: 10, fleeFire: 9, sate: 7, chores: 6.5, follow: 6, avoid: 5.5, routine: 2, wander: 1.5 } },
+      mind: { style: STYLES.folk, reserve: [0, 0.1], likes: { panic: 10, fleeFire: 9, sate: 7, chores: 6.5, follow: 6, avoid: 5.5, play: 5, routine: 2, wander: 1.5 } },
       talk: true,
-      sprite: 'villager',
+      sprite: 'child',
       speech: { voice: CHILD_VOICE, barks: 'child' },
     }),
     body: { radius: 0.22, height: 1.1, mass: 28, solid: true },

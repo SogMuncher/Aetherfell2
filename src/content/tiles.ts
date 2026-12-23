@@ -26,6 +26,8 @@ export interface TileEntry {
   freezesInto?: string;
   meltsInto?: string;
   slide?: number;
+  /** Water can be drawn from it. */
+  draws?: boolean;
   far?: RGB;
   crown?: number;
   leaf?: number;
@@ -97,7 +99,7 @@ const BASE: Record<string, TileEntry> = {
   oreOutcrop: { durability: 220, breaksInto: 'gravel', yield: { loot: 'yield.ore', tool: 'quarry', skill: 'labour' }, name: 'ore-stained outcrop', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'oreOutcrop', height: 1.4 },
   haystack: { durability: 18, breaksInto: 'grass', name: 'haystack', floor: 'grass', material: 'grass', shape: 'billboard', solid: true, sprite: 'haystack', height: 2, flammability: 0.9, fuel: 140 },
   woodpile: { durability: 45, breaksInto: 'grass', name: 'woodpile', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'woodpile', height: 1, flammability: 0.35, fuel: 255 },
-  well: { name: 'well', floor: 'flagstone', material: 'stone', shape: 'billboard', solid: true, sprite: 'well', height: 2.4 },
+  well: { name: 'well', floor: 'flagstone', material: 'stone', shape: 'billboard', solid: true, sprite: 'well', height: 2.4, draws: true },
   rubble: { durability: 30, breaksInto: 'flagstone', name: 'rubble', floor: 'flagstone', material: 'stone', shape: 'billboard', solid: true, sprite: 'rubble', height: 0.6 },
 
   // Building parts (houses, walls, windows and posts for tile-based structures).
@@ -199,6 +201,7 @@ function build(): { byCode: Record<TileKind, TileInfo>; ids: Record<string, Tile
       ...(e.freezesInto !== undefined ? { freezesInto: ref(e.freezesInto) } : {}),
       ...(e.meltsInto !== undefined ? { meltsInto: ref(e.meltsInto) } : {}),
       ...(e.slide !== undefined ? { slide: e.slide } : {}),
+      ...(e.draws ? { draws: true } : {}),
       ...(e.far ? { far: e.far } : {}),
       ...(e.crown !== undefined ? { crown: e.crown } : {}),
       ...(e.leaf !== undefined ? { leaf: e.leaf } : {}),

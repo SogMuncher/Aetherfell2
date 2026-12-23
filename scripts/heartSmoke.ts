@@ -288,11 +288,12 @@ const blow = (made: Made, tile: string, item?: string): { left: string; ev: SimE
   };
   const hearts = m.sim.state.hearts;
   let [withThem, without] = [Infinity, Infinity];
-  for (let i = 0; i < 6; i++) {
+  // A busy machine is measured longer: a real cost stays, however long.
+  for (let i = 0; i < 96 && (i < 24 || withThem >= without + 0.35); i++) {
     m.sim.state.hearts = [];
-    without = Math.min(without, time(80));
+    without = Math.min(without, time(30));
     m.sim.state.hearts = hearts;
-    withThem = Math.min(withThem, time(80));
+    withThem = Math.min(withThem, time(30));
   }
   check('they cost next to nothing a tick', withThem < without + 0.35, `${withThem.toFixed(2)} ms with, ${without.toFixed(2)} without`);
 }

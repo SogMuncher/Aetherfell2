@@ -151,7 +151,12 @@ export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def'>, po
     let own = about(mul(yawM(turn[1] * jt.side + tw), mul(tiltM(swing + turn[0]), rollM(turn[2] * jt.side + flap))), jt.pivot);
     const lift = (base === 'walk' ? (p.stride?.lift ?? 0) * Math.max(0, Math.cos((t + jt.phase) * Math.PI * 2)) : 0) + (p.breath ?? 0) * breath;
     if (lift) own = compose({ a: IDENT, b: [0, lift, 0] }, own);
-    const x = jt.parent >= 0 && depth < 16 ? compose(place(jt.parent, depth + 1), own) : own;
+    const held = jt.parent >= 0 && depth < 16 ? place(jt.parent, depth + 1) : undefined;
+    let x = held ? compose(held, own) : own;
+    if (held && p.plumb) {
+      const at = apply(held.a, jt.pivot[0], jt.pivot[1], jt.pivot[2]);
+      x = { a: IDENT, b: [at[0] + held.b[0] - jt.pivot[0], at[1] + held.b[1] - jt.pivot[1], at[2] + held.b[2] - jt.pivot[2]] };
+    }
     placed[j] = x;
     return x;
   };

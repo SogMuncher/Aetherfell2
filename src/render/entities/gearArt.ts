@@ -66,9 +66,10 @@ function heldCard(h: ArtPart, id: string): ArtPart | null {
   if (!h.at) return null;
   const hold = CONTENT.gear.hand.hold;
   // A ball round the grip as big as the item reaches, so the picture's canvas has room for it.
+  const hangs = itemDef(CONTENT, id)?.look?.hangs;
   const r = itemWorldSize(itemDef(CONTENT, id)) * hold.length * Math.max(hold.grip, 1 - hold.grip);
   const parent = h.parent ?? h.id;
-  return { shape: 'ball', at: h.at, size: [r, r, r], color: '#000000', tilt: hold.tilt, card: id, act: 'grip', wear: HAND_SLOT, ...(parent ? { parent } : {}) };
+  return { shape: 'ball', at: h.at, size: [r, r, r], color: '#000000', tilt: hangs ? 0 : hold.tilt, ...(hangs ? { plumb: true } : {}), card: id, act: 'grip', wear: HAND_SLOT, ...(parent ? { parent } : {}) };
 }
 
 /** How a worn piece looks wherever it is drawn (on a body, on your own arm in first person): colours by slot, texture, and the parts its features lay over its shell. */

@@ -180,6 +180,9 @@ export const TALK: TalkDef = {
     sow: ['There. It will come up again.', 'Seed in, and pray for rain.', 'Burnt or not, the ground still gives.'],
     perform: ['Gather round, good people!', 'A song for the house!', 'Another! You know this one!', 'A coin for the players, if it pleased you!', 'Clap along now!'],
     cheer: ['Bravo!', 'Again, again!', 'Ha! I know this one.', 'Now that is music.', 'Play the one about the miller!'],
+    mourn: ['Sleep easy now.', 'You were good to us.', 'The house will be quiet.', 'Go gently. We will mind what you left.', 'I had more to say to you.'],
+    came: { mourn: ['You came and stood with us. That is not forgotten.', 'Thank you for being here, traveller.'], wedding: ['A traveller at the wedding! That is luck, that is.', 'Come in, come in, stand with us!'] },
+    wedding: ['Long years to you both!', 'About time, you two!', 'Health and a full larder!', 'Look at them! Look at them!', 'May the roof never leak!'],
   },
   law: {
     cry: { childKilled: ['The child! They have killed the child!', 'Monster! Guards! Guards!'], childHurt: ['Get away from that child!', 'Hands off the little one! Guards!', 'You would hit a child? Guards!'], pilfered: ['Thief! Guards!', 'Hey! Put that back!', 'Stop, thief!'], smashed: ['Hey! Stop breaking that!', 'Vandal! Guards!', 'Leave that be!'], burned: ['Fire! They set it on purpose! Guards!', 'Arsonist! Stop them!', 'Fire! Fire! Guards!'], trespass: ['Get out of my bed!', 'What are you doing in our house? Out!', 'That is not your bed! Guards!'], killed: ['Murder! Murder! Guards!', 'Help! They have killed someone!', 'Guards! Guards!'] },

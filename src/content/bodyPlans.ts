@@ -120,7 +120,7 @@ export function twoLegs(height = 1.75): ArtPart[] {
     { parent: 'torso', shape: 'box', at: p(0, 0.99, 0), size: p(0.101, 0.024, 0.152), color: 'belt', surface: 'skin' },
     { parent: 'torso', shape: 'box', at: p(0.1, 0.99, 0), size: p(0.006, 0.02, 0.022), color: '#b8a058', surface: 'metal' },
     { parent: 'torso', shape: 'box', at: p(0.095, 1.38, 0), size: p(0.02, 0.06, 0.05), color: 'skin', surface: 'skin' },
-    { parent: 'torso', shape: 'box', at: p(0, 0.6, 0), size: p(0.12, 0.38, 0.18), color: 'tunic', surface: 'cloth', feature: 'robe' },
+    { parent: 'torso', shape: 'box', at: p(0, 0.6, 0), size: p(0.12, 0.38, 0.18), pivot: p(0, 0.98, 0), color: 'tunic', surface: 'cloth', feature: 'robe', plumb: true },
     { parent: 'torso', shape: 'box', at: p(0.112, 0.86, 0), size: p(0.01, 0.3, 0.12), color: 'apron', surface: 'skin', feature: 'apron' },
     { parent: 'torso', shape: 'box', at: p(-0.13, 1.0, 0), size: p(0.018, 0.4, 0.18), pivot: p(-0.115, 1.42, 0), color: 'cape', surface: 'cloth', feature: 'cape', stride: { swing: 7, phase: 0.25 }, idle: 2, flow: { drag: 9, flutter: 2.5, most: 70 } },
     // A guild's sash from the shoulder; an old hurt's wrapping, one body part each.
@@ -133,6 +133,9 @@ export function twoLegs(height = 1.75): ArtPart[] {
     // Arms: the right one (negative side) strikes and throws.
     ...arm(1, 'armL', 'foreL', 'off', 'offFore', 0.5),
     ...arm(-1, 'armR', 'foreR', 'arm', 'fore', 0),
+    // A walking stick in the left hand, its foot on the ground.
+    { id: 'stick', parent: 'foreL', shape: 'drum', at: p(0.03, 0.46, 0.236), size: p(0.016, 0.46, 0.016), pivot: p(0.01, 0.875, 0.236), color: '#5a4028', surface: 'wood', feature: 'stick', plumb: true },
+    { parent: 'stick', shape: 'ball', at: p(0.03, 0.93, 0.236), size: p(0.028, 0.024, 0.024), color: '#6e5234', surface: 'wood', feature: 'stick' },
     // Head: neck, skull, jaw, nose, brows, ears, hair; beard and hat by feature.
     { parent: 'torso', shape: 'drum', at: p(0, 1.5, 0), size: p(0.048, 0.045, 0.048), color: 'skin', surface: 'skin' },
     { id: 'head', parent: 'torso', shape: 'ball', at: p(0, 1.635, 0), size: p(0.103, 0.118, 0.092), pivot: p(0, 1.52, 0), color: 'skin', surface: 'skin', act: 'head', wear: 'head' },
@@ -147,6 +150,26 @@ export function twoLegs(height = 1.75): ArtPart[] {
     { parent: 'head', shape: 'drum', at: p(0, 1.72, 0), size: p(0.17, 0.012, 0.17), color: 'hat', surface: 'cloth', feature: 'hat' },
     { parent: 'head', shape: 'cone', at: p(0, 1.72, 0), size: p(0.1, 0.15, 0.1), color: 'hat', surface: 'cloth', feature: 'hat' },
   ];
+}
+
+/** A small one's build from a grown body's parts: the head large on it, the trunk short and slight, the legs short. */
+export function young(parts: readonly ArtPart[], height = 1.75): ArtPart[] {
+  const k = height / 1.75;
+  const [hip, neck] = [0.92 * k, 1.52 * k];
+  const LEG = 0.86;
+  const TRUNK = 0.9;
+  const HEAD = 1.34;
+  const top = hip * LEG + (neck - hip) * TRUNK;
+  const under = new Set<string>(['head']);
+  for (const p of parts) if (p.parent && under.has(p.parent) && p.id) under.add(p.id);
+  const up = (u: number): number => (u <= hip ? u * LEG : hip * LEG + (u - hip) * TRUNK);
+  const at = (v: Vec3, h: boolean): Vec3 => (h ? [v[0] * HEAD, top + (v[1] - neck) * HEAD, v[2] * HEAD] : [v[0] * 0.95, up(v[1]), v[2] * 0.92]);
+  return parts.map((p): ArtPart => {
+    const h = p.id === 'head' || (!!p.parent && under.has(p.parent));
+    const s = h ? [HEAD, HEAD, HEAD] : [0.95, LEG * 1.02, 0.92];
+    const size = p.size.map((v, i) => (typeof v === 'number' ? v * (s[i] ?? 1) : [v[0] * (s[i] ?? 1), v[1] * (s[i] ?? 1)])) as unknown as ArtPart['size'];
+    return { ...p, size, ...(p.at ? { at: at(p.at, h) } : {}), ...(p.pivot ? { pivot: at(p.pivot, h) } : {}) };
+  });
 }
 
 /** A squat hopper: round body, wide head that snaps, bulging eyes, big folded hind legs, small forelegs. */

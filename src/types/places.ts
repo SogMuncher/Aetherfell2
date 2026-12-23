@@ -257,7 +257,12 @@ export interface LawRules {
 export interface AfterRules {
   every: number;
   answer: number;
-  douse: { near: number; reach: number; crew: number; soak: number };
+  /** Metres nearer someone counts who has the tool for a job. */
+  apt: number;
+  /** `draw`: how far off water is fetched from; `fill`, `fling`: seconds a bucket takes to fill, and to swing before the water leaves it. */
+  douse: { near: number; reach: number; crew: number; soak: number; draw: number; fill: number; fling: number };
+  /** Who gathers at a grave and round a wedding, for how many seconds, and how much a traveller standing with them is liked for it. */
+  rites: { mourners: number; mourn: number; guests: number; wed: number; warms: number };
   look: { near: number; ticks: number };
   /** The alarm bell in a raid: `strokes`, or `hour` of them at daybreak, `every` ticks apart; the watch within `call` m turns out. */
   ring: { strokes: number; hour: number; every: number; call: number };

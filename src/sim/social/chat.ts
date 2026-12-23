@@ -40,7 +40,7 @@ export function chatStep(ctx: SimContext): void {
 }
 
 function free(ctx: SimContext, e: Entity): boolean {
-  return !!e.ai && !e.ai.chat && e.ai.target === null && talks(ctx, e) && !isYoung(e) && (ctx.content.talk.together.while.includes(e.ai.doing ?? '') || (e.ai.doing === 'follow' && !isFollower(ctx.content, e))) && ctx.content.talk.together.modes.includes(e.ai.mode);
+  return !!e.ai && !e.ai.chat && !e.ai.tend && e.ai.target === null && talks(ctx, e) && !isYoung(e) && (ctx.content.talk.together.while.includes(e.ai.doing ?? '') || (e.ai.doing === 'follow' && !isFollower(ctx.content, e))) && ctx.content.talk.together.modes.includes(e.ai.mode);
 }
 
 /** Plans distinct topics (weighted, by the leader's dice); each turn's asker fills in its own details when it comes. */
@@ -72,7 +72,7 @@ function step(ctx: SimContext, e: Entity, ch: Chat, busy: Set<number>): void {
   const C = content.talk.together;
   const o = state.entities.get(ch.with);
   const apart = o ? Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) : Infinity;
-  if (!o || o.dead || e.dead || apart > C.reach + 2 || busy.has(e.id) || busy.has(o.id) || e.ai?.target !== null || o.ai?.target !== null || o.ai?.chat?.with !== e.id) return end(e, o);
+  if (!o || o.dead || e.dead || apart > C.reach + 2 || busy.has(e.id) || busy.has(o.id) || e.ai?.target !== null || o.ai?.target !== null || o.ai?.chat?.with !== e.id || e.ai.tend || o.ai.tend) return end(e, o);
   for (const [a, b] of [[e, o], [o, e]] as const) {
     if (!a.ai) continue;
     a.ai.mode = 'idle';

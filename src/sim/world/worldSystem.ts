@@ -47,6 +47,8 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
     return spot?.cx === loc.pos.x && spot.cy === loc.pos.y;
   };
   const talk = portTalk();
+  /** A city's plan is in hand for `survey`: it goes on every step till that is done. */
+  let surveying = false;
   let placedCount = 0;
   let realmSeen = '';
   /** Where each player stood last step, so ground loads where they are heading (walking, gliding or aboard a ship alike). */
@@ -137,7 +139,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
 
     const lead = players[state.tick % Math.max(1, players.length)];
     if (landed && lead) talk(state, lead.pos, probe, 1);
-    if (landed && state.tick % SURVEY === 0) survey(state);
+    if (landed && !worked && (surveying || state.tick % SURVEY === 0)) worked = surveying = survey(state);
     if ((landed || below) && !worked && state.tick % WARM_EVERY === 0) warmCities(state.seed, players, ctx.content.rules.sites.warm, probe, (k) => ctx.content.sites[k]?.layout.shape === 'city');
 
     for (const loc of state.locations) {

@@ -285,6 +285,9 @@
   head travels with the news). A guard you owe always hears you out. The party's `standing` in a town feeds `regard`
   (`talk.charm.name`): warmer or colder talk and dearer or cheaper trade. A town below `rules.places.keepIn` safety keeps
   indoors by day (its folk use the rain routine). No world-wide penalty for player kills of folk. Checks: `lawSmoke`, `tradeSmoke`, `townSmoke`.
+- Deeds seen (`Actor.act`, `sim/acting.ts`, check `actSmoke`; pictures: `scripts/deedShot.ts`): `act(state, e, stance, secs)` puts any body in a posture row (`content/posturesDeeds.ts`) where it stands;
+  its `beat` gives the sound, cry and motes in step (`content/beats.ts`, `audio/beatSounds.ts`, `render/vfx/beatMotes.ts`). New work by hand = a row and one `act` call. Stores are opened through `openStore` (`sim/ai/storeHands.ts`).
+  Fires: folk with a `bucket` fill it at a tile that `draws` or open water within `douse.draw` m and fling it (`sim/ai/bucketLine.ts`); `ItemDef.pours` does the same for a traveller's swing. `sim/gathering.ts` calls mourners to a grave and guests to a wedding.
 - Bells (`rings` on a thing, `sim/bells.ts`, `sim/places/bells.ts`, `rules.after.ring`): one stands in the open of every
   living settlement (a great one in bell towers). A band at the edge sends someone to ring it: the watch turns out, sleepers
   of other sides wake, raiders hear it too. E rings it; rung for nothing, folk come to see why. A few strokes at daybreak.

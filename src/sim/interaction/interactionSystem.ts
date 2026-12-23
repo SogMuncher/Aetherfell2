@@ -6,6 +6,7 @@ import { SURFACES } from '../../content/surfaces';
 import { settleFilms } from './films';
 import { usePortal, walkWays } from './portal';
 import { openWater, splash } from '../splash';
+import { act } from '../acting';
 import { lieDown } from '../rest';
 
 const HEAT: readonly Effect[] = [{ type: 'heat', amount: 1 }];
@@ -266,6 +267,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
         ctx.emit({ type: 'unlocked', entity: t.id, x: t.pos.x, y: t.pos.y });
       }
       t.container.opened = true;
+      if (pl) act(state, pl, 'reach', 1.2);
       ctx.emit({ type: 'containerOpened', entity: t.id, x: t.pos.x, y: t.pos.y });
       ctx.dropItems(t.pos.x, t.pos.y, t.z + 0.6, rollLoot(content, cdef.loot, rng, t.deep), t.site);
       continue;

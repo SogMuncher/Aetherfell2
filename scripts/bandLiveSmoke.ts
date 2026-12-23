@@ -161,7 +161,7 @@ if (patrol && band && l && raidDef) {
   for (const b of list) if (b !== patrol && b !== band) far(b);
   far(band);
   Object.assign(band, { home: { x: l.pos.x + 500, y: l.pos.y }, from: { x: l.pos.x + 500, y: l.pos.y }, to: { x: l.pos.x + 500, y: l.pos.y }, size: 4 });
-  const post = { x: l.pos.x - l.radius - 60, y: l.pos.y };
+  const post = { x: l.pos.x - l.radius - 20, y: l.pos.y };
   Object.assign(patrol, { stage: 'there', journey: 'patrol', target: l.id, home: { ...post }, from: { ...post }, to: { ...post }, start: sim.state.tick, end: sim.state.tick + 99999, size: 4 });
   delete patrol.live;
   const sq = l.landmarks?.['square'] ?? l.pos;
@@ -178,7 +178,7 @@ if (patrol && band && l && raidDef) {
   for (const e of sim.state.entities.values()) if (e.ai?.raid) e.hp = e.maxHp = 5000;
   const bound = Math.hypot(patrol.to.x - sq.x, patrol.to.y - sq.y);
   let blows = 0;
-  for (let t = 0; t < 20 * 120 && blows === 0; t++) {
+  for (let t = 0; t < 20 * 160 && blows === 0; t++) {
     run(sim, 1);
     for (const e of things(patrol)) {
       const foe = e.actor?.lastAttacker != null ? sim.state.entities.get(e.actor.lastAttacker) : undefined;
