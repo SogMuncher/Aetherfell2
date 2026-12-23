@@ -14,3 +14,11 @@
 - Merging: on a green PR press "Enable auto-merge" (squash); it merges itself when `check` passes.
 - One-time repo settings (Sock): Settings -> Actions -> allow actions; Settings -> General -> allow auto-merge;
   Settings -> Rules -> require status check `check` on main.
+- Art and sound judge (`scripts/sense/`, in the `boot` job, about a minute, no Claude): `npm run judge` measures every body, prop, item,
+  effect, event, voice, ambient sound and spell from its pixels and samples through the game's own code. It prints only failures not in `scripts/sense/known.txt`:
+  blends into its ground, hardly moves, frames repeat, a piece floats free, cut off, looks/sounds like another, too small/faint/short,
+  no sound, no effect, no animation, drowned by the world, clicks, bare beep, starts late, hits the limiter.
+  - `npm run judge wolf` or `npm run judge strike material=metal footstep surface=snow` gives the numbers of just those (options: `scripts/sense/stage.ts`). Measure before and after a change.
+  - Lines in `known.txt` are the to-do list; `~` marks one looked at and right as it is. Fixed some: `npm run judge learn` rewrites it. Never `learn` a new failure away: fix it, or add its `~` line with a reason in the PR.
+  - The pass marks (`MARKS`, `SOUND_MARKS`) are proved by `judgeSmoke`: good pieces pass, spoiled copies fail.
+  - Not measured: the lighting, water and cells the GPU draws, music, and crumbling bodies.

@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - run: npm i -g playwright && playwright install --with-deps --no-shell chromium
       - run: npm run check:boot
+      # art and sound measured from their pixels and samples: anything new that fails, fails the PR
+      - run: npm run judge
   # the one required check: a skipped or failed job above must not count as passing
   check:
     if: always()
