@@ -17,13 +17,16 @@ function foeNear(ctx: SimContext, e: Entity): Entity | null {
   return null;
 }
 
+/** A step (dx, dy, dz) turned by `a` about the upright. */
+const turnedTo = (x: number, y: number, z: number, a: number): { x: number; y: number; z: number } => ({ x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a), z });
+
 /** Lying down, whoever it is: where they stood is kept, to get up there again. */
 export function layDown(ctx: SimContext, e: Entity, bed: number | null): Lying {
   e.vel.x = 0;
   e.vel.y = 0;
   const b = bed !== null ? ctx.state.entities.get(bed) : undefined;
   if (b && e.ai) e.angle = b.angle;
-  return { bed, since: ctx.state.tick, hour: ctx.state.tick + hourTicks(ctx), ...(b ? { off: { x: e.pos.x, y: e.pos.y }, ...(sleepersIn(ctx, b).some((o) => !lyingOf(o)?.over) ? { over: true as const } : {}) } : {}) };
+  return { bed, since: ctx.state.tick, hour: ctx.state.tick + hourTicks(ctx), ...(b ? { off: turnedTo(e.pos.x - b.pos.x, e.pos.y - b.pos.y, e.z - b.z, -b.angle), ...(sleepersIn(ctx, b).some((o) => !lyingOf(o)?.over) ? { over: true as const } : {}) } : {}) };
 }
 
 /** What anybody lies in or on now, player or not. */
@@ -46,9 +49,13 @@ export function restHour(ctx: SimContext, e: Entity, l: Pick<Lying, 'bed' | 'hou
 /** Out of bed: back on their feet where they stood before. */
 function stepOff(ctx: SimContext, e: Entity, l: Pick<Lying, 'bed' | 'off'>): void {
   if (l.bed === null || !l.off) return;
-  e.pos.x = l.off.x;
-  e.pos.y = l.off.y;
-  e.z = ctx.state.volume.standAt(e.pos.x, e.pos.y, ctx.tiles.ground(e.pos.x, e.pos.y), thingDef(ctx.content, e.def).body.height);
+  const bed = ctx.state.entities.get(l.bed);
+  if (bed) {
+    const at = turnedTo(l.off.x, l.off.y, l.off.z, bed.angle);
+    e.pos.x = bed.pos.x + at.x;
+    e.pos.y = bed.pos.y + at.y;
+    e.z = bed.z + at.z;
+  } else e.z = ctx.state.volume.standAt(e.pos.x, e.pos.y, ctx.tiles.ground(e.pos.x, e.pos.y), thingDef(ctx.content, e.def).body.height);
 }
 
 /** Someone who is not a traveller gets up. */

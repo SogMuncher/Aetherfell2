@@ -6,7 +6,8 @@ import { getAway, stow } from '../rivalKeep';
 import { giveSteeds, keeperOf, mounted } from '../steeds';
 import { drawCrowd, hears, spotsRound, stageOf } from '../stage';
 import { addItem, bagOf } from '../../types';
-import { dayPart, thingDef } from '../../content';
+import { dayPart, isCreature, thingDef } from '../../content';
+import { boundFor } from '../bound';
 
 /** At its camp (a journey that stays home, or makes camp where it stops): its camp's things are set out round its middle. */
 function atCamp(ctx: SimContext, b: Group): boolean {
@@ -226,20 +227,42 @@ function show(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): v
   b.crowd = Math.max(b.crowd ?? 0, n);
 }
 
-/** A warding band (a patrol) goes after the nearest raider about within its `wards` of it: it walks to them till it sees them, and its brains fight it out. False when none is about. */
+/** How far off (m) one on the run is headed off where they are bound rather than run after. */
+const HEAD_OFF = 12;
+
+/**
+ * A warding band (a patrol) goes after the raiders about within its `wards` of it: at a run, each of its people for one of
+ * their own while there are enough to go round, and at where that raider is bound, not where they were. Near enough to see
+ * them, its brains fight it out. False when none is about.
+ */
 function ward(ctx: SimContext, b: Group, hands: readonly Entity[], mid: Vec2): boolean {
   const w = ctx.content.journeys[b.journey]?.wards;
   if (!w) return false;
-  let foe: Entity | undefined;
-  let fd = Infinity;
-  for (const e of ctx.query.near(mid.x, mid.y, w)) {
-    if (!e.ai?.raid || e.dead || e.ai.band === b.id) continue;
-    const d = Math.hypot(e.pos.x - mid.x, e.pos.y - mid.y);
-    if (d < fd) [foe, fd] = [e, d];
+  const foes = ctx.query.near(mid.x, mid.y, w).filter((e) => !!e.ai?.raid && !e.dead && e.ai.band !== b.id);
+  const free = hands.filter((e) => e.ai && !e.ai.raid);
+  if (!foes.length) {
+    for (const e of hands) if (e.ai) delete e.ai.haste;
+    return false;
   }
-  if (!foe) return false;
-  for (const e of hands) if (e.ai && !e.ai.raid) e.ai.trek = { x: foe.pos.x, y: foe.pos.y };
+  const left = new Set(foes);
+  for (const e of free) {
+    const d = (o: Entity): number => Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y);
+    const foe = (left.size ? [...left] : foes).reduce((a, o) => (d(o) < d(a) ? o : a));
+    left.delete(foe);
+    if (e.ai) [e.ai.trek, e.ai.haste] = [headOff(ctx, e, foe, d(foe)), true];
+  }
   return true;
+}
+
+/** Where to run to meet someone: right at them close by; farther off, ahead of them on the way to where they are bound, by as far as they get meanwhile. */
+function headOff(ctx: SimContext, e: Entity, foe: Entity, d: number): Vec2 {
+  const at = { x: foe.pos.x, y: foe.pos.y };
+  const to = d > HEAD_OFF && isCreature(foe) && Math.hypot(foe.vel.x, foe.vel.y) > 0.5 ? boundFor(ctx, foe) : undefined;
+  const far = to ? Math.hypot(to.x - at.x, to.y - at.y) : 0;
+  if (!to || far < 1) return at;
+  const pace = Math.max(1, thingDef(ctx.content, e.def).actor?.speed ?? 3);
+  const lead = Math.min(1, (Math.hypot(foe.vel.x, foe.vel.y) * d) / pace / far);
+  return { x: at.x + (to.x - at.x) * lead, y: at.y + (to.y - at.y) * lead };
 }
 
 /** Come to the end of its leg with a traveller by: there for its stay (a raid is the raid system's: it is bound there), at its camp or where it stands. */

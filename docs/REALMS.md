@@ -131,7 +131,7 @@
 - Ship crews are data: `content/crews.ts` (`CREWS`: who, which ship, posts, where they sleep; `CREW_POSTS`: the fittings a
   post keeps, whether it works its station, keeps the night watch, roams between tasks, looks out). `crewShip`
   (`sim/craft/crewBuild.ts`) puts a company aboard; `sim/ai/crewing.ts` runs each member while their brain is calm:
-  board by the rope ladder, keep the post (a clear spot by the fitting, found once), go below to the hammocks after dark
+  board by the rope ladder, keep the post (a clear spot by the fitting, found once), go below to the hammocks after dark (`ai/crewBunk.ts`: they truly lie in them; travellers may too, and passengers lie down with their leader; a bed's `off` is kept relative to it, so a moving ship carries sleepers)
   (the rest keep watch), and find the way along the plan's walkway (`content/shipWalk.ts`: points and links round the
   hatch, up the stairs, through the cabin door) when the way is not clear. A foe it cannot reach from a ship aloft is let
   be; any other fight is its brain's. Crews never despawn. A ship with a `course` is flown there by whoever keeps its
@@ -144,6 +144,7 @@
   `rules.groups`): sky companies and ground bands are one system. Each kind is a data row (`way` sky or ground, `count`,
   `homes`, `member`, `needs`, `journeys`, `renew`; `ship` for a crew's ship, `size`/`pitch` for a band). Needs (grown per
   game hour) pick the journey worth most (where to, stay, eases, risk, `note`, `told` rumour); raiders and patrols hunt prey within `reach` (`meets`, `wards`, `show`, `storms`: RPG.md). Far
+  A journey with `finds` (delve, `sim/delving.ts`, `delveSmoke`): that share of the place's chests, urns and loose things goes into `Group.cargo` (`haul` names them as wares; a place not yet raised keeps `book.picked`), sold onto racks where they next trade; up close hands go from find to find (`ai.seek`). Gone badly, those ashore die there (`book.fallen`, laid out when a traveller comes) and their home puts a find quest.
   from everyone a group is a record moved by the clock (two points and two ticks, one roll on arrival); within its way's
   `show` (`rules.groups.ways`) the way builds it (`GROUP_WAYS` in simLoop: `craft/skyLive.ts` ship and crew, setting down
   on open ground with `ashore` posts down the ladder; `places/groundWay.ts` people and camp), nearest first while their people fit

@@ -47,6 +47,8 @@ export interface QuestDef {
   ask: string;
   turnIn: string;
   thanks: string;
+  /** From an event that took one of theirs: the dead one's own kin ask first, in these words ({dead}, {kin}: what they were to them), and like you `regard` better for it. */
+  kin?: { offer: string; ask: string; thanks: string; regard: number };
   /** What the journal says when it is done out there (find, escort). */
   found?: string;
 }

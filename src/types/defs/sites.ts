@@ -16,8 +16,9 @@ export type SiteLayoutDef =
    * raised in the 3D layer; recipes with `dwelling: false` (barns, towers) get no villager. `ring` is how far from
    * the middle they stand (default [14, 22]; [0, 0] puts a lone building in the middle). `centre`
    * is a tile id set in the middle of the square (a well). `bend`: paths to the doors curve by up to this share of their length.
+   * `raises`: buildings it has whatever its style, over and above its `houses`, wherever they still fit.
    */
-  | { shape: 'village'; houses: [number, number]; square: number; buildings: Readonly<Record<string, number>>; path: TileKind; ground: TileKind; ring?: [number, number]; centre?: string; styles?: VillageStyle[]; bend?: number; fields?: VillageFields }
+  | { shape: 'village'; houses: [number, number]; square: number; buildings: Readonly<Record<string, number>>; path: TileKind; ground: TileKind; ring?: [number, number]; centre?: string; styles?: VillageStyle[]; raises?: readonly string[]; bend?: number; fields?: VillageFields }
   /** Concentric crumbling walls (radii in metres) with gaps you can slip through. */
   | { shape: 'rings'; rings: number[]; wall: TileKind; gap: number; floor: TileKind; scatter: { tile: TileKind; chance: number } }
   /** A circle of standing pieces on cleared ground. */
@@ -122,6 +123,8 @@ export interface Landmark {
   at: [number, number];
   /** Quarter turns to face; default: towards the city centre. */
   rot?: number;
+  /** The city always has it: with no room at its spot it stands elsewhere round the plaza, or by a quarter's. */
+  must?: true;
 }
 
 /**

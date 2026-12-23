@@ -178,14 +178,20 @@ if (patrol && band && l && raidDef) {
   for (const e of sim.state.entities.values()) if (e.ai?.raid) e.hp = e.maxHp = 5000;
   const bound = Math.hypot(patrol.to.x - sq.x, patrol.to.y - sq.y);
   let blows = 0;
+  let spread = 0;
+  let ran = false;
   for (let t = 0; t < 20 * 160 && blows === 0; t++) {
     run(sim, 1);
+    const after = things(patrol).filter((e) => e.ai?.haste);
+    if (after.length) ran = true;
+    spread = Math.max(spread, new Set(after.map((e) => `${Math.round((e.ai?.trek?.x ?? 0) / 2)},${Math.round((e.ai?.trek?.y ?? 0) / 2)}`)).size);
     for (const e of things(patrol)) {
       const foe = e.actor?.lastAttacker != null ? sim.state.entities.get(e.actor.lastAttacker) : undefined;
       // (Striking a raider, or running one down: beaten raiders break and flee sooner than they turn on the patrol.)
       if (foe?.ai?.raid || (e.ai?.target != null && sim.state.entities.get(e.ai.target)?.ai?.raid && ['attack', 'chase'].includes(e.ai.mode))) blows++;
     }
   }
+  check('its hands run for the raiders, each after one of their own, never all behind the nearest', ran && spread > 1, `${ran} ${spread} ways`);
   check('a raid on a village a patrol wards still falls; the patrol marches to the square and fights the raiders', raidersAbout > 0 && bound < 5 && !!patrol.live && blows > 0, `${raidersAbout} raiders, patrol bound ${bound.toFixed(0)} m from the square, about ${!!patrol.live}, ${blows} blows`);
 }
 if (failures() > 0) throw new Error(`${failures()} band up-close check(s) failed`);

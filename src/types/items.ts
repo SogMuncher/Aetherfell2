@@ -40,16 +40,21 @@ export function splitGrade(id: ItemId): { base: ItemId; grade: string | undefine
 /** The item without its grade mark: what recipes, stores and counts know it as. */
 export const ungraded = (id: ItemId): ItemId => splitGrade(id).base;
 
+/** What a ware is whatever its quality or make: ungraded goods, or gear by form and stuff alone (a bound, worn or enchanted piece is only itself). */
+export function bareKind(id: ItemId): ItemId {
+  return /^(gear:[^:~@#]+:[^:~@#]+):[^:~@#]+(?:~\d+)?$/.exec(id)?.[1] ?? ungraded(id);
+}
+
 /** How many of this there are, however well made. */
 export function countKind(inv: readonly ItemStack[], id: ItemId): number {
-  const base = ungraded(id);
-  return inv.reduce((n, s) => (ungraded(s.id) === base ? n + s.count : n), 0);
+  const base = bareKind(id);
+  return inv.reduce((n, s) => (bareKind(s.id) === base ? n + s.count : n), 0);
 }
 
 /** The stack of this to use up first: the plain kind, else one of any make. */
 export function plainest(inv: readonly ItemStack[], id: ItemId): ItemStack | undefined {
-  const base = ungraded(id);
-  return inv.find((s) => s.id === base && s.count > 0) ?? inv.find((s) => ungraded(s.id) === base && s.count > 0);
+  const [plain, base] = [ungraded(id), bareKind(id)];
+  return inv.find((s) => s.id === plain && s.count > 0) ?? inv.find((s) => bareKind(s.id) === base && s.count > 0);
 }
 
 /**

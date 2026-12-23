@@ -167,6 +167,12 @@ export const QUESTS: Record<string, QuestDef> = {
     ask: 'It was {by} that killed one of ours, out near here. There will be more of them where it came from. Put down {count} {plural} near here and {reward} silver is yours.',
     turnIn: 'They have paid for it.',
     thanks: 'It will not bring them back, but it helps. Here.',
+    kin: {
+      offer: 'You look as if you have been weeping.',
+      ask: '{dead} is dead. {kin} It was {by} that did it, out near here, and there will be more of them where it came from. Put down {count} {plural} near here for me, and {reward} silver is yours. It is all I can spare.',
+      thanks: '{dead} can rest now, and so can I. We will not forget you in this house. Here.',
+      regard: 0.35,
+    },
   },
   larder: {
     goal: 'fetch', on: ['raided', 'skyRaided', 'seaRaided', 'catchLost', 'hungry'], givers: ['innkeeper', 'elder', 'farmer', 'brewer'], target: 'food', count: 8, reward: 6, each: 3,
@@ -228,12 +234,18 @@ export const QUESTS: Record<string, QuestDef> = {
     found: 'You found what is left of the {by}. Go back and tell them.',
   },
   lost: {
-    goal: 'find', on: ['lost'], givers: ['elder', 'guard', 'brewer', 'innkeeper'], reward: 35,
+    goal: 'find', on: ['lost', 'delverLost'], givers: ['elder', 'guard', 'brewer', 'innkeeper'], reward: 35,
     title: 'What became of {by}',
     offer: 'Has anyone gone missing?',
     ask: '{by} went out and never came back. They were last seen {where}. Find the spot and tell us what you find, and {reward} silver is yours.',
     turnIn: 'I found where {by} was last.',
     thanks: 'So that is where. At least we know. Here, for your trouble.',
+    kin: {
+      offer: 'Who is it you keep watching the road for?',
+      ask: '{dead} went out and never came home. {kin} They were last seen {where}. Please, find the spot and tell me what you find, whatever it is. I have {reward} silver put by.',
+      thanks: 'So that is where. Now I can stop listening for the door. Thank you. We will not forget this.',
+      regard: 0.3,
+    },
     found: 'You found where {by} was last. Go back and tell them.',
   },
 };

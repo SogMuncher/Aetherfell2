@@ -50,6 +50,7 @@ const FOLK: BarkSet = {
   'go.hall': ['There are always more papers.', 'Off to the hall.', 'Duties call.', 'Papers to sign, people to see.', 'Back to the hall, then.'],
   'go.edge': ['Off to the fields.', 'The crops will not tend themselves.', 'Out to the pasture.', 'Time to see to the animals.', 'Long day in the fields ahead.'],
   'go.barn': ['Tools to mend.', 'Grain to sack.', 'To the barn.', 'Hay to fork.'],
+  'go.chapel': ['A quiet word with the gods.', 'Candles to light.', 'To the chapel.', 'Time for prayers.'],
   'go.church': ['A quiet word with the gods.', 'Candles to light.', 'I promised I would go today.', 'Time for prayers.', 'To the church.', 'I have sins to confess.'],
   'go.work': ['Back to work.', 'Off to {place}.', 'I have to be at {place}.', 'They are expecting me at {place}.', 'Work, work, work.', 'Best get going.'],
   loot: ['Ooh, what is that?', 'Somebody dropped something.', 'Is that... coin?', 'Free stuff!', 'Finders keepers!', 'Should I...? No. Maybe.', 'Somebody has lost something nice.'],

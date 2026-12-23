@@ -3,8 +3,10 @@ import type { CraftDef, Creature, CrewPostDef, Entity, SimContext } from '../../
 import { isDark, thingDef } from '../../content';
 import { drive } from './gait';
 import { bailers, boarding, cower, menace, seatOf } from './boatCrew';
+import { atFind, findFor, takeUp } from '../delving';
 import { board, goAshore, ladderOf, release } from './crewAshore';
 import { hopping } from './crossing';
+import { freeBunk, turnIn, turnOut } from './crewBunk';
 import { type P3, deckOf, toLocal, toWorld, walkDeck } from './deckWay';
 
 /** Modes a crew member's own brain may be in and still be left to keep their post (any other is a fight, a flight, a fire). */
@@ -136,7 +138,12 @@ function crewTick(ctx: SimContext, e: Creature, base: number): boolean {
   if (c.ashore || c.down) {
     // Come to trade: to the one they deal with, wherever they stand (sim/social/visits.ts strikes the deal).
     const dealer = e.ai.deal ? ctx.state.entities.get(e.ai.deal.with) : undefined;
-    const busy = goAshore(ctx, e, s, cd, speed, dealer && !c.down && e.aboard !== s.id ? dealer.pos : (c.ashore ?? e.pos), !!dealer);
+    // After what lies in the place: from one find to the next.
+    const off = !c.down && e.aboard !== s.id;
+    const find = off ? findFor(ctx, e) : undefined;
+    const near = find ? atFind(ctx, find) : dealer ? ctx.content.rules.groups.deal.near * 0.8 : 0;
+    const busy = goAshore(ctx, e, s, cd, speed, (off ? (dealer ?? find)?.pos : undefined) ?? c.ashore ?? e.pos, near);
+    if (busy && find && Math.hypot(find.pos.x - e.pos.x, find.pos.y - e.pos.y) < near) takeUp(ctx, e, find);
     if (busy !== null) return busy;
   }
   if (e.aboard !== s.id) return board(ctx, e, s, cd, speed);
@@ -146,6 +153,10 @@ function crewTick(ctx: SimContext, e: Creature, base: number): boolean {
   if (!post) return false;
   const night = isDark(ctx.content, ctx.state.realm, ctx.state.weather);
   const call = post.bails ? bailers(ctx, s, cd, c.fit) : null;
+  if (e.ai.asleep) {
+    if (!call) return true;
+    turnOut(ctx, e);
+  }
   const fit = choose(ctx, e, s, post, crewDef?.rest ?? 'hammock', night, call);
   const r = fit?.ride;
   if (!fit || !r) {
@@ -154,6 +165,8 @@ function crewTick(ctx: SimContext, e: Creature, base: number): boolean {
   }
   const to = standBy(ctx, s, cd, fit, deckOf(cd, r.z));
   if (walkDeck(ctx, e, s, cd, to, speed, ARRIVE)) return true;
+  if (thingDef(ctx.content, fit.def).sleep) turnIn(ctx, e, fit);
+  if (e.ai.asleep) return true;
   // At the post: take the station (unless a player has it), and face the work, or out over the side.
   drive(ctx, e, 0, 0);
   const at = toWorld(s, cd, r.x, r.y);
@@ -203,9 +216,20 @@ function passenger(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed:
   c.down = false;
   if (e.aboard !== s.id) return board(ctx, e, s, cd, speed);
   c.climb = false;
+  if (e.ai.asleep) return true;
+  const lies = !!lead.player?.rest;
+  const bunk = lies ? freeBunk(ctx, e, s, Math.hypot(cd.size[0], cd.size[1])) : undefined;
+  c.fit = bunk?.id;
+  if (bunk?.ride && walkDeck(ctx, e, s, cd, standBy(ctx, s, cd, bunk, deckOf(cd, bunk.ride.z)), speed * 1.4, ARRIVE)) return true;
+  if (bunk) {
+    drive(ctx, e, 0, 0);
+    turnIn(ctx, e, bunk);
+    return true;
+  }
   const [lx, ly] = toLocal(s, cd, lead.pos.x, lead.pos.y);
   if (walkDeck(ctx, e, s, cd, [Math.round(lx), Math.round(ly), deckOf(cd, lead.z - s.z)], speed * 1.4, BESIDE)) return true;
   drive(ctx, e, 0, 0);
+  if (lies) turnIn(ctx, e, null);
   e.angle = Math.atan2(lead.pos.y - e.pos.y, lead.pos.x - e.pos.x);
   return true;
 }

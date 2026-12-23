@@ -1,7 +1,7 @@
 // Town stores: a place's common stores (real chests its folk fill and take from by hand), what its folk want on hand and how short of it they are
 import type { Content, CountryFolk, Entity, ItemId, ItemStack, SimState } from '../types';
-import { addItem, countItem, countKind, plainest, removeItem, ungraded } from '../types';
-import { itemDef, rackOf, thingDef, waysBy, waysOf, worthIn } from '../content';
+import { addItem, bareKind, countItem, countKind, plainest, removeItem } from '../types';
+import { hash3, itemDef, rackOf, thingDef, waysBy, waysOf, worthIn } from '../content';
 import { homeRealm } from './homes';
 
 /** What the folk of a place want on hand: their racks as their roles keep them (and what their recipes take), and a larder of food. */
@@ -15,6 +15,16 @@ export function wantsOf(c: Content, folk: Entity[], ways?: CountryFolk): PlaceWa
   const want = new Map<ItemId, number>();
   for (const f of folk) for (const [id, n] of rackWants(c, f, ways)) want.set(id, (want.get(id) ?? 0) + n);
   return { folk, want, larder: Math.ceil(folk.length * c.rules.places.goods.eat * c.rules.places.goods.larder) };
+}
+
+/** How many of a ware a place wants on hand, whatever its quality. */
+export function wantOf(w: PlaceWants, id: ItemId): number {
+  const kind = bareKind(id);
+  const own = w.want.get(kind);
+  if (own !== undefined || !kind.startsWith('gear:')) return own ?? 0;
+  let n = 0;
+  for (const [k, v] of w.want) if (bareKind(k) === kind) n += v;
+  return n;
 }
 
 /** What one seller keeps on the rack: their role's stock, and enough of what their recipes take to make `keep` of each. */
@@ -106,7 +116,14 @@ export function purseOf(state: SimState, c: Content, place: number): number {
   return n;
 }
 
-/** A place's wealth: the silver in its stores against what they were founded with (1 as founded, 1 where no store stands yet). */
+/** How well off a place is before anyone has seen it (some towns do well, some scrape by), and in a city, by the `quarter`'s own standing (0 poor .. 1 rich). */
+export function fortuneOf(state: SimState, c: Content, place: number, quarter?: number): number {
+  const [lo, hi] = c.rules.places.fortune;
+  const luck = hash3(state.seed ^ 0x3f0d, place, 7, 0);
+  return lo + (hi - lo) * (quarter === undefined ? luck : luck * 0.4 + quarter * 0.6);
+}
+
+/** A place's wealth: the silver in its stores against what is usual for its folk (its `fortuneOf` where no store has been filled yet). */
 export function wealthOf(state: SimState, c: Content, place: number): number {
   let n = 0;
   let base = 0;
@@ -114,7 +131,7 @@ export function wealthOf(state: SimState, c: Content, place: number): number {
     n += countItem(e.stored ?? [], c.rules.currency);
     base += e.founded ?? 0;
   }
-  return base > 0 ? n / base : 1;
+  return base > 0 ? n / base : fortuneOf(state, c, place);
 }
 
 /** Takes up to `n` of a thing, however well made, out of a place's stores (fullest first, plain ones first) and puts them `into` some goods; returns how many came out. */
@@ -137,7 +154,7 @@ export function shortage(c: Content, goods: readonly ItemStack[], w: PlaceWants,
   if (isFood(c, id)) return { want: w.larder, have: foodIn(c, goods) };
   let have = countKind(goods, id);
   for (const f of w.folk) have += countKind(f.npc?.stock ?? [], id);
-  return { want: w.want.get(ungraded(id)) ?? 0, have };
+  return { want: wantOf(w, id), have };
 }
 
 /** How dear a thing is from how short of it the place is: 1 when they have what they want or keep none of it. */

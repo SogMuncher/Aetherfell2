@@ -10,7 +10,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     about: 'My working days are done. I sit, I listen, and I forget nothing.',
     old: true,
     knows: { keep: 3, places: 12, talk: 3, gossip: 3 },
-    routine: { morning: ['hall', 'square'], afternoon: ['square', 'hall'], evening: ['tavern', 'home'] },
+    routine: { morning: ['hall', 'square', 'chapel', 'church'], afternoon: ['square', 'hall'], evening: ['tavern', 'home'] },
     stock: [],
     dress: { features: ['robe', 'stick'], without: ['hat'], colors: { hair: ['#d8d0c0', '#a8a4a0'], tunic: ['#5a4a6e', '#3e4a5e'] } },
   },
