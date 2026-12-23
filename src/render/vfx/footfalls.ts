@@ -52,7 +52,7 @@ export function footfall(out: { spawn(p: KindMote): void }, e: Extract<SimEvent,
     }
     out.spawn({
       kind, x: b.pos.x + Math.cos(a) * r, y: b.pos.y + Math.sin(a) * r, z, vx: mx, vy: my, vz: F.up[0] + Math.random() * (F.up[1] - F.up[0]) * (landing ? 0.7 : 1),
-      life: 0.6 + Math.random() * 0.5, size: deb.size * (landing ? 1.4 : 1.25) * (0.8 + Math.random() * 0.5), r: Math.min(255, ((deb.colour >> 16) & 255) * l), g: Math.min(255, ((deb.colour >> 8) & 255) * l), b: Math.min(255, (deb.colour & 255) * l), glow: false,
+      life: 0.6 + Math.random() * 0.5, size: deb.size * (landing ? 1.9 : 1.7) * (0.8 + Math.random() * 0.5), r: Math.min(255, ((deb.colour >> 16) & 255) * l), g: Math.min(255, ((deb.colour >> 8) & 255) * l), b: Math.min(255, (deb.colour & 255) * l), glow: false,
     });
   }
 }
