@@ -30,7 +30,7 @@ function openAt(ctx: SimContext, x: number, y: number): boolean {
  * 'edge' (out past the houses), 'pier' (out along one of its `piers`, at the side), 'field' (in one of its fields) or a building recipe id (a clear cell inside the nearest such building).
  * Null when the place has none, so the routine skips that word.
  */
-export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home: { x: number; y: number }, piers: readonly Span[] = []): { x: number; y: number } | null {
+export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home: { x: number; y: number }, piers: readonly Span[] = [], role = ''): { x: number; y: number } | null {
   const { rng, state } = ctx;
   const sx = site.square.x + 0.5;
   const sy = site.square.y + 0.5;
@@ -77,9 +77,14 @@ export function hauntSpot(ctx: SimContext, site: SiteLayout, word: string, home:
     return null;
   }
   // Any building raised here, not only the ones someone lives in (taverns, barns and halls have no householder).
+  // One fitted out for their own trade (a brewer of draughts wants the cauldron, not the loom) is worth a longer walk.
+  const crew = ctx.content.structures[word]?.staff?.roles;
   let best: House | null = null;
+  let bd = Infinity;
   for (const h of ofKind(site, word)) {
-    if (!best || Math.hypot(h.x0 - home.x, h.y0 - home.y) < Math.hypot(best.x0 - home.x, best.y0 - home.y)) best = h;
+    const other = crew?.includes(role) && crew[h.structure.seed % crew.length] !== role;
+    const d = Math.hypot(h.x0 - home.x, h.y0 - home.y) + (other ? 150 : 0);
+    if (d < bd) [best, bd] = [h, d];
   }
   if (!best) return null;
   // A post outside its front, beside the door (a gate's watch keeps the way from outside).

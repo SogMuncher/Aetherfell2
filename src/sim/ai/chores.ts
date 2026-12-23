@@ -1,7 +1,7 @@
-// Work done by hand with real things: reaping ripe crops with the tool for them, carrying the yield (and spare food) to the place's store, fetching the rack's stock from it
+// Work done by hand with real things: reaping ripe crops with the tool for them, carrying the yield (and spare food) to the place's store, fetching the rack's stock from it, and going over to the bench or fire their craft wants
 import type { BehaviourDef, Entity, ItemId, SimContext } from '../../types';
 import { addItem, countItem, removeItem, countKind, plainest } from '../../types';
-import { dirAngle, hauntNow, isNight, itemDef, spotYield, thingDef, waysBy, yieldsOf } from '../../content';
+import { dirAngle, fireIn, hauntNow, isNight, itemDef, madeCount, shortOf, spotYield, thingDef, waysBy, workplaceIn, yieldsOf } from '../../content';
 import { isFood, rackWants, storeNear } from '../stores';
 import { fishable } from '../shoals';
 import { fishFrom, rodOn } from './anglers';
@@ -35,7 +35,7 @@ export function chores(s: Senses, b: Def): boolean {
     return false;
   }
   if (c && ctx.state.tick < c.until) {
-    const done = c.job === 'reap' ? reap(s, c) : c.job === 'angle' ? fishFrom(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : fetch(s, c);
+    const done = doing(s, c);
     if (done !== false) return true;
   }
   if (c) end(ctx, me);
@@ -58,6 +58,8 @@ export function chores(s: Senses, b: Def): boolean {
     if (st && Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) <= b.reach) return start(s, { job: 'haul', x: st.pos.x, y: st.pos.y, store: st.id, until: ctx.state.tick + 20 * 120 });
   }
   if (Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y) > 3) return false;
+  const bench = benchNow(ctx, me);
+  if (bench) return start(s, { job: 'make', x: bench.pos.x, y: bench.pos.y, store: bench.id, until: ctx.state.tick + 20 * 20 });
   const st = storeNear(ctx.state, ctx.content, n.locationId, me.pos.x, me.pos.y, true);
   if (!st || Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > b.reach) return false;
   for (const [id, want] of rackWants(ctx.content, me, waysBy(ctx.content, ctx.state, me))) {
@@ -68,9 +70,12 @@ export function chores(s: Senses, b: Def): boolean {
   return false;
 }
 
+const doing = (s: Senses, c: NonNullable<Chore>): boolean =>
+  c.job === 'reap' ? reap(s, c) : c.job === 'angle' ? fishFrom(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : c.job === 'make' ? toBench(s, c) : fetch(s, c);
+
 function start(s: Senses, c: NonNullable<Chore>): boolean {
   s.me.ai.chore = c;
-  const done = c.job === 'reap' ? reap(s, c) : c.job === 'angle' ? fishFrom(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : fetch(s, c);
+  const done = doing(s, c);
   return done !== false || go(s, 'idle', null);
 }
 
@@ -166,6 +171,34 @@ function fetch(s: Senses, c: NonNullable<Chore>): boolean {
     ctx.emit({ type: 'equip', entity: me.id, item: null });
   }
   return false;
+}
+
+/** Metres off their spot a crafter looks for the bench, pot or fire their work wants. */
+const BENCH = 10;
+/** Close enough to work at it. */
+const AT_BENCH = 1.6;
+
+/** The bench, pot or fire of the first thing they could make now for their rack, when they do not stand at one already. */
+function benchNow(ctx: SimContext, e: Entity): Entity | undefined {
+  const mk = e.npc ? ctx.content.roles[e.npc.role]?.trade?.make : undefined;
+  if (!mk || !e.npc) return undefined;
+  let near: Entity[] | undefined;
+  for (const id of mk.recipes) {
+    const r = ctx.content.recipes[id];
+    if (!r || (!r.at && !r.heat) || madeCount(ctx.content, e.npc.stock, r, id) >= mk.keep || shortOf(ctx.content, e.npc.stock, r)) continue;
+    near ??= ctx.query.near(e.pos.x, e.pos.y, BENCH).sort((a, b) => Math.hypot(a.pos.x - e.pos.x, a.pos.y - e.pos.y) - Math.hypot(b.pos.x - e.pos.x, b.pos.y - e.pos.y));
+    const o = r.at ? workplaceIn(ctx.content, near, e, r.at) : near.find((n) => fireIn(ctx.content, [n], e));
+    if (o) return Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) > AT_BENCH + thingDef(ctx.content, o.def).body.radius ? o : undefined;
+  }
+  return undefined;
+}
+
+/** Over to it, and there until the work takes hold (sim/rpg/crafting.ts crafterWork). */
+function toBench(s: Senses, c: NonNullable<Chore>): boolean {
+  const o = s.ctx.state.entities.get(c.store ?? -1);
+  if (!o || o.dead) return false;
+  if (Math.hypot(o.pos.x - s.me.pos.x, o.pos.y - s.me.pos.y) > AT_BENCH + thingDef(s.ctx.content, o.def).body.radius) return goVia(s, 'goto', { x: o.pos.x, y: o.pos.y });
+  return go(s, 'idle', null);
 }
 
 /** The chore over: what is left in hand goes in the bag and the hand takes back what was put away for it. */

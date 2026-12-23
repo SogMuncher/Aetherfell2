@@ -21,6 +21,11 @@ function preyFor(c: Content, kind: string, biome: string): ThingId[] {
   return c.habitats.filter((h) => (!h.realm || h.realm === 'overworld') && biomeShare(h.biomes, biome) > 0).map((h) => h.thing).filter((t) => (c.loot[c.things[t]?.onDestroy?.loot ?? '']?.entries ?? []).some((en) => c.items[en.item]?.category === kind));
 }
 
+/** Something scattered over this biome gives an item with this tag. */
+function growsIn(c: Content, tag: string, biome: string): boolean {
+  return (c.biomes[biome]?.scatter ?? []).some((s) => (c.loot[c.tiles[c.tileIds[s.tile] ?? -1]?.yield?.loot ?? '']?.entries ?? []).some((en) => c.items[en.item]?.tags?.includes(tag)));
+}
+
 /** The way for an errand from `home` in place `loc`, or null when there is none (yet: a road still being worked out is tried again later). */
 export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location, home: Vec2, places: readonly Location[], rng: Rng): ErrandWay | null {
   const land = landOf(seed);
@@ -43,7 +48,7 @@ export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location,
     return { way: [home, ...pts, { x: b.cx, y: b.cy }] };
   }
   if (def.to === 'wild') {
-    for (let tries = 0; tries < 8; tries++) {
+    for (let tries = 0; tries < (def.grows ? 24 : 8); tries++) {
       const a = rng.range(0, Math.PI * 2);
       const d = rng.range(def.range[0], def.range[1]);
       const x = home.x + Math.cos(a) * d;
@@ -51,6 +56,7 @@ export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location,
       // Dry land (rivers, lakes, the sea; the plateau without its buildings' pads, so no city plan is laid out for it), out of every place.
       const g = land.ground(x, y, 6, false);
       if (!Number.isNaN(land.streamLevelAt(x, y)) || g < 0 || places.some((l) => Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + 30)) continue;
+      if (def.grows && growsIn(c, def.grows, land.biomeAt(x, y, g))) return { way: [home, { x, y }] };
       const kinds = def.prey ? preyFor(c, def.prey, land.biomeAt(x, y, g)) : [];
       const prey = kinds[rng.int(kinds.length)];
       if (prey) return { way: [home, { x, y }], prey };

@@ -185,8 +185,8 @@ export interface EnchantDef {
   /** Colour of the glow in its picture. */
   glow: number;
   rarity: number;
-  /** The rune (a `rune:<id>` stone) that binds it into a piece at an altar. */
-  rune?: string;
+  /** What is bound into a piece at an altar to give it this: a rune stone, or anything that carries the harm itself. */
+  binds?: ItemId;
 }
 
 /** Numbers a make dial can bend (multipliers): fighting numbers when held, protection when worn, and the piece itself. */

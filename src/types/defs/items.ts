@@ -12,12 +12,12 @@ export type ItemCategory = 'currency' | 'potion' | 'throwable' | 'food' | 'weapo
  * Which shared base shape an item picture is built from (art pieces 'item.<form>', content/itemGoodsArt.ts):
  * 'vessel' (bottles, vials, jugs, pots: see ItemLook.body), 'blade', 'axe', 'hammer', 'club',
  * 'spear', 'coin', 'key', 'loaf', 'haunch', 'pelt', 'shard', 'stone', 'bundle', 'lump'.
- * A plain string like SpriteId: an unknown form is painted as a lump.
+ * A plain string like SpriteId: an unknown form is painted as a lump; '@<art>' is that thing's own picture, small.
  */
 export type ItemForm = string;
 
-/** Body of a vessel: 'round' flask, 'tall' bottle, thin 'vial', clay 'jug' or 'pot'. */
-export type VesselBody = 'round' | 'tall' | 'vial' | 'jug' | 'pot';
+/** Body of a vessel: 'round' flask, 'tall' bottle, thin 'vial', clay 'jug' or 'pot', netted 'flung' glass. */
+export type VesselBody = 'round' | 'flung' | 'tall' | 'vial' | 'jug' | 'pot';
 
 /**
  * How an item looks. Every field is optional: whatever is left out is worked out from the rest of

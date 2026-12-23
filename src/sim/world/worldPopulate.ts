@@ -389,7 +389,7 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, st: Seat, idx:
   const haunts: Record<string, { x: number; y: number }> = { home };
   const words = new Set([...Object.values(job?.routine ?? {}), ...Object.values(ctx.content.rules.routine), ...Object.values(ctx.content.roles[b?.kin?.[idx]?.was ?? '']?.routine ?? {})].flat());
   for (const w of words) {
-    const spot = hauntSpot(ctx, site, w, home, portOfSite(ctx.state.seed, site)?.spans);
+    const spot = hauntSpot(ctx, site, w, home, portOfSite(ctx.state.seed, site)?.spans, role);
     if (spot) haunts[w] = spot;
   }
   const stock = rackOf(ctx.content, role, waysOf(ctx.content, loc)).map((s) => ({ ...s }));

@@ -1,8 +1,9 @@
 // Paid work asked for in talk (role `trade`): a smith's mending, a crafter's lessons, goods made to order, their workplace rented, a healer's tending
 import type { DialogueOption, Entity, RecipeDef, SimContext, TradeDef } from '../../types';
 import { bagOf, removeItem } from '../../types';
-import { aName, fillText, fits, itemDef, meanGrade, mended, shortOf, takeInputs, takeName, thingDef, workplaceIn } from '../../content';
+import { aName, craftName, fillText, fireIn, fits, learnRecipe, itemDef, meanGrade, mended, shortOf, takeInputs, takeName, thingDef, workplaceIn } from '../../content';
 import { askFor } from './trade';
+import { perkOf } from '../guilds';
 
 const tradeOf = (ctx: SimContext, npc: Entity): TradeDef | undefined => (npc.npc ? ctx.content.roles[npc.npc.role]?.trade : undefined);
 const nearOf = (ctx: SimContext, npc: Entity): Entity[] => ctx.query.near(npc.pos.x, npc.pos.y, ctx.content.rules.crafting.heatReach);
@@ -11,19 +12,33 @@ const nearOf = (ctx: SimContext, npc: Entity): Entity[] => ctx.query.near(npc.po
 const benchOf = (ctx: SimContext, npc: Entity): Entity | undefined =>
   nearOf(ctx, npc).find((o) => !o.dead && Math.abs(o.z - npc.z) < 1.5 && !!thingDef(ctx.content, o.def).workplace);
 
+type Work = Parameters<typeof perkOf>[3];
+
+/** What their work costs this traveller: their asking price, less for one of their own guild (down to nothing). */
+const feeFor = (ctx: SimContext, npc: Entity, pl: Entity, kind: Work, value: number): number => {
+  const off = perkOf(ctx, npc, pl, kind);
+  return off >= 1 ? 0 : Math.max(1, Math.round(askFor(ctx, npc, pl, value) * (1 - off)));
+};
+/** A label with its price; for nothing where they ask none. */
+const priced = (label: string, price: number, words: Record<string, string> = {}): string =>
+  fillText(price > 0 ? label : label.replace('({price}c)', '(for nothing, as one of us)'), { ...words, price });
+
 /** Their fee plus what the goods off their rack are worth. */
 function orderPrice(ctx: SimContext, npc: Entity, pl: Entity, r: RecipeDef, fee: number): number {
   const rack = npc.npc?.stock ?? [];
   const goods = r.takes.reduce((n, t) => n + t.count * (itemDef(ctx.content, rack.find((s) => fits(ctx.content, t, s.id))?.id ?? t.item ?? '')?.value ?? 0), 0);
-  return askFor(ctx, npc, pl, fee + goods);
+  return feeFor(ctx, npc, pl, 'make', fee) + (goods > 0 ? askFor(ctx, npc, pl, goods) : 0);
 }
+
+/** A lesson costs by how hard the craft is. */
+const lessonPrice = (ctx: SimContext, npc: Entity, pl: Entity, price: number, id: string): number => feeFor(ctx, npc, pl, 'teach', price * (ctx.content.recipes[id]?.level ?? 1));
 
 /** What can be made here now: their recipes whose workplace stands by them. */
 function orders(ctx: SimContext, npc: Entity, t: TradeDef): [string, RecipeDef][] {
   const near = nearOf(ctx, npc);
   return (t.make?.recipes ?? []).flatMap((id): [string, RecipeDef][] => {
     const r = ctx.content.recipes[id];
-    return r && (!r.at || workplaceIn(ctx.content, near, npc, r.at)) ? [[id, r]] : [];
+    return r && (!r.at || workplaceIn(ctx.content, near, npc, r.at)) && (!r.heat || fireIn(ctx.content, near, npc)) ? [[id, r]] : [];
   });
 }
 
@@ -50,7 +65,7 @@ function mendBill(ctx: SimContext, npc: Entity, pl: Entity, t: TradeDef): { held
     out.worn.push([region, id]);
     out.price += c;
   }
-  if (out.price > 0) out.price = askFor(ctx, npc, pl, out.price);
+  if (out.price > 0) out.price = feeFor(ctx, npc, pl, 'mend', out.price);
   return out;
 }
 
@@ -59,17 +74,20 @@ export function serviceOptions(ctx: SimContext, npc: Entity, pl: Entity): Dialog
   if (!t) return [];
   const opts: DialogueOption[] = [];
   const bill = mendBill(ctx, npc, pl, t);
-  if (t.mend && bill.price > 0) opts.push({ label: fillText(t.mend.label, { price: bill.price }), action: 'mend' });
-  const lesson = t.teach?.recipes.find((r) => !pl.actor?.sheet.known?.includes(r));
-  if (t.teach && lesson && !pl.actor?.sheet.hinted?.includes(lesson)) opts.push({ label: fillText(t.teach.ask.label, { what: ctx.content.recipes[lesson]?.name.toLowerCase() ?? lesson }), action: 'hint', arg: lesson });
-  if (t.teach && lesson) opts.push({ label: fillText(t.teach.label, { what: ctx.content.recipes[lesson]?.name.toLowerCase() ?? lesson, price: askFor(ctx, npc, pl, t.teach.price) }), action: 'teach', arg: lesson });
-  if (t.make) for (const [id, r] of orders(ctx, npc, t)) opts.push({ label: fillText(t.make.label, { what: r.name.toLowerCase(), price: orderPrice(ctx, npc, pl, r, t.make.price) }), action: 'order', arg: id });
+  if (t.mend && bill.price > 0) opts.push({ label: priced(t.mend.label, bill.price), action: 'mend' });
+  const T = t.teach;
+  const unknown = (T?.recipes ?? []).filter((r) => !pl.actor?.sheet.known?.includes(r));
+  // The next plain lesson, and every craft of theirs that is only ever learned from someone.
+  const plain = unknown.find((r) => ctx.content.recipes[r]?.discover !== false);
+  if (T && plain && !pl.actor?.sheet.hinted?.includes(plain)) opts.push({ label: fillText(T.ask.label, { what: craftName(ctx.content, plain) }), action: 'hint', arg: plain });
+  for (const id of unknown) if (T && (id === plain || ctx.content.recipes[id]?.discover === false)) opts.push({ label: priced(T.label, lessonPrice(ctx, npc, pl, T.price, id), { what: craftName(ctx.content, id) }), action: 'teach', arg: id });
+  if (t.make) for (const [id, r] of orders(ctx, npc, t)) opts.push({ label: priced(t.make.label, orderPrice(ctx, npc, pl, r, t.make.price), { what: r.name.toLowerCase() }), action: 'order', arg: id });
   const bench = t.rent ? benchOf(ctx, npc) : undefined;
   const rented = pl.actor?.sheet.rent;
-  if (t.rent && bench && !(rented?.by === npc.id && rented.until > ctx.state.tick)) opts.push({ label: fillText(t.rent.label, { what: thingDef(ctx.content, bench.def).name.toLowerCase(), price: askFor(ctx, npc, pl, t.rent.price) }), action: 'rent' });
-  if (t.tend) opts.push({ label: fillText(t.tend.label, { price: askFor(ctx, npc, pl, t.tend.price) }), action: 'tend' });
+  if (t.rent && bench && !(rented?.by === npc.id && rented.until > ctx.state.tick)) opts.push({ label: priced(t.rent.label, feeFor(ctx, npc, pl, 'rent', t.rent.price), { what: thingDef(ctx.content, bench.def).name.toLowerCase() }), action: 'rent' });
+  if (t.tend) opts.push({ label: priced(t.tend.label, feeFor(ctx, npc, pl, 'tend', t.tend.price)), action: 'tend' });
   const other = t.tend ? hurtBy(ctx, npc, pl) : undefined;
-  if (t.tend && other) opts.push({ label: fillText(t.tend.other, { who: calls(ctx, other), price: askFor(ctx, npc, pl, t.tend.price) }), action: 'tendOther', arg: String(other.id) });
+  if (t.tend && other) opts.push({ label: priced(t.tend.other, feeFor(ctx, npc, pl, 'tend', t.tend.price), { who: calls(ctx, other) }), action: 'tendOther', arg: String(other.id) });
   return opts;
 }
 
@@ -90,7 +108,7 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
   const a = pl.actor;
   if (!a) return undefined;
   const coin = ctx.content.rules.currency;
-  const pay = (price: number): boolean => removeItem(bagOf(pl), coin, askFor(ctx, npc, pl, price));
+  const pay = (price: number): boolean => price <= 0 || removeItem(bagOf(pl), coin, price);
   switch (opt.action) {
     case 'mend': {
       if (!t?.mend) return '';
@@ -105,8 +123,8 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
     case 'teach': {
       const known = (a.sheet.known ??= []);
       if (!t?.teach || !opt.arg || known.includes(opt.arg)) return '';
-      if (!pay(t.teach.price)) return t.teach.broke;
-      known.push(opt.arg);
+      if (!pay(lessonPrice(ctx, npc, pl, t.teach.price, opt.arg))) return t.teach.broke;
+      learnRecipe(ctx.content, known, opt.arg);
       return t.teach.done;
     }
     case 'hint': {
@@ -114,7 +132,7 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
       if (!t?.teach || !r || !opt.arg) return '';
       const hinted = (a.sheet.hinted ??= []);
       if (!hinted.includes(opt.arg)) hinted.push(opt.arg);
-      const parts = r.takes.map((k) => (k.item !== undefined ? `${k.count} ${takeName(ctx.content, k)}` : k.count === 1 ? `any ${k.tag ?? ''}` : `${k.count} of any ${k.tag ?? ''}`));
+      const parts = r.takes.map((k) => (!takeName(ctx.content, k).startsWith('any ') ? `${k.count} ${takeName(ctx.content, k)}` : k.count === 1 ? `any ${k.tag ?? ''}` : `${k.count} of any ${k.tag ?? ''}`));
       const needs = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1] ?? ''}` : (parts[0] ?? 'nothing much');
       const at = r.at ? Object.values(ctx.content.things).find((d) => d.workplace === r.at)?.name : undefined;
       const what = r.name.toLowerCase();
@@ -128,7 +146,7 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
       const short = shortOf(ctx.content, npc.npc.stock, r);
       if (short) return fillText(mk.out, { what: takeName(ctx.content, short) });
       const paid = orderPrice(ctx, npc, pl, r, mk.price);
-      if (!removeItem(bagOf(pl), coin, paid)) return mk.broke;
+      if (!pay(paid)) return mk.broke;
       const inputs = meanGrade(ctx.content, takeInputs(ctx.content, npc.npc.stock, r));
       const o = r.at ? workplaceIn(ctx.content, nearOf(ctx, npc), npc, r.at) : undefined;
       if (o) npc.angle = Math.atan2(o.pos.y - npc.pos.y, o.pos.x - npc.pos.x);
@@ -137,7 +155,7 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
     }
     case 'rent': {
       if (!t?.rent) return '';
-      if (!pay(t.rent.price)) return t.rent.broke;
+      if (!pay(feeFor(ctx, npc, pl, 'rent', t.rent.price))) return t.rent.broke;
       a.sheet.rent = { by: npc.id, until: ctx.state.tick + Math.round(t.rent.seconds / ctx.dt) };
       return t.rent.done;
     }
@@ -145,14 +163,14 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
       if (!t?.tend) return '';
       const hurt = pl.hp < pl.maxHp || Object.keys(pl.severed ?? {}).length > 0 || Object.keys(pl.limbHarm ?? {}).length > 0;
       if (!hurt) return t.tend.whole;
-      if (!pay(t.tend.price)) return t.tend.broke;
+      if (!pay(feeFor(ctx, npc, pl, 'tend', t.tend.price))) return t.tend.broke;
       ctx.state.queues.effects.push({ target: { kind: 'entity', id: pl.id }, effects: t.tend.use, source: npc.id, from: null });
       return t.tend.done;
     }
     case 'tendOther': {
       const o = hurtBy(ctx, npc, pl);
       if (!t?.tend || !o) return t?.tend?.whole ?? '';
-      if (!pay(t.tend.price)) return t.tend.broke;
+      if (!pay(feeFor(ctx, npc, pl, 'tend', t.tend.price))) return t.tend.broke;
       ctx.state.queues.effects.push({ target: { kind: 'entity', id: o.id }, effects: t.tend.use, source: npc.id, from: null });
       return fillText(t.tend.doneOther, { who: calls(ctx, o) });
     }

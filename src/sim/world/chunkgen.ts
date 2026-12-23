@@ -269,6 +269,7 @@ function stampSites(sites: SiteLayout[], seed: number, x: number, y: number): Ti
         break;
       }
       case 'clearing': {
+        if (l.strew && d < l.clear && hash2(seed + 95, x, y) < l.strew.chance) return l.strew.tile;
         if (d < l.inner) return l.innerTile;
         if (d < l.clear) return l.floor;
         break;

@@ -48,6 +48,7 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   wed: { safety: 0.02, homely: true, told: '{by} were wed {when}, and keep house together now.' },
   born: { safety: 0.02, homely: true, told: '{by} had a little one {when}.' },
   grown: { homely: true, told: '{by} is a child no longer and took up work {when}.' },
+  fields: { homely: true, told: '{by} gave up their trade for the fields {when}. There was no bread left in the place.' },
   retired: { homely: true, told: '{by} put down their tools for good {when}. Go and sit with them, they know a thing or two.' },
   passed: { homely: true, told: '{by} passed in their sleep {when}, after a long life.' },
   starved: { safety: -0.08, told: '{by} starved {when}. There was nothing left to share.' },

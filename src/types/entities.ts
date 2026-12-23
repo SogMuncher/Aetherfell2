@@ -174,7 +174,7 @@ export interface AiData {
   /** Come to trade: the person of the place it deals with, what it sells and what it buys (sim/social/visits.ts). */
   deal?: { with: number; sells: readonly ItemId[]; buys: readonly ItemId[] };
   /** Work done by hand (sim/ai/chores.ts): reaping a crop at `x`,`y`, hauling `item` to the store `store`, fetching `n` of it from there back to the rack, or a portion of it to eat (feed). */
-  chore?: { job: 'reap' | 'haul' | 'fetch' | 'feed' | 'angle'; x: number; y: number; item?: ItemId; n?: number; store?: number; got?: true; until: number };
+  chore?: { job: 'reap' | 'haul' | 'fetch' | 'feed' | 'angle' | 'make'; x: number; y: number; item?: ItemId; n?: number; store?: number; got?: true; until: number };
   /** The watch: come to traveller `who`, who owes their place `fine` silver, until tick `until` (then fight them); `said` once it has told them. */
   arrest?: { who: number; fine: number; until: number; said?: true };
   /**

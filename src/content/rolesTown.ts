@@ -40,7 +40,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       make: { recipes: ['make:tunic:wool', 'make:cap:leather', 'make:leggings:leather', 'make:cuirass:leather'], keep: 1, label: 'Make to order: {what} ({price}c)', price: 12, done: 'I will cut it to fit. It will be yours when it is sewn.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
       rent: { label: 'Let me use your {what} a while ({price}c)', price: 10, seconds: 300, done: 'It is yours for a while. Mind my tools.', broke: 'Benches are not free, friend.', theirs: 'That {what} is {who}\'s. Ask to rent it first.' },
       mend: { label: 'Patch my clothes and leathers ({price}c)', price: 4, materials: ['cloth', 'fur'], worth: 0.05, done: 'Stitched, patched and good for a while yet.', broke: 'Thread costs coin, friend.', whole: 'Nothing here needs my needle.' },
-      teach: { recipes: ['tanningRack', 'leather', 'loom', 'cloth'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 25, done: 'Like so: stretch it, work it, and do not rush it.', broke: 'Lessons cost coin, friend.' } },
+      teach: { recipes: ['tanningRack', 'leather', 'loom', 'cloth', 'make:cuirass:serpentScale'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 25, done: 'Like so: stretch it, work it, and do not rush it.', broke: 'Lessons cost coin, friend.' } },
   },
   carpenter: {
     greeting: ' Mind the shavings.',
@@ -61,7 +61,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       make: { recipes: ['make:staff:oak', 'make:bow:oak', 'make:arrow:oak', 'torch', 'rowboat', 'smack', 'airship'], keep: 1, label: 'Make to order: {what} ({price}c)', price: 12, done: 'A good straight stave, then. It will be yours when it is planed.', busy: 'One thing at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will see.', broke: 'Good work costs coin, friend.' },
       rent: { label: 'Let me use your {what} a while ({price}c)', price: 10, seconds: 300, done: 'It is yours for a while. Mind my tools.', broke: 'Benches are not free, friend.', theirs: 'That {what} is {who}\'s. Ask to rent it first.' },
       mend: { label: 'Mend my bow and staves ({price}c)', price: 4, materials: ['wood'], worth: 0.04, done: 'Planed, bound and sound again.', broke: 'Glue and good timber cost coin, friend.', whole: 'Nothing here wants my plane.' },
-      teach: { recipes: ['workbench', 'crate', 'handcart', 'shovel', 'rowboat', 'smack', 'longship'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 20, done: 'Measure twice, cut once. There, you have it.', broke: 'Lessons cost coin, friend.' } },
+      teach: { recipes: ['workbench', 'crate', 'handcart', 'shovel', 'rowboat', 'smack', 'cottageKit', 'airship', 'longship'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 20, done: 'Measure twice, cut once. There, you have it.', broke: 'Lessons cost coin, friend.' } },
   },
   alchemist: {
     greeting: ' Touch nothing that bubbles.',
@@ -77,8 +77,15 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'firePot', count: 2 },
       { id: 'frostFlask', count: 2 },
     ],
-    yields: [{ id: 'healingDraught', count: 1 }, { id: 'antidote', count: 1 }],
-    trade: { favours: ['potion', 'material'] },
+    // Picked round the place each day; what grows further off they walk out for (needs.ts forage), blade in hand.
+    yields: [{ id: 'herb', count: 3 }, { id: 'nightshadeSprig', count: 1 }, { id: 'caveCaps', count: 1 }],
+    tools: ['sickle'],
+    trade: {
+      favours: ['potion', 'material'],
+      make: { recipes: ['healingDraught', 'antidote', 'manaTonic', 'firePot', 'frostFlask', 'vigourTonic', 'nightshade'], keep: 2, label: 'Brew to order: {what} ({price}c)', price: 6, done: 'Stand back from the pot. It will be yours when it stops hissing.', busy: 'Not now! If I look away from this it will take the roof off.', out: 'I am out of {what}. Bring me some and we will talk.', broke: 'No silver, no brew.' },
+      rent: { label: 'Let me use your {what} a while ({price}c)', price: 10, seconds: 300, done: 'Go on, then. If it turns green, run.', broke: 'Fires are not free, friend.', theirs: 'That {what} is {who}\'s. Ask to rent it first.' },
+      teach: { recipes: ['healingDraught', 'antidote', 'vigourTonic', 'nightshade', 'firePot', 'manaTonic', 'frostFlask', 'regrowthDraught'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 20, done: 'Never let it boil dry. That is most of the art.', broke: 'Lessons cost coin, friend.' },
+    },
   },
   healer: {
     greeting: ' Sit down, let me look at you.',
@@ -92,9 +99,12 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
       { id: 'antidote', count: 4 },
       { id: 'vigourTonic', count: 2 },
     ],
-    yields: [{ id: 'healingDraught', count: 1 }],
+    yields: [{ id: 'herb', count: 3 }, { id: 'caveCaps', count: 1 }],
+    tools: ['sickle'],
     trade: {
-      favours: ['potion', 'food'],
+      favours: ['potion', 'food', 'herb'],
+      make: { recipes: ['healingDraught', 'antidote', 'regrowthDraught'], keep: 3, label: 'Brew for me: {what} ({price}c)', price: 6, done: 'I will set the pot on. Wait here, or come back for it.', busy: 'One pot at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will brew it.', broke: 'Herbs cost silver, friend.' },
+      teach: { recipes: ['bandage', 'healingDraught', 'antidote', 'regrowthDraught'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 20, done: 'Gently. It is a life in that cup, not soup.', broke: 'Lessons cost coin, friend.' },
       tend: {
         label: 'Tend my wounds ({price}c)',
         other: 'Tend {who} ({price}c)',

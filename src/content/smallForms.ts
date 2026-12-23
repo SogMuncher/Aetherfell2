@@ -7,9 +7,9 @@ import { YARD_FORMS } from './smallFormsYard';
 export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   bush: {
     ppm: 14,
-    colors: { leaf: LEAF_GREEN, berry: ['#a02a3a', '#3a3a8a', '#c04020'], bloom: ['#f0e8e0', '#e8a0c0', '#f0d050'], twig: BARK_BROWN },
-    turns: { leaf: 'undergrowth', berry: 'fruit', bloom: 'blossom' },
-    features: { berries: 0.3, blossom: 0.2 },
+    colors: { leaf: LEAF_GREEN, bloom: ['#f0e8e0', '#e8a0c0', '#f0d050'], twig: BARK_BROWN },
+    turns: { leaf: 'undergrowth', bloom: 'blossom' },
+    features: { blossom: 0.3 },
     build: { tall: [0.7, 1.3], wide: [0.8, 1.2] },
     views: 1,
     vary: 0.2,
@@ -25,7 +25,34 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
         surface: 'leaves',
         shade: 0.12,
         children: [
-          { shape: 'ball', feature: 'berries', count: [1, 3], size: [0.05, 0.05, 0.05], spread: [0.2, 0.4], lift: -0.25, color: 'berry' },
+          { shape: 'ball', feature: 'blossom', count: [3, 6], size: [0.045, 0.035, 0], spread: [0.15, 0.4], lift: -0.12, color: 'bloom', shade: 0.1 },
+        ],
+      },
+      { shape: 'cone', count: [6, 10], size: [[0.02, 0.03], [0.45, 0.75], 0], spread: [0.05, 0.3], lean: [10, 50], color: 'twig', surface: 'bark' },
+    ],
+  },
+  /** Hung thick with fruit when the year brings it. */
+  berryBush: {
+    ppm: 14,
+    colors: { leaf: LEAF_GREEN, berry: ['#a02a3a', '#3a3a8a', '#c04020'], bloom: ['#f0e8e0', '#e8a0c0', '#f0d050'], twig: BARK_BROWN },
+    turns: { leaf: 'undergrowth', berry: 'fruit', bloom: 'blossom' },
+    features: { berries: 1, blossom: 1 },
+    build: { tall: [0.7, 1.3], wide: [0.8, 1.2] },
+    views: 1,
+    vary: 0.2,
+    variants: 6,
+    parts: [
+      {
+        shape: 'ball',
+        count: [3, 6],
+        size: [[0.35, 0.55], [0.3, 0.45], 0],
+        spread: [0.15, 0.5],
+        lift: -0.12,
+        color: 'leaf',
+        surface: 'leaves',
+        shade: 0.12,
+        children: [
+          { shape: 'ball', feature: 'berries', count: [4, 7], size: [0.05, 0.05, 0.05], spread: [0.2, 0.4], lift: -0.25, color: 'berry' },
           { shape: 'ball', feature: 'blossom', count: [3, 6], size: [0.045, 0.035, 0], spread: [0.15, 0.4], lift: -0.12, color: 'bloom', shade: 0.1 },
         ],
       },
@@ -155,6 +182,38 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
     variants: 6,
     vary: 0.25,
     parts: [{ shape: 'cone', count: [5, 9], size: [[0.07, 0.11], [0.6, 0.95], [0.02, 0.03]], lean: [35, 70], lift: -0.05, color: 'leaf', surface: 'leaves', shade: 0.12 }],
+  },
+  /** Low stubs where a plant was cut, a few leaves already coming. */
+  cutStems: {
+    ppm: 18,
+    colors: { stem: ['#8a8a4e', '#7a7c44', '#94905a'], leaf: LEAF_GREEN },
+    turns: { leaf: 'undergrowth' },
+    views: 1,
+    variants: 6,
+    vary: 0.2,
+    parts: [
+      { shape: 'cone', count: [6, 10], size: [[0.014, 0.022], [0.07, 0.14], 0], spread: [0, 0.35], lean: [0, 18], color: 'stem', shade: 0.12 },
+      { shape: 'cone', count: [1, 3], size: [0.03, [0.06, 0.1], 0.01], spread: [0, 0.3], lean: [20, 60], color: 'leaf', surface: 'leaves' },
+    ],
+  },
+  /** Nightshade: dull dark leaves, small violet flowers and glossy black berries hanging in ones and twos. */
+  nightshade: {
+    ppm: 18,
+    colors: { leaf: ['#2e4a34', '#365238', '#28402e'], stem: ['#4a3a4a', '#54404e'], bloom: ['#7a4ab0', '#8a5ac0'], berry: ['#1c1026', '#241432'] },
+    turns: { leaf: 'undergrowth' },
+    views: 1,
+    variants: 6,
+    vary: 0.2,
+    parts: [
+      {
+        shape: 'cone', count: [5, 8], size: [0.018, [0.4, 0.7], 0], spread: [0, 0.3], lean: [5, 35], color: 'stem',
+        children: [
+          { shape: 'cone', on: 'along', along: [0.2, 0.9], count: [3, 5], size: [[0.05, 0.08], [0.12, 0.18], 0.012], lean: [50, 85], color: 'leaf', surface: 'leaves', shade: 0.14 },
+          { shape: 'ball', on: 'along', along: [0.4, 0.95], count: [1, 2], size: [0.034, 0.034, 0.034], spread: [0.05, 0.1], color: 'berry', surface: 'smooth' },
+          { shape: 'ball', count: [0, 1], size: [0.04, 0.026, 0], lift: -0.02, color: 'bloom' },
+        ],
+      },
+    ],
   },
   /** A clump of mushrooms: pale stems under round caps; a few glow in the dark. */
   mushrooms: {

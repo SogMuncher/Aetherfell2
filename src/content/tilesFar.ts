@@ -8,7 +8,8 @@ export const FAR_TILES: Record<string, TileEntry> = {
   thornTree: { name: 'thorn tree', floor: 'sand', material: 'wood', shape: 'billboard', solid: true, sprite: 'thornTree', height: 5, durability: 130, breaksInto: 'sand', yield: { loot: 'yield.timber', tool: 'chop', skill: 'labour' }, leafy: 0.5, leaf: 0x7a8050, sway: 0.02, flammability: 0.7, fuel: 140, burnsInto: 'burntTree', crown: 0.6 },
   /** The best metal there is, and only the desert has it. */
   redOutcrop: { name: 'red ore', floor: 'sand', material: 'stone', shape: 'billboard', solid: true, sprite: 'redOutcrop', height: 1.4, durability: 220, breaksInto: 'gravel', yield: { loot: 'yield.redOre', tool: 'quarry', skill: 'labour' } },
-  dryBones: { name: 'dry bones', floor: 'sand', material: 'bone', shape: 'billboard', sprite: 'dryBones', height: 0.7 },
+  // Some traveller who did not get across: what they carried is still under them.
+  dryBones: { durability: 12, breaksInto: 'sand', yield: { loot: 'yield.bones', tool: 'dig', skill: 'labour', without: 0.7 }, name: 'dry bones', floor: 'sand', material: 'bone', shape: 'billboard', sprite: 'dryBones', height: 0.7 },
 };
 
 const SNOW = ['#e6ecf4', '#dfe7f1', '#eef2f8'];

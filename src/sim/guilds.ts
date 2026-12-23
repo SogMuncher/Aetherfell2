@@ -22,6 +22,13 @@ export function fellowWarmth(ctx: SimContext, npc: Entity, pl: Entity): number {
   return g && r >= 0 ? g.regard * (r + 1) : 0;
 }
 
+/** Share off what this person asks a traveller of their own guild for a kind of paid work (0..1). */
+export function perkOf(ctx: SimContext, npc: Entity, pl: Entity, kind: keyof NonNullable<GuildDef['perks']>): number {
+  const id = guildOfRole(ctx, npc.npc?.role);
+  const g = id ? ctx.content.guilds[id] : undefined;
+  return g?.perks?.[kind]?.[id ? rankOf(g, pl, id) : -1] ?? 0;
+}
+
 /** Points won (a job done) or lost (a deed against it); the journal says when the rank moves, and below 0 they are out. */
 export function addPoints(ctx: SimContext, pl: Entity, id: string, d: number): void {
   const g = ctx.content.guilds[id];
@@ -37,7 +44,7 @@ export function addPoints(ctx: SimContext, pl: Entity, id: string, d: number): v
   } else {
     const after = rankOf(g, pl, id);
     if (after > before) moment = 'raised';
-    if (after !== before) text = `${p.name} is now ${g.ranks[after]?.title ?? ''} of ${g.name}.`;
+    if (after !== before) text = `${p.name} is now ${g.ranks[after]?.title ?? ''} of ${g.name}.${after > before && g.ranks[after]?.gives ? ` ${g.ranks[after]?.gives ?? ''}` : ''}`;
   }
   if (!text) return;
   ctx.state.journal.push({ tick: ctx.state.tick, day: ctx.state.weather.day, text });
