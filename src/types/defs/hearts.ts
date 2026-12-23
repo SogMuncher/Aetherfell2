@@ -1,47 +1,24 @@
-// A heart: a thing whose mere presence turns the land round it (a wonder's, or anything else marked with one).
-import type { FactionId } from './ids';
+// What a wonder's heart gives whoever stands in its reach, wherever it is carried (read by sim/hearts.ts)
 
-/**
- * The land leans a heart's way as far as `near` metres round it, and `rise` more for each metre it stands over the ground:
- * full by it, none at the edge. Two hearts over one land work on it together. Every number is a pull on something else in
- * the world, so a new heart is a new row.
- */
+/** Always on and whole right to the edge of its reach: `near` metres, and `rise` more for each metre it stands over the ground or water. */
 export interface HeartDef {
   near: number;
   rise: number;
-  /** How many of a kind roam there, by whose kind they are (2 = twice as many, 0 = none; 1 where left out). */
-  herds?: Readonly<Record<FactionId, number>>;
-  /** How often raiders fall on travellers and places there. */
-  raids?: number;
-  /** How much warmer the air is, on the ground's 0..1 heat scale (colder below 0): what grows, freezes, wilts and shivers follows from it. */
-  warm?: number;
-  /** Nobody sleeps there: what they are told when they lie down. */
-  wakeful?: string;
-  /** Seconds between its beats, heard as far as it reaches by foot (`near`). */
-  beat?: number;
-  /** How many times faster what grows there grows, wild things creep over what is bare (content/tiles.ts `later`, `wild`), and the fields of its places bear. */
-  grow?: number;
-  /** Share of its whole health that anything with blood in it gets back each minute there: friend, foe and beast alike. */
-  mend?: number;
-  /** 0..1: how much of full daylight falls on everyone there however dark it is. Nobody creeps up, and every deed is seen. */
-  seen?: number;
-  /** 0..1: how plainly folk trade there: prices close in on what a thing is worth, and neither liking nor loathing moves them. */
-  fair?: number;
-  /** A blow struck in time with its beat: how many times harder it lands, whoever strikes it. */
-  onBeat?: number;
-  /** How far sound carries (0: not at all, and no spell can be spoken). */
-  sound?: number;
-  /** How heavily everything falls, hangs and is lifted (0.4: not half its weight). */
-  weight?: number;
-  /** How fiercely fire takes: it spreads that many times faster, burns that many times longer, and rain does little to it. */
-  blaze?: number;
-  /** Grade steps better that work comes out there, by the workplace it is done at (`any`: every one). */
-  work?: Readonly<Record<string, number>>;
-  /** The note (Hz) its wonder gives, across its whole land, as its heart leaves it or comes home. */
-  toll?: number;
-  /** What everyone in its land is told as it is carried off, and as it comes to rest somewhere (`{name}`: the wonder). */
+  /** Shows on your map wherever it reaches you: pick it there and the party goes to it, and may go back. Only once it is out of its wonder. */
+  recall?: { home: string; back: string; dead: string; far: string; wait: string; came: string; went: string };
+  /** What is harvested in reach stands ripe again next morning, whatever the season (the words that greet it). */
+  regrow?: string;
+  /** What a traveller makes at a workplace in reach takes this share of the materials. */
+  thrift?: number;
+  /** One blow of a traveller's breaks anything these tools gather from; bare hands throw whoever they hit (m/s along and up). */
+  mighty?: { fells: readonly string[]; fling: number; lift: number };
+  /** Travellers leap this fast (m/s), are never hurt by a fall, and no load or tow slows them. */
+  leap?: number;
+  /** Its note (Hz): rung as you step in and out of its reach, and under everything it does. */
+  toll: number;
+  enter: string;
+  leave: string;
+  /** Told to whoever is there when it leaves a place, and when it is set down in one. */
   gone: string;
   set: string;
-  /** What a lived-in place there makes of losing it, and of having it (content/places.ts). */
-  folk?: { gone?: string; set?: string };
 }

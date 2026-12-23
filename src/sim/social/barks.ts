@@ -7,7 +7,6 @@ import { sees } from '../witness';
 import { warnOf } from './placeTalk';
 import { nearness } from './familyTalk';
 import { givenName } from '../kin';
-import { silentAt } from '../hearts';
 
 /**
  * One generic system for every talker (a thing with `speech.barks`): the moment word ('hurt', 'do.flee', 'go.home',
@@ -326,7 +325,7 @@ export function lineFor(ctx: SimContext, e: Entity, moment: string, who?: Entity
 export function utter(ctx: SimContext, e: Entity, text: string): void {
   if (!text || !e.ai) return;
   barkOf(ctx, e.ai, e).at = ctx.state.tick;
-  if (e.ai.chat?.hushed || !heardBy(ctx, e) || silentAt(ctx.state, ctx.content, e.pos.x, e.pos.y)) return;
+  if (e.ai.chat?.hushed || !heardBy(ctx, e)) return;
   ctx.emit({ type: 'say', speaker: e.id, text });
   voiced(ctx).push({ text, tick: ctx.state.tick, x: e.pos.x, y: e.pos.y });
 }

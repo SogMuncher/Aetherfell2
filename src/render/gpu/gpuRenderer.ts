@@ -274,7 +274,7 @@ export class GpuRenderer {
     }
     const cam = camBasis(f.yaw, f.pitch, f.fovDegrees, w / h, f.roll ?? 0);
     const vp = viewProj(f.eye, cam, NEAR, FAR);
-    this.year.update(f.weather, f.realm, this.sampler.source?.()?.seed ?? 0, f.eye.x, f.eye.y, f.hearts);
+    this.year.update(f.weather, f.realm, this.sampler.source?.()?.seed ?? 0, f.eye.x, f.eye.y);
     this.terrain.update(f.eye.x, f.eye.y);
     this.terrain.tracks?.upload(f.tracks);
     this.light.upload(f.lightmap.lights, f.eye.x, f.eye.y);
@@ -287,7 +287,7 @@ export class GpuRenderer {
     this.sky.draw(cam, f.eye, f.env, f.time);
     this.post.surfaces(true);
     this.sway.update(f.env.open ? f.weather.wind : STILL, f.time);
-    this.terrain.draw(vp, f.eye, f.env, f.time, f.ripples, this.sway, f.moss);
+    this.terrain.draw(vp, f.eye, f.env, f.time, f.ripples, this.sway, f.moss, f.hearts);
     this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss);
     this.structures.scene = this.post.sceneTarget;
     this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames ?? [], f.moss);

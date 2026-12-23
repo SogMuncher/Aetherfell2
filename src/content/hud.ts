@@ -42,6 +42,7 @@ export const HUD: HudTheme = {
   mapUnknown: '#ffffff55',
   mapFoe: '#ff5050',
   mapFriend: '#80ff80',
+  mapHeart: '#ffc860',
   moodHostile: '#e0604a',
   moodGuarded: '#e0a050',
   moodFriendly: '#a8d060',

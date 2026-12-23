@@ -32,7 +32,7 @@ export class MapLabels {
         i++;
         if (n.textContent !== l.text) n.textContent = l.text;
         setStyle(n, 'display', '');
-        setStyle(n, 'color', l.kind === 2 ? hud.mapFriend : hud.mapFound);
+        setStyle(n, 'color', l.kind === 4 ? hud.mapHeart : l.kind === 2 ? hud.mapFriend : hud.mapFound);
         setStyle(n, 'transform', `translate(${Math.round(rect.left + l.x * rect.width)}px, ${Math.round(rect.top + l.y * rect.height)}px) translate(-50%, -100%)`);
         setStyle(n, 'opacity', String(Math.round(l.alpha * 20) / 20));
       }

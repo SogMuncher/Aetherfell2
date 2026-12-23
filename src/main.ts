@@ -129,7 +129,12 @@ function localEntityId(): number | null {
 }
 
 /** Keys as the world gets them: none of the title page's or a window's. */
-const keys = (): InputSnapshot => input.snapshot((ui.blocking && !input.dialogueOpen) || arrival.covered, ui.menuOpen || ui.settings.open || arrival.covered);
+const keys = (): InputSnapshot => {
+  const i = input.snapshot((ui.blocking && !input.dialogueOpen) || arrival.covered, ui.menuOpen || ui.settings.open || arrival.covered);
+  // Use, pressed while you look at a beam on the open map, takes you there rather than working what stands behind it.
+  const go = ui.mapOpen ? renderer.miniMap.aimed : null;
+  return i.interact && go !== null ? { ...i, interact: false, mapGo: go } : i;
+};
 
 const arrival = new Arrival({
   graphics: () => ({ ...renderer.built, failed: renderer.failed }),
@@ -230,7 +235,6 @@ function handleUi(actions: UiAction[]): void {
     }
   }
 }
-
 
 let last = performance.now();
 let fps = 60;

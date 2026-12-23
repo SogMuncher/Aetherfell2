@@ -13,7 +13,6 @@ import type { CrewData } from './crew';
 import type { PassageRef } from './structures';
 import type { DamageKind, EffectTarget } from './effects';
 
-
 export interface SwingState {
   /** The named way nearest `angle` (which picture the body plays). */
   dir: SwingDir;
@@ -127,7 +126,6 @@ export interface ActorData {
   wantHeave?: { yaw: number; lift: number; power: number } | null;
 }
 
-
 /**
  * How a creature is moving right now. Behaviours (sim/ai/behaviours.ts) choose one; the steering
  * in sim/ai carries it out. Audio and music read it to tell when something is chasing you.
@@ -164,8 +162,7 @@ export interface AiData {
   /** A spot close by that it was held fast trying to reach (inside a wall, past a shut door): it waits near it instead of pushing at it again until tick `until`. */
   balk?: { x: number; y: number; until: number };
   /** On a raid (content/raids.ts): until tick `until` it makes for its mark (`prey`, the traveller it waylays, else its home), then off to `off`; `fire` is what it means to set alight. */
-  /** `heart`: the wonder's heart (entity id) its raid is for. */
-  raid?: { until: number; off: Vec2; heart?: number; prey?: number; fire?: { x: number; y: number; z: number }; robbed?: number; kick?: number };
+  raid?: { until: number; off: Vec2; prey?: number; fire?: { x: number; y: number; z: number }; robbed?: number; kick?: number };
   /** The beast it came on (rides far, gets down to fight), and, a beast's own note, whose it is (sim/steeds.ts). */
   mount?: number;
   keeper?: number;
@@ -248,7 +245,6 @@ export interface AiData {
  * (factions) and optional extras such as `npc` for someone you can talk to.
  */
 export type Creature = Entity & { actor: ActorData; ai: AiData };
-
 
 export interface ProjectileData {
   owner: number;

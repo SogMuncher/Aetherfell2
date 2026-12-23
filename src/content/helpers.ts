@@ -3,7 +3,6 @@ import type { ActorData, Content, NameStyle, News, ReadonlyTiles, RoleDef, Creat
 import { itemDef } from './itemDefs';
 import { rollGear } from './gearItems';
 
-
 /** "a forge", "an anvil": the name with the article its first sound takes. */
 export function aName(name: string): string {
   return `${/^[aeiou]/i.test(name) && !/^(one|use|usu|uni|eu)/i.test(name) ? 'an' : 'a'} ${name}`;
@@ -181,10 +180,10 @@ export function throwSpeed(def: ItemDef, might: number): number {
   return (def.thrown?.speed ?? Math.max(5, 13 - def.weight * 1.2)) * (1 + might * 0.03);
 }
 
-/** Whether a body can be lifted in both hands (crates, pots, barrels): marked `carry`, light enough where it stands (`weight`, sim/hearts.ts), not already carried. Where things weigh less than they should, anything not fixed down will do. */
-export function liftable(c: Content, o: Entity, weight = 1): boolean {
+/** Whether a body can be lifted in both hands (crates, pots, barrels): marked `carry`, light enough, not already carried. */
+export function liftable(c: Content, o: Entity): boolean {
   const d = thingDef(c, o.def);
-  return (!!d.carry || (weight < 0.99 && !d.body.anchored && !d.body.ghost && !d.actor && d.body.mass > 30)) && d.body.mass * weight <= 60 && o.heldBy === null && !o.dead;
+  return !!d.carry && d.body.mass <= 60 && o.heldBy === null && !o.dead;
 }
 
 /** How fast a carried body leaves the hands at a full heave: heavy things fly short, strong arms throw further. */

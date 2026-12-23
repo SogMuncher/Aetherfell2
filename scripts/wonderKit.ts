@@ -1,4 +1,4 @@
-// Shared helpers for the checks on wonders and their hearts: a world by a wonder, walking its ledges, counting its cells and what gathers.
+// Shared helpers for the checks on wonders and their hearts: a world by a wonder, walking its ledges, counting its cells.
 import { CONTENT } from '../src/content';
 import { tileCode } from '../src/content/tiles';
 import type { Simulation } from '../src/sim';
@@ -48,16 +48,6 @@ export function count(sim: Simulation, cx: number, cy: number, z0: number, z1: n
   return n;
 }
 
-/** How many of each kind have gathered, after a while standing here from a field with nothing on it. */
-export function about(sim: Simulation, me: Entity, stay: () => void, ticks: number): Record<string, number> {
-  clear(sim, me);
-  for (let i = 0; i < ticks; i++) stay(), run(sim, 1), (me.hp = me.maxHp);
-  const seen: Record<string, number> = {};
-  for (const e of sim.state.entities.values()) if (e.actor && e !== me && e.site === undefined) seen[e.def] = (seen[e.def] ?? 0) + 1;
-  return seen;
-}
-
-
 /** Walks (or, where the way is a gap, leaps) a line of points round a middle, with nobody about to stop it. How many it reached. */
 export function walk(sim: Simulation, me: Entity, s: { cx: number; cy: number }, way: readonly (readonly number[])[], ticks: number, leap?: (d: number) => boolean): number {
   let k = 0;
@@ -65,7 +55,7 @@ export function walk(sim: Simulation, me: Entity, s: { cx: number; cy: number },
     const [x = 0, y = 0] = way[k] ?? [];
     const d = Math.hypot(s.cx + x - me.pos.x, s.cy + y - me.pos.y);
     if (d < 1.2) k++;
-    else run(sim, 1, () => ({ yaw: face(me, s.cx + x, s.cy + y), forward: 1, ...(leap?.(d) ? { jump: true } : {}) }) as Partial<InputSnapshot>);
+    else run(sim, 1, () => ({ yaw: face(me, s.cx + x, s.cy + y), forward: 1, ...(leap ? { jump: leap(d), jumpHeld: true } : {}) }) as Partial<InputSnapshot>);
     if (i % 10 === 0) clear(sim, me);
     me.hp = me.maxHp;
   }

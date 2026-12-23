@@ -1,92 +1,65 @@
-// How the land leans toward the hearts standing in it (types/defs/hearts.ts): one question any system asks of a spot.
-import type { Content, Heart, HeartDef, SimState } from '../types';
-import { TICK_RATE } from '../types';
-import { thingDef } from '../content';
+// What the hearts of the wonders give whoever stands in their reach (types/defs/hearts.ts): one question everything a gift changes asks of a spot.
+import type { Content, Entity, Heart, HeartDef, SimContext, SimState, TileKind } from '../types';
+import { recipeAt, thingDef } from '../content';
 
 type Held = Pick<SimState, 'hearts' | 'realm'>;
 const NONE: readonly Heart[] = [];
-/** They turn the land under the sky; nothing below it. */
+/** They give under the sky; nothing below it. */
 const here = (state: Held, c: Content): readonly Heart[] => (state.hearts?.length && c.realms[state.realm]?.ground === 'surface' ? state.hearts : NONE);
-
-/** How far a heart's land reaches (m) from this high over the ground. */
-export const heartReach = (h: HeartDef, high: number): number => h.near + h.rise * Math.max(0, high);
-
-/** 0..1: how fully a spot `d` metres off is a heart's (whole over its inner third, then easing off to nothing). */
-export const heartHold = (reach: number, d: number): number => Math.max(0, Math.min(1, 1.5 * (1 - d / reach)));
-
-/** How far it reaches where it is now: further beside other hearts. */
-export const landReach = (c: Content, def: HeartDef, h: Heart): number => heartReach(def, h.high) * (1 + (h.chorus ?? 0) * c.rules.hearts.chorus.reach);
 
 export const heartDef = (c: Content, h: Heart): HeartDef | undefined => thingDef(c, h.thing).heart;
 
-/** Calls `see` with every heart whose land this spot is in, and how fully. */
-export function heartsAt(state: Held, c: Content, x: number, y: number, see: (def: HeartDef, hold: number, h: Heart) => void): void {
-  for (const h of here(state, c)) {
-    if (h.lost) continue;
-    const def = heartDef(c, h);
-    if (!def) continue;
-    const reach = landReach(c, def, h);
-    const d = Math.hypot(h.x - x, h.y - y);
-    if (d < reach) see(def, heartHold(reach, d), h);
-  }
+/** How far a heart reaches (m) from this high over the ground. */
+export const heartReach = (h: HeartDef, high: number): number => h.near + h.rise * Math.max(0, high);
+
+/** How far it reaches where it is now (0: it gives nothing there). */
+export function reachOf(c: Content, h: Heart): number {
+  const def = heartDef(c, h);
+  return !def || h.lost || (def.recall && !h.away) ? 0 : heartReach(def, h.high);
 }
 
-/** What the hearts here multiply something by (1: nothing about it changes). */
-export function heartPull(state: Held, c: Content, x: number, y: number, of: (d: HeartDef) => number | undefined): number {
-  let k = 1;
-  if (state.hearts?.length) heartsAt(state, c, x, y, (def, hold) => (k *= 1 + ((of(def) ?? 1) - 1) * hold));
-  return k;
-}
-
-/** The most any heart here gives of something measured from nothing (0: none does). */
-export function heartMost(state: Held, c: Content, x: number, y: number, of: (d: HeartDef) => number | undefined): number {
-  let k = 0;
-  if (state.hearts?.length) heartsAt(state, c, x, y, (def, hold) => (k = Math.max(k, (of(def) ?? 0) * hold)));
-  return k;
-}
-
-/** What everything weighs here (1: as anywhere). */
-export const weightAt = (state: Held, c: Content, x: number, y: number): number => heartPull(state, c, x, y, (d) => d.weight);
-
-/** Nothing said here is heard, not even by whoever says it. */
-export const silentAt = (state: Held, c: Content, x: number, y: number): boolean => heartPull(state, c, x, y, (d) => d.sound) < c.rules.hearts.silent;
-
-/** How much better work done at this workplace comes out here (grade steps). */
-export const landWork = (state: Held, c: Content, x: number, y: number, kind: string | undefined): number => heartMost(state, c, x, y, (d) => (kind ? (d.work?.[kind] ?? d.work?.['any']) : d.work?.['any']));
-
-/** Seconds since a beating heart last knocked. */
-export const sinceBeat = (tick: number, every: number): number => (tick / TICK_RATE) % every;
-
-/** How many times harder a blow struck here and now lands: in time with a heart's beat, if one can be heard. */
-export function beatBlow(state: Held & Pick<SimState, 'tick'>, c: Content, x: number, y: number): number {
-  let k = 1;
-  if (!state.hearts?.length) return k;
-  const B = c.rules.hearts.beat;
-  heartsAt(state, c, x, y, (def, hold) => {
-    if (!def.beat || !def.onBeat || hold <= 0) return;
-    const t = sinceBeat(state.tick, def.beat);
-    if (t < B.late || def.beat - t < B.early) k = Math.max(k, 1 + (def.onBeat - 1) * hold);
+/** The hearts whose reach this spot is in, `slack` metres past the edge counted in. */
+export const heartsAt = (state: Held, c: Content, x: number, y: number, slack = 0): Heart[] =>
+  here(state, c).filter((h) => {
+    const r = reachOf(c, h);
+    return r > 0 && Math.hypot(h.x - x, h.y - y) <= r + slack;
   });
-  return k > 1 && silentAt(state, c, x, y) ? 1 : k;
-}
 
-/** How much warmer the hearts make the air here (0..1 as `tiles.heat`; below 0: colder). */
-export function heartWarmth(state: Held, c: Content, x: number, y: number): number {
-  let w = 0;
-  if (state.hearts?.length) heartsAt(state, c, x, y, (def, hold) => (w += (def.warm ?? 0) * hold));
-  return w;
-}
-
-/** How fully a spot is in the land of a heart of this kind (`taken`: in the land one of them was carried out of). */
-export function heldBy(state: Held, c: Content, x: number, y: number, thing: string, taken = false): number {
-  let most = 0;
+/** One gift of the hearts here, and the heart it comes from (none reaches: undefined). */
+export function giftAt<K extends keyof HeartDef>(state: Held, c: Content, x: number, y: number, what: K): { of: Heart; gives: NonNullable<HeartDef[K]> } | undefined {
   for (const h of here(state, c)) {
-    const def = h.thing === thing ? heartDef(c, h) : undefined;
-    const at = taken ? ((h.away || h.lost) && h.seat ? h.seat : null) : h.lost ? null : h;
-    if (def && at) most = Math.max(most, heartHold(taken ? heartReach(def, at.high) : landReach(c, def, h), Math.hypot(at.x - x, at.y - y)));
+    const gives = heartDef(c, h)?.[what];
+    if (gives === undefined || Math.hypot(h.x - x, h.y - y) > reachOf(c, h)) continue;
+    return { of: h, gives: gives as NonNullable<HeartDef[K]> };
   }
-  return most;
+  return undefined;
 }
 
-/** Is the wonder whose middle is here without its heart? */
+/** What a gift gives a traveller where they stand; nobody else is given any. */
+export const giftOf = <K extends keyof HeartDef>(ctx: SimContext, e: Entity, what: K): { of: Heart; gives: NonNullable<HeartDef[K]> } | undefined => (e.player ? giftAt(ctx.state, ctx.content, e.pos.x, e.pos.y, what) : undefined);
+
+/** The share of a recipe's materials this maker needs here: less for what is made at a workplace in a thrifty heart's reach. */
+export function thriftOf(state: Held, c: Content, e: Entity, recipe: string): number {
+  const r = c.recipes[recipe];
+  return e.player && r && recipeAt(c, r, e) ? (giftAt(state, c, e.pos.x, e.pos.y, 'thrift')?.gives ?? 1) : 1;
+}
+
+/** A heart's gift does its work, there or on this body: seen and heard. */
+export const heartActs = (ctx: SimContext, h: Heart, at: { x: number; y: number; z: number }, entity?: number): void => ctx.emit({ type: 'heart', thing: h.thing, act: 'act', ...at, ...(entity === undefined ? {} : { entity }) });
+
+/** A wonder whose heart is gone from its seat (cx, cy: its middle): it stands without its living parts and lights. */
 export const heartless = (state: Pick<SimState, 'hearts'>, cx: number, cy: number): boolean => !!state.hearts?.some((h) => h.seat?.cx === cx && h.seat.cy === cy && (h.away || h.lost));
+
+/** Steps of growth followed at most (`ripeOf`). */
+const STEPS = 6;
+
+/** The first standing plant on the way from this tile that gives a harvest and grows again after it, by itself or sown (the tile itself, if it does); null where nothing of the kind comes. */
+export function ripeOf(c: Content, kind: TileKind): TileKind | null {
+  for (let k: TileKind | undefined = kind, n = 0; k !== undefined && n < STEPS; n++) {
+    const t: Content['tiles'][TileKind] | undefined = c.tiles[k];
+    const after = c.tiles[t?.breaksInto ?? -1];
+    if (t?.yield && t.shape === 'billboard' && (after?.later || after?.sown !== undefined)) return k;
+    k = t?.later?.into ?? t?.sown;
+  }
+  return null;
+}

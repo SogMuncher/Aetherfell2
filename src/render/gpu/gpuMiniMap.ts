@@ -131,13 +131,13 @@ export class GpuMiniMap {
     gl.uniform1i(loc(gl, p, 'uMotes'), Math.min(MINI_MOTES, d.motes.count));
     gl.uniform2f(loc(gl, p, 'uMoteLook'), d.motes.size, d.motes.glow * (0.6 + 0.4 * night));
     const hud = CONTENT.hud;
-    const cols = [rgbOf(hud.mapFound), rgbOf(hud.mapUnknown), rgbOf(hud.mapFriend), rgbOf(hud.mapFoe)].flat();
+    const cols = [rgbOf(hud.mapFound), rgbOf(hud.mapUnknown), rgbOf(hud.mapFriend), rgbOf(hud.mapFoe), rgbOf(hud.mapHeart)].flat();
     gl.uniform3fv(loc(gl, p, 'uMarkCol'), cols);
     const n = Math.min(MINI_MARKS, f.marks.length);
     for (let i = 0; i < n; i++) {
       const mk = f.marks[i];
       if (!mk) continue;
-      this.marks.set([(mk.x - f.x) * k, (mk.y - f.y) * k, mk.kind, mk.kind === 1 ? 0.5 : 1], i * 4);
+      this.marks.set([(mk.x - f.x) * k, (mk.y - f.y) * k, mk.kind, mk.bright ?? (mk.kind === 1 ? 0.5 : 1)], i * 4);
     }
     gl.uniform4fv(loc(gl, p, 'uMark'), this.marks);
     gl.uniform1i(loc(gl, p, 'uMarks'), n);

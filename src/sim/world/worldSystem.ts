@@ -11,11 +11,11 @@ import { moorFleets } from './moorings';
 import { portTalk, survey } from './ports';
 import { sleepFarPlaces } from './placeSleep';
 import { awayLife } from './awayLife';
+import { heartGifts } from './heartGifts';
 import { heartSystem } from './hearts';
 import type { RareSpot } from './rareSites';
 import { type Budget, PATCH, PATCH_LOAD, loadAhead, loadArea, unloadFarChunks, warmWaysDown } from './worldLoad';
 export { unloadFarChunks } from './worldLoad';
-
 
 /** Ticks between looks at how one more known place is come at from the sea. */
 const SURVEY = 15;
@@ -26,6 +26,7 @@ const SURVEY = 15;
  * untouched far-away chunks so memory stays flat no matter how far you travel.
  */
 export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSystem {
+  const gifts = heartGifts();
   /** A vast place's plan by patch (worked out once a session per place). */
   const patches = new Map<number, Map<number, PlannedStructure[]>>();
   const patchesOf = (id: number, site: SiteLayout): Map<number, PlannedStructure[]> => {
@@ -190,17 +191,13 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       }
     }
 
-    heartSystem(ctx, probe, (spot) => wonder(state, spot));
+    heartSystem(ctx, probe, (spot) => wonder(state, spot), gifts);
     if (state.tick % 100 === 0) unloadFarChunks(state, players.map((p) => p.pos), tiles);
     if (landed && state.tick % 20 === 7) moorFleets(ctx, terrain, players, (l) => (waits(l) ? null : siteOf(l)));
     sleepFarPlaces(ctx, players);
     awayLife(ctx);
   };
 }
-
-
-
-
 
 /**
  * sites.ts keeps only the few city plans used last (each is several MB), so one passed long ago is worked out again:

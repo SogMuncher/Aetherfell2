@@ -9,8 +9,6 @@ export const WONDER_TILES: Record<string, TileEntry> = {
   oldBone: { name: 'titan bone', floor: 'oldBone', wall: 'oldBone', material: 'stone', durability: 700, breaksInto: 'rubble', far: [196, 188, 164], moss: 0.25 },
   oldMarrow: { name: 'dried marrow', floor: 'oldMarrow', wall: 'oldMarrow', material: 'stone', durability: 200, breaksInto: 'rubble', far: [58, 44, 38], moss: 0.3 },
   oldSinew: { name: 'living sinew', floor: 'oldSinew', wall: 'oldSinew', material: 'flesh', durability: 40, flammability: 0.1, fuel: 60, far: [96, 22, 24] },
-  menhir: { name: 'raised stone', floor: 'menhir', wall: 'menhir', material: 'stone', durability: 1200, breaksInto: 'rubble', far: [126, 128, 118], moss: 0.3 },
-  oldBronze: { name: 'green bell bronze', floor: 'oldBronze', wall: 'oldBronze', material: 'stone', durability: 1500, breaksInto: 'rubble', far: [70, 112, 96] },
   skyRock: { name: 'hanging rock', floor: 'skyRock', wall: 'skyRock', material: 'stone', durability: 500, breaksInto: 'rubble', far: [122, 124, 140], moss: 0.2 },
   skyTurf: { name: 'high turf', floor: 'grass', wall: 'skyRock', material: 'grass', durability: 60, flammability: 0.15, fuel: 60, far: [92, 118, 66] },
   kilnBrick: { name: 'burnt brick', floor: 'kilnBrick', wall: 'kilnBrick', material: 'stone', durability: 900, breaksInto: 'rubble', far: [122, 62, 44] },
@@ -92,28 +90,6 @@ export const WONDER_SURFACES: Record<string, SurfaceDef> = {
       { kind: 'noise', salt: 416, cells: 4, amount: [34, 20, 12] },
       { kind: 'patches', salt: 417, cells: 8, above: 0.62, colour: [52, 50, 54], keep: 0.4 },
       { kind: 'grain', salt: 418, amount: [18, 12, 8] },
-    ],
-  },
-  // A stone stood on end before anyone wrote why: grey, streaked down its face, yellow lichen.
-  menhir: {
-    soak: 0.7,
-    base: [132, 134, 126],
-    layers: [
-      { kind: 'waves', freq: 3, warp: { salt: 425, cells: 4, amount: 8 }, amount: [14, 14, 12] },
-      { kind: 'noise', salt: 426, cells: 4, amount: [20, 20, 18] },
-      { kind: 'patches', salt: 427, cells: 8, above: 0.7, colour: [158, 150, 84], keep: 0.5 },
-      { kind: 'grain', salt: 428, amount: [16, 16, 15] },
-    ],
-  },
-  // Bronze gone green in runs, brown metal where hands and wind have kept it bare.
-  oldBronze: {
-    soak: 0.3,
-    base: [74, 118, 100],
-    layers: [
-      { kind: 'waves', freq: 5, warp: { salt: 429, cells: 4, amount: 5 }, amount: [16, 20, 16] },
-      { kind: 'noise', salt: 430, cells: 4, amount: [20, 22, 18] },
-      { kind: 'patches', salt: 431, cells: 4, above: 0.68, colour: [122, 92, 46], keep: 0.45 },
-      { kind: 'speckle', salt: 432, chance: 0.05, add: [44, 54, 46] },
     ],
   },
   // Pale blue-grey rock in thin beds, split clean where it left the ground.

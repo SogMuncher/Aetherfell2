@@ -260,37 +260,4 @@ export const QUESTS: Record<string, QuestDef> = {
     thanks: 'So that is where. At least we know. Here, for your trouble.',
     found: 'You found where {by} was last. Go back and tell them.',
   },
-  // What a wonder's heart set down by a village does to it (content/thingsWonders.ts), and what they want done about it.
-  overrun: {
-    goal: 'cull', on: ['treeSet'], givers: ['elder', 'farmer', 'guard'], target: 'wolf', count: 3, near: 260, reward: 35, each: 6,
-    title: 'The wolves the green brought to {place}',
-    offer: 'Everything is growing.',
-    ask: 'That heart of {by}’s fills the barns, I will not deny it. But it feeds the deer, and the deer feed the wolves. Kill {count} of them near here and {reward} silver is yours.',
-    turnIn: 'The wolves are thinned out.',
-    thanks: 'For now. They will be back as long as that thing is here. Take your silver.',
-  },
-  coldwalk: {
-    goal: 'cull', on: ['dreadSet', 'lampGone'], givers: ['elder', 'guard'], target: 'paleHunter', count: 2, near: 260, reward: 60, each: 6,
-    title: 'What walks by night round {place}',
-    offer: 'You keep your shutters barred.',
-    ask: 'Ever since {by} meddled, pale things walk the fields after dark. They cannot see you. They can hear you. Put down {count} of them near here and {reward} silver is yours.',
-    turnIn: 'The pale things are dead.',
-    thanks: 'We heard the end of it from indoors. Here. You earned it.',
-  },
-  buckets: {
-    goal: 'fetch', on: ['kilnSet'], givers: ['elder', 'carpenter', 'innkeeper'], target: 'brick', count: 8, reward: 12, each: 3,
-    title: 'Something at {place} that will not burn',
-    offer: 'What are the buckets for?',
-    ask: 'With that ember of {by}’s about, one spark and thatch, beam and all go up together. Bring us {count} {plural} and we will put something between the hearth and the roof. {reward} silver.',
-    turnIn: 'I brought the bricks.',
-    thanks: 'Good. Now if we can only stop the smith leaving his door open. Here.',
-  },
-  hushed: {
-    goal: 'cull', on: ['hushSet'], givers: ['guard', 'elder'], target: 'raider', count: 3, near: 320, reward: 45, each: 8,
-    title: 'Whoever is out there, round {place}',
-    offer: 'Is it always this quiet?',
-    ask: 'It is since {by} came. A man was robbed ten steps from my post and I had my back to him. There are raiders about, and we will not hear them come. Deal with {count} and {reward} silver is yours.',
-    turnIn: 'Those raiders are dealt with.',
-    thanks: 'I did not hear a thing. That is what frightens me. Here.',
-  },
 };

@@ -1,5 +1,6 @@
 // Small puffs of the one particle system when something happens: the rows of content/effects.ts EVENT_PUFFS, played at the event
-import { type BurstDef, GROUND_Z, type EventPuffDef, type ReadonlyTiles, type SimEvent, type SimState } from '../../types';
+import { type BurstDef, GROUND_Z, type EventPuffDef, type ReadonlyTiles, type SimEvent, type SimState, type ThingId } from '../../types';
+import { CONTENT, thingDef } from '../../content';
 import { EVENT_PUFFS, PUFF_RANGE } from '../../content/effects';
 import { fx } from './particleKinds';
 
@@ -15,13 +16,23 @@ for (const r of EVENT_PUFFS) {
   else ROWS.set(r.on, [r]);
 }
 
+/** A burst in the colour of what a thing sheds. */
+function inLight(d: BurstDef, thing: ThingId): BurstDef {
+  const l = thingDef(CONTENT, thing).light;
+  if (!l) return d;
+  const top = Math.max(l.r, l.g, l.b, 0.01);
+  const colour = [l.r, l.g, l.b].reduce((n, c) => n * 256 + Math.round((c / top) * 255), 0);
+  return { ...d, colour, colourTo: colour };
+}
+
 /** Play every row for this event near the eye. Reads only the event and what guests already have: nothing new is sent. */
 export function eventPuffs(out: PuffSink, e: SimEvent, state: SimState, tiles: ReadonlyTiles | null, eyeX: number, eyeY: number): void {
   const rows = ROWS.get(e.type);
   if (!rows) return;
-  const ev = e as { x?: number; y?: number; z?: number; entity?: number };
+  const ev = e as { act?: string; thing?: ThingId; x?: number; y?: number; z?: number; entity?: number };
   const who = ev.entity !== undefined ? state.entities.get(ev.entity) : undefined;
   for (const r of rows) {
+    if (r.acts && !r.acts.includes(ev.act ?? '')) continue;
     if (r.chance !== undefined && Math.random() >= r.chance) continue;
     let x = ev.x ?? who?.pos.x;
     let y = ev.y ?? who?.pos.y;
@@ -37,7 +48,7 @@ export function eventPuffs(out: PuffSink, e: SimEvent, state: SimState, tiles: R
       base = who.z;
     }
     if (Math.hypot(x - eyeX, y - eyeY) > PUFF_RANGE) continue;
-    const d = fx(r.burst);
+    const d = r.lit && ev.thing !== undefined ? inLight(fx(r.burst), ev.thing) : fx(r.burst);
     const n = Math.round(d.count * (r.count ?? 1));
     const speed = d.speed * (r.speed ?? 1);
     const w = r.spread ?? 0;

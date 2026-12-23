@@ -117,6 +117,8 @@ export interface PlayerData {
   rest?: { bed: number | null; since: number; part: DayPart; hp: number; hour: number; off?: Vec2; over?: true; /** Health at the last look. */ top?: number };
   /** Glider open. */
   gliding: boolean;
+  /** Rising on a leap a heart gave, for as long as jump is held (HeartDef.leap). */
+  leaping?: true;
   /** Holding on to a chain (an anchor's): no falling; forward climbs, back climbs down, jump lets go. */
   climbing?: boolean;
   /** The station (entity id) this player is working: they stand at it and their movement keys work it. */

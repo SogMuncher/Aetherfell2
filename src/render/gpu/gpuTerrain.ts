@@ -21,6 +21,7 @@ import type { GpuSurfaceFog } from './gpuSurfaceFog';
 import { terrainShaders } from './gpuTerrainShader';
 import { LIQUID_SHINE } from './gpuSurfaces';
 import type { WindSway } from './gpuSway';
+import { HEARTS_DRAWN, type HeartView } from '../heartView';
 import type { GpuYear } from './gpuYear';
 
 /** All numbers live here. */
@@ -50,6 +51,8 @@ interface Level {
   /** A tile kind changed under this level: its far colours (the base the detail fades into) need refilling from the LOD. */
   recolour: boolean;
 }
+
+const NO_HEARTS = new Float32Array(HEARTS_DRAWN * 3);
 
 export class GpuTerrain {
   private readonly prog: WebGLProgram;
@@ -195,7 +198,7 @@ export class GpuTerrain {
     l.recolour = false;
   }
 
-  draw(vp: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, ripples: Ripples, sway: WindSway, moss: MossRings): void {
+  draw(vp: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, ripples: Ripples, sway: WindSway, moss: MossRings, hearts: HeartView | undefined): void {
     const gl = this.gl;
     const p = this.prog;
     gl.useProgram(p);
@@ -217,6 +220,8 @@ export class GpuTerrain {
     gl.uniform1f(loc(gl, p, 'uDay'), env.day);
     bindStateLooks(gl, p, 6);
     this.year.bind(p);
+    gl.uniform3fv(loc(gl, p, 'uHearts'), hearts?.edges ?? NO_HEARTS);
+    gl.uniform3fv(loc(gl, p, 'uHeartCol'), hearts?.edgeCols ?? NO_HEARTS);
     this.tracks?.bind(p, 7);
     this.air?.bindAir(p, 8);
     gl.uniform1f(loc(gl, p, 'uRainWet'), env.rain * (1 - env.snow) > 0 ? 0.5 : 0);

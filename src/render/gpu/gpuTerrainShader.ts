@@ -7,6 +7,7 @@ import { TERRAIN_PICTURE } from './gpuTerrainPicture';
 import { TRACKS_SHADER } from './gpuTracks';
 import { SURFACE_MIX, SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
 import { MOSS_SHADER } from './gpuMoss';
+import { HEARTS_DRAWN } from '../heartView';
 import { YEAR_SHADER } from './gpuYear';
 import { turnRow } from '../../content/yearClock';
 import { TURNS, TURN_IDS, YEAR } from '../../content/year';
@@ -18,7 +19,6 @@ const LITTER = 0.6;
 
 /** Vertex and fragment shaders for a grid of `v` x `v` vertices. */
 export const terrainShaders = (v: number): { vs: string; fs: string } => ({ vs: VS(v), fs: FS });
-
 
 const VS = (V: number): string => `#version 300 es
 uniform mat4 uVP; uniform sampler2D uH; uniform sampler2D uC; uniform vec3 uEye; uniform vec2 uCanopy; uniform vec2 uLift; uniform vec2 uOrigin; uniform float uCell; uniform float uSink;
@@ -45,7 +45,7 @@ void main(){
   vCell = ivec2(i, max(j - 1, 0));
   vec3 fl = waterFlow(uH, uC, ivec2(i, j), uCell); vHold = 1.0;
   float froze = 0.0;
-  float felt = vLand + uYear.y + yrHeld(xy);
+  float felt = vLand + uYear.y;
   if (cc.a > 0.99 && felt < ${(YEAR.ice.from + YEAR.ice.ragged).toFixed(3)}) { vHold = yrHold(waterBank(uC, ivec2(i, j), uCell, ${YEAR.ice.reach.toFixed(1)}), length(fl.xy)); froze = smoothstep(0.0, 0.1, yrIce(xy, vLand, vHold)); }
   else if (felt < ${(YEAR.ice.from + YEAR.ice.ragged).toFixed(3)}) vHold = yrHold(0.0, 0.0);
   float melt = yrFlood(); vFlow = fl.xy * melt; vRush = min(1.0, fl.z * melt);
@@ -70,6 +70,7 @@ ${WATER_SHADER}
 ${TRACKS_SHADER}
 uniform vec3 uEye; uniform vec3 uFog; uniform float uFogDist;
 uniform vec4 uHole; uniform usampler2D uCode; uniform vec2 uOrigin; uniform float uCell; uniform float uTexOn; uniform vec2 uTexFade;
+uniform vec3 uHearts[${HEARTS_DRAWN}]; uniform vec3 uHeartCol[${HEARTS_DRAWN}];
 uniform float uRainWet; uniform vec3 uHorizon; uniform float uDay; uniform vec2 uFarFilm;
 uniform sampler2D uC;
 in float vLand; in float vWood; in vec3 vPos; in vec3 vCol; in float vCov; in vec2 vFlow; in float vRush; in float vHold; in float vSwell; flat in ivec2 vCell; layout(location = 0) out vec4 o;
@@ -161,6 +162,8 @@ void main(){
     float g = texelFetch(uC, sc, 0).a; // a water neighbour lends no glow
     if (g > 0.0 && g <= 0.99) emit += vec3(0.9, 0.38, 0.09) * g * 2.0 * (0.75 + 0.25 * sin(uTime * 9.0 + vPos.x * 0.7 + vPos.y * 0.3));
   }
+  // Where a wonder's heart stops reaching: a line of its own light over the land, never thinner than two pixels.
+  for (int i = 0; i < ${HEARTS_DRAWN}; i++) { vec3 h = uHearts[i]; if (h.z <= 0.0) break; float off = abs(distance(vPos.xy, h.xy) - h.z), wide = max(0.45, px * 2.0); emit += uHeartCol[i] * (0.75 * smoothstep(wide, wide * 0.4, off) + 0.12 * smoothstep(wide * 5.0, 0.0, off)) * (0.85 + 0.15 * sin(uTime * 2.0)); }
   surfaceOut(base, n, 1.0, surfShine);
   float f = min(0.97, 1.0 - exp(-d / uFogDist));
   o = vec4(emit * (1.0 - f) + uFog * f, 1.0);

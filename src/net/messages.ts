@@ -82,6 +82,7 @@ export function cleanInput(raw: unknown): InputSnapshot {
     craft: cleanCraft(i.craft),
     click: b(i.click),
     turnPiece: b(i.turnPiece),
+    mapGo: Number.isInteger(i.mapGo) && (i.mapGo as number) >= 0 && (i.mapGo as number) < 256 ? (i.mapGo as number) : null,
   };
 }
 

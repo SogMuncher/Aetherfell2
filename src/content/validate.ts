@@ -12,7 +12,6 @@ import { tileTableProblems } from './tiles';
 import { validateShapes } from './shapes';
 import { SHAPE_LEDGER } from './shapeTable';
 
-
 /**
  * Checks that every reference points at something that exists. Returns a list of problems
  * (empty when all is well) so a typo in content becomes a clear message instead of a silent bug.
@@ -138,7 +137,6 @@ export function validateContent(c: Content): string[] {
     if (h.realm !== undefined) need(h.realm in c.realms, 'habitat', `realm '${h.realm}'`);
     if (h.water) need(h.water.depth[0] < h.water.depth[1] && (h.water.depth[1] > 0), `habitat '${h.thing}'`, 'a depth range that rises');
     if (h.haunts) need(h.haunts.share > 0 && h.haunts.share <= 1 && h.haunts.size > 0, `habitat '${h.thing}'`, 'a haunt share of 0..1 and a size');
-    if (h.held) need(!!c.things[h.held.by]?.heart, `habitat '${h.thing}'`, `heart '${h.held.by}'`);
   }
   need('overworld' in c.realms, 'realms', "the 'overworld' realm");
   for (const [id, r] of Object.entries(c.realms)) {
