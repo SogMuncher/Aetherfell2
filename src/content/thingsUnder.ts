@@ -89,6 +89,7 @@ export const UNDER_THINGS: Record<ThingId, ThingDef> = {
     material: 'metal',
     health: { hp: 8, armor: 0 },
     mount: { height: 1.9, flush: 0.12 },
+    hangs: 1,
     light: { r: 1, g: 0.7, b: 0.36, radius: 9, flicker: 0.12, at: 0.2 },
     onDestroy: { radius: 1.4, effects: [{ type: 'coat', liquid: 'oil', amount: 1 }, { type: 'heat', amount: 1 }] },
     sprite: 'shipLamp',

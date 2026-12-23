@@ -5,7 +5,7 @@ import { FILMS } from '../../content/matterStates';
 import { soakAt } from '../../content/skyWeather';
 import { yearIn } from '../../content/yearClock';
 import { CONTENT } from '../../content';
-import { SHAPE_OPEN, SHAPE_SWING } from '../../content/shapes';
+import { SHAPE_OPEN, SHAPE_SWING, shapeId } from '../../content/shapes';
 import { SEASON_STATE, type WorldTiles } from './worldTiles';
 import type { VolumeStore } from './volume';
 
@@ -14,6 +14,7 @@ import type { VolumeStore } from './volume';
  * fire, rain, frost, oil, soot and blows treat a timber wall, a thatched roof and a patch of dry
  * grass by the same rules. Pure plumbing: all numbers live in content (materials, tiles, rules).
  */
+const LEAF = shapeId('panelMid');
 /** The six neighbours a door leaf spreads to. */
 const LEAF_STEPS: readonly (readonly [number, number, number])[] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
@@ -265,6 +266,9 @@ export class Matter implements MatterAccess {
       if (z < (under && this.tiles.info(x, y).level ? this.tiles.ground(x, y) : this.tiles.surface(x, y))) return t;
       if (this.tiles.blocked(x, y) && z < this.tiles.ground(x, y) + 2) return t;
       if (this.vol.solidBetween(x, y, z - 0.01, z + 0.01)) return t;
+      // A shut leaf is thinner than a stride: the cell it closes counts, or sight slips by it.
+      const c = this.vol.cellOf(x, y, z);
+      if ((this.vol.shapeAt(c.x, c.y, c.z) & 63) === LEAF) return t;
     }
     return 1;
   }

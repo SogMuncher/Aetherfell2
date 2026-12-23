@@ -131,7 +131,7 @@ const dx = r.door.outX;
 const dy = r.door.outY + 1;
 const dz = r.floor;
 for (const z of [dz, dz + 1]) s.volume.set(dx, dy, z, s.volume.shapeAt(dx, dy, z), tileCode('sealedGate'));
-const cellShut = (): boolean => s.volume.solidBetween(dx + 0.5, dy + 0.5, dz + 0.1, dz + 1.9);
+const cellShut = (): boolean => s.volume.solidBetween(dx + 0.5, dy + 0.1, dz + 0.1, dz + 1.9);
 const cellPlate = linked('stonePlate', dx + 0.5, dy - 3.5, { kind: 'cell', x: dx, y: dy, z: dz });
 check('a grille in a wall of cells starts shut', cellShut());
 me.pos.x = me.prev.x = cellPlate.pos.x;

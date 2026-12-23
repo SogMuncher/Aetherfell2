@@ -7,8 +7,8 @@ const left = (keys: readonly Turn[]): Turn[] => keys.map(([t, y, r]) => [t, -y, 
 
 const HUG: Turn[] = [[-78, 0, -14], [-80, 0, -15], [-82, 0, -16], [-80, 0, -15]];
 const HUG_FORE: Turn[] = [[-26, 0, -34], [-26, 0, -36], [-28, 0, -38], [-26, 0, -36]];
-const CLAP: Turn[] = [[-62, 0, 16], [-62, 0, -4], [-62, 0, 16]];
-const CLAP_FORE: Turn[] = [[-40, 0, -14], [-40, 0, -26], [-40, 0, -14]];
+const CLAP: Turn[] = [[-48, 0, 46], [-66, 0, -6], [-52, 0, 26]];
+const CLAP_FORE: Turn[] = [[-62, 0, 6], [-38, 0, -26], [-52, 0, -8]];
 const HOP: Turn[] = [[-30, 0, 30], [-120, 0, 40], [-150, 0, 34], [-60, 0, 36]];
 
 /** Turns as in content/postures.ts; `beat.at` is the share of the cycle its stroke falls at. */
@@ -163,7 +163,7 @@ export const DEED_POSTURES: Readonly<Record<string, PostureDef>> = {
   clap: deed('clap', {
     frames: 3,
     pace: 0.42,
-    roles: { arm: CLAP, fore: CLAP_FORE, off: left(CLAP), offFore: left(CLAP_FORE), torso: [[3, 0, 0]], head: [[-4, 0, 0]] },
+    roles: { arm: CLAP, fore: CLAP_FORE, off: left(CLAP), offFore: left(CLAP_FORE), torso: [[-3, 0, 0], [6, 0, 0], [2, 0, 0]], head: [[-10, 0, 0], [2, 0, 0], [-4, 0, 0]] },
     beat: { at: 0.33, sound: { hit: 'flesh', strength: 0.22, mass: 1.5 } },
   }),
   // A jig: knees up in turn, arms out, a stamp on each beat.
@@ -194,7 +194,7 @@ export const DEED_POSTURES: Readonly<Record<string, PostureDef>> = {
   wail: deed('wail', {
     frames: 4,
     pace: 1.5,
-    roles: { arm: [[-30, 0, 20], [-42, 0, 26], [-34, 0, 20], [-24, 0, 16]], fore: [[-80, 0, 0]], off: left([[-30, 0, 20], [-42, 0, 26], [-34, 0, 20], [-24, 0, 16]]), offFore: [[-80, 0, 0]], head: [[-22, 0, 4], [-30, 0, 0], [-26, 0, -4], [-14, 0, 0]], torso: [[-6, 0, 0], [-9, 0, 0], [-6, 0, 0], [2, 0, 0]] },
+    roles: { arm: [[-20, 0, 30], [-74, 0, 44], [-26, 0, 32], [-66, 0, 40]], fore: [[-80, 0, 0]], off: left([[-20, 0, 30], [-74, 0, 44], [-26, 0, 32], [-66, 0, 40]]), offFore: [[-80, 0, 0]], head: [[-24, 0, 12], [-38, 0, 4], [-28, 0, -12], [-10, 0, -4]], torso: [[-6, 0, 4], [-14, 0, 0], [-6, 0, -4], [8, 0, 0]] },
     beat: { at: 0.1, voice: 'wail' },
   }),
   // Just up from bed: both arms stretched high, back arched, and a yawn.

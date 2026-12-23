@@ -1,4 +1,5 @@
 // Linked things: a lever, a plate or any thing with `linked` switches and sends a signal on along its links; a linked door swings to it
+import { jamDoor, moveDoor } from '../doors';
 import { type EffectRequest, type Entity, GROUND_Z, type SimContext } from '../../types';
 import { thingDef } from '../../content';
 
@@ -38,9 +39,8 @@ export function signalSpot(ctx: SimContext, x: number, y: number, z: number, on:
     const od = thingDef(ctx.content, o.def);
     return (od.body.solid || !!od.carry) && !od.body.ghost && !o.dead && Math.abs(o.pos.x - (x + 0.5)) < 0.5 + od.body.radius && Math.abs(o.pos.y - (y + 0.5)) < 0.5 + od.body.radius && o.z < base + 2.5 && o.z + od.body.height > base - 0.5;
   })) {
-    ctx.emit({ type: 'doorJammed', x, y });
+    jamDoor(ctx, x, y, z);
     return;
   }
-  ctx.matter.setDoor(x, y, z, want);
-  ctx.emit({ type: 'doorToggled', x, y, open: want });
+  moveDoor(ctx, x, y, z, want);
 }

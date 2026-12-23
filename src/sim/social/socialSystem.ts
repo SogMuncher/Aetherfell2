@@ -1,3 +1,4 @@
+import { moveDoor } from '../doors';
 import type { DialogueOption, DialogueView, Entity, SimContext, SimSystem } from '../../types';
 import { submenu } from './topics';
 import { rouse } from '../rest';
@@ -211,8 +212,7 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
         text = ctx.content.talk.refuse[ctx.rng.int(ctx.content.talk.refuse.length)] ?? '';
         break;
       }
-      ctx.matter.setDoor(d[0], d[1], d[2], true);
-      ctx.emit({ type: 'doorToggled', x: d[0], y: d[1], open: true });
+      moveDoor(ctx, d[0], d[1], d[2], true);
       npc.npc.letThrough = state.tick + ctx.content.talk.watch.seconds * 20;
       text = ctx.content.talk.watch.yes;
       break;

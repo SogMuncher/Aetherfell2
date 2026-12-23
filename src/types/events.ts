@@ -8,6 +8,14 @@ import type { VolumeBrickData } from './volume';
 /** Turns in a traveller's story that are more than news: a job taken or done, a rank won or lost, a craft learned, someone at your side or gone from it, work you ordered ready, a raid falling, waking to the morning. */
 export type Moment = 'taken' | 'done' | 'raised' | 'castOut' | 'learned' | 'joined' | 'left' | 'ready' | 'dread' | 'morning';
 
+/** What moved, on a door's event: the height of its foot, its way of moving, and for a door of the 3D layer each cell with its shape byte before, [x, y, z, shape] flat. */
+export interface DoorLeaf {
+  z?: number;
+  secs?: number;
+  how?: 'turn' | 'part' | 'lift';
+  cells?: number[];
+}
+
 /** Things that happened during a tick. Audio, render effects, UI and the network react to these. */
 export type SimEvent =
   | { type: 'tileChanged'; x: number; y: number; cell: TileCellData }
@@ -38,8 +46,10 @@ export type SimEvent =
   | { type: 'runeLinked'; entity: number; rune: RuneId; x: number; y: number; z: number }
   | { type: 'spellPrepared'; entity: number; spell: SpellId }
   | { type: 'runeLearned'; player: number; rune: RuneId }
-  | { type: 'doorToggled'; x: number; y: number; open: boolean }
-  | { type: 'doorJammed'; x: number; y: number }
+  /** A door starts to swing (`secs` long, see ShapeMove; the way is open or shut at once). */
+  | ({ type: 'doorToggled'; x: number; y: number; open: boolean } & DoorLeaf)
+  /** A body in the way kept a door from shutting. */
+  | ({ type: 'doorJammed'; x: number; y: number } & DoorLeaf)
   /** A fishing line at work (sim/ecology/angling.ts): cast, a bite, struck, straining, parted, thrown off, landed. */
   | { type: 'line'; entity: number; what: 'cast' | 'bite' | 'strike' | 'creak' | 'part' | 'loose' | 'land'; x: number; y: number; z: number }
   | { type: 'thrown'; entity: number; x: number; y: number }

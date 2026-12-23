@@ -234,7 +234,7 @@ export interface StatusDef {
   /** Tints the sprite. */
   tint?: Color;
   /** Bits coming off the body while it lasts (render): an effects burst id, how many a second, and how fast they rise (m/s, minus falls). */
-  motes?: { fx: string; rate: number; rise: number };
+  motes?: { fx: string; rate: number; rise: number; /** Round the head only. */ top?: boolean };
   /** Takes this much more of a kind of harm while it lasts (soaked bodies conduct lightning). */
   weak?: Partial<Record<DamageKind, number>>;
   /** 0..1 how well a body with it carries harm that runs on (`rules.conduct`): soaked bodies pass a shock along. */

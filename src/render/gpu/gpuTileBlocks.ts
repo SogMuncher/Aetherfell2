@@ -1,5 +1,5 @@
 /**
- * Tile walls on the GPU: every solid tile near the eye (walls, posts, windows, closed doors; `shape: 'block' | 'door'`) is a
+ * Tile walls on the GPU: every solid tile near the eye (walls, posts, windows, doors; `shape: 'block' | 'door'`) is a
  * box rising from the ground to the tile's `height`, painted from the tile's wall surface (floor surface on top), lit by the light pass and
  * the light grid, fogged, in the shared depth buffer, with its matter states (soot, frost…) blended over it. Tile data only:
  * a new wall tile needs no render code.
@@ -7,8 +7,10 @@
 import { CHUNK_SIZE } from '../../types';
 import type { ReadonlyTiles } from '../../types';
 import { TILES } from '../../content/tiles';
+import { type DoorSwings, groundBoxes, groundTurn } from '../doorSwings';
 import type { Env } from '../lighting';
 import { attrib, compile, loc, makeTextureArray } from './glUtil';
+import { DOOR_SHADER } from './gpuDoorFittings';
 import type { GpuYear } from './gpuYear';
 import { bindStateLooks, packStates, STATE_LAYERS, STATE_SHADER } from './gpuStates';
 import { SURFACE_OUT, SURFACE_SHADER } from './gpuSurfaces';
@@ -16,7 +18,8 @@ import { MOSS_SHADER, type MossRings } from './gpuMoss';
 
 /** All numbers live here. */
 export const GPU_TILE_BLOCKS = { range: 56, rebuildEvery: 4, max: 12000, sink: 0.6 } as const;
-const STRIDE = 8;
+/** Box (x, y, z, height), material + turn + pin, footprint in the tile (x, y, wide, deep), slide (x, y, z), height of its ring over its foot (0 = none). */
+const STRIDE = 16;
 /** Block i's states sit at texel (i % ST_W, i / ST_W) of the state texture. */
 const ST_W = 256;
 const ST_H = Math.ceil(GPU_TILE_BLOCKS.max / ST_W);
@@ -27,27 +30,34 @@ const INDICES = new Uint8Array([0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 
 
 const VS = `#version 300 es
 uniform mat4 uVP;
-in vec3 aCorner; in vec4 aBox; in vec4 aMat;
-out vec3 vPos; flat out float fMat; flat out int vInst;
+in vec3 aCorner; in vec4 aBox; in vec4 aMat; in vec4 aFoot; in vec4 aSlide;
+out vec3 vPos, vRest, vLeaf; flat out float fMat; flat out int vInst;
 void main(){
   vInst = gl_InstanceID;
-  vec3 p = aBox.xyz + aCorner * vec3(1.0, 1.0, aBox.w);
+  vec2 f = aFoot.xy + aCorner.xy * aFoot.zw, q = f - aMat.zw; float c = cos(aMat.y), s = sin(aMat.y);
+  vRest = aBox.xyz + vec3(f, aCorner.z * aBox.w); // shut: what its boards and stones are laid by
+  vLeaf = vec3(f, aSlide.w > 0.0 ? aCorner.z * aBox.w - aSlide.w : -9.0);
+  vec3 p = aBox.xyz + vec3(aMat.zw + vec2(c * q.x - s * q.y, s * q.x + c * q.y), aCorner.z * aBox.w) + aSlide.xyz;
   vPos = p; fMat = aMat.x; gl_Position = uVP * vec4(p, 1.0);
 }`;
 const FS = `#version 300 es
 precision highp float; precision highp int;
 ${SURFACE_SHADER}
 ${MOSS_SHADER}
+${DOOR_SHADER}
 ${SURFACE_OUT}
 ${STATE_SHADER}
 uniform vec3 uEye, uFog; uniform float uFogDist, uRainWet, uTime;
-in vec3 vPos; flat in float fMat; flat in int vInst; layout(location = 0) out vec4 o;
+in vec3 vPos, vRest, vLeaf; flat in float fMat; flat in int vInst; layout(location = 0) out vec4 o;
 void main(){
   vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
+  vec3 m = normalize(cross(dFdx(vRest), dFdy(vRest)));
   surfLodFrom(max(fwidth(vPos.xy), fwidth(vPos.zz)) * 16.0);
   vec3 col; vec2 suv; float lie = 0.0; surfLand = yrLand(vPos.z);
   if (abs(n.z) > 0.6) { suv = vPos.xy * 16.0; col = surf(int(fMat), false, suv, ivec3(floor(vPos - n * 0.01))); lie = yrLie(vPos.xy, surfLand) * surfHolds(int(fMat), false); }
-  else { float across = abs(n.x) > abs(n.y) ? vPos.y : vPos.x; suv = vec2(across * 16.0, -vPos.z * 16.0); col = surf(int(fMat), true, suv, ivec3(floor(vPos - n * 0.01))); }
+  else { float across = abs(m.x) > abs(m.y) ? vRest.y : vRest.x; suv = vec2(across * 16.0, -vRest.z * 16.0); col = surf(int(fMat), true, suv, ivec3(floor(vRest - m * 0.01))); }
+  // A pair of leaves has a ring each, either side of where they meet.
+  if (abs(m.z) <= 0.6 && vLeaf.z > -5.0) { float u = (abs(m.x) > abs(m.y) ? vLeaf.y : vLeaf.x) - 0.5; col = doorRing(col, vec2(abs(u) * 16.0 - 3.0, vLeaf.z * 16.0)); }
   vec3 glow = vec3(0.0);
   col = blendStates(col, ivec2(vInst % ${ST_W}, vInst / ${ST_W}), suv, uRainWet, lie, 0.75 + 0.25 * sin(uTime * 40.0 + vPos.x * 1.7 + vPos.y * 2.3), glow);
   vec3 moss = mossOn(int(fMat), abs(n.z) <= 0.6, vPos, length(vPos - uEye), col);
@@ -84,7 +94,7 @@ export class GpuTileBlocks {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, INDICES, gl.STATIC_DRAW);
     this.buf = gl.createBuffer() as WebGLBuffer;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
-    for (const [i, name] of ['aBox', 'aMat'].entries()) {
+    for (const [i, name] of ['aBox', 'aMat', 'aFoot', 'aSlide'].entries()) {
       const a = attrib(this.prog, name);
       gl.enableVertexAttribArray(a);
       gl.vertexAttribPointer(a, 4, gl.FLOAT, false, STRIDE * 4, i * 16);
@@ -93,7 +103,7 @@ export class GpuTileBlocks {
   }
 
   /** Walks the loaded chunks near the eye and lists their solid tiles. */
-  private rebuild(tiles: ReadonlyTiles, ex: number, ey: number): void {
+  private rebuild(tiles: ReadonlyTiles, ex: number, ey: number, doors: DoorSwings): void {
     const R = GPU_TILE_BLOCKS.range;
     let n = 0;
     let any = false;
@@ -107,20 +117,36 @@ export class GpuTileBlocks {
           const code = ch.kind[k] ?? 0;
           const info = TILES[code];
           if (!info || info.height <= 0) continue;
-          if (info.shape === 'block') { /* always a wall */ } else if (info.shape === 'door') { if ((ch.door[k] ?? 0) >= 128) continue; } else continue;
+          if (info.shape !== 'block' && info.shape !== 'door') continue;
           const dx = x0 + i - ex;
           const dy = y0 + j - ey;
           if (dx * dx + dy * dy > R * R || n >= GPU_TILE_BLOCKS.max) continue;
-          if ((n + 1) * STRIDE > this.data.length) {
-            const bigger = new Float32Array(this.data.length * 2);
-            bigger.set(this.data);
-            this.data = bigger;
+          const g = tiles.ground(x0 + i + 0.5, y0 + j + 0.5) - GPU_TILE_BLOCKS.sink;
+          const high = info.height + GPU_TILE_BLOCKS.sink;
+          const box = (z: number, h: number, turn: number, px: number, py: number, fx: number, fy: number, w: number, d: number, sx: number, sy: number, sz: number, ring: number): void => {
+            if (n >= GPU_TILE_BLOCKS.max) return;
+            if ((n + 1) * STRIDE > this.data.length) {
+              const bigger = new Float32Array(this.data.length * 2);
+              bigger.set(this.data);
+              this.data = bigger;
+            }
+            this.data.set([x0 + i, y0 + j, z, h, code, turn, px, py, fx, fy, w, d, sx, sy, sz, ring], n * STRIDE);
+            if (packStates(ch, k, this.st, n, ST_W * ST_H)) any = true;
+            n++;
+          };
+          if (info.shape === 'block') {
+            box(g, high, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0);
+            continue;
           }
-          const g = tiles.ground(x0 + i + 0.5, y0 + j + 0.5);
-          const sink = GPU_TILE_BLOCKS.sink;
-          this.data.set([x0 + i, y0 + j, g - sink, info.height + sink, code, 0, 0, 0], n * STRIDE);
-          if (packStates(ch, k, this.st, n, ST_W * ST_H)) any = true;
-          n++;
+          const p = doors.openness(x0 + i, y0 + j, (ch.door[k] ?? 0) >= 128);
+          groundBoxes(info.hung ?? 0, groundTurn(tiles, x0 + i, y0 + j), p, (b, turn, px, py, sx, sy, sunk) => {
+            // Upright pieces run the door's whole height; a crossbar comes once a metre.
+            const whole = b[2] <= 0 && b[5] >= 1;
+            for (let up = 0; up < (whole ? 1 : info.height); up++) {
+              const z = whole ? g : g + GPU_TILE_BLOCKS.sink + up + b[2];
+              box(z, whole ? high : b[5] - b[2], turn, px, py, b[0], b[1], b[3] - b[0], b[4] - b[1], sx, sy, -sunk * (info.height + 0.1), px ? GPU_TILE_BLOCKS.sink + 1 : 0);
+            }
+          });
         }
       }
     }
@@ -133,9 +159,9 @@ export class GpuTileBlocks {
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, ST_W, ST_H, STATE_LAYERS, gl.RGBA, gl.UNSIGNED_BYTE, this.st);
   }
 
-  draw(vp: Float32Array, eye: { x: number; y: number; z: number }, env: Env, tiles: ReadonlyTiles, time: number, moss: MossRings): void {
+  draw(vp: Float32Array, eye: { x: number; y: number; z: number }, env: Env, tiles: ReadonlyTiles, time: number, moss: MossRings, doors: DoorSwings): void {
     const gl = this.gl;
-    if (this.frame++ % GPU_TILE_BLOCKS.rebuildEvery === 0) this.rebuild(tiles, eye.x, eye.y);
+    if (this.frame++ % GPU_TILE_BLOCKS.rebuildEvery === 0 || doors.onGround) this.rebuild(tiles, eye.x, eye.y, doors);
     if (this.count === 0) return;
     const p = this.prog;
     gl.useProgram(p);

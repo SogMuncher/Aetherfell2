@@ -80,12 +80,12 @@ export class Particles implements FireSink, MoteSink, SpellSink {
 
   /** A burst from content/effects.ts, with the count, speed and size scaled for this moment. */
   private play(d: BurstDef, x: number, y: number, z: number, countMul = 1, speedMul = 1, sizeMul = 1): void {
-    const n = Math.round(d.count * countMul);
-    const speed = d.speed * speedMul;
+    const n = Math.max(1, Math.round(d.count * countMul * (0.75 + Math.random() * 0.5)));
+    const speed = d.speed * speedMul * (0.85 + Math.random() * 0.3);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = speed * (0.3 + Math.random() * 0.7);
-      this.one(d, x, y, z, Math.cos(a) * s, Math.sin(a) * s, Math.random() * speed, 0.6 + Math.random() * 0.6, sizeMul);
+      this.one(d, x, y, z, Math.cos(a) * s, Math.sin(a) * s, Math.random() * speed, 0.6 + Math.random() * 0.6, sizeMul * (0.7 + Math.random() * 0.6));
     }
   }
 

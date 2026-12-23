@@ -5,7 +5,8 @@
  */
 import type { MossRings } from './gpuMoss';
 import type { ReadonlyVolume, VolumeBrick, VolumeFrame } from '../../types';
-import { FINE_CELLS } from '../../types';
+import { brickKey, FINE_CELLS } from '../../types';
+import type { DoorSwings } from '../doorSwings';
 import type { Env } from '../lighting';
 import { attrib, compile, frameView, loc, makeTexture, makeTextureArray, viewProj } from './glUtil';
 import type { GpuYear } from './gpuYear';
@@ -121,18 +122,23 @@ export class GpuStructures {
     for (let i = this.fineRows * 16 - 1; i >= 0; i--) this.fineFree.push(i);
   }
 
+  /** The doors on the move, and the change of them already looked at. */
+  private doors: DoorSwings | null = null;
+  private doorRev = 0;
+
   /** Copies a brick's cells into its atlas tile if they differ from what is there. Returns false when nothing changed. */
   private upload(b: VolumeBrick, r: Resident): boolean {
     const gl = this.gl;
     const slot = r.slot;
     const t = this.tileData;
     t.fill(0);
+    const doors = this.doors?.bricks.has(brickKey(b.bx, b.by, b.bz)) ? this.doors : null;
     b.cells.each((i, s, m) => {
       const x = i & 15;
       const y = (i >> 4) & 15;
       const z = i >> 8;
       const o = (((z >> 2) * 16 + y) * 64 + (z & 3) * 16 + x) * 2;
-      t[o] = s;
+      t[o] = doors ? doors.byteAt(b.bx * 16 + x, b.by * 16 + y, b.bz * 16 + z, s) : s;
       t[o + 1] = m;
     });
     const m = b.matter;
@@ -216,7 +222,7 @@ export class GpuStructures {
    * Draws the bricks around the eye, then each moving frame (an airship) from its own point of view: the eye and view are
    * turned into the frame's cells and the projection carries them back, so its bricks march exactly like a building's.
    */
-  draw(vp: Float32Array, cam: CamBasis, w: number, h: number, time: number, eye: { x: number; y: number; z: number }, env: Env, vol: ReadonlyVolume, near: number, far: number, views: readonly VolumeFrame[], moss: MossRings): void {
+  draw(vp: Float32Array, cam: CamBasis, w: number, h: number, time: number, eye: { x: number; y: number; z: number }, env: Env, vol: ReadonlyVolume, near: number, far: number, views: readonly VolumeFrame[], moss: MossRings, doors: DoorSwings): void {
     this.moss = moss;
     this.bricks = 0;
     if (vol.bricks.size === 0) {
@@ -226,6 +232,17 @@ export class GpuStructures {
     const seen = new Set<number>();
     this.budget = GPU_STRUCT.uploadsPerFrame;
     this.fresh = GPU_STRUCT.freshPerFrame;
+    this.doors = doors;
+    if (doors.rev !== this.doorRev) {
+      this.doorRev = doors.rev;
+      // Straight away, whatever else waits its turn: a leaf must not lag behind the hand.
+      for (const key of doors.bricks) {
+        const r = this.resident.get(key);
+        const b = vol.bricks.get(key);
+        if (r && b && r.version >= 0) this.upload(b, r);
+      }
+      doors.settle();
+    }
     this.drawView(vp, viewProj(ZERO, cam, near, far), cam, w, h, time, eye, env, vol, seen, 1, 0);
     for (const f of views) {
       // A ship out of reach draws nothing (its far picture stands in); one in reach draws only its own slot's bricks.

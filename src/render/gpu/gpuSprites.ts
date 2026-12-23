@@ -16,7 +16,7 @@ import { GPU_SPRITES, PAL_PER_LINE, REGION_A, SPRITE_FS, SPRITE_VS } from './gpu
 
 export { GPU_SPRITES, SPRITE_COLOUR } from './gpuSpritesShader';
 
-const STRIDE = 20;
+const STRIDE = 24;
 const PAL_LINES = GPU_SPRITES.palRows / PAL_PER_LINE;
 
 /** The shape of a picture painted without one: on the picture's plane, no facing, open. */
@@ -70,7 +70,7 @@ export class GpuSprites {
     this.buf = gl.createBuffer() as WebGLBuffer;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
-    for (const [i, name] of ['aPos', 'aRect', 'aTint', 'aFx', 'aSize'].entries()) {
+    for (const [i, name] of ['aPos', 'aRect', 'aTint', 'aFx', 'aSize', 'aLean'].entries()) {
       const a = attrib(this.prog, name);
       gl.enableVertexAttribArray(a);
       gl.vertexAttribPointer(a, 4, gl.FLOAT, false, STRIDE * 4, i * 16);
@@ -176,6 +176,10 @@ export class GpuSprites {
       d[o + 17] = b.sprite.worldH * b.scale;
       d[o + 18] = b.shade;
       d[o + 19] = foot;
+      d[o + 20] = b.leanX ?? 0;
+      d[o + 21] = b.leanY ?? 0;
+      d[o + 22] = b.hung ? 1 : 0;
+      d[o + 23] = 0;
       o += STRIDE;
     }
     this.drawn = o / STRIDE;

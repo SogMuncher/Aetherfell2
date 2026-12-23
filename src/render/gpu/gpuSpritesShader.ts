@@ -20,7 +20,7 @@ vec3 spriteColour(vec4 c, int pal){
 
 export const SPRITE_VS = `#version 300 es
 uniform mat4 uVP; uniform vec3 uRight, uEye;
-in vec4 aPos; in vec4 aRect; in vec4 aTint; in vec4 aFx; in vec4 aSize;
+in vec4 aPos; in vec4 aRect; in vec4 aTint; in vec4 aFx; in vec4 aSize; in vec4 aLean;
 out vec2 vUv; flat out int fId, fPal; flat out float fSnow; flat out vec4 fRect; flat out vec4 fTint; flat out vec4 fFx; flat out vec3 fBase; flat out vec3 fNear; out vec3 vWorld;
 flat out vec3 fRight, fUp, fFace;${SWAY_VERTEX}
 void main(){
@@ -34,6 +34,8 @@ void main(){
   vec3 base = vec3(aPos.xy, aPos.z + foot * ca);
   vec3 up = vec3(vec2(right.y, -right.x) * sa, ca);
   vec3 p = swayed(base + right * (q.x - 0.5) * aSize.x + up * (q.y * aSize.y - foot), aPos.xyz, abs(aFx.w) - 1.0, aSize.y, q.y);
+  // Rocked on its foot, or swinging from its top; upright things tip more toward the end that is free.
+  float free = aLean.z > 0.5 ? 1.0 - q.y : q.y; p.xy += aLean.xy * free * mix(1.0, free, 0.4);
   // The picture's axes in the world, for its painted facing: right (mirrored when flipped), up, and toward the eye.
   fRight = aFx.w < 0.0 ? -right : right; fUp = up; fFace = vec3(vec2(-right.y, right.x) * ca, sa);
   fId = gl_InstanceID; fPal = int(aPos.w); fSnow = fract(max(aPos.w, 0.0)); vUv = vec2(aFx.w < 0.0 ? 1.0 - q.x : q.x, 1.0 - q.y); fRect = aRect; fTint = aTint; fFx = aFx; fBase = aPos.xyz; fNear = vec3(aSize.x * 0.5 + aSize.y, base.z, aSize.x * 0.5); vWorld = p;

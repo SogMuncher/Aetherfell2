@@ -32,6 +32,7 @@ import { Ripples } from './gpu/gpuWater';
 import { Tracks } from './vfx/tracks';
 import { Wakes } from './vfx/wakes';
 import { SeaSurface } from './vfx/seaSurface';
+import { DoorSwings } from './doorSwings';
 import { FogStirs } from './vfx/fogStirs';
 import { AirWarps } from './vfx/airWarps';
 import { LIGHT_DEFAULT, type LightQuality } from './gpu/gpuLight';
@@ -69,6 +70,7 @@ export class Renderer {
   private realm = 'overworld';
   private sprites = new SpriteRenderer();
   readonly particles = new Particles();
+  private readonly doors = new DoorSwings();
   /** Dying bodies falling apart into their pixels. */
   private readonly breaks = new Breaks();
   private readonly dust = new AirDust();
@@ -140,14 +142,17 @@ export class Renderer {
 
   onEvent(e: SimEvent, state: SimState, localId: number | null): void {
     this.particles.onEvent(e, state, localId);
+    const eye = this.lastProjection?.cam;
+    if (eye) this.doors.onEvent(e, this.world, eye.x, eye.y, this.time);
     this.moss.onEvent(e, state, this.time);
     // A splash with no downward speed is a body wading: its rings and white water come from the wake trail (vfx/wakes).
     if (e.type === 'splash' && e.vz < 0) this.ripples.add(e.x, e.y, e.force, e.r, e.vx, e.vy, this.time);
     else if (e.type === 'footstep' && e.surface !== 'water') this.ripples.add(e.x, e.y, 0, 0.2, 0, 0, this.time, true); // rings in puddles only
     this.fogStirs.onEvent(e, state, this.time);
     this.airWarps.onEvent(e, state, this.time);
-    const cam = this.lastProjection?.cam;
+    const cam = eye;
     if (cam) this.breaks.onEvent(e, state, this.sprites, this.particles.motes, cam.x, cam.y, this.time, this.world, state.volume);
+    this.sprites.rocks.onEvent(e, state, this.time);
     this.viewModel.onEvent(e, state, localId);
     if (e.type === 'thunder') {
       // A bolt anywhere in sight is drawn; only a near one lights up everything.
@@ -278,6 +283,7 @@ export class Renderer {
     this.fogStirs.collect(this.wakes.bodies, tiles, env.open ? state.weather.wind : null, this.time);
     this.airWarps.collect(state, tiles, cx, cy, this.time);
     const wind = state.weather.wind;
+    this.doors.step(this.time, this.particles);
     this.particles.update(f.dt, wind, tiles, state.volume, this.fogStirs.gusts);
     this.tracks.step(this.wakes.bodies, tiles, state.volume, cx, cy, f.dt);
     const mx = me ? lerp(me.prev.x, me.pos.x, f.selfAlpha ?? f.alpha) : cx;
@@ -287,7 +293,7 @@ export class Renderer {
     const feel = this.feel.step(f.dt, state, tiles, env, me ?? undefined);
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.options.fovDegrees,
-      env, weather: state.weather, hearts: this.hearts(state, cam.x, cam.y), volume: state.volume, frames: framesBetween(state, alphaOf), lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind, swim: this.afloat, runes: f.runes ? { view: f.runes, fov: this.options.fovDegrees, aspect: s.width / s.height } : null }) : null, realm: state.realm, time: this.time, ripples: this.ripples, tracks: this.tracks, moss: this.moss, fogStirs: this.fogStirs, airWarps: this.airWarps, miniMap,
+      env, weather: state.weather, hearts: this.hearts(state, cam.x, cam.y), volume: state.volume, frames: framesBetween(state, alphaOf), doors: this.doors, lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind, swim: this.afloat, runes: f.runes ? { view: f.runes, fov: this.options.fovDegrees, aspect: s.width / s.height } : null }) : null, realm: state.realm, time: this.time, ripples: this.ripples, tracks: this.tracks, moss: this.moss, fogStirs: this.fogStirs, airWarps: this.airWarps, miniMap,
       post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : me?.player?.rest ? 0.45 : 0, feel, levels: this.options.colourLevels, fx: this.options.fx },
     });
     return true;

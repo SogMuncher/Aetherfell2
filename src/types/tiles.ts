@@ -93,6 +93,8 @@ export interface TileInfo {
   readonly breaksInto?: TileKind;
   /** Locked shut: only the `key` item opens it (used up), turning it into tile `into`. */
   readonly lock?: { key: string; into: TileKind };
+  /** A door tile's shut shape as it stands on the ground (content/shapeTable.ts). */
+  readonly hung?: number;
   /** A door worked by what is linked to it (a lever, a plate: a `signal`), on the ground or in a cell. `stuck`: no hand moves it, and the words a hand meets ('' says nothing: a hidden door feels like the wall). */
   readonly linked?: { stuck?: string };
   /** Kept by folk of this role (a city gate and its guards): shut at night, it opens only for them, or for whoever asks one. */
