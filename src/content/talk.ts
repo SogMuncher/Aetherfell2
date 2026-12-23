@@ -55,7 +55,8 @@ export const TALK: TalkDef = {
   family: {
     wed: 'I am married to {who}.', court: '{who} and I are walking out together.', sweet: 'I have been seeing a bit of {who} lately.',
     due: 'We have a little one on the way.', children: 'Our little ones are {list}.', child: 'Our little one is {list}.',
-    raised: '{list} is ours too, grown now.', of: 'My folks are {list}.', orphan: 'My folks are gone.', was: 'I was {a:role} once.',
+    raised: '{list} is ours too, grown now.', of: 'My folks are {list}.', orphan: 'My folks are gone.',
+    bereft: { wed: 'We were wed.', child: 'My own child.', parent: 'They raised me.', sibling: 'We grew up under one roof.' }, was: 'I was {a:role} once.',
   },
   noNews: ['Nothing new, I am afraid.', 'Quiet days. Nothing to tell.', 'I have heard nothing worth repeating.', 'Not a whisper. Dull as ditchwater round here.', 'If anything happened, nobody told me.'],
   /** Talk of a far country: its own words ({tell}), then {dir} and {dist}. */
@@ -78,8 +79,8 @@ export const TALK: TalkDef = {
     bad: -0.3,
     rich: 1.5,
     lean: 0.45,
-    flush: ['Times are good here. Silver in every purse.', 'We have done well of late, the gods be thanked.', 'Trade has been kind to us this year.'],
-    poor: ['Times are lean here. The coffers are near empty.', 'We have little silver left to spare.', 'Hard times. What we had is mostly gone.'],
+    flush: ['Times are good here. Our crafters make fine things, and folk can pay for them.', 'We have done well of late. Our crafters send nothing out that is not finely made.', 'Trade has been kind to us. Look over the racks: now and then there is a masterwork among them.'],
+    poor: ['Times are lean here. What our crafters turn out now is crude stuff, I will not lie to you.', 'We have little silver left, and it shows in what our crafters sell.', 'Hard times. Good steel goes elsewhere; we make do with crude.'],
     uneasy: ['Folk here are on edge. Keep your blade sheathed.', 'We keep the doors barred now, after what happened.', 'Forgive us if we seem jumpy. These are hard days.'],
     liked: ['Folk here remember what you did for us.', 'You are welcome here, after all you have done.', 'Your name is spoken kindly in this place.'],
     hated: ['Folk here know what you did. Watch yourself.', 'You have some nerve showing your face here.', 'Nobody here has forgotten you.'],

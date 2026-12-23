@@ -1,12 +1,13 @@
 // Town stores caught up for time nobody saw (work's yield in, food eaten, racks filled), notes moving goods and silver, and quests put
 import type { Content, Entity, ItemStack, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
-import { addItem, removeItem, countKind, plainest, ungraded } from '../../types';
+import { addItem, bareKind, removeItem, countKind, plainest } from '../../types';
 import { fits, fromAfar, harvest, isYoung, itemDef, rackOf, ticksPerHour, waysOf, yieldsOf } from '../../content';
 import { makeRng } from '../rng';
-import { foodIn, isFood, roomIn, storeNear, storesOf, takeFrom, wantsOf, type PlaceWants } from '../stores';
+import { foodIn, fortuneOf, isFood, roomIn, storeNear, storesOf, takeFrom, wantOf, wantsOf, type PlaceWants } from '../stores';
 import { putQuests } from './placeQuests';
 import { mendWants } from './aftermath';
 import { catchUp } from '../world/placeSleep';
+import { changeRacks } from '../racks';
 import { dieAway, familyLife } from '../families';
 
 /**
@@ -63,7 +64,8 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
     for (const [item, n] of w.want) if (!fromAfar(content, ways, item)) put(goods, item, Math.floor(n * G.start));
     store.founded = Math.round(w.folk.length * content.rules.places.purse);
     store.land = handsOf(content, w.folk);
-    put(goods, content.rules.currency, store.founded);
+    const q = w.folk.flatMap((f) => (f.npc?.quarter === undefined ? [] : [f.npc.quarter]));
+    put(goods, content.rules.currency, Math.round(store.founded * fortuneOf(state, content, id, q.length ? q.reduce((a, z) => a + z, 0) / q.length : undefined)));
     return;
   }
   const gap = state.tick - store.fed;
@@ -120,6 +122,7 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
       }
     }
   }
+  changeRacks(content, w.folk, goods, store.founded ?? 0, days, r);
   // What they use up in their work (a guard's torches) is made up again.
   for (const f of w.folk) for (const id of new Set(f.npc ? content.roles[f.npc.role]?.tools ?? [] : [])) {
     if (!itemDef(content, id)?.burns || !f.actor) continue;
@@ -178,9 +181,14 @@ function eat(c: Content, goods: ItemStack[], portions: number): number {
 function trim(c: Content, goods: ItemStack[], w: PlaceWants, room: number): void {
   const G = c.rules.places.goods;
   let spoil = foodIn(c, goods) - room;
+  // Every quality and make of a ware counts together.
+  const kept = new Map<string, number>();
   for (const s of [...goods]) {
     if (s.id === c.rules.currency) continue;
-    const over = isFood(c, s.id) ? Math.min(s.count, Math.max(0, spoil)) : s.count - Math.max((w.want.get(ungraded(s.id)) ?? 0) * G.cap, G.loose);
+    const kind = bareKind(s.id);
+    const had = kept.get(kind) ?? 0;
+    const over = isFood(c, s.id) ? Math.min(s.count, Math.max(0, spoil)) : Math.min(s.count, had + s.count - Math.max(wantOf(w, s.id) * G.cap, G.loose));
+    kept.set(kind, had + s.count - Math.max(0, over));
     if (isFood(c, s.id)) spoil -= over;
     if (over > 0) removeItem(goods, s.id, over);
   }

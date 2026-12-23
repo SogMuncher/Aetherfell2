@@ -25,9 +25,12 @@ export function villageLayout(seed: number, l: VillageDef, rx: number, ry: numbe
   let placed = 0;
   // Every kind the mix names is raised at least once (a village that lists a smithy has one), then the rest by weight.
   const owed = Object.keys(mix).filter((k) => (mix[k] ?? 0) > 0);
-  for (let t = 0; placed < n && t < n * 6; t++) {
+  const last = [...(l.raises ?? [])];
+  for (let t = 0; t < n * 6 + 40; t++) {
+    const extra = placed >= n || t >= n * 6;
+    if (extra && !last.length) break;
     const salt = seed + 1000 + t * 37;
-    const id = owed.length ? (owed[t % owed.length] ?? null) : pickBuilding(mix, hash2(salt, rx, ry));
+    const id = extra ? (last[0] ?? null) : owed.length ? (owed[t % owed.length] ?? null) : pickBuilding(mix, hash2(salt, rx, ry));
     if (!id) continue;
     const u = hash2(seed + 7 + t * 5, rx, ry);
     const v = hash2(seed + 8 + t * 3, rx, ry);
@@ -62,7 +65,8 @@ export function villageLayout(seed: number, l: VillageDef, rx: number, ry: numbe
     taken.push(h.bounds);
     plan.push(h.structure);
     placed++;
-    owed.splice(owed.indexOf(id), 1);
+    if (extra) last.shift();
+    else owed.splice(owed.indexOf(id), 1);
     if (sdef.dwelling !== false) houses.push(h);
   }
   return { houses, plan };

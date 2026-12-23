@@ -5,6 +5,7 @@ import { giftOf, heartActs, thriftOf } from '../hearts';
 import { claimHome, noteTheft } from './placing';
 import { pulled } from './carrying';
 import { foodIn, isFood, roomIn, storeNear } from '../stores';
+import { wealthRound, wealthStep } from '../racks';
 import { leaveRaising, raiseStep } from './raising';
 import { patchHull, patchProblem } from '../hulls';
 import { GROUND_Z, addItem, bagOf, removeItem, ungraded } from '../../types';
@@ -217,7 +218,7 @@ export function work(ctx: SimContext, e: Entity): void {
     return;
   }
   const piece = placesInWorld(r);
-  const made = piece ? pieceOf(w.recipe) : madeItem(content, r, e, ctx.rng, r.grade ? aidFor(ctx, e, r, w.inputs ?? meanGrade(content, taken)).at : 0);
+  const made = piece ? pieceOf(w.recipe) : madeItem(content, r, e, ctx.rng, r.grade ? aidFor(ctx, e, r, w.inputs ?? meanGrade(content, taken)).at + (e.npc ? wealthStep(content, wealthRound(ctx.state, content, e)) : 0) : 0);
   // Bread baked for a short larder goes in the bag: food past their own is carried to the store by hand (sim/ai/chores.ts).
   if (made) addItem(buyer && !buyer.dead ? bagOf(buyer) : e.npc && !(isFood(content, made) && larderShort(ctx, e)) ? e.npc.stock : bag, made, r.makes.count ?? 1);
   if (buyer?.player && made) ctx.emit({ type: 'notice', player: buyer.id, text: `${e.npc?.name ?? 'The crafter'} has finished your ${(itemDef(content, made)?.name ?? r.name).toLowerCase()}; it is in your pack.`, moment: 'ready' });

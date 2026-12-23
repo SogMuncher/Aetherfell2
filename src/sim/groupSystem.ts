@@ -7,6 +7,7 @@ import { onLand } from './homes';
 import { settleNotes } from './places/placeSystem';
 import { arrive, finish, groupAt, muster, newGroup, setOff } from './groupClock';
 import { choose } from './groupChoice';
+import { layOut } from './delving';
 import { weatherbound } from './adrift';
 
 /**
@@ -51,6 +52,7 @@ export function lookAtGroups(ctx: SimContext, ways: Readonly<Record<string, Grou
   });
   muster(ctx, G);
   const players = away ? [] : Object.values(state.players).map((id) => state.entities.get(id)).filter((e): e is Entity => !!e && !e.dead);
+  if (!away) layOut(ctx, players);
   const grow = R.every / ticksPerHour(content);
   const live: Record<string, number> = {};
   let bodies = 0;

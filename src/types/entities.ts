@@ -141,7 +141,8 @@ export interface Lying {
   bed: number | null;
   since: number;
   hour: number;
-  off?: Vec2;
+  /** Where they stood before, from the bed as it is turned (a bunk aboard moves with its ship): along it, across it, up from it. */
+  off?: { x: number; y: number; z: number };
   /** On the far side, with someone in it already. */
   over?: true;
 }
@@ -173,8 +174,13 @@ export interface AiData {
   /** One of a band on the ground (sim/places/bands.ts, by id); `trek` is where its trip takes it (march walks it there). */
   band?: number;
   trek?: Vec2;
+  /** The trip is a chase: they run it. */
+  haste?: true;
   /** Come to trade: the person of the place it deals with, what it sells and what it buys (sim/social/visits.ts). */
   deal?: { with: number; sells: readonly ItemId[]; buys: readonly ItemId[] };
+  /** Ashore after what lies at `place` (sim/delving.ts): the find it is at, how long it gives it, those it gave up on; and what it has found (item ids). */
+  seek?: { place: number; id?: number; until?: number; skip?: number[] };
+  finds?: ItemId[];
   /** Work done by hand (sim/ai/chores.ts): reaping a crop at `x`,`y`, hauling `item` to the store `store`, fetching `n` of it from there back to the rack, or a portion of it to eat (feed). */
   chore?: { job: 'reap' | 'haul' | 'fetch' | 'feed' | 'angle' | 'make'; x: number; y: number; item?: ItemId; n?: number; store?: number; got?: true; until: number };
   /** The watch: come to traveller `who`, who owes their place `fine` silver, until tick `until` (then fight them); `said` once it has told them. */

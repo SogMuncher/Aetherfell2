@@ -1,5 +1,5 @@
 // Who is whose in a place: family names, sweethearts, parents and whose house each lives in, kept in the place's record by seat
-import type { Content, Entity, Kin, Location, PlaceBook, SimContext, SimState } from '../types';
+import type { Bereft, Content, Entity, Kin, Location, PlaceBook, SimContext, SimState } from '../types';
 import { composeName, dayPart, isYoung, ticksPerHour } from '../content';
 import { homeBook } from './homes';
 import { makeRng } from './rng';
@@ -110,6 +110,22 @@ export function roomOf(h: Pick<HouseSpot, 'door'>, space: number): number {
 export function newSeat(b: PlaceBook): number {
   b.births = (b.births ?? 0) + 1;
   return BORN + b.births;
+}
+
+/** Those a seat's holder leaves behind, and what each loses in them. */
+export function bereftOf(b: PlaceBook | undefined, seat: number | undefined): Bereft | undefined {
+  if (!b?.kin || seat === undefined) return undefined;
+  const out: Record<number, Bereft[number]> = {};
+  const dead = b.kin[seat];
+  for (const [key, k] of Object.entries(b.kin)) {
+    const s = Number(key);
+    if (s === seat) continue;
+    if (k.fond?.seat === seat && k.fond.wed) out[s] = 'wed';
+    else if (dead?.of?.includes(s)) out[s] = 'child';
+    else if (k.of?.includes(seat)) out[s] = 'parent';
+    else if (related(b, s, seat)) out[s] = 'sibling';
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** Someone's seat is given up (dead or lost): whoever they were with is alone again. */

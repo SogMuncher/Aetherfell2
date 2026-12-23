@@ -1,3 +1,4 @@
+import type { Bereft } from './families';
 import type { Vec2 } from './math';
 
 import type { RealmId, SiteId } from './defs';
@@ -82,6 +83,8 @@ export interface Quest {
   what?: string;
   /** Tick it was taken on. */
   since?: number;
+  /** Put by kin of one dead or missing: who that was, what they were to the giver, and all the kin (they remember who helped). */
+  kin?: { dead: string; as: Bereft[number]; seats: number[] };
   targetLocation: number | null;
   /** The place that asked (`targetLocation` is its number in this realm). */
   home?: { realm: RealmId; name: string; at: Vec2 };

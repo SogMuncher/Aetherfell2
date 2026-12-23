@@ -194,6 +194,15 @@ export function* cityPlanSteps(seed: number, rx: number, ry: number, cx: number,
   const L: Lots = { o, grid, taken, keepIn: BUILD_IN, district: map.at, push, roll: rr(4) };
   const heart = weighted(l.centre.heart, rr(5)(1)) ?? 'keep';
   landmarks(L, cx, cy, [{ structure: heart, at: [0, 0], rot: 2 }, ...l.centre.landmarks], 10);
+  // One the city can't do without (`must`) that found no room at its spot stands elsewhere round the plaza, else by a quarter's.
+  l.centre.landmarks.forEach((m, i) => {
+    if (!m.must) return;
+    [{ x: cx, y: cy }, ...map.quarters].some((q, j) => Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4).some((a, k) => {
+      if (plan.some((p) => p.id === m.structure)) return true;
+      const at: [number, number] = [Math.round(m.at[0] * Math.cos(a) - m.at[1] * Math.sin(a)), Math.round(m.at[0] * Math.sin(a) + m.at[1] * Math.cos(a))];
+      return landmarks(L, q.x, q.y, [{ structure: m.structure, at }], 60 + i * 80 + j * 8 + k).length > 0;
+    }));
+  });
   map.quarters.forEach((q, i) => landmarks(L, q.x, q.y, q.kind.landmarks, 100 + i * 10));
   // Open grounds among the houses, suited to how well off each district is: parks and closes for the rich, commons for the poor.
   const raised: Record<string, number> = {};

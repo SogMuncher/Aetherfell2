@@ -40,6 +40,8 @@ export interface JourneyDef {
   robs?: Readonly<Record<string, number>>;
   /** Hunting: share of a robbed prey's cargo carried off (the town it was bound for goes without). */
   takes?: number;
+  /** They go after what lies there: this share of the place's finds (chests, urns, loose things) they carry off, to sell where they next trade. Gone badly, those who went ashore die there and the rest fly on (sim/delving.ts). */
+  finds?: number;
   /** Chance, far from anyone, that it goes badly: a group counted by heads loses one or two, any other is lost whole (hunting: the chance the prey is). */
   risk: number;
   /** Notes left on the place's record on getting there (content/places.ts): `note` when it goes well, `fails` when it does not. */
@@ -194,6 +196,8 @@ export interface Group {
   song?: string;
   /** The goods it carries now (its journey's `cargo`; up close, in its people's bags). */
   cargo?: ItemStack[];
+  /** What it found in old places (item ids): goods to it, wherever it trades next. */
+  haul?: ItemId[];
   /** Travellers who paid to come along (players' keys), each to a place (location id). */
   fares?: { by: string; to: number }[];
   /** Its next leg, chosen early because someone asked where it goes next. */

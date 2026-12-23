@@ -40,6 +40,10 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   returned: { safety: 0.02, standing: 0.12, told: '{by} brought back {got} the raiders had taken from us {when}. Not many would.' },
   handLost: { standing: -0.15, mourned: 0.4, told: '{got} went off in the pay of {by} and never came home. We heard {when}.' },
   lost: { safety: -0.05, told: '{by} went out {when} and never came back.' },
+  /** Adventurers: gone through a ruin (kept on the ruin's own record), home with what they found, or not all of them home. */
+  delved: { told: '{by} put down here {when} and went through the place.' },
+  delveHome: { told: 'The {by} came by {when} with a hold full of old things out of the ruins. They sell wherever they land.' },
+  delverLost: { safety: -0.03, told: '{by} went off with the {got} after old treasure {when}, and the ship came back without them.' },
   defended: { safety: 0.05, standing: 0.12, told: '{by} stood with us against the raiders {when}.' },
   repelled: { safety: 0.05, told: '{by} came at us {when}, but our folk drove them off.' },
   settled: { told: 'A new family moved into the empty house {when}.' },

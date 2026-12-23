@@ -5,6 +5,7 @@ import { dayPart, hauntNow, isFollower, isPanicking, thingDef } from '../../cont
 import { layDown, restHour, riseUp, sleepersIn } from '../rest';
 import { type Senses, go, goVia, isEnemy, leadOf } from './senses';
 import { act } from '../acting';
+import { bunkOf } from './crewBunk';
 import { emptyHand } from './chores';
 
 type Def = Extract<BehaviourDef, { do: 'sleep' }>;
@@ -12,7 +13,8 @@ type Def = Extract<BehaviourDef, { do: 'sleep' }>;
 /** Where this one would sleep now, if it is time to: at home by night, or by the one they go with once that one lies down. */
 function bedtime(ctx: SimContext, me: Creature, how: Def['with']): Vec2 | undefined {
   const { ai } = me;
-  if (me.errand || ai.raid || ai.arrest || ai.tend || me.crew || me.actor.working || ctx.state.tick < (ai.roused ?? 0)) return undefined;
+  if (me.crew) return ctx.state.tick < (ai.roused ?? 0) ? undefined : bunkOf(ctx, me);
+  if (me.errand || ai.raid || ai.arrest || ai.tend || me.actor.working || ctx.state.tick < (ai.roused ?? 0)) return undefined;
   if (how === 'lead') {
     if (ai.post) return undefined;
     const lead = leadOf(ctx, me);
@@ -30,7 +32,7 @@ function freeBed(ctx: SimContext, me: Creature, at: Vec2, within: number, room?:
   let bd = Infinity;
   for (const o of ctx.query.near(at.x, at.y, within)) {
     const sl = thingDef(ctx.content, o.def).sleep;
-    if (o.dead || !sl || (o.site !== undefined && o.site !== me.site)) continue;
+    if (o.dead || !sl || o.ride || (o.site !== undefined && o.site !== me.site)) continue;
     if (room && (o.pos.x < room.x0 - 1 || o.pos.y < room.y0 - 1 || o.pos.x > room.x1 + 2 || o.pos.y > room.y1 + 2)) continue;
     const d = Math.hypot(o.pos.x - at.x, o.pos.y - at.y) + Math.abs(o.z - me.z);
     if (d < bd && sleepersIn(ctx, o).length < sl.holds) [best, bd] = [o, d];
@@ -40,6 +42,8 @@ function freeBed(ctx: SimContext, me: Creature, at: Vec2, within: number, room?:
 
 export function sleep(s: Senses, b: Def): boolean {
   const { me, ctx } = s;
+  // (A crew finds its own way to its hammocks over the decks: ai/crewBunk.ts.)
+  if (me.crew) return false;
   const at = bedtime(ctx, me, b.with);
   if (!at || s.fire.count > 0 || s.seen.some((o) => isEnemy(s, o) || o.e.ai?.target === me.id)) return false;
   // Home (or up beside their lead) first; from there to a bed with room, on that floor or another.

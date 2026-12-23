@@ -1,3 +1,4 @@
+import type { Bereft } from '../families';
 import type { DressDef } from '../art';
 import type { FactionId, ItemId, MaterialId, ThingId } from './ids';
 import type { ItemStack } from '../items';
@@ -90,7 +91,7 @@ export interface TalkDef {
   noNews: readonly string[];
   /** People talking to each other (sim/social/chat.ts): see ChatRules. */
   /** What someone says of their own family when asked about themselves: {who} their other half, {list} names. */
-  family: Record<'wed' | 'court' | 'sweet' | 'due' | 'children' | 'child' | 'raised' | 'of' | 'orphan' | 'was', string>;
+  family: Record<'wed' | 'court' | 'sweet' | 'due' | 'children' | 'child' | 'raised' | 'of' | 'orphan' | 'was', string> & { /** By a dead one's kin, of what they were to them. */ bereft: Record<Bereft[number], string> };
   together: ChatRules;
   /** Said when a menu of topics opens. */
   prompt: string;

@@ -22,8 +22,9 @@ const DECK_THINGS: Record<ThingId, ThingDef> = {
   pennantWhite: deck('pennant', 'pennantWhite', 1.8, 'cloth', { vane: true, sounds: 'flaps' }),
   figurehead: deck('figurehead', 'figurehead', 1),
   skullhead: deck('horned skull', 'skullhead', 1, 'stone'),
-  hammock: deck('hammock', 'hammock', 1, 'cloth'),
-  galleyStove: deck('galley stove', 'galleyStove', 0.8, 'metal', { stance: 'stir', light: { r: 1, g: 0.6, b: 0.3, radius: 5, flicker: 0.25, flame: true, at: 0.3 } }),
+  // Rougher rest than a bed ashore.
+  hammock: deck('hammock', 'hammock', 0.92, 'cloth', { sleep: { hourly: [{ type: 'sate', need: 'rest', amount: 0.14 }, { type: 'heal', amount: 7 }, { type: 'restore', stat: 'stamina', amount: 100 }], text: 'You climb into the hammock and let the ship rock you.', holds: 1 } }),
+  galleyStove: deck('galley stove', 'galleyStove', 0.8, 'metal', { stance: 'stir', hot: true, smoke: { rise: 2.1, rate: 1.2 }, light: { r: 1, g: 0.6, b: 0.3, radius: 5, flicker: 0.25, flame: true, at: 0.3 } }),
   chartTable: deck('chart table', 'chartTable', 0.95, 'wood', { stance: 'study' }),
   ropeCoil: deck('coil of rope', 'ropeCoil', 0.2, 'cloth', { stance: 'haul' }),
   sandbags: deck('ballast bags', 'sandbags', 1, 'cloth', { stance: 'haul' }),

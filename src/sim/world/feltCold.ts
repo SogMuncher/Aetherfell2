@@ -1,7 +1,7 @@
 // How cold the air is and how cold a body feels in it: the breath mist, the frost on your view and a traveller's cold all read this
 import type { Entity, SimState } from '../../types';
 import { unpackKey, unpackSpot } from '../../types';
-import { CONTENT } from '../../content';
+import { CONTENT, fireIn } from '../../content';
 import { airChill } from '../../content/skyWeather';
 import { seasonWarmth } from '../../content/yearClock';
 import { heatAt } from './climate';
@@ -46,5 +46,7 @@ export function feltCold(state: SimState, e: Entity, land: number): number {
     const p = unpackSpot(k);
     near(p.x, p.y);
   }
+  // A campfire, a hearth, a ship's stove, anything alight.
+  for (const o of state.entities.values()) if ((o.pos.x - e.pos.x) ** 2 + (o.pos.y - e.pos.y) ** 2 < r2 && fireIn(CONTENT, [o], e)) near(o.pos.x, o.pos.y);
   return Math.max(0, Math.min(C.most, c) * (1 - Math.min(1, fire)));
 }

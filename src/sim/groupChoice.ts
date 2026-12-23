@@ -1,5 +1,6 @@
 // Which journey a travelling group sets out on next, and where it takes it: the one that eases its needs most among those with somewhere it can get to
 import type { Group, JourneyDef, Location, SimContext, SimState, Vec2 } from '../types';
+import { ungraded } from '../types';
 import { paysIn, seasonWarmth, waysOf } from '../content';
 import { landWarmth } from './world/climate';
 import { overSea } from './world/seaLanes';
@@ -94,7 +95,7 @@ export function choose(ctx: SimContext, g: Group, at: Vec2): Leg {
     const j = content.journeys[id];
     if (!j || (shut && j.to !== 'home')) continue;
     // Goods in hand want selling.
-    const s = Object.entries(j.eases).reduce((n, [k, w]) => n + (g.needs[k] ?? 0) * w, 0) + (g.cargo?.some((o) => j.cargo?.goods.includes(o.id)) ? 0.6 : 0) + r.next() * 0.05;
+    const s = Object.entries(j.eases).reduce((n, [k, w]) => n + (g.needs[k] ?? 0) * w, 0) + (j.cargo && g.cargo?.some((o) => j.cargo?.goods.includes(o.id) || g.haul?.includes(ungraded(o.id))) ? 0.6 : 0) + r.next() * 0.05;
     if (s <= score) continue;
     const leg = whereTo(ctx, g, id, j, at, r);
     if (leg) [best, score] = [leg, s];
