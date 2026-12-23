@@ -143,7 +143,11 @@ for (const cells of [false, true]) {
   check('and you are told', words.some((t) => t.includes('rob your home')));
   const all = box.stored.reduce((m, x) => m + x.count, 0);
   const least = Math.min(...came.map((e) => Math.hypot(e.pos.x - box.pos.x, e.pos.y - box.pos.y)));
-  for (let t = 0; t < 20 * 90 && (box.stored ?? []).reduce((m, x) => m + x.count, 0) === all; t++) run(sim, 1);
+  for (let t = 0; t < 20 * 90 && (box.stored ?? []).reduce((m, x) => m + x.count, 0) === all; t++) {
+    // (No boar or bear in their way: which way the wild wanders is not what is checked here.)
+    if (t % 20 === 0) for (const e of [...s.entities.values()]) if (e.ai && !e.npc && !raiders().includes(e)) s.entities.delete(e.id);
+    run(sim, 1);
+  }
   const left = (box.stored ?? []).reduce((m, x) => m + x.count, 0);
   const bags = raiders().reduce((m, e) => m + (e.actor?.inventory ?? []).filter((x) => ['plank', 'bread', 'ironBar', 'cloth', 'stone', 'clay', 'leather'].includes(x.id)).reduce((k, x) => k + x.count, 0), 0);
   check('they walk in and carry it off in their bags, to be won back', least > 15 && left < all && bags >= all - left, `from ${least.toFixed(0)} m, ${all} -> ${left}, bags ${bags}`);

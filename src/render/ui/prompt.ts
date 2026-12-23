@@ -1,6 +1,7 @@
 // The line under the crosshair: what pressing E (or F, or jumping) would do with what you are looking at
 import type { Entity, SimState } from '../../types';
-import { CONTENT, aName, itemDef, thingDef } from '../../content';
+import { CHUNK_SIZE, packKey } from '../../types';
+import { CONTENT, aName, handTaken, itemDef, thingDef, tileAhead } from '../../content';
 import { esc } from './bagParts';
 
 export function promptText(state: SimState, e: Entity): string {
@@ -54,6 +55,14 @@ export function promptText(state: SimState, e: Entity): string {
     else if ((best.player?.downed ?? 0) > 0) text = `<kbd>E</kbd> Revive ${esc(best.player?.name ?? '')}`;
     else if (d.carry && d.body.mass <= 60) text = `<kbd>F</kbd> Grab ${name}`;
     else if (d.contact) text = `${aOr(name)} ${name}. Something heavy stepping on it would set it off.`;
+  }
+  if (!text) {
+    const at = tileAhead(CONTENT.tiles, (x, y) => {
+      const cx = Math.floor(x / CHUNK_SIZE);
+      const cy = Math.floor(y / CHUNK_SIZE);
+      return state.chunks.get(packKey(cx, cy))?.kind[(y - cy * CHUNK_SIZE) * CHUNK_SIZE + x - cx * CHUNK_SIZE] ?? 0;
+    }, e.pos, e.angle);
+    if (at && handTaken(at)) text = `<kbd>E</kbd> ${at.yield?.tool === 'cut' ? 'Pick the' : 'Search the'} ${esc(at.name)}`;
   }
   return text;
 }

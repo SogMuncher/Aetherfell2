@@ -21,21 +21,25 @@ export function gearRecipes(t: GearTables): Record<string, RecipeDef> {
         level: m.worked.level ?? 1,
         seconds: 6 + 3 * count,
         grade: true,
+        // Hard stuff is a craft to be taught, not guessed at from a bar.
+        ...((m.worked.level ?? 1) >= 3 ? { discover: false, lore: mid } : {}),
       };
     }
   }
   return out;
 }
 
-/** `notes:<recipe>` for every recipe: found in archives and ruins, they teach it when picked up; dearer for harder work. */
-export function recipeNotes(recipes: Readonly<Record<string, RecipeDef>>): Record<ItemId, ItemDef> {
+/** `notes:<recipe>` (or `notes:<lore>`) for all that handling the parts never teaches: found in archives and ruins, they teach it when picked up; dearer for harder work. */
+export function recipeNotes(recipes: Readonly<Record<string, RecipeDef>>, t: GearTables): Record<ItemId, ItemDef> {
   const out: Record<ItemId, ItemDef> = {};
-  for (const [id, r] of Object.entries(recipes)) {
+  for (const [rid, r] of Object.entries(recipes)) {
+    const id = r.lore ?? rid;
+    if (r.discover !== false || out[`notes:${id}`]) continue;
     // Each sheet its own shade of parchment, so no two notes look alike.
     let h = 7;
     for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) >>> 0;
     const tint = ((196 + (h & 47)) << 16) | ((168 + ((h >> 6) & 47)) << 8) | (112 + ((h >> 12) & 63));
-    out[`notes:${id}`] = { name: `Notes on ${r.name.toLowerCase()}`, category: 'material', weight: 0.1, value: 10 + 15 * (r.level ?? 1), tint, recipe: id, look: { form: 'scroll', fill: tint } };
+    out[`notes:${id}`] = { name: `Notes on ${r.lore ? `${t.materials[r.lore]?.name ?? r.lore} gear` : r.name.toLowerCase()}`, category: 'material', weight: 0.1, value: 10 + 15 * (r.level ?? 1), tint, recipe: rid, look: { form: 'scroll', fill: tint } };
   }
   return out;
 }

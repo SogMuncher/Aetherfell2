@@ -92,6 +92,7 @@ export const THINGS: Record<ThingId, ThingDef> = {
     smoke: { rise: 0.9, rate: 2.5 },
     // In a house it raises a stone stack up through the roof; its smoke leaves from the top.
     chimney: { tile: 'stoneWall', above: 1.5 },
+    hot: true,
     claims: 12,
     sprite: 'hearth',
   },

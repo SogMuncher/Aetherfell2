@@ -155,7 +155,7 @@ export const SHIP_THINGS: Record<ThingId, ThingDef> = {
     name: 'aether tank',
     body: { radius: 0.45, height: 1.3, mass: 200, solid: false, anchored: true },
     material: 'metal',
-    station: { channel: 'fuel', text: 'Feed it a rune shard', feed: { item: 'runeShard', amount: 300, max: 1500 }, gauge: 9 },
+    station: { channel: 'fuel', text: 'Feed it an aether crystal', feed: { item: 'aetherCrystal', amount: 900, max: 1800 }, gauge: 9 },
     light: { r: 0.4, g: 0.9, b: 0.85, radius: 4, flicker: 0.05, flame: false, at: 0.9 },
     stance: 'tend',
     sprite: 'fuelTank',

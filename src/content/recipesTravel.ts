@@ -12,9 +12,10 @@ export const TRAVEL_RECIPES: Record<string, RecipeDef> = {
     skill: 'craft',
     level: 3,
     seconds: 600,
+    discover: false,
   },
   // Boats are built whole at a bench and let down on the water you stand by: too heavy to carry far, so cart her to the shore or build there.
   rowboat: { name: 'Rowboat', takes: [{ item: 'plank', count: 12 }, { item: 'rope', count: 1 }], makes: { thing: 'rowboat' }, at: 'bench', skill: 'craft', level: 1, seconds: 90 },
   smack: { name: 'Fishing smack', takes: [{ item: 'plank', count: 30 }, { tag: 'cloth', count: 10 }, { item: 'rope', count: 3 }, { item: 'ironBar', count: 2 }], makes: { thing: 'smack' }, at: 'bench', skill: 'craft', level: 2, seconds: 240 },
-  longship: { name: 'Longship', takes: [{ item: 'plank', count: 48 }, { tag: 'cloth', count: 14 }, { item: 'rope', count: 5 }, { item: 'ironBar', count: 5 }], makes: { thing: 'longship' }, at: 'bench', skill: 'craft', level: 4, seconds: 480 },
+  longship: { name: 'Longship', takes: [{ item: 'plank', count: 48 }, { tag: 'cloth', count: 14 }, { item: 'rope', count: 5 }, { item: 'ironBar', count: 5 }], makes: { thing: 'longship' }, at: 'bench', skill: 'craft', level: 4, seconds: 480, discover: false },
 };

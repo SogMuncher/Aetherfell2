@@ -18,6 +18,7 @@ import { FORMS } from './forms';
 import { SMALL_FORMS } from './smallForms';
 import { ITEM_GEAR_ART } from './itemGearArt';
 import { ITEM_GOODS_ART } from './itemGoodsArt';
+import { ITEM_WILD_ART } from './itemWildArt';
 import { ITEM_RAW_ART } from './itemRawArt';
 import { ITEM_WEAPON_ART } from './itemWeaponArt';
 import { ITEM_WORN_ART } from './itemWornArt';
@@ -78,7 +79,7 @@ import { WORLD } from './world';
 import { validateContent } from './validate';
 
 export { aName, composeName, fillText, pickWeighted, pluralName, siteBaseName, thingDef, isCreature, isFollower, knowsOf, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, bodyHeight, rollLoot, raiseSkill, skillXp, stackWeight, weighs, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming, swims, direction } from './helpers';
-export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, wouldTake, halfKnown, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf, workMaterials, madeMaterial } from './crafting';
+export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, wouldTake, halfKnown, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf, workMaterials, madeMaterial, craftName, fireIn, learnRecipe, teachersOf } from './crafting';
 export { craftAid, gradeOf, graded, meanGrade, paceTime, qualityWord, rankOdds, rollRank, type CraftAid } from './craftGrade';
 export { validateContent } from './validate';
 export { guildRank } from './guilds';
@@ -90,7 +91,7 @@ export { cloudPattern } from './cloudPatterns';
 export { airMoisture, airWater, airGround, setAirMoisture, setAirWater, setAirGround, moistCell, waterCell, groundCell, airCellOf, MOIST_CELL, GROUND_MAX, type AirGrid } from './airWet';
 export { dayPart, isDark, isNight, longer as nightLater, nightFalls, skyOver, sunAngle, sunHeight } from './day';
 export { YEAR, TURNS, TURN_IDS } from './year';
-export { cropRipe, floodAt, growthDry, harvest, lieAt, seasonName, seasonOf, seasonWarmth, seasonWet, summerness, sunLift, turnAt, turnPhase, yearIn, yearPhase } from './yearClock';
+export { bearing, cropRipe, floodAt, growthDry, harvest, lieAt, seasonName, seasonOf, seasonWarmth, seasonWet, summerness, sunLift, turnAt, turnPhase, yearIn, yearPhase } from './yearClock';
 export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';
 export { hauntNow } from './routine';
@@ -109,6 +110,7 @@ export { gearEffect, gearId, gearItem, parseGear, pickRegion, rollGear, rollOutf
 export { bodyLoad, bodyPace, burdenCost, burdenOf, iceBears } from './pace';
 export { breakOf, carryLimit, gearCondition, heldLight, itemDef, itemWeapon, mended, takeBlows, weaponStats, withWear, wornGlider, wornWeight } from './itemDefs';
 export { gearProblems } from './gearCheck';
+export { handTaken, tileAhead } from './picking';
 export { pieceOf, placedBy, placesInWorld } from './pieces';
 export { actorHandling, chargeTicks, feelAt, handlingOf, thrownDamage, tunedValue, tuneHeld } from './handling';
 export { aimAngle, blendShape, dirAngle, dirBlend, dragAngle, dragLook, lookDrag, nearestDir, rowAt, thrustShare, valueAt, wrapAngle } from './swingAngle';
@@ -128,7 +130,7 @@ export const CONTENT: Content = {
   countries: COUNTRIES,
   world: WORLD,
   things: ALL_THINGS,
-  items: { ...ALL_ITEMS, ...recipeNotes(ALL_RECIPES), ...pieceItems(ALL_RECIPES, { items: ALL_ITEMS, tiles: TILES, things: ALL_THINGS, materials: MATERIALS }) },
+  items: { ...ALL_ITEMS, ...recipeNotes(ALL_RECIPES, GEAR), ...pieceItems(ALL_RECIPES, { items: ALL_ITEMS, tiles: TILES, things: ALL_THINGS, materials: MATERIALS }, { ...PROPS, ...SHIP_PROPS, ...BOAT_PROPS, ...FISH_ART, ...MADE_ART, ...STATION_ART }) },
   runes: RUNES,
   startingRunes: STARTING_RUNES,
   runeOrder: RUNE_ORDER,
@@ -161,7 +163,7 @@ export const CONTENT: Content = {
   making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...WILD_LOOKS, ...FAR_LOOKS, ...FORMS, ...FAR_FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...BOAT_PROPS, ...FISH_ART, ...SEA_ART, ...UNDER_PROPS, ...WONDER_ART, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...MADE_ART, ...STATION_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FAR_LOOKS, ...FORMS, ...FAR_FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...BOAT_PROPS, ...FISH_ART, ...SEA_ART, ...UNDER_PROPS, ...WONDER_ART, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...ITEM_WILD_ART, ...MADE_ART, ...STATION_ART },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,

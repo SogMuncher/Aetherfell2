@@ -68,12 +68,12 @@ export const GEAR: GearTables = {
     masterwork: { name: 'Masterwork', rank: 2, power: 1.45, durability: 1.7, value: 3.5, sheen: 0.9, rarity: 0.4 },
   },
   enchants: {
-    embers: { name: 'of embers', hit: [{ type: 'heat', amount: 0.6 }, { type: 'damage', amount: 3, kind: 'fire' }], resist: { fire: 0.6 }, value: 2.5, glow: 0xff8a30, rune: 'fire', rarity: 2 },
-    rime: { name: 'of rime', hit: [{ type: 'chill', amount: 0.6 }, { type: 'damage', amount: 3, kind: 'cold' }], resist: { cold: 0.6 }, value: 2.5, glow: 0x9ad8ff, rune: 'frost', rarity: 2 },
-    venom: { name: 'of venom', slots: ['hand', 'ammo'], hit: [{ type: 'status', id: 'poisoned', ticks: 60 }], value: 2.2, glow: 0x7ad050, rune: 'rot', rarity: 1.5 },
-    warding: { name: 'of warding', resist: { magic: 0.7 }, power: 1.2, value: 2, glow: 0xc8b8ff, rune: 'life', rarity: 1.5 },
-    thunder: { name: 'of thunder', slots: ['hand'], push: 5, value: 2.4, glow: 0xb8d0ff, rune: 'lightning', rarity: 1 },
-    enduring: { name: 'of enduring', durability: 1.8, value: 1.6, glow: 0xe8d890, rune: 'earth', rarity: 2 },
+    embers: { name: 'of embers', hit: [{ type: 'heat', amount: 0.6 }, { type: 'damage', amount: 3, kind: 'fire' }], resist: { fire: 0.6 }, value: 2.5, glow: 0xff8a30, binds: 'rune:fire', rarity: 2 },
+    rime: { name: 'of rime', hit: [{ type: 'chill', amount: 0.6 }, { type: 'damage', amount: 3, kind: 'cold' }], resist: { cold: 0.6 }, value: 2.5, glow: 0x9ad8ff, binds: 'rune:frost', rarity: 2 },
+    venom: { name: 'of venom', slots: ['hand', 'ammo'], hit: [{ type: 'status', id: 'poisoned', ticks: 60 }], value: 2.2, glow: 0x7ad050, binds: 'nightshade', rarity: 1.5 },
+    warding: { name: 'of warding', resist: { magic: 0.7, fire: 0.8, cold: 0.8, shock: 0.8 }, power: 1.2, value: 2, glow: 0xc8b8ff, binds: 'rune:life', rarity: 1.5 },
+    thunder: { name: 'of thunder', slots: ['hand'], push: 5, value: 2.4, glow: 0xb8d0ff, binds: 'rune:lightning', rarity: 1 },
+    enduring: { name: 'of enduring', durability: 1.8, value: 1.6, glow: 0xe8d890, binds: 'rune:earth', rarity: 2 },
   },
   // Ways a piece is made, whatever its material, grade or wear: each bends its numbers and its picture.
   makes: {

@@ -105,7 +105,9 @@ export const BIOMES: Record<string, BiomeDef> = {
       { tile: 'mud', salt: 520, scale: 24, above: 0.68 },
     ],
     scatter: [
-      { tile: 'bush', chance: 0.03 },
+      { tile: 'bush', chance: 0.026 },
+      { tile: 'berryBush', chance: 0.004 },
+      { tile: 'nightshade', chance: 0.0025 },
       { tile: 'reeds', chance: 0.07 },
       { tile: 'mushrooms', chance: 0.008 },
       { tile: 'log', chance: 0.003 },
@@ -124,7 +126,8 @@ export const BIOMES: Record<string, BiomeDef> = {
     trees: { tile: 'oak', density: 0.06, mix: [{ tile: 'birch', share: 0.25 }] },
     // Old woods: thick undergrowth, deadfall, and mushrooms in the leaf litter.
     scatter: [
-      { tile: 'bush', chance: 0.05 },
+      { tile: 'bush', chance: 0.038 },
+      { tile: 'berryBush', chance: 0.012 },
       { tile: 'fern', chance: 0.07 },
       { tile: 'mushrooms', chance: 0.014 },
       { tile: 'log', chance: 0.009 },
@@ -144,7 +147,8 @@ export const BIOMES: Record<string, BiomeDef> = {
     trees: { tile: 'oak', density: 0.006, mix: [{ tile: 'deadTree', share: 0.45 }] },
     patches: [{ tile: 'gravel', salt: 530, scale: 45, above: 0.72 }],
     scatter: [
-      { tile: 'bush', chance: 0.025 },
+      { tile: 'bush', chance: 0.022 },
+      { tile: 'berryBush', chance: 0.003 },
       { tile: 'rock', chance: 0.007 },
       { tile: 'oreOutcrop', chance: 0.0003 },
       { tile: 'cairn', chance: 0.0008 },
@@ -161,7 +165,8 @@ export const BIOMES: Record<string, BiomeDef> = {
     ground: 'grass',
     trees: { tile: 'oak', density: 0.025, mix: [{ tile: 'birch', share: 0.3 }] },
     scatter: [
-      { tile: 'bush', chance: 0.006 },
+      { tile: 'bush', chance: 0.004 },
+      { tile: 'berryBush', chance: 0.002 },
       { tile: 'rock', chance: 0.002 },
       { tile: 'flowers', chance: 0.035 },
       { tile: 'stump', chance: 0.001 },

@@ -2,7 +2,7 @@
 import type { Content, Entity, ItemId, Location, PlaceBook, SimContext, SimState } from '../../types';
 import { rouse } from '../rest';
 import { GROUND_Z, removeItem, plainest, ungraded } from '../../types';
-import { itemDef, thingDef, ticksPerHour } from '../../content';
+import { handTaken, itemDef, thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { storeNear } from '../stores';
 import { ripeOf } from '../hearts';
@@ -64,7 +64,7 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
       const was = content.tiles[ev.tile];
       if (was?.sown !== undefined) {
         if (was.breaksInto !== undefined && !content.tiles[was.breaksInto]?.later) burnt(ctx, bookOf, ev.x, ev.y, ev.z ?? GROUND_Z, 0, ev.tile, null);
-      } else {
+      } else if (!handTaken(was)) {
         raise('look', ev.x, ev.y, ev.z ?? GROUND_Z);
         // What a traveller laid is theirs to mend.
         if (ownerOf(ctx, ev.x, ev.y, ev.z ?? GROUND_Z, ev.tile) >= 0) {

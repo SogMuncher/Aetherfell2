@@ -14,6 +14,8 @@ export interface YieldDef {
   without?: number;
   /** It comes out in grades (crude..masterwork marks), rolled from here plus skill and the tool's own quality: richer veins lower down. */
   grade?: number;
+  /** It only has this while the year does (a row of content/year.ts TURNS: 'fruit', 'bloom'): as much of it as shows on the plant. */
+  turn?: string;
 }
 
 /** One input of a recipe: an item, or anything carrying a tag ("any hide"). */
@@ -58,7 +60,9 @@ export interface RecipeDef {
   mend?: boolean;
   /** Binds a rune stone from the bag into the held piece: each shard (tag 'shard') bound adds strength (as many as chosen, `make.shards`, else all it can take); may misfire. */
   enchant?: boolean;
-  /** Learned by having touched every input (default true). */
+  /** One craft with every other recipe of this lore (a gear material, by id): learning any of them teaches them all. */
+  lore?: string;
+  /** Learned by having touched every input (default true); false: only from a teacher, notes, or watching it made. */
   discover?: boolean;
 }
 

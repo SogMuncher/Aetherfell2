@@ -1,6 +1,7 @@
 // Places as data: villages, ruins, camps, farms, cities and megacities, with their layouts (districts and wards: sitesWards.ts).
 import type { SiteDef, SiteId } from '../types';
 import { Tile as T } from '../types';
+import { tileCode } from './tiles';
 import { CITY_GROUNDS } from './sitesGrounds';
 import { CITY_DISTRICTS, WARD_KINDS } from './sitesWards';
 import { WONDER_SITES } from './sitesWonders';
@@ -103,7 +104,8 @@ export const SITES: Record<SiteId, SiteDef> = {
     under: { hall: 6, reach: 18, density: 0.9 },
     verb: 'discovered',
     population: [
-      { thing: 'looseItem', count: 1, chance: 1, place: { at: 'centre' }, item: { id: 'runeShard', count: 1 } },
+      { thing: 'looseItem', count: 1, chance: 1, place: { at: 'centre' }, item: { id: 'aetherCrystal', count: 1 } },
+      { thing: 'altar', count: 1, chance: 1, place: { at: 'centre', offset: [0, -3] } },
       // The stones hum because of what lies under them.
       { thing: 'wayDown', count: 1, chance: 0.8, place: { at: 'centre', offset: [0, 2] }, build: 'barrow' },
       { thing: 'offeringUrn', count: 2, chance: 0.8, place: { at: 'ring', min: 2, max: 4 } },
@@ -242,7 +244,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     biomes: { weights: { marsh: 4 }, elsewhere: 0.15 },
     radius: 16,
     name: ['{a}mere Fen', '{base} Fen', '{a} Marsh'],
-    layout: { shape: 'clearing', inner: 11, innerTile: T.Peat, clear: 14, floor: T.Brush },
+    layout: { shape: 'clearing', inner: 11, innerTile: T.Peat, clear: 14, floor: T.Brush, strew: { tile: tileCode('nightshade'), chance: 0.07 } },
     rumour: 'a peat fen out past {base} where the toads sing and the ground burns for days',
     mood: { murk: 1, water: 0.4 },
     way: { grade: 'trail', links: 1 },

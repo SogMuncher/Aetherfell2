@@ -492,7 +492,7 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
   check('a halberd is drawn longer than a sword', itemWorldSize(itemDef(CONTENT, 'gear:halberd:iron:common')) > 1.4 * itemWorldSize(sword));
   const looks = new Set(Object.keys(CONTENT.items).map((id) => art(id).join(',')));
   check('different items look different', looks.size >= Object.keys(CONTENT.items).length - 2, `${looks.size} distinct of ${Object.keys(CONTENT.items).length}`);
-  check('every named look form exists', Object.values(CONTENT.items).every((d) => !d.look?.form || ITEM_FORMS.includes(d.look.form)));
+  check('every named look form exists', Object.values(CONTENT.items).every((d) => !d.look?.form || d.look.form.startsWith('@') || ITEM_FORMS.includes(d.look.form)));
 }
 
 // Combat: wound-up blows, directional knockback, hitstop, hitstun, striking surfaces, casting creatures.

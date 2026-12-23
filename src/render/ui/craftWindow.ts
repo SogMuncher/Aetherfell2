@@ -4,7 +4,7 @@ import type { CraftGroupDef, CraftMakes, Entity, ItemStack, RecipeDef } from '..
 import { bagOf } from '../../types';
 import { takeCount } from '../../content/crafting';
 import { giftAt, thriftOf } from '../../sim/hearts';
-import { CONTENT, aName, craftProblem, dialsOf, halfKnown, haveFor, itemDef, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
+import { CONTENT, aName, craftName, craftProblem, dialsOf, halfKnown, haveFor, itemDef, parseGear, recipeAt, takeName, workProgress, workTicks } from '../../content';
 import { makeMovable } from './movable';
 import { el, esc } from './pieces';
 import { forecastHtml, halfHtml, shardsHtml } from './craftForecast';
@@ -118,7 +118,7 @@ export class CraftWindow {
     const wr = wp?.recipe;
     const pct = wp ? Math.min(99, Math.floor(100 * wp.share)) : -1;
     // The share done is left out: rebuilding the window at every percent swallowed clicks and hover. It is written in place below.
-    const key = `${this.state && giftAt(this.state, CONTENT, e.pos.x, e.pos.y, 'thrift') ? 'thrift' : ''}|${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${JSON.stringify(cart)}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${wp?.away ?? ''}|${JSON.stringify(this.want)}|${half.join(',')}|${Math.floor(((sh.watched ?? {})[this.pick] ?? 0) / 2)}|${this.near.map((o) => `${o.id}:${Math.round(o.hp)}`).join(',')}`;
+    const key = `${this.state && giftAt(this.state, CONTENT, e.pos.x, e.pos.y, 'thrift') ? 'thrift' : ''}|${known.join(',')}|${this.pick}|${JSON.stringify(bagOf(e))}|${JSON.stringify(cart)}|${e.actor.weapon ?? ''}|${w?.recipe ?? ''}|${wp?.away ?? ''}|${JSON.stringify(this.want)}|${half.join(',')}|${Math.floor(((sh.watched ?? {})[CONTENT.recipes[this.pick]?.lore ?? this.pick] ?? 0) / 2)}|${this.near.map((o) => `${o.id}:${Math.round(o.hp)}`).join(',')}`;
     if (key === this.key) {
       if (this.pct && this.pct.textContent !== `${pct}%`) this.pct.textContent = `${pct}%`;
       return;
@@ -138,7 +138,7 @@ export class CraftWindow {
         const now = ids.filter((id) => ready.has(id)).length;
         const learned = ids.filter((id) => known.includes(id)).length;
         const buttons = ids
-          .map((id) => `<button class="rune${id === this.pick ? ' on' : ''}${ready.has(id) ? ' ready' : ''}${known.includes(id) ? '' : ' half'}" data-r="${esc(id)}"><small>${esc(CONTENT.recipes[id]?.name ?? id)}</small></button>`)
+          .map((id) => `<button class="rune${id === this.pick ? ' on' : ''}${ready.has(id) ? ' ready' : ''}${known.includes(id) ? '' : ' half'}" data-r="${esc(id)}"><small>${esc(known.includes(id) || !CONTENT.recipes[id]?.lore ? (CONTENT.recipes[id]?.name ?? id) : craftName(CONTENT, id))}</small></button>`)
           .join('');
         return `<details class="group" data-g="${esc(name)}"${opened.has(name) ? ' open' : ''}><summary>${esc(name)}<small${now ? ' class="ready"' : ''}>${now || learned}</small></summary><div class="grid">${buttons}</div></details>`;
       })

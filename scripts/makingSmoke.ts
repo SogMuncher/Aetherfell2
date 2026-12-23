@@ -136,10 +136,11 @@ for (const raised of [false, true]) {
   sim.tiles.setKind(x, y, tileCode('sand'));
   if (me.actor) me.actor.weapon = null;
   for (let i = 0; i < 5; i++) blow(sim, me, { kind: 'tile', x, y });
-  check('bare blows do not dig sand', loose(sim, 'sand') === 0);
+  const dug = (): number => loose(sim, 'flint') + loose(sim, 'clay');
+  check('bare blows do not dig sand', dug() === 0);
   if (me.actor) me.actor.weapon = 'shovel';
-  for (let i = 0; i < 5; i++) blow(sim, me, { kind: 'tile', x, y });
-  check('a shovel digs sand up', loose(sim, 'sand') >= 1, `${loose(sim, 'sand')}`);
+  for (let i = 0; i < 20; i++) blow(sim, me, { kind: 'tile', x, y });
+  check('a shovel turns flint and clay out of the sand', dug() >= 1, `${dug()}`);
 }
 
 // Butchering: a fur beast killed with a knife gives a hide; killed bare-handed it gives none.
