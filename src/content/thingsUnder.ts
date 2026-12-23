@@ -108,6 +108,7 @@ export const UNDER_THINGS: Record<ThingId, ThingDef> = {
     body: { radius: 0.7, height: 1, mass: 1200, solid: true, anchored: true },
     material: 'stone',
     workplace: 'altar',
+    sounds: 'hallowed',
     use: { effects: [{ type: 'heal', amount: 40 }, { type: 'restore', stat: 'mana', amount: 40 }], text: 'You kneel at the old altar. Warmth runs through you.', cooldown: 6000 },
     light: { r: 0.55, g: 0.7, b: 1, radius: 5, flicker: 0.05, at: 1.1 },
     sprite: 'altar',

@@ -1,10 +1,10 @@
 // Making sounds: the strokes of anyone working a recipe close by (read from state, in step with the work), the finish with the made thing or piece knocking into the pack, and a piece landing where it is placed
 import type { DamageKind, Entity, SimEvent, SimState } from '../types';
 import { CONTENT, madeMaterial, placesInWorld, workMaterials } from '../content';
-import { fatigue, jit, rnd, strike } from './sfx';
+import { fatigue, gulp, jit, rnd, strike } from './sfx';
 import type { GameAudio } from './gameAudio';
+import { asItem, asStuff } from './struck';
 
-const soundOf = (material: string | undefined): string => CONTENT.materials[material ?? '']?.sound ?? 'wood';
 
 /** How a tool kind strikes: the way of the first held form that gathers with it (an axe chops with its edge). */
 const toolBlow = (tool: string | undefined): DamageKind | undefined => (tool ? Object.values(CONTENT.gear.forms).find((f) => f.tool === tool)?.weapon?.kind : undefined);
@@ -32,14 +32,20 @@ export class WorkSounds {
       const t = e.now + rnd(0, 0.04);
       const n = a.recent.hit(`work:${o.id}`, t, 0.3);
       const { worked, at } = workMaterials(CONTENT, r, o);
+      if (r.at === 'cauldron') {
+        // A ladle drawn round the pot: thick bubbles let go, and now and then its bowl knocks the side.
+        for (let i = 0; i < 3; i++) gulp(e, out, t + i * jit(0.16, 0.3), 0.07 * fatigue(n), rnd(0, 1));
+        if (Math.random() < 0.4) strike(e, out, t + 0.3, 'metal', { strength: 0.12, mass: 25 });
+        continue;
+      }
       if (r.heat && !at) {
         // Over a fire: a hiss and a spit rather than a blow.
         e.burst(out, t, jit(0.35, 0.3), 0.05 * fatigue(n), 'highpass', jit(3200, 0.2), { attack: 0.03 });
         continue;
       }
-      strike(e, out, t, soundOf(worked), { strength: jit(0.3, 0.25) * fatigue(n), mass: 20, weapon: toolBlow(r.tool) });
+      strike(e, out, t, asStuff(worked), { strength: jit(0.3, 0.25) * fatigue(n), mass: 20, weapon: toolBlow(r.tool) });
       // At a workplace every other stroke rings on it too: the anvil under the hammer, the bench under the plane.
-      if (at && Math.floor(w.t / every) % 2 === 0) strike(e, out, t + 0.012, soundOf(at), { strength: 0.18, mass: 90 });
+      if (at && Math.floor(w.t / every) % 2 === 0) strike(e, out, t + 0.012, asStuff(at), { strength: 0.18, mass: 90 });
     }
     this.heard = seen;
   }
@@ -51,7 +57,7 @@ export class WorkSounds {
     const out = r ? (ev.type === 'placed' ? a.at(ev.x, ev.y, 40, ev.z) : a.at(ev.x, ev.y, 40)) : null;
     if (!r || !out) return;
     const t = e.now;
-    const sound = soundOf(madeMaterial(CONTENT, r));
+    const sound = r.makes.item ? asItem(r.makes.item) : asStuff(madeMaterial(CONTENT, r));
     if (ev.type === 'placed') {
       // A piece set in place lands with its weight, and settles with a second, softer knock.
       // A rising kit's course knocks home as timbers and stones do, not with the whole building's weight.

@@ -3,7 +3,8 @@ import type { Entity, ReadonlyTiles, SimState } from '../types';
 import { CONTENT, airChill, isNight, rainAt, snowShare, soakAt } from '../content';
 import type { AudioEngine } from './engine';
 import { AMBIENT_SOUNDS } from './ambientSounds';
-import type { AmbientNeed, AmbientPart, AmbientSound } from './ambientSounds';
+import { playPart } from './sfx/part';
+import type { AmbientNeed, AmbientSound } from './ambientSounds';
 import { murmur, rnd, speak } from './sfx';
 import { surroundings } from './surroundings';
 import type { Caller } from './surroundings';
@@ -227,33 +228,6 @@ export class Ambience {
     const far = rnd(snd.far[0], snd.far[1]);
     // A spot out in the world, so the call stays there as you turn.
     const out = this.pin(me.pos.x + Math.cos(dir) * far, me.pos.y + Math.sin(dir) * far, me.z + (snd.where === 'sky' ? far * rnd(0, 0.3) : 0));
-    if (out) for (const p of snd.parts) this.part(out, p, now + (p.at ?? 0));
-  }
-
-  private part(out: AudioNode, p: AmbientPart, t0: number): void {
-    const e = this.e;
-    const n = p.count ? Math.round(rnd(p.count[0], p.count[1])) : 1;
-    let f = rnd(p.freq[0], p.freq[1]);
-    let t = t0;
-    for (let i = 0; i < n; i++) {
-      if (p.wave) {
-        e.tone(out, p.wave, f, t, p.dur, p.level, {
-          from: p.from ? f * p.from : undefined,
-          glide: p.glide,
-          to: p.to ? f * p.to : undefined,
-          vibrato: p.vibrato,
-          vibratoRate: p.vibratoRate,
-          tremolo: p.tremolo,
-          tremoloRate: p.tremoloRate,
-          band: p.band ? { freq: p.band, q: p.q ?? 2 } : undefined,
-          attack: p.attack,
-          hold: p.hold,
-        });
-      } else if (p.noise) {
-        e.burst(out, t, p.dur, p.level, p.noise, f, { q: p.q, to: p.to ? f * p.to : undefined, attack: p.attack, hold: p.hold });
-      }
-      f *= p.drift ?? 1;
-      t += (p.gap ?? 0) * rnd(0.85, 1.15);
-    }
+    if (out) for (const p of snd.parts) playPart(this.e, out, p, now + (p.at ?? 0));
   }
 }
