@@ -133,10 +133,19 @@
   the effects; the master limiter (-8 dB) is a safety net only. Reverb sends settle to exactly 0 (`mixer.settle`) so an unused hall rests. Speech and creature voices were raised to sit above music.
 - Console: `gameMusic.status()`, `.cue('parry')`.
 
+## Bodies, places and hands
+- `strideSounds.ts`: every body but a traveller on foot steps by its own art gait (`ThingDef.tread` hoof/paw/foot), the
+  8 nearest singly, hooves beyond them as one drum; wheels roll and creak, climbers strain the rope, swimmers stroke.
+- `flames.ts` counts standing fires and held torches for `surroundings.ts` (what is round you, twice a second) and the
+  music's `warmth`. Ambient rows take `needs` and `below` (0.5 `cold` is freezing). Snow hushes the far (`gameAudio.carry`).
+- `selfSounds.ts`: healing, waking, need noises, the wind of a fall. `handSounds.ts`: your own bag, paper and goods, for
+  you alone (`UiCallbacks.hands`). A turn in the story carries `moment` on `journal`/`notice` and gets a cue
+  (`reactions.ts MOMENTS`); other news is a pen on paper.
+
 ## Add / change
 - New mood: one entry in a styles table (affinity + energy from signals). New instrument: a patch + `INSTRUMENTS` entry.
 - New event sound: a cue in `cues.ts` + one rule in `reactions.ts`. New stimulus dial: a line in `modulators.ts`.
 - New sound class: add to `SoundClass` and the material data; sfx picks it up.
 
 ## Checks
-`scripts/musicSmoke.ts` (grid, event->cue, tension, dials, names, ambience sky/deep); listen in `npm run dev`.
+`scripts/soundSmoke.ts` (steps, fires, news, healing, bells, through an engine that writes sounds down). `scripts/musicSmoke.ts` (grid, event->cue, tension, dials, names, ambience sky/deep); listen in `npm run dev`.

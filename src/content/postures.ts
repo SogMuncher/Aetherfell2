@@ -171,6 +171,22 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
     rise: [-0.5, -0.49],
   },
   // Creeping along crouched: the legs keep their stride, low and bent, the back hunched over them.
+  // Lame: one long step on the good leg, then a short one with the weight pitched off the bad.
+  limp: {
+    when: ['moving', 'lame'],
+    unless: ['swimming', 'airborne', 'climbing', 'gliding', 'riding', 'crouching'],
+    frames: 4,
+    drive: 'ground',
+    pace: 1.15,
+    roles: {
+      torso: [[8, 0, 0], [20, 0, 9], [12, 0, 3], [7, 0, -2]],
+      head: [[-4, 0, 0], [-12, 0, -5], [-7, 0, 0], [-4, 0, 0]],
+      shin: [[8, 0, 0], [30, 0, 0], [18, 0, 0], [8, 0, 0]],
+    },
+    stride: 0.55,
+    tilt: [3, 10, 6, 2],
+    rise: [0, -0.07, -0.03, 0],
+  },
   creep: {
     when: ['crouching', 'moving'],
     unless: ['swimming', 'airborne', 'climbing', 'gliding'],

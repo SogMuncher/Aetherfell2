@@ -1,4 +1,5 @@
 // Picks the picture for any entity drawn from art (creature, person, prop): which individual, pose, frame and side
+import { storied, storyOf } from './storyDress';
 import type { ArtDef, ArtId, BodyLook, DressDef, Entity } from '../../types';
 import { CONTENT, motionOf, thingDef } from '../../content';
 import { rhash } from '../color';
@@ -180,6 +181,7 @@ export class ArtSprites {
     if (!dn || dn.e !== e || dn.age !== e.age || dn.bare !== bare || dn.role !== e.npc?.role) {
       const outfit = outfitted(id, bare, e);
       const role = folkDress(e);
+      const story = storyOf(e);
       dn = {
         e,
         age: e.age,
@@ -187,8 +189,8 @@ export class ArtSprites {
         role: e.npc?.role,
         def: outfit?.def ?? bare,
         outfitId: outfit?.id,
-        dress: lookDress(look, outfit?.hides.length ? { ...role, without: [...(role?.without ?? []), ...outfit.hides] } : role),
-        lookKey: look ? `${look.tall},${look.wide},${Object.values(look.colors).join('')}` : e.npc ? `${e.npc.role}${e.npc.country ?? ''}` : '',
+        dress: storied(lookDress(look, outfit?.hides.length ? { ...role, without: [...(role?.without ?? []), ...outfit.hides] } : role), story),
+        lookKey: (look ? `${look.tall},${look.wide},${Object.values(look.colors).join('')}` : e.npc ? `${e.npc.role}${e.npc.country ?? ''}` : '') + story.key,
       };
       this.dressedNow.set(e.id, dn);
     }

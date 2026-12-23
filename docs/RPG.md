@@ -283,6 +283,9 @@
 - Deeds seen (`Actor.act`, `sim/acting.ts`, check `actSmoke`; pictures: `scripts/deedShot.ts`): `act(state, e, stance, secs)` puts any body in a posture row (`content/posturesDeeds.ts`) where it stands;
   its `beat` gives the sound, cry and motes in step (`content/beats.ts`, `audio/beatSounds.ts`, `render/vfx/beatMotes.ts`). New work by hand = a row and one `act` call. Stores are opened through `openStore` (`sim/ai/storeHands.ts`).
   Fires: folk with a `bucket` fill it at a tile that `draws` or open water within `douse.draw` m and fling it (`sim/ai/bucketLine.ts`); `ItemDef.pours` does the same for a traveller's swing. `sim/gathering.ts` calls mourners to a grave and guests to a wedding.
+- Bells (`rings` on a thing, `sim/bells.ts`, `sim/places/bells.ts`, `rules.after.ring`): one stands in the open of every
+  living settlement (a great one in bell towers). A band at the edge sends someone to ring it: the watch turns out, sleepers
+  of other sides wake, raiders hear it too. E rings it; rung for nothing, folk come to see why. A few strokes at daybreak.
 - Aftermath (`sim/places/aftermath.ts`, `sim/ai/tending.ts`, `rules.after`, `talk.after`): fires lit, things smashed and
   deaths in a lived place raise alarms (kept in memory only); every `after.every` ticks the nearest free folk get `ai.tend`
   (behaviour `tend`): up to `douse.crew` to a fire (wet the nearest burning spot, `fleeFire` skipped), one to look at a
@@ -327,6 +330,8 @@ carries it (`groundWay.ts make`): raiders `orders`, caravans `waybill`. Check: `
 
 ## Checks
 `scripts/footingSmoke.ts`, `scripts/mechanicsSmoke.ts`, `simSmoke.ts` (tick budget, save and reload), `cheatsSmoke.ts`, `dataSmoke.ts`, `gearSmoke.ts`, `senseSmoke.ts`, `handsSmoke.ts`, `townSmoke.ts` (paths, routines, topics), `partySmoke.ts` (hire, follow, fight, dress), `barkSmoke.ts` (barks, news by conversation, charisma), `peopleSmoke.ts` (one body/sheet, people cast, likes, own feelings), `wildSmoke.ts` (flocks, perching, spooking, who hunts whom), `questSmoke.ts` (a quest giver dies), `downedSmoke.ts` (revived by a friend), `raidSmoke.ts` (raiders march, rob, burn and make off).
+- Worn stories (`render/entities/storyDress.ts`): a foe who got away keeps the hurt you gave wrapped on that part, by harm
+  (`scores.scars`); guild people and members wear its `sash`; the `lame` limp (posture `limp`).
 - Old scores (`content/scores.ts`, `types/scores.ts`, `sim/scoreMarks.ts`, `sim/rivals.ts`, `sim/rivalKeep.ts`, `sim/social/scores.ts`, check `scoreSmoke`):
   anyone who speaks and is maimed, beaten off, spared by, or lays low a traveller keeps a `Score` (`Entity.scores`) and gets a name (`called`). Out of sight
   (ecology `despawn`, a band's `fold`, the deep once left) they become a `lone` travelling group holding that very entity (`Group.person`), with journeys lieLow, arm, askAfter, settle, drift.

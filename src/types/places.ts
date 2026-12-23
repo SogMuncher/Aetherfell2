@@ -264,6 +264,8 @@ export interface AfterRules {
   /** Who gathers at a grave and round a wedding, for how many seconds, and how much a traveller standing with them is liked for it. */
   rites: { mourners: number; mourn: number; guests: number; wed: number; warms: number };
   look: { near: number; ticks: number };
+  /** The alarm bell in a raid: `strokes`, or `hour` of them at daybreak, `every` ticks apart; the watch within `call` m turns out. */
+  ring: { strokes: number; hour: number; every: number; call: number };
   bury: { dig: number; grave: string; out: number; row: number; gap: number; most: number; on: readonly string[] };
   /** Metres round a spot within which what fell from it is picked up again to mend it. */
   loose: number;

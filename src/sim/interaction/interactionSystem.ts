@@ -1,6 +1,7 @@
 import type { Effect, Entity, SimContext, SimSystem, ThingDef } from '../../types';
 import { GROUND_Z, TICK_RATE, bagOf, bindTo, countItem, packKey, removeItem, unpackSpot } from '../../types';
 import { aName, growthDry, isNight, itemDef, rainAt, rollLoot, soakAt, thingDef, weighs } from '../../content';
+import { strikeBell, swingBell } from '../bells';
 import { SURFACES } from '../../content/surfaces';
 import { settleFilms } from './films';
 import { usePortal, walkWays } from './portal';
@@ -151,7 +152,8 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       } else if (e.age > m.life) e.dead = true;
     }
     if (def.drips) drip(ctx, e, def.drips);
-    if ((def.use || def.linked) && e.cooldown > 0) e.cooldown--;
+    if (def.rings) swingBell(e);
+    else if ((def.use || def.linked) && e.cooldown > 0) e.cooldown--;
     // A plate is on while something heavy enough lies on it, and off again once it is lifted away.
     const press = def.linked?.press;
     if (press && e.heldBy === null && ctx.awake(e.pos.x, e.pos.y)) {
@@ -213,6 +215,10 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       }
       if (tdef.linked?.pull !== undefined) {
         state.queues.effects.push({ target: { kind: 'entity', id: t.id }, effects: [{ type: 'signal' }], source: pl.id, from: { x: pl.pos.x, y: pl.pos.y } });
+        continue;
+      }
+      if (tdef.rings) {
+        strikeBell(ctx, t, pl, true);
         continue;
       }
       if (tdef.turns) {

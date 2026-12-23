@@ -66,6 +66,7 @@ export function friendChoice(ctx: SimContext, friend: Entity, pl: Entity, action
   if (!held(o.give, bagOf(friend)) || !held(o.take, bagOf(pl))) return friendView(ctx, friend, pl, W.gone);
   move(friend, pl, o.give);
   move(pl, friend, o.take);
+  ctx.emit({ type: 'dealt', a: friend.id, b: pl.id, coin: [...o.give, ...o.take].some((s) => s.id === ctx.content.rules.currency), x: pl.pos.x, y: pl.pos.y, z: pl.z });
   ctx.emit({ type: 'notice', player: friend.id, text: `${p.name} takes your offer.` });
   return friendView(ctx, friend, pl, W.done);
 }

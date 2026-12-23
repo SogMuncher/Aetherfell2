@@ -2,6 +2,7 @@
 import type { BehaviourDef, SimContext } from '../../types';
 import { GROUND_Z, addItem, countItem, removeItem } from '../../types';
 import { fillText, thingDef } from '../../content';
+import { strikeBell } from '../bells';
 import { storeNear } from '../stores';
 import { act, embrace } from '../acting';
 import { mournersTo } from '../gathering';
@@ -15,6 +16,7 @@ import { type Senses, go, goVia } from './senses';
  * - douse: with a bucket, fills it at the nearest well or water and flings it over the fire, again and again; without one,
  *   heaps earth on the nearest burning spot; moves on to the next within `douse.reach` cells until none is left (bucketLine.ts);
  * - look: stands and looks `look.ticks`;
+ * - ring: strikes the bell `from` till `n` strokes are done, crying the alarm (or, telling the `hour`, saying nothing);
  * - bury: looks at the body first, then digs `bury.dig` ticks at the grave spot (a shovel in hand if they have one) and lays the grave (tile `bury.grave`) as the kin gather;
  * - mend: fetches what it takes (a plank) from the store (or the fallen piece) `from` in hand, works `mend.work` ticks, then puts back what stood
  *   there; sow is the same for a burnt or reaped field with seed grain in hand (the ground it puts back grows on by itself);
@@ -94,6 +96,18 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
       say(W.look);
       if (tick - t.at < A.look.ticks) return go(s, 'idle', null);
       break;
+    case 'ring': {
+      const bell = ctx.state.entities.get(t.from ?? -1);
+      if (!bell || bell.dead || (t.n ?? 0) <= 0) break;
+      if (!t.hour) say(W.ring);
+      if (t.at === undefined || tick - t.at >= A.ring.every) {
+        t.at = tick;
+        t.n = (t.n ?? 1) - 1;
+        strikeBell(ctx, bell, me, !t.hour);
+      }
+      act(ctx.state, me, t.stance ?? 'haul', 1.5);
+      return go(s, 'idle', null);
+    }
     case 'bury':
       t.at ??= tick;
       if (!digging) {

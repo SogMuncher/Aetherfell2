@@ -301,6 +301,8 @@ export interface ThingDef {
    * words the prompt offers), a blow, a shove or a spell's force (a lever).
    */
   linked?: { press?: { minMass: number; reach: number }; pull?: string };
+  /** A bell: struck by hand (E) it sounds this note (Hz) and is heard `far` metres off by travellers. */
+  rings?: { note: number; far: number };
   /** Turned by hand (E) into this other thing, where it stands: a lantern shuttered or opened again. `text` is what the prompt offers. */
   turns?: { to: ThingId; text: string };
   /** Drifts on the wind and does something where it lands (sparks, embers). */
@@ -337,7 +339,9 @@ export interface ThingDef {
   /** Talks with a voice (people): how it sounds and which bark lines it reacts with (types/defs/speech.ts). */
   speech?: SpeechDef;
   /** Creature voice gesture (calls, growls, cries); `squeal` never calls out, only screams when hurt. */
-  voice?: 'howl' | 'bleat' | 'grunt' | 'chirp' | 'caw' | 'bark' | 'squeal' | 'bellow';
+  voice?: 'howl' | 'bleat' | 'grunt' | 'chirp' | 'caw' | 'bark' | 'squeal' | 'bellow' | 'neigh' | 'roar' | 'rasp' | 'click';
+  /** Goes on four feet, on hooves or paws: how its steps sound (none: two feet or boots). */
+  tread?: 'hoof' | 'paw';
   /** Bleeds when hit (blood particles). */
   bleeds?: boolean;
 }

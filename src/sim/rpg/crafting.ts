@@ -40,7 +40,7 @@ export function touchBag(ctx: SimContext, e: Entity): void {
     known.push(id);
     learned.push(r.name.toLowerCase());
   }
-  if (e.player && learned.length) ctx.emit({ type: 'notice', player: e.id, text: `You could make ${learned.length > 4 ? `${learned.slice(0, 4).join(', ')} and more` : learned.join(', ')} (K).` });
+  if (e.player && learned.length) ctx.emit({ type: 'notice', player: e.id, text: `You could make ${learned.length > 4 ? `${learned.slice(0, 4).join(', ')} and more` : learned.join(', ')} (K).`, moment: 'learned' });
 }
 
 /** A fire close by: a burning spot of ground or floor, or a thing that burns what touches it (a campfire, a forge). */
@@ -93,7 +93,7 @@ export function watchCrafters(ctx: SimContext, e: Entity): void {
     if (w[id] < ctx.content.rules.crafting.watch) return;
     delete w[id];
     known.push(id);
-    if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `Watching ${o.npc?.name ?? 'them'} work, you see how to make ${ctx.content.recipes[id]?.name.toLowerCase() ?? id} (K).` });
+    if (e.player) ctx.emit({ type: 'notice', player: e.id, text: `Watching ${o.npc?.name ?? 'them'} work, you see how to make ${ctx.content.recipes[id]?.name.toLowerCase() ?? id} (K).`, moment: 'learned' });
     return;
   }
 }
@@ -220,7 +220,7 @@ export function work(ctx: SimContext, e: Entity): void {
   const made = piece ? pieceOf(w.recipe) : madeItem(content, r, e, ctx.rng, r.grade ? aidFor(ctx, e, r, w.inputs ?? meanGrade(content, taken)).at : 0);
   // Bread baked for a short larder goes in the bag: food past their own is carried to the store by hand (sim/ai/chores.ts).
   if (made) addItem(buyer && !buyer.dead ? bagOf(buyer) : e.npc && !(isFood(content, made) && larderShort(ctx, e)) ? e.npc.stock : bag, made, r.makes.count ?? 1);
-  if (buyer?.player && made) ctx.emit({ type: 'notice', player: buyer.id, text: `${e.npc?.name ?? 'The crafter'} has finished your ${(itemDef(content, made)?.name ?? r.name).toLowerCase()}; it is in your pack.` });
+  if (buyer?.player && made) ctx.emit({ type: 'notice', player: buyer.id, text: `${e.npc?.name ?? 'The crafter'} has finished your ${(itemDef(content, made)?.name ?? r.name).toLowerCase()}; it is in your pack.`, moment: 'ready' });
   a.sheet.skills[r.skill].xp += r.seconds * content.rules.crafting.xp;
   ctx.emit({ type: 'crafted', entity: e.id, recipe: w.recipe, x: e.pos.x, y: e.pos.y });
   const done = piece ? `Your ${r.name.toLowerCase()} is ready. Hold it, look where it goes and click to place it.` : `You made ${made ? (itemDef(content, made)?.name ?? r.name).toLowerCase() : r.name.toLowerCase()}.`;

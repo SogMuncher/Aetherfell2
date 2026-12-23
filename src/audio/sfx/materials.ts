@@ -1,4 +1,4 @@
-import type { DamageKind, SoundClass } from '../../types';
+import type { DamageKind, SoundClass, ThingDef } from '../../types';
 import type { AudioEngine } from '../engine';
 import { clamp, jit, rint, rnd } from './vary';
 
@@ -132,7 +132,16 @@ export interface StepOpts {
   foot: 0 | 1;
   /** Speed against the walker's own walking speed: 1 walks, ~1.7 sprints, ~0.5 creeps behind a raised guard. */
   pace?: number;
+  /** What it walks on (ThingDef.tread); none = a foot or a boot. */
+  tread?: ThingDef['tread'];
 }
+
+/** What a foot of each kind does to a step: how loud it is, how slowly it is laid down, and the hard clop of horn on hard ground (its dull thump on soft). */
+const TREADS: Readonly<Record<NonNullable<ThingDef['tread']> | 'foot', { level: number; ease: number; clop: number }>> = {
+  foot: { level: 1, ease: 1, clop: 0 },
+  paw: { level: 0.5, ease: 2.5, clop: 0 },
+  hoof: { level: 0.9, ease: 0.6, clop: 0.9 },
+};
 
 /** How pace changes a step: louder by pace^`loud`, brighter and snappier by `bright` per unit of pace, within `range`. */
 const PACE = { loud: 0.7, bright: 0.18, range: [0.4, 1.8] as const };
@@ -144,13 +153,19 @@ export function step(e: AudioEngine, out: AudioNode, t: number, cls: string, o: 
   const pace = clamp(o.pace ?? 1, PACE.range[0], PACE.range[1]);
   const lift = 1 + (pace - 1) * PACE.bright;
   const mp = massPitch(o.mass) * (o.foot ? 1.03 : 0.97) * jit(1, 0.05) * lift;
-  const v = o.level * r.step.level * clamp(Math.sqrt(o.mass / 70), 0.15, 1.6) * Math.pow(pace, PACE.loud) * jit(1, 0.12);
+  const tread = TREADS[o.tread ?? 'foot'];
+  const v = o.level * tread.level * r.step.level * clamp(Math.sqrt(o.mass / 70), 0.15, 1.6) * Math.pow(pace, PACE.loud) * jit(1, 0.12);
   const dur = r.step.dur * jit(1, 0.15) / Math.sqrt(mp) / lift;
   const type = r.noise.type === 'highpass' ? 'bandpass' : r.noise.type;
   const roll = rnd(0.03, 0.07) * clamp(Math.sqrt(o.mass / 70), 0.4, 1.3);
   for (const [at, lv] of [[0, 1], [roll, rnd(0.35, 0.6)]] as const) {
-    e.burst(out, t + at, dur, v * lv, type, r.noise.freq * mp * jit(1, 0.12), { q: r.noise.q, to: r.noise.to, attack: r.step.attack });
+    e.burst(out, t + at, dur, v * lv, type, r.noise.freq * mp * jit(1, 0.12), { q: r.noise.q, to: r.noise.to, attack: r.step.attack * tread.ease });
     if (r.thud > 0) e.burst(out, t + at, dur * 0.9, v * lv * 0.5, 'lowpass', r.thud * mp * 2.2, { q: 0.8 });
+  }
+  if (tread.clop > 0) {
+    const hard = r.partials.length > 0;
+    if (hard) e.tone(out, 'sine', jit(760, 0.08) * mp, t, 0.045, v * tread.clop * 0.5, { attack: 0.001, to: 560 * mp });
+    e.burst(out, t, hard ? 0.03 : 0.08, v * tread.clop, hard ? 'bandpass' : 'lowpass', (hard ? 1250 : 190) * mp, { q: hard ? 3 : 1, attack: 0.001 });
   }
   // Only stuff that really rings (boards, metal, glass) sounds hollow underfoot.
   if (r.ringDecay >= 0.1 && Math.random() < 0.6) e.tone(out, 'sine', r.ring * mp * jit(1, 0.06), t, Math.min(0.08, r.ringDecay), v * 0.12, { attack: 0.001 });

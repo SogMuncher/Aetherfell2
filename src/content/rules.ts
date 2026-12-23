@@ -200,7 +200,7 @@ export const RULES: RulesDef = {
   conduct: { shock: { reach: 4, keep: 0.6, jumps: 3, look: 'lightning' } },
   pace: { aged: 0.72, swim: 0.5, guard: 0.5, over: 0.55, held: 0.25, athletics: 0.03, crouch: 0.45, channel: 0.6, draw: 0.8 },
   senses: {
-    loud: { hit: 28, impact: 18, strike: 20, swing: 16, thunder: 40, spellBurst: 30, spellCast: 16, growl: 22, death: 24, trapSprung: 20, switched: 14, shatter: 22, ignited: 16, tileBroken: 16, propBroken: 18, footstep: 6, runeLinked: 7 },
+    loud: { hit: 28, impact: 18, strike: 20, swing: 16, thunder: 40, spellBurst: 30, spellCast: 16, growl: 22, death: 24, trapSprung: 20, switched: 14, shatter: 22, ignited: 16, tileBroken: 16, propBroken: 18, footstep: 6, runeLinked: 7, rung: 60 },
     step: { pace: 4, worn: 0.025, most: 18, ground: { stone: 1.3, wood: 1.25, metal: 1.4, water: 1.3, soft: 0.6, sand: 0.7, snow: 0.5, ice: 1.1, glass: 1.3 }, crouch: 0.5 },
     crouch: 0.5,
     lightReach: 12,
@@ -244,6 +244,8 @@ export const RULES: RulesDef = {
     douse: { near: 2.4, reach: 2, crew: 3, soak: 1, draw: 18, fill: 0.9, fling: 0.5 },
     rites: { mourners: 6, mourn: 45, guests: 8, wed: 24, warms: 0.08 },
     look: { near: 2, ticks: 60 },
+    // The alarm bell in a raid, and the few strokes at daybreak: how many, how many ticks apart; the watch within `call` m of it turns out.
+    ring: { strokes: 14, hour: 3, every: 24, call: 160 },
     bury: { dig: 200, grave: 'grave', out: 5, row: 6, gap: 1.8, most: 8, on: ['grass', 'brush', 'snow', 'sand', 'mud', 'sedge', 'peat', 'ash', 'caveFloor'] },
     loose: 7, missing: 8, mend: { per: 2, work: 100, most: 120, cost: { wood: 'plank', ironWood: 'plank', grass: 'plank', stone: 'roughStone', clay: 'brick', earth: 'grain' } },
   },

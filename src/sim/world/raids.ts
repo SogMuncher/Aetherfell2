@@ -134,7 +134,7 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
   if (band && mounts && mounted(ctx.content, band)) band.live?.push(...giveSteeds(ctx, band.live.slice(-made).flatMap((id) => ctx.state.entities.get(id) ?? []), mounts, true));
   if (made && band && place) struck(ctx, band, place.id);
   if (made && place && def.note) ctx.state.queues.places.push({ place: place.id, what: def.note, foe: def.band[0]?.thing, n: made, ...(band ? { by: band.name, band: band.id } : {}), byHand: true });
-  if (made && def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', place?.name ?? 'the road') });
+  if (made && def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', place?.name ?? 'the road'), moment: 'dread' });
   return made;
 }
 
@@ -170,7 +170,7 @@ function charge(ctx: SimContext, def: RaidDef, l: Location, b: Group): void {
   if (!n) return;
   struck(ctx, b, l.id);
   if (def.note) ctx.state.queues.places.push({ place: l.id, what: def.note, foe: def.band[0]?.thing, n, by: b.name, band: b.id, byHand: true });
-  if (def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', l.name) });
+  if (def.word) ctx.emit({ type: 'journal', text: def.word.replace('{place}', l.name), moment: 'dread' });
 }
 
 /** Is the traveller on (or beside) a way of one of the raid's grades, well clear of lived-in places? */

@@ -128,8 +128,8 @@ export interface Furnish {
   chance?: number;
   /** Corner of a room, against a wall, against the back wall, or out in the middle. */
   at: 'corner' | 'wall' | 'back' | 'middle';
-  /** Which floors: the ground floor, the ones above, or any (default ground). */
-  floors?: 'ground' | 'upper' | 'any';
+  /** Which floors: the ground floor, the ones above, the highest, or any (default ground). */
+  floors?: 'ground' | 'upper' | 'top' | 'any';
 }
 
 /** A thing the builder wants placed inside what it built. */

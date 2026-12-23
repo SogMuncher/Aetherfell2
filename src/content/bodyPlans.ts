@@ -123,6 +123,13 @@ export function twoLegs(height = 1.75): ArtPart[] {
     { parent: 'torso', shape: 'box', at: p(0, 0.6, 0), size: p(0.12, 0.38, 0.18), pivot: p(0, 0.98, 0), color: 'tunic', surface: 'cloth', feature: 'robe', plumb: true },
     { parent: 'torso', shape: 'box', at: p(0.112, 0.86, 0), size: p(0.01, 0.3, 0.12), color: 'apron', surface: 'skin', feature: 'apron' },
     { parent: 'torso', shape: 'box', at: p(-0.13, 1.0, 0), size: p(0.018, 0.4, 0.18), pivot: p(-0.115, 1.42, 0), color: 'cape', surface: 'cloth', feature: 'cape', stride: { swing: 7, phase: 0.25 }, idle: 2, flow: { drag: 9, flutter: 2.5, most: 70 } },
+    // A guild's sash from the shoulder; an old hurt's wrapping, one body part each.
+    { parent: 'torso', shape: 'box', at: p(0, 1.2, 0), size: p(0.117, 0.27, 0.034), roll: 38, color: 'sash', surface: 'cloth', feature: 'sash' },
+    { parent: 'torso', shape: 'box', at: p(0, 1.2, 0), size: p(0.118, 0.07, 0.181), roll: -7, color: 'wrap', surface: 'cloth', feature: 'wrapTorso' },
+    { parent: 'armL', shape: 'box', at: p(0, 1.27, 0.222), size: p(0.06, 0.06, 0.058), color: 'wrap', surface: 'cloth', feature: 'wrapArms' },
+    { parent: 'foreL', shape: 'box', at: p(0.004, 1.02, 0.224), size: p(0.052, 0.075, 0.052), color: 'wrap', surface: 'cloth', feature: 'wrapArms' },
+    { parent: 'leg', shape: 'box', at: p(0, 0.62, 0.086), size: p(0.078, 0.08, 0.074), color: 'wrap', surface: 'cloth', feature: 'wrapLegs' },
+    { parent: 'head', shape: 'box', at: p(0, 1.685, 0), size: p(0.109, 0.026, 0.1), roll: 14, color: 'wrap', surface: 'cloth', feature: 'wrapHead' },
     // Arms: the right one (negative side) strikes and throws.
     ...arm(1, 'armL', 'foreL', 'off', 'offFore', 0.5),
     ...arm(-1, 'armR', 'foreR', 'arm', 'fore', 0),

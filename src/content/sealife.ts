@@ -60,7 +60,8 @@ export const SEA_CREATURES: Record<ThingId, ThingDef> = {
     onDestroy: { loot: 'candlejaw' },
     despawn: 150,
     sprite: 'candlejaw',
-    light: { r: 0.42, g: 0.86, b: 0.8, radius: 4, flicker: 0.1 },
+    voice: 'click',
+    light: { r: 0.42, g: 0.86, b: 0.8, radius: 4, flicker: 0.1, flame: false },
     bleeds: true,
   },
 };

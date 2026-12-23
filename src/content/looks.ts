@@ -24,6 +24,10 @@ const DEER: FourLegs = {
   ears: v(0.04, 0.11, 0.02), tail: v(0.05, 0.1, 0.045), tailDroop: 70, eyeSize: 0.018, foot: 'hoof',
 };
 
+/** What a person's story lays on them (render/entities/storyDress.ts): the wrapping on an old hurt, a guild's sash. Kept last, so no other colour moves. */
+const STORY_SLOTS = { wrap: ['#c8bda0'], sash: ['#8c2e3e'] } as const;
+const STORY_FEATURES = { sash: 0, wrapHead: 0, wrapTorso: 0, wrapArms: 0, wrapLegs: 0 };
+
 export const LOOKS: Record<ArtId, ArtDef> = {
   wolf: {
     ppm: 18,
@@ -129,9 +133,10 @@ export const LOOKS: Record<ArtId, ArtDef> = {
       apron: ['@cloth.undyed'],
       hat: ['#c8a85a', '#6a5038', '#8c7850', '#46404e', '#5a6e3c'],
       cape: ['#6a3030', '#4a4a3a', '#3e4a5e', '#5a4a3a'],
+      ...STORY_SLOTS,
     },
     // A few wear a cloak against the weather.
-    features: { beard: 0.3, hat: 0.2, robe: 0.1, cape: 0.08 },
+    features: { beard: 0.3, hat: 0.2, robe: 0.1, cape: 0.08, ...STORY_FEATURES },
     gait: { stride: 1.3, bounce: 0.025, sway: 4 },
     attack: { lean: 10, lunge: 0.1 },
     build: { tall: [0.92, 1.06], wide: [0.86, 1.2] },
@@ -153,8 +158,9 @@ export const LOOKS: Record<ArtId, ArtDef> = {
       apron: ['@cloth.undyed'],
       hat: ['#c8a85a', '#6a5038', '#8c7850', '#46404e', '#5a6e3c'],
       cape: ['#6a3030', '#4a4a3a', '#3e4a5e', '#5a4a3a'],
+      ...STORY_SLOTS,
     },
-    features: { hat: 0.12, robe: 0.14, cape: 0.05 },
+    features: { hat: 0.12, robe: 0.14, cape: 0.05, ...STORY_FEATURES },
     gait: { stride: 1.3, bounce: 0.025, sway: 4 },
     attack: { lean: 10, lunge: 0.1 },
     build: { tall: [0.92, 1.06], wide: [0.86, 1.2] },
@@ -176,8 +182,9 @@ export const LOOKS: Record<ArtId, ArtDef> = {
       apron: ['#c8b898'],
       hat: ['#2e2640', '#3a2e52'],
       cape: ['#4a2a5a', '#2a3a5a'],
+      ...STORY_SLOTS,
     },
-    features: { robe: 1, hat: 0.8, beard: 0.45, cape: 0.5 },
+    features: { robe: 1, hat: 0.8, beard: 0.45, cape: 0.5, ...STORY_FEATURES },
     gait: { stride: 1.3, bounce: 0.02, sway: 3 },
     attack: { lean: 8, lunge: 0.06 },
     build: { tall: [0.95, 1.06], wide: [0.84, 1.04] },
@@ -199,8 +206,9 @@ export const LOOKS: Record<ArtId, ArtDef> = {
       apron: ['@rag'],
       hat: ['#4a3a2c'],
       cape: ['#5a2a24', '#3a3a30'],
+      ...STORY_SLOTS,
     },
-    features: { beard: 0.6, cape: 0.35, hat: 0.25 },
+    features: { beard: 0.6, cape: 0.35, hat: 0.25, ...STORY_FEATURES },
     gait: { stride: 1.5, bounce: 0.03, sway: 4 },
     attack: { lean: 14, lunge: 0.14 },
     build: { tall: [0.95, 1.08], wide: [0.95, 1.25] },
@@ -222,8 +230,9 @@ export const LOOKS: Record<ArtId, ArtDef> = {
       apron: ['#c8b898'],
       hat: ['#6a5038'],
       cape: ['#962828', '#28508c', '#2e6e3a', '#6e2e6e'],
+      ...STORY_SLOTS,
     },
-    features: { cape: 1, beard: 0.25 },
+    features: { cape: 1, beard: 0.25, ...STORY_FEATURES },
     gait: { stride: 1.5, bounce: 0.03, sway: 4 },
     attack: { lean: 10, lunge: 0.12 },
     build: { tall: [0.97, 1.03], wide: [0.94, 1.08] },
