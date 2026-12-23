@@ -1,7 +1,7 @@
-// Digging at a work spot: the nearest face of rock (a ground tile or a 3D cell) that yields to the tool carried, the richest first, struck until it gives
+// Digging at a work spot: the nearest face of rock (a ground tile or a 3D cell) or growing thing that yields to the tool carried, the richest first, struck until it gives
 import type { Entity, ItemCategory, ItemId, SimContext, Vec2 } from '../../types';
 import { GROUND_Z } from '../../types';
-import { dirAngle, itemDef, spotYield } from '../../content';
+import { bearing, dirAngle, handTaken, itemDef, seasonWarmth, spotYield, yearIn } from '../../content';
 import { takeInHand } from './chores';
 import { type Senses, go, goVia } from './senses';
 
@@ -34,8 +34,9 @@ export function dig(s: Senses, spot: Vec2, r: number, tool: string, take: readon
   const to = { x: face.x + 0.5, y: face.y + 0.5 };
   const dx = me.pos.x - to.x;
   const dy = me.pos.y - to.y;
-  const d = Math.hypot(dx, dy) || 1;
-  if (Math.abs(d - STAND) > 0.35) return goVia(s, 'goto', standBy(ctx, me, to, dx / d, dy / d));
+  const d = Math.hypot(dx, dy);
+  // (Standing right on it: they step off to any side.)
+  if (Math.abs(d - STAND) > 0.35) return goVia(s, 'goto', standBy(ctx, me, to, d ? dx / d : 1, d ? dy / d : 0));
   takeInHand(ctx, me, own);
   me.angle = Math.atan2(to.y - me.pos.y, to.x - me.pos.x);
   const a = me.actor;
@@ -93,6 +94,10 @@ function faceNear(ctx: SimContext, e: Entity, spot: Vec2, r: number, tool: strin
       } else if (tiles.blocked(x + 0.5, y + 0.5)) {
         const inf = tiles.info(x + 0.5, y + 0.5);
         if (inf.durability !== undefined && inf.height > 0 && tiles.ground(x + 0.5, y + 0.5) + inf.height > z + 0.5 && spotYield(content, inf)?.tool === tool) [f, rich] = [{ x, y, z: GROUND_Z }, !!inf.yield];
+      } else {
+        // Growing things are cut where they stand, while there is anything on them.
+        const inf = tiles.info(x + 0.5, y + 0.5);
+        if (handTaken(inf) && !inf.made && inf.yield?.tool === tool && bearing(inf.yield.turn, ctx.state.weather, tiles.heat(x, y) - seasonWarmth(ctx.state.weather), yearIn(content.realms, ctx.state.realm)) > 0.1) [f, rich] = [{ x, y, z: GROUND_Z }, true];
       }
       if (!f || !open(ctx, x, y, z)) continue;
       const score = Math.hypot(x + 0.5 - e.pos.x, y + 0.5 - e.pos.y) + (rich ? 0 : 1000);

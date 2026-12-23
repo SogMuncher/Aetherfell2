@@ -138,6 +138,11 @@ export function turnAt(id: string, phase: number): [number, number, number, numb
   return [m(0), m(1), m(2), ka + ((b.keep ?? 1) - ka) * t];
 }
 
+/** How much of what a plant gives in its season (`turn`) is on it now, where the land's own warmth is `land`; all of it where nothing turns or no year reaches. */
+export function bearing(turn: string | undefined, w: YearClock, land: number, sky: boolean): number {
+  return turn === undefined || !sky ? 1 : turnAt(turn, turnPhase(yearPhase(w), land))[3];
+}
+
 /** How readily living growth catches fire: parched late in summer, sappy or sodden the rest of the year (times its own). */
 export function growthDry(w: YearClock): number {
   return 1 + YEAR.dry * summerness(w);

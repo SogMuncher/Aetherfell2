@@ -66,12 +66,14 @@ export interface GuildDef {
   /** Standing in the asking place (-1..1) a traveller needs to be taken in, and the silver it costs. */
   join: { standing: number; fee: number };
   /** Rank titles and the points each needs (first at 0). */
-  ranks: readonly { title: string; at: number }[];
+  ranks: readonly { title: string; at: number; /** What it is worth, said on reaching it. */ gives?: string }[];
   /** Points a job done for a member gives, per 10 silver it paid. */
   per: number;
   against: Readonly<Record<string, number>>;
   regard: number;
   pardon?: number;
+  /** Share off what fellow members ask a traveller for each paid work, by the traveller's rank (1: for nothing); goods used are still paid for. */
+  perks?: Partial<Record<'mend' | 'teach' | 'make' | 'rent' | 'tend', readonly number[]>>;
   /** Words: the ask to join, their yes, their no (too little standing / too little silver), greeting by rank ({rank} {name}), thrown out. */
   words: { ask: string; yes: string; low: string; poor: string; greet: string; out: string };
 }

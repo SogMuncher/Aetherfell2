@@ -51,6 +51,8 @@ export interface ErrandDef {
   quarry?: [number, number];
   /** In the wild: hunt an animal whose own drops hold this kind of item. */
   prey?: ItemCategory;
+  /** In the wild: to where something grows that gives an item of this tag (a tile's yield). */
+  grows?: string;
   /** Chance of never coming back at even odds; scaled by the danger met against the person's health and skills. */
   risk: number;
   /** Work done at the spot with a tool of this kind (a pick's 'quarry'): only those who carry one go; there they strike the rock that yields to it, the richest first, and pick up what it gives. */

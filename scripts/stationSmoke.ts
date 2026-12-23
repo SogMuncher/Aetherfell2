@@ -63,10 +63,17 @@ for (const raised of [false, true]) {
   if (me.actor) me.actor.sheet.skills.craft.level = 9;
   addItem(bag, 'ironBar', 3);
   run(sim, 12);
-  check(`holding iron bars teaches iron gear${where}`, known.includes('make:dagger:iron') && known.includes('mend'), known.filter((k) => k.startsWith('make:')).length + '');
+  check(`handling bars never teaches ironwork, but the window shows it is there to learn${where}`, !known.includes('make:helm:iron') && halfKnown(CONTENT, me).some((id) => CONTENT.recipes[id]?.lore === 'iron'), known.join());
+  addItem(bag, 'notes:iron', 1);
+  run(sim, 12);
+  check(`notes on iron gear teach every piece of it${where}`, known.includes('make:helm:iron') && known.includes('make:axe:iron') && !known.includes('make:helm:steel'));
   craft('make:dagger:iron', 400);
   const dagger = bag.find((x) => x.id.startsWith('gear:dagger:iron:'));
   check(`at the anvil iron bars become a dagger, finer for a skilled hand${where}`, !!dagger && !dagger.id.includes(':common') && !dagger.id.includes(':crude'), JSON.stringify(bag));
+  if (me.actor) me.actor.weapon = withWear(CONTENT, 'gear:sword:steel:common', 3);
+  addItem(bag, 'steelBar', 1);
+  craft('mend', 300);
+  check(`a worn steel blade is mended with a steel bar${where}`, me.actor?.weapon === 'gear:sword:steel:common' && countItem(bag, 'steelBar') === 0, `${me.actor?.weapon}`);
   if (me.actor) me.actor.weapon = withWear(CONTENT, AXE, 3);
   const bars = countItem(bag, 'ironBar');
   craft('mend', 300);
@@ -104,10 +111,6 @@ for (const raised of [false, true]) {
   const ore = deep ? Array.from({ length: 30 }, () => gather(CONTENT, deep, me, rng)).flat() : [];
   check(`a deep vein gives ore of better grades than plain${where}`, ore.some((x) => x.id.includes('^fine') || x.id.includes('^masterwork')), JSON.stringify(ore.slice(0, 4)));
   check(`a recipe with one input handled shows as half known${where}`, halfKnown(CONTENT, me).includes('loom') && !known.includes('loom'));
-
-  addItem(bag, 'notes:silverBar', 1);
-  run(sim, 12);
-  check(`picking up notes teaches their recipe${where}`, known.includes('silverBar'));
 
   // A smith teaches for coin; a carpenter at the workbench teaches by being watched.
   const person = (role: RoleId, dx: number, dy: number): Entity => spawn('villager', me.pos.x + dx, me.pos.y + dy, { ...at, npc: { name: role, role, home: { x: me.pos.x, y: me.pos.y }, haunts: {}, locationId: 999, questId: null, stock: [] } });
@@ -157,12 +160,22 @@ for (const raised of [false, true]) {
   // You stand by to watch (a shove earlier in the day may have moved you off), then go back.
   const stood = { ...me.pos };
   me.pos = { x: stand.x - 1.5, y: stand.y };
-  for (let k = 0; k < CONTENT.rules.crafting.watch * 30 && !known.includes('handcart'); k++) {
-    carpenter.pos = { ...stand };
-    run(sim, 1);
-  }
+  known.splice(0, known.length, ...known.filter((id) => id !== 'longship'));
+  const watchFor = (id: string, secs: number): void => {
+    for (let k = 0; k < secs * 20 && !known.includes(id); k++) {
+      carpenter.pos = { ...stand };
+      if (carpenter.actor) carpenter.actor.working = id === 'idle' ? undefined : { recipe: id, t: 0, x: stand.x, y: stand.y, hp: carpenter.hp };
+      run(sim, 1);
+    }
+  };
+  const before = known.length;
+  watchFor('idle', 25);
+  check(`a carpenter standing idle teaches nothing${where}`, known.length === before, known.join(','));
+  watchFor('longship', 30);
+  const early = known.includes('longship');
+  watchFor('longship', 80);
+  check(`watching one at work teaches what they are making, hard work slower${where}`, !early && known.includes('longship'), known.join(','));
   me.pos = stood;
-  check(`watching a carpenter at the bench teaches you${where}`, known.includes('handcart'), known.join(','));
   carpenter.dead = true;
 
   // Enchanting at an altar: the rune picks the enchantment, every shard adds strength; a misfire bursts the rune.

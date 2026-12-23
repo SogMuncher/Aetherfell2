@@ -57,6 +57,8 @@ export interface EffectRequest {
   lit?: number;
   /** Where the force came from — pushes go away from here. */
   from: Vec2 | null;
+  /** Taken by hand, not struck: what it gives goes straight into the taker's bag. */
+  hand?: true;
   /** Bodies harm running on (`rules.conduct`) has already passed through: it never comes back to them. */
   ran?: readonly number[];
   /** Melee swing direction, so guards and parries can match it. */

@@ -23,6 +23,7 @@ export const FAMILY_TALK: BarkSet = {
   'family.due': ['{who}, love... there will be one more of us soon.', 'We shall need a cradle, {who}.'],
   'family.born': ['Hush now, little one. Look, {who}. Look!', 'Welcome to the world, small one.'],
   'family.old': ['That is me done. Let the young ones carry it.', 'My back says it is time to sit down for good.'],
+  'family.fields': ['The larder is bare. The fields it is, then.', 'You cannot eat what I sold. Hand me that hoe.'],
   'family.grown': ['I am grown now. I have work to do!', 'Nobody calls me little any more.'],
 };
 

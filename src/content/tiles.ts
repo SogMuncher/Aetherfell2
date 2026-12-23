@@ -3,6 +3,7 @@ import { TILE_LEDGER } from './tileCodes';
 import { UNDER_TILES } from './tilesUnder';
 import { WONDER_TILES } from './tilesWonders';
 import { FAR_TILES } from './tilesFar';
+import { PLANT_TILES } from './tilesPlants';
 
 /** One tile as written in content: other tiles are named by string id. */
 export interface TileEntry {
@@ -78,23 +79,13 @@ const BASE: Record<string, TileEntry> = {
   ash: { name: 'ash', floor: 'ash', material: 'ash', later: { into: 'grass', minutes: [12, 24] } },
   burntTree: { name: 'charred trunk', floor: 'ash', material: 'wood', shape: 'billboard', solid: true, sprite: 'charredTrunk', height: 5, later: { into: 'ash', minutes: [20, 40] } },
   rock: { durability: 140, breaksInto: 'grass', yield: { loot: 'yield.stone', tool: 'quarry', skill: 'labour' }, name: 'boulder', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'boulder', height: 1.3 },
-  bush: { name: 'bush', floor: 'grass', material: 'wood', shape: 'billboard', sprite: 'bush', leafy: 1, leaf: 0x507c36, sway: 0.06, flammability: 0.65, fuel: 110 },
   standingStone: { name: 'standing stone', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'standingStone', height: 3.2 },
   snow: { name: 'snow', floor: 'snow', material: 'snow' },
   // Wet sedge of the marshes: green, soggy, hard to set alight.
   sedge: { durability: 18, breaksInto: 'sedge', yield: { loot: 'yield.peat', tool: 'dig', skill: 'labour', without: 0 }, name: 'marsh sedge', floor: 'sedge', material: 'grass', flammability: 0.05, fuel: 60 },
 
   // Trees, plants and stones grown from forms (content/forms.ts): `sprite` names the form.
-  birch: { name: 'birch', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'birch', leafy: 1, leaf: 0x8c9c3c, sway: 0.035, height: 8, flammability: 0.4, fuel: 130, burnsInto: 'burntTree', crown: 1 },
-  willow: { name: 'willow', floor: 'sedge', material: 'wood', shape: 'billboard', solid: true, sprite: 'willow', leafy: 1, leaf: 0x7c9c50, sway: 0.05, height: 6, flammability: 0.2, fuel: 150, burnsInto: 'burntTree', crown: 1 },
   deadTree: { durability: 110, breaksInto: 'stump', yield: { loot: 'yield.timber', tool: 'chop', skill: 'labour' }, name: 'dead tree', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'deadTree', height: 6, sway: 0.01, flammability: 0.6, fuel: 120 },
-  log: { name: 'fallen log', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'log', height: 0.7, flammability: 0.3, fuel: 200 },
-  stump: { name: 'stump', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'stump', height: 0.6, flammability: 0.25, fuel: 160, later: { into: 'oak', minutes: [120, 240] } },
-  pineStump: { name: 'stump', floor: 'snow', material: 'wood', shape: 'billboard', solid: true, sprite: 'stump', height: 0.6, flammability: 0.25, fuel: 160, later: { into: 'pine', minutes: [150, 300] } },
-  fern: { name: 'ferns', floor: 'grass', material: 'grass', shape: 'billboard', sprite: 'fern', leafy: 0.5, sway: 0.1, flammability: 0.5, fuel: 70 },
-  mushrooms: { name: 'mushrooms', floor: 'grass', material: 'grass', shape: 'billboard', sprite: 'mushrooms', flammability: 0.05, fuel: 30 },
-  flowers: { name: 'wild flowers', floor: 'grass', material: 'grass', shape: 'billboard', sprite: 'flowers', leafy: 0.3, sway: 0.12, flammability: 0.15, fuel: 40 },
-  reeds: { name: 'reeds', floor: 'sedge', material: 'grass', shape: 'billboard', sprite: 'reeds', leafy: 0.4, sway: 0.15, flammability: 0.55, fuel: 70 },
   // Worked fields: furrows sprout, sprouts ripen; ripe grain reaps (a sickle) to grain and bare earth, or burns to stubble; a dug furrow gives its clay once; nothing grows in cold air, and what still stands at the hard frost is lost (its ground lies till spring); folk sow all again.
   furrow: { made: true, durability: 14, breaksInto: 'reaped', yield: { loot: 'yield.clay', tool: 'dig', skill: 'labour', without: 0 }, sown: 'furrow', name: 'ploughed furrow', floor: 'mud', material: 'earth', later: { into: 'sprouts', minutes: [10, 20], air: { above: 0.3 } } },
   sprouts: { made: true, durability: 4, breaksInto: 'furrow', name: 'green shoots', floor: 'mud', material: 'grass', shape: 'billboard', sprite: 'sprouts', leafy: 0.3, sway: 0.08, flammability: 0.2, fuel: 30, burnsInto: 'stubble', sown: 'furrow', later: { into: 'wheat', minutes: [50, 90], air: { above: 0.3 } } },
@@ -103,9 +94,7 @@ const BASE: Record<string, TileEntry> = {
   reaped: { name: 'reaped earth', floor: 'mud', material: 'earth', sown: 'furrow' },
   stubble: { name: 'burnt stubble', floor: 'ash', material: 'ash', later: { into: 'grass', minutes: [60, 120] } },
   grave: { name: 'grave', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'grave', height: 0.8 },
-  cairn: { name: 'cairn', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'cairn', height: 1.5 },
   oreOutcrop: { durability: 220, breaksInto: 'gravel', yield: { loot: 'yield.ore', tool: 'quarry', skill: 'labour' }, name: 'ore-stained outcrop', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'oreOutcrop', height: 1.4 },
-  crystals: { name: 'crystal outcrop', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'crystals', height: 1.2 },
   haystack: { durability: 18, breaksInto: 'grass', name: 'haystack', floor: 'grass', material: 'grass', shape: 'billboard', solid: true, sprite: 'haystack', height: 2, flammability: 0.9, fuel: 140 },
   woodpile: { durability: 45, breaksInto: 'grass', name: 'woodpile', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'woodpile', height: 1, flammability: 0.35, fuel: 255 },
   well: { name: 'well', floor: 'flagstone', material: 'stone', shape: 'billboard', solid: true, sprite: 'well', height: 2.4 },
@@ -158,7 +147,7 @@ const BASE: Record<string, TileEntry> = {
   peat: { durability: 16, breaksInto: 'peat', name: 'peat bog', floor: 'peat', material: 'peat', flammability: 0.2, fuel: 255 },
 };
 
-const ALL: Record<string, TileEntry> = { ...BASE, ...UNDER_TILES, ...WONDER_TILES, ...FAR_TILES };
+const ALL: Record<string, TileEntry> = { ...BASE, ...PLANT_TILES, ...UNDER_TILES, ...WONDER_TILES, ...FAR_TILES };
 
 /** What a tile with an unknown code (say, from a retired tile in an old save) behaves like. */
 const DEFAULT_BURNT = 'ash';

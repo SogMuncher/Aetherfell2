@@ -1,7 +1,7 @@
-import { type DamageKind, type Effect, type EffectRequest, GROUND_Z, type SimContext, spotKey, unpackSpot } from '../../types';
+import { type DamageKind, type Effect, type EffectRequest, GROUND_Z, type SimContext, type YieldDef, addItem, bagOf, spotKey, unpackSpot } from '../../types';
 import { warm } from './temperature';
 import { signalSpot } from './links';
-import { gather, gatherStrike, spotYield } from '../../content';
+import { bearing, gather, gatherStrike, handTaken, seasonWarmth, spotYield, yearIn } from '../../content';
 import { giftOf, heartActs } from '../hearts';
 import { ownerOf } from '../whose';
 
@@ -74,13 +74,36 @@ export function applyToSpot(ctx: SimContext, x: number, y: number, z: number, r:
         break;
       case 'damage':
         // Blows and battering break things (a door has a tile's worth of wood to get through).
-        if (r.swing || batters(eff)) strikeSpot(ctx, x, y, z, eff.amount * scale, eff.kind, r.source);
+        if (r.hand) takeSpot(ctx, x, y, z, r.source);
+        else if (r.swing || batters(eff)) strikeSpot(ctx, x, y, z, eff.amount * scale, eff.kind, r.source);
         break;
       default:
         break;
     }
   }
 }
+
+/** A hand takes what grows here, and it goes into the bag: a share of what the right blade would get. */
+function takeSpot(ctx: SimContext, x: number, y: number, z: number, source: number | null): void {
+  const inf = ctx.matter.info(x, y, z);
+  const by = source !== null ? ctx.state.entities.get(source) : undefined;
+  if (!by?.actor || !inf?.yield || !handTaken(inf) || inf.breaksInto === undefined) return;
+  const got = gather(ctx.content, inf.yield, by, ctx.rng, onIt(ctx, inf.yield, x, y));
+  const place = ownerOf(ctx, x, y, z, inf.code);
+  ctx.matter.set('wear', x, y, z, 0);
+  ctx.matter.setKind(x, y, z, inf.breaksInto);
+  ctx.emit({ type: 'tileBroken', x, y, z, tile: inf.code, by: by.id });
+  for (const s of got) {
+    addItem(bagOf(by), s.id, s.count);
+    ctx.emit({ type: 'pickup', player: by.id, item: s.id, count: s.count });
+    if (place >= 0) ctx.emit({ type: 'took', entity: by.id, place, item: s.id, count: s.count, x: by.pos.x, y: by.pos.y, z: by.z });
+  }
+  if (!got.length && by.player) ctx.emit({ type: 'notice', player: by.id, text: `You find nothing worth keeping in the ${inf.name}.` });
+}
+
+/** How much of what it gives is on a plant here now (its season, by the land's own warmth). */
+const onIt = (ctx: SimContext, y: YieldDef, x: number, y0: number): number =>
+  bearing(y.turn, ctx.state.weather, ctx.tiles.heat(x, y0) - seasonWarmth(ctx.state.weather), yearIn(ctx.content.realms, ctx.state.realm));
 
 /** Force lands on something that can be broken: wear builds up until it gives way. */
 export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amount: number, kind: DamageKind, source: number | null = null): void {
@@ -113,7 +136,9 @@ export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amo
   }
   if (door && z === GROUND_Z) ctx.tiles.setDoor(x, y, 0);
   ctx.emit({ type: 'tileBroken', x, y, z, tile: inf.code, ...(source !== null ? { by: source } : {}), ...(gone.length ? { gone } : {}) });
-  const drops = yd ? gather(content, yd, by, ctx.rng) : [];
+  // A blast flattens what grows and scatters it: only a blade brings anything home.
+  const wasted = !inf.solid && inf.shape === 'billboard' && boost === 1 && kind !== 'cut';
+  const drops = yd && !wasted ? gather(content, yd, by, ctx.rng, onIt(ctx, yd, x, y)) : [];
   if (!drops.length) return;
   // What a place's field or house gives is still the place's: taking it up is theft (sim/social/law.ts).
   const own = ownerOf(ctx, x, y, z, inf.code);

@@ -130,6 +130,8 @@ export interface Furnish {
   at: 'corner' | 'wall' | 'back' | 'middle';
   /** Which floors: the ground floor, the ones above, the highest, or any (default ground). */
   floors?: 'ground' | 'upper' | 'top' | 'any';
+  /** Only where one of these jobs works in the building (its `staff`, by its seed). */
+  for?: readonly string[];
 }
 
 /** A thing the builder wants placed inside what it built. */
@@ -148,6 +150,8 @@ export interface StructureSite {
   x: number;
   y: number;
   anchor?: 'corner' | 'door';
+  /** The building's own seed: which of its staff's jobs works here. */
+  seed?: number;
   /** Height of the ground-floor surface. Left out, the builder picks the highest ground under the footprint. */
   z?: number;
   /** Quarter turns. */
