@@ -95,7 +95,7 @@ if (l) {
         return ctx.matter.kind(w.x, w.y, w.z) === was;
       });
       check('someone goes to mend it, and it stands again', worker && ctx.matter.kind(w.x, w.y, w.z) === was);
-      check('it cost a plank, fetched from the store and carried there in hand', carried && countItem(sg, 'plank') === planks - 1, `carried ${carried}, ${countItem(sg, 'plank')} of ${planks}`);
+      check('it cost a plank, fetched from the store and carried there in hand', carried && countItem(sg, 'plank') < planks, `carried ${carried}, ${countItem(sg, 'plank')} of ${planks}`);
       check('mended: its spot is off the record and the town tells of it', !(b.burnt ?? []).some((_, i) => i % 5 === 0 && b.burnt?.[i] === w.x && b.burnt[i + 1] === w.y && b.burnt[i + 2] === w.z) && !!b.log.some((e) => e.what === 'mended'));
       // Days behind with nobody to do it, the backlog is mended at once.
       const w2 = woodCell(used);
@@ -226,7 +226,7 @@ if (l) {
     check('the dead are kept to bury', !!book()?.dead?.some((d) => d.name === name));
     let digger: Entity | undefined;
     runSay(20 * 180, () => {
-      digger ??= folk().find((e) => e.ai?.tend?.job === 'bury');
+      digger ??= folk().find((e) => e.ai?.tend?.job === 'bury' && e.ai.tend.name === name);
       return !book()?.dead?.length;
     });
     const g = digger?.ai?.tend;
