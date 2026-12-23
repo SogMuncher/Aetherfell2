@@ -29,6 +29,6 @@ export function joinGuild(ctx: SimContext, npc: Entity, pl: Entity, arg: string 
   (p.guilds ??= {})[arg] = 0;
   const text = `${p.name} joined ${g.name} as ${g.ranks[0]?.title ?? 'a member'}.`;
   state.journal.push({ tick: state.tick, day: state.weather.day, text });
-  ctx.emit({ type: 'journal', text });
+  ctx.emit({ type: 'journal', text, moment: 'raised' });
   return fillText(g.words.yes, name);
 }

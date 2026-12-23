@@ -1,5 +1,5 @@
 // Old scores: notes what passes between a person and a traveller, names them, says it aloud, and keeps what the traveller learns of them
-import type { Entity, Score, ScoreMark, SimContext, SimState, Vec2 } from '../types';
+import type { Entity, Moment, Score, ScoreMark, SimContext, SimState, Vec2 } from '../types';
 import { bagOf } from '../types';
 import { fillText, isCreature, isFollower, itemDef, thingDef } from '../content';
 import { makeRng } from './rng';
@@ -93,7 +93,7 @@ export function sayOf(ctx: SimContext, e: Entity, s: Score, m: ScoreMark, key: '
 }
 
 /** Something passed between `e` and a traveller: remembered by `e` alone (once a fight), said aloud, and written in the traveller's own notes if they know of them. */
-export function markScore(ctx: SimContext, e: Entity, by: Entity, what: string, extra: Pick<ScoreMark, 'part' | 'item'> = {}): void {
+export function markScore(ctx: SimContext, e: Entity, by: Entity, what: string, extra: Pick<ScoreMark, 'part' | 'item' | 'harm'> = {}): void {
   const { state, content } = ctx;
   const name = by.player?.name;
   if (name === undefined || !holds(ctx, e) || !content.scores.marks[what]) return;
@@ -141,7 +141,7 @@ export function learn(ctx: SimContext, by: Entity, who: number | undefined, text
 }
 
 /** One line for the shared journal, shown as it is written. */
-export function journal(ctx: SimContext, text: string): void {
+export function journal(ctx: SimContext, text: string, moment?: Moment): void {
   ctx.state.journal.push({ tick: ctx.state.tick, day: ctx.state.weather.day, text });
-  ctx.emit({ type: 'journal', text });
+  ctx.emit({ type: 'journal', text, moment });
 }

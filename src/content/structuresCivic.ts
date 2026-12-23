@@ -171,7 +171,7 @@ export const CIVIC_STRUCTURES: Record<string, StructureDef> = {
     roof: 'hip',
     windowEvery: 3,
     dwelling: false,
-    furnish: [{ thing: 'wallTorch', count: 2, at: 'wall', floors: 'any' }, { thing: 'chest', count: 1, at: 'corner', floors: 'upper', chance: 0.4 }],
+    furnish: [{ thing: 'towerBell', count: 1, at: 'middle', floors: 'top' }, { thing: 'wallTorch', count: 2, at: 'wall', floors: 'any' }, { thing: 'chest', count: 1, at: 'corner', floors: 'upper', chance: 0.4 }],
     materials: { wall: ['towerWall', 'stoneWall', 'ashlar', 'sandstone'], floor: ['flagstone', 'woodFloor'], roof: ['slate', 'copperRoof'] },
   },
   keep: {

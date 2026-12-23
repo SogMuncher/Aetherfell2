@@ -129,13 +129,13 @@ export function parleyChoice(ctx: SimContext, e: Entity, pl: Entity, arg: string
       delete e.ai.yielded;
       e.faction = pl.faction;
       makeGood(ctx, e, s, { what: P.marks.join });
-      journal(ctx, fillText(P.joined, { name: e.called ?? '' }));
+      journal(ctx, fillText(P.joined, { name: e.called ?? '' }), 'joined');
       return P.yes.join;
     }
     case 'part':
       e.faction = thingDef(content, e.def).faction ?? content.rules.factions.default;
       for (const id of Object.values(state.players)) (e.ai.feels ??= {})[id] = P.peace;
-      journal(ctx, fillText(P.parted, { name: e.called ?? '' }));
+      journal(ctx, fillText(P.parted, { name: e.called ?? '' }), 'left');
       ctx.emit({ type: 'say', speaker: e.id, text: P.yes.part });
       return null;
     default:

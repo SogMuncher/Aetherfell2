@@ -183,6 +183,7 @@ export const TALK: TalkDef = {
   watch: { seconds: 40, pass: 8, yes: 'At this hour? Go on then, be quick about it.', barred: 'It is barred for the night. Ask a guard to open it.' },
   after: {
     douse: ['Fire! Bring water!', 'Quick, before it spreads!', 'Wet it down, wet it all down!'],
+    ring: ['Raiders! To arms!', 'Raiders! Get inside!', 'Up! Up! They are on us!'],
     look: ['What was that?', 'Who is there?', 'I heard something over here.'],
     body: ['Oh no. It is {name}.', 'Gods, {name}...', 'Someone fetch help. It is {name}.'],
     bury: ['Rest easy, {name}.', 'We will not forget you, {name}.', 'Sleep now, {name}.'],

@@ -1,5 +1,5 @@
 // Guild membership: a traveller's rank in each guild, points won and lost, and how a member's fellows take them
-import type { Entity, GuildDef, SimContext } from '../types';
+import type { Entity, GuildDef, Moment, SimContext } from '../types';
 import { fillText, guildRank } from '../content';
 
 /** Their rank in a guild (0 = its first), or -1 when not a member. */
@@ -37,16 +37,18 @@ export function addPoints(ctx: SimContext, pl: Entity, id: string, d: number): v
   const before = rankOf(g, pl, id);
   p.guilds[id] = Math.round(((p.guilds[id] ?? 0) + d) * 10) / 10;
   let text = '';
+  let moment: Moment = 'castOut';
   if ((p.guilds[id] ?? 0) < 0) {
     delete p.guilds[id];
     text = `${p.name} was thrown out of ${g.name}.`;
   } else {
     const after = rankOf(g, pl, id);
+    if (after > before) moment = 'raised';
     if (after !== before) text = `${p.name} is now ${g.ranks[after]?.title ?? ''} of ${g.name}.${after > before && g.ranks[after]?.gives ? ` ${g.ranks[after]?.gives ?? ''}` : ''}`;
   }
   if (!text) return;
   ctx.state.journal.push({ tick: ctx.state.tick, day: ctx.state.weather.day, text });
-  ctx.emit({ type: 'journal', text });
+  ctx.emit({ type: 'journal', text, moment });
 }
 
 const playersNamed = (ctx: SimContext, name: string): Entity[] =>

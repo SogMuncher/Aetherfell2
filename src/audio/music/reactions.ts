@@ -1,10 +1,13 @@
 // Which game events the music answers on the beat, and with which cue (one rule per event type).
-import type { SimEvent } from '../../types';
+import type { Moment, SimEvent } from '../../types';
 import type { CueId } from './cues';
 
 type Near = (x: number, y: number, r: number) => boolean;
 type ReactionRule<K extends SimEvent['type']> = (ev: Extract<SimEvent, { type: K }>, me: number | null, near: Near) => CueId | null;
 type ReactionTable = { [K in SimEvent['type']]?: ReactionRule<K> };
+
+/** How the score marks each turn in the story. */
+export const MOMENTS: Readonly<Record<Moment, CueId>> = { taken: 'jobTaken', done: 'jobDone', raised: 'raised', castOut: 'farewell', learned: 'learned', joined: 'friend', left: 'farewell', ready: 'ready', dread: 'dread', morning: 'morning' };
 
 /** Unknown events are ignored; a rule returns null when the event is not about you. */
 export const REACTIONS: ReactionTable = {
@@ -24,6 +27,8 @@ export const REACTIONS: ReactionTable = {
   unlocked: (ev, _me, near) => (near(ev.x, ev.y, 4) ? 'unlock' : null),
   locked: (ev, _me, near) => (near(ev.x, ev.y, 3) ? 'jammed' : null),
   doorJammed: (ev, _me, near) => (near(ev.x, ev.y, 3) ? 'jammed' : null),
+  journal: (ev) => (ev.moment ? MOMENTS[ev.moment] : null),
+  notice: (ev, me) => (ev.player === me && ev.moment ? MOMENTS[ev.moment] : null),
   playerJoined: () => 'friend',
   playerLeft: () => 'farewell',
   equip: (ev, me) => (ev.entity === me && ev.sheathe === 'out' ? 'draw' : null),

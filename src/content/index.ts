@@ -33,6 +33,7 @@ import { MATERIALS } from './materials';
 import { PALETTES } from './palettes';
 import { PROPS } from './props';
 import { SHIP_PROPS } from './shipProps';
+import { BELL_ART } from './propsBells';
 import { SHIP_DECK_ART } from './shipDeckProps';
 import { BOAT_PROPS } from './boatProps';
 import { UNDER_PROPS } from './propsUnder';
@@ -163,7 +164,7 @@ export const CONTENT: Content = {
   making: MAKING,
   gear: GEAR,
   // One table of pictures built from parts: creatures (looks.ts), trees, rocks and plants (forms.ts, smallForms.ts), props (props.ts), item pieces (itemGearArt.ts, itemGoodsArt.ts).
-  art: { ...LOOKS, ...WILD_LOOKS, ...FAR_LOOKS, ...FORMS, ...FAR_FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...BOAT_PROPS, ...FISH_ART, ...SEA_ART, ...UNDER_PROPS, ...WONDER_ART, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...ITEM_WILD_ART, ...MADE_ART, ...STATION_ART },
+  art: { ...LOOKS, ...WILD_LOOKS, ...FAR_LOOKS, ...FORMS, ...FAR_FORMS, ...SMALL_FORMS, ...PROPS, ...SHIP_PROPS, ...SHIP_DECK_ART, ...BELL_ART, ...BOAT_PROPS, ...FISH_ART, ...SEA_ART, ...UNDER_PROPS, ...WONDER_ART, ...ITEM_GEAR_ART, ...ITEM_WEAPON_ART, ...ITEM_WORN_ART, ...ITEM_GOODS_ART, ...ITEM_RAW_ART, ...ITEM_WILD_ART, ...MADE_ART, ...STATION_ART },
   palettes: PALETTES,
   realms: REALMS,
   sky: SKY,

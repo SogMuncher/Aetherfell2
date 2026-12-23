@@ -1,4 +1,4 @@
-// Wild calls for the voice gestures chirp (songbirds), caw (crows), bark (foxes), squeal (hares), and wingbeats for anything that flies
+// Wild calls for the voice gestures chirp (songbirds), caw (crows), bark (foxes), squeal (hares), neigh (horses), roar (bears), rasp and click (what lives in the dark), and wingbeats for anything that flies
 import type { AudioEngine } from '../engine';
 import { clamp, jit, rint, rnd } from './vary';
 import type { Utterance, VoiceProfile } from './voices';
@@ -92,12 +92,81 @@ function squeal(e: AudioEngine, out: Out, t: number, v: VoiceProfile, what: Utte
   e.burst(out, t, dur, lv * 0.03, 'bandpass', v.mouth * 1.5, { q: 1.5 });
 }
 
+/** A horse: a shrill whinny shaking apart as it falls, a flutter of the lips after; a squeal when struck, a blown snort for a warning. */
+function neigh(e: AudioEngine, out: Out, t: number, v: VoiceProfile, what: Utterance, lv: number): void {
+  const p = jit(v.pitch, 0.06);
+  const snort = (at: number, k: number): void => {
+    e.burst(out, at, jit(0.32, 0.2), lv * 0.2 * k, 'bandpass', jit(900, 0.15), { q: 0.8, to: 380, attack: 0.02 });
+    for (let i = 0; i < 7; i++) e.burst(out, at + 0.05 + i * jit(0.036, 0.1), 0.02, lv * 0.12 * k * (1 - i * 0.1), 'lowpass', 420, { q: 1.5, attack: 0.003 });
+  };
+  if (what === 'growl' || (what === 'call' && Math.random() < 0.45)) {
+    snort(t, 1);
+    return;
+  }
+  const dur = jit(what === 'call' ? v.length : what === 'death' ? 1.2 : 0.42, 0.15);
+  const f = what === 'call' ? p : p * rnd(1.15, 1.35);
+  const opts = { from: f * 0.7, glide: dur * 0.18, to: f * (what === 'death' ? 0.35 : 0.5), vibrato: 0.075, vibratoRate: rnd(11, 14), tremolo: 0.55, tremoloRate: rnd(11, 14), attack: 0.04, hold: 0.55 };
+  e.tone(out, 'sawtooth', f, t, dur, lv * 0.06, { ...opts, band: { freq: v.mouth, q: 1.6, to: v.mouth * 0.6 } });
+  e.tone(out, 'triangle', f * 2, t, dur * 0.8, lv * 0.02, { ...opts, from: f * 1.4, to: f * 1.05 });
+  e.burst(out, t, dur, lv * 0.03, 'bandpass', v.mouth * 1.5, { q: 1.2, attack: 0.06, to: v.mouth * 0.7 });
+  if (what === 'call') snort(t + dur * 0.95, 0.6);
+}
+
+/** A bear: a deep roar opening and closing with its jaws, all breath and gravel; huffs when it only wants you gone. */
+function roar(e: AudioEngine, out: Out, t: number, v: VoiceProfile, what: Utterance, lv: number, rough: number): void {
+  const p = jit(v.pitch, 0.08);
+  if (what === 'growl' || what === 'call') {
+    for (let i = 0, n = what === 'growl' ? rint(2, 3) : rint(1, 2); i < n; i++) {
+      const at = t + i * jit(0.42, 0.15);
+      e.burst(out, at, 0.26, lv * 0.1, 'bandpass', v.mouth * 0.9, { q: 1, to: v.mouth * 0.45, attack: 0.05 });
+      e.tone(out, 'sawtooth', p * 0.55, at, 0.3, lv * 0.06, { to: p * 0.45, tremolo: 0.8, tremoloRate: rnd(24, 34), band: { freq: v.mouth * 0.6, q: 1.5 }, attack: 0.05 });
+    }
+    return;
+  }
+  const dur = jit(what === 'death' ? v.length * 1.5 : what === 'hurt' ? v.length * 0.45 : v.length * 0.75, 0.15);
+  const opts = { from: p * 0.7, glide: dur * 0.25, to: p * (what === 'death' ? 0.4 : 0.65), tremolo: 0.4 + rough * 0.4, tremoloRate: rnd(28, 42), attack: 0.06, hold: 0.5 };
+  e.tone(out, 'sawtooth', p, t, dur, lv * 0.1, { ...opts, band: { freq: v.mouth, q: 1.3, to: v.mouth * 0.5 } });
+  e.tone(out, 'square', p * 0.51, t, dur, lv * 0.04, { ...opts, from: p * 0.36, to: p * 0.3, band: { freq: v.mouth * 0.5, q: 1.2 } });
+  e.burst(out, t, dur, lv * 0.08, 'bandpass', v.mouth * 1.4, { q: 0.8, to: v.mouth * 0.6, attack: 0.08 });
+}
+
+/** Something wet and wrong: breath dragged in through a throat not made for it, a gurgle under it, and a thin whine that slides the wrong way. */
+function rasp(e: AudioEngine, out: Out, t: number, v: VoiceProfile, what: Utterance, lv: number): void {
+  const p = jit(v.pitch, 0.1);
+  const quick = what === 'attack' || what === 'hurt';
+  const dur = jit(quick ? 0.4 : what === 'death' ? 1.7 : v.length, 0.2);
+  // Drawn in, so it swells to its end instead of dying away.
+  e.burst(out, t, dur, lv * 0.08, 'bandpass', v.mouth * 0.7, { q: 2.5, to: v.mouth * 1.5, attack: dur * 0.8, hold: 0.85 });
+  for (let i = rint(4, 7) * (quick ? 1 : 2); i > 0; i--) e.tone(out, 'sine', rnd(130, 260), t + rnd(0, dur), rnd(0.03, 0.07), lv * 0.05, { to: rnd(320, 560), attack: 0.004 });
+  e.tone(out, 'sawtooth', p * (quick ? 3 : 2.2), t + dur * 0.25, dur * 0.75, lv * (quick ? 0.04 : 0.014), { from: p * 1.8, glide: dur * 0.5, to: p * (what === 'death' ? 1.2 : 3.6), vibrato: 0.03, vibratoRate: rnd(17, 23), band: { freq: v.mouth * 2, q: 5 }, attack: dur * 0.3 });
+}
+
+/** Hard hollow clicks in the dark, counting faster as it makes something out; struck, they run together into a grate. */
+function click(e: AudioEngine, out: Out, t: number, v: VoiceProfile, what: Utterance, lv: number): void {
+  const n = what === 'call' ? rint(3, 6) : what === 'growl' ? rint(8, 12) : rint(14, 22);
+  let gap = what === 'call' ? rnd(0.18, 0.3) : what === 'growl' ? 0.09 : 0.026;
+  let tt = t;
+  for (let i = 0; i < n; i++) {
+    const f = jit(v.pitch, 0.05) * (what === 'death' ? 1 - (i / n) * 0.5 : 1);
+    e.tone(out, 'sine', f, tt, 0.022, lv * 0.09, { to: f * 0.55, attack: 0.001 });
+    e.burst(out, tt, 0.014, lv * 0.1, 'bandpass', f * 1.9, { q: 4, attack: 0.001 });
+    tt += gap;
+    gap *= what === 'growl' ? 0.86 : what === 'death' ? 1.12 : 0.97;
+  }
+}
+
+const OWN = { neigh, roar, rasp, click } as const;
+
 /** True when this gesture is one of the wild calls played here. */
 export function isWild(g: VoiceProfile['gesture']): boolean {
-  return g === 'chirp' || g === 'caw' || g === 'bark' || g === 'squeal';
+  return g === 'chirp' || g === 'caw' || g === 'bark' || g === 'squeal' || g in OWN;
 }
 
 export function wildCall(e: AudioEngine, out: Out, t: number, v: VoiceProfile, what: Utterance, lv: number, rough: number): void {
+  if (v.gesture in OWN) {
+    OWN[v.gesture as keyof typeof OWN](e, out, t, v, what, lv, rough);
+    return;
+  }
   // Birds and hares do not snarl: a growl or a strike is an alarm instead.
   const w: Utterance = (what === 'growl' || what === 'attack') && v.gesture !== 'bark' ? 'hurt' : what;
   if (v.gesture === 'chirp') chirp(e, out, t, v, w, lv);

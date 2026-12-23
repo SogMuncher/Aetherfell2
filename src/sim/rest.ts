@@ -95,13 +95,15 @@ export function lieDown(ctx: SimContext, e: Entity, bed: number | null): boolean
   return true;
 }
 
-function getUp(ctx: SimContext, e: Entity, text: string): void {
+/** `why`: the morning came, or something woke them with a start. */
+function getUp(ctx: SimContext, e: Entity, text: string, why?: 'morning' | 'start'): void {
   const r = e.player?.rest;
   if (!r) return;
   const hours = Math.floor((ctx.state.tick - r.since) / hourTicks(ctx));
   delete e.player!.rest;
   stepOff(ctx, e, r);
-  ctx.emit({ type: 'notice', player: e.id, text: hours > 0 ? `${text} (${hours} hour${hours === 1 ? '' : 's'} passed)` : text });
+  ctx.emit({ type: 'notice', player: e.id, text: hours > 0 ? `${text} (${hours} hour${hours === 1 ? '' : 's'} passed)` : text, ...(why === 'morning' ? { moment: 'morning' as const } : {}) });
+  if (why === 'start') ctx.emit({ type: 'woken', entity: e.id, x: e.pos.x, y: e.pos.y });
 }
 
 /** A resting traveller's tick: hours pass, and they rise when woken, rested at a new part of the day, or by their own keys. True while still lying down. */
@@ -118,7 +120,7 @@ export function stillResting(ctx: SimContext, e: Entity): boolean {
     return false;
   }
   if (e.hp < r.hp) {
-    getUp(ctx, e, 'Pain jolts you awake!');
+    getUp(ctx, e, 'Pain jolts you awake!', 'start');
     return false;
   }
   // Hunger or cold wearing them down: they wake once it gets dangerous.
@@ -130,14 +132,14 @@ export function stillResting(ctx: SimContext, e: Entity): boolean {
   r.top = r.hp = e.hp;
   const foe = foeNear(ctx, e);
   if (foe) {
-    getUp(ctx, e, `You wake with a start: ${thingDef(content, foe.def).name} is upon you!`);
+    getUp(ctx, e, `You wake with a start: ${thingDef(content, foe.def).name} is upon you!`, 'start');
     return false;
   }
   restHour(ctx, e, r);
   const part = dayPart(content.rules.day, state.weather);
   if (part !== r.part) {
     if ((e.actor?.sheet.needs?.rest ?? 0) <= R.rested) {
-      getUp(ctx, e, part === 'morning' ? 'You wake with the morning, rested.' : `You get up as the ${part} comes.`);
+      getUp(ctx, e, part === 'morning' ? 'You wake with the morning, rested.' : `You get up as the ${part} comes.`, part === 'morning' ? 'morning' : undefined);
       return false;
     }
     r.part = part;

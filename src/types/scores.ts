@@ -11,6 +11,8 @@ export interface ScoreMark {
   place: string;
   /** The body part lost, the thing taken. */
   part?: string;
+  /** What did it to that part: it shows there from then on (ScoreRules.scars). */
+  harm?: DamageKind;
   item?: ItemId;
   /** How much this one weighs, when not its row's `heat` (silver paid eases by what it was worth to them). */
   heat?: number;
@@ -65,6 +67,8 @@ export interface ScoreMarkDef {
 }
 
 export interface ScoreRules {
+  /** What each kind of harm leaves to be seen on the part it hurt: the wrapping's colours (none: nothing shows). */
+  scars: Partial<Record<DamageKind, readonly string[]>>;
   marks: Readonly<Record<string, ScoreMarkDef>>;
   /** The kind of travelling group someone who got away becomes, and the name style they are called by. */
   group: string;

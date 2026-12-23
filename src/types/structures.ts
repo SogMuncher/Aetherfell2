@@ -128,8 +128,8 @@ export interface Furnish {
   chance?: number;
   /** Corner of a room, against a wall, against the back wall, or out in the middle. */
   at: 'corner' | 'wall' | 'back' | 'middle';
-  /** Which floors: the ground floor, the ones above, or any (default ground). */
-  floors?: 'ground' | 'upper' | 'any';
+  /** Which floors: the ground floor, the ones above, the highest, or any (default ground). */
+  floors?: 'ground' | 'upper' | 'top' | 'any';
   /** Only where one of these jobs works in the building (its `staff`, by its seed). */
   for?: readonly string[];
 }

@@ -1,11 +1,18 @@
 // Old scores near a traveller: what a fight leaves between two people is noted as it happens, and someone who meets their traveller again says so
-import type { DamageKind, Entity, Group, Score, SimContext, SimSystem } from '../../types';
+import type { DamageKind, Entity, Group, Score, ScoreMark, SimContext, SimSystem } from '../../types';
 import { fillText, itemDef } from '../../content';
 import { fearOf } from '../rivalArms';
 import { ended } from '../rivalKeep';
 import { makeGood } from './parley';
 import { heatOf, holds, know, learn, markScore, placeBy, sayOf, travellerNamed } from '../scoreMarks';
 import { sees, sightRange } from '../witness';
+
+/** Where a traveller's blows told most on them, and by what: they carry the mark of it when they come back. */
+function wound(e: Entity, by: Entity): Pick<ScoreMark, 'part' | 'harm'> {
+  const part = Object.entries(e.limbHarm ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'torso';
+  const harm = fearOf(e, by.player?.name ?? '');
+  return harm ? { part, harm } : {};
+}
 
 /** Reads this tick's blows, falls and deaths, and once a second looks at whoever is running from a traveller or has met theirs again. */
 export const scoreSystem: SimSystem = (ctx: SimContext) => {
@@ -37,7 +44,7 @@ export const scoreSystem: SimSystem = (ctx: SimContext) => {
     if (e.scores) standOff(ctx, e);
     if ((state.tick + e.id) % 20 !== 0 || e.dead || !e.ai || !holds(ctx, e)) continue;
     const by = traveller(e.actor?.lastAttacker);
-    if (by && e.ai.mode === 'flee' && e.hp < e.maxHp * R.hurt) markScore(ctx, e, by, R.fled);
+    if (by && e.ai.mode === 'flee' && e.hp < e.maxHp * R.hurt) markScore(ctx, e, by, R.fled, wound(e, by));
     if (e.scores) meet(ctx, e);
   }
   if (state.tick % R.look === 0) seenAbout(ctx);

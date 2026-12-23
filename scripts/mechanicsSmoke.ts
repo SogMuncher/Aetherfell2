@@ -1,7 +1,7 @@
 // Headless checks for the core mechanics: content validation, frost and ice, throwables, glider,
 // weapons, keys and locked chests, fire traps, and status rules. Prints PASS/FAIL per check.
 import { Simulation, createState } from '../src/sim';
-import { CONTENT, aimAngle, dirAngle, dragAngle, dragLook, lookDrag, feelAt, handlingOf, rowAt, fillText, itemDef, thingDef, siteBaseName, spellFor, validateContent } from '../src/content';
+import { CONTENT, hauntNow, aimAngle, dirAngle, dragAngle, dragLook, lookDrag, feelAt, handlingOf, rowAt, fillText, itemDef, thingDef, siteBaseName, spellFor, validateContent } from '../src/content';
 import { siteInRegion } from '../src/sim/world/sites';
 import { raresIn } from '../src/sim/world/rareSites';
 import { ITEM_FORMS, itemWorldSize, paintItem } from '../src/render/entities/itemArt';
@@ -268,15 +268,18 @@ function put(me: Entity, sim: Simulation, x: number, y: number): void {
     check('villagers take the roles their village lists', roles.filter((r) => r !== 'child').length === vil.houses.length + staff && roles[0] === CONTENT.sites.village?.villagers?.[0], roles.join(', '));
     // Their daily routine is a brain behaviour too: they start at home, go out by day, and by night walk home.
     const folk = [...sim.state.entities.values()].filter((e) => e.npc && e.npc.locationId === loc?.id);
-    const awayFromHome = (): number => folk.reduce((t, e) => t + (e.npc ? Math.hypot(e.npc.home.x - e.pos.x, e.npc.home.y - e.pos.y) : 0), 0) / Math.max(1, folk.length);
+    const awayFromHome = (who = folk): number => who.reduce((t, e) => t + (e.npc ? Math.hypot(e.npc.home.x - e.pos.x, e.npc.home.y - e.pos.y) : 0), 0) / Math.max(1, who.length);
     sim.state.weather.time = 0.4;
     run(sim, 20 * 25);
     const before = awayFromHome();
     check('by day villagers leave their homes', before > 3, `${before.toFixed(1)} m from home`);
     sim.state.weather.time = 0.9;
+    // (Not the night watch, nor anyone away on a trip.)
+    const due = folk.filter((e) => !e.errand && hauntNow(CONTENT, sim.state, e) === 'home');
+    const out = awayFromHome(due);
     run(sim, 20 * 25);
-    const after = awayFromHome();
-    check('villagers keep their routine and go home at night', folk.length > 0 && after < before * 0.5 && folk.some((e) => e.ai?.doing === 'routine' || e.ai?.doing === 'sleep'), `${before.toFixed(1)} → ${after.toFixed(1)} m from home`);
+    const after = awayFromHome(due.filter((e) => !e.errand));
+    check('villagers keep their routine and go home at night', due.length > folk.length / 2 && after < out * 0.5 && folk.some((e) => e.ai?.doing === 'routine' || e.ai?.doing === 'sleep'), `${out.toFixed(1)} → ${after.toFixed(1)} m from home, ${due.length}/${folk.length}`);
   } else check('found a village to visit', false);
   // A fresh traveller carries the starting kit from the rules.
   const fresh = world().me;
