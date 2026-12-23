@@ -181,10 +181,6 @@ function depart(ctx: SimContext, query: SpatialHash, t: TravelTicket, goers: str
     if (e.player) e.player.station = null;
     state.entities.delete(id);
     if (!e.player) things.push(e);
-    // A wonder's heart is where they are going from now on, whoever runs it there.
-    const heart = state.hearts?.find((h) => h.id === id);
-    if (heart && CONTENT.realms[t.to]?.ground === 'surface') delete heart.realm;
-    else if (heart) heart.realm = t.to;
   }
   for (const pid of Object.keys(players)) delete state.players[pid];
   for (const e of state.entities.values()) if (e.heldBy !== null && going.has(e.heldBy)) e.heldBy = null;

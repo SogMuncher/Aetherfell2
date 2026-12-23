@@ -120,7 +120,7 @@ export interface LifeRules {
  * Travellers' own needs (rules.travel), only while the world's Traveller needs switch is on (sim/world/travelNeeds.ts).
  * Each need here but the chill one grows as townsfolk's do (its perDay in content/needs.ts) and eases by the same `sate`
  * food and beds; the chill one follows how cold it is where you stand. Past a stage's level you have its status, and
- * statuses slow stamina and healing (StatusDef rest and mend).
+ * statuses slow stamina and healing (StatusDef rest and mend). Nothing here ever hurts.
  */
 export interface TravelRules {
   /** Ticks between looks. */
@@ -130,12 +130,6 @@ export interface TravelRules {
   /** The need that follows the land's chill (the frost on the screen reads the same numbers), and how fast it rises
    * toward it and falls back, per game hour. */
   chill: { need: NeedId; rise: number; fall: number };
-  /** The need that comes of a drying land (a lean's `parch`): how fast it rises under its open sky by day, falls out of it, and falls with the feet in water or rain on the head, per game hour. */
-  dry: { need: NeedId; rise: number; shade: number; water: number };
-  /** The need a hungry land (a lean's `hunger`) brings on faster. */
-  lean: NeedId;
-  /** How much of a body a piece worn there covers: what its stuff `keeps` off counts by this. */
-  cover: Readonly<Record<string, number>>;
   /** Full: food that eases only needs that are all below this is refused. */
   full: number;
 }

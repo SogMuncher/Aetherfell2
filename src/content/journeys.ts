@@ -3,13 +3,13 @@ import type { JourneyDef } from '../types';
 
 const TOWNS = ['village', 'haven', 'hamlet', 'city', 'megacity'] as const;
 /** What traders bring to sell: wares the towns' racks keep and stores want. */
-const WARES = ['ironBar', 'bronzeBar', 'leather', 'cloth', 'spicedCider', 'antidote', 'aetherCrystal'] as const;
+const WARES = ['ironBar', 'bronzeBar', 'leather', 'cloth', 'spicedCider', 'antidote', 'aetherCrystal', 'steelBar', 'whitePelt'] as const;
 /** What goes by sea: heavy and cheap by the hold, what the land has none of besides. */
-const SHIPPED = ['grain', 'plank', 'ironBar', 'bronzeBar', 'cloth', 'leather', 'spicedCider', 'stockfish', 'aetherCrystal'] as const;
+const SHIPPED = ['grain', 'plank', 'ironBar', 'bronzeBar', 'cloth', 'leather', 'spicedCider', 'stockfish', 'aetherCrystal', 'steelBar', 'whitePelt'] as const;
 /** What fishers bring in. */
 const CATCH = ['herring', 'mackerel', 'cod', 'flounder'] as const;
 /** What carts haul between towns (out of the home town's stores: food from the farms first). */
-const HAUL = ['grain', 'bread', 'plank', 'cloth', 'leather', 'ironBar', 'spicedCider'] as const;
+const HAUL = ['grain', 'bread', 'plank', 'cloth', 'leather', 'ironBar', 'spicedCider', 'steelBar', 'whitePelt'] as const;
 
 /**
  * Journeys, by id. A free group takes the one of its kind's list that eases its needs most (sim/groupClock.ts). Far from

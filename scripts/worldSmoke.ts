@@ -150,8 +150,7 @@ for (let y = -30000; y < 30000 && !forestChunk; y += 331) {
     const cy = Math.floor(y / CHUNK_SIZE);
     const c = tiles.chunk(cx, cy);
     let trees = 0;
-    // (trees that burn: the great caps of the Gloamwood hardly do)
-    for (const k of c.kind) if ((CONTENT.tiles[k]?.crown ?? 0) > 0 && (CONTENT.tiles[k]?.flammability ?? 0) > 0.2) trees++;
+    for (const k of c.kind) if ((CONTENT.tiles[k]?.crown ?? 0) > 0) trees++;
     if (trees > 70) forestChunk = { cx, cy };
   }
 }
@@ -323,8 +322,7 @@ else {
   }
   check('buildings never overlap, and each door opens onto open ground', overlaps === 0 && walled === 0, `${overlaps} overlaps, ${walled} bad doors`);
   // The real world has them: a village's plots are cleared of trees, the well stands in the square, and the far view sees its buildings.
-  // (one with room round it: where two would overlap, only one of them is built)
-  const v = sites.find((s) => s.kind === 'village' && terrain.sitesNear(s.cx, s.cy).every((o) => o.cx === s.cx || Math.hypot(o.cx - s.cx, o.cy - s.cy) > o.radius + s.radius + 60));
+  const v = sites.find((s) => s.kind === 'village');
   if (v) {
     let trees = 0;
     let cells = 0;

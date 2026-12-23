@@ -1,7 +1,6 @@
 // Guild membership: a traveller's rank in each guild, points won and lost, and how a member's fellows take them
-import type { Content, Entity, GuildDef, Heart, SimContext, SimState } from '../types';
-import { fillText, guildRank, thingDef } from '../content';
-import { leansSo } from './hearts';
+import type { Entity, GuildDef, SimContext } from '../types';
+import { fillText, guildRank } from '../content';
 
 /** Their rank in a guild (0 = its first), or -1 when not a member. */
 export function rankOf(g: GuildDef | undefined, pl: Entity | undefined, id: string): number {
@@ -20,7 +19,7 @@ export function fellowWarmth(ctx: SimContext, npc: Entity, pl: Entity): number {
   const id = guildOfRole(ctx, npc.npc?.role);
   const g = id ? ctx.content.guilds[id] : undefined;
   const r = id ? rankOf(g, pl, id) : -1;
-  return (g && r >= 0 ? g.regard * (r + 1) : 0) + keepWarmth(ctx, id, npc, pl);
+  return g && r >= 0 ? g.regard * (r + 1) : 0;
 }
 
 /** Points won (a job done) or lost (a deed against it); the journal says when the rank moves, and below 0 they are out. */
@@ -71,38 +70,4 @@ export function rankGreeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const r = id ? rankOf(g, pl, id) : -1;
   if (!g || r < 0) return '';
   return fillText(g.words.greet, { rank: g.ranks[r]?.title ?? '', name: pl.player?.name ?? '' });
-}
-
-/** Would this guild give much to keep a heart of this kind (`loathed`: can it not abide one)? */
-export function minds(c: Content, gid: string | undefined, thing: string, loathed = false): boolean {
-  const H = c.guilds[gid ?? '']?.hearts;
-  const def = thingDef(c, thing).heart;
-  return !!H && !!def && leansSo(def, loathed ? H.loathes : H.wants);
-}
-
-/** The guilds that cannot abide the heart another keeps. */
-export const rivalsOver = (c: Content, h: Pick<Heart, 'thing' | 'keeper' | 'lifted'>): string[] => Object.keys(c.guilds).filter((g) => g !== (h.keeper ?? h.lifted)?.guild && minds(c, g, h.thing, true));
-
-/** Hearts kept at this place, by the guild that keeps them. */
-const keptAt = (state: Pick<SimState, 'hearts'>, place: number | undefined): Heart[] => (state.hearts ?? []).filter((h) => h.keeper && h.keeper.place === place && !h.lost);
-
-/** How much more (or less) people of this trade get done at a place for the hearts guilds keep there. */
-export function keptWork(state: Pick<SimState, 'hearts'>, c: Content, place: number, role: string | undefined): number {
-  let k = 1;
-  if (!state.hearts?.length || !role) return k;
-  for (const h of keptAt(state, place)) {
-    const id = Object.keys(c.guilds).find((g) => c.guilds[g]?.roles.includes(role));
-    const works = c.guilds[id ?? '']?.hearts?.works ?? 1;
-    if (id === h.keeper?.guild) k *= works;
-    else if (minds(c, id, h.thing, true)) k /= works;
-  }
-  return k;
-}
-
-/** Whoever brought a heart into a guild's keeping here: its own people warm to them, those who cannot abide it do not. */
-function keepWarmth(ctx: SimContext, id: string | undefined, npc: Entity, pl: Entity): number {
-  let w = 0;
-  const H = ctx.content.guilds[id ?? '']?.hearts;
-  if (H) for (const h of keptAt(ctx.state, npc.npc?.locationId)) if (h.keeper?.by === pl.player?.name) w += id === h.keeper?.guild ? H.regard : minds(ctx.content, id, h.thing, true) ? -H.regard : 0;
-  return w;
 }

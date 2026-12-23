@@ -130,7 +130,7 @@ export class PartyTravel {
   /** The last word we have on a runner's realm: its newest copy, else as it was handed out. */
   private lastOf(r: Runner): RealmPack | null {
     const s = this.desk.state();
-    const shared = { factions: s.factions, journal: s.journal, quests: s.quests, nextQuestId: s.nextQuestId, homes: s.homes ?? [], ...(s.hearts ? { hearts: s.hearts } : {}) };
+    const shared = { factions: s.factions, journal: s.journal, quests: s.quests, nextQuestId: s.nextQuestId, homes: s.homes ?? [] };
     return (r.copy.n > 0 ? r.copy.pack(shared) : null) ?? readRealmPack(r.start);
   }
 

@@ -12,8 +12,6 @@ export const NEEDS: Record<string, NeedDef> = {
   rest: { perDay: 0.7, drives: { seek: 1.2 }, at: { home: { ease: 0.25 } } },
   company: { perDay: 0.5, drives: { seek: 0.6 }, at: { tavern: { ease: 0.3 }, square: { ease: 0.15 } } },
   coin: { perDay: 0.5, drives: { seek: 1, errand: 0.5 }, at: { work: { ease: 0.15, earn: 2 } } },
-  // Only out under a drying sky (rules.travel.dry): the land and the sun make it, not the clock.
-  parch: { perDay: 0, folk: 0, drives: {} },
   roam: { perDay: 0.12, drives: { errand: 0.5 } },
 };
 

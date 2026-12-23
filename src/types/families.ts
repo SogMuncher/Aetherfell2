@@ -9,8 +9,6 @@ export interface Kin {
   /** Their parents' seats (born here), and the tick they were born. */
   of?: [number, number];
   born?: number;
-  /** The heart (types/defs/hearts.ts) whose land they were born in. */
-  under?: string;
   /** Their sweetheart's seat and how far it has come (0..1); `wed` once they share a house. */
   fond?: { seat: number; n: number; wed?: true };
   /** The tick old age takes them (a child's is set as it grows up). */

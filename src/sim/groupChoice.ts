@@ -1,10 +1,10 @@
 // Which journey a travelling group sets out on next, and where it takes it: the one that eases its needs most among those with somewhere it can get to
 import type { Group, JourneyDef, Location, SimContext, SimState, Vec2 } from '../types';
-import { seasonWarmth } from '../content';
+import { paysIn, seasonWarmth, waysOf } from '../content';
 import { landWarmth } from './world/climate';
 import { overSea } from './world/seaLanes';
 import { makeRng } from './rng';
-import { warded } from './groupMarks';
+import { homeTown, warded } from './groupMarks';
 import { landfall, offshore, route, seafaring, spoken } from './groupRoutes';
 import { wealthOf } from './stores';
 import { quarryAt, seeks } from './rivals';
@@ -53,8 +53,13 @@ function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2,
     return best && to && (!sea || route(ctx, g.kind, at, to)) ? { id, to: { ...to }, target: best.id } : null;
   }
   const off = j.off ?? 1;
-  // Nearest first; goods (`draw`) go where most folk are to buy them: a city far off outweighs a hamlet next door; raiders (`rich`) go where the silver is.
-  const weigh = (l: (typeof state.locations)[number]): number => ((j.draw ? l.radius * l.radius : 1) * (j.rich ? wealthOf(state, ctx.content, l.id) : 1)) / Math.max(1, (l.pos.x - at.x) ** 2 + (l.pos.y - at.y) ** 2);
+  // Nearest first; goods (`draw`) go where most folk are to buy them: a city far off outweighs a hamlet next door; raiders (`rich`) go where the silver is; traders where what they carry sells best.
+  const from = j.cargo && waysOf(ctx.content, homeTown(ctx, g));
+  const sells = (l: (typeof state.locations)[number]): number => {
+    const pay = (j.cargo?.goods ?? []).map((i) => paysIn(ctx.content, from, waysOf(ctx.content, l), i)).sort((a, b) => b - a);
+    return ((pay[0] ?? 1) + (pay[1] ?? 1)) / 2;
+  };
+  const weigh = (l: (typeof state.locations)[number]): number => ((j.draw ? l.radius * l.radius : 1) * (j.rich ? wealthOf(state, ctx.content, l.id) : 1) * sells(l) ** 2) / Math.max(1, (l.pos.x - at.x) ** 2 + (l.pos.y - at.y) ** 2);
   // `apart`: a place another group is bound for (or at) on the same journey, or that had one within `apart` days, is passed over (no pile of raiders or ships on one place).
   const taken = new Set<number>();
   if (j.apart) for (const o of state.groups?.list ?? []) if (o !== g && !o.lost && o.journey === id && o.target !== undefined) taken.add(o.target);

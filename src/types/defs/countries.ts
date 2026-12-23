@@ -1,27 +1,20 @@
-// A country: a stretch of the world some kilometres across whose land, air, folk and customs are all its own.
+// A country: a stretch of the world some kilometres across whose land, air, folk and trade are all its own.
 import type { RGB } from '../tiles';
-import type { ShoreRule } from '../worldgen';
-import type { Effect } from '../effects';
-import type { Lean } from './hearts';
 
 /**
  * Far from the start the world is cut into countries (content/world.ts `countries`). A country shifts the climate (so its
- * biomes, weather, seasons, crops and cold follow), leans the land as a heart does (`lean`), and says how its folk live.
+ * biomes, weather, seasons, crops and cold follow) and says how its folk live and what things are worth to them.
  * Everything comes in over its border: nothing at the edge, all of it well inside. Which country a spot lies in is pure of
  * the seed (sim/world/countries.ts).
  */
 export interface CountryDef {
-  /** As folk call it ("the White Reach"). */
+  /** As folk call it ("the Great Desert"). */
   readonly name: string;
   /** How much warmer (colder below 0) and wetter (drier below 0) its land is, on the world's 0..1 scales. */
   readonly warm: number;
   readonly wet: number;
-  /** What everything there leans toward (warmth is `warm`, never a lean). */
-  readonly lean: Lean;
   /** Its colour on the map's edges and in its people's talk of it (default: its biomes' own). */
   readonly map?: RGB;
-  /** Ground at the water's edge there, before the world's own rules. */
-  readonly shore?: readonly ShoreRule[];
   /** What a traveller is told on coming well into it, and on coming home out of it. */
   readonly enter: string;
   readonly leave: string;
@@ -29,10 +22,6 @@ export interface CountryDef {
   readonly about: string;
   /** What folk elsewhere say of it, before which way it lies. */
   readonly tell: readonly string[];
-  /** The chance of lights in the sky on a clear night (0.5 anywhere else). */
-  readonly lights?: number;
-  /** What an hour asleep on its bare ground does to a traveller, besides resting them. */
-  readonly rough?: readonly Effect[];
   readonly folk: CountryFolk;
 }
 
@@ -54,14 +43,8 @@ export interface CountryFolk {
   readonly names: string;
   /** What its people wear, by colour slot of a person's look, whatever their trade. */
   readonly dress: Readonly<Record<string, readonly string[]>>;
-  /** How far their day is turned from the sun's (0.5: they rise at dusk and sleep at noon). */
-  readonly hours?: number;
-  /** How a stranger is met at first (added to regard: below 0 warily). */
-  readonly welcome: number;
   /** What things are worth there, by item, tag or category (1: as anywhere). The first of those named wins. */
   readonly worth: Readonly<Record<string, number>>;
-  /** Goods of the country on every rack, by role (`any`: whoever trades). */
+  /** Goods of the country on every rack, by role. */
   readonly wares: Readonly<Record<string, readonly { readonly id: string; readonly count: number }[]>>;
-  /** How heavily each crime weighs there (content/rules.ts `law.crimes`; 1: as anywhere, 0: nobody minds). */
-  readonly crimes: Readonly<Record<string, number>>;
 }

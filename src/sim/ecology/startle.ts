@@ -3,7 +3,7 @@ import type { BrainDef, Entity, SimContext, SimEvent, TileInfo } from '../../typ
 import { feelingOf, isCreature, thingDef, wornWeight } from '../../content';
 import { facingShare } from '../sight';
 import { rouse } from '../rest';
-import { leanPull } from '../hearts';
+import { heartPull } from '../hearts';
 
 const heeds = new WeakMap<BrainDef, boolean>();
 const heedful = (b: BrainDef): boolean => {
@@ -55,7 +55,7 @@ export function startle(ctx: SimContext): void {
   const sides = ctx.state.factions;
   for (const ev of ctx.heard) {
     if (!('x' in ev) || !('y' in ev)) continue;
-    const far = loudness(ctx, ev) * leanPull(ctx.state, ctx.content, ev.x, ev.y, (d) => d.sound);
+    const far = loudness(ctx, ev) * heartPull(ctx.state, ctx.content, ev.x, ev.y, (d) => d.sound);
     if (far <= 0) continue;
     const who = makers(ev);
     const ez = ('z' in ev && typeof ev.z === 'number' ? ev.z : ctx.tiles.ground(ev.x, ev.y)) + 0.8;

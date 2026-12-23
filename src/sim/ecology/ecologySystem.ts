@@ -7,7 +7,7 @@ import { startle } from './startle';
 import { angle } from './angling';
 import { shoalsNear, showShoals, waterAt } from '../shoals';
 import { getAway } from '../rivalKeep';
-import { leanPull, heldBy } from '../hearts';
+import { heartPull, heldBy } from '../hearts';
 import { herdLeft, herdTake, isHerd } from '../herds';
 
 /** Ticks a quiet hour of a heart's land lasts (about four minutes). */
@@ -115,7 +115,7 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
       let k = 0;
       const roll = (): number => hash3(state.tick, hi * 64 + k++, pi, state.seed);
       const range = (lo: number, top: number): number => lo + roll() * (top - lo);
-      const pull = leanPull(state, ctx.content, p.pos.x, p.pos.y, (d) => d.herds?.[thingDef(ctx.content, h.thing).faction ?? '']);
+      const pull = heartPull(state, ctx.content, p.pos.x, p.pos.y, (d) => d.herds?.[thingDef(ctx.content, h.thing).faction ?? '']);
       const cap = (night ? h.night : h.day) * (h.seasons?.[season] ?? 1) * pull * (h.held ? heldBy(state, ctx.content, p.pos.x, p.pos.y, h.held.by, h.held.taken) : 1);
       // Land a heart keeps them off: most hours nothing at all, now and then one.
       if (cap < 0.1 || (pull < 1 && cap < 1 && hash3(Math.floor(state.tick / SPELL), hi, pi, state.seed + 7) > cap)) continue;
@@ -179,13 +179,14 @@ function changeOverTime(ctx: SimContext): void {
   if (state.later.size === 0) return;
   const retry = state.tick + 60 * TICK_RATE;
   let done = 0;
+  const grows = !!state.hearts?.length && state.hearts.some((h) => !h.lost && !!thingDef(ctx.content, h.thing).heart?.grow);
   const turn = (state.tick / 20) % 10;
   for (const [key, at] of state.later) {
     if (at > state.tick) {
       // Every so often a growing thing in a quickened land is brought on by the time it gained.
-      if (Math.abs(key) % 10 !== turn) continue;
+      if (!grows || Math.abs(key) % 10 !== turn) continue;
       const p = unpackKey(key);
-      const k = leanPull(state, ctx.content, p.x, p.y, (d) => d.grow);
+      const k = heartPull(state, ctx.content, p.x, p.y, (d) => d.grow);
       if (k > 1) state.later.set(key, Math.round(at - 200 * (k - 1)));
       continue;
     }

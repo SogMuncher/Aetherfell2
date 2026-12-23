@@ -118,10 +118,10 @@ if (smith?.npc && b()) {
     if (e.ai) e.ai.news = [];
     const seen = new Set<string>();
     if (e.npc) e.npc.told = [];
-    // (What they said is kept as keys: places `p:`, the town's own news `h:`, far countries `c:`.)
+    // (What they said is kept as keys: places `p:`, the town's own news `h:`.)
     for (let i = 0; i < 12; i++) {
       reply(ctx, e, me, { label: '', action: 'rumour' }, (i * 0.618) % 1);
-      for (const k of e.npc?.told ?? []) if (/^[phc]:/.test(k)) seen.add(k);
+      for (const k of e.npc?.told ?? []) if (/^[ph]:/.test(k)) seen.add(k);
     }
     return seen.size;
   };

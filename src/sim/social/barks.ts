@@ -1,7 +1,7 @@
 // Barks: talkers blurt out a line when their brain changes plan or something happens to or near them (lines are data)
-import { countryOf } from '../world/countries';
 import type { AiData, Content, Entity, SimContext, SimSystem } from '../../types';
-import { hoursOf, waysBy, feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, pressing, seasonOf, thingDef } from '../../content';
+import { countryOf } from '../world/countries';
+import { feelingOf, fillText, hauntNow, isCreature, isDark, isFollower, pressing, seasonOf, thingDef } from '../../content';
 import { alarmOf, sensesOf } from '../sight';
 import { sees } from '../witness';
 import { warnOf } from './placeTalk';
@@ -110,7 +110,7 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
         break;
       }
       case 'border': {
-        // The ones walking with them have something to say of the new country; whoever was born there most of all.
+        // The ones walking with them have something to say of the new country; whoever comes from there most of all.
         const p = state.entities.get(ev.player);
         const land = ev.land;
         if (p) around(p.pos.x, p.pos.y, (e) => (!isFollower(content, e) ? null : land === null ? 'leave' : e.npc?.country === land ? 'enter.home' : `enter.${land}`));
@@ -133,7 +133,7 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
     }
   }
   // Once a second each talker looks at its own plan.
-  const dark = (e: Entity): boolean => isDark(content, state.realm, hoursOf(waysBy(content, state, e), state.weather));
+  const night = isDark(content, state.realm, state.weather);
   const A = content.rules.senses.alarm;
   for (const e of ctx.query.lively()) {
     if ((state.tick + e.id) % 20 !== 0 || e.dead || !isCreature(e) || !barksOf(content, e) || !near(e.pos.x, e.pos.y, R.heard)) continue;
@@ -170,12 +170,12 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
         b.greet = state.tick;
         const word = warnOf(ctx, e, p);
         if (word) utter(ctx, e, word);
-        else say(e, dark(e) && linesFor(content, e, 'greetNight') ? 'greetNight' : 'greet', p);
+        else say(e, night && linesFor(content, e, 'greetNight') ? 'greetNight' : 'greet', p);
       } else if (e.ai.mode === 'idle' || e.ai.mode === 'wander') {
         // With the one they go about with (or a child of theirs) at their side, that is what is on their mind.
         const kin = e.npc ? ctx.query.near(e.pos.x, e.pos.y, 4).find((o) => o !== e && o.npc && !o.dead && nearness(ctx, e, o)) : undefined;
         if (kin && dice(state.tick, e.id, 67) < 0.5) say(e, 'idle', kin);
-        else say(e, idleMoment(ctx, e, dark(e)));
+        else say(e, idleMoment(ctx, e, night));
       }
     }
   }

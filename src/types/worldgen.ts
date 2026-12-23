@@ -153,8 +153,6 @@ export interface CountriesDef {
   readonly plain: number;
   /** How much less the warmth of the land wanders inside a country (0..1): its cold or its heat is met wherever you stand in it. */
   readonly steady: number;
-  /** The share of a place's sellers who came from another country near by, and keep its goods too. */
-  readonly foreign: number;
   readonly salt: number;
 }
 

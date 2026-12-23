@@ -1,10 +1,10 @@
 // What anyone answers in conversation, asked by a traveller or by another person: one set of topics, tone and charisma for both
-import { countriesRound } from '../world/countries';
 import { fellowWarmth } from '../guilds';
+import { countriesRound } from '../world/countries';
 import type { DialogueOption, Entity, News, SimContext } from '../../types';
 import { standingOf } from '../../types';
-import { waysBy, feelingOf, fillText, knowsOf, pressing, siteBaseName, sway, thingDef } from '../../content';
-import { landOf, dice, lineFor, nameOf, traitsOf } from './barks';
+import { feelingOf, fillText, knowsOf, pressing, siteBaseName, sway, thingDef } from '../../content';
+import { dice, lineFor, nameOf, traitsOf, landOf } from './barks';
 import { gossip, hear } from './news';
 import { answer, direction, distanceWords } from './topics';
 import { groupRumour } from './groupTalk';
@@ -32,7 +32,7 @@ export function regard(ctx: SimContext, npc: Entity, asker: Entity): number {
   const C = ctx.content.talk.charm;
   const lvl = asker.actor?.sheet.skills.charisma.level ?? 1;
   const name = asker.player && npc.npc ? standingOf(homeBook(ctx.state, ctx.content, npc), asker.player.name) * C.name : 0;
-  return feelingOf(ctx.state.factions, npc, asker) + name + (asker.player ? (waysBy(ctx.content, ctx.state, npc)?.welcome ?? 0) : 0) + (lvl - 1) * C.perLevel + fellowWarmth(ctx, npc, asker) - reserveOf(ctx, npc);
+  return feelingOf(ctx.state.factions, npc, asker) + name + (lvl - 1) * C.perLevel + fellowWarmth(ctx, npc, asker) - reserveOf(ctx, npc);
 }
 
 /** The word for how someone takes you ('guarded', 'friendly'...). */
@@ -61,9 +61,7 @@ export function reply(ctx: SimContext, npc: Entity, asker: Entity, opt: Dialogue
       const about = content.roles[role]?.about ?? fillText(T.self, { role });
       const keen = traitsOf(ctx, npc).find((t) => T.likes[t]);
       const need = warm ? pressing(npc.actor?.sheet.needs, content.barkRules.pressing)[0]?.[0] : undefined;
-      const from = content.countries[npc.npc?.country ?? ''];
-      const away = from && npc.npc && state.locations[npc.npc.locationId]?.country !== npc.npc.country ? fillText(pick(T.from, 4), { land: from.name }) : '';
-      return { text: [about, away, familyWords(ctx, npc), keen ? pick(T.likes[keen] ?? [], 2) : '', need ? pick(T.needs[need] ?? [], 3) : ''].filter(Boolean).join(' ') };
+      return { text: [about, familyWords(ctx, npc), keen ? pick(T.likes[keen] ?? [], 2) : '', need ? pick(T.needs[need] ?? [], 3) : ''].filter(Boolean).join(' ') };
     }
     case 'need': {
       const need = pressing(npc.actor?.sheet.needs, content.barkRules.pressing)[0]?.[0];
@@ -111,24 +109,24 @@ function tell(ctx: SimContext, npc: Entity, asker: Entity, n: News, roll: number
   return lineFor(ctx, npc, `tell.${n.did}`, doer ?? asker, { doer: n.doerName, whom: n.whomName, place: n.place, when }) ?? gossip(ctx, n, roll, npc);
 }
 
-/** What someone says of a far country they are not in now: their own if they came from one, else the nearest (the old ones know of them all), if the asker has neither seen nor heard of it. */
+/** What someone says of the nearest far country they are not in now (the old ones know of them all), if the asker has neither seen nor heard of it. */
 function farTalk(ctx: SimContext, npc: Entity, asker: Entity, told: readonly string[], roll: number, wide: boolean): { id: string; text: string; note: string } | undefined {
   const { state, content } = ctx;
   if (content.realms[state.realm]?.ground !== 'surface') return undefined;
   const here = landOf(ctx, npc);
   const far = countriesRound(state.seed, npc.pos.x, npc.pos.y, 1)
-    .map((k) => ({ ...k, d: Math.hypot(k.x - npc.pos.x, k.y - npc.pos.y) * (k.id === npc.npc?.country ? 0.2 : 1) }))
+    .map((k) => ({ ...k, d: Math.hypot(k.x - npc.pos.x, k.y - npc.pos.y) }))
     .sort((a, b) => a.d - b.d)
     .filter((k, i, l) => k.id !== here && l.findIndex((o) => o.id === k.id) === i)
-    .slice(0, wide ? 9 : 1)
+    .slice(0, wide ? undefined : 1)
     .find((k) => !told.includes(`c:${k.id}`) && !asker.player?.lands?.includes(k.id));
   const def = far && content.countries[far.id];
   if (!far || !def) return undefined;
   const dir = direction(npc.pos, far);
-  const dist = distanceWords(ctx, Math.hypot(far.x - npc.pos.x, far.y - npc.pos.y));
+  const dist = distanceWords(ctx, far.d);
   const tell = def.tell[Math.floor(((roll * 29) % 1) * def.tell.length)] ?? '';
   const line = content.talk.lands[Math.floor(((roll * 31) % 1) * content.talk.lands.length)] ?? '';
-  return { id: far.id, text: fillText(line, { tell, dir, dist }), note: `${def.name} lies ${dir}, ${dist}. ${tell}` };
+  return { id: far.id, text: fillText(line, { tell, dir, dist }), note: `${def.name.charAt(0).toUpperCase()}${def.name.slice(1)} lies ${dir}, ${dist}. ${tell}` };
 }
 
 /** News the asker lacks (another person keeps it; a traveller writes it down), else, for a traveller, a place they have not found. */
@@ -163,6 +161,14 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
     xp(2);
     return { text, news: n, kind: 'news' };
   }
+  // Talk of a far country: what it is known for and which way it lies, once to each traveller.
+  const c = !l || (roll * 17) % 1 < T.together.far ? farTalk(ctx, npc, asker, told, roll, K.keep > 1) : undefined;
+  if (c) {
+    if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Rumour from ${who}: ${c.note}` });
+    tell1(`c:${c.id}`);
+    xp(3);
+    return { text: toned(c.text), kind: 'place' };
+  }
   // What happened here lately, when there is no fresh deed to tell (or half the time, if there is no far place to tell of either).
   const home0 = n ? null : placeNews(ctx, npc, (roll * 5) % 1, asker, told);
   const home = home0 && !told.includes(`h:${home0.text}`) ? home0.text : null;
@@ -183,16 +189,6 @@ function rumour(ctx: SimContext, npc: Entity, asker: Entity, roll: number, toned
     tell1(`s:${sky}`);
     xp(2);
     return { text: toned(sky), kind: 'place' };
-  }
-  // Talk of a far country (one they were born in first): what it is like and which way it lies, once to each traveller.
-  if (!l || (roll * 17) % 1 < T.together.far) {
-    const c = farTalk(ctx, npc, asker, told, roll, K.keep > 1);
-    if (c) {
-      tell1(`c:${c.id}`);
-      if (asker.player) state.journal.push({ tick: state.tick, day: state.weather.day, text: `Rumour from ${who}: ${c.note}` });
-      xp(3);
-      return { text: toned(c.text), kind: 'place' };
-    }
   }
   if (!l) return { text: toned(asker.player ? (told.length ? `I have told you all I know. ${K.keep > 1 ? 'Ask me again when something has happened.' : 'Ask the old folk, they forget nothing.'}` : 'Nothing new. You seem to know these parts better than me.') : T.noNews[Math.floor(roll * T.noNews.length)] ?? ''), kind: 'none' };
   const d = Math.hypot(l.pos.x - npc.pos.x, l.pos.y - npc.pos.y);

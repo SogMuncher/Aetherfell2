@@ -1,5 +1,4 @@
 // Lying down to sleep or wait out the hours, travellers and folk alike: each hour gives a bed's own rest (or sleeping rough), a foe or a blow wakes you, and a party all lying down runs the world fast
-import { countryOf } from './world/countries';
 import type { AiMode, Entity, Lying, SimContext, SimState, Vec2 } from '../types';
 import { dayPart, thingDef } from '../content';
 import { heartsAt } from './hearts';
@@ -42,11 +41,7 @@ export function restHour(ctx: SimContext, e: Entity, l: Pick<Lying, 'bed' | 'hou
   l.hour += hourTicks(ctx);
   const bed = l.bed !== null ? ctx.state.entities.get(l.bed) : undefined;
   const sleep = bed && !bed.dead ? thingDef(ctx.content, bed.def).sleep : undefined;
-  // On the bare ground of a far country, that country does what it does to sleepers: under a roof it cannot.
-  const { state, content } = ctx;
-  const open = !sleep && content.realms[state.realm]?.ground === 'surface' && !ctx.tiles.sheltered(e.pos.x, e.pos.y);
-  const rough = open ? (content.countries[countryOf(state.seed, e.pos.x, e.pos.y) ?? '']?.rough ?? []) : [];
-  state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: sleep?.hourly ?? [...content.rules.rest.rough, ...rough], source: bed?.id ?? null, from: bed ? { x: bed.pos.x, y: bed.pos.y } : null });
+  ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: sleep?.hourly ?? ctx.content.rules.rest.rough, source: bed?.id ?? null, from: bed ? { x: bed.pos.x, y: bed.pos.y } : null });
 }
 
 /** Out of bed: back on their feet where they stood before. */

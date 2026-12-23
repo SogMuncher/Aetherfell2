@@ -70,8 +70,6 @@ export interface ArmourStats {
   armor: number;
   /** Multipliers on harm by kind (heat through cloth, cold through steel…); missing = ×1. */
   resist: Partial<Record<DamageKind, number>>;
-  /** What its stuff keeps off, for as much of a body as it covers (rules.travel.cover). */
-  keeps?: { cold?: number; sun?: number };
 }
 
 /** The fighting numbers of a held gear form, before material and quality. */
@@ -138,14 +136,12 @@ export interface GearMaterialDef {
   durability: number;
   value: number;
   resist: Partial<Record<DamageKind, number>>;
-  /** How well a body dressed in it is kept from the land's cold and the sun (1: wholly; below 0: it makes them worse). */
-  keeps?: { cold?: number; sun?: number };
   /** How common it is to find (relative weight). */
   rarity: number;
   /** 0..1 plates in the picture. */
   plate: number;
-  /** What it is worked from (one per kg of the piece), at which workplace, and the Craft level it needs; none, it cannot be made. */
-  worked?: { item: ItemId; at: string; level?: number };
+  /** What it is worked from (one per kg of the piece), at which workplace, the Craft level it needs and what else goes into every piece; none, it cannot be made. */
+  worked?: { item: ItemId; at: string; level?: number; needs?: readonly { item: ItemId; count: number }[] };
   /** What it is mended with, and where, when that is not what it is `worked` from (or it cannot be made). */
   mends?: { item: ItemId; at: string };
   /** Its texture, in the item picture and worn on a body: 'cloth', 'skin' (leather), 'metal'. */

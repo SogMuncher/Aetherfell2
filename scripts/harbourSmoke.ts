@@ -7,7 +7,7 @@ import { CONTENT, thingDef } from '../src/content';
 import type { Entity, InputSnapshot, SimEvent } from '../src/types';
 import { addItem, emptyInput } from '../src/types';
 
-const { sim, me } = world(5);
+const { sim, me } = world();
 const s = sim.state;
 let seq = 0;
 function run(ticks: number, input?: (i: number) => Partial<InputSnapshot>): SimEvent[] {
@@ -58,7 +58,7 @@ check('its people keep boats there, tied up and afloat', boats().every((e) => e.
 // Away and back.
 const had = boats().map((e) => e.id).sort();
 const cells = s.entities.size;
-put(qx, qy + 700, Math.max(0, sim.terrain.ground(qx, qy + 700)) + 1);
+put(qx, qy + 700, 60);
 run(60);
 check('far away, their boats sleep', boats().length === 0, `${cells} things -> ${s.entities.size}`);
 put(qx, qy, sim.terrain.ground(qx, qy) + 1);

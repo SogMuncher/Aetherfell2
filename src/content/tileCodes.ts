@@ -25,6 +25,5 @@ export const TILE_LEDGER: readonly string[] = [
   'caveBed', 'caveCaps',
   'greatBark', 'greatLeaves', 'greatStone', 'oldBone', 'oldIron', 'oldMarrow', 'oldSinew',
   'menhir', 'oldBronze', 'skyRock', 'skyTurf', 'kilnBrick', 'kilnCoals',
-  'oldIce', 'iceSpire', 'frostPine', 'frostBerries', 'snowBoulder', 'cinders', 'emberCrack', 'basaltSpire', 'glassRock', 'cinderVein', 'cinderTrunk', 'emberBloom',
-  'saltCrust', 'saltSpire', 'redEarth', 'thornTree', 'waterRoot', 'dryBones', 'rootBed', 'rootRow', 'mould', 'gloamCap', 'glowCaps', 'gloamFern', 'sporePod',
+  'snowBoulder', 'thornTree', 'redOutcrop', 'dryBones',
 ];

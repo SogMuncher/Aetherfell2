@@ -35,7 +35,6 @@ export interface RealmPack {
   ledger?: Ledger;
   herds?: SimState['herds'];
   laid?: SimState['laid'];
-  /** Every wonder's heart, whichever realm it is in (part of the shared record, as homes are). */
   hearts?: SimState['hearts'];
   entities: Entity[];
   asleep: [number, Entity[]][];
@@ -55,7 +54,7 @@ export interface RealmPack {
 
 /** The active realm as plain data, sharing nothing with the live state (safe to keep while the realm runs on). */
 /** What the land's realm keeps beside its world: handed over, copied and saved with it, whoever runs it. A new such field of the state goes here. */
-export const LAND = ['groups', 'ledger', 'herds', 'laid'] as const;
+export const LAND = ['groups', 'ledger', 'herds', 'laid', 'hearts'] as const;
 type Land = Pick<SimState, (typeof LAND)[number]>;
 
 /** The land's records, for its own realm only (none for any other). */
@@ -81,7 +80,6 @@ export function realmPackOf(state: SimState): RealmPack {
     quests: state.quests,
     nextQuestId: state.nextQuestId,
     homes: state.homes ?? [],
-    ...(state.hearts ? { hearts: state.hearts } : {}),
     ...landOf(state, state.realm),
     entities: [...state.entities.values()],
     asleep: [...state.asleep],
@@ -240,7 +238,6 @@ export function packStashed(state: SimState, realm: RealmId): RealmPack | null {
     quests: state.quests,
     nextQuestId: state.nextQuestId,
     homes: state.homes ?? [],
-    ...(state.hearts ? { hearts: state.hearts } : {}),
     ...landOf(state, realm),
     entities: w.entities,
     asleep: [],

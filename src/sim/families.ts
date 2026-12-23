@@ -1,10 +1,9 @@
 // Families living on: courting, weddings, births, children grown into work, orphans taken in; as often as food, room and company allow
-import type { Content, Entity, Kin, Location, PlaceBook, Rng, RoleDef, SimContext, Vec2 } from '../types';
+import type { Entity, Kin, Location, PlaceBook, Rng, RoleDef, SimContext, Vec2 } from '../types';
 import { addItem } from '../types';
-import { hoursOf, waysBy, dayPart, isFollower, isYoung, thingDef, ticksPerHour } from '../content';
+import { dayPart, isFollower, isYoung, thingDef, ticksPerHour } from '../content';
 import { BORN, type HouseSpot, bondOf, familyName, givenName, headsIn, houseOf, livedIn, newGiven, newSeat, related, roomOf, seatName, setBond } from './kin';
 import { foodIn, goodsOf, isFood, storesOf } from './stores';
-import { heartsAt, leanPull } from './hearts';
 import { makeRng } from './rng';
 import { dress } from './templates';
 import { fileAway } from './world/placeSleep';
@@ -41,15 +40,6 @@ export function familyLife(ctx: SimContext, id: number, b: PlaceBook, folk: read
   const by = new Map(folk.map((f) => [seatOf(f), f]));
   const r = makeRng({ rng: (state.seed ^ Math.imul(id + 1, 0x51ed270b) ^ state.tick) | 0 });
   const plenty = Math.min(1, foodIn(content, goodsOf(state, content, id, true)) / Math.max(1, folk.length * G.eat * G.larder));
-  // Hearts and countries hurry the years along, or hold them back: a child is that much older, the old that much nearer.
-  const brood = leanPull(state, content, loc.pos.x, loc.pos.y, (d) => d.brood);
-  const hurry = Math.round((leanPull(state, content, loc.pos.x, loc.pos.y, (d) => d.age) - 1) * days * perDay);
-  if (hurry) for (const f of folk) {
-    const k = kin[seatOf(f)];
-    if (k?.until !== undefined) k.until -= hurry;
-    if (k?.born !== undefined) k.born -= hurry;
-    if (f.npc?.born !== undefined) f.npc.born -= hurry;
-  }
   for (const f of folk) {
     if (!isYoung(f)) continue;
     if (state.tick - (f.npc?.born ?? 0) >= F.grown * perDay) growUp(ctx, loc, b, f, folk, plenty, r.next());
@@ -76,7 +66,7 @@ export function familyLife(ctx: SimContext, id: number, b: PlaceBook, folk: read
       continue;
     }
     if (hungry(e) >= F.fed || hungry(o) >= F.fed || headsIn(b, houseOf(b, Number(s))) + 1 > roomOf(e.npc, F.space)) continue;
-    if (!r.chance(Math.min(1, F.child * brood * plenty ** 2 * days))) continue;
+    if (!r.chance(Math.min(1, F.child * plenty ** 2 * days))) continue;
     k.due = state.tick + Math.round(F.carry * perDay);
     say(ctx, e, 'family.due', o);
   }
@@ -154,10 +144,8 @@ function birth(ctx: SimContext, loc: Location, b: PlaceBook, e: Entity, o: Entit
   const seat = newSeat(b);
   const child: Kin = { given: newGiven(ctx.content, loc, roll), family: familyName(e.npc.name), home: houseOf(b, seatOf(e)), of: [seatOf(e), seatOf(o)], born: ctx.state.tick };
   (b.kin ??= {})[seat] = child;
-  const under = heartOver(ctx, loc);
-  if (under) child.under = under;
   addFolk(ctx, loc, seat, `${child.given} ${child.family}`, child, 'child', near, near.npc?.haunts ?? {}, e.npc);
-  note(ctx, loc.id, under ? 'bornUnder' : 'born', both(e.npc.name, o.npc.name));
+  note(ctx, loc.id, 'born', both(e.npc.name, o.npc.name));
   say(ctx, near, 'family.born', near === e ? o : e);
 }
 
@@ -174,49 +162,12 @@ function addFolk(ctx: SimContext, loc: Location, seat: number, name: string, k: 
     npc: { name, role, home, haunts: { ...haunts, home: { ...home } }, ...(house.door ? { door: house.door } : {}), locationId: loc.id, questId: null, stock: [], seat, ...(near.npc?.realm ? { realm: near.npc.realm } : {}), ...(role === 'child' && k.born !== undefined ? { born: k.born } : {}) },
   });
   for (const t of content.roles[role]?.tools ?? []) if (e.actor) addItem(e.actor.inventory, t, 1);
-  bornGift(content, e, k);
   if (away) {
     state.entities.delete(e.id);
     e.sleptAt = state.tick;
     fileAway(state, e, content.rules.life.area);
   }
   return e;
-}
-
-/** The heart whose land a place lies deepest in, of those that leave something in whoever is born there. */
-function heartOver(ctx: SimContext, loc: Location): string | undefined {
-  let [best, most] = [undefined as string | undefined, 0.3];
-  heartsAt(ctx.state, ctx.content, loc.pos.x, loc.pos.y, (def, hold, h) => {
-    if (def.born && hold > most) [best, most] = [h.thing, hold];
-  });
-  return best;
-}
-
-/** What being born in a heart's land left in them, whenever they are met. */
-export function bornGift(c: Content, e: Entity, k: Pick<Kin, 'under'> | undefined): void {
-  const stats = k?.under ? thingDef(c, k.under).heart?.born?.stats : undefined;
-  const mine = e.actor?.sheet.stats;
-  if (stats && mine) for (const s of Object.keys(stats) as (keyof typeof stats)[]) mine[s] += stats[s] ?? 0;
-}
-
-/** A place loses a heart, or has it back: those born under it turn on whoever carried it off, and let it go once it is home. */
-export function heartKin(ctx: SimContext, place: number, thing: string, by: string, back: boolean): void {
-  const { state } = ctx;
-  const kin = state.ledger?.books[place]?.kin;
-  if (!kin || !Object.values(kin).some((k) => k.under === thing)) return;
-  const who = Object.values(state.players).filter((id) => back || state.entities.get(id)?.player?.name === by);
-  let said = false;
-  for (const f of [...state.entities.values(), ...[...state.asleep.values()].flat()]) {
-    if (!f.ai || f.dead || f.npc?.locationId !== place || kin[seatOf(f)]?.under !== thing) continue;
-    for (const id of who) {
-      if (!back) (f.ai.feels ??= {})[id] = -1;
-      else if (f.ai.feels && (f.ai.feels[id] ?? 0) < 0) delete f.ai.feels[id];
-    }
-    if (who.length && !said && !asleep(ctx, f)) {
-      say(ctx, f, back ? 'family.whole' : 'family.robbed');
-      said = true;
-    }
-  }
 }
 
 /** The trade someone can teach: their own, or an elder's old one. */
@@ -249,7 +200,7 @@ function passAway(ctx: SimContext, b: PlaceBook, f: Entity): void {
   const { state, content } = ctx;
   if (!f.npc) return;
   if (!asleep(ctx, f)) {
-    if (dayPart(content.rules.day, hoursOf(waysBy(content, state, f), state.weather)) !== 'night' || Math.hypot(f.pos.x - f.npc.home.x, f.pos.y - f.npc.home.y) > 4) {
+    if (dayPart(content.rules.day, state.weather) !== 'night' || Math.hypot(f.pos.x - f.npc.home.x, f.pos.y - f.npc.home.y) > 4) {
       if (b.kin && f.npc.seat !== undefined) (b.kin[f.npc.seat] ??= {}).until = state.tick;
       return;
     }

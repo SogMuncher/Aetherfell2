@@ -135,18 +135,15 @@ if (v) {
     const bars = countItem(sst.stored, 'ironBar');
     sim.state.weather.time = 0.5;
     let fetched = false;
-    // (The least it held: the smith works meanwhile, and new bars may come in the same day.)
-    let least = bars;
     // Long enough for the 1-in-20 chore roll to come up whatever the dice did before (other ways win most thinks).
     for (let i = 0; i < 20 * 1200 && countItem(smith.npc.stock, 'ironBar') === 0; i++) {
       sim.state.weather.time = 0.5;
       if (!smith.ai.chore) smith.ai.think = Math.min(smith.ai.think, 10);
       busy(smith);
       run(sim, 1);
-      least = Math.min(least, countItem(sst.stored, 'ironBar'));
       fetched ||= smith.ai.chore?.job === 'fetch' && smith.ai.chore.item === 'ironBar' && smith.actor.weapon === 'ironBar';
     }
-    check('a smith out of bars carries them from the store to the rack', fetched && countItem(smith.npc.stock, 'ironBar') > 0 && least < bars, `carried ${fetched}, rack ${countItem(smith.npc.stock, 'ironBar')}, store ${countItem(sst.stored, 'ironBar')}/${bars}`);
+    check('a smith out of bars carries them from the store to the rack', fetched && countItem(smith.npc.stock, 'ironBar') > 0 && countItem(sst.stored, 'ironBar') < bars, `carried ${fetched}, rack ${countItem(smith.npc.stock, 'ironBar')}, store ${countItem(sst.stored, 'ironBar')}/${bars}`);
     smith.pos = { x: anvil.pos.x + 0.6, y: anvil.pos.y };
     smith.z = anvil.z;
     smith.actor.working = undefined;
@@ -184,8 +181,6 @@ if (v) {
     me.z = seller.z;
     // One who puts chores first (likes are rolled per person, and one who'd rather stand about may never get to it).
     if (seller.ai?.likes) seller.ai.likes['chores'] = 9;
-    // (none there yet: what the others eat of it would hide what is carried in)
-    sst2.stored = sst2.stored.filter((g) => g.id !== 'bread');
     addItem(bagOf(me), 'bread', 6);
     barter(ctx, seller, me, [{ id: 'bread', count: 6 }], []);
     const inBag = countItem(bagOf(seller), 'bread');

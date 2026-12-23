@@ -94,7 +94,7 @@ export { cropRipe, floodAt, growthDry, harvest, lieAt, seasonName, seasonOf, sea
 export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';
 export { hauntNow } from './routine';
-export { hoursOf, rackOf, stockOf, waysBy, waysOf, worthIn, yieldsOf } from './folkways';
+export { fromAfar, paysIn, rackOf, waysBy, waysOf, worthIn, yieldsOf } from './folkways';
 export { grownBy, isYoung, errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, wantOf } from './needs';
 
 export { composeSpell, spellFor, spellKey } from './spellcraft';

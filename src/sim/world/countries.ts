@@ -1,12 +1,12 @@
-// Which country a spot lies in and how far inside it: pure of the seed, read by the climate, the land's shape, its biomes and every lean.
+// Which country a spot lies in and how far inside it: pure of the seed, read by the climate, the land's shape, its biomes and its folk.
 import type { CountryId } from '../../types';
 import { CONTENT } from '../../content';
 import { fbm, hash2 } from './noise';
 
 /**
  * The world is cut round the middles of a jittered grid of cells, by whichever is nearest once the spot itself has been
- * pushed about by slow noise (so borders wander). The cell round the start is always plain land, and each of the four
- * straight out from it is a different country, so whichever way a party walks it comes to one. How far inside (0 at the
+ * pushed about by slow noise (so borders wander). The cell round the start is always plain land, and the four
+ * straight out from it take the countries in turn, so whichever way a party walks it comes to one. How far inside (0 at the
  * border .. 1) is worked out at the corners of 64 m squares and drawn between them.
  */
 const NODE = 64;

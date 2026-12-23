@@ -1,5 +1,5 @@
-// How the people of a place live: what its far country (content/countries.ts) lays over their trade's own goods, work, hours and prices
-import type { Content, CountryFolk, Entity, ItemId, ItemStack, Location, SimState, YearClock } from '../types';
+// How the people of a place live: what its far country (content/countries.ts) lays over their trade's own goods, work and prices
+import type { Content, CountryFolk, Entity, ItemId, ItemStack, Location, SimState } from '../types';
 import { unbound, ungraded } from '../types';
 import { itemDef } from './itemDefs';
 
@@ -13,23 +13,17 @@ export function waysBy(c: Content, st: Pick<SimState, 'locations'>, e: Entity): 
   return e.npc && !e.npc.realm ? waysOf(c, st.locations[e.npc.locationId]) : undefined;
 }
 
-/** The hour as people of these ways keep it: where they sleep through the day, noon is their midnight. */
-export function hoursOf(ways: CountryFolk | undefined, w: YearClock): YearClock {
-  return ways?.hours ? { day: w.day, time: (w.time + ways.hours) % 1 } : w;
-}
-
 /** What a seller of this trade keeps on the rack here: the trade's own, and the country's goods. */
-export function stockOf(c: Content, role: string | undefined, ways: CountryFolk | undefined): readonly ItemStack[] {
+export function rackOf(c: Content, role: string | undefined, ways: CountryFolk | undefined): readonly ItemStack[] {
   const own = c.roles[role ?? '']?.stock ?? [];
-  const extra = ways && [...(own.length ? (ways.wares['any'] ?? []) : []), ...(ways.wares[role ?? ''] ?? [])];
-  return extra?.length ? [...own, ...extra] : own;
+  const extra = ways?.wares[role ?? ''];
+  return extra ? [...own, ...extra] : own;
 }
 
-/** What this one seller keeps on the rack: their trade's goods here, and those of their own country if they came from another. */
-export function rackOf(c: Content, npc: { role: string; country?: string } | undefined, ways: CountryFolk | undefined): readonly ItemStack[] {
-  const here = stockOf(c, npc?.role, ways);
-  const own = c.countries[npc?.country ?? '']?.folk;
-  return own && own !== ways && here.length ? [...here, ...(own.wares['any'] ?? []), ...(own.wares[npc?.role ?? ''] ?? [])] : here;
+/** Whether a thing is another country's own goods: no store here opens with any, it has to be carried in. */
+export function fromAfar(c: Content, ways: CountryFolk | undefined, id: ItemId): boolean {
+  const sold = (w: CountryFolk): boolean => Object.values(w.wares).some((l) => l.some((s) => s.id === id));
+  return !(ways && sold(ways)) && Object.values(c.countries).some((k) => sold(k.folk));
 }
 
 /** What a day's work of this trade brings in here. */
@@ -47,3 +41,6 @@ export function worthIn(c: Content, ways: CountryFolk | undefined, id: ItemId): 
   for (const t of def?.tags ?? []) if (ways.worth[t] !== undefined) return ways.worth[t];
   return ways.worth[def?.category ?? ''] ?? 1;
 }
+
+/** How much better a thing sells among one people than where it was loaded. */
+export const paysIn = (c: Content, from: CountryFolk | undefined, to: CountryFolk | undefined, id: ItemId): number => (from === to ? 1 : worthIn(c, to, id) / worthIn(c, from, id));

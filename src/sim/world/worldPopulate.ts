@@ -1,14 +1,12 @@
-import { countriesRound } from './countries';
 import { addItem, packKey, type Entity, type Location, type NpcData, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
-import { rackOf, waysOf, cropRipe, fillText, hash3, thingDef } from '../../content';
+import { cropRipe, fillText, hash3, rackOf, thingDef, waysOf } from '../../content';
 import { heartless } from '../hearts';
 import { massReady } from './siteMass';
 import { tileCode } from '../../content/tiles';
 import { portOfSite } from './crossings';
 import { hauntSpot } from './haunts';
 import { featureRoll, villageIn } from './siteKinds';
-import { bornGift } from '../families';
 import { BORN, foundFamilies, houseOf, seatName } from '../kin';
 import { bookAt, bookHere } from '../homes';
 
@@ -379,15 +377,6 @@ export function refill(ctx: SimContext, loc: Location, site: SiteLayout, here: (
   if (!loc.dropped.length) delete loc.dropped;
 }
 
-/** The country someone was born in: the place's own, or for a few of its sellers another not too far off (the same ones every time). */
-function bornIn(ctx: SimContext, loc: Location, role: string, idx: number): string | undefined {
-  const { state, content } = ctx;
-  const K = content.world.countries;
-  if (content.realms[state.realm]?.ground !== 'surface' || !content.roles[role]?.stock?.length || hash3(loc.id, idx, K.salt, state.seed) >= K.foreign) return loc.country;
-  const from = countriesRound(state.seed, loc.pos.x, loc.pos.y, 1).filter((k) => k.id !== loc.country);
-  return from[Math.floor(hash3(loc.id, idx, K.salt + 1, state.seed) * from.length)]?.id ?? loc.country;
-}
-
 /** Someone who lives in house `h` and works as `role`: their routine spots, rack, quest and body. */
 function settle(ctx: SimContext, loc: Location, site: SiteLayout, st: Seat, idx: number): void {
   const { role, h, split } = st;
@@ -403,11 +392,8 @@ function settle(ctx: SimContext, loc: Location, site: SiteLayout, st: Seat, idx:
     const spot = hauntSpot(ctx, site, w, home, portOfSite(ctx.state.seed, site)?.spans);
     if (spot) haunts[w] = spot;
   }
-  // Now and then someone of a selling trade came here from another country, and keeps its goods beside their own.
-  const born0 = bornIn(ctx, loc, role, idx);
-  const stock = rackOf(ctx.content, { role, ...(born0 ? { country: born0 } : {}) }, waysOf(ctx.content, loc)).map((st) => ({ ...st }));
+  const stock = rackOf(ctx.content, role, waysOf(ctx.content, loc)).map((s) => ({ ...s }));
   // They start the day at home and walk out to wherever their routine sends them.
-  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, ...(born0 ? { country: born0 } : {}), ...(ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? {} : { realm: ctx.state.realm }), questId: null, stock, seat: idx, ...(born === undefined ? {} : { born }) } });
+  const v = place(ctx, job?.body ?? 'villager', home.x, home.y, { site: loc.id, npc: { name, role, home, haunts, door, locationId: loc.id, ...(loc.country ? { country: loc.country } : {}), ...(ctx.content.realms[ctx.state.realm]?.ground === 'surface' ? {} : { realm: ctx.state.realm }), questId: null, stock, seat: idx, ...(born === undefined ? {} : { born }) } });
   for (const t of job?.tools ?? []) if (v.actor) addItem(v.actor.inventory, t, 1);
-  bornGift(ctx.content, v, b?.kin?.[idx]);
 }

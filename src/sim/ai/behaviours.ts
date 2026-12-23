@@ -18,7 +18,7 @@ import { tend } from './tending';
 import { chores } from './chores';
 import { bearLight } from './lightBearing';
 import { sleep, sleepOn } from './sleeping';
-import { silentAt, spellCost } from '../hearts';
+import { silentAt } from '../hearts';
 import { freeSteed, keeperOf } from '../steeds';
 
 /**
@@ -86,7 +86,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     for (const sp of sheet.spells) {
       if (foe.d < sp.range[0] || foe.d > sp.range[1] || !sp.runes.every((r) => sheet.runes.includes(r))) continue;
       const def = spellFor(s.ctx.content, spellKey(sp.runes));
-      if (!def || sheet.mana < spellCost(s.ctx, s.me, def) || !rng.chance(sp.chance)) continue;
+      if (!def || sheet.mana < def.cost || !rng.chance(sp.chance)) continue;
       // Prepare it and press cast, as a player does.
       sheet.prepared = [...sp.runes];
       a.wantCast = true;

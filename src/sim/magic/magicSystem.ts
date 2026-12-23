@@ -2,7 +2,7 @@ import type { Entity, SimContext, SimSystem } from '../../types';
 import { isDisabled, spellFor, spellKey, thingDef } from '../../content';
 import { cast } from './magicCast';
 import { stepFlight } from './magicFlight';
-import { silentAt, spellCost } from '../hearts';
+import { silentAt } from '../hearts';
 
 /**
  * Casting, the same for everyone with a sheet. The prepared spell is composed from runes (content/spellcraft.ts).
@@ -31,10 +31,9 @@ export const magicSystem: SimSystem = (ctx: SimContext) => {
       if (!def) delete s.channel;
       else if (++s.channel.t >= def.channel) {
         delete s.channel;
-        const cost = spellCost(ctx, e, def);
-        if (s.mana < cost || silentAt(ctx.state, content, e.pos.x, e.pos.y)) ctx.emit({ type: 'fizzle', entity: e.id });
+        if (s.mana < def.cost || silentAt(ctx.state, content, e.pos.x, e.pos.y)) ctx.emit({ type: 'fizzle', entity: e.id });
         else {
-          s.mana -= cost;
+          s.mana -= def.cost;
           cast(ctx, e, def, e.player ? e.player.input.pitch * 0.9 : aimPitch(ctx, e), 1 + (s.skills.evocation.level - 1) * 0.08);
         }
       }
@@ -49,7 +48,7 @@ export const magicSystem: SimSystem = (ctx: SimContext) => {
     const def = spellFor(content, spellKey(s.prepared));
     if (!def) {
       if (e.player) ctx.emit({ type: 'notice', player: e.id, text: 'No spell prepared. Hold B to raise your runebook and draw one.' });
-    } else if (s.mana < spellCost(ctx, e, def)) ctx.emit({ type: 'fizzle', entity: e.id });
+    } else if (s.mana < def.cost) ctx.emit({ type: 'fizzle', entity: e.id });
     else {
       s.channel = { spell: def.id, t: 0 };
       s.skills.evocation.xp += 2;

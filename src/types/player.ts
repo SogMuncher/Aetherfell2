@@ -60,7 +60,7 @@ export interface Sheet {
 export interface DialogueOption {
   label: string;
   /** What the option does — resolved by the social system. */
-  action: 'tendOther' | 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'wait' | 'come' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'payFor' | 'pointOut' | 'accept' | 'decline' | 'join' | 'score' | 'cover' | 'passage' | 'heart';
+  action: 'tendOther' | 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'chat' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'wait' | 'come' | 'letThrough' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'payFine' | 'payFor' | 'pointOut' | 'accept' | 'decline' | 'join' | 'score' | 'cover' | 'passage';
   /** Which place (a landmark key) or person (an entity id) a 'place'/'person'/'opinion' topic asks about. */
   arg?: string;
 }
@@ -85,6 +85,9 @@ export interface TradeView {
 }
 
 export interface PlayerData {
+  /** The far country they stand in (content/countries.ts; none on plain land), and those they have been to. */
+  land?: string;
+  lands?: string[];
   peerId: string;
   name: string;
   input: InputSnapshot;
@@ -128,9 +131,6 @@ export interface PlayerData {
   fell?: { realm: string; x: number; y: number };
   /** Hands told to wait, and where (the compass marks them). */
   waiting?: { id: number; name: string; realm: string; x: number; y: number }[];
-  /** The far country they stand in (content/countries.ts; none on plain land), and those they have been to. */
-  land?: string;
-  lands?: string[];
   /** Guilds joined (content/guilds.ts) and the points earned in each: rank comes from them. */
   guilds?: Record<string, number>;
   /** People they have a score with, by entity id (types/scores.ts): the journal's page of them. */

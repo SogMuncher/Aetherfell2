@@ -1,7 +1,7 @@
 // What the hearts of the wonders change in the view: which wonders stand withered, where the snow gives way or creeps in, and the lights carried off from their towers.
 import type { SimState } from '../types';
 import { CONTENT, thingDef } from '../content';
-import { heartDef, landReach, realmShare } from '../sim/hearts';
+import { heartDef, landReach } from '../sim/hearts';
 import { FAR_LIGHT } from './lighting';
 import { cellKey } from './gpu/gpuFarForms';
 import { HEARTS_DRAWN } from './gpu/gpuYear';
@@ -35,11 +35,11 @@ export function heartViews(): (state: SimState, x: number, y: number) => HeartVi
     for (const h of near) {
       const def = heartDef(CONTENT, h);
       if (def?.warm && n < HEARTS_DRAWN) {
-        v.land.set([h.x, h.y, landReach(CONTENT, def, h), def.warm * realmShare(state, CONTENT, h)], n++ * 4);
+        v.land.set([h.x, h.y, landReach(CONTENT, def, h), def.warm], n++ * 4);
         v.coldest = Math.min(v.coldest, def.warm);
       }
       const l = thingDef(CONTENT, h.thing).light;
-      if (h.away && !h.realm && l && v.count < HEARTS_DRAWN) v.glows.set([h.x, h.y, h.z + (l.at ?? 1), l.radius, ...[l.r, l.g, l.b].map((c) => c * 2 * (1 + (h.chorus ?? 0) * 0.5))], v.count++ * FAR_LIGHT.stride);
+      if (h.away && l && v.count < HEARTS_DRAWN) v.glows.set([h.x, h.y, h.z + (l.at ?? 1), l.radius, ...[l.r, l.g, l.b].map((c) => c * 2 * (1 + (h.chorus ?? 0) * 0.5))], v.count++ * FAR_LIGHT.stride);
     }
     return v;
   };

@@ -4,7 +4,6 @@ import { CONTENT, heldLight, isCreature, thingDef } from '../src/content';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import { sense } from '../src/sim/ai/senses';
-import { countryAt } from '../src/sim/world/countries';
 import { attempt } from '../src/sim/ai/behaviours';
 import { heardReach } from '../src/sim/ecology/startle';
 import { pressTrails, printNear } from '../src/sim/trails';
@@ -27,9 +26,8 @@ const [X, Y] = ((): [number, number] => {
   let best: [number, number] = [18000, 18000];
   let low = Infinity;
   for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) {
-    const x = 12000 + i * 230;
-    const y = 12000 + j * 230;
-    if (countryAt(4242, x, y) || sim.terrain.sample(x, y, 64).heat < 0.45) continue; // plain mild land, where nothing leans
+    const x = 18000 + i * 60;
+    const y = 18000 + j * 60;
     let lo = Infinity;
     let hi = -Infinity;
     for (let b = -12; b <= 12; b += 3) for (let a = -12; a <= 44; a += 4) {

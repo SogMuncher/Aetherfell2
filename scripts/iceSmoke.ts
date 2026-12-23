@@ -4,7 +4,6 @@ import { CONTENT, YEAR, iceBears } from '../src/content';
 import { seasonWarmth } from '../src/content/yearClock';
 import { lakesIn } from '../src/sim/world/water';
 import { type RiverPiece, riverPieces } from '../src/sim/world/rivers';
-import { countryAt } from '../src/sim/world/countries';
 import { landWarmth } from '../src/sim/world/climate';
 import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
@@ -27,10 +26,8 @@ const cur = { x: 0, y: 0, rush: 0, drop: 0 };
 go(0.875);
 const wet: Spot[] = [];
 const seed = sim.state.seed;
-const cold = (x: number, y: number): boolean => !countryAt(seed, x, y) && landWarmth(seed, x, y) + seasonWarmth(w) < 0.17;
-// (on plain land: in the White Reach some of it never thaws)
-const chilly = lakesIn(T.terrain, -15000, -15000, 15000, 15000).filter((l) => cold(l.x, l.y)).sort((a, b) => landWarmth(seed, b.x, b.y) - landWarmth(seed, a.x, a.y));
-const lakes = chilly.slice(0, 5);
+const cold = (x: number, y: number): boolean => landWarmth(seed, x, y) + seasonWarmth(w) < 0.17;
+const lakes = lakesIn(T.terrain, -15000, -15000, 15000, 15000).filter((l) => cold(l.x, l.y)).sort((a, b) => landWarmth(seed, b.x, b.y) - landWarmth(seed, a.x, a.y)).slice(0, 5);
 /** Every water tile of the chunks round (x, y). */
 const take = (x: number, y: number, r: number): void => {
   for (let cy = Math.floor((y - r) / CHUNK_SIZE); cy <= Math.floor((y + r) / CHUNK_SIZE); cy++) for (let cx = Math.floor((x - r) / CHUNK_SIZE); cx <= Math.floor((x + r) / CHUNK_SIZE); cx++) {
@@ -41,15 +38,8 @@ const take = (x: number, y: number, r: number): void => {
 for (const l of lakes) take(l.x, l.y, 24);
 // Streams that drop as they go, in the same cold land.
 const runs = new Set<RiverPiece>();
-for (const l of chilly.slice(0, 12)) for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) for (const p of riverPieces(T.terrain, () => false, l.x + i * 200, l.y + j * 200, 150, [])) runs.add(p);
-go(0.4);
-/** Whether a stream races at the middle of a stretch (away from the high peaks, whose streams never thaw). */
-const races = (p: RiverPiece): boolean => p.la > 2 && p.la < 40 && !countryAt(seed, p.ax, p.ay) && waterCurrent(T, CONTENT.rules.current, (p.ax + p.bx) / 2, (p.ay + p.by) / 2, cur) && Math.hypot(cur.x, cur.y) > CONTENT.rules.current.speed * 0.8;
-const quick: RiverPiece[] = [];
-for (const p of runs) if (quick.length < 6 && races(p)) quick.push(p);
-go(0.875);
-quick.forEach((p) => take((p.ax + p.bx) / 2, (p.ay + p.by) / 2, 6));
-for (let i = wet.length; i-- > 0; ) if (countryAt(seed, wet[i]!.x, wet[i]!.y)) wet.splice(i, 1);
+for (const l of lakes) for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) for (const p of riverPieces(T.terrain, () => false, l.x + i * 200, l.y + j * 200, 150, [])) runs.add(p);
+[...runs].filter((p) => (p.la - p.lb) / Math.hypot(p.bx - p.ax, p.by - p.ay) > 0.008 && p.la > 2).slice(0, 4).forEach((p) => take((p.ax + p.bx) / 2, (p.ay + p.by) / 2, 6));
 function TILE_WET(x: number, y: number): boolean {
   return T.cell(x, y).kind === Tile.Water;
 }
@@ -73,7 +63,7 @@ check('running water stays open', fast.length > 5 && mean(fast) < 5, `${fast.len
 const dirty = wet.filter((s) => T.cell(s.x, s.y).bared > 0).length;
 go(0.4);
 check('in summer all of it is open water, and nothing was kept of the ice', wet.every((s) => T.ice(s.x, s.y) === 0 && T.kind(s.x, s.y) === Tile.Water) && dirty === 0);
-const flowing = fast.sort((a, b) => landWarmth(seed, b.x, b.y) - landWarmth(seed, a.x, a.y))[0];
+const flowing = fast[0];
 if (flowing) {
   const paceAt = (p: number): number => (go(p), waterCurrent(T, CONTENT.rules.current, flowing.x + 0.5, flowing.y + 0.5, cur), Math.hypot(cur.x, cur.y));
   const [spring, summer] = [paceAt(0.09), paceAt(0.4)];

@@ -218,7 +218,7 @@ function organic(c: SiteLayout, who: string): void {
       let steps = 0;
       // Another megacity of the same world, not yet worked out.
       let other: { rx: number; ry: number } | null = null;
-      for (let r = 2; r < 80 && !other; r++) for (let i = -r; i <= r && !other; i++) for (const [rx, ry] of [[c.rx + i, c.ry - r], [c.rx + i, c.ry + r]] as const) if (!other && siteSpot(sim.state.seed, rx, ry, probe)?.kind === 'megacity' && !siteStep(sim.state.seed, rx, ry, probe)) other = { rx, ry };
+      for (let r = 2; r < 80 && !other; r++) for (let i = -r; i <= r && !other; i++) for (const [rx, ry] of [[c.rx + i, c.ry - r], [c.rx + i, c.ry + r]] as const) if (!other && siteSpot(sim.state.seed, rx, ry, probe)?.kind === 'megacity') other = { rx, ry };
       for (;;) {
         if (!other) break;
         const t0 = performance.now();

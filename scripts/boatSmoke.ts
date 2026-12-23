@@ -148,7 +148,7 @@ for (const kind of ['rowboat', 'smack', 'longship', 'seaCog']) {
     return top;
   };
   const [sail, furled, row, cog] = [gust('smack', [-4, 0], 0.5, 1), gust('smack', [-4, 0], 0.5, 0), gust('rowboat', [-9, 0], -0.45, 0), gust('seaCog', [-20, 0], 0, 0)];
-  check('the air rune fills her sail in a dead calm, and shoves a small boat off; a cog hardly stirs', sail > 0.6 && sail > furled * 2 && row > 0.1 && cog < 0.1, [sail, furled, row, cog].map((v) => v.toFixed(2)).join(' '));
+  check('the air rune fills her sail in a dead calm, and shoves a small boat off; a cog hardly stirs', sail > 0.6 && sail > furled * 2 && row > 0.25 && cog < 0.1, [sail, furled, row, cog].map((v) => v.toFixed(2)).join(' '));
 }
 
 // Holes, buckets, planks.

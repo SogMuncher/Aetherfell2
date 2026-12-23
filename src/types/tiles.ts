@@ -1,7 +1,6 @@
 export type { SurfaceLayer, SurfaceDef, BiomeWhen, BiomeDef, BiomeWeights, LandLayer, LandMask, CountryId, CountriesDef, WayGradeDef, DeckLook, ShoreRule, WaterGenDef, WorldGenDef } from './worldgen';
 import type { ShownState } from './matter';
 import type { YieldDef } from './defs/recipes';
-import type { Effect } from './effects';
 /**
  * A tile kind is a small number (its `code` in content/tiles.ts) so chunks stay compact typed arrays.
  * Codes are stored in saves: never reuse one. New tiles need only a content entry.
@@ -102,26 +101,16 @@ export interface TileInfo {
   readonly later?: TileLater<TileKind>;
   /** 0..1: how hot it is to stand on (1 sets whoever stands there alight, as a burning floor does). */
   readonly hot?: number;
-  /** What creeps over it where a heart makes the land grow (rules.hearts.creep), and how readily; `dark`: what it is instead where no sun comes. */
-  readonly wild?: { into: TileKind; chance: number; dark?: TileKind };
+  /** What creeps over it where a heart makes the land grow (rules.hearts.creep), and how readily. */
+  readonly wild?: { into: TileKind; chance: number };
   /** What breaking it drops, over its material's yield. */
   readonly yield?: YieldDef;
   /** A crop: burnt in a place, its folk sow it back as this. */
   readonly sown?: TileKind;
-  /** Broken or trodden on, it goes off: these effects on everything near, and it is `breaksInto`. */
-  readonly bursts?: TileBurst;
-  /** Water is drawn here (a well): whoever is by it drinks and fills what they carry. */
-  readonly spring?: boolean;
   /** Made by hands (fields, walls, doors, floors): in a lived place it is that place's, so breaking or burning it there is a deed (sim/whose.ts). */
   readonly made?: boolean;
   /** 0..1: how much glowing moss and fungus grows on it, floor and wall (content/glowMoss.ts); the rings of light from steps run through it. */
   readonly moss?: number;
-}
-
-/** What a tile looses round it as it gives way. */
-export interface TileBurst {
-  readonly radius: number;
-  readonly effects: readonly Effect[];
 }
 
 /** "Becomes X after N minutes" (content/tiles.ts names the tile by id; the table holds its code). */

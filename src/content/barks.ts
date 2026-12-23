@@ -1,6 +1,6 @@
 // Bark lines of townsfolk (and the folk hired into the party), by moment (see BarkSet in types/defs/speech.ts)
-import { FAR_TALK } from './barksFar';
 import type { BarkSet } from '../types';
+import { FAR_TALK } from './barksFar';
 import { FOE_BARKS } from './barksFoes';
 import { FOLK_TALK } from './barksTalk';
 import { CHILD_TALK, FAMILY_TALK } from './barksFamily';

@@ -1,5 +1,4 @@
 // SNOW: where the air is cold the clouds let fall snow, which settles on open ground and roofs (not under them), slows feet and is the ground underfoot once deep, melts into wet by a fire's heat or in warm air.
-import { countryOf } from '../src/sim/world/countries';
 import { check, failures, run, world } from './smokeKit';
 import { CONTENT, airChill, rainAt, snowShare } from '../src/content';
 import { groundTile } from '../src/content/matterStates';
@@ -26,7 +25,6 @@ for (let j = 0; j < 24 && (!cold || !hot); j++)
     const x = i * 6000 + 500;
     const y = j * 6000 + 500;
     if (T.ground(x, y) <= T.waterLevel(x, y) + 0.5) continue;
-    if (countryOf(sim.state.seed, x, y)) continue;
     const c = airChill(T.heat(x, y), 0);
     if (!cold && c > 0.14) cold = { x, y };
     if (!hot && c < -0.15) hot = { x, y };

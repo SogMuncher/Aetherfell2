@@ -6,7 +6,7 @@ import { settleFilms } from './films';
 import { usePortal, walkWays } from './portal';
 import { openWater, splash } from '../splash';
 import { lieDown } from '../rest';
-import { leanPull } from '../hearts';
+import { heartPull } from '../hearts';
 
 const HEAT: readonly Effect[] = [{ type: 'heat', amount: 1 }];
 
@@ -58,8 +58,8 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
     }
     const oil = matter.get('oil', x, y, z);
     const wet = matter.wetness(x, y, z);
-    const spot = matter.place(x, y, z);
-    const fury = leanPull(state, content, spot.x, spot.y, (d) => d.blaze);
+    const spot = state.hearts?.length ? matter.place(x, y, z) : null;
+    const fury = spot ? heartPull(state, content, spot.x, spot.y, (d) => d.blaze) : 1;
     if (wet > 170 && fury < content.rules.hearts.fierce && rng.chance(0.08) && oil === 0) {
       matter.set('fire', x, y, z, 0);
       ctx.emit({ type: 'doused', x, y, z });

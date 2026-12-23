@@ -1,5 +1,4 @@
 // SPLASHES AND CURRENTS: falling, wading and swinging into water stir it by the body's or weapon's own data; running water carries what is in it downstream; a 3D floor over it keeps both off.
-import { countryAt } from '../src/sim/world/countries';
 import { Simulation, createState } from '../src/sim';
 import { tileCode } from '../src/content/tiles';
 import { emptyInput, shapeByte } from '../src/types';
@@ -26,13 +25,12 @@ function findRiver(seed: number): { x: number; y: number; level: number } | null
   for (let y = -2400; y < 2400; y += 7) {
     for (let x = -2400; x < 2400; x += 7) {
       const s = land.waterSpotAt(x, y);
-      if (!s || !s.flows || s.edge > -s.span * 0.5 || s.level < 5 || s.span < 4 || countryAt(seed, x, y)) continue;
+      if (!s || !s.flows || s.edge > -s.span * 0.5 || s.level < 5 || s.span < 4) continue;
       const cx = Math.floor(x) + 0.5;
       const cy = Math.floor(y) + 0.5;
       const c = land.waterSpotAt(cx, cy);
       const deep = c && c.edge < -2 ? c.level - land.ground(cx, cy) : 0;
-      // (a gentle stretch: on a steep one the surface is not level under a body)
-      if (c && deep > most && Math.abs((land.waterSpotAt(cx + 3, cy)?.level ?? 99) - c.level) + Math.abs((land.waterSpotAt(cx, cy + 3)?.level ?? 99) - c.level) < 0.04) (most = deep), (best = { x: cx, y: cy, level: c.level });
+      if (c && deep > most) (most = deep), (best = { x: cx, y: cy, level: c.level });
     }
   }
   return best;
@@ -80,11 +78,6 @@ else {
     const to = dragLook(y0, 0, dirAngle(dir), 0.2);
     return [...run(2, (i) => ({ attack: true, ...(i > 0 ? to : { yaw: y0 }) })), ...run(30, () => to)].find((s) => s.vz <= 0 && Math.hypot(s.vx, s.vy) + Math.abs(s.vz) > 3 && Math.hypot(s.x - me.pos.x, s.y - me.pos.y) < 5);
   };
-  // (back out in the stream: the swim may have ended on the bank)
-  me.pos.x = me.prev.x = r.x;
-  me.pos.y = me.prev.y = r.y;
-  me.z = me.prevZ = r.level - 0.6;
-  run(10);
   const chop = swing('overhead');
   const sweep = swing('right');
   check('a chop into the water slaps down into it', !!chop && -chop.vz > Math.hypot(chop.vx, chop.vy), chop ? `down ${(-chop.vz).toFixed(1)} across ${Math.hypot(chop.vx, chop.vy).toFixed(1)}` : 'none');

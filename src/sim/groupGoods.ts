@@ -1,5 +1,6 @@
 // A travelling group's goods: loaded from its home town's stores as it sets off, shared into its people's bags up close, gathered back as it folds, and the folk of the place each one goes to deal with
 import type { Entity, Group, SimContext } from '../types';
+import { fromAfar, paysIn, waysOf } from '../content';
 import { addItem, bagOf, removeItem, countKind, ungraded } from '../types';
 import { homeTown } from './groupMarks';
 import { dice } from './groupChoice';
@@ -19,8 +20,10 @@ export function loadCargo(ctx: SimContext, g: Group): void {
   const home = homeTown(ctx, g);
   const stores = home ? storesOf(state, content, home.id) : [];
   const has = (id: string): number => stores.reduce((n, e) => n + countKind(e.stored ?? [], id), 0);
-  // From real stores: the kinds it holds most of first; from a seed-fresh home: kinds by the dice.
-  const kinds = stores.length ? [...c.goods].sort((a, z) => has(z) - has(a)) : [...c.goods];
+  const [here, there] = [waysOf(content, home), waysOf(content, state.locations.find((l) => l.id === g.target))];
+  const pays = (id: string): number => paysIn(content, here, there, id);
+  // From real stores: the kinds it holds most of first, and those that sell best where it is going; from a seed-fresh home: kinds by the dice.
+  const kinds = stores.length ? [...c.goods].sort((a, z) => has(z) * pays(z) - has(a) * pays(a)) : c.goods.filter((id) => pays(id) >= 1 && !fromAfar(content, here, id));
   for (let i = r.int(c.stacks[1] - c.stacks[0] + 1) + c.stacks[0]; i > 0 && kinds.length; i--) {
     const id = (stores.length ? kinds.shift() : kinds.splice(r.int(kinds.length), 1)[0]) as string;
     const want = c.count[0] + r.int(c.count[1] - c.count[0] + 1);

@@ -1,26 +1,25 @@
-// Headless checks: each far country against plain land, by what it does to a traveller, its folk, its prices, its beasts and its talk; and its border as you cross it.
-import { CONTENT, hoursOf, isDark, waysBy } from '../src/content';
-import { shapeId } from '../src/content/shapes';
-import { tileCode } from '../src/content/tiles';
+// Headless checks: the snowy mountains and the great desert against plain land: the lie of them, what each has and lacks, what the best gear takes, who hauls between them, and their border as you cross it.
+import { CONTENT, paysIn, waysOf } from '../src/content';
 import type { Simulation } from '../src/sim';
-import { spellCost } from '../src/sim/hearts';
-import { lightAt } from '../src/sim/lightAt';
-import { serialize } from '../src/sim/persistence/persistence';
 import { makeQuest, wayTo } from '../src/sim/quests';
+import { landWarmth } from '../src/sim/world/climate';
 import { reply } from '../src/sim/social/answers';
 import { tradeView } from '../src/sim/social/trade';
+import { goodsOf } from '../src/sim/stores';
 import { countriesRound, countryAt, countryOf } from '../src/sim/world/countries';
 import type { SiteLayout } from '../src/sim/world/sites';
-import type { Entity, SimContext, SimEvent } from '../src/types';
-import { addItem, bagOf, shapeByte } from '../src/types';
-import { calmSkies, spawner } from './smokeKit';
+import type { Entity, SimContext } from '../src/types';
+import { addItem, bagOf } from '../src/types';
+import { calmSkies } from './smokeKit';
 import { check, failures, run, visit, world } from './siteKit';
 
 declare const process: { exit(code: number): never };
-const LANDS = ['rime', 'cinder', 'salt', 'gloam'] as const;
+const LANDS = ['mountains', 'desert'] as const;
 type Place = { sim: Simulation; me: Entity; ctx: SimContext; site: SiteLayout; folk: Entity[]; loc: number };
 
 /** A traveller come to the nearest village wholly inside a country (or on plain land), its folk about it. */
+const siteId = (sim: Simulation, s: SiteLayout): number => sim.state.locations.find((l) => l.name === s.name)?.id ?? -1;
+
 function come(land: string | undefined): Place {
   const { sim, me } = world();
   calmSkies(sim);
@@ -34,97 +33,84 @@ function come(land: string | undefined): Place {
   }
   if (!site) throw new Error(`no village in ${land ?? 'plain land'}`);
   visit(sim, me, site);
-  run(sim, 80);
+  // Long enough for its store to be filled.
+  run(sim, CONTENT.rules.places.every);
   me.hp = me.maxHp;
-  const loc = sim.state.locations.find((l) => l.name === site.name)?.id ?? -1;
+  const loc = siteId(sim, site);
   return { sim, me, ctx: (sim as unknown as { ctx: SimContext }).ctx, site, loc, folk: [...sim.state.entities.values()].filter((e) => e.npc?.locationId === loc) };
 }
-/** Stands the traveller on open ground well out of the place, with nothing by. */
-function out(p: Place, off = 120): void {
-  const { sim, me, site } = p;
-  const x = site.cx + off;
-  const y = site.cy;
-  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) sim.tiles.setKind(Math.floor(x) + i, y + j, tileCode('flagstone') as 0);
-  for (const e of [...sim.state.entities.values()]) if (!e.player && Math.hypot(e.pos.x - x, e.pos.y - y) < 60) sim.state.entities.delete(e.id);
-  me.pos.x = me.prev.x = x + 0.5;
-  me.pos.y = me.prev.y = y + 0.5;
-  me.z = me.prevZ = sim.tiles.ground(x, y);
-  me.vel.x = me.vel.y = me.vz = 0;
-}
-const need = (e: Entity, id: string): number => e.actor?.sheet.needs?.[id] ?? 0;
-const setNeed = (e: Entity, id: string, v: number): void => void (e.actor && ((e.actor.sheet.needs ??= {})[id] = v));
 
 const plain = come(undefined);
-const far = Object.fromEntries(LANDS.map((l) => [l, come(l)])) as Record<(typeof LANDS)[number], Place>;
-const all: [string, Place][] = [['plain', plain], ...Object.entries(far)];
+const far = { mountains: come('mountains'), desert: come('desert') };
+const C = CONTENT;
 
-// The lie of them: home is plain, and each way out of it is another country.
+// The lie of them: home is plain, both lie within reach, and each is the land its name says.
 {
-  const seed = plain.sim.state.seed;
+  const { sim } = plain;
+  const seed = sim.state.seed;
   const near = new Set(countriesRound(seed, 0, 0, 1).map((k) => k.id));
-  check('where you start is plain land, with every country within a few days of it', !countryAt(seed, 0, 0) && near.size === LANDS.length, [...near].join(', '));
-}
-
-// The same traveller, the same hour of noon, on each land.
-{
-  for (const [, p] of all) {
-    out(p);
-    p.sim.state.weather.time = 0.5;
-    for (const n of ['hunger', 'cold', 'parch']) setNeed(p.me, n, 0.2);
-    run(p.sim, 1600);
+  check('where you start is plain land, with both countries within a few days of it', !countryAt(seed, 0, 0) && near.size === LANDS.length, [...near].join(', '));
+  const at: Record<string, { n: number; high: number; top: number; warm: number; sea: number; tiles: Record<string, number> }> = {};
+  for (let y = -7000; y <= 7000; y += 110) for (let x = -7000; x <= 7000; x += 110) {
+    const k = countryAt(seed, x, y);
+    if (k && k.share < 1) continue;
+    const a = (at[k?.id ?? 'plain'] ??= { n: 0, high: 0, top: 0, warm: 0, sea: 0, tiles: {} });
+    const h = sim.terrain.ground(x, y);
+    a.n++;
+    if (h <= 0) { a.sea++; continue; }
+    a.high += h;
+    a.top = Math.max(a.top, h);
+    a.warm += landWarmth(seed, x, y);
+    const b = sim.terrain.biomeAt(x, y, h);
+    a.tiles[b] = (a.tiles[b] ?? 0) + 1;
   }
-  const now = (n: string): Record<string, number> => Object.fromEntries(all.map(([l, p]) => [l, +need(p.me, n).toFixed(3)]));
-  const [hunger, chill, parch] = [now('hunger'), now('cold'), now('parch')];
-  const show = (r: Record<string, number>): string => Object.entries(r).map(([k, v]) => `${k} ${v}`).join(', ');
-  check('the White Reach makes you hungry faster than anywhere, and cold', (hunger['rime'] ?? 0) - 0.2 > 1.4 * ((hunger['plain'] ?? 0) - 0.2) && (chill['rime'] ?? 0) > (chill['plain'] ?? 0), `hunger ${show(hunger)}; chill ${show(chill)}`);
-  check('the Glare dries you out under the noon sky, the Cinder Hills a little, and nowhere else does', (parch['salt'] ?? 0) > (parch['cinder'] ?? 0) + 0.1 && (['plain', 'rime', 'gloam'] as const).every((l) => (parch[l] ?? 0) < 0.2), show(parch));
-  const lit = Object.fromEntries(all.map(([l, p]) => [l, +lightAt(p.ctx, p.me.pos.x, p.me.pos.y, p.me.z + 1).toFixed(2)]));
-  check('it is dusk at noon in the Gloamwood', (lit['gloam'] ?? 1) < 0.5 && (lit['plain'] ?? 0) === 1, show(lit));
-  const spell = { cost: 20 };
-  check('a spell takes about half as much out of you in the Glare', spellCost(far.salt.ctx, far.salt.me, spell) < 0.7 * spellCost(plain.ctx, plain.me, spell));
-
-  // Shade and water: under a roof in the 3D layer the sun cannot reach you, and a skin of water puts it right.
-  const { sim, me } = far.salt;
-  const z = Math.floor(me.z) + 4;
-  setNeed(me, 'parch', 0.6);
-  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) sim.state.volume.set(Math.floor(me.pos.x) + i, Math.floor(me.pos.y) + j, z, shapeByte(shapeId('cube'), 0), tileCode('flagstone'));
-  run(sim, 200);
-  const shaded = need(me, 'parch');
-  me.z = me.prevZ = z + 1;
-  run(sim, 200);
-  const onTop = need(me, 'parch');
-  check('a roof overhead gives shade, and standing on it gives none', shaded < 0.6 && onTop > shaded, `${shaded.toFixed(3)}, on the roof ${onTop.toFixed(3)}`);
-  check('and thirst tells on you', !!me.status['thirsty'], Object.keys(me.status).join(','));
-  addItem(bagOf(me), 'waterskin', 1);
-  run(sim, 1, () => ({ useItem: 'waterskin' }) as never);
-  run(sim, 40);
-  check('a waterskin puts it right', need(me, 'parch') < onTop - 0.2, `${need(me, 'parch').toFixed(3)}`);
+  const mean = (l: string, k: 'high' | 'warm'): number => (at[l]?.[k] ?? 0) / Math.max(1, (at[l]?.n ?? 0) - (at[l]?.sea ?? 0));
+  const show = Object.entries(at).map(([l, a]) => `${l}: ${a.n}, sea ${((100 * a.sea) / a.n).toFixed(0)}%, high ${mean(l, 'high').toFixed(0)} (top ${a.top.toFixed(0)}), warmth ${mean(l, 'warm').toFixed(2)}, ${JSON.stringify(a.tiles)}`).join(' | ');
+  check('the mountains stand high and cold over everything else', mean('mountains', 'high') > 1.8 * mean('plain', 'high') && mean('mountains', 'warm') < mean('plain', 'warm') - 0.2, show);
+  check('the desert is the hottest land there is', mean('desert', 'warm') > mean('plain', 'warm') + 0.15);
 }
 
-// Folk of a country: born there, dressed and named for it, awake by its hours, and selling what it has.
+// What each has that the other lacks, and what the best gear takes.
 {
-  for (const l of LANDS) check(`folk in ${CONTENT.countries[l]?.name} were born to its ways`, far[l].folk.length > 5 && far[l].folk.filter((e) => e.npc?.country === l).length > far[l].folk.length * 0.7, `${far[l].folk.filter((e) => e.npc?.country === l).length} of ${far[l].folk.length}`);
-  const { sim, folk } = far.salt;
-  const w = { ...sim.state.weather, time: 0 };
-  const one = folk.find((e) => e.npc?.country === 'salt');
-  check('at midnight it is broad day to the folk of the Glare', !!one && !isDark(CONTENT, sim.state.realm, hoursOf(waysBy(CONTENT, sim.state, one), w)) && isDark(CONTENT, plain.sim.state.realm, w));
-  sim.state.weather.time = 0.02;
-  plain.sim.state.weather.time = 0.02;
-  for (const p of [far.salt, plain]) (p.me.pos.x = p.site.cx + 0.5), (p.me.pos.y = p.site.cy + 0.5), (p.me.z = p.sim.tiles.ground(p.me.pos.x, p.me.pos.y) + 1), run(p.sim, 900);
-  const up = (p: Place): number => p.folk.filter((e) => !e.dead && !(p.sim.state.volume.openSky(e.pos.x, e.pos.y, e.z + 2) === false) && Math.hypot(e.pos.x - p.site.cx, e.pos.y - p.site.cy) < 90).length / Math.max(1, p.folk.length);
-  check('so they are out and about by moonlight while plain folk are abed', up(far.salt) > up(plain) + 0.2, `${up(far.salt).toFixed(2)} out of doors, plain ${up(plain).toFixed(2)}`);
+  const biomes = Object.values(C.biomes);
+  const has = (loot: string | undefined, id: string): boolean => !!loot && !!C.loot[loot]?.entries.some((e) => e.item === id);
+  const grows = (id: string): string[] => biomes.filter((b) => [...(b.scatter ?? []), ...(b.trees ? [b.trees] : [])].some((t) => has(C.tiles[C.tileIds[t.tile] ?? 0]?.yield?.loot, id))).map((b) => b.when.country ?? 'plain');
+  const herd = C.habitats.filter((h) => has(C.things[h.thing]?.onDestroy?.loot, 'whitePelt'));
+  check('red ore stands only in the desert', grows('redOre').length > 0 && grows('redOre').every((l) => l === 'desert'), grows('redOre').join());
+  check('no ore of any kind stands in the mountains', C.items && biomes.filter((b) => b.when.country === 'mountains').every((b) => !(b.scatter ?? []).some((t) => /ore|Ore|Outcrop|crystal/.test(t.tile))));
+  check('white pelts come only off the mountain herds', herd.length === 1 && herd.every((h) => h.biomes?.elsewhere === 0 && Object.keys(h.biomes.weights ?? {}).every((b) => C.biomes[b]?.when.country === 'mountains')));
+  const best = Object.entries(C.recipes).filter(([id]) => /^make:.*:steel$/.test(id));
+  check('every piece of the best metal takes desert steel and a mountain pelt', best.length > 6 && best.every(([, r]) => r.takes.some((t) => t.item === 'steelBar') && r.takes.some((t) => t.item === 'whitePelt')), `${best.length} pieces`);
+  const top = Math.max(...Object.values(C.gear.materials).filter((m) => m.worked).map((m) => m.power));
+  check('and nothing that can be made is stronger', C.gear.materials['steel']?.power === top);
 }
 
-// What a thing is worth depends on where you stand: it pays to carry goods between countries.
+// Folk of each: dressed and named for it, and paying for what the other has.
 {
+  for (const l of LANDS) check(`folk in ${C.countries[l]?.name} live by its ways`, far[l].folk.length > 5 && far[l].folk.every((e) => e.npc?.country === l), `${far[l].folk.length}`);
   const bid = (p: Place, id: string): number => {
-    const npc = p.folk.find((e) => e.npc?.stock?.length && e.npc.country === (p.site && countryOf(p.sim.state.seed, p.site.cx, p.site.cy)));
+    const npc = p.folk.find((e) => e.npc?.stock?.length);
     if (!npc) return 0;
     if (!bagOf(p.me).some((s) => s.id === id)) addItem(bagOf(p.me), id, 1);
     return tradeView(p.ctx, npc, p.me).bids[id] ?? 0;
   };
-  const pairs: [string, Place, Place][] = [['waterskin', plain, far.salt], ['emberPetal', far.cinder, far.rime], ['salt', far.salt, far.gloam], ['whitePelt', far.rime, plain], ['unmelting', far.rime, far.salt]];
-  for (const [id, from, to] of pairs) check(`${CONTENT.items[id]?.name} sells dearer away from where it comes from`, bid(to, id) > bid(from, id), `${bid(from, id)} -> ${bid(to, id)}`);
+  for (const [id, from, to] of [['whitePelt', 'mountains', 'desert'], ['steelBar', 'desert', 'mountains'], ['leather', 'mountains', 'desert'], ['ironBar', 'desert', 'mountains']] as const) {
+    const [a, home, b] = [bid(far[from], id), bid(plain, id), bid(far[to], id)];
+    check(`${C.items[id]?.name} sells for at least twice as much across the world, and better than at home`, b >= 2 * a && b >= home, `${a} -> home ${home} -> ${b}`);
+  }
+  for (const id of ['bread', 'grain']) check(`${id} sells better in both than at home`, bid(far.desert, id) >= bid(plain, id) && bid(far.mountains, id) >= bid(plain, id), `${bid(plain, id)}, desert ${bid(far.desert, id)}, mountains ${bid(far.mountains, id)}`);
+  const own = (p: Place): string[] => goodsOf(p.sim.state, C, p.loc, true).map((s) => s.id);
+  const show = (p: Place): string => own(p).filter((i) => i === 'steelBar' || i === 'whitePelt' || i === 'redOre').join(' ') || 'neither';
+  check('a desert store holds steel and no pelts', own(far.desert).includes('steelBar') && !own(far.desert).includes('whitePelt'), show(far.desert));
+  check('a mountain store holds pelts and no steel', own(far.mountains).includes('whitePelt') && !own(far.mountains).includes('steelBar'), show(far.mountains));
+  check('and a town store at home opens with neither', own(plain).length > 3 && !own(plain).includes('steelBar') && !own(plain).includes('whitePelt'), show(plain));
+}
+
+// Those who haul: every kind of trader carries both, and what sells best is what they load.
+{
+  for (const j of ['trade', 'haul', 'seaTrade']) check(`${j} carries both`, ['steelBar', 'whitePelt'].every((i) => C.journeys[j]?.cargo?.goods.includes(i)));
+  const [m, d] = [far.mountains, far.desert].map((p) => waysOf(C, p.sim.state.locations.find((l) => l.id === p.loc)));
+  check('pelts pay a mountain trader in the desert, and steel pays a desert one in the mountains', paysIn(C, m, d, 'whitePelt') > 2 && paysIn(C, d, m, 'steelBar') > 2);
 }
 
 // Talk: folk tell of countries you have not seen and which way they lie; some want what only those have.
@@ -134,49 +120,32 @@ const all: [string, Place][] = [['plain', plain], ...Object.entries(far)];
   let told = '';
   if (npc) for (let i = 0; i < 40 && !told; i++) {
     const said = reply(ctx, npc, me, { label: '', action: 'rumour' } as never, (i * 0.137) % 1).text;
-    if (Object.values(CONTENT.countries).some((c) => c.tell.some((t) => said.includes(t)))) told = said;
+    if (Object.values(C.countries).some((c) => c.tell.some((t) => said.includes(t)))) told = said;
   }
   check('asked for news, plain folk tell of a far country and which way it lies', /north|south|east|west/.test(told), told);
-  const at = sim.state.locations.findIndex((l) => l.id === plain.loc);
-  const loc = sim.state.locations[at];
-  const row = Object.entries(CONTENT.quests).find(([, q]) => q.from && loc && wayTo(ctx, loc.pos, q.from));
+  const loc = sim.state.locations.find((l) => l.id === plain.loc);
+  const row = Object.entries(C.quests).find(([, q]) => q.from && loc && wayTo(ctx, loc.pos, q.from));
+  check('some folk ask for what only a far country has', !!row);
   if (row && npc && loc) {
     const q = makeQuest(ctx, loc.id, row[0], npc);
-    check('and ask for what only it has', !!q, `${row[0]}: ${q?.needed ?? 0}`);
-    const there = far[row[1].from as 'rime'];
+    check('and say how much of it', !!q, `${row[0]}: ${q?.needed ?? 0}`);
+    const there = far[row[1].from as 'desert'];
     const their = there.folk[0];
     check('which nobody asks for where it comes from', !!their && !makeQuest(there.ctx, there.loc, row[0], their));
   }
 }
 
-// The border: you are told as you come in, it goes in the journal once, and someone born there says so.
+// The border: you are told as you come in, and it goes in the journal once.
 {
-  const { sim, me, site } = come('gloam');
-  const seen: SimEvent[] = [];
-  const watch = (n: number): void => { for (let i = 0; i < n; i++) { run(sim, 1); seen.push(...((sim as unknown as { lastEvents?: SimEvent[] }).lastEvents ?? [])); } };
-  check('coming into a country is noted', me.player?.land === 'gloam' && !!me.player.lands?.includes('gloam') && sim.state.journal.filter((j) => j.text.includes('Gloamwood')).length === 1);
-  const mate = spawner(sim).spawn('villager', me.pos.x + 2, me.pos.y);
-  void mate;
-  out({ sim, me, site } as Place, 0);
-  watch(1);
-  // Out onto plain land and in again: the page is not written twice.
-  me.pos.x = 0.5;
-  me.pos.y = 0.5;
+  const { sim, me, site } = come('mountains');
+  check('coming into a country is noted', countryOf(sim.state.seed, me.pos.x, me.pos.y) === 'mountains' && me.player?.land === 'mountains' && !!me.player.lands?.includes('mountains'));
+  me.pos.x = me.pos.y = 0.5;
   me.z = me.prevZ = sim.tiles.ground(0.5, 0.5);
   run(sim, 45);
   const left = me.player?.land;
   visit(sim, me, site);
   run(sim, 45);
-  check('leaving it is noted too, and coming back writes no second page', left === undefined && me.player?.land === 'gloam' && sim.state.journal.filter((j) => j.text.startsWith('Came to')).length === 1);
-  const bytes = JSON.stringify(serialize(sim.state)).length;
-  check('a world with countries saves', bytes > 0, `${(bytes / 1e6).toFixed(2)} MB of text`);
-}
-
-// Beasts of each country, about it and not at home.
-{
-  const own: Record<string, string> = { rime: 'woollyback', cinder: 'slagHog', salt: 'jackal', gloam: 'hushling' };
-  const rows = CONTENT.habitats.filter((h) => Object.values(own).includes(h.thing));
-  check('each country has a beast found nowhere else', rows.length === 4 && rows.every((h) => (h.biomes?.elsewhere ?? 1) === 0));
+  check('leaving it is noted too, and coming back writes no second page', left === undefined && me.player?.land === 'mountains' && sim.state.journal.filter((j) => j.text.startsWith('Came to')).length === 1);
 }
 
 if (failures()) {

@@ -91,7 +91,6 @@ export type SimEvent =
   /** Taken from a store in a guarded home that is not theirs: `owner` is the home's first owner (a player id). */
   | { type: 'stole'; entity: number; owner: string; x: number; y: number }
   /** A traveller took something belonging to a place (a thing it set out, `site`): theft if its folk see it (sim/social/law.ts). */
-  | { type: 'lifted'; entity: number; place: number; x: number; y: number; z: number }
   | { type: 'took'; entity: number; place: number; item: ItemId; count: number; x: number; y: number; z: number }
   /** Someone used a place's thing that makes a home (lay in its bed): the law hears it as `use` (rules.law.crimes). */
   | { type: 'used'; entity: number; place: number; x: number; y: number; z: number }

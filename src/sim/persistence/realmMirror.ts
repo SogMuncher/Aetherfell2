@@ -53,6 +53,7 @@ function wholeOf(state: SimState): Record<Whole, unknown> {
     ledger: land.ledger ?? null,
     herds: land.herds ?? null,
     laid: land.laid ?? null,
+    hearts: land.hearts ?? null,
   };
 }
 
@@ -277,7 +278,7 @@ export class RealmCopy {
   }
 
   /** The realm as a package, with the shared record as the save host holds it (it is the save host's to give). */
-  pack(shared: Pick<RealmPack, 'factions' | 'journal' | 'quests' | 'nextQuestId' | 'homes' | 'hearts'>): RealmPack | null {
+  pack(shared: Pick<RealmPack, 'factions' | 'journal' | 'quests' | 'nextQuestId' | 'homes'>): RealmPack | null {
     if (!this.ready) return null;
     const w = this.whole;
     const asleepIds = (w.asleep as [number, number[]][] | undefined) ?? [];
@@ -306,7 +307,6 @@ export class RealmCopy {
       quests: shared.quests,
       nextQuestId: shared.nextQuestId,
       homes: shared.homes,
-      ...(shared.hearts ? { hearts: shared.hearts } : {}),
       entities: [...this.things.values()].filter((e) => !sleeping.has(e.id)).map((e) => ({ ...e, age: e.age + this.tick })),
       asleep,
       loaded,

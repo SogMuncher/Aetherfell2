@@ -3,7 +3,6 @@ import type { Chunk, TileKind } from '../../types';
 import { CHUNK_AREA, CHUNK_SIZE, Tile, cornerWater, shoreLevel } from '../../types';
 import { CONTENT } from '../../content';
 import { TILES, tileCode } from '../../content/tiles';
-import { countryOf } from './countries';
 import { fbm, hash2 } from './noise';
 import type { Terrain } from './terrain';
 import { structuresIn } from './sites';
@@ -163,9 +162,7 @@ function digPassages(c: Chunk, sites: readonly SiteLayout[]): void {
 /** Ground at the water's edge, by the shore rules (content/world.ts `water.shore`), or null away from water. */
 function shoreTile(ws: WaterSpot | null, seed: number, x: number, y: number): TileKind | null {
   if (!ws || ws.edge < 0) return null;
-  const here = countryOf(seed, x, y);
-  const own = here === undefined ? undefined : CONTENT.countries[here]?.shore;
-  const rules = own ?? CONTENT.world.water.shore;
+  const rules = CONTENT.world.water.shore;
   for (let n = 0; n < rules.length; n++) {
     const r = rules[n];
     if (r && ws.edge < r.within && (r.chance >= 1 || hash2(seed + 120 + n, x, y) < r.chance)) return tileCode(r.tile);

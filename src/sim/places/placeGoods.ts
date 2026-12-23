@@ -1,14 +1,13 @@
 // Town stores caught up for time nobody saw (work's yield in, food eaten, racks filled), notes moving goods and silver, and quests put
 import type { Content, Entity, ItemStack, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
 import { addItem, removeItem, countKind, plainest, ungraded } from '../../types';
-import { fits, harvest, isYoung, itemDef, rackOf, ticksPerHour, waysOf, yieldsOf } from '../../content';
+import { fits, fromAfar, harvest, isYoung, itemDef, rackOf, ticksPerHour, waysOf, yieldsOf } from '../../content';
 import { makeRng } from '../rng';
 import { foodIn, isFood, roomIn, storeNear, storesOf, takeFrom, wantsOf, type PlaceWants } from '../stores';
 import { putQuests } from './placeQuests';
 import { mendWants } from './aftermath';
 import { catchUp } from '../world/placeSleep';
 import { dieAway, familyLife } from '../families';
-import { keptWork } from '../guilds';
 import { heartPull } from '../hearts';
 
 /**
@@ -55,14 +54,14 @@ export function keepStores(ctx: SimContext, bookOf: (id: number) => PlaceBook | 
 function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: PlaceWants, away: boolean): void {
   const { state, content } = ctx;
   const G = content.rules.places.goods;
-  const goods = (store.stored ??= []);
   const ways = waysOf(content, state.locations[id]);
+  const goods = (store.stored ??= []);
   if (store.fed === undefined) {
     store.fed = state.tick;
     // Bread, or what their country eats, or below the land what its own folk live off.
     const own = w.folk.flatMap((f) => content.roles[f.npc?.role ?? '']?.yields ?? []).find((y) => isFood(content, y.id))?.id;
     put(goods, (content.realms[state.realm]?.ground === 'surface' ? undefined : own) ?? ways?.larder ?? G.food, w.larder);
-    for (const [item, n] of w.want) put(goods, item, Math.floor(n * G.start));
+    for (const [item, n] of w.want) if (!fromAfar(content, ways, item)) put(goods, item, Math.floor(n * G.start));
     store.founded = Math.round(w.folk.length * content.rules.places.purse);
     store.land = handsOf(content, w.folk);
     put(goods, content.rules.currency, store.founded);
@@ -82,7 +81,7 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
   const land = (role: string): number => Math.min(1, store.land ? (store.land[role] ?? 0) / (hands[role] ?? 1) : 1);
   for (const f of w.folk) {
     const role = f.npc ? content.roles[f.npc.role] : undefined;
-    for (const y of yieldsOf(content, f.npc?.role, ways)) put(goods, y.id, some(y.count * days * (role?.fields && ways?.fields !== null ? fields : 1) * land(f.npc?.role ?? '') * keptWork(state, content, id, f.npc?.role)));
+    for (const y of yieldsOf(content, f.npc?.role, ways)) put(goods, y.id, some(y.count * days * (role?.fields && ways?.fields !== null ? fields : 1) * land(f.npc?.role ?? '')));
   }
   // Those who make to order make food and wares the store is short of from what it holds, `keep` a day each (a baker's bread from its grain).
   for (const f of w.folk) {
@@ -93,7 +92,7 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
       if (!rc || !out || !m) continue;
       const per = rc.makes.count ?? 1;
       const short = isFood(content, out) ? w.larder - foodIn(content, goods) : (w.want.get(out) ?? 0) - countKind(goods, out);
-      let times = Math.min(some(m.keep * days * keptWork(state, content, id, f.npc?.role)), Math.ceil(short / per));
+      let times = Math.min(some(m.keep * days), Math.ceil(short / per));
       for (const t of rc.takes) times = Math.min(times, Math.floor(goods.reduce((n, st) => n + (fits(content, t, st.id) ? st.count : 0), 0) / t.count));
       if (times <= 0) continue;
       for (const t of rc.takes) {
@@ -114,7 +113,7 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
   for (const f of w.folk) {
     const rack = f.npc?.stock;
     if (!rack || !f.npc) continue;
-    for (const s of rackOf(content, f.npc, ways)) {
+    for (const s of rackOf(content, f.npc.role, ways)) {
       for (let from = plainest(goods, s.id); from; from = plainest(goods, s.id)) {
         const n = Math.min(s.count - countKind(rack, s.id), from.count);
         if (n <= 0 || !removeItem(goods, from.id, n)) break;

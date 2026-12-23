@@ -115,7 +115,7 @@ export interface TalkDef {
   town: { afraid: number; good: number; bad: number; uneasy: readonly string[]; liked: readonly string[]; hated: readonly string[]; /** Wealth at or above / below which folk speak of good or lean times. */ rich: number; lean: number; flush: readonly string[]; poor: readonly string[] };
   /** Asked for news, people pass on a deed they know of: lines by deed ({doer}, {whom}, {place}, {when}); `when` = today, yesterday, earlier. */
   gossip: { lines: Readonly<Record<string, readonly string[]>>; mine: Readonly<Record<string, readonly string[]>>; when: readonly [string, string, string] };
-  from: readonly string[];
+  /** Talk of a far country: {tell} its own words, then {dir} and {dist}. */
   lands: readonly string[];
   /** Small talk between folk: per subject the opener and the answer, warm (good) or put off (bad). */
   /** Small-talk subjects: lines to raise it and to answer well or badly; `weight` how often it comes up (default 1), `roles` only these jobs raise it, `season` only then, `land` only in that far country (`plain`: only on plain land). */

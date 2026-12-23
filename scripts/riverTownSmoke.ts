@@ -18,7 +18,7 @@ const seed = 1;
 const land = landOf(seed);
 // Seed 1 has a city with a river through it near (3185, -3650); a few more cities are looked for round it.
 const towns: SiteLayout[] = [];
-for (const [x, y] of [[3185, -3650], [4462, 3418], [-3224, -1185], [600, -900], [1600, 1600], [-2200, -1800]] as const) {
+for (const [x, y] of [[3185, -3650], [-3224, -1185], [600, -900], [1600, 1600], [-2200, -1800]] as const) {
   for (const s of land.sitesNear(x, y)) if (s.layout.shape === 'city' && s.districtAt && !towns.includes(s)) towns.push(s);
 }
 let bridges = 0;
@@ -111,7 +111,7 @@ check("a poor district's river banks are mud (ground)", mud[1] > 0 && mud[0] / m
     for (const u of [s.c0 - 2, s.c1 + 3]) {
       const p = spanAt(s, u, lc);
       ramps++;
-      if (Math.abs(sim.tiles.ground(p.x, p.y) - (s.top - 1)) < 0.35) flat++;
+      if (Math.abs(sim.tiles.ground(p.x, p.y) - (s.top - 1)) < 0.3) flat++;
     }
     const street = sim.tiles.kind(Math.floor(spanAt(s, s.c0 - 3, lc).x), Math.floor(spanAt(s, s.c0 - 3, lc).y));
     for (let c = s.c0; c <= s.c1; c++) {

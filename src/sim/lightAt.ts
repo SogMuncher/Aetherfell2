@@ -1,18 +1,16 @@
-// How lit a spot is right now (0 dark .. 1 full daylight), from the same light data the picture is lit by: sky, held torches, lamps, spells, anything burning
+// How lit a spot is right now (0 dark .. 1 daylight), from the same light data the picture is lit by: sky, held torches, lamps, spells, anything burning
 import type { Entity, LightDef, SimContext } from '../types';
 import { unpackSpot } from '../types';
 import { heldLight, isDark, spellFor, thingDef } from '../content';
-import { leanMost } from './hearts';
+import { heartMost } from './hearts';
 
 const cache = new WeakMap<object, { tick: number; at: Map<number, number> }>();
 
 /** The strongest light's share at (x, y, z): full at the light, nothing past its radius. Daylight under the sky is 1. */
 export function lightAt(ctx: SimContext, x: number, y: number, z: number): number {
   const { content, state, tiles } = ctx;
-  // Under a land's own gloom (a lean's `dusk`) the day comes down thin, and a lamp is worth carrying at noon.
-  const day = isDark(content, state.realm, state.weather) ? 0 : 1 - leanMost(state, content, x, y, (d) => d.dusk);
-  if (day >= 1) return 1;
-  let lit = Math.max(day, leanMost(state, content, x, y, (d) => d.seen));
+  if (!isDark(content, state.realm, state.weather)) return 1;
+  let lit = heartMost(state, content, x, y, (d) => d.seen);
   const add = (L: LightDef | undefined, k: number, lx: number, ly: number, lz: number): void => {
     if (!L || k <= 0) return;
     const d = Math.hypot(lx - x, ly - y, lz - z);

@@ -2,7 +2,6 @@
 import { type Entity, GROUND_Z, type SimContext, type TouchDef, spotKey } from '../../types';
 import { YEAR, airChill, isNight, rainAt, snowShare, thingDef } from '../../content';
 import { heldMeets } from '../heldReact';
-import { tread } from './spotEffects';
 
 /**
  * Every body takes its turn: the spot under its feet is the 3D cell it stands on, or the ground tile when
@@ -28,7 +27,6 @@ export function touchBodies(ctx: SimContext): void {
       const def = thingDef(content, e.def);
       if (def.body.ghost || def.mote) break;
       if (spot === undefined) spot = underfoot(ctx, e);
-      if (!still && e.actor && !e.actor.crouch && spot && ctx.matter.info(spot.x, spot.y, spot.z)?.bursts) tread(ctx, spot.x, spot.y, spot.z, e.id);
       const v = amount(ctx, e, spot, row);
       if (v < row.min) continue;
       const scale = (row.scaled ? v : 1) * pace;

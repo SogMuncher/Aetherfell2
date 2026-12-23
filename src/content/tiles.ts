@@ -1,4 +1,4 @@
-import type { RGB, TileInfo, TileKind, TileBurst, TileLater, TileShape, TextureId, YieldDef } from '../types';
+import type { RGB, TileInfo, TileKind, TileLater, TileShape, TextureId, YieldDef } from '../types';
 import { TILE_LEDGER } from './tileCodes';
 import { UNDER_TILES } from './tilesUnder';
 import { WONDER_TILES } from './tilesWonders';
@@ -43,11 +43,7 @@ export interface TileEntry {
   /** 0..1: how hot it is to stand on (1 burns, rules.touch). */
   hot?: number;
   /** What creeps over it (by id) where a heart makes the land grow, and how readily. */
-  wild?: { into: string; chance: number; dark?: string };
-  /** Water is drawn here. */
-  spring?: boolean;
-  /** Broken or trodden on: what it looses round it. */
-  bursts?: TileBurst;
+  wild?: { into: string; chance: number };
   /** What breaking it drops, over its material's own yield. */
   yield?: YieldDef;
   /** A crop: burnt in a place, its folk sow it back as this (from the store; content/rules after.mend). */
@@ -114,7 +110,7 @@ const BASE: Record<string, TileEntry> = {
   crystals: { name: 'crystal outcrop', floor: 'grass', material: 'stone', shape: 'billboard', solid: true, sprite: 'crystals', height: 1.2 },
   haystack: { durability: 18, breaksInto: 'grass', name: 'haystack', floor: 'grass', material: 'grass', shape: 'billboard', solid: true, sprite: 'haystack', height: 2, flammability: 0.9, fuel: 140 },
   woodpile: { durability: 45, breaksInto: 'grass', name: 'woodpile', floor: 'grass', material: 'wood', shape: 'billboard', solid: true, sprite: 'woodpile', height: 1, flammability: 0.35, fuel: 255 },
-  well: { spring: true, name: 'well', floor: 'flagstone', material: 'stone', shape: 'billboard', solid: true, sprite: 'well', height: 2.4 },
+  well: { name: 'well', floor: 'flagstone', material: 'stone', shape: 'billboard', solid: true, sprite: 'well', height: 2.4 },
   rubble: { durability: 30, breaksInto: 'flagstone', name: 'rubble', floor: 'flagstone', material: 'stone', shape: 'billboard', solid: true, sprite: 'rubble', height: 0.6 },
 
   // Building parts (houses, walls, windows and posts for tile-based structures).
@@ -149,8 +145,8 @@ const BASE: Record<string, TileEntry> = {
   darkPlanks: { durability: 140, breaksInto: 'road', name: 'oak boards', floor: 'darkPlanks', wall: 'darkPlanks', material: 'wood', flammability: 0.06, fuel: 140, far: [88, 60, 40] },
   rushFloor: { durability: 40, breaksInto: 'road', name: 'rush-strewn earth', floor: 'rushes', material: 'grass', flammability: 0.4, fuel: 60, far: [138, 116, 74] },
   setts: { name: 'setts', floor: 'setts', material: 'stone' },
-  gravel: { wild: { into: 'grass', chance: 0.35, dark: 'caveCaps' }, durability: 20, breaksInto: 'gravel', yield: { loot: 'yield.gravel', tool: 'dig', skill: 'labour', without: 0 }, name: 'gravel', floor: 'gravel', material: 'stone' },
-  mud: { wild: { into: 'grass', chance: 0.6, dark: 'caveCaps' }, durability: 14, breaksInto: 'mud', yield: { loot: 'yield.clay', tool: 'dig', skill: 'labour', without: 0 }, name: 'mud', floor: 'mud', material: 'earth' },
+  gravel: { wild: { into: 'grass', chance: 0.35 }, durability: 20, breaksInto: 'gravel', yield: { loot: 'yield.gravel', tool: 'dig', skill: 'labour', without: 0 }, name: 'gravel', floor: 'gravel', material: 'stone' },
+  mud: { wild: { into: 'grass', chance: 0.6 }, durability: 14, breaksInto: 'mud', yield: { loot: 'yield.clay', tool: 'dig', skill: 'labour', without: 0 }, name: 'mud', floor: 'mud', material: 'earth' },
   // A ship's tarred hull strakes (decked over in planks) and the sailcloth of an airship's envelope.
   hullPlank: { durability: 240, breaksInto: 'woodFloor', name: 'hull planking', floor: 'planks', wall: 'hull', material: 'wood', shape: 'block', solid: true, flammability: 0.12, fuel: 255, far: [126, 84, 52] },
   sailcloth: { durability: 30, breaksInto: 'ash', name: 'sailcloth', floor: 'canvas', wall: 'canvas', material: 'cloth', shape: 'block', solid: true, flammability: 0.6, fuel: 90, far: [214, 200, 168] },
@@ -160,7 +156,7 @@ const BASE: Record<string, TileEntry> = {
   sailBlue: { durability: 30, breaksInto: 'ash', name: 'blue sailcloth', floor: 'canvasBlue', wall: 'canvasBlue', material: 'cloth', shape: 'block', solid: true, flammability: 0.6, fuel: 90, far: [118, 140, 160] },
   // The living rock of the underworld: you cannot dig through it, nor climb over it.
   caveRock: { name: 'living rock', floor: 'rock', wall: 'rock', material: 'stone', shape: 'block', solid: true, height: 30, far: [38, 34, 40], moss: 0.5 },
-  caveFloor: { wild: { into: 'caveCaps', chance: 0.25 }, name: 'cave floor', floor: 'rock', material: 'stone', far: [52, 48, 54], moss: 0.6 },
+  caveFloor: { name: 'cave floor', floor: 'rock', material: 'stone', far: [52, 48, 54], moss: 0.6 },
   peat: { durability: 16, breaksInto: 'peat', name: 'peat bog', floor: 'peat', material: 'peat', flammability: 0.2, fuel: 255 },
 };
 
@@ -228,9 +224,7 @@ function build(): { byCode: Record<TileKind, TileInfo>; ids: Record<string, Tile
       ...(e.watch ? { watch: e.watch } : {}),
       ...(e.later ? { later: { ...e.later, into: ref(e.later.into) ?? 0 } } : {}),
       ...(e.hot ? { hot: e.hot } : {}),
-      ...(e.bursts ? { bursts: e.bursts } : {}),
-      ...(e.spring ? { spring: true } : {}),
-      ...(e.wild ? { wild: { into: ref(e.wild.into) ?? 0, chance: e.wild.chance, ...(e.wild.dark ? { dark: ref(e.wild.dark) ?? 0 } : {}) } } : {}),
+      ...(e.wild ? { wild: { into: ref(e.wild.into) ?? 0, chance: e.wild.chance } } : {}),
       ...(e.yield ? { yield: e.yield } : {}),
       ...(e.sown !== undefined ? { sown: ref(e.sown) ?? 0 } : {}),
       ...(e.made ? { made: true } : {}),
