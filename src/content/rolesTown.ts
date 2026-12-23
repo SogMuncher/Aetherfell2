@@ -94,7 +94,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
     greeting: ' Sit down, let me look at you.',
     about: 'I set bones, close cuts and coax back what was lost. It takes time, herbs and silver.',
     sign: 'Healer. Wounds tended, bones set, limbs grown back.',
-    routine: { morning: ['workshop'], afternoon: ['workshop'], evening: ['workshop', 'home'], rain: ['workshop'] },
+    routine: { morning: ['work'], afternoon: ['work'], evening: ['work', 'home'], rain: ['work'] },
     dress: { features: ['robe'], without: ['hat'], colors: { tunic: ['#d8d0b8', '#6a7a5a'] } },
     stock: [
       { id: 'healingDraught', count: 6 },

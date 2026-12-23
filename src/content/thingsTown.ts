@@ -35,6 +35,7 @@ export const TOWN_THINGS: Record<ThingId, ThingDef> = {
     material: 'wood',
     health: { hp: 25, armor: 0 },
     use: { effects: [], text: 'The paint has worn off the board.', cooldown: 0 },
+    sounds: 'hangs',
     sprite: 'shopSign',
   },
 };

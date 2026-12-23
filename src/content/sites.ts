@@ -21,7 +21,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     radius: 58,
     name: ['{base}'],
     relief: { keep: [0.45, 0.85], most: 5, reach: [0.55, 1.1] },
-    layout: { shape: 'village', houses: [9, 15], square: 9, ring: [13, 48], buildings: { cottage: 5, hall: 2, smithy: 1 }, centre: 'well', path: T.Road, ground: T.Grass, bend: 0.22,
+    layout: { shape: 'village', houses: [9, 15], square: 9, raises: ['chapel'], ring: [13, 48], buildings: { cottage: 5, hall: 2, smithy: 1 }, centre: 'well', path: T.Road, ground: T.Grass, bend: 0.22,
       fields: { count: [2, 4], ring: [30, 50], size: [8, 14], crop: 'wheat', between: 'furrow' },
       // Each village rolls one of these: add a row (or change a weight) for a new kind of village.
       styles: [
@@ -196,7 +196,7 @@ export const SITES: Record<SiteId, SiteDef> = {
     radius: 40,
     name: ['{a}haven', '{base} Haven', '{a} Staithe', '{a}wick'],
     relief: { keep: [0.3, 0.6], most: 2, reach: [0.6, 1.1] },
-    layout: { shape: 'village', houses: [7, 10], square: 6, ring: [9, 32], buildings: { cottage: 4, workshop: 1, tavern: 1, hovel: 2 }, centre: 'well', path: T.Road, ground: T.Grass, bend: 0.2,
+    layout: { shape: 'village', houses: [7, 10], square: 6, raises: ['chapel'], ring: [9, 32], buildings: { cottage: 4, workshop: 1, tavern: 1, hovel: 2 }, centre: 'well', path: T.Road, ground: T.Grass, bend: 0.2,
       styles: [
         { weight: 3, pattern: 'street', curve: 0.25, ring: [7, 32] },
         { weight: 2, pattern: 'ring', ring: [13, 32] },
@@ -276,7 +276,7 @@ export const SITES: Record<SiteId, SiteDef> = {
         plaza: 26,
         heart: { keep: 2, cathedral: 2, palace: 2, marketHall: 2 },
         landmarks: [
-          { structure: 'church', at: [-22, 3] },
+          { structure: 'church', at: [-22, 3], must: true },
           { structure: 'belfry', at: [-22, -14] },
           { structure: 'barracks', at: [22, 0] },
         ],
@@ -332,7 +332,7 @@ export const SITES: Record<SiteId, SiteDef> = {
         plaza: 26,
         heart: { keep: 1, cathedral: 2, palace: 3, marketHall: 2 },
         landmarks: [
-          { structure: 'church', at: [-22, 3] },
+          { structure: 'church', at: [-22, 3], must: true },
           { structure: 'belfry', at: [-22, -14] },
           { structure: 'barracks', at: [22, 0] },
         ],

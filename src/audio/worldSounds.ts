@@ -1,10 +1,14 @@
 // Sounds of things in the world: statuses, doors, throws, impacts, fire, water, jumps, pickups, chests, speech, thunder (split from gameAudio.ts)
 import type { SimEvent, SimState } from '../types';
 import { CONTENT, itemDef, thingDef, spellFor } from '../content';
-import { creak, fatigue, jit, murmur, quiver, talk, rnd, runeMotif, statusOn, step, strike, swing } from './sfx';
+import { chew, creak, fatigue, gulp, gush, jit, murmur, quiver, talk, rnd, runeMotif, stable, statusOn, step, strike, swing } from './sfx';
 
+import { clink } from './poseSounds';
+import { asGround, asItem, treadOn } from './struck';
+import { gaitOf } from './gait';
+import { door } from './doorSounds';
 import { ringBell } from './heartSounds';
-import { coins, pen } from './handSounds';
+import { coins, lay, pen } from './handSounds';
 import type { GameAudio } from './gameAudio';
 import type { AudioEngine } from './engine';
 
@@ -16,7 +20,15 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
   switch (ev.type) {
     case 'statusOn': {
       const def = CONTENT.statuses[ev.status];
-      if (!def) break;
+      // Hunger, cold and weariness are the body's own noises (selfSounds.ts), not magic.
+      if (!def || def.tags.includes('need')) break;
+      if (def.tags.includes('wound')) {
+        const hurt = state.entities.get(ev.entity);
+        const at = ev.entity === localId ? e.sfx : hurt ? a.at(hurt.pos.x, hurt.pos.y, 20, hurt.z + 0.8) : null;
+        if (at) strike(e, at, t, 'flesh', { strength: 0.35, mass: 6, weapon: 'cut' });
+        a.say(hurt, 'gasp', 1.4, 20);
+        break;
+      }
       if (ev.entity === localId) statusOn(e, e.sfx, t, CONTENT, def, 1);
       else {
         const ent = state.entities.get(ev.entity);
@@ -28,8 +40,8 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
     case 'fizzle':
       if (ev.entity === localId) {
         // The spell sputters out: a few spits, then a dull puff.
-        for (let i = 2 + Math.floor(Math.random() * 3); i > 0; i--) e.burst(e.sfx, t + rnd(0, 0.15), 0.015, 0.04, 'bandpass', rnd(1500, 3500), { q: 2 });
-        e.burst(e.sfx, t + 0.05, 0.2, 0.05, 'lowpass', jit(500, 0.2), { to: 150, attack: 0.02 });
+        for (let i = 3 + Math.floor(Math.random() * 3); i > 0; i--) e.burst(e.sfx, t + rnd(0, 0.18), 0.02, 0.1, 'bandpass', rnd(1500, 3500), { q: 2 });
+        e.burst(e.sfx, t + 0.05, 0.25, 0.13, 'lowpass', jit(500, 0.2), { to: 150, attack: 0.02 });
       }
       break;
     case 'spellPrepared':
@@ -39,19 +51,12 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
     case 'runeLearned':
       // The music engine plays an in-key shimmer for a.
       break;
-    case 'doorToggled': {
-      const out = a.at(ev.x + 0.5, ev.y + 0.5);
-      if (!out) break;
-      // A creak of the hinge (pitch and length differ every time), then the door meeting its frame.
-      const cls = a.tiles ? CONTENT.materials[a.tiles.info(ev.x, ev.y).material]?.sound ?? 'wood' : 'wood';
-      const dur = jit(0.55, 0.25);
-      if (Math.random() < 0.8) creak(e, out, t, dur, 0.035, jit(ev.open ? 55 : 70, 0.3), ev.open ? rnd(1.2, 1.8) : rnd(0.5, 0.8));
-      strike(e, out, t + dur * 0.85, cls, { strength: ev.open ? 0.3 : 0.6, mass: 40 });
+    case 'doorToggled':
+      door(a, e, t, ev);
       break;
-    }
     case 'doorJammed': {
       const out = a.at(ev.x + 0.5, ev.y + 0.5);
-      if (out) strike(e, out, t, a.tiles ? CONTENT.materials[a.tiles.info(ev.x, ev.y).material]?.sound ?? 'wood' : 'wood', { strength: 0.8, mass: 60, weapon: 'blunt' });
+      if (out) strike(e, out, t, a.wall(ev.x + 0.5, ev.y + 0.5), { strength: 0.8, mass: 60, weapon: 'blunt' });
       break;
     }
     case 'thrown': {
@@ -59,13 +64,13 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       const ent = state.entities.get(ev.entity);
       const mass = ent ? thingDef(CONTENT, ent.def).body.mass : 5;
       // Heavier things leave the hands with a deeper, slower whoosh.
-      if (out) swing(e, out, t, { reach: 2, speed: Math.min(1.5, Math.max(0.5, Math.pow(10 / Math.max(0.5, mass), 0.25))), level: 0.1 });
+      if (out) swing(e, out, t, { reach: 2, speed: Math.min(1.5, Math.max(0.5, Math.pow(10 / Math.max(0.5, mass), 0.25))), level: 0.17 });
       break;
     }
     case 'lodge': {
       const out = a.at(ev.x, ev.y, 30);
       if (!out) break;
-      const cls = ev.soft ? 'flesh' : a.tiles ? CONTENT.materials[a.tiles.info(ev.x, ev.y).material]?.sound ?? 'wood' : 'wood';
+      const cls = ev.soft ? 'flesh' : a.wall(ev.x, ev.y);
       strike(e, out, t, cls, { strength: Math.min(1, ev.speed / 45), mass: 0.4, weapon: 'pierce' });
       if (!ev.soft) quiver(e, out, t, 0.03);
       break;
@@ -75,14 +80,14 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       if (!out) break;
       const ent = state.entities.get(ev.entity);
       const n = a.recent.hit(`impact:${ev.entity}`, t, 0.5);
-      strike(e, out, t, a.soundOf(ent), { strength: ev.strength * fatigue(n), mass: ent ? thingDef(CONTENT, ent.def).body.mass : 30 });
+      strike(e, out, t, a.thing(ent), { strength: ev.strength * fatigue(n) });
       break;
     }
     case 'propBroken': {
       const out = a.at(ev.x, ev.y);
       if (!out) break;
       const def = thingDef(CONTENT, ev.def);
-      strike(e, out, t, CONTENT.materials[def.material]?.sound ?? 'wood', { strength: 1, mass: def.body.mass, breaks: true });
+      strike(e, out, t, { cls: CONTENT.materials[def.material]?.sound ?? 'wood', names: [def.material, ev.def], mass: def.body.mass }, { strength: 1, breaks: true });
       break;
     }
     case 'burntOut': {
@@ -119,28 +124,41 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       const v = ev.entity === localId ? 1 : 0.6;
       if (it.category === 'food') {
         // Bites and chewing: dry crunches, then softer ones.
-        for (let i = 0, n = 3 + Math.floor(Math.random() * 3); i < n; i++) e.burst(out, t + i * jit(0.22, 0.25), jit(0.07, 0.3), (i === 0 ? 0.09 : 0.05) * v, 'bandpass', rnd(1400, 2600) / (1 + i * 0.15), { q: 1.5 });
+        // A traveller has chewed all along (beatSounds.ts) and only swallows now; anyone else eats it from here.
+        const n = state.entities.get(ev.entity)?.player ? 0 : 3 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) chew(e, out, t + i * jit(0.34, 0.2), (i === 0 ? 0.16 : 0.11) * v);
+        gulp(e, out, t + n * 0.34 + 0.05, 0.08 * v);
         break;
       }
       // Gulps: a low wet glug each, rising as the flask empties, then a little glassy shimmer if it is a potion.
       for (let i = 0, n = 2 + Math.floor(Math.random() * 2); i < n; i++) {
-        const at = t + i * jit(0.3, 0.15);
-        e.burst(out, at, jit(0.12, 0.2), 0.08 * v, 'lowpass', jit(320, 0.15), { q: 4, to: jit(520, 0.15) });
-        e.tone(out, 'sine', jit(140 + i * 25, 0.1), at, 0.1, 0.05 * v, { to: jit(260 + i * 30, 0.1) });
+        gulp(e, out, t + i * jit(0.3, 0.15), 0.1 * v, 1 - i / n);
       }
       if (it.category === 'potion') strike(e, out, t + jit(0.8, 0.15), 'glass', { strength: 0.2 * v, mass: 0.4 });
       break;
     }
     case 'jump':
-      if (ev.entity === localId) e.burst(e.sfx, t, jit(0.08, 0.2), 0.04, 'lowpass', jit(400, 0.15));
+      {
+        // Pushed off the ground by its own weight, with a flap of whatever is worn.
+        const who = state.entities.get(ev.entity);
+        const out = ev.entity === localId ? e.sfx : who ? a.at(who.pos.x, who.pos.y, 14, who.z, 0.5) : null;
+        const big = Math.min(2, Math.sqrt((who ? thingDef(CONTENT, who.def).body.mass : 70) / 70));
+        if (!out) break;
+        e.burst(out, t, jit(0.1, 0.2), 0.11 * big, 'lowpass', jit(400, 0.15) / big);
+        e.burst(out, t + 0.03, 0.14, 0.04, 'bandpass', jit(1300, 0.2), { q: 0.8, to: 700, attack: 0.03 });
+      }
       break;
     case 'land': {
-      if (ev.entity !== localId) break;
-      // Landing sounds like the ground you land on, harder the faster you fall.
-      const me = state.entities.get(ev.entity);
-      const cls = me && a.tiles ? CONTENT.materials[a.tiles.info(me.pos.x, me.pos.y).material]?.sound ?? 'soft' : 'soft';
-      e.burst(e.sfx, t, jit(0.15, 0.15), Math.min(0.25, ev.speed * 0.015), 'lowpass', jit(260, 0.12));
-      step(e, e.sfx, t, cls, { level: Math.min(0.18, ev.speed * 0.012), mass: 70, wet: 0, foot: 0 });
+      // Landing sounds like the ground landed on, harder the faster and heavier the fall.
+      const who = state.entities.get(ev.entity);
+      const mine = ev.entity === localId;
+      const out = mine ? e.sfx : who?.actor && ev.speed > 3 ? a.at(who.pos.x, who.pos.y, 30, who.z, 0.7) : null;
+      if (!who || !out) break;
+      const under = a.tiles ? treadOn(state, a.tiles, who.pos.x, who.pos.y, who.z) : undefined;
+      const mass = thingDef(CONTENT, who.def).body.mass;
+      e.burst(out, t, jit(0.15, 0.15), Math.min(0.3, ev.speed * 0.018) * Math.min(1.5, Math.sqrt(mass / 70)), 'lowpass', jit(260, 0.12));
+      step(e, out, t, asGround(under, a.matter, who.pos.x, who.pos.y, who.z), { level: Math.min(0.18, ev.speed * 0.012), mass, wet: a.tiles?.wet(who.pos.x, who.pos.y) ?? 0, foot: 0, ...gaitOf(who) });
+      clink(e, out, t, who, 1.7);
       break;
     }
     case 'journal':
@@ -172,9 +190,8 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       const it = ev.threw ? itemDef(CONTENT, ev.threw) : null;
       const out = it ? a.at(ev.x, ev.y, 40) : null;
       if (!it || !out) break;
-      const cls = CONTENT.materials[it.material ?? '']?.sound ?? 'metal';
       for (let i = 0, tt = t + 0.25; i < 4; i++) {
-        strike(e, out, tt, cls, { strength: 0.6 * 0.55 ** i, mass: Math.max(1, (it.weight ?? 2) * 3) });
+        strike(e, out, tt, asItem(ev.threw), { strength: 0.6 * 0.55 ** i });
         tt += jit(0.17 * 0.7 ** i, 0.2);
       }
       break;
@@ -204,12 +221,27 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
           coins(e, e.sfx, t, ev.count);
         } else {
           // The thing knocks against what it is made of, then the rustle of it going into the pack.
-          const cls = CONTENT.materials[item?.material ?? '']?.sound ?? 'wood';
-          strike(e, e.sfx, t, cls, { strength: 0.2, mass: Math.max(0.3, (item?.weight ?? 1) * 4) });
+          strike(e, e.sfx, t, asItem(ev.item), { strength: 0.2 });
           e.burst(e.sfx, t + jit(0.08, 0.2), jit(0.25, 0.2), 0.05, 'bandpass', jit(1800, 0.2), { q: 0.8, attack: 0.04 });
         }
+      } else {
+        const who = state.entities.get(ev.player);
+        const out = who ? a.at(who.pos.x, who.pos.y, 12, who.z + 0.6, 0.4) : null;
+        if (out) lay(e, out, t, ev.item);
       }
       break;
+    case 'poured': {
+      const out = a.at(ev.x, ev.y, 35, ev.z);
+      if (out) gush(e, out, t, 0.2);
+      break;
+    }
+    case 'took':
+    case 'returned': {
+      // Goods lifted out of a store or laid back in it, by whoever else's hands (your own are heard as they go in the bag).
+      const out = ev.entity === localId && ev.type === 'took' ? null : a.at(ev.x, ev.y, 14, ev.z + 0.5, 0.5);
+      if (out) lay(e, out, t + (ev.type === 'took' ? 0 : 0.1), ev.item, 1.3);
+      break;
+    }
     case 'containerOpened': {
       const out = a.at(ev.x, ev.y);
       if (!out) break;
@@ -217,8 +249,8 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       // The latch, the lid's hinge creaking up, then the lid falling back against its stop.
       strike(e, out, t, 'metal', { strength: 0.2, mass: 2, weapon: 'pierce' });
       const dur = jit(0.45, 0.2);
-      creak(e, out, t + 0.05, dur, 0.03, jit(45, 0.25), rnd(1.3, 1.8));
-      strike(e, out, t + 0.05 + dur, a.soundOf(box), { strength: 0.3, mass: 60 });
+      creak(e, out, t + 0.05, dur, 0.03, jit(45 * (1 + 0.35 * stable(ev.entity, 1)), 0.08), rnd(1.3, 1.8), 1100 * (1 + 0.35 * stable(ev.entity, 2)));
+      strike(e, out, t + 0.05 + dur, a.thing(box), { strength: 0.3 });
       break;
     }
     case 'discovered':

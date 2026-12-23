@@ -1,7 +1,7 @@
 // Quests in talk: which jobs a person has put to the party, taking one on and handing it in (pay, guild rank, the goods to the store)
 import type { DialogueOption, Entity, Quest, QuestDef, SimContext } from '../../types';
 import { addItem, bagOf } from '../../types';
-import { fillText, kindCount, takeKind } from '../../content';
+import { fillText, kindCount, sway, takeKind } from '../../content';
 import { wayTo, questGoal } from '../quests';
 import { addPoints, guildOfRole, rankOf } from '../guilds';
 import { direction, distanceWords } from './topics';
@@ -15,6 +15,10 @@ function questsOf(ctx: SimContext, npc: Entity): Quest[] {
 }
 
 const rowOf = (ctx: SimContext, q: Quest): QuestDef | undefined => (q.job ? ctx.content.quests[q.job] : undefined);
+
+/** What the giver says of it: the kin of the one it is about in their own words. */
+const wordsOf = (ctx: SimContext, q: Quest): Pick<QuestDef, 'offer' | 'ask' | 'thanks'> | undefined => (q.kin ? rowOf(ctx, q)?.kin : undefined) ?? rowOf(ctx, q);
+const kinWords = (ctx: SimContext, q: Quest): Record<string, string> => (q.kin ? { dead: q.kin.dead, kin: ctx.content.talk.family.bereft[q.kin.as] } : {});
 
 /** A guild's own job is for its members of the rank it names. */
 function mayTake(ctx: SimContext, q: Quest, pl: Entity | undefined): boolean {
@@ -33,7 +37,7 @@ export function questOptions(ctx: SimContext, npc: Entity, pl?: Entity): Dialogu
   const out: DialogueOption[] = [];
   for (const q of questsOf(ctx, npc)) {
     const arg = String(q.id);
-    if (q.state === 'offered' && mayTake(ctx, q, pl)) out.push({ label: rowOf(ctx, q)?.offer ?? 'Any work for me?', action: 'quest', arg });
+    if (q.state === 'offered' && mayTake(ctx, q, pl)) out.push({ label: wordsOf(ctx, q)?.offer ?? 'Any work for me?', action: 'quest', arg });
     if (questReady(ctx, q, pl)) out.push({ label: fillText(rowOf(ctx, q)?.turnIn ?? 'It is done.', { by: q.targetKind }), action: 'turnIn', arg });
   }
   return out;
@@ -59,7 +63,7 @@ export function takeQuest(ctx: SimContext, npc: Entity, arg: string | undefined,
   const home = q.home?.name;
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest accepted: ${q.title}. ${goal}${where ? `, ${where}` : ''}. Asked by ${q.giverName}${home ? ` of ${home}` : ''}.` });
   ctx.emit({ type: 'journal', text: `Quest accepted: ${q.title}.`, moment: 'taken' });
-  return fillText(rowOf(ctx, q)?.ask ?? `${goal} and I will pay {reward} silver.`, { count: q.needed, reward: q.reward, plural, foe: ctx.content.things[q.targetKind]?.name.toLowerCase() ?? '', what: q.what ?? '', by: q.targetKind, where });
+  return fillText(wordsOf(ctx, q)?.ask ?? `${goal} and I will pay {reward} silver.`, { count: q.needed, reward: q.reward, plural, foe: ctx.content.things[q.targetKind]?.name.toLowerCase() ?? '', what: q.what ?? '', by: q.targetKind, where, ...kinWords(ctx, q) });
 }
 
 /** Hands a quest in: the reward, their thanks, guild rank and the journal line (fetched goods go to the place's store). */
@@ -90,5 +94,8 @@ export function turnInQuest(ctx: SimContext, npc: Entity, pl: Entity, arg: strin
   const g = gid ? ctx.content.guilds[gid] : undefined;
   if (gid && g) addPoints(ctx, pl, gid, (g.per * q.reward) / 10);
   if (npc.npc) noteHome(ctx, npc, { what: 'helped', by: pl.player?.name ?? 'A traveller' });
-  return fillText(rowOf(ctx, q)?.thanks ?? 'You have our thanks.', { by: q.targetKind });
+  // All the kin of the one it was about remember it, not only whoever asked.
+  const regard = rowOf(ctx, q)?.kin?.regard;
+  if (q.kin && regard) for (const o of state.entities.values()) if (o.npc && !o.dead && o.npc.locationId === npc.npc?.locationId && q.kin.seats.includes(o.npc.seat ?? -1)) sway(state.factions, ctx.content.rules.people.remember, o, pl, regard);
+  return fillText(wordsOf(ctx, q)?.thanks ?? 'You have our thanks.', { by: q.targetKind, ...kinWords(ctx, q) });
 }

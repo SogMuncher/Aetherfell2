@@ -8,7 +8,7 @@ export type MenuAction = 'solo' | 'host' | 'join' | 'continue';
 export interface UiCallbacks {
   use(id: ItemId): void;
   /** Your hands at something no rule of the world hears of: a window opened or shut, goods laid on the table. */
-  hands(act: 'lay' | 'bag' | 'paper', item?: ItemId): void;
+  hands(act: 'lay' | 'bag' | 'paper' | 'press', item?: ItemId): void;
   drop(id: ItemId): void;
   /** The bag: an item let go over the view, to be thrown toward that point. */
   throwItem(aim: ThrowAim): void;

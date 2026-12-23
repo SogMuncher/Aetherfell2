@@ -3,7 +3,7 @@ import type { Creature, Entity, SimContext } from '../../types';
 import { bodyLoad, bodyPace, swimming, thingDef, towSpeed } from '../../content';
 import { footing } from '../footing';
 import { drive } from './gait';
-import { boundFor } from './raiding';
+import { boundFor } from '../bound';
 import { type Senses, go, goVia, isEnemy } from './senses';
 
 /** Steps a mount with a rider on it; false when nobody rides it (its own brain moves it then). Foresight steps a guest's mount with it. */

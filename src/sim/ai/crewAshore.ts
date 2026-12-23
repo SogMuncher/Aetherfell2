@@ -24,9 +24,9 @@ export const ladderOf = (ctx: SimContext, s: Entity, cd: CraftDef): Entity | und
 /**
  * Ashore while the ship waits (sim/craft/skyLive.ts sets `ashore`): over the deck to the ladder, down it, then about the
  * spot ashore (their own brain idles or wanders there). Null when there is no way down (the ladder does not reach the
- * ground: the ship is aloft): they keep their post.
+ * ground: the ship is aloft): they keep their post. `near`: with business at the very spot, how close they stop (m).
  */
-export function goAshore(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: number, spot: { x: number; y: number }, dealing = false): boolean | null {
+export function goAshore(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, speed: number, spot: { x: number; y: number }, near = 0): boolean | null {
   const c = e.crew;
   const ladder = ladderOf(ctx, s, cd);
   const top = ladder?.tether?.top;
@@ -64,13 +64,13 @@ export function goAshore(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, 
   const dy = spot.y - e.pos.y;
   const d = Math.hypot(dx, dy);
   // Near the spot, or ashore on a raid: their own brain leads. Else they walk there by the streets, round walls and houses.
-  if (dealing && d < ctx.content.rules.groups.deal.near * 0.8) {
+  if (near && d < near) {
     delete c.walk;
     drive(ctx, e, 0, 0);
     e.angle = Math.atan2(dy, dx);
     return true;
   }
-  if (!dealing && (d < 10 || (e.ai?.raid && ctx.state.tick < e.ai.raid.until))) {
+  if (!near && (d < 10 || (e.ai?.raid && ctx.state.tick < e.ai.raid.until))) {
     delete c.walk;
     return false;
   }

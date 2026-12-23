@@ -220,7 +220,7 @@
   Prices (`social/trade.ts`) times `scarcity` over the stores standing now. Robbing a store is a `took` like any. Check: `goodsSmoke.ts`.
 - Quests are one table (`content/quests.ts`, `QuestDef`) read by one set of goal checks (`sim/quests.ts`: cull, fetch,
   find, escort; `Quest.job` names the row). At upkeep (`sim/places/placeQuests.ts`, `rules.places.quests`) a place
-  with folk about keeps up to `open` quests (`PlaceBook.quests`): its newest fresh unasked log event a row's `on` takes up
+  with folk about keeps up to `open` quests (`PlaceBook.quests`): its newest fresh unasked log event a row's `on` takes up (a row with `kin` words: the dead or missing one's own kin ask first, `bereftOf`/`PlaceEvent.kin`, and all of them take to you by `regard`; `bereftSmoke`)
   first, else a standing job from one of its folk whose turn has come (`PlaceBook.asked`, every `every` days, sooner by the
   party's best standing there), only while the world shows the need: a cull's creature alive within `near` m of the place
   (kills count only there; once the party had a hand in it and none are left about, awake, asleep or in a band, it is done), a fetch's goods short in the store (all fetched goods go to the store). Pay from the purse: reward + `each` a head (by foe hp) or portion, x (1 + `liked` x standing). Untaken for `stale`
@@ -267,10 +267,11 @@
   traveller's tune stops folk nearby and teaches charisma. Troupes take pay for a `round` (the room warms to you) or a `song` of a deed on this
   town's record: standing here and, `Group.song`, in every town they come to.
 - A trade eases by the share of goods really sold (`brought`).
-  A raid within a `wards` journey's range (patrol, hunt) still falls, and the band makes for it (`answer`): up close it
-  treks to the nearest raider and its guards fight; `hunt` goes after a raider band
+  A raid within a `wards` journey's range (patrol, hunt) still falls, and the band makes for it (`answer`): up close each
+  hand runs (`ai.haste`) for a raider of its own, heading off one on the move, and fights; `hunt` goes after a raider band
   within `reach` of home (`bandBroken` when caught). A `storms` sky journey sends its hands ashore on `ai.raid`.
 - Wealth (`wealthOf` in sim/stores.ts): silver in a place's stores / what they were `founded` with. Folk say lean/flush times (`talk.town`), newcomers settle times it (`rules.places.wealth`), `rich` journeys (raids) weigh by it. The watch offers a friend's fine to pay (`payFor`, row `paidFor`) or turns on a pointed-out friend (`pointOut`, row `pointed`).
+  A place starts at its `fortuneOf` (seeded within `rules.places.fortune`; a city home by its district's wealth). `sim/racks.ts` turns wealth round a seller into quality steps (`rules.places.racks`): racks are dressed by it, crafters work at it, and unseen days change pieces a step, the store paying the difference. Counts of gear go by `bareKind` (any quality), so prices don't move. Check: `rackSmoke`.
 - Town law (`sim/social/law.ts`, `sim/witness.ts`, `sim/whose.ts`, `rules.law.crimes`, place rows `murdered/thieved/vandal/arson/trespass/fined/slain/paid/heard*`):
   one row per deed by what the law hears (`on`: kill its folk, take a thing with its `site`, break or burn its property,
   use a thing of its that `claims` a home, i.e. lie in its bed). Property: anything with `site` (chest/pantry/body spills keep

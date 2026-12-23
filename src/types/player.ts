@@ -126,7 +126,7 @@ export interface PlayerData {
   /** >0 while knocked down: ticks until waking at the respawn point. A friend can revive sooner. */
   downed: number;
   /** Lying down (sim/rest.ts): the bed (null: rough), the tick it began, the day part it waits out, health then, the tick of the next hour's rest. */
-  rest?: { bed: number | null; since: number; part: DayPart; hp: number; hour: number; off?: Vec2; over?: true; /** Health at the last look. */ top?: number };
+  rest?: { bed: number | null; since: number; part: DayPart; hp: number; hour: number; off?: { x: number; y: number; z: number }; over?: true; /** Health at the last look. */ top?: number };
   /** Glider open. */
   gliding: boolean;
   /** Rising on a leap a heart gave, for as long as jump is held (HeartDef.leap). */

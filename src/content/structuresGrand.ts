@@ -6,7 +6,7 @@ export const GRAND_STRUCTURES: Record<string, StructureDef> = {
     name: 'cathedral',
     gather: { r: 7, weight: 12 },
     form: 'house',
-    staff: { roles: ['elder'], count: 2 },
+    staff: { roles: ['healer', 'elder', 'elder'], count: 3 },
     width: [15, 17],
     depth: [24, 26],
     storeys: [4, 4],
@@ -19,6 +19,9 @@ export const GRAND_STRUCTURES: Record<string, StructureDef> = {
     // A spire behind the choir, seen for miles, and a bell tower either side of the west front.
     companions: [{ structure: 'spire', at: [0, -17.5] }, { structure: 'belfry', at: [-12.5, 10] }, { structure: 'belfry', at: [12.5, 10] }],
     furnish: [
+      // The sick lie along the walls, and the healer's pot simmers by them.
+      { thing: 'cauldron', count: 1, at: 'wall' },
+      { thing: 'bed', count: 5, at: 'wall' },
       { thing: 'table', count: [2, 3], at: 'back' },
       { thing: 'wallTorch', count: [8, 10], at: 'wall' },
       { thing: 'urn', count: [2, 4], at: 'corner' },

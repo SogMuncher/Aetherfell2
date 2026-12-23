@@ -3,6 +3,7 @@ import type { CraftDef, Entity, Group, SimContext } from '../../types';
 import { thingDef } from '../../content';
 import { weatherbound } from '../adrift';
 import { finish, legTicks, lose, waitsForFare } from '../groupClock';
+import { pool } from '../delving';
 import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
 import { wrecked } from './craftWreck';
 
@@ -27,8 +28,13 @@ export function shore(ctx: SimContext, f: Group, ship: Entity, on: boolean): voi
   const hands = handsOf(ctx, ship);
   // Come to trade: those who go ashore deal with the place's sellers nearest its square; called back, the deals are off.
   const goers = hands.filter((o) => on && !!v?.land && !!o.crew && !!v.ashore?.includes(o.crew.post));
-  if (!on) endDeals(hands);
-  else if (l && !v?.storms && !goers.some((o) => o.ai?.deal)) dealAt(ctx, f, goers, l.id, l.landmarks?.['square'] ?? l.pos);
+  if (!on) {
+    endDeals(hands);
+    pool(ctx, f, hands);
+    for (const o of hands) if (o.ai) delete o.ai.seek;
+  } else if (l && v?.finds) {
+    for (const o of goers) if (o.ai) o.ai.seek ??= { place: l.id };
+  } else if (l && !v?.storms && !goers.some((o) => o.ai?.deal)) dealAt(ctx, f, goers, l.id, l.landmarks?.['square'] ?? l.pos);
   for (const o of hands) {
     const c = o.crew;
     if (!c) continue;

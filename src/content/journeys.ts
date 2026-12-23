@@ -21,7 +21,7 @@ export const JOURNEYS: Record<string, JourneyDef> = {
   /** Buy food and aether at a farm or small village. */
   resupply: { to: 'place', apart: 1, sites: ['farmstead', 'hamlet', 'village', 'haven'], land: true, buys: ['bread', 'grain'], off: 1.2, ashore: ['hand'], stay: [1, 3], eases: { stores: 0.9 }, risk: 0.01, note: 'skyResupply', told: 'The {name} is putting in at {place} for food and aether.' },
   /** Delve a ruin, stone ring, old tower or fen for what lies there: glory, and something to sell. */
-  delve: { to: 'place', sites: ['ruin', 'stones', 'watchtower', 'fen'], land: true, off: 1.3, ashore: ['lookout', 'navigator', 'hand'], stay: [3, 7], eases: { glory: 0.9, coin: 0.3 }, risk: 0.08, told: 'Adventurers on the {name} have gone after whatever lies at {place}.' },
+  delve: { to: 'place', sites: ['ruin', 'stones', 'watchtower', 'fen'], land: true, off: 1.3, ashore: ['lookout', 'navigator', 'hand'], stay: [3, 7], eases: { glory: 0.9, coin: 0.1 }, risk: 0.08, finds: 0.6, apart: 40, note: 'delved', tells: 'delveHome', missed: 'delverLost', told: 'Adventurers on the {name} have gone after whatever lies at {place}.' },
   /** Hunt a trader's ship on its way and take what it carries. */
   prowl: { to: 'prey', prey: ['traders'], stay: [0.5, 1.5], eases: { plunder: 0.8, stores: 0.3 }, robs: { coin: 0.5, stores: 0.4 }, risk: 0.25, told: 'Raiders in the {name} are hunting the {prey} across the sky. Traders fly scared.' },
   /** Set down at the edge of a farm, hamlet or camp and take what they can. */

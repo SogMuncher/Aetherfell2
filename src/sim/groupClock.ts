@@ -7,6 +7,7 @@ import { castAway, peril, takenBy } from './adrift';
 import { type Leg, choose, dice } from './groupChoice';
 import { landRealm } from './homes';
 import { herdLeft, herdTake } from './herds';
+import { fallThere, sellFinds, takeFinds } from './delving';
 import { tellHome } from './groupMarks';
 import { berthFree, landfall, route, seafaring } from './groupRoutes';
 import { loadCargo } from './groupGoods';
@@ -151,19 +152,20 @@ export function arrive(ctx: SimContext, g: Group, far: boolean, players: readonl
     g.end = state.tick;
     return;
   }
-  const risk = j.risk * peril(ctx, g, lost ?? g.to);
-  if (far && r.chance(risk)) {
+  const mishap = j.risk * peril(ctx, g, lost ?? g.to);
+  if (far && r.chance(mishap)) {
+    if (j.finds && loc) return fallThere(ctx, g, loc, j.finds, r);
     if (j.fails && loc) state.queues.places.push({ place: loc.id, what: j.fails, by: g.name, band: g.id });
     if (g.size === undefined) lose(ctx, g, lost, lost && takenBy(ctx, g, lost, r.next()));
     else if ((g.size -= 1 + r.int(2)) <= 0) lose(ctx, g);
     return;
   }
+  if (far && j.finds && loc) takeFinds(ctx, g, loc, j.finds);
   if (far && j.raid) delete g.looted;
   // Far off a show draws as many as the place feels safe enough to send out.
   if (j.show) g.crowd = far && loc ? Math.round(j.show.most * (state.ledger?.books[loc.id]?.safety ?? 1)) : 0;
   // Far off its goods go into the place's store as it trades; up close its people sell them to the folk themselves.
-  const goods = far && j.cargo && g.cargo?.length ? g.cargo : undefined;
-  if (goods) delete g.cargo;
+  const goods = far && j.cargo && loc && g.cargo?.length ? sellFinds(ctx, g, loc) : undefined;
   if (j.note && loc && !(j.raid && !far)) state.queues.places.push({ place: loc.id, what: j.note, by: g.name, band: g.id, ...(g.size !== undefined && def ? { foe: def.member, n: g.size } : {}), ...(goods ? { goods } : {}), ...(far ? {} : { byHand: true as const }), ...(def?.lone ? traceOf(ctx, g) : {}) });
   if (j.asks && loc) askAround(ctx, g, loc);
   if (j.word && loc) passWord(ctx, g, loc.id);
@@ -197,7 +199,7 @@ export function finish(ctx: SimContext, g: Group, at: Vec2, left?: number): void
   delete g.brought;
   if (j) for (const [k, w] of Object.entries(j.eases)) if (k in g.needs) g.needs[k] = Math.max(0, Math.min(1, (g.needs[k] ?? 0) - w * (k === j.show?.need ? crowd : sold)));
   // Through its stay whole: word home.
-  if (j && j.to !== 'prey') tellHome(ctx, g, j.tells);
+  if (j && j.to !== 'prey' && (!j.finds || g.haul?.length)) tellHome(ctx, g, j.tells);
   if (j?.show && g.target !== undefined && (g.crowd ?? 0) > 0) ctx.state.queues.places.push({ place: g.target, what: j.show.note, by: g.name, n: g.crowd ?? 0 });
   delete g.crowd;
   const place = j?.arms && g.target !== undefined ? ctx.state.locations[g.target] : undefined;
