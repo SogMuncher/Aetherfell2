@@ -1,6 +1,6 @@
 // Where an errand leads, from the seed: the road to a neighbouring place, a spot in the wild where prey lives, or a way down
 import type { Content, ErrandDef, Location, Rng, ThingId, Vec2 } from '../../types';
-import { latticeRealm } from '../../content';
+import { biomeShare, latticeRealm } from '../../content';
 import { landOf } from './terrain';
 import { REGION_SIZE } from './siteKinds';
 import { siteShape } from './siteShape';
@@ -16,9 +16,9 @@ export interface ErrandWay {
   door?: number;
 }
 
-/** Animals of the land whose own drops hold an item of this kind. */
-function preyFor(c: Content, kind: string): ThingId[] {
-  return c.habitats.filter((h) => !h.held && (!h.realm || h.realm === 'overworld')).map((h) => h.thing).filter((t) => (c.loot[c.things[t]?.onDestroy?.loot ?? '']?.entries ?? []).some((en) => c.items[en.item]?.category === kind));
+/** Animals living in this biome whose own drops hold an item of this kind. */
+function preyFor(c: Content, kind: string, biome: string): ThingId[] {
+  return c.habitats.filter((h) => !h.held && (!h.realm || h.realm === 'overworld') && biomeShare(h.biomes, biome) > 0).map((h) => h.thing).filter((t) => (c.loot[c.things[t]?.onDestroy?.loot ?? '']?.entries ?? []).some((en) => c.items[en.item]?.category === kind));
 }
 
 /** The way for an errand from `home` in place `loc`, or null when there is none (yet: a road still being worked out is tried again later). */
@@ -43,17 +43,17 @@ export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location,
     return { way: [home, ...pts, { x: b.cx, y: b.cy }] };
   }
   if (def.to === 'wild') {
-    const kinds = def.prey ? preyFor(c, def.prey) : [];
-    const prey = kinds[rng.int(kinds.length)];
-    if (!prey) return null;
     for (let tries = 0; tries < 8; tries++) {
       const a = rng.range(0, Math.PI * 2);
       const d = rng.range(def.range[0], def.range[1]);
       const x = home.x + Math.cos(a) * d;
       const y = home.y + Math.sin(a) * d;
       // Dry land (rivers, lakes, the sea; the plateau without its buildings' pads, so no city plan is laid out for it), out of every place.
-      if (!Number.isNaN(land.streamLevelAt(x, y)) || land.ground(x, y, 6, false) < 0 || places.some((l) => Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + 30)) continue;
-      return { way: [home, { x, y }], prey };
+      const g = land.ground(x, y, 6, false);
+      if (!Number.isNaN(land.streamLevelAt(x, y)) || g < 0 || places.some((l) => Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + 30)) continue;
+      const kinds = def.prey ? preyFor(c, def.prey, land.biomeAt(x, y, g)) : [];
+      const prey = kinds[rng.int(kinds.length)];
+      if (prey) return { way: [home, { x, y }], prey };
     }
     return null;
   }
