@@ -9,7 +9,6 @@ import { compile, loc, makeTexture, makeTextureArray } from './glUtil';
 import { bindStateLooks, STATE_LAYERS } from './gpuStates';
 import type { Env } from '../lighting';
 import { BLOCK, LEVEL_CELL, TerrainLod } from '../raycaster/terrainLod';
-import { CHUNK_SIZE } from '../../types';
 import type { ReadonlyTiles } from '../../types';
 import { refreshGroundState, type StateLevel } from './gpuTerrainState';
 import { CANOPY_FULL, FLORA_FADE } from '../raycaster/tileBillboards';
@@ -25,7 +24,7 @@ import { HEARTS_DRAWN, type HeartView } from '../heartView';
 import type { GpuYear } from './gpuYear';
 
 /** All numbers live here. */
-export const GPU_TERRAIN = { cells: 128, snapCells: 16, levels: LEVEL_CELL.length, refillEvery: 10, recolourEvery: 15, texLevels: 2, texFade: [30, 90], sink: 0.03, farSoak: 0.75, settle: 3 } as const;
+export const GPU_TERRAIN = { cells: 128, snapCells: 16, levels: LEVEL_CELL.length, refillEvery: 10, recolourEvery: 15, texLevels: 2, texFade: [30, 90], sink: 0.03, farSoak: 0.75, settle: 3, hold: 32 } as const;
 const N = GPU_TERRAIN.cells;
 const V = N + 1;
 
@@ -37,6 +36,8 @@ interface Level {
   cTex: WebGLTexture;
   h: Float32Array;
   c: Uint8Array;
+  /** The same colours, a cell at a time. */
+  rgba: Uint32Array;
   code: Uint8Array;
   codeTex: WebGLTexture;
   seen?: StateLevel['seen'];
@@ -84,23 +85,16 @@ export class GpuTerrain {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
     for (let L = 0; L < GPU_TERRAIN.levels; L++) {
+      const c = new Uint8Array(V * V * 4);
       this.levels.push({
         cs: LEVEL_CELL[L] ?? 1, ox: NaN, oy: NaN, frame: 0, built: -1, coarse: true, valid: false, recolour: false,
         hTex: makeTexture(gl, gl.RGBA32F, V, V, gl.RGBA, gl.FLOAT),
         cTex: makeTexture(gl, gl.RGBA8, V, V, gl.RGBA, gl.UNSIGNED_BYTE),
-        h: new Float32Array(V * V * 4), c: new Uint8Array(V * V * 4), code: new Uint8Array(V * V).fill(255), st: new Uint8Array(V * V * 4 * STATE_LAYERS), stDirty: true,
+        h: new Float32Array(V * V * 4), c, rgba: new Uint32Array(c.buffer), code: new Uint8Array(V * V).fill(255), st: new Uint8Array(V * V * 4 * STATE_LAYERS), stDirty: true,
         stTex: makeTextureArray(gl, gl.RGBA8, V, V, STATE_LAYERS, gl.RGBA, gl.UNSIGNED_BYTE),
         codeTex: makeTexture(gl, gl.R8UI, V, V, gl.RED_INTEGER, gl.UNSIGNED_BYTE),
       });
     }
-  }
-
-  /** Tile code at a point if its chunk is loaded (live tiles carry the real material), else 255 (colour only). */
-  private tileCode(x: number, y: number): number {
-    const tx = Math.floor(x);
-    const ty = Math.floor(y);
-    const ch = this.tiles.peekChunk(Math.floor(tx / CHUNK_SIZE), Math.floor(ty / CHUNK_SIZE));
-    return ch ? (ch.kind[(ty - ch.cy * CHUNK_SIZE) * CHUNK_SIZE + (tx - ch.cx * CHUNK_SIZE)] ?? 255) : 255;
   }
 
   /** A level's heights (r ground, g canopy x0.1, b buildings x0.1, a how it turns + its warmth) and colours (a: water) for passes that walk the land (sun shadows far away, the map's miniature). */
@@ -133,6 +127,8 @@ export class GpuTerrain {
       const ox = Math.round(ex / snap) * snap - (N / 2) * l.cs;
       const oy = Math.round(ey / snap) * snap - (N / 2) * l.cs;
       const waiting = l.recolour ? this.frame - l.frame > GPU_TERRAIN.recolourEvery : l.coarse && l.built !== this.lod.built && this.frame - l.frame > GPU_TERRAIN.refillEvery;
+      // Its own land not there yet: it stays a while where it was, in full, rather than move onto coarse stand-ins.
+      if (l.valid && !l.coarse && !l.recolour && Math.max(Math.abs(ex - l.ox - (N / 2) * l.cs), Math.abs(ey - l.oy - (N / 2) * l.cs)) < GPU_TERRAIN.hold * l.cs && !this.lod.ready(this.levels.indexOf(l), ox, oy, ox + N * l.cs, oy + N * l.cs)) continue;
       const stale = !l.valid || ox !== l.ox || oy !== l.oy || waiting;
       if (!stale || budget <= 0) continue;
       budget--;
@@ -145,52 +141,43 @@ export class GpuTerrain {
     const L = this.levels.indexOf(l);
     let coarse = false;
     const textured = L < GPU_TERRAIN.texLevels;
-    // Every cell inside one of this level's blocks gets the same block back, so it is asked once per block, not per cell.
-    const span = (LEVEL_CELL[L] ?? 128) * BLOCK;
-    let kx = NaN;
-    let ky = NaN;
-    let b = this.lod.get(L, ox, oy);
-    for (let j = 0; j < V; j++) {
-      for (let i = 0; i < V; i++) {
-        const x = ox + i * l.cs;
-        const y = oy + j * l.cs;
-        const bx = Math.floor(x / span);
-        const by = Math.floor(y / span);
-        if (bx !== kx || by !== ky) (b = this.lod.get(L, x, y)), (kx = bx), (ky = by);
+    const span = l.cs * BLOCK;
+    const { h, rgba } = l;
+    for (let by = Math.floor(oy / span); by * span < oy + V * l.cs; by++) {
+      const j0 = Math.max(0, (by * span - oy) / l.cs);
+      const j1 = Math.min(V, ((by + 1) * span - oy) / l.cs);
+      for (let bx = Math.floor(ox / span); bx * span < ox + V * l.cs; bx++) {
+        const i0 = Math.max(0, (bx * span - ox) / l.cs);
+        const i1 = Math.min(V, ((bx + 1) * span - ox) / l.cs);
+        const b = this.lod.get(L, bx * span, by * span);
         if (b.level !== L) coarse = true;
-        const fx = (x - b.ox) / b.cs;
-        const fy = (y - b.oy) / b.cs;
-        const ix = Math.max(0, Math.min(BLOCK, Math.round(fx)));
-        const iy = Math.max(0, Math.min(BLOCK, Math.round(fy)));
-        const k = j * V + i;
-        const q = Math.min(BLOCK - 1, iy) * BLOCK + Math.min(BLOCK - 1, ix);
-        // Far away, buildings and walls (lift) and treetops (canopy) stand up from the ground; near the eye real tiles and billboards do that.
-        l.h[k * 4] = b.h[iy * (BLOCK + 1) + ix] ?? 0;
-        l.h[k * 4 + 1] = (b.canopy[q] ?? 0) * 0.1;
-        l.h[k * 4 + 2] = L >= GPU_TERRAIN.texLevels ? (b.lift[q] ?? 0) * 0.1 : 0;
-        // How the ground and its trees turn with the year (whole part) and the land's own warmth (fraction).
-        l.h[k * 4 + 3] = (b.turn[q] ?? 0) + Math.min(0.999, b.heat[q] ?? 0.5);
-        const col = b.col[q] ?? 0;
-        l.c[k * 4] = col & 255;
-        l.c[k * 4 + 1] = (col >>> 8) & 255;
-        l.c[k * 4 + 2] = (col >>> 16) & 255;
-        l.c[k * 4 + 3] = b.water[q] ? 255 : (b.glow[q] ?? 0) >> 1;
-        if (textured) l.code[k] = this.tileCode(x, y);
+        for (let j = j0; j < j1; j++) {
+          const iy = Math.max(0, Math.min(BLOCK, Math.round((oy + j * l.cs - b.oy) / b.cs)));
+          const hy = iy * (BLOCK + 1);
+          const qy = Math.min(BLOCK - 1, iy) * BLOCK;
+          for (let i = i0; i < i1; i++) {
+            const ix = Math.max(0, Math.min(BLOCK, Math.round((ox + i * l.cs - b.ox) / b.cs)));
+            const k = j * V + i;
+            const q = qy + Math.min(BLOCK - 1, ix);
+            // Far away, buildings and walls (lift) and treetops (canopy) stand up from the ground; near the eye real tiles and billboards do that.
+            h[k * 4] = b.h[hy + ix] as number;
+            h[k * 4 + 1] = (b.canopy[q] as number) * 0.1;
+            h[k * 4 + 2] = textured ? 0 : (b.lift[q] as number) * 0.1;
+            // How the ground and its trees turn with the year (whole part) and the land's own warmth (fraction).
+            h[k * 4 + 3] = (b.turn[q] as number) + Math.min(0.999, b.heat[q] as number);
+            rgba[k] = ((b.col[q] as number) & 0xffffff) | ((b.water[q] ? 255 : (b.glow[q] as number) >> 1) << 24);
+          }
+        }
       }
     }
     gl.bindTexture(gl.TEXTURE_2D, l.hTex);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, V, V, gl.RGBA, gl.FLOAT, l.h);
     gl.bindTexture(gl.TEXTURE_2D, l.cTex);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, V, V, gl.RGBA, gl.UNSIGNED_BYTE, l.c);
-    if (textured) {
-      gl.bindTexture(gl.TEXTURE_2D, l.codeTex);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, V, V, gl.RED_INTEGER, gl.UNSIGNED_BYTE, l.code);
-    }
     l.ox = ox;
     l.oy = oy;
     // States are indexed by cell from the origin: re-read them with the move, or fire/wet show shifted until the next refresh.
-    if (textured) (l.stDirty = true), (l.seen = undefined), refreshGroundState(gl, this.tiles, l, V, this.year.white, true);
+    if (textured) (l.stDirty = true), (l.seen = undefined), l.code.fill(255), refreshGroundState(gl, this.tiles, l, V, this.year.white, true);
     l.frame = this.frame;
     l.built = this.lod.built;
     l.coarse = coarse;

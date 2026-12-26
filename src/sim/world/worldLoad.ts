@@ -18,11 +18,19 @@ export interface Budget {
   warm: Terrain | null;
 }
 
+/** Rows' worth of a step that taking in a chunk made on another core costs. */
+const ADOPT = 16;
+/** Ground a place needs before it rises waits behind the ground this near the players (m). */
+const PLACE_WAIT = 200;
+
 /** Flying well over land or sea (an airship, a great leap): what passes under them can be built in its own time. */
 export const aloft = (tiles: WorldTiles, p: Entity): boolean => p.z - Math.max(0, tiles.ground(p.pos.x, p.pos.y)) > 12;
 
 /** Readies the land under a chunk a piece at a time, then builds the chunk a few rows at a time, while the step's budget lasts. */
-function build(tiles: WorldTiles, cx: number, cy: number, budget: Budget): void {
+function build(tiles: WorldTiles, cx: number, cy: number, budget: Budget, far = 0): void {
+  const maker = tiles.helper;
+  const waits = budget.left !== Infinity && !tiles.started(cx, cy);
+  if (maker && waits) maker.want(cx, cy, far);
   const x0 = cx * CHUNK_SIZE;
   const y0 = cy * CHUNK_SIZE;
   // One costly piece (a way, a city plan: about a chunk's work) ends the step, unless the ground cannot wait. A chunk
@@ -32,7 +40,8 @@ function build(tiles: WorldTiles, cx: number, cy: number, budget: Budget): void 
     budget.left = 0;
     return;
   }
-  budget.left = tiles.grow(cx, cy, budget.left);
+  if (maker && tiles.adopt(cx, cy)) budget.left -= ADOPT;
+  else if (!maker || !waits) budget.left = tiles.grow(cx, cy, budget.left);
 }
 
 /** Loads ground round the players, nearest first; `lastPos` (where each stood last step) gives where they are heading. */
@@ -56,6 +65,16 @@ export function loadAhead(state: SimState, players: readonly Entity[], tiles: Wo
     // A jump (a load, a fall through a pit, a realm) is not a heading.
     if (Math.hypot(dx, dy) > 4 && Math.hypot(p.pos.x - was.x, p.pos.y - was.y) < 8) spots.push({ x: p.pos.x + dx * k, y: p.pos.y + dy * k, now: false, high: false, b });
   });
+  const maker = tiles.helper;
+  if (maker) {
+    // Everything missing is asked for at once: a costly piece that ends this step's own work never holds up the other cores.
+    maker.turn();
+    for (const p of spots) {
+      const pcx = Math.floor(p.x / CHUNK_SIZE);
+      const pcy = Math.floor(p.y / CHUNK_SIZE);
+      for (let j = -ahead; j <= ahead; j++) for (let i = -ahead; i <= ahead; i++) if (!state.chunks.has(packKey(pcx + i, pcy + j))) maker.want(pcx + i, pcy + j, Math.hypot(i, j) * CHUNK_SIZE);
+    }
+  }
   for (let r = 0; r <= ahead && budgets.some((b) => b.left > 0); r++) {
     for (const p of spots) {
       const pcx = Math.floor(p.x / CHUNK_SIZE);
@@ -65,7 +84,7 @@ export function loadAhead(state: SimState, players: readonly Entity[], tiles: Wo
         for (let i = -r; i <= r && p.b.left > 0; i++) {
           if (Math.max(Math.abs(i), Math.abs(j)) !== r || state.chunks.has(packKey(pcx + i, pcy + j))) continue;
           // The ground right round a traveller cannot wait (they jumped here): it is built at once, like a load. Under one flying it can.
-          build(tiles, pcx + i, pcy + j, r <= 1 && p.now && !p.high ? { left: Infinity, warm: budget.warm } : p.b);
+          build(tiles, pcx + i, pcy + j, r <= 1 && p.now && !p.high ? { left: Infinity, warm: budget.warm } : p.b, r * CHUNK_SIZE);
         }
       }
     }
@@ -103,7 +122,7 @@ export function loadArea(state: SimState, tiles: WorldTiles, at: Vec2, radius: n
     for (let cx = x0; cx <= x1; cx++) {
       if (state.chunks.has(packKey(cx, cy))) continue;
       ready = false;
-      if (budget.left > 0) build(tiles, cx, cy, budget);
+      if (budget.left > 0) build(tiles, cx, cy, budget, PLACE_WAIT + Math.hypot((cx + 0.5) * CHUNK_SIZE - at.x, (cy + 0.5) * CHUNK_SIZE - at.y));
     }
   }
   return ready;

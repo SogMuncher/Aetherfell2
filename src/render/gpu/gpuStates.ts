@@ -100,8 +100,3 @@ export function packStates(from: Readonly<Record<ShownState, ArrayLike<number>>>
   }
   return any !== 0;
 }
-
-/** Clears texel `t` in every layer. */
-export function clearStates(out: Uint8Array, t: number, layer: number): void {
-  for (let s = 0; s < STATE_LAYERS * 4; s++) out[((s >> 2) * layer + t) * 4 + (s & 3)] = 0;
-}
