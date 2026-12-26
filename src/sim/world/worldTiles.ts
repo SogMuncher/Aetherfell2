@@ -1,4 +1,4 @@
-import type { BiomeId, Chunk, ShownState, SimState, TileAccess, TileCellData, TileInfo, TileKind } from '../../types';
+import type { BiomeId, Chunk, GroundMaker, ShownState, SimState, TileAccess, TileCellData, TileInfo, TileKind } from '../../types';
 import { CHUNK_SIZE, SHOWN_STATES, TICK_RATE, Tile, packKey } from '../../types';
 import { TILES } from '../../content/tiles';
 import { CONTENT, YEAR } from '../../content';
@@ -33,6 +33,8 @@ export class WorldTiles implements TileAccess {
   /** While a step runs, reading ground not made yet never makes it (a stall; the world system makes ground, a few rows a
    * step): it reads as a stand-in, walled off at its rough height. Writes still make it. */
   peek = false;
+  /** Other cores that make the land's chunks (null: all of it is made here). */
+  maker: GroundMaker | null = null;
   private standIns = new Map<number, Chunk>();
   /** The land's own warmth at each looked-at chunk's four corners (a field kilometres across, so between them it is a straight line). */
   private warmths = new Map<number, readonly [number, number, number, number]>();
@@ -100,6 +102,20 @@ export class WorldTiles implements TileAccess {
     return 0;
   }
 
+  /** The maker for the realm the party is in (only the land is made elsewhere). */
+  get helper(): GroundMaker | null {
+    return CONTENT.realms[this.state.realm]?.ground === 'surface' ? this.maker : null;
+  }
+
+  /** Takes in a chunk made on another core; false while it is not back. */
+  adopt(cx: number, cy: number): boolean {
+    const c = this.helper?.take(cx, cy);
+    if (!c) return false;
+    const key = packKey(cx, cy);
+    this.state.chunks.set(key, this.finish(key, c));
+    return true;
+  }
+
   private rowsOf(key: number, cx: number, cy: number): Generator<void, Chunk> {
     const had = this.growing.get(key);
     if (had && had.realm === this.state.realm) return had.rows;
@@ -111,6 +127,7 @@ export class WorldTiles implements TileAccess {
 
   private finish(key: number, c: Chunk): Chunk {
     this.growing.delete(key);
+    this.terrain.laid(c);
     // Bridges and piers over water stand in the 3D layer.
     buildSpansChunk(this.state.volume, this.terrain, c.cx, c.cy);
     return c;

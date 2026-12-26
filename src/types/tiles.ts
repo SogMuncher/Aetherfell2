@@ -164,6 +164,16 @@ export interface Chunk {
   version: number;
 }
 
+/** Makes the land's chunks away from the step (on other cores, jobs/groundMaker.ts), exactly as the seed lays them; without one the world makes them itself. */
+export interface GroundMaker {
+  /** Once a step, before anything is wanted: what is wanted no more is dropped. */
+  turn(): void;
+  /** Asks for a chunk (`far`: how near it is needed, m). */
+  want(cx: number, cy: number, far: number): void;
+  /** Hands a finished chunk over (once). */
+  take(cx: number, cy: number): Chunk | undefined;
+}
+
 /** Plain snapshot of one tile, used in tileChanged events and network sync. */
 export interface TileCellData {
   kind: TileKind;
