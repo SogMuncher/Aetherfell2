@@ -92,12 +92,13 @@ export const PEOPLE: Record<ThingId, ThingDef> = {
       style: STYLES.mage,
       reserve: [0.2, 0.6],
       likes: { panic: 10, light: 9.5, fleeFire: 9, retreat: 8, mend: 7, follow: 6, cast: 5, cover: 4.5, hunt: 4, heed: 3, wander: 1, yield: 8.6 },
-      runes: ['fire', 'frost', 'air', 'lightning', 'nova', 'wave', 'beam'],
+      runes: ['fire', 'frost', 'air', 'lightning', 'nova', 'wave', 'beam', 'sound', 'earth'],
       spells: [
         { runes: ['fire'], range: [5, 18], chance: 0.55 },
         { runes: ['frost', 'nova'], range: [0, 5], chance: 0.8 },
         { runes: ['air', 'wave'], range: [0, 6], chance: 0.45 },
         { runes: ['lightning', 'beam'], range: [6, 16], chance: 0.3 },
+        { runes: ['sound', 'earth'], range: [5, 16], chance: 0.35 },
       ],
     },
     outfit: [

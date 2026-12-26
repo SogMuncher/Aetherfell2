@@ -19,4 +19,6 @@ export const ELEMENT_RUNS: Readonly<Record<Element, readonly SoundLayer[]>> = {
   summon: [{ src: 'noise', hz: [900, 1300], to: 1.4, q: 3, level: 0.06, dur: 1, attack: 0.2, hold: 0.4 }],
   warmth: [{ src: 'noise', filter: 'lowpass', hz: [480, 580], level: 0.06, dur: 1, attack: 0.15, hold: 0.4 }, { src: 'triangle', hz: [215, 225], level: 0.015, dur: 1, attack: 0.2, hold: 0.4 }],
   daze: [{ src: 'triangle', hz: [560, 620], level: 0.014, dur: 1, attack: 0.15, hold: 0.4, vibrato: 0.08, rate: 5 }],
+  echo: [{ src: 'sawtooth', hz: [150, 170], level: 0.045, dur: 1, attack: 0.15, hold: 0.4, vibrato: 0.02, rate: 5, band: { at: 4.5, q: 6 } }, { src: 'noise', hz: [1400, 1900], q: 5, level: 0.03, dur: 1, attack: 0.15, hold: 0.4 }],
+  hush: [{ src: 'noise', filter: 'lowpass', hz: [170, 240], level: 0.09, dur: 1, attack: 0.2, hold: 0.4 }],
 };

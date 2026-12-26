@@ -297,6 +297,12 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       else if (out && v) murmur(e, out, t, v, ev.text, 1);
       break;
     }
+    case 'voiceThrown': {
+      const pv = a.personOf(state.entities.get(ev.source));
+      const out = a.at(ev.x, ev.y, CONTENT.rules.senses.loud.voiceThrown, ev.z, 1.5);
+      if (out && pv) talk(e, out, t, pv, ev.text, 1);
+      break;
+    }
     case 'thunder': {
       // Thunder belongs to the sky: nobody hears it deep below.
       if (CONTENT.realms[state.realm]?.sky === false) break;

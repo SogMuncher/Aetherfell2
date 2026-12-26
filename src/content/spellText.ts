@@ -56,7 +56,7 @@ export function effectWords(c: Content, list: readonly Effect[], power: number):
   for (const e of list) {
     switch (e.type) {
       case 'damage':
-        parts.push(`${Math.round(e.amount * power)} ${e.kind} damage`);
+        parts.push(e.kind === 'sonic' ? 'rings ice, glass and clay apart' : `${Math.round(e.amount * power)} ${e.kind} damage`);
         break;
       case 'heal':
         parts.push(`heals ${Math.round(e.amount * power)}`);
@@ -75,6 +75,9 @@ export function effectWords(c: Content, list: readonly Effect[], power: number):
         break;
       case 'push':
         parts.push(e.force > 0 ? 'shoves' : 'lifts you up');
+        break;
+      case 'voice':
+        parts.push(`calls out in your voice, heard ${Math.round(c.rules.senses.loud.voiceThrown! * e.carry * power)} m off`);
         break;
       case 'heat':
         parts.push('sets alight');

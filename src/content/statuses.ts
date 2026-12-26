@@ -37,6 +37,9 @@ export const STATUSES: Record<StatusId, StatusDef> = {
   warmed: status({ name: 'Warmed', tags: ['warm'], cancels: ['chilled'], blockedBy: ['wet'], tint: { r: 255, g: 200, b: 150 }, motes: { fx: 'warmth', rate: 1.5, rise: 0.5 } }),
   staggered: status({ name: 'Staggered', tags: ['stun'], move: 0.2, disables: true, motes: { fx: 'dizzy', rate: 14, rise: 0.2, top: true } }),
   quickened: status({ name: 'Quickened', tags: ['haste'], move: 1.35, tint: { r: 225, g: 220, b: 255 }, motes: { fx: 'haste', rate: 9, rise: 0.1 } }),
+  // Sound held in: little of what the body does is heard, and it hears less itself.
+  hushed: status({ name: 'Hushed', tags: ['hush'], quiet: 0.12, ears: 0.5, tint: { r: 196, g: 190, b: 226 }, motes: { fx: 'hushFall', rate: 4, rise: -0.25 } }),
+  silenced: status({ name: 'Silenced', tags: ['hush'], cancels: ['hushed'], quiet: 0.12, ears: 0.3, mute: true, tint: { r: 150, g: 146, b: 184 }, motes: { fx: 'hushFall', rate: 12, rise: -0.4, top: true } }),
   // A cut-off limb bleeds a while; losing a leg leaves a limp.
   bleeding: status({ name: 'Bleeding', tags: ['wound'], every: [{ ticks: 10, effects: [{ type: 'damage', amount: 1, kind: 'cut' }], at: 'self' }], motes: { fx: 'blood', rate: 10, rise: -1 } }),
   lame: status({ name: 'Lame', tags: ['wound'], move: 0.55, limps: true, lasting: true }),

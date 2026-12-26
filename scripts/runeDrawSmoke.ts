@@ -42,7 +42,8 @@ import { sheetOf } from './smokeKit';
   book.undo();
   check('right click takes the last rune back', spellKey(book.links) === 'fire+nova');
   const pen = mouse.pen;
-  if (pen) pen.x = 50;
+  // Straight out past the rune it rests on, over no other.
+  if (pen) [pen.x, pen.y] = [pen.x * 50, pen.y * 50];
   book.step(CONTENT, mouse);
   check('the pen cannot run off past the ring', Math.hypot(mouse.pen?.x ?? 0, mouse.pen?.y ?? 0) <= ring.radius * CONTENT.rules.ring.reach + 1e-6 && mouse.yaw === 1);
   const out = book.lower(CONTENT, mouse, 10000);

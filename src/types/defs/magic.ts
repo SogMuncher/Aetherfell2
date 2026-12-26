@@ -255,6 +255,12 @@ export interface StatusDef {
   limps?: true;
   /** Taken again while it lasts, this comes on as well (a second draught on top of the first). */
   again?: { status: StatusId; ticks: number };
+  /** Share of the noise it makes that gets out while it lasts. */
+  quiet?: number;
+  /** Share of its hearing left while it lasts. */
+  ears?: number;
+  /** Not a word gets out: no spell, no speech, no cry for help. */
+  mute?: true;
   /** Stays while its cause does, not for a time: shown without a countdown. */
   lasting?: true;
 }

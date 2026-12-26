@@ -86,13 +86,16 @@
   is only the bare body (FISTS for people, fangs for a wolf).
 - Magic (`sim/magic`, `content/spellcraft.ts`, `runes.ts` elements, `runeForms.ts` forms + augments): any number of runes
   (>=1 element, <=1 form, repeats count again) compose a spell; cost and channel time (`RuneDef.channel`, seconds) add up,
-  augments multiply. Pairs of elements `twists` into hidden ones (Life+Earth = Rot, Fire+Water = Steam). Forms (`Delivery`):
+  augments multiply. Pairs of elements `twists` into hidden ones (Life+Earth = Rot, Fire+Water = Steam, Sound+Earth = Silence). Forms (`Delivery`):
   bolt (bare spells), beam (instant line), cone, nova, body (Aura: `actor.aura` pulses the element's `ward`), brand
   (`actor.brand`: melee blows carry `hit`, sim/melee/meleeBrand.ts), glyph (lands, waits, bursts near a foe), sprite (roams ahead of you
   within `roam` m, shoots `shot` at foes engaged with you). Augments are dials every form reads: power, area, speed, copies, seek, lasting
   (zones: a resting projectile pulsing the burst). Pressing cast channels (`actor.sheet.channel`); a brain's `cast` prepares one of its sheet's
   `spells` and presses cast the same way (same channel time, aether and evocation skill). Statuses can make bodies `weak` to a damage kind (soaked: shock x2). Drawing (`input.drawing` -> `sheet.drawing`, sim/player/runebookHand.ts, needs a carried `tool: 'runebook'`, which preparing does too) emits `runeLinked` per rune (heard: `senses.loud`, a note, hand motes); a gathering or drawn spell lights the hand (`heldLight` -> `handLight`, so it shows you in the dark); both slow you (`pace.channel`/`draw`); a channel broken by a disabling status fizzles. Checks: `runeDrawSmoke`, `spellFormsSmoke`
   casts every element x form x augment on the ground and on 3D cells.
+- Sound: effect `voice` (sim/effects/voice.ts, `rules.senses.voice`) emits `voiceThrown` where a spell lands: heard like any noise (`loud.voiceThrown`), and `heed` goes to it
+  even with the spot in sight. Harm kind `sonic` does nothing to a material unless its `resist` says so (ice, glass, clay). Statuses `quiet` (share of its noise let out),
+  `ears` (hearing left) and `mute` (no spell, speech, growl or witness's cry): `hushed` from the aura, `silenced` from Silence. Check: `soundRuneSmoke`.
 - Fire (`interactionSystem`, numbers in `rules.fire`): spread chance/beat, fuel-left damping, no world cap (a cap once stopped all fire after big blazes), `sleep` (fires far from players burn out but
   stop spreading), sparks. Sound: `rules.fire.audio` + the audio engine's shared voice budget. Look: palette + budget in `rules.fire.vfx`,
   drawn by `render/vfx/fireEmitter.ts` as pooled hard-pixel motes. Measure with `scripts/fireBench.ts` (not in CI).
