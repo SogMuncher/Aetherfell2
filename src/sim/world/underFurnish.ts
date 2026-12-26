@@ -190,7 +190,13 @@ function put(ctx: SimContext, h: HallSpot, s: ScatterDef, n: number, deep: numbe
   const spot = NUDGE.map(([dx, dy]) => [x + dx, y + dy] as const).find(([px, py]) => free(ctx, px, py) && clear(ctx, s.thing, px, py));
   if (!spot) return;
   const z = ctx.tiles.ground(spot[0], spot[1]);
-  return ctx.spawn(s.thing, spot[0], spot[1], { z, prevZ: z, deep });
+  return robbed(ctx, s, h, n, ctx.spawn(s.thing, spot[0], spot[1], { z, prevZ: z, deep }));
+}
+
+/** Long since emptied, by its hall's own dice: it stands open. */
+function robbed(ctx: SimContext, s: ScatterDef, h: HallSpot, n: number, e: Entity | undefined): Entity | undefined {
+  if (e?.container && s.robbed && hash2(ctx.state.seed + 4601 + n, h.cx, h.cy) < s.robbed) e.container = { ...e.container, opened: true, locked: false };
+  return e;
 }
 
 /**

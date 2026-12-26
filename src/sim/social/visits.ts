@@ -36,7 +36,8 @@ function deal(ctx: SimContext, e: Entity): void {
     if (text) ctx.emit({ type: 'say', speaker: who.id, text });
   };
   const v = tradeView(ctx, s, e);
-  const purse = countItem(bagOf(s), coin);
+  // (Half the till stays for the folk and travellers who come after.)
+  const purse = countItem(bagOf(s), coin) + Math.floor(countItem(s.npc.stock, coin) / 2);
   for (const kind of d.sells) {
     const { id, count: have } = plainest(bagOf(e), kind) ?? { id: kind, count: 0 };
     const each = v.bids[id] ?? 0;

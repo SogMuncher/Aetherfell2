@@ -1,8 +1,9 @@
 // Paid work asked for in talk (role `trade`): a smith's mending, a crafter's lessons, goods made to order, their workplace rented, a healer's tending
 import type { DialogueOption, Entity, RecipeDef, SimContext, TradeDef } from '../../types';
-import { bagOf, removeItem } from '../../types';
-import { aName, craftName, fillText, fireIn, fits, learnRecipe, itemDef, meanGrade, mended, shortOf, takeInputs, takeName, thingDef, workplaceIn } from '../../content';
-import { askFor } from './trade';
+import { bagOf, countItem, removeItem } from '../../types';
+import { aName, craftName, fillText, fireIn, fits, isNight, learnRecipe, itemDef, meanGrade, mended, shortOf, takeInputs, takeName, thingDef, workplaceIn } from '../../content';
+import { spareIn, storeNear } from '../stores';
+import { askFor, tradeView } from './trade';
 import { perkOf } from '../guilds';
 
 const tradeOf = (ctx: SimContext, npc: Entity): TradeDef | undefined => (npc.npc ? ctx.content.roles[npc.npc.role]?.trade : undefined);
@@ -69,10 +70,26 @@ function mendBill(ctx: SimContext, npc: Entity, pl: Entity, t: TradeDef): { held
   return out;
 }
 
+/** What a seller can go and fetch from the town's store when a traveller brings something worth more than the till holds (by day, with the store standing by). */
+function moreSilver(ctx: SimContext, npc: Entity, pl: Entity): { store: Entity; n: number } | undefined {
+  const { state, content } = ctx;
+  if (!npc.npc || !npc.ai || npc.ai.chore || npc.actor?.working || npc.errand || !content.roles[npc.npc.role]?.stock.length || isNight(content.rules.day, state.weather)) return undefined;
+  const store = storeNear(state, content, npc.npc.locationId, npc.pos.x, npc.pos.y, true);
+  const spare = store ? spareIn(content, store) : 0;
+  if (!store || spare <= 0 || Math.hypot(store.pos.x - npc.pos.x, store.pos.y - npc.pos.y) > content.rules.places.goods.fetch) return undefined;
+  const coin = content.rules.currency;
+  const { bids } = tradeView(ctx, npc, pl);
+  const dearest = Math.max(0, ...bagOf(pl).filter((s) => s.id !== coin).map((s) => bids[s.id] ?? 0));
+  const n = Math.min(spare, dearest - countItem(npc.npc.stock, coin) - countItem(bagOf(npc), coin));
+  return n > 0 ? { store, n } : undefined;
+}
+
 export function serviceOptions(ctx: SimContext, npc: Entity, pl: Entity): DialogueOption[] {
   const t = tradeOf(ctx, npc);
   if (!t) return [];
   const opts: DialogueOption[] = [];
+  const more = moreSilver(ctx, npc, pl);
+  if (more) opts.push({ label: fillText(ctx.content.talk.trade.fund.label, { n: more.n }), action: 'fund' });
   const bill = mendBill(ctx, npc, pl, t);
   if (t.mend && bill.price > 0) opts.push({ label: priced(t.mend.label, bill.price), action: 'mend' });
   const T = t.teach;
@@ -153,6 +170,13 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
       if (o) npc.angle = Math.atan2(o.pos.y - npc.pos.y, o.pos.x - npc.pos.x);
       npc.actor.working = { recipe: opt.arg, t: 0, x: npc.pos.x, y: npc.pos.y, hp: npc.hp, for: pl.id, paid, inputs };
       return fillText(mk.done, { what: r.name.toLowerCase() });
+    }
+    case 'fund': {
+      const more = moreSilver(ctx, npc, pl);
+      if (!more || !npc.ai) return '';
+      npc.ai.chore = { job: 'fetch', x: npc.pos.x, y: npc.pos.y, item: coin, n: more.n, store: more.store.id, until: ctx.state.tick + 20 * 150 };
+      const go = ctx.content.talk.trade.fund.go;
+      return go[npc.id % go.length] ?? '';
     }
     case 'rent': {
       if (!t?.rent) return '';

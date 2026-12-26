@@ -51,7 +51,9 @@ function goodsOf(npc: Entity): ItemStack[] {
 export function tradeView(ctx: SimContext, npc: Entity, pl: Entity): TradeView {
   const bids: Record<ItemId, number> = {};
   for (const s of bagOf(pl)) bids[s.id] = bid(ctx, npc, pl, s.id);
-  return { goods: goodsOf(npc).map((s) => ({ id: s.id, count: s.count, ask: ask(ctx, npc, pl, s.id) })), bids };
+  // Their silver first: it is what you can hope to be paid.
+  const coin = ctx.content.rules.currency;
+  return { goods: goodsOf(npc).sort((a, z) => Number(z.id === coin) - Number(a.id === coin)).map((s) => ({ id: s.id, count: s.count, ask: ask(ctx, npc, pl, s.id) })), bids };
 }
 
 /** Only what is really there, in whole positive numbers, one stack per item. */
@@ -116,10 +118,11 @@ export function barter(ctx: SimContext, npc: Entity, pl: Entity, giveWanted: rea
   const coin = ctx.content.rules.currency;
   if (npc.npc) npc.npc.dealt = true;
   const rack = npc.npc?.stock ?? [];
+  const sells = !!ctx.content.roles[npc.npc?.role ?? '']?.stock.length;
   for (const s of give) {
     removeItem(bagOf(pl), s.id, s.count);
-    // Coin, food and what eases a need of theirs they keep about them (food past their own they carry to the town's store: chores.ts); the rest goes on the rack to sell on.
-    addItem(s.id === coin || isFood(ctx.content, s.id) || easing(ctx, npc, s.id) > 0 || !npc.npc ? bagOf(npc) : rack, s.id, s.count);
+    // A seller's silver goes in the till. Food and what eases a need of theirs they keep about them (food past their own they carry to the town's store: chores.ts); the rest goes on the rack to sell on.
+    addItem((s.id === coin && !sells) || isFood(ctx.content, s.id) || easing(ctx, npc, s.id) > 0 || !npc.npc ? bagOf(npc) : rack, s.id, s.count);
   }
   for (const s of take) {
     const fromRack = Math.min(countItem(rack, s.id), s.count);

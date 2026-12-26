@@ -161,6 +161,8 @@ export interface GearQualityDef {
   sheen: number;
   /** How common it is to find (relative weight). */
   rarity: number;
+  /** Only ever comes from a maker's hands: never rolled unless a roll names it. */
+  made?: true;
 }
 
 /**
@@ -247,6 +249,8 @@ export interface GearTables {
     dropChance: number;
     /** Wear a dropped piece has left, as a share of its durability. */
     droppedWear: readonly [number, number];
+    /** Worn below this share a piece is `Battered` and counts as scrap of its material (tag `scrap <material>`), to be melted or cut up (gearRecipes.ts). */
+    scrap: number;
     /** Chance a rolled piece carries an enchantment. */
     enchantChance: number;
     /** Each strength above the first adds this share to an enchantment's numbers; `strongest` is the most a piece holds. */
@@ -266,6 +270,8 @@ export interface GearRoll {
   qualities?: readonly string[];
   /** Chance of an enchantment (default: rules.enchantChance). */
   enchant?: number;
+  /** Share of its durability left when found, from..to (default: as good as new). */
+  wear?: readonly [number, number];
 }
 
 /** Garments a creature puts on when it first appears: each entry is tried on its own. */

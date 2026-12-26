@@ -257,6 +257,8 @@ export interface GroupRules {
   ways: Readonly<Record<string, GroupWayRules>>;
   /** Share of each kind of goods in its home town's stores a group may carry off as cargo (the town keeps the rest). */
   spare: number;
+  /** Pieces of arms bought off travellers a trading journey takes along from its home's stores, to sell where it goes. */
+  arms: number;
   /** Most people of all groups about at once (a ship's company, a band's members), the nearest groups first: what costs, not how many groups. */
   bodies: number;
   /** A place raid near a traveller comes from a raider group within `reach` of it; one bound for a place with a traveller within `near` leaves it to the live raid. */

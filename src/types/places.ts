@@ -174,6 +174,12 @@ export interface PlaceRules {
   racks: { perWealth: number; most: number; change: number };
   /** A new store's silver, for each of the folk it keeps. */
   purse: number;
+  /**
+   * A seller's till: silver out of the store nearest them, on the rack with their wares. Each keeps `share` of what that store was
+   * founded with, within `range`; the store never lets go of the last `keep` of its founding silver. Bought-in wares past `shelf`
+   * stacks are carried from the rack to the store.
+   */
+  till: { share: number; range: readonly [number, number]; keep: number; shelf: number };
   /** Newcomers: a place takes in one newcomer to an empty seat with this chance a day (less below `safety`, by how safe it feels), `each` more for every other empty seat (empty houses draw families). */
   settle: { safety: number; perDay: number; each: number };
   /** Below this safety its folk keep indoors by day (the rain routine). */
@@ -195,6 +201,8 @@ export interface PlaceRules {
 
 /** How a place's store is kept and how it moves prices (rules.places.goods). */
 export interface GoodsRules {
+  /** Metres a seller goes to the store for more silver when a traveller asks. */
+  fetch: number;
   /** Food each of its folk eat from the store a day, and the days of it the place likes to keep (its larder). */
   eat: number;
   larder: number;

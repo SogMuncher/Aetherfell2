@@ -267,6 +267,10 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
       break;
     case 'trade':
       return { ...view(ctx, npc, pl, ctx.content.talk.prompt, optionsFor(ctx, npc, pl)), trade: tradeView(ctx, npc, pl) };
+    case 'fund':
+      // The talk ends there: they set off for it.
+      ctx.emit({ type: 'say', speaker: npc.id, text: serviceAnswer(ctx, npc, pl, opt) ?? '' });
+      return null;
     default:
       text = serviceAnswer(ctx, npc, pl, opt) ?? text;
   }

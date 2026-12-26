@@ -1,6 +1,7 @@
 // Gear recipes made from the gear tables (every form in every material with a `worked` item), and notes on any recipe as items `notes:<recipe>`
 import type { GearTables, ItemDef, ItemId, RecipeDef } from '../types';
 import { gearId } from './gearItems';
+import { scrapTag } from './itemDefs';
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -25,6 +26,12 @@ export function gearRecipes(t: GearTables): Record<string, RecipeDef> {
         ...((m.worked.level ?? 1) >= 3 ? { discover: false, lore: mid } : {}),
       };
     }
+  }
+  // One battered piece gives back one load of its stuff, as good as the piece was made: old steel is worth carrying home.
+  for (const [mid, m] of Object.entries(t.materials)) {
+    if (!m.worked) continue;
+    const metal = m.family === 'metal';
+    out[`scrap:${mid}`] = { name: `${metal ? 'Melt down' : 'Cut up'} old ${m.name}`, takes: [{ tag: scrapTag(mid), count: 1 }], makes: { item: m.worked.item }, ...(metal ? { at: 'forge' } : {}), skill: 'craft', seconds: metal ? 6 : 3, grade: true };
   }
   return out;
 }
