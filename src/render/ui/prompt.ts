@@ -48,6 +48,7 @@ export function promptText(state: SimState, e: Entity): string {
     else if (d.onJump) text = `Jump from the ${name} to be flung out and up`;
     else if (d.sleep) text = `<kbd>E</kbd> Sleep in the ${name}`;
     else if (d.use) text = best.cooldown > 0 ? `${aOr(name)} ${name}` : `<kbd>E</kbd> Use the ${name}`;
+    else if (best.ai?.yielded || best.ai?.bound) text = `<kbd>E</kbd> Speak to the ${best.ai.bound ? 'prisoner' : 'beaten'} ${esc(best.called ?? name)}`;
     else if (d.talk || best.scores?.some((s) => s.marks.length)) text = `<kbd>E</kbd> Talk to ${esc(best.called ?? best.npc?.name ?? name)}`;
     else if (d.container) {
       const lock = d.container.lock && best.container?.locked ? ` (locked — needs ${esc(aName(CONTENT.items[d.container.lock]?.name.toLowerCase() ?? 'key'))})` : '';

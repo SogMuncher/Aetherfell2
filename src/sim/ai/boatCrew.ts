@@ -94,7 +94,7 @@ export function cower(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, spe
   return true;
 }
 
-/** The nearest of a craft's defenders to someone on her deck: her crew, or a traveller aboard; none left: her biggest store. */
+/** The nearest of a craft's defenders to someone on her deck: her crew, or a traveller aboard; none left, or terms offered: her biggest store. */
 function goal(ctx: SimContext, e: Creature, q: Entity): Entity | undefined {
   let best: Entity | undefined;
   let bd = Infinity;
@@ -104,7 +104,7 @@ function goal(ctx: SimContext, e: Creature, q: Entity): Entity | undefined {
     if (o.dead) continue;
     const slots = o.ride?.craft === q.id ? (thingDef(ctx.content, o.def).store?.slots ?? 0) : 0;
     if (slots > most) [hold, most] = [o, slots];
-    if (o.aboard !== q.id || o.faction === e.faction || !(o.player || o.crew?.craft === q.id)) continue;
+    if (e.ai.terms === q.id || o.aboard !== q.id || o.faction === e.faction || !(o.player || o.crew?.craft === q.id)) continue;
     const d = Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y);
     if (d < bd) [best, bd] = [o, d];
   }

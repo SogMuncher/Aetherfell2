@@ -12,6 +12,7 @@ import { flock, spook } from './flocking';
 import { bites, dive, feed, haul, prowl, ram, scent } from './swimming';
 import { breach, kindle, march, rob } from './raiding';
 import { boardWith } from './crewing';
+import { cutLoose, led, shed } from './captive';
 import { track } from './tracking';
 import { arrest } from './watch';
 import { lapse, tend } from './tending';
@@ -268,7 +269,10 @@ export function decide(s: Senses): void {
   if (s.me.actor.crouch) s.me.actor.crouch = false;
   if (ai.asleep && sleepOn(s)) return;
   if (ai.keeper !== undefined && !keeperOf(s.ctx.state, s.me)) freeSteed(s.ctx, s.me);
+  if (ai.bound && led(s)) return;
   if (ai.mount !== undefined && ownSaddle(s)) return;
+  shed(s);
+  if (ai.raid && cutLoose(s)) return;
   lapse(s);
   for (const b of s.ways) {
     if (attempt(s, b)) {

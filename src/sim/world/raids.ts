@@ -144,6 +144,9 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
 function markOf(ctx: SimContext, l: Location, i: number): Vec2 {
   const near = ctx.query.near(l.pos.x, l.pos.y, l.radius).filter((o) => o.site === l.id && !o.dead);
   for (const h of ctx.state.homes ?? []) if (h.realm === ctx.state.realm && Math.hypot(h.x - l.pos.x, h.y - l.pos.y) < l.radius) near.push(...kept(ctx, h));
+  // One of them for a comrade the watch has tied up.
+  const mate = i === 1 ? near.find((o) => o.ai?.bound?.held) : undefined;
+  if (mate) return { x: mate.pos.x, y: mate.pos.y };
   // Stores with goods in them first, then the chests, crates and urns of its homes to break open.
   const full = near.filter((o) => !!o.stored?.some((x) => x.count > 0)).sort((a, b) => a.id - b.id);
   const goods = [...full, ...near.filter((o) => !o.stored && holdsLoot(ctx.content, o)).sort((a, b) => a.id - b.id)];

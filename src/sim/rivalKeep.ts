@@ -123,7 +123,7 @@ export function stow(e: Entity, band: number): void {
   const ai = e.ai;
   if (!ai) return;
   Object.assign(ai, { mode: 'idle', target: null, goal: null, think: 0, band });
-  for (const k of ['path', 'aim', 'raid', 'trek', 'yielded', 'beaten', 'routed', 'defiant', 'heard', 'trail', 'aware', 'chat', 'tend', 'balk', 'stuck'] as const) delete ai[k];
+  for (const k of ['path', 'aim', 'raid', 'trek', 'yielded', 'bound', 'swag', 'terms', 'beaten', 'routed', 'defiant', 'heard', 'trail', 'aware', 'chat', 'tend', 'balk', 'stuck'] as const) delete ai[k];
 }
 
 /** A group of one, making off to lie low well away from whoever is nearest. */

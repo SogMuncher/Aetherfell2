@@ -155,6 +155,38 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
     },
     rise: [-0.46, -0.45],
   },
+  // Tied: wrists roped together before the belly, shoulders round, looking at the ground, on foot or standing.
+  bound: {
+    when: ['bound'],
+    unless: ['swimming', 'airborne', 'climbing'],
+    over: true,
+    frames: 2,
+    drive: 'time',
+    pace: 2.6,
+    roles: {
+      arm: [[-22, 0, -14], [-24, 0, -14]],
+      fore: [[-58, 0, -26], [-60, 0, -26]],
+      off: [[-22, 0, 14], [-24, 0, 14]],
+      offFore: [[-58, 0, 26], [-60, 0, 26]],
+      torso: [[10, 0, 0], [12, 0, 0]],
+      head: [[16, 0, 0], [18, 6, 0]],
+    },
+  },
+  // Making off with a sack: bent under it, one fist at the shoulder holding its neck.
+  laden: {
+    when: ['laden'],
+    unless: ['swimming', 'airborne', 'climbing', 'fighting', 'bound', 'yielding', 'riding'],
+    over: true,
+    frames: 2,
+    drive: 'ground',
+    pace: 1.1,
+    roles: {
+      off: [[-58, 0, 6], [-54, 0, 6]],
+      offFore: [[-112, 0, 0], [-116, 0, 0]],
+      torso: [[20, -4, 0], [24, 4, 0]],
+      head: [[-14, 0, 0], [-16, 0, 0]],
+    },
+  },
   // Crouched and still: thighs up level, knees deep and apart, back bent over them, head up to look ahead.
   stoop: {
     when: ['crouching'],
