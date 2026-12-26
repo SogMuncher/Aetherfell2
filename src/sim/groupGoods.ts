@@ -1,8 +1,8 @@
 // A travelling group's goods: loaded from its home town's stores as it sets off, shared into its people's bags up close, gathered back as it folds, and the folk of the place each one goes to deal with
-import { pool } from './delving';
-import type { Entity, Group, SimContext } from '../types';
-import { fromAfar, paysIn, waysOf } from '../content';
-import { addItem, bagOf, removeItem, countKind, ungraded } from '../types';
+import { noteHaul, pool } from './delving';
+import type { Content, Entity, Group, SimContext } from '../types';
+import { fromAfar, itemDef, paysIn, waysOf } from '../content';
+import { addItem, bagOf, bareKind, removeItem, countKind, ungraded } from '../types';
 import { homeTown } from './groupMarks';
 import { dice } from './groupChoice';
 import { storesOf, takeFrom } from './stores';
@@ -38,6 +38,26 @@ export function loadCargo(ctx: SimContext, g: Group): void {
     if (had) had.count += want;
     else goods.push({ id, count: want });
   }
+  if (!home) return;
+  // Arms the home bought off travellers and none of its own trades deal in go along, to hang on a rack in another town.
+  const ours = tradesIn(content);
+  let room = ctx.content.rules.groups.arms;
+  for (const e of stores) for (const s of [...(e.stored ?? [])]) {
+    if (room <= 0) return;
+    const kind = itemDef(content, s.id)?.category;
+    if ((kind !== 'weapon' && kind !== 'armour') || ours.has(bareKind(s.id)) || !removeItem(e.stored ?? [], s.id, 1)) continue;
+    addItem(goods, s.id, 1);
+    noteHaul(g, [s.id]);
+    room--;
+  }
+}
+
+const trades = new WeakMap<Content, Set<string>>();
+/** Every kind of ware some role keeps on its rack. */
+function tradesIn(c: Content): Set<string> {
+  let m = trades.get(c);
+  if (!m) trades.set(c, (m = new Set(Object.values(c.roles).flatMap((r) => r.stock.map((s) => bareKind(s.id))))));
+  return m;
 }
 
 /** Its goods go into the bags of those who will carry them (one stack each in turn). */

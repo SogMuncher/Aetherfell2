@@ -14,7 +14,7 @@
 | `biomes`, `world` | landscape kinds (first fit wins); land shape, roads, water numbers |
 | `countries` (+`folkways`, `tilesFar`, `creaturesFar`, `barksFar`) | far lands: climate, how their folk live, what they have, lack and pay for |
 | `things`, `living`, `people` | entity archetypes by traits (body, health, actor, brain, light, portal...); brains, factions, habitats; kinds of person (one body, own `mind`) |
-| `items`, `gear`, `loot` | goods; weapons + armour (`gear:<form>:<material>:<quality>[:<enchant>][~<make>]`, worn ids end `@wear`); drops (`deep`: only found that far from a way out) |
+| `items`, `gear`, `loot` | goods; weapons + armour (`gear:<form>:<material>:<quality>[:<enchant>][~<make>]`, worn ids end `@wear`); drops (`deep`: only found that far from a way out; gear `wear`: share of durability left. Finds are stuff and broken things: masterwork is `made`, never found; battered gear is scrap, recipes `scrap:<material>`; check `treasureSmoke`) |
 | `runes`, `spellcraft`, `statuses`, `effects` | spell syllables, ongoing conditions, mote bursts |
 | `sites`, `nameStyles`, `roles`, `structures`, `shapes` | places (each with name patterns, one picked per place; `folk` picks its villagers' name style), name styles (parts + patterns, `composeName`) for place and villager names, villager jobs, building recipes, 3D shapes (append-only ledger) |
 | `art` (from `looks`, `forms`, `smallForms`, `props`, `itemGearArt`, `itemWeaponArt`, `itemWornArt`, `itemGoodsArt`) | every picture built from parts (`ArtDef`, types/art.ts): creatures, trees/rocks/plants, made objects, item pieces (`item.<name>`); one assembler draws all |

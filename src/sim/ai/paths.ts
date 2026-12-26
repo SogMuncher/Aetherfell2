@@ -41,6 +41,8 @@ const CLIMB = 1.05;
 const OVER = 3;
 /** Head room a walker needs (physics stops a body whose head would be in a cell; folk are 1.75 m). */
 const HEAD = 1.75;
+/** What stepping down in under a floor too low for the head costs, in cells walked: off a stair's side the walker would hang there, its foot is the way. */
+const DUCK = 12;
 
 /**
  * Where a creature coming from height `from` would stand in the cell whose corner is (cx, cy), or NaN
@@ -294,6 +296,8 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number, toZ?: number): Vec
         const j = idx(x + dx, y + dy);
         // Over a doorstep only when that is the way in: passed by, its high side stops a walker coming along the wall.
         let nc = c + (dx !== 0 && dy !== 0 ? 1.414 : 1) + ((high[j] ?? 0) - fromH > STEP ? OVER : 0) + (fires.length && burns(x + dx, y + dy, high[j] ?? 0) ? DARE : 0);
+        const lower = high[j] ?? 0;
+        if (fromH - lower > STEP && ctx.state.volume.solidBetween(x + dx + 0.5, y + dy + 0.5, lower + HEAD, fromH + HEAD)) nc += DUCK;
         if (side > 0.45 && ((!open(x + dx - 1, y + dy) && !open(x + dx + 1, y + dy)) || (!open(x + dx, y + dy - 1) && !open(x + dx, y + dy + 1)))) nc += SQUEEZE;
         if (nc >= (cost[j] ?? Infinity)) continue;
         cost[j] = nc;

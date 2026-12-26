@@ -1,9 +1,9 @@
 // Town stores caught up for time nobody saw (work's yield in, food eaten, racks filled), notes moving goods and silver, and quests put
 import type { Content, Entity, ItemStack, PlaceBook, PlaceEventDef, PlaceNote, SimContext } from '../../types';
-import { addItem, bareKind, removeItem, countKind, plainest } from '../../types';
+import { addItem, bareKind, countItem, removeItem, countKind, plainest } from '../../types';
 import { fits, fromAfar, harvest, isYoung, itemDef, rackOf, ticksPerHour, waysOf, yieldsOf } from '../../content';
 import { makeRng } from '../rng';
-import { foodIn, fortuneOf, isFood, roomIn, storeNear, storesOf, takeFrom, wantOf, wantsOf, type PlaceWants } from '../stores';
+import { boughtIn, foodIn, fortuneOf, isFood, roomIn, spareIn, storeNear, storesOf, takeFrom, tillOf, wantOf, wantsOf, type PlaceWants } from '../stores';
 import { putQuests } from './placeQuests';
 import { mendWants } from './aftermath';
 import { catchUp } from '../world/placeSleep';
@@ -100,6 +100,7 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
     store.land = handsOf(content, w.folk);
     const q = w.folk.flatMap((f) => (f.npc?.quarter === undefined ? [] : [f.npc.quarter]));
     put(goods, content.rules.currency, Math.round(store.founded * fortuneOf(state, content, id, q.length ? q.reduce((a, z) => a + z, 0) / q.length : undefined)));
+    for (const f of w.folk) if (f.npc && !countItem(f.npc.stock, content.rules.currency)) put(f.npc.stock, content.rules.currency, tillOf(content, store, f));
     return;
   }
   const gap = state.tick - store.fed;
@@ -152,6 +153,18 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
         addItem(rack, from.id, n);
       }
     }
+  }
+  // Tills are made up from the store or their takings put in it; wares bought in past what a rack has room for go to the store too.
+  const coin = content.rules.currency;
+  for (const f of w.folk) {
+    const rack = f.npc?.stock;
+    const till = tillOf(content, store, f);
+    if (!rack || !till) continue;
+    const short = Math.max(-countItem(rack, coin), Math.min(till - countItem(rack, coin), spareIn(content, store)));
+    if (short > 0 && removeItem(goods, coin, short)) addItem(rack, coin, short);
+    else if (short < 0 && removeItem(rack, coin, -short)) addItem(goods, coin, -short);
+    const over = boughtIn(content, f, ways);
+    for (const o of over.slice(0, Math.max(0, over.length - content.rules.places.till.shelf))) if (removeItem(rack, o.id, o.count)) addItem(goods, o.id, o.count);
   }
   changeRacks(content, w.folk, goods, store.founded ?? 0, days, r);
   // What they use up in their work (a guard's torches) is made up again.

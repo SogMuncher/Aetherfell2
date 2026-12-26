@@ -28,6 +28,13 @@ function comesGraded(c: Content, id: ItemId): boolean {
   return m.has(bareKind(id));
 }
 
+/** The ware at that rank, short of what only a hand at the forge makes (GearQualityDef.made). */
+function hung(c: Content, id: ItemId, rank: number): ItemId {
+  const to = graded(c, id, rank);
+  const q = parseGear(c.gear, to)?.quality;
+  return q && c.gear.qualities[q]?.made ? graded(c, id, rank - 1) : to;
+}
+
 /** A new seller's rack, each piece as well made as the part of the place they live in affords. */
 export function dressed(c: Content, rack: readonly ItemStack[], wealth: number, rng: Rng): ItemStack[] {
   const out: ItemStack[] = [];
@@ -35,7 +42,7 @@ export function dressed(c: Content, rack: readonly ItemStack[], wealth: number, 
   for (const s of rack) {
     if (!comesGraded(c, s.id)) addItem(out, s.id, s.count);
     // (A bundle comes out of one batch; single pieces are each their own.)
-    else for (let left = s.count, n = s.count > 4 ? s.count : 1; left > 0; left -= n) addItem(out, graded(c, s.id, rollRank(c, gradeOf(c, s.id) + at, rng)), n);
+    else for (let left = s.count, n = s.count > 4 ? s.count : 1; left > 0; left -= n) addItem(out, hung(c, s.id, rollRank(c, gradeOf(c, s.id) + at, rng)), n);
   }
   return out;
 }
@@ -49,7 +56,7 @@ export function changeRacks(c: Content, folk: readonly Entity[], goods: ItemStac
     const rank = gradeOf(c, s.id);
     const want = rollRank(c, wealthStep(c, countItem(goods, coin) / Math.max(1, founded)), rng);
     if (want === rank) continue;
-    const to = graded(c, s.id, rank + Math.sign(want - rank));
+    const to = hung(c, s.id, rank + Math.sign(want - rank));
     const n = s.count > 4 ? s.count : 1;
     const cost = ((itemDef(c, to)?.value ?? 0) - (itemDef(c, s.id)?.value ?? 0)) * n;
     if (to === s.id || (cost > 0 && !removeItem(goods, coin, cost)) || !f.npc) continue;

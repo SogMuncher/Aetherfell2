@@ -1,5 +1,5 @@
 import { countryProblems } from './validateCountries';
-import { type Content, type DeckLook, type Effect, PARTICLE_KINDS, Tile } from '../types';
+import { splitGrade, type Content, type DeckLook, type Effect, PARTICLE_KINDS, Tile } from '../types';
 import { SWING_DIRS } from '../types/input';
 import { colourProblem, paletteProblems } from './palettes';
 import { artProblems } from './artCheck';
@@ -131,7 +131,7 @@ export function validateContent(c: Content): string[] {
     for (const ev of s.every) effects(ev.effects, `status '${id}'`);
   }
   for (const [id, f] of Object.entries(c.factions)) for (const o of Object.keys(f.feels)) need(o in c.factions, `faction '${id}'`, `faction '${o}'`);
-  for (const [id, l] of Object.entries(c.loot)) for (const e of l.entries) if (!e.gear) need(e.item in c.items, `loot '${id}'`, `item '${e.item}'`);
+  for (const [id, l] of Object.entries(c.loot)) for (const e of l.entries) if (!e.gear) need(splitGrade(e.item).base in c.items, `loot '${id}'`, `item '${e.item}'`);
   for (const h of c.habitats) {
     need(h.thing in c.things, 'habitat', `thing '${h.thing}'`);
     for (const k of h.tiles) need(k in c.tiles, `habitat '${h.thing}'`, `tile code ${k}`);
