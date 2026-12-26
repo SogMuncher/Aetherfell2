@@ -11,6 +11,7 @@ export const AIR_WARPS: AirWarpDef = {
     { from: 'land', size: 1.8, last: 0.3, bend: 2.5, height: 0.1, over: { field: 'speed', at: 8 } },
     { from: 'hit', size: 1, last: 0.22, bend: 2.5, over: { field: 'power', at: 0.75 } },
     { from: 'trapSprung', size: 3, last: 0.5, bend: 3, height: 0.3 },
+    { from: 'voiceThrown', size: 3, last: 0.8, bend: 3 },
     { from: 'spellBeam', size: 0.9, last: 0.25, bend: 2 },
   ],
 };

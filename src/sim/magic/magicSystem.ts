@@ -1,5 +1,5 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
-import { isDisabled, spellFor, spellKey, thingDef } from '../../content';
+import { isDisabled, isMute, spellFor, spellKey, thingDef } from '../../content';
 import { cast } from './magicCast';
 import { stepFlight } from './magicFlight';
 
@@ -22,6 +22,12 @@ export const magicSystem: SimSystem = (ctx: SimContext) => {
     if ((e.player?.downed ?? 0) > 0 || isDisabled(content, e.status)) {
       // A spell knocked out of the hand (staggered, frozen, felled) fizzles where everyone sees and hears it.
       if (s.channel) ctx.emit({ type: 'fizzle', entity: e.id });
+      delete s.channel;
+      continue;
+    }
+    // Silenced: the words will not come out, a spell half spoken least of all.
+    if ((s.channel || press) && isMute(content, e.status)) {
+      ctx.emit({ type: 'fizzle', entity: e.id });
       delete s.channel;
       continue;
     }

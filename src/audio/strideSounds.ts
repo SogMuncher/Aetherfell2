@@ -1,6 +1,6 @@
 // Steps of every body but a walking traveller's (those are events): paws, boots and hooves counted off the same stride that swings the drawn legs, the drum of a whole herd, tails stirring water, wheels over the ground, hands on a rope
 import type { Entity, SimState } from '../types';
-import { CONTENT, rainAt, swims, thingDef, wornWeight } from '../content';
+import { CONTENT, soundShare, rainAt, swims, thingDef, wornWeight } from '../content';
 import { TILES } from '../content/tiles';
 import { groundTile } from '../content/matterStates';
 import { clamp, creak, jit, rnd, stable, step, strike } from './sfx';
@@ -67,7 +67,11 @@ export class StrideSounds {
       this.lookIn = STRIDE.look;
       this.look(a, state, me);
     }
-    for (const o of this.near) this.walk(a, state, o, dt);
+    for (const o of this.near) {
+      a.dim = soundShare(CONTENT, o.status, 'quiet');
+      this.walk(a, state, o, dt);
+    }
+    a.dim = 1;
     for (const c of this.carts) this.roll(a, c);
     for (const o of this.climbers) this.haul(a, o);
   }

@@ -32,6 +32,7 @@ const TAG_ELEMENT: Readonly<Record<string, Element>> = {
   warm: 'warmth',
   haste: 'storm',
   cheer: 'warmth',
+  hush: 'hush',
 };
 
 function add(m: Mix, el: Element, w: number): void {
@@ -48,11 +49,15 @@ export function elementsOf(c: Content, effects: readonly Effect[], into: Mix = n
         else if (e.kind === 'cold') add(into, 'frost', w);
         else if (e.kind === 'poison') add(into, 'venom', w);
         else if (e.kind === 'shock') add(into, 'storm', w * 1.2);
+        else if (e.kind === 'sonic') add(into, 'echo', w * 2);
         else if (e.kind === 'blunt' || e.kind === 'fall') add(into, 'earth', w * 1.2);
         else if (e.kind === 'cut' || e.kind === 'pierce') add(into, 'blade', w);
         else add(into, 'arcane', w);
         break;
       }
+      case 'voice':
+        add(into, 'echo', e.carry);
+        break;
       case 'heat':
         add(into, 'flame', e.amount);
         break;

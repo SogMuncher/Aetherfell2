@@ -1,7 +1,7 @@
 import type { BehaviourDef, BehaviourKind, Entity } from '../../types';
 import { ownSaddle, saddleFor } from './mounted';
 import { TICK_RATE } from '../../types';
-import { hauntNow, isFollower, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
+import { hauntNow, isFollower, isMute, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
 import { type Senses, busy, clearShot, go, goVia, isEnemy, leadOf, runAlong, runFrom } from './senses';
 import { grab, shootAt, throwAt } from './handling';
 import { heaveAt, liftUp, smash } from './carrying';
@@ -87,7 +87,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     const sheet = a.sheet;
     // Already channelling: stay with it until the magic system lets it go.
     if (sheet.channel && s.me.ai.mode === 'cast') return true;
-    if ((a.castCooldown ?? 0) > 0 || !sheet.spells?.length) return false;
+    if ((a.castCooldown ?? 0) > 0 || !sheet.spells?.length || isMute(s.ctx.content, s.me.status)) return false;
     const foe = s.seen.find((o) => isEnemy(s, o) && clearShot(s, o.e));
     if (!foe) return false;
     const { rng } = s.ctx;

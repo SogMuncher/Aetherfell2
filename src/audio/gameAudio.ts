@@ -1,6 +1,6 @@
 // GameAudio class: reacts to sim events/state, owns ambience, steps, voices, spells, music hookup (C)
 import type { Entity, ItemId, ReadonlyTiles, SimEvent, SimState, TileInfo, VoicedBeat, WeaponStats } from '../types';
-import { CONTENT, thingDef, weaponStats } from '../content';
+import { CONTENT, soundShare, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
 import { handled } from './handSounds';
 import type { HandAct } from './handSounds';
@@ -218,9 +218,12 @@ export class GameAudio {
     return Math.max(h.gain, h.through);
   }
 
+  /** Share of what is sounded now that gets out past a hush on whoever makes it. */
+  dim = 1;
+
   /** How openly a sound `d` metres off carries: snow falling or lying swallows what is far. */
   private carry(d: number): number {
-    return 1 - (this.ambience?.hush ?? 0) * HUSH.most * Math.min(1, d / HUSH.far);
+    return this.dim * (1 - (this.ambience?.hush ?? 0) * HUSH.most * Math.min(1, d / HUSH.far));
   }
 
   /** A positioned output for a sound at a world point, muffled by any walls on the way; `prio` weighs it when channels run short; it goes along with `on`. */
@@ -238,7 +241,7 @@ export class GameAudio {
     if (!this.matter || w.d <= 1.2) return e.spatial(w.right, w.up, w.ahead, this.carry(w.d), prio, here);
     const h = hear(this.matter, l.x, l.y, l.z, x, y, sz, e.room.points(), e.ctx.currentTime);
     if (h.gain >= 1) return e.spatial(w.right, w.up, w.ahead, this.carry(w.d), prio, here);
-    if (!h.from || h.gain <= h.through) return e.spatial(w.right, w.up, w.ahead, h.through, prio, here);
+    if (!h.from || h.gain <= h.through) return e.spatial(w.right, w.up, w.ahead, h.through * this.dim, prio, here);
     // Heard from the opening it gets out by, as far away as the way it walks; its lows still come through the wall.
     const from = h.from;
     const o = this.where(from.x, from.y, from.z - 1.6);
@@ -247,7 +250,7 @@ export class GameAudio {
       const g = this.where(from.x, from.y, from.z - 1.6);
       return [{ right: g.right * k, up: g.up * k, ahead: g.ahead * k }, this.where(x, y, z)];
     };
-    return e.emitters.take({ right: o.right * k, up: o.up * k, ahead: o.ahead * k, open: h.gain * this.carry(w.d), prio, through: { right: w.right, up: w.up, ahead: w.ahead, level: h.through }, follow: out });
+    return e.emitters.take({ right: o.right * k, up: o.up * k, ahead: o.ahead * k, open: h.gain * this.carry(w.d), prio, through: { right: w.right, up: w.up, ahead: w.ahead, level: h.through * this.dim }, follow: out });
   }
 
   /** A positioned output for a sound with no walls in the way (far calls, birds overhead): it keeps its place in the world. */
@@ -322,7 +325,10 @@ export class GameAudio {
     } catch {
       // Music must never break sound effects.
     }
+    const maker = ev.type === 'footstep' || ev.type === 'swing' || ev.type === 'hit' || ev.type === 'death' || ev.type === 'land' || ev.type === 'jump' ? state.entities.get('entity' in ev ? ev.entity : ev.target) : undefined;
+    this.dim = maker ? soundShare(CONTENT, maker.status, 'quiet') : 1;
     if (!bodySounds(this, ev, state, localId)) worldSounds(this, ev, state, localId);
+    this.dim = 1;
     this.crafts.onEvent(this, ev);
     this.hulls.onEvent(this, ev);
     this.work.onEvent(this, ev, localId);

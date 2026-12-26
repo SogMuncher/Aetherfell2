@@ -27,7 +27,7 @@ function harms(ctx: SimContext, f: Effect): boolean {
   if (f.type === 'damage' || f.type === 'push' || f.type === 'heat' || f.type === 'chill') return true;
   if (f.type !== 'status') return false;
   const s = ctx.content.statuses[f.id];
-  return !!s && (s.disables || s.panic || s.move < 1 || s.every.some((t) => t.effects.some((x) => x.type === 'damage')));
+  return !!s && (s.disables || s.mute === true || s.panic || s.move < 1 || s.every.some((t) => t.effects.some((x) => x.type === 'damage')));
 }
 
 export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): void {
@@ -39,6 +39,8 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   if (def.body.ghost) return;
   if (def.linked) linkedHit(ctx, e, r);
   const mat = content.materials[def.material];
+  // Harm its stuff takes nothing from (sound through flesh) is no blow at all.
+  const idle = (f: Effect): boolean => f.type === 'damage' && mat?.resist[f.kind] === 0;
   const src = r.source !== null ? state.entities.get(r.source) : undefined;
   const downed = (e.player?.downed ?? 0) > 0;
   const scale = r.scale ?? 1;
@@ -103,7 +105,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
     switch (eff.type) {
       case 'damage': {
         // God mode (a debug cheat) shrugs off every kind of harm.
-        if (!def.health || downed || e.player?.cheats?.god) break;
+        if (!def.health || downed || e.player?.cheats?.god || idle(eff)) break;
         hurt = true;
         const g = piece();
         const raw = eff.amount * scale * mult * (mat?.resist[eff.kind] ?? 1) * (g?.armour.resist[eff.kind] ?? 1) * statusWeakness(content, e.status, eff.kind);
@@ -208,7 +210,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   }
 
   // Only what harms makes an attacker: a healer, a cook or a bed is none.
-  if (e.actor && src && src !== e && r.effects.some((f) => harms(ctx, f))) e.actor.lastAttacker = src.id;
+  if (e.actor && src && src !== e && r.effects.some((f) => harms(ctx, f) && !idle(f))) e.actor.lastAttacker = src.id;
   // Blade grows from blows landed on a foe fighting back, so friends in one fight each learn by what they did.
   if (src && src !== e && blowHarm > 0 && !friendly(ctx, src, e)) practise(src, blowHarm * combat.practice.harm * worthPractice(ctx, e, src));
   for (const run of runs) runOn(ctx, e, r, run.kind, run.harm);

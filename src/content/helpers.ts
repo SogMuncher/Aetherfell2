@@ -123,6 +123,19 @@ export function statusWeakness(c: Content, status: Readonly<Record<string, numbe
   return m;
 }
 
+/** Share of the noise it makes (`quiet`) or of its hearing (`ears`) that its statuses leave a body. */
+export function soundShare(c: Content, status: Readonly<Record<string, number>>, of: 'quiet' | 'ears'): number {
+  let m = 1;
+  for (const id in status) if ((status[id] ?? 0) > 0) m = Math.min(m, c.statuses[id]?.[of] ?? 1);
+  return m;
+}
+
+/** Any active status that lets no word out. */
+export function isMute(c: Content, status: Readonly<Record<string, number>>): boolean {
+  for (const id in status) if ((status[id] ?? 0) > 0 && c.statuses[id]?.mute) return true;
+  return false;
+}
+
 /** Any active status that stops acting (stagger). */
 export function isDisabled(c: Content, status: Readonly<Record<string, number>>): boolean {
   for (const id in status) if (c.statuses[id]?.disables) return true;

@@ -83,6 +83,8 @@ export type SimEvent =
   /** A drop let go from a roof at `z`, falling to `to` (a floor or water); its landing is a `splash`. */
   | { type: 'drip'; x: number; y: number; z: number; to: number }
   | { type: 'say'; speaker: number; text: string }
+  /** A voice thrown by magic: `source`'s own, calling out where nobody stands (`carry`: how many times as far as a plain one). */
+  | { type: 'voiceThrown'; source: number; text: string; carry: number; x: number; y: number; z: number }
   | { type: 'growl'; entity: number; x: number; y: number }
   | { type: 'discovered'; locationId: number; name: string; x: number; y: number }
   /** News written in everyone's journal; `moment`: what kind of turn it is, when it is one the score marks. */

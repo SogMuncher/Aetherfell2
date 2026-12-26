@@ -63,6 +63,7 @@ const HOLDING: ArtDef = {
 /** A thief's sack slung over the shoulder, on a standing body (its shoulders at 1.4 m): fuller the more is in it. */
 export const LOAD_ART: Record<ArtId, ArtDef> = {
   'load.sack': {
+    ppm: 20,
     variants: 1,
     colors: {},
     parts: [

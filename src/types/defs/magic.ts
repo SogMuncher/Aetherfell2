@@ -245,6 +245,12 @@ export interface StatusDef {
   rest?: number;
   /** Healing does this many times as much while it lasts. */
   mend?: number;
+  /** Share of the noise it makes that gets out while it lasts. */
+  quiet?: number;
+  /** Share of its hearing left while it lasts. */
+  ears?: number;
+  /** Not a word gets out: no spell, no speech, no cry for help. */
+  mute?: true;
   /** Stays while its cause does, not for a time: shown without a countdown. */
   lasting?: true;
 }
