@@ -1,6 +1,7 @@
 // Content type + re-exports of defs/*
 import type { ScoreRules } from './scores';
 import type { TaleRules } from './tales';
+import type { SeenRules } from './looks';
 import type { BiomeDef, SurfaceDef, TileInfo, TileKind, WorldGenDef } from './tiles';
 import type { CrewPostDef } from './crew';
 import type { FishDef } from './fish';
@@ -113,6 +114,7 @@ export interface Content {
   /** What people blurt out at moments of their day and of a fight, by bark set (content/barks*.ts), and how often. */
   barks: Readonly<Record<string, BarkSet>>;
   barkRules: BarkRules;
+  seen: SeenRules;
   /** Every picture built from parts (creatures, trees, rocks, props), by the sprite id a thing or tile names (types/art.ts). */
   art: Readonly<Record<ArtId, ArtDef>>;
   /** Colour palettes that colour regions are filled from ('@bark', '@fur.grey'), content/palettes.ts. */

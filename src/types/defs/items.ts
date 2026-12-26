@@ -75,6 +75,8 @@ export interface ItemDef {
   category: ItemCategory;
   weight: number;
   value: number;
+  /** Worn, these are this side's colours. */
+  side?: string;
   /** Main colour for the procedural item picture. */
   tint: number;
   /** Optional hints for the procedural picture; see ItemLook. */

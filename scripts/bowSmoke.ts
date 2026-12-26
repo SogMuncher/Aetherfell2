@@ -191,7 +191,7 @@ for (const raised of [false, true]) {
     if (me.actor) {
       me.actor.weapon = 'gear:bow:yew:common:embers~4242';
       me.actor.inventory.length = 0;
-      addItem(me.actor.inventory, 'gear:arrow:iron:common:venom~77', 3);
+      addItem(me.actor.inventory, 'gear:arrow:iron:common:venom~77', 6);
     }
     const foe = spawner(sim).spawn('raider', me.pos.x + 9, me.pos.y, { z, prevZ: z });
     foe.hp = foe.maxHp = 1e5;
@@ -202,8 +202,10 @@ for (const raised of [false, true]) {
     let alight = false;
     let sent = false;
     let venom = false;
-    for (let t = 0; t < 42; t++) {
-      shoot(sim, t === 0 ? 30 : 0, 1);
+    // Embers catch about half the time: a few shots at it.
+    for (let t = 0; t < 210 && !(alight && t % 42 === 0); t++) {
+      if (t % 42 === 0 && t > 0) [foe.pos.x, foe.pos.y] = [me.pos.x + 9, me.pos.y];
+      shoot(sim, t % 42 === 0 ? 30 : 0, 1);
       sent ||= flying(sim).some((o) => o.sentBy === me.actor?.weapon && !o.stuck);
       venom ||= (foe.status.poisoned ?? 0) > 0;
       alight ||= (foe.status.burning ?? 0) > 0;

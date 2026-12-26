@@ -1,4 +1,5 @@
 // Simulation class: step order, commands, realm travel, wipe check, prediction (C)
+import { looksStep } from './looks';
 import { CONTENT, setAirGround, setAirMoisture, setAirWater } from '../content';
 import { waterSpot } from './world/water';
 import { type Command, type Departure, type InputSnapshot, type SimContext, type SimEvent, type SimState, type SimSystem, type WorldSampler } from '../types';
@@ -137,6 +138,7 @@ export class Simulation {
       craftSystem,
       // Travelling groups: each way of being about near a traveller is its folder's own.
       (ctx) => groupSystem(ctx, GROUP_WAYS),
+      looksStep,
       socialSystem,
       tuneSystem,
       newsSystem,

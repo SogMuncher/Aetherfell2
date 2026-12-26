@@ -216,6 +216,47 @@ export const DEED_POSTURES: Readonly<Record<string, PostureDef>> = {
     },
     beat: { at: 0.12, voice: 'gasp' },
   }),
+  // A guard's weight going back a step, one hand laid on the hilt, the other held out flat: far enough.
+  hilt: deed('hilt', {
+    frames: 4,
+    pace: 1.8,
+    roles: {
+      arm: [[-8, 0, 6], [6, 0, -16], [8, 0, -18], [7, 0, -17]],
+      fore: [[-20, 0, 0], [-58, 0, -26], [-62, 0, -28], [-60, 0, -28]],
+      off: [[-20, 0, -8], [-62, 0, -10], [-70, 0, -8], [-68, 0, -8]],
+      offFore: [[-14, 0, 0], [-20, 0, 0], [-10, 0, 0], [-12, 0, 0]],
+      torso: [[0, 0, 0], [-4, 10, 0], [-3, 12, 0], [-3, 12, 0]],
+      head: [[0, 0, 0], [4, 0, 0], [5, 0, 0], [5, 0, 0]],
+    },
+    beat: { at: 0.3, sound: { hit: 'metal', strength: 0.1, mass: 0.6 } },
+  }),
+  // A hurt seen on someone else: the breath drawn in, shoulders up, a hand to the same place on their own body, the head aside.
+  wince: deed('wince', {
+    frames: 4,
+    pace: 2,
+    roles: {
+      arm: [[-14, 0, 6], [-42, 0, -34], [-46, 0, -38], [-40, 0, -34]],
+      fore: [[-30, 0, 0], [-88, 0, -34], [-92, 0, -38], [-86, 0, -34]],
+      off: [[-6, 0, -8], [-10, 0, -4], [-12, 0, -4], [-8, 0, -6]],
+      torso: [[0, 0, 0], [-6, -8, 0], [-4, -10, 0], [0, -6, 0]],
+      head: [[0, 0, 0], [-4, 14, 8], [2, 20, 10], [6, 10, 6]],
+    },
+    beat: { at: 0.2, voice: 'gasp', share: 0.75 },
+  }),
+  // A small arm flung out at the wonder of it, up on the toes and down.
+  point: deed('point', {
+    frames: 4,
+    pace: 1.2,
+    roles: {
+      arm: [[-60, 0, 4], [-92, 0, 0], [-88, 0, 4], [-94, 0, -2]],
+      fore: [[-24, 0, 0], [-4, 0, 0], [-8, 0, 0], [-3, 0, 0]],
+      off: [[-6, 0, -10], [-20, 0, -14], [-14, 0, -12], [-22, 0, -14]],
+      torso: [[0, 0, 0], [6, 0, 0], [4, 0, 0], [6, 0, 0]],
+      head: [[-6, 0, 0], [-10, 0, 0], [-6, 0, 4], [-10, 0, -4]],
+    },
+    rise: [0, 0.05, 0, 0.04],
+    beat: { at: 0.25, voice: 'gasp', every: 3 },
+  }),
   // Something dear had back: held in both arms against the chest, the head bent over it, rocking a little.
   cherish: deed('cherish', {
     frames: 6,

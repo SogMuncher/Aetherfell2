@@ -26,7 +26,7 @@ export const STYLES: Record<'beast' | 'brawler' | 'soldier' | 'mage' | 'folk' | 
 export const BRAINS: Record<BrainId, BrainDef> = {
   /** Hunts in the open, bolder by night; runs when badly hurt or when fire gets close. */
   pack: {
-    senses: { sight: 16, dark: 1.5, arc: 2.1, behind: 0.4, ears: 1, trail: 5, alarm: 0 },
+    senses: { sight: 16, dark: 1.5, arc: 2.1, behind: 0.4, ears: 1, trail: 5, alarm: 0, nose: 32 },
     hate: -0.3,
     behaviours: [
       { do: 'panic' },

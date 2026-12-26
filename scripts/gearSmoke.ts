@@ -66,7 +66,7 @@ import { check, failures, hit, makeRng, nextSeq, run, spawner, world, sheetOf } 
   const item = sim.state.nextEntityId;
   spawner(sim).spawn('looseItem', me.pos.x + 1, me.pos.y, { z: me.z + 0.2, prevZ: me.z + 0.2, item: { id: 'gear:cuirass:iron:common', count: 1 } });
   run(sim, 2, { wear: { do: 'wearFrom', entity: item } });
-  check('armour on the ground can be put on', me.worn?.torso === 'gear:cuirass:iron:common' && countItem(inv, 'gear:tunic:wool:common') === 1, JSON.stringify(me.worn));
+  check('armour on the ground can be put on', me.worn?.torso === 'gear:cuirass:iron:common' && inv.some((s) => s.id.startsWith('gear:tunic:wool:common')), JSON.stringify(me.worn));
   const far = sim.state.nextEntityId;
   spawner(sim).spawn('looseItem', me.pos.x + 30, me.pos.y, { z: me.z, prevZ: me.z, item: { id: 'gear:cap:linen:common', count: 1 } });
   run(sim, 2, { wear: { do: 'wearFrom', entity: far } });

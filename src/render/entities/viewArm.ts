@@ -1,7 +1,7 @@
 // Your own arm and hand in first person: its colours (your skin and sleeve, or the piece worn on your arms), where the arm runs, and the hand posed on it
 import type { Entity, HandGestureDef, HandGripDef, HandShape, Surface, ViewmodelDef } from '../../types';
 import type { HeldCover } from './heldCover';
-import { CONTENT, thingDef } from '../../content';
+import { CONTENT, bloodOn, thingDef } from '../../content';
 import { artColours } from './artGrow';
 import { lookDress } from './artSprites';
 import { wornLook, type WornLook } from './gearArt';
@@ -17,6 +17,8 @@ export interface ArmLook {
   glove: number;
   gloveTex: Surface;
   piece: WornLook | null;
+  /** Blood on them, 0..1 in steps. */
+  blood?: number;
 }
 
 type Pt = { x: number; y: number; z: number };
@@ -28,7 +30,8 @@ let last: { key: string; look: ArmLook } | null = null;
 export function armLook(e: Entity, def: ViewmodelDef['hands']['arm']): ArmLook {
   const look = e.player?.look;
   const worn = e.worn?.[def.region] ?? '';
-  const key = `${e.id}|${e.def}|${worn}|${look ? Object.values(look.colors).join('') : ''}`;
+  const blood = Math.round(bloodOn(e, def.region) * 5) / 5;
+  const key = `${blood}|${e.id}|${e.def}|${worn}|${look ? Object.values(look.colors).join('') : ''}`;
   if (last?.key === key) return last.look;
   const id = thingDef(CONTENT, e.def).sprite;
   const art = id ? CONTENT.art[id] : undefined;
@@ -40,6 +43,7 @@ export function armLook(e: Entity, def: ViewmodelDef['hands']['arm']): ArmLook {
     const piece = worn ? wornLook(worn) : null;
     out = { ...out, sleeve: at(def.sleeve, PLAIN.sleeve), piece };
   }
+  if (blood > 0) out = { ...out, blood };
   last = { key, look: out };
   return out;
 }

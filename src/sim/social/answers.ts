@@ -3,7 +3,7 @@ import { fellowWarmth } from '../guilds';
 import { countriesRound } from '../world/countries';
 import type { DialogueOption, Entity, News, SimContext } from '../../types';
 import { standingOf } from '../../types';
-import { feelingOf, fillText, knowsOf, pressing, siteBaseName, thingDef } from '../../content';
+import { feelingOf, fillText, lookFeel, knowsOf, pressing, siteBaseName, thingDef } from '../../content';
 import { dice, lineFor, nameOf, traitsOf, landOf } from './barks';
 import { gossip, hear } from './news';
 import { answer, direction, distanceWords } from './topics';
@@ -11,6 +11,7 @@ import { groupRumour } from './groupTalk';
 import { placeNews, tookIn } from './placeTalk';
 import { learn } from '../scoreMarks';
 import { homeBook } from '../homes';
+import { knownTo } from '../looks';
 import { familyWords } from './familyTalk';
 
 /** An answer, and the news it passed on if it told some. */
@@ -27,12 +28,14 @@ export function reserveOf(ctx: SimContext, e: Entity): number {
   return lo + (hi - lo) * dice(0, e.id, 77);
 }
 
-/** How kindly `npc` answers `asker`: their feeling for them and the party's name in their town, lifted by the asker's charisma, less their own reserve. */
+/** How kindly `npc` answers `asker`: their feeling for them, how they look and the party's name in their town, lifted by the asker's charisma, less their own reserve. */
 export function regard(ctx: SimContext, npc: Entity, asker: Entity): number {
   const C = ctx.content.talk.charm;
   const lvl = asker.actor?.sheet.skills.charisma.level ?? 1;
-  const name = asker.player && npc.npc ? standingOf(homeBook(ctx.state, ctx.content, npc), asker.player.name) * C.name : 0;
-  return feelingOf(ctx.state.factions, npc, asker) + name + (lvl - 1) * C.perLevel + fellowWarmth(ctx, npc, asker) - reserveOf(ctx, npc);
+  const st = asker.player && npc.npc ? standingOf(homeBook(ctx.state, ctx.content, npc), asker.player.name) : 0;
+  // A bad name sticks only to someone they know for its owner.
+  const name = st < 0 && !knownTo(ctx, npc, asker) ? 0 : st * C.name;
+  return feelingOf(ctx.state.factions, npc, asker) + name + (lvl - 1) * C.perLevel + fellowWarmth(ctx, npc, asker) + (asker.player ? lookFeel(ctx.content, npc, asker) : 0) - reserveOf(ctx, npc);
 }
 
 /** The word for how someone takes you ('guarded', 'friendly'...). */

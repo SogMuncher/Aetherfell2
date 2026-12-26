@@ -113,10 +113,13 @@ export function craftMotion(ctx: SimContext): void {
       if (o.aboard !== e.id) riders.push(o);
     }
     for (const o of riders) {
-      const rx = o.pos.x - ox;
-      const ry = o.pos.y - oy;
-      o.pos.x = e.pos.x + rx * cs - ry * sn;
-      o.pos.y = e.pos.y + rx * sn + ry * cs;
+      // The spot they do a piece of work at goes along too, or work under way would be left behind.
+      for (const p of o.actor?.working ? [o.pos, o.actor.working] : [o.pos]) {
+        const rx = p.x - ox;
+        const ry = p.y - oy;
+        p.x = e.pos.x + rx * cs - ry * sn;
+        p.y = e.pos.y + rx * sn + ry * cs;
+      }
       o.z += c.vz * dt;
       // Things that do not steer themselves turn with it (a player's view follows their own mouse).
       if (!o.player) o.angle += c.spin * dt;

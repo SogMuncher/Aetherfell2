@@ -6,6 +6,7 @@ import { fillText, isMute, itemDef, sway, thingDef } from '../../content';
 import { seenBy } from '../witness';
 import { ownerOf } from '../whose';
 import { hideTale } from '../tales';
+import { knowFace, knownTo, noteLook, takenFor } from '../looks';
 
 type Spot = { x: number; y: number; z: number };
 import { byIt, deed, remember } from './news';
@@ -138,7 +139,9 @@ function judge(ctx: SimContext, doer: Entity, did: string, row: CrimeDef, place:
     if (loc) turnWatch(ctx, loc, doer, w, row.cherished);
     return;
   }
-  state.queues.places.push({ place, what: again ? content.rules.law.again : row.record, by: name, fine: guarded ? fine : 0, of: whom.id });
+  state.queues.places.push({ place, what: again ? content.rules.law.again : row.record, by: name, fine: guarded ? fine : 0, of: whom.id, look: loc ? noteLook(ctx, bookHere(state, content, loc), doer).words : undefined });
+  knowFace(w, doer);
+  if (victim) knowFace(victim, doer);
   // Nobody to fetch and no fine to pay: blood is answered by everyone near.
   if (loc && !guarded) {
     if (row.on === 'kill' || row.cherished) turnWatch(ctx, loc, doer, w, true);
@@ -166,24 +169,29 @@ function callWatch(ctx: SimContext): void {
     if (!loc || loc.id !== id) continue;
     for (const pid of Object.values(state.players)) {
       const p = state.entities.get(pid);
-      const fine = p?.player ? b.wanted[p.player.name] : undefined;
-      if (!p || !fine || Math.hypot(p.pos.x - loc.pos.x, p.pos.y - loc.pos.y) > loc.radius + content.rules.law.call) continue;
+      if (!p?.player) continue;
+      const own = b.wanted[p.player.name];
+      const as = own ? undefined : takenFor(ctx, b, p);
+      const fine = own ?? b.wanted[as ?? ''];
+      if (!fine || Math.hypot(p.pos.x - loc.pos.x, p.pos.y - loc.pos.y) > loc.radius + content.rules.law.call) continue;
       // Paid this tick: the ledger hears of it only when the place queue runs.
-      if (state.queues.places.some((q) => q.what === 'paid' && q.place === loc.id && q.by === p.player?.name)) continue;
-      summon(ctx, loc, p, fine);
+      if (state.queues.places.some((q) => q.what === 'paid' && q.place === loc.id && q.by === (as ?? p.player?.name))) continue;
+      summon(ctx, loc, p, fine, as);
     }
   }
 }
 
-/** Every guard of the place within `call` metres of the traveller who is not already after them sets out to stop them. */
-function summon(ctx: SimContext, loc: Location, p: Entity, fine: number): void {
+/** Every guard of the place within `call` metres of the traveller who would know them (by face, or by the look they were told of) sets out to stop them; one still on the way who no longer would gives up. `as`: whom they are taken for. */
+function summon(ctx: SimContext, loc: Location, p: Entity, fine: number, as?: string): void {
   const { state, content } = ctx;
   const L = content.rules.law;
   for (const g of ctx.query.near(p.pos.x, p.pos.y, L.call)) {
     const ai = g.ai;
     if (!ai || g.dead || g.npc?.locationId !== loc.id || !L.watch.includes(g.npc.role)) continue;
-    if (ai.arrest?.who === p.id || (ai.feels?.[p.id] ?? 0) < -0.5) continue;
-    ai.arrest = { who: p.id, fine, until: state.tick + Math.round(L.wait * 20) };
+    const known = as !== undefined || knownTo(ctx, g, p);
+    if (!known && ai.arrest?.who === p.id && !ai.arrest.said && !ai.arrest.colours) delete ai.arrest;
+    if (!known || ai.arrest?.who === p.id || (ai.feels?.[p.id] ?? 0) < -0.5) continue;
+    ai.arrest = { who: p.id, fine, until: state.tick + Math.round(L.wait * 20), ...(as === undefined ? {} : { as }) };
     ai.think = 0;
   }
 }
@@ -209,7 +217,7 @@ function bookOf(ctx: SimContext, npc: Entity): PlaceBook | undefined {
 /** Folk of a place that thinks this badly of the party will not talk: what they say instead. Its watch still takes what is owed. */
 export function shunned(ctx: SimContext, npc: Entity, pl: Entity): string | null {
   const b = bookOf(ctx, npc);
-  if (watchOwed(ctx, npc, pl)) return null;
+  if (watchOwed(ctx, npc, pl) || !knownTo(ctx, npc, pl)) return null;
   const lines = npc.npc?.realm ? ctx.content.talk.law.shunLone : ctx.content.talk.law.shun;
   return standingOf(b, pl.player?.name) <= ctx.content.rules.law.shun ? (lines[npc.id % lines.length] ?? null) : null;
 }
@@ -220,14 +228,25 @@ export function oweWords(ctx: SimContext, npc: Entity, pl: Entity): string {
   return fine ? fillText(ctx.content.talk.law.owe, { fine }) : '';
 }
 
+/** What a guard would have of this traveller: their own fine if they are known for it, else that of whoever they are taken for. */
 function watchOwed(ctx: SimContext, npc: Entity, pl: Entity): number {
-  return npc.npc && pl.player && ctx.content.rules.law.watch.includes(npc.npc.role) ? (bookOf(ctx, npc)?.wanted?.[pl.player.name] ?? 0) : 0;
+  return slateOf(ctx, npc, pl)?.fine ?? 0;
+}
+
+function slateOf(ctx: SimContext, npc: Entity, pl: Entity, owned = false): { name: string; fine: number } | undefined {
+  if (!npc.npc || !pl.player || !ctx.content.rules.law.watch.includes(npc.npc.role)) return undefined;
+  const b = bookOf(ctx, npc);
+  const own = b?.wanted?.[pl.player.name];
+  if (own) return owned || knownTo(ctx, npc, pl) ? { name: pl.player.name, fine: own } : undefined;
+  const as = takenFor(ctx, b, pl);
+  return as === undefined ? undefined : { name: as, fine: b?.wanted?.[as] ?? 0 };
 }
 
 export function lawOptions(ctx: SimContext, npc: Entity, pl: Entity): DialogueOption[] {
   const T = ctx.content.talk.law;
   const fine = watchOwed(ctx, npc, pl);
-  const out: DialogueOption[] = fine ? [{ label: fillText(T.pay, { fine }), action: 'payFine' }] : [];
+  const owns = fine ? undefined : slateOf(ctx, npc, pl, true);
+  const out: DialogueOption[] = fine ? [{ label: fillText(T.pay, { fine }), action: 'payFine' }] : owns ? [{ label: fillText(T.own, { fine: owns.fine }), action: 'payFine' }] : [];
   for (const f of wantedFriends(ctx, npc, pl)) {
     const owes = owedBy(ctx, npc, f);
     out.push({ label: fillText(T.payFor, { who: f.player?.name ?? '', fine: owes }), action: 'payFor', arg: f.player?.name }, { label: fillText(T.point, { who: f.player?.name ?? '' }), action: 'pointOut', arg: f.player?.name });
@@ -261,7 +280,7 @@ export function forFriend(ctx: SimContext, npc: Entity, pl: Entity, action: 'pay
   if (!f || !loc || !npc.npc || !pl.player || who === undefined) return '';
   const fine = owedBy(ctx, npc, f);
   if (action === 'payFor') {
-    if (!payOff(ctx, npc.npc.locationId, pl, f, fine)) return T.broke;
+    if (!payOff(ctx, npc.npc.locationId, pl, who, fine)) return T.broke;
     ctx.state.queues.places.push({ place: loc.id, what: 'paidFor', by: pl.player.name });
     return fillText(T.paidFor, { who });
   }
@@ -271,6 +290,7 @@ export function forFriend(ctx: SimContext, npc: Entity, pl: Entity, action: 'pay
     (b.pointed ??= []).push(who);
     ctx.state.queues.places.push({ place: loc.id, what: 'pointed', by: pl.player.name });
   }
+  for (const g of ctx.query.near(f.pos.x, f.pos.y, ctx.content.rules.law.call)) if (g.npc?.locationId === loc.id && ctx.content.rules.law.watch.includes(g.npc.role)) knowFace(g, f);
   if (npc.ai && npc.ai.arrest?.who !== f.id) [npc.ai.arrest, npc.ai.think] = [{ who: f.id, fine, until: ctx.state.tick + Math.round(ctx.content.rules.law.wait * 20) }, 0];
   summon(ctx, loc, f, fine);
   return fillText(known ? T.known : T.pointed, { who });
@@ -279,22 +299,26 @@ export function forFriend(ctx: SimContext, npc: Entity, pl: Entity, action: 'pay
 /** Paying the watch what is owed: silver into the place's purse, the slate wiped, and its guards stand down. */
 export function payFine(ctx: SimContext, npc: Entity, pl: Entity): string {
   const T = ctx.content.talk.law;
-  const fine = watchOwed(ctx, npc, pl);
-  if (!fine || !npc.npc || !pl.player) return '';
-  return payOff(ctx, npc.npc.locationId, pl, pl, fine) ? T.paid : T.broke;
+  const slate = slateOf(ctx, npc, pl, true);
+  if (!slate || !npc.npc) return '';
+  return payOff(ctx, npc.npc.locationId, pl, slate.name, slate.fine) ? T.paid : T.broke;
 }
 
 /** `payer`'s silver into the place's purse for what `owes` owes: their slate wiped, and the guards after them (near them and the payer) stand down. */
-function payOff(ctx: SimContext, place: number, payer: Entity, owes: Entity, fine: number): boolean {
+function payOff(ctx: SimContext, place: number, payer: Entity, name: string, fine: number): boolean {
   const coin = ctx.content.rules.currency;
-  if (!owes.player || countItem(bagOf(payer), coin) < fine) return false;
+  if (countItem(bagOf(payer), coin) < fine) return false;
   removeItem(bagOf(payer), coin, fine);
-  ctx.state.queues.places.push({ place, what: 'paid', by: owes.player.name, pay: fine });
-  const near = new Set([...ctx.query.near(owes.pos.x, owes.pos.y, ctx.content.rules.law.call), ...ctx.query.near(payer.pos.x, payer.pos.y, ctx.content.rules.law.call)]);
+  ctx.state.queues.places.push({ place, what: 'paid', by: name, pay: fine });
+  const owes = Object.values(ctx.state.players).map((id) => ctx.state.entities.get(id)).find((e) => e?.player?.name === name);
+  const near = new Set([...(owes ? ctx.query.near(owes.pos.x, owes.pos.y, ctx.content.rules.law.call) : []), ...ctx.query.near(payer.pos.x, payer.pos.y, ctx.content.rules.law.call)]);
   for (const g of near) {
     if (g.npc?.locationId !== place || !g.ai) continue;
-    if (g.ai.arrest?.who === owes.id) delete g.ai.arrest;
-    if (g.ai.feels && (g.ai.feels[owes.id] ?? 0) < 0) delete g.ai.feels[owes.id];
+    for (const o of [owes, payer]) {
+      if (!o || (o === payer && o !== owes && g.ai.arrest?.as !== name)) continue;
+      if (g.ai.arrest?.who === o.id) delete g.ai.arrest;
+      if (g.ai.feels && (g.ai.feels[o.id] ?? 0) < 0) delete g.ai.feels[o.id];
+    }
   }
   return true;
 }

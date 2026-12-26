@@ -117,6 +117,7 @@ export function gearItem(t: GearTables, id: ItemId): ItemDef | null {
       value: Math.max(1, Math.round(f.value * mat.value * q.value * (en?.value ?? 1) * k('value'))),
       tint: mat.tint,
       material: mat.material,
+      ...(mat.side && armour ? { side: mat.side } : {}),
       durability: durabilityOf(f, mat, q, en, made),
       look: { parts: made.parts, features: made.features, grow: made.grow, shell: mat.tint, glow, sparkle: q.sheen > 0.8 || !!en, plate: Math.min(1, (f.plate + mat.plate) / 2 + 0.05), surface: mat.surface, ...(f.grip !== undefined ? { grip: f.grip } : {}) },
       ...(weapon ? { weapon } : {}),

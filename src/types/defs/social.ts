@@ -150,7 +150,7 @@ export interface TalkDef {
   order: { again: string; back: string };
   /** What is called out to a traveller who did a place good (`rules.good`). */
   good: Readonly<Record<string, readonly string[]>>;
-  law: { cry: Readonly<Record<string, readonly string[]>>; /** What is cried, and how the asker is turned away, where there is no watch to call. */ lone: Readonly<Record<string, readonly string[]>>; shunLone: readonly string[]; stop: readonly string[]; pay: string; payFor: string; point: string; known: string; paidFor: string; pointed: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
+  law: { cry: Readonly<Record<string, readonly string[]>>; /** What is cried, and how the asker is turned away, where there is no watch to call. */ lone: Readonly<Record<string, readonly string[]>>; shunLone: readonly string[]; stop: readonly string[]; pay: string; /** Owning up to a guard who does not know them. */ own: string; /** Said when the asker fits the look of whoever did it. */ like: string; /** A foe's colours: told to take them off, and once they have. */ strip: readonly string[]; stripped: readonly string[]; payFor: string; point: string; known: string; paidFor: string; pointed: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
   trade: TradeRules;
 }
 

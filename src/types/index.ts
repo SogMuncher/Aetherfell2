@@ -32,3 +32,4 @@ export * from './hearts';
 export * from './families';
 export * from './matter';
 export * from './gear';
+export * from './looks';

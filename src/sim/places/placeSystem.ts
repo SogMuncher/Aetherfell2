@@ -86,7 +86,7 @@ function apply(ctx: SimContext, n: PlaceNote): void {
   if (same && (same.kin || !kin)) return;
   if (same) return void Object.assign(same, { kin, dead: n.dead ?? n.by });
   // What a quest made of it needs: who raided and how many, where the lost were last.
-  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(kin ? { kin, dead: n.dead ?? n.by ?? '' } : {}), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.who === undefined ? {} : { who: n.who, look: n.look ?? '', whom: n.whom ?? '' }), ...(n.got === undefined ? {} : { got: n.got, fear: n.fear ?? '' }), ...(n.at ? { at: n.at, realm: n.realm } : {}), ...(n.of === undefined ? {} : { of: n.of }) });
+  b.log.push({ what: n.what, day, ...(n.by === undefined ? {} : { by: n.by }), ...(kin ? { kin, dead: n.dead ?? n.by ?? '' } : {}), ...(n.foe ? { foe: n.foe, n: n.n ?? 1 } : {}), ...(n.band === undefined ? {} : { band: n.band }), ...(n.who === undefined ? {} : { who: n.who, look: n.look ?? '', whom: n.whom ?? '' }), ...(n.who === undefined && n.look ? { look: n.look } : {}), ...(n.got === undefined ? {} : { got: n.got, fear: n.fear ?? '' }), ...(n.at ? { at: n.at, realm: n.realm } : {}), ...(n.of === undefined ? {} : { of: n.of }) });
   const homely = def.homely ? b.log.filter((e) => content.places[e.what]?.homely) : [];
   if (homely.length > 2) b.log.splice(b.log.indexOf(homely[0] as PlaceEvent), 1);
   if (b.log.length > content.rules.places.log) b.log.shift();
@@ -113,6 +113,7 @@ function owe(b: PlaceBook, by: string, fine: number): void {
   if (fine > 0) w[by] = (w[by] ?? 0) + fine;
   else {
     delete w[by];
+    delete b.looks?.[by];
     if (b.pointed) b.pointed = b.pointed.filter((n) => n !== by);
     if (!b.pointed?.length) delete b.pointed;
   }

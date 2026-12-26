@@ -275,6 +275,8 @@ export interface SenseDef {
   trailByEye?: boolean;
   /** How much a drawn weapon or a bleeding body unsettles it (`rules.senses.alarm`); 0 for beasts a blade means nothing to. */
   alarm: number;
+  /** Metres it smells someone covered in blood from (less with less of it), whatever the light and whatever stands between. */
+  nose?: number;
 }
 
 /**

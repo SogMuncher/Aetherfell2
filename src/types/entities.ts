@@ -82,6 +82,8 @@ export interface ActorData {
   pullTill?: number;
   /** The rod in hand: pulled on last tick, ticks a cast has been wound up, the float out on the line. */
   line?: { was: boolean; held: number; float?: number };
+  /** Blood on them, 0..1, by the piece it lies on (its id) or the bare part (sim/looks.ts). */
+  stains?: Record<string, number>;
   /** Set by a controller to raise or lower a guard. */
   wantGuard: boolean;
   /** Set by a controller with `wantGuard`: the side to hold it toward (null = straight). */
@@ -194,7 +196,9 @@ export interface AiData {
   /** Work done by hand (sim/ai/chores.ts): reaping a crop at `x`,`y`, hauling `item` to the store `store`, fetching `n` of it from there back to the rack, or a portion of it to eat (feed). */
   chore?: { job: 'reap' | 'haul' | 'fetch' | 'feed' | 'angle' | 'make' | 'bank' | 'nurse' | 'arm' | 'stoke' | 'chop'; /** Stoke: the fire. */ to?: number; /** Chop: the tree is down, back with the wood. */ home?: true; x: number; y: number; item?: ItemId; n?: number; store?: number; got?: true; until: number };
   /** The watch: come to traveller `who`, who owes their place `fine` silver, until tick `until` (then fight them); `said` once it has told them. */
-  arrest?: { who: number; fine: number; until: number; said?: true };
+  arrest?: { who: number; fine: number; until: number; said?: true; /** For the colours they wear, not a deed. */ colours?: true; /** Taken for this one, whom they look like. */ as?: string };
+  /** Faces they would know whatever they wear (entity ids, sim/looks.ts). */
+  faces?: number[];
   /**
    * Seeing to trouble in its own place (sim/places/aftermath.ts sets it, sim/ai/tending.ts does it): a fire to put out,
    * something to go and look at, a body to bury (`name`; its grave at `gx, gy`) or a burnt spot to mend (`shape`, `tile`).
@@ -257,7 +261,7 @@ export interface AiData {
   /** How this person feels about particular others (entity id -> -1..1), over what their side feels; changes with what those others do. */
   feels?: Record<number, number>;
   /** What a talker last barked about (sim/social/barks.ts): the tick, the behaviour and place it was on, if it followed the party, the loot it remarked on, when it last greeted. */
-  bark?: { at: number; doing: string; place: string; follower: boolean; loot: number; greet: number; alarm?: number };
+  bark?: { at: number; doing: string; place: string; follower: boolean; loot: number; greet: number; alarm?: number; /** How each traveller looked when last met. */ looks?: Record<number, { at: number; shows: string[] }> };
   /** Deeds this person saw or was told about, oldest first (sim/social/news.ts). */
   news?: News[];
   /** A conversation with another person (sim/social/chat.ts): who, whether this one leads it, which line is next and when, the topics. */
@@ -357,6 +361,8 @@ export interface Entity {
   seen?: number;
   /** Limbs cut off, per body part (how many of its `limb.count`). Pictures leave them out. */
   severed?: Record<BodyRegionId, number>;
+  /** The side whose colours they wear: its own take them for one of theirs (sim/looks.ts). */
+  guise?: FactionId;
   /** Harm the next limb of each body part has taken (up to its share of full health). */
   limbHarm?: Record<BodyRegionId, number>;
   actor?: ActorData;

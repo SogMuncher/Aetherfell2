@@ -1,4 +1,5 @@
 import { moveDoor } from '../doors';
+import { lineFor } from './barks';
 import type { DialogueOption, DialogueView, Entity, SimContext, SimSystem } from '../../types';
 import { submenu } from './topics';
 import { rouse } from '../rest';
@@ -21,7 +22,7 @@ import { rankGreeting } from '../guilds';
 import { giveThanks, thanksOwed } from '../rescue';
 import { captive, captiveChoice, captiveView, handOver, handOverOptions } from './captiveTalk';
 import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
-import { KEEPERS, dayPart, feelingOf, fillText, isNight, isYoung, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
+import { KEEPERS, dayPart, feelingOf, fillText, isNight, isYoung, keptDoorNear, rainAt, skyOver, looksOf, thingDef } from '../../content';
 
 /**
  * Conversation: greetings that depend on the hour and on what the party has done, rumours that
@@ -153,6 +154,10 @@ function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const curt = r < ctx.content.talk.charm.cold ? (tone.cold[npc.id % tone.cold.length] ?? '').trim() : '';
   const owe = oweWords(ctx, npc, pl) || (thanksOwed(ctx, npc, pl) ? ctx.content.talk.saved.owe : '');
   const fellow = rankGreeting(ctx, npc, pl);
+  // Something about you they cannot look past is what they open with.
+  const seen = looksOf(ctx.content, pl).find((k) => ctx.content.seen.rows[k]?.bad);
+  const said = seen && lineFor(ctx, npc, `look.${seen}`, pl);
+  if (said) return `${said}${placeMood(ctx, npc, pl)}${owe}`;
   if (fellow) return `${fellow} ${hour}${role}${placeMood(ctx, npc, pl)}${owe}`;
   return curt ? `${curt} ${hour}${placeMood(ctx, npc, pl)}${owe}` : `${hour}${flavour}${role}${mood}${placeMood(ctx, npc, pl)}${owe}`;
 }

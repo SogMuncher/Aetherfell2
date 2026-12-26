@@ -33,6 +33,15 @@ const is = (c: number, tex: Texture): { c: number; tex: Texture } => {
   mat.tex = tex;
   return mat;
 };
+/** Is there blood on this spot of the arm or hand: runs and clots, thickest at the hand (`along` 0) and thinning up the arm. */
+export function bloodyAt(blood: number, along: number, across: number): boolean {
+  const a = along * 9;
+  const c = across * 3.5;
+  const n = 0.5 + 0.22 * Math.sin(a * 1.7 + c * 2.3) + 0.18 * Math.sin(a * 0.9 - c * 4.1 + 1.3) + 0.1 * Math.sin(a * 5.3 + c * 7.7);
+  return n < blood * (0.85 - 0.45 * Math.min(1, Math.max(0, along)));
+}
+export const BLOOD = 0xff141a6e;
+
 export function armAt(look: ArmLook, along: number, across: number, cuff: number): { c: number; tex: Texture } {
   const piece = look.piece;
   if (!piece) return along < cuff ? is(look.glove, look.gloveTex) : is(look.sleeve, 'cloth');
