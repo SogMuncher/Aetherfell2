@@ -46,3 +46,21 @@ export function itemCard(id: string, ppm: number): CardPic | undefined {
   cards.set(key, card);
   return card;
 }
+
+const reaches = new Map<string, number>();
+
+/** How far (m) the item's picture reaches from its grip, head, blade edge and all. */
+export function cardReach(id: string): number {
+  const hit = reaches.get(id);
+  if (hit !== undefined) return hit;
+  const c = itemCard(id, 24);
+  if (!c) return 0;
+  let far = 0;
+  for (let y = 0; y < c.n; y++) for (let x = 0; x < c.n; x++) {
+    if (c.px[y * c.n + x]) far = Math.max(far, Math.hypot(Math.abs(x + 0.5 - c.grip[0]) + 0.5, Math.abs(y + 0.5 - c.grip[1]) + 0.5));
+  }
+  const r = (far * c.size) / c.n;
+  if (reaches.size > 300) reaches.clear();
+  reaches.set(id, r);
+  return r;
+}
