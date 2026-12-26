@@ -57,6 +57,8 @@ export function fly(ctx: SimContext, e: Entity, cd: CraftDef, fl: AloftDef, post
   const fall = falling(ctx, e, cd);
   const vz = powered ? climb * fl.climb.rate : -fl.sink;
   c.vz = (fall > 0 ? Math.min(vz, -fall) : vz) - (cd.storm?.down ?? 0) * storm;
+  // Past everybody's reach its ground isn't known: with nothing driving it, it holds where it is rather than sink through the land.
+  if (!near && !powered) c.vz = 0;
   // Never into the ground, never above the top of the air: rising ground it cannot climb over in time stops it like a wall.
   if (near && Number.isFinite(ground) && e.z - ground < HIGH) {
     const ahead = groundUnder(ctx, cd, e.pos.x + c.vel.x * dt, e.pos.y + c.vel.y * dt, e.angle + c.spin * dt) + cd.clearance;
@@ -74,7 +76,9 @@ export function fly(ctx: SimContext, e: Entity, cd: CraftDef, fl: AloftDef, post
     crash(ctx, e, cd, -was, e.pos.x, e.pos.y, e.z + 0.5);
     c.vz = (rest - e.z) / dt;
   }
-  if (e.z + c.vz * dt > fl.air.top) c.vz = (fl.air.top - e.z) / dt;
+  // Over land higher than that (or called up to it) it still rides at its cruise above the peaks, never pressed down into them.
+  const lid = Math.max(fl.air.top, Math.max(rest, c.goal ? ctx.tiles.ground(c.goal.x, c.goal.y) : rest) + fl.called.cruise);
+  if (e.z + c.vz * dt > lid) c.vz = Math.max(-fl.climb.rate, (lid - e.z) / dt);
 
   // Fuel burns while it flies under its own power.
   if (powered && (Math.abs(thrust) > 0.02 || Math.abs(turn) > 0.02 || Math.abs(climb) > 0.02)) {

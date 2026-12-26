@@ -153,7 +153,9 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         break;
       case 'sate': {
         const needs = e.actor?.sheet.needs;
-        if (needs && eff.need in needs) needs[eff.need] = Math.max(0, (needs[eff.need] ?? 0) - eff.amount * scale);
+        // Townsfolk eat by the portion, as their town's stores are counted (rules.places.goods.eat): any food is a meal's share.
+        const least = e.npc && eff.need === 'hunger' ? (content.needs['hunger']?.folk ?? 0) / content.rules.places.goods.eat : 0;
+        if (needs && eff.need in needs) needs[eff.need] = Math.max(0, (needs[eff.need] ?? 0) - Math.max(least, eff.amount) * scale);
         break;
       }
       case 'status':
@@ -205,14 +207,16 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
     }
   }
 
-  if (e.actor && src && src !== e) e.actor.lastAttacker = src.id;
+  // Only what harms makes an attacker: a healer, a cook or a bed is none.
+  if (e.actor && src && src !== e && r.effects.some((f) => harms(ctx, f))) e.actor.lastAttacker = src.id;
   // Blade grows from blows landed on a foe fighting back, so friends in one fight each learn by what they did.
   if (src && src !== e && blowHarm > 0 && !friendly(ctx, src, e)) practise(src, blowHarm * combat.practice.harm * worthPractice(ctx, e, src));
   for (const run of runs) runOn(ctx, e, r, run.kind, run.harm);
   // A blow on a limb mostly hurts that limb: only `sever.core` of it reaches the body's own health (limbs.ts).
   const region = hurt && r.from ? struck() : null;
   const hitLimb = region && limb.harm > 0 && content.gear.regions[region]?.limb ? region : null;
-  if (hitLimb) dmg = Math.max(1, dmg - Math.round(limb.harm * (1 - combat.sever.core)));
+  // A blow on the head counts whole: the bar must say how near the end is.
+  if (hitLimb && !content.gear.regions[hitLimb]?.limb?.fatal) dmg = Math.max(1, dmg - Math.round(limb.harm * (1 - combat.sever.core)));
   const at = region ? limbSpot(ctx, def, e, region) : { x: e.pos.x, y: e.pos.y, z: e.z + def.body.height * 0.6 };
   const killed = dmg > 0 && e.hp - dmg <= 0;
   // Hitstop: a solid blow holds both bodies still for a moment (longer for a harder or wound-up one, a parry or a kill).

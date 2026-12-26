@@ -37,7 +37,7 @@ function standing(ctx: SimContext, x: number, y: number, z: number): number | nu
 }
 
 /** Where the lamp sets them down: beside it on the floor it stands on, else on the highest floor under it, else on open ground close by. */
-function landing(ctx: SimContext, h: Heart): Vec2 & { z: number } {
+export function landing(ctx: SimContext, h: Heart): Vec2 & { z: number } {
   let best: (Vec2 & { z: number }) | null = null;
   for (const r of RINGS) {
     for (let i = 0; i < ROUND; i++) {
@@ -81,7 +81,8 @@ export function recall(ctx: SimContext, e: Entity, go: number): void {
   followBack(ctx, h);
   const back = (go & 1) === 1;
   if (back ? !h.back : Math.hypot(h.x - e.pos.x, h.y - e.pos.y) < HOME) return;
-  const to = back && h.back ? { x: h.back.x, y: h.back.y, z: h.back.z } : landing(ctx, h);
+  // Home, the ground is not in yet: the ticket names the lamp, and travel finds the floor there once it is (`landing`).
+  const to = back && h.back ? { x: h.back.x, y: h.back.y, z: h.back.z } : { x: h.x, y: h.y, z: h.z };
   if (back) delete h.back;
   else {
     const o = state.entities.get(e.aboard ?? e.ride?.craft ?? -1);
@@ -98,5 +99,5 @@ export function recall(ctx: SimContext, e: Entity, go: number): void {
     heartActs(ctx, h, { x: to.x, y: to.y, z: to.z + 1 }, p.id);
     ctx.emit({ type: 'notice', player: p.id, text: back ? says.went : says.came });
   }
-  state.queues.travel.push({ to: state.realm, ...to, by: e.id, magic: true });
+  state.queues.travel.push({ to: state.realm, ...to, by: e.id, magic: true, ...(back ? {} : { lamp: go >> 1 }) });
 }

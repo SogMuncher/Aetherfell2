@@ -35,7 +35,7 @@ export const RULES: RulesDef = {
     heavyHit: { damage: 8, status: 'staggered', ticks: 6 },
     // A near fully charged blow on a limb with little left nearly always takes it off; edges sever best. Limb blows pass
     // `core` of their harm to the body; losing a limb costs `shock` of full health (so limbs usually go before the body).
-    sever: { chance: 1, curve: 0.55, core: 0.2, shock: 0.12, kinds: { cut: 1, blunt: 0.5, pierce: 0.4 } },
+    sever: { chance: 1, curve: 0.55, core: 0.2, shock: 0.12, fatalUnder: 0.35, kinds: { cut: 1, blunt: 0.5, pierce: 0.4 } },
     // Armour takes the sting out of blows: a cuirass (3.5) soaks about a fifth of a blow on top of its flat points.
     armour: { flat: 1, share: 0.06, most: 0.6, pass: { pierce: 0.35, blunt: 0.25 } },
     // Eight ways to swing, by the way the blade moves (all lengths in 20 Hz ticks). The mouse's motion as you let go is
@@ -173,10 +173,10 @@ export const RULES: RulesDef = {
     drive: [[0, -0.12], [40, 0], [60, 0.6], [90, 0.92], [120, 1], [150, 0.93], [180, 0.8]],
   },
   fishing: FISHING,
-  sites: { fill: 180, keep: 280, stage: 360, gather: 70, warm: 1000, hearts: 8000 },
+  sites: { fill: 180, keep: 199, stage: 360, gather: 70, warm: 1000, hearts: 8000 },
   chunks: { keep: 7, ahead: 4, rows: 32, lead: 4 },
   riding: { trot: 0.55, gallop: 1, tire: 24, skill: 0.08, keep: 6, reach: 2.8, xp: 0.4, eye: 0.72, feed: { heal: 14, wind: 60, trust: 0.45, calm: 6, last: 0.8 }, own: { up: 20, down: 6, fetch: 30, mine: 'That is my horse! Get down!', grudge: -0.7 } },
-  hire: { base: 4, perLevel: 0.6, days: 3, regard: 0.4, most: 2, perCharisma: 3, unpaid: 2, sour: 0.15 },
+  hire: { base: 4, perLevel: 0.6, days: 3, regard: 0.4, most: 2, perCharisma: 3, unpaid: 2, sour: 0.15, reach: 12 },
   awake: 200,
   lod: { pace: [[32, 1], [64, 2], [120, 4], [200, 8]], rest: 8, paths: 2000 },
   crafts: { dock: { x: -60000, y: -60000, z: 64 }, spacing: 48, row: 32 },
@@ -214,7 +214,7 @@ export const RULES: RulesDef = {
   crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20, placeReach: 3.5, kitDistance: 3, stroke: 14, lay: 6, raise: { cells: 6, reach: 3 }, patch: { reach: 3, cells: { cloth: 330, wood: 75 }, loads: 12 }, grade: { perLevel: 3, inputs: 1, tool: 0.5, worn: { below: 0.25, grade: -0.25 }, kin: 0.25, kinMost: 2, battered: { below: 0.5, grade: -0.5 }, spread: 0.75 },
     paces: { rush: { name: 'Rush it', time: 0.6, grade: -0.75 }, care: { name: 'Take your time', time: 1.6, grade: 0.6 } },
     misfire: { base: 0.15, perStrength: 0.12, perLevel: 0.05, radius: 2.5, burst: 0.5 } },
-  places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, fortune: [0.5, 1.7], racks: { perWealth: 1.6, most: 1.3, change: 0.2 }, reach: 60, share: { of: 0.3, reach: 40 }, wealth: [0.3, 1.6], keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
+  places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, fortune: [0.5, 1.7], racks: { perWealth: 1.6, most: 1.3, change: 0.2 }, reach: 60, outside: 80, share: { of: 0.3, reach: 40 }, wealth: [0.3, 1.6], keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
     goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, own: 2, bite: 0.6, price: [0.75, 1.8] },
     quests: { fresh: 4, stale: 6, reach: 14, open: 3, every: 2, liked: 0.6 } },
   family: {
@@ -247,7 +247,7 @@ export const RULES: RulesDef = {
     // The alarm bell in a raid, and the few strokes at daybreak: how many, how many ticks apart; the watch within `call` m of it turns out.
     ring: { strokes: 14, hour: 3, every: 24, call: 160 },
     bury: { dig: 200, grave: 'grave', out: 5, row: 6, gap: 1.8, most: 8, on: ['grass', 'brush', 'snow', 'sand', 'mud', 'sedge', 'peat', 'ash', 'caveFloor'] },
-    loose: 7, missing: 8, mend: { per: 2, work: 100, most: 120, cost: { wood: 'plank', ironWood: 'plank', grass: 'plank', stone: 'roughStone', clay: 'brick', earth: 'grain' } },
+    loose: 7, missing: 8, litter: 6, mend: { per: 2, work: 100, most: 120, cost: { wood: 'plank', ironWood: 'plank', grass: 'plank', stone: 'roughStone', clay: 'brick', earth: 'grain' } },
   },
   tunes: { phrase: 40, reach: 9, gives: 'heartened', each: 120, most: 6000, company: 0.01, coin: 0.02, charm: 0.1, keep: 10, crowd: 6, xp: 0.05, round: 5, song: 15, warms: 0.08, sung: 'sung' },
   groups: {
@@ -276,5 +276,5 @@ export const RULES: RulesDef = {
     chill: { need: 'cold', rise: 0.8, fall: 2 },
     full: 0.1,
   },
-  life: { every: 100, plan: 800, send: 2, out: 64, pace: 1.3, heal: 0.08, fade: 0.97, faint: 0.05, keep: 40, area: 256, band: { bond: 0.5, share: 0.5, gap: 1.6 } },
+  life: { every: 100, plan: 800, send: 2, out: 64, pace: 1.3, scene: 25, heal: 0.08, fade: 0.97, faint: 0.05, lives: 6, keep: 40, area: 256, band: { bond: 0.5, share: 0.5, gap: 1.6 } },
 };

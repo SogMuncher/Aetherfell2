@@ -18,6 +18,9 @@ export interface Budget {
   warm: Terrain | null;
 }
 
+/** Flying well over land or sea (an airship, a great leap): what passes under them can be built in its own time. */
+export const aloft = (tiles: WorldTiles, p: Entity): boolean => p.z - Math.max(0, tiles.ground(p.pos.x, p.pos.y)) > 12;
+
 /** Readies the land under a chunk a piece at a time, then builds the chunk a few rows at a time, while the step's budget lasts. */
 function build(tiles: WorldTiles, cx: number, cy: number, budget: Budget): void {
   const x0 = cx * CHUNK_SIZE;
@@ -39,19 +42,19 @@ export function loadAhead(state: SimState, players: readonly Entity[], tiles: Wo
   const of = placesOf(players, ahead);
   const budgets = Array.from({ length: Math.max(1, ...of.map((k) => k + 1)) }, () => ({ left: budget.left, warm: budget.warm }));
   // Each player's spot, then where they will be `lead` seconds on (no further than the kept ground reaches past `ahead`).
-  const spots: { x: number; y: number; now: boolean; b: Budget }[] = [];
+  const spots: { x: number; y: number; now: boolean; high: boolean; b: Budget }[] = [];
   const most = (CONTENT.rules.chunks.keep - ahead - 1) * CHUNK_SIZE;
   players.forEach((p, n) => {
     const b = budgets[of[n] ?? 0] ?? budget;
     const was = lastPos.get(p.id);
     lastPos.set(p.id, { x: p.pos.x, y: p.pos.y });
-    spots.push({ x: p.pos.x, y: p.pos.y, now: true, b });
+    spots.push({ x: p.pos.x, y: p.pos.y, now: true, high: !!was && aloft(tiles, p), b });
     if (!was) return;
     const dx = (p.pos.x - was.x) * 20 * lead;
     const dy = (p.pos.y - was.y) * 20 * lead;
     const k = Math.min(1, most / Math.max(1e-6, Math.hypot(dx, dy)));
     // A jump (a load, a fall through a pit, a realm) is not a heading.
-    if (Math.hypot(dx, dy) > 4 && Math.hypot(p.pos.x - was.x, p.pos.y - was.y) < 8) spots.push({ x: p.pos.x + dx * k, y: p.pos.y + dy * k, now: false, b });
+    if (Math.hypot(dx, dy) > 4 && Math.hypot(p.pos.x - was.x, p.pos.y - was.y) < 8) spots.push({ x: p.pos.x + dx * k, y: p.pos.y + dy * k, now: false, high: false, b });
   });
   for (let r = 0; r <= ahead && budgets.some((b) => b.left > 0); r++) {
     for (const p of spots) {
@@ -61,8 +64,8 @@ export function loadAhead(state: SimState, players: readonly Entity[], tiles: Wo
       for (let j = -r; j <= r && p.b.left > 0; j++) {
         for (let i = -r; i <= r && p.b.left > 0; i++) {
           if (Math.max(Math.abs(i), Math.abs(j)) !== r || state.chunks.has(packKey(pcx + i, pcy + j))) continue;
-          // The ground right round a traveller cannot wait (they jumped here): it is built at once, like a load.
-          build(tiles, pcx + i, pcy + j, r <= 1 && p.now ? { left: Infinity, warm: budget.warm } : p.b);
+          // The ground right round a traveller cannot wait (they jumped here): it is built at once, like a load. Under one flying it can.
+          build(tiles, pcx + i, pcy + j, r <= 1 && p.now && !p.high ? { left: Infinity, warm: budget.warm } : p.b);
         }
       }
     }

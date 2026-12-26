@@ -3,7 +3,7 @@ import type { Entity, Heart, SimContext, StructureDef } from '../../types';
 import { fillText, thingDef } from '../../content';
 import { heartDef, heartReach, heartless } from '../hearts';
 import { followBack } from '../recall';
-import { witherTile } from '../massFill';
+import { sproutTile, witherTile } from '../massFill';
 import { MASS_TILE, massPlan } from '../massPlan';
 import { type RareSpot, raresIn } from './rareSites';
 import { massSeed, massSquares } from './siteMass';
@@ -169,11 +169,7 @@ function turnWonders(ctx: SimContext, hearts: readonly Heart[], players: readonl
     for (let did = 0; plan.living && n < squares.length && !did; n++) {
       const q = squares[n];
       if (!q) continue;
-      if (!h.bare) did = witherTile(plan, Math.floor((q.x - s.cx) / MASS_TILE), Math.floor((q.y - s.cy) / MASS_TILE), state.volume, q.x, q.y, z);
-      else {
-        ctx.build(def, { x: q.x, y: q.y, rot: q.rot, size: [q.w, q.d], ground: (x, y) => ctx.tiles.ground(x, y), of: { x: s.cx, y: s.cy, seed: q.seed }, z }, q.seed);
-        did = 1;
-      }
+      did = (h.bare ? sproutTile : witherTile)(plan, Math.floor((q.x - s.cx) / MASS_TILE), Math.floor((q.y - s.cy) / MASS_TILE), state.volume, q.x, q.y, z);
     }
     if (plan.living && n < squares.length) {
       h.turn = n;

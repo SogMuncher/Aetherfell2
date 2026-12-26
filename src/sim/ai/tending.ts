@@ -12,6 +12,18 @@ import { openStore, takeTool } from './storeHands';
 import { type Senses, go, goVia } from './senses';
 
 /**
+ * A job past its time is dropped whatever they are doing (checked at every think, not only when seeing to it comes first:
+ * while one is on they neither eat from the store, sleep nor work, and a pressing need comes before it for good).
+ */
+export function lapse(s: Senses): void {
+  const { me, ctx } = s;
+  const t = me.ai.tend;
+  if (!t || (ctx.state.tick < t.until && (t.job === 'perform' || me.npc?.locationId === t.place))) return;
+  delete me.ai.tend;
+  if ((t.got && !t.words) || t.job === 'douse') emptyHand(ctx, me);
+}
+
+/**
  * Goes to the spot and does the job there (rules.after):
  * - douse: with a bucket, fills it at the nearest well or water and flings it over the fire, again and again; without one,
  *   heaps earth on the nearest burning spot; moves on to the next within `douse.reach` cells until none is left (bucketLine.ts);
@@ -32,11 +44,6 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   const t = me.ai.tend;
   if (!t) return false;
   const tick = ctx.state.tick;
-  if (tick >= t.until || (t.job !== 'perform' && me.npc?.locationId !== t.place)) {
-    delete me.ai.tend;
-    if ((t.got && !t.words) || t.job === 'douse') emptyHand(ctx, me);
-    return false;
-  }
   // Those who go for foes on sight (the watch) drop it for one further off than folk who would rather not.
   const wary = me.ai.likes?.hunt ? 25 : 6;
   if (s.seen.some((o) => o.provoked || (o.feeling < -0.3 && o.d < wary))) return false;

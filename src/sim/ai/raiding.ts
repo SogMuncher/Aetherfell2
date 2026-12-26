@@ -35,7 +35,7 @@ export function kindle(s: Senses, b: Def<'kindle'>): boolean {
   const { me, ctx } = s;
   const raid = me.ai.raid;
   // An ambush on a traveller is about the traveller: only a raid on a place puts it to the torch.
-  if (!raid || ctx.state.tick >= raid.until || raid.prey !== undefined) return false;
+  if (!raid || raid.take || ctx.state.tick >= raid.until || raid.prey !== undefined) return false;
   if (raid.fire && !burns(ctx, raid.fire)) delete raid.fire;
   if (!raid.fire) {
     if (!ctx.rng.chance(b.chance)) return false;
@@ -79,9 +79,16 @@ export function rob(s: Senses, b: Def<'rob'>): boolean {
   const { me, ctx } = s;
   const raid = me.ai.raid;
   if (!raid || !raiding(s) || (raid.robbed ?? 0) >= b.carry) return false;
-  const box = s.props.find((o) => o.d <= b.within && !o.e.ride && !o.e.dead && !!o.e.stored?.some((x) => x.count > 0));
+  const box = s.props.find((o) => o.d <= (raid.take ? 14 : b.within) && !o.e.ride && !o.e.dead && !!o.e.stored?.some((x) => x.count > 0));
+  // Come to its mark and that is bare: on to the nearest one that is not, or home with what it has.
+  if (!box && raid.take && Math.hypot(me.ai.home.x - me.pos.x, me.ai.home.y - me.pos.y) < 6) {
+    const next = ctx.query.near(me.pos.x, me.pos.y, 60).filter((o) => !o.dead && !o.ride && o.site !== undefined && !!o.stored?.some((x) => x.count > 0)).sort((p, q) => Math.hypot(p.pos.x - me.pos.x, p.pos.y - me.pos.y) - Math.hypot(q.pos.x - me.pos.x, q.pos.y - me.pos.y) || p.id - q.id)[0];
+    if (next) me.ai.home = { x: next.pos.x, y: next.pos.y };
+    else raid.until = ctx.state.tick;
+    return false;
+  }
   if (!box?.e.stored) return false;
-  if (me.ai.doing !== 'rob' && !ctx.rng.chance(b.chance)) return false;
+  if (!raid.take && me.ai.doing !== 'rob' && !ctx.rng.chance(b.chance)) return false;
   if (box.d > thingDef(ctx.content, box.e.def).body.radius + 1.1) return goVia(s, 'goto', { x: box.e.pos.x, y: box.e.pos.y });
   me.angle = Math.atan2(box.e.pos.y - me.pos.y, box.e.pos.x - me.pos.x);
   if (!ctx.rng.chance(b.chance)) return go(s, 'idle', null);
@@ -91,6 +98,8 @@ export function rob(s: Senses, b: Def<'rob'>): boolean {
   openStore(s, box.e);
   addItem(me.actor.inventory, most.id, n);
   raid.robbed = (raid.robbed ?? 0) + 1;
+  // Arms full: off home with it.
+  if (raid.take && raid.robbed >= b.carry / 2) raid.until = ctx.state.tick;
   if (box.e.site !== undefined) ctx.emit({ type: 'took', entity: me.id, place: box.e.site, item: most.id, count: n, x: box.e.pos.x, y: box.e.pos.y, z: box.e.z });
   return go(s, 'idle', null);
 }

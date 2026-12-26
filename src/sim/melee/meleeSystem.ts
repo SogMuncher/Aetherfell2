@@ -3,7 +3,7 @@ import { actorHandling, aimAngle, burdenCost, chargeTicks, dirAngle, dragAngle, 
 import { giftOf, heartActs } from '../hearts';
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld } from './meleeSurface';
-import { pourOut } from '../heldReact';
+import { flungAt, pourOut } from '../heldReact';
 import { brandBlow } from './meleeBrand';
 import { looseFrom } from './meleeShoot';
 
@@ -312,5 +312,6 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
   }
   if (landed > 0) wearHeld(ctx, e, landed, e.pos.x + cos * reach * 0.6, e.pos.y + sin * reach * 0.6);
   // Nobody there: what is in front of you? A wall, a door, a tree…
-  if (!pourOut(ctx, e, e.pos.x + Math.cos(e.angle) * reach * 0.85, e.pos.y + Math.sin(e.angle) * reach * 0.85, e.z + 0.4) && landed === 0) strikeSurface(ctx, e, sw, w, reach, skill * ang.damage);
+  const at = flungAt(ctx, e, reach);
+  if (!pourOut(ctx, e, at.x, at.y, at.z) && landed === 0) strikeSurface(ctx, e, sw, w, reach, skill * ang.damage);
 }

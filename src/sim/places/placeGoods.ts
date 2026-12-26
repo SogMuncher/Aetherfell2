@@ -46,8 +46,42 @@ export function keepStores(ctx: SimContext, bookOf: (id: number) => PlaceBook | 
       else by.set(s, [f]);
     }
     for (const [s, mine] of by) keep(ctx, id, b, s, wantsOf(content, mine, waysOf(content, state.locations[id])), state.entities.get(s.id) !== s);
+    if (about.has(id)) homeFromWork(ctx, b, folk.filter((f) => state.entities.get(f.id) === f), by, waysOf(content, state.locations[id]));
     familyLife(ctx, id, b, folk.filter((f) => !f.dead));
     if (about.has(id)) putQuests(ctx, id, b, folk.filter((f) => state.entities.get(f.id) === f));
+  }
+}
+
+/** How much of a day's yield the season, the state of the fields and a share in the land leave this one. */
+function reaps(ctx: SimContext, b: PlaceBook, store: Entity, f: Entity, folk: readonly Entity[], ways: ReturnType<typeof waysOf>): number {
+  const { content, state } = ctx;
+  const role = f.npc?.role ?? '';
+  const fields = content.roles[role]?.fields && ways?.fields !== null ? Math.max(0, 1 - sowing(content, b) * content.rules.places.goods.field) * harvest(state.weather) : 1;
+  return fields * (store.land ? Math.min(1, (store.land[role] ?? 0) / (handsOf(content, folk)[role] ?? 1)) : 1);
+}
+
+/**
+ * Folk with a traveller about work by hand, but their hands do only the part of it that happens in sight (a ripe row, a
+ * fish). As the afternoon ends each comes home with the rest of their day's work on their back, and walks it to the store.
+ */
+function homeFromWork(ctx: SimContext, b: PlaceBook, folk: readonly Entity[], by: ReadonlyMap<Entity, Entity[]>, ways: ReturnType<typeof waysOf>): void {
+  const { state, content } = ctx;
+  const { day, time } = state.weather;
+  if (b.worked === undefined || time < content.rules.day.afternoonUntil || b.worked >= day) {
+    b.worked ??= time < content.rules.day.afternoonUntil ? day - 1 : day;
+    return;
+  }
+  b.worked = day;
+  for (const [store, mine] of by) for (const f of mine) {
+    if (!f.npc || !f.actor || f.errand || !folk.includes(f)) continue;
+    const did = f.npc.brought ?? {};
+    delete f.npc.brought;
+    const share = reaps(ctx, b, store, f, mine, ways);
+    for (const y of yieldsOf(content, f.npc.role, ways)) {
+      const left = y.count * share - (did[y.id] ?? 0);
+      const n = Math.floor(left) + (left > 0 && ctx.rng.chance(left - Math.floor(left)) ? 1 : 0);
+      if (n > 0) addItem(f.actor.inventory, y.id, n);
+    }
   }
 }
 
@@ -77,12 +111,9 @@ function keep(ctx: SimContext, id: number, b: PlaceBook, store: Entity, w: Place
   // Whole portions only: what a day's work makes, rounded by a roll.
   const some = (n: number): number => Math.floor(n) + (r.chance(n - Math.floor(n)) ? 1 : 0);
   // The fields bring in what the season has ripe; burnt or reaped rows not yet sown again cut it.
-  const fields = Math.max(0, 1 - sowing(content, b) * G.field) * harvest(state.weather);
-  const hands = handsOf(content, w.folk);
-  const land = (role: string): number => Math.min(1, store.land ? (store.land[role] ?? 0) / (hands[role] ?? 1) : 1);
   for (const f of w.folk) {
-    const role = f.npc ? content.roles[f.npc.role] : undefined;
-    for (const y of yieldsOf(content, f.npc?.role, ways)) put(goods, y.id, some(y.count * days * (role?.fields && ways?.fields !== null ? fields : 1) * land(f.npc?.role ?? '')));
+    const share = reaps(ctx, b, store, f, w.folk, ways);
+    for (const y of yieldsOf(content, f.npc?.role, ways)) put(goods, y.id, some(y.count * days * share));
   }
   // Those who make to order make food and wares the store is short of from what it holds, `keep` a day each (a baker's bread from its grain).
   for (const f of w.folk) {

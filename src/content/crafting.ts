@@ -6,6 +6,7 @@ import { gearId, parseGear } from './gearItems';
 import { makeFor } from './gearMakes';
 import { rollLoot, stackWeight, thingDef } from './helpers';
 import { tileCode } from './tiles';
+import { shapeId } from './shapes';
 import { pieceOf, placesInWorld } from './pieces';
 import { gradeOf, gradedMake, paceTime, rollRank, graded } from './craftGrade';
 
@@ -23,6 +24,21 @@ export function hasTool(c: Content, e: Entity, kind: string): boolean {
 /** What a tile or 3D cell yields when it breaks: its own yield, else its material's. */
 export function spotYield(c: Content, inf: TileInfo): YieldDef | undefined {
   return inf.yield ?? c.materials[inf.material]?.yield;
+}
+
+// What a piece laid by hand took, by its tile and shape (`RecipeDef.makes`).
+const COSTS = new WeakMap<Content, Map<string, readonly RecipeTake[]>>();
+
+/** What a broken cell of this tile and shape may give back: never more than laying it took. */
+export function noMoreThanItTook(c: Content, tile: number, shape: number, drops: ItemStack[]): ItemStack[] {
+  let m = COSTS.get(c);
+  if (!m) {
+    COSTS.set(c, (m = new Map()));
+    for (const r of Object.values(c.recipes)) if (r.makes.tile && !r.makes.ground) m.set(`${c.tileIds[r.makes.tile]}:${shapeId(r.makes.shape ?? 'cube')}`, r.takes);
+  }
+  const takes = m.get(`${tile}:${shape}`);
+  if (!takes) return drops;
+  return drops.map((s) => ({ ...s, count: Math.min(s.count, takes.find((t) => t.item === s.id)?.count ?? s.count) })).filter((s) => s.count > 0);
 }
 
 /** How much harder a blow lands on stuff because the hands hold the tool that gathers it. */

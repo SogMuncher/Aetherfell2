@@ -168,6 +168,16 @@ export const THINGS: Record<ThingId, ThingDef> = {
     contact: { minMass: 1, cooldown: 12, reach: 0.55, radius: 0.5, effects: [{ type: 'heat', amount: 1 }, { type: 'damage', amount: 3, kind: 'fire' }] },
     sprite: 'campfire',
   },
+  /** A dweller's fire by the door, ringed with stones: it warms and lights, and burns nobody who steps by (folk don't look where they walk). */
+  firePit: {
+    name: 'fire pit',
+    body: { radius: 0.5, height: 0.5, mass: 300, solid: false, anchored: true },
+    material: 'stone',
+    light: { r: 1, g: 0.55, b: 0.2, radius: 11, flicker: 0.35 },
+    smoke: { rise: 1.2, rate: 3 },
+    hot: true,
+    sprite: 'campfire',
+  },
   /** Where someone camped and moved on (its label says how long ago). */
   coldAsh: {
     name: 'cold campfire',

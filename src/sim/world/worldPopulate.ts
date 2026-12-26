@@ -1,4 +1,4 @@
-import { addItem, packKey, type Entity, type Location, type NpcData, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
+import { addItem, GROUND_Z, packKey, type Entity, type HouseGeometry, type Location, type NpcData, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
 import { cropRipe, fillText, hash3, rackOf, thingDef, waysOf } from '../../content';
 import { heartless } from '../hearts';
@@ -174,7 +174,7 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
     const slots = p.at === 'house' ? site.houses.map((_, i) => i).filter((i) => i >= p.first && (i - p.first) % p.every === 0) : p.at === 'store' ? storeSpots(site).map((_, i) => i) : [-1];
     for (const houseIdx of slots) {
       // A house outside `here` (elsewhere in a vast place) takes no turn of the share.
-      const h = site.houses[houseIdx];
+      const h = p.at === 'house' ? site.houses[houseIdx] : undefined;
       if (h && !here(h.geometry.home.x, h.geometry.home.y)) continue;
       for (let n = 0; n < entry.count; n++) {
         if (!mine()) {
@@ -236,11 +236,14 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
     settle(ctx, loc, site, st, idx);
     made++;
     if (!first) continue;
+    sweep(ctx, st.h.geometry);
     if (store && keeps) {
-      const at = openBy(ctx, out.x, out.y);
+      const at = openBy(ctx, st.h.geometry);
       if (at) place(ctx, store.thing, at.x, at.y, { site: loc.id });
     }
-    if (hearth) place(ctx, hearth, st.h.geometry.out.x + 0.5, st.h.geometry.out.y + 0.5, { site: loc.id });
+    // By the door, not on its step: a hearth burns whoever walks through it.
+    const by = hearth && openBy(ctx, st.h.geometry, store && keeps ? 1.6 : 0);
+    if (hearth && by) place(ctx, hearth, by.x, by.y, { site: loc.id });
     if (beds) sowBeds(ctx, { ...beds, count: beds.count * (st.split?.of ?? 1) }, st.h.geometry.out.x, st.h.geometry.out.y);
   }
   return done();
@@ -334,16 +337,37 @@ export function fieldsNow(ctx: SimContext, loc: Location): void {
     }
 }
 
+/** How far to either side of a door's way out its folk's big things keep (m). */
+const DOORWAY = 1.6;
+
 /** Open floor beside a door for something big to stand on, off the way in. */
-function openBy(ctx: SimContext, ox: number, oy: number): { x: number; y: number } | undefined {
+function openBy(ctx: SimContext, g: HouseGeometry, clear = 0): { x: number; y: number } | undefined {
   const { tiles, matter } = ctx;
+  const ox = g.out.x + 0.5;
+  const oy = g.out.y + 0.5;
+  // Straight out through the door: whoever lives here walks this line, and what stands on it shuts them in.
+  const [dx, dy] = [Math.sign(g.out.x - g.in.x), Math.sign(g.out.y - g.in.y)];
+  const taken = clear ? openBy(ctx, g) : undefined;
   for (let r = 2; r <= 5; r++) for (let k = 0; k < 12; k++) {
     const x = Math.floor(ox + Math.cos((k * Math.PI) / 6) * r) + 0.5;
     const y = Math.floor(oy + Math.sin((k * Math.PI) / 6) * r) + 0.5;
+    if (taken && Math.hypot(x - taken.x, y - taken.y) < clear) continue;
+    if ((x - ox) * dx + (y - oy) * dy < 0 || Math.abs((x - ox) * dy - (y - oy) * dx) < DOORWAY) continue;
     const inf = tiles.info(x, y);
     if (!inf.solid && inf.shape === 'floor' && !inf.level && !inf.liquid && !inf.linked && !matter.cellAt(x, y, tiles.ground(x, y) + 0.2)) return { x, y };
   }
   return undefined;
+}
+
+/** Folk who live down here keep their own doorway clear of fallen stone: the room, the step and the first strides out. */
+function sweep(ctx: SimContext, g: HouseGeometry): void {
+  const [dx, dy] = [Math.sign(g.out.x - g.in.x), Math.sign(g.out.y - g.in.y)];
+  const swept = (x: number, y: number): void => {
+    const inf = ctx.tiles.info(x + 0.5, y + 0.5);
+    if (inf.solid && inf.shape === 'billboard' && inf.breaksInto !== undefined) ctx.matter.setKind(x, y, GROUND_Z, inf.breaksInto);
+  };
+  for (let k = 0; k <= 4; k++) for (let j = -1; j <= 1; j++) swept(g.out.x + dx * k + dy * j, g.out.y + dy * k + dx * j);
+  for (let y = g.interior.y0; y <= g.interior.y1; y++) for (let x = g.interior.x0; x <= g.interior.x1; x++) swept(x, y);
 }
 
 /** A dweller's beds of crop by the door below, laid on open bare floor (some already ripe); kept beds count, so a second visit lays none. */

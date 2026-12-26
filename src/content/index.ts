@@ -82,7 +82,7 @@ import { WORLD } from './world';
 import { validateContent } from './validate';
 
 export { aName, composeName, fillText, pickWeighted, pluralName, siteBaseName, thingDef, isCreature, isFollower, knowsOf, looksDangerous, moveFactor, statusWeakness, isDisabled, isPanicking, bodyHeight, rollLoot, raiseSkill, skillXp, stackWeight, weighs, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming, swims, direction } from './helpers';
-export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, wouldTake, halfKnown, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf, workMaterials, madeMaterial, craftName, fireIn, learnRecipe, teachersOf } from './crafting';
+export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, noMoreThanItTook, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, wouldTake, halfKnown, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf, workMaterials, madeMaterial, craftName, fireIn, learnRecipe, teachersOf } from './crafting';
 export { craftAid, gradeOf, graded, meanGrade, paceTime, qualityWord, rankOdds, rollRank, type CraftAid } from './craftGrade';
 export { validateContent } from './validate';
 export { guildRank } from './guilds';
@@ -100,7 +100,7 @@ export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';
 export { hauntNow } from './routine';
 export { fromAfar, paysIn, rackOf, waysBy, waysOf, worthIn, yieldsOf } from './folkways';
-export { grownBy, isYoung, errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, wantOf } from './needs';
+export { grownBy, isYoung, errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, tooFull, wantOf } from './needs';
 
 export { composeSpell, spellFor, spellKey } from './spellcraft';
 export { runeRing } from './runeRing';

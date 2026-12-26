@@ -2,13 +2,13 @@
 import type { Content, Entity, ItemId, Location, PlaceBook, SimContext, SimState } from '../../types';
 import { rouse } from '../rest';
 import { GROUND_Z, bagOf, removeItem, plainest, ungraded } from '../../types';
-import { handTaken, itemDef, ticksPerHour } from '../../content';
+import { handTaken, itemDef, dayPart, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { storeNear } from '../stores';
 import { ripeOf } from '../hearts';
 import { atDaybreak, bellOf, turnOut } from './bells';
 import { ownerOf, placeAt } from '../whose';
-import { booksHere } from '../homes';
+import { booksHere, laidBy } from '../homes';
 import { freeFolk } from '../gathering';
 
 /**
@@ -41,7 +41,8 @@ export function aftermath(ctx: SimContext, bookOf: (place: number) => PlaceBook 
   for (const l of atDaybreak(ctx)) toll(ctx, l);
   for (const [id, b] of booksHere(state, content)) {
     if (b.dead?.length) bury(ctx, id, b);
-    if (b.missing) gather(ctx, id, b);
+    gather(ctx, id, b);
+    if (b.inHand) takeBack(ctx, b);
     if (b.burnt?.length && (b.mendAt ?? 0) <= state.tick) mend(ctx, id, b);
   }
 }
@@ -120,13 +121,20 @@ function stolen(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefine
   if (kinds.length > ctx.content.rules.after.missing) delete m[kinds[0] ?? ''];
 }
 
-/** Stolen goods let fall in or by the place (a raider cut down on the way off): the nearest free one of its folk takes them back to the store. */
+/**
+ * Stolen goods let fall in or by the place (a raider cut down on the way off), and whatever has lain about its streets
+ * with nobody's hand on it for `litter` hours (a dead man's purse, a burnt-out torch): the nearest free one of its folk
+ * takes it to the store by hand, of an evening when the day's work is done.
+ */
 function gather(ctx: SimContext, place: number, b: PlaceBook): void {
   const { state, content } = ctx;
   const loc = state.locations[place];
-  if (!loc || !b.missing || !ctx.tiles.loaded(loc.pos.x, loc.pos.y)) return;
+  if (!loc || !ctx.tiles.loaded(loc.pos.x, loc.pos.y)) return;
+  const old = dayPart(content.rules.day, state.weather) === 'evening' ? content.rules.after.litter * ticksPerHour(content) : Infinity;
+  if (!b.missing && (old === Infinity || state.tick % (content.rules.after.every * 2) !== 0)) return;
   for (const o of ctx.query.near(loc.pos.x, loc.pos.y, loc.radius + content.rules.after.answer)) {
-    if (!o.item || o.dead || o.heldBy !== null || !b.missing[o.item.id]) continue;
+    if (!o.item || o.dead || o.heldBy !== null) continue;
+    if (!b.missing?.[o.item.id] && (laidBy(state, o) || o.age < old || Math.hypot(o.pos.x - loc.pos.x, o.pos.y - loc.pos.y) > loc.radius)) continue;
     const near = ctx.query.near(o.pos.x, o.pos.y, content.rules.after.answer);
     if (near.some((e) => e.ai?.tend?.from === o.id || e.ai?.raid)) continue;
     const st = storeNear(state, content, place, o.pos.x, o.pos.y, true);
@@ -296,6 +304,7 @@ function mend(ctx: SimContext, place: number, b: PlaceBook): void {
       // A field is sown again (what grows by itself), a building mended; what it takes is fetched from the store by hand.
       e.ai.tend = { job: content.tiles[tile]?.later ? 'sow' : 'mend', place, x, y, z, shape, tile, item: use, from: from.id, until: state.tick + 20 * 120 };
       e.ai.think = 0;
+      (b.inHand ??= []).push(x, y, z, shape, tile, e.id);
     } else {
       ctx.matter.restore(x, y, z, shape, tile);
       removeItem(from.stored ?? [], use, 1);
@@ -315,6 +324,32 @@ function mend(ctx: SimContext, place: number, b: PlaceBook): void {
     for (const e of b.log) if (e.what === 'burnt' || e.what === 'broken' || e.what === 'mended') hurt = e.what !== 'mended';
     if (hurt) state.queues.places.push({ place, what: 'mended' });
   }
+}
+
+/** What was set out for and let go before it was done (called away, struck down, nothing left in store) goes back on the list. */
+function takeBack(ctx: SimContext, b: PlaceBook): void {
+  const { state } = ctx;
+  const list = b.inHand ?? [];
+  const on: number[] = [];
+  for (let i = 0; i < list.length; i += 6) {
+    const [x = 0, y = 0, z = 0, shape = 0, tile = 0, who = 0] = list.slice(i, i + 6);
+    const e = state.entities.get(who);
+    const t = e?.ai?.tend;
+    if (!e?.dead && t && t.x === x && t.y === y && t.z === z && state.tick < t.until) on.push(x, y, z, shape, tile, who);
+    else if (ctx.tiles.loaded(x, y) && !stands(ctx, x, y, z, tile)) {
+      (b.burnt ??= []).push(x, y, z, shape, tile);
+      b.mendAt ??= state.tick;
+    }
+  }
+  if (on.length) b.inHand = on;
+  else delete b.inHand;
+}
+
+/** Is it there again: the wall itself, or a field at any stage of growing? */
+function stands(ctx: SimContext, x: number, y: number, z: number, tile: number): boolean {
+  const now = ctx.matter.kind(x, y, z);
+  const ripe = ripeOf(ctx.content, tile);
+  return now === tile || (ripe !== null && ripeOf(ctx.content, now) === ripe);
 }
 
 /** Is any of these spots part of a building (not a field to sow)? */

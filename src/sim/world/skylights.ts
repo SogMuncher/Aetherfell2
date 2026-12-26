@@ -101,6 +101,9 @@ function make(seed: number, i: number, j: number, S: Skylights): Skylight | null
   const q = reach / 2;
   for (let oy = -q; oy <= q; oy += q) for (let ox = -q; ox <= q; ox += q) if (wayHit(land, px + ox, py + oy, q * 1.5)) return null;
   if (land.waterNear(px, py, reach)) return null;
+  // Nor does one open in the sea bed: its solid tiles would stand in every keel's way, and no sun reaches down there.
+  const dry = 1.5;
+  for (const [ox, oy] of [[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]] as const) if (land.rawGround(px + ox, py + oy, 3) < dry) return null;
   const n = S.cracks[0] + Math.floor(hash2(seed + 4603, i, j) * (S.cracks[1] - S.cracks[0] + 1));
   const cracks: Skylight['cracks'] = [];
   for (let c = 0; c < n; c++) {

@@ -136,7 +136,13 @@ if (l) {
         const spot = at;
         if (cell) ctx.dropItems(at.x + 1.8, at.y + 0.5, ctx.tiles.ground(at.x + 1.8, at.y + 0.5) + 0.3, [{ id: 'roughStone', count: 1 }]);
         else addItem(sg, 'roughStone', 1);
-        runSay(20 * 120, () => ctx.matter.kind(spot.x, spot.y, z) === stone);
+        // Whoever sets out for it first is called away: somebody else takes it up.
+        let sent = 0;
+        runSay(20 * 480, () => {
+          const m = folk().find((e) => e.ai?.tend?.job === 'mend' && e.ai.tend.x === spot.x && e.ai.tend.y === spot.y);
+          if (m?.ai && !sent++) delete m.ai.tend;
+          return ctx.matter.kind(spot.x, spot.y, z) === stone;
+        });
         check(`and put up again with ${cell ? 'a stone lying by it' : 'a stone from the store'} (${where})`, ctx.matter.kind(at.x, at.y, z) === stone);
         run(sim, 25);
         check(`the town says so (${where})`, b.log.some((e) => e.what === 'mended'), b.log.map((e) => e.what).join());

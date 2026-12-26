@@ -2,7 +2,7 @@
 import type { Vec2 } from './math';
 import type { ItemStack } from './items';
 import type { CountryId } from './worldgen';
-import type { FactionId, RealmId, RoleId } from './defs';
+import type { FactionId, ItemId, RealmId, RoleId } from './defs';
 
 
 export interface Chat {
@@ -42,8 +42,12 @@ export type NpcRole = RoleId;
 export interface NpcData {
   name: string;
   /** In a traveller's pay: who hired them (a player's key in `state.players`), a day's wage, the day last paid and the dawns gone unpaid. */
-  hired?: { by: string; wage: number; paid: number; owed: number };
+  hired?: { by: string; wage: number; paid: number; owed: number; /** The arms and clothes they came with, and those of them you have taken: theirs again when you part. */ own?: ItemId[]; took?: ItemId[] };
   role: NpcRole;
+  /** A traveller has dealt with them (a trade, an order, a hire): what changed hands is theirs to keep, so a save keeps them. */
+  dealt?: boolean;
+  /** What their own hands have taken to the store of the day's work so far; the rest comes home with them at dusk. */
+  brought?: Record<ItemId, number>;
   home: Vec2;
   /** Their own spot at each place word of their routine ('home', 'square', 'tavern'...). */
   haunts: Record<string, Vec2>;

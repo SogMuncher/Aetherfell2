@@ -49,8 +49,8 @@ for (const raised of [false, true]) {
   for (let i = 0; i < 50; i++) {
     const s = make('raider', 14 + (i % 10), -10 + Math.floor(i / 10) * 2);
     const w = make('raider', 30 + (i % 10), -10 + Math.floor(i / 10) * 2);
-    worn(s);
-    worn(w);
+    // Near the end but not at it: only then may a head go.
+    for (const e of [s, w]) { e.maxHp = 1000; e.hp = 300; worn(e); }
     blow(sim, s, 30, 1);
     blow(sim, w, 30, 12);
     strong.push(s);
@@ -63,6 +63,10 @@ for (const raised of [false, true]) {
   const headless = all.filter((e) => e.severed?.['head']);
   check(`a cut-off head kills (${where})`, headless.length > 0 && headless.every((e) => e.dead));
   const armless = all.filter((e) => e.severed?.['arms']);
+  const hale: Entity[] = [];
+  for (let i = 0; i < 50; i++) { const e = make('raider', 14 + (i % 10), 14 + Math.floor(i / 10) * 2); e.hp = e.maxHp = 1000; worn(e); blow(sim, e, 30, 1); hale.push(e); }
+  sim.step();
+  check(`a hale body keeps its head (${where})`, hale.every((e) => !e.severed?.['head']) && hale.some((e) => e.severed));
   check(`losing an arm drops the weapon (${where})`, armless.length > 0 && armless.every((e) => !e.actor?.weapon));
   sim.step();
   const legless = all.filter((e) => e.severed?.['legs'] && !e.dead);
@@ -70,6 +74,7 @@ for (const raised of [false, true]) {
   const healed = legless[0];
   const before = healed?.severed?.['legs'] ?? 0;
   if (healed?.actor) {
+    healed.hp = healed.maxHp = 1e6;
     healed.actor.inventory.push({ id: 'regrowthDraught', count: 2 });
     healed.actor.wantUse = 'regrowthDraught';
   }

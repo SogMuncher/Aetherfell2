@@ -50,6 +50,11 @@ export const craftSystem: SimSystem = (ctx: SimContext) => {
     }
   }
   for (const call of state.queues.calls) answer(ctx, call);
+  // Struck down, you let go of what you worked: or you would wake "somewhere safe" and be drawn straight back to the helm.
+  for (const id of Object.values(state.players)) {
+    const pl = state.entities.get(id);
+    if ((pl?.player?.downed ?? 0) > 0) leaveStation(ctx, pl as Entity);
+  }
   // Every station aboard each craft, found in one walk over everything (not one walk per craft).
   // (One that went to sleep with its harbour this very tick is no longer here to fit out.)
   const crafts = ctx.query.lively().filter((e) => e.craft && !e.dead && state.entities.has(e.id));

@@ -166,8 +166,8 @@ export interface AiData {
   held?: Vec2;
   /** A spot close by that it was held fast trying to reach (inside a wall, past a shut door): it waits near it instead of pushing at it again until tick `until`. */
   balk?: { x: number; y: number; until: number };
-  /** On a raid (content/raids.ts): until tick `until` it makes for its mark (`prey`, the traveller it waylays, else its home), then off to `off`; `fire` is what it means to set alight. */
-  raid?: { until: number; off: Vec2; prey?: number; fire?: { x: number; y: number; z: number }; robbed?: number; kick?: number };
+  /** On a raid (content/raids.ts): until tick `until` it makes for its mark (`prey`, the traveller it waylays, else its home), then off to `off`; `fire` is what it means to set alight; with `take` it is here for the goods and leaves the street to the others. */
+  raid?: { until: number; off: Vec2; prey?: number; fire?: { x: number; y: number; z: number }; robbed?: number; kick?: number; take?: boolean };
   /** The beast it came on (rides far, gets down to fight), and, a beast's own note, whose it is (sim/steeds.ts). */
   mount?: number;
   keeper?: number;
@@ -181,6 +181,10 @@ export interface AiData {
   /** Ashore after what lies at `place` (sim/delving.ts): the find it is at, how long it gives it, those it gave up on; and what it has found (item ids). */
   seek?: { place: number; id?: number; until?: number; skip?: number[] };
   finds?: ItemId[];
+  /** What travellers have warmed them by with gifts and good prices on day `day`, by who. */
+  given?: { day: number; by: Record<number, number> };
+  /** The need they are out to ease (ai/needsWays.ts): kept to until it is half gone. */
+  easing?: string;
   /** Work done by hand (sim/ai/chores.ts): reaping a crop at `x`,`y`, hauling `item` to the store `store`, fetching `n` of it from there back to the rack, or a portion of it to eat (feed). */
   chore?: { job: 'reap' | 'haul' | 'fetch' | 'feed' | 'angle' | 'make'; x: number; y: number; item?: ItemId; n?: number; store?: number; got?: true; until: number };
   /** The watch: come to traveller `who`, who owes their place `fine` silver, until tick `until` (then fight them); `said` once it has told them. */
@@ -227,8 +231,8 @@ export interface AiData {
   perch?: number;
   /** Where a loud noise or a fleeing flockmate made it jump (read by `spook`). */
   startled?: Vec2;
-  /** A noise it heard but could not see the cause of, and the tick it heard it (read by `heed`). */
-  heard?: { x: number; y: number; at: number };
+  /** A noise it heard but could not see the cause of, and the tick it heard it (read by `heed`); `hurt` when it, or one of its band, was hurt from there. */
+  heard?: { x: number; y: number; at: number; hurt?: boolean };
   /** Who it has seen lately, by id: the tick it last saw them. Someone it knows is there it keeps track of all round (`rules.senses.keep`), not only ahead. */
   aware?: Record<number, number>;
   /** The print it walks to on a trail it follows (behaviour `track`): whose (`by`), left when (`print`), since when it has walked it (`at`). */

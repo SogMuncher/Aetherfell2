@@ -3,6 +3,7 @@ import type { Content, Entity, Kin, Location, PlaceBook, Rng, RoleDef, SimContex
 import { addItem } from '../types';
 import { dayPart, isFollower, isYoung, itemDef, thingDef, ticksPerHour } from '../content';
 import { BORN, type HouseSpot, bondOf, familyName, givenName, headsIn, houseOf, livedIn, newGiven, newSeat, related, roomOf, seatName, setBond } from './kin';
+import { giverGone } from './quests';
 import { foodIn, goodsOf, storesOf } from './stores';
 import { makeRng } from './rng';
 import { dress } from './templates';
@@ -259,6 +260,7 @@ export function dieAway(ctx: SimContext, b: PlaceBook, f: Entity, what: string):
   const { state, content } = ctx;
   if (!f.npc) return;
   f.dead = true;
+  giverGone(ctx, f.id);
   keepHouse(b, f);
   dropOut(ctx, f);
   const place = f.npc.locationId;

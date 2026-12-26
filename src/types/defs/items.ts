@@ -109,7 +109,7 @@ export interface ItemDef {
   /** Water or cold puts it out: in the hands, an effect of a kind in `by` as strong as `soak` (a smaller one may) turns it into `into`. */
   quench?: { into: ItemId; soak: number; by: readonly ('soak' | 'chill')[] };
   /** Swung, what is in it goes out over the spot in front (water from a bucket), leaving `into` in the hands. */
-  pours?: { into: ItemId; radius: number; effects: Effect[] };
+  pours?: { into: ItemId; radius: number; /** Metres it flies where you look, looking up (onto a burning roof). */ flung: number; effects: Effect[] };
   /** A flame that eats itself while held: all its wear goes in `secs` seconds of burning, then it is `into` (a torch burnt down to a stub). Lying on the ground it lasts `lying` seconds. */
   burns?: { secs: number; lying: number; into: ItemId };
   /** Heat in the hands (a fire touched, a flame spell) turns it into this (a doused torch lit again). */

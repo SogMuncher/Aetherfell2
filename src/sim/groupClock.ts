@@ -4,7 +4,7 @@ import type { Content, Entity, Group, Groups, SimContext, SimState, Vec2 } from 
 import { thingDef, ticksPerHour } from '../content';
 import type { makeRng } from './rng';
 import { castAway, peril, takenBy } from './adrift';
-import { type Leg, choose, dice } from './groupChoice';
+import { type Leg, choose, clearHome, dice } from './groupChoice';
 import { landRealm } from './homes';
 import { herdLeft, herdTake } from './herds';
 import { fallThere, sellFinds, takeFinds } from './delving';
@@ -261,7 +261,7 @@ export function muster(ctx: SimContext, G: Groups): void {
       }
       const a = r.range(0, Math.PI * 2);
       const d = l.radius + r.range(def.out[0], def.out[1]);
-      G.list.push(newGroup(ctx, id, kind, { x: l.pos.x + Math.cos(a) * d, y: l.pos.y + Math.sin(a) * d }));
+      G.list.push(newGroup(ctx, id, kind, clearHome(ctx, kind, { x: l.pos.x + Math.cos(a) * d, y: l.pos.y + Math.sin(a) * d })));
     }
   }
 }

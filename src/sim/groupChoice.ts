@@ -8,6 +8,7 @@ import { makeRng } from './rng';
 import { homeTown, warded } from './groupMarks';
 import { landfall, offshore, route, seafaring, spoken } from './groupRoutes';
 import { wealthOf } from './stores';
+import { livedIn } from './homes';
 import { quarryAt, seeks } from './rivals';
 
 /** A group's own dice for one moment: the same rolls on every computer and after a load, never the shared stream. */
@@ -21,10 +22,41 @@ export interface Leg {
   target?: number;
 }
 
+/** A camp of a kind that shuns towns (`shuns`), moved straight out of any lived place it turns out to stand in or by (one found since, or a neighbour of the one it was picked by). */
+export function clearHome(ctx: SimContext, kind: string, home: Vec2): Vec2 {
+  const { state, content } = ctx;
+  if (!content.groups[kind]?.shuns) return home;
+  let at = home;
+  for (let i = 0; i < 6; i++) {
+    const l = state.locations.find((o) => livedIn(state, content, o) && Math.hypot(o.pos.x - at.x, o.pos.y - at.y) < o.radius + content.rules.places.outside);
+    if (!l) break;
+    const a = Math.atan2(at.y - l.pos.y, at.x - l.pos.x);
+    const d = l.radius + content.rules.places.outside * 1.5;
+    at = { x: l.pos.x + Math.cos(a) * d, y: l.pos.y + Math.sin(a) * d };
+  }
+  return at;
+}
+
+/** The last spot on a group's road in that lies `rules.places.outside` clear of every lived place (where it is bound for, if none does). */
+function roadIn(ctx: SimContext, g: Group): Vec2 {
+  const { state, content } = ctx;
+  const way = [g.from, ...(g.via ?? []), g.to];
+  const lived = state.locations.filter((l) => livedIn(state, content, l));
+  for (let i = way.length - 1; i > 0; i--) {
+    const [a, b] = [way[i - 1], way[i]] as [Vec2, Vec2];
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 20));
+    for (let k = n; k >= 0; k--) {
+      const p = { x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n };
+      if (!lived.some((l) => Math.hypot(l.pos.x - p.x, l.pos.y - p.y) < l.radius + content.rules.places.outside)) return p;
+    }
+  }
+  return g.to;
+}
+
 /** Where a journey takes a group standing at `at`: home, its prey's next stop, or one of the three nearest (`draw`: weighed by size too) known places of its kinds not on guard or taken by another group (not the one it is at). */
 function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2, r: ReturnType<typeof makeRng>): Leg | null {
   const { state } = ctx;
-  if (j.to === 'home') return { id, to: { ...g.home } };
+  if (j.to === 'home') return { id, to: { ...(g.home = clearHome(ctx, g.kind, g.home)) } };
   const sea = seafaring(ctx, g.kind);
   if (j.to === 'sea') {
     const p = offshore(ctx, at, j.out ?? [200, 600], r);
@@ -50,7 +82,8 @@ function whereTo(ctx: SimContext, g: Group, id: string, j: JourneyDef, at: Vec2,
       if (d < bd) [best, bd] = [o, d];
     }
     // At sea they lie in wait off the harbour it is bound for, never in it.
-    const to = best && (sea ? (best.via?.at(-1) ?? best.to) : best.to);
+    // On land they wait on its road in, clear of every town: robbers inside the walls are nobody's ambush.
+    const to = best && (sea ? (best.via?.at(-1) ?? best.to) : roadIn(ctx, best));
     return best && to && (!sea || route(ctx, g.kind, at, to)) ? { id, to: { ...to }, target: best.id } : null;
   }
   const off = j.off ?? 1;

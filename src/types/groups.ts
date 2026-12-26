@@ -107,6 +107,8 @@ export interface GroupDef {
   names: readonly string[];
   /** How many roam the land at once. */
   count: number;
+  /** Keeps its camp clear of lived places (`rules.places.outside`): robbers, never carters. */
+  shuns?: true;
   /** Kinds of place they make their home by, and how far out past its edge (m). */
   homes: readonly SiteId[];
   out: readonly [number, number];

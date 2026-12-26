@@ -1,7 +1,7 @@
 // Finds a walkable way between two points (A* over 1 m cells: ground, walls of the 3D layer, doors, deep water) for creatures that must get somewhere.
 import type { SimContext, Vec2 } from '../../types';
 import { GROUND_Z } from '../../types';
-import { iceBears, isNight } from '../../content';
+import { iceBears, isNight, thingDef } from '../../content';
 
 /** Largest box of cells one search may cover (side), and how many cells it may open before giving up. */
 const SIDE = 160;
@@ -82,6 +82,29 @@ export function walkable(ctx: SimContext, cx: number, cy: number, from: number):
   return ice > 0 && iceBears(ctx.content, ice) < ctx.content.rules.ice.trust ? NaN : h;
 }
 
+/** Fires a walker can see and would burn in (a thing that lights and hurts by touch, never a hidden plate) near the way being looked for: x, y, z. */
+const fires: number[] = [];
+/** How near a cell's middle may be to one. */
+const SINGE = 1.05;
+/** What a step beside one costs, in cells walked: gone round where there is another way, dared where there is none (a fire in a narrow passage). */
+const DARE = 200;
+
+function seeFires(ctx: SimContext, a: Vec2, b: Vec2): void {
+  fires.length = 0;
+  for (const o of ctx.query.reacting()) {
+    if (o.dead || Math.abs(o.pos.x - (a.x + b.x) / 2) > SIDE / 2 || Math.abs(o.pos.y - (a.y + b.y) / 2) > SIDE / 2) continue;
+    const d = thingDef(ctx.content, o.def);
+    if (d.contact && d.light) fires.push(o.pos.x, o.pos.y, o.z);
+  }
+}
+
+function burns(x: number, y: number, h: number): boolean {
+  for (let i = 0; i < fires.length; i += 3) {
+    if (Math.hypot((fires[i] ?? 0) - x - 0.5, (fires[i + 1] ?? 0) - y - 0.5) < SINGE && Math.abs((fires[i + 2] ?? 0) - h) < OTHER_FLOOR) return true;
+  }
+  return false;
+}
+
 /** Looking for a way to another floor: every cell is looked over for the foot of a flight (it may fill only half of one). */
 let upstairs = false;
 /** The role of the walker whose way is being found: a door's own keepers may pass it when it is barred. */
@@ -140,9 +163,11 @@ function pop(): number {
  * is searched towards along the line (a stage of the way; walked, it is searched again from there).
  * With `toZ` it must end on that floor (up a stair, over the room it came from), or there is no way.
  */
-export function findPath(ctx: SimContext, a: Vec2, b: Vec2, z: number, keeper?: string, toZ?: number): Vec2[] | null {
+export function findPath(ctx: SimContext, a: Vec2, b: Vec2, z: number, keeper?: string, toZ?: number, radius = 0): Vec2[] | null {
   keeps = keeper;
+  side = Math.max(SLIM, radius * 0.8 + 0.06);
   upstairs = toZ !== undefined;
+  seeFires(ctx, a, b);
   const far = Math.hypot(b.x - a.x, b.y - a.y);
   const to = far > STAGE ? { x: a.x + ((b.x - a.x) / far) * STAGE, y: a.y + ((b.y - a.y) / far) * STAGE } : b;
   try {
@@ -150,6 +175,33 @@ export function findPath(ctx: SimContext, a: Vec2, b: Vec2, z: number, keeper?: 
   } finally {
     keeps = undefined;
     upstairs = false;
+    side = SLIM;
+  }
+}
+
+/** Half the width a person walks through, and that of the body the search is for (a horse or a bear needs more room beside it). */
+const SLIM = 0.35;
+let side = SLIM;
+/** What a gap one cell wide costs a body that all but fills it: gone round where there is another way. */
+const SQUEEZE = 8;
+
+/** Whether the last search got all the way, not just nearer. */
+let whole = false;
+/** Looking for any way off this floor, down to the ground. */
+let down = false;
+
+/**
+ * As `findPath`, for somebody who may stand upstairs: a goal this floor doesn't lead to is reached by going down first.
+ * The way found then ends at the foot of the stair; walked, the rest is searched from there.
+ */
+export function findWay(ctx: SimContext, a: Vec2, b: Vec2, z: number, keeper?: string, radius = 0): Vec2[] | null {
+  const path = findPath(ctx, a, b, z, keeper, undefined, radius);
+  if ((path && whole) || z - ctx.tiles.ground(a.x, a.y) < OTHER_FLOOR || ctx.tiles.info(a.x, a.y).liquid) return path;
+  down = true;
+  try {
+    return findPath(ctx, a, a, z, keeper, ctx.tiles.ground(a.x, a.y), radius) ?? path;
+  } finally {
+    down = false;
   }
 }
 
@@ -161,7 +213,7 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number, toZ?: number): Vec
     fromH = h;
     lay = toZ !== undefined && Math.abs(h - z) > OTHER_FLOOR ? N : 0;
   };
-  const there = (h: number): boolean => toZ === undefined || Math.abs(h - toZ) < OTHER_FLOOR;
+  const there = (h: number, x = 0, y = 0): boolean => down ? lay > 0 && h - ctx.tiles.ground(x + 0.5, y + 0.5) < OTHER_FLOOR : toZ === undefined || Math.abs(h - toZ) < OTHER_FLOOR;
   const ax = Math.floor(a.x);
   const ay = Math.floor(a.y);
   let bx = Math.floor(b.x);
@@ -208,20 +260,22 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number, toZ?: number): Vec
   let goal = end;
   cost[start] = 0;
   push(start, 0);
+  // Bound for a spot right beside a fire: a step or two off it will do.
+  const hot = fires.length > 0 && burns(bx, by, toZ ?? z) && !burns(ax, ay, z);
   let opened = 0;
   let found = false;
   // The cell nearest the goal reached so far: when the way is too long for one search, walk that far and look again.
   let best = start;
   let bestH = Math.hypot(bx - ax, by - ay);
   // A near spot gets a small search: proving a spot a few steps off unreachable must not open the whole box.
-  const budget = Math.min(BUDGET, NEAR_BUDGET * (toZ !== undefined ? 3 : 1) + NEAR_GROW * bestH * bestH);
+  const budget = down ? BUDGET : Math.min(BUDGET, NEAR_BUDGET * (toZ !== undefined ? 3 : 1) + NEAR_GROW * bestH * bestH);
   while (heap.length > 0 && opened++ < budget) {
     const i = pop();
     const x = (i % SIDE) + ox;
     const y = Math.floor((i % N) / SIDE) + oy;
     step(high[i] ?? z);
     // There, or next to a goal nobody can stand in (furniture, a wall): close enough.
-    if (there(fromH) && (i % N === end || (seen[lay + end] === stamp && walk[lay + end] === 2 && Math.abs(x - bx) <= 1 && Math.abs(y - by) <= 1))) {
+    if (there(fromH, x, y) && (down || i % N === end || (seen[lay + end] === stamp && walk[lay + end] === 2 && Math.abs(x - bx) <= 1 && Math.abs(y - by) <= 1) || (hot && Math.abs(x - bx) <= 2 && Math.abs(y - by) <= 2 && !burns(x, y, fromH)))) {
       found = true;
       goal = i;
       break;
@@ -239,15 +293,17 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number, toZ?: number): Vec
         if (dx !== 0 && dy !== 0 && (!open(x + dx, y) || !open(x, y + dy))) continue;
         const j = idx(x + dx, y + dy);
         // Over a doorstep only when that is the way in: passed by, its high side stops a walker coming along the wall.
-        const nc = c + (dx !== 0 && dy !== 0 ? 1.414 : 1) + ((high[j] ?? 0) - fromH > STEP ? OVER : 0);
+        let nc = c + (dx !== 0 && dy !== 0 ? 1.414 : 1) + ((high[j] ?? 0) - fromH > STEP ? OVER : 0) + (fires.length && burns(x + dx, y + dy, high[j] ?? 0) ? DARE : 0);
+        if (side > 0.45 && ((!open(x + dx - 1, y + dy) && !open(x + dx + 1, y + dy)) || (!open(x + dx, y + dy - 1) && !open(x + dx, y + dy + 1)))) nc += SQUEEZE;
         if (nc >= (cost[j] ?? Infinity)) continue;
         cost[j] = nc;
         from[j] = i;
-        push(j, nc + Math.hypot(bx - x - dx, by - y - dy));
+        push(j, down ? nc : nc + Math.hypot(bx - x - dx, by - y - dy));
       }
     }
   }
   spent += opened;
+  whole = found;
   if (!found) {
     if (toZ !== undefined) return null;
     // No progress worth walking for: give up.
@@ -262,7 +318,7 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number, toZ?: number): Vec
   }
   cells.reverse();
   at.reverse();
-  if (goal % N === end) cells[cells.length - 1] = { x: b.x, y: b.y };
+  if (!down && goal % N === end) cells[cells.length - 1] = { x: b.x, y: b.y };
   // Straighten: from each kept point, skip ahead to the furthest point in clear sight.
   const out: Vec2[] = [];
   let here: Vec2 = a;
@@ -289,21 +345,21 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number, toZ?: number): Vec
   return out;
 }
 
-/** Every cell a body (about 0.35 m either side) touches along the line is open, with no step up or down bigger than a stair. */
+/** Every cell a body (`side` m either way) touches along the line is open, with no step up or down bigger than a stair. */
 function clear(a: Vec2, b: Vec2, open: (x: number, y: number) => boolean, height: (x: number, y: number) => number): boolean {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len = Math.hypot(dx, dy);
   const n = Math.ceil(len / 0.25);
-  const px = len > 0 ? (-dy / len) * 0.35 : 0;
-  const py = len > 0 ? (dx / len) * 0.35 : 0;
+  const px = len > 0 ? (-dy / len) * side : 0;
+  const py = len > 0 ? (dx / len) * side : 0;
   let was = height(Math.floor(a.x), Math.floor(a.y));
   for (let i = 1; i <= n; i++) {
     const x = a.x + (dx * i) / n;
     const y = a.y + (dy * i) / n;
     if (!open(Math.floor(x), Math.floor(y)) || !open(Math.floor(x + px), Math.floor(y + py)) || !open(Math.floor(x - px), Math.floor(y - py))) return false;
     const h = height(Math.floor(x), Math.floor(y));
-    if (Math.abs(h - was) > STEP) return false;
+    if (Math.abs(h - was) > STEP || (fires.length && burns(Math.floor(x), Math.floor(y), h))) return false;
     was = h;
   }
   return true;

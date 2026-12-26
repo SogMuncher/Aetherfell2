@@ -147,6 +147,7 @@ export function serviceAnswer(ctx: SimContext, npc: Entity, pl: Entity, opt: Dia
       if (short) return fillText(mk.out, { what: takeName(ctx.content, short) });
       const paid = orderPrice(ctx, npc, pl, r, mk.price);
       if (!pay(paid)) return mk.broke;
+      npc.npc.dealt = true;
       const inputs = meanGrade(ctx.content, takeInputs(ctx.content, npc.npc.stock, r));
       const o = r.at ? workplaceIn(ctx.content, nearOf(ctx, npc), npc, r.at) : undefined;
       if (o) npc.angle = Math.atan2(o.pos.y - npc.pos.y, o.pos.x - npc.pos.x);

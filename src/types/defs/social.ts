@@ -110,7 +110,7 @@ export interface TalkDef {
   /** Paying a troupe (sim/social/tunes.ts): the asks, their answers, and what the room says to whoever stood it a round. */
   tunes: { ask: string; round: string; sung: string; stood: string; broke: string; over: string; thanks: readonly string[] };
   /** A travel scroll's page (sim/wayfaring.ts). */
-  scroll: { title: string; ask: string; place: string; more: string; again: string; no: string; none: string; wait: string; reads: string; friend: string };
+  scroll: { title: string; ask: string; place: string; more: string; again: string; no: string; none: string; wait: string; reads: string; friend: string; /** A companion out of reach of the reading. */ left: string };
   /** Below this feeling for the party, people will not give directions. */
   refuseBelow: number;
   refuse: readonly string[];
@@ -129,7 +129,7 @@ export interface TalkDef {
   sea: { chased: string; slipped: string; squall: string; robbed: string; nothing: string };
   /** Paid passage with a travelling group: the offer ({place}, {fee}), answers, and what they say on the way and when there. */
   passage: { greet: string; idle: string; offer: string; paid: string; broke: string; booked: string; come: string; left: string };
-  party: { hire: string; joined: string; broke: string; gear: string; wait: string; hide: string; come: string; waits: string; hides: string; comes: string; waiting: string; lost: string; dismiss: string; left: string; full: string; wage: string; owed: string; paid: string; grumble: readonly string[]; quit: readonly string[] };
+  party: { hire: string; joined: string; broke: string; gear: string; wait: string; hide: string; come: string; waits: string; hides: string; comes: string; waiting: string; lost: string; dismiss: string; left: string; /** Parting when what they came with had to be handed back, and when it is gone; their purse reached for. */ mine: string; robbed: string; purse: string; full: string; wage: string; owed: string; paid: string; grumble: readonly string[]; quit: readonly string[] };
   /** Doors kept at night (tile `watch`): how long they leave it open, their answer, and the notice at a barred one. */
   /** `seconds`: how long a guard who agreed holds the gate up; `pass`: how long a keeper who opened it at night to walk through holds it. */
   watch: { yes: string; barred: string; seconds: number; pass: number };
@@ -158,10 +158,12 @@ export interface TradeRules {
   tolerance: number;
   lenience: number;
   short: number;
-  /** Feeling gained per share overpaid (at most `most`), and per silver of a gift (asking nothing back). */
-  over: number;
+  /** Feeling gained per silver given over the price (`gift`), at most `most` a deal and `day` a day from one traveller. */
   most: number;
+  day: number;
   gift: number;
+  /** Worth (silver) a deal must move to teach all of `xp`; a smaller one teaches its share. */
+  lesson: number;
   /** Charisma practice per deal. */
   xp: number;
   said: { fair: readonly string[]; grudging: readonly string[]; glad: readonly string[]; no: readonly string[] };

@@ -27,7 +27,9 @@ export function impacts(ctx: SimContext, e: Entity, d: ThingDef, hit: boolean, s
           const spd = Math.hypot(speed, e.vz);
           const harm = e.item ? (w?.damage ?? 1) * thrownDamage(content, e.item.id) * (spd / content.rules.items.strikeSpeed) : d.body.mass * speed * 0.06;
           const dmg = Math.min(40, Math.round(harm));
-          const by = e.thrownBy ?? e.id;
+          // Thrown, or pulled along behind someone (or the beast they ride): it is their doing.
+          const puller = e.towedBy === undefined ? undefined : state.entities.get(e.towedBy);
+          const by = e.thrownBy ?? puller?.rider ?? puller?.id ?? e.id;
           if (dmg > 0) {
             state.queues.effects.push({
               target: { kind: 'entity', id: o.id },

@@ -42,7 +42,7 @@ export function topAt(tiles: ReadonlyTiles, x: number, y: number, r: number): nu
 }
 
 /** Spots round a stuck walker it may be set on, nearest first: a quarter, a half and a whole of its radius, eight ways. */
-const UNSTICK = [0.25, 0.5, 1, 2].flatMap((k) => Array.from({ length: 8 }, (_, i) => ({ k, a: (i * Math.PI) / 4 })));
+const UNSTICK = [0.25, 0.5, 1, 2, 3].flatMap((k) => Array.from({ length: 8 }, (_, i) => ({ k, a: (i * Math.PI) / 4 })));
 
 function unstick(tiles: ReadonlyTiles, vol: ReadonlyVolume, e: Entity, r: number, clear: number, height: number, on?: number): boolean {
   for (const { k, a } of UNSTICK) {
@@ -260,7 +260,8 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
   }
   const floor0 = floorUnder(ctx, vol, e, d);
   const onGround0 = e.z <= floor0 + 0.05;
-  const r = d.body.radius;
+  // A big beast is as wide against trees and rocks as against walls (and as its own steering feels for): it fits a gap one square wide.
+  const r = e.actor ? Math.min(d.body.radius, Math.max(0.4, d.body.radius * 0.8)) : d.body.radius;
   // Solid things only block below their top; walkers and gliders can step up a little onto them (a flyer in the air steps on nothing).
   const clear = e.z + (e.actor && !e.actor.aloft ? MAX_STEP : 0.05);
   // Aboard a craft, the land's trees and rocks under the hull do not stand in the way on its deck.
@@ -273,9 +274,10 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
   const ky = (e.kb?.y ?? 0) + flow.y;
   // A walker with its middle clear but its edge inside a wall of the ground (set down or shoved there) would stand stuck
   // for good, every step still touching that wall: it is set just clear of it, to the nearest spot round it that is free.
-  if (e.actor && topAt(tiles, e.pos.x, e.pos.y, r) > land && !(solidTop(tiles, e.pos.x, e.pos.y) > clear)) unstick(tiles, vol, e, r, clear, h);
+  // The same for one whose very square turned into something low and solid (a grave dug where a mourner stood); inside a high wall it stays.
+  if (e.actor && topAt(tiles, e.pos.x, e.pos.y, r) > land && !(solidTop(tiles, e.pos.x, e.pos.y) > e.z + h)) unstick(tiles, vol, e, r, clear, h);
   const nx = e.pos.x + (e.vel.x + kx) * dt;
-  if (!(topAt(tiles, nx, e.pos.y, r) > land) && !volumeBlocked(vol, nx, e.pos.y, r * 0.8, clear, headAt(tiles, e, h, nx, e.pos.y)) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
+  if (!(topAt(tiles, nx, e.pos.y, r) > land) && !volumeBlocked(vol, nx, e.pos.y, d.body.radius * 0.8, clear, headAt(tiles, e, h, nx, e.pos.y)) && !(onGround0 && e.actor && tiles.ground(nx, e.pos.y) - floor0 > MAX_STEP)) {
     e.pos.x = nx;
   } else if (lodge(ctx, e, speed0)) {
     struck = true;
@@ -283,7 +285,7 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
     struck = bounce(ctx, e, d, 'x') || struck;
   }
   const ny = e.pos.y + (e.vel.y + ky) * dt;
-  if (!(topAt(tiles, e.pos.x, ny, r) > land) && !volumeBlocked(vol, e.pos.x, ny, r * 0.8, clear, headAt(tiles, e, h, e.pos.x, ny)) && !(onGround0 && e.actor && tiles.ground(e.pos.x, ny) - floor0 > MAX_STEP)) {
+  if (!(topAt(tiles, e.pos.x, ny, r) > land) && !volumeBlocked(vol, e.pos.x, ny, d.body.radius * 0.8, clear, headAt(tiles, e, h, e.pos.x, ny)) && !(onGround0 && e.actor && tiles.ground(e.pos.x, ny) - floor0 > MAX_STEP)) {
     e.pos.y = ny;
   } else if (lodge(ctx, e, speed0)) {
     struck = true;

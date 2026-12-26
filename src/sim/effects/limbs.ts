@@ -44,6 +44,8 @@ export function hurtLimb(ctx: SimContext, e: Entity, region: BodyRegionId, harm:
   harmed[region] = Math.min(most, taken + harm);
   if (over <= 0) return;
   const s = ctx.content.rules.combat.sever;
+  // A head comes off someone already near the end, never out of nowhere.
+  if (limb.fatal && e.hp > s.fatalUnder * e.maxHp) return;
   if (!ctx.rng.chance(s.chance * sever * Math.min(1, over / Math.max(1, gap)) ** s.curve)) return;
   (e.severed ??= {})[region] = lost + 1;
   harmed[region] = 0;

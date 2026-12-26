@@ -1,7 +1,7 @@
 import { type DamageKind, type Effect, type EffectRequest, GROUND_Z, type SimContext, type YieldDef, addItem, bagOf, spotKey, unpackSpot } from '../../types';
 import { warm } from './temperature';
 import { signalSpot } from './links';
-import { bearing, gather, gatherStrike, handTaken, seasonWarmth, spotYield, yearIn } from '../../content';
+import { bearing, gather, gatherStrike, handTaken, noMoreThanItTook, seasonWarmth, spotYield, yearIn } from '../../content';
 import { giftOf, heartActs } from '../hearts';
 import { ownerOf } from '../whose';
 
@@ -126,6 +126,7 @@ export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amo
     matter.set('wear', x, y, z, total);
     return;
   }
+  const shape = z === GROUND_Z ? 0 : matter.shapeAt(x, y, z) & 63;
   // A door gives way as a whole leaf; on the ground a broken door is no longer shut.
   const door = matter.doorOpen(x, y, z) !== null;
   const gone: number[] = [];
@@ -138,7 +139,9 @@ export function strikeSpot(ctx: SimContext, x: number, y: number, z: number, amo
   ctx.emit({ type: 'tileBroken', x, y, z, tile: inf.code, ...(source !== null ? { by: source } : {}), ...(gone.length ? { gone } : {}) });
   // A blast flattens what grows and scatters it: only a blade brings anything home.
   const wasted = !inf.solid && inf.shape === 'billboard' && boost === 1 && kind !== 'cut';
-  const drops = yd && !wasted ? gather(content, yd, by, ctx.rng, onIt(ctx, yd, x, y)) : [];
+  const got = yd && !wasted ? gather(content, yd, by, ctx.rng, onIt(ctx, yd, x, y)) : [];
+  // A thin piece is not a whole block: laid and broken again, it gives back no more than it took.
+  const drops = shape ? noMoreThanItTook(content, inf.code, shape, got) : got;
   if (!drops.length) return;
   // What a place's field or house gives is still the place's: taking it up is theft (sim/social/law.ts).
   const own = ownerOf(ctx, x, y, z, inf.code);

@@ -38,7 +38,7 @@ export const GATHERED: Record<ItemId, ItemDef> = {
   shovel: tool('Shovel', 'dig', 2.5, 10, ['haft', 'spade'], 0x8a8a8c, 140),
   // Only dipping it fills it: no splash is enough (its own water would come back into it).
   bucket: { name: 'Bucket', category: 'tool', weight: 1.2, value: 5, tint: 0x9a7448, material: 'wood', tool: 'draw', durability: 60, look: { form: 'bucket', grip: 0.96, hangs: true }, quench: { into: 'waterBucket', soak: 1e6, by: ['soak'] } },
-  waterBucket: { name: 'Bucket of water', category: 'tool', weight: 7, value: 5, tint: 0x9a7448, material: 'wood', tool: 'draw', durability: 60, look: { form: 'waterBucket', grip: 0.96, hangs: true }, pours: { into: 'bucket', radius: 1.7, effects: [{ type: 'soak', amount: 1.5 }] } },
+  waterBucket: { name: 'Bucket of water', category: 'tool', weight: 7, value: 5, tint: 0x9a7448, material: 'wood', tool: 'draw', durability: 60, look: { form: 'waterBucket', grip: 0.96, hangs: true }, pours: { into: 'bucket', radius: 1.7, flung: 5, effects: [{ type: 'soak', amount: 1.5 }] } },
   sickle: tool('Sickle', 'cut', 0.6, 8, ['grip', 'sickleBlade'], 0x9a9aa0, 90),
   knife: tool('Flint knife', 'cut', 0.4, 6, ['grip', 'blade.dagger'], 0x4a4a52, 60),
   bandage: { name: 'Bandage', category: 'potion', weight: 0.1, value: 4, tint: 0xd8d0b8, look: { form: 'roll', size: 0.7 }, material: 'cloth', use: [{ type: 'heal', amount: 12 }] },

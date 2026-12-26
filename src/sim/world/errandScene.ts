@@ -9,6 +9,8 @@ export function meetScene(ctx: SimContext, e: Entity): void {
   const def = er ? ctx.content.errands[er.kind] : undefined;
   const spot = er?.way[er.way.length - 1];
   if (!er || !def || !spot || er.met) return;
+  // Only where they were bound for: never round somebody still in the street.
+  if (Math.hypot(e.pos.x - spot.x, e.pos.y - spot.y) > ctx.content.rules.life.scene) return;
   er.met = true;
   // The party's camp and quarry are laid once, by its leader.
   if (er.band?.slot) return;
