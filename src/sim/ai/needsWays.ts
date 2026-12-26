@@ -26,7 +26,13 @@ export function seek(s: Senses, b: Def<'seek'>): boolean {
   const n = me.npc;
   if (!n || me.errand) return false;
   const coin = countItem(me.actor.inventory, ctx.content.rules.currency);
-  for (const [need] of pressing(me.actor.sheet.needs, b.above)) {
+  // The one they set out to ease is seen to until it is half gone: turning round whenever another passes it eases none.
+  const needs = me.actor.sheet.needs;
+  const list = pressing(needs, b.above);
+  const on = me.ai.easing;
+  if (on && (needs?.[on] ?? 0) > b.above / 2) list.unshift([on, needs?.[on] ?? 0]);
+  delete me.ai.easing;
+  for (const [need] of list) {
     let best: Vec2 | undefined;
     let bd = Infinity;
     for (const [word, p] of Object.entries(ctx.content.needs[need]?.at ?? {})) {
@@ -36,6 +42,7 @@ export function seek(s: Senses, b: Def<'seek'>): boolean {
       if (d < bd) [best, bd] = [spot, d];
     }
     if (!best) continue;
+    me.ai.easing = need;
     return bd > 1.5 ? goVia(s, 'goto', best) : go(s, 'idle', null);
   }
   return false;

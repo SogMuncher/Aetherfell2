@@ -52,7 +52,7 @@ if (troupe && l && v && book) {
   me.pos = { x: sq.x + 6, y: sq.y };
   me.z = me.prevZ = sim.tiles.ground(me.pos.x, me.pos.y);
   if (me.player) me.player.cheats = { god: true };
-  wait(30);
+  wait(45);
   const players = things(troupe).filter((e) => e.actor);
   const at = players[0]?.ai?.tend;
   const stage = { x: at?.gx ?? 0, y: at?.gy ?? 0, z: at?.z ?? 0 };

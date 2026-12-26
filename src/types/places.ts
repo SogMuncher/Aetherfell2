@@ -43,6 +43,8 @@ export interface PlaceBook {
   standing: Record<string, number>;
   /** Seats emptied by deaths, waiting for newcomers. */
   empty: number[];
+  /** Day its folk about last came home with the rest of their day's work. */
+  worked?: number;
   /** Its people's families, by seat; how many have been born here; and the houses left when their holder moved in with another. */
   kin?: Record<number, Kin>;
   births?: number;
@@ -65,6 +67,8 @@ export interface PlaceBook {
   missing?: Record<string, number>;
   /** What fire and blows took of its buildings, to mend from its store (sim/places/aftermath.ts): [x, y, z, shape, tile] for each spot, flat. */
   burnt?: number[];
+  /** Spots of `burnt` somebody has set out to do: [x, y, z, shape, tile, who] for each, flat. One not done when its doer lets it go is `burnt` again. */
+  inHand?: number[];
   /** Tick the next burnt spot may be mended. */
   mendAt?: number;
   /** Its dead still to bury, where they fell; `by` is whoever went to see to them. */
@@ -164,6 +168,8 @@ export interface PlaceRules {
   forget: number;
   /** How well off a place is found, from the poorest to the richest: a share of the `purse` its stores start with. */
   fortune: [number, number];
+  /** How far past a lived place's edge (m) robbers keep their camps and ambushes. */
+  outside: number;
   /** What sellers hang up by wealth: quality steps for each whole `wealth` above or below 1 (`most` either way), and the chance a day a ware is changed for one that suits it. */
   racks: { perWealth: number; most: number; change: number };
   /** A new store's silver, for each of the folk it keeps. */
@@ -285,6 +291,8 @@ export interface AfterRules {
   loose: number;
   /** Kinds of stolen goods a place still looks out for, at most. */
   missing: number;
+  /** Game hours something nobody holds lies in its streets before one of its folk picks it up and takes it to the store. */
+  litter: number;
   mend: { per: number; work: number; most: number; cost: Record<string, string> };
 }
 

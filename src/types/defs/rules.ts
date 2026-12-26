@@ -58,7 +58,7 @@ export interface RulesDef {
      * Only kinds listed here hurt limbs at all (a burn or fall does not). A blow on a limb passes only `core` of its harm
      * to the body's own health; losing a limb costs `shock` of full health (bleeding, fire and poison hit it in full).
      */
-    sever: { chance: number; curve: number; core: number; shock: number; kinds: Partial<Record<DamageKind, number>> };
+    sever: { chance: number; curve: number; core: number; shock: number; fatalUnder: number; kinds: Partial<Record<DamageKind, number>> };
     /** Armour against a physical blow: each point takes off `flat` and also `share` of what is left, at most `most` of it. */
     armour: { flat: number; share: number; most: number; /** Share of the armour's points a blow of this kind slips past (a point between plates, a hammer's jolt). */ pass: Partial<Record<DamageKind, number>> };
     /** What each way of swinging does. */
@@ -201,7 +201,7 @@ export interface RulesDef {
    * `feed`: what a mouthful from the hand does: health, wind, trust, and seconds off its breaking (a wild one; never more than `last` of them).
    */
   riding: { trot: number; gallop: number; tire: number; skill: number; keep: number; reach: number; xp: number; eye: number; feed: { heal: number; wind: number; trust: number; calm: number; last: number }; /** Folk with a beast of their own: farther than `up` m to go they fetch it (from at most `fetch` m), within `down` m of a foe or the spot they get off. `mine`: said to whoever gets on it. */ own: { up: number; down: number; fetch: number; mine: string; grudge: number } };
-  hire: { base: number; perLevel: number; days: number; regard: number; most: number; perCharisma: number; unpaid: number; sour: number };
+  hire: { base: number; perLevel: number; days: number; regard: number; most: number; perCharisma: number; unpaid: number; sour: number; /** How near (m) you must stand for one going home unpaid to take back what is theirs. */ reach: number };
   /** Metres from every player beyond which bodies sleep (no physics, so far chunks are not dragged back in). */
   awake: number;
   /** The sim's level of detail. `pace`: rows [within m, every n ticks], how often brains far from every player think

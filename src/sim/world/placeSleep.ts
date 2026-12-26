@@ -9,7 +9,7 @@
  */
 import type { Entity, SimContext, Vec2 } from '../../types';
 import { bareCraft } from '../../types';
-import { errandRealm, growNeeds, hauntNow, thingDef, ticksPerHour } from '../../content';
+import { errandRealm, growNeeds, hash3, hauntNow, thingDef, ticksPerHour } from '../../content';
 import { errandAt, retime } from './errandWay';
 import { meetScene, roadCart } from './errandScene';
 import { openFloorNear } from './realms';
@@ -31,6 +31,18 @@ export function fileAway(state: SimContext['state'], e: Entity, side: number): v
   list.push(e);
 }
 
+/** Nobody saw them, but they slept in their bed, met their friends and did their work: hour by hour their needs near what their day has them at. */
+function livedOn(ctx: SimContext, e: Entity, needs: Record<string, number>, hours: number): void {
+  if (!e.npc || e.errand) return;
+  const k = 1 - Math.exp(-hours / ctx.content.rules.life.lives);
+  let i = 0;
+  for (const [id, def] of Object.entries(ctx.content.needs)) {
+    const now = needs[id] ?? 0;
+    // Each their own: some days are good ones, some leave a person short enough of silver to go out after more.
+    if (def.lived !== undefined) needs[id] = now + (Math.min(now, def.lived * 2 * hash3(e.id, ++i, ctx.state.weather.day, 41)) - now) * k;
+  }
+}
+
 /** The time asleep, caught up: needs grow, wounds mend, feelings fade (the faintest are forgotten). */
 export function catchUp(ctx: SimContext, e: Entity): void {
   const L = ctx.content.rules.life;
@@ -38,7 +50,10 @@ export function catchUp(ctx: SimContext, e: Entity): void {
   e.sleptAt = ctx.state.tick;
   if (hours <= 0 || e.dead) return;
   const needs = e.actor?.sheet.needs;
-  if (needs) growNeeds(ctx.content, needs, hours);
+  if (needs) {
+    growNeeds(ctx.content, needs, hours);
+    livedOn(ctx, e, needs, hours);
+  }
   if (e.actor && e.hp > 0) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * L.heal * hours);
   const feels = e.ai?.feels;
   if (feels) {
@@ -50,12 +65,20 @@ export function catchUp(ctx: SimContext, e: Entity): void {
   }
 }
 
+/** Where a sleeper would be met now: a townsperson where their day has them, whoever was told to wait (and any thing) where they were left. */
+function whereNow(ctx: SimContext, e: Entity): Vec2 {
+  if (!e.npc || e.ai?.post || e.errand) return e.pos;
+  // ('home' is kept as npc.home, not among the haunts.)
+  return e.npc.haunts[hauntNow(ctx.content, ctx.state, e)] ?? e.npc.home;
+}
+
 /** Back into the live world at `at` (else where its routine has it now); false while the ground there is not in yet. */
 function wake(ctx: SimContext, e: Entity, at?: Vec2): boolean {
   const { state, tiles } = ctx;
   // Told to wait: still where they were left.
   if (!at && e.ai?.post && !tiles.loaded(e.pos.x, e.pos.y)) return false;
-  const want = at ?? (e.npc && !e.ai?.post && !e.errand ? e.npc.haunts[hauntNow(ctx.content, state, e)] : undefined);
+  const now = whereNow(ctx, e);
+  const want = at ?? (now === e.pos ? undefined : now);
   if (want && !tiles.loaded(want.x, want.y)) return false;
   // A spot on an errand's way is reckoned, not walked: they stand on the nearest open floor to it (in the deep, a hall).
   const spot = want && at && e.errand ? openFloorNear(tiles, want.x, want.y, 24) : want;
@@ -102,7 +125,8 @@ export function sleepFarPlaces(ctx: SimContext, players: readonly Entity[]): voi
   const side = ctx.content.rules.life.area;
   const near = (x: number, y: number, r: number): boolean => players.some((p) => (p.pos.x - x) ** 2 + (p.pos.y - y) ** 2 < r * r);
   // Back: the squares round each player, then those out on errands whose way has brought them near.
-  const span = Math.ceil(fill / side);
+  // (Filed by where they dropped off, which may be the far end of their day: looked for as far out again.)
+  const span = Math.ceil((fill * 2) / side);
   const looked = new Set<number>();
   for (const p of players) {
     for (let j = -span; j <= span; j++) {
@@ -111,7 +135,10 @@ export function sleepFarPlaces(ctx: SimContext, players: readonly Entity[]): voi
         const list = looked.has(key) ? undefined : state.asleep.get(key);
         looked.add(key);
         if (!list) continue;
-        const stay = list.filter((e) => !near(e.pos.x, e.pos.y, fill) || !wake(ctx, e));
+        const stay = list.filter((e) => {
+          const at = whereNow(ctx, e);
+          return !near(at.x, at.y, fill) || !wake(ctx, e);
+        });
         if (stay.length) state.asleep.set(key, stay);
         else state.asleep.delete(key);
       }

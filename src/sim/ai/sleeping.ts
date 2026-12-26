@@ -4,6 +4,7 @@ import { addItem } from '../../types';
 import { dayPart, hauntNow, isFollower, isPanicking, thingDef } from '../../content';
 import { layDown, restHour, riseUp, sleepersIn } from '../rest';
 import { type Senses, go, goVia, isEnemy, leadOf } from './senses';
+import { atWork } from '../rpg/crafting';
 import { act } from '../acting';
 import { bunkOf } from './crewBunk';
 import { emptyHand } from './chores';
@@ -14,7 +15,7 @@ type Def = Extract<BehaviourDef, { do: 'sleep' }>;
 function bedtime(ctx: SimContext, me: Creature, how: Def['with']): Vec2 | undefined {
   const { ai } = me;
   if (me.crew) return ctx.state.tick < (ai.roused ?? 0) ? undefined : bunkOf(ctx, me);
-  if (me.errand || ai.raid || ai.arrest || ai.tend || me.actor.working || ctx.state.tick < (ai.roused ?? 0)) return undefined;
+  if (me.errand || ai.raid || ai.arrest || ai.tend || atWork(ctx, me) || ctx.state.tick < (ai.roused ?? 0)) return undefined;
   if (how === 'lead') {
     if (ai.post) return undefined;
     const lead = leadOf(ctx, me);

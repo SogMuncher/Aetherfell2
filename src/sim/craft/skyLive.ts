@@ -28,15 +28,23 @@ const FEW = 8;
  * Open ground near a spot to set a ship of `cd` down on, lying to `yaw`: the spot itself or the nearest of rings round it
  * where nothing stands under the hull (every metre: no roof or wall; at most a few trees or rocks, which its deck rides
  * over) and the ground is near level; the fewest trees found if no spot is clear of them. Ground not yet loaded round it
- * is not judged: the spot is kept as it is.
+ * is not judged: the spot is kept as it is. Never on top of another ship lying there, nor where one is bound (`self` is not another).
  */
-export function clearSpot(ctx: SimContext, cd: CraftDef, p: Vec2, yaw: number): Vec2 {
+export function clearSpot(ctx: SimContext, cd: CraftDef, p: Vec2, yaw: number, self?: Entity): Vec2 {
   const { tiles, state } = ctx;
   const k = Math.max(cd.size[0], cd.size[1]) / 2 + SPARE;
   const known = (x: number, y: number): boolean => tiles.loaded(x - k, y - k) && tiles.loaded(x + k, y - k) && tiles.loaded(x - k, y + k) && tiles.loaded(x + k, y + k) && tiles.loaded(x, y - k) && tiles.loaded(x, y + k) && tiles.loaded(x - k, y) && tiles.loaded(x + k, y);
   const [x0, y0] = cd.low ?? [0, 0];
+  // Room for both hulls whichever way they swing, middle to middle.
+  const half = (d: CraftDef | undefined): number => (d ? Math.hypot(d.size[0], d.size[1]) / 2 : 0);
+  const others = [...state.entities.values()].filter((o) => o.craft && !o.dead && o !== self && Math.hypot(o.pos.x - p.x, o.pos.y - p.y) < 250).flatMap((o) => {
+    const r = half(cd) + half(thingDef(ctx.content, o.def).craft);
+    return [{ x: o.pos.x, y: o.pos.y, r }, ...(o.craft?.course?.land ? [{ x: o.craft.course.x, y: o.craft.course.y, r }] : [])];
+  });
+  const taken = (x: number, y: number): boolean => others.some((o) => Math.hypot(o.x - x, o.y - y) < o.r);
   // Trees and rocks under the hull it may set down over a few of (its deck rides above them); never a roof or a slope.
   const trees = (x: number, y: number): number => {
+    if (taken(x, y)) return Infinity;
     const at = { pos: { x, y }, angle: yaw };
     let lo = Infinity;
     let hi = -Infinity;
@@ -58,6 +66,8 @@ export function clearSpot(ctx: SimContext, cd: CraftDef, p: Vec2, yaw: number): 
   // The nearest spot with nothing under it; failing that, the one with fewest trees.
   let best: Vec2 = { x: p.x, y: p.y };
   let fewest = trees(p.x, p.y);
+  // Rough ground all round: still never on top of another ship.
+  let spare: Vec2 | null = taken(p.x, p.y) ? null : best;
   for (let r = 15; r <= 150; r += 15) {
     const n = Math.round(r / 7.5);
     for (let i = 0; i < n; i++) {
@@ -68,9 +78,10 @@ export function clearSpot(ctx: SimContext, cd: CraftDef, p: Vec2, yaw: number): 
       const t = trees(x, y);
       if (t === 0) return { x, y };
       if (t < fewest) [best, fewest] = [{ x, y }, t];
+      if (!spare && !taken(x, y)) spare = { x, y };
     }
   }
-  return best;
+  return fewest < Infinity ? best : (spare ?? best);
 }
 
 /** Where its helmsman is taking it now: its leg's end, or where it waits (held or set down there). */
@@ -136,7 +147,7 @@ function keepLive(ctx: SimContext, f: Group, players: readonly Entity[]): boolea
     // Coming in to land: its spot moved to open ground once in sight of it (a clear spot is its own).
     const cd = thingDef(content, ship.def).craft;
     if (cd && v?.land && !prey && Math.hypot(f.to.x - p.x, f.to.y - p.y) < 100) {
-      const c = clearSpot(ctx, cd, f.to, Math.atan2(f.to.y - p.y, f.to.x - p.x));
+      const c = clearSpot(ctx, cd, f.to, Math.atan2(f.to.y - p.y, f.to.x - p.x), ship);
       if (c.x !== f.to.x || c.y !== f.to.y) {
         f.to = c;
         setCourse(ctx, f, ship);
@@ -155,7 +166,7 @@ function keepLive(ctx: SimContext, f: Group, players: readonly Entity[]): boolea
     const cd = thingDef(content, ship.def).craft;
     const perched = !!cd && ship.z - ctx.tiles.ground(p.x, p.y) > cd.clearance + 3 && Math.hypot(f.to.x - p.x, f.to.y - p.y) < R.near && Math.abs(craft.vz) < 0.2 && ship.z <= groundUnder(ctx, cd, p.x, p.y, ship.angle) + cd.clearance + 0.5;
     if (cd && v?.land && perched) {
-      const c = clearSpot(ctx, cd, p, ship.angle);
+      const c = clearSpot(ctx, cd, p, ship.angle, ship);
       if ((c.x !== p.x || c.y !== p.y) && (c.x !== f.to.x || c.y !== f.to.y)) {
         f.to = c;
         craft.course = { x: c.x, y: c.y, land: true };

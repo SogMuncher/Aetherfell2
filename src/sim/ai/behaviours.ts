@@ -14,7 +14,7 @@ import { breach, kindle, march, rob } from './raiding';
 import { boardWith } from './crewing';
 import { track } from './tracking';
 import { arrest } from './watch';
-import { tend } from './tending';
+import { lapse, tend } from './tending';
 import { play } from './playing';
 import { chores } from './chores';
 import { bearLight } from './lightBearing';
@@ -29,6 +29,9 @@ import { freeSteed, keeperOf } from '../steeds';
  */
 
 type Behaviour<K extends BehaviourKind> = (s: Senses, b: Extract<BehaviourDef, { do: K }>) => boolean;
+
+/** How long (ticks) something hurt from out of sight keeps running from where it came. */
+const STUNG = 200;
 
 /** The library. Adding a behaviour: add its shape to BehaviourDef in types/defs.ts, then one entry here. */
 export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
@@ -46,7 +49,11 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   retreat(s, b) {
     if (s.me.hp >= s.me.maxHp * b.below) return false;
     const enemy = s.seen.find((o) => isEnemy(s, o));
-    return enemy ? runFrom(s, enemy.e, b.distance) : false;
+    if (enemy) return runFrom(s, enemy.e, b.distance);
+    // Nobody in sight, but it was hurt a moment ago: away from where that came from.
+    const h = s.me.ai.heard;
+    if (!h?.hurt || s.ctx.state.tick - h.at > STUNG) return false;
+    return busy(s, 'retreat', 'flee') || runAlong(s, s.me.pos.x - h.x, s.me.pos.y - h.y, b.distance);
   },
 
   avoid(s, b) {
@@ -189,8 +196,8 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   heed(s, b) {
     const { me, ctx } = s;
     const h = me.ai.heard;
-    // Someone sent on a job, out on an errand, marching with a band or at a ship's post keeps to it.
-    if (!h || me.ai.tend || me.ai.arrest || me.errand || me.ai.band !== undefined || me.crew) return false;
+    // Someone sent on a job, out on an errand, marching with a band or at a ship's post keeps to it (shot at, all but the crew leave it).
+    if (!h || me.crew || (!h.hurt && (me.ai.tend || me.ai.arrest || me.errand || me.ai.band !== undefined))) return false;
     // Got there (or gave up): whatever it was is in sight now, or nothing was.
     if (ctx.state.tick - h.at > b.ticks || Math.hypot(h.x - me.pos.x, h.y - me.pos.y) < 2.5) {
       delete me.ai.heard;
@@ -262,6 +269,7 @@ export function decide(s: Senses): void {
   if (ai.asleep && sleepOn(s)) return;
   if (ai.keeper !== undefined && !keeperOf(s.ctx.state, s.me)) freeSteed(s.ctx, s.me);
   if (ai.mount !== undefined && ownSaddle(s)) return;
+  lapse(s);
   for (const b of s.ways) {
     if (attempt(s, b)) {
       ai.doing = b.do;

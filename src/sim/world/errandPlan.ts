@@ -26,6 +26,21 @@ function growsIn(c: Content, tag: string, biome: string): boolean {
   return (c.biomes[biome]?.scatter ?? []).some((s) => (c.loot[c.tiles[c.tileIds[s.tile] ?? -1]?.yield?.loot ?? '']?.entries ?? []).some((en) => c.items[en.item]?.tags?.includes(tag)));
 }
 
+/** Deeper than this (m) nobody wades across on the way to a day's work, looked for every so many metres. */
+const WADE = 1.2;
+const LOOK = 10;
+
+/** Whether the straight way between two spots goes through water too deep to wade. */
+function swims(land: ReturnType<typeof landOf>, a: Vec2, b: Vec2): boolean {
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / LOOK);
+  for (let i = 1; i < n; i++) {
+    const [x, y] = [a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n];
+    const g = land.ground(x, y, 6, false);
+    if (Math.max(0, land.streamLevelAt(x, y) || 0) - g > WADE) return true;
+  }
+  return false;
+}
+
 /** The way for an errand from `home` in place `loc`, or null when there is none (yet: a road still being worked out is tried again later). */
 export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location, home: Vec2, places: readonly Location[], rng: Rng): ErrandWay | null {
   const land = landOf(seed);
@@ -48,7 +63,7 @@ export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location,
     return { way: [home, ...pts, { x: b.cx, y: b.cy }] };
   }
   if (def.to === 'wild') {
-    for (let tries = 0; tries < (def.grows ? 24 : 8); tries++) {
+    for (let tries = 0; tries < 24; tries++) {
       const a = rng.range(0, Math.PI * 2);
       const d = rng.range(def.range[0], def.range[1]);
       const x = home.x + Math.cos(a) * d;
@@ -56,6 +71,7 @@ export function planWay(c: Content, seed: number, def: ErrandDef, loc: Location,
       // Dry land (rivers, lakes, the sea; the plateau without its buildings' pads, so no city plan is laid out for it), out of every place.
       const g = land.ground(x, y, 6, false);
       if (!Number.isNaN(land.streamLevelAt(x, y)) || g < 0 || places.some((l) => Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + 30)) continue;
+      if (swims(land, home, { x, y })) continue;
       if (def.grows && growsIn(c, def.grows, land.biomeAt(x, y, g))) return { way: [home, { x, y }] };
       const kinds = def.prey ? preyFor(c, def.prey, land.biomeAt(x, y, g)) : [];
       const prey = kinds[rng.int(kinds.length)];

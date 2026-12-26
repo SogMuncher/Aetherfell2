@@ -1,5 +1,5 @@
 // Who is in the party: players joining, rejoining, leaving, set aside on load, their inputs, and where newcomers appear
-import { type Command, type SimContext, type SimEvent, type SimState, emptyInput } from '../types';
+import { type Command, type Entity, type SimContext, type SimEvent, type SimState, emptyInput } from '../types';
 import type { Terrain, WorldTiles } from './world';
 import { CONTENT } from '../content';
 import type { InputQueues } from './inputQueue';
@@ -69,12 +69,24 @@ export function joinPlayer(r: Roster, c: Extract<Command, { type: 'join' }>): vo
     delete state.absent[c.playerId];
     rename(state, back.player, c.name);
     // Set aside in another realm than this one (the party went on without them): they join beside the party.
+    // Aboard a craft: back on its deck wherever it is now; gone for good (or not about), beside the party too.
     const left = back.player.leftIn;
+    const on = back.player.leftOn;
     delete back.player.leftIn;
-    if (left !== undefined && left !== state.realm) {
+    delete back.player.leftOn;
+    const away = left !== undefined && left !== state.realm;
+    const ship = on && !away ? state.entities.get(on.craft) : undefined;
+    if (on && ship?.craft && !ship.dead) {
+      const [cs, sn] = [Math.cos(ship.angle), Math.sin(ship.angle)];
+      back.pos = { x: ship.pos.x + on.x * cs - on.y * sn, y: ship.pos.y + on.x * sn + on.y * cs };
+      back.z = ship.z + on.z;
+      back.aboard = ship.id;
+      back.vel = { x: 0, y: 0 };
+      back.vz = 0;
+    } else if (away || on) {
       const at = findSpawn(r);
       back.pos = { x: at.x, y: at.y };
-      back.z = r.tiles.ground(at.x, at.y);
+      back.z = at.z;
       back.vel = { x: 0, y: 0 };
       back.vz = 0;
     }
@@ -88,12 +100,31 @@ export function joinPlayer(r: Roster, c: Extract<Command, { type: 'join' }>): vo
   }
   const name = ownName(state, c.name);
   const spawn = findSpawn(r);
-  const z = r.tiles.ground(spawn.x, spawn.y);
-  const e = r.ctx.spawn('player', spawn.x, spawn.y, { z, prevZ: z, player: newPlayer(c.playerId, name, spawn) });
+  const z = spawn.z;
+  const e = r.ctx.spawn('player', spawn.x, spawn.y, { z, prevZ: z, player: newPlayer(c.playerId, name, { x: spawn.x, y: spawn.y }) });
   startKit(CONTENT, e, c.making);
   state.players[c.playerId] = e.id;
   r.events.push({ type: 'playerJoined', playerId: c.playerId, name });
   if (state.tick > 1) state.journal.push({ tick: state.tick, day: state.weather.day, text: `${name} joined the party.` });
+}
+
+/** A character whose traveller is not here: hands empty, off any helm, kept with where they were (on a craft, the spot on its deck). */
+function setAside(state: SimState, pid: string, e: Entity): void {
+  if (e.actor) e.actor.holding = null;
+  if (e.player) {
+    e.player.dialogue = null;
+    e.player.input = emptyInput(0, e.player.input.yaw);
+    e.player.leftIn = state.realm;
+    e.player.station = null;
+    const ship = e.aboard !== undefined ? state.entities.get(e.aboard) : undefined;
+    if (ship?.craft) {
+      const [cs, sn] = [Math.cos(ship.angle), Math.sin(ship.angle)];
+      const [dx, dy] = [e.pos.x - ship.pos.x, e.pos.y - ship.pos.y];
+      e.player.leftOn = { craft: ship.id, x: dx * cs + dy * sn, y: dy * cs - dx * sn, z: e.z - ship.z };
+    }
+  }
+  delete e.aboard;
+  state.absent[pid] = e;
 }
 
 export function leavePlayer(r: Roster, c: Extract<Command, { type: 'leave' }>): void {
@@ -106,13 +137,7 @@ export function leavePlayer(r: Roster, c: Extract<Command, { type: 'leave' }>): 
       if (held) held.heldBy = null;
     }
     if (e) {
-      if (e.player) {
-        if (e.actor) e.actor.holding = null;
-        e.player.dialogue = null;
-        e.player.input = emptyInput(0, e.player.input.yaw);
-      }
-      if (e.player) e.player.leftIn = state.realm;
-      state.absent[c.playerId] = e;
+      setAside(state, c.playerId, e);
     }
     state.entities.delete(id);
     delete state.players[c.playerId];
@@ -139,11 +164,7 @@ export function parkPlayers(r: Roster): void {
   for (const [pid, id] of Object.entries(state.players)) {
     const e = state.entities.get(id);
     if (e?.player) {
-      if (e.actor) e.actor.holding = null;
-      e.player.dialogue = null;
-      e.player.input = emptyInput(0, e.player.input.yaw);
-      e.player.leftIn = state.realm;
-      state.absent[pid] = e;
+      setAside(state, pid, e);
     }
     state.entities.delete(id);
   }
@@ -152,7 +173,7 @@ export function parkPlayers(r: Roster): void {
 }
 
 /** New players start next to a friend, or on a road near the origin. */
-export function findSpawn(ro: Roster): { x: number; y: number } {
+export function findSpawn(ro: Roster): { x: number; y: number; z: number } {
   // Beside a friend, on a clear spot (a body standing half in a tree or bush cannot move at all).
   const clear = (x: number, y: number): boolean => {
     for (const [dx, dy] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as const) {
@@ -160,19 +181,22 @@ export function findSpawn(ro: Roster): { x: number; y: number } {
     }
     return true;
   };
+  const on = (x: number, y: number): { x: number; y: number; z: number } => ({ x, y, z: ro.tiles.ground(x, y) });
   for (const id of Object.values(ro.state.players)) {
     const e = ro.state.entities.get(id);
     if (!e) continue;
+    // A friend on a deck, a roof or an upper floor: up there with them, never on the ground (or the sea bed) below.
+    if (e.aboard !== undefined || (e.vz === 0 && e.z > ro.tiles.ground(e.pos.x, e.pos.y) + 1)) return { x: e.pos.x, y: e.pos.y, z: e.z };
     const fx = Math.floor(e.pos.x) + 0.5;
     const fy = Math.floor(e.pos.y) + 0.5;
     for (let r = 1; r <= 4; r++) {
       for (let a = 0; a < 8; a++) {
         const x = fx + Math.round(Math.cos((a * Math.PI) / 4) * r);
         const y = fy + Math.round(Math.sin((a * Math.PI) / 4) * r);
-        if (clear(x, y)) return { x, y };
+        if (clear(x, y)) return on(x, y);
       }
     }
-    return { x: e.pos.x, y: e.pos.y };
+    return { x: e.pos.x, y: e.pos.y, z: e.z };
   }
   for (let r = 0; r < 2000; r += 7) {
     for (let a = 0; a < 6.28; a += 0.4) {
@@ -182,8 +206,8 @@ export function findSpawn(ro: Roster): { x: number; y: number } {
       if (g < 3 || g > 60) continue;
       // On open road, out of every place: a ruin's guards or a deserted hamlet's wolves are no welcome.
       if (ro.terrain.sitesNear(x, y).some((site) => Math.hypot(x - site.cx, y - site.cy) < site.radius + 10)) continue;
-      if (ro.terrain.roadAt(x, y, g) > 0.3 && !ro.tiles.blocked(x, y)) return { x, y };
+      if (ro.terrain.roadAt(x, y, g) > 0.3 && !ro.tiles.blocked(x, y)) return on(x, y);
     }
   }
-  return { x: 0.5, y: 0.5 };
+  return on(0.5, 0.5);
 }

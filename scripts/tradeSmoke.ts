@@ -83,6 +83,22 @@ for (const raised of [false, true]) {
   deal([{ id: 'venison', count: 1 }], [{ id: coin, count: 1 }]);
   check(`you can sell for plain coin, and they eat what they need${where}`, countItem(bagOf(tailor), 'venison') === 1 || countItem(bagOf(me), 'venison') === 0);
 
+  // Friendship is not for sale by the penny, nor charm by swapping coin for coin.
+  if (tailor.ai) tailor.ai.feels = { [me.id]: -0.5 };
+  const xp0 = me.actor?.sheet.skills.charisma.xp ?? 0;
+  for (let i = 0; i < 13; i++) deal([{ id: coin, count: 2 }], [{ id: coin, count: 1 }]);
+  const pennies = feelingOf(s.factions, tailor, me) + 0.5;
+  for (let i = 0; i < 20; i++) deal([{ id: coin, count: 5 }], [{ id: coin, count: 5 }]);
+  check(`small change on both sides of the box moves nobody and teaches nothing much${where}`, pennies < 0.08 && (me.actor?.sheet.skills.charisma.xp ?? 0) - xp0 < 3, `${pennies.toFixed(2)} warmer, ${((me.actor?.sheet.skills.charisma.xp ?? 0) - xp0).toFixed(1)} learnt`);
+  if (tailor.ai) delete tailor.ai.given;
+  addItem(bagOf(me), coin, 1000);
+  const f0 = feelingOf(s.factions, tailor, me);
+  deal([{ id: coin, count: 50 }], []);
+  const first = feelingOf(s.factions, tailor, me) - f0;
+  for (let i = 0; i < 8; i++) deal([{ id: coin, count: 50 }], []);
+  const all = feelingOf(s.factions, tailor, me) - f0;
+  check(`a real present warms them, a heap of them in one day little more${where}`, first > 0.1 && all < 0.31 && all > first, `${first.toFixed(2)}, then ${all.toFixed(2)} in all`);
+
   // The healer mends a battered limb and grows a lost one back, for coin.
   me.hp = Math.round(me.maxHp / 2);
   me.severed = { leftArm: 1 };

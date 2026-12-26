@@ -13,6 +13,7 @@ import { buildSpan, corners, deckTop, reachBox, spanBox } from './decks';
 import { buildBanks } from './banks';
 import type { Pt, Span, Wet } from './decks';
 import { streetBridges } from './streetBridges';
+import { shoreKnown } from './landWarm';
 
 /**
  * Where water meets people. Bridges come with the ways (sim/world/roads.ts routes each way straight across the water it
@@ -178,6 +179,11 @@ function planHarbour(land: Terrain, site: SiteLayout, key: string): Harbour | nu
   const foot = axis === 'x' ? { x: qa + 0.5, y: mid } : { x: mid, y: qa + 0.5 };
   const edge = { x: site.cx + (foot.x - site.cx) * ((site.radius - 6) / Math.max(1, Math.hypot(foot.x - site.cx, foot.y - site.cy))), y: site.cy + (foot.y - site.cy) * ((site.radius - 6) / Math.max(1, Math.hypot(foot.x - site.cx, foot.y - site.cy))) };
   return { site: { cx: site.cx, cy: site.cy, radius: site.radius }, road: { a: edge, b: foot, half: 1.6 }, quay, spans };
+}
+
+/** Readies the ground that the harbours by a point are planned on, a piece a call; true once they can be planned at no great cost. */
+export function warmHarbours(land: Terrain, x: number, y: number): boolean {
+  return land.sitesNear(x, y).every((s) => !CONTENT.world.water.harbour.sites.includes(s.kind) || harbours.get(land.seed)?.has(`${s.rx},${s.ry}`) || shoreKnown(land, s.kind, s.rx, s.ry));
 }
 
 /** Harbours of the places within reach of the 3×3 regions round a point. */

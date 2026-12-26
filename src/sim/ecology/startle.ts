@@ -49,11 +49,29 @@ export function heardReach(ctx: SimContext, far: number, ears: number, x: number
   return reach * ctx.matter.muffle(ev.x, ev.y, ez, x, y, z, through, d / reach);
 }
 
+/** How near (m) the rest of a band are to the one hurt to be roused with it. */
+const MATES = 14;
+
+/** Hurt by someone it had not noticed (an arrow out of the trees): it knows which way that came from, and goes to see or makes off. */
+function struck(ctx: SimContext, target: number, source: number): void {
+  const o = ctx.state.entities.get(target);
+  const by = ctx.state.entities.get(source);
+  if (!o || !by || o === by || !isCreature(o) || o.faction === by.faction) return;
+  const band = o.ai.band;
+  // One of a band hurt: the others by it are after whoever did it too.
+  for (const m of band === undefined ? [o] : ctx.query.near(o.pos.x, o.pos.y, MATES)) {
+    if (!isCreature(m) || m.dead || m.ai.asleep || m.ai.band !== band || m.faction !== o.faction || m.ai.mode === 'attack' || m.ai.mode === 'chase' || m.ai.mode === 'spar') continue;
+    m.ai.heard = { x: by.pos.x, y: by.pos.y, at: ctx.state.tick, hurt: true };
+    m.ai.think = 0;
+  }
+}
+
 /** Runs after every other system of the tick has had its say, so every noise of the tick is heard. */
 export function startle(ctx: SimContext): void {
   const sides = ctx.state.factions;
   for (const ev of ctx.heard) {
     if (!('x' in ev) || !('y' in ev)) continue;
+    if (ev.type === 'hit') struck(ctx, ev.target, ev.source);
     const far = loudness(ctx, ev);
     if (far <= 0) continue;
     const who = makers(ev);

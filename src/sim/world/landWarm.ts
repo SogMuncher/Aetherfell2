@@ -6,7 +6,8 @@
  * them ready piece by piece. Order never changes a result: each piece is the same whenever it is made.
  */
 import { REGION_SIZE, greatAround, siteStep } from './sites';
-import type { SiteShape } from './siteShape';
+import { CONTENT } from '../../content';
+import { type SiteShape, shapeReady, siteShape } from './siteShape';
 import { type Land, SPAN, cellKey, chosen, netOf, siteKey, shapesAround, warmShapes } from './wayParts';
 import { wayKey, wayStep } from './wayRoute';
 
@@ -40,4 +41,22 @@ export function warmLand(land: Land, x0: number, y0: number, x1: number, y1: num
     }
   }
   return true;
+}
+
+/**
+ * Works a little at the plans of the cities whose ground shapes the shore about a place of `kind` in region (rx, ry);
+ * true once none is missing, so looking for its harbour or beach lays no city out in one step.
+ */
+export function shoreKnown(land: Land, kind: string, rx: number, ry: number): boolean {
+  const { seed } = land;
+  const probe = (x: number, y: number): number => land.rawGround(x, y, 3);
+  // Great cities count from as far off as its shore is looked for and its way out dredged (from a megacity's edge: far out); smaller places only close by.
+  const H = CONTENT.world.water.harbour;
+  const far = 2 + Math.ceil(Math.max(0, (CONTENT.sites[kind]?.radius ?? 0) + H.reach + H.channel.far - 2 * REGION_SIZE) / REGION_SIZE);
+  const by: (readonly [number, number])[] = greatAround(seed, rx, ry, far, probe).map((g) => [g.rx, g.ry]);
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) by.push([rx + i, ry + j]);
+  // Its shape is kept as soon as its plan is done: only a few plans are remembered.
+  if (!by.every(([x, y]) => shapeReady(seed, x, y, probe) || (siteStep(seed, x, y, probe, false) && !!siteShape(seed, x, y, probe)))) return false;
+  // The shore asks for the ground a city stands on, and that for its finished plan: the ways to its gates and all.
+  return greatAround(seed, rx, ry, 2, probe).every((g) => siteStep(seed, g.rx, g.ry, probe));
 }

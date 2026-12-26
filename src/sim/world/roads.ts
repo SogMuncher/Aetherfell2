@@ -1,5 +1,5 @@
 // ways per region: waysTouching, wayHit
-import { CELL, type Land, landsBySeed, type RegionWays, SPAN, type Seg, type Way, type WayHit, cellKey, chosen, netOf, siteKey, shapesAround } from './wayParts';
+import { CELL, type Land, landsBySeed, type RegionWays, SPAN, type Seg, type Way, type WayHit, cellKey, chosen, netOf, siteKey, shapesAround, warmShapes } from './wayParts';
 import { type SiteShape, siteShape } from './siteShape';
 import { type Pt, REGION_SIZE, type SiteLayout } from './sites';
 import { setGateRule } from './gateRule';
@@ -124,7 +124,9 @@ setGateRule(
     const land = landsBySeed.get(seed);
     const shape = land && siteShape(seed, site.rx, site.ry, (x, y) => land.rawGround(x, y, 3));
     if (!land || !shape) return true;
-    for (const o of linked(land, site)) if (!wayStep(land, shape, o)) return false;
+    // (A route is checked against the walls round its ends, which may stand a region farther off: their shapes first.)
+    if (!warmShapes(land, site.rx, site.ry, SPAN)) return false;
+    for (const o of linked(land, site)) if (!warmShapes(land, o.rx, o.ry, SPAN) || !wayStep(land, shape, o)) return false;
     return true;
   },
 );

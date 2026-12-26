@@ -14,7 +14,7 @@ import { awayLife } from './awayLife';
 import { heartGifts } from './heartGifts';
 import { heartSystem } from './hearts';
 import type { RareSpot } from './rareSites';
-import { type Budget, PATCH, PATCH_LOAD, loadAhead, loadArea, unloadFarChunks, warmWaysDown } from './worldLoad';
+import { type Budget, PATCH, PATCH_LOAD, aloft, loadAhead, loadArea, unloadFarChunks, warmWaysDown } from './worldLoad';
 export { unloadFarChunks } from './worldLoad';
 
 /** Ticks between looks at how one more known place is come at from the sea. */
@@ -166,7 +166,7 @@ export function createWorldSystem(terrain: Terrain, tiles: WorldTiles): SimSyste
       }
       // A place goes up only once the ground under it is built (a few rows a step, from `sites.stage` out, so it is ready
       // as the party arrives), never in one long step; one someone already stands in (arrived by a jump) cannot wait.
-      else if (!loc.populated && nearest - loc.radius < ctx.content.rules.sites.stage && loadArea(state, tiles, loc.pos, loc.radius, nearest < loc.radius ? { ...budget, left: Infinity } : budget) && nearest - loc.radius < fill) {
+      else if (!loc.populated && nearest - loc.radius < ctx.content.rules.sites.stage && loadArea(state, tiles, loc.pos, loc.radius, nearest < loc.radius && who && !aloft(tiles, who) ? { ...budget, left: Infinity } : budget) && nearest - loc.radius < fill) {
         const site = siteOf(loc);
         // Buildings go up first, a few every tick; people and things move in once they stand.
         // Below the land a place is only its own buildings, fallen (`under.ruin`), and whoever lives in them (`under.folk`).
@@ -260,7 +260,7 @@ function risePatch(ctx: SimContext, loc: Location, site: SiteLayout, patches: Ma
   const k = loc.patch;
   const { x, y } = unpackKey(k);
   // Someone already standing in it (arrived by a jump) cannot wait: its ground loads at once.
-  const inside = players.some((p) => dist(k, p) < 8);
+  const inside = players.some((p) => dist(k, p) < 8 && !aloft(tiles, p));
   if (!loadArea(ctx.state, tiles, { x: (x + 0.5) * PATCH, y: (y + 0.5) * PATCH }, PATCH_LOAD, inside ? { ...budget, left: Infinity } : budget)) return;
   const near = players.reduce((a, p) => (dist(k, p) < dist(k, a) ? p : a));
   if (!raise(ctx, loc, patches.get(k) ?? [], ruin, near.pos, site.plan.length)) return;

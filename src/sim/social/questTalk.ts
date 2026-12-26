@@ -84,7 +84,9 @@ export function turnInQuest(ctx: SimContext, npc: Entity, pl: Entity, arg: strin
   const each = Math.floor(q.reward / (by.length + 1));
   for (const o of by) if (each > 0) addItem(bagOf(o), coin, each);
   addItem(bagOf(pl), coin, q.reward - each * by.length);
-  const fv = state.factions[npc.faction];
+  // A townsman's thanks are his own and his town's (its record, below), and spread by word of mouth: not every town's at once.
+  sway(state.factions, ctx.content.rules.people.remember, npc, pl, 0.3);
+  const fv = npc.npc ? undefined : state.factions[npc.faction];
   if (fv) fv[pl.faction] = Math.min(1, (fv[pl.faction] ?? 0) + 0.3);
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `Quest complete: ${q.title}. Earned ${q.reward} silver.` });
   ctx.emit({ type: 'journal', text: `Quest complete: ${q.title}.`, moment: 'done' });

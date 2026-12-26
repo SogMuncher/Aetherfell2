@@ -2,11 +2,11 @@ import { askWhere, leftBehind } from '../wayfaring';
 import type { Entity, ItemDef, ItemId, PlayerData, SimContext, SimSystem, SkillId } from '../../types';
 import { hangRope } from './ropes';
 import { bagOf, addItem, countItem, removeItem } from '../../types';
-import { burdenOf, isDisabled, itemDef, raiseSkill, restStamina, skillXp, thingDef } from '../../content';
-import { changeClothes, followerNear, hold, putOn, sheathe } from './gearHandling';
+import { burdenOf, isDisabled, itemDef, raiseSkill, restStamina, skillXp, thingDef, tooFull } from '../../content';
+import { changeClothes, followerNear, hold, noteLent, putOn, sheathe } from './gearHandling';
 import { outFrom, pickFromView, throwFromBag, throwHeld, tookFrom } from './throwing';
 import { heave, lift, tow } from './carrying';
-import { crafterWork, startWork, touchBag, watchCrafters, work } from './crafting';
+import { crafterWork, startWork, touchBag, watchCrafters, ordersDie, work } from './crafting';
 import { noteTheft } from './placing';
 import { giverGone, questCount, questProgress } from '../quests';
 import { behind } from '../behind';
@@ -51,6 +51,7 @@ export const rpgSystem: SimSystem = (ctx: SimContext) => {
   // Creatures pick up and throw with the same hands players use (their brain asks via wantPick / wantThrow); a loosed launcher asks the same for anyone.
   for (const e of ctx.query.lively()) {
     const a = e.actor;
+    if (e.dead && e.npc) ordersDie(ctx, e);
     if (!a || e.dead) continue;
     if (a.wantThrow) throwFromBag(ctx, e, a.wantThrow);
     a.wantThrow = null;
@@ -231,12 +232,18 @@ function stow(ctx: SimContext, e: Entity, s: { entity: number; item: ItemId; put
   const to = s.put ? kept : bagOf(e);
   const n = countItem(from, s.item);
   if (n === 0) return;
+  // A hand's pay is theirs, not a second pocket of yours.
+  if (mate?.npc?.hired && !s.put && s.item === ctx.content.rules.currency) {
+    ctx.emit({ type: 'say', speaker: mate.id, text: ctx.content.talk.party.purse });
+    return;
+  }
   if (room && s.put && !to.some((x) => x.id === s.item) && to.length >= room.slots) {
     ctx.emit({ type: 'notice', player: e.id, text: 'The hold is full.' });
     return;
   }
   removeItem(from, s.item, n);
   addItem(to, s.item, n);
+  if (mate) noteLent(mate, s.item, n, s.put);
   if (room && s.put && t.site !== undefined) ctx.emit({ type: 'returned', entity: e.id, place: t.site, item: s.item, count: n, x: t.pos.x, y: t.pos.y, z: t.z });
   if (room && !s.put) noteTheft(ctx, e, t);
   if (room && !s.put) tookFrom(ctx, e, t, s.item, n);
@@ -248,20 +255,13 @@ function doing(ctx: SimContext, def: ItemDef | undefined): string {
   return (def && ctx.content.rules.items.doing[def.category]) ?? 'reading';
 }
 
-/** Food whose every sated need is already below rules.travel.full: a full belly takes no more. */
-function full(ctx: SimContext, e: Entity, def: ItemDef): boolean {
-  const needs = e.actor?.sheet.needs;
-  const sates = (def.use ?? []).flatMap((f) => (f.type === 'sate' ? [f.need] : []));
-  return !!needs && sates.length > 0 && sates.every((n) => (needs[n] ?? 0) < ctx.content.rules.travel.full);
-}
-
 /** Drinks or eats one of this item from the bag: its `use` effects land on the user (players and creatures alike).
  * False if it was refused (a full belly, the party apart). */
 function consume(ctx: SimContext, e: Entity, id: ItemId, done = false): boolean {
   const def = itemDef(ctx.content, id);
   const a = e.actor;
   if (!def?.use || !a || !bagOf(e).some((s) => s.id === id)) return false;
-  if (full(ctx, e, def)) {
+  if (tooFull(ctx.content, e, def.use)) {
     delete a.using;
     ctx.emit({ type: 'notice', player: e.id, text: `You are too full for the ${def.name.toLowerCase()}.` });
     return false;

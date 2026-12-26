@@ -4,8 +4,8 @@ import { CONTENT } from '../../content';
 import { portOfSite } from './crossings';
 import { type Moor, type Span } from './decks';
 import { moorPost } from './moorings';
-import { shapeReady, siteShape } from './siteShape';
-import { REGION_SIZE, greatAround, siteFinished, siteInRegion, siteName, siteSpot, siteStep, spotRadius } from './sites';
+import { shoreKnown } from './landWarm';
+import { REGION_SIZE, siteFinished, siteInRegion, siteName, siteSpot, spotRadius } from './sites';
 import { openSeaBy, openWater, seaLane } from './seaLanes';
 import { landsBySeed } from './wayParts';
 
@@ -67,18 +67,6 @@ export function beachOf(seed: number, l: Location): Landfall | null {
   return best;
 }
 
-/** Works a little at the plan of a city by a place that is not laid out yet (its ground shapes the shore about it); true once there is none. */
-function groundKnown(seed: number, l: Location): boolean {
-  const land = landsBySeed.get(seed);
-  if (!land) return true;
-  const probe = (x: number, y: number): number => land.rawGround(x, y, 3);
-  const [rx, ry] = regionOf(l.pos);
-  const by: (readonly [number, number])[] = greatAround(seed, rx, ry, 2, probe).map((g) => [g.rx, g.ry]);
-  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) by.push([rx + i, ry + j]);
-  // Its shape is kept as soon as its plan is done: only a few plans are remembered.
-  return by.every(([x, y]) => shapeReady(seed, x, y, probe) || (siteStep(seed, x, y, probe, false) && !!siteShape(seed, x, y, probe)));
-}
-
 /**
  * Takes the next step of finding where the known places are come at from the sea: one place's shore, or (another look)
  * its harbour's plan. True while a city's plan by it is being worked out first, a few streets a call.
@@ -86,7 +74,8 @@ function groundKnown(seed: number, l: Location): boolean {
 export function survey(state: SimState): boolean {
   const l = state.locations.find((q) => q.falls?.pier === undefined);
   if (!l) return false;
-  if (!groundKnown(state.seed, l)) return true;
+  const land = landsBySeed.get(state.seed);
+  if (land && !shoreKnown(land, l.kind, ...regionOf(l.pos))) return true;
   comeAt(state, l);
   return false;
 }

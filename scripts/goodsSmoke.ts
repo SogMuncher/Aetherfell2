@@ -5,7 +5,7 @@ import { crafterWork } from '../src/sim/rpg/crafting';
 import { rackWants, dearAt, foodIn, goodsOf, purseOf, storeNear, storesOf, shortage, takeFrom } from '../src/sim/stores';
 import { addItem, bagOf, countItem, removeItem, type Entity, type Group, type SimContext, countKind } from '../src/types';
 import { provisioned } from '../src/sim/world/errandBand';
-import { barter } from '../src/sim/social/trade';
+import { barter, tradeView } from '../src/sim/social/trade';
 import { loadCargo } from '../src/sim/groupGoods';
 
 const G = CONTENT.rules.places.goods;
@@ -106,6 +106,24 @@ if (v) {
   run(sim, 1);
   const dear = trader ? dearAt(sim.state, CONTENT, trader, 'bread') : 0;
   check('bread grows dear when the larder is bare', dear > cheap && dear <= G.price[1], `${cheap.toFixed(2)} -> ${dear.toFixed(2)}`);
+  // Nobody gains by emptying a rack and selling it straight back, at any charm.
+  const asker = Object.values(sim.state.players).map((p) => sim.state.entities.get(p)).find((p) => p?.player);
+  if (asker?.actor) {
+    const gains: string[] = [];
+    const level = asker.actor.sheet.skills.charisma.level;
+    for (const lvl of [1, 5, 10]) for (const f of folk) for (const g of (f.npc?.stock ?? []).map((x) => ({ ...x }))) {
+      asker.actor.sheet.skills.charisma.level = lvl;
+      const price = (tradeView(ctx, f, asker).goods.find((x) => x.id === g.id)?.ask ?? 0) * g.count;
+      removeItem(f.npc?.stock ?? [], g.id, g.count);
+      addItem(bagOf(asker), g.id, g.count);
+      const back = (tradeView(ctx, f, asker).bids[g.id] ?? 0) * g.count;
+      removeItem(bagOf(asker), g.id, g.count);
+      addItem(f.npc?.stock ?? [], g.id, g.count);
+      if (back > price) gains.push(`${f.npc?.role} ${g.id} ${price} -> ${back}`);
+    }
+    asker.actor.sheet.skills.charisma.level = level;
+    check('buying out a rack and selling it back never pays', gains.length === 0, gains.slice(0, 5).join('; '));
+  }
   const hunger0 = trader?.actor?.sheet.needs?.hunger ?? 0;
   for (const g of sim.state.groups?.list ?? []) Object.assign(g, { lost: true, end: Number.MAX_SAFE_INTEGER });
   for (const f of folk) if (f.npc && CONTENT.roles[f.npc.role]?.yields) f.npc.role = 'trader';

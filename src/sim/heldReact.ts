@@ -1,7 +1,7 @@
 // What is in the hands meets water or fire, or burns away: a torch goes out in the wet, catches again from a flame, burns down, and let fall it lies there burning (ItemDef quench / kindle / burns)
 import type { Effect, Entity, ItemId, SimContext } from '../types';
 import { GROUND_Z, TICK_RATE } from '../types';
-import { itemDef, rainAt, withWear } from '../content';
+import { itemDef, rainAt, thingDef, withWear } from '../content';
 
 /** Water, cold and heat reaching the held item: an effect in `quench.by` as strong as `quench.soak` always puts it out (weaker may), any heat kindles it. */
 export function heldMeets(ctx: SimContext, e: Entity, effects: readonly Effect[], scale: number): void {
@@ -20,6 +20,22 @@ export function heldMeets(ctx: SimContext, e: Entity, effects: readonly Effect[]
     else ctx.emit({ type: eff.type === 'heat' ? 'ignited' : 'doused', x: e.pos.x + Math.cos(e.angle) * 0.4, y: e.pos.y + Math.sin(e.angle) * 0.4, z: e.z + 1.2 });
     return;
   }
+}
+
+/** Where a swung bucketful lands: on the ground in front, or looking up, on the first thing burning or solid in the gaze (a roof), as far as it flies. */
+export function flungAt(ctx: SimContext, e: Entity, reach: number): { x: number; y: number; z: number } {
+  const [cos, sin] = [Math.cos(e.angle), Math.sin(e.angle)];
+  const low = { x: e.pos.x + cos * reach * 0.85, y: e.pos.y + sin * reach * 0.85, z: e.z + 0.4 };
+  const lift = (e.player?.input.pitch ?? 0) * 0.9;
+  const flies = (e.actor?.weapon ? itemDef(ctx.content, e.actor.weapon)?.pours?.flung : 0) ?? 0;
+  if (lift < 0.12) return low;
+  const eye = e.z + thingDef(ctx.content, e.def).body.height * 0.85;
+  for (let s = 0.6; s <= flies; s += 0.25) {
+    const [x, y, z] = [e.pos.x + cos * Math.cos(lift) * s, e.pos.y + sin * Math.cos(lift) * s, eye + Math.sin(lift) * s];
+    const [cx, cy, cz] = [Math.floor(x), Math.floor(y), Math.floor(z)];
+    if (ctx.matter.solid(cx, cy, cz) || ctx.matter.get('fire', cx, cy, cz) > 0) return { x, y, z };
+  }
+  return low;
 }
 
 /** What is in the held thing (ItemDef.pours) goes out over a spot, all at once. True if there was any. Nobody is blamed for a wetting meant for a fire (`by` null). */

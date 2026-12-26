@@ -92,7 +92,12 @@ function advance(ctx: SimContext, e: Entity, live: boolean): void {
   if (!er || !def || er.stage === 'lost') return;
   const t = ctx.state.tick;
   const end = er.way[er.stage === 'back' ? 0 : er.way.length - 1];
-  // A walker held up on the way (twice its walking time) is taken to be there.
+  // A walker held up on the way (twice its walking time) gives it up and goes home, whatever they went for still undone.
+  if (live && er.stage === 'out' && er.door === undefined && end && t >= er.end * 2 - er.start && Math.hypot(end.x - e.pos.x, end.y - e.pos.y) > ctx.content.rules.life.scene) {
+    er.way = [er.way[0] ?? e.pos, { x: e.pos.x, y: e.pos.y }];
+    [er.stage, er.start, er.end, er.next] = ['back', t, t + walkTicks(er.way, ctx.content.rules.life.pace), 0];
+    return;
+  }
   const reached = live ? (!!end && Math.hypot(end.x - e.pos.x, end.y - e.pos.y) < 4) || t >= er.end * 2 - er.start : t >= er.end;
   if (er.stage === 'out' && reached) arrive(ctx, e, def, live);
   else if (er.stage === 'there' && t >= er.end) finish(ctx, e, def, live);

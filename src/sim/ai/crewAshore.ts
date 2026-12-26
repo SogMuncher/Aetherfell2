@@ -111,7 +111,8 @@ export function board(ctx: SimContext, e: Creature, s: Entity, cd: CraftDef, spe
       const on = toWorld(s, cd, lx, ly + 1.2);
       e.vel.x = (on.x - e.pos.x) * 3;
       e.vel.y = (on.y - e.pos.y) * 3;
-      if (e.z < top.z + 0.8) e.vz = Math.max(e.vz, 2);
+      // Held at the rail till the deck takes them, brought back down to it if carried past: never up into the sky.
+      e.vz = Math.max(-CLIMB, Math.min(2, (top.z + 0.8 - e.z) * 3));
       return true;
     }
     e.vel.x = (top.x - e.pos.x) * 3;

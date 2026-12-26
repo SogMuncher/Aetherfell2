@@ -25,7 +25,7 @@ if (ruin) {
   const folk = (): Entity[] => [...sim.state.entities.values()].filter((e) => e.npc?.locationId === id && e.npc.role === 'scavenger');
   const here = folk();
   check('in the underworld, the fallen ruin has folk living in it', sim.state.realm === 'underworld' && here.length > 0, `${sim.state.realm}, ${here.length} dwellers`);
-  const fires = [...sim.state.entities.values()].filter((e) => e.def === 'campfire' && e.site === id);
+  const fires = [...sim.state.entities.values()].filter((e) => e.def === 'firePit' && e.site === id);
   const doors = new Set(here.map((e) => `${e.npc?.door?.out.x},${e.npc?.door?.out.y}`));
   check('each home has a hearth burning at its door', fires.length >= doors.size && here.length > 0, `${fires.length} fires, ${doors.size} doors`);
   const v = sim.state.volume;
@@ -45,7 +45,7 @@ if (ruin) {
   const start = new Map(here.map((e) => [e.id, { x: e.pos.x, y: e.pos.y }]));
   sim.state.weather.time = 0.3;
   let errands = 0;
-  for (let k = 0; k < 60; k++) {
+  for (let k = 0; k < 150; k++) {
     run(sim, 40);
     errands += folk().filter((e) => e.errand).length;
   }

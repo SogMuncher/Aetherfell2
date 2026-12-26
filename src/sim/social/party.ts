@@ -1,8 +1,9 @@
 // Hiring townsfolk into the party for a wage, paying them at dawn, how many one traveller can lead, and letting them go again
 import { markScore } from '../scoreMarks';
-import type { DialogueOption, Entity, SimContext } from '../../types';
-import { bagOf, countItem, removeItem } from '../../types';
-import { fillText, isFollower, sway, thingDef } from '../../content';
+import type { Content, DialogueOption, Entity, ItemId, SimContext } from '../../types';
+import { addItem, bagOf, bareKind, countItem, plainest, removeItem } from '../../types';
+import { fillText, isFollower, itemDef, sway, thingDef } from '../../content';
+import { hold, putOn } from '../rpg/gearHandling';
 import { regard } from './answers';
 import { witness } from './news';
 
@@ -94,9 +95,10 @@ function leads(ctx: SimContext, pl: Entity): number {
   return H.most + Math.floor(((pl.actor?.sheet.skills.charisma.level ?? 1) - 1) / H.perCharisma);
 }
 
+/** How many are in this traveller's pay, those told to wait somewhere far off (asleep) as well. */
 function handsOf(ctx: SimContext, by: string): number {
   let n = 0;
-  for (const o of ctx.state.entities.values()) if (!o.dead && o.npc?.hired?.by === by && isFollower(ctx.content, o)) n++;
+  for (const o of [...ctx.state.entities.values(), ...[...ctx.state.asleep.values()].flat()]) if (!o.dead && o.npc?.hired?.by === by && isFollower(ctx.content, o)) n++;
   return n;
 }
 
@@ -121,15 +123,19 @@ export function partyChoice(ctx: SimContext, npc: Entity, pl: Entity, action: 'h
   }
   if (action === 'dismiss') {
     if (!isFollower(content, npc)) return '';
+    const back = takeBack(ctx, npc, pl);
     letGo(ctx, npc, `${name} left the party.`);
-    return words.left;
+    return words[back];
   }
   if (isFollower(content, npc) || !pl.player) return '';
   if (handsOf(ctx, pl.player.peerId) >= leads(ctx, pl)) return words.full;
   const fee = hireFee(ctx, npc, pl);
   if (!removeItem(bagOf(pl), content.rules.currency, fee)) return fillText(words.broke, { fee });
   npc.faction = pl.faction;
-  if (npc.npc) npc.npc.hired = { by: pl.player.peerId, wage: wageOf(ctx, npc), paid: state.weather.day, owed: 0 };
+  if (npc.npc) {
+    npc.npc.dealt = true;
+    npc.npc.hired = { by: pl.player.peerId, wage: wageOf(ctx, npc), paid: state.weather.day, owed: 0, own: gearOn(content, npc) };
+  }
   if (npc.ai) {
     npc.ai.mode = 'idle';
     npc.ai.think = 0;
@@ -141,6 +147,34 @@ export function partyChoice(ctx: SimContext, npc: Entity, pl: Entity, action: 'h
   state.journal.push({ tick: state.tick, day: state.weather.day, text: `${name} joined the party for ${fee} silver.` });
   ctx.emit({ type: 'journal', text: `${name} joined the party.`, moment: 'joined' });
   return fillText(words.joined, { fee });
+}
+
+/** The arms and clothes someone has on, by plain kind (a torch burns down and is nobody's to give back). */
+function gearOn(c: Content, e: Entity): ItemId[] {
+  return [...(e.actor?.weapon ? [e.actor.weapon] : []), ...(e.actor?.sheathed ? [e.actor.sheathed] : []), ...Object.values(e.worn ?? {})].filter((id) => !itemDef(c, id)?.burns).map(bareKind);
+}
+
+/**
+ * Parting, a hand wants back what you took of the arms and clothes they came with (what broke or was lost in a fight is
+ * nobody's fault): what you carry of it goes back on them if you are `near`. The rest is theft from one of the town's
+ * own, and is told and dealt with as any other.
+ */
+function takeBack(ctx: SimContext, npc: Entity, pl: Entity, near = true): 'left' | 'mine' | 'robbed' {
+  let out: 'left' | 'mine' | 'robbed' = 'left';
+  for (const id of npc.npc?.hired?.took ?? []) {
+    const got = near ? plainest(bagOf(pl), id)?.id : undefined;
+    if (got && removeItem(bagOf(pl), got, 1)) {
+      addItem(bagOf(npc), got, 1);
+      if (itemDef(ctx.content, got)?.armour) putOn(ctx, npc, got);
+      else if (npc.actor && !npc.actor.weapon) hold(ctx, npc, got);
+      if (out === 'left') out = 'mine';
+    } else {
+      out = 'robbed';
+      sway(ctx.state.factions, ctx.content.rules.people.remember, npc, pl, -ctx.content.rules.hire.sour);
+      if (npc.site !== undefined) ctx.emit({ type: 'took', entity: pl.id, place: npc.site, item: id, count: 1, x: npc.pos.x, y: npc.pos.y, z: npc.z });
+    }
+  }
+  return out;
 }
 
 function letGo(ctx: SimContext, npc: Entity, line: string): void {
@@ -189,6 +223,7 @@ export function payHands(ctx: SimContext): void {
     if (h.owed < H.unpaid) continue;
     // They carry the story home: the town hears who worked them for nothing.
     witness(ctx, 'unpaid', hirer ?? npc, npc);
+    if (hirer) takeBack(ctx, npc, hirer, Math.hypot(hirer.pos.x - npc.pos.x, hirer.pos.y - npc.pos.y) < H.reach);
     letGo(ctx, npc, `${name} left the party, unpaid.`);
     if (hirer) markScore(ctx, npc, hirer, content.scores.unpaid);
   }

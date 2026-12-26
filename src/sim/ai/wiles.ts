@@ -4,7 +4,7 @@ import { alight } from '../heldReact';
 import { markScore } from '../scoreMarks';
 import type { BehaviourDef, Entity, Vec2 } from '../../types';
 import { bagOf, countItem, removeItem } from '../../types';
-import { itemDef, sway, thingDef } from '../../content';
+import { itemDef, sway, thingDef, tooFull } from '../../content';
 import { type Senses, go, goVia, isEnemy } from './senses';
 
 type Def<K extends BehaviourDef['do']> = Extract<BehaviourDef, { do: K }>;
@@ -52,7 +52,11 @@ export function mend(s: Senses, b: Def<'mend'>): boolean {
   if (me.hp >= me.maxHp * b.below) return false;
   // One that has had enough leaves the field before it rests (sim/routed.ts).
   if (me.ai.beaten && !me.ai.yielded && me.ai.trek && Math.hypot(me.ai.trek.x - me.pos.x, me.ai.trek.y - me.pos.y) > 10) return false;
-  const cure = me.actor.inventory.find((st) => itemDef(ctx.content, st.id)?.use?.some((f) => f.type === 'heal'));
+  // Not what a full belly would refuse: they would stand with it in their hand until they bled out.
+  const cure = me.actor.inventory.find((st) => {
+    const use = itemDef(ctx.content, st.id)?.use;
+    return use?.some((f) => f.type === 'heal') && !tooFull(ctx.content, me, use);
+  });
   if (cure) {
     me.actor.wantUse = cure.id;
     return go(s, 'idle', null);

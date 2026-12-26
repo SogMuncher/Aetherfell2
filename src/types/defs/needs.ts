@@ -22,6 +22,11 @@ export interface NeedDef {
   drives: Partial<Record<BehaviourKind, number>>;
   /** Routine place words where it eases ('work' = the first place of their morning routine). */
   at?: Record<string, NeedPlace>;
+  /** What eases it wherever they are: other folk awake within `reach` m of them (`among`), or a job in hand (`busy`). */
+  among?: NeedPlace & { reach: number };
+  busy?: NeedPlace;
+  /** How pressing it is, on the whole, for someone who has lived an ordinary day unseen (about: from nothing to twice this). */
+  lived?: number;
 }
 
 /** Something a person sets out to do far from home when a need presses: a journey, a hunt, a way down. */
@@ -105,11 +110,15 @@ export interface LifeRules {
   out: number;
   /** Walking pace on an errand (m/s). */
   pace: number;
+  /** How near its far end (m) a walker counts as having got there: their camp and quarry are laid only there. */
+  scene: number;
   /** Share of health mended, and how much feelings fade towards nothing, each game hour away. */
   heal: number;
   fade: number;
   /** Feelings fainter than this are forgotten; a person with nothing lasting is remade from the seed instead of saved. */
   faint: number;
+  /** Hours for an ordinary life out of sight to bring a person's needs near where it has them (content/needs.ts `lived`). */
+  lives: number;
   /** Most people with something lasting a place keeps in a save (beyond those who must stay: hired, quests, errands, maimed). */
   keep: number;
   /** Side of the squares far things are filed in (m). */

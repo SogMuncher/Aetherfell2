@@ -10,6 +10,7 @@ import { farWayHit, warmFar } from './farWays';
 import { warmLand } from './landWarm';
 import { skylightLand } from './skylights';
 import { warmBridges } from './streetBridges';
+import { warmHarbours } from './crossings';
 import { farFormsIn, printsMade, warmPrints } from './farPlaces';
 import { landsBySeed } from './wayParts';
 import type { WayHit } from './roads';
@@ -302,7 +303,7 @@ export class Terrain implements WorldSampler {
     if (detail <= CONTENT.world.water.farthest && !warmWater(this, x0, y0, x1, y1)) return false;
     const ways = detail > Math.max(r.sight, CONTENT.world.water.farthest) || (detail > r.farthest ? warmFar(this, x0, y0, x1, y1) : warmLand(this, x0, y0, x1, y1, detail <= 16));
     // Ground close enough to be built reads the bridges over its places' streets: planned a few streets a step first.
-    return ways && (detail > 16 || warmBridges(this, x0, y0, x1, y1)) && (!places || warmPrints(this, x0, y0, x1, y1));
+    return ways && (detail > 16 || (warmBridges(this, x0, y0, x1, y1) && warmHarbours(this, (x0 + x1) / 2, (y0 + y1) / 2))) && (!places || warmPrints(this, x0, y0, x1, y1));
   }
 
   naturalKinds(cx: number, cy: number): Uint8Array {

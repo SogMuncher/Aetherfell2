@@ -191,14 +191,15 @@ export function larderAt(state: SimState, c: Content, npc: Entity): number | und
   return foodIn(c, goods) / Math.max(1, w.larder);
 }
 
+/** `more`: as if so many more of it lay there already (what a seller would bring in), so nobody gains by emptying a rack and selling it back. */
 /** The price factor for a thing at the place a person lives: what it is worth in that country, and how short of it they are. */
-export function dearAt(state: SimState, c: Content, npc: Entity, id: ItemId): number {
-  return id === c.rules.currency ? 1 : worthIn(c, waysBy(c, state, npc), id) * shortAt(state, c, npc, id);
+export function dearAt(state: SimState, c: Content, npc: Entity, id: ItemId, more = 0): number {
+  return id === c.rules.currency ? 1 : worthIn(c, waysBy(c, state, npc), id) * shortAt(state, c, npc, id, more);
 }
 
 /** How short of a thing the place a person lives is, as a price factor (1 where no store stands). */
-export function shortAt(state: SimState, c: Content, npc: Entity, id: ItemId): number {
+export function shortAt(state: SimState, c: Content, npc: Entity, id: ItemId, more = 0): number {
   if (!npc.npc || homeRealm(c, npc) !== state.realm || !storesOf(state, c, npc.npc.locationId).length) return 1;
   const { w, goods } = lookAt(state, c, npc.npc.locationId);
-  return scarcity(c, goods, w, id);
+  return scarcity(c, more > 0 ? [...goods, { id, count: more }] : goods, w, id);
 }

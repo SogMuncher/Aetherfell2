@@ -69,7 +69,9 @@ export const raidSystem: SimSystem = (ctx: SimContext) => {
         if (!l.populated || !def.sites?.includes(l.kind) || !players.some((pl) => Math.hypot(pl.pos.x - l.pos.x, pl.pos.y - l.pos.y) < l.radius + 60)) continue;
         const b = kind ? groupNear(state, kind, l.pos, ctx.content.rules.groups.raid.reach) : undefined;
         if (kind && !b) continue;
-        const due = !!b && b.stage === 'there' && !b.hit && b.target === l.id && ctx.content.journeys[b.journey]?.raid === def.name;
+        // Come to it, or the first of them already among its houses: from there on it is a raid, with the bell and the watch, not a brawl.
+        const among = (): boolean => !!b?.live?.some((id) => { const e = state.entities.get(id); return !!e && !e.dead && Math.hypot(e.pos.x - l.pos.x, e.pos.y - l.pos.y) < l.radius; });
+        const due = !!b && !b.hit && b.target === l.id && ctx.content.journeys[b.journey]?.raid === def.name && (b.stage === 'there' || among());
         const w = wardOf(state, ctx.content, l.pos);
         const mark = l.landmarks?.['square'] ?? l.pos;
         // A patrol warding the place does not stop the raid: it marches to meet it, and they fight it out in the streets.
@@ -121,7 +123,7 @@ function start(ctx: SimContext, def: RaidDef, mark: Vec2, at: Vec2, place: Locat
       if (!e.ai) continue;
       const to = each(made);
       e.ai.home = { x: to.x, y: to.y };
-      e.ai.raid = { until, off: { x: at.x, y: at.y }, ...(prey ? { prey: prey.id } : {}) };
+      e.ai.raid = { until, off: { x: at.x, y: at.y }, ...(prey ? { prey: prey.id } : made % 2 ? {} : { take: true }) };
       // Of a band on the ground: it is the band, about for real now (sim/places/bandLive.ts keeps it).
       if (band) {
         e.ai.band = band.id;
@@ -145,7 +147,8 @@ function markOf(ctx: SimContext, l: Location, i: number): Vec2 {
   // Stores with goods in them first, then the chests, crates and urns of its homes to break open.
   const full = near.filter((o) => !!o.stored?.some((x) => x.count > 0)).sort((a, b) => a.id - b.id);
   const goods = [...full, ...near.filter((o) => !o.stored && holdsLoot(ctx.content, o)).sort((a, b) => a.id - b.id)];
-  const o = goods[i % Math.max(1, goods.length)];
+  // Those here for the goods (every other one, `take`) each to a store with something in it; the rest to the houses.
+  const o = i % 2 === 0 && full.length ? full[(i / 2) % full.length] : goods[i % Math.max(1, goods.length)];
   const sq = l.landmarks?.['square'] ?? l.pos;
   return o ? { x: o.pos.x, y: o.pos.y } : { x: sq.x, y: sq.y };
 }
@@ -162,7 +165,7 @@ function charge(ctx: SimContext, def: RaidDef, l: Location, b: Group): void {
   for (const id of b.live ?? []) {
     const e = ctx.state.entities.get(id);
     if (!e?.ai || e.dead || e.ai.band !== b.id) continue;
-    e.ai.raid = { until, off: { x: e.pos.x, y: e.pos.y } };
+    e.ai.raid = { until, off: { x: e.pos.x, y: e.pos.y }, ...(n % 2 ? {} : { take: true }) };
     e.ai.home = markOf(ctx, l, n);
     delete e.ai.trek;
     n++;

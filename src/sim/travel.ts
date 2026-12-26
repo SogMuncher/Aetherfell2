@@ -1,6 +1,8 @@
 // Moving the party between realms: travel through a way down or up, and a party wipe carrying them to the surface.
+import { landing } from './recall';
 import { dropBag } from './quests';
-import { CONTENT, isFollower } from '../content';
+import { CONTENT, fillText, isFollower } from '../content';
+import { postChoice } from './social/party';
 import type { Departure, Entity, PassageRef, SimContext, TravelTicket } from '../types';
 import { interactionSystem } from './interaction';
 import { openFloorNear, swapRealm } from './world/realms';
@@ -8,6 +10,7 @@ import { rememberPlaces } from './wayfaring';
 import { meetTwin } from './world/passageTwin';
 import type { SpatialHash } from './physics';
 import type { WorldTiles } from './world';
+import { nearestTown } from './player/playerSystem';
 
 /** A party wipe where the realm says so (the underworld) sends the survivors to the surface instead of waking them one by one. */
 export function checkWipe(ctx: SimContext): void {
@@ -96,6 +99,13 @@ function partyOf(state: SimContext['state']): Entity[] {
 function nearOf(ctx: SimContext, t: TravelTicket): Entity[] {
   const m = mouthOf(ctx, t);
   const party = partyOf(ctx.state).filter((e) => e.id === t.by || Math.hypot(e.pos.x - m.x, e.pos.y - m.y) <= m.gather);
+  const by = ctx.state.entities.get(t.by);
+  // Hands out of reach stay where they are, on the traveller's list of who waits, and the reader is told so.
+  if (by?.player) for (const e of partyOf(ctx.state)) {
+    if (e.player || party.includes(e) || (e.npc?.hired && e.npc.hired.by !== by.player.peerId)) continue;
+    postChoice(ctx, e, by, 'wait');
+    ctx.emit({ type: 'notice', player: by.id, text: fillText(CONTENT.talk.scroll.left, { name: e.npc?.name ?? e.called ?? 'Your companion' }) });
+  }
   return party.sort((a, b) => Number(b.id === t.by) - Number(a.id === t.by));
 }
 
@@ -111,10 +121,18 @@ function mouthOf(ctx: SimContext, t: TravelTicket): { x: number; y: number; gath
  */
 function setDown(ctx: SimContext, tiles: WorldTiles, t: TravelTicket, party: Entity[]): { x: number; y: number } {
   const { state } = ctx;
+  const lamp = t.lamp !== undefined ? state.hearts?.[t.lamp] : undefined;
+  if (lamp) t = { ...t, ...landing(ctx, lamp) };
   if (t.passage && walkOn(ctx, tiles, t.passage, party)) return { x: t.x, y: t.y };
   const def = CONTENT.realms[t.to];
   const spot = t.z !== undefined;
   const vol = state.volume;
+  // Carried up out of a fall below, they come to where any fall on the surface wakes them: home, else a place they know, else the road.
+  const lost = t.wiped ? party.find((e) => e.player) : undefined;
+  if (lost) {
+    Object.assign(lost.pos, { x: t.x, y: t.y });
+    t = { ...t, ...(nearestTown(ctx, lost)?.at ?? lost.player?.respawn) };
+  }
   const base = spot ? { x: t.x, y: t.y } : openFloorNear(tiles, t.x, t.y, 40, vol);
   // On any low floor there (a slab, a deck), never inside it.
   const stand = (x: number, y: number): number => vol.standAt(x, y, tiles.ground(x, y), 1.8);

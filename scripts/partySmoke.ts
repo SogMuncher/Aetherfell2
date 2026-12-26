@@ -4,7 +4,7 @@ import { spawner } from './smokeKit';
 import { CONTENT, thingDef } from '../src/content';
 import { tileCode } from '../src/content/tiles';
 import type { Entity } from '../src/types';
-import { addItem, bagOf, countItem } from '../src/types';
+import { HAND_SLOT, addItem, bagOf, countItem, removeItem } from '../src/types';
 
 const coin = CONTENT.rules.currency;
 const wears = thingDef(CONTENT, 'villager').wears ?? [];
@@ -119,6 +119,33 @@ for (const raised of [false, true]) {
   me.pos.y = me.prev.y = v.pos.y;
   talk('dismiss');
   check(`a party member can be let go${where}`, v.faction === CONTENT.rules.factions.folk, v.faction);
+
+  // What a hand came with goes home with them: out of your bag if you have it, as theft if you sold it; what broke is nobody's fault.
+  if (v.actor) v.actor.weapon = 'gear:sword:iron:common';
+  addItem(bagOf(me), coin, 500);
+  const strip = (): void => {
+    run(sim, 1, () => ({ wear: { do: 'remove', region: HAND_SLOT, on: v.id } }));
+    run(sim, 1, () => ({ stow: { entity: v.id, item: 'gear:sword:iron:common', put: false } }));
+  };
+  const parts = (): boolean => {
+    s.queues.use.push({ player: me.id, tileX: 0, tileY: 0, z: 0, entity: v.id });
+    run(sim, 1);
+    const i = me.player?.dialogue?.options.findIndex((o) => o.action === 'dismiss') ?? -1;
+    return run(sim, 1, () => ({ choice: i })).some((ev) => ev.type === 'took' && ev.entity === me.id);
+  };
+  v.site = 999;
+  talk('hire');
+  strip();
+  const had = countItem(bagOf(me), 'gear:sword:iron:common') === 1 && !v.actor?.weapon;
+  check(`a hand let go takes their own sword back from you${where}`, had && !parts() && v.actor?.weapon === 'gear:sword:iron:common' && countItem(bagOf(me), 'gear:sword:iron:common') === 0, `${had} ${v.actor?.weapon}`);
+  talk('hire');
+  strip();
+  removeItem(bagOf(me), 'gear:sword:iron:common', 1);
+  check(`a hand let go whose sword you sold calls it theft${where}`, parts());
+  if (v.actor) v.actor.weapon = 'gear:sword:iron:common';
+  talk('hire');
+  if (v.actor) v.actor.weapon = null;
+  check(`a hand whose sword broke blames nobody${where}`, !parts() && v.faction === CONTENT.rules.factions.folk);
 
   // Unpaid, a hand grumbles and then goes home, and the story of it goes with them.
   addItem(bagOf(me), coin, 500);

@@ -243,7 +243,7 @@ function wake(ctx: SimContext, e: Entity): void {
  * Where you come to: the home you made in this world (bed or hearth set down, `state.homes`), else the square of the
  * peopled place the party has found that lies nearer where you fell than the road you set out from.
  */
-function nearestTown(ctx: SimContext, e: Entity): { at: { x: number; y: number }; name: string; home?: number } | undefined {
+export function nearestTown(ctx: SimContext, e: Entity): { at: { x: number; y: number }; name: string; home?: number } | undefined {
   const p = e.player;
   if (!p) return undefined;
   let home: { at: { x: number; y: number }; name: string; home?: number } | undefined;

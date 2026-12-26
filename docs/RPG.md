@@ -155,6 +155,7 @@
   `party.ts`: hire townsfolk (they take the party's faction, `isFollower`; `npc.hired`) for `rules.hire.days` of a wage made from
   their own skill levels, less as they warm to you; paid at each dawn from the hirer's purse (`payHands`), unpaid they grumble, sour
   and after `unpaid` dawns go home; a traveller leads `most` + charisma; hiring and not paying are news (`witness`, deeds `hired`/`unpaid`).
+  Parting, they want back what you took of their own gear (`hired.own`/`took`, `takeBack`): out of your bag, else it is theft.
   Friends: E on a friend opens the trade box with them (`friendTrade.ts`): a gift moves at once, asking back leaves `player.offer` to take or turn down.
   "Let me see your gear" opens
   their bag in the hold window and their paperdoll (wear/remove `on` their id), dismiss returns them to `factions.folk`.
@@ -218,6 +219,10 @@
   carry stacks off in their bags (`rob`, a `took`); kill one and his bag drops them. Check: `homeRaidSmoke.ts`.
   Homes travellers claimed are raided too (`raids.ts` mark `home`): only with goods in their stores and a band within reach, more the more goods, and likelier found under way after days away (`Home.seen`). In a town its own raids take those stores in.
   Prices (`social/trade.ts`) times `scarcity` over the stores standing now. Robbing a store is a `took` like any. Check: `goodsSmoke.ts`.
+  A bid counts all you carry of a thing as on the shelf already, so buying out a rack to sell it back never pays; like on both sides of the box cancels,
+  and warmth goes by silver over the price, `trade.day` at most from one traveller a day.
+  With a traveller about, folk come home at dusk with the rest of the day's yield on their back (`homeFromWork`, less `npc.brought`).
+  What lies in the streets `after.litter` hours is fetched in of an evening, never from a traveller's home or deck (`homes.ts laidBy`).
 - Quests are one table (`content/quests.ts`, `QuestDef`) read by one set of goal checks (`sim/quests.ts`: cull, fetch,
   find, escort; `Quest.job` names the row). At upkeep (`sim/places/placeQuests.ts`, `rules.places.quests`) a place
   with folk about keeps up to `open` quests (`PlaceBook.quests`): its newest fresh unasked log event a row's `on` takes up (a row with `kin` words: the dead or missing one's own kin ask first, `bereftOf`/`PlaceEvent.kin`, and all of them take to you by `regard`; `bereftSmoke`)
@@ -244,6 +249,7 @@
 - Ground bands (raiders, caravans, troupes of players, road patrols) are travelling groups (REALMS.md, `content/groups.ts`). A place raid near a traveller
   needs a group of its member kind with a `raid` journey within `rules.groups.raid.reach`; one bound there and arrived
   raids at once (`hit`: once a stay); raiders carry `ai.raid.band`, deaths thin `size`. Places below a journey's `wary`
+  Raiders start nothing with bystanders; every other one (`ai.raid.take`) goes only for the goods and leaves laden. Their camps and ambushes keep `places.outside` clear of lived places (`clearHome`, `roadIn`).
   safety are passed over. Up close (`places/groundWay.ts`): at camp its `pitch` (fire, a `stash` strongbox while not
   `looted`), on the road members with `ai.trek`; `live` holds their ids. A caravan seen to a stop sets `seen`; `escort`
   event quests (on `caravanTrade`) are done on the next stop seen, lost if it got there alone.

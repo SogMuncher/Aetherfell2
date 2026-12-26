@@ -147,6 +147,22 @@ function takeFor(ctx: SimContext, e: Entity, r: RecipeDef, share: number): ItemS
   return taken;
 }
 
+/** Whether their hands are on it now: work left half done elsewhere (they were called away) keeps, and holds them from nothing. */
+export function atWork(ctx: SimContext, e: Entity): boolean {
+  const w = e.actor?.working;
+  return !!w && Math.hypot(e.pos.x - w.x, e.pos.y - w.y) <= ctx.content.rules.crafting.reach;
+}
+
+/** A crafter dead at a paid order: the silver paid for it lies where they fell, free for whoever paid to take up, and they are told. */
+export function ordersDie(ctx: SimContext, e: Entity): void {
+  const w = e.actor?.working;
+  if (!e.actor || !w) return;
+  delete e.actor.working;
+  if (w.for === undefined || !w.paid) return;
+  ctx.dropItems(e.pos.x, e.pos.y, e.z + 0.5, [{ id: ctx.content.rules.currency, count: w.paid }]);
+  if (ctx.state.entities.get(w.for)?.player) ctx.emit({ type: 'notice', player: w.for, text: `${e.npc?.name ?? 'The crafter'} is dead, and your order with them. The ${w.paid} silver you paid lies where they fell.` });
+}
+
 /** One tick of work: paused while you are away from where you began, broken off if you are hurt, done when the time is up. */
 export function work(ctx: SimContext, e: Entity): void {
   const a = e.actor;

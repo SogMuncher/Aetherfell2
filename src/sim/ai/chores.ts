@@ -1,5 +1,6 @@
 // Work done by hand with real things: reaping ripe crops with the tool for them, carrying the yield (and spare food) to the place's store, fetching the rack's stock from it, and going over to the bench or fire their craft wants
 import type { BehaviourDef, Entity, ItemId, SimContext } from '../../types';
+import { atWork } from '../rpg/crafting';
 import { addItem, countItem, removeItem, countKind, plainest } from '../../types';
 import { dirAngle, fireIn, hauntNow, isNight, itemDef, madeCount, shortOf, spotYield, thingDef, waysBy, workplaceIn, yieldsOf } from '../../content';
 import { isFood, rackWants, storeNear } from '../stores';
@@ -28,7 +29,7 @@ type Chore = NonNullable<Entity['ai']>['chore'];
 export function chores(s: Senses, b: Def): boolean {
   const { me, ctx } = s;
   const n = me.npc;
-  if (!n || me.errand || me.actor.working || me.actor.holding !== null || me.ai.tend) return false;
+  if (!n || me.errand || atWork(ctx, me) || me.actor.holding !== null || me.ai.tend) return false;
   const c = me.ai.chore;
   // Night is for going home: a chore under way is put down (what was carried stays carried) and none starts.
   if (isNight(ctx.content.rules.day, ctx.state.weather)) {
@@ -126,7 +127,12 @@ function haul(s: Senses, c: NonNullable<Chore>): boolean {
   if (Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > reach) return goVia(s, 'goto', { x: st.pos.x, y: st.pos.y });
   me.angle = Math.atan2(st.pos.y - me.pos.y, st.pos.x - me.pos.x);
   openStore(s, st);
-  for (const [id, n] of goes) if (removeItem(me.actor.inventory, id, n)) addItem(st.stored, id, n);
+  for (const [id, n] of goes) {
+    if (!removeItem(me.actor.inventory, id, n)) continue;
+    addItem(st.stored, id, n);
+    // Told off against the day's work they would else come home with (sim/places/placeGoods.ts).
+    if (me.npc && mine.has(id)) (me.npc.brought ??= {})[id] = (me.npc.brought[id] ?? 0) + n;
+  }
   if (me.actor.weapon && (mine.has(me.actor.weapon) || isFood(ctx.content, me.actor.weapon))) {
     addItem(st.stored, me.actor.weapon, 1);
     me.actor.weapon = null;

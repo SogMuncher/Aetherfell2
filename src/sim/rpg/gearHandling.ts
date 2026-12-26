@@ -1,5 +1,5 @@
 import type { BodyRegionId, Entity, ItemId, PlayerData, SimContext, WearRequest } from '../../types';
-import { bagOf, addItem, HAND_SLOT, removeItem } from '../../types';
+import { bareKind, bagOf, addItem, HAND_SLOT, removeItem } from '../../types';
 import { isFollower, itemDef, thingDef } from '../../content';
 import { pickFromView } from './throwing';
 
@@ -12,6 +12,7 @@ export function changeClothes(ctx: SimContext, e: Entity, p: PlayerData, req: We
   if (req.do === 'wear' && body !== e && !bagOf(body).some((s) => s.id === req.item)) {
     if (!removeItem(bagOf(e), req.item, 1)) return;
     addItem(bagOf(body), req.item, 1);
+    noteLent(body, req.item, 1, true);
   }
   if (req.do === 'wear') {
     if (req.slot === HAND_SLOT) hold(ctx, body, req.item);
@@ -22,6 +23,20 @@ export function changeClothes(ctx: SimContext, e: Entity, p: PlayerData, req: We
   } else {
     const id = pickFromView(ctx, e, req.entity);
     if (id && itemDef(ctx.content, id)?.armour) putOn(ctx, e, id);
+  }
+}
+
+/** Which of the things a hired hand came with a traveller has off them now. */
+export function noteLent(mate: Entity, item: ItemId, n: number, back: boolean): void {
+  const h = mate.npc?.hired;
+  const kind = bareKind(item);
+  if (!h?.own?.includes(kind)) return;
+  const took = (h.took ??= []);
+  const most = h.own.filter((id) => id === kind).length;
+  for (let i = 0; i < n; i++) {
+    const at = took.indexOf(kind);
+    if (back && at >= 0) took.splice(at, 1);
+    else if (!back && took.filter((id) => id === kind).length < most) took.push(kind);
   }
 }
 

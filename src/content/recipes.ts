@@ -73,7 +73,7 @@ export const RECIPES: Record<string, RecipeDef> = {
   // Furniture: a bed or hearth you set down claims a home.
   bed: { name: 'Bed', takes: [{ item: 'plank', count: 4 }, { item: 'cloth', count: 2 }], makes: { thing: 'bed' }, at: 'bench', skill: 'craft', seconds: 10 },
   hearth: { name: 'Hearth', takes: [{ tag: 'stone', count: 8 }, { item: 'clay', count: 2 }], makes: { thing: 'hearth' }, skill: 'labour', seconds: 14 },
-  chest: { name: 'Chest', takes: [{ item: 'plank', count: 5 }, { item: 'ironBar', count: 1 }], makes: { thing: 'chest' }, at: 'bench', skill: 'craft', seconds: 10 },
+  chest: { name: 'Chest', takes: [{ item: 'plank', count: 5 }, { item: 'ironBar', count: 1 }], makes: { thing: 'homeChest' }, at: 'bench', skill: 'craft', seconds: 10 },
   table: { name: 'Table', takes: [{ item: 'plank', count: 4 }], makes: { thing: 'table' }, at: 'bench', skill: 'craft', seconds: 8 },
   // Kits: a whole building raised in front of you, dearer than laying its cells by hand.
   hovelKit: { name: 'Hovel (kit)', takes: [{ item: 'plank', count: 60 }, { item: 'log', count: 8 }, { tag: 'fibre', count: 30 }, { tag: 'stone', count: 16 }], makes: { structure: 'hovel' }, skill: 'labour', level: 2, seconds: 20 },

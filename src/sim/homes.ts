@@ -77,3 +77,8 @@ export function onLand(ctx: SimContext, work: (land: SimContext) => void): boole
   for (const e of here.entities) fileAway(state, e, content.rules.life.area);
   return true;
 }
+
+/** Something laid down where travellers live: about a home of theirs, or on the deck of a craft. It is theirs, and stays. */
+export function laidBy(state: SimState, e: Entity): boolean {
+  return (e.aboard ?? null) !== null || !!state.homes?.some((h) => h.realm === state.realm && Math.hypot(h.x - e.pos.x, h.y - e.pos.y) < h.radius);
+}

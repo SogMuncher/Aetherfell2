@@ -74,6 +74,8 @@ for (const raised of [false, true]) {
   const foe = spawn('raider', (lit?.pos.x ?? 0) + 6, lit?.pos.y ?? 0, { ...at });
   if (foe.ai) foe.ai.think = 9999;
   if (lit) lit.angle = 0;
+  // Whatever noise it was off to look at would turn its back on the foe.
+  if (lit?.ai) Object.assign(lit.ai, { heard: undefined, goal: null, path: undefined, mode: 'idle', think: 0 });
   const lying = (): Entity | undefined => [...s.entities.values()].find((e) => e.alight && !e.dead);
   check(`a foe close by: the torch falls burning and the weapon is drawn${where}`, steps(120, night, () => !!lying()) && !!lit?.actor?.weapon && !heldLight(CONTENT, lit), `${lit?.actor?.weapon}`);
   const t = lying();

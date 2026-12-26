@@ -267,6 +267,26 @@ export function witherTile(plan: MassPlan, tx: number, ty: number, out: Pick<Vol
   return n;
 }
 
+/** The other way about: its living parts back into a square, only where nothing stands or what they left bare still does; how many cells changed. */
+export function sproutTile(plan: MassPlan, tx: number, ty: number, out: Pick<Volume, 'set' | 'shapeAt' | 'matAt'>, x: number, y: number, z: number): number {
+  const s = fillTile(plan, tx, ty);
+  const was: [number, number, number][] = [];
+  for (let i = s.lo * T * T; i < (s.hi + 1) * T * T; i++) if (s.live[i]) was.push([i, s.mat[i] ?? 0, s.shape[i] ?? CUBE]);
+  if (!was.length) return 0;
+  const left = fillTile(plan, tx, ty, true);
+  let n = 0;
+  for (const [i, m, shape] of was) {
+    const [cx, cy, cz] = [x + (i & 15), y + ((i >> 4) & 15), z + plan.z0 + (i >> 8)];
+    const bare = left.mat[i] ?? 0;
+    const stands = out.shapeAt(cx, cy, cz) !== 0;
+    // Cut away since, or something else built there: it stays as it is.
+    if (bare ? !stands || out.matAt(cx, cy, cz) !== bare - 1 : stands) continue;
+    out.set(cx, cy, cz, shape, m - 1);
+    n++;
+  }
+  return n;
+}
+
 /** A block of the far view: corner and size (m, from the wonder's middle and ground), its tile, and whether it is alive. */
 export interface FarBlock {
   x: number;

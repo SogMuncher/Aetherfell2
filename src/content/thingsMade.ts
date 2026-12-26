@@ -12,6 +12,15 @@ export const MADE_THINGS: Record<ThingId, ThingDef> = {
     store: { slots: 16 },
     sprite: 'crate',
   },
+  /** A chest you made: the ruins' look, but it keeps what you put in and holds no luck of its own. Too heavy to lift. */
+  homeChest: {
+    name: 'chest',
+    body: { radius: 0.45, height: 0.7, mass: 80, solid: true },
+    material: 'wood',
+    health: { hp: 60, armor: 2 },
+    store: { slots: 24 },
+    sprite: 'chest',
+  },
   /** A place's common store: its farmers carry their grain in, its sellers fetch their stock out, raiders and thieves empty it. */
   storehouse: {
     name: 'common store',

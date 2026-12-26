@@ -54,10 +54,10 @@ export const BRAINS: Record<BrainId, BrainDef> = {
     behaviours: [
       { do: 'panic' },
       { do: 'fleeFire', chance: 1, distance: 14 },
-      // Broken to the saddle (the travellers' side now): it keeps by its rider's party and fights for no one.
+      // Broken to the saddle (the travellers' side now): it keeps by its rider's party and fights for no one, but bolts from what bites it.
+      { do: 'retreat', below: 1, distance: 16 },
       { do: 'follow', near: 4, far: 14, guard: 0 },
       { do: 'avoid', within: 0.8, distance: 16, trust: 0.1 },
-      { do: 'retreat', below: 1, distance: 16 },
       { do: 'graze', chance: 0.5, ticks: [40, 100] },
       { do: 'wander', roam: 20, chance: 0.08 },
     ],

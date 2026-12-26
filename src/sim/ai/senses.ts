@@ -3,7 +3,7 @@ import { keeperOf } from '../steeds';
 import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Content, Creature, Entity, FactionId, SimContext, Vec2 } from '../../types';
 import { TICK_RATE, unpackSpot } from '../../types';
 import { bodyHeight, isFollower, thingDef, wantOf } from '../../content';
-import { findPath } from './paths';
+import { findPath, findWay } from './paths';
 import { companion } from '../kin';
 import { lightOn } from '../lightAt';
 import { alarmOf, sightTo } from '../sight';
@@ -169,7 +169,8 @@ export function goVia(s: Senses, mode: AiMode, to: Vec2, z?: number): true {
   if (ai.mode === mode && ai.path && ai.aim && Math.abs(ai.aim.x - to.x) + Math.abs(ai.aim.y - to.y) < 1) return true;
   // Heading straight there because no way was found last time: look again only now and then.
   if (ai.mode === mode && !ai.path && ai.goal && Math.abs(ai.goal.x - to.x) + Math.abs(ai.goal.y - to.y) < 1 && !s.ctx.rng.chance(0.2)) return true;
-  const path = findPath(s.ctx, s.me.pos, to, s.me.z, s.me.npc?.role, z);
+  const wide = thingDef(s.ctx.content, s.me.def).body.radius;
+  const path = z === undefined && s.me.aboard === undefined ? findWay(s.ctx, s.me.pos, to, s.me.z, s.me.npc?.role, wide) : findPath(s.ctx, s.me.pos, to, s.me.z, s.me.npc?.role, z, wide);
   if (!path && z !== undefined) {
     ai.balk = { x: to.x, y: to.y, until: s.ctx.state.tick + 600 };
     return go(s, 'idle', null);
@@ -219,11 +220,25 @@ function lyingLow(ctx: SimContext, me: Creature): boolean {
   return me.ai.post ? !!me.ai.post.low : !!leadOf(ctx, me)?.actor?.crouch;
 }
 
+/** Has it turned on one of ours, or is keeping the peace its work? */
+const standsUp = (s: Senses, o: Seen): boolean => {
+  const t = o.e.ai?.target;
+  return o.e.npc?.role === 'guard' || (t != null && s.ctx.state.entities.get(t)?.faction === s.me.faction);
+};
+
 export function isEnemy(s: Senses, o: Seen): boolean {
   // One that has had enough and is leaving starts nothing (sim/routed.ts).
   if (s.me.ai.beaten && !s.me.ai.yielded && !o.provoked) return false;
   // One who has given up the fight (behaviour `yield`) is no one's foe while it stays down.
   if (o.e.ai?.yielded) return false;
+  // Robbers come for goods, not blood: on their way they start nothing with townsfolk, and on a raid they cut down who stands to them, not who runs, hides or only happens to be there, and nobody once laden or off home.
+  const me = s.me.ai;
+  if ((me.band !== undefined || me.raid) && o.e.npc && o.e.site !== undefined && !o.provoked) {
+    const r = me.raid;
+    if (!r || r.prey === undefined && (s.ctx.state.tick >= r.until || (r.robbed ?? 0) >= 4 || o.e.ai?.mode === 'flee' || !!o.e.ai?.asleep || !standsUp(s, o))) return false;
+  }
+  // One here for the goods leaves the street to the others: it fights only who has struck it and is still on it.
+  if (me.raid?.take && s.ctx.state.tick < me.raid.until && !(o.provoked && o.d < 5)) return false;
   if (s.quiet && !(o.e.ai?.target != null && s.ctx.state.entities.get(o.e.ai.target)?.faction === s.me.faction)) return false;
   return o.provoked || (o.e.faction !== s.me.faction && o.feeling < s.brain.hate);
 }

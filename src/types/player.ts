@@ -141,6 +141,8 @@ export interface PlayerData {
   look?: BodyLook;
   /** Set aside (their traveller not here): the realm their character waits in, so they come back where they left. */
   leftIn?: string;
+  /** Set aside while aboard a craft: which, and the spot on its deck (its own directions, height above its keel), so they come back aboard wherever it has gone. */
+  leftOn?: { craft: number; x: number; y: number; z: number };
   /** Where their fallen bag lies (realm and spot) until it is emptied: the compass marks it. */
   fell?: { realm: string; x: number; y: number };
   /** Hands told to wait, and where (the compass marks them). */
