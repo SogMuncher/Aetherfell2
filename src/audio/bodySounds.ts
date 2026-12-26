@@ -173,7 +173,8 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       break;
     }
     case 'growl':
-      a.say(state.entities.get(ev.entity), 'growl', 1, 40);
+      if (ev.call) a.say(state.entities.get(ev.entity), 'call', 1.6, 90);
+      else a.say(state.entities.get(ev.entity), 'growl', 1, 40);
       break;
     case 'spellCast': {
       const out = a.at(ev.x, ev.y, 70, state.entities.get(ev.entity)?.z);

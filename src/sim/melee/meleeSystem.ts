@@ -1,5 +1,5 @@
 import type { Entity, Handling, ItemDef, SimContext, SimSystem, SwingState, WeaponStats } from '../../types';
-import { actorHandling, aimAngle, burdenCost, chargeTicks, dirAngle, dragAngle, lookDrag, feelAt, isDisabled, itemDef, nearestDir, rowAt, thingDef, weaponStats } from '../../content';
+import { actorHandling, aimAngle, burdenCost, chargeTicks, dirAngle, dragAngle, lookDrag, feelAt, isDisabled, itemDef, nearestDir, rowAt, swingSlow, thingDef, weaponStats } from '../../content';
 import { giftOf, heartActs } from '../hearts';
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld } from './meleeSurface';
@@ -186,7 +186,7 @@ function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon:
     looseFrom(ctx, e, weapon, weapon.shoots, frac, angle);
     return;
   }
-  const slow = weapon?.speed ?? 1;
+  const slow = (weapon?.speed ?? 1) * swingSlow(ctx.content, e.status);
   const ang = hd ? feelAt(hd, angle) : undefined;
   const dir = nearestDir(angle);
   // A practised hand gets a blow away quicker.

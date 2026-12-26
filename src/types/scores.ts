@@ -67,6 +67,8 @@ export interface ScoreMarkDef {
 }
 
 export interface ScoreRules {
+  /** How a traveller with scars is spoken of. */
+  scarred: string;
   /** What each kind of harm leaves to be seen on the part it hurt: the wrapping's colours (none: nothing shows). */
   scars: Partial<Record<DamageKind, readonly string[]>>;
   marks: Readonly<Record<string, ScoreMarkDef>>;

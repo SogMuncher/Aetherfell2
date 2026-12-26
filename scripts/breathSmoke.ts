@@ -34,7 +34,13 @@ for (const onCell of [false, true]) {
   check(`  ... faint smoke that the wind and the air's pushes carry${at}`, got.every((p) => p.kind === 'smoke' && (p.opacity ?? 1) < 1));
   const running = run(6, cold);
   check(`  ... and faster at a run${at}`, running > still, `${running} vs ${still}`);
-  check(`no breath shows without a sky (underground)${at}`, run(0, { open: false, night: 1 }) === 0);
+  check(`under a roof the air is less cold, but without a fire not warm${at}`, chillAt(sim.state, sim.tiles, { open: false, night: 1 }, camX, camY) < chillAt(sim.state, sim.tiles, cold, camX, camY) && run(0, { open: false, night: 1 }) > 0);
+  const hearth = { ...me, id: 1e6, def: 'hearth', pos: { x: me.pos.x + 1, y: me.pos.y }, z, prevZ: z, status: {} };
+  sim.state.entities.set(hearth.id, hearth);
+  me.z = z;
+  sim.state.tick += 20;
+  check(`by a lit hearth no breath shows${at}`, run(0, { open: false, night: 1 }) === 0);
+  sim.state.entities.delete(hearth.id);
 }
 check('flesh and fur breathe, stone and bone never', CONTENT.materials['flesh']?.breath === true && CONTENT.materials['fur']?.breath === true && !CONTENT.materials['bone']?.breath && !CONTENT.materials['stone']?.breath);
 if (failures()) throw new Error(`${failures()} breath check(s) failed`);

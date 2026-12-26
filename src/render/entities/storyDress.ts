@@ -34,6 +34,10 @@ export function storyOf(e: Entity): Story {
   const guild = guildOf(e);
   let part: string | undefined;
   let harm: string | undefined;
+  // A traveller's own scars, one to a part, coloured by the latest.
+  const own = (e.player?.scars ?? []).filter((m) => WRAPS[m.part] && !e.severed?.[m.part]);
+  const last = own[own.length - 1];
+  if (last) [part, harm] = [own.map((m) => m.part).join(' '), last.harm];
   for (const s of e.scores ?? []) for (const m of s.marks) if (m.harm && m.part && WRAPS[m.part] && !e.severed?.[m.part]) [part, harm] = [m.part, m.harm];
   const scar = harm ? (CONTENT.scores.scars as Record<string, readonly string[] | undefined>)[harm] : undefined;
   if (!guild && !scar) return PLAIN;
@@ -41,7 +45,7 @@ export function storyOf(e: Entity): Story {
   let st = made.get(key);
   if (!st) {
     st = {
-      features: [...(guild ? ['sash'] : []), ...(scar ? [WRAPS[part ?? ''] ?? ''] : [])],
+      features: [...(guild ? ['sash'] : []), ...(scar ? (part ?? '').split(' ').map((q) => WRAPS[q] ?? '') : [])],
       colors: { ...(guild ? { sash: [CONTENT.guilds[guild]?.sash ?? ''] } : {}), ...(scar ? { wrap: scar } : {}) },
       key,
     };

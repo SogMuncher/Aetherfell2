@@ -28,12 +28,15 @@ for (const raised of [false, true]) {
   const bag = bagOf(me);
   const coin = CONTENT.rules.currency;
   addItem(bag, coin, 900);
-  /** Wilds kept off, nobody hurt, and the smith done stocking the rack. */
-  const idle = (): void => {
-    for (let t = 0; t < 6000 && (t < 40 || smith.actor?.working); t += 20) {
+  const quiet = (ticks: number): void => {
+    for (let t = 0; t < ticks; t += 20) {
       run(sim, 20);
       for (const e of [...s.entities.values()]) if (e.ai && !e.npc) s.entities.delete(e.id);
     }
+  };
+  /** Wilds kept off, nobody hurt, and the smith done stocking the rack. */
+  const idle = (): void => {
+    for (let t = 0; t < 6000 && (t < 40 || smith.actor?.working); t += 20) quiet(20);
     me.hp = me.maxHp;
   };
   const order = (): void => {
@@ -55,13 +58,13 @@ for (const raised of [false, true]) {
   run(sim, 30);
   smith.hp -= 1;
   const heard = run(sim, 2).some((e) => e.type === 'say' && e.text === CONTENT.talk.order.again);
-  run(sim, 900);
+  quiet(900);
   check(`a crafter hurt at an order begins it again and you get it${where}`, heard && helms() === h0 + 1, `${heard} ${h0} -> ${helms()}`);
 
   idle();
   order();
   Object.assign(smith.pos, { x: X + 1.7, y: Y + 7 });
-  run(sim, 1200);
+  quiet(1200);
   check(`a crafter drawn off from the bench goes back and finishes${where}`, helms() === h0 + 2, `${helms()} at ${smith.pos.x.toFixed(1)}, ${smith.pos.y.toFixed(1)}`);
 
   idle();
@@ -69,7 +72,7 @@ for (const raised of [false, true]) {
   order();
   const took = silver - countItem(bag, coin);
   s.entities.delete(anvil.id);
-  run(sim, 900);
+  quiet(900);
   check(`an order that cannot be finished is paid back${where}`, took > 0 && countItem(bag, coin) === silver && !smith.actor?.working, `${took} taken, ${silver} -> ${countItem(bag, coin)}`);
   s.entities.set(anvil.id, anvil as Entity);
 

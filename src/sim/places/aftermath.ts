@@ -11,6 +11,7 @@ import { atDaybreak, bellOf, turnOut } from './bells';
 import { ownerOf, placeAt } from '../whose';
 import { booksHere, laidBy } from '../homes';
 import { freeFolk } from '../gathering';
+import { gaveWood } from '../hearthwood';
 import { seenBy } from '../witness';
 import { lockup } from './lockup';
 
@@ -91,7 +92,10 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
         }
       }
     } else if (ev.type === 'took') stolen(ctx, bookOf, ev);
-    else if (ev.type === 'returned') broughtBack(ctx, bookOf, ev);
+    else if (ev.type === 'returned') {
+      broughtBack(ctx, bookOf, ev);
+      gaveWood(ctx, ev);
+    }
     else if (ev.type === 'burntOut' && ev.tile !== undefined) burnt(ctx, bookOf, ev.x, ev.y, ev.z ?? GROUND_Z, ev.shape ?? 0, ev.tile);
   }
   // A band at the edge of the place for real: someone runs to the bell.
@@ -257,10 +261,14 @@ function bury(ctx: SimContext, place: number, b: PlaceBook): void {
   for (const d of b.dead ?? []) {
     const by = d.by !== undefined ? state.entities.get(d.by) : undefined;
     if (by?.ai?.tend?.job === 'bury' && by.ai.tend.name === d.name) continue;
+    // In the ground this very tick, only not yet written down.
+    if (state.queues.places.some((n) => n.place === place && n.what === 'buried' && n.by === d.name)) continue;
     const e = freeFolk(ctx, place, d.x, d.y, 1, false, (o) => carries(ctx, o, 'dig'))[0];
-    const spot = e ? graveSpot(ctx, loc, b.graves ?? 0) : undefined;
+    const spot = e ? graveSpot(ctx, loc, d.plot ?? b.graves ?? 0) : undefined;
     if (!e?.ai || !spot) return;
-    b.graves = spot.k + 1;
+    // Taken over from another: the same grave.
+    d.plot = spot.k;
+    b.graves = Math.max(b.graves ?? 0, spot.k + 1);
     d.by = e.id;
     e.ai.tend = { job: 'bury', place, x: d.x, y: d.y, z: d.z, name: d.name, gx: spot.x, gy: spot.y, until: state.tick + 20 * 240 };
     e.ai.think = 0;

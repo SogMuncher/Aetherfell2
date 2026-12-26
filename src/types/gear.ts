@@ -1,7 +1,7 @@
 import type { DamageKind, Effect } from './effects';
 import type { HandlingDef } from './defs/handling';
 import type { SwingDir } from './input';
-import type { MaterialId } from './defs';
+import type { MaterialId, StatusId } from './defs';
 import type { ItemId } from './defs';
 import type { Surface, Vec3 } from './art';
 import type { FlightDef, ShootDef } from './defs/things';
@@ -55,7 +55,11 @@ export interface LimbDef {
   fatal?: boolean;
   /** Losing the first one drops whatever is held (the weapon hand comes off first). */
   holds?: boolean;
-  /** Effects on the body each time one comes off (bleeding, a limp). */
+  /** What a badly hurt one does to the body: from share `at` of what it can take. With `ticks` it comes with the blow; without, it lasts until the limb has knit. */
+  hurt?: { at: number; status: StatusId; ticks?: number };
+  /** On the body for as long as one is missing. */
+  lost?: StatusId;
+  /** Effects on the body each time one comes off (bleeding). */
   effects?: readonly Effect[];
 }
 

@@ -1,6 +1,8 @@
 // Things you make and haul: a storage crate carried in both hands, a handcart hitched behind you (merged into THINGS), and the cart's picture
 import type { ArtDef, ArtId, ThingDef, ThingId } from '../types';
 
+const STACK = [{ from: 0, as: 'woodstackBare' }, { from: 1, as: 'woodstackLow' }, { from: 8, as: 'woodstack' }] as const;
+
 export const MADE_THINGS: Record<ThingId, ThingDef> = {
   /** Lifted full (F) and set down anywhere; what is inside stays inside. */
   storeCrate: {
@@ -30,6 +32,33 @@ export const MADE_THINGS: Record<ThingId, ThingDef> = {
     store: { slots: 60, common: true },
     sprite: 'grainBin',
   },
+  /** A household's firewood by the wall, as high as it is: you can see from the road who will not make it to spring. */
+  woodstack: {
+    name: 'woodpile',
+    body: { radius: 0.6, height: 1.1, mass: 300, solid: true, anchored: true },
+    material: 'wood',
+    health: { hp: 60, armor: 0 },
+    store: { slots: 6, holds: 'wood', shows: STACK },
+    sprite: 'woodstack',
+  },
+  /** The same with little left. */
+  woodstackLow: {
+    name: 'low woodpile',
+    body: { radius: 0.6, height: 0.6, mass: 300, solid: true, anchored: true },
+    material: 'wood',
+    health: { hp: 60, armor: 0 },
+    store: { slots: 6, holds: 'wood', shows: STACK },
+    sprite: 'woodstackLow',
+  },
+  /** The same with nothing but the stakes, the block and the axe. */
+  woodstackBare: {
+    name: 'bare woodpile',
+    body: { radius: 0.6, height: 0.6, mass: 300, solid: true, anchored: true },
+    material: 'wood',
+    health: { hp: 60, armor: 0 },
+    store: { slots: 6, holds: 'wood', shows: STACK },
+    sprite: 'woodstackBare',
+  },
   /** Hitched behind you (F) it rolls after you; mud, sand and snow drag, stairs and walls stop it. */
   handcart: {
     name: 'handcart',
@@ -42,7 +71,35 @@ export const MADE_THINGS: Record<ThingId, ThingDef> = {
   },
 };
 
+/** Split logs laid along the stack, `rows` of them high; stakes at the ends, a chopping block with the axe in it before them. */
+const stack = (rows: number): ArtDef => ({
+  ppm: 20,
+  variants: 4,
+  vary: 0.07,
+  colors: { bark: ['#5c4430', '#6a4e36', '#4e3a2a'], cut: ['#b89a6c', '#a88a5c', '#c4a878'], wood: ['@plank'], iron: ['#5a5a62', '#4a4a50'] },
+  features: { covered: 0.45 },
+  parts: [
+    { shape: 'box', at: [-0.05, 0.55, 0.68], size: [0.035, 0.55, 0.035], color: 'wood', surface: 'wood', mirror: true },
+    { shape: 'box', at: [-0.05, 0.05, 0], size: [0.2, 0.03, 0.7], color: 'wood', surface: 'wood' },
+    ...Array.from({ length: rows }, (_, r) => Array.from({ length: r % 2 ? 5 : 6 }, (_u, k) => {
+      const at = [0, 0.17 + r * 0.17, (k - (r % 2 ? 2 : 2.5)) * 0.21] as [number, number, number];
+      return [
+        { shape: 'drum' as const, at, size: [0.1, 0.28, 0.1] as [number, number, number], tilt: 90, color: 'bark', surface: 'bark' as const },
+        { shape: 'drum' as const, at: [at[0] + 0.285, at[1], at[2]] as [number, number, number], size: [0.085, 0.008, 0.085] as [number, number, number], tilt: 90, color: 'cut', surface: 'wood' as const },
+      ];
+    })).flat(2),
+    ...(rows > 3 ? [{ shape: 'box' as const, feature: 'covered', at: [0, 0.17 + rows * 0.17 + 0.02, 0] as [number, number, number], roll: 3, size: [0.34, 0.02, 0.74] as [number, number, number], color: 'wood', surface: 'wood' as const }] : []),
+    { shape: 'drum', at: [0.62, 0.17, -0.35], size: [0.16, 0.17, 0.16], color: 'bark', surface: 'bark' },
+    { shape: 'drum', at: [0.62, 0.345, -0.35], size: [0.15, 0.008, 0.15], color: 'cut', surface: 'wood' },
+    { shape: 'box', at: [0.62, 0.55, -0.35], tilt: 24, size: [0.018, 0.22, 0.018], color: 'wood', surface: 'wood' },
+    { shape: 'box', at: [0.55, 0.4, -0.35], tilt: 24, size: [0.08, 0.05, 0.018], color: 'iron', surface: 'metal' },
+  ],
+});
+
 export const MADE_ART: Record<ArtId, ArtDef> = {
+  woodstack: stack(5),
+  woodstackLow: stack(2),
+  woodstackBare: stack(0),
   grainBin: {
     ppm: 20,
     variants: 2,

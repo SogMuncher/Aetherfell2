@@ -61,6 +61,9 @@ export function effectWords(c: Content, list: readonly Effect[], power: number):
       case 'heal':
         parts.push(`heals ${Math.round(e.amount * power)}`);
         break;
+      case 'knit':
+        parts.push('eases hurt limbs');
+        break;
       case 'restore':
         parts.push(`restores ${e.stat}`);
         break;

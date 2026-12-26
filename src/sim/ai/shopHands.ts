@@ -31,7 +31,9 @@ export function nurseNow(s: Senses): Job | undefined {
   const draught = me.npc.stock.find((i) => i.id === gives || i.id.startsWith(`${gives}^`))?.id;
   if (!draught) return undefined;
   const about = ctx.query.near(me.pos.x, me.pos.y, ROUNDS);
-  const sick = about.find((o) => o !== me && !o.dead && o.npc?.locationId === me.npc?.locationId && o.site !== undefined && o.hp < o.maxHp * SICK && o.ai?.mode !== 'attack' && o.ai?.mode !== 'flee' && !about.some((h) => h.ai?.chore?.job === 'nurse' && h.ai.chore.store === o.id));
+  // One draught at a time: a second while the first still works turns the stomach.
+  const works = (itemDef(ctx.content, draught)?.use ?? []).flatMap((f) => (f.type === 'status' ? [f.id] : []));
+  const sick = about.find((o) => o !== me && !o.dead && !works.some((id) => (o.status[id] ?? 0) > 0) && o.npc?.locationId === me.npc?.locationId && o.site !== undefined && o.hp < o.maxHp * SICK && o.ai?.mode !== 'attack' && o.ai?.mode !== 'flee' && !about.some((h) => h.ai?.chore?.job === 'nurse' && h.ai.chore.store === o.id));
   return sick ? { job: 'nurse', x: sick.pos.x, y: sick.pos.y, item: draught, n: 1, store: sick.id, until: until(ctx, 60) } : undefined;
 }
 
