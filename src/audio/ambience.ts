@@ -1,6 +1,6 @@
 // The ambient bed: wind, rain, fire, water and cave air that follow your surroundings, plus one-shots from ambientSounds.ts.
 import type { Entity, ReadonlyTiles, SimState } from '../types';
-import { CONTENT, airChill, isNight, rainAt, snowShare, soakAt } from '../content';
+import { CONTENT, airChill, isNight, rainAt, snowShare, soakAt, soundShare } from '../content';
 import type { AudioEngine } from './engine';
 import { AMBIENT_SOUNDS } from './ambientSounds';
 import { playPart } from './sfx/part';
@@ -33,6 +33,8 @@ const STEER = {
   /** Head under water: everything dulled to this (Hz), and the water's own rumble at this level. */
   /** Asleep: the night comes dulled to this (Hz) and its calls this much further apart. */
   asleep: { muffle: 1500, slow: 2.2 },
+  /** Hushed: whatever is held in is held out too, dulled to this (Hz) by the share of hearing left. */
+  hushed: 900,
   under: { muffle: 450, water: 0.14 },
   /** Under a roof in the rain: the hiss drops to `hiss` and darkens to `tone` Hz, and drops drum on the roof (`taps` a second at full rain, dull knocks of `tap` Hz, left, middle or right). */
   roof: { hiss: 0.35, tone: 500, taps: 14, level: 0.2, tap: [280, 800] as const, spread: 0.5 },
@@ -181,7 +183,9 @@ export class Ambience {
     const asleep = !!me.player?.rest;
     this.slow = asleep ? STEER.asleep.slow : 1;
     const dull = asleep ? Math.max(under, Math.log(STEER.asleep.muffle / open) / Math.log(STEER.under.muffle / open)) : under;
-    this.e.muffle.frequency.setTargetAtTime(open * Math.pow(STEER.under.muffle / open, dull), now, asleep ? 1.5 : 0.06);
+    const deaf = 1 - soundShare(CONTENT, me.status, 'ears');
+    const shut = deaf > 0 ? Math.max(dull, (Math.log(STEER.hushed / open) / Math.log(STEER.under.muffle / open)) * Math.min(1, deaf + 0.3)) : dull;
+    this.e.muffle.frequency.setTargetAtTime(open * Math.pow(STEER.under.muffle / open, shut), now, asleep ? 1.5 : 0.06);
     set(L.water, Math.max(s.water * 0.1, under * STEER.under.water), 520 - under * 260);
     // Leaves stir harder as each gust passes through them.
     set(L.leaves, sky ? s.trees * (0.01 + wind * 0.004) * (0.75 + 0.5 * gusting) * openness : 0);

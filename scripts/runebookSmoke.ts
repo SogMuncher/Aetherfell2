@@ -115,7 +115,7 @@ function cast(sim: Simulation, pitch = 0): string[] {
       for (const c of ['', ...ids]) {
         const r = composeSpell(CONTENT, [a, b, c].filter((x) => x));
         // Two runes twisting into one leave nothing for the look to tell apart: Rot is Rot.
-        if (!r.ok || seen.has(r.spell.id) || r.spell.name.includes('Rot') || r.spell.name.includes('Steam')) continue;
+        if (!r.ok || seen.has(r.spell.id) || Object.values(CONTENT.runes).some((d) => d.hidden && r.spell.name.includes(d.name))) continue;
         seen.add(r.spell.id);
         const lead = r.spell.runes.find((x) => CONTENT.runes[x]?.essence) ?? '';
         const kind = `${lead}|${[...r.spell.runes].filter((x) => x !== 'bolt').sort().join('+')}`;

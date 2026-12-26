@@ -3,8 +3,8 @@ import type { SwingDir } from './input';
 import type { FactionId, RealmId, StatusId, ThingId } from './defs';
 
 /** Kinds of harm. Materials scale each one (stone shrugs off cuts, wood hates fire). */
-export type DamageKind = 'cut' | 'blunt' | 'pierce' | 'fire' | 'cold' | 'poison' | 'fall' | 'magic' | 'shock' | 'want';
-export const DAMAGE_KINDS: readonly DamageKind[] = ['cut', 'blunt', 'pierce', 'fire', 'cold', 'poison', 'fall', 'magic', 'shock'];
+export type DamageKind = 'cut' | 'blunt' | 'pierce' | 'fire' | 'cold' | 'poison' | 'fall' | 'magic' | 'shock' | 'sonic' | 'want';
+export const DAMAGE_KINDS: readonly DamageKind[] = ['cut', 'blunt', 'pierce', 'fire', 'cold', 'poison', 'fall', 'magic', 'shock', 'sonic'];
 
 /**
  * The one shared vocabulary for everything that happens. Spells, items, traps, statuses, hits and
@@ -36,6 +36,8 @@ export type Effect =
   | { type: 'spawn'; thing: ThingId; count: number }
   /** Carries whoever stands near there; left out, to the place picked (ItemDef `picks`). */
   | { type: 'travel'; realm?: RealmId; x?: number; y?: number; z?: number }
+  /** Calls out in the source's voice where it lands, heard `carry` times `rules.senses.loud.voiceThrown` metres off. */
+  | { type: 'voice'; carry: number }
   /** Works what is linked (ThingDef/TileDef `linked`): `on` sets it, left out flips it (a lever pulled). A switched thing passes it on to its `Entity.link`. */
   | { type: 'signal'; on?: boolean };
 

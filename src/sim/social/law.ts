@@ -2,7 +2,7 @@
 import { markScore } from '../scoreMarks';
 import type { Content, CrimeDef, DialogueOption, Entity, LawSignal, Location, PlaceBook, SimContext, SimState } from '../../types';
 import { GROUND_Z, bagOf, countItem, removeItem, standingOf } from '../../types';
-import { fillText, itemDef, sway, thingDef } from '../../content';
+import { fillText, isMute, itemDef, sway, thingDef } from '../../content';
 import { seenBy } from '../witness';
 import { ownerOf } from '../whose';
 
@@ -80,7 +80,7 @@ function judge(ctx: SimContext, doer: Entity, did: string, row: CrimeDef, place:
   const spot = 'pos' in at ? { x: at.pos.x, y: at.pos.y, z: at.z } : at;
   // The one it was done to can tell who did it, if nobody else saw.
   const victim = 'pos' in at ? at : undefined;
-  const w = seenBy(ctx, spot.x, spot.y, spot.z, doer, content.rules.factions.folk, victim) ?? (victim?.dead ? undefined : victim);
+  const w = seenBy(ctx, spot.x, spot.y, spot.z, doer, content.rules.factions.folk, victim) ?? (victim?.dead || (victim && isMute(content, victim.status)) ? undefined : victim);
   const name = doer.player?.name;
   const loc = state.locations[place];
   const guarded = watched(ctx, loc);

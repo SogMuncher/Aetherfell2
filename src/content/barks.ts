@@ -31,6 +31,7 @@ const FOLK: BarkSet = {
   'do.panic': ['Run! Run for your lives!', 'Help! Help!', 'We are all going to die!', 'Mother!', 'Get away from me!', 'I do not want to die!', 'Somebody do something!'],
   'do.fleeFire': ['Too hot! Get back!', 'Away from the flames!', 'It is coming this way!', 'Out! Everyone out!', 'Mind the fire!'],
   'do.retreat': ['I need a breather!', 'Back! Fall back!', 'I am hurt, I need to get away!', 'This is not my fight!', 'Cover me!'],
+  'do.heed': ['Who is there?', 'Did you hear that?', 'What was that?', 'Hello? Is somebody there?', 'I had better go and look.', 'That came from over there.'],
   'do.track': ['Fresh prints. This way.', 'Someone came through here.', 'Tracks... still sharp.', 'These lead off yonder.', 'Whoever it was, they were in a hurry.'],
   sawDrawn: ['Put that blade away.', 'Sheathe that, will you?', 'Easy with the steel, friend.', 'No need for that here.', 'Why is your blade out?'],
   sawBleeding: ['You are bleeding!', 'Gods, what happened to you?', 'Someone get a healer!', 'You are hurt, friend.'],

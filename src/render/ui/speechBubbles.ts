@@ -18,6 +18,8 @@ const GLIDE = 0.07;
 
 interface Bubble {
   speaker: number;
+  /** A voice with nobody under it hangs here (a thrown voice). */
+  at?: { x: number; y: number; z: number };
   text: string;
   start: number;
   marks: readonly { at: number; chars: number }[];
@@ -42,14 +44,14 @@ export class SpeechBubbles {
 
   constructor(private readonly layer: HTMLElement) {}
 
-  add(speaker: number, said: string, voiced: SpokenLine | null): void {
+  add(speaker: number, said: string, voiced: SpokenLine | null, at?: Bubble['at']): void {
     const text = said.length > 64 ? `${said.slice(0, 61)}…` : said;
     const now = performance.now();
     const marks = voiced?.marks.length ? voiced.marks : [{ at: said.length / SILENT_CPS, chars: said.length }];
     const start = voiced?.start ?? now;
     const end = start + (marks[marks.length - 1]?.at ?? 0) * 1000;
-    for (const b of this.list) if (b.speaker === speaker) b.until = Math.min(b.until, now);
-    this.list.push({ speaker, text, start, marks, until: Math.max(end + LINGER_MS, now + 3000), shown: -1, el: el('div', 'say note', this.layer), x: NaN, y: NaN, z: NaN });
+    for (const b of this.list) if (b.speaker === speaker && !b.at === !at) b.until = Math.min(b.until, now);
+    this.list.push({ speaker, ...(at ? { at } : {}), text, start, marks, until: Math.max(end + LINGER_MS, now + 3000), shown: -1, el: el('div', 'say note', this.layer), x: NaN, y: NaN, z: NaN });
   }
 
   update(state: SimState, proj: Projection | null): void {
@@ -64,11 +66,11 @@ export class SpeechBubbles {
         return false;
       }
       this.type(b, now);
-      const tz = sp.z + thingDef(CONTENT, sp.def).body.height + 0.3;
+      const [tx, ty, tz] = b.at ? [b.at.x, b.at.y, b.at.z + 0.5] : [sp.pos.x, sp.pos.y, sp.z + thingDef(CONTENT, sp.def).body.height + 0.3];
       // A first sight, or a jump (teleport, respawn), places it at once; otherwise it glides after.
-      const far = Number.isNaN(b.x) || Math.hypot(sp.pos.x - b.x, sp.pos.y - b.y, tz - b.z) > 4;
-      b.x = far ? sp.pos.x : b.x + (sp.pos.x - b.x) * k;
-      b.y = far ? sp.pos.y : b.y + (sp.pos.y - b.y) * k;
+      const far = Number.isNaN(b.x) || Math.hypot(tx - b.x, ty - b.y, tz - b.z) > 4;
+      b.x = far ? tx : b.x + (tx - b.x) * k;
+      b.y = far ? ty : b.y + (ty - b.y) * k;
       b.z = far ? tz : b.z + (tz - b.z) * k;
       if (!proj || !rect || !toScreen(proj, b.x, b.y, b.z, this.at) || this.at.depth > 30) {
         setStyle(b.el, 'display', 'none');

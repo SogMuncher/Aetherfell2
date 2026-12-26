@@ -1,4 +1,4 @@
-// Element runes, the primordial substance of every spell (fire, water, frost, air, earth, lightning, life), and the twists two make together
+// Element runes, the primordial substance of every spell (fire, water, frost, air, earth, lightning, life, sound), and the twists two make together
 import type { RuneDef, RuneId } from '../types';
 import { AUGMENT_RUNES, FORM_RUNES } from './runeForms';
 
@@ -170,6 +170,32 @@ const ELEMENT_RUNES: Record<RuneId, RuneDef> = {
     },
   },
 
+  sound: {
+    name: 'Sound',
+    word: 'Gal',
+    glyph: 'ᚺ',
+    cost: 6,
+    channel: 0.15,
+    text: 'Your voice, let go somewhere else: it calls out where it lands and whoever hears comes to see. Rings ice, glass and clay apart. Soaked into a body it holds its noise in. Laid with Earth it is buried into silence.',
+    essence: {
+      hit: [{ type: 'damage', amount: 4, kind: 'blunt' }, { type: 'damage', amount: 6, kind: 'sonic' }, { type: 'status', id: 'staggered', ticks: 14 }],
+      burst: { radius: 2, effects: [{ type: 'voice', carry: 1 }, { type: 'damage', amount: 6, kind: 'sonic' }] },
+      ward: [{ type: 'status', id: 'hushed', ticks: 40 }],
+      heft: 0,
+      twists: [{ with: 'earth', into: 'silence' }],
+      friendly: true,
+      light: { r: 0.95, g: 0.8, b: 0.6, radius: 2.5, flicker: 0.5 },
+      color: { r: 240, g: 206, b: 160 },
+      // Thin bronze rings shivering outward, a pale tremble left hanging in the air.
+      look: {
+        motes: { core: { r: 255, g: 240, b: 208 }, edge: { r: 196, g: 134, b: 84 }, glow: 0.75, soft: 0.1, size: 0.06, grow: 0.15, life: 0.6, lift: 0, drag: 0.9, swirl: 0, jitter: 2.2, density: 38, spread: 7.5, upward: -0.85, streak: 3 },
+        wake: { core: { r: 226, g: 214, b: 236 }, edge: { r: 150, g: 138, b: 176 }, glow: 0.4, soft: 0.8, size: 0.1, grow: 0.7, life: 0.9, lift: 0.1, drag: 2.6, swirl: 0, jitter: 1.4, density: 8, spread: 2.4, upward: -0.5, streak: 0 },
+        strands: 2,
+        anchors: ['burst'],
+      },
+    },
+  },
+
   // ── Twists: never laid by hand, made when two elements meet ────────────
   rot: {
     name: 'Rot',
@@ -190,6 +216,30 @@ const ELEMENT_RUNES: Record<RuneId, RuneDef> = {
       look: {
         motes: { core: { r: 165, g: 110, b: 200 }, edge: { r: 80, g: 105, b: 45 }, glow: 0, soft: 1, size: 0.18, grow: 0.5, life: 1.8, lift: 0.15, drag: 3, swirl: 0.15, jitter: 0.25, density: 30, spread: 2.6, upward: 0.1, streak: 0 },
         wake: { core: { r: 210, g: 250, b: 120 }, edge: { r: 110, g: 160, b: 50 }, glow: 0.7, soft: 0, size: 0.05, grow: 0, life: 1.2, lift: 0, drag: 2, swirl: 0.7, jitter: 1.6, density: 12, spread: 1.5, upward: 0, streak: 0 },
+        strands: 1,
+      },
+    },
+  },
+  silence: {
+    name: 'Silence',
+    word: 'Thagn',
+    glyph: 'ᚾ',
+    cost: 0,
+    channel: 0,
+    hidden: true,
+    text: 'Sound buried in earth: whoever it takes makes no noise, cannot call for help and cannot speak a spell.',
+    essence: {
+      hit: [{ type: 'status', id: 'silenced', ticks: 120 }],
+      burst: { radius: 2.4, effects: [{ type: 'status', id: 'silenced', ticks: 70 }] },
+      ward: [{ type: 'status', id: 'hushed', ticks: 40 }, { type: 'cure', tag: 'stun' }, { type: 'restore', stat: 'stamina', amount: 8 }],
+      heft: 1,
+      friendly: true,
+      light: { r: 0.45, g: 0.42, b: 0.6, radius: 2, flicker: 0 },
+      color: { r: 138, g: 132, b: 172 },
+      // Dull flakes that fall in on themselves and settle like dust in a shut room.
+      look: {
+        motes: { core: { r: 172, g: 166, b: 204 }, edge: { r: 70, g: 66, b: 92 }, glow: 0.1, soft: 0.7, size: 0.15, grow: -0.1, life: 1.5, lift: -0.8, drag: 3.6, swirl: 0.1, jitter: 0, density: 30, spread: 4, upward: 0.2, streak: 0 },
+        wake: { core: { r: 112, g: 106, b: 136 }, edge: { r: 60, g: 56, b: 78 }, glow: 0, soft: 1, size: 0.22, grow: 0.25, life: 2, lift: -0.3, drag: 3, swirl: 0.05, jitter: 0, density: 8, spread: 1.4, upward: -0.6, streak: 0 },
         strands: 1,
       },
     },
