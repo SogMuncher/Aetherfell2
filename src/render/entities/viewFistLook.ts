@@ -38,7 +38,7 @@ export function bloodyAt(blood: number, along: number, across: number): boolean 
   const a = along * 9;
   const c = across * 3.5;
   const n = 0.5 + 0.22 * Math.sin(a * 1.7 + c * 2.3) + 0.18 * Math.sin(a * 0.9 - c * 4.1 + 1.3) + 0.1 * Math.sin(a * 5.3 + c * 7.7);
-  return n < blood * (1.05 - 0.55 * Math.min(1, Math.max(0, along)));
+  return n < blood * (0.85 - 0.45 * Math.min(1, Math.max(0, along)));
 }
 export const BLOOD = 0xff141a6e;
 

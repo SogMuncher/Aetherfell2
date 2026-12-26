@@ -146,9 +146,11 @@ for (const raised of [false, true]) {
   rack.push({ id: 'ironBar', count: 20 });
   const daggers = bag.filter((x) => x.id.startsWith('gear:dagger:')).length;
   const coin = countItem(bag, CONTENT.rules.currency);
-  // Hands free of whatever it had begun for its own rack.
-  if (smith.actor) delete smith.actor.working;
-  ask(smith, 'order', 'make:dagger:iron');
+  // Told to wait while it is at something for its own rack, you ask again.
+  for (let k = 0; k < 5 && !smith.actor?.working?.for; k++) {
+    if (smith.actor) delete smith.actor.working;
+    ask(smith, 'order', 'make:dagger:iron');
+  }
   const busy = !!smith.actor?.working;
   run(sim, 600);
   check(`an ordered dagger is forged at the smith's anvil and comes to you${where}`, busy && bag.filter((x) => x.id.startsWith('gear:dagger:')).length === daggers + 1 && countItem(bag, CONTENT.rules.currency) < coin, `${busy} ${JSON.stringify(bag)}`);
