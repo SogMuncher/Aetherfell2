@@ -31,6 +31,18 @@ interface Slot {
   y: number;
   w: number;
   h: number;
+  /** The band it lies in and the frame it was last drawn in. */
+  band: Band;
+  used: number;
+}
+
+/** A strip of the atlas, filled left to right in shelves. When none is free the one with least on it still being drawn is emptied. */
+interface Band {
+  y: number;
+  shelfX: number;
+  shelfY: number;
+  shelfH: number;
+  held: { s: Sprite; coded: boolean; slot: Slot }[];
 }
 
 const UNIFORMS = ['uAtlas', 'uPal', 'uShape', 'uVP', 'uRight', 'uEye', 'uFog', 'uFogDist', 'uSway'] as const;
@@ -46,10 +58,12 @@ export class GpuSprites {
   private u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> | null = null;
   /** Per picture: its slot with colour regions coded (`coded`) and/or as painted (`plain`, for no individual colours). */
   private slots = new Map<Sprite, { coded?: Slot; plain?: Slot }>();
-  private shelfX = 0;
-  private shelfY = 0;
-  private shelfH = 0;
-  private full = false;
+  private readonly bands: Band[] = Array.from({ length: GPU_SPRITES.bands }, (_, i) => ({ y: i * GPU_SPRITES.band, shelfX: 0, shelfY: 0, shelfH: 0, held: [] }));
+  /** Bands with nothing on them; the one being filled; one emptied this frame, written from the next (last frame's shadow casters still read it). */
+  private free: Band[] = [...this.bands].reverse();
+  private open: Band | undefined = this.free.pop();
+  private resting: Band | null = null;
+  private frame = 0;
   /** Palette row of each individual's colours; rows are reused only between frames, never inside one. */
   private rows = new Map<Uint32Array, number>();
   private readonly palPx = new Uint32Array(GPU_SPRITES.atlas * PAL_LINES);
@@ -77,32 +91,75 @@ export class GpuSprites {
       gl.vertexAttribDivisor(a, 1);
     }
     gl.bindVertexArray(null);
-    this.atlas = makeTexture(gl, gl.RGBA8, GPU_SPRITES.atlas, GPU_SPRITES.atlas, gl.RGBA, gl.UNSIGNED_BYTE);
+    this.atlas = makeTexture(gl, gl.RGBA8, GPU_SPRITES.atlas, GPU_SPRITES.bands * GPU_SPRITES.band, gl.RGBA, gl.UNSIGNED_BYTE);
     this.pal = makeTexture(gl, gl.RGBA8, GPU_SPRITES.atlas, PAL_LINES, gl.RGBA, gl.UNSIGNED_BYTE);
-    this.shape = makeTexture(gl, gl.RGBA8, GPU_SPRITES.atlas, GPU_SPRITES.atlas, gl.RGBA, gl.UNSIGNED_BYTE);
+    this.shape = makeTexture(gl, gl.RGBA8, GPU_SPRITES.atlas, GPU_SPRITES.bands * GPU_SPRITES.band, gl.RGBA, gl.UNSIGNED_BYTE);
+  }
+
+  private empty(b: Band): void {
+    for (const { s, coded } of b.held) {
+      const per = this.slots.get(s);
+      if (!per) continue;
+      delete per[coded ? 'coded' : 'plain'];
+      if (!per.coded && !per.plain) this.slots.delete(s);
+    }
+    b.held = [];
+    b.shelfX = b.shelfY = b.shelfH = 0;
   }
 
   /** Empties the atlas; only ever between filling two frames' instances, so no queued billboard points at a reused slot. */
   private resetAtlas(): void {
     this.slots.clear();
-    this.shelfX = this.shelfY = this.shelfH = 0;
-    this.full = false;
+    for (const b of this.bands) this.empty(b);
+    this.free = [...this.bands].reverse();
+    this.open = this.free.pop();
+    this.resting = null;
+  }
+
+  /** Before a frame is filled: keeps a band in hand by emptying the one with the least on it that was drawn last frame (that little is copied in again). */
+  private makeRoom(): void {
+    this.frame++;
+    if (this.resting) this.free.push(this.resting);
+    this.resting = null;
+    this.open ??= this.free.pop();
+    if (this.free.length > 0) return;
+    let least = Infinity;
+    for (const b of this.bands) {
+      if (b === this.open) continue;
+      let live = 0;
+      for (const { slot } of b.held) if (slot.used >= this.frame - 1) live += slot.w * slot.h;
+      if (live < least) (least = live), (this.resting = b);
+    }
+    if (this.resting) this.empty(this.resting);
+  }
+
+  /** Room for a picture on the open band, or on the next free one. */
+  private place(w: number, h: number): { x: number; y: number; band: Band } | null {
+    for (let b = this.open; b; b = this.open = this.free.pop()) {
+      if (b.shelfX + w > GPU_SPRITES.atlas) {
+        b.shelfX = 0;
+        b.shelfY += b.shelfH;
+        b.shelfH = 0;
+      }
+      if (b.shelfY + h > GPU_SPRITES.band) continue;
+      const at = { x: b.shelfX, y: b.y + b.shelfY, band: b };
+      b.shelfX += w;
+      b.shelfH = Math.max(b.shelfH, h);
+      return at;
+    }
+    return null;
   }
 
   /** A picture copied into the atlas once (colour regions coded when `coded`); null when the atlas is full. */
   private slotFor(s: Sprite, coded: boolean): Slot | null {
     const per = this.slots.get(s);
     const hit = coded ? per?.coded : per?.plain;
-    if (hit) return hit;
-    if (this.shelfX + s.w > GPU_SPRITES.atlas) {
-      this.shelfX = 0;
-      this.shelfY += this.shelfH;
-      this.shelfH = 0;
+    if (hit) {
+      hit.used = this.frame;
+      return hit;
     }
-    if (this.shelfY + s.h > GPU_SPRITES.atlas || s.w > GPU_SPRITES.atlas) {
-      this.full = true;
-      return null;
-    }
+    const at = s.h > GPU_SPRITES.band || s.w > GPU_SPRITES.atlas ? null : this.place(s.w, s.h);
+    if (!at) return null;
     const px = new Uint32Array(s.px);
     if (coded && s.regions) {
       for (let i = 0; i < px.length; i++) {
@@ -113,12 +170,11 @@ export class GpuSprites {
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, this.atlas);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, this.shelfX, this.shelfY, s.w, s.h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer));
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, at.x, at.y, s.w, s.h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer));
     gl.bindTexture(gl.TEXTURE_2D, this.shape);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, this.shelfX, this.shelfY, s.w, s.h, gl.RGBA, gl.UNSIGNED_BYTE, s.shape ?? flatShape(s.w * s.h));
-    const slot = { x: this.shelfX, y: this.shelfY, w: s.w, h: s.h };
-    this.shelfX += s.w;
-    this.shelfH = Math.max(this.shelfH, s.h);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, at.x, at.y, s.w, s.h, gl.RGBA, gl.UNSIGNED_BYTE, s.shape ?? flatShape(s.w * s.h));
+    const slot: Slot = { ...at, w: s.w, h: s.h, used: this.frame };
+    at.band.held.push({ s, coded, slot });
     if (per) per[coded ? 'coded' : 'plain'] = slot;
     else this.slots.set(s, coded ? { coded: slot } : { plain: slot });
     return slot;
@@ -149,7 +205,7 @@ export class GpuSprites {
       const coded = b.colours !== null && b.sprite.regions !== undefined;
       const slot = this.slotFor(b.sprite, coded);
       if (!slot) {
-        if (giveUp) continue;
+        if (giveUp || b.sprite.h > GPU_SPRITES.band || b.sprite.w > GPU_SPRITES.atlas) continue;
         return false;
       }
       d[o] = b.x;
@@ -191,8 +247,8 @@ export class GpuSprites {
     const n = Math.min(GPU_SPRITES.max, list.length);
     // Palette rows only start over between frames, and there are more rows than one frame can use.
     if (this.rows.size + n > GPU_SPRITES.palRows) this.rows.clear();
-    // A full atlas starts over and the frame is filled again from scratch (pictures are shared, so one frame always fits).
-    if (this.full) this.resetAtlas();
+    this.makeRoom();
+    // More new pictures at once than there is room for: the atlas starts over and the frame is filled again (pictures are shared, so one frame always fits).
     if (!this.fill(list, n, false)) {
       this.resetAtlas();
       this.fill(list, n, true);

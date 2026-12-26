@@ -1,3 +1,4 @@
+import { type Chunk, packKey } from '../../types';
 import type { BiomeDef, BiomeId, CountryId, SamplerSource, WorldSample, WorldSampler } from '../../types';
 import { CONTENT } from '../../content';
 import { fbm, ridge } from './noise';
@@ -306,8 +307,14 @@ export class Terrain implements WorldSampler {
     return ways && (detail > 16 || (warmBridges(this, x0, y0, x1, y1) && warmHarbours(this, (x0 + x1) / 2, (y0 + y1) / 2))) && (!places || warmPrints(this, x0, y0, x1, y1));
   }
 
+  /** The tiles the seed laid in the chunks made lately, so the far view need not make a whole chunk again to tell what changed. */
+  private readonly kinds = new Map<number, Uint8Array>();
+  laid(c: Chunk): void {
+    if (this.kinds.size > 1500) this.kinds.clear();
+    this.kinds.set(packKey(c.cx, c.cy), c.kind.slice());
+  }
   naturalKinds(cx: number, cy: number): Uint8Array {
-    return generateChunk(this, cx, cy).kind;
+    return this.kinds.get(packKey(cx, cy)) ?? generateChunk(this, cx, cy).kind;
   }
 
   /** The road signal of a sample: the routed ways, read per region far off, none past `roads.sight`. */
