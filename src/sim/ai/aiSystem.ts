@@ -8,6 +8,7 @@ import { sense } from './senses';
 import { tendDoors } from './watch';
 import { pathWork } from './paths';
 import { flyStep } from './flocking';
+import { rushStep } from './charging';
 import { ramGoal, swimLevel, swimStep } from './swimming';
 import { drive, facesFor, facesWhileStepping } from './gait';
 import { footing } from '../footing';
@@ -75,6 +76,11 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
     // A ship's crew keeps their post aboard while all is calm (sim/ai/crewing.ts).
     if (e.crew && crewStep(ctx, e, base)) continue;
     if (e.rider !== undefined && rideStep(ctx, e)) continue;
+
+    if (ai.mode === 'rush') {
+      rushStep(ctx, e, base);
+      continue;
+    }
 
     let target = ai.target !== null ? state.entities.get(ai.target) : undefined;
     if (target && (target.dead || (target.player && target.player.downed > 0))) {

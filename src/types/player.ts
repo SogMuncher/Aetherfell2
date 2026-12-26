@@ -1,5 +1,6 @@
 // The character sheet every actor has (stats, skills, stamina, aether, runes) and what only a player at the keys has
 import type { RivalNote } from './scores';
+import type { DamageKind } from './effects';
 import type { Vec2 } from './math';
 import type { InputSnapshot } from './input';
 import type { ItemStack } from './items';
@@ -60,7 +61,7 @@ export interface Sheet {
 export interface DialogueOption {
   label: string;
   /** What the option does — resolved by the social system. */
-  action: 'tendOther' | 'captive' | 'handOver' | 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'wait' | 'come' | 'letThrough' | 'goTo' | 'farther' | 'round' | 'song' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'fund' | 'payFine' | 'payFor' | 'pointOut' | 'accept' | 'decline' | 'join' | 'score' | 'cover' | 'passage';
+  action: 'tendOther' | 'captive' | 'handOver' | 'rumour' | 'quest' | 'trade' | 'farewell' | 'turnIn' | 'where' | 'about' | 'places' | 'people' | 'place' | 'person' | 'self' | 'back' | 'need' | 'me' | 'opinions' | 'opinion' | 'hire' | 'dismiss' | 'gear' | 'wait' | 'come' | 'letThrough' | 'goTo' | 'farther' | 'round' | 'song' | 'mend' | 'tend' | 'teach' | 'hint' | 'order' | 'rent' | 'fund' | 'payFine' | 'payFor' | 'pointOut' | 'accept' | 'decline' | 'join' | 'score' | 'cover' | 'passage' | 'thank';
   /** Which place (a landmark key) or person (an entity id) a 'place'/'person'/'opinion' topic asks about. */
   arg?: string;
 }
@@ -147,6 +148,10 @@ export interface PlayerData {
   fell?: { realm: string; x: number; y: number };
   /** Hands told to wait, and where (the compass marks them). */
   waiting?: { id: number; name: string; realm: string; x: number; y: number }[];
+  /** Who last got them up (sim/rescue.ts), when (tick) and in which place; no `name`: brought in, and still to be told by whom. `paid`: thanked, or given up on. */
+  saved?: { place: number; at: number; id?: number; name?: string; paid?: true };
+  /** What each blow that put them down left on them: it shows (render/entities/storyDress.ts). */
+  scars?: { part: string; harm: DamageKind; day: number; by?: string }[];
   /** Guilds joined (content/guilds.ts) and the points earned in each: rank comes from them. */
   guilds?: Record<string, number>;
   /** People they have a score with, by entity id (types/scores.ts): the journal's page of them. */

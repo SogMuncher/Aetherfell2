@@ -31,6 +31,49 @@ export const DEED_POSTURES: Readonly<Record<string, PostureDef>> = {
     rise: [-0.02, -0.07, -0.08, -0.04, -0.01, -0.01],
     beat: { at: 0.17, sound: { hit: 'earth', strength: 0.5, mass: 30, weapon: 'cut' }, motes: { burst: 'clods', ahead: 0.7, up: 0.35 } },
   }),
+  // A four-legged beast that means to charge: head down, one forefoot tearing at the ground.
+  paw: deed('paw', {
+    frames: 4,
+    pace: 0.8,
+    roles: {
+      neck: [[30, 0, 0], [34, 0, 0], [26, 6, 0], [30, -6, 0]],
+      foreleg: [[-34, 0, -4], [-46, 0, -4], [10, 0, -4], [24, 0, -4]],
+      hindleg: [[14, 0, -4], [16, 0, -4], [12, 0, -4], [14, 0, -4]],
+    },
+    tilt: [5, 7, 8, 6],
+    beat: { at: 0.6, sound: { hit: 'earth', strength: 0.45, mass: 24, weapon: 'cut' }, motes: { burst: 'clods', ahead: 0.5, up: 0.1 } },
+  }),
+  // Up on its hind legs, forepaws hanging, swaying: as big as it can make itself.
+  rear: deed('rear', {
+    frames: 4,
+    pace: 1.8,
+    roles: {
+      neck: [[34, 0, 0], [30, 8, 0], [34, 0, 0], [30, -8, 0]],
+      foreleg: [[-26, 0, -8], [-34, 0, -10], [-24, 0, -8], [-36, 0, -10]],
+      hindleg: [[52, 0, -8], [50, 0, -8], [52, 0, -8], [50, 0, -8]],
+    },
+    tilt: [-56, -60, -56, -60],
+    at: 0.4,
+    rise: [0.42, 0.45, 0.42, 0.45],
+    beat: { at: 0.4, sound: { hit: 'cloth', strength: 0.2, mass: 30 } },
+  }),
+  // Down on one knee by somebody, both arms under theirs, then heaving them up.
+  uplift: deed('uplift', {
+    frames: 4,
+    pace: 1.6,
+    roles: {
+      leg: [[-84, 0, -8], [-86, 0, -8], [-70, 0, -8], [-78, 0, -8]],
+      shin: [[96, 0, 0], [98, 0, 0], [84, 0, 0], [90, 0, 0]],
+      torso: [[34, 0, 0], [44, 0, 0], [20, 0, 0], [26, 0, 0]],
+      head: [[14, 0, 0], [18, 0, 0], [-6, 0, 0], [6, 0, 0]],
+      arm: [[-52, 0, 12], [-44, 0, 10], [-74, 0, 12], [-64, 0, 12]],
+      fore: [[-24, 0, 0], [-30, 0, 0], [-52, 0, 0], [-40, 0, 0]],
+      off: [[-52, 0, -12], [-44, 0, -10], [-74, 0, -12], [-64, 0, -12]],
+      offFore: [[-24, 0, 0], [-30, 0, 0], [-52, 0, 0], [-40, 0, 0]],
+    },
+    rise: [-0.46, -0.48, -0.34, -0.4],
+    beat: { at: 0.6, sound: { hit: 'cloth', strength: 0.4, mass: 20 } },
+  }),
   // A full bucket swung back low and its water flung out.
   toss: deed('toss', {
     frames: 5,

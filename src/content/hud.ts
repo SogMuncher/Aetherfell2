@@ -66,7 +66,7 @@ const INK: Partial<HudTheme> = {
  * pieces say which material faces and rims each building block (render/ui/pieces.ts). A new look is a change here.
  */
 export const UI_LOOK: UiLookDef = {
-  marks: { '': '#d8c8a8', need: '#e0a860', cold: '#a8d0ff', warm: '#ffc890', wound: '#ff6a5a', poison: '#9ee070', fire: '#ff9a40', water: '#9ab8e8', stun: '#f0e080', haste: '#e0dcff', hush: '#b8b0dc' },
+  marks: { '': '#d8c8a8', need: '#e0a860', cold: '#a8d0ff', warm: '#ffc890', wound: '#ff6a5a', hurt: '#ff9a78', down: '#ffb070', drink: '#d8b0e8', poison: '#9ee070', fire: '#ff9a40', water: '#9ab8e8', stun: '#f0e080', haste: '#e0dcff', hush: '#b8b0dc' },
   materials: {
     iron: { base: [86, 84, 80], grain: 'brushed', rough: 0.35, rust: 0.55, wear: 0.5, rivets: true, sheen: 0.6 },
     brass: { base: [150, 112, 52], grain: 'brushed', rough: 0.25, rust: 0.15, wear: 0.4, sheen: 0.8 },

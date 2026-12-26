@@ -191,5 +191,35 @@ export const FURNITURE: Record<ArtId, ArtDef> = {
     ],
     features: { soot: 0.6, pot: 0.45, firedogs: 0.5 },
     build: { tall: [0.92, 1.1], wide: [0.9, 1.15] },
+  },  /** The same fireplace dead: grey ash where the embers were. */
+  coldHearth: {
+    ppm: 20,
+    variants: 3,
+    vary: 0.05,
+    colors: { ...FURN_COLORS, ash: ['#8a8680', '#76726c'], stone: ['#94705a', '#8a6650', '#9c7c62'], iron: ['@iron'], jamb: ['#b0aca4', '#a8a49c', '#bcb8b0'], lip: ['#dcd6c8', '#d2ccbc'] },
+    parts: [
+      // The chimney breast: the mass the fireplace is cut into, standing back from its face.
+      { shape: 'box', align: true, at: [-0.04, 0.4, 0], size: [0.24, 0.4, 0.5], color: 'stone', surface: 'stone', shade: 0.1 },
+      // The firebox opening: a dark panel on the breast's face, so the fire is seen in a hole.
+      { shape: 'box', align: true, at: [0.21, 0.18, 0], size: [0.03, 0.18, 0.26], color: 'dark' },
+      // A pale stone surround: two jambs up each side of the opening and a lintel across it. These
+      // are the vertical and horizontal edges that make the recess read as a fireplace and not as a
+      // painted rectangle on a block.
+      { shape: 'box', align: true, at: [0.24, 0.17, 0.33], size: [0.05, 0.17, 0.09], color: 'jamb', surface: 'stone', shade: 0.05 },
+      { shape: 'box', align: true, at: [0.24, 0.17, -0.33], size: [0.05, 0.17, 0.09], color: 'jamb', surface: 'stone', shade: 0.05 },
+      { shape: 'box', align: true, at: [0.24, 0.4, 0], size: [0.05, 0.05, 0.42], color: 'jamb', surface: 'stone', shade: 0.04 },
+      // The mantel shelf over the lot.
+      { shape: 'box', align: true, at: [0.26, 0.47, 0], size: [0.09, 0.045, 0.56], color: 'lip', surface: 'stone' },
+      // Ash, and nothing on it.
+      { shape: 'ball', at: [0.21, 0.04, 0], size: [0.07, 0.03, 0.2], color: 'ash', surface: 'stone' },
+      // Soot licking up the chimney breast, a pot hung over the fire, iron firedogs holding the logs.
+      { shape: 'box', feature: 'soot', at: [0.205, 0.66, 0], size: [0.02, 0.17, 0.16], color: 'dark', surface: 'stone' },
+      { shape: 'box', feature: 'pot', at: [0.2, 0.3, 0], size: [0.012, 0.08, 0.012], color: 'iron', surface: 'metal' },
+      { shape: 'ball', feature: 'pot', at: [0.2, 0.2, 0], size: [0.09, 0.07, 0.09], color: 'iron', surface: 'metal' },
+      { shape: 'box', feature: 'firedogs', at: [0.25, 0.06, 0.13], size: [0.05, 0.06, 0.012], color: 'iron', surface: 'metal' },
+      { shape: 'box', feature: 'firedogs', at: [0.25, 0.06, -0.13], size: [0.05, 0.06, 0.012], color: 'iron', surface: 'metal' },
+    ],
+    features: { soot: 0.6, pot: 0.45, firedogs: 0.5 },
+    build: { tall: [0.92, 1.1], wide: [0.9, 1.15] },
   },
 };

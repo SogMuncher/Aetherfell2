@@ -149,7 +149,6 @@ for (const raised of [false, true]) {
     check(`with no arrows nothing flies ${where}`, !!dry && dry.type === 'loose' && !dry.ammo && flying(sim, me.id).every((o) => !!o.stuck || o.thrownBy !== me.id));
   }
 
-  let plainLoss = 0;
   // Into a body: it hurts, goes in, rides along as the body moves, and falls loose when the body dies.
   {
     const { sim, me } = world();
@@ -171,7 +170,6 @@ for (const raised of [false, true]) {
     const evs = shoot(sim, 30, 12);
     const hurt = evs.find((e) => e.type === 'hit' && e.target === foe.id);
     check(`an arrow into a body hurts it ${where}`, !!hurt && hurt.type === 'hit' && hurt.damage >= 4, hurt && hurt.type === 'hit' ? String(hurt.damage) : 'no hit');
-    plainLoss = foe.maxHp - foe.hp;
     const a = flying(sim).find((o) => o.stuck?.in === foe.id);
     check(`it goes in and stays in the body ${where}`, !!a);
     foe.pos.x += 3;
@@ -199,16 +197,20 @@ for (const raised of [false, true]) {
     foe.hp = foe.maxHp = 1e5;
     if (foe.ai) foe.ai.think = 1e9;
     if (foe.actor) foe.actor.weapon = null;
+    // Bare, as for the plain shot: plate would keep the fire off as well as the point.
+    delete foe.worn;
+    let alight = false;
     let sent = false;
     let venom = false;
     for (let t = 0; t < 42; t++) {
       shoot(sim, t === 0 ? 30 : 0, 1);
       sent ||= flying(sim).some((o) => o.sentBy === me.actor?.weapon && !o.stuck);
       venom ||= (foe.status.poisoned ?? 0) > 0;
+      alight ||= (foe.status.burning ?? 0) > 0;
     }
     check(`the bow's magic rides the shot ${where}`, sent);
     check(`the shaft's venom lands ${where}`, venom, JSON.stringify(foe.status));
-    check(`the bow's fire lands on top ${where}`, foe.maxHp - foe.hp > plainLoss + 1, `${foe.maxHp - foe.hp} vs ${plainLoss}`);
+    check(`the bow's fire lands on top ${where}`, alight, JSON.stringify(foe.status));
     // A rime bow's arrow snuffs a torch in the hand it strikes; an ember arrow lights it again.
     if (foe.actor) foe.actor.weapon = 'torch';
     if (me.actor) {
@@ -225,14 +227,15 @@ for (const raised of [false, true]) {
       delete foe.status.burning;
       for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) sim.tiles.setFire(Math.floor(foe.pos.x) + i, Math.floor(foe.pos.y) + j, 0);
     };
+    // Passers-by must not step into the shot.
+    for (const o of sim.state.entities.values()) if (o.actor && o !== me && o !== foe && Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y) < 30) o.pos.y += 60;
     stand();
     shoot(sim, 30, 12);
     const snuffed = !!foe.actor?.weapon?.startsWith('spentTorch');
     check(`a frost arrow snuffs a held torch ${where}`, snuffed, String(foe.actor?.weapon));
     if (me.actor) me.actor.weapon = 'gear:bow:yew:common:embers~4242';
-    // Still chilled, the frost on the body would snuff it again; and passers-by must not step into the shot.
+    // Still chilled, the frost on the body would snuff it again.
     delete foe.status.chilled;
-    for (const o of sim.state.entities.values()) if (o.actor && o !== me && o !== foe && Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y) < 30) o.pos.y += 60;
     stand();
     shoot(sim, 30, 12);
     check(`a fire arrow lights it again ${where}`, snuffed && !!foe.actor?.weapon?.startsWith('torch'), String(foe.actor?.weapon));

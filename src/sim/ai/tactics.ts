@@ -43,7 +43,10 @@ export function engage(s: Senses, foe: Entity, given: FightStyle | undefined): t
   if (d > ring + 3) return spot(ring);
   // The foe winds a blow up or swings, close enough to land it: guard, or step out of its reach and let it miss.
   const fa = foe.actor;
-  const threat = !!fa && (!!fa.charge || (!!fa.swing && !fa.swing.struck)) && d < theirs + bodies + 1.2;
+  // A foe with its back to it: nothing it swings can land here, and there is no better moment (`style.behind`).
+  const back = style.behind !== undefined && Math.abs(turn(bearing, foe.angle)) > 1.4;
+  // One that neither guards nor waits a blow out does not mind it at all.
+  const threat = !back && style.guard + style.wait > 0 && !!fa && (!!fa.charge || (!!fa.swing && !fa.swing.struck)) && d < theirs + bodies + 1.2;
   if (threat) {
     if (a.weapon !== null && rng.chance(style.guard)) {
       a.wantGuard = true;
@@ -60,7 +63,7 @@ export function engage(s: Senses, foe: Entity, given: FightStyle | undefined): t
   // Stepping in to strike: see it through unless a blow comes.
   if (ai.mode === 'chase' && !threat && !a.swing && d < ring + 1.5) return go(s, 'chase', null, foe.id);
   // An opening (its own blow done with, the foe not winding up): step in and strike.
-  if (!threat && !a.swing && rng.chance(style.press * (wary ? 0.5 : 1))) return go(s, 'chase', null, foe.id);
+  if (!threat && !a.swing && rng.chance(back ? style.behind! : style.press * (wary ? 0.5 : 1))) return go(s, 'chase', null, foe.id);
 
   // Otherwise circle at a distance. With others of its side on the same foe, fan out round it in order of where each stands.
   const mates = s.seen.filter((o) => o.e !== foe && o.e.faction === me.faction && o.e.ai?.target === foe.id);

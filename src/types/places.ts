@@ -37,6 +37,8 @@ export interface PlaceEvent {
  * events change it (sim/places), and prices, talk, newcomers and quests read it.
  */
 export interface PlaceBook {
+  /** The days are too cold to be about in. */
+  bitter?: true;
   /** 0 (afraid) .. 1 (at ease): raids and deaths lower it, quiet days bring it back. */
   safety: number;
   /** -1 .. 1 by traveller name: what this place thinks of each (their own deeds, and a share of their companions'). */
@@ -72,7 +74,7 @@ export interface PlaceBook {
   /** Tick the next burnt spot may be mended. */
   mendAt?: number;
   /** Its dead still to bury, where they fell; `by` is whoever went to see to them. */
-  dead?: { name: string; x: number; y: number; z: number; by?: number }[];
+  dead?: { name: string; x: number; y: number; z: number; /** Which of the place's graves is meant for them. */ plot?: number; by?: number }[];
   /** Graves laid by the place so far (the next one goes in the row after them). */
   graves?: number;
   /** Tick each traveller was last seen here by its folk, by name (what they can tell whoever asks). */
@@ -320,6 +322,8 @@ export interface AfterRules {
   /** `draw`: how far off water is fetched from; `fill`, `fling`: seconds a bucket takes to fill, and to swing before the water leaves it. */
   douse: { near: number; reach: number; crew: number; soak: number; draw: number; fill: number; fling: number };
   /** Who gathers at a grave and round a wedding, for how many seconds, and how much a traveller standing with them is liked for it. */
+  /** A traveller struck down (sim/rescue.ts): heard by folk within `hear` m who do not think worse of them than `least`, asked every `every` ticks, a call good for `lasts`; `lift` ticks to get them up with `hp` of their health (`found`: woken in a town, brought in). `thanks` silver would do; given, it `warms`, forgotten for `days` it `cools`. */
+  rescue: { hear: number; least: number; every: number; lasts: number; lift: number; hp: number; found: number; thanks: number; warms: number; days: number; cools: number };
   rites: { mourners: number; mourn: number; guests: number; wed: number; warms: number };
   look: { near: number; ticks: number };
   /** The alarm bell in a raid: `strokes`, or `hour` of them at daybreak, `every` ticks apart; the watch within `call` m turns out. */

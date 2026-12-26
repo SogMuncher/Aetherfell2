@@ -1,3 +1,4 @@
+import { stackFor } from '../hearthwood';
 import { addItem, GROUND_Z, packKey, type Entity, type HouseGeometry, type Location, type NpcData, type PassageRef, type StructureDef, type Placement, type PlannedStructure, type SimContext, type SpawnInit, type StructureReport } from '../../types';
 import type { House, SiteLayout } from './sites';
 import { cropRipe, fillText, hash3, rackOf, thingDef, waysOf } from '../../content';
@@ -245,6 +246,20 @@ export function populate(ctx: SimContext, loc: Location, site: SiteLayout, here:
     const by = hearth && openBy(ctx, st.h.geometry, store && keeps ? 1.6 : 0);
     if (hearth && by) place(ctx, hearth, by.x, by.y, { site: loc.id });
     if (beds) sowBeds(ctx, { ...beds, count: beds.count * (st.split?.of ?? 1) }, st.h.geometry.out.x, st.h.geometry.out.y);
+  }
+  // Every roof with a hearth keeps its firewood by the door.
+  for (const h of below ? [] : site.houses) {
+    if (!here(h.geometry.home.x, h.geometry.home.y)) continue;
+    if (!mine()) {
+      if (stop) return done();
+      continue;
+    }
+    const room = h.geometry.interior;
+    const fire = ctx.query.near(h.geometry.home.x, h.geometry.home.y, 12).find((e) => thingDef(ctx.content, e.def).feeds && !e.stored && e.pos.x >= room.x0 && e.pos.x < room.x1 + 1 && e.pos.y >= room.y0 && e.pos.y < room.y1 + 1);
+    const at = fire && openBy(ctx, h.geometry);
+    if (!fire || !at) continue;
+    stackFor(ctx, fire, place(ctx, ctx.content.rules.firewood.stack, at.x, at.y, { site: loc.id, angle: Math.atan2(h.geometry.out.y + 0.5 - at.y, h.geometry.out.x + 0.5 - at.x) }));
+    made++;
   }
   return done();
 }

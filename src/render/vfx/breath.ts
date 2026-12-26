@@ -2,7 +2,7 @@
 import type { ReadonlyTiles, SimState } from '../../types';
 import { CONTENT, thingDef } from '../../content';
 import { BREATH } from '../../content/particles';
-import { landChill } from '../../sim/world/feltCold';
+import { fireShare, landChill } from '../../sim/world/feltCold';
 import type { Env } from '../env';
 import { fx, type KindMote } from './particleKinds';
 import type { NearBody } from './wakes';
@@ -20,7 +20,6 @@ export function breathe(out: { spawn(p: KindMote): void }, state: SimState, tile
   const chill = chillAt(state, tiles, env, camX, camY);
   if (chill <= 0) return;
   const d = fx(B.burst);
-  const size = Math.min(B.most, 0.6 + chill * 4);
   for (const n of bodies) {
     const dd = (n.x - camX) ** 2 + (n.y - camY) ** 2;
     // Your own body (the eye stands in it) breathes unseen.
@@ -33,6 +32,9 @@ export function breathe(out: { spawn(p: KindMote): void }, state: SimState, tile
     const every = B.every[0] + (B.every[1] - B.every[0]) * pace;
     const at = time + ((n.id * 0.618034) % 1) * B.every[0];
     if (Math.floor(at / every) === Math.floor((at - dt) / every)) continue;
+    const here = chill - fireShare(state, e);
+    if (here <= 0) continue;
+    const size = Math.min(B.most, 0.6 + here * 4);
     const c = Math.cos(e.angle);
     const s = Math.sin(e.angle);
     const x = n.x + c * def.body.radius * B.mouth[1];

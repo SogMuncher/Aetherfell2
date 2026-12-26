@@ -57,7 +57,8 @@ export function mend(s: Senses, b: Def<'mend'>): boolean {
   // Not what a full belly would refuse: they would stand with it in their hand until they bled out.
   const cure = me.actor.inventory.find((st) => {
     const use = itemDef(ctx.content, st.id)?.use;
-    return use?.some((f) => f.type === 'heal') && !tooFull(ctx.content, me, use);
+    // One already at work in them does no more for a second swallow.
+    return use?.some((f) => f.type === 'heal') && !use.some((f) => f.type === 'status' && !!me.status?.[f.id]) && !tooFull(ctx.content, me, use);
   });
   if (cure) {
     me.actor.wantUse = cure.id;

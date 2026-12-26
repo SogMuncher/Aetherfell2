@@ -65,7 +65,7 @@ export const THINGS: Record<ThingId, ThingDef> = {
     name: 'bed',
     body: { radius: 0.5, height: 0.5, mass: 200, solid: true, anchored: true },
     material: 'wood',
-    sleep: { hourly: [{ type: 'sate', need: 'rest', amount: 0.17 }, { type: 'heal', amount: 10 }, { type: 'restore', stat: 'stamina', amount: 100 }], text: 'You lie down in the bed and close your eyes.', holds: 2 },
+    sleep: { hourly: [{ type: 'sate', need: 'rest', amount: 0.17 }, { type: 'heal', amount: 10 }, { type: 'knit', share: 0.12 }, { type: 'restore', stat: 'stamina', amount: 100 }], text: 'You lie down in the bed and close your eyes.', holds: 2 },
     claims: 12,
     sprite: 'bed',
   },
@@ -95,6 +95,17 @@ export const THINGS: Record<ThingId, ThingDef> = {
     hot: true,
     claims: 12,
     sprite: 'hearth',
+    feeds: { tag: 'wood', out: 'coldHearth', text: 'Lay a log on the fire' },
+  },
+  /** One nobody has fed: no light, no smoke, no warmth, till wood is laid on it. */
+  coldHearth: {
+    name: 'cold hearth',
+    body: { radius: 0.5, height: 0.8, mass: 400, solid: true, anchored: true },
+    material: 'stone',
+    chimney: { tile: 'stoneWall', above: 1.5 },
+    claims: 12,
+    sprite: 'coldHearth',
+    feeds: { tag: 'wood', lit: 'hearth', text: 'Light it with a log' },
   },
   ruinChest: {
     name: 'iron-bound chest',
