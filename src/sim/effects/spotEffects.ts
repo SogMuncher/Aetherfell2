@@ -5,9 +5,9 @@ import { bearing, gather, gatherStrike, handTaken, noMoreThanItTook, seasonWarmt
 import { giftOf, heartActs } from '../hearts';
 import { ownerOf } from '../whose';
 
-/** Blunt and magical force batters structures even without a swing (a bursting barrel, a thunder rune). */
+/** Blunt, magical and ringing force batters structures even without a swing (a bursting barrel, a thunder rune). */
 export function batters(e: Effect): boolean {
-  return e.type === 'damage' && (e.kind === 'blunt' || e.kind === 'magic');
+  return e.type === 'damage' && (e.kind === 'blunt' || e.kind === 'magic' || e.kind === 'sonic');
 }
 
 export function touchesMatter(e: Effect): boolean {

@@ -26,6 +26,8 @@ export interface AlarmCue {
 }
 
 export interface SenseRules {
+  /** A thrown voice (the `voice` effect): what it calls, and seconds before one caster's voice speaks up again near the same spot. */
+  voice: { calls: readonly string[]; again: number };
   /** Metres each kind of moment is heard at (listeners `BrainDef.startle` bolt within their own reach of it). */
   loud: Partial<Record<SimEvent['type'], number>>;
   /** A footstep is heard `loud.footstep` m at `pace` m/s, scaled by speed, `worn` per kg of armour and the ground's sound (`ground`), at most `most` m. */

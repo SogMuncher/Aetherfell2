@@ -3,6 +3,7 @@ import { applyToEntity } from './entityEffects';
 import { applyToSpot, mendWear, touchesMatter } from './spotEffects';
 import { settleTemperatures } from './temperature';
 import { touchBodies } from './touch';
+import { throwVoice } from './voice';
 import { bearIce } from './iceLoad';
 import { thingDef } from '../../content';
 import { shoveHulls } from '../shoved';
@@ -38,6 +39,7 @@ export const effectsSystem: SimSystem = (ctx: SimContext) => {
 
 function apply(ctx: SimContext, r: EffectRequest): void {
   const t = r.target;
+  throwVoice(ctx, r);
   if (t.kind === 'entity') {
     const e = ctx.state.entities.get(t.id);
     if (e) applyToEntity(ctx, e, r);

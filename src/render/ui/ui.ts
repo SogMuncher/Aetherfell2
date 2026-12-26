@@ -268,6 +268,9 @@ export class GameUI {
         if (state.entities.has(e.speaker)) this.says.add(e.speaker, e.text, this.spokenBy(e.speaker));
         break;
       }
+      case 'voiceThrown':
+        this.says.add(e.source, e.text, null, { x: e.x, y: e.y, z: e.z });
+        break;
       default:
         break;
     }

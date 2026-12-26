@@ -9,7 +9,7 @@
 import type { DeliveryType } from '../../types';
 
 /** The sonic ingredients effects are made of. */
-export type Element = 'flame' | 'water' | 'frost' | 'wind' | 'earth' | 'life' | 'venom' | 'blade' | 'arcane' | 'storm' | 'oil' | 'summon' | 'warmth' | 'daze';
+export type Element = 'flame' | 'water' | 'frost' | 'wind' | 'earth' | 'life' | 'venom' | 'blade' | 'arcane' | 'storm' | 'oil' | 'summon' | 'warmth' | 'daze' | 'echo' | 'hush';
 
 export interface SoundLayer {
   /** 'noise' = filtered noise, else an oscillator wave. */
@@ -207,6 +207,31 @@ export const ELEMENT_SOUNDS: Record<Element, ElementSound> = {
     burst: [
       { src: 'triangle', hz: [580, 620], to: 0.63, level: 0.04, dur: 1.2, vibrato: 0.12, rate: 5 },
       { src: 'triangle', hz: [620, 660], to: 0.56, level: 0.025, dur: 1.2, vibrato: 0.1, rate: 4, delay: 0.05 },
+    ],
+  },
+  // Breath through a throat: two vowel bands humming apart and beating; it lands as a struck bowl that answers itself, fainter each time.
+  echo: {
+    cast: [
+      { src: 'sawtooth', hz: [150, 175], to: 1.35, level: 0.07, dur: 0.9, attack: 0.05, vibrato: 0.02, rate: 6, band: { at: 4.2, q: 6 } },
+      { src: 'sawtooth', hz: [152, 178], to: 1.35, level: 0.05, dur: 0.9, attack: 0.05, band: { at: 7.5, q: 8 } },
+      { src: 'noise', hz: [1500, 1900], to: 0.6, q: 4, level: 0.06, dur: 0.6, attack: 0.08 },
+    ],
+    burst: [
+      { src: 'sine', hz: [380, 430], level: 0.09, dur: 1.4, chord: [1, 2.71, 5.2], step: 0.004, attack: 0.003, tremolo: 0.35, trem: 6 },
+      { src: 'sine', hz: [380, 430], level: 0.04, dur: 0.9, delay: 0.35, attack: 0.02, tremolo: 0.35, trem: 6 },
+      { src: 'sine', hz: [380, 430], level: 0.018, dur: 0.9, delay: 0.7, attack: 0.03 },
+      { src: 'noise', hz: [900, 1100], to: 0.5, q: 2, level: 0.12, dur: 0.25 },
+    ],
+  },
+  // Sound drawn in and shut away: a breath that darkens to nothing, a soft low close.
+  hush: {
+    cast: [
+      { src: 'noise', filter: 'lowpass', hz: [1700, 2000], to: 0.08, level: 0.2, dur: 0.9, attack: 0.15 },
+      { src: 'sine', hz: [110, 125], to: 0.5, level: 0.09, dur: 1, attack: 0.08 },
+    ],
+    burst: [
+      { src: 'noise', filter: 'lowpass', hz: [1300, 1600], to: 0.07, level: 0.26, dur: 0.7, attack: 0.02 },
+      { src: 'sine', hz: [78, 90], to: 0.55, level: 0.14, dur: 0.9, attack: 0.01 },
     ],
   },
   // Plain magic: glittering rising pings over a soft hum.
